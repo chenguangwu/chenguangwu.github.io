@@ -85,7 +85,8 @@ const CASES = [
 },
 {
   "slug": "accessibility/ramp-slope",
-  "clicks": ["document.getElementById('sceneSel').value='general';document.getElementById('height').value='200';document.getElementById('ratio').value='50';calc();var h=String(document.getElementById('tipBox').innerHTML);var ok=h.indexOf('建议设 1 处休息平台')>=0&&h.indexOf('单段最大高差为 120cm')>=0;document.getElementById('__tbProbe').textContent='RAMP50 '+(ok?'OK':'BAD '+h);"],
+  "inputs": {"height":"200","ratio":"50"},
+  "clicks": ["calc();var h=String(document.getElementById('tipBox').innerHTML);var ok=h.indexOf('单段最大高差为 120cm')>=0&&h.indexOf('需分为 2 段')>=0&&h.indexOf('直线方案整体水平占用约 101.50 m')>=0;document.getElementById('__tbProbe').textContent='RAMP50 '+(ok?'OK':'BAD '+h);"],
   "expect": ["RAMP50 OK"],
   "ref": "第1092批 J2：H=200cm、1:50 → 单段最大高差 120cm 超限，水平 100m；每段水平上限=120×50÷100=60m，平台数=ceil(100/60)−1=1。旧版平台数仅在 X∈[10,20) 计算，X=50 恒为 0 ⇒ 无平台建议，哨兵变红。clicks 里先定场景再覆写 ratio，避免 onScene 联动覆盖。"
 },
@@ -98,8 +99,8 @@ const CASES = [
 {
   "slug": "accessibility/sign-language",
   "inputs": {"searchInput":"mom"},
-  "expect": ["Mother","Little finger out","Terms of address"],
-  "ref": "第830批：英文检索需匹配英文词/别名并渲染英文卡片。mom 命中「妈妈」的 enAlias；卡片输出 Mother、英文动作说明与 Terms of address。中文态默认 43 条不含该组串，零逃生。"
+  "expect": ["妈妈","一手小指伸出","称谓"],
+  "ref": "中文界面用英文别名搜索只能扩大命中范围，不得把结果语言切成英文；mom 命中「妈妈」仍显示中文词名、中文动作说明与「称谓」。默认态 43 条不含该组连续串。"
 },
 {
   "slug": "accessibility/sign-language",
@@ -146,7 +147,7 @@ const CASES = [
 },
 {
   "slug": "accessibility/voice-synthesis",
-  "clicks": ["supported=true;globalThis.speechSynthesis={getVoices:function(){return [{name:'Only English',lang:'en-US'}];},speaking:false,paused:false,speak:function(){},cancel:function(){},pause:function(){},resume:function(){}};document.getElementById('langFilter').value='zh';loadVoices();var __n=document.getElementById('voiceNotice').textContent;var __d=document.getElementById('voiceSel').disabled;var __o=document.getElementById('voiceSel').textContent;document.getElementById('langFilter').value='';loadVoices();var __all=document.getElementById('voiceSel').value;document.getElementById('status').textContent='VOICEFILTER '+((__n.indexOf('没有匹配')>=0&&__n.indexOf('不再静默回退')>=0&&__d&&__o.indexOf('Only English')<0&&__all==='Only English')?'OK':'BAD '+__n+'/'+__o+'/'+__all);"],
+  "clicks": ["supported=true;globalThis.speechSynthesis={getVoices:function(){return [{name:'Only English',lang:'en-US',localService:true}];},speaking:false,paused:false,speak:function(){},cancel:function(){},pause:function(){},resume:function(){}};document.getElementById('langFilter').value='zh';loadVoices();var __n=document.getElementById('voiceNotice').textContent;var __d=document.getElementById('voiceSel').disabled;var __o=document.getElementById('voiceSel').textContent;document.getElementById('langFilter').value='';loadVoices();var __all=document.getElementById('voiceSel').value;document.getElementById('__tbProbe').textContent='VOICEFILTER '+((__n.indexOf('没有匹配')>=0&&__n.indexOf('不再静默回退')>=0&&__d&&__o.indexOf('Only English')<0&&__all==='Only English')?'OK':'BAD '+__n+'/'+__o+'/'+__all);"],
   "expect": ["VOICEFILTER OK"],
   "ref": "无匹配不回退：桩只有 en-US 语音，筛选 zh ⇒ 列表显示“没有匹配的中文（zh）语音”并禁用，提示明确不回退为全部；切回“全部”后才出现 Only English 并可主动选择。旧实现静默 filtered=voices，探针会红。"
 }
@@ -154,7 +155,21 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [,
+{
+  "slug": "accessibility/ramp-slope",
+  "inputs": { "height": "100", "ratio": "12" },
+  "expect": ["分段： 2 段", "休息平台： 1 处", "13.50 m"],
+  "ref": "水平 12m、单段上限 9m ⇒ 分 2 段、1 处平台，整体水平占用=12+1.5=13.50m；平台占地必须进入结果，不能只显示坡道长度。"
+},
+{
+  "slug": "accessibility/braille-translator",
+  "inputs": { "srcInput": "b" },
+  "clicks": ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/accessibility/braille-translator.html','utf8');var ok=h.indexOf('var dotOrder = [1,4,2,5,3,6]')>=0&&h.indexOf('aria-label=\"点位 ')>=0;document.getElementById('__tbProbe').textContent='DOTORDER '+(ok?'OK':'BAD');"],
+  "expect": ["DOTORDER OK"],
+  "ref": "2×3 点位图 DOM 顺序必须是左列 1、2、3、右列 4、5、6（按行读取为 [1,4,2,5,3,6]），否则 b 的 1、2 点会在视觉上错位；同时点位图必须带点位 aria-label。"
+}
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);

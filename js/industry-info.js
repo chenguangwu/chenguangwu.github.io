@@ -191,7 +191,7 @@ window.INDUSTRY_INFO = {
   'audit'                : { name: '审计合规', icon: '📋', hot: 38679 },
   'kids'                 : { name: '儿童成长', icon: '🧸', hot: 38291 },
   'pet-training'         : { name: '宠物训练', icon: '🐾', hot: 38203 },
-  'accessibility'        : { name: '无障碍辅助', icon: '♿', hot: 35187 },
+  'accessibility'        : { name: '无障碍辅助', icon: '♿', hot: 35195 },
   'medical2'             : { name: '医疗运营', icon: '🏥', hot: 35186 },
   'gardening2'           : { name: '园艺养护', icon: '🌿', hot: 34693 },
   'chinese'              : { name: '中华文化', icon: '🀄', hot: 34182 },
