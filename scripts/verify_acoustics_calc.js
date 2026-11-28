@@ -11,6 +11,26 @@
 const { runCase } = require("./verify_it_calc.js");
 
 const CASES = [
+  { slug: "acoustics/room-axial-mode",
+    inputs: { Lx: "10", Ly: "3", Lz: "2", fc: "343" },
+    expect: ["(4,0,0)", "(5,0,0)"],
+    ref: "细长房间 10×3×2 m：第 7、10 阶为轴向 (4,0,0)=68.60 Hz 与 (5,0,0)=85.75 Hz，均高于 3 阶；固定枚举 0–3 会漏掉，须按尺寸自适应扩展。" },
+
+  { slug: "acoustics/pipe-closed",
+    inputs: { L: "-0.5" },
+    expect: ["都必须大于 0"],
+    ref: "负管长必须拒绝；旧实现仅拒零，会输出负频率与负波长。" },
+
+  { slug: "acoustics/pipe-open",
+    inputs: { v: "-343" },
+    expect: ["都必须大于 0"],
+    ref: "负声速必须拒绝；旧实现仅拒零，会输出负频率与负波长。" },
+
+  { slug: "acoustics/helmholtz-resonator",
+    inputs: { V: "5", A: "10", L: "5", c: "343", k: "1.7" },
+    expect: ["86.14", "0.0803"],
+    ref: "r=√(0.001/π)=0.017841，δ=1.7r=0.030330，L_eff=0.080330；f=343/(2π)·√(0.001/(0.005×0.080330))≈86.14 Hz（默认值本身即本用例，另用人工复算核验）" },
+
   { slug: "acoustics/absorption-coeff-sabine",
     inputs: { V: "200", S: "150", rt: "1.5" },
     expect: ["0.143", "21.47"],
