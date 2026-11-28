@@ -110,7 +110,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">月相照明比例：k = (1 − cos(2π·D ÷ 29.53)) ÷ 2（D 为月龄天）；相位角 = acos(1−2k) × 180÷π（°）、距满月天数 = |14.765 − (D mod 29.53)|。校验：月龄留空或超出 0–29.53 天即提示；不再按 0 兜底。判据：k &lt;0.02 新月、&gt;0.98 满月、0.48~0.52 上/下弦、其余过渡相。</div>
+      <div class="formula-eq">月相照明比例：k = (1 − cos(2π·D ÷ 29.53)) ÷ 2（D 为月龄天）；相位角 = acos(1−2k) × 180÷π（°）、距满月天数 = |14.765 − (D mod 29.53)|。校验：月龄留空或超出 0–29.53 天即提示；不再按 0 兜底。判据：k &lt;0.02 新月、&gt;0.98 满月；k≈0.5（0.48~0.52）时 D &lt;14.765 为上弦、D &gt;14.765 为下弦；其余按盈亏方向分为蛾眉月、盈凸月、亏凸月、残月。D &lt;14.765 为盈月，D &gt;14.765 为亏月。结果为平均朔望月 29.53 天近似，不含轨道倾角与椭圆修正。</div>
       <p class="formula-desc">由农历周期中的天数估算月球被照亮的比例。</p>
     </div>
 
@@ -196,20 +196,30 @@
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __moonPhase(D,k){
+  var age=((D%29.53)+29.53)%29.53;
+  if(k<0.02)return {zh:'新月',en:'New Moon',sym:'🌑'};
+  if(k>0.98)return {zh:'满月',en:'Full Moon',sym:'🌕'};
+  if(k>=0.48&&k<=0.52)return age<14.765?{zh:'上弦月',en:'First Quarter',sym:'🌓'}:{zh:'下弦月',en:'Last Quarter',sym:'🌗'};
+  if(age<14.765)return k<0.5?{zh:'蛾眉月',en:'Waxing Crescent',sym:'🌒'}:{zh:'盈凸月',en:'Waxing Gibbous',sym:'🌔'};
+  return k<0.5?{zh:'残月',en:'Waning Crescent',sym:'🌘'}:{zh:'亏凸月',en:'Waning Gibbous',sym:'🌖'};
+}
 function calcTool(){
-var __qEnC=null;function __qEn(){if(__qEnC!==null)return __qEnC;try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())return __qEnC=true;}catch(e){}return __qEnC=/[?&]lang=en-US/.test(location.search);}
+var __qEnC=null;function __qEn(){if(__qEnC!==null)return __qEnC;try{if(typeof isEnglishMode==='function')return __qEnC=isEnglishMode();}catch(e){}try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())return __qEnC=TBKit.util.isEn();}catch(e){}return __qEnC=/[?&]lang=en-US/.test(location.search);}
 function __qRaw(id){var el=document.getElementById(id);return el?String(el.value).trim():'';}
 function __qBad(zh,en){ToolBox.setResult('result','<p style="color:var(--danger)">'+(__qEn()?en:zh)+'</p>');}
             const __d=__qRaw('D');
             if(__d===''||!Number.isFinite(Number(__d))||Number(__d)<0||Number(__d)>29.53){__qBad('请填写月龄（0–29.53 天）后再计算。','Please enter the lunar age in days (0–29.53) before calculating.');return;}
             const D = num('D');
             const k = (1 - Math.cos(2 * Math.PI * D / 29.53)) / 2;
+            const __ph=__moonPhase(D,k);const __en=__qEn();
             const __g1=dataGrid([
-                [(k * 100).toFixed(1), '照明比例 k (%)'],
-                [(k < 0.02 ? '新月' : k > 0.98 ? '满月' : k > 0.48 && k < 0.52 ? '上/下弦' : '过渡'), '相位'],
-                [(Math.acos(1-2*k)*180/Math.PI).toFixed(2), '相位角 phi (度)'],
-                [(Math.abs(14.765-(D%29.53))).toFixed(2), '距满月天数']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+                [__ph.sym, __en?__ph.en:__ph.zh],
+                [(k * 100).toFixed(1), __en?'Illumination k (%)':'照明比例 k (%)'],
+                [(Math.acos(1-2*k)*180/Math.PI).toFixed(2), __en?'Phase angle φ (°)':'相位角 phi (度)'],
+                [(Math.abs(14.765-(D%29.53))).toFixed(2), __en?'Days from full moon':'距满月天数']
+            ]);
+            ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'))+'<div class="info-box" style="margin-top:10px;">'+(__en?'Phase is classified from both illumination and lunar age: waxing before day 14.765, waning after it; a near-half moon is first quarter when waxing and last quarter when waning. This uses the mean synodic month of 29.53 days and ignores orbital inclination and eccentricity.':'相位同时按月龄与照明比例判定：第 14.765 天前为盈月、之后为亏月；接近半亮时，盈月为上弦、亏月为下弦。本结果采用平均朔望月 29.53 天近似，未计入轨道倾角与偏心率。')+'</div>');
         }
 function resetForm(){document.getElementById('D').value = '0';
       calcTool();}
@@ -222,14 +232,15 @@ function __moon_illuminationExtras(){
     var D = num('D');
     var k = (1 - Math.cos(2 * Math.PI * D / 29.53)) / 2;
     if (!isFinite(__moon_illuminationNum('D'))) return;
-    var en=TBKit.util.isEn();
+    var en=(typeof isEnglishMode==='function')?isEnglishMode():TBKit.util.isEn();
+    var __ph=__moonPhase(D,k);
     TBKit.matrix.table('#moon_illuminationTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['照明比例 k (%)', (k * 100).toFixed(1)],
-            ['相位', (k < 0.02 ? '新月' : k > 0.98 ? '满月' : k > 0.48 && k < 0.52 ? '上/下弦' : '过渡')],
-            ['相位角 phi (度)', (Math.acos(1-2*k)*180/Math.PI).toFixed(2)],
-            ['距满月天数', (Math.abs(14.765-(D%29.53))).toFixed(2)],
+            [en?'Phase':'相位', __ph.sym+' '+(en?__ph.en:__ph.zh)],
+            [en?'Illumination k (%)':'照明比例 k (%)', (k * 100).toFixed(1)],
+            [en?'Phase angle φ (°)':'相位角 phi (度)', (Math.acos(1-2*k)*180/Math.PI).toFixed(2)],
+            [en?'Days from full moon':'距满月天数', (Math.abs(14.765-(D%29.53))).toFixed(2)],
         ]
     });
     TBKit.history.record({D:__moon_illuminationRaw('D'), k:k});

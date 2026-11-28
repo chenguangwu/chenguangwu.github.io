@@ -120,6 +120,7 @@
         <input type="number" id="p" value="0.1" step="0.001" placeholder="如 0.1">
       </div>
     </div>
+    <div class="info-box"><span data-zh="简单几何换算仅接受 p > 0。负视差通常来自测量噪声、零点误差或背景源混淆，不能直接取倒数得到负距离；低信噪比的正视差也不应只靠 d = 1/p 断言距离，建议使用星表给出的推断距离或贝叶斯距离估计。">Simple geometric conversion accepts only p > 0. A negative parallax usually comes from measurement noise, zero-point error or a confused background source and must not be inverted into a negative distance; a low signal-to-noise positive parallax should not be converted to a distance by d = 1/p alone—use a catalogue inference or Bayesian distance estimate.</span></div>
 
     <div id="stellar_parallaxPresets"></div>
 
@@ -289,18 +290,24 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __spSig(x,n){if(!isFinite(x))return '—';if(x===0)return '0';var a=Math.abs(x);if(a<1e-3||a>=1e6)return x.toExponential((n||3)-1);return String(parseFloat(x.toPrecision(n||3)));}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['p'],["视差 p (″)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+            var __spEn=(typeof isEnglishMode==='function')?isEnglishMode():((document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0);
+            var __pRaw=String(document.getElementById('p').value==null?'':document.getElementById('p').value).trim();
+            var __pEl=document.getElementById('p');
+            if(__pRaw===''||isNaN(parseFloat(__pRaw))){window.__spValid=false;if(__pEl&&__pEl.classList)__pEl.classList.add('input-error');ToolBox.setResult('result','<div class="info-box" style="border-color:var(--warning);">'+(__spEn?'Enter a parallax p before calculating.':'请填写视差 p 后再计算。')+'</div>');return;}
+            if(__pEl&&__pEl.classList)__pEl.classList.remove('input-error');
 const p = num('p');
+            if(!(p>0)){window.__spValid=false;ToolBox.setResult('result','<div class="info-box" style="border-color:var(--warning);"><b>'+(__spEn?'Negative or zero parallax cannot be inverted':'负视差或零视差不能直接反演')+'</b><br>'+(__spEn?'A measured p ≤ 0 usually reflects noise, a zero-point offset or source confusion, not a star behind the observer. This page only performs the simple geometric conversion d = 1/p for p > 0. For a low signal-to-noise parallax, use the catalogue distance or a Bayesian inference instead.':'观测到的 p ≤ 0 通常反映测量噪声、零点误差或源混淆，并不表示恒星位于观测者后方。本页只对 p > 0 做简单几何换算 d = 1/p；信噪比偏低时应改用星表距离或贝叶斯推断。')+'</div>');return;}
             const d = 1 / p;
             const __g2=dataGrid([
-                [d.toFixed(3), '距离 d (pc)'],
-                [(d * 3.262).toFixed(3), 'd (光年)'],
-                [(p*1000).toFixed(2), '视差 (mas 毫角秒)'],
-                [(d*206265).toFixed(0), '距离 (AU 天文单位)'],
-                [(d/1000).toFixed(6), '距离 (kpc 千秒差距)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+                [d.toFixed(3), __spEn?'Distance d (pc)':'距离 d (pc)'],
+                [(d * 3.262).toFixed(3), __spEn?'d (light-years)':'d (光年)'],
+                [__spSig(p*1000,3), __spEn?'Parallax (mas)':'视差 (mas 毫角秒)'],
+                [(d*206265).toFixed(0), __spEn?'Distance (AU)':'距离 (AU 天文单位)'],
+                [(d/1000).toFixed(6), __spEn?'Distance (kpc)':'距离 (kpc 千秒差距)']
+            ]);window.__spValid=true;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'))+'<div class="info-box" style="margin-top:10px;">'+(__spEn?'d = 1/p assumes a positive, well-measured parallax. Relative distance error is about σp/p; when the parallax signal-to-noise ratio is low, the distance uncertainty is asymmetric and the simple inverse is unreliable. Check the catalogue parallax error before citing a distance. Small parallaxes are shown with 3 significant digits or scientific notation, so a non-zero microarcsecond value is not rounded to 0.':'d = 1/p 的前提是正视差且测量可靠。距离的相对误差约为 σp/p；视差信噪比偏低时距离不确定度呈非对称分布，简单取倒数不可靠，引用距离前请核对星表的视差误差。微小视差按 3 位有效数字或科学计数法显示，非零微角秒值不会舍入为 0。')+'</div>');
         }
 function resetForm(){document.getElementById('p').value = '0.1';
       calcTool();}
@@ -311,17 +318,17 @@ function __stellar_parallaxExtras(){
     function __stellar_parallaxRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var p = num('p');
+    if (!isFinite(__stellar_parallaxNum('p')) || p <= 0) { var __t=document.getElementById('stellar_parallaxTable'); if(__t)__t.innerHTML=''; return; }
     var d = 1 / p;
-    if (!isFinite(__stellar_parallaxNum('p'))) return;
-    var en=TBKit.util.isEn();
+    var en=(typeof isEnglishMode==='function')?isEnglishMode():((document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0);
     TBKit.matrix.table('#stellar_parallaxTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['距离 d (pc)', d.toFixed(3)],
-            ['d (光年)', (d * 3.262).toFixed(3)],
-            ['视差 (mas 毫角秒)', (p*1000).toFixed(2)],
-            ['距离 (AU 天文单位)', (d*206265).toFixed(0)],
-            ['距离 (kpc 千秒差距)', (d/1000).toFixed(6)],
+            [en?'Distance d (pc)':'距离 d (pc)', d.toFixed(3)],
+            [en?'d (light-years)':'d (光年)', (d * 3.262).toFixed(3)],
+            [en?'Parallax (mas)':'视差 (mas 毫角秒)', __spSig(p*1000,3)],
+            [en?'Distance (AU)':'距离 (AU 天文单位)', (d*206265).toFixed(0)],
+            [en?'Distance (kpc)':'距离 (kpc 千秒差距)', (d/1000).toFixed(6)],
         ]
     });
     TBKit.history.record({p:__stellar_parallaxRaw('p'), d:d});
@@ -342,7 +349,7 @@ function __stellar_parallaxPresets(){
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
-calcTool = function(){ __tb_fn0(); try{ __stellar_parallaxExtras(); }catch(e){} };
+calcTool = function(){ __tb_fn0(); if(window.__spValid!==true){var __t=document.getElementById('stellar_parallaxTable');if(__t)__t.innerHTML='';var __d=document.getElementById('stellar_parallaxDiff');if(__d)__d.innerHTML='';} try{ __stellar_parallaxExtras(); }catch(e){} };
 function __stellar_parallaxBoot(){ try{ __stellar_parallaxPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __stellar_parallaxBoot();
 else document.addEventListener('DOMContentLoaded', __stellar_parallaxBoot);

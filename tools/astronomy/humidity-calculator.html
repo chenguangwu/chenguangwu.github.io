@@ -339,7 +339,8 @@ function calc(){
   var A = 0.000662; // 通风干湿表 psychrometric constant
 
   // 实际水汽压 (hPa)
-  var e = esMagnus(tWet) - A * p * (tDry - tWet);
+  var eRaw = esMagnus(tWet) - A * p * (tDry - tWet);
+  var e = Math.max(0, eRaw);
 
   // 干球温度下的饱和水汽压
   var esDry = esMagnus(tDry);
@@ -359,7 +360,7 @@ function calc(){
 
   // 绝对湿度 (g/m³)
   var tKelvin = tDry + 273.15;
-  var ah = (216.7 * e) / tKelvin;
+  var ah = e <= 0 ? 0 : (216.7 * e) / tKelvin;
 
   // 渲染数据卡片
   const __g4=rh.toFixed(1);document.getElementById('rhVal').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
@@ -581,13 +582,21 @@ function __humidity_calculatorSnap(){
     }
     return out;
 }
-function __humidity_calculatorResText(){
-    var r=document.querySelector('.result-box');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
-    if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+function __humidity_calculatorResultSnap(){
+    var rh=document.getElementById('rhVal'),td=document.getElementById('dewVal'),e=document.getElementById('eVal'),ah=document.getElementById('ahVal');
+    if(!rh||!td||!e||!ah) return null;
+    var rhv=String(rh.textContent||'').trim();
+    if(!rhv||rhv==='--'||rhv==='—'||rhv==='-') return null;
+    return {'__rh':rhv,'__td':String(td.textContent||'').trim(),'__e':String(e.textContent||'').trim(),'__ah':String(ah.textContent||'').trim()};
+}
+function __humidity_calculatorHead(k,en){
+    var map={
+        '__rh':en?'RH (%)':'相对湿度 RH (%)',
+        '__td':en?'Dew point (°C)':'露点温度 Td (°C)',
+        '__e':en?'Vapor pressure (hPa)':'实际水汽压 e (hPa)',
+        '__ah':en?'Absolute humidity (g/m³)':'绝对湿度 AH (g/m³)'
+    };
+    return map[k]||k;
 }
 function __humidity_calculatorScore(t){
     var s=String(t||'');
@@ -602,7 +611,7 @@ function __humidity_calculatorTime(t){
 function __humidity_calculatorRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys.map(function(k){return __humidity_calculatorHead(k,en);})).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__humidity_calculatorTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
@@ -644,11 +653,12 @@ function __humidity_calculatorExtras(){
     var snap=__humidity_calculatorSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
-    if(keys.length>12) keys=keys.slice(0,12);
-    var res=__humidity_calculatorResText();
-    if(!res) return;
-    var en=TBKit.util.isEn();
-    var rk=en?'Result':'结果';
+    var rs=__humidity_calculatorResultSnap();
+    if(!rs) return;
+    keys=keys.concat(['__rh','__td','__e','__ah']);
+    var res='RH '+rs.__rh+'% | Td '+(rs.__td==='N/A'?'N/A':rs.__td+'°C')+' | e '+rs.__e+' hPa | AH '+rs.__ah+' g/m³';
+    var en=(typeof isEnglishMode==='function')?isEnglishMode():TBKit.util.isEn();
+    var rk=en?'Summary':'摘要';
     var now=Date.now();
     if(now-__humidity_calculator_last<1000) return;
     var last=null;
@@ -662,7 +672,7 @@ function __humidity_calculatorExtras(){
     }
     __humidity_calculator_last=now;
     var rec={};
-    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    for(var i=0;i<keys.length;i++){rec[keys[i]]=(snap[keys[i]]!=null?snap[keys[i]]:rs[keys[i]]);}
     rec[rk]=res;
     rec.__tbScore=__humidity_calculatorScore(res);
     TBKit.history.record(rec);
@@ -674,9 +684,9 @@ function __humidity_calculatorExport(){
         var box=document.querySelector('#humidity_calculatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__humidity_calculatorSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
+            keys=keys.concat(['__rh','__td','__e','__ah']);
             var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __humidity_calculatorRender(keys,en?'Result':'结果',en);
+            __humidity_calculatorRender(keys,en?'Summary':'摘要',en);
         }
     }catch(e){}
     try { TBKit.util.exportTable('#humidity_calculatorTable','humidity-calculator.csv'); } catch(e){}

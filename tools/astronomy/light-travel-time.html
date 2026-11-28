@@ -253,18 +253,28 @@ function __tbInputGuardCore(_ids,_labels){
 function __tbClear(ids){for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e)e.innerHTML='';}}
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __lttSig(x){if(x===0)return '0';var a=Math.abs(x);var p=a>=100?3:(a>=10?3:3);var str=x.toPrecision(p);if(str.indexOf('e')>=0)return str;return String(parseFloat(str));}
+function __lttFmt(t){
+  if(t===0)return {text:'0 s',unit:'s'};
+  var units=[['ns',1e-9],['µs',1e-6],['ms',1e-3],['s',1],['min',60],['h',3600],['d',86400],['yr',31557600]];
+  var pick=units[0];
+  for(var i=0;i<units.length;i++){var v=t/units[i][1];if(v>=1){pick=units[i];}else if(i===0){pick=units[0];break;}else break;}
+  var val=t/pick[1];
+  if(Math.abs(val)<1e-3||Math.abs(val)>=1e6)return {text:val.toExponential(3)+' '+pick[0],unit:pick[0]};
+  return {text:__lttSig(val)+' '+pick[0],unit:pick[0]};
+}
 function calcTool(){
             var __ig=__tbInputGuard(['d'],['距离 (m)']);if(__ig){__tbClear(['light_travel_timeTable','lttChart']);const __g0='<p style="color:var(--danger)">⚠ '+__ig+'</p>';ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
             const d = num('d');
             const c = 299792458;
             const t = d / c;
+            const __lt=__lttFmt(t);const __en=((typeof isEnglishMode==='function')?isEnglishMode():((document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0));
             const __g1=dataGrid([
-                [(t / 60).toFixed(3), '传播时间 t (min)'],
-                [(t).toFixed(1), 't (s)'],
-                [(d/1.495978707e11).toFixed(4), '距离 (天文单位 AU)'],
-                [(t/3600).toFixed(4), '传播时间 (h)'],
-                [(d/9.4607e15).toExponential(3), '距离 (光年)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+                [__lt.text, __en?'Light travel time':'传播时间'],
+                [t.toExponential(3)+' s', __en?'Time t (s, scientific)':'时间 t (s，科学计数)'],
+                [(d/1.495978707e11).toExponential(3), __en?'Distance (AU)':'距离 (天文单位 AU)'],
+                [(d/9.4607e15).toExponential(3), __en?'Distance (light-years)':'距离 (光年)']
+            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'))+'<div class="info-box" style="margin-top:10px;">'+(__en?'For short distances the time unit switches automatically among ns, µs, ms, s, min, h, d and yr; values are kept to 3 significant digits (or scientific notation) so a 1 m path shows 3.34 ns rather than 0. A true zero distance still shows 0 s.':'短距离的光行时自动在 ns、µs、ms、s、min、h、d、yr 之间切换单位，保留 3 位有效数字（过小或过大时用科学计数法），因此 1 m 路径显示 3.34 ns 而不是 0。真实零距离仍显示 0 s。')+'</div>');
         }
 function resetForm(){document.getElementById('d').value = '1.496e11';
       calcTool();}
@@ -278,15 +288,15 @@ function __light_travel_timeExtras(){
     var c = 299792458;
     var t = d / c;
     if (!isFinite(__light_travel_timeNum('d'))) return;
-    var en=TBKit.util.isEn();
+    var en=((typeof isEnglishMode==='function')?isEnglishMode():((document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0));
+    var __lt=__lttFmt(t);
     TBKit.matrix.table('#light_travel_timeTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['传播时间 t (min)', (t / 60).toFixed(3)],
-            ['t (s)', (t).toFixed(1)],
-            ['距离 (天文单位 AU)', (d/1.495978707e11).toFixed(4)],
-            ['传播时间 (h)', (t/3600).toFixed(4)],
-            ['距离 (光年)', (d/9.4607e15).toExponential(3)],
+            [en?'Light travel time':'传播时间', __lt.text],
+            [en?'Time t (s, scientific)':'时间 t (s，科学计数)', t.toExponential(3)],
+            [en?'Distance (AU)':'距离 (天文单位 AU)', (d/1.495978707e11).toExponential(3)],
+            [en?'Distance (light-years)':'距离 (光年)', (d/9.4607e15).toExponential(3)],
         ]
     });
     TBKit.history.record({d:__light_travel_timeRaw('d'), c:c, t_s:t.toExponential(3)});
