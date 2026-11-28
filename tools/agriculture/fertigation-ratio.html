@@ -147,11 +147,11 @@
         <option value="1" selected>20-20-20平衡肥</option>
         <option value="2">19-6-25高钾肥</option>
         <option value="3">30-10-10高氮肥</option>
-        <option value="4">12-61-61高磷钾肥</option>
+        <option value="4">12-61-0 高磷肥</option>
       </select>
     </div>
     <div class="input-row">
-      <label for="solubility">肥料溶解度(g/L水)</label>
+      <label for="solubility">肥料溶解度(g/L 水)</label>
       <input type="number" id="solubility" value="150" min="0" step="10" oninput="calc()" placeholder="如 150">
     </div>
     <div class="input-row">
@@ -309,22 +309,16 @@ var FERTS = {
   '1': {name:'20-20-20平衡肥', N:20, P:20, K:20},
   '2': {name:'19-6-25高钾肥', N:19, P:6, K:25},
   '3': {name:'30-10-10高氮肥', N:30, P:10, K:10},
-  '4': {name:'12-61-61高磷钾肥', N:12, P:61, K:61}
+  '4': {name:'12-61-0 高磷肥', N:12, P:61, K:0}
 };
 function onFertChange(){ calc(); }
+var lastResultOk=false;
 function calc(){
+    lastResultOk=false;
     var __ig=__tbInputGuard(['targetEC', 'waterEC', 'dripFlow', 'dripperCount', 'duration', 'solubility'],["目标EC值(mS/cm)", "水源EC值(mS/cm)", "滴灌流量(L/h/个)", "滴头数量(个)", "灌溉时长(分钟)", "肥料溶解度(g/L水)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-var targetEC = +document.getElementById('targetEC').value || 0;
-  var waterEC = +document.getElementById('waterEC').value || 0;
-  var dripFlow = +document.getElementById('dripFlow').value || 0;
-  var dripperCount = +document.getElementById('dripperCount').value || 0;
-  var duration = +document.getElementById('duration').value || 0;
-  var fertKey = document.getElementById('fertType').value;
-  var solubility = +document.getElementById('solubility').value || 0;
-  var stockRatio = +document.getElementById('stockRatio').value || 200;
-
-  var fert = FERTS[fertKey];
-  if(targetEC<=0||dripFlow<=0||dripperCount<=0){ ToolBox.setResult('result','<p style="color:var(--danger);">请输入有效参数</p>'); return; }
+var targetEC=Number(document.getElementById('targetEC').value),waterEC=Number(document.getElementById('waterEC').value),dripFlow=Number(document.getElementById('dripFlow').value),dripperCount=Number(document.getElementById('dripperCount').value),duration=Number(document.getElementById('duration').value),solubility=Number(document.getElementById('solubility').value),stockRatio=Number(document.getElementById('stockRatio').value);
+  var fertKey=document.getElementById('fertType').value,fert=FERTS[fertKey];
+  if(![targetEC,waterEC,dripFlow,dripperCount,duration,solubility,stockRatio].every(isFinite)||targetEC<=0||waterEC<0||dripFlow<=0||dripperCount<=0||duration<=0||solubility<=0||stockRatio<=0){ToolBox.setResult('result','<p style="color:var(--danger);">参数须为有效数值：目标EC、流量、滴头数、时长、溶解度、浓缩倍数都必须大于 0；水源EC不得为负。</p>');return;}
 
   var netEC = targetEC - waterEC;
   if(netEC<=0){ ToolBox.setResult('result','<p style="color:var(--warning);">水源EC已达到或超过目标EC，无需注肥</p>'); return; }
@@ -346,12 +340,13 @@ var targetEC = +document.getElementById('targetEC').value || 0;
   var K_amount = totalFert * fert.K / 100;
 
   // 母液配制
-  var stockConc = fertConc * stockRatio; // g/L 母液浓度
+  var stockConc = fertConc * stockRatio; // g/L 最终母液
   var stockVolume = irrigationVolume / stockRatio; // L 母液体积
   var stockFertWeight = stockConc * stockVolume / 1000; // kg 母液中肥料重量
   var stockWaterVolume = stockVolume - (stockFertWeight / 1.2); // 肥料密度约1.2 kg/L
+  var stockConcWater = stockWaterVolume>0 ? (stockFertWeight * 1000 / stockWaterVolume) : Infinity; // g 肥料/L 水
   if(!(stockWaterVolume > 0)){
-    ToolBox.setResult('result','<p style="color:var(--danger);">目标 EC 过高：所需肥料已超过母液体积，无法配出该浓度母液。请降低目标 EC 或减小母液稀释倍数（让母液更稀）。</p>');
+    ToolBox.setResult('result','<p style="color:var(--danger);">目标 EC 过高：所需肥料体积已超过母液体积。请降低目标 EC，或减小浓缩倍数（如从 500 倍降到 100 倍，让母液更稀）。</p>');
     return;
   }
 
@@ -374,15 +369,15 @@ var targetEC = +document.getElementById('targetEC').value || 0;
 
   html += '<h3 style="font-size:14px;margin:16px 0 10px;">母液配制方案（'+stockRatio+'倍浓缩）</h3>';
   html += '<div class="ref-card">';
-  html += '<p>母液浓度：'+stockConc.toFixed(1)+' g/L</p>';
+  html += '<p>母液浓度：'+stockConc.toFixed(1)+' g/L（最终溶液）；按每升水计 '+stockConcWater.toFixed(1)+' g/L 水</p>';
   html += '<p>母液体积：'+stockVolume.toFixed(1)+' L</p>';
   html += '<p>需称肥料：'+stockFertWeight.toFixed(2)+' kg</p>';
   html += '<p>需加水：'+Math.max(0,stockWaterVolume).toFixed(1)+' L</p>';
   html += '<p>注肥泵速率：'+injectRate.toFixed(1)+' L/h</p>';
   html += '</div>';
 
-  if(stockConc > solubility){
-    html += '<div class="tip-box tip-error" style="margin-top:10px;">警告：母液浓度('+stockConc.toFixed(0)+'g/L)超过肥料溶解度('+solubility+'g/L)！请降低浓缩倍数或增加母液体积；本页最高可用浓缩倍数 ≈ 溶解度 ÷ 肥料浓度。</div>';
+  if(stockConcWater > solubility){
+    html += '<div class="tip-box tip-error" style="margin-top:10px;">警告：按每升水计，母液含肥 '+stockConcWater.toFixed(1)+' g/L 水，超过溶解度 '+solubility+' g/L 水！请降低浓缩倍数（让母液更稀），仅增加灌溉量或母液体积不会改变浓度。最高可用浓缩倍数 ≈ 溶解度 ÷ 肥料浓度（约 '+(solubility/fertConc).toFixed(1)+' 倍，仍应按产品标签校准）。</div>';
   } else {
     html += '<div class="tip-box tip-success" style="margin-top:10px;">母液浓度在溶解度范围内，配比方案可行。</div>';
   }
@@ -395,9 +390,11 @@ var targetEC = +document.getElementById('targetEC').value || 0;
   html += '母液浓度 = 肥料浓度 × 浓缩倍数<br>';
   html += ''+pHRange;
   html += '</div>';
+  lastResultOk=true;
   const __g2=html;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
 }
 function copyResult(){
+  if(!lastResultOk){ToolBox.showToast('当前没有有效计算结果，请先修正参数并成功计算后再复制','warning');return;}
   var targetEC=+document.getElementById('targetEC').value||0;
   var waterEC=+document.getElementById('waterEC').value||0;
   var dripFlow=+document.getElementById('dripFlow').value||0;

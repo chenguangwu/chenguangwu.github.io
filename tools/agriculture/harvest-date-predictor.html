@@ -252,42 +252,45 @@ function parseLocalDate(s){
   if(p.length!==3)return new Date(NaN);
   return new Date(+p[0],+p[1]-1,+p[2]);
 }
+var lastResultOk=false;
 function calc(){
+lastResultOk=false;
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
-var __numReq=['moisture','dryRate','gdd'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+var __numReq=['moisture','gdd'];
+if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写当前含水量与已累积 GDD；日均下降速率可留空，但无法预测未来天数。</p>';return;}
 
   var key = document.getElementById('cropSel').value;
   var crop = CROPS[key];
   var sowDateStr = document.getElementById('sowDate').value;
-  var moisture = +document.getElementById('moisture').value || 0;
-  var dryRate = +document.getElementById('dryRate').value || 0;
-  var gdd = +document.getElementById('gdd').value || 0;
+  var moistureRaw=String(document.getElementById('moisture').value).trim();
+  var dryRateRaw=String(document.getElementById('dryRate').value).trim();
+  var gddRaw=String(document.getElementById('gdd').value).trim();
+  var moisture=Number(moistureRaw), dryRate=dryRateRaw===''?0:Number(dryRateRaw), gdd=Number(gddRaw);
+  if(!isFinite(moisture)||!isFinite(dryRate)||!isFinite(gdd)){ToolBox.setResult('result','<p style="color:var(--danger);">请输入有效数值；空值不能按 0 参与计算。</p>');return;}
+  if(gdd<0){ToolBox.setResult('result','<p style="color:var(--danger);">已累积 GDD 不能为负；请填写非负的积温值。</p>');return;}
+  if(dryRate<0){ToolBox.setResult('result','<p style="color:var(--danger);">日均含水量下降速率不能为负。</p>');return;}
 
   if(!sowDateStr){ ToolBox.setResult('result','<p style="color:var(--danger);">请选择播种日期</p>'); return; }
   if(moisture<=0){ ToolBox.setResult('result','<p style="color:var(--danger);">含水量必须大于0</p>'); return; }
   if(moisture>100){ ToolBox.setResult('result','<p style="color:var(--danger);">含水量应在 0–100% 之间</p>'); return; }
-  if(!(dryRate>0)){ ToolBox.setResult('result','<p style="color:var(--danger);">请输入大于 0 的日均降水速率（%/天）</p>'); return; }
 
   var sowDate = parseLocalDate(sowDateStr);
   if(isNaN(sowDate.getTime())){ ToolBox.setResult('result','<p style="color:var(--danger);">播种日期无效</p>'); return; }
   var now = new Date();
   now.setHours(0,0,0,0);
   if(sowDate>now){ ToolBox.setResult('result','<p style="color:var(--danger);">播种日期不能晚于今天（未来播期无法计算已生长天数）</p>'); return; }
-  var daysSinceSow = Math.floor((now - sowDate) / (1000*60*60*24));
+  var daysSinceSow = Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(sowDate.getFullYear(),sowDate.getMonth(),sowDate.getDate()))/86400000);
 
   // 以最佳含水区间的上限为目标：含水量降到上限即进入适宜收割窗口
   var targetMoisture = crop.idealRange[1];
-  var daysToHarvest = Math.ceil((moisture - targetMoisture) / dryRate);
-  if(daysToHarvest<0) daysToHarvest = 0;
-  // 适收含水值（如小麦 13%）通常低于窗口上限，单独给出「降到适收值」的天数，避免把入窗日误当最干端。
-  var daysToTarget = Math.ceil((moisture - crop.harvestMoisture) / dryRate);
-  if(daysToTarget < daysToHarvest) daysToTarget = daysToHarvest;
-
-  var harvestDate = new Date(now);
-  harvestDate.setDate(harvestDate.getDate() + daysToHarvest);
-  var targetDate = new Date(now);
-  targetDate.setDate(targetDate.getDate() + daysToTarget);
+  var needsForecast = moisture > targetMoisture;
+  var canPredict = !needsForecast || dryRate>0;
+  var daysToHarvest = needsForecast ? (canPredict?Math.ceil((moisture-targetMoisture)/dryRate):null) : 0;
+  var daysToTarget = needsForecast ? (canPredict?Math.ceil((moisture-crop.harvestMoisture)/dryRate):null) : 0;
+  if(canPredict&&daysToTarget<daysToHarvest)daysToTarget=daysToHarvest;
+  var harvestDate=canPredict?new Date(now):null, targetDate=canPredict?new Date(now):null;
+  if(harvestDate)harvestDate.setDate(harvestDate.getDate()+daysToHarvest);
+  if(targetDate)targetDate.setDate(targetDate.getDate()+daysToTarget);
 
   // GDD判断
   var gddProgress = (gdd / crop.gddNeed) * 100;
@@ -299,15 +302,21 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var html = '';
   if(moisture > crop.idealRange[1]){
     html += '<div class="tip-box tip-warn" style="font-size:16px;text-align:center;padding:20px;">';
-    html += '<div style="font-size:32px;font-weight:700;color:var(--warning);">预计 '+daysToHarvest+' 天后</div>';
-    html += '<div style="margin-top:8px;">进入最佳收割窗口（含水率 ≤ '+crop.idealRange[1]+'%）</div>';
-    html += '<div style="margin-top:4px;font-size:14px;color:var(--text-muted);">'+formatDate(harvestDate)+'</div>';
-    html += '<div style="margin-top:8px;font-size:13px;color:var(--text-muted);">含水率降至适收值 '+crop.harvestMoisture+'% 约 '+daysToTarget+' 天后（'+formatDate(targetDate)+'）</div>';
+    html += '<div style="font-size:32px;font-weight:700;color:var(--warning);">'+(canPredict?'预计 '+daysToHarvest+' 天后':'当前含水量仍高于适收上限')+'</div>';
+    html += '<div style="margin-top:8px;">'+(canPredict?'进入最佳收割窗口（含水率 ≤ '+crop.idealRange[1]+'%）':'尚未进入最佳收割窗口（含水率 ≤ '+crop.idealRange[1]+'% 才入窗）；日均下降速率未知或为 0，暂不能预测日期')+'</div>';
+    if(canPredict)html += '<div style="margin-top:4px;font-size:14px;color:var(--text-muted);">'+formatDate(harvestDate)+'</div>';
+    if(canPredict)html += '<div style="margin-top:8px;font-size:13px;color:var(--text-muted);">含水率降至适收值 '+crop.harvestMoisture+'% 约 '+daysToTarget+' 天后（'+formatDate(targetDate)+'）</div>';
+    if(!gddReady)html += '<div style="margin-top:8px;color:var(--danger);">积温进度仅 '+gddProgress.toFixed(1)+'%，即使含水量入窗也应先确认生理成熟。</div>';
+    html += '</div>';
+  } else if(!gddReady){
+    html += '<div class="tip-box tip-warn" style="font-size:16px;text-align:center;padding:20px;">';
+    html += '<div style="font-size:28px;font-weight:700;color:var(--warning);">含水量适宜，但积温未达标</div>';
+    html += '<div style="margin-top:8px;">GDD 进度 '+gddProgress.toFixed(1)+'%，建议等待积温达到 '+crop.gddNeed+'℃·d 后再收，并以田间成熟度确认</div>';
     html += '</div>';
   } else if(moisture >= crop.idealRange[0]){
     html += '<div class="tip-box tip-success" style="font-size:16px;text-align:center;padding:20px;">';
     html += '<div style="font-size:32px;font-weight:700;color:var(--success);">当前即可收割</div>';
-    html += '<div style="margin-top:8px;">含水量处于最佳收割窗口</div>';
+    html += '<div style="margin-top:8px;">含水量处于最佳收割窗口，且积温已达成熟需求</div>';
     html += '</div>';
   } else {
     html += '<div class="tip-box tip-error" style="font-size:16px;text-align:center;padding:20px;">';
@@ -338,18 +347,20 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   if(!gddReady){
     html += '<div class="tip-box tip-warn" style="margin-top:10px;">GDD尚未达到成熟需求，即使含水量达标也建议等待积温充足。</div>';
   }
+  lastResultOk=true;
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }
 function formatDate(d){
   return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
 }
 function copyResult(){
-  var key=document.getElementById('cropSel').value;
-  var crop=CROPS[key];
-  var moisture=+document.getElementById('moisture').value||0;
-  var dryRate=+document.getElementById('dryRate').value||0;
-  var daysToHarvest=dryRate>0?Math.max(0,Math.ceil((moisture-crop.idealRange[1])/dryRate)):0;
-  ToolBox.copyText(crop.name+'收割预测：\n当前含水量：'+moisture.toFixed(1)+'%\n最佳含水量：'+crop.idealRange[0]+'~'+crop.idealRange[1]+'%\n预计'+daysToHarvest+'天后可收割', i18nText('toast.msg544'));
+  if(!lastResultOk){ToolBox.showToast('当前没有有效计算结果，请先修正输入并成功计算后再复制','warning');return;}
+  var key=document.getElementById('cropSel').value,crop=CROPS[key];
+  var moisture=Number(document.getElementById('moisture').value),dryRateRaw=String(document.getElementById('dryRate').value).trim(),dryRate=dryRateRaw===''?0:Number(dryRateRaw),gdd=Number(document.getElementById('gdd').value);
+  var gddReady=gdd>=crop.gddNeed;
+  var daysToHarvest=moisture>crop.idealRange[1]&&dryRate>0?Math.ceil((moisture-crop.idealRange[1])/dryRate):0;
+  var advice=gddReady?('预计'+daysToHarvest+'天后可收割'):('积温未达标（当前 '+gdd+' / 需求 '+crop.gddNeed+'℃·d），建议等待积温充足并确认田间成熟度');
+  ToolBox.copyText(crop.name+'收割预测：\n当前含水量：'+moisture.toFixed(1)+'%\n最佳含水量：'+crop.idealRange[0]+'~'+crop.idealRange[1]+'%\n'+advice, i18nText('toast.msg544'));
 }
 init();
 </script>

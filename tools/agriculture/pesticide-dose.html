@@ -201,7 +201,7 @@
       </div>
 
       <div class="toolbar">
-        <button type="button" class="btn primary" onclick="calc();saveHistory()">🧪 计算配比</button>
+        <button type="button" class="btn primary" onclick="if(calc())saveHistory()">🧪 计算配比</button>
         <button type="button" class="btn" onclick="resetForm()">🔄 重置</button>
       </div>
 
@@ -472,15 +472,15 @@ function applyPesticide(){
 function calc(){
   currentMethod = currentMethod || METHODS[0];
   currentPreset = currentPreset || PRESETS[0];
-  var activePct = parseFloat($('activePct').value) || 0;
-  var water = parseFloat($('water').value) || 0;
-  var area = parseFloat($('area').value) || 0;
+  var activePct = Number($('activePct').value);
+  var water = Number($('water').value);
+  var area = Number($('area').value);
   var method = $('sprayMethod').value;
 
-  if(activePct <= 0 || water <= 0 || area <= 0){
+  if(!isFinite(activePct)||!isFinite(water)||!isFinite(area)||activePct <= 0 || activePct > 100 || water <= 0 || area <= 0){
     $('result').innerHTML='<p style="text-align:center;color:var(--text-muted);">👆 请输入有效参数</p>';
     $('chartWrap').style.display = 'none';
-    return;
+    return false;
   }
 
   var totalWater = water * area;
@@ -491,26 +491,28 @@ function calc(){
     if(targetPpm <= 0){
       $('result').innerHTML='<p style="text-align:center;color:var(--danger);">请输入有效的目标浓度（ppm）</p>';
       $('chartWrap').style.display = 'none';
-      return;
+      return false;
     }
     // 稀释倍数 = (1,000,000 × 有效成分%) / 目标 ppm，已按制剂含量折算
+    if(targetPpm > activePct * 10000){$('result').innerHTML='<p style="text-align:center;color:var(--danger);">目标浓度不能高于原药有效成分浓度；请降低目标 ppm 或改用更高含量制剂。</p>';$('chartWrap').style.display='none';return false;}
     dilutionTimes = activePct * 10000 / targetPpm;
-    pesticidePerMu = water / dilutionTimes;
+    if(dilutionTimes < 1){$('result').innerHTML='<p style="text-align:center;color:var(--danger);">稀释倍数小于 1，无法用该制剂配出目标浓度。</p>';$('chartWrap').style.display='none';return false;}
+    pesticidePerMu = water * 1000 / dilutionTimes;
   } else if(currentMethod.id === 'dilution'){
     dilutionTimes = parseFloat($('dilutionTimes').value) || 0;
     if(dilutionTimes <= 0){
       $('result').innerHTML='<p style="text-align:center;color:var(--danger);">请输入有效的稀释倍数</p>';
       $('chartWrap').style.display = 'none';
-      return;
+      return false;
     }
     targetPpm = activePct * 10000 / dilutionTimes;
-    pesticidePerMu = water / dilutionTimes;
+    pesticidePerMu = water * 1000 / dilutionTimes;
   } else {
     pesticidePerMu = parseFloat($('pesticidePerMu').value) || 0;
     if(pesticidePerMu <= 0){
       $('result').innerHTML='<p style="text-align:center;color:var(--danger);">请输入有效的每亩制剂用量</p>';
       $('chartWrap').style.display = 'none';
-      return;
+      return false;
     }
     dilutionTimes = (water * 1000) / pesticidePerMu;
     targetPpm = activePct * 10000 / dilutionTimes;
@@ -542,11 +544,12 @@ function calc(){
       '<div class="step-line">4. 采用' + methodName + '方式均匀喷施</div>' +
     '</div>' +
     '<div class="warning-tip">' +
-      '⚠️ <strong>安全提醒</strong>：请严格按照推荐浓度使用，避免在正午高温时施药，施药后6小时内遇雨需补喷' +
+      '⚠️ <strong>安全提醒</strong>：请严格按标签推荐浓度使用，避免正午高温施药。施药后遇雨是否需要补喷，须按制剂标签、降雨强度和间隔时间判断，不能一律按固定 6 小时补喷。' +
     '</div>';$('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 
   $('chartWrap').style.display = 'block';
   drawChart(pesticidePerMu, totalWater, totalPesticide, area);
+  return true;
 }
 
 function resolveCanvasColor(value, fallback){
@@ -660,11 +663,13 @@ function saveHistory(){
     'spray': '常规喷雾', 'low-volume': '低容量喷雾', 'ultra-low': '超低容量喷雾',
     'drench': '灌根', 'seed': '拌种', 'soil': '土壤处理'
   }[method];
-  var dilution;
+  var dilution, dilutionValue;
   if(currentMethod.id === 'ppm'){
-    dilution = ($('targetPpm').value) + 'ppm';
+    dilutionValue=Number($('targetPpm').value);dilution=dilutionValue+'ppm';
+  } else if(currentMethod.id === 'dilution'){
+    dilutionValue=Number($('dilutionTimes').value);dilution=dilutionValue+'倍';
   } else {
-    dilution = ($('dilutionTimes').value) + '倍';
+    dilutionValue=Number($('pesticidePerMu').value);dilution=dilutionValue+' g/mL/亩';
   }
   var record = {
     time: new Date().toLocaleString('zh-CN'),
@@ -673,7 +678,9 @@ function saveHistory(){
     water: water,
     area: area,
     method: methodName,
-    dilution: dilution
+    mode: currentMethod.id,
+    dilution: dilution,
+    dilutionValue: dilutionValue
   };
   var history = getHistory();
   history.unshift(record);
@@ -711,13 +718,12 @@ function loadHistory(i){
   $('area').value = r.area;
   var methodMap = {'常规喷雾':'spray','低容量喷雾':'low-volume','超低容量喷雾':'ultra-low','灌根':'drench','拌种':'seed','土壤处理':'soil'};
   $('sprayMethod').value = methodMap[r.method] || 'spray';
-  if(r.dilution.indexOf('ppm') >= 0){
-    selectMethod('ppm');
-    $('targetPpm').value = parseInt(r.dilution);
-  } else {
-    selectMethod('dilution');
-    $('dilutionTimes').value = parseInt(r.dilution);
-  }
+  var mode=r.mode||(String(r.dilution||'').indexOf('ppm')>=0?'ppm':'dilution');
+  var val=Number(r.dilutionValue!==undefined?r.dilutionValue:String(r.dilution||'').replace(/[^0-9.]/g,''));
+  selectMethod(mode);
+  if(mode==='ppm')$('targetPpm').value=val;
+  else if(mode==='dilution')$('dilutionTimes').value=val;
+  else $('pesticidePerMu').value=val;
   switchTab('calc');
   calc();
   ToolBox.showToast(i18nText('toast.loaded'));

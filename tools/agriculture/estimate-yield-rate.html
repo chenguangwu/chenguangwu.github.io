@@ -133,7 +133,7 @@
       <div><label for="soil">土壤基础供肥量（kg/ha）</label><input type="number" id="soil" value="90" step="0.1" oninput="calc()" enterkeyhint="done" aria-label="土壤基础供肥量" placeholder="如 90"></div>
     </div>
     <div class="toolbar">
-      <button class="btn primary" type="button" onclick="calc();saveHistory()">🧮 计算</button>
+      <button class="btn primary" type="button" onclick="if(calc())saveHistory()">🧮 计算</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
@@ -168,18 +168,20 @@ function setInvalid(el,invalid){
 function readInputs(){
   var fert=getNum('fert'),uptake=getNum('uptake'),soil=getNum('soil');
   ['fert','uptake','soil'].forEach(function(id){setInvalid(document.getElementById(id),isNaN(parseFloat(document.getElementById(id).value)));});
-  var valid=fert>0&&!isNaN(parseFloat(document.getElementById('fert').value))&&!isNaN(parseFloat(document.getElementById('uptake').value))&&!isNaN(parseFloat(document.getElementById('soil').value));
+  var valid=fert>0&&uptake>=0&&soil>=0&&!isNaN(parseFloat(document.getElementById('fert').value))&&!isNaN(parseFloat(document.getElementById('uptake').value))&&!isNaN(parseFloat(document.getElementById('soil').value));
   return {element:document.getElementById('element').value,fert:fert,uptake:uptake,soil:soil,valid:valid};
 }
+function clearRefBar(){var el=document.getElementById('resRefBar');if(el)el.innerHTML='';}
 function calc(){
+  clearRefBar();
   var iv=readInputs();
   if(!iv.valid){
     document.getElementById('res').innerHTML='<p style="color:var(--text-muted);">请输入有效数据，施肥量需大于0</p>';
-    lastResult='';return;
+    lastResult='';return false;
   }
   var fertUptake=iv.uptake-iv.soil; // 来自肥料的吸收量
   if(iv.uptake<iv.soil||iv.uptake>iv.soil+iv.fert){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">作物吸收量应介于土壤基础供肥量与（供肥量+施肥量）之间，表观利用率须为 0–100%</p>'; lastResult=''; return;
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">作物吸收量应介于土壤基础供肥量与（供肥量+施肥量）之间，表观利用率须为 0–100%</p>'; lastResult=''; return false;
   }
   var rate=iv.fert>0?(fertUptake/iv.fert*100):0;
   var loss=iv.fert-fertUptake; // 未被吸收（残留+损失）
@@ -200,8 +202,9 @@ function calc(){
     '<div class="data-card"><div class="num">'+iv.fert.toFixed(1)+'</div><div class="label">施肥量 (kg/ha)</div></div>'+
     '<div class="data-card"><div class="num">'+iv.uptake.toFixed(1)+'</div><div class="label">作物吸收总量 (kg/ha)</div></div>'+
     '<div class="data-card"><div class="num">'+loss.toFixed(1)+'</div><div class="label">未被吸收 (kg/ha)</div></div>'+
-    '</div>';try{ if(typeof rate==='number'&&isFinite(rate)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:rate,unit:'',bands:[{"lo":40,"hi":null,"label":{"zh":"高效","en":"Effective"},"color":"#065F46"},{"lo":25,"hi":40,"label":{"zh":"正常","en":"Normal"},"color":"#65A30D"},{"lo":null,"hi":25,"label":{"zh":"偏低","en":"Low"},"color":"#92400E"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+    '</div>';try{ if(typeof rate==='number'&&isFinite(rate)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:rate,unit:'',bands:[{"lo":40,"hi":null,"label":{"zh":"高效","en":"Effective"},"color":"#065F46"},{"lo":25,"hi":40,"label":{"zh":"正常","en":"Normal"},"color":"#65A30D"},{"lo":15,"hi":25,"label":{"zh":"偏低","en":"Low"},"color":"#92400E"},{"lo":null,"hi":15,"label":{"zh":"过低","en":"Very low"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  return true;
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText('toast.copy_target_missing'),'warning');return;}
@@ -217,7 +220,7 @@ function resetAll(){
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}}
 function saveHistory(){
-  var iv=readInputs();if(!iv.valid)return;
+  var iv=readInputs();if(!iv.valid||iv.uptake<iv.soil||iv.uptake>iv.soil+iv.fert)return;
   try{
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
     var now=new Date();

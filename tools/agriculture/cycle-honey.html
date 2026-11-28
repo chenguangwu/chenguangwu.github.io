@@ -259,6 +259,7 @@ function fmtDate(d) {
   return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate());
 }
 function todayStr() { return fmtDate(new Date()); }
+function parseLocalDate(str){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(str||'');if(!m)return null;return new Date(+m[1],+m[2]-1,+m[3]);}
 function fillToday() {
   document.getElementById('hiveStart').value = todayStr();
   document.getElementById('extrDate').value = todayStr();
@@ -283,6 +284,7 @@ function addHive() {
 
 function applyHoneyPreset(kind){
   if(!kind) return;
+  if((hives.length||extractions.length)&&!confirm('选择示例会清空当前蜂箱与摇蜜记录，是否继续？建议先导出记录备份。'))return;
   var base = Date.now();
   function daysAgo(n){ return fmtDate(new Date(base - n*86400000)); }
   function mkHive(id,name,loc,cycle,startOffset){
@@ -326,20 +328,20 @@ function getFlowStatus(month) {
 }
 
 function getLastExtraction(hiveId) {
-  var hiveExtr = extractions.filter(function(e){ return e.hiveId === hiveId; }).sort(function(a, b){ return new Date(a.date) - new Date(b.date); });
+  var hiveExtr = extractions.filter(function(e){ return e.hiveId === hiveId && e.date <= todayStr() && parseLocalDate(e.date); }).sort(function(a, b){ return parseLocalDate(a.date) - parseLocalDate(b.date); });
   return hiveExtr.length ? hiveExtr[hiveExtr.length - 1] : null;
 }
 
 function getNextExtraction(hive) {
   var last = getLastExtraction(hive.id);
-  var baseDate = last ? new Date(last.date) : new Date(hive.start);
+  var baseDate = last ? parseLocalDate(last.date) : parseLocalDate(hive.start);
   var nextDate = new Date(baseDate);
   nextDate.setDate(nextDate.getDate() + hive.cycle);
   return nextDate;
 }
 
 function getDaysUntil(date) {
-  var today = new Date(todayStr());
+  var today = parseLocalDate(todayStr());
   var diff = Math.ceil((date - today) / (1000 * 60 * 60 * 24));
   return diff;
 }
@@ -361,7 +363,7 @@ function renderHives() {
       ? '<span class="flow-badge flow-active">'+(en?'Nectar flow':'流蜜期')+'</span>'
       : '<span class="flow-badge flow-none">'+(en?'No nectar flow':'非流蜜期')+'</span>';
     var dayColor = days <= 0 ? 'var(--danger)' : (days <= 3 ? 'var(--warning)' : 'var(--primary)');
-    var dayText = days <= 0 ? (en?'Ready to extract':'已到摇蜜时间') : days + (en?' days':' 天');
+    var dayText = days <= 0 ? (canExtract?(en?'Ready to extract':'可摇蜜'):(en?'Cycle due (reference)':'周期已到（参考）')) : days + (en?' days':' 天');
     var totalAmount = extractions.filter(function(e){ return e.hiveId === h.id; }).reduce(function(a, b){ return a + b.amount; }, 0);
     html += '<div class="hive-card">';
     html += '<div class="hive-head"><span class="hive-name">🍯 ' + ToolBox.escHtml(h.name) + '</span><span class="hive-loc">📍 ' + ToolBox.escHtml(h.loc) + '</span></div>';
@@ -372,10 +374,12 @@ function renderHives() {
     html += '<span>' + badge + '</span>';
     html += '</div>';
     html += '<div class="hive-info">';
+    html += (en?'<span style="color:var(--text-muted);font-size:12px;">Flow status uses an East China reference calendar; confirm local bloom and nectar.</span>':'<span style="color:var(--text-muted);font-size:12px;">流蜜状态按华东参考日历判断，请结合当地花期与实际蜜量确认。</span>');
+    html += '</div><div class="hive-info">';
     html += '<span>'+(en?'Last extraction: ':'上次摇蜜：')+'<b>' + (last ? last.date : (en?'None yet':'尚未摇蜜')) + '</b></span>';
     html += '<span>'+(en?'Next extraction: ':'下次摇蜜：')+'<b>' + fmtDate(next) + '</b></span>';
     html += '</div>';
-    html += '<div class="countdown-box"><span class="days" style="color:' + dayColor + ';">' + dayText + '</span><span style="color:var(--text-secondary);">' + (days <= 0 ? (en?'Extract soon':'建议尽快摇蜜') : (en?'Until next extraction':'距离下次摇蜜')) + '</span></div>';
+    html += '<div class="countdown-box"><span class="days" style="color:' + dayColor + ';">' + dayText + '</span><span style="color:var(--text-secondary);">' + (days <= 0 ? (en?'Confirm sealed combs and colony stores':'请结合蜜脾封盖与蜂群储粮确认') : (en?'Until next extraction':'距离下次摇蜜')) + '</span></div>';
     if (!canExtract) {
       html += '<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ '+(en?'No nectar flow now (' + flowEn.source + '). Avoid extraction to protect the colony.':'当前为非流蜜期(' + flow.source + ')，不建议摇蜜，以免影响蜂群越冬/度夏')+'</div>';
     }
@@ -390,8 +394,10 @@ function quickExtr(hiveId) {
   if (!hive) return;
   var amount = prompt(__honeyEn()?'Enter honey yield for this extraction (kg):':'请输入本次摇蜜产量(kg)：', '5');
   if (amount === null) return;
-  var amt = parseFloat(amount);
-  if (isNaN(amt) || amt < 0) { ToolBox.showToast(i18nText('toast.msg809'), 'error'); return; }
+  var amtStr=String(amount).trim();
+  if(!/^\d+(?:\.\d+)?$/.test(amtStr)){ToolBox.showToast('请输入完整的非负数字（kg），不要带单位或其他字符','error');return;}
+  var amt=Number(amtStr);
+  if(!isFinite(amt)||amt<0){ToolBox.showToast(i18nText('toast.msg809'),'error');return;}
   extractions.push({ id: Date.now(), hiveId: hiveId, hiveName: hive.name, date: todayStr(), amount: amt });
   saveExtr();
   render();
@@ -401,10 +407,12 @@ function quickExtr(hiveId) {
 function addExtraction() {
   var hiveId = parseInt(document.getElementById('extrHive').value);
   var date = document.getElementById('extrDate').value;
-  var amount = parseFloat(document.getElementById('extrAmount').value);
+  var amountRaw=String(document.getElementById('extrAmount').value).trim();
+  var amount=Number(amountRaw);
   if (!hiveId) { ToolBox.showToast(i18nText('toast.msg949'), 'error'); return; }
   if (!date) { ToolBox.showToast(i18nText('toast.msg940'), 'error'); return; }
-  if (isNaN(amount) || amount < 0) { ToolBox.showToast(i18nText('toast.msg809'), 'error'); return; }
+  if(date>todayStr()){ToolBox.showToast('摇蜜日期不能晚于本地今天，未来日期不能作为已发生记录','error');return;}
+  if(!/^\d+(?:\.\d+)?$/.test(amountRaw)||!isFinite(amount)||amount<0){ToolBox.showToast('请输入完整的非负数字（kg），不要带单位或其他字符','error');return;}
   var hive = hives.find(function(h){ return h.id === hiveId; });
   extractions.push({ id: Date.now(), hiveId: hiveId, hiveName: hive ? hive.name : ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown":"未知"), date: date, amount: amount });
   saveExtr();
@@ -456,21 +464,24 @@ function renderMonthCal() {
 function renderStats() {
   var en=__honeyEn();
   var area = document.getElementById('statsArea');
-  if (!extractions.length) { const __h7='<div class="empty">暂无摇蜜记录</div>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){area.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}area.innerHTML=__h7; return; }
-  var total = extractions.reduce(function(a, b){ return a + b.amount; }, 0);
-  var count = extractions.length;
+  var validExtractions=extractions.filter(function(e){return e.date<=todayStr()&&parseLocalDate(e.date);});
+  if (!validExtractions.length) { const __h7='<div class="empty">暂无已发生的摇蜜记录（未来日期不计入统计）</div>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){area.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}area.innerHTML=__h7; return; }
+  var total = validExtractions.reduce(function(a, b){ return a + b.amount; }, 0);
+  var count = validExtractions.length;
   var avg = total / count;
   // by hive
   var byHive = {};
-  extractions.forEach(function(e) {
-    if (!byHive[e.hiveName]) byHive[e.hiveName] = 0;
-    byHive[e.hiveName] += e.amount;
+  validExtractions.forEach(function(e) {
+    if (!byHive[e.hiveId]) byHive[e.hiveId] = 0;
+    byHive[e.hiveId] += e.amount;
   });
-  var maxHive = '', maxAmt = 0;
-  for (var k in byHive) { if (byHive[k] > maxAmt) { maxAmt = byHive[k]; maxHive = k; } }
+  var maxId = '', maxAmt = 0;
+  for (var k in byHive) { if (byHive[k] > maxAmt) { maxAmt = byHive[k]; maxId = k; } }
+  var maxHive = '—';
+  if(maxId){var mh=hives.find(function(h){return String(h.id)===String(maxId);});maxHive=mh?(mh.name+' @ '+mh.loc):('已删除蜂箱 #'+maxId);}
   // by month
   var byMonth = {};
-  extractions.forEach(function(e) {
+  validExtractions.forEach(function(e) {
     var m = e.date.slice(0, 7);
     if (!byMonth[m]) byMonth[m] = 0;
     byMonth[m] += e.amount;
@@ -492,7 +503,7 @@ function renderStats() {
 function exportExtr() {
   if (!extractions.length) { ToolBox.showToast(i18nText('toast.msg431'), 'info'); return; }
   var lines = [[ToolBox.csvCell('日期'), ToolBox.csvCell('蜂箱'), ToolBox.csvCell('产量(kg)')].join(',')];
-  extractions.sort(function(a, b){ return new Date(a.date) - new Date(b.date); }).forEach(function(e) {
+  extractions.sort(function(a, b){ return parseLocalDate(a.date) - parseLocalDate(b.date); }).forEach(function(e) {
     lines.push([e.date, e.hiveName, e.amount].map(ToolBox.csvCell).join(','));
   });
   ToolBox.downloadText('摇蜜记录_' + todayStr() + '.csv', lines.join('\n'), 'text/csv;charset=utf-8');
