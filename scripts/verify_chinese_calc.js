@@ -153,7 +153,75 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chinese/lunar-calendar.html','utf8');var zh=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/chinese.json','utf8');var en=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/chinese/lunar-calendar.json','utf8');var ok=h.indexOf('1900-2100')<0&&h.indexOf('1900-2049')>=0&&zh.indexOf('1900-2100')<0&&zh.indexOf('1900-2049')>=0&&en.indexOf('1900-2100')<0&&en.indexOf('1900–2049')>=0;document.getElementById('__tbProbe').textContent='LUNRANGE '+(ok?'OK':'BAD');"],
   "expect": ["LUNRANGE OK"],
   "ref": "第280批：农历页正文、meta/OG/JSON-LD、卡片数据源与英文词典统一为 1900-2049；旧版多处写 1900-2100 ⇒ BAD。"
+},
+{
+  "slug": "chinese/lunar-calendar",
+  "inputs": { "solarDate": "2026-02-16" },
+  "expect": ["腊月廿九", "2026年 · 马年 · 公历 2026-02-16", "除夕"],
+  "ref": "2026 春节为 2026-02-17，前一天 2026-02-16 是农历 2025 年腊月廿九（除夕）。旧版用 monthDays(公历年 2026, 12)=30 判断，漏掉该除夕；修复后按农历年 2025 的腊月天数判断。默认态 2026-11-28 不命中。"
+},
+{
+  "slug": "chinese/lunar-calendar",
+  "inputs": { "solarDate": "2027-02-05" },
+  "expect": ["2027年 · 羊年 · 公历 2027-02-05", "除夕"],
+  "ref": "2027 春节为 2027-02-06，前一天为农历 2026 年腊月廿九（除夕）。锁定跨农历年除夕判断。"
+},
+{
+  "slug": "chinese/lunar-calendar",
+  "clicks": ["document.getElementById('solarDate').value='';convertSolarToLunar();var ok=document.getElementById('resultCard').style.display==='none'&&document.getElementById('exportLunarBtn').disabled===true;document.getElementById('__tbProbe').textContent='LUNEMPTY '+(ok?'OK':'BAD');"],
+  "expect": ["LUNEMPTY OK"],
+  "ref": "清空公历后旧结果卡必须隐藏、导出按钮禁用；旧版只弹 toast、结果卡仍显示且可导出旧值。"
+},
+{
+  "slug": "chinese/lunar-calendar",
+  "clicks": ["var ok=normalizeSolarString('2026-1-5')==='2026-01-05'&&normalizeSolarString('2026-02-30')===null;document.getElementById('__tbProbe').textContent='LUNPAD '+(ok?'OK':'BAD');"],
+  "expect": ["LUNPAD OK"],
+  "ref": "历史记录补零与合法性：旧版保存 2026-1-5 直接回填 type=date 会置空；normalizeSolarString 应补零，并拒绝不存在的 2026-02-30。"
+},
+{
+  "slug": "chinese/lunar-calendar",
+  "clicks": ["var t1=getNearbySolarTerm(2024,1,5),t2=getNearbySolarTerm(2025,1,5);var ok=t1&&t2&&t1.year===2024&&t1.month===1&&t1.day===6&&t2.year===2025&&t2.month===1&&t2.day===5;document.getElementById('__tbProbe').textContent='LUNTERM '+(ok?'OK':'BAD');"],
+  "expect": ["LUNTERM OK"],
+  "ref": "节气按年计算：2024 小寒为 1 月 6 日、2025 小寒为 1 月 5 日；旧版固定月日且仅同年按 30 天近似，不能区分年份。允许近似公式 ±1 天，以这两个已知日期锁定年份维度。"
+},
+{
+  "slug": "chinese/chinese-character",
+  "clicks": ["var el=document.getElementById('charInput');el.value='';lookup();var ok=document.getElementById('displayChar').textContent==='--'&&document.getElementById('ccExportBtn').disabled===true&&document.getElementById('relatedGrid').children.length===0&&document.getElementById('displayPinyin').textContent.indexOf('请输入')>=0;document.getElementById('__tbProbe').textContent='CCEMPTY '+(ok?'OK':'BAD');"],
+  "expect": ["CCEMPTY OK"],
+  "ref": "空输入不得静默查询「汉」：lookup 应清空结果、禁用导出并提示；旧版 `value.trim() || '汉'` 会在输入框仍为空时输出「汉」。"
+},
+{
+  "slug": "chinese/chinese-character",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chinese/chinese-character.html','utf8');var ok=h.indexOf('class=\"related-btn\"')>=0&&h.indexOf('aria-label=')>=0&&h.indexOf('data-char=')>=0&&h.indexOf('selectRelatedChar(this)')>=0;document.getElementById('__tbProbe').textContent='CCREL '+(ok?'OK':'BAD');"],
+  "expect": ["CCREL OK"],
+  "ref": "相关字必须是可聚焦按钮并带 aria-label；旧版为 div+onclick，无键盘语义。源码断言覆盖 button 标签、aria-label 与 data-char。"
+},
+{
+  "slug": "chinese/chinese-character",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chinese/chinese-character.html','utf8');var ok=h.indexOf('d.meanings.forEach')>=0&&h.indexOf(\"'释义 '\")>=0&&h.indexOf('Meaning count')>=0;document.getElementById('__tbProbe').textContent='CCCSV '+(ok?'OK':'BAD');"],
+  "expect": ["CCCSV OK"],
+  "ref": "CSV 必须导出释义正文，不能只写条数；源码断言 meanings.forEach 与「释义 N」行、英文 Meaning count 表头。旧版只写「释义条数」。"
+},
+{
+  "slug": "chinese/stroke-order-viewer",
+  "clicks": ["var el=document.getElementById('word');el.value='<img src=x onerror=alert(1)>';render();var out=document.getElementById('out');var ok=out.innerHTML.indexOf('&lt;')>=0&&out.querySelectorAll('img').length===0;document.getElementById('__tbProbe').textContent='SOESC '+(ok?'OK':'BAD');"],
+  "expect": ["SOESC OK"],
+  "ref": "未收录分支不得把输入拼进 innerHTML：注入 `<img onerror>` 应被转义成 &lt;，不能生成 img 节点。旧版直接模板拼接。"
+},
+{
+  "slug": "chinese/stroke-order-viewer",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chinese/stroke-order-viewer.html','utf8');var ok=h.indexOf('Array.from(String(text')>=0&&h.indexOf('.slice(0,1)')<0;document.getElementById('__tbProbe').textContent='SOEXT '+(ok?'OK':'BAD');"],
+  "expect": ["SOEXT OK"],
+  "ref": "扩展 B 区汉字 U+20000 为代理对，旧版 slice(0,1) 只取高位代理，显示乱码；修复后按码点截取，仍原样回显该字。"
+},
+{
+  "slug": "chinese/chinese-radical-lookup",
+  "inputs": { "char": "木" },
+  "clicks": ["query()"],
+  "expect": ["未收录「木」"],
+  "ref": "页面只支持单字查询：输入「木」应提示未收录；默认态输入框为空不出现该结果。"
 }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

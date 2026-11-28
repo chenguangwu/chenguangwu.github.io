@@ -37,8 +37,9 @@ input,select,button { padding:8px 10px;border:1px solid var(--border-color);bord
 .info-card .v { font-size:14px;font-weight:bold;color:#B91C1C;margin-top:4px; }
 .history-box { background:var(--bg-hover);padding:12px;border-radius:8px;margin:8px 0;font-size:13px;line-height:1.7; }
 .related-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0; }
-.related-grid div { background:var(--bg-hover);padding:8px;text-align:center;border-radius:6px;font-size:18px;cursor:pointer; }
-.related-grid div:hover { background:#B91C1C;color:white; }
+.related-grid button { background:var(--bg-hover);padding:8px;text-align:center;border:0;border-radius:6px;font:inherit;font-size:18px;color:inherit;cursor:pointer; }
+.related-grid button:hover { background:#B91C1C;color:white; }
+.related-grid button:focus-visible { outline:3px solid #B91C1C;outline-offset:2px; }
 </style>
 
 <meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
@@ -73,7 +74,7 @@ input,select,button { padding:8px 10px;border:1px solid var(--border-color);bord
 <!-- TOOLBOX-I18N-SCRIPT -->
 
 <meta name="title-en" content="Chinese Character Query">
-<meta name="desc-en" content="Look up Chinese characters by radical, stroke count, and pinyin">
+<meta name="desc-en" content="Look up a single Chinese character's pinyin, radical, stroke count, and basic meanings from a built-in table">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/chinese/chinese-character.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/chinese/chinese-character.html">
@@ -169,7 +170,7 @@ input,select,button { padding:8px 10px;border:1px solid var(--border-color);bord
     </div>
 
     <div class="char-card">
-      <div class="char" id="displayChar">汉</div>
+      <div class="char" id="displayChar" aria-live="polite">--</div>
       <div class="pinyin" id="displayPinyin">hàn</div>
     </div>
 
@@ -183,7 +184,7 @@ input,select,button { padding:8px 10px;border:1px solid var(--border-color);bord
 
     <div id="ccExtras" style="margin-top:14px;">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <button type="button" class="btn" onclick="__ccExport()">⬇️ 导出汉字明细 CSV</button>
+        <button type="button" class="btn" id="ccExportBtn" onclick="__ccExport()" disabled>⬇️ 导出汉字明细 CSV</button>
         <span style="font-size:12px;color:var(--text-muted);">导出当前字的字段明细与同部首相关字清单</span>
       </div>
       <div id="ccChart" style="margin-top:10px;"></div>
@@ -430,10 +431,57 @@ function applyCharPreset(){
   document.getElementById('charInput').value = ch;
   lookup();
 }
-function lookup() {
-  const ch = document.getElementById('charInput').value.trim() || '汉';
+let currentChar = '';
+let currentValid = false;
+
+function __ccClearExtras(){
+  ['ccTable','ccRelTable'].forEach(function(id){
+    const t = document.getElementById(id);
+    if (!t) return;
+    const tb = t.querySelector('tbody'); if (tb) tb.innerHTML = '';
+    const th = t.querySelector('thead'); if (th) th.innerHTML = '';
+  });
+  const chart = document.getElementById('ccChart');
+  if (chart) chart.innerHTML = '';
+}
+
+function clearCharResult(){
+  currentChar = '';
+  currentValid = false;
+  document.getElementById('displayChar').textContent = '--';
+  document.getElementById('displayPinyin').textContent = __ccIsEn() ? 'Enter a Chinese character' : '请输入汉字';
+  document.getElementById('infoGrid').innerHTML = '';
+  document.getElementById('meanings').innerHTML = '';
+  document.getElementById('relatedGrid').innerHTML = '';
+  __ccClearExtras();
+  const btn = document.getElementById('ccExportBtn');
+  if (btn) btn.disabled = true;
+}
+
+function firstCharacter(text){
+  return Array.from(String(text || '').trim())[0] || '';
+}
+
+function selectRelatedChar(btn){
+  const ch = firstCharacter(btn.getAttribute('data-char') || btn.textContent);
   if (!ch) return;
+  document.getElementById('charInput').value = ch;
+  lookup();
+  document.getElementById('charInput').focus();
+}
+
+function lookup() {
+  const ch = firstCharacter(document.getElementById('charInput').value);
+  if (!ch) {
+    clearCharResult();
+    if (typeof ToolBox !== 'undefined' && ToolBox.showToast) ToolBox.showToast(__ccIsEn() ? 'Please enter a Chinese character' : '请输入一个汉字', 'error');
+    return;
+  }
+  currentChar = ch;
+  currentValid = true;
   const data = charDB[ch];
+  const btn = document.getElementById('ccExportBtn');
+  if (btn) btn.disabled = false;
 
   document.getElementById('displayChar').textContent = ch;
   document.getElementById('displayPinyin').textContent = data ? data.pinyin : '未收录';
@@ -463,7 +511,7 @@ function lookup() {
   const related = Object.keys(charDB).filter(k => k !== ch && charDB[k].radical === (data ? data.radical : '')).slice(0, 8);
   if (related.length > 0) {
     const __h4=related.map(r =>
-      `<div onclick="document.getElementById('charInput').value='${r}';lookup()">${r}</div>`
+      `<button type="button" class="related-btn" data-char="${r}" onclick="selectRelatedChar(this)" aria-label="${__ccIsEn() ? 'Look up related character ' : '查询相关汉字 '}${r}">${r}</button>`
     ).join('');if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('relatedGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('relatedGrid').innerHTML=__h4;
   } else {
     const __h5='<div style="grid-column:span 4;color:var(--text-muted);">无相关汉字</div>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('relatedGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('relatedGrid').innerHTML=__h5;
@@ -482,7 +530,8 @@ function __ccRel(ch, d){
 function __ccExtras(){
   if(typeof TBKit==='undefined')return;
   var en=__ccIsEn();
-  var ch=(document.getElementById('charInput').value||'').trim()||'汉';
+  if(!currentValid || !currentChar) return;
+  var ch=currentChar;
   var d=charDB[ch];
   var t=document.getElementById('ccTable');
   if(t){
@@ -538,7 +587,11 @@ function __ccExtras(){
 function __ccExport(){
   if(typeof TBKit==='undefined')return;
   var en=__ccIsEn();
-  var ch=(document.getElementById('charInput').value||'').trim()||'汉';
+  if(!currentValid || !currentChar){
+    if(ToolBox.showToast) ToolBox.showToast(en ? 'Please enter a Chinese character' : '请输入一个汉字', 'error');
+    return;
+  }
+  var ch=currentChar;
   var d=charDB[ch];
   var rows=[];
   rows.push(en?['Field','Value']:['项目','值']);
@@ -548,7 +601,10 @@ function __ccExport(){
     rows.push(en?['Radical',d.radical]:['部首',d.radical]);
     rows.push(en?['Total strokes',String(d.strokes)]:['总笔画',String(d.strokes)]);
     rows.push(en?['Wubi',d.wubi||'-']:['五笔',d.wubi||'-']);
-    rows.push(en?['Meanings',String(d.meanings.length)]:['释义条数',String(d.meanings.length)]);
+    rows.push(en?['Meaning count',String(d.meanings.length)]:['释义条数',String(d.meanings.length)]);
+    d.meanings.forEach(function(m,i){
+      rows.push([en?('Meaning '+(i+1)):('释义 '+(i+1)),m]);
+    });
     rows.push(en?['Etymology',d.history]:['字源',d.history]);
   } else {
     rows.push(en?['Character',ch]:['汉字',ch]);
@@ -577,7 +633,7 @@ function __ccBoot(){ try{ __ccPresets(); __ccExtras(); }catch(e){} }
 if(document.readyState && document.readyState!=='loading') __ccBoot();
 else document.addEventListener('DOMContentLoaded', __ccBoot);
 
-lookup();
+clearCharResult();
 </script><script>
 // tool-intro折叠交互
 document.addEventListener('DOMContentLoaded',function(){
@@ -607,13 +663,13 @@ document.addEventListener('DOMContentLoaded',function(){
     
     <a href="lunar-calendar.html" class="related-tool-card">
       <span class="rt-icon">🔄</span>
-      <span class="rt-info"><span class="rt-name">农历转换</span><span class="rt-desc">支持 1900-2049 年农历查询 · 干支纪年 · 生肖 · 节气 · 宜忌</span></span>
+      <span class="rt-info"><span class="rt-name">农历转换</span><span class="rt-desc">支持 1900-2049 年农历查询 · 干支纪年 · 生肖 · 近邻节气（近似日期）</span></span>
     </a>
     
     
     <a href="chinese-radical-lookup.html" class="related-tool-card">
       <span class="rt-icon">📚</span>
-      <span class="rt-info"><span class="rt-name">偏旁部首查询</span><span class="rt-desc">输入单个汉字，查询其部首、部首名称、总笔画、字形描述与拼音，按《新华字典》部首检字法在前端字表中检索</span></span>
+      <span class="rt-info"><span class="rt-name">偏旁部首查询</span><span class="rt-desc">输入单个汉字，查询其部首、部首名称、总笔画、字形描述与拼音，内置 21 个常用字，仅支持单字查询</span></span>
     </a>
     <a href="stroke-order-viewer.html" class="related-tool-card">
       <span class="rt-icon">🀄</span>
