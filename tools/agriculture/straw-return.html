@@ -117,7 +117,7 @@
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">秸秆 C/N = 碳% ÷ 氮%；目标总氮 = 总碳 ÷ 目标C/N；补氮量 = max(0, 目标总氮 − 秸秆氮)；肥料用量 = 补氮量 ÷ 肥料含氮%</div>
-      <div class="formula-desc">秸秆还田后微生物分解会与作物争氮，故需按目标碳氮比补氮。总碳 = 还田量 × 碳含量%，目标总氮使其达到设定 C/N（常用 25）；不足部分除以所选氮肥含氮率得需补施肥料量。并按土壤有机质给出最佳还田量建议（贫瘠时增加、富集时减少）与预估腐解天数。</div>
+      <div class="formula-desc">秸秆还田后微生物分解会与作物争氮，故需按目标碳氮比补氮。总碳 = 还田量 × 碳含量%，目标总氮使其达到设定 C/N（常用 25）；不足部分除以所选氮肥含氮率得需补施肥料量。并按土壤有机质给出经验性还田量建议（贫瘠时增加、富集时减少）；腐解速度受温度、水分、粉碎程度和土壤微生物影响，本工具不预测确定天数。</div>
     </div>
 <div class="input-row">
       <label for="strawType">秸秆类型</label>
@@ -189,7 +189,7 @@
       </tr></thead>
       <tbody>
         <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="秸秆产生量">Straw-to-grain ratio</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="秸秆量 = 籽粒产量 × 草谷比（小麦 1.1、玉米 1.2、水稻 0.9）">S = Y × R (R by crop)</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="全国农作物秸秆资源调查与评价报告">MOA National Straw Survey 2010</span></td></tr>
-        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="还田腐解需氮">N immobilization</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="C/N > 25 时需补 N：补氮量 ≈ 秸秆量 × 0.8%">N supplement for C/N &gt; 25</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="NY/T 3442 秸秆还田技术规程">NY/T 3442-2019</span></td></tr>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="还田腐解需氮">N immobilization</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="补氮量 = max(0, 秸秆碳量 ÷ 目标C/N − 秸秆氮量)">N supplement for C/N &gt; 25</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="NY/T 3442 秸秆还田技术规程">NY/T 3442-2019</span></td></tr>
         <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="还田量上限">Returning limit</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="全量还田易致病虫害，建议 1/2–2/3 还田">1/2 to 2/3 recommended</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="NY/T 3442-2019 / 农业农村部秸秆农用十大模式">NY/T 3442-2019</span></td></tr>
 
       </tbody>
@@ -265,110 +265,81 @@ function onStrawChange(){
   document.getElementById('strawAmount').value = s.amount;
   calc();
 }
+var lastPlan='';
 function calc(){
-// NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
-var __numReq=['carbon','nitrogen','strawAmount','soilOM'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
-
-  var carbon = +document.getElementById('carbon').value || 0;
-  var nitrogen = +document.getElementById('nitrogen').value || 0;
-  var amount = +document.getElementById('strawAmount').value || 0;
-  var targetCN = parseFloat(document.getElementById('targetCN').value);
-  var fertKey = document.getElementById('fertType').value;
-  var soilRaw = String(document.getElementById('soilOM').value).trim();
-  var soilOM = soilRaw==='' ? null : Number(soilRaw);
-  if(soilOM!==null && (!isFinite(soilOM)||soilOM<0)){ ToolBox.setResult('result','<p style="color:var(--danger);">土壤有机质须为不小于0的有限数；不确定时可留空，留空不会按 0 生成土壤建议</p>'); return; }
-
-  if(amount<=0||carbon<=0||nitrogen<=0||!(targetCN>0)){ ToolBox.setResult('result','<p style="color:var(--danger);">请输入有效的秸秆参数（秸秆量、碳含量、氮含量与目标C/N均须大于0）</p>'); return; }
-
-  var fert = FERTS[fertKey];
-
-  // 秸秆碳氮总量
-  var totalC = amount * carbon / 100; // kg/亩 碳
-  var totalN = amount * nitrogen / 100; // kg/亩 氮
-  var strawCN = carbon/nitrogen;
-
-  // 目标碳氮比下需要的总氮量
-  var neededN = totalC / targetCN; // kg/亩
-  // 需补充的氮量
-  var supplementN = Math.max(0, neededN - totalN); // kg/亩
-  // 需要的肥料量
-  var fertAmount = supplementN / (fert.nContent/100); // kg/亩
-
-  // 最佳还田量建议（仅在明确提供土壤有机质时生成）
-  var recommendedAmount = amount;
-  if(soilOM !== null && soilOM < 1) recommendedAmount = Math.min(amount+200, 800);
-  else if(soilOM !== null && soilOM < 2) recommendedAmount = Math.min(amount+100, 700);
-  else if(soilOM !== null && soilOM > 4) recommendedAmount = Math.max(amount-100, 200);
-
-  // 分解时间估算
-  var decomposeDays = targetCN<=20?30:targetCN<=25?45:60;
-
-  var grade = strawCN<=25?'grade-good':strawCN<=50?'grade-pass':'grade-fail';
-  var gradeText = strawCN<=25?'碳氮比适宜':strawCN<=50?'碳氮比偏高':'碳氮比过高';
-  var tipType = supplementN>0?'tip-warn':'tip-success';
-
-  var html = '<div class="data-grid">';
-  html += '<div class="data-card"><div class="num" style="color:var(--primary);">'+fertAmount.toFixed(1)+'</div><div class="label">需补'+fert.name+'(kg/亩)</div></div>';
-  html += '<div class="data-card"><div class="num">'+supplementN.toFixed(2)+'</div><div class="label">需补纯氮(kg/亩)</div></div>';
-  html += '<div class="data-card"><div class="num">'+strawCN.toFixed(1)+':1</div><div class="label">秸秆碳氮比</div></div>';
-  html += '<div class="data-card"><div class="num">'+totalC.toFixed(1)+'</div><div class="label">还田碳量(kg/亩)</div></div>';
-  html += '</div>';
-
-  html += '<p style="margin:10px 0;">秸秆碳氮比评价：<span class="grade-tag '+grade+'">'+gradeText+'</span></p>';
-  html += '<div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(strawCN/100*100,100)+'%;"></div></div>';
-  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:4px;">微生物分解适宜C/N：20-25:1 | 秸秆C/N通常50-80:1，需补氮调节</p>';
-
-  html += '<h3 style="font-size:14px;margin:16px 0 10px;">还田方案</h3>';
-  html += '<div class="ref-card">';
-  html += '<p>秸秆还田量：'+amount+' kg/亩</p>';
-  html += '<p>秸秆碳输入：'+totalC.toFixed(1)+' kg/亩</p>';
-  html += '<p>秸秆氮输入：'+totalN.toFixed(2)+' kg/亩</p>';
-  html += '<p>目标C/N比：'+targetCN+':1</p>';
-  html += '<p>需补'+fert.name+'：'+fertAmount.toFixed(1)+' kg/亩（含纯氮'+supplementN.toFixed(2)+'kg）</p>';
-  html += '<p>预计分解周期：'+decomposeDays+'天</p>';
-  html += '</div>';
-
-  if(soilOM === null){
-    html += '<div class="tip-box tip-info" style="margin-top:10px;">未填写土壤有机质，本次仅给出碳氮比与补氮计算，不生成基于土壤有机质的还田量建议；如需该建议请补充实测有机质含量。</div>';
-  } else if(soilOM < 1.5){
-    html += '<div class="tip-box tip-warn" style="margin-top:10px;">土壤有机质偏低('+soilOM+'%)，建议增加还田量至'+recommendedAmount+'kg/亩，持续改良土壤；该建议为经验值，需结合当地秸秆资源与耕作制度调整。</div>';
-  } else if(soilOM > 4){
-    html += '<div class="tip-box tip-info" style="margin-top:10px;">土壤有机质丰富('+soilOM+'%)，可适当减少还田量至'+recommendedAmount+'kg/亩；该建议为经验值，需结合当地秸秆资源与耕作制度调整。</div>';
-  } else {
-    html += '<div class="tip-box tip-success" style="margin-top:10px;">土壤有机质适中('+soilOM+'%)，当前还田量合理；该建议为经验值，需结合当地秸秆资源与耕作制度调整。</div>';
-  }
-
-  if(supplementN > 0){
-    html += '<div class="tip-box tip-warn" style="margin-top:10px;">';
-    html += '<strong>重要提醒：</strong>秸秆C/N比为'+strawCN.toFixed(0)+':1，远高于微生物需求(20-25:1)。不补氮会导致微生物与作物争夺土壤氮素(氮饥渴)，影响下茬作物生长。需在秸秆还田时撒施'+fertAmount.toFixed(1)+'kg/亩'+fert.name+'。';
-    html += '</div>';
-  }
-
-  html += '<div class="tip-box tip-info" style="margin-top:10px;">';
-  html += '<strong>还田技术要点：</strong><br>';
-  html += '①秸秆粉碎长度&lt;10cm，均匀撒施<br>';
-  html += '②深翻20-25cm，使秸秆与土壤混合<br>';
-  html += '③适量灌水，保持土壤湿润促进分解<br>';
-  html += '④补氮后等待15-20天再播种下茬作物';
-  html += '</div>';
-  const __g0=html;ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
-}
-function copyResult(){
-  var carbon=+document.getElementById('carbon').value||0;
-  var nitrogen=+document.getElementById('nitrogen').value||0;
-  var amount=+document.getElementById('strawAmount').value||0;
+  var carbonR=String(document.getElementById('carbon').value).trim();
+  var nitrogenR=String(document.getElementById('nitrogen').value).trim();
+  var amountR=String(document.getElementById('strawAmount').value).trim();
   var targetCN=parseFloat(document.getElementById('targetCN').value);
   var fertKey=document.getElementById('fertType').value;
+  var soilRaw=String(document.getElementById('soilOM').value).trim();
+  var carbon=+carbonR,nitrogen=+nitrogenR,amount=+amountR,soilOM=soilRaw===''?null:+soilRaw;
+  lastPlan='';
+  function fail(msg){ToolBox.setResult('result','<p style="color:var(--danger);">'+msg+'</p>');return;}
+  if(carbonR===''||nitrogenR===''||amountR===''||!isFinite(carbon)||!isFinite(nitrogen)||!isFinite(amount))return fail('请填写秸秆碳含量、氮含量和计划还田量；不确定不能当作 0。');
+  if(carbon<=0||carbon>100)return fail('秸秆碳含量须在 0–100% 之间。');
+  if(nitrogen<=0||nitrogen>10)return fail('秸秆氮含量须在 0–10% 之间（常规秸秆远低于此上限）。');
+  if(carbon+nitrogen>100)return fail('碳含量与氮含量之和不能超过 100%（两者按同一干物质质量计）。');
+  if(amount<=0)return fail('计划还田量须大于 0 kg/亩。');
+  if(!(targetCN>0)||!isFinite(targetCN))return fail('目标碳氮比须大于 0。');
+  if(soilOM!==null&&(!isFinite(soilOM)||soilOM<0||soilOM>100))return fail('土壤有机质须在 0–100% 之间；不确定时可留空，留空不会按 0 生成土壤建议。');
   var fert=FERTS[fertKey];
-  if(amount<=0||carbon<=0||nitrogen<=0||!(targetCN>0)){ ToolBox.showToast('请输入有效的秸秆参数（秸秆量、碳含量、氮含量与目标C/N均须大于0）','warning'); return; }
-  var totalC=amount*carbon/100;
-  var totalN=amount*nitrogen/100;
-  var supplementN=Math.max(0,totalC/targetCN-totalN);
+  var totalC=amount*carbon/100,totalN=amount*nitrogen/100,strawCN=carbon/nitrogen;
+  var neededN=totalC/targetCN,supplementN=Math.max(0,neededN-totalN);
   var fertAmount=supplementN/(fert.nContent/100);
-  ToolBox.copyText('秸秆还田方案：\n秸秆量：'+amount+'kg/亩\n碳氮比：'+(carbon/nitrogen).toFixed(1)+':1\n需补'+fert.name+'：'+fertAmount.toFixed(1)+'kg/亩', i18nText('msg432'));
+  var grade=strawCN<=25?'grade-good':strawCN<=50?'grade-pass':'grade-fail';
+  var gradeText=strawCN<=25?'碳氮比适宜':strawCN<=50?'碳氮比偏高':'碳氮比过高';
+  // 经验性还田量建议：方向必须与数值一致
+  var soilAdvice='',recommendedAmount=amount;
+  if(soilOM===null){
+    soilAdvice='未填写土壤有机质，本次仅给出碳氮比与补氮计算，不生成基于土壤有机质的还田量建议；如需该建议请补充实测有机质含量。';
+  }else if(soilOM<1.5){
+    var cap=soilOM<1?800:700,step=soilOM<1?200:100;
+    if(amount<cap){recommendedAmount=Math.min(amount+step,cap);soilAdvice='土壤有机质偏低('+soilOM+'%)，可在当前 '+amount+' kg/亩基础上增加到约 '+recommendedAmount+' kg/亩，并配合深翻、灌水和补氮；该数值为经验参考，需结合当地秸秆资源与耕作制度调整。';}
+    else{recommendedAmount=amount;soilAdvice='土壤有机质偏低('+soilOM+'%)，但当前 '+amount+' kg/亩已达到或超过本页经验上限 '+cap+' kg/亩，不建议继续增加；应优先保证粉碎、深翻、水分和补氮，分年改良。';}
+  }else if(soilOM>4){
+    if(amount>200){recommendedAmount=Math.max(amount-100,200);soilAdvice='土壤有机质丰富('+soilOM+'%)，可在当前 '+amount+' kg/亩基础上减少到约 '+recommendedAmount+' kg/亩，避免过量还田；该数值为经验参考。';}
+    else{recommendedAmount=amount;soilAdvice='土壤有机质丰富('+soilOM+'%)，当前 '+amount+' kg/亩已处于或低于本页经验下限 200 kg/亩，不建议再减少；可维持并观察下茬出苗与氮素供应。';}
+  }else{
+    recommendedAmount=amount;soilAdvice='土壤有机质适中('+soilOM+'%)，当前还田量合理；该建议为经验值，需结合当地秸秆资源与耕作制度调整。';
+  }
+  var cnAdvice='';
+  if(supplementN>0){
+    if(strawCN>25)cnAdvice='秸秆C/N为'+strawCN.toFixed(1)+':1，高于微生物常用适宜区间20–25:1；按你选择的目标 '+targetCN+':1，需补纯氮 '+supplementN.toFixed(2)+' kg/亩。';
+    else cnAdvice='秸秆C/N为'+strawCN.toFixed(1)+':1，处于微生物常用适宜区间20–25:1；但你选择的目标为 '+targetCN+':1，仍低于该目标，故需少量补氮 '+supplementN.toFixed(2)+' kg/亩。';
+    cnAdvice+='补氮不足易出现微生物与作物争氮，影响下茬出苗和早期生长。';
+  }else{
+    cnAdvice='秸秆C/N为'+strawCN.toFixed(1)+':1，按目标 '+targetCN+':1 计算无需额外补氮；仍应结合土壤氮素、还田量和下茬作物需氮复核。';
+  }
+  var html='<div class="data-grid">';
+  html+='<div class="data-card"><div class="num" style="color:var(--primary);">'+fertAmount.toFixed(1)+'</div><div class="label">需补'+fert.name+'(kg/亩)</div></div>';
+  html+='<div class="data-card"><div class="num">'+supplementN.toFixed(2)+'</div><div class="label">需补纯氮(kg/亩)</div></div>';
+  html+='<div class="data-card"><div class="num">'+strawCN.toFixed(1)+':1</div><div class="label">秸秆碳氮比</div></div>';
+  html+='<div class="data-card"><div class="num">'+totalC.toFixed(1)+'</div><div class="label">还田碳量(kg/亩)</div></div>';
+  html+='</div>';
+  html+='<p style="margin:10px 0;">秸秆碳氮比评价：<span class="grade-tag '+grade+'">'+gradeText+'</span></p>';
+  html+='<div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(strawCN/100*100,100)+'%;"></div></div>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:4px;">微生物常用适宜C/N：20–25:1；目标C/N由上方选择决定，补氮按当前还田量计算。</p>';
+  html+='<h3 style="font-size:14px;margin:16px 0 10px;">还田方案（按当前 '+amount+' kg/亩计算）</h3>';
+  html+='<div class="ref-card">';
+  html+='<p>秸秆还田量：'+amount+' kg/亩</p>';
+  html+='<p>秸秆碳输入：'+totalC.toFixed(1)+' kg/亩</p>';
+  html+='<p>秸秆氮输入：'+totalN.toFixed(2)+' kg/亩</p>';
+  html+='<p>目标C/N比：'+targetCN+':1</p>';
+  html+='<p>需补'+fert.name+'：'+fertAmount.toFixed(1)+' kg/亩（含纯氮'+supplementN.toFixed(2)+'kg）</p>';
+  html+='<p>腐解速度：受温度、水分、秸秆粉碎程度、C/N和土壤微生物影响，无法仅凭C/N给出确定天数；请以田间温湿度与腐解观察为准。</p>';
+  html+='</div>';
+  html+='<div class="tip-box '+(soilOM!==null&&soilOM<1.5?'tip-warn':'tip-info')+'" style="margin-top:10px;">'+soilAdvice+'</div>';
+  if(recommendedAmount!==amount)html+='<div class="tip-box tip-info" style="margin-top:8px;">以上补氮量仍按当前 '+amount+' kg/亩计算；若采用建议量 '+recommendedAmount+' kg/亩，请在“计划还田量”中修改后重新计算。</div>';
+  html+='<div class="tip-box '+(supplementN>0?'tip-warn':'tip-success')+'" style="margin-top:10px;"><strong>碳氮比提示：</strong>'+cnAdvice+'</div>';
+  html+='<div class="tip-box tip-info" style="margin-top:10px;"><strong>还田技术要点：</strong><br>①秸秆粉碎长度&lt;10cm，均匀撒施<br>②深翻20–25cm，使秸秆与土壤混合<br>③适量灌水，保持土壤湿润促进分解<br>④补氮后等待15–20天再播种下茬作物</div>';
+  const __g0=html;ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
+  lastPlan=document.getElementById('result').innerText;
 }
-calc();
+function copyResult(){
+  if(!lastPlan){ToolBox.showToast('当前没有有效还田方案，请先修正输入后再复制','warning');return;}
+  ToolBox.copyText(lastPlan,i18nText('msg432'));
+}
 </script>
 
 <!-- SEO 介绍区块 -->

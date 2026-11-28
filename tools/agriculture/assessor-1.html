@@ -115,7 +115,7 @@
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
       <div class="formula-eq">总损失量 = 田间落粒 + 脱粒/清选 + 未分项（未分项 = 理论产量 − 实际收获量 − 已分项，取 ≥0）；实测可收总量 = 实际收获量 + 总损失量；损失率 = 总损失量 ÷ 实测可收总量 × 100%</div>
-  <p class="formula-desc">按样框法分层统计落粒与脱粒清选损失，剩余差额记为「未分项（漏割/夹带等）」，三项合计进入主损失率，分母用实测可收总量（= 实际收获量 + 总损失量）。若分项之和大于「理论产量 − 实际收获量」，按分项之和计并提示核对。机收 3.0%、人工 2.0% 仅为行业经验参考值，本页只做比较，不判定合格与否。</p>
+  <p class="formula-desc">按样框法分层统计落粒与脱粒清选损失，剩余差额记为「未分项（漏割/夹带等）」，三项合计进入主损失率，分母用核算总量（实际收获 + 总损失，平衡时等于理论产量）。若分项之和大于「理论产量 − 实际收获量」，数据矛盾时不输出损失率并提示核对。机收 3.0%、人工 2.0% 仅为行业经验参考值，本页只做比较，不判定合格与否。</p>
 </div>
 
     <div class="input-row"><div><label for="crop">作物类型</label><select id="crop" style="font-size:16px;" onchange="calc()"><option value="wheat">小麦</option><option value="rice">水稻</option><option value="corn">玉米</option><option value="soybean">大豆</option></select></div></div>
@@ -209,37 +209,45 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+var lastReport='';
 function calc(){
   var cp=document.getElementById('crop').value,mt=document.getElementById('method').value;
-  var ty=+document.getElementById('theoryYield').value||0,ay=+document.getElementById('actualYield').value||0;
-  var fl=+document.getElementById('fieldLoss').value||0,tl=+document.getElementById('threshLoss').value||0;
+  var tyR=String(document.getElementById('theoryYield').value).trim(),ayR=String(document.getElementById('actualYield').value).trim();
+  var flR=String(document.getElementById('fieldLoss').value).trim(),tlR=String(document.getElementById('threshLoss').value).trim();
+  var ty=+tyR,ay=+ayR,fl=+flR,tl=+tlR;
   var cpName={'wheat':'小麦','rice':'水稻','corn':'玉米','soybean':'大豆'}[cp];
   var mtName={'machine':'机械收获','manual':'人工收获'}[mt];
-  if(ty<=0){document.getElementById('res').innerHTML='<p style="color:var(--error);">理论产量必须大于 0，请检查输入。</p>';return;}
-  if(ay<0||ay>ty){document.getElementById('res').innerHTML='<p style="color:var(--error);">实际收获产量不能为负或高于理论产量，否则损失率为负，请核对输入。</p>';return;}
-  if(fl<0||tl<0){document.getElementById('res').innerHTML='<p style="color:var(--error);">田间落粒与脱粒清选损失量不能为负值。</p>';return;}
-  var implied=ty-ay, parts=fl+tl, other=implied-parts, note='';
-  if(other<0){ other=0; note='分项损失之和（'+parts.toFixed(1)+'kg/亩）大于「理论产量 − 实际收获量」的差值（'+implied.toFixed(1)+'kg/亩），已按分项之和计入总损失，请核对实测数据。'; }
-  var totalLoss=parts+other;
-  var recoverable=ay+totalLoss;
+  lastReport='';
+  function fail(msg){document.getElementById('res').innerHTML='<p style="color:var(--error);">'+msg+'</p>';return;}
+  if(tyR===''||!isFinite(ty)||ty<=0)return fail('请填写大于 0 的理论产量。');
+  if(ayR===''||!isFinite(ay)||ay<0)return fail('请填写实际收获量（可为 0，但不能留空或为负）。');
+  if(flR===''||tlR===''||!isFinite(fl)||!isFinite(tl)||fl<0||tl<0)return fail('田间落粒与脱粒清选损失量均须填写且不得为负；没有分项损失时请填 0。');
+  if(ay>ty)return fail('实际收获产量不能高于理论产量，请核对输入。');
+  var implied=ty-ay,parts=fl+tl;
+  if(parts>implied+1e-9)return fail('分项损失之和（'+parts.toFixed(1)+'kg/亩）大于「理论产量 − 实际收获量」的差值（'+implied.toFixed(1)+'kg/亩），数据互相矛盾。请核对理论产量、实际收获量和分项损失，修正后再评估。');
+  var other=implied-parts, totalLoss=parts+other, recoverable=ay+totalLoss;
   var lossRate=recoverable>0?totalLoss/recoverable*100:0;
   var fieldRate=recoverable>0?fl/recoverable*100:0,threshRate=recoverable>0?tl/recoverable*100:0,otherRate=recoverable>0?other/recoverable*100:0;
   var refLimit={'machine':3.0,'manual':2.0}[mt];
-  var cmp=lossRate<=refLimit*0.9?'低于参考值':(lossRate<=refLimit*1.1?'与参考值接近':'高于参考值');
+  var cmp=lossRate<refLimit*0.9?'低于参考值':(lossRate<=refLimit*1.1?'与参考值接近':'高于参考值');
   var color=lossRate<=refLimit?'var(--success)':'var(--danger)';
+  var manualAdvice='人工收获损失偏高：优先复核收获时机、落粒与割晒/捡拾流程、田间收集是否完整，以及运输与装卸环节的撒漏；人工收获不涉及割台、滚筒转速等机械参数。';
+  var machineAdvice='机械收获损失偏高：检查割台高度与拨禾轮转速、滚筒转速与凹板间隙、风量与筛片开度，并复核行进速度与作物含水率。';
+  var advice=cmp==='低于参考值'?'总损失率低于参考值，保持当前作业方式并继续抽样监测。':cmp==='与参考值接近'?'总损失率与参考值接近，处于经验参考边界；建议增加样点复核，并按'+mtName+'流程检查关键环节。':(mt==='manual'?manualAdvice:machineAdvice);
   var h='<p>作物：'+cpName+' | 方式：'+mtName+'</p>';
-  h+='<p>理论产量：'+ty+'kg/亩 | 实际收获：'+ay+'kg/亩 | 实测可收总量：'+recoverable.toFixed(1)+'kg/亩</p>';
+  h+='<p>理论产量：'+ty+'kg/亩 | 实际收获：'+ay+'kg/亩 | 核算总量：'+recoverable.toFixed(1)+'kg/亩（实际收获 + 总损失，平衡时应等于理论产量）</p>';
   h+='<p>总损失量：'+totalLoss.toFixed(1)+'kg/亩（落粒 '+fl.toFixed(1)+' + 脱粒清选 '+tl.toFixed(1)+' + 未分项 '+other.toFixed(1)+'）</p>';
   h+='<p>总损失率：<strong style="font-size:22px;color:'+color+';">'+lossRate.toFixed(2)+'%</strong></p>';
-  h+='<p>田间落粒损失：'+fl.toFixed(1)+'kg（占实测可收总量 '+fieldRate.toFixed(2)+'%）</p>';
-  h+='<p>脱粒清选损失：'+tl.toFixed(1)+'kg（占实测可收总量 '+threshRate.toFixed(2)+'%）</p>';
+  h+='<p>田间落粒损失：'+fl.toFixed(1)+'kg（占核算总量 '+fieldRate.toFixed(2)+'%）</p>';
+  h+='<p>脱粒清选损失：'+tl.toFixed(1)+'kg（占核算总量 '+threshRate.toFixed(2)+'%）</p>';
   h+='<p>未分项损失（漏割/夹带等）：'+other.toFixed(1)+'kg（'+otherRate.toFixed(2)+'%）</p>';
   h+='<p>参考值：≤'+refLimit+'%（行业经验参考，非验收依据）</p>';
   h+='<p>与参考值比较：<strong style="color:'+color+';">'+cmp+'</strong></p>';
-  h+='<div class="tip-box '+(note?'tip-error':(lossRate<=refLimit?'tip-success':'tip-info'))+'" style="margin-top:8px;">'+(note||(lossRate<=refLimit?'总损失率低于参考值。':'总损失率高于参考值，可调整割台高度、滚筒转速与行进速度。'))+'</div>';
+  h+='<div class="tip-box '+(cmp==='高于参考值'?'tip-warn':'tip-info')+'" style="margin-top:8px;">'+advice+'</div>';
   const __g2=h;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  lastReport=document.getElementById('res').innerText;
 }
-function copyReport(){ToolBox.copyText(document.getElementById('res').innerText, i18nText('msg412'));}
+function copyReport(){if(!lastReport){ToolBox.showToast('当前没有有效评估结果，请先修正输入后再复制','warning');return;}ToolBox.copyText(lastReport,i18nText('msg412'));}
 calc();
 </script>
 

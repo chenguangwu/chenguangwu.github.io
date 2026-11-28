@@ -291,22 +291,33 @@
 
 <script>
 function getVal(id){ var v=parseFloat(document.getElementById(id).value); return isNaN(v)?0:v; }
+var lastResultText='';
 function calc(){
-  var power=getVal('power'), load=getVal('load'), sfc=getVal('sfc'), density=getVal('density'), hours=getVal('hours'), price=getVal('price');
-  if(power<=0||sfc<=0||density<=0){ ToolBox.setResult('result','<p style="color:var(--danger);">请输入有效的功率、比油耗和密度</p>'); return; }
+  lastResultText='';
+  var raw=function(id){var e=document.getElementById(id);return e?String(e.value).trim():'';};
+  var powerR=raw('power'),loadR=raw('load'),sfcR=raw('sfc'),densityR=raw('density'),hoursR=raw('hours'),priceR=raw('price');
+  var power=+powerR,load=+loadR,sfc=+sfcR,density=+densityR,hours=+hoursR,price=priceR===''?null:+priceR;
+  function fail(msg){ToolBox.setResult('result','<p style="color:var(--danger);">'+msg+'</p>');return false;}
+  if(powerR===''||loadR===''||sfcR===''||densityR===''||hoursR===''||!isFinite(power)||!isFinite(load)||!isFinite(sfc)||!isFinite(density)||!isFinite(hours))return fail('请填写额定功率、负荷系数、比油耗、柴油密度和作业时间；未测量不能按 0 计算。');
+  if(power<=0||power>1000)return fail('额定功率须在 0–1000 kW 之间。');
+  if(load<0||load>100)return fail('负荷系数须在 0–100% 之间。');
+  if(sfc<=0||sfc>500)return fail('比油耗须在 0–500 g/kWh 之间。');
+  if(density<0.5||density>1.5)return fail('柴油密度须在 0.5–1.5 kg/L 之间。');
+  if(hours<0)return fail('作业时间不能为负；0 h 表示本次未作业。');
+  if(price!==null&&(!isFinite(price)||price<0))return fail('油价须为不小于 0 的有限数；不核算油费时请留空。');
   var lph=power*(load/100)*sfc/1000/density;
   var total=lph*hours;
-  var cost=total*price;
+  var cost=price===null?null:total*price;
   var html='<div class="data-grid">';
   html+='<div class="data-card"><div class="num">'+lph.toFixed(2)+'</div><div class="label">小时油耗 L/h</div></div>';
   html+='<div class="data-card"><div class="num">'+total.toFixed(2)+'</div><div class="label">总油耗 L</div></div>';
   html+='<div class="data-card"><div class="num">'+(hours>0?total/hours:0).toFixed(2)+'</div><div class="label">平均 L/h</div></div>';
-  html+='<div class="data-card"><div class="num">'+cost.toFixed(2)+'</div><div class="label">油费 元</div></div>';
+  html+='<div class="data-card"><div class="num">'+(cost===null?'—':cost.toFixed(2))+'</div><div class="label">油费 元</div></div>';
   html+='</div>';
-  html+='<div class="tip-box tip-info" style="margin-top:12px;"><strong>计算说明：</strong>按额定功率 '+power.toFixed(1)+' kW、负荷 '+load.toFixed(0)+'%、比油耗 '+sfc.toFixed(0)+' g/kWh 估算，每小时油耗约 <strong>'+lph.toFixed(2)+' L</strong>。</div>';
-  const __g0=html;ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
+  html+='<div class="tip-box tip-info" style="margin-top:12px;"><strong>计算说明：</strong>按额定功率 '+power.toFixed(1)+' kW、负荷 '+load.toFixed(0)+'%、比油耗 '+sfc.toFixed(0)+' g/kWh、密度 '+density.toFixed(2)+' kg/L 估算，每小时油耗约 <strong>'+lph.toFixed(2)+' L</strong>。'+(cost===null?'未填写油价，本次不计算油费。':'')+'</div>';
+  const __g0=html;ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));lastResultText=document.getElementById('result').innerText;return true;
 }
-function copyResult(){ ToolBox.copyText(document.getElementById('result').innerText, i18nText('toast.msg544')); }
+function copyResult(){if(!lastResultText){ToolBox.showToast('当前没有有效计算结果，请先修正输入后再复制','warning');return;}ToolBox.copyText(lastResultText,i18nText('toast.msg544'));}
 function resetAll(){ document.getElementById('power').value=73.5; document.getElementById('load').value=75; document.getElementById('sfc').value=230; document.getElementById('density').value=0.84; document.getElementById('hours').value=8; document.getElementById('price').value=7.5; calc(); ToolBox.showToast(i18nText('toast.reset'),'info'); }
 calc();
 document.addEventListener('DOMContentLoaded',function(){
