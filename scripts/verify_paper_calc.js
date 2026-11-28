@@ -5,8 +5,8 @@ const fs = require("fs");
 const path = require("path");
 const ROLL_PATH = path.join(__dirname, "..", "tools", "paper", "roll-length.html");
 
-// 581 复核失败：calcLen() 有有效层数守卫，copyResult() 却只查三个参数；
-// 复制与计算必须共用同一判据，否则页面提示无法成卷时仍可复制出虚假长度。
+// 2026-11-28 复核：不足一整圈但长度为正时，计算与复制都必须允许，
+// 输出小数圈数；不得再用「无法形成有效缠绕层数」拒绝。
 function rollLengthStaticChecks() {
   const src = fs.readFileSync(ROLL_PATH, "utf8");
   const body = (name) => {
@@ -17,13 +17,13 @@ function rollLengthStaticChecks() {
   };
   const calc = body("calcLen");
   const copy = body("copyResult");
-  const calcGuard = /var layers = Math\.round\(\(D - d\) \/ \(2 \* t\)\)/.test(calc)
-    && /layers < 1/.test(calc);
-  const copyGuard = /Math\.round\(\(D - d\) \/ \(2 \* t\)\) < 1/.test(copy);
+  const calcGuard = /turns\s*=\s*\(D - d\) \/ \(2 \* t\)/.test(calc)
+    && /turns\s*<\s*1/.test(calc);
+  const copyGuard = !/无法形成有效缠绕层数/.test(copy);
   return [
     {
-      name: "纸卷长度计算与复制共用有效层数守卫",
-      ok: calcGuard && copyGuard && /无法形成有效缠绕层数/.test(copy),
+      name: "纸卷长度不足一圈仍按小数圈数输出且复制不拦截",
+      ok: calcGuard && copyGuard,
     },
   ];
 }
@@ -99,7 +99,7 @@ const CASES = [
   "ref": "auto-restore"
 },
 {
-  clicks: ["calc()"],
+  clicks: ["calcLen()"],
   "slug": "paper/roll-length",
   "inputs": {
     "outerDia": "1500",
@@ -200,32 +200,32 @@ const CASES = [
   "ref": "v0=750,v1=80 → 撕裂指数=750/80=9.375 mN·m²/g、每 100 g/m² 归一化 937.5 mN、相对 8.0 基准 (9.375-8)/8×100=17.19%（默认 500/60 → 8.333/833.3/4.17%；swap 0.120/12.0/-98.50%，均不重合）"
 },
 {
-  clicks: ["calc()"],
+  clicks: ["calcLen()"],
   "slug": "paper/roll-length",
   "inputs": { "targetLen": "500", "coreDia2": "-76", "paperThk2": "0.1" },
   "expect": ["纸芯外径不能留空，且需为 ≥0 的数值"],
   "ref": "12-K6：负纸芯内径旧实现仍算 D=263.5 mm、壁厚 169.8 mm、层数 1698；现在拒绝。默认纸芯 76 合法不出现该文案。"
 },
 {
-  clicks: ["calc()"],
+  clicks: ["calcLen()"],
   "slug": "paper/roll-length",
   "inputs": { "targetLen": "600", "coreDia2": "100", "paperThk2": "0.15" },
   "expect": ["353.0 mm"],
   "ref": "12-K6 回归（避开默认 500/76/0.1）：D=√(4×0.15×600000/π+100²)=√124591.56=353.0 mm。"
 },
 {
-  clicks: ["calc()"],
+  clicks: ["calcLen()"],
   "slug": "paper/roll-length",
   "inputs": { "outerDia": "100", "coreDia": "-10", "paperThk": "0.1" },
   "expect": ["纸芯外径需≥0"],
   "ref": "12-K6 续：calcLen 旧实现只校验 D>d 与 t>0，负纸芯照样算出长度；现拒绝并提示纸芯内径 ≥0。"
 },
 {
-  clicks: ["calc()"],
+  clicks: ["calcLen()"],
   "slug": "paper/roll-length",
   "inputs": { "outerDia": "100", "coreDia": "99.5", "paperThk": "1" },
-  "expect": ["无法形成有效缠绕层数"],
-  "ref": "外径与纸芯差 0.5 mm、纸厚 1 mm ⇒ 层数 round(0.25)=0，旧实现再算 lengthM/layers 得 Infinity（显示破折号）；现在层数 <1 时直接拒绝。"
+  "expect": ["0.08 m", "0.25 圈"],
+  "ref": "外径与纸芯差 0.5 mm、纸厚 1 mm ⇒ 0.25 圈（不足一整圈），连续面积模型长度 π×(100²−99.5²)/(4×1)=78.54 mm=0.08 m；正长度不得拒绝。"
 },
 { slug:"paper/detector-17", inputs:{"defSize":"","defPerSqm":"","area":""}, expect:["请完整填写最大缺陷尺寸"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 {
@@ -330,7 +330,7 @@ const CASES = [
 },
 
 {
-  clicks: ["calc()"],
+  clicks: ["calcLen()"],
   "slug": "paper/roll-length",
   "inputs": {"outerDia":"1000","coreDia":"100","paperThk":"0.1"},
   "expect": ["7775442"],

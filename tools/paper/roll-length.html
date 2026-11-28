@@ -286,15 +286,16 @@ function calcLen() {
   }
   var lengthMm = Math.PI * (D * D - d * d) / (4 * t);
   var lengthM = lengthMm / 1000;
-  var layers = Math.round((D - d) / (2 * t));
-  if (layers < 1) {
-    ToolBox.setResult('lenResult', '<p style="color:var(--danger);">'+__msg('外径与纸芯差值不足一个纸厚，无法形成有效缠绕层数','The outer-core difference is less than one sheet thickness; no valid winding layers.')+'</p>');
-    return;
-  }
+  var turns = (D - d) / (2 * t); // 连续面积模型的小数圈数
+  var layers = Math.round(turns);
   var html = '<p>'+__msg('纸卷总长度：','Total roll length: ')+'<strong>' + lengthM.toFixed(2) + ' m</strong></p>';
   html += '<p>'+__msg('总长度：','Total length: ')+'<strong>' + lengthMm.toFixed(0) + ' mm</strong></p>';
-  html += '<p>'+__msg('缠绕层数：约 ','Winding layers: about ')+'<strong>' + layers + __msg(' 层</strong>',' layers</strong>')+'</p>';
-  html += '<p>'+__msg('每圈平均周长：','Average circumference per turn: ')+'<strong>' + (lengthM / layers * 1000).toFixed(0) + ' mm</strong></p>';
+  if(turns < 1){
+    html += '<p>'+__msg('缠绕圈数：约 ','Winding turns: about ')+'<strong>' + turns.toFixed(2) + __msg(' 圈（不足一整圈，按连续面积模型估算）</strong>',' turns (less than one full turn, continuous-area estimate)</strong>')+'</p>';
+  }else{
+    if(layers<1){html += '<p>'+__msg('缠绕圈数：约 ','Winding turns: about ')+'<strong>' + ((D-d)/(2*t)).toFixed(2) + __msg(' 圈（不足一整圈）</strong>',' turns (less than one full turn)</strong>')+'</p>';}else{html += '<p>'+__msg('缠绕层数：约 ','Winding layers: about ')+'<strong>' + layers + __msg(' 层</strong>',' layers</strong>')+'</p>';}
+    html += '<p>'+__msg('每圈平均周长：','Average circumference per turn: ')+'<strong>' + (lengthM / layers * 1000).toFixed(0) + ' mm</strong></p>';
+  }
   const __g1=html;ToolBox.setResult('lenResult',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }
 
@@ -316,7 +317,7 @@ function calcDia() {
   var layers = Math.round((D - d) / (2 * t));
   var html = '<p>'+__msg('所需纸卷外径：','Required roll outer diameter: ')+'<strong>' + D.toFixed(1) + ' mm</strong></p>';
   html += '<p>'+__msg('纸卷半径：','Roll radius: ')+'<strong>' + (D/2).toFixed(1) + ' mm</strong></p>';
-  html += '<p>'+__msg('缠绕层数：约 ','Winding layers: about ')+'<strong>' + layers + __msg(' 层</strong>',' layers</strong>')+'</p>';
+  if(layers<1){html += '<p>'+__msg('缠绕圈数：约 ','Winding turns: about ')+'<strong>' + ((D-d)/(2*t)).toFixed(2) + __msg(' 圈（不足一整圈）</strong>',' turns (less than one full turn)</strong>')+'</p>';}else{html += '<p>'+__msg('缠绕层数：约 ','Winding layers: about ')+'<strong>' + layers + __msg(' 层</strong>',' layers</strong>')+'</p>';}
   html += '<p>'+__msg('纸卷厚度（壁厚）：','Roll wall thickness: ')+'<strong>' + ((D - d) / 2).toFixed(1) + ' mm</strong></p>';
   const __g2=html;ToolBox.setResult('diaResult',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
 }
@@ -330,10 +331,6 @@ function copyResult() {
     var t = readNum('paperThk');
     if (isNaN(d) || isNaN(D) || isNaN(t) || !(t > 0) || !(D > d) || d < 0) {
       ToolBox.showToast(__msg('请检查输入：厚度需>0，外径需>纸芯外径','Check inputs: thickness > 0 and outer diameter > core diameter.'), 'warning');
-      return;
-    }
-    if (Math.round((D - d) / (2 * t)) < 1) {
-      ToolBox.showToast(__msg('外径与纸芯差值不足一个纸厚，无法形成有效缠绕层数','The outer-core difference is less than one sheet thickness; no valid winding layers.'), 'warning');
       return;
     }
     var L = (Math.PI * (D*D - d*d) / (4 * t) / 1000).toFixed(2);
