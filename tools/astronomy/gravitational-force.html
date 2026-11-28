@@ -287,8 +287,12 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __t=document.getElementById('gravitational_forceTable');if(__t)__t.innerHTML='';
               var __ig=__tbInputGuard(['m1', 'm2', 'r'],["质量 m₁ (kg)", "质量 m₂ (kg)", "距离 (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const m1 = num('m1'), m2 = num('m2'), r = num('r');
-            if(!(m1>0)||!(m2>0)||!(r>0)){var __bad=document.getElementById('gravitational_forceTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">质量与距离必须为大于 0 的有限数值。</p>');return;}
+const m1 = parseFloat(document.getElementById('m1').value), m2 = parseFloat(document.getElementById('m2').value), r = parseFloat(document.getElementById('r').value);
+            var bad=[];
+            if(!isFinite(m1)||m1<=0) bad.push('质量 m₁ 需为大于 0 的有限数值');
+            if(!isFinite(m2)||m2<=0) bad.push('质量 m₂ 需为大于 0 的有限数值');
+            if(!isFinite(r)||r<=0) bad.push('距离 r 需严格大于 0（两质点不能重合）');
+            if(bad.length){var __bad=document.getElementById('gravitational_forceTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+bad.join('；')+'。</p>');return;}
             const Gc = 6.674e-11;
             const F = Gc * m1 * m2 / (r * r);
             const __g2=dataGrid([
@@ -318,10 +322,10 @@ function __gravitational_forceExtras(){
             ['F (×10²⁰ N)', (F / 1e20).toFixed(3)],
         ]
     });
-    TBKit.history.record({m1:__gravitational_forceRaw('m1'), m2:__gravitational_forceRaw('m2'), r:__gravitational_forceRaw('r'), Gc:Gc});
+    TBKit.history.record({m1:__gravitational_forceRaw('m1'), m2:__gravitational_forceRaw('m2'), r:__gravitational_forceRaw('r'), F:F.toExponential(4)});
     function __gravitational_forceRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#gravitational_forceHist',function(rec){ __gravitational_forceRestore(rec); calcTool(); });
-    TBKit.util.diffBox('#gravitational_forceDiff',['Gc']);
+    TBKit.util.diffBox('#gravitational_forceDiff',['F']);
 }
 function __gravitational_forceExport(){
     if (typeof TBKit === 'undefined') return;
@@ -411,14 +415,19 @@ function __grfChart(){
   var m1=num('m1'),m2=num('m2');
   if(!isFinite(m1)||!isFinite(m2)||!(m1>0)||!(m2>0))return;
   var Gc=6.674e-11,labels=[],data=[];
+  var maxF=Gc*m1*m2/(1e12);
+  if(!(maxF>0)||!isFinite(maxF)){var cc=document.getElementById('grfChart');if(cc)cc.innerHTML='';return;}
+  var exp=Math.floor(Math.log10(maxF));
+  var scale=Math.pow(10,exp);
   for(var i=1;i<=10;i++){
     var r=1e6*i;
     var F=Gc*m1*m2/(r*r);
     labels.push((r/1e6).toFixed(0));
-    data.push(Math.round(F*1e20*1000)/1000);
+    data.push(Math.round(F/scale*1000)/1000);
   }
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#grfChart',{title:en?'Gravity F vs distance (inverse square)':'引力 F 随距离变化（平方反比）',labels:labels,series:[{name:en?'F (×10²⁰ N)':'F (×10²⁰ N)',data:data}]});
+  var unit='F (×10^'+exp+' N)';
+  TBKit.chart.line('#grfChart',{title:en?'Gravity F vs distance (inverse square)':'引力 F 随距离变化（平方反比）',labels:labels,series:[{name:unit,data:data}]});
 }
 
 function __grfShow(which){

@@ -328,10 +328,15 @@ function calc(){
     return;
   }
 
-  // 压力范围校验
-  if(p <= 0){
-    ToolBox.markInvalid(pEl, '大气压必须大于 0');
-    detail.innerHTML='<p style="color:var(--danger);">大气压必须大于 0。</p>';
+  // 温度与压力适用范围（Magnus 水面公式与通风干湿表）
+  if(!isFinite(tDry)||tDry<-45||tDry>60||!isFinite(tWet)||tWet<-45||tWet>60){
+    detail.innerHTML='<p style="color:var(--danger);">⚠️ 干球/湿球温度需在 −45～60 ℃ 内；超出此范围 Magnus 水面公式与通风干湿表经验系数不再适用，请改用其他湿度测量方法。</p>';
+    clearResults();
+    return;
+  }
+  if(p < 300 || p > 1100){
+    ToolBox.markInvalid(pEl, '大气压需在 300–1100 hPa');
+    detail.innerHTML='<p style="color:var(--danger);">⚠️ 大气压需在 300～1100 hPa（常规气象站与低空范围）；超出时通风干湿表系数不适用。</p>';
     clearResults();
     return;
   }
@@ -340,14 +345,19 @@ function calc(){
 
   // 实际水汽压 (hPa)
   var eRaw = esMagnus(tWet) - A * p * (tDry - tWet);
-  var e = Math.max(0, eRaw);
+  if(eRaw < 0){
+    detail.innerHTML='<p style="color:var(--danger);">⚠️ 由干湿球温差算得的水汽压为负（' + eRaw.toFixed(2) + ' hPa），不符合物理意义：温差过大或压力/温度超出干湿表适用范围。请核对湿球读数、通风条件与气压后重算。</p>';
+    clearResults();
+    return;
+  }
+  var e = eRaw;
 
   // 干球温度下的饱和水汽压
   var esDry = esMagnus(tDry);
 
   // 相对湿度 (%)
   var rh = (e / esDry) * 100;
-  rh = Math.max(0, Math.min(100, rh));
+  // RH 由物理关系自然落在 0–100%，不再静默裁剪
 
   // 露点温度 (°C) —— 反演 Magnus 公式
   var tDew;

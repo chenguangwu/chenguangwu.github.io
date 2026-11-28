@@ -109,7 +109,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">哈勃定律距离：d = c×z ÷ H₀（Mpc，c = 299792.458 km/s 与 H₀ = 70 km/s/Mpc 为页面固定常数）；联动卡：退行速度 v = c×z（km/s）、百万光年 = d×3.262、十亿光年 = d×3.262÷10⁶。校验：无强校验，非数输入落 «—» 兜底。判据：无固定分级，距离与红移在低红移近似下严格线性联动。</div>
+      <div class="formula-eq">哈勃定律距离：d = c×z ÷ H₀（Mpc），c = 299792.458 km/s，H₀ 由输入框给出（默认 70 km/s/Mpc，可改 67～74 等观测口径）；退行速度 v = c×z（km/s）；百万光年 = d×3.262，十亿光年 = d×3.262÷1000。该式仅适合低红移（z ≪ 1）近似，高红移需完整宇宙学距离积分，不能直接当作可靠距离。</div>
       <p class="formula-desc">低红移下，退行速度与距离成线性关系。</p>
     </div>
 
@@ -118,6 +118,10 @@
       <div>
         <label for="z">红移 z</label>
         <input type="number" id="z" value="0.01" step="0.001" placeholder="如 0.01">
+      </div>
+      <div>
+        <label for="H0">哈勃常数 H₀ (km/s/Mpc)</label>
+        <input type="number" id="H0" value="70" step="1" min="1" max="200" placeholder="如 70">
       </div>
     </div>
 
@@ -155,7 +159,7 @@
 <div class="tool-notes">
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
-        <li>d ≈ c·z/H₀（低红移近似）；H₀=70 km/s/Mpc。</li>
+        <li>d ≈ c·z/H₀（仅低红移 z≪1 近似）；H₀ 默认 70 km/s/Mpc，可在输入框调整。</li>
         <li>z=0.01 约 42.8 Mpc。</li>
       </ul>
     </div>
@@ -234,23 +238,23 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const raw = (document.getElementById('z').value || '').trim();
-            const z = parseFloat(raw);
-            if(raw === '' || !isFinite(z) || z < 0){
-                ToolBox.setResult('result', '<p style="color:var(--text-muted);">请输入有效红移 z（≥ 0）后再计算。</p>');
-                return;
-            }
+            var __en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;
+            var ez=document.getElementById('z'), eh=document.getElementById('H0');
+            var rz=String(ez.value==null?'':ez.value).trim(), rh=String(eh.value==null?'':eh.value).trim();
+            ez.classList.remove('input-error');eh.classList.remove('input-error');
+            if(rz===''||rh===''){if(rz==='')ez.classList.add('input-error');if(rh==='')eh.classList.add('input-error');var __t1=document.getElementById('hubble_redshift_distanceTable');if(__t1)__t1.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'Enter both redshift z and H0.':'请同时填写红移 z 与哈勃常数 H₀。')+'</p>');return;}
+            const z = parseFloat(rz), H0 = parseFloat(rh);
+            if(!isFinite(z)||z<0||!isFinite(H0)||H0<=0){if(!isFinite(z)||z<0)ez.classList.add('input-error');if(!isFinite(H0)||H0<=0)eh.classList.add('input-error');var __t2=document.getElementById('hubble_redshift_distanceTable');if(__t2)__t2.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'Redshift must be ≥0 and H0 must be a positive finite number.':'红移需 ≥0，哈勃常数 H₀ 需为正的有限数值。')+'</p>');return;}
             const c = 299792.458; // km/s
-            const H0 = 70; // km/s/Mpc
             const d = c * z / H0;
             const __g1=dataGrid([
-                [d.toFixed(2), '距离 d (Mpc)'],
-                [(d * 3.262).toFixed(2), 'd (百万光年)'],
-                [(c*z).toFixed(2), '退行速度 v = cz (km/s)'],
-                [(d*3.262/1e6).toFixed(4), 'd (十亿光年)']
+                [d.toFixed(2), __en?'Distance d (Mpc)':'距离 d (Mpc)'],
+                [(d * 3.262).toFixed(2), __en?'d (million light-years)':'d (百万光年)'],
+                [(c*z).toFixed(2), __en?'Recession speed v = cz (km/s)':'退行速度 v = cz (km/s)'],
+                [(d*3.262/1000).toFixed(4), __en?'d (billion light-years)':'d (十亿光年)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
-function resetForm(){document.getElementById('z').value = '0.01';
+function resetForm(){document.getElementById('z').value = '0.01';document.getElementById('H0').value = '70';
       calcTool();}
 calcTool();
 
@@ -258,11 +262,13 @@ function __hubble_redshift_distanceNum(id){var e=document.getElementById(id);var
 function __hubble_redshift_distanceExtras(){
     function __hubble_redshift_distanceRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var z = num('z');
+    var __rz=String(__hubble_redshift_distanceRaw('z')).trim(), __rh=String(__hubble_redshift_distanceRaw('H0')).trim();
+    var __tbl=document.getElementById('hubble_redshift_distanceTable');
+    if(__rz===''||__rh===''){ if(__tbl)__tbl.innerHTML=''; return; }
+    var z = parseFloat(__rz), H0 = parseFloat(__rh);
     var c = 299792.458; // km/s
-    var H0 = 70; // km/s/Mpc
+    if(!isFinite(z)||z<0||!isFinite(H0)||H0<=0){ if(__tbl)__tbl.innerHTML=''; return; }
     var d = c * z / H0;
-    if (!isFinite(__hubble_redshift_distanceNum('z'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#hubble_redshift_distanceTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -270,10 +276,11 @@ function __hubble_redshift_distanceExtras(){
             ['距离 d (Mpc)', d.toFixed(2)],
             ['d (百万光年)', (d * 3.262).toFixed(2)],
             ['退行速度 v = cz (km/s)', (c*z).toFixed(2)],
-            ['d (十亿光年)', (d*3.262/1e6).toFixed(4)],
+            ['d (十亿光年)', (d*3.262/1000).toFixed(4)],
+            ['哈勃常数 H₀ (km/s/Mpc)', H0.toFixed(1)],
         ]
     });
-    TBKit.history.record({z:__hubble_redshift_distanceRaw('z'), c:c, d_Mpc:d.toFixed(1)});
+    TBKit.history.record({z:__hubble_redshift_distanceRaw('z'), H0:__hubble_redshift_distanceRaw('H0'), c:c, d_Mpc:d.toFixed(1)});
     function __hubble_redshift_distanceRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#hubble_redshift_distanceHist',function(rec){ __hubble_redshift_distanceRestore(rec); calcTool(); });
     TBKit.util.diffBox('#hubble_redshift_distanceDiff',['d_Mpc']);

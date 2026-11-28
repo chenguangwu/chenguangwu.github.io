@@ -129,7 +129,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;" data-zh="输入陨石参数，基于 Schmidt-Holsapple 缩放定律估算撞击动能、TNT 当量、撞击坑直径、深度与破坏半径。所有计算在浏览器本地完成。">Crater Estimator</p>
     <div class="formula-box">
       <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">陨石撞击坑估算（Schmidt-Holsapple π 缩放律）<br>质量 m = ρᵢ × (π/6) × D³；动能 E = ½·m·v²<br>TNT 当量(百万吨) = E ÷ 4.184×10¹⁵<br>瞬态坑径 Dt = 1.161·(ρᵢ/ρₜ)^⅓·D^0.78·v^0.44·g^−0.22·(sinθ)^⅓<br>简单坑：Df = 1.1·Dt，坑深 = 0.25·Df；复杂坑：Df = 1.7·Dt，坑深 = 0.08·Df<br>冲击波破坏半径(km) = 系数 × 当量^⅓：严重(20psi) 0.9｜中度(5psi) 2.3｜轻度(1psi) 6.0<br>等效震级 M ≈ 0.67·log₁₀E − 5.87</div>
-      <p class="formula-desc" data-zh="核心公式（SI 单位，重力主导区）：质量 m(kg)=ρ_i(kg/m³)·(π/6)·D(m)³；动能 E(J)=½·m·v(m/s)²；瞬态坑径 Dt(m)=1.161·(ρ_i/ρ_t)^(1/3)·D(m)^0.78·v(m/s)^0.44·g(m/s²)^(−0.22)·(sinθ)^(1/3)；TNT 当量(Mt)=E/4.184×10¹⁵；震级 M≈0.67·log10(E)−5.87。适用条件：目标密度均匀、重力主导、忽略大气，θ 为入射角（与水平面夹角）；极高速、孔隙/分层目标或强大气进入不适用。">Core formulas (SI units, gravity-dominated regime): mass m(kg)=ρ_i(kg/m³)·(π/6)·D(m)³; kinetic energy E(J)=½·m·v(m/s)²; transient crater Dt(m)=1.161·(ρ_i/ρ_t)^(1/3)·D(m)^0.78·v(m/s)^0.44·g(m/s²)^(−0.22)·(sinθ)^(1/3); TNT equivalent(Mt)=E/4.184×10¹⁵; magnitude M≈0.67·log10(E)−5.87. Assumptions: uniform target density, gravity-dominated scaling, atmosphere neglected, θ measured from the horizontal; not valid for extremely high speeds, porous/layered targets, or strong atmospheric entry.</p>
+      <p class="formula-desc" data-zh="核心公式（SI 单位，重力主导区）：质量 m(kg)=ρ_i(kg/m³)·(π/6)·D(m)³；动能 E(J)=½·m·v(m/s)²；瞬态坑径 Dt(m)=1.161·(ρ_i/ρ_t)^(1/3)·D(m)^0.78·v(m/s)^0.44·g(m/s²)^(−0.22)·(sinθ)^(1/3)；TNT 当量(Mt)=E/4.184×10¹⁵；震级 M≈0.67·log10(E)−5.87。适用条件：目标密度均匀、重力主导、忽略大气，θ 为入射角（与水平面夹角）；极高速、孔隙/分层目标或强大气进入不适用。水体/海洋目标缺少水深与海底地质参数，不输出海底坑径，仅给能量、破坏半径与震级。">Core formulas (SI units, gravity-dominated regime): mass m(kg)=ρ_i(kg/m³)·(π/6)·D(m)³; kinetic energy E(J)=½·m·v(m/s)²; transient crater Dt(m)=1.161·(ρ_i/ρ_t)^(1/3)·D(m)^0.78·v(m/s)^0.44·g(m/s²)^(−0.22)·(sinθ)^(1/3); TNT equivalent(Mt)=E/4.184×10¹⁵; magnitude M≈0.67·log10(E)−5.87. Assumptions: uniform target density, gravity-dominated scaling, atmosphere neglected, θ measured from the horizontal; not valid for extremely high speeds, porous/layered targets, or strong atmospheric entry.</p>
     </div>
 
     <div class="input-row">
@@ -138,7 +138,7 @@
     </div>
     <div class="input-row">
       <div><label for="velocity">撞击速度 v（km/s）</label><input type="number" id="velocity" value="20" min="0.001" step="any" placeholder="如 20"></div>
-      <div><label for="angle">入射角 θ（°，1–90）</label><input type="number" id="angle" value="45" min="1" max="90" step="any" placeholder="如 45（1–90）"></div>
+      <div><label for="angle">入射角 θ（°，>0–90）</label><input type="number" id="angle" value="45" min="0.1" max="90" step="any" placeholder="如 45（>0–90）"></div>
       <div>
         <label for="target">地表材质 ρ<sub>t</sub></label>
         <select id="target">
@@ -153,7 +153,7 @@
 
     <div class="toolbar">
       <div id="crater_estimatorPresets"></div><button type="button" class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__crater_estimatorExport()">导出明细 CSV</button>
-      <button type="button" class="btn" onclick="copyResult()">复制结果</button>
+      <button type="button" class="btn" id="craterCopyBtn" onclick="copyResult()" disabled>复制结果</button>
       <button type="button" class="btn" onclick="resetInputs()">重置</button>
     </div>
 
@@ -316,6 +316,8 @@
   function cbrt(x){ return Math.cbrt ? Math.cbrt(x) : Math.pow(x, 1/3); }
 
   function calc(){
+    lastSummary = '';
+    var __cb=document.getElementById('craterCopyBtn'); if(__cb) __cb.disabled = true;
     var out = $('output');
     var D = parseFloat($('diameter').value);
     var rho_i = parseFloat($('density').value);
@@ -331,7 +333,7 @@
     if(D <= 0){ out.innerHTML='<p style="color:var(--danger);">陨石直径必须大于 0。</p>'; $('compareBody').innerHTML=''; return; }
     if(rho_i <= 0){ out.innerHTML='<p style="color:var(--danger);">陨石密度必须大于 0。</p>'; $('compareBody').innerHTML=''; return; }
     if(v_kms <= 0){ out.innerHTML='<p style="color:var(--danger);">撞击速度必须大于 0。</p>'; $('compareBody').innerHTML=''; return; }
-    if(ang <= 0 || ang > 90){ out.innerHTML='<p style="color:var(--danger);">入射角需在 1°–90° 之间。</p>'; $('compareBody').innerHTML=''; return; }
+    if(!isFinite(ang) || ang <= 0 || ang > 90){ out.innerHTML='<p style="color:var(--danger);">入射角需大于 0° 且不超过 90°。</p>'; $('compareBody').innerHTML=''; return; }
 
     var v = v_kms * 1000;                       // m/s
     var m = rho_i * (Math.PI/6) * D*D*D;        // kg
@@ -346,6 +348,7 @@
     var Df = isSimple ? Dt * 1.1 : Dt * 1.7;
     var depth = isSimple ? Df * 0.25 : Df * 0.08;
     var typeLabel = isSimple ? '简单坑' : '复杂坑';
+    var isWater = (document.getElementById('target').value === '1000');
 
     // 冲击波破坏半径（km）
     var yc = Math.max(mt, 1e-12);
@@ -355,6 +358,42 @@
 
     // 估算地震震级（Toon 等 / 经验：M ≈ 0.67·log10(E) − 5.87）
     var mag = 0.67 * Math.log10(E) - 5.87;
+
+    // —— 水体目标：缺少水深/海底地质参数，不输出海底坑径 ——
+    if(isWater){
+      var wh = '';
+      wh += '<div class="big-result">水体目标：不估算海底坑径</div>';
+      wh += '<div class="tip-box tip-warn" style="margin:10px 0;">海洋/水体撞击受水深、海底沉积层与海水可压缩性控制，本工具未输入这些参数，亦无可靠的水体成坑模型，因此只给出能量、冲击波破坏半径与等效震级，不把瞬态空腔当作海底撞击坑。</div>';
+      wh += '<div class="data-grid">';
+      wh += '<div class="data-card"><div class="num">' + fmtSci(E,3) + ' J</div><div class="label">撞击动能 E</div></div>';
+      wh += '<div class="data-card"><div class="num">' + fmtTNT(mt) + '</div><div class="label">TNT 当量</div></div>';
+      wh += '<div class="data-card"><div class="num">' + fmtNum(rSevere,2) + ' km</div><div class="label">严重破坏半径</div></div>';
+      wh += '<div class="data-card"><div class="num">' + fmtNum(rModerate,2) + ' km</div><div class="label">中度破坏半径</div></div>';
+      wh += '<div class="data-card"><div class="num">' + fmtNum(rLight,1) + ' km</div><div class="label">轻度破坏半径</div></div>';
+      wh += '<div class="data-card"><div class="num">M' + fmtNum(mag,1) + '</div><div class="label">等效震级</div></div>';
+      wh += '</div>';
+      wh += '<h3 style="margin-top:14px;">分步计算</h3>';
+      wh += '<div class="step-line"><strong>① 质量：</strong>m = ρ·(π/6)·D³ = ' + fmtNum(rho_i,0) + ' × (π/6) × ' + fmtNum(D,2) + '³ = ' + fmtSci(m,3) + ' kg</div>';
+      wh += '<div class="step-line"><strong>② 动能：</strong>E = ½mv² = ' + fmtSci(E,3) + ' J ≈ ' + fmtTNT(mt) + '</div>';
+      wh += '<div class="step-line"><strong>③ 破坏半径：</strong>严重 ' + fmtNum(rSevere,2) + ' km ／ 中度 ' + fmtNum(rModerate,2) + ' km ／ 轻度 ' + fmtNum(rLight,1) + ' km</div>';
+      wh += '<div class="step-line"><strong>④ 海底坑径：</strong>需补充水深、海底地质与水体成坑模型，本工具不估算。</div>';
+      wh += '<h3 style="margin-top:14px;">冲击波破坏范围</h3>';
+      wh += renderBar('严重破坏（20 psi，建筑摧毁）', rSevere, rLight, 'var(--danger)');
+      wh += renderBar('中度破坏（5 psi，住宅毁坏）', rModerate, rLight, 'var(--warning)');
+      wh += renderBar('轻度破坏（1 psi，玻璃碎裂）', rLight, rLight, 'var(--info)');
+      out.innerHTML=wh;
+      if(__cb) __cb.disabled = false;
+      $('compareBody').innerHTML='';
+      lastSummary = '水体撞击估算（不估算海底坑径）\n'
+        + '参数: 直径 ' + D + ' m, 密度 ' + rho_i + ' kg/m³, 速度 ' + v_kms + ' km/s, 入射角 ' + ang + '°\n'
+        + '动能: ' + fmtSci(E,3) + ' J (≈' + fmtTNT(mt) + ')\n'
+        + '严重破坏半径: ' + fmtNum(rSevere,2) + ' km\n'
+        + '中度破坏半径: ' + fmtNum(rModerate,2) + ' km\n'
+        + '轻度破坏半径: ' + fmtNum(rLight,1) + ' km\n'
+        + '等效震级: M' + fmtNum(mag,1) + '\n'
+        + '海底坑径: 未估算（缺少水深与海底地质参数）';
+      return;
+    }
 
     // —— 渲染 ——
     var html = '';
@@ -386,6 +425,7 @@
     html += renderBar('轻度破坏（1 psi，玻璃碎裂）', rLight, rLight, 'var(--info)');
 
     const __g11=html;out.innerHTML=(typeof __g11==='number'?(isFinite(__g11)?__g11:'—'):String(__g11).replace(/Infinity|NaN/g,'—'));
+    if(__cb) __cb.disabled = false;
     renderCompare(Df/1000);
 
     lastSummary = '陨石撞击坑估算\n'

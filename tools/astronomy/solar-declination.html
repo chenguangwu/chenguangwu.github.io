@@ -109,7 +109,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">δ = 23.44° × sin[360° × (284 + N)/365]（N 为年积日）</div>
+      <div class="formula-eq">δ = 23.44° × sin[360° × (284 + N)/365]（N 为年积日，1–366）；当地真太阳正午高度 α = 90° − |φ − δ|（φ 为观测纬度）。90° − |δ| 只是赤道处的正午高度参考，不能代表任意纬度；极昼/极夜及高纬度需结合日出日落判断。</div>
       <p class="formula-desc">由年内第 N 天估算太阳赤纬（Cooper 近似）。</p>
     </div>
 
@@ -117,7 +117,11 @@
     <div class="input-row">
       <div>
         <label for="N">年积日 N</label>
-        <input type="number" id="N" value="172" step="1" placeholder="如 172">
+        <input type="number" id="N" value="172" step="1" min="1" max="366" placeholder="如 172">
+      </div>
+      <div>
+        <label for="lat">观测纬度 φ (°)</label>
+        <input type="number" id="lat" value="30" step="0.1" min="-90" max="90" placeholder="如 30（-90–90）">
       </div>
     </div>
 
@@ -196,16 +200,25 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const N = num('N');
+            var __en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;
+            var en=document.getElementById('N'), el=document.getElementById('lat');
+            var rn=String(en.value==null?'':en.value).trim(), rl=String(el.value==null?'':el.value).trim();
+            en.classList.remove('input-error');el.classList.remove('input-error');
+            if(rn===''||rl===''){if(rn==='')en.classList.add('input-error');if(rl==='')el.classList.add('input-error');var __t1=document.getElementById('solar_declinationTable');if(__t1)__t1.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'Enter both day-of-year N (1–366) and latitude φ (−90° to 90°).':'请同时填写年积日 N（1–366）与观测纬度 φ（−90°～90°）。')+'</p>');return;}
+            const N = parseFloat(rn), lat = parseFloat(rl);
+            if(!isFinite(N)||N<1||N>366||N!==Math.floor(N)||!isFinite(lat)||lat<-90||lat>90){if(!isFinite(N)||N<1||N>366||N!==Math.floor(N))en.classList.add('input-error');if(!isFinite(lat)||lat<-90||lat>90)el.classList.add('input-error');var __t2=document.getElementById('solar_declinationTable');if(__t2)__t2.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'N must be an integer from 1 to 366 and latitude must be −90° to 90°.':'年积日 N 需为 1–366 的整数，纬度需在 −90°～90°。')+'</p>');return;}
             const d = 23.44 * Math.sin(360 * (284 + N) / 365 * Math.PI / 180);
+            const noonAlt = 90 - Math.abs(lat - d);
+            const eqRef = 90 - Math.abs(d);
             const __g1=dataGrid([
-                [d.toFixed(3), '太阳赤纬 δ (°)'],
-                [(d > 0 ? '北半球夏半年' : '冬半年'), '半球'],
-                [(d*Math.PI/180).toFixed(4), '赤纬 (rad)'],
-                [(90-Math.abs(d)).toFixed(3), '当日正午太阳高度余量 (度)']
+                [d.toFixed(3), __en?'Solar declination δ (°)':'太阳赤纬 δ (°)'],
+                [noonAlt.toFixed(3), __en?'Noon solar altitude at φ (°)':'当地正午太阳高度 α (°)'],
+                [(d*Math.PI/180).toFixed(4), __en?'Declination (rad)':'赤纬 (rad)'],
+                [eqRef.toFixed(3), __en?'Equator noon reference 90−|δ| (°)':'赤道正午参考 90−|δ| (°)'],
+                [(d > 0 ? (__en?'Northern summer half-year':'北半球夏半年') : (__en?'Southern summer half-year':'南半球夏半年')), __en?'Season (by δ sign)':'半球（按 δ 符号）']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
-function resetForm(){document.getElementById('N').value = '172';
+function resetForm(){document.getElementById('N').value = '172';document.getElementById('lat').value = '30';
       calcTool();}
 calcTool();
 
@@ -213,9 +226,12 @@ function __solar_declinationNum(id){var e=document.getElementById(id);var v=e?pa
 function __solar_declinationExtras(){
     function __solar_declinationRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var N = num('N');
+    var __rn=String(__solar_declinationRaw('N')).trim(), __rl=String(__solar_declinationRaw('lat')).trim();
+    var N = parseFloat(__rn), lat = parseFloat(__rl);
+    var __tb=document.getElementById('solar_declinationTable');
+    if(__rn===''||__rl===''||!isFinite(N)||N<1||N>366||N!==Math.floor(N)||!isFinite(lat)||lat<-90||lat>90){if(__tb)__tb.innerHTML='';return;}
     var d = 23.44 * Math.sin(360 * (284 + N) / 365 * Math.PI / 180);
-    if (!isFinite(__solar_declinationNum('N'))) return;
+    var noonAlt = 90 - Math.abs(lat - d);
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#solar_declinationTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -223,10 +239,12 @@ function __solar_declinationExtras(){
             ['太阳赤纬 δ (°)', d.toFixed(3)],
             ['半球', (d > 0 ? '北半球夏半年' : '冬半年')],
             ['赤纬 (rad)', (d*Math.PI/180).toFixed(4)],
-            ['当日正午太阳高度余量 (度)', (90-Math.abs(d)).toFixed(3)],
+            ['观测纬度 φ (°)', lat.toFixed(2)],
+            ['当地正午太阳高度 α (度)', noonAlt.toFixed(3)],
+            ['赤道正午参考 90−|δ| (度)', (90-Math.abs(d)).toFixed(3)],
         ]
     });
-    TBKit.history.record({N:__solar_declinationRaw('N'), d:d});
+    TBKit.history.record({N:__solar_declinationRaw('N'), lat:__solar_declinationRaw('lat'), d:d});
     function __solar_declinationRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#solar_declinationHist',function(rec){ __solar_declinationRestore(rec); calcTool(); });
     TBKit.util.diffBox('#solar_declinationDiff',['d']);
@@ -323,7 +341,7 @@ function __soldChart(){
     data.push(Math.round(d*1000)/1000);
   }
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#soldChart',{title:en?'Solar declination vs day (sinusoid)':'太阳赤纬随年内日序变化（正弦）',labels:labels,series:[{name:en?'δ (°)':'赤纬 δ (°)',data:data}]});
+  TBKit.chart.line('#soldChart',{title:en?'Solar declination vs day (sinusoid)':'太阳赤纬随年内日序变化（正弦）',labels:labels,series:[{name:en?'δ (°)':'赤纬 δ (°)',data:data}],min:-25,max:25,ticks:5});
 }
 
 function __soldShow(which){

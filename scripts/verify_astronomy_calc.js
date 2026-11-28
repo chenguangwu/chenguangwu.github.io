@@ -237,7 +237,7 @@ const CASES = [
     "M": "4.0e30"
   },
   "expect": [
-    "5.941 史瓦西半径 r_s (km)"
+    "5.94066 史瓦西半径 r_s (km)"
   ],
   "ref": "独立复算：r_s = 2GM/c² = 2×6.674e−11×4.0e30/(3.0e8)² = 5.941e3 m = 5.941 km。⚠ 原用例注入 '1.989e30_X' 并断言同串（输入回显、零判别力）；默认 M=1.989e30 得 2.954 km，与本串不同 ⇒ 无逃生。"
 },
@@ -297,7 +297,7 @@ const CASES = [
  {"slug":"astronomy/atmospheric-refraction","inputs":{"h":"5"},"expect":["9.920","4.8347"],"ref":"视高度 5°：反求真高度约 4.834659°，R≈9.92047′；默认输入 0° 不产生 9.920，注入失败必红。"},
  {"slug":"astronomy/atmospheric-refraction","inputs":{"h":"5"},"expect":["9.920","4.8347"],"ref":"视高度 5°：真高度约 4.834659°，R≈9.92047′，验证数值反求。"},
  {"slug":"astronomy/atmospheric-refraction","inputs":{"h":"90"},"expect":["0.000","90.0000"],"ref":"天顶截除经验式微小负值。"},
- {"slug":"astronomy/convert-18","clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/convert-18.html','utf8');var i=h.indexOf('function calc(){');var s=i>=0?h.slice(i,i+700):'';var ok=s.indexOf('raw===\"\"')>=0&&s.indexOf('v<0||v>=44330')>=0&&s.indexOf('请填写气压或海拔后再计算')>=0;document.getElementById('__tbProbe').textContent='ASTMOD '+(ok?'OK':'BAD');"],"expect":["ASTMOD OK"],"ref":"第1343批 模型边界守卫：p2h 模式气压<=0（Math.pow 负数 1/5.255→NaN）、h2p 模式海拔>=44330（1−v/44330<=0，Math.pow 负数 5.255→NaN）此前均显示 NaN；改为有限/范围守卫并显示提示后 return。"},
+ {"slug":"astronomy/convert-18","clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/convert-18.html','utf8');var ok=h.indexOf('const H_MIN=-5000.01,H_MAX=11000.02,P_MIN=226.37,P_MAX=1776.72')>=0&&h.indexOf('气压须在 226.37–1776.72 hPa')>=0&&h.indexOf('海拔须在 −5000–11000 m')>=0;document.getElementById('__tbProbe').textContent='ASTMOD '+(ok?'OK':'BAD');"],"expect":["ASTMOD OK"],"ref":"对流层模型边界守卫：气压与海拔统一在 −5000～11000 m / 226.37～1776.72 hPa，11 km 以上提示改用分层标准大气。"},
   { slug: "astronomy/schwarzschild-radius",
     inputs: { M: "" },
     expect: ["请填写天体质量（须大于 0）后再计算。"],

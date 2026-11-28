@@ -108,14 +108,18 @@
     
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">精确球面几何：视线切线距离 d_sight = √(2Rh + h²)；沿地表弧长 d_arc = R·acos(R/(R+h))；地平线俯角 α = acos(R/(R+h))。低高度近似 d ≈ √(2Rh) 会漏掉 h² 项，相对误差约 h/(2R)。取 R=6371 km、h 为眼高（m）；结果忽略大气折射、地形遮挡与无线电视距，实际可见距离通常略远。</div>
+      <div class="formula-eq">精确球面几何：视线切线距离 d_sight = √(2Rh + h²)；沿地表弧长 d_arc = R·acos(R/(R+h))；地平线俯角 α = acos(R/(R+h))。低高度近似 d ≈ √(2Rh) 会漏掉 h² 项，相对误差约 h/(2R)。取 R=6371 km；h 为相对参考球面的总高度（m）= 地面海拔 h_g + 离地眼高 h_e，二者均须 ≥0。结果忽略大气折射、地形遮挡与无线电视距，实际可见距离通常略远。</div>
     </div>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="观察者眼高 h 能看到的地平线距离（忽略大气折射）。">Horizon Distance</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="总高度 h = 地面海拔 + 离地眼高 能看到的地平线距离（忽略大气折射与地形遮挡）。">Horizon Distance</p>
 
     <div class="input-row">
       <div>
-        <label for="h">眼高 (m)</label>
-        <input type="number" id="h" value="1.7" step="0.1" placeholder="如 1.7">
+        <label for="alt">地面海拔 h<sub>g</sub>（m，相对海平面）</label>
+        <input type="number" id="alt" value="0" step="0.1" min="0" placeholder="如 0（海平面）">
+      </div>
+      <div>
+        <label for="h">离地眼高 h<sub>e</sub>（m）</label>
+        <input type="number" id="h" value="1.7" step="0.1" min="0" placeholder="如 1.7">
       </div>
     </div>
 
@@ -143,7 +147,7 @@
         <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
       </tr></thead>
       <tbody>
-        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="地平线视距">Horizon distance</td><td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="d ≈ √(2·R·h)，观测高度 h 越高视距越远">d ≈ sqrt(2·R·h), farther with observer height h</td><td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="球面几何 / 标准大气折射（k=4/3）">Spherical geometry / standard refraction (k = 4/3)</td></tr>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="地平线视距">Horizon distance</td><td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="d ≈ √(2·R·h)，h = 地面海拔 + 离地眼高，总高度越高视距越远">d ≈ sqrt(2·R·h), farther with observer height h</td><td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="球面几何（不含折射与地形遮挡）">Spherical geometry / standard refraction (k = 4/3)</td></tr>
       </tbody>
     </table>
   </div>
@@ -265,25 +269,26 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
             var __en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;
-            var __hEl=document.getElementById('h');
-            var __raw=String(__hEl.value==null?'':__hEl.value).trim();
-            if(__raw===''||isNaN(parseFloat(__raw))){if(__hEl.classList)__hEl.classList.add('input-error');var __t=document.querySelector('#horizon_distanceTable');if(__t)__t.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'Enter the observer eye height h (m).':'请填写观测者眼高 h（m）。')+'</p>');return;}
-            const h = parseFloat(__raw);
-            if(!(h>=0)||!isFinite(h)){if(__hEl.classList)__hEl.classList.add('input-error');var __t2=document.querySelector('#horizon_distanceTable');if(__t2)__t2.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'Eye height h must be a finite value of 0 or more.':'眼高 h 必须为不小于 0 的有限数值。')+'</p>');return;}
-            if(__hEl.classList)__hEl.classList.remove('input-error');
+            var __hEl=document.getElementById('h'), __aEl=document.getElementById('alt');
+            var __raw=String(__hEl.value==null?'':__hEl.value).trim(), __araw=String(__aEl.value==null?'':__aEl.value).trim();
+            if(__raw===''||__araw===''||isNaN(parseFloat(__raw))||isNaN(parseFloat(__araw))){if(__hEl.classList)__hEl.classList.add('input-error');if(__aEl.classList)__aEl.classList.add('input-error');var __t=document.querySelector('#horizon_distanceTable');if(__t)__t.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'Enter both ground altitude h_g and eye height h_e (m).':'请填写地面海拔 h_g 与离地眼高 h_e（m）。')+'</p>');return;}
+            const alt = parseFloat(__araw), he = parseFloat(__raw), h = alt + he;
+            if(!(alt>=0)||!isFinite(alt)||!(he>=0)||!isFinite(he)){if(__hEl.classList)__hEl.classList.add('input-error');if(__aEl.classList)__aEl.classList.add('input-error');var __t2=document.querySelector('#horizon_distanceTable');if(__t2)__t2.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'Ground altitude and eye height must be finite values of 0 or more; zero is allowed.':'地面海拔与离地眼高均须为不小于 0 的有限数值；0 合法。')+'</p>');return;}
+            if(__hEl.classList)__hEl.classList.remove('input-error');if(__aEl.classList)__aEl.classList.remove('input-error');
             const R = 6371000;
             const sight = Math.sqrt(2 * R * h + h * h);
             const arc = R * Math.acos(R/(R+h));
             const approx = Math.sqrt(2 * R * h);
             const dep = Math.acos(R/(R+h))*180/Math.PI;
             const __g2=dataGrid([
+                [(h).toFixed(1), __en?'Total height h = h_g + h_e (m)':'总高度 h = 地面海拔 + 离地眼高 (m)'],
                 [(sight / 1000).toFixed(3), __en?'Line-of-sight tangent d_sight (km)':'视线切线距离 d_sight (km)'],
                 [(arc / 1000).toFixed(3), __en?'Surface arc d_arc (km)':'沿地表弧长 d_arc (km)'],
                 [dep.toFixed(4), __en?'Horizon dip angle (°)':'地平线俯角 (°)'],
                 [(approx / 1000).toFixed(3), __en?'Approx √(2Rh) (km)':'近似 √(2Rh) (km)'],
                 [(sight - approx).toFixed(1), __en?'Exact − approx (m)':'精确−近似误差 (m)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'))+'<div class="info-box" style="margin-top:10px;">'+(__en?'d_sight is the straight tangent from the eye to the horizon point; d_arc is the distance along Earth’s surface. The common √(2Rh) shortcut omits the h² term; the gap grows with height. Real visibility is also affected by atmospheric refraction, terrain and the radio horizon.':'d_sight 为眼睛到地平线切点的直线距离，d_arc 为沿地球表面的弧长。常用 √(2Rh) 近似漏掉 h² 项，高度越大差值越明显。实际可见距离还受大气折射、地形遮挡与无线电视距影响。')+'</div>');return;}
-function resetForm(){document.getElementById('h').value = '1.7';
+            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'))+'<div class="info-box" style="margin-top:10px;">'+(__en?'h is the total height above the reference sphere (ground altitude + eye height); d_sight is the straight tangent from the eye to the horizon point; d_arc is the distance along Earth’s surface. The common √(2Rh) shortcut omits the h² term; the gap grows with height. Real visibility is also affected by atmospheric refraction, terrain and the radio horizon.':'h 为相对参考球面的总高度（地面海拔 + 离地眼高）；d_sight 为眼睛到地平线切点的直线距离，d_arc 为沿地球表面的弧长。常用 √(2Rh) 近似漏掉 h² 项，高度越大差值越明显。实际可见距离还受大气折射、地形遮挡与无线电视距影响。')+'</div>');return;}
+function resetForm(){document.getElementById('alt').value = '0';document.getElementById('h').value = '1.7';
       calcTool();}
 calcTool();
 
@@ -291,8 +296,10 @@ function __horizon_distanceNum(id){var e=document.getElementById(id);var v=e?par
 function __horizon_distanceExtras(){
     function __horizon_distanceRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var h = num('h');
-    if (!(h>=0) || !isFinite(__horizon_distanceNum('h'))) return;
+    var __araw=String(__horizon_distanceRaw('alt')).trim(), __hraw=String(__horizon_distanceRaw('h')).trim();
+    var alt=parseFloat(__araw), he=parseFloat(__hraw), h=alt+he;
+    var __tbl=document.getElementById('horizon_distanceTable');
+    if(__araw===''||__hraw===''||!(alt>=0)||!isFinite(alt)||!(he>=0)||!isFinite(he)){if(__tbl)__tbl.innerHTML='';return;}
     var R = 6371000;
     var sight = Math.sqrt(2 * R * h + h * h);
     var arc = R * Math.acos(R/(R+h));

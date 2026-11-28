@@ -114,12 +114,12 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按标准大气模型在气压计读数与海拔之间换算。">Convert barometer readings between atmospheric pressure and altitude using the standard atmosphere.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-  <div class="formula-eq">气压→海拔（国际标准大气）：海拔 h = 44330×(1 − (P ÷ 1013.25)^(1÷5.255)) m，P₀ = 1013.25 hPa；联动输出标准大气温度（h ≤11000 m 时 15 − 6.5×h÷1000 ℃，超出对流层提示不适用）与较海平面气压降幅 = (1013.25 − P) ÷ 1013.25 × 100%。校验：无强校验，非数输入按 0 兜底。判据：气压越低于 1013.25 hPa 海拔越高，温度项仅对流层内适用。</div>
-  <div class="formula-eq">海拔→气压（国际标准大气）：气压 P = 1013.25×(1 − h ÷ 44330)^5.255 hPa，P₀ = 1013.25 hPa，对流层内适用；联动输出标准大气温度（h ≤11000 m 时 15 − 6.5×h÷1000 ℃）与较海平面气压降幅百分比。校验：无强校验，非数输入按 0 兜底。判据：海拔越高气压按 5.255 次幂曲线下降，温度模型仅对流层（≤11 km）内适用。</div>
-  <p class="formula-desc">P₀ 取标准海平面气压 1013.25 hPa；气压—高度近似公式，结果受温压天气影响，仅供参考。</p>
+  <div class="formula-eq">气压→海拔（国际标准大气）：海拔 h = 44330×(1 − (P ÷ 1013.25)^(1÷5.255)) m，P₀ = 1013.25 hPa；联动输出标准大气温度（h ≤11000 m 时 15 − 6.5×h÷1000 ℃，超出对流层提示不适用）与较海平面气压降幅 = (1013.25 − P) ÷ 1013.25 × 100%。校验：海拔 −5000 m ≤ h ≤ 11000 m、气压 226.37 hPa ≤ P ≤ 1776.72 hPa，双向同一边界，超范围拒绝；空输入不计算。判据：气压越低于 1013.25 hPa 海拔越高，气压高于海平面则得负海拔，温度项仅对流层内适用。</div>
+  <div class="formula-eq">海拔→气压（国际标准大气）：气压 P = 1013.25×(1 − h ÷ 44330)^5.255 hPa，P₀ = 1013.25 hPa，对流层内适用；联动输出标准大气温度（h ≤11000 m 时 15 − 6.5×h÷1000 ℃）与较海平面气压降幅百分比。校验：海拔 −5000 m ≤ h ≤ 11000 m、气压 226.37 hPa ≤ P ≤ 1776.72 hPa，双向同一边界，超范围拒绝；空输入不计算。判据：海拔越高气压按 5.255 次幂曲线下降，负海拔对应高于海平面的气压，温度模型仅对流层（≤11 km）内适用。</div>
+  <p class="formula-desc">P₀ 取标准海平面气压 1013.25 hPa；公式仅适用于对流层（海拔 −5～11 km，对应气压 226.37～1776.72 hPa），11 km 以上需改用分层标准大气。结果受温压天气影响，仅供参考。</p>
 </div>
-<div class="input-row"><div><label for="val">数值</label><input type="number" id="val" value="1013.25" step="any" oninput="calc()" placeholder="如 1013.25"></div>
-<div><label for="mode">换算方向</label><select id="mode" onchange="calc()"><option value="p2h">气压 → 海拔</option><option value="h2p">海拔 → 气压</option></select></div></div>
+<div class="input-row"><div><label for="val" id="valLabel">气压 P（hPa）</label><input type="number" id="val" value="1013.25" step="any" oninput="calc()" placeholder="如 1013.25 hPa"></div>
+<div><label for="mode">换算方向</label><select id="mode" onchange="syncValField();calc()"><option value="p2h">气压 → 海拔</option><option value="h2p">海拔 → 气压</option></select></div></div>
 <div class="toolbar"><div id="convert_18Presets"></div><button type="button" class="btn primary" onclick="calc()">换算</button><button class="btn" type="button" onclick="__convert_18Export()">导出明细 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
 <div class="result-box" id="res"></div> <div id="convert_18Table"></div> <div id="convert_18Diff"></div> <div id="convert_18Chart"></div> <div id="convert_18Hist"></div>
   </div>
@@ -187,15 +187,17 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-function calc(){const raw=String(document.getElementById("val").value).trim();const m=document.getElementById("mode").value;const P0=1013.25;let out;
+function syncValField(){var m=document.getElementById("mode").value;var l=document.getElementById("valLabel");var v=document.getElementById("val");if(!l||!v)return;if(m==="p2h"){l.textContent="气压 P（hPa）";v.placeholder="如 1013.25 hPa";}else{l.textContent="海拔 h（m）";v.placeholder="如 3650 m";}}
+function calc(){syncValField();const raw=String(document.getElementById("val").value).trim();const m=document.getElementById("mode").value;const P0=1013.25;let out;
 if(raw===""){document.getElementById("res").innerHTML='<p style="color:var(--danger);">请填写气压或海拔后再计算</p>';return;}
 const v=+raw;
-if(m==="p2h"&&(!isFinite(v)||v<=0)){document.getElementById("res").innerHTML='<p style="color:var(--danger);">气压须为正数</p>';return;}
-if(m!=="p2h"&&(!isFinite(v)||v<0||v>=44330)){document.getElementById("res").innerHTML='<p style="color:var(--danger);">海拔须在 0–44330 m 之间（小于 44330 m）</p>';return;}
+const H_MIN=-5000.01,H_MAX=11000.02,P_MIN=226.37,P_MAX=1776.72;
+if(m==="p2h"&&(!isFinite(v)||v<P_MIN||v>P_MAX)){document.getElementById("res").innerHTML='<p style="color:var(--danger);">气压须在 226.37–1776.72 hPa 之间（对应对流层 −5000～11000 m，11 km 以上请用分层标准大气）</p>';return;}
+if(m!=="p2h"&&(!isFinite(v)||v<H_MIN||v>H_MAX)){document.getElementById("res").innerHTML='<p style="color:var(--danger);">海拔须在 −5000–11000 m 之间（对流层内，11 km 以上请用分层标准大气）</p>';return;}
 if(m==="p2h"){const h=44330*(1-Math.pow(v/P0,1/5.255));out="海拔 h = "+h.toFixed(1)+" m";}
 else{const P=P0*Math.pow(1-v/44330,5.255);out="气压 P = "+P.toFixed(2)+" hPa";}
 var _d="";var _h=(m==="p2h")?(44330*(1-Math.pow(v/P0,1/5.255))):v;var _P=(m==="p2h")?v:(P0*Math.pow(1-v/44330,5.255));
-_d+="\n标准大气温度 ≈ "+(_h<=11000?(15-6.5*_h/1000).toFixed(1)+" ℃（对流层递减率 6.5 ℃/km）":"超出对流层范围，温度模型不适用");
+_d+="\n标准大气温度 ≈ "+(_h<=11000.02?(15-6.5*_h/1000).toFixed(1)+" ℃（对流层递减率 6.5 ℃/km）":"超出对流层范围，温度模型不适用");
 if(P0>0){_d+="\n较海平面气压降幅 = "+((P0-_P)/P0*100).toFixed(2)+" %";}
 const el=document.getElementById("res");el.innerHTML='<p style="font-size:18px;color:var(--primary);white-space:pre-line;">'+(out+_d).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</p>';}calc();function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
 </script>
@@ -388,7 +390,7 @@ function __convert_18Export(){
 }
 function __convert_18Presets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#convert_18Presets',[{label:'默认参数',labelEn:'Default',values:{'val':'1013.25', 'mode':'p2h'}},{"label":"小规模","labelEn":"Small scale","values":{"val":"506.63"}},{"label":"大规模","labelEn":"Large scale","values":{"val":"1519.88"}},{"label":"极端工况","labelEn":"Extreme case","values":{"val":"2026.5"}}],function(){ calc(); });
+    TBKit.preset.bar('#convert_18Presets',[{label:'海平面标准',labelEn:'Sea-level standard',values:{'val':'1013.25','mode':'p2h'}},{label:'拉萨高原',labelEn:'Lhasa plateau',values:{'val':'3650','mode':'h2p'}},{label:'珠峰峰顶',labelEn:'Everest summit',values:{'val':'8848','mode':'h2p'}},{label:'死海洼地',labelEn:'Dead Sea shore',values:{'val':'-430','mode':'h2p'}}],function(){ syncValField(); calc(); });
 }
 var __convert_18_f0=(typeof calc==='function')?calc:null;
 if(__convert_18_f0){

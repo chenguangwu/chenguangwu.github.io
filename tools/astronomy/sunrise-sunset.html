@@ -202,7 +202,7 @@
       <div id="sunrise_sunsetPresets"></div><button type="button" class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__sunrise_sunsetExport()">导出明细 CSV</button>
       <button type="button" class="btn" onclick="setToday()">今天</button>
       <button type="button" class="btn" onclick="useMyLocation()">🌐 定位当前位置</button>
-      <button type="button" class="btn" onclick="copyResult()">复制结果</button>
+      <button type="button" class="btn" id="copyResultBtn" onclick="copyResult()" disabled>复制结果</button>
     </div>
 
     <div class="result-box" id="result"></div> <div id="sunrise_sunsetTable"></div> <div id="sunrise_sunsetDiff"></div> <div id="sunrise_sunsetChart"></div> <div id="sunrise_sunsetHist"></div>
@@ -228,8 +228,8 @@
 
   <!-- 实时太阳位置 -->
   <div class="card">
-    <h2>🧭 当前太阳位置</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">基于所选日期的太阳参数与该地当前时刻计算的太阳高度角与方位角</p>
+    <h2>🧭 所选日期当地时刻的太阳位置</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">按所选日期、经纬度与时区，把当地时钟时刻换算为 UTC 后计算太阳高度角与方位角（每分钟随当地时钟刷新）</p>
     <div class="sun-vis">
       <div class="compass-box">
         <div id="compass"></div>
@@ -388,8 +388,9 @@ function hourAngle(lat, decl, zenith){
 }
 
 // 任意时刻太阳位置（localMin：当地自午夜起分钟数）
-function sunPosition(lat, decl, localMin, lon, EoT){
-  var TST = ((localMin + EoT + 4 * lon) % 1440 + 1440) % 1440;
+function sunPosition(lat, decl, localMin, lon, EoT, tz){
+  // 当地时钟时间减去时区偏移得到 UTC 分钟，再叠加时差方程与经度项
+  var TST = ((localMin - tz * 60 + EoT + 4 * lon) % 1440 + 1440) % 1440;
   var ha = (TST / 4 < 0) ? (TST / 4 + 180) : (TST / 4 - 180);
   var latR = rad(lat), declR = rad(decl), haR = rad(ha);
   var cosZen = Math.sin(latR) * Math.sin(declR) + Math.cos(latR) * Math.cos(declR) * Math.cos(haR);
@@ -440,7 +441,15 @@ function azimuthDirection(az){
 /* ============ 主计算 ============ */
 var lastResult = null;
 
+function invalidateResult(){
+  lastResult = null;
+  var btn = document.getElementById('copyResultBtn'); if(btn) btn.disabled = true;
+  var tbl = document.getElementById('sunrise_sunsetTable'); if(tbl) tbl.innerHTML = '';
+  var ch = document.getElementById('sunrise_sunsetChart'); if(ch) ch.innerHTML = '';
+}
 function calc(){
+  window.__sunrise_sunset_valid = false;
+  invalidateResult();
   var dateStr = document.getElementById('inputDate').value;
   var lat = parseFloat(document.getElementById('inputLat').value);
   var lon = parseFloat(document.getElementById('inputLon').value);
@@ -497,7 +506,7 @@ function calc(){
   var now = new Date();
   var utcMin = now.getUTCHours() * 60 + now.getUTCMinutes() + now.getUTCSeconds() / 60;
   var localMin = ((utcMin + tz * 60) % 1440 + 1440) % 1440;
-  var pos = sunPosition(lat, p.decl, localMin, lon, p.EoT);
+  var pos = sunPosition(lat, p.decl, localMin, lon, p.EoT, tz);
 
   lastResult = {
     date: dateStr, lat: lat, lon: lon, tz: tz,
@@ -507,7 +516,9 @@ function calc(){
     pos: pos, localMin: localMin
   };
 
+  window.__sunrise_sunset_valid = true;
   renderResult(lastResult);
+  var __cb=document.getElementById('copyResultBtn'); if(__cb) __cb.disabled = false;
   renderTimeline(lastResult);
   renderSunPosition(lastResult);
 }
@@ -667,7 +678,7 @@ function renderSunPosition(r){
     '</div>' +
     '<div class="pos-card">' +
       '<div class="num">' + minToTime(r.localMin) + '</div>' +
-      '<div class="sub">当地当前时间</div>' +
+      '<div class="sub">所选日期当地时刻</div>' +
     '</div>' +
     '<div class="pos-card">' +
       '<div class="num">' + (90 - r.pos.zenith).toFixed(1) + '°</div>' +
@@ -679,11 +690,11 @@ function renderSunPosition(r){
   var tipEl = document.getElementById('posTip');
   if(isUp){
     tipEl.className = 'tip-box tip-success';
-    const __g5='☀️ 太阳当前位于地平线以上，高度角 ' + el.toFixed(1) + '°，方位 ' + az.toFixed(1) + '°（' + azimuthDirection(az) + '）。' +
+    const __g5='☀️ 所选日期该时刻太阳位于地平线以上，高度角 ' + el.toFixed(1) + '°，方位 ' + az.toFixed(1) + '°（' + azimuthDirection(az) + '）。' +
       (el > 60 ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Sun is high; UV is strong, wear sunscreen.":"太阳较高，紫外线强烈，注意防晒。") : el > 30 ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Sun elevation is moderate.":"太阳高度适中。") : '太阳较低，光线柔和。');tipEl.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   } else {
     tipEl.className = 'tip-box tip-error';
-    const __g6='🌙 太阳当前位于地平线以下（高度角 ' + el.toFixed(1) + '°），为夜间时段。' +
+    const __g6='🌙 所选日期该时刻太阳位于地平线以下（高度角 ' + el.toFixed(1) + '°），为夜间时段。' +
       (r.status === 'polarDay' ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"It is polar day; the sun being momentarily below the horizon at the selected time is normal numerical fluctuation.":"当日为极昼，但所选时刻太阳瞬时位于地平线下方属正常数值波动。") : '');tipEl.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   }
 }
@@ -741,7 +752,7 @@ function copyResult(){
   lines.push('日照时长(几何)：' + formatDuration(r.sunshine));
   lines.push('太阳赤纬：' + r.decl.toFixed(3) + '°');
   lines.push('时差方程：' + (r.EoT >= 0 ? '+' : '') + r.EoT.toFixed(2) + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" min":" 分钟"));
-  lines.push('当前太阳：高度 ' + r.pos.elevation.toFixed(1) + '°, 方位 ' + r.pos.azimuth.toFixed(1) + '° (' + azimuthDirection(r.pos.azimuth) + ')');
+  lines.push('所选日期该时刻太阳：高度 ' + r.pos.elevation.toFixed(1) + '°, 方位 ' + r.pos.azimuth.toFixed(1) + '° (' + azimuthDirection(r.pos.azimuth) + ')');
   ToolBox.copyText(lines.join('\n'), i18nText('msg600'));
 }
 
@@ -923,6 +934,7 @@ function __sunrise_sunsetRender(keys,rk,en){
 }
 function __sunrise_sunsetExtras(){
     if (typeof TBKit === 'undefined') return;
+    if(!window.__sunrise_sunset_valid){var __tb=document.getElementById('sunrise_sunsetTable');if(__tb)__tb.innerHTML='';return;}
     if (__sunrise_sunset_skip) return;
     var snap=__sunrise_sunsetSnap();
     var keys=Object.keys(snap);

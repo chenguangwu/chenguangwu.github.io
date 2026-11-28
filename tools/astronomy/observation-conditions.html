@@ -167,7 +167,7 @@
     <h2 data-zh="🧮 天文观测条件计算器">Observation Conditions</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;" data-zh="输入日期、位置与观测环境，实时估算月相、月升月落与综合观测条件评分">Observation Conditions</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">观测条件综合评分（加权模型）<br>月光分 = 10 − 7 × 月面照度（新月 10 分，满月 3 分）<br>光污染分 = 11 − Bortle 等级（1 级 10 分，9 级 2 分）<br>天气分 = 10 − 云量% × 0.08（晴朗 10 分，阴天 2 分）<br>总分 = 月光 × 0.35 + 光污染 × 0.40 + 天气 × 0.25（限幅 1~10）<br>月升月落 ≈ 日出日落 + 月龄 × 50.47 min（月亮每日推迟约 50 分钟）<br>极限星等由 Bortle 等级对照表给出</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">观测条件综合评分（加权模型）<br>月光分 = 10 − 7 × 月面照度（新月 10 分，满月 3 分）<br>光污染分 = 11 − Bortle 等级（1 级 10 分，9 级 2 分）<br>天气分 = 10 − 云量% × 0.08（晴朗 10 分，阴天 2 分）<br>总分 = 月光 × 0.35 + 光污染 × 0.40 + 天气 × 0.25（限幅 1~10）；云量 ≥90% 时总分上限 2.0 并单列“不宜观测”，不因月光/光污染好而称极佳<br>月升月落 ≈（日出日落 + 月龄 × 50.47 min）+ 时区偏移 − 经度/15 h（换算为当地钟表时间，简化法不保证精度）<br>极限星等由 Bortle 等级对照表给出</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：moonScore × 0.35 + bortleScore × 0.40 + weatherScore × 0.25；(ss.sunrise × 60 + shiftMin) ÷ 60；(ss.sunset × 60 + shiftMin) ÷ 60">Key formulas: moonScore × 0.35 + bortleScore × 0.40 + weatherScore × 0.25; (ss.sunrise × 60 + shiftMin) ÷ 60; (ss.sunset × 60 + shiftMin) ÷ 60</p>
     </div>
 
@@ -199,6 +199,10 @@
         <label for="lonInput">经度（-180 ~ 180）</label>
         <input type="number" id="lonInput" value="116.4074" step="0.0001" min="-180" max="180" oninput="calc()" enterkeyhint="done" aria-label="经度" placeholder="如 116.4074（-180–180）">
       </div>
+      <div>
+        <label for="tzInput">时区 UTC 偏移（小时）</label>
+        <input type="number" id="tzInput" value="8" step="0.5" min="-12" max="14" oninput="calc()" aria-label="时区偏移" placeholder="如 8、5.5、-5">
+      </div>
     </div>
     <div style="margin-bottom:12px;">
       <label>云量（0% 晴朗 - 100% 阴天）：天气因素</label>
@@ -217,7 +221,7 @@
     <!-- 结果区 -->
     <div class="result-box" id="res"></div> <div id="observation_conditionsTable"></div> <div id="observation_conditionsDiff"></div> <div id="observation_conditionsChart"></div> <div id="observation_conditionsHist"></div>
 
-    <div class="info-box">💡 说明：月相基于朔望月周期（约 29.53 天）估算，月升月落为本地太阳时近似值（未做时区修正），实际时间会有 ±30 分钟偏差；评分综合月光干扰（35%）、光污染（40%）与云量（25%）。</div>
+    <div class="info-box">💡 说明：月相基于朔望月周期（约 29.53 天）估算，月升月落为简化近似：以日出日落加月龄×50.47 min，再按经度与时区换算成当地钟表时间；未使用月球赤纬与地平线交点算法，也没有经验证的误差上界，仅适合粗略安排观测，精确时间请查天文历表；评分综合月光干扰（35%）、光污染（40%）与云量（25%），未考虑视宁度、透明度、风与局部地形；云量 ≥90% 时评分上限 2.0 并提示不宜观测。仅为简化参考，不代表专业台址评估。</div>
 
     <!-- Formula & Standard References -->
 <div class="card" id="constRefBox">
@@ -377,16 +381,25 @@ function setInvalid(el, invalid){
 
 /* ============ 主计算 ============ */
 function calc(){
-  var dateStr = $('dateInput').value || todayStr();
+  var dateStr = String($('dateInput').value || '').trim();
   var lat = parseFloat($('latInput').value);
   var lon = parseFloat($('lonInput').value);
+  var tz = parseFloat($('tzInput').value);
   var bortle = parseInt($('bortleInput').value, 10);
   var cloud = parseInt($('cloudInput').value, 10);
+  var __en=((document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0);
+  var __err=function(msg,msgEn){ $('res').innerHTML='<div class="tip-box tip-error">⚠ '+(__en?msgEn:msg)+'</div>'; var __pt=document.getElementById('planetVisibility'); if(__pt)__pt.innerHTML=''; };
 
+  var dateOk=/^\d{4}-\d{2}-\d{2}$/.test(dateStr);
+  if(dateOk){var __dp=dateStr.split('-'),__dt=new Date(Date.UTC(+__dp[0],+__dp[1]-1,+__dp[2],12));dateOk=isFinite(__dt.getTime())&&__dt.getUTCFullYear()===+__dp[0]&&__dt.getUTCMonth()===+__dp[1]-1&&__dt.getUTCDate()===+__dp[2];}
+  setInvalid($('dateInput'), !dateOk);
   setInvalid($('latInput'), isNaN(lat) || lat < -90 || lat > 90);
   setInvalid($('lonInput'), isNaN(lon) || lon < -180 || lon > 180);
-  if (isNaN(lat) || lat < -90 || lat > 90) lat = 0;
-  if (isNaN(lon)) lon = 0;
+  setInvalid($('tzInput'), !isFinite(tz) || tz < -12 || tz > 14);
+  if(!dateOk){ __err('请选择有效观测日期后再计算（不会用今天代替空值）。','Select a valid observation date; an empty value is not replaced by today.'); return; }
+  if(isNaN(lat) || lat < -90 || lat > 90){ __err('纬度需在 −90°～90° 之间（0° 合法）。','Latitude must be −90° to 90°; 0° is valid.'); return; }
+  if(isNaN(lon) || lon < -180 || lon > 180){ __err('经度需在 −180°～180° 之间。','Longitude must be −180° to 180°.'); return; }
+  if(!isFinite(tz) || tz < -12 || tz > 14){ __err('时区偏移需在 −12～+14 小时。','Time zone offset must be −12 to +14 hours.'); return; }
 
   const __g1=cloud + '%';$('cloudVal').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
@@ -405,14 +418,14 @@ function calc(){
   var ss = sunriseSunset(lat, year, month, day);
   var moonrise, moonset, polarNote = '';
   if (ss.polar){
-    polarNote = ss.polar === 'day' ? '（极昼，太阳不落）' : '（极夜，太阳不升）';
+    polarNote = ss.polar === 'day' ? '（极昼：简化法不估算月升落，请查历表）' : '（极夜：简化法不估算月升落，请查历表）';
     moonrise = null; moonset = null;
   } else {
-    var shiftMin = mp.age * 50.47; // 月亮每天比太阳晚约 50.47 分钟
-    var riseH = (ss.sunrise * 60 + shiftMin) / 60;
-    var setH = (ss.sunset * 60 + shiftMin) / 60;
-    moonrise = ((riseH % 24) + 24) % 24;
-    moonset = ((setH % 24) + 24) % 24;
+    var shiftH = mp.age * 50.47 / 60; // 月亮每天比太阳晚约 50.47 分钟
+    var solarRise = ss.sunrise + shiftH, solarSet = ss.sunset + shiftH;
+    var clockShift = tz - lon / 15; // 本地太阳时 → 当地钟表时间
+    moonrise = ((solarRise + clockShift) % 24 + 24) % 24;
+    moonset = ((solarSet + clockShift) % 24 + 24) % 24;
   }
 
   // 下次新月 / 满月
@@ -428,19 +441,36 @@ function calc(){
   var total = moonScore * 0.35 + bortleScore * 0.40 + weatherScore * 0.25;
   total = Math.max(1, Math.min(10, total));
   var totalRound = Math.round(total * 10) / 10;
+  var isPolarDay = ss.polar === 'day';
+  var isPolarNight = ss.polar === 'night';
 
-  // 建议
-  var tip;
-  if (totalRound >= 8){ tip = '观测条件极佳，非常适合深空摄影与梅西耶天体观测，抓紧黄金时段！'; }
-  else if (totalRound >= 6.5){ tip = '观测条件良好，可进行深空观测与行星摄影。'; }
-  else if (totalRound >= 4.5){ tip = '条件一般，建议观测明亮行星、月球或双星。'; }
-  else if (totalRound >= 2.5){ tip = '条件较差，仅适合观测月球与亮行星。'; }
-  else { tip = '条件极差，建议室内休息或进行后期数据处理。'; }
-  if (illum > 0.7){ tip += ' 注意：月光较强，深空目标受干扰，建议转向行星/月球观测。'; }
-  else if (illum < 0.15 && bortle <= 4){ tip += ' 无月暗空夜，是深空摄影的黄金时段！'; }
+  // 建议：极昼没有夜间暗空窗口，覆盖月光/光污染/云量评分
+  var tip, lvl, sc;
+  if(isPolarDay){
+    totalRound = 1;
+    tip = '极昼：太阳全天不落，没有夜间暗空窗口，不适合深空摄影或夜间观测。可改为日间太阳观测，或换季节/低纬地点再评估。';
+  } else {
+    if (totalRound >= 8){ tip = '观测条件极佳，非常适合深空摄影与梅西耶天体观测，抓紧黄金时段！'; }
+    else if (totalRound >= 6.5){ tip = '观测条件良好，可进行深空观测与行星摄影。'; }
+    else if (totalRound >= 4.5){ tip = '条件一般，建议观测明亮行星、月球或双星。'; }
+    else if (totalRound >= 2.5){ tip = '条件较差，仅适合观测月球与亮行星。'; }
+    else { tip = '条件极差，建议室内休息或进行后期数据处理。'; }
+    if(cloud >= 90){
+      totalRound = Math.min(totalRound, 2.0);
+      tip = '云量 ≥90%：云层几乎遮蔽天空，不宜天文观测。此分数仅为理想化加权模型值，不能据此认为条件极佳。';
+      lvl = '不宜观测（几乎全云）';
+      sc = '#B91C1C';
+    } else {
+      if (illum > 0.7){ tip += ' 注意：月光较强，深空目标受干扰，建议转向行星/月球观测。'; }
+      else if (illum < 0.15 && bortle <= 4){ tip += ' 无月暗空夜，是深空摄影的黄金时段！'; }
+      if(cloud >= 75){ tip += ' 云量较高，云层会显著削弱暗弱天体，请优先看云隙或改期。'; }
+    }
+    if(isPolarNight){ tip = '极夜：太阳全天不升，暗夜窗口覆盖全天，但仍受月光、光污染与云量影响。' + tip; }
+  }
 
-  var sc = scoreColor(totalRound);
-  var lvl = scoreLevel(totalRound);
+  if(isPolarDay){ sc = '#FF6B35'; lvl = '不适用（极昼）'; }
+  else if(cloud >= 90){ sc = '#B91C1C'; lvl = '不宜观测（几乎全云）'; }
+  else { sc = scoreColor(totalRound); lvl = scoreLevel(totalRound); }
 
   // 极限星等
   var bortleObj = BORTLE_DATA[bortle - 1];
@@ -479,8 +509,8 @@ function calc(){
 
   // 数据卡片
   html += '<div class="data-grid">' +
-    '<div class="data-card"><div class="num">'+fmtTime(moonrise)+'</div><div class="label">月升（估）'+polarNote+'</div></div>' +
-    '<div class="data-card"><div class="num">'+fmtTime(moonset)+'</div><div class="label">月落（估）'+polarNote+'</div></div>' +
+    '<div class="data-card"><div class="num">'+fmtTime(moonrise)+'</div><div class="label">月升（近似钟表）'+polarNote+'</div></div>' +
+    '<div class="data-card"><div class="num">'+fmtTime(moonset)+'</div><div class="label">月落（近似钟表）'+polarNote+'</div></div>' +
     '<div class="data-card"><div class="num">'+daysToFullMoon.toFixed(1)+'</div><div class="label">距下次满月（天）</div></div>' +
     '<div class="data-card"><div class="num">'+daysToNewMoon.toFixed(1)+'</div><div class="label">距下次新月（天）</div></div>' +
     '<div class="data-card"><div class="num">'+bortleObj.mag+'</div><div class="label">极限星等</div></div>' +
@@ -840,7 +870,7 @@ else document.addEventListener('DOMContentLoaded', __observation_conditionsBoot)
       <li>判断是否值得携带器材外出</li>
     </ul>
     <h4><span class="h4-icon">🧮</span>计算原理</h4>
-    <p>月相基于 2000-01-06 参考新月与 29.53 天朔望月周期估算；月升月落按"月亮每日比太阳晚约 50.47 分钟"结合当地纬度日出日落推算（本地太阳时）；评分 = 月光干扰(35%) + 光污染(40%) + 云量(25%)，其中月光越满、Bortle 等级越高、云量越大则分数越低。</p>
+    <p>月相基于 2000-01-06 参考新月与 29.53 天朔望月周期估算；月升月落按“月亮每日比太阳晚约 50.47 分钟”结合当地纬度日出日落推算，并按经度与时区换算为当地钟表时间（简化近似）；评分 = 月光干扰(35%) + 光污染(40%) + 云量(25%)，其中月光越满、Bortle 等级越高、云量越大则分数越低。</p>
     </div>
 </div>
 <!-- /SEO 介绍区块 -->
