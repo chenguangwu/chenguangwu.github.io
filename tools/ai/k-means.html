@@ -109,11 +109,11 @@
 </div>
 <div class="card">
     <h2 data-zh="📊 聚类 K-Means 代价">📊 K-Means Cost (Inertia) Estimator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="估算 K-Means 聚类的惯性 inertia。">Estimate K-Means inertia, the within-cluster sum of squares, from sample points and centroids, to compare clustering configurations.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="按样本数、维度、簇内散布与 k 估算 K-Means 惯性的量级（模拟）。">Estimate the magnitude of K-Means within-cluster sum of squares from sample count, dimensionality, spread and K under a uniform-spread simulation assumption; real samples and centroids are not accepted.</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">K-Means 规模估算（本页代码口径）：Inertia 估算=样本数 n×维度 dim×簇间离散度²÷簇数 k；每簇样本=⌈n÷k⌉（向上取整）。校验：无强校验，空值按 0 兜底，分母为 0 或输入为空使结果非有限时显示 — 并警示「部分结果无定义」。判据：无固定分级，k 增大使 Inertia 估算按反比下降、每簇样本相应减少。</div>
-      <div class="formula-desc">在样本近似均匀分布的假设下，簇内平方和随 K 增大按 1/k 衰减，可用于快速预判需要多少簇。实际数据有簇密度差异时，应结合业务含义定 K，而不是只看指标拐点。</div>
+      <div class="formula-eq">K-Means 量级模拟（非真实数据）：Inertia 模拟值=样本数 n×维度 dim×簇内散布²÷簇数 k；每簇样本=⌈n÷k⌉。本页不接收样本点或簇中心，不能计算真实 WCSS/轮廓系数/Davies-Bouldin 指数；结果仅在“各簇散布近似相同”的假设下用于量级预判。校验：n、k、dim 为正整数，spread>0。判据：k 增大使模拟 Inertia 按反比下降、每簇样本相应减少。</div>
+      <div class="formula-desc">在样本近似均匀散布的模拟假设下，簇内平方和随 K 增大按 1/k 衰减，可用于快速预判量级。真实聚类请用样本点与簇中心计算 WCSS；有簇密度差异时应结合业务含义定 K，而不是只看模拟拐点。</div>
     </div>
 <div class="input-row"><label for="n">样本数</label><input type="number" id="n" value="1000" step="1" oninput="calc()" placeholder="如 1000"></div>
     <div class="input-row"><label for="k">聚类数</label><input type="number" id="k" value="5" step="1" oninput="calc()" placeholder="如 5"><input type="range" id="krange" min="1" max="20" step="1" value="5" oninput="document.getElementById('k').value=this.value;calc()" style="width:100%;margin-top:6px;" aria-label="聚类数滑块"></div>
@@ -134,7 +134,7 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">判读与理论背景（本页代码口径，与上方估算式互补）：Davies-Bouldin 估算=k×离散度÷(离散度+0.1)，离散度增大时趋近 k、趋零时趋 0；理论精确口径 Inertia=ΣΣ||x−μ||² 为各点到簇心距离平方总和，本页以 n·dim·spread²÷k 作量级估算而非真实聚类求和。校验：与上方共用同一组输入。判据：无固定分级，Inertia 越小簇越紧凑，DB 值越小簇间分离越好。</div>
+    <div class="formula-eq">判读与理论背景：真实 Inertia=Σ‖x−μ‖² 需要每个样本点与其所属簇中心；本页只有数量、维度与散布，故 n·dim·spread²÷k 只是均匀散布假设下的量级模拟，不能当作实测指标，也不输出 Davies-Bouldin 估算。校验：与上方共用同一组输入。判据：模拟值越小表示假设下簇越紧凑，但不代表真实聚类质量。</div>
     <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">Inertia 越小簇内越紧密。</p>
   </div>
 </div>
@@ -260,21 +260,21 @@
 </div>
 <script>
 function calc(){
-  const __fin=(v)=>Number.isFinite(v);
-  const n = +document.getElementById('n').value || 0;
-  const k = +document.getElementById('k').value || 0;
-  const dim = +document.getElementById('dim').value || 0;
-  const spread = +document.getElementById('spread').value || 0;
-  let html = '';
-  const __v0 = (n*dim*spread*spread/k);
-  html += `<p>Inertia 估算：<strong style="font-size:18px;color:var(--primary);">${__fin(__v0)?__v0.toFixed(2):'—'}</strong> </p>`;
-  const __v1 = (Math.ceil(n/k));
-  html += `<p>每个簇样本：<strong style="font-size:18px;color:var(--primary);">${__fin(__v1)?__v1.toFixed(0):'—'}</strong> 个</p>`;
-  const __v2 = (k*spread/(spread+0.1));
-  html += `<p> Davies-Bouldin 估算：<strong style="font-size:18px;color:var(--primary);">${__fin(__v2)?__v2.toFixed(2):'—'}</strong> </p>`;
-  const __bad = [__v0,__v1,__v2].some(v=>typeof v==='number'&&!Number.isFinite(v));
-  if (__bad) html += '<p style="color:var(--danger);">⚠ 部分结果无定义（分母为 0 或输入为空），请检查输入。</p>';
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)?v:NaN;}
+  const n=num('n'),k=num('k'),dim=num('dim'),spread=num('spread');
+  let err='';
+  if(!(Number.isInteger(n)&&n>=1&&Number.isInteger(k)&&k>=1&&Number.isInteger(dim)&&dim>=1))err='样本数、聚类数、维度必须为正整数';
+  else if(!(spread>0))err='簇内散布必须大于 0';
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  const inertia=n*dim*spread*spread/k, per=Math.ceil(n/k);
+  let html='';
+  html+=`<p>Inertia 模拟值：<strong style="font-size:18px;color:var(--primary);">${inertia.toFixed(2)}</strong> </p>`;
+  html+=`<p>每个簇样本：<strong style="font-size:18px;color:var(--primary);">${per.toFixed(0)}</strong> 个</p>`;
+  html+='<p style="font-size:12px;color:var(--text-muted);">这是均匀散布假设下的量级模拟，不是由样本点/簇中心算出的真实 WCSS；不提供 Davies-Bouldin 估算。</p>';
+    const box=document.getElementById('result');
+  const keep=Array.prototype.slice.call(box.children).filter(function(n){return n.id && /(Chart|Table|Diff|Hist)$/.test(n.id);});
+  box.innerHTML=html;
+  keep.forEach(function(n){box.appendChild(n);});
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -297,14 +297,14 @@ function __kmExtras(){
     try{
         var n=__kmN('n'), k=__kmN('k'), dim=__kmN('dim'), spread=__kmN('spread');
         if(!(n>0&&k>0&&dim>0&&spread>0))return;
-        var inertia=n*dim*spread*spread/k, per=Math.ceil(n/k), db=k*spread/(spread+0.1);
+        var inertia=n*dim*spread*spread/k, per=Math.ceil(n/k);
         var ks=[2,3,4,5,6,7,8,9,10];
         TBKit.chart.bar('#kmChart',{labels:ks.map(function(x){return 'k='+x;}),series:[{name:__kmL('inertia','Inertia'),data:ks.map(function(x){return n*dim*spread*spread/x;})}],height:230,title:__kmL('Inertia vs k (elbow curve)','Inertia 随 k 变化（手肘曲线）')});
         var rows=__kmL(
-            [['samples n',n.toFixed(0)],['clusters k',k.toFixed(0)],['dimensions',dim.toFixed(0)],['spread',spread.toFixed(2)],['inertia est.',inertia.toFixed(2)],['samples per cluster',per.toFixed(0)],['Davies-Bouldin est.',db.toFixed(2)],['inertia/n·dim',(inertia/(n*dim)).toFixed(3)]],
-            [['样本数 n',n.toFixed(0)],['簇数 k',k.toFixed(0)],['维度',dim.toFixed(0)],['簇内散布',spread.toFixed(2)],['Inertia 估算',inertia.toFixed(2)],['每簇样本',per.toFixed(0)],['Davies-Bouldin 估算',db.toFixed(2)],['inertia/(n·dim)',(inertia/(n*dim)).toFixed(3)]]);
+            [['samples n',n.toFixed(0)],['clusters k',k.toFixed(0)],['dimensions',dim.toFixed(0)],['spread',spread.toFixed(2)],['inertia est.',inertia.toFixed(2)],['samples per cluster',per.toFixed(0)],['inertia/n·dim',(inertia/(n*dim)).toFixed(3)]],
+            [['样本数 n',n.toFixed(0)],['簇数 k',k.toFixed(0)],['维度',dim.toFixed(0)],['簇内散布',spread.toFixed(2)],['Inertia 估算',inertia.toFixed(2)],['每簇样本',per.toFixed(0)],['inertia/(n·dim)',(inertia/(n*dim)).toFixed(3)]]);
         TBKit.matrix.table('#kmTable',{head:__kmL(['Metric','Value'],['指标','数值']),rows:rows});
-        TBKit.history.record({inertia:Number(inertia.toFixed(2))});
+        TBKit.history.record({inertia:Number(inertia.toFixed(2)),n:n,k:k,dim:dim,spread:spread});
         TBKit.util.diffBox('#kmDiff',['inertia']);
         TBKit.history.mount('#kmHist',function(v){ if(v.inertia!=null){document.getElementById('n').value=v.n;document.getElementById('k').value=v.k;document.getElementById('dim').value=v.dim;document.getElementById('spread').value=v.spread;} calc(); });
     }catch(e){}

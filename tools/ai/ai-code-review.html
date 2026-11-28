@@ -266,6 +266,34 @@ const TS_RULES = [
   { id: 'tsAs', severity: 'info', pattern: /\bas\s+[A-Z]\w*/, title: '使用类型断言', desc: 'as 断言绕过类型推导，断言错误不会被编译器发现。', fix: '优先用类型守卫或泛型让类型自然推导。' },
 ];
 
+function maskCode(code, keepComments) {
+  code = String(code == null ? '' : code);
+  let out = '', i = 0, state = 'code';
+  while (i < code.length) {
+    const c = code[i], n = code[i+1];
+    if (state === 'code') {
+      if (c === '/' && n === '/') { state = 'line'; out += keepComments ? '//' : '  '; i += 2; continue; }
+      if (c === '/' && n === '*') { state = 'block'; out += keepComments ? '/*' : '  '; i += 2; continue; }
+      if (c === "'" || c === '"' || c === '`') { state = c; out += ' '; i++; continue; }
+      out += c; i++; continue;
+    }
+    if (state === 'line') {
+      if (c === '\n') { state = 'code'; out += c; } else out += keepComments ? c : ' ';
+      i++; continue;
+    }
+    if (state === 'block') {
+      if (c === '*' && n === '/') { state = 'code'; out += keepComments ? '*/' : '  '; i += 2; continue; }
+      out += (keepComments || c === '\n') ? c : ' '; i++; continue;
+    }
+    // string / template: mask content but keep newlines and closing quote
+    if (c === '\\') { out += keepComments ? '  ' : '  '; i += 2; continue; }
+    if (c === state) { state = 'code'; out += ' '; i++; continue; }
+    out += c === '\n' ? '\n' : ' ';
+    i++;
+  }
+  return out;
+}
+
 function review() {
   const code = document.getElementById('code').value;
   const langEl = document.getElementById('lang');
@@ -277,12 +305,15 @@ function review() {
   }
   
   const lines = code.split('\n');
+  const codeOnly = maskCode(code, false).split('\n');
+  const commentsOnly = maskCode(code, true).split('\n');
   const issues = [];
   
   for (const rule of rules) {
     const matches = [];
+    const pool = rule.id === 'todo' ? commentsOnly : codeOnly;
     for (let i = 0; i < lines.length; i++) {
-      if (rule.pattern.test(lines[i])) {
+      if (pool[i] && rule.pattern.test(pool[i])) {
         matches.push(i + 1);
       }
     }
@@ -307,14 +338,14 @@ function review() {
     <div class="score-display">
       <div class="score-circle" style="background:${color}">${score}</div>
       <div>
-        <div style="font-size:16px;font-weight:600;margin-bottom:6px;">代码质量评分</div>
+        <div style="font-size:16px;font-weight:600;margin-bottom:6px;">规则命中评分（非安全评分）</div>
         <div style="font-size:13px;color:var(--text-muted);">
           🔴 严重问题：<strong>${errorCount}</strong>　
           🟡 警告：<strong>${warnCount}</strong>　
           🔵 建议：<strong>${infoCount}</strong>
         </div>
         <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
-          代码行数：${lines.length}　字符数：${code.length}
+          代码行数：${lines.length}　字符数：${code.length}<br>分数仅由规则命中数加权，不能证明代码安全或质量合格。
         </div>
       </div>
     </div>
@@ -323,7 +354,7 @@ function review() {
   // 详细问题
   let html = '<h4 style="margin:12px 0 8px;font-size:14px;">📋 详细问题</h4>';
   if (issues.length === 0) {
-    html += '<div style="padding:20px;text-align:center;color:var(--text-muted);">🎉 太好了！未发现常见问题。</div>';
+    html += '<div style="padding:20px;text-align:center;color:var(--text-muted);">🎉 未发现当前规则集覆盖的问题。这不等于代码安全；字符串/注释中的内容不会被当作代码命中。</div>';
   } else {
     // 按严重度排序
     const order = { error: 0, warn: 1, info: 2 };

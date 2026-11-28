@@ -523,15 +523,15 @@ const CASES = [
     "slug": "ai/ai-10",
     "inputs": {
       "w": "42",
-      "k": "42",
-      "s": "42",
-      "p": "42",
-      "d": "42"
+      "k": "3",
+      "s": "1",
+      "p": "1",
+      "d": "2"
     },
     expect: [
-      "42\n42\n42\n42\n42\n输出尺寸： -38 感受野： 1723 参数减少比： -1681.9529"
+      "输出尺寸： 40", "有效核 / 一维感受野： 5"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"w\":\"42\",\"k\":\"42\",\"s\":\"42\",\"p\":\"42\",\"d\":\"42\"}，输出区含「42\n42\n42\n42\n42\n输出尺寸： -38 感受野： 1723 参数减少比…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "w42/k3/s1/p1/d2：out=floor((42+2-3-2)/1)+1=40；有效核=3+(3-1)(2-1)=5。旧实现多算一个由输入宽度推导的“参数减少比”，已移除。"
   },
   {
     "slug": "ai/ai-11",
@@ -709,9 +709,9 @@ const CASES = [
       "lang": "typescript"
     },
     expect: [
-      "1 2 3\ntypescript\n100 代码质量评分 🔴 严重问题： 0 🟡 警告： 0 🔵 建议： 0 代码行数：3 字符数：5\n📋 详细问题 🎉 太好了！未发现常见问题。"
+      "100", "规则命中评分（非安全评分）", "未发现当前规则集覆盖的问题"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"code\":\"1\\n2\\n3\",\"lang\":\"typescript\"}，输出区含「1 2 3\ntypescript\n100 代码质量评分 🔴 严重问题：…」；默认态（空代码提前 toast 返回、不写评分卡）不含该串 ⇒ 强判别、零逃生。原先靠 loadSample 示例尾串命中，示例还原后改为直接锚定注入代码的评分输出。"
+    "ref": "注入 1/2/3 三条 TypeScript 文本：无规则命中，评分 100；输出明确说明这是规则命中评分，不是安全保证。"
   },
   {
     "slug": "ai/ai-prompt-generator",
@@ -929,9 +929,9 @@ const CASES = [
       "spread": "42"
     },
     expect: [
-      "rtia 估算： 74088"
+      "Inertia 模拟值： 74088.00"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\",\"k\":\"42\",\"dim\":\"42\",\"spread\":\"42\"}，输出区含「rtia 估算： 74088」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "注入 42/42/42/42：42×42×42²÷42=74088；输出明确为模拟值，不再展示 Davies-Bouldin 估算。"
   },
   {
     "slug": "ai/inference-throughput",
@@ -1002,13 +1002,12 @@ const CASES = [
     "inputs": {
       "x": "42",
       "min": "42",
-      "max": "42",
-      "range": "42"
+      "max": "42"
     },
     expect: [
-      "Z-score： — ⚠ 最大值必须大于最小值（max=min 时归一化分母为 0）。"
+      "最大值必须大于最小值"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\",\"min\":\"42\",\"max\":\"42\",\"range\":\"42\"}，输出区含「Z-score： — ⚠ 最大值必须大于最小值（max=min 时归一化分母为 …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "注入 max=min：必须报分母为 0 并清除旧结果；页面已移除错误的“Z-score”标签，只做区间缩放。"
   },
   {
     "slug": "ai/model-accuracy",
@@ -1333,7 +1332,7 @@ const HOST_CASES = [
     inputs: { input_tokens: "2500", output_tokens: "800", input_price: "3", output_price: "10" },
     tableExpect: "0.0155",
     // AI-N11：同一批数字旧表格全标 ¥（实为 USD），人民币行缺失。
-    extraExpect: ["输入成本 (USD)", "人民币约 (×7.2, CNY)"],
+    extraExpect: ["输入成本 (USD)", "人民币约 (手动汇率, CNY)"],
     restore: { inputId: "input_tokens", historyKey: "input_tokens" },
     exportFn: "__t2Export", emptyHint: true,
   },
@@ -1570,7 +1569,7 @@ async function runCodeReviewCase() {
   const code = doc.getElementById("code").value;
   if (/__h4|计算结果含无效值/.test(code)) return { ok: false, why: "示例代码仍含注入的 NaN 守卫" };
   if (!/userName/.test(code)) return { ok: false, why: "示例代码未还原为干净示例" };
-  if (!doc.getElementById("scoreBox").textContent.includes("代码质量评分")) return { ok: false, why: "载入示例后评分卡未重算" };
+  if (!doc.getElementById("scoreBox").textContent.includes("规则命中评分")) return { ok: false, why: "载入示例后评分卡未重算" };
   if (!doc.getElementById("result").textContent.includes("详细问题")) return { ok: false, why: "载入示例后结果区未重算" };
   // AI-N17：同一段 TS 代码切到 typescript 必须多出 TS 规则，切回 javascript 后消失。
   doc.getElementById("lang").value = "typescript";

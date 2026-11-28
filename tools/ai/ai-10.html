@@ -113,7 +113,7 @@
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">输出尺寸 = ⌊(W + 2P − K − (K − 1)(D − 1))/S⌋ + 1；感受野 = K + (K − 1)(D − 1)</div>
-      <div class="formula-desc">卷积输出尺寸由输入宽、卷积核、填充、步长与膨胀率共同决定，结果须为整数，非整除时多数框架向下取整（丢弃边缘）。膨胀卷积用 (K−1)(D−1) 扩大感受野而不增加参数，适合密集预测任务。</div>
+      <div class="formula-desc">卷积输出尺寸由输入宽、卷积核、填充、步长与膨胀率共同决定，非整除时多数框架向下取整。膨胀卷积用 (K−1)(D−1) 扩大有效核/感受野；本页输入没有通道数，无法推导参数量或“参数减少比”，因此不展示该指标。</div>
     </div>
 <div class="input-row"><label for="w">输入尺寸</label><input type="number" id="w" value="224" step="1" oninput="calc()" placeholder="如 224"></div>
     <div class="input-row"><label for="k">卷积核大小</label><input type="number" id="k" value="3" step="1" oninput="calc()" placeholder="如 3"></div>
@@ -135,7 +135,7 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">Out = ⌊(W + 2P − K − (K−1)(D−1)) / S⌋ + 1</div>
+    <div class="formula-eq">Out = ⌊(W + 2P − K − (K−1)(D−1)) / S⌋ + 1；参数量需通道数，不由 W 推导</div>
     <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">用于设计 CNN 网络结构。</p>
   </div>
 </div>
@@ -263,22 +263,23 @@
 </div>
 <script>
 function calc(){
-  const __fin=(v)=>Number.isFinite(v);
-  const w = +document.getElementById('w').value || 0;
-  const k = +document.getElementById('k').value || 0;
-  const s = +document.getElementById('s').value || 0;
-  const p = +document.getElementById('p').value || 0;
-  const d = +document.getElementById('d').value || 0;
-  let html = '';
-  const __v0 = (Math.floor((w+2*p-k-(k-1)*(d-1))/s)+1);
-  html += `<p>输出尺寸：<strong style="font-size:18px;color:var(--primary);">${__fin(__v0)?__v0.toFixed(0):'—'}</strong> </p>`;
-  const __v1 = (k+(k-1)*(d-1));
-  html += `<p>感受野：<strong style="font-size:18px;color:var(--primary);">${__fin(__v1)?__v1.toFixed(0):'—'}</strong> </p>`;
-  const __v2 = (1-Math.pow((k+(k-1)*(d-1))/w,2));
-  html += `<p>参数减少比：<strong style="font-size:18px;color:var(--primary);">${__fin(__v2)?__v2.toFixed(4):'—'}</strong> </p>`;
-  const __bad = [__v0,__v1,__v2].some(v=>typeof v==='number'&&!Number.isFinite(v));
-  if (__bad) html += '<p style="color:var(--danger);">⚠ 部分结果无定义（分母为 0 或输入为空），请检查输入。</p>';
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)?v:NaN;}
+  const w=num('w'),k=num('k'),s=num('s'),p=num('p'),d=num('d');
+  let err='';
+  if(!(Number.isInteger(w)&&w>=1&&Number.isInteger(k)&&k>=1&&Number.isInteger(s)&&s>=1&&Number.isInteger(d)&&d>=1))err='输入尺寸、卷积核、步长、膨胀率必须为正整数';
+  else if(!(Number.isInteger(p)&&p>=0))err='填充必须为非负整数';
+  const out=Math.floor((w+2*p-k-(k-1)*(d-1))/s)+1;
+  if(!err&&out<1)err='该组合下输出尺寸小于 1：请增大输入/填充，或减小核/步长/膨胀率';
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  const rf=k+(k-1)*(d-1);
+  let html='';
+  html+=`<p>输出尺寸：<strong style="font-size:18px;color:var(--primary);">${out}</strong> </p>`;
+  html+=`<p>有效核 / 一维感受野：<strong style="font-size:18px;color:var(--primary);">${rf}</strong> </p>`;
+  html+='<p style="font-size:12px;color:var(--text-muted);">参数量 = 输入通道×输出通道×核面积（含偏置另计），需要通道数才能计算；不能用输入宽度推导“参数减少比”。</p>';
+    const box=document.getElementById('result');
+  const keep=Array.prototype.slice.call(box.children).filter(function(n){return n.id && /(Chart|Table|Diff|Hist)$/.test(n.id);});
+  box.innerHTML=html;
+  keep.forEach(function(n){box.appendChild(n);});
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -306,10 +307,10 @@ function __b1Extras(){
         var ws=[32,64,96,128,224,384];
         TBKit.chart.bar('#b1Chart',{labels:ws.map(function(x){return String(x);}),series:[{name:__b1L('output size','输出尺寸'),data:ws.map(out)}],height:220,title:__b1L('Conv output size vs input (k='+k+', s='+s+', p='+p+')','卷积输出尺寸随输入边长变化')});
         var rows=__b1L(
-            [['input size',w.toFixed(0)],['kernel k',k.toFixed(0)],['stride s',s.toFixed(0)],['padding p',p.toFixed(0)],['dilation d',d.toFixed(0)],['output size',out(w).toFixed(0)],['receptive field',rf.toFixed(0)],['param reduction ratio',(1-Math.pow(rf/w,2)).toFixed(4)]],
-            [['输入边长',w.toFixed(0)],['卷积核 k',k.toFixed(0)],['步长 s',s.toFixed(0)],['填充 p',p.toFixed(0)],['膨胀 d',d.toFixed(0)],['输出尺寸',out(w).toFixed(0)],['感受野',rf.toFixed(0)],['参数减少比',(1-Math.pow(rf/w,2)).toFixed(4)]]);
+            [['input size',w.toFixed(0)],['kernel k',k.toFixed(0)],['stride s',s.toFixed(0)],['padding p',p.toFixed(0)],['dilation d',d.toFixed(0)],['output size',out(w).toFixed(0)],['effective kernel / receptive field',rf.toFixed(0)]],
+            [['输入边长',w.toFixed(0)],['卷积核 k',k.toFixed(0)],['步长 s',s.toFixed(0)],['填充 p',p.toFixed(0)],['膨胀 d',d.toFixed(0)],['输出尺寸',out(w).toFixed(0)],['有效核 / 感受野',rf.toFixed(0)]]);
         TBKit.matrix.table('#b1Table',{head:__b1L(['Metric','Value'],['指标','数值']),rows:rows});
-        TBKit.history.record({out:Number(out(w).toFixed(0))});
+        TBKit.history.record({out:Number(out(w).toFixed(0)),w:w,k:k,s:s,p:p,d:d});
         TBKit.util.diffBox('#b1Diff',['out']);
         TBKit.history.mount('#b1Hist',function(v){ if(v.out!=null){document.getElementById('w').value=v.w;document.getElementById('k').value=v.k;document.getElementById('s').value=v.s;document.getElementById('p').value=v.p;document.getElementById('d').value=v.d;} calc(); });
     }catch(e){}

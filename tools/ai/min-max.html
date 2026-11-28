@@ -112,13 +112,12 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="将特征值缩放到 [0,1] 或 [−1,1]。">Linearly rescale feature values into the [0, 1] or [-1, 1] range, the standard preprocessing step before distance-based models.</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">x′ = (x − min)/(max − min)；[-1,1] 映射 x″ = 2x′ − 1；Z-score 近似 (x − x̄)/((max − min)/2)</div>
+      <div class="formula-eq">x′ = (x − min)/(max − min)；映射到 [−1,1]：x″ = 2x′ − 1。本页不计算 Z 分数（真实 Z 分数需要均值与标准差）</div>
       <div class="formula-desc">Min-Max 把特征线性压到固定区间，保留原始分布形状但不改变相对关系；缺点是受离群点支配（一个极大值会把其余样本挤到窄区间）。树模型不需要缩放，而梯度下降类与距离类模型通常必须做。</div>
     </div>
 <div class="input-row"><label for="x">原始值</label><input type="number" id="x" value="75" step="any" oninput="calc()" placeholder="如 75"></div>
     <div class="input-row"><label for="min">最小值</label><input type="number" id="min" value="50" step="any" oninput="calc()" placeholder="如 50"></div>
     <div class="input-row"><label for="max">最大值</label><input type="number" id="max" value="100" step="any" oninput="calc()" placeholder="如 100"></div>
-    <div class="input-row"><label for="range">目标范围 1=[0,1] 2=[-1,1]</label><input type="number" id="range" value="1" step="1" oninput="calc()" placeholder="如 1"></div>
     <div id="mxPresets"></div>
     <div class="toolbar">
       <button class="btn primary" onclick="calc()">计算</button>
@@ -134,7 +133,7 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">x' = (x − min) / (max − min)<br>映射到 [−1,1]：2x' − 1</div>
+    <div class="formula-eq">x' = (x − min) / (max − min)<br>映射到 [−1,1]：2x' − 1（区间缩放，非 Z 分数）</div>
     <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">注意 max 不能等于 min。</p>
   </div>
 </div>
@@ -260,22 +259,21 @@
 </div>
 <script>
 function calc(){
-  const __fin=(v)=>Number.isFinite(v);
-  const x = +document.getElementById('x').value || 0;
-  const min = +document.getElementById('min').value || 0;
-  const max = +document.getElementById('max').value || 0;
-  const range = +document.getElementById('range').value || 0;
-  let html = '';
-  const __v0 = ((x-min)/(max-min));
-  html += `<p>Min-Max [0,1]：<strong style="font-size:18px;color:var(--primary);">${__fin(__v0)?__v0.toFixed(4):'—'}</strong> </p>`;
-  const __v1 = (2*(x-min)/(max-min)-1);
-  html += `<p>Min-Max [-1,1]：<strong style="font-size:18px;color:var(--primary);">${__fin(__v1)?__v1.toFixed(4):'—'}</strong> </p>`;
-  const __v2 = ((x-(min+max)/2)/((max-min)/2));
-  html += `<p>Z-score：<strong style="font-size:18px;color:var(--primary);">${__fin(__v2)?__v2.toFixed(4):'—'}</strong> </p>`;
-  const __bad = [__v0,__v1,__v2].some(v=>typeof v==='number'&&!Number.isFinite(v));
-  if (!(max>min)) html += '<p style="color:var(--danger);">⚠ 最大值必须大于最小值（max=min 时归一化分母为 0）。</p>';
-  else if (__bad) html += '<p style="color:var(--danger);">⚠ 部分结果无定义（分母为 0 或输入为空），请检查输入。</p>';
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)?v:NaN;}
+  const x=num('x'),min=num('min'),max=num('max');
+  let err='';
+  if(!(Number.isFinite(x)&&Number.isFinite(min)&&Number.isFinite(max)))err='原始值、最小值、最大值都必须填写为有限数值';
+  else if(!(max>min))err='最大值必须大于最小值（max=min 时分母为 0）';
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  const n01=(x-min)/(max-min), n11=2*n01-1;
+  let html='';
+  html+=`<p>Min-Max [0,1]：<strong style="font-size:18px;color:var(--primary);">${n01.toFixed(4)}</strong> </p>`;
+  html+=`<p>区间映射 [−1,1]：<strong style="font-size:18px;color:var(--primary);">${n11.toFixed(4)}</strong> </p>`;
+  html+='<p style="font-size:12px;color:var(--text-muted);">这是按 min/max 的区间线性缩放，不是 Z 分数；Z 分数需用均值 μ 与标准差 σ：(x−μ)/σ。</p>';
+    const box=document.getElementById('result');
+  const keep=Array.prototype.slice.call(box.children).filter(function(n){return n.id && /(Chart|Table|Diff|Hist)$/.test(n.id);});
+  box.innerHTML=html;
+  keep.forEach(function(n){box.appendChild(n);});
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -296,13 +294,13 @@ function __mxExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.expo
 function __mxExtras(){
     if(typeof TBKit==='undefined')return;
     try{
-        var x=__mxN('x'), mn=__mxN('min'), mx=__mxN('max'), rg=__mxN('range');
-        if(!(mx>mn))return;
-        var n01=(x-mn)/(mx-mn), n11=2*n01-1, z=(x-(mn+mx)/2)/((mx-mn)/2);
-        TBKit.chart.bar('#mxChart',{labels:['[0,1]','[-1,1]','z'],series:[{name:__mxL('normalized','归一化'),data:[n01,n11,z]}],height:200,title:__mxL('Normalized outputs','归一化输出')});
+        var x=__mxN('x'), mn=__mxN('min'), mx=__mxN('max');
+        if(!(Number.isFinite(x)&&mx>mn))return;
+        var n01=(x-mn)/(mx-mn), n11=2*n01-1;
+        TBKit.chart.bar('#mxChart',{labels:['[0,1]','[-1,1]'],series:[{name:__mxL('normalized','归一化'),data:[n01,n11]}],height:200,title:__mxL('Interval scaling outputs','区间缩放输出')});
         var rows=__mxL(
-            [['x',x.toFixed(4)],['min',mn.toFixed(4)],['max',mx.toFixed(4)],['range',rg.toFixed(4)],['min-max [0,1]',n01.toFixed(4)],['min-max [-1,1]',n11.toFixed(4)],['z-score',z.toFixed(4)]],
-            [['x',x.toFixed(4)],['最小值',mn.toFixed(4)],['最大值',mx.toFixed(4)],['区间',rg.toFixed(4)],['min-max [0,1]',n01.toFixed(4)],['min-max [-1,1]',n11.toFixed(4)],['z-score',z.toFixed(4)]]);
+            [['x',x.toFixed(4)],['min',mn.toFixed(4)],['max',mx.toFixed(4)],['min-max [0,1]',n01.toFixed(4)],['interval [-1,1]',n11.toFixed(4)]],
+            [['x',x.toFixed(4)],['最小值',mn.toFixed(4)],['最大值',mx.toFixed(4)],['min-max [0,1]',n01.toFixed(4)],['interval [-1,1]',n11.toFixed(4)]]);
         TBKit.matrix.table('#mxTable',{head:__mxL(['Metric','Value'],['指标','数值']),rows:rows});
         TBKit.history.record({x:x,min:mn,max:mx,n01:Number(n01.toFixed(4))});
         TBKit.util.diffBox('#mxDiff',['n01']);
@@ -313,9 +311,9 @@ function __mxPresets(){
     if(typeof TBKit==='undefined')return;
     try{
         TBKit.preset.bar('#mxPresets',[
-            {label:'[0,10] 取 5',labelEn:'[0,10] take 5',values:{x:5,min:0,max:10,range:10}},
-            {label:'[50,100] 取 75',labelEn:'[50,100] take 75',values:{x:75,min:50,max:100,range:50}},
-            {label:'[-1,1] 取 0',labelEn:'[-1,1] take 0',values:{x:0,min:-1,max:1,range:2}}
+            {label:'[0,10] 取 5',labelEn:'[0,10] take 5',values:{x:5,min:0,max:10}},
+            {label:'[50,100] 取 75',labelEn:'[50,100] take 75',values:{x:75,min:50,max:100}},
+            {label:'[-1,1] 取 0',labelEn:'[-1,1] take 0',values:{x:0,min:-1,max:1}}
         ],function(){ calc(); });
     }catch(e){}
 }
