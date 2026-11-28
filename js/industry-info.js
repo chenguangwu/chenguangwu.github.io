@@ -170,7 +170,7 @@ window.INDUSTRY_INFO = {
   'plastic'              : { name: '塑料橡胶', icon: '🧴', hot: 56223 },
   'ceramics'             : { name: '陶瓷工艺', icon: '🏺', hot: 55261 },
   'woodworking'          : { name: '木作工艺', icon: '🪚', hot: 53718 },
-  'archaeology'          : { name: '考古文博', icon: '🏺', hot: 52975 },
+  'archaeology'          : { name: '考古文博', icon: '🏺', hot: 52976 },
   'shipping'             : { name: '船舶海运', icon: '🚢', hot: 52878 },
   'glass'                : { name: '玻璃工艺', icon: '🪟', hot: 52726 },
   'bridge'               : { name: '桥梁工程', icon: '🌉', hot: 52701 },

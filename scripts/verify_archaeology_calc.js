@@ -140,6 +140,18 @@ const CASES = [
   "ref": "导出按当前输入逐条输出，含类型列：明细/拒绝/合计；合计行件数列为总件数 18、面积 7、总密度 2.57，拒绝行保留原始输入，不再把“合计”占在件数列致总件数丢失。"
 },
 {
+  "slug": "archaeology/dating-method",
+  "clicks": ["document.getElementById('materialFilter').value='有机质';document.getElementById('ageFilter').value='10000';document.getElementById('impactFilter').value='破坏性取样';render();"],
+  "expect": ["共 1 种方法", "碳-14测年"],
+  "ref": "样品类别=有机质、约 10000 BP、破坏性取样，仅碳-14 满足；不再只按关键词/类别筛选。"
+},
+{
+  "slug": "archaeology/dating-method",
+  "clicks": ["document.getElementById('materialFilter').value='沉积物';render();__datingCompareClear();__datingToggleCompare('光释光测年（OSL）',true);__datingToggleCompare('热释光测年（TL）',true);document.getElementById('__tbProbe').textContent='DMC '+document.querySelectorAll('.cmp-table tbody tr').length+' '+document.querySelectorAll('.cmp-table thead th').length;"],
+  "expect": ["DMC 2 6"],
+  "ref": "对比区最多并排 4 种；选中 OSL 与 TL 后生成 2 行 6 列对比表，含取样影响、精度因素与来源。"
+},
+{
   "slug": "archaeology/stratigraphic-matrix",
   "clicks": ["var u=document.getElementById('smUnits'),r=document.getElementById('smRels');u.value='H1\\nH2\\nH3';r.value='H1 > H2\\nH2 > H3';smRender();document.getElementById('__tbProbe').textContent='SM '+document.querySelectorAll('#smMatrix tbody tr').length+'/'+document.querySelectorAll('#smMatrix td.cell-derived').length+'/'+(document.getElementById('smErrors').style.display||'none');"],
   "expect": ["SM 3/1/none"],
