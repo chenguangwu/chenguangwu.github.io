@@ -182,7 +182,7 @@ window.INDUSTRY_INFO = {
   'exhibition'           : { name: '会展服务', icon: '🎫', hot: 44538 },
   'archaeology'          : { name: '考古文博', icon: '🏺', hot: 44438 },
   'seismology'           : { name: '地震学', icon: '🌐', hot: 44009 },
-  'media'                : { name: '媒体传播', icon: '📰', hot: 43328 },
+  'media'                : { name: '媒体传播', icon: '📰', hot: 43339 },
   'chess'                : { name: '棋类游戏', icon: '♟️', hot: 41685 },
   'service'              : { name: '生活服务', icon: '🎧', hot: 41593 },
   'tunnel'               : { name: '隧道工程', icon: '🚇', hot: 40713 },
