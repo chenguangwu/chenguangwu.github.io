@@ -325,7 +325,7 @@ function __npvRestoreFlows(){
   while(flows.length>n) flows.pop();
   for(var i=0;i<n;i++){
     var v=__npvLS('cf'+i);
-    if(v!==null&&v!==''){ var f=parseFloat(v); flows[i]=isFinite(f)?f:0; }
+    if(v!==null){ if(v===''){ flows[i]=NaN; } else { var f=parseFloat(v); flows[i]=isFinite(f)?f:NaN; } }
   }
   return true;
 }
@@ -357,6 +357,7 @@ function calc(){
   if(!isFinite(__rateRaw)){ __npvBlock('请填写折现率（%）后再计算。'); return; }
   if(__rateRaw<=-100){ __npvBlock('折现率必须大于 -100%（当前输入 '+__rateRaw+'%），否则折现因子无意义。'); return; }
   if(!isFinite(__initRaw)){ __npvBlock('请填写初始投资（元）后再计算。'); return; }
+  if(__initRaw<0){ __npvBlock('初始投资不能为负值；若第 0 期为现金流入，请将投资填 0 并在后续现金流中按符号表达。'); return; }
   var rate=__rateRaw/100;
   var init=__initRaw;
   var mode=getMode();
@@ -410,8 +411,8 @@ function calc(){
     return;
   }
   var totalCash=cfList.reduce(function(a,b){return a+b;},0);
-  var roi=init>0?(totalCash-init)/init:0;
-  if(!isFinite(totalCash)||!isFinite(roi)||!isFinite(roi*100)){
+  var roi=init>0?(totalCash-init)/init:NaN;
+  if(!isFinite(totalCash)||(init>0&&(!isFinite(roi)||!isFinite(roi*100)))){
     __npvBlock('未折现现金流总额或投资回报率溢出，请降低金额后重新计算。');
     return;
   }
@@ -420,7 +421,7 @@ function calc(){
   const __g2='<div class="stat-card"><div class="val" style="color:'+npvColor+';">'+fmt(npv)+'</div><div class="lbl">NPV 净现值</div></div>'+
     '<div class="stat-card"><div class="val">'+fmt(totalPv)+'</div><div class="lbl">未来现金流现值</div></div>'+
     '<div class="stat-card"><div class="val">'+fmt(init)+'</div><div class="lbl">初始投资</div></div>'+
-    '<div class="stat-card"><div class="val">'+(roi*100).toFixed(2)+'%</div><div class="lbl">投资回报率(未折现)</div></div>';document.getElementById('stats').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    '<div class="stat-card"><div class="val">'+(isFinite(roi)?(roi*100).toFixed(2)+'%':'不可计算')+'</div><div class="lbl">投资回报率(未折现)</div></div>';document.getElementById('stats').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var body=document.getElementById('detailBody');
   const __g3=rows.map(function(r){
@@ -438,17 +439,23 @@ function __npvExport(){
   if(typeof TBKit==='undefined') return;
   if(window.__npvBlocked){ try{ ToolBox.showToast('当前结果含非法参数或溢出，明细为空时不导出。','error'); }catch(e){} return; }
   // 导出完整输入参数 + 逐期折现明细，而非仅截断的表格摘要（年金期数 0 校验项配套）
+  var en=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
   var rate=__npvParse('rate'), init=__npvParse('init'), mode=getMode();
-  var rows=[['项目','数值']];
-  rows.push(['折现率 (%)', rate]);
-  rows.push(['初始投资 (元)', init]);
+  var rows=[[en?'Item':'项目',en?'Value':'数值']];
+  rows.push([en?'Discount rate (%)':'折现率 (%)', rate]);
+  rows.push([en?'Initial investment':'初始投资 (元)', init]);
   if(mode==='annuity'){
-    rows.push(['计算模式','等额年金']);
-    rows.push(['每期金额 (元)', __npvParse('annuityAmt')]);
-    rows.push(['期数', __npvParse('annuityN')]);
+    rows.push([en?'Mode':'计算模式',en?'Equal annuity':'等额年金']);
+    rows.push([en?'Payment per period':'每期金额 (元)', __npvParse('annuityAmt')]);
+    rows.push([en?'Number of periods':'期数', __npvParse('annuityN')]);
   }else{
-    rows.push(['计算模式','自定义现金流']);
+    rows.push([en?'Mode':'计算模式',en?'Custom cash flows':'自定义现金流']);
   }
+  var totalCash=0;
+  if(mode==='annuity'){ totalCash=(__npvParse('annuityAmt')||0)*(__npvParse('annuityN')||0); }
+  else { totalCash=flows.reduce(function(a,b){return a+(isFinite(b)?b:0);},0); }
+  var roi=init>0?(totalCash-init)/init:NaN;
+  rows.push([en?'Undiscounted ROI':'投资回报率（未折现）', isFinite(roi)?(roi*100).toFixed(2)+'%':(en?'N/A (initial investment is 0)':'不可计算（初始投资为 0）')]);
   rows.push([]);
   var tbl=document.getElementById('detailTable');
   if(tbl){

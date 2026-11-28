@@ -259,12 +259,29 @@ function fmt(n){
   return n.toLocaleString('zh-CN',{maximumFractionDigits:2,minimumFractionDigits:2});
 }
 
+var __dcValid=false;
+function __dcClear(msg){
+  window.__dcValid=false;
+  var st=document.getElementById('stats'), body=document.getElementById('depBody'), ch=document.getElementById('barChart');
+  if(st) st.innerHTML='<p style="color:var(--danger);font-size:13px;">'+msg+'</p>';
+  if(body) body.innerHTML='';
+  if(ch) ch.innerHTML='';
+}
 function calc(){
-  var cost=parseFloat(document.getElementById('cost').value)||0;
-  var salvage=parseFloat(document.getElementById('salvage').value)||0;
-  var life=parseInt(document.getElementById('life').value)||1;
-  if(life<1) life=1;
-  if(salvage>cost) salvage=cost;
+  var rawCost=String(document.getElementById('cost').value||'').trim();
+  var rawSalvage=String(document.getElementById('salvage').value||'').trim();
+  var rawLife=String(document.getElementById('life').value||'').trim();
+  if(rawCost===''||rawSalvage===''||rawLife===''){
+    __dcClear('请填写资产原值、预计残值和正整数使用年限；未填写前不生成折旧表。'); return;
+  }
+  var cost=Number(rawCost), salvage=Number(rawSalvage), lifeNum=Number(rawLife);
+  if(!Number.isFinite(cost)||cost<=0){ __dcClear('资产原值须为大于 0 的有效数字。'); return; }
+  if(!Number.isFinite(salvage)||salvage<0){ __dcClear('预计残值须为大于或等于 0 的有效数字。'); return; }
+  if(salvage>cost){ __dcClear('预计残值不能大于资产原值。'); return; }
+  if(!Number.isInteger(lifeNum)||lifeNum<1){ __dcClear('使用年限须为大于或等于 1 的整数，不能使用小数。'); return; }
+  if(lifeNum>200){ __dcClear('使用年限最多支持 200 年，请核对输入。'); return; }
+  var life=lifeNum;
+  window.__dcValid=true;
 
   var depreciable=cost-salvage;
   var sumYears=life*(life+1)/2;

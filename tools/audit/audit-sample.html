@@ -121,7 +121,7 @@
     <div id="tab-attr" class="tab-content active">
       <div class="input-row">
         <div>
-          <div data-tb="preset" data-tb-presets='[{"label":"可信赖程度（%）95·可容忍误差率（%）5·预期总体误差率…","labelEn":"reliance=95 · tolerable=5 · expected=1 …","values":{"reliance":"95","tolerable":"5","expected":"1","popN":"5000","tolerableErr":"50000","expectedErr":"10000","stdDev":"150","varReliance":"95"}},{"label":"小规模","labelEn":"Small scale","values":{"reliance":"47.5"}},{"label":"大规模","labelEn":"Large scale","values":{"reliance":"142.5"}},{"label":"极端工况","labelEn":"Extreme case","values":{"reliance":"190"}}]'></div>
+          <div data-tb="preset" data-tb-presets='[{"label":"默认：95% · 5% · 1%","labelEn":"Default: 95% · 5% · 1%","values":{"reliance":"95","tolerable":"5","expected":"1","popN":"5000","tolerableErr":"50000","expectedErr":"10000","stdDev":"150","varReliance":"95"}},{"label":"高信赖 99% · 3% · 0%","labelEn":"High reliance 99% · 3% · 0%","values":{"reliance":"99","tolerable":"3","expected":"0","popN":"5000","tolerableErr":"50000","expectedErr":"0","stdDev":"150","varReliance":"99"}},{"label":"变量抽样 95% · 8万 · 1万","labelEn":"Variable 95% · 80k · 10k","values":{"reliance":"95","tolerable":"5","expected":"1","popN":"5000","tolerableErr":"80000","expectedErr":"10000","stdDev":"150","varReliance":"95"}},{"label":"变量抽样 99% · 5万 · 0","labelEn":"Variable 99% · 50k · 0","values":{"reliance":"99","tolerable":"3","expected":"0","popN":"3000","tolerableErr":"50000","expectedErr":"0","stdDev":"120","varReliance":"99"}}]'></div>
 <label for="reliance">可信赖程度（%）</label>
           <input type="number" id="reliance" value="95" step="1" oninput="calcAttr()" placeholder="如 95">
         </div>
@@ -136,14 +136,14 @@
       </div>
 
       <div class="stat-grid" id="attrStats" style="margin-top:14px;"></div>
-      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__audit_sampleExport()">导出明细 CSV</button></div><div class="result-box" id="attrResult" style="margin-top:12px;"></div> <div id="audit_sampleTable"></div> <div id="audit_sampleDiff"></div> <div id="audit_sampleChart"></div> <div id="audit_sampleHist"></div>
+      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__audit_sampleExportCurrent('attr')">导出当前结果 CSV</button></div><div class="result-box" id="attrResult" style="margin-top:12px;"></div> <div id="audit_sampleTable"></div> <div id="audit_sampleDiff"></div> <div id="audit_sampleChart"></div> <div id="audit_sampleHist"></div>
 
       <div class="formula-box">
         <strong>属性抽样公式（泊松分布法）</strong><br>
         <code>n = R / (TM - EP)</code><br>
-        R：可信赖程度对应的可靠性因子<br>
-        TM：可容忍误差率，EP：预期误差率<br>
-        可靠性因子表：90%→2.31，95%→3.0，99%→4.61
+        R：可信赖程度对应的可靠性因子（泊松风险系数）<br>
+        TM：可容忍误差率，EP：预期误差率；非零 EP 会缩小预算精度<br>
+        可靠性因子表：90%→2.31，95%→3.0，99%→4.61；表外小数按相邻表项线性插值
       </div>
     </div>
 
@@ -174,11 +174,12 @@
       </div>
 
       <div class="stat-grid" id="varStats" style="margin-top:14px;"></div>
+      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__audit_sampleExportCurrent('var')">导出当前结果 CSV</button></div>
       <div class="result-box" id="varResult" style="margin-top:12px;"></div>
 
       <div class="formula-box">
         <strong>变量抽样公式（均值估计法）</strong><br>
-        <code>n = (Z × σ × N / TM)²</code> （放回抽样）<br>
+        <code>n₀ = (Z × σ × N / (TM − EP))²</code>（放回抽样；TM 为可容忍错报，EP 为预期错报，预算精度为 TM−EP）<br>
         <code>n = n₀ / (1 + n₀/N)</code> （不放回抽样，有限总体修正）<br>
         Z：可靠性系数（95%→1.96，90%→1.645，99%→2.576）
       </div>
@@ -215,7 +216,7 @@
 <li>实质性细节测试（变量抽样）时，根据可容忍误差与预计总体误差计算样本规模，控制推断风险。</li>
 <li>年审工作量规划与人员排期时，用<a class="term-link" href="/tools/stats/sample-size.html">样本量</a>倒推检查工时，避免抽样不足导致审计证据不充分。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">属性抽样<a class="term-link" href="/tools/statistics/statistics-5.html">样本量估算</a></div><div class="dd-ex-body">设定信赖过度风险 5%、可容忍偏差率 5%、预计总体偏差率 1%。查属性抽样样本规模表（风险系数法）：5% 风险对应风险系数约 3.0，样本量 n=风险系数÷可容忍偏差率=3.0÷5%=60 笔；若预计偏差率升到 2%，风险系数升为 4.8，则 n=4.8÷5%≈96 笔。预计偏差越高，所需样本量越大。</div></div>
+<div class="dd-example"><div class="dd-ex-title">属性抽样<a class="term-link" href="/tools/statistics/statistics-5.html">样本量估算</a></div><div class="dd-ex-body">设定可信赖程度 95%、可容忍偏差率 5%、预计总体偏差率 1%。按泊松风险系数法，95% 对应风险系数 R≈3.0，预算精度为 TM−EP=5%−1%=4%，样本量 n=R÷(TM−EP)=3.0÷4%=75 笔；若预计偏差率升到 2%，R 仍约 3.0，则 n=3.0÷(5%−2%)=100 笔。预计偏差越高，预算精度越小，所需样本量越大；该结果为抽样估计，需结合抽样风险和专业判断。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>属性抽样和变量抽样怎么选？</dt><dd>属性抽样关注「是否存在偏差」（如审批缺失、凭证不全），结果是偏差率，用于内部控制测试；变量抽样关注「金额错报多大」（如高估存货成本），结果是错报金额区间，用于实质性细节测试。两者样本量公式不同，应分别对应测试目标。</dd>
@@ -237,7 +238,7 @@
       <tbody>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="样本量">Sample size</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="n = Z²·p(1-p) / e²（比例抽样）">n = Z²·p(1-p) / e² (attribute)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="属性抽样：n = R / (TM − EP)；变量抽样：n₀ = (Z·σ·N / (TM − EP))²">n = Z²·p(1-p) / e² (attribute)</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">AICPA Audit Sampling</td>
         </tr>
         <tr>
@@ -269,48 +270,45 @@
 var RELIANCE_FACTORS={'80':1.61,'85':2.0,'90':2.31,'95':3.0,'99':4.61};
 var Z_FACTORS={'80':1.282,'85':1.44,'90':1.645,'95':1.96,'99':2.576};
 
-function getRelianceFactor(pct){
-  var pcts=Object.keys(RELIANCE_FACTORS).map(Number).sort(function(a,b){return a-b;});
-  var key=String(Math.round(pct));
-  if(RELIANCE_FACTORS[key]) return RELIANCE_FACTORS[key];
-  for(var i=0;i<pcts.length-1;i++){
-    if(pct>=pcts[i] && pct<=pcts[i+1]){
-      var r1=RELIANCE_FACTORS[String(pcts[i])], r2=RELIANCE_FACTORS[String(pcts[i+1])];
-      return r1+(r2-r1)*(pct-pcts[i])/(pcts[i+1]-pcts[i]);
+function __lookupFactor(table,pct){
+  var pcts=Object.keys(table).map(Number).sort(function(a,b){return a-b;});
+  if(pct<pcts[0]||pct>pcts[pcts.length-1]) return NaN;
+  for(var i=0;i<pcts.length;i++){ if(Math.abs(pct-pcts[i])<1e-9) return table[String(pcts[i])]; }
+  for(var j=0;j<pcts.length-1;j++){
+    if(pct>pcts[j] && pct<pcts[j+1]){
+      var a=table[String(pcts[j])], b=table[String(pcts[j+1])];
+      return a+(b-a)*(pct-pcts[j])/(pcts[j+1]-pcts[j]);
     }
   }
-  return pct>=99?4.61:3.0;
+  return NaN;
 }
-
-function getZFactor(pct){
-  var pcts=Object.keys(Z_FACTORS).map(Number).sort(function(a,b){return a-b;});
-  var key=String(Math.round(pct));
-  if(Z_FACTORS[key]) return Z_FACTORS[key];
-  for(var i=0;i<pcts.length-1;i++){
-    if(pct>=pcts[i] && pct<=pcts[i+1]){
-      var z1=Z_FACTORS[String(pcts[i])], z2=Z_FACTORS[String(pcts[i+1])];
-      return z1+(z2-z1)*(pct-pcts[i])/(pcts[i+1]-pcts[i]);
-    }
-  }
-  return pct>=99?2.576:1.96;
-}
+function getRelianceFactor(pct){ return __lookupFactor(RELIANCE_FACTORS,pct); }
+function getZFactor(pct){ return __lookupFactor(Z_FACTORS,pct); }
 
 function switchTab(name,btn){
+  __auditMode=name;
   document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
   btn.classList.add('active');
   document.getElementById('tab-attr').classList.toggle('active',name==='attr');
   document.getElementById('tab-var').classList.toggle('active',name==='var');
 }
 
+var __auditMode='attr';
+function __auditRead(id){ var e=document.getElementById(id); if(!e) return {empty:true,val:NaN,raw:''}; var raw=String(e.value==null?'':e.value).trim(); return {empty:raw==='',val:raw===''?NaN:Number(raw),raw:raw}; }
+function __auditAttrFail(msg){
+  document.getElementById('attrStats').innerHTML='<p style="color:var(--danger);">'+msg+'</p>';
+  document.getElementById('attrResult').innerHTML='';
+  document.getElementById('audit_sampleTable').innerHTML='';
+  document.getElementById('audit_sampleChart').innerHTML='';
+}
 function calcAttr(){
-  var rel=parseFloat(document.getElementById('reliance').value)||0;
-  var tm=parseFloat(document.getElementById('tolerable').value)||0;
-  var ep=parseFloat(document.getElementById('expected').value)||0;
-  if(!isFinite(rel)||rel<80||rel>99){
-    document.getElementById('attrStats').innerHTML='<p style="color:var(--danger);">可信赖程度须在 80–99% 之间</p>';
-    document.getElementById('attrResult').innerHTML='';
-    return;
-  }
+  __auditMode='attr';
+  var relR=__auditRead('reliance'), tmR=__auditRead('tolerable'), epR=__auditRead('expected');
+  if(relR.empty||tmR.empty||epR.empty){ __auditAttrFail('请填写可信赖程度、可容忍误差率和预期总体误差率；未填写前不计算样本量。'); return; }
+  var rel=relR.val, tm=tmR.val, ep=epR.val;
+  if(!Number.isFinite(rel)||rel<80||rel>99){ __auditAttrFail('可信赖程度须在 80–99% 之间。'); return; }
+  if(!Number.isFinite(tm)||tm<=0||tm>100){ __auditAttrFail('可容忍误差率须大于 0 且不超过 100%。'); return; }
+  if(!Number.isFinite(ep)||ep<0||ep>=100){ __auditAttrFail('预期总体误差率须在 0–100% 之间（可填 0）。'); return; }
   var R=getRelianceFactor(rel);
 
   if(tm<=ep){
@@ -329,20 +327,19 @@ function calcAttr(){
 
   const __h3='<p>计算过程：<code style="background:var(--bg-active);padding:2px 6px;border-radius:4px;">n = '+R.toFixed(2)+' / ('+tm+'% - '+ep+'%) = '+R.toFixed(2)+' / '+((tm-ep)/100).toFixed(4)+' = '+n.toFixed(1)+'</p>'+
     '<p>建议抽样数量：<strong style="font-size:18px;color:var(--primary);">'+nCeil+' 个</strong></p>'+
-    '<p style="font-size:12px;color:var(--text-muted);">在'+rel+'%的可信赖程度下，若样本中发现的偏差率不超过'+ep+'%，则可推断总体偏差率不超过'+tm+'%。</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('attrResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('attrResult').innerHTML=__h3;
+    '<p style="font-size:12px;color:var(--text-muted);">在'+rel+'%的可信赖程度下，若样本中发现的偏差率不超过'+ep+'%，按泊松风险系数法估计总体偏差率不超过'+tm+'%；这是抽样估计，不是无条件保证，需结合抽样风险、样本代表性和专业判断。</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('attrResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('attrResult').innerHTML=__h3;
 }
 
 function calcVar(){
-  var N=parseFloat(document.getElementById('popN').value)||0;
-  var tm=parseFloat(document.getElementById('tolerableErr').value)||0;
-  var ep=parseFloat(document.getElementById('expectedErr').value)||0;
-  var sigma=parseFloat(document.getElementById('stdDev').value)||0;
-  var rel=parseFloat(document.getElementById('varReliance').value)||95;
-  if(!isFinite(rel)||rel<80||rel>99){
-    document.getElementById('varStats').innerHTML='<p style="color:var(--danger);">可信赖程度须在 80–99% 之间</p>';
-    document.getElementById('varResult').innerHTML='';
-    return;
-  }
+  __auditMode='var';
+  var NR=__auditRead('popN'), tmR=__auditRead('tolerableErr'), epR=__auditRead('expectedErr'), sigR=__auditRead('stdDev'), relR=__auditRead('varReliance');
+  if(NR.empty||tmR.empty||epR.empty||sigR.empty||relR.empty){ document.getElementById('varStats').innerHTML='<p style="color:var(--danger);">请填写总体规模、可容忍错报、预期错报、总体标准差和可信赖程度；未填写前不计算样本量。</p>'; document.getElementById('varResult').innerHTML=''; return; }
+  var N=NR.val, tm=tmR.val, ep=epR.val, sigma=sigR.val, rel=relR.val;
+  if(!Number.isFinite(N)||!Number.isInteger(N)||N<1){ document.getElementById('varStats').innerHTML='<p style="color:var(--danger);">总体规模须为大于 0 的整数。</p>'; document.getElementById('varResult').innerHTML=''; return; }
+  if(!Number.isFinite(tm)||tm<=0){ document.getElementById('varStats').innerHTML='<p style="color:var(--danger);">可容忍错报须为大于 0 的有效金额。</p>'; document.getElementById('varResult').innerHTML=''; return; }
+  if(!Number.isFinite(ep)||ep<0){ document.getElementById('varStats').innerHTML='<p style="color:var(--danger);">预期错报须为大于或等于 0 的有效金额（可填 0）。</p>'; document.getElementById('varResult').innerHTML=''; return; }
+  if(!Number.isFinite(sigma)||sigma<=0){ document.getElementById('varStats').innerHTML='<p style="color:var(--danger);">总体标准差须为大于 0 的有效数字。</p>'; document.getElementById('varResult').innerHTML=''; return; }
+  if(!Number.isFinite(rel)||rel<80||rel>99){ document.getElementById('varStats').innerHTML='<p style="color:var(--danger);">可信赖程度须在 80–99% 之间。</p>'; document.getElementById('varResult').innerHTML=''; return; }
   var Z=getZFactor(rel);
 
   if(tm<=ep){
@@ -443,18 +440,18 @@ document.addEventListener('DOMContentLoaded',function(){
 var __audit_sample_last=0,__audit_sample_skip=false;
 function __audit_sampleSnap(){
     var out={};
-    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
-    for(var i=0;i<els.length;i++){
-        var e=els[i];
-        var t=(e.type||'').toLowerCase();
-        if(t==='button'||t==='submit'||t==='hidden') continue;
-        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+    var mode=(typeof __auditMode!=='undefined')?__auditMode:'attr';
+    var ids=mode==='var'?['popN','tolerableErr','expectedErr','stdDev','varReliance']:['reliance','tolerable','expected'];
+    for(var i=0;i<ids.length;i++){
+        var e=document.getElementById(ids[i]); if(!e) continue;
+        var v=String(e.value==null?'':e.value).trim();
+        if(v!=='') out[e.id]=v;
     }
+    out.__mode=mode;
     return out;
 }
 function __audit_sampleResText(){
-    var r=document.querySelector('.result-box');
+    var r=document.getElementById((typeof __auditMode!=='undefined'&&__auditMode==='var')?'varResult':'attrResult');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
@@ -473,7 +470,8 @@ function __audit_sampleTime(t){
 }
 function __audit_sampleRender(keys,rk,en){
     try{
-        var arr=TBKit.history.list().slice(0,10);
+        var mode=(typeof __auditMode!=='undefined')?__auditMode:'attr';
+        var arr=TBKit.history.list().filter(function(it){return (it.d&&it.d.__mode||'attr')===mode;}).slice(0,10);
         var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__audit_sampleTime(it.t)];
@@ -496,7 +494,12 @@ function __audit_sampleRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                calcAttr();
+                var rm=(rec.__mode==='var')?'var':'attr';
+                document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
+                var btn=document.querySelector('.tab-btn[data-tab="'+rm+'"]'); if(btn) btn.classList.add('active');
+                document.getElementById('tab-attr').classList.toggle('active',rm==='attr');
+                document.getElementById('tab-var').classList.toggle('active',rm==='var');
+                if(rm==='var') calcVar(); else calcAttr();
             }catch(e2){}
             __audit_sample_skip=false;
         });
@@ -514,7 +517,7 @@ function __audit_sampleExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__audit_sample_skip) return;
     var snap=__audit_sampleSnap();
-    var keys=Object.keys(snap);
+    var keys=Object.keys(snap).filter(function(k){return k!=='__mode';});
     if(!keys.length) return;
     if(keys.length>12) keys=keys.slice(0,12);
     var res=__audit_sampleResText();
@@ -540,6 +543,23 @@ function __audit_sampleExtras(){
     TBKit.history.record(rec);
     __audit_sampleRender(keys,rk,en);
 }
+function __audit_sampleExportCurrent(mode){
+    if (typeof TBKit === 'undefined') return;
+    if(mode==='var') calcVar(); else calcAttr();
+    var en=TBKit.util.isEn();
+    var snap=__audit_sampleSnap(), res=__audit_sampleResText();
+    if(!res){ ToolBox.showToast(en?'Enter valid parameters first; nothing to export.':'请先填写有效参数，当前没有可导出的结果。','warning'); return; }
+    var labels={reliance:en?'Reliance (%)':'可信赖程度（%）',tolerable:en?'Tolerable deviation (%)':'可容忍误差率（%）',expected:en?'Expected deviation (%)':'预期总体误差率（%）',popN:en?'Population N':'总体规模 N',tolerableErr:en?'Tolerable misstatement':'可容忍错报',expectedErr:en?'Expected misstatement':'预期错报',stdDev:en?'Population std dev':'总体标准差 σ',varReliance:en?'Reliance (%)':'可信赖程度（%）'};
+    var rows=[[en?'Parameter':'参数',en?'Value':'数值']];
+    Object.keys(snap).forEach(function(k){ if(k==='__mode') return; rows.push([labels[k]||k,snap[k]]); });
+    rows.push([en?'Mode':'模式',mode==='var'?(en?'Variable sampling':'变量抽样'):(en?'Attribute sampling':'属性抽样')]);
+    rows.push([en?'Result':'结果',res]);
+    var tid='__audit_export_'+Date.now();
+    var wrap=document.createElement('div'); wrap.style.display='none'; wrap.innerHTML='<table id="'+tid+'"></table>'; document.body.appendChild(wrap);
+    TBKit.matrix.table('#'+tid,{head:rows[0],rows:rows.slice(1)});
+    try{ TBKit.util.exportTable('#'+tid,'audit-sample-'+mode+'.csv'); }catch(e){}
+    wrap.remove();
+}
 function __audit_sampleExport(){
     if (typeof TBKit === 'undefined') return;
     try{
@@ -555,14 +575,20 @@ function __audit_sampleExport(){
 }
 function __audit_samplePresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#audit_samplePresets',[{"label":"默认参数","labelEn":"Default","values":{"reliance":"95","tolerable":"5","expected":"1","popN":"5000","tolerableErr":"50000","expectedErr":"10000","stdDev":"150","varReliance":"95"}},
-  {"label":"高信赖度属性抽样","labelEn":"High-Reliance Attribute Sampling","values":{"reliance":"95","tolerable":"5","expected":"1","popN":"6000","tolerableErr":"50000","expectedErr":"8000","stdDev":"150","varReliance":"95"}},
-  {"label":"低信赖度严抽样","labelEn":"Low-Reliance Strict Sampling","values":{"reliance":"90","tolerable":"3","expected":"2","popN":"8000","tolerableErr":"30000","expectedErr":"12000","stdDev":"200","varReliance":"90"}},
-  {"label":"变量抽样 · 高精度","labelEn":"Variable Sampling · High Precision","values":{"reliance":"99","tolerable":"8","expected":"0.5","popN":"2000","tolerableErr":"80000","expectedErr":"5000","stdDev":"100","varReliance":"99"}}],function(){ calcAttr(); });
+    TBKit.preset.bar('#audit_samplePresets',[
+      {label:'默认：95% · 5% · 1%',labelEn:'Default: 95% · 5% · 1%',values:{reliance:'95',tolerable:'5',expected:'1',popN:'5000',tolerableErr:'50000',expectedErr:'10000',stdDev:'150',varReliance:'95'}},
+      {label:'高信赖 99% · 3% · 0%',labelEn:'High reliance 99% · 3% · 0%',values:{reliance:'99',tolerable:'3',expected:'0',popN:'5000',tolerableErr:'50000',expectedErr:'0',stdDev:'150',varReliance:'99'}},
+      {label:'变量抽样 95% · 8万 · 1万',labelEn:'Variable 95% · 80k · 10k',values:{reliance:'95',tolerable:'5',expected:'1',popN:'5000',tolerableErr:'80000',expectedErr:'10000',stdDev:'150',varReliance:'95'}},
+      {label:'变量抽样 99% · 5万 · 0',labelEn:'Variable 99% · 50k · 0',values:{reliance:'99',tolerable:'3',expected:'0',popN:'3000',tolerableErr:'50000',expectedErr:'0',stdDev:'120',varReliance:'99'}}
+    ],function(){ calcAttr(); });
 }
 var __audit_sample_f0=(typeof calcAttr==='function')?calcAttr:null;
 if(__audit_sample_f0){
     calcAttr=function(){ var __r=__audit_sample_f0.apply(null,arguments); try{ __audit_sampleExtras(); }catch(e){} return __r; };
+}
+var __audit_sample_v0=(typeof calcVar==='function')?calcVar:null;
+if(__audit_sample_v0){
+    calcVar=function(){ var __r=__audit_sample_v0.apply(null,arguments); try{ __audit_sampleExtras(); }catch(e){} return __r; };
 }
 function __audit_sampleBoot(){ try{ __audit_samplePresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __audit_sampleBoot();
