@@ -145,8 +145,8 @@
     <h2 data-zh="⚖️ 船舶排水与当前载荷估算">Vessel Displacement &amp; Deadweight Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入船舶垂线间长、型宽、首/中/尾吃水、方形系数与水密度，计算排水量、TPC、MTC、纵倾与当前载荷">Compute displacement and DWT from dimensions and draft.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">船舶静水力与纵倾计算<br>平均吃水 T_mean = (首吃水 + 6×中吃水 + 尾吃水) ÷ 8<br>方形系数 Cb 须在 (0,1]；水线面系数 Cw 须在 (0,1]，留空或 ≤0 才按 (2Cb+1)/3 估算（越界不静默截断/替换）<br>水线面系数 Cw：未输入或 ≤0 时由 (2Cb+1)/3 估算<br>排水量 Δ = Cb × LBP × 型宽 × T_mean × 水密度（吨）<br>水线面面积 Aw = Cw × LBP × 型宽<br>每厘米吃水吨 TPC = Aw × ρ ÷ 100（t/cm）<br>纵稳心高 BMl = Cw²L² ÷ (12·Cb·T)；GML 默认取 BM_L 估算，可填实际静水力 GML 覆盖<br>每厘米纵倾力矩 MTC = Δ × GML ÷ (100 × LBP)（t·m/cm）<br>改变 1cm 纵倾需首尾移动重量 = MTC ÷ 移动距离（默认 LBP）<br>纵倾 = 尾吃水 − 首吃水（正值尾倾）<br>中部变形 = (首+尾)/2 − 中吃水，>0.01m 中拱、<−0.01m 中垂<br>当前载荷估算 = 排水量 − 空船重量（不是设计或允许最大载重吨 DWT）<br>约束：LBP、型宽、吃水、Cb、水密度均须 > 0</div>
-      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：Tm-(Tf+Ta)÷2；min(1,max(0,Cb))；Cw×Cw×L×L×L×B÷12">Key formulas: Tm-(Tf+Ta)÷2; min(1,max(0,Cb)); Cw×Cw×L×L×L×B÷12</p>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">船舶静水力与纵倾计算<br>平均吃水 T_mean = (首吃水 + 6×中吃水 + 尾吃水) ÷ 8<br>方形系数 Cb 须在 (0,1]；水线面系数 Cw 须在 (0,1]，仅留空时按 (2Cb+1)/3 估算（0/负数/越界均报错，不静默截断或替换）<br>排水量 Δ = Cb × LBP × 型宽 × T_mean × 水密度（吨）<br>水线面面积 Aw = Cw × LBP × 型宽<br>每厘米吃水吨 TPC = Aw × ρ ÷ 100（t/cm）<br>纵稳心高 BMl = Cw²L² ÷ (12·Cb·T)；GML 默认取 BM_L 估算，可填实际静水力 GML 覆盖<br>每厘米纵倾力矩 MTC = Δ × GML ÷ (100 × LBP)（t·m/cm）<br>改变 1cm 纵倾需首尾移动重量 = MTC ÷ 移动距离（默认 LBP）<br>纵倾 = 尾吃水 − 首吃水（正值尾倾）<br>中部变形 = (首+尾)/2 − 中吃水，>0.01m 中拱、<−0.01m 中垂<br>当前载荷估算 = 排水量 − 空船重量（不是设计或允许最大载重吨 DWT）<br>约束：LBP、型宽、吃水、Cb、水密度均须 > 0</div>
+      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：(Tf+Ta)÷2−Tm；Cb 须在 (0,1] 否则报错；Cw×Cw×L×L×L×B÷12">Key formulas: (Tf+Ta)÷2−Tm; Cb must be in (0,1] or rejected; Cw×Cw×L×L×L×B÷12</p>
     </div>
     <div class="input-row">
       <div><label for="v0">垂线间长 LBP（m）</label><input type="number" id="v0" value="180" step="0.1" min="0" oninput="calc()" enterkeyhint="done" placeholder="如 180" data-i18n-ph="ph.ship.lbp"></div>
@@ -231,13 +231,13 @@ function calc(){
   ids.forEach(function(id){setInvalid(document.getElementById(id),numN(id)===null||numN(id)<=0);});
   if(bad){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写有效的 LBP、型宽、吃水、Cb、水密度（均需 &gt; 0）</p>';return;}
   if(Cb<=0||Cb>1){setInvalid(document.getElementById('v5'),true);document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ 方形系数 Cb 必须在 0（不含）到 1（含）之间；本页不会把越界值静默截断，请修正后重算。</p>';return;}
-  if(CwIn!==null&&CwIn>1){setInvalid(document.getElementById('v7'),true);document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ 水线面系数 Cw 必须在 0（不含）到 1（含）之间；留空或 ≤0 才会按 (2Cb+1)/3 估算。</p>';return;}
+  if(CwIn!==null&&(CwIn<=0||CwIn>1)){setInvalid(document.getElementById('v7'),true);document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ 水线面系数 Cw 必须在 0（不含）到 1（含）之间；只有留空才会按 (2Cb+1)/3 估算，填 0 或负数视为输入错误。</p>';return;}
   setInvalid(document.getElementById('v5'),false);if(CwIn!==null&&CwIn>0)setInvalid(document.getElementById('v7'),false);
   if(light!==null&&light<0){setInvalid(document.getElementById('v8'),true);document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ 空船重量不能为负数；留空表示不估算当前载荷。</p>';return;}
   if(gmlIn!==null&&gmlIn<=0){setInvalid(document.getElementById('v9'),true);document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ 实际纵稳心高 GML 须大于 0；留空才按 BM_L 估算。</p>';return;}
   if(moveDistIn!==null&&moveDistIn<=0){setInvalid(document.getElementById('v10'),true);document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ 首尾移动距离须大于 0；留空才按 LBP 计算。</p>';return;}
   setInvalid(document.getElementById('v8'),false);setInvalid(document.getElementById('v9'),false);setInvalid(document.getElementById('v10'),false);
-  var Cw=CwIn===null||CwIn<=0?(2*Cb+1)/3:CwIn;
+  var Cw=CwIn===null?(2*Cb+1)/3:CwIn;
   // 平均吃水（均值的均值）
   var Tmean=(Tf+6*Tm+Ta)/8;
   var disp=Cb*L*B*Tmean*rho; // 排水量 吨
@@ -270,7 +270,7 @@ function calc(){
   '</div>';
   html+='<table style="margin-top:10px;"><thead><tr><th>项目</th><th>数值</th><th>说明</th></tr></thead><tbody>'+
     '<tr><td>方形系数 Cb</td><td>'+Cb.toFixed(3)+'</td><td>输入</td></tr>'+
-    '<tr><td>水线面系数 Cw</td><td>'+Cw.toFixed(3)+'</td><td>'+(CwIn===null||CwIn<=0?'由 (2Cb+1)/3 估算':'输入')+'</td></tr>'+
+    '<tr><td>水线面系数 Cw</td><td>'+Cw.toFixed(3)+'</td><td>'+(CwIn===null?'由 (2Cb+1)/3 估算':'输入')+'</td></tr>'+
     '<tr><td>中部变形量</td><td>'+fmt(deflection,3)+' m</td><td>'+(deflection>0.01?'中拱 (hog)':deflection<-0.01?'中垂 (sag)':'无明显变形')+'</td></tr>'+
     '<tr><td>每厘米纵倾变化所需力矩</td><td>'+fmt(MTC,2)+' t·m/cm</td><td>MTC</td></tr>'+
     '<tr><td>改变 1cm 纵倾需首尾移动重量</td><td>'+fmt(MTC/moveDist,2)+' t</td><td>W=MTC÷'+fmt(moveDist,1)+' m（'+(moveEstimated?'按 LBP 假设':'输入距离')+'）</td></tr>'+
