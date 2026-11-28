@@ -194,8 +194,8 @@
     </div>
     <div class="toolbar">
       <div id="video_converterPresets"></div><button type="button" class="btn primary" onclick="generate()">🔧 生成参数</button><button class="btn" type="button" onclick="__video_converterExport()">导出明细 CSV</button>
-      <button type="button" class="btn" onclick="copyCommand()">📋 复制命令</button>
-      <button type="button" class="btn" onclick="saveRecord()">💾 保存</button>
+      <button type="button" class="btn" id="copyCmdBtn" onclick="copyCommand()" disabled>📋 复制命令</button>
+      <button type="button" class="btn" id="saveCmdBtn" onclick="saveRecord()" disabled>💾 保存</button>
     </div>
   </div>
 
@@ -326,7 +326,12 @@ const platformPresets={
 };
 const codecNames={h264:'libx264',h265:'libx265',vp9:'libvpx-vp9',av1:'libaom-av1'};
 
+function setCmdButtons(on){
+  ['copyCmdBtn','saveCmdBtn'].forEach(function(id){var b=document.getElementById(id);if(b)b.disabled=!on;});
+}
 function generate(){
+  window._lastCmd=null;
+  setCmdButtons(false);
   const p=document.getElementById('platform').value;
   const res=document.getElementById('resolution').value;
   const durRaw=document.getElementById('duration').value;
@@ -384,15 +389,20 @@ function generate(){
   </div>`;
   html+=`<div class="tip-box" style="margin-top:8px;font-size:13px;">${rateMode==='crf'?'CRF 恒定质量模式：命令不含目标码率，实际文件大小由素材复杂度、运动与噪点决定，上方 GB 数只是同档码率的参考量级，不能当作精确预估。':'目标码率模式：按平台同档参考码率估算大小；实际编码结果会受素材复杂度、封装与音频影响，通常存在偏差。'} 画面按「${orientLabel} + ${fitMode==='pad'?'补边':'裁剪'}」输出，源比例不同时不会直接拉伸变形。</div>`;
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('paramsResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('paramsResult').innerHTML=__h0;
-  window._lastCmd={platform:preset.name,res:res+'p',codec:codec.toUpperCase(),size:(totalMB/1024).toFixed(2)+'GB'};
+  window._lastCmd={platform:preset.name,res:res+'p',codec:codec.toUpperCase(),size:(totalMB/1024).toFixed(2)+'GB',duration:dur+'min',orientation:orientLabel,fit:fitMode,rateMode:rateMode,vBr:vBr+'kbps',aBr:aBr+'kbps',crf:rateMode==='crf'?({h264:23,h265:28,vp9:32,av1:35}[codec]):null};
+  setCmdButtons(true);
 }
 
 function copyCommand(){
-  if(window._lastCmd){ToolBox.copyText(document.querySelector('.code-block').innerText,i18nText());}
+  if(!window._lastCmd){ToolBox.showToast('请先输入有效时长并生成参数','warn');return;}
+  const block=document.querySelector('.code-block');
+  if(!block||!block.innerText.trim()){ToolBox.showToast('当前命令不存在，请重新生成','warn');return;}
+  ToolBox.copyText(block.innerText,i18nText());
 }
 
 function saveRecord(){
-  if(!window._lastCmd)return;
+  if(!window._lastCmd){ToolBox.showToast('请先输入有效时长并生成参数','warn');return;}
+  if(!document.querySelector('.code-block')){ToolBox.showToast('当前命令不存在，请重新生成','warn');return;}
   const r={date:new Date().toISOString().split('T')[0],time:new Date().toTimeString().slice(0,5),...window._lastCmd};
   let h=[];try{h=JSON.parse(localStorage.getItem('video_convert_history')||'[]');}catch(e){}
   h.unshift(r);if(h.length>20)h=h.slice(0,20);
@@ -579,8 +589,8 @@ else document.addEventListener('DOMContentLoaded', __video_converterBoot);
       <span class="rt-info"><span class="rt-name">竞品（分析/对标/差异化）研究</span><span class="rt-desc">视频竞品研究工具：结构化对标竞品内容、选题与差异化策略，输出研究结论，辅助视频创作定位</span></span>
     </a>
     <a href="video-trimmer.html" class="related-tool-card">
-      <span class="rt-icon">🎬</span>
-      <span class="rt-info"><span class="rt-name">视频剪切</span><span class="rt-desc">上传视频后标记多个剪切片段的起止时间（如 00:01:30 至 00:02:45），生成结构化剪切时…</span></span>
+      <span class="rt-icon">📐</span>
+      <span class="rt-info"><span class="rt-name">视频剪切时间规划</span><span class="rt-desc">上传视频后按毫秒精度标记多个片段的起止时间，导出可直接执行的 ffmpeg 剪切清单；…</span></span>
     </a>
     <a href="video-speed.html" class="related-tool-card">
       <span class="rt-icon">⏱️</span>

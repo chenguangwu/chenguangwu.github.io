@@ -45,7 +45,36 @@
 
 
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "倍速后音调和语速会变吗？", "acceptedAnswer": {"@type": "Answer", "text": "本工具只计算时长，不改变实际播放。实际播放是否变调取决于播放器：纯速率播放会变调变快，开启「不变调变速」（如 YouTube 倍速）则保持音高、只改速度。计算逻辑始终是 新时长=原时长÷倍速。"}}, {"@type": "Question", "name": "SMPTE 时间码的 FF 是什么？", "acceptedAnswer": {"@type": "Answer", "text": "FF 是帧数（Frame），= 秒数 × 帧率(fps) 后取模 60（对 30fps 而言每 30 帧进 1 秒）。它用于剪辑软件对齐素材；本工具同时给出总帧数=时长×fps，方便和 PR/达芬奇等工程对照。"}}]}
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "倍速后音调和语速会变吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "本工具只计算时长，不改变实际播放。实际播放是否变调取决于播放器：纯速率播放会变调变快，开启「不变调变速」（如 YouTube 倍速）则保持音高、只改速度。计算逻辑始终是 新时长=原时长÷倍速。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "SMPTE 时间码的 FF 是什么？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "FF 是帧数（Frame），= 秒数 × 帧率(fps) 后取模 60（对 30fps 而言每 30 帧进 1 秒）。它用于剪辑软件对齐素材；本工具同时给出总帧数=时长×fps，方便和 PR/达芬奇等工程对照。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "时间码支持分号（丢帧）格式吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不支持。分号常用于 SMPTE 丢帧（DF）时间码，本工具没有实现 DF 换算，遇到分号会直接提示并拒绝解析，避免把 29.97 DF 当成普通非丢帧时间码。冒号格式 HH:MM:SS 或 HH:MM:SS:FF 才会解析，分/秒须在 00–59，帧号须小于当前 fps。"
+      }
+    }
+  ]
+}
 </script>
 
 <script type="application/ld+json">
@@ -294,6 +323,7 @@
 <dl class="dd-faq">
 <dt>倍速后音调和语速会变吗？</dt><dd>本工具只计算时长，不改变实际播放。实际播放是否变调取决于播放器：纯速率播放会变调变快，开启「不变调变速」（如 YouTube 倍速）则保持音高、只改速度。计算逻辑始终是 新时长=原时长÷倍速。</dd>
 <dt>SMPTE 时间码的 FF 是什么？</dt><dd>FF 是帧数（Frame），= 秒数 × 帧率(fps) 后取模 60（对 30fps 而言每 30 帧进 1 秒）。它用于剪辑软件对齐素材；本工具同时给出总帧数=时长×fps，方便和 PR/达芬奇等工程对照。</dd>
+<dt>时间码支持分号（丢帧）格式吗？</dt><dd>不支持。分号常用于 SMPTE 丢帧（DF）时间码，本工具没有实现 DF 换算，遇到分号会直接提示并拒绝解析，避免把 29.97 DF 当成普通非丢帧时间码。冒号格式 HH:MM:SS 或 HH:MM:SS:FF 才会解析，分/秒须在 00–59，帧号须小于当前 fps。</dd>
 </dl>
 </div>
 </section>
@@ -426,27 +456,66 @@ function setSpeed(s){
   document.querySelectorAll('.speed-btn').forEach((b,i)=>b.classList.toggle('active',speedPresets[i]===s));
   calc();
 }
+function showTcError(msg){
+  const r=document.getElementById('result');
+  if(r) r.innerHTML='<p style="color:var(--danger)">'+msg+'</p>';
+  const t=document.getElementById('tcResult');
+  if(t) t.innerHTML='';
+  _lastCalc=null;
+}
+function readDuration(){
+  const labels={h:'小时',m:'分钟',s:'秒',ms:'毫秒'};
+  const vals={};
+  for(const k of ['h','m','s','ms']){
+    const raw=String(document.getElementById(k).value==null?'':document.getElementById(k).value).trim();
+    if(raw==='') return {ok:false,msg:'请填写'+labels[k]};
+    const v=Number(raw);
+    if(!isFinite(v)) return {ok:false,msg:labels[k]+'必须是有效数字'};
+    if(!Number.isInteger(v)) return {ok:false,msg:labels[k]+'必须是整数'};
+    if(v<0) return {ok:false,msg:labels[k]+'不能为负数'};
+    if((k==='m'||k==='s')&&v>59) return {ok:false,msg:labels[k]+'须在 0–59 之间'};
+    if(k==='ms'&&v>999) return {ok:false,msg:'毫秒须在 0–999 之间'};
+    vals[k]=v;
+  }
+  const totalMs=((vals.h*3600+vals.m*60+vals.s)*1000)+vals.ms;
+  if(totalMs<=0) return {ok:false,msg:'原始时长须大于 0（节省比例以此作分母）'};
+  return {ok:true,totalMs,totalSec:totalMs/1000};
+}
 function fromTimecode(){
   const tc=document.getElementById('timecode').value.trim();
-  const parts=tc.split(/[:;]/);
-  if(parts.length>=3){
-    document.getElementById('h').value=parseInt(parts[0])||0;
-    document.getElementById('m').value=parseInt(parts[1])||0;
-    document.getElementById('s').value=parseInt(parts[2])||0;
-    if(parts[3])document.getElementById('ms').value=Math.round((parseInt(parts[3])||0)/(document.getElementById('fps').value||30)*1000);
-    calc();
+  if(!tc) return;
+  if(tc.includes(';')){showTcError('不支持分号分隔的丢帧（DF）时间码；请使用 HH:MM:SS 或 HH:MM:SS:FF 冒号格式。');return;}
+  const fpsRaw=String(document.getElementById('fps').value==null?'':document.getElementById('fps').value).trim();
+  const fps=Number(fpsRaw);
+  if(fpsRaw===''||!isFinite(fps)||fps<1||fps>240){showTcError('请先填写 1–240 的帧率，再解析时间码。');return;}
+  const m=tc.match(/^(\d{1,2}):([0-5]\d):([0-5]\d)(?::(\d{1,2}))?$/);
+  if(!m){showTcError('时间码格式应为 HH:MM:SS 或 HH:MM:SS:FF，分/秒须为 00–59。');return;}
+  const h=Number(m[1]),mi=Number(m[2]),se=Number(m[3]);
+  let frameMs=0;
+  if(m[4]!==undefined){
+    const frame=Number(m[4]);
+    const maxFrame=Math.ceil(fps)-1;
+    if(!Number.isInteger(frame)||frame<0||frame>maxFrame){showTcError('帧号须在 0–'+maxFrame+' 之间（当前 '+fps+'fps）。');return;}
+    frameMs=Math.round(frame/fps*1000);
+    if(frameMs>=1000) frameMs=999;
   }
+  document.getElementById('h').value=h;
+  document.getElementById('m').value=mi;
+  document.getElementById('s').value=se;
+  document.getElementById('ms').value=frameMs;
+  calc();
 }
 function reverseCalc(){
-  const target=parseFloat(document.getElementById('targetSec').value);
-  if(!target)return;
-  const h=+document.getElementById('h').value||0;
-  const m=+document.getElementById('m').value||0;
-  const s=+document.getElementById('s').value||0;
-  const ms=+document.getElementById('ms').value||0;
-  const totalSec=h*3600+m*60+s+ms/1000;
-  const neededSpeed=totalSec/target;
-  document.getElementById('speed').value=neededSpeed.toFixed(2);
+  const targetRaw=String(document.getElementById('targetSec').value==null?'':document.getElementById('targetSec').value).trim();
+  if(targetRaw==='') return;
+  const target=Number(targetRaw);
+  if(!isFinite(target)||target<=0){showTcError('目标时长须为正数（秒）。');return;}
+  const d=readDuration();
+  if(!d.ok){showTcError(d.msg);return;}
+  const neededSpeed=d.totalSec/target;
+  if(!isFinite(neededSpeed)||neededSpeed<=0||neededSpeed>100){showTcError('按当前原时长与目标时长算出的倍速超出 0.01–100，请检查输入。');return;}
+  if(neededSpeed<0.01){showTcError('所需倍速低于 0.01x，超出本工具支持范围。');return;}
+  document.getElementById('speed').value=parseFloat(neededSpeed.toFixed(4));
   document.querySelectorAll('.speed-btn').forEach(b=>b.classList.remove('active'));
   calc();
 }
@@ -454,19 +523,17 @@ function calc(){
     _lastCalc=null;
     var __tcr=document.getElementById('tcResult'); if(__tcr) __tcr.innerHTML='';
     var __ig=__tbInputGuard(['h', 'm', 's', 'ms', 'timecode', 'fps', 'speed', 'targetSec'],["小时", "分钟", "秒", "毫秒", "时间码 (HH:MM:SS:FF)", "帧率 (fps)", "播放速度", "目标时长(秒)"]);if(__ig){const __g2=__ig;ToolBox.setResult("result",(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));return;}
-const h=+document.getElementById('h').value||0;
-  const m=+document.getElementById('m').value||0;
-  const s=+document.getElementById('s').value||0;
-  const ms=+document.getElementById('ms').value||0;
+const durFields=readDuration();
+  if(!durFields.ok){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+durFields.msg+'</p>';return;}
+  const h=durFields.totalMs/3600000;
   var __fpsRaw=String(document.getElementById('fps').value==null?'':document.getElementById('fps').value).trim();
   var __spRaw=String(document.getElementById('speed').value==null?'':document.getElementById('speed').value).trim();
   const fps=__fpsRaw===''?NaN:parseFloat(__fpsRaw);
   const sp=__spRaw===''?NaN:parseFloat(__spRaw);
-  if(!isFinite(fps)||fps<=0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">帧率须为正数（帧数与帧时长以此计算）。</p>';return;}
-  const totalMs=(h*3600+m*60+s)*1000+ms;
-  const totalSec=totalMs/1000;
-  if(!isFinite(sp)||sp<=0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">播放速度须为正数（本题作分母）。</p>';return;}
-  if(!isFinite(totalSec)||totalSec<=0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">原始时长须大于 0（节省比例以此作分母）。</p>';return;}
+  if(!isFinite(fps)||fps<1||fps>240){document.getElementById('result').innerHTML='<p style="color:var(--danger)">帧率须在 1–240 之间（帧数与帧时长以此计算）。</p>';return;}
+  const totalMs=durFields.totalMs;
+  const totalSec=durFields.totalSec;
+  if(!isFinite(sp)||sp<0.01||sp>100){document.getElementById('result').innerHTML='<p style="color:var(--danger)">播放速度须在 0.01–100 之间（本题作分母）。</p>';return;}
   const newMs=totalMs/sp;
   const newSec=newMs/1000;
   const saveMs=totalMs-newMs;
@@ -739,8 +806,8 @@ else document.addEventListener('DOMContentLoaded', __video_speedBoot);
       <span class="rt-info"><span class="rt-name">字幕工具</span><span class="rt-desc">导入 SRT 内容，批量平移或缩放时间轴，修正音画不同步</span></span>
     </a>
     <a href="video-trimmer.html" class="related-tool-card">
-      <span class="rt-icon">🎬</span>
-      <span class="rt-info"><span class="rt-name">视频剪切</span><span class="rt-desc">上传视频后标记多个剪切片段的起止时间（如 00:01:30 至 00:02:45），生成结构化剪切时…</span></span>
+      <span class="rt-icon">📐</span>
+      <span class="rt-info"><span class="rt-name">视频剪切时间规划</span><span class="rt-desc">上传视频后按毫秒精度标记多个片段的起止时间，导出可直接执行的 ffmpeg 剪切清单；…</span></span>
     </a>
     <a href="video-compressor.html" class="related-tool-card">
       <span class="rt-icon">🗜️</span>

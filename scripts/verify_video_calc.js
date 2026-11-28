@@ -136,19 +136,19 @@ const CASES = [
 },
 {
   slug: "video/video-speed",
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/video/video-speed.html','utf8');var i=h.indexOf('const totalSec=totalMs/1000;');var s=i>=0?h.slice(i,i+380):'';var ok=s.indexOf('sp<=0')>=0&&s.indexOf('totalSec<=0')>=0&&s.indexOf('播放速度须为正数')>=0;document.getElementById('__tbProbe').textContent='VIDSPDIV '+(ok?'OK':'BAD');"],
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/video/video-speed.html','utf8');var i=h.indexOf('const totalMs=durFields.totalMs;');var s=i>=0?h.slice(i,i+420):'';var ok=s.indexOf('sp<0.01||sp>100')>=0&&s.indexOf('播放速度须在 0.01–100')>=0;document.getElementById('__tbProbe').textContent='VIDSPDIV '+(ok?'OK':'BAD');"],
   expect: ["VIDSPDIV OK"],
   ref: "第1346批·分母为零守卫：旧版 sp=0 时 newMs=totalMs/0=Infinity、totalSec=0 时 savePct=0/0=NaN%；修复后 sp 与 totalSec 非正均提示并 return。"
 },
 {
   slug: "video/video-speed",
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/video/video-speed.html','utf8');var i=h.indexOf('var __fpsRaw=');var s=i>=0?h.slice(i,i+560):'';var ok=s.indexOf('__fpsRaw===')>=0&&s.indexOf('parseFloat(__fpsRaw)')>=0&&s.indexOf('!isFinite(fps)||fps<=0')>=0&&s.indexOf('帧率须为正数')>=0;document.getElementById('__tbProbe').textContent='VIDFPSNEG '+(ok?'OK':'BAD');"],
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/video/video-speed.html','utf8');var i=h.indexOf('var __fpsRaw=');var s=i>=0?h.slice(i,i+820):'';var ok=s.indexOf('__fpsRaw===')>=0&&s.indexOf('parseFloat(__fpsRaw)')>=0&&s.indexOf('!isFinite(fps)||fps<1||fps>240')>=0&&s.indexOf('帧率须在 1–240')>=0;document.getElementById('__tbProbe').textContent='VIDFPSNEG '+(ok?'OK':'BAD');"],
   expect: ["VIDFPSNEG OK"],
   ref: "第1348批·帧率为负守卫：旧版 fps=-1 时输出「总帧数 -300 @ -1fps / 帧时长 -1000ms」荒谬值（帧率须为正）；输入守卫只拦空与非数字不拦负数。修复后 fps 非正数提示并 return。"
 },
 {
   "slug": "video/video-speed",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/video/video-speed.html','utf8');var i=h.indexOf('var __spRaw=');var s=i>=0?h.slice(i,i+260):'';var ok=s.indexOf('var __spRaw=')>=0&&s.indexOf('__spRaw===')>=0&&s.indexOf('parseFloat(__spRaw)')>=0;document.getElementById('__tbProbe').textContent='VSPDRAW '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/video/video-speed.html','utf8');var i=h.indexOf('var __spRaw=');var s=i>=0?h.slice(i,i+820):'';var ok=s.indexOf('var __spRaw=')>=0&&s.indexOf('__spRaw===')>=0&&s.indexOf('parseFloat(__spRaw)')>=0&&s.indexOf('sp<0.01||sp>100')>=0&&s.indexOf('播放速度须在 0.01–100')>=0;document.getElementById('__tbProbe').textContent='VSPDRAW '+(ok?'OK':'BAD');"],
   "expect": ["VSPDRAW OK"],
   "ref": "第1346批·速度 0 被 ||1 静默替换修复：速度改为原始串解析并去除 ||1；真机 speed=0 提示「播放速度须为正数」并拒绝。旧版 +value||1 ⇒ BAD。"
 },
@@ -187,7 +187,171 @@ const CASES = [
   "clicks": ["var nl=String.fromCharCode(10);document.getElementById('srt-input').value=['1','00:00:01,000 --> 00:00:04,000','Hello'].join(nl);parseSRT();document.getElementById('offset-ms').value='-3000';document.getElementById('shift-only-positive').checked=false;applyOffset();"],
   "expect": ["-00:00:02,000", "预览保留负时间"],
   "ref": "未勾选时保留负时间预览：1–4s 偏移 -3s 得 -2–1s，不再强制截 0；导出时才裁剪/跳过。默认 offset=0 不命中。"
+},
+{
+  "slug": "video/subtitle-tool",
+  "clicks": [
+    "var nl=String.fromCharCode(10);document.getElementById('srt-input').value=['1','00:00:01,000 --> 00:00:02,000','Good','','2','00:00:05,000 --> 00:00:04,000','Bad'].join(nl);parseSRT();"
+  ],
+  "expect": [
+    "解析到 1 条字幕",
+    "跳过 1 块",
+    "结束时间须晚于开始时间"
+  ],
+  "ref": "解析报告：合法1条保留，非法1块按起始行报结束早于开始，不静默丢失。"
+},
+{
+  "slug": "video/subtitle-tool",
+  "clicks": [
+    "var nl=String.fromCharCode(10);document.getElementById('srt-input').value=['1','00:00:01,000 --> 00:00:04,000','Hello'].join(nl);document.getElementById('offset-ms').value='1000';document.getElementById('speed-factor').value='1';parseSRT();"
+  ],
+  "expect": [
+    "00:00:02,000 → 00:00:05,000"
+  ],
+  "ref": "重新解析沿用当前偏移：offset=1000ms，1–4s 解析后预览变 2–5s，旧版只 render 不应用设置会停在1–4s。"
+},
+{
+  "slug": "video/subtitle-tool",
+  "clicks": [
+    "document.getElementById('srt-input').value='';parseSRT();var s=document.getElementById('parsed-section').style.display;var b=document.getElementById('exportSrtBtn').disabled;document.getElementById('__tbProbe').textContent='VSUBEMPTY '+((s==='none'&&b)?'OK':'BAD '+s+' '+b);"
+  ],
+  "expect": [
+    "VSUBEMPTY OK"
+  ],
+  "ref": "空输入清空旧预览并禁用导出：旧版直接 return 保留旧字幕，可继续导出与文本不符的内容。"
+},
+{
+  "slug": "video/video-speed",
+  "clicks": [
+    "document.getElementById('timecode').value='00:00:01;15';document.getElementById('fps').value='30';fromTimecode();"
+  ],
+  "expect": [
+    "不支持分号"
+  ],
+  "ref": "分号丢帧时间码拒绝：不实现 DF 换算，不得当普通非丢帧处理。"
+},
+{
+  "slug": "video/video-speed",
+  "clicks": [
+    "document.getElementById('timecode').value='00:00:00:30';document.getElementById('fps').value='30';fromTimecode();"
+  ],
+  "expect": [
+    "帧号须在 0–29"
+  ],
+  "ref": "帧号越界：30fps 帧号最大29，旧版 parseInt 后直接换算 ms 不校验。"
+},
+{
+  "slug": "video/video-speed",
+  "clicks": [
+    "document.getElementById('timecode').value='00:00:05';document.getElementById('fps').value='30';document.getElementById('ms').value='500';fromTimecode();"
+  ],
+  "expect": ["00:00:05"],
+  "ref": "无帧时间码解析为5秒；真机另验证 ms 由500清为0（旧版保留500ms）。"
+},
+{
+  "slug": "video/video-speed",
+  "clicks": [
+    "document.getElementById('targetSec').value='-10';reverseCalc();"
+  ],
+  "expect": [
+    "目标时长须为正数"
+  ],
+  "ref": "负目标时长拒绝：旧版先算出负速度再报错。"
+},
+{
+  "slug": "video/video-trimmer",
+  "inputs": {
+    "start-h": "0",
+    "start-m": "0",
+    "start-s": "1",
+    "start-ms": "500",
+    "end-h": "0",
+    "end-m": "0",
+    "end-s": "3",
+    "end-ms": "250"
+  },
+  "clicks": [
+    "addSegment()"
+  ],
+  "expect": [
+    "00:00:01.500 → 00:00:03.250",
+    "总时长: 00:00:01.750"
+  ],
+  "ref": "毫秒精度：1.5–3.25s，片段1.75s；旧版只有秒字段，向下取整丢失小数。"
+},
+{
+  "slug": "video/video-trimmer",
+  "clicks": [
+    "document.getElementById('start-s').value='60';addSegment();"
+  ],
+  "expect": [
+    "秒须在 0–59"
+  ],
+  "ref": "秒越界：60秒须按字段提示，不得静默换算成1分钟。"
+},
+{
+  "slug": "video/video-compressor",
+  "clicks": [
+    "document.getElementById('targetSize').value='';calc();var h=document.getElementById('result').innerHTML;var l=window._lastCalc;document.getElementById('__tbProbe').textContent='VCMPBLANK '+((h.indexOf('目标大小须为正数')>=0&&!l)?'OK':'BAD');"
+  ],
+  "expect": [
+    "VCMPBLANK OK"
+  ],
+  "ref": "目标大小清空不再 ||100：旧版静默按100MB出命令。"
+},
+{
+  "slug": "video/video-compressor",
+  "clicks": [
+    "document.getElementById('duration').value='10';document.getElementById('targetSize').value='1';calc();"
+  ],
+  "expect": [
+    "低于 100 kbps 视频下限",
+    "请增大目标"
+  ],
+  "ref": "不可达目标：10分钟1MB总码率约13.65kbps，扣2%与128k音频后为负，须提示而非强塞100k下限。"
+},
+{
+  "slug": "video/video-compressor",
+  "clicks": [
+    "document.getElementById('duration').value='10';document.getElementById('targetSize').value='100';document.getElementById('originalSize').value='200';calc();"
+  ],
+  "expect": [
+    "50.0%",
+    "体积减少 50.0%"
+  ],
+  "ref": "原文件可选：100/200=50%，减少50%；旧版用编码系数倒推原始大小，与输入无关。"
+},
+{
+  "slug": "video/video-compressor",
+  "clicks": [
+    "document.getElementById('resolution').value='1080';document.getElementById('codec').value='h264';calc();"
+  ],
+  "expect": [
+    "scale='min(iw,1080)':-2"
+  ],
+  "ref": "分辨率参与命令：最大宽1080且不放大；旧版读取分辨率但不进命令。"
+},
+{
+  "slug": "video/video-compressor",
+  "clicks": [
+    "document.getElementById('codec').value='vp9';calc();var c=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='VCMPVP9 '+((c.indexOf('libvpx-vp9')>=0&&c.indexOf('-deadline good')>=0&&c.indexOf('output.webm')>=0&&c.indexOf('-preset medium')<0)?'OK':'BAD '+c);"
+  ],
+  "expect": [
+    "VCMPVP9 OK"
+  ],
+  "ref": "VP9 专用选项：libvpx-vp9 不支持 -preset，改用 -deadline/-cpu-used，输出 webm。"
+},
+{
+  "slug": "video/video-converter",
+  "clicks": [
+    "document.getElementById('duration').value='0';generate();var l=window._lastCmd;var c=document.getElementById('copyCmdBtn').disabled;var s=document.getElementById('saveCmdBtn').disabled;try{copyCommand();}catch(e){}document.getElementById('__tbProbe').textContent='VCONVBAD '+((!l&&c&&s)?'OK':'BAD');"
+  ],
+  "expect": [
+    "VCONVBAD OK"
+  ],
+  "ref": "无效输入清状态：时长0后 _lastCmd 清空、复制/保存禁用，copyCommand 不查已不存在的 .code-block 抛错。"
 }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

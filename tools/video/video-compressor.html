@@ -100,10 +100,10 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "CRF 与固定码率（-b:v）怎么选？",
+      "name": "CRF 与目标码率（-b:v）怎么选？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "CRF 恒定质量、文件大小随画面复杂度浮动，适合归档/一次性导出；固定码率（-b:v）精准锁定体积、适合严格的体积上限（如平台限制）。本工具两种命令都给，CRF 默认 23（H.264）/28（H.265），数值越小画质越高、文件越大。"
+        "text": "CRF 恒定质量、文件大小随画面复杂度浮动，适合画质优先；目标码率模式用 -b:v/-minrate/-maxrate/-bufsize 近似锁定体积，适合平台上限，但封装、音频和缺少两遍编码仍会带来偏差，建议留 3%–5% 余量。两种命令分别复制，不要拿 CRF 命令去卡目标大小。"
       }
     },
     {
@@ -112,6 +112,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "H.265/HEVC 用更高效的帧间/帧内预测，同等主观画质下码率比 H.264 低约 30–50%；但编码耗时更长，且部分老旧手机/浏览器不支持硬解。发布到主流平台选 H.264 最稳，追求省流量/4K 存档再上 H.265。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么目标大小会提示不可达？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "目标总码率要先扣约 2% 封装开销和 128 kbps 音频，剩下的视频码率若低于 100 kbps，强行输出会超过目标体积。此时应增大目标大小或缩短时长，而不是把视频码率压到不现实的下限。"
       }
     }
   ]
@@ -140,13 +148,14 @@
     <h2 data-zh="🗜️ 视频压缩参数计算器">Video Compress Parameter</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="目标大小计算、码率估算、CRF推荐、ffmpeg压缩命令">Video Compress Parameter</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">视频压缩码率计算（目标大小反推）<br>总码率(kbps) = 目标大小(MB) × 8 × 1024 ÷ 时长(s)<br>视频码率 = 总码率 − 音频码率（默认音频 128 kbps，保底 100 kbps）<br>压缩率估算：H.264 100%｜H.265 60%｜VP9 65%（同画质文件大小比）<br>原始大小估算 = 目标大小 ÷ 压缩率<br>CRF 模式：ffmpeg -crf 恒定质量，适合画质优先<br>CBR 模式：-b:v 视频码率 -maxrate 1.5 倍 -bufsize 2 倍，严格限文件大小</div>
-      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：max(100,totalKbps-audioKbps)；Math.round(targetMB÷(ratio÷100))；targetMB×8×1024">Key formulas: max(100,totalKbps-audioKbps); Math.round(targetMB÷(ratio÷100)); targetMB×8×1024</p>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">目标大小反推码率<br>总码率(kbps) = 目标大小(MB) × 8 × 1024 ÷ 时长(s)<br>可用视频码率 = 总码率 × 98%（预留约 2% 容器开销）− 音频 128 kbps<br>可用视频码率 &lt; 100 kbps 时目标不可达，提示增大目标或缩短时长<br>原文件大小仅在填写后参与：目标/原始比例 = 目标大小 ÷ 原始大小 × 100%<br>CRF 模式：-crf 恒定质量，不保证目标大小<br>目标码率模式：-b:v/-minrate/-maxrate/-bufsize 近似约束，封装与音频仍带来误差</div>
+      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：totalKbps = targetMB×8×1024÷秒数；videoKbps = totalKbps×0.98 − 128；videoKbps<100 则目标不可达">Key formulas: totalKbps = targetMB×8×1024÷seconds; videoKbps = totalKbps×0.98 − 128; if videoKbps&lt;100 the target is unreachable</p>
     </div>
 
     <div class="input-row">
       <div><label for="duration">视频时长</label><input type="number" id="duration" value="10" min="0" step="0.5" oninput="calc()" placeholder="如 10"></div>
-      <div><label for="targetSize">目标大小 (MB)</label><input type="number" id="targetSize" value="100" min="1" oninput="calc()" placeholder="如 100"></div>
+      <div><label for="targetSize">目标大小 (MB)</label><input type="number" id="targetSize" value="100" min="0.1" step="0.1" oninput="calc()" placeholder="如 100"></div>
+      <div><label for="originalSize">原文件大小 (MB，可选)</label><input type="number" id="originalSize" min="0.1" step="0.1" oninput="calc()" placeholder="填了才估算压缩比例"></div>
     </div>
     <div class="input-row">
       <div><label for="resolution">分辨率</label>
@@ -174,7 +183,8 @@
 
     <div class="toolbar">
       <div id="video_compressorPresets"></div><button type="button" class="btn primary" onclick="calc()">🔧 计算参数</button><button class="btn" type="button" onclick="__video_compressorExport()">导出明细 CSV</button>
-      <button type="button" class="btn" onclick="copyCommand()">📋 复制命令</button>
+      <button type="button" class="btn" onclick="copyCommand('crf')">📋 复制 CRF 命令</button>
+      <button type="button" class="btn" onclick="copyCommand('cbr')">📋 复制目标码率命令</button>
       <button type="button" class="btn" onclick="saveRecord()">💾 保存</button>
     </div>
   </div>
@@ -268,11 +278,12 @@
 <li>画质与体积权衡：同一时长下选 CRF（恒定质量）还是固定码率（CBR），CRF 保画质、CBR 精准控体积。</li>
 <li>编码选型：H.265/VP9 比 H.264 省 35–40% 体积，但编码慢、老旧设备兼容性差，按发布渠道取舍。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">算例（10 分钟视频，目标 100 MB，H.264）</div><div class="dd-ex-body">总比特 = 100 × 8 × 1024 = 819200 kbit；÷ 时长 600 秒 = 1365 kbps 总码率。预留音频 128 kbps → <a class="term-link" href="/tools/it/video-bitrate.html">视频码率</a> = 1365 − 128 = 1237 kbps（工具取 ≥100 的下限，此处直接用 1237）。若改用 H.265（压缩率约 60%，即目标体积相当于原 H.264 的 60%）：原估算体积 = 100 ÷ 0.6 ≈ 167 MB，同等画质可省约 40%。工具输出 FFmpeg 命令（CRF 模式与固定码率模式两种）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例（10 分钟视频，目标 100 MB，H.264）</div><div class="dd-ex-body">总比特 = 100 × 8 × 1024 = 819200 kbit；÷ 时长 600 秒 = 1365 kbps 总码率。预留约 2% 容器开销后为 1338 kbps，再扣音频 128 kbps → 可用<a class="term-link" href="/tools/it/video-bitrate.html">视频码率</a>约 1210 kbps（低于 100 kbps 会判目标不可达）。原文件大小只有填写后才计算「目标/原始」比例，不再用编码系数倒推原始大小。工具同时输出 CRF 命令（不保证目标大小）与带 minrate/maxrate/bufsize 的目标码率命令（近似 CBR）。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>CRF 与固定码率（-b:v）怎么选？</dt><dd>CRF 恒定质量、文件大小随画面复杂度浮动，适合归档/一次性导出；固定码率（-b:v）精准锁定体积、适合严格的体积上限（如平台限制）。本工具两种命令都给，CRF 默认 23（H.264）/28（H.265），数值越小画质越高、文件越大。</dd>
+<dt>CRF 与目标码率（-b:v）怎么选？</dt><dd>CRF 恒定质量、文件大小随画面复杂度浮动，适合画质优先；目标码率模式用 -b:v/-minrate/-maxrate/-bufsize 近似锁定体积，适合平台上限，但封装、音频和缺少两遍编码仍会带来偏差，建议留 3%–5% 余量。两种命令分别复制，不要拿 CRF 命令去卡目标大小。</dd>
 <dt>为什么 H.265 体积更小？</dt><dd>H.265/HEVC 用更高效的帧间/帧内预测，同等主观画质下码率比 H.264 低约 30–50%；但编码耗时更长，且部分老旧手机/浏览器不支持硬解。发布到主流平台选 H.264 最稳，追求省流量/4K 存档再上 H.265。</dd>
+<dt>为什么目标大小会提示不可达？</dt><dd>目标总码率要先扣约 2% 封装开销和 128 kbps 音频，剩下的视频码率若低于 100 kbps，强行输出会超过目标体积。此时应增大目标大小或缩短时长，而不是把视频码率压到不现实的下限。</dd>
 </dl>
 </div>
 </section>
@@ -325,23 +336,68 @@ const codecNames={h264:'libx264',h265:'libx265',vp9:'libvpx-vp9'};
 let currentCRF=23;
 function renderCRFGrid(){const g=document.getElementById('crfGrid');const __g1=crfPresets.map(p=>`<div class="crf-card ${p.crf===currentCRF?'active':''}" onclick="setCRF(${p.crf})"><div class="lbl">${p.desc}</div><div class="val">${p.crf}</div><div class="desc">${p.label}</div></div>`).join('');g.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}
 function setCRF(c){currentCRF=c;renderCRFGrid();calc();}
-function calc(){const durRaw=document.getElementById('duration').value;const dur=Number(durRaw);const durBad=(String(durRaw).trim()===''||!isFinite(dur)||dur<=0);if(durBad){const msg=(typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Please enter a valid duration (> 0 min)':'请输入有效的视频时长（> 0 分钟）';document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+msg+'</p>';window._lastCalc=null;['video_compressorTable','video_compressorDiff','video_compressorChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});return;}const targetMB=+document.getElementById('targetSize').value||100;const res=document.getElementById('resolution').value;const codec=document.getElementById('codec').value;const totalBits=targetMB*8*1024;const totalSec=dur*60;const totalKbps=totalBits/totalSec;const audioKbps=128;const videoKbps=Math.max(100,totalKbps-audioKbps);const crfCmd=`ffmpeg -i input.mp4 -c:v ${codecNames[codec]} -crf ${currentCRF} -preset medium -c:a aac -b:a ${audioKbps}k output.mp4`;const cbrCmd=`ffmpeg -i input.mp4 -c:v ${codecNames[codec]} -b:v ${Math.round(videoKbps)}k -maxrate ${Math.round(videoKbps*1.5)}k -bufsize ${Math.round(videoKbps*2)}k -c:a aac -b:a ${audioKbps}k output.mp4`;
-let ratio=100;if(codec==='h265')ratio=60;else if(codec==='vp9')ratio=65;const originalEstMB=Math.round(targetMB/(ratio/100));
-let html=`<div class="compress-display"><div class="big-num">${Math.round(videoKbps)} kbps</div><div style="font-size:13px;color:var(--text-muted);">目标视频码率（音频${audioKbps}kbps）</div></div>`;
-html+=`<div style="margin:12px 0;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>压缩率估算</span><span style="font-weight:600;color:var(--primary);">${ratio}%</span></div><div class="size-bar"><div class="size-fill" style="width:${ratio}%"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);"><span>原始约${originalEstMB}MB</span><span>目标${targetMB}MB</span></div></div>`;
-html+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0;">
-  <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">时长</div><div style="font-size:18px;font-weight:700;">${dur}分钟</div></div>
-  <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">CRF</div><div style="font-size:18px;font-weight:700;color:var(--primary);">${currentCRF}</div></div>
-  <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">总码率</div><div style="font-size:18px;font-weight:700;">${Math.round(totalKbps)}kbps</div></div>
-  <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">编码</div><div style="font-size:16px;font-weight:700;">${codec.toUpperCase()}</div></div>
-</div>`;
-html+=`<div class="result-box"><h4 style="font-size:14px;margin-bottom:8px;">💻 FFmpeg 命令（推荐CRF模式）</h4><div style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-family:monospace;font-size:12px;overflow-x:auto;">${crfCmd}</div></div>`;
-html+=`<div class="result-box" style="margin-top:8px;"><h4 style="font-size:14px;margin-bottom:8px;">🎯 目标大小固定码率模式（CBR）</h4><div style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-family:monospace;font-size:12px;overflow-x:auto;">${cbrCmd}</div></div>`;
-const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-window._lastCalc={dur:dur+'min',target:targetMB+'MB',crf:currentCRF,kbps:Math.round(videoKbps)+'kbps',codec:codec.toUpperCase()};}
-function copyCommand(){if(window._lastCalc){const cmds=document.querySelectorAll('.result-box div[style*="monospace"]');if(cmds.length>0)ToolBox.copyText(cmds[0].innerText, i18nText());}}
+function calc(){
+  const durRaw=String(document.getElementById('duration').value==null?'':document.getElementById('duration').value).trim();
+  const dur=Number(durRaw);
+  const err=(msg)=>{document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+msg+'</p>';window._lastCalc=null;['video_compressorTable','video_compressorDiff','video_compressorChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});};
+  if(durRaw===''||!isFinite(dur)||dur<=0){err((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Please enter a valid duration (> 0 min)':'请输入有效的视频时长（> 0 分钟）');return;}
+  const targetRaw=String(document.getElementById('targetSize').value==null?'':document.getElementById('targetSize').value).trim();
+  const targetMB=Number(targetRaw);
+  if(targetRaw===''||!isFinite(targetMB)||targetMB<=0){err('目标大小须为正数（MB），不能留空或填 0。');return;}
+  const origRaw=String(document.getElementById('originalSize').value==null?'':document.getElementById('originalSize').value).trim();
+  let origMB=null;
+  if(origRaw!==''){
+    origMB=Number(origRaw);
+    if(!isFinite(origMB)||origMB<=0){err('原文件大小须为正数（MB）；不想估算就留空。');return;}
+  }
+  const res=document.getElementById('resolution').value;
+  const codec=document.getElementById('codec').value;
+  const totalSec=dur*60;
+  const totalKbps=targetMB*8*1024/totalSec;
+  const audioKbps=128;
+  const overheadKbps=totalKbps*0.02;
+  const videoKbps=totalKbps-overheadKbps-audioKbps;
+  if(videoKbps<100){
+    const minMB=Math.ceil(((audioKbps+100)/(1-0.02))*totalSec/8/1024*10)/10;
+    err('目标码率 '+Math.round(totalKbps)+' kbps，扣除约 2% 容器开销与 128 kbps 音频后仅剩 '+Math.round(videoKbps)+' kbps，低于 100 kbps 视频下限。请增大目标到至少约 '+minMB+' MB，或缩短时长。');
+    return;
+  }
+  const vp9=codec==='vp9';
+  const scale=`scale='min(iw,${res})':-2`;
+  const presetOpt=vp9?'-deadline good -cpu-used 2 -row-mt 1':'-preset medium';
+  const audioOpt=vp9?'-c:a libopus -b:a 128k':'-c:a aac -b:a 128k';
+  const ext=vp9?'webm':'mp4';
+  const movFlags=vp9?'':'-movflags +faststart ';
+  const crfCmd=`ffmpeg -i input.mp4 -vf "${scale}" -c:v ${codecNames[codec]} -crf ${currentCRF} ${presetOpt} ${audioOpt} ${movFlags}output.${ext}`;
+  const cbrCmd=`ffmpeg -i input.mp4 -vf "${scale}" -c:v ${codecNames[codec]} -b:v ${Math.round(videoKbps)}k -minrate ${Math.round(videoKbps)}k -maxrate ${Math.round(videoKbps*1.5)}k -bufsize ${Math.round(videoKbps*2)}k ${presetOpt} ${audioOpt} ${movFlags}output.${ext}`;
+  let html=`<div class="compress-display"><div class="big-num">${Math.round(videoKbps)} kbps</div><div style="font-size:13px;color:var(--text-muted);">可用视频码率（总 ${Math.round(totalKbps)} kbps，已扣音频 ${audioKbps} kbps 与约 2% 封装）</div></div>`;
+  if(origMB){
+    const ratio=targetMB/origMB*100;
+    const saving=100-ratio;
+    const barW=Math.max(0,Math.min(100,ratio));
+    html+=`<div style="margin:12px 0;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>目标 / 原始</span><span style="font-weight:600;color:var(--primary);">${ratio.toFixed(1)}%</span></div><div class="size-bar"><div class="size-fill" style="width:${barW}%"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);"><span>原始 ${origMB}MB</span><span>目标 ${targetMB}MB</span></div><p style="font-size:12px;color:${saving>=0?'var(--text-muted)':'var(--danger)'};margin-top:6px;">${saving>=0?'约为原文件的 '+saving.toFixed(1)+'%，即体积减少 '+saving.toFixed(1)+'%。':'目标比原文件大 '+Math.abs(saving).toFixed(1)+'%，压不到更小。'}</p></div>`;
+  }else{
+    html+=`<p style="font-size:12px;color:var(--text-muted);margin:10px 0;">未填原文件大小，因此不估算压缩比例；目标为 ${targetMB}MB。</p>`;
+  }
+  html+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0;">
+    <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">时长</div><div style="font-size:18px;font-weight:700;">${dur}分钟</div></div>
+    <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">CRF</div><div style="font-size:18px;font-weight:700;color:var(--primary);">${currentCRF}</div></div>
+    <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">总码率</div><div style="font-size:18px;font-weight:700;">${Math.round(totalKbps)}kbps</div></div>
+    <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">编码 / 最大宽</div><div style="font-size:16px;font-weight:700;">${codec.toUpperCase()} / ${res}px</div></div>
+  </div>`;
+  html+=`<div class="result-box"><h4 style="font-size:14px;margin-bottom:8px;">💻 FFmpeg CRF 命令（恒定质量，不保证目标大小）</h4><div id="crfCmd" style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-family:monospace;font-size:12px;overflow-x:auto;">${crfCmd}</div><p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">CRF 只控制画质主观恒定，成片大小会随画面复杂度变化；要控体积请用下方目标码率命令。</p></div>`;
+  html+=`<div class="result-box" style="margin-top:8px;"><h4 style="font-size:14px;margin-bottom:8px;">🎯 目标码率命令（近似 CBR，受封装/音频影响）</h4><div id="cbrCmd" style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-family:monospace;font-size:12px;overflow-x:auto;">${cbrCmd}</div><p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">已加入 minrate/maxrate/bufsize 约束，但容器开销、音频与两遍编码缺失仍会让实际大小有偏差；严格卡体积建议两遍编码并留 3%–5% 余量。</p></div>`;
+  document.getElementById('result').innerHTML=html;
+  window._lastCalc={dur:dur+'min',target:targetMB+'MB',orig:origMB?origMB+'MB':'',crf:currentCRF,kbps:Math.round(videoKbps)+'kbps',codec:codec.toUpperCase(),res:res+'px',mode:'CBR'};
+}
+function copyCommand(which){
+  if(!window._lastCalc){ToolBox.showToast('请先生成有效命令','warn');return;}
+  const el=document.getElementById(which==='cbr'?'cbrCmd':'crfCmd');
+  if(!el||!el.innerText.trim()){ToolBox.showToast('当前命令不存在，请重新计算','warn');return;}
+  ToolBox.copyText(el.innerText,i18nText());
+}
 function saveRecord(){if(!window._lastCalc)return;const r={date:new Date().toISOString().split('T')[0],time:new Date().toTimeString().slice(0,5),...window._lastCalc};let h=[];try{h=JSON.parse(localStorage.getItem('video_compress_history')||'[]');}catch(e){}h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem('video_compress_history',JSON.stringify(h));ToolBox.showToast(i18nText() );renderHistory();}
-function renderHistory(){let h=[];try{h=JSON.parse(localStorage.getItem('video_compress_history')||'[]');}catch(e){}const l=document.getElementById('historyList');if(h.length===0){l.innerHTML='<div class="history-empty">暂无记录</div>';return;}const __g4=h.map(r=>`<div class="history-item"><div class="time">${r.date} ${r.time}</div><div class="summary">${r.dur} → ${r.target} @ ${r.codec} CRF${r.crf}</div><div class="detail">${r.kbps}</div></div>`).join('');l.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));}
+function renderHistory(){let h=[];try{h=JSON.parse(localStorage.getItem('video_compress_history')||'[]');}catch(e){}const l=document.getElementById('historyList');if(h.length===0){l.innerHTML='<div class="history-empty">暂无记录</div>';return;}const __g4=h.map(r=>`<div class="history-item"><div class="time">${r.date} ${r.time}</div><div class="summary">${r.dur} → ${r.target} @ ${r.codec}${r.res?' '+r.res:''} CRF${r.crf}</div><div class="detail">${r.kbps}</div></div>`).join('');l.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));}
 function clearHistory(){if(confirm('确定清空？')){localStorage.removeItem('video_compress_history');renderHistory();ToolBox.showToast(i18nText() );}}
 function switchTab(tab,btn){document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');['crf','platform','history'].forEach(t=>document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active',t===tab));if(tab==='history')renderHistory();}
 renderCRFGrid();calc();renderHistory();
@@ -507,8 +563,8 @@ else document.addEventListener('DOMContentLoaded', __video_compressorBoot);
       <span class="rt-info"><span class="rt-name">竞品（分析/对标/差异化）研究</span><span class="rt-desc">视频竞品研究工具：结构化对标竞品内容、选题与差异化策略，输出研究结论，辅助视频创作定位</span></span>
     </a>
     <a href="video-trimmer.html" class="related-tool-card">
-      <span class="rt-icon">🎬</span>
-      <span class="rt-info"><span class="rt-name">视频剪切</span><span class="rt-desc">上传视频后标记多个剪切片段的起止时间（如 00:01:30 至 00:02:45），生成结构化剪切时…</span></span>
+      <span class="rt-icon">📐</span>
+      <span class="rt-info"><span class="rt-name">视频剪切时间规划</span><span class="rt-desc">上传视频后按毫秒精度标记多个片段的起止时间，导出可直接执行的 ffmpeg 剪切清单；…</span></span>
     </a>
     <a href="video-speed.html" class="related-tool-card">
       <span class="rt-icon">⏱️</span>
