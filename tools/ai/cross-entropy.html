@@ -262,17 +262,22 @@
 <script>
 function calc(){
   const __fin=(v)=>Number.isFinite(v);
-  const y = +document.getElementById('y').value || 0;
-  const p = +document.getElementById('p').value || 0;
-  const n = +document.getElementById('n').value || 0;
-  let html = '';
-  const __v0 = (-(y*Math.log(p)+(1-y)*Math.log(1-p)));
-  html += `<p>单样本损失：<strong style="font-size:18px;color:var(--primary);">${__fin(__v0)?__v0.toFixed(4):'—'}</strong> </p>`;
-  const __v1 = (-(y*Math.log(p)+(1-y)*Math.log(1-p))*n);
-  html += `<p>批量损失：<strong style="font-size:18px;color:var(--primary);">${__fin(__v1)?__v1.toFixed(4):'—'}</strong> </p>`;
-  const __bad = [__v0,__v1].some(v=>typeof v==='number'&&!Number.isFinite(v));
-  if (__bad) html += '<p style="color:var(--danger);">⚠ 部分结果无定义（分母为 0 或输入为空），请检查输入。</p>';
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)?v:NaN;}
+  const y=num('y'),p=num('p'),n=num('n');
+  let html='',err='';
+  if(!(y===0||y===1))err='标签 y 必须为 0 或 1';
+  else if(!(p>=0&&p<=1))err='预测概率 p 必须在 0–1（含端点）';
+  else if(!(Number.isInteger(n)&&n>=1))err='样本数 n 必须为正整数';
+  else if(p===0||p===1){
+    const loss=((y===1&&p===1)||(y===0&&p===0))?0:Infinity;
+    if(!Number.isFinite(loss))err='该端点交叉熵无定义：y=1 时 p 不能为 0，y=0 时 p 不能为 1';
+  }
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  const loss=(p===0||p===1)?0:(-(y*Math.log(p)+(1-y)*Math.log(1-p)));
+  html+=`<p>单样本损失：<strong style="font-size:18px;color:var(--primary);">${__fin(loss)?loss.toFixed(4):'—'}</strong> </p>`;
+  html+=`<p>批量损失：<strong style="font-size:18px;color:var(--primary);">${loss*n===0?'0.0000':(loss*n).toFixed(4)}</strong> </p>`;
+  if(p===0||p===1)html+='<p style="font-size:12px;color:var(--text-muted);">端点按数学极限处理：正确预测（y=1,p=1 或 y=0,p=0）损失为 0；错误端点无定义。</p>';
+  document.getElementById('result').innerHTML=html;
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;

@@ -261,25 +261,22 @@
 </div>
 <script>
 function calc(){
-  const __fin=(v)=>Number.isFinite(v);
-  const z1 = +document.getElementById('z1').value || 0;
-  const z2 = +document.getElementById('z2').value || 0;
-  const z3 = +document.getElementById('z3').value || 0;
-  const t = +document.getElementById('t').value || 0;
-  const tl = t/2, th = t*2; // 低温 = T/2（分布更尖锐），高温 = T×2（分布更平缓）
-  let html = '';
-  const __v0 = (Math.exp(z1)/(Math.exp(z1)+Math.exp(z2)+Math.exp(z3))*100);
-  html += `<p>T=1 P1：<strong style="font-size:18px;color:var(--primary);">${__fin(__v0)?__v0.toFixed(2):'—'}</strong> %</p>`;
-  const __v1 = (Math.exp(z1/tl)/(Math.exp(z1/tl)+Math.exp(z2/tl)+Math.exp(z3/tl))*100);
-  html += `<p>低温 P1（T/2）：<strong style="font-size:18px;color:var(--primary);">${__fin(__v1)?__v1.toFixed(2):'—'}</strong> %</p>`;
-  const __v2 = (Math.exp(z1/(t*2))/(Math.exp(z1/(t*2))+Math.exp(z2/(t*2))+Math.exp(z3/(t*2)))*100);
-  html += `<p>高温 P1（T×2）：<strong style="font-size:18px;color:var(--primary);">${__fin(__v2)?__v2.toFixed(2):'—'}</strong> %</p>`;
-  const __v3 = (-Math.exp(z1/t)/(Math.exp(z1/t)+Math.exp(z2/t)+Math.exp(z3/t))*Math.log(Math.exp(z1/t)/(Math.exp(z1/t)+Math.exp(z2/t)+Math.exp(z3/t)))-Math.exp(z2/t)/(Math.exp(z1/t)+Math.exp(z2/t)+Math.exp(z3/t))*Math.log(Math.exp(z2/t)/(Math.exp(z1/t)+Math.exp(z2/t)+Math.exp(z3/t)))-Math.exp(z3/t)/(Math.exp(z1/t)+Math.exp(z2/t)+Math.exp(z3/t))*Math.log(Math.exp(z3/t)/(Math.exp(z1/t)+Math.exp(z2/t)+Math.exp(z3/t))));
-  html += `<p>分布熵：<strong style="font-size:18px;color:var(--primary);">${__fin(__v3)?__v3.toFixed(4):'—'}</strong> </p>`;
-  const __bad = [__v0,__v1,__v2,__v3].some(v=>typeof v==='number'&&!Number.isFinite(v));
-  if (!(t>0)) html += '<p style="color:var(--danger);">⚠ 温度 T 必须大于 0（T=0 时 logits÷T 无定义）。</p>';
-  else if (__bad) html += '<p style="color:var(--danger);">⚠ 部分结果无定义（分母为 0 或输入为空），请检查输入。</p>';
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)?v:NaN;}
+  const z1=num('z1'),z2=num('z2'),z3=num('z3'),t=num('t');
+  let err='';
+  if(!(Number.isFinite(z1)&&Number.isFinite(z2)&&Number.isFinite(z3)))err='三个 logit 必须填写有限数值';
+  else if(!(t>0))err='温度 T 必须大于 0';
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  function sm(tt){const m=Math.max(z1,z2,z3);const e=[Math.exp((z1-m)/tt),Math.exp((z2-m)/tt),Math.exp((z3-m)/tt)];const s=e[0]+e[1]+e[2];return e.map(v=>v/s);}
+  const p=sm(1),pLow=sm(t/2),pHigh=sm(t*2);
+  const ent=-p.reduce((a,v)=>a+(v>0?v*Math.log(v):0),0);
+  let html='';
+  html+=`<p>T=1 P1：<strong style="font-size:18px;color:var(--primary);">${(p[0]*100).toFixed(2)}</strong> %</p>`;
+  html+=`<p>低温 P1（T/2）：<strong style="font-size:18px;color:var(--primary);">${(pLow[0]*100).toFixed(2)}</strong> %</p>`;
+  html+=`<p>高温 P1（T×2）：<strong style="font-size:18px;color:var(--primary);">${(pHigh[0]*100).toFixed(2)}</strong> %</p>`;
+  html+=`<p>分布熵：<strong style="font-size:18px;color:var(--primary);">${ent.toFixed(4)}</strong> </p>`;
+  html+='<p style="font-size:12px;color:var(--text-muted);">计算前先减去最大 logit，避免 exp 溢出；零概率项按 0 计入熵。</p>';
+  document.getElementById('result').innerHTML=html;
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -302,8 +299,8 @@ function __s2Extras(){
     try{
         var z1=__s2N('z1'), z2=__s2N('z2'), z3=__s2N('z3'), t=__s2N('t');
         if(!(t>0))return;
-        function sm(tt){ var e=[Math.exp(z1/tt),Math.exp(z2/tt),Math.exp(z3/tt)]; var s=e[0]+e[1]+e[2]; return e.map(function(v){return v/s;}); }
-        var p=sm(t), ent=-p[0]*Math.log(p[0])-p[1]*Math.log(p[1])-p[2]*Math.log(p[2]);
+        function sm(tt){ var m=Math.max(z1,z2,z3); var e=[Math.exp((z1-m)/tt),Math.exp((z2-m)/tt),Math.exp((z3-m)/tt)]; var s=e[0]+e[1]+e[2]; return e.map(function(v){return v/s;}); }
+        var p=sm(t), ent=-p.reduce(function(a,v){return a+(v>0?v*Math.log(v):0);},0);
         TBKit.chart.pie('#s2Chart',{items:[
             {label:__s2L('class 1','类别 1'),value:p[0]*100},
             {label:__s2L('class 2','类别 2'),value:p[1]*100},

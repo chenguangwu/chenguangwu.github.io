@@ -112,7 +112,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算二分类的精确率、召回率与 F1。">Compute precision, recall and F1 from true positives, false positives and false negatives. Useful for threshold selection on imbalanced data.</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">精确率 P = TP/(TP+FP)；召回率 R = TP/(TP+FN)；F1 = 2PR/(P+R)</div>
+      <div class="formula-eq">精确率 P = TP/(TP+FP)；召回率 R = TP/(TP+FN)；F1 = 2TP/(2TP+FP+FN)。TP=0 且两分母有效时 P=R=0、F1=0；分母为 0 时对应指标标“无定义”。</div>
       <div class="formula-desc">P 与 R 天然此消彼长：放宽阈值召回升高但误报增多。F1 用调和平均综合两者，对较小的一方更敏感（接近 0 时 F1 也接近 0），适合作为单一权衡指标；若业务更看重漏检（如疾病筛查）应改用 F2 加权召回。</div>
     </div>
 <div class="input-row"><label for="tp">TP</label><input type="number" id="tp" value="80" step="any" oninput="calc()" placeholder="如 80"></div>
@@ -133,7 +133,7 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">P = TP/(TP+FP)，R = TP/(TP+FN)，F1 = 2PR/(P+R)</div>
+    <div class="formula-eq">P = TP/(TP+FP)，R = TP/(TP+FN)，F1 = 2TP/(2TP+FP+FN)</div>
     <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">精确率关注预测正确性，召回率关注覆盖度。</p>
   </div>
 </div>
@@ -259,20 +259,20 @@
 </div>
 <script>
 function calc(){
-  const __fin=(v)=>Number.isFinite(v);
-  const tp = +document.getElementById('tp').value || 0;
-  const fp = +document.getElementById('fp').value || 0;
-  const fn = +document.getElementById('fn').value || 0;
-  let html = '';
-  const __v0 = (tp/(tp+fp)*100);
-  html += `<p>精确率：<strong style="font-size:18px;color:var(--primary);">${__fin(__v0)?__v0.toFixed(2):'—'}</strong> %</p>`;
-  const __v1 = (tp/(tp+fn)*100);
-  html += `<p>召回率：<strong style="font-size:18px;color:var(--primary);">${__fin(__v1)?__v1.toFixed(2):'—'}</strong> %</p>`;
-  const __v2 = ((()=>{const p=tp/(tp+fp),r=tp/(tp+fn);return 2*p*r/(p+r)*100;})());
-  html += `<p>F1：<strong style="font-size:18px;color:var(--primary);">${__fin(__v2)?__v2.toFixed(2):'—'}</strong> %</p>`;
-  const __bad = [__v0,__v1,__v2].some(v=>typeof v==='number'&&!Number.isFinite(v));
-  if (__bad) html += '<p style="color:var(--danger);">⚠ 部分结果无定义（分母为 0 或输入为空），请检查输入。</p>';
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)&&Number.isInteger(v)?v:NaN;}
+  const tp=num('tp'),fp=num('fp'),fn=num('fn');
+  let err='';
+  if(!(tp>=0&&fp>=0&&fn>=0))err='TP、FP、FN 必须为非负整数';
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  const denP=tp+fp,denR=tp+fn,denF=2*tp+fp+fn;
+  const P=denP?tp/denP*100:NaN,R=denR?tp/denR*100:NaN,F=denF?2*tp/denF*100:NaN;
+  let html='';
+  html+=`<p>精确率：<strong style="font-size:18px;color:var(--primary);">${Number.isFinite(P)?P.toFixed(2):'无定义'}</strong> ${Number.isFinite(P)?'%':''}</p>`;
+  html+=`<p>召回率：<strong style="font-size:18px;color:var(--primary);">${Number.isFinite(R)?R.toFixed(2):'无定义'}</strong> ${Number.isFinite(R)?'%':''}</p>`;
+  html+=`<p>F1：<strong style="font-size:18px;color:var(--primary);">${Number.isFinite(F)?F.toFixed(2):'无定义'}</strong> ${Number.isFinite(F)?'%':''}</p>`;
+  if(tp===0&&denP>0&&denR>0)html+='<p style="font-size:12px;color:var(--text-muted);">TP=0 时精确率与召回率均为 0，按计数公式 F1=2TP/(2TP+FP+FN)=0，不是无定义。</p>';
+  if(!denP||!denR)html+='<p style="color:var(--danger);">⚠ 精确率或召回率分母为 0，对应指标无定义。</p>';
+  document.getElementById('result').innerHTML=html;
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -295,13 +295,13 @@ function __prExtras(){
     try{
         var tp=__prN('tp'), fp=__prN('fp'), fn=__prN('fn');
         if(!(tp>=0&&fp>=0&&fn>=0&&(tp+fp)>0&&(tp+fn)>0))return;
-        var P=tp/(tp+fp)*100, R=tp/(tp+fn)*100, F=2*P*R/(P+R);
-        TBKit.chart.bar('#prChart',{labels:[__prL('Precision','精确率'),__prL('Recall','召回率'),'F1'],series:[{name:'%',data:[P,R,F]}],height:210,title:__prL('PR metrics','精确率 / 召回率 / F1')});
+        var P=(tp+fp)?tp/(tp+fp)*100:NaN, R=(tp+fn)?tp/(tp+fn)*100:NaN, F=(2*tp+fp+fn)?2*tp/(2*tp+fp+fn)*100:NaN;
+        TBKit.chart.bar('#prChart',{labels:[__prL('Precision','精确率'),__prL('Recall','召回率'),'F1'],series:[{name:'%',data:[Number.isFinite(P)?P:0,Number.isFinite(R)?R:0,Number.isFinite(F)?F:0]}],height:210,title:__prL('PR metrics','精确率 / 召回率 / F1')});
         var rows=__prL(
-            [['TP',tp.toFixed(0)],['FP',fp.toFixed(0)],['FN',fn.toFixed(0)],['Precision',P.toFixed(2)+'%'],['Recall',R.toFixed(2)+'%'],['F1',F.toFixed(2)+'%']],
-            [['真正例 TP',tp.toFixed(0)],['假正例 FP',fp.toFixed(0)],['假负例 FN',fn.toFixed(0)],['精确率',P.toFixed(2)+'%'],['召回率',R.toFixed(2)+'%'],['F1',F.toFixed(2)+'%']]);
+            [['TP',tp.toFixed(0)],['FP',fp.toFixed(0)],['FN',fn.toFixed(0)],['Precision',Number.isFinite(P)?P.toFixed(2)+'%':'undefined'],['Recall',Number.isFinite(R)?R.toFixed(2)+'%':'undefined'],['F1',Number.isFinite(F)?F.toFixed(2)+'%':'undefined']],
+            [['真正例 TP',tp.toFixed(0)],['假正例 FP',fp.toFixed(0)],['假负例 FN',fn.toFixed(0)],['精确率',Number.isFinite(P)?P.toFixed(2)+'%':'无定义'],['召回率',Number.isFinite(R)?R.toFixed(2)+'%':'无定义'],['F1',Number.isFinite(F)?F.toFixed(2)+'%':'无定义']]);
         TBKit.matrix.table('#prTable',{head:__prL(['Item','Value'],['指标','数值']),rows:rows});
-        TBKit.history.record({tp:tp,fp:fp,fn:fn,f1:Number(F.toFixed(2))});
+        TBKit.history.record({tp:tp,fp:fp,fn:fn,f1:Number.isFinite(F)?Number(F.toFixed(2)):null});
         TBKit.util.diffBox('#prDiff',['f1']);
         TBKit.history.mount('#prHist',function(v){ if(v.f1!=null){document.getElementById('tp').value=v.tp;document.getElementById('fp').value=v.fp;document.getElementById('fn').value=v.fn;} calc(); });
     }catch(e){}

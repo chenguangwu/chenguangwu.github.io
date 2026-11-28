@@ -112,7 +112,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="评估 RAG 检索召回相关文档的比例。">Compute retrieval recall from the number of relevant documents and the number actually retrieved, to measure the coverage of your RAG retriever.</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">召回率 = 检索到的相关文档数 / 相关文档总数 × 100%；精确率 = 检索到的相关文档数 / 检索总数 × 100%；F1 = 2·P·R/(P + R)；命中率 = 检索到 ≥1 篇相关 ? 100% : 0</div>
+      <div class="formula-eq">召回率 = 检索到的相关文档数 / 相关文档总数 × 100%；精确率 = 检索到的相关文档数 / 检索总数 × 100%；F1 = 2·命中数/(相关总数 + 检索返回数)；命中率 = 检索到 ≥1 篇相关 ? 100% : 0。命中数为 0 且两分母有效时 F1=0，不是无定义。</div>
       <div class="formula-desc">RAG 的检索质量直接决定生成上限：召回率不足会漏掉关键证据导致幻觉，精确率不足则把噪声塞进上下文稀释注意力。命中率（Recall@k 的特例）常用于快速判断 top-k 是否够用。</div>
     </div>
 <div class="input-row"><label for="relevant_total">相关文档总数</label><input type="number" id="relevant_total" value="10" step="1" oninput="calc()" placeholder="如 10"></div>
@@ -259,22 +259,22 @@
 </div>
 <script>
 function calc(){
-  const __fin=(v)=>Number.isFinite(v);
-  const relevant_total = +document.getElementById('relevant_total').value || 0;
-  const retrieved = +document.getElementById('retrieved').value || 0;
-  const relevant_retrieved = +document.getElementById('relevant_retrieved').value || 0;
-  let html = '';
-  const __v0 = (relevant_retrieved/relevant_total*100);
-  html += `<p>召回率：<strong style="font-size:18px;color:var(--primary);">${__fin(__v0)?__v0.toFixed(2):'—'}</strong> %</p>`;
-  const __v1 = (relevant_retrieved/retrieved*100);
-  html += `<p>精确率：<strong style="font-size:18px;color:var(--primary);">${__fin(__v1)?__v1.toFixed(2):'—'}</strong> %</p>`;
-  const __v2 = (2*(relevant_retrieved/relevant_total*relevant_retrieved/retrieved)/(relevant_retrieved/relevant_total+relevant_retrieved/retrieved)*100);
-  html += `<p>F1：<strong style="font-size:18px;color:var(--primary);">${__fin(__v2)?__v2.toFixed(2):'—'}</strong> %</p>`;
-  const __v3 = (relevant_retrieved>0?100:0);
-  html += `<p>命中率：<strong style="font-size:18px;color:var(--primary);">${__fin(__v3)?__v3.toFixed(0):'—'}</strong> %</p>`;
-  const __bad = [__v0,__v1,__v2,__v3].some(v=>typeof v==='number'&&!Number.isFinite(v));
-  if (__bad) html += '<p style="color:var(--danger);">⚠ 部分结果无定义（分母为 0 或输入为空），请检查输入。</p>';
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)&&Number.isInteger(v)?v:NaN;}
+  const rt=num('relevant_total'),ret=num('retrieved'),rr=num('relevant_retrieved');
+  let err='';
+  if(!(rt>=0&&ret>=0&&rr>=0))err='相关文档总数、检索返回数、相关且检索到必须为非负整数';
+  else if(!(rt>0))err='相关文档总数必须大于 0';
+  else if(!(ret>0))err='检索返回数必须大于 0';
+  else if(rr>rt||rr>ret)err='“相关且检索到”不能大于相关文档总数或检索返回数';
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  const recall=rr/rt*100,prec=rr/ret*100,f1=2*rr/(rt+ret)*100;
+  let html='';
+  html+=`<p>召回率：<strong style="font-size:18px;color:var(--primary);">${recall.toFixed(2)}</strong> %</p>`;
+  html+=`<p>精确率：<strong style="font-size:18px;color:var(--primary);">${prec.toFixed(2)}</strong> %</p>`;
+  html+=`<p>F1：<strong style="font-size:18px;color:var(--primary);">${f1.toFixed(2)}</strong> %</p>`;
+  html+=`<p>命中率：<strong style="font-size:18px;color:var(--primary);">${rr>0?'100':'0'}</strong> %</p>`;
+  if(rr===0)html+='<p style="font-size:12px;color:var(--text-muted);">未检索到相关文档时，召回率、精确率与 F1 均为 0（分母有效），不属于无定义。</p>';
+  document.getElementById('result').innerHTML=html;
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;

@@ -261,18 +261,22 @@
 </div>
 <script>
 function calc(){
-  const __fin=(v)=>Number.isFinite(v);
-  const nPos = +document.getElementById('nPos').value || 0;
-  const nNeg = +document.getElementById('nNeg').value || 0;
-  const sumRank = +document.getElementById('sumRank').value || 0;
-  let html = '';
-  const __v0 = (sumRank - nPos*(nPos+1)/2);
-  html += `<p>U 统计：<strong style="font-size:18px;color:var(--primary);">${__fin(__v0)?__v0.toFixed(0):'—'}</strong> </p>`;
-  const __v1 = ((sumRank - nPos*(nPos+1)/2)/(nPos*nNeg));
-  html += `<p>AUC：<strong style="font-size:18px;color:var(--primary);">${__fin(__v1)?__v1.toFixed(4):'—'}</strong> </p>`;
-  const __bad = [__v0,__v1].some(v=>typeof v==='number'&&!Number.isFinite(v));
-  if (__bad) html += '<p style="color:var(--danger);">⚠ 部分结果无定义（分母为 0 或输入为空），请检查输入。</p>';
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)?v:NaN;}
+  const nPos=num('nPos'),nNeg=num('nNeg'),sumRank=num('sumRank');
+  let err='';
+  if(!(Number.isInteger(nPos)&&nPos>=1))err='正例数 nPos 必须为正整数';
+  else if(!(Number.isInteger(nNeg)&&nNeg>=1))err='负例数 nNeg 必须为正整数';
+  else if(!(sumRank>=0.5))err='正例秩和必须为正数（并列秩可为 0.5 的倍数）';
+  const minRank=nPos*(nPos+1)/2,maxRank=minRank+nPos*nNeg;
+  if(!err&&(sumRank<minRank||sumRank>maxRank))err='正例秩和超出可行范围 '+minRank+'–'+maxRank;
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  const U=sumRank-minRank,auc=U/(nPos*nNeg);
+  const fmtU=v=>v.toFixed(1).replace(/\.0$/,'');
+  let html='';
+  html+=`<p>U 统计：<strong style="font-size:18px;color:var(--primary);">${fmtU(U)}</strong> </p>`;
+  html+=`<p>AUC：<strong style="font-size:18px;color:var(--primary);">${auc.toFixed(4)}</strong> </p>`;
+  if(!Number.isInteger(U))html+='<p style="font-size:12px;color:var(--text-muted);">存在并列秩时 U 可为半整数，已保留 1 位小数。</p>';
+  document.getElementById('result').innerHTML=html;
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -295,14 +299,16 @@ function __arExtras(){
     try{
         var nPos=__arN('nPos'), nNeg=__arN('nNeg'), sumRank=__arN('sumRank');
         if(!(nPos>0&&nNeg>0))return;
-        var U=sumRank-nPos*(nPos+1)/2, auc=U/(nPos*nNeg);
+        var minRank=nPos*(nPos+1)/2, maxRank=minRank+nPos*nNeg;
+        if(!(sumRank>=minRank&&sumRank<=maxRank))return;
+        var U=sumRank-minRank, auc=U/(nPos*nNeg);
         var lvl = auc>=0.9?__arL('excellent','优秀'):auc>=0.8?__arL('good','良好'):auc>=0.7?__arL('fair','一般'):auc>=0.6?__arL('poor','较差'):__arL('fail','不合格');
         TBKit.chart.gauge('#arChart',{value:auc,max:1,text:auc.toFixed(4),label:__arL('AUC (Mann-Whitney U)','AUC（Mann-Whitney U）'),height:170,title:__arL('AUC from rank sum','由秩和计算的 AUC')});
         var rows=__arL(
-            [['positives nPos',nPos.toFixed(0)],['negatives nNeg',nNeg.toFixed(0)],['rank sum of positives',sumRank.toFixed(0)],['min possible rank sum',(nPos*(nPos+1)/2).toFixed(0)],['U statistic',U.toFixed(0)],['max U (nPos×nNeg)',(nPos*nNeg).toFixed(0)],['AUC',auc.toFixed(4)],['level',lvl]],
-            [['正例数 nPos',nPos.toFixed(0)],['负例数 nNeg',nNeg.toFixed(0)],['正例秩和',sumRank.toFixed(0)],['最小可能秩和',(nPos*(nPos+1)/2).toFixed(0)],['U 统计量',U.toFixed(0)],['U 上限 (nPos×nNeg)',(nPos*nNeg).toFixed(0)],['AUC',auc.toFixed(4)],['评级',lvl]]);
+            [['positives nPos',nPos.toFixed(0)],['negatives nNeg',nNeg.toFixed(0)],['rank sum of positives',sumRank.toFixed(0)],['min possible rank sum',(nPos*(nPos+1)/2).toFixed(0)],['U statistic',U.toFixed(1).replace(/\.0$/,'')],['max U (nPos×nNeg)',(nPos*nNeg).toFixed(0)],['AUC',auc.toFixed(4)],['level',lvl]],
+            [['正例数 nPos',nPos.toFixed(0)],['负例数 nNeg',nNeg.toFixed(0)],['正例秩和',sumRank.toFixed(0)],['最小可能秩和',(nPos*(nPos+1)/2).toFixed(0)],['U 统计量',U.toFixed(1).replace(/\.0$/,'')],['U 上限 (nPos×nNeg)',(nPos*nNeg).toFixed(0)],['AUC',auc.toFixed(4)],['评级',lvl]]);
         TBKit.matrix.table('#arTable',{head:__arL(['Metric','Value'],['指标','数值']),rows:rows});
-        TBKit.history.record({auc:Number(auc.toFixed(4))});
+        TBKit.history.record({nPos:nPos,nNeg:nNeg,sumRank:sumRank,auc:Number(auc.toFixed(4))});
         TBKit.util.diffBox('#arDiff',['auc']);
         TBKit.history.mount('#arHist',function(v){ if(v.auc!=null){document.getElementById('nPos').value=v.nPos;document.getElementById('nNeg').value=v.nNeg;document.getElementById('sumRank').value=v.sumRank;} calc(); });
     }catch(e){}
