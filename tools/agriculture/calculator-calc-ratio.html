@@ -206,19 +206,22 @@ function calc(){
   var nNeed=getNum('nNeed'), pNeed=getNum('pNeed'), kNeed=getNum('kNeed'), area=getNum('area');
   var nPct=getNum('nPct')/100, pPct=getNum('pPct')/100, kPct=getNum('kPct')/100;
   var nEff=getNum('nEff')/100, pEff=getNum('pEff')/100, kEff=getNum('kEff')/100;
-  var price=getNum('price');
-  var valid=[nNeed,pNeed,kNeed,area,nPct,pPct,kPct,nEff,pEff,kEff].every(function(v){return !isNaN(v)&&v>=0;}) && [nPct,pPct,kPct,nEff,pEff,kEff].every(function(v){return v>0;});
+  var priceRaw=String(document.getElementById('price').value).trim();
+  var price=priceRaw===''?null:Number(priceRaw);
+  var valid=[nNeed,pNeed,kNeed,area,nPct,pPct,kPct,nEff,pEff,kEff].every(function(v){return !isNaN(v)&&v>=0;}) && [nPct,pPct,kPct,nEff,pEff,kEff].every(function(v){return v>0&&v<=1;}) && (price===null||(isFinite(price)&&price>=0));
+  setInvalid(document.getElementById('price'),priceRaw!==''&&(!isFinite(price)||price<0));
   ['nNeed','pNeed','kNeed','area','nPct','pPct','kPct','nEff','pEff','kEff'].forEach(function(id){setInvalid(document.getElementById(id),isNaN(getNum(id))||getNum(id)<0);});
   ['nPct','pPct','kPct','nEff','pEff','kEff'].forEach(function(id){var v=getNum(id);if(v===0)setInvalid(document.getElementById(id),true);});
-  if(!valid){document.getElementById('res').innerHTML='<p style="color:var(--error);">请填写有效的正数参数。</p>';return;}
+  if(!valid){document.getElementById('res').innerHTML='<p style="color:var(--error);">请填写有效参数：面积与需求为非负数，养分含量和利用率须在 0–100%（不含 0），单价不得为负。</p>';return;}
   var pSel=document.getElementById('pFert');
   var dapN=parseFloat(pSel.options[pSel.selectedIndex].getAttribute('data-n'))||0;
   var pFertKg=(pPct>0&&pEff>0)?(pNeed/(pPct*pEff))*area:0;
   var dapNCredit=pFertKg*dapN/100; // DAP 携入的纯氮（kg）
-  var nFertKg=(nPct>0&&nEff>0)?(Math.max(0,nNeed*area-dapNCredit)/(nPct*nEff)):0;
+  var dapNEffective=dapNCredit*nEff; // 按同一氮利用率折算的有效氮
+  var nFertKg=(nPct>0&&nEff>0)?(Math.max(0,nNeed*area-dapNEffective)/(nPct*nEff)):0;
   var kFertKg=(kPct>0&&kEff>0)?(kNeed/(kPct*kEff))*area:0;
   var total=nFertKg+pFertKg+kFertKg;
-  var cost=price>0?total*price:0;
+  var cost=price===null?null:total*price;
   var npkRatio='-';
   if(nNeed>0||pNeed>0||kNeed>0){npkRatio=npkRatioOf(nNeed,pNeed,kNeed);}
   const __g2='<div class="data-grid">'+
@@ -229,9 +232,9 @@ function calc(){
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+npkRatio+'</div><div class="label">目标 N:P₂O₅:K₂O 比例</div></div>'+
-    '<div class="data-card"><div class="num">'+(cost>0?cost.toFixed(2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"):'—')+'</div><div class="label">估算成本</div></div>'+
+    '<div class="data-card"><div class="num">'+(cost===null?'未填写':cost.toFixed(2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"))+'</div><div class="label">估算成本</div></div>'+
     '<div class="data-card"><div class="num">'+(area>0?(total/area).toFixed(2):'—')+'</div><div class="label">单位面积施肥量（kg/ha）</div></div>'+
-    (dapNCredit>0?'<div class="data-card"><div class="num">'+dapNCredit.toFixed(2)+'</div><div class="label">DAP 携入氮（kg，已抵扣）</div></div>':'')+
+    (dapNCredit>0?'<div class="data-card"><div class="num">'+dapNEffective.toFixed(2)+'</div><div class="label">DAP 有效氮（kg，已按 '+Math.round(nEff*100)+'% 利用率抵扣）</div></div>':'')+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory();
 }
@@ -241,7 +244,9 @@ function npkRatioOf(n,p,k){
   var d=Math.max(decimals(n),decimals(p),decimals(k));
   var m=Math.pow(10,d);
   var ai=Math.round(n*m),bi=Math.round(p*m),ci=Math.round(k*m);
-  var g=gcd(gcd(ai,bi),ci);
+  var vals=[ai,bi,ci].filter(function(v){return v>0;});
+  if(!vals.length)return '0:0:0';
+  var g=vals.reduce(function(a,b){return gcd(a,b);});
   return (ai/g)+':'+(bi/g)+':'+(ci/g);
 }
 function copyRes(){
@@ -267,11 +272,18 @@ function resetAll(){
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}}
 function saveHistory(){
+  if(suppressHistory)return;
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={n:getNum('nNeed'),p:getNum('pNeed'),k:getNum('kNeed'),area:getNum('area'),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={n:getNum('nNeed'),p:getNum('pNeed'),k:getNum('kNeed'),area:getNum('area'),
+      nFert:document.getElementById('nFert').value,nPct:document.getElementById('nPct').value,
+      pFert:document.getElementById('pFert').value,pPct:document.getElementById('pPct').value,
+      kFert:document.getElementById('kFert').value,kPct:document.getElementById('kPct').value,
+      nEff:document.getElementById('nEff').value,pEff:document.getElementById('pEff').value,kEff:document.getElementById('kEff').value,
+      price:document.getElementById('price').value,
+      time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -286,7 +298,7 @@ function renderHistory(){
     if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
     var html='<div class="history-list">';
     list.forEach(function(h){
-      html+='<div class="history-item" onclick="restoreHistory('+h.n+','+h.p+','+h.k+','+h.area+')">'+
+      html+='<div class="history-item" onclick="restoreHistory('+list.indexOf(h)+')">'+
         '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">N='+h.n+' P='+h.p+' K='+h.k+' 面积='+h.area+'ha</div></div>'+
         '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
     });
@@ -294,13 +306,23 @@ function renderHistory(){
     const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
 }
-function restoreHistory(n,p,k,area){
-  document.getElementById('nNeed').value=n;
-  document.getElementById('pNeed').value=p;
-  document.getElementById('kNeed').value=k;
-  document.getElementById('area').value=area;
-  calc();
-  ToolBox.showToast(i18nText('toast.history_restored'),'info');
+var suppressHistory=false;
+function restoreHistory(i){
+  var list;try{list=JSON.parse(localStorage.getItem(historyKey())||'[]');}catch(e){return;}
+  var h=list[i];if(!h)return;
+  document.getElementById('nNeed').value=h.n;
+  document.getElementById('pNeed').value=h.p;
+  document.getElementById('kNeed').value=h.k;
+  document.getElementById('area').value=h.area;
+  if(h.nFert!==undefined){
+    document.getElementById('nFert').value=h.nFert;updatePct('nFert','nPct');document.getElementById('nPct').value=h.nPct;
+    document.getElementById('pFert').value=h.pFert;updatePct('pFert','pPct');document.getElementById('pPct').value=h.pPct;
+    document.getElementById('kFert').value=h.kFert;updatePct('kFert','kPct');document.getElementById('kPct').value=h.kPct;
+    document.getElementById('nEff').value=h.nEff;document.getElementById('pEff').value=h.pEff;document.getElementById('kEff').value=h.kEff;
+    document.getElementById('price').value=h.price;
+  }
+  suppressHistory=true;calc();suppressHistory=false;
+  ToolBox.showToast(h.nFert!==undefined?i18nText('toast.history_restored'):'旧记录缺少肥料/利用率信息，已只恢复需求与面积','info');
 }
 function clearHistory(){
   try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText('toast.history_cleared'),'info');}catch(e){}

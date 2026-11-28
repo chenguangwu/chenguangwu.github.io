@@ -262,7 +262,7 @@ function __tbInputGuardCore(_ids,_labels){
     return __msg;
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"yield": "yield"};
+  var __D={};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -303,6 +303,7 @@ function switchTab(t){document.querySelectorAll('.tab-btn').forEach(function(b,i
 function initCrops(){var h='';CROPS.forEach(function(c,i){h+='<option value="'+i+'">'+c.name+'</option>';});const __g1=h;$('crop').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));const __g2=CROPS.map(function(c){return '<tr><td>'+c.name+'</td><td>'+c.period+'</td><td>'+c.manual+'</td><td>'+c.machine+'</td><td>'+c.sign+'</td></tr>';}).join('');$('cropTable').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));$('crop').value=0;applyCrop();}
 function applyCrop(){var i=parseInt($('crop').value);var c=CROPS[i];$('yield').value=c.yield;calc();}
 function calc(){
+  $('chartWrap').style.display='none';
   var en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/[?&]lang=en/i.test(location.search);
 var __numReq=['area','yield','days','hours','laborCost','machineCost'];
 if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Enter the required inputs before calculating.':'⚠ 请填写必要的输入参数后再计算')+'</p>';return;}
@@ -310,16 +311,16 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var __ig=__tbInputGuard(['area', 'yield', 'days', 'hours', 'laborCost', 'machineCost'],en?["Area (mu)", "Expected yield (kg/mu)", "Planned days", "Working hours per day", "Labor rate (CNY/day)", "Machine cost (CNY/mu)"]:["种植面积(亩)", "预计单产(kg/亩)", "计划天数", "每天工作小时", "人工单价(元/天)", "机械作业费(元/亩)"]);if(__ig){const __g3=__ig;ToolBox.setResult("result",(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—')));return;}
 var ci=parseInt($('crop').value);var c=CROPS[ci];
 var area=parseFloat($('area').value)||0,y=parseFloat($('yield').value)||0;
-var days=parseFloat($('days').value)||1,hours=parseFloat($('hours').value)||8;
-var method=$('method').value;var laborCost=parseFloat($('laborCost').value)||150;
-var machineCost=parseFloat($('machineCost').value)||80;
+var days=Number($('days').value),hours=Number($('hours').value);
+var method=$('method').value;var laborCost=Number($('laborCost').value),machineCost=Number($('machineCost').value);
+if(![area,y,days,hours,laborCost,machineCost].every(isFinite)||area<=0||y<0||days<1||days>30||hours<4||hours>12||laborCost<0||machineCost<0){$('result').innerHTML='<p style="text-align:center;color:var(--danger);">'+(en?'Area must be >0, yield >=0, days 1-30, hours 4-12, rates >=0.':'面积须大于 0，单产不得为负，计划天数 1–30，每天工时 4–12，人工/机械单价不得为负')+'</p>';return;}
 if(area<=0){$('result').innerHTML='<p style="text-align:center;color:var(--text-muted);">'+(en?'Enter an area.':'请输入面积')+'</p>';$('chartWrap').style.display='none';return;}
 var totalYield=area*y/1000;var dailyArea=area/days;
 var workers=0,neededMachine=0,cost=0,costBreakdown={};
 if(method==='manual'){var dailyPerWorker=c.manual*hours/8;workers=Math.ceil(dailyArea/dailyPerWorker);cost=workers*days*laborCost;costBreakdown={labor:cost};}
 else if(method==='combine'){neededMachine=Math.ceil(dailyArea/(c.machine*hours));cost=area*machineCost;costBreakdown={machine:cost};}
 else{var mArea=dailyArea*0.7;var manualArea=dailyArea*0.3;neededMachine=Math.ceil(mArea/(c.machine*hours));var dailyPerWorker=c.manual*hours/8;workers=Math.ceil(manualArea/dailyPerWorker);var mCost=area*machineCost*0.7;var lCost=workers*days*laborCost;cost=mCost+lCost;costBreakdown={machine:mCost,labor:lCost};}
-var costPerMu=cost/area;var costPerKg=cost/(totalYield*1000);
+var costPerMu=cost/area;var costPerKg=totalYield>0?cost/(totalYield*1000):null;
 var cropName=en?(c.enName||c.name):c.name;
 var html;
 if(en){
@@ -332,7 +333,7 @@ if(en){
  '<div class="ref-card" style="margin-top:12px;"><h4>💰 Cost estimate</h4>'+
  '<p>• Total harvest cost: <strong style="color:var(--primary);font-size:18px;">'+cost.toFixed(0)+'</strong> CNY</p>'+
  '<p>• Cost per mu: <strong>'+costPerMu.toFixed(1)+'</strong> CNY/mu</p>'+
- '<p>• Cost per kg: <strong>'+costPerKg.toFixed(3)+'</strong> CNY/kg</p>'+
+ '<p>• Cost per kg: <strong>'+(costPerKg===null?'n/a (yield is 0)':costPerKg.toFixed(3))+'</strong> CNY/kg</p>'+
  (method==='semi'?'<p style="font-size:12px;color:var(--text-muted);">(machine '+costBreakdown.machine.toFixed(0)+' CNY + labor '+costBreakdown.labor.toFixed(0)+' CNY)</p>':'')+
  '</div>'+
  '<div class="tip-box tip-info" style="margin-top:12px;"><strong>📅 Harvest window</strong>: '+(c.enPeriod||c.period)+', best indicator: '+(c.enSign||c.sign)+', safe moisture: '+c.moisture+'</div>';
@@ -346,7 +347,7 @@ if(en){
  '<div class="ref-card" style="margin-top:12px;"><h4>💰 成本估算</h4>'+
  '<p>• 总收获成本：<strong style="color:var(--primary);font-size:18px;">'+cost.toFixed(0)+'</strong> 元</p>'+
  '<p>• 亩均成本：<strong>'+costPerMu.toFixed(1)+'</strong> 元/亩</p>'+
- '<p>• 公斤成本：<strong>'+costPerKg.toFixed(3)+'</strong> 元/kg</p>'+
+ '<p>• 公斤成本：<strong>'+(costPerKg===null?'单产为 0，无法计算':costPerKg.toFixed(3))+'</strong> 元/kg</p>'+
  (method==='semi'?'<p style="font-size:12px;color:var(--text-muted);">(机械:'+costBreakdown.machine.toFixed(0)+'元 + 人工:'+costBreakdown.labor.toFixed(0)+'元)</p>':'')+
  '</div>'+
  '<div class="tip-box tip-info" style="margin-top:12px;"><strong>📅 收获期</strong>: '+c.period+'，最佳标志：'+c.sign+'，安全水分:'+c.moisture+'</div>';
@@ -434,7 +435,7 @@ document.addEventListener('DOMContentLoaded',function(){
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p data-zh="安排收获期、劳动力需求、机械效率与进度，辅助规模化采收的人机调度与工期管控。按各地块成熟度（GDD/含水率）与机械资源排程收获顺序。">安排收获期、劳动力需求、机械效率与进度，辅助规模化采收的人机调度与工期管控。按各地块成熟度（GDD/含水率）与机械资源排程收获顺序。</p>
+    <p data-zh="安排收获期、劳动力需求、机械效率与进度，辅助规模化采收的人机调度与工期管控。按单作物面积、计划工期、人工与机械资源估算劳动力和成本，不进行多地块成熟度或天气排程。">安排收获期、劳动力需求、机械效率与进度，辅助规模化采收的人机调度与工期管控。按单作物面积、计划工期、人工与机械资源估算劳动力和成本，不进行多地块成熟度或天气排程。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
       <li>支持多种农业参数</li>
@@ -474,7 +475,8 @@ document.addEventListener('DOMContentLoaded',function(){
       }
     }
   ]
-}</script>
+}
+</script>
 <script>
 var __harvest_planner_last=0,__harvest_planner_skip=false;
 function __harvest_plannerSnap(){
