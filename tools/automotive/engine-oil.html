@@ -282,8 +282,9 @@ function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 var VISC=[{w:'0W',ccs:-35},{w:'5W',ccs:-30},{w:'10W',ccs:-25},{w:'15W',ccs:-20},{w:'20W',ccs:-15}];
 function pickW(t){
-  for(var i=0;i<VISC.length;i++){ if(t<=VISC[i].ccs) return VISC[i]; }
-  return {w:'20W',ccs:-15};
+  // 从最宽松的 20W 向最耐寒的 0W 回退：取「最低气温 ≥ CCS 温度」中最宽松的一档
+  for(var i=VISC.length-1;i>=0;i--){ if(t>=VISC[i].ccs) return VISC[i]; }
+  return null;
 }
 function calc(){
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
@@ -295,6 +296,10 @@ function calc(){
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var v=pickW(tmin);
+  if(!v){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">最低气温低于 0W 的 CCS 下限（−35℃），SAE J300 常规冬季等级无法覆盖，请采用预热/保温措施并咨询厂家</div>';
+    G.innerHTML='';F.innerHTML='';A.innerHTML='<div class="tip-bad">⛔ '+fmtLocal(tmin,0)+'℃ 低于 0W 的 −35℃ CCS 泵送下限，不能直接推荐 0W 当作已覆盖。</div>';return;
+  }
   var hot=30;
   if(tmax<30 && age<6 && burn==='no' && sev==='normal'){ hot=20; }
   if(tmax>=35 || age>=8 || burn==='yes' || sev==='heavy'){ hot=40; }
@@ -308,7 +313,7 @@ function calc(){
     '<div class="dist-card"><div class="v">'+(lowAsh?'需要':'不需要')+'</div><div class="l">低灰分要求</div></div>'+
     '<div class="dist-card"><div class="v">'+sae+'</div><div class="l">推荐黏度等级</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   const __g7='<div class="fb-title">选型规则</div>'+
-    '<div class="fb-row">低温等级：当地最低气温 ≤ 该等级 CCS 温度（0W −35℃ / 5W −30℃ / 10W −25℃ / 15W −20℃ / 20W −15℃）</div>'+
+    '<div class="fb-row">低温等级：当地最低气温 ≥ 该等级 CCS 温度（0W −35℃ / 5W −30℃ / 10W −25℃ / 15W −20℃ / 20W −15℃），取满足条件中最宽松的一档</div>'+
     '<div class="fb-row">高温黏度：新车温和气候 20~30；高温、老车、高负荷或已见机油消耗 40~50</div>'+
     '<div class="fb-row">认证规格：自然吸气 API SP；涡轮增压加厂家认证；带 GPF/DPF 须 ACEA C 系列低灰分</div>'+
     '<div class="fb-row">本次判定：最低气温 '+fmtLocal(tmin,0)+'℃ → '+v.w+'；最高气温 '+fmtLocal(tmax,0)+'℃、车龄 '+fmtLocal(age,0)+' 年 → '+hot+'</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));

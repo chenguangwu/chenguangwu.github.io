@@ -170,10 +170,11 @@
     <div class="input-row">
       <div><div data-tb="preset" data-tb-presets='[{"label":"发车间隔(分钟)10·上一班离站时刻09:05·当前时刻0…","labelEn":"interval=10 · last=09:05 · now=09:12 · …","values":{"interval":"10","last":"09:05","now":"09:12","ride":"0","err":"2","iv2":"15","last2":"09:02","line":"1"}}]'></div>
 <label for="interval">发车间隔 (分钟)</label><input type="number" id="interval" value="10" oninput="calc()" min="1" step="1" placeholder="如 10"></div>
-      <div><label for="last">上一班离站时刻</label><input type="time" id="last" value="09:05" oninput="calc()"></div>
+      <div><label for="last">上一班在本站离站时刻</label><input type="time" id="last" value="09:05" oninput="calc()"></div>
     </div>
     <div class="input-row">
       <div><label for="now">当前时刻</label><input type="time" id="now" value="09:12" oninput="calc()"></div>
+      <div><label for="startWait">开始候车时刻 (可选)</label><input type="time" id="startWait" value="" oninput="calc()"></div>
       <div><label for="ride">起点到本站行驶时间 (分钟)</label><input type="number" id="ride" value="0" oninput="calc()" min="0" step="1" placeholder="如 0"></div>
     </div>
     <div class="input-row">
@@ -418,17 +419,28 @@ function nextArrival(last, iv, now, ride){
   return n+ride;
 }
 function calc(){
-    var __ig=__tbInputGuard(['interval', 'last', 'now', 'ride', 'err', 'iv2', 'last2'],["发车间隔 (分钟)", "上一班离站时刻", "当前时刻", "起点到本站行驶时间 (分钟)", "平均误差 (±分钟)", "对比线路发车间隔 (分钟)", "对比线路上一班离站"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+    var __ig=__tbInputGuard(['interval', 'last', 'now', 'ride', 'err', 'iv2', 'last2'],["发车间隔 (分钟)", "上一班在本站离站时刻", "当前时刻", "起点到本站行驶时间 (分钟)", "平均误差 (±分钟)", "对比线路发车间隔 (分钟)", "对比线路上一班离站"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));['distGrid','formulaBox','adviceBox','bus_arrival_estimatorTable','bus_arrival_estimatorChart','bus_arrival_estimatorDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});return;}
 var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var iv=val('interval'), last=toMin(str('last')), nowRaw=toMin(str('now'));
   var ride=val('ride'), err=val('err');
   var iv2=val('iv2'), last2=toMin(str('last2'));
   var lineN=str('line');
+  var startRaw=str('startWait');
+  var startMin=startRaw?toMin(startRaw):null;
+  if(startRaw&&(!Number.isFinite(startMin)||startMin<0||startMin>=1440)){
+    R.innerHTML='<p style="color:var(--danger)">⚠ 开始候车时刻格式无效，请使用 HH:MM 或留空</p>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
 
   var now=normNow(last, nowRaw), now2=normNow(last2, nowRaw);
   var arr=nextArrival(last,iv,now,ride);
   var wait=now-last, togo=arr-now;
+  var waitActual=null;
+  if(startMin!==null){
+    var delta=nowRaw-startMin;
+    if(delta<0) delta+=1440; // 开始候车晚于当前时刻 ⇒ 视为前一日，跨日按同一时间轴
+    waitActual=delta;
+  }
   var wLo=arr-err, wHi=arr+err;
   var arr2=nextArrival(last2,iv2,now2,ride);
 
@@ -437,7 +449,8 @@ var R=document.getElementById('result'),G=document.getElementById('distGrid'),
 
   const __g2='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">下一班到达</div><div class="result-value">'+fmtT(arr)+'</div></div>'
-    +'<div class="result-item"><div class="result-label">已等待</div><div class="result-value">'+fmtLocal(wait,0)+' 分钟</div></div>'
+    +'<div class="result-item"><div class="result-label">距上一班本站离站</div><div class="result-value">'+fmtLocal(wait,0)+' 分钟</div></div>'
+    +(waitActual!==null?'<div class="result-item"><div class="result-label">个人已候车</div><div class="result-value">'+fmtLocal(waitActual,0)+' 分钟</div></div>':'')
     +'<div class="result-item"><div class="result-label">还需等待</div><div class="result-value">'+fmtLocal(togo,0)+' 分钟</div></div>'
     +'<div class="result-item"><div class="result-label">到达窗口</div><div class="result-value">'+fmtT(wLo)+' ~ '+fmtT(wHi)+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -457,10 +470,11 @@ var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       +'<td style="padding:5px 8px;">'+fmtLocal(arr+i*iv-now,0)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtT(arr+i*iv-err)+' ~ '+fmtT(arr+i*iv+err)+'</td></tr>';
   }
-  const __g4='<div class="formula-title">📐 估算口径</div> <div class="formula-eq">预计到达区间 = 预报到达时刻 ± 预报误差；已等待时长 = 当前时刻 − 最近更新时刻；剩余等待 = 到达时刻 − 当前时刻</div>'
+  const __g4='<div class="formula-title">📐 估算口径</div> <div class="formula-eq">预计到达区间 = 预报到达时刻 ± 预报误差；距所填离站 = 当前时刻 − 上一班在本站离站时刻（站台参考，不等于个人候车）；个人候车 = 当前时刻 − 可选开始候车时刻（跨日按同一轴）；剩余等待 = 到达时刻 − 当前时刻</div>'
     +'<div class="formula-line">下一班到站 = 上一班离站时刻 + n × 发车间隔 + 起点到本站行驶时间（取首个到站时刻晚于当前者）</div>'
     +'<div class="formula-line">当前时刻早于上一班离站时刻时按跨零点次日归一，等待时长不会出现负值</div>'
-    +'<div class="formula-line">已等待 = 当前时刻 − 上一班离站时刻；还需等待 = 预计到站 − 当前时刻</div>'
+    +'<div class="formula-line">距上一班本站离站 = 当前时刻 − 所填上一班离站时刻；还需等待 = 预计到站 − 当前时刻</div>'
+    +'<div class="formula-line">个人已候车 = 当前时刻 − 开始候车时刻（可选；开始晚于当前按前一日跨日处理）</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
     +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">班次</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">到达时刻</th>'
@@ -469,7 +483,8 @@ var R=document.getElementById('result'),G=document.getElementById('distGrid'),
     +rows+'</table>';F.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  ad+='<div class="tip-info">🚌 本线路下一班约 '+fmtT(arr)+' 到达，已等待 '+fmtLocal(wait,0)+' 分钟，还需约 '+fmtLocal(togo,0)+' 分钟；建议预留 '+fmtT(wLo)+'~'+fmtT(wHi)+' 的到达窗口。</div>';
+  ad+='<div class="tip-info">🚌 本线路下一班约 '+fmtT(arr)+' 到达，距上一班在本站离站 '+fmtLocal(wait,0)+' 分钟（站台参考，不等于个人候车），还需约 '+fmtLocal(togo,0)+' 分钟；建议预留 '+fmtT(wLo)+'~'+fmtT(wHi)+' 的到达窗口。</div>';
+  ad+=(waitActual!==null?'<div class="tip-info">🕒 从填写的开始候车时刻起，个人已候车 '+fmtLocal(waitActual,0)+' 分钟。</div>':'<div class="tip-info">ℹ️ 未填写开始候车时刻，因此不计算个人已候车时长；上方“距上一班本站离站”只是站台参考。</div>');
   if(arr2&&arr2<arr) ad+='<div class="tip-warn">⚠️ 对比线路预计 '+fmtT(arr2)+' 到达，比本线路早 '+fmtLocal(arr-arr2,0)+' 分钟，赶时间可考虑改乘。</div>';
   if(togo<=err) ad+='<div class="tip-warn">⚠️ 剩余等待已小于平均误差，建议立即到站等候，避免错过班次。</div>';
   const __g5=ad;A.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));

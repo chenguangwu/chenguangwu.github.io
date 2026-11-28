@@ -118,7 +118,7 @@
       <div class="formula-eq">下次更换里程 = 基准里程 + 厂建议间隔（基准取上次更换里程，上次未填（0）时按 0 起算；间隔按所选车型查建议表，链条车型且间隔为 0 时走免维护分支，仅提示不做里程计算）。校验：各里程输入按非负处理（max(0, 值)）。</div>
       <div class="formula-eq">剩余里程 = max(0, 下次更换里程 − 当前里程)，负值截 0 表示已超期。校验：当前里程与上次更换里程均按非负处理。判据：剩余里程 ≤0 判「已超期，立即更换」并提示已超 当前里程−下次更换里程 km。</div>
       <div class="formula-eq">使用进度 = (当前里程 − 基准里程) ÷ 厂建议间隔 × 100%，封顶 100%（基准里程与下次更换同口径，上次未填按 0）。校验：无强校验，里程非负截 0。判据：剩余里程 ≤ 间隔×10% 判「即将到期」（警告色），其余为「状态正常」。</div>
-      <div class="formula-eq">日均里程 = 年均里程 ÷ 365（年均里程缺省按 15000，输入强制至少 1，按 max(1, 值) 兜底防除零）。校验：无强校验，非数按缺省值。判据：日均里程越大同样剩余里程折算的剩余天数越短，仅作时间余量换算。</div>
+      <div class="formula-eq">日均里程 = 年均里程 ÷ 365；年均里程为空时提示填写，0 为合法输入但不再按里程推算日期，预计剩余天数显示「—」并提示按年限周期复核。判据：日均里程越大同样剩余里程折算的剩余天数越短，仅作时间余量换算。</div>
       <div class="formula-eq">剩余天数 = 剩余里程 &gt;0 时按 round(剩余里程 ÷ 日均里程) 取整，剩余里程为 0（已超期）时直接记 0。校验：日均里程按 ≥1 兜底防除零。判据：剩余天数与剩余里程、进度条同源联动展示保养时间余量。</div>
       <div class="formula-desc">说明：正时链条（厂建议间隔 = 0）设计免维护，仅定期检查张紧器与导板；正时皮带按"里程或年限先到"更换，断裂会顶气门导致发动机大修。</div>
     </div>
@@ -128,11 +128,11 @@
 <label for="modelSel">选择车型</label>
         <select id="modelSel" onchange="onModelChange()"></select>
       </div>
-      <div style="flex:1;"><label for="curKm">当前里程 (km)</label><input type="number" id="curKm" value="85000" min="0" placeholder="如 85000"></div>
+      <div style="flex:1;"><label for="curKm">当前里程 (km)</label><input type="number" id="curKm" value="85000" min="0" oninput="calc()" placeholder="如 85000"></div>
     </div>
     <div class="input-row">
-      <div style="flex:1;"><label for="lastKm">上次更换里程 (km)</label><input type="number" id="lastKm" value="0" min="0" placeholder="未更换填0"></div>
-      <div style="flex:1;"><label for="yearKm">年均里程 (km)</label><input type="number" id="yearKm" value="15000" min="0" placeholder="如 15000"></div>
+      <div style="flex:1;"><label for="lastKm">上次更换里程 (km)</label><input type="number" id="lastKm" value="0" min="0" oninput="calc()" placeholder="未更换填0"></div>
+      <div style="flex:1;"><label for="yearKm">年均里程 (km)</label><input type="number" id="yearKm" value="15000" min="0" oninput="calc()" placeholder="如 15000"></div>
       <div style="flex:1;"><label for="customInt">自定义更换周期 (km)</label><input type="number" id="customInt" value="80000" min="1000" step="1000" oninput="calc()" disabled placeholder="如 80000" data-i18n-ph="tool.ph.example_80000"></div>
     </div>
     <div class="toolbar">
@@ -309,7 +309,8 @@ function calc(){
   const m=getModel();
   const curKm=Math.max(0,+document.getElementById('curKm').value||0);
   const lastKm=Math.max(0,+document.getElementById('lastKm').value||0);
-  const yearKm=Math.max(1,+document.getElementById('yearKm').value||15000);
+  const yearRaw=String(document.getElementById('yearKm').value||'').trim();
+  const yearKm=yearRaw===''?NaN:Number(yearRaw);
   const custInt=Math.max(1000,parseInt((document.getElementById('customInt')||{}).value||'80000',10)||80000);
   const interval=(m.id==='custom')?custInt:m.interval;
   const isChain=m.type==='chain' && interval===0;
@@ -318,13 +319,17 @@ function calc(){
     document.getElementById('resultArea').innerHTML='<p style="color:var(--danger)">⚠ 请填写当前里程与上次更换里程</p>';
     return;
   }
+  if(!isChain){
+    if(yearRaw===''){document.getElementById('resultArea').innerHTML='<p style="color:var(--danger)">⚠ 请填写年均里程，用于把剩余里程折算为预计天数</p>';return;}
+    if(!Number.isFinite(yearKm)||yearKm<0){document.getElementById('resultArea').innerHTML='<p style="color:var(--danger)">⚠ 年均里程须为大于或等于 0 的数值；0 表示不按里程预测日期</p>';return;}
+  }
 
   let html=`<div class="card"><h2>📊 ${ToolBox.escHtml(m.name)} 计算结果</h2>`;
   html+=`<div class="stat-grid">
     <div class="stat-card"><div class="val">${ToolBox.formatNumber(curKm)}</div><div class="lbl">当前里程(km)</div></div>
     <div class="stat-card"><div class="val">${ToolBox.formatNumber(interval)}</div><div class="lbl">建议间隔(km)</div></div>
     <div class="stat-card"><div class="val">${ToolBox.formatNumber(lastKm)}</div><div class="lbl">上次更换里程</div></div>
-    <div class="stat-card"><div class="val">${ToolBox.formatNumber(yearKm)}</div><div class="lbl">年均里程</div></div>
+    <div class="stat-card"><div class="val">${Number.isFinite(yearKm)?ToolBox.formatNumber(yearKm):'—'}</div><div class="lbl">年均里程</div></div>
   </div>`;
 
   if(isChain){
@@ -342,8 +347,8 @@ function calc(){
     const nextDue=baseFrom+interval;
     const remain=Math.max(0,nextDue-curKm);
     const usedPct=interval>0?Math.min((curKm-baseFrom)/interval*100,100):0;
-    const dailyKm=yearKm/365;
-    const days=remain>0?Math.round(remain/dailyKm):0;
+    const dailyKm=yearKm>0?yearKm/365:0;
+    const days=(yearKm>0&&remain>0)?Math.round(remain/dailyKm):null;
     let status,statusClass,statusText,color;
     if(remain<=0){status='due';statusClass='grade-fail';statusText='已超期，立即更换';color='var(--danger)';}
     else if(remain<=interval*0.1){status='soon';statusClass='grade-pass';statusText='即将到期';color='var(--warning)';}
@@ -351,18 +356,19 @@ function calc(){
 
     html+=`<div class="stat-grid">
       <div class="stat-card"><div class="val" style="color:${color}">${ToolBox.formatNumber(remain)}</div><div class="lbl">剩余里程(km)</div></div>
-      <div class="stat-card"><div class="val">${ToolBox.formatNumber(days)}</div><div class="lbl">预计剩余天数</div></div>
+      <div class="stat-card"><div class="val">${days===null?'—':ToolBox.formatNumber(days)}</div><div class="lbl">预计剩余天数</div></div>
       <div class="stat-card"><div class="val">${ToolBox.formatNumber(nextDue)}</div><div class="lbl">建议下次更换里程</div></div>
     </div>`;
     html+=`<div style="margin:8px 0 4px;font-size:13px;color:var(--text-light);">使用进度：${Math.round(usedPct)}%</div>`;
     html+=`<div class="progress-bar"><div class="progress-fill" style="width:${usedPct}%;background:${color};"></div></div>`;
     html+=`<div style="text-align:center;margin:12px 0;"><span class="grade-tag ${statusClass}">${statusText}</span></div>`;
+    if(yearKm===0){html+=`<div class="tip-box tip-info">ℹ️ 年均里程为 0，无法按里程推算预计到期日期；请按厂家年限周期单独复核，勿把“剩余天数为—”当作未到期。</div>`;}
     if(status==='due'){
       html+=`<div class="tip-box tip-error">🚨 正时皮带已超期 ${ToolBox.formatNumber(curKm-nextDue)}km！皮带断裂会导致气门顶弯、发动机大修，请立即更换！</div>`;
     }else if(status==='soon'){
       html+=`<div class="tip-box tip-warn">⚠️ 正时皮带即将到期，建议尽快预约更换。建议同时更换张紧轮、水泵。</div>`;
     }else{
-      html+=`<div class="tip-box tip-success">✅ 皮带状态正常，预计还有 ${days} 天 / ${ToolBox.formatNumber(remain)}km 需更换。</div>`;
+      html+=`<div class="tip-box tip-success">✅ 皮带状态正常，预计还可行驶 ${ToolBox.formatNumber(remain)}km${days===null?'；未按里程预测日期':`（约 ${days} 天）`}，请同时按厂家年限周期复核。</div>`;
     }
     html+=`<div class="tip-box tip-info" style="margin-top:8px;">
       <strong>${m.note}</strong><br>建议更换时一并检查：张紧轮、惰轮、水泵、前油封。整套更换更稳妥。
@@ -381,8 +387,9 @@ function __cbRenderCompare(){
   if(!box)return;
   var curKm=Math.max(0,+document.getElementById('curKm').value||0);
   var lastKm=Math.max(0,+document.getElementById('lastKm').value||0);
-  var yearKm=Math.max(1,+document.getElementById('yearKm').value||15000);
-  var dailyKm=yearKm/365;
+  var yearRaw=String(document.getElementById('yearKm').value||'').trim();
+  var yearKm=yearRaw===''?NaN:Number(yearRaw);
+  var dailyKm=(Number.isFinite(yearKm)&&yearKm>0)?yearKm/365:0;
   var selId=document.getElementById('modelSel').value;
   var TYPE_EN={belt:'Timing belt',chain:'Timing chain'};
   var rows=[];
@@ -398,7 +405,7 @@ function __cbRenderCompare(){
       var remain=Math.max(0,nextDue-curKm);
       nextTxt=ToolBox.formatNumber(nextDue)+' km';
       remainTxt=ToolBox.formatNumber(remain)+' km';
-      daysTxt=remain>0?Math.round(remain/dailyKm)+(en?' days':' 天'):'0';
+      daysTxt=remain>0?(dailyKm>0?Math.round(remain/dailyKm)+(en?' days':' 天'):'—'):'0';
       if(remain<=0)statusTxt=en?'Overdue':'已超期';
       else if(remain<=iv*0.1)statusTxt=en?'Due soon':'即将到期';
       else statusTxt=en?'OK':'正常';
@@ -525,12 +532,12 @@ function cbExportCsv(){
   addRow(L.interval, c.interval>0?c.interval:'Maintenance-free');
   addRow(L.cur, c.curKm);
   addRow(L.last, c.lastKm);
-  addRow(L.year, c.yearKm);
+  addRow(L.year, Number.isFinite(c.yearKm)?c.yearKm:'—');
   if(!(c.type==='chain'&&c.interval===0)){
     var nextDue=(c.lastKm||0)+c.interval;
     var remain=Math.max(0,nextDue-c.curKm);
     var daily=c.yearKm/365;
-    var days=remain>0?Math.round(remain/daily):0;
+    var days=(c.yearKm>0&&remain>0)?Math.round(remain/daily):'—';
     addRow(L.next, nextDue);
     addRow(L.remain, remain);
     addRow(L.days, days);

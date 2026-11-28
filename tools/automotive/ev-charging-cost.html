@@ -220,7 +220,7 @@ function calcTool(){
   const need=['battery','socStart','socEnd','eff','rate','charger','consumption','fuelPrice','fuelUse'];
   if(need.some(id=>raw(id)==='')){placeholder(en?'Fill in battery capacity, SOC window, efficiency, tariff, charger power, consumption and petrol comparison values.':'请填写电池容量、SOC 区间、充电效率、电价、充电功率、百公里电耗与油费对比参数。');return;}
   const battery=num('battery'),socStart=num('socStart'),socEnd=num('socEnd'),eff=num('eff'),rate=num('rate'),charger=num('charger'),cons=num('consumption'),fp=num('fuelPrice'),fu=num('fuelUse');
-  const annualRaw=raw('annualKm'); const annual=annualRaw===''?0:num('annualKm');
+  const annualRaw=raw('annualKm'); const annualKnown=annualRaw!==''; const annual=annualKnown?num('annualKm'):0;
   if(!(battery>0)||!(socStart>=0&&socStart<=100)||!(socEnd>socStart&&socEnd<=100)||!(eff>0&&eff<=100)||!(rate>=0)||!(charger>0)||!(cons>0)||!(fp>=0)||!(fu>=0)||!(annual>=0)){placeholder(en?'Battery must be >0; SOC must be 0–100% with target above start; efficiency 1–100%; tariff, petrol price and annual distance cannot be negative; charger power and consumption must be >0.':'电池容量须大于 0；SOC 须在 0–100% 且目标高于起始；效率须在 1–100%；电价、油价与年里程不能为负；充电功率与百公里电耗须大于 0。');return;}
   const batteryEnergy=battery*(socEnd-socStart)/100;
   const gridEnergy=batteryEnergy/(eff/100);
@@ -244,10 +244,10 @@ function calcTool(){
     ['¥'+cost100.toFixed(2),en?'EV cost per 100 km':'电动车百公里电费'],
     ['¥'+fuel100.toFixed(2),en?'Petrol cost per 100 km':'燃油车百公里油费'],
     ['¥'+save100.toFixed(2),en?'Saving per 100 km':'每百公里节省'],
-    [annual>0?'¥'+annualSave.toFixed(0):'—',annual>0?(en?'Annual saving at '+annual.toLocaleString()+' km':'年行驶 '+annual.toLocaleString()+' km 节省'):(en?'Annual saving (optional)':'年行驶节省（可选）')]
+    [annualKnown?'¥'+annualSave.toFixed(0):'—',annualKnown?(en?'Annual saving at '+annual.toLocaleString()+' km':'年行驶 '+annual.toLocaleString()+' km 节省'):(en?'Annual saving (optional)':'年行驶节省（可选，填 0 则显示 ¥0）')]
   ];
   const el=document.getElementById('result');if(el)el.innerHTML=dataGrid(rows)+'<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+(en?'Charging time is a constant-power estimate; annual figures exclude maintenance, insurance and depreciation.':'充电时间为恒功率估算；年度对比不含保养、保险与折旧。')+'</p>';
-  drawChart(cost100,fuel100);saveInputs();
+  drawChart(cost100,fuel100,en);saveInputs();
 }
 function applyPreset(){const vals={battery:'60',socStart:'20',socEnd:'80',eff:'90',rate:'0.6',charger:'7',consumption:'15',fuelPrice:'8',fuelUse:'8',annualKm:'15000'};for(const k in vals){const e=document.getElementById(k);if(e)e.value=vals[k];}calcTool();}
 function resetForm(){applyPreset();}
@@ -263,11 +263,11 @@ function switchRef(kind,btn){
   var bar=btn&&btn.parentNode; if(bar){for(var i=0;i<bar.children.length;i++){if(bar.children[i].classList)bar.children[i].classList.remove('active');}}
   if(btn&&btn.classList)btn.classList.add('active');
 }
-function drawChart(ev,fuel){
+function drawChart(ev,fuel,en){
   var c=document.getElementById('costChart');if(!c||!c.getContext)return;
   var ctx=c.getContext('2d'),w=c.width,h=c.height,pad=90,base=h-42,max=Math.max(ev,fuel,1),bw=120;
   ctx.clearRect(0,0,w,h);ctx.font='14px system-ui,-apple-system,sans-serif';ctx.textBaseline='middle';
-  var bars=[['EV',ev,'#0ea5e9'],['Petrol',fuel,'#f97316']];
+  var bars=[[en?'EV':'电动车',ev,'#0ea5e9'],[en?'Petrol':'燃油车',fuel,'#f97316']];
   for(var i=0;i<bars.length;i++){
     var bh=Math.max(2,(h-80)*bars[i][1]/max),x=pad+i*(w-pad-40-bw)/1.4;
     ctx.fillStyle=bars[i][2];ctx.fillRect(x,base-bh,bw,bh);

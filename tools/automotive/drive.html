@@ -263,24 +263,35 @@ function calc(){
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var gear=val('gear'),fin=val('final'),circ=val('circ'),rpm=val('rpm');
-  var tq=parseFloat(document.getElementById('tq').value), eff=val('eff');
-  if(isNaN(gear)||isNaN(fin)||isNaN(circ)||isNaN(rpm)||gear<=0||fin<=0||circ<=0){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入有效的齿比、周长与转速</div>';
+  var tqRaw=String(document.getElementById('tq').value||'').trim();
+  var hasTq=tqRaw!=='', tq=hasTq?Number(tqRaw):NaN;
+  var effRaw=String(document.getElementById('eff').value||'').trim();
+  var eff=effRaw===''?NaN:Number(effRaw);
+  if(isNaN(gear)||isNaN(fin)||isNaN(circ)||isNaN(rpm)||gear<=0||fin<=0||circ<=0||rpm<0){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入有效的齿比、周长和非负转速</div>';
+    G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
+  if(hasTq && (!Number.isFinite(tq)||tq<0)){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">发动机扭矩须为大于或等于 0 的有效数字；留空表示不计算扭矩</div>';
+    G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
+  if(hasTq && (!Number.isFinite(eff)||eff<=0||eff>100)){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">传动效率须为 1–100%；清空、0、负数或超过 100% 均不能按 100% 计算</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var total=gear*fin;
   var vms=rpm*circ/total/60;
   var kmh=vms*3.6;
-  var wheelTq=(!isNaN(tq)&&tq>0)?tq*total*(eff>0?eff/100:1):0;
+  var wheelTq=hasTq?tq*total*eff/100:NaN;
   var ratio100=total;
   const __g5='<div class="safe-val">'+fmtLocal(kmh,1)+' km/h</div>'+
-    '<div class="safe-sub">总减速比 '+fmtLocal(total,2)+' @ '+fmtLocal(rpm,0)+' rpm'+(wheelTq>0?' · 轮端扭矩 '+fmtLocal(wheelTq,0)+' N·m':'')+'</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+    '<div class="safe-sub">总减速比 '+fmtLocal(total,2)+' @ '+fmtLocal(rpm,0)+' rpm'+(hasTq?' · 轮端扭矩 '+fmtLocal(wheelTq,0)+' N·m':'')+'</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   const __g6='<div class="dist-card"><div class="v">'+fmtLocal(total,2)+'</div><div class="l">总减速比</div></div>'+
     '<div class="dist-card"><div class="v">'+fmtLocal(kmh,1)+'</div><div class="l">车速 (km/h)</div></div>'+
     '<div class="dist-card"><div class="v">'+fmtLocal(vms,2)+'</div><div class="l">车速 (m/s)</div></div>'+
     '<div class="dist-card"><div class="v">'+fmtLocal(rpm*circ/total,0)+'</div><div class="l">轮胎转速 (rpm)</div></div>'+
-    '<div class="dist-card"><div class="v">'+(wheelTq>0?fmtLocal(wheelTq,0):'--')+'</div><div class="l">轮端扭矩 (N·m)</div></div>'+
-    '<div class="dist-card"><div class="v">'+(wheelTq>0?fmtLocal(wheelTq/(circ/2/Math.PI/1000),0):'--')+'</div><div class="l">轮端驱动力 (N)</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+    '<div class="dist-card"><div class="v">'+(hasTq?fmtLocal(wheelTq,0):'--')+'</div><div class="l">轮端扭矩 (N·m)</div></div>'+
+    '<div class="dist-card"><div class="v">'+(hasTq?fmtLocal(wheelTq/(circ/2/Math.PI/1000),0):'--')+'</div><div class="l">轮端驱动力 (N)</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   const __g7='<div class="fb-title">核心公式</div>'+
     '<div class="fb-row">总减速比 = 档位齿比 × 终传比</div>'+
     '<div class="fb-row">车速 (m/s) = 发动机转速 × 轮胎周长 ÷ 总减速比 ÷ 60</div>'+

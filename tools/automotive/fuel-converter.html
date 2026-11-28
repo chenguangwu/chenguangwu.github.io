@@ -138,7 +138,7 @@
     <h2 data-zh="⛽ 油耗换算器">⛽ Fuel Economy Converter</h2>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">油耗单位换算（以 L/100km 中转、正反向同式）：mpgUS = 235.214583 ÷ (L/100km)、mpgUK = 282.480936 ÷ (L/100km)、km/L = 100 ÷ (L/100km)，每公里耗油(L/km) = L/100km 数值 ÷ 100；任一源单位均先折 L/100km 再反出其余三种与 L/km。校验：输入非数或 ≤0 提示「请输入大于零的数值」并返回。判据：无固定分级，四单位两两互逆换算。</div>
+      <div class="formula-eq">油耗单位换算（以 L/100km 中转、正反向同式）：mpgUS = 235.214583 ÷ (L/100km)、mpgUK = 282.480936 ÷ (L/100km)、km/L = 100 ÷ (L/100km)，每公里耗油(L/km) = L/100km 数值 ÷ 100；任一源单位均先折 L/100km 再反出其余三种与 L/km。校验：空值或负数提示；0 仅对 L/100km 合法（纯电或零燃油行程），其余倒数单位显示无有限值。判据：无固定分级，四单位两两互逆换算。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="支持 L/100km / mpg(美) / mpg(英) / km/L">Convert fuel economy between L/100km, mpg (US), mpg (UK) and km/L.</p>
 
@@ -253,13 +253,13 @@
 
 <script>
 function fmt(n){
-  if(!isFinite(n) || n === 0) return '--';
+  if(!isFinite(n)) return '--';
   return parseFloat(n.toPrecision(8)).toString();
 }
 
 // 全部换算为 L/100km
 function toL100(v, unit){
-  if(v === 0) return NaN;
+  if(v === 0) return unit === 'L100' ? 0 : NaN;
   switch(unit){
     case 'L100': return v;
     case 'mpgUS': return 235.214583 / v;
@@ -270,7 +270,7 @@ function toL100(v, unit){
 }
 
 function fromL100(l, unit){
-  if(l === 0) return NaN;
+  if(l === 0) return unit === 'L100' ? 0 : Infinity;
   switch(unit){
     case 'L100': return l;
     case 'mpgUS': return 235.214583 / l;
@@ -283,10 +283,11 @@ function fromL100(l, unit){
 const names = {L100:'L/100km', mpgUS:'mpg(美)', mpgUK:'mpg(英)', kmL:'km/L'};
 
 function convert(){
-  const v = parseFloat(document.getElementById('inputVal').value);
+  const raw=String(document.getElementById('inputVal').value||'').trim();
+  const v = Number(raw);
   const from = document.getElementById('fromUnit').value;
-  if(isNaN(v) || v <= 0){
-    const __h0='<p style="color:var(--danger);">请输入大于零的数值</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h0;
+  if(raw==='' || !Number.isFinite(v) || v < 0 || (v === 0 && from !== 'L100')){
+    const __h0='<p style="color:var(--danger);">'+(raw===''?'请输入数值':'请输入大于或等于 0 的数值；0 仅适用于 L/100km（纯电或零燃油行程）')+'</p>';document.getElementById('resultBox').innerHTML=__h0;
     return;
   }
   const l = toL100(v, from);
@@ -294,7 +295,7 @@ function convert(){
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">';
   Object.keys(names).forEach(k => {
     if(k !== from){
-      html += `<p>${names[k]}：<strong>${fmt(fromL100(l, k))}</strong></p>`;
+      var cv=fromL100(l,k); html += `<p>${names[k]}：<strong>${isFinite(cv)?fmt(cv):'∞（0 L/100km 无有限倒数）'}</strong></p>`;
     }
   });
   html += `<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">`;

@@ -297,14 +297,21 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
-// NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
-var __numReq=['cca0','cca','res','temp','age','disp'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
-
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
+  function fail(msg){R.innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';G.innerHTML='';F.innerHTML='';A.innerHTML='';}
+  var __req=['cca0','cca','res','temp','age'];
+  var __empty=__req.filter(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';});
+  if(__empty.length){fail('缺少必要数据（'+__empty.length+' 项），请填写标称 CCA、实测 CCA、内阻、测试温度与车龄；不能把缺项当成故障诊断。');return;}
   var cca0=val('cca0'), cca=val('cca'), res=val('res'), temp=val('temp');
-  var tk=val('type'), age=val('age'), disp=val('disp'), eng=val('eng');
+  var tk=val('type'), age=val('age'), eng=val('eng');
+  var dispRaw=String(document.getElementById('disp').value||'').trim();
+  var disp=dispRaw===''?NaN:Number(dispRaw);
+  if(!Number.isFinite(cca0)||cca0<=0||!Number.isFinite(cca)||cca<0||!Number.isFinite(res)||res<=0||!Number.isFinite(temp)||temp<=-20||temp>60||!Number.isFinite(age)||age<0){
+    fail('标称 CCA 须大于 0，实测 CCA 须大于或等于 0，内阻须大于 0，温度须在 −20–60℃，车龄须大于或等于 0（0 为合法新车）。');
+    return;
+  }
+  if(dispRaw!==''&&(!Number.isFinite(disp)||disp<=0)){fail('排量须为大于 0 的数值；留空表示暂不估算车辆启动需求。');return;}
 
   // 内阻参考值：经验关系 R_ref(mΩ) ≈ 3500 ÷ CCA × 类型系数
   var rRef=cca0>0?(3500/cca0)/tk:0;
@@ -313,8 +320,8 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var soh=cca0>0?cca/cca0*100:0;
   var rDev=rRef>0?(r25-rRef)/rRef*100:0;
   // 需求 CCA：按排量与发动机类型经验估算
-  var need=(disp*180+120)*eng;
-  var margin=need>0?cca/need*100:0;
+  var need=(dispRaw!==''&&Number.isFinite(disp)&&disp>0)?(disp*180+120)*eng:null;
+  var margin=need!==null?cca/need*100:null;
 
   var st,cls;
   if(soh>=90&&rDev<=30){ st='健康'; cls='ok'; }
@@ -333,7 +340,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
 
   const __g2='<div class="dist-grid">'
     +'<div class="dist-card"><h4>内阻偏差</h4><p>'+(rDev>0?'+':'')+fmtLocal(rDev,1)+' %</p><p>实测 '+fmtLocal(res,2)+' mΩ @ '+fmtLocal(temp,0)+' ℃</p></div>'
-    +'<div class="dist-card"><h4>排量需求 CCA</h4><p>'+fmtLocal(need,0)+' A</p><p>实测余量 '+fmtLocal(margin,0)+' %</p></div>'
+    +'<div class="dist-card"><h4>排量需求 CCA</h4>'+(need!==null?'<p>'+fmtLocal(need,0)+' A</p><p>实测余量 '+fmtLocal(margin,0)+' %</p>':'<p>未填写有效排量</p><p>启动余量待确认</p>')+'</div>'
     +'<div class="dist-card"><h4>已使用</h4><p>'+fmtLocal(age,0)+' 个月</p><p>约 '+fmtLocal(age/12,1)+' 年</p></div>'
     +'<div class="dist-card"><h4>剩余可用期（粗估）</h4><p>'+(lifeLeft>0?fmtLocal(lifeLeft,1)+' 年':'已达更换线')+'</p><p>按年均衰减 5% 外推至 70%</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -348,6 +355,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   }
   const __g3='<div class="formula-title">📐 判定口径</div> <div class="formula-eq">25℃ 折算内阻 = 实测内阻 ÷ [1 + 0.012 × (25 − 温度)]；健康度 SOH = 实测 CCA ÷ 额定 CCA × 100%</div>'
     +'<div class="formula-line">健康度 SOH = 实测 CCA ÷ 标称 CCA × 100%</div>'
+    +'<div class="formula-line">下表为独立假设基准曲线：从新电池 100% 起按每年 −5% 展示，与本次实测 SOH 无关；本次剩余可用期另按实测 SOH 外推</div>'
     +'<div class="formula-line">内阻折算 = 实测内阻 ÷ [1 + 0.012 × (25 − 测试温度)]</div>'
     +'<div class="formula-line">内阻参考值 = (3500 ÷ 标称 CCA) ÷ 类型系数</div>'
     +'<div class="formula-line">需求 CCA ≈ (排量 × 180 + 120) × 发动机类型系数</div>'
@@ -359,10 +367,12 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  if(cls==='ok') ad+='<div class="tip-info">✅ 健康度 '+fmtLocal(soh,1)+'%、内阻折算 '+fmtLocal(r25,2)+' mΩ，电池状态健康，冷启动余量充足。</div>';
+  if(cls==='ok') ad+='<div class="tip-info">✅ 电池相对健康度良好：健康度 '+fmtLocal(soh,1)+'%、内阻折算 '+fmtLocal(r25,2)+' mΩ。这只是相对标称值的判断，是否满足本车冷启动需求需另看下方余量。</div>';
   else if(cls==='warn') ad+='<div class="tip-warn">⚠️ 健康度 '+fmtLocal(soh,1)+'%'+(rDev>30?'、内阻偏高 '+fmtLocal(rDev,1)+'%':'')+'，已进入衰减期，建议关注冷启动表现并避免长时间熄火用电。</div>';
   else ad+='<div class="tip-bad">⛔ 健康度仅 '+fmtLocal(soh,1)+'%'+(rDev>50?'、内阻高于参考 '+fmtLocal(rDev,1)+'%':'')+'，冷启动能力不足，建议尽快更换同规格电池。</div>';
-  if(margin<100&&soh>=70) ad+='<div class="tip-warn">⚠️ 实测 CCA '+fmtLocal(cca,0)+' A 低于 '+fmtLocal(disp,1)+' L 发动机的建议需求约 '+fmtLocal(need,0)+' A，寒区冬季可能启动困难。</div>';
+  if(need===null){ ad+='<div class="tip-info">ℹ️ 未填写有效排量，无法估算车辆启动需求，冷启动余量待确认；请查车辆手册或做负载测试。</div>'; }
+  else if(margin<100){ ad+='<div class="tip-warn">⚠️ 实测 CCA '+fmtLocal(cca,0)+' A 低于 '+fmtLocal(disp,1)+' L 发动机的经验需求约 '+fmtLocal(need,0)+' A（余量 '+fmtLocal(margin,0)+'%），寒区冬季可能启动困难；经验估算不能替代手册与负载测试。</div>'; }
+  else { ad+='<div class="tip-info">ℹ️ 按排量经验估算，实测 CCA 为需求 '+fmtLocal(need,0)+' A 的 '+fmtLocal(margin,0)+'%，余量满足；仍应以车辆手册和实际冷启动表现为准。</div>'; }
   if(temp<10) ad+='<div class="tip-info">🌡️ 测试温度 '+fmtLocal(temp,0)+' ℃ 偏低，低温下内阻天然升高，已折算到 25 ℃ 再比较；寒区建议关注冷车启动电压。</div>';
   if(tk>1.05) ad+='<div class="tip-info">🔁 已按启停电池类型系数修正参考内阻，更换时须装同类型电池以匹配充电策略。</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));

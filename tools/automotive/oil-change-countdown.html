@@ -303,6 +303,7 @@ function parseD(s){
   return new Date(parseInt(p[0],10),parseInt(p[1],10)-1,parseInt(p[2],10));
 }
 function fmtD(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function addMonths(d,n){ var y=d.getFullYear(), m=d.getMonth()+n, day=d.getDate(); var first=new Date(y,m,1); var days=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(); return new Date(first.getFullYear(),first.getMonth(),Math.min(day,days)); }
 function calc(){
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
@@ -320,7 +321,7 @@ function calc(){
 
   var dueD=null, leftDay=null, dayPct=0;
   if(ld){
-    dueD=new Date(ld.getFullYear(), ld.getMonth()+ivm, ld.getDate());
+    dueD=addMonths(ld,ivm);
     leftDay=Math.round((dueD-td)/86400000);
     dayPct=ivm>0?Math.min(100,Math.max(0,(1-leftDay/(ivm*30.44))*100)):0;
   }
@@ -347,11 +348,18 @@ function calc(){
     +'<div class="result-item"><div class="result-label">倒计时状态</div><div class="result-value">'+which+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
+  var firstWhich='—', firstNote='—';
+  if(leftKm<=0){ firstWhich='里程'; firstNote='里程已超期'; }
+  else if(leftDay!==null&&leftDay<=0){ firstWhich='时间'; firstNote='时间已超期'; }
+  else if(kmDays!==null&&leftDay!==null){ firstWhich=(kmDays<=leftDay?'里程':'时间'); firstNote=(kmDays<=leftDay?'按当前日均里程，里程先到约 '+kmDays+' 天，早于时间 '+leftDay+' 天':'时间先到约 '+leftDay+' 天，早于按里程估算的 '+kmDays+' 天'); }
+  else if(leftDay!==null){ firstWhich='时间'; firstNote='缺少可用的日均里程，仅按时间判断'; }
+  else if(kmDays!==null){ firstWhich='里程'; firstNote='缺少上次换油日期，仅按里程判断'; }
+  else { firstWhich='无法判定'; firstNote='缺少上次换油日期且无法估算日均里程'; }
   const __g2='<div class="dist-grid">'
     +'<div class="dist-card"><h4>里程进度</h4><p>'+fmtLocal(kmPct,1)+' %</p><p>已行 '+fmtLocal(usedKm,0)+' / '+fmtLocal(effIv,0)+' km</p></div>'
     +'<div class="dist-card"><h4>时间进度</h4><p>'+fmtLocal(dayPct,1)+' %</p><p>周期 '+fmtLocal(ivm,0)+' 个月</p></div>'
     +'<div class="dist-card"><h4>日均里程</h4><p>'+fmtLocal(dayKm,1)+' km/天</p><p>按里程约 '+(kmDays!==null?kmDays+' 天':'—')+' 后到期</p></div>'
-    +'<div class="dist-card"><h4>先到者</h4><p>'+(leftKm<=0?'里程':'时间')+'</p><p>'+(leftKm<=0?'里程已超':'以剩余里程与天数中较小者为准')+'</p></div>'
+    +'<div class="dist-card"><h4>先到者</h4><p>'+firstWhich+'</p><p>'+firstNote+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var rows='';
