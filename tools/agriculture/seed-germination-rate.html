@@ -465,15 +465,26 @@ function __seed_germination_rateTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+function __seed_germination_rateOutcome(txt){
+    var r=document.getElementById('result');
+    var tag=r&&r.querySelector?r.querySelector('.grade-tag'):null;
+    var verdict=tag?(tag.textContent||'').trim():'';
+    var t=String(txt!=null?txt:(r?(r.textContent||''):''));
+    if(!verdict){var m=t.match(/种子质量评价[：:]([^。；\s]+)/);if(m)verdict=m[1].trim();}
+    if(!verdict&&/无效|请填写|请输入|等待/.test(t))verdict='无效输入';
+    var value=null;var mn=t.match(/发芽率[：:]*\s*([0-9]+(?:\.[0-9]+)?)%/);if(mn)value=parseFloat(mn[1]);
+    return {verdict:verdict||'—',value:value};
+}
 function __seed_germination_rateRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Assessment':'评价',rk]);
         var rows=arr.map(function(it){
             var row=[__seed_germination_rateTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var vd=it.d.__tbVerdict;
+            if(vd==null||vd===''){try{vd=__seed_germination_rateOutcome(it.d[rk]||'').verdict;}catch(e0){}}
+            row.push(vd==null?'':vd);
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -483,7 +494,7 @@ function __seed_germination_rateRender(keys,rk,en){
             __seed_germination_rate_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbVerdict'||k==='__tbValue') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -496,11 +507,11 @@ function __seed_germination_rateRender(keys,rk,en){
         });
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
+            var v=parseFloat(arr[j].d.__tbValue);
             if(isFinite(v)){nums.push(v);labels.push(__seed_germination_rateTime(arr[j].t));}
         }
         if(nums.length>=2){
-            TBKit.chart.line('#seed_germination_rateChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+            TBKit.chart.line('#seed_germination_rateChart',{labels:labels,series:[{name:en?'Score trend':'评分趋势',data:nums}]});
         }
     }catch(e3){}
 }
@@ -530,7 +541,9 @@ function __seed_germination_rateExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__seed_germination_rateScore(res);
+    var __out=__seed_germination_rateOutcome();
+    rec.__tbVerdict=__out.verdict||'';
+    rec.__tbValue=(__out.value!=null?__out.value:'');
     TBKit.history.record(rec);
     __seed_germination_rateRender(keys,rk,en);
 }
