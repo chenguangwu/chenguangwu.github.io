@@ -121,7 +121,7 @@ input,select{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius
 
 <h2 class="tool-title" data-zh="⚡ 电动车充电费用与每公里成本计算器" style="font-size:22px;margin:18px 0 4px;">⚡ 电动车充电费用与每公里成本计算器</h2>
 <div class="formula-box"><h2 data-zh="📐 计算公式">📐 Formula</h2>
-<div class="formula-desc" data-zh="电池侧电量 = 电池容量 ×（目标 SOC − 起始 SOC）÷ 100；电网取电 = 电池侧电量 ÷ 充电效率；电费 = 电网取电 × 电价；充电时间 ≈ 电网取电 ÷ 充电功率；增加续航 = 电池侧电量 ÷ 百公里电耗 × 100；每公里电费 = 电费 ÷ 增加续航；每百公里节省 = 燃油车百公里油费 − 电动车百公里电费。">Battery-side energy = battery capacity × (target SOC − start SOC) ÷ 100; grid energy = battery-side energy ÷ charging efficiency; charging cost = grid energy × tariff; charging time ≈ grid energy ÷ charger power; added range = battery-side energy ÷ consumption per 100 km × 100; cost per km = cost ÷ added range; saving per 100 km = petrol cost per 100 km − EV cost per 100 km.</div>
+<div class="formula-desc" data-zh="电池侧电量 = 电池容量 ×（目标 SOC − 起始 SOC）÷ 100；电网取电 = 电池侧电量 ÷ 充电效率；电费 = 电网取电 × 电价；充电时间 ≈ 对应口径电量 ÷ 该口径平均功率；增加续航 = 电池侧电量 ÷ 百公里电耗 × 100；每公里电费 = 电费 ÷ 增加续航；每百公里节省 = 燃油车百公里油费 − 电动车百公里电费。">Battery-side energy = battery capacity × (target SOC − start SOC) ÷ 100; grid energy = battery-side energy ÷ charging efficiency; charging cost = grid energy × tariff; charging time ≈ grid energy ÷ charger power; added range = battery-side energy ÷ consumption per 100 km × 100; cost per km = cost ÷ added range; saving per 100 km = petrol cost per 100 km − EV cost per 100 km.</div>
 </div>
 
 <div class="card">
@@ -132,7 +132,8 @@ input,select{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius
 <div><label for="socEnd" data-zh="目标电量 SOC (%)">Target SOC (%)</label><input type="number" id="socEnd" value="80" min="0" max="100" step="1"><p class="hint" data-zh="日常通勤常用 20%–80% 区间；长途前可临时充到更高 SOC。">20%–80% is common for daily use; charge higher only before a long trip.</p></div>
 <div><label for="eff" data-zh="充电效率 (%)">Charging efficiency (%)</label><input type="number" id="eff" value="90" min="1" max="100" step="1"><p class="hint" data-zh="交流慢充常见 85–92%，直流快充约 90–95%；冬季与低温电池会更低。">AC charging is commonly 85–92%; DC fast charging about 90–95%, lower in cold weather.</p></div>
 <div><label for="rate" data-zh="电价 (元/kWh)">Electricity tariff (CNY/kWh)</label><input type="number" id="rate" value="0.6" min="0" step="0.01"></div>
-<div><label for="charger" data-zh="充电功率 (kW)">Charger power (kW)</label><input type="number" id="charger" value="7" min="0" step="0.1"><p class="hint" data-zh="家充常见 7 kW；公共快充 60–180 kW，实际功率受桩与车共同限制。">Home chargers are often 7 kW; public fast chargers 60–180 kW, limited by both charger and vehicle.</p></div>
+<div><label for="charger" data-zh="充电功率 (kW，对应所选口径)">Charger power (kW, matching selected side)</label><input type="number" id="charger" value="7" min="0" step="0.1"><p class="hint" data-zh="家充常见 7 kW；公共快充 60–180 kW，实际功率受桩与车共同限制，并随 SOC、温度变化。">Home chargers are often 7 kW; public fast chargers 60–180 kW, limited by charger and vehicle and varying with SOC and temperature.</p></div>
+<div><label for="powerSide" data-zh="功率测量口径">Power measurement side</label><select id="powerSide"><option value="grid" selected>电网侧平均功率（含充电损耗）</option><option value="battery">电池侧平均功率（进入电池）</option></select><p class="hint" data-zh="电网侧用“电网取电”计算时间；电池侧用“电池侧电量”计算，避免用已除效率的电量重复计损。">Grid side uses grid energy for time; battery side uses energy into the battery, avoiding double-counting losses.</p></div>
 <div><label for="consumption" data-zh="百公里电耗 (kWh/100km)">Consumption (kWh/100km)</label><input type="number" id="consumption" value="15" min="0" step="0.1"></div>
 <div><label for="fuelPrice" data-zh="油价 (元/L)">Petrol price (CNY/L)</label><input type="number" id="fuelPrice" value="8" min="0" step="0.01"></div>
 <div><label for="fuelUse" data-zh="燃油车百公里油耗 (L/100km)">Petrol car consumption (L/100km)</label><input type="number" id="fuelUse" value="8" min="0" step="0.1"></div>
@@ -225,7 +226,9 @@ function calcTool(){
   const batteryEnergy=battery*(socEnd-socStart)/100;
   const gridEnergy=batteryEnergy/(eff/100);
   const cost=gridEnergy*rate;
-  const hours=gridEnergy/charger;
+  const powerSide=raw('powerSide')||'grid';
+  const timeEnergy=powerSide==='battery'?batteryEnergy:gridEnergy;
+  const hours=timeEnergy/charger;
   const range=batteryEnergy/cons*100;
   const costKm=range>0?cost/range:0;
   const cost100=costKm*100;
@@ -238,7 +241,7 @@ function calcTool(){
     [batteryEnergy.toFixed(2)+' kWh',en?'Energy into battery':'电池侧电量'],
     [gridEnergy.toFixed(2)+' kWh',en?'Grid energy':'电网取电'],
     ['¥'+cost.toFixed(2),en?'Charging cost':'本次电费'],
-    [hours.toFixed(2)+' h',en?'Charging time (est.)':'充电时间（约）'],
+    [hours.toFixed(2)+' h',(en?'Charging time (est., ':'充电时间（约，')+(powerSide==='battery'?(en?'battery-side power':'电池侧功率'):(en?'grid-side power':'电网侧功率'))+')'],
     [range.toFixed(0)+' km',en?'Added range':'增加续航'],
     ['¥'+costKm.toFixed(3)+'/km',en?'Cost per km':'每公里电费'],
     ['¥'+cost100.toFixed(2),en?'EV cost per 100 km':'电动车百公里电费'],
@@ -246,7 +249,7 @@ function calcTool(){
     ['¥'+save100.toFixed(2),en?'Saving per 100 km':'每百公里节省'],
     [annualKnown?'¥'+annualSave.toFixed(0):'—',annualKnown?(en?'Annual saving at '+annual.toLocaleString()+' km':'年行驶 '+annual.toLocaleString()+' km 节省'):(en?'Annual saving (optional)':'年行驶节省（可选，填 0 则显示 ¥0）')]
   ];
-  const el=document.getElementById('result');if(el)el.innerHTML=dataGrid(rows)+'<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+(en?'Charging time is a constant-power estimate; annual figures exclude maintenance, insurance and depreciation.':'充电时间为恒功率估算；年度对比不含保养、保险与折旧。')+'</p>';
+  const el=document.getElementById('result');if(el)el.innerHTML=dataGrid(rows)+'<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+(en?'Charging time is a constant-power estimate; annual figures exclude maintenance, insurance and depreciation.':'充电时间按所选口径的恒功率估算；公共快充实际功率随 SOC、温度与车辆限流变化，年度对比不含保养、保险与折旧。')+'</p>';
   drawChart(cost100,fuel100,en);saveInputs();
 }
 function applyPreset(){const vals={battery:'60',socStart:'20',socEnd:'80',eff:'90',rate:'0.6',charger:'7',consumption:'15',fuelPrice:'8',fuelUse:'8',annualKm:'15000'};for(const k in vals){const e=document.getElementById(k);if(e)e.value=vals[k];}calcTool();}

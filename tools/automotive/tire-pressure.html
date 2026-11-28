@@ -174,13 +174,17 @@
         <option value="summer">夏季（高温长途）</option>
       </select></div>
     </div>
+    <div class="input-row" style="align-items:center;">
+      <div style="display:flex;align-items:center;gap:8px;"><input type="checkbox" id="useAdj" onchange="calc()" style="width:auto;"><label for="useAdj" style="margin:0;">启用载重/季节经验修正（默认关闭，优先按当前载荷标贴值）</label></div>
+    </div>
+    <p class="hint" style="margin:0 0 8px;">仅当标贴值未对应当前载荷、且车辆手册允许时启用；经验修正不是普遍安全的充放气标准。</p>
     <div class="input-row">
       <div><label for="fc">实测前胎压 (bar)</label><input type="number" id="fc" value="2.0" oninput="calc()" step="0.01" min="0" placeholder="如 2.0"></div>
       <div><label for="rc">实测后胎压 (bar)</label><input type="number" id="rc" value="1.9" oninput="calc()" step="0.01" min="0" placeholder="如 1.9"></div>
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__tire_pressureExport()">导出明细 CSV</button></div><div class="safe-main" id="result"></div> <div id="tire_pressureTable"></div> <div id="tire_pressureDiff"></div> <div id="tire_pressureChart"></div> <div id="tire_pressureHist"></div>
     <div class="dist-grid" id="distGrid"></div>
-    <div class="formula-box" id="formulaBox"><div class="formula-eq">建议胎压 = 标贴值 + 载荷修正 + 季节修正：满载 +0.2 bar、半载 +0.1、空载 0；冬季 +0.1、夏季 −0.05；前后轮分别按各自标贴值修正。</div></div>
+    <div class="formula-box" id="formulaBox"><div class="formula-eq">默认建议胎压 = 标贴冷态值（对应当前载荷）；仅在用户主动启用经验修正时叠加：满载 +0.2 bar、半载 +0.1、空载 0，冬季 +0.1、夏季 −0.05；经验修正须有手册依据，不是普遍标准。</div></div>
     <div id="adviceBox"></div>
   </div>
   <div class="card">
@@ -317,15 +321,16 @@ function calc(){
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var f0=val('f0'),r0=val('r0'),fc=val('fc'),rc=val('rc');
   var load=str('load'),season=str('season');
+  var useAdj=!!(document.getElementById('useAdj')&&document.getElementById('useAdj').checked);
   if(isNaN(f0)||isNaN(r0)||isNaN(fc)||isNaN(rc)){
     R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入有效的标贴与实测胎压</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
-  var adj=(load==='full')?0.2:(load==='half'?0.1:0);
-  var se=(season==='winter')?0.1:(season==='summer'?-0.05:0);
+  var adj=useAdj?((load==='full')?0.2:(load==='half'?0.1:0)):0;
+  var se=useAdj?((season==='winter')?0.1:(season==='summer'?-0.05:0)):0;
   var tf=f0+adj+se, tr=r0+adj+se;
   var df=tf-fc, dr=tr-rc;
-  const __g5='<div class="safe-val">前 '+fmtLocal(tf,2)+' / 后 '+fmtLocal(tr,2)+' bar</div><div class="safe-sub">折合 前 '+fmtLocal(tf*PSI,1)+' / 后 '+fmtLocal(tr*PSI,1)+' psi</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const __g5='<div class="safe-val">前 '+fmtLocal(tf,2)+' / 后 '+fmtLocal(tr,2)+' bar</div><div class="safe-sub">折合 前 '+fmtLocal(tf*PSI,1)+' / 后 '+fmtLocal(tr*PSI,1)+' psi；'+(useAdj?'已启用经验修正':'按标贴冷态值，未叠加经验修正')+'</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   const __g6='<div class="dist-card"><div class="v">'+fmtLocal(tf,2)+'</div><div class="l">建议前胎压 (bar)</div></div>'+
     '<div class="dist-card"><div class="v">'+fmtLocal(tr,2)+'</div><div class="l">建议后胎压 (bar)</div></div>'+
     '<div class="dist-card"><div class="v">'+(df>=0?'+':'')+fmtLocal(df,2)+'</div><div class="l">前轮差额 (bar)</div></div>'+
@@ -338,9 +343,11 @@ function calc(){
     '<div class="fb-row">单位换算：psi = bar × 14.5038；kPa = bar × 100</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   var ad='';
   var worst=Math.max(Math.abs(df),Math.abs(dr));
-  if(worst<0.05){ ad='<div class="tip-success">✅ 四轮均接近目标值，无需调整，保持每月冷态复测一次。</div>'; }
+  if(worst<0.05){ ad='<div class="tip-success">✅ 已输入的实测前/后胎均接近目标值，无需调整；这不代表未输入的其他车轮正常，请逐轮冷态复测。</div>'; }
   else if(worst<=0.2){ ad='<div class="tip-info">ℹ️ 存在小幅偏差（最大 '+fmtLocal(worst,2)+' bar），建议按差额补齐或放气后复测。</div>'; }
   else{ ad='<div class="tip-warn">⚠️ 偏差较大（最大 '+fmtLocal(worst,2)+' bar）：胎压过低会费油、胎肩偏磨甚至驻波爆胎；过高会中央偏磨、抓地下降。请尽快调整并排查慢漏气。</div>'; }
+  if(useAdj) ad+='<div class="tip-warn">⚠️ 已启用载重/季节经验修正（满载 +0.2、半载 +0.1、冬季 +0.1、夏季 −0.05 bar）；该修正仅在标贴值未对应当前载荷且手册允许时适用，不能替代制造商针对当前载荷的冷态标贴值。</div>';
+  else ad+='<div class="tip-info">ℹ️ 未启用经验修正：结果直接采用您填写的标贴值，适用于标贴已对应当前载荷的情况；若标贴未对应，请查手册对应载荷的冷态值，不要自行按固定系数叠加。</div>';
   if(df<0||dr<0){ ad+='<div class="tip-warn">⚠️ 实测低于目标，注意排查气门嘴、胎唇与扎钉导致的慢漏气。</div>'; }
   const __g8=ad;A.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
 }
