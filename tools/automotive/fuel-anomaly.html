@@ -319,23 +319,29 @@ function calc(){
   const totalDist=consumptions.reduce((s,c)=>s+c.distance,0);
   const avgPrice=consumptions.reduce((s,c)=>s+c.cost,0)/consumptions.reduce((s,c)=>s+c.liters,0);
 
-  // 异常检测：超过平均值+1.5个标准差
-  const threshold=avgConsumption+stdDev*1.5;
-  const anomalies=consumptions.filter(c=>c.consumption>threshold);
+  // 异常检测：至少 5 期有效区间才启用；样本不足时只展示计算值
+  const sampleCount=consumptions.length;
+  const detectEnabled=sampleCount>=5;
+  const threshold=detectEnabled?avgConsumption+stdDev*1.5:null;
+  const anomalies=detectEnabled?consumptions.filter(c=>c.consumption>threshold):[];
 
   let html=`<div class="stat-grid">
     <div class="stat-card"><div class="val">${avgConsumption.toFixed(1)}</div><div class="lbl">平均油耗(L/100km)</div></div>
     <div class="stat-card"><div class="val">${minConsumption.toFixed(1)}~${maxConsumption.toFixed(1)}</div><div class="lbl">油耗范围</div></div>
+    <div class="stat-card"><div class="val">${sampleCount}</div><div class="lbl">有效区间样本(期)</div></div>
     <div class="stat-card"><div class="val">¥${totalCost.toFixed(0)}</div><div class="lbl">总油费</div></div>
     <div class="stat-card"><div class="val">${(totalCost/totalDist).toFixed(2)}</div><div class="lbl">每公里成本(元)</div></div>
   </div>`;
+  if(!detectEnabled){
+    html+=`<div class="tip-box tip-warning" style="margin-top:12px;">⚠️ 仅 ${sampleCount} 期有效油耗区间，样本不足，无法可靠判断油耗稳定性；以下只展示计算结果，不启用 1.5σ 异常检测。建议累计至少 5 期后再看异常参考。</div>`;
+  }
 
   // 油耗趋势图
   const maxC=Math.max(...consumptions.map(c=>c.consumption),1);
   html+=`<h3 style="margin-top:16px;">📈 油耗趋势</h3>`;
   consumptions.forEach(c=>{
     const w=c.consumption/maxC*100;
-    const isAnomaly=c.consumption>threshold;
+    const isAnomaly=detectEnabled&&c.consumption>threshold;
     const color=isAnomaly?'#B91C1C':c.consumption>avgConsumption?'#92400E':'#065F46';
     html+=`<div class="bar-row">
       <span class="bar-lbl">${c.date.slice(5)}</span>
@@ -350,13 +356,13 @@ function calc(){
   // 明细表
   html+=`<h3 style="margin-top:16px;">📋 加油明细</h3><table><thead><tr><th>日期</th><th>里程</th><th>行驶</th><th>加油</th><th>油耗</th><th>油费</th></tr></thead><tbody>`;
   consumptions.forEach(c=>{
-    const isAnomaly=c.consumption>threshold;
+    const isAnomaly=detectEnabled&&c.consumption>threshold;
     html+=`<tr class="${isAnomaly?'anomaly-row':''}"><td>${c.date}</td><td>${c.mileage.toLocaleString()}</td><td>${c.distance}km</td><td>${c.liters}L</td><td><strong style="color:${isAnomaly?'var(--danger)':'var(--text)'};">${c.consumption.toFixed(1)}</strong></td><td>¥${c.cost.toFixed(0)}</td></tr>`;
   });
   html+=`</tbody></table>`;
 
   // 异常分析
-  if(anomalies.length>0){
+  if(detectEnabled&&anomalies.length>0){
     html+=`<div class="tip-box tip-error" style="margin-top:12px;">
       <strong>🚨 检测到 ${anomalies.length} 次油耗异常（超过 ${threshold.toFixed(1)} L/100km）：</strong><br>`;
     anomalies.forEach(a=>{
@@ -371,13 +377,14 @@ function calc(){
     • 机油粘度不合适<br>
     • 空调使用增多（夏季正常）`;
     html+=`</div>`;
-  }else{
-    html+=`<div class="tip-box tip-success" style="margin-top:12px;">✅ 未检测到油耗异常，车辆油耗表现稳定。</div>`;
+  }else if(detectEnabled){
+    html+=`<div class="tip-box tip-success" style="margin-top:12px;">✅ 在 ${sampleCount} 期样本中未触发 1.5σ 阈值，但这只表示未超过当前统计阈值，不等于车辆状态正常；工况变化或样本仍偏少时可能掩盖异常。</div>`;
   }
 
   // 油耗评价
   let evalText='';
-  if(avgConsumption<6){evalText='油耗表现优秀，属于节油水平';}
+  if(!detectEnabled){evalText='样本不足，暂不评价油耗水平或稳定性';}
+  else if(avgConsumption<6){evalText='油耗表现优秀，属于节油水平';}
   else if(avgConsumption<8){evalText='油耗表现良好，处于正常水平';}
   else if(avgConsumption<10){evalText='油耗中等，有优化空间';}
   else if(avgConsumption<12){evalText='油耗偏高，建议检查车辆状况';}
@@ -427,8 +434,9 @@ function __faExport(){
     var threshold=avgConsumption+stdDev*1.5;
     var rows=[];
     consumptions.forEach(function(c){
-      var isAnomaly=c.consumption>threshold;
-      rows.push([c.date,c.mileage,c.distance+'km',c.liters+'L',c.consumption.toFixed(1),c.costPerKm.toFixed(2),'¥'+c.cost.toFixed(0),isAnomaly?(en?'Anomaly ⚠️':'异常 ⚠️'):(en?'Normal':'正常')]);
+      var detectOk=consumptions.length>=5;
+      var isAnomaly=detectOk&&c.consumption>threshold;
+      rows.push([c.date,c.mileage,c.distance+'km',c.liters+'L',c.consumption.toFixed(1),c.costPerKm.toFixed(2),'¥'+c.cost.toFixed(0),!detectOk?(en?'Insufficient samples':'样本不足'):(isAnomaly?(en?'Anomaly ⚠️':'异常 ⚠️'):(en?'Within threshold':'未触发阈值'))]);
     });
     rows.push([en?'Summary':'汇总',en?'Total distance':'总里程',totalDist+'km',totalLiters.toFixed(1)+'L',avgConsumption.toFixed(1),'','¥'+totalCost.toFixed(0),'']);
     rows.push([en?'Average':'平均',en?'Avg consumption':'平均油耗',avgConsumption.toFixed(1)+' L/100km',en?'Range':'范围',minConsumption.toFixed(1)+'~'+maxConsumption.toFixed(1),en?'Avg price':'均价','¥'+avgPrice.toFixed(2),'']);

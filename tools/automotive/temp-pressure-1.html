@@ -298,12 +298,38 @@ function str(id){return document.getElementById(id).value;}
 function calc(){
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
 var __numReq=['lp','hp','amb','vent','stat'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
-
-  var R=document.getElementById('result'),G=document.getElementById('distGrid'),
+var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
+  var __raw={};
+  ['lp','hp','amb','vent'].forEach(function(k){var e=document.getElementById(k);__raw[k]=e?String(e.value||'').trim():'';});
+  var __miss=[];
+  if(__raw.lp==='') __miss.push('低压侧压力');
+  if(__raw.hp==='') __miss.push('高压侧压力');
+  if(__raw.amb==='') __miss.push('环境温度');
+  if(__raw.vent==='') __miss.push('出风口温度');
+  if(__miss.length){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">未测量：'+__miss.join('、')+'；不计算压力比与故障结论。</div>';
+    G.innerHTML='<div class="dist-card"><h4>低压侧</h4><p>'+(__raw.lp===''?'未测量':__raw.lp+' MPa')+'</p></div>'
+      +'<div class="dist-card"><h4>高压侧</h4><p>'+(__raw.hp===''?'未测量':__raw.hp+' MPa')+'</p></div>'
+      +'<div class="dist-card"><h4>环境/出风</h4><p>'+(__raw.amb===''?'环境未测量':__raw.amb+' ℃')+' / '+(__raw.vent===''?'出风未测量':__raw.vent+' ℃')+'</p></div>';
+    F.innerHTML='';A.innerHTML='<div class="tip-info">ℹ️ 缺失项目按“未测量”处理，不用 0 或默认值代替，也不生成偏高/偏低等压力结论。</div>';return;
+  }
   var lp=val('lp'),hp=val('hp'),amb=val('amb'),vent=val('vent'),stat=val('stat');
+  var statRaw=String((document.getElementById('stat')||{}).value||'').trim();
+  if(statRaw==='') stat=0;
   var comp=str('comp'),cond=str('cond');
+  if(!Number.isFinite(lp)||lp<0||!Number.isFinite(hp)||hp<0||!Number.isFinite(amb)||amb<-20||amb>60||!Number.isFinite(vent)||vent<-20||vent>60||!Number.isFinite(stat)||stat<0){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">高低压须为 ≥0 的数值，环境/出风温度须在 −20~60 ℃，静态压力不能为负；无效输入不生成结论。</div>';
+    G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
+  if(comp==='off'){
+    var statRef=0.4+0.0135*Math.max(amb,0);
+    R.innerHTML='<div class="safe-val">'+fmtLocal(stat,2)+' MPa</div><div class="safe-sub">压缩机未吸合：只显示停机静态压力，不按运行压力判故障</div>';
+    G.innerHTML='<div class="dist-card"><h4>静态压力</h4><p>'+fmtLocal(stat,2)+' MPa</p><p>参考约 '+fmtLocal(statRef,2)+' MPa @ '+fmtLocal(amb,0)+'℃</p></div>'
+      +'<div class="dist-card"><h4>运行压力</h4><p>未吸合，不判定</p><p>低压 '+__raw.lp+' / 高压 '+__raw.hp+' MPa 仅供记录</p></div>';
+    F.innerHTML='<div class="formula-line">停机静态压力随环境温度变化，参考值约 0.4 + 0.0135 × 环境温度（MPa）。</div>';
+    A.innerHTML='<div class="tip-warn">⚠️ 压缩机未吸合时，高低压运行区间、压力比与制冷温差均不适用；请先检查离合继电器、压力开关与冷媒量，吸合后再按运行工况复测。</div>';return;
+  }
 
   // 标准区间按环境温度线性插值
   var T=[20,25,30,35,40];

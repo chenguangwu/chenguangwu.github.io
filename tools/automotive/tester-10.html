@@ -136,13 +136,20 @@
     <h2 data-zh="📝 喷油嘴（清洗/均衡）测试">Tester 10</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="喷油嘴在线测试工具，输入各缸喷油量数据评估清洗均衡效果，计算平均喷油量与偏差，辅助发动机维修诊断，纯前端。">Online fuel-injector tester: input per-cylinder injection data to assess cleaning balance, computing average flow and deviation for engine service diagnosis. Pure front-end.</p>
     <div class="input-row">
+      <div><label for="cylCount">参与测试气缸数</label><select id="cylCount" onchange="calc()"><option value="3">3 缸</option><option value="4" selected>4 缸</option><option value="5">5 缸</option><option value="6">6 缸</option></select></div>
+    </div>
+    <div class="input-row">
       <div><div data-tb="preset" data-tb-presets='[{"label":"1缸喷油量(mL)50.5·2缸喷油量(mL)49.8·3…","labelEn":"c1=50.5 · c2=49.8 · c3=50.2 · c4=46.5 ·…","values":{"c1":"50.5","c2":"49.8","c3":"50.2","c4":"46.5","std":"50","tol":"5","rep":"1","dur":"60"}}]'></div>
 <label for="c1">1 缸喷油量 (mL)</label><input type="number" id="c1" value="50.5" oninput="calc()" min="0.1" step="0.1" placeholder="如 50.5"></div>
       <div><label for="c2">2 缸喷油量 (mL)</label><input type="number" id="c2" value="49.8" oninput="calc()" min="0.1" step="0.1" placeholder="如 49.8"></div>
     </div>
     <div class="input-row">
-      <div><label for="c3">3 缸喷油量 (mL)</label><input type="number" id="c3" value="50.2" oninput="calc()" min="0.1" step="0.1" placeholder="如 50.2"></div>
-      <div><label for="c4">4 缸喷油量 (mL)</label><input type="number" id="c4" value="46.5" oninput="calc()" min="0.1" step="0.1" placeholder="如 46.5"></div>
+      <div><label for="c3">3 缸喷油量 (mL)</label><input type="number" id="c3" value="50.2" oninput="calc()" min="0" step="0.1" placeholder="如 50.2"></div>
+      <div id="cylWrap4"><label for="c4">4 缸喷油量 (mL)</label><input type="number" id="c4" value="46.5" oninput="calc()" min="0" step="0.1" placeholder="如 46.5"></div>
+    </div>
+    <div class="input-row" id="cylWrap56">
+      <div id="cylWrap5" style="display:none;"><label for="c5">5 缸喷油量 (mL)</label><input type="number" id="c5" oninput="calc()" min="0" step="0.1" placeholder="如 50.0"></div>
+      <div id="cylWrap6" style="display:none;"><label for="c6">6 缸喷油量 (mL)</label><input type="number" id="c6" oninput="calc()" min="0" step="0.1" placeholder="如 50.0"></div>
     </div>
     <div class="input-row">
       <div><label for="std">标准喷油量 (mL)</label><input type="number" id="std" value="50" oninput="calc()" min="0.1" step="0.1" placeholder="如 50"></div>
@@ -286,18 +293,32 @@
 function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFloat(n.toFixed(d)).toString();}
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
+function syncCylInputs(){
+  var sel=document.getElementById('cylCount');
+  var n=sel?parseInt(sel.value,10):4;
+  if([3,4,5,6].indexOf(n)<0) n=4;
+  for(var i=1;i<=6;i++){
+    var w=document.getElementById('cylWrap'+i);
+    if(w) w.style.display=i<=n?'':'none';
+  }
+}
 function calc(){
+  syncCylInputs();
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
 var __numReq=['c1','c2','c3','c4','std','tol','rep','dur'];
 if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
 
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
-  var c=[val('c1'),val('c2'),val('c3'),val('c4')];
+  var sel=document.getElementById('cylCount');
+  var n=sel?parseInt(sel.value,10):4;
+  if([3,4,5,6].indexOf(n)<0) n=4;
+  var c=[];
+  for(var ci=0;ci<n;ci++) c.push(val('c'+(ci+1)));
   var std=val('std'), tol=val('tol');
   var rep=val('rep'), dur=val('dur');
   var badInput=[];
-  for(var ii=0;ii<4;ii++){
+  for(var ii=0;ii<n;ii++){
     var raw=String((document.getElementById('c'+(ii+1))||{}).value||'').trim();
     if(raw===''){ badInput.push((ii+1)+' 缸喷油量未填'); }
     else if(!Number.isFinite(c[ii])||c[ii]<0){ badInput.push((ii+1)+' 缸喷油量须为 ≥0 的数值'); }
@@ -311,7 +332,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
 
-  var n=c.length, sum=0;
+  var sum=0;
   for(var i=0;i<n;i++) sum+=c[i];
   var mean=sum/n;
 
@@ -331,7 +352,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var bad=0, mild=0;
   for(var i=0;i<n;i++){ if(Math.abs(dev[i])>tol) bad++; else if(Math.abs(dev[i])>3) mild++; }
   var verdict, cls;
-  if(mean<=0){ verdict='四缸读数均为 0，无法判断均衡'; cls='bad'; }
+  if(mean<=0){ verdict='各缸读数均为 0，无法判断均衡'; cls='bad'; }
   else { verdict = bad>0 ? (Math.abs(maxDev)>10?'堵塞或损坏，建议更换':'明显失准，建议拆检清洗')
               : (mild>0?'轻微偏差，可免拆清洗观察':'均衡良好');
          cls = bad>0 ? (Math.abs(maxDev)>=2*tol?'bad':'warn') : (mild>0?'warn':'ok'); }
@@ -369,7 +390,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
     +'<div class="formula-line">各缸偏差率 = (该缸喷油量 − 平均喷油量) ÷ 平均喷油量 × 100%</div>'
     +'<div class="formula-line">样本标准差 s = √[Σ(xᵢ − x̄)² ÷ (n − 1)]；离散系数 CV = s ÷ x̄ × 100%</div>'
     +'<div class="formula-line">折算流量 = 喷油量 ÷ (测量时长 ÷ 60)，单位 mL/min</div>'
-    +'<div class="formula-line">计划测试次数仅用于提示复测方案，本页不录入多次测量值，也不计算重复均值</div>'
+    +'<div class="formula-line">参与气缸数可选 3–6，至少 3 缸才能计算离散度；计划测试次数仅用于提示复测方案，本页不录入多次测量值，也不计算重复均值</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
     +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">气缸</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">喷油量 (mL)</th>'
@@ -379,10 +400,10 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  if(mean<=0) ad+='<div class="tip-bad">⛔ 四缸读数均为 0，不能据此判断均衡。请确认喷油嘴已实际喷油、油压与测试台连接正常后重测；若确无喷油，应检查油泵、喷油嘴供电与堵塞。</div>';
+  if(mean<=0) ad+='<div class="tip-bad">⛔ 各缸读数均为 0，不能据此判断均衡。请确认喷油嘴已实际喷油、油压与测试台连接正常后重测；若确无喷油，应检查油泵、喷油嘴供电与堵塞。</div>';
   else if(bad>0) ad+='<div class="tip-bad">⛔ '+(maxI+1)+' 缸偏差 '+fmtLocal(maxDev,2)+'%，超出 ±'+fmtLocal(tol,0)+'% 容差，判定「'+verdict+'」。清洗后须按同一时长复测，确认偏差回落至容差内。</div>';
   else if(mild>0) ad+='<div class="tip-warn">⚠️ 各缸均在容差内但存在 3% 以上偏差，离散系数 '+fmtLocal(cv,2)+'%，可先做免拆清洗并观察怠速抖动与失火计数。</div>';
-  else ad+='<div class="tip-info">✅ 四缸喷油量均衡（最大偏差 '+fmtLocal(maxDev,2)+'%，离散系数 '+fmtLocal(cv,2)+'%），无明显堵塞迹象。</div>';
+  else ad+='<div class="tip-info">✅ '+n+' 缸喷油量均衡（最大偏差 '+fmtLocal(maxDev,2)+'%，离散系数 '+fmtLocal(cv,2)+'%），无明显堵塞迹象。</div>';
   if(cv>5) ad+='<div class="tip-warn">📊 离散系数 '+fmtLocal(cv,2)+'% 偏大，说明缸间一致性较差，建议结合故障码与失火计数进一步确认。</div>';
   if(dur<30) ad+='<div class="tip-info">⏱️ 测量时长仅 '+fmtLocal(dur,0)+' s，短时长测量误差占比偏高，建议延长至 60 s 以上再比较。</div>';
   if(rep>1) ad+='<div class="tip-info">🔁 计划按 '+fmtLocal(rep,0)+' 次重复测试；当前结果仅基于各缸单次读数，未计算重复均值。请另行记录每次测量并取均值后再比较。</div>';

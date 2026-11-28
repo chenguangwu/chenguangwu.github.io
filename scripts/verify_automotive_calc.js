@@ -1068,6 +1068,26 @@ const CASES = [
 { slug:"automotive/calc-4", inputs:{gw:"1500",cap:"200",real:"210",lo:"10",hi:"15",pos:"center"}, expect:["球头载荷需降低","10 kg","超出有效上限 200 kg"], ref:"推荐上限 225 kg 但牵引车额定 200 kg 时，有效上限须取 200 kg，实测 210 kg 应判超限并至少降低 15 kg，不得因未超推荐上限说无需调整。" },
 { slug:"automotive/resistance-1", inputs:{rp:"0.8",rs:"8",t:"20",ref:"1.0"}, expect:["数据不足","不能由电阻推算"], ref:"静态电阻受导线长度与材料影响，不能唯一推算匝数比或次级电压，页面不得再给出 100:1、35 kV 之类确定性结论。" },
 
+{ slug:"automotive/time-maintenance", inputs:{km:"43000",age:"4",last:"11",perY:"9000",ahead:"800"}, expect:["里程按周期推算 10 项","里程按周期推算","≈50000"], ref:"未填逐项上次里程时，下次里程只能按周期整倍数推算，表格用 ≈ 标出，不得把推算值当作实际逾期。" },
+{ slug:"automotive/time-maintenance", inputs:{km:"43000",age:"4",last:"11",perY:"9000",ahead:"800"}, clicks:["var e=document.getElementById('itemLastKm0');if(e){e.value='33000';}var t=document.getElementById('itemLast0');if(t){t.value='2';}calc();"], expect:["已超期（里程）","机油 + 机滤"], ref:"机油上次 33000 km、周期 10000 km，当前 43000 km 时下次正好 43000 km，应判已超期（里程），不得跳过一个周期到 53000。" },
+{ slug:"automotive/bus-arrival-estimator", inputs:{interval:"10",last:"00:30",now:"00:39",ride:"0",err:"2",iv2:"15",last2:"09:00"}, expect:["00:40"], ref:"00:xx 是合法时刻，不应被当成 0 分母或空值；00:39 的下一班应为 00:40。" },
+{ slug:"automotive/bus-arrival-estimator", inputs:{interval:"10",last:"25:00",now:"09:12",ride:"0",err:"2",iv2:"15",last2:"09:00"}, expect:["HH:MM"], ref:"25:00 不是合法时刻，应按 HH:MM 提示并清空结果。" },
+{ slug:"automotive/calc-72", inputs:{bore:"86",stroke:"86",cyl:"4.5",vc:"56"}, expect:["正整数缸数"], ref:"4.5 缸属于非法输入，必须拒绝并提示正整数缸数，不能静默四舍五入为 5 缸。" },
+{ slug:"automotive/calc-72", inputs:{bore:"86",stroke:"86",cyl:"4",vc:""}, expect:["只算排量","未填燃烧室容积"], ref:"燃烧室容积为选填；留空时只算排量，不输出压缩比结论。" },
+{ slug:"automotive/depreciation", inputs:{price:"20",res:"120",years:"5",used:"3",method:"straight",kmY:"1.5"}, expect:["残值率须在 0–100%"], ref:"残值率 120% 会算出负折旧，必须拒绝并提示 0–100% 区间。" },
+{ slug:"automotive/depreciation", inputs:{price:"20",res:"5",years:"5",used:"",method:"straight",kmY:"1.5"}, expect:["已使用年限须为 ≥0 的整数年"], ref:"已使用年限空值不得按 0 静默计算，应提示并清空结果。" },
+{ slug:"automotive/resistance-1", inputs:{rp:"0.8",rs:"",t:"25",type:"coil",open:"yes",sh:"no"}, expect:["开路（∞）","已选择次级开路"], ref:"选择次级开路后无需次级阻值，应直接显示开路并跳过有限电阻折算。" },
+{ slug:"automotive/temp-pressure-1", inputs:{lp:"",hp:"1.35",amb:"30",vent:"8",comp:"on",ref:"134a",cond:"normal",stat:"0"}, expect:["未测量：低压侧压力","不计算压力比"], ref:"低压侧缺失时必须显示未测量并停止压力比与故障结论，不能按 0 继续判偏高。" },
+{ slug:"automotive/temp-pressure-1", inputs:{lp:"0.18",hp:"1.35",amb:"30",vent:"8",comp:"off",ref:"134a",cond:"normal",stat:"0.45"}, expect:["只显示停机静态压力","运行压力不适用"], ref:"压缩机未吸合时只展示停机静态压力，不用运行压力区间判定故障。" },
+{ slug:"automotive/estimate-wear-tire", inputs:{nw:"4",cw:"4",km:"30000",lim:"1.6",warn:"3",kmY:"15000",other:"4.6",cnt:"2"}, expect:["磨损率无法可靠估算","未来里程预测已隐藏","无法据此估算磨损率"], ref:"新胎与当前花深相同、磨损率为 0 时不得生成未来正常预测，应说明无法估算并隐藏预测表。" },
+{ slug:"automotive/analysis-diagnosis", inputs:{code1:"P0335",code2:"",code3:"",code4:"",coolant:"92",stft:"5",rpm:"750",tps:"12"}, expect:["曲轴/凸轮轴位置传感器码"], ref:"P0335 是曲轴位置传感器码，不属于失火码；应给出同步信号检查方向。" },
+{ slug:"automotive/analysis-diagnosis", inputs:{code1:"P030Z",code2:"",code3:"",code4:"",coolant:"92",stft:"5",rpm:"750",tps:"12"}, expect:["无效故障码","仅接受 5 位标准 OBD-II 格式"], ref:"P030Z 不符合 5 位十六进制格式，必须提示无效输入，不能静默忽略。" },
+{ slug:"automotive/tester-10", inputs:{cylCount:"6",c1:"50",c2:"50.1",c3:"49.9",c4:"50",c5:"50",c6:"49.9",std:"50",tol:"5",rep:"1",dur:"60"}, expect:["6 缸喷油量均衡"], ref:"选择 6 缸后应纳入 6 个样本并输出 6 缸结论，不得固定按 4 缸计算。" },
+{ slug:"automotive/tester-10", inputs:{cylCount:"3",c1:"50",c2:"50.1",c3:"49.9",c4:"",std:"50",tol:"5",rep:"1",dur:"60"}, expect:["3 缸喷油量均衡"], ref:"选择 3 缸后应忽略第 4 缸空值并只按 3 缸计算。" },
+{ slug:"automotive/fuel-anomaly", inputs:{}, clicks:["records=records.slice(0,2);renderRecords();calc();"], expect:["仅 1 期有效油耗区间","无法可靠判断油耗稳定性","样本不足，暂不评价"], ref:"仅有 2 期有效样本时必须提示样本不足，只展示计算值，不启用异常检测或断言稳定。" },
+{ slug:"automotive/detector-recorder-fuel", inputs:{data:"10\n9\n8",win:"4",k:"2",car:"测试",sd:"sample"}, expect:["趋势无法判断","近 3 条"], ref:"趋势窗口要求 4 条但只有 3 条时，必须说明窗口不足并用实际 3 条，不得声称按 4 条比较。" },
+{ slug:"automotive/loan-calculator", inputs:{price:"15",tax:"8.85",extra:"0.8",dp:"120",years:"3",rate:"4.8",fee:"0",mode:"equal"}, expect:["首付比例须在 0–100%"], ref:"首付 120% 会生成负贷款，必须拒绝并提示 0–100%。" },
+
 ];
 async function main() {
   const only = process.argv.slice(2);

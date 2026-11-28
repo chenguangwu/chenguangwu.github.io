@@ -298,13 +298,23 @@ function str(id){return document.getElementById(id).value;}
 function calc(){
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
-  var price=val('price'),res=val('res'),years=Math.round(val('years')),used=Math.round(val('used'));
+  var price=val('price'),res=val('res');
+  var yearsRaw=String(document.getElementById('years').value||'').trim();
+  var usedRaw=String(document.getElementById('used').value||'').trim();
+  var years=parseFloat(yearsRaw), used=parseFloat(usedRaw);
   var method=str('method'),kmY=val('kmY');
-  if(isNaN(price)||isNaN(res)||isNaN(years)||price<=0||years<1||years>1000){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入有效的车价与年限</div>';
+  if(!Number.isFinite(price)||price<=0||!Number.isFinite(res)||res<0||res>100){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入大于 0 的车价，残值率须在 0–100% 之间；150% 会得出负折旧，不再计算。</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
-  if(used<0){ used=0; }
+  if(yearsRaw===''||!Number.isFinite(years)||!Number.isInteger(years)||years<1||years>1000){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">使用年限须为 1–1000 的整数年，不接受小数或空值。</div>';
+    G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
+  if(usedRaw===''||!Number.isFinite(used)||!Number.isInteger(used)||used<0){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">已使用年限须为 ≥0 的整数年；清空时不输出残值。</div>';
+    G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
   var residual=price*res/100;
   var dep=[],net=[],cur=price,i,d;
   if(method==='straight'){
@@ -347,7 +357,7 @@ function calc(){
       '<td style="padding:5px 8px;">'+fmtLocal(net[i],2)+'</td>'+
       '<td style="padding:5px 8px;">'+(i+1<=used?'已计提':'未计提')+'</td></tr>';
   }
-  const __g8='<div class="tip-info">ℹ️ 折旧明细（单位：万元）</div>'+
+  const __g8=(used>years?'<div class="tip-info">ℹ️ 已使用 '+fmtLocal(used,0)+' 年超过折旧年限 '+fmtLocal(years,0)+' 年，账面残值按残值下限 '+fmtLocal(residual,2)+' 万元计，不再继续低于残值。</div>':'')+'<div class="tip-info">ℹ️ 折旧明细（单位：万元）</div>'+
     '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:6px;">'+
     '<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">年度</th>'+
     '<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">本年折旧</th>'+

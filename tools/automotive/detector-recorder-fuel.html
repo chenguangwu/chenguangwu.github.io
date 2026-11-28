@@ -312,7 +312,13 @@ function calc(){
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var raw=str('data')||'';
-  var k=val('k'), win=Math.max(2,Math.round(val('win')));
+  var k=val('k');
+  var winRaw=String((document.getElementById('win')||{}).value||'').trim();
+  var win=parseFloat(winRaw);
+  if(winRaw===''||!Number.isFinite(win)||!Number.isInteger(win)||win<2){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">趋势窗口须为 ≥2 的整数条；小数或空值不会被静默取整。</div>';
+    G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
   var sample=str('sd')==='sample';
 
   var lines=raw.split(/\r?\n/), vals=[], notes=[], bad=0;
@@ -343,12 +349,21 @@ function calc(){
   for(var i=0;i<vals.length;i++){
     if(vals[i]>up||vals[i]<lo) hi.push({i:i+1, v:vals[i], tag:notes[i]});
   }
-  var tail=vals.slice(Math.max(0,vals.length-win));
-  var tMean=meanOf(tail);
-  var trend = tMean>mean*1.05 ? '近 '+win+' 条均值高于总体 5% 以上，油耗呈上升趋势'
-            : (tMean<mean*0.95 ? '近 '+win+' 条均值低于总体 5% 以上，油耗下降'
-            : '近 '+win+' 条与总体基本持平');
-  var tCls = tMean>mean*1.05 ? 'warn' : 'ok';
+  var actualWin=Math.min(win,vals.length);
+  var tail=vals.slice(vals.length-actualWin);
+  var baselineVals=vals.slice(0,vals.length-actualWin);
+  var tMean=meanOf(tail), baseMean=baselineVals.length?meanOf(baselineVals):NaN;
+  var windowInsufficient=(actualWin<win)||baselineVals.length<2;
+  var trend, tCls;
+  if(windowInsufficient){
+    trend='趋势无法判断：窗口要求 '+win+' 条，实际仅 '+actualWin+' 条，历史基线 '+baselineVals.length+' 条';
+    tCls='warn';
+  } else {
+    trend = tMean>baseMean*1.05 ? '近 '+actualWin+' 条均值高于此前基线 5% 以上，油耗呈上升趋势'
+              : (tMean<baseMean*0.95 ? '近 '+actualWin+' 条均值低于此前基线 5% 以上，油耗下降'
+              : '近 '+actualWin+' 条与此前基线基本持平');
+    tCls = tMean>baseMean*1.05 ? 'warn' : 'ok';
+  }
 
   const __g5='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">有效记录</div><div class="result-value">'+vals.length+' 条</div></div>'
@@ -361,7 +376,7 @@ function calc(){
   const __g6='<div class="dist-grid">'
     +'<div class="dist-card"><h4>正常区间</h4><p>'+fmtLocal(lo,2)+' ~ '+fmtLocal(up,2)+' L</p><p>均值 ± '+fmtLocal(k,1)+'σ</p></div>'
     +'<div class="dist-card"><h4>最低 / 最高</h4><p>'+fmtLocal(Math.min.apply(null,vals),2)+' / '+fmtLocal(Math.max.apply(null,vals),2)+'</p><p>极差 '+fmtLocal(Math.max.apply(null,vals)-Math.min.apply(null,vals),2)+' L</p></div>'
-    +'<div class="dist-card"><h4>近期趋势</h4><p style="font-size:12px;">'+trend+'</p><p>近 '+win+' 条均值 '+fmtLocal(tMean,2)+' L</p></div>'
+    +'<div class="dist-card"><h4>近期趋势</h4><p style="font-size:12px;">'+trend+'</p><p>近 '+actualWin+' 条均值 '+fmtLocal(tMean,2)+' L'+(baselineVals.length?'，基线 '+fmtLocal(baseMean,2)+' L':'')+'</p></div>'
     +'<div class="dist-card"><h4>波动离散度</h4><p>'+fmtLocal(mean>0?sd/mean*100:0,1)+' %</p><p>'+(sd/mean>0.15?'波动较大':'波动平稳')+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 
@@ -387,12 +402,13 @@ function calc(){
     +rows+'</table>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  if(!hi.length) ad+='<div class="tip-info">✅ 共 '+vals.length+' 条记录，均值 '+fmtLocal(mean,2)+' L/100km，未见超出 '+fmtLocal(k,1)+'σ（'+fmtLocal(lo,2)+'~'+fmtLocal(up,2)+' L）的异常值，油耗表现稳定。</div>';
+  if(!hi.length) ad+='<div class="tip-info">✅ 共 '+vals.length+' 条记录，均值 '+fmtLocal(mean,2)+' L/100km，未触发 '+fmtLocal(k,1)+'σ（'+fmtLocal(lo,2)+'~'+fmtLocal(up,2)+' L）阈值；未触发不等于车辆状态正常。</div>';
   else{
     var names=hi.map(function(x){return x.tag+'='+fmtLocal(x.v,2)+'L';}).join('、');
     ad+='<div class="tip-warn">⚠️ 检出 '+hi.length+' 条异常记录：'+names+'。请结合当期工况（长途/空调/拥堵）判断，若排除工况后仍持续偏高，再排查车辆状态。</div>';
   }
-  if(tCls==='warn') ad+='<div class="tip-warn">⚠️ '+trend+'，建议提前检查空气滤芯、节气门积碳、氧传感器与胎压。</div>';
+  if(windowInsufficient) ad+='<div class="tip-info">📉 '+trend+'；不足以判断真实趋势，请先积累不少于窗口要求的历史记录，不以当前均值代替长期基线。</div>';
+  else if(tCls==='warn') ad+='<div class="tip-warn">⚠️ '+trend+'，建议提前检查空气滤芯、节气门积碳、氧传感器与胎压。</div>';
   else ad+='<div class="tip-info">📈 '+trend+'。</div>';
   if(bad) ad+='<div class="tip-warn">⚠️ 有 '+bad+' 行无法解析已忽略（支持「油耗值」或「里程 加油量」两种格式）。</div>';
   const __g8=ad;A.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));

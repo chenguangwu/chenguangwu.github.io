@@ -295,6 +295,7 @@ function calc(){
   }
   var used=nw-cw;
   var rate = km>0 ? used/(km/1000) : 0;          // mm/1000km
+  var rateValid = isFinite(rate) && rate > 0;
   var remainDepth=Math.max(0,cw-lim);
   var remainKm = rate>0 ? remainDepth/rate*1000 : Infinity;
   var toWarnDepth=Math.max(0,cw-warn);
@@ -305,7 +306,9 @@ function calc(){
   var diff = Math.abs(cw-other);
 
   var st,cls;
-  if(cw<=lim){ st='已达法定极限，必须更换'; cls='bad'; }
+  if(used<0){ st='当前花深大于新胎，数据矛盾'; cls='bad'; }
+  else if(!rateValid){ st='磨损率无法可靠估算'; cls='warn'; }
+  else if(cw<=lim){ st='已达法定极限，必须更换'; cls='bad'; }
   else if(cw<=warn){ st='进入预警区，建议尽快更换'; cls='warn'; }
   else { st='状态良好'; cls='ok'; }
 
@@ -323,29 +326,35 @@ function calc(){
     +'<div class="dist-card"><h4>同轴差异</h4><p>'+fmtLocal(diff,1)+' mm</p><p>'+(diff>=1?'偏磨明显，建议查定位与胎压':'左右一致，正常')+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
-  var rows='';
+  var rows='', predBlock='';
   var steps=[1,2,3,4,5,6];
-  for(var i=0;i<steps.length;i++){
-    var extra=steps[i]*10000;
-    var depth=cw-rate*extra/1000;
-    rows+='<tr><td style="padding:5px 8px;">'+fmtLocal(extra/1000,0)+' 千km</td>'
-      +'<td style="padding:5px 8px;">'+fmtLocal(Math.max(0,depth),2)+'</td>'
-      +'<td style="padding:5px 8px;">'+(depth<=lim?'已达极限':(depth<=warn?'预警区':'正常'))+'</td>'
-      +'<td style="padding:5px 8px;">'+fmtLocal(km+extra,0)+'</td></tr>';
+  if(rateValid){
+    for(var i=0;i<steps.length;i++){
+      var extra=steps[i]*10000;
+      var depth=cw-rate*extra/1000;
+      rows+='<tr><td style="padding:5px 8px;">'+fmtLocal(extra/1000,0)+' 千km</td>'
+        +'<td style="padding:5px 8px;">'+fmtLocal(Math.max(0,depth),2)+'</td>'
+        +'<td style="padding:5px 8px;">'+(depth<=lim?'已达极限':(depth<=warn?'预警区':'正常'))+'</td>'
+        +'<td style="padding:5px 8px;">'+fmtLocal(km+extra,0)+'</td></tr>';
+    }
+    predBlock='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
+      +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">再行驶</th>'
+      +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">预计深度 (mm)</th>'
+      +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">状态</th>'
+      +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">累计里程 (km)</th></tr>'
+      +rows+'</table>';
+  } else {
+    predBlock='<div class="formula-line">当前花深未低于新胎，或差值小于测量误差，磨损率无法可靠估算；未来里程预测已隐藏。请记录两次测量值与对应里程，或使用胎纹深度计复测后再预测。</div>';
   }
   const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">磨损率 = (新胎花纹深 − 当前花纹深) ÷ (行驶里程 ÷ 1000)（mm/1000km）；剩余可磨深 = 当前深 − 磨耗极限；剩余里程 = 剩余深 ÷ 磨损率 × 1000</div>'
     +'<div class="formula-line">磨损率 = (新胎深度 − 当前深度) ÷ 已行驶里程（换算为 mm/千km）</div>'
     +'<div class="formula-line">剩余里程 = (当前深度 − 法定下限) ÷ 磨损率</div>'
     +'<div class="formula-line">轮胎总寿命 ≈ (新胎深度 − 法定下限) ÷ 磨损率</div>'
-    +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
-    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">再行驶</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">预计深度 (mm)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">状态</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">累计里程 (km)</th></tr>'
-    +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    +predBlock;F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  if(cls==='ok') ad+='<div class="tip-info">✅ 当前花纹 '+fmtLocal(cw,1)+' mm，磨损率 '+fmtLocal(rate,3)+' mm/千km，预计还可行驶约 '+(isFinite(remainKm)?fmtLocal(remainKm,0):'—')+' km（约 '+(isFinite(months)?fmtLocal(months,1):'—')+' 个月）。</div>';
+  if(!rateValid){ ad+='<div class="tip-warn">⚠️ 新胎与当前花深差值为 0 或为负，无法据此估算磨损率与未来状态；页面不生成“未来正常”预测。请核实两次测量并使用同一深度计复测。</div>'; }
+  else if(cls==='ok') ad+='<div class="tip-info">✅ 当前花纹 '+fmtLocal(cw,1)+' mm，磨损率 '+fmtLocal(rate,3)+' mm/千km，预计还可行驶约 '+(isFinite(remainKm)?fmtLocal(remainKm,0):'—')+' km（约 '+(isFinite(months)?fmtLocal(months,1):'—')+' 个月）。</div>';
   else if(cls==='warn') ad+='<div class="tip-warn">⚠️ 已进入预警区（'+fmtLocal(cw,1)+' mm），雨天排水性能明显下降，建议尽快安排更换。</div>';
   else ad+='<div class="tip-bad">⛔ 花纹 '+fmtLocal(cw,1)+' mm 已达法定下限 '+fmtLocal(lim,1)+' mm，湿滑路面极易失控，必须立即更换。</div>';
   if(diff>=1) ad+='<div class="tip-warn">⚠️ 同轴两侧花纹差 '+fmtLocal(diff,1)+' mm，存在偏磨，建议检查胎压一致性与四轮定位，避免新胎快速磨偏。</div>';

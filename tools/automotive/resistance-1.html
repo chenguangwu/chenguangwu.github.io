@@ -290,9 +290,10 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
-// NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
-var __numReq=['rp','rs','t'];
-if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+// NUMCLR：选择次级开路时无需填写 rs；导通时才要求有效阻值
+var __openEarly=String((document.getElementById('open')||{}).value||'');
+var __numReq=__openEarly==='yes'?['rp','t']:['rp','rs','t'];
+if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算'+(__openEarly==='yes'?'（次级开路无需填阻值）':'')+'</p>';var g=document.getElementById('distGrid'),f=document.getElementById('formulaBox'),a=document.getElementById('adviceBox');if(g)g.innerHTML='';if(f)f.innerHTML='';if(a)a.innerHTML='';return;}
 
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
@@ -300,6 +301,10 @@ if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(
   var mp=str('type').split('|');
   var rpLo=parseFloat(mp[0]),rpHi=parseFloat(mp[1]),rsLo=parseFloat(mp[2]),rsHi=parseFloat(mp[3]);
   var open=str('open'), sh=str('sh');
+  if(!Number.isFinite(rp)||rp<=0||!Number.isFinite(t)||t<-20||t>120||(open!=='yes'&&(!Number.isFinite(rs)||rs<=0))){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">初级电阻须 >0、温度须在 −20~120 ℃；导通状态下次级电阻须 >0，选择开路则无需填写。</div>';
+    G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
 
   // 温度折算至 20℃（铜 +0.393%/℃）
   var k=1+0.00393*(t-20);
@@ -325,7 +330,7 @@ if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(
 
   const __g1='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">初级电阻（20℃折算）</div><div class="result-value">'+fmtLocal(rp20,2)+' Ω</div></div>'
-    +'<div class="result-item"><div class="result-label">次级电阻（20℃折算）</div><div class="result-value">'+fmtLocal(rs20,2)+' kΩ</div></div>'
+    +'<div class="result-item"><div class="result-label">次级电阻（20℃折算）</div><div class="result-value">'+(open==='yes'?'开路（∞）':fmtLocal(rs20,2)+' kΩ')+'</div></div>'
     +'<div class="result-item"><div class="result-label">匝数比 / 高压</div><div class="result-value">数据不足</div></div>'
     +'<div class="result-item"><div class="result-label">综合判定</div><div class="result-value">'+worst+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
@@ -341,6 +346,7 @@ if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(
     +'<div class="formula-line">温度折算：R<sub>20</sub> = R<sub>t</sub> ÷ [1 + 0.00393 × (t − 20)]</div>'
     +'<div class="formula-line">匝数比不能由静态电阻推算：绕组电阻还取决于导线长度、截面积与材料；次级电压取决于点火系统与负载</div>'
     +'<div class="formula-line">判定区间：初级 '+fmtLocal(rpLo,1)+'~'+fmtLocal(rpHi,1)+' Ω；次级 '+fmtLocal(rsLo,0)+'~'+fmtLocal(rsHi,0)+' kΩ</div>'
+    +'<div class="formula-line">'+(open==='yes'?'已选择次级开路：不计算次级有限电阻的折算与区间，直接按开路处理':'导通状态：次级电阻按 20℃ 折算后对照区间')+'</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
     +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">测量温度</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">折算系数</th>'

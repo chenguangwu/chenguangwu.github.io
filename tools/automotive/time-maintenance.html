@@ -140,7 +140,7 @@
       <div style="display:flex;align-items:center;gap:8px;"><input type="checkbox" id="bulkApply" onchange="calc()" style="width:auto;"><label for="bulkApply" style="margin:0;">本次常规保养确实更换了全部项目：将批量月数应用到所有项目</label></div>
     </div>
     <details style="margin:8px 0 12px;">
-      <summary style="cursor:pointer;font-size:14px;">逐项目上次更换距今（月，留空=待确认）</summary>
+      <summary style="cursor:pointer;font-size:14px;">逐项目上次更换月数与里程（留空=待确认 / 按周期推算）</summary>
       <div id="itemLastWrap" class="input-row" style="margin-top:8px;"></div>
     </details>
     <div class="input-row">
@@ -314,7 +314,9 @@ function initItemLast(){
   var wrap=document.getElementById('itemLastWrap'); if(!wrap) return;
   var h='';
   for(var i=0;i<__ITEM_NAMES.length;i++){
-    h+='<div><label for="itemLast'+i+'">'+__ITEM_NAMES[i]+'</label><input type="number" id="itemLast'+i+'" min="0" max="60" step="1" placeholder="留空=待确认" oninput="calc()"></div>';
+    h+='<div><label>'+__ITEM_NAMES[i]+'</label><div style="display:flex;gap:6px;flex-wrap:wrap;">'
+      +'<input type="number" id="itemLast'+i+'" min="0" max="60" step="1" placeholder="上次月数，留空=待确认" oninput="calc()" style="flex:1;min-width:110px;">'
+      +'<input type="number" id="itemLastKm'+i+'" min="0" step="500" placeholder="上次里程 km，留空=按周期推算" oninput="calc()" style="flex:1;min-width:150px;"></div></div>';
   }
   wrap.innerHTML=h;
 }
@@ -327,6 +329,15 @@ function itemLastMonths(name){
   var bulk=document.getElementById('bulkApply');
   if(bulk&&bulk.checked){ var b=Number(document.getElementById('last').value); return Number.isFinite(b)&&b>=0&&b<=60?b:null; }
   return null;
+}
+function itemLastKm(name){
+  var idx=__ITEM_NAMES.indexOf(__normItemName(name));
+  if(idx<0) return null;
+  var el=document.getElementById('itemLastKm'+idx);
+  var raw=el?String(el.value||'').trim():'';
+  if(raw==='') return null;
+  var n=Number(raw);
+  return Number.isFinite(n)&&n>=0?n:null;
 }
 function calc(){
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
@@ -361,30 +372,37 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   if(isBev){ ITEMS=ITEMS.filter(function(it){return !/机油|汽油滤清器|柴油滤清器|火花塞|正时皮带/.test(it[0]);}); }
   else if(isDiesel){ ITEMS=ITEMS.filter(function(it){return !/火花塞|正时皮带/.test(it[0]);}); }
 
-  var due=[], over=[], normal=[], unknownTime=[], minKm=Infinity, minName='';
+  var due=[], over=[], normal=[], unknownTime=[], unknownKm=[], kmConflict=[], minKm=Infinity, minName='';
   var rows='';
   for(var i=0;i<ITEMS.length;i++){
     var name=ITEMS[i][0], ivKm=ITEMS[i][1]*powFactor*park, ivMon=ITEMS[i][2]*park;
     if(ivKm<1000) ivKm=1000;
     if(ivMon<1) ivMon=1;
-    var nextKm=Math.ceil(km/ivKm)*ivKm;
-    if(nextKm<=km) nextKm=km+ivKm;
-    var leftKm=nextKm-km;
+    var lastKm=itemLastKm(name), kmKnown=lastKm!==null&&lastKm<=km, kmBad=lastKm!==null&&lastKm>km;
+    var nextKm,leftKm;
+    if(kmKnown){ nextKm=lastKm+ivKm; leftKm=Math.max(0,nextKm-km); }
+    else { nextKm=Math.ceil(km/ivKm)*ivKm; if(nextKm<=km) nextKm=km+ivKm; leftKm=nextKm-km; }
     var lastMon=itemLastMonths(name), timeKnown=lastMon!==null;
     var leftMon=timeKnown?Math.max(0, ivMon-lastMon):null;
     var yearMon=perY/12;
     var lmLimit=yearMon>0?Math.round(leftKm/yearMon):999;
     var monthLimit=timeKnown?Math.min(lmLimit, leftMon):lmLimit;
     var st,col;
-    if(leftKm<=0){ st='已超期（里程）'; col='#B91C1C'; over.push(name); }
+    if(kmBad){ st='上次里程大于当前，记录矛盾'; col='#B91C1C'; kmConflict.push(name); }
+    else if(kmKnown&&nextKm<=km){ st='已超期（里程）'; col='#B91C1C'; over.push(name); }
     else if(timeKnown&&leftMon<=0){ st='已超期（时间）'; col='#B91C1C'; over.push(name); }
-    else if(leftKm<=ahead||(timeKnown&&leftMon<=1)){ st='建议本次做'; col='#d97706'; due.push(name); }
-    else if(!timeKnown&&ITEMS[i][2]>0){ st='时间记录待确认'; col='#6B7280'; unknownTime.push(name); }
+    else if(leftKm<=ahead||(timeKnown&&leftMon<=1)){ st=kmKnown?'建议本次做':'按周期推算，建议本次做'; col='#d97706'; due.push(name); }
+    else if(!timeKnown||!kmKnown){
+      var notes=[]; if(!timeKnown&&ITEMS[i][2]>0) notes.push('时间记录待确认'); if(!kmKnown) notes.push('里程按周期推算');
+      st=notes.join('；'); col='#6B7280';
+      if(!timeKnown&&ITEMS[i][2]>0) unknownTime.push(name);
+    }
     else { st='未到期'; col='#065F46'; normal.push(name); }
+    if(!kmKnown&&!kmBad) unknownKm.push(name);
     if(monthLimit<minKm){ minKm=monthLimit; minName=name; }
     rows+='<tr><td style="padding:5px 8px;">'+name+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(ivKm,0)+'</td>'
-      +'<td style="padding:5px 8px;">'+fmtLocal(nextKm,0)+'</td>'
+      +'<td style="padding:5px 8px;">'+(kmKnown?'':'≈')+fmtLocal(nextKm,0)+'</td>'
       +'<td style="padding:5px 8px;color:'+col+';">'+fmtLocal(leftKm,0)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(ivMon,0)+'</td>'
       +'<td style="padding:5px 8px;color:'+col+';">'+(timeKnown?fmtLocal(leftMon,0):'—')+'</td>'
@@ -396,6 +414,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
     +'<div class="result-item"><div class="result-label">已超期</div><div class="result-value">'+over.length+' 项</div></div>'
     +'<div class="result-item"><div class="result-label">最近到期</div><div class="result-value">'+minName+'</div></div>'
     +'<div class="result-item"><div class="result-label">时间记录待确认</div><div class="result-value">'+unknownTime.length+' 项</div></div>'
+    +'<div class="result-item"><div class="result-label">里程按周期推算</div><div class="result-value">'+unknownKm.length+' 项</div></div>'
     +'<div class="result-item"><div class="result-label">车辆使用</div><div class="result-value">约 '+fmtLocal(ageMon,0)+' 个月</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
@@ -406,12 +425,12 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
     +'<div class="dist-card"><h4>下一年里程预估</h4><p>'+fmtLocal(perY,0)+' km</p><p>约 '+fmtLocal(perY/12,0)+' km/月</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
-  const __g3='<div class="formula-title">📐 计划口径</div> <div class="formula-eq">保养间隔里程 = 基准周期 × 动力类型系数 × 停放系数；下次保养里程 = ⌈当前里程 ÷ 间隔⌉ × 间隔。纯电跳过发动机专属项目；插混保留发动机项目并另检三电</div>'
+  const __g3='<div class="formula-title">📐 计划口径</div> <div class="formula-eq">保养间隔里程 = 基准周期 × 动力类型系数 × 停放系数；下次保养里程 = 逐项上次里程 + 间隔（无记录时用 ⌈当前里程 ÷ 间隔⌉ × 间隔 推算并标 ≈）。纯电跳过发动机专属项目；插混保留发动机项目并另检三电</div>'
     +'<div class="formula-line">实际里程周期 = 手册周期 × 动力类型系数 × 停放系数（汽油/柴油 1.0、插混 0.95、纯电 0.9）</div>'
     +'<div class="formula-line">实际时间周期 = 手册时间周期 × 停放系数</div>'
-    +'<div class="formula-line">剩余里程 = 下次到期里程（周期整倍数）− 当前里程</div>'
+    +'<div class="formula-line">剩余里程 = 下次到期里程 − 当前里程；逐项有上次里程记录时才算实际逾期，无记录只作周期推算</div>'
     +'<div class="formula-line">剩余月数 = max(0, 时间周期 − 该项目上次更换距今月数)；达到或超过周期即为 0（已到期）</div>'
-    +'<div class="formula-line">逐项目填写时优先使用该项目月数；留空且未勾选批量应用时标“时间记录待确认”，不用最近一次常规保养代替</div>'
+    +'<div class="formula-line">逐项目填写时优先使用该项目月数与上次里程；月数留空且未勾选批量应用时标“时间记录待确认”，里程留空时标“按周期推算”，两者都不能判断实际逾期</div>'
     +'<div class="formula-line">取两者先到者：里程剩余 ≤ '+fmtLocal(ahead,0)+' km 或时间剩余 ≤ 1 个月即列入本次建议</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
     +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">项目</th>'
@@ -426,9 +445,11 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var ad='';
   if(over.length) ad+='<div class="tip-bad">⛔ 已超期 '+over.length+' 项：'+over.join('、')+'。其中刹车油、机油等涉及安全与润滑，建议立即安排。</div>';
   if(due.length) ad+='<div class="tip-warn">⚠️ 本次建议施工 '+due.length+' 项：'+due.join('、')+'，可合并为一次进店完成。</div>';
-  if(!over.length&&!due.length) ad+='<div class="tip-info">✅ 暂无临近到期项目，最近一项为「'+minName+'」，按里程与时间双阈值估算约 '+fmtLocal(minKm,0)+' 个月后到期。</div>';
+  if(!over.length&&!due.length) ad+='<div class="tip-info">✅ 暂无临近到期项目，最近一项为「'+minName+'」，按里程与时间双阈值'+(unknownKm.length?'（部分里程为周期推算）':'')+'估算约 '+fmtLocal(minKm,0)+' 个月后到期。</div>';
   if(!isBev&&last>=oilMon) ad+='<div class="tip-warn">🕐 距上次保养已 '+fmtLocal(last,0)+' 个月，达到或超过机油时间上限 '+fmtLocal(oilMon,0)+' 个月，低里程也应更换机油（氧化与吸湿与时间相关）。</div>';
   if(unknownTime.length) ad+='<div class="tip-warn">⚠️ '+unknownTime.length+' 个项目缺少逐项上次更换时间（'+unknownTime.join('、')+'），已标“时间记录待确认”；请按保养记录逐项填写，或确认本次常规保养确实全部更换后再勾选批量应用。</div>';
+  if(unknownKm.length) ad+='<div class="tip-warn">⚠️ '+unknownKm.length+' 个项目缺少逐项上次里程（'+unknownKm.join('、')+'），下次里程按周期整倍数推算并以 ≈ 标出，只用于排程参考，不能判断实际逾期；请补填上次更换里程。</div>';
+  if(kmConflict.length) ad+='<div class="tip-bad">⛔ '+kmConflict.length+' 个项目上次里程大于当前里程（'+kmConflict.join('、')+'），记录矛盾，已停止按里程判断；请核对里程与保养记录。</div>';
   if(isBev) ad+='<div class="tip-info">🔋 纯电车型已移除机油、燃油滤清器、火花塞与正时皮带等项目；三电系统、减速器油、刹车油与冷却液仍按厂家手册周期检查。</div>';
   if(powMode==='phev') ad+='<div class="tip-info">🔌 插混车型同时保留发动机保养与三电检查；发动机项目按手册，三电与高压系统另按厂家周期执行。</div>';
   if(perY<10000) ad+='<div class="tip-info">📉 年均里程 '+fmtLocal(perY,0)+' km 属低里程用车，时间维度将先于里程到期，请以「剩余月数」列为准安排保养。</div>';
