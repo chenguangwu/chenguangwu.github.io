@@ -71,7 +71,7 @@ window.INDUSTRY_INFO = {
   'eco'                  : { name: '生态环保', icon: '🌱', hot: 253782 },
   'livestock'            : { name: '畜牧养殖', icon: '🐄', hot: 247135 },
   'data'                 : { name: '数据分析', icon: '📊', hot: 244306 },
-  'accounting'           : { name: '会计审计', icon: '🧾', hot: 242216 },
+  'accounting'           : { name: '会计审计', icon: '🧾', hot: 242215 },
   'process'              : { name: '过程控制', icon: '🏭', hot: 238692 },
   'insurance'            : { name: '保险计算', icon: '🛡️', hot: 235117 },
   'food'                 : { name: '美食烹饪', icon: '🍳', hot: 230366 },

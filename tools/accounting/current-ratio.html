@@ -324,19 +324,28 @@ function __current_ratioExtras(){
     function __current_ratioRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var ca=num('ca'),cl=num('cl');
-    if (!isFinite(__current_ratioNum('ca')) || !isFinite(__current_ratioNum('cl'))) return;
+    if (!isFinite(__current_ratioNum('ca')) || !isFinite(__current_ratioNum('cl')) || ca<0 || cl<0) {
+        var ct=document.getElementById('current_ratioTable'); if(ct) ct.innerHTML='';
+        return;
+    }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#current_ratioTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['流动比率', (ca/cl).toFixed(2)],
-            ['流动负债占比 (%)', (cl/ca*100).toFixed(1)],
+        rows: en?[
+            ['Current ratio', cl===0?'Not defined (current liabilities = 0)':(ca/cl).toFixed(2)],
+            ['Current liabilities ÷ current assets', ca===0?'Not defined (current assets = 0)':(cl/ca*100).toFixed(1)+'%'],
+            ['Net working capital (CNY)', (ca-cl).toFixed(2)],
+            ['Current assets ÷ current liabilities', cl===0?'Not defined (current liabilities = 0)':(ca/cl).toFixed(4)],
+            ['Current ratio (%)', cl===0?'Not defined (current liabilities = 0)':(ca/cl*100).toFixed(1)],
+        ]:[
+            ['流动比率', cl===0?'无定义（流动负债为 0）':(ca/cl).toFixed(2)],
+            ['流动负债÷流动资产 (%)', ca===0?'无定义（流动资产为 0）':(cl/ca*100).toFixed(1)],
             ['净营运资本 (元)', (ca-cl).toFixed(2)],
-            [ca===0?'—':(cl/ca).toFixed(4), '流动比率倒数'],
-            ['流动比率百分数', (ca/cl*100).toFixed(1)],
+            ['流动资产÷流动负债', cl===0?'无定义（流动负债为 0）':(ca/cl).toFixed(4)],
+            ['流动比率百分数 (%)', cl===0?'无定义（流动负债为 0）':(ca/cl*100).toFixed(1)],
         ]
     });
-    TBKit.history.record({ca:__current_ratioRaw('ca'), cl:__current_ratioRaw('cl'), result: ca/cl});
+    TBKit.history.record({ca:__current_ratioRaw('ca'), cl:__current_ratioRaw('cl'), result: (cl===0||ca===0)?null:ca/cl});
     function __current_ratioRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#current_ratioHist',function(rec){ __current_ratioRestore(rec); calcTool(); });
 }
@@ -362,7 +371,7 @@ else document.addEventListener('DOMContentLoaded', __current_ratioBoot);
 function __crChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.bar)return;
   var ca=num('ca'),cl=num('cl');
-  if(!isFinite(ca)||!isFinite(cl)||cl<=0)return;
+  if(!isFinite(ca)||!isFinite(cl)||cl<=0||ca<0){var box=document.getElementById('current_ratioChart');if(box)box.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.bar('#current_ratioChart',{title:en?'Current Assets vs Liabilities':'流动资产 vs 流动负债',labels:[en?'Current Assets':'流动资产',en?'Current Liabilities':'流动负债'],series:[{name:en?'Amount':'金额',data:[Math.round(ca),Math.round(cl)]}]});
 }

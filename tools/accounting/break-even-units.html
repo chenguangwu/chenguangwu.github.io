@@ -290,8 +290,10 @@ function calcTool(){
   if(fc<0) __err=__en?'Fixed cost cannot be negative.':'固定成本不能为负数。';
   else if(p<=0) __err=__en?'Price must be greater than 0.':'单价须大于 0。';
   else if(vc<0) __err=__en?'Unit variable cost cannot be negative.':'单位变动成本不能为负数。';
-  else if(p-vc<=0) __err=__en?'Unit contribution margin ≤ 0, so no break-even point exists.':'单位边际贡献 ≤ 0（单价不高于单位变动成本），不存在盈亏平衡点，请调整价格或成本。';
+  else if(p-vc<0 || (p-vc===0 && fc>0)) __err=__en?'No positive-volume break-even point: unit contribution is negative, or it is zero while fixed cost is positive.':'单位边际贡献为负，或边际贡献为 0 且固定成本为正；无法通过增加销量保本，请调整价格或成本。';
   if(__err){ToolBox.setResult('result','<div class="data-grid"><div class="data-card"><div class="num">⚠</div><div class="label">'+__err+'</div></div></div>');return;}
+  if(p-vc===0 && fc===0){ToolBox.setResult('result','<div class="tip-box tip-info" style="margin:0;">'+(__en?'Fixed cost is zero and unit contribution is zero: every sales volume is break-even (profit stays 0).':'固定成本为 0 且单位边际贡献为 0：任意销量都处于盈亏平衡，利润恒为 0。')+'</div>');return;}
+  if(p-vc<0 && fc===0){ToolBox.setResult('result','<div class="tip-box tip-warning" style="margin:0;">'+(__en?'Fixed cost is zero and unit contribution is negative: only zero sales break even; every additional sale widens the loss.':'固定成本为 0 且单位边际贡献为负：只有零销量保本，销量越大亏损越大。')+'</div>');return;}
   const q=fc/(p-vc), qInt=Math.ceil(q);
   const __g2=dataGrid([
     [q.toFixed(2),__en?'Theoretical break-even quantity (units)':'理论平衡产量 (件)'],
@@ -380,14 +382,19 @@ function __break_even_unitsExtras(){
     function __break_even_unitsRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var fc=num('fc'),p=num('p'),vc=num('vc');
+    if (!isFinite(__break_even_unitsNum('fc')) || !isFinite(__break_even_unitsNum('p')) || !isFinite(__break_even_unitsNum('vc')) || fc<0 || p<=0 || vc<0 || p-vc<0 || (p-vc===0 && fc!==0)) {
+        var bt=document.getElementById('break_even_unitsTable'); if(bt) bt.innerHTML='';
+        return;
+    }
+    if(p-vc===0 && fc===0){ var bt0=document.getElementById('break_even_unitsTable'); if(bt0) bt0.innerHTML='<p style="color:var(--text-muted);font-size:13px;">— 固定成本与单位贡献均为 0：任意销量均平衡。</p>'; return; }
     var q=fc/(p-vc);
-    if (!isFinite(__break_even_unitsNum('fc')) || !isFinite(__break_even_unitsNum('p')) || !isFinite(__break_even_unitsNum('vc'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#break_even_unitsTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['平衡产量 (件)', q.toFixed(1)],
-            ['平衡销售额 (元)', (q*p).toFixed(0)],
+            ['理论平衡产量 (件)', q.toFixed(2)],
+            ['最少整数销量 (件)', Math.ceil(q)],
+            ['按整数销量最低销售额 (元)', (Math.ceil(q)*p).toFixed(2)],
             ['单位边际贡献 (元)', (p-vc).toFixed(2)],
         ]
     });

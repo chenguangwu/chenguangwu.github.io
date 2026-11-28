@@ -292,6 +292,7 @@ const c=num('c'),s=num('s'),n=num('n'),yr=num('yr');
             if(!(c>0)) __err='原值须大于 0。';
             else if(s<0||s>c) __err='残值须在 0 与原值之间。';
             else if(!(n>0)||n!==Math.floor(n)) __err='使用年限须为正整数。';
+            else if(n>200) __err='使用年限上限为 200 年；更长周期请分段测算。';
             else if(!(yr>=1)||yr!==Math.floor(yr)||yr>n) __err='计算年份须为 1–'+n+' 之间的整数。';
             if(__err){ToolBox.setResult('result','<div class="data-grid"><div class="data-card"><div class="num">⚠</div><div class="label">'+__err+'</div></div></div>');return;}
             const syd=n*(n+1)/2;
@@ -353,18 +354,22 @@ function __depreciation_sydExtras(){
     var c=num('c'),s=num('s'),n=num('n'),yr=num('yr');
     var syd=n*(n+1)/2;
     var d=(n-yr+1)/syd*(c-s);
-    if (!isFinite(__depreciation_sydNum('c')) || !isFinite(__depreciation_sydNum('s')) || !isFinite(__depreciation_sydNum('n')) || !isFinite(__depreciation_sydNum('yr'))) return;
+    if (!isFinite(c)||!isFinite(s)||!isFinite(n)||!isFinite(yr)||c<=0||s<0||s>c||n<=0||n!==Math.floor(n)||n>200||yr<1||yr!==Math.floor(yr)||yr>n){ var bt=document.getElementById('depreciation_sydTable'); if(bt) bt.innerHTML='<p style="color:var(--text-muted);font-size:13px;">— 请填写有效的原值、残值、整数年限与计算年份后再生成明细。</p>'; return; }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#depreciation_sydTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
+        rows: en?[
+            ['Year '+yr+' depreciation (CNY)', d.toFixed(2)],
+            ['Share of cost (%)', (d/c*100).toFixed(2)],
+        ]:[
+            ['第'+yr+'年折旧额 (元)', d.toFixed(2)],
             ['占原值比 (%)', (d/c*100).toFixed(2)],
         ]
     });
-    TBKit.history.record({c:__depreciation_sydRaw('c'), s:__depreciation_sydRaw('s'), n:__depreciation_sydRaw('n'), yr:__depreciation_sydRaw('yr'), syd:syd});
+    TBKit.history.record({c:__depreciation_sydRaw('c'), s:__depreciation_sydRaw('s'), n:__depreciation_sydRaw('n'), yr:__depreciation_sydRaw('yr'), d:Number(d.toFixed(2))});
     function __depreciation_sydRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#depreciation_sydHist',function(rec){ __depreciation_sydRestore(rec); calcTool(); });
-    TBKit.util.diffBox('#depreciation_sydDiff',['syd']);
+    TBKit.util.diffBox('#depreciation_sydDiff',['d']);
 }
 function __depreciation_sydExport(){
     if (typeof TBKit === 'undefined') return;
