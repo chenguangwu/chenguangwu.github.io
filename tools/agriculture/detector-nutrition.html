@@ -117,16 +117,16 @@
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">逐项判级：蛋白质/还原糖/乳酸 ≥ 标准为合格、≥ 优良值为优；脂肪在区间内为合格；水分/灰分 ≤ 标准为合格；特级 = 达优项 ≥ 5</div>
-      <div class="formula-desc">对（发酵）蜂花粉按 6 项营养与发酵指标逐项评分：蛋白质、还原糖、乳酸为「越高越好」，水分、灰分「越低越好」，脂肪需落于适宜区间。合格项数与达优项数决定综合等级（特级/一级/二级/不合格），并给出工艺或原料的改进方向，辅助品质判定与收购定价。</div>
+      <div class="formula-desc">对（发酵）蜂花粉按 6 项营养与发酵指标逐项评分：蛋白质、还原糖、乳酸为「越高越好」，水分、灰分「越低越好」，脂肪需落于适宜区间。合格项数与达优项数决定综合等级（特级/一级/二级/不合格），并给出工艺或原料的改进方向。所有指标须按同一湿基质量分数填写；蛋白质、脂肪、还原糖、水分、灰分五项之和不得超过 100%，乳酸作为发酵产物不计入该闭合和。阈值为经验参考，检测基准不同（如干基）时须先换算，不能直接比较。</div>
     </div>
 <div class="input-row">
-      <div><label for="protein">蛋白质（%）</label><input type="number" id="protein" value="22" step="0.1" oninput="calc()" placeholder="如 22"></div>
-      <div><label for="fat">脂肪（%）</label><input type="number" id="fat" value="5" step="0.1" oninput="calc()" placeholder="如 5"></div>
-      <div><label for="sugar">还原糖（%）</label><input type="number" id="sugar" value="18" step="0.1" oninput="calc()" placeholder="如 18"></div>
+      <div><label for="protein">蛋白质（%，湿基）</label><input type="number" id="protein" value="22" step="0.1" oninput="calc()" placeholder="如 22"></div>
+      <div><label for="fat">脂肪（%，湿基）</label><input type="number" id="fat" value="5" step="0.1" oninput="calc()" placeholder="如 5"></div>
+      <div><label for="sugar">还原糖（%，湿基）</label><input type="number" id="sugar" value="18" step="0.1" oninput="calc()" placeholder="如 18"></div>
     </div>
     <div class="input-row">
-      <div><label for="water">水分（%）</label><input type="number" id="water" value="7" step="0.1" oninput="calc()" placeholder="如 7"></div>
-      <div><label for="ash">灰分（%）</label><input type="number" id="ash" value="2.5" step="0.1" oninput="calc()" placeholder="如 2.5"></div>
+      <div><label for="water">水分（%，湿基）</label><input type="number" id="water" value="7" step="0.1" oninput="calc()" placeholder="如 7"></div>
+      <div><label for="ash">灰分（%，湿基）</label><input type="number" id="ash" value="2.5" step="0.1" oninput="calc()" placeholder="如 2.5"></div>
       <div><label for="lactic">乳酸（%，发酵度）</label><input type="number" id="lactic" value="1.8" step="0.1" oninput="calc()" placeholder="如 1.8"></div>
     </div>
 
@@ -167,40 +167,49 @@ function judge(item){
     return {ok:'fail', txt:v<item.lo?'偏低':'偏高'};
   }
 }
+var lastResultText='';
 function calc(){
-  var __ids=['protein','fat','sugar','water','ash','lactic'];
-  if(__ids.every(function(id){var __el=document.getElementById(id);return !__el||String(__el.value).trim()==='';})){var __rb=document.getElementById('res');if(__rb)__rb.innerHTML='<p style="color:var(--warning);">请先填写各营养成分含量（%），再点击「判读品质」。</p>';return;}
+  function fail(msg){var rb=document.getElementById('resRefBar');if(rb)rb.innerHTML='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+msg+'</p>';lastResultText='';return false;}
+  var ids=['protein','fat','sugar','water','ash','lactic'],raw={};
+  for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);raw[ids[i]]=e?String(e.value).trim():'';}
+  var missing=ids.filter(function(id){return raw[id]==='';});
+  if(missing.length)return fail('请填写全部 6 项湿基指标，未检测项不能按 0 参与评级。');
   var items=[
-    {name:'蛋白质', val:+document.getElementById('protein').value, type:'min', std:15, excellent:20, unit:'%'},
-    {name:'脂肪', val:+document.getElementById('fat').value, type:'range', lo:1, hi:7, unit:'%'},
-    {name:'还原糖', val:+document.getElementById('sugar').value, type:'min', std:15, excellent:20, unit:'%'},
-    {name:'水分', val:+document.getElementById('water').value, type:'max', std:8, excellent:6, unit:'%'},
-    {name:'灰分', val:+document.getElementById('ash').value, type:'max', std:4, excellent:3, unit:'%'},
-    {name:'乳酸(发酵度)', val:+document.getElementById('lactic').value, type:'min', std:0.5, excellent:1.5, unit:'%'}
+    {id:'protein',name:'蛋白质',val:+raw.protein,type:'min',std:15,excellent:20,unit:'%'},
+    {id:'fat',name:'脂肪',val:+raw.fat,type:'range',lo:1,hi:7,unit:'%'},
+    {id:'sugar',name:'还原糖',val:+raw.sugar,type:'min',std:15,excellent:20,unit:'%'},
+    {id:'water',name:'水分',val:+raw.water,type:'max',std:8,excellent:6,unit:'%'},
+    {id:'ash',name:'灰分',val:+raw.ash,type:'max',std:4,excellent:3,unit:'%'},
+    {id:'lactic',name:'乳酸(发酵度)',val:+raw.lactic,type:'min',std:0.5,excellent:1.5,unit:'%'}
   ];
-  if(items.some(function(it){return isNaN(it.val);})){ document.getElementById('res').innerHTML='<p style="color:var(--danger)">请填写全部营养成分</p>'; return; }
-  if(items.some(function(it){return it.val<0||it.val>100;})){ document.getElementById('res').innerHTML='<p style="color:var(--danger)">各营养成分含量应在 0–100% 之间</p>'; return; }
-  var pass=0, excellent=0, rows='';
+  var bad=items.filter(function(it){return !isFinite(it.val)||it.val<0||it.val>100;});
+  if(bad.length)return fail('各指标须为 0–100% 的有限数；无效项：'+bad.map(function(x){return x.name;}).join('、')+'。');
+  var closure=items.filter(function(x){return x.id!=='lactic';}).reduce(function(a,b){return a+b.val;},0);
+  if(closure>100+1e-9)return fail('蛋白质、脂肪、还原糖、水分、灰分五项湿基合计为 '+closure.toFixed(1)+'%，超过 100%；请核对检测基准或指标是否重叠，修正前不输出综合等级。');
+  var pass=0,excellent=0,rows='';
   items.forEach(function(it){
     var r=judge(it);
-    if(r.ok==='pass') pass++;
-    if(r.ok==='excellent'){ excellent++; pass++; }
+    if(r.ok==='pass')pass++;
+    if(r.ok==='excellent'){excellent++;pass++;}
     var color=r.ok==='excellent'?'var(--success)':r.ok==='pass'?'#1D4ED8':'var(--danger)';
     rows+='<tr><td>'+it.name+'</td><td>'+it.val+it.unit+'</td><td style="color:'+color+';font-weight:600;">'+r.txt+'</td></tr>';
   });
   var level,color,advice;
-  if(excellent>=5){ level='特级'; color='var(--success)'; advice='营养成分全面且优质，发酵充分，品质卓越，可作为高端功能性花粉产品。'; }
-  else if(pass>=5){ level='一级'; color='#1D4ED8'; advice='主要指标合格，营养品质良好，建议优化发酵工艺或原料以进一步提升蛋白与发酵度。'; }
-  else if(pass>=4){ level='二级'; color='var(--warning)'; advice='基本合格但有指标偏差，需调整原料、发酵或干燥工艺，加强质控。'; }
-  else { level='不合格'; color='var(--danger)'; advice='多项指标不达标，不建议直接销售，需复检并整改生产工艺。'; }
-  var lactic=+document.getElementById('lactic').value;
-  var fer = lactic>=1.5?'发酵充分':lactic>=0.5?'发酵一般':'发酵不足';
-  var html='<p>综合等级：<strong style="font-size:26px;color:'+color+';">'+level+'</strong>　<span style="font-size:13px;color:var(--text-muted);">优质 '+excellent+' / 合格 '+pass+' / 共 6 项</span></p>';
+  if(excellent>=5){level='特级';color='var(--success)';advice='六项中至少 5 项达优，营养与发酵指标表现优秀；仍应结合检测报告和产地复核。';}
+  else if(pass>=5){level='一级';color='#1D4ED8';advice='至少 5 项合格但达优项不足 5 项；可优化原料或发酵工艺以提升蛋白与发酵度。';}
+  else if(pass>=4){level='二级';color='var(--warning)';advice='4 项合格、仍有指标偏差；需调整原料、发酵或干燥工艺并加强质控。';}
+  else{level='不合格';color='var(--danger)';advice='合格项少于 4 项，不建议直接销售；应复检并整改生产工艺。';}
+  var lactic=+raw.lactic;
+  var fer=lactic>=1.5?'发酵充分':lactic>=0.5?'发酵一般':'发酵不足';
+  var html='<p>综合等级：<strong style="font-size:26px;color:'+color+';">'+level+'</strong>　<span style="font-size:13px;color:var(--text-muted);">达优 '+excellent+' / 合格（含达优）'+pass+' / 共 6 项</span></p>';
   html+='<p>发酵度评价：<strong>'+fer+'</strong>（乳酸 '+lactic+'%）</p>';
-  html+='<table style="margin-top:8px;"><thead><tr><th>指标</th><th>实测</th><th>判读</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  html+='<table style="margin-top:8px;"><thead><tr><th>指标（湿基）</th><th>实测</th><th>判读</th></tr></thead><tbody>'+rows+'</tbody></table>';
   html+='<div class="tip-box tip-'+(pass>=5?'success':pass>=4?'warn':'error')+'" style="margin-top:10px;"><strong>品质解读：</strong>'+advice+'</div>';
-  const __g2=html;try{ if(typeof pass==='number'&&isFinite(pass)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:pass,unit:'',bands:[{"lo":5,"hi":null,"label":{"zh":"一级","en":"Class 1"},"color":"#1D4ED8"},{"lo":4,"hi":5,"label":{"zh":"二级","en":"Class 2"},"color":"var(--warning)"},{"lo":null,"hi":4,"label":{"zh":"不合格","en":"Fail"},"color":"var(--danger)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+  html+='<div class="tip-box tip-info" style="margin-top:8px;">本页阈值为经验参考，不替代 GB 31636 等法定检测判定；指标须同基准，干基数据请先换算为湿基。</div>';
+  var levelRank=level==='特级'?4:level==='一级'?3:level==='二级'?2:1;
+  const __g2=html;try{ if(typeof levelRank==='number'&&isFinite(levelRank)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:levelRank,min:0,max:5,unit:'',bands:[{"lo":4,"hi":5,"label":{"zh":"特级","en":"Premium"},"color":"var(--success)"},{"lo":3,"hi":4,"label":{"zh":"一级","en":"Class 1"},"color":"#1D4ED8"},{"lo":2,"hi":3,"label":{"zh":"二级","en":"Class 2"},"color":"var(--warning)"},{"lo":null,"hi":2,"label":{"zh":"不合格","en":"Fail"},"color":"var(--danger)"}],title:'综合等级标尺'}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  lastResultText=document.getElementById('res').innerText;return true;
 }
 function resetForm(){
   document.getElementById('protein').value='22';

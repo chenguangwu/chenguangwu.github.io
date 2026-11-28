@@ -150,6 +150,7 @@
       <button type="button" class="btn" onclick="applyIncubPreset('day1')">🥚 今日入孵</button>
 <button type="button" class="btn" onclick="applyIncubPreset('day10')">🔍 已孵10天</button>
 <button type="button" class="btn" onclick="applyIncubPreset('hatch')">🐣 即将出雏</button>
+      <button type="button" class="btn" id="hatchBtn" style="display:none;" onclick="markHatched()">✅ 记录实际出壳</button>
     </div>
   </div>
 
@@ -173,7 +174,8 @@
   <div class="card">
     <h3>🌡️ 21天目标温湿度曲线</h3>
     <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">按孵化阶段给出每日目标温度与湿度：第1-18天为发育期，第19天起转入出雏期需略降温并提高湿度。</p>
-    <div id="incubChart"></div>
+    <div id="incubTempChart"></div>
+    <div id="incubHumChart"></div>
   </div>
 
   <div class="card" id="detailCard" style="display:none;">
@@ -232,6 +234,7 @@ function pad(n){return (n<10?'0':'')+n;}
 function parseISO(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
 function isoStr(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
 function addDays(date,n){var d=new Date(date);d.setDate(d.getDate()+n);return d;}
+function calendarDayDiff(from,to){var a=Date.UTC(from.getFullYear(),from.getMonth(),from.getDate());var b=Date.UTC(to.getFullYear(),to.getMonth(),to.getDate());return Math.round((b-a)/86400000);}
 function todayISO(){var d=new Date();d.setHours(0,0,0,0);return isoStr(d);}
 function fmtDate(s){var d=parseISO(s);var w=['日','一','二','三','四','五','六'];return (d.getMonth()+1)+'月'+d.getDate()+'日 周'+w[d.getDay()];}
 
@@ -243,12 +246,13 @@ function setStart(){
   save();render();
   ToolBox.showToast(i18nText('toast.msg232'));
 }
+function markHatched(){if(!state.startDate)return;if(!confirm('确认记录为今天实际出壳？'))return;state.hatched=true;state.hatchDate=todayISO();localStorage.setItem(KEY,JSON.stringify(state));render();ToolBox.showToast('已记录实际出壳日期','success');}
 function getPhase(day){
   // day: 1-21+
   if(day<1)return {name:'未开始',temp:'-',humid:'-',sub:'等待入孵',idx:-1};
   if(day<=18)return {name:'发育期',temp:'37.8℃',humid:'60%',sub:'每日翻蛋3-5次',idx:0};
   if(day<=21)return {name:'出雏期',temp:'37.5℃',humid:'70%',sub:'停止翻蛋，准备出雏',idx:1};
-  return {name:'已完成',temp:'-',humid:'-',sub:'孵化结束，雏鸡已出壳',idx:2};
+  return {name:'周期结束',temp:'-',humid:'-',sub:'以实际出壳记录为准',idx:2};
 }
 function render(){
   var has=!!state.startDate;
@@ -261,27 +265,32 @@ function render(){
   if(!has){const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){hb.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}hb.innerHTML=__h0;return;}
   var start=parseISO(state.startDate);
   var today=new Date();today.setHours(0,0,0,0);
-  var dayNum=Math.floor((today-start)/86400000)+1; // 第几天
+  var dayNum=calendarDayDiff(start,today)+1; // 按本地日历日计算，避免夏令时 23/25 小时偏差
   var hatchingDay=addDays(start,21);
-  var left=Math.round((hatchingDay-today)/86400000);
+  var left=calendarDayDiff(today,hatchingDay);
+  var notStarted=dayNum<1;
   var done=dayNum>21;
+  var hatched=!!state.hatched;
   var pct=Math.min(100,Math.max(0,((dayNum-1)/20)*100));
   var ph=getPhase(dayNum);
+  var heroDay=hatched?'已出壳':(notStarted?'待入孵':(done?'预计周期结束':'第 '+Math.min(21,dayNum)+' 天'));
+  var heroSub=hatched?('实际出壳：'+fmtDate(state.hatchDate)):(notStarted?('距入孵约 '+(-dayNum+1)+' 天'):(done?('第 '+dayNum+' 天；日期不能证明已出壳，请记录实际出壳'):(left>0?'距离预计出壳约 '+left+' 天':'预计今日出壳')));
   const __h1='<div class="inc-hero">'+
     '<div class="lbl">'+(state.name?ToolBox.escHtml(state.name)+' · ':'')+'入孵日 '+fmtDate(state.startDate)+'</div>'+
-    '<div class="day">'+(done?'已出壳':'第 '+Math.min(21,Math.max(1,dayNum))+' 天')+'</div>'+
-    '<div class="lbl">'+(done?'孵化周期完成':(left>0?'距离出壳约 '+left+' 天':'今日出壳'))+'</div>'+
+    '<div class="day">'+heroDay+'</div>'+
+    '<div class="lbl">'+heroSub+'</div>'+
     '<div class="progress"><div style="width:'+pct.toFixed(1)+'%"></div></div>'+
     '<div class="env"><span>🌡️ 当前阶段：'+ph.name+'</span><span>🌡️ 目标温度：'+ph.temp+'</span><span>💧 目标湿度：'+ph.humid+'</span></div>'+
     '</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){hb.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}hb.innerHTML=__h1;
 
+  var hbtn=document.getElementById('hatchBtn');if(hbtn)hbtn.style.display=(dayNum>=21&&!hatched)?'inline-block':'none';
   // 阶段卡片
   var phases=[
     {name:'发育期(1-18天)',temp:'37.8℃',humid:'60%',sub:'每日翻蛋3-5次'},
     {name:'出雏期(19-21天)',temp:'37.5℃',humid:'70%',sub:'停止翻蛋'},
     {name:'出壳(第21天)',temp:'37.5℃',humid:'70%',sub:'准备接雏'}
   ];
-  var activeIdx=dayNum>=22?2:(dayNum>=19?1:0);
+  var activeIdx=notStarted?-1:(hatched||dayNum>=22?2:(dayNum>=19?1:0));
   var phHtml='';
   phases.forEach(function(p,i){
     phHtml+='<div class="phase'+(i===activeIdx?' active':'')+'"><div class="ph-name">'+p.name+'</div><div class="ph-val">'+p.temp+'</div><div class="ph-sub">湿度 '+p.humid+'<br>'+p.sub+'</div></div>';
@@ -289,10 +298,10 @@ function render(){
   const __h2=phHtml;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('phaseBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('phaseBox').innerHTML=__h2;
   // 阶段提醒
   var tip='';
-  if(dayNum<1){tip='<strong>提示：</strong>尚未到入孵日，请于入孵日开始记录。';}
+  if(notStarted){tip='<strong>待入孵：</strong>入孵日尚未到达，请于入孵日开始记录温度、湿度和翻蛋。';}
   else if(dayNum<=18){tip='<strong>当前为发育期。</strong>保持温度 37.8℃、湿度 60%，每日翻蛋 3-5 次防止胚胎粘连。'+(CANDLE_DAYS.indexOf(dayNum)>=0?'今日为<strong>照蛋日</strong>，请及时照蛋剔除无精蛋与死胚。':'');}
   else if(dayNum<=21){tip='<strong>当前为出雏期。</strong>调至温度 37.5℃、湿度 70%，<strong>停止翻蛋</strong>，保持安静等待出雏。';}
-  else{tip='<strong>孵化周期已完成。</strong>雏鸡应已出壳，待绒毛干爽后移出孵化器。';}
+  else{tip=hatched?('<strong>已记录实际出壳：</strong>'+fmtDate(state.hatchDate)+'，待绒毛干爽后移出孵化器。'):'<strong>预计 21 天周期已结束。</strong>日期本身不能证明已经出壳；请观察雏鸡状态并点击“记录实际出壳”。';}
   const __h3=tip;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('phaseTip').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('phaseTip').innerHTML=__h3;
 
   // 21天网格
@@ -300,7 +309,7 @@ function render(){
   STAGES.forEach(function(s){
     var cls='';
     if(s.day<dayNum)cls='done';
-    if(s.day===Math.min(21,Math.max(1,dayNum)))cls='current';
+    if(!notStarted&&s.day===Math.min(21,dayNum))cls='current';
     if(CANDLE_DAYS.indexOf(s.day)>=0)cls+=' candle';
     gh+='<button type="button" class="day-cell '+cls+'" aria-label="查看第'+s.day+'天详情" onclick="showDetail('+s.day+')"><div class="d">第'+s.day+'天</div><div class="t">'+s.title+'</div></button>';
   });
@@ -340,13 +349,15 @@ function __incubChart(){
     tp.push(dev ? 37.8 : 37.5);
     hm.push(dev ? 60 : 70);
   }
-  TBKit.chart.line('#incubChart', {
-    title: en ? 'Target temperature and humidity by incubation day' : '孵化各日目标温湿度曲线',
-    labels: labels,
-    series: [
-      { name: en ? 'Temp (C)' : '温度(℃)', data: tp },
-      { name: en ? 'Humidity (%)' : '湿度(%)', data: hm }
-    ]
+  TBKit.chart.line('#incubTempChart', {
+    title: en ? 'Target temperature by incubation day (°C)' : '孵化各日目标温度（℃）',
+    labels: labels, min: 37.2, max: 38.2,
+    series: [{ name: en ? 'Temperature (C)' : '温度(℃)', data: tp }]
+  });
+  TBKit.chart.line('#incubHumChart', {
+    title: en ? 'Target relative humidity by incubation day (%)' : '孵化各日目标相对湿度（%）',
+    labels: labels, min: 50, max: 80,
+    series: [{ name: en ? 'Relative humidity (%)' : '相对湿度(%)', data: hm }]
   });
 }
 if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', function(){ try{__incubChart();}catch(e){} }); } else { try{__incubChart();}catch(e){} }
@@ -515,6 +526,7 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>
 <script>
 function applyIncubPreset(kind){
+  state.hatched=false;state.hatchDate='';
   if(!kind) return;
   var today=new Date();
   function dstr(off){var d=new Date(today.getTime()+off*86400000);
