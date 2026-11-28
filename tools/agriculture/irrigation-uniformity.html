@@ -112,6 +112,7 @@
 </div>
 
 
+    <div class="input-row" style="margin-bottom:10px;"><label for="measureType">测量类型</label><select id="measureType" onchange="calc()"><option value="depth">水量（mm）</option><option value="flow">流量（L/h）</option></select></div>
     <div id="pointRows"></div>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
       <button type="button" class="btn" onclick="addPoint()">+ 添加测点</button>
@@ -207,7 +208,7 @@
 <script>
 var pointCount = 12;
 var DEFAULT_VALUES = [12,14,11,13,15,12,10,14,13,11,12,14];
-function renderPoints(){
+function renderPoints(blankLast){
   var box = document.getElementById('pointRows');
   // 增删测点前保留已录入的现场读数，只追加/删除末行
   var prev = {};
@@ -218,7 +219,7 @@ function renderPoints(){
   var html = '<h3 style="font-size:15px;margin-bottom:10px;">各测点灌水量(mm)</h3>';
   for(var i=0;i<pointCount;i++){
     var def = DEFAULT_VALUES[i]!==undefined ? DEFAULT_VALUES[i] : 12;
-    var v = prev[i]!==undefined ? prev[i] : def;
+    var v = (blankLast && i===pointCount-1) ? '' : (prev[i]!==undefined ? prev[i] : def);
     html += '<div class="input-row"><label for="pt'+i+'">测点'+(i+1)+'</label><input type="number" id="pt'+i+'" value="'+v+'" min="0" step="0.1" oninput="calc()" placeholder="如 '+def+'"></div>';
   }
   const __g0=html;box.innerHTML=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));
@@ -240,10 +241,12 @@ function applyIrrPreset(kind){
   });
   calc();
 }
-function addPoint(){ pointCount++; renderPoints(); calc(); }
+function addPoint(){ pointCount++; renderPoints(true); calc(); }
 function removePoint(){ if(pointCount>2){ pointCount--; renderPoints(); calc(); } }
 
 function calc(){
+  var unit=document.getElementById('measureType').value==='flow'?'L/h':'mm';
+  var unitName=unit==='mm'?'灌水量':'流量';
   var __allEmpty=true;
   for(var __i=0;__i<pointCount;__i++){var __el=document.getElementById('pt'+__i);if(__el&&String(__el.value).trim()!==''){__allEmpty=false;break;}}
   if(__allEmpty){ToolBox.setResult('result','<p style="color:var(--warning);">请先填写各测点的流量/压力数据，再点击「计算均匀度」。</p>');return;}
@@ -294,16 +297,18 @@ function calc(){
   var html = '<div class="data-grid">';
   html += '<div class="data-card"><div class="num" style="color:var(--primary);font-size:28px;">'+cu.toFixed(1)+'%</div><div class="label">克里斯琴森系数CU</div></div>';
   html += '<div class="data-card"><div class="num">'+du.toFixed(1)+'%</div><div class="label">分布均匀度DU</div></div>';
-  html += '<div class="data-card"><div class="num">'+mean.toFixed(2)+'</div><div class="label">平均灌水量(mm)</div></div>';
+  html += '<div class="data-card"><div class="num">'+mean.toFixed(2)+'</div><div class="label">平均'+unitName+'('+unit+')</div></div>';
   html += '<div class="data-card"><div class="num">'+cv.toFixed(1)+'%</div><div class="label">变异系数CV</div></div>';
   html += '</div>';
 
   html += '<p style="margin:10px 0;">均匀度评价：<span class="grade-tag '+gradeCU+'">'+gradeText+'</span></p>';
   html += '<div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(cu,100)+'%;"></div></div>';
   html += '<p style="font-size:12px;color:var(--text-muted);margin-top:4px;">CU参考标准：&gt;90%优秀 | 80-90%良好 | 70-80%一般 | &lt;70%差'+(blankCount>0?'；已忽略 '+blankCount+' 个未填测点，图中编号仍对应原测点。':'')+'</p>';
+  var qPct=Math.round(q1Count/n*100);
+  html += '<p style="font-size:12px;color:var(--text-muted);">DU 取升序最低 '+q1Count+' 个测点（占 '+qPct+'%，按 ⌈n/4⌉ 向上取整），再与总均值比较；不是固定取 25% 后按小数权重平均。</p>';
 
   // 柱状图可视化
-  html += '<h3 style="font-size:14px;margin:16px 0 10px;">各测点灌水量分布</h3>';
+  html += '<h3 style="font-size:14px;margin:16px 0 10px;">各测点'+unitName+'分布</h3>';
   for(var j=0;j<n;j++){
     var pct = mean>0 ? (values[j]/mean*50) : 0;
     var barColor = values[j]<mean*0.8?'var(--danger)':values[j]>mean*1.2?'var(--warning)':'var(--primary)';
@@ -322,6 +327,7 @@ function calc(){
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }
 function copyResult(){
+  var unit=document.getElementById('measureType').value==='flow'?'L/h':'mm';
   var values=[];
   for(var i=0;i<pointCount;i++){var el=document.getElementById('pt'+i);if(!el)continue;var raw=String(el.value).trim();if(raw==='')continue;var v=Number(raw);if(!isFinite(v)||v<0){ToolBox.showToast('测点 '+(i+1)+' 数据无效，请先修正','warning');return;}values.push(v);}
   var n=values.length;
@@ -336,7 +342,7 @@ function copyResult(){
   var du=mean>0?(q1s/q1/mean)*100:0;
   var variance=0;for(var k2=0;k2<n;k2++)variance+=Math.pow(values[k2]-mean,2);variance/=n;
   var cv=mean>0?(Math.sqrt(variance)/mean)*100:0;
-  ToolBox.copyText('灌溉均匀度：\n测点数：'+n+'\n平均灌水量：'+mean.toFixed(2)+'mm\n克里斯琴森系数CU：'+cu.toFixed(1)+'%\n分布均匀度DU：'+du.toFixed(1)+'%\n变异系数CV：'+cv.toFixed(1)+'%', i18nText('toast.msg544'));
+  ToolBox.copyText('灌溉均匀度：\n测点数：'+n+'\n平均'+(unit==='mm'?'灌水量':'流量')+'：'+mean.toFixed(2)+' '+unit+'\n克里斯琴森系数CU：'+cu.toFixed(1)+'%\n分布均匀度DU：'+du.toFixed(1)+'%\n变异系数CV：'+cv.toFixed(1)+'%', i18nText('toast.msg544'));
 }
 renderPoints();
 calc();
@@ -362,7 +368,7 @@ function __irrExport(){
     var cv=mean>0?(std/mean)*100:0;
     var rows=[];
     for(j=0;j<n;j++)rows.push(['测点'+(j+1), ToolBox.formatNumber(vals[j],2)]);
-    rows.push(['平均灌水量 (mm)', ToolBox.formatNumber(mean,2)]);
+    rows.push(['平均'+(document.getElementById('measureType').value==='flow'?'流量 (L/h)':'灌水量 (mm)'), ToolBox.formatNumber(mean,2)]);
     rows.push(['克里斯琴森系数 CU (%)', ToolBox.formatNumber(cu,1)]);
     rows.push(['分布均匀度 DU (%)', ToolBox.formatNumber(du,1)]);
     rows.push(['变异系数 CV (%)', ToolBox.formatNumber(cv,1)]);
