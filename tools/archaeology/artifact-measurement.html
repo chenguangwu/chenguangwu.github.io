@@ -245,6 +245,9 @@ function calc(){
   var grid=document.getElementById('grid'),rec=document.getElementById('record'),hint=document.getElementById('hint');
   window._recordValid=false;
   function fail(msg){grid.innerHTML='';rec.textContent=msg;hint.textContent='';}
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function fmtMetric(x,d){if(!isFinite(x))return '—';return (Math.abs(x)>=0.01&&Math.abs(x)<1e9)?x.toFixed(d):x.toPrecision(4);}
+  function fmtSig(x){if(!isFinite(x))return '—';return (Math.abs(x)>=0.01&&Math.abs(x)<1000)?String(parseFloat(x.toFixed(2))):x.toPrecision(4);}
   if(!L||!W||!T||!m||!isFinite(L)||!isFinite(W)||!isFinite(T)||!isFinite(m)||L<0.01||W<0.01||T<0.01||m<0.01||L>10000||W>10000||T>10000||m>1000000000)return fail((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Length, width, thickness and weight must be finite values within a plausible artefact range (dimensions 0.01–10,000 cm; weight 0.01–1,000,000,000 g)":"长、宽、厚、重量须为有限数且在常规遗物量程内（尺寸 0.01–10000 cm，重量 0.01–1000000000 g）");
   if(rim!==null&&(!isFinite(rim)||rim<0.01||rim>10000))return fail('口径须为 0.01–10000 cm 的有限数；未填写可留空。');
   if(base!==null&&(!isFinite(base)||base<0.01||base>10000))return fail('底径须为 0.01–10000 cm 的有限数；未填写可留空。');
@@ -259,48 +262,49 @@ function calc(){
   var rb=(rim!==null&&base!==null)?(rim/base):null;
   if(!isFinite(dens)||dens<=0)return fail('密度计算结果非有限值，请检查体积与重量。');
   if(!isFinite(lw)||!isFinite(tw)||(rb!==null&&!isFinite(rb)))return fail('比值计算结果非有限值，请检查尺寸。');
-  var cards='<div class="result-item"><div class="val">'+bboxVol.toFixed(1)+'</div><div class="lbl">包围盒体积 cm³</div></div>'+
-    '<div class="result-item"><div class="val">'+dens.toFixed(2)+'</div><div class="lbl">'+(useMeas?'实测密度 g/cm³':'表观密度 g/cm³（包围盒估算）')+'</div></div>'+
-    '<div class="result-item"><div class="val">'+lw.toFixed(2)+'</div><div class="lbl">长宽比 L/W</div></div>'+
-    '<div class="result-item"><div class="val">'+tw.toFixed(2)+'</div><div class="lbl">厚宽比 T/W</div></div>';
-  if(rb!==null)cards+='<div class="result-item"><div class="val">'+rb.toFixed(2)+'</div><div class="lbl">口底比</div></div>';
+  var cards='<div class="result-item"><div class="val">'+fmtMetric(bboxVol,1)+'</div><div class="lbl">包围盒体积 cm³</div></div>'+
+    '<div class="result-item"><div class="val">'+fmtMetric(dens,2)+'</div><div class="lbl">'+(useMeas?'实测密度 g/cm³':'表观密度 g/cm³（包围盒估算）')+'</div></div>'+
+    '<div class="result-item"><div class="val">'+fmtMetric(lw,2)+'</div><div class="lbl">长宽比 L/W</div></div>'+
+    '<div class="result-item"><div class="val">'+fmtMetric(tw,2)+'</div><div class="lbl">厚宽比 T/W</div></div>';
+  if(rb!==null)cards+='<div class="result-item"><div class="val">'+fmtMetric(rb,2)+'</div><div class="lbl">口底比</div></div>';
   const __g4=cards;grid.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   var now=new Date();
   var dt=document.getElementById('dt').value||(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'));
-  var dims='长'+L.toFixed(1)+'×宽'+W.toFixed(1)+'×厚'+T.toFixed(1)+'cm';
-  if(rim!==null)dims+=' 口径'+rim.toFixed(1)+'cm';
-  if(base!==null)dims+=' 底径'+base.toFixed(1)+'cm';
-  var volTxt=useMeas?'实测 '+volMeas.toFixed(1)+'cm³':'包围盒估算 '+bboxVol.toFixed(1)+'cm³';
+  var dims='长'+raw('len')+'×宽'+raw('wid')+'×厚'+raw('thk')+'cm';
+  if(rim!==null)dims+=' 口径'+raw('rim')+'cm';
+  if(base!==null)dims+=' 底径'+raw('base')+'cm';
+  var volTxt=useMeas?'实测 '+raw('volMeas')+'cm³':'包围盒估算 '+fmtSig(bboxVol)+'cm³';
   var line='编号 '+document.getElementById('no').value.trim()+
     ' ｜ 名称 '+document.getElementById('nm').value.trim()+
     ' ｜ 材质 '+document.getElementById('mat').value+
     ' ｜ 尺寸 '+dims+
-    ' ｜ 重量 '+m.toFixed(1)+'g'+
-    ' ｜ '+(useMeas?'实测密度':'表观密度（包围盒估算）')+' '+dens.toFixed(2)+'g/cm³（'+volTxt+'）'+
-    ' ｜ 长宽比 '+lw.toFixed(2)+
+    ' ｜ 重量 '+raw('mass')+'g'+
+    ' ｜ '+(useMeas?'实测密度':'表观密度（包围盒估算）')+' '+fmtSig(dens)+'g/cm³（'+volTxt+'）'+
+    ' ｜ 长宽比 '+fmtSig(lw)+
+    ' ｜ 厚宽比 '+fmtSig(tw)+(rb!==null?' ｜ 口底比 '+fmtSig(rb):'')+
     ' ｜ 记录日期 '+dt;
   rec.textContent=line;
   var ref=DENS_REF[document.getElementById('mat').value]||'—';
-  hint.textContent=useMeas?'参考密度（'+document.getElementById('mat').value+'）：'+ref+' g/cm³。当前采用实测体积，可与参考范围对照；注意材质鉴别仍需结合成分、显微结构等证据。':'参考密度（'+document.getElementById('mat').value+'）：'+ref+' g/cm³。当前密度为长×宽×厚包围盒估算的表观值，器物常不规则或中空，不能与材料参考密度直接比较；材料鉴别请填写排水法实测体积。';
+  hint.textContent=useMeas?'参考密度（'+document.getElementById('mat').value+'）：'+ref+' g/cm³。当前采用实测体积，可与参考范围对照；注意材质鉴别仍需结合成分、显微结构等证据。':'参考密度（'+document.getElementById('mat').value+'）：'+ref+' g/cm³。当前密度为长×宽×厚包围盒估算的表观值，器物常不规则或中空，不能与材料参考密度直接比较；材料鉴别请填写排水法实测体积。记录保留输入原样，计算值保留至多 4 位有效数字。';
   window._recordValid=true;
   if(PAGE_EN){
-    grid.innerHTML='<div class="result-item"><div class="val">'+bboxVol.toFixed(1)+'</div><div class="lbl">Bounding-box volume cm³</div></div>'+
-      '<div class="result-item"><div class="val">'+dens.toFixed(2)+'</div><div class="lbl">'+(useMeas?'Measured density g/cm³':'Apparent density g/cm³ (bounding-box estimate)')+'</div></div>'+
-      '<div class="result-item"><div class="val">'+lw.toFixed(2)+'</div><div class="lbl">Length/width L/W</div></div>'+
-      '<div class="result-item"><div class="val">'+tw.toFixed(2)+'</div><div class="lbl">Thickness/width T/W</div></div>';
-    if(rb!==null)grid.innerHTML+='<div class="result-item"><div class="val">'+rb.toFixed(2)+'</div><div class="lbl">Rim/base ratio</div></div>';
-    var enDims='L '+L.toFixed(1)+' × W '+W.toFixed(1)+' × T '+T.toFixed(1)+' cm';
-    if(rim!==null)enDims+='; rim '+rim.toFixed(1)+' cm';
-    if(base!==null)enDims+='; base '+base.toFixed(1)+' cm';
+    grid.innerHTML='<div class="result-item"><div class="val">'+fmtMetric(bboxVol,1)+'</div><div class="lbl">Bounding-box volume cm³</div></div>'+
+      '<div class="result-item"><div class="val">'+fmtMetric(dens,2)+'</div><div class="lbl">'+(useMeas?'Measured density g/cm³':'Apparent density g/cm³ (bounding-box estimate)')+'</div></div>'+
+      '<div class="result-item"><div class="val">'+fmtMetric(lw,2)+'</div><div class="lbl">Length/width L/W</div></div>'+
+      '<div class="result-item"><div class="val">'+fmtMetric(tw,2)+'</div><div class="lbl">Thickness/width T/W</div></div>';
+    if(rb!==null)grid.innerHTML+='<div class="result-item"><div class="val">'+fmtMetric(rb,2)+'</div><div class="lbl">Rim/base ratio</div></div>';
+    var enDims='L '+raw('len')+' × W '+raw('wid')+' × T '+raw('thk')+' cm';
+    if(rim!==null)enDims+='; rim '+raw('rim')+' cm';
+    if(base!==null)enDims+='; base '+raw('base')+' cm';
     rec.textContent='No. '+document.getElementById('no').value.trim()+
       ' | Name '+(document.getElementById('nm').value.trim()==='陶罐'?'pottery jar':document.getElementById('nm').value.trim())+
       ' | Material '+(MAT_EN[document.getElementById('mat').value]||document.getElementById('mat').value)+
       ' | Dimensions '+enDims+
-      ' | Mass '+m.toFixed(1)+' g'+
-      ' | '+(useMeas?'Measured density':'Apparent density (bounding-box estimate)')+' '+dens.toFixed(2)+' g/cm³ ('+(useMeas?'measured '+volMeas.toFixed(1)+' cm³':'bounding-box estimate '+bboxVol.toFixed(1)+' cm³')+')'+
-      ' | L/W '+lw.toFixed(2)+
+      ' | Mass '+raw('mass')+' g'+
+      ' | '+(useMeas?'Measured density':'Apparent density (bounding-box estimate)')+' '+fmtSig(dens)+' g/cm³ ('+(useMeas?'measured '+raw('volMeas')+' cm³':'bounding-box estimate '+fmtSig(bboxVol)+' cm³')+')'+
+      ' | L/W '+fmtSig(lw)+' | T/W '+fmtSig(tw)+(rb!==null?' | rim/base '+fmtSig(rb):'')+
       ' | Record date '+dt;
-    hint.textContent=useMeas?'Reference density for '+(MAT_EN[document.getElementById('mat').value]||document.getElementById('mat').value)+': '+ref+' g/cm³. The measured volume is used, so the value can be compared with this range; material identification still requires composition and microstructure evidence.':'Reference density for '+(MAT_EN[document.getElementById('mat').value]||document.getElementById('mat').value)+': '+ref+' g/cm³. This density is an apparent value from the L×W×T bounding box; irregular or hollow artefacts cannot be compared directly with material reference densities. Enter a water-displacement measured volume for material identification.';
+    hint.textContent=useMeas?'Reference density for '+(MAT_EN[document.getElementById('mat').value]||document.getElementById('mat').value)+': '+ref+' g/cm³. The measured volume is used, so the value can be compared with this range; material identification still requires composition and microstructure evidence.':'Reference density for '+(MAT_EN[document.getElementById('mat').value]||document.getElementById('mat').value)+': '+ref+' g/cm³. This density is an apparent value from the L×W×T bounding box; irregular or hollow artefacts cannot be compared directly with material reference densities. Enter a water-displacement measured volume for material identification. Inputs are recorded as entered; computed values keep up to 4 significant digits.';
   }
 }
 function copyRecord(){
