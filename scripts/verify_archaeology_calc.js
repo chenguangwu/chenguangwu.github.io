@@ -134,7 +134,7 @@ const CASES = [
 {
   "slug": "archaeology/stats-density",
   "clicks": [
-    "var got=null;TBKit={util:{isEn:function(){return false;}},export:{csv:function(f,r){got=r;}}};document.getElementById('data').value='12,4\\n6,3\\nABC,2';__stats_densityExport();var ok=!!got&&got.length===5&&got[0][0]==='类型'&&got[1][0]==='明细'&&got[1][2]===12&&got[1][3]===4&&Math.abs(parseFloat(got[1][4])-3)<1e-9&&got[2][2]===6&&got[3][0]==='拒绝'&&got[3][5].indexOf('ABC,2')===0&&got[4][0]==='合计'&&got[4][2]===18&&got[4][3]===7&&Math.abs(parseFloat(got[4][4])-2.57)<0.005;document.getElementById('__tbProbe').textContent='SDEXP '+(ok?'OK':'BAD:'+JSON.stringify(got));"
+    "var got=null;TBKit={util:{isEn:function(){return false;}},export:{csv:function(f,r){got=r;}}};document.getElementById('data').value='12,4\\n6,3\\nABC,2';__stats_densityExport();var ok=!!got&&got.length===5&&got[0][0]==='类型'&&got[1][0]==='明细'&&got[1][2]===12&&Math.abs(parseFloat(got[1][3])-4)<1e-9&&Math.abs(parseFloat(got[1][4])-3)<1e-9&&got[2][2]===6&&got[3][0]==='拒绝'&&got[3][5].indexOf('ABC,2')===0&&got[4][0]==='合计'&&got[4][2]===18&&Math.abs(parseFloat(got[4][3])-7)<1e-9&&Math.abs(parseFloat(got[4][4])-2.57)<0.005;document.getElementById('__tbProbe').textContent='SDEXP '+(ok?'OK':'BAD:'+JSON.stringify(got));"
   ],
   "expect": ["SDEXP OK"],
   "ref": "导出按当前输入逐条输出，含类型列：明细/拒绝/合计；合计行件数列为总件数 18、面积 7、总密度 2.57，拒绝行保留原始输入，不再把“合计”占在件数列致总件数丢失。"

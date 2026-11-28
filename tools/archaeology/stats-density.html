@@ -223,7 +223,7 @@ function parseDensityInput(){
       else if(!isFinite(totA+a)){errZh='累计面积超出有限范围';errEn='total area exceeds finite range';}
       else if(!isFinite(c/a)){errZh='密度计算结果非有限';errEn='density is not finite';}
       if(errZh){rejects.push({pos:pos,posEn:posEn,raw:ln,errZh:errZh,errEn:errEn});return;}
-      rows.push({pos:pos,posEn:posEn,c:c,a:a,d:c/a});totC+=c;totA+=a;
+      rows.push({pos:pos,posEn:posEn,c:c,a:a,aRaw:parts[1],d:c/a});totC+=c;totA+=a;
     });
   });
   return {rows:rows,rejects:rejects,totC:totC,totA:totA};
@@ -234,7 +234,7 @@ function calc(){
   var txt=document.getElementById('data').value.trim();
   if(!txt){document.getElementById('res').innerHTML=(en?"<p>Enter excavation unit data</p>":"<p>请输入探方数据</p>");return;}
   var p=parseDensityInput(),rows=p.rows,rejects=p.rejects,totC=p.totC,totA=p.totA;
-  if(!rows.length){document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(en?'No valid records (each record: count, area m²; count must be a non-negative integer and area a positive number)':'未识别到有效记录（每条需：件数, 面积㎡；件数须为≥0整数、面积须为正数）')+(rejects.length?'；'+(en?'rejected: ':'已拒绝：')+rejects.map(function(r){return __densityEsc(r.pos)+'「'+__densityEsc(r.raw)+'」'+(r.errZh?'（'+__densityEsc(r.errZh)+'）':'');}).join('、'):'')+'</p>';return;}
+  if(!rows.length){document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(en?'No valid records (each record: count, area m²; count must be a non-negative integer and area a positive number)':'未识别到有效记录（每条需：件数, 面积㎡；件数须为≥0整数、面积须为正数）')+(rejects.length?(en?'; rejected: ':'；已拒绝：')+rejects.map(function(r){return __densityEsc(en?r.posEn:r.pos)+(en?' "':'「')+__densityEsc(r.raw)+(en?'"':'」')+(en?' ('+__densityEsc(r.errEn)+')':'（'+__densityEsc(r.errZh)+'）');}).join(en?', ':'、'):'')+'</p>';return;}
   var totalD=totA>0?totC/totA:0;
   var html='';
   rows.forEach(function(r){html+='<p>'+r.pos+'：'+fmtArea(r.a)+' ㎡ 出土 '+fmt(r.c,0)+' 件 → 密度 <strong style="color:var(--primary);">'+fmt(r.d,2)+' 件/㎡</strong></p>';});
@@ -431,11 +431,11 @@ function __stats_densityExport(){
     var p=parseDensityInput(),rows=p.rows,rejects=p.rejects,totC=p.totC,totA=p.totA;
     if(!rows.length && !rejects.length) return;
     var out=[];
-    out.push([en?'Type':'类型',en?'Position':'行位置',en?'Count':'件数',en?'Area (m2)':'面积(㎡)',en?'Density (pcs/m2)':'密度(件/㎡)',en?'Note / raw input':'说明/原始输入']);
+    out.push([en?'Type':'类型',en?'Position':'行位置',en?'Count':'件数',en?'Area (m2, as entered)':'面积(㎡，按输入原值)',en?'Density (pcs/m2, 2 dp)':'密度(件/㎡，保留2位)',en?'Note / raw input':'说明/原始输入']);
     rows.sort(function(a,b){return b.d-a.d;});
-    rows.forEach(function(r){out.push([en?'Record':'明细',en?r.posEn:r.pos,r.c,Number(r.a.toFixed(6)),fmt(r.d,2),'']);});
+    rows.forEach(function(r){out.push([en?'Record':'明细',en?r.posEn:r.pos,r.c,r.aRaw,fmt(r.d,2),'']);});
     rejects.forEach(function(r){out.push([en?'Rejected':'拒绝',en?r.posEn:r.pos,'','','',r.raw+' '+(en?r.errEn:r.errZh)]);});
-    out.push([en?'Total':'合计','',totC,Number(totA.toFixed(6)),fmt(totA>0?totC/totA:0,2),en?'Total count / total area / total density':'总件数 / 总面积 / 总密度']);
+    if(rows.length)out.push([en?'Total':'合计','',totC,Number(totA.toFixed(6)),fmt(totA>0?totC/totA:0,2),en?'Total count / total area / total density':'总件数 / 总面积 / 总密度']);
     try { TBKit.export.csv('stats-density.csv',out); } catch(e){}
 }
 function __stats_densityPresets(){
