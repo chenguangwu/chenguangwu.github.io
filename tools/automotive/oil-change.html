@@ -176,7 +176,7 @@
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__oil_changeExport()">导出明细 CSV</button></div><div class="safe-main" id="result"></div> <div id="oil_changeTable"></div> <div id="oil_changeDiff"></div> <div id="oil_changeChart"></div> <div id="oil_changeHist"></div>
     <div class="dist-grid" id="distGrid"></div>
-    <div class="formula-box" id="formulaBox"><div class="formula-eq">换油周期 = 基础里程 × 工况系数 × 涡轮系数：高速 ×1.15、拥堵 ×0.75、涡轮增压 ×0.85；建议下次换油里程 = 当前里程 + 周期。</div></div>
+    <div class="formula-box" id="formulaBox"><div class="formula-eq">换油周期 = 基础里程 × 工况系数 × 涡轮系数：高速 ×1.15、拥堵 ×0.75、涡轮增压 ×0.85；下次换油表显 = 当前里程 + max(0, 周期 − 距上次换油已行驶)。</div></div>
     <div id="adviceBox"></div>
   </div>
   <div class="card">
@@ -332,8 +332,8 @@ function calc(){
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var type=str('oType'),yearKm=val('yearKm'),cur=val('curKm'),done=val('doneKm');
   var cond=str('cond'),turbo=str('turbo');
-  if(isNaN(yearKm)||isNaN(cur)||isNaN(done)||yearKm<=0){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入有效的里程数据</div>';
+  if(isNaN(yearKm)||isNaN(cur)||isNaN(done)||yearKm<=0||cur<0||done<0||done>cur){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入有效里程：年里程与当前里程大于 0，距上次换油已行驶不超过当前里程</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var b=BASE[type];
@@ -345,9 +345,9 @@ function calc(){
   if(cf<1){ mon=Math.round(b.mon*0.85); }
   if(turbo==='yes'){ mon=Math.round(mon*0.9); }
   var perYear=Math.ceil(yearKm/km);
-  var elapsed=Math.max(0,cur-done);
+  var elapsed=done;
   var left=Math.max(0,km-elapsed);
-  var next=done+km;
+  var next=cur+left;
   var months=left/(yearKm/12);
   var stat=(elapsed>=km)?'已到期':'剩余 '+fmtLocal(left,0)+' km';
   const __g5='<div class="safe-val">建议 '+fmtLocal(km,0)+' km / '+mon+' 个月</div><div class="safe-sub">'+stat+(left<=0?'，请尽快更换':'')+'</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
@@ -360,7 +360,7 @@ function calc(){
     '<div class="fb-row">基础里程：矿物 5000 / 半合成 7500 / 全合成 10000 km</div>'+
     '<div class="fb-row">工况系数：高速 ×1.15 / 城市 ×1.0 / 拥堵短途 ×0.75；涡轮 ×0.85</div>'+
     '<div class="fb-row">年换油次数 = 年里程 ÷ 建议里程（向上取整）</div>'+
-    '<div class="fb-row">本次：'+fmtLocal(km,0)+' km 约合 '+fmtLocal(months,1)+' 个月，下次约在 '+fmtLocal(next,0)+' km 或更早（先到为准）</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+    '<div class="fb-row">本次：建议周期 '+fmtLocal(km,0)+' km，距上次已行驶 '+fmtLocal(elapsed,0)+' km，剩余 '+fmtLocal(left,0)+' km；下次表显约 '+fmtLocal(next,0)+' km 或更早（先到为准）</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   var ad='';
   if(elapsed>=km){ ad='<div class="tip-warn">⚠️ 距上次换油已行驶 '+fmtLocal(elapsed,0)+' km，已超过建议里程，请尽快更换机油与机滤。</div>'; }
   else if(left<=km*0.2){ ad='<div class="tip-info">ℹ️ 已接近换油里程（剩余 '+fmtLocal(left,0)+' km），可安排近期保养。</div>'; }

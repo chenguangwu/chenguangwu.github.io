@@ -466,7 +466,8 @@ const CASES = [
     "doneKm": "12000"
   },
   "expect": [
-    "19500 下次换油里程 (km)"
+    "42000 下次换油里程 (km)",
+    "已到期，请尽快更换"
   ],
   "ref": "独立复算：建议里程 7500 km（半合成 × 城市 1.0）⇒ 下次 = 上次 12,000 + 37,500? 页面按当前里程 42,000 外推得 49,500。⚠ 原 expect '22500' 为年里程输入回显（零判别力）。首版改锚「37500」经判别器实测为逃生（默认态亦为 37,500），故改用 cur=42,000 的 49,500 ⇒ 默认态不含该串。"
 },
@@ -1037,7 +1038,22 @@ const CASES = [
 { slug:"automotive/maintenance-schedule", checkIds:["evMode"], inputs:{km:"45000",kmM:"1200",sdate:"2026-01-01",mon:"8",veh:"0.9",cond:"1.0",oil:"10000|12",ahead:"1000",lastSvc:"",evMode:"1"}, expect:["不适用机油与汽油滤芯","空气滤芯"], ref:"纯电模式必须同时排除机油与汽油滤芯，机油卡改为纯电不适用说明。" },
 { slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"4320",cap:"0",freeMin:"0",freeMode:"deduct"}, expect:["应付 720.00 元","不封顶，分段费用直接累加"], ref:"不封顶（cap=0）时公式不得写 min(费用, 0)，三段各 240 元累加 720；多段明细与总额一致。" },
 { slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"1500",cap:"50",freeMin:"1500",freeMode:"full"}, expect:["整次停放仍在免费期内","未超出免费时长"], ref:"超时全额口径下 1500 分钟整次仍在 1500 分钟免费期内，第二段也不得收费。" },
-{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"0.15",parkMin:"61",cap:"0",freeMin:"0",freeMode:"deduct"}, expect:["应付 10.15 元"], ref:"金额按分保留两位小数，10 + 1×0.15 = 10.15，不得显示 10.2 或 10。" }
+{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"0.15",parkMin:"61",cap:"0",freeMin:"0",freeMode:"deduct"}, expect:["应付 10.15 元"], ref:"金额按分保留两位小数，10 + 1×0.15 = 10.15，不得显示 10.2 或 10。" },
+{ slug:"automotive/oil-change", inputs:{yearKm:"15000",curKm:"30000",doneKm:"0",oType:"semi",cond:"city",turbo:"no"}, expect:["37500 下次换油里程 (km)","剩余 7500 km"], ref:"刚换油时已行驶为 0，下次表显 = 当前 + 建议周期 7500 = 37500；不得把 0 当上次累计里程。" },
+{ slug:"automotive/wear-tire", inputs:{lf:"1.6",rf:"6",lr:"6",rr:"6",newD:"8",km:"0",minD:"1.6",interval:"10000",drive:"ff",single:"no"}, expect:["先更换到限轮胎","左前（已达极限）","无法计算可靠的剩余里程"], ref:"零里程且左前已达极限：到限警告独立于磨损率预测，必须点名左前并优先更换，不能因剩余里程 Infinity 而选第一个轮胎。" },
+{ slug:"automotive/wear-tire", inputs:{lf:"8",rf:"8",lr:"8",rr:"8",newD:"8",km:"0",minD:"1.6",interval:"10000",drive:"ff",single:"no"}, expect:["无法预测","数据不足，暂不给出换位方案"], ref:"零里程、零磨损时无法预测最先到限轮胎，也不得给出暂不需要换位或良好状态结论。" },
+{ slug:"automotive/tester-10", inputs:{c1:"100",c2:"100",c3:"100",c4:"100",std:"100",tol:"5",rep:"3",dur:"60"}, expect:["计划按 3 次重复测试","未计算重复均值","当前为单次读数"], ref:"页面只录入单次读数时，次数仅为计划口径，不得声称已按 3 次重复测试并取均值。" },
+{ slug:"automotive/estimate-distance-1", inputs:{v:"-10",rt:"1",mu:"1.0",grade:"0",mu2:"0.6",gap:"2",bt:"0"}, expect:["请填写有效参数：车速（≥0）"], ref:"负车速必须阻断并清除跟车结论；HTML min 不阻止直接调用 calc。" },
+{ slug:"automotive/estimate-distance-1", inputs:{v:"0",rt:"1",mu:"1.0",grade:"0",mu2:"0.6",gap:"2",bt:"0"}, expect:["总停车距离 0 m"], ref:"零车速是合法输入，应正常输出 0 距离而不是报错。" },
+{ slug:"automotive/cheshenkongqizulixishu", inputs:{area:"2.2",cd:"0.30",v:"100",rho:"1.225",cd2:"0.38",eff:"0",body:"sedan",unit:"kmh"}, expect:["已隐藏所需输出功率","传动效率须在 0–100%"], ref:"效率为 0 时不得把风阻功率当输出功率；依赖效率的结果隐藏并提示。" },
+{ slug:"automotive/lifespan-brake", inputs:{newT:"12",curT:"6",rateM:"0.5",minT:"2",cond:"1.3",kmM:"1200"}, expect:["仅记录，未参与计算","未额外乘工况系数"], ref:"实测月均磨损已反映工况，切换严苛工况只记录系数，不得声称已修正或重复乘系数。" },
+{ slug:"automotive/fuel-economy", inputs:{fuelL:"40",dist:"560",price:"8",tank:"50",remain:"10",monthKm:"1500",fuelType:"2.68",co2Factor:"2.31"}, expect:["287.1","月度燃烧碳排放"], ref:"柴油系数 2.68：1500/100×7.142857×2.68=287.1；切换燃料只改变碳排放。" },
+{ slug:"automotive/fuel-economy", inputs:{fuelL:"40",dist:"560",price:"8",tank:"50",remain:"10",monthKm:"1500",fuelType:"custom",co2Factor:"0"}, expect:["自定义燃烧排放系数无效","已隐藏月度碳排放"], ref:"自定义系数为 0 时不得套默认 2.31 继续给碳排放，结果标—并提示来源。" },
+{ slug:"automotive/time-maintenance", inputs:{km:"43000",age:"4",last:"11",perY:"9000",pow:"bev",park:"1.0",oil:"10000|12",ahead:"800"}, clicks:["var t=document.getElementById('formulaBox').textContent+document.getElementById('result').textContent+document.getElementById('distGrid').textContent;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='BEV '+((t.indexOf('机油 + 机滤')<0&&t.indexOf('汽油滤清器')<0&&t.indexOf('火花塞')<0)?'OK':'BAD');"], expect:["BEV OK","纯电保养重点"], ref:"纯电动力类型必须移除机油机滤、汽油滤清器与火花塞等项目，并把机油卡换成纯电保养重点。" },
+{ slug:"automotive/speed-tire", inputs:{w:"225",ar:"55",rim:"17",vmax:"230",w0:"0",ar0:"55",rim0:"17",tol:"3"}, expect:["原厂尺寸无效","已隐藏直径偏差与速度表偏差结论"], ref:"原厂外径为 0 时不得把偏差设为 0 并判可接受，必须提示并隐藏依赖原厂外径的结论。" },
+{ slug:"automotive/analysis-diagnosis", inputs:{code1:"C1234",code2:"",code3:"",code4:"",coolant:"92",stft:"5",rpm:"750",tps:"12"}, expect:["未收录的底盘码","不以系统前缀推断轮速传感器"], ref:"未收录底盘码不得统一建议检查轮速传感器，应提示查阅车型维修资料。" },
+{ slug:"automotive/analysis-diagnosis", inputs:{code1:"C0035",code2:"",code3:"",code4:"",coolant:"92",stft:"5",rpm:"750",tps:"12"}, expect:["已收录轮速码（C0035/C0040）"], ref:"已收录的轮速码才可给轮速传感器线束与齿圈的针对性建议。" },
+{ slug:"automotive/fuel-anomaly", inputs:{}, clicks:["var p=document.getElementById('faExportBtn');var before=document.getElementById('result').innerHTML;updateRec(1,'mileage','41000');var recalced=document.getElementById('result').innerHTML;updateRec(1,'liters','');var stale=document.getElementById('result').innerHTML;var disabled=document.getElementById('faExportBtn').disabled;updateRec(1,'liters','38');var restored=document.getElementById('result').innerHTML;var ok=recalced!==before&&!__faStale&&stale.indexOf('分析结果已过期')>=0&&disabled===true&&restored.indexOf('分析结果已过期')<0&&document.getElementById('faExportBtn').disabled===false;p.textContent='FA '+(ok?'OK':'BAD rc='+(recalced!==before)+' stale='+(stale.indexOf('分析结果已过期')>=0)+' dis='+disabled+' rest='+(restored.indexOf('分析结果已过期')<0));"], expect:["FA OK"], ref:"编辑有效记录后必须自动重算；清空加油量后标分析过期并禁用导出；补齐后恢复重算与导出。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

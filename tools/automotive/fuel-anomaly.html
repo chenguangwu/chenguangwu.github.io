@@ -141,7 +141,7 @@
     <div id="faChart"></div>
 
     <div class="toolbar" style="margin-top:12px;">
-      <button type="button" class="btn" data-zh="⬇️ 导出油耗分析结果 CSV" onclick="__faExport()">⬇️ Export Fuel Analysis CSV</button>
+      <button type="button" class="btn" id="faExportBtn" data-zh="⬇️ 导出油耗分析结果 CSV" onclick="__faExport()">⬇️ Export Fuel Analysis CSV</button>
       <span style="font-size:13px;color:var(--text-muted);" data-zh="加油明细、油耗指标与异常标记可导出为 CSV">Refueling details, fuel metrics, and anomaly flags can be exported as CSV</span>
     </div>
     <table id="faTable" class="result-table" style="width:100%;margin-top:10px;display:none;"><thead></thead><tbody></tbody></table>
@@ -244,11 +244,24 @@ function renderRecords(){
   `).join('');list.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
+var __faStale=false;
+function __faValidRec(r){
+  if(!r) return false;
+  if(!r.date) return false;
+  return Number.isFinite(r.mileage)&&r.mileage>=0&&Number.isFinite(r.liters)&&r.liters>0&&Number.isFinite(r.price)&&r.price>=0;
+}
+function __faMarkStale(){
+  __faStale=true;
+  var btn=document.getElementById('faExportBtn'); if(btn) btn.disabled=true;
+  document.getElementById('result').innerHTML='<div class="history-empty">记录已修改，但输入尚未完成或数值无效；分析结果已过期，复制/导出已暂停。请补齐日期、里程（≥0）、加油量（>0）与油价（≥0）后重新分析。</div>';
+}
 function updateRec(idx,key,val){
   if(!records[idx]) return;
   if(key==='date') records[idx].date=val;
-  else records[idx][key]=+val;
+  else records[idx][key]=String(val).trim()===''?'':+val;
+  if(!__faValidRec(records[idx])){ renderRecords(); __faMarkStale(); return; }
   renderRecords();
+  calc();
 }
 function todayStr(){
   const d=new Date(),p=n=>String(n).padStart(2,'0');
@@ -265,6 +278,8 @@ function delRec(idx){records.splice(idx,1);renderRecords();calc();}
 function clearAll(){if(confirm('确定清空所有记录？')){records=[];renderRecords();document.getElementById('result').innerHTML='';}}
 
 function calc(){
+  __faStale=false;
+  var btn=document.getElementById('faExportBtn'); if(btn) btn.disabled=false;
   if(records.length<2){
     document.getElementById('result').innerHTML='<div class="history-empty">至少需要2条记录才能计算油耗</div>';
     return;
@@ -382,6 +397,7 @@ function calc(){
 }
 
 function __faExport(){
+  if(__faStale) return;
   if(typeof TBKit==='undefined') return;
   if(typeof records==='undefined'||records.length<2) return;
   try{

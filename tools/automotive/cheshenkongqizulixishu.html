@@ -282,11 +282,19 @@ function calc(){
   var A2=val('area'), cd=val('cd'), v=val('v'), rho=val('rho');
   var cd2=val('cd2'), eff=val('eff');
   var body=str('body'), unit=str('unit');
+  var bad=[];
+  if(!Number.isFinite(A2)||A2<=0) bad.push('迎风面积（>0）');
+  if(!Number.isFinite(cd)||cd<=0) bad.push('Cd（>0）');
+  if(!Number.isFinite(cd2)||cd2<=0) bad.push('对比 Cd（>0）');
+  if(!Number.isFinite(v)||v<0) bad.push('车速（≥0）');
+  if(!Number.isFinite(rho)||rho<=0) bad.push('空气密度（>0）');
+  if(bad.length){ R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请填写有效参数：'+bad.join('、')+'</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return; }
+  var effBad=!Number.isFinite(eff)||eff<=0||eff>100;
 
   var vms = unit==='mph' ? v*0.44704 : v/3.6;
   var Fd = 0.5*rho*cd*A2*vms*vms;       // N
   var P = Fd*vms;                        // W
-  var Peng = eff>0 ? P/(eff/100) : P;    // 发动机/电池输出功率
+  var Peng = effBad ? null : P/(eff/100); // 发动机/电池输出功率
   var Fd2 = 0.5*rho*cd2*A2*vms*vms;
   var P2 = Fd2*vms;
 
@@ -296,7 +304,7 @@ function calc(){
   const __g1='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">空气阻力</div><div class="result-value">'+fmtLocal(Fd,0)+' N</div></div>'
     +'<div class="result-item"><div class="result-label">克服风阻功率</div><div class="result-value">'+fmtLocal(P/1000,1)+' kW</div></div>'
-    +'<div class="result-item"><div class="result-label">所需输出功率</div><div class="result-value">'+fmtLocal(Peng/1000,1)+' kW</div></div>'
+    +'<div class="result-item"><div class="result-label">所需输出功率</div><div class="result-value">'+(Peng===null?'—':fmtLocal(Peng/1000,1)+' kW')+'</div></div>'
     +'<div class="result-item"><div class="result-label">对比 Cd='+fmtLocal(cd2,2)+'</div><div class="result-value">'+fmtLocal(P2/1000,1)+' kW</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
@@ -321,7 +329,7 @@ function calc(){
   const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">空气阻力 F_d = ½·ρ·C_d·A·v²（v 以 m/s 计）；克服风阻所需功率 P = F_d × v（W）；1 mph = 0.44704 m/s</div>'
     +'<div class="formula-line">空气阻力 F = 0.5 · ρ · Cd · A · v²</div>'
     +'<div class="formula-line">克服风阻功率 P = F · v（与车速立方成正比）</div>'
-    +'<div class="formula-line">整车输出功率 = P ÷ 传动效率</div>'
+    +'<div class="formula-line">整车输出功率 = P ÷ 传动效率；效率须在 0–100%，无效时不计算输出功率</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
     +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">车速</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">阻力 Cd='+fmtLocal(cd,2)+' (N)</th>'
@@ -333,7 +341,8 @@ function calc(){
   var ad='';
   var ref={sedan:[0.25,0.35],suv:[0.35,0.45],van:[0.40,0.55]}[body];
   var inRange = cd>=ref[0] && cd<=ref[1];
-  ad+='<div class="tip-info">🌬️ 当前车速 '+fmtLocal(v,0)+' '+(unit==='mph'?'mph':'km/h')+' 下空气阻力 '+fmtLocal(Fd,0)+' N，克服风阻需 '+fmtLocal(P/1000,1)+' kW'+(eff<100?('（整车输出约 '+fmtLocal(Peng/1000,1)+' kW）'):'')+'。</div>';
+  ad+='<div class="tip-info">🌬️ 当前车速 '+fmtLocal(v,0)+' '+(unit==='mph'?'mph':'km/h')+' 下空气阻力 '+fmtLocal(Fd,0)+' N，克服风阻需 '+fmtLocal(P/1000,1)+' kW'+(Peng!==null?('（整车输出约 '+fmtLocal(Peng/1000,1)+' kW）'):'。')+'</div>';
+  if(effBad) ad+='<div class="tip-warn">⚠️ 传动效率须在 0–100%（不含 0）；当前值无效，已隐藏所需输出功率，未按 100% 效率代替。</div>';
   if(!inRange) ad+='<div class="tip-warn">⚠️ Cd='+fmtLocal(cd,2)+' 超出该车身类型的常见范围（'+fmtLocal(ref[0],2)+'~'+fmtLocal(ref[1],2)+'），请核对输入。</div>';
   if(P2>P*1.15) ad+='<div class="tip-warn">⚠️ 对比车型 Cd 高 '+fmtLocal((cd2-cd)/cd*100,1)+'%，同速下风阻功率多 '+fmtLocal((P2-P)/1000,1)+' kW，高速能耗劣势明显。</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));

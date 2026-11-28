@@ -290,15 +290,18 @@ function calc(){
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var w=val('w'), ar=val('ar'), rim=val('rim'), vmax=val('vmax');
   var w0=val('w0'), ar0=val('ar0'), rim0=val('rim0'), tol=val('tol');
+  var sizeOk=Number.isFinite(w)&&w>0&&Number.isFinite(ar)&&ar>0&&Number.isFinite(rim)&&rim>0;
+  if(!sizeOk){ R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请填写有效的新轮胎断面宽度、扁平比与轮辋直径（均须大于 0）</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return; }
+  var origOk=Number.isFinite(w0)&&w0>0&&Number.isFinite(ar0)&&ar0>0&&Number.isFinite(rim0)&&rim0>0&&Number.isFinite(tol)&&tol>0;
 
   var dia=stDia(w,ar,rim), circ=Math.PI*dia, turns=1000000/circ;
-  var dia0=stDia(w0,ar0,rim0), circ0=Math.PI*dia0;
-  var diffPct=dia0>0?(dia-circ0/Math.PI)/dia0*100:0;
-  var speedErr=circ0>0?circ/circ0:1;
+  var dia0=origOk?stDia(w0,ar0,rim0):NaN, circ0=origOk?Math.PI*dia0:NaN;
+  var diffPct=origOk?((dia-dia0)/dia0*100):NaN;
+  var speedErr=origOk?(circ/circ0):NaN;
   // SPEEDVMAX：vmax 为空/非正时 stClass(NaN) 会落到最高档「Y(超) 300」，属荒谬结论
   var vmaxOk=isFinite(vmax)&&vmax>0;
   var cls=vmaxOk?stClass(vmax):null;
-  var ok=Math.abs(diffPct)<=tol;
+  var ok=origOk&&Math.abs(diffPct)<=tol;
 
   const __g1='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">轮胎直径</div><div class="result-value">'+fmtLocal(dia,1)+' mm</div></div>'
@@ -308,9 +311,10 @@ function calc(){
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>原厂直径</h4><p>'+fmtLocal(dia0,1)+' mm</p><p>'+fmtLocal(w0,0)+'/'+fmtLocal(ar0,0)+'R'+fmtLocal(rim0,1)+'</p></div>'
-    +'<div class="dist-card"><h4>直径偏差</h4><p>'+(diffPct>0?'+':'')+fmtLocal(diffPct,2)+' %</p><p>容差 ±'+fmtLocal(tol,1)+'% → '+(ok?'可接受':'超限')+'</p></div>'
-    +'<div class="dist-card"><h4>速度表偏差</h4><p>表显 100 → 实际 '+fmtLocal(100*speedErr,1)+'</p><p>比例 '+fmtLocal(speedErr,4)+'</p></div>'
+    +(origOk?'<div class="dist-card"><h4>原厂直径</h4><p>'+fmtLocal(dia0,1)+' mm</p><p>'+fmtLocal(w0,0)+'/'+fmtLocal(ar0,0)+'R'+fmtLocal(rim0,1)+'</p></div>'
+      +'<div class="dist-card"><h4>直径偏差</h4><p>'+(diffPct>0?'+':'')+fmtLocal(diffPct,2)+' %</p><p>容差 ±'+fmtLocal(tol,1)+'% → '+(ok?'可接受':'超限')+'</p></div>'
+      +'<div class="dist-card"><h4>速度表偏差</h4><p>表显 100 → 实际 '+fmtLocal(100*speedErr,1)+'</p><p>比例 '+fmtLocal(speedErr,4)+'</p></div>'
+      :'<div class="dist-card"><h4>原厂尺寸无效</h4><p>—</p><p>无法判断直径偏差与速度表偏差，请核对原厂规格</p></div>')
     +'<div class="dist-card"><h4>规格写法</h4><p>'+fmtLocal(w,0)+'/'+fmtLocal(ar,0)+'R'+fmtLocal(rim,1)+'</p><p>侧壁高度 '+fmtLocal(w*ar/100,1)+' mm</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
@@ -318,12 +322,12 @@ function calc(){
   var ars=[ar-10,ar-5,ar,ar+5,ar+10];
   for(var i=0;i<ars.length;i++){
     if(ars[i]<20||ars[i]>90) continue;
-    var dd=stDia(w,ars[i],rim), dp=dia0>0?(dd-dia0)/dia0*100:0;
+    var dd=stDia(w,ars[i],rim), dp=origOk?((dd-dia0)/dia0*100):NaN;
     rows+='<tr><td style="padding:5px 8px;">'+fmtLocal(w,0)+'/'+fmtLocal(ars[i],0)+'R'+fmtLocal(rim,1)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(dd,1)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(Math.PI*dd,1)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(1000000/(Math.PI*dd),1)+'</td>'
-      +'<td style="padding:5px 8px;">'+(dp>0?'+':'')+fmtLocal(dp,2)+' %</td></tr>';
+      +'<td style="padding:5px 8px;">'+(origOk?(dp>0?'+':'')+fmtLocal(dp,2)+' %':'—')+'</td></tr>';
   }
   const __g3='<div class="formula-title">📐 换算与判定</div> <div class="formula-eq">轮胎外径 = 轮辋直径(mm) + 2 × 胎宽(mm) × 扁平率 ÷ 100；周长 = π × 外径；每公里转数 = 10⁶ ÷ 周长(mm)；直径偏差 = (新外径 − 原外径) ÷ 原外径 × 100%</div>'
     +'<div class="formula-line">直径 = 轮辋直径 × 25.4 + 2 × 断面宽度 × 扁平比 ÷ 100</div>'
@@ -340,9 +344,12 @@ function calc(){
 
   var ad='';
   ad+='<div class="tip-info">🔘 '+fmtLocal(w,0)+'/'+fmtLocal(ar,0)+'R'+fmtLocal(rim,1)+' 直径 '+fmtLocal(dia,1)+' mm、周长 '+fmtLocal(circ,1)+' mm，最高车速 '+(vmaxOk?fmtLocal(vmax,0)+' km/h 对应 '+cls[0]+' 级（'+cls[1]+' km/h）':'—（未填写最高车速，无法推荐速度等级）')+'。</div>';
-  if(!ok) ad+='<div class="tip-warn">⚠️ 直径相对原厂偏差 '+fmtLocal(diffPct,2)+'%，超过 ±'+fmtLocal(tol,1)+'% 容差，速度表与里程表会有可感知误差，请重新选择规格或做仪表标定。</div>';
-  else ad+='<div class="tip-info">📏 直径偏差 '+fmtLocal(diffPct,2)+'%，在 ±'+fmtLocal(tol,1)+'% 容差内，速度表影响可接受。</div>';
-  if(Math.abs(speedErr-1)>0.005) ad+='<div class="tip-info">🧭 表显 100 km/h 时实际约 '+fmtLocal(100*speedErr,1)+' km/h，注意限速区间的换算。</div>';
+  if(!origOk){ ad+='<div class="tip-warn">⚠️ 原厂轮胎尺寸或容差无效，无法形成有效原厂外径；已隐藏直径偏差与速度表偏差结论，请核对原厂规格后再判断。</div>'; }
+  else {
+    if(!ok) ad+='<div class="tip-warn">⚠️ 直径相对原厂偏差 '+fmtLocal(diffPct,2)+'%，超过 ±'+fmtLocal(tol,1)+'% 容差，速度表与里程表会有可感知误差，请重新选择规格或做仪表标定。</div>';
+    else ad+='<div class="tip-info">📏 直径偏差 '+fmtLocal(diffPct,2)+'%，在 ±'+fmtLocal(tol,1)+'% 容差内，速度表影响可接受。</div>';
+    if(Math.abs(speedErr-1)>0.005) ad+='<div class="tip-info">🧭 表显 100 km/h 时实际约 '+fmtLocal(100*speedErr,1)+' km/h，注意限速区间的换算。</div>';
+  }
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 calc();
