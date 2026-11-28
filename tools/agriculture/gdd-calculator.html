@@ -294,12 +294,13 @@ function gddCollect(){
   if(!isFinite(tbase)||!isFinite(tupper)||!isFinite(targetGDD)) return {error:'温度与目标积温须为有效数字'};
   if(!(targetGDD>0)) return {error:'目标积温必须大于0'};
   if(tbase<-20||tbase>40||tupper<=tbase||tupper>50) return {error:'基础温度须在 −20–40 °C，上限温度须大于基础温度且不超过 50 °C。'};
-  var days=[];
+  var days=[],missingBefore=[];
   for(var i=0;i<dayCount;i++){
     var tm=document.getElementById('tmax'+i), tn=document.getElementById('tmin'+i);
     if(!tm||!tn) continue;
     var maxEmpty=tm.value.trim()==='',minEmpty=tn.value.trim()==='';
-    if(maxEmpty&&minEmpty) continue;
+    if(maxEmpty&&minEmpty){missingBefore.push(i+1);continue;}
+    if(missingBefore.length)return {error:'逐日温度不连续：第 '+missingBefore.join('、')+' 天未填写，累计 GDD 不完整；请补齐中间缺失日期，或删除这些空行后再计算。'};
     if(maxEmpty||minEmpty) return {error:'请补全已填写日期的最高/最低气温'};
     var mx=parseFloat(tm.value),mn=parseFloat(tn.value);
     if(!isFinite(mx)||!isFinite(mn)) return {error:'逐日气温须为有效数字'};
@@ -308,7 +309,7 @@ function gddCollect(){
     days.push({day:i+1,tmax:mx,tmin:mn});
   }
   if(days.length===0) return {error:'请至少完整填写一天的最高/最低气温'};
-  return {method:method,tbase:tbase,tupper:tupper,targetGDD:targetGDD,days:days};
+  return {method:method,tbase:tbase,tupper:tupper,targetGDD:targetGDD,days:days,totalRows:dayCount,trailingBlank:dayCount-days.length};
 }
 
 function calc(){
@@ -324,7 +325,7 @@ function calc(){
   var progress = targetGDD>0 ? (totalGDD / targetGDD) * 100 : 0;
   var remainGDD = Math.max(0, targetGDD - totalGDD);
   var avgGDD = dailyGDDs.length>0 ? totalGDD / dailyGDDs.length : 0;
-  var estDays = avgGDD>0 ? Math.ceil(remainGDD / avgGDD) : 0;
+  var estDays = progress>=100 ? 0 : (avgGDD>0 ? Math.ceil(remainGDD / avgGDD) : null);
 
   var grade = progress>=100?'grade-excellent':progress>=75?'grade-good':progress>=50?'grade-pass':'grade-fail';
   var gradeText = progress>=100?'已达目标':progress>=75?'接近成熟':progress>=50?'生长发育中':'生长初期';
@@ -333,7 +334,8 @@ function calc(){
   html += '<div class="data-card"><div class="num" style="color:var(--primary);">'+totalGDD.toFixed(1)+'</div><div class="label">累积GDD(℃·d)</div></div>';
   html += '<div class="data-card"><div class="num">'+avgGDD.toFixed(1)+'</div><div class="label">日均GDD(℃·d)</div></div>';
   html += '<div class="data-card"><div class="num">'+remainGDD.toFixed(0)+'</div><div class="label">剩余GDD</div></div>';
-  html += '<div class="data-card"><div class="num">'+estDays+'</div><div class="label">预计还需(天)</div></div>';
+  html += '<div class="data-card"><div class="num">'+(estDays===null?'无法估算':estDays)+'</div><div class="label">预计还需(天)</div></div>';
+  html += '<div class="data-card"><div class="num">'+P.days.length+'</div><div class="label">实际统计天数</div></div>';
   html += '</div>';
 
   html += '<p style="margin:10px 0;">发育进度：<span class="grade-tag '+grade+'">'+gradeText+' '+progress.toFixed(1)+'%</span></p>';
@@ -347,9 +349,10 @@ function calc(){
     html += '<tr><td>第'+d.day+'天</td><td>'+d.tmax+'℃</td><td>'+d.tmin+'℃</td><td>'+((d.tmax+d.tmin)/2).toFixed(1)+'℃</td><td>'+d.gdd.toFixed(1)+' (累计:'+cumGDD.toFixed(1)+')</td></tr>';
   }
   html += '</tbody></table>';
+  html += '<p style="font-size:12px;color:var(--text-muted);">实际统计 '+P.days.length+' 天'+(P.trailingBlank>0?'；输入行共 '+P.totalRows+' 天，末尾 '+P.trailingBlank+' 个空行未参与累计':'')+'。</p>';
 
   var tipType = progress>=100?'tip-success':progress>=50?'tip-info':'tip-warn';
-  var tipContent = progress>=100?'已达到目标GDD，作物预计已到达相应发育阶段。':'当前累积'+totalGDD.toFixed(1)+'℃·d，距目标还差'+remainGDD.toFixed(0)+'℃·d，按日均预计还需'+estDays+'天。';
+  var tipContent = progress>=100?'已达到目标GDD，作物预计已到达相应发育阶段。':(estDays===null?'当前累积'+totalGDD.toFixed(1)+'℃·d，距目标还差'+remainGDD.toFixed(0)+'℃·d；日均GDD 为 0（当前温度未超过基础温度），无法按当前条件估算剩余天数。':'当前累积'+totalGDD.toFixed(1)+'℃·d，距目标还差'+remainGDD.toFixed(0)+'℃·d，按日均预计还需'+estDays+'天。');
   html += '<div class="tip-box '+tipType+'" style="margin-top:12px;">'+tipContent+'</div>';
 
   html += '<div class="tip-box tip-info" style="margin-top:10px;">';
@@ -467,14 +470,15 @@ document.addEventListener('DOMContentLoaded',function(){
 var __gdd_calculator_last=0,__gdd_calculator_skip=false;
 function __gdd_calculatorSnap(){
     var out={};
-    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
-    for(var i=0;i<els.length;i++){
-        var e=els[i];
-        var t=(e.type||'').toLowerCase();
-        if(t==='button'||t==='submit'||t==='hidden') continue;
-        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+    var ids=['method','tbase','tupper','targetGDD'];
+    for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e&&String(e.value).trim()!=='')out[ids[i]]=e.value;}
+    var rows=[];
+    for(var j=0;j<dayCount;j++){
+        var mx=document.getElementById('tmax'+j),mn=document.getElementById('tmin'+j);
+        rows.push([mx?mx.value:'',mn?mn.value:'']);
     }
+    out.dayCount=String(dayCount);
+    out.__gddRows=JSON.stringify(rows);
     return out;
 }
 function __gdd_calculatorResText(){
@@ -512,8 +516,20 @@ function __gdd_calculatorRender(keys,rk,en){
         TBKit.history.mount('#gdd_calculatorHist',function(rec){
             __gdd_calculator_skip=true;
             try{
+                if(rec.__gddRows){
+                    var rows=JSON.parse(rec.__gddRows);
+                    dayCount=Math.max(1,rows.length);
+                    renderDayRows();
+                    for(var r=0;r<rows.length;r++){
+                        var mx=document.getElementById('tmax'+r),mn=document.getElementById('tmin'+r);
+                        if(mx)mx.value=rows[r][0]==null?'':rows[r][0];
+                        if(mn)mn.value=rows[r][1]==null?'':rows[r][1];
+                    }
+                }else if(ToolBox&&ToolBox.showToast){
+                    ToolBox.showToast('该历史记录缺少逐日温度，无法完整恢复；仅恢复参数，请重新核对温度。','warning');
+                }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__gddRows'||k==='dayCount') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -538,9 +554,9 @@ function __gdd_calculatorExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__gdd_calculator_skip) return;
     var snap=__gdd_calculatorSnap();
-    var keys=Object.keys(snap);
+    var allKeys=Object.keys(snap);
+    var keys=allKeys.filter(function(k){return k.indexOf('__')!==0&&k!=='dayCount';});
     if(!keys.length) return;
-    if(keys.length>12) keys=keys.slice(0,12);
     var res=__gdd_calculatorResText();
     if(!res) return;
     var en=TBKit.util.isEn();
@@ -554,11 +570,12 @@ function __gdd_calculatorExtras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
-        if(same&&String(last[rk])===String(res)) return;
+        if(same&&String(last.__gddRows)===String(snap.__gddRows)&&String(last[rk])===String(res)) return;
     }
     __gdd_calculator_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec.__gddRows=snap.__gddRows;rec.dayCount=snap.dayCount;
     rec[rk]=res;
     rec.__tbScore=__gdd_calculatorScore(res);
     TBKit.history.record(rec);
