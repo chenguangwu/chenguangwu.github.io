@@ -269,8 +269,11 @@ function calc(){
   }
   if(gmRaw!==''&&(isNaN(gm)||gm<0||gm>40)){ToolBox.setResult('result','<p style="color:var(--danger);">粮食含水率需在 0~40% 之间</p>');lastResult='';return;}
   if(daysRaw!==''&&(isNaN(days)||days<0||days>3650)){ToolBox.setResult('result','<p style="color:var(--danger);">存储天数需在 0~3650 天之间</p>');lastResult='';return;}
-  if(gmRaw==='') gm=0;
-  if(daysRaw==='') days=0;
+  var hasGm=gmRaw!=='';
+  if(!hasGm) gm=NaN;
+  if(daysRaw==='') days=NaN;
+  var SAFE_M={wheat:12.5,corn:14,rice:13.5,soybean:13,rapeseed:9,peanut:10};
+  var safeM=SAFE_M[key]||13;
   var grainName=document.getElementById('grainType').options[document.getElementById('grainType').selectedIndex].text;
 
   var pests = PESTS[key];
@@ -290,13 +293,15 @@ function calc(){
     if(rh >= p.rhMin) rhScore = 100;
     else rhScore = rh / p.rhMin * 80;
 
-    var riskScore = tempScore * 0.6 + rhScore * 0.3 + (gm>14?100:gm>12?60:30) * 0.1;
+    var moistScore = !hasGm ? 50 : (gm>safeM+1?100:gm>safeM?80:gm>safeM-2?50:20);
+    var riskScore = tempScore * 0.6 + rhScore * 0.3 + moistScore * 0.1;
     if(riskScore > maxRisk) maxRisk = riskScore;
     activePests.push({name:p.name, risk:riskScore, tBase:p.tBase, tOpt:p.tOpt, detail:p});
   }
   activePests.sort(function(a,b){return b.risk - a.risk;});
 
-  var overall = maxRisk;
+  activePests.forEach(function(ap){ap.risk=Math.round(ap.risk);});
+  var overall = Math.round(maxRisk);
   var grade = overall>=75?'grade-fail':overall>=50?'grade-pass':overall>=25?'grade-good':'grade-excellent';
   var gradeText = overall>=75?'高风险':overall>=50?'中等风险':overall>=25?'低风险':'安全';
   var tipType = overall>=75?'tip-error':overall>=50?'tip-warn':overall>=25?'tip-info':'tip-success';
@@ -304,9 +309,10 @@ function calc(){
   var tips = [];
   if(temp > 20) tips.push('仓温偏高，建议通风降温至15℃以下');
   if(rh > 65) tips.push('湿度偏高，需除湿降水分');
-  if(gm > 14) tips.push('粮食含水率超标，应干燥处理');
+  if(hasGm && gm > safeM) tips.push('粮食含水率超过'+safeM+'%安全线，应干燥处理');
+  if(!hasGm) tips.push('未提供粮食含水率，水分分按中性 50 估计；结果可能偏差，建议实测后复核');
   if(days > 60) tips.push('存储时间较长，建议定期翻仓检查');
-  if(overall>=75) tips.push('虫害风险高！建议立即进行熏蒸或低温储藏处理');
+  if(overall>=75) tips.push('环境条件适宜害虫发生，但本工具未检测实际虫情：请先扦样检查，确认活虫后再按储粮害虫防治规范选择熏蒸、低温或其他措施，勿仅凭环境评分熏蒸');
   else if(overall>=50) tips.push('虫害风险中等，加强监测频率，准备防治措施');
   if(tips.length===0) tips.push('当前仓储条件良好，继续保持定期监测即可');
 
@@ -336,10 +342,10 @@ function calc(){
   html += '<strong>安全储粮参考：</strong><br>';
   html += '安全温度：&lt;15℃（抑制虫害发育）<br>';
   html += '安全湿度：&lt;65%RH<br>';
-  html += '安全含水率：小麦≤12.5% | 玉米≤14% | 稻谷≤13.5%';
+  html += '安全含水率（当前粮种）：'+grainName+' ≤ '+safeM+'%';
   html += '</div>';
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-  lastResult='仓储虫害预警：\n粮种：'+grainName+'\n仓温：'+temp.toFixed(1)+'℃\n湿度：'+rh.toFixed(1)+'%\n储粮水分：'+(gm>0?gm.toFixed(1)+'%':'未填')+'\n存储天数：'+(days>0?days.toFixed(0)+' 天':'未填')+'\n综合风险指数：'+overall.toFixed(0)+'/100\n风险等级：'+gradeText+'\n防治建议：'+tips.join('；');
+  lastResult='仓储虫害预警：\n粮种：'+grainName+'\n仓温：'+temp.toFixed(1)+'℃\n湿度：'+rh.toFixed(1)+'%\n储粮水分：'+(hasGm?gm.toFixed(1)+'%':'未填')+'\n存储天数：'+(daysRaw!==''?days.toFixed(0)+' 天':'未填')+'\n综合风险指数：'+overall.toFixed(0)+'/100\n风险等级：'+gradeText+'\n防治建议：'+tips.join('；');
 }
 function copyResult(){
   if(!lastResult){ToolBox.showToast(i18nText('toast.copy_target_missing'),'warning');return;}
