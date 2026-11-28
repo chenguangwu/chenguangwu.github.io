@@ -291,18 +291,25 @@ function selectTech(k){
   calc();
 }
 
-function calc(){
+function computeFreq(){
   var t = TECHNIQUES.filter(function(x){return x.key===currentTech;})[0];
   var purp = document.getElementById('purpose').value;
   var tol = document.getElementById('tolerance').value;
-  var dur = parseInt(document.getElementById('duration').value)||5;
-
   var baseMid = (t.min+t.max)/2;
   var recMid = Math.round(baseMid * PURP_ADJUST[purp].mul * TOL_ADJUST[tol]);
-  // 上下限
   var recMin = Math.max(t.min*0.8, Math.round(recMid*0.85));
   var recMax = Math.min(t.max*1.2, Math.round(recMid*1.15));
   recMid = Math.max(recMin, Math.min(recMax, recMid));
+  return {t:t,purp:purp,recMid:recMid,recMin:recMin,recMax:recMax};
+}
+function calc(){
+  var c=computeFreq(), t=c.t, purp=c.purp, recMid=c.recMid, recMin=c.recMin, recMax=c.recMax;
+  var dRaw=String(document.getElementById('duration').value).trim();
+  var dur=Number(dRaw);
+  if(!/^\d+$/.test(dRaw)||dur<1||dur>60){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">操作时长须为 1–60 分钟的整数。</p>';
+    return;
+  }
 
   var totalTimes = recMid * dur;
 
@@ -345,12 +352,8 @@ function renderRef(){
 }
 
 function copyResult(){
-  var t = TECHNIQUES.filter(function(x){return x.key===currentTech;})[0];
-  var purp = document.getElementById('purpose').value;
-  var tol = document.getElementById('tolerance').value;
-  var baseMid = (t.min+t.max)/2;
-  var recMid = Math.round(baseMid*PURP_ADJUST[purp].mul*TOL_ADJUST[tol]);
-  ToolBox.copyText(t.name+'推荐频率：'+recMid+'次/分（'+PURP_ADJUST[purp].dir+'）', i18nText('toast.copy_success'));
+  var c=computeFreq();
+  ToolBox.copyText(c.t.name+'推荐频率：'+c.recMid+'次/分（范围 '+c.recMin+'–'+c.recMax+'；'+PURP_ADJUST[c.purp].dir+'）', i18nText('toast.copy_success'));
 }
 
 renderTechs();

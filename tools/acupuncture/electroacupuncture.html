@@ -299,28 +299,34 @@ function renderWaves(recKeys){
 
 function selectWave(k){
   currentWave = k;
-  // 重新渲染保持推荐标记
-  var purp = document.getElementById('purpose').value;
-  renderWaves(PURPOSE_WAVE[purp]);
+  var purp = document.getElementById('purpose').value||'pain';
+  renderWaves(PURPOSE_WAVE[purp]||PURPOSE_WAVE['pain']);
+  var wSel=WAVES.filter(function(w){return w.key===k;})[0];
+  if(!wSel)return;
   document.getElementById('waveGrid').querySelectorAll('.wave-btn').forEach(function(b){
-    b.classList.toggle('active', b.textContent.indexOf(WAVES.filter(function(w){return w.key===k;})[0].name)===0);
+    b.classList.toggle('active', b.textContent.indexOf(wSel.name)===0);
   });
   recommend();
 }
 
 function recommend(){
-  var purp = document.getElementById('purpose').value;
-  var pat = document.getElementById('patient').value;
-  var part = document.getElementById('part').value;
-  var dur = parseInt(document.getElementById('duration').value)||20;
+  var purp = document.getElementById('purpose').value||'pain';
+  var pat = document.getElementById('patient').value||'normal';
+  var part = document.getElementById('part').value||'limb';
+  var dRaw=String(document.getElementById('duration').value).trim();
+  var dur=Number(dRaw);
+  if(!/^\d+$/.test(dRaw)||dur<1||dur>60){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">单次时长须为 1–60 分钟的整数。</p>';
+    return;
+  }
 
-  var recKeys = PURPOSE_WAVE[purp];
-  // 若当前非推荐，自动选第一个推荐
-  if(recKeys.indexOf(currentWave)<0){ currentWave = recKeys[0]; }
+  var recKeys = PURPOSE_WAVE[purp]||PURPOSE_WAVE['pain'];
   renderWaves(recKeys);
+  var nonRec = recKeys.indexOf(currentWave)<0;
 
   var w = WAVES.filter(function(x){return x.key===currentWave;})[0];
-  var baseI = PURPOSE_INTENSITY[purp];
+  if(!w){ currentWave=recKeys[0]; w=WAVES.filter(function(x){return x.key===currentWave;})[0]; }
+  var baseI = PURPOSE_INTENSITY[purp]||6;
   // 患者系数
   var patFactor = {normal:1.0, elder:0.7, sensitive:0.6}[pat];
   var intensity = Math.max(1, Math.round(baseI*patFactor));
@@ -329,7 +335,8 @@ function recommend(){
 
   // 提取频率数值
   var freqText = w.freq;
-  var html = '<p>推荐波型：<strong style="color:var(--primary);">'+w.name+'</strong>（'+freqText+'）</p>';
+  var html = '<p>'+(nonRec?'当前选择波型':'推荐波型')+'：<strong style="color:'+(nonRec?'var(--danger)':'var(--primary)')+';">'+w.name+'</strong>（'+freqText+'）</p>';
+  if(nonRec) html += '<div class="tip-box tip-warn" style="margin-top:6px;"><strong>非首选波型：</strong>该波型不在「'+getPurpName(purp)+'」的推荐列表内，仅作手动选择；须由执业医师结合病情与设备确认。</div>';
   html += '<p style="font-size:13px;color:var(--text-secondary);">'+w.desc+'</p>';
 
   html += '<div style="text-align:center;padding:10px 0;">';
@@ -363,6 +370,7 @@ function recommend(){
   html += '<p>4. 治疗结束，强度归零后关机，再取下导线起针。</p>';
   html += '</div>';
 
+  window.__electroLast={purp:purp,w:w,intensity:intensity,dur:dur,patFactor:patFactor};
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
 }
 
@@ -382,13 +390,9 @@ function renderRef(){
 }
 
 function copyResult(){
-  var purp = document.getElementById('purpose').value;
-  var w = WAVES.filter(function(x){return x.key===currentWave;})[0];
-  var pat = document.getElementById('patient').value;
-  var patFactor = {normal:1.0, elder:0.7, sensitive:0.6}[pat];
-  var intensity = Math.max(1, Math.round(PURPOSE_INTENSITY[purp]*patFactor));
-  var dur = parseInt(document.getElementById('duration').value)||20;
-  ToolBox.copyText('电针方案['+getPurpName(purp)+']：波型='+w.name+'('+w.freq+')，强度档'+intensity+'/10，时长'+dur+'分钟', i18nText('msg514'));
+  if(!window.__electroLast){ToolBox.showToast('当前输入无有效方案，请修正时长后再复制。','warning');return;}
+  var r=window.__electroLast;
+  ToolBox.copyText('电针方案['+getPurpName(r.purp)+']：波型='+r.w.name+'('+r.w.freq+')，强度档'+r.intensity+'/10，时长'+r.dur+'分钟', i18nText('msg514'));
 }
 
 renderWaves(PURPOSE_WAVE['pain']);

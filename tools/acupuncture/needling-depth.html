@@ -338,7 +338,11 @@ function query(){
   // 上下限：标准深度的0.6~1.3倍作为安全范围参考
   var minD = p.base*0.6;
   var maxD = p.base*1.3;
-  var recD = Math.max(0.1, Math.round(depth*100)/100);
+  var rawD = Math.max(0.1, Math.round(depth*100)/100);
+  var recD = Math.max(minD, Math.min(maxD, rawD));
+  recD = Math.round(recD*100)/100;
+  var clamped = Math.abs(recD-rawD)>0.005;
+  var finalFactor = recD/p.base;
   var cm = (recD*2.3).toFixed(1); // 1寸≈2.3cm 折算参考
 
   var html = '<p>穴位：<strong>'+p.name+'</strong> ｜ 部位：'+p.region+'部 ｜ 标准深度：<strong>'+p.base+'寸</strong></p>';
@@ -364,7 +368,8 @@ function query(){
   html += '<p>· 体型系数：'+getBodyName(bt)+' × '+BODY_FACTOR[bt]+'</p>';
   html += '<p>· 年龄系数：'+getAgeName(ag)+' × '+AGE_FACTOR[ag]+'</p>';
   html += '<p>· 体质系数：'+getConstName(cs)+' × '+CONST_FACTOR[cs]+'</p>';
-  html += '<p>· 综合系数：'+factor.toFixed(2)+'（标准 '+p.base+'寸 × '+factor.toFixed(2)+' = '+recD.toFixed(2)+'寸）</p>';
+  html += '<p>· 综合系数：'+factor.toFixed(2)+'（标准 '+p.base+'寸 × '+factor.toFixed(2)+' = '+rawD.toFixed(2)+'寸）</p>'
+  + (clamped?'<p style="color:var(--danger)">· 原始系数结果超出页面显示范围，已约束为 '+recD.toFixed(2)+'寸（有效系数 '+finalFactor.toFixed(2)+'）。本页仅为范围参考，具体深度须由执业医师结合解剖与针刺角度决定。</p>':'<p style="color:var(--text-muted)">· 本页仅为范围参考，具体深度须由执业医师结合解剖与针刺角度决定。</p>');
   html += '</div>';
 
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
@@ -394,7 +399,9 @@ function copyResult(){
   var ag = document.getElementById('ageGroup').value;
   var cs = document.getElementById('constitution').value;
   var factor = BODY_FACTOR[bt]*AGE_FACTOR[ag]*CONST_FACTOR[cs];
-  var recD = Math.max(0.1, Math.round(p.base*factor*100)/100);
+  var rawD = Math.max(0.1, Math.round(p.base*factor*100)/100);
+  var recD = Math.max(p.base*0.6, Math.min(p.base*1.3, rawD));
+  recD = Math.round(recD*100)/100;
   ToolBox.copyText(p.name+' 推荐进针深度：'+recD.toFixed(2)+'寸（'+p.angle+'），'+p.risk, i18nText('msg432'));
 }
 

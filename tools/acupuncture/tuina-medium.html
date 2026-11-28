@@ -299,27 +299,25 @@ var MEDIA = [
    effect:'现代介质，配合电疗或手法，无菌易清洗', contraindication:'按产品说明，过敏禁用'}
 ];
 
-function recommend(){
+function computeMedia(){
   var tech = document.getElementById('technique').value;
   var purp = document.getElementById('purpose').value;
   var season = document.getElementById('season').value;
   var skin = document.getElementById('skin').value;
-
-  // 评分
   var scored = MEDIA.map(function(m){
     var score = 0;
     if(m.suit.indexOf(tech)>=0) score += 3;
     if(m.purpose.indexOf(purp)>=0) score += 4;
     if(m.season.indexOf(season)>=0) score += 2;
     if(m.skin.indexOf(skin)>=0) score += 2;
-    // 小儿推拿特殊
     if(purp==='pediatric' && (m.name.indexOf('粉')>=0||m.name.indexOf('水')>=0||m.name.indexOf('蛋清')>=0)) score += 2;
-    // 擦法偏油类
     if(tech==='ca' && (m.type==='油剂'||m.type==='膏剂')) score += 1;
     return {m:m, score:score};
   }).sort(function(a,b){return b.score-a.score;});
-
-  var maxScore = scored[0].score;
+  return {scored:scored,maxScore:scored[0].score,tech:tech,purp:purp,season:season,skin:skin};
+}
+function recommend(){
+  var r=computeMedia(), scored=r.scored, maxScore=r.maxScore, tech=r.tech, purp=r.purp, season=r.season, skin=r.skin;
   var html = '<div class="result-box" style="margin-bottom:10px;"><p>共评估 '+MEDIA.length+' 种介质，按匹配度排序（首推 '+Math.max(1,scored.filter(function(s){return s.score===maxScore;}).length)+' 种）：</p></div>';
   scored.slice(0,6).forEach(function(item, idx){
     var isRec = (item.score===maxScore && maxScore>0);
@@ -362,13 +360,10 @@ function renderRef(){
 }
 
 function copyResult(){
-  var tech = document.getElementById('technique').value;
-  var purp = document.getElementById('purpose').value;
-  var season = document.getElementById('season').value;
-  var skin = document.getElementById('skin').value;
-  var scored = MEDIA.map(function(m){var s=0;if(m.suit.indexOf(tech)>=0)s+=3;if(m.purpose.indexOf(purp)>=0)s+=4;if(m.season.indexOf(season)>=0)s+=2;if(m.skin.indexOf(skin)>=0)s+=2;return {m:m,score:s};}).sort(function(a,b){return b.score-a.score;});
-  var top = scored[0];
-  ToolBox.copyText('推拿介质推荐：'+top.m.name+'（'+top.m.type+'），功效：'+top.m.effect+'。匹配场景：'+getTechName(tech)+'/'+getPurpName(purp)+'/'+getSeasonName(season), i18nText('msg131'));
+  var r=computeMedia();
+  var tops=r.scored.filter(function(x){return x.score===r.maxScore && r.maxScore>0;});
+  var names=tops.map(function(x){return x.m.name+'（'+x.m.type+'）';}).join('、')||r.scored[0].m.name;
+  ToolBox.copyText('推拿介质首选：'+names+'。匹配场景：'+getTechName(r.tech)+'/'+getPurpName(r.purp)+'/'+getSeasonName(r.season)+'/'+getSkinName(r.skin)+'，最高匹配分 '+r.maxScore, i18nText('msg131'));
 }
 
 renderRef();

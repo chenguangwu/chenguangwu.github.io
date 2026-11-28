@@ -258,7 +258,14 @@ var COLORS = {
 function compare(){
   var part = document.getElementById('part').value;
   var colorKey = document.getElementById('color').value;
-  var time = parseInt(document.getElementById('time').value)||10;
+  var tRaw=String(document.getElementById('time').value).trim();
+  var time=Number(tRaw);
+  if(!/^\d+$/.test(tRaw)||time<1||time>60){
+    window.__flashLast=null;
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">留罐时间须为 1–60 分钟的整数。</p>';
+    return;
+  }
+  window.__flashLast=null;
   var c = COLORS[colorKey];
 
   var html = '<h3 style="color:var(--primary);">罐印颜色分析</h3>';
@@ -293,9 +300,10 @@ function compare(){
 
   // 时间评估
   html += '<div class="result-box" style="margin-top:8px;">';
-  html += '<p><strong>留罐时间评估：</strong>'+evalTime(time, part)+'</p>';
+  html += '<p><strong>留罐时间评估：</strong>'+evalTime(time, part, colorKey)+'</p>';
   html += '</div>';
 
+  window.__flashLast={c:c,time:time,part:part,colorKey:colorKey};
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
 }
 
@@ -306,8 +314,9 @@ function adjustForFlash(colorKey, time){
   return 'pink';
 }
 
-function evalTime(time, part){
+function evalTime(time, part, colorKey){
   var maxTime = {back:15, shoulder:10, limb:10, abdomen:8}[part] || 10;
+  if(colorKey==='blister') return '已选「水泡」罐印：无论留罐时长均应立即起罐并处理，不判为正常反应。';
   if(time <= maxTime) return '当前留罐 '+time+' 分钟，处于合理范围(建议≤'+maxTime+'分钟)，罐印为正常反应。';
   if(time <= maxTime+10) return '当前留罐 '+time+' 分钟偏长，罐印可能加深，注意观察有无起泡。';
   return '当前留罐 '+time+' 分钟过长，易致水泡或皮下损伤，建议缩短至 ≤'+maxTime+' 分钟。';
@@ -338,9 +347,9 @@ function renderRef(){
 }
 
 function copyResult(){
-  var c = COLORS[document.getElementById('color').value];
-  var time = parseInt(document.getElementById('time').value)||10;
-  ToolBox.copyText('罐印分析：'+c.name+'，意义：'+c.meaning+'，辨证：'+c.tcm+'；留罐'+time+'分钟', i18nText('msg229'));
+  if(!window.__flashLast){ToolBox.showToast('当前输入无有效结果，请先修正留罐时间。','warning');return;}
+  var r=window.__flashLast;
+  ToolBox.copyText('罐印分析：'+r.c.name+'，意义：'+r.c.meaning+'，辨证：'+r.c.tcm+'；留罐'+r.time+'分钟；'+evalTime(r.time,r.part,r.colorKey), i18nText('msg229'));
 }
 
 renderRef();

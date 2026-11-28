@@ -283,7 +283,14 @@ function query(){
   var m = METHODS.filter(function(x){return x.key===currentMethod;})[0];
   var part = document.getElementById('part').value;
   var pat = document.getElementById('patient').value;
-  var time = parseInt(document.getElementById('time').value)||10;
+  var tRaw=String(document.getElementById('time').value).trim();
+  var time=Number(tRaw);
+  if(!/^\d+$/.test(tRaw)||time<1||time>30){
+    window.__cupLastResult=null;
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">请填写 1–30 分钟的整数留罐时间；留空、0 或负数不计算。</p>';
+    return;
+  }
+  window.__cupLastResult=null;
 
   var factor = PART_FACTOR[part]*PAT_FACTOR[pat];
   var rec = Math.round(m.base*factor);
@@ -306,8 +313,8 @@ function query(){
 
   // 时间安全校验
   var timeWarn = '';
-  if(part==='face' && time>5) timeWarn = '面部拔罐时间不宜超过5分钟。';
-  if(pat==='elder' && time>10) timeWarn = '老年/体弱者留罐不宜超过10分钟。';
+  if(part==='face' && time>5) timeWarn += '面部拔罐时间不宜超过5分钟。';
+  if(pat==='elder' && time>10) timeWarn += '老年/体弱者留罐不宜超过10分钟。';
   if(time>20) timeWarn = (timeWarn? timeWarn+' ' : '') + '留罐超过20分钟易起水泡，建议缩短。';
 
   var html = '<p>罐法：<strong>'+m.name+'</strong> ｜ 部位：'+getPartName(part)+' ｜ '+m.desc+'</p>';
@@ -334,6 +341,7 @@ function query(){
     html += '<div class="tip-box tip-warn" style="margin-top:8px;"><strong>时间警示：</strong>'+timeWarn+'</div>';
   }
 
+  window.__cupLastResult={rec:rec,time:time,text:'罐法：'+m.name+'（'+getPartName(part)+'）推荐负压 '+rec+' mmHg，留罐 '+time+' 分钟；范围 '+safeMin+'–'+safeMax+' mmHg。'};
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
 }
 
@@ -359,13 +367,9 @@ function renderRef(){
 }
 
 function copyResult(){
-  var m = METHODS.filter(function(x){return x.key===currentMethod;})[0];
-  var part = document.getElementById('part').value;
-  var pat = document.getElementById('patient').value;
-  var time = parseInt(document.getElementById('time').value)||10;
-  var factor = PART_FACTOR[part]*PAT_FACTOR[pat];
-  var rec = Math.round(m.base*factor);
-  ToolBox.copyText(m.name+'('+getPartName(part)+')推荐负压：'+rec+'mmHg，留罐'+time+'分钟', i18nText('msg612'));
+  if(!window.__cupLastResult){ToolBox.showToast('请先完成一次有效计算再复制。','warning');return;}
+  var r=window.__cupLastResult;
+  ToolBox.copyText(r.text, i18nText('msg612'));
 }
 
 renderMethods();

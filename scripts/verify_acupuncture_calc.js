@@ -9,10 +9,11 @@ const CASES = [
   "inputs": {
     "points": "5"
   },
+  "clicks": ["calc()"],
   "expect": [
-    "5.00ml"
+    "本页不输出可执行剂量与操作步骤"
   ],
-  "ref": "auto-restore"
+  "ref": "5 穴 × 1.00 ml/穴 = 5.00 ml 超过维生素 B12 单次上限 2 ml；新实现必须停止并明确不输出可执行剂量与步骤，不得再静默截断为 2.00 ml。"
 },
 {
   "slug": "acupuncture/acupoint-location",
@@ -120,8 +121,9 @@ const CASES = [
     "duration": "20",
     "purpose": "spasm"
   },
+  "clicks": ["recommend()"],
   "expect": [ "50 主频" ],
-  "ref": "auto-restore"
+  "ref": "解痉目的默认选疏密波推荐之一，主频 50 Hz；显式轮询 recommend() 兼容无 change 派发的桩。"
 },
 {
   "slug": "acupuncture/flash-cupping",

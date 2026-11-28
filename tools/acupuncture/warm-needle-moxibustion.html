@@ -279,9 +279,9 @@ function simulate(){
   var needleLen = parseFloat(document.getElementById('needleLen').value);
   var tol = document.getElementById('tol').value;
   var __wnAmbRaw=String(document.getElementById('ambTemp').value).trim();
-  if(__wnAmbRaw===''){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__wnEn?'Ambient temperature is required; enter 0 for 0°C':'请填写环境温度；0℃ 请显式填 0')+'</p>';return;}
+  if(__wnAmbRaw===''){window.__wnLast=null;document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__wnEn?'Ambient temperature is required; enter 0 for 0°C':'请填写环境温度；0℃ 请显式填 0')+'</p>';return;}
   var amb=Number(__wnAmbRaw);
-  if(!Number.isFinite(amb)||amb<0||amb>40){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__wnEn?'Ambient temperature must be between 0 and 40°C':'环境温度须在 0–40℃ 之间')+'</p>';return;}
+  if(!Number.isFinite(amb)||amb<0||amb>40){window.__wnLast=null;document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__wnEn?'Ambient temperature must be between 0 and 40°C':'环境温度须在 0–40℃ 之间')+'</p>';return;}
 
   var tolF = TOL_FACTOR[tol];
   // 针体长度影响传导：长针温度衰减多
@@ -317,6 +317,7 @@ function simulate(){
   html += '<br>· 若过热可：缩短艾段、减少段数、增大艾段与皮肤距离(垫硬纸板)、或改用艾条温和灸。';
   html += '</div>';
 
+  window.__wnLast={spec:spec,numSeg:numSeg,peak:peak,amb:amb,totalMin:totalMin};
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
   drawChart(spec, numSeg, peak, amb);
 }
@@ -441,11 +442,9 @@ function renderRef(){
 }
 
 function copyResult(){
-  var spec = SPECS.filter(function(s){return s.key===currentSpec;})[0];
-  var numSeg = parseInt(document.getElementById('numSeg').value);
-  var tol = document.getElementById('tol').value;
-  var peak = Math.round(spec.peakTemp*TOL_FACTOR[tol]*(1.5/parseFloat(document.getElementById('needleLen').value)));
-  ToolBox.copyText('温针灸：'+spec.name+'×'+numSeg+'段，总燃'+(spec.burnMin*numSeg)+'分，模拟峰值约'+peak+'℃', i18nText('msg487'));
+  if(!window.__wnLast){ToolBox.showToast('当前输入无有效模拟结果，请先修正环境温度。','warning');return;}
+  var r=window.__wnLast;
+  ToolBox.copyText('温针灸：'+r.spec.name+'×'+r.numSeg+'段，总燃'+r.totalMin+'分，环境'+r.amb+'℃，模拟峰值约'+r.peak+'℃', i18nText('msg487'));
 }
 
 renderSpecs();
