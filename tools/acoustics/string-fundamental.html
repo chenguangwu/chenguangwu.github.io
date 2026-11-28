@@ -125,6 +125,10 @@
         <label for="mu">线密度 (kg/m)</label>
         <input type="number" id="mu" value="0.01" step="0.001" placeholder="如 0.01">
       </div>
+      <div>
+        <label for="ft">目标频率 (Hz)</label>
+        <input type="number" id="ft" value="440" step="1" placeholder="如 440">
+      </div>
     </div>
 
     <div id="string_fundamentalPresets"></div>
@@ -257,12 +261,15 @@ function __acEn(){return /^en/i.test(document.documentElement.lang||'')||/[?&]la
 function calcTool(){
               var __t=document.getElementById('string_fundamentalTable');if(__t)__t.innerHTML='';
               var __ig=__tbInputGuard(['L', 'T', 'mu'],["弦长 (m)", "张力 (N)", "线密度 (kg/m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const L = num('L'), T = num('T'), mu = num('mu');
-            if(!(L>0)||!(T>0)||!(mu>0)){['string_fundamentalTable','sfChart','sfTable'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});ToolBox.setResult('result',(__acEn()?'<p style="color:var(--danger)">Length, tension and linear density must be finite values greater than 0.</p>':'<p style="color:var(--danger)">弦长、张力与线密度必须为大于 0 的有限数值。</p>'));return;}
+const L = num('L'), T = num('T'), mu = num('mu'), ft = num('ft');
+            if(!(L>0)||!(T>0)||!(mu>0)||!(ft>0)){['string_fundamentalTable','sfChart','sfTable'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});ToolBox.setResult('result',(__acEn()?'<p style="color:var(--danger)">Length, tension, linear density and target frequency must be finite values greater than 0.</p>':'<p style="color:var(--danger)">弦长、张力、线密度与目标频率必须为大于 0 的有限数值。</p>'));return;}
             const f1 = (1 / (2 * L)) * Math.sqrt(T / mu);
+            const Tneed = mu * Math.pow(2 * L * ft, 2);
             const __g2=dataGrid([
                 [f1.toFixed(2), '基频 f₁ (Hz)'],
-                [(f1 * 2).toFixed(2), '二次谐波 (Hz)']
+                [(f1 * 2).toFixed(2), '二次谐波 (Hz)'],
+                [Tneed.toFixed(1), '达到目标频率所需张力 (N)'],
+                [((Tneed/T-1)*100).toFixed(1)+'%', '张力相对当前需变化']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('L').value = '0.65';
@@ -320,16 +327,19 @@ function __string_fundamentalExtras(){
     if (typeof TBKit === 'undefined') return;
     var L = num('L'), T = num('T'), mu = num('mu');
     var f1 = (1 / (2 * L)) * Math.sqrt(T / mu);
-    if (!(L>0) || !(T>0) || !(mu>0) || !isFinite(__string_fundamentalNum('L')) || !isFinite(__string_fundamentalNum('T')) || !isFinite(__string_fundamentalNum('mu'))) return;
+    var ft=num('ft'),Tneed=mu*Math.pow(2*L*ft,2);
+    if (!(L>0) || !(T>0) || !(mu>0) || !(ft>0) || !isFinite(__string_fundamentalNum('L')) || !isFinite(__string_fundamentalNum('T')) || !isFinite(__string_fundamentalNum('mu')) || !isFinite(__string_fundamentalNum('ft'))) {var tbl=document.getElementById('string_fundamentalTable');if(tbl)tbl.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#string_fundamentalTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['基频 f₁ (Hz)', f1.toFixed(2)],
             ['二次谐波 (Hz)', (f1 * 2).toFixed(2)],
+            ['达到目标频率所需张力 (N)', Tneed.toFixed(1)],
+            ['张力相对当前需变化', ((Tneed/T-1)*100).toFixed(1)+'%'],
         ]
     });
-    TBKit.history.record({L:__string_fundamentalRaw('L'), T:__string_fundamentalRaw('T'), mu:__string_fundamentalRaw('mu'), f1:f1});
+    TBKit.history.record({L:__string_fundamentalRaw('L'), T:__string_fundamentalRaw('T'), mu:__string_fundamentalRaw('mu'), ft:__string_fundamentalRaw('ft'), f1:f1});
     function __string_fundamentalRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#string_fundamentalHist',function(rec){ __string_fundamentalRestore(rec); calcTool(); });
     TBKit.util.diffBox('#string_fundamentalDiff',['f1']);
@@ -341,9 +351,9 @@ function __string_fundamentalExport(){
 function __string_fundamentalPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#string_fundamentalPresets',[
-        {label:'默认',labelEn:'Default',values:{L:'0.65', T:'80', mu:'0.01'}},
-        {label:'示例 2×',labelEn:'Example 2×',values:{L:'1.3', T:'160', mu:'0.02'}},
-        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{L:'0.325', T:'40', mu:'0.005'}},
+        {label:'默认（目标 440 Hz）',labelEn:'Default (target 440 Hz)',values:{L:'0.65', T:'80', mu:'0.01', ft:'440'}},
+        {label:'短弦高音（目标 880 Hz）',labelEn:'Short string, high note (880 Hz)',values:{L:'0.325', T:'80', mu:'0.01', ft:'880'}},
+        {label:'长弦低音（目标 220 Hz）',labelEn:'Long string, low note (220 Hz)',values:{L:'1.3', T:'80', mu:'0.01', ft:'220'}},
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
