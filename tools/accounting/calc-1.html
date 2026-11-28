@@ -226,6 +226,8 @@ function $(id){ return document.getElementById(id); }
 function save(){ try{ const data={a:$('amount').value,r:$('rate').value,cr:$('customRate').value,m:document.querySelector('input[name="mode"]:checked').value}; localStorage.setItem(STORE_KEY,JSON.stringify(data)); }catch(e){} }
 function load(){ try{ const data=JSON.parse(localStorage.getItem(STORE_KEY)||'{}'); if(data.a!=null) $('amount').value=data.a; if(data.r!=null) $('rate').value=data.r; if(data.cr!=null) $('customRate').value=data.cr; if(data.m) document.querySelector('input[name="mode"][value="'+data.m+'"]').checked=true; }catch(e){} }
 function fmt(n,d){ return ToolBox.formatNumber(n,d); }
+var __calcInvalid=false;
+function __taxFail(msg){ __calcInvalid=true; var r=document.getElementById('res'); if(r)r.innerHTML='<p style="color:var(--danger)">'+msg+'</p>'; var sm=document.getElementById('summary'); if(sm)sm.innerHTML=''; var tb=document.getElementById('calc_1Table'); if(tb)tb.innerHTML=''; var df=document.getElementById('calc_1Diff'); if(df)df.innerHTML=''; var ch=document.getElementById('calc_1Chart'); if(ch)ch.innerHTML=''; }
 function calc(){
   save();
   const __en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/[?&]lang=en/.test(location.search);
@@ -234,11 +236,12 @@ function calc(){
   const rateSel=$('rate').value;
   const rateRaw=rateSel==='custom'?__raw('customRate'):rateSel;
   $('customWrap').style.display=rateSel==='custom'?'block':'none';
-  if(__raw('amount')===''){$('res').innerHTML='<p style="color:var(--danger)">'+(__en?'Fill in the amount. Blank is not 0.':'请填写金额；空白不等于 0。')+'</p>';return;}
-  if(rateRaw===''){$('res').innerHTML='<p style="color:var(--danger)">'+(__en?'Fill in the tax rate.':'请填写税率。')+'</p>';return;}
+  if(__raw('amount')===''){__taxFail((__en?'Fill in the amount. Blank is not 0.':'请填写金额；空白不等于 0。'));return;}
+  if(rateRaw===''){__taxFail((__en?'Fill in the tax rate.':'请填写税率。'));return;}
   const amount=Number(__raw('amount')),ratePct=Number(rateRaw),rate=ratePct/100;
-  if(!Number.isFinite(amount)||!Number.isFinite(ratePct)||amount<0||ratePct<0||ratePct>100){$('res').innerHTML='<p style="color:var(--danger)">'+(__en?'Amount must be finite and non-negative; the rate must be 0–100%.':'金额须为非负有限数，税率须在 0–100% 之间。')+'</p>';return;}
+  if(!Number.isFinite(amount)||!Number.isFinite(ratePct)||amount<0||ratePct<0||ratePct>100){__taxFail((__en?'Amount must be finite and non-negative; the rate must be 0–100%.':'金额须为非负有限数，税率须在 0–100% 之间。'));return;}
   $('amountLabel').textContent=mode==='net'?(__en?'Amount excluding tax (CNY)':'不含税金额（元）'):(__en?'Amount including tax (CNY)':'含税金额（元）');
+  __calcInvalid=false;
   let net=0,tax=0,gross=0;
   if(mode==='net'){net=amount;tax=net*rate;gross=net+tax;}else{gross=amount;net=gross/(1+rate);tax=gross-net;}
   const summary=[
@@ -249,7 +252,7 @@ function calc(){
   $('summary').innerHTML=summary.map(s=>`<div class="data-card"><div class="num">${s.num}</div><div class="label">${s.label}</div></div>`).join('');
   $('res').innerHTML=`<p>${__en?'Amount excluding tax':'不含税金额'}${__en?':':'：'}<strong>${fmt(net,2)}${__en?' CNY':' 元'}</strong></p><p>${__en?'VAT amount':'增值税额'}（${__en?'rate':'税率'} ${fmt(ratePct,2)}%）：<strong>${fmt(tax,2)}${__en?' CNY':' 元'}</strong></p><p>${__en?'Total including tax':'价税合计'}${__en?':':'：'}<strong>${fmt(gross,2)}${__en?' CNY':' 元'}</strong></p><p style="font-size:13px;color:var(--text-muted);">${__en?'Custom rates apply to the entered scenario only; confirm the applicable rate and tax-inclusive rules before invoicing.':'自定义税率仅适用于当前测算场景，开票前请核实适用税率与含税/不含税口径。'}</p>`;
 }
-function copyRes(){ const en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/[?&]lang=en/.test(location.search); ToolBox.copyText($('res').innerText.replace(/\n+/g,'；'),en?'Copied':'已复制结果'); }
+function copyRes(){ const en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/[?&]lang=en/.test(location.search); if(__calcInvalid){ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.toast)TBKit.util.toast(en?'Invalid input; fix it before copying':'当前输入无效，请修正后再复制'); else alert(en?'Invalid input; fix it before copying':'当前输入无效，请修正后再复制'); return; } ToolBox.copyText($('res').innerText.replace(/\n+/g,'；'),en?'Copied':'已复制结果'); }
 function resetAll(){ $('amount').value=10000; $('rate').value='13'; $('customRate').value=13; document.querySelector('input[name="mode"][value="net"]').checked=true; calc(); }
 document.addEventListener('DOMContentLoaded',()=>{ load(); calc(); });
 
@@ -361,6 +364,7 @@ function __calc_1Extras(){
 }
 function __calc_1Export(){
     if (typeof TBKit === 'undefined') return;
+    if(__calcInvalid){ try{TBKit.util.toast((TBKit.util.isEn&&TBKit.util.isEn())?'Invalid input; fix it before exporting':'当前输入无效，请修正后再导出');}catch(e){} return; }
     try{
         var box=document.querySelector('#calc_1Table');
         if(!box||!box.querySelector('tr')){

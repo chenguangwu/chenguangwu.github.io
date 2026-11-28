@@ -210,7 +210,7 @@ var AREAS=[
     html+='<h3 style="margin-top:14px;">'+a.name+'</h3>';
     a.items.forEach(function(it,ii){
       var id='a'+ai+'_'+ii;
-      var opts='';
+      var opts='<option value="">请选择（未评估）</option>';
       for(var s=0;s<=5;s++){
         var lbl=s+'分';
         if(s===0)lbl+='（未做）';
@@ -227,40 +227,50 @@ function __clean10Export(){
   if(typeof AREAS==='undefined') return;
   try{
     var en=TBKit.util.isEn();
-    var totalAvg=0,areaRows=[],zeroItems=[];
+    var totalAvg=0,answered=0,totalItems=0,areaRows=[],zeroItems=[],unassessed=[];
     var rows=[];
     AREAS.forEach(function(a,ai){
-      var sum=0;
+      var sum=0,areaAnswered=0;
       a.items.forEach(function(it,ii){
+        totalItems++;
         var sel=document.getElementById('a'+ai+'_'+ii);
-        var v=sel?parseInt(sel.value):0;
-        if(!isFinite(v))v=0;
-        sum+=v;
+        var raw=sel?String(sel.value==null?'':sel.value).trim():'';
+        if(raw===''){
+          unassessed.push('【'+a.name+'】'+it);
+          rows.push([a.name,it,en?'Not assessed':'未评估',en?'Not assessed (not scored)':'未评估（不计分）']);
+          return;
+        }
+        var v=+raw;
+        if(!isFinite(v)){
+          unassessed.push('【'+a.name+'】'+it);
+          rows.push([a.name,it,en?'Not assessed':'未评估',en?'Not assessed (not scored)':'未评估（不计分）']);
+          return;
+        }
+        answered++;areaAnswered++;sum+=v;
         if(v===0)zeroItems.push('【'+a.name+'】'+it);
-        var lbl=v+'分';
+        var lbl=v+' '+(en?'pts':'分');
         if(v===0)lbl+=en?' (not done)':'（未做）';
         else if(v===5)lbl+=en?' (excellent)':'（优秀）';
-        rows.push([a.name, it, v, lbl]);
+        rows.push([a.name,it,lbl,en?'Assessed':'已评估']);
       });
-      var avg=sum/a.items.length;
-      totalAvg+=avg;
-      areaRows.push({name:a.name,avg:avg,score:sum,max:a.items.length*5});
+      var avg=areaAnswered?sum/areaAnswered:null;
+      if(areaAnswered)totalAvg+=avg;
+      areaRows.push({name:a.name,answered:areaAnswered,total:a.items.length,avg:avg,score:sum,max:areaAnswered*5});
     });
-    var score=Math.round(totalAvg/AREAS.length*20);
-    var level,action;
-    if(score>=90){level=en?'Excellent':'优秀';action=en?'Recommend a monthly quality bonus (e.g., cash bonus/public commendation) and summarize best practices for rollout':'建议给予月度质量奖励（如奖金/通报表扬），并总结优秀经验推广。';}
-    else if(score>=80){level=en?'Good':'良好';action=en?'Cleaning quality meets standards; maintain current level and strengthen training for lower-scoring items':'保洁质量达标，建议保持现有水平，针对较低分项加强培训。';}
-    else if(score>=70){level=en?'Pass':'合格';action=en?'Cleaning quality basically passes; increase inspection frequency and cleaner training for weak areas':'保洁质量基本合格，需针对薄弱区域加强检查频次和保洁员培训。';}
-    else{level=en?'Fail':'不合格';action=en?'Cleaning quality below standard; deduct monthly quality assessment points, require rectification within a deadline, and arrange re-inspection':'保洁质量不达标，建议扣罚当月质量考核分，限期整改并安排复查。';}
-    areaRows.forEach(function(r){
-      rows.push([r.name, en?'Zone average':'区域平均分', r.avg.toFixed(1), r.score+'/'+r.max]);
-    });
-    rows.push([en?'Overall':'综合', en?'Overall assessment score':'综合考核分', score+'/100', level]);
-    rows.push([en?'Reward/penalty advice':'奖惩建议', action,'','']);
-    if(zeroItems.length){
-      rows.push([en?'Zero-score items':'严重扣分项', zeroItems.length+' '+(en?'item(s)':'项'), zeroItems.join('；'), '']);
+    var complete=totalItems>0&&answered===totalItems;
+    areaRows.forEach(function(r){rows.push([r.name,en?'Zone progress':'区域评估进度',r.answered+'/'+r.total+(en?' items':' 项'),r.score+'/'+r.max]);});
+    if(!complete){
+      rows.push([en?'Overall':'综合',en?'Assessment progress':'评估进度',answered+'/'+totalItems+(en?' items':' 项'),en?'Complete all items to generate an overall score':'完成全部项目后才生成综合考核分']);
+      if(zeroItems.length)rows.push([en?'Zero-score items among assessed':'已评估零分项',zeroItems.length+(en?' item(s)':' 项'),zeroItems.join('；'),'']);
+      if(unassessed.length)rows.push([en?'Not assessed':'尚未评估',unassessed.length+(en?' item(s)':' 项'),unassessed.join('；'),'']);
     }else{
-      rows.push([en?'Zero-score items':'严重扣分项', en?'0 items':'0 项', en?'No zero-score items':'无零分项', '']);
+      var score=Math.round(totalAvg/AREAS.length*20);
+      var level=score>=90?(en?'Excellent':'优秀'):score>=80?(en?'Good':'良好'):score>=70?(en?'Pass':'合格'):(en?'Fail':'不合格');
+      var action=score>=90?(en?'Recommend a monthly quality bonus and summarize best practices for rollout':'建议给予月度质量奖励，并总结优秀经验推广。'):score>=80?(en?'Meets standards; maintain and strengthen training for lower-scoring items':'保洁质量达标，建议保持并针对低分项加强培训。'):score>=70?(en?'Basically passes; increase inspection frequency and training for weak areas':'保洁质量基本合格，需加强薄弱区域检查与培训。'):(en?'Below standard; deduct assessment points, require rectification and re-inspection':'保洁质量不达标，建议扣罚当月质量考核分，限期整改并复查。');
+      rows.push([en?'Overall':'综合',en?'Overall assessment score':'综合考核分',score+'/100',level]);
+      rows.push([en?'Reward/penalty advice':'奖惩建议',action,'','']);
+      if(zeroItems.length)rows.push([en?'Zero-score items':'严重扣分项',zeroItems.length+(en?' item(s)':' 项'),zeroItems.join('；'),'']);
+      else rows.push([en?'Zero-score items':'严重扣分项',en?'0 items':'0 项',en?'No zero-score items':'无零分项','']);
     }
     var tb=document.querySelector('#clean10Table tbody');
     if(!tb) return;
@@ -271,19 +281,42 @@ function __clean10Export(){
   }catch(e){}
 }
 function calc(){
-  var totalAvg=0,areaRows=[],zeroItems=[];
+  var totalAvg=0,answered=0,totalItems=0,areaRows=[],zeroItems=[],unassessed=[];
   AREAS.forEach(function(a,ai){
-    var sum=0;
+    var sum=0,areaAnswered=0;
     a.items.forEach(function(it,ii){
-      var v=+document.getElementById('a'+ai+'_'+ii).value;
-      sum+=v;
+      totalItems++;
+      var el=document.getElementById('a'+ai+'_'+ii);
+      var raw=el?String(el.value==null?'':el.value).trim():'';
+      if(raw===''){ unassessed.push('【'+a.name+'】'+it); return; }
+      var v=+raw;
+      if(!isFinite(v)){ unassessed.push('【'+a.name+'】'+it); return; }
+      answered++;areaAnswered++;sum+=v;
       if(v===0) zeroItems.push('【'+a.name+'】'+it);
     });
-    var avg=sum/a.items.length;
-    totalAvg+=avg;
-    areaRows.push({name:a.name,avg:avg,score:sum,max:a.items.length*5});
+    var avg=areaAnswered?sum/areaAnswered:null;
+    if(areaAnswered) totalAvg+=avg;
+    areaRows.push({name:a.name,answered:areaAnswered,total:a.items.length,avg:avg,score:sum,max:areaAnswered*5});
   });
-  var score=Math.round(totalAvg/AREAS.length*20);
+  var complete=totalItems>0&&answered===totalItems;
+  var score=complete?Math.round(totalAvg/AREAS.length*20):null;
+  if(!complete){
+    var html='<p>已评估：<strong>'+answered+' / '+totalItems+' 项</strong></p>';
+    if(answered>0&&totalAvg>0){
+      var partial=Math.round(totalAvg/answered*20);
+      html+='<p>已评估部分折算分：<strong>'+partial+'</strong> / 100（仅按已评估项计算，尚未形成完整考核结论）</p>';
+      html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+partial+'%"></div></div>';
+    }else{
+      html+='<p style="color:var(--text-muted);">请选择各区域检查项的实际状态；完成全部检查项后才输出综合考核分、等级与奖惩建议。</p>';
+    }
+    html+='<table style="margin-top:8px;"><thead><tr><th>检查区域</th><th>评估进度</th><th>已评估得分</th></tr></thead><tbody>';
+    areaRows.forEach(function(r){html+='<tr><td>'+r.name+'</td><td>'+r.answered+'/'+r.total+' 项</td><td>'+r.score+'/'+r.max+'</td></tr>';});
+    html+='</tbody></table>';
+    if(zeroItems.length)html+='<div class="tip-box tip-error" style="margin-top:10px;"><strong>已评估项中的零分项（'+zeroItems.length+'）：</strong><br>'+zeroItems.join('<br>')+'</div>';
+    if(unassessed.length)html+='<div class="tip-box tip-info" style="margin-top:10px;"><strong>尚未评估（'+unassessed.length+' 项）：</strong><br>'+unassessed.slice(0,8).join('<br>')+(unassessed.length>8?'<br>……等 '+unassessed.length+' 项':'')+'<br>请补齐后再生成综合考核与奖惩建议。</div>';
+    document.getElementById('res').innerHTML=html;
+    return;
+  }
   var level,color,action;
   if(score>=90){level='优秀';color='var(--success)';action='建议给予月度质量奖励（如奖金/通报表扬），并总结优秀经验推广。';}
   else if(score>=80){level='良好';color='#1D4ED8';action='保洁质量达标，建议保持现有水平，针对较低分项加强培训。';}
@@ -298,20 +331,21 @@ function calc(){
     html+='<tr><td>'+r.name+'</td><td style="color:'+rc+';">'+r.avg.toFixed(1)+'</td><td>'+r.score+'/'+r.max+'</td></tr>';
   });
   html+='</tbody></table>';
-  if(zeroItems.length){
-    html+='<div class="tip-box tip-error" style="margin-top:10px;"><strong>严重扣分项（'+zeroItems.length+'）：</strong><br>'+zeroItems.join('<br>')+'<br>以上项目得分为 0，需立即整改。</div>';
-  }
+  if(zeroItems.length){html+='<div class="tip-box tip-error" style="margin-top:10px;"><strong>严重扣分项（'+zeroItems.length+'）：</strong><br>'+zeroItems.join('<br>')+'<br>以上项目得分为 0，需立即整改。</div>';}
   html+='<div class="tip-box '+(score>=80?'tip-success':score>=70?'tip-info':'tip-error')+'" style="margin-top:8px;"><strong>奖惩建议：</strong>'+action+'</div>';
   const __g2=html;try{ if(typeof score==='number'&&isFinite(score)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:score,unit:'',bands:[{"lo":90,"hi":null,"label":{"zh":"优秀","en":"Excellent"},"color":"var(--success)"},{"lo":80,"hi":90,"label":{"zh":"良好","en":"Good"},"color":"#1D4ED8"},{"lo":null,"hi":80,"label":{"zh":"合格","en":"Pass"},"color":"var(--warning)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function resetForm(){
-  AREAS.forEach(function(a,ai){a.items.forEach(function(it,ii){document.getElementById('a'+ai+'_'+ii).value='3';});});
+  AREAS.forEach(function(a,ai){a.items.forEach(function(it,ii){document.getElementById('a'+ai+'_'+ii).value='';});});
   calc();
 }
 function __checker10Extras(){
   if(typeof TBKit==='undefined') return;
   var host=document.getElementById('modChart'); if(!host) return;
+  var hasUnassessed=false;
+  AREAS.forEach(function(a,ai){a.items.forEach(function(it,ii){var el=document.getElementById('a'+ai+'_'+ii);if(!el||String(el.value==null?'':el.value).trim()==='')hasUnassessed=true;});});
+  if(hasUnassessed){host.innerHTML='<p style="color:var(--text-muted);">完成全部区域检查项后显示平均得分图。</p>';return;}
   var labels=[],data=[];
   AREAS.forEach(function(a,ai){
     var sum=0;

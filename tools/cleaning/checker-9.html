@@ -227,7 +227,7 @@ var MODULES=[
     html+='<h3 style="margin-top:14px;">'+m.name+'</h3>';
     m.items.forEach(function(it,ii){
       var id='m'+mi+'_'+ii;
-      html+='<div class="input-row"><div style="flex:3"><label for="'+id+'">'+it+'</label></div><div style="flex:2"><select id="'+id+'" onchange="calc()"><option value="0">未制定（0分）</option><option value="1">已制定待完善（1分）</option><option value="2">已制定并执行（2分）</option></select></div></div>';
+      html+='<div class="input-row"><div style="flex:3"><label for="'+id+'">'+it+'</label></div><div style="flex:2"><select id="'+id+'" onchange="calc()"><option value="">请选择（未评估）</option><option value="0">未制定（0分）</option><option value="1">已制定待完善（1分）</option><option value="2">已制定并执行（2分）</option></select></div></div>';
     });
   });
   const __g1=html;document.getElementById('modules').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
@@ -237,32 +237,43 @@ function __sopExport(){
   if(typeof MODULES==='undefined') return;
   try{
     var en=TBKit.util.isEn();
-    var gradeLabels={0:en?'Not established (0 pts)':'未制定（0分）',1:en?'Established, pending improvement (1 pt)':'已制定待完善（1分）',2:en?'Established and implemented (2 pts)':'已制定并执行（2分）'};
-    var totalScore=0,totalMax=0,gaps=[],modRows=[];
+    var totalScore=0,answered=0,totalItems=0,gaps=[],unassessed=[],modRows=[];
     var rows=[];
     MODULES.forEach(function(m,mi){
-      var ms=0,mm=m.items.length*2;
+      var ms=0,modAnswered=0;
       m.items.forEach(function(it,ii){
+        totalItems++;
         var sel=document.getElementById('m'+mi+'_'+ii);
-        var v=sel?parseInt(sel.value):0;
-        if(!isFinite(v))v=0;
-        ms+=v;totalScore+=v;
+        var raw=sel?String(sel.value==null?'':sel.value).trim():'';
+        var v=raw===''?null:+raw;
+        if(v===null||!isFinite(v)){
+          unassessed.push('【'+m.name.replace(/^[一二三]、/,'')+'】'+it);
+          rows.push([m.name,it,en?'Not assessed':'未评估',en?'Not assessed (no rating)':'未评估（不计分）']);
+          return;
+        }
+        answered++;modAnswered++;ms+=v;totalScore+=v;
         if(v<2)gaps.push('【'+m.name.replace(/^[一二三]、/,'')+'】'+it+'（'+(v===0?(en?'Not established':'未制定'):(en?'Pending improvement':'待完善'))+'）');
-        rows.push([m.name, it, v, gradeLabels[v]||'']);
+        var lbl=v+' '+(en?'pts':'分');
+        if(v===0)lbl+=en?' (not established)':'（未制定）';
+        else if(v===2)lbl+=en?' (established and implemented)':'（已制定并执行）';
+        rows.push([m.name,it,lbl,en?'Assessed':'已评估']);
       });
-      totalMax+=mm;
-      modRows.push({name:m.name,rate:Math.round(ms/mm*100),score:ms,max:mm});
+      modRows.push({name:m.name,answered:modAnswered,total:m.items.length,score:ms,max:modAnswered*2});
     });
-    var rate=Math.round(totalScore/totalMax*100);
-    var level=rate>=90?(en?'Fully standardized':'流程完善'):rate>=75?(en?'Basically standardized':'基本完善'):rate>=60?(en?'Needs improvement':'待改进'):(en?'Needs rebuilding':'需重建');
+    var complete=totalItems>0&&answered===totalItems;
+    var rate=complete?Math.round(totalScore/(totalItems*2)*100):(answered?Math.round(totalScore/(answered*2)*100):null);
     modRows.forEach(function(r){
-      rows.push([r.name, en?'Module completion rate':'模块完成率', r.rate+'%', r.score+'/'+r.max]);
+      rows.push([r.name,en?'Module progress':'模块评估进度',r.answered+'/'+r.total+(en?' items':' 项'),r.score+'/'+r.max]);
     });
-    rows.push([en?'Overall':'总体', en?'Standardization level':'标准化程度', rate+'%', level]);
-    if(gaps.length){
-      rows.push([en?'Pending items':'待完善项', gaps.length+' '+(en?'item(s)':'项'), gaps.join('；'), '']);
+    if(!complete){
+      rows.push([en?'Overall':'总体',en?'Assessment progress':'评估进度',answered+'/'+totalItems+(en?' items':' 项'),en?'Complete all items to generate a rating':'完成全部项目后才生成评级']);
+      if(gaps.length)rows.push([en?'Pending among assessed':'已评估待完善项',gaps.length+(en?' item(s)':' 项'),gaps.join('；'),'']);
+      if(unassessed.length)rows.push([en?'Not assessed':'尚未评估',unassessed.length+(en?' item(s)':' 项'),unassessed.join('；'),'']);
     }else{
-      rows.push([en?'Pending items':'待完善项', en?'0 items':'0 项', en?'Process standardization is complete; SOP development, execution, and inspection are all in place. Maintain and update regularly':'流程标准化完善，SOP 制定、操作执行、检查落实均到位，建议持续维护并定期更新。', '']);
+      var level=rate>=90?(en?'Fully standardized':'流程完善'):rate>=75?(en?'Basically standardized':'基本完善'):rate>=60?(en?'Needs improvement':'待改进'):(en?'Needs rebuilding':'需重建');
+      rows.push([en?'Overall':'总体',en?'Standardization level':'标准化程度',rate+'%',level]);
+      if(gaps.length)rows.push([en?'Pending items':'待完善项',gaps.length+(en?' item(s)':' 项'),gaps.join('；'),'']);
+      else rows.push([en?'Pending items':'待完善项',en?'0 items':'0 项',en?'Process standardization is complete; maintain and update regularly':'流程标准化完善，建议持续维护并定期更新。','']);
     }
     var tb=document.querySelector('#sopTable tbody');
     if(!tb) return;
@@ -273,45 +284,62 @@ function __sopExport(){
   }catch(e){}
 }
 function calc(){
-  var totalScore=0,totalMax=0,gaps=[],modRows=[];
+  var totalScore=0,answered=0,totalItems=0,gaps=[],unassessed=[],modRows=[];
   MODULES.forEach(function(m,mi){
-    var ms=0,mm=m.items.length*2;
+    var ms=0,modAnswered=0;
     m.items.forEach(function(it,ii){
-      var v=+document.getElementById('m'+mi+'_'+ii).value;
-      ms+=v;totalScore+=v;
+      totalItems++;
+      var el=document.getElementById('m'+mi+'_'+ii);
+      var raw=el?String(el.value==null?'':el.value).trim():'';
+      if(raw===''){ unassessed.push('【'+m.name.replace(/^[一二三]、/,'')+'】'+it); return; }
+      var v=+raw;
+      if(!isFinite(v)){ unassessed.push('【'+m.name.replace(/^[一二三]、/,'')+'】'+it); return; }
+      answered++;modAnswered++;ms+=v;totalScore+=v;
       if(v<2) gaps.push('【'+m.name.replace(/^[一二三]、/,'')+'】'+it+'（'+(v===0?'未制定':'待完善')+'）');
     });
-    totalMax+=mm;
-    modRows.push({name:m.name,rate:Math.round(ms/mm*100),score:ms,max:mm});
+    modRows.push({name:m.name,answered:modAnswered,total:m.items.length,score:ms,max:modAnswered*2});
   });
-  var rate=Math.round(totalScore/totalMax*100);
+  var complete=totalItems>0&&answered===totalItems;
+  var rate=complete?Math.round(totalScore/(totalItems*2)*100):(answered?Math.round(totalScore/(answered*2)*100):null);
+  var html='';
+  if(!complete){
+    html+='<p>已评估：<strong>'+answered+' / '+totalItems+' 项</strong></p>';
+    if(rate!==null) html+='<p>已评估部分得分率：<strong>'+rate+'%</strong>（仅按已评估项计算，尚未形成完整评级）</p>';
+    else html+='<p style="color:var(--text-muted);">请选择各检查项的实际状态；完成全部检查项后才输出标准化程度与评级。</p>';
+    if(answered>0){html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+rate+'%"></div></div>';}
+    html+='<table style="margin-top:8px;"><thead><tr><th>模块</th><th>评估进度</th><th>已评估得分</th></tr></thead><tbody>';
+    modRows.forEach(function(r){html+='<tr><td>'+r.name+'</td><td>'+r.answered+'/'+r.total+' 项</td><td>'+r.score+'/'+r.max+'</td></tr>';});
+    html+='</tbody></table>';
+    if(gaps.length) html+='<div class="tip-box tip-warn" style="margin-top:10px;"><strong>已评估项中的待完善项（'+gaps.length+'）：</strong><br>'+gaps.slice(0,8).join('<br>')+(gaps.length>8?'<br>……等 '+gaps.length+' 项':'')+'</div>';
+    if(unassessed.length) html+='<div class="tip-box tip-info" style="margin-top:10px;"><strong>尚未评估（'+unassessed.length+' 项）：</strong><br>'+unassessed.slice(0,8).join('<br>')+(unassessed.length>8?'<br>……等 '+unassessed.length+' 项':'')+'<br>请补齐后再生成完整评级和整改建议。</div>';
+    document.getElementById('res').innerHTML=html;
+    return;
+  }
   var level,color;
   if(rate>=90){level='流程完善';color='var(--success)';}
   else if(rate>=75){level='基本完善';color='#1D4ED8';}
   else if(rate>=60){level='待改进';color='var(--warning)';}
   else{level='需重建';color='var(--danger)';}
-  var html='<p>标准化程度：<strong style="font-size:28px;color:'+color+';">'+rate+'%</strong>　评级：<strong style="color:'+color+';">'+level+'</strong></p>';
+  html='<p>标准化程度：<strong style="font-size:28px;color:'+color+';">'+rate+'%</strong>　评级：<strong style="color:'+color+';">'+level+'</strong></p>';
   html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+rate+'%"></div></div>';
   html+='<table style="margin-top:8px;"><thead><tr><th>模块</th><th>完成率</th><th>得分</th></tr></thead><tbody>';
-  modRows.forEach(function(r){
-    html+='<tr><td>'+r.name+'</td><td>'+r.rate+'%</td><td>'+r.score+'/'+r.max+'</td></tr>';
-  });
+  modRows.forEach(function(r){html+='<tr><td>'+r.name+'</td><td>'+Math.round(r.score/(r.total*2)*100)+'%</td><td>'+r.score+'/'+(r.total*2)+'</td></tr>';});
   html+='</tbody></table>';
-  if(gaps.length){
-    html+='<div class="tip-box tip-warn" style="margin-top:10px;"><strong>待完善项（'+gaps.length+'）：</strong><br>'+gaps.slice(0,8).join('<br>')+(gaps.length>8?'<br>……等 '+gaps.length+' 项':'')+'</div>';
-  }else{
-    html+='<div class="tip-box tip-success" style="margin-top:10px;"><strong>流程标准化完善</strong>，SOP 制定、操作执行、检查落实均到位，建议持续维护并定期更新。</div>';
-  }
+  if(gaps.length) html+='<div class="tip-box tip-warn" style="margin-top:10px;"><strong>待完善项（'+gaps.length+'）：</strong><br>'+gaps.slice(0,8).join('<br>')+(gaps.length>8?'<br>……等 '+gaps.length+' 项':'')+'</div>';
+  else html+='<div class="tip-box tip-success" style="margin-top:10px;"><strong>流程标准化完善</strong>，SOP 制定、操作执行、检查落实均到位，建议持续维护并定期更新。</div>';
   const __g2=html;try{ if(typeof rate==='number'&&isFinite(rate)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:rate,unit:'',bands:[{"lo":90,"hi":null,"label":{"zh":"流程完善","en":"Well-established process"},"color":"var(--success)"},{"lo":75,"hi":90,"label":{"zh":"基本完善","en":"Mostly established"},"color":"#1D4ED8"},{"lo":null,"hi":75,"label":{"zh":"待改进","en":"Needs improvement"},"color":"var(--warning)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function resetForm(){
-  MODULES.forEach(function(m,mi){m.items.forEach(function(it,ii){document.getElementById('m'+mi+'_'+ii).value='0';});});
+  MODULES.forEach(function(m,mi){m.items.forEach(function(it,ii){document.getElementById('m'+mi+'_'+ii).value='';});});
   calc();
 }
 function __checker9Extras(){
   if(typeof TBKit==='undefined') return;
   var host=document.getElementById('modChart'); if(!host) return;
+  var hasUnassessed=false;
+  MODULES.forEach(function(m,mi){m.items.forEach(function(it,ii){var el=document.getElementById('m'+mi+'_'+ii);if(!el||String(el.value==null?'':el.value).trim()==='')hasUnassessed=true;});});
+  if(hasUnassessed){host.innerHTML='<p style="color:var(--text-muted);">完成全部 15 项评估后显示各模块完成率。</p>';return;}
   var labels=[],data=[];
   MODULES.forEach(function(m,mi){
     var ms=0,mm=m.items.length*2;

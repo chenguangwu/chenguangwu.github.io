@@ -225,18 +225,21 @@ function $(id){ return document.getElementById(id); }
 function save(){ try{ const data={rev:$('revenue').value,cost:$('cost').value,loss:$('loss').value,r:$('rate').value,cr:$('customRate').value}; localStorage.setItem(STORE_KEY,JSON.stringify(data)); }catch(e){} }
 function load(){ try{ const data=JSON.parse(localStorage.getItem(STORE_KEY)||'{}'); if(data.rev!=null) $('revenue').value=data.rev; if(data.cost!=null) $('cost').value=data.cost; if(data.loss!=null) $('loss').value=data.loss; if(data.r!=null) $('rate').value=data.r; if(data.cr!=null) $('customRate').value=data.cr; }catch(e){} }
 function fmt(n,d){ return ToolBox.formatNumber(n,d); }
+var __calcInvalid=false;
+function __taxFail(msg){ __calcInvalid=true; var r=document.getElementById('res'); if(r)r.innerHTML='<p style="color:var(--danger)">'+msg+'</p>'; var sm=document.getElementById('summary'); if(sm)sm.innerHTML=''; var tb=document.getElementById('calc_2Table'); if(tb)tb.innerHTML=''; var df=document.getElementById('calc_2Diff'); if(df)df.innerHTML=''; var ch=document.getElementById('calc_2Chart'); if(ch)ch.innerHTML=''; }
 function calc(){
   save();
   const __en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/[?&]lang=en/.test(location.search);
   const __raw=function(id){const e=$(id);return e?String(e.value||'').trim():'';};
-  for(const id of ['revenue','cost','loss']){if(__raw(id)===''){$('res').innerHTML='<p style="color:var(--danger)">'+(__en?'Fill in revenue, cost and loss carryforward. Blank is not 0.':'请填写营业收入、营业成本与可弥补亏损；空白不等于 0。')+'</p>';return;}}
+  for(const id of ['revenue','cost','loss']){if(__raw(id)===''){__taxFail((__en?'Fill in revenue, cost and loss carryforward. Blank is not 0.':'请填写营业收入、营业成本与可弥补亏损；空白不等于 0。'));return;}}
   const revenue=Number(__raw('revenue')),cost=Number(__raw('cost')),lossCarry=Number(__raw('loss'));
   const rateSel=$('rate').value;
   const rateRaw=rateSel==='custom'?__raw('customRate'):rateSel;
   $('customWrap').style.display=rateSel==='custom'?'block':'none';
-  if(rateRaw===''){$('res').innerHTML='<p style="color:var(--danger)">'+(__en?'Fill in the applicable tax rate.':'请填写适用税率。')+'</p>';return;}
+  if(rateRaw===''){__taxFail((__en?'Fill in the applicable tax rate.':'请填写适用税率。'));return;}
   const ratePct=Number(rateRaw),rate=ratePct/100;
-  if(![revenue,cost,lossCarry,ratePct].every(Number.isFinite)||revenue<0||cost<0||lossCarry<0||ratePct<0||ratePct>100){$('res').innerHTML='<p style="color:var(--danger)">'+(__en?'Inputs must be finite; revenue/cost cannot be negative and the rate must be 0–100%.':'输入须为有限数，收入、成本与可弥补亏损不能为负，税率须在 0–100% 之间。')+'</p>';return;}
+  if(![revenue,cost,lossCarry,ratePct].every(Number.isFinite)||revenue<0||cost<0||lossCarry<0||ratePct<0||ratePct>100){__taxFail((__en?'Inputs must be finite; revenue/cost cannot be negative and the rate must be 0–100%.':'输入须为有限数，收入、成本与可弥补亏损不能为负，税率须在 0–100% 之间。'));return;}
+  __calcInvalid=false;
   const profit=revenue-cost;
   const usedLoss=profit>0?Math.min(Math.max(lossCarry,0),profit):0;
   const taxable=Math.max(0,profit-usedLoss);
@@ -251,7 +254,7 @@ function calc(){
   $('summary').innerHTML=summary.map(s=>`<div class="data-card"><div class="num">${s.num}</div><div class="label">${s.label}</div></div>`).join('');
   $('res').innerHTML=`<p>${__en?'Quarterly profit':'季度利润'}${__en?':':'：'}<strong>${fmt(profit,2)}${__en?' CNY':' 元'}</strong></p><p>${__en?'Estimated taxable income':'估算应纳税所得额'}${__en?':':'：'}<strong>${fmt(taxable,2)}${__en?' CNY':' 元'}</strong>${usedLoss>0?`（${__en?'loss used':'已用亏损弥补'} ${fmt(usedLoss,2)}${__en?' CNY':' 元'}）`:''}</p><p>${__en?'Applicable rate':'适用税率'}${__en?':':'：'}<strong>${fmt(ratePct,2)}%</strong></p><p>${__en?'Estimated current-quarter tax':'当季估算税额'}${__en?':':'：'}<strong>${fmt(tax,2)}${__en?' CNY':' 元'}</strong></p><p style="font-size:13px;color:var(--text-muted);">${__en?'Simplified static estimate only: it uses the current period profit and does not include tax adjustments, incentives, cumulative profit or tax already paid. Actual payable must be based on cumulative taxable income and prepaid tax under the applicable local rules.':'本页仅为简化静态估算：只按当期利润计算，不含纳税调整、优惠、累计利润与已预缴税款。实际应补缴金额须按适用地区规则的累计应纳税所得额与已缴税额核算。'}</p>`;
 }
-function copyRes(){ ToolBox.copyText($('res').innerText.replace(/\n+/g,'；'),'已复制结果'); }
+function copyRes(){ if(__calcInvalid){ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.toast)TBKit.util.toast('当前输入无效，请修正后再复制'); else alert('当前输入无效，请修正后再复制'); return; } ToolBox.copyText($('res').innerText.replace(/\n+/g,'；'),'已复制结果'); }
 function resetAll(){ $('revenue').value=500000; $('cost').value=300000; $('loss').value=0; $('rate').value='25'; $('customRate').value=25; calc(); }
 document.addEventListener('DOMContentLoaded',()=>{ load(); calc(); });
 
@@ -357,6 +360,7 @@ function __calc_2Extras(){
 }
 function __calc_2Export(){
     if (typeof TBKit === 'undefined') return;
+    if(__calcInvalid){ try{TBKit.util.toast((TBKit.util.isEn&&TBKit.util.isEn())?'Invalid input; fix it before exporting':'当前输入无效，请修正后再导出');}catch(e){} return; }
     try{
         var box=document.querySelector('#calc_2Table');
         if(!box||!box.querySelector('tr')){

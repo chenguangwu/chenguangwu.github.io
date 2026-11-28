@@ -233,6 +233,8 @@ var lastResult = '';
 var MAT_NAME = { 'carbon': '碳钢', 'alloy': '合金钢', 'stainless': '不锈钢', 'castiron': '铸铁', 'aluminum': '铝合金', 'brass': '黄铜' };
 var VC_REF = { 'carbon': 60, 'alloy': 45, 'stainless': 30, 'castiron': 70, 'aluminum': 120, 'brass': 90 };
 function calc() {
+  lastResult = '';
+  window.__mwValid = false;
   var tType = document.getElementById('threadType').value;
   var d = parseFloat(document.getElementById('diameter').value);
   var P = parseFloat(document.getElementById('pitch').value);
@@ -241,6 +243,7 @@ function calc() {
   var batch = document.getElementById('batch').value;
   if (isNaN(d) || d <= 0) { document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效公称直径</p>'; return; }
   if (isNaN(P) || P <= 0) { document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效螺距</p>'; return; }
+  window.__mwValid = true;
   var vc = VC_REF[mat];
   var n = 1000 * vc / (Math.PI * d);
   // 推荐加工方法
@@ -266,6 +269,7 @@ function calc() {
   var pitchD = d - 0.64952 * P;
   var tapDrill = d - P; // 攻丝底孔
   if(minorD<=0||pitchD<=0||(dir==='internal'&&tapDrill<=0)){
+    window.__mwValid=false;lastResult='';
     document.getElementById('res').innerHTML='<p style="color:var(--danger)">螺距相对直径过大：牙底直径/中径/底孔出现非正值，请减小螺距或增大直径。</p>';return;
   }
   var html = '<div class="data-grid">' +
@@ -304,7 +308,7 @@ function calc() {
   saveHistory(primary.name + ' | M' + d + '×' + P + ' ' + MAT_NAME[mat] + ' ' + (dir === 'external' ? '外' : '内'), { threadType: tType, diameter: String(d), pitch: String(P), material: mat, threadDir: dir, batch: batch });
 }
 function copyRes() {
-  if (!lastResult || !lastResult.trim()) { ToolBox.showToast(i18nText(), 'warning'); return; }
+  if (!lastResult || !lastResult.trim()) { ToolBox.showToast('当前输入无效，请修正后再复制', 'warning'); return; }
   ToolBox.copyText(lastResult);
 }
 function resetAll() {
@@ -470,6 +474,7 @@ function __threadExtras(){
     __threadRender(keys,rk,en);
 }
 function __threadExport(){
+    if(window.__mwValid===false){try{ToolBox.showToast('当前输入无效，请修正后再导出','warning');}catch(e){} return;}
     if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#threadTable');
