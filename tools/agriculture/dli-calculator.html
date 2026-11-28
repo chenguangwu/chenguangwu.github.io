@@ -123,6 +123,7 @@
 <div class="input-row">
       <label for="ppfd">PPFD光量子通量密度(μmol/m²/s)</label>
       <input type="number" id="ppfd" value="400" min="0" step="1" oninput="calc()" placeholder="如 400">
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">请填该时段的平均 PPFD，不要填正午瞬时峰值；光强波动大时按分时段积分后相加。</div>
     </div>
     <div class="input-row">
       <label for="hours">有效光照时长(小时/天)</label>
@@ -135,6 +136,11 @@
     <div class="input-row">
       <label for="lightHours">补光灯时长(小时/天)</label>
       <input type="number" id="lightHours" value="0" min="0" max="24" step="0.5" oninput="calc()" placeholder="如 0（0–24）">
+    </div>
+    <div class="input-row">
+      <label for="maxPhotoperiod">每日最长光照时长(小时/天)</label>
+      <input type="number" id="maxPhotoperiod" value="16" min="1" max="24" step="0.5" oninput="calc()" placeholder="如 16（1–24）">
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">用于判断补光建议是否超出当天窗口；24 − 该值即保留的连续暗期（默认 16 h 光照 / 8 h 暗期）。</div>
     </div>
     <div class="input-row">
       <label for="cropType">作物类型</label>
@@ -206,7 +212,7 @@
 <li>评价设施补光是否达标（果蔬苗 12~20 mol/m²/d）。</li>
 <li>用于光照不足季节的补光策略。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">叶菜冬季补光</div><div class="dd-ex-body">自然 PPFD 均值 200，日照 8 h，DLI = 200×8×3600/1e6 = 5.76 mol。生菜需 12~17，缺口约 8 mol，用 150 µmol 补光 15 h 可补 8.1 mol，达到目标。</div></div>
+<div class="dd-example"><div class="dd-ex-title">叶菜冬季补光</div><div class="dd-ex-body">自然 PPFD 均值 200，日照 8 h，DLI = 200×8×3600/1e6 = 5.76 mol。生菜目标取下限 12 mol，缺口 6.24 mol；每日最长光照 16 h、已用自然光 8 h，最多还能补 8 h。用 250 µmol 补光 7 h 可补 6.3 mol，总 DLI 约 12.1 mol，总光照 15 h，仍留 9 h 暗期。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>DLI 不够一定要补光吗？</dt><dd>看作物与季节。耐弱光叶菜影响小，果菜类徒长、花芽分化差则必须补。先算自然 DLI 再决定，避免无谓耗电。</dd>
@@ -233,73 +239,66 @@ var CROP_DLI = {
   high: {min:20, max:30, name:'喜光作物', crops:'番茄、辣椒、茄子、草莓'},
   veryhigh: {min:30, max:45, name:'强光需求作物', crops:'玫瑰、黄瓜结果期、果菜高产期'}
 };
+var lastResultText='';
 function calc(){
-// NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
-var __numReq=['ppfd','hours','lightPPFD','lightHours'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
-
-  var rawVal = function(id){ var el=document.getElementById(id); return el ? el.value.trim() : ''; };
-  var ppfdRaw = rawVal('ppfd'), hoursRaw = rawVal('hours'), lpRaw = rawVal('lightPPFD'), lhRaw = rawVal('lightHours');
-  var ppfd = ppfdRaw==='' ? 0 : +ppfdRaw;
-  var hours = hoursRaw==='' ? 0 : +hoursRaw;
-  var lightPPFD = lpRaw==='' ? 0 : +lpRaw;
-  var lightHours = lhRaw==='' ? 0 : +lhRaw;
-  var cropKey = document.getElementById('cropType').value;
-  var crop = CROP_DLI[cropKey];
-
-  if(!isFinite(ppfd)||!isFinite(hours)||!isFinite(lightPPFD)||!isFinite(lightHours)||
-     ppfd<0||hours<0||hours>24||lightPPFD<0||lightHours<0||lightHours>24){ ToolBox.setResult('result','<p style="color:var(--danger);">请输入有效光照参数（PPFD ≥0，自然光与补光时长均应在 0–24 小时）</p>'); return; }
-
-  // DLI = PPFD(μmol/m²/s) × 时间(秒) / 1000000 → mol/m²/d
-  var naturalDLI = ppfd * hours * 3600 / 1000000;
-  var supplementDLI = lightPPFD * lightHours * 3600 / 1000000;
-  var totalDLI = naturalDLI + supplementDLI;
-
-  var overMax = totalDLI>crop.max;
-  var grade = overMax?'grade-pass':totalDLI>=crop.max?'grade-excellent':totalDLI>=crop.min?'grade-good':totalDLI>=crop.min*0.7?'grade-pass':'grade-fail';
-  var gradeText = overMax?'高于参考上限':totalDLI>=crop.max?'处于参考上限':totalDLI>=crop.min?'光照达标':totalDLI>=crop.min*0.7?'光照偏弱':'光照严重不足';
-  var tipType = overMax?'tip-warn':totalDLI>=crop.max?'tip-success':totalDLI>=crop.min?'tip-info':'tip-warn';
-
-  var deficit = crop.min - totalDLI;
-  var needLightHours = deficit>0 && lightPPFD>0 ? (deficit * 1000000 / (lightPPFD * 3600)) : 0;
-  var needPPFD = deficit>0 && hours>0 ? (deficit * 1000000 / (hours * 3600)) : 0;
-
-  var tipContent = overMax?'总DLI 高于'+crop.name+'参考上限（'+crop.max+' mol/m²/d），不代表越高越好；可能存在光照过强、热负荷或光抑制风险，请结合温度、通风与品种/生育期复核，必要时遮阳。':totalDLI>=crop.max?'总DLI 位于参考区间上沿，当前光照满足作物需求，无需补光。':totalDLI>=crop.min?'DLI达标，当前光照满足作物需求。':'DLI不足！';
-  if(deficit>0){
-    tipContent += ' 当前缺口'+deficit.toFixed(1)+' mol/m²/d。';
-    if(lightPPFD>0) tipContent += '建议补光灯再开'+needLightHours.toFixed(1)+'小时。';
-    else if(needPPFD>0) tipContent += '或把自然PPFD再提高'+needPPFD.toFixed(0)+' μmol/m²/s（达到'+(ppfd+needPPFD).toFixed(0)+' μmol/m²/s）。';
+  lastResultText='';
+  var rawVal=function(id){var el=document.getElementById(id);return el?el.value.trim():'';};
+  var ppfdRaw=rawVal('ppfd'),hoursRaw=rawVal('hours'),lpRaw=rawVal('lightPPFD'),lhRaw=rawVal('lightHours'),mpRaw=rawVal('maxPhotoperiod');
+  if(ppfdRaw===''||hoursRaw===''){ToolBox.setResult('result','<p style="color:var(--danger);">请填写自然光的平均 PPFD 与有效光照时长；未测量不等于 0。</p>');return;}
+  var supplementOff=false;
+  if(lpRaw===''&&lhRaw===''){supplementOff=true;}
+  else if(lpRaw===''||lhRaw===''){ToolBox.setResult('result','<p style="color:var(--danger);">补光 PPFD 与补光时长必须同时填写；不补光时两项都填 0。</p>');return;}
+  var ppfd=+ppfdRaw,hours=+hoursRaw;
+  var lightPPFD=supplementOff?0:+lpRaw,lightHours=supplementOff?0:+lhRaw;
+  var maxPhotoperiod=mpRaw===''?NaN:+mpRaw;
+  if(!isFinite(ppfd)||!isFinite(hours)||!isFinite(lightPPFD)||!isFinite(lightHours)||!isFinite(maxPhotoperiod)||
+     ppfd<0||hours<0||hours>24||lightPPFD<0||lightHours<0||lightHours>24||maxPhotoperiod<=0||maxPhotoperiod>24){
+    ToolBox.setResult('result','<p style="color:var(--danger);">请输入有效光照参数（PPFD ≥0，自然光与补光时长 0–24 h，每日最长光照 1–24 h）</p>');return;
   }
-
-  var html = '<div class="data-grid">';
-  html += '<div class="data-card"><div class="num">'+naturalDLI.toFixed(1)+'</div><div class="label">自然光DLI(mol/m²/d)</div></div>';
-  html += '<div class="data-card"><div class="num">'+supplementDLI.toFixed(1)+'</div><div class="label">补光DLI(mol/m²/d)</div></div>';
-  html += '<div class="data-card"><div class="num" style="color:var(--primary);font-size:28px;">'+totalDLI.toFixed(1)+'</div><div class="label">总DLI(mol/m²/d)</div></div>';
-  html += '<div class="data-card"><div class="num">'+crop.min+'~'+crop.max+'</div><div class="label">需求范围</div></div>';
-  html += '</div>';
-
-  html += '<p style="margin:10px 0;">光照评价：<span class="grade-tag '+grade+'">'+gradeText+'</span></p>';
-  html += '<div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(totalDLI/crop.max*100,100)+'%;"></div></div>';
-  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:4px;">'+crop.name+' DLI需求：'+crop.min+'~'+crop.max+' mol/m²/d（代表：'+crop.crops+'）。参考区间为品种/生育期经验范围，实际需结合温度、CO₂与光周期调整。</p>';
-
-  html += '<div class="tip-box '+tipType+'" style="margin-top:12px;">'+tipContent+'</div>';
-
-  html += '<div class="tip-box tip-info" style="margin-top:10px;">';
-  html += '<strong>计算公式：</strong><br>';
-  html += 'DLI(mol/m²/d) = PPFD(μmol/m²/s) × 小时 × 3600 ÷ 1,000,000<br>';
-  html += '总DLI = 自然光DLI + 补光DLI';
-  html += '</div>';
+  var cropKey=document.getElementById('cropType').value;
+  var crop=CROP_DLI[cropKey];
+  var naturalDLI=ppfd*hours*3600/1000000;
+  var supplementDLI=lightPPFD*lightHours*3600/1000000;
+  var totalDLI=naturalDLI+supplementDLI;
+  var overMax=totalDLI>crop.max;
+  var grade=overMax?'grade-pass':totalDLI>=crop.max?'grade-excellent':totalDLI>=crop.min?'grade-good':totalDLI>=crop.min*0.7?'grade-pass':'grade-fail';
+  var gradeText=overMax?'高于参考上限':totalDLI>=crop.max?'处于参考上限':totalDLI>=crop.min?'光照达标':totalDLI>=crop.min*0.7?'光照偏弱':'光照严重不足';
+  var tipType=overMax?'tip-warn':totalDLI>=crop.max?'tip-success':totalDLI>=crop.min?'tip-info':'tip-warn';
+  var deficit=crop.min-totalDLI;
+  var needLightHours=deficit>0&&lightPPFD>0?(deficit*1000000/(lightPPFD*3600)):0;
+  var needPPFD=deficit>0&&hours>0?(deficit*1000000/(hours*3600)):0;
+  var availableSupplementHours=Math.max(0,maxPhotoperiod-hours-lightHours);
+  var tipContent=overMax?'总DLI 高于'+crop.name+'参考上限（'+crop.max+' mol/m²/d），不代表越高越好；可能存在光照过强、热负荷或光抑制风险，请结合温度、通风与品种/生育期复核，必要时遮阳。':totalDLI>=crop.max?'总DLI 位于参考区间上沿，当前光照满足作物需求，无需补光。':totalDLI>=crop.min?'DLI达标，当前光照满足作物需求。':'DLI不足！';
+  if(deficit>0){
+    tipContent+=' 当前缺口'+deficit.toFixed(1)+' mol/m²/d。';
+    if(lightPPFD>0){
+      if(needLightHours<=availableSupplementHours+1e-9){
+        tipContent+='按已排补光 '+lightHours.toFixed(1)+' h，今日最多还能补 '+availableSupplementHours.toFixed(1)+' h，建议再开'+needLightHours.toFixed(1)+'小时。';
+      }else{
+        var requiredPPFD=availableSupplementHours>0?deficit*1000000/(availableSupplementHours*3600):0;
+        tipContent+='按当前补光强度需再开'+needLightHours.toFixed(1)+' h，超过今日剩余窗口 '+availableSupplementHours.toFixed(1)+' h，单日无法完成。';
+        if(requiredPPFD>0)tipContent+='若只在剩余窗口补足，补光强度需约'+requiredPPFD.toFixed(0)+' μmol/m²/s。';
+        else tipContent+='今日已无额外光照窗口，请提高已有补光强度、延长光周期（至少保留 '+(24-maxPhotoperiod).toFixed(1)+' h 暗期）或降低目标。';
+      }
+    }else if(needPPFD>0)tipContent+='或把自然PPFD再提高'+needPPFD.toFixed(0)+' μmol/m²/s（达到'+(ppfd+needPPFD).toFixed(0)+' μmol/m²/s）。';
+  }
+  var html='<div class="data-grid">';
+  html+='<div class="data-card"><div class="num">'+naturalDLI.toFixed(1)+'</div><div class="label">自然光DLI(mol/m²/d)</div></div>';
+  html+='<div class="data-card"><div class="num">'+supplementDLI.toFixed(1)+'</div><div class="label">补光DLI(mol/m²/d)</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:var(--primary);font-size:28px;">'+totalDLI.toFixed(1)+'</div><div class="label">总DLI(mol/m²/d)</div></div>';
+  html+='<div class="data-card"><div class="num">'+crop.min+'~'+crop.max+'</div><div class="label">需求范围</div></div>';
+  html+='</div>';
+  html+='<p style="margin:10px 0;">光照评价：<span class="grade-tag '+grade+'">'+gradeText+'</span></p>';
+  html+='<div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(totalDLI/crop.max*100,100)+'%;"></div></div>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:4px;">'+crop.name+' DLI需求：'+crop.min+'~'+crop.max+' mol/m²/d（代表：'+crop.crops+'）。参考区间为品种/生育期经验范围，实际需结合温度、CO₂与光周期调整。</p>';
+  html+='<div class="tip-box '+tipType+'" style="margin-top:12px;">'+tipContent+'</div>';
+  html+='<div class="tip-box tip-info" style="margin-top:10px;"><strong>计算公式：</strong><br>DLI(mol/m²/d) = PPFD(μmol/m²/s) × 小时 × 3600 ÷ 1,000,000<br>总DLI = 自然光DLI + 补光DLI</div>';
+  lastResultText='光照累积量DLI：\n自然光DLI：'+naturalDLI.toFixed(1)+' mol/m²/d\n补光DLI：'+supplementDLI.toFixed(1)+' mol/m²/d\n总DLI：'+totalDLI.toFixed(1)+' mol/m²/d\n光照评价：'+gradeText+'\n'+tipContent;
   const __g0=html;ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
 }
 function copyResult(){
-  var ppfd=+document.getElementById('ppfd').value||0;
-  var hours=+document.getElementById('hours').value||0;
-  var lightPPFD=+document.getElementById('lightPPFD').value||0;
-  var lightHours=+document.getElementById('lightHours').value||0;
-  var crop=CROP_DLI[document.getElementById('cropType').value];
-  var totalDLI=(ppfd*hours+lightPPFD*lightHours)*3600/1000000;
-  var note=totalDLI>crop.max?'\n提示：高于'+crop.name+'参考上限'+crop.max+' mol/m²/d，不代表越高越好，请复核光强、热负荷与品种/生育期。':'';
-  ToolBox.copyText('光照累积量DLI：\n自然光DLI：'+(ppfd*hours*3600/1000000).toFixed(1)+' mol/m²/d\n补光DLI：'+(lightPPFD*lightHours*3600/1000000).toFixed(1)+' mol/m²/d\n总DLI：'+totalDLI.toFixed(1)+' mol/m²/d'+note, i18nText('toast.msg544'));
+  if(!lastResultText){ToolBox.showToast('当前没有有效计算结果，请先修正输入后再复制','warning');return;}
+  ToolBox.copyText(lastResultText,i18nText('toast.msg544'));
 }
 calc();
 </script>
