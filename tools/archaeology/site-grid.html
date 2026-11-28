@@ -127,7 +127,7 @@
     <h2 data-zh="🧮 遗址探方计算">Excavation Grid Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据遗址范围与探方规格计算探方数量、发掘面积与各探方坐标（西南角为原点，北为 X 正向、东为 Y 正向）">Site Grid - online utility on ToolBox.</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">考古探方布设计算（S=探方边长，G=隔梁宽）<br><strong>覆盖全址（允许超出边界）：</strong>行数 nL = ⌈(遗址长 L + G) ÷ (S + G)⌉，列数 nW = ⌈(遗址宽 Wd + G) ÷ (S + G)⌉；向上取整保证最外一排探方完整覆盖遗址。<br><strong>仅边界内（裁去边缘）：</strong>行数 nL = ⌊(L + G) ÷ (S + G)⌋，列数 nW = ⌊(Wd + G) ÷ (S + G)⌋；向下取整保证所有探方主体都不越出遗址，未覆盖的边缘留空。<br>探方总数 N = nL × nW；发掘面积 = N × S²；布方占地 = [nL×S + (nL−1)×G] × [nW×S + (nW−1)×G]；隔梁面积 = 布方占地 − 发掘面积；西南角坐标 = 行号×(S+G)、列号×(S+G)。<br>“超出边界”指覆盖模式的布方占地大于遗址尺寸；“边缘未覆盖”指边界内模式剩余的遗址宽度。</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">考古探方布设计算（S=探方边长，G=隔梁宽）<br><strong>布方外接范围覆盖（允许超出边界，隔梁不计入发掘）：</strong>行数 nL = ⌈(遗址长 L + G) ÷ (S + G)⌉，列数 nW = ⌈(遗址宽 Wd + G) ÷ (S + G)⌉；向上取整保证最外一排探方完整覆盖遗址。<br><strong>仅边界内（裁去边缘）：</strong>行数 nL = ⌊(L + G) ÷ (S + G)⌋，列数 nW = ⌊(Wd + G) ÷ (S + G)⌋；向下取整保证所有探方主体都不越出遗址，未覆盖的边缘留空。<br>探方总数 N = nL × nW；发掘面积 = N × S²；布方外接占地 = [nL×S + (nL−1)×G] × [nW×S + (nW−1)×G]；隔梁未发掘面积 = 布方外接占地 − 发掘面积；西南角坐标 = 行号×(S+G)、列号×(S+G)。<br>“超出边界”指布方外接矩形大于遗址尺寸；“边缘未覆盖”指边界内模式剩余的遗址宽度。隔梁未发掘面积需在主体发掘后另行处理。</div>
   <p class="formula-desc">根据遗址范围与探方规格（常用 5×5m 或 10×10m）计算探方数量、发掘面积与西南角坐标网格，生成探方编号方案。计算在浏览器本地完成，数据不上传服务器。</p>
 </div>
 
@@ -143,7 +143,7 @@
         <select id="dir"><option value="row">先行后列（自西向东、自南向北）</option><option value="col">先列后行（自南向北、自西向东）</option></select>
       </div>
       <div><label for="mode">布设目标</label>
-        <select id="mode" onchange="calc()"><option value="cover">覆盖全址（允许超出边界）</option><option value="fit">仅边界内（裁去边缘）</option></select>
+        <select id="mode" onchange="calc()"><option value="cover">布方外接范围覆盖（隔梁不计入发掘，允许超出边界）</option><option value="fit">仅边界内（裁去边缘）</option></select>
       </div>
     </div>
     <div class="toolbar" style="margin-top:14px;">
@@ -154,7 +154,7 @@
     <div class="result-box" id="summary"></div> <div id="site_gridTable"></div> <div id="site_gridDiff"></div> <div id="site_gridChart"></div> <div id="site_gridHist"></div>
     <h3 style="margin-top:14px;">探方坐标表</h3>
     <div class="coord-wrap" id="coordWrap"></div>
-    <div class="info-box">说明：每个探方主体发掘区为 S×S，相邻探方间预留宽 G 的隔梁；总占地按行列展开计算，发掘面积不计隔梁。隔梁待主体发掘完成后视情况发掘。</div>
+    <div class="info-box">说明：每个探方主体发掘区为 S×S，相邻探方间预留宽 G 的隔梁。所谓“覆盖”指探方与隔梁的外接矩形覆盖，隔梁本身不计入发掘面积；隔梁及边缘未布方区域需在主体发掘后另行处理或记录。</div>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -251,42 +251,43 @@ function calc(){
   var fitL=Math.floor((L+G)/(S+G)),fitW=Math.floor((Wd+G)/(S+G));
   var nL=mode==='fit'?fitL:coverL,nW=mode==='fit'?fitW:coverW;
   if(nL<=0||nW<=0){grid.innerHTML='';cw.innerHTML='';window._siteGridRows=[];
-    sum.innerHTML='<p style="color:var(--warning);">遗址范围不足一个探方（含隔梁），边界内无法布设完整探方。可切换“覆盖全址”查看最小布设方案，或减小探方边长/隔梁。</p>';return;}
+    sum.innerHTML='<p style="color:var(--warning);">遗址范围不足一个探方（含隔梁），边界内无法布设完整探方。可切换“布方外接范围覆盖”查看最小布设方案，或减小探方边长/隔梁。</p>';return;}
   var N=nL*nW;
   var digArea=N*S*S;
   var siteLen=nL*S+(nL-1)*G;
   var siteWid=nW*S+(nW-1)*G;
   var totalArea=siteLen*siteWid;
   var keyArea=totalArea-digArea;
+  var edgeArea=Math.max(0,L*Wd-totalArea);
   var overL=Math.max(0,siteLen-L),overW=Math.max(0,siteWid-Wd);
   var restL=Math.max(0,L-siteLen),restW=Math.max(0,Wd-siteWid);
   var altL=mode==='fit'?coverL:fitL,altW=mode==='fit'?coverW:fitW;
   const __g4='<div class="result-item"><div class="val">'+N+'</div><div class="lbl">探方总数</div></div>'+
     '<div class="result-item"><div class="val">'+nL+'×'+nW+'</div><div class="lbl">行×列</div></div>'+
     '<div class="result-item"><div class="val">'+digArea.toFixed(1)+'</div><div class="lbl">发掘面积 m²</div></div>'+
-    '<div class="result-item"><div class="val">'+totalArea.toFixed(1)+'</div><div class="lbl">布方占地 m²</div></div>'+
-    '<div class="result-item"><div class="val">'+keyArea.toFixed(1)+'</div><div class="lbl">隔梁面积 m²</div></div>';grid.innerHTML=__g4;
-  var fitMsg=mode==='fit'?'<span style="color:var(--success);">布设全部位于遗址范围内（边缘留空）</span>':(overL<1e-9&&overW<1e-9?'<span style="color:var(--success);">探方布设在遗址范围内</span>':'<span style="color:var(--warning);">覆盖全址需超出遗址边界：南北 '+overL.toFixed(1)+' m、东西 '+overW.toFixed(1)+' m</span>');
+    '<div class="result-item"><div class="val">'+totalArea.toFixed(1)+'</div><div class="lbl">外接占地（含隔梁）m²</div></div>'+
+    '<div class="result-item"><div class="val">'+keyArea.toFixed(1)+'</div><div class="lbl">隔梁未发掘 m²</div></div>'+'<div class="result-item"><div class="val">'+edgeArea.toFixed(1)+'</div><div class="lbl">边缘未布方 m²</div></div>';grid.innerHTML=__g4;
+  var fitMsg=mode==='fit'?'<span style="color:var(--success);">布设全部位于遗址范围内（边缘留空）</span>':(overL<1e-9&&overW<1e-9?'<span style="color:var(--success);">布方外接范围位于遗址内，但隔梁仍未发掘</span>':'<span style="color:var(--warning);">布方外接范围超出遗址边界：南北 '+overL.toFixed(1)+' m、东西 '+overW.toFixed(1)+' m</span>');
   var altMsg='';
   if(altL>0&&altW>0){altMsg=mode==='fit'
-    ? '<p>若改为覆盖全址：需 '+altL+'×'+altW+' = '+(altL*altW)+' 个探方，占地 '+(altL*S+(altL-1)*G).toFixed(1)+'×'+(altW*S+(altW-1)*G).toFixed(1)+' m。</p>'
+    ? '<p>若改为布方外接范围覆盖：需 '+altL+'×'+altW+' = '+(altL*altW)+' 个探方，占地 '+(altL*S+(altL-1)*G).toFixed(1)+'×'+(altW*S+(altW-1)*G).toFixed(1)+' m。</p>'
     : '<p>边界内方案：'+altL+'×'+altW+' = '+(altL*altW)+' 个探方，占地 '+(altL*S+(altL-1)*G).toFixed(1)+'×'+(altW*S+(altW-1)*G).toFixed(1)+' m；未覆盖边缘南北 '+Math.max(0,L-(altL*S+(altL-1)*G)).toFixed(1)+' m、东西 '+Math.max(0,Wd-(altW*S+(altW-1)*G)).toFixed(1)+' m。</p>';
   }else{altMsg='<p>边界内无法容纳完整探方，全覆盖为最小可行布设。</p>';}
   const __g5='<p>沿南北布 <strong>'+nL+'</strong> 行、沿东西布 <strong>'+nW+'</strong> 列，共 <strong>'+N+'</strong> 个探方。</p>'+
-    '<p>含隔梁占地：南北 <strong>'+siteLen.toFixed(1)+'m</strong> × 东西 <strong>'+siteWid.toFixed(1)+'m</strong> = <strong>'+totalArea.toFixed(1)+' m²</strong>。边缘未覆盖：南北 '+restL.toFixed(1)+' m、东西 '+restW.toFixed(1)+' m。</p>'+
+    '<p>外接占地（含隔梁）：南北 <strong>'+siteLen.toFixed(1)+'m</strong> × 东西 <strong>'+siteWid.toFixed(1)+'m</strong> = <strong>'+totalArea.toFixed(1)+' m²</strong>；其中隔梁未发掘 <strong>'+keyArea.toFixed(1)+' m²</strong>。边缘未覆盖：南北 '+restL.toFixed(1)+' m、东西 '+restW.toFixed(1)+' m；边缘未布方 <strong>'+edgeArea.toFixed(1)+' m²</strong>。本模式“覆盖”不等于隔梁已发掘。</p>'+
     '<p>'+fitMsg+'</p>'+altMsg;sum.innerHTML=__g5;
   if(PAGE_EN){
     grid.innerHTML='<div class="result-item"><div class="val">'+N+'</div><div class="lbl">Total trenches</div></div>'+
       '<div class="result-item"><div class="val">'+nL+'×'+nW+'</div><div class="lbl">Rows × columns</div></div>'+
       '<div class="result-item"><div class="val">'+digArea.toFixed(1)+'</div><div class="lbl">Excavation area m²</div></div>'+
       '<div class="result-item"><div class="val">'+totalArea.toFixed(1)+'</div><div class="lbl">Grid footprint m²</div></div>'+
-      '<div class="result-item"><div class="val">'+keyArea.toFixed(1)+'</div><div class="lbl">Baulk area m²</div></div>';
-    var fmsg=mode==='fit'?'All trenches lie inside the site boundary (edge left unexcavated)':(overL<1e-9&&overW<1e-9?'The grid lies inside the site boundary':'Full coverage extends beyond the site boundary: '+overL.toFixed(1)+' m north–south and '+overW.toFixed(1)+' m east–west');
+      '<div class="result-item"><div class="val">'+keyArea.toFixed(1)+'</div><div class="lbl">Baulk (unexcavated) m²</div></div>'+'<div class="result-item"><div class="val">'+edgeArea.toFixed(1)+'</div><div class="lbl">Unused edge m²</div></div>';
+    var fmsg=mode==='fit'?'All trenches lie inside the site boundary (edge left unexcavated)':(overL<1e-9&&overW<1e-9?'The grid footprint lies inside the site, but the baulks remain unexcavated':'The grid footprint extends beyond the site boundary: '+overL.toFixed(1)+' m north–south and '+overW.toFixed(1)+' m east–west');
     var amsg='';
     if(altL>0&&altW>0){amsg=mode==='fit'?'<p>Full-coverage alternative: '+altL+'×'+altW+' = '+(altL*altW)+' trenches, footprint '+(altL*S+(altL-1)*G).toFixed(1)+'×'+(altW*S+(altW-1)*G).toFixed(1)+' m.</p>':'<p>In-boundary alternative: '+altL+'×'+altW+' = '+(altL*altW)+' trenches, footprint '+(altL*S+(altL-1)*G).toFixed(1)+'×'+(altW*S+(altW-1)*G).toFixed(1)+' m; uncovered edges '+Math.max(0,L-(altL*S+(altL-1)*G)).toFixed(1)+' m north–south and '+Math.max(0,Wd-(altW*S+(altW-1)*G)).toFixed(1)+' m east–west.</p>';}
     else amsg='<p>No complete trench fits inside the boundary; full coverage is the minimum feasible layout.</p>';
     sum.innerHTML='<p>'+nL+' rows north–south and '+nW+' columns east–west, '+N+' trenches total.</p>'+
-      '<p>Footprint including baulks: '+siteLen.toFixed(1)+' m × '+siteWid.toFixed(1)+' m = '+totalArea.toFixed(1)+' m². Uncovered edge: '+restL.toFixed(1)+' m north–south, '+restW.toFixed(1)+' m east–west.</p>'+
+      '<p>Footprint including baulks: '+siteLen.toFixed(1)+' m × '+siteWid.toFixed(1)+' m = '+totalArea.toFixed(1)+' m²; baulk left unexcavated: '+keyArea.toFixed(1)+' m². Uncovered edge: '+restL.toFixed(1)+' m north–south, '+restW.toFixed(1)+' m east–west; unused edge '+edgeArea.toFixed(1)+' m². Coverage here does not mean the baulks were excavated.</p>'+
       '<p>'+fmsg+'</p>'+amsg;
   }
 
