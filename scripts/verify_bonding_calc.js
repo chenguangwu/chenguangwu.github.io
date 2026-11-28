@@ -135,7 +135,13 @@ const CASES = [
     "inputs": { "data":"A,3元,5,0.6,96\nB,1.8,1.5,0.6,92" },
     "expect": ["第1行", "胶水成本“3元”", "未进行比较"],
     "ref": "第1109批：字段带“元”尾缀即整批阻止，指出原始行和字段，不再跳过坏行给出最优方案。"
-  }
+  },  { slug:"bonding/detector-26", inputs:{designT:"0.2",tolerance:"20",measures:"0.2,0.22,0.18",defect:"0",uniformTol:"5"}, clicks:["calc()"], expect:["所录数据存在偏差","不判定整批合格"], ref:"CV=10% 超过用户阈值 5%，即使厚度偏差 10% 未超 20%，也只能提示所录数据存在偏差，不能判合格。" },
+  { slug:"bonding/detector-26", inputs:{designT:"0.2",tolerance:"20",measures:"0.2,0.22,0.18",defect:"0",uniformTol:"150"}, clicks:["calc()"], expect:["均匀性阈值须为 0–100%"], ref:"阈值超范围须拒绝且不保留旧结论。" },
+  { slug:"bonding/assessor-cycle-lifespan", inputs:{sigmaB:"600",deltaSigma:"200",sigmaM:"100",kt:"2",designN:"100",sigmaEInput:"100"}, clicks:["calc();document.getElementById('__tbProbe').textContent=/疲劳极限/.test(document.getElementById('res').innerHTML)?'__SE_OK__':'__SE_BAD__';"], expect:["__SE_OK__"], ref:"实测 σE=100、σeq=120 ⇒ σeq≥σE，只提示按当前假设无法覆盖设计次数，不断言构件失效。" },
+  { slug:"bonding/detector-27", inputs:{echo:"-6",attenuation:"3",area:"0",signals:"2"}, clicks:["calc()"], expect:["检测面积须 >0","不保留旧结论"], ref:"面积 0 旧实现 Math.max(area/10,1) 仍出结论；现必须拒绝。" },
+  { slug:"bonding/detector-27", inputs:{echo:"-6",attenuation:"3",area:"100",signals:"-1"}, clicks:["calc()"], expect:["可疑信号数须为 ≥0 的整数"], ref:"负信号数不得参与判断。" },
+  { slug:"bonding/detector-27", inputs:{echo:"-6",attenuation:"3",area:"100",signals:"2.5"}, clicks:["calc()"], expect:["可疑信号数须为 ≥0 的整数"], ref:"小数信号数不得参与判断。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
