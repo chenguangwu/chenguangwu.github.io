@@ -117,7 +117,7 @@
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">A 占比 = |B − T| ÷ (|B − T| + |A − T|)；B 占比 = |A − T| ÷ (|B − T| + |A − T|)；某原料重量 = 占比 × 总重量</div>
-      <div class="formula-desc">十字交叉法（Pearson 平方）配比：目标含量 T 需介于原料 A、B 含量之间。A 的份数为 |B − T|，B 的份数为 |A − T|，各占比为份数占份数之和的比重（T 越靠近某原料，另一原料份数越大）。再由占比乘总重量得各原料重量，并以加权平均回算混合后含量做校验。</div>
+      <div class="formula-desc">十字交叉法（Pearson 平方）配比：目标含量 T 需介于原料 A、B 含量之间。A 的份数为 |B − T|，B 的份数为 |A − T|，各占比为份数占份数之和的比重（T 越靠近 A，A 的份数与占比越大；越靠近 B 则 B 越大）。再由占比乘总重量得各原料重量，并以加权平均回算混合后含量做校验。</div>
     </div>
 <div class="input-row">
       <div><label for="nutrient">营养成分</label><input type="text" id="nutrient" value="粗蛋白" oninput="calc()" aria-label="营养成分"></div>
@@ -160,7 +160,7 @@
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="配比">Ratio</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="原料% = 目标营养 / 原料营养">ingredient% = target / ingredient</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="A% = |B−T| ÷ (|B−T|+|A−T|)；B% = |A−T| ÷ (|B−T|+|A−T|)">A% = |B−T| ÷ (|B−T|+|A−T|); B% = |A−T| ÷ (|B−T|+|A−T|)</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Feed Formulation (NY/T)</td>
         </tr>
         <tr>
@@ -199,13 +199,28 @@ function setInvalid(el,invalid){
   else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}
 }
 function calc(){
-  var a=getNum('valA'),b=getNum('valB'),t=getNum('target'),total=getNum('total');
-  setInvalid(document.getElementById('valA'),a<0);
-  setInvalid(document.getElementById('valB'),b<0);
-  setInvalid(document.getElementById('target'),t<0||t===a||t===b||(t<Math.min(a,b)||t>Math.max(a,b)));
-  setInvalid(document.getElementById('total'),total<=0);
-  if(a<0||b<0||t<0||total<=0||(t<Math.min(a,b)||t>Math.max(a,b))){
-    document.getElementById('res').innerHTML='<p style="color:var(--error);">目标含量需介于两种原料含量之间，且总重量大于 0</p>';
+  var rawA=String(document.getElementById('valA').value).trim();
+  var rawB=String(document.getElementById('valB').value).trim();
+  var rawT=String(document.getElementById('target').value).trim();
+  var rawTotal=String(document.getElementById('total').value).trim();
+  var a=Number(rawA),b=Number(rawB),t=Number(rawT),total=Number(rawTotal);
+  var filled=rawA!==''&&rawB!==''&&rawT!==''&&rawTotal!=='';
+  var valid=filled&&isFinite(a)&&isFinite(b)&&isFinite(t)&&isFinite(total)&&a>=0&&a<=100&&b>=0&&b<=100&&t>=0&&t<=100&&total>0;
+  setInvalid(document.getElementById('valA'),rawA===''||!isFinite(a)||a<0||a>100);
+  setInvalid(document.getElementById('valB'),rawB===''||!isFinite(b)||b<0||b>100);
+  setInvalid(document.getElementById('target'),rawT===''||!isFinite(t)||t<0||t>100);
+  setInvalid(document.getElementById('total'),rawTotal===''||!isFinite(total)||total<=0);
+  if(!valid){
+    document.getElementById('res').innerHTML='<p style="color:var(--error);">请填写两种原料含量、目标含量与总重量；含量须在 0–100% 之间，总重量须大于 0，缺项不能按 0 计算。</p>';
+    return;
+  }
+  if(a===b){
+    if(t===a){document.getElementById('res').innerHTML='<p style="color:var(--error);">两种原料含量相同且目标含量也相同，配比有无穷多组解，无法给出唯一比例。请补充成本、适口性或用量约束。</p>';}
+    else{document.getElementById('res').innerHTML='<p style="color:var(--error);">两种原料含量相同（均为 '+a+'%），无法配出目标 '+t+'%；请更换含量不同的原料。</p>';}
+    return;
+  }
+  if(t<Math.min(a,b)||t>Math.max(a,b)){
+    document.getElementById('res').innerHTML='<p style="color:var(--error);">目标含量需介于两种原料含量之间（含端点）；当前目标 '+t+'% 不在 '+Math.min(a,b)+'%–'+Math.max(a,b)+'% 内。</p>';
     return;
   }
   var partA=Math.abs(b-t);
@@ -219,16 +234,21 @@ function calc(){
   var nameA=escUser(document.getElementById('nameA').value.trim()||'原料A');
   var nameB=escUser(document.getElementById('nameB').value.trim()||'原料B');
   var nutrientName=escUser(getText('nutrient'));
+  var boundary='';
+  if(rateA===0)boundary='<div class="tip-box tip-info" style="margin-top:10px;">目标等于原料 B 的含量：唯一可行解为 A 占 0%、B 占 100%，本结果不表示两种原料可任意替代。</div>';
+  else if(rateB===0)boundary='<div class="tip-box tip-info" style="margin-top:10px;">目标等于原料 A 的含量：唯一可行解为 A 占 100%、B 占 0%，本结果不表示两种原料可任意替代。</div>';
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+(rateA*100).toFixed(2)+'%</div><div class="label">'+nameA+' 占比</div></div>'+
     '<div class="data-card"><div class="num">'+(rateB*100).toFixed(2)+'%</div><div class="label">'+nameB+' 占比</div></div>'+
     '<div class="data-card"><div class="num">'+weightA.toFixed(2)+'</div><div class="label">'+nameA+' 重量 (kg)</div></div>'+
     '<div class="data-card"><div class="num">'+weightB.toFixed(2)+'</div><div class="label">'+nameB+' 重量 (kg)</div></div>'+
     '</div>'+
+    boundary+
     '<div style="margin-top:12px;padding:12px;background:rgba(101,163,13,0.08);border-radius:12px;">'+
     '<strong>配比验证：</strong> 混合后 '+nutrientName+' 含量约为 '+check.toFixed(2)+'%'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
+
 function copyRes(){
   var text=document.getElementById('res').innerText;
   if(!text||text.trim()===''){ToolBox.showToast(i18nText('toast.copy_target_missing'),'warning');return;}
