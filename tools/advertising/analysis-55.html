@@ -108,7 +108,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="广告/投放/创意">Ad / Placement / Creative</p>
 <div class="formula-box">
 <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">CTR = 点击 ÷ 曝光 × 100%；转化率 = 转化 ÷ 点击 × 100%；曝光占比 = 该竞品曝光 ÷ 总曝光；CR3 曝光集中度 = 前 3 名曝光占比之和</div>
-<p style="font-size:13px;line-height:1.8;color:var(--text);">逐行录入各竞品的曝光量、点击量、转化量与创意数，工具计算 CTR（点击/曝光）、转化率（转化/点击）、曝光与转化占比及创意密度，按转化率排名并给出曝光集中度 CR3 与差异化机会提示，辅助广告投放复盘与创意优化。</p>
+<p style="font-size:13px;line-height:1.8;color:var(--text);">逐行录入各竞品的曝光量、点击量、转化量与创意数，工具计算 CTR（点击/曝光）、转化率（转化/点击）、曝光与转化占比及创意密度，按转化率排名并单独按曝光量降序计算曝光集中度 CR3；曝光或点击为 0 的指标标为不适用，不参与排名与最高/最低判断，辅助广告投放复盘与创意优化。</p>
 </div>
 
 
@@ -202,39 +202,65 @@
 function v(id){var x=parseFloat(document.getElementById(id).value);return isNaN(x)?NaN:x;}
 function fmtN(n){return (Math.round(n*100)/100).toLocaleString('zh-CN');}
 function parseRows(){
-  var raw=document.getElementById('data').value.split(String.fromCharCode(10)).map(function(s){return s.replace(String.fromCharCode(13),'');}).map(function(s){return s.trim();}).filter(Boolean);
-  var items=[];
-  raw.forEach(function(line){
-    var p=line.split(/[,，	]/).map(function(x){return x.trim();});
+  var lines=document.getElementById('data').value.split(String.fromCharCode(10)).map(function(s){return s.replace(String.fromCharCode(13),'').trim();});
+  var items=[],errors=[];
+  lines.forEach(function(line,idx){
+    if(!line) return;
+    var p=line.split(/[,，\t]/).map(function(x){return x.trim();});
     var name=p[0]||('竞品'+(items.length+1));
-    var vals=p.slice(1).map(function(x){return parseFloat(x.replace(/[^0-9.\-]/g,''));});
-    if(vals.length>=4 && vals.slice(0,4).every(function(n){return !isNaN(n);})){
-      items.push({name:name,exp:vals[0],clk:vals[1],cv:vals[2],cr:vals[3]});
-    }
+    if(p.length!==5){errors.push('第 '+(idx+1)+' 行「'+line+'」须为 5 列：竞品,曝光,点击,转化,创意数');return;}
+    var vals=p.slice(1);
+    var bad=vals.some(function(x){return !/^\d+$/.test(x);});
+    if(bad){errors.push('第 '+(idx+1)+' 行「'+line+'」曝光/点击/转化/创意数须为非负整数');return;}
+    var exp=Number(vals[0]),clk=Number(vals[1]),cv=Number(vals[2]),cr=Number(vals[3]);
+    if(clk>exp){errors.push('第 '+(idx+1)+' 行「'+line+'」点击不能大于曝光');return;}
+    if(cv>clk){errors.push('第 '+(idx+1)+' 行「'+line+'」转化不能大于点击');return;}
+    items.push({name:name,exp:exp,clk:clk,cv:cv,cr:cr});
   });
-  return items;
+  return {items:items,errors:errors};
 }
+function pct(v){return v===null?'不适用':v.toFixed(2)+'%';}
 function calc(){
-  var items=parseRows();
-  var res=document.getElementById('res');
-  if(items.length<1){res.innerHTML='<p>请输入至少一行有效数据（曝光,点击,转化,创意数）</p>';return;}
+  var parsed=parseRows(),items=parsed.items,res=document.getElementById('res');
+  if(parsed.errors.length){
+    res.innerHTML='<p style="color:var(--danger)">请先修正以下数据，暂不分析：<br>• '+parsed.errors.join('<br>• ')+'</p>';
+    return;
+  }
+  if(items.length<1){res.innerHTML='<p>请输入至少一行有效数据（竞品,曝光,点击,转化,创意数）</p>';return;}
   var totExp=items.reduce(function(a,b){return a+b.exp;},0);
   var totCv=items.reduce(function(a,b){return a+b.cv;},0);
   items.forEach(function(it){
-    it.ctr=it.exp>0?it.clk/it.exp*100:0;
-    it.cvr=it.clk>0?it.cv/it.clk*100:0;
-    it.expPct=totExp>0?it.exp/totExp*100:0;
-    it.cvPct=totCv>0?it.cv/totCv*100:0;
-    it.crDen=it.exp>0?it.cr/(it.exp/10000):0;
+    it.ctr=it.exp>0?it.clk/it.exp*100:null;
+    it.cvr=it.clk>0?it.cv/it.clk*100:null;
+    it.expPct=totExp>0?it.exp/totExp*100:null;
+    it.cvPct=totCv>0?it.cv/totCv*100:null;
   });
-  var sorted=items.slice().sort(function(a,b){return b.cvr-a.cvr;});
+  var byCvr=items.slice().sort(function(a,b){
+    if(a.cvr===null&&b.cvr===null) return 0;
+    if(a.cvr===null) return 1;
+    if(b.cvr===null) return -1;
+    return b.cvr-a.cvr;
+  });
   var rows='';
-  sorted.forEach(function(it,i){rows+='<tr><td>'+(i+1)+'</td><td>'+ToolBox.escHtml(it.name)+'</td><td>'+fmtN(it.exp)+'</td><td>'+it.ctr.toFixed(2)+'%</td><td>'+it.cvr.toFixed(2)+'%</td><td>'+it.expPct.toFixed(1)+'%</td><td>'+it.cvPct.toFixed(1)+'%</td><td>'+it.cr+'</td></tr>';});
-  var best=sorted[0],worst=sorted[sorted.length-1];
-  const __g2='<div style="overflow-x:auto"><table><thead><tr><th>排名</th><th>竞品</th><th>曝光</th><th>CTR</th><th>转化率</th><th>曝光占比</th><th>转化占比</th><th>创意数</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    '<p>曝光集中度 CR3：<strong style="color:var(--primary)">'+sorted.slice(0,3).reduce(function(a,b){return a+b.expPct;},0).toFixed(1)+'%</strong></p>'+
-    '<p>转化率最高：<strong>'+ToolBox.escHtml(best.name)+'</strong>（'+best.cvr.toFixed(2)+'%）；最低：<strong>'+ToolBox.escHtml(worst.name)+'</strong>（'+worst.cvr.toFixed(2)+'%）</p>'+
-    '<p>差异化机会：<strong>'+ToolBox.escHtml(worst.name)+'</strong> 转化效率偏弱，建议优先优化落地页与创意；<strong>'+ToolBox.escHtml(best.name)+'</strong> 表现领先，可拆解其创意与定向策略作为标杆。</p>';res.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  byCvr.forEach(function(it,i){rows+='<tr><td>'+(i+1)+'</td><td>'+ToolBox.escHtml(it.name)+'</td><td>'+fmtN(it.exp)+'</td><td>'+pct(it.ctr)+'</td><td>'+pct(it.cvr)+'</td><td>'+(it.expPct===null?'不适用':it.expPct.toFixed(1)+'%')+'</td><td>'+(it.cvPct===null?'不适用':it.cvPct.toFixed(1)+'%')+'</td><td>'+it.cr+'</td></tr>';});
+  var byExp=items.slice().sort(function(a,b){return b.exp-a.exp;});
+  var cr3=totExp>0?byExp.slice(0,3).reduce(function(a,b){return a+b.expPct;},0):null;
+  var valid=byCvr.filter(function(it){return it.cvr!==null;});
+  var best=valid.length?valid[0]:null;
+  var worst=valid.length>1?valid[valid.length-1]:null;
+  var lines='<div style="overflow-x:auto"><table><thead><tr><th>按转化率排名</th><th>竞品</th><th>曝光</th><th>CTR</th><th>转化率</th><th>曝光占比</th><th>转化占比</th><th>创意数</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<p>曝光集中度 CR3（按曝光量降序取前 3）：<strong style="color:var(--primary)">'+(cr3===null?'不适用（总曝光为 0）':cr3.toFixed(1)+'%')+'</strong></p>';
+  if(best&&worst){
+    lines+='<p>转化率最高：<strong>'+ToolBox.escHtml(best.name)+'</strong>（'+best.cvr.toFixed(2)+'%）；最低（仅比较点击>0 的样本）：<strong>'+ToolBox.escHtml(worst.name)+'</strong>（'+worst.cvr.toFixed(2)+'%）</p>'+
+      '<p>差异化机会：<strong>'+ToolBox.escHtml(worst.name)+'</strong> 转化率相对偏弱，可优先检查落地页与创意匹配；<strong>'+ToolBox.escHtml(best.name)+'</strong> 表现领先，可拆解其创意与定向策略作为参考。</p>';
+  } else {
+    lines+='<p style="color:var(--text-muted)">有效转化率样本不足 2 个（点击为 0 的竞品不计入转化率排名），暂不生成最高/最低与优化建议。</p>';
+  }
+  if(items.some(function(it){return it.ctr===null||it.cvr===null;})){
+    lines+='<p style="color:var(--text-muted)">部分竞品曝光或点击为 0，对应 CTR/转化率标为“不适用”，且不参与转化率排名与最高最低判断。</p>';
+  }
+  lines+='<p style="color:var(--text-muted);font-size:12px;">排名仅基于当前录入竞品样本，未覆盖全市场；曝光差异、样本量与落地页质量都可能影响结果，不能仅凭排名断定原因。</p>';
+  res.innerHTML=lines;
 }
 function copyRes(){ToolBox.copyText(document.getElementById('res').innerText);}calc();
 </script>
@@ -268,7 +294,7 @@ function copyRes(){ToolBox.copyText(document.getElementById('res').innerText);}c
     </a>
     <a href="color-convert.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>
-      <span class="rt-info"><span class="rt-name">色彩转换</span><span class="rt-desc">色彩空间转换工具，支持 RGB/HEX/CMYK/HSL 互转并参考专色，辅助广告与平面设计中的色彩…</span></span>
+      <span class="rt-info"><span class="rt-name">色彩转换</span><span class="rt-desc">RGB/HEX 颜色输入，换算 CMYK、HSL、Lab 参考值，并提供 Pantone 近似色块示…</span></span>
     </a>
     <a href="convert-27.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>

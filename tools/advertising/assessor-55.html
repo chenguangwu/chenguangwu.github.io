@@ -113,7 +113,7 @@
     <h2 data-zh="📋 电视（广告/投放/效果）评估">📋 Television (Ad / Campaign / Effect) Evaluation</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="电视广告投放效果评估：收视率、GRP/TRP、到达率、频次、CPP 综合计算">Evaluate TV ad delivery using ratings, GRP/TRP, reach, frequency and CPP calculations.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">电视广告投放效果评估（GRP/Reach/Frequency）<br>GRP 总收视点 = 平均收视率 × 插播次数<br>预估到达率 Reach = GRP ÷ (GRP + 15) × 到达上限（封顶上限值）<br>平均接触频次 = GRP ÷ 到达率<br>有效到达率 = 平均频次 ≥ 有效频次阈值 ? 全部到达率 : 到达率 × (平均频次 ÷ 阈值)<br>总曝光人次 = GRP ÷ 100 × 目标人群 × 10000<br>CPP 每收视点成本 = 总费用 ÷ GRP<br>CPM 千次曝光成本 = 总费用 × 10000 ÷ 总曝光人次 × 1000<br>到达率评级：≥60% 高覆盖｜≥35% 中覆盖｜≥15% 低覆盖｜其他 极低<br>频次评级：≥5 高频次｜≥阈值 有效频次｜其他 低频次<br>有效到达率 ≥30% 视为目标人群充分覆盖<br>覆盖面不足时建议增加插播次数或选择高收视时段</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">电视广告投放效果评估（GRP/Reach/Frequency）<br>GRP 总收视点 = 目标观众收视率 × 插播次数<br>模型到达率 = GRP ÷ (GRP + 15) × 到达上限（封顶上限值；仅作情景假设）<br>平均接触频次 = GRP ÷ 到达率（到达率优先用实测值）<br>有效到达率 = 仅取实测值或频次分布计算；未提供时显示无法确定，不能按平均频次线性折算<br>总曝光人次 = GRP ÷ 100 × 目标观众（万人）× 10000<br>CPP 每收视点成本 = 总费用（万元）× 10000 ÷ GRP<br>CPM 千次曝光成本 = 总费用（万元）× 10000 ÷ 总曝光人次 × 1000<br>TRP 仅当收视率按目标观众统计时与 GRP 同值，否则不可直接复制<br>到达率评级：≥60% 高覆盖｜≥35% 中覆盖｜≥15% 低覆盖｜其他 极低<br>频次评级：≥5 高频次｜≥阈值 有效频次｜其他 低频次<br>零 GRP/零曝光时 CPP、CPM 显示无法计算，不显示 0 元</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：grp÷100×targetPop×10000；min(reachEst,reachCap)；1 - exp(-GRP÷100 × k)">Key formulas: grp÷100×targetPop×10000; min(reachEst,reachCap); 1 - exp(-GRP÷100 × k)</p>
     </div>
 
@@ -123,12 +123,14 @@
       <div><label for="spots">插播次数</label><input type="number" id="spots" value="60" style="font-size:16px;" oninput="calc()" placeholder="如 60"></div>
     </div>
     <div class="input-row">
-      <div><label for="rating">平均收视率（%）</label><input type="number" id="rating" value="2.5" step="0.1" style="font-size:16px;" oninput="calc()" placeholder="如 2.5"></div>
+      <div><label for="rating">目标观众收视率（%）</label><input type="number" id="rating" value="2.5" step="0.1" style="font-size:16px;" oninput="calc()" placeholder="如 2.5"></div>
       <div><label for="totalCost">总投放费用（万元）</label><input type="number" id="totalCost" value="80" style="font-size:16px;" oninput="calc()" placeholder="如 80"></div>
     </div>
     <div class="input-row">
       <div><label for="reachCap">预计到达率上限（%）</label><input type="number" id="reachCap" value="75" style="font-size:16px;" oninput="calc()" placeholder="如 75"></div>
       <div><label for="effFreq">有效频次阈值</label><input type="number" id="effFreq" value="3" style="font-size:16px;" oninput="calc()" placeholder="如 3"></div>
+      <div><label for="observedReach">实测到达率（选填，%）</label><input type="number" id="observedReach" step="0.1" style="font-size:16px;" oninput="calc()" placeholder="留空用模型估算"></div>
+      <div><label for="observedEffReach">实测有效到达率（选填，%）</label><input type="number" id="observedEffReach" step="0.1" style="font-size:16px;" oninput="calc()" placeholder="留空则不推断"></div>
     </div>
 
     <div class="toolbar">
@@ -253,58 +255,69 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function calc(){
-    var __ig=__tbInputGuard(['targetPop', 'spots', 'rating', 'totalCost', 'reachCap', 'effFreq'],["目标观众总数（万）", "插播次数", "平均收视率（%）", "总投放费用（万元）", "预计到达率上限（%）", "有效频次阈值"]);if(__ig){ToolBox.setResult("res",__ig);return;}
-var targetPop=+document.getElementById('targetPop').value||0;
-  var spots=+document.getElementById('spots').value||0;
-  var rating=+document.getElementById('rating').value||0;
-  var totalCost=+document.getElementById('totalCost').value||0;
-  var reachCap=+document.getElementById('reachCap').value||100;
-  var effFreq=+document.getElementById('effFreq').value||3;
+  var vals={},errs=[];
+  ['targetPop','spots','rating','totalCost','reachCap','effFreq'].forEach(function(id){
+    var raw=String(document.getElementById(id).value).trim();
+    var v=Number(raw);
+    if(raw===''||!isFinite(v)||v<0) errs.push(id+' 须为非负有限数');
+    else vals[id]=v;
+  });
+  if(!errs.length){
+    if(vals.reachCap<0||vals.reachCap>100) errs.push('预计到达率上限须在 0–100% 之间');
+    if(vals.rating>100) errs.push('目标观众收视率须在 0–100% 之间');
+    if(!/^\d+$/.test(String(document.getElementById('spots').value).trim())) errs.push('插播次数须为非负整数');
+    if(vals.effFreq<=0) errs.push('有效频次阈值须大于 0');
+  }
+  var obsRaw=String(document.getElementById('observedReach').value).trim();
+  var obsEffRaw=String(document.getElementById('observedEffReach').value).trim();
+  var obs=obsRaw===''?null:Number(obsRaw),obsEff=obsEffRaw===''?null:Number(obsEffRaw);
+  if(obs!==null&&(!isFinite(obs)||obs<0||obs>100)) errs.push('实测到达率须在 0–100% 之间');
+  if(obsEff!==null&&(!isFinite(obsEff)||obsEff<0||obsEff>100)) errs.push('实测有效到达率须在 0–100% 之间');
+  if(obsEff!==null&&obs===null) errs.push('填写实测有效到达率时须同时填写实测到达率');
+  if(obsEff!==null&&obs!==null&&obsEff>obs) errs.push('实测有效到达率不能大于实测到达率');
+  var res=document.getElementById('res');
+  if(errs.length){res.innerHTML='<p style="color:var(--danger)">请先修正：<br>• '+errs.join('<br>• ')+'</p>';return;}
+  var targetPop=vals.targetPop,spots=vals.spots,rating=vals.rating,totalCost=vals.totalCost,reachCap=vals.reachCap,effFreq=vals.effFreq;
 
   var grp=rating*spots;
-  // 到达率估算：使用 Sainsbury 公式近似 Reach = 1 - exp(-GRP/100 * k)
-  // 简化经验公式: Reach ≈ GRP / (GRP + 15) * reachCap/100
-  var reachEst=grp>0?(grp/(grp+15))*reachCap:0;
-  reachEst=Math.min(reachEst,reachCap);
-  var avgFreq=reachEst>0?(grp/reachEst):0;
-  var effectiveReach=avgFreq>=effFreq?reachEst:reachEst*(avgFreq/effFreq);
-  var cpp=grp>0?(totalCost/grp):0;
-  var cpm=grp>0?(totalCost/targetPop*10/grp*1000):0; // 总费用(万)/GRP * (10000/目标人群万*10000)
-  cpm=grp>0?(totalCost*10000/(grp/100*targetPop*10000)*1000):0;
-  // CPM = 总费用(元) / (GRP/100 * 目标人群(万)*10000) * 1000
+  var modelReach=grp>0?(grp/(grp+15))*reachCap:0;
+  modelReach=Math.min(modelReach,reachCap);
+  var reach=obs!==null?obs:modelReach;
+  var avgFreq=reach>0?(grp/reach):null;
+  var effectiveReach=obsEff;
+  var cpp=grp>0?(totalCost*10000/grp):null;
   var totalImpressions=grp/100*targetPop*10000;
-  cpm=totalImpressions>0?(totalCost*10000/totalImpressions*1000):0;
+  var cpm=totalImpressions>0?(totalCost*10000/totalImpressions*1000):null;
 
-  var reachLevel=reachEst>=60?'高覆盖':reachEst>=35?'中覆盖':reachEst>=15?'低覆盖':'极低覆盖';
-  var reachColor=reachEst>=35?'var(--success)':reachEst>=15?'var(--warning)':'var(--danger)';
-  var freqLevel=avgFreq>=5?'高频次':avgFreq>=effFreq?'有效频次':'低频次';
+  var reachLevel=reach<=0?'无法评估':(reach>=60?'高覆盖':reach>=35?'中覆盖':reach>=15?'低覆盖':'极低覆盖');
+  var reachColor=reach<=0?'var(--text-muted)':(reach>=35?'var(--success)':reach>=15?'var(--warning)':'var(--danger)');
+  var freqLevel=avgFreq===null?'无法计算':(avgFreq>=5?'高频次':avgFreq>=effFreq?'有效频次':'低频次');
 
   const __g1='<h3 style="margin-bottom:10px;">电视广告投放评估</h3>'+
     '<div class="stat-grid">'+
     '<div class="stat-card"><div class="val">'+grp.toFixed(1)+'</div><div class="lbl">GRP 总收视点</div></div>'+
-    '<div class="stat-card"><div class="val" style="color:'+reachColor+';">'+reachEst.toFixed(1)+'%</div><div class="lbl">到达率 Reach</div></div>'+
-    '<div class="stat-card"><div class="val">'+avgFreq.toFixed(1)+'</div><div class="lbl">平均频次</div></div>'+
-    '<div class="stat-card"><div class="val">¥'+(cpp*10000).toLocaleString('zh-CN',{maximumFractionDigits:0})+'</div><div class="lbl">CPP 每收视点成本</div></div>'+
+    '<div class="stat-card"><div class="val" style="color:'+reachColor+';">'+(reach<=0?'—':reach.toFixed(1)+'%')+'</div><div class="lbl">'+(obs===null?'模型估算到达率':'实测到达率')+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+(avgFreq===null?'—':avgFreq.toFixed(1))+'</div><div class="lbl">平均频次（估算）</div></div>'+
+    '<div class="stat-card"><div class="val">'+(cpp===null?'无法计算':'¥'+cpp.toLocaleString('zh-CN',{maximumFractionDigits:0}))+'</div><div class="lbl">CPP 每收视点成本</div></div>'+
     '</div>'+
     '<table style="margin-top:12px;">'+
     '<tr><th>评估指标</th><th>数值</th><th>计算说明</th></tr>'+
-    '<tr><td>GRP 总收视点</td><td>'+grp.toFixed(1)+'</td><td>平均收视率 × 插播次数</td></tr>'+
-    '<tr><td>TRP 目标收视点</td><td>'+grp.toFixed(1)+'</td><td>目标观众中的收视点</td></tr>'+
-    '<tr><td>预估到达率</td><td style="color:'+reachColor+';font-weight:600;">'+reachEst.toFixed(2)+'%</td><td>GRP/(GRP+15) × 上限</td></tr>'+
-    '<tr><td>平均接触频次</td><td>'+avgFreq.toFixed(2)+'</td><td>GRP ÷ 到达率</td></tr>'+
-    '<tr><td>有效到达率（≥'+effFreq+'次）</td><td>'+effectiveReach.toFixed(2)+'%</td><td>达到有效频次的人群占比</td></tr>'+
-    '<tr><td>总曝光人次</td><td>'+Math.round(totalImpressions).toLocaleString('zh-CN')+'</td><td>GRP/100 × 目标人群</td></tr>'+
-    '<tr><td>CPP 每收视点成本</td><td>¥'+(cpp*10000).toLocaleString('zh-CN',{maximumFractionDigits:0})+'</td><td>总费用 ÷ GRP</td></tr>'+
-    '<tr><td>CPM 千次曝光成本</td><td>¥'+cpm.toFixed(2)+'</td><td>总费用 ÷ 曝光人次 × 1000</td></tr>'+
+    '<tr><td>GRP 总收视点</td><td>'+grp.toFixed(1)+'</td><td>目标观众收视率 × 插播次数</td></tr>'+
+    '<tr><td>TRP 目标收视点</td><td>'+(rating>0?grp.toFixed(1):'无法计算')+'</td><td>仅当收视率按目标观众统计时与 GRP 同值；否则不可直接复制</td></tr>'+
+    '<tr><td>到达率（'+(obs===null?'模型估算':'实测')+'）</td><td style="color:'+reachColor+';font-weight:600;">'+(reach<=0?'无法计算（GRP 或上限为 0）':reach.toFixed(2)+'%')+'</td><td>'+(obs===null?'GRP/(GRP+15) × 到达上限，仅作情景假设':'用户录入实测去重到达率')+'</td></tr>'+
+    '<tr><td>平均接触频次（估算）</td><td>'+(avgFreq===null?'无法计算':'约 '+avgFreq.toFixed(2)+' 次/人')+'</td><td>GRP ÷ 到达率（同一估算口径）</td></tr>'+
+    '<tr><td>有效到达率（≥'+effFreq+'次）</td><td>'+(effectiveReach===null?'无法确定（需频次分布或实测数据）':effectiveReach.toFixed(2)+'%')+'</td><td>相同平均值下个体频次分布可不同，不能由平均频次直接推断</td></tr>'+
+    '<tr><td>总曝光人次</td><td>'+(totalImpressions>0?Math.round(totalImpressions).toLocaleString('zh-CN'):'无法计算（目标人群或 GRP 为 0）')+'</td><td>GRP/100 × 目标人群</td></tr>'+
+    '<tr><td>CPP 每收视点成本</td><td>'+(cpp===null?'无法计算（GRP=0）':'¥'+cpp.toLocaleString('zh-CN',{maximumFractionDigits:0}))+'</td><td>总费用 ÷ GRP；GRP 为 0 不显示 0 元</td></tr>'+
+    '<tr><td>CPM 千次曝光成本</td><td>'+(cpm===null?'无法计算（曝光人次=0）':'¥'+cpm.toFixed(2))+'</td><td>总费用 ÷ 曝光人次 × 1000；零曝光不显示 0 元</td></tr>'+
     '</table>'+
     '<div class="info-box" style="margin-top:12px;">'+
     '<strong>投放效果评估：</strong><br>'+
-    '到达率评级：'+reachLevel+'（'+reachEst.toFixed(1)+'%）；频次评级：'+freqLevel+'（'+avgFreq.toFixed(1)+'次）。<br>'+
-    (reachEst>=35&&avgFreq>=effFreq?'投放方案覆盖面与频次均达到有效水平，方案可行。':
-    reachEst>=15?'覆盖面一般，建议增加插播次数或选择高收视时段提升到达率。':
-    '覆盖面不足，建议重新评估时段选择或增加投放量。')+
-    '<br>有效到达率为 '+effectiveReach.toFixed(1)+'%，'+(effectiveReach>=30?'目标人群充分覆盖':'建议提升有效频次')+'。'+
-    '</div>';document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    '到达率评级：'+reachLevel+'（'+(reach<=0?'无法计算':reach.toFixed(1)+'%')+'）；频次评级：'+freqLevel+'。'+
+    (obs===null?'<br>到达率为模型估算（假设：GRP/(GRP+15)×上限），不是实测去重到达；如需判断真实覆盖，请录入媒体/调研的实测到达率。':'<br>到达率使用你录入的实测值。')+
+    (effectiveReach===null?'<br>有效到达率未提供实测数据，页面不按平均频次推断；请录入频次分布或调研观测值。':'<br>有效到达率为实测值，平均频次仅用于描述，不用于推断有效到达。')+
+    '<br>'+(totalCost===0?'总费用为 0（免费投放），成本指标为 0 元；仍需单独评估曝光与到达。':cpm===null?'CPM 无法计算：曝光人次为 0，不能把零曝光当作零成本。':'CPM 为 ¥'+cpm.toFixed(2)+'。')+
+    '</div>';res.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){
   var text=document.getElementById('res').innerText;
@@ -375,7 +388,7 @@ calc();
     </a>
     <a href="color-convert.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>
-      <span class="rt-info"><span class="rt-name">色彩转换</span><span class="rt-desc">色彩空间转换工具，支持 RGB/HEX/CMYK/HSL 互转并参考专色，辅助广告与平面设计中的色彩…</span></span>
+      <span class="rt-info"><span class="rt-name">色彩转换</span><span class="rt-desc">RGB/HEX 颜色输入，换算 CMYK、HSL、Lab 参考值，并提供 Pantone 近似色块示…</span></span>
     </a>
     <a href="convert-27.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>

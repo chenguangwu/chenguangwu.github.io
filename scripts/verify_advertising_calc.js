@@ -33,7 +33,7 @@ const CASES = [
 {
   "slug": "advertising/assessor-55",
   "inputs": { "targetPop": "300", "spots": "40", "rating": "1.5", "totalCost": "120", "reachCap": "60", "effFreq": "4" },
-  "expect": ["预估到达率 48.00%", "有效到达率（≥4次） 15.00%"],
+  "expect": ["48.00%", "有效到达率（≥4次） 无法确定（需频次分布或实测数据）"],
   "ref": "默认到达率 68.18%（默认 effFreq=3 无「≥4次」字样）；独立复算：GRP=1.5×40=60，Reach=(60/75)×60=48（≤上限60），频次=60/48=1.25，有效到达=48×(1.25/4)=15.00%。"
 },
 {
@@ -44,14 +44,14 @@ const CASES = [
 },
 {
   "slug": "advertising/color-convert",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/advertising/color-convert.html','utf8');var i=h.indexOf('function fromRGB(){');var seg=i>=0?h.slice(i,i+520):'';var ok=seg.indexOf('rv===')>=0&&seg.indexOf('gv===')>=0&&seg.indexOf('bv===')>=0&&seg.indexOf('__clearColorOutputs')>=0;document.getElementById('__tbProbe').textContent='CCRGB0 '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/advertising/color-convert.html','utf8');var i=h.indexOf('function fromRGB(){');var seg=i>=0?h.slice(i,i+1100):'';var ok=seg.indexOf('rv===')>=0&&seg.indexOf('gv===')>=0&&seg.indexOf('bv===')>=0&&seg.indexOf('__clearColorOutputs')>=0;document.getElementById('__tbProbe').textContent='CCRGB0 '+(ok?'OK':'BAD');"],
   "expect": ["CCRGB0 OK"],
   "ref": "第1369批·RGB 空项按 0 计算修复：fromRGB 逐项校验 r/g/b，任一项空/非法即清空 hex/CMYK/HSL/LAB 与预览；旧版整表空才守卫、单空按 0 ⇒ BAD。"
 },
 {
   "slug": "advertising/reach-frequency",
   "clicks": ["document.getElementById('rounds').value='0';document.getElementById('singleReach').value='20';calcMulti()"],
-  "expect": ["投放轮次须为 ≥1 的整数。"],
+  "expect": ["投放轮次须为 1–20 的整数（上限 20）"],
   "ref": "第1344批·0 轮被替换为 1 修复：注入 0 轮必须拒绝（旧版 +v||1 替换成 1 仍出一轮结果，命中「1轮」而非该提示）。"
 },
 {
@@ -130,8 +130,9 @@ const CASES = [
 {
   "slug": "advertising/tester-15",
   "inputs": { "impA": "4000", "clickA": "80", "impB": "4000", "clickB": "200", "alpha": "0.01" },
-  "expect": ["样本量偏少，建议每组至少 5000 次曝光以保证统计效力。", "Z 统计量 7.3003"],
-  "ref": "默认每组 12000→「样本量充足，检验结果可信。」；独立复算：CTR_A=2%、CTR_B=5%、合并=3.5%，SE=√(0.035×0.965×(1/4000+1/4000))=0.0041093，Z=0.03/0.0041093=7.3003>2.576 显著。P 值因 '< 0.001' 被标签剥离吞掉，不作 expect。"
+  "clicks": ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='T15 '+((h.indexOf('Z 统计量')>=0&&h.indexOf('7.3003')>=0&&h.indexOf('固定“每组 5000 曝光即足够”没有依据')>=0)?'OK':'BAD');"],
+  "expect": ["T15 OK"],
+  "ref": "默认每组 12000→旧版「样本量充足，检验结果可信。」；独立复算：CTR_A=2%、CTR_B=5%、合并=3.5%，SE=√(0.035×0.965×(1/4000+1/4000))=0.0041093，Z=0.03/0.0041093=7.3003>2.576 显著。页面输出含「固定“每组 5000 曝光即足够”没有依据」且不再给固定门槛保证。"
 },
 {
   "slug": "advertising/analysis-27",
@@ -172,9 +173,9 @@ const CASES = [
 
 {
   "slug": 'advertising/convert-26',
-  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+\"tools/advertising/convert-26.html\",'utf8');var i=h.indexOf('const px=+document.getElementById(\\\"px\\\")');var seg=i>=0?h.slice(i,i+240):'';var ok=seg.indexOf('!isFinite(dpi)||dpi<=0')>=0&&seg.indexOf('DPI 须为正数')>=0;document.getElementById('__tbProbe').textContent='PXDPIDIV '+(ok?'OK':'BAD');})();"],
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/advertising/convert-26.html','utf8');var i=h.indexOf('function calc(){');var seg=i>=0?h.slice(i,i+800):'';var ok=seg.indexOf('dpi<=0')>=0&&seg.indexOf('DPI 须为正数')>=0;document.getElementById('__tbProbe').textContent='PXDPIDIV '+(ok?'OK':'BAD');})();"],
   "expect": ['PXDPIDIV OK'],
-  "ref": "第1346批·分母为零守卫源码形态强锚：旧版 dpi=0 时 mm=px*25.4/0=Infinity，主输出显示「物理尺寸 = Infinity mm」；修复后 dpi 非正提示并 return。旧版无 ⇒ BAD。"
+  "ref": "第1346批·分母为零守卫源码形态强锚（2026-11-28 适配 pxRaw/dpiRaw 重写，改在原函数前 800 字内取 dpi<=0 与提示串）：旧版 dpi=0 时 mm=px*25.4/0=Infinity，主输出显示「物理尺寸 = Infinity mm」；修复后 dpi 非正提示并 return。旧版无 ⇒ BAD。"
 },
 {
   "slug": "advertising/reach-frequency",
@@ -186,7 +187,8 @@ const CASES = [
 {
   "slug": "advertising/estimate-cycle",
   "inputs": { "arpu": "50", "churn": "5", "margin": "", "cac": "200" },
-  "expect": ["请填写毛利率后再计算。"],
+  "clicks": ["calcLTV()"],
+  "expect": ["毛利率须在 0–100% 之间（0% 合法）"],
   "ref": "毛利率留空：旧代码 parseFloat||0 使 LTV、LTV:CAC 与回本周期全部变成 0 或无穷，却照常渲染结论；新增守卫后须提示。"
 },
 

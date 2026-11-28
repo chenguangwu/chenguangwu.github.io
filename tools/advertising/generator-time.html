@@ -112,7 +112,7 @@
   
 </div>
 
-<div class="input-row"><div><label for="cnt">生成数量</label><input type="number" id="cnt" value="5" min="1" max="50" oninput="gen()" placeholder="如 5（1–50）"></div></div>
+<div class="input-row"><div><label for="cnt">生成数量</label><input type="number" id="cnt" value="5" min="1" max="50" oninput="gen()" placeholder="如 5（1–50）"></div><div><label for="totalDuration">视频总时长（秒）</label><input type="number" id="totalDuration" value="60" min="1" max="3600" step="0.1" oninput="gen()" placeholder="如 60"></div><div><label for="transitionDuration">单次转场（秒）</label><input type="number" id="transitionDuration" value="1" min="0" max="5" step="0.1" oninput="gen()" placeholder="0–5"></div></div>
 <div class="toolbar"><div id="generator_timePresets"></div><button type="button" class="btn primary" onclick="gen()">生成</button><button class="btn" type="button" onclick="__generator_timeExport()">导出明细 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
 <div class="result-box" id="res"></div> <div id="generator_timeTable"></div> <div id="generator_timeDiff"></div> <div id="generator_timeChart"></div> <div id="generator_timeHist"></div>
   </div>
@@ -209,18 +209,35 @@ const SHOTS=[
 ];
 function pick(arr,n){const a=[...arr].sort(()=>Math.random()-0.5);return a.slice(0,Math.min(n,a.length));}
 function fmt(t){const mm=String(Math.floor(t/60)).padStart(2,'0');const ss=String(t%60).padStart(2,'0');return `${mm}:${ss}`;}
+function fmt(t){var cent=Math.round(t*100),mm=Math.floor(cent/6000),ss=Math.floor((cent%6000)/100),cs=cent%100;return (mm<10?'0':'')+mm+':'+(ss<10?'0':'')+ss+(cs?'.'+(cs<10?'0':'')+cs:'');}
 function gen(){
-  const n=Math.min(Math.max(parseInt(document.getElementById('cnt').value)||5,1),50);
-  const shots=pick(SHOTS,n);
-  let t=0;
-  let h='<p style="margin-bottom:8px;">生成结果：</p><table style="width:100%;font-size:13px;border-collapse:collapse;"><thead><tr style="background:var(--bg-active);"><th style="padding:6px;border:1px solid var(--border-color);">序号</th><th style="padding:6px;border:1px solid var(--border-color);">时间码</th><th style="padding:6px;border:1px solid var(--border-color);">分镜描述</th></tr></thead><tbody>';
-  shots.forEach((s,i)=>{
-    const dur=2+Math.floor(Math.random()*4);
-    h+=`<tr><td style="padding:6px;border:1px solid var(--border-color);text-align:center;">${i+1}</td><td style="padding:6px;border:1px solid var(--border-color);text-align:center;">${fmt(t)}</td><td style="padding:6px;border:1px solid var(--border-color);">${s}</td></tr>`;
+  var cntRaw=String(document.getElementById('cnt').value).trim();
+  var totalRaw=String(document.getElementById('totalDuration').value).trim();
+  var transRaw=String(document.getElementById('transitionDuration').value).trim();
+  var n=Number(cntRaw),total=Number(totalRaw),trans=Number(transRaw);
+  var errors=[];
+  if(!/^\d+$/.test(cntRaw)||n<1||n>50) errors.push('生成数量须为 1–50 的整数');
+  if(totalRaw===''||!isFinite(total)||total<1||total>3600) errors.push('视频总时长须为 1–3600 秒的数字');
+  if(transRaw===''||!isFinite(trans)||trans<0||trans>5) errors.push('单次转场须为 0–5 秒的数字');
+  var transTotal=(n>1)?trans*(n-1):0;
+  var contentTotal=total-transTotal;
+  if(!errors.length&&contentTotal<=0) errors.push('转场总时长超过视频总时长，无法分配给分镜');
+  if(errors.length){document.getElementById('res').innerHTML='<p style="color:var(--danger)">请先修正：<br>• '+errors.join('<br>• ')+'</p>';return;}
+  var base=Math.floor((contentTotal/n)*100)/100;
+  var last=Math.round((contentTotal-base*(n-1))*100)/100;
+  var shots=[];
+  for(var i=0;i<n;i++) shots.push(SHOTS[i%SHOTS.length]);
+  var t=0;
+  var h='<p style="margin-bottom:8px;">生成结果：总时长 '+total+' 秒（分镜 '+contentTotal.toFixed(2)+' 秒 + 转场 '+transTotal.toFixed(2)+' 秒）｜每镜约 '+base.toFixed(2)+' 秒'+(n>SHOTS.length?'（素材池仅 '+SHOTS.length+' 条，已循环复用）':'')+'</p>';
+  h+='<table id="genShotTable" style="width:100%;font-size:13px;border-collapse:collapse;"><thead><tr style="background:var(--bg-active);"><th style="padding:6px;border:1px solid var(--border-color);">序号</th><th style="padding:6px;border:1px solid var(--border-color);">时间码</th><th style="padding:6px;border:1px solid var(--border-color);">分镜描述</th><th style="padding:6px;border:1px solid var(--border-color);">时长(秒)</th></tr></thead><tbody>';
+  shots.forEach(function(s,i){
+    var dur=(i===n-1)?last:base;
+    h+='<tr><td style="padding:6px;border:1px solid var(--border-color);text-align:center;">'+(i+1)+'</td><td style="padding:6px;border:1px solid var(--border-color);text-align:center;">'+fmt(t)+'</td><td style="padding:6px;border:1px solid var(--border-color);">'+s+'</td><td style="padding:6px;border:1px solid var(--border-color);text-align:center;">'+dur.toFixed(2)+'</td></tr>';
     t+=dur;
+    if(i<n-1) t+=trans;
   });
   h+='</tbody></table>';
-  const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h0;
+  document.getElementById('res').innerHTML=h;
 }
 function copyRes(){ToolBox.copyText(document.getElementById('res').innerText);}
 gen();
@@ -250,7 +267,7 @@ gen();
     </a>
     <a href="color-convert.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>
-      <span class="rt-info"><span class="rt-name">色彩转换</span><span class="rt-desc">色彩空间转换工具，支持 RGB/HEX/CMYK/HSL 互转并参考专色，辅助广告与平面设计中的色彩…</span></span>
+      <span class="rt-info"><span class="rt-name">色彩转换</span><span class="rt-desc">RGB/HEX 颜色输入，换算 CMYK、HSL、Lab 参考值，并提供 Pantone 近似色块示…</span></span>
     </a>
     <a href="convert-27.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>
@@ -310,6 +327,8 @@ function __generator_timeSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    var rr=document.getElementById('res');
+    out.__fullResult=rr?rr.innerHTML:'';
     return out;
 }
 function __generator_timeResText(){
@@ -347,15 +366,17 @@ function __generator_timeRender(keys,rk,en){
         TBKit.history.mount('#generator_timeHist',function(rec){
             __generator_time_skip=true;
             try{
+                var hasFull=false;
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
+                    if(k==='__fullResult'){if(rec[k]){document.getElementById('res').innerHTML=rec[k];hasFull=true;}continue;}
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                gen();
+                if(!hasFull){ToolBox.showToast('旧历史记录缺少完整分镜结果，已重新生成；原结果无法找回。','info');gen();}
             }catch(e2){}
             __generator_time_skip=false;
         });
@@ -373,7 +394,7 @@ function __generator_timeExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__generator_time_skip) return;
     var snap=__generator_timeSnap();
-    var keys=Object.keys(snap);
+    var keys=Object.keys(snap).filter(function(k){return k!=='__fullResult';});
     if(!keys.length) return;
     if(keys.length>12) keys=keys.slice(0,12);
     var res=__generator_timeResText();
@@ -401,10 +422,12 @@ function __generator_timeExtras(){
 }
 function __generator_timeExport(){
     if (typeof TBKit === 'undefined') return;
+    var genTbl=document.querySelector('#genShotTable');
+    if(genTbl){try{TBKit.util.exportTable('#genShotTable','generator-time.csv');}catch(e){}return;}
     try{
         var box=document.querySelector('#generator_timeTable');
         if(!box||!box.querySelector('tr')){
-            var snap=__generator_timeSnap(); var keys=Object.keys(snap);
+            var snap=__generator_timeSnap(); var keys=Object.keys(snap).filter(function(k){return k!=='__fullResult';});
             if(keys.length>12) keys=keys.slice(0,12);
             var en=(TBKit.util&&TBKit.util.isEn())?true:false;
             __generator_timeRender(keys,en?'Result':'结果',en);

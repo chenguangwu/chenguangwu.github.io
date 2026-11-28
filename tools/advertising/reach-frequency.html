@@ -160,7 +160,11 @@
       <div class="input-row">
         <div>
           <label for="singleReach">每轮单次到达率(%)</label>
-          <input type="number" id="singleReach" value="25" min="1" max="100" oninput="calcMulti()" placeholder="如 25（1–100）">
+          <input type="number" id="singleReach" value="25" min="0" max="100" oninput="calcMulti()" placeholder="0–100（0 为合法值）">
+        </div>
+        <div>
+          <label for="actualReach">实测累计去重人数（选填）</label>
+          <input type="number" id="actualReach" min="0" oninput="calcMulti()" placeholder="留空用独立模型估算">
         </div>
       </div>
       <div class="toolbar">
@@ -325,81 +329,92 @@ function __tbInputGuardCore(_ids,_labels){
 function switchTab(name,btn){
   document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
   document.querySelectorAll('.tab-content').forEach(function(c){c.classList.remove('active');});
-  btn.classList.add('active');
-  document.getElementById('tab-'+name).classList.add('active');
+  if(btn&&btn.classList) btn.classList.add('active');
+  var tab=document.getElementById('tab-'+name); if(tab&&tab.classList) tab.classList.add('active');
 }
 
 var lastBasicResult='';
+function money(v){return (typeof v!=='number'||!isFinite(v))?'不适用':'¥'+v.toFixed(2);}
 function calcBasic(){
   lastBasicResult='';
-    var __ig=__tbInputGuard(['population', 'reach', 'impressions', 'cost'],["目标人群总数", "触达人数（Reach）", "总曝光次数（Impressions）", "广告投放费用（元）"]);if(__ig){ToolBox.setResult("basicResult",__ig);return;}
-var pop=+document.getElementById('population').value||1;
-  var reach=+document.getElementById('reach').value||0;
-  var imp=+document.getElementById('impressions').value||0;
-  var cost=+document.getElementById('cost').value||0;
+  var popRaw=String(document.getElementById('population').value).trim();
+  var reachRaw=String(document.getElementById('reach').value).trim();
+  var impRaw=String(document.getElementById('impressions').value).trim();
+  var costRaw=String(document.getElementById('cost').value).trim();
+  var pop=Number(popRaw),reach=Number(reachRaw),imp=Number(impRaw),cost=Number(costRaw);
+  var errs=[];
+  if(!/^\d+$/.test(popRaw)||pop<=0) errs.push('目标人群总数须为正整数');
+  if(!/^\d+$/.test(reachRaw)||reach<0) errs.push('触达人数须为非负整数');
+  if(!/^\d+$/.test(impRaw)||imp<0) errs.push('总曝光次数须为非负整数');
+  if(costRaw===''||!isFinite(cost)||cost<0) errs.push('广告费用须为非负有限数');
+  if(!errs.length&&reach>pop) errs.push('触达人数不能大于目标人群总数');
+  if(!errs.length&&reach>0&&imp<reach) errs.push('总曝光次数应不少于触达人数（同一人至少一次曝光）');
+  if(errs.length){document.getElementById('basicResult').innerHTML='<p style="color:var(--danger)">请先修正：<br>• '+errs.join('<br>• ')+'</p>';return;}
 
-  var reachPct=pop>0?(reach/pop*100):0;
-  var freq=reach>0?(imp/reach):0;
-  var grp=reachPct*freq;
-  var cpm=imp>0?(cost/imp*1000):0;
-  var cpr=reach>0?(cost/reach):0;
-  var cpcGrp=grp>0?(cost/grp):0;
+  var reachPct=reach/pop*100;
+  var freq=reach>0?(imp/reach):null;
+  var grp=(freq===null)?null:reachPct*freq;
+  var cpm=imp>0?(cost/imp*1000):null;
+  var cpr=reach>0?(cost/reach):null;
+  var cpcGrp=(grp!==null&&grp>0)?(cost/grp):null;
 
-  var freqEval=freq<2?'低频（品牌认知不足）':freq<5?'适中（有效频次）':freq<8?'高频（强化记忆）':'超高频（可能有浪费）';
-  var reachEval=reachPct<20?'低到达':reachPct<50?'中等到达':reachPct<80?'高到达':'饱和到达';
+  var freqEval=freq===null?'不适用（触达人数为 0）':(freq<2?'低频（品牌认知不足）':freq<5?'适中（有效频次）':freq<8?'高频（强化记忆）':'超高频（可能有浪费）');
+  var reachEval=reach===0?'无到达':(reachPct<20?'低到达':reachPct<50?'中等到达':reachPct<80?'高到达':'饱和到达');
 
   const __h0='<div class="stat-grid">'+
     '<div class="stat-card"><div class="val">'+reachPct.toFixed(1)+'%</div><div class="lbl">到达率</div></div>'+
-    '<div class="stat-card"><div class="val">'+freq.toFixed(2)+'</div><div class="lbl">平均频次</div></div>'+
-    '<div class="stat-card"><div class="val">'+grp.toFixed(0)+'</div><div class="lbl">GRP 总收视点</div></div>'+
+    '<div class="stat-card"><div class="val">'+(freq===null?'不适用':freq.toFixed(2))+'</div><div class="lbl">平均频次</div></div>'+
+    '<div class="stat-card"><div class="val">'+(grp===null?'不适用':grp.toFixed(0))+'</div><div class="lbl">GRP 总收视点</div></div>'+
     '</div>'+
     '<div class="stat-grid">'+
-    '<div class="stat-card"><div class="val">¥'+cpm.toFixed(2)+'</div><div class="lbl">CPM 千次曝光</div></div>'+
-    '<div class="stat-card"><div class="val">¥'+cpr.toFixed(2)+'</div><div class="lbl">CPR 单人到达</div></div>'+
-    '<div class="stat-card"><div class="val">¥'+cpcGrp.toFixed(2)+'</div><div class="lbl">CP/GRP</div></div>'+
+    '<div class="stat-card"><div class="val">'+money(cpm)+'</div><div class="lbl">CPM 千次曝光</div></div>'+
+    '<div class="stat-card"><div class="val">'+money(cpr)+'</div><div class="lbl">CPR 单人到达</div></div>'+
+    '<div class="stat-card"><div class="val">'+money(cpcGrp)+'</div><div class="lbl">CP/GRP</div></div>'+
     '</div>'+
     '<p>频次评估：<strong>'+freqEval+'</strong></p>'+
     '<p>到达评估：<strong>'+reachEval+'</strong></p>'+
-    '<p>有效触达（3次以上）：<strong>'+Math.round(reach*Math.min(1,(freq-1)/3)*1)+'人</strong>（估算）</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('basicResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}lastBasicResult='到达率:'+reachPct.toFixed(1)+'% | 频次:'+freq.toFixed(2)+' | GRP:'+grp.toFixed(0);document.getElementById('basicResult').innerHTML=__h0;
+    '<p>有效触达（≥3次）：<strong>无法由平均频次推断</strong>；需按频次分布或实测去重数据计算，本工具不输出拟合人数。</p>'+
+    (cpm===null?'<p style="color:var(--text-muted);font-size:12px;">CPM 不适用：曝光为 0，不能把零曝光当零成本。</p>':'')+
+    (cpr===null?'<p style="color:var(--text-muted);font-size:12px;">CPR/CP-GRP 不适用：触达或 GRP 为 0。</p>':'')+(cost===0?'<p style="color:var(--text-muted);font-size:12px;">投放费用为 0：CPM/CPR 的 ¥0.00 表示免费投放，不是缺少费用数据。</p>':'');document.getElementById('basicResult').innerHTML=__h0;
+  lastBasicResult='到达率:'+reachPct.toFixed(1)+'% | 频次:'+(freq===null?'不适用':freq.toFixed(2))+' | GRP:'+(grp===null?'不适用':grp.toFixed(0))+' | CPM:'+(cpm===null?'不适用':cpm.toFixed(2))+' | CPR:'+(cpr===null?'不适用':cpr.toFixed(2));
 }
 
 function calcMulti(){
-  var pop=+document.getElementById('mPopulation').value||1;
+  var popRaw=String(document.getElementById('mPopulation').value).trim();
   var roundsRaw=String(document.getElementById('rounds').value).trim();
   var singleRaw=String(document.getElementById('singleReach').value).trim();
-  var rounds=+roundsRaw, singlePct=+singleRaw;
+  var actualRaw=String(document.getElementById('actualReach').value).trim();
+  var pop=Number(popRaw),rounds=Number(roundsRaw),singlePct=Number(singleRaw);
+  var actual=actualRaw===''?null:Number(actualRaw);
+  var errs=[];
+  if(!/^\d+$/.test(popRaw)||pop<=0) errs.push('目标人群须为正整数');
+  if(!/^\d+$/.test(roundsRaw)||rounds<1||rounds>20) errs.push('投放轮次须为 1–20 的整数（上限 20）');
+  if(singleRaw===''||!isFinite(singlePct)||singlePct<0||singlePct>100) errs.push('单次到达率须在 0–100% 之间（0 为合法值，空值不计算）');
+  if(actual!==null&&(!/^\d+$/.test(actualRaw)||actual<0||actual>pop)) errs.push('实测累计去重人数须为 0–目标人群的整数或留空');
+  if(errs.length){document.getElementById('multiResult').innerHTML='<p style="color:var(--danger)">请先修正：<br>• '+errs.join('<br>• ')+'</p>';return;}
   var single=singlePct/100;
-  if(roundsRaw===''||!isFinite(rounds)||rounds<1||Math.floor(rounds)!==rounds){document.getElementById('multiResult').innerHTML='<p style="color:var(--danger)">投放轮次须为 ≥1 的整数。</p>';return;}
-  if(singleRaw===''||!isFinite(singlePct)||singlePct<0||singlePct>100){document.getElementById('multiResult').innerHTML='<p style="color:var(--danger)">单次到达率须在 0–100% 之间（0% 为合法值，空值不计算）。</p>';return;}
-
   var notReached=1;
   var rows=[];
   for(var i=1;i<=rounds;i++){
-    var newReach=notReached*single;
     notReached=notReached*(1-single);
-    var cumReach=(1-notReached)*100;
-    var cumReachNum=Math.round((1-notReached)*pop);
-    var cumImp=i*single*pop;
-    var avgFreq=cumReachNum>0?(cumImp/cumReachNum):0;
-    rows.push([i+'轮',singlePct+'%',cumReachNum,cumReach.toFixed(1)+'%',avgFreq.toFixed(2)]);
+    var expReach=(1-notReached)*pop; // 未舍入，用于频次
+    rows.push([i+'轮',singlePct+'%',Math.round(expReach),((1-notReached)*100).toFixed(1)+'%',expReach>0?((i*single*pop)/expReach).toFixed(2):'不适用']);
   }
-
-  var finalReach=(1-notReached)*100;
-  var finalReachNum=Math.round((1-notReached)*pop);
+  var modelReachNum=(1-notReached)*pop;
+  var finalReachNum=actual===null?Math.round(modelReachNum):actual;
+  var finalReach=finalReachNum/pop*100;
   var totalImp=rounds*single*pop;
-  var avgFreq=finalReachNum>0?(totalImp/finalReachNum):0;
+  var avgFreq=finalReachNum>0?(totalImp/finalReachNum):null;
 
   const __h1='<div class="stat-grid">'+
-    '<div class="stat-card"><div class="val">'+finalReach.toFixed(1)+'%</div><div class="lbl">累计到达率</div></div>'+
+    '<div class="stat-card"><div class="val">'+finalReach.toFixed(1)+'%</div><div class="lbl">'+(actual===null?'模型累计到达率':'实测累计到达率')+'</div></div>'+
     '<div class="stat-card"><div class="val">'+ToolBox.formatNumber(finalReachNum)+'</div><div class="lbl">累计触达人数</div></div>'+
-    '<div class="stat-card"><div class="val">'+avgFreq.toFixed(2)+'</div><div class="lbl">平均频次</div></div>'+
+    '<div class="stat-card"><div class="val">'+(avgFreq===null?'不适用':avgFreq.toFixed(2))+'</div><div class="lbl">平均频次</div></div>'+
     '</div>'+
     '<table><thead><tr><th>轮次</th><th>单次到达</th><th>累计触达</th><th>累计到达率</th><th>平均频次</th></tr></thead><tbody>'+
-    rows.map(function(r){
-      return '<tr>'+r.map(function(c){return '<td style="text-align:center;">'+c+'</td>';}).join('')+'</tr>';
-    }).join('')+
+    rows.map(function(r){return '<tr>'+r.map(function(c){return '<td style="text-align:center;">'+c+'</td>';}).join('')+'</tr>';}).join('')+
     '</tbody></table>'+
-    '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">多轮投放累计到达率递增放缓（边际递减效应）</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('multiResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('multiResult').innerHTML=__h1;
+    '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">模型假设：各轮相互独立、每轮单次到达率固定且同一人群内同概率覆盖；现实中存在媒体重叠、频次上限与定向差异，累计人数可能不同。'+(actual===null?' 如已有实测去重人数，可在上方录入覆盖模型值。':' 当前最终两卡已使用实测去重人数；表格仍为模型过程。')+'</p>';document.getElementById('multiResult').innerHTML=__h1;
 }
 
 function copyBasic(){
@@ -441,7 +456,7 @@ ToolBox.initToolTheme();
     </a>
     <a href="color-convert.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>
-      <span class="rt-info"><span class="rt-name">色彩转换</span><span class="rt-desc">色彩空间转换工具，支持 RGB/HEX/CMYK/HSL 互转并参考专色，辅助广告与平面设计中的色彩…</span></span>
+      <span class="rt-info"><span class="rt-name">色彩转换</span><span class="rt-desc">RGB/HEX 颜色输入，换算 CMYK、HSL、Lab 参考值，并提供 Pantone 近似色块示…</span></span>
     </a>
     <a href="convert-27.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>
@@ -601,7 +616,7 @@ function __reach_frequencyExport(){
 }
 function __reach_frequencyPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#reach_frequencyPresets',[{label:'默认参数',labelEn:'Default',values:{'population':'1000000', 'reach':'350000', 'impressions':'875000', 'cost':'50000', 'mPopulation':'1000000', 'rounds':'4', 'singleReach':'25'}},{"label":"小规模","labelEn":"Small scale","values":{"population":"500000"}},{"label":"大规模","labelEn":"Large scale","values":{"population":"1500000"}},{"label":"极端工况","labelEn":"Extreme case","values":{"population":"2000000"}}],function(){ calcBasic(); });
+    TBKit.preset.bar('#reach_frequencyPresets',[{label:'默认参数',labelEn:'Default',values:{'population':'1000000', 'reach':'350000', 'impressions':'875000', 'cost':'50000', 'mPopulation':'1000000', 'rounds':'4', 'singleReach':'25', 'actualReach':''}},{"label":"小规模","labelEn":"Small scale","values":{"population":"500000"}},{"label":"大规模","labelEn":"Large scale","values":{"population":"1500000"}},{"label":"极端工况","labelEn":"Extreme case","values":{"population":"2000000"}}],function(){ calcBasic(); });
 }
 var __reach_frequency_f0=(typeof calcBasic==='function')?calcBasic:null;
 if(__reach_frequency_f0){

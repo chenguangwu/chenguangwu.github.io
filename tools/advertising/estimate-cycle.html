@@ -119,10 +119,10 @@
 <div class="container" role="main">
   <div class="card tool-card-accent" style="--tool-accent:#7C3AED;">
     <h2 data-zh="🔮 LTV（用户生命周期价值）估算">Estimate Cycle</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入 ARPU、流失率、毛利率和 CAC，计算用户生命周期价值(LTV)、LTV:CAC 比率、回本周期，支持敏感性分析与行业基准对比。">Estimate Cycle</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入 ARPU、流失率、毛利率和 CAC，计算用户生命周期价值(LTV)、LTV:CAC 比率、按留存模型回本周期，支持敏感性分析；行业区间仅为未核验的示例占位。">Estimate Cycle</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">用户生命周期价值（LTV）模型<br>月流失率 = 流失率% ÷ 100；平均生命周期(月) = 1 ÷ 月流失率<br>月均毛利 = ARPU × 毛利率<br>LTV = 月均毛利 ÷ 月流失率（= 月均毛利 × 生命周期）<br>LTV:CAC = LTV ÷ 获客成本<br>回本周期(月) = CAC ÷ 月均毛利<br>评级：LTV:CAC ≥3 健康｜≥1 勉强回本｜<1 亏损<br>回本 ≤6 个月现金流健康｜≤12 适中｜>12 压力大</div>
-      <div class="formula-desc tb-bi"><span class="t-zh">输入 ARPU、流失率、毛利率和 CAC，计算用户生命周期价值(LTV)、LTV:CAC 比率、回本周期，支持敏感性分析与行业基准对比</span><span class="t-en">Compute LTV, LTV:CAC ratio and payback period with sensitivity analysis</span></div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">用户生命周期价值（LTV）模型<br>月流失率 = 流失率% ÷ 100；平均生命周期(月) = 1 ÷ 月流失率<br>月均毛利 = ARPU × 毛利率<br>LTV = 月均毛利 ÷ 月流失率（= 月均毛利 × 生命周期）<br>LTV:CAC = LTV ÷ 获客成本<br>回本周期(月) = 按同一月流失率累计期望毛利首次 ≥ CAC 的月份；若累计 LTV 上限低于 CAC，则无法回本<br>简单回本（不计流失）= CAC ÷ 月均毛利，仅作对照<br>评级：LTV:CAC ≥3 健康｜≥1 勉强回本｜<1 亏损<br>回本 ≤6 个月现金流健康｜≤12 适中｜>12 压力大</div>
+      <div class="formula-desc tb-bi"><span class="t-zh">输入 ARPU、流失率、毛利率和 CAC，计算用户生命周期价值(LTV)、LTV:CAC 比率、按留存模型回本周期，支持敏感性分析；行业区间仅为未核验的示例占位</span><span class="t-en">Compute LTV, LTV:CAC ratio and payback period with sensitivity analysis</span></div>
     </div>
 
     <h3>核心参数</h3>
@@ -243,7 +243,7 @@
     <li>LTV = ARPU × 毛利率 / 月流失率（简化模型，未考虑折现）</li>
     <li>用户生命周期 = 1 / 月流失率（月）</li>
     <li>LTV:CAC 健康比率应 > 3:1，低于 1:1 表示获客亏损</li>
-    <li>回本周期 = CAC / (ARPU × 毛利率)，建议 < 12 个月</li>
+    <li>回本周期按留存模型求累计期望毛利首次覆盖 CAC 的月份；“CAC/月毛利”只是不计流失的简单对照</li>
   </ul>
 </div>
 
@@ -284,77 +284,87 @@ function fmt(n, d) {
   return n.toLocaleString('zh-CN', {minimumFractionDigits: d, maximumFractionDigits: d});
 }
 
-function calcLTV() {
-  var arpu = parseFloat(document.getElementById('arpu').value) || 0;
-  var churn = parseFloat(document.getElementById('churn').value) || 0;
-  var margin = parseFloat(document.getElementById('margin').value) || 0;
-  var cac = parseFloat(document.getElementById('cac').value) || 0;
-  if(String(document.getElementById('margin').value).trim()===''){
-    var __adMsg='<p style="color:var(--danger)">'+((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Please enter the gross margin before calculating.':'请填写毛利率后再计算。')+'</p>';
-    ['ltvStats','ratioBox','paybackBox','chartWrap'].forEach(function(__id){ var __el=document.getElementById(__id); if(__el) __el.innerHTML=__adMsg; });
-    return;
+function clearLTVOutputs(msg){
+  ['ltvStats','ratioBox','paybackBox','chartWrap','benchmarkBox','sensBox'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML=msg||'';});
+  ['resultCard','chartCard','benchmarkCard','sensCard'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='none';});
+  var tb=document.querySelector('#ltvHidden tbody'); if(tb) tb.innerHTML='';
+}
+function paybackUnderChurn(cac,monthly,churnRate){
+  if(cac<=0) return monthly>0?0:Infinity;
+  if(monthly<=0) return Infinity;
+  var cum=0;
+  for(var m=1;m<=600;m++){
+    cum+=monthly*Math.pow(1-churnRate,m-1);
+    if(cum>=cac) return m;
   }
+  return Infinity;
+}
+function calcLTV() {
+  var raws={},vals={},errs=[];
+  ['arpu','churn','margin','cac'].forEach(function(id){raws[id]=String(document.getElementById(id).value).trim();vals[id]=Number(raws[id]);});
+  if(raws.arpu===''||!isFinite(vals.arpu)||vals.arpu<=0) errs.push('ARPU 须为正数');
+  if(raws.churn===''||!isFinite(vals.churn)||vals.churn<=0||vals.churn>100) errs.push('月流失率须在 0–100% 之间（不含 0）');
+  if(raws.margin===''||!isFinite(vals.margin)||vals.margin<0||vals.margin>100) errs.push('毛利率须在 0–100% 之间（0% 合法）');
+  if(raws.cac===''||!isFinite(vals.cac)||vals.cac<0) errs.push('CAC 须为非负有限数');
+  if(errs.length){clearLTVOutputs('<p style="color:var(--danger)">请先修正：<br>• '+errs.join('<br>• ')+'</p>');return;}
 
-  if (arpu <= 0) { ToolBox.showToast(i18nText('toast.msg841'), 'error'); return; }
-  if (churn <= 0) { ToolBox.showToast(i18nText('toast.msg493'), 'error'); return; }
-  if (cac <= 0) { ToolBox.showToast(i18nText('toast.msg842'), 'error'); return; }
+  var arpu=vals.arpu,churn=vals.churn,margin=vals.margin,cac=vals.cac;
+  var churnRate=churn/100;
+  var marginRate=margin/100;
+  var lifetime=1/churnRate;
+  var monthlyGrossProfit=arpu*marginRate;
+  var ltv=monthlyGrossProfit/churnRate;
+  var ratio=cac>0?ltv/cac:null;
+  var simplePayback=monthlyGrossProfit>0?cac/monthlyGrossProfit:Infinity;
+  var paybackMonths=paybackUnderChurn(cac,monthlyGrossProfit,churnRate);
 
-  var churnRate = churn / 100;
-  var marginRate = margin / 100;
-  var lifetime = 1 / churnRate; // 月
-  var monthlyGrossProfit = arpu * marginRate;
-  var ltv = monthlyGrossProfit / churnRate;
-  var ratio = cac > 0 ? ltv / cac : 0;
-  var paybackMonths = monthlyGrossProfit > 0 ? cac / monthlyGrossProfit : Infinity;
-
-  // 渲染统计卡片
   var html = '';
   html += '<div class="data-card"><div class="num">¥' + fmt(ltv) + '</div><div class="label">LTV 用户生命周期价值</div></div>';
   html += '<div class="data-card"><div class="num">' + fmt(lifetime, 1) + ' 月</div><div class="label">平均用户生命周期</div></div>';
   html += '<div class="data-card"><div class="num">¥' + fmt(monthlyGrossProfit) + '</div><div class="label">月均毛利贡献</div></div>';
-  html += '<div class="data-card"><div class="num">' + fmt(ratio, 2) + ':1</div><div class="label">LTV:CAC 比率</div></div>';
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('ltvStats').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('ltvStats').innerHTML=__h0;
+  html += '<div class="data-card"><div class="num">' + (ratio===null?'不适用':fmt(ratio, 2) + ':1') + '</div><div class="label">LTV:CAC 比率</div></div>';
+  document.getElementById('ltvStats').innerHTML=html;
 
-  // LTV:CAC 比率条
-  var ratioStatus = ratio >= 3 ? 'status-green' : (ratio >= 1 ? 'status-yellow' : 'status-red');
-  var ratioDesc = ratio >= 3 ? '健康：单位经济模型优秀' : (ratio >= 1 ? '需优化：勉强回本' : '亏损：获客成本过高');
-  var ratioHtml = '<div class="tip-box tip-' + (ratio >= 3 ? 'success' : (ratio >= 1 ? 'warn' : 'error')) + '" style="margin-top:12px;">';
-  ratioHtml += '<strong>LTV:CAC = ' + fmt(ratio, 2) + ' : 1</strong> — ' + ratioDesc + '<br>';
-  ratioHtml += '<div class="ratio-bar" style="margin-top:8px;">';
-  var ltvPct = Math.min(ltv / (ltv + cac) * 100, 90);
-  ratioHtml += '<div class="ratio-seg" style="width:' + ltvPct + '%;background:var(--gradient-primary);">LTV ¥' + fmt(ltv) + '</div>';
-  ratioHtml += '<div class="ratio-seg" style="width:' + (100 - ltvPct) + '%;background:var(--text-muted);">CAC ¥' + fmt(cac) + '</div>';
-  ratioHtml += '</div></div>';
-  const __h1=ratioHtml;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('ratioBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('ratioBox').innerHTML=__h1;
+  var ratioHtml = '<div class="tip-box tip-' + (ratio===null?'info':(ratio >= 3 ? 'success' : (ratio >= 1 ? 'warn' : 'error'))) + '" style="margin-top:12px;">';
+  if(ratio===null){
+    ratioHtml += '<strong>LTV:CAC 不适用（CAC 为 0）</strong><br>获客成本为 0 时比率没有分母，不能据此判断单位经济模型。';
+  } else {
+    var ratioDesc = ratio >= 3 ? '健康：单位经济模型优秀' : (ratio >= 1 ? '需优化：勉强回本' : '亏损：获客成本过高');
+    ratioHtml += '<strong>LTV:CAC = ' + fmt(ratio, 2) + ' : 1</strong> — ' + ratioDesc + '<br>';
+    ratioHtml += '<div class="ratio-bar" style="margin-top:8px;">';
+    var ltvPct = Math.min(ltv / (ltv + cac) * 100, 90);
+    ratioHtml += '<div class="ratio-seg" style="width:' + ltvPct + '%;background:var(--gradient-primary);">LTV ¥' + fmt(ltv) + '</div>';
+    ratioHtml += '<div class="ratio-seg" style="width:' + (100 - ltvPct) + '%;background:var(--text-muted);">CAC ¥' + fmt(cac) + '</div>';
+    ratioHtml += '</div>';
+  }
+  ratioHtml += '</div>';
+  document.getElementById('ratioBox').innerHTML=ratioHtml;
 
-  // 回本周期
-  var paybackStatus = paybackMonths <= 6 ? 'status-green' : (paybackMonths <= 12 ? 'status-yellow' : 'status-red');
-  var paybackDesc = paybackMonths <= 6 ? '回本快，现金流健康' : (paybackMonths <= 12 ? '回本周期适中' : '回本周期过长，现金流压力大');
-  var pbHtml = '<div class="tip-box tip-' + (paybackMonths <= 6 ? 'success' : (paybackMonths <= 12 ? 'warn' : 'error')) + '" style="margin-top:12px;">';
-  pbHtml += '<strong>回本周期：' + (isFinite(paybackMonths) ? fmt(paybackMonths, 1) + ' 个月' : '无法回本') + '</strong> — ' + paybackDesc + '<br>';
-  pbHtml += '每月每用户毛利 ¥' + fmt(monthlyGrossProfit) + '，需 ' + (isFinite(paybackMonths) ? Math.ceil(paybackMonths) : '∞') + ' 个月覆盖 ¥' + fmt(cac) + ' 的获客成本';
+  var pbHtml = '<div class="tip-box tip-' + (paybackMonths===0?'success':!isFinite(paybackMonths)?'error':(paybackMonths <= 6 ? 'success' : (paybackMonths <= 12 ? 'warn' : 'error'))) + '" style="margin-top:12px;">';
+  if(paybackMonths===0){
+    pbHtml += '<strong>回本周期：0 个月（CAC 为 0）</strong><br>没有获客成本，无需靠后续毛利回收。';
+  } else if(!isFinite(paybackMonths)){
+    pbHtml += '<strong>回本周期：无法回本</strong><br>在 '+churn+'% 月流失假设下，累计期望毛利上限为 LTV ¥'+fmt(ltv)+'，低于 CAC ¥'+fmt(cac)+'，永远无法覆盖获客成本。';
+  } else {
+    pbHtml += '<strong>回本周期：约 ' + fmt(paybackMonths, 1) + ' 个月（按留存模型）</strong><br>';
+    pbHtml += '按每月流失 '+churn+'% 计算，累计期望毛利首次覆盖 CAC ¥'+fmt(cac)+' 需要约 '+Math.ceil(paybackMonths)+' 个月。';
+  }
+  if(isFinite(simplePayback)&&cac>0) pbHtml += '<br><span style="color:var(--text-muted);font-size:13px;">不考虑流失的简单回本 ≈ '+fmt(simplePayback,1)+' 个月（仅作对照，未计留存衰减）。</span>';
   pbHtml += '</div>';
-  const __h2=pbHtml;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('paybackBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('paybackBox').innerHTML=__h2;
+  document.getElementById('paybackBox').innerHTML=pbHtml;
 
   document.getElementById('resultCard').style.display = '';
-
-  // LTV 累积曲线
-  renderLTVChart(arpu, marginRate, churnRate, cac, lifetime);
+  renderLTVChart(arpu, marginRate, churnRate, cac, lifetime, paybackMonths);
   document.getElementById('chartCard').style.display = '';
-
-  // 行业基准
   renderBenchmark(ltv, ratio, paybackMonths);
   document.getElementById('benchmarkCard').style.display = '';
-
-  // 敏感性分析
   renderSensitivity(arpu, churn, margin, cac);
   document.getElementById('sensCard').style.display = '';
 }
-
-function renderLTVChart(arpu, marginRate, churnRate, cac, lifetime) {
+function renderLTVChart(arpu, marginRate, churnRate, cac, lifetime, paybackMonths) {
   var W = 520, H = 300, padL = 55, padR = 20, padT = 20, padB = 40;
   var plotW = W - padL - padR, plotH = H - padT - padB;
-  var months = Math.min(Math.ceil(Math.max(lifetime, cac / (arpu * marginRate)) * 1.5), 36);
+  var months = Math.min(Math.ceil(Math.max(lifetime, isFinite(paybackMonths)?paybackMonths:0) * 1.5), 36);
   if (months < 6) months = 6;
 
   var cumLTV = 0;
@@ -394,11 +404,10 @@ function renderLTVChart(arpu, marginRate, churnRate, cac, lifetime) {
   svg += '<path d="M' + padL + ',' + (padT + plotH) + ' L' + pts.join(' L') + ' L' + getX(months) + ',' + (padT + plotH) + ' Z" fill="rgba(0,201,167,0.08)"/>';
   svg += '<path d="M' + pts.join(' L') + '" fill="none" stroke="#00796B" stroke-width="2.5" stroke-linejoin="round"/>';
 
-  // 回本点
-  var paybackM = cac / (arpu * marginRate);
-  if (paybackM <= months) {
-    svg += '<circle cx="' + getX(Math.round(paybackM)) + '" cy="' + getY(cac) + '" r="5" fill="#FF6B35" stroke="#fff" stroke-width="2"/>';
-    svg += '<text x="' + getX(Math.round(paybackM)) + '" y="' + (getY(cac) - 12) + '" text-anchor="middle" font-size="10" fill="#FF6B35" font-weight="600">回本 第' + Math.round(paybackM) + '月</text>';
+  // 回本点（按留存模型）
+  if (isFinite(paybackMonths) && paybackMonths <= months) {
+    svg += '<circle cx="' + getX(paybackMonths) + '" cy="' + getY(cac) + '" r="5" fill="#FF6B35" stroke="#fff" stroke-width="2"/>';
+    svg += '<text x="' + getX(paybackMonths) + '" y="' + (getY(cac) - 12) + '" text-anchor="middle" font-size="10" fill="#FF6B35" font-weight="600">回本 第' + paybackMonths + '月</text>';
   }
 
   // X 轴标签
@@ -429,12 +438,12 @@ function renderBenchmark(ltv, ratio, payback) {
     html += '<div class="benchmark-row">';
     html += '<div class="bm-item"><div class="bm-val" style="font-size:13px;">' + b.industry + '</div></div>';
     html += '<div class="bm-item"><div class="bm-val">' + b.ltvRange + '</div><div class="bm-lbl">你的 LTV: ¥' + fmt(ltv) + '</div></div>';
-    html += '<div class="bm-item"><div class="bm-val">' + b.ratioRange + '</div><div class="bm-lbl">你的比率: ' + fmt(ratio, 1) + ':1</div></div>';
+    html += '<div class="bm-item"><div class="bm-val">' + b.ratioRange + '</div><div class="bm-lbl">你的比率: ' + (ratio===null?'不适用':fmt(ratio, 1) + ':1') + '</div></div>';
     html += '<div class="bm-item"><div class="bm-val">' + b.paybackRange + '</div><div class="bm-lbl">你的回本: ' + (isFinite(payback) ? fmt(payback, 0) + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"mo":"月") : '∞') + '</div></div>';
     html += '</div>';
   });
 
-  html += '<div class="tip-box tip-info" style="margin-top:12px;">基准数据为行业常见参考范围，实际值因业务模式、地区和用户质量而异。建议与同行业上市公司公开数据对标。</div>';
+  html += '<div class="tip-box tip-info" style="margin-top:12px;">以下区间为未标注来源与日期的示例占位，不是权威行业基准，也不应作为固定评级依据；请替换为你可核验的样本或自定义对照。</div>';
   const __h4=html;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('benchmarkBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('benchmarkBox').innerHTML=__h4;
 }
 
@@ -450,6 +459,7 @@ function renderSensitivity(arpu, churn, margin, cac) {
   arpuSteps.forEach(function(a) {
     html += '<tr><td><strong>¥' + fmt(a) + '</strong></td>';
     churnSteps.forEach(function(c) {
+      if(c>=100){html += '<td class="bad">不适用（≥100%）</td>';return;}
       var ltv = (a * marginRate) / (c / 100);
       var cls = ltv >= cac * 3 ? 'best' : (ltv >= cac ? 'warn' : 'bad');
       html += '<td class="' + cls + '">¥' + fmt(ltv, 0) + '</td>';
@@ -463,17 +473,15 @@ function renderSensitivity(arpu, churn, margin, cac) {
 function __ltvExport(){
   if(typeof TBKit==='undefined')return;
   var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
-  var arpu=parseFloat(document.getElementById('arpu').value)||0;
-  var churn=parseFloat(document.getElementById('churn').value)||0;
-  var margin=parseFloat(document.getElementById('margin').value)||0;
-  var cac=parseFloat(document.getElementById('cac').value)||0;
-  if(arpu<=0||churn<=0||cac<=0){ToolBox.showToast(en?'Please enter valid ARPU, churn and CAC':'请输入有效的 ARPU、流失率与 CAC');return;}
+  var raw={arpu:String(document.getElementById('arpu').value).trim(),churn:String(document.getElementById('churn').value).trim(),margin:String(document.getElementById('margin').value).trim(),cac:String(document.getElementById('cac').value).trim()};
+  var arpu=Number(raw.arpu),churn=Number(raw.churn),margin=Number(raw.margin),cac=Number(raw.cac);
+  if(raw.arpu===''||arpu<=0||raw.churn===''||churn<=0||churn>100||raw.margin===''||margin<0||margin>100||raw.cac===''||cac<0){ToolBox.showToast(en?'Fix invalid ARPU, churn, margin or CAC before exporting':'请先修正 ARPU、流失率、毛利率或 CAC 后再导出');return;}
   var churnRate=churn/100,marginRate=margin/100;
   var lifetime=1/churnRate;
   var monthlyGrossProfit=arpu*marginRate;
   var ltv=monthlyGrossProfit/churnRate;
-  var ratio=cac>0?ltv/cac:0;
-  var paybackMonths=monthlyGrossProfit>0?cac/monthlyGrossProfit:Infinity;
+  var ratio=cac>0?ltv/cac:null;
+  var paybackMonths=paybackUnderChurn(cac,monthlyGrossProfit,churnRate);
   var tb=document.querySelector('#ltvHidden tbody');
   tb.innerHTML='';
   function addRow(item,val,unit,note){
@@ -488,7 +496,7 @@ function __ltvExport(){
   addRow(en?'Avg lifetime':'平均用户生命周期',lifetime.toFixed(1),'months','= 1 / churn');
   addRow(en?'Monthly gross profit':'月均毛利贡献',monthlyGrossProfit.toFixed(2),'CNY','ARPU x margin');
   addRow(en?'LTV':'LTV 用户生命周期价值',ltv.toFixed(2),'CNY','grossProfit / churn');
-  addRow(en?'LTV:CAC ratio':'LTV:CAC 比率',ratio.toFixed(2),':1',ratio>=3?(en?'Healthy':'健康'):(ratio>=1?(en?'Needs improvement':'需优化'):(en?'Loss-making':'亏损')));
+  addRow(en?'LTV:CAC ratio':'LTV:CAC 比率',ratio===null?(en?'N/A':'不适用'):ratio.toFixed(2),':1',ratio===null?(en?'CAC is 0':'CAC 为 0'):(ratio>=3?(en?'Healthy':'健康'):(ratio>=1?(en?'Needs improvement':'需优化'):(en?'Loss-making':'亏损'))));
   addRow(en?'Payback period':'回本周期',isFinite(paybackMonths)?paybackMonths.toFixed(1):'N/A','months','CAC / monthlyGrossProfit');
   var months=Math.min(Math.ceil(Math.max(lifetime,cac/monthlyGrossProfit)*1.5),36);
   if(months<6)months=6;
@@ -534,7 +542,7 @@ calcLTV();
     </a>
     <a href="color-convert.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>
-      <span class="rt-info"><span class="rt-name">色彩转换</span><span class="rt-desc">色彩空间转换工具，支持 RGB/HEX/CMYK/HSL 互转并参考专色，辅助广告与平面设计中的色彩…</span></span>
+      <span class="rt-info"><span class="rt-name">色彩转换</span><span class="rt-desc">RGB/HEX 颜色输入，换算 CMYK、HSL、Lab 参考值，并提供 Pantone 近似色块示…</span></span>
     </a>
     <a href="convert-27.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>

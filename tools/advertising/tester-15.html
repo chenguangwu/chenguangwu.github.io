@@ -113,7 +113,7 @@
     <h2 data-zh="📝 创意（CTR/点击率）测试">📝 Creative (CTR / Click-through Rate) Testing</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="A/B 测试点击率（CTR）统计显著性检验，计算 Z 值、P 值与置信区间">A/B test statistical significance for click-through rate: compute the Z value, P value and confidence interval.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">A/B 测试 CTR 双样本比例 z 检验<br>CTR = 点击数 ÷ 展示数；合并 CTR = (clickA+clickB) ÷ (impA+impB)<br>标准误 SE = √[p̄(1−p̄) × (1/impA + 1/impB)]<br>Z 统计量 = (CTR_B − CTR_A) ÷ SE<br>P 值（双侧）= 2 × [1 − Φ(|Z|)]<br>临界 Z：α=0.05 → 1.96｜α=0.01 → 2.576｜α=0.10 → 1.645<br>显著性判定：|Z| > Z临界 → 差异显著<br>相对提升 = (CTR_B − CTR_A) ÷ CTR_A × 100%<br>差异置信区间 = 差值 ± Z临界 × SE（显著性水平 (1−α)）<br>样本量检查：每组曝光 ≥5000 保证统计效力<br>约束：点击次数不得超过展示次数</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">A/B 测试 CTR 双样本比例 z 检验<br>CTR = 点击数 ÷ 展示数；合并 CTR = (clickA+clickB) ÷ (impA+impB)<br>标准误 SE = √[p̄(1−p̄) × (1/impA + 1/impB)]<br>Z 统计量 = (CTR_B − CTR_A) ÷ SE<br>P 值（双侧）= 2 × [1 − Φ(|Z|)]<br>临界 Z：α=0.05 → 1.96｜α=0.01 → 2.576｜α=0.10 → 1.645<br>显著性判定：|Z| > Z临界 → 差异显著<br>相对提升 = (CTR_B − CTR_A) ÷ CTR_A × 100%<br>差值 B−A 置信区间 = (CTR_B − CTR_A) ± Z临界 × 未合并标准误（方向固定为 B−A）<br>样本量：按基准 CTR、最小可检测差异、α、80% 功效估算，固定 5000 曝光不构成保证<br>约束：点击/展示须为非负整数、点击不超过展示、展示为正整数</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：√(pooledCTR×(1-pooledCTR)×(1÷impA+1÷impB))；2×(1-normCDF(|(z)|))；|(z)|>zCritical">Key formulas: √(pooledCTR×(1-pooledCTR)×(1÷impA+1÷impB)); 2×(1-normCDF(|(z)|)); |(z)|>zCritical</p>
     </div>
 
@@ -191,59 +191,69 @@ function normCDF(z){
 }
 
 function calc(){
-  var impA=+document.getElementById('impA').value||0;
-  var clickA=+document.getElementById('clickA').value||0;
-  var impB=+document.getElementById('impB').value||0;
-  var clickB=+document.getElementById('clickB').value||0;
-  var alpha=+document.getElementById('alpha').value;
-
-  if(impA<=0||impB<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">展示次数必须大于0</p>';return;}
-  if(clickA>impA||clickB>impB){document.getElementById('res').innerHTML='<p style="color:var(--danger);">点击次数不能超过展示次数</p>';return;}
+  var impARaw=String(document.getElementById('impA').value).trim(),clickARaw=String(document.getElementById('clickA').value).trim();
+  var impBRaw=String(document.getElementById('impB').value).trim(),clickBRaw=String(document.getElementById('clickB').value).trim();
+  var alpha=Number(document.getElementById('alpha').value);
+  var impA=Number(impARaw),clickA=Number(clickARaw),impB=Number(impBRaw),clickB=Number(clickBRaw);
+  var errs=[];
+  if(!/^\d+$/.test(impARaw)||impA<=0) errs.push('A 组展示次数须为正整数');
+  if(!/^\d+$/.test(clickARaw)||clickA<0) errs.push('A 组点击次数须为非负整数');
+  if(!/^\d+$/.test(impBRaw)||impB<=0) errs.push('B 组展示次数须为正整数');
+  if(!/^\d+$/.test(clickBRaw)||clickB<0) errs.push('B 组点击次数须为非负整数');
+  if(!errs.length&&clickA>impA) errs.push('A 组点击次数不能超过展示次数');
+  if(!errs.length&&clickB>impB) errs.push('B 组点击次数不能超过展示次数');
+  if([0.05,0.01,0.10].indexOf(alpha)<0) errs.push('显著性水平无效');
+  if(errs.length){document.getElementById('res').innerHTML='<p style="color:var(--danger)">请先修正：<br>• '+errs.join('<br>• ')+'</p>';return;}
 
   var ctrA=clickA/impA;
   var ctrB=clickB/impB;
+  var diff=ctrB-ctrA;
   var pooledCTR=(clickA+clickB)/(impA+impB);
-  var se=Math.sqrt(pooledCTR*(1-pooledCTR)*(1/impA+1/impB));
-  var z=se>0?((ctrB-ctrA)/se):0;
+  var sePooled=Math.sqrt(pooledCTR*(1-pooledCTR)*(1/impA+1/impB));
+  var seDiff=Math.sqrt(ctrA*(1-ctrA)/impA+ctrB*(1-ctrB)/impB);
+  var z=sePooled>0?(diff/sePooled):0;
   var pValue=2*(1-normCDF(Math.abs(z)));
   var zCritical={0.05:1.96,0.01:2.576,0.10:1.645}[alpha];
   var significant=Math.abs(z)>zCritical;
-  var lift=ctrA>0?((ctrB-ctrA)/ctrA*100):0;
+  var lift=ctrA>0?(diff/ctrA*100):null;
+  var ciLower=diff-zCritical*seDiff;
+  var ciUpper=diff+zCritical*seDiff;
 
-  var winner=ctrB>ctrA?'方案 B':'方案 A';
-  var winColor=significant?'var(--success)':'var(--text-muted)';
-  var absLift=Math.abs(lift);
-
-  // 置信区间
-  var ciLower=ctrB>ctrA?(ctrB-ctrA)-zCritical*se:(ctrA-ctrB)-zCritical*se;
-  var ciUpper=ctrB>ctrA?(ctrB-ctrA)+zCritical*se:(ctrA-ctrB)+zCritical*se;
+  var winner=significant?(diff>0?'方案 B':diff<0?'方案 A':'两方案相同'):'无法判断（不显著）';
+  var planN=null;
+  if(ctrA>0&&diff!==0){
+    var zPower=0.8416;
+    planN=Math.ceil(Math.pow(zCritical+zPower,2)*(ctrA*(1-ctrA)+ctrB*(1-ctrB))/(diff*diff));
+  }
 
   const __g3='<h3 style="margin-bottom:10px;">A/B 测试 CTR 显著性检验</h3>'+
     '<div class="stat-grid">'+
     '<div class="stat-card"><div class="val">'+(ctrA*100).toFixed(3)+'%</div><div class="lbl">方案 A CTR</div></div>'+
     '<div class="stat-card"><div class="val">'+(ctrB*100).toFixed(3)+'%</div><div class="lbl">方案 B CTR</div></div>'+
-    '<div class="stat-card"><div class="val" style="color:'+(lift>0?'var(--success)':'var(--danger)')+';">'+(lift>0?'+':'')+lift.toFixed(2)+'%</div><div class="lbl">相对提升</div></div>'+
-    '<div class="stat-card"><div class="val" style="color:'+(significant?'var(--success)':'var(--warning)')+';">'+(significant?'显著':'不显著')+'</div><div class="lbl">显著性结果</div></div>'+
+    '<div class="stat-card"><div class="val" style="color:'+(lift===null?'var(--text-muted)':lift>0?'var(--success)':'var(--danger)')+'">'+(lift===null?'不适用':(lift>0?'+':'')+lift.toFixed(2)+'%')+'</div><div class="lbl">相对提升（B vs A）</div></div>'+
+    '<div class="stat-card"><div class="val" style="color:'+(significant?'var(--success)':'var(--warning)')+'">'+(significant?'显著':'不显著')+'</div><div class="lbl">显著性结果</div></div>'+
     '</div>'+
     '<table style="margin-top:12px;">'+
     '<tr><th>统计指标</th><th>数值</th><th>说明</th></tr>'+
     '<tr><td>方案 A 点击率</td><td>'+(ctrA*100).toFixed(4)+'%</td><td>'+clickA+' / '+impA.toLocaleString('zh-CN')+'</td></tr>'+
     '<tr><td>方案 B 点击率</td><td>'+(ctrB*100).toFixed(4)+'%</td><td>'+clickB+' / '+impB.toLocaleString('zh-CN')+'</td></tr>'+
-    '<tr><td>合并点击率</td><td>'+(pooledCTR*100).toFixed(4)+'%</td><td>(clickA+clickB)/(impA+impB)</td></tr>'+
-    '<tr><td>Z 统计量</td><td>'+z.toFixed(4)+'</td><td>(CTR_B - CTR_A) / 标准误</td></tr>'+
-    '<tr><td>P 值（双侧）</td><td>'+(pValue<0.001?'< 0.001':pValue.toFixed(4))+'</td><td>越小越显著</td></tr>'+
+    '<tr><td>合并点击率</td><td>'+(pooledCTR*100).toFixed(4)+'%</td><td>(clickA+clickB)/(impA+impB)，仅用于零假设下的检验标准误</td></tr>'+
+    '<tr><td>Z 统计量</td><td>'+z.toFixed(4)+'</td><td>(CTR_B − CTR_A) / 合并标准误</td></tr>'+
+    '<tr><td>P 值（双侧）</td><td>'+(pValue<0.001?'< 0.001':pValue.toFixed(4))+'</td><td>越小越显著；多次重复查看会增加误报风险</td></tr>'+
     '<tr><td>临界 Z 值（α='+alpha+'）</td><td>±'+zCritical+'</td><td>|Z| 超过此值则显著</td></tr>'+
-    '<tr><td>差异置信区间</td><td>['+(ciLower*100).toFixed(4)+'%, '+(ciUpper*100).toFixed(4)+'%]</td><td>CTR差异的'+((1-alpha)*100)+'%置信区间</td></tr>'+
+    '<tr><td>差值 B−A（未合并标准误）</td><td>['+(ciLower*100).toFixed(4)+'%, '+(ciUpper*100).toFixed(4)+'%]</td><td>'+((1-alpha)*100)+'% Wald 置信区间，方向为 B−A；不是“较高组减较低组”</td></tr>'+
     '</table>'+
     '<div class="info-box" style="margin-top:12px;">'+
     '<strong>检验结论：</strong><br>'+
     (significant?
-      '差异具有统计显著性（P '+(pValue<0.001?'< 0.001':'= '+pValue.toFixed(4))+' < '+alpha+'），'+winner+' 的 CTR 更高，相对提升 '+absLift.toFixed(2)+'%，建议采用 '+winner+'。':
-      '差异不具有统计显著性（P = '+(pValue<0.001?'< 0.001':pValue.toFixed(4))+' ≥ '+alpha+'），当前数据不足以判断优劣，建议增加样本量继续测试。')+
+      '在 α='+alpha+' 下差异具有统计显著性（P '+(pValue<0.001?'< 0.001':'= '+pValue.toFixed(4))+'），'+winner+' 的 CTR 更高'+(lift===null?'；A 组 CTR 为 0，相对提升不适用，只看绝对差值。':'，相对提升 '+Math.abs(lift).toFixed(2)+'%。')+
+      ' 结论仍受独立随机分组、样本代表性和多次查看影响，不能证明因果优劣。':
+      '差异不具有统计显著性（P = '+(pValue<0.001?'< 0.001':pValue.toFixed(4))+' ≥ '+alpha+'），当前数据不足以判断优劣；建议增加样本或延长测试，不要按单次波动停投。')+
     '<br><br>'+
-    '<strong>建议样本量检查：</strong><br>'+
-    '当前每组曝光量：A='+impA.toLocaleString('zh-CN')+'，B='+impB.toLocaleString('zh-CN')+'。'+
-    (impA<5000||impB<5000?'样本量偏少，建议每组至少 5000 次曝光以保证统计效力。':'样本量充足，检验结果可信。')+
+    '<strong>样本量说明：</strong><br>'+
+    '当前每组曝光量：A='+impA.toLocaleString('zh-CN')+'，B='+impB.toLocaleString('zh-CN')+'。固定“每组 5000 曝光即足够”没有依据；功效取决于基准 CTR、要检测的差异、α、分组比例和独立观察。'+
+    (planN===null?'<br>基准 CTR 为 0 或两组 CTR 相同，无法给出可检测差异的样本量估算。':'<br>若以当前两组 CTR 作为基准与目标、80% 功效、双侧 α='+alpha+' 近似估算，每组约需 '+planN.toLocaleString('zh-CN')+' 次曝光（正态近似，未计多重比较与重复查看）。')+
+    '<br>请保证访客独立随机分组、每组点击为真实独立事件；多次中途查看或分段停止会改变实际误报率。'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){
@@ -315,7 +325,7 @@ calc();
     </a>
     <a href="color-convert.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>
-      <span class="rt-info"><span class="rt-name">色彩转换</span><span class="rt-desc">色彩空间转换工具，支持 RGB/HEX/CMYK/HSL 互转并参考专色，辅助广告与平面设计中的色彩…</span></span>
+      <span class="rt-info"><span class="rt-name">色彩转换</span><span class="rt-desc">RGB/HEX 颜色输入，换算 CMYK、HSL、Lab 参考值，并提供 Pantone 近似色块示…</span></span>
     </a>
     <a href="convert-27.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>
