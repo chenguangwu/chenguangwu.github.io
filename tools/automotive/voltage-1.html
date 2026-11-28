@@ -227,14 +227,19 @@ function removeLoad(idx){
   calc();
 }
 function calc(){
+  lastResult='';
   var altEl=document.getElementById('altCurrent'),volEl=document.getElementById('voltage'),chgEl=document.getElementById('chargeCurrent');
   var altCurrent=parseFloat(altEl.value)||0;
   var voltageRaw=String(volEl.value||'').trim();
   var voltage=parseFloat(voltageRaw);
-  var chargeCurrent=parseFloat(chgEl.value)||0;
+  var chargeRaw=String(chgEl.value||'').trim();
+  var chargeCurrent=parseFloat(chargeRaw);
   if(voltageRaw===''||!Number.isFinite(voltage)||voltage<=0){
     setInvalid(volEl,true);renderLoadList();var __v1V=document.getElementById('res');if(__v1V)__v1V.innerHTML='<div class="safe-sub">系统电压缺失或无效，用电器功率表暂不显示瓦数，也不生成总功率与负载结论。</div>';return;
   }else{setInvalid(volEl,false);}
+  if(chargeRaw===''||!Number.isFinite(chargeCurrent)||chargeCurrent<0){
+    setInvalid(chgEl,true);renderLoadList();var __v1C=document.getElementById('res');if(__v1C)__v1C.innerHTML='<div class="safe-sub">电池充电电流缺失或为负值；缺失不能按 0 A 计算，负电流会虚增余量。请填写 0 或正数后再评估。</div>';return;
+  }else{setInvalid(chgEl,false);}
   renderLoadList();
   if(isNaN(altCurrent)||altCurrent<=0){setInvalid(altEl,true);var __v1R=document.getElementById('res');if(__v1R)__v1R.innerHTML='';ToolBox.showToast('请输入有效的发电机额定电流（须 > 0）','error');return;}else{setInvalid(altEl,false);}
   var loadCurrent=loads.reduce(function(s,l){return s+l.current;},0);
@@ -289,7 +294,7 @@ function saveHistory(altCurrent,voltage,chargeCurrent,loadCurrent,loadRate,balan
   try{
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
     var now=new Date();
-    list.unshift({altCurrent:altCurrent,voltage:voltage,chargeCurrent:chargeCurrent,loadCurrent:loadCurrent.toFixed(1),loadRate:loadRate.toFixed(0),status:balanceText,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit'})});
+    list.unshift({altCurrent:altCurrent,voltage:voltage,chargeCurrent:chargeCurrent,loadCurrent:loadCurrent.toFixed(1),loadRate:loadRate.toFixed(0),status:balanceText,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit'}),loads:loads.map(function(l){return {name:l.name,current:l.current};})});
     if(list.length>8)list=list.slice(0,8);
     localStorage.setItem(historyKey(),JSON.stringify(list));
     renderHistory();
@@ -318,8 +323,16 @@ function restoreHistory(idx){
     document.getElementById('altCurrent').value=h.altCurrent;
     document.getElementById('voltage').value=h.voltage;
     document.getElementById('chargeCurrent').value=h.chargeCurrent;
-    calc();
-    ToolBox.showToast(i18nText('toast.history_restored'),'info');
+    if(Array.isArray(h.loads)){
+      loads=h.loads.map(function(l){return {name:String(l.name||'用电器'),current:Number(l.current)||0};});
+      renderLoadList();
+      calc();
+      ToolBox.showToast(i18nText('toast.history_restored'),'info');
+    }else{
+      lastResult='';
+      document.getElementById('res').innerHTML='<div class="safe-sub">该历史记录为旧版本，未保存用电器明细，无法完整恢复原负载；已恢复额定电流、电压与充电电流，请核对用电器列表后重新计算。</div>';
+      ToolBox.showToast('旧记录缺少用电器明细，未完整恢复','warning');
+    }
   }catch(e){}
 }
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText('toast.history_cleared'),'info');}catch(e){}}

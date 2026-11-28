@@ -192,7 +192,7 @@ input,select{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius
 <div class="related-tools">
 <a href="fuel-cost-calculator.html" class="related-tool-card"><span class="rt-icon">🧮</span><span class="rt-info"><span class="rt-name" data-zh="油费计算器">Fuel Cost Calculator</span><span class="rt-desc" data-zh="按里程、油耗与油价计算油费。">Estimate fuel cost from distance, consumption and petrol price.</span></span></a>
 <a href="fuel-economy.html" class="related-tool-card"><span class="rt-icon">🧮</span><span class="rt-info"><span class="rt-name" data-zh="油耗换算与百公里油耗">Fuel Economy Converter</span><span class="rt-desc" data-zh="在 L/100km、mpg 与 km/L 之间换算油耗。">Convert fuel economy between L/100km, mpg and km/L.</span></span></a>
-<a href="estimate-distance-1.html" class="related-tool-card"><span class="rt-icon">📏</span><span class="rt-info"><span class="rt-name" data-zh="续航里程估算">Driving Range Estimator</span><span class="rt-desc" data-zh="按电池容量、电耗与 SOC 估算可行驶里程。">Estimate driving range from battery capacity, consumption and SOC.</span></span></a>
+<a href="estimate-distance-1.html" class="related-tool-card"><span class="rt-icon">📏</span><span class="rt-info"><span class="rt-name" data-zh="制动距离估算">Braking Distance Estimator</span><span class="rt-desc" data-zh="按车速、路面附着与反应时间估算制动距离与总停车距离。">Estimate braking and total stopping distance from speed, road grip and reaction time.</span></span></a>
 </div></div>
 
 <div class="card"><h2 data-zh="📚 深度解析：充电费用为什么不能只看电池容量">📚 Deep Dive: Why Battery Capacity Alone Is Not Enough</h2>
@@ -218,11 +218,26 @@ function clearChart(){const c=document.getElementById('costChart');if(c&&c.getCo
 function placeholder(msg){const el=document.getElementById('result');if(el)el.innerHTML='<p style="color:var(--text-muted);">'+msg+'</p>';clearChart();}
 function calcTool(){
   const en=isEN();
-  const need=['battery','socStart','socEnd','eff','rate','charger','consumption','fuelPrice','fuelUse'];
-  if(need.some(id=>raw(id)==='')){placeholder(en?'Fill in battery capacity, SOC window, efficiency, tariff, charger power, consumption and petrol comparison values.':'请填写电池容量、SOC 区间、充电效率、电价、充电功率、百公里电耗与油费对比参数。');return;}
-  const battery=num('battery'),socStart=num('socStart'),socEnd=num('socEnd'),eff=num('eff'),rate=num('rate'),charger=num('charger'),cons=num('consumption'),fp=num('fuelPrice'),fu=num('fuelUse');
+  const need=['battery','socStart','socEnd','eff','rate','charger','consumption'];
+  const missing=need.filter(id=>raw(id)==='');
+  if(missing.length){placeholder(en?'Fill in battery capacity, SOC window, efficiency, tariff, charger power and consumption; petrol comparison is optional.':'请填写电池容量、SOC 区间、充电效率、电价、充电功率与百公里电耗；燃油车油价与油耗为可选项。');return;}
+  const battery=num('battery'),socStart=num('socStart'),socEnd=num('socEnd'),eff=num('eff'),rate=num('rate'),charger=num('charger'),cons=num('consumption');
   const annualRaw=raw('annualKm'); const annualKnown=annualRaw!==''; const annual=annualKnown?num('annualKm'):0;
-  if(!(battery>0)||!(socStart>=0&&socStart<=100)||!(socEnd>socStart&&socEnd<=100)||!(eff>0&&eff<=100)||!(rate>=0)||!(charger>0)||!(cons>0)||!(fp>=0)||!(fu>=0)||!(annual>=0)){placeholder(en?'Battery must be >0; SOC must be 0–100% with target above start; efficiency 1–100%; tariff, petrol price and annual distance cannot be negative; charger power and consumption must be >0.':'电池容量须大于 0；SOC 须在 0–100% 且目标高于起始；效率须在 1–100%；电价、油价与年里程不能为负；充电功率与百公里电耗须大于 0。');return;}
+  const coreBad=[];
+  if(!(battery>0)) coreBad.push(en?'battery capacity > 0':'电池容量 > 0');
+  if(!(socStart>=0&&socStart<=100)) coreBad.push(en?'start SOC 0–100%':'起始 SOC 0–100%');
+  if(!(socEnd>socStart&&socEnd<=100)) coreBad.push(en?'target SOC above start and ≤100%':'目标 SOC 高于起始且 ≤100%');
+  if(!(eff>0&&eff<=100)) coreBad.push(en?'charging efficiency 1–100%':'充电效率 1–100%');
+  if(!(rate>=0)) coreBad.push(en?'tariff ≥ 0':'电价 ≥ 0');
+  if(!(charger>0)) coreBad.push(en?'charger power > 0':'充电功率 > 0');
+  if(!(cons>0)) coreBad.push(en?'consumption > 0':'百公里电耗 > 0');
+  if(!(annual>=0)) coreBad.push(en?'annual distance ≥ 0':'年里程 ≥ 0');
+  if(coreBad.length){placeholder((en?'Fix: ':'请修正：')+coreBad.join(en?'; ':'；')+(en?'. Charging results need these values.':'。充电结果依赖这些参数。'));return;}
+  const fuelPriceRaw=raw('fuelPrice'),fuelUseRaw=raw('fuelUse');
+  const fuelMissing=fuelPriceRaw===''||fuelUseRaw==='';
+  const fuelInvalid=fuelPriceRaw!==''&&!(num('fuelPrice')>=0)||fuelUseRaw!==''&&!(num('fuelUse')>=0);
+  const fuelOk=!fuelMissing&&!fuelInvalid;
+  const fp=fuelOk?num('fuelPrice'):NaN,fu=fuelOk?num('fuelUse'):NaN;
   const batteryEnergy=battery*(socEnd-socStart)/100;
   const gridEnergy=batteryEnergy/(eff/100);
   const cost=gridEnergy*rate;
@@ -232,11 +247,11 @@ function calcTool(){
   const range=batteryEnergy/cons*100;
   const costKm=range>0?cost/range:0;
   const cost100=costKm*100;
-  const fuel100=fp*fu;
-  const save100=fuel100-cost100;
+  const fuel100=fuelOk?fp*fu:NaN;
+  const save100=fuelOk?fuel100-cost100:NaN;
   const annualCost=annual/100*cost100;
-  const annualFuel=annual/100*fuel100;
-  const annualSave=annualFuel-annualCost;
+  const annualFuel=fuelOk?annual/100*fuel100:NaN;
+  const annualSave=fuelOk?annualFuel-annualCost:NaN;
   const rows=[
     [batteryEnergy.toFixed(2)+' kWh',en?'Energy into battery':'电池侧电量'],
     [gridEnergy.toFixed(2)+' kWh',en?'Grid energy':'电网取电'],
@@ -244,13 +259,17 @@ function calcTool(){
     [hours.toFixed(2)+' h',(en?'Charging time (est., ':'充电时间（约，')+(powerSide==='battery'?(en?'battery-side power':'电池侧功率'):(en?'grid-side power':'电网侧功率'))+')'],
     [range.toFixed(0)+' km',en?'Added range':'增加续航'],
     ['¥'+costKm.toFixed(3)+'/km',en?'Cost per km':'每公里电费'],
-    ['¥'+cost100.toFixed(2),en?'EV cost per 100 km':'电动车百公里电费'],
-    ['¥'+fuel100.toFixed(2),en?'Petrol cost per 100 km':'燃油车百公里油费'],
-    ['¥'+save100.toFixed(2),en?'Saving per 100 km':'每百公里节省'],
-    [annualKnown?'¥'+annualSave.toFixed(0):'—',annualKnown?(en?'Annual saving at '+annual.toLocaleString()+' km':'年行驶 '+annual.toLocaleString()+' km 节省'):(en?'Annual saving (optional)':'年行驶节省（可选，填 0 则显示 ¥0）')]
+    ['¥'+cost100.toFixed(2),en?'EV cost per 100 km':'电动车百公里电费']
   ];
-  const el=document.getElementById('result');if(el)el.innerHTML=dataGrid(rows)+'<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+(en?'Charging time is a constant-power estimate; annual figures exclude maintenance, insurance and depreciation.':'充电时间按所选口径的恒功率估算；公共快充实际功率随 SOC、温度与车辆限流变化，年度对比不含保养、保险与折旧。')+'</p>';
-  drawChart(cost100,fuel100,en);saveInputs();
+  if(fuelOk){
+    rows.push(['¥'+fuel100.toFixed(2),en?'Petrol cost per 100 km':'燃油车百公里油费']);
+    rows.push(['¥'+save100.toFixed(2),en?'Saving per 100 km':'每百公里节省']);
+    if(annualKnown)rows.push(['¥'+annualSave.toFixed(0),(en?'Annual saving at ':'年行驶 ')+annual.toLocaleString()+(en?' km':' km 节省')]);
+  }
+  const fuelNote=!fuelOk?('<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+(fuelInvalid?(en?'Petrol price and consumption must be ≥0; comparison hidden.':'油价与油耗须为非负数，已隐藏燃油对比。'):(en?'Petrol comparison is optional: fill petrol price and consumption to show savings.':'燃油对比为可选项：填写油价与百公里油耗后显示油费与节省。'))+'</p>'):'';
+  const el=document.getElementById('result');if(el)el.innerHTML=dataGrid(rows)+'<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+(en?'Charging time is a constant-power estimate; annual figures exclude maintenance, insurance and depreciation.':'充电时间按所选口径的恒功率估算；公共快充实际功率随 SOC、温度与车辆限流变化，年度对比不含保养、保险与折旧。')+'</p>'+fuelNote;
+  if(fuelOk)drawChart(cost100,fuel100,en);else clearChart();
+  saveInputs();
 }
 function applyPreset(){const vals={battery:'60',socStart:'20',socEnd:'80',eff:'90',rate:'0.6',charger:'7',consumption:'15',fuelPrice:'8',fuelUse:'8',annualKm:'15000'};for(const k in vals){const e=document.getElementById(k);if(e)e.value=vals[k];}calcTool();}
 function resetForm(){applyPreset();}

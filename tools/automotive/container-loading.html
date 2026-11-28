@@ -321,14 +321,28 @@ function str(id){return document.getElementById(id).value;}
 function calc(){
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
-  var pl=val('pl'),pw=val('pw'),ph=val('ph'),qty=val('qty'),wt=val('wt');
-  var loss=val('loss'),mode=str('mode');
-  var mp=str('ct').split('|');
-  var vol0=parseFloat(mp[0]), maxW=parseFloat(mp[1]), ctName=mp[2];
+  var raw={};
+  ['pl','pw','ph','qty','wt','loss','ct','mode'].forEach(function(id){raw[id]=String((document.getElementById(id)||{}).value||'').trim();});
+  var pl=parseFloat(raw.pl),pw=parseFloat(raw.pw),ph=parseFloat(raw.ph),qty=parseFloat(raw.qty),wt=parseFloat(raw.wt);
+  var loss=parseFloat(raw.loss),mode=raw.mode;
+  var mp=raw.ct.split('|');
+  var vol0=parseFloat(mp[0]), maxW=parseFloat(mp[1]), ctName=mp[2]||'';
+  var bad=[];
+  if(raw.pl===''||!Number.isFinite(pl)||pl<=0) bad.push('单件长（>0）');
+  if(raw.pw===''||!Number.isFinite(pw)||pw<=0) bad.push('单件宽（>0）');
+  if(raw.ph===''||!Number.isFinite(ph)||ph<=0) bad.push('单件高（>0）');
+  if(raw.qty===''||!Number.isFinite(qty)||qty<=0||Math.floor(qty)!==qty) bad.push('货物件数（正整数）');
+  if(raw.wt===''||!Number.isFinite(wt)||wt<0) bad.push('单件重量（≥0）');
+  if(raw.loss===''||!Number.isFinite(loss)||loss<0||loss>50) bad.push('亏舱预留（0–50%，不能空值或超限）');
+  if(!(vol0>0)||!(maxW>0)||!ctName) bad.push('有效柜型');
+  if(bad.length){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请修正：'+bad.join('；')+'。数据不足或超出范围时不生成箱数、装载率与配载建议。</div>';
+    G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
 
   var unit=pl*pw*ph;
   var total=unit*qty;
-  var eff=vol0*(1-Math.min(loss,50)/100);
+  var eff=vol0*(1-loss/100);
   var byVol=eff>0?Math.ceil(total/eff):0;
   var totalW=wt*qty;
   var byWt=maxW>0?Math.ceil(totalW/maxW):0;
@@ -354,7 +368,7 @@ function calc(){
   var rows='';
   var types=[['20 尺标准柜',33.2,22000],['40 尺标准柜',67.0,26000],['40 尺高柜',67.7,26000]];
   for(var i=0;i<types.length;i++){
-    var t=types[i], e=t[1]*(1-Math.min(loss,50)/100);
+    var t=types[i], e=t[1]*(1-loss/100);
     var bv=e>0?Math.ceil(total/e):0, bw=Math.ceil(totalW/t[2]);
     rows+='<tr><td style="padding:5px 8px;">'+t[0]+'</td>'
       +'<td style="padding:5px 8px;">'+bv+'</td>'
@@ -362,7 +376,7 @@ function calc(){
       +'<td style="padding:5px 8px;">'+((mode==='both')?Math.max(bv,bw):bv)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(total/(((mode==='both')?Math.max(bv,bw):bv)*e)*100,1)+' %</td></tr>';
   }
-  const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">单件体积 = 长 × 宽 × 高；货总体积 = 单件体积 × 件数；有效装载容积 = 箱体容积 × (1 − 亏箱率%)</div>'
+  const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">单件体积 = 长 × 宽 × 高；货总体积 = 单件体积 × 件数；有效装载容积 = 箱体容积 × (1 − 亏舱率%)</div>'
     +'<div class="formula-line">单件体积 = 长 × 宽 × 高；总体积 = 单件体积 × 件数</div>'
     +'<div class="formula-line">体积所需箱数 = ⌈总体积 ÷ (标称内积 × (1 − 亏舱率))⌉</div>'
     +'<div class="formula-line">重量所需箱数 = ⌈总重量 ÷ 单柜限重⌉</div>'
