@@ -154,7 +154,7 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#7c3aed;">
     <h2 data-zh="💰 停车费用计算器（汽车）">Parking Fee Calculator ( Car ) - Parking Fee Calculator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按首时段、后续计费单位与单日封顶规则计算停车费，支持免费时长与跨天停放，辅助出行成本预算。">Calculate parking fees by first-period rate, subsequent billing units, and daily cap, with free duration and overnight parking support, for travel cost budgeting.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按首时段、后续计费单位与单日封顶规则逐段计算停车费，支持免费时长与跨天停放；金额按分显示，分段明细与总额一致。">Calculate parking fees by first-period rate, subsequent billing units, and daily cap, with free duration and overnight parking support, for travel cost budgeting.</p>
     <div class="input-row">
       <div><div data-tb="preset" data-tb-presets='[{"label":"首时段时长(分钟)60·首时段费用(元)10·后续计费单位…","labelEn":"firstMin=60 · firstFee=10 · unitMin=30 …","values":{"firstMin":"60","firstFee":"10","unitMin":"30","unitFee":"5","parkMin":"180","cap":"60","freeMin":"0"}}]'></div>
 <label for="firstMin">首时段时长 (分钟)</label><input type="number" id="firstMin" value="60" oninput="calc()" min="1" step="1" placeholder="如 60"></div>
@@ -307,6 +307,7 @@
 function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFloat(n.toFixed(d)).toString();}
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
+function money(n){return (Number.isFinite(Number(n))?Number(n):0).toFixed(2);}
 function calc(){
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
@@ -321,42 +322,53 @@ function calc(){
     R.innerHTML='<div class="safe-sub">请输入有效的时长与费率</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var freeMode=str('freeMode')||'deduct';
-  var pay=0, remaining=parkMin, freeLeft=freeMin;
-  var total=0, units=0, oneDay=0, cappedDay=0, cappedNow=false, segments=0, lastSegFee=0;
-  while(remaining>0){
-    var span=Math.min(remaining,1440), firstSeg=(segments===0), bill=0, deduction=0;
-    if(freeMode==='full'){
-      if(firstSeg && remaining<=freeMin){ bill=0; }
-      else { bill=span; }
-    } else {
-      deduction=Math.min(span,freeLeft);
-      bill=span-deduction; freeLeft-=deduction;
+  var total=0, units=0, oneDay=0, cappedDay=0, cappedNow=false, segments=0;
+  var segData=[], sumFirst=0, sumExtra=0, sumDiscount=0, paidMin=0;
+  // PARKCLR：超时全额口径下，整次停放仍在免费期内必须全免，不能只免首段
+  if(freeMode==='full'&&parkMin<=freeMin){
+    segments=0;
+  } else {
+    var pay=0, remaining=parkMin, freeLeft=freeMin;
+    while(remaining>0){
+      var span=Math.min(remaining,1440), firstSeg=(segments===0), bill=0, deduction=0;
+      if(freeMode==='full'){ bill=span; }
+      else { deduction=Math.min(span,freeLeft); bill=span-deduction; freeLeft-=deduction; }
+      pay+=bill; remaining-=span; segments++;
+      var extra=bill>0?Math.ceil(Math.max(0,bill-firstMin)/unitMin):0;
+      var fee=bill>0?firstFee+extra*unitFee:0;
+      var limited=cap>0?Math.min(fee,cap):fee;
+      total+=limited;units+=extra;oneDay+=fee;cappedNow=cappedNow||limited<fee;paidMin+=bill;
+      sumFirst+=bill>0?firstFee:0;sumExtra+=extra*unitFee;sumDiscount+=fee-limited;
+      segData.push({no:segments,span:span,bill:bill,extra:extra,fee:fee,limited:limited});
     }
-    pay+=bill; remaining-=span; segments++;
-    var extra=bill>0?Math.ceil(Math.max(0,bill-firstMin)/unitMin):0;
-    var fee=bill>0?firstFee+extra*unitFee:0;
-    var limited=cap>0?Math.min(fee,cap):fee;
-    total+=limited;units+=extra;oneDay+=fee;cappedNow=cappedNow||limited<fee;lastSegFee=fee;
   }
   cappedDay=total;
-  const __g5='<div class="safe-val">应付 '+fmtLocal(total,1)+' 元</div><div class="safe-sub">按入场起 24 小时分段：'+segments+' 段'+(cappedNow?'（含封顶）':'')+'</div>';R.innerHTML=__g5;
-  const __g6='<div class="dist-card"><div class="v">'+fmtLocal(total,1)+'</div><div class="l">应付总额 (元)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(cappedDay,1)+'</div><div class="l">分段合计 (元)</div></div>'+
+  const __g5='<div class="safe-val">应付 '+money(total)+' 元</div><div class="safe-sub">'+(segments?('按入场起 24 小时分段：'+segments+' 段'+(cappedNow?'（含封顶）':'')):'整次停放仍在免费期内，应付 0 元')+'</div>';R.innerHTML=__g5;
+  const __g6='<div class="dist-card"><div class="v">'+money(total)+'</div><div class="l">应付总额 (元)</div></div>'+
+    '<div class="dist-card"><div class="v">'+money(cappedDay)+'</div><div class="l">分段合计 (元)</div></div>'+
     '<div class="dist-card"><div class="v">'+units+'</div><div class="l">后续计费单位数</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(pay,0)+'</div><div class="l">计费时长 (分钟)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(firstFee,1)+'</div><div class="l">首段费用 (元)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(units*unitFee,1)+'</div><div class="l">后续费用 (元)</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+    '<div class="dist-card"><div class="v">'+fmtLocal(paidMin,0)+'</div><div class="l">计费时长 (分钟)</div></div>'+
+    '<div class="dist-card"><div class="v">'+money(sumFirst)+'</div><div class="l">首段费用合计 (元)</div></div>'+
+    '<div class="dist-card"><div class="v">'+money(sumExtra)+'</div><div class="l">后续费用合计 (元)</div></div>'+
+    '<div class="dist-card"><div class="v">'+money(sumDiscount)+'</div><div class="l">封顶减免 (元)</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  var segRows='';
+  for(var j=0;j<segData.length;j++){var q=segData[j];segRows+='<tr><td style="padding:5px 8px;">'+q.no+'</td><td style="padding:5px 8px;">'+fmtLocal(q.span,0)+'</td><td style="padding:5px 8px;">'+fmtLocal(q.bill,0)+'</td><td style="padding:5px 8px;">'+q.extra+'</td><td style="padding:5px 8px;">'+money(q.fee)+'</td><td style="padding:5px 8px;">'+money(q.limited)+'</td></tr>';}
+  if(!segRows)segRows='<tr><td colspan="6" style="padding:8px;">整次停放未超出免费时长，各段费用均为 0。</td></tr>';
   const __g7='<div class="fb-title">分段计费规则</div>'+
-    '<div class="fb-row">按入场起每 24 小时分段；免费时长口径：'+(freeMode==='full'?'超时后从入场起全额计费':'从免费结束起抵扣')+'</div>'+
+    '<div class="fb-row">按入场起每 24 小时分段；免费时长口径：'+(freeMode==='full'?'超时后从入场起全额计费（整次仍在免费期内则全免）':'从免费结束起抵扣')+'</div>'+
     '<div class="fb-row">若计费时长 ≤ 首时段：费用 = 首时段费用</div>'+
     '<div class="fb-row">否则：费用 = 首时段费用 + 进一法（(计费时长 − 首时段) ÷ 单位时长）× 单位单价</div>'+
-    '<div class="fb-row">单日费用 = min(分段费用, 单日封顶)</div>'+
-    '<div class="fb-row">总额 = 各 24 小时分段费用之和（不足 24 小时按实际时长）</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+    '<div class="fb-row">'+(cap>0?'单日费用 = min(分段费用, '+money(cap)+' 元封顶)':'单日封顶为 0：不封顶，分段费用直接累加')+'</div>'+
+    '<div class="fb-row">总额 = 各 24 小时分段实付之和；金额按分保留两位小数</div>'+
+    '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
+    +'<tr><th style="text-align:left;padding:5px 8px;">段</th><th style="text-align:left;padding:5px 8px;">时长(min)</th><th style="text-align:left;padding:5px 8px;">计费(min)</th><th style="text-align:left;padding:5px 8px;">后续单位</th><th style="text-align:left;padding:5px 8px;">分段费用(元)</th><th style="text-align:left;padding:5px 8px;">实付(元)</th></tr>'
+    +segRows+'</table>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+
   var ad='';
-  if(cappedNow){ ad='<div class="tip-success">✅ 分段累计已达 '+fmtLocal(oneDay,1)+' 元，部分分段已按每 24 小时封顶计算。</div>'; }
-  else if(cap>0&&lastSegFee>cap*0.8){ ad='<div class="tip-info">ℹ️ 本计费段费用 '+fmtLocal(lastSegFee,1)+' 元，距离本段封顶仅差 '+fmtLocal(cap-lastSegFee,1)+' 元；再停不久本段即触发封顶。</div>'; }
+  if(cappedNow){ ad='<div class="tip-success">✅ 未封顶分段合计 '+money(oneDay)+' 元，封顶后应付 '+money(total)+' 元，减免 '+money(sumDiscount)+' 元。</div>'; }
+  else if(cap>0&&segData.length&&segData[segData.length-1].fee>cap*0.8){ var lastfee=segData[segData.length-1].fee; ad='<div class="tip-info">ℹ️ 本计费段费用 '+money(lastfee)+' 元，距离本段封顶仅差 '+money(cap-lastfee)+' 元；再停不久本段即触发封顶。</div>'; }
   else{ ad='<div class="tip-info">ℹ️ 未触发封顶，按分段规则正常计费。</div>'; }
-  if(parkMin>0){ ad+='<div class="tip-info">ℹ️ 折合小时均价约 '+fmtLocal(total/(parkMin/60),1)+' 元/小时。</div>'; }
+  if(parkMin>0){ ad+='<div class="tip-info">ℹ️ 折合小时均价约 '+money(total/(parkMin/60))+' 元/小时。</div>'; }
   const __g8=ad;A.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
 }
 calc();

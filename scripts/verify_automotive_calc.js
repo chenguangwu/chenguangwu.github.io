@@ -470,9 +470,9 @@ const CASES = [
   ],
   "ref": "独立复算：建议里程 7500 km（半合成 × 城市 1.0）⇒ 下次 = 上次 12,000 + 37,500? 页面按当前里程 42,000 外推得 49,500。⚠ 原 expect '22500' 为年里程输入回显（零判别力）。首版改锚「37500」经判别器实测为逃生（默认态亦为 37,500），故改用 cur=42,000 的 49,500 ⇒ 默认态不含该串。"
 },
-{ slug: "automotive/parking-fee-calculator", inputs: { firstMin:"60", firstFee:"10", unitMin:"30", unitFee:"5", parkMin:"30", cap:"50", freeMin:"30" }, expect:["应付 0 元"], ref:"免费边界 30 分钟不收费。" },
-{ slug: "automotive/parking-fee-calculator", inputs: { firstMin:"60", firstFee:"10", unitMin:"30", unitFee:"5", parkMin:"31", cap:"50", freeMin:"30" }, expect:["应付 10 元"], ref:"超免费时间 1 分钟按剩余时间收首段费。" },
-{ slug: "automotive/parking-fee-calculator", inputs: { firstMin:"60", firstFee:"10", unitMin:"30", unitFee:"5", parkMin:"1500", cap:"50", freeMin:"30" }, expect:["应付 60 元"], ref:"1500 分钟按 1440 和 60 分段，首段封顶 50，次段 10。" },
+{ slug: "automotive/parking-fee-calculator", inputs: { firstMin:"60", firstFee:"10", unitMin:"30", unitFee:"5", parkMin:"30", cap:"50", freeMin:"30" }, expect:["应付 0.00 元"], ref:"免费边界 30 分钟不收费。" },
+{ slug: "automotive/parking-fee-calculator", inputs: { firstMin:"60", firstFee:"10", unitMin:"30", unitFee:"5", parkMin:"31", cap:"50", freeMin:"30" }, expect:["应付 10.00 元"], ref:"超免费时间 1 分钟按剩余时间收首段费。" },
+{ slug: "automotive/parking-fee-calculator", inputs: { firstMin:"60", firstFee:"10", unitMin:"30", unitFee:"5", parkMin:"1500", cap:"50", freeMin:"30" }, expect:["应付 60.00 元"], ref:"1500 分钟按 1440 和 60 分段，首段封顶 50，次段 10。" },
 {
   "slug": "automotive/parking-fee-calculator",
   "inputs": {
@@ -485,7 +485,7 @@ const CASES = [
     "freeMin": "0"
   },
   "expect": [
-    "8.3"
+    "应付 25.00 元"
   ],
   "ref": "auto-restore"
 },
@@ -795,7 +795,7 @@ const CASES = [
       "freeMin": "0"
     },
     "expect": [
-      "应付 45 元"
+      "应付 45.00 元"
     ],
     "ref": "计费时长 120 − 免费 0 = 120 分钟；首段 15 分钟收 10 元，剩余 105 分钟 ÷ 15 = 7 单位 × 5 元 = 35 元；合计 45 元（未触封顶 50）。页面输出 '应付 45 元'。默认态参数组合不产生 45 元。"
   },
@@ -988,9 +988,9 @@ const CASES = [
 { slug:"automotive/lux-1", inputs:{lm:"",pw:"",d:"",ang:"",eff:"30",lm2:"",type:"50|近光",dist:"1"}, expect:["请填写光通量、功率、照射距离与光束角"], ref:"光通量/光束角缺失时不得判「明显不足」（LUXCLR）" },
 { slug:"automotive/recommender-6", inputs:{veh:"2.3|2.3",load:"0|0",season:"0",amb:"",p1:"",p2:"",ref:"25",alm:"0"}, expect:["请填写环境温度与前后轮实测胎压"], ref:"实测胎压缺失时不得给「推荐 2.3 bar」结论（REC6CLR）" },
 { slug:"automotive/cycle-belt", inputs:{modelSel:"vw_ea888",curKm:"",lastKm:"",yearKm:"15000"}, expect:["请填写当前里程与上次更换里程"], ref:"里程缺失时不得输出建议间隔结论（BELTCLR）" },
-{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"100",cap:"0",freeMin:"30",freeMode:"deduct"}, expect:["应付 15 元"], ref:"第1063批 N239：免费 30 分钟按抵扣口径，计费 70 分钟 → 10 + ⌈10/30⌉×5 = 15；默认 freeMin=0/parkMin=180 为 30 元，锚不命中。" },
-{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"100",cap:"0",freeMin:"30",freeMode:"full"}, expect:["应付 20 元"], ref:"第1063批 N239：超时全额口径下 100 分钟从入场起算 → 10 + ⌈40/30⌉×5 = 20；抵扣口径为 15，默认态为 30，锚唯一。" },
-{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"4320",cap:"0",freeMin:"0",freeMode:"deduct"}, expect:["应付 720 元"], ref:"第1063批 N238：连续停 4320 分钟（3×24h）按 3 段各 240 元累加 = 720；旧实现若把单日费再乘以天数或按 0 天截断会偏离，默认 180 分钟为 30 元，锚不命中。" },
+{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"100",cap:"0",freeMin:"30",freeMode:"deduct"}, expect:["应付 15.00 元"], ref:"第1063批 N239：免费 30 分钟按抵扣口径，计费 70 分钟 → 10 + ⌈10/30⌉×5 = 15；默认 freeMin=0/parkMin=180 为 30 元，锚不命中。" },
+{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"100",cap:"0",freeMin:"30",freeMode:"full"}, expect:["应付 20.00 元"], ref:"第1063批 N239：超时全额口径下 100 分钟从入场起算 → 10 + ⌈40/30⌉×5 = 20；抵扣口径为 15，默认态为 30，锚唯一。" },
+{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"4320",cap:"0",freeMin:"0",freeMode:"deduct"}, expect:["应付 720.00 元"], ref:"第1063批 N238：连续停 4320 分钟（3×24h）按 3 段各 240 元累加 = 720；旧实现若把单日费再乘以天数或按 0 天截断会偏离，默认 180 分钟为 30 元，锚不命中。" },
 { slug:"automotive/voltage-2", inputs:{volt:"12",vreg:"15.5",cutin:"700",rpm:"2500",vbat:"12.4",rloop:"0.08",load:"10",len:"5",area:"2.5",mat:"0.0175"}, expect:["末端电压 14.8 V"], ref:"第1063批 N243：供电端取 max(发电 15.5, 电池 12.4)=15.5，压降 0.70 ⇒ 末端 14.8；若仍用标称 12 V 会得 11.3，默认 vreg=14.4 得 13.7，锚唯一。" },
 {
   slug: "automotive/tire-wear",
@@ -1030,7 +1030,14 @@ const CASES = [
   clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/automotive/drive.html','utf8');var m=src.match(/meta name=\"description\" content=\"([^\"]*)\"/);document.getElementById('result').innerHTML='DRIVEMETA '+((m&&m[1].split('输入单档').length-1===1&&m[1].indexOf('输入各档')<0)?'OK':'BAD');"],
   expect: ["DRIVEMETA OK"],
   ref: "第883批：变速器齿比 meta 先写输入输出，又追加一遍「输入各档…算各档车速」；现深挖首场景改为选型对比，摘要只保留一次输入描述。"
-}
+},
+{ slug:"automotive/maintenance-schedule", inputs:{km:"45000",kmM:"1200",sdate:"2026-01-01",mon:"8",veh:"1.0",cond:"1.0",oil:"10000|12",ahead:"1000",lastSvc:"30000"}, expect:["已超 5,000 km","已逾期"], ref:"有记录口径下上次 30000、周期 10000，跨过 40000 后保留最早未完成点，不得滚到 50000；当前 45000 应显示已超 5000 km。" },
+{ slug:"automotive/maintenance-schedule", inputs:{km:"45000",kmM:"1200",sdate:"2026-01-01",mon:"8",veh:"1.0",cond:"1.0",oil:"10000|12",ahead:"1000",lastSvc:""}, expect:["里程最近项目（推算）","推算到期（无记录）"], ref:"无上次保养记录时必须标注推算，不能把当前里程向上取整后的到期直接称正常。" },
+{ slug:"automotive/maintenance-schedule", inputs:{km:"45000",kmM:"1200",sdate:"2027-01-01",mon:"8",veh:"1.0",cond:"1.0",oil:"10000|12",ahead:"1000",lastSvc:""}, expect:["时间维度已暂停","日期无效"], ref:"上次保养日期晚于今天时时间维度暂停并提示，不得截断为 0 月后照常判到期。" },
+{ slug:"automotive/maintenance-schedule", checkIds:["evMode"], inputs:{km:"45000",kmM:"1200",sdate:"2026-01-01",mon:"8",veh:"0.9",cond:"1.0",oil:"10000|12",ahead:"1000",lastSvc:"",evMode:"1"}, expect:["不适用机油与汽油滤芯","空气滤芯"], ref:"纯电模式必须同时排除机油与汽油滤芯，机油卡改为纯电不适用说明。" },
+{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"4320",cap:"0",freeMin:"0",freeMode:"deduct"}, expect:["应付 720.00 元","不封顶，分段费用直接累加"], ref:"不封顶（cap=0）时公式不得写 min(费用, 0)，三段各 240 元累加 720；多段明细与总额一致。" },
+{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"1500",cap:"50",freeMin:"1500",freeMode:"full"}, expect:["整次停放仍在免费期内","未超出免费时长"], ref:"超时全额口径下 1500 分钟整次仍在 1500 分钟免费期内，第二段也不得收费。" },
+{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"0.15",parkMin:"61",cap:"0",freeMin:"0",freeMode:"deduct"}, expect:["应付 10.15 元"], ref:"金额按分保留两位小数，10 + 1×0.15 = 10.15，不得显示 10.2 或 10。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
