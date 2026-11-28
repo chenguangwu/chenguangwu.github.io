@@ -199,9 +199,11 @@ function renderLoadList(){
   var box=document.getElementById('loadList');
   if(loads.length===0){box.innerHTML='<div class="history-empty">暂无用电器</div>';return;}
   var html='<table style="margin-top:4px;"><thead><tr><th>用电器</th><th>电流(A)</th><th>功率(W)</th><th>操作</th></tr></thead><tbody>';
-  var voltage=parseFloat(document.getElementById('voltage').value)||14.4;
+  var voltageRaw=String((document.getElementById('voltage')||{}).value||'').trim();
+  var voltage=parseFloat(voltageRaw);
+  var voltageOk=voltageRaw!==''&&Number.isFinite(voltage)&&voltage>0;
   loads.forEach(function(l,i){
-    html+='<tr><td>'+ToolBox.escHtml(l.name)+'</td><td>'+l.current.toFixed(1)+'</td><td>'+(l.current*voltage).toFixed(0)+'</td><td><button class="btn danger" type="button" style="padding:4px 10px;font-size:12px;" onclick="removeLoad('+i+')">删除</button></td></tr>';
+    html+='<tr><td>'+ToolBox.escHtml(l.name)+'</td><td>'+l.current.toFixed(1)+'</td><td>'+(voltageOk?(l.current*voltage).toFixed(0):'—')+'</td><td><button class="btn danger" type="button" style="padding:4px 10px;font-size:12px;" onclick="removeLoad('+i+')">删除</button></td></tr>';
   });
   html+='</tbody></table>';
   const __g2=html;box.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -227,8 +229,13 @@ function removeLoad(idx){
 function calc(){
   var altEl=document.getElementById('altCurrent'),volEl=document.getElementById('voltage'),chgEl=document.getElementById('chargeCurrent');
   var altCurrent=parseFloat(altEl.value)||0;
-  var voltage=parseFloat(volEl.value)||14.4;
+  var voltageRaw=String(volEl.value||'').trim();
+  var voltage=parseFloat(voltageRaw);
   var chargeCurrent=parseFloat(chgEl.value)||0;
+  if(voltageRaw===''||!Number.isFinite(voltage)||voltage<=0){
+    setInvalid(volEl,true);renderLoadList();var __v1V=document.getElementById('res');if(__v1V)__v1V.innerHTML='<div class="safe-sub">系统电压缺失或无效，用电器功率表暂不显示瓦数，也不生成总功率与负载结论。</div>';return;
+  }else{setInvalid(volEl,false);}
+  renderLoadList();
   if(isNaN(altCurrent)||altCurrent<=0){setInvalid(altEl,true);var __v1R=document.getElementById('res');if(__v1R)__v1R.innerHTML='';ToolBox.showToast('请输入有效的发电机额定电流（须 > 0）','error');return;}else{setInvalid(altEl,false);}
   var loadCurrent=loads.reduce(function(s,l){return s+l.current;},0);
   var totalCurrent=loadCurrent+chargeCurrent;

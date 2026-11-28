@@ -118,8 +118,8 @@
       <div class="formula-eq">区间油耗 = 本次加油量 ÷ (本次里程 − 上次里程) × 100（L/100km）：逐加油区间按里程差折算百公里油耗，区间里程 ≤0 的记录跳过不计入样本。校验：至少 2 条记录才能计算，油耗序列为空时提示检查里程读数。判据：区间油耗为平均、标准差与异常阈值判定的基础样本。</div>
       <div class="formula-eq">区间油费 = 本次加油量 × 油价（元）：按每次加油升数与当时油价逐条计价，总油费 = Σ区间油费。校验：至少 2 条记录才能参与统计。判据：区间油费 ÷ 区间里程即得每公里成本，油价波动直接体现为各区间油费差异。</div>
       <div class="formula-eq">每公里成本 = 区间油费 ÷ 区间里程（元/km），全期口径 = 总油费 ÷ 总里程。校验：区间里程 ≤0 的记录跳过。判据：油价越高或区间油耗越大每公里成本越高，与平均油耗、总油费卡同步联动。</div>
-      <div class="formula-eq">平均油耗 = Σ区间油耗 ÷ 期数（L/100km）：对全部有效区间的百公里油耗取算术平均。校验：至少 2 条记录且油耗序列非空。判据：平均油耗是异常阈值「平均 + 1.5σ」的基准项，另输出油耗范围 min~max 对照。</div>
-      <div class="formula-eq">标准差 σ = √(Σ(区间油耗 − 平均油耗)² ÷ 期数)（总体标准差口径）：衡量各区间油耗对平均值的离散程度。校验：至少 2 条有效记录方可参与统计。判据：σ 越小说明油耗越稳定，σ 直接决定异常阈值的宽窄。</div>
+      <div class="formula-eq">平均油耗 = 总加油量 ÷ 总行驶里程 × 100（L/100km）：按里程加权汇总全部有效区间，不能把各区间油耗直接算术平均。校验：至少 2 条记录且有效里程合计 &gt;0。判据：平均油耗是异常阈值「平均 + 1.5σ」的基准项；区间等权均值仅作辅助，不能替代总体油耗。</div>
+      <div class="formula-eq">标准差 σ = √(Σ(区间油耗 − 总体平均油耗)² ÷ 期数)（总体标准差口径）：衡量各区间油耗对里程加权平均值的离散程度。校验：至少 2 条有效记录方可参与统计。判据：σ 越小说明油耗越稳定，σ 直接决定异常阈值的宽窄。</div>
       <div class="formula-eq">异常阈值 = 平均油耗 + 1.5 × σ，区间油耗超阈值即标红 ⚠️ 判异常。分级：&gt;阈值红色异常、&gt;平均油耗黄色偏高、其余绿色正常；趋势条宽 = 该区间油耗 ÷ 最大区间油耗 × 100%。校验：依赖至少 2 条有效记录。判据：1.5σ 为固定倍数口径，命中异常的区间应结合驾驶工况与路况复核。</div>
       <div class="formula-desc">说明：采用"加满至跳枪 ÷ 区间里程 × 100"实测法最准；按行驶里程升序排序后逐期计算，偏离均值 1.5 倍标准差的期次判定为油耗异常，提示胎压/空滤/氧传感器等隐患。</div>
     </div>
@@ -310,14 +310,16 @@ function calc(){
     return;
   }
 
-  // 统计
-  const avgConsumption=consumptions.reduce((s,c)=>s+c.consumption,0)/consumptions.length;
+  // 统计：总体油耗按总加油量/总里程加权，不能对区间油耗做算术平均
+  const totalCost=consumptions.reduce((s,c)=>s+c.cost,0);
+  const totalDist=consumptions.reduce((s,c)=>s+c.distance,0);
+  const totalLiters=consumptions.reduce((s,c)=>s+c.liters,0);
+  const avgConsumption=totalLiters/totalDist*100;
+  const intervalAvg=consumptions.reduce((s,c)=>s+c.consumption,0)/consumptions.length;
   const stdDev=Math.sqrt(consumptions.reduce((s,c)=>s+Math.pow(c.consumption-avgConsumption,2),0)/consumptions.length);
   const minConsumption=Math.min(...consumptions.map(c=>c.consumption));
   const maxConsumption=Math.max(...consumptions.map(c=>c.consumption));
-  const totalCost=consumptions.reduce((s,c)=>s+c.cost,0);
-  const totalDist=consumptions.reduce((s,c)=>s+c.distance,0);
-  const avgPrice=consumptions.reduce((s,c)=>s+c.cost,0)/consumptions.reduce((s,c)=>s+c.liters,0);
+  const avgPrice=totalCost/totalLiters;
 
   // 异常检测：至少 5 期有效区间才启用；样本不足时只展示计算值
   const sampleCount=consumptions.length;
@@ -326,7 +328,7 @@ function calc(){
   const anomalies=detectEnabled?consumptions.filter(c=>c.consumption>threshold):[];
 
   let html=`<div class="stat-grid">
-    <div class="stat-card"><div class="val">${avgConsumption.toFixed(1)}</div><div class="lbl">平均油耗(L/100km)</div></div>
+    <div class="stat-card"><div class="val">${avgConsumption.toFixed(1)}</div><div class="lbl">平均油耗（总油量÷总里程）</div></div>
     <div class="stat-card"><div class="val">${minConsumption.toFixed(1)}~${maxConsumption.toFixed(1)}</div><div class="lbl">油耗范围</div></div>
     <div class="stat-card"><div class="val">${sampleCount}</div><div class="lbl">有效区间样本(期)</div></div>
     <div class="stat-card"><div class="val">¥${totalCost.toFixed(0)}</div><div class="lbl">总油费</div></div>
@@ -423,13 +425,14 @@ function __faExport(){
       });
     }
     if(consumptions.length===0) return;
-    var avgConsumption=consumptions.reduce(function(s,c){return s+c.consumption;},0)/consumptions.length;
+    var totalLiters=consumptions.reduce(function(s,c){return s+c.liters;},0);
+    var totalDist=consumptions.reduce(function(s,c){return s+c.distance;},0);
+    var avgConsumption=totalLiters/totalDist*100;
+    var intervalAvg=consumptions.reduce(function(s,c){return s+c.consumption;},0)/consumptions.length;
     var stdDev=Math.sqrt(consumptions.reduce(function(s,c){return s+Math.pow(c.consumption-avgConsumption,2);},0)/consumptions.length);
     var minConsumption=Math.min.apply(null,consumptions.map(function(c){return c.consumption;}));
     var maxConsumption=Math.max.apply(null,consumptions.map(function(c){return c.consumption;}));
     var totalCost=consumptions.reduce(function(s,c){return s+c.cost;},0);
-    var totalDist=consumptions.reduce(function(s,c){return s+c.distance;},0);
-    var totalLiters=consumptions.reduce(function(s,c){return s+c.liters;},0);
     var avgPrice=totalCost/totalLiters;
     var threshold=avgConsumption+stdDev*1.5;
     var rows=[];
@@ -593,12 +596,12 @@ function __faChartDraw(){
     for(var i=1;i<sorted.length;i++){
       var dist=sorted[i].mileage-sorted[i-1].mileage;
       if(dist<=0) continue;
-      cons.push({d:String(sorted[i].date).slice(5),v:sorted[i].liters/dist*100});
+      cons.push({d:String(sorted[i].date).slice(5),v:sorted[i].liters/dist*100,km:dist});
     }
     if(cons.length<2) return;
-    var sum=0;
-    for(var k=0;k<cons.length;k++) sum+=cons[k].v;
-    var avg=sum/cons.length;
+    var sumV=0,sumKm=0;
+    for(var k=0;k<cons.length;k++){sumV+=cons[k].v;sumKm+=cons[k].km;}
+    var avg=sumKm>0?cons.reduce(function(t,x){return t+x.v*x.km;},0)/sumKm:sumV/cons.length;
     var sq=0;
     for(var k2=0;k2<cons.length;k2++) sq+=Math.pow(cons[k2].v-avg,2);
     var thr=avg+Math.sqrt(sq/cons.length)*1.5;

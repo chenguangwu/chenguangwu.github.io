@@ -291,8 +291,8 @@ function calc(){
   if(!Number.isFinite(mu2)||mu2<=0) bad.push('对比路面 μ（>0）');
   if(!Number.isFinite(grade)) bad.push('坡度（数值）');
   if(!Number.isFinite(gap)||gap<=0) bad.push('跟车时距（>0）');
-  if(Number.isFinite(mu)&&Number.isFinite(grade)&&mu+grade/100<=0) bad.push('μ + 坡度须大于 0');
-  if(Number.isFinite(mu2)&&Number.isFinite(grade)&&mu2+grade/100<=0) bad.push('对比 μ + 坡度须大于 0');
+  if(Number.isFinite(mu)&&Number.isFinite(grade)&&mu+grade/100<=0.01) bad.push('μ + 坡度修正须大于 0.01（否则有效减速度非正，模型不适用）');
+  if(Number.isFinite(mu2)&&Number.isFinite(grade)&&mu2+grade/100<=0.01) bad.push('对比 μ + 坡度修正须大于 0.01（否则对比场景模型不适用）');
   if(bad.length){
     R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请填写有效参数：'+bad.join('、')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
@@ -304,7 +304,7 @@ function calc(){
   var coord=vms*bt;             // 制动协调（建压）距离
   function brakeDist(muV, slopePct){
     var denom=muV + slopePct/100;   // 上坡增加有效减速度（近似 sinθ≈tanθ）
-    if(denom<=0.01) denom=0.01;
+    if(denom<=0.01) return NaN;
     return vms*vms/(2*g*denom);
   }
   var bd1=brakeDist(mu,grade);
@@ -312,6 +312,7 @@ function calc(){
   var total1=reach+coord+bd1, total2=reach+coord+bd2;
   var gapDist=vms*gap;
   var muEq=mu+grade/100;
+  var modelSensitive=muEq<0.05;
 
   const __g1='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">反应距离</div><div class="result-value">'+fmtLocal(reach,1)+' m</div></div>'
@@ -335,7 +336,7 @@ function calc(){
     var r1=vm*rt;
     var coord=vm*bt;
     function bdAt(muV){
-      var den=muV+grade/100; if(den<=0.01) den=0.01;
+      var den=muV+grade/100; if(den<=0.01) return NaN;
       return vm*vm/(2*g*den);
     }
     rows+='<tr><td style="padding:5px 8px;">'+sp+'</td>'
@@ -346,7 +347,7 @@ function calc(){
   }
   const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">反应距离 = 车速(m/s) × 反应时间；协调（建压）距离 = 车速 × 建压时间；制动距离 = 车速² ÷ (2 × 减速度)；总停车距离 = 反应 + 协调 + 制动</div>'
     +'<div class="formula-line">反应距离 = v × t（v 单位 m/s，t 为反应时间）</div>'
-    +'<div class="formula-line">制动距离 = v² ÷ [2g × (μ + 坡度)]（上坡增加有效减速度）</div>'
+    +'<div class="formula-line">制动距离 = v² ÷ [2g × (μ + 坡度)]；有效减速度 μ+坡度 ≤0.01 时模型不适用，不输出距离</div>'
     +'<div class="formula-line">总停车距离 = 反应距离 + 制动协调距离 + 制动距离；安全跟车距离 = v × 时距</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
     +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">车速 (km/h)</th>'
@@ -360,6 +361,7 @@ function calc(){
   ad+='<div class="tip-info">🛑 '+fmtLocal(v,0)+' km/h 时反应距离 '+fmtLocal(reach,1)+' m、制动距离 '+fmtLocal(bd1,1)+' m，总停车距离约 '+fmtLocal(total1,1)+' m。</div>';
   if(mu2<mu) ad+='<div class="tip-warn">⚠️ 湿滑路面（μ='+fmtLocal(mu2,2)+'）制动距离增至 '+fmtLocal(bd2,1)+' m，总停车约 '+fmtLocal(total2,1)+' m，比干燥路面多 '+fmtLocal(total2-total1,1)+' m。跟车距离须同步加大。</div>';
   if(gapDist<total1) ad+='<div class="tip-bad">⛔ 当前 '+fmtLocal(gap,1)+' s 时距对应 '+fmtLocal(gapDist,1)+' m，小于总停车距离 '+fmtLocal(total1,1)+' m，紧急情况下无法避免追尾，请加大跟车距离。</div>';
+  if(modelSensitive) ad+='<div class="tip-warn">⚠️ 有效减速度仅 '+fmtLocal(muEq,3)+'g，接近模型下限 0.01；此时制动距离对坡度、附着系数极敏感，结果只能作数量级参考，不能用于事故定责。</div>';
   if(grade<0) ad+='<div class="tip-warn">⚠️ 下坡时有效减速度下降，制动距离显著增加，长下坡应提前降挡利用发动机制动。</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }

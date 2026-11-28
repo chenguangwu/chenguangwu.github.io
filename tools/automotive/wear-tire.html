@@ -159,6 +159,16 @@
       </div>
       <div><label for="interval">换位间隔参考 (km)</label><input type="number" id="interval" value="10000" oninput="calc()" min="1000" step="1000" placeholder="如 10000"></div>
     </div>
+    <div class="input-row">
+      <div><label for="spec">前后轮胎/轮毂规格</label>
+        <select id="spec" onchange="calc()">
+          <option value="unknown" selected>未核对 / 不确定</option>
+          <option value="same">已确认前后同规格，可互换</option>
+          <option value="different">前后规格不同，不可跨轴互换</option>
+        </select>
+      </div>
+      <div><label for="lastRot">上次换位里程 (km，可留空)</label><input type="number" id="lastRot" oninput="calc()" min="0" step="500" placeholder="留空=不知道上次换位里程"></div>
+    </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__wear_tireExport()">导出明细 CSV</button></div><div class="safe-main" id="result"></div> <div id="wear_tireTable"></div> <div id="wear_tireDiff"></div> <div id="wear_tireChart"></div> <div id="wear_tireHist"></div>
     <div class="dist-grid" id="distGrid"></div>
     <div class="formula-box" id="formulaBox"></div>
@@ -297,12 +307,14 @@ function calc(){
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var lf=val('lf'),rf=val('rf'),lr=val('lr'),rr=val('rr');
   var nw=val('newD'),km=val('km'),mn=val('minD'),itv=val('interval');
-  var drive=str('drive'),single=str('single');
+  var drive=str('drive'),single=str('single'),spec=str('spec');
+  var lastRotRaw=String((document.getElementById('lastRot')||{}).value||'').trim();
+  var lastRot=lastRotRaw===''?null:parseFloat(lastRotRaw);
 
   var names=['左前','右前','左后','右后'];
   var depth=[lf,rf,lr,rr];
-  if(![lf,rf,lr,rr,nw,km,mn,itv].every(function(x){return Number.isFinite(x);})||nw<=0||mn<=0||itv<=0||km<0||Math.min.apply(null,depth)<0||Math.max.apply(null,depth)>nw||mn>=nw){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请填写四个轮胎花纹深度、新胎深度、极限深度、已行驶里程与换位间隔；当前深度不得超过新胎深度，极限深度须小于新胎深度</div>';
+  if(![lf,rf,lr,rr,nw,km,mn,itv].every(function(x){return Number.isFinite(x);})||nw<=0||mn<=0||itv<=0||km<0||Math.min.apply(null,depth)<0||Math.max.apply(null,depth)>nw||mn>=nw||(lastRot!==null&&(!Number.isFinite(lastRot)||lastRot<0||lastRot>km))){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请填写四个轮胎花纹深度、新胎深度、极限深度、已行驶里程与换位间隔；当前深度不得超过新胎深度，极限深度须小于新胎深度；上次换位里程若填写则须在 0 到当前里程之间</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var wear=[nw-lf,nw-rf,nw-lr,nw-rr];
@@ -323,6 +335,9 @@ function calc(){
     var rate=kmW>0?wear[i]/kmW:0;
     remain.push(rate>0?Math.max(0,(depth[i]-mn))/rate*10000:Infinity);
   }
+  var rotKnown=lastRot!==null;
+  var sinceRot=rotKnown?km-lastRot:null;
+  var rotationDue=rotKnown&&sinceRot>=itv;
   var urgent=Infinity, urgentIdx=-1;
   for(var j=0;j<4;j++){ if(isFinite(remain[j])&&remain[j]<urgent){ urgent=remain[j]; urgentIdx=j; } }
   var predictable=km>0&&maxW>0&&urgentIdx>=0;
@@ -330,18 +345,20 @@ function calc(){
   // 换位建议
   var needRot=axisDiff>=1.5||spread>=1.5;
   var plan='';
-  if(single==='yes') plan='单向花纹：左前↔左后、右前↔右后（仅前后互换，不可交叉）';
+  if(spec==='unknown') plan='未核对前后轮胎/轮毂规格，暂不给出跨轴换位方案；请先确认尺寸、ET、载荷指数与花纹方向。';
+  else if(spec==='different') plan='前后规格不同，禁止跨轴互换；只能按车辆手册做同轴换位或成对更换，并核对轮毂偏距与载荷指数。';
+  else if(single==='yes') plan='单向花纹：左前↔左后、右前↔右后（仅前后互换，不可交叉）';
   else if(drive==='ff') plan='前驱：左前→右后、右前→左后（交叉）；左后→左前、右后→右前（直换）';
   else if(drive==='fr') plan='后驱：左后→右前、右后→左前（交叉）；左前→左后、右前→右后（直换）';
   else plan='四驱：左前↔左后、右前↔右后（前后同侧互换，或按手册 X 型）';
   if(!predictable) plan='数据不足，暂不给出换位方案；请先处理已达极限轮胎';
-  else if(atLimit.length) plan='先更换已达极限轮胎；'+plan;
+  else if(atLimit.length&&spec==='same') plan='先更换已达极限轮胎；'+plan;
   var atLimitNames=atLimit.map(function(i){return names[i];}).join('、');
 
   const __g1='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">后→前磨损差异</div><div class="result-value">'+fmtLocal(Math.abs(front-rear),2)+' mm</div></div>'
     +'<div class="result-item"><div class="result-label">四轮最大差异</div><div class="result-value">'+fmtLocal(spread,2)+' mm</div></div>'
-    +'<div class="result-item"><div class="result-label">是否需要换位</div><div class="result-value">'+(atLimit.length?'先更换到限轮胎':(predictable?(needRot?'建议换位':'暂不需要'):'数据不足'))+'</div></div>'
+    +'<div class="result-item"><div class="result-label">是否需要换位</div><div class="result-value">'+(atLimit.length?'先更换到限轮胎':(spec!=='same'?(spec==='different'?'规格不同，禁止跨轴':'规格未核对'):(!predictable?'数据不足':(needRot?'建议换位':(!rotKnown?'上次换位未知':(rotationDue?'按间隔到期':'暂不需要'))))))+'</div></div>'
     +'<div class="result-item"><div class="result-label">'+(atLimit.length?'已达极限轮胎':'最先到限轮胎')+'</div><div class="result-value">'+(atLimit.length?atLimitNames+'（已达极限）':(urgentIdx>=0?names[urgentIdx]+'（'+fmtLocal(urgent,0)+' km）':'无法预测'))+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
@@ -349,7 +366,7 @@ function calc(){
     +'<div class="dist-card"><h4>前后轴磨损</h4><p>前轴均 '+fmtLocal(front,2)+' mm / 后轴均 '+fmtLocal(rear,2)+' mm</p><p>差 '+fmtLocal(Math.abs(front-rear),2)+' mm</p></div>'
     +'<div class="dist-card"><h4>同轴左右差</h4><p>前轴 '+fmtLocal(diffFR,2)+' mm</p><p>后轴 '+fmtLocal(diffLR,2)+' mm</p></div>'
     +'<div class="dist-card"><h4>推荐换位方案</h4><p style="font-size:12px;">'+plan+'</p></div>'
-    +'<div class="dist-card"><h4>换位间隔</h4><p>'+fmtLocal(itv,0)+' km</p><p>已行驶 '+fmtLocal(km/itv,1)+' 个周期</p></div>'
+    +'<div class="dist-card"><h4>换位周期</h4><p>间隔 '+fmtLocal(itv,0)+' km</p><p>'+(rotKnown?('距上次换位 '+fmtLocal(sinceRot,0)+' km'+(rotationDue?'（已到周期）':'')):'上次换位里程未记录')+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var rows='';
@@ -383,11 +400,15 @@ function calc(){
 
   var ad='';
   for(var k=0;k<atLimit.length;k++){ var ai=atLimit[k]; ad+='<div class="tip-bad">⛔ '+names[ai]+' 花纹深度 '+fmtLocal(depth[ai],1)+' mm 已达更换极限，湿滑路面极易失控，须立即更换。</div>'; }
+  if(spec==='unknown') ad+='<div class="tip-warn">⚠️ 未确认前后轮胎/轮毂规格，不能直接套用跨轴换位方案；请核对尺寸、ET、载荷指数与是否单向花纹，或查阅车辆手册。</div>';
+  if(spec==='different') ad+='<div class="tip-bad">⛔ 前后规格不同，不可跨轴互换；错误换位会影响操控、差速器与 ABS，按手册同轴换位或成对更换。</div>';
+  if(!rotKnown) ad+='<div class="tip-warn">⚠️ 未填写上次换位里程，无法判断是否已到换位周期；当前只能比较四轮磨损差异，不能断言“暂不需要”。</div>';
+  if(rotationDue) ad+='<div class="tip-warn">⏱️ 距上次换位已 '+fmtLocal(sinceRot,0)+' km，达到换位间隔 '+fmtLocal(itv,0)+' km，应按允许的方案换位。</div>';
   if(!predictable){ ad+='<div class="tip-info">ℹ️ 已行驶里程或磨损量不足，无法计算可靠的剩余里程与换位趋势；'+(atLimit.length?'请先处理已达极限轮胎，再补充里程预测其余轮胎。':'请补充已行驶里程或磨损数据后再预测最先到限轮胎与换位方案。')+'</div>'; }
   else if(!atLimit.length){
     if(spread>=3) ad+='<div class="tip-bad">⛔ 四轮最大磨损差异 '+fmtLocal(spread,2)+' mm（≥3 mm），磨损已不可逆，建议成对更换并做四轮定位。</div>';
     else if(needRot) ad+='<div class="tip-warn">⚠️ 前后磨损差 '+fmtLocal(Math.abs(front-rear),2)+' mm，建议按上述方案换位，使四轮寿命趋于一致。</div>';
-    else ad+='<div class="tip-info">✅ 四轮磨损较为均匀（最大差异 '+fmtLocal(spread,2)+' mm），按每 '+fmtLocal(itv,0)+' km 定期换位即可。</div>';
+    else if(spec==='same'&&rotKnown) ad+='<div class="tip-info">✅ 四轮磨损较为均匀（最大差异 '+fmtLocal(spread,2)+' mm），且上次换位在 '+fmtLocal(itv,0)+' km 周期内，暂不需要换位；仍按周期定期检查。</div>';
     if(maxAxisDiff>=1.0) ad+='<div class="tip-warn">⚠️ 同轴左右差达 '+fmtLocal(maxAxisDiff,2)+' mm（≥1.0 mm），优先检查胎压一致性与四轮定位（前束/外倾）。</div>';
   }
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));

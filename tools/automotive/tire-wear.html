@@ -264,15 +264,16 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   const totalWear=(mileage/10000)*wearPer10k;
   const currentDepth=Math.max(0,newDepth-totalWear);
   const wearPct=newDepth>0?(totalWear/newDepth*100):0;
+  const wearPctShown=Math.min(100,Math.max(0,wearPct));
 
   // 安全标准
   const minDepth=1.6; // 法定最低
   const safeDepth=3.0; // 建议更换
-  const remainDepth=currentDepth-minDepth;
+  const remainDepth=Math.max(0,currentDepth-minDepth);
   const remainKm=wearPer10k>0?Math.round(remainDepth/wearPer10k*10000):0;
 
   let status,statusClass,statusText,color;
-  if(currentDepth<minDepth){
+  if(currentDepth<=minDepth){
     status='due';statusClass='grade-fail';statusText='已磨损至极限，必须更换';color='#B91C1C';
   }else if(currentDepth<safeDepth){
     status='soon';statusClass='grade-pass';statusText='建议尽快更换';color='#92400E';
@@ -291,7 +292,8 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
 
   html+=`<div class="stat-grid">
     <div class="stat-card"><div class="val">${currentDepth.toFixed(1)}</div><div class="lbl">当前花纹深度(mm)</div></div>
-    <div class="stat-card"><div class="val">${wearPct.toFixed(0)}%</div><div class="lbl">已磨损比例</div></div>
+    <div class="stat-card"><div class="val">${wearPctShown.toFixed(0)}%</div><div class="lbl">已磨损比例(上限100%)</div></div>
+    <div class="stat-card"><div class="val">${wearPct.toFixed(0)}%</div><div class="lbl">理论累计磨损</div></div>
     <div class="stat-card"><div class="val">${remainKm.toLocaleString()}</div><div class="lbl">剩余可行驶(km)</div></div>
     <div class="stat-card"><div class="val">${wearPer10k.toFixed(2)}</div><div class="lbl">每万km磨损(mm)</div></div>
   </div>`;
@@ -303,7 +305,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   <div class="tread-visual"><div class="tread-fill" style="height:${1.6/newDepth*100}%;background:#B91C1C;"></div><div class="tread-marker">1.6mm（法定极限）</div></div>`;
 
   if(status==='due'){
-    html+=`<div class="tip-box tip-error" style="margin-top:12px;">🚨 轮胎花纹深度已低于法定极限 1.6mm！继续行驶违法且极其危险，请立即更换轮胎。</div>`;
+    html+=`<div class="tip-box tip-error" style="margin-top:12px;">🚨 轮胎花纹深度已达或低于法定极限 1.6mm！可用剩余里程按 0 计，继续行驶违法且极其危险，请立即更换轮胎。${wearPct>100?' 理论累计磨损 '+wearPct.toFixed(0)+'%，超出部分只说明模型已越过极限，不代表还能行驶。':''}</div>`;
   }else if(status==='soon'){
     html+=`<div class="tip-box tip-warn" style="margin-top:12px;">⚠️ 花纹深度已低于 3mm，雨天制动距离会明显增加。建议在近期更换轮胎。</div>`;
   }else{
@@ -333,7 +335,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   </div>`;
 
   const __g0=html;document.getElementById('result').innerHTML=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));
-  window._resultText=`轮胎磨损估算\n当前花纹深度: ${currentDepth.toFixed(1)}mm\n已磨损: ${wearPct.toFixed(0)}%\n剩余可行驶: ${remainKm.toLocaleString()}km\n状态: ${statusText}`;
+  window._resultText=`轮胎磨损估算\n当前花纹深度: ${currentDepth.toFixed(1)}mm\n已磨损: ${wearPct.toFixed(0)}%\n剩余可行驶: ${remainKm.toLocaleString()}km\n已磨损比例(展示上限): ${wearPctShown.toFixed(0)}%\n理论累计磨损: ${wearPct.toFixed(0)}%\n状态: ${statusText}`;
 }
 function copyResult(){if(window._resultText)ToolBox.copyText(window._resultText,'tool.copy_ok');}
 calc();

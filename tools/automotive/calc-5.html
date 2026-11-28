@@ -132,7 +132,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="由初速与制动痕迹长度计算减速度与等效 g 值，或按路面附着系数推算理论制动距离。">Compute vehicle braking deceleration.</p>
     <div class="input-row">
       <div><div data-tb="preset" data-tb-presets='[{"label":"碰撞前车速(km/h)100·制动痕迹长度(m)40·重力…","labelEn":"v=100 · s=40 · g=9.81 · road=0.6","values":{"v":"100","s":"40","g":"9.81","road":"0.6"}}]'></div>
-<label for="v">碰撞前车速 (km/h)</label><input type="number" id="v" value="100" oninput="calc()" min="0" step="any" placeholder="如 100"></div>
+<label for="v">制动初速 V1 (km/h)</label><input type="number" id="v" value="100" oninput="calc()" min="0" step="any" placeholder="如 100"></div>
+      <div><label for="v2">制动末速 V2（完全停下填 0）</label><input type="number" id="v2" value="0" oninput="calc()" min="0" step="any" placeholder="如 0"></div>
       <div><label for="s">制动痕迹长度 (m)</label><input type="number" id="s" value="40" oninput="calc()" min="0" step="any" placeholder="如 40"></div>
     </div>
     <div class="input-row">
@@ -147,7 +148,7 @@
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__calc_5Export()">导出明细 CSV</button></div><div class="safe-main" id="result"></div> <div id="calc_5Table"></div> <div id="calc_5Diff"></div> <div id="calc_5Chart"></div> <div id="calc_5Hist"></div>
     <div class="dist-grid" id="distGrid"></div>
-    <div class="formula-box" id="formulaBox"><div class="formula-eq">制动距离：车速 v(m/s) = V(km/h) ÷ 3.6；极限减速度 a_max = μ × g；极限刹车距 s = v² ÷ (2 × a_max)；实际附着利用率 = 实际减速度 ÷ 极限减速度 × 100%。</div></div>
+    <div class="formula-box" id="formulaBox"><div class="formula-eq">速度换算 v(m/s) = V(km/h) ÷ 3.6；按匀减速 a = (V1² − V2²) ÷ (2s)，V2 为完全停下时的末速 0；极限减速度 a_max = μ × g；实际附着利用率 = a ÷ a_max × 100%。</div></div>
     <div id="adviceBox"></div>
   </div>
   <div class="card">
@@ -270,21 +271,21 @@ function str(id){return document.getElementById(id).value;}
 function calc(){
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
-  var v=val('v'),s=val('s'),mu=parseFloat(str('road')),g=val('g');
-  if(isNaN(v)||v<=0||isNaN(g)||g<=0){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入有效车速</div>';
+  var v=val('v'),v2=val('v2'),s=val('s'),mu=parseFloat(str('road')),g=val('g');
+  if(!Number.isFinite(v)||v<=0||!Number.isFinite(v2)||v2<0||v2>=v||!Number.isFinite(g)||g<=0||!Number.isFinite(s)||s<=0){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入 V1&gt;0、0≤V2&lt;V1 与大于 0 的痕迹长度；速度标签含义不清或数据不足时不输出制动与驾驶行为结论。</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
-  var vms=v/3.6;
+  var vms=v/3.6, v2ms=v2/3.6;
   var limitA=mu*g;
   var limitS=vms*vms/(2*limitA);
-  var a=(!isNaN(s)&&s>0)?(vms*vms/(2*s)):limitA;
-  var usedS=(!isNaN(s)&&s>0)?s:limitS;
+  var a=(vms*vms-v2ms*v2ms)/(2*s);
+  var usedS=s;
   var gVal=a/g;
   var util=(limitA>0)?(a/limitA*100):0;
   var reachV=Math.sqrt(2*mu*g*(usedS>0?usedS:0))*3.6;
   const __g5='<div class="safe-val">减速度 '+fmtLocal(a,2)+' m/s²</div>'+
-    '<div class="safe-sub">等效 '+fmtLocal(gVal,2)+' g · 附着利用率 '+fmtLocal(util,0)+'%</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+    '<div class="safe-sub">V1 '+fmtLocal(v,0)+' → V2 '+fmtLocal(v2,0)+' km/h · 等效 '+fmtLocal(gVal,2)+' g · 附着利用率 '+fmtLocal(util,0)+'%</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   const __g6='<div class="dist-card"><div class="v">'+fmtLocal(a,2)+'</div><div class="l">减速度 (m/s²)</div></div>'+
     '<div class="dist-card"><div class="v">'+fmtLocal(gVal,2)+'</div><div class="l">等效 g 值</div></div>'+
     '<div class="dist-card"><div class="v">'+fmtLocal(usedS,1)+'</div><div class="l">制动距离 (m)</div></div>'+
@@ -292,15 +293,16 @@ function calc(){
     '<div class="dist-card"><div class="v">'+fmtLocal(limitS,1)+'</div><div class="l">该路面理论最短距离 (m)</div></div>'+
     '<div class="dist-card"><div class="v">'+fmtLocal(reachV,0)+'</div><div class="l">痕迹长度对应车速 (km/h)</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   const __g7='<div class="fb-title">核心公式</div>'+
-    '<div class="fb-row">由初速与距离求减速度：a = v² ÷ (2s)</div>'+
+    '<div class="fb-row">由初速、末速与距离求减速度：a = (V1² − V2²) ÷ (2s)（速度先换算为 m/s）</div>'+
     '<div class="fb-row">由路面附着系数求减速度：a = μ × g</div>'+
     '<div class="fb-row">等效 g 值 = a ÷ g；附着利用率 = a ÷ (μ × g)</div>'+
     '<div class="fb-row">由痕迹反推车速：v = √(2 × μ × g × s)</div>'+
-    '<div class="fb-row">本次：初速 '+fmtLocal(v,0)+' km/h（'+fmtLocal(vms,2)+' m/s）、痕迹 '+fmtLocal(usedS,1)+' m</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+    '<div class="fb-row">本次：V1 '+fmtLocal(v,0)+' km/h（'+fmtLocal(vms,2)+' m/s）→ V2 '+fmtLocal(v2,0)+' km/h（'+fmtLocal(v2ms,2)+' m/s），痕迹 '+fmtLocal(usedS,1)+' m</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   var ad='';
   if(util>105){ ad='<div class="tip-warn">⚠️ 计算减速度超过该路面附着极限（利用率 '+fmtLocal(util,0)+'%），说明痕迹长度或车速数据存在偏差，或现场并非单一路面。</div>'; }
   else if(util>=90){ ad='<div class="tip-success">✅ 制动接近附着极限（利用率 '+fmtLocal(util,0)+'%），说明驾驶员已采取全力制动，路面附着力被充分利用。</div>'; }
   else{ ad='<div class="tip-info">ℹ️ 附着利用率 '+fmtLocal(util,0)+'%，低于该路面极限，可能存在制动不及时、制动系统衰减或痕迹测量偏差。</div>'; }
+  if(v2>0) ad='<div class="tip-info">ℹ️ 已按非零碰撞末速 '+fmtLocal(v2,0)+' km/h 计算；若该值只是撞击瞬间速度而非制动末速，请按现场定义重新填写。</div>'+ad;
   ad+='<div class="tip-info">ℹ️ 未计入反应时间：若按 1 秒反应计，'+fmtLocal(v,0)+' km/h 下还需额外增加约 '+fmtLocal(vms,1)+' m 的反应距离。</div>';
   const __g8=ad;A.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
 }

@@ -288,26 +288,44 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
 
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
-  var gw=val('gw'), cap=val('cap'), lo=val('lo'), hi=val('hi'), real=val('real');
+  var gwRaw=String(document.getElementById('gw').value||'').trim();
+  var realRaw=String(document.getElementById('real').value||'').trim();
+  var loRaw=String(document.getElementById('lo').value||'').trim();
+  var hiRaw=String(document.getElementById('hi').value||'').trim();
+  var capRaw=String(document.getElementById('cap').value||'').trim();
+  var gw=parseFloat(gwRaw), real=parseFloat(realRaw), lo=parseFloat(loRaw), hi=parseFloat(hiRaw);
+  var cap=capRaw===''?null:parseFloat(capRaw);
+  var bad=[];
+  if(gwRaw===''||!Number.isFinite(gw)||gw<=0) bad.push('拖车总质量（>0）');
+  if(realRaw===''||!Number.isFinite(real)||real<0) bad.push('实测球头载荷（≥0）');
+  if(loRaw===''||!Number.isFinite(lo)||lo<=0) bad.push('建议下限比例（>0）');
+  if(hiRaw===''||!Number.isFinite(hi)||hi<=0) bad.push('建议上限比例（>0）');
+  if(Number.isFinite(lo)&&Number.isFinite(hi)&&lo>=hi) bad.push('下限比例须小于上限比例');
+  if(cap!==null&&(!Number.isFinite(cap)||cap<=0)) bad.push('牵引车额定上限（留空或 >0）');
+  if(bad.length){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请补齐有效数据：'+bad.join('；')+'；缺少实测载荷时不能证明配载安全。</div>';
+    G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
   var pos=str('pos');
 
   var minL=gw*lo/100, maxL=gw*hi/100;
   var pct=gw>0?real/gw*100:0;
   var devLow=real-minL, devHigh=real-maxL;
-  var effMax=cap>0?Math.min(maxL,cap):maxL;
+  var effMax=cap!==null?Math.min(maxL,cap):maxL;
   var devEff=real-effMax;
   var overRecommended=Math.max(0,real-maxL);
-  var overCap=cap>0?Math.max(0,real-cap):0;
+  var overCap=cap!==null?Math.max(0,real-cap):0;
   var reduceNeed=Math.max(overRecommended,overCap,0);
   var increaseNeed=real<minL?minL-real:0;
   var st, cls;
   if(real<minL){ st='偏低（易摇摆）'; cls='warn'; }
   else if(real>effMax){ st='偏高（压轻前轴）'; cls='bad'; }
   else { st='正常区间'; cls='ok'; }
-  if(cap>0&&real>cap){ st='超出牵引车额定上限，禁止上路'; cls='bad'; }
+  if(cap!==null&&real>cap){ st='超出牵引车额定上限，禁止上路'; cls='bad'; }
+  if(cap===null&&cls==='ok'){ st='比例在建议区间，但额定上限未填，承载能力未核对'; }
 
   var needMove=cls==='bad'?reduceNeed:((cls==='warn')?increaseNeed:0);
-  var needDir=cls==='bad'?'降低':'提高';
+  var needDir=cls==='bad'?'降低':(cls==='warn'?'提高':'维持');
 
   const __g1='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">建议载荷区间</div><div class="result-value">'+fmtLocal(minL,0)+' ~ '+fmtLocal(maxL,0)+' kg</div></div>'
@@ -318,7 +336,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
 
   const __g2='<div class="dist-grid">'
     +'<div class="dist-card"><h4>与下限偏差</h4><p>'+(devLow>0?'+':'')+fmtLocal(devLow,0)+' kg</p><p>下限 '+fmtLocal(minL,0)+' kg</p></div>'
-    +'<div class="dist-card"><h4>牵引车额定上限</h4><p>'+fmtLocal(cap,0)+' kg</p><p>余量 '+fmtLocal(cap-real,0)+' kg</p></div>'
+    +'<div class="dist-card"><h4>牵引车额定上限</h4><p>'+(cap===null?'未填写':fmtLocal(cap,0)+' kg')+'</p><p>'+(cap===null?'无法核对承载能力':'余量 '+fmtLocal(cap-real,0)+' kg')+'</p></div>'
     +'<div class="dist-card"><h4>球头载荷需'+needDir+'</h4><p>'+(needMove>0?fmtLocal(needMove,0)+' kg':'无需调整')+'</p><p>'+(needMove>0?'至少调整到有效上限内；移货质量与球头变化不等同':'保持当前配载')+'</p></div>'
     +'<div class="dist-card"><h4>货物重心</h4><p>'+({front:'轴组前方',center:'轴组上方',rear:'轴组后方'})[pos]+'</p><p style="font-size:12px;">'+(pos==='rear'?'尾端配重会放大摇摆，不建议':'按轴组上方为中心分配较稳')+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));

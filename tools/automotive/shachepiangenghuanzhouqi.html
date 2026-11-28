@@ -214,19 +214,22 @@ function getVal(id){
   return isNaN(v)?0:v;
 }
 function calc(){
-  var newT=getVal('v0'),curT=getVal('v1'),rate=getVal('v2'),safeT=getVal('v3');
-  if(!newT||!curT||!rate||!safeT){
-    document.getElementById('res').innerHTML='<p style="color:var(--text-muted);">请输入有效的参数</p>';
+  lastResult='';
+  var raw={};
+  ['v0','v1','v2','v3'].forEach(function(id){raw[id]=String((document.getElementById(id)||{}).value||'').trim();});
+  var newT=parseFloat(raw.v0),curT=parseFloat(raw.v1),rate=parseFloat(raw.v2),safeT=parseFloat(raw.v3);
+  var bad=[];
+  if(raw.v0===''||!Number.isFinite(newT)||newT<=0) bad.push('新品厚度（>0）');
+  if(raw.v1===''||!Number.isFinite(curT)||curT<0) bad.push('当前厚度（≥0）');
+  if(raw.v2===''||!Number.isFinite(rate)||rate<=0) bad.push('磨损速率（>0，负数或零不能预测）');
+  if(raw.v3===''||!Number.isFinite(safeT)||safeT<0) bad.push('安全极限厚度（≥0）');
+  if(Number.isFinite(newT)&&Number.isFinite(curT)&&curT>newT) bad.push('当前厚度不能大于新品厚度');
+  if(Number.isFinite(newT)&&Number.isFinite(safeT)&&safeT>=newT) bad.push('安全极限须小于新品厚度');
+  if(bad.length){
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请检查：'+bad.join('；')+'。参数无效时不保留旧结果，也不能用于预测剩余里程。</p>';
     return;
   }
-  if(curT>newT){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">当前厚度不能大于新品厚度，请检查输入</p>';
-    setInvalid(document.getElementById('v1'),true);
-    return;
-  }
-  if(curT<=safeT){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);font-weight:bold;">⚠️ 当前厚度已低于安全极限，请立即更换刹车片！</p>';
-  }
+  var atLimit=curT<=safeT;
   var wornThick=newT-curT;
   var remainThick=curT-safeT>0?curT-safeT:0;
   var drivenKm=wornThick/rate*10000;
@@ -235,12 +238,12 @@ function calc(){
   var wearPct=usableThick>0?Math.min(100,Math.max(0,wornThick/usableThick*100)):100;
   var remainPct=usableThick>0?Math.max(0,remainThick/usableThick*100):0;
   var advice,adviceColor;
-  if(curT<=safeT){advice='⚠️ 紧急更换：当前厚度已低于安全极限';adviceColor='#B91C1C';}
+  if(atLimit){advice='⚠️ 紧急更换：当前厚度已到或低于安全极限，剩余里程按 0 计';adviceColor='#B91C1C';}
   else if(remainKm<=5000){advice='🔴 紧急更换：剩余里程不足 5000 km';adviceColor='#B91C1C';}
   else if(remainKm<=10000){advice='🟠 建议尽快更换：剩余里程不足 1 万 km';adviceColor='#92400E';}
   else if(remainKm<=30000){advice='🟡 注意观察：剩余里程不足 3 万 km';adviceColor='#92400E';}
   else{advice='🟢 状态良好：剩余里程充足';adviceColor='#065F46';}
-  var html='<div class="data-grid">'+
+  var html=(atLimit?'<div style="margin-bottom:10px;padding:12px 16px;border-radius:12px;background:rgba(239,68,68,0.10);color:#B91C1C;font-weight:600;">⚠️ 当前厚度 '+curT.toFixed(1)+' mm 已到或低于安全极限 '+safeT.toFixed(1)+' mm，必须立即更换；剩余厚度与剩余里程均按 0 计。</div>':'')+'<div class="data-grid">'+
     '<div class="data-card"><div class="num" style="color:var(--success);">'+remainKm.toFixed(0)+'</div><div class="label">剩余可行驶里程 (km)</div></div>'+
     '<div class="data-card"><div class="num">'+drivenKm.toFixed(0)+'</div><div class="label">已行驶里程估算 (km)</div></div>'+
     '<div class="data-card"><div class="num">'+remainThick.toFixed(2)+'</div><div class="label">可用剩余厚度 (mm)</div></div>'+

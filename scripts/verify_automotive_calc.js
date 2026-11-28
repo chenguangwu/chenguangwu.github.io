@@ -1088,6 +1088,26 @@ const CASES = [
 { slug:"automotive/detector-recorder-fuel", inputs:{data:"10\n9\n8",win:"4",k:"2",car:"测试",sd:"sample"}, expect:["趋势无法判断","近 3 条"], ref:"趋势窗口要求 4 条但只有 3 条时，必须说明窗口不足并用实际 3 条，不得声称按 4 条比较。" },
 { slug:"automotive/loan-calculator", inputs:{price:"15",tax:"8.85",extra:"0.8",dp:"120",years:"3",rate:"4.8",fee:"0",mode:"equal"}, expect:["首付比例须在 0–100%"], ref:"首付 120% 会生成负贷款，必须拒绝并提示 0–100%。" },
 
+
+// 第八批：轮胎磨损极限、换位规格/上次里程、制动有效减速度与碰撞末速
+{ slug:"automotive/tire-wear", inputs:{newDepth:"8",mileage:"600000",tier:"0.15",alignment:"1",road:"1",driving:"1"}, expect:["理论累计磨损","113%","可用剩余里程按 0 计"], ref:"600000km、0.15mm/万km 累计磨损 9mm 已超过新胎 8mm：展示比例封顶 100%，理论累计磨损 113%，剩余厚度与剩余里程按 0 计，不得出现负剩余里程。" },
+{ slug:"automotive/wear-tire", inputs:{lf:"5.2",rf:"5.0",lr:"6.8",rr:"6.6",newD:"8",km:"20000",minD:"1.6",interval:"10000",drive:"ff",single:"no"}, expect:["规格未核对","暂不给出跨轴换位方案"], ref:"前后轮胎/轮毂规格默认未核对时，不得直接套用跨轴换位方案或断言暂不需要换位。" },
+{ slug:"automotive/wear-tire", inputs:{lf:"5.2",rf:"5.2",lr:"5.2",rr:"5.2",newD:"8",km:"20000",minD:"1.6",interval:"10000",drive:"ff",single:"no",spec:"same"}, expect:["上次换位未知","上次换位里程未记录"], ref:"四轮磨损均匀、规格相同但上次换位里程留空时，只能判断磨损差异，不得给出“暂不需要换位”的结论。" },
+{ slug:"automotive/estimate-distance-1", inputs:{v:"50",rt:"1",mu:"0",grade:"-5",mu2:"0.6",gap:"2",bt:"0"}, expect:["有效减速度非正","模型不适用"], ref:"μ=0、-5% 坡度使有效减速度为负，必须阻断并说明模型不适用，不得输出有限制动距离。" },
+{ slug:"automotive/calc-5", inputs:{v:"100",v2:"50",s:"40",g:"9.81",road:"0.6"}, expect:["V1 100 → V2 50","7.23"], ref:"碰撞末速 50km/h 时减速度按 (V1²−V2²)/(2s) 计算，结果约 7.23m/s²，不得把碰撞车速当作制动初速。" },
+{ slug:"automotive/calc-5", inputs:{v:"100",v2:"100",s:"40",g:"9.81",road:"0.6"}, expect:["0≤V2<V1"], ref:"末速须小于初速；V2=V1 表示没有速度差，不能计算制动减速度。" },
+{ slug:"automotive/voltage-1", inputs:{altCurrent:"90",voltage:"12",chargeCurrent:"10",newLoadCurrent:"0"}, expect:["0.34","用电功率 (kW)"], ref:"电压改为 12V 后总用电功率应刷新为 28A×12=336W=0.34kW；若沿用 14.4V 会显示 0.40kW。" },
+{ slug:"automotive/voltage-1", inputs:{altCurrent:"90",voltage:"",chargeCurrent:"10",newLoadCurrent:"0"}, expect:["暂不显示瓦数"], ref:"电压留空时不得回退 14.4V 继续显示旧功率，应停止总功率与负载结论。" },
+{ slug:"automotive/calc-4", inputs:{gw:"1500",cap:"250",real:"",lo:"10",hi:"15",pos:"center"}, expect:["实测球头载荷（≥0）","缺少实测载荷时不能证明配载安全"], ref:"缺少实测球头载荷时必须阻断并说明不能证明配载安全，不能按 0 判偏低。" },
+{ slug:"automotive/calc-4", inputs:{gw:"1500",cap:"",real:"200",lo:"10",hi:"15",pos:"center"}, expect:["承载能力未核对","无法核对承载能力"], ref:"牵引车额定上限留空时仍可给比例区间，但必须明确无法核对承载能力，不能判正常。" },
+{ slug:"automotive/current-3", inputs:{volt:"11.5",cur:"180",pout:"1500",rpm:"200",tq:"",ref:"50"}, expect:["71.63","Pout 单位 W、n 单位 rpm"], ref:"Pout=1500W、n=200rpm 时扭矩 T=9.55×1500÷200=71.63N·m；原式 9550×Pout 未除以 1000 会放大千倍。" },
+{ slug:"automotive/current-3", inputs:{volt:"11.5",cur:"180",pout:"1500",rpm:"0",tq:"",ref:"50"}, expect:["转速为 0 无法反推","曲轴转速为 0"], ref:"零转速且未填实测扭矩时不能把扭矩当 0，应显示—并提示无法反推。" },
+{ slug:"automotive/cheshenkongqizulixishu", inputs:{area:"2.2",cd:"0.30",v:"100",rho:"1.225",cd2:"0.38",eff:"90",body:"sedan",unit:"kmh"}, clicks:["var u=document.getElementById('unit');u.value='mph';onUnitChange();var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='UNIT '+document.getElementById('v').value+'|'+document.getElementById('vLabel').textContent+'|'+document.getElementById('result').textContent;"], expect:["UNIT 62.14|车速 (mph)","27.78"], ref:"100km/h 切到 mph 应等效换算为 62.14mph，标签同步更新，且 100km/h 与 62.14mph 的 m/s 结果一致。" },
+{ slug:"automotive/fuel-anomaly", inputs:{}, clicks:["records=[{date:'2026-01-01',mileage:0,liters:50,price:8},{date:'2026-02-01',mileage:100,liters:10,price:8},{date:'2026-03-01',mileage:1000,liters:100,price:8}];renderRecords();calc();var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='FUEL '+document.getElementById('result').textContent;"], expect:["FUEL 11.0","平均油耗（总油量÷总里程）"], ref:"区间油耗 10 与 11.11 L/100km 的算术均值 10.56 不是总体油耗；总油量 110L÷总里程 1000km×100=11.0，必须按里程加权。" },
+{ slug:"automotive/lifespan-brake", inputs:{newT:"12",curT:"2",rateM:"0.5",minT:"2",cond:"1.0",kmM:"1200"}, expect:["剩余寿命约 0 个月","恰好达到"], ref:"当前厚度恰好等于极限时剩余寿命为 0，不得低于极限才处理，也不得显示负值。" },
+{ slug:"automotive/lifespan-brake", inputs:{newT:"12",curT:"1.5",rateM:"0.5",minT:"2",cond:"1.0",kmM:"1200"}, expect:["已到更换极限，剩余寿命按 0 计","已低于极限 0.5 mm"], ref:"已低于极限 0.5mm 时剩余寿命/剩余里程归 0，超限幅度单独标注（0.5mm），不得显示负剩余时间。" },
+{ slug:"automotive/shachepiangenghuanzhouqi", inputs:{v0:"12",v1:"0",v2:"0.8",v3:"3"}, expect:["当前厚度 0.0 mm 已到或低于安全极限","剩余里程按 0 计"], ref:"当前厚度 0 是合法测量值并应立即更换，不得被 !curT 当空值拒绝；剩余厚度与里程按 0 计。" },
+{ slug:"automotive/shachepiangenghuanzhouqi", inputs:{v0:"12",v1:"8",v2:"-0.8",v3:"3"}, expect:["磨损速率（>0，负数或零不能预测）"], ref:"负磨损率不能参与剩余里程预测，必须阻断并清空旧复制结果。" },
 ];
 async function main() {
   const only = process.argv.slice(2);
