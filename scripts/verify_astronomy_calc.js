@@ -128,9 +128,9 @@ const CASES = [
     "h": "4.7"
   },
   "expect": [
-    "7738.7"
+    "7.739 视线切线距离"
   ],
-  "ref": "auto-restore"
+  "ref": "独立复算：d_sight = √(2Rh+h²) = √(2×6371000×4.7+4.7²) ≈ 7739 m = 7.739 km；旧近似 √(2Rh) 为 7.738 km。"
 },
 {
   "slug": "astronomy/hubble-redshift-distance",

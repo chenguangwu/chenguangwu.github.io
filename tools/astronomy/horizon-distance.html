@@ -108,7 +108,7 @@
     
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">地平线距离近似：d = sqrt(2*R*h)，R 为地球半径 6371 km、h 为观测者海拔高度；该式由勾股定理在小 h/R 下近似得到；地平线俯角约为 acos(R/(R+h))；实际可见距离还受大气折射影响，通常比几何值略远。</div>
+      <div class="formula-eq">精确球面几何：视线切线距离 d_sight = √(2Rh + h²)；沿地表弧长 d_arc = R·acos(R/(R+h))；地平线俯角 α = acos(R/(R+h))。低高度近似 d ≈ √(2Rh) 会漏掉 h² 项，相对误差约 h/(2R)。取 R=6371 km、h 为眼高（m）；结果忽略大气折射、地形遮挡与无线电视距，实际可见距离通常略远。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="观察者眼高 h 能看到的地平线距离（忽略大气折射）。">Horizon Distance</p>
 
@@ -264,17 +264,25 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['h'],["眼高 (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const h = num('h');
+            var __en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;
+            var __hEl=document.getElementById('h');
+            var __raw=String(__hEl.value==null?'':__hEl.value).trim();
+            if(__raw===''||isNaN(parseFloat(__raw))){if(__hEl.classList)__hEl.classList.add('input-error');var __t=document.querySelector('#horizon_distanceTable');if(__t)__t.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'Enter the observer eye height h (m).':'请填写观测者眼高 h（m）。')+'</p>');return;}
+            const h = parseFloat(__raw);
+            if(!(h>=0)||!isFinite(h)){if(__hEl.classList)__hEl.classList.add('input-error');var __t2=document.querySelector('#horizon_distanceTable');if(__t2)__t2.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'Eye height h must be a finite value of 0 or more.':'眼高 h 必须为不小于 0 的有限数值。')+'</p>');return;}
+            if(__hEl.classList)__hEl.classList.remove('input-error');
             const R = 6371000;
-            const d = Math.sqrt(2 * R * h);
+            const sight = Math.sqrt(2 * R * h + h * h);
+            const arc = R * Math.acos(R/(R+h));
+            const approx = Math.sqrt(2 * R * h);
+            const dep = Math.acos(R/(R+h))*180/Math.PI;
             const __g2=dataGrid([
-                [(d / 1000).toFixed(3), '地平线距离 d (km)'],
-                [(d).toFixed(1), 'd (m)'],
-                [(Math.acos(R/(R+h))*180/Math.PI).toFixed(4), '地平线俯角 (度)'],
-                [(d*d/(2*R)).toFixed(3), '高度复算 (m)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
+                [(sight / 1000).toFixed(3), __en?'Line-of-sight tangent d_sight (km)':'视线切线距离 d_sight (km)'],
+                [(arc / 1000).toFixed(3), __en?'Surface arc d_arc (km)':'沿地表弧长 d_arc (km)'],
+                [dep.toFixed(4), __en?'Horizon dip angle (°)':'地平线俯角 (°)'],
+                [(approx / 1000).toFixed(3), __en?'Approx √(2Rh) (km)':'近似 √(2Rh) (km)'],
+                [(sight - approx).toFixed(1), __en?'Exact − approx (m)':'精确−近似误差 (m)']
+            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'))+'<div class="info-box" style="margin-top:10px;">'+(__en?'d_sight is the straight tangent from the eye to the horizon point; d_arc is the distance along Earth’s surface. The common √(2Rh) shortcut omits the h² term; the gap grows with height. Real visibility is also affected by atmospheric refraction, terrain and the radio horizon.':'d_sight 为眼睛到地平线切点的直线距离，d_arc 为沿地球表面的弧长。常用 √(2Rh) 近似漏掉 h² 项，高度越大差值越明显。实际可见距离还受大气折射、地形遮挡与无线电视距影响。')+'</div>');return;}
 function resetForm(){document.getElementById('h').value = '1.7';
       calcTool();}
 calcTool();
@@ -284,23 +292,26 @@ function __horizon_distanceExtras(){
     function __horizon_distanceRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var h = num('h');
+    if (!(h>=0) || !isFinite(__horizon_distanceNum('h'))) return;
     var R = 6371000;
-    var d = Math.sqrt(2 * R * h);
-    if (!isFinite(__horizon_distanceNum('h'))) return;
-    var en=TBKit.util.isEn();
+    var sight = Math.sqrt(2 * R * h + h * h);
+    var arc = R * Math.acos(R/(R+h));
+    var approx = Math.sqrt(2 * R * h);
+    var en=(typeof isEnglishMode==='function')?isEnglishMode():TBKit.util.isEn();
     TBKit.matrix.table('#horizon_distanceTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['地平线距离 d (km)', (d / 1000).toFixed(3)],
-            ['d (m)', (d).toFixed(1)],
-            ['地平线俯角 (度)', (Math.acos(R/(R+h))*180/Math.PI).toFixed(4)],
-            ['高度复算 (m)', (d*d/(2*R)).toFixed(3)],
+            [en?'Line-of-sight tangent d_sight (km)':'视线切线距离 d_sight (km)', (sight / 1000).toFixed(3)],
+            [en?'Surface arc d_arc (km)':'沿地表弧长 d_arc (km)', (arc / 1000).toFixed(3)],
+            [en?'Horizon dip angle (°)':'地平线俯角 (°)', (Math.acos(R/(R+h))*180/Math.PI).toFixed(4)],
+            [en?'Approx √(2Rh) (km)':'近似 √(2Rh) (km)', (approx / 1000).toFixed(3)],
+            [en?'Exact − approx (m)':'精确−近似误差 (m)', (sight - approx).toFixed(1)],
         ]
     });
-    TBKit.history.record({h:__horizon_distanceRaw('h'), R:R, d_km:(d/1000).toFixed(3)});
+    TBKit.history.record({h:__horizon_distanceRaw('h'), R:R, d_sight_km:(sight/1000).toFixed(3), d_arc_km:(arc/1000).toFixed(3)});
     function __horizon_distanceRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#horizon_distanceHist',function(rec){ __horizon_distanceRestore(rec); calcTool(); });
-    TBKit.util.diffBox('#horizon_distanceDiff',['d_km']);
+    TBKit.util.diffBox('#horizon_distanceDiff',['d_sight_km']);
 }
 function __horizon_distanceExport(){
     if (typeof TBKit === 'undefined') return;
