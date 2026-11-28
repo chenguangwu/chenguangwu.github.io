@@ -361,8 +361,11 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
+__pfkOk=false; var __ch=document.getElementById('pfkChart'); if(__ch)__ch.innerHTML='';
               var __ig=__tbInputGuard(['C', 'Ka'],["弱酸浓度 (mol/L)", "酸解离常数 Ka"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const C=num('C'), Ka=num('Ka');
+            if(!(C>0)||!(Ka>0)){ToolBox.setResult('result','<p class="tip-error">弱酸浓度与 Ka 都必须大于 0。</p>');return;}
+            __pfkOk=true;
             const h=Math.sqrt(Ka*C);
             const ph=-Math.log10(h);
             const __g2=dataGrid([
@@ -379,6 +382,7 @@ calcTool();
 
 function __ph_from_kaNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __ph_from_kaExtras(){
+    if(!__pfkOk) return;
     function __ph_from_kaRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var C=num('C'), Ka=num('Ka');
@@ -463,9 +467,8 @@ function __pfkSweep(){
   var Ka=num('Ka');
   if(!isFinite(Ka)||Ka<=0)return null;
   var labels=[],dPh=[],dH=[],rows=[];
-  var cs=[1e-5,1e-4,1e-3,1e-2,0.05,0.1,0.5,1];
-  for(var k=0;k<cs.length;k++){
-    var C=cs[k], H=Math.sqrt(Ka*C), pH=-Math.log10(H);
+  for(var e=-5;e<=0;e++){
+    var C=Math.pow(10,e), H=Math.sqrt(Ka*C), pH=-Math.log10(H);
     labels.push(C.toExponential(0));
     dPh.push(Math.round(pH*1000)/1000);
     dH.push(Math.round(Math.log10(H)*1000)/1000);
@@ -475,6 +478,7 @@ function __pfkSweep(){
 }
 function __pfkChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
+  if(!__pfkOk){var ch=document.getElementById('pfkChart');if(ch)ch.innerHTML='<p style="color:var(--text-muted);">请输入有效参数后绘制图表。</p>';return;}
   var s=__pfkSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#pfkChart',{title:en?'Weak-Acid pH vs Concentration (half-log slope [H⁺]=√(Ka·C))':'弱酸 pH 随浓度半对数斜率下降（[H⁺]=√(K_a·C)）',labels:s.labels,series:[{name:en?'pH':'pH 值',data:s.dPh},{name:en?'lg[H⁺]':'lg[H⁺]',data:s.dH}],min:Math.min.apply(null,s.dPh.concat(s.dH,[0]))-0.5});
