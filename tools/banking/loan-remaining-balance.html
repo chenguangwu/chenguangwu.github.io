@@ -280,6 +280,8 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 var __loan_remaining_balanceOk=false;
+function __lrbEmi(P,r,N){if(!isFinite(P)||!isFinite(r)||!isFinite(N)||P<0||N<=0||r<0)return NaN;if(r===0)return P/N;var d=-Math.expm1(-N*Math.log1p(r));if(!(d>0)||!isFinite(d))return NaN;return P*r/d;}
+function __lrbBal(P,r,N,k,emi){if(!isFinite(P)||!isFinite(r)||!isFinite(N)||!isFinite(k)||P<0||N<=0||r<0||k<0||k>N)return NaN;if(r===0)return P*(1-k/N);var den=Math.expm1(N*Math.log1p(r));if(!(den>0)||!isFinite(den))return NaN;return P*Math.exp(k*Math.log1p(r))*Math.expm1((N-k)*Math.log1p(r))/den;}
 function calcTool(){
 __loan_remaining_balanceOk=false;
 function __loan_remaining_balanceClearDyn(){var tb=document.getElementById('loan_remaining_balanceTable'); if(tb) tb.innerHTML=''; var ch=document.getElementById('lrbChart'); if(ch) ch.innerHTML='';}
@@ -299,8 +301,9 @@ const __rawR=String(document.getElementById('r').value).trim(), __rawY=String(do
             const k = Math.round(kRaw);
             // 零利率单独处理：原式除以 r 会得到 NaN/Infinity
             __loan_remaining_balanceOk=true;
-            const emi = r > 0 ? P * r * Math.pow(1 + r, N) / (Math.pow(1 + r, N) - 1) : P / N;
-            const B = r > 0 ? P * Math.pow(1 + r, k) - emi * (Math.pow(1 + r, k) - 1) / r : P - emi * k;
+            const emi = __lrbEmi(P,r,N);
+            const B = __lrbBal(P,r,N,k,emi);
+            if(!isFinite(emi)||!isFinite(B)){__loan_remaining_balanceClearDyn();ToolBox.setResult('result','<p style="color:var(--danger)">计算结果超出数值范围，请检查本金、利率、期限或已还期数。</p>');return;}
             const __g2=dataGrid([
                 [B.toFixed(2), '剩余本金 B'],
                 [(P - B).toFixed(2), '已还本金'],
@@ -357,6 +360,8 @@ calcTool();
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "剩余本金和已还本金是一回事吗？", "acceptedAnswer": {"@type": "Answer", "text": "不是。已还本金=总还款−已付利息，剩余本金=原贷款−已还本金。等额本息前期已付利息多，剩余本金下降慢。"}}, {"@type": "Question", "name": "提前还款能省多少利息？", "acceptedAnswer": {"@type": "Answer", "text": "省下的是剩余本金在未来各期本应付的利息。提前还本金越多、越早，节省越多；部分银行对提前还款收违约金，需抵扣后比较。"}}]}</script>
 <script>
 function __loan_remaining_balanceNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
+function __lrbEmi(P,r,N){if(!isFinite(P)||!isFinite(r)||!isFinite(N)||P<0||N<=0||r<0)return NaN;if(r===0)return P/N;var d=-Math.expm1(-N*Math.log1p(r));if(!(d>0)||!isFinite(d))return NaN;return P*r/d;}
+function __lrbBal(P,r,N,k,emi){if(!isFinite(P)||!isFinite(r)||!isFinite(N)||!isFinite(k)||P<0||N<=0||r<0||k<0||k>N)return NaN;if(r===0)return P*(1-k/N);var den=Math.expm1(N*Math.log1p(r));if(!(den>0)||!isFinite(den))return NaN;return P*Math.exp(k*Math.log1p(r))*Math.expm1((N-k)*Math.log1p(r))/den;}
 function __loan_remaining_balanceExtras(){
     if(!__loan_remaining_balanceOk) return;
     function __loan_remaining_balanceRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
@@ -366,8 +371,9 @@ function __loan_remaining_balanceExtras(){
         var tb0 = document.getElementById('loan_remaining_balanceTable'); if (tb0) tb0.innerHTML = '';
         return;
     }
-    var emi = r > 0 ? P * r * Math.pow(1 + r, N) / (Math.pow(1 + r, N) - 1) : P / N;
-    var B = r > 0 ? P * Math.pow(1 + r, k) - emi * (Math.pow(1 + r, k) - 1) / r : P - emi * k;
+    var emi = __lrbEmi(P,r,N);
+    var B = __lrbBal(P,r,N,k,emi);
+    if(!isFinite(emi)||!isFinite(B)){ var tb1=document.getElementById('loan_remaining_balanceTable'); if(tb1)tb1.innerHTML=''; return; }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#loan_remaining_balanceTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -409,12 +415,12 @@ else document.addEventListener('DOMContentLoaded', __loan_remaining_balanceBoot)
 function __lrbSweep(){
   var P=num('p'), r=num('r')/100/12, N=num('y')*12;
   if(!isFinite(P)||!isFinite(r)||!isFinite(N)||P<=0||N<=0)return null;
-  var emi = r>0 ? P*r*Math.pow(1+r,N)/(Math.pow(1+r,N)-1) : P/N;
+  var emi = __lrbEmi(P,r,N);
   var labels=[],dBal=[],dPrin=[],rows=[];
   var ks=[0,1,3,6,12,24,36,60,84,120,180,240];
   for(var k2=0;k2<ks.length;k2++){
     var kk=Math.min(ks[k2],N);
-    var bal = r>0 ? P*(Math.pow(1+r,N)-Math.pow(1+r,kk))/(Math.pow(1+r,N)-1) : P*(1-kk/N);
+    var bal = __lrbBal(P,r,N,kk,emi);
     labels.push(String(kk));
     dBal.push(Math.round(bal*100)/100);
     dPrin.push(Math.round((emi*kk)*100)/100);
