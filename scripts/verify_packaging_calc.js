@@ -71,9 +71,16 @@ const CASES = [
   {
     "slug": "packaging/calc-66",
     "inputs": {},
-    "clicks": ["document.getElementById('v5').value='0';calc();document.getElementById('__tbProbe').textContent='C66K0 '+((document.getElementById('res').innerHTML.indexOf('「安全系数 K」必须大于 0')>=0)?'OK':'BAD');"],
+    "clicks": ["document.getElementById('v5').value='0';calc();document.getElementById('__tbProbe').textContent='C66K0 '+((document.getElementById('res').innerHTML.indexOf('安全系数 K 需 ≥1')>=0&&document.getElementById('res').innerHTML.indexOf('方案可行')<0)?'OK':'BAD');"],
     "expect": ["C66K0 OK"],
-    "ref": "安全系数 K=0 会使最大层数除以零，必须点名 K 并停止。"
+    "ref": "安全系数 K=0 低于输入框下限，必须点名 K、不得输出安全结论。"
+  },
+  {
+    "slug": "packaging/calc-66",
+    "inputs": {},
+    "clicks": ["document.getElementById('v5').value='0.1';calc();document.getElementById('__tbProbe').textContent='C66K01 '+((document.getElementById('res').innerHTML.indexOf('安全系数 K 需 ≥1')>=0&&document.getElementById('res').innerHTML.indexOf('方案可行')<0)?'OK':'BAD');"],
+    "expect": ["C66K01 OK"],
+    "ref": "安全系数 0.1 虽 >0 但低于界面 min=1，旧实现仍判安全；现必须拒绝安全结论。"
   },
   {
     "slug": "packaging/calc-66",
