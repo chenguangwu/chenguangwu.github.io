@@ -102,6 +102,11 @@ async function main() {
 { slug:"woodwork/calculator-calc-15", inputs:{v0:"27",v1:"100",v3:"through",v4:"20",v5:"50"}, expect:["榫宽 ≤ 0"], ref:"两肩 100 mm 等于工件宽度，旧实现榫宽 0、面积 0 仍展示；新实现阻断并提示。" },
 { slug:"woodwork/convert-30", inputs:{mci:"",mcf:"8",k:"0.26",orig:"100"}, expect:["请填写全部五项"], ref:"部分字段留空旧实现按 0 代入得 (-8)*0.26；新实现逐项提示缺失。" },
 { slug:"woodwork/convert-30", inputs:{mci:"0",mcf:"0",k:"0.26",orig:"100"}, expect:["0.00 %","100.00 cm"], ref:"显式 0% 含水率是合法输入，干缩率 0%、尺寸不变；不能把 0 当空值拦截。" },
+{ slug:"woodwork/convert-30", inputs:{mci:"8",mcf:"20",k:"0.26",orig:"100"}, expect:["3.12 %","103.12 cm","膨胀","3.12 cm"], ref:"终了含水率 20% 高于初始 8%：线膨胀率 (8−20)×0.26 的绝对值为 3.12%，尺寸 103.12 cm，变化量显示非负 3.12 cm 并标注膨胀。" },
+{ slug:"woodwork/detector-37", inputs:{moisture:"14",knotSize:"-5",width:"150",knotCount:"3",bend:"3"}, expect:["节子尺寸须在 0–材宽"], ref:"负节子尺寸旧实现满足 ≤15% 判特等；现拒绝且不输出等级。" },
+{ slug:"woodwork/detector-37", inputs:{moisture:"14",knotSize:"25",width:"0",knotCount:"3",bend:"3"}, expect:["材宽须为大于 0"], ref:"材宽 0 会使节径比除零；必须拒绝。" },
+{ slug:"woodwork/detector-37", inputs:{moisture:"14",knotSize:"25",width:"150",knotCount:"-1",bend:"3"}, expect:["每米节子数须为 ≥ 0 的整数"], ref:"负节子数量旧实现满足 ≤2 判特等；现拒绝。" },
+{ slug:"woodwork/desk-dimensions", inputs:{height:"170",mon:"24",scene:"computer"}, clicks:["__desk_dimensionsExtras();document.getElementById('__tbProbe').textContent=document.getElementById('desk_dimensionsTable').innerText;"], expect:["桌高","推荐视距","输入：身高"], ref:"导出/明细表必须含桌高、推荐视距与输入，不能只列椅高/屏幕中心/桌深。" },
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });

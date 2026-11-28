@@ -335,23 +335,62 @@ function __desk_dimensionsNum(id){var e=document.getElementById(id);var v=e?pars
 function __desk_dimensionsExtras(){
     function __desk_dimensionsRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var h=num('height'), scene=document.getElementById('scene').value||'computer', mon=num('mon'); // 人体工学经验比例
+    var hRaw=__desk_dimensionsRaw('height'), h=parseFloat(hRaw);
+    var scene=document.getElementById('scene').value||'computer';
+    var monRaw=__desk_dimensionsRaw('mon'), mon=parseFloat(monRaw);
+    var chairRaw=__desk_dimensionsRaw('chairM'), chair=parseFloat(chairRaw);
+    var elbowRaw=__desk_dimensionsRaw('elbowM'), elbow=parseFloat(elbowRaw);
+    var eyeRaw=__desk_dimensionsRaw('eyeM'), eye=parseFloat(eyeRaw);
+    if (!isFinite(h) || h<=0 || !__desk_dimensionsRaw('scene')) return;
+    if(scene!=='write'&&(!isFinite(mon)||mon<=0)) return;
     var deskH, chairH, screenH, depth;
-    if(scene==='standing'){ deskH=h*0.62; chairH=0; screenH=h*0.95; depth=60; } else { deskH=h*0.46; chairH=h*0.26; screenH=h*0.71; depth=(scene==='computer')?70:60; }
+    if(scene==='standing'){
+      deskH=elbowRaw!==''?elbow:h*0.62;
+      chairH=0;
+      screenH=eyeRaw!==''?eye:h*0.95;
+      depth=60;
+    }else{
+      deskH=elbowRaw!==''?elbow:h*0.46;
+      chairH=chairRaw!==''?chair:h*0.26;
+      screenH=eyeRaw!==''?eye:h*0.71;
+      depth=(scene==='computer')?70:60;
+    }
     var viewDistMin=mon*2.54*1.5, viewDistMax=mon*2.54*2.0;
     var sceneName={computer:'电脑办公',write:'书写阅读',standing:'站立办公'}[scene]||'电脑办公';
-    var chairNote=chairH>0?'椅面高约 '+chairH.toFixed(0)+' cm，建议选可调升降款':'站立办公建议配抗疲劳垫';
-    if (!isFinite(__desk_dimensionsNum('height')) || !isFinite(__desk_dimensionsNum('mon')) || !__desk_dimensionsRaw('scene')) return;
     var en=TBKit.util.isEn();
+    var rows=[];
+    if(en){
+      rows.push(['Input: height','('+hRaw+' cm)']);
+      rows.push(['Input: scene','('+sceneName+')']);
+      if(scene!=='write')rows.push(['Input: monitor','('+monRaw+' in)']);
+      if(chairRaw!=='')rows.push(['Input: measured seat height','('+chairRaw+' cm)']);
+      if(elbowRaw!=='')rows.push(['Input: seated elbow height','('+elbowRaw+' cm)']);
+      if(eyeRaw!=='')rows.push(['Input: seated eye height','('+eyeRaw+' cm)']);
+      rows.push(['Desk height ('+sceneName+')',deskH.toFixed(0)+' cm']);
+      rows.push(['Seat height',chairH>0?chairH.toFixed(0)+' cm':'Not applicable (standing)']);
+      rows.push(['Screen center height',screenH.toFixed(0)+' cm']);
+      rows.push(['Suggested desk depth',depth+' cm']);
+      rows.push(['Recommended viewing distance',scene!=='write'?(Math.round(viewDistMin)+'~'+Math.round(viewDistMax)+' cm ('+monRaw+' in screen)'):'Not applicable (writing/reading)']);
+      rows.push(['Estimate note','Body-height ratio initial reference; verify by sitting and measured body dimensions']);
+    }else{
+      rows.push(['输入：身高',hRaw+' cm']);
+      rows.push(['输入：使用场景',sceneName]);
+      if(scene!=='write')rows.push(['输入：显示器尺寸',monRaw+' 英寸']);
+      if(chairRaw!=='')rows.push(['输入：实测椅面高',chairRaw+' cm']);
+      if(elbowRaw!=='')rows.push(['输入：坐姿肘高',elbowRaw+' cm']);
+      if(eyeRaw!=='')rows.push(['输入：坐姿眼高',eyeRaw+' cm']);
+      rows.push(['桌高（'+sceneName+'）',deskH.toFixed(0)+' cm']);
+      rows.push(['椅面高度',chairH>0?chairH.toFixed(0)+' cm':'不适用（站立办公）']);
+      rows.push(['屏幕中心高度',screenH.toFixed(0)+' cm']);
+      rows.push(['建议桌面深度',depth+' cm']);
+      rows.push(['推荐视距',scene!=='write'?(Math.round(viewDistMin)+'~'+Math.round(viewDistMax)+' cm（'+monRaw+' 英寸屏）'):'不适用（书写阅读）']);
+      rows.push(['估算说明','按身高比例的初始参考；请用实测身体尺寸与试坐校准']);
+    }
     TBKit.matrix.table('#desk_dimensionsTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['椅面高度', chairH>0?chairH.toFixed(0)+' cm':'—'],
-            ['屏幕中心高度', screenH.toFixed(0)+' cm'],
-            ['建议桌面深度', depth+' cm'],
-        ]
+        rows: rows
     });
-    TBKit.history.record({height:__desk_dimensionsRaw('height'), mon:__desk_dimensionsRaw('mon'), scene:__desk_dimensionsRaw('scene'), h:h});
+    TBKit.history.record({height:hRaw, mon:monRaw, scene:scene, h:h});
     function __desk_dimensionsRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#desk_dimensionsHist',function(rec){ __desk_dimensionsRestore(rec); calcTool(); });
     TBKit.util.diffBox('#desk_dimensionsDiff',['h']);
