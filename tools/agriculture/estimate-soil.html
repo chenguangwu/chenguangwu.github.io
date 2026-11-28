@@ -162,7 +162,7 @@ function readInputs(){
   ['years','init','rate','threshold'].forEach(function(id){
     setInvalid(document.getElementById(id),isNaN(parseFloat(document.getElementById(id).value)));
   });
-  var valid=years>=0&&init>=0&&rate>-100&&threshold>0&&!isNaN(parseFloat(document.getElementById('years').value))&&!isNaN(parseFloat(document.getElementById('init').value))&&!isNaN(parseFloat(document.getElementById('rate').value))&&!isNaN(parseFloat(document.getElementById('threshold').value));
+  var valid=years>=0&&init>0&&rate>-100&&threshold>0&&!isNaN(parseFloat(document.getElementById('years').value))&&!isNaN(parseFloat(document.getElementById('init').value))&&!isNaN(parseFloat(document.getElementById('rate').value))&&!isNaN(parseFloat(document.getElementById('threshold').value));
   return {years:years,init:init,rate:rate,threshold:threshold,valid:valid};
 }
 function fmtCFU(n){
@@ -174,14 +174,14 @@ function fmtCFU(n){
 function calc(){
   var iv=readInputs();
   if(!iv.valid){
-    document.getElementById('res').innerHTML='<p style="color:var(--text-muted);">请输入有效参数：连作年限与初始密度 ≥0，年增长率大于 -100%，阈值密度必须大于 0</p>';
-    lastResult='';return;
+    document.getElementById('res').innerHTML='<p style="color:var(--text-muted);">请输入有效参数：连作年限 ≥0，初始病原菌密度必须大于 0（未检出/0 不能当作绝对无风险），年增长率大于 -100%，阈值密度大于 0。</p>';
+    var rb=document.getElementById('resRefBar');if(rb)rb.innerHTML='';lastResult='';return;
   }
   var current=iv.init*Math.pow(1+iv.rate/100,iv.years);
   var index=iv.threshold>0?(current/iv.threshold*100):0;
   var level,color,advice;
   if(index<30){level='安全';color='#065F46';advice='可继续连作，注意常规监测';}
-  else if(index<60){level='预警';color='#92400E';advice='建议轮作倒茬或土壤消毒处理';}
+  else if(index<=60){level='预警';color='#92400E';advice='建议轮作倒茬或土壤消毒处理';}
   else{level='严重';color='#B91C1C';advice='强烈建议轮作、生物熏蒸或更换抗性品种';}
   var fold=iv.init>0?current/iv.init:0;
   lastResult='连作年限: '+iv.years+' 年\n当前病原菌密度: '+fmtCFU(current)+' CFU/g\n积累倍数: '+fold.toFixed(2)+' 倍\n连作障碍指数: '+index.toFixed(1)+'\n风险等级: '+level+'\n建议: '+advice;
@@ -194,7 +194,7 @@ function calc(){
     '<div class="data-card"><div class="num" style="color:'+color+';">'+level+'</div><div class="label">风险等级</div></div>'+
     '<div class="data-card"><div class="num">'+fmtCFU(iv.threshold)+'</div><div class="label">阈值密度 (CFU/g)</div></div>'+
     '</div>'+
-    '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:'+color+'1A;color:'+color+';font-size:13px;">📌 '+advice+'</div>';try{ if(typeof index==='number'&&isFinite(index)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:index,unit:'',bands:[{"lo":0,"hi":30,"label":{"zh":"安全","en":"Safe"},"color":"#065F46"},{"lo":30,"hi":60,"label":{"zh":"预警","en":"Warning"},"color":"#92400E"},{"lo":60,"hi":null,"label":{"zh":"严重","en":"Severe"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+    '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:'+color+'1A;color:'+color+';font-size:13px;">📌 '+advice+'</div>';try{ if(typeof index==='number'&&isFinite(index)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:index,unit:'',bands:[{"lo":0,"hi":30,"label":{"zh":"安全","en":"Safe"},"color":"#065F46"},{"lo":30,"hi":60,"label":{"zh":"预警","en":"Warning"},"color":"#92400E"},{"lo":60.0001,"hi":null,"label":{"zh":"严重","en":"Severe"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){

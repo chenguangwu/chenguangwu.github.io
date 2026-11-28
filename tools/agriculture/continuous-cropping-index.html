@@ -118,7 +118,7 @@
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">障碍指数 = 年限因子 × 0.30 + 敏感性因子 × 0.20 + 病原菌密度因子 × 0.25 + 土壤状况因子 × 0.15 + 管理因子 × 0.10</div>
-      <div class="formula-desc">五因子加权（0~100）：① 年限因子 = min(连作年限 ÷ (安全年限 × 2), 1) × 100；② 敏感性因子 = 作物敏感性 ÷ 10 × 100；③ 病原菌密度因子 = 密度等级 ÷ 5 × 100；④ 土壤状况因子取有机质与 pH 分档分的均值（有机质越高、pH 6~7.5 越低分）；⑤ 管理因子按是否抗性品种与消毒处理档位取低值。指数 &gt;70 重度障碍、&gt;50 中度、&gt;30 轻度、否则安全。</div>
+      <div class="formula-desc">五因子加权（0~100）：① 年限因子 = min(连作年限 ÷ (安全年限 × 2), 1) × 100；② 敏感性因子 = 作物敏感性 ÷ 10 × 100；③ 病原菌密度因子 = 密度等级 ÷ 5 × 100；④ 土壤状况因子取有机质与 pH 分档分的均值（有机质越高、pH 6~7.5 越低分）；⑤ 管理因子按是否抗性品种与消毒处理档位取低值。指数 ≥70 重度障碍、≥50 中度、≥30 轻度、否则安全。</div>
     </div>
 <div class="input-row">
       <label for="cropType">作物类型</label>
@@ -271,10 +271,12 @@ var CROPS = {
 };
 function onCropChange(){ calc(); }
 
+var lastResult='';
 function calc(){
+lastResult='';
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
-var __numReq=['years','om','ph'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+var __numReq=['years','pathogen','om','ph'];
+if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写连作年限、病原菌密度、有机质和 pH；显式 0 年/0% 需直接填 0。</p>';lastResult='';return;}
 
   var key = document.getElementById('cropType').value;
   var crop = CROPS[key];
@@ -282,14 +284,14 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var pathogenRaw = document.getElementById('pathogen').value.trim();
   var omRaw = document.getElementById('om').value.trim();
   var phRaw = document.getElementById('ph').value.trim();
-  var years = yearsRaw==='' ? 0 : +yearsRaw;
-  var pathogen = pathogenRaw==='' ? 3 : +pathogenRaw;
-  var om = omRaw==='' ? 0 : +omRaw;
-  var ph = phRaw==='' ? 7 : +phRaw;
+  var years = +yearsRaw;
+  var pathogen = +pathogenRaw;
+  var om = +omRaw;
+  var ph = +phRaw;
   var resistance = +document.getElementById('resistance').value;
   var disinfection = +document.getElementById('disinfection').value;
-  if(!isFinite(years)||years<0||!isFinite(pathogen)||pathogen<1||pathogen>5||!isFinite(om)||om<0||!isFinite(ph)||ph<3||ph>10){
-    ToolBox.setResult('result','<p style="color:var(--danger);">请输入有效参数：连作年限与有机质 ≥0，病原菌密度 1–5，pH 3–10</p>'); return;
+  if(!isFinite(years)||years<0||!isFinite(pathogen)||pathogen<1||pathogen>5||!isFinite(om)||om<0||om>100||!isFinite(ph)||ph<3||ph>10){
+    ToolBox.setResult('result','<p style="color:var(--danger);">请输入有效参数：连作年限 ≥0，有机质 0–100%，病原菌密度 1–5，pH 3–10。</p>');lastResult=''; return;
   }
 
   // 连作障碍指数 (0-100)
@@ -329,7 +331,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   html += '</div>';
 
   html += '<div class="progress-bar" style="margin-top:10px;"><div class="progress-fill" style="width:'+oci+'%;background:'+(oci>=70?'var(--danger)':oci>=50?'var(--warning)':oci>=30?'var(--info)':'var(--success)')+';"></div></div>';
-  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:4px;">分级：&lt;30安全 | 30-50轻度 | 50-70中度 | &gt;70重度</p>';
+  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:4px;">分级：&lt;30 安全 | ≥30–&lt;50 轻度 | ≥50–&lt;70 中度 | ≥70 重度</p>';
 
   html += '<h3 style="font-size:14px;margin:16px 0 10px;">因子贡献分析</h3>';
   var factors = [
@@ -357,14 +359,12 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   html += '<strong>防治建议：</strong><br>';
   for(var j=0;j<tips.length;j++){ html += '• '+tips[j]+'<br>'; }
   html += '</div>';
+  lastResult=crop.name+'连作障碍评估：\n连作年限：'+years+'年\n病原菌密度：'+pathogen+'级\n有机质：'+om+'%\npH：'+ph+'\n障碍指数：'+oci.toFixed(0)+'/100\n风险等级：'+gradeText+'\n防治建议：'+tips.join('；');
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }
 function copyResult(){
-  var key=document.getElementById('cropType').value;
-  var crop=CROPS[key];
-  var years=+document.getElementById('years').value||0;
-  var pathogen=+document.getElementById('pathogen').value||3;
-  ToolBox.copyText(crop.name+'连作障碍评估：\n连作年限：'+years+'年\n病原菌密度：'+pathogen+'级\n安全连作年限：'+crop.maxYear+'年','tool.copy_ok');
+  if(!lastResult){ToolBox.showToast('当前没有有效评估结果，请先修正输入并成功计算后再复制','warning');return;}
+  ToolBox.copyText(lastResult,'tool.copy_ok');
 }
 calc();
 </script>
