@@ -480,7 +480,7 @@ const CASES = [
     "cr": "1.0"
   },
   "expect": [
-    "114"
+    "112"
   ],
   "ref": "auto-restore"
 },

@@ -139,7 +139,7 @@
     <h2 data-zh="📋 GRACE 院内死亡风险评分">📋 GRACE In-Hospital Mortality Risk Score</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="用于急性冠脉综合征（ACS）患者院内死亡风险预测，依据 GRACE 注册研究综合 8 项指标查表累加，分数越高风险越大。">Predict in-hospital mortality risk for acute coronary syndrome (ACS) patients from 8 GRACE registry indicators; a higher total means higher risk.</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">GRACE 总分 = 年龄 + 心率 + 收缩压 + 肌酐(各按分段阈值表计分) + Killip分级 + 心脏骤停 + ST段偏移 + 心肌酶升高(各0-2分)院内死亡率按总分查表(分段0.2%→27%)危险分层：≤108 低危、109-140 中危、&gt;140 高危(建议&lt;24h冠脉造影+血运重建)。</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">GRACE 总分 = 年龄 + 心率 + 收缩压 + 肌酐 + Killip 分级 + 心脏骤停(39) + ST 段偏移(28) + 心肌酶升高(14)。分项按 GRACE 原始模型（Granger 2003）查表，Killip 0/Ⅰ/Ⅱ/Ⅲ/Ⅳ → 0/0/20/39/59。院内死亡分层：≤108 低危、109–140 中危、&gt;140 高危；6 个月死亡分层：≤88 低危、89–118 中危、&gt;118 高危，两套切点不可混用。</div>
   <p class="formula-desc">本工具依据 GRACE 注册研究评分累加评估急性冠脉综合征缺血与死亡风险；评分在本地完成，数据不上传，结果仅供参考，侵入时机以指南为准。</p>
 </div>
 
@@ -161,7 +161,7 @@
       </select></div>
       <div><label for="arrest">入院前心脏骤停</label><select id="arrest" onchange="calc()">
         <option value="0">否</option>
-        <option value="34">是</option>
+        <option value="39">是</option>
       </select></div>
     </div>
     <div class="input-row">
@@ -241,15 +241,16 @@ function calc(){
     if(sr===''){ bad=true; }
     selVals[selIds[j]]=Number(sr);
   }
-  if(bad||vals.age>120||vals.hr<=0||vals.hr>250||vals.sbp<=0||vals.sbp>300||vals.cr<=0||vals.cr>20){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger)">请填写完整的临床指标（年龄 0–120 岁、心率 0–250 次/分、收缩压 0–300 mmHg、肌酐 0–20 mg/dL），并选择全部评分项。</p>';
+  if(bad||vals.age<=0||vals.age>120||vals.hr<=0||vals.hr>300||vals.sbp<=0||vals.sbp>300||vals.cr<=0||vals.cr>20){
+    document.getElementById('res').innerHTML='<p style="color:var(--danger)">请填写完整的临床指标（年龄 1–120 岁、心率 1–300 次/分、收缩压 1–300 mmHg、肌酐 0–20 mg/dL），并选择全部评分项。</p>';
+    var rb=document.getElementById('resRefBar'); if(rb) rb.innerHTML='';
     return;
   }
   var age=vals.age, hr=vals.hr, sbp=vals.sbp, cr=vals.cr;
-  var sAge=seg(age,[[29,0],[39,8],[49,18],[59,28],[69,40],[79,50],[89,58],[999,64]]);
-  var sHr=seg(hr,[[49,0],[69,3],[89,9],[109,15],[119,19],[139,23],[159,27],[199,34],[9999,43]]);
+  var sAge=seg(age,[[29,0],[39,8],[49,18],[59,28],[69,39],[79,50],[89,59],[999,64]]);
+  var sHr=seg(hr,[[49,0],[69,3],[89,9],[109,15],[149,24],[199,38],[9999,46]]);
   var sSbp=seg(sbp,[[79,58],[99,53],[119,43],[139,34],[159,24],[199,10],[99999,0]]);
-  var sCr=seg(cr,[[0.39,1],[0.79,4],[1.19,7],[1.59,10],[1.99,13],[3.99,21],[9999,28]]);
+  var sCr=seg(cr,[[0.39,1],[0.79,3],[1.19,5],[1.59,7],[1.99,9],[3.99,15],[9999,20]]);
   var sKillip=+document.getElementById('killip').value;
   var sArrest=+document.getElementById('arrest').value;
   var sSt=+document.getElementById('st').value;
@@ -257,10 +258,11 @@ function calc(){
   var total=sAge+sHr+sSbp+sCr+sKillip+sArrest+sSt+sEnz;
   // 院内死亡率查表
   var mort=seg(total,[[60,0.2],[70,0.3],[80,0.4],[90,0.6],[100,0.8],[110,1.2],[120,1.8],[130,2.7],[140,4.0],[150,5.8],[160,8.3],[170,11.2],[180,14.6],[190,18.4],[200,22.6],[99999,27.0]]);
-  var level, color, advice;
+  var level, color, advice, risk6m, mort6m;
   if(total<=108){ level='低危'; color='var(--success)'; advice='院内死亡风险较低，建议规范药物治疗并密切随访。'; }
   else if(total<=140){ level='中危'; color='var(--warning)'; advice='中等风险，建议尽早行冠脉造影评估，个体化选择血运重建策略。'; }
   else { level='高危'; color='var(--danger)'; advice='死亡风险显著升高，建议尽早（<24h）冠脉造影及血运重建，强化抗栓与监护治疗。'; }
+  if(total<=88){risk6m='低危';mort6m='<3%';} else if(total<=118){risk6m='中危';mort6m='3–8%';} else {risk6m='高危';mort6m='>8%';}
   var html='<p>GRACE 总分：<strong style="font-size:28px;color:'+color+';">'+total+'</strong> 分</p>';
   html+='<p>预估院内死亡率：约 <strong style="color:'+color+';">'+mort+'%</strong></p>';
   html+='<p>风险分层：<strong style="color:'+color+';">'+level+'</strong></p>';
@@ -508,7 +510,7 @@ function __rater_risk_3Presets(){
     TBKit.preset.bar('#rater_risk_3Presets',[{label:'默认参数',labelEn:'Default',values:{'age':'65', 'hr':'80', 'sbp':'130', 'cr':'1.0', 'killip':'0', 'arrest':'0', 'st':'0', 'enzyme':'0'}},
   {"label":"低危","labelEn":"Low risk","values":{"age":"50","hr":"75","sbp":"140","cr":"0.9","killip":"0","arrest":"0","st":"0","enzyme":"0"}},
   {"label":"中危","labelEn":"Mid risk","values":{"age":"68","hr":"95","sbp":"130","cr":"1.2","killip":"20","arrest":"0","st":"28","enzyme":"0"}},
-  {"label":"高危","labelEn":"High risk","values":{"age":"80","hr":"120","sbp":"90","cr":"2.5","killip":"59","arrest":"34","st":"28","enzyme":"14"}}],function(){ calc(); });
+  {"label":"高危","labelEn":"High risk","values":{"age":"80","hr":"120","sbp":"90","cr":"2.5","killip":"59","arrest":"39","st":"28","enzyme":"14"}}],function(){ calc(); });
 }
 var __rater_risk_3_f0=(typeof calc==='function')?calc:null;
 if(__rater_risk_3_f0){
