@@ -274,7 +274,7 @@
 
       <!-- 进度条 -->
       <div class="progress-section">
-        <div class="progress-bar-wrap" id="progressBar" role="slider" tabindex="0" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="progress-bar-wrap" id="progressBar" role="slider" tabindex="0" aria-label="播放进度" data-i18n-aria="tool.aria.play_progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div class="progress-bar-fill" id="progressFill"></div>
         </div>
         <div class="time-display">
@@ -421,7 +421,7 @@
       <span class="rt-info"><span class="rt-name">在线录音工具</span><span class="rt-desc">使用浏览器麦克风在本地录音，实时显示波形与音量，支持暂停/继续与多段录音管理；</span></span>
     </a>
     <a href="audio-volume.html" class="related-tool-card">
-      <span class="rt-icon">🔄</span>
+      <span class="rt-icon">🎧</span>
       <span class="rt-info"><span class="rt-name">音频音量调节工具</span><span class="rt-desc">在线音频音量调节工具，上传音频统一增减音量或归一化响度，避免削波失真，预览后导出，适合录音后期与素材…</span></span>
     </a>
     <a href="audio-cut.html" class="related-tool-card">
@@ -484,6 +484,7 @@ var playerSection = document.getElementById('playerSection');
 var speedSlider = document.getElementById('speedSlider');
 var progressBar = document.getElementById('progressBar');
 var currentFile = null, playerUrl = '', loadSeq = 0, pendingFile = null, mediaSeq = 0;
+var exportBusy = false, exportTaskId = 0, exportHideTimer = null;
 
 /* ---------- 工具函数 ---------- */
 function fmtTime(sec){
@@ -538,6 +539,21 @@ function setLoadStatus(zh, en, isErr){
   var el=document.getElementById('loadStatus');
   if(el){ el.textContent=(speedIsEn()?en:zh)||''; el.style.color=isErr?'var(--danger)':'var(--text-muted)'; }
 }
+function syncExportButton(){
+  var btn=document.getElementById('exportBtn');
+  if(!btn) return;
+  btn.disabled = !currentFile || exportBusy || !!pendingFile;
+}
+function hideExportProgress(task){
+  if(exportHideTimer){ clearTimeout(exportHideTimer); exportHideTimer=null; }
+  exportHideTimer=setTimeout(function(){
+    if(task!==exportTaskId) return;
+    var prog=document.getElementById('exportProgress'), fill=document.getElementById('exportProgressFill');
+    if(prog) prog.classList.remove('active');
+    if(fill) fill.style.width='0%';
+    exportHideTimer=null;
+  },800);
+}
 function loadFile(file){
   if(!file.type.startsWith('audio/') && !/\.(mp3|wav|ogg|m4a|flac|aac|opus|webm)$/i.test(file.name)){
     ToolBox.showToast('tool.audio_type_error', 'error');
@@ -560,11 +576,23 @@ function loadFile(file){
   document.getElementById('preservePitch').checked=false;
   setPreservePitch(false);
   pendingFile=file;
+  syncExportButton();
 
-  var url=URL.createObjectURL(file);
-  playerUrl=url;
-  player.src=url;
-  player.load();
+  var url='';
+  try{
+    url=URL.createObjectURL(file);
+    playerUrl=url;
+    player.src=url;
+    player.load();
+  } catch(err){
+    console.error('createObjectURL failed', err);
+    if(playerUrl){ try{ URL.revokeObjectURL(playerUrl); }catch(e){} playerUrl=''; }
+    pendingFile=null; currentFile=null;
+    playerSection.style.display='none';
+    setLoadStatus('无法创建音频地址：'+file.name+'（请重试或换一个文件）', 'Cannot create audio URL: '+file.name+' (retry or choose another file)', true);
+    ToolBox.showToast(speedIsEn()?'Cannot prepare the audio file; please retry.':'无法准备音频文件，请重试。', 'error');
+    syncExportButton();
+  }
 }
 function clearFile(){
   loadSeq++; mediaSeq=loadSeq;
@@ -576,7 +604,7 @@ function clearFile(){
   player.load();
   playerSection.style.display='none';
   fileInput.value='';
-  document.getElementById('exportBtn').disabled=true;
+  syncExportButton();
   setLoadStatus('已清除当前文件', 'Current file cleared', false);
   dropZone.classList.remove('dragover');
   const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
@@ -590,7 +618,7 @@ player.addEventListener('loadedmetadata', function(){
   document.getElementById('fileName').textContent=currentFile.name;
   document.getElementById('fileSize').textContent=fmtSize(currentFile.size);
   playerSection.style.display='block';
-  document.getElementById('exportBtn').disabled=false;
+  syncExportButton();
   document.getElementById('durTime').textContent = fmtTime(player.duration);
   setLoadStatus('已就绪：'+currentFile.name+' · '+fmtTime(player.duration), 'Ready: '+currentFile.name+' · '+fmtTime(player.duration), false);
   setPreservePitch(document.getElementById('preservePitch').checked);
@@ -601,10 +629,10 @@ player.addEventListener('error', function(){
   var bad=pendingFile.name;
   pendingFile=null; currentFile=null;
   playerSection.style.display='none';
-  document.getElementById('exportBtn').disabled=true;
   releasePlayerUrl();
   player.removeAttribute('src');
   player.load();
+  syncExportButton();
   setLoadStatus('无法加载：'+bad+'（文件损坏或编码不受支持）', 'Cannot load: '+bad+' (corrupt or unsupported codec)', true);
   ToolBox.showToast(speedIsEn()?'Cannot load audio: the file is corrupt or uses an unsupported codec':'无法加载音频：文件损坏或编码不受支持', 'error');
 });
@@ -755,20 +783,24 @@ function audioBufferToWav(buffer){
 
 /* ---------- 导出变速 WAV ---------- */
 async function exportWav(){
-  if(!currentFile){
-    ToolBox.showToast('tool.audio_select_hint', 'error');
+  if(!currentFile || exportBusy){
+    if(!currentFile) ToolBox.showToast('tool.audio_select_hint', 'error');
     return;
   }
   var resultFile=currentFile;
   var resultName=currentFile.name;
+  var resultSeq=loadSeq;
   var rate = player.playbackRate;
   var exportBtn = document.getElementById('exportBtn');
   var prog = document.getElementById('exportProgress');
   var progFill = document.getElementById('exportProgressFill');
+  var task=++exportTaskId;
+  exportBusy=true;
+  if(exportHideTimer){ clearTimeout(exportHideTimer); exportHideTimer=null; }
 
-  exportBtn.disabled = true;
+  syncExportButton();
   document.getElementById('result').textContent = speedIsEn()?'Rendering…':'正在渲染…';
-  const __h5='⏳ 渲染中...';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){exportBtn.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}exportBtn.innerHTML=__h5;
+  exportBtn.innerHTML=speedIsEn()?'⏳ Rendering…':'⏳ 渲染中...';
   prog.classList.add('active');
   progFill.style.width = '20%';
 
@@ -816,23 +848,31 @@ async function exportWav(){
     setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 0);
 
     progFill.style.width = '100%';
-    setTimeout(function(){ prog.classList.remove('active'); progFill.style.width = '0%'; }, 800);
+    hideExportProgress(task);
 
-    const __h6='<p>✅ 导出成功</p>' +
-      '<p>倍速：<strong>' + rate.toFixed(2) + 'x</strong> &nbsp; 时长：<strong>' + fmtTime(rendered.duration) + '</strong> &nbsp; 大小：<strong>' + fmtSize(wavBlob.size) + '</strong></p>' +
-      '<p style="font-size:12px;color:var(--text-muted);">导出文件为变速变调渲染的 WAV（16bit PCM），音调随速度变化。</p>';if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h6;
-    ToolBox.showToast(i18nText('toast.msg022'), 'success');
+    var en=speedIsEn();
+    var stale=(resultSeq!==loadSeq) || currentFile!==resultFile;
+    if(stale){
+      ToolBox.showToast(en?'The previous file finished exporting and was downloaded; the current view was left unchanged.':'旧文件导出已完成，文件已下载；当前界面未更新。','warning');
+    } else {
+      document.getElementById('result').innerHTML = en
+        ? '<p>✅ Export complete</p><p>Speed: <strong>'+rate.toFixed(2)+'x</strong> &nbsp; Duration: <strong>'+fmtTime(rendered.duration)+'</strong> &nbsp; Size: <strong>'+fmtSize(wavBlob.size)+'</strong></p><p style="font-size:12px;color:var(--text-muted);">The exported WAV is rendered with speed change and pitch shift (16-bit PCM); pitch changes with speed.</p>'
+        : '<p>✅ 导出成功</p><p>倍速：<strong>'+rate.toFixed(2)+'x</strong> &nbsp; 时长：<strong>'+fmtTime(rendered.duration)+'</strong> &nbsp; 大小：<strong>'+fmtSize(wavBlob.size)+'</strong></p><p style="font-size:12px;color:var(--text-muted);">导出文件为变速变调渲染的 WAV（16bit PCM），音调随速度变化。</p>';
+      ToolBox.showToast(i18nText('toast.msg022'), 'success');
+    }
   } catch(err){
     console.error('Export error:', err);
     var failMsg = err.message || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误");
     document.getElementById('result').textContent = (speedIsEn()?'Export failed: ':'导出失败：') + failMsg;
     ToolBox.showToast((speedIsEn()?'Export failed: ':'导出失败：') + failMsg, 'error');
-    prog.classList.remove('active');
-    progFill.style.width = '0%';
+    if(task===exportTaskId){ prog.classList.remove('active'); progFill.style.width = '0%'; }
   } finally {
     if(audioCtx){ try{ await audioCtx.close(); }catch(e){} audioCtx=null; }
-    exportBtn.disabled = false;
-    const __h7=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"⬇ Export variable-speed WAV":"⬇ 导出变速 WAV");if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){exportBtn.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}exportBtn.innerHTML=__h7;
+    if(task===exportTaskId){
+      exportBusy=false;
+      exportBtn.innerHTML=speedIsEn()?'⬇ Export variable-speed WAV':'⬇ 导出变速 WAV';
+      syncExportButton();
+    }
   }
 }
 
@@ -920,7 +960,14 @@ function __audio_speedRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                clearFile();
+                var restoredSpeed=parseFloat(document.getElementById('speedSlider').value)||1;
+                setSpeed(restoredSpeed, true);
+                setPreservePitch(!!document.getElementById('preservePitch').checked);
+                if(currentFile){
+                    setLoadStatus('参数已恢复；当前音频保持不变。', 'Parameters restored; the current audio is kept.', false);
+                } else {
+                    setLoadStatus('参数已恢复，加载音频后可试听。', 'Parameters restored; load audio to preview.', false);
+                }
             }catch(e2){}
             __audio_speed_skip=false;
         });

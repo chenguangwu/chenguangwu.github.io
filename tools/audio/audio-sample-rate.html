@@ -216,7 +216,7 @@
 
   <div class="card">
     <h3 style="margin-bottom:12px;font-size:15px;">🎧 本地重采样与 WAV 导出</h3>
-    <div style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">选择音频文件后按上方“目标采样率”在浏览器本地重采样，可试听并导出 16-bit PCM WAV；文件不上传。上方估算仍为未压缩 PCM 数据量。</div>
+    <div style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">选择音频文件后按上方“目标采样率”在浏览器本地重采样，可试听并导出 WAV。上方位深、声道与时长仅用于估算；下方转换保留输入声道，并固定编码为 16-bit PCM，不会按位深/声道选择改变输出。</div>
     <div class="input-row">
       <label for="resampleFile">音频文件</label>
       <input type="file" id="resampleFile" accept="audio/*,audio/wav,audio/mp3,audio/mpeg,audio/ogg,audio/mp4,audio/flac">
@@ -224,7 +224,9 @@
     <div class="toolbar">
       <button type="button" class="btn primary" id="convertFileBtn" onclick="convertFile()">转换采样率</button>
       <button type="button" class="btn" id="exportResampledBtn" onclick="exportResampled()" disabled>导出 WAV</button>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="resampleClipGuard" onchange="rebuildConvertedWav()"> 峰值保护（归一化至 0.99）</label>
     </div>
+    <div id="resampleActual" style="font-size:12px;color:var(--text-muted);margin:6px 0;">实际输出：尚未转换</div>
     <div id="resampleStatus" style="font-size:13px;color:var(--text-muted);margin:8px 0;">尚未选择音频文件</div>
     <audio id="resampledAudio" controls style="display:none;width:100%;margin-top:8px;"></audio>
   </div>
@@ -332,13 +334,13 @@
 
 <script>
 const SR_INFO = [
-  { rate:8000, name:'电话', note:'语音通话，理论上限4kHz' },
-  { rate:16000, name:'语音', note:'语音识别，理论上限8kHz' },
-  { rate:22050, name:'低质量', note:'网络音频，理论上限11.025kHz' },
-  { rate:44100, name:'CD音质', note:'音乐标准，理论上限22.05kHz' },
-  { rate:48000, name:'专业', note:'影视标准，理论上限24kHz' },
-  { rate:96000, name:'高清', note:'专业录音，理论上限48kHz' },
-  { rate:192000, name:'录音棚', note:'母带制作，理论上限96kHz' }
+  { rate:8000, name:'电话', nameEn:'Telephone', note:'语音通话，理论上限4kHz', noteEn:'Voice calls, theoretical limit 4 kHz' },
+  { rate:16000, name:'语音', nameEn:'Speech', note:'语音识别，理论上限8kHz', noteEn:'Speech recognition, theoretical limit 8 kHz' },
+  { rate:22050, name:'低质量', nameEn:'Low quality', note:'网络音频，理论上限11.025kHz', noteEn:'Web audio, theoretical limit 11.025 kHz' },
+  { rate:44100, name:'CD音质', nameEn:'CD quality', note:'音乐标准，理论上限22.05kHz', noteEn:'Music standard, theoretical limit 22.05 kHz' },
+  { rate:48000, name:'专业', nameEn:'Professional', note:'影视标准，理论上限24kHz', noteEn:'Film/TV standard, theoretical limit 24 kHz' },
+  { rate:96000, name:'高清', nameEn:'High resolution', note:'专业录音，理论上限48kHz', noteEn:'Professional recording, theoretical limit 48 kHz' },
+  { rate:192000, name:'录音棚', nameEn:'Studio', note:'母带制作，理论上限96kHz', noteEn:'Mastering, theoretical limit 96 kHz' }
 ];
 
 var __asrValid=false, __asrResult=null;
@@ -420,8 +422,8 @@ function calc(){
 }
 
 /* ===== 本地重采样与 WAV 导出 ===== */
-var __asrFileSeq=0, __asrConverted=null, __asrConvertedBlob=null, __asrConvertedName='', __asrConvertedUrl='';
-function audioBufferToWav(buffer){
+var __asrFileSeq=0, __asrConverted=null, __asrConvertedBlob=null, __asrConvertedName='', __asrConvertedUrl='', __asrFileName='';
+function audioBufferToWav(buffer, scale){
   var numCh=buffer.numberOfChannels, sr=buffer.sampleRate, frames=buffer.length;
   var blockAlign=numCh*2, dataSize=frames*blockAlign;
   var ab=new ArrayBuffer(44+dataSize), v=new DataView(ab);
@@ -431,16 +433,26 @@ function audioBufferToWav(buffer){
   v.setUint32(24,sr,true);v.setUint32(28,sr*blockAlign,true);v.setUint16(32,blockAlign,true);v.setUint16(34,16,true);
   ws(36,'data');v.setUint32(40,dataSize,true);
   var chans=[]; for(var c=0;c<numCh;c++) chans.push(buffer.getChannelData(c));
+  var k=(scale==null)?1:scale;
   var off=44;
   for(var i=0;i<frames;i++)for(var c2=0;c2<numCh;c2++){
-    var x=Math.max(-1,Math.min(1,chans[c2][i]));
+    var x=Math.max(-1,Math.min(1,chans[c2][i]*k));
     v.setInt16(off,x<0?x*0x8000:x*0x7FFF,true); off+=2;
   }
   return ab;
 }
+function __asrPeak(buffer){
+  var peak=0, over=0;
+  for(var c=0;c<buffer.numberOfChannels;c++){
+    var d=buffer.getChannelData(c);
+    for(var i=0;i<d.length;i++){var a=Math.abs(d[i]); if(a>peak) peak=a; if(a>1) over++;}
+  }
+  return {peak:peak, over:over};
+}
 function __asrResetConverted(msg){
   if(__asrConvertedUrl){ try{URL.revokeObjectURL(__asrConvertedUrl);}catch(e){} __asrConvertedUrl=''; }
-  __asrConverted=null; __asrConvertedBlob=null; __asrConvertedName='';
+  __asrConverted=null; __asrConvertedBlob=null; __asrConvertedName=''; __asrConvertedRate=0; __asrConvertedPeak=0; __asrConvertedOver=0; __asrConvertedScale=1; __asrFileName='';
+  var actual=document.getElementById('resampleActual'); if(actual) actual.textContent=__asrIsEn()?'Actual output: not converted yet':'实际输出：尚未转换';
   var au=document.getElementById('resampledAudio');
   if(au){ au.pause(); au.removeAttribute('src'); au.style.display='none'; }
   var btn=document.getElementById('exportResampledBtn'); if(btn) btn.disabled=true;
@@ -451,23 +463,56 @@ function __asrInvalidateConverted(){
   if(!file) return;
   __asrFileSeq++;
   var btn=document.getElementById('convertFileBtn'); if(btn) btn.disabled=false;
-  __asrResetConverted('目标采样率或音频已变化，请重新转换');
+  __asrResetConverted(__asrIsEn()?'Target rate or audio changed; convert again.':'目标采样率或音频已变化，请重新转换。');
+}
+var __asrConvertedRate=0, __asrConvertedPeak=0, __asrConvertedOver=0, __asrConvertedScale=1;
+function __asrIsEn(){ try{ if(/[?&]lang=en/i.test(location.search)) return true; }catch(e){} return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }
+function __asrStatusIdle(){ return __asrIsEn()?'No audio file selected yet':'尚未选择音频文件'; }
+function __asrActualText(buffer, dst, scale){
+  var en=__asrIsEn();
+  var peakDb=__asrConvertedPeak>0?(20*Math.log10(__asrConvertedPeak)).toFixed(1):'-∞';
+  return en
+    ? 'Actual output: '+dst+' Hz / '+buffer.numberOfChannels+' channel(s) / 16-bit PCM · '+buffer.duration.toFixed(2)+' s · pre-encode peak '+peakDb+' dBFS, '+(__asrConvertedOver?__asrConvertedOver+' sample(s) over 0 dBFS':'no samples over 0 dBFS')+(scale<1?' · peak protection '+scale.toFixed(3)+'× applied':' · peak protection off')
+    : '实际输出：'+dst+' Hz / '+buffer.numberOfChannels+' 声道 / 16-bit PCM · '+buffer.duration.toFixed(2)+' 秒 · 编码前峰值 '+peakDb+' dBFS，'+(__asrConvertedOver?'超限样本 '+__asrConvertedOver+' 个':'无超限样本')+(scale<1?' · 已应用峰值保护 '+scale.toFixed(3)+' 倍':' · 峰值保护未启用');
+}
+function rebuildConvertedWav(){
+  if(!__asrConverted) return;
+  var guard=document.getElementById('resampleClipGuard');
+  var peakInfo=__asrPeak(__asrConverted);
+  __asrConvertedPeak=peakInfo.peak; __asrConvertedOver=peakInfo.over;
+  var guardOn=guard?!!guard.checked:false;
+  var scale=(guardOn && peakInfo.peak>0.99)?0.99/peakInfo.peak:1;
+  __asrConvertedScale=scale;
+  __asrConvertedBlob=new Blob([audioBufferToWav(__asrConverted, scale)],{type:'audio/wav'});
+  var base=(__asrFileName||'audio').replace(/\.[^.]+$/,'');
+  __asrConvertedName=base+'-'+__asrConvertedRate+'Hz.wav';
+  if(__asrConvertedUrl){ try{URL.revokeObjectURL(__asrConvertedUrl);}catch(e){} }
+  __asrConvertedUrl=URL.createObjectURL(__asrConvertedBlob);
+  var au=document.getElementById('resampledAudio');
+  if(au){ au.src=__asrConvertedUrl; au.style.display=''; au.load(); }
+  var btn=document.getElementById('exportResampledBtn'); if(btn) btn.disabled=false;
+  var actual=document.getElementById('resampleActual');
+  if(actual) actual.textContent=__asrActualText(__asrConverted,__asrConvertedRate,scale);
+  var status=document.getElementById('resampleStatus');
+  if(status && __asrFileName){
+    status.textContent=(__asrIsEn()?'Converted: ':'已转换：')+__asrFileName+' → '+__asrConvertedRate+' Hz，'+__asrConverted.duration.toFixed(2)+'s，'+__asrConverted.numberOfChannels+'ch';
+  }
 }
 async function convertFile(){
   var file=document.getElementById('resampleFile').files[0];
   var status=document.getElementById('resampleStatus');
   var btn=document.getElementById('convertFileBtn');
-  var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  var en=__asrIsEn();
   if(!file){ status.textContent=en?'Choose an audio file first':'请先选择音频文件'; return; }
   var seq=++__asrFileSeq;
   __asrResetConverted('');
   btn.disabled=true; status.textContent=en?'Decoding…':'正在解码…';
+  var ac=null;
   try{
     var array=await file.arrayBuffer();
     var AC=window.AudioContext||window.webkitAudioContext;
-    var ac=new AC();
+    ac=new AC();
     var decoded=await ac.decodeAudioData(array.slice(0));
-    if(ac.close) ac.close();
     if(seq!==__asrFileSeq) return;
     var dst=parseInt(document.getElementById('dstRate').value,10);
     var OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
@@ -478,24 +523,29 @@ async function convertFile(){
     var rendered=await off.startRendering();
     if(seq!==__asrFileSeq) return;
     __asrConverted=rendered;
-    __asrConvertedBlob=new Blob([audioBufferToWav(rendered)],{type:'audio/wav'});
-    var base=(file.name||'audio').replace(/\.[^.]+$/,'');
-    __asrConvertedName=base+'-'+dst+'Hz.wav';
-    __asrConvertedUrl=URL.createObjectURL(__asrConvertedBlob);
-    var au=document.getElementById('resampledAudio');
-    au.src=__asrConvertedUrl; au.style.display=''; au.load();
-    document.getElementById('exportResampledBtn').disabled=false;
-    status.textContent=(en?'Converted: ':'已转换：')+file.name+' → '+dst+' Hz，'+(rendered.duration.toFixed(2))+'s，'+rendered.numberOfChannels+'ch';
+    __asrConvertedRate=dst; __asrFileName=file.name;
+    rebuildConvertedWav();
+    if(seq!==__asrFileSeq) return;
+    status.textContent=en
+      ? 'Converted: '+file.name+' → '+dst+' Hz, '+rendered.duration.toFixed(2)+'s, '+rendered.numberOfChannels+'ch'
+      : '已转换：'+file.name+' → '+dst+' Hz，'+rendered.duration.toFixed(2)+'s，'+rendered.numberOfChannels+'ch';
   }catch(err){
     if(seq!==__asrFileSeq) return;
     __asrResetConverted('');
     status.textContent=(en?'Decode or resample failed: ':'解码或重采样失败：')+(err.message||err.name);
   }finally{
+    if(ac && ac.close){ try{ await ac.close(); }catch(e){} }
     if(seq===__asrFileSeq) btn.disabled=false;
   }
 }
 function exportResampled(){
   if(!__asrConvertedBlob || !__asrConverted){ return; }
+  var dst=parseInt(document.getElementById('dstRate').value,10);
+  if(__asrConvertedRate!==dst){
+    __asrFileSeq++; __asrResetConverted(__asrIsEn()?'Target rate changed; convert again before exporting.':'目标采样率已变化，请重新转换后再导出。');
+    ToolBox.showToast(__asrIsEn()?'Old WAV invalidated; convert again.':'旧 WAV 已失效，请重新转换。','warning');
+    return;
+  }
   var url=URL.createObjectURL(__asrConvertedBlob);
   var a=document.createElement('a'); a.href=url; a.download=__asrConvertedName;
   document.body.appendChild(a); a.click();
@@ -507,8 +557,8 @@ function renderSrGrid(){
   const __g6=SR_INFO.map(s => `
     <div class="sr-card">
       <div class="sr-val">${s.rate/1000} kHz</div>
-      <div class="sr-label">${s.name}</div>
-      <div class="sr-note">${s.note}</div>
+      <div class="sr-label">${__asrIsEn()?s.nameEn:s.name}</div>
+      <div class="sr-note">${__asrIsEn()?s.noteEn:s.note}</div>
     </div>
   `).join('');grid.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 }
@@ -526,10 +576,11 @@ renderSrGrid();
 calc();
 document.addEventListener('DOMContentLoaded', function(){ calc(); });
 document.getElementById('dstRate').addEventListener('change', __asrInvalidateConverted);
+window.addEventListener('toolbox:langchange', function(){ try{ renderSrGrid(); calc(); var f=document.getElementById('resampleFile').files[0]; if(!f) document.getElementById('resampleStatus').textContent=__asrStatusIdle(); else if(__asrConverted) rebuildConvertedWav(); else document.getElementById('resampleStatus').textContent=(__asrIsEn()?'File selected: ':'已选择文件：')+f.name+(__asrIsEn()?'; click Convert.':'，请点击转换'); }catch(e){} });
 document.getElementById('resampleFile').addEventListener('change', function(){
   __asrFileSeq++;
   var btn=document.getElementById('convertFileBtn'); if(btn) btn.disabled=false;
-  __asrResetConverted(this.files[0]?('已选择新文件：'+this.files[0].name+'，请点击转换'):'尚未选择音频文件');
+  __asrResetConverted(this.files[0]?((__asrIsEn()?'New file selected: ':'已选择新文件：')+this.files[0].name+(__asrIsEn()?'; click Convert.':'，请点击转换')):__asrStatusIdle());
 });
 </script>
 
@@ -559,7 +610,7 @@ document.getElementById('resampleFile').addEventListener('change', function(){
       <span class="rt-info"><span class="rt-name">音频波形显示工具</span><span class="rt-desc">在线音频波形显示工具，基于 Web Audio API 实时绘制时域波形与频域频谱（FFT），支持本…</span></span>
     </a>
     <a href="audio-volume.html" class="related-tool-card">
-      <span class="rt-icon">🔄</span>
+      <span class="rt-icon">🎧</span>
       <span class="rt-info"><span class="rt-name">音频音量调节工具</span><span class="rt-desc">在线音频音量调节工具，上传音频统一增减音量或归一化响度，避免削波失真，预览后导出，适合录音后期与素材…</span></span>
     </a>
     <a href="analysis-1.html" class="related-tool-card">
@@ -646,6 +697,7 @@ function __audio_sample_rateRender(keys,rk,en){
         TBKit.history.mount('#audio_sample_rateHist',function(rec){
             __audio_sample_rate_skip=true;
             try{
+                var oldDst=parseInt(document.getElementById('dstRate').value,10);
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
@@ -654,6 +706,8 @@ function __audio_sample_rateRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                var newDst=parseInt(document.getElementById('dstRate').value,10);
+                if(__asrConverted && oldDst!==newDst) __asrInvalidateConverted();
                 calc();
             }catch(e2){}
             __audio_sample_rate_skip=false;
@@ -692,23 +746,38 @@ function __audio_sample_rateExtras(){
 }
 function __audio_sample_rateExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#audio_sample_rateTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__audio_sample_rateSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __audio_sample_rateRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#audio_sample_rateTable','audio-sample-rate.csv'); } catch(e){}
+    if(typeof calc==='function') calc();
+    var en=TBKit.util.isEn();
+    if(!__asrValid || !__asrResult){
+        ToolBox.showToast(en?'Enter a valid duration first; no CSV was exported.':'请先输入有效时长，当前没有可导出的明细。','warning');
+        return;
+    }
+    var r=__asrResult;
+    var rows=[
+      [en?'Source sample rate (Hz)':'源采样率 (Hz)', String(r.srcRate)],
+      [en?'Target sample rate (Hz)':'目标采样率 (Hz)', String(r.dstRate)],
+      [en?'Bit depth (estimate only)':'位深度（仅估算）', r.bitDepth+'-bit'],
+      [en?'Channels (estimate only)':'声道数（仅估算）', String(r.channels)],
+      [en?'Duration (s)':'时长 (s)', String(r.duration)],
+      [en?'Source bit rate (kbps)':'源比特率 (kbps)', (r.srcBitrate/1000).toFixed(0)],
+      [en?'Target bit rate (kbps)':'目标比特率 (kbps)', (r.dstBitrate/1000).toFixed(0)],
+      [en?'Source PCM data (MiB)':'源 PCM 数据量 (MiB)', r.srcSizeMiB.toFixed(2)],
+      [en?'Target PCM data (MiB)':'目标 PCM 数据量 (MiB)', r.dstSizeMiB.toFixed(2)],
+      [en?'Source theoretical limit':'源理论上限', __asrFmtHz(r.srcFreq)],
+      [en?'Target theoretical limit':'目标理论上限', __asrFmtHz(r.dstFreq)],
+      [en?'Actual converter output':'实际转换输出', en?'Target rate; input channels retained; 16-bit PCM WAV':'目标采样率；保留输入声道；16-bit PCM WAV']
+    ];
+    var host=document.getElementById('audio_sample_rateDetail');
+    if(!host){host=document.createElement('div');host.id='audio_sample_rateDetail';host.style.display='none';document.body.appendChild(host);}
+    TBKit.matrix.table('#audio_sample_rateDetail',{head:[en?'Item':'项目',en?'Value':'数值'],rows:rows});
+    try { TBKit.util.exportTable('#audio_sample_rateDetail','audio-sample-rate-detail.csv'); } catch(e){}
 }
 function __audio_sample_ratePresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#audio_sample_ratePresets',[{label:'默认参数',labelEn:'Default',values:{'srcRate':'44100', 'dstRate':'48000', 'bitDepth':'16', 'channels':'2', 'duration':'60'}},
   {"label":"母带 96k 转 44.1k","labelEn":"Master 96k to 44.1k","values":{"srcRate":"96000","dstRate":"44100","bitDepth":"16","channels":"2","duration":240}},
-  {"label":"语音 48k 转 16k 单声道","labelEn":"Voice 48k to 16k mono","values":{"srcRate":"48000","dstRate":"16000","bitDepth":"16","channels":"1","duration":600}},
-  {"label":"环绕 192k 转 48k 5.1","labelEn":"Surround 192k to 48k 5.1","values":{"srcRate":"192000","dstRate":"48000","bitDepth":"24","channels":"6","duration":180}}],function(){ calc(); });
+  {"label":"语音 48k 转 16k（仅估算）","labelEn":"Voice 48k to 16k (estimate)","values":{"srcRate":"48000","dstRate":"16000","bitDepth":"16","channels":"1","duration":600}},
+  {"label":"环绕 192k 转 48k 5.1（仅估算）","labelEn":"Surround 192k to 48k 5.1 (estimate)","values":{"srcRate":"192000","dstRate":"48000","bitDepth":"24","channels":"6","duration":180}}],function(){ calc(); });
 }
 var __audio_sample_rate_f0=(typeof calc==='function')?calc:null;
 if(__audio_sample_rate_f0){

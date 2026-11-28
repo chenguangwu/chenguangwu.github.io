@@ -290,7 +290,7 @@
     <div class="player-bar" id="playerBar" style="display:none;">
       <button class="play-btn" id="playBtn" onclick="togglePlay()" aria-label="播放/暂停">▶</button>
       <div class="progress-wrap">
-        <div class="progress-track" id="progressTrack" role="slider" tabindex="0" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" onclick="seekTo(event)">
+        <div class="progress-track" id="progressTrack" role="slider" tabindex="0" aria-label="播放进度" data-i18n-aria="tool.aria.play_progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" onclick="seekTo(event)">
           <div class="progress-fill" id="progressFill"></div>
         </div>
       </div>
@@ -431,7 +431,7 @@
       <span class="rt-info"><span class="rt-name">在线录音工具</span><span class="rt-desc">使用浏览器麦克风在本地录音，实时显示波形与音量，支持暂停/继续与多段录音管理；</span></span>
     </a>
     <a href="audio-volume.html" class="related-tool-card">
-      <span class="rt-icon">🔄</span>
+      <span class="rt-icon">🎧</span>
       <span class="rt-info"><span class="rt-name">音频音量调节工具</span><span class="rt-desc">在线音频音量调节工具，上传音频统一增减音量或归一化响度，避免削波失真，预览后导出，适合录音后期与素材…</span></span>
     </a>
     <a href="audio-cut.html" class="related-tool-card">
@@ -519,8 +519,12 @@ function resizeCanvas(){
 resizeCanvas();
 window.addEventListener('resize', function(){
   resizeCanvas();
-  if(mode === 'overview' && overviewCache){
-    drawOverview();
+  if(mode === 'overview'){
+    if(audioBuffer) drawOverview(); else showOverviewState();
+  }else if(mode === 'oscilloscope'){
+    if(audioEl){ if(isPlaying) startRender(); else drawOscilloscope(true); }
+  }else if(mode === 'spectrum'){
+    if(audioEl){ if(isPlaying) startRender(); else drawSpectrum(true); }
   }
 });
 
@@ -569,8 +573,8 @@ function handleFile(file){
     return;
   }
 
-  // 停止当前播放
-  if(isPlaying) stopPlay();
+  // 停止当前播放并清空旧进度，换载期间不沿用上一文件的播放位置
+  stopPlay();
   var __req=++__audioLoadSeq;
 
   // 清理旧资源
@@ -607,32 +611,39 @@ function handleFile(file){
   var url = URL.createObjectURL(file);
   audioUrl = url;
 
-  // 创建 audio 元素
-  audioEl = new Audio();
-  audioEl.src = url;
-  audioEl.crossOrigin = 'anonymous';
+  // 创建 audio 元素；事件绑定到本元素并校验加载序号，旧元素的迟到事件不影响新文件
+  var el = new Audio();
+  audioEl = el;
+  el.src = url;
+  el.crossOrigin = 'anonymous';
 
-  audioEl.addEventListener('loadedmetadata', function(){
-    updateTimeDisplay(0, audioEl.duration);
+  el.addEventListener('loadedmetadata', function(){
+    if(__req !== __audioLoadSeq || audioEl !== el) return;
+    updateTimeDisplay(0, el.duration);
+    document.getElementById('progressFill').style.width = '0%';
+    document.getElementById('progressTrack').setAttribute('aria-valuenow','0');
   });
-  audioEl.addEventListener('timeupdate', function(){
-    if(audioEl.duration){
-      var pct = (audioEl.currentTime / audioEl.duration) * 100;
+  el.addEventListener('timeupdate', function(){
+    if(__req !== __audioLoadSeq || audioEl !== el) return;
+    if(el.duration){
+      var pct = (el.currentTime / el.duration) * 100;
       document.getElementById('progressFill').style.width = pct + '%';
       document.getElementById('progressTrack').setAttribute('aria-valuenow', pct.toFixed(1));
-      updateTimeDisplay(audioEl.currentTime, audioEl.duration);
+      updateTimeDisplay(el.currentTime, el.duration);
     }
   });
-  audioEl.addEventListener('ended', function(){
+  el.addEventListener('ended', function(){
+    if(__req !== __audioLoadSeq || audioEl !== el) return;
     stopPlay();
   });
-  audioEl.addEventListener('error', function(){
+  el.addEventListener('error', function(){
+    if(__req !== __audioLoadSeq || audioEl !== el) return;
     ToolBox.showToast(i18nText('toast.msg988'), 'error');
   });
 
   // 连接到 AnalyserNode（每个 audio 元素只能创建一次 MediaElementSource）
   try{
-    mediaSource = audioCtx.createMediaElementSource(audioEl);
+    mediaSource = audioCtx.createMediaElementSource(el);
     mediaSource.connect(analyser);
   }catch(err){
     ToolBox.showToast(i18nText('toast.msg990'), 'error');
@@ -752,14 +763,19 @@ function togglePlay(){
 window.togglePlay = togglePlay;
 
 function playAudio(){
+  if(!audioEl) return;
+  var el = audioEl;
+  var seq = __audioLoadSeq;
   if(audioCtx && audioCtx.state === 'suspended'){
     audioCtx.resume();
   }
-  audioEl.play().then(function(){
+  el.play().then(function(){
+    if(seq !== __audioLoadSeq || audioEl !== el) return;
     isPlaying = true;
     document.getElementById('playBtn').textContent = '⏸';
     startRender();
   }).catch(function(err){
+    if(seq !== __audioLoadSeq || audioEl !== el) return;
     ToolBox.showToast((__awEn()?'Playback failed: ':'播放失败：') + (err.message || (__awEn()?'Unknown error':'未知错误')), 'error');
   });
 }
@@ -783,6 +799,8 @@ function stopPlay(){
   document.getElementById('playBtn').textContent = '▶';
   stopRender();
   document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('progressTrack').setAttribute('aria-valuenow','0');
+  updateTimeDisplay(0,0);
 }
 
 /* ===== 进度条跳转 ===== */
@@ -1213,22 +1231,23 @@ drawBg();
 // F64: 可视化参数预设 + 预设参数速查表
 function __awT(zh,en){return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?en:zh;}
 var AW_PRESETS=[
-  {key:'spectrum',zh:'频谱分析',en:'Spectrum',values:{fftSize:'2048',smoothing:'0.5',waveColor:'#FF6B35'}},
-  {key:'wave',zh:'波形细节',en:'Wave detail',values:{fftSize:'512',smoothing:'0.2',waveColor:'#22D3EE'}},
-  {key:'envelope',zh:'平滑包络',en:'Smooth envelope',values:{fftSize:'4096',smoothing:'0.9',waveColor:'#A855F7'}},
-  {key:'mono',zh:'单色经典',en:'Classic mono',values:{fftSize:'1024',smoothing:'0.6',waveColor:'#FFFFFF'}}
+  {key:'spectrum',view:'spectrum',zh:'频谱分析',en:'Spectrum',values:{fftSize:'2048',smoothing:'0.5',waveColor:'#FF6B35'}},
+  {key:'wave',view:'oscilloscope',zh:'波形细节',en:'Wave detail',values:{fftSize:'512',smoothing:'0.2',waveColor:'#22D3EE'}},
+  {key:'envelope',view:'oscilloscope',zh:'平滑包络',en:'Smooth envelope',values:{fftSize:'4096',smoothing:'0.9',waveColor:'#A855F7'}},
+  {key:'mono',view:'oscilloscope',zh:'单色经典',en:'Classic mono',values:{fftSize:'1024',smoothing:'0.6',waveColor:'#FFFFFF'}}
 ];
 function __awApply(p){
   for(var k in p.values){if(!Object.prototype.hasOwnProperty.call(p.values,k))continue;var el=document.getElementById(k);if(el){el.value=p.values[k];}}
   try{if(typeof updateFFTSize==='function')updateFFTSize();}catch(e){}
   try{if(typeof updateSmoothing==='function')updateSmoothing(document.getElementById('smoothing').value);}catch(e){}
   try{if(typeof updateColor==='function')updateColor(document.getElementById('waveColor').value);}catch(e){}
+  if(p.view && typeof switchMode==='function') switchMode(p.view);
   if(typeof ToolBox!=='undefined'&&ToolBox.showToast){ToolBox.showToast(__awT('已应用预设「'+p.zh+'」','Preset "'+p.en+'" applied'),'info');}
 }
 function __awPresets(){
   if(typeof TBKit==='undefined'||!TBKit.preset||!TBKit.preset.bar)return;
   var host=document.getElementById('awPresets');if(!host)return;
-  TBKit.preset.bar(host,AW_PRESETS.map(function(p){return {label:p.zh,labelEn:p.en,values:p.values};}),__awApply);
+  TBKit.preset.bar(host,AW_PRESETS.map(function(p){return {label:p.zh,labelEn:p.en,values:p.values,view:p.view,zh:p.zh,en:p.en};}),__awApply);
 }
 function __awRefTbl(){
   var host=document.getElementById('awRefTbl');if(!host)return;

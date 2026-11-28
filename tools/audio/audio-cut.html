@@ -270,7 +270,7 @@
 
     <div class="toolbar" style="margin-top:14px;">
       <label style="display:flex;align-items:center;gap:6px;font-size:13px;" for="fadeMs"><input type="checkbox" id="fadeEnable" checked style="width:auto;"> 首尾淡变</label>
-      <input type="number" id="fadeMs" min="0" max="50" step="1" value="5" style="width:70px;" title="淡变时长（毫秒）"> <span style="font-size:12px;color:var(--text-muted);">ms</span>
+      <input type="number" id="fadeMs" min="0" max="50" step="1" value="5" style="width:70px;" title="淡变时长（毫秒）" data-i18n-title="tool.aria.fade_ms"> <span style="font-size:12px;color:var(--text-muted);">ms</span>
       <button type="button" class="btn primary" id="btnPreview" onclick="togglePreview()" disabled><span class="ico">▶</span> 试听片段</button>
       <button type="button" class="btn" id="btnStop" onclick="stopPreview()" disabled><span class="ico">⏹</span> 停止</button>
       <button type="button" class="btn success" id="btnExport" onclick="exportSelection()" disabled><span class="ico">⬇</span> 导出 WAV</button>
@@ -331,7 +331,7 @@
       <span class="rt-info"><span class="rt-name">在线录音工具</span><span class="rt-desc">使用浏览器麦克风在本地录音，实时显示波形与音量，支持暂停/继续与多段录音管理；</span></span>
     </a>
     <a href="audio-volume.html" class="related-tool-card">
-      <span class="rt-icon">🔄</span>
+      <span class="rt-icon">🎧</span>
       <span class="rt-info"><span class="rt-name">音频音量调节工具</span><span class="rt-desc">在线音频音量调节工具，上传音频统一增减音量或归一化响度，避免削波失真，预览后导出，适合录音后期与素材…</span></span>
     </a>
     <a href="audio-echo.html" class="related-tool-card">
@@ -438,6 +438,7 @@ var MIN_GAP = 0.02;           // 兜底最小选区长度（秒），实际按�
 var loadSeq = 0;
 var timeInputValid = true;
 var exportBusy = false;
+var loadPending = false;
 
 // 波形数据
 var peaksMin = null;          // 每列最小值
@@ -551,6 +552,11 @@ function handleFileSelect(e) {
 function loadAudioFile(file) {
   stopPreview();
   var seq = ++loadSeq;
+  loadPending = true;
+  updateActionButtons();
+  var waveWrap = document.getElementById('waveWrap'); if (waveWrap) waveWrap.classList.add('disabled');
+  setResult(__cutLabel('正在读取并解码 <strong>' + escHtml(file.name) + '</strong>，完成前不会导出旧音频。',
+    'Reading and decoding <strong>' + escHtml(file.name) + '</strong>; the previous audio cannot be exported until this finishes.'));
   ToolBox.showToast(i18nText('toast.msg464'), 'info');
 
   var reader = new FileReader();
@@ -562,22 +568,30 @@ function loadAudioFile(file) {
       function(err) {
         if (seq !== loadSeq) return;
         console.error('解码失败', err);
-        ToolBox.showToast(__cutLabel('解码失败，已保留当前音频', 'Decode failed; current audio kept'), 'error');
+        loadPending = false;
+        updateActionButtons();
+        if (audioBuffer) { var ww=document.getElementById('waveWrap'); if(ww) ww.classList.remove('disabled'); }
+        ToolBox.showToast(__cutLabel('解码失败，已恢复当前音频状态', 'Decode failed; the current audio state was restored'), 'error');
       }
     );
   };
   reader.onerror = function() {
     if (seq !== loadSeq) return;
-    ToolBox.showToast('toast.import_failed', 'error');
+    loadPending = false;
+    updateActionButtons();
+    if (audioBuffer) { var ww2=document.getElementById('waveWrap'); if(ww2) ww2.classList.remove('disabled'); }
+    ToolBox.showToast(__cutLabel('文件读取失败，请重试或换一个文件。', 'File read failed; please retry or choose another file.'), 'error');
   };
   reader.readAsArrayBuffer(file);
 }
 
 function __cutLabel(zh, en) {
+  try { if (/[?&]lang=en/i.test(location.search)) return en; } catch(e){}
   return (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()) ? en : zh;
 }
 
 function onDecoded(buf, file) {
+  loadPending = false;
   audioBuffer = buf;
   fileName = file.name;
   duration = buf.duration;
@@ -590,7 +604,7 @@ function onDecoded(buf, file) {
   document.getElementById('fiName').textContent = file.name;
   document.getElementById('fiDuration').textContent = formatTime(duration);
   document.getElementById('fiSampleRate').textContent = buf.sampleRate + ' Hz';
-  document.getElementById('fiChannels').textContent = buf.numberOfChannels + (buf.numberOfChannels === 1 ? '（单声道）' : '（立体声）');
+  document.getElementById('fiChannels').textContent = buf.numberOfChannels + (buf.numberOfChannels === 1 ? __cutLabel('（单声道）',' (mono)') : (buf.numberOfChannels === 2 ? __cutLabel('（立体声）',' (stereo)') : __cutLabel('（多声道）',' (multichannel)')));
   document.getElementById('fiSize').textContent = formatSize(file.size);
 
   // 按钮状态统一由选区有效性决定：解码后默认全选，但极短音频仍可能不满足最小区间。
@@ -608,7 +622,7 @@ function onDecoded(buf, file) {
   computePeaks();
   drawWaveform();
   updateSelInfo(true);
-  setResult('已加载 <strong>' + escHtml(fileName) + '</strong>，时长 ' + formatTime(duration) + '。可在波形上拖选剪切区域。');
+  setResult(__cutLabel('已加载 <strong>'+escHtml(fileName)+'</strong>，时长 '+formatTime(duration)+'。可在波形上拖选剪切区域。','Loaded <strong>'+escHtml(fileName)+'</strong>, duration '+formatTime(duration)+'. Drag on the waveform to select a clip.'));
   ToolBox.showToast('tool.audio_load_ok', 'success');
   if (typeof __audio_cutExtras === 'function') __audio_cutExtras();
 }
@@ -894,13 +908,13 @@ function updateActionButtons() {
   var exportBtn = document.getElementById('btnExport');
   var previewBtn = document.getElementById('btnPreview');
   var hasAudio = !!audioBuffer;
-  var validSelection = hasAudio && timeInputValid && (selEnd - selStart) >= getMinGap();
+  var validSelection = hasAudio && !loadPending && timeInputValid && (selEnd - selStart) >= getMinGap();
   ['btnSelectAll', 'btnResetSel'].forEach(function(id) {
     var el = document.getElementById(id);
-    if (el) el.disabled = !hasAudio;
+    if (el) el.disabled = !hasAudio || loadPending;
   });
   if (previewBtn) previewBtn.disabled = !validSelection;
-  if (exportBtn) exportBtn.disabled = !validSelection || exportBusy;
+  if (exportBtn) exportBtn.disabled = !validSelection || exportBusy || loadPending;
 }
 
 // ===== 试听 =====
@@ -980,11 +994,12 @@ function stopPreview() {
 
 // ===== 导出 WAV（OfflineAudioContext）=====
 function exportSelection() {
-  if (!audioBuffer || exportBusy) return;
+  if (!audioBuffer || exportBusy || loadPending) { if (loadPending) ToolBox.showToast(__cutLabel('文件仍在加载，请稍候。','File is still loading; please wait.'),'warning'); return; }
   stopPreview();
   if (!timeInputValid || selEnd - selStart < getMinGap()) { ToolBox.showToast(i18nText('toast.msg976'), 'warning'); return; }
 
   // 快照：文件名、选区、淡变设置与音频源
+  var snapSeq = loadSeq;
   var snapBuffer = audioBuffer;
   var snapName = fileName;
   var snapStart = selStart;
@@ -1030,14 +1045,20 @@ function exportSelection() {
     downloadBlob(blob, makeExportName(snapName, snapStart, snapEnd));
     exportBusy = false;
     updateActionButtons();
-    setResult('导出成功！片段 <strong>' + escHtml(snapName) + '</strong> ' + formatTime(snapStart) + ' ~ ' + formatTime(snapEnd) + '（' + formatTime(snapDur) + '，淡变 ' + (snapFade * 1000).toFixed(0) + 'ms），WAV 文件大小 ' + formatSize(blob.size) + '。');
+    var stale = snapSeq !== loadSeq || audioBuffer !== snapBuffer;
+    if (stale) {
+      ToolBox.showToast(__cutLabel('旧音频的导出已完成，文件已下载；当前界面未更新。','The previous audio finished exporting and was downloaded; the current view was left unchanged.'), 'warning');
+      return;
+    }
+    setResult(__cutLabel('导出成功！片段 <strong>'+escHtml(snapName)+'</strong> '+formatTime(snapStart)+' ~ '+formatTime(snapEnd)+'（'+formatTime(snapDur)+'，淡变 '+(snapFade*1000).toFixed(0)+'ms），WAV 文件大小 '+formatSize(blob.size)+'。','Export complete: <strong>'+escHtml(snapName)+'</strong> '+formatTime(snapStart)+' ~ '+formatTime(snapEnd)+' ('+formatTime(snapDur)+', fade '+(snapFade*1000).toFixed(0)+' ms), WAV size '+formatSize(blob.size)+'.'));
     ToolBox.showToast(i18nText('toast.msg021'), 'success');
     if (typeof __audio_cutExtras === 'function') __audio_cutExtras();
   }).catch(function(err) {
     console.error(err);
     exportBusy = false;
     updateActionButtons();
-    ToolBox.showToast(i18nText('toast.msg138'), 'error');
+    if (snapSeq === loadSeq && audioBuffer === snapBuffer) ToolBox.showToast(i18nText('toast.msg138'), 'error');
+    else ToolBox.showToast(__cutLabel('旧音频导出失败；当前界面未受影响。','Previous audio export failed; the current view is unaffected.'), 'warning');
   });
 }
 
@@ -1253,23 +1274,55 @@ function __audio_cutExtras(){
 }
 function __audio_cutExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#audio_cutTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__audio_cutSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __audio_cutRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#audio_cutTable','audio-cut.csv'); } catch(e){}
+    if(!audioBuffer){ToolBox.showToast(__cutLabel('请先加载音频并确定选区。','Load an audio file and select a range first.'),'warning');return;}
+    if(!timeInputValid || selEnd-selStart<getMinGap()){ToolBox.showToast(__cutLabel('当前选区无效，无法导出明细。','The current selection is invalid; no detail CSV was exported.'),'warning');return;}
+    var en=TBKit.util.isEn();
+    var fade=getFadeSeconds(selEnd-selStart)*1000;
+    var rows=[
+      [en?'File name':'文件名', fileName],
+      [en?'Start time (s)':'起始时间 (s)', selStart.toFixed(3)],
+      [en?'End time (s)':'结束时间 (s)', selEnd.toFixed(3)],
+      [en?'Clip duration (s)':'片段时长 (s)', (selEnd-selStart).toFixed(3)],
+      [en?'Sample rate (Hz)':'采样率 (Hz)', String(audioBuffer.sampleRate)],
+      [en?'Channels':'声道数', String(audioBuffer.numberOfChannels)],
+      [en?'Fade in/out (ms)':'首尾淡变 (ms)', fade.toFixed(0)],
+      [en?'Export format':'导出格式', 'WAV 16-bit PCM']
+    ];
+    var host=document.getElementById('audio_cutDetail');
+    if(!host){host=document.createElement('div');host.id='audio_cutDetail';host.style.display='none';document.body.appendChild(host);}
+    TBKit.matrix.table('#audio_cutDetail',{head:[en?'Item':'项目',en?'Value':'数值'],rows:rows});
+    try { TBKit.util.exportTable('#audio_cutDetail','audio-cut-detail.csv'); } catch(e){}
+}
+function __audio_cutApplyRange(p){
+    if(!audioBuffer){ToolBox.showToast(__cutLabel('请先加载音频再应用时间预设。','Load an audio file before applying a time preset.'),'warning');return;}
+    var wantStart = (p && p.start!=null) ? Number(p.start) : 0;
+    var wantEnd = (p && p.end!=null) ? Number(p.end) : duration;
+    var gap=Math.max(getMinGap(),0.1);
+    var actualEnd = Math.min(wantEnd, duration);
+    var actualStart = wantStart;
+    var fellBack=false;
+    if(wantStart >= duration-gap || actualEnd < wantStart+gap){
+      actualStart=0; actualEnd=duration; fellBack=true;
+    }
+    if(actualStart>=actualEnd || actualEnd-actualStart<getMinGap()){ToolBox.showToast(__cutLabel('音频过短，无法应用该预设范围。','The audio is too short for this preset range.'),'warning');return;}
+    selStart=actualStart; selEnd=actualEnd; timeInputValid=true;
+    var startIn=document.getElementById('startInput'), endIn=document.getElementById('endInput');
+    startIn.value=selStart.toFixed(3); endIn.value=selEnd.toFixed(3);
+    drawWaveform(); updateSelInfo(false);
+    if(fellBack){
+      ToolBox.showToast(__cutLabel('音频短于预设范围，已改为全选 0–'+formatTime(duration),'Audio is shorter than the preset range; full range 0–'+formatTime(duration)+' applied.'),'warning');
+    } else if(actualEnd!==wantEnd){
+      ToolBox.showToast(__cutLabel('音频较短，已截取实际可用范围 '+formatTime(actualStart)+'–'+formatTime(actualEnd),'Audio is shorter; applied the available range '+formatTime(actualStart)+'–'+formatTime(actualEnd)),'warning');
+    }
 }
 function __audio_cutPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#audio_cutPresets',[{label:'默认参数',labelEn:'Default',values:{'startInput':'0', 'endInput':'0'}},
-  {"label":"短视频前 15 秒","labelEn":"First 15 seconds","values":{"startInput":0,"endInput":15}},
-  {"label":"播客 30-90 秒片段","labelEn":"Podcast 30-90 s clip","values":{"startInput":30,"endInput":90}},
-  {"label":"铃声 12.5-42.5 秒","labelEn":"Ringtone 12.5-42.5 s","values":{"startInput":12.5,"endInput":42.5}}],function(){ updateSelInfo(); });
+    TBKit.preset.bar('#audio_cutPresets',[
+      {label:'默认（全选）',labelEn:'Default (full range)',values:{},start:0,end:null},
+      {label:'短视频前 15 秒',labelEn:'First 15 seconds',values:{},start:0,end:15},
+      {label:'播客 30-90 秒片段',labelEn:'Podcast 30-90 s clip',values:{},start:30,end:90},
+      {label:'铃声 12.5-42.5 秒',labelEn:'Ringtone 12.5-42.5 s',values:{},start:12.5,end:42.5}
+    ],function(p){ __audio_cutApplyRange(p); });
 }
 function __audio_cutBoot(){ try{ __audio_cutPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __audio_cutBoot();

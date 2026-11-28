@@ -246,6 +246,7 @@ input[type="range"]:disabled::-webkit-slider-thumb{background:var(--text-muted);
       <button class="play-btn" id="playBtn" onclick="togglePlay()" disabled aria-label="播放/暂停">▶</button>
       <button class="stop-btn" id="stopBtn" onclick="stopPlay()" disabled aria-label="停止">⏹</button>
       <span class="player-meta" id="playerMeta">请先上传音频文件</span>
+      <span id="tailHint" style="display:none;font-size:12px;color:var(--primary,#FF6B35);font-weight:600;"></span>
     </div>
   </div>
 
@@ -324,6 +325,7 @@ input[type="range"]:disabled::-webkit-slider-thumb{background:var(--text-muted);
     <div class="export-row">
       <button class="btn primary" id="exportBtn" onclick="exportWav()">💾 导出 WAV</button>
       <span class="export-hint" id="exportHint">上传音频后即可导出</span>
+      <span id="echoStorageNote" style="font-size:12px;color:var(--text-muted);"></span>
     </div>
   </div>
 
@@ -430,7 +432,7 @@ input[type="range"]:disabled::-webkit-slider-thumb{background:var(--text-muted);
       <span class="rt-info"><span class="rt-name">在线录音工具</span><span class="rt-desc">使用浏览器麦克风在本地录音，实时显示波形与音量，支持暂停/继续与多段录音管理；</span></span>
     </a>
     <a href="audio-volume.html" class="related-tool-card">
-      <span class="rt-icon">🔄</span>
+      <span class="rt-icon">🎧</span>
       <span class="rt-info"><span class="rt-name">音频音量调节工具</span><span class="rt-desc">在线音频音量调节工具，上传音频统一增减音量或归一化响度，避免削波失真，预览后导出，适合录音后期与素材…</span></span>
     </a>
     <a href="audio-cut.html" class="related-tool-card">
@@ -489,12 +491,12 @@ input[type="range"]:disabled::-webkit-slider-thumb{background:var(--text-muted);
 
 /* ===== 预设 ===== */
 var PRESETS = {
-  hall:   {label:'大厅混响', icon:'🏛️', type:'reverb', irDuration:3.0, mix:45},
-  room:   {label:'小房间',   icon:'🏠', type:'reverb', irDuration:0.7, mix:25},
-  plate:  {label:'板式混响', icon:'🎹', type:'reverb', irDuration:2.0, mix:35},
-  valley: {label:'山谷回声', icon:'⛰️', type:'echo',   delay:0.45, feedback:0.55, mix:55},
-  spring: {label:'弹簧混响', icon:'🌀', type:'echo',   delay:0.06, feedback:0.35, mix:40},
-  bypass: {label:'原声',     icon:'🔈', type:'echo',   delay:0.10, feedback:0,    mix:0}
+  hall:   {label:'大厅混响', labelEn:'Hall reverb', icon:'🏛️', type:'reverb', irDuration:3.0, mix:45},
+  room:   {label:'小房间', labelEn:'Small room', icon:'🏠', type:'reverb', irDuration:0.7, mix:25},
+  plate:  {label:'板式混响', labelEn:'Plate reverb', icon:'🎹', type:'reverb', irDuration:2.0, mix:35},
+  valley: {label:'山谷回声', labelEn:'Valley echo', icon:'⛰️', type:'echo',   delay:0.45, feedback:0.55, mix:55},
+  spring: {label:'弹簧混响', labelEn:'Spring reverb', icon:'🌀', type:'echo',   delay:0.06, feedback:0.35, mix:40},
+  bypass: {label:'原声', labelEn:'Dry', icon:'🔈', type:'echo',   delay:0.10, feedback:0,    mix:0}
 };
 var IR_DECAY = 2.5; // 脉冲响应衰减指数
 
@@ -520,6 +522,10 @@ var feedback = 0.40;
 var mix = 40;          // 0~100
 var irDuration = 2.0;  // 秒
 var compEnabled = true;
+var loadPending = false;
+var exportBusy = false;
+var tailActive = false;
+var tailTimer = null;
 
 // 波形
 var peaks = null;
@@ -551,6 +557,52 @@ var tabBtns = document.querySelectorAll('#effectTabs .tab-btn');
 var signalChain = $('signalChain');
 var exportBtn = $('exportBtn');
 var exportHint = $('exportHint');
+var tailHint = $('tailHint');
+var echoStorageNote = $('echoStorageNote');
+function syncControls(){
+  if(playBtn) playBtn.disabled = !audioBuffer || loadPending;
+  if(stopBtn) stopBtn.disabled = loadPending || (!audioBuffer && !isPlaying && !tailActive);
+  if(exportBtn) exportBtn.disabled = !audioBuffer || loadPending || exportBusy;
+}
+function clearTail(){
+  tailActive = false;
+  if(tailTimer){ clearTimeout(tailTimer); tailTimer = null; }
+  if(tailHint){ tailHint.style.display='none'; tailHint.textContent=''; }
+}
+function echoTailSeconds(){
+  if(mix <= 0) return 0;
+  if(effectType === 'echo'){
+    var fb=Math.max(0,Math.min(0.99,feedback));
+    var reps=fb>0?Math.ceil(Math.log(0.001)/Math.log(fb)):1;
+    return Math.min(60, delayTime*Math.max(1,reps)+delayTime);
+  }
+  return Math.min(60, irDuration + 0.5);
+}
+function startTail(){
+  var secs=echoTailSeconds();
+  if(secs<=0 || mix<=0){ clearTail(); syncControls(); return; }
+  tailActive=true;
+  if(tailHint){
+    tailHint.style.display='inline';
+    tailHint.textContent=__echoT('尾音播放中…（点停止可立即截断）','Tail still playing… (press Stop to cut it)');
+    tailHint.style.color='var(--primary,#FF6B35)';
+  }
+  if(tailTimer) clearTimeout(tailTimer);
+  tailTimer=setTimeout(function(){
+    if(!tailActive) return;
+    tailTimer=null;
+    stopPlay();
+  }, secs*1000);
+  syncControls();
+}
+function updateTailHint(){ if(tailActive && tailHint){ tailHint.style.display='inline'; tailHint.textContent=__echoT('尾音播放中…（点停止可立即截断）','Tail still playing… (press Stop to cut it)'); } }
+function __echoStorageMsg(ok, detail){
+  if(!echoStorageNote) return;
+  echoStorageNote.textContent = ok ? '' : __echoT('当前浏览器无法保存参数，设置仅在本次页面有效。','This browser cannot save settings; changes last for this page only.');
+  echoStorageNote.style.color = ok ? 'var(--text-muted)' : 'var(--danger,#dc2626)';
+  if(!ok && detail) echoStorageNote.title = String(detail);
+}
+
 
 /* ===== 工具函数 ===== */
 function fmtTime(s){
@@ -678,13 +730,13 @@ function applyReverbDecay(){
 
 /* ===== 信号链可视化 ===== */
 function renderSignalChain(){
-  var wetNode = effectType === 'echo' ? '延迟 Delay' : '卷积 Convolver';
-  var html = '<span class="node">音源 Source</span><span class="arrow">→</span>'
-    + '<span class="node dry">干 Dry</span><span class="arrow">↘</span>'
-    + '<span class="node wet">' + wetNode + ' → 湿 Wet</span><span class="arrow">↙</span>'
-    + '<span class="node">混合 Master</span><span class="arrow">→</span>'
-    + (compEnabled ? '<span class="node">压缩保护</span><span class="arrow">→</span>' : '<span class="node" style="opacity:.6;border-style:dashed;">压缩旁路</span><span class="arrow">→</span>')
-    + '<span class="node">输出</span>';
+  var wetNode = effectType === 'echo' ? __echoT('延迟','Delay') : __echoT('卷积','Convolver');
+  var html = '<span class="node">'+__echoT('音源','Source')+'</span><span class="arrow">→</span>'
+    + '<span class="node dry">'+__echoT('干','Dry')+'</span><span class="arrow">↘</span>'
+    + '<span class="node wet">' + wetNode + ' → ' + __echoT('湿','Wet') + '</span><span class="arrow">↙</span>'
+    + '<span class="node">'+__echoT('混合','Master')+'</span><span class="arrow">→</span>'
+    + (compEnabled ? '<span class="node">'+__echoT('压缩保护','Compressor')+'</span><span class="arrow">→</span>'  : '<span class="node" style="opacity:.6;border-style:dashed;">'+__echoT('压缩旁路','Compressor bypass')+'</span><span class="arrow">→</span>')
+    + '<span class="node">'+__echoT('输出','Output')+'</span>';
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){signalChain.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}signalChain.innerHTML=__h0;
 }
 
@@ -699,7 +751,9 @@ function handleFile(file){
     return;
   }
   var __req=++__audioLoadSeq;
-  dzName.textContent = '加载中：' + file.name + ' ...';
+  loadPending = true;
+  syncControls();
+  dzName.textContent = __echoT('加载中：'+file.name+' ...','Loading: '+file.name+' ...');
   stopPlay();
   var reader = new FileReader();
   reader.onload = function(e){
@@ -711,8 +765,9 @@ function handleFile(file){
     var p;
     try{ p = decode.call(audioCtx, arrayBuf); }
     catch(err){
-      dzName.textContent = audioBuffer ? ('✓ ' + originalFileName + '（保留）') : '';
-      ToolBox.showToast('音频解码失败，已保留当前音频：' + (err.message||err.name), 'error');
+      loadPending=false; syncControls();
+      dzName.textContent = audioBuffer ? ('✓ ' + originalFileName + __echoT('（保留）',' (kept)')) : '';
+      ToolBox.showToast(__echoT('音频解码失败，已保留当前音频：','Audio decode failed; the current audio was kept: ') + (err.message||err.name), 'error');
       return;
     }
     p.then(function(decoded){
@@ -720,9 +775,9 @@ function handleFile(file){
       audioBuffer = decoded;
       pausedAt = 0;
       peaks = computePeaks(decoded, 1000);
-      playBtn.disabled = false;
-      stopBtn.disabled = false;
-      exportHint.textContent = '可导出 ' + decoded.numberOfChannels + ' 声道 / ' + decoded.sampleRate + 'Hz' + (decoded.numberOfChannels > 2 ? '；多声道将下混为立体声导出' : '');
+      loadPending = false;
+      syncControls();
+      exportHint.textContent = __echoT('可导出 '+decoded.numberOfChannels+' 声道 / '+decoded.sampleRate+'Hz'+(decoded.numberOfChannels > 2 ? '；多声道将按近似矩阵下混为立体声（非标准布局，可能改变声像与电平）' : ''), 'Exportable: '+decoded.numberOfChannels+' channel(s) / '+decoded.sampleRate+' Hz'+(decoded.numberOfChannels > 2 ? '; multichannel is downmixed to stereo with an approximate matrix (not a standard layout; imaging and level may change)' : ''));
       const __h1='<strong>' + ToolBox.escHtml(file.name) + '</strong> · ' + decoded.duration.toFixed(1) + 's';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){playerMeta.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}playerMeta.innerHTML=__h1;
       durTimeEl.textContent = fmtTime(decoded.duration);
       curTimeEl.textContent = '0:00';
@@ -732,14 +787,16 @@ function handleFile(file){
       ToolBox.showToast('tool.audio_load_ok');
     }).catch(function(err){
       if(__req!==__audioLoadSeq) return;
-      dzName.textContent = audioBuffer ? ('✓ ' + originalFileName + '（保留）') : '';
-      ToolBox.showToast('音频解码失败，已保留当前音频：' + (err.message||err.name), 'error');
+      loadPending=false; syncControls();
+      dzName.textContent = audioBuffer ? ('✓ ' + originalFileName + __echoT('（保留）',' (kept)')) : '';
+      ToolBox.showToast(__echoT('音频解码失败，已保留当前音频：','Audio decode failed; the current audio was kept: ') + (err.message||err.name), 'error');
     });
   };
   reader.onerror = function(){
     if(__req!==__audioLoadSeq) return;
-    ToolBox.showToast('toast.import_failed', 'error');
-    dzName.textContent = audioBuffer ? ('✓ ' + originalFileName + '（保留）') : '';
+    loadPending=false; syncControls();
+    ToolBox.showToast(__echoT('文件读取失败，请重试或换一个文件。','File read failed; retry or choose another file.'), 'error');
+    dzName.textContent = audioBuffer ? ('✓ ' + originalFileName + __echoT('（保留）',' (kept)')) : '';
   };
   reader.readAsArrayBuffer(file);
 }
@@ -826,6 +883,7 @@ function drawWaveform(){
 
 /* ===== 播放控制 ===== */
 function togglePlay(){
+  if(loadPending){ ToolBox.showToast(__echoT('文件仍在加载，请稍候。','File is still loading; please wait.'),'warning'); return; }
   if(!audioBuffer){ ToolBox.showToast('tool.audio_select_hint', 'warning'); return; }
   if(isPlaying) pausePlay(); else startPlay();
 }
@@ -835,7 +893,8 @@ function flushEffectTail(){
   rebuildWetChain();
 }
 function startPlay(){
-  if(!audioBuffer || isPlaying) return;
+  if(!audioBuffer || isPlaying || loadPending) return;
+  clearTail();
   ensureCtx();
   flushEffectTail();
   if(audioCtx.state === 'suspended') audioCtx.resume();
@@ -855,6 +914,7 @@ function pausePlay(){
   pausedAt = audioCtx.currentTime - startTime;
   if(pausedAt < 0) pausedAt = 0;
   if(pausedAt > audioBuffer.duration) pausedAt = audioBuffer.duration;
+  clearTail();
   isPlaying = false;
   if(source){ try{ source.onended = null; source.stop(); }catch(e){} source = null; }
   flushEffectTail();
@@ -864,6 +924,7 @@ function pausePlay(){
   drawWaveform();
 }
 function stopPlay(){
+  clearTail();
   if(source){ try{ source.onended = null; source.stop(); }catch(e){} source = null; }
   isPlaying = false;
   pausedAt = 0;
@@ -874,19 +935,21 @@ function stopPlay(){
   drawWaveform();
 }
 function onSourceEnded(){
-  // 自然播放结束
+  // 源音频结束；湿声尾音仍可能继续
   if(!isPlaying) return;
   isPlaying = false;
   pausedAt = 0;
-  updatePlayBtn();
   stopRaf();
   curTimeEl.textContent = '0:00';
   drawWaveform();
+  startTail();
+  updatePlayBtn();
 }
 function updatePlayBtn(){
   playBtn.textContent = isPlaying ? '⏸' : '▶';
-  playBtn.setAttribute('aria-label', isPlaying ? '暂停' : '播放');
-  stopBtn.disabled = !audioBuffer;
+  playBtn.setAttribute('aria-label', isPlaying ? __echoT('暂停','Pause') : __echoT('播放','Play'));
+  syncControls();
+  updateTailHint();
 }
 function seek(pct){
   if(!audioBuffer) return;
@@ -936,7 +999,7 @@ function buildPresets(){
   Object.keys(PRESETS).forEach(function(key){
     var p = PRESETS[key];
     html += '<button type="button" class="preset-btn" data-preset="'+key+'">'
-      + '<span class="p-icon">'+p.icon+'</span><span>'+p.label+'</span></button>';
+      + '<span class="p-icon">'+p.icon+'</span><span>'+__echoT(p.label,p.labelEn)+'</span></button>';
   });
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){presetGrid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}presetGrid.innerHTML=__h2;
   var btns = presetGrid.querySelectorAll('.preset-btn');
@@ -966,7 +1029,7 @@ function applyPreset(key){
   rebuildWetChain();
   if(p.type === 'echo') applyEchoParams();
   drawWaveform();
-  ToolBox.showToast('已应用预设：' + p.label);
+  ToolBox.showToast(__echoT('已应用预设：'+p.label,'Preset applied: '+(p.en||p.label)));
 }
 function setActivePreset(key){
   var btns = presetGrid.querySelectorAll('.preset-btn');
@@ -1016,20 +1079,34 @@ function downmixForExport(ctx, buffer){
   var left = out.getChannelData(0), right = out.getChannelData(1);
   var src = [];
   for(var c=0;c<nch;c++) src.push(buffer.getChannelData(c));
+  // 近似矩阵：0/1 为左右，2 为中央（平均分到左右），3 视为 LFE 不参与，
+  // 4/5 及后续环绕声道按左右交替混入；按最大权重归一化，避免简单求和削波。
+  var wL = 1, wR = 1;
+  if(nch >= 3){ wL += 0.5; wR += 0.5; }
+  for(var c3=4;c3<nch;c3++){
+    if(c3 === 3) continue;
+    if(c3 % 2 === 0) wL += 0.5; else wR += 0.5;
+  }
+  var norm = 1 / Math.max(wL, wR);
   for(var i=0;i<buffer.length;i++){
-    var l = 0, r = 0, ln = 0, rn = 0;
-    for(var c2=0;c2<nch;c2++){
-      if(c2 % 2 === 0){ l += src[c2][i]; ln++; } else { r += src[c2][i]; rn++; }
+    var l = src[0][i], r = src[1][i];
+    if(nch >= 3){ l += src[2][i]*0.5; r += src[2][i]*0.5; }
+    for(var c4=4;c4<nch;c4++){
+      if(c4 % 2 === 0) l += src[c4][i]*0.5; else r += src[c4][i]*0.5;
     }
-    left[i] = ln ? l/ln : 0;
-    right[i] = rn ? r/rn : left[i];
+    left[i] = l * norm;
+    right[i] = r * norm;
   }
   return out;
 }
 function exportWav(){
   var __srcBuffer=audioBuffer;
   var __exportName=originalFileName || 'audio';
-  if(!__srcBuffer){ ToolBox.showToast('tool.audio_select_hint', 'warning'); return; }
+  if(loadPending){ ToolBox.showToast(__echoT('文件仍在加载，请稍候。','File is still loading; please wait.'),'warning'); return; }
+  if(!__srcBuffer || exportBusy){ if(!__srcBuffer) ToolBox.showToast('tool.audio_select_hint', 'warning'); return; }
+  var __exportSeq=__audioLoadSeq;
+  var en = (typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn) ? TBKit.util.isEn() : false;
+  exportBusy=true; syncControls();
   // 启动时快照音频、文件名与全部效果参数，异步渲染期间切换文件/改参数不影响本次结果
   var snap = {
     buffer: __srcBuffer,
@@ -1042,7 +1119,7 @@ function exportWav(){
     compEnabled: compEnabled
   };
   exportBtn.disabled = true;
-  exportBtn.textContent = '正在渲染...';
+  exportBtn.textContent = __echoT('正在渲染...','Rendering...');
   exportHint.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Offline rendering in progress, please wait":"离线渲染中，请稍候");
   try{
     var sr = snap.buffer.sampleRate;
@@ -1054,9 +1131,9 @@ function exportWav(){
     var tailNeeded = snap.type === 'reverb' ? (snap.irDuration + 0.5) : (snap.delay * Math.max(1, repeats) + snap.delay);
     var tail = wetOn ? Math.min(60, tailNeeded) : 0;
     var notes = [];
-    if(!wetOn){ notes.push('湿声为 0%，按原音频时长导出，不追加效果尾音。'); }
-    else if(tailNeeded>60){ notes.push('尾音衰减需约 '+tailNeeded.toFixed(0)+' 秒，导出上限 60 秒，末段仍会被截断；可降低反馈量或延迟。'); }
-    if(srcCh>2){ notes.push('原音频 '+srcCh+' 声道，已下混为立体声导出。'); }
+    if(!wetOn){ notes.push(__echoT('湿声为 0%，按原音频时长导出，不追加效果尾音。','Wet mix is 0%; export uses the original duration with no effect tail.')); }
+    else if(tailNeeded>60){ notes.push(__echoT('尾音衰减需约 '+tailNeeded.toFixed(0)+' 秒，导出上限 60 秒，末段仍会被截断；可降低反馈量或延迟。','Tail decay needs about '+tailNeeded.toFixed(0)+' s; export caps at 60 s and the end will be cut. Lower feedback or delay.')); }
+    if(srcCh>2){ notes.push(__echoT('原音频 '+srcCh+' 声道，按近似矩阵下混为立体声（非标准布局，可能改变声像与电平，LFE 不参与）。','Original audio has '+srcCh+' channels; downmixed to stereo with an approximate matrix (not a standard layout; imaging and level may change; LFE is excluded).')); }
     if(notes.length) exportHint.textContent = notes.join(' ');
     var totalDur = snap.buffer.duration + tail;
     var length = Math.ceil(totalDur * sr);
@@ -1092,35 +1169,42 @@ function exportWav(){
 
     var renderPromise = off.startRendering();
     renderPromise.then(function(rendered){
-      exportBtn.textContent = '正在编码...';
+      exportBtn.textContent = __echoT('正在编码...','Encoding...');
+      var stale = __exportSeq !== __audioLoadSeq || snap.buffer !== audioBuffer;
       try{
         var wav = audioBufferToWav(rendered);
         var blob = new Blob([wav], {type:'audio/wav'});
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
         var base = snap.name.replace(/\.[^.]+$/, '');
-        a.href = url; a.download = base + '-效果.wav';
+        a.href = url; a.download = base + (en ? '-effect.wav' : '-效果.wav');
         document.body.appendChild(a); a.click();
         setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 0);
-        exportHint.textContent = (notes.length ? notes.join(' ') + ' ' : '') + '导出完成：' + (rendered.duration).toFixed(1) + 's WAV';
-        ToolBox.showToast(i18nText('toast.msg139'));
+        if(stale){
+          exportHint.textContent = __echoT('旧文件导出完成：'+snap.name+'（当前界面保持新文件状态）','Previous file export complete: '+snap.name+' (current view keeps the new file state)');
+          ToolBox.showToast(__echoT('旧文件导出完成，当前界面未更新。','Previous file finished exporting; the current view was not updated.'),'warning');
+        } else {
+          exportHint.textContent = (notes.length ? notes.join(' ') + ' ' : '') + __echoT('导出完成：','Export complete: ') + (rendered.duration).toFixed(1) + 's WAV';
+          ToolBox.showToast(i18nText('toast.msg139'));
+        }
       }catch(encErr){
-        exportHint.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Encoding failed":"编码失败");
-        ToolBox.showToast('WAV 编码失败：'+encErr.message, 'error');
+        if(!stale) exportHint.textContent = __echoT('编码失败','Encoding failed');
+        ToolBox.showToast(__echoT('WAV 编码失败：','WAV encoding failed: ')+encErr.message, 'error');
       }
-      exportBtn.disabled = false;
-      exportBtn.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"💾 Export WAV":"💾 导出 WAV");
+      exportBusy=false; syncControls();
+      exportBtn.textContent = __echoT('💾 导出 WAV','💾 Export WAV');
     }).catch(function(err){
-      exportBtn.disabled = false;
-      exportBtn.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"💾 Export WAV":"💾 导出 WAV");
-      exportHint.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Render failed":"渲染失败");
-      ToolBox.showToast('渲染失败：'+(err.message||err.name), 'error');
+      var stale = __exportSeq !== __audioLoadSeq || snap.buffer !== audioBuffer;
+      exportBusy=false; syncControls();
+      exportBtn.textContent = __echoT('💾 导出 WAV','💾 Export WAV');
+      if(!stale){ exportHint.textContent = __echoT('渲染失败','Render failed'); ToolBox.showToast(__echoT('渲染失败：','Render failed: ')+(err.message||err.name), 'error'); }
+      else ToolBox.showToast(__echoT('旧文件渲染失败；当前界面未更新。','Previous file render failed; the current view was not updated.'),'warning');
     });
   }catch(e){
-    exportBtn.disabled = false;
-    exportBtn.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"💾 Export WAV":"💾 导出 WAV");
-    exportHint.textContent = '导出出错';
-    ToolBox.showToast('导出失败：'+e.message, 'error');
+    exportBusy=false; syncControls();
+    exportBtn.textContent = __echoT('💾 导出 WAV','💾 Export WAV');
+    exportHint.textContent = __echoT('导出出错','Export error');
+    ToolBox.showToast(__echoT('导出失败：','Export failed: ')+e.message, 'error');
   }
 }
 
@@ -1229,7 +1313,7 @@ var ECHO_GUIDE = [
   { zh: '混响 · 时长', en: 'Reverb · Decay', rngZh: '1.0 - 3.0 s', rngEn: '1.0 - 3.0 s', feelZh: '大厅 / 礼堂感', feelEn: 'Hall / auditorium feel', useZh: '歌曲主唱空间', useEn: 'Lead vocal space' },
   { zh: '混响 · 时长', en: 'Reverb · Decay', rngZh: '3.0 s 以上', rngEn: 'Above 3.0 s', feelZh: '教堂 / 山谷长混响', feelEn: 'Church / valley long reverb', useZh: '氛围音乐、音效设计', useEn: 'Ambient music, sound design' }
 ];
-function __echoT(zh, en) { return (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()) ? en : zh; }
+function __echoT(zh, en) { try { if (/[?&]lang=en/i.test(location.search)) return en; } catch(e){} return (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()) ? en : zh; }
 function __echoGuide() {
   var head = document.getElementById('echoGuideHead'), body = document.getElementById('echoGuideBody');
   if (!head || !body) return;
@@ -1250,7 +1334,8 @@ var ECHO_PKEY = 'audioEchoParams';
 function __echoSave() {
   try {
     localStorage.setItem(ECHO_PKEY, JSON.stringify({ type: effectType, delay: delayTime, feedback: feedback, ir: irDuration, mix: mix }));
-  } catch (e) {}
+    __echoStorageMsg(true);
+  } catch (e) { __echoStorageMsg(false, e && (e.name||e.message)); }
 }
 function __echoRestore() {
   try {
@@ -1266,7 +1351,7 @@ function __echoRestore() {
     rebuildWetChain();
     if (effectType === 'echo') { try { applyEchoParams(); } catch (e) {} }
     drawWaveform();
-  } catch (e) {}
+  } catch (e) { __echoStorageMsg(false, e && (e.name||e.message)); }
 }
 var __echo_apply0 = applyPreset;
 applyPreset = function (k) { var r = __echo_apply0.apply(null, arguments); try { __echoSave(); } catch (e) {} return r; };
@@ -1278,7 +1363,7 @@ setEffectType = function (t) { var r = __echo_setfx0.apply(null, arguments); try
 });
 __echoGuide();
 __echoRestore();
-window.addEventListener('toolbox:langchange', function(){ try{__echoGuide();}catch(e){} });
+window.addEventListener('toolbox:langchange', function(){ try{__echoGuide();buildPresets();renderSignalChain();}catch(e){} });
 // 暴露到全局供 onclick 调用
 window.togglePlay = togglePlay;
 window.stopPlay = stopPlay;
