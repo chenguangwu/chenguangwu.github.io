@@ -274,6 +274,19 @@ var lastParams = null;
 
 function $(id){ return document.getElementById(id); }
 
+function __curveEn(){return (document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;}
+function showCurvePlaceholder(zh,en){
+  lastParams=null;
+  var dim=setupCanvas();
+  ctx.clearRect(0,0,dim.w,dim.h);
+  var dark=document.documentElement.getAttribute('data-theme')==='dark';
+  ctx.fillStyle=dark?'#9CA3AF':'#6B7280';
+  ctx.font='14px -apple-system,sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(__curveEn()?en:zh,dim.w/2,dim.h/2);
+  var el=document.getElementById('curveEmpty');if(el)el.textContent=__curveEn()?en:zh;
+  ToolBox.setResult('result','<p style="color:var(--danger);">'+(__curveEn()?en:zh)+'</p>');
+}
 function setObs(v){
   $('obsHeight').value = v;
   calc();
@@ -289,11 +302,15 @@ function calc(){
 
   // 校验
   if(isNaN(h1) || h1 < 0){
-    ToolBox.setResult('result', '<p style="color:var(--danger);">请输入有效的观察者高度</p>');
+    showCurvePlaceholder('请输入有效的观察者高度（≥0 m），示意图待输入。','Enter a valid observer height (≥0 m); the diagram waits for input.');
     return;
   }
   if(isNaN(d) || d < 0){
-    ToolBox.setResult('result', '<p style="color:var(--danger);">请输入有效的目标距离</p>');
+    showCurvePlaceholder('请输入有效的目标距离（≥0 km），示意图待输入。','Enter a valid target distance (≥0 km); the diagram waits for input.');
+    return;
+  }
+  if(h2Provided && (h2<0 || !isFinite(h2))){
+    showCurvePlaceholder('目标高度必须为不小于 0 的有限数值，示意图待输入。','Target height must be a finite value of 0 or more; the diagram waits for input.');
     return;
   }
   if(!h2Provided){ h2 = 0; }
@@ -340,7 +357,7 @@ function calc(){
     + '<div class="tip-box tip-info" style="margin-top:10px;">'
     +   '<strong>解读：</strong>观察者高度 ' + h1 + 'm 时，几何地平线约 ' + horizon.toFixed(2) + ' km；在 ' + d + ' km 处地表相对观察者切平面下降约 ' + drop.toFixed(2) + ' m。'
     +   (d > horizon ? ' 目标已超出地平线，需高出地表 ' + hidden.toFixed(2) + ' m 才能被观察到。' : ' 目标处于地平线以内，曲率不构成遮挡。')
-    + '</div>';if((typeof __g0==='number'&&!isFinite(__g0))||/Infinity|NaN/.test(String(__g0))){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>');}else{ToolBox.setResult('result',__g0);}
+    + '</div>';if((typeof __g0==='number'&&!isFinite(__g0))||/Infinity|NaN/.test(String(__g0))){showCurvePlaceholder('计算结果含无效值，请检查输入。','The result contains an invalid value; please check your inputs.');}else{ToolBox.setResult('result',__g0);}
 
   lastParams = { h1:h1, d:d, h2:h2, horizon:horizon, hidden:hidden, visible:visible, h2Provided:h2Provided, useRefraction:useRefraction };
   drawDiagram(lastParams);

@@ -226,18 +226,53 @@ function __tbClear(ids){for(var i=0;i<ids.length;i++){var e=document.getElementB
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            var __ig=__tbInputGuard(['Mdeg','e'],['平近点角 M (°)','偏心率 e']);if(__ig){__tbClear(['kepler_equationTable','kepler_equationDiff','kepler_equationChart']);const __g0='<p style="color:var(--danger)">⚠ '+__ig+'</p>';ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
-            const M = num('Mdeg') * Math.PI / 180;
-            const e = num('e');
-            let E = M;
-            for (let i = 0; i < 50; i++) {
-                const f = E - e * Math.sin(E) - M;
-                const fp = 1 - e * Math.cos(E);
-                E = E - f / fp;
+            var __en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;
+            var em=document.getElementById('Mdeg'), ee=document.getElementById('e');
+            var rm=String(em.value==null?'':em.value).trim(), re=String(ee.value==null?'':ee.value).trim();
+            em.classList.remove('input-error');ee.classList.remove('input-error');
+            if(rm===''||re===''){
+              var __miss=[];if(rm===''){em.classList.add('input-error');__miss.push(__en?'mean anomaly M (°)':'平近点角 M (°)');}if(re===''){ee.classList.add('input-error');__miss.push(__en?'eccentricity e':'偏心率 e');}
+              __tbClear(['kepler_equationTable','kepler_equationDiff','kepler_equationChart']);
+              ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'Enter ':'请填写 ')+__miss.join(__en?' and ':'、')+(__en?' before calculating.':' 后再计算。')+'</p>');return;
             }
+            var Mdeg=parseFloat(rm), e=parseFloat(re);
+            if(!isFinite(Mdeg)||!isFinite(e)){em.classList.add('input-error');ee.classList.add('input-error');ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'Mean anomaly and eccentricity must be finite numbers.':'平近点角与偏心率必须为有限数值。')+'</p>');return;}
+            if(e<0||e>=1){ee.classList.add('input-error');__tbClear(['kepler_equationTable','kepler_equationDiff','kepler_equationChart']);ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'Elliptic orbits require 0 ≤ e < 1. Parabolic and hyperbolic orbits use different equations.':'椭圆轨道要求 0 ≤ e < 1；抛物线与双曲线轨道需使用不同方程。')+'</p>');return;}
+            // 平近点角按 2π 归一化到 [-180°,180°)，再转弧度
+            var MdegN=((Mdeg+180)%360+360)%360-180;
+            var M=MdegN*Math.PI/180;
+            var E=M, converged=false, iterations=0, residual=0;
+            if(e<0.9){
+              for(var i=0;i<60;i++){
+                var f=E-e*Math.sin(E)-M;
+                if(!isFinite(f)) break;
+                if(Math.abs(f)<1e-13){converged=true;iterations=i;residual=f;break;}
+                var fp=1-e*Math.cos(E);
+                if(!isFinite(fp)||Math.abs(fp)<1e-15) break;
+                var step=f/fp;
+                E-=step;
+                if(!isFinite(E)) break;
+                if(Math.abs(step)<1e-14){converged=Math.abs(E-e*Math.sin(E)-M)<1e-10;iterations=i+1;residual=E-e*Math.sin(E)-M;break;}
+                iterations=i+1;
+              }
+            }
+            if(!converged){
+              // 高偏心率/牛顿退化：在 [-π,π] 上二分，g(E)=E-e sinE-M 单调
+              var lo=-Math.PI, hi=Math.PI;
+              for(var j=0;j<200;j++){
+                var mid=(lo+hi)/2, fm=mid-e*Math.sin(mid)-M;
+                if(Math.abs(fm)<1e-13){E=mid;converged=true;residual=fm;iterations=j+1;break;}
+                if((lo-e*Math.sin(lo)-M)*fm<=0) hi=mid; else lo=mid;
+                if(hi-lo<1e-14){E=(lo+hi)/2;residual=E-e*Math.sin(E)-M;converged=Math.abs(residual)<1e-10;iterations=j+1;break;}
+              }
+            }
+            if(!converged){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'The solver did not converge; please check M and e.':'迭代未收敛，请检查平近点角与偏心率。')+'</p>');return;}
+            residual=E-e*Math.sin(E)-M;
             const __g1=dataGrid([
-                [(E * 180 / Math.PI).toFixed(3), '偏近点角 E (°)'],
-                [(E).toFixed(5), 'E (rad)']
+                [(E*180/Math.PI).toFixed(3), __en?'Eccentric anomaly E (°)':'偏近点角 E (°)'],
+                [E.toFixed(6), __en?'E (rad)':'E (rad)'],
+                [residual.toExponential(2), __en?'Equation residual (rad)':'方程残差 (rad)'],
+                [String(iterations), __en?'Iterations':'迭代次数']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('Mdeg').value = '90';

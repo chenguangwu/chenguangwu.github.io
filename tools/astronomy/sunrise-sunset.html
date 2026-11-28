@@ -187,6 +187,7 @@
         <input type="number" id="inputTz" value="8" step="0.5" min="-12" max="14" oninput="calc()" placeholder="如 8（-12–14）">
       </div>
     </div>
+    <p data-zh="时区按所选固定偏移计算，不含夏令时；使用定位只更新经纬度，不会覆盖你选择的时区，法定时区或夏令时请手动校正。" style="font-size:12px;color:var(--text-muted);margin:-4px 0 12px;">Time zone uses the selected fixed offset with no daylight saving; geolocation updates latitude/longitude only and keeps your chosen time zone, so adjust manually for legal time or DST.</p>
 
     <label style="margin-bottom:8px;">常用城市预设</label>
     <div class="city-presets" id="cityPresets">
@@ -214,6 +215,7 @@
     <div class="timeline-wrap">
       <div class="timeline" id="timeline">
         <div class="timeline-day" id="tlDay"></div>
+        <div class="timeline-day" id="tlDay2"></div>
         <div class="timeline-noon" id="tlNoon"></div>
         <div class="timeline-now" id="tlNow"></div>
       </div>
@@ -557,6 +559,7 @@ function renderResult(r){
 /* ============ 时间轴渲染 ============ */
 function renderTimeline(r){
   var dayEl = document.getElementById('tlDay');
+  var day2El = document.getElementById('tlDay2');
   var noonEl = document.getElementById('tlNoon');
   var nowEl = document.getElementById('tlNow');
   var infoEl = document.getElementById('timelineInfo');
@@ -564,29 +567,32 @@ function renderTimeline(r){
   if(r.status === 'normal'){
     var sr = ((r.sunrise % 1440) + 1440) % 1440;
     var ss2 = ((r.sunset % 1440) + 1440) % 1440;
-    // 处理跨午夜情况（一般日出<日落，若相反则跨午夜）
-    var leftPct, widthPct;
-    if(sr < ss2){
-      leftPct = sr / 1440 * 100;
-      widthPct = (ss2 - sr) / 1440 * 100;
-    } else {
-      leftPct = ss2 / 1440 * 100;
-      widthPct = (1440 - sr + ss2) / 1440 * 100;
-    }
+    // 白昼若跨午夜，拆成「日出→24:00」与「00:00→日落」两段
     dayEl.style.display = 'block';
-    dayEl.style.left = leftPct + '%';
-    dayEl.style.width = widthPct + '%';
+    day2El.style.display = 'none';
+    if(sr < ss2){
+      dayEl.style.left = (sr / 1440 * 100) + '%';
+      dayEl.style.width = ((ss2 - sr) / 1440 * 100) + '%';
+    } else {
+      dayEl.style.left = (sr / 1440 * 100) + '%';
+      dayEl.style.width = ((1440 - sr) / 1440 * 100) + '%';
+      day2El.style.display = 'block';
+      day2El.style.left = '0%';
+      day2El.style.width = (ss2 / 1440 * 100) + '%';
+    }
     var noonPct = (((r.solarNoon % 1440) + 1440) % 1440) / 1440 * 100;
     noonEl.style.display = 'block';
     noonEl.style.left = noonPct + '%';
   } else if(r.status === 'polarDay'){
     dayEl.style.display = 'block';
+    day2El.style.display = 'none';
     dayEl.style.left = '0%';
     dayEl.style.width = '100%';
     noonEl.style.left = (((r.solarNoon % 1440) + 1440) % 1440) / 1440 * 100 + '%';
     noonEl.style.display = 'block';
   } else {
     dayEl.style.display = 'none';
+    day2El.style.display = 'none';
     noonEl.style.left = (((r.solarNoon % 1440) + 1440) % 1440) / 1440 * 100 + '%';
     noonEl.style.display = 'block';
   }
@@ -595,10 +601,15 @@ function renderTimeline(r){
   nowEl.style.left = nowPct + '%';
   nowEl.style.display = 'block';
 
-  const __g2='当前当地时间：<strong>' + minToTime(r.localMin) + '</strong>' +
-    '　|　日出 <strong>' + (r.status === 'normal' ? minToTime(r.sunrise) : '—') + '</strong>' +
-    '　|　正午 <strong>' + minToTime(r.solarNoon) + '</strong>' +
-    '　|　日落 <strong>' + (r.status === 'normal' ? minToTime(r.sunset) : '—') + '</strong>';infoEl.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  var srRaw = r.status === 'normal' ? ((r.sunrise % 1440) + 1440) % 1440 : null;
+  var ssRaw = r.status === 'normal' ? ((r.sunset % 1440) + 1440) % 1440 : null;
+  var cross = srRaw !== null && srRaw > ssRaw;
+  var __en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;
+  const __g2=(__en?'Local time: <strong>':'当前当地时间：<strong>') + minToTime(r.localMin) + '</strong>' +
+    (__en?'　|　Sunrise <strong>':'　|　日出 <strong>') + (r.status === 'normal' ? minToTime(r.sunrise) : '—') + '</strong>' +
+    (__en?'　|　Noon <strong>':'　|　正午 <strong>') + minToTime(r.solarNoon) + '</strong>' +
+    (__en?'　|　Sunset <strong>':'　|　日落 <strong>') + (r.status === 'normal' ? minToTime(r.sunset) : '—') + '</strong>' +
+    (cross ? (__en?'<br><span style="color:var(--warning);">Daylight crosses midnight: sunset falls on the next calendar day; the bar is split at 00:00.</span>':'<br><span style="color:var(--warning);">白昼跨午夜：日落落在次日，时间轴在 00:00 处拆成两段。</span>') : '');infoEl.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
 /* ============ 太阳位置渲染（罗盘天穹投影） ============ */
@@ -701,11 +712,15 @@ function useMyLocation(){
   navigator.geolocation.getCurrentPosition(function(pos){
     document.getElementById('inputLat').value = pos.coords.latitude.toFixed(4);
     document.getElementById('inputLon').value = pos.coords.longitude.toFixed(4);
-    // 根据经度估算时区
-    var estTz = Math.round(pos.coords.longitude / 15);
-    document.getElementById('inputTz').value = estTz;
+    // 保留用户当前时区：经度/15 无法反映半小时时区、法定时区与夏令时
+    var keptTz = parseFloat(document.getElementById('inputTz').value);
+    if(isNaN(keptTz)) keptTz = 0;
+    var devTz = -new Date().getTimezoneOffset() / 60;
     document.querySelectorAll('.city-btn').forEach(function(b){ b.classList.remove('active'); });
-    ToolBox.showToast(i18nText('toast.msg225'), 'success');
+    var en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;
+    var tzTxt='UTC'+(keptTz>=0?'+':'')+keptTz;
+    var devTxt='UTC'+(devTz>=0?'+':'')+devTz;
+    ToolBox.showToast(en?('Location updated. Time zone kept at '+tzTxt+' (device '+devTxt+'); adjust manually for legal time or DST.'):('已更新位置，时区保留为 '+tzTxt+'（设备时区 '+devTxt+'）。法定时区或夏令时请手动校正。'), (Math.abs(keptTz-devTz)>0.01?'info':'success'));
     calc();
   }, function(err){
     ToolBox.showToast('定位失败：' + (err.message || '未授权'), 'error');

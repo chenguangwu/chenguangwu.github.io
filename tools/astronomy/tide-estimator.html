@@ -374,14 +374,14 @@ var K1_PERIOD = 24.0;       // 全日潮近似周期(小时)
 
 /* 月相定义（角度 D：0=新月） */
 var PHASE_LIST = [
-  { name:'新月（朔）',  D:0,   emoji:'🌑' },
-  { name:'蛾眉月',      D:45,  emoji:'🌒' },
-  { name:'上弦月',      D:90,  emoji:'🌓' },
-  { name:'盈凸月',      D:135, emoji:'🌔' },
-  { name:'满月（望）',  D:180, emoji:'🌕' },
-  { name:'亏凸月',      D:225, emoji:'🌖' },
-  { name:'下弦月',      D:270, emoji:'🌗' },
-  { name:'残月',        D:315, emoji:'🌘' }
+  { name:'新月（朔）', nameEn:'New Moon',  D:0,   emoji:'🌑' },
+  { name:'蛾眉月', nameEn:'Waxing Crescent',      D:45,  emoji:'🌒' },
+  { name:'上弦月', nameEn:'First Quarter',      D:90,  emoji:'🌓' },
+  { name:'盈凸月', nameEn:'Waxing Gibbous',      D:135, emoji:'🌔' },
+  { name:'满月（望）', nameEn:'Full Moon',  D:180, emoji:'🌕' },
+  { name:'亏凸月', nameEn:'Waning Gibbous',      D:225, emoji:'🌖' },
+  { name:'下弦月', nameEn:'Last Quarter',      D:270, emoji:'🌗' },
+  { name:'残月', nameEn:'Waning Crescent',        D:315, emoji:'🌘' }
 ];
 
 /* ===== 儒略日 ===== */
@@ -505,18 +505,25 @@ function calc(){
     typeDesc = '每日约一次高潮、一次低潮为主';
   }
 
-  /* ---- 月相信息卡 ---- */
+  /* ---- 月相信息卡：手选模式按所选相角反推月龄/照度 ---- */
+  var __en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;
+  var simAge = auto ? astro.age : (D/360*SYNODIC);
+  var simIllum = auto ? astro.illum : (0.5*(1-Math.cos(D*Math.PI/180)));
+  var simNote = auto ? '' : (__en
+    ? '<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Manual phase: age and illumination are back-calculated from the selected phase angle; Moon–Earth and Sun–Earth distances still come from the selected date.</div>'
+    : '<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">手动月相：月龄与照度按所选相角反推；月地距离、日地距离仍取所选日期。</div>');
   const __g5='<div class="phase-row">' +
       '<div class="phase-emoji">' + ph.emoji + '</div>' +
       '<div class="phase-meta">' +
-        '<b>' + ph.name + '</b>　月龄 ' + fmt(astro.age, 1) + ' 天　照度 ' + fmt(astro.illum*100, 0) + '%<br>' +
-        '月地距离 <b>' + fmt(astro.rMoon, 0) + '</b> km　日地距离 <b>' + fmt(astro.rSun/1000000, 3) + '</b> 百万 km' +
+        '<b>' + (__en?ph.nameEn:ph.name) + '</b>　' + (__en?'Age ':'月龄 ') + fmt(simAge, 1) + (__en?' d':' 天') + (__en?'　Illumination ':'　照度 ') + fmt(simIllum*100, 0) + '%<br>' +
+        (__en?'Moon–Earth distance <b>':'月地距离 <b>') + fmt(astro.rMoon, 0) + (__en?'</b> km　Sun–Earth distance <b>':'</b> km　日地距离 <b>') + fmt(astro.rSun/1000000, 3) + (__en?'</b> million km':'</b> 百万 km') +
+        simNote +
       '</div>' +
     '</div>';document.getElementById('phaseInfo').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 
   /* ---- 数据卡片 ---- */
   var cards = [
-    { icon: ph.emoji, num: ph.name, cls:'txt', label:'当日月相' },
+    { icon: ph.emoji, num: (__en?ph.nameEn:ph.name), cls:'txt', label:(__en?(auto?'Phase today':'Simulated phase'):(auto?'当日月相':'模拟月相')) },
     { icon:'🌑', num: fmt(L,3)+'<small>m</small>', label:'月球引潮力（vs均值 ' + fmt(L/L_MEAN*100,0) + '%）' },
     { icon:'☀️', num: fmt(S,3)+'<small>m</small>', label:'太阳引潮力（占月球 ' + fmt(sunMoonRatio*100,0) + '%）' },
     { icon:'🌊', num: fmt(combined,3)+'<small>m</small>', label:'合成潮高（倍率 ' + fmt(scale,2) + '×）' },

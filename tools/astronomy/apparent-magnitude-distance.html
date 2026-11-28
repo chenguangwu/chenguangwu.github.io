@@ -211,7 +211,7 @@
         </tbody>
       </table>
     </div>
-    <p style="font-size:12px;color:var(--text-muted);margin-top:8px;" data-zh="注：距离模数 m − M = 5·log₁₀(d/10 pc) 未含星际与大气消光；实测须加 A = 消光改正。">Note: the distance modulus m &#8722; M = 5&#183;log&#8321;&#8320;(d/10 pc) does not include interstellar or atmospheric extinction; add the extinction correction A for real observations.</p>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:8px;" data-zh="注：距离模数 m − M = 5·log₁₀(d/10 pc) 未含星际与大气消光。若视星等含消光 A，直接代入会把距离高估；真实距离应先用无消光视星等 m₀ = m − A 代入，且 m、M 必须同波段。">Note: the distance modulus m &#8722; M = 5&#183;log&#8321;&#8320;(d/10 pc) excludes interstellar and atmospheric extinction. If m already includes extinction A, plugging it in overestimates the distance; use the extinction-corrected m&#8320; = m &#8722; A, and keep m and M in the same photometric band.</p>
   </div>
 </div>
 
@@ -250,13 +250,19 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const m = num('m'), M = num('M');
+            var __en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;
+            var em=document.getElementById('m'), eM=document.getElementById('M');
+            var rm=String(em.value==null?'':em.value).trim(), rM=String(eM.value==null?'':eM.value).trim();
+            em.classList.remove('input-error');eM.classList.remove('input-error');
+            if(rm===''||rM===''){if(rm==='')em.classList.add('input-error');if(rM==='')eM.classList.add('input-error');ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'Enter both apparent magnitude m and absolute magnitude M.':'请同时填写视星等 m 与绝对星等 M。')+'</p>');return;}
+            const m = parseFloat(rm), M = parseFloat(rM);
+            if(!isFinite(m)||!isFinite(M)){em.classList.add('input-error');eM.classList.add('input-error');ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'Magnitudes must be finite numbers.':'星等必须为有限数值。')+'</p>');return;}
             const d = Math.pow(10, 1 + (m - M) / 5);
             const __g1=dataGrid([
-                [d.toFixed(3), '距离 d (pc)'],
-                [(d * 3.262).toFixed(3), 'd (光年)'],
-                [(m-M).toFixed(3), '距离模数 m-M'],
-                [(1/d).toFixed(6), '视差 (角秒)']
+                [d.toFixed(3), __en?'Distance d (pc)':'距离 d (pc)'],
+                [(d * 3.262).toFixed(3), __en?'d (light-years)':'d (光年)'],
+                [(m-M).toFixed(3), __en?'Distance modulus m-M':'距离模数 m-M'],
+                [(1/d).toFixed(6), __en?'Parallax (arcsec)':'视差 (角秒)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('m').value = '1';
@@ -335,10 +341,10 @@ else document.addEventListener('DOMContentLoaded', __apparent_magnitude_distance
 <li>对比同一星团内不同成员星的距离模数，判断它们是否大致处于同一距离层，辅助距离标定。</li>
 <li>在科普或教学场景中，把教科书上的星等数据换算成秒差距、光年等直观距离单位。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">示例：视星等 15、绝对星等 5 的恒星距离</div><div class="dd-ex-body">代入距离模数公式 (m−M)=5·log₁₀(d)−5，得 d=10^((m−M)/5+1)=10^((15−5)/5+1)=10^3=1000 pc，即约 3260 光年。若绝对星等为 −5，则 (15−(−5))/5+1=5，d=100000 pc≈326 光年。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例：视星等 15、绝对星等 5 的恒星距离</div><div class="dd-ex-body">代入距离模数公式 (m−M)=5·log₁₀(d)−5，得 d=10^((m−M)/5+1)=10^((15−5)/5+1)=10^3=1000 pc，即约 3260 光年。若绝对星等为 −5，则 (15−(−5))/5+1=5，d=100000 pc≈326000 光年。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>距离模数算出的距离准吗？</dt><dd>它假设星际消光可忽略。实际星光明暗会被尘埃吸收（红化），未修正的消光会使距离被低估，银河系内远距恒星尤需注意。</dd>
+<dt>距离模数算出的距离准吗？</dt><dd>它假设星际消光可忽略。实际星光明暗会被尘埃吸收（红化）：消光使视星等变暗、数值增大，若把含消光的 m 直接代入，会高估距离。应使用同波段的消光改正后视星等 m₀=m−A，银河系内远距恒星尤需注意。</dd>
 <dt>视星等与绝对星等怎么区分？</dt><dd>视星等 m 是地球上看到的亮度，与距离有关；绝对星等 M 是假定放到 10 pc 标准距离处的亮度，反映天体本身发光能力。</dd>
 </dl>
 </div>
@@ -354,7 +360,7 @@ else document.addEventListener('DOMContentLoaded', __apparent_magnitude_distance
       "name": "距离模数算出的距离准吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "它假设星际消光可忽略。实际星光明暗会被尘埃吸收（红化），未修正的消光会使距离被低估，银河系内远距恒星尤需注意。"
+        "text": "它假设星际消光可忽略。实际星光明暗会被尘埃吸收（红化）：消光使视星等变暗、数值增大，若把含消光的 m 直接代入，会高估距离。应使用同波段的消光改正后视星等 m₀=m−A，银河系内远距恒星尤需注意。"
       }
     },
     {
@@ -377,7 +383,8 @@ function __amdsChart(){
   for(var i=-5;i<=10;i+=3){
     var m=M+i;
     var d=Math.pow(10,1+(m-M)/5);
-    labels.push(m.toFixed(0));
+    // 标签与计算点使用同一 m，保留小数/有效数字，避免半整数被四舍五入后错位
+    labels.push(String(Number(m.toPrecision(6))));
     data.push(Math.round(d*1000)/1000);
   }
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());

@@ -146,11 +146,11 @@
     <div class="input-row">
       <div>
         <label for="dateInput">日期</label>
-        <input type="date" id="dateInput">
+        <input type="date" id="dateInput" onchange="calc()">
       </div>
       <div>
         <label for="timeInput">时间（当地时间）<button type="button" class="btn" style="padding:2px 8px;font-size:11px;margin-left:6px;" onclick="setNow()">此刻</button></label>
-        <input type="time" id="timeInput" step="60">
+        <input type="time" id="timeInput" step="60" onchange="calc()">
       </div>
     </div>
 
@@ -369,11 +369,10 @@
   };
 
   /* ============ 天文计算 ============ */
-  // 年积日
+  // 年积日：用 UTC 日历值计算，避免夏令时使两个当地午夜相差 23/25 小时
   function dayOfYear(date){
-    var start = new Date(date.getFullYear(), 0, 0);
-    var diff = date - start;
-    return Math.floor(diff / 86400000);
+    var y = date.getFullYear(), m = date.getMonth(), d = date.getDate();
+    return Math.floor((Date.UTC(y, m, d) - Date.UTC(y, 0, 0)) / 86400000);
   }
   // 太阳赤纬（Cooper 公式，度）
   function declination(n){
@@ -487,15 +486,33 @@
 
   /* ============ 读取输入并计算 ============ */
   function readDateTime(){
-    var d = dateInput.value ? new Date(dateInput.value + 'T00:00:00') : new Date();
-    if(isNaN(d.getTime())) d = new Date();
-    var t = timeInput.value || '12:00';
-    var parts = t.split(':');
-    var localHours = (+parts[0]) + (+parts[1] || 0) / 60;
-    return { date:d, localHours:localHours };
+    if(!dateInput.value || !timeInput.value) return null;
+    var d = new Date(dateInput.value + 'T00:00:00');
+    if(isNaN(d.getTime())) return null;
+    var parts = timeInput.value.split(':');
+    var hh = +parts[0], mm = +parts[1];
+    if(!isFinite(hh) || !isFinite(mm) || hh<0 || hh>23 || mm<0 || mm>59) return null;
+    return { date:d, localHours:hh + mm/60 };
+  }
+
+  function clearSolarOutput(){
+    resultGrid.innerHTML='';sunGrid.innerHTML='';sunDetail.innerHTML='';hourlyTable.innerHTML='';
+    drawChart(null);lastResult=null;
   }
 
   function calc(){
+    var __en=((typeof TBKit!=='undefined'&&TBKit.util.isEn())||(document.documentElement.getAttribute('lang')||'').indexOf('zh')!==0);
+    if(!dateInput.value || !timeInput.value){
+      statusBox.className='tip-box tip-error';
+      statusBox.textContent=__en?'Please fill in both the date and local time; results are cleared until both are provided.':'请同时填写日期与当地时间；缺失时已清除结论，补齐后再计算。';
+      clearSolarOutput();return;
+    }
+    var dtCheck=readDateTime();
+    if(!dtCheck){
+      statusBox.className='tip-box tip-error';
+      statusBox.textContent=__en?'The date or time is invalid; please check and re-enter.':'日期或时间格式无效，请检查后重新填写。';
+      clearSolarOutput();return;
+    }
     var lat = parseFloat(latInput.value);
     var lon = parseFloat(lonInput.value);
     if(isNaN(lat) || isNaN(lon)){
@@ -506,7 +523,7 @@
       sunDetail.innerHTML='';
       hourlyTable.innerHTML='';
       drawChart(null);
-      lastResult = null;
+      clearSolarOutput();
       return;
     }
     lat = clamp(lat, -90, 90);
