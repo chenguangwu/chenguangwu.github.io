@@ -198,7 +198,7 @@ window.INDUSTRY_INFO = {
   'antiques'             : { name: '古董鉴定', icon: '🏺', hot: 33206 },
   'photo2'               : { name: '摄影后期', icon: '🎞️', hot: 33157 },
   'edu2'                 : { name: '教学辅助', icon: '📚', hot: 32975 },
-  'aquaculture'          : { name: '水产养殖', icon: '🐟', hot: 32180 },
+  'aquaculture'          : { name: '水产养殖', icon: '🐟', hot: 32181 },
   'fengshui'             : { name: '风水命理', icon: '🏔️', hot: 31782 },
   'project'              : { name: '项目管理', icon: '📊', hot: 31095 },
   'bonding'              : { name: '粘接密封', icon: '🧷', hot: 31087 },

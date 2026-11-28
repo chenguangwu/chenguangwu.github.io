@@ -2,6 +2,17 @@
 "use strict";
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+  // 水温 <10℃ 必须停喂；200 g 粒径改为区间，不再给单一 2.5 mm。
+  { slug: "aquaculture/frequency-9", inputs: {"weight":"200","temp":"8","biomass":"3000"},
+    expect: ["0 日投喂量（kg）", "0 建议投喂次数", "水温低于 10℃"],
+    ref: "8℃ <10℃ ⇒ tempFactor 0、times 0；结果区明确停喂，日投喂量与次数均为 0；默认 22℃ 不含该提示串。" },
+  { slug: "aquaculture/frequency-9", inputs: {"weight":"200","temp":"24","biomass":"3000"},
+    expect: ["84.00 日投喂量（kg）", "3.0–4.0 mm 建议饲料粒径"],
+    ref: "均重 200 g 落在 100–250 g 档 ⇒ 3.0–4.0 mm；与 deep-dive 的 200 g 3~4 mm 一致；旧实现返回单一 2.5 mm 不含该串。" },
+  // 总碱度提升只给碳酸氢钠理论当量，不再输出石灰(CaO)投加量。
+  { slug: "aquaculture/hardness-water-quality", inputs: {"cur":"30","target":"100","vol":"1000"},
+    expect: ["70.00 碳酸氢钠理论当量（kg）", "本页不计算硬度"],
+    ref: "缺口 70 mg/L ×1000 m³ ÷1000 = 70.00 kg CaCO₃；×1.68 = 117.60 kg NaHCO₃ 理论当量；结果区不再出现石灰(CaO)用量。" },
   // 原为 all_default 弱用例（注入值全等于页面默认）+ expect「暂无计算记录」是 localStorage 占位常量（逃生项）。
   // 需氧量 = 面积×水深×666.67×溶氧提升×0.001×品种系数；所需功率 = 需氧量×1.5；台数 = ceil(功率/单台功率)。
   { slug: "aquaculture/area-power", inputs: {"area":"20","depth":"2.0","delta":"4","unitpw":"1.5"},
