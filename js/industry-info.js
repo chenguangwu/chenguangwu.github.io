@@ -18,7 +18,7 @@ window.INDUSTRY_INFO = {
   'fun'                  : { name: '娱乐游戏', icon: '🎮', hot: 1369625 },
   'text'                 : { name: '文本处理', icon: '📝', hot: 1090728 },
   'hotel'                : { name: '酒店管理', icon: '🏨', hot: 1048478 },
-  'agriculture'          : { name: '农业种植', icon: '🌾', hot: 731986 },
+  'agriculture'          : { name: '农业种植', icon: '🌾', hot: 731992 },
   'statistics'           : { name: '统计学', icon: '📊', hot: 713153 },
   'machinery'            : { name: '机械制造', icon: '⚙️', hot: 706571 },
   'sports'               : { name: '体育竞技', icon: '⚽', hot: 685230 },
