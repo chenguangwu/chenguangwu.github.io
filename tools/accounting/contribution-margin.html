@@ -268,12 +268,14 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
+  __cmOk=false; var __tb=document.getElementById('contribution_marginTable'); if(__tb)__tb.innerHTML=''; var __ch=document.getElementById('contribution_marginChart'); if(__ch)__ch.innerHTML=''; var __df=document.getElementById('contribution_marginDiff'); if(__df)__df.innerHTML='';
   const __en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/[?&]lang=en/.test(location.search);
   const __raw=function(id){const e=document.getElementById(id);return e?String(e.value||'').trim():'';};
   for(const id of ['p','vc','q']){if(__raw(id)===''){ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'Fill in price, unit variable cost and quantity. Blank is not 0.':'请填写单价、单位变动成本与销量；空白不等于 0。')+'</p>');return;}}
   const p=Number(__raw('p')),vc=Number(__raw('vc')),q=Number(__raw('q'));
   if(!Number.isFinite(p)||!Number.isFinite(vc)||!Number.isFinite(q)){ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'All three fields must be finite numbers.':'三个字段均须为有限数。')+'</p>');return;}
   if(p<0||vc<0||q<0){ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'Price, unit variable cost and quantity cannot be negative. Negative contribution is allowed when price is below variable cost; negative inputs are not.':'单价、单位变动成本与销量不能为负。售价低于变动成本时负边际贡献本身合法，但输入不能为负。')+'</p>');return;}
+  __cmOk=true;
   const cm=(p-vc)*q, rev=p*q;
   const __g2=dataGrid([
     [cm.toFixed(0),__en?'Total contribution margin (CNY)':'边际贡献总额 (元)'],
@@ -358,6 +360,7 @@ calcTool();
 <script>
 function __contribution_marginNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __contribution_marginExtras(){
+    if(!__cmOk) return;
     function __contribution_marginRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var p=num('p'),vc=num('vc'),q=num('q');
@@ -380,6 +383,7 @@ function __contribution_marginExtras(){
     TBKit.util.diffBox('#contribution_marginDiff',['cm']);
 }
 function __contribution_marginExport(){
+    if(!__cmOk) return;
     if (typeof TBKit === 'undefined') return;
     try { TBKit.util.exportTable('#contribution_marginTable','contribution-margin.csv'); } catch(e){}
 }
@@ -401,7 +405,7 @@ else document.addEventListener('DOMContentLoaded', __contribution_marginBoot);
 function __cmChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.bar)return;
   var p=num('p'),vc=num('vc'),q=num('q');
-  if(!isFinite(p)||!isFinite(vc)||!isFinite(q)||p<=vc)return;
+  if(!__cmOk||!isFinite(p)||!isFinite(vc)||!isFinite(q)){var ch=document.getElementById('contribution_marginChart');if(ch)ch.innerHTML='<p style="color:var(--text-muted);">请输入有效单价、单位变动成本与销量后绘制图表。</p>';return;}
   var rev=Math.round(p*q),vcost=Math.round(vc*q),cm=Math.round((p-vc)*q);
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn())||/[?&]lang=en/.test(location.search);
   TBKit.chart.bar('#contribution_marginChart',{title:en?'Revenue Breakdown':'收入结构分解',labels:[en?'Revenue':'总收入',en?'Variable Cost':'变动成本',en?'Contribution':'边际贡献'],series:[{name:en?'Amount':'金额',data:[rev,vcost,cm]}]});
