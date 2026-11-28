@@ -105,17 +105,21 @@
 
   <div class="card">
     <h2 data-zh="将频率映射到最近的十二平均律音名">Frequency to Musical Note Converter</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入频率，求最接近的标准音名（A4=440 Hz）及音分偏差。">Freq to Note - convert values in-browser instantly with local processing.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入频率与 A4 基准，求最接近的十二平均律音名、标准频率及音分偏差。">Freq to Note - convert values in-browser instantly with local processing.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">频率转音名：MIDI 音号 n = 69 + 12·log₂(f ÷ 440)；最近音名按 round(n) 映射十二平均律（C、C#、D、D#、E、F、F#、G、G#、A、A#、B）、八度号 = ⌊round(n) ÷ 12⌋ − 1；音分偏差 = round((n − round(n)) × 100)。校验：f 非空守卫。判据：无固定分级，偏差 ≥0 显示「+」，440Hz 对应 A4（n=69）。</div>
-      <p class="formula-desc">输入频率，求最接近的标准音名（A4=440 Hz）及音分偏差。</p>
+      <div class="formula-eq">频率转音名：MIDI 音号 n = 69 + 12·log₂(f ÷ A4)；最近音名按 round(n) 映射十二平均律（C、C#、D、D#、E、F、F#、G、G#、A、A#、B）、八度号 = ⌊round(n) ÷ 12⌋ − 1；标准频率 = A4 × 2^((round(n)−69)/12)；音分偏差 = round((n − round(n)) × 100)。校验：频率 >0，A4 基准 400–480 Hz。判据：无固定分级；显示偏高/偏低及与标准频率差。</div>
+      <p class="formula-desc">输入频率与 A4 基准，求最接近的十二平均律音名、标准频率及音分偏差。</p>
     </div>
 
     <div class="input-row">
       <div>
         <label for="f">频率 f (Hz)</label>
         <input type="number" id="f" value="440" step="1" placeholder="如 440">
+      </div>
+      <div>
+        <label for="a4">A4 基准频率 (Hz)</label>
+        <input type="number" id="a4" value="440" step="1" min="400" max="480" placeholder="如 440 或 432">
       </div>
     </div>
 
@@ -259,19 +263,24 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['f'],["频率 f (Hz)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const f=num('f');
-            if(!(f>0)){ToolBox.setResult('result','<p style=\"color:var(--danger)\">'+(((typeof TBKit!=='undefined'&&TBKit.util.isEn()))?'Frequency must be greater than 0.':'频率必须大于 0。')+'</p>');return;}
+const f=num('f'),a4=num('a4');
+            var rf=String(document.getElementById('f').value||'').trim(), ra=String(document.getElementById('a4').value||'').trim();
+            if(rf===''||ra===''||!isFinite(f)||!isFinite(a4)||f<=0||a4<400||a4>480){ToolBox.setResult('result','<p style=\"color:var(--danger)\">'+(((typeof TBKit!=='undefined'&&TBKit.util.isEn()))?'Enter a positive frequency and an A4 reference between 400 and 480 Hz.':'请输入大于 0 的频率，A4 基准须在 400–480 Hz 之间。')+'</p>');return;}
             const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-            const midi=69+12*Math.log2(f/440);
+            const midi=69+12*Math.log2(f/a4);
             const near=Math.round(midi);
             const cents=Math.round((midi-near)*100);
             const octave=Math.floor(near/12)-1;
             const name=NAMES[((near%12)+12)%12]+octave;
+            const target=a4*Math.pow(2,(near-69)/12);
+            const dir=f>=target?'偏高':'偏低';
+            const outRange=near<0||near>127;
             const __g2=dataGrid([
-                [name,'最接近音名'],
+                [name+(outRange?'（超出标准 MIDI 0–127）':''),'最接近音名'],
                 [near,'MIDI 音高编号'],
-                [(cents>=0?'+':'')+cents,'与标准音分偏差']
+                [(cents>=0?'+':'')+cents,'与标准音分偏差'],
+                [target.toFixed(3),'该音标准频率 (Hz)'],
+                [Math.abs(f-target).toFixed(3)+' Hz（'+dir+'）','与标准频率差']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('f').value = '440';
@@ -325,27 +334,31 @@ function __freq_to_noteNum(id){var e=document.getElementById(id);var v=e?parseFl
 function __freq_to_noteExtras(){
     function __freq_to_noteRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var f=num('f');
+    var f=num('f'),a4=num('a4');
     var NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-    var midi=69+12*Math.log2(f/440);
+    var rf=__freq_to_noteRaw('f'), ra=__freq_to_noteRaw('a4');
+    if (rf===''||ra===''||!isFinite(__freq_to_noteNum('f'))||!isFinite(__freq_to_noteNum('a4'))||f<=0||a4<400||a4>480) {var tbl=document.getElementById('freq_to_noteTable');if(tbl)tbl.innerHTML='';return;}
+    var midi=69+12*Math.log2(f/a4);
     var near=Math.round(midi);
     var cents=Math.round((midi-near)*100);
     var octave=Math.floor(near/12)-1;
     var name=NAMES[((near%12)+12)%12]+octave;
-    if (!isFinite(__freq_to_noteNum('f'))) return;
+    var target=a4*Math.pow(2,(near-69)/12);
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#freq_to_noteTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['最接近音名', name],
+            ['最接近音名', name+(near<0||near>127?'（超出标准 MIDI 0–127）':'')],
             ['MIDI 音高编号', near],
             ['与标准音分偏差', (cents>=0?'+':'')+cents],
+            ['该音标准频率 (Hz)', target.toFixed(3)],
+            ['与标准频率差', Math.abs(f-target).toFixed(3)+' Hz（'+(f>=target?'偏高':'偏低')+'）'],
         ]
     });
-    TBKit.history.record({f:__freq_to_noteRaw('f'), NAMES:NAMES});
+    TBKit.history.record({f:__freq_to_noteRaw('f'), a4:__freq_to_noteRaw('a4'), note:name});
     function __freq_to_noteRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#freq_to_noteHist',function(rec){ __freq_to_noteRestore(rec); calcTool(); });
-    TBKit.util.diffBox('#freq_to_noteDiff',['NAMES']);
+    TBKit.util.diffBox('#freq_to_noteDiff',['note']);
 }
 function __freq_to_noteExport(){
     if (typeof TBKit === 'undefined') return;
@@ -354,9 +367,9 @@ function __freq_to_noteExport(){
 function __freq_to_notePresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#freq_to_notePresets',[
-        {label:'默认',labelEn:'Default',values:{f:'440'}},
-        {label:'示例 2×',labelEn:'Example 2×',values:{f:'880'}},
-        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{f:'220'}},
+        {label:'默认 A4=440',labelEn:'Default A4=440',values:{f:'440', a4:'440'}},
+        {label:'巴洛克 A4=432',labelEn:'Baroque A4=432',values:{f:'432', a4:'432'}},
+        {label:'乐团 A4=442',labelEn:'Orchestra A4=442',values:{f:'442', a4:'442'}},
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;

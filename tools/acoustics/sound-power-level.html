@@ -141,10 +141,12 @@
     <div class="result-box" id="result"></div>
 <div id="__tbnDiff" style="margin-top:8px"></div>
     <div id="sound_power_levelTable"></div>
-    <h3 style="margin:14px 0 8px;">📐 点声源距离衰减（自由场）</h3>
+    <h3 style="margin:14px 0 8px;">📐 点声源距离衰减（自由场估算，非现场测量）</h3>
+    <div class="formula-desc" style="margin:0 0 6px;">假设点声源、各向同性辐射、自由场远场，忽略空气吸收、地面与墙面反射；球面辐射按 Lp≈Lw−20lg(r)−11，反射面上的半球辐射按 −8。近场、指向性声源或混响环境不适用。</div>
     <div id="sound_power_levelDist"></div>
     <div id="sound_power_levelChart"></div>
-    <h3 style="margin:14px 0 8px;">🔊 常见声源功率级参考</h3>
+    <h3 style="margin:14px 0 8px;">🔊 常见声源参考声压级（非声功率级）</h3>
+    <div class="formula-desc" style="margin:0 0 6px;">下表数值为常见测点声压级近似，仅用于量级直觉；不可当作设备声功率级，也不能用于听力暴露判定。</div>
     <div id="sound_power_levelSrc"></div>
     <div id="sound_power_levelDiff"></div>
     <div id="sound_power_levelHist"></div>
@@ -282,8 +284,7 @@ const W=num('W'), W0=1e-12;
                 [(10*Math.log10(W/W0)).toFixed(2),'声功率级 L_W (dB)'],
                 [(W/W0).toExponential(4), '声功率比 W/W₀'],
                 [(W*1e12).toExponential(4), '声功率 (pW 皮瓦)'],
-                [(10*Math.log10(W/W0)+100).toFixed(4), '相对 1 pW 的声功率级 (dB)'],
-                [(1/Math.max(W/W0,1e-30)).toExponential(4), '声功率比倒数']
+                [(W0/W).toExponential(4), '声功率比倒数 W₀/W']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('W').value = '0.01';
@@ -332,7 +333,7 @@ function __sound_power_levelExtras(){
     function __sound_power_levelRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var W=num('W'), W0=1e-12;
-    if (!isFinite(__sound_power_levelNum('W'))) return;
+    if (!isFinite(__sound_power_levelNum('W')) || W<=0) {['sound_power_levelTable','sound_power_levelDist','sound_power_levelSrc','sound_power_levelChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#sound_power_levelTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -340,8 +341,7 @@ function __sound_power_levelExtras(){
             ['声功率级 L_W (dB)', (10*Math.log10(W/W0)).toFixed(2)],
             ['声功率比 W/W₀', (W/W0).toExponential(4)],
             ['声功率 (pW 皮瓦)', (W*1e12).toExponential(4)],
-            ['相对 1 pW 的声功率级 (dB)', (10*Math.log10(W/W0)+100).toFixed(4)],
-            ['声功率比倒数', (1/Math.max(W/W0,1e-30)).toExponential(4)],
+            ['声功率比倒数 W₀/W', (W0/W).toExponential(4)],
         ]
     });
     // 点声源距离衰减：球面辐射 Lp=Lw-20lg(r)-11；半球辐射（反射面上）Lp=Lw-20lg(r)-8
@@ -368,15 +368,10 @@ function __sound_power_levelExtras(){
         ['交通干道旁','Roadside traffic',100],['铆钉机','Riveting machine',120],['喷气发动机','Jet engine',150],
     ];
     var __splSrcRows=__splSrc.map(function(s){
-        var d=__splLw-s[2];
-        var cmp;
-        if(Math.abs(d)<0.5) cmp=en?'At the same level':'与当前声源相当';
-        else if(d>0) cmp=(en?'Higher by ':'高于 ')+d.toFixed(2)+' dB';
-        else cmp=(en?'Lower by ':'低于 ')+Math.abs(d).toFixed(2)+' dB';
-        return [ en?s[1]:s[0], s[2]+' dB', cmp ];
+        return [ en?s[1]:s[0], s[2]+' dB', en?'Sound pressure level, not comparable with L_W':'声压级，量纲不同，不可与本页 L_W 直接比较' ];
     });
     TBKit.matrix.table('#sound_power_levelSrc',{
-        head: en?['Source','L_W (dB)','vs current']:['声源','功率级 L_W (dB)','与当前声源对比'],
+        head: en?['Source','Reference L_p (dB, approximate)','Note']:['声源','参考声压级 L_p (dB，近似)','说明'],
         rows: __splSrcRows
     });
     TBKit.history.record({W:__sound_power_levelRaw('W'), result: 10*Math.log10(W/1e-12)});

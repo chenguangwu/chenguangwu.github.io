@@ -265,14 +265,14 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function __acEn(){return /^en/i.test(document.documentElement.lang||'')||/[?&]lang=en/i.test(location.search)||(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 function calcTool(){
               var __t=document.getElementById('sound_intensity_sphericalTable');if(__t)__t.innerHTML='';
-              var __ig=__tbInputGuard(['P', 'r'],["声功率 P (W)", "距离 r (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const P=num('P'),r=num('r');
-            if(!(P>0)||!(r>0)){var __bad=document.getElementById('sound_intensity_sphericalTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result',(__acEn()?'<p style="color:var(--danger)">Sound power and distance must be finite values greater than 0.</p>':'<p style="color:var(--danger)">声功率与距离必须为大于 0 的有限数值。</p>'));return;}
+            var __rawP=String(document.getElementById('P').value||'').trim(), __rawR=String(document.getElementById('r').value||'').trim();
+            if(__rawP===''||__rawR===''||!isFinite(P)||!isFinite(r)||P<0||!(r>0)){var __bad=document.getElementById('sound_intensity_sphericalTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result',(__acEn()?'<p style="color:var(--danger)">Sound power must be 0 or more and distance must be greater than 0.</p>':'<p style="color:var(--danger)">声功率须为 0 或正数，距离须大于 0。</p>'));return;}
             const I=P/(4*Math.PI*r*r);
             const __g2=dataGrid([
                 [I.toExponential(3),'声强 I (W/m²)'],
-                [(10*Math.log10(I/1e-12)).toFixed(2),'对应声强级 (dB)'],
-                [(10*Math.log10(P/1e-12)).toFixed(2), '声功率级 Lw (dB)'],
+                [I>0?(10*Math.log10(I/1e-12)).toFixed(2):(__acEn()?'Not defined (I = 0)':'不适用（声强为 0）'),'对应声强级 (dB)'],
+                [P>0?(10*Math.log10(P/1e-12)).toFixed(2):(__acEn()?'Not defined (P = 0)':'不适用（声功率为 0）'), '声功率级 Lw (dB)'],
                 [(4*Math.PI*r*r).toFixed(4), '等声强球面积 (m2)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
@@ -330,15 +330,16 @@ function __sound_intensity_sphericalExtras(){
     if (typeof TBKit === 'undefined') return;
     var P=num('P'),r=num('r');
     var I=P/(4*Math.PI*r*r);
-    if (!(P>0) || !(r>0) || !isFinite(__sound_intensity_sphericalNum('P')) || !isFinite(__sound_intensity_sphericalNum('r'))) return;
+    var rawP=__sound_intensity_sphericalRaw('P'), rawR=__sound_intensity_sphericalRaw('r');
+    if (rawP===''||rawR===''||!(r>0)||P<0||!isFinite(__sound_intensity_sphericalNum('P'))||!isFinite(__sound_intensity_sphericalNum('r'))) {var tbl=document.getElementById('sound_intensity_sphericalTable');if(tbl)tbl.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#sound_intensity_sphericalTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['声强 I (W/m²)', I.toExponential(3)],
-            ['对应声强级 (dB)', (10*Math.log10(I/1e-12)).toFixed(2)],
-            ['声功率级 Lw (dB)', (10*Math.log10(P/1e-12)).toFixed(2)],
-            ['等声强球面积 (m2)', (4*Math.PI*r*r).toFixed(4)],
+            [en?'Sound intensity I (W/m²)':'声强 I (W/m²)', I.toExponential(3)],
+            [en?'Sound intensity level (dB)':'对应声强级 (dB)', I>0?(10*Math.log10(I/1e-12)).toFixed(2):(en?'Not defined (I = 0)':'不适用（声强为 0）')],
+            [en?'Sound power level Lw (dB)':'声功率级 Lw (dB)', P>0?(10*Math.log10(P/1e-12)).toFixed(2):(en?'Not defined (P = 0)':'不适用（声功率为 0）')],
+            [en?'Sphere area of equal intensity (m²)':'等声强球面积 (m2)', (4*Math.PI*r*r).toFixed(4)],
         ]
     });
     TBKit.history.record({P:__sound_intensity_sphericalRaw('P'), r:__sound_intensity_sphericalRaw('r'), I:I});
@@ -354,8 +355,8 @@ function __sound_intensity_sphericalPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#sound_intensity_sphericalPresets',[
         {label:'默认',labelEn:'Default',values:{P:'1', r:'2'}},
-        {label:'示例 2×',labelEn:'Example 2×',values:{P:'2', r:'4'}},
-        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{P:'0.5', r:'1'}},
+        {label:'功率加倍、距离不变',labelEn:'Double power, same distance',values:{P:'2', r:'2'}},
+        {label:'零功率（声强 0）',labelEn:'Zero power (intensity 0)',values:{P:'0', r:'2'}},
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
