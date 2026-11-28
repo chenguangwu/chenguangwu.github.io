@@ -308,7 +308,9 @@ const CASES = [
     "eff": "90"
   },
   "expect": [
-    "15070220"
+    "15070 轮端驱动力 (N)",
+    "225 轮胎转速 (rpm)",
+    "27 车速 (km/h)"
   ],
   "ref": "auto-restore"
 },
@@ -318,10 +320,12 @@ const CASES = [
     "tmin": "-35",
     "tmax": "10",
     "age": "1",
-    "eng": "na"
+    "eng": "na",
+    "allowMin": "20",
+    "allowMax": "30"
   },
   "expect": [
-    "0W-20 推荐黏度等级"
+    "0W-20 候选黏度等级（须核对手册）"
   ],
   "ref": "独立复算：最低 −35℃ ⇒ 需 0W（CCS −35℃）；新车 + 温和负荷 ⇒ 高温黏度 20；自吸 ⇒ 无需低灰分 ⇒ 推荐 0W-20。⚠ 原 expect 'turbo' 为发动机类型输入回显（零判别力）；默认参数组合（−10/35/5 年/turbo）输出 20W-40，与本串不同 ⇒ 无逃生（已实测）。"
 },
@@ -1046,7 +1050,7 @@ const CASES = [
 },
   {
   slug: "automotive/drive",
-  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/automotive/drive.html','utf8');var m=src.match(/meta name=\"description\" content=\"([^\"]*)\"/);document.getElementById('__tbProbe').textContent='DRIVEMETA '+((m&&m[1].split('输入各档').length-1===1)?'OK':'BAD');"],
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/automotive/drive.html','utf8');var m=src.match(/meta name=\"description\" content=\"([^\"]*)\"/);document.getElementById('result').innerHTML='DRIVEMETA '+((m&&m[1].split('输入单档').length-1===1&&m[1].indexOf('输入各档')<0)?'OK':'BAD');"],
   expect: ["DRIVEMETA OK"],
   ref: "第883批：变速器齿比 meta 先写输入输出，又追加一遍「输入各档…算各档车速」；现深挖首场景改为选型对比，摘要只保留一次输入描述。"
 }
