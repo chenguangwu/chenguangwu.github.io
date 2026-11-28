@@ -108,7 +108,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入房间体积、表面积与混响时间，反推平均吸声系数。">Compute the average absorption coefficient from room volume, total surface area and reverberation time: ᾱ = 0.161·V / (S·RT60).</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">赛宾公式反演平均吸声系数 ᾱ = 0.161×V ÷ (S×RT60)；总吸声量 A = ᾱ×S（m² 赛宾）；RT60 减半所需总吸声量 = 0.161×V÷(RT60÷2)，需新增 = 该值 − A。校验：房间体积、表面积、混响时间三项必填（分母非零）。判据：混响越长声音越浑浊，增加吸声量可按需缩短 RT60。</div>
+      <div class="formula-eq">赛宾公式反演平均吸声系数 ᾱ = 0.161×V ÷ (S×RT60)；总吸声量 A = ᾱ×S（m² 赛宾）；按目标 RT60′ 所需总吸声量 = 0.161×V÷RT60′，尚需新增 = max(0, 该值 − A)。校验：V、S、当前 RT60、目标 RT60′ 均须大于 0；ᾱ>1 时提示超出赛宾适用。判据：混响越长声音越浑浊，增加吸声量可按需缩短 RT60。</div>
       <p class="formula-desc">输入房间体积、表面积与混响时间，反推平均吸声系数。</p>
     </div>
 
@@ -122,8 +122,12 @@
         <input type="number" id="S" value="130" step="1" placeholder="如 130">
       </div>
       <div>
-        <label for="rt">混响时间 RT60 (s)</label>
+        <label for="rt">当前混响时间 RT60 (s)</label>
         <input type="number" id="rt" value="0.8" step="0.1" placeholder="如 0.8">
+      </div>
+      <div>
+        <label for="rtTarget">目标混响时间 RT60′ (s)</label>
+        <input type="number" id="rtTarget" value="0.6" step="0.1" placeholder="如 0.6">
       </div>
     </div>
 
@@ -254,15 +258,23 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['V', 'S', 'rt'],["房间体积 V (m³)", "表面积 S (m²)", "混响时间 RT60 (s)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const V=num('V'),S=num('S'),rt=num('rt');
+              var __t=document.getElementById('absorption_coeff_sabineTable');if(__t)__t.innerHTML='';
+const V=num('V'),S=num('S'),rt=num('rt'),rtTarget=num('rtTarget');
+            var rawV=String(document.getElementById('V').value||'').trim(), rawS=String(document.getElementById('S').value||'').trim(), rawR=String(document.getElementById('rt').value||'').trim(), rawT=String(document.getElementById('rtTarget').value||'').trim();
+            if(rawV===''||rawS===''||rawR===''||rawT===''||!isFinite(V)||!isFinite(S)||!isFinite(rt)||!isFinite(rtTarget)||V<=0||S<=0||rt<=0||rtTarget<=0){ToolBox.setResult('result',(__acEn()?'<p style="color:var(--danger)">Volume, surface area, current RT60 and target RT60 must all be greater than 0.</p>':'<p style="color:var(--danger)">体积、表面积、当前 RT60 与目标 RT60 都必须大于 0。</p>'));return;}
             const aBar=0.161*V/(S*rt);
+            const A=aBar*S;
+            const Aneed=0.161*V/rtTarget;
+            const add=Math.max(0,Aneed-A);
             const __g2=dataGrid([
                 [aBar.toFixed(3),'平均吸声系数 ᾱ'],
-                [(aBar*S).toFixed(2),'总吸声量 A (m²·sab)'],
-                [(0.161*V/(rt/2)).toFixed(2), '混响时间减半所需总吸声量 (m²·sab)'],
-                [(0.161*V/(rt/2)-(aBar*S)).toFixed(2), '需新增吸声量 (m²·sab)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+                [A.toFixed(2),'当前总吸声量 A (m²·sab)'],
+                [rtTarget.toFixed(2),'目标 RT60′ (s)'],
+                [Aneed.toFixed(2), '达到目标所需总吸声量 (m²·sab)'],
+                [add.toFixed(2), '尚需新增吸声量 (m²·sab，负值按 0 处理)']
+            ]);
+            var warn=aBar>1?('<p style="color:var(--danger);font-size:13px;margin:8px 0 0;">ᾱ='+aBar.toFixed(3)+' &gt; 1，超出赛宾公式物理适用范围，输入参数可能不自洽；结果仅供反推参考。</p>'):'';
+            ToolBox.setResult('result',__g2+warn);
         }
 function resetForm(){document.getElementById('V').value = '100';
       document.getElementById('S').value = '130';
@@ -317,7 +329,9 @@ function __absorption_coeff_sabineNum(id){var e=document.getElementById(id);var 
 function __absorption_coeff_sabineExtras(){
     function __absorption_coeff_sabineRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var V=num('V'),S=num('S'),rt=num('rt');
+    var V=num('V'),S=num('S'),rt=num('rt'),rtTarget=num('rtTarget');
+    var rawV=__absorption_coeff_sabineRaw('V'), rawS=__absorption_coeff_sabineRaw('S'), rawR=__absorption_coeff_sabineRaw('rt'), rawT=__absorption_coeff_sabineRaw('rtTarget');
+    if(rawV===''||rawS===''||rawR===''||rawT===''||!isFinite(__absorption_coeff_sabineNum('V'))||!isFinite(__absorption_coeff_sabineNum('S'))||!isFinite(__absorption_coeff_sabineNum('rt'))||!isFinite(__absorption_coeff_sabineNum('rtTarget'))||V<=0||S<=0||rt<=0||rtTarget<=0){['absorption_coeff_sabineTable','absorption_coeff_sabineChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});return;}
     var aBar=0.161*V/(S*rt);
     if (!isFinite(__absorption_coeff_sabineNum('V')) || !isFinite(__absorption_coeff_sabineNum('S')) || !isFinite(__absorption_coeff_sabineNum('rt'))) return;
     var en=TBKit.util.isEn();
@@ -326,8 +340,10 @@ function __absorption_coeff_sabineExtras(){
         rows: [
             ['平均吸声系数 ᾱ', aBar.toFixed(3)],
             ['总吸声量 A (m²·sab)', (aBar*S).toFixed(2)],
-            ['混响时间减半所需总吸声量 (m²·sab)', (0.161*V/(rt/2)).toFixed(2)],
-            ['需新增吸声量 (m²·sab)', (0.161*V/(rt/2)-(aBar*S)).toFixed(2)],
+            ['当前总吸声量 A (m²·sab)', (aBar*S).toFixed(2)],
+            ['目标 RT60′ (s)', rtTarget.toFixed(2)],
+            ['达到目标所需总吸声量 (m²·sab)', (0.161*V/rtTarget).toFixed(2)],
+            ['尚需新增吸声量 (m²·sab)', Math.max(0,0.161*V/rtTarget-aBar*S).toFixed(2)],
         ]
     });
     TBKit.history.record({V:__absorption_coeff_sabineRaw('V'), S:__absorption_coeff_sabineRaw('S'), rt:__absorption_coeff_sabineRaw('rt'), aBar:aBar});
@@ -342,7 +358,7 @@ function __absorption_coeff_sabineExport(){
 function __absorption_coeff_sabinePresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#absorption_coeff_sabinePresets',[
-        {label:'默认',labelEn:'Default',values:{V:'100', S:'130', rt:'0.8'}},
+        {label:'默认',labelEn:'Default',values:{V:'100', S:'130', rt:'0.8', rtTarget:'0.6'}},
         {label:'示例 2×',labelEn:'Example 2×',values:{V:'200', S:'260', rt:'1.6'}},
         {label:'示例 0.5×',labelEn:'Example 0.5×',values:{V:'50', S:'65', rt:'0.4'}},
     ],function(){ calcTool(); });
