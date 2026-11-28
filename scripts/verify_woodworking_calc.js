@@ -114,7 +114,49 @@ const CASES = [
 { slug:"woodworking/mortise-size", clicks:["document.getElementById('thickness').value='25';document.getElementById('width').value='100';document.getElementById('jointType').value='dovetail';document.getElementById('ratio').value='1';document.getElementById('hardness').value='medium';calc();document.getElementById('__tbProbe').textContent='MS861C '+document.getElementById('result').innerText;"], expect:["MS861C","实际板厚比 60%","燕尾榫基准 60% × 1 倍率 × 硬度因子 1"], ref:"#861 比例口径：燕尾榫标准 1.0× 即板厚60%，结果明确实际比例与基准，不再把选项误读为40%。" },
 { slug:"woodworking/board-feet", clicks:["switchMode('convert',document.querySelector('.unit-tab:nth-child(2)'));document.getElementById('convertValue').value='';calcConvert();document.getElementById('__tbProbe').textContent='BF861 '+document.getElementById('convertResult').innerText;"], expect:["BF861","请填写要换算的数值"], ref:"#861 换算空值：旧 parseFloat||0 仍输出全0结果；现仅提示填写。" },
 { slug:"woodworking/board-feet", clicks:["switchMode('convert',document.querySelector('.unit-tab:nth-child(2)'));document.getElementById('convertValue').value='-10';calcConvert();document.getElementById('__tbProbe').textContent='BF861B '+document.getElementById('convertResult').innerText;"], expect:["BF861B","材积不能为负数"], ref:"#861 换算负值：旧实现计算负材积；现范围错误提示。" },
-{ slug:"woodworking/board-feet", clicks:["switchMode('convert',document.querySelector('.unit-tab:nth-child(2)'));document.getElementById('convertValue').value='0';calcConvert();document.getElementById('__tbProbe').textContent='BF861C '+document.getElementById('convertResult').innerText;"], expect:["BF861C","板英尺(BF)： 0.0000","立方米(m³)： 0.000000"], ref:"#861 换算合法零：0 应正常换算为全0，不得被空值守卫拦截。" }
+{ slug:"woodworking/board-feet", clicks:["switchMode('convert',document.querySelector('.unit-tab:nth-child(2)'));document.getElementById('convertValue').value='0';calcConvert();document.getElementById('__tbProbe').textContent='BF861C '+document.getElementById('convertResult').innerText;"], expect:["BF861C","板英尺(BF)： 0.0000","立方米(m³)： 0.000000"], ref:"#861 换算合法零：0 应正常换算为全0，不得被空值守卫拦截。" },{
+  "slug": "woodworking/angle-cut",
+  "inputs": {"startWidth":"50","endWidth":"20","taperLength":"200"},
+  "clicks": ["document.getElementById('taperMode').value='both';calcTaper();document.getElementById('__tbProbe').textContent='ACTP-B '+document.getElementById('taperResult').innerText;"],
+  "expect": ["ACTP-B","两侧对称切割","每侧角度： 4.29°","总锥角： 8.58°"],
+  "ref": "两侧对称：宽差30mm、长200mm，每侧削15mm，角度atan(15/200)=4.29°，总锥角8.58°；旧实现只给一个未说明单/双侧的角。"
+},
+{
+  "slug": "woodworking/angle-cut",
+  "inputs": {"startWidth":"50","endWidth":"20","taperLength":"200"},
+  "clicks": ["document.getElementById('taperMode').value='single';calcTaper();document.getElementById('__tbProbe').textContent='ACTP-S '+document.getElementById('taperResult').innerText;"],
+  "expect": ["ACTP-S","仅切一侧","单侧切除角： 8.53°","总锥角： 8.53°"],
+  "ref": "单侧切除：全部30mm宽差从一侧削去，角度atan(30/200)=8.53°；不能再按宽差一半给4.29°。"
+},
+{
+  "slug": "woodworking/angle-cut",
+  "inputs": {"startWidth":"20","endWidth":"50","taperLength":"200"},
+  "clicks": ["document.getElementById('taperMode').value='both';calcTaper();document.getElementById('__tbProbe').textContent='ACTP-W '+document.getElementById('taperResult').innerText;"],
+  "expect": ["ACTP-W","（放宽）","每侧角度： 4.29°"],
+  "ref": "反向输入：起点窄于终点时应标“放宽”，不得沿用“收窄”；角度绝对值仍按宽差计算。"
+},
+{
+  "slug": "woodworking/moisture-content",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/woodworking/moisture-content.html','utf8');var ok=h.indexOf('.mc-scale')>=0&&h.indexOf('[0,12,18,25,35].map')>=0&&h.indexOf('(v/35*100)')>=0&&h.indexOf('justify-content:space-between')<0;document.getElementById('__tbProbe').textContent='MCTICK '+(ok?'OK':'BAD');"],
+  "expect": ["MCTICK OK"],
+  "ref": "含水率标尺：0/12/18/25/35 刻度必须按真实数值 v/35*100 绝对定位，禁止再 space-between 等间距；指针仍按 mc/35 定位。桩内 querySelectorAll 不支持类选择器，故用源码守卫，刻度重合由真机覆盖。"
+},
+{
+  "slug": "woodworking/mortise-size",
+  "inputs": {"thickness":"30","width":"80"},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/woodworking/mortise-size.html','utf8');var ok=h.indexOf('var ptd=')>=0&&h.indexOf('var tenonY2=')>=0&&h.indexOf('侧视（深×厚')>=0;document.getElementById('__tbProbe').textContent='MSDEPTH '+(ok?'OK':'BAD');"],
+  "expect": ["MSDEPTH OK"],
+  "ref": "榫深90/板厚30：侧视图榫深矩形高度必须取 ptd（由 td 缩放），不能再沿用 ptt（榫厚）；并明确标“侧视（深×厚，非比例）”。桩内无 SVG 布局，用源码守卫，实际比例由真机覆盖。"
+},
+{
+  "slug": "woodworking/wood-screws",
+  "inputs": {"totalThick":"45","topThick":"15"},
+  "clicks": ["document.getElementById('jointType').value='pocket';recommend();var t=String(document.getElementById('result').innerHTML||'');var ok=t.indexOf('口袋孔选型起点')>=0&&t.indexOf('本页不计算')>=0&&t.indexOf('穿透下层约')<0;document.getElementById('__tbProbe').textContent='WSPOCKET '+(ok?'OK':'BAD');"],
+  "expect": ["WSPOCKET OK"],
+  "ref": "口袋孔：不得再按垂直连接输出“穿透下层约X%”；只给沿斜孔轴线的长度起点，并明示垂直穿透需按夹具/孔角试钻，页面不计算。"
+}
+
 ];
 async function main() {
   const only = process.argv.slice(2);

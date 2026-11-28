@@ -161,6 +161,13 @@
     <div id="mode-taper" style="display:none;">
       <div class="input-row">
         <div>
+          <label for="taperMode">切割方式</label>
+          <select id="taperMode" onchange="calcTaper()">
+            <option value="both">两侧对称切割</option>
+            <option value="single">仅切一侧</option>
+          </select>
+        </div>
+        <div>
           <label for="startWidth">起始宽度（mm）</label>
           <input type="number" id="startWidth" value="50" min="1" oninput="calcTaper()" placeholder="如 50">
         </div>
@@ -356,46 +363,59 @@ function calcCompound(){
 }
 function calcTaper(){
   var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
-  var sw=parseFloat($('startWidth').value);
-  var ew=parseFloat($('endWidth').value);
-  var len=parseFloat($('taperLength').value);
-  if(!isFinite(sw)||sw<=0||!isFinite(ew)||ew<=0||!isFinite(len)||len<=0){
+  var mode=($('taperMode')&&$('taperMode').value)||'both';
+  var swRaw=String($('startWidth').value==null?'':$('startWidth').value).trim();
+  var ewRaw=String($('endWidth').value==null?'':$('endWidth').value).trim();
+  var lenRaw=String($('taperLength').value==null?'':$('taperLength').value).trim();
+  var sw=parseFloat(swRaw), ew=parseFloat(ewRaw), len=parseFloat(lenRaw);
+  if(swRaw===''||ewRaw===''||lenRaw===''||!isFinite(sw)||!isFinite(ew)||!isFinite(len)||sw<=0||ew<=0||len<=0){
     $('taperGrid').innerHTML='';
-    $('taperResult').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Start width, end width and length must be finite values greater than 0; old results cleared.':'起始宽度、结束宽度与长度均须为大于 0 的有限数值，已清除旧结果')+'</p>';return;
+    $('taperResult').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Enter start width, end width and length greater than 0; old results cleared.':'起始宽度、结束宽度与长度均须填写大于 0 的数值，已清除旧结果')+'</p>';return;
   }
   var diff=Math.abs(sw-ew);
-  var angle=Math.atan2(diff/2,len)*180/Math.PI;
-  var angleRad=angle*Math.PI/180;
+  var dir=sw>ew?'narrow':(sw<ew?'widen':'straight');
+  var cutDiv=mode==='single'?1:2;
+  var angle=Math.atan2(diff/cutDiv,len)*180/Math.PI;
+  var totalAngle=mode==='single'?angle:angle*2;
   var taperRatio=diff/len;
   var taperPer=diff/sw*100;
-  const __h6='<div class="data-card"><div class="num">'+angle.toFixed(2)+'°</div><div class="label">单侧角度</div></div>'+
-    '<div class="data-card"><div class="num">'+(angle*2).toFixed(2)+'°</div><div class="label">总锥角</div></div>'+
-    '<div class="data-card"><div class="num">'+taperRatio.toFixed(4)+'</div><div class="label">锥度比</div></div>'+
-    '<div class="data-card"><div class="num">'+taperPer.toFixed(1)+'%</div><div class="label">锥度百分比</div></div>';if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){$('taperGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('taperGrid').innerHTML=__h6;
-  if(en){
-    $('taperResult').innerHTML='<p>Start width: <strong>'+sw+' mm</strong>, end width: <strong>'+ew+' mm</strong></p>'+
-      '<p>Length: <strong>'+len+' mm</strong></p>'+
-      '<p>Width difference: <strong>'+diff.toFixed(2)+' mm</strong></p>'+
-      '<p>Angle per side: <strong>'+angle.toFixed(2)+'°</strong></p>'+
-      '<p>Total taper angle: <strong>'+(angle*2).toFixed(2)+'°</strong></p>'+
-      '<p>Taper ratio: '+(diff===0?'<strong>0 (straight cut, no taper)</strong>':'<strong>1:'+(len/diff).toFixed(2)+'</strong> (1 mm narrower per '+(len/diff).toFixed(1)+' mm length)')+'</p>'+
-      '<p>Taper percent: <strong>'+taperPer.toFixed(1)+'%</strong></p>'+
-      '<div class="tip-box tip-success"><strong>✓ '+(diff===0?'Straight cut':'Taper angle calculated')+'</strong>: '+(diff===0?'Start and end widths match; use a 0° straight cut with no saw adjustment.':'Set the saw to '+angle.toFixed(2)+'° per side for the taper cut.')+'</div>';
-    return;
-  }
-  const __h7='<p>起始宽度：<strong>'+sw+' mm</strong>，结束宽度：<strong>'+ew+' mm</strong></p>'+
-    '<p>长度：<strong>'+len+' mm</strong></p>'+
-    '<p>宽度差：<strong>'+diff.toFixed(2)+' mm</strong></p>'+
-    '<p>单侧切割角度：<strong>'+angle.toFixed(2)+'°</strong></p>'+
-    '<p>总锥角：<strong>'+(angle*2).toFixed(2)+'°</strong></p>'+
-    '<p>锥度比：'+(diff===0?'<strong>0（直切，无锥度）</strong>':'<strong>1:'+(len/diff).toFixed(2)+'</strong>（每'+(len/diff).toFixed(1)+'mm长度缩窄1mm）')+'</p>'+
-    '<p>锥度百分比：<strong>'+taperPer.toFixed(1)+'%</strong></p>'+
-    '<div class="tip-box tip-success"><strong>✓ '+(diff===0?'直切':'锥切角度已计算')+'</strong>：'+(diff===0?'起止宽度相同，按 0° 直切，不需调整锯台角度。':'锯台设置单侧 '+angle.toFixed(2)+'° 即可完成锥形切割。')+'</div>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){$('taperResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('taperResult').innerHTML=__h7;
+  var modeName=mode==='single'?'仅切一侧（另一侧保留原宽）':'两侧对称切割（每侧各切一半）';
+  var modeEn=mode==='single'?'single side (the other side keeps its original width)':'symmetric both sides (half the width difference per side)';
+  var dirName=dir==='narrow'?'收窄':(dir==='widen'?'放宽':'等宽');
+  var dirEn=dir==='narrow'?'narrowing':(dir==='widen'?'widening':'equal width');
+  const __h='<div class="data-card"><div class="num">'+angle.toFixed(2)+'°</div><div class="label">'+(mode==='single'?'单侧切除角':'每侧角度')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+totalAngle.toFixed(2)+'°</div><div class="label">总锥角</div></div>'+
+    '<div class="data-card"><div class="num">'+taperRatio.toFixed(4)+'</div><div class="label">宽度差/长度</div></div>'+
+    '<div class="data-card"><div class="num">'+taperPer.toFixed(1)+'%</div><div class="label">宽度变化率</div></div>';if((typeof __h==='number'&&!isFinite(__h))||/Infinity/.test(String(__h))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h)){$('taperGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入。</p>';return;}$('taperGrid').innerHTML=__h;
+  var tipZh, tipEn;
+  if(diff===0){tipZh='起止宽度相同，按 0° 直切，不需调整锯台角度。';tipEn='Start and end widths match; use a 0° straight cut with no saw adjustment.';}
+  else if(mode==='single'){tipZh='只在切一侧切除全部宽度差，另一侧保持直边；角度以起始端原边与切面为基准。';tipEn='Remove the full width difference from one side only; keep the other side straight. Measure the angle from the sawn face to the original edge at the start width.';}
+  else{tipZh='两侧各切 '+angle.toFixed(2)+'°，每侧削去一半宽度差；角度分别以两侧原边为基准。';tipEn='Set each side to '+angle.toFixed(2)+'°; both sides remove half the width difference. Measure from each original edge.';}
+  var enHtml='<p>Start width: <strong>'+sw+' mm</strong>, end width: <strong>'+ew+' mm</strong> ('+dirEn+')</p>'+
+    '<p>Length: <strong>'+len+' mm</strong>, width difference: <strong>'+diff.toFixed(2)+' mm</strong></p>'+
+    '<p>Cut mode: <strong>'+modeEn+'</strong></p>'+
+    '<p>'+(mode==='single'?'Cut angle on the single side':'Angle per side')+': <strong>'+angle.toFixed(2)+'°</strong></p>'+
+    '<p>Total taper angle: <strong>'+totalAngle.toFixed(2)+'°</strong></p>'+
+    '<p>Width difference / length: <strong>'+taperRatio.toFixed(4)+'</strong></p>'+
+    '<p>Width change: <strong>'+taperPer.toFixed(1)+'%</strong> relative to the start width</p>'+
+    '<div class="tip-box tip-success"><strong>✓ '+(diff===0?'Straight cut':'Taper angle calculated')+'</strong>: '+tipEn+'</div>'+
+    '<div class="tip-box tip-info"><strong>💡 Note</strong>: confirm stock width, sawn-face datum and fence setting on scrap before cutting; the model ignores blade kerf, clamping error and material spring-back.</div>';
+  if(en){$('taperResult').innerHTML=enHtml;return;}
+  var zhHtml='<p>起始宽度：<strong>'+sw+' mm</strong>，结束宽度：<strong>'+ew+' mm</strong>（'+dirName+'）</p>'+
+    '<p>长度：<strong>'+len+' mm</strong>，宽度差：<strong>'+diff.toFixed(2)+' mm</strong></p>'+
+    '<p>切割方式：<strong>'+modeName+'</strong></p>'+
+    '<p>'+(mode==='single'?'单侧切除角':'每侧角度')+'：<strong>'+angle.toFixed(2)+'°</strong></p>'+
+    '<p>总锥角：<strong>'+totalAngle.toFixed(2)+'°</strong></p>'+
+    '<p>宽度差/长度：<strong>'+taperRatio.toFixed(4)+'</strong></p>'+
+    '<p>宽度变化率：<strong>'+taperPer.toFixed(1)+'%</strong>（相对起始宽度）</p>'+
+    '<div class="tip-box tip-success"><strong>✓ '+(diff===0?'直切':'锥切角度已计算')+'</strong>：'+tipZh+'</div>'+
+    '<div class="tip-box tip-info"><strong>💡 提示</strong>：下料前先确认毛料宽度、切面基准与靠山读数并用废料试切；模型未计入锯片厚度、装夹误差与木材回弹。</div>';$('taperResult').innerHTML=zhHtml;
 }
 function copyResult(){
   var visible=document.querySelector('[id^="mode-"]:not([style*="none"])');
   var result=visible?visible.querySelector('.result-box'):'';
-  if(result){ToolBox.copyText(result.innerText, i18nText('tool.copy_ok'));}
+  if(result&&result.innerText.trim()){ToolBox.copyText(result.innerText, i18nText('tool.copy_ok'));}
+  else{$('taperResult').innerHTML='<p style="color:var(--danger)">⚠ 暂无可复制的有效结果，请先填写有效参数并完成计算。</p>';}
 }
 calcMiter();
 </script>
