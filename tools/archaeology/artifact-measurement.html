@@ -138,7 +138,7 @@
           <option value="其他">其他</option>
         </select>
       </div>
-      <div><label for="dt">记录日期</label><input type="text" id="dt" oninput="calc()"></div>
+      <div><label for="dt">记录日期</label><input type="date" id="dt" min="1900-01-01" max="2100-12-31" onchange="calc()"></div>
       <div><label for="len">长 L (cm)</label><input type="number" id="len" value="12.0" step="0.1" min="0" oninput="calc()" placeholder="如 12.0"></div>
       <div><label for="wid">宽 W (cm)</label><input type="number" id="wid" value="8.0" step="0.1" min="0" oninput="calc()" placeholder="如 8.0"></div>
       <div><label for="thk">厚 T (cm)</label><input type="number" id="thk" value="3.0" step="0.1" min="0" oninput="calc()" placeholder="如 3.0"></div>
@@ -268,8 +268,13 @@ function calc(){
     '<div class="result-item"><div class="val">'+fmtMetric(tw,2)+'</div><div class="lbl">厚宽比 T/W</div></div>';
   if(rb!==null)cards+='<div class="result-item"><div class="val">'+fmtMetric(rb,2)+'</div><div class="lbl">口底比</div></div>';
   const __g4=cards;grid.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  var now=new Date();
-  var dt=document.getElementById('dt').value||(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'));
+  var dt=String(document.getElementById('dt').value||'').trim();
+  if(dt){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dt))return fail('记录日期格式须为 YYYY-MM-DD；留空则记录为“未填写”。');
+    var dparts=dt.split('-'),dobj=new Date(dt+'T00:00:00');
+    if(!isFinite(dobj.getTime())||dobj.getFullYear()!=+dparts[0]||dobj.getMonth()+1!=+dparts[1]||dobj.getDate()!=+dparts[2])return fail('记录日期不是有效日期；请重新选择或留空。');
+  }
+  var dtTxt=dt||((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Not entered':'未填写');
   var dims='长'+raw('len')+'×宽'+raw('wid')+'×厚'+raw('thk')+'cm';
   if(rim!==null)dims+=' 口径'+raw('rim')+'cm';
   if(base!==null)dims+=' 底径'+raw('base')+'cm';
@@ -282,7 +287,7 @@ function calc(){
     ' ｜ '+(useMeas?'实测密度':'表观密度（包围盒估算）')+' '+fmtSig(dens)+'g/cm³（'+volTxt+'）'+
     ' ｜ 长宽比 '+fmtSig(lw)+
     ' ｜ 厚宽比 '+fmtSig(tw)+(rb!==null?' ｜ 口底比 '+fmtSig(rb):'')+
-    ' ｜ 记录日期 '+dt;
+    ' ｜ 记录日期 '+dtTxt;
   rec.textContent=line;
   var ref=DENS_REF[document.getElementById('mat').value]||'—';
   hint.textContent=useMeas?'参考密度（'+document.getElementById('mat').value+'）：'+ref+' g/cm³。当前采用实测体积，可与参考范围对照；注意材质鉴别仍需结合成分、显微结构等证据。':'参考密度（'+document.getElementById('mat').value+'）：'+ref+' g/cm³。当前密度为长×宽×厚包围盒估算的表观值，器物常不规则或中空，不能与材料参考密度直接比较；材料鉴别请填写排水法实测体积。记录保留输入原样，计算值保留至多 4 位有效数字。';
@@ -303,7 +308,7 @@ function calc(){
       ' | Mass '+raw('mass')+' g'+
       ' | '+(useMeas?'Measured density':'Apparent density (bounding-box estimate)')+' '+fmtSig(dens)+' g/cm³ ('+(useMeas?'measured '+raw('volMeas')+' cm³':'bounding-box estimate '+fmtSig(bboxVol)+' cm³')+')'+
       ' | L/W '+fmtSig(lw)+' | T/W '+fmtSig(tw)+(rb!==null?' | rim/base '+fmtSig(rb):'')+
-      ' | Record date '+dt;
+      ' | Record date '+dtTxt;
     hint.textContent=useMeas?'Reference density for '+(MAT_EN[document.getElementById('mat').value]||document.getElementById('mat').value)+': '+ref+' g/cm³. The measured volume is used, so the value can be compared with this range; material identification still requires composition and microstructure evidence.':'Reference density for '+(MAT_EN[document.getElementById('mat').value]||document.getElementById('mat').value)+': '+ref+' g/cm³. This density is an apparent value from the L×W×T bounding box; irregular or hollow artefacts cannot be compared directly with material reference densities. Enter a water-displacement measured volume for material identification. Inputs are recorded as entered; computed values keep up to 4 significant digits.';
   }
 }
