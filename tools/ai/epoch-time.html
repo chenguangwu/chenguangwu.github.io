@@ -260,19 +260,22 @@
 </div>
 <script>
 function calc(){
-  const __fin=(v)=>Number.isFinite(v);
-  const epochs = +document.getElementById('epochs').value || 0;
-  const data = +document.getElementById('data').value || 0;
-  const batch = +document.getElementById('batch').value || 0;
-  const speed = +document.getElementById('speed').value || 0;
-  let html = '';
-  const __v0 = (Math.ceil(epochs*data/batch));
-  html += `<p>总步数：<strong style="font-size:18px;color:var(--primary);">${__fin(__v0)?__v0.toFixed(0):'—'}</strong> 步</p>`;
-  const __v1 = (epochs*data/batch/speed/3600);
-  html += `<p>训练时长：<strong style="font-size:18px;color:var(--primary);">${__fin(__v1)?__v1.toFixed(2):'—'}</strong> h</p>`;
-  const __bad = [__v0,__v1].some(v=>typeof v==='number'&&!Number.isFinite(v));
-  if (__bad) html += '<p style="color:var(--danger);">⚠ 部分结果无定义（分母为 0 或输入为空），请检查输入。</p>';
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)?v:NaN;}
+  const epochs=num('epochs'),data=num('data'),batch=num('batch'),speed=num('speed');
+  let err='';
+  if(!(Number.isInteger(epochs)&&epochs>=1))err='轮数必须为正整数';
+  else if(!(Number.isInteger(data)&&data>=1))err='数据集规模必须为正整数';
+  else if(!(Number.isInteger(batch)&&batch>=1))err='批次大小必须为正整数';
+  else if(!(speed>0))err='吞吐必须大于 0（样本/秒）';
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  const stepsPer=Math.ceil(data/batch), totalSteps=stepsPer*epochs;
+  const padded=totalSteps*batch, hours=padded/speed/3600;
+  let html='';
+  html+=`<p>总步数：<strong style="font-size:18px;color:var(--primary);">${totalSteps}</strong> 步</p>`;
+  html+=`<p>训练时长：<strong style="font-size:18px;color:var(--primary);">${hours.toFixed(2)}</strong> h</p>`;
+  html+=`<p>每轮步数：<strong style="font-size:18px;color:var(--primary);">${stepsPer}</strong> 步（尾批按整批补齐）</p>`;
+  html+='<p style="font-size:12px;color:var(--text-muted);">吞吐按“样本/秒”解释：时长 = 总步数 × 批次 ÷ 吞吐 ÷ 3600；总步数 = 每轮 ⌈数据/批次⌉ × 轮数，不丢弃尾批。</p>';
+  document.getElementById('result').innerHTML=html;
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -295,10 +298,10 @@ function __etExtras(){
     try{
         var epochs=__etN('epochs'), data=__etN('data'), batch=__etN('batch'), speed=__etN('speed');
         if(!(epochs>0&&data>0&&batch>0&&speed>0))return;
-        var steps=Math.ceil(epochs*data/batch);
-        var hours=epochs*data/batch/speed/3600;
+        var perEpoch=Math.ceil(data/batch), steps=perEpoch*epochs;
+        var hours=steps*batch/speed/3600;
         var labels=[],d=[];
-        for(var i=0;i<=epochs;i++){labels.push(String(i));d.push(i*data/batch/speed/3600);}
+        for(var i=0;i<=epochs;i++){labels.push(String(i));d.push((perEpoch*i*batch/speed/3600));}
         TBKit.chart.line('#etChart',{labels:labels,series:[{name:__etL('hours','小时'),data:d}],height:230,title:__etL('Cumulative training time (h)','累计训练时长 (小时)')});
         var rows=__etL(
             [['epochs',epochs.toFixed(0)],['dataset size',data.toFixed(0)],['batch size',batch.toFixed(0)],['speed (samples/s)',speed.toFixed(0)],['total steps',steps.toFixed(0)],['train time (h)',hours.toFixed(2)]],

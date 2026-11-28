@@ -133,7 +133,7 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">单层注意力 FLOPs ≈ 2·S²·d（QKᵀ）+ 2·S²·d（注意力加权·V）= 4S²·d，与首框同口径；全模型 GFLOPs = 4S²·d × 层数 ÷ 10⁹。校验：无强校验，空值按 0 兜底。判据：无固定分级，计算量随序列长度 S 的平方增长，S 翻倍单层计算量约增至 4 倍。</div>
+    <div class="formula-eq">单层注意力 FLOPs ≈ 2·S²·d（QKᵀ）+ 2·S²·d（注意力加权·V）= 4S²·d，与首框同口径；全模型 GFLOPs = 4S²·d × 层数 ÷ 10⁹。校验：S、d、层数均须为正整数，空值、负数或小数时清除旧结果。判据：计算量随 S 的平方增长，S 翻倍单层计算量约增至 4 倍。</div>
     <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">注意力和序列长度平方相关，长序列代价高。</p>
   </div>
 </div>
@@ -261,23 +261,17 @@
 </div>
 <script>
 function calc(){
-  /* TB_EMPTY_GUARD：关键输入全部为空时不输出 0/结论 */
-  var __emptyIds=['S','d','layers'];
-  if(__emptyIds.every(function(id){var el=document.getElementById(id);return !el||String(el.value).trim()==='';})){
-    var __rz=document.getElementById('result');
-    if(__rz)__rz.innerHTML='<p style="color:var(--text-muted);font-size:13px;">请输入参数后再计算。</p>';
-    return;
-  }
-
-  const S = +document.getElementById('S').value || 0;
-  const d = +document.getElementById('d').value || 0;
-  const layers = +document.getElementById('layers').value || 0;
-  let html = '';
-  const __v0 = ((2*S*S*d + 2*S*S*d));
-  html += `<p>单层 FLOPs：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(0)}</strong> </p>`;
-  const __v1 = ((2*S*S*d + 2*S*S*d)*layers/1e9);
-  html += `<p>全模型 GFLOPs：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(1)}</strong> GFLOP</p>`;
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)&&Number.isInteger(v)?v:NaN;}
+  const S=num('S'),d=num('d'),layers=num('layers');
+  let err='';
+  if(!(S>=1&&d>=1&&layers>=1))err='序列长度、维度、层数必须为正整数';
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  const per=4*S*S*d, total=per*layers/1e9;
+  let html='';
+  html+=`<p>单层 FLOPs：<strong style="font-size:18px;color:var(--primary);">${per.toFixed(0)}</strong> </p>`;
+  html+=`<p>全模型 GFLOPs：<strong style="font-size:18px;color:var(--primary);">${total.toFixed(1)}</strong> GFLOP</p>`;
+  html+='<p style="font-size:12px;color:var(--text-muted);">按自注意力 4·S²·d（QKᵀ 与 AV 各 2·S²·d）估算，不含投影、FFN 与偏置。</p>';
+  document.getElementById('result').innerHTML=html;
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -299,7 +293,7 @@ function __afExtras(){
     if(typeof TBKit==='undefined')return;
     try{
         var S=__afN('S'), d=__afN('d'), layers=__afN('layers');
-        if(!(S>0&&d>0&&layers>0))return;
+        if(!(Number.isInteger(S)&&Number.isInteger(d)&&Number.isInteger(layers)&&S>0&&d>0&&layers>0))return;
         var one=4*S*S*d, g=one*layers/1e9;
         var Ss=[128,256,512,1024,2048,4096,8192,16384,32768];
         var labs=Ss.map(function(x){return x>=1024?(x/1024)+'K':String(x);});

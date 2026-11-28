@@ -259,18 +259,18 @@
 </div>
 <script>
 function calc(){
-  const __fin=(v)=>Number.isFinite(v);
-  const data = +document.getElementById('data').value || 0;
-  const batch = +document.getElementById('batch').value || 0;
-  const gpus = +document.getElementById('gpus').value || 0;
-  let html = '';
-  const __v0 = (Math.ceil(data/batch));
-  html += `<p>每卡步数：<strong style="font-size:18px;color:var(--primary);">${__fin(__v0)?__v0.toFixed(0):'—'}</strong> 步</p>`;
-  const __v1 = (batch*gpus);
-  html += `<p>每步覆盖样本：<strong style="font-size:18px;color:var(--primary);">${__fin(__v1)?__v1.toFixed(0):'—'}</strong> 样本</p>`;
-  const __bad = [__v0,__v1].some(v=>typeof v==='number'&&!Number.isFinite(v));
-  if (__bad) html += '<p style="color:var(--danger);">⚠ 部分结果无定义（分母为 0 或输入为空），请检查输入。</p>';
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)&&Number.isInteger(v)?v:NaN;}
+  const data=num('data'),batch=num('batch'),gpus=num('gpus');
+  let err='';
+  if(!(data>=1&&batch>=1&&gpus>=1))err='数据集大小、单卡批次大小与 GPU 数必须为正整数';
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  const globalBatch=batch*gpus, steps=Math.ceil(data/globalBatch);
+  let html='';
+  html+=`<p>每轮优化步数：<strong style="font-size:18px;color:var(--primary);">${steps.toFixed(0)}</strong> 步</p>`;
+  html+=`<p>全局批大小：<strong style="font-size:18px;color:var(--primary);">${globalBatch.toFixed(0)}</strong> 样本</p>`;
+  html+=`<p>每卡批大小：<strong style="font-size:18px;color:var(--primary);">${batch}</strong> 样本</p>`;
+  html+='<p style="font-size:12px;color:var(--text-muted);">每轮步数 = ⌈数据集大小 ÷（单卡批次 × GPU 数）⌉；主结果与表格均按全局批大小和同一尾批假设。</p>';
+  document.getElementById('result').innerHTML=html;
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -292,15 +292,15 @@ function __seExtras(){
     if(typeof TBKit==='undefined')return;
     try{
         var data=__seN('data'), batch=__seN('batch'), gpus=__seN('gpus');
-        if(!(data>0&&batch>0&&gpus>0))return;
-        var perCard=Math.ceil(data/batch), perStep=batch*gpus;
+        if(!(Number.isInteger(data)&&Number.isInteger(batch)&&Number.isInteger(gpus)&&data>0&&batch>0&&gpus>0))return;
+        var perStep=batch*gpus, steps=Math.ceil(data/perStep);
         var gs=[1,2,4,8,16];
-        TBKit.chart.bar('#seChart',{labels:gs.map(function(g){return g+'×';}),series:[{name:__seL('steps per card','每卡步数'),data:gs.map(function(g){return Math.ceil(data/(batch*g));})}],height:220,title:__seL('Steps per card vs GPU count','每卡步数随 GPU 数下降')});
+        TBKit.chart.bar('#seChart',{labels:gs.map(function(g){return g+'×';}),series:[{name:__seL('steps per epoch','每轮优化步数'),data:gs.map(function(g){return Math.ceil(data/(batch*g));})}],height:220,title:__seL('Steps per epoch vs GPU count','每轮步数随 GPU 数下降')});
         var rows=__seL(
-            [['dataset size',data.toFixed(0)],['per-GPU batch',batch.toFixed(0)],['GPUs',gpus.toFixed(0)],['global batch per step',perStep.toFixed(0)],['steps per card',perCard.toFixed(0)],['total steps/epoch',Math.ceil(data/perStep).toFixed(0)],['samples per step',perStep.toFixed(0)]],
-            [['数据集规模',data.toFixed(0)],['单卡 batch',batch.toFixed(0)],['GPU 数',gpus.toFixed(0)],['全局 batch',perStep.toFixed(0)],['每卡步数',perCard.toFixed(0)],['每轮总步数',Math.ceil(data/perStep).toFixed(0)],['每步覆盖样本',perStep.toFixed(0)]]);
+            [['dataset size',data.toFixed(0)],['per-GPU batch',batch.toFixed(0)],['GPUs',gpus.toFixed(0)],['global batch per step',perStep.toFixed(0)],['steps per epoch',steps.toFixed(0)],['samples per card',(data/gpus).toFixed(1)],['samples per step',perStep.toFixed(0)]],
+            [['数据集规模',data.toFixed(0)],['单卡 batch',batch.toFixed(0)],['GPU 数',gpus.toFixed(0)],['全局 batch',perStep.toFixed(0)],['每轮优化步数',steps.toFixed(0)],['每卡样本数',(data/gpus).toFixed(1)],['每步覆盖样本',perStep.toFixed(0)]]);
         TBKit.matrix.table('#seTable',{head:__seL(['Metric','Value'],['指标','数值']),rows:rows});
-        TBKit.history.record({perCard:Number(perCard.toFixed(0))});
+        TBKit.history.record({perCard:Number(steps.toFixed(0))});
         TBKit.util.diffBox('#seDiff',['perCard']);
         TBKit.history.mount('#seHist',function(v){ if(v.perCard!=null){document.getElementById('data').value=v.data;document.getElementById('batch').value=v.batch;document.getElementById('gpus').value=v.gpus;} calc(); });
     }catch(e){}

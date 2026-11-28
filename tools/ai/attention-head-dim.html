@@ -262,18 +262,19 @@
 </div>
 <script>
 function calc(){
-  const __fin=(v)=>Number.isFinite(v);
-  const d = +document.getElementById('d').value || 0;
-  const heads = +document.getElementById('heads').value || 0;
-  const ffn = +document.getElementById('ffn').value || 0;
-  let html = '';
-  const __v0 = (d/heads);
-  html += `<p>每头维度：<strong style="font-size:18px;color:var(--primary);">${__fin(__v0)?__v0.toFixed(0):'—'}</strong> </p>`;
-  const __v1 = (4*d*d + 2*d*ffn);
-  html += `<p>单层权重参数：<strong style="font-size:18px;color:var(--primary);">${__fin(__v1)?__v1.toFixed(0):'—'}</strong> </p>`;
-  const __bad = [__v0,__v1].some(v=>typeof v==='number'&&!Number.isFinite(v));
-  if (__bad) html += '<p style="color:var(--danger);">⚠ 部分结果无定义（分母为 0 或输入为空），请检查输入。</p>';
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)&&Number.isInteger(v)?v:NaN;}
+  const d=num('d'),heads=num('heads'),ffn=num('ffn');
+  let err='';
+  if(!(d>=1&&heads>=1&&ffn>=1))err='模型维度、头数、FFN 维度必须为正整数';
+  else if(d<heads)err='头数不能大于模型维度';
+  else if(d%heads!==0)err='模型维度 '+d+' 不能被头数 '+heads+' 整除，等分头维度无整数解';
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  const head=d/heads, params=4*d*d+2*d*ffn;
+  let html='';
+  html+=`<p>每头维度：<strong style="font-size:18px;color:var(--primary);">${head}</strong> </p>`;
+  html+=`<p>单层权重参数：<strong style="font-size:18px;color:var(--primary);">${params.toFixed(0)}</strong> </p>`;
+  html+='<p style="font-size:12px;color:var(--text-muted);">按标准多头等分 d/heads；单层权重含 4d²（Q/K/V/O）+ 2d·FFN（升维/降维）。</p>';
+  document.getElementById('result').innerHTML=html;
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -295,7 +296,7 @@ function __ahExtras(){
     if(typeof TBKit==='undefined')return;
     try{
         var d=__ahN('d'), heads=__ahN('heads'), ffn=__ahN('ffn');
-        if(!(d>0&&heads>0&&ffn>0))return;
+        if(!(Number.isInteger(d)&&Number.isInteger(heads)&&Number.isInteger(ffn)&&d>0&&heads>0&&ffn>0&&d%heads===0))return;
         var perHead=d/heads, qkvo=4*d*d, ffnP=2*d*ffn, total=qkvo+ffnP;
         TBKit.chart.pie('#ahChart',{items:[
             {label:__ahL('QKVO projections','QKVO 投影'),value:qkvo},
