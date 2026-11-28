@@ -178,7 +178,7 @@ window.INDUSTRY_INFO = {
   'film'                 : { name: '电影影视', icon: '🎞️', hot: 47104 },
   'legal2'               : { name: '劳动法律', icon: '⚖️', hot: 47012 },
   'cognition'            : { name: '认知与脑力训练', icon: '🧠', hot: 46914 },
-  'chinese-cook'         : { name: '中式烹饪', icon: '🥘', hot: 44833 },
+  'chinese-cook'         : { name: '中式烹饪', icon: '🥘', hot: 44845 },
   'exhibition'           : { name: '会展服务', icon: '🎫', hot: 44538 },
   'archaeology'          : { name: '考古文博', icon: '🏺', hot: 44438 },
   'seismology'           : { name: '地震学', icon: '🌐', hot: 44009 },

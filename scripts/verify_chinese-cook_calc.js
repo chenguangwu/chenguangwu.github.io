@@ -8,9 +8,10 @@ const CASES = [
     "cut": "ding"
   },
   "expect": [
-    "标准尺寸： 6-8 mm 形状特征： 立方小粒"
+    "参考尺寸： 6-8 mm",
+    "形状特征： 立方小粒"
   ],
-  "ref": "独立复算：切法「丁」⇒ 标准尺寸 6–8 mm、形状 立方小粒。⚠ 原 expect 'ding' 为切法选择值回显（零判别力）；默认切法为其他刀法，输出条目不同 ⇒ 无逃生（已双态实测）。"
+  "ref": "独立复算：切法「丁」⇒ 参考尺寸 6–8 mm、形状 立方小粒；页面已从“标准尺寸”改为经验参考，不再暗示统一国标。⚠ 原 expect 'ding' 为切法选择值回显（零判别力）；默认切法为其他刀法，输出条目不同 ⇒ 无逃生（已双态实测）。"
 },
 {
   "slug": "chinese-cook/estimate-16",
@@ -109,7 +110,49 @@ const CASES = [
     "clicks": ["doSearch();"],
     "expect": ["淡奶油","牛奶+融化黄油","不可打发"],
     "ref": "第866批：补淡奶油条目及牛奶+黄油替代，注明仅煮制/烘焙面糊、不可打发。"
-  }
+  },{
+  "slug": "chinese-cook/ingredient-substitute",
+  "inputs": {"search":"butter"},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chinese-cook/ingredient-substitute.html','utf8');var seg=h.slice(h.indexOf('function doSearch(){'),h.indexOf('function renderCard(it){'));var ok=seg.indexOf('Infinity')<0&&seg.indexOf('NaN')<0&&seg.indexOf('无效值')<0&&seg.indexOf('No substitution found')>=0&&seg.indexOf('未找到')>=0;document.getElementById('__tbProbe').textContent='TXT '+ (ok?'OK':'BAD');"],
+  "expect": ["TXT OK"],
+  "ref": "搜索反馈只做文本处理：doSearch 源码不得出现 Infinity/NaN/“无效值”数值异常检查，且中英文未命中提示都存在；Infinity/NaN 作搜索词时按普通文本处理，由源码守卫覆盖，避免桩把文本输入转成数值。"
+},
+{
+  "slug": "chinese-cook/estimate-16",
+  "inputs": {"v1":"100"},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chinese-cook/estimate-16.html','utf8');var ok=h.indexOf('role=\"tablist\"')>=0&&h.indexOf('role=\"tab\"')>=0&&h.indexOf('aria-selected=\"true\"')>=0&&h.indexOf('onkeydown=\"tabKey(event)\"')>=0&&h.indexOf('tabKey')>=0&&h.indexOf(\"part:['Whole','Percentage (%)']\")>=0;document.getElementById('__tbProbe').textContent='TAB '+(ok?'OK':'BAD');"],
+  "expect": ["TAB OK"],
+  "ref": "三个模式须为原生按钮/tab，含 role=tablist/tab、aria-selected 与方向键处理；英文标签 Whole/Percentage 随模式切换。桩无布局事件，用源码守卫，真机覆盖键盘。"
+},
+{
+  "slug": "chinese-cook/oil-temp",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chinese-cook/oil-temp.html','utf8');var ok=h.indexOf('约180-210℃')>=0&&h.indexOf('≥220℃')>=0&&h.indexOf('冒烟是风险信号')>=0&&h.indexOf('240-280℃')<0&&h.indexOf('190-230℃')<0&&h.indexOf('略有青烟')<0;document.getElementById('__tbProbe').textContent='OIL '+(ok?'OK':'BAD');"],
+  "expect": ["OIL OK"],
+  "ref": "油温档位统一为约120–150/150–180/180–210/≥220℃；删除240–280℃、190–230℃宽泛区间与“略有青烟”识别特征，冒烟改为风险信号。"
+},
+{
+  "slug": "chinese-cook/sauce-ratio",
+  "inputs": {"sauce":"tangcu","spoons":"3","spoonMl":"20"},
+  "clicks": ["calc();"],
+  "expect": ["每勺容量： 20 ml","糖： 9.00 勺（约 180.0 ml）","按平勺体积估算"],
+  "ref": "自定义每勺20ml：糖=3×3=9勺，体积=9×20=180ml；不再固定15ml，固体仅作体积近似。"
+},
+{
+  "slug": "chinese-cook/wok-heat",
+  "inputs": {"heat":"wang"},
+  "clicks": ["showHeat();"],
+  "expect": ["燃气灶：","电热源：","电磁炉：爆炒/最大功率档","不以火焰高度为准"],
+  "ref": "旺火同时给燃气与电热源操作，不再只说“火焰高出锅底”；电热源给出电磁炉档位与判断边界。"
+},
+{
+  "slug": "chinese-cook/cutting-sizes",
+  "inputs": {"cut":"ding"},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chinese-cook/cutting-sizes.html','utf8');var ok=h.indexOf('nameEn')>=0&&h.indexOf('sizeEn')>=0&&h.indexOf('Reference size')>=0&&h.indexOf('不是统一国家标准')>=0;document.getElementById('__tbProbe').textContent='CUTEN '+(ok?'OK':'BAD');"],
+  "expect": ["CUTEN OK"],
+  "ref": "切配页数据具备英文名称/尺寸/用途/菜名，复制按当前语言生成；页面明确经验参考、非统一国标。"
+}
+
 ];
 async function main() {
   const only = process.argv.slice(2);
