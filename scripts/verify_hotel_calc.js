@@ -64,7 +64,7 @@ const CASES = [
 {
   "slug": "hotel/assessor-62",
   "inputs": {
-    "q1": "4"
+    "q1": "4", "q2": "5", "q3": "5", "q4": "5", "q5": "5"
   },
   "expect": [
     "均值4.80"
@@ -74,7 +74,7 @@ const CASES = [
 {
   "slug": "hotel/checker-assessor",
   "inputs": {
-    "q1": "4"
+    "q1": "4", "q2": "5", "q3": "5", "q4": "5", "q5": "5", "q6": "5"
   },
   "expect": [
     "均值4.83"
