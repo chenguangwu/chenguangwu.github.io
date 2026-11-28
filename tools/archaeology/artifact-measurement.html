@@ -245,16 +245,20 @@ function calc(){
   var grid=document.getElementById('grid'),rec=document.getElementById('record'),hint=document.getElementById('hint');
   window._recordValid=false;
   function fail(msg){grid.innerHTML='';rec.textContent=msg;hint.textContent='';}
-  if(!L||!W||!T||!m||L<=0||W<=0||T<=0||m<=0)return fail((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Fill in valid length, width, thickness and weight":"请填写有效的长、宽、厚与重量");
-  if(rim!==null&&(!isFinite(rim)||rim<=0))return fail('口径须为大于 0 的数值；未填写可留空。');
-  if(base!==null&&(!isFinite(base)||base<=0))return fail('底径须为大于 0 的数值；未填写可留空。');
-  if(volMeas!==null&&(!isFinite(volMeas)||volMeas<=0))return fail('实测体积须为大于 0 的数值；未实测可留空。');
+  if(!L||!W||!T||!m||!isFinite(L)||!isFinite(W)||!isFinite(T)||!isFinite(m)||L<0.01||W<0.01||T<0.01||m<0.01||L>10000||W>10000||T>10000||m>1000000000)return fail((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Length, width, thickness and weight must be finite values within a plausible artefact range (dimensions 0.01–10,000 cm; weight 0.01–1,000,000,000 g)":"长、宽、厚、重量须为有限数且在常规遗物量程内（尺寸 0.01–10000 cm，重量 0.01–1000000000 g）");
+  if(rim!==null&&(!isFinite(rim)||rim<0.01||rim>10000))return fail('口径须为 0.01–10000 cm 的有限数；未填写可留空。');
+  if(base!==null&&(!isFinite(base)||base<0.01||base>10000))return fail('底径须为 0.01–10000 cm 的有限数；未填写可留空。');
+  if(volMeas!==null&&(!isFinite(volMeas)||volMeas<0.001||volMeas>1000000000))return fail('实测体积须为 0.001–1000000000 cm³ 的有限数；未实测可留空。');
   var bboxVol=L*W*T;
   var useMeas=volMeas!==null;
   var vol=useMeas?volMeas:bboxVol;
+  if(!isFinite(bboxVol)||bboxVol<=0)return fail('长×宽×厚乘积超出可计算范围（可能下溢为 0 或上溢为 Infinity），请检查尺寸。');
+  if(!isFinite(vol)||vol<=0)return fail('体积无效，无法计算密度。');
   var dens=m/vol;
   var lw=L/W,tw=T/W;
   var rb=(rim!==null&&base!==null)?(rim/base):null;
+  if(!isFinite(dens)||dens<=0)return fail('密度计算结果非有限值，请检查体积与重量。');
+  if(!isFinite(lw)||!isFinite(tw)||(rb!==null&&!isFinite(rb)))return fail('比值计算结果非有限值，请检查尺寸。');
   var cards='<div class="result-item"><div class="val">'+bboxVol.toFixed(1)+'</div><div class="lbl">包围盒体积 cm³</div></div>'+
     '<div class="result-item"><div class="val">'+dens.toFixed(2)+'</div><div class="lbl">'+(useMeas?'实测密度 g/cm³':'表观密度 g/cm³（包围盒估算）')+'</div></div>'+
     '<div class="result-item"><div class="val">'+lw.toFixed(2)+'</div><div class="lbl">长宽比 L/W</div></div>'+

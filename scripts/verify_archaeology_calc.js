@@ -23,14 +23,14 @@ const CASES = [
   "slug": "archaeology/artifact-measurement",
   "inputs": { "len": "12", "wid": "8", "thk": "3", "mass": "240", "rim": "-1", "base": "5" },
   "clicks": ["calc();"],
-  "expect": ["口径须为大于 0 的数值"],
+  "expect": ["口径须为 0.01–10000 cm 的有限数"],
   "ref": "口径填 -1 时明确报错并清空结果，不再生成负口底比或复制记录；留空仍可计算其他指标。"
 },
 {
   "slug": "archaeology/artifact-measurement",
   "inputs": { "len": "12", "wid": "8", "thk": "3", "mass": "240", "rim": "", "base": "-2" },
   "clicks": ["calc();"],
-  "expect": ["底径须为大于 0 的数值"],
+  "expect": ["底径须为 0.01–10000 cm 的有限数"],
   "ref": "底径填 -2 时明确报错；口径留空不影响其他指标。"
 },
 {
