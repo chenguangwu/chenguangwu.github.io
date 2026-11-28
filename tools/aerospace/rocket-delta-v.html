@@ -263,12 +263,18 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['ve', 'm0', 'mf'],["排气速度 v_e (米/秒)", "初始质量 m₀ (吨)", "末质量 m_f (吨)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const ve=num('ve'),m0=num('m0'),mf=num('mf');
-            if(!isFinite(ve)||ve<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 排气速度 v_e 必须大于 0。</p>');return;}
-            if(!isFinite(m0)||m0<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 初始质量 m₀ 必须大于 0。</p>');return;}
-            if(!isFinite(mf)||mf<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 末质量 m_f 必须大于 0（质量为 0 时对数发散）。</p>');return;}
-            if(mf>m0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 末质量 m_f 不能大于初始质量 m₀：推进剂消耗后质量只会减少。</p>');return;}
+            var rv=String(document.getElementById('ve').value).trim(),r0=String(document.getElementById('m0').value).trim(),rf=String(document.getElementById('mf').value).trim();
+            var ve=Number(rv),m0=Number(r0),mf=Number(rf);
+            var errs=[];
+            if(rv===''||!isFinite(ve)||ve<=0) errs.push('排气速度 v_e 必须大于 0');
+            if(r0===''||!isFinite(m0)||m0<=0) errs.push('初始质量 m₀ 必须大于 0');
+            if(rf===''||!isFinite(mf)||mf<=0) errs.push('末质量 m_f 必须大于 0（质量为 0 时对数发散）');
+            if(!errs.length && mf>m0) errs.push('末质量 m_f 不能大于初始质量 m₀：推进剂消耗后质量只会减少');
+            if(errs.length){
+                ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+errs.join('；')+'。</p>');
+                var c0=document.getElementById('rdvChart'),t0=document.getElementById('rdvTable'),e0=document.getElementById('rocket_delta_vTable');if(c0)c0.innerHTML='';if(t0)t0.innerHTML='';if(e0)e0.innerHTML='';
+                return;
+            }
             const dv=ve*Math.log(m0/mf);
             const __g2=dataGrid([
                 [dv.toFixed(1),'速度增量 Δv (m/s)'],
@@ -350,9 +356,10 @@ function __rocket_delta_vNum(id){var e=document.getElementById(id);var v=e?parse
 function __rocket_delta_vExtras(){
     function __rocket_delta_vRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var ve=num('ve'),m0=num('m0'),mf=num('mf');
+    var rv=String(document.getElementById('ve').value).trim(),r0=String(document.getElementById('m0').value).trim(),rf=String(document.getElementById('mf').value).trim();
+    var ve=Number(rv),m0=Number(r0),mf=Number(rf);
+    if(rv===''||r0===''||rf===''||!isFinite(ve)||!isFinite(m0)||!isFinite(mf)||ve<=0||m0<=0||mf<=0||mf>m0){var t0=document.getElementById('rocket_delta_vTable');if(t0)t0.innerHTML='';return;}
     var dv=ve*Math.log(m0/mf);
-    if (!isFinite(__rocket_delta_vNum('ve')) || !isFinite(__rocket_delta_vNum('m0')) || !isFinite(__rocket_delta_vNum('mf'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#rocket_delta_vTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -387,8 +394,9 @@ else document.addEventListener('DOMContentLoaded', __rocket_delta_vBoot);
 </script>
 <script>
 function __rdvSweep(){
-  var ve=num('ve'), m0=num('m0'), mf=num('mf');
-  if(!isFinite(ve)||!isFinite(m0)||!isFinite(mf)||mf<=0||m0<=0)return null;
+  var rv=String(document.getElementById('ve').value).trim(),r0=String(document.getElementById('m0').value).trim(),rf=String(document.getElementById('mf').value).trim();
+  var ve=Number(rv), m0=Number(r0), mf=Number(rf);
+  if(rv===''||r0===''||rf===''||!isFinite(ve)||!isFinite(m0)||!isFinite(mf)||ve<=0||m0<=0||mf<=0||mf>m0)return null;
   var labels=[],data=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,3];
   for(var i=0;i<mults.length;i++){
@@ -402,13 +410,13 @@ function __rdvSweep(){
 }
 function __rdvChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__rdvSweep(); if(!s)return;
+  var s=__rdvSweep(); if(!s){var c0=document.getElementById('rdvChart'),t0=document.getElementById('rdvTable');if(c0)c0.innerHTML='';if(t0)t0.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#rdvChart',{title:en?'Δv vs Exhaust Velocity (Δv = v_e·ln(m₀/m_f))':'速度增量随排气速度变化 (Δv = v_e·ln(m₀/m_f))',labels:s.labels,series:[{name:en?'Δv (m/s)':'速度增量 Δv (m/s)',data:s.data}]});
 }
 function __rdvTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
-  var s=__rdvSweep(); if(!s)return;
+  var s=__rdvSweep(); if(!s){var c0=document.getElementById('rdvChart'),t0=document.getElementById('rdvTable');if(c0)c0.innerHTML='';if(t0)t0.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.matrix.table('#rdvTable',{head:en?['Exhaust velocity (m/s)','Δv (m/s)','Δv (km/s)']:['排气速度 (m/s)','速度增量 Δv (m/s)','速度增量 Δv (km/s)'],rows:s.rows});
 }

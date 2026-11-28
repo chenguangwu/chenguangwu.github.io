@@ -191,12 +191,17 @@ function readInputs(){
   return {a:isNaN(a)?0:a,b:isNaN(b)?0:b,valid:!isNaN(a)&&!isNaN(b)};
 }
 function calc(){
-  var L0=parseFloat(document.getElementById('v0').value)||0;
-  var h=parseFloat(document.getElementById('v1').value)||0;
-  var T=parseFloat(document.getElementById('v2').value)||0;
+  var rawL=String(document.getElementById('v0').value).trim();
+  var rawH=String(document.getElementById('v1').value).trim();
+  var rawT=String(document.getElementById('v2').value).trim();
+  var L0=Number(rawL),h=Number(rawH),T=Number(rawT);
   var box=document.getElementById('res');
   if(!box)return;
-  if(!(L0>0)){box.innerHTML='<div class="info-box">请输入有效的基准跑道长度（>0）。</div>';return;}
+  var errs=[];
+  if(rawL===''||!isFinite(L0)||L0<=0) errs.push('基准跑道长度须为正数');
+  if(rawH===''||!isFinite(h)) errs.push('机场海拔须为有效数字（0 m 合法）');
+  if(rawT===''||!isFinite(T)||T<=-273.15) errs.push('机场气温须高于绝对零度（0°C 合法）');
+  if(errs.length){box.innerHTML='<div class="info-box" style="color:var(--danger)">请先修正：<br>• '+errs.join('<br>• ')+'</div>';return;}
   var isaT=15-0.0065*h;
   var dT=T-isaT;
   var kAlt=0.10,kTemp=0.01;
@@ -204,14 +209,14 @@ function calc(){
   var L=Lalt*(1+(dT>0?kTemp*dT:0));
   var dAlt=Lalt-L0,dTemp=L-Lalt;
   var items=[
-    [L.toFixed(0)+' m','修正后所需长度'],
+    [L.toFixed(0)+' m','教学估算修正长度'],
     [Lalt.toFixed(0)+' m','海拔修正后长度'],
     [(dAlt>=0?'+':'')+dAlt.toFixed(0)+' m','海拔增量(+'+(kAlt*h/1000*100).toFixed(0)+'%)'],
     [(dTemp>=0?'+':'')+dTemp.toFixed(0)+' m','温度增量('+(dT>=0?'+':'')+dT.toFixed(1)+'°C)'],
     [isaT.toFixed(1)+' °C','ISA 标准温度']
   ];
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
-  html+='💡 海拔越高空气越稀薄、温度越高发动机推力越低，所需起飞/着陆长度越长；本工具按简化修正：海拔 +10%/1000m、温度每高于 ISA 标准 +1%。';
+  html+='💡 海拔越高空气越稀薄、温度越高发动机推力越低，所需起飞/着陆长度越长；本工具按简化系数（海拔 +10%/1000 m、温度每高于 ISA +1%）作教学估算，不是实际运行所需距离。实际运行必须采用机型性能资料、跑道状态与适用运行规则。';
   const __g2=html;box.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   if(typeof saveHistory==='function'){try{saveHistory(L0,h,T);}catch(e){}}
 }

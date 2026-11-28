@@ -122,7 +122,8 @@
 <textarea id="weights" rows="4" oninput="calc()" placeholder="例如: 18,22,27,19">18,22,27,19</textarea>
 <div class="input-row"><label for="freeKg">免费托运额度（kg/件）</label><input type="number" id="freeKg" value="23" min="0" step="0.5" oninput="calc()" placeholder="如 23"></div>
 <div class="input-row"><label for="freeCnt">免费件数（件）</label><input type="number" id="freeCnt" value="1" min="0" step="1" oninput="calc()" placeholder="如 1"></div>
-<div class="input-row"><label for="rate">超限费率（元/kg）</label><input type="number" id="rate" value="40" min="0" step="1" oninput="calc()" placeholder="如 40"></div>
+<div class="input-row"><label for="rate">超重费率（元/kg）</label><input type="number" id="rate" value="40" min="0" step="1" oninput="calc()" placeholder="如 40"></div>
+<div class="input-row"><label for="extraFee">额外件费（元/件，可选）</label><input type="number" id="extraFee" value="0" min="0" step="1" oninput="calc()" placeholder="如 0"></div>
 <div class="toolbar"><div id="stats_weight_luggagePresets"></div><button type="button" class="btn primary" onclick="calc()">统计行李重量</button><button class="btn" type="button" onclick="__stats_weight_luggageExport()">导出明细 CSV</button><button type="button" class="btn" onclick="copyResult()">复制</button></div>
 <div class="result-box" id="res"></div> <div id="stats_weight_luggageTable"></div> <div id="stats_weight_luggageDiff"></div> <div id="stats_weight_luggageChart"></div> <div id="stats_weight_luggageHist"></div>
   </div>
@@ -205,23 +206,36 @@
 <script>
 function fmt(n,d){d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function calc(){
-  const raw=document.getElementById("weights").value.split(/[,\n\s]+/).map(s=>parseFloat(s.trim())).filter(v=>!isNaN(v)&&v>0);
-  const freeKg=parseFloat(document.getElementById("freeKg").value)||0;
-  const freeCnt=parseFloat(document.getElementById("freeCnt").value)||0;
-  const rate=parseFloat(document.getElementById("rate").value)||0;
-  if(!raw.length){document.getElementById("res").innerHTML='<p>请输入行李重量</p>';return;}
+  const text=document.getElementById("weights").value;
+  const tokens=text.split(/[,\n]+/).map(s=>s.trim()).filter(Boolean);
+  if(!tokens.length){document.getElementById("res").innerHTML='<p style="color:var(--danger)">请输入至少一件行李重量</p>';return;}
+  let raw=[],errs=[];
+  tokens.forEach((t,i)=>{const v=Number(t);if(!isFinite(v)||v<=0||!/^\d+(?:\.\d+)?$/.test(t)){errs.push('第 '+(i+1)+' 项“'+t+'”不是有效的正重量（请只写数字，单位 kg）');}else raw.push(v);});
+  const rawFreeKg=String(document.getElementById("freeKg").value).trim();
+  const rawFreeCnt=String(document.getElementById("freeCnt").value).trim();
+  const rawRate=String(document.getElementById("rate").value).trim();
+  const rawExtra=String(document.getElementById("extraFee").value).trim();
+  const freeKg=Number(rawFreeKg), freeCnt=Number(rawFreeCnt), rate=Number(rawRate), extraFee=Number(rawExtra);
+  if(rawFreeKg===''||!isFinite(freeKg)||freeKg<0) errs.push('免费托运额度须为非负数');
+  if(rawFreeCnt===''||!isFinite(freeCnt)||freeCnt<0||Math.floor(freeCnt)!==freeCnt) errs.push('免费件数须为非负整数');
+  if(rawRate===''||!isFinite(rate)||rate<0) errs.push('超重费率须为非负数');
+  if(rawExtra===''||!isFinite(extraFee)||extraFee<0) errs.push('额外件费须为非负数');
+  if(errs.length){document.getElementById("res").innerHTML='<p style="color:var(--danger)">请先修正：</p><ul style="color:var(--danger)">'+errs.map(e=>'<li>'+ToolBox.escHtml(e)+'</li>').join('')+'</ul>';return;}
   const n=raw.length,total=raw.reduce((a,b)=>a+b,0),avg=total/n;
   let over=0,overCnt=0;
   raw.forEach(w=>{const d=w-freeKg;if(d>0){over+=d;overCnt++;}});
   const cntOver=Math.max(0,n-freeCnt);
-  const fee=over*rate;
+  const overFee=over*rate, extraFeeTotal=cntOver*extraFee, fee=overFee+extraFeeTotal;
   const __g2=`<p>行李件数：<strong>${n}</strong> 件</p>`+
     `<p>总重量：<strong style="color:var(--primary);">${fmt(total)}</strong> kg</p>`+
     `<p>平均单件：<strong>${fmt(avg)}</strong> kg</p>`+
     `<p>超重件数（单件 > ${fmt(freeKg,1)} kg）：<strong>${overCnt}</strong> 件</p>`+
     `<p>超重合计：<strong>${fmt(over)}</strong> kg</p>`+
     `<p>超件数（免费 ${freeCnt} 件之外）：<strong>${cntOver}</strong> 件</p>`+
-    `<p>预估超重费（${fmt(rate,0)} 元/kg）：<strong style="color:var(--primary);">${fmt(fee)}</strong> 元</p>`;document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    `<p>超重费（${fmt(rate,0)} 元/kg）：<strong>${fmt(overFee)}</strong> 元</p>`+
+    `<p>额外件费（${fmt(extraFee,0)} 元/件）：<strong>${fmt(extraFeeTotal)}</strong> 元</p>`+
+    `<p>预估合计：<strong style="color:var(--primary);">${fmt(fee)}</strong> 元</p>`+
+    `<p style="color:var(--text-muted);font-size:13px;">仅按输入的“单件超重公斤数”和“额外件数”两项规则估算，不含超尺寸、特殊行李、联程/航司差异化规则、税费等；实际收费以承运人运价与运输条件为准。</p>`;document.getElementById("res").innerHTML=__g2;
 }
 calc();
 function copyResult(){ToolBox.copyText(document.getElementById("res").innerText);}

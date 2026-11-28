@@ -257,14 +257,20 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['T', 'W'],["推力 T (牛)", "重量 W (牛)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const T=num('T'),W=num('W');
+            var rt=String(document.getElementById('T').value).trim(),rw=String(document.getElementById('W').value).trim();
+            var T=Number(rt),W=Number(rw);
+            var errs=[];
+            if(rt===''||!isFinite(T)||T<0) errs.push('推力 T 须为非负数（0 N 合法）');
+            if(rw===''||!isFinite(W)||W<=0) errs.push('重量 W 须为正数');
+            if(errs.length){ToolBox.setResult('result','<p style="color:var(--danger)">请先修正：'+errs.join('；')+'。</p>');return;}
             const tw=T/W;
+            const g=9.80665, mass=W/g;
             const __g2=dataGrid([
                 [tw.toFixed(3),'推重比 T/W'],
-                [(1/Math.max(tw,1e-9)).toFixed(4), '推重比倒数（载荷与推力之比）'],
-                [(T-W).toFixed(2), '推力与重量之差'],
-                [(tw*9.80665).toFixed(4), '推重比对应加速度 (m/s²)']
+                [T===0?'不适用（T = 0）':(1/tw).toFixed(4),'重量/推力 W/T'],
+                [(T-W).toFixed(2), '推力与重量之差 T−W (N)'],
+                [(T/mass).toFixed(4), '理想加速度 T/m (m/s²，不含重力/阻力)'],
+                [mass.toFixed(2), '由 W/g 得到的质量 m (kg)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('T').value = '50000';
@@ -340,17 +346,19 @@ function __thrust_to_weightNum(id){var e=document.getElementById(id);var v=e?par
 function __thrust_to_weightExtras(){
     function __thrust_to_weightRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var T=num('T'),W=num('W');
-    var tw=T/W;
-    if (!isFinite(__thrust_to_weightNum('T')) || !isFinite(__thrust_to_weightNum('W'))) return;
+    var rt=String(document.getElementById('T').value).trim(),rw=String(document.getElementById('W').value).trim();
+    var T=Number(rt),W=Number(rw);
+    if(rt===''||rw===''||!isFinite(T)||!isFinite(W)||T<0||W<=0){var t0=document.getElementById('thrust_to_weightTable');if(t0)t0.innerHTML='';return;}
+    var tw=T/W, mass=W/9.80665;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#thrust_to_weightTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['推重比 T/W', tw.toFixed(3)],
-            ['推重比倒数（载荷与推力之比）', (1/Math.max(tw,1e-9)).toFixed(4)],
-            ['推力与重量之差', (T-W).toFixed(2)],
-            ['推重比对应加速度 (m/s²)', (tw*9.80665).toFixed(4)],
+            ['重量/推力 W/T', T===0?'不适用（T = 0）':(1/tw).toFixed(4)],
+            ['推力与重量之差 T−W (N)', (T-W).toFixed(2)],
+            ['理想加速度 T/m (m/s²，不含重力/阻力)', (T/mass).toFixed(4)],
+            ['由 W/g 得到的质量 m (kg)', mass.toFixed(2)],
         ]
     });
     TBKit.history.record({T:__thrust_to_weightRaw('T'), W:__thrust_to_weightRaw('W'), tw:tw});
@@ -378,8 +386,9 @@ else document.addEventListener('DOMContentLoaded', __thrust_to_weightBoot);
 </script>
 <script>
 function __ttwSweep(){
-  var T=num('T'), W=num('W');
-  if(!isFinite(T)||!isFinite(W)||W<=0||T<=0)return null;
+  var rt=String(document.getElementById('T').value).trim(),rw=String(document.getElementById('W').value).trim();
+  var T=Number(rt), W=Number(rw);
+  if(rt===''||rw===''||!isFinite(T)||!isFinite(W)||W<=0||T<0)return null;
   var labels=[],data=[],ref=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.25,1.5,2];
   for(var i=0;i<mults.length;i++){

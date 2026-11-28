@@ -122,6 +122,11 @@
     <div class="input-row"><div><label for="counters">值机柜台数</label><input type="number" id="counters" value="40" step="1" style="font-size:16px;" oninput="calc()" placeholder="如 40"></div></div>
     <div class="input-row"><div><label for="gates">登机口数</label><input type="number" id="gates" value="20" step="1" style="font-size:16px;" oninput="calc()" placeholder="如 20"></div></div>
     <div class="input-row"><div><label for="peakPax">高峰小时旅客数</label><input type="number" id="peakPax" value="2500" step="100" style="font-size:16px;" oninput="calc()" placeholder="如 2500"></div></div>
+    <div class="input-row"><div><label for="areaPerPax">面积标准 (m²/人)</label><input type="number" id="areaPerPax" value="15" step="1" style="font-size:16px;" oninput="calc()" placeholder="如 15"></div></div>
+    <div class="input-row"><div><label for="dwell">平均旅客停留时间 (min)</label><input type="number" id="dwell" value="30" step="5" style="font-size:16px;" oninput="calc()" placeholder="如 30"></div></div>
+    <div class="input-row"><div><label for="secRate">单安检通道小时处理量 (人/通道·h)</label><input type="number" id="secRate" value="180" step="10" style="font-size:16px;" oninput="calc()" placeholder="e.g. 180"></div></div>
+    <div class="input-row"><div><label for="checkinRate">单值机柜台小时处理量 (人/柜台·h)</label><input type="number" id="checkinRate" value="60" step="5" style="font-size:16px;" oninput="calc()" placeholder="如 60"></div></div>
+    <div class="input-row"><div><label for="gateRate">单登机口小时处理量 (人/口·h)</label><input type="number" id="gateRate" value="150" step="10" style="font-size:16px;" oninput="calc()" placeholder="如 150"></div></div>
     <div class="toolbar"><div id="assessor_capacityPresets"></div><button type="button" class="btn primary" onclick="calc()">评估容量</button><button class="btn" type="button" onclick="__assessor_capacityExport()">导出明细 CSV</button><button type="button" class="btn" onclick="copyReport()">复制报告</button></div>
     <div class="result-box" id="res"></div> <div id="assessor_capacityTable"></div> <div id="assessor_capacityDiff"></div> <div id="assessor_capacityChart"></div> <div id="assessor_capacityHist"></div>
   </div>
@@ -179,7 +184,7 @@
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="面积标准">Area standard</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="航站楼 15 m²/人">Terminal 15 m² per passenger</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="按用户输入的 m²/人">Terminal 15 m² per passenger</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">FAA Advisory Circular (Terminal Planning)</td>
         </tr>
         <tr>
@@ -194,8 +199,8 @@
 
   <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
   <ul>
-      <li>航站楼容量评估参考MH/T 5018《民用机场航站楼设计规范》</li>
-      <li>人均面积标准15m²，安检通道180人/小时，值机柜台60人/小时</li>
+      <li>本工具不宣称符合任何设计规范；面积标准、停留时间与处理量均为可编辑的示意参数，实际评估须由专业机构按现行标准与运行条件核定。</li>
+      <li>默认 15 m²/人、安检 180 人/通道·h、值机 60 人/柜台·h、登机口 150 人/口·h 仅为初始示例。</li>
       <li>容量瓶颈为各环节最小通过能力</li>
       <li>利用率超过80%应启动流程优化，超过95%需考虑扩建</li>
       <li>高峰小时旅客数通常为日旅客量的8-12%</li>
@@ -263,29 +268,53 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function calc(){
-    var __ig=__tbInputGuard(['area', 'lanes', 'counters', 'gates', 'peakPax'],["航站楼总面积 (m²)", "安检通道数", "值机柜台数", "登机口数", "高峰小时旅客数"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-var a=+document.getElementById('area').value||0,ln=+document.getElementById('lanes').value||0;
-  var cu=+document.getElementById('counters').value||0,gt=+document.getElementById('gates').value||0;
-  var pk=+document.getElementById('peakPax').value||0;
-  var areaCap=Math.floor(a/15);
-  var securityCap=ln*180;
-  var checkinCap=cu*60;
-  var gateCap=gt*150;
-  var bottleneck=Math.min(areaCap,securityCap,checkinCap,gateCap);
-  var util=pk/bottleneck*100;
-  var grade=util<=60?'充裕（低负荷）':util<=80?'适中（正常负荷）':util<=95?'紧张（高负荷）':'超负荷（需扩建）';
-  var color=util<=80?'var(--success)':util<=95?'var(--warning)':'var(--danger)';
-  var h='<p style="font-weight:600;">航站楼容量评估（MH/T 5018）</p>';
-  h+='<p>面积容量：'+areaCap+'人/小时（15m²/人）</p>';
-  h+='<p>安检容量：'+securityCap+'人/小时（180人/通道）</p>';
-  h+='<p>值机容量：'+checkinCap+'人/小时（60人/柜台）</p>';
-  h+='<p>登机口容量：'+gateCap+'人/小时（150人/口）</p>';
-  h+='<p>瓶颈容量：<strong>'+bottleneck+'人/小时</strong></p>';
-  h+='<p>当前高峰需求：'+pk+'人/小时</p>';
-  h+='<p>容量利用率：<strong style="font-size:22px;color:'+color+';">'+util.toFixed(1)+'%</strong></p>';
-  h+='<p>评估等级：<strong style="color:'+color+';">'+grade+'</strong></p>';
-  h+='<div class="tip-box '+(util<=80?'tip-success':util<=95?'tip-warn':'tip-error')+'" style="margin-top:8px;">'+(util<=80?'容量充裕。':util<=95?'接近设计容量，建议优化流程。':'超负荷运行，需扩建或分流。')+'</div>';
-  const __g2=h;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  var raw=function(id){return String(document.getElementById(id).value).trim();};
+  var area=Number(raw('area')),lanes=Number(raw('lanes')),counters=Number(raw('counters')),gates=Number(raw('gates')),peak=Number(raw('peakPax'));
+  var areaPer=Number(raw('areaPerPax')),dwell=Number(raw('dwell'));
+  var secRate=Number(raw('secRate')),checkinRate=Number(raw('checkinRate')),gateRate=Number(raw('gateRate'));
+  var errs=[];
+  if(raw('area')===''||!isFinite(area)||area<=0) errs.push('航站楼总面积须为正数');
+  if(raw('peakPax')===''||!isFinite(peak)||peak<0) errs.push('高峰小时旅客数须为非负数');
+  if(raw('areaPerPax')===''||!isFinite(areaPer)||areaPer<=0) errs.push('面积标准须为正数');
+  if(raw('dwell')===''||!isFinite(dwell)||dwell<=0) errs.push('平均停留时间须为正数');
+  [['lanes','安检通道数'],['counters','值机柜台数'],['gates','登机口数']].forEach(function(x){var v=Number(raw(x[0]));if(raw(x[0])===''||!isFinite(v)||v<0||Math.floor(v)!==v) errs.push(x[1]+'须为非负整数');});
+  [['secRate','单安检通道处理量'],['checkinRate','单值机柜台处理量'],['gateRate','单登机口处理量']].forEach(function(x){var v=Number(raw(x[0]));if(raw(x[0])===''||!isFinite(v)||v<=0) errs.push(x[1]+'须为正数');});
+  if(errs.length){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger)">请先修正：<br>• '+errs.join('<br>• ')+'</div>';return;}
+
+  var areaInstant=Math.floor(area/areaPer);
+  var areaHourly=areaInstant/(dwell/60);
+  var securityCap=lanes*secRate;
+  var checkinCap=counters*checkinRate;
+  var gateCap=gates*gateRate;
+  var comps=[
+    {name:'面积（按停留时间折算）',cap:areaHourly,ok:true},
+    {name:'安检',cap:securityCap,ok:lanes>0&&secRate>0},
+    {name:'值机',cap:checkinCap,ok:counters>0&&checkinRate>0},
+    {name:'登机口',cap:gateCap,ok:gates>0&&gateRate>0}
+  ];
+  var missing=comps.filter(function(c){return !c.ok;});
+  var bottleneck=missing.length?NaN:Math.min.apply(null,comps.map(function(c){return c.cap;}));
+  var util=isFinite(bottleneck)&&bottleneck>0?peak/bottleneck*100:NaN;
+  var gradeColor='var(--text-muted)',grade='无法分级（存在未配置环节或瓶颈为 0）';
+  if(isFinite(util)){
+    if(peak===0){grade='高峰需求为 0，不做负荷分级';gradeColor='var(--text-muted)';}
+    else if(util<=60){grade='低负荷（示意）';gradeColor='var(--success)';}
+    else if(util<=80){grade='正常负荷（示意）';gradeColor='var(--success)';}
+    else if(util<=95){grade='高负荷（示意）';gradeColor='var(--warning)';}
+    else {grade='超负荷（示意，需结合流程与运行条件复核）';gradeColor='var(--danger)';}
+  }
+  var h='<p style="font-weight:600;">航站楼容量示意评估（参数均由用户填写，非标准符合性结论）</p>';
+  h+='<p>面积瞬时容量：<strong>'+areaInstant+' 人</strong>（'+area+' m² ÷ '+areaPer+' m²/人）</p>';
+  h+='<p>面积小时吞吐估算：<strong>'+areaHourly.toFixed(0)+' 人/h</strong>（按平均停留 '+dwell+' min 折算，假设空间持续周转）</p>';
+  h+='<p>安检小时容量：'+securityCap.toFixed(0)+' 人/h（'+lanes+' 通道 × '+secRate+' 人/通道·h）</p>';
+  h+='<p>值机小时容量：'+checkinCap.toFixed(0)+' 人/h（'+counters+' 柜台 × '+checkinRate+' 人/柜台·h）</p>';
+  h+='<p>登机口小时容量：'+gateCap.toFixed(0)+' 人/h（'+gates+' 口 × '+gateRate+' 人/口·h）</p>';
+  h+=missing.length?'<p style="color:var(--danger)">未配置环节：'+missing.map(function(c){return c.name;}).join('、')+'；无法给出综合瓶颈与利用率。</p>':'<p>综合瓶颈（各环节小时容量最小值）：<strong>'+bottleneck.toFixed(0)+' 人/h</strong></p>';
+  h+='<p>高峰小时需求：'+peak+' 人/h</p>';
+  h+='<p>容量利用率：<strong style="font-size:22px;color:'+gradeColor+';">'+(isFinite(util)?util.toFixed(1)+'%':'不适用')+'</strong></p>';
+  h+='<p>评估等级：<strong style="color:'+gradeColor+';">'+grade+'</strong></p>';
+  h+='<p style="color:var(--text-muted);font-size:13px;">本工具仅按所填面积标准、停留时间与各环节单位处理量做算术示意，未包含旅客流程分布、行李、转机、员工/商业面积、季节波动、设备可用率、服务水平标准等；不能作为扩建决策或标准符合性依据。</p>';
+  document.getElementById('res').innerHTML=h;
 }
 function copyReport(){ToolBox.copyText(document.getElementById('res').innerText, i18nText('msg221'));}
 calc();

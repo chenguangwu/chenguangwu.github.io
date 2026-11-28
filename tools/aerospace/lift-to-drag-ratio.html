@@ -258,14 +258,19 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['cl', 'cd'],["升力系数 C_L", "阻力系数 C_D"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const cl=num('cl'),cd=num('cd');
+            var rawL=String(document.getElementById('cl').value).trim(),rawD=String(document.getElementById('cd').value).trim();
+            var cl=Number(rawL),cd=Number(rawD);
+            var errs=[];
+            if(rawL===''||!isFinite(cl)||cl<=0) errs.push('升力系数 C_L 须为正数（本工具按正升力、稳定滑翔口径）');
+            if(rawD===''||!isFinite(cd)||cd<=0) errs.push('阻力系数 C_D 须为正数（不能为 0）');
+            if(errs.length){ToolBox.setResult('result','<p style="color:var(--danger)">请先修正：'+errs.join('；')+'。</p>');return;}
+            var ld=cl/cd, glide=Math.atan(cd/cl)*180/Math.PI;
             const __g2=dataGrid([
-                [(cl/cd).toFixed(2),'升阻比 L/D'],
-                [(cd/cl*100).toFixed(2),'阻力占比 (%)'],
-                [(Math.atan(cd/cl)*180/Math.PI).toFixed(3), '下滑角 (°)'],
-                [(cl/(cl+cd)*100).toFixed(2), '升力占比 (%)'],
-                [(cl/cd*100).toFixed(1), '升阻比百分数']
+                [ld.toFixed(2),'升阻比 L/D'],
+                [(1/ld).toFixed(4),'阻升比 D/L = 1/(L/D)'],
+                [glide.toFixed(3), '下滑角 (°，稳定无动力滑翔假设)'],
+                [(cd/Math.sqrt(cl*cl+cd*cd)*100).toFixed(2), '阻力占合力比例 (%)'],
+                [(cl/Math.sqrt(cl*cl+cd*cd)*100).toFixed(2), '升力占合力比例 (%)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('cl').value = '1.0';
@@ -341,20 +346,22 @@ function __lift_to_drag_ratioNum(id){var e=document.getElementById(id);var v=e?p
 function __lift_to_drag_ratioExtras(){
     function __lift_to_drag_ratioRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var cl=num('cl'),cd=num('cd');
-    if (!isFinite(__lift_to_drag_ratioNum('cl')) || !isFinite(__lift_to_drag_ratioNum('cd'))) return;
+    var rawL=String(document.getElementById('cl').value).trim(),rawD=String(document.getElementById('cd').value).trim();
+    var cl=Number(rawL),cd=Number(rawD);
+    if(rawL===''||rawD===''||!isFinite(cl)||!isFinite(cd)||cl<=0||cd<=0){var t0=document.getElementById('lift_to_drag_ratioTable');if(t0)t0.innerHTML='';return;}
+    var ld=cl/cd, mag=Math.sqrt(cl*cl+cd*cd);
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#lift_to_drag_ratioTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['升阻比 L/D', (cl/cd).toFixed(2)],
-            ['阻力占比 (%)', (cd/cl*100).toFixed(2)],
-            ['下滑角 (°)', (Math.atan(cd/cl)*180/Math.PI).toFixed(3)],
-            ['升力占比 (%)', (cl/(cl+cd)*100).toFixed(2)],
-            ['升阻比百分数', (cl/cd*100).toFixed(1)],
+            ['升阻比 L/D', ld.toFixed(2)],
+            ['阻升比 D/L = 1/(L/D)', (1/ld).toFixed(4)],
+            ['下滑角 (°，稳定无动力滑翔假设)', (Math.atan(cd/cl)*180/Math.PI).toFixed(3)],
+            ['阻力占合力比例 (%)', (cd/mag*100).toFixed(2)],
+            ['升力占合力比例 (%)', (cl/mag*100).toFixed(2)],
         ]
     });
-    TBKit.history.record({cl:__lift_to_drag_ratioRaw('cl'), cd:__lift_to_drag_ratioRaw('cd'), result: Number((cl/cd).toFixed(3))});
+    TBKit.history.record({cl:__lift_to_drag_ratioRaw('cl'), cd:__lift_to_drag_ratioRaw('cd'), result: Number(ld.toFixed(3))});
     function __lift_to_drag_ratioRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#lift_to_drag_ratioHist',function(rec){ __lift_to_drag_ratioRestore(rec); calcTool(); });
 }
@@ -378,8 +385,9 @@ else document.addEventListener('DOMContentLoaded', __lift_to_drag_ratioBoot);
 </script>
 <script>
 function __ldSweep(){
-  var cl=num('cl'), cd=num('cd');
-  if(!isFinite(cl)||!isFinite(cd)||cd<=0)return null;
+  var rl=String(document.getElementById('cl').value).trim(),rd=String(document.getElementById('cd').value).trim();
+  var cl=Number(rl), cd=Number(rd);
+  if(rl===''||rd===''||!isFinite(cl)||!isFinite(cd)||cl<=0||cd<=0)return null;
   var labels=[],d1=[],d2=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var i=0;i<mults.length;i++){

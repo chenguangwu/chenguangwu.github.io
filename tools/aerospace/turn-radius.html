@@ -259,17 +259,19 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['v', 'phi'],["速度 V (m/s)", "坡度角 φ (°)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const v=num('v'),phi=num('phi')*Math.PI/180;
-            var phiDeg=num('phi');
-            if(!isFinite(v)||v<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 速度 V 必须大于 0。</p>');return;}
-            if(!isFinite(phiDeg)||phiDeg<=0||phiDeg>=90){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 坡度角 φ 须在 0°–90° 之间（不含端点），否则 tan φ 无意义或为负。</p>');return;}
-            const R=v*v/(9.81*Math.tan(phi));
+            var rawV=String(document.getElementById('v').value).trim(),rawP=String(document.getElementById('phi').value).trim();
+            var v=Number(rawV),phiDeg=Number(rawP);
+            if(rawV===''||rawP===''||!isFinite(v)||!isFinite(phiDeg)||v<=0||phiDeg<0||phiDeg>=90){
+                ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请填写速度（>0）与坡度角（0° 至小于 90°）；0° 为直线飞行，半径无限。</p>');
+                var c0=document.getElementById('turChart'),t0=document.getElementById('turTable');if(c0)c0.innerHTML='';if(t0)t0.innerHTML='';return;
+            }
+            const phi=phiDeg*Math.PI/180;
+            const R=phiDeg===0?Infinity:v*v/(9.81*Math.tan(phi));
             const __g2=dataGrid([
-                [R.toFixed(1),'转弯半径 (m)'],
-                [(R/1000).toFixed(3), '转弯半径 (km)'],
+                [phiDeg===0?'无限（直线飞行）':R.toFixed(1),'转弯半径 (m)'],
+                [phiDeg===0?'无限（直线飞行）':(R/1000).toFixed(3), '转弯半径 (km)'],
                 [(9.81*Math.tan(phi)).toFixed(3), '侧向加速度 (m/s²)'],
-                [(2*Math.PI*R/v).toFixed(2), '盘旋周期 (s)']
+                [phiDeg===0?'不适用':(2*Math.PI*R/v).toFixed(2), '盘旋周期 (s)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('v').value = '100';
@@ -345,17 +347,19 @@ function __turn_radiusNum(id){var e=document.getElementById(id);var v=e?parseFlo
 function __turn_radiusExtras(){
     function __turn_radiusRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var v=num('v'),phi=num('phi')*Math.PI/180;
-    var R=v*v/(9.81*Math.tan(phi));
-    if (!isFinite(__turn_radiusNum('v')) || !isFinite(__turn_radiusNum('phi'))) return;
+    var rawV=String(document.getElementById('v').value).trim(),rawP=String(document.getElementById('phi').value).trim();
+    var v=Number(rawV),phiDeg=Number(rawP);
+    if(rawV===''||rawP===''||!isFinite(v)||!isFinite(phiDeg)||v<=0||phiDeg<0||phiDeg>=90){var t0=document.getElementById('turn_radiusTable');if(t0)t0.innerHTML='';return;}
+    var phi=phiDeg*Math.PI/180;
+    var R=phiDeg===0?Infinity:v*v/(9.81*Math.tan(phi));
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#turn_radiusTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['转弯半径 (m)', R.toFixed(1)],
-            ['转弯半径 (km)', (R/1000).toFixed(3)],
+            ['转弯半径 (m)', (phiDeg===0?'无限（直线飞行）':R.toFixed(1))],
+            ['转弯半径 (km)', (phiDeg===0?'无限（直线飞行）':(R/1000).toFixed(3))],
             ['侧向加速度 (m/s²)', (9.81*Math.tan(phi)).toFixed(3)],
-            ['盘旋周期 (s)', (2*Math.PI*R/v).toFixed(2)],
+            ['盘旋周期 (s)', (phiDeg===0?'不适用':(2*Math.PI*R/v).toFixed(2))],
         ]
     });
     TBKit.history.record({v:__turn_radiusRaw('v'), phi:__turn_radiusRaw('phi'), R:R});
@@ -384,7 +388,7 @@ else document.addEventListener('DOMContentLoaded', __turn_radiusBoot);
 <script>
 function __turSweep(){
   var v=num('v'), phi=num('phi');
-  if(!isFinite(v)||!isFinite(phi))return null;
+  if(!isFinite(v)||!isFinite(phi)||v<=0||phi<0||phi>=90)return null;
   var labels=[],data=[],rows=[];
   var angs=[10,20,30,45,60,70,80];
   for(var i=0;i<angs.length;i++){

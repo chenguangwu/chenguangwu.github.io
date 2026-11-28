@@ -275,14 +275,22 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['v', 't', 'g'],["速度 V (m/s)", "温度 T (°C)", "比热比 γ"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const v=num('v'),T=num('t')+273.15,gamma=num('g');
-            const a=Math.sqrt(gamma*287*T);
+            var rawV=String(document.getElementById('v').value).trim(),rawT=String(document.getElementById('t').value).trim(),rawG=String(document.getElementById('g').value).trim();
+            var v=Number(rawV),Tc=Number(rawT),gamma=Number(rawG);
+            var errs=[];
+            if(rawV===''||!isFinite(v)) errs.push('速度 V 须为有效数字（0 m/s 合法）');
+            if(rawT===''||!isFinite(Tc)||Tc<=-273.15) errs.push('温度 T 须高于绝对零度（0°C 合法）');
+            if(rawG===''||!isFinite(gamma)||gamma<=0||gamma>2) errs.push('比热比 γ 须在 (0, 2]，空气约 1.4');
+            if(errs.length){ToolBox.setResult('result','<p style="color:var(--danger)">请先修正：'+errs.join('；')+'。</p>');return;}
+            var T=Tc+273.15;
+            var a=Math.sqrt(gamma*287*T);
+            var M=v/a;
+            var cls=Math.abs(M-1)<1e-6?'声速 (M = 1)':(M<1?'亚音速 (M < 1)':'超音速 (M > 1)');
             const __g2=dataGrid([
-                [(v/a).toFixed(3),'马赫数 M'],
+                [M.toFixed(3),'马赫数 M'],
                 [a.toFixed(1),'声速 a (m/s)'],
                 [(v*3.6).toFixed(1), '飞行速度 (km/h)'],
-                [(v/a>1?'超音速':'亚音速'), '速度区间判定']
+                [cls, '速度区间判定']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('v').value = '340';
@@ -397,8 +405,9 @@ else document.addEventListener('DOMContentLoaded', __mach_numberBoot);
 </script>
 <script>
 function __mnSweep(){
-  var v=num('v'), t=num('t'), g=num('g');
-  if(!isFinite(v)||!isFinite(t)||!isFinite(g)||g<=0)return null;
+  var rv=String(document.getElementById('v').value).trim(),rt=String(document.getElementById('t').value).trim(),rg=String(document.getElementById('g').value).trim();
+  var v=Number(rv), t=Number(rt), g=Number(rg);
+  if(rv===''||rt===''||rg===''||!isFinite(v)||!isFinite(t)||!isFinite(g)||t<=-273.15||g<=0||g>2)return null;
   var labels=[],d1=[],d2=[],rows=[];
   var temps=[-50,-25,0,15,30,50,80];
   for(var i=0;i<temps.length;i++){

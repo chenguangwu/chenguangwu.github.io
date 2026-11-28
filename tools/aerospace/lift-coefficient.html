@@ -140,7 +140,7 @@
 
     <div class="input-row" data-page-node-id="uGVd5dWY881oBiumEsBjnY">
       <div data-page-node-id="KZo09NMaFBeimzcHBKwWwm">
-        <label data-page-node-id="ivr4aGOk6Xj639eR3H3z5u" for="clAlpha">升力线斜率 (1/rad)</label>
+        <label data-page-node-id="ivr4aGOk6Xj639eR3H3z5u" for="clAlpha">升力线斜率 (每度, 1/°)</label>
         <input type="number" id="clAlpha" value="0.11" min="0" step="0.01" oninput="calc()" data-page-node-id="Q1RkqJOG6NC4qeLITfmBib" placeholder="如 0.11">
       </div>
       <div data-page-node-id="A7xLlcdIFrDrpCdwC9b3NQ">
@@ -203,7 +203,7 @@
         <li data-page-node-id="WdnnyVyYwW98qDR0fHL4JX"><strong data-page-node-id="fbVX2A3dcvZ3KLAEUh4pfN">线性段</strong>：Cl = Clα × (α - α₀)，α 为弧度</li>
         <li data-page-node-id="3CMKyVunuxHUgTjPc6GIpX"><strong data-page-node-id="ypkKLr3jA8ZXmzVaFeVNjD">零升力攻角 α₀</strong>：对称翼为 0°，正弯度翼为负值</li>
         <li data-page-node-id="AFr1TMUhyMvzYhTMo39pHG"><strong data-page-node-id="OurmfEWGe6ZRe6ynY34mgx">失速</strong>：超过失速攻角后 Cl 急剧下降（气流分离）</li>
-        <li data-page-node-id="mxjbKUhtnMj6a8gNjAwGHN"><strong data-page-node-id="vasDgGcx89zB4ab6mJREce">升力线斜率</strong>：薄翼理论约 2π/rad ≈ 0.11/°</li>
+        <li data-page-node-id="mxjbKUhtnMj6a8gNjAwGHN"><strong data-page-node-id="vasDgGcx89zB4ab6mJREce">升力线斜率</strong>：薄翼理论约 2π/rad ≈ 0.11/°；页面统一按每度输入，1/rad ≈ 57.3×1/°</li>
       </ul>
     </div>
     <div class="ref-card" data-page-node-id="Y8J6x6HRwpSuzAQ83ljj3D">
@@ -365,22 +365,30 @@ function calcCl(alphaDeg, alpha0, clAlpha, stallAngle, clMax){
   }
   // 失速后：平滑下降
   var overshoot = alphaDeg - stallAngle;
-  var clStall = clAlpha * (stallAngle - alpha0);
+  var clStall = Math.min(clAlpha * (stallAngle - alpha0), clMax);
   var clDrop = clStall * Math.min(1, overshoot / 8) * 0.7;
   var cl = clStall - clDrop;
   return Math.max(cl, -0.5);
 }
 
 function calc(){
-    var __ig=__tbInputGuard(['alpha0', 'clAlpha', 'stallAngle', 'clMax', 'viewAlpha', 'density', 'velocity', 'wingArea'],["零升力攻角 α₀ (°)", "升力线斜率 (1/rad)", "失速攻角 (°)", "最大升力系数 Clmax", "查看攻角 (°)", "空气密度 ρ (kg/m³)", "飞行速度 V (m/s)", "机翼面积 S (m²)"]);if(__ig){const __g0=__ig;ToolBox.setResult("result",(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
-var alpha0 = parseFloat(document.getElementById('alpha0').value) || 0;
-  var clAlpha = parseFloat(document.getElementById('clAlpha').value) || 0;
-  var stallAngle = parseFloat(document.getElementById('stallAngle').value) || 0;
-  var clMax = parseFloat(document.getElementById('clMax').value) || 0;
-  var viewAlpha = parseFloat(document.getElementById('viewAlpha').value) || 0;
-  var density = parseFloat(document.getElementById('density').value) || 0;
-  var velocity = parseFloat(document.getElementById('velocity').value) || 0;
-  var wingArea = parseFloat(document.getElementById('wingArea').value) || 0;
+    var __ig=__tbInputGuard(['alpha0', 'clAlpha', 'stallAngle', 'clMax', 'viewAlpha', 'density', 'velocity', 'wingArea'],["零升力攻角 α₀ (°)", "升力线斜率 (每度, 1/°)", "失速攻角 (°)", "最大升力系数 Clmax", "查看攻角 (°)", "空气密度 ρ (kg/m³)", "飞行速度 V (m/s)", "机翼面积 S (m²)"]);if(__ig){const __g0=__ig;ToolBox.setResult("result",(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
+var alpha0 = parseFloat(document.getElementById('alpha0').value);
+  var clAlpha = parseFloat(document.getElementById('clAlpha').value);
+  var stallAngle = parseFloat(document.getElementById('stallAngle').value);
+  var clMax = parseFloat(document.getElementById('clMax').value);
+  var viewAlpha = parseFloat(document.getElementById('viewAlpha').value);
+  var density = parseFloat(document.getElementById('density').value);
+  var velocity = parseFloat(document.getElementById('velocity').value);
+  var wingArea = parseFloat(document.getElementById('wingArea').value);
+  var errs=[];
+  if(!(clAlpha>0)) errs.push('升力线斜率须为正数（按每度输入）');
+  if(!(clMax>0)) errs.push('Clmax 须为正数');
+  if(!(stallAngle>alpha0)) errs.push('失速攻角须大于零升力攻角');
+  if(!(density>0)) errs.push('空气密度须为正数');
+  if(!(velocity>=0)) errs.push('飞行速度不能为负');
+  if(!(wingArea>0)) errs.push('机翼面积须为正数');
+  if(errs.length){ToolBox.setResult('result','<p style="color:var(--danger)">请先修正：<br>• '+errs.join('<br>• ')+'</p>');return;}
 
   var viewCl = calcCl(viewAlpha, alpha0, clAlpha, stallAngle, clMax);
   var lift = 0.5 * density * velocity * velocity * wingArea * viewCl;
@@ -404,7 +412,7 @@ var alpha0 = parseFloat(document.getElementById('alpha0').value) || 0;
       </div>
       <div class="data-card">
         <div class="num">${fmt(viewCl / clMax * 100, 0)}%</div>
-        <div class="label">升力余度</div>
+        <div class="label">占最大升力系数</div>
       </div>
       <div class="data-card">
         <div class="num" style="color:var(--primary);">${fmt(lift, 0)}</div>

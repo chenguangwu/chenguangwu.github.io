@@ -144,16 +144,19 @@
         <label for="distance">飞行距离 (km)</label>
         <input type="number" id="distance" value="2000" min="0" step="10" oninput="calc()" placeholder="如 2000">
       </div>
-      <div>
-        <label for="cruiseSpeed">巡航速度 (km/h)</label>
-        <input type="number" id="cruiseSpeed" value="850" min="0" step="10" oninput="calc()" placeholder="如 850">
-      </div>
     </div>
 
     <div class="input-row" id="timeRow" style="display:none;">
       <div>
         <label for="flightHours">飞行时间（小时）</label>
         <input type="number" id="flightHours" value="2.5" min="0" step="0.1" oninput="calc()" placeholder="如 2.5">
+      </div>
+    </div>
+
+    <div class="input-row">
+      <div>
+        <label for="cruiseSpeed">巡航速度 (km/h，按时间模式时用于估算距离)</label>
+        <input type="number" id="cruiseSpeed" value="850" min="0" step="10" oninput="calc()" placeholder="如 850">
       </div>
     </div>
 
@@ -314,72 +317,55 @@ function onAircraftChange(){
 }
 
 function calc(){
-// NUMCLR2：全部数值/日期输入为空时不输出 0 与结论
-var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number],input[type=date]'));
-if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
-  var calcBy = document.getElementById('calcBy').value;
-  document.getElementById('distRow').style.display = calcBy === 'distance' ? 'flex' : 'none';
-  document.getElementById('timeRow').style.display = calcBy === 'time' ? 'flex' : 'none';
-
-  var burnRate = parseFloat(document.getElementById('burnRate').value) || 0; // kg/h
-  var taxiFuel = parseFloat(document.getElementById('taxiFuel').value) || 0;
-  var reserveMin = parseFloat(document.getElementById('reserveMin').value) || 0;
-  var tripFactor = parseFloat(document.getElementById('tripFactor').value) || 1;
-
-  var flightHours;
-  if(calcBy === 'distance'){
-    var distance = parseFloat(document.getElementById('distance').value) || 0;
-    var cruiseSpeed = parseFloat(document.getElementById('cruiseSpeed').value) || 1;
-    flightHours = distance / cruiseSpeed;
-  } else {
-    flightHours = parseFloat(document.getElementById('flightHours').value) || 0;
+  var calcBy=document.getElementById('calcBy').value;
+  document.getElementById('distRow').style.display=calcBy==='distance'?'flex':'none';
+  document.getElementById('timeRow').style.display=calcBy==='time'?'flex':'none';
+  var raw=function(id){return String(document.getElementById(id).value).trim();};
+  var burn=Number(raw('burnRate')), taxi=Number(raw('taxiFuel')), reserve=Number(raw('reserveMin'));
+  var factor=Number(raw('tripFactor')), speed=Number(raw('cruiseSpeed'));
+  var errs=[];
+  if(raw('burnRate')===''||!isFinite(burn)||burn<=0) errs.push('巡航耗油率须为正数（kg/h）');
+  if(raw('taxiFuel')===''||!isFinite(taxi)||taxi<0) errs.push('滑行油量须为非负数（0 kg 合法）');
+  if(raw('reserveMin')===''||!isFinite(reserve)||reserve<0) errs.push('备份油时间须为非负数（0 分钟合法）');
+  if(raw('tripFactor')===''||!isFinite(factor)||factor<0.9||factor>1.2) errs.push('航段油系数须在 0.9–1.2');
+  var distance=0, flightHours=0;
+  if(calcBy==='distance'){
+    distance=Number(raw('distance'));
+    if(raw('distance')===''||!isFinite(distance)||distance<=0) errs.push('飞行距离须为正数');
+    if(raw('cruiseSpeed')===''||!isFinite(speed)||speed<=0) errs.push('按距离计算时巡航速度须为正数');
+  }else{
+    flightHours=Number(raw('flightHours'));
+    if(raw('flightHours')===''||!isFinite(flightHours)||flightHours<0) errs.push('飞行时间须为非负数（0 h 合法）');
+    if(raw('cruiseSpeed')===''||!isFinite(speed)||speed<=0) errs.push('按时间模式估算距离时，巡航速度须为正数；也可把距离估算视为不适用');
   }
+  if(errs.length){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请先修正：'+errs.join('；')+'。</p>');return;}
+  if(calcBy==='distance') flightHours=distance/speed;
 
-  // 航段油
-  var tripFuel = burnRate * flightHours * tripFactor;
-  // 备份油
-  var reserveFuel = burnRate * (reserveMin / 60);
-  // 总油量
-  var totalFuel = taxiFuel + tripFuel + reserveFuel;
+  var tripFuel=burn*flightHours*factor;
+  var reserveFuel=burn*(reserve/60);
+  var totalFuel=taxi+tripFuel+reserveFuel;
+  var distanceKm=flightHours*speed;
+  var fuelTon=totalFuel/1000;
+  var fuelLiter=totalFuel/0.8;
+  var fmt=function(n,d){return ToolBox.formatNumber(n,d!=null?d:2);};
 
-  // 换算
-  var fuelTon = totalFuel / 1000;
-  // 航空煤油密度约 0.8 kg/L
-  var fuelLiter = totalFuel / 0.8;
-  // 百公里油耗（人均参考）
-  var distanceKm = flightHours * (parseFloat(document.getElementById('cruiseSpeed').value) || 1);
-
-  var fmt = function(n, d){ return ToolBox.formatNumber(n, d != null ? d : 2); };
-
-  var html = `
+  var html=`
     <div class="data-grid">
-      <div class="data-card">
-        <div class="num">${fmt(flightHours, 2)}</div>
-        <div class="label">飞行时间 (h)</div>
-      </div>
-      <div class="data-card">
-        <div class="num">${fmt(tripFuel, 0)}</div>
-        <div class="label">航段油 (kg)</div>
-      </div>
-      <div class="data-card">
-        <div class="num">${fmt(reserveFuel, 0)}</div>
-        <div class="label">备份油 (kg)</div>
-      </div>
-      <div class="data-card">
-        <div class="num" style="color:var(--primary);">${fmt(totalFuel, 0)}</div>
-        <div class="label">总加油量 (kg)</div>
-      </div>
+      <div class="data-card"><div class="num">${fmt(flightHours,2)}</div><div class="label">飞行时间 (h)</div></div>
+      <div class="data-card"><div class="num">${fmt(tripFuel,0)}</div><div class="label">航段油 (kg)</div></div>
+      <div class="data-card"><div class="num">${fmt(reserveFuel,0)}</div><div class="label">备份油 (kg)</div></div>
+      <div class="data-card"><div class="num" style="color:var(--primary);">${fmt(totalFuel,0)}</div><div class="label">轮挡总油量估算 (kg)</div></div>
     </div>
     <div style="margin-top:16px;">
-      <p><strong>飞行时间：</strong>${fmt(flightHours, 2)} 小时（约 ${fmt(distanceKm, 0)} km）</p>
-      <p><strong>航段油：</strong>${fmt(tripFuel, 0)} kg（耗油率 ${fmt(burnRate, 0)} kg/h × ${fmt(flightHours, 2)} h）</p>
-      <p><strong>滑行油：</strong>${fmt(taxiFuel, 0)} kg</p>
-      <p><strong>备份油：</strong>${fmt(reserveFuel, 0)} kg（${fmt(reserveMin, 0)} 分钟备份）</p>
-      <p><strong>总加油量：</strong><span style="color:var(--primary);font-weight:700;">${fmt(totalFuel, 0)} kg</span>（约 ${fmt(fuelTon, 2)} 吨 / ${fmt(fuelLiter, 0)} 升）</p>
-      <p><strong>百公里油耗：</strong>${fmt(tripFuel / (distanceKm / 100 || 1), 0)} kg/100km</p>
-    </div>
-  `;
-  const __g0=html;ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
+      <p><strong>飞行时间：</strong>${fmt(flightHours,2)} 小时（按巡航速度 ${fmt(speed,0)} km/h 估算距离约 ${fmt(distanceKm,0)} km）</p>
+      <p><strong>航段油：</strong>${fmt(tripFuel,0)} kg（耗油率 ${fmt(burn,0)} kg/h × ${fmt(flightHours,2)} h × 航段系数 ${fmt(factor,2)}）</p>
+      <p><strong>滑行油：</strong>${fmt(taxi,0)} kg${taxi===0?'（按 0 kg 计）':''}</p>
+      <p><strong>备份油：</strong>${fmt(reserveFuel,0)} kg（${fmt(reserve,0)} 分钟备份）</p>
+      <p><strong>估算总加油量：</strong><span style="color:var(--primary);font-weight:700;">${fmt(totalFuel,0)} kg</span>（约 ${fmt(fuelTon,2)} 吨 / ${fmt(fuelLiter,0)} 升，按 0.8 kg/L）</p>
+      <p><strong>百公里油耗：</strong>${distanceKm>0?fmt(tripFuel/(distanceKm/100),0)+' kg/100km':'不适用（距离为 0）'}</p>
+      <p style="color:var(--text-muted);font-size:13px;">固定耗油率模型仅作量级估算，未计入载重、风、巡航高度、温度、APU/复飞等；不得作为实际放行油量或飞行计划依据。</p>
+    </div>`;
+  ToolBox.setResult('result',html);
 }
 
 function copyResult(){

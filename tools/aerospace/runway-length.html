@@ -140,7 +140,7 @@
 
     <div class="input-row">
       <div>
-        <label for="headwind">顶风分量 (m/s)</label>
+        <label for="headwind">风分量 (m/s，顶风为正、顺风为负)</label>
         <input type="number" id="headwind" value="3" step="0.5" oninput="calc()" placeholder="如 3">
       </div>
       <div>
@@ -183,8 +183,8 @@
     </div>
     <div class="card formula-box">
   <h3>📐 计算公式</h3>
-  <div class="formula-eq">ISA 温度 = 15 − 0.0065 × 海拔(m)；修正长 = 基准长 × 重量系数 × (1 + 海拔/300 × 0.07) × (1 + max(0, ΔT) × 0.01) × (1 + 坡度 × 0.10) × (1 − 顶风/5 × 0.07)；建议长 = 修正长 × 1.15</div>
-  <p class="formula-desc">海拔每高 300m 需加长 7%、高于 ISA 每 1℃ 加长 1%、上坡每 1% 加长 10%、顶风每 5m/s 缩短 7%（最多 30%）；再叠加 15% 安全余量。</p>
+  <div class="formula-eq">ISA 温度 = 15 − 0.0065 × 海拔(m)；修正长 = 基准长 × 重量系数 × (1 + 海拔/300 × 0.07) × (1 + max(0, ΔT) × 0.01) × (1 + 坡度 × 0.10) × (1 − 顶风/5 × 0.07)；示意长度 = 修正长 × 1.15（仅教学余量）</div>
+  <p class="formula-desc">海拔每高 300m 需加长 7%、高于 ISA 每 1℃ 加长 1%、上坡每 1% 加长 10%、顶风每 5 m/s 缩短约 7%、顺风每 5 m/s 延长约 7%（两侧均限幅 30%）；另叠加固定 15% 教学余量（不构成运行建议）。</p>
 </div>
 <div class="tip-box tip-warn">本工具使用经验修正系数，仅用于教学估算。实际飞行计划须使用机型飞行手册（AFM）性能图表。</div>
   </div>
@@ -325,7 +325,7 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function calc(){
-    var __ig=__tbInputGuard(['baseLength', 'elevation', 'temperature', 'slope', 'headwind'],["机型基准跑道长度 (m)", "机场海拔 (m)", "机场气温 (°C)", "跑道有效坡度 (%)", "顶风分量 (m/s)"]);if(__ig){const __g0=__ig;ToolBox.setResult("result",(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
+    var __ig=__tbInputGuard(['baseLength', 'elevation', 'temperature', 'slope', 'headwind'],["机型基准跑道长度 (m)", "机场海拔 (m)", "机场气温 (°C)", "跑道有效坡度 (%)", "风分量 (m/s，顶风为正、顺风为负)"]);if(__ig){const __g0=__ig;ToolBox.setResult("result",(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
 var baseLen = parseFloat(document.getElementById('baseLength').value) || 0;
   var elevation = parseFloat(document.getElementById('elevation').value) || 0;
   var temperature = parseFloat(document.getElementById('temperature').value) || 0;
@@ -347,9 +347,9 @@ var baseLen = parseFloat(document.getElementById('baseLength').value) || 0;
   var tempFactor = 1 + Math.max(0, tempDelta) * 0.01;
   // 坡度修正：每 1% 增加 10%（上坡不利）
   var slopeFactor = 1 + slope * 0.10;
-  // 顶风修正：每 5 m/s 减少 7%
-  var windFactor = 1 - Math.max(0, headwind) / 5 * 0.07;
-  windFactor = Math.max(0.7, windFactor); // 最多减 30%
+  // 风修正：顶风为正缩短、顺风为负延长；每 5 m/s 约 7%，两侧均限幅 30%
+  var windFactor = 1 - headwind / 5 * 0.07;
+  windFactor = Math.min(1.3, Math.max(0.7, windFactor));
 
   // 综合修正
   var correctedLength = baseLen * weightFactor * elevFactor * tempFactor * slopeFactor * windFactor;
@@ -357,7 +357,7 @@ var baseLen = parseFloat(document.getElementById('baseLength').value) || 0;
   var fmt = function(n, d){ return ToolBox.formatNumber(n, d != null ? d : 2); };
 
   // 安全余量建议（再加 15%）
-  var recommended = correctedLength * 1.15;
+  var recommended = correctedLength * 1.15; // 仅固定教学余量，不是运行建议
 
   var html = `
     <div class="data-grid">
@@ -371,7 +371,7 @@ var baseLen = parseFloat(document.getElementById('baseLength').value) || 0;
       </div>
       <div class="data-card">
         <div class="num" style="color:var(--primary);">${fmt(recommended, 0)}</div>
-        <div class="label">建议长度 (m)</div>
+        <div class="label">含固定 15% 余量的示意长度 (m)</div>
       </div>
       <div class="data-card">
         <div class="num">${fmt(isaTemp, 1)}°C</div>
@@ -391,7 +391,7 @@ var baseLen = parseFloat(document.getElementById('baseLength').value) || 0;
     </table>
     <div style="margin-top:16px;">
       <p><strong>修正后所需跑道长度：</strong><span style="color:var(--primary);font-weight:700;">${fmt(correctedLength, 0)} m</span></p>
-      <p><strong>含 15% 安全余量建议：</strong>${fmt(recommended, 0)} m</p>
+      <p><strong>含固定 15% 教学余量的示意长度（不构成运行建议）：</strong>${fmt(recommended, 0)} m</p>
       <p><strong>较基准长度变化：</strong>${fmt((correctedLength / baseLen - 1) * 100, 1)}%</p>
     </div>
   `;
@@ -446,7 +446,7 @@ calc();
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p data-zh="根据机场海拔、气温与跑道坡度对基准起飞长度进行修正，计算实际所需跑道长度，用于飞行性能评估。按机型基准跑道长度，叠加海拔、温度、坡度、顶风等修正，得实际所需长度。">根据机场海拔、气温与跑道坡度对基准起飞长度进行修正，计算实际所需跑道长度，用于飞行性能评估。按机型基准跑道长度，叠加海拔、温度、坡度、顶风等修正，得实际所需长度。</p>
+    <p data-zh="根据机场海拔、气温与跑道坡度对基准起飞长度进行修正，计算实际所需跑道长度，用于飞行性能评估。按机型基准跑道长度，叠加海拔、温度、坡度、风分量等修正，得教学估算长度，不替代经批准的运行性能计算。">根据机场海拔、气温与跑道坡度对基准起飞长度进行修正，计算实际所需跑道长度，用于飞行性能评估。按机型基准跑道长度，叠加海拔、温度、坡度、风分量等修正，得教学估算长度，不替代经批准的运行性能计算。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
       <li>采用标准科学计算公式</li>

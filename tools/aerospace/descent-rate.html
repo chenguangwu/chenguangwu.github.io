@@ -105,12 +105,12 @@
 
   <div class="card">
     <h2>Sink = V·sin γ</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="下降率 = 真空速 × sin(航迹角)。">Compute the rate of descent from vertical speed and configuration.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="下降率 = −真空速 × sin(航迹角)，航迹角向下为负；输出以向下为正。">Compute the rate of descent from vertical speed and configuration.</p>
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">下降性能：航迹角 γ 先由度 ×π÷180 化弧度；下降率（沉速）= 真空速 V × sin γ、水平速度 = V × cos γ、下降梯度 = tan γ × 100%，输出下降率另 ×60 化 m/min。校验：无强校验，非数输入按 0 兜底。判据：无固定分级，γ 越大沉速越大、水平速度越小，四卡按三角函数联动。</div>
-      <p class="formula-desc">下降率 = 真空速 × sin(航迹角)。</p>
+      <div class="formula-eq">下降性能：航迹角 γ 先由度 ×π÷180 化弧度；下降率（向下为正）= −真空速 V × sin γ（垂直速度向上为正 = V sin γ）、水平速度 = V × cos γ、下降梯度 = tan γ × 100%，输出下降率另 ×60 化 m/min；爬升时下降率为负。校验：无强校验，非数输入按 0 兜底。判据：无固定分级，γ 越大沉速越大、水平速度越小，四卡按三角函数联动。</div>
+      <p class="formula-desc">下降率 = −真空速 × sin(航迹角)，航迹角向下为负；输出以向下为正。</p>
     </div>
 
 
@@ -212,15 +212,21 @@ function __svReq(id,label,minN){
 }
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            var __bad=__svReq('g','航迹角 γ (°)') || __svReq('v','真空速 V (m/s)');
-            if(__bad){ToolBox.setResult('result',__bad);return;}
-            const v=num('v'),gamma=num('g')*Math.PI/180;
-            const sink=v*Math.sin(gamma);
+            var rawG=String(document.getElementById('g').value).trim(),rawV=String(document.getElementById('v').value).trim();
+            var gammaDeg=Number(rawG),v=Number(rawV);
+            if(rawG===''||rawV===''||!isFinite(gammaDeg)||!isFinite(v)||v<=0||gammaDeg<-90||gammaDeg>90){
+                ToolBox.setResult('result','<p style="color:var(--danger)">请填写真空速（正数）与航迹角（−90° 至 90°，向下为负）后再计算。</p>');
+                var c0=document.getElementById('drChart'),t0=document.getElementById('drTable');if(c0)c0.innerHTML='';if(t0)t0.innerHTML='';return;
+            }
+            const gamma=gammaDeg*Math.PI/180;
+            const sink=v*Math.sin(gamma); // 向上为正的垂直速度
+            const descent=-sink; // 向下为正的下降率
             const __g1=dataGrid([
-                [(sink*60).toFixed(1),'下降率 (m/min)'],
-                [sink.toFixed(2),'下降率 (m/s)'],
+                [(descent*60).toFixed(1),'下降率 (m/min，向下为正)'],
+                [descent.toFixed(2),'下降率 (m/s，向下为正)'],
+                [(sink).toFixed(2),'垂直速度 (m/s，向上为正)'],
                 [(v*Math.cos(gamma)).toFixed(2), '水平速度 (m/s)'],
-                [(Math.tan(gamma)*100).toFixed(3), '下降梯度 (%)']
+                [(-Math.tan(gamma)*100).toFixed(3), '下降梯度 (% ，向下为正)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('v').value = '70';
@@ -296,20 +302,24 @@ function __descent_rateNum(id){var e=document.getElementById(id);var v=e?parseFl
 function __descent_rateExtras(){
     function __descent_rateRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var v=num('v'),gamma=num('g')*Math.PI/180;
+    var rawG=String(document.getElementById('g').value).trim(),rawV=String(document.getElementById('v').value).trim();
+    var gammaDeg=Number(rawG),v=Number(rawV);
+    if(rawG===''||rawV===''||!isFinite(gammaDeg)||!isFinite(v)||v<=0||gammaDeg<-90||gammaDeg>90) return;
+    var gamma=gammaDeg*Math.PI/180;
     var sink=v*Math.sin(gamma);
-    if (!isFinite(__descent_rateNum('v')) || !isFinite(__descent_rateNum('g'))) return;
+    var descent=-sink;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#descent_rateTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['下降率 (m/min)', (sink*60).toFixed(1)],
-            ['下降率 (m/s)', sink.toFixed(2)],
+            ['下降率 (m/min，向下为正)', (descent*60).toFixed(1)],
+            ['下降率 (m/s，向下为正)', descent.toFixed(2)],
+            ['垂直速度 (m/s，向上为正)', sink.toFixed(2)],
             ['水平速度 (m/s)', (v*Math.cos(gamma)).toFixed(2)],
-            ['下降梯度 (%)', (Math.tan(gamma)*100).toFixed(3)],
+            ['下降梯度 (% ，向下为正)', (-Math.tan(gamma)*100).toFixed(3)],
         ]
     });
-    TBKit.history.record({v:__descent_rateRaw('v'), g:__descent_rateRaw('g'), sink:sink});
+    TBKit.history.record({v:__descent_rateRaw('v'), g:__descent_rateRaw('g'), descent:descent});
     function __descent_rateRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#descent_rateHist',function(rec){ __descent_rateRestore(rec); calcTool(); });
     TBKit.util.diffBox('#descent_rateDiff',['sink']);
@@ -339,10 +349,10 @@ function __drSweep(){
   var labels=[],d1=[],d2=[],rows=[];
   var angs=[-10,-8,-6,-4,-2,0,2,4,6,8,10];
   for(var i=0;i<angs.length;i++){
-    var d=angs[i], rad=d*Math.PI/180, sink=v*Math.sin(rad), hor=v*Math.cos(rad);
+    var d=angs[i], rad=d*Math.PI/180, sink=v*Math.sin(rad), descent=-sink, hor=v*Math.cos(rad);
     labels.push(String(d));
-    d1.push(Math.round(sink*1000)/1000); d2.push(Math.round(hor*100)/100);
-    rows.push([String(d), (Math.round(sink*60*10)/10).toFixed(1), (Math.round(hor*100)/100).toFixed(2)]);
+    d1.push(Math.round(descent*1000)/1000); d2.push(Math.round(hor*100)/100);
+    rows.push([String(d), (Math.round(descent*60*10)/10).toFixed(1), (Math.round(hor*100)/100).toFixed(2)]);
   }
   return {labels:labels,d1:d1,d2:d2,rows:rows};
 }
@@ -350,7 +360,7 @@ function __drChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__drSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#drChart',{title:en?'Descent Rate vs Flight Path Angle (sink = v·sin γ)':'下降率随航迹角变化 (sink = v·sin γ)',labels:s.labels,series:[{name:en?'Sink rate (m/s)':'下降率 (m/s)',data:s.d1},{name:en?'Horizontal speed (m/s)':'水平速度 (m/s)',data:s.d2}]});
+  TBKit.chart.line('#drChart',{title:en?'Descent Rate vs Flight Path Angle (descent = −v·sin γ)':'下降率随航迹角变化 (descent = −v·sin γ)',labels:s.labels,series:[{name:en?'Descent rate (m/s, positive down)':'下降率 (m/s)',data:s.d1},{name:en?'Horizontal speed (m/s)':'水平速度 (m/s)',data:s.d2}]});
 }
 function __drTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;

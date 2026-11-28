@@ -108,9 +108,9 @@
     
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">R = V·Isp·(L/D)·ln(W_i/W_f)　(Isp = 6000 s，等效比冲；由 TSFC 倒数换算，非发动机实物比冲)</div>
+      <div class="formula-eq">R = V·(L/D)·3600/(g·TSFC)·ln(W_i/W_f)　g=9.80665 m/s²，TSFC 单位 kg/(N·h)</div>
     </div>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="布雷盖航程公式（Isp 取 6000 s 等效比冲，由 TSFC 倒数换算；仅用于量级估算）。">Compute aircraft range with the Breguet range equation from L/D, Isp and fuel fraction.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="布雷盖航程公式（恒定巡航速度、恒定升阻比、燃油消耗使重量连续下降的理想化估算；TSFC 按 kg/(N·h) 输入，结果仅作量级参考）。">Estimate range with the Breguet equation from L/D, cruise speed, TSFC and fuel fraction.</p>
 
     <div class="input-row">
       <div>
@@ -130,6 +130,10 @@
       <div>
         <label for="wf">着陆重量 (N)</label>
         <input type="number" id="wf" value="8000" step="500" placeholder="如 8000">
+      </div>
+      <div>
+        <label for="tsfc">单位耗油率 TSFC (kg/(N·h))</label>
+        <input type="number" id="tsfc" value="0.06" step="0.005" placeholder="e.g. 0.06">
       </div>
     </div>
 
@@ -157,7 +161,7 @@
         <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
       </tr></thead>
       <tbody>
-        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="布雷盖航程方程">Breguet range equation</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="R = (v/c)·(L/D)·ln(W₀/W₁)（喷气式）">R = (v/c)·(L/D)·ln(W₀/W₁), jets</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="Louis Breguet 1920s；Anderson《飞机性能与设计》">Louis Breguet 1920s; Anderson, Aircraft Performance and Design</span></td></tr>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="布雷盖航程方程">Breguet range equation</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="R = (V/c)·(L/D)·ln(W₀/W₁)（喷气式，c 为单位耗油率）">R = (v/c)·(L/D)·ln(W₀/W₁), jets</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="Louis Breguet 1920s；Anderson《飞机性能与设计》">Louis Breguet 1920s; Anderson, Aircraft Performance and Design</span></td></tr>
         <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="巡航参数">Cruise parameters</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="航程正比于 (L/D)/TSFC">Range proportional to (L/D)/TSFC</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="航空发动机性能惯例">Engine performance convention</span></td></tr>
         <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="适用条件">Assumptions</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="等速等升阻比巡航近似">Constant speed and L/D cruise</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="Breguet 方程经典假设">Classical Breguet assumptions</span></td></tr>
       </tbody>
@@ -168,7 +172,7 @@
 <div class="tool-notes">
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
-        <li>航程随升阻比对数增长。</li>
+        <li>在固定航程方程假设下，航程随 L/D 与 ln(Wi/Wf) 增长，随 TSFC 增大而下降。</li>
         <li>喷气式用燃油消耗率形式。</li>
       </ul>
     </div>
@@ -268,12 +272,24 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['v', 'ld', 'wi', 'wf'],["速度 V (m/s)", "升阻比 L/D", "起飞重量 (N)", "着陆重量 (N)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const v=num('v'),ld=num('ld'),wi=num('wi'),wf=num('wf');const ISP=6000;
-            const R=v*ISP*ld*Math.log(wi/wf);
+            var rv=String(document.getElementById('v').value).trim(),rl=String(document.getElementById('ld').value).trim(),ri=String(document.getElementById('wi').value).trim(),rf=String(document.getElementById('wf').value).trim(),rt=String(document.getElementById('tsfc').value).trim();
+            var v=Number(rv),ld=Number(rl),wi=Number(ri),wf=Number(rf),tsfc=Number(rt);
+            var errs=[];
+            if(rv===''||!isFinite(v)||v<=0) errs.push('巡航速度 V 须为正数');
+            if(rl===''||!isFinite(ld)||ld<=0) errs.push('升阻比 L/D 须为正数');
+            if(ri===''||!isFinite(wi)||wi<=0) errs.push('起飞重量须为正数');
+            if(rf===''||!isFinite(wf)||wf<=0) errs.push('着陆重量须为正数');
+            if(!errs.length && wi<=wf) errs.push('起飞重量必须大于着陆重量');
+            if(rt===''||!isFinite(tsfc)||tsfc<=0) errs.push('TSFC 须为正数（kg/(N·h)）');
+            if(errs.length){ToolBox.setResult('result','<p style="color:var(--danger)">请先修正：'+errs.join('；')+'。</p>');return;}
+            const g=9.80665;
+            const R=v*ld*3600/(g*tsfc)*Math.log(wi/wf);
+            const fuelFrac=(wi-wf)/wi*100;
             const __g2=dataGrid([
-                [(R/1000).toFixed(1),'航程 (km)'],
-                [(R/1852).toFixed(1),'航程 (n mile)']
+                [(R/1000).toFixed(1),'航程 R (km，模型估算)'],
+                [(R/1852).toFixed(1),'航程 (n mile)'],
+                [((R/1000)/fuelFrac).toFixed(2),'每 1% 起飞重量燃油的航程 (km)'],
+                [fuelFrac.toFixed(2),'燃油重量分数 (Wi−Wf)/Wi (%)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('v').value = '120';
@@ -351,18 +367,21 @@ function __breguet_rangeNum(id){var e=document.getElementById(id);var v=e?parseF
 function __breguet_rangeExtras(){
     function __breguet_rangeRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var v=num('v'),ld=num('ld'),wi=num('wi'),wf=num('wf');var ISP=6000;
-    var R=v*ISP*ld*Math.log(wi/wf);
-    if (!isFinite(__breguet_rangeNum('v')) || !isFinite(__breguet_rangeNum('ld')) || !isFinite(__breguet_rangeNum('wi')) || !isFinite(__breguet_rangeNum('wf'))) return;
+    var rv=String(document.getElementById('v').value).trim(),rl=String(document.getElementById('ld').value).trim(),ri=String(document.getElementById('wi').value).trim(),rf=String(document.getElementById('wf').value).trim(),rt=String(document.getElementById('tsfc').value).trim();
+    var v=Number(rv),ld=Number(rl),wi=Number(ri),wf=Number(rf),tsfc=Number(rt);
+    if(rv===''||rl===''||ri===''||rf===''||rt===''||!isFinite(v)||!isFinite(ld)||!isFinite(wi)||!isFinite(wf)||!isFinite(tsfc)||v<=0||ld<=0||wi<=0||wf<=0||wi<=wf||tsfc<=0){var t0=document.getElementById('breguet_rangeTable');if(t0)t0.innerHTML='';return;}
+    var R=v*ld*3600/(9.80665*tsfc)*Math.log(wi/wf);
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#breguet_rangeTable',{
         head: en?['Item','Value']:['项目',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Value":"数值")],
         rows: [
-            ['航程 (km)', (R/1000).toFixed(1)],
+            ['航程 R (km，模型估算)', (R/1000).toFixed(1)],
             ['航程 (n mile)', (R/1852).toFixed(1)],
+            ['燃油重量分数 (%)', ((wi-wf)/wi*100).toFixed(2)],
+            ['每 1% 起飞重量燃油的航程 (km)', ((R/1000)/((wi-wf)/wi*100)).toFixed(2)],
         ]
     });
-    TBKit.history.record({v:__breguet_rangeRaw('v'), ld:__breguet_rangeRaw('ld'), wi:__breguet_rangeRaw('wi'), wf:__breguet_rangeRaw('wf'), R:R});
+    TBKit.history.record({v:__breguet_rangeRaw('v'), ld:__breguet_rangeRaw('ld'), wi:__breguet_rangeRaw('wi'), wf:__breguet_rangeRaw('wf'), tsfc:__breguet_rangeRaw('tsfc'), R:R});
     function __breguet_rangeRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#breguet_rangeHist',function(rec){ __breguet_rangeRestore(rec); calcTool(); });
     TBKit.util.diffBox('#breguet_rangeDiff',['R']);
@@ -374,9 +393,9 @@ function __breguet_rangeExport(){
 function __breguet_rangePresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#breguet_rangePresets',[
-        {label:'默认',labelEn:'Default',values:{v:'120', ld:'12', wi:'12000', wf:'8000'}},
-        {label:'示例 2×',labelEn:'Example 2×',values:{v:'240', ld:'24', wi:'24000', wf:'16000'}},
-        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{v:'60', ld:'6', wi:'6000', wf:'4000'}},
+        {label:'默认',labelEn:'Default',values:{v:'120', ld:'12', wi:'12000', wf:'8000', tsfc:'0.06'}},
+        {label:'示例 2×',labelEn:'Example 2×',values:{v:'240', ld:'24', wi:'24000', wf:'16000', tsfc:'0.06'}},
+        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{v:'60', ld:'6', wi:'6000', wf:'4000', tsfc:'0.06'}},
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
@@ -387,17 +406,17 @@ else document.addEventListener('DOMContentLoaded', __breguet_rangeBoot);
 </script>
 <script>
 function __brSweep(){
-  var v=num('v'), ld=num('ld'), wi=num('wi'), wf=num('wf'); var ISP=6000;
-  if(!isFinite(v)||!isFinite(ld)||!isFinite(wi)||!isFinite(wf)||wi<=0||wf<=0)return null;
+  var rv=String(document.getElementById('v').value).trim(),rl=String(document.getElementById('ld').value).trim(),ri=String(document.getElementById('wi').value).trim(),rt=String(document.getElementById('tsfc').value).trim();
+  var v=Number(rv), ld=Number(rl), wi=Number(ri), tsfc=Number(rt);
+  if(rv===''||rl===''||ri===''||rt===''||!isFinite(v)||!isFinite(ld)||!isFinite(wi)||!isFinite(tsfc)||v<=0||ld<=0||wi<=0||tsfc<=0)return null;
   var labels=[],data=[],rows=[];
-  var mults=[0.3,0.5,0.7,0.85,0.95,1.05,1.15];
-  for(var i=0;i<mults.length;i++){
-    var ratio=mults[i], f=wf*(1/ratio);
-    if(!(f>0)||!(wi>f))continue;
-    var R=v*ISP*ld*Math.log(wi/f);
-    labels.push((Math.round(ratio*1000)/1000).toFixed(3));
+  var fracs=[0.3,0.45,0.6,0.75,0.9,0.97];
+  for(var i=0;i<fracs.length;i++){
+    var endFrac=fracs[i], f=wi*endFrac;
+    var R=v*ld*3600/(9.80665*tsfc)*Math.log(wi/f);
+    labels.push(endFrac.toFixed(2));
     data.push(Math.round(R/100)/100);
-    rows.push([(Math.round(ratio*1000)/1000).toFixed(3), (Math.round(R/100)/100).toFixed(2)]);
+    rows.push([endFrac.toFixed(2), (Math.round(R/100)/100).toFixed(1), (Math.round((1-endFrac)*1000)/10).toFixed(1)]);
   }
   return {labels:labels,data:data,rows:rows};
 }
@@ -405,13 +424,13 @@ function __brChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__brSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#brChart',{title:en?'Breguet Range vs Fuel Fraction (R = V·L/D/g · ln(Wi/Wf))':'布雷盖航程随余油比变化 (R = V·L/D/g · ln(Wi/Wf))',labels:s.labels,series:[{name:en?'Range (km)':'航程 (km)',data:s.data}]});
+  TBKit.chart.line('#brChart',{title:en?'Breguet Range vs Final Weight Fraction (R = V·L/D·3600/(g·TSFC)·ln(Wi/Wf))':'布雷盖航程随余油比变化 (R = V·L/D·3600/(g·TSFC)·ln(Wi/Wf))',labels:s.labels,series:[{name:en?'Range (km)':'航程 (km)',data:s.data}]});
 }
 function __brTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
   var s=__brSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.matrix.table('#brTable',{head:en?['Wf/We ratio','Range (km)']:['剩重比 Wf/We','航程 (km)'],rows:s.rows});
+  TBKit.matrix.table('#brTable',{head:en?['Final weight fraction Wf/Wi','Range (km)','Fuel weight fraction (%)']:['末重比 Wf/Wi','航程 (km)','燃油重量分数 (%)'],rows:s.rows});
 }
 
 function __brShow(which){

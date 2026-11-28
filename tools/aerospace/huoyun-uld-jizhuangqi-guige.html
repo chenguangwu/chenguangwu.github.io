@@ -122,6 +122,8 @@
       <div><label for="v1">货物重量 (kg)</label><input type="number" id="v1" value="5000" step="any" oninput="calc()" enterkeyhint="done" aria-label="货物重量 (kg)" placeholder="如 5000"></div>
       <div><label for="v2">可用容积 (m³)</label><input type="number" id="v2" value="11.5" step="any" oninput="calc()" enterkeyhint="done" aria-label="可用容积 (m³)" placeholder="如 11.5"></div>
       <div><label for="v3">货物体积 (m³)</label><input type="number" id="v3" value="8" step="any" oninput="calc()" enterkeyhint="done" aria-label="货物体积 (m³)" placeholder="如 8"></div>
+      <div><label for="v4">集装器自重 (kg)</label><input type="number" id="v4" value="80" step="any" oninput="calc()" enterkeyhint="done" aria-label="集装器自重 (kg)" placeholder="如 80"></div>
+      <div><label for="v5">其他固定装载重量 (kg，如网套/垫板)</label><input type="number" id="v5" value="0" step="any" oninput="calc()" enterkeyhint="done" aria-label="其他固定装载重量 (kg)" placeholder="如 0"></div>
     </div>
     <div class="toolbar">
       <div id="huoyun_uld_jizhuangqi_guigePresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__huoyun_uld_jizhuangqi_guigeExport()">导出明细 CSV</button>
@@ -192,27 +194,37 @@ function readInputs(){
   return {a:isNaN(a)?0:a,b:isNaN(b)?0:b,valid:!isNaN(a)&&!isNaN(b)};
 }
 function calc(){
-  var Wmax=parseFloat(document.getElementById('v0').value)||0;
-  var W=parseFloat(document.getElementById('v1').value)||0;
-  var Vmax=parseFloat(document.getElementById('v2').value)||0;
-  var V=parseFloat(document.getElementById('v3').value)||0;
+  var raw=function(id){return String(document.getElementById(id).value).trim();};
+  var Wmax=Number(raw('v0')), W=Number(raw('v1')), Vmax=Number(raw('v2')), V=Number(raw('v3'));
+  var tare=Number(raw('v4')), other=Number(raw('v5'));
   var box=document.getElementById('res');
   if(!box)return;
-  if(!(Wmax>0&&Vmax>0)){box.innerHTML='<div class="info-box">请填写有效的最大毛重与可用容积。</div>';return;}
-  var wRate=W/Wmax*100;
+  var errs=[];
+  if(raw('v0')===''||!isFinite(Wmax)||Wmax<=0) errs.push('最大毛重须为正数');
+  if(raw('v1')===''||!isFinite(W)||W<0) errs.push('货物重量须为非负数（0 kg 合法）');
+  if(raw('v2')===''||!isFinite(Vmax)||Vmax<=0) errs.push('可用容积须为正数');
+  if(raw('v3')===''||!isFinite(V)||V<0) errs.push('货物体积须为非负数（0 m³ 合法）');
+  if(raw('v4')===''||!isFinite(tare)||tare<0) errs.push('集装器自重须为非负数（0 kg 合法，但须显式填写）');
+  if(raw('v5')===''||!isFinite(other)||other<0) errs.push('其他固定装载重量须为非负数（0 kg 合法）');
+  if(errs.length){box.innerHTML='<div class="info-box" style="color:var(--danger)">请先修正：<br>• '+errs.join('<br>• ')+'</div>';return;}
+  var gross=W+tare+other;
+  var wRate=gross/Wmax*100;
   var vRate=V/Vmax*100;
-  var wLeft=Wmax-W,vLeft=Vmax-V;
+  var wLeft=Wmax-gross,vLeft=Vmax-V;
+  var over= gross>Wmax || V>Vmax;
+  var status= over?'⚠️ 按已输入重量/体积初步超限':(gross<=0?'空载（无货物且自重为 0）':'✅ 按已输入重量/体积初步未见超限');
   var items=[
-    [wRate.toFixed(1)+'%','重量装载率'],
+    [gross.toFixed(0)+' kg','合计毛重（货物+自重+其他）'],
+    [wRate.toFixed(1)+'%','重量装载率（合计毛重/最大毛重）'],
     [vRate.toFixed(1)+'%','体积装载率'],
-    [(wLeft>=0?wLeft.toFixed(0):'超'+(-wLeft).toFixed(0))+' kg','剩余载重'],
+    [(wLeft>=0?wLeft.toFixed(0):'超'+(-wLeft).toFixed(0))+' kg','剩余净载'],
     [(vLeft>=0?vLeft.toFixed(2):'超'+(-vLeft).toFixed(2))+' m³','剩余容积'],
-    [(W>Wmax||V>Vmax)?'⚠️ 超限':'✅ 正常','装载状态']
+    [status,'初步装载状态']
   ];
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
-  html+='💡 重量装载率 = 货物重量 ÷ 最大毛重；体积装载率 = 货物体积 ÷ 可用容积；任一超限需分板或减载。';
-  const __g2=html;box.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  if(typeof saveHistory==='function'){try{saveHistory(Wmax,W,Vmax,V);}catch(e){}}
+  html+='💡 合计毛重 = 货物重量 + 集装器自重 + 其他固定装载重量；重量装载率按合计毛重计算。该状态只反映已输入的重量与体积，不覆盖尺寸、形状、重心、地板承载、系留、机型/舱位适配等限制，不是适航或配载批准结论。';
+  box.innerHTML=html;
+  if(typeof saveHistory==='function'){try{saveHistory(Wmax,W,Vmax,V,tare,other);}catch(e){}}
 }
 
 function copyRes(){
@@ -221,7 +233,7 @@ function copyRes(){
   ToolBox.copyText(text);
 }
 function resetAll(){
-  var ids=['v0','v1','v2','v3'],defs=['6800','5000','11.5','8'];
+  var ids=['v0','v1','v2','v3','v4','v5'],defs=['6800','5000','11.5','8','80','0'];
   ids.forEach(function(id,i){var el=document.getElementById(id);if(el)el.value=defs[i];});calc();
 }
 
@@ -235,12 +247,12 @@ function swapValues(){
 function historyKey(){
   try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}
 }
-function saveHistory(a,b){
+function saveHistory(a,b,c,d,e,f){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={a:a,b:b,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={a:a,b:b,c:c,d:d,e:e,f:f,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -255,7 +267,7 @@ function renderHistory(){
     if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
     var html='<div class="history-list">';
     list.forEach(function(h){
-      html+='<div class="history-item" onclick="restoreHistory('+h.a+','+h.b+')">'+
+      html+='<div class="history-item" onclick="restoreHistory('+h.a+','+h.b+','+(h.c||0)+','+(h.d||0)+','+(h.e||0)+','+(h.f||0)+')">'+
         '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">A='+h.a+' &nbsp; B='+h.b+'</div></div>'+
         '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
     });
@@ -263,9 +275,13 @@ function renderHistory(){
     const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
 }
-function restoreHistory(a,b){
+function restoreHistory(a,b,c,d,e,f){
   document.getElementById('v0').value=a;
   document.getElementById('v1').value=b;
+  if(c!=null)document.getElementById('v2').value=c;
+  if(d!=null)document.getElementById('v3').value=d;
+  document.getElementById('v4').value=(e==null?80:e);
+  document.getElementById('v5').value=(f==null?0:f);
   calc();
   ToolBox.showToast(i18nText('toast.history_restored'),'info');
 }
@@ -400,7 +416,7 @@ function __huoyun_uld_jizhuangqi_guigeExport(){
 }
 function __huoyun_uld_jizhuangqi_guigePresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#huoyun_uld_jizhuangqi_guigePresets',[{label:'默认参数',labelEn:'Default',values:{'v0':'6800', 'v1':'5000', 'v2':'11.5', 'v3':'8'}},{"label":"小规模","labelEn":"Small scale","values":{"v0":"3400"}},{"label":"大规模","labelEn":"Large scale","values":{"v0":"10200"}},{"label":"极端工况","labelEn":"Extreme case","values":{"v0":"13600"}}],function(){ calc(); });
+    TBKit.preset.bar('#huoyun_uld_jizhuangqi_guigePresets',[{label:'默认参数',labelEn:'Default',values:{'v0':'6800', 'v1':'5000', 'v2':'11.5', 'v3':'8', 'v4':'80', 'v5':'0'}},{"label":"小规模","labelEn":"Small scale","values":{"v0":"3400"}},{"label":"大规模","labelEn":"Large scale","values":{"v0":"10200"}},{"label":"极端工况","labelEn":"Extreme case","values":{"v0":"13600"}}],function(){ calc(); });
 }
 var __huoyun_uld_jizhuangqi_guige_f0=(typeof calc==='function')?calc:null;
 if(__huoyun_uld_jizhuangqi_guige_f0){
