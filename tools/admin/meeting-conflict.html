@@ -272,10 +272,12 @@ function loadDemo(){
 }
 
 function detect(){
-  var valid=events.filter(function(e){
-    return e.start && e.end && toMin(e.end)>toMin(e.start);
-  }).map(function(e,i){
-    return {name:e.name,start:toMin(e.start),end:toMin(e.end),idx:i};
+  var valid=[], invalid=[];
+  events.forEach(function(e,i){
+    if(!e.start||!e.end){ invalid.push({name:e.name,reason:'缺少开始或结束时间',idx:i}); return; }
+    var s=toMin(e.start), en=toMin(e.end);
+    if(en<=s){ invalid.push({name:e.name,reason:'结束时间不晚于开始时间（不支持跨日，请拆成两段）',idx:i}); return; }
+    valid.push({name:e.name,start:s,end:en,idx:i});
   });
 
   var conflicts=[];
@@ -289,12 +291,12 @@ function detect(){
       }
     }
   }
-  return {valid:valid,conflicts:conflicts};
+  return {valid:valid,conflicts:conflicts,invalid:invalid};
 }
 
 function render(){
   var result=detect();
-  var valid=result.valid, conflicts=result.conflicts;
+  var valid=result.valid, conflicts=result.conflicts, invalid=result.invalid;
 
   var minStart=valid.length?Math.min.apply(null,valid.map(function(e){return e.start;})):0;
   var maxEnd=valid.length?Math.max.apply(null,valid.map(function(e){return e.end;})):1440;
@@ -319,8 +321,17 @@ function render(){
   const __h1=tlHtml;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('timeline').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('timeline').innerHTML=__h1;
 
   var resHtml='';
+  if(invalid.length){
+    resHtml='<div class="conflict-item"><div class="c-title">⚠ '+invalid.length+' 条日程未检测</div><div>'+invalid.map(function(x){return ToolBox.escHtml(x.name)+'：'+x.reason;}).join('<br>')+'</div></div>';
+  }
   if(conflicts.length===0){
-    resHtml='<div class="ok-item">✓ 未发现时间冲突，所有日程安排合理</div>';
+    if(invalid.length){
+      resHtml+=valid.length?'<div class="ok-item" style="color:var(--warning);">在已检查的 '+valid.length+' 条中未发现时间冲突；仍有 '+invalid.length+' 条未检测，不能判定整体可行。</div>':'<div class="ok-item" style="color:var(--warning);">没有可检测的有效日程，未生成“无冲突”结论。</div>';
+    }else if(valid.length){
+      resHtml+='<div class="ok-item">✓ 已检查全部 '+valid.length+' 条日程，未发现时间重叠（端点相接不算冲突）</div>';
+    }else{
+      resHtml+='<div class="ok-item">请添加日程并填写开始与结束时间。</div>';
+    }
   }else{
     conflicts.forEach(function(c){
       resHtml+='<div class="conflict-item">'+

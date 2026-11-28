@@ -279,9 +279,15 @@ function load(){
   }catch(e){ versions=[]; }
 }
 
+function syncFileNameInput(){
+  var el=document.getElementById('fileName');
+  if(el) el.value=currentFile||el.value;
+}
+
 function save(){
   try{
-    localStorage.setItem(STORAGE_KEY,JSON.stringify({versions:versions,file:document.getElementById('fileName').value}));
+    currentFile=document.getElementById('fileName').value;
+    localStorage.setItem(STORAGE_KEY,JSON.stringify({versions:versions,file:currentFile}));
   }catch(e){ ToolBox.showToast('toast.import_failed','error'); }
 }
 
@@ -289,15 +295,21 @@ function saveCurrent(){
   save();
 }
 
+var SEMVER_RE=/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+function isValidVer(v){ return SEMVER_RE.test(String(v||'')); }
 function parseVer(v){
-  var p=String(v).split('.');
-  return {major:parseInt(p[0])||0,minor:parseInt(p[1])||0,patch:parseInt(p[2])||0};
+  var p=String(v).split(/[+-]/)[0].split('.');
+  return {major:parseInt(p[0],10)||0,minor:parseInt(p[1],10)||0,patch:parseInt(p[2],10)||0};
 }
 
 function getLatestVer(){
-  if(versions.length===0) return {major:0,minor:0,patch:0};
-  var latest=versions[0];
-  return parseVer(latest.ver);
+  var best={major:0,minor:0,patch:0};
+  versions.forEach(function(rec){
+    if(!isValidVer(rec.ver)) return;
+    var v=parseVer(rec.ver);
+    if(v.major>best.major||(v.major===best.major&&v.minor>best.minor)||(v.major===best.major&&v.minor===best.minor&&v.patch>best.patch)) best=v;
+  });
+  return best;
 }
 
 function bumpVer(type){
@@ -317,6 +329,8 @@ function addVersion(){
   var author=document.getElementById('author').value.trim()||'匿名';
   var note=document.getElementById('changeNote').value.trim();
   if(!ver){ ToolBox.showToast(i18nText('toast.msg725'),'warning'); return; }
+  if(!isValidVer(ver)){ ToolBox.showToast('版本号须为 SemVer：主.次.修订，可选预发布/构建标识，如 1.0.0、2.1.0-beta.1；不接受 v 前缀或前导零。','warning'); return; }
+  if(versions.some(function(v){return v.ver===ver;})){ ToolBox.showToast('版本号 '+ver+' 已存在，请改用新的版本号。','warning'); return; }
   if(!note){ ToolBox.showToast(i18nText('toast.msg713'),'warning'); return; }
 
   var parsed=parseVer(ver);
@@ -339,6 +353,7 @@ function addVersion(){
 function deleteVersion(i){
   versions.splice(i,1);
   save();
+  updateSuggestVer();
   render();
   ToolBox.showToast(i18nText('toast.deleted'));
 }
@@ -351,6 +366,7 @@ function clearAll(){
   if(!confirm('确定清空所有版本记录？此操作不可撤销。')) return;
   versions=[];
   save();
+  updateSuggestVer();
   render();
   ToolBox.showToast(i18nText('toast.cleared'));
 }
@@ -393,7 +409,6 @@ function __verChart(){
   TBKit.chart.pie('#verChart',{title:en?'Version type distribution':'版本类型分布',labels:[en?'Major':'主版本',en?'Minor':'次版本',en?'Patch':'修订'],series:[{data:[major,minor,patch]}]});
 }
 function render(){
-  document.getElementById('fileName').value=currentFile||document.getElementById('fileName').value;
   var list=document.getElementById('verList');
   if(versions.length===0){
     const __h0='<div class="empty">暂无版本记录，点击「发布新版本」开始管理</div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h0;
@@ -430,6 +445,7 @@ function render(){
 }
 
 load();
+syncFileNameInput();
 render();
 </script>
 
