@@ -234,17 +234,20 @@ var DATA=[
 ];
 var GRP_NAME={radiocarbon:'放射性碳',luminescence:'释光类',isotope:'同位素',radiation:'辐射损伤',other:'其他'};
 var GRP_EN={radiocarbon:'Radiocarbon',luminescence:'Luminescence',isotope:'Isotope',radiation:'Radiation damage',other:'Other'};
-function render(){
-  var en=PAGE_EN;
+function __dating_methodFilterRows(){
   var kw=document.getElementById('search').value.trim().toLowerCase().replace(/carbon[- ]?14|radiocarbon|c14/g,'碳-14').replace(/碳十四|碳14/g,'碳-14');
   var gf=document.getElementById('grpFilter').value;
+  return DATA.filter(function(d){
+    if(gf!=='all'&&d.grp!==gf)return false;
+    if(kw){var blob=(d.name+d.range+d.material+d.principle+d.precision+d.note+(d.nameEn||'')+(d.rangeEn||'')+(d.materialEn||'')+(d.principleEn||'')+(d.precisionEn||'')+(d.noteEn||'')).toLowerCase();if(blob.indexOf(kw)<0)return false;}
+    return true;
+  });
+}
+function render(){
+  var en=PAGE_EN;
+  var rows=__dating_methodFilterRows();
   var html='',cnt=0;
-  DATA.forEach(function(d){
-    if(gf!=='all'&&d.grp!==gf)return;
-    if(kw){
-      var blob=(d.name+d.range+d.material+d.principle+d.precision+d.note+(d.nameEn||'')+(d.rangeEn||'')+(d.materialEn||'')+(d.principleEn||'')+(d.precisionEn||'')+(d.noteEn||'')).toLowerCase();
-      if(blob.indexOf(kw)<0)return;
-    }
+  rows.forEach(function(d){
     cnt++;
     html+='<div class="method-card">'+
       '<div class="mc-head"><span class="mc-name">'+(en?d.nameEn:d.name)+'</span>'+
@@ -436,13 +439,15 @@ function __dating_methodExtras(){
 function __dating_methodExport(){
     if (typeof TBKit === 'undefined') return;
     try{
-        var kw=document.getElementById('search').value.trim().toLowerCase(); var gf=document.getElementById('grpFilter').value; var rows=DATA.filter(function(d){ if(gf!=='all'&&d.grp!==gf)return false; if(kw){var blob=(d.name+d.range+d.material+d.principle+d.precision+d.note+(d.nameEn||'')+(d.rangeEn||'')+(d.materialEn||'')+(d.principleEn||'')+(d.precisionEn||'')+(d.noteEn||'')).toLowerCase(); if(blob.indexOf(kw)<0)return false;} return true; });
+        var rows=__dating_methodFilterRows();
         if(!rows.length){ ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'No matching entries to export':'当前筛选无匹配条目，未导出'),'warning'); return; }
-        var __h=['名称', '类别', '年代范围', '适用材料', '原理', '精度', '备注'];
-        var __f=['name', 'grp', 'range', 'material', 'principle', 'precision', 'note'];
-        function __esc(v){ v=String(v==null?'':v); return '"'+v.replace(/"/g,'""')+'"'; }
+        var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||PAGE_EN;
+        var __h=__en?['Name','Category','Age range','Materials','Principle','Precision','Note']:['名称', '类别', '年代范围', '适用材料', '原理', '精度', '备注'];
+        var __f=__en?['nameEn','grp','rangeEn','materialEn','principleEn','precisionEn','noteEn']:['name','grp','range','material','principle','precision','note'];
+        function __esc(v){ v=String(v==null?'':v); if(/^[=+\-@\t\r]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; }
+        function __val(d,k){ if(k==='grp') return __en?(GRP_EN[d.grp]||d.grp):(GRP_NAME[d.grp]||d.grp); return d[k]||''; }
         var __lines=[__h.map(__esc).join(',')];
-        rows.forEach(function(d){ __lines.push(__f.map(function(k){return __esc(d[k]);}).join(',')); });
+        rows.forEach(function(d){ __lines.push(__f.map(function(k){return __esc(__val(d,k));}).join(',')); });
         var __blob=new Blob(['\ufeff'+__lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
         var __a=document.createElement('a'); __a.href=URL.createObjectURL(__blob); __a.download='dating-method-detail.csv'; document.body.appendChild(__a); __a.click(); setTimeout(function(){URL.revokeObjectURL(__a.href);__a.remove();},500);
     }catch(e){ ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Export failed':'导出失败，请重试'),'error'); }

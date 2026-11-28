@@ -237,17 +237,21 @@ var DATA=[
   {name:'商代',type:'bronze',tag:'青铜',era:'约前1600—前1046年',features:'青铜铸造鼎盛，甲骨文成熟，王陵与高等级墓葬规模宏大。',finds:'后母戊鼎、妇好墓铜器、甲骨卜辞',nameEn:'Shang',eraEn:'c. 1600–1046 BCE',featuresEn:'Bronze casting at its peak, mature oracle-bone script, large royal tombs and elite burials.',findsEn:'Houmuwu ding, bronze wares from Fu Hao tomb, oracle bones'},
   {name:'西周',type:'bronze',tag:'青铜',era:'约前1046—前771年',features:'礼乐制度成熟，青铜器铭文长篇化，分封制下聚落等级分明。',finds:'毛公鼎、利簋、井田聚落遗址',nameEn:'Western Zhou',eraEn:'c. 1046–771 BCE',featuresEn:'Rites and music system matured, long bronze inscriptions, clear settlement hierarchy under enfeoffment.',findsEn:'Maogong ding, Li gui, well-field settlement sites'}
 ];
-function render(){
+function __stratum_identifyFilterRows(){
   var en=PAGE_EN;
   var kw=document.getElementById('search').value.trim().toLowerCase();
   var af=document.getElementById('ageFilter').value;
+  return DATA.filter(function(d){
+    if(af!=='all'&&d.type!==af)return false;
+    if(kw){var blob=(d.name+d.tag+d.era+d.features+d.finds+(d.nameEn||'')+(d.eraEn||'')+(d.featuresEn||'')+(d.findsEn||'')+(en?(d.tag==='旧石器'?'Paleolithic':d.tag==='新石器'?'Neolithic':d.tag==='青铜'?'Bronze Age':'Geological age'):'')).toLowerCase();if(blob.indexOf(kw)<0)return false;}
+    return true;
+  });
+}
+function render(){
+  var en=PAGE_EN;
+  var rows=__stratum_identifyFilterRows();
   var html='',cnt=0;
-  DATA.forEach(function(d){
-    if(af!=='all'&&d.type!==af)return;
-    if(kw){
-      var blob=(d.name+d.tag+d.era+d.features+d.finds+(d.nameEn||'')+(d.eraEn||'')+(d.featuresEn||'')+(d.findsEn||'')+(en?(d.tag==='旧石器'?'Paleolithic':d.tag==='新石器'?'Neolithic':d.tag==='青铜'?'Bronze Age':'Geological age'):'')).toLowerCase();
-      if(blob.indexOf(kw)<0)return;
-    }
+  rows.forEach(function(d){
     cnt++;
     html+='<div class="stratum-item">'+
       '<div class="si-head"><span class="si-name"><span class="tag-era">'+(en?(d.tag==='旧石器'?'Paleolithic':d.tag==='新石器'?'Neolithic':d.tag==='青铜'?'Bronze Age':'Geological age'):d.tag)+'</span>'+(en?d.nameEn:d.name)+'</span>'+
@@ -434,13 +438,15 @@ function __stratum_identifyExtras(){
 function __stratum_identifyExport(){
     if (typeof TBKit === 'undefined') return;
     try{
-        var kw=document.getElementById('search').value.trim().toLowerCase(); var af=document.getElementById('ageFilter').value; var rows=DATA.filter(function(d){ if(af!=='all'&&d.type!==af)return false; if(kw){var blob=(d.name+d.tag+d.era+d.features+d.finds+(d.nameEn||'')+(d.eraEn||'')+(d.featuresEn||'')+(d.findsEn||'')).toLowerCase(); if(blob.indexOf(kw)<0)return false;} return true; });
+        var rows=__stratum_identifyFilterRows();
         if(!rows.length){ ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'No matching entries to export':'当前筛选无匹配条目，未导出'),'warning'); return; }
-        var __h=['名称', '类别', '年代', '地层特征', '典型遗存'];
-        var __f=['name', 'tag', 'era', 'features', 'finds'];
-        function __esc(v){ v=String(v==null?'':v); return '"'+v.replace(/"/g,'""')+'"'; }
+        var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||PAGE_EN;
+        var __h=__en?['Name','Type','Age','Stratum features','Typical finds']:['名称', '类别', '年代', '地层特征', '典型遗存'];
+        var __f=__en?['nameEn','tag','eraEn','featuresEn','findsEn']:['name','tag','era','features','finds'];
+        function __esc(v){ v=String(v==null?'':v); if(/^[=+\-@\t\r]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; }
+        function __val(d,k){ if(k==='tag') return __en?(d.tag==='旧石器'?'Paleolithic':d.tag==='新石器'?'Neolithic':d.tag==='青铜'?'Bronze Age':'Geological age'):d.tag; return d[k]||''; }
         var __lines=[__h.map(__esc).join(',')];
-        rows.forEach(function(d){ __lines.push(__f.map(function(k){return __esc(d[k]);}).join(',')); });
+        rows.forEach(function(d){ __lines.push(__f.map(function(k){return __esc(__val(d,k));}).join(',')); });
         var __blob=new Blob(['\ufeff'+__lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
         var __a=document.createElement('a'); __a.href=URL.createObjectURL(__blob); __a.download='stratum-identify-detail.csv'; document.body.appendChild(__a); __a.click(); setTimeout(function(){URL.revokeObjectURL(__a.href);__a.remove();},500);
     }catch(e){ ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Export failed':'导出失败，请重试'),'error'); }
