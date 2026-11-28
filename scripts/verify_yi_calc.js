@@ -127,6 +127,25 @@ const CASES = [
   "expect": ["YIDRAW-STATIC OK"],
   "ref": "第1097批：静爻不应出现 changing 标记；本卦按 type 原样绘制（阳爻无 yin、阴爻有 yin）。"
 }
+,
+{
+  "slug": "yi/gua-interpretation",
+  "clicks": ["interpret();toggleLine(0);document.getElementById('__tbProbe').textContent=document.getElementById('result').innerText;"],
+  "expect": ["旧解读已清除", "请点击“解读卦象”"],
+  "ref": "切换爻位后旧解读必须清除并提示重新解读，不能继续显示与当前六爻矛盾的结果。"
+},
+{
+  "slug": "yi/bagua-viewer",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/yi/bagua-viewer.html','utf8');var ok=h.indexOf(\"div.tabIndex = 0\")>=0&&h.indexOf(\"e.key === 'Enter'\")>=0&&h.indexOf('trigram-card')>=0&&h.indexOf('aria-pressed')>=0;document.getElementById('__tbProbe').textContent='YIBG '+(ok?'OK':'BAD');})();"],
+  "expect": ["YIBG OK"],
+  "ref": "八卦图与列表必须有 tabindex/Enter/空格、aria-pressed 和按钮语义。"
+},
+{
+  "slug": "yi/64-gua",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/yi/64-gua.html','utf8');var ok=/num: 3, name: '屯', symbol: '☵☳'/.test(h)&&/num: 4, name: '蒙', symbol: '☶☵'/.test(h)&&/num: 5, name: '需', symbol: '☵☰'/.test(h)&&/num: 10, name: '履', symbol: '☰☱'/.test(h)&&h.indexOf('收录六十四卦的卦象、卦辞、象传与简要白话概述')>=0&&h.indexOf('不含三百八十四爻逐爻原文')>=0&&h.indexOf('上卦 ${g.upper}')>=0&&h.indexOf('下卦 ${g.lower}')>=0;document.getElementById('__tbProbe').textContent='YI64 '+(ok?'OK':'BAD');})();"],
+  "expect": ["YI64 OK"],
+  "ref": "抽查屯/蒙/需/履统一上卦在前，且页面不再承诺 384 爻全文。"
+}
 
 ];
 async function main() {
