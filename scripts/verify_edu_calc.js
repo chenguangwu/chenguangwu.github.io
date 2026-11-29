@@ -603,8 +603,8 @@ const CASES = [
   },
   {
     slug: "edu/quiz-score-percentage", inputs: { total: "10000", correct: "8996", points: "2" },
-    expect: ["A+ 太棒了！🌟"],
-    ref: "EL-J32：89.96% 按展示精度 90.0% 判级 ⇒ A+；旧版用未舍入 pct 判 A 却展示 90.0%。展示串 90.0% 旧版也命中，禁止列入 expect。",
+    expect: ["A 很好！👍", "未通过（及格线 60%）"],
+    ref: "EL-J32 修正：89.96% 未达 90%，按未舍入 pct 判 A，展示仍为 90.0%；旧版用展示精度误判 A+。",
   },
   {
     slug: "edu/quiz-score-percentage",
@@ -1712,9 +1712,9 @@ const CASES = [
   {
     slug: "edu/assessor-27",
     inputs: { d1: "6", d2: "6", d3: "6", d4: "6", d5: "6", d6: "6" },
-    clicks: ["var r=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='J136 '+(r.indexOf('最低分项')>=0&&r.indexOf('短板优先')>=0?'OK':'BAD');"],
+    clicks: ["var r=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='J136 '+(r.indexOf('各维度均达标')>=0&&r.indexOf('最低分项')<0?'OK':'BAD');"],
     expect: ["J136 OK"],
-    ref: "EL-J136：旧版仅收集 <6 维度，六项全 6 时 gaps=[] 输出「各维度均达标」。现始终列出最低分维度并标「当前最低分项（短板优先）」。六项全 6 为唯一注入态，默认态 6/5/7/4/7/8 含 5 分未达标 ⇒ 不命中最低分项专属文案。",
+    ref: "EL-J136 修正：六项全 6 均达标，应显示达标结果，不再把并列最低当短板；旧版输出「当前最低分项（短板优先）」属误报。",
   },
   {
     slug: "edu/assessor-27",
@@ -2170,6 +2170,43 @@ const CASES = [
   inputs: { inputText: "长" },
   expect: ["未消歧，默认音"],
   ref: "未命中词典的多音字明确标注默认音；修复前标题统一宣称已按整词优先消歧。"
+},
+
+{
+  slug: "edu/assessor-27",
+  inputs: { d1: "10", d2: "10", d3: "10", d4: "10", d5: "10", d6: "10" },
+  expect: ["10.00/10", "各维度均达标", "5级-优化级"],
+  ref: "全满分不应出现短板警告；修复前 lowest 集合为全部六项、进入 warn 分支，达标分支不可达。"
+},
+{
+  slug: "edu/generator-26",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/generator-26.html','utf8');var ok=h.indexOf('objects[(ri * 9 + fi)')>=0&&h.indexOf('objects[(ri * f.v + fi)')<0;document.getElementById('__tbProbe').textContent='PALACESTABLE '+(ok?'OK':'BAD');"],
+  expect: ["PALACESTABLE OK"],
+  ref: "物品映射改用固定 9 槽上限，调整家具数不再改变已有 B1 等位置对应物品；修复前索引含当前家具数 f.v。"
+},
+{
+  slug: "edu/english-vocabulary",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/english-vocabulary.html','utf8');var ok=h.indexOf('function removeWordbookWord')>=0&&h.indexOf('function undoRemoveWordbook')>=0&&h.indexOf('标记掌握')>=0&&h.indexOf('lastWordbookDeleted')>=0;document.getElementById('__tbProbe').textContent='VOCABMGR '+(ok?'OK':'BAD');"],
+  expect: ["VOCABMGR OK"],
+  ref: "生词本每词提供标记掌握/删除入口；修复前只有整本清空，无法逐词移除。"
+},
+{
+  slug: "edu/english-vocabulary",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/english-vocabulary.html','utf8');var ok=h.indexOf('getWordbook().filter(function(w){return !w.mastered;})')>=0&&h.indexOf('undoRemoveWordbook')>=0&&h.indexOf('lastWordbookDeleted.index')>=0;document.getElementById('__tbProbe').textContent='VOCABUNDO '+(ok?'OK':'BAD');"],
+  expect: ["VOCABUNDO OK"],
+  ref: "删除后可从撤销恢复原条目；生词本存储同步更新，撤销不产生重复。"
+},
+{
+  slug: "edu/quiz-score-percentage",
+  inputs: { total: "10000", correct: "5996", points: "2" },
+  expect: ["D 需要加油 💦", "未通过（及格线 60%）"],
+  ref: "59.96% 展示四舍五入为 60.0%，但等级和及格判定须用未舍入值，不能跨过 60% 门槛。"
+},
+{
+  slug: "edu/capital-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/capital-quiz.html','utf8');var ok=h.indexOf('cEn:')>=0&&h.indexOf('capEn:')>=0&&h.indexOf('function CN(c)')>=0&&h.indexOf('function CP(c)')>=0&&h.indexOf('toolbox:langchange')>=0;document.getElementById('__tbProbe').textContent='CAPBILING '+(ok?'OK':'BAD');"],
+  expect: ["CAPBILING OK"],
+  ref: "题库含国家/首都英文，运行时 CN/CP 取当前语言，语言切换重绘当前题；修复前国家与首都及反馈均为中文硬编码。"
 },
 
 ];
