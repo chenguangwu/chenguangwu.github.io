@@ -1053,6 +1053,45 @@ const CASES = [
   "ref": "03-164 无效输入须清全部派生结果：先写入 OLD，再清空肌酐触发校验；修复后 refBar 与评分表均清空，旧版仅清 refBar，表格/差异/图表可能残留。"
 },
 
+{
+  "slug": "cardiology/grace-score",
+  "inputs": { "age": "68", "hr": "95", "sbp": "130", "cr": "1.2", "killip": "2" },
+  "clicks": ["calc();document.getElementById('resultRefBar').innerHTML='OLD';document.getElementById('grace_scoreTable').innerHTML='OLD';document.getElementById('killip').value='';calc();var a=document.getElementById('resultRefBar').innerHTML,b=document.getElementById('grace_scoreTable').innerHTML;var ok=a===''&&b==='';document.getElementById('__tbProbe').textContent='GRACESEL '+(ok?'OK':'BAD');"],
+  "expect": ["GRACESEL OK", "请选择 Killip 心功能级"],
+  "ref": "03-165 Killip 缺失清旧标尺：有效评分写入 OLD 后恢复“请选择”，修复前仅替换提示、refBar/评分表残留；现统一清 resultRefBar、评分表、差异、图表与直方图。"
+},
+{
+  "slug": "cardiology/has-bled",
+  "radios": { "htn": "0", "stroke": "0", "bleed": "0", "inr": "0", "elderly": "0" },
+  "expect": ["评分不等于抗凝许可", "低出血风险；仍需结合抗凝适应证"],
+  "ref": "03-166 低分不得表述为可安全抗凝：5 项全否为 0 分，旧版写“可安全启动/继续抗凝治疗”；现限定为出血风险提示，并新增“评分不等于抗凝许可”总提示。"
+},
+{
+  "slug": "cardiology/hypertension-jnc",
+  "inputs": { "sbp": "135", "dbp": "85", "followDate": "2024-01-01" },
+  "checkIds": ["age", "smoke", "lipid"],
+  "expect": ["高血压前期（多危险因素）", "随访风险分类（高危）", "评估后 30 天"],
+  "ref": "03-167 前期高风险随访：血压前期 + 3 个危险因素，旧版 risk 字符串不匹配高危，落 180/365 天默认；现用独立 riskClass=high，首访 30 天，与“3个月复测”一致。"
+},
+{
+  "slug": "cardiology/cardiac-rehab-mets",
+  "inputs": { "mets": "6", "weight": "70", "duration": "30" },
+  "expect": ["未提供经评估的峰值 METs：不生成 40–80% 峰值目标", "不代表患者实际康复分期"],
+  "ref": "03-168 普通活动不得当峰值：默认来源为日常活动，旧版直接按输入 VO₂×40–80% 给“峰值”目标；现活动来源不生成峰值目标，阶段改标“活动示例/不代表患者分期”。"
+},
+{
+  "slug": "cardiology/cardiac-rehab-mets",
+  "inputs": { "mets": "6", "weight": "70", "duration": "30", "metsSource": "peak" },
+  "expect": ["峰值百分比目标（需康复团队确认）", "约 2.4–4.8 METs"],
+  "ref": "03-168 CPET 峰值来源：明确选择峰值后才生成 40–80% 目标（6 METs → 2.4–4.8 METs），并标注需康复团队确认。"
+},
+{
+  "slug": "cardiology/cardiac-rehab-mets",
+  "inputs": { "mets": "8", "weight": "70", "duration": "30" },
+  "expect": ["维持期(IV期)活动示例", "患者实际运动能力与安全边界须经评估确认"],
+  "ref": "03-169 仅活动强度不能判定阶段：旧版直接输出“维持期(IV期)”并称可自主运动；现标为活动示例，并要求康复团队评估实际分期与安全边界。"
+},
+
 ];
 async function main() {
   const only = process.argv.slice(2);

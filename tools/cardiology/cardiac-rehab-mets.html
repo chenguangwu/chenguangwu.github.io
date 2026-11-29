@@ -146,11 +146,15 @@
     <h2 data-zh="🦿 心脏康复(METs)等价换算器">Cardiac Rehab Mets</h2>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">耗氧量 VO₂ = METs × 3.5（mL/kg/min）；总耗氧 = VO₂ × 体重；热量 ≈ 总耗氧 ÷1000 ×5 kcal（1 L O₂≈5 kcal）。康复阶段：METs &lt;3 院内(I期)，&lt;5 早期(II期)，&lt;7 中期(III期)，≥7 维持(IV期)。校验：METs、体重为有效正数。</div>
+      <div class="formula-eq">耗氧量 VO₂ = METs × 3.5（mL/kg/min）；总耗氧 = VO₂ × 体重；热量 ≈ 总耗氧 ÷1000 ×5 kcal（1 L O₂≈5 kcal）。活动强度示例区间：METs &lt;3、&lt;5、&lt;7、≥7 分别对应常见活动强度示意；该区间不用于判定患者康复分期。仅当来源选“CPET 峰值”时才给出峰值百分比目标。校验：METs、体重为有效正数。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="将代谢当量(METs)换算为等效日常活动/运动及VO₂，辅助心脏康复运动处方制定">Cardiac Rehab Mets</p>
 
     <div class="input-row">
+      <div>
+        <label for="metsSource">METs 来源</label>
+        <select id="metsSource" onchange="calc()"><option value="activity">日常活动实测/估算（示例）</option><option value="peak">CPET 峰值运动能力（已评估）</option></select>
+      </div>
       <div>
         <label for="mets">输入METs值</label>
         <input type="number" id="mets" value="5" step="0.5" oninput="calc()" placeholder="如 5">
@@ -312,6 +316,8 @@ function calc(){
   }
   var hasWeight=isFinite(weight)&&weight>0;
 
+  var metsSource=document.getElementById('metsSource')?document.getElementById('metsSource').value:'activity';
+  var isPeak=metsSource==='peak';
   // VO2计算: 1 MET = 3.5 mL/kg/min
   var vo2=mets*3.5;
   var vo2Total=hasWeight?vo2*weight:NaN; // mL/min total
@@ -325,12 +331,12 @@ function calc(){
   // 边界兜底：低于最低档应取最低档，高于最高档才取最高档，避免 0.5 METs 被匹配到「≥10 极高强度」
   var level=matched.length>0?matched[0]:(mets<activityData[0].min?activityData[0]:activityData[activityData.length-1]);
 
-  // 康复阶段
+  // 活动强度对应的康复期示例：仅作换算示意，不据此判定患者实际分期或降低监护
   var rehabStage,rehabAdvice;
-  if(mets<3){rehabStage='院内(I期)';rehabAdvice='适合床边活动、缓慢步行，需心电监护。';}
-  else if(mets<5){rehabStage='早期(II期)';rehabAdvice='适合步行、功率自行车、轻度抗阻，需监测。';}
-  else if(mets<7){rehabStage='中期(III期)';rehabAdvice='适合快走、慢跑、游泳、骑车，可减少监护。';}
-  else{rehabStage='维持期(IV期)';rehabAdvice='适合慢跑、球类、有氧操，自主运动为主。';}
+  if(mets<3){rehabStage='院内(I期)活动示例';rehabAdvice='该强度常见于住院早期活动示例；是否床边活动、能否脱离监护须由心脏康复团队评估病情稳定性后决定。';}
+  else if(mets<5){rehabStage='早期(II期)活动示例';rehabAdvice='该强度为门诊早期活动示例；进入门诊康复及监护级别须由康复团队评估。';}
+  else if(mets<7){rehabStage='中期(III期)活动示例';rehabAdvice='该强度为社区康复活动示例；实际运动处方仍需个体化评估与风险筛查。';}
+  else{rehabStage='维持期(IV期)活动示例';rehabAdvice='该强度为维持期活动示例；患者实际运动能力与安全边界须经评估确认，不能仅凭活动 METs 推断。';}
 
   var html='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="val" style="color:'+level.color+';">'+mets+'</div><div class="lbl">METs</div></div>';
@@ -359,12 +365,16 @@ function calc(){
   html+='</ul></div>';
 
   html+='<div class="ref-card"><h4>心脏康复建议</h4><ul>';
-  html+='<li>对应康复阶段：<strong>'+rehabStage+'</strong></li>';
-  html+='<li>运动建议：'+rehabAdvice+'</li>';
-  html+='<li>靶运动强度：峰值VO₂的40–80%，建议取'+(vo2*0.4/3.5).toFixed(1)+'–'+(vo2*0.8/3.5).toFixed(1)+' METs</li>';
+  html+='<li>常见活动阶段示例：<strong>'+rehabStage+'</strong>（不代表患者实际康复分期）</li>';
+  html+='<li>说明：'+rehabAdvice+'</li>';
+  if(isPeak){
+    html+='<li>峰值百分比目标（需康复团队确认）：峰值VO₂的40–80%，约 '+(vo2*0.4/3.5).toFixed(1)+'–'+(vo2*0.8/3.5).toFixed(1)+' METs</li>';
+  }else{
+    html+='<li>未提供经评估的峰值 METs：不生成 40–80% 峰值目标，以上仅为日常活动强度换算示例。</li>';
+  }
   html+='</ul></div>';
 
-  html+='<div class="tip-box" style="border-color:'+level.color+';color:'+level.color+';background:'+level.color+'1a;"><strong>'+mets+' METs — '+level.intensity+'强度</strong><br>'+rehabAdvice+'</div>';
+  html+='<div class="tip-box" style="border-color:'+level.color+';color:'+level.color+';background:'+level.color+'1a;"><strong>'+mets+' METs — '+level.intensity+'强度（活动示例）</strong><br>'+rehabAdvice+'</div>';
 
   // 显示相近活动
   html+='<h3 style="margin-top:16px;">METs活动对照表</h3>';
