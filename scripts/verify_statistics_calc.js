@@ -2850,6 +2850,21 @@ const CASES = [
     ref: "ST-IQR24-4：箱体判读只描述中间 50%，删除“提示右偏/左偏/大致对称”等过度结论，并要求结合直方图箱须。"
   },
 
+  {
+    slug: "statistics/range-stat",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/range-stat.html','utf8');var ok=h.indexOf('chart.timeline')<0&&h.indexOf('__rsAxis')>=0&&h.indexOf('left:')>=0&&h.indexOf('重复值')>=0&&h.indexOf('抽样显示')<0;document.getElementById('__tbProbe').textContent='RSAX '+((ok)?'OK':'BAD');"],
+    expect: ["RSAX OK"],
+    ref: "ST-RS24-1：极差图改按实际数值比例定位，不再用 timeline 等距排列，也不再对 >13 项抽样隐藏聚集。"
+  },
+  {
+    slug: "statistics/range-stat",
+    inputs: { xs: "1,2,100" },
+    clicks: ["var h=__rsAxis([1,2,100],1,100,99,false).html;var m=h.match(/left:(\\d+(?:\\.\\d+)?)%/g)||[];var xs=m.map(function(x){return parseFloat(x.replace('left:',''));});document.getElementById('__tbProbe').textContent='RSPOS '+((xs.length===3&&xs[0]<3&&xs[1]>0&&xs[1]<3&&xs[2]>90)?'OK':'BAD '+xs.join('|'));"],
+    expect: ["RSPOS OK"],
+    ref: "ST-RS24-2：1,2,100 的点位约为 0%、1.01%、100%，证明视觉间距按数值差距映射而非等距。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
