@@ -94,6 +94,7 @@ const CASES = [
     ref: "总时长=10×6×120×1.5=10800 ms；字符速率=10/(10800/1000)=0.93 字/秒（默认 5/4/100→3000/1.67，避开）" },
 
   { slug: "encode/encode-5",
+    afterLoad: true,
     inputs: { chars: "50", mode: "1", ec: "2" },
     expect: ["3.33"],
     ref: "mode=1（数字）→3.33 bit/字符（默认 mode=3（字节）→8.00，避开）" },
@@ -169,7 +170,7 @@ const CASES = [
     ref: "总字节=10×1+4×2+5×3+1×4=37；2 字节档覆盖 é/ñ/α/Ω，旧版无该入口只能按 0 计 ⇒ 33" },
 
   { slug: "encode/binary-to-ascii",
-    inputs: { src: "01010000 01110010 01101111 01100010 01100101" },
+    inputs: { src: "01010000 01110010 01101111 01100010 01100101", mode: "bin" },
     expect: ["Probe", "共 5 个字符。"],
     ref: "逐字节复算：0x50→P、0x72→r、0x6F→o、0x62→b、0x65→e，拼得 \"Probe\"；页面附记「共 5 个字符。」。输入的二进制串内不存在任何 ASCII 明文 ⇒ expect 不可能命中输入回显，是二进制类工具最理想的锚点形态。默认 src 是 'Hi Wo' 的编码，解码结果不是 Probe。",
   },
@@ -200,6 +201,7 @@ const CASES = [
   },
   {
     "slug": "encode/base58",
+    "clicks": ["calc()"],
     "inputs": {
       "payload": "32",
       "checksum": "4",
@@ -226,7 +228,7 @@ const CASES = [
     "slug": "encode/binary-to-ascii",
     "inputs": {
       "src": "01010000 01110010 01101111 01100010 01100101",
-      "mode": "hex"
+      "mode": "bin"
     },
     "expect": [
       "共 5 个字符"
@@ -283,6 +285,7 @@ const CASES = [
   },
   {
     "slug": "encode/crc",
+    "clicks": ["calc()"],
     "inputs": {
       "poly_degree": "12",
       "input_bytes": "8"
@@ -352,13 +355,14 @@ const CASES = [
   },
   {
     "slug": "encode/encode-5",
+    "afterLoad": true,
     "inputs": {
       "chars": "50",
       "mode": "1",
       "ec": "2"
     },
     "expect": [
-      "bit/字符"
+      "每字符比特"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"chars\":\"42\",\"mode\":\"42\",\"ec\":\"42\"}，输出区含「it 数据比特： 336」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
