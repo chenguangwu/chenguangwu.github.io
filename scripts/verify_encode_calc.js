@@ -124,7 +124,7 @@ const CASES = [
     ref: "m=16→r=5（2^5≥16+5+1）；编码效率=16/21×100=76.2%；传输时间=10000×21/(16×2000)=6.5625→6.563 s（默认 m=8→66.7/12.000，避开）" },
 
   { slug: "encode/html",
-    inputs: { chars: "200", special: "20", unicode: "5" },
+    inputs: { chars: "200", special: "20", unicode: "5", text: "" },
     expect: ["335", "48.89"],
     ref: "转义后长度=200+20×5+5×7=335；增长=(20×5+5×7−20−5)/225×100=48.89%（默认 100/10/2→164/46.43，避开）" },
 
@@ -400,9 +400,10 @@ const CASES = [
   {
     "slug": "encode/html",
     "inputs": {
-      "chars": "42",
-      "special": "42",
-      "unicode": "42"
+      "chars": "200",
+      "special": "20",
+      "unicode": "5",
+      "text": ""
     },
     "expect": [
       "42\n42\n42\n转义后长度： 546 字符 增长： 333.33 %"
