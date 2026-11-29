@@ -253,21 +253,20 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function __bpLogC(n,k){var kk=Math.min(k,n-k),s=0;for(var i=1;i<=kk;i++)s+=Math.log((n-kk+i)/i);return s;}
 function __bpLogP(n,p,k){if(p===0)return k===0?0:-Infinity;if(p===1)return k===n?0:-Infinity;return __bpLogC(n,k)+k*Math.log(p)+(n-k)*Math.log1p(-p);}
+function __bpFmtP(v){if(!isFinite(v))return '—';if(v===0)return '0';if(v===1)return '1';if(v<0.0001)return v.toExponential(5);return String(Number(v.toPrecision(6)));}
+function __bpClear(){['bpChart','bpTable','bpDiff','bpHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});window.__bpRows=[];}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
             const nRaw=parseFloat(document.getElementById('n').value), kRaw=parseFloat(document.getElementById('k').value), p=parseFloat(document.getElementById('p').value);
             if(!isFinite(nRaw)||!isFinite(kRaw)||!isFinite(p)||nRaw<0||nRaw>1000||Math.abs(nRaw-Math.round(nRaw))>1e-9||Math.abs(kRaw-Math.round(kRaw))>1e-9||kRaw<0||kRaw>nRaw||p<0||p>1){
-              ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 需满足：n 为 0–1000 的整数、0 ≤ k ≤ n、0 ≤ p ≤ 1</p>');return;
+              __bpClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 需满足：n 为 0–1000 的整数、0 ≤ k ≤ n、0 ≤ p ≤ 1</p>');return;
             }
             const n = Math.round(nRaw), k = Math.round(kRaw);
-            let P, C;
-            if(p===0){ P=(k===0?1:0); C=(k===0?1:0); }
-            else if(p===1){ P=(k===n?1:0); C=(k===n?1:0); }
-            else {
-              P = Math.exp(__bpLogP(n,p,k)); C = Math.exp(__bpLogC(n,k));
-            }
+            // 组合数只由 n、k 决定；p=0 / p=1 退化只影响概率，不得把 C 覆写成 0/1。
+            const C = Math.exp(__bpLogC(n,k));
+            const P = Math.exp(__bpLogP(n,p,k));
             const __g1=dataGrid([
-                [P.toFixed(5), 'P(X=' + k + ')'],
+                [__bpFmtP(P), 'P(X=' + k + ')'],
                 [C>=1e15?C.toExponential(4):C.toFixed(0), '组合数 C(' + n + ',' + k + ')']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
@@ -293,8 +292,9 @@ function __bpPmf(n,p,lim){
 }
 function __bpExtras(){
     if (typeof TBKit === 'undefined') return;
-    var n=Math.round(__bpNum('n')), k=Math.round(__bpNum('k')), p=__bpNum('p');
-    if(!isFinite(n)||!isFinite(k)||!isFinite(p)||n<0||k<0||k>n||p<0||p>1) return;
+    var nRaw=__bpNum('n'), kRaw=__bpNum('k'), p=__bpNum('p');
+    if(!isFinite(nRaw)||!isFinite(kRaw)||!isFinite(p)||nRaw<0||nRaw>1000||Math.abs(nRaw-Math.round(nRaw))>1e-9||Math.abs(kRaw-Math.round(kRaw))>1e-9||kRaw<0||kRaw>nRaw||p<0||p>1){__bpClear();return;}
+    var n=Math.round(nRaw), k=Math.round(kRaw);
     var en=TBKit.util.isEn();
     var span=Math.min(n+1,25);
     var start=Math.max(0,Math.min(k-Math.floor(span/2), n+1-span));
@@ -308,7 +308,7 @@ function __bpExtras(){
         labels.push(String(i));
         hi.push(i===k?pmf[i]:0);
         lo.push(i===k?0:pmf[i]);
-        rows.push([String(i)+(i===k?' ★':''), pmf[i].toFixed(6), cum.toFixed(6)]);
+        rows.push([String(i)+(i===k?' ★':''), __bpFmtP(pmf[i]), __bpFmtP(cum)]);
     }
     TBKit.chart.bar('#bpChart',{
         labels: labels,
@@ -323,7 +323,7 @@ function __bpExtras(){
         head: ['k','P(X=k)','P(X≤k)'],
         rows: rows
     });
-    TBKit.history.record({n:n,k:k,p:p,pk:Number((pk||0).toFixed(6))});
+    TBKit.history.record({n:n,k:k,p:p,pk:pk});
     TBKit.util.diffBox('#bpDiff',['pk']);
     TBKit.history.mount('#bpHist',function(v){
         if(v.n!=null)document.getElementById('n').value=v.n;

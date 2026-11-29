@@ -93,7 +93,7 @@
       "name": "为什么常用 ≤x？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "累积分布默认左闭，右尾概率用 1−CDF(x−1) 得到，符合统计表惯例。"
+        "text": "严格右尾 P(X>x)=1−CDF(x)；若需要包含边界的 P(X≥x)，则用 1−CDF(x−1)，两者相差 P(X=x)。页面“右尾 P(X>x)”采用前者。"
       }
     }
   ]
@@ -138,7 +138,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入试验数 n、成功概率 p 与上限 x，求 P(X≤x)。">Enter the number of trials n, success probability p and upper bound x to get the cumulative probability P(X&lt;=x) of a binomial distribution, for acceptance sampling, reliability and cumulative binomial analysis.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">二项 CDF P(X≤x) = Σ C(n,k)·p^k·(1−p)^(n−k)（k = 0..x），代码以递推 pmf[k] = pmf[k−1]×((n−k+1)÷k)×(p÷(1−p)) 逐项累加防溢出（p=0 时 pmf[0]=1，p=1 时 pmf[n]=1）。校验：n 夹取为 0–1000 的整数、x 夹取为 0–n 的整数。输出另含：恰好 P(X=x)=pmf[x]、右尾 P(X&gt;x)=max(0, 1−CDF)、期望 E(X)=n·p。</div>
+      <div class="formula-eq">二项 CDF P(X≤x) = Σ C(n,k)·p^k·(1−p)^(n−k)（k = 0..x），代码以递推 pmf[k] = pmf[k−1]×((n−k+1)÷k)×(p÷(1−p)) 逐项累加防溢出（p=0 时 pmf[0]=1，p=1 时 pmf[n]=1）。校验：n 为 0–1000 的整数、x 为整数；CDF 计算索引夹到 0–n，负阈值按 0、超过 n 按 n，历史仍保存原始 x。输出另含：恰好 P(X=x)（越界为 0）、严格右尾 P(X&gt;x)=Σ(k=x+1..n) pmf[k]（不直接用 1−CDF 相减）、期望 E(X)=n·p。</div>
       <p class="formula-desc">输入试验数 n、成功概率 p 与上限 x，求 P(X≤x)。</p>
     </div>
 
@@ -253,15 +253,17 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __bcFmtP(v){if(!isFinite(v))return '—';if(v===0)return '0';if(v===1)return '1';if(v<0.0001)return v.toExponential(5);return String(Number(v.toPrecision(6)));}
+function __bcClear(){['bcChartPmf','bcChartCdf','bcTable','bcDiff','bcHistory'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});window.__bcRows=[];}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
             const nRaw=parseFloat(document.getElementById('n').value), xRaw=parseFloat(document.getElementById('x').value), p=parseFloat(document.getElementById('p').value);
             if(!isFinite(nRaw)||!isFinite(xRaw)||!isFinite(p)||nRaw<0||nRaw>1000||Math.abs(nRaw-Math.round(nRaw))>1e-9||Math.abs(xRaw-Math.round(xRaw))>1e-9||p<0||p>1){
-              ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 需满足：n 为 0–1000 的整数、x 为整数、0 ≤ p ≤ 1</p>');return;
+              __bcClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 需满足：n 为 0–1000 的整数、x 为整数、0 ≤ p ≤ 1</p>');return;
             }
-            const n=Math.round(nRaw), pv=p;
+            const n=Math.round(nRaw), pv=p, xInt=Math.round(xRaw);
             const xBelow=xRaw<0;  // 负阈值：P(X≤x) 恒为 0，不得钳位成 pmf[0]
-            const xx=Math.max(0,Math.min(Math.round(xRaw),n));
+            const xx=Math.max(0,Math.min(xInt,n));
             // 对数域递推：pmf[k]=exp(logC(n,k)+k·ln p+(n−k)·ln(1−p))，避免 (1−p)^n 下溢后整列归零
             const pmf=new Array(n+1).fill(0);
             if(pv<=0){pmf[0]=1;}
@@ -279,17 +281,22 @@ function calcTool(){
             for(let k=0;k<=xx;k++) cdf+=pmf[k];
             if(cdf>1) cdf=1;
             if(xBelow) cdf=0;
+            let tail=0;
+            if(xBelow) tail=1; else for(let k=xx+1;k<=n;k++) tail+=pmf[k];
+            if(tail<0) tail=0; if(tail>1) tail=1;
+            const exact=(xBelow||xInt>n)?0:(pmf[xx]||0);
             const __g1=dataGrid([
-                [cdf.toFixed(4),'累积概率 P(X≤x)'],
-                [(xBelow?0:(pmf[xx]||0)).toFixed(4),__bcL('Exactly P(X=x)','恰好 P(X=x)')],
-                [Math.max(0,1-cdf).toFixed(4),__bcL('Upper tail P(X>x)','右尾 P(X&gt;x)')],
+                [__bcFmtP(cdf),'累积概率 P(X≤x)'],
+                [__bcFmtP(exact),__bcL('Exactly P(X=x)','恰好 P(X=x)')],
+                [__bcFmtP(tail),__bcL('Upper tail P(X>x)','右尾 P(X&gt;x)')],
                 [(n*p).toFixed(3),__bcL('Mean E(X)=np','期望 E(X)=np')]
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-            __bcExtras(n,p,xBelow?-1:xx,pmf,cdf);
+            __bcExtras(n,p,xBelow?-1:xx,pmf,cdf,xInt);
         }
-function __bcExtras(n,p,xx,pmf,cdf){
+function __bcExtras(n,p,xx,pmf,cdf,xHist){
     if (typeof TBKit === 'undefined') return;
     try {
+        if(!isFinite(n)||!isFinite(p)||!isFinite(xx)||n<0||p<0||p>1){__bcClear();return;}
         const top = Math.min(n, 30);
         const labels = [], inA = [], outA = [], cdfA = [];
         let acc = 0;
@@ -315,11 +322,11 @@ function __bcExtras(n,p,xx,pmf,cdf){
         let acc2 = 0;
         for (let k = 0; k <= lim; k++) {
             acc2 += (pmf[k] || 0);
-            rows.push([String(k), (pmf[k] || 0).toFixed(6), acc2.toFixed(6)]);
+            rows.push([String(k), __bcFmtP(pmf[k] || 0), __bcFmtP(acc2)]);
         }
         TBKit.matrix.table('#bcTable', { head: ['k', 'P(X=k)', 'P(X≤k)'], rows: rows });
         window.__bcRows = rows;
-        TBKit.history.record({ n: n, p: p, x: xx, pct: Number((cdf * 100).toFixed(2)) });
+        TBKit.history.record({ n: n, p: p, x: (xHist==null?xx:xHist), cdf: cdf, pct: cdf * 100 });
         __bcDiff(['n', 'p', 'x', 'pct']);
         TBKit.history.mount('#bcHistory', function (v) {
             if (v.n != null) document.getElementById('n').value = v.n;
@@ -397,7 +404,7 @@ __bcPresets();
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>CDF 和 PMF 区别？</dt><dd>PMF 是单点概率 P(X=k)，CDF 是累积 P(X≤k)，二者相差一个求和。</dd>
-<dt>为什么常用 ≤x？</dt><dd>累积分布默认左闭，右尾概率用 1−CDF(x−1) 得到，符合统计表惯例。</dd>
+<dt>为什么常用 ≤x？</dt><dd>严格右尾 P(X&gt;x)=1−CDF(x)；若需要包含边界的 P(X≥x)，则用 1−CDF(x−1)，两者相差 P(X=x)。页面“右尾 P(X&gt;x)”采用前者。</dd>
 </dl>
 </div>
 </section>

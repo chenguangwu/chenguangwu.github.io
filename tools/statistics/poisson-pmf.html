@@ -322,26 +322,31 @@ function __tbInputGuardCore(_ids,_labels){
 function readNum(id){var e=document.getElementById(id);var raw=String(e?e.value:'').trim();if(!raw)return NaN;if(!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw))return NaN;var v=Number(raw);return isFinite(v)?v:NaN;}
 function num(id){const v=readNum(id);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __psFmtP(v){if(!isFinite(v))return '—';if(v===0)return '0';if(v===1)return '1';if(v<0.0001)return v.toExponential(5);return String(Number(v.toPrecision(6)));}
+function __psClear(){['psChart','psTable','psDiff','psHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});window.__psRows=[];}
+function __psPmf(lam,lim){
+  // 对数域逐项 exp：从 ln P(X=0)=−λ 出发，避免 e^−λ 在 λ>745 下溢后整列为 0。
+  var out=[], logp=-lam;
+  for(var i=0;i<=lim;i++){
+    out.push(logp>-745?Math.exp(logp):0);
+    if(i<lim){ logp += (lam===0? -Infinity : Math.log(lam/(i+1))); }
+  }
+  return out;
+}
 function calcTool(){
               const lam = readNum('lam'), k0 = readNum('k');
-            if(!isFinite(lam)||lam<0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 「均值 λ」必须是非负有限数值；λ=0 合法，表示退化分布。</p>');return;}
-            if(!isFinite(k0)||k0<0||k0!==Math.floor(k0)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 「事件数 k」必须是非负整数；不支持小数或负数。</p>');return;}
-            if(k0>1000){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 事件数 k 超过 1000，超出本页计算范围；请缩小 k 或改用正态近似。</p>');return;}
+            if(!isFinite(lam)||lam<0){__psClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 「均值 λ」必须是非负有限数值；λ=0 合法，表示退化分布。</p>');return;}
+            if(!isFinite(k0)||k0<0||k0!==Math.floor(k0)){__psClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 「事件数 k」必须是非负整数；不支持小数或负数。</p>');return;}
+            if(k0>1000){__psClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 事件数 k 超过 1000，超出本页计算范围；请缩小 k 或改用正态近似。</p>');return;}
             const k = k0;
-            // 对数空间递推：ln P(X=i) = ln P(X=i−1) + ln(λ/i)，初值 ln P(X=0) = −λ。
-            // 双稳：避免大 λ/k 下 λ^k/k! 直接阶乘溢出 (NaN/Inf)，也避免大 λ 下 e^−λ 下溢为 0。
-            let __logTerm = -lam;            // ln P(X=0)
-            let __cdf = Math.exp(__logTerm);
-            let P = __cdf;
-            for (let i = 1; i <= k; i++){
-              __logTerm += Math.log(lam / i);
-              const __pt = Math.exp(__logTerm);
-              __cdf += __pt;
-              P = __pt;                       // 终态 P = P(X=k)
-            }
+            const __pmf=__psPmf(lam,k+1);
+            const P=__pmf[k]||0;
+            let __cdf=0;
+            for(let i=0;i<=k;i++)__cdf+=__pmf[i];
+            if(__cdf>1)__cdf=1;
             const __g2=dataGrid([
-                [P.toFixed(5), 'P(X=' + k + ')'],
-                [__cdf.toFixed(5), 'P(X ≤ ' + k + ') 累积概率'],
+                [__psFmtP(P), 'P(X=' + k + ')'],
+                [__psFmtP(__cdf), 'P(X ≤ ' + k + ') 累积概率'],
                 [Math.sqrt(lam).toFixed(4), '标准差 √λ']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
@@ -357,23 +362,25 @@ function __psExport(){
 }
 function __psExtras(){
     if (typeof TBKit === 'undefined') return;
-    var lam=__psNum('lam'), k=__psNum('k');
-    if(!isFinite(lam)||lam<0||!isFinite(k)||k<0||k!==Math.floor(k)||k>1000) return;
+    var lam=__psNum('lam'), kRaw=__psNum('k');
+    if(!isFinite(lam)||lam<0||!isFinite(kRaw)||kRaw<0||kRaw!==Math.floor(kRaw)||kRaw>1000){__psClear();return;}
+    var k=kRaw;
     var en=TBKit.util.isEn();
     var top=Math.min(Math.max(Math.ceil(lam*3)+5, k+3), 40);
-    var rows=[], cdf=0, term=Math.exp(-lam), pk=0;
+    var arr=__psPmf(lam,top);
+    var rows=[], cdf=0, pk=0;
     for(var i=0;i<=top;i++){
-        if(i>0) term = term*lam/i;
-        cdf += term;
-        if(i===k) pk=term;
-        rows.push([String(i)+(i===k?' ★':''), term.toFixed(6), cdf.toFixed(6)]);
+        cdf += arr[i];
+        if(i===k) pk=arr[i];
+        rows.push([String(i)+(i===k?' ★':''), __psFmtP(arr[i]), __psFmtP(cdf)]);
     }
+    if(k>top) pk=__psPmf(lam,k+1)[k];
     TBKit.matrix.table('#psTable',{
         head: en?['k','P(X=k)','P(X≤k)']:['k','P(X=k)','P(X≤k)'],
         rows: rows
     });
     window.__psRows = rows;
-    TBKit.history.record({lam:lam,k:k,p:Number(pk.toFixed(6))});
+    TBKit.history.record({lam:lam,k:k,p:pk,cdf:__psPmf(lam,k+1).reduce(function(a,b){return a+b;},0)});
     TBKit.util.diffBox('#psDiff',['lam','k']);
     TBKit.history.mount('#psHist',function(v){
         if(v.lam!=null)document.getElementById('lam').value=v.lam;
@@ -442,12 +449,11 @@ else document.addEventListener("DOMContentLoaded", __psBoot);
 function __psChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.bar)return;
   var lam=num('lam');
-  if(!isFinite(lam)||lam<0)return;
+  if(!isFinite(lam)||lam<0){var ce=document.getElementById('psChart');if(ce)ce.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  function fact(m){var f=1;for(var i=2;i<=m;i++)f*=i;return f;}
   var top=Math.min(Math.max(Math.ceil(lam*3)+5,8),40);
-  var labels=[],data=[];
-  for(var i=0;i<=top;i++){labels.push(String(i));data.push(Math.round(Math.pow(lam,i)*Math.exp(-lam)/fact(i)*100000)/100000);}
+  var labels=[],data=[],arr=__psPmf(lam,top);
+  for(var i=0;i<=top;i++){labels.push(String(i));data.push(arr[i]);}
   TBKit.chart.bar('#psChart',{title:en?'Poisson PMF P(X=k) (λ = '+lam+')':'泊松分布概率 P(X=k) (λ = '+lam+')',labels:labels,series:[{name:en?'P(X=k)':'P(X=k)',data:data}]});
 }
 var __psFn=calcTool;calcTool=function(){try{__psFn();}catch(e){}try{__psChart();}catch(e){}};

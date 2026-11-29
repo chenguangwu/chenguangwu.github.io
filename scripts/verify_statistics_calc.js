@@ -120,19 +120,19 @@ const CASES = [
   {
     slug: "statistics/binomial-cdf",
     inputs: { n: "10", p: "0.5", x: "3" },
-    expect: ["0.1719"],
+    expect: ["0.171875"],
     ref: "P(X≤3) = (C(10,0)+…+C(10,3))/2^10 = 176/1024 = 0.1719",
   },
   {
     slug: "statistics/binomial-cdf",
     inputs: { n: "1000", p: "0.99", x: "990" },
-    expect: ["0.5427"],
-    ref: "大样本边界：n=1000、p=0.99、x=990 ⇒ P(X≤990)=0.5427；旧实现从 (1−p)^n=0.01^1000 下溢为 0 起递推，整列概率归零 ⇒ 输出 0.0000",
+    expect: ["0.542699"],
+    ref: "大样本边界：n=1000、p=0.99、x=990 ⇒ P(X≤990)=0.542699；旧实现从 (1−p)^n=0.01^1000 下溢为 0 起递推，整列概率归零 ⇒ 输出 0.0000",
   },
   {
     slug: "statistics/binomial-cdf",
     inputs: { n: "10", p: "0.5", x: "-1" },
-    expect: ["0.0000 累积概率 P(X≤x)"],
+    expect: ["0 累积概率 P(X≤x)"],
     ref: "P(X≤−1) 对二项分布恒为0；旧版 x 被 Math.max(0,…) 钳为0→误显示 pmf[0]=0.0010；新版负阈值标志使 cdf=0。默认 n=5,p=.5,x=2 的 P(X≤2)=0.5000 不含此串，强判别",
   },
   // ── 标准正态 CDF（Φ(z)）─────────────────────────────────────────
@@ -530,8 +530,8 @@ const CASES = [
       "p": "0.25",
       "x": "5"
     },
-    "expect": ["0.6172 累积概率 P(X≤x)"],
-    "ref": "注入非默认 Bin(20, 0.25) 的 P(X≤5) = Σ_{k=0..5} C(20,k)·0.25^k·0.75^(20−k) = 0.6171726544 → 0.6172（Python 独立复算一致）。⚠ 原用例灌 p=42（概率 >1，违反页面语义）⇒ 输出天文数字，且该值随 Node 版本**整体改变**（Node22 = 5.075681950731849e+63、Node24 = 5.48713341525903e+63，差约 8%，不是 1 ULP）⇒ 截到 10 位有效数字也救不了。已换为合理输入；默认态 Bin(5,0.5) 的 P(X≤2)=0.5000 ⇒ 强判别、零逃生。"
+    "expect": ["0.617173 累积概率 P(X≤x)"],
+    "ref": "注入非默认 Bin(20, 0.25) 的 P(X≤5) = Σ_{k=0..5} C(20,k)·0.25^k·0.75^(20−k) = 0.6171726544 → 0.617173（Python 独立复算一致）。⚠ 原用例灌 p=42（概率 >1，违反页面语义）⇒ 输出天文数字，且该值随 Node 版本**整体改变**（Node22 = 5.075681950731849e+63、Node24 = 5.48713341525903e+63，差约 8%，不是 1 ULP）⇒ 截到 10 位有效数字也救不了。已换为合理输入；默认态 Bin(5,0.5) 的 P(X≤2)=0.5000 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "statistics/binomial-pmf",
@@ -789,9 +789,9 @@ const CASES = [
       "k": "42"
     },
     "expect": [
-      "42\n42\n0.06144 P(X=42) 0.54091 P(X ≤ 42) 累积概率 6.4807 标准差 √λ"
+      "42\n42\n0.0614361 P(X=42) 0.540914 P(X ≤ 42) 累积概率 6.4807 标准差 √λ"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"lam\":\"42\",\"k\":\"42\"}，输出区含「42\n42\n0.06144 P(X=42) 0.54091 P(X ≤ 42) …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"lam\":\"42\",\"k\":\"42\"}，输出区含「42\n42\n0.0614361 P(X=42) 0.540914 P(X ≤ 42) …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "statistics/pooled-variance",
@@ -1269,7 +1269,7 @@ const CASES = [
   {
     slug: "statistics/binomial-pmf",
     inputs: { n: "1000", k: "900", p: "0.9" },
-    expect: ["0.04202"],
+    expect: ["0.0420168"],
     ref: "SMS-59 回归：主结果在 n=1000、p=0.9、k=900 的极端参数下仍须给出非零概率；默认 Bin(10,0.5) 的 0.11719 不含该串 ⇒ 注入失败变红，零逃生。"
   },
 
@@ -1463,7 +1463,7 @@ const CASES = [
   {
     slug: "statistics/poisson-pmf",
     inputs: { lam: "0", k: "0" },
-    expect: ["1.00000", "P(X=0)"],
+    expect: ["1 P(X=0)"],
     ref: "λ=0、k=0 是合法退化分布：P(X=0)=1；旧通用守卫按 0 当未填写拦死。默认 λ=4/k=2 不含 1.00000。",
   },
   {
@@ -1957,6 +1957,59 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/normal-cdf.html','utf8');var ok=h.indexOf('取值 x')<0&&h.indexOf('standard score z')>=0&&h.indexOf('erfc 用 Numerical Recipes')>=0&&h.indexOf('phi: phi')>=0;document.getElementById('__tbProbe').textContent='NCDESC '+(ok?'OK':'BAD');"],
     expect: ["NCDESC OK"],
     ref: "ST-T4-6：页面只提供标准分 z 输入，简介/元数据不得再承诺「输入取值 x 或 z」或「分位反解」；同时公式说明改为 erfc 口径、历史保存未舍入 phi。"
+  },
+
+  // ── 统计第5批：二项右尾口径/历史原始阈值/组合数/严格校验/小概率、泊松小概率 ──
+  {
+    slug: "statistics/binomial-pmf",
+    inputs: { n: "10", k: "3", p: "0" },
+    expect: ["0 P(X=3) 120 组合数 C(10,3)"],
+    ref: "ST-T5-1：p=0 时 P(X=3)=0，但组合数只由 n,k 决定，C(10,3)=120；旧实现把 C 同时写成 0。默认 n=10,k=3,p=0.5 的 P=0.117188、C=120 不含「0 P(X=3)」⇒ 零逃生。"
+  },
+  {
+    slug: "statistics/binomial-pmf",
+    inputs: { n: "10", k: "3", p: "1" },
+    expect: ["0 P(X=3) 120 组合数 C(10,3)"],
+    ref: "ST-T5-2：p=1 时 P(X=3)=0，组合数仍为 120；旧实现把 C 写成 1。与 p=0 用例共同锁定「C 与 p 无关」。"
+  },
+  {
+    slug: "statistics/binomial-pmf",
+    inputs: { n: "10", k: "2.4", p: "0.5" },
+    clicks: ["var c=document.getElementById('bpTable');c.innerHTML='OLD';var n0=TBKit.history.list().length;__bpExtras();var n1=TBKit.history.list().length;document.getElementById('__tbProbe').textContent='BPINT '+((c.innerHTML===''&&n0===n1)?'OK':'BAD '+n0+'/'+n1);"],
+    expect: ["BPINT OK", "0 ≤ k ≤ n"],
+    ref: "ST-T5-3：主算拒绝小数 k，增强层旧实现先 Math.round 再审，仍按 k=2 出表并写历史。现增强层复用严格整数校验，无效时清空表格且不新增历史；探针先置 bpTable='OLD' 再断言清空、历史条数不变。"
+  },
+  {
+    slug: "statistics/binomial-cdf",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/binomial-cdf.html','utf8');var ok=h.indexOf('严格右尾')>=0&&h.indexOf('两者相差 P(X=x)')>=0&&h.indexOf('页面“右尾 P')>=0;document.getElementById('__tbProbe').textContent='BCFAQ '+(ok?'OK':'BAD');"],
+    expect: ["BCFAQ OK"],
+    ref: "ST-T5-4：可见 FAQ 与 FAQPage JSON-LD 必须同时区分严格右尾 P(X>x)=1−CDF(x) 与含边界 P(X≥x)=1−CDF(x−1)，并说明相差 P(X=x)，与页面「右尾 P(X>x)」口径一致。"
+  },
+  {
+    slug: "statistics/binomial-cdf",
+    inputs: { n: "10", p: "0.5", x: "100" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/binomial-cdf.html','utf8');var ok=h.indexOf('x: (xHist==null?xx:xHist)')>=0&&h.indexOf('__bcExtras(n,p,xBelow?-1:xx,pmf,cdf,xInt)')>=0;document.getElementById('__tbProbe').textContent='BCHISTSRC '+(ok?'OK':'BAD');"],
+    expect: ["BCHISTSRC OK", "1 累积概率 P(X≤x)"],
+    ref: "ST-T5-5：x=100 超过 n=10 时计算索引夹到 n、CDF=1，但历史必须保存用户原始阈值 100；旧实现记录 x=10，恢复后阈值被篡改。源码断言 xHist 原值写入历史、计算索引 xx 单独传递；输出同时断言 CDF=1。默认 x=2 不含「1 累积概率」⇒ 强判别。"
+  },
+  {
+    slug: "statistics/binomial-cdf",
+    inputs: { n: "1000", p: "0.5", x: "0" },
+    expect: ["9.33264e-302 累积概率 P(X≤x)"],
+    ref: "ST-T5-6：Bin(1000,0.5) 的 P(X≤0)=2^−1000=9.332636e-302；旧实现固定 4 位小数显示 0.0000。新实现小于 1e-4 用 5 位小数科学计数法。默认 n=5,p=.5,x=2 的 0.5 不含该串 ⇒ 强判别。"
+  },
+  {
+    slug: "statistics/binomial-pmf",
+    inputs: { n: "1000", k: "950", p: "0.5" },
+    expect: ["8.82910e-217 P(X=950)"],
+    ref: "ST-T5-7：Bin(1000,0.5) 在 k=950 处概率约 8.829104e-217；旧实现 toFixed(5) 显示 0.00000。新实现科学计数法保留 5 位小数，历史保存原始 pk。默认 n=10,k=3 的 0.117188 不含该串 ⇒ 零逃生。"
+  },
+  {
+    slug: "statistics/poisson-pmf",
+    inputs: { lam: "100", k: "200" },
+    expect: ["4.71697e-19 P(X=200)"],
+    ref: "ST-T5-8：Poisson(100) 在 k=200 处概率约 4.716971e-19；旧实现 P.toFixed(5) 显示 0.00000。新实现用对数域逐项 exp、小于 1e-4 科学计数法，并保留历史原始 p。默认 λ=4,k=2 的 0.146525 不含该串 ⇒ 强判别。"
   },
 
 ];
