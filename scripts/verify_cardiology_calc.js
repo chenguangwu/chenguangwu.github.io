@@ -733,6 +733,57 @@ const CASES = [
   "ref": "03-142 90 岁以上不得压到 80 岁组：旧版 Math.min(8) 把 90+ 归入 80–89；现明确不计算。"
 },
 
+{
+  "slug": "cardiology/calc-1",
+  "inputs": { "sbp": "115", "dbp": "75" },
+  "checkIds": ["ageRisk", "smoke", "dyslipidemia", "obesity", "family"],
+  "expect": ["正常/高血压前期伴 5 个危险因素"],
+  "ref": "03-143 因素数量按实际展示：正常血压 + 5 个危险因素，旧版固定写「1–2 个危险因素」；现输出「5 个」，且不再出现 1–2。默认 118/76 无危险因素，不命中。"
+},
+{
+  "slug": "cardiology/calc-1",
+  "inputs": { "sbp": "115", "dbp": "75" },
+  "checkIds": ["tod"],
+  "expect": ["需临床评估", "未覆盖此组合"],
+  "ref": "03-143 正常/前期仅靶器官损害时旧版落入「低危 / 无其他危险因素」，所选信息被丢弃；现明确标「需临床评估」并说明自建简化分层未覆盖，需专业评估。"
+},
+{
+  "slug": "cardiology/aspirin-prevention",
+  "inputs": { "age": "-5", "ascvd": "12" },
+  "expect": ["年龄（1–120 岁）"],
+  "ref": "03-145 年龄负值须拦截：旧版只判空，-5 岁仍进入分层；现提示具体字段并停止判读。"
+},
+{
+  "slug": "cardiology/aspirin-prevention",
+  "inputs": { "age": "55", "ascvd": "150" },
+  "expect": ["10 年 ASCVD 风险（0–100%）"],
+  "ref": "03-145 风险超 100% 须拦截：旧版 150% 仍按高危给建议；现提示范围错误。"
+},
+{
+  "slug": "cardiology/aspirin-prevention",
+  "inputs": { "age": "55", "ascvd": "0" },
+  "expect": ["0% → 很低"],
+  "ref": "03-145 0% 为合法风险值：范围校验须保留 0，不得当作空值；现仍输出很低风险分层。"
+},
+{
+  "slug": "cardiology/pericardial-effusion",
+  "inputs": { "distribution": "local", "depth": "22" },
+  "expect": ["估计量：不估算（局限性积液不能仅由最大深度推算体积）"],
+  "ref": "03-146 局限性积液不输出固定体积：22mm 旧版仍给「500–1000mL」，仅加一句可能偏少；现体积标不估算，处理建议改为多切面评估。"
+},
+{
+  "slug": "cardiology/myocardial-bridge",
+  "clicks": ["document.getElementById('resultRefBar').innerHTML='OLD';document.getElementById('myocardial_bridgeTable').innerHTML='OLD';document.getElementById('compression').value='';calc();var ok=document.getElementById('resultRefBar').innerHTML===''&&document.getElementById('myocardial_bridgeTable').innerHTML==='';document.getElementById('__tbProbe').textContent='MBREF '+(ok?'OK':'BAD');"],
+  "expect": ["MBREF OK"],
+  "ref": "03-144 无效主输入须清旧标尺：先人为写入 OLD，再清空压缩程度触发校验；修复后 refBar 与派生表均被清空，旧版只替换 result 导致旧分级残留。"
+},
+{
+  "slug": "cardiology/myocardial-bridge",
+  "clicks": ["document.getElementById('compression').value='65';document.getElementById('diastolic').value='-5';calc();var c1=document.getElementById('resultRefBar').innerHTML==='';document.getElementById('diastolic').value='10';calc();var c2=String(document.getElementById('result').innerHTML).indexOf('Nobel 2级')>=0;document.getElementById('__tbProbe').textContent='MBOPT '+(c1&&c2?'OK':'BAD');"],
+  "expect": ["MBOPT OK"],
+  "ref": "03-144 可选参数越界须清派生结果，恢复有效输入后重新分级：舒张期 -5 触发校验并清标尺，改回 10 后重新输出 Nobel 2级。"
+},
+
 ];
 async function main() {
   const only = process.argv.slice(2);
