@@ -2580,6 +2580,45 @@ const CASES = [
   ref: "输入 abc 后按键数为 3 个正确键，不重复累计；删除重输仍按当前输入位置重算。"
 },
 
+{
+  slug: "edu/english-vocabulary",
+  inputs: { qCount: "" },
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/english-vocabulary.html','utf8');var a=h.indexOf('function setLevel(level, btn)');var b=h.indexOf('currentLevel = level;',a);var body=h.slice(a,b);var ok=a>=0&&b>a&&body.indexOf('innerHTML')<0&&h.indexOf('? 20')>=0&&!!document.getElementById('rScore');document.getElementById('__tbProbe').textContent='VOCGUARD '+(ok?'OK':'BAD');"],
+  expect: ["VOCGUARD OK"],
+  ref: "题量为空切换词库不再用提示段覆盖整个结果面板：移除 setLevel 整块 innerHTML 守卫，空题量由 readQuizCount 回退默认 20 并保留 rScore 等结构。"
+},
+{
+  slug: "edu/english-vocabulary",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/english-vocabulary.html','utf8');var ok=h.indexOf(\"quizSource = source === 'wordbook' ? 'wordbook' : 'level'\")>=0&&h.indexOf('source:quizSource')>=0&&h.indexOf(\"h.source === 'wordbook' ?\")>=0;document.getElementById('__tbProbe').textContent='VOCSRC '+(ok?'OK':'BAD');"],
+  expect: ["VOCSRC OK"],
+  ref: "开始测试记录实际来源，结算历史保存 source 并在列表把生词本单独标注；旧历史无 source 时仍按 level 显示。"
+},
+{
+  slug: "edu/word-memory",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/word-memory.html','utf8');var ok=h.indexOf('function saveData(){')>=0&&h.indexOf('try{')>=0&&h.indexOf('localStorage.setItem(DATA_KEY')>=0&&h.indexOf('本次修改仅在当前页面有效')>=0&&h.indexOf('return false;')>=0;document.getElementById('__tbProbe').textContent='WMSAVE '+(ok?'OK':'BAD');"],
+  expect: ["WMSAVE OK"],
+  ref: "标记与添加共用 saveData 捕获存储异常，明确提示仅当前页面有效并返回失败；不再让异常中断后续界面刷新与提示。"
+},
+{
+  slug: "edu/exam-score-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-score-calculator.html','utf8');var a=h.indexOf('if(!v){');var b=h.indexOf('const total=v.total',a);var body=h.slice(a,b);var ok=a>=0&&b>a&&body.indexOf('calcTarget();')>=0;document.getElementById('__tbProbe').textContent='ESTARGET '+(ok?'OK':'BAD');"],
+  expect: ["ESTARGET OK"],
+  ref: "主成绩输入变为无效时 calc 提前返回前同步 calcTarget，清掉上一组目标缺口；恢复有效后重新计算。"
+},
+{
+  slug: "edu/number-memory",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/number-memory.html','utf8');var ok=h.indexOf('id=\"startLen\"')>=0&&h.indexOf('id=\"presentMode\"')>=0&&h.indexOf('memorySettings')>=0&&h.indexOf('window.__nmSeqTimer')>=0&&h.indexOf('const metrics')>=0&&h.indexOf('正式顺背数字广度测验')>=0;document.getElementById('__tbProbe').textContent='NMSET '+(ok?'OK':'BAD');"],
+  expect: ["NMSET OK"],
+  ref: "新增起始位数、整体/逐位呈现并本地保存设置；记录作答时长与逐位正确率，文案说明本游戏不能等同正式心理测评。"
+},
+{
+  slug: "edu/exam-timer",
+  inputs: { "set-minutes": "5" },
+  clicks: ["var old=localStorage.setItem;var threw=false;localStorage.setItem=function(){throw new Error('quota');};try{reset();start();addHistory('存储失败测试');}catch(e){threw=true;}localStorage.setItem=old;clearInterval(countDown.interval);var ok=!threw&&countDown.running===true&&document.getElementById('display').textContent==='00:05:00';document.getElementById('__tbProbe').textContent='TMSTORE '+(ok?'OK':'BAD');"],
+  expect: ["TMSTORE OK"],
+  ref: "历史写入失败不阻断开始与倒计时：addHistory 捕获异常并提示，start 仍完成界面更新；旧版 setItem 抛出会中断 start 后续流程。"
+},
+
 ];
 
 async function main() {

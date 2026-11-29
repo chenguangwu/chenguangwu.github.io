@@ -294,13 +294,22 @@ let countDown = { h: 0, m: 30, s: 0, total: 30 * 60, remaining: 30 * 60, interva
 let countUp = { h: 0, m: 0, s: 0, interval: null, running: false, startedAt: null, pausedMs: 0 };
 
 function loadHistory() { return (function(){try{return JSON.parse(localStorage.getItem(HIST_KEY) || '[]')}catch(e){try{localStorage.removeItem(HIST_KEY)}catch(_){}return []}})(); }
-function saveHistory(arr) { localStorage.setItem(HIST_KEY, JSON.stringify(arr)); }
+function saveHistory(arr) {
+  try { localStorage.setItem(HIST_KEY, JSON.stringify(arr)); return true; }
+  catch(e) { return false; }
+}
 function addHistory(text) {
-  const hist = loadHistory();
-  hist.unshift({ time: new Date().toLocaleString('zh-CN', { hour12: false }), text });
-  if (hist.length > 20) hist.pop();
-  saveHistory(hist);
-  renderHistory();
+  try {
+    const hist = loadHistory();
+    hist.unshift({ time: new Date().toLocaleString('zh-CN', { hour12: false }), text });
+    if (hist.length > 20) hist.pop();
+    if(!saveHistory(hist) && typeof ToolBox!=='undefined' && ToolBox.showToast){
+      ToolBox.showToast('⚠ 历史记录未保存（存储被禁用或空间不足），计时与提醒不受影响','warn');
+    }
+    renderHistory();
+  } catch(e) {
+    if(typeof ToolBox!=='undefined' && ToolBox.showToast) ToolBox.showToast('⚠ 历史记录未保存，计时与提醒不受影响','warn');
+  }
 }
 function renderHistory() {
   const hist = loadHistory();

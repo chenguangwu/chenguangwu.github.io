@@ -161,7 +161,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="锻炼短期记忆力，挑战你的数字记忆极限">Train short-term memory by recalling progressively longer sequences of digits.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">数字记忆按序列长度递进：正确率 = 正确位数 ÷ 总位数 × 100%；起始长度通常 3 至 5 位，全对则长度加 1、答错则保持或减 1；记忆广度 = 连续通关的最大位数，正常成人短期数字广度约 7 ± 2 位；反应时间 = 提交时刻 − 呈现时刻。</div>
+      <div class="formula-eq">数字记忆按序列长度递进：正确率 = 正确位数 ÷ 总位数 × 100%；起始长度与展示节奏可调，全对则长度加 1、答错则保持或减 1；记忆广度 = 连续通关的最大位数；作答时间 = 提交时刻 − 输入框出现时刻。</div>
+      <p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">说明：正式顺背数字广度测验在标准呈现与计分条件下，成人平均约 7 ± 2 位；本游戏的呈现节奏、输入方式与难度递进均不同，分数只用于同一设置下的自我训练对比，不能直接当作心理测评结论。</p>
   
 </div>
 
@@ -178,11 +179,19 @@
     </div>
 
     <div style="display:flex;justify-content:center;margin-bottom:10px;gap:8px;align-items:center;" id="startArea">
+      <label for="startLen" style="font-size:13px;">起始位数</label>
+      <select id="startLen" style="padding:6px 8px;">
+        <option value="3">3 位</option><option value="4">4 位</option><option value="5">5 位</option><option value="6">6 位</option><option value="7">7 位</option><option value="8">8 位</option>
+      </select>
       <label for="displayMode" style="font-size:13px;">展示节奏</label>
       <select id="displayMode" style="padding:6px 8px;">
         <option value="standard">标准：0.8 秒/位，上限 3 秒</option>
         <option value="relaxed">宽松：1.2 秒/位，上限 6 秒</option>
         <option value="slow">慢速：1.5 秒/位，上限 10 秒</option>
+      </select>
+      <label for="presentMode" style="font-size:13px;">呈现方式</label>
+      <select id="presentMode" style="padding:6px 8px;">
+        <option value="whole">整体显示</option><option value="sequence">逐位显示</option>
       </select>
       <button type="button" class="btn primary" onclick="startGame()" style="font-size:16px;padding:12px 32px;">开始训练</button>
     </div>
@@ -303,6 +312,22 @@ let currentNumber = '';
 let gameState = 'idle';
 let history = (function(){try{return JSON.parse(localStorage.getItem('memoryHistory') || '[]')}catch(e){try{localStorage.removeItem('memoryHistory')}catch(_){}return []}})();
 let bestRecord = parseInt(localStorage.getItem('memoryBest') || '0');
+let nmAnswerStart = 0;
+let nmSettings = { startLen: 3, displayMode: 'standard', presentMode: 'whole' };
+try { var __nmSaved = JSON.parse(localStorage.getItem('memorySettings') || '{}'); if(__nmSaved && typeof __nmSaved === 'object') nmSettings = Object.assign(nmSettings, __nmSaved); } catch(e) {}
+function nmApplySettings(){
+  var sl=document.getElementById('startLen'), dm=document.getElementById('displayMode'), pm=document.getElementById('presentMode');
+  if(sl) sl.value = String(nmSettings.startLen||3);
+  if(dm) dm.value = nmSettings.displayMode||'standard';
+  if(pm) pm.value = nmSettings.presentMode||'whole';
+}
+function nmReadSettings(){
+  nmSettings.startLen = parseInt((document.getElementById('startLen')||{}).value||'3',10);
+  if(!(nmSettings.startLen>=3 && nmSettings.startLen<=8)) nmSettings.startLen=3;
+  nmSettings.displayMode = (document.getElementById('displayMode')||{}).value || 'standard';
+  nmSettings.presentMode = (document.getElementById('presentMode')||{}).value || 'whole';
+  try { localStorage.setItem('memorySettings', JSON.stringify(nmSettings)); } catch(e) {}
+}
 
 function generateNumber(len) {
   let num = '';
@@ -313,31 +338,45 @@ function generateNumber(len) {
 }
 
 function startGame() {
-  currentLevel = 3;
+  nmReadSettings();
+  currentLevel = nmSettings.startLen;
   startLevel();
 }
 
 function startLevel() {
   gameState = 'showing';
+  nmReadSettings();
   currentNumber = generateNumber(currentLevel);
+  const display = document.getElementById('display');
+  display.textContent = nmSettings.presentMode === 'sequence' ? '' : currentNumber;
+  display.style.color = '';
   document.getElementById('level').textContent = currentLevel;
-  document.getElementById('display').textContent = currentNumber;
-  document.getElementById('display').style.color = '';
   document.getElementById('inputArea').style.display = 'none';
   document.getElementById('resultArea').style.display = 'none';
   document.getElementById('startArea').style.display = 'none';
+  if(window.__nmSeqTimer){ clearInterval(window.__nmSeqTimer); window.__nmSeqTimer=null; }
+  if(window.__nmHideTimer){ clearTimeout(window.__nmHideTimer); window.__nmHideTimer=null; }
   
-  const mode=(document.getElementById('displayMode')||{}).value||'standard';
+  const mode=nmSettings.displayMode;
   const per=mode==='relaxed'?1200:mode==='slow'?1500:800;
   const cap=mode==='relaxed'?6000:mode==='slow'?10000:3000;
   const showTime = Math.min(currentLevel * per, cap);
   window.__nmLastShowMs=showTime;
-  setTimeout(() => {
+  if(nmSettings.presentMode === 'sequence'){
+    let idx=0;
+    window.__nmSeqTimer=setInterval(function(){
+      idx++; display.textContent = currentNumber.slice(0, idx);
+      if(idx>=currentNumber.length){ clearInterval(window.__nmSeqTimer); window.__nmSeqTimer=null; }
+    }, per);
+  }
+  window.__nmHideTimer=setTimeout(() => {
+    if(window.__nmSeqTimer){ clearInterval(window.__nmSeqTimer); window.__nmSeqTimer=null; }
     if (gameState === 'showing') {
-      document.getElementById('display').textContent = '?'.repeat(currentLevel);
+      display.textContent = '?'.repeat(currentLevel);
       document.getElementById('inputArea').style.display = 'flex';
       document.getElementById('answerInput').value = '';
       document.getElementById('answerInput').focus();
+      nmAnswerStart = Date.now();
       gameState = 'input';
     }
   }, showTime);
@@ -367,11 +406,14 @@ function checkAnswer() {
   const isCorrect = answer === currentNumber;
   const resultText = document.getElementById('resultText');
   const digitCompare = document.getElementById('digitCompare');
+  const answerMs = nmAnswerStart ? (Date.now() - nmAnswerStart) : 0;
+  const posPct = currentNumber.length ? Math.round(correct / currentNumber.length * 100) : 0;
+  const metrics = `用时 ${(answerMs/1000).toFixed(1)} 秒 · 逐位正确 ${correct}/${currentNumber.length}（${posPct}%）`;
   
   const __h0=`正确: ${currentNumber}<br>你的答案:` + compareHtml;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){digitCompare.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}digitCompare.innerHTML=__h0;
   
   if (isCorrect) {
-    resultText.textContent = '✅ 正确！';
+    resultText.textContent = '✅ 正确！\n' + metrics;
     resultText.style.color = '#27ae60';
     display.style.color = '#27ae60';
     document.getElementById('nextBtn').style.display = 'inline-block';
@@ -384,7 +426,7 @@ function checkAnswer() {
       document.getElementById('bestRecord').textContent = bestRecord;
     }
   } else {
-    resultText.textContent = `❌ 错误！记住了${correct}位，挑战到${currentLevel}位`;
+    resultText.textContent = `❌ 错误！记住了${correct}位，挑战到${currentLevel}位\n${metrics}`;
     resultText.style.color = '#e74c3c';
     display.style.color = '#e74c3c';
     document.getElementById('nextBtn').style.display = 'none';
@@ -394,7 +436,7 @@ function checkAnswer() {
   // J121：成功与失败都记一条挑战，ok 字段区分结果；挑战次数不再等于失败次数。
   var d = new Date();
   var locale = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()) ? 'en-US' : 'zh-CN';
-  history.unshift({ level: currentLevel, date: d.toLocaleString(locale), id: Date.now(), ok: correct === currentLevel, showMs: window.__nmLastShowMs||0 });
+  history.unshift({ level: currentLevel, date: d.toLocaleString(locale), id: Date.now(), ok: correct === currentLevel, showMs: window.__nmLastShowMs||0, answerMs: answerMs, posCorrect: correct, posTotal: currentNumber.length, startLen: nmSettings.startLen, displayMode: nmSettings.displayMode, presentMode: nmSettings.presentMode });
   if (history.length > 50) history.pop();
   localStorage.setItem('memoryHistory', JSON.stringify(history));
   renderHistory();
@@ -444,7 +486,7 @@ function renderHistory() {
   html += '<div style="max-height:200px;overflow-y:auto;">';
   html += history.slice(0, 20).map(h =>
     `<div style="padding:8px;border-bottom:1px solid var(--border-color);display:flex;justify-content:space-between;font-size:13px;">
-      <span>挑战到 <strong>${h.level}</strong> 位${h.showMs?' · 展示 '+(h.showMs/1000).toFixed(1)+'s':''}</span>
+      <span>挑战到 <strong>${h.level}</strong> 位${h.showMs?' · 展示 '+(h.showMs/1000).toFixed(1)+'s':''}${typeof h.posCorrect==='number'?' · 逐位 '+h.posCorrect+'/'+h.posTotal:''}${typeof h.answerMs==='number'&&h.answerMs>0?' · 作答 '+(h.answerMs/1000).toFixed(1)+'s':''}</span>
       <span style="color:var(--text-muted);">${h.date}</span>
     </div>`
   ).join('');
@@ -462,6 +504,7 @@ function clearHistory() {
   ToolBox.showToast(__nmT('训练记录已清空','Training history cleared'),'info');
 }
 
+nmApplySettings();
 document.getElementById('answerInput').addEventListener('keypress', function(e) {
   if (e.key === 'Enter') checkAnswer();
 });
@@ -470,7 +513,7 @@ document.getElementById('answerInput').addEventListener('keypress', function(e) 
 var NM_LEVELS = [
   { range: [1, 4],  zh: '入门', en: 'Beginner',      descZh: '低于常人水平，可先用「分组法」把数字按 3-4 位一组记忆', descEn: 'Below average; try chunking digits into groups of 3-4' },
   { range: [5, 6],  zh: '平均偏下', en: 'Average-low',  descZh: '接近成人平均水平下限，坚持训练可稳步提升', descEn: 'Near the lower bound of the adult average; steady practice helps' },
-  { range: [7, 9],  zh: '正常水平', en: 'Normal',       descZh: '正常成人短期数字广度（7±2 位）核心区间', descEn: 'Core range of the normal adult digit span (7±2)' },
+  { range: [7, 9],  zh: '熟练', en: 'Skilled',       descZh: '达到正式数字广度测验的常见成人区间；本游戏节奏不同，仅作训练参考', descEn: 'Within the typical adult range on formal digit-span tests; this game uses a different pace, so treat it as practice only' },
   { range: [10, 12], zh: '优于常人', en: 'Above average', descZh: '超过常人水平，可尝试「谐音法/图像法」编故事记忆', descEn: 'Above average; try the mnemonics or imagery method' },
   { range: [13, 99], zh: '出色', en: 'Excellent',      descZh: '非常出色的数字记忆，可进阶「记忆宫殿」等专业技巧', descEn: 'Excellent span; advanced techniques like the memory palace apply' }
 ];
@@ -501,7 +544,7 @@ function __nmExtras() {
     + '<th style="padding:8px 10px;border-bottom:2px solid var(--border,#eee);text-align:left;">' + __nmT('位数', 'Digits') + '</th>'
     + '<th style="padding:8px 10px;border-bottom:2px solid var(--border,#eee);text-align:left;">' + __nmT('等级', 'Level') + '</th>'
     + '<th style="padding:8px 10px;border-bottom:2px solid var(--border,#eee);text-align:left;">' + __nmT('说明', 'Description') + '</th></tr></thead><tbody>' + rows + '</tbody></table>'
-    + '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">' + __nmT('高亮行对应当前最高记录（' + bestRecord + ' 位）。正常成人短期数字广度约 7±2 位。', 'The highlighted row matches your best record (' + bestRecord + ' digits). The normal adult digit span is about 7±2.') + '</p>';
+    + '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">' + __nmT('高亮行对应当前最高记录（' + bestRecord + ' 位）。正式测验成人平均约 7±2 位，本游戏分数仅在同一设置下自我对比。', 'The highlighted row matches your best record (' + bestRecord + ' digits). Formal tests average about 7±2; this game score is for comparison under the same settings only.') + '</p>';
 }
 function __nmTab(v) {
   var bar = document.getElementById('nmTabs'); if (!bar) return;
