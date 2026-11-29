@@ -2821,6 +2821,35 @@ const CASES = [
     ref: "ST-SD24-5：仅 1 个有效项时提示样本量不足，不再把空白当 0 参与 7 项计算。"
   },
 
+  {
+    slug: "statistics/iqr",
+    inputs: { data_count:"8", min_:"5", q1:"20", median_:"35", q3:"50" },
+    clicks: ["document.getElementById('max_').value='';calc();var b=String(document.getElementById('__charIqBadge').textContent);var r=String(document.getElementById('__charIqRows').innerHTML);document.getElementById('__tbProbe').textContent='IQPART '+((b.indexOf('输入不完整')>=0&&r.indexOf('不能据此断言整个数据集')>=0)?'OK':'BAD '+b);"],
+    expect: ["IQPART OK"],
+    ref: "ST-IQR24-1：缺最大值时判读卡只能报告已填一侧，明确不能断言整个数据集无离群点。"
+  },
+  {
+    slug: "statistics/iqr",
+    inputs: { data_count:"8", min_:"30", q1:"20", median_:"35", q3:"50", max_:"80" },
+    clicks: ["calc();var b=String(document.getElementById('__charIqBadge').textContent);document.getElementById('__tbProbe').textContent='IQORD '+((b.indexOf('顺序不合法')>=0)?'OK':'BAD '+b);"],
+    expect: ["IQORD OK"],
+    ref: "ST-IQR24-2：min=30 > Q1=20 时判读卡必须停判并报顺序不合法，不再输出 IQR 结论。"
+  },
+  {
+    slug: "statistics/iqr",
+    inputs: { data_count:"8", min_:"-100", q1:"20", median_:"35", q3:"50" },
+    clicks: ["document.getElementById('max_').value='';calc();var b=String(document.getElementById('__charIqBadge').textContent);document.getElementById('__tbProbe').textContent='IQONE '+((b.indexOf('仅已知一侧存在离群点')>=0)?'OK':'BAD '+b);"],
+    expect: ["IQONE OK"],
+    ref: "ST-IQR24-3：仅填最小值且低于下围栏时，只报告已知一侧离群，不得升级为全局结论。"
+  },
+  {
+    slug: "statistics/iqr",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/iqr.html','utf8');var ok=h.indexOf('不能单独推断尾部长度或整体是否对称')>=0&&h.indexOf('提示右偏')<0&&h.indexOf('提示左偏')<0&&h.toLowerCase().indexOf('box can and cannot say')>=0;document.getElementById('__tbProbe').textContent='IQSK '+((ok)?'OK':'BAD');"],
+    expect: ["IQSK OK"],
+    ref: "ST-IQR24-4：箱体判读只描述中间 50%，删除“提示右偏/左偏/大致对称”等过度结论，并要求结合直方图箱须。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main

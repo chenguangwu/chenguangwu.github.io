@@ -236,6 +236,9 @@
 </div>
 <script>
 function __iqCountOK(c){return isFinite(c) && c>=5 && Math.floor(c)===c;}
+function __iqCheck(cnt,mn,q1,md,q3,mx){
+  return __iqCountOK(cnt)&&isFinite(mn)&&isFinite(q1)&&isFinite(md)&&isFinite(q3)&&isFinite(mx)&&mn<=q1&&q1<=md&&md<=q3&&q3<=mx;
+}
 function calc(){
   if(!isFinite(__iqNum('data_count')) || !isFinite(__iqNum('min_')) || !isFinite(__iqNum('q1')) || !isFinite(__iqNum('median_')) || !isFinite(__iqNum('q3')) || !isFinite(__iqNum('max_'))){
     document.getElementById('result').innerHTML = '<p style="color:var(--text-muted);">请填写数据量与最小值、Q1、中位数、Q3、最大值后再计算。</p>';
@@ -288,7 +291,7 @@ function __iqNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.valu
 function __iqExtras(){
     if (typeof TBKit === 'undefined'){__iqClear();return;}
     var cnt=__iqNum('data_count'),mn=__iqNum('min_'),q1=__iqNum('q1'),md=__iqNum('median_'),q3=__iqNum('q3'),mx=__iqNum('max_');
-    if(!__iqCountOK(cnt)||!isFinite(mn)||!isFinite(q1)||!isFinite(md)||!isFinite(q3)||!isFinite(mx)||!(mn<=q1&&q1<=md&&md<=q3&&q3<=mx)){__iqClear();return;}
+    if(!__iqCheck(cnt,mn,q1,md,q3,mx)){__iqClear();return;}
     var iqr=q3-q1, loF=q1-1.5*iqr, hiF=q3+1.5*iqr;
     var en=TBKit.util.isEn();
     var outs=[];
@@ -351,7 +354,7 @@ function __iqExport(){
   if(typeof TBKit==='undefined')return;
   var cnt=__iqNum('data_count'),mn=__iqNum('min_'),q1=__iqNum('q1'),md=__iqNum('median_'),q3=__iqNum('q3'),mx=__iqNum('max_');
   // 与主算共享完整有效性判断：数据量缺失或五数概括不满足 min≤Q1≤中位数≤Q3≤max 时不得导出
-  if(!__iqCountOK(cnt)||!isFinite(mn)||!isFinite(q1)||!isFinite(md)||!isFinite(q3)||!isFinite(mx)||!(mn<=q1&&q1<=md&&md<=q3&&q3<=mx)){
+  if(!__iqCheck(cnt,mn,q1,md,q3,mx)){
     ToolBox.toast(TBKit.util.isEn()?'Fix the data: Min ≤ Q1 ≤ Median ≤ Q3 ≤ Max, and fill the sample size':'请先填写有效数据量，并保证 最小值 ≤ Q1 ≤ 中位数 ≤ Q3 ≤ 最大值');
     return;
   }
@@ -502,9 +505,17 @@ else document.addEventListener("DOMContentLoaded", __iqBoot);
     var q1 = __stNum('q1'), q3 = __stNum('q3'), med = __stNum('median_'),
         lo = __stNum('min_'), hi = __stNum('max_'), n = __stNum('data_count');
     if (!isFinite(q1) || !isFinite(q3)) return null;
+    if (!(q3 >= q1)) return {invalidOrder:true, q1:q1, q3:q3};
     var iqr = q3 - q1;
-    if (!(iqr >= 0)) return null;
+    var missing=[];
+    if(!isFinite(n))missing.push('n');
+    if(!isFinite(med))missing.push('median');
+    if(!isFinite(lo))missing.push('min');
+    if(!isFinite(hi))missing.push('max');
+    var complete=__iqCheck(n,lo,q1,med,q3,hi);
+    var orderBad=isFinite(lo)&&isFinite(med)&&isFinite(hi)&&!(lo<=q1&&q1<=med&&med<=q3&&q3<=hi);
     return { q1: q1, q3: q3, iqr: iqr, med: med, lo: lo, hi: hi, n: n,
+             complete:complete, orderBad:orderBad, missing:missing,
              innerLo: q1 - 1.5 * iqr, innerHi: q3 + 1.5 * iqr,
              outerLo: q1 - 3 * iqr, outerHi: q3 + 3 * iqr };
   }
@@ -524,6 +535,13 @@ else document.addEventListener("DOMContentLoaded", __iqBoot);
       if (tb) tb.innerHTML = '';
       return;
     }
+    if(m.invalidOrder||m.orderBad){
+      if(badge){badge.style.display='inline-block';badge.style.background='#B91C1C';badge.textContent=en?'Invalid order: fix the five-number summary':'五数顺序不合法，停止判读';}
+      if(val)val.textContent=en?'The summary must satisfy Min ≤ Q1 ≤ Median ≤ Q3 ≤ Max; no fence verdict is produced until the order is fixed.':'五数概括须满足 最小值 ≤ Q1 ≤ 中位数 ≤ Q3 ≤ 最大值；顺序修正前不给出围栏结论。';
+      if(bar)bar.innerHTML='';
+      if(tb)tb.innerHTML=__stRow(en?'Order required':'需要合法顺序',en?'The five-number summary is out of order, so the middle 50% and fences cannot be interpreted. Correct the inputs first.':'五数概括顺序不合法，中间 50% 与围栏无法解释；请先修正输入。');
+      return;
+    }
     // 用五数概括判定是否越界
     var outMild = [], outExtreme = [];
     if (isFinite(m.lo)){
@@ -535,10 +553,10 @@ else document.addEventListener("DOMContentLoaded", __iqBoot);
       else if (m.hi > m.innerHi) outMild.push(en ? 'maximum' : '最大值');
     }
     var lvl, color;
-    if (outExtreme.length){ lvl = en ? 'Extreme outliers present' : '存在极端离群点'; color = '#B91C1C'; }
-    else if (outMild.length){ lvl = en ? 'Mild outliers present' : '存在温和离群点'; color = '#ea580c'; }
-    else if (isFinite(m.lo) || isFinite(m.hi)){ lvl = en ? 'No outliers by the fences' : '按围栏无离群点'; color = '#16a34a'; }
-    else { lvl = en ? 'Fences ready' : '围栏已算出'; color = '#0d9488'; }
+    if (m.complete && (outExtreme.length||outMild.length)){ lvl = outExtreme.length ? (en?'Extreme outliers present':'存在极端离群点') : (en?'Mild outliers present':'存在温和离群点'); color = '#B91C1C'; }
+    else if (m.complete){ lvl = en ? 'No outliers by the fences' : '按围栏无离群点'; color = '#16a34a'; }
+    else if (outExtreme.length||outMild.length){ lvl = en ? 'Outlier on the known side only' : '仅已知一侧存在离群点'; color = '#ea580c'; }
+    else { lvl = en ? 'Incomplete: no global verdict' : '输入不完整：不能判断无离群点'; color = '#0d9488'; }
     if (badge){ badge.style.display = 'inline-block'; badge.style.background = color; badge.textContent = lvl; }
     if (val) val.textContent = (en ? 'IQR = Q3 - Q1 = ' : 'IQR = Q3 − Q1 = ') + m.iqr.toFixed(4);
 
@@ -553,20 +571,22 @@ else document.addEventListener("DOMContentLoaded", __iqBoot);
     // 实际判定
     var verdict;
     if (outExtreme.length){
-      verdict = (en ? 'The ' : '') + outExtreme.join(en ? ' and ' : ' 与 ')
-        + (en ? ' lies beyond the 3*IQR fence: an extreme outlier. ' : ' 超出 3×IQR 围栏，属极端离群点。')
-        + (en ? 'Check whether it is a data-entry error before deciding to keep or drop it.'
-          : ' 先核查是否为录入错误，再决定保留还是剔除。');
+      verdict = (en ? 'Known side: the ' : '已知一侧：') + outExtreme.join(en ? ' and ' : ' 与 ')
+        + (en ? ' lies beyond the 3*IQR fence (extreme outlier). ' : ' 超出 3×IQR 围栏（极端离群点）。')
+        + (en ? 'This is a one-sided finding; it does not rule out outliers on the missing side.'
+          : '这只是已知一侧的结论，不能排除未填一侧也存在离群点。');
     } else if (outMild.length){
-      verdict = (en ? 'The ' : '') + outMild.join(en ? ' and ' : ' 与 ')
-        + (en ? ' falls outside the 1.5*IQR fence, so it is a mild outlier: worth a look, but not automatically wrong.'
-          : ' 落在 1.5×IQR 围栏之外，属温和离群点：值得检查，但不等于一定有误。');
-    } else if (isFinite(m.lo) && isFinite(m.hi)){
+      verdict = (en ? 'Known side: the ' : '已知一侧：') + outMild.join(en ? ' and ' : ' 与 ')
+        + (en ? ' falls outside the 1.5*IQR fence (mild outlier). ' : ' 落在 1.5×IQR 围栏之外（温和离群点）。')
+        + (en ? 'This is a one-sided finding; it does not rule out outliers on the missing side.'
+          : '这只是已知一侧的结论，不能排除未填一侧也存在离群点。');
+    } else if (m.complete){
       verdict = en ? 'Minimum and maximum both sit inside the fences, so no value is flagged on this rule.'
                    : '最小值与最大值都在围栏之内，按该规则没有被标记的点。';
     } else {
-      verdict = en ? 'Add the minimum and maximum above to apply the fences to your data.'
-                   : '请在上方填入最小值与最大值，即可用围栏判定实际数据。';
+      var missTxt = m.missing.length ? ('（缺：'+m.missing.join('、')+'）') : '';
+      verdict = (en ? 'The five-number summary is incomplete; only the filled endpoints can be checked. A statement such as "no outliers" cannot be made for the whole data set.'
+                   : '五数概括不完整，只能检查已填的端点；不能据此断言整个数据集“无离群点”。') + missTxt;
     }
     rows += __stRow(en ? 'On your numbers' : '按你的数据', verdict);
 
@@ -582,18 +602,20 @@ else document.addEventListener("DOMContentLoaded", __iqBoot);
     var skewTxt;
     if (isFinite(m.med) && m.iqr > 0){
       var pos = (m.med - m.q1) / m.iqr;
-      var dir = pos < 0.45 ? (en ? 'the upper half is longer, suggesting a right-skewed shape'
-                                 : '上半部分更长，提示右偏（长尾在右）')
-              : (pos > 0.55 ? (en ? 'the lower half is longer, suggesting a left-skewed shape'
-                                 : '下半部分更长，提示左偏（长尾在左）')
-                            : (en ? 'the median sits near the middle of the box, suggesting a roughly symmetric shape'
-                                  : '中位数接近箱体中部，提示大致对称'));
+      var side = pos < 0.45 ? (en ? 'the lower quarter (Q1 to median) is shorter than the upper quarter (median to Q3)'
+                                 : '下半箱（Q1 到中位数）比上半箱（中位数到 Q3）短')
+              : (pos > 0.55 ? (en ? 'the lower quarter is longer than the upper quarter'
+                                 : '下半箱比上半箱长')
+                            : (en ? 'the two quarters are close in length'
+                                  : '上下半箱长度接近'));
       skewTxt = (en ? 'The median sits at ' : '中位数位于箱体的 ')
-        + (pos * 100).toFixed(1) + '%' + (en ? ' of the box: ' : '：') + dir + (en ? '.' : '。');
+        + (pos * 100).toFixed(1) + '%' + (en ? ' of the Q1–Q3 span: ' : '（Q1–Q3 区间）：') + side
+        + (en ? '. This describes only the middle 50%; it does not determine the tails or overall symmetry. Use a histogram, whiskers and the actual observations to study the full shape.'
+              : '。这只是中间 50% 的局部形态，不能单独推断尾部长度或整体是否对称；要判断整体形态，需结合直方图、箱须和实际观测值。');
     } else {
-      skewTxt = en ? 'Add the median to read the shape of the box.' : '填入中位数即可判读箱体形状。';
+      skewTxt = en ? 'Add the median to describe the middle 50%; the box alone still cannot establish tail shape.' : '填入中位数只能描述中间 50%；仅凭箱体仍不能确定尾部形态。';
     }
-    rows += __stRow(en ? 'What the box says' : '箱体说明了什么', skewTxt);
+    rows += __stRow(en ? 'What the box can and cannot say' : '箱体能说明什么、不能说明什么', skewTxt);
 
     rows += __stRow(en ? 'Why IQR and not the range' : '为什么用 IQR 而不是极差',
       en ? 'The range depends entirely on the two most extreme values, so one bad measurement moves it. '
