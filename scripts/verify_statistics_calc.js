@@ -277,16 +277,16 @@ const CASES = [
   {
     slug: "statistics/geometric-mean",
     inputs: { data: "2,4,8" },
-    // 同上：解读模块会渲染 "几何平均 = 4.00000"，裸 "4.00000" 会被命中 ⇒ 锚到 "4.00000 几何平均 G"。
-    expect: ["4.00000 几何平均 G"],
+    // 同上：解读模块会渲染 "几何平均 = 4.00000"，裸 "4.00000" 会被命中 ⇒ 锚到 "4 几何平均 G"。
+    expect: ["4 几何平均 G"],
     ref: "G = (2×4×8)^(1/3) = 64^(1/3) = 4.00000",
   },
   // ── 调和平均数（倒数均值之倒数）─────────────────────────────────
   {
     slug: "statistics/harmonic-mean",
     inputs: { data: "30,60,20" },
-    // 同上：解读模块会渲染 "调和平均 = 30.0000"，裸 "30.0000" 会被命中 ⇒ 锚到 "30.0000 调和平均 H"。
-    expect: ["30.0000 调和平均 H"],
+    // 同上：解读模块会渲染 "调和平均 = 30.0000"，裸 "30.0000" 会被命中 ⇒ 锚到 "30 调和平均 H"。
+    expect: ["30 调和平均 H"],
     ref: "H = 3/(1/30+1/60+1/20) = 3/0.1 = 30.0000",
   },
   // ── 极差（max − min）────────────────────────────────────────────
@@ -636,7 +636,7 @@ const CASES = [
       "data": "42"
     },
     "expect": [
-      "42\n42.00000 几何平均 G 1 有效样本数 n 42.0000"
+      "42\n42 几何平均 G 1 有效样本数 n 42"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"data\":\"42\"}，输出区含「42\n42.00000 几何平均 G 1 有效样本数 n 42.0000」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -646,7 +646,7 @@ const CASES = [
       "data": "42"
     },
     "expect": [
-      "有效样本数 n 42.0000 算术平均（对比）"
+      "有效样本数 n 42 算术平均（对比）"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"data\":\"42\"}，输出区含「有效样本数 n 42.0000 算术平均（对比）」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1694,25 +1694,25 @@ const CASES = [
   {
     slug: "statistics/geometric-mean",
     inputs: { data: "1；2、3" },
-    expect: ["1.81712 几何平均 G", "3 有效样本数 n"],
+    expect: ["1.81712059283 几何平均 G", "3 有效样本数 n"],
     ref: "第1071批：中文分号/顿号与空格、英文逗号走同一解析器；必须按 1、2、3 三个样本计算，不能只按英文逗号切成两项。",
   },
   {
     slug: "statistics/harmonic-mean",
     inputs: { data: "1；2、3" },
-    expect: ["1.6364 调和平均 H", "3 有效样本数 n"],
+    expect: ["1.63636363636 调和平均 H", "3 有效样本数 n"],
     ref: "第1071批：调和平均与几何平均共用同一多分隔符解析规则，中文标点下样本数必须为 3。",
   },
   {
     slug: "statistics/geometric-mean",
     inputs: { data: "0.000001" },
-    expect: ["1.00e-6 几何平均 G"],
+    expect: ["1.000000e-6 几何平均 G"],
     ref: "第1071批：单样本 0.000001 的几何平均仍是 0.000001；旧固定 5 位小数会显示 0。",
   },
   {
     slug: "statistics/harmonic-mean",
     inputs: { data: "0.000001" },
-    expect: ["1.00e-6 调和平均 H"],
+    expect: ["1.000000e-6 调和平均 H"],
     ref: "第1071批：单样本 0.000001 的调和平均仍是 0.000001；旧固定 4 位小数会显示 0。",
   },
   {
@@ -1846,6 +1846,77 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/mean-absolute-deviation.html','utf8');var ok=h.indexOf('用于预测误差与稳健性评估')<0&&h.indexOf('相对样本均值的平均绝对离差')>=0&&h.indexOf('预测 MAE')>=0;document.getElementById('__tbProbe').textContent='STB15:'+(ok?'OK':'BAD');"],
     expect: ["STB15:OK"],
     ref: "ST-T15：描述明确本工具是相对样本均值的平均绝对离差，不是成对预测 MAE，也不是中位数绝对偏差。",
+  },
+  // ── 统计第3批：几何示例/精度/图表、调和溢出让、空态、变异系数口径/导出、CV比较表述、统计13零均值、MAD正态说明 ──
+  {
+    slug: "statistics/geometric-mean",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/geometric-mean.html','utf8');var g=globalThis.__tbFs.readFileSync(process.cwd()+'/guides/geometric-mean-guide.html','utf8');var ok=h.indexOf('1.0422')>=0&&h.indexOf('4.22%')>=0&&h.indexOf('1.0423')<0&&g.indexOf('1.0422')>=0;document.getElementById('__tbProbe').textContent='STB16:'+(ok?'OK':'BAD');"],
+    expect: ["STB16:OK"],
+    ref: "ST-T16：1.1319 的三次方根为 1.04216，复合年均 4.22%；工具页、指南、deepdive 与英文词典同步由 1.0423/4.23% 改为 1.0422/4.22%。",
+  },
+  {
+    slug: "statistics/geometric-mean",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/geometric-mean.html','utf8');var hm=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/harmonic-mean.html','utf8');var ok=h.indexOf('a<0.0001 || a>=1e12')>=0&&h.indexOf('toExponential(6)')>=0&&h.indexOf('toPrecision(12)')>=0&&hm.indexOf('toExponential(6)')>=0&&hm.indexOf('toPrecision(12)')>=0;document.getElementById('__tbProbe').textContent='STB17:'+(ok?'OK':'BAD');"],
+    expect: ["STB17:OK"],
+    ref: "ST-T17：几何/调和结果按量级展示，极小或极大用科学计数法、常规值最多 12 位有效，避免 0.000001 显示成 0。",
+  },
+  {
+    slug: "statistics/harmonic-mean",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/harmonic-mean.html','utf8');var ok=h.indexOf('sumLog += Math.log')>=0&&h.indexOf('prod *= xs[i]')<0&&h.indexOf('Math.exp(sumLog / n)')>=0;document.getElementById('__tbProbe').textContent='STB18:'+(ok?'OK':'BAD');"],
+    expect: ["STB18:OK"],
+    ref: "ST-T18：判读卡对比几何平均改在对数域累加，1e200 等大数不再连乘溢出，极小数也不下溢。",
+  },
+  {
+    slug: "statistics/geometric-mean",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/geometric-mean.html','utf8');var ok=h.indexOf('var G=Math.exp')>=0&&h.indexOf('Math.pow(prod, 1/n)')<0&&h.indexOf('__gmClearAux')>=0;document.getElementById('__tbProbe').textContent='STB19:'+(ok?'OK':'BAD');"],
+    expect: ["STB19:OK"],
+    ref: "ST-T19：图表几何平均走对数域，和主结果一致；空/非法输入由 __gmClearAux 清空图表、明细、对照与差异。",
+  },
+  {
+    slug: "statistics/harmonic-mean",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/harmonic-mean.html','utf8');var ok=h.indexOf('__hmClearAux')>=0&&h.indexOf('hmChart')>=0&&h.indexOf('hmCmp')>=0&&h.indexOf('__p.error')>=0;document.getElementById('__tbProbe').textContent='STB20:'+(ok?'OK':'BAD');"],
+    expect: ["STB20:OK"],
+    ref: "ST-T20：调和平均无有效输入时清空明细、对照、图表和差异，导出因 __hmOk=false 被阻止。",
+  },
+  {
+    slug: "statistics/coefficient-of-variation",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/coefficient-of-variation.html','utf8');var ok=h.indexOf('sigma/Math.abs(mu)')>=0&&h.indexOf('sigma<0')>=0&&h.indexOf('defined=mu!==0')>=0&&h.indexOf('CV=sigma/mu')<0;document.getElementById('__tbProbe').textContent='STB21:'+(ok?'OK':'BAD');"],
+    expect: ["STB21:OK"],
+    ref: "ST-T21：主结果、明细、判读与历史统一用 σ/|μ|，负均值不再出现负 CV；标准差为负时主算直接拒绝，均值为 0 时明确 CV 无定义。",
+  },
+  {
+    slug: "statistics/coefficient-of-variation",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/coefficient-of-variation.html','utf8');var ok=h.indexOf('cv-detail.csv')>=0&&h.indexOf('Cv = σ/|μ|')<0&&h.indexOf('CV = σ/|μ| × 100%')>=0&&h.indexOf('exportTable(#cvMatrix')<0;document.getElementById('__tbProbe').textContent='STB22:'+(ok?'OK':'BAD');"],
+    expect: ["STB22:OK"],
+    ref: "ST-T22：导出改为当前均值、标准差、CV、比值与说明的 cv-detail.csv，不再下载固定等级参考矩阵。",
+  },
+  {
+    slug: "statistics/statistics-10",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics-10.html','utf8');var ok=h.indexOf('描述性范围，不代表完整分布或实际重叠')>=0&&h.indexOf('不能推断两组是否可分开')>=0&&h.indexOf('重叠越多说明两组越难分开')<0&&h.indexOf('经验参考')>=0;document.getElementById('__tbProbe').textContent='STB23:'+(ok?'OK':'BAD');"],
+    expect: ["STB23:OK"],
+    ref: "ST-T23：范围图标题与判读改为描述性参考，明确均值±SD 不能推断两组可分离性；固定阈值改为经验参考，并提示分布形状/样本量/场景限制。",
+  },
+  {
+    slug: "statistics/statistics-13",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics-13.html','utf8');var ok=h.indexOf('cvDefined=mean7!==0')>=0&&h.indexOf('均值为 0 时 CV')>=0&&h.indexOf('cv:cvDefined?Number(CV.toFixed(2)):null')>=0;document.getElementById('__tbProbe').textContent='STB24:'+(ok?'OK':'BAD');"],
+    expect: ["STB24:OK"],
+    ref: "ST-T24：均值为 0 时方差/标准差照常显示，CV 主结果、明细与历史明确无定义，历史不再写入 Infinity。",
+  },
+  {
+    slug: "statistics/mean-absolute-deviation",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/mean-absolute-deviation.html','utf8');var ok=h.indexOf('正态总体理论 ≈ 0.798')>=0&&h.indexOf('不能据此判断正态性')>=0&&h.indexOf('正态数据约 0.798')<0;document.getElementById('__tbProbe').textContent='STB25:'+(ok?'OK':'BAD');"],
+    expect: ["STB25:OK"],
+    ref: "ST-T25：MAD/SD 的 0.798 标注为总体理论值与大样本近似，并说明本页样本均值+n−1 标准差在有限样本会波动，不能据此判定正态。"
   },
 
 ];

@@ -279,7 +279,8 @@ function __tbInputGuardCore(_ids,_labels){
     return __msg;
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"mu": "均值 μ"};
+  // CV 的均值 0 属合法输入，只是结果无定义；不要在此拦截，交由主算解释。
+  var __D={};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -309,16 +310,23 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __cvClearAux(){
+  ['cvTable','cvMatrix','cvChart','cvDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function calcTool(){
-              var __ig=__tbInputGuard(['mu', 'sigma'],["均值 μ", "标准差 σ"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['mu', 'sigma'],["均值 μ", "标准差 σ"]);if(__ig){__cvClearAux();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const mu=num('mu'),sigma=num('sigma');
-            const CV=sigma/mu*100;
+            if(sigma<0){__cvClearAux();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 标准差 σ 不能为负数；请检查输入。</p>');return;}
+            const defined=mu!==0;
+            const CV=defined?sigma/Math.abs(mu)*100:NaN;
+            const ratio=defined?sigma/Math.abs(mu):NaN;
+            const snr=sigma>0?Math.abs(mu)/sigma:NaN;
             const __g2=dataGrid([
-                [CV.toFixed(2),'变异系数 CV (%)'],
-                [(sigma/mu).toFixed(5), 'σ/μ 比值'],
-                [(mu/Math.max(sigma,1e-12)).toFixed(4), '均值标准差比（信噪）'],
-                [(CV/100).toFixed(5), '变异系数小数形式']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+                [defined?CV.toFixed(2):'—','变异系数 CV (%)'],
+                [defined?ratio.toFixed(5):'—', 'σ/|μ| 比值'],
+                [isFinite(snr)?snr.toFixed(4):'—', '均值标准差比（信噪）'],
+                [defined?(CV/100).toFixed(5):'—', '变异系数小数形式']
+            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'))+(defined?'':'<p style="color:var(--danger);font-size:13px;">⚠ 均值 μ = 0 时 CV = σ/|μ| 无定义；CV 采用绝对值口径，避免负均值导致负号。</p>'));
         }
 function resetForm(){document.getElementById('mu').value = '5';
       document.getElementById('sigma').value = '2';
@@ -330,26 +338,28 @@ function __cvNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.valu
 function __cvExtras(){
     if (typeof TBKit === 'undefined') return;
     var mu=__cvNum('mu'), sg=__cvNum('sigma');
-    if(!isFinite(mu)||!isFinite(sg)||mu===0) return;
+    if(!isFinite(mu)||!isFinite(sg)||sg<0){__cvClearAux();return;}
     var en=TBKit.util.isEn();
-    var CV=Math.abs(sg/mu)*100;
-    var lvl = CV<10?(en?'very low':'极低波动'):CV<20?(en?'low':'低波动'):CV<30?(en?'moderate':'中等波动'):CV<50?(en?'high':'高波动'):(en?'very high':'极高波动');
+    var defined=mu!==0;
+    var CV=defined?sg/Math.abs(mu)*100:NaN;
+    var lvl = !defined?(en?'undefined at μ = 0':'均值为 0 时无定义'):
+      CV<10?(en?'very low':'极低波动'):CV<20?(en?'low':'低波动'):CV<30?(en?'moderate':'中等波动'):CV<50?(en?'high':'高波动'):(en?'very high':'极高波动');
     TBKit.matrix.table('#cvTable',{
         head: en?['Item','Value','Note']:['项目','数值','说明'],
         rows: en?[
             ['Mean μ', mu.toFixed(4), 'given'],
             ['SD σ', sg.toFixed(4), 'given'],
-            ['CV (%)', CV.toFixed(4), 'σ/|μ|'],
-            ['CV (ratio)', (Math.abs(sg/mu)).toFixed(5), 'decimal form'],
-            ['Signal/noise', (Math.abs(mu/sg)).toFixed(4), '|μ|/σ'],
-            ['Level', lvl, 'rule of thumb']
+            ['CV (%)', defined?CV.toFixed(4):'—', defined?'σ/|μ|':'undefined when μ = 0'],
+            ['CV (ratio)', defined?(sg/Math.abs(mu)).toFixed(5):'—', defined?'decimal form':'undefined when μ = 0'],
+            ['Signal/noise', sg>0?(Math.abs(mu)/sg).toFixed(4):'—', '|μ|/σ; undefined when σ = 0'],
+            ['Level', lvl, 'descriptive, not a conclusion']
         ]:[
             ['均值 μ', mu.toFixed(4), '输入'],
             ['标准差 σ', sg.toFixed(4), '输入'],
-            ['变异系数 CV (%)', CV.toFixed(4), 'σ/|μ|'],
-            ['CV 小数形式', (Math.abs(sg/mu)).toFixed(5), '比值'],
-            ['信噪比', (Math.abs(mu/sg)).toFixed(4), '|μ|/σ'],
-            ['波动等级', lvl, '经验判据']
+            ['变异系数 CV (%)', defined?CV.toFixed(4):'—', defined?'σ/|μ|':'均值 μ = 0 时无定义'],
+            ['CV 小数形式', defined?(sg/Math.abs(mu)).toFixed(5):'—', defined?'比值':'均值 μ = 0 时无定义'],
+            ['信噪比', sg>0?(Math.abs(mu)/sg).toFixed(4):'—', '|μ|/σ；σ = 0 时无定义'],
+            ['波动等级', lvl, '描述性参考，不是结论']
         ]
     });
     var mrows=[
@@ -363,9 +373,10 @@ function __cvExtras(){
         head: en?['CV range','Level','Typical case']:['CV 区间','波动等级','典型场景'],
         rows: mrows
     });
-    TBKit.chart.bar('#cvChart',{labels:[en?'CV %':'变异系数 %'],series:[{name:'CV',data:[CV]}],height:170,max:Math.max(CV*1.4,60),title:en?'Coefficient of Variation':'变异系数（阈值：10/20/30/50%）'})
-    TBKit.history.record({mu:mu,sigma:sg,cv:Number(CV.toFixed(4))});
-    TBKit.util.diffBox('#cvDiff',['cv']);
+    if(defined) TBKit.chart.bar('#cvChart',{labels:[en?'CV %':'变异系数 %'],series:[{name:'CV',data:[CV]}],height:170,max:Math.max(CV*1.4,60),title:en?'Coefficient of Variation':'变异系数（仅作描述）'});
+    else {var __cc=document.getElementById('cvChart');if(__cc)__cc.innerHTML='';}
+    TBKit.history.record({mu:mu,sigma:sg,cv:defined?Number(CV.toFixed(4)):null});
+    if(defined) TBKit.util.diffBox('#cvDiff',['cv']);
     TBKit.history.mount('#cvHist',function(v){
         if(v.mu!=null)document.getElementById('mu').value=v.mu;
         if(v.sigma!=null)document.getElementById('sigma').value=v.sigma;
@@ -374,7 +385,19 @@ function __cvExtras(){
 }
 function __cvExport(){
     if (typeof TBKit === 'undefined') return;
-    try { TBKit.util.exportTable('#cvMatrix','cv-benchmark.csv'); } catch (e) {}
+    var mu=__cvNum('mu'), sg=__cvNum('sigma');
+    if(!isFinite(mu)||!isFinite(sg)||sg<0){try{ToolBox.showToast('请先输入有效的均值和非负标准差，再导出','warning');}catch(e){}return;}
+    var defined=mu!==0, cv=defined?sg/Math.abs(mu)*100:NaN;
+    var rows=[
+      ['定义','CV = σ/|μ| × 100%'],
+      ['均值 μ',String(mu)],
+      ['标准差 σ',String(sg)],
+      ['变异系数 CV (%)',defined?cv.toFixed(6):'无定义（均值 μ = 0）'],
+      ['CV 小数形式',defined?(sg/Math.abs(mu)).toFixed(8):'无定义'],
+      ['信噪比 |μ|/σ',sg>0?(Math.abs(mu)/sg).toFixed(6):'无定义'],
+      ['说明','描述性指标；阈值需结合分布、样本量和应用场景']
+    ];
+    try { TBKit.export.csv('cv-detail.csv', rows); } catch (e) {}
 }
 function __cvPresets(){
     if (typeof TBKit === 'undefined') return;

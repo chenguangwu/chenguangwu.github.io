@@ -310,8 +310,10 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function __hmMsg(zh,en){try{if(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return en;}catch(e){}return /(^|[?&])lang=en/i.test(location.search)||(document.documentElement.lang||'').toLowerCase().indexOf('en')===0?en:zh;}
 function fmtMean(v){
   if(!isFinite(v)) return '—';
-  if(v!==0 && Math.abs(v)<0.0001) return v.toExponential(2);
-  return v.toFixed(4);
+  if(v===0) return '0';
+  var a=Math.abs(v);
+  if(a<0.0001 || a>=1e12) return v.toExponential(6);
+  return Number(v.toPrecision(12)).toString();
 }
 var __hmOk=false;
 function __hmClearAux(){
@@ -564,17 +566,18 @@ document.addEventListener('toolbox:langchange',function(){try{__hmChart();}catch
     var xs = __p.vals;
     var n = xs.length;
     if (n < 1) return null;
-    var i, sumInv = 0, sum = 0, prod = 1, hasNonPos = false;
+    var i, sumInv = 0, sum = 0, sumLog = 0, hasNonPos = false;
     for (i = 0; i < n; i++){
       if (xs[i] <= 0){ hasNonPos = true; break; }
       sumInv += 1 / xs[i];
       sum += xs[i];
-      prod *= xs[i];
+      sumLog += Math.log(xs[i]);
     }
     if (hasNonPos) return { xs: xs, n: n, bad: true };
     var hm = n / sumInv;
     var am = sum / n;
-    var gm = Math.pow(prod, 1 / n);
+    // 对数域求几何平均，避免大数/极小数连乘溢出或下溢。
+    var gm = Math.exp(sumLog / n);
     var mn = Math.min.apply(null, xs);
     return { xs: xs, n: n, hm: hm, am: am, gm: gm, min: mn, bad: false };
   }

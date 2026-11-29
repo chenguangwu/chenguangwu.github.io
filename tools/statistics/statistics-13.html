@@ -304,12 +304,15 @@ const n1 = +document.getElementById('n1').value || 0;
   const n7 = +document.getElementById('n7').value || 0;
   const type = +document.getElementById('type').value || 0;
   let html = '';
-  const __v0 = ((()=>{const arr=[n1,n2,n3,n4,n5,n6,n7],n=7,mean=arr.reduce((a,b)=>a+b,0)/n;return arr.reduce((a,b)=>a+Math.pow(b-mean,2),0)/(type===1?6:7);})());
+  const arr7=[n1,n2,n3,n4,n5,n6,n7], mean7=arr7.reduce((a,b)=>a+b,0)/7;
+  const den=type===1?6:7;
+  const __v0 = arr7.reduce((a,b)=>a+Math.pow(b-mean7,2),0)/den;
   html += `<p>方差：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(4)}</strong> </p>`;
-  const __v1 = (Math.sqrt((()=>{const arr=[n1,n2,n3,n4,n5,n6,n7],n=7,mean=arr.reduce((a,b)=>a+b,0)/n;return arr.reduce((a,b)=>a+Math.pow(b-mean,2),0)/(type===1?6:7);})()));
+  const __v1 = Math.sqrt(__v0);
   html += `<p>标准差：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(4)}</strong> </p>`;
-  const __v2 = ((()=>{const arr=[n1,n2,n3,n4,n5,n6,n7],n=7,mean=arr.reduce((a,b)=>a+b,0)/n;const s=Math.sqrt(arr.reduce((a,b)=>a+Math.pow(b-mean,2),0)/(type===1?6:7));return s/Math.abs(mean)*100;})());
-  html += `<p>变异系数 CV：<strong style="font-size:18px;color:var(--primary);">${__v2.toFixed(2)}</strong> %</p>`;
+  const cvDefined=mean7!==0, __v2=cvDefined?__v1/Math.abs(mean7)*100:NaN;
+  html += `<p>变异系数 CV：<strong style="font-size:18px;color:var(--primary);">${cvDefined?__v2.toFixed(2):'无定义'}</strong>${cvDefined?' %':''}</p>`;
+  if(!cvDefined) html += '<p style="color:var(--danger);font-size:13px;">⚠ 数据均值为 0 时 CV = 标准差 / |均值| 无定义；方差与标准差仍然有效，可正常使用。</p>';
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {
@@ -336,13 +339,14 @@ function __sdExtras(){
         if(arr.some(function(x){return !isFinite(x);})||!(type===1||type===2))return;
         var n=7, mean=arr.reduce(function(a,b){return a+b;},0)/n;
         var dd=arr.reduce(function(a,b){return a+Math.pow(b-mean,2);},0);
-        var den=type===1?6:7, variance=dd/den, sd=Math.sqrt(variance), CV=Math.abs(sd/mean*100);
+        var den=type===1?6:7, variance=dd/den, sd=Math.sqrt(variance);
+        var cvDefined=mean!==0, CV=cvDefined?sd/Math.abs(mean)*100:NaN;
         TBKit.chart.bar('#sdChart',{labels:['1','2','3','4','5','6','7'],series:[{name:__sdL('value','数值'),data:arr.slice()}],height:230,title:__sdL('Seven values','七个数值')});
         var rows=__sdL(
-            [['mean',mean.toFixed(4)],['variance ('+(type===1?'sample':'population')+')',variance.toFixed(4)],['std dev',sd.toFixed(4)],['CV (%)',CV.toFixed(2)]],
-            [['均值',mean.toFixed(4)],['方差 ('+(type===1?'样本':'总体')+')',variance.toFixed(4)],['标准差',sd.toFixed(4)],['变异系数 CV (%)',CV.toFixed(2)]]);
+            [['mean',mean.toFixed(4)],['variance ('+(type===1?'sample':'population')+')',variance.toFixed(4)],['std dev',sd.toFixed(4)],['CV (%)',cvDefined?CV.toFixed(2):'— (undefined at mean = 0)']],
+            [['均值',mean.toFixed(4)],['方差 ('+(type===1?'样本':'总体')+')',variance.toFixed(4)],['标准差',sd.toFixed(4)],['变异系数 CV (%)',cvDefined?CV.toFixed(2):'—（均值为 0 时无定义）']]);
         TBKit.matrix.table('#sdTable',{head:__sdL(['Metric','Value'],['指标','数值']),rows:rows});
-        TBKit.history.record({var:Number(variance.toFixed(4)),sd:Number(sd.toFixed(4)),cv:Number(CV.toFixed(2))});
+        TBKit.history.record({var:Number(variance.toFixed(4)),sd:Number(sd.toFixed(4)),cv:cvDefined?Number(CV.toFixed(2)):null});
         TBKit.util.diffBox('#sdDiff',['sd']);
         TBKit.history.mount('#sdHist',function(v){ if(v.sd!=null){[1,2,3,4,5,6,7].forEach(function(i){if(v['n'+i]!=null)document.getElementById('n'+i).value=v['n'+i];});} calc(); });
     }catch(e){}
