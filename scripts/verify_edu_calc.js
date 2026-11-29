@@ -2209,6 +2209,38 @@ const CASES = [
   ref: "题库含国家/首都英文，运行时 CN/CP 取当前语言，语言切换重绘当前题；修复前国家与首都及反馈均为中文硬编码。"
 },
 
+{
+  slug: "edu/study-planner",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/study-planner.html','utf8');var ok=h.indexOf('截至当时累计')>=0&&h.indexOf('完成任务时快照')>=0&&h.indexOf('不是每日汇总')>=0;document.getElementById('__tbProbe').textContent='PLANHIST '+(ok?'OK':'BAD');"],
+  expect: ["PLANHIST OK"],
+  ref: "历史条目注明记录时间与“截至当时累计”，并说明同日多次完成分别记录；修复前只显示日期，易误读为每日统计。"
+},
+{
+  slug: "edu/essay-word-counter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/essay-word-counter.html','utf8');var ok=h.indexOf('function countPureChars')>=0&&h.indexOf('charCount:pureChars')>=0&&h.indexOf('item.content?countPureChars(item.content)')>=0&&h.indexOf('charCount:chineseChars')<0;document.getElementById('__tbProbe').textContent='ESSAYCOUNT '+(ok?'OK':'BAD');"],
+  expect: ["ESSAYCOUNT OK"],
+  ref: "保存与统计共用纯文字字数（汉字+英文词），旧记录可按 content 重算；修复前历史只存汉字数，纯英文显示 0。"
+},
+{
+  slug: "edu/calc-3",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/calc-3.html','utf8');var ok=h.indexOf('badWeights')>=0&&h.indexOf('难度权重须为 1–10 的整数')>=0&&h.indexOf('Number.isInteger(weight)')>=0;document.getElementById('__tbProbe').textContent='CALC3WEIGHT '+(ok?'OK':'BAD');"],
+  expect: ["CALC3WEIGHT OK"],
+  ref: "逐行校验难度权重为 1–10 整数，负数/小数/越界提示且不输出分配结果；修复前 parseFloat||1 让负权重进入计算。"
+},
+{
+  slug: "edu/grade-weight-calculator",
+  inputs: { target: "72" },
+  clicks: ["calc();var before=document.getElementById('known').value;document.getElementById('target').value='';calc();var after=document.getElementById('known').value;document.getElementById('__tbProbe').textContent='GWSTALE '+((before!==''&&after==='')?'OK':'BAD');"],
+  expect: ["GWSTALE OK"],
+  ref: "清空目标分进入错误分支时同步清空只读“目前已知总分”；修复前提前 return 留下上次数值。"
+},
+{
+  slug: "edu/flag-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flag-quiz.html','utf8');var ok=h.indexOf('timerDeadline=Date.now()+PER_Q_SEC*1000')>=0&&h.indexOf('timeLeft=Math.max(0,Math.ceil((timerDeadline-Date.now())/1000))')>=0&&h.indexOf('visibilitychange')>=0;document.getElementById('__tbProbe').textContent='FLAGDEADLINE '+(ok?'OK':'BAD');"],
+  expect: ["FLAGDEADLINE OK"],
+  ref: "限时按绝对截止时间重算，恢复前台立即同步；后台节流不再延长答题时间。"
+},
+
 ];
 
 async function main() {

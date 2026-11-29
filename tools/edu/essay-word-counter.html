@@ -396,12 +396,17 @@ function count(){
   `;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
 }
 
+function countPureChars(text){
+  const chineseChars=(String(text).match(/\p{Script=Han}/gu)||[]).length;
+  const words=(String(text).match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g)||[]).length;
+  return chineseChars+words;
+}
 function saveToHistory(){
   const text=document.getElementById('text').value;
   const title=document.getElementById('title').value.trim();
   if(!text.trim()){ToolBox.showToast(i18nText('toast.msg056'),'error');return;}
   
-  const chineseChars=(text.match(/\p{Script=Han}/gu)||[]).length;
+  const pureChars=countPureChars(text);
   
   try{
     let list=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');
@@ -410,7 +415,7 @@ function saveToHistory(){
       title:title||'未命名作文',
       preview:text.substring(0,50),
       content:text,
-      charCount:chineseChars
+      charCount:pureChars
     });
     list=list.slice(0,20);
     localStorage.setItem(HISTORY_KEY,JSON.stringify(list));
@@ -430,10 +435,11 @@ function renderHistory(){
     list.forEach((item,i)=>{
       const d=new Date(item.time);
       const dateStr=d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();
+      const shownCount=(item.charCount&&item.charCount>0)?item.charCount:(item.content?countPureChars(item.content):0);
       html+=`<div class="history-item" onclick="loadHistory(${i})">
         <div class="time">${dateStr}</div>
         <div class="summary">${ToolBox.escHtml(item.title)}</div>
-        <div class="detail">${item.charCount}字 · ${ToolBox.escHtml(item.preview)}...</div>
+        <div class="detail">纯文字字数 ${shownCount} · ${ToolBox.escHtml(item.preview)}...</div>
       </div>`;
     });
     const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h2;

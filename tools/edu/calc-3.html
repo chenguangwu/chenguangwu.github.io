@@ -326,15 +326,24 @@ function calc() {
   }
 
   let items = [];
-  rows.forEach(row => {
+  const badWeights = [];
+  rows.forEach((row, idx) => {
     const name = row.querySelector('.subject-name').value || '未命名科目';
-    const weight = parseFloat(row.querySelector('.subject-weight').value) || 1;
+    const rawWeight = String(row.querySelector('.subject-weight').value || '').trim();
+    const weight = Number(rawWeight);
+    if (!rawWeight || !Number.isInteger(weight) || weight < 1 || weight > 10) {
+      badWeights.push((name || ('第 ' + (idx + 1) + ' 行')) + '（' + (rawWeight || '空') + '）');
+    }
     const priority = parseInt(row.querySelector('.subject-priority').value) || 1;
     let factor = weight * priority;
     if (strategy === 'equal') factor = 1;
     if (strategy === 'weak') factor = weight * weight * priority;
     items.push({ name, weight, priority, factor });
   });
+  if (badWeights.length) {
+    document.getElementById('res').innerHTML = '<p style="color:var(--danger)">⚠ 难度权重须为 1–10 的整数，请修正：' + badWeights.join('、') + '。</p>';
+    return;
+  }
 
   const totalFactor = items.reduce((sum, item) => sum + item.factor, 0);
   if (!Number.isFinite(totalTime) || totalTime < 1 || Math.abs(totalTime - Math.round(totalTime)) > 1e-9) {
