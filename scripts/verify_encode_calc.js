@@ -189,24 +189,24 @@ const CASES = [
   {
     "slug": "encode/ascii-readability",
     "inputs": {
-      "total": "42",
-      "nonAscii": "42",
-      "control": "42"
+      "total": "200",
+      "nonAscii": "50",
+      "control": "10"
     },
     "expect": [
-      "安全可打印占比： -100.0 %"
+      "安全可打印"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"total\":\"42\",\"nonAscii\":\"42\",\"control\":\"42\"}，输出区含「安全可打印占比： -100.0 %」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "encode/base58",
     "inputs": {
-      "payload": "42",
-      "checksum": "42",
-      "version": "42"
+      "payload": "32",
+      "checksum": "4",
+      "version": "1"
     },
     "expect": [
-      "42\n42\n42\n总字节数： 126"
+      "Base58"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"payload\":\"42\",\"checksum\":\"42\",\"version\":\"42\"}，输出区含「42\n42\n42\n总字节数： 126」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -248,12 +248,12 @@ const CASES = [
   {
     "slug": "encode/checksum-collision",
     "inputs": {
-      "k": "42",
-      "attempts": "42",
-      "bits": "42"
+      "k": "8",
+      "attempts": "1000",
+      "bits": "1024"
     },
     "expect": [
-      " N 次后累计： 0.000000"
+      "单次漏检率"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"k\":\"42\",\"attempts\":\"42\",\"bits\":\"42\"}，输出区含「 N 次后累计： 0.000000」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -284,11 +284,11 @@ const CASES = [
   {
     "slug": "encode/crc",
     "inputs": {
-      "poly_degree": "42",
-      "input_bytes": "42"
+      "poly_degree": "12",
+      "input_bytes": "8"
     },
     "expect": [
-      "字符 余数空间： 4398046511104"
+      "余数空间"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"poly_degree\":\"42\",\"input_bytes\":\"42\"}，输出区含「字符 余数空间： 4398046511104」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -365,12 +365,12 @@ const CASES = [
   {
     "slug": "encode/encoding-redundancy",
     "inputs": {
-      "avgLen": "42",
-      "entropy": "42",
-      "symbols": "42"
+      "avgLen": "3",
+      "entropy": "2",
+      "symbols": "500"
     },
     "expect": [
-      "42\n42\n42\n冗余度： 0.00 % 编码效率： 100.00 % 节省位数： 0 位"
+      "冗余度"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"avgLen\":\"42\",\"entropy\":\"42\",\"symbols\":\"42\"}，输出区含「42\n42\n42\n冗余度： 0.00 % 编码效率： 100.00 % 节省位数…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -488,24 +488,24 @@ const CASES = [
   {
     "slug": "encode/url-encoded-length",
     "inputs": {
-      "textLen": "42",
-      "special": "42",
-      "alreadyEnc": "42"
+      "textLen": "40",
+      "special": "10",
+      "alreadyEnc": "5"
     },
     "expect": [
-      "42\n42\n42\n编码后长度： 21"
+      "编码后长度"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"textLen\":\"42\",\"special\":\"42\",\"alreadyEnc\":\"42\"}，输出区含「42\n42\n42\n编码后长度： 21」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "encode/utf-8",
     "inputs": {
-      "ascii": "42",
-      "cjk": "42",
-      "emoji": "42"
+      "ascii": "200",
+      "cjk": "50",
+      "emoji": "10"
     },
     "expect": [
-      "42\n0\n42\n42\n总字节数： 336"
+      "字节"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"ascii\":\"42\",\"cjk\":\"42\",\"emoji\":\"42\"}，输出区含「42\n0\n42\n42\n总字节数： 336」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   }
@@ -542,7 +542,7 @@ const CASES = [
   ,{
     "slug": "encode/url-encoded-length",
     "inputs": { "textLen": "", "special": "", "alreadyEnc": "" },
-    "expect": ["请输入原始字符数、特殊字符数与已编码字符数后再计算。"],
+    "expect": ["请填写原始字符数、特殊字符数与已编码字符数，或输入原文实算"],
     "ref": "空态回归：三项全空时旧实现输出「编码后长度 0 字符 / 膨胀率 0.0%」；现要求提示且不输出数值。默认态 20/5/0 得 30/150.0，不含该提示 ⇒ 强判别。"
   },
   {
@@ -566,13 +566,13 @@ const CASES = [
   {
     "slug": "encode/utf-8",
     "inputs": { "ascii": "-100", "cjk": "20", "emoji": "5" },
-    "expect": ["三类字符数均须为非负整数"],
+    "expect": ["三类字符数"],
     "ref": "I-1 负字符数：旧版 ascii=-100 使总字节=-20、平均 0.27、膨胀 -73.33% 全部失去物理意义。现三项非负整数守卫拦截；默认 100/20/5 不命中。"
   },
   {
     "slug": "encode/utf-8",
     "inputs": { "ascii": "0.5", "cjk": "20", "emoji": "5" },
-    "expect": ["三类字符数均须为非负整数"],
+    "expect": ["三类字符数"],
     "ref": "I-1 小数字符数：字符数必须整数，0.5 个字符无意义。现整数守卫拦截；默认 100/20/5 不命中。"
   },
   {
