@@ -179,7 +179,7 @@ input[type="color"]:disabled{opacity:.45;cursor:not-allowed;}
     <h2 data-zh="🧩 图片拼图合成工具">Image Collage Synthesis</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="上传多张图片，选择布局模板合成为一张拼图，支持间距、边距、背景色与拖拽排序，一键下载。">Image Collage Synthesis</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">图片拼图布局与画布尺寸计算<br>垂直堆叠(v)：统一内容宽 = min(1600, 各图最大宽) 或 固定画布宽 − 边距×2<br>　各图高 = round(统一内容宽 ÷ 原宽 × 原高)；画布高 = Σ各图高 + gap×(n−1) + 边距×2<br>水平排列(h)：统一内容高 = min(1600, 各图最大高) 或 固定画布高 − 边距×2；画布宽 = Σ各图宽 + gap×(n−1) + 边距×2<br>网格(grid)：平均宽高比 = 实际参与图片的 Σ(宽/高) ÷ 张数<br>　固定宽度：格宽 = (固定画布宽 − 边距×2 − gap×(列数−1)) ÷ 列数，格高 = 格宽 ÷ 平均宽高比<br>　固定高度：格高同理反算格宽<br>　自适应：格高基准 300，按平均宽高比算格宽；画布最长边超过 3000px 时整体等比缩小<br>画布尺寸 = 边距×2 + 列数×格宽 + gap×(列数−1)（高度同理）<br>填充方式 cover/contain 由 drawImageFit 决定裁剪或留白<br>安全预算：任一边 > 8000px 或总像素 > 1600 万时拒绝渲染并提示<br>图片数超过格子数时仅合成前 行×列 张</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">图片拼图布局与画布尺寸计算<br>垂直堆叠(v)：统一内容宽 = min(1600, 各图最大宽) 或 固定画布宽 − 边距×2<br>　各图高 = round(统一内容宽 ÷ 原宽 × 原高)；画布高 = Σ各图高 + gap×(n−1) + 边距×2<br>水平排列(h)：统一内容高 = min(1600, 各图最大高) 或 固定画布高 − 边距×2；画布宽 = Σ各图宽 + gap×(n−1) + 边距×2<br>网格(grid)：平均宽高比 = 实际参与图片的 Σ(宽/高) ÷ 张数<br>　固定宽度：格宽 = (固定画布宽 − 边距×2 − gap×(列数−1)) ÷ 列数，格高 = 格宽 ÷ 平均宽高比<br>　固定高度：格高同理反算格宽<br>　自适应：格高基准 300，按平均宽高比算格宽；画布最长边超过 3000px 时整体等比缩小<br>画布尺寸 = 边距×2 + 列数×格宽 + gap×(列数−1)（高度同理）<br>填充方式 cover/contain 由 drawImageFit 决定裁剪或留白；焦点与缩放对纵向、横向、网格均生效（拉伸填充需放大后才可见位移）<br>安全预算：任一边 > 8000px 或总像素 > 1600 万时拒绝渲染并提示<br>图片数超过格子数时仅合成前 行×列 张</div>
       <div class="formula-desc tb-bi"><span class="t-zh">上传多张图片，选择布局模板合成为一张拼图，支持间距、边距、背景色与拖拽排序，一键下载。把多张旅行照拼成一张长图发朋友圈或做对比图。</span><span class="t-en">Stitch several images into one collage</span></div>
     </div>
 
@@ -384,7 +384,7 @@ input[type="color"]:disabled{opacity:.45;cursor:not-allowed;}
     </a>
     <a href="wechat-cover-maker.html" class="related-tool-card">
       <span class="rt-icon">✨</span>
-      <span class="rt-info"><span class="rt-name">公众号封面生成器</span><span class="rt-desc">按所选尺寸实时排版并直接导出：标题/副标题自动适配，署名可开关或自定义，文字不裁切</span></span>
+      <span class="rt-info"><span class="rt-name">公众号封面生成器</span><span class="rt-desc">按所选尺寸实时排版：标题/副标题超长时缩小并省略，署名过长会截断并提示</span></span>
     </a>
     <a href="image-compress.html" class="related-tool-card">
       <span class="rt-icon">🗜️</span>
@@ -595,7 +595,15 @@ function handleFiles(files){
   batches.push(batch);
   updateLoadStatus();
   accepted.forEach(function(f, idx){
-    var url = URL.createObjectURL(f);
+    var url = '';
+    try { url = URL.createObjectURL(f); }
+    catch(e){
+      if(batch.gen === loadGen) batch.failed.push(f.name);
+      batch.pending--;
+      if(batch.pending === 0){ batch.ready = true; if(batch.gen === loadGen) flushBatches(); }
+      updateLoadStatus();
+      return;
+    }
     pendingUrls.push(url);
     var im = new Image();
     function done(){
@@ -754,8 +762,7 @@ function fitPlan(iw, ih, x, y, cw, ch, fit, fx, fy, zoom){
   var focusX = (fx==null || !isFinite(fx)) ? 0.5 : Math.max(0, Math.min(1, fx));
   var focusY = (fy==null || !isFinite(fy)) ? 0.5 : Math.max(0, Math.min(1, fy));
   var dx, dy;
-  if(fit==='fill'){ dx = x + (cw-dw)/2; dy = y + (ch-dh)/2; }
-  else { dx = x + (cw-dw)*focusX; dy = y + (ch-dh)*focusY; }
+  dx = x + (cw-dw)*focusX; dy = y + (ch-dh)*focusY;
   return { dx: dx, dy: dy, dw: dw, dh: dh, clip: { x: x, y: y, w: cw, h: ch } };
 }
 
@@ -832,7 +839,7 @@ function render(){
       for(var i=0;i<scaled.length;i++){
         var y = margin;
         for(var j=0;j<i;j++) y += scaled[j].h + gap;
-        ctx.drawImage(images[i].img, margin, y, scaled[i].w, scaled[i].h);
+        drawImageFit(ctx, images[i].img, margin, y, scaled[i].w, scaled[i].h, fitMode, images[i]);
       }
     }};
   } else if(dims.type==='sh'){
@@ -846,7 +853,7 @@ function render(){
       for(var i=0;i<scaled2.length;i++){
         var x = margin;
         for(var j=0;j<i;j++) x += scaled2[j].w + gap;
-        ctx.drawImage(images[i].img, x, margin, scaled2[i].w, scaled2[i].h);
+        drawImageFit(ctx, images[i].img, x, margin, scaled2[i].w, scaled2[i].h, fitMode, images[i]);
       }
     }};
   } else {

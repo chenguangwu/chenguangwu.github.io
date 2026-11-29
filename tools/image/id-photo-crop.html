@@ -297,7 +297,7 @@
     </a>
     <a href="wechat-cover-maker.html" class="related-tool-card">
       <span class="rt-icon">✨</span>
-      <span class="rt-info"><span class="rt-name">公众号封面生成器</span><span class="rt-desc">按所选尺寸实时排版并直接导出：标题/副标题自动适配，署名可开关或自定义，文字不裁切</span></span>
+      <span class="rt-info"><span class="rt-name">公众号封面生成器</span><span class="rt-desc">按所选尺寸实时排版：标题/副标题超长时缩小并省略，署名过长会截断并提示</span></span>
     </a>
     <a href="image-compress.html" class="related-tool-card">
       <span class="rt-icon">🗜️</span>
@@ -457,10 +457,10 @@ function getMaxKBState(){
   }
   return { ok:true, value:n, error:'' };
 }
-function getExportOptions(focus){
+function getExportOptions(focus, skipSelectedDim){
   const p = parsePreset(document.getElementById('preset').value);
   const dim = validateDimensions(p);
-  if(!dim.ok){ if(focus) ToolBox.showToast(dim.error, 'error'); return { ok:false, error:dim.error }; }
+  if(!dim.ok && !skipSelectedDim){ if(focus) ToolBox.showToast(dim.error, 'error'); return { ok:false, error:dim.error }; }
   const dpi = getDpiState();
   if(!dpi.ok){ if(focus){ ToolBox.showToast(dpi.error, 'error'); var de=document.getElementById('dpiError'); if(de) de.textContent=dpi.error; var di=document.getElementById('dpi'); if(di) try{di.focus();}catch(e){} } return { ok:false, error:dpi.error }; }
   const max = getMaxKBState();
@@ -767,12 +767,12 @@ function downloadAllPresets(){
   var skipped = [];
   presetOptions.forEach(function(pre){
     var dim = validateDimensions(pre);
-    if(dim.ok) validPresets.push(pre); else skipped.push(pre.text || __idT('自定义尺寸','Custom size'));
+    if(dim.ok) validPresets.push(pre); else skipped.push((pre.text || __idT('自定义尺寸','Custom size')) + (dim.error ? (' — ' + dim.error) : ''));
   });
   if(!validPresets.length){
     ToolBox.showToast(__idT('没有可导出的有效规格，请检查自定义宽高。','No valid output sizes; check the custom width/height.'),'error'); return;
   }
-  var opts = getExportOptions(false);
+  var opts = getExportOptions(false, true);
   if(!opts.ok){ ToolBox.showToast(opts.error,'error'); return; }
   // 用同一份校验后的 DPI/大小上限覆盖快照，避免校验与快照之间漂移。
   snap.dpi = opts.dpi;
@@ -822,7 +822,12 @@ function downloadAllPresets(){
     entries.push({ name: snap.base + '_manifest.json', bytes: new TextEncoder().encode(JSON.stringify(manifest, null, 2)) });
     var blob = __idMakeZip(entries);
     __idDownloadBlob(blob, snap.base + '_multi-size.zip');
-    ToolBox.showToast(__idT('已导出 ' + validPresets.length + ' 种规格（ZIP）','Exported ' + validPresets.length + ' sizes (ZIP)'), 'success');
+    if(skipped.length){
+      ToolBox.showToast(__idT('已导出 ' + validPresets.length + ' 种规格（ZIP），跳过 ' + skipped.length + ' 个无效规格：' + skipped.join('；'),
+        'Exported ' + validPresets.length + ' sizes (ZIP); skipped ' + skipped.length + ' invalid size(s): ' + skipped.join('; ')), 'warning');
+    } else {
+      ToolBox.showToast(__idT('已导出 ' + validPresets.length + ' 种规格（ZIP）','Exported ' + validPresets.length + ' sizes (ZIP)'), 'success');
+    }
   }).catch(function(err){
     if(err && err.message === 'cancelled') return;
     ToolBox.showToast(__idT('多规格导出失败：','Multi-size export failed: ') + ((err && err.message) || __idT('未知错误','unknown error')), 'error');

@@ -969,6 +969,7 @@ function runBatchExport(items, snap, isRetry){
     var okCount = entries.length, failCount = failures.length;
     __lastBatchFailures = failures.map(function(f){ return f.item; });
     __lastBatchSnapshot = snap;
+    var zipOk = true;
     if(entries.length){
       try {
         var blob = __rotMakeZip(entries), url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -976,9 +977,26 @@ function runBatchExport(items, snap, isRetry){
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
       } catch(e) {
+        zipOk = false;
         clearExportError();
-        showExportError(t('打包 ZIP 失败，请重试。','Could not build the ZIP. Please retry.'));
+        showExportError(t('打包 ZIP 失败，未生成文件；可点击「重试失败项」用同一参数重新打包。','Could not build the ZIP; no file was downloaded. Use "Retry failed" to repack with the same settings.'));
       }
+    }
+    if(!zipOk){
+      okCount = 0;
+      failCount = total;
+      entries = [];
+      __lastBatchFailures = items.slice();
+      var zipLines = failures.map(function(f){ return t('编码失败：','Encoding failed: ') + (f.item.rawName || f.item.name) + ' — ' + f.reason; });
+      zipLines.push(t('ZIP 打包失败：'+okCount+' 项未导出，请点击「重试失败项」重新打包。','ZIP packaging failed: 0 items exported. Use "Retry failed" to repack.'));
+      setReport(zipLines.join('\n'));
+      batchBusy = false;
+      renderBatchBar();
+      setBatchHint(t('打包失败 / 0 项导出','Packaging failed / 0 exported'));
+      var retryZip = document.getElementById('retryBatchBtn');
+      if(retryZip){ retryZip.style.display = 'inline-flex'; retryZip.textContent = t('重试失败项','Retry failed'); }
+      ToolBox.showToast(t('ZIP 打包失败，未导出任何文件。','ZIP packaging failed; nothing was exported.'), 'error');
+      return;
     }
     var lines = [];
     entries.forEach(function(e){ lines.push(t('已导出：','Exported: ') + e.name); });

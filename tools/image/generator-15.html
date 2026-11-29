@@ -123,6 +123,7 @@
   <button type="button" class="btn" onclick="rcApplyPreset('none')">直角 0px</button>
 </div>
 <div class="toolbar"><button type="button" class="btn primary" onclick="rcRender()">生成圆角图</button><button class="btn" type="button" id="rcDownloadAllBtn" onclick="rcDownloadAll()" disabled>全部下载</button><button class="btn" type="button" onclick="__generator_15Export()">导出明细 CSV</button></div>
+<div id="rcDlReport" role="status" aria-live="polite" style="font-size:12.5px;color:var(--text-muted);margin-top:6px;"></div>
 <div id="rcStatus" role="status" style="font-size:13px;color:var(--text-muted);margin:8px 0;"></div>
 <div class="result-box" id="res"></div>  </div>
 
@@ -200,6 +201,11 @@
 <script>
 var rcItems = [];
 var rcRunSeq = 0;
+var __rcFailedDownloads = [];
+var RC_BATCH_PIXEL_BUDGET = 64000000;
+function rcRevokeResults(){
+  rcItems.forEach(function(it){ if(it && it.url){ try{ URL.revokeObjectURL(it.url); }catch(e){} } });
+}
 var rcGenerating = false;
 var rcLastOutcome = null;
 
@@ -313,7 +319,7 @@ function rcRenderResults(results,outcomes,runId){
     results.forEach(function(it){
       var card=document.createElement('div'); card.style.cssText='text-align:center;max-width:220px;';
       var img=document.createElement('img');
-      img.src=it.data; img.alt=rcT('圆角预览','Rounded preview');
+      img.src=it.url; img.alt=rcT('圆角预览','Rounded preview');
       img.style.cssText='max-width:200px;max-height:200px;border:1px dashed var(--border-color);background:repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 50%/12px 12px;';
       var meta=document.createElement('div');
       meta.style.cssText='font-size:12px;color:var(--text-muted);word-break:break-word;';
@@ -322,7 +328,7 @@ function rcRenderResults(results,outcomes,runId){
       meta2.style.cssText='font-size:12px;color:var(--text-muted);word-break:break-word;';
       meta2.textContent=rcT('输出：'+it.name+' · '+it.w+'×'+it.h+' · r='+it.r+'px','Output: '+it.name+' · '+it.w+'×'+it.h+' · r='+it.r+'px');
       var a=document.createElement('a');
-      a.className='btn'; a.style.marginTop='6px'; a.href=it.data; a.download=it.name;
+      a.className='btn'; a.style.marginTop='6px'; a.href=it.url; a.download=it.name;
       a.textContent=rcT('下载 PNG','Download PNG');
       card.appendChild(img); card.appendChild(meta); card.appendChild(meta2); card.appendChild(a);
       wrap.appendChild(card);
@@ -361,7 +367,9 @@ function rcRender(){
   var files=document.getElementById('rcFiles').files;
   var runId=++rcRunSeq;
   rcGenerating=true;
+  rcRevokeResults();
   rcItems=[];
+  __rcFailedDownloads=[];
   rcLastOutcome=null;
   rcSetDownloadState();
   if(!files || !files.length){
@@ -387,6 +395,7 @@ function rcRender(){
   overflow.forEach(function(f){ rcAddOutcome(outcomes,f,'skip',rcT('超过 12 张上限','Over the 12-image limit')); });
   rcSetStatus(rcT('正在生成…','Generating…'));
   if(box) box.innerHTML='<p>'+rcT('正在生成…','Generating…')+'</p>';
+  var usedPixels=0;
   var seq=Promise.resolve();
   list.forEach(function(f,idx){
     seq=seq.then(function(){
@@ -404,21 +413,31 @@ function rcRender(){
           if(runId===rcRunSeq){
             if(status==='ok'){ results.push(item); rcAddOutcome(outcomes,f,'ok'); }
             else rcAddOutcome(outcomes,f,status,reason||'');
-          }
+          } else if(item && item.url){ try{ URL.revokeObjectURL(item.url); }catch(e){} }
           resolve();
         }
         img.onload=function(){
           if(runId!==rcRunSeq){ finish('skip',''); return; }
           try{
-            var r=rcRadiusFor(img.naturalWidth||img.width,img.naturalHeight||img.height,check.value,rcModeValue());
+            var iw=img.naturalWidth||img.width, ih=img.naturalHeight||img.height;
+            if(usedPixels + iw*ih > RC_BATCH_PIXEL_BUDGET){
+              finish('skip',rcT('本批累计像素预算已用尽，请减少图片或分批处理','Batch pixel budget used up; remove images or process in smaller batches'));
+              return;
+            }
+            usedPixels += iw*ih;
+            var r=rcRadiusFor(iw,ih,check.value,rcModeValue());
             var c=rcMakeCanvas(img,r);
-            var data=c.toDataURL('image/png');
             var name=rcOutputNames(list)[idx];
             if(rcModeValue()==='px' && r!==Math.round(check.value)){
               var note=rcT('第 '+(idx+1)+' 张图像短边限制，实际半径 '+r+'px（输入 '+check.value+'px）','Image '+(idx+1)+' was limited by its short side; actual radius '+r+' px (input '+check.value+' px)');
               if(warnings.indexOf(note)<0) warnings.push(note);
             }
-            finish('ok','',{canvas:c,name:name,data:data,r:r,w:c.width,h:c.height,fileName:String(f.name||'')});
+            c.toBlob(function(blob){
+              if(!blob){ finish('fail',rcT('浏览器未能生成 PNG','Browser could not create the PNG')); return; }
+              var url=URL.createObjectURL(blob);
+              c.width=0; c.height=0;
+              finish('ok','',{url:url,name:name,r:r,w:iw,h:ih,fileName:String(f.name||'')});
+            },'image/png');
           }catch(e){
             finish('fail', ((e&&(e.name||e.message))||rcT('处理失败','Processing failed')));
           }
@@ -451,20 +470,52 @@ function rcDownloadAll(){
   }
   var snapshot=rcItems.slice();
   var seqAtStart=rcRunSeq;
-  var i=0, sent=0;
+  var i=0, sent=0, failed=0, cancelled=0;
+  __rcFailedDownloads=[];
+  var report=document.getElementById('rcDlReport');
+  function showReport(done){
+    if(!report) return;
+    var text=rcT('已触发下载 '+sent+' / '+snapshot.length+' 张；触发失败 '+failed+' 张'+(cancelled?('；因参数或换图取消 '+cancelled+' 张'):'')+'。浏览器可能询问是否允许多文件下载，网页无法确认文件是否实际保存。',
+      'Triggered '+sent+' / '+snapshot.length+' downloads; '+failed+' failed'+(cancelled?('; '+cancelled+' cancelled because settings or images changed'):'')+'. The browser may ask to allow multiple downloads; the page cannot confirm files were saved.');
+    if(__rcFailedDownloads.length) text += rcT(' 可点击下方按钮重试失败项。',' Use the button below to retry failed items.');
+    report.textContent=text;
+    if(__rcFailedDownloads.length){
+      var btn=document.getElementById('rcRetryDownloadsBtn');
+      if(!btn){ btn=document.createElement('button'); btn.id='rcRetryDownloadsBtn'; btn.type='button'; btn.className='btn'; btn.style.marginTop='6px'; btn.onclick=rcRetryFailedDownloads; report.appendChild(document.createElement('br')); report.appendChild(btn); }
+      btn.textContent=rcT('重试失败下载（'+__rcFailedDownloads.length+'）','Retry failed downloads ('+__rcFailedDownloads.length+')');
+    } else {
+      var old=document.getElementById('rcRetryDownloadsBtn'); if(old) old.remove();
+    }
+  }
   function next(){
-    if(seqAtStart!==rcRunSeq || i>=snapshot.length) return;
+    if(seqAtStart!==rcRunSeq){ cancelled += snapshot.length-i; i=snapshot.length; showReport(true); ToolBox.showToast(rcT('生成参数或图片已变化，剩余下载已取消。','Settings or images changed; remaining downloads were cancelled.'),'warning'); return; }
+    if(i>=snapshot.length){ showReport(true); if(!failed && !cancelled) ToolBox.showToast(rcT('已触发全部下载；请确认浏览器保存位置。','All downloads triggered; check your browser downloads.'),'success'); return; }
     var it=snapshot[i++];
     try{
-      var a=document.createElement('a'); a.href=it.data; a.download=it.name; a.click(); sent++;
-    }catch(e){}
+      var a=document.createElement('a'); a.href=it.url; a.download=it.name; a.click(); sent++;
+    }catch(e){ failed++; __rcFailedDownloads.push(it); }
+    showReport(false);
     setTimeout(next,400);
   }
   ToolBox.showToast(rcT('正在逐张下载，请允许浏览器「多文件下载」','Downloading one by one; allow multiple downloads'),'info');
   next();
 }
+function rcRetryFailedDownloads(){
+  var list=__rcFailedDownloads.slice();
+  if(!list.length){ ToolBox.showToast(rcT('没有失败项可重试。','No failed downloads to retry.'),'info'); return; }
+  __rcFailedDownloads=[];
+  var seqAtStart=rcRunSeq, ok=0, fail=0;
+  list.forEach(function(it){
+    if(seqAtStart!==rcRunSeq) return;
+    try{ var a=document.createElement('a'); a.href=it.url; a.download=it.name; a.click(); ok++; }
+    catch(e){ fail++; __rcFailedDownloads.push(it); }
+  });
+  var report=document.getElementById('rcDlReport');
+  if(report) report.textContent=rcT('重试已触发 '+ok+' 张，仍失败 '+fail+' 张。','Retry triggered '+ok+', still failed '+fail+'.');
+}
 function rcDownloadOne(item){
-  var a=document.createElement('a'); a.href=item.data; a.download=item.name; a.click();
+  try{ var a=document.createElement('a'); a.href=item.url; a.download=item.name; a.click(); }
+  catch(e){ ToolBox.showToast(rcT('下载触发失败，请允许浏览器下载后重试。','Could not trigger the download; allow downloads and retry.'),'error'); }
 }
 function copyRes(){ if(typeof ToolBox!=='undefined') ToolBox.copyText(document.getElementById('res').innerText); }
 </script>
