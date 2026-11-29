@@ -1335,7 +1335,7 @@ const CASES = [
       "points": "42"
     },
     "expect": [
-      "✓ ✓ ✓ ✓ ✓\n📊 测验结果 100.0% A+ 太棒了！🌟 通过（及格线 60%） 完美！继续保持，向满分冲刺！ 1764 得分 1764"
+      "答对 42 题（100.0%）"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"quizName\":\"abc123测试\",\"total\":\"42\",\"points\":\"42\"}，输出区含「✓ ✓ ✓ ✓ ✓\n📊 测验结果 100.0% A+ 太棒了！🌟 完美！继续…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2302,6 +2302,43 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/countdown-5.html','utf8');var ok=h.indexOf('function editLog(id)')>=0&&h.indexOf('修正当日总时长')>=0&&h.indexOf('原始单次明细不再保留')>=0;document.getElementById('__tbProbe').textContent='CDEDIT '+(ok?'OK':'BAD');"],
   expect: ["CDEDIT OK"],
   ref: "同日合并记录提供编辑入口，可修正当日总时长与备注，并明确原始单次明细不保留；修复前只能删除整日。"
+},
+
+{
+  slug: "edu/grade-weight-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/grade-weight-calculator.html','utf8');var ok=h.indexOf('else if(allScored)')>=0&&h.indexOf('未达标 ❌（差')>=0&&h.indexOf('已达标 ✅')>=0;document.getElementById('__tbProbe').textContent='GWFINAL '+(ok?'OK':'BAD');"],
+  expect: ["GWFINAL OK"],
+  ref: "全部非零权重项目出分后剩余权重为 0，直接按最终加权分给出达标/未达标；修复前剩余需考一直显示 --。"
+},
+{
+  slug: "edu/grade-weight-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/grade-weight-calculator.html','utf8');var ok=h.indexOf('it.weight===0||')>=0&&h.indexOf('零权重项目不参与')>=0;document.getElementById('__tbProbe').textContent='GWZERO '+(ok?'OK':'BAD');"],
+  expect: ["GWZERO OK"],
+  ref: "零权重项目未填成绩也应视为完整，不影响最终分；修复前 every() 把空分数当未出分，隐藏最终成绩。"
+},
+{
+  slug: "edu/ebbinghaus-curve",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/ebbinghaus-curve.html','utf8');var ok=h.indexOf('ToolBox.escHtml(item.content')>=0&&h.indexOf('ToolBox.escHtml(item.startDate')>=0&&h.indexOf('${item.content}</div>')<0;document.getElementById('__tbProbe').textContent='EBBESC '+(ok?'OK':'BAD');"],
+  expect: ["EBBESC OK"],
+  ref: "历史列表对 content/startDate/mode 全部转义；修复前持久化内容直接拼入 innerHTML。"
+},
+{
+  slug: "edu/study-planner",
+  clicks: ["document.getElementById('dailyHours').value='10';document.getElementById('studyDays').value='10';planWeek();var r=document.getElementById('weeklyPlan').innerHTML;document.getElementById('__tbProbe').textContent='PLANRANGE '+((r.indexOf('每周学习天数须为 1–7 的整数')>=0)?'OK':'BAD');"],
+  expect: ["PLANRANGE OK"],
+  ref: "学习天数超 7 时显示校验错误，周视图和分配表都不生成；修复前 parse 后回退/限制导致两者口径不一致。"
+},
+{
+  slug: "edu/essay-word-counter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/essay-word-counter.html','utf8');var ok=h.indexOf('保存失败：本地存储不可用或空间不足')>=0&&h.indexOf('请先复制全文备份')>=0;document.getElementById('__tbProbe').textContent='ESSAYERR '+(ok?'OK':'BAD');"],
+  expect: ["ESSAYERR OK"],
+  ref: "保存失败有明确中英文提示并保留编辑内容；修复前 i18nText() 空参数导致提示为空。"
+},
+{
+  slug: "edu/quiz-score-percentage",
+  inputs: { total: "200", correct: "150", points: "1" },
+  expect: ["答对 150 题（75.0%）", "答错 50 题（25.0%）", "不表示真实题序"],
+  ref: "大题量按正确/错误比例展示并给出准确数量；修复前只画前 100 个且错题排在正确之后，150/200 时全绿。"
 },
 
 ];
