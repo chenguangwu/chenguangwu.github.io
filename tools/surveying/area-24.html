@@ -148,7 +148,7 @@
     </div>
     <div id="arPresets"></div>
     <div class="toolbar">
-      <button class="btn primary" type="button" onclick="calc()">🧮 计算</button>
+      <button class="btn primary" type="button" onclick="calc(true)">🧮 计算</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
       <button class="btn" onclick="__arExport()">导出 CSV</button>
@@ -253,6 +253,7 @@ function saveHistory(a,b){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
+    if(list[0]&&String(list[0].a)===String(a)&&String(list[0].b)===String(b))return;
     var now=new Date();
     var item={a:a,b:b,time:now.toLocaleString((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'en-US':'zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
@@ -301,7 +302,7 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>
 <script>
 /* 真实业务计算逻辑（页内独占，覆盖通用两参脚本） */
-function calc(){
+function calc(save){
   var __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
   var e0=document.getElementById('v0'),e1=document.getElementById('v1');
   var A=e0?parseFloat(e0.value):NaN,B=e1?parseFloat(e1.value):NaN;
@@ -317,7 +318,7 @@ function calc(){
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
   html+=__EN?'💡 Parcel area = length × width; diagonal = √(L²+W²); 1 mu ≈ 666.67 m².':'💡 宗地面积 = 长 × 宽；对角线 = √(长²+宽²)；1 亩 ≈ 666.67 m²。';
   const __g6=html;box.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
-  if(typeof saveHistory==='function'){try{saveHistory(A,B);}catch(e){}}
+  if(save&&typeof saveHistory==='function'){try{saveHistory(A,B);}catch(e){}}
 }
 function resetAll(){
   var a=document.getElementById('v0'),b=document.getElementById('v1');
@@ -331,7 +332,7 @@ function __arL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:
 
 
 function __arExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#arTable','cadastral-area.csv');}catch(e){} }
-function __arExtras(){
+function __arExtras(save){
     if(typeof TBKit==='undefined')return;
     try{
         var A=__arN('v0'), B=__arN('v1');
@@ -342,7 +343,7 @@ function __arExtras(){
             [['length L (m)',A.toFixed(3)],['width W (m)',B.toFixed(3)],['area (m²)',area.toFixed(2)],['perimeter (m)',peri.toFixed(2)],['diagonal (m)',diag.toFixed(3)],['area (mu)',mu.toFixed(4)],['area (ha)',(area/10000).toFixed(6)],['length/width ratio',(A/B).toFixed(3)]],
             [['宗地长边 (m)',A.toFixed(3)],['宗地宽边 (m)',B.toFixed(3)],['宗地面积 (m²)',area.toFixed(2)],['周长 (m)',peri.toFixed(2)],['对角线 (m)',diag.toFixed(3)],['折合亩数 (亩)',mu.toFixed(4)],['折合公顷',(area/10000).toFixed(6)],['长宽比',(A/B).toFixed(3)]]);
         TBKit.matrix.table('#arTable',{head:__arL(['Metric','Value'],['指标','数值']),rows:rows});
-        TBKit.history.record({area:Number(area.toFixed(2)),v0:A,v1:B});
+        if(save)TBKit.history.record({area:Number(area.toFixed(2)),v0:A,v1:B});
         TBKit.util.diffBox('#arDiff',['area']);
         TBKit.history.mount('#arHist',function(v){ if(v.area!=null){document.getElementById('v0').value=v.v0;document.getElementById('v1').value=v.v1;} calc(); });
     }catch(e){}
@@ -359,7 +360,7 @@ function __arPresets(){
 }
 
 var __tb_ar0 = calc;
-calc = function(){ __tb_ar0(); try{ __arExtras(); }catch(e){} };
+calc = function(){ var a=arguments; __tb_ar0.apply(null,a); try{ __arExtras(a[0]); }catch(e){} };
 function __arBoot(){ try{ __arPresets(); }catch(e){} try{ calc(); }catch(e){} }
 // readyState 判定须防「桩环境无 readyState」：harness 的 document 桩不提供 readyState（undefined），
 // 旧写法 `=== "loading"` 会走 else 在脚本求值时立即启动 boot，早于页面自身 DOMContentLoaded init
