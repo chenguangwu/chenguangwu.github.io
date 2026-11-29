@@ -19,7 +19,7 @@ window.INDUSTRY_INFO = {
   'text'                 : { name: '文本处理', icon: '📝', hot: 1090726 },
   'hotel'                : { name: '酒店管理', icon: '🏨', hot: 1048478 },
   'agriculture'          : { name: '农业种植', icon: '🌾', hot: 732002 },
-  'statistics'           : { name: '统计学', icon: '📊', hot: 713146 },
+  'statistics'           : { name: '统计学', icon: '📊', hot: 713141 },
   'machinery'            : { name: '机械制造', icon: '⚙️', hot: 706571 },
   'sports'               : { name: '体育竞技', icon: '⚽', hot: 685230 },
   'math'                 : { name: '数学计算', icon: '🧮', hot: 610382 },

@@ -782,7 +782,8 @@ const CASES = [
       "n": "42"
     },
     "expect": [
-      "42\n42\n42\n6.4807 t 统计量 41"
+      "6.4807 t 统计量",
+      "41 自由度 df"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"dbar\":\"42\",\"sd\":\"42\",\"n\":\"42\"}，输出区含「42\n42\n42\n6.4807 t 统计量 41」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2642,6 +2643,28 @@ const CASES = [
     clicks: ["var h=String(__ttExtras),p=String(__ttPresets);var ok=h.indexOf('not the probability that the difference is due to chance')>=0&&h.indexOf('plan power and sample size in advance')>=0&&h.indexOf('pre-specified sequential design')>=0&&p.indexOf('not significant (t')>=0;document.getElementById('__tbProbe').textContent='TTWARN '+(ok?'OK':'BAD');"],
     expect: ["TTWARN OK"],
     ref: "ST-T19-1：显著判读不得称差异不可能由偶然造成；不显著建议须先规划功效/样本量并提到预设序贯方案；药效预设必须标不显著。"
+  },
+
+  {
+    slug: "statistics/paired-t-test",
+    inputs: { dbar: "2.5", sd: "3", n: "15", md0: "1" },
+    clicks: ["document.getElementById('alt').value='left';document.getElementById('conf').value='0.90';calcTool();var t=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='PTDIR '+((t.indexOf('左尾 p 值')>=0&&t.indexOf('1.9365')>=0)?'OK':'BAD');"],
+    expect: ["PTDIR OK"],
+    ref: "ST-T20-1：假设差值 μ_d0=1、左尾时 t=(2.5−1)/(3/√15)=1.9365，主结果须显示左尾 p 与假设差值口径。"
+  },
+  {
+    slug: "statistics/paired-t-test",
+    inputs: { dbar: "2.5", sd: "3", n: "15" },
+    clicks: ["var l=__ptP(-2,10,'left'),r=__ptP(-2,10,'right');document.getElementById('__tbProbe').textContent='PTP '+((Math.abs(l.left-0.0367)<0.001&&Math.abs(r.right-0.9633)<0.001)?'OK':'BAD');"],
+    expect: ["PTP OK"],
+    ref: "ST-T20-2：t<0 时左尾为较小尾、右尾接近 1；方向不能只用双侧 p 代表。"
+  },
+  {
+    slug: "statistics/paired-t-test",
+    inputs: { dbar: "2.5", sd: "3", n: "15" },
+    clicks: ["document.getElementById('n').value='0';calcTool();var f=String(__ptExport),e=document.getElementById('ptChart').innerHTML===''&&document.getElementById('ptTable').innerHTML===''&&!window.__ptCurrent;document.getElementById('__tbProbe').textContent='PTCLEAR '+((f.indexOf('paired-t-test-current.csv')>=0&&e)?'OK':'BAD');"],
+    expect: ["配对数须为大于或等于 2 的整数", "PTCLEAR OK"],
+    ref: "ST-T20-3：无效配对数必须清空图表/明细/当前状态，导出仅导出当前数据。"
   },
 
 ];
