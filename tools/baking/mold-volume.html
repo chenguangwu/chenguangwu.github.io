@@ -350,75 +350,76 @@ function setShape(side,shape,btn){
   calc();
 }
 
+var __mvState={ok:false};
+function posDim(id){
+  var raw=String(document.getElementById(id).value||'').trim();
+  if(raw==='')return NaN;
+  var n=parseFloat(raw);
+  return (isFinite(n)&&n>0)?n:NaN;
+}
 function calcVolume(side){
-  var shape=shapes[side];
-  var h=parseFloat(document.getElementById(side+'H').value)||0;
-  if(h<=0)return 0;
-  if(shape==='round'){
-    var d=parseFloat(document.getElementById(side+'D').value)||0;
-    return Math.PI*Math.pow(d/2,2)*h;
-  }else if(shape==='square'){
-    var s=parseFloat(document.getElementById(side+'S').value)||0;
-    return s*s*h;
-  }else{
-    var l=parseFloat(document.getElementById(side+'L').value)||0;
-    var w=parseFloat(document.getElementById(side+'W').value)||0;
-    return l*w*h;
-  }
+  var shape=shapes[side], h=posDim(side+'H');
+  if(!isFinite(h))return NaN;
+  if(shape==='round'){var d=posDim(side+'D');return isFinite(d)?Math.PI*Math.pow(d/2,2)*h:NaN;}
+  if(shape==='square'){var sq=posDim(side+'S');return isFinite(sq)?sq*sq*h:NaN;}
+  var l=posDim(side+'L'), w=posDim(side+'W');
+  return (isFinite(l)&&isFinite(w))?l*w*h:NaN;
 }
 
 function calc(){
-  var fromVol=calcVolume('from');
-  var toVol=calcVolume('to');
-  const __g2=fmtLocal(fromVol);document.getElementById('fromVol').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  const __g3=fmtLocal(toVol);document.getElementById('toVol').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  if(fromVol<=0||toVol<=0){
-    document.getElementById('scaleResult').innerHTML='<p style="color:var(--text-muted);text-align:center;">请输入有效的模具尺寸</p>';
+  var fromVol=calcVolume('from'), toVol=calcVolume('to');
+  document.getElementById('fromVol').textContent=isFinite(fromVol)?fmtLocal(fromVol):'--';
+  document.getElementById('toVol').textContent=isFinite(toVol)?fmtLocal(toVol):'--';
+  if(!isFinite(fromVol)||!isFinite(toVol)||fromVol<=0||toVol<=0){
+    __mvState={ok:false};
+    document.getElementById('scaleResult').innerHTML='<p style="color:var(--text-muted);text-align:center;">请输入大于 0 的模具尺寸；当前无可复制或导出的缩放比例。</p>';
     return;
   }
   var ratio=toVol/fromVol;
   var fillVol=toVol*0.65;
+  __mvState={ok:true,fromVol:fromVol,toVol:toVol,ratio:ratio,fillVol:fillVol};
   var html='<p style="text-align:center;font-size:13px;color:var(--text-light);">面糊缩放比例</p>';
   html+='<div class="ratio">× '+ratio.toFixed(2)+'</div>';
   html+='<div class="stat-grid" style="margin-top:12px;">';
   html+='<div class="stat-card"><div class="val">'+fmtLocal(fromVol)+'</div><div class="lbl">原模具容积 (ml)</div></div>';
   html+='<div class="stat-card"><div class="val">'+fmtLocal(toVol)+'</div><div class="lbl">目标模具容积 (ml)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:var(--success);">'+fmtLocal(fillVol)+'</div><div class="lbl">建议填充量 (ml)</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:var(--success);">'+fmtLocal(fillVol)+'</div><div class="lbl">按 65% 假设填充量 (ml)</div></div>';
   html+='</div>';
   var en=false;
   try{en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?!!TBKit.util.isEn():false;}catch(e){}
   if(!en){try{en=((document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0)||/(?:^|[?&])lang=en/i.test(location.search));}catch(e){}}
   if(ratio>1.1){
-    html+=en?'<div class="tip-box tip-info">📈 Target mold larger; adjust batter to '+ (ratio*100).toFixed(0)+'% of the original (+'+((ratio-1)*100).toFixed(0)+'%).</div>':'<div class="tip-box tip-info">📈 目标模具更大，需将面糊量调整至原配方的 <strong>'+(ratio*100).toFixed(0)+'%</strong>（即增加 <strong>'+((ratio-1)*100).toFixed(0)+'%</strong>）。</div>';
+    html+=en?'<div class="tip-box tip-info">📈 Target mold is larger; use '+ (ratio*100).toFixed(0)+'% of the original batter (+'+((ratio-1)*100).toFixed(0)+'%). This assumes the same fill depth.</div>':'<div class="tip-box tip-info">📈 目标模具更大，需调整至原配方的 <strong>'+(ratio*100).toFixed(0)+'%</strong>（即增加 <strong>'+((ratio-1)*100).toFixed(0)+'%</strong>）；该比例假设填充深度相同。</div>';
   }else if(ratio<0.9){
-    html+=en?'<div class="tip-box tip-warn">📉 Target mold smaller; adjust batter to '+(ratio*100).toFixed(0)+'% of the original.</div>':'<div class="tip-box tip-warn">📉 目标模具更小，需将面糊量调整至原配方的 <strong>'+(ratio*100).toFixed(0)+'%</strong>。</div>';
+    html+=en?'<div class="tip-box tip-warn">📉 Target mold is smaller; use '+ (ratio*100).toFixed(0)+'% of the original batter, assuming the same fill depth.</div>':'<div class="tip-box tip-warn">📉 目标模具更小，需调整至原配方的 <strong>'+(ratio*100).toFixed(0)+'%</strong>；该比例假设填充深度相同。</div>';
   }else{
-    html+='<div class="tip-box tip-success">✅ 两个模具容积接近，可直接使用原配方。</div>';
+    html+=en?'<div class="tip-box tip-success">✅ Volumes are close. If the batter depth is also similar, the original recipe can be used; otherwise adjust by the actual depth or target fill weight, not by volume alone.</div>':'<div class="tip-box tip-success">✅ 两个模具容积接近；若面糊填充深度也相近可按原配方，否则请按实际深度或目标面糊重量调整，不能只凭容积直接判定不调整。</div>';
   }
   html+='<div class="toolbar" style="margin-top:10px;"><button type="button" class="btn" onclick="copyScale()">复制缩放比例</button></div>';
-  const __g5=html;document.getElementById('scaleResult').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  document.getElementById('scaleResult').innerHTML=html;
 }
 
 function copyScale(){
-  var fromVol=calcVolume('from');
-  var toVol=calcVolume('to');
-  var ratio=toVol/fromVol;
-  ToolBox.copyText('模具容积比 '+fmtLocal(fromVol)+'ml : '+fmtLocal(toVol)+'ml，缩放比例 ×'+ratio.toFixed(2));
+  if(!__mvState.ok){document.getElementById('scaleResult').innerHTML='<p style="color:var(--text-muted);text-align:center;">当前没有有效缩放比例可复制，请先修正模具尺寸。</p>';return;}
+  var st=__mvState;
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  ToolBox.copyText(en?('Mold volume '+fmtLocal(st.fromVol)+' ml : '+fmtLocal(st.toVol)+' ml; scale ×'+st.ratio.toFixed(2)):('模具容积比 '+fmtLocal(st.fromVol)+'ml : '+fmtLocal(st.toVol)+'ml，缩放比例 ×'+st.ratio.toFixed(2)));
 }
 
 function __mvExport(){
   if(typeof TBKit==='undefined') return;
   try{
     var en=TBKit.util.isEn();
-    var fromVol=calcVolume('from');
-    var toVol=calcVolume('to');
+    if(!__mvState.ok)return;
+    var fromVol=__mvState.fromVol;
+    var toVol=__mvState.toVol;
     var rows=[
       [en?'Source mold':'原模具',(en?'Shape':'形状')+'：'+(shapes.from==='round'?(en?'Round':'圆形'):(shapes.from==='square'?(en?'Square':'方形'):(en?'Rectangular':'长方形'))),fmtLocal(fromVol)+' ml'],
       [en?'Target mold':'目标模具',(en?'Shape':'形状')+'：'+(shapes.to==='round'?(en?'Round':'圆形'):(shapes.to==='square'?(en?'Square':'方形'):(en?'Rectangular':'长方形'))),fmtLocal(toVol)+' ml']
     ];
     if(fromVol>0&&toVol>0){
-      var ratio=toVol/fromVol;
-      var fillVol=toVol*0.65;
+      var ratio=__mvState.ratio;
+      var fillVol=__mvState.fillVol;
       var note;
       if(ratio>1.1) note=en?'Target mold larger; adjust batter to '+(ratio*100).toFixed(0)+'% of original (+'+((ratio-1)*100).toFixed(0)+'%)':'目标模具更大，需将面糊量调整至原配方的 '+(ratio*100).toFixed(0)+'%（即增加 '+((ratio-1)*100).toFixed(0)+'%）';
       else if(ratio<0.9) note=en?'Target mold smaller; adjust batter to '+(ratio*100).toFixed(0)+'% of original':'目标模具更小，需将面糊量调整至原配方的 '+(ratio*100).toFixed(0)+'%';
@@ -426,7 +427,7 @@ function __mvExport(){
       rows.push([en?'Scale ratio':'面糊缩放比例','× '+ratio.toFixed(2),note]);
       rows.push([en?'Source volume (ml)':'原模具容积 (ml)','',fmtLocal(fromVol)]);
       rows.push([en?'Target volume (ml)':'目标模具容积 (ml)','',fmtLocal(toVol)]);
-      rows.push([en?'Suggested fill (ml)':'建议填充量 (ml)','65% × '+fmtLocal(toVol),fmtLocal(fillVol)]);
+      rows.push([en?'Fill at 65% assumption (ml)':'按 65% 假设填充量 (ml)','65% × '+fmtLocal(toVol),fmtLocal(fillVol)]);
     }else{
       rows.push([en?'Note':'提示','',en?'Enter valid mold dimensions':'请输入有效的模具尺寸']);
     }

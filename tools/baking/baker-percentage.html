@@ -299,14 +299,15 @@ function fmtLocal(n){
 
 function renderTable(){
   var body=document.getElementById('ingBody');
-  var flour=parseFloat(document.getElementById('flourWeight').value)||0;
+  var flour=parseFloat(document.getElementById('flourWeight').value);
   var html='';
   ingredients.forEach(function(ing,idx){
-    var w=flour*ing.pct/100;
+    var pctOk=ing.pct!=null&&ing.pct!==''&&isFinite(ing.pct)&&ing.pct>=0;
+    var w=(isFinite(flour)&&flour>0&&pctOk)?flour*ing.pct/100:NaN;
     html+='<tr'+(ing.locked?' class="flour-row"':'')+'>';
     html+='<td>'+(ing.locked?'🌾 ':'')+ToolBox.escHtml(ing.name)+(ing.locked?' (基准)':'')+'</td>';
-    html+='<td><input type="number" id="pct-'+idx+'" value="'+ing.pct+'" step="any" '+(ing.locked?'disabled':'')+' oninput="updatePct('+idx+',this.value)" placeholder="如 '+ing.pct+'"></td>';
-    html+='<td class="pct" id="w-'+idx+'">'+fmtLocal(w)+' g</td>';
+    html+='<td><input type="number" id="pct-'+idx+'" value="'+(isFinite(ing.pct)?ing.pct:'')+'" step="any" '+(ing.locked?'disabled':'')+' oninput="updatePct('+idx+',this.value)" placeholder="如 '+ing.pct+'"></td>';
+    html+='<td class="pct" id="w-'+idx+'">'+(isFinite(w)?fmtLocal(w)+' g':'—')+'</td>';
     html+='<td>'+(ing.locked?'—':'<button type="button" class="del-btn" onclick="delIngredient('+idx+')">删除</button>')+'</td>';
     html+='</tr>';
   });
@@ -316,23 +317,33 @@ function renderTable(){
 
 // 只刷新派生数值（各配料重量与汇总），不重建 tbody，避免销毁正在输入的百分比 input
 function updateRowValues(){
-  var flour=parseFloat(document.getElementById('flourWeight').value)||0;
-  var totalPct=0,totalW=0;
+  var flourRaw=String(document.getElementById('flourWeight').value||'').trim();
+  var flour=parseFloat(flourRaw);
+  var flourOk=(flourRaw!==''&&isFinite(flour)&&flour>0);
+  var totalPct=0,totalW=0,anyMissing=false;
   ingredients.forEach(function(ing,idx){
-    var w=flour*ing.pct/100;
+    var pctOk=ing.pct!=null&&ing.pct!==''&&isFinite(ing.pct)&&ing.pct>=0;
+    if(!pctOk){anyMissing=true;var cell=document.getElementById('w-'+idx);if(cell)cell.textContent='—';return;}
     totalPct+=ing.pct;
-    totalW+=w;
-    var cell=document.getElementById('w-'+idx);
-    if(cell)cell.textContent=fmtLocal(w)+' g';
+    if(flourOk){var w=flour*ing.pct/100;totalW+=w;var c=document.getElementById('w-'+idx);if(c)c.textContent=fmtLocal(w)+' g';}
+    else{var c2=document.getElementById('w-'+idx);if(c2)c2.textContent='—';}
   });
-  const __h1='<div class="item"><div class="v">'+fmtLocal(totalPct)+'%</div><div class="l">总百分比</div></div>'+
-    '<div class="item"><div class="v">'+fmtLocal(totalW)+' g</div><div class="l">面团总重</div></div>'+
-    '<div class="item"><div class="v">'+fmtLocal(totalW/flour*100)+'%</div><div class="l">面团产出率</div></div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('totalStat').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('totalStat').innerHTML=__h1;
+  var totalHtml;
+  if(!flourOk||anyMissing){
+    totalHtml='<p style="color:var(--text-muted);">'+(flourRaw===''?'请填写面粉重量；':(anyMissing?'有配料百分比为空或无效，请补齐后再汇总；':''))+'当前不显示总重与产出率。</p>';
+  }else{
+    totalHtml='<div class="item"><div class="v">'+fmtLocal(totalPct)+'%</div><div class="l">总百分比</div></div>'+
+      '<div class="item"><div class="v">'+fmtLocal(totalW)+' g</div><div class="l">面团总重</div></div>'+
+      '<div class="item"><div class="v">'+fmtLocal(totalW/flour*100)+'%</div><div class="l">面团产出率</div></div>';
+  }
+  document.getElementById('totalStat').innerHTML=totalHtml;
 }
 
 function updatePct(idx,val){
-  var v=parseFloat(val);
-  if(isNaN(v)||v<0)v=0;
+  var raw=String(val==null?'':val).trim();
+  if(raw===''){ingredients[idx].pct=null;updateRowValues();scaleTo();return;}
+  var v=parseFloat(raw);
+  if(!isFinite(v)||v<0){ingredients[idx].pct=NaN;updateRowValues();scaleTo();return;}
   ingredients[idx].pct=v;
   updateRowValues();
   scaleTo();
@@ -364,12 +375,12 @@ function recalc(){
 }
 
 function scaleTo(){
-  var target=parseFloat(document.getElementById('targetTotal').value);
-  var flour=parseFloat(document.getElementById('flourWeight').value)||0;
-  var totalPct=0;
-  ingredients.forEach(function(ing){totalPct+=ing.pct;});
-  if(!target||target<=0||totalPct<=0){
-    const __h2='<p style="color:var(--text-muted);">请输入有效的目标重量</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('scaleResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('scaleResult').innerHTML=__h2;
+  var targetRaw=String(document.getElementById('targetTotal').value||'').trim();
+  var flourRaw=String(document.getElementById('flourWeight').value||'').trim();
+  var target=parseFloat(targetRaw), flour=parseFloat(flourRaw), totalPct=0, pctOk=true;
+  ingredients.forEach(function(ing){if(ing.pct==null||ing.pct===''||!isFinite(ing.pct)||ing.pct<0){pctOk=false;}else{totalPct+=ing.pct;}});
+  if(targetRaw===''||flourRaw===''||!isFinite(target)||!isFinite(flour)||target<=0||flour<=0||!pctOk||totalPct<=0){
+    const __h2='<p style="color:var(--text-muted);">请输入有效的目标重量、面粉重量，并补齐所有配料百分比；空值不按 0 计算。</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('scaleResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('scaleResult').innerHTML=__h2;
     return;
   }
   var newFlour=target/totalPct*100;
