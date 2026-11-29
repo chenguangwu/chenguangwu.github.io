@@ -154,6 +154,7 @@ const CASES = [
 },
 {
   "slug": "transport/convert-volume-weight",
+  "afterLoad": true,
   "clicks": [
     "document.getElementById('l').value='50';document.getElementById('w').value='40';document.getElementById('h').value='30';document.getElementById('d').value='5000';document.getElementById('actual').value='8';calc();var a=String(document.getElementById('res').innerHTML);var okHeavy=a.indexOf('计费重量 12.00 kg')>=0&&a.indexOf('取体积重')>=0;document.getElementById('actual').value='20';calc();var b=String(document.getElementById('res').innerHTML);var okActual=b.indexOf('计费重量 20.00 kg')>=0&&b.indexOf('取实际重量')>=0;document.getElementById('__tbProbe').textContent='CVW1288 '+(okHeavy&&okActual?'OK':'BAD');"
   ],
@@ -227,6 +228,7 @@ const CASES = [
     "consumption": "20",
     "soc": "80"
   },
+  "clicks": ["calc()"],
   "expect": ["450 满电续航 (km) 360 当前可行驶 (km) 20.0 实际能耗", "冬季续航较标准下降约 23%"],
   "ref": "长期用例：90kWh、20kWh/100km、SOC80、标准模式 ⇒ 满电450、当前360、实际能耗20.0；冬季×1.3 ⇒ 346km、降23%。新增续航影响因素提示不影响核心数值。"
 },
