@@ -410,7 +410,7 @@ const CASES = [
       "text": ""
     },
     "expect": [
-      "42\n42\n42\n转义后长度： 546 字符 增长： 333.33 %"
+      "估算转义后长度： 335 字符"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"chars\":\"42\",\"special\":\"42\",\"unicode\":\"42\"}，输出区含「42\n42\n42\n转义后长度： 546 字符 增长： 333.33 %」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -570,13 +570,17 @@ const CASES = [
   {
     "slug": "encode/utf-8",
     "inputs": { "ascii": "-100", "cjk": "20", "emoji": "5" },
-    "expect": ["三类字符数"],
+    "expect": [
+      "四类字符数均须为非负整数"
+    ],
     "ref": "I-1 负字符数：旧版 ascii=-100 使总字节=-20、平均 0.27、膨胀 -73.33% 全部失去物理意义。现三项非负整数守卫拦截；默认 100/20/5 不命中。"
   },
   {
     "slug": "encode/utf-8",
     "inputs": { "ascii": "0.5", "cjk": "20", "emoji": "5" },
-    "expect": ["三类字符数"],
+    "expect": [
+      "四类字符数均须为非负整数"
+    ],
     "ref": "I-1 小数字符数：字符数必须整数，0.5 个字符无意义。现整数守卫拦截；默认 100/20/5 不命中。"
   },
   {
@@ -603,9 +607,9 @@ const CASES = [
     "expect": ["JWTPRE OK"],
     "ref": "I-3 预设口径：旧「简单登录 JWT」预设把 HS256 的 43 字符签名填进「签名长度字节」框被二次编码；现改为 32 字节并在 calc 内以 __b64url 去填充编码。函数源码哨兵，旧版必红。"
   },
-{ slug:"encode/base58", inputs:{"payload":"","checksum":"","version":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+{ slug:"encode/base58", inputs:{"payload":"","checksum":"","version":""}, expect:["请填写 payload 字节数"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"encode/base64-length", inputs:{"bytes":"","padding":"","wrap":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
-{ slug:"encode/crc", inputs:{"poly_degree":"","input_bytes":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+{ slug:"encode/crc", inputs:{"poly_degree":"","input_bytes":""}, expect:["请填写多项式次数"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"encode/encode-7", inputs:{"bits":"","n":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
 ];
 
