@@ -96,7 +96,7 @@ window.INDUSTRY_INFO = {
   'hematology'           : { name: '血液科', icon: '🩸', hot: 175968 },
   'acupuncture'          : { name: '针灸推拿', icon: '🪡', hot: 174791 },
   'urology'              : { name: '泌尿外科', icon: '🩺', hot: 171637 },
-  'transport'            : { name: '交通运输', icon: '🚚', hot: 169779 },
+  'transport'            : { name: '交通运输', icon: '🚚', hot: 169787 },
   'gastroenterology'     : { name: '消化内科', icon: '🩻', hot: 167816 },
   'nutrition'            : { name: '营养膳食', icon: '🥗', hot: 165574 },
   'advertising'          : { name: '广告设计', icon: '📣', hot: 164507 },
