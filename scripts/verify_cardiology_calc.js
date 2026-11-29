@@ -529,7 +529,7 @@ const CASES = [
     "walk": "120", "nyha": "4"
   },
   "expect": [
-    "是否进入终末期或需移植/LVAD 应由心衰专科"
+    "该距离不能单独判定终末期或移植/LVAD 指征"
   ],
   "ref": "注入 6MWT 120 米（默认 480）→ 极重度受损分支；页面只提示高死亡风险并要求心衰专科评估，不再写「终末期心衰/终末关怀」。默认 480 不含该句。"
 },
@@ -1090,6 +1090,59 @@ const CASES = [
   "inputs": { "mets": "8", "weight": "70", "duration": "30" },
   "expect": ["维持期(IV期)活动示例", "患者实际运动能力与安全边界须经评估确认"],
   "ref": "03-169 仅活动强度不能判定阶段：旧版直接输出“维持期(IV期)”并称可自主运动；现标为活动示例，并要求康复团队评估实际分期与安全边界。"
+},
+
+{
+  "slug": "cardiology/nt-probnp",
+  "inputs": { "age": "70", "ntprobnp": "1200" },
+  "clicks": ["calc();document.getElementById('nt_probnpRefBar').innerHTML='OLD';document.getElementById('nt_probnpTable').innerHTML='OLD';document.getElementById('age').value='';calc();var a=document.getElementById('nt_probnpRefBar').innerHTML,b=document.getElementById('nt_probnpTable').innerHTML;document.getElementById('__tbProbe').textContent='NTCLEAR '+((a===''&&b==='')?'OK':'BAD');"],
+  "expect": ["NTCLEAR OK", "请填写有效年龄"],
+  "ref": "03-170 无效输入清旧标尺：有效计算后写入 OLD，再清空年龄；修复前只替换提示、refBar/表格残留。现统一清 refBar、表格、差异、图表、直方图，并阻止观察器对 guard 态回填。"
+},
+{
+  "slug": "cardiology/nt-probnp",
+  "inputs": { "age": "70", "ntprobnp": "1200" },
+  "expect": ["研究组风险分层：中", "不能当作个人院内死亡概率"],
+  "ref": "03-171 单一指标不报个人死亡率：旧版按 nt 1200 直接显示“院内死亡率 ~6%”；现删除个人死亡率卡与数字，只保留研究组风险分层，并说明不能作为个人概率。"
+},
+{
+  "slug": "cardiology/nyha-classification",
+  "inputs": { "nyha": "4", "walk": "480" },
+  "expect": ["分级与步行距离明显不一致", "不能据此判定预后"],
+  "ref": "03-172 IV 级 + >450m 矛盾：旧版步行卡写“预后较佳”而综合评估说不能判预后良好；现步行卡只描述耐量，并新增分级/距离不一致核对提示。"
+},
+{
+  "slug": "cardiology/nyha-classification",
+  "inputs": { "nyha": "2", "walk": "900" },
+  "expect": ["高于常见 6MWT 范围", "非个体预测正常值"],
+  "ref": "03-173 高距离不再判无效：旧版 >800m 直接拒绝且无依据；现接受至 2000m，>800m 给复核提示，并说明 550m 百分比只是常用参考、不是个体预测正常值。"
+},
+{
+  "slug": "cardiology/nyha-classification",
+  "inputs": { "nyha": "2", "walk": "2001" },
+  "expect": ["0–2000 米"],
+  "ref": "03-173 上限合理限制：超过 2000m 明显超出 6MWT 可信记录范围，提示重填；800–2000m 保留并复核。"
+},
+{
+  "slug": "cardiology/timi-score",
+  "inputs": { "s_age": "", "s_bp": "", "s_killip": "", "s_wt": "" },
+  "clicks": ["calcNSTE();var c='';ToolBox.copyText=function(t){c=String(t);};copyResult();var e=document.getElementById('result-nste');document.getElementById('__tbProbe').textContent='TIMICOPY '+((c.indexOf('NSTE-ACS TIMI')>=0)?'OK':'BAD c='+c.slice(0,20)+' g='+!!e.querySelector('.tb-guard')+' i='+!!e.querySelector('.info-box')+' h='+(e.innerHTML||'').length+' t='+activeTimiTab());"],
+  "expect": ["TIMICOPY OK"],
+  "ref": "03-174 另一标签页空态不阻断复制：仅 NSTE 有效、STEMI 仍 guard；旧版 copyResult 发现任一侧 guard 即 return。现按当前激活标签只校验对应结果，并加评分名前缀。"
+},
+{
+  "slug": "cardiology/timi-score",
+  "inputs": { "s_age": "2", "s_bp": "2", "s_killip": "2", "s_wt": "0" },
+  "clicks": ["calcSTEMI();switchTab('stemi');var c='';ToolBox.copyText=function(t){c=String(t);};copyResult();document.getElementById('__tbProbe').textContent='TIMICOPY2 '+((c.indexOf('STEMI TIMI')>=0&&c.indexOf('/14')>=0)?'OK':'BAD '+c.slice(0,30));"],
+  "expect": ["TIMICOPY2 OK"],
+  "ref": "03-175 双结果复制目标：先有 NSTE 有效结果，再完成 STEMI 并切到 STEMI；旧版按 result-nste.style.display!=='none' 误选隐藏的 NSTE；现按 tab-content active 选 STEMI。"
+},
+{
+  "slug": "cardiology/timi-score",
+  "inputs": { "s_age": "", "s_bp": "", "s_killip": "", "s_wt": "" },
+  "clicks": ["calcNSTE();switchTab('stemi');var c='',msg='';ToolBox.copyText=function(t){c=String(t);};ToolBox.toast=function(t){msg=String(t);};copyResult();document.getElementById('__tbProbe').textContent='TIMICOPY3 '+((c===''&&msg.indexOf('尚无有效结果')>=0)?'OK':'BAD c='+c.slice(0,20)+' m='+msg);"],
+  "expect": ["TIMICOPY3 OK"],
+  "ref": "03-174 当前结果缺项明确提示：NSTE 有效但切到空态 STEMI，复制必须拒绝且提示当前页无有效结果，不能静默复制另一页。"
 },
 
 ];

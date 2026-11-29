@@ -140,8 +140,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="Thrombolysis In Myocardial Infarction — 用于NSTEMI/UA及STEMI患者危险分层与治疗策略指导">Timi Score</p>
 
     <div class="tabs">
-      <button type="button" class="tab-btn active" onclick="switchTab('nste')">NSTE-ACS (NSTEMI/UA)</button>
-      <button type="button" class="tab-btn" onclick="switchTab('stemi')">STEMI</button>
+      <button type="button" class="tab-btn active" data-tab="nste" onclick="switchTab('nste')">NSTE-ACS (NSTEMI/UA)</button>
+      <button type="button" class="tab-btn" data-tab="stemi" onclick="switchTab('stemi')">STEMI</button>
     </div>
 
     <div class="tab-content active" id="tab-nste">
@@ -329,8 +329,15 @@
 function switchTab(tab){
   document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
   document.querySelectorAll('.tab-content').forEach(function(c){c.classList.remove('active');});
-  event.target.classList.add('active');
-  document.getElementById('tab-'+tab).classList.add('active');
+  var btns=document.querySelectorAll('.tab-btn');
+  for(var i=0;i<btns.length;i++){if(btns[i].getAttribute&&btns[i].getAttribute('data-tab')===tab)btns[i].classList.add('active');}
+  var panel=document.getElementById('tab-'+tab); if(panel)panel.classList.add('active');
+}
+function activeTimiTab(){
+  var n=document.getElementById('tab-nste'), s=document.getElementById('tab-stemi');
+  if(n&&n.classList&&n.classList.contains&&n.classList.contains('active'))return 'nste';
+  if(s&&s.classList&&s.classList.contains&&s.classList.contains('active'))return 'stemi';
+  return 'nste';
 }
 
 function calcNSTE(){
@@ -410,11 +417,16 @@ function calcSTEMI(){
 }
 
 function copyResult(){
-  var nste=document.getElementById('result-nste');
-  var stemi=document.getElementById('result-stemi');
-  if(nste.querySelector('.tb-guard')||stemi.querySelector('.tb-guard')) return;
-  var text=(nste.style.display!=='none'?nste.innerText:'')||(stemi.innerText);
-  ToolBox.copyText(text, i18nText('msg108'));
+  var tab=activeTimiTab();
+  var el=document.getElementById('result-'+tab);
+  var label=tab==='stemi'?'STEMI TIMI 评分':'NSTE-ACS TIMI 评分';
+  var markup=String((el&&el.innerHTML)||'');
+  var body=String((el&&(el.innerText||el.textContent||markup.replace(/<[^>]*>/g,' ')))||'').replace(/\s+/g,' ').trim();
+  if(!el||markup.indexOf('tb-guard')>=0||markup.indexOf('info-box')>=0||!body){
+    if(typeof ToolBox!=='undefined'&&ToolBox.toast)ToolBox.toast('当前标签页（'+label+'）尚无有效结果，请先完成本页评分','warning');
+    return;
+  }
+  ToolBox.copyText(label+'\n'+body, i18nText('msg108'));
 }
 
 document.getElementById('result-nste').innerHTML='<div class="tip-box tip-info tb-guard">请按实际勾选危险因素后点击「评分评估」。</div>';
