@@ -395,8 +395,9 @@ function __ngcComputeDims(){
   var cells = [];
   for (var r = 0; r < ngcRows; r++) {
     for (var c = 0; c < ngcCols; c++) {
-      var x0, x1, y0, y1, sw, sh, ow, oh;
+      var x0, x1, y0, y1, sw, sh, ow, oh, baseX = 0, baseY = 0;
       if (exact) {
+        var baseX = Math.floor(crop.sx), baseY = Math.floor(crop.sy);
         x0 = Math.floor(c * srcW / ngcCols);
         x1 = Math.floor((c + 1) * srcW / ngcCols);
         y0 = Math.floor(r * srcH / ngcRows);
@@ -415,8 +416,8 @@ function __ngcComputeDims(){
       }
       cells.push({
         index: r * ngcCols + c + 1,
-        sx: (crop.fit ? 0 : crop.sx) + x0,
-        sy: (crop.fit ? 0 : crop.sy) + y0,
+        sx: (crop.fit ? 0 : baseX) + x0,
+        sy: (crop.fit ? 0 : baseY) + y0,
         sw: Math.max(1, sw),
         sh: Math.max(1, sh),
         ow: Math.max(1, ow),
@@ -437,7 +438,7 @@ function __ngcSourceCanvas(){
   cv.width = crop.srcW;
   cv.height = crop.srcH;
   var ctx = cv.getContext('2d');
-  if (ctx) ctx.drawImage(image, crop.offsetX, crop.offsetY);
+  if (ctx) ctx.drawImage(image, Math.floor(crop.offsetX), Math.floor(crop.offsetY));
   return cv;
 }
 
@@ -631,6 +632,7 @@ function openFile(ev) {
   img.src = url;
 }
 
+var ngcFailureCanvases = {};
 function __ngcRecordFailures(list){
   list.forEach(function(idx){ if (ngcLastFailures.indexOf(idx) < 0) ngcLastFailures.push(idx); });
   var btn = document.getElementById('ngcRetry');
@@ -639,6 +641,7 @@ function __ngcRecordFailures(list){
 
 function __ngcClearFailures(){
   ngcLastFailures = [];
+  ngcFailureCanvases = {};
   var btn = document.getElementById('ngcRetry');
   if (btn) btn.style.display = 'none';
 }
@@ -668,20 +671,29 @@ function splitAndRender() {
   }
 
   var dims = __ngcComputeDims();
+  if (dims.exact && (dims.crop.srcW < ngcCols || dims.crop.srcH < ngcRows)) {
+    __ngcSetWarn(__ngcT('当前图片只有 ' + dims.crop.srcW + '×' + dims.crop.srcH + '，像素保真要求每片至少 1 像素，无法切成 ' + ngcCols + ' 列 × ' + ngcRows + ' 行；请减少行列或改用等尺寸。','This image is only ' + dims.crop.srcW + '×' + dims.crop.srcH + '; pixel-exact mode needs at least 1 px per tile and cannot split into ' + ngcCols + '×' + ngcRows + '. Reduce rows/columns or use equal-size mode.'));
+    __ngcSetStatus(__ngcT('未生成切片：像素保真模式下图片小于行列数。','No slices generated: the image is smaller than the grid in pixel-exact mode.'));
+    return;
+  }
   var source = __ngcSourceCanvas();
+  var failedCells = [];
   for (var i = 0; i < dims.cells.length; i++) {
     var cell = dims.cells[i];
     const cs = document.createElement('canvas');
     cs.width = cell.ow;
     cs.height = cell.oh;
     const ctx = cs.getContext('2d');
+    var drew = true;
     try {
       if (!ctx) throw new Error('no-2d-context');
       ctx.drawImage(source, cell.sx, cell.sy, cell.sw, cell.sh, 0, 0, cs.width, cs.height);
     } catch (e) {
-      __ngcExportFail(__ngcT('切片绘制失败：', 'Slice drawing failed: ') + ((e && (e.name || e.message)) || ''));
+      drew = false;
+      __ngcExportFail(__ngcT('第 ' + cell.index + ' 片绘制失败：', 'Piece ' + cell.index + ' drawing failed: ') + ((e && (e.name || e.message)) || ''));
     }
     const index = cell.index;
+    if (!drew) { failedCells.push(index); continue; }
     sliceCanvases[index - 1] = cs;
 
     const btn = document.createElement('button');
@@ -698,7 +710,13 @@ function splitAndRender() {
 
   }
   blobs = sliceCanvases.map(function(){ return null; });
-  __ngcSetStatus(__ngcT('已生成 ' + dims.cells.length + ' 片；下载时才逐张编码，避免反复占用内存。', 'Generated ' + dims.cells.length + ' pieces; each is encoded only when downloaded, avoiding repeated memory spikes.'));
+  var okCount = dims.cells.length - failedCells.length;
+  if (failedCells.length) {
+    __ngcSetWarn(__ngcT('有 ' + failedCells.length + ' 片绘制失败（第 ' + failedCells.join('、') + ' 片），这些空白切片未加入下载列表。', failedCells.length + ' piece(s) failed to draw (No. ' + failedCells.join(', ') + '); blank slices were excluded from downloads.'));
+    __ngcSetStatus(__ngcT('已生成 ' + okCount + ' 片；另有 ' + failedCells.length + ' 片绘制失败，已排除，不会导出空白切片。', 'Generated ' + okCount + ' pieces; ' + failedCells.length + ' failed and were excluded, so blank slices will not be exported.'));
+  } else {
+    __ngcSetStatus(__ngcT('已生成 ' + okCount + ' 片；下载时才逐张编码，避免反复占用内存。', 'Generated ' + okCount + ' pieces; each is encoded only when downloaded, avoiding repeated memory spikes.'));
+  }
   __ngcRenderInfo();
   __ngcRenderCropPreview();
 }
@@ -769,9 +787,11 @@ function downloadAll(){
     __ngcSetStatus(__ngcT('请先点击「生成切片」再下载。', 'Generate the slices first, then download.'));
     return Promise.resolve(0);
   }
-  var total = blobs.length;
-  var snap = sliceCanvases.slice(0, total);
-  var useCanvases = snap.length === total && blobs.every(function(b){ return b === null; });
+  var snap = [], fileNums = [];
+  sliceCanvases.forEach(function(cv, i){ if (cv) { snap.push(cv); fileNums.push(i + 1); } });
+  var total = snap.length;
+  var useCanvases = true;
+  var token = ngcRenderSeq;
   __ngcClearFailures();
   __ngcSetStatus(__ngcT(
     '正在逐张下载 ' + total + ' 张：浏览器可能提示或拦截，请允许「多文件下载」。',
@@ -784,8 +804,9 @@ function downloadAll(){
       seq = seq.then(function(){
         var p = useCanvases ? __ngcEncode(snap[idx]) : Promise.resolve(blobs[idx]);
         return p.then(function(b){
-          if (!b) { failed.push(idx + 1); return; }
-          if (!__ngcSaveBlob(b, 'grid-' + (idx + 1) + '.png')) { failed.push(idx + 1); return; }
+          var fileNum = fileNums[idx];
+          if (!b) { failed.push(fileNum); ngcFailureCanvases[fileNum] = snap[idx]; return; }
+          if (!__ngcSaveBlob(b, 'grid-' + fileNum + '.png')) { failed.push(fileNum); ngcFailureCanvases[fileNum] = snap[idx]; return; }
           sent++;
           return idx < total - 1 ? __ngcSleep(400) : null;
         });
@@ -793,6 +814,7 @@ function downloadAll(){
     })(i);
   }
   return seq.then(function(){
+    if (token !== ngcRenderSeq) return sent;
     if (failed.length) {
       __ngcRecordFailures(failed);
       __ngcSetStatus(__ngcT(
@@ -807,7 +829,8 @@ function downloadAll(){
     ));
     return sent;
   }).catch(function(){
-    __ngcRecordFailures(Array.from({length: total}, function(_, k){ return k + 1; }));
+    if (token !== ngcRenderSeq) return 0;
+    __ngcRecordFailures(fileNums.slice());
     __ngcSetStatus(__ngcT(
       '下载触发失败：请允许「多文件下载」后点「重试失败切片」。',
       'Download trigger failed: allow multiple downloads, then use “Retry failed pieces”.'
@@ -827,7 +850,7 @@ function downloadFailed(){
   var seq = Promise.resolve();
   ids.forEach(function(idx){
     seq = seq.then(function(){
-      var cv = sliceCanvases[idx - 1];
+      var cv = ngcFailureCanvases[idx] || sliceCanvases[idx - 1];
       if (!cv) {
         __ngcRecordFailures([idx]);
         return;
