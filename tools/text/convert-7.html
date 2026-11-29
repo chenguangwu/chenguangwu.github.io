@@ -129,10 +129,10 @@
 <div class="formula-box">
   <div class="formula-title">📐 转换规则</div>
   <div class="formula-eq">自动识别分隔符（空格 / 下划线 / 短横线 / 大小写边界），统一拆词后重排为四种命名法</div>
-  <p class="formula-desc">camelCase / PascalCase / snake_case / kebab-case 一键互转，用于代码变量与文件名格式统一</p>
+  <p class="formula-desc">camelCase / PascalCase / snake_case / kebab-case 一键互转，用于代码变量与文件名格式统一。连续大写缩写会先拆成独立词（HTTPServer → HTTP + Server），camelCase 的首词整体小写（httpServer）；复制前可在“复制目标格式”中选择只复制哪一种格式。</p>
 </div>
 
-<div class="input-row"><div style="flex:1 1 100%;"><label for="text">标识符（如 my_variable_name / myVariableName / my-variable-name）</label><input type="text" id="text" value="hello_world" oninput="calc()"></div></div>
+<div class="input-row"><div style="flex:1 1 60%;"><label for="text">标识符（如 my_variable_name / myVariableName / my-variable-name）</label><input type="text" id="text" value="hello_world" oninput="calc()"></div><div><label for="copyFormat">复制目标格式</label><select id="copyFormat" onchange="copyRes()"><option value="camel">camelCase</option><option value="pascal">PascalCase</option><option value="snake">snake_case</option><option value="kebab">kebab-case</option></select></div></div>
 <div class="toolbar"><div id="convert_7Presets"></div><button type="button" class="btn primary" onclick="calc()">转换</button><button class="btn" type="button" onclick="__convert_7Export()">导出明细 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
 <div class="result-box" id="res"></div> <div id="convert_7Table"></div> <div id="convert_7Diff"></div> <div id="convert_7Chart"></div> <div id="convert_7Hist"></div>
   </div>
@@ -209,24 +209,32 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+function esc7(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function splitWords(s){
   s=String(s||"").replace(/[_\-\s]+/g," ");
   s=s.replace(/([a-z0-9])([A-Z])/g,"$1 $2");
   s=s.replace(/([A-Z]+)([A-Z][a-z])/g,"$1 $2");
   return s.trim().split(/\s+/).filter(Boolean);
 }
+var __convert7Out={camel:'',pascal:'',snake:'',kebab:''};
 function calc(){
   const words=splitWords(document.getElementById("text").value);
-  const camel=words.map((w,i)=>i===0?w.charAt(0).toLowerCase()+w.slice(1):w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join("");
+  const camel=words.map((w,i)=>i===0?w.toLowerCase():w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join("");
   const pascal=words.map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join("");
   const snake=words.map(w=>w.toLowerCase()).join("_");
   const kebab=words.map(w=>w.toLowerCase()).join("-");
+  __convert7Out={camel:camel,pascal:pascal,snake:snake,kebab:kebab};
   const out="camelCase: "+camel+"\nPascalCase: "+pascal+"\nsnake_case: "+snake+"\nkebab-case: "+kebab;
   const el=document.getElementById("res");
-  el.innerHTML='<pre style="font-size:15px;color:var(--primary);white-space:pre-wrap;margin:0;">'+out.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</pre>";
+  el.innerHTML='<pre style="font-size:15px;color:var(--primary);white-space:pre-wrap;margin:0;">'+esc7(out)+"</pre>";
 }
 calc();
-function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
+function copyRes(){
+  var fmt=document.getElementById('copyFormat').value;
+  var v=__convert7Out[fmt];
+  if(!v){ToolBox.showToast('没有可复制的转换结果','error');return;}
+  ToolBox.copyText(v);
+}
 </script>
 
 <!-- SEO 介绍区块 -->

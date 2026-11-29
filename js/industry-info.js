@@ -16,7 +16,7 @@ window.INDUSTRY_INFO = {
   'biz'                  : { name: '商业办公', icon: '💼', hot: 1537839 },
   'edu'                  : { name: '教育学习', icon: '📖', hot: 1422511 },
   'fun'                  : { name: '娱乐游戏', icon: '🎮', hot: 1369625 },
-  'text'                 : { name: '文本处理', icon: '📝', hot: 1090728 },
+  'text'                 : { name: '文本处理', icon: '📝', hot: 1090726 },
   'hotel'                : { name: '酒店管理', icon: '🏨', hot: 1048478 },
   'agriculture'          : { name: '农业种植', icon: '🌾', hot: 732002 },
   'statistics'           : { name: '统计学', icon: '📊', hot: 713153 },

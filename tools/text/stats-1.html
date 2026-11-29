@@ -130,13 +130,14 @@
     <h2 data-zh="📖 字数统计（含字符数、单词数）">Word Counter</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="含字符数、单词数">Word Counter</p>
 <div class="formula-box">
-  <div class="formula-title">📐 统计口径说明</div> <div class="formula-eq">统计口径：字符按 Unicode 字素簇计数（emoji、扩展汉字记 1）；中文含扩展 A/B（3400–9FFF 等）；英文单词按连续字母串（含撇号 / 连字符内字母）计数；数字组按整数 / 小数串计数；行数按 CRLF / CR / LF 分割、另计去空白后的非空行数</div>
-  <p class="formula-desc">字符总数按 Unicode 字素簇计（emoji 与扩展汉字各记 1）；中文覆盖基本区与扩展 A/B；英文单词按连续字母串（含撇号与连字符）计数；数字按连续数字串计数；字符总数分别给出含空白与不含空白两种口径；行数按 CRLF / CR / LF 切分，非空行排除纯空白行。</p>
+  <div class="formula-title">📐 统计口径说明</div> <div class="formula-eq">统计口径：字符按 Unicode 字素簇计数（emoji、扩展汉字记 1）；中文按 Unicode Script=Han 覆盖基本区与全部扩展区；英文单词按连续拉丁字母串（含重音字母、撇号 / 连字符内字母）计数；数字组按整数 / 小数串计数；行数按 CRLF / CR / LF 分割、另计去空白后的非空行数</div>
+  <p class="formula-desc">字符总数按 Unicode 字素簇计（emoji 与扩展汉字各记 1）；中文覆盖 Unicode Script=Han 的全部区段（含扩展 A/B 及更高扩展区）；英文单词按连续拉丁字母串（含重音字母、撇号与连字符）计数；数字按连续数字串计数；字符总数分别给出含空白与不含空白两种口径；行数按 CRLF / CR / LF 切分，非空行排除纯空白行。</p>
 </div>
 
 <label for="text">输入待统计文本</label>
 <textarea id="text" rows="6" oninput="calc()" placeholder="粘贴或输入文本，支持中英文混排与换行…">这是一段示例文本，用于演示字数统计。Hello ToolBox 2026！</textarea>
-<div class="toolbar"><div id="stats_1Presets"></div><button type="button" class="btn primary" onclick="calc()">开始统计</button><button class="btn" type="button" onclick="__stats_1Export()">导出明细 CSV</button><button type="button" class="btn" onclick="copyResult()">复制</button></div>
+<div class="toolbar"><div id="stats_1Presets"></div><button type="button" class="btn primary" onclick="calc()">开始统计</button><button class="btn" type="button" onclick="__stats_1Export()">导出当前结果 CSV</button><button type="button" class="btn" onclick="copyResult()">复制</button><button class="btn" type="button" onclick="__stats_1ClearHist()">清空本地历史</button></div>
+<label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--text-muted);margin:8px 0;"><input type="checkbox" id="saveHistory" onchange="calc()" style="margin-top:2px;"> 将原文保存到浏览器本地历史（默认关闭；勾选后原文只存本机 localStorage，可随时清空）</label>
 <div class="result-box" id="res"></div> <div id="stats_1Table"></div> <div id="stats_1Diff"></div> <div id="stats_1Chart"></div> <div id="stats_1Hist"></div>
   </div>
 
@@ -183,7 +184,7 @@
       <tbody>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="字符统计">Char count</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="字符按字素簇；中文含扩展 A/B（3400–9FFF 等）">Chars by grapheme cluster; Han incl. Ext-A/B (3400–9FFF)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="字符按字素簇；中文按 Han Script 覆盖全部扩展区">Chars by grapheme cluster; Han via Script=Han (all extensions)</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Unicode ranges</td>
         </tr>
         <tr>
@@ -213,13 +214,26 @@
 </div>
 <script>
 function fmt(n,d){d=d==null?0:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
-function calc(){var t=document.getElementById('text').value;if(t.trim()===''){document.getElementById('res').innerHTML=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p>Enter the text to count before counting.</p>":"<p>请输入待统计文本后再统计。</p>");return;}
-// IT-N38：字符按字素簇（emoji/扩展汉字记 1）；中文含扩展 A/B；英文词含撇号与连字符内字母；换行识别裸 CR。
-var cps=Array.from(t);var total=(typeof Intl!=='undefined'&&Intl.Segmenter)?Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(t)).length:cps.length;
-var noSpace=(typeof Intl!=='undefined'&&Intl.Segmenter)?Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(t.replace(/\s/g,''))).length:Array.from(t.replace(/\s/g,'')).length;
-var cn=(t.match(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]|[\u{20000}-\u{2a6df}]/gu)||[]).length;
-var enWords=(t.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g)||[]).length;
-var numGroups=(t.match(/\d+(?:\.\d+)?/g)||[]).length;var lines=t===''?[]:t.split(/\r\n|\r|\n/);var lineCount=lines.length;var nonEmpty=lines.filter(function(l){return l.trim()!=='';}).length;var html='<p>总字符数（含空白）：<strong>'+fmt(total)+'</strong></p><p>总字符数（不含空白）：<strong>'+fmt(noSpace)+'</strong></p><p>中文字符数：<strong style="color:var(--primary);">'+fmt(cn)+'</strong></p><p>英文单词数：<strong>'+fmt(enWords)+'</strong></p><p>数字组数：<strong>'+fmt(numGroups)+'</strong></p><p>行数：<strong>'+fmt(lineCount)+'</strong></p><p>非空行数：<strong>'+fmt(nonEmpty)+'</strong></p>';const __g1=html;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}
+function __stats_1Stats(t){
+  // IT-N38：字符按字素簇（emoji/扩展汉字记 1）；中文覆盖全部 Han Script；英文词含重音、缩写与连字符内字母；换行识别裸 CR。
+  var seg=null;
+  try{ if(typeof Intl!=='undefined'&&Intl.Segmenter){ seg=new Intl.Segmenter(undefined,{granularity:'grapheme'}); } }catch(e){}
+  function countGraphemes(s){ return seg?Array.from(seg.segment(s)).length:Array.from(s).length; }
+  var total=countGraphemes(t);
+  var noSpace=countGraphemes(t.replace(/\s/g,''));
+  var cn=(t.match(/\p{Script=Han}/gu)||[]).length;
+  var enWords=(t.match(/[\p{Script=Latin}\p{M}]+(?:['’\-\u2010-\u2013][\p{Script=Latin}\p{M}]+)*/gu)||[]).length;
+  var numGroups=(t.match(/\d+(?:\.\d+)?/g)||[]).length;
+  var lines=t===''?[]:t.split(/\r\n|\r|\n/);
+  return {total:total,noSpace:noSpace,cn:cn,enWords:enWords,numGroups:numGroups,lineCount:lines.length,nonEmpty:lines.filter(function(l){return l.trim()!=='';}).length,segmented:!!seg};
+}
+function calc(){var t=document.getElementById('text').value;
+if(t===''){document.getElementById('res').innerHTML=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p>Enter the text to count before counting.</p>":"<p>请输入待统计文本后再统计。</p>");return;}
+var st=__stats_1Stats(t);
+var html='<p>总字符数（含空白）：<strong>'+fmt(st.total)+'</strong></p><p>总字符数（不含空白）：<strong>'+fmt(st.noSpace)+'</strong></p><p>中文字符数（全部 Han）：<strong style="color:var(--primary);">'+fmt(st.cn)+'</strong></p><p>英文/拉丁单词数：<strong>'+fmt(st.enWords)+'</strong></p><p>数字组数：<strong>'+fmt(st.numGroups)+'</strong></p><p>行数：<strong>'+fmt(st.lineCount)+'</strong></p><p>非空行数：<strong>'+fmt(st.nonEmpty)+'</strong></p>';
+html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">分段口径：'+(st.segmented?'Unicode 字素簇（Intl.Segmenter）':'Unicode 码点（当前浏览器不支持 Intl.Segmenter，emoji 可能按多个码点计）')+'；纯空白文本按实际空白字符统计，不视为空输入。</p>';
+document.getElementById('res').innerHTML=html;
+}
 calc();
 function copyResult(){ToolBox.copyText(document.getElementById('res').innerText);}
 </script>
@@ -296,12 +310,15 @@ document.addEventListener('DOMContentLoaded',function(){
 var __stats_1_last=0,__stats_1_skip=false;
 function __stats_1Snap(){
     var out={};
+    var saveEl=document.getElementById('saveHistory');
+    var saveText=!!(saveEl&&saveEl.checked);
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
     for(var i=0;i<els.length;i++){
         var e=els[i];
         var t=(e.type||'').toLowerCase();
-        if(t==='button'||t==='submit'||t==='hidden') continue;
-        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(t==='button'||t==='submit'||t==='hidden'||t==='checkbox') continue;
+        if(e.id==='text'&&!saveText) continue;
+        var v=e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
     return out;
@@ -368,7 +385,6 @@ function __stats_1Extras(){
     if (__stats_1_skip) return;
     var snap=__stats_1Snap();
     var keys=Object.keys(snap);
-    if(!keys.length) return;
     if(keys.length>12) keys=keys.slice(0,12);
     var res=__stats_1ResText();
     if(!res) return;
@@ -395,16 +411,17 @@ function __stats_1Extras(){
 }
 function __stats_1Export(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#stats_1Table');
-        if(!box||!box.querySelector('tr')){
-            var snap=__stats_1Snap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __stats_1Render(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#stats_1Table','stats-1.csv'); } catch(e){}
+    var t=document.getElementById('text').value;
+    if(t===''){ ToolBox.showToast('请先输入待统计文本', 'error'); return; }
+    var st=__stats_1Stats(t);
+    var rows=[['指标','数值'],['总字符数（含空白）',st.total],['总字符数（不含空白）',st.noSpace],['中文字符数（全部 Han）',st.cn],['英文/拉丁单词数',st.enWords],['数字组数',st.numGroups],['行数',st.lineCount],['非空行数',st.nonEmpty],['分段口径',st.segmented?'Unicode 字素簇':'Unicode 码点（无 Intl.Segmenter）']];
+    TBKit.util.exportCsv('stats-1.csv',rows);
+}
+function __stats_1ClearHist(){
+    if (typeof TBKit === 'undefined') return;
+    try{ TBKit.history.clear(); }catch(e){}
+    try{ __stats_1Render([], TBKit.util.isEn()?'Result':'结果', TBKit.util.isEn()); }catch(e){}
+    ToolBox.showToast('本地历史已清空');
 }
 function __stats_1Presets(){
     if (typeof TBKit === 'undefined') return;

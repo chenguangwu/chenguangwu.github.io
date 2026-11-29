@@ -120,7 +120,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">盲文用 6 点单元（2 列 × 3 行）表示字符，Unicode 在 U+2800 起为每个点字分配码位。输入文本即可逐字符转成盲文，便于触感阅读与无障碍排版预览。</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">盲文按 6 点单元（2 列 × 3 行）编码，点位编号 1 至 6；Unicode 码位 = U+2800 + 点位位掩码（各点权值为 1、2、4、8、16、32，置位相加后与 U+2800 相加）；如 a 为点位 1 即 U+2801、b 为点位 1 与 2 即 U+2803；中文字符先转拼音再按盲文规则拼写，数字前缀为 U+283C。</div>
+      <div class="formula-eq">盲文按 6 点单元（2 列 × 3 行）编码，点位编号 1 至 6；Unicode 码位 = U+2800 + 点位位掩码（各点权值为 1、2、4、8、16、32，置位相加后与 U+2800 相加）；如 a 为点位 1 即 U+2801、b 为点位 1 与 2 即 U+2803；本工具不做中文转写；数字前缀为 U+283C，大写前缀为 U+2820。</div>
   
 </div>
 
@@ -172,8 +172,8 @@
   <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
   <ul>
         <li>盲文基础拉丁字母 a–j 对应点 1–5，k–t 在 a–j 基础上加第 6 点（点 3-6），其余字母有专门的点位组合。</li>
-        <li>数字 1–0 复用 a–j 的点字，前置 # 号（数符）区分；本工具直接输出数字点字。</li>
-        <li>完整英语盲文还包含大写前缀（⠠）、数字前缀（⠼）及缩写（contractions），正式排版需专用规则。</li>
+        <li>数字 1–0 复用 a–j 的点字，本工具会在连续数字前自动加数符 ⠼（Unicode U+283C）。</li>
+        <li>本工具支持大写前缀 ⠠ 与数字前缀 ⠼，但不做 Grade 2 缩写（contractions）；正式盲文排版需专用规则。</li>
   </ul>
 </div>
 
@@ -209,7 +209,7 @@
     </a>
     <a href="text-to-ascii-art.html" class="related-tool-card">
       <span class="rt-icon">📝</span>
-      <span class="rt-info"><span class="rt-name">文本转 ASCII 艺术字</span><span class="rt-desc">用等宽字符拼出 5 行高的像素大字，适合命令行横幅、项目 README 的开头装饰。</span></span>
+      <span class="rt-info"><span class="rt-name">文本转 ASCII 艺术字</span><span class="rt-desc">用等宽字符拼出 5 行高的像素大字，适合命令行横幅、项目 README 的开头装饰。…</span></span>
     </a>
     <a href="text-to-1337.html" class="related-tool-card">
       <span class="rt-icon">📝</span>
@@ -225,19 +225,34 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function escH(s){var d=document.createElement('div');const __g1=s==null?'':String(s);d.textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));return d.innerHTML;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
-function calcTool(){var B={a:'⠁',b:'⠃',c:'⠉',d:'⠙',e:'⠑',f:'⠋',g:'⠛',h:'⠓',i:'⠊',j:'⠚',k:'⠅',l:'⠇',m:'⠍',n:'⠝',o:'⠕',p:'⠏',q:'⠟',r:'⠗',s:'⠎',t:'⠞',u:'⠥',v:'⠧',w:'⠺',x:'⠭',y:'⠽',z:'⠵','1':'⠂','2':'⠆','3':'⠒','4':'⠲','5':'⠢','6':'⠖','7':'⠶','8':'⠦','9':'⠔','0':'⠴','.':'⠲',',':'⠂','?':'⠦','!':'⠖',':':'⠒',';':'⠆','-':'⠤',"'":'⠄','(':'⠣',')':'⠜'};
+function calcTool(){
+var B={a:'⠁',b:'⠃',c:'⠉',d:'⠙',e:'⠑',f:'⠋',g:'⠛',h:'⠓',i:'⠊',j:'⠚',k:'⠅',l:'⠇',m:'⠍',n:'⠝',o:'⠕',p:'⠏',q:'⠟',r:'⠗',s:'⠎',t:'⠞',u:'⠥',v:'⠧',w:'⠺',x:'⠭',y:'⠽',z:'⠵','.':'⠲',',':'⠂','?':'⠦','!':'⠖',':':'⠒',';':'⠆','-':'⠤',"'":'⠄','(':'⠣',')':'⠜'};
+// 数字使用 a–j 点字，并在连续数字前加数符 ⠼；大写字母前加大写符 ⠠。
+var DIGIT=['⠚','⠁','⠃','⠉','⠙','⠑','⠋','⠛','⠓','⠊'];
 var s=document.getElementById('src').value;
-var out='';
+var out='',inNum=false,unsupported=0;
 for(var i=0;i<s.length;i++){
   var c=s[i];
-  if(c===' '){out+=' ';continue;}
+  if(c==='\n'){out+='\n';inNum=false;continue;}
+  if(c===' '){out+=' ';inNum=false;continue;}
+  if(c>='0'&&c<='9'){if(!inNum){out+='⠼';inNum=true;}out+=DIGIT[+c];continue;}
+  inNum=false;
   var low=c.toLowerCase();
-  out+=(B[low]||(c==='\n'?'\n':'■'));
+  if(low>='a'&&low<='z'){
+    if(c!==low)out+='⠠';
+    out+=B[low];
+  }else if(B[c]!==undefined){
+    out+=B[c];
+  }else{
+    out+='■';unsupported++;
+  }
 }
 var html='<div class="result-title">盲文结果</div>';
 html+='<div style="font-size:32px;line-height:1.6;letter-spacing:4px;word-break:break-all;">'+escH(out)+'</div>';
-html+='<p class="muted">大写字母默认按对应小写点字呈现（盲文大小写用前缀点区分，本工具仅做基础转写）。</p>';
-const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));}
+html+='<p class="muted">数字前自动加数符 ⠼（连续数字共用一个数符），大写字母前加 ⠠；支持 a–z、0–9 与 . , ? ! : ; - \' ( ) 这些英文标点。空格与换行原样保留，其他字符（含中文、emoji）显示为 ■。</p>';
+if(unsupported)html+='<p class="muted" style="color:var(--warning,#B45309);">含 '+unsupported+' 个未支持字符，已用 ■ 占位；如需中文盲文，需先转拼音再按盲文规则拼写，本工具不做中文转写。</p>';
+document.getElementById('result').innerHTML=html;}
+
 function resetForm(){document.getElementById('src').value='Hello 123!';
       calcTool();}
 calcTool();

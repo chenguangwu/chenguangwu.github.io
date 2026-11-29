@@ -147,6 +147,7 @@
       <button class="btn" onclick="loadSampleDiff()">加载示例</button>
       <button class="btn" onclick="swapTexts()">交换 A/B</button>
       <button class="btn" onclick="copyDiffResult()">复制差异</button>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-muted);"><input type="checkbox" id="showWhitespace" checked onchange="compareText()"> 显示空白（空格·、制表→、行尾¶）</label>
     </div>
 
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__calc_1Export()">导出明细 CSV</button></div>
@@ -208,7 +209,7 @@
     </a>
     <a href="text-to-ascii-art.html" class="related-tool-card">
       <span class="rt-icon">📝</span>
-      <span class="rt-info"><span class="rt-name">文本转 ASCII 艺术字</span><span class="rt-desc">用等宽字符拼出 5 行高的像素大字，适合命令行横幅、项目 README 的开头装饰。</span></span>
+      <span class="rt-info"><span class="rt-name">文本转 ASCII 艺术字</span><span class="rt-desc">用等宽字符拼出 5 行高的像素大字，适合命令行横幅、项目 README 的开头装饰。…</span></span>
     </a>
     <a href="text-to-1337.html" class="related-tool-card">
       <span class="rt-icon">📝</span>
@@ -272,6 +273,16 @@ function alignedDiff(a, b) {
   return out;
 }
 
+function fmtDiffLine(line) {
+  const show = document.getElementById('showWhitespace');
+  if (!show || !show.checked) return ToolBox.escHtml(line);
+  const visible = ToolBox.escHtml(line)
+    .replace(/ /g, '·')
+    .replace(/\t/g, '→')
+    .replace(/\u00a0/g, '⍽');
+  return visible + '<span style="color:var(--text-muted);opacity:.65;">¶</span>';
+}
+
 function compareText() {
   const a = splitLines(document.getElementById('textA').value);
   const b = splitLines(document.getElementById('textB').value);
@@ -298,20 +309,20 @@ function compareText() {
     if (item.type === 'same') {
       numA++; numB++;
       cellA = numA; cellB = numB;
-      content = ToolBox.escHtml(item.line);
+      content = fmtDiffLine(item.line);
     } else if (item.type === 'add') {
       numB++;
       cellA = '';
       cellB = numB;
       rowClass = 'background:rgba(16,185,129,0.08);';
-      content = '<span style="color:var(--success);font-weight:600;">+ ' + ToolBox.escHtml(item.line) + '</span>';
+      content = '<span style="color:var(--success);font-weight:600;">+ ' + fmtDiffLine(item.line) + '</span>';
       changes++;
     } else {
       numA++;
       cellA = numA;
       cellB = '';
       rowClass = 'background:rgba(239,68,68,0.08);';
-      content = '<span style="color:var(--danger);font-weight:600;">- ' + ToolBox.escHtml(item.line) + '</span>';
+      content = '<span style="color:var(--danger);font-weight:600;">- ' + fmtDiffLine(item.line) + '</span>';
       changes++;
     }
     html += '<tr style="' + rowClass + '"><td>' + (cellA || cellB ? '#' + (cellA || cellB) : '') + '</td><td>' + (cellA || '') + '</td><td>' + (cellB || '') + '</td><td>' + content + '</td></tr>';
@@ -341,8 +352,20 @@ function swapTexts() {
 }
 
 function copyDiffResult() {
-  const result = document.getElementById('result').textContent.trim();
-  if (result) ToolBox.copyText(result);
+  const a = splitLines(document.getElementById('textA').value);
+  const b = splitLines(document.getElementById('textB').value);
+  if (a.length === 0 && b.length === 0) { ToolBox.showToast('没有可复制的差异', 'error'); return; }
+  const cells = (a.length + 1) * (b.length + 1);
+  const diff = cells > MAX_DIFF_CELLS ? alignedDiff(a, b) : lcs(a, b);
+  let lines = [];
+  let changes = 0;
+  diff.forEach(function(item) {
+    if (item.type === 'same') lines.push('  ' + item.line);
+    else if (item.type === 'add') { lines.push('+ ' + item.line); changes++; }
+    else { lines.push('- ' + item.line); changes++; }
+  });
+  const head = '共 ' + changes + ' 处差异（A：' + a.length + ' 行，B：' + b.length + ' 行）';
+  ToolBox.copyText(head + '\n' + lines.join('\n'));
 }
 
 compareText();
