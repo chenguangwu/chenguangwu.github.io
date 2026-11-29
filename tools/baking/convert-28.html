@@ -133,7 +133,7 @@
     <h2 data-zh="🍳 烘焙百分比（面粉为100%）配料换算">🍳 Ingredient Conversion by Baker's Percentage (flour = 100%)</h2>
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按面粉重量为 100% 基准，把各配料百分比换算为实际重量，用于配方缩放与配比核对。">Convert each ingredient's baker's percentage to actual weight using flour as the 100% baseline, for recipe scaling and ratio checks.</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">烘焙百分比换算（Baker's Percentage）<br>配料重量(g) = 面粉重量(g) × 烘焙百分比 ÷ 100<br>每 100 g 面粉配 = 百分比数值(g)<br>每 kg 面粉需 = 百分比 × 10 g；每 500 g 面粉需 = 百分比 × 5 g<br>面粉:配料 = 1 : (100 ÷ 百分比)<br>烘焙百分比以面粉重为 100% 基准，各配料独立按面粉计</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">烘焙百分比换算（Baker's Percentage）<br>配料重量(g) = 面粉重量(g) × 烘焙百分比 ÷ 100<br>每 100 g 面粉配 = 百分比数值(g)<br>每 kg 面粉需 = 百分比 × 10 g；每 500 g 面粉需 = 百分比 × 5 g<br>面粉:配料 = 1 : (百分比 ÷ 100)<br>烘焙百分比以面粉重为 100% 基准，各配料独立按面粉计</div>
   <p class="formula-desc">烘焙百分比以面粉重量为 100% 基准：某配料百分比 = 该配料重量 ÷ 面粉重量 × 100%。一次输入面粉重量与一种配料百分比，即可得到该配料重量与面粉:配料比例；多配料配方请使用多配料表工具。</p>
 </div>
 
@@ -182,7 +182,29 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-function calc(){var flour=+document.getElementById('flour').value||0;var pct=+document.getElementById('pct').value||0;var out='';if(flour<=0||pct<0){out=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid number":"请输入有效数值");}else{var w=flour*pct/100;out='<p style="font-size:22px;color:var(--primary);"><strong>'+w.toFixed(1)+' g</strong></p><p style="font-size:12px;color:var(--text-muted);">面粉 '+flour+'g 的 '+pct+'% = '+w.toFixed(1)+'g</p><p style="font-size:13px;color:var(--text-muted);">烘焙百分比 '+pct.toFixed(2)+' % ｜ 每 100g 面粉配 '+pct.toFixed(2)+' g ｜ 面粉 1kg 需 '+(pct*10).toFixed(1)+' g ｜ 面粉 2kg 需 '+(pct*20).toFixed(1)+' g ｜ 主料与配料合计 '+(flour+w).toFixed(1)+' g ｜ 比例 1 : '+(pct>0?(100/pct).toFixed(3):'∞')+'</p>';}const __g1=out;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));if(typeof w==='number'&&isFinite(w)){const __g2='<p style="font-size:13px;color:var(--text-muted);">换算链：面粉 '+flour.toFixed(1)+' g ｜ 烘焙百分比 '+pct.toFixed(3)+' % ｜ 配料 '+w.toFixed(2)+' g ｜ 合计 '+(flour+w).toFixed(2)+' g ｜ 每 kg 面粉需 '+(pct*10).toFixed(2)+' g ｜ 每 500 g 面粉需 '+(pct*5).toFixed(2)+' g</p>';document.getElementById('res').innerHTML+=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));} }calc();
+function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var fRaw=String(document.getElementById('flour').value||'').trim();
+  var pRaw=String(document.getElementById('pct').value||'').trim();
+  var res=document.getElementById('res');
+  if(fRaw===''||pRaw===''){
+    var miss=[];if(fRaw==='')miss.push(en?'flour weight':'面粉重量');if(pRaw==='')miss.push(en?'ingredient percentage':'配料百分比');
+    res.innerHTML='<p style="color:var(--text-muted);">'+(en?'Missing ':'请填写：')+miss.join(en?' and ':'、')+(en?'; missing is not zero.':'；缺失项不按 0 计算。')+'</p>';
+    return;
+  }
+  var flour=parseFloat(fRaw), pct=parseFloat(pRaw);
+  if(!isFinite(flour)||!isFinite(pct)||flour<=0||pct<0){
+    res.innerHTML='<p style="color:var(--text-muted);">'+(en?'Flour must be >0 and percentage must be ≥0.':'面粉须 >0，配料百分比须 ≥0。')+'</p>';
+    return;
+  }
+  var w=flour*pct/100;
+  var ratio=(pct/100).toFixed(3).replace(/0+$/,'').replace(/\.$/,'');
+  var html='<p style="font-size:22px;color:var(--primary);"><strong>'+w.toFixed(1)+' g</strong></p>';
+  html+='<p style="font-size:12px;color:var(--text-muted);">'+(en?'Flour '+flour+' g at '+pct+'% = '+w.toFixed(1)+' g':'面粉 '+flour+'g 的 '+pct+'% = '+w.toFixed(1)+'g')+'</p>';
+  html+='<p style="font-size:13px;color:var(--text-muted);">'+(en?'Baker\'s percentage '+pct.toFixed(2)+'% | Per 100 g flour: '+pct.toFixed(2)+' g | 1 kg flour: '+(pct*10).toFixed(1)+' g | 2 kg flour: '+(pct*20).toFixed(1)+' g | Total: '+(flour+w).toFixed(1)+' g | Flour:ingredient = 1 : '+ratio:'烘焙百分比 '+pct.toFixed(2)+' % ｜ 每 100g 面粉配 '+pct.toFixed(2)+' g ｜ 面粉 1kg 需 '+(pct*10).toFixed(1)+' g ｜ 面粉 2kg 需 '+(pct*20).toFixed(1)+' g ｜ 主料与配料合计 '+(flour+w).toFixed(1)+' g ｜ 面粉:配料 = 1 : '+ratio)+'</p>';
+  res.innerHTML=html;
+}
+calc();
 <!-- TOOLBOX-REALIZED -->
 </script>
 
