@@ -315,10 +315,10 @@ function convert(){
       break;
     case 'chars':
       // 仅反转字母数字字符
-      const chars = text.split('');
-      const alnum = chars.filter(c => /[a-zA-Z0-9]/.test(c)).reverse();
+      const chars = __graphemes(text);
+      const alnum = chars.filter(c => /^[a-zA-Z0-9]$/.test(c)).reverse();
       let idx = 0;
-      out = chars.map(c => /[a-zA-Z0-9]/.test(c) ? alnum[idx++] : c).join('');
+      out = chars.map(c => /^[a-zA-Z0-9]$/.test(c) ? alnum[idx++] : c).join('');
       break;
   }
   
@@ -327,15 +327,19 @@ function convert(){
   }
   
   if(document.getElementById('reverseCase').checked){
-    out = out.split('').map(c => c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase()).join('');
+    out = __graphemes(out).map(c => c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase()).join('');
   }
   
   result.textContent = out;
 }
 
+function __graphemes(s){
+  try{ return Array.from(new Intl.Segmenter('zh',{granularity:'grapheme'}).segment(s),function(x){return x.segment;}); }
+  catch(e){ return Array.from(s); }
+}
 function reverseString(s){
-  // 使用 Array.from 正确处理 Unicode 字符（含 emoji 和中文）
-  return Array.from(s).reverse().join('');
+  // 按用户可见字符簇反转：组合音标、ZWJ 表情不会被拆散；不支持 Segmenter 时回退到码点级。
+  return __graphemes(s).reverse().join('');
 }
 
 function copyResult(ev){

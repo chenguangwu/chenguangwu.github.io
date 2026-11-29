@@ -133,7 +133,7 @@
   <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="🔢 添加行号">🔢 Line Number Adder</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">行号 = 起始值 + 步进 × 行序；补零宽度 = 设定值或最大行号位数；九种格式：N. / N) / [N] / {N} / N: / N | / N- / ＞ N / 纯数字；可跳过空行（保留空行）、编号后加分隔空格</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">行号 = 起始值 + 步进 × 行序（起始值允许 0，步长须 ≥1）；补零宽度 = 设定值或最大行号位数（0=自动）；九种格式：N. / N) / [N] / {N} / N: / N | / N- / ＞ N / 纯数字；可跳过空行（保留空行）、编号后加分隔空格</div>
   <p class="formula-desc" data-zh="本文本工具基于标准字符编码与文本处理规则，纯前端运行，代码不离开浏览器。 工具名称：添加行号 - 商业办公领域的在线工具。">Add continuous line numbers to every line with a configurable start value and separator, useful for pasting code, quoting manuscripts and numbering step lists.</p>
 </div>
 
@@ -158,15 +158,15 @@
     <div class="input-row" style="margin-top:12px;">
       <div>
         <label for="start">起始行号</label>
-        <input type="number" id="start" value="1" oninput="apply()" placeholder="如 1">
+        <input type="number" id="start" value="1" min="0" max="1000000" step="1" oninput="apply()" placeholder="如 1">
       </div>
       <div>
         <label for="step">步长</label>
-        <input type="number" id="step" value="1" oninput="apply()" placeholder="如 1">
+        <input type="number" id="step" value="1" min="1" max="10000" step="1" oninput="apply()" placeholder="如 1">
       </div>
       <div>
         <label for="pad">填充宽度（0=自动）</label>
-        <input type="number" id="pad" value="0" min="0" oninput="apply()" placeholder="如 0">
+        <input type="number" id="pad" value="0" min="0" max="12" step="1" oninput="apply()" placeholder="0 = auto (0–12)">
       </div>
     </div>
     <div class="checkbox-row">
@@ -287,9 +287,23 @@ function formatNum(num, width, padWidth, rightAlign) {
 function apply() {
   var input = document.getElementById('input').value;
   var format = document.getElementById('format').value;
-  var start = parseInt(document.getElementById('start').value) || 1;
-  var step = parseInt(document.getElementById('step').value) || 1;
-  var padWidth = parseInt(document.getElementById('pad').value) || 0;
+  function readInt(id,label,min,max){
+    var raw=String(document.getElementById(id).value||'').trim();
+    if(raw==='') return {err:label+'不能为空（0 是有效值，请显式填写）'};
+    if(!/^-?\d+$/.test(raw)) return {err:label+'须为整数（当前「'+raw+'」）'};
+    var n=Number(raw);
+    if(n<min||n>max) return {err:label+'须在 '+min+'–'+max+' 之间（当前 '+n+'）'};
+    return {n:n};
+  }
+  var rs=readInt('start','起始行号',0,1000000);
+  var rt=readInt('step','步长',1,10000);
+  var rp=readInt('pad','填充宽度',0,12);
+  var errs=[rs.err,rt.err,rp.err].filter(Boolean);
+  if(errs.length){
+    document.getElementById('result').textContent='⚠ '+errs.join('；')+'。起始行号可以为 0，不会自动改成 1；步长必须大于 0。';
+    return;
+  }
+  var start=rs.n, step=rt.n, padWidth=rp.n;
   var skipEmpty = document.getElementById('skipEmpty').checked;
   var separator = document.getElementById('separator').checked;
   var rightAlign = document.getElementById('rightAlign').checked;

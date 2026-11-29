@@ -138,15 +138,32 @@
 <label for="input">输入文本</label>
     <textarea id="input" placeholder="输入中文文本..." oninput="convert()">欢迎使用 ToolBox 文本工具集，提供强大的简繁体转换功能。我们可以处理汉字、电脑、软件、网络等词汇。</textarea>
 
+    <p style="font-size:13px;color:var(--text-muted);margin:8px 0;" data-zh="默认不自动保存输入：只有点击“保存当前结果到历史”后，输入全文与结果才会写入本机 localStorage，可随时清空。">Convert text between Simplified and Traditional Chinese character by character using a character-map, accounting for mainland and Taiwan variant differences in documents and typesetting.</p>
+
     <h3 style="margin-top:14px;">转换方向</h3>
     <div class="toolbar">
-      <button type="button" class="btn primary" onclick="convertTo('t2s')">繁体 → 简体</button>
-      <button type="button" class="btn primary" onclick="convertTo('s2t')">简体 → 繁体</button>
+      <button type="button" id="btnT2S" class="btn" aria-pressed="false" onclick="convertTo('t2s')">繁体 → 简体</button>
+      <button type="button" id="btnS2T" class="btn primary" aria-pressed="true" onclick="convertTo('s2t')">简体 → 繁体</button>
+      <button type="button" class="btn" onclick="swapText()">⇄ 交换输入输出</button>
       <button type="button" class="btn success" onclick="copyResult()">复制结果</button>
       <button type="button" class="btn" onclick="clearAll()">清空</button>
     </div>
+
+    <div class="toolbar" style="margin-top:8px;">
+      <label for="region" style="font-size:13px;">目标地区 / 用词模式</label>
+      <select id="region" onchange="setRegion(this.value)" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;">
+        <option value="tw">通用繁体（只转字形）</option>
+        <option value="twp">台湾（字形 + 台湾用词）</option>
+        <option value="hk">香港（字形 + 香港用词）</option>
+      </select>
+      <button type="button" class="btn" onclick="saveHistory()">💾 保存当前结果到历史</button>
+      <button type="button" class="btn" onclick="clearHistory()">🗑 清空历史</button>
+    </div>
+    <div class="info-box" id="dirStatus" style="margin-top:8px;">
+      当前：简体 → 繁体（通用繁体（只转字形））
+    </div>
     <div class="info-box" style="margin-top:8px;">
-      💡 内置常用汉字表与常用词汇覆盖（软件、面条、钟表等），并优先按词转换；专业词汇与地区用语仍请人工校对。
+      💡 通用繁体只转字形；台湾/香港模式会替换部分地区词（如软件→軟體/軟件、网络→網路/網絡）。专业词汇、专有名词与地区用语仍需人工校对。
     </div>
   </div>
 
@@ -241,6 +258,7 @@
 <!-- /注意事项区块 -->
 </div>
 
+<script src="../../js/vendor/opencc-js-1.4.1.full.js"></script>
 <script>
 var s2tMap = {
   '万':'萬','与':'與','丑':'醜','专':'專','业':'業','丛':'叢','东':'東','丝':'絲','丢':'丟','两':'兩',
@@ -530,37 +548,94 @@ var S2T_KEYS = Object.keys(S2T_PHRASES).sort(function(a,b){return b.length-a.len
 var T2S_KEYS = Object.keys(T2S_PHRASES).sort(function(a,b){return b.length-a.length;});
 
 var currentDir = 's2t';
+var currentRegion = 'tw';
+var REGION_NAMES = {tw:'通用繁体（只转字形）',twp:'台湾（字形 + 台湾用词）',hk:'香港（字形 + 香港用词）'};
+
+function updateDirUI(){
+  var t2s=currentDir==='t2s';
+  var b1=document.getElementById('btnT2S'),b2=document.getElementById('btnS2T');
+  if(b1){b1.classList.toggle('primary',t2s);b1.setAttribute('aria-pressed',t2s?'true':'false');}
+  if(b2){b2.classList.toggle('primary',!t2s);b2.setAttribute('aria-pressed',t2s?'false':'true');}
+  var el=document.getElementById('dirStatus');
+  if(el) el.textContent='当前：'+(t2s?'繁体 → 简体':'简体 → 繁体')+'（'+REGION_NAMES[currentRegion]+'）';
+}
 
 function convertTo(dir){
   currentDir = dir;
   convert();
 }
 
+function setRegion(region){
+  currentRegion = REGION_NAMES[region] ? region : 'tw';
+  convert();
+}
+
+function swapText(){
+  var out=document.getElementById('result').textContent;
+  if(!out || out==='请输入文本...' || out==='Please enter text...'){
+    if(typeof ToolBox!=='undefined')ToolBox.showToast('请先得到转换结果再交换','warning');
+    return;
+  }
+  document.getElementById('input').value=out;
+  currentDir=currentDir==='s2t'?'t2s':'s2t';
+  convert();
+}
+
+function replaceAllPhrases(text, phrases){
+  var keys=Object.keys(phrases).sort(function(a,b){return b.length-a.length;});
+  keys.forEach(function(k){ text=text.split(k).join(phrases[k]); });
+  return text;
+}
+function fallbackConvert(input,isT2S,region){
+  // 离线词典不可用时的保守回退：词组优先消歧；单字只转非一对多字，保留语境。
+  var text=input, i, ch;
+  if(isT2S){
+    text=replaceAllPhrases(text,T2S_PHRASES);
+    var outT='';
+    for(i=0;i<text.length;i++){
+      ch=text.charAt(i);
+      outT += (t2sMap[ch]||ch);
+    }
+    return outT;
+  }
+  if(region==='twp') text=replaceAllPhrases(text,S2T_PHRASES);
+  var T2_AMBIG={'发':1,'后':1,'干':1,'台':1,'历':1,'尽':1,'只':1,'里':1,'余':1,'丑':1,'斗':1,'签':1,'复':1,'云':1,'叶':1,'苏':1};
+  var outS='';
+  for(i=0;i<text.length;i++){
+    ch=text.charAt(i);
+    outS += (T2_AMBIG[ch] ? ch : (s2tMap[ch]||ch));
+  }
+  return outS;
+}
+
 function convert(){
   var input = document.getElementById('input').value;
   var isT2S = currentDir === 't2s';
-  var map = isT2S ? t2sMap : s2tMap;
-  var phrases = isT2S ? T2S_PHRASES : S2T_PHRASES;
-  var keys = isT2S ? T2S_KEYS : S2T_KEYS;
   var result = '';
-  var i = 0;
-  while(i < input.length){
-    var matched = false;
-    for(var p=0;p<keys.length;p++){
-      var key = keys[p];
-      if(input.startsWith(key, i)){
-        result += phrases[key];
-        i += key.length;
-        matched = true;
-        break;
-      }
-    }
-    if(matched) continue;
-    var ch = input[i];
-    result += map[ch] || ch;
-    i++;
+  if(input && typeof OpenCC!=='undefined' && OpenCC.Converter){
+    try{
+      var to = isT2S ? 'cn' : currentRegion;
+      var from = isT2S ? (currentRegion==='hk'?'hk':'tw') : 'cn';
+      result = OpenCC.Converter({from:from,to:to})(input);
+    }catch(e){ result=''; }
   }
+  if(!result) result = fallbackConvert(input, isT2S, currentRegion);
   document.getElementById('result').textContent = result || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Please enter text...":"请输入文本...");
+  updateDirUI();
+}
+
+function saveHistory(){
+  if(typeof __simplified_traditionalExtras!=='function') return;
+  __simplified_traditional_last=0;
+  __simplified_traditionalExtras();
+  if(typeof ToolBox!=='undefined')ToolBox.showToast('已保存当前输入与结果到本机历史','success');
+}
+
+function clearHistory(){
+  try{ if(typeof TBKit!=='undefined'&&TBKit.history&&TBKit.history.clear) TBKit.history.clear(); }catch(e){}
+  var host=document.getElementById('simplified_traditionalHist');
+  if(host) host.innerHTML='<p style="font-size:13px;color:var(--text-muted);">历史已清空，默认不会自动记录新的输入。</p>';
+  if(typeof ToolBox!=='undefined')ToolBox.showToast('历史已清空','success');
 }
 
 function copyResult(){
@@ -577,6 +652,7 @@ function clearAll(){
   document.getElementById('result').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Please enter text...":"请输入文本...");
 }
 
+updateDirUI();
 convert();
 </script><script>
 // tool-intro折叠交互
@@ -705,10 +781,7 @@ function __simplified_traditionalExport(){
 function __simplified_traditionalPresets(){
     if (typeof TBKit === 'undefined') return;
 }
-var __simplified_traditional_f0=(typeof convert==='function')?convert:null;
-if(__simplified_traditional_f0){
-    convert=function(){ var __r=__simplified_traditional_f0.apply(null,arguments); try{ __simplified_traditionalExtras(); }catch(e){} return __r; };
-}
+// 历史仅在用户点击“保存当前结果到历史”时写入，避免粘贴文档后自动持久化全文。
 function __simplified_traditionalBoot(){ try{ __simplified_traditionalPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __simplified_traditionalBoot();
 else document.addEventListener('DOMContentLoaded', __simplified_traditionalBoot);

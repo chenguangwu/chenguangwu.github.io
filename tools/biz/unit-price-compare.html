@@ -120,36 +120,36 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="大包装不一定更便宜。把各商品的「价格 ÷ 数量」归一为统一单位，就能横向比价，避免被包装迷惑。">Enter price, quantity or weight for several products to compute and compare unit prices, showing the best value per standard unit for purchasing decisions.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">单位价格 = 总价 ÷ 数量（须先换算为同一计量单位）；比较倍数 = 高单价 ÷ 低单价；按单位价升序排序即可直接选出最划算项；比较时注意统一口径（每 100 g 与每 kg 须换算一致）、促销多件价按 总价 ÷ 总数量 计算、含运费价按（总价 + 运费）÷ 数量 计算；折扣率 =（原单价 − 现单价）÷ 原单价 × 100%。</div>
+      <div class="formula-eq">单位价格 = 总价 ÷ 数量（数量单位限克/千克/毫克、毫升/升、个/件；只有同维度可比较）；比较倍数 = 高单价 ÷ 低单价（低价为 0 时不出倍数）；按单位价升序排序即可直接选出最划算项；比较时注意统一口径（每 100 g 与每 kg 须换算一致）、促销多件价按 总价 ÷ 总数量 计算、含运费价按（总价 + 运费）÷ 数量 计算；折扣率 =（原单价 − 现单价）÷ 原单价 × 100%。</div>
   
 </div>
 
     <div class="input-row">
       <div>
         <label for="a_q">商品 A 数量（如 500）</label>
-        <input type="number" id="a_q" value="500" step="1" placeholder="如 500">
+        <input type="number" id="a_q" value="500" step="any" min="0" placeholder="如 500">
       </div>
       <div>
         <label for="a_u">商品 A 数量单位</label>
-        <input type="text" id="a_u" value="g" style="width:100%;">
+        <select id="a_u" style="width:100%;"><option value="g" selected>克 (g)</option><option value="kg">千克 (kg)</option><option value="mg">毫克 (mg)</option><option value="ml">毫升 (ml)</option><option value="L">升 (L)</option><option value="个">个</option><option value="件">件</option></select>
       </div>
       <div>
         <label for="a_p">商品 A 价格（元）</label>
-        <input type="number" id="a_p" value="12" step="0.1" placeholder="如 12">
+        <input type="number" id="a_p" value="12" step="0.01" min="0" placeholder="如 12">
       </div>
     </div>
     <div class="input-row">
       <div>
         <label for="b_q">商品 B 数量（如 1）</label>
-        <input type="number" id="b_q" value="1" step="0.1" placeholder="如 1">
+        <input type="number" id="b_q" value="1" step="any" min="0" placeholder="如 1">
       </div>
       <div>
         <label for="b_u">商品 B 数量单位</label>
-        <input type="text" id="b_u" value="kg" style="width:100%;">
+        <select id="b_u" style="width:100%;"><option value="g">克 (g)</option><option value="kg" selected>千克 (kg)</option><option value="mg">毫克 (mg)</option><option value="ml">毫升 (ml)</option><option value="L">升 (L)</option><option value="个">个</option><option value="件">件</option></select>
       </div>
       <div>
         <label for="b_p">商品 B 价格（元）</label>
-        <input type="number" id="b_p" value="20" step="0.1" placeholder="如 20">
+        <input type="number" id="b_p" value="20" step="0.01" min="0" placeholder="如 20">
       </div>
     </div>
     <div class="toolbar">
@@ -305,31 +305,49 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function escH(s){var d=document.createElement('div');const __g1=s==null?'':String(s);d.textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));return d.innerHTML;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
-function calcTool(){  var __ig=__tbInputGuard(['a_q', 'a_u', 'a_p', 'b_q', 'b_u', 'b_p'],["商品 A 数量（如 500）", "商品 A 数量单位", "商品 A 价格（元）", "商品 B 数量（如 1）", "商品 B 数量单位", "商品 B 价格（元）"]);if(__ig){const __g2=__ig;ToolBox.setResult("result",(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));return;}
-function unit(q,u){var k={'g':1,'kg':1000,'mg':0.001,'ml':1,'l':1000,'L':1000};return q*(k[u]||1);}
+function calcTool(){  var __ig=null;
+function unitInfo(q,u){
+  var k={'g':[1,'质量','克'],'kg':[1000,'质量','克'],'mg':[0.001,'质量','克'],
+         'ml':[1,'体积','毫升'],'L':[1000,'体积','毫升'],
+         '个':[1,'数量','个'],'件':[1,'数量','件']};
+  var x=k[u];
+  return x?{qty:q*x[0],dim:x[1],base:x[2]}:null;
+}
 var au=document.getElementById('a_u').value.trim(), bu=document.getElementById('b_u').value.trim();
-var a=unit(num('a_q'),au), b=unit(num('b_q'),bu);
-var ap=num('a_p'), bp=num('b_p');
-var aLiq=(au==='ml'||au==='l'||au==='L'), bLiq=(bu==='ml'||bu==='l'||bu==='L');
-var liqNote = (aLiq&&bLiq)?'每毫升单价对比':((!aLiq&&!bLiq)?'每克单价对比':'单价对比（按各自计量单位）');
-var html='<div class="result-title">'+liqNote+'</div><div class="data-grid">';
-if(a>0)html+='<div class="data-card"><div class="num" style="font-size:13px;">'+(ap/a).toFixed(4)+' 元/'+(aLiq?'ml':'g')+'</div><div class="label">商品 A</div></div>';
-if(b>0)html+='<div class="data-card"><div class="num" style="font-size:13px;">'+(bp/b).toFixed(4)+' 元/'+(bLiq?'ml':'g')+'</div><div class="label">商品 B</div></div>';
+var aq=num('a_q'), bq=num('b_q'), ap=num('a_p'), bp=num('b_p');
+var ai=unitInfo(aq,au), bi=unitInfo(bq,bu);
+if(!ai){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 商品 A 数量单位「'+escH(au)+'」不受支持，仅支持 g/kg/mg、ml/L、个/件。</p>');return;}
+if(!bi){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 商品 B 数量单位「'+escH(bu)+'」不受支持，仅支持 g/kg/mg、ml/L、个/件。</p>');return;}
+var bad=[];
+if(!(aq>0)) bad.push('商品 A 数量须大于 0');
+if(!(bq>0)) bad.push('商品 B 数量须大于 0');
+if(ap<0) bad.push('商品 A 价格不能为负数（当前 '+ap+'）');
+if(bp<0) bad.push('商品 B 价格不能为负数（当前 '+bp+'）');
+if(bad.length){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+bad.join('；')+'。数量须为正数，价格可为 0（表示免费）但不能为负。</p>');return;}
+var a=ai.qty, b=bi.qty;
+var sameDim=ai.dim===bi.dim;
+var dimName=ai.dim, unitName=ai.base;
+var html='<div class="result-title">'+(sameDim?'每'+unitName+'单价对比':'单价对比（计量维度不同，仅供参考）')+'</div><div class="data-grid">';
+html+='<div class="data-card"><div class="num" style="font-size:13px;">'+(ap/a).toFixed(4)+' 元/'+ai.base+'</div><div class="label">商品 A</div></div>';
+html+='<div class="data-card"><div class="num" style="font-size:13px;">'+(bp/b).toFixed(4)+' 元/'+bi.base+'</div><div class="label">商品 B</div></div>';
 html+='</div>';
-if(a>0&&b>0){
-  if(aLiq===bLiq){
-    var pa=ap/a, pb=bp/b;
-    if(Math.abs(pa-pb)<1e-9){
-      html+='<p style="margin-top:10px;"><b>结论：</b>两款商品每'+(aLiq?'毫升':'克')+'单价相同（均为 '+pa.toFixed(4)+' 元），等价，可按需求量或品牌偏好选购。</p>';
-    } else {
-      var better=pa<pb?'A':'B';
-      html+='<p style="margin-top:10px;"><b>更划算：</b>商品 '+better+'（每'+(aLiq?'毫升':'克')+'更低 '+Math.min(pa,pb).toFixed(4)+' 元）。</p>';
-      var ratio=Math.max(pa,pb)/Math.min(pa,pb);
-      html+='<p class="muted">另一款约贵 '+ratio.toFixed(2)+' 倍。</p>';
-    }
+if(sameDim){
+  var pa=ap/a, pb=bp/b;
+  if(ap===0&&bp===0){
+    html+='<p style="margin-top:10px;"><b>结论：</b>两款商品均为免费（价格 0 元），单价同为 0，无需比较倍数。</p>';
+  } else if(ap===0||bp===0){
+    var free=ap===0?'A':'B', paid=ap===0?'B':'A';
+    html+='<p style="margin-top:10px;"><b>结论：</b>商品 '+free+' 价格为 0（免费），商品 '+paid+' 需付费；低价为 0，倍数无定义，不展示「贵多少倍」。</p>';
+  } else if(Math.abs(pa-pb)<1e-9){
+    html+='<p style="margin-top:10px;"><b>结论：</b>两款商品每'+unitName+'单价相同（均为 '+pa.toFixed(4)+' 元），等价，可按需求量或品牌偏好选购。</p>';
   } else {
-    html+='<p style="margin-top:10px;" class="muted">⚠ 商品 A 为'+(aLiq?'液体（按毫升）':'固体（按克）')+'、商品 B 为'+(bLiq?'液体（按毫升）':'固体（按克）')+'，计量单位不同，单价不可直接比较，请按实际需求分别判断。</p>';
+    var better=pa<pb?'A':'B';
+    html+='<p style="margin-top:10px;"><b>更划算：</b>商品 '+better+'（每'+unitName+'更低 '+Math.min(pa,pb).toFixed(4)+' 元）。</p>';
+    var ratio=Math.max(pa,pb)/Math.min(pa,pb);
+    html+='<p class="muted">另一款约贵 '+ratio.toFixed(2)+' 倍。</p>';
   }
+} else {
+  html+='<p style="margin-top:10px;" class="muted">⚠ 商品 A 按'+ai.dim+'（'+ai.base+'）、商品 B 按'+bi.dim+'（'+bi.base+'），计量维度不同，单价不可直接比较；以上仅展示各自折算结果，请按实际需求分别判断。</p>';
 }
 const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));}
 function resetForm(){document.getElementById('a_q').value='500';

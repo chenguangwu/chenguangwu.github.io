@@ -148,16 +148,17 @@
     </select>
     <div class="input-row" style="margin-top:12px;">
       <div>
-        <label for="length">目标长度</label>
-        <input type="number" id="length" value="10" min="1" oninput="pad()" placeholder="如 10">
+        <label for="length">目标长度（字符数；勾选按字节时改为字节数）</label>
+        <input type="number" id="length" value="10" min="1" step="1" oninput="pad()" placeholder="如 10">
       </div>
       <div>
         <label for="char">填充字符</label>
-        <input type="text" id="char" value="0" maxlength="5" oninput="pad()">
+        <input type="text" id="char" value="0" maxlength="16" oninput="pad()">
       </div>
     </div>
     <div class="checkbox-row">
       <label><input type="checkbox" id="countBytes"> 按字节计算（中文 2 字节）</label>
+      <span style="font-size:12px;color:var(--text-muted);">按字节计算时，若填充字符本身超过剩余字节，会宁可少填也不溢出，结果可能短于目标宽度；按字符计算时按用户可见字符簇计数，emoji 不会被拆开。</span>
       <label><input type="checkbox" id="trimFirst"> 先去除每行首尾空格</label>
     </div>
     <div class="toolbar">
@@ -261,6 +262,10 @@
 </div>
 
 <script>
+function __graphemes(s){
+  try{ if(typeof Intl!=='undefined'&&Intl.Segmenter){ const seg=new Intl.Segmenter('zh',{granularity:'grapheme'}); return Array.from(seg.segment(String(s)),function(x){return x.segment;}); } }catch(e){}
+  return Array.from(String(s));
+}
 function getByteLength(str) {
   var len = 0;
   for (var i = 0; i < str.length; i++) {
@@ -272,13 +277,15 @@ function getByteLength(str) {
 function pad() {
   var input = document.getElementById('input').value;
   var direction = document.getElementById('direction').value;
-  var targetLen = parseInt(document.getElementById('length').value) || 10;
+  var targetRaw=String(document.getElementById('length').value||'').trim();
+  var targetLen=/^\d+$/.test(targetRaw)?Number(targetRaw):NaN;
+  if(!isFinite(targetLen)||targetLen<1){document.getElementById('result').textContent='⚠ 目标长度须为不小于 1 的整数（当前「'+targetRaw+'」）。';return;}
   var padChar = document.getElementById('char').value || ' ';
   var countBytes = document.getElementById('countBytes').checked;
   var trimFirst = document.getElementById('trimFirst').checked;
 
   if (padChar === '') padChar = ' ';
-  padChar = padChar.charAt(0);
+  padChar = __graphemes(padChar)[0] || ' ';
 
   var lines = input.split('\n');
   var result = [];
@@ -287,7 +294,7 @@ function pad() {
     var line = lines[i];
     if (trimFirst) line = line.trim();
 
-    var currentLen = countBytes ? getByteLength(line) : line.length;
+    var currentLen = countBytes ? getByteLength(line) : __graphemes(line).length;
     var need = Math.max(0, targetLen - currentLen);
 
     if (need <= 0) {

@@ -143,7 +143,7 @@
           <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">字符模式：行数 = ⌈文本长度 / 宽度⌉，第 i 行 = 文本[i×宽度 : (i+1)×宽度]（按码点计数，emoji 不拆分）；词模式：按空白切词并保留原段落换行，累计长度超过宽度即换行；取消「不截断单词」时超长词按宽度强制切分，勾选时整词保留可超宽</div>
-      <div class="formula-desc">字符模式严格按定长切分，会切断英文单词与中文词语，适合固定宽度设备（如小票、终端）。词模式保持单词完整，行数略多但可读性好，是正文排版的默认选择。两种模式均按 Unicode 码点计数，emoji 等代理对字符视为一个字符，不会被拆坏；视觉宽度仍以实际渲染为准（CJK 全角字符约占两列）。换行符可选 \n、\r\n 或 <br>，写 HTML 片段用 <br>，生成 Windows 文本用 \r\n。</div>
+      <div class="formula-desc">字符模式严格按定长切分，会切断英文单词与中文词语，适合固定宽度设备（如小票、终端）。词模式保持单词完整，行数略多但可读性好，是正文排版的默认选择。两种模式均按 Unicode 字素簇计数，emoji 的 ZWJ 组合与组合音标不会被拆坏；勾选“保留原空格与缩进”时保留原文缩进与词间空格，仅去掉行尾多余空白。视觉宽度仍以实际渲染为准（CJK 全角字符约占两列）；换行符可选 \n、\r\n 或 &lt;br&gt;，写 HTML 片段用 &lt;br&gt;，生成 Windows 文本用 \r\n。</div>
     </div>
 <div class="input-row">
         <div>
@@ -152,7 +152,7 @@
         </div>
         <div>
           <label for="wrapBreak">换行符</label>
-          <select id="wrapBreak">
+          <select id="wrapBreak" onchange="process()">
             <option value="\n">\n (LF)</option>
             <option value="\r\n">\r\n (CRLF)</option>
             <option value="<br>">&lt;br&gt;</option>
@@ -162,6 +162,7 @@
       <div class="checkbox-row">
         <label><input type="checkbox" id="wrapWord" checked onchange="process()"> 按单词换行</label>
         <label><input type="checkbox" id="wrapKeepWord" onchange="process()"> 不截断单词</label>
+        <label><input type="checkbox" id="wrapKeepSpace" checked onchange="process()"> 保留原空格与缩进</label>
       </div>
     </div>
 
@@ -332,23 +333,59 @@ function process(){
   document.getElementById('output').value = result;
   document.getElementById('preview').textContent = result;
 }
+function __graphemes(s){
+  try{ return Array.from(new Intl.Segmenter('zh',{granularity:'grapheme'}).segment(s),function(x){return x.segment;}); }
+  catch(e){ return Array.from(s); }
+}
+function __glen(s){ return __graphemes(s).length; }
 function wrapText(text){
   text = text.replace(/\r\n?/g, '\n');
   const width = Math.max(1, parseInt(document.getElementById('wrapWidth').value) || 40);
   const breakChar = document.getElementById('wrapBreak').value === '\\n' ? '\n' : document.getElementById('wrapBreak').value === '\\r\\n' ? '\r\n' : '<br>';
   const wordMode = document.getElementById('wrapWord').checked;
   const keepWord = document.getElementById('wrapKeepWord').checked;
+  const keepSpace = document.getElementById('wrapKeepSpace').checked;
+  if(wordMode && keepSpace){
+    // 逐段折行：保留原段落换行、缩进和词间空格，只在行尾去掉多余空白。
+    return text.split('\n').map(function(para){
+      if(para==='') return '';
+      const indent=(para.match(/^\s*/)||[''])[0];
+      const body=para.slice(indent.length);
+      if(!body) return '';
+      const tokens=body.match(/\s+|\S+/g)||[];
+      let line=indent, lines=[];
+      function pushLine(){ const t=line.replace(/\s+$/,''); if(t!==indent||t.trim()) lines.push(t); line=indent; }
+      for(let ti=0;ti<tokens.length;ti++){
+        const token=tokens[ti];
+        if(/^\s+$/.test(token)){ line+=token; continue; }
+        if(__glen(line+token)>width && line.trim()!==''){
+          pushLine();
+          if(!keepWord && __glen(token)>width){
+            const chars=__graphemes(token);
+            for(let i=0;i<chars.length;i+=width){
+              const chunk=chars.slice(i,i+width).join('');
+              if(i+width<chars.length) lines.push(indent+chunk);
+              else line=indent+chunk;
+            }
+            continue;
+          }
+        }
+        line+=token;
+      }
+      if(line.trim()!==''||lines.length===0) lines.push(line.replace(/\s+$/,''));
+      return lines.join(breakChar);
+    }).join(breakChar);
+  }
   if(wordMode){
-    // 按原段落逐段折行，保留原文换行与空行（BS-N46）
+    // 逐段折行，保留原段落换行与空行；未勾选保留空白时按空白切词压缩。
     return text.split('\n').map(para => {
       const words = para.split(/\s+/).filter(Boolean);
       let line = '', lines = [];
       for(const w of words){
         if((line + ' ' + w).trim().length > width){
           if(line) lines.push(line);
-          if(!keepWord && Array.from(w).length > width){
-            // 取消「不截断单词」时超长词按宽度切分，按码点切避免拆坏代理对（BS-N45/N47）
-            const chars = Array.from(w);
+          if(!keepWord && __glen(w) > width){
+            const chars = __graphemes(w);
             for(let i = 0; i < chars.length; i += width){
               lines.push(chars.slice(i, i + width).join(''));
             }
@@ -362,15 +399,17 @@ function wrapText(text){
       }
       if(line) lines.push(line);
       return lines.join(breakChar);
-    }).join('\n');
+    }).join(breakChar);
   } else {
-    // 字符模式按码点切分，emoji 不再被劈成孤立代理项（BS-N47）
-    const chars = Array.from(text);
-    const lines = [];
-    for(let i = 0; i < chars.length; i += width){
-      lines.push(chars.slice(i, i + width).join(''));
-    }
-    return lines.join(breakChar);
+    // 字符模式逐段按字素簇切分，不跨原换行拼接，也不拆散 emoji/组合字符。
+    return text.split('\n').map(function(para){
+      const chars=__graphemes(para);
+      const lines=[];
+      for(let i=0;i<chars.length;i+=width){
+        lines.push(chars.slice(i,i+width).join(''));
+      }
+      return lines.join(breakChar);
+    }).join(breakChar);
   }
 }
 function padText(text){

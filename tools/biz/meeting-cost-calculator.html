@@ -145,22 +145,22 @@
     </div>
 <div class="input-row">
       <label for="duration">会议时长（分钟）</label>
-      <input type="number" id="duration" value="60" min="1" oninput="calculate()" placeholder="如 60">
+      <input type="number" id="duration" value="60" min="0.1" step="any" oninput="calculate()" placeholder="如 60">
     </div>
 
     <div class="input-row">
       <label for="attendees">参会人数</label>
-      <input type="number" id="attendees" value="5" min="1" oninput="calculate()" placeholder="如 5">
+      <input type="number" id="attendees" value="5" min="1" step="1" oninput="calculate()" placeholder="如 5">
     </div>
 
     <div class="input-row">
       <label for="hourlyRate">平均时薪（元/小时）</label>
-      <input type="number" id="hourlyRate" value="100" min="0" oninput="calculate()" placeholder="如 100">
+      <input type="number" id="hourlyRate" value="100" min="0" step="any" oninput="calculate()" placeholder="如 100">
     </div>
 
     <div class="input-row">
       <label for="roomCost">场地/设备成本（元）</label>
-      <input type="number" id="roomCost" value="0" min="0" oninput="calculate()" placeholder="如 0">
+      <input type="number" id="roomCost" value="0" min="0" step="any" oninput="calculate()" placeholder="如 0">
     </div>
 
     <div class="toolbar">
@@ -327,11 +327,18 @@ let timerSeconds = 0;
 let timerStart = 0;
 
 function calculate() {
-    var __ig=__tbInputGuard(['duration', 'attendees', 'hourlyRate', 'roomCost'],["会议时长（分钟）", "参会人数", "平均时薪（元/小时）", "场地/设备成本（元）"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const duration = parseInt(document.getElementById('duration').value) || 60;
-  const attendees = parseInt(document.getElementById('attendees').value) || 1;
-  const hourlyRate = parseFloat(document.getElementById('hourlyRate').value) || 0;
-  const roomCost = parseFloat(document.getElementById('roomCost').value) || 0;
+    var __ig=null;
+  var rawDur=String(document.getElementById('duration').value||'').trim();
+  var rawAtt=String(document.getElementById('attendees').value||'').trim();
+  var rawRate=String(document.getElementById('hourlyRate').value||'').trim();
+  var rawRoom=String(document.getElementById('roomCost').value||'').trim();
+  var duration=Number(rawDur), attendees=Number(rawAtt), hourlyRate=Number(rawRate), roomCost=Number(rawRoom);
+  var errs=[];
+  if(rawDur===''||!isFinite(duration)||duration<=0) errs.push('会议时长须为大于 0 的分钟数（当前「'+rawDur+'」）');
+  if(rawAtt===''||!/^\d+$/.test(rawAtt)||attendees<1) errs.push('参会人数须为不小于 1 的整数（当前「'+rawAtt+'」）');
+  if(rawRate===''||!isFinite(hourlyRate)||hourlyRate<0) errs.push('平均时薪须为不小于 0 的数值（当前「'+rawRate+'」）');
+  if(rawRoom===''||!isFinite(roomCost)||roomCost<0) errs.push('场地/设备成本须为不小于 0 的数值（当前「'+rawRoom+'」）');
+  if(errs.length){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+errs.join('；')+'。零时薪、零场地费是有效输入，不会被替换成默认值；请修正以上字段。</p>');return;}
 
   const hours = duration / 60;
   const laborCost = hours * attendees * hourlyRate;
@@ -364,7 +371,11 @@ const duration = parseInt(document.getElementById('duration').value) || 60;
   html += '</div>';
 
   html += '<div style="margin-top:16px;padding:12px;background:#fff3cd;border-radius:8px;font-size:13px;">';
-  html += `💡 这场会议价值相当于 <strong>${(totalCost / hourlyRate).toFixed(1)}小时</strong> 单人工作时间`;
+  if(hourlyRate>0){
+    html += `💡 这场会议价值相当于 <strong>${(totalCost / hourlyRate).toFixed(2)}小时</strong> 单人工作时间`;
+  } else {
+    html += '💡 平均时薪为 0，无法换算成单人工作时间；总成本仅包含场地/设备费 '+roomCost.toFixed(2)+' 元。';
+  }
   if (totalCost > 1000) html += '，成本较高，请确保会议有价值！';
   html += '</div>';
 
@@ -384,13 +395,19 @@ function updateLiveTimer() {
   const secs = Math.floor(elapsed % 60);
   const __g3=`${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;document.getElementById('liveTimer').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   
-  const attendees = parseInt(document.getElementById('attendees').value) || 1;
-  const hourlyRate = parseFloat(document.getElementById('hourlyRate').value) || 0;
-  const roomCost = parseFloat(document.getElementById('roomCost').value) || 0;
-  const hours = elapsed / 3600;
-  // 场地/设备费为一次性费用，不随时长增长；仅人力成本按人·小时计时
-  const cost = hours * attendees * hourlyRate + roomCost;
-  const __g4=`¥${cost.toFixed(2)}`;document.getElementById('liveCost').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  var rawAtt=String(document.getElementById('attendees').value||'').trim();
+  var rawRate=String(document.getElementById('hourlyRate').value||'').trim();
+  var rawRoom=String(document.getElementById('roomCost').value||'').trim();
+  var attendees=Number(rawAtt), hourlyRate=Number(rawRate), roomCost=Number(rawRoom);
+  var liveOk=/^\d+$/.test(rawAtt)&&attendees>=1&&rawRate!==''&&isFinite(hourlyRate)&&hourlyRate>=0&&rawRoom!==''&&isFinite(roomCost)&&roomCost>=0;
+  if(liveOk){
+    const hours = elapsed / 3600;
+    // 场地/设备费为一次性费用，不随时长增长；仅人力成本按人·小时计时
+    const cost = hours * attendees * hourlyRate + roomCost;
+    document.getElementById('liveCost').textContent='¥'+cost.toFixed(2);
+  } else {
+    document.getElementById('liveCost').textContent='—';
+  }
 }
 
 function stopTimer() {

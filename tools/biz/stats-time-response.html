@@ -146,9 +146,10 @@
 
 <label for="times">单次响应时长（秒，逗号或换行分隔）</label>
 <textarea id="times" rows="4" oninput="calc()" placeholder="例如: 20,45,75,30,120">20,45,75,30,120</textarea>
+<p style="font-size:12px;color:var(--text-muted);">仅接受非负数字（可含小数）；任一非法项会整体报错并指出位置，不会静默丢弃样本。</p>
 <div class="input-row">
   <div><label for="thr">达标阈值（秒）</label><input type="number" id="thr" value="60" min="0" step="1" oninput="calc()" placeholder="如 60"></div>
-  <div><label for="tickets">本期工单总数（单）</label><input type="number" id="tickets" value="50" min="0" step="1" oninput="calc()" placeholder="如 50"></div>
+  <div><label for="tickets">本期工单总数（单）</label><input type="number" id="tickets" value="50" min="1" step="1" oninput="calc()" placeholder="如 50"></div>
   <div><label for="fcr">首次解决工单数（单）</label><input type="number" id="fcr" value="42" min="0" step="1" oninput="calc()" placeholder="如 42"></div>
 </div>
 <div class="toolbar"><div id="stats_time_responsePresets"></div><button type="button" class="btn primary" onclick="calc()">统计响应</button><button class="btn" type="button" onclick="__stats_time_responseExport()">导出明细 CSV</button><button type="button" class="btn" onclick="copyResult()">复制</button></div>
@@ -225,15 +226,25 @@
 function fmt(n,d){d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function calc(){
   const box=document.getElementById("res");
-  const raw=document.getElementById("times").value.split(/[,\n\s]+/).map(s=>parseFloat(s.trim())).filter(v=>!isNaN(v)&&v>=0);
-  const thr=parseFloat(document.getElementById("thr").value);
-  const tickets=parseFloat(document.getElementById("tickets").value);
-  const fcr=parseFloat(document.getElementById("fcr").value);
+  const tokens=document.getElementById("times").value.split(/[,\n\s]+/).filter(s=>s.trim()!=='');
+  const raw=[]; const bad=[];
+  tokens.forEach((t,i)=>{
+    if(!/^\d+(?:\.\d+)?$/.test(t.trim())) bad.push('第 '+(i+1)+' 项「'+t.trim()+'」');
+    else raw.push(Number(t.trim()));
+  });
+  if(bad.length){box.innerHTML='<p style="color:var(--danger)">⚠ 响应时长须为非负数字（可含小数），以下输入无效：'+bad.join('、')+'。非法项不会被丢弃或改成 0，请修正后重试。</p>';return;}
   if(!raw.length){box.innerHTML='<p style="color:var(--danger)">⚠ 请先输入至少一条响应时长（秒，逗号或换行分隔）。</p>';return;}
-  if(!isFinite(thr)||thr<=0){box.innerHTML='<p style="color:var(--danger)">⚠ 达标阈值需为大于 0 的秒数。</p>';return;}
-  if(!isFinite(tickets)||!isFinite(fcr)){box.innerHTML='<p style="color:var(--danger)">⚠ 请填写本期工单总数与首次解决工单数，用于计算首次解决率。</p>';return;}
-  if(fcr>tickets){box.innerHTML='<p style="color:var(--danger)">⚠ 首次解决工单数（'+fmt(fcr,0)+'）不能大于工单总数（'+fmt(tickets,0)+'）。</p>';return;}
-  if(tickets<=0){box.innerHTML='<p style="color:var(--danger)">⚠ 工单总数需大于 0 才能计算首次解决率。</p>';return;}
+  const thrRaw=String(document.getElementById("thr").value||'').trim();
+  const ticketsRaw=String(document.getElementById("tickets").value||'').trim();
+  const fcrRaw=String(document.getElementById("fcr").value||'').trim();
+  const thr=Number(thrRaw), tickets=Number(ticketsRaw), fcr=Number(fcrRaw);
+  const errs=[];
+  if(thrRaw===''||!isFinite(thr)||thr<0) errs.push('达标阈值须为不小于 0 的秒数（当前「'+thrRaw+'」）');
+  if(ticketsRaw===''||!/^\d+$/.test(ticketsRaw)) errs.push('本期工单总数须为非负整数（当前「'+ticketsRaw+'」）');
+  if(fcrRaw===''||!/^\d+$/.test(fcrRaw)) errs.push('首次解决工单数须为非负整数（当前「'+fcrRaw+'」）');
+  if(!errs.length&&tickets<=0) errs.push('工单总数需大于 0 才能计算首次解决率');
+  if(!errs.length&&fcr>tickets) errs.push('首次解决工单数（'+fmt(fcr,0)+'）不能大于工单总数（'+fmt(tickets,0)+'）');
+  if(errs.length){box.innerHTML='<p style="color:var(--danger)">⚠ '+errs.join('；')+'。负数、小数工单数或「12abc」这类输入不会被接受，也不会被静默取整。</p>';return;}
   const n=raw.length,total=raw.reduce((a,b)=>a+b,0),mean=total/n;
   const sorted=[...raw].sort((a,b)=>a-b);
   const med=n%2?sorted[Math.floor(n/2)]:(sorted[n/2-1]+sorted[n/2])/2;

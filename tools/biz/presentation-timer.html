@@ -175,16 +175,17 @@
         <div class="input-row">
           <div>
             <label for="slideCount">幻灯片页数</label>
-            <input type="number" id="slideCount" value="10" min="1" max="100" oninput="generateSlides()" placeholder="如 10（1–100）">
+            <input type="number" id="slideCount" value="10" min="1" max="100" oninput="onSetupInput()" onblur="generateSlides(true)" aria-describedby="setupError" placeholder="如 10（1–100）">
           </div>
         </div>
         <div class="input-row">
           <div>
             <label for="totalMin">总时间（分钟）</label>
-            <input type="number" id="totalMin" value="15" min="1" max="180" oninput="generateSlides()" placeholder="如 15（1–180）">
+            <input type="number" id="totalMin" value="15" min="1" max="180" oninput="onSetupInput()" onblur="generateSlides(true)" aria-describedby="setupError" placeholder="如 15（1–180）">
           </div>
         </div>
       </div>
+      <div id="setupError" role="alert" aria-live="polite" style="display:none;color:var(--danger);font-size:13px;margin:6px 0;"></div>
       
       <h4 style="margin-top:16px;">每页时间分配（秒）</h4>
       <div class="slides-list" id="slidesList"></div>
@@ -331,21 +332,51 @@ function switchTab(id, btn) {
   btn.classList.add('active');
 }
 
-function clampInt(val, min, max, dflt) {
-  const n = parseInt(val, 10);
-  if (!isFinite(n)) return dflt;
-  return Math.min(max, Math.max(min, n));
+function setSetupError(msg){
+  const el=document.getElementById('setupError');
+  if(!el) return;
+  if(msg){el.textContent=msg;el.style.display='block';}
+  else{el.textContent='';el.style.display='none';}
 }
 
-function generateSlides() {
-  const countEl = document.getElementById('slideCount');
-  const totalEl = document.getElementById('totalMin');
-  // BS-N122：页数/时长钳制到允许区间，非法输入回写
-  const count = clampInt(countEl.value, 1, 100, 10);
-  const totalMin = clampInt(totalEl.value, 1, 180, 15);
-  if (String(count) !== String(countEl.value)) countEl.value = count;
-  if (String(totalMin) !== String(totalEl.value)) totalEl.value = totalMin;
+function parseSetup(showError){
+  const countEl=document.getElementById('slideCount'),totalEl=document.getElementById('totalMin');
+  const scRaw=String(countEl.value||'').trim(), tmRaw=String(totalEl.value||'').trim();
+  const en=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn();
+  if(scRaw===''||tmRaw===''){
+    if(showError) setSetupError(en?'Enter slide count and total minutes.':'请填写幻灯片页数和总时长。');
+    return null;
+  }
+  const count=Number(scRaw), totalMin=Number(tmRaw);
+  if(!Number.isInteger(count)||count<1||count>100){
+    if(showError) setSetupError(en?'Slide count must be an integer from 1 to 100.':'幻灯片页数须为 1–100 的整数；当前输入无效。');
+    return null;
+  }
+  if(!Number.isInteger(totalMin)||totalMin<1||totalMin>180){
+    if(showError) setSetupError(en?'Total minutes must be an integer from 1 to 180.':'总时间须为 1–180 分钟的整数；当前输入无效。');
+    return null;
+  }
+  setSetupError('');
+  return {count:count,totalMin:totalMin};
+}
 
+function onSetupInput(){
+  setSetupError('');
+  const v=parseSetup(false);
+  if(v) generateSlides();
+}
+
+function generateSlides(showError) {
+  const v=parseSetup(!!showError);
+  if(!v){
+    if(showError){
+      slides=[];
+      document.getElementById('slidesList').innerHTML='';
+      document.getElementById('totalSlides').textContent='—';
+    }
+    return;
+  }
+  const count=v.count, totalMin=v.totalMin;
   const total = totalMin * 60;
   // BS-N121：每页至少 1 秒，余数优先分给前几页；总时长不足以覆盖页数时明确提示，不生成 0 秒页
   if (total < count) {
@@ -383,8 +414,9 @@ function updateSlide(idx, val) {
 }
 
 function equalDistribute() {
-  const count = clampInt(document.getElementById('slideCount').value, 1, 100, 10);
-  const totalMin = clampInt(document.getElementById('totalMin').value, 1, 180, 15);
+  const v=parseSetup(true);
+  if(!v) return;
+  const count=v.count, totalMin=v.totalMin;
   const total = totalMin * 60;
   const base = Math.floor(total / count);
   const rem = total - base * count;
@@ -393,15 +425,13 @@ function equalDistribute() {
 }
 
 function startPresentation() {
-  const scRaw=String(document.getElementById('slideCount').value||'').trim();
-  const tmRaw=String(document.getElementById('totalMin').value||'').trim();
-  const en=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn();
-  if(scRaw==='' || tmRaw==='' || !(parseInt(scRaw,10)>0) || !(parseFloat(tmRaw)>0)){
-    const st=document.getElementById('statusText');
-    if(st) st.textContent=en?'Enter slide count and total minutes first.':'请先填写幻灯片页数与总时间。';
-    const dot=document.getElementById('statusDot'); if(dot) dot.className='status-dot yellow';
+  const v=parseSetup(true);
+  if(!v){
+    const bad=document.getElementById('slideCount').value.trim()===''?document.getElementById('slideCount'):document.getElementById('totalMin');
+    if(bad) bad.focus();
     return;
   }
+  generateSlides();
   currentSlide = 0;
   elapsed = 0;
   slideElapsed = 0;

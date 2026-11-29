@@ -6149,7 +6149,8 @@ def generate_category_indexes(tools):
             _en_name = (t.get('en') or '').strip()
             if not _en_name or TDS.has_cjk(_en_name):
                 _en_name = TDS.en_desc(t, max_len=40)
-            _en_desc = TDS.en_desc(t, max_len=120)
+            # 分类卡片不做源文本截断：描述保留完整句子，视觉上限行交给 CSS .t-en-desc 的 -webkit-line-clamp。
+            _en_desc = TDS.en_desc(t)
             _en_name = _en_name if not TDS.has_cjk(_en_name) else ''
             _en_desc = _en_desc if not TDS.has_cjk(_en_desc) else ''
             tool_href = os.path.relpath(t['url'], index_ref_dir).replace(os.sep, '/')
