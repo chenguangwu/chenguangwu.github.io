@@ -248,6 +248,12 @@ const tastes=[
   {key:'rich',name:'浓郁',icon:'🥘',color:'#FB923C'}
 ];
 
+function __tpLocalDateKey(v){
+  var d=v instanceof Date?v:new Date(v);
+  if(!isFinite(d.getTime())) return '';
+  function q(x){return (x<10?'0':'')+x;}
+  return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate());
+}
 function loadRecords(){
   try{return JSON.parse(localStorage.getItem(TASTE_KEY)||'[]');}catch(e){return [];}
 }
@@ -255,7 +261,7 @@ function saveRecords(r){try{var p=JSON.stringify(r);localStorage.setItem(TASTE_K
 
 function recordTaste(key){
   const records=loadRecords();
-  records.push({taste:key,time:new Date().toISOString()});
+  records.push({taste:key,time:new Date().toISOString(),localDate:__tpLocalDateKey(new Date())});
   var ok=saveRecords(records);
   renderGrid();
   renderStats();
@@ -289,7 +295,7 @@ function renderGrid(){
   records.forEach(r=>{if(counts[r.taste]!==undefined)counts[r.taste]++;});
 
   const __h0=tastes.map(t=>`
-    <div class="taste-btn" onclick="recordTaste('${t.key}')">
+    <div class="taste-btn" role="button" tabindex="0" onclick="recordTaste('${t.key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();recordTaste('${t.key}');}">
       <span>${t.icon}</span>
       <span class="taste-name">${t.name}</span>
       <span class="taste-count">${counts[t.key]} 票</span>
@@ -355,11 +361,11 @@ function renderStats(){
   const days={};
   for(let i=6;i>=0;i--){
     const d=new Date(now);d.setDate(d.getDate()-i);
-    const key=d.toISOString().split('T')[0];
+    const key=__tpLocalDateKey(d);
     days[key]=0;
   }
   records.forEach(r=>{
-    const d=r.time.split('T')[0];
+    const d=r.localDate||__tpLocalDateKey(r.time);
     if(days[d]!==undefined)days[d]++;
   });
   const dayLabels=Object.keys(days).map(k=>k.slice(5));
@@ -395,11 +401,7 @@ function __tpCounts() {
 }
 function __tpApply(key) {
   var s = TP_SCENES[key]; if (!s) return;
-  var records = [];
-  Object.keys(s.dist).forEach(function (k) {
-    for (var i = 0; i < s.dist[k]; i++) records.push({ taste: k, time: new Date().toISOString() });
-  });
-  saveRecords(records);
+  // 场景基准只用于对比，不写入真实顾客记录，避免覆盖本地票数。
   try { localStorage.setItem(TP_CMP_KEY, key); } catch (e) {}
   renderGrid(); renderStats(); __tpCompare();
 }

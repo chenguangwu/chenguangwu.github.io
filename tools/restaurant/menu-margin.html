@@ -291,18 +291,37 @@ function addDish(){dishes.push({name:'新菜品',cost:0,price:0,qty:''});renderD
 function delDish(idx){dishes.splice(idx,1);renderDishes();calc();}
 function setSort(key,btn){sortKey=key;document.querySelectorAll('.sort-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');calc();}
 
+
+function __mmAnalyze(){
+  const invalid=[];
+  const qtyRaws=dishes.map(d=>String(d.qty==null?'':d.qty).trim());
+  const anyQty=qtyRaws.some(v=>v!=='');
+  if(anyQty&&qtyRaws.some(v=>v==='')) invalid.push('已填写部分销量时，所有菜品的统计期销量都必须填写；留空无法区分“未统计”和“0 份”');
+  const analyzed=dishes.map((d,i)=>{
+    const costRaw=String(d.cost==null?'':d.cost).trim();
+    const priceRaw=String(d.price==null?'':d.price).trim();
+    const cost=costRaw===''?NaN:Number(costRaw);
+    const price=priceRaw===''?NaN:Number(priceRaw);
+    if(costRaw===''||!isFinite(cost)||cost<0) invalid.push('第'+(i+1)+'行「'+(d.name||'未命名')+'」成本须为 ≥0 的数值');
+    if(priceRaw===''||!isFinite(price)||price<0) invalid.push('第'+(i+1)+'行「'+(d.name||'未命名')+'」售价须为 ≥0 的数值');
+    const qtyRaw=qtyRaws[i];
+    const qty=qtyRaw===''?null:Number(qtyRaw);
+    if(qtyRaw!==''&&(!isFinite(qty)||!Number.isInteger(qty)||qty<0)) invalid.push('第'+(i+1)+'行「'+(d.name||'未命名')+'」销量须为 ≥0 的整数');
+    const profit=price-cost;
+    const margin=price>0?(profit/price*100):null;
+    return {...d,cost,price,qty,profit,margin};
+  });
+  return {invalid,analyzed,anyQty,valid:invalid.length===0};
+}
 function __mmChart(){
   if (typeof TBKit === 'undefined' || !TBKit.chart) { return; }
   var en = TBKit.util.isEn();
-  var qtyRaws = dishes.map(function(d){ return String(d.qty==null?'':d.qty).trim(); });
-  var useSales = qtyRaws.some(function(v){ return v!==''; });
-  var analyzed = dishes.map(function(d,i){
-    var cost = +d.cost || 0, price = +d.price || 0;
-    var qty = qtyRaws[i]===''?null:(+qtyRaws[i]||0);
-    var profit = price - cost;
-    return { name: d.name, cost: cost, price: price, qty: qty, profit: profit, margin: price > 0 ? (profit / price * 100) : 0 };
-  });
-  if (!analyzed.length) { return; }
+  var __a=__mmAnalyze();
+  var chart=document.getElementById('mmChart');
+  if(chart&&__a.invalid.length){chart.innerHTML='';return;}
+  var useSales = __a.anyQty;
+  var analyzed = __a.analyzed.filter(function(d){return d.margin!=null;});
+  if (!analyzed.length) { if(chart) chart.innerHTML=''; return; }
   var sorters = {
     margin: function(a,b){ return b.margin - a.margin; },
     profit: function(a,b){ return b.profit - a.profit; },
@@ -504,18 +523,21 @@ __mmPresets();
 renderDishes();
 function __mmExport() {
   if (typeof TBKit === 'undefined') return;
+  var a=__mmAnalyze();
+  if(a.invalid.length){alert(a.invalid.join('；')+'。请修正后再导出。');return;}
   var en = TBKit.util.isEn();
+  var useSales=a.anyQty;
   var tbody = document.querySelector('#mmHidden tbody');
   tbody.innerHTML = '';
-  var row = function (a) { var tr = document.createElement('tr'); a.forEach(function (v) { var td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }); tbody.appendChild(tr); };
+  var row = function (x) { var tr = document.createElement('tr'); x.forEach(function (v) { var td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }); tbody.appendChild(tr); };
   var totalCost = 0, totalRev = 0, totalProfit = 0;
-  dishes.forEach(function(d){
-    var cost = +d.cost || 0, price = +d.price || 0, profit = price - cost, margin = price > 0 ? (profit/price*100) : 0;
-    totalCost += cost; totalRev += price; totalProfit += profit;
-    row([d.name, cost.toFixed(2), price.toFixed(2), profit.toFixed(2), margin.toFixed(1) + '%']);
+  a.analyzed.forEach(function(d){
+    var mult=useSales?(d.qty||0):1;
+    totalCost += d.cost*mult; totalRev += d.price*mult; totalProfit += d.profit*mult;
+    row([d.name, d.cost.toFixed(2), d.price.toFixed(2), d.profit.toFixed(2), d.margin==null?'不适用（售价 0）':d.margin.toFixed(1)+'%']);
   });
-  var avg = totalRev > 0 ? (totalProfit/totalRev*100) : 0;
-  row([en?'Totals':'合计', totalCost.toFixed(2), totalRev.toFixed(2), totalProfit.toFixed(2), avg.toFixed(1) + '%']);
+  var avg = totalRev > 0 ? (totalProfit/totalRev*100) : null;
+  row([en?'Totals':'合计', totalCost.toFixed(2), totalRev.toFixed(2), totalProfit.toFixed(2), avg==null?'不适用':avg.toFixed(1) + '%']);
   TBKit.util.exportTable('#mmHidden', en ? 'menu-margin.csv' : '菜单毛利率.csv');
 }
 

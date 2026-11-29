@@ -18,7 +18,7 @@
 <script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
-.ingredient-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px;}
+.ingredient-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px;}
 .ingredient-row .del-btn{width:38px;height:42px;border-radius:10px;border:1px solid var(--border);background:var(--card-bg);cursor:pointer;font-size:16px;color:var(--danger);flex-shrink:0;}
 .ingredient-row .del-btn:hover{background:rgba(239,68,68,0.08);}
 .cost-card{border:2px dashed var(--primary);border-radius:12px;padding:20px;margin-top:16px;background:var(--result-bg);}
@@ -160,7 +160,7 @@
     <div id="ingredientList"></div>
     <div class="toolbar">
       <button type="button" class="btn" onclick="addRow()">➕ 添加食材</button>
-      <div id="dish_cost_cardPresets"></div><button type="button" class="btn primary" onclick="calc()">🔧 计算成本</button><button class="btn" type="button" onclick="__dish_cost_cardExport()">导出明细 CSV</button>
+      <div id="dish_cost_cardPresets"></div><button type="button" class="btn primary" onclick="calc()">🔧 计算成本</button><button class="btn" type="button" onclick="__dish_cost_cardExportDetail()">导出当前成本卡明细 CSV</button><button class="btn" type="button" onclick="__dish_cost_cardExport()">导出历史 CSV</button>
       <button type="button" class="btn" onclick="copyCard()">📋 复制成本卡</button>
       <button type="button" class="btn" onclick="printCard()">🖨️ 打印</button>
     </div>
@@ -252,10 +252,10 @@
 <script>
 let ingredients=[
   {name:'鸡腿肉',qty:'0.3',unit:'kg',price:'22'},
-  {name:'花生米',qty:'0.05',unit:'kg',price:'18'},
-  {name:'干辣椒',qty:'0.02',unit:'kg',price:'30'},
-  {name:'葱姜蒜',qty:'0.05',unit:'kg',price:'8'},
-  {name:'调味料',qty:'0.1',unit:'kg',price:'15'}
+  {name:'花生米',qty:'0.05',unit:'kg',price:'18',yield:''},
+  {name:'干辣椒',qty:'0.02',unit:'kg',price:'30',yield:''},
+  {name:'葱姜蒜',qty:'0.05',unit:'kg',price:'8',yield:''},
+  {name:'调味料',qty:'0.1',unit:'kg',price:'15',yield:''}
 ];
 
 function renderRows(){
@@ -275,80 +275,85 @@ function renderRows(){
         </select>
       </div>
       <div><label>${idx===0?'单价(元)':''}</label><input type="number" value="${ing.price}" step="0.01" min="0" oninput="updateIng(${idx},'price',this.value)" placeholder="如 ${ing.price}"></div>
+      <div><label>${idx===0?'净料率%(空=默认)':''}</label><input type="number" value="${ing.yield==null?'':ing.yield}" step="1" min="1" max="100" oninput="updateIng(${idx},'yield',this.value)" placeholder="空=用默认" aria-label="空=用默认"></div>
       <button type="button" class="del-btn" onclick="delRow(${idx})" title="删除" aria-label="删除">✕</button>
     </div>
   `).join('');list.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
 function updateIng(idx,key,val){ingredients[idx][key]=val;calc();}
-function addRow(){ingredients.push({name:'',qty:'0',unit:'kg',price:'0'});renderRows();}
+function addRow(){ingredients.push({name:'',qty:'0',unit:'kg',price:'0',yield:''});renderRows();}
 function delRow(idx){ingredients.splice(idx,1);renderRows();calc();}
 
 function calc(){
+  window._cardText='';
+  window._cardValid=false;
   const name=document.getElementById('dishName').value||'未命名菜品';
-  const qty=+document.getElementById('dishQty').value;
-  const price=+document.getElementById('dishPrice').value;
-  const yieldPct=+document.getElementById('yieldRate').value;
-  const yieldRt=yieldPct/100;
-
-  if(!isFinite(qty) || qty <= 0 || !isFinite(price) || price < 0
-     || !isFinite(yieldPct) || yieldPct < 1 || yieldPct > 100){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">请检查：份数须大于 0（支持 0.5 份等半份）、售价≥0、出成率在 1%–100% 之间。</p>';
-    return;
-  }
-
-  let totalRaw=0;
-  const rows=ingredients.map(ing=>{
-    const q=ing.qty === '' ? 0 : +ing.qty;
-    const p=ing.price === '' ? 0 : +ing.price;
-    if(!isFinite(q) || q < 0 || !isFinite(p) || p < 0){ return { name: ing.name||'未命名', qty: ing.qty, unit: ing.unit, cost: NaN, invalid: true }; }
-    let cost=q*p;
-    if(ing.unit==='g') cost=q*p/1000;
-    if(ing.unit==='ml') cost=q*p/1000;
-    totalRaw+=cost;
-    return {name:ing.name||'未命名',qty:ing.qty,unit:ing.unit,cost:cost,invalid:!isFinite(cost)};
+  const qtyRaw=String(document.getElementById('dishQty').value||'').trim();
+  const priceRaw=String(document.getElementById('dishPrice').value||'').trim();
+  const yieldRaw=String(document.getElementById('yieldRate').value||'').trim();
+  const qty=qtyRaw===''?NaN:Number(qtyRaw);
+  const price=priceRaw===''?NaN:Number(priceRaw);
+  const yieldPct=yieldRaw===''?NaN:Number(yieldRaw);
+  const invalid=[];
+  if(qtyRaw===''||!isFinite(qty)||qty<=0) invalid.push('份数不能为空，须大于 0（支持 0.5 份等半份；0 不是有效份数）');
+  if(priceRaw===''||!isFinite(price)||price<0) invalid.push('售价不能为空，须 ≥0（售价 0 时会计算金额毛利，但毛利率不适用）');
+  if(yieldRaw===''||!isFinite(yieldPct)||yieldPct<1||yieldPct>100) invalid.push('默认净料率不能为空，须在 1%–100% 之间');
+  const rows=ingredients.map((ing,idx)=>{
+    const qRaw=String(ing.qty==null?'':ing.qty).trim();
+    const pRaw=String(ing.price==null?'':ing.price).trim();
+    const yRaw=String(ing.yield==null?'':ing.yield).trim();
+    const q=qRaw===''?NaN:Number(qRaw), pr=pRaw===''?NaN:Number(pRaw), yr=yRaw===''?yieldPct:Number(yRaw);
+    if(qRaw===''||!isFinite(q)||q<0) invalid.push('第'+(idx+1)+'行「'+(ing.name||'未命名')+'」用量不能为空，须 ≥0（0 需显式填写）');
+    if(pRaw===''||!isFinite(pr)||pr<0) invalid.push('第'+(idx+1)+'行「'+(ing.name||'未命名')+'」单价不能为空，须 ≥0（0 需显式填写）');
+    if(yRaw!==''&&(!isFinite(yr)||yr<1||yr>100)) invalid.push('第'+(idx+1)+'行「'+(ing.name||'未命名')+'」净料率须在 1%–100% 之间');
+    const factor=ing.unit==='g'||ing.unit==='ml'?0.001:1;
+    const rawCost=q*pr*factor;
+    const adjusted=rawCost/(yr/100);
+    return {name:ing.name||'未命名',qty:qRaw,unit:ing.unit,price:pr,yieldPct:yr,rawCost:rawCost,adjusted:adjusted};
   });
-  if(rows.some(function(r){ return r.invalid; })){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">食材用量与单价必须为 ≥0 的数值，请检查标红行（负数或非数字无法计算）。</p>';
+  if(invalid.length){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-weight:600;">⚠ 输入有误，未计算：</p><ul style="color:var(--danger);font-size:13px;line-height:1.8;">'+invalid.map(x=>'<li>'+ToolBox.escHtml(x)+'</li>').join('')+'</ul>';
     return;
   }
-
-  const totalAfterYield=totalRaw/yieldRt;
+  const totalRaw=rows.reduce((a,r)=>a+r.rawCost,0);
+  const totalAfterYield=rows.reduce((a,r)=>a+r.adjusted,0);
   const perPortion=totalAfterYield/qty;
-  const margin=price>0?((price-perPortion)/price*100):0;
   const profit=price-perPortion;
+  const margin=price>0?((profit/price)*100):null;
 
   let html=`<div class="cost-card">
     <h3>${ToolBox.escHtml(name)} 标准成本卡</h3>
     <table>
-      <thead><tr><th>食材</th><th>用量</th><th>单位</th><th>金额(元)</th></tr></thead>
-      <tbody>`;
+      <thead><tr><th>食材</th><th>用量</th><th>单位</th><th>净料率</th><th>原始成本(元)</th><th>调整后成本(元)</th></tr></thead><tbody>`;
   rows.forEach(r=>{
-    html+=`<tr><td>${ToolBox.escHtml(r.name)}</td><td>${r.qty}</td><td>${r.unit}</td><td>${r.cost.toFixed(2)}</td></tr>`;
+    html+=`<tr><td>${ToolBox.escHtml(r.name)}</td><td>${r.qty}</td><td>${r.unit}</td><td>${r.yieldPct.toFixed(0)}%</td><td>¥${r.rawCost.toFixed(2)}</td><td>¥${r.adjusted.toFixed(2)}</td></tr>`;
   });
   html+=`</tbody></table>
-    <div class="cost-total"><span>原料总成本（含损耗）</span><span>¥${totalAfterYield.toFixed(2)}</span></div>
+    <div class="cost-total"><span>原料总成本（原始）</span><span>¥${totalRaw.toFixed(2)}</span></div>
+    <div class="cost-total" style="border-top:1px dashed var(--border);margin-top:6px;padding-top:6px;"><span>损耗调整后成本（逐项净料率）</span><span>¥${totalAfterYield.toFixed(2)}</span></div>
   </div>`;
-
   html+=`<div class="stat-grid" style="margin-top:16px;">
-    <div class="stat-card"><div class="val">¥${perPortion.toFixed(2)}</div><div class="lbl">单份成本</div></div>
+    <div class="stat-card"><div class="val">¥${perPortion.toFixed(2)}</div><div class="lbl">单份成本（调整后）</div></div>
     <div class="stat-card"><div class="val">¥${profit.toFixed(2)}</div><div class="lbl">单份毛利</div></div>
-    <div class="stat-card"><div class="val">${margin.toFixed(1)}%</div><div class="lbl">毛利率</div></div>
+    <div class="stat-card"><div class="val">${margin==null?'不适用':margin.toFixed(1)+'%'}</div><div class="lbl">毛利率${margin==null?'（售价 0）':''}</div></div>
     <div class="stat-card"><div class="val">${qty}</div><div class="lbl">份数</div></div>
   </div>`;
-
-  if(margin<55){
+  if(margin==null){
+    html+=`<div class="tip-box tip-warn" style="margin-top:12px;">⚠️ 售价为 0：单份毛利为负（¥${profit.toFixed(2)}），毛利率以售价为分母，此时没有定义，不参与等级判断；请填写实际售价后再评估。</div>`;
+  }else if(margin<55){
     html+=`<div class="tip-box tip-warn" style="margin-top:12px;">⚠️ 毛利率 ${margin.toFixed(1)}% 偏低，餐饮行业建议毛利率在 55%-65% 以上。可考虑调整售价或优化食材成本。</div>`;
   }else if(margin>=65){
     html+=`<div class="tip-box tip-success" style="margin-top:12px;">✅ 毛利率 ${margin.toFixed(1)}% 表现优秀，成本控制良好。</div>`;
   }else{
     html+=`<div class="tip-box tip-info" style="margin-top:12px;">💡 毛利率 ${margin.toFixed(1)}% 处于合理区间，继续保持。</div>`;
   }
-
-  const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  window._cardText=`${name} 标准成本卡\n单份成本: ¥${perPortion.toFixed(2)}\n单份毛利: ¥${profit.toFixed(2)}\n毛利率: ${margin.toFixed(1)}%`;
+  html+=`<div class="tip-box tip-info" style="margin-top:8px;">逐项净料率：留空使用默认净料率；调料等无需损耗修正的食材可填 100% 关闭修正。若录入的已是净料重量，也应填 100%，避免重复计损耗。原始成本与调整后成本分开展示，便于核对。</div>`;
+  document.getElementById('result').innerHTML=html;
+  window._cardValid=true;
+  window._cardRows=rows.map(function(r){return [r.name,r.qty,r.unit,r.yieldPct.toFixed(0)+'%',r.rawCost.toFixed(2),r.adjusted.toFixed(2)];});
+  window._cardText=`${name} 标准成本卡\n原料原始成本: ¥${totalRaw.toFixed(2)}\n损耗调整后成本: ¥${totalAfterYield.toFixed(2)}\n单份成本: ¥${perPortion.toFixed(2)}\n单份毛利: ¥${profit.toFixed(2)}\n毛利率: ${margin==null?'不适用（售价 0）':margin.toFixed(1)+'%'}`;
 }
-
 function copyCard(){
   if(window._cardText) ToolBox.copyText(window._cardText, i18nText('msg397'));
 }
@@ -442,6 +447,7 @@ function __dish_cost_cardSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out.__recipe=JSON.stringify(ingredients);
     return out;
 }
 function __dish_cost_cardResText(){
@@ -479,8 +485,9 @@ function __dish_cost_cardRender(keys,rk,en){
         TBKit.history.mount('#dish_cost_cardHist',function(rec){
             __dish_cost_card_skip=true;
             try{
+                if(rec.__recipe){try{ingredients=JSON.parse(rec.__recipe);renderRows();}catch(eR){}}
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__recipe') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -505,7 +512,7 @@ function __dish_cost_cardExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__dish_cost_card_skip) return;
     var snap=__dish_cost_cardSnap();
-    var keys=Object.keys(snap);
+    var keys=Object.keys(snap).filter(function(k){return k!=='__recipe';});
     if(!keys.length) return;
     if(keys.length>12) keys=keys.slice(0,12);
     var res=__dish_cost_cardResText();
@@ -521,18 +528,26 @@ function __dish_cost_cardExtras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
-        if(same&&String(last[rk])===String(res)) return;
+        if(same&&String(last.__recipe||'')===String(snap.__recipe||'')&&String(last[rk])===String(res)) return;
     }
     __dish_cost_card_last=now;
-    var rec={};
+    var rec={__recipe:snap.__recipe};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__tbScore=__dish_cost_cardScore(res);
     TBKit.history.record(rec);
     __dish_cost_cardRender(keys,rk,en);
 }
-function __dish_cost_cardExport(){
-    if (typeof TBKit === 'undefined') return;
+function __dish_cost_cardExportDetail(){
+    if(typeof TBKit==='undefined')return;
+    if(!window._cardValid||!window._cardRows){ToolBox.showToast('请先完成有效计算再导出当前成本卡','warning');return;}
+    var t=document.getElementById('dishDetailHidden');
+    if(!t){t=document.createElement('table');t.id='dishDetailHidden';t.style.display='none';t.innerHTML='<thead><tr><th>食材</th><th>用量</th><th>单位</th><th>净料率</th><th>原始成本(元)</th><th>调整后成本(元)</th></tr></thead><tbody></tbody>';document.body.appendChild(t);}
+    var tb=t.querySelector('tbody');tb.innerHTML='';
+    window._cardRows.forEach(function(a){var tr=document.createElement('tr');a.forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td);});tb.appendChild(tr);});
+    TBKit.util.exportTable('#dishDetailHidden','dish-cost-card-detail.csv');
+}
+function __dish_cost_cardExport(){    if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#dish_cost_cardTable');
         if(!box||!box.querySelector('tr')){
