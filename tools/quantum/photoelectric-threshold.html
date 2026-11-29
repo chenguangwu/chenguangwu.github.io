@@ -280,17 +280,16 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['phi'],["逸出功 φ (eV)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const h=6.62607015e-34, e=1.602176634e-19;
-            const phi=num('phi')*e;
-            const f0=phi/h;
-            const __g2=dataGrid([
-                [f0.toExponential(3),'截止频率 f₀ (Hz)'],
-                [(1/f0).toExponential(4), '截止周期 (s)'],
-                [(h*f0).toExponential(3), '逸出功 (J)'],
-                [(f0/1e12).toFixed(4), '截止频率 (THz)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
+  function bad(msg){window.__qInvalid=true;var t=document.getElementById('photoelectric_thresholdTable');if(t)t.innerHTML='';var c=document.getElementById('ptChart');if(c)c.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+msg+'</p>');}
+  var raw=String(document.getElementById('phi').value).trim();
+  if(raw===''||!isFinite(+raw)){bad('请填写逸出功 φ (eV)');return;}
+  var phiV=+raw,h=6.62607015e-34,e=1.602176634e-19;
+  if(phiV<0){bad('逸出功不能为负；负值不适用于光电效应模型');return;}
+  if(phiV===0){window.__qInvalid=true;var t=document.getElementById('photoelectric_thresholdTable');if(t)t.innerHTML='';ToolBox.setResult('result',dataGrid([['0','截止频率 f₀ (Hz)'],['未定义','截止周期（f₀=0 时无穷大）']])+'<p style="font-size:12px;color:var(--text-muted)">φ=0 为极限情形：任何非零频率光子都可激发，截止频率为 0，周期无有限值。</p>');return;}
+  window.__qInvalid=false;
+  var phi=phiV*e,f0=phi/h;
+  ToolBox.setResult('result',dataGrid([[f0.toExponential(6),'截止频率 f₀ (Hz)'],[(1/f0).toExponential(4),'截止周期 (s)'],[(f0/1e12).toExponential(4),'截止频率 (THz)']])+'<p style="font-size:12px;color:var(--text-muted)">φ>0；截止频率 f₀=φ/h，低于 f₀ 的光子不能产生光电子。</p>');
+}
 function resetForm(){document.getElementById('phi').value = '4.5';
       calcTool();}
 calcTool();
@@ -331,7 +330,7 @@ function __photoelectric_thresholdPresets(){
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
-calcTool = function(){ __tb_fn0(); try{ __photoelectric_thresholdExtras(); }catch(e){} };
+calcTool = function(){ __tb_fn0(); try{ if(!window.__qInvalid) __photoelectric_thresholdExtras(); }catch(e){} };
 function __photoelectric_thresholdBoot(){ try{ __photoelectric_thresholdPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __photoelectric_thresholdBoot();
 else document.addEventListener('DOMContentLoaded', __photoelectric_thresholdBoot);

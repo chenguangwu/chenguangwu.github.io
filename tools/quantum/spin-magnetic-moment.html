@@ -137,9 +137,10 @@
     </div>
 
     <div class="input-row">
+      <div><label for="momentType">磁矩类型</label><select id="momentType" onchange="calcTool()"><option value="spin">电子自旋磁矩（m_s=±1/2）</option><option value="orbital">轨道磁矩（m_l 整数）</option></select></div>
       <div>
-        <label for="ml">磁量子数 m_l</label>
-        <input type="number" id="ml" value="1" step="1" placeholder="如 1">
+        <label for="ml">磁量子数（自旋 m_s 或轨道 m_l）</label>
+        <input type="number" id="ml" value="0.5" step="0.5" placeholder="如 0.5 或 1">
       </div>
     </div>
 
@@ -222,21 +223,22 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-var __qEnC=null;function __qEn(){if(__qEnC!==null)return __qEnC;try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())return __qEnC=true;}catch(e){}return __qEnC=/[?&]lang=en-US/.test(location.search);}
-function __qRaw(id){var el=document.getElementById(id);return el?String(el.value).trim():'';}
-function __qBad(zh,en){ToolBox.setResult('result','<p style="color:var(--danger)">'+(__qEn()?en:zh)+'</p>');}
-            const __ml=__qRaw('ml');
-            if(__ml===''||!Number.isFinite(Number(__ml))||Math.abs(Number(__ml)-Math.round(Number(__ml)))>1e-9||Math.abs(Number(__ml))>10){__qBad('请填写磁量子数 m_l（−10 至 10 之间的整数）后再计算。','Please enter the magnetic quantum number m_l as a whole number between −10 and 10 before calculating.');return;}
-            const muB=9.2740100783e-24;
-            const ml=num('ml');
-            const mu=muB*ml;
-            const __g1=dataGrid([
-                [ml.toFixed(0),'磁矩 μ (μ_B)'],
-                [mu.toExponential(3),'磁矩 μ (J/T)'],
-                [(muB).toExponential(4), '玻尔磁子 (J/T)'],
-                [(ml*5.7883818e-5).toExponential(3), '每特斯拉塞曼分裂能 (eV)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+  function bad(msg){window.__qInvalid=true;var t=document.getElementById('spin_magnetic_momentTable');if(t)t.innerHTML='';var c=document.getElementById('smmChart');if(c)c.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+msg+'</p>');}
+  var raw=String(document.getElementById('ml').value).trim(),type=(document.getElementById('momentType')||{}).value||'spin';
+  if(raw===''||!isFinite(+raw)){bad('请填写磁量子数');return;}
+  var q=+raw,muB=9.2740100783e-24,g=2.002319;
+  if(type==='spin'){
+    if(Math.abs(q)!==0.5){bad('电子自旋磁量子数 m_s 只能取 +1/2 或 −1/2');return;}
+    window.__qInvalid=true;
+    var mu=-g*muB*q;
+    ToolBox.setResult('result',dataGrid([[q>0?'+1/2':'−1/2','自旋磁量子数 m_s'],[mu.toExponential(6),'μ_z=−gμ_B m_s (J/T)'],[(mu/muB).toFixed(4),'μ_z (μ_B)']])+'<p style="font-size:12px;color:var(--text-muted)">电子自旋 g≈2.0023；负号表示磁矩与自旋方向相反。轨道磁矩请切换到“轨道 m_l”。</p>');
+  }else{
+    if(Math.abs(q-Math.round(q))>1e-9||Math.abs(q)>10){bad('轨道磁量子数 m_l 须为 −10 至 10 的整数');return;}
+    window.__qInvalid=true;
+    var mu2=-muB*q;
+    ToolBox.setResult('result',dataGrid([[q.toFixed(0),'轨道磁量子数 m_l'],[mu2.toExponential(6),'μ_z=−μ_B m_l (J/T)'],[(mu2/muB).toFixed(4),'μ_z (μ_B)']])+'<p style="font-size:12px;color:var(--text-muted)">轨道磁矩 μ_z=−μ_B m_l；与自旋磁矩使用不同量子数和 g 因子，不能混用。</p>');
+  }
+}
 function resetForm(){document.getElementById('ml').value = '1';
       calcTool();}
 calcTool();
@@ -277,7 +279,7 @@ function __spin_magnetic_momentPresets(){
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
-calcTool = function(){ __tb_fn0(); try{ __spin_magnetic_momentExtras(); }catch(e){} };
+calcTool = function(){ __tb_fn0(); try{ if(!window.__qInvalid) __spin_magnetic_momentExtras(); }catch(e){} };
 function __spin_magnetic_momentBoot(){ try{ __spin_magnetic_momentPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __spin_magnetic_momentBoot();
 else document.addEventListener('DOMContentLoaded', __spin_magnetic_momentBoot);
