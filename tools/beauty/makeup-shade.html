@@ -442,18 +442,22 @@ function initColorFamilies(){
 function setSkinTone(tone){
   currentSkinTone=tone;
   document.querySelectorAll('.skin-tone-card').forEach(c=>c.classList.toggle('active',c.dataset.tone===tone));
+  generateRecommendation();
 }
 
 function setOccasion(occ){
   currentOccasion=occ;
   document.querySelectorAll('.occasion-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.occasion===occ));
+  generateRecommendation();
 }
 
 function setFamily(f){
   currentFamily=f;
   document.querySelectorAll('.color-family').forEach(c=>c.classList.toggle('active',c.dataset.family===f));
+  generateRecommendation();
 }
 
+var __lastDisplayed=[],__lastFamily='all',__lastEmpty=false;
 function generateRecommendation(){
   const lipsticks=lipstickData[currentSkinTone][currentOccasion];
   let filtered=lipsticks;
@@ -461,7 +465,6 @@ function generateRecommendation(){
     const keywords={'正红':['正红','复古'],'玫红':['玫红','梅子','树莓'],'橘红':['橘红','番茄','西柚'],'南瓜':['南瓜','枫叶','铁锈','砖红'],'豆沙':['豆沙','玫瑰','干燥玫瑰'],'草莓':['草莓','樱桃','水红'],'浆果':['浆果','姨妈','车厘子','牛血'],'吃土':['吃土','土橘','巧克力','棕'],'奶茶':['奶茶','肉桂','杏']};
     const kws=keywords[currentFamily]||[];
     filtered=lipsticks.filter(l=>kws.some(k=>l.name.includes(k)||l.brand.includes(k)));
-    if(filtered.length===0) filtered=lipsticks;
   }
 
   const skinNames={cool:'冷皮',warm:'暖皮',neutral:'中性皮'};
@@ -470,6 +473,11 @@ function generateRecommendation(){
   let html=`<div class="tip-box tip-info" style="margin-bottom:12px;">
     <strong>你的选择：</strong>${skinNames[currentSkinTone]} · ${occasionNames[currentOccasion]}${currentFamily!=='all'?' · '+currentFamily+'色系':''}
   </div>`;
+  __lastDisplayed=filtered.slice(); __lastFamily=currentFamily; __lastEmpty=filtered.length===0;
+  if(filtered.length===0){
+    html+=`<div class="tip-box tip-warn"><strong>没有匹配「${currentFamily}」色系的口红。</strong><br>当前筛选无结果，已停止推荐；可点击下方按钮查看全部色号。</div><p><button type="button" class="btn primary" onclick="showAllLipsticks()">查看全部色号</button></p>`;
+    document.getElementById('recommendationResult').innerHTML=html;return;
+  }
 
   html+='<div class="lipstick-grid">';
   filtered.forEach(lip=>{
@@ -506,6 +514,7 @@ function generateRecommendation(){
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('recommendationResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('recommendationResult').innerHTML=__h1;
 }
 
+function showAllLipsticks(){ setFamily('all'); }
 function copyLipstick(brand){
   ToolBox.copyText(brand,i18nText('toast.copy_success'));
 }
@@ -513,14 +522,14 @@ function copyLipstick(brand){
 function saveResult(){
   const skinNames={cool:'冷皮',warm:'暖皮',neutral:'中性皮'};
   const occasionNames={daily:'日常通勤',work:'职场办公',date:'约会聚会',party:'派对晚宴',makeup:'浓妆造型'};
-  const lipsticks=lipstickData[currentSkinTone][currentOccasion];
+  if(__lastEmpty||!__lastDisplayed.length){ToolBox.showToast('当前筛选无匹配结果，未保存；请先查看全部或更换色系','warning');return;}
   const record={
     date:new Date().toISOString().split('T')[0],
     time:new Date().toTimeString().slice(0,5),
     skinTone:skinNames[currentSkinTone],
     occasion:occasionNames[currentOccasion],
-    family:currentFamily==='all'?'全部色系':currentFamily,
-    recommendations:lipsticks.slice(0,3).map(l=>l.brand).join('、')
+    family:__lastFamily==='all'?'全部色系':__lastFamily,
+    recommendations:__lastDisplayed.slice(0,3).map(l=>l.brand+'·'+l.name).join('、')
   };
   let history=[];
   try{history=JSON.parse(localStorage.getItem('lipstick_history')||'[]');}catch(e){}

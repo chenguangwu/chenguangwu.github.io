@@ -165,9 +165,9 @@
   <div class="card">
     <h2>📋 你的专属护肤流程</h2>
     <div class="tab-sub">
-      <button class="active" onclick="setTime('morning',this)">☀️ 晨间流程</button>
-      <button onclick="setTime('evening',this)">🌙 晚间流程</button>
-      <button onclick="setTime('weekly',this)">📅 周护理</button>
+      <button class="active" data-time="morning" onclick="setTime('morning',this)">☀️ 晨间流程</button>
+      <button data-time="evening" onclick="setTime('evening',this)">🌙 晚间流程</button>
+      <button data-time="weekly" onclick="setTime('weekly',this)">📅 周护理</button>
     </div>
     <div id="routineResult"></div> <div id="skincare_routineTable"></div> <div id="skincare_routineDiff"></div> <div id="skincare_routineChart"></div> <div id="skincare_routineHist"></div>
   </div>
@@ -773,13 +773,19 @@ function renderRoutine(){
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('routineResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('routineResult').innerHTML=__h0;
 }
 
+function __routineStepCount(arr){return (arr||[]).filter(function(s){return !/^⚠️/.test(s.name);}).length;}
 function saveResult(){
+  const __plan=routines[currentSkinType][currentAge];
   const record={
     date:new Date().toISOString().split('T')[0],
     time:new Date().toTimeString().slice(0,5),
     skinType:skinTypeNames[currentSkinType],
     age:ageNames[currentAge],
-    stepsCount:routines[currentSkinType][currentAge].morning.length+'早/'+routines[currentSkinType][currentAge].evening.length+'晚'
+    skinTypeKey:currentSkinType,
+    ageKey:currentAge,
+    timeKey:currentTime,
+    stepsCount:__routineStepCount(__plan.morning)+'早/'+__routineStepCount(__plan.evening)+'晚/'+__routineStepCount(__plan.weekly)+'周',
+    plan:JSON.parse(JSON.stringify(__plan))
   };
   let history=[];
   try{history=JSON.parse(localStorage.getItem('skincare_history')||'[]');}catch(e){}
@@ -797,11 +803,26 @@ function renderHistory(){
   if(history.length===0){const __h1='<div class="history-empty">暂无历史记录</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h1;return;}
   const __h2=history.map(h=>`<div class="history-item">
     <div class="time">${h.date} ${h.time}</div>
-    <div class="summary">${h.skinType} · ${h.age}</div>
+    <div class="summary">${h.skinType} · ${h.age}${h.timeKey?' · '+(h.timeKey==='morning'?'晨间':h.timeKey==='evening'?'晚间':'周护理'):''}</div>
     <div class="detail">护肤步骤：${h.stepsCount}</div>
+    ${h.plan?'<button type="button" class="btn" onclick="restoreRoutine('+history.indexOf(h)+')">恢复方案</button>':''}
   </div>`).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h2;
 }
 
+function restoreRoutine(idx){
+  var history=[];
+  try{history=JSON.parse(localStorage.getItem('skincare_history')||'[]');}catch(e){}
+  var h=history[idx]; if(!h||!h.plan) return;
+  if(routines[h.skinTypeKey]&&routines[h.skinTypeKey][h.ageKey]){
+    currentSkinType=h.skinTypeKey; currentAge=h.ageKey; currentTime=h.timeKey||currentTime;
+    document.querySelectorAll('.skin-type-card').forEach(function(c){c.classList.toggle('active',c.dataset.type===currentSkinType);});
+    document.querySelectorAll('.tab-sub button').forEach(function(b){b.classList.remove('active');});
+    var tb=document.querySelector('.tab-sub button[data-time="'+currentTime+'"]'); if(tb)tb.classList.add('active');
+    var ag=document.getElementById('ageGroup'); if(ag)ag.value=currentAge;
+    renderRoutine();
+    ToolBox.showToast('已恢复该方案（历史快照）');
+  }
+}
 function clearHistory(){
   if(confirm('确定清空？')){localStorage.removeItem('skincare_history');renderHistory();ToolBox.showToast(i18nText('toast.cleared'));}
 }
@@ -927,13 +948,13 @@ function __skincare_routineExtras(){
 }
 function __skincare_routineExport(){
     if (typeof TBKit === 'undefined') return;
-    var rows=[['肤质','年龄段','时段','步骤','产品','用法','参考用量']];
+    var rows=[['肤质','年龄段','时段','类型','步骤/提示','产品','用法','参考用量']];
     var timeNames={morning:'晨间护肤',evening:'晚间护肤',weekly:'周护理'};
     var plan=routines[currentSkinType][currentAge];
     ['morning','evening','weekly'].forEach(function(t){
         (plan[t]||[]).forEach(function(step){
-            if(/^⚠️/.test(step.name)) return;
-            rows.push([skinTypeNames[currentSkinType],ageNames[currentAge],timeNames[t],step.name,step.product,step.tip||'',step.amount||'']);
+            if(/^⚠️/.test(step.name)){rows.push([skinTypeNames[currentSkinType],ageNames[currentAge],timeNames[t],'提示/禁忌',step.name,step.product,step.tip||'',step.amount||'']);return;}
+            rows.push([skinTypeNames[currentSkinType],ageNames[currentAge],timeNames[t],'步骤',step.name,step.product,step.tip||'',step.amount||'']);
         });
     });
     try { TBKit.util.exportCsv('skincare-routine.csv',rows); } catch(e){}

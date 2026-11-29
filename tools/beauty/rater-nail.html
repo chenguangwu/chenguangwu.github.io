@@ -198,6 +198,13 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+function __achromatic(x){return x.s<3;}
+function colorLabel(c){if(__achromatic(c.h))return c.h.l>85?'亮白/灰白':c.h.l<15?'近黑':'灰色';return hueLabel(c.h.h)+'系';}
+function pairSchemeEx(h1,h2,dh){
+  if(__achromatic(h1)&&__achromatic(h2)) return {name:'无彩色组合',score:82,color:'var(--info)',desc:'黑白灰均无色相，重点在明度层次与材质质感，而不是色相关系',suggest:'用亮面/哑光、金银线或不同深浅制造层次'};
+  if(__achromatic(h1)||__achromatic(h2)) return {name:'有彩+无彩色',score:84,color:'var(--success)',desc:'无彩色作为底色或过渡，不参与色相冲突，整体更稳',suggest:'有彩色作主色，无彩色控制在底色或点缀面积'};
+  return pairScheme(dh);
+}
 function hexToHsl(hex){
   hex=hex.replace('#','');
   var r=parseInt(hex.substr(0,2),16)/255, g=parseInt(hex.substr(2,2),16)/255, b=parseInt(hex.substr(4,2),16)/255;
@@ -254,18 +261,23 @@ function calc(){
   var h1=hexToHsl(c1), h2=hexToHsl(c2);
   var use3=document.getElementById('useC3').checked;
   var dh=hueDiff(h1.h,h2.h);
-  var scheme=pairScheme(dh);
+  var scheme=pairSchemeEx(h1,h2,dh);
   var score=scheme.score, schemeName=scheme.name, desc=scheme.desc, suggest=scheme.suggest, schemeColor=scheme.color;
   var colors=[{hex:c1,h:h1,name:'底色'},{hex:c2,h:h2,name:'主色'}];
   if(use3){
     var h3=hexToHsl(c3);
     colors.push({hex:c3,h:h3,name:'点缀色'});
-    var tri=triadic([h1.h,h2.h,h3.h]);
-    if(tri){schemeName=tri.name;score=tri.score;desc=tri.desc;suggest=tri.suggest;schemeColor=tri.color;}
-    else {
-      var dh13=hueDiff(h1.h,h3.h), dh23=hueDiff(h2.h,h3.h);
-      var extra=Math.min(dh13,dh23);
-      if(extra<30){score+=2;} else if(extra>150){score=Math.max(score,80);schemeName=scheme.name+'（含互补点缀）';}
+    if(__achromatic(h3)){
+      desc='点缀色为无彩色，不引入额外色相冲突；'+desc;
+      if(h3.l>85||h3.l<15) score+=2;
+    } else if(!__achromatic(h1)&&!__achromatic(h2)){
+      var tri=triadic([h1.h,h2.h,h3.h]);
+      if(tri){schemeName=tri.name;score=tri.score;desc=tri.desc;suggest=tri.suggest;schemeColor=tri.color;}
+      else {
+        var dh13=hueDiff(h1.h,h3.h), dh23=hueDiff(h2.h,h3.h);
+        var extra=Math.min(dh13,dh23);
+        if(extra<30){score+=2;} else if(extra>150){score=Math.max(score,80);schemeName=scheme.name+'（含互补点缀）';}
+      }
     }
   }
   var sAvg=colors.reduce(function(a,c){return a+c.h.s;},0)/colors.length;
@@ -276,25 +288,22 @@ function calc(){
   var level=score>=85?'高度和谐':score>=75?'较为和谐':score>=65?'个性搭配':'对比强烈';
   var lc=score>=80?'var(--success)':score>=65?'var(--warning)':'var(--danger)';
 
-  var swatch=colors.map(function(c){return '<div style="flex:1;height:54px;border-radius:12px;background:'+c.hex+';display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;color:#fff;font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.5);">'+c.name+'<br>'+hueLabel(c.h.h)+'系</div>';}).join('');
+  var swatch=colors.map(function(c){return '<div style="flex:1;height:54px;border-radius:12px;background:'+c.hex+';display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;color:#fff;font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.5);">'+c.name+'<br>'+colorLabel(c)+'</div>';}).join('');
+  var dhText=(__achromatic(h1)||__achromatic(h2))?'—':dh.toFixed(0)+'°';
 
   const __g1='<div style="display:flex;gap:8px;margin-bottom:12px;">'+swatch+'</div>'+
     '<div class="stat-grid">'+
       '<div class="stat-card"><div class="val" style="color:'+lc+';">'+score.toFixed(0)+'</div><div class="lbl">和谐度评分 · '+level+'</div></div>'+
       '<div class="stat-card"><div class="val" style="color:'+schemeColor+';">'+schemeName+'</div><div class="lbl">配色方案</div></div>'+
-      '<div class="stat-card"><div class="val" style="color:var(--text-secondary);">'+dh.toFixed(0)+'°</div><div class="lbl">底色-主色相差</div></div>'+
+      '<div class="stat-card"><div class="val" style="color:var(--text-secondary);">'+dhText+'</div><div class="lbl">底色-主色相差</div></div>'+
     '</div>'+
     '<p><strong>配色解读：</strong><span style="color:'+schemeColor+';">'+schemeName+'</span> — '+desc+'</p>'+
     '<p><strong>明度跨度：</strong>'+lSpread.toFixed(0)+'%'+(lSpread<15?'（偏小，层次不足，已扣分）':'（层次适中）')+'</p>'+
     '<p style="margin-top:6px;"><strong>搭配建议：</strong>'+suggest+'</p>';document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){
-  var c1=document.getElementById('c1').value, c2=document.getElementById('c2').value, c3=document.getElementById('c3').value;
-  var h1=hexToHsl(c1), h2=hexToHsl(c2);
-  var use3=document.getElementById('useC3').checked;
-  var dh=hueDiff(h1.h,h2.h); var scheme=pairScheme(dh); var name=scheme.name;
-  if(use3){var h3=hexToHsl(c3);var tri=triadic([h1.h,h2.h,h3.h]);if(tri)name=tri.name;}
-  var txt='美甲色系搭配评分\n底色：'+c1+'  主色：'+c2+(use3?'  点缀：'+c3:'')+'\n配色方案：'+name+'\n建议：'+scheme.suggest;
+  var txt=document.getElementById('res').innerText.trim();
+  if(!txt){ToolBox.showToast('暂无可复制的结果，请先计算','warning');return;}
   ToolBox.copyText(txt, i18nText('msg418'));
 }
 calc();

@@ -217,23 +217,33 @@
 <script>
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function calc(){
+var ids=['cus','price','mat','labor','fixed'];
+for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(!e||String(e.value).trim()===''){document.getElementById('res').innerHTML='<p class="tip-error">请填写客数、客单价、单客耗材、人工与固定费用；若某项确为 0，请明确填 0。</p>';return;}}
 var cus=num("cus"),price=num("price"),mat=num("mat"),labor=num("labor"),fixed=num("fixed");
-if(cus<=0||price<=0){document.getElementById("res").innerHTML='<p>请输入客数与客单价</p>';return;}
+if(cus<0||price<=0||mat<0||labor<0||fixed<0){document.getElementById('res').innerHTML='<p class="tip-error">客数、耗材、人工与固定费用须为非负数，客单价须大于 0。</p>';return;}
 var rev=cus*price, varc=cus*mat, gross=rev-varc, gm=gross/rev*100;
 var fixc=labor+fixed, profit=gross-fixc, nm=profit/rev*100;
 var cm=price-mat;
-var be=cm>0?fixc/cm:0, mos=cus-be, mosRate=cus>0?mos/cus*100:0;
 var rows='<tr><td>耗材（变动）</td><td>'+varc.toFixed(2)+'</td><td>'+(varc/rev*100).toFixed(2)+'%</td></tr>'+
 '<tr><td>人工成本</td><td>'+labor.toFixed(2)+'</td><td>'+(labor/rev*100).toFixed(2)+'%</td></tr>'+
 '<tr><td>房租及固定费用</td><td>'+fixed.toFixed(2)+'</td><td>'+(fixed/rev*100).toFixed(2)+'%</td></tr>';
-var tip=profit>0?'当前客数高于盈亏平衡客数，门店处于盈利区间。':'当前客数低于盈亏平衡客数，门店处于亏损区间，需拓客或压降固定成本。';
+var tip,beText='—',mosText='—',mosRateText='—';
+if(cm>0){
+  var be=fixc/cm, mos=cus-be, mosRate=cus>0?mos/cus*100:0;
+  beText=be.toFixed(2)+' 人'; mosText=mos.toFixed(2)+' 人'; mosRateText=mosRate.toFixed(2)+'%';
+  tip=profit>0?'当前客数高于盈亏平衡客数，门店处于盈利区间。':'当前客数低于盈亏平衡客数，门店处于亏损区间，需拓客或压降固定成本。';
+}else if(cm===0){
+  tip='单客边际贡献为 0：每多服务一位顾客都无法覆盖新增固定成本，增加客数不能达到盈亏平衡；需提高客单价或降低单客耗材。';
+}else{
+  tip='单客边际贡献为负：每多服务一位顾客都会扩大亏损，不能靠拓客达到盈亏平衡；需先调整定价或耗材成本。';
+}
 const __g2='<p>营业收入：<strong>'+rev.toFixed(2)+'</strong> 元（'+cus+' 客 × '+price.toFixed(2)+' 元）</p>'+
 '<p>毛利：<strong>'+gross.toFixed(2)+'</strong> 元（毛利率 '+gm.toFixed(2)+'%）</p>'+
 '<p>固定成本合计：<strong>'+fixc.toFixed(2)+'</strong> 元</p>'+
 '<p>营业利润：<strong style="color:var(--primary);">'+profit.toFixed(2)+'</strong> 元（净利率 '+nm.toFixed(2)+'%）</p>'+
 '<p>单客边际贡献：<strong>'+cm.toFixed(2)+'</strong> 元</p>'+
-'<p>盈亏平衡客数：<strong>'+be.toFixed(2)+'</strong> 人</p>'+
-'<p>安全边际：<strong>'+mos.toFixed(2)+'</strong> 人（'+mosRate.toFixed(2)+'%）</p>'+
+'<p>盈亏平衡客数：<strong>'+beText+'</strong></p>'+
+'<p>安全边际：<strong>'+mosText+(mosRateText!=='—'?'（'+mosRateText+'）':'')+'</strong></p>'+
 '<p style="font-size:13px;color:var(--text-muted);">'+tip+'</p>'+
 '<table><thead><tr><th>成本项目</th><th>金额（元）</th><th>占营收</th></tr></thead><tbody>'+rows+'</tbody></table>';document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }

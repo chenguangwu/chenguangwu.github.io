@@ -144,6 +144,8 @@
   <div class="card">
     <h2>📊 搭配评分</h2>
     <div class="toolbar" style="margin:10px 0;">
+      <button type="button" class="btn primary" onclick="window.__ncSave()">💾 保存当前搭配</button>
+      <button type="button" class="btn" onclick="window.__ncExportCurrent()">⬇️ 导出当前搭配 CSV</button>
       <button type="button" class="btn" onclick="window.__ncExport()">⬇️ 导出美甲色板 CSV</button>
     </div>
     <div id="result"></div>
@@ -519,38 +521,73 @@ document.addEventListener('DOMContentLoaded',function(){
 }
 </script>
 <script>
-var __tbn=function(){
+var __NC_KEY='__nc_pairs';
+function __ncRead(){var a=[];try{a=JSON.parse(localStorage.getItem(__NC_KEY)||'[]');}catch(e){a=[];}return Array.isArray(a)?a:[];}
+function __ncCurrent(){
+  var r=document.getElementById('result');if(!r)return null;
+  var sp=r.querySelector('.score-ring span');var gt=r.querySelector('.grade-tag');
+  var tip=r.querySelector('.tip-box.tip-info');
+  if(!sp)return null;
+  return {v:parseInt(sp.textContent,10),l:gt?gt.textContent.trim():'',advice:tip?tip.textContent.replace(/^💡\s*/,'').trim():'',hex1:color1.hex,hex2:color2.hex,n1:color1.name,n2:color2.name};
+}
+function __ncSave(){
+  var cur=__ncCurrent();if(!cur||!isFinite(cur.v)){ToolBox.showToast('暂无可保存的搭配结果','warning');return;}
+  var hist=__ncRead();
+  var key=cur.hex1+'|'+cur.hex2;
+  hist=hist.filter(function(h){return (h.hex1+'|'+h.hex2)!==key;});
+  cur.t=Date.now();hist.unshift(cur);if(hist.length>30)hist=hist.slice(0,30);
+  try{localStorage.setItem(__NC_KEY,JSON.stringify(hist));}catch(e){}
+  __tbn();ToolBox.showToast('已保存当前搭配（可按颜色组合恢复）');
+}
+function __ncRestore(i){
+  var h=__ncRead()[i];if(!h)return;
+  var a=colors.find(function(c){return c.hex===h.hex1;});
+  var b=colors.find(function(c){return c.hex===h.hex2;});
+  if(!a||!b){ToolBox.showToast('该历史配色不在当前色库中','warning');return;}
+  color1=a;color2=b;
+  document.getElementById('preview1').style.background=a.hex;
+  document.getElementById('preview2').style.background=b.hex;
+  renderSwatches('swatchGrid1',1);renderSwatches('swatchGrid2',2);
+  calc();ToolBox.showToast('已恢复历史配色');
+}
+function __ncRows(list){
+  var en=TBKit.util.isEn();
+  var rows=[[en?'Color A':'颜色A',en?'Hex A':'色值A',en?'Color B':'颜色B',en?'Hex B':'色值B',en?'Score':'评分',en?'Relation':'关系',en?'Advice':'建议',en?'Time':'时间']];
+  list.forEach(function(h){rows.push([h.n1,h.hex1,h.n2,h.hex2,h.v,h.l||'',h.advice||'',new Date(h.t).toLocaleString()]);});
+  return rows;
+}
+function __ncExportCurrent(){
   if(typeof TBKit==='undefined')return;
-  var acc=(function(){var r=document.getElementById('result');if(!r)return NaN;var sp=r.querySelector('.score-ring span');if(!sp)return NaN;var v=parseInt(sp.textContent,10);return isFinite(v)?v:NaN;})();
-  if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
-  var lab=(function(){var r=document.getElementById('result');if(!r)return '';var gt=r.querySelector('.grade-tag');return gt?gt.textContent.trim():'';})();
-  var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
-  var LBL=EN?'Harmony Score':'记录和谐度评分(分)';
-  var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
-          :{hist:'历史记录',sc:'记录值',no:'序号',time:'时间',exp:'导出 CSV',file:'history.csv',col:'备注'};
-  var KEY='__tbn_nail_color';
-  var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
-  if(!Array.isArray(hist))hist=[];
-  var last=hist[hist.length-1];
-  if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
-  if(hist.length>30)hist=hist.slice(-30);
-  try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
-  var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
-  var host=document.getElementById('__tbnExtras');
-  if(!host)return;
-  if(hist.length<2){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'Records appear after 2+ sessions.':'评估 2 次以上后显示成绩趋势图。')+'</p>';return;}
-  host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'（'+LBL+'）</h3><div id="__tbnChart"></div><div id="__tbnTable"></div><div id="__tbnDiff"></div>';
-  var labels=hist.map(function(h,i){return '#'+(i+1);});
-  if(TBKit.chart&&TBKit.chart.line){try{TBKit.chart.line('#__tbnChart',{labels:labels,series:[{name:LBL,data:hist.map(function(h){return h.v;})}]});}catch(e){}}
-  var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.v,h.l||''];});
-  if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbnTable',{head:[T.no,T.time,T.sc,T.col],rows:rows,search:false});}catch(e){}}
-  if(TBKit.util&&TBKit.util.diffBox)TBKit.util.diffBox('#__tbnDiff',[LBL]);
-  var btn=document.createElement('button');
-  btn.type='button';btn.className='btn';btn.textContent=T.exp;
-  btn.onclick=function(){if(TBKit.export&&TBKit.export.csv)TBKit.export.csv(T.file,rows);};
-  host.appendChild(btn);
-};
+  var cur=__ncCurrent();if(!cur){ToolBox.showToast('暂无可导出的搭配','warning');return;}
+  cur.t=Date.now();TBKit.util.exportTableRows?TBKit.util.exportTableRows('nail-current-pair.csv',__ncRows([cur])):TBKit.export.csv('nail-current-pair.csv',__ncRows([cur]));
+}
+function __ncExportHistory(){
+  if(typeof TBKit==='undefined')return;
+  var hist=__ncRead();if(!hist.length){ToolBox.showToast('暂无已保存的历史搭配','warning');return;}
+  if(TBKit.util.exportTableRows)TBKit.util.exportTableRows('nail-color-history.csv',__ncRows(hist));
+  else TBKit.export.csv('nail-color-history.csv',__ncRows(hist));
+}
+function __tbn(){
+  if(typeof TBKit==='undefined')return;
+  var host=document.getElementById('__tbnExtras');if(!host)return;
+  var en=TBKit.util.isEn(),hist=__ncRead();
+  if(!hist.length){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(en?'No saved pair yet. Click "Save current pair" to keep a restorable record.':'暂无已保存的搭配。点击「保存当前搭配」后可保留颜色组合并恢复。')+'</p>';return;}
+  var html='<h3 style="font-size:15px;margin:10px 0">'+(en?'Saved color pairs':'已保存配色')+'（'+hist.length+'）</h3>';
+  html+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;"><span style="font-size:12px;color:var(--text-muted)">'+(en?'Scores over saved records':'已保存记录评分趋势')+'</span></div><div id="__tbnChart"></div>';
+  html+='<div class="history-list">'+hist.map(function(h,i){
+    return '<div class="history-item"><div class="time">#'+(i+1)+' · '+new Date(h.t).toLocaleString()+'</div>'+
+      '<div class="summary"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+h.hex1+';margin-right:4px;"></span>'+h.n1+' '+h.hex1+' + <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+h.hex2+';margin-right:4px;"></span>'+h.n2+' '+h.hex2+'</div>'+
+      '<div class="detail">评分 '+h.v+' · '+(h.l||'—')+'</div>'+
+      '<button type="button" class="btn" onclick="__ncRestore('+i+')">恢复此配色</button></div>';
+  }).join('')+'</div>';
+  html+='<button type="button" class="btn" onclick="__ncExportHistory()">导出历史配色 CSV</button>';
+  host.innerHTML=html;
+  var sub=hist.slice().reverse();
+  if(sub.length>=2&&TBKit.chart&&TBKit.chart.line){try{TBKit.chart.line('#__tbnChart',{labels:sub.map(function(h,i){return '#'+(i+1);}),series:[{name:en?'Score':'评分',data:sub.map(function(h){return h.v;})}]});}catch(e){}}
+}
+window.__ncSave=__ncSave;window.__ncRestore=__ncRestore;window.__ncExportCurrent=__ncExportCurrent;window.__ncExportHistory=__ncExportHistory;
 var __f0=calc;calc=function(){var __r=__f0.apply(null,arguments);__tbn();return __r;};
+__tbn();
 </script>
 </body>
 </html>

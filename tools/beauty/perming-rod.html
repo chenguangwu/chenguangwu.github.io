@@ -250,10 +250,13 @@ const rods=[
    tip:'仅做蓬松和轻微弯度，最自然'}
 ];
 
+var __permingVisible=[],__permingHairLen='medium',__permingSelected=null;
 function filterRods(){
   const curlType=document.getElementById('targetCurl').value;
   const hairLen=document.getElementById('hairLen').value;
   const filtered=curlType==='all'?rods:rods.filter(r=>r.curlType===curlType);
+  __permingVisible=filtered.slice();__permingHairLen=hairLen;
+  if(__permingSelected!=null&&!filtered.some(r=>r.size===__permingSelected)){__permingSelected=null;document.getElementById('detailPanel').innerHTML='';}
   renderRods(filtered,hairLen);
 }
 
@@ -266,7 +269,7 @@ function renderRods(list,hairLen){
   const __h1=list.map(r=>{
     const size=Math.max(20,r.size*2.5);
     const lenText=hairLen==='short'?r.short:hairLen==='medium'?r.medium:r.long;
-    return `<div class="rod-card" onclick="showDetail(${r.size})">
+    return `<div class="rod-card" data-size="${r.size}" onclick="showDetail(${r.size})">
       <div class="rod-visual">
         <div class="rod-circle" style="width:${size}px;height:${size}px;border-color:${r.color};"></div>
         <div class="rod-info">
@@ -277,15 +280,16 @@ function renderRods(list,hairLen){
       <div style="font-size:12px;color:var(--text-secondary);padding-left:${size+24}px;">${lenText}</div>
     </div>`;
   }).join('');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){container.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}container.innerHTML=__h1;
+  if(__permingSelected!=null){var __sel=container.querySelector('.rod-card[data-size="'+__permingSelected+'"]');if(__sel)__sel.classList.add('active');}
 }
 
 function showDetail(size){
   const rod=rods.find(r=>r.size===size);
   if(!rod)return;
+  __permingSelected=size;
   document.querySelectorAll('.rod-card').forEach(c=>c.classList.remove('active'));
-  const cards=document.querySelectorAll('.rod-card');
-  const idx=rods.findIndex(r=>r.size===size);
-  if(cards[idx])cards[idx].classList.add('active');
+  const card=document.querySelector('.rod-card[data-size="'+size+'"]');
+  if(card)card.classList.add('active');
 
   const __h2=`
     <div class="ref-card" style="margin-top:16px;">
@@ -477,15 +481,15 @@ function __perming_rodExtras(){
 function __perming_rodExport(){
     if (typeof TBKit === 'undefined') return;
     try{
-        var box=document.querySelector('#perming_rodTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__perming_rodSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __perming_rodRender(keys,en?'Result':'结果',en);
-        }
+        var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+        var rows=[[en?'Selected':'当前选择',en?'Size':'规格',en?'Diameter':'直径',en?'Curl type':'卷度类型',en?'Effect':'效果',en?'Short hair':'短发适用',en?'Medium hair':'中发适用',en?'Long hair':'长发适用',en?'Tip':'提示']];
+        if(!__permingVisible.length){rows.push([en?'No match':'无匹配','','','','','','','']);}
+        __permingVisible.forEach(function(r){
+            rows.push([r.size===__permingSelected?(en?'Yes':'是'):'',r.name,r.diameter,r.curlName,r.effect,r.short,r.medium,r.long,r.tip]);
+        });
+        if(TBKit.util.exportTableRows)TBKit.util.exportTableRows('perming-rod-detail.csv',rows);
+        else TBKit.export.csv('perming-rod-detail.csv',rows);
     }catch(e){}
-    try { TBKit.util.exportTable('#perming_rodTable','perming-rod.csv'); } catch(e){}
 }
 function __perming_rodPresets(){
     if (typeof TBKit === 'undefined') return;
