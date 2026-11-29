@@ -242,7 +242,7 @@
   <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
   <ul>
     <li>采用关键路径法：最早开始 ES = 紧前工序最早完成；最晚开始 LS 由后向推算；总时差 = LS − ES，时差为 0 即关键工序</li>
-    <li>关键路径（所有时差为 0 的工序连线）决定项目总工期，任何关键工序延误都会拖延竣工</li>
+    <li>所有时差为 0 的工序共同构成关键工序集合；并行关键工序之间没有箭头依赖，不能简单按录入顺序串成一条线。关键工序延误都会拖延竣工</li>
     <li>标准模板为常规家装工序参考工期，实际应结合工程量与班组人数调整</li>
     <li>所有数据保存在浏览器本地，不会上传服务器</li>
   </ul>
@@ -361,19 +361,25 @@ var TEMPLATE=[
 ];
 var state={projName:'家装工程',startDate:'',phases:[]};
 var computed=null;
+var stateError='';
+var __uidSeq=0;
 
-function uid(){return 'P'+Date.now().toString(36).slice(-4)+Math.floor(Math.random()*9);}
+function uid(){return 'P'+Date.now().toString(36)+'_'+(++__uidSeq).toString(36)+Math.random().toString(36).slice(2,5);}
+function parseLocalDate(str){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(str||'');return m?new Date(+m[1],+m[2]-1,+m[3]):new Date();}
 
 function todayStr(){var d=new Date();var p=function(n){return n<10?'0'+n:n;};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
 
 function loadTemplate(){
   if(state.phases.length && !confirm('载入模板将覆盖当前工序，是否继续？'))return;
-  state.phases=TEMPLATE.map(function(t){return {id:uid(),name:t.name,dur:t.dur,pred:t.pred,status:'未开始',notes:''};});
+  var tmp=TEMPLATE.map(function(t){return {id:uid(),name:t.name,dur:t.dur,pred:'',status:'未开始',notes:''};});
+  var nameToId={};tmp.forEach(function(t){nameToId[t.name]=t.id;});
+  tmp.forEach(function(t,i){t.pred=TEMPLATE[i].pred?nameToId[TEMPLATE[i].pred]||'':'';});
+  state.phases=tmp;
   if(!state.startDate)state.startDate=todayStr();
   document.getElementById('startDate').value=state.startDate;
   document.getElementById('projName').value=state.projName;
   compute();render();persist();
-  ToolBox.showToast(i18nText());
+  ToolBox.showToast('已载入家装模板');
 }
 
 function addPhase(){
@@ -398,43 +404,41 @@ function setPhase(id,key,val){
   compute();render();persist();
 }
 
-// CPM computation
+// CPM computation：拓扑排序 + 缺失前序/循环依赖校验
 function compute(){
   var ps=state.phases;
   var byId={};ps.forEach(function(p){byId[p.id]=p;});
-  // forward pass (topological by repeated relaxation)
-  var es={},ef={};
-  ps.forEach(function(p){es[p.id]=0;});
-  // iterate until stable
-  for(var iter=0;iter<ps.length+2;iter++){
-    var changed=false;
-    ps.forEach(function(p){
-      var start=0;
-      if(p.pred&&byId[p.pred]){ start=ef[p.pred]||0; }
-      if(start!==es[p.id]){ es[p.id]=start; changed=true; }
-      ef[p.id]=start+(+p.dur||0);
-    });
-    if(!changed)break;
+  var missing=[];
+  ps.forEach(function(p){if(p.pred&&!byId[p.pred])missing.push(p.name||p.id);});
+  var succ={},indeg={},order=[];
+  ps.forEach(function(p){succ[p.id]=[];indeg[p.id]=0;});
+  ps.forEach(function(p){if(p.pred&&byId[p.pred]){succ[p.pred].push(p.id);indeg[p.id]++;}});
+  ps.forEach(function(p){if(indeg[p.id]===0)order.push(p.id);});
+  var queue=order.slice();
+  while(queue.length){
+    var id=queue.shift();
+    succ[id].forEach(function(s){indeg[s]--;if(indeg[s]===0){order.push(s);queue.push(s);}});
   }
-  var projectEnd=0;
-  ps.forEach(function(p){if(ef[p.id]>projectEnd)projectEnd=ef[p.id];});
-  // successors
-  var succ={};ps.forEach(function(p){succ[p.id]=[];});
-  ps.forEach(function(p){if(p.pred&&byId[p.pred])succ[p.pred].push(p.id);});
-  // backward pass
+  if(order.length!==ps.length){
+    var cyc=ps.filter(function(p){return order.indexOf(p.id)<0;}).map(function(p){return p.name||p.id;});
+    stateError='存在循环依赖：'+cyc.join('、')+'，无法生成可执行排程。请修改前序关系。';
+    computed=[];return computed;
+  }
+  if(missing.length){stateError='前序工序不存在：'+missing.join('、')+'。请重新选择前序或清除该引用。';computed=[];return computed;}
+  stateError='';
+  var es={},ef={};
+  order.forEach(function(id){
+    var p=byId[id];
+    var start=p.pred?ef[p.pred]||0:0;
+    es[id]=start;ef[id]=start+(+p.dur||0);
+  });
+  var projectEnd=0;ps.forEach(function(p){if(ef[p.id]>projectEnd)projectEnd=ef[p.id];});
   var ls={},lf={};
-  ps.forEach(function(p){lf[p.id]=projectEnd;});
-  for(iter=0;iter<ps.length+2;iter++){
-    var ch=false;
-    ps.forEach(function(p){
-      var fin=projectEnd;
-      if(succ[p.id].length){
-        fin=Math.min.apply(null,succ[p.id].map(function(s){return ls[s];}));
-      }
-      if(fin!==lf[p.id]){lf[p.id]=fin;ch=true;}
-      ls[p.id]=fin-(+p.dur||0);
-    });
-    if(!ch)break;
+  for(var i=order.length-1;i>=0;i--){
+    var id=order[i],p=byId[id];
+    var fin=projectEnd;
+    if(succ[id].length)fin=Math.min.apply(null,succ[id].map(function(sid){return ls[sid];}));
+    lf[id]=fin;ls[id]=fin-(+p.dur||0);
   }
   computed=ps.map(function(p){
     var f=ls[p.id]-es[p.id];
@@ -465,6 +469,13 @@ function render(){
   });
   const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h0;
 
+  if(stateError){
+    document.getElementById('statGrid').innerHTML='<div class="tip-box tip-error">⚠ '+ToolBox.escHtml(stateError)+'</div>';
+    document.getElementById('critTip').innerHTML='';
+    document.getElementById('gantt').innerHTML='<div class="empty-state">排程不可用：请先修正依赖关系</div>';
+    return;
+  }
+
   // stats
   var crit=computed.filter(function(c){return c.critical&&c.dur>0;});
   var projectEnd=Math.max.apply(null,computed.map(function(c){return c.ef;}).concat([0]));
@@ -473,7 +484,8 @@ function render(){
     stat('总工期',projectEnd+' 天')+
     stat('关键工序',crit.length+' 项')+
     stat('已完成',done+' / '+state.phases.length);if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('statGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('statGrid').innerHTML=__h1;
-  const __h2=projectEnd?('<div class="tip-box tip-warn">关键路径：'+crit.map(function(c){return ToolBox.escHtml(c.name);}).join(' → ')+'，工期 '+projectEnd+' 天。</div>'):'';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('critTip').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('critTip').innerHTML=__h2;
+  var critSorted=crit.slice().sort(function(a,b){return a.es-b.es;});
+  const __h2=projectEnd?('<div class="tip-box tip-warn">关键工序（时差为 0，按最早开始排序，不代表唯一路径或串行顺序）：'+critSorted.map(function(c){return ToolBox.escHtml(c.name);}).join('、')+'；总工期 '+projectEnd+' 天。并行关键工序之间没有箭头依赖，实际先后由资源与依赖关系决定。</div>'):'';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('critTip').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('critTip').innerHTML=__h2;
   renderGantt(projectEnd);
 }
 
@@ -482,7 +494,7 @@ function stat(v,l){return '<div class="stat-card"><div class="val">'+v+'</div><d
 function renderGantt(projectEnd){
   var box=document.getElementById('gantt');
   if(!state.phases.length||!projectEnd){const __h3='<div class="empty-state">暂无工序，请添加或载入模板</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h3;return;}
-  var start=state.startDate?new Date(state.startDate):new Date();
+  var start=state.startDate?parseLocalDate(state.startDate):new Date();
   var tickStep=Math.max(1,Math.ceil(projectEnd/8));
   // axis
   var ax='<div class="axis-row"><div class="axis-spacer"></div><div class="axis-track">';
@@ -507,10 +519,10 @@ function renderGantt(projectEnd){
   const __h4=ax+rows;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h4;
 }
 
-function addDays(date,n){var d=new Date(date);d.setDate(d.getDate()+n);return d;}
+function addDays(date,n){return new Date(date.getFullYear(),date.getMonth(),date.getDate()+n);}
 
 function exportPlan(){
-  var start=state.startDate?new Date(state.startDate):new Date();
+  var start=state.startDate?parseLocalDate(state.startDate):new Date();
   var projectEnd=Math.max.apply(null,computed.map(function(c){return c.ef;}).concat([0]));
   var lines=['施工工期排程表 - '+state.projName,'开工日期：'+(state.startDate||'未设置'),'项目工期：'+projectEnd+' 天','生成时间：'+new Date().toLocaleString(),''];
   lines.push('序号\t工序\t工期(天)\t紧前\t最早开始\t最早完成\t最晚开始\t最晚完成\t时差\t关键\t状态');
@@ -519,13 +531,15 @@ function exportPlan(){
       c.es+'\t'+c.ef+'\t'+c.ls+'\t'+c.lf+'\t'+c.float+'\t'+(c.critical?'是':'否')+'\t'+c.status);
   });
   lines.push('');
-  lines.push('关键路径：'+computed.filter(function(c){return c.critical&&c.dur>0;}).map(function(c){return c.name;}).join(' → '));
+  lines.push('关键工序（时差为0，按最早开始排序，不代表唯一路径）：'+computed.filter(function(c){return c.critical&&c.dur>0;}).sort(function(a,b){return a.es-b.es;}).map(function(c){return c.name;}).join('、'));
   ToolBox.downloadText('施工工期排程表.txt',lines.join('\n'));
 }
 function phaseName(id){var p=state.phases.find(function(x){return x.id===id;});return p?p.name:'';}
 
 function persist(){try{localStorage.setItem(STORE_KEY,JSON.stringify(state));}catch(e){}}
-function load(){try{state=JSON.parse(localStorage.getItem(STORE_KEY))||state;if(!state.phases)state.phases=[];}catch(e){}}
+function load(){try{state=JSON.parse(localStorage.getItem(STORE_KEY))||state;if(!state.phases)state.phases=[];
+  var seen={};state.phases.forEach(function(p){if(!p.id||seen[p.id]){p.id=uid();}seen[p.id]=1;if(p.pred===p.id)p.pred='';});
+}catch(e){}}
 
 document.addEventListener('DOMContentLoaded',function(){
   load();

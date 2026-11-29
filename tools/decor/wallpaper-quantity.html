@@ -283,24 +283,29 @@ function calc(){
   var perimeter = num('perimeter');
   var height = num('height');
   var deduct = num('deduct');
-  var rollWidth = num('rollWidth') || 0.53;
-  var rollLen = num('rollLen') || 10;
+  var rwRaw=document.getElementById('rollWidth').value.trim(), rlRaw=document.getElementById('rollLen').value.trim();
+  var rollWidth = rwRaw===''?NaN:Number(rwRaw);
+  var rollLen = rlRaw===''?NaN:Number(rlRaw);
   var pattern = num('pattern');
   var waste = num('waste');
+  var deduct = num('deduct');
 
-  if(perimeter <= 0 || height <= 0 || rollWidth <= 0 || rollLen <= 0){
-    document.getElementById('bigResult').innerHTML='<div class="lbl">请输入有效的墙面与壁纸尺寸</div>';
+  if(perimeter <= 0 || height <= 0 || !isFinite(rollWidth) || rollWidth <= 0 || !isFinite(rollLen) || rollLen <= 0){
+    document.getElementById('bigResult').innerHTML='<div class="lbl">请输入有效的周长、墙高与卷材规格（卷宽/卷长必须填写且 >0）</div>';
     document.getElementById('detail').innerHTML='';
     document.getElementById('tips').innerHTML='';
     return;
   }
 
-  // 墙面面积（含门窗扣减）
+  if(!isFinite(deduct) || deduct < 0){document.getElementById('bigResult').innerHTML='<div class="lbl">门窗扣减面积须为不小于 0 的数值</div>';document.getElementById('detail').innerHTML='';document.getElementById('tips').innerHTML='';return;}
+  if(!isFinite(pattern) || pattern < 0){document.getElementById('bigResult').innerHTML='<div class="lbl">对花损耗须为不小于 0 的数值</div>';document.getElementById('detail').innerHTML='';document.getElementById('tips').innerHTML='';return;}
+  if(!isFinite(waste) || waste < 0 || waste > 50){document.getElementById('bigResult').innerHTML='<div class="lbl">损耗率须在 0–50% 之间</div>';document.getElementById('detail').innerHTML='';document.getElementById('tips').innerHTML='';return;}
+
+  // 墙面面积（仅用于面积复核，门窗扣减不直接减少完整幅数）
   var wallArea = Math.max(0, perimeter * height - deduct);
 
-  // 贴壁纸幅数（按周长，扣减门窗后等效长度）
-  var effLen = Math.max(0, perimeter - deduct / Math.max(height, 0.1));
-  var strips = Math.ceil(effLen / rollWidth);
+  // 贴壁纸幅数：按完整周长保守估算。门窗上方/下方通常仍需贴，不能凭面积直接省掉整幅。
+  var strips = Math.ceil(perimeter / rollWidth);
   strips = Math.max(strips, 1);
 
   // 每幅用量：墙高 + 对花花距（对花损耗）
@@ -328,7 +333,8 @@ function calc(){
   const __g4='<div class="num">' + finalRolls + ' 卷</div>' +
     '<div class="lbl">建议购买量（含对花与损耗）</div>';document.getElementById('bigResult').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
-  const __g5='<p><strong>墙面面积</strong>：' + wallArea.toFixed(2) + ' ㎡</p>' +
+  const __g5='<p><strong>墙面净面积（含门窗扣减，仅作复核）</strong>：' + wallArea.toFixed(2) + ' ㎡</p>' +
+    '<p><strong>幅数口径</strong>：按完整周长 '+perimeter+' m 计算，未直接扣减门窗；门窗上下方通常仍需贴，面积扣减只用于面积复核。</p>' +
     '<p><strong>贴壁纸幅数</strong>：' + strips + ' 幅</p>' +
     '<p><strong>每幅用料</strong>：' + stripLen.toFixed(2) + ' m' + (pattern > 0 ? '（含对花 ' + pattern + 'm）' : '') + '</p>' +
     '<p><strong>每卷可裁</strong>：' + stripsPerRoll + ' 幅</p>' +
@@ -337,6 +343,7 @@ function calc(){
     '<p><strong>按面积复核</strong>：' + areaRolls + ' 卷</p>';document.getElementById('detail').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 
   const __g6='<p>💡 <strong>选购建议</strong></p>' +
+    '<p>• 本页按完整周长保守估幅，门窗面积仅作复核；若门窗位置确实能省整幅，请现场排幅后再下调</p>' +
     '<p>• 同批同花色一次购齐，避免色差</p>' +
     '<p>• 建议多备 ' + Math.max(1, Math.ceil(finalRolls*0.1)) + ' 卷用于后期修补</p>' +
     '<p>• 对花壁纸花距越大损耗越高</p>' +

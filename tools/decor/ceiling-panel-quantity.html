@@ -303,7 +303,9 @@ function calcTool(){const L=num('L'), W=num('W'), pl=num('pl')/1000, pw=num('pw'
    if(!isFinite(loss)||loss<0||loss>0.3){ToolBox.setResult('result','<p class="tip-error">'+(en?'Waste rate must be 0–30%.':'损耗率需在 0–30% 之间。')+'</p>');return;}
    const area=L*W;
    const one=pl*pw;
-   const base=Math.ceil(area/one);
+   const areaBase=Math.ceil(area/one);
+   const cols=Math.ceil(L/pl), rows=Math.ceil(W/pw);
+   const base=cols*rows; // 按整板网格排布，边角裁切不能跨行复用
    const total=Math.ceil(base*(1+loss));
    const extra=total-base;
    const perim=2*(L+W);
@@ -317,14 +319,15 @@ function calcTool(){const L=num('L'), W=num('W'), pl=num('pl')/1000, pw=num('pw'
    let html=dataGrid([
      [area.toFixed(2)+' m²',en?'Ceiling area':'吊顶面积'],
      [one.toFixed(4)+' m²',en?'Panel area':'单板面积'],
-     [base+(en?' pcs':' 块'),en?'Net quantity (no waste)':'净用量（无损耗）'],
+     [base+(en?' pcs':' 块'),en?'Layout net quantity (grid)':'按整板排布净用量'],
+     [areaBase+(en?' pcs':' 块'),en?'Area lower bound':'面积法理论下限'],
      [total+(en?' pcs':' 块'),en?'Quantity to buy (with waste)':'含损耗购买量'],
      [extra+(en?' pcs':' 块'),en?'Waste allowance':'损耗余量'],
      [mainMeters.toFixed(1)+' m / '+(en?'about ':'约 ')+mainBeam+(en?' bars (3m)':' 根(3m)'),en?'Main runners (1.2m spacing)':'主龙骨（1.2m 间距）'],
      [subMeters.toFixed(1)+' m / '+(en?'about ':'约 ')+subBeam+(en?' bars (3m)':' 根(3m)'),en?'Cross tees (0.6m spacing)':'副龙骨（0.6m 间距）'],
      [edgeMeters.toFixed(2)+' m / '+(en?'about ':'约 ')+edgeBar+(en?' bars (3m)':' 根(3m)'),en?'Edge trim':'边角线']
    ]);
-   html += '<p style="font-size:13px;color:var(--text-muted);margin-top:8px;">'+(en?'Estimated for '+pl*1000+'×'+pw*1000+'mm panels with '+Math.round(loss*100)+'% waste. Actual layout and supplier calculation may differ; raise the waste rate when many edge cuts are needed.':'按 '+pl*1000+'×'+pw*1000+'mm 板材、损耗率 '+Math.round(loss*100)+'% 估算。实际请以现场排板与商家计算为准，边角裁切较多时损耗率应上调。')+'</p>';
+   html += '<p style="font-size:13px;color:var(--text-muted);margin-top:8px;">'+(en?'Estimated for '+pl*1000+'×'+pw*1000+'mm panels with '+Math.round(loss*100)+'% waste. Actual layout and supplier calculation may differ; raise the waste rate when many edge cuts are needed.':'按 '+pl*1000+'×'+pw*1000+'mm 板材整板网格排布（沿长 '+cols+' 列、沿宽 '+rows+' 排）估算，损耗率 '+Math.round(loss*100)+'%。面积法只给理论下限（本页 '+areaBase+' 块），边角裁切余料通常不能跨行复用，采购以整板排布+损耗为准；实际仍以现场排板与商家计算为准。')+'</p>';
 
    // 常用板材规格参考表
    html += '<div style="margin-top:12px;font-size:13px;"><b>'+(en?'Common ceiling panel sizes':'常用吊顶板材规格参考')+'</b></div>'+
@@ -354,7 +357,9 @@ function __ceiling_panel_quantityExtras(){
     if(L<=0||W<=0||pl<=0||pw<=0||loss<0||loss>0.3) return;
     var area=L*W;
     var one=pl*pw;
-    var base=Math.ceil(area/one);
+    var areaBase=Math.ceil(area/one);
+    var cols=Math.ceil(L/pl), rows=Math.ceil(W/pw);
+    var base=cols*rows;
     var total=Math.ceil(base*(1+loss));
     var extra=total-base;
     var perim=2*(L+W);
@@ -367,8 +372,9 @@ function __ceiling_panel_quantityExtras(){
         rows: [
             ['吊顶面积', area.toFixed(2)+' m²'],
             ['单板面积', one.toFixed(4)+' m²'],
-            ['净用量（无损耗）', base+' 块'],
+            ['按整板排布净用量', base+' 块'],
             ['含损耗购买量', total+' 块'],
+            ['面积法理论下限', areaBase+' 块'],
             ['损耗余量', extra+' 块'],
             ['主龙骨（1.2m 间距）', mainMeters.toFixed(1)+' m / 约 '+mainBeam+' 根(3m)'],
             ['副龙骨（0.6m 间距）', subMeters.toFixed(1)+' m / 约 '+subBeam+' 根(3m)'],

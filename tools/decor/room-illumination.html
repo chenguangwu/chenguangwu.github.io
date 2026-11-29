@@ -209,6 +209,10 @@
         <input type="number" id="wattPer" value="12" min="1" step="1" oninput="calc()" placeholder="如 12">
       </div>
       <div>
+        <label for="lumenPer">单灯实际光通量 (lm，可选)</label>
+        <input type="number" id="lumenPer" value="" min="1" step="10" oninput="calc()" placeholder="留空按功率×光效估算">
+      </div>
+      <div>
         <label for="util">利用系数（0.4-0.8）</label>
         <input type="number" id="util" value="0.6" min="0.1" max="1" step="0.05" oninput="calc()" placeholder="如 0.6（0.1–1）">
       </div>
@@ -352,9 +356,11 @@ function calc(){
   var wattPer = num('wattPer');
   var util = parseFloat(document.getElementById('util').value);
   var maint = parseFloat(document.getElementById('maint').value);
+  var lumenRaw=document.getElementById('lumenPer').value.trim();
+  var lumenPer=lumenRaw===''?wattPer*efficacy:Number(lumenRaw);
   var en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
 
-  if(area <= 0 || lux <= 0 || efficacy <= 0 || wattPer <= 0 || !isFinite(util) || !isFinite(maint) || util < 0.1 || util > 1 || maint < 0.1 || maint > 1){
+  if(area <= 0 || lux <= 0 || efficacy <= 0 || wattPer <= 0 || !isFinite(lumenPer) || lumenPer <= 0 || !isFinite(util) || !isFinite(maint) || util < 0.1 || util > 1 || maint < 0.1 || maint > 1){
     document.getElementById('bigResult').innerHTML='<div class="lbl">'+(en?'Enter valid parameters':'请输入有效参数')+'</div>';
     document.getElementById('fixtures').innerHTML='';
     document.getElementById('detail').innerHTML='';
@@ -365,10 +371,10 @@ function calc(){
   var totalLumen = area * lux / (util * maint);
   // 所需总功率
   var totalWatt = totalLumen / efficacy;
-  // 灯具数量
-  var count = Math.ceil(totalWatt / wattPer);
+  // 灯具数量：优先按用户输入的单灯光通量，无输入时按功率×光效
+  var count = Math.ceil(totalLumen / lumenPer);
   var actualWatt = count * wattPer;
-  var actualLumen = actualWatt * efficacy;
+  var actualLumen = count * lumenPer;
   var actualLux = actualLumen * util * maint / area;
   // 单位面积功率
   var wattPerSqm = actualWatt / area;
@@ -379,25 +385,25 @@ function calc(){
   const __g5='<div class="fix-card"><div class="v">' + Math.round(totalLumen) + '</div><div class="l">'+(en?'Lumens required (lm)':'所需光通量(lm)')+'</div></div>' +
     '<div class="fix-card"><div class="v">' + Math.round(totalWatt) + ' W</div><div class="l">'+(en?'Total power required':'所需总功率')+'</div></div>' +
     '<div class="fix-card"><div class="v">' + actualWatt + ' W</div><div class="l">'+(en?'Total power installed':'实际总功率')+'</div></div>' +
-    '<div class="fix-card"><div class="v">' + Math.round(actualLux) + '</div><div class="l">'+(en?'Actual illuminance (lux)':'实际照度(lux)')+'</div></div>' +
+    '<div class="fix-card"><div class="v">' + Math.round(actualLux) + '</div><div class="l">'+(en?'Estimated average illuminance (lux)':'估算平均照度(lux)')+'</div></div>' +
     '<div class="fix-card"><div class="v">' + wattPerSqm.toFixed(1) + '</div><div class="l">'+(en?'Power density (W/m²)':'功率密度(W/㎡)')+'</div></div>';document.getElementById('fixtures').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 
-  var grade = actualLux >= lux ? (en?'Meets target':'达标') : (en?'Slightly low':'略低');
+  var grade = actualLux >= lux ? (en?'Estimated to meet target':'估算达到目标') : (en?'Estimated below target':'估算低于目标');
   var gradeClass = actualLux >= lux ? 'grade-excellent' : 'grade-pass';
 
   const __g6=(en?
-    '<p>Target illuminance: <strong>' + lux + ' lux</strong>　Actual: <strong>' + Math.round(actualLux) + ' lux</strong>' +
+    '<p>Target illuminance: <strong>' + lux + ' lux</strong>　Estimated: <strong>' + Math.round(actualLux) + ' lux</strong>' +
     '　<span class="grade-tag ' + gradeClass + '">' + grade + '</span></p>' +
     '<p>Formula: area ' + area + ' m² × ' + lux + ' lux ÷ (utilization factor ' + util + ' × maintenance factor ' + maint + ')</p>' +
     '<p>Lumens per fixture: ' + Math.round(wattPer * efficacy) + ' lm; ' + count + ' fixtures total ' + Math.round(actualLumen) + ' lm</p>' +
-    '<p>💡 Power density ' + wattPerSqm.toFixed(1) + ' W/m²' + (wattPerSqm <= 6 ? ', within energy-saving guidance' : ', consider higher-efficacy LEDs to cut energy use') + '</p>'
+    '<p>💡 Power density reference ' + wattPerSqm.toFixed(1) + ' W/m²' + (wattPerSqm <= 6 ? ', low enough as an efficiency reference' : ', consider higher-efficacy LEDs to cut energy use') + '; this is not an energy-code compliance conclusion.</p>'
     :
-    '<p>目标照度：<strong>' + lux + ' lux</strong>　实际照度：<strong>' + Math.round(actualLux) + ' lux</strong>' +
+    '<p>目标照度：<strong>' + lux + ' lux</strong>　估算平均照度：<strong>' + Math.round(actualLux) + ' lux</strong>' +
     '　<span class="grade-tag ' + gradeClass + '">' + grade + '</span></p>' +
     '<p>计算依据：面积 ' + area + '㎡ × 照度 ' + lux + 'lux ÷ (利用系数 ' + util + ' × 维护系数 ' + maint + ')</p>' +
     '<p>单灯光通量：' + Math.round(wattPer * efficacy) + ' lm，' + count + ' 盏合计 ' + Math.round(actualLumen) + ' lm</p>' +
-    '<p>💡 功率密度 ' + wattPerSqm.toFixed(1) + ' W/㎡' + (wattPerSqm <= 6 ? '，符合节能要求' : '，建议选用更高光效 LED 降低能耗') + '</p>');
-  document.getElementById('detail').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+    '<p>💡 功率密度参考 ' + wattPerSqm.toFixed(1) + ' W/㎡' + (wattPerSqm <= 6 ? '，数值较低可作节能参考' : '，建议选用更高光效 LED 降低能耗') + '；该值不构成节能验收合规结论。</p>');
+  document.getElementById('detail').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'))+'<div class="tip-box tip-info" style="margin-top:8px;">估算基于额定功率/输入光通量、利用系数与维护系数，未测量现场照度、灯具配光、墙面反射与遮挡；结果用于布灯数量试算，规范合规需现场实测与照明设计核验。</div>';
 }
 
 function copyResult(){

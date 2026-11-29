@@ -240,35 +240,45 @@ var limits=[
 ];
 function calc(){
   var __ids=['hcho','tvoc','benzene','ammonia','radon'];
-  if(__ids.every(function(id){var __el=document.getElementById(id);return !__el||String(__el.value).trim()==='';})){var __rb=document.getElementById('res');if(__rb)__rb.innerHTML='<div class="info-box" style="color:var(--warning);">请先填写各污染物实测浓度，再点击「检测判定」。</div>';return;}
-  var allPass=true;
+  if(__ids.every(function(id){var __el=document.getElementById(id);return !__el||String(__el.value).trim()==='';})){var __rb=document.getElementById('res');if(__rb)__rb.innerHTML='<div class="info-box" style="color:var(--warning);">请先填写至少一项污染物实测浓度，再点击「检测判定」。</div>';return;}
   var html='<p style="font-weight:600;margin-bottom:10px;">室内空气质量检测结果（GB/T 18883-2022）</p>';
   html+='<table style="width:100%;border-collapse:collapse;font-size:13px;">';
   html+='<tr style="border-bottom:2px solid var(--border);"><th style="text-align:left;padding:6px;">污染物</th><th style="text-align:right;padding:6px;">实测值</th><th style="text-align:right;padding:6px;">限值</th><th style="text-align:center;padding:6px;">判定</th></tr>';
+  var measured=[],missing=[],invalid=[];
   limits.forEach(function(item){
-    var val=+document.getElementById(item.id).value||0;
-    var pass=val<=item.limit;
-    if(!pass)allPass=false;
-    var pct=(val/item.limit*100).toFixed(0);
+    var raw=document.getElementById(item.id).value.trim();
+    var val=raw===''?null:Number(raw);
+    var pass=null,pct='—';
+    if(raw===''){missing.push(item);}
+    else if(!isFinite(val)||val<0){invalid.push(item);}
+    else{measured.push({item:item,val:val,pass:val<=item.limit});pass=val<=item.limit;pct=(val/item.limit*100).toFixed(0);}
     html+='<tr style="border-bottom:1px solid var(--border);">';
     html+='<td style="padding:6px;">'+item.name+'</td>';
-    html+='<td style="text-align:right;padding:6px;">'+val+' '+item.unit+'</td>';
+    html+='<td style="text-align:right;padding:6px;">'+(raw===''?'未检测':(!isFinite(val)||val<0?raw+'（无效）':val+' '+item.unit))+'</td>';
     html+='<td style="text-align:right;padding:6px;color:var(--text-muted);">≤'+item.limit+'</td>';
-    html+='<td style="text-align:center;padding:6px;">'+(pass?'<span style="color:var(--success);">✓ 达标</span>':'<span style="color:var(--danger);">✗ 超标</span>')+' ('+pct+'%)</td>';
+    html+='<td style="text-align:center;padding:6px;">'+(raw===''?'<span style="color:var(--text-muted);">— 未检测</span>':(!isFinite(val)||val<0?'<span style="color:var(--danger);">× 数值无效</span>':(pass?'<span style="color:var(--success);">✓ 未超限</span>':'<span style="color:var(--danger);">✗ 超限</span>')+' ('+pct+'%)'))+'</td>';
     html+='</tr>';
   });
   html+='</table>';
-  html+='<p style="margin-top:12px;">综合判定：<strong style="font-size:20px;color:'+(allPass?'var(--success)':'var(--danger)')+';">'+(allPass?'室内空气质量达标':'室内空气质量不达标')+'</strong></p>';
-  if(!allPass){
+  var over=measured.filter(function(x){return !x.pass;});
+  var allMeasured=measured.length===limits.length;
+  var summaryColor=invalid.length?'var(--danger)':(over.length?'var(--danger)':(allMeasured?'var(--success)':'var(--warning)'));
+  var summary;
+  if(invalid.length){summary='存在无效浓度（负值或非数值）：'+invalid.map(function(x){return x.name;}).join('、')+'，请修正后再判定，本页不输出达标结论。';}
+  else if(!measured.length){summary='尚无有效实测值，无法判定。';}
+  else if(allMeasured){summary=over.length?('所填 5 项中有 '+over.length+' 项超限'):'所填 5 项均未超过对应限值（限值判定不等同于采样条件合规）';}
+  else{summary='已检测的 '+measured.length+' 项中 '+(over.length?over.length+' 项超限':'均未超限')+'；'+missing.length+' 项未检测，不能据此判定整体室内空气质量达标。';}
+  html+='<p style="margin-top:12px;">综合判定：<strong style="font-size:18px;color:'+summaryColor+';">'+summary+'</strong></p>';
+  if(over.length){
     var advice=[];
-    if(+document.getElementById('hcho').value>0.10)advice.push('甲醛超标：加强通风，使用活性炭或光触媒治理，严重时需更换装饰材料');
-    if(+document.getElementById('tvoc').value>0.60)advice.push('TVOC超标：保持通风至少3-6个月，避免使用含挥发性有机物的清洁剂');
-    if(+document.getElementById('benzene').value>0.11)advice.push('苯超标：排查油漆、胶水等来源，必要时更换材料');
-    if(+document.getElementById('ammonia').value>0.20)advice.push('氨超标：检查混凝土防冻剂和阻燃剂来源');
-    if(+document.getElementById('radon').value>300)advice.push('氡超标：检查地基和建材，加强地下室通风密封');
-    html+='<div class="tip-box tip-error" style="margin-top:8px;"><strong>整改建议：</strong><br>'+advice.join('<br>')+'</div>';
+    over.forEach(function(x){
+      advice.push(x.item.name+'超限（实测 '+x.val+' '+x.item.unit+' > 限值 '+x.item.limit+'）：排查对应污染源，加强通风并复测；严重时请专业治理。');
+    });
+    html+='<div class="tip-box tip-error" style="margin-top:8px;"><strong>整改建议（按同一限值触发）：</strong><br>'+advice.join('<br>')+'</div>';
+  }else if(allMeasured){
+    html+='<div class="tip-box tip-success" style="margin-top:8px;">五项均未超过 GB/T 18883-2022 限值；结果仅反映本次所填数据，采样点位、封闭时间与仪器校准仍需符合标准要求。</div>';
   }else{
-    html+='<div class="tip-box tip-success" style="margin-top:8px;">所有检测项目均符合GB/T 18883-2022标准限值要求，室内空气质量合格。</div>';
+    html+='<div class="tip-box tip-warn" style="margin-top:8px;">仅对已检测项目给出限值判断；未检测项目（'+missing.map(function(x){return x.name;}).join('、')+'）不能按 0 或“达标”处理。</div>';
   }
   const __g1=html;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
