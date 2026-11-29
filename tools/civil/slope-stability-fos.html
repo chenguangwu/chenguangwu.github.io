@@ -241,22 +241,24 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const g=num('gamma'), z=num('z'), al=num('alpha')*Math.PI/180, c=num('c'), phi=num('phi')*Math.PI/180;
-            if(g<=0||z<=0||al<=0){ToolBox.setResult('result','<p class="tip-error">请输入有效的边坡参数。</p>');return;}
-            const ca=Math.cos(al), sa=Math.sin(al);
-            const numF = c + g*z*ca*ca*Math.tan(phi);
-            const denF = g*z*sa*ca;
-            const Fs = denF>0 ? numF/denF : 999;
-            const ok = Fs>=1.3;
-            const html = dataGrid([
-                [Fs.toFixed(2),'安全系数 F_s'],
-                [(Fs*denF).toFixed(1),'抗滑力 (kN/m²)'],
-                [denF.toFixed(1),'滑动力 (kN/m²)']
-            ]) + (ok?'<p style="color:var(--ok,#16a34a);margin-top:10px;">✅ F_s ≥ 1.3（二级边坡一般工况参考阈值），满足；一级/地震工况须按 GB 50330-2013 表 5.3.1 提高</p>'
-                    :'<p class="tip-error">⚠️ F_s < 1.3（二级边坡一般工况参考阈值），欠稳定，需放缓坡度或加固。</p>');
-            const __g0=html;ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('gamma').value = '19';
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){window.__sfReady=false;ToolBox.setResult('result','<p class="tip-error">⚠ '+msg+'</p>');}
+  var vals=['gamma','z','alpha','c','phi'],v={};
+  for(var i=0;i<vals.length;i++){var x=raw(vals[i]);if(x===''||!isFinite(+x)){bad('请填写全部边坡参数的有效数值');return;}v[vals[i]]=+x;}
+  if(v.gamma<=0||v.z<=0){bad('重度与计算深度须大于 0');return;}
+  if(v.alpha<=0||v.alpha>=90){bad('坡角须在 0°–90° 之间（不含 0° 与 90°）');return;}
+  if(v.c<0){bad('黏聚力不能为负');return;}
+  if(v.phi<0||v.phi>45){bad('内摩擦角须在 0–45° 之间');return;}
+  var al=v.alpha*Math.PI/180,phi=v.phi*Math.PI/180,ca=Math.cos(al),sa=Math.sin(al);
+  var numF=v.c+v.gamma*v.z*ca*ca*Math.tan(phi),denF=v.gamma*v.z*sa*ca;
+  if(denF<=0){window.__sfReady=false;ToolBox.setResult('result','<p class="tip-error">⚠ 滑动力分母非正，安全系数不可计算；请检查坡角与参数，不能用 999 代替。</p>');return;}
+  window.__sfReady=true;
+  var Fs=numF/denF,ok=Fs>=1.3;
+  var html=dataGrid([[Fs.toFixed(2),'安全系数 F_s'],[numF.toFixed(1),'抗滑项 (kN/m²)'],[denF.toFixed(1),'滑动项 (kN/m²)']]);
+  html+=ok?'<p style="color:var(--ok,#16a34a);margin-top:10px;">F_s ≥ 1.30（二级边坡一般工况的参考阈值）；是否满足须按 GB 50330-2013 及实际工况确定。</p>':'<p class="tip-error">F_s &lt; 1.30（参考阈值），按本简化模型偏不稳定；需放缓坡度或加固，并由专业人员复核。</p>';
+  html+='<p style="font-size:12px;color:var(--text-muted)">无限边坡简化模型，未计地下水、渗流、地震和分层；不能覆盖圆弧/折线等实际滑动模式。</p>';
+  ToolBox.setResult('result',html);
+}function resetForm(){document.getElementById('gamma').value = '19';
       document.getElementById('z').value = '3';
       document.getElementById('alpha').value = '30';
       document.getElementById('c').value = '10';
@@ -302,7 +304,7 @@ function __slope_stability_fosPresets(){
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
-calcTool = function(){ __tb_fn0(); try{ __slope_stability_fosExtras(); }catch(e){} };
+calcTool = function(){ __tb_fn0(); try{ if(window.__sfReady) __slope_stability_fosExtras(); }catch(e){} };
 function __slope_stability_fosBoot(){ try{ __slope_stability_fosPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __slope_stability_fosBoot();
 else document.addEventListener('DOMContentLoaded', __slope_stability_fosBoot);

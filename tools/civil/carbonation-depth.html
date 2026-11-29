@@ -147,7 +147,11 @@
       </div>
       <div>
         <label for="t">使用年限 t (年)</label>
-        <input type="number" id="t" value="30" step="1" min="1" placeholder="如 30">
+        <input type="number" id="t" value="30" step="1" min="0" placeholder="如 30">
+      </div>
+      <div>
+        <label for="cover">保护层厚度（mm）</label>
+        <input type="number" id="cover" value="25" step="1" min="1" placeholder="如 25">
       </div>
     </div>
 
@@ -293,15 +297,20 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const K=num('K'), t=num('t');
-            if(K<=0||t<=0){ToolBox.setResult('result','<p class="tip-error">请输入有效参数。</p>');return;}
-            const x=K*Math.sqrt(t);
-            const __g1=dataGrid([
-                [x.toFixed(1),'碳化深度 x (mm)'],
-                [(x/10).toFixed(2),'碳化深度 (cm)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('K').value = '2.0';
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){window.__cdReady=false;ToolBox.setResult('result','<p class="tip-error">⚠ '+msg+'</p>');}
+  var rk=raw('K'),rt=raw('t'),rc=raw('cover');
+  if([rk,rt,rc].some(function(x){return x===''||!isFinite(+x);})){bad('请填写碳化系数、使用年限和保护层厚度的有效数值');return;}
+  var K=+rk,t=+rt,cover=+rc;
+  if(K<=0){bad('碳化系数须大于 0');return;}
+  if(t<0){bad('使用年限不能为负；0 年合法');return;}
+  if(cover<=0){bad('保护层厚度须大于 0');return;}
+  window.__cdReady=true;
+  var x=K*Math.sqrt(t),ratio=cover>0?x/cover*100:0;
+  var html=dataGrid([[x.toFixed(2),'碳化深度 x=K√t (mm)'],[(x/10).toFixed(3),'碳化深度 (cm)'],[cover.toFixed(0),'保护层厚度 (mm)'],[ratio.toFixed(1),'碳化深度/保护层 (%)']]);
+  html+=(x>=cover)?'<div class="tip-box tip-warn">预测碳化深度已达到或超过保护层厚度，钢筋锈蚀风险需重点核查；应以实测碳化深度和现场检测为准。</div>':'<p style="font-size:12px;color:var(--text-muted)">平方根模型 x=K√t，0 年对应 0 深度；K 受环境、材料与养护影响，须用实测数据校核，耐久性结论由专业人员判定。</p>';
+  ToolBox.setResult('result',html);
+}function resetForm(){document.getElementById('K').value = '2.0';
       document.getElementById('t').value = '30';
       calcTool();}
 calcTool();

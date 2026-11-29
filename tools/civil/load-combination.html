@@ -159,6 +159,14 @@
         <label for="gQ">可变荷载分项系数 γ_Q</label>
         <input type="number" id="gQ" value="1.5" step="0.05" min="1" placeholder="如 1.5">
       </div>
+      <div>
+        <label for="Sq2">第二可变荷载效应 S_Q2k（可留空）</label>
+        <input type="number" id="Sq2" value="20" step="1" placeholder="可留空">
+      </div>
+      <div>
+        <label for="psi">组合系数 ψ</label>
+        <input type="number" id="psi" value="0.9" step="0.05" min="0" max="1" placeholder="如 0.9">
+      </div>
     </div>
 
     <div id="load_combinationPresets"></div>
@@ -238,18 +246,21 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function missingFields(fields){var m=[];for(var i=0;i<fields.length;i++){var e=document.getElementById(fields[i][0]);if(e&&String(e.value).trim()==='')m.push(fields[i][1]);}return m;}
 function calcTool(){
-            var miss=missingFields([['Sg','永久荷载效应 S_Gk'],['Sq','可变荷载效应 S_Qk'],['gG','永久荷载分项系数 γ_G'],['gQ','可变荷载分项系数 γ_Q']]);
-            if(miss.length){ToolBox.setResult('result','<p class="tip-error">请填写：'+miss.join('、')+'。</p>');return;}
-            const Sg=num('Sg'), Sq=num('Sq'), gG=num('gG'), gQ=num('gQ');
-            if(Sg<0||Sq<0||!(gG>0)||!(gQ>0)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 永久/可变荷载标准值不能为负，分项系数必须大于 0。</p>');return;}
-            const S=gG*Sg+gQ*Sq;
-            const __g1=dataGrid([
-                [(gG*Sg).toFixed(1),'γ_G·S_Gk'],
-                [(gQ*Sq).toFixed(1),'γ_Q·S_Qk'],
-                [S.toFixed(1),'组合效应 S (kN·m)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('Sg').value = '50';
+  function val(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){window.__lcReady=false;ToolBox.setResult('result','<p class="tip-error">⚠ '+msg+'</p>');}
+  var rawG=val('Sg'),rawQ1=val('Sq'),rawQ2=val('Sq2'),rawGG=val('gG'),rawGQ=val('gQ'),rawPsi=val('psi');
+  if([rawG,rawQ1,rawGG,rawGQ].some(function(x){return x===''||!isFinite(+x);})){bad('请填写永久荷载效应、可变荷载效应和分项系数');return;}
+  var Sg=+rawG,Sq1=+rawQ1,Sq2=rawQ2===''?0:+rawQ2,psi=rawPsi===''?0.9:+rawPsi,gG=+rawGG,gQ=+rawGQ;
+  if(!isFinite(Sq2)||!isFinite(psi)){bad('第二可变荷载与组合系数须为有效数值');return;}
+  if(gG<=0||gQ<=0){bad('分项系数须大于 0');return;}
+  if(psi<0||psi>1){bad('可变荷载组合系数 ψ 应在 0~1 之间');return;}
+  window.__lcReady=true;
+  var base=gG*Sg,c1=base+gQ*Sq1+gQ*psi*Sq2,c2=base+gQ*Sq2+gQ*psi*Sq1;
+  var list=[c1,c2],max=Math.max.apply(null,list),min=Math.min.apply(null,list);
+  var html=dataGrid([[(gG*Sg).toFixed(1),'γ_G·S_Gk'], [c1.toFixed(1),'组合1：Sq1 主导 + ψ·Sq2'], [c2.toFixed(1),'组合2：Sq2 主导 + ψ·Sq1'], [max.toFixed(1),'包络最大值'], [min.toFixed(1),'包络最小值']]);
+  html+='<p style="font-size:12px;color:var(--text-muted)">效应按统一方向取正负号；第二可变荷载留空时只计算基本组合。系数默认值仅为示例，适用规范、组合规则与系数须由专业人员按设计情形核验。</p>';
+  ToolBox.setResult('result',html);
+}function resetForm(){document.getElementById('Sg').value = '50';
       document.getElementById('Sq').value = '30';
       document.getElementById('gG').value = '1.3';
       document.getElementById('gQ').value = '1.5';
@@ -290,7 +301,7 @@ function __load_combinationPresets(){
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
-calcTool = function(){ __tb_fn0(); try{ __load_combinationExtras(); }catch(e){} };
+calcTool = function(){ __tb_fn0(); try{ if(window.__lcReady) __load_combinationExtras(); }catch(e){} };
 function __load_combinationBoot(){ try{ __load_combinationPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __load_combinationBoot();
 else document.addEventListener('DOMContentLoaded', __load_combinationBoot);

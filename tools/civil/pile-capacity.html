@@ -243,20 +243,15 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const d=parseFloat(document.getElementById('d').value), L=parseFloat(document.getElementById('L').value), qs=parseFloat(document.getElementById('qs').value), qp=parseFloat(document.getElementById('qp').value), K=parseFloat(document.getElementById('K').value);
-            if(!isFinite(d)||!isFinite(L)||!isFinite(qs)||!isFinite(qp)||!isFinite(K)||d<=0||L<=0||qs<0||qp<0||K<1){ToolBox.setResult('result','<p class="tip-error">请输入有效的桩参数：d、L &gt; 0，q_s、q_p ≥ 0，K ≥ 1。</p>');return;}
-            const Ap = Math.PI*d*d/4;       // m²
-            const u = Math.PI*d;            // m
-            const Ra = (qp*Ap + u*qs*L)/K;  // kN
-            const html = dataGrid([
-                [Ap.toFixed(3),'桩端面积 A_p (m²)'],
-                [(u*qs*L).toFixed(0),'总侧阻 (kN)'],
-                [(qp*Ap).toFixed(0),'端阻 (kN)'],
-                [Ra.toFixed(0),'单桩承载力特征值 R_a (kN)']
-            ]);
-            const __g0=html;ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('d').value = '0.6';
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){window.__pcReady=false;ToolBox.setResult('result','<p class="tip-error">⚠ '+msg+'</p>');}
+  var ids=['d','L','qs','qp','K'],v={};
+  for(var i=0;i<ids.length;i++){var x=raw(ids[i]);if(x===''||!isFinite(+x)){bad('请填写桩径、桩长、侧阻、端阻和安全系数的有效数值');return;}v[ids[i]]=+x;}
+  if(v.d<=0||v.L<=0||v.qs<0||v.qp<0||v.K<=1){bad('d、L 须大于 0；q_s、q_p 不能为负；安全系数 K 须大于 1');return;}
+  window.__pcReady=true;
+  var Ap=Math.PI*v.d*v.d/4,u=Math.PI*v.d,side=u*v.qs*v.L,tip=v.qp*Ap,Ra=(tip+side)/v.K;
+  ToolBox.setResult('result',dataGrid([[Ap.toFixed(3),'桩端面积 A_p (m²)'],[side.toFixed(0),'总侧阻（平均 q_s 乘全长） (kN)'],[tip.toFixed(0),'端阻 (kN)'],[Ra.toFixed(0),'容许承载力 (q_p·A_p+u·q_s·L)/K (kN)']])+'<p style="font-size:12px;color:var(--text-muted)">按单一平均侧阻乘全长估算；输入 q_s、q_p 应为你采用的极限侧阻/端阻口径，K 为对应安全系数。未按土层分层，结果不等同于规范定义的承载力特征值，须按勘察报告和现行桩基规范复核。</p>');
+}function resetForm(){document.getElementById('d').value = '0.6';
       document.getElementById('L').value = '15';
       document.getElementById('qs').value = '40';
       document.getElementById('qp').value = '2000';
@@ -302,7 +297,7 @@ function __pile_capacityPresets(){
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
-calcTool = function(){ __tb_fn0(); try{ __pile_capacityExtras(); }catch(e){} };
+calcTool = function(){ __tb_fn0(); try{ if(window.__pcReady) __pile_capacityExtras(); }catch(e){} };
 function __pile_capacityBoot(){ try{ __pile_capacityPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __pile_capacityBoot();
 else document.addEventListener('DOMContentLoaded', __pile_capacityBoot);

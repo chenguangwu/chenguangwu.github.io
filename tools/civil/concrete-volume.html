@@ -159,6 +159,14 @@
         <label for="rho">混凝土容重 (kg/m³)</label>
         <input type="number" id="rho" value="2400" step="50" min="1000" placeholder="如 2400">
       </div>
+      <div>
+        <label for="n">构件数量</label>
+        <input type="number" id="n" value="1" step="1" min="1" placeholder="如 1">
+      </div>
+      <div>
+        <label for="ded">扣减体积（m³）</label>
+        <input type="number" id="ded" value="0" step="0.01" min="0" placeholder="如 0.2">
+      </div>
     </div>
 
     <div id="concrete_volumePresets"></div>
@@ -239,19 +247,17 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function missingFields(fields){var m=[];for(var i=0;i<fields.length;i++){var e=document.getElementById(fields[i][0]);if(e&&String(e.value).trim()==='')m.push(fields[i][1]);}return m;}
 function calcTool(){
-            var miss=missingFields([['a','长度 a'],['b','宽度 b'],['c','高度/厚度 c'],['rho','混凝土容重 ρ']]);
-            if(miss.length){ToolBox.setResult('result','<p class="tip-error">请填写：'+miss.join('、')+'。</p>');return;}
-            const a=num('a'), b=num('b'), c=num('c'), rho=num('rho');
-            if(a<0||b<0||c<0||rho<=0){ToolBox.setResult('result','<p class="tip-error">请输入有效的构件尺寸。</p>');return;}
-            const V=a*b*c;
-            const html = dataGrid([
-                [V.toFixed(3),'混凝土体积 (m³)'],
-                [(V*rho/1000).toFixed(2),'重量 (t)'],
-                [(V*rho).toFixed(0),'重量 (kg)']
-            ]);
-            const __g0=html;ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('a').value = '4';
+  var miss=missingFields([['a','长度 a'],['b','宽度 b'],['c','高度/厚度 c'],['rho','混凝土容重 ρ']]);
+  if(miss.length){ToolBox.setResult('result','<p class="tip-error">请填写：'+miss.join('、')+'。</p>');return;}
+  var a=num('a'),b=num('b'),c=num('c'),rho=num('rho'),n=num('n'),ded=num('ded');
+  if(a<=0||b<=0||c<=0||rho<=0){ToolBox.setResult('result','<p class="tip-error">构件尺寸与容重须为正数。</p>');return;}
+  if(!/^\d+$/.test(String(document.getElementById('n').value).trim())||n<1){ToolBox.setResult('result','<p class="tip-error">构件数量须为大于等于 1 的整数。</p>');return;}
+  if(ded<0){ToolBox.setResult('result','<p class="tip-error">扣减体积不能为负。</p>');return;}
+  var gross=a*b*c*n;
+  if(ded>=gross){ToolBox.setResult('result','<p class="tip-error">扣减体积须小于毛体积 '+gross.toFixed(3)+' m³。</p>');return;}
+  var V=gross-ded;
+  ToolBox.setResult('result',dataGrid([[gross.toFixed(3),'毛体积（含 '+n+' 件） (m³)'],[ded.toFixed(3),'扣减体积 (m³)'],[V.toFixed(3),'净混凝土体积 (m³)'],[(V*rho/1000).toFixed(2),'净重量 (t)'],[(V*rho).toFixed(0),'净重量 (kg)']])+'<p style="font-size:12px;color:var(--text-muted)">按单一长方体乘数量并扣减桩头/预埋件等体积；异形构件请按实际几何另行计算。容重与损耗须按配合比和施工条件核验。</p>');
+}function resetForm(){document.getElementById('a').value = '4';
       document.getElementById('b').value = '0.4';
       document.getElementById('c').value = '0.5';
       document.getElementById('rho').value = '2400';
@@ -264,6 +270,7 @@ function __concrete_volumeExtras(){
     if (typeof TBKit === 'undefined') return;
     var a=num('a'), b=num('b'), c=num('c'), rho=num('rho');
     var V=a*b*c;
+  window.__cvReady=true;
     if (!isFinite(__concrete_volumeNum('a')) || !isFinite(__concrete_volumeNum('b')) || !isFinite(__concrete_volumeNum('c')) || !isFinite(__concrete_volumeNum('rho'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#concrete_volumeTable',{
@@ -292,7 +299,7 @@ function __concrete_volumePresets(){
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
-calcTool = function(){ __tb_fn0(); try{ __concrete_volumeExtras(); }catch(e){} };
+calcTool = function(){ __tb_fn0(); try{ if(window.__cvReady) __concrete_volumeExtras(); }catch(e){} };
 function __concrete_volumeBoot(){ try{ __concrete_volumePresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __concrete_volumeBoot();
 else document.addEventListener('DOMContentLoaded', __concrete_volumeBoot);

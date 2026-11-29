@@ -263,59 +263,31 @@
 </div>
 <script>
 function calcMix() {
-  const fcuk = parseFloat(document.getElementById('fcuk').value) || 0;
-  const sigma = parseFloat(document.getElementById('sigma').value) || 0;
-  const wc = parseFloat(document.getElementById('wc').value) || 0;
-  const mw = parseFloat(document.getElementById('mw').value) || 0;
-  const beta = parseFloat(document.getElementById('beta').value) || 0;
-  const rhoC = parseFloat(document.getElementById('rhoC').value) || 0;
-  const rhoS = parseFloat(document.getElementById('rhoS').value) || 0;
-  const rhoG = parseFloat(document.getElementById('rhoG').value) || 0;
-  const air = parseFloat(document.getElementById('air').value) || 0;
-
-  if (fcuk <= 0 || wc <= 0 || mw <= 0 || rhoC <= 0 || rhoS <= 0 || rhoG <= 0) {
-    ToolBox.setResult('result', '<p class="tip-error">请输入有效的材料参数。</p>');
-    return;
-  }
-
-  const fcu0 = fcuk + 1.645 * sigma;
-  const mc = mw / wc;
-  const betaFrac = beta / 100;
-  const airFrac = air / 100;
-
-  // 绝对体积法：V_total = 1000 L
-  // mc/rhoC + mw/1000 + ms/rhoS + mg/rhoG + air = 1000
-  // ms/(ms+mg) = betaFrac
-  const V_left = 1000 * (1 - airFrac) - mc / rhoC * 1000 - mw;
-  // V_left = ms/rhoS*1000 + mg/rhoG*1000
-  // ms = betaFrac/(1-betaFrac) * mg
-  // solve for mg
-  const mg = V_left / (betaFrac / (1 - betaFrac) / rhoS * 1000 + 1 / rhoG * 1000);
-  const ms = betaFrac / (1 - betaFrac) * mg;
-
-  const totalMass = mc + mw + ms + mg;
-  const ratioC = mc / mc;
-  const ratioS = ms / mc;
-  const ratioG = mg / mc;
-  const ratioW = mw / mc;
-
-  const html = `
-    <div class="data-grid">
-      <div class="data-card"><div class="num">${fcu0.toFixed(1)}</div><div class="label">配制强度（MPa）</div></div>
-      <div class="data-card"><div class="num">${mc.toFixed(1)}</div><div class="label">水泥 m<sub>c</sub>（kg/m³）</div></div>
-      <div class="data-card"><div class="num">${mw.toFixed(1)}</div><div class="label">水 m<sub>w</sub>（kg/m³）</div></div>
-      <div class="data-card"><div class="num">${ms.toFixed(1)}</div><div class="label">砂 m<sub>s</sub>（kg/m³）</div></div>
-      <div class="data-card"><div class="num">${mg.toFixed(1)}</div><div class="label">石 m<sub>g</sub>（kg/m³）</div></div>
-      <div class="data-card"><div class="num">${totalMass.toFixed(1)}</div><div class="label">总质量（kg/m³）</div></div>
-    </div>
-    <p style="margin-top:12px;font-size:14px;">
-      质量配合比（水泥:砂:石:水）=<strong>1 : ${ratioS.toFixed(2)} : ${ratioG.toFixed(2)} : ${ratioW.toFixed(2)}</strong>
-    </p>
-  `;
-  const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-}
-
-function resetForm() {
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){var t=document.getElementById('calc_1Table');if(t)t.innerHTML='';var c=document.getElementById('calc_1Chart');if(c)c.innerHTML='';var d=document.getElementById('calc_1Diff');if(d)d.innerHTML='';ToolBox.setResult('result','<p class="tip-error">⚠ '+msg+'</p>');}
+  var ids=['fcuk','sigma','wc','mw','beta','rhoC','rhoS','rhoG','air'],v={},miss=[];
+  ids.forEach(function(k){var x=raw(k);if(x===''||!isFinite(+x))miss.push(k);else v[k]=+x;});
+  if(miss.length){bad('请填写全部材料参数的有效数值（空值不等于 0）');return;}
+  if(v.fcuk<=0||v.wc<=0||v.mw<=0||v.rhoC<=0||v.rhoS<=0||v.rhoG<=0){bad('强度、水灰比、用水量和密度须为正数');return;}
+  if(v.sigma<0){bad('强度标准差不能为负');return;}
+  if(v.beta<=0||v.beta>=100){bad('砂率须在 0%~100% 之间（不含 0% 与 100%）');return;}
+  if(v.air<0||v.air>=100){bad('含气量须在 0%~100% 之间');return;}
+  var fcu0=v.fcuk+1.645*v.sigma,mc=v.mw/v.wc,betaF=v.beta/100,airF=v.air/100;
+  var Vleft=1000*(1-airF)-mc/v.rhoC*1000-v.mw;
+  if(Vleft<=0){bad('浆体与含气体积已占满 1000 L，剩余骨料体积≤0；请降低用水量/水泥用量或调整密度');return;}
+  var mg=Vleft/(betaF/(1-betaF)/v.rhoS*1000+1/v.rhoG*1000),ms=betaF/(1-betaF)*mg;
+  if(!isFinite(mg)||!isFinite(ms)||mg<=0||ms<=0){bad('计算得到非正骨料质量，请检查砂率、密度与浆体体积');return;}
+  var total=mc+v.mw+ms+mg;
+  ToolBox.setResult('result','<div class="data-grid">'+
+    '<div class="data-card"><div class="num">'+fcu0.toFixed(1)+'</div><div class="label">配制强度（MPa，仅按标准差估算）</div></div>'+
+    '<div class="data-card"><div class="num">'+mc.toFixed(1)+'</div><div class="label">水泥 m_c（kg/m³）</div></div>'+
+    '<div class="data-card"><div class="num">'+v.mw.toFixed(1)+'</div><div class="label">水 m_w（kg/m³）</div></div>'+
+    '<div class="data-card"><div class="num">'+ms.toFixed(1)+'</div><div class="label">砂 m_s（kg/m³）</div></div>'+
+    '<div class="data-card"><div class="num">'+mg.toFixed(1)+'</div><div class="label">石 m_g（kg/m³）</div></div>'+
+    '<div class="data-card"><div class="num">'+total.toFixed(1)+'</div><div class="label">总质量（kg/m³）</div></div></div>'+
+    '<p style="margin-top:12px;font-size:14px;">质量配合比（水泥:砂:石:水）=<strong>1 : '+(ms/mc).toFixed(2)+' : '+(mg/mc).toFixed(2)+' : '+(v.mw/mc).toFixed(2)+'</strong></p>'+
+    '<p style="font-size:12px;color:var(--text-muted)">绝对体积法按 1000 L 计；本页只计算给定水灰比下的初步材料用量，未验证强度、耐久性、工作性及外加剂，须经试配和专业人员复核。</p>');
+}function resetForm() {
   document.getElementById('fcuk').value = 30;
   document.getElementById('sigma').value = 5.0;
   document.getElementById('wc').value = 0.50;

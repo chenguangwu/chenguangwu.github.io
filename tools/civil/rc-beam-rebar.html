@@ -303,36 +303,22 @@ function rcBeamSls(b,h,h0){
   return {rhoTe:rhoTe,dEq:dEq,Mcr:Mcr,cracked:cracked,sigma:cracked?sigma:null,psi:psi,wmax:wmax,ok:cracked?wmax<=0.3:true};
 }
 function calcTool(){
-            const M=num('M')*1e6, b=num('b'), h=num('h'), fc=num('fc'), fy=num('fy'), as_=num('as');
-            const a1=1.0; const h0=h-as_;
-            if(M<=0||b<=0||h0<=0||fc<=0||fy<=0){ToolBox.setResult('result','<p class="tip-error">请输入有效的截面与内力参数。</p>');return;}
-            const alphaS = M/(a1*fc*b*h0*h0);
-            const xiB = 0.8/(1+fy/(2e5*0.0033)); // GB 50010-2010 式 6.2.7：ξ_b = β1/[1+f_y/(E_s·ε_cu)]
-            const asMax = xiB*(1-0.5*xiB);
-            if(alphaS>asMax){ToolBox.setResult('result','<p class="tip-error">α_s 超限（限值 '+asMax.toFixed(3)+'，GB 50010-2010 式 6.2.7/6.2.10），需增大截面或改为双筋截面。</p>');return;}
-            const xi = 1-Math.sqrt(1-2*alphaS);
-            const As = xi*a1*fc*b*h0/fy;
-            const rows = [
-                [alphaS.toFixed(4),'α_s'],
-                [xi.toFixed(4),'相对受压区高度 ξ'],
-                [As.toFixed(0),'受拉钢筋面积 A_s (mm²)'],
-                [(As/(b*h0)*100).toFixed(2),'配筋率 ρ (%)']
-            ];
-            const sls=rcBeamSls(b,h,h0);
-            if(sls){
-                rows.push([(sls.Mcr/1e6).toFixed(2),'未开裂弯矩 M_cr (kN·m)']);
-                rows.push([sls.cracked?'已开裂（M_k > M_cr）':'未开裂（M_k ≤ M_cr）','开裂判定']);
-                rows.push([sls.cracked?sls.sigma.toFixed(1):'不适用（未开裂）','钢筋应力 σ_s (MPa)']);
-                rows.push([sls.cracked?sls.psi.toFixed(3):'不适用（未开裂）','裂缝间应变不均匀系数 ψ']);
-                rows.push([sls.rhoTe.toFixed(4),'有效配筋率 ρ_te']);
-                rows.push([sls.dEq.toFixed(1),'等效直径 d_eq (mm)']);
-                rows.push([sls.cracked?sls.wmax.toFixed(3):'0.000（未开裂）','最大裂缝宽度 w_max (mm)']);
-                rows.push([sls.cracked?(sls.ok?'满足':'不满足'):'满足（未开裂）','裂缝控制（三级 0.3mm）']);
-            }
-            const html = dataGrid(rows);
-            const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('M').value = '150';
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){window.__rbReady=false;ToolBox.setResult('result','<p class="tip-error">⚠ '+msg+'</p>');}
+  var ids=['M','b','h','fc','fy','as'],v={};
+  for(var i=0;i<ids.length;i++){var x=raw(ids[i]);if(x===''||!isFinite(+x)){bad('请填写弯矩、截面尺寸、材料强度和合力点距离');return;}v[ids[i]]=+x;}
+  if(v.M<=0||v.b<=0||v.h<=0||v.fc<=0||v.fy<=0){bad('弯矩、截面尺寸和材料强度须为正数');return;}
+  if(v.as<=0||v.as>=v.h){bad('保护层至钢筋合力点距离 a_s 须大于 0 且小于梁高 h');return;}
+  window.__rbReady=true;
+  var h0=v.h-v.as,M=v.M*1e6,aS=M/(v.fc*v.b*h0*h0),xiB=0.8/(1+v.fy/(2e5*0.0033)),asMax=xiB*(1-0.5*xiB);
+  if(aS>asMax){ToolBox.setResult('result','<p class="tip-error">α_s 超限（限值 '+asMax.toFixed(3)+'），需增大截面或改为双筋截面。</p>');return;}
+  var xi=1-Math.sqrt(1-2*aS),As=xi*v.fc*v.b*h0/v.fy,AsMin=0.002*v.b*v.h,rho=As/(v.b*h0)*100;
+  var rows=[[aS.toFixed(4),'α_s'],[xi.toFixed(4),'相对受压区高度 ξ'],[As.toFixed(0),'理论受拉钢筋面积 A_s (mm²)'],[AsMin.toFixed(0),'0.2% 参考最小配筋 (mm²)'],[rho.toFixed(2),'配筋率 ρ (%)']];
+  var html=dataGrid(rows);
+  if(As<AsMin)html+='<div class="tip-box tip-warn">理论面积低于 0.2% 参考最小配筋率，须按构造与规范最小配筋控制，不能直接采用理论面积。</div>';
+  else html+='<p style="font-size:12px;color:var(--text-muted)">0.2% 为参考值；选筋直径/根数、裂缝、挠度和抗震构造须按 GB 50010 及设计条件复核。</p>';
+  ToolBox.setResult('result',html);
+}function resetForm(){document.getElementById('M').value = '150';
       document.getElementById('b').value = '250';
       document.getElementById('h').value = '500';
       document.getElementById('fc').value = '14.3';

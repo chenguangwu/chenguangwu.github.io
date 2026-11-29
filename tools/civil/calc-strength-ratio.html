@@ -164,6 +164,7 @@
       </div>
       <div><label for="water">用水量（kg/m³）</label><input type="number" id="water" value="195" min="0" step="any" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="用水量" placeholder="如 195"></div>
       <div><label for="sp">砂率（%）</label><input type="number" id="sp" value="34" min="0" max="100" step="any" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="砂率" placeholder="如 34（0–100）"></div>
+      <div><label for="limit">水灰比限值</label><input type="number" id="limit" value="0.6" min="0.2" max="1" step="0.01" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="水灰比限值" placeholder="如 0.6"></div>
     </div>
     <div class="toolbar">
       <button class="btn primary" type="button" onclick="calc();saveHistory()">🏗️ 计算</button>
@@ -210,45 +211,36 @@
 function fmt(n,d){d=d==null?1:d;return n.toLocaleString('zh-CN',{maximumFractionDigits:d,minimumFractionDigits:d});}
 function getV(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function calc(){
-  var fk=parseFloat(document.getElementById('grade').value);
-  var cg=parseFloat(document.getElementById('cement').value);
-  var agg=document.getElementById('agg').value;
-  var water=getV('water'),sp=getV('sp')/100;
-  var res=document.getElementById('res');
-  if(water<=0){res.innerHTML='<p style="color:var(--danger);">用水量必须大于0</p>';return;}
-  // coefficients
-  var A=agg==='crushed'?0.53:0.49;
-  var B=agg==='crushed'?0.20:0.13;
-  // standard deviation
-  var sigma=fk<=15?4:(fk<=35?5:6);
-  var fcu0=fk+1.645*sigma; // 配制强度
-  var fce=cg*1.13; // 水泥实际强度
-  var wc=A*fce/(fcu0+A*B*fce); // water-cement ratio
-  var cement=water/wc; // 水泥用量
-  // total mass 2400
-  var totalAgg=2400-water-cement;
-  var sand=totalAgg*sp;
-  var stone=totalAgg*(1-sp);
-  // mass ratio
-  var rC=Math.round(cement),rW=Math.round(water),rS=Math.round(sand),rG=Math.round(stone);
-  var rgcd=function(x,y){x=Math.round(x);y=Math.round(y);while(y){var t=x%y;x=y;y=t;}return x||1;};
-  var gcdAll=rgcd(rgcd(rW,rC),rgcd(rS,rG));
-  if(gcdAll>0){rC/=gcdAll;rW/=gcdAll;rS/=gcdAll;rG/=gcdAll;}
-  const __g2='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+fmt(wc,3)+'</div><div class="label">水灰比 W/C</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(fcu0,1)+'</div><div class="label">配制强度（MPa）</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(cement,0)+'</div><div class="label">水泥（kg/m³）</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(water,0)+'</div><div class="label">水（kg/m³）</div></div>'+
-    '</div>'+
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){var t=document.getElementById('calc_strength_ratioTable');if(t)t.innerHTML='';var c=document.getElementById('calc_strength_ratioChart');if(c)c.innerHTML='';var d=document.getElementById('calc_strength_ratioDiff');if(d)d.innerHTML='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ '+msg+'</p>';}
+  var rf=raw('grade'),rc=raw('cement'),rw=raw('water'),rs=raw('sp'),rl=raw('limit');
+  if([rf,rc,rw,rs,rl].some(function(x){return x===''||!isFinite(+x);})){bad('请填写强度等级、水泥强度、用水量、砂率和水灰比限值');return;}
+  var fk=+rf,cg=+rc,water=+rw,spPct=+rs,limit=+rl,agg=document.getElementById('agg').value;
+  if(fk<=0||cg<=0||water<=0){bad('强度等级、水泥强度和用水量须大于 0');return;}
+  if(water>=2400){bad('用水量须小于假定容重 2400 kg/m³');return;}
+  if(spPct<=0||spPct>=100){bad('砂率须在 0%~100% 之间（不含 0% 与 100%）');return;}
+  if(limit<=0||limit>1){bad('水灰比限值须在 (0,1] 之间');return;}
+  var A=agg==='crushed'?0.53:0.49,B=agg==='crushed'?0.20:0.13,sigma=fk<=15?4:(fk<=35?5:6),fcu0=fk+1.645*sigma,fce=cg*1.13;
+  var wc=A*fce/(fcu0+A*B*fce);if(!isFinite(wc)||wc<=0){bad('水灰比计算得到非正或非有限值，请检查输入');return;}
+  var cement=water/wc,totalAgg=2400-water-cement;
+  if(totalAgg<=0){bad('水泥与用水已超过假定容重 2400 kg/m³，剩余骨料质量≤0；请降低用水量或校核强度参数');return;}
+  var sand=totalAgg*spPct/100,stone=totalAgg*(1-spPct/100);
+  if(sand<=0||stone<=0){bad('计算得到非正砂或石质量，请检查砂率');return;}
+  var ok=wc<=limit;
+  var html='<div class="data-grid">'+
+    '<div class="data-card"><div class="num">'+wc.toFixed(3)+'</div><div class="label">计算水灰比 W/C</div></div>'+
+    '<div class="data-card"><div class="num">'+fcu0.toFixed(1)+'</div><div class="label">配制强度（MPa）</div></div>'+
+    '<div class="data-card"><div class="num">'+cement.toFixed(0)+'</div><div class="label">水泥（kg/m³）</div></div>'+
+    '<div class="data-card"><div class="num">'+water.toFixed(0)+'</div><div class="label">水（kg/m³）</div></div></div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+fmt(sand,0)+'</div><div class="label">砂（kg/m³）</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(stone,0)+'</div><div class="label">石子（kg/m³）</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(sp*100,0)+'%</div><div class="label">砂率</div></div>'+
-    '<div class="data-card"><div class="num">'+(wc<=0.6?'达标':'偏大')+'</div><div class="label">水灰比校核</div></div>'+
-    '</div>'+
-    '<p style="margin-top:8px;font-size:13px;">每方配合比（质量）：水泥 : 水 : 砂 : 石 ≈ <strong>'+(rC.toFixed(2).replace('.00',''))+':'+(rW.toFixed(2).replace('.00',''))+':'+(rS.toFixed(2).replace('.00',''))+':'+(rG.toFixed(2).replace('.00',''))+'</strong>；水泥用量 <strong>'+fmt(cement,0)+' kg</strong>。</p>';res.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-}
-function copyRes(){
+    '<div class="data-card"><div class="num">'+sand.toFixed(0)+'</div><div class="label">砂（kg/m³）</div></div>'+
+    '<div class="data-card"><div class="num">'+stone.toFixed(0)+'</div><div class="label">石子（kg/m³）</div></div>'+
+    '<div class="data-card"><div class="num">'+spPct.toFixed(1)+'%</div><div class="label">砂率</div></div>'+
+    '<div class="data-card"><div class="num">'+(ok?'≤ 限值':'＞ 限值')+'</div><div class="label">与限值 '+limit.toFixed(3)+' 比较</div></div></div>'+
+    '<p style="margin-top:8px;font-size:13px;">每方质量比：水泥 : 水 : 砂 : 石 ≈ '+(cement/cement).toFixed(2)+':'+(water/cement).toFixed(2)+':'+(sand/cement).toFixed(2)+':'+(stone/cement).toFixed(2)+'；水泥用量 '+cement.toFixed(0)+' kg。</p>'+
+    '<p style="font-size:12px;color:var(--text-muted)">按假定容重 2400 kg/m³ 与强度经验系数估算，只作试配参考；未验证耐久性、工作性、外加剂与骨料含水，不能直接宣称配合比合格。</p>';
+  document.getElementById('res').innerHTML=html;
+}function copyRes(){
   var text=document.getElementById('res').innerText;
   if(!text||text.trim()===''){ToolBox.showToast(i18nText(),'warning');return;}
   ToolBox.copyText(text);

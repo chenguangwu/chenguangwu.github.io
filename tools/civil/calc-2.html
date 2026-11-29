@@ -304,53 +304,29 @@ function missingFields(fields) {
 }
 
 function calcRebar() {
-  var miss = missingFields([['straight1','直段长度 L₁'],['diameter','钢筋直径 d'],['bendFactor','弯弧内径系数']]);
-  if (miss.length) {
-    ToolBox.setResult('result', '<p class="tip-error">请填写：' + miss.join('、') + '。</p>');
-    return;
-  }
-  const L1 = parseFloat(document.getElementById('straight1').value) || 0;
-  const L2 = parseFloat(document.getElementById('straight2').value) || 0;
-  const d = parseFloat(document.getElementById('diameter').value) || 0;
-  const a1 = parseFloat(document.getElementById('angle1').value) || 0;
-  const a2 = parseFloat(document.getElementById('angle2').value) || 0;
-  const factor = parseFloat(document.getElementById('bendFactor').value) || 2.5;
-  const hookType = document.getElementById('hookType').value;
-  const numRaw = parseInt(document.getElementById('num').value);
-  const num = isNaN(numRaw) ? 1 : numRaw; /* 0 根为合法数量，原样进算 */
-
-  if (d <= 0) {
-    ToolBox.setResult('result', '<p class="tip-error">请输入有效的钢筋直径。</p>');
-    return;
-  }
-
-  const D = factor * d;
-  const hookAdd = hookAddLen(hookType, d, D);
-  const delta1 = bendDeduction(D, d, a1);
-  const delta2 = bendDeduction(D, d, a2);
-  const single = L1 + L2 - delta1 - delta2 + hookAdd;
-  const total = single * num;
-
-  if (single < 0) {
-    ToolBox.setResult('result', '<p class="tip-error">参数不合理：扣减弯曲调整值后单根下料长度为负，请检查直段长度与弯折角度。</p>');
-    return;
-  }
-
-  const html = `
-    <div class="data-grid">
-      <div class="data-card"><div class="num">${single.toFixed(1)}</div><div class="label">单根下料长度（mm）</div></div>
-      <div class="data-card"><div class="num">${total.toFixed(1)}</div><div class="label">总下料长度（mm）</div></div>
-      <div class="data-card"><div class="num">${(single/1000).toFixed(3)}</div><div class="label">单根长度（m）</div></div>
-      <div class="data-card"><div class="num">${(total/1000).toFixed(3)}</div><div class="label">总长度（m）</div></div>
-    </div>
-    <p style="margin-top:10px;font-size:13px;color:var(--text-muted);">
-      弯弧内径 D = ${D.toFixed(1)} mm，量度差值 Δ₁ = ${delta1.toFixed(1)} mm，Δ₂ = ${delta2.toFixed(1)} mm，弯钩增加 = ${hookAdd.toFixed(1)} mm
-    </p>
-  `;
-  const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-}
-
-function resetForm() {
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){window.__crReady=false;ToolBox.setResult('result','<p class="tip-error">⚠ '+msg+'</p>');}
+  var req=['straight1','diameter','bendFactor','num'];
+  for(var ri=0;ri<req.length;ri++){if(raw(req[ri])===''){bad('请填写直段长度、钢筋直径、弯弧系数和根数');return;}}
+  var L1=parseFloat(raw('straight1')),L2=raw('straight2')===''?0:parseFloat(raw('straight2'));
+  var d=parseFloat(raw('diameter')),a1=raw('angle1')===''?90:parseFloat(raw('angle1')),a2=raw('angle2')===''?0:parseFloat(raw('angle2'));
+  var factor=parseFloat(raw('bendFactor')),numRaw=raw('num'),hookType=document.getElementById('hookType').value;
+  if(!isFinite(L1)||!isFinite(L2)||!isFinite(d)||!isFinite(a1)||!isFinite(a2)||!isFinite(factor)){bad('请填写有效的几何参数');return;}
+  if(L1<=0||L2<0){bad('第一直段须大于 0，第二直段不能为负');return;}
+  if(d<4||d>50){bad('钢筋直径须在 4–50 mm 常见范围');return;}
+  if(a1<0||a1>180||a2<0||a2>180){bad('弯折角须在 0–180° 之间');return;}
+  if(factor<1||factor>10){bad('弯弧内径系数须在 1–10 之间（D=factor·d）');return;}
+  if(!/^\d+$/.test(numRaw)||+numRaw<0){bad('根数须为非负整数；0 根合法，空值不按 1 处理');return;}
+  window.__crReady=true;
+  var num=+numRaw,D=factor*d,hookAdd=hookAddLen(hookType,d,D),delta1=bendDeduction(D,d,a1),delta2=bendDeduction(D,d,a2),single=L1+L2-delta1-delta2+hookAdd,total=single*num;
+  if(single<0){bad('扣减弯曲调整值后单根下料长度为负，请检查直段长度与弯折角');return;}
+  ToolBox.setResult('result','<div class="data-grid">'+
+    '<div class="data-card"><div class="num">'+single.toFixed(1)+'</div><div class="label">单根下料长度（mm）</div></div>'+
+    '<div class="data-card"><div class="num">'+total.toFixed(1)+'</div><div class="label">总下料长度（'+num+' 根，mm）</div></div>'+
+    '<div class="data-card"><div class="num">'+(single/1000).toFixed(3)+'</div><div class="label">单根长度（m）</div></div>'+
+    '<div class="data-card"><div class="num">'+(total/1000).toFixed(3)+'</div><div class="label">总长度（m）</div></div></div>'+
+    '<p style="margin-top:10px;font-size:13px;color:var(--text-muted);">弯弧内径 D='+D.toFixed(1)+' mm，Δ₁='+delta1.toFixed(1)+' mm，Δ₂='+delta2.toFixed(1)+' mm，弯钩增加='+hookAdd.toFixed(1)+' mm。本页按量度差值简化，未提供图形标注；现场须统一外包尺寸与中心线量取方式，并按规范复核。</p>');
+}function resetForm() {
   document.getElementById('straight1').value = 3000;
   document.getElementById('straight2').value = 0;
   document.getElementById('diameter').value = 20;

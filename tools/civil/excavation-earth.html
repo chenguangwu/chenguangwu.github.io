@@ -209,17 +209,20 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const g=num('gamma'), H=num('H'), phi=num('phi')*Math.PI/180, q=num('q');
-            if(g<=0||H<=0||phi<0||document.getElementById('phi').value.trim()===''){ToolBox.setResult('result','<p class="tip-error">请输入有效参数（内摩擦角 φ 可为 0）。</p>');return;}
-            const Ka=Math.pow(Math.tan(Math.PI/4-phi/2),2);
-            const Ea=0.5*g*H*H*Ka + q*H*Ka;
-            const __g1=dataGrid([
-                [Ka.toFixed(3),'主动土压力系数 K_a'],
-                [(g*H*Ka+q*Ka).toFixed(1),'墙顶土压力 (kPa)'],
-                [Ea.toFixed(1),'主动土压力合力 E_a (kN/m)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('gamma').value = '19';
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){window.__eeReady=false;ToolBox.setResult('result','<p class="tip-error">⚠ '+msg+'</p>');}
+  var rg=raw('gamma'),rh=raw('H'),rp=raw('phi'),rq=raw('q');
+  if([rg,rh,rp,rq].some(function(x){return x===''||!isFinite(+x);})){bad('请填写重度、开挖深度、内摩擦角和超载的有效数值');return;}
+  var g=+rg,H=+rh,phiDeg=+rp,q=+rq;
+  if(g<=0||H<=0){bad('重度与开挖深度须大于 0');return;}
+  if(phiDeg<0||phiDeg>45){bad('内摩擦角须在 0–45° 之间（本页朗肯简化范围）');return;}
+  if(q<0){bad('均布超载不能为负');return;}
+  window.__eeReady=true;
+  var phi=phiDeg*Math.PI/180,Ka=Math.pow(Math.tan(Math.PI/4-phi/2),2);
+  var top=Ka*q,bottom=Ka*(g*H+q),Ea=0.5*g*H*H*Ka+q*H*Ka;
+  var y=top+bottom>0?H*(2*top+bottom)/(3*(top+bottom)):0;
+  ToolBox.setResult('result',dataGrid([[Ka.toFixed(4),'主动土压力系数 K_a'],[top.toFixed(2),'墙顶压力 p_top=K_a·q (kPa)'],[bottom.toFixed(2),'墙底压力 p_bot=K_a·(γH+q) (kPa)'],[Ea.toFixed(1),'主动土压力合力 E_a (kN/m)'],[y.toFixed(2),'合力作用点距墙底 y (m)']])+'<p style="font-size:12px;color:var(--text-muted)">朗肯主动土压力、均质无黏性土、无地下水、墙背竖直光滑、均布超载；分层土或水压力须另行计算，支护设计由专业人员复核。</p>');
+}function resetForm(){document.getElementById('gamma').value = '19';
       document.getElementById('H').value = '8';
       document.getElementById('phi').value = '30';
       document.getElementById('q').value = '10';
@@ -239,8 +242,9 @@ function __excavation_earthExtras(){
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['主动土压力系数 K_a', Ka.toFixed(3)],
-            ['墙顶土压力 (kPa)', (g*H*Ka+q*Ka).toFixed(1)],
-            ['主动土压力合力 E_a (kN/m)', Ea.toFixed(1)],
+            ['墙顶压力 K_a·q (kPa)', (q*Ka).toFixed(1)],
+            ['墙底压力 K_a·(γH+q) (kPa)', ((g*H+q)*Ka).toFixed(1)]
+            ,['主动土压力合力 E_a (kN/m)', Ea.toFixed(1)],
         ]
     });
     TBKit.history.record({gamma:__excavation_earthRaw('gamma'), H:__excavation_earthRaw('H'), phi:__excavation_earthRaw('phi'), q:__excavation_earthRaw('q'), g:g});
@@ -261,7 +265,7 @@ function __excavation_earthPresets(){
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
-calcTool = function(){ __tb_fn0(); try{ __excavation_earthExtras(); }catch(e){} };
+calcTool = function(){ __tb_fn0(); try{ if(window.__eeReady) __excavation_earthExtras(); }catch(e){} };
 function __excavation_earthBoot(){ try{ __excavation_earthPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __excavation_earthBoot();
 else document.addEventListener('DOMContentLoaded', __excavation_earthBoot);

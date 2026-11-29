@@ -242,21 +242,20 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const M=num('M')*1e6, b=1000, h=num('h'), fc=num('fc'), fy=num('fy'), as_=num('as');
-            const a1=1.0, h0=h-as_;
-            if(M<=0||h0<=0||fc<=0||fy<=0){ToolBox.setResult('result','<p class="tip-error">请输入有效参数。</p>');return;}
-            const aS=M/(a1*fc*b*h0*h0);
-            const xiB=0.8/(1+fy/(2e5*0.0033)), asMax=xiB*(1-0.5*xiB);
-            if(aS>asMax){ToolBox.setResult('result','<p class="tip-error">α_s 超限（限值 '+asMax.toFixed(3)+'，GB 50010-2010 式 6.2.7/6.2.10），需增大板厚。</p>');return;}
-            const xi=1-Math.sqrt(1-2*aS);
-            const As=xi*a1*fc*b*h0/fy;
-            const __g1=dataGrid([
-                [aS.toFixed(4),'α_s'],
-                [xi.toFixed(4),'ξ'],
-                [As.toFixed(0),'每米配筋 A_s (mm²/m)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('M').value = '8';
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){window.__owsReady=false;ToolBox.setResult('result','<p class="tip-error">⚠ '+msg+'</p>');}
+  var ids=['M','h','fc','fy','as'],v={};
+  for(var i=0;i<ids.length;i++){var x=raw(ids[i]);if(x===''||!isFinite(+x)){bad('请填写弯矩、板厚、混凝土强度、钢筋强度和合力点距离');return;}v[ids[i]]=+x;}
+  if(v.M<=0||v.h<=0||v.fc<=0||v.fy<=0){bad('弯矩、板厚和材料强度须为正数');return;}
+  if(v.as<=0||v.as>=v.h){bad('保护层至钢筋合力点距离 a_s 须大于 0 且小于板厚 h');return;}
+  window.__owsReady=true;
+  var b=1000,h0=v.h-v.as,M=v.M*1e6,aS=M/(v.fc*b*h0*h0),xiB=0.8/(1+v.fy/(2e5*0.0033)),asMax=xiB*(1-0.5*xiB);
+  if(aS>asMax){ToolBox.setResult('result','<p class="tip-error">α_s 超限（限值 '+asMax.toFixed(3)+'，GB 50010-2010 式 6.2.7/6.2.10），需增大板厚。</p>');return;}
+  var xi=1-Math.sqrt(1-2*aS),As=xi*v.fc*b*h0/v.fy,AsMin=0.002*b*v.h;
+  var html=dataGrid([[h0.toFixed(0),'有效高度 h₀ (mm)'],[aS.toFixed(4),'α_s'],[xi.toFixed(4),'ξ'],[As.toFixed(0),'理论受拉钢筋 A_s (mm²/m)'],[AsMin.toFixed(0),'0.2% 参考最小配筋 (mm²/m)']]);
+  html+=As<AsMin?'<div class="tip-box tip-warn">理论面积低于 0.2% 参考最小配筋率，应按构造配筋并核对规范限值，不能直接采用理论面积。</div>':'<p style="font-size:12px;color:var(--text-muted)">按矩形截面受弯计算理论受拉钢筋；0.2% 为参考值，最小配筋率、选筋直径/间距、裂缝与耐久性须按 GB 50010 及设计条件复核。</p>';
+  ToolBox.setResult('result',html);
+}function resetForm(){document.getElementById('M').value = '8';
       document.getElementById('h').value = '120';
       document.getElementById('fc').value = '14.3';
       document.getElementById('fy').value = '360';
