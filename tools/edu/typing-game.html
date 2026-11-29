@@ -337,13 +337,11 @@ function finish(){
 }
 document.getElementById('input').addEventListener('input',e=>{
   const v=e.target.value;
-  // 只统计本次新增的字符，避免每次 input 事件把已输入内容重复计入
-  if(v.length>lastLen){
-    for(let i=lastLen;i<v.length;i++){
-      if(i>=cur.length)break;
-      totalKeys++;
-      if(v[i]===cur[i])correctKeys++;
-    }
+  // 按"当前输入各位置是否正确"重算：删除重输、中间插入或替换都不会重复累计按键
+  totalKeys=0; correctKeys=0;
+  for(let i=0;i<v.length&&i<cur.length;i++){
+    totalKeys++;
+    if(v[i]===cur[i])correctKeys++;
   }
   lastLen=v.length;
   render(v);
@@ -430,19 +428,16 @@ function __typing_gameRender(keys,rk,en){
         TBKit.matrix.table('#typing_gameTable',{head:head,rows:rows});
         TBKit.util.diffBox('#typing_gameDiff');
         TBKit.history.mount('#typing_gameHist',function(rec){
-            __typing_game_skip=true;
-            try{
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
-                    var e=document.getElementById(k);
-                    if(!e) continue;
-                    var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
-                }
-                start();
-            }catch(e2){}
-            __typing_game_skip=false;
+            var saved=rec&&rec[rk]!=null?String(rec[rk]):'';
+            var host=document.getElementById('typing_gameHist');
+            if(host){
+                var old=host.querySelector('.hist-preview'); if(old) old.remove();
+                var note=document.createElement('p'); note.className='hist-preview';
+                note.style.cssText='margin:8px 0;padding:8px 10px;background:var(--result-bg);border-radius:6px;font-size:13px;';
+                note.textContent=(TBKit.util.isEn()?'Saved result: ':'历史成绩：')+(saved||'—')+(TBKit.util.isEn()?' (click Start to try again)':'（如需重练请点「开始」）');
+                host.insertBefore(note,host.firstChild);
+            }
+            ToolBox.showToast(TBKit.util.isEn()?'Loaded a saved result; current practice untouched.':'已查看历史成绩，当前练习未受影响');
         });
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){

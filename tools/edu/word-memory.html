@@ -495,6 +495,7 @@ function loadCurrentBook(){
   const data = getBookData(currentBook);
   shuffledIndices = book.words.map((_,i)=>i).filter(i=>(data[i]?.level||0)<3);
   currentIndex = 0;
+  dueReviewSet = null; dueReviewDone = false;
   updateCard();
   updateStats();
   updateDueInfo();
@@ -502,6 +503,7 @@ function loadCurrentBook(){
   filterWords();
 }
 
+var dueReviewSet=null, dueReviewDone=false;
 function switchTab(tab){
   document.querySelectorAll('.tab').forEach((t,i)=>{
     t.classList.toggle('active', ['study','words','books','stats'][i]===tab);
@@ -509,6 +511,7 @@ function switchTab(tab){
   document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
   document.getElementById('tab-'+tab).classList.add('active');
   if(tab==='stats') updateStats();
+  if(tab==='words') filterWords();
 }
 
 function renderBooks(){
@@ -542,6 +545,16 @@ function updateCard(){
   const data = getBookData(currentBook);
   if(!book || !book.words.length || shuffledIndices.length===0){
     if(!book) return;
+    if(dueReviewDone && book.words.length){
+      document.getElementById('cardWord').textContent = (typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Due review complete':'本轮到期复习完成';
+      document.getElementById('cardPhonetic').textContent = '';
+      document.getElementById('cardMeaning').textContent = '可切换到「单词本」继续学习未到期单词';
+      document.getElementById('cardExample').textContent = '';
+      document.getElementById('progressText').textContent = '0 / 0';
+      document.getElementById('progressPct').textContent = '100%';
+      document.getElementById('progressFill').style.width = '100%';
+      return;
+    }
     document.getElementById('cardWord').textContent = book.words.length===0 ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No words yet":"暂无单词") : '🎉 本词库已全部掌握';
     document.getElementById('cardPhonetic').textContent = book.words.length===0 ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Add a word":"请添加单词") : '可切换到其他词库';
     document.getElementById('cardMeaning').textContent = '-';
@@ -614,7 +627,21 @@ function markWord(level){
   updateDueInfo();
   const msgs = ['标记为不认识','标记为模糊','标记为认识','已掌握！太棒了！'];
   ToolBox.showToast(msgs[level], level===3?'success':'info');
-  if(level===3){
+  const wasDue = dueReviewSet && dueReviewSet.has(idx);
+  if(wasDue){
+    const at = shuffledIndices.indexOf(idx);
+    if(at>=0) shuffledIndices.splice(at,1);
+    dueReviewSet.delete(idx);
+    if(shuffledIndices.length===0){
+      dueReviewDone = true;
+      currentIndex = 0;
+      updateCard();
+      ToolBox.showToast('✅ 本轮到期复习完成，可到「单词本」继续学习','success');
+    }else{
+      if(currentIndex>=shuffledIndices.length) currentIndex = 0;
+      updateCard();
+    }
+  }else if(level===3){
     const at = shuffledIndices.indexOf(idx);
     if(at>=0) shuffledIndices.splice(at,1);
     if(currentIndex>=shuffledIndices.length) currentIndex = 0;
@@ -622,12 +649,15 @@ function markWord(level){
   } else {
     nextWord();
   }
+  filterWords();
 }
 
 function startDueReview(){
   const due = dueIndices();
   if(!due.length){ ToolBox.showToast('今天没有到期的复习单词（复习间隔 1/3/7/15/30 天）'); return; }
-  shuffledIndices = due;
+  shuffledIndices = due.slice();
+  dueReviewSet = new Set(due);
+  dueReviewDone = false;
   currentIndex = 0;
   updateCard();
   switchTab('study');

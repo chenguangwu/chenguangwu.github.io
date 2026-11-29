@@ -83,7 +83,7 @@
       "name": "夏令时？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "本工具不判断夏令时，按固定标准偏移换算；夏令时期间请以当地官方时钟为准。"
+        "text": "可勾选「按 IANA 时区与日期计算夏令时」按日期解析 IANA 规则；不勾选则使用固定标准偏移。"
       }
     },
     {
@@ -91,7 +91,7 @@
       "name": "数据来源？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "时区与标准偏移取自 IANA 时区库主要城市定义，本工具未接入实时规则。"
+        "text": "时区与偏移取自 IANA 时区数据库，夏令时按所选日期在浏览器本地计算，无需联网。"
       }
     },
     {
@@ -137,14 +137,15 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="⏲️ 时区转换（内置世界主要时区）">⏲️ World Time Zone Converter</h2>
-<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="世界主要时区换算（标准时间，不含夏令时）">Convert a selected time between major world time zones using fixed standard offsets; daylight saving time is not included.</p>
+<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="世界主要时区换算（默认固定标准偏移，可选按日期计算夏令时）">Convert a selected time between major world time zones using fixed standard offsets, with optional date-based IANA daylight saving calculation.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">目标时间 = 源时间 − 源时区偏移 × 60 + 目标时区偏移 × 60（单位分钟）；跨日天数 = floor(结果 ÷ 1440)，当日分钟 = 结果对 1440 取模后归一至 0 至 1439 再拆为时与分；本工具按下拉中的固定标准偏移换算，不判断夏令时；实行夏令时的地区在夏令时期间请以当地官方时钟为准。</div>
+      <div class="formula-eq">目标时间 = 源时间 − 源时区偏移 × 60 + 目标时区偏移 × 60（单位分钟）；跨日天数 = floor(结果 ÷ 1440)，当日分钟 = 结果对 1440 取模后归一至 0 至 1439 再拆为时与分；本工具默认按下拉中的固定标准偏移换算；勾选「按 IANA 时区与日期计算夏令时」后，按所选日期解析当地夏令时规则，并提示切换缺口与重复时刻。</div>
   
 </div>
 
 <div class="input-row"><div><label for="val">源时间 (HH:MM)</label><input type="text" id="val" value="12:00" oninput="calc()"></div></div>
+<div class="input-row"><div><label for="tzDate">日期（按日期计算夏令时）</label><input type="date" id="tzDate" onchange="calc()"></div><div style="display:flex;align-items:center;gap:8px;padding-top:20px;"><label style="display:flex;gap:6px;align-items:center;margin:0;"><input type="checkbox" id="tzDst" onchange="calc()">按 IANA 时区与日期计算夏令时</label></div></div>
 <div class="input-row"><div><label for="from">源时区</label><select id="from" onchange="calc()"><option value="-8">洛杉矶 PST (UTC-8)</option><option value="-7">丹佛 MST (UTC-7)</option><option value="-6">芝加哥 CST (UTC-6)</option><option value="-5">纽约 EST (UTC-5)</option><option value="0" selected>伦敦 UTC+0</option><option value="1">柏林/巴黎 CET (UTC+1)</option><option value="2">雅典 EET (UTC+2)</option><option value="3">莫斯科 (UTC+3)</option><option value="5">卡拉奇 (UTC+5)</option><option value="5.5">印度 IST (UTC+5.5)</option><option value="7">曼谷 (UTC+7)</option><option value="8">北京/上海/香港/新加坡 CST (UTC+8)</option><option value="9">东京/首尔 (UTC+9)</option><option value="10">悉尼 AEST (UTC+10)</option></select></div>
 <div><label for="to">目标时区</label><select id="to" onchange="calc()"><option value="-8">洛杉矶 PST (UTC-8)</option><option value="-7">丹佛 MST (UTC-7)</option><option value="-6">芝加哥 CST (UTC-6)</option><option value="-5">纽约 EST (UTC-5)</option><option value="0">伦敦 UTC+0</option><option value="1" selected>柏林/巴黎 CET (UTC+1)</option><option value="2">雅典 EET (UTC+2)</option><option value="3">莫斯科 (UTC+3)</option><option value="5">卡拉奇 (UTC+5)</option><option value="5.5">印度 IST (UTC+5.5)</option><option value="7">曼谷 (UTC+7)</option><option value="8">北京/上海/香港/新加坡 CST (UTC+8)</option><option value="9">东京/首尔 (UTC+9)</option><option value="10">悉尼 AEST (UTC+10)</option></select></div></div>
 <div class="toolbar"><div id="convert_1Presets"></div><button type="button" class="btn primary" onclick="calc()">转换</button><button class="btn" type="button" onclick="__convert_1Export()">导出明细 CSV</button></div>
@@ -196,13 +197,58 @@ function ptime(s){
     return (h>=0&&h<=23&&mi>=0&&mi<=59)?(h*60+mi):NaN;
 }
 function pad(n){return (n<10?'0':'')+n;}
+var TZ_MAP=[['洛杉矶','America/Los_Angeles'],['丹佛','America/Denver'],['芝加哥','America/Chicago'],['纽约','America/New_York'],['伦敦','Europe/London'],['柏林','Europe/Paris'],['巴黎','Europe/Paris'],['雅典','Europe/Athens'],['莫斯科','Europe/Moscow'],['卡拉奇','Asia/Karachi'],['印度','Asia/Kolkata'],['曼谷','Asia/Bangkok'],['北京','Asia/Shanghai'],['上海','Asia/Shanghai'],['香港','Asia/Hong_Kong'],['新加坡','Asia/Singapore'],['东京','Asia/Tokyo'],['首尔','Asia/Seoul'],['悉尼','Australia/Sydney']];
+function __zoneOf(sel){
+  var opt=sel.options[sel.selectedIndex]; var txt=opt?opt.textContent:'';
+  for(var i=0;i<TZ_MAP.length;i++){if(txt.indexOf(TZ_MAP[i][0])>=0)return TZ_MAP[i][1];}
+  return 'UTC';
+}
+function __offsetAt(zone,ms){
+  try{
+    var parts=new Intl.DateTimeFormat('en-US',{timeZone:zone,timeZoneName:'longOffset'}).formatToParts(new Date(ms));
+    var v=(parts.find(function(p){return p.type==='timeZoneName'})||{}).value||'GMT+00:00';
+    var m=v.match(/GMT([+-])(\d{2}):(\d{2})/); if(!m)return 0;
+    return (m[1]==='-'?-1:1)*(+m[2]+ +m[3]/60);
+  }catch(e){return 0;}
+}
+function __localParts(zone,ms){
+  var parts=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date(ms));
+  var o={};parts.forEach(function(p){if(p.type!=='literal')o[p.type]=p.value;});
+  return {y:+o.year,m:+o.month,d:+o.day,h:+o.hour===24?0:+o.hour,mi:+o.minute};
+}
+function __sameLocal(p,y,m,d,h,mi){return p.y===y&&p.m===m&&p.d===d&&p.h===h&&p.mi===mi;}
+function __resolveLocal(zone,y,m,d,h,mi){
+  var base=Date.UTC(y,m-1,d,h,mi);
+  var offA=__offsetAt(zone,base-12*3600000), offB=__offsetAt(zone,base+12*3600000);
+  var cands=[base-offA*3600000, base-offB*3600000].filter(function(c,i,a){return a.indexOf(c)===i;});
+  var valid=cands.filter(function(c){var p=__localParts(zone,c);return __sameLocal(p,y,m,d,h,mi);});
+  return {valid:valid, ambiguous:valid.length>1};
+}
+function __calcZoned(tm,f,t){
+  var dateEl=document.getElementById('tzDate'); var ds=dateEl?dateEl.value:'';
+  if(!ds) return '<p style="color:var(--danger)">请选择日期后再按夏令时换算（可保留固定偏移模式不勾选）</p>';
+  var ym=ds.split('-'); var y=+ym[0],mo=+ym[1],d=+ym[2];
+  var h=Math.floor(tm/60),mi=tm%60;
+  var fromZone=__zoneOf(document.getElementById('from')), toZone=__zoneOf(document.getElementById('to'));
+  var r=__resolveLocal(fromZone,y,mo,d,h,mi);
+  if(!r.valid.length) return '<p style="color:var(--danger)">⚠ 该时间在 '+fromZone+' 的夏令时切换中不存在（时钟前调），请改用切换后的时间。</p>';
+  var instant=r.valid[0];
+  var tp=__localParts(toZone,instant);
+  var out='<p style="font-size:22px;color:var(--primary);"><strong>'+pad(tp.h)+':'+pad(tp.mi)+'</strong></p>';
+  out+='<p style="font-size:12px;color:var(--text-muted);">'+tp.y+'-'+pad(tp.m)+'-'+pad(tp.d)+' · '+toZone+'（按日期计算夏令时）</p>';
+  if(r.ambiguous) out+='<p style="font-size:13px;color:var(--warning);">⚠ 该本地时间在夏令时回拨时出现两次，当前按较早一次换算；如需较晚一次请加 1 小时。</p>';
+  return out;
+}
 function calc(){
     var tm=ptime(document.getElementById('val').value);
     var f=+document.getElementById('from').value;
     var t=+document.getElementById('to').value;
     var out='';
+    var useDst=document.getElementById('tzDst')&&document.getElementById('tzDst').checked;
     if(isNaN(tm)){
         out='请输入有效 HH:MM（00:00-23:59）';
+    }else if(useDst){
+        out=__calcZoned(tm,f,t);
     }else{
         var r=tm-f*60+t*60;
         var dd=Math.floor(r/1440);
@@ -244,18 +290,18 @@ calc();
 </style>
 <section class="deep-dive" data-deep-dive="1">
 <div class="card">
-<h2>📚 深度解析：在内置时区之间按固定标准偏移换算时间、计算时差并标注跨日天数，辅助跨国沟通排期。</h2>
+<h2>📚 深度解析：在内置时区之间换算时间、按日期可选计算夏令时、计算时差并标注跨日天数，辅助跨国沟通排期。</h2>
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
 <li>城市换算：选两城市互转时间。</li>
 <li>时差计算：显示相差小时数。</li>
-<li>固定偏移：按下拉中的标准偏移换算，不含夏令时。</li>
+<li>夏令时：勾选后按日期与 IANA 时区计算；默认使用固定标准偏移。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">示例</div><div class="dd-ex-body">示例：按标准偏移，北京 20:00 对应伦敦 12:00（差 8h）；本工具不判断夏令时。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例</div><div class="dd-ex-body">示例：按标准偏移，北京 20:00 对应伦敦 12:00（差 8h）；勾选夏令时后按日期解析当地规则。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>夏令时？</dt><dd>本工具不判断夏令时，按固定标准偏移换算；夏令时期间请以当地官方时钟为准。</dd>
-<dt>数据来源？</dt><dd>时区与标准偏移取自 IANA 时区库主要城市定义，本工具未接入实时规则。</dd>
+<dt>夏令时？</dt><dd>可勾选「按 IANA 时区与日期计算夏令时」按日期解析 IANA 规则；不勾选则使用固定标准偏移。</dd>
+<dt>数据来源？</dt><dd>时区与偏移取自 IANA 时区数据库，夏令时按所选日期在浏览器本地计算，无需联网。</dd>
 <dt>用途？</dt><dd>跨国会议、亲友通话与航班<a class="term-link" href="/tools/life/time-converter.html">时间换算</a>。</dd>
 </dl>
 </div>

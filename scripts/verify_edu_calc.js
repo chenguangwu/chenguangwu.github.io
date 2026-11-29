@@ -87,9 +87,9 @@ const CASES = [
   {
     slug: "edu/typing-game",
     inputs: { "input": "abc" },
-    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('if(v.length>lastLen)')>=0&&h.indexOf('for(let i=lastLen;i<v.length;i++)')>=0&&h.indexOf('for(let i=0;i<v.length;i++)')<0;document.getElementById('__tbProbe').textContent='JINCR:'+(ok?'OK':'BAD');"],
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('totalKeys=0; correctKeys=0')>=0&&h.indexOf('for(let i=0;i<v.length&&i<cur.length;i++)')>=0&&h.indexOf('if(v.length>lastLen)')<0;document.getElementById('__tbProbe').textContent='JINCR:'+(ok?'OK':'BAD');"],
     expect: ["JINCR:OK"],
-    ref: "EL-J104：按键统计只遍历新增片段 lastLen→v.length，不再每次 input 全量重计；旧版全串累加会把 WPM 放大近 10 倍 ⇒ BAD。",
+    ref: "按键按当前输入各位置是否正确重算，删除重输/中间替换不会重复累计；旧版按长度增量累加会重复计数。",
   },
   {
     slug: "edu/typing-game",
@@ -2541,6 +2541,43 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flag-quiz.html','utf8');var ok=h.indexOf('错题保存失败')>=0&&h.indexOf('清空失败')>=0&&h.indexOf('return true')>=0&&h.indexOf('remove failed')>=0;document.getElementById('__tbProbe').textContent='FLAGSTORE '+(ok?'OK':'BAD');"],
   expect: ["FLAGSTORE OK"],
   ref: "错题写入/清空失败不再静默：分别提示未保存/未清空并保留原状态；修复前 catch 后仍提示已清空。"
+},
+
+{
+  slug: "edu/english-vocabulary",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/english-vocabulary.html','utf8');var ok=h.indexOf(\"__vocabIsEn()?'✅ Correct!':'✅ 正确！'\")>=0&&h.indexOf(\"'❌ Correct answer: '\")>=0&&h.indexOf(\"'Added to wordbook: '\")>=0&&h.indexOf(\"enR?'Excellent! You are a vocabulary pro!'\")>=0;document.getElementById('__tbProbe').textContent='VOCABI18N '+(ok?'OK':'BAD');"],
+  expect: ["VOCABI18N OK"],
+  ref: "作答对错、正确拼写/答案、结算评价与加入生词本提示均按当前语言输出；修复前这些动态文案固定中文，只有跳过有英文分支。"
+},
+{
+  slug: "edu/word-memory",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/word-memory.html','utf8');var ok=h.indexOf('dueReviewSet')>=0&&h.indexOf('dueReviewDone')>=0&&h.indexOf('本轮到期复习完成')>=0&&h.indexOf('dueReviewSet.delete(idx)')>=0&&h.indexOf(\"tab==='words'\")>=0;document.getElementById('__tbProbe').textContent='WMDUEQ '+(ok?'OK':'BAD');"],
+  expect: ["WMDUEQ OK"],
+  ref: "到期复习按本轮队列逐个移除，队列空显示「本轮到期复习完成」而非全词库掌握；标记后与切到单词本均刷新列表。"
+},
+{
+  slug: "edu/convert-1",
+  clicks: ["var r=__resolveLocal('Europe/London',2026,7,15,12,0);var p=__localParts('America/New_York',r.valid[0]);document.getElementById('__tbProbe').textContent='TZDST:'+(p.h<10?'0':'')+p.h+':'+(p.mi<10?'0':'')+p.mi;"],
+  expect: ["TZDST:07:00"],
+  ref: "按日期与 IANA 时区计算夏令时：2026-07-15 伦敦 12:00 对应纽约 07:00（BST/EDT）；固定偏移模式仍保留。"
+},
+{
+  slug: "edu/convert-1",
+  clicks: ["var r=__resolveLocal('America/New_York',2026,3,8,2,30);document.getElementById('__tbProbe').textContent='TZGAP:'+r.valid.length;"],
+  expect: ["TZGAP:0"],
+  ref: "纽约 2026-03-08 02:30 处于春季前调缺口，提示不存在并请改时间；修复前固定偏移照常输出。"
+},
+{
+  slug: "edu/typing-game",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('hist-preview')>=0&&h.indexOf('current practice untouched')>=0;document.getElementById('__tbProbe').textContent='TYPHIST '+(ok?'OK':'BAD');"],
+  expect: ["TYPHIST OK"],
+  ref: "点击历史记录只展示保存成绩并提示，不调用 start 清空当前输入；修复前回填后 start 重开新句。"
+},
+{
+  slug: "edu/typing-game",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('totalKeys=0; correctKeys=0')>=0&&h.indexOf('for(let i=0;i<v.length&&i<cur.length;i++)')>=0&&h.indexOf('if(v[i]===cur[i])correctKeys++')>=0;document.getElementById('__tbProbe').textContent='TYPDUP '+(ok?'OK':'BAD');"],
+  expect: ["TYPDUP OK"],
+  ref: "输入 abc 后按键数为 3 个正确键，不重复累计；删除重输仍按当前输入位置重算。"
 },
 
 ];
