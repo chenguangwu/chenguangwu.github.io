@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="信号功率 S 与噪声功率 N 之比转换为分贝：SNR_dB = 10·log₁₀(S/N)，或用电压比 20·log₁₀(V_s/V_n)。">Snr DB - online utility on ToolBox.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">信噪比（本页代码口径）：SNR=10×log₁₀(信号功率 Ps÷噪声功率 Pn)（dB）；联动量：线性功率比=Ps÷max(Pn,10⁻¹²)、幅值比=√功率比、奈培值=ln(功率比)（Np）。校验：两字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，功率每翻倍 SNR 增约 3dB、每增十倍增 10dB，Ps=Pn 时为 0dB。</div>
+      <div class="formula-eq">信噪比（本页代码口径）：SNR=10×log₁₀(信号功率 Ps÷噪声功率 Pn)（dB）；联动量：线性功率比=Ps÷Pn、幅值比=√(Ps÷Pn)、奈培值=0.5×ln(Ps÷Pn)（按幅度比，Np）。校验：Ps>0、Pn>0；零噪声不输出有限伪值。判据：无固定分级，功率每翻倍 SNR 增约 3dB、每增十倍增 10dB，Ps=Pn 时为 0dB。</div>
       <p class="formula-desc">输入信号功率 Ps 与噪声功率 Pn，求信噪比（dB）。</p>
     </div>
 
@@ -313,12 +313,13 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['ps', 'pn'],["信号功率 Ps (W)", "噪声功率 Pn (W)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const ps=num('ps'),pn=num('pn');
+            if(!(ps>0) || !(pn>0)){var tb=document.getElementById('snr_dbTable');if(tb)tb.innerHTML='';var df=document.getElementById('snr_dbDiff');if(df)df.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 信号功率与噪声功率都必须大于 0；零噪声对应无穷大 SNR，本页不输出有限伪值。</p>');return;}
             const snr=10*Math.log10(ps/pn);
             const __g2=dataGrid([
                 [snr.toFixed(3),'信噪比 SNR (dB)'],
-                [(ps/Math.max(pn,1e-12)).toExponential(3), '功率比（线性）'],
-                [(Math.sqrt(ps/Math.max(pn,1e-12))).toFixed(4), '幅值比（线性）'],
-                [(Math.log(ps/Math.max(pn,1e-12))).toFixed(4), 'SNR (Np)']
+                [(ps/pn).toExponential(3), '功率比（线性）'],
+                [(Math.sqrt(ps/pn)).toFixed(4), '幅值比（线性）'],
+                [(0.5*Math.log(ps/pn)).toFixed(4), 'SNR (Np，按幅度比)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('ps').value = '10';
@@ -331,16 +332,16 @@ function __snr_dbExtras(){
     function __snr_dbRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var ps=num('ps'),pn=num('pn');
+    if (!isFinite(__snr_dbNum('ps')) || !isFinite(__snr_dbNum('pn')) || !(ps>0) || !(pn>0)) {var tb=document.getElementById('snr_dbTable');if(tb)tb.innerHTML='';var df=document.getElementById('snr_dbDiff');if(df)df.innerHTML='';return;}
     var snr=10*Math.log10(ps/pn);
-    if (!isFinite(__snr_dbNum('ps')) || !isFinite(__snr_dbNum('pn'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#snr_dbTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['信噪比 SNR (dB)', snr.toFixed(3)],
-            ['功率比（线性）', (ps/Math.max(pn,1e-12)).toExponential(3)],
-            ['幅值比（线性）', (Math.sqrt(ps/Math.max(pn,1e-12))).toFixed(4)],
-            ['SNR (Np)', (Math.log(ps/Math.max(pn,1e-12))).toFixed(4)],
+            ['功率比（线性）', (ps/pn).toExponential(3)],
+            ['幅值比（线性）', (Math.sqrt(ps/pn)).toFixed(4)],
+            ['SNR (Np，按幅度比)', (0.5*Math.log(ps/pn)).toFixed(4)],
         ]
     });
     TBKit.history.record({ps:__snr_dbRaw('ps'), pn:__snr_dbRaw('pn'), snr:snr});

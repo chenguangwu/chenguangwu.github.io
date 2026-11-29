@@ -93,7 +93,7 @@ const rows = (w, id) => { const e = w.document.getElementById(id); return e ? e.
 
   set(w, 'DSO', 0); set(w, 'DIO', 0); set(w, 'DPO', 30); w.calcTool();
   assert(rows(w, T) === 6, `营业周期为 0 仍属有效计算，明细表应照常 6 行；实际=${rows(w, T)}`);
-  assert(/占比无定义/.test(tbl()), `明细表内占比也应显示无定义；实际=「${tbl().slice(0, 160)}」`);
+  assert(/无定义（营业周期为 0）/.test(tbl()), `明细表内占比也应显示无定义；实际=「${tbl().slice(0, 160)}」`);
   w.close();
 }
 

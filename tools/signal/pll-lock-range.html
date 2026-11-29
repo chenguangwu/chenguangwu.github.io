@@ -133,7 +133,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">PLL 锁定范围（本页代码口径）：Δf=K_v×V_max（Hz，K_v 为 VCO 灵敏度 Hz/V、V_max 最大控制电压 V）；联动量：Δf(MHz)=Δf÷10⁶、角频率=2π×Δf（rad/s）、半锁定范围=Δf÷2（Hz）。校验：无强校验，空值按 0 兜底。判据：无固定分级，锁定范围与控制电压摆幅成正比，输入频率偏移超出即失锁。</div>
+      <div class="formula-eq">VCO 理想调谐区间：f_low=K_v×V_min、f_high=K_v×V_max、f_center=K_v×V_center；全跨度=f_high−f_low，中心向上/向下偏移分别=K_v×(V_max−V_center)、K_v×(V_center−V_min)。校验：K_v>0、0≤V_min≤V_center≤V_max。注意：这是理想 VCO 调谐跨度，不等于 PLL 的锁定/捕获范围；实际范围还受鉴相器、环路滤波、分频与动态条件约束。</div>
       <p class="formula-desc">锁相环中压控振荡器的频率牵引范围由增益与控制电压决定。</p>
     </div>
 
@@ -142,6 +142,14 @@
       <div>
         <label for="Kv">VCO 增益 (Hz/V)</label>
         <input type="number" id="Kv" value="1e6" step="1e4" placeholder="如 1e6">
+      </div>
+      <div>
+        <label for="Vmin">最小控制电压 (V)</label>
+        <input type="number" id="Vmin" value="0" step="0.1" placeholder="如 0">
+      </div>
+      <div>
+        <label for="Vcenter">中心控制电压 (V)</label>
+        <input type="number" id="Vcenter" value="2.5" step="0.1" placeholder="如 2.5">
       </div>
       <div>
         <label for="Vmax">最大控制电压 (V)</label>
@@ -253,18 +261,24 @@ function __svReq(id,label,minN){
 }
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            var __bad=__svReq('Kv','VCO 增益 (Hz/V)') || __svReq('Vmax','最大控制电压 (V)');
+            var __bad=__svReq('Kv','VCO 增益 (Hz/V)') || __svReq('Vmin','最小控制电压 (V)') || __svReq('Vcenter','中心控制电压 (V)') || __svReq('Vmax','最大控制电压 (V)');
             if(__bad){ToolBox.setResult('result',__bad);return;}
-            const Kv = num('Kv'), Vmax = num('Vmax');
-            const df = Kv * Vmax;
+            const Kv = num('Kv'), Vmin = num('Vmin'), Vcenter = num('Vcenter'), Vmax = num('Vmax');
+            if(!(Kv>0) || Vmin<0 || Vmax<Vcenter || Vcenter<Vmin){var tb=document.getElementById('pll_lock_rangeTable');if(tb)tb.innerHTML='';var df=document.getElementById('pll_lock_rangeDiff');if(df)df.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 需满足 Kv>0、0≤V_min≤V_center≤V_max；控制电压范围不合法。</p>');return;}
+            const fLow=Kv*Vmin, fHigh=Kv*Vmax, fCenter=Kv*Vcenter;
+            const span=fHigh-fLow, up=fHigh-fCenter, down=fCenter-fLow;
             const __g1=dataGrid([
-                [df.toLocaleString(), '锁定范围 Δf (Hz)'],
-                [(df / 1e6).toFixed(3), 'Δf (MHz)'],
-                [(2*Math.PI*df).toExponential(4), '锁定范围 (rad/s)'],
-                [(df/2).toLocaleString(), '半锁定范围 (Hz)']
+                [fLow.toLocaleString(), 'V_min 对应频率 (Hz)'],
+                [fHigh.toLocaleString(), 'V_max 对应频率 (Hz)'],
+                [fCenter.toLocaleString(), '中心频率 (Hz)'],
+                [span.toLocaleString(), '全跨度 (Hz)'],
+                [up.toLocaleString(), '中心向上偏移 (Hz)'],
+                [down.toLocaleString(), '中心向下偏移 (Hz)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('Kv').value = '1e6';
+      document.getElementById('Vmin').value = '0';
+      document.getElementById('Vcenter').value = '2.5';
       document.getElementById('Vmax').value = '5';
       calcTool();}
 calcTool();
@@ -273,20 +287,22 @@ function __pll_lock_rangeNum(id){var e=document.getElementById(id);var v=e?parse
 function __pll_lock_rangeExtras(){
     function __pll_lock_rangeRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var Kv = num('Kv'), Vmax = num('Vmax');
-    var df = Kv * Vmax;
-    if (!isFinite(__pll_lock_rangeNum('Kv')) || !isFinite(__pll_lock_rangeNum('Vmax'))) return;
+    var Kv = num('Kv'), Vmin = num('Vmin'), Vcenter = num('Vcenter'), Vmax = num('Vmax');
+    if (!isFinite(__pll_lock_rangeNum('Kv')) || !isFinite(__pll_lock_rangeNum('Vmin')) || !isFinite(__pll_lock_rangeNum('Vcenter')) || !isFinite(__pll_lock_rangeNum('Vmax')) || !(Kv>0) || Vmin<0 || Vmax<Vcenter || Vcenter<Vmin) {var tb=document.getElementById('pll_lock_rangeTable');if(tb)tb.innerHTML='';var dfx=document.getElementById('pll_lock_rangeDiff');if(dfx)dfx.innerHTML='';return;}
+    var fLow=Kv*Vmin, fHigh=Kv*Vmax, fCenter=Kv*Vcenter, span=fHigh-fLow, up=fHigh-fCenter, down=fCenter-fLow;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#pll_lock_rangeTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['锁定范围 Δf (Hz)', df.toLocaleString()],
-            ['Δf (MHz)', (df / 1e6).toFixed(3)],
-            ['锁定范围 (rad/s)', (2*Math.PI*df).toExponential(4)],
-            ['半锁定范围 (Hz)', (df/2).toLocaleString()],
+            ['V_min 对应频率 (Hz)', fLow.toLocaleString()],
+            ['V_max 对应频率 (Hz)', fHigh.toLocaleString()],
+            ['中心频率 (Hz)', fCenter.toLocaleString()],
+            ['全跨度 (Hz)', span.toLocaleString()],
+            ['中心向上偏移 (Hz)', up.toLocaleString()],
+            ['中心向下偏移 (Hz)', down.toLocaleString()],
         ]
     });
-    TBKit.history.record({Kv:__pll_lock_rangeRaw('Kv'), Vmax:__pll_lock_rangeRaw('Vmax'), df:df});
+    TBKit.history.record({Kv:__pll_lock_rangeRaw('Kv'), Vmin:__pll_lock_rangeRaw('Vmin'), Vcenter:__pll_lock_rangeRaw('Vcenter'), Vmax:__pll_lock_rangeRaw('Vmax'), span:span});
     function __pll_lock_rangeRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#pll_lock_rangeHist',function(rec){ __pll_lock_rangeRestore(rec); calcTool(); });
     TBKit.util.diffBox('#pll_lock_rangeDiff',['df']);

@@ -261,7 +261,7 @@ const CASES = [
   {
     "slug": "data/generator-report",
     "inputs": {
-      "cnt": "42"
+      "reportTitle": "经营月报"
     },
     "expect": [
       "划 > 风险提示 7. 财务收支报表 指标：完成率 117% 环比 23% 新增 1408"

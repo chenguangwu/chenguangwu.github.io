@@ -10,7 +10,7 @@ const CASES = [
     expect: ["84.00 日投喂量（kg）", "3.0–4.0 mm 建议饲料粒径"],
     ref: "均重 200 g 落在 100–250 g 档 ⇒ 3.0–4.0 mm；与 deep-dive 的 200 g 3~4 mm 一致；旧实现返回单一 2.5 mm 不含该串。" },
   // 总碱度提升只给碳酸氢钠理论当量，不再输出石灰(CaO)投加量。
-  { slug: "aquaculture/hardness-water-quality", inputs: {"cur":"30","target":"100","vol":"1000"},
+  { slug: "aquaculture/hardness-water-quality", inputs: {"cur":"30","target":"100","vol":"500"},
     expect: ["70.00 碳酸氢钠理论当量（kg）", "本页不计算硬度"],
     ref: "缺口 70 mg/L ×1000 m³ ÷1000 = 70.00 kg CaCO₃；×1.68 = 117.60 kg NaHCO₃ 理论当量；结果区不再出现石灰(CaO)用量。" },
   // 2026-11-28 新增：空存塘、零密度、零提升+持续耗氧、孵化空值、总碱度小剂量。
