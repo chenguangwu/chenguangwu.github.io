@@ -88,18 +88,18 @@
     },
     {
       "@type": "Question",
-      "name": "会保存密码吗？",
+      "name": "复制全部会带编号吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "不会，仅本地生成、关闭即不留存，请勿在公共设备生成敏感口令。"
+        "text": "不会。复制全部只输出密码，每行一个，不含标题、序号或说明文字。"
       }
     },
     {
       "@type": "Question",
-      "name": "能排除易混淆字符吗？",
+      "name": "会保存密码吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "部分版本支持排除 0/O、1/l 等；具体以页面选项为准，便于人工抄录。"
+        "text": "不会，仅本地生成、关闭即不留存，请勿在公共设备生成敏感口令。"
       }
     }
   ]
@@ -141,7 +141,7 @@
 </div>
 
 <div class="input-row"><div><label for="cnt">生成数量</label><input type="number" id="cnt" value="5" min="1" max="50" oninput="gen()" placeholder="如 5（1–50）"></div></div>
-<div class="toolbar"><div id="random_3Presets"></div><button type="button" class="btn primary" onclick="gen()">生成</button><button class="btn" type="button" onclick="__random_3Export()">导出明细 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
+<div class="toolbar"><div id="random_3Presets"></div><button type="button" class="btn primary" onclick="gen()">生成</button><button class="btn" type="button" onclick="__random_3Export()">导出明细 CSV</button><button type="button" class="btn" id="copyAllBtn" onclick="copyRes()">复制全部（每行一个）</button></div>
 <div class="result-box" id="res"></div> <div id="random_3Table"></div> <div id="random_3Diff"></div> <div id="random_3Chart"></div> <div id="random_3Hist"></div>
   </div>
 
@@ -169,14 +169,14 @@
 <ul class="dd-list">
 <li>账号注册：生成高强度随机口令，避免复用弱密码。</li>
 <li>临时口令：给测试账号或一次性访问造短期凭证。</li>
-<li>密钥片段：作为盐值或随机种子的辅助片段（非完整密钥）。</li>
+<li>批量复制：一次生成多条后逐条复制或整批导出，每行一个密码便于导入。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">生成 16 位强密码</div><div class="dd-ex-body">设长度 16、含<a class="term-link" href="/tools/it/case-converter.html">大小写</a>+数字+符号，工具输出如「Kp9#mQ2xLb8@Wn3v」，复制即用；本地生成不留存。</div></div>
+<div class="dd-example"><div class="dd-ex-title">生成 16 位强密码</div><div class="dd-ex-body">设长度 16、含<a class="term-link" href="/tools/it/case-converter.html">大小写</a>+数字+符号，工具输出如「Kp9#mQ2xLb8@Wn3v」，点该条右侧「复制」只复制密码本身；点「复制全部」得到每行一个，不含标题或编号。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>随机够安全吗？</dt><dd>基于浏览器<a class="term-link" href="/tools/it/random.html">随机数</a>源，强度取决于长度与字符集；重要账户建议 12 位以上并妥善保管。</dd>
+<dt>复制全部会带编号吗？</dt><dd>不会。复制全部只输出密码，每行一个，不含标题、序号或说明文字。</dd>
 <dt>会保存密码吗？</dt><dd>不会，仅本地生成、关闭即不留存，请勿在公共设备生成敏感口令。</dd>
-<dt>能排除易混淆字符吗？</dt><dd>部分版本支持排除 0/O、1/l 等；具体以页面选项为准，便于人工抄录。</dd>
 </dl>
 </div>
 </section>
@@ -239,7 +239,9 @@ function genPassword() {
   return arr.join('');
 }
 function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+let LAST_PWDS = [];
 function gen() {
+  LAST_PWDS = [];
   if(!secureCrypto()){
     document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 当前浏览器不支持 Web Crypto 安全随机数，无法生成不可预测的密码；请升级浏览器后重试。</p>';
     return;
@@ -247,13 +249,24 @@ function gen() {
   const __rawN=String(document.getElementById('cnt').value).trim(); const __cnt=__rawN===''?NaN:Number(__rawN);
   if(!Number.isInteger(__cnt)||__cnt<1||__cnt>50){document.getElementById('res').innerHTML='<p style="color:var(--danger)">生成数量必须是 1–50 的整数；空值、0、小数、负数和超限值都不会被替换成默认值。</p>';return;}
   const n = __cnt;
-  let h = '<p style="margin-bottom:8px;">生成结果（16 位强密码）：</p>';
+  let h = '<p style="margin-bottom:8px;">生成结果（16 位强密码） · 每条可单独复制；“复制全部”每行一个密码，不含标题或编号。</p>';
+  const pwds = [];
   for (let i = 0; i < n; i++) {
-    h += `<p style="padding:4px 0;font-family:monospace;">${i + 1}. <strong>${escHtml(genPassword())}</strong></p>`;
+    const pwd = genPassword();
+    pwds.push(pwd);
+    h += `<p style="padding:4px 0;font-family:monospace;">${i + 1}. <strong>${escHtml(pwd)}</strong><button type="button" class="btn" style="margin-left:8px;padding:2px 8px;font-size:12px;" onclick="copyOne(${i})" aria-label="复制第 ${i + 1} 条密码">复制</button></p>`;
   }
+  LAST_PWDS = pwds;
   const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h0;
 }
-function copyRes() { ToolBox.copyText(document.getElementById('res').innerText); }
+function copyOne(i) {
+  if (!LAST_PWDS[i]) { ToolBox.showToast('暂无可复制的密码', 'error'); return; }
+  ToolBox.copyText(LAST_PWDS[i]);
+}
+function copyRes() {
+  if (!LAST_PWDS.length) { ToolBox.showToast('暂无可复制的密码，请先成功生成', 'error'); return; }
+  ToolBox.copyText(LAST_PWDS.join('\n'));
+}
 gen();
 </script>
 

@@ -80,26 +80,26 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "组数怎么定？",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "组数留空时按 Sturges 公式 ceil(1+log2 n) 计算；也可手动指定，组数过少会掩盖结构、过多则每组样本过少。"
-      }
-    },
-    {
-      "@type": "Question",
       "name": "边界值算哪组？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "区间采用左闭右开 [a, b)，最后一组闭合为 [a, b]；组界值归入右侧组。"
+        "text": "所有组都是左闭右开 [a, b)，最后一组闭合为 [a, b]；恰好落在组界上的值归入右侧组，最大值归入最后一组。"
       }
     },
     {
       "@type": "Question",
-      "name": "适合多大样本？",
+      "name": "为什么第二组也显示左闭？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "样本过小时分布参考性弱，建议结合其他统计一起看，仅作探索性参考。"
+        "text": "因为实际分组就是左闭右开，标签与计数口径必须一致；此前第二组起显示左开会把组界值错误地排除在标签外。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "组距很小时边界会重叠吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不会。显示位数会随组距自动增加，避免相邻边界被四舍五入成同一个数；但极端小数仍受浮点精度限制。"
       }
     }
   ]
@@ -179,9 +179,9 @@
 <div class="dd-example"><div class="dd-ex-title">问卷时长分组</div><div class="dd-ex-body">输入 50 条作答秒数、设 5 组，工具按极差均分组距，输出各组频数与频率，可看出多数作答集中在哪一区间。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>组数怎么定？</dt><dd>组数留空时按 Sturges 公式 ceil(1+log2 n) 计算；也可手动指定，组数过少会掩盖结构、过多则每组样本过少。</dd>
-<dt>边界值算哪组？</dt><dd>区间采用左闭右开 [a, b)，最后一组闭合为 [a, b]；组界值归入右侧组。</dd>
-<dt>适合多大样本？</dt><dd>样本过小时分布参考性弱，建议结合其他统计一起看，仅作探索性参考。</dd>
+<dt>边界值算哪组？</dt><dd>所有组都是左闭右开 [a, b)，最后一组闭合为 [a, b]；恰好落在组界上的值归入右侧组，最大值归入最后一组。</dd>
+<dt>为什么第二组也显示左闭？</dt><dd>因为实际分组就是左闭右开，标签与计数口径必须一致；此前第二组起显示左开会把组界值错误地排除在标签外。</dd>
+<dt>组距很小时边界会重叠吗？</dt><dd>不会。显示位数会随组距自动增加，避免相邻边界被四舍五入成同一个数；但极端小数仍受浮点精度限制。</dd>
 </dl>
 </div>
 </section>
@@ -223,9 +223,11 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+var HIST_DIGITS = 2;
 function histFmt(v) {
-  var s = (Math.round(v * 100) / 100).toFixed(2);
-  return s.replace(/\.?0+$/, '');
+  var s = Number(v).toFixed(HIST_DIGITS);
+  if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+  return s;
 }
 function gen() {
   var res = document.getElementById('res');
@@ -245,6 +247,8 @@ function gen() {
   var min = Math.min.apply(null, data), max = Math.max.apply(null, data);
   if (max - min <= 1e-12) { res.innerHTML = '<p>所有数据相同（' + histFmt(min) + '），组距为 0，无法分组。</p>'; return; }
   var h = (max - min) / k;
+  // 根据组距决定显示位数，避免小组距时相邻边界显示成同一个数
+  HIST_DIGITS = Math.max(0, Math.min(10, Math.ceil(-Math.log10(h)) + 1));
   var counts = [];
   for (var b = 0; b < k; b++) counts.push(0);
   for (var d = 0; d < data.length; d++) {
@@ -260,7 +264,7 @@ function gen() {
   html += '<table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th style="text-align:left;' + cell + '">分组区间</th><th style="text-align:right;' + cell + '">频数</th><th style="text-align:right;' + cell + '">频率</th><th style="text-align:right;' + cell + '">频率密度</th></tr></thead><tbody>';
   for (var g = 0; g < k; g++) {
     var lo = min + g * h, hi = min + (g + 1) * h;
-    var lb = g === 0 ? '[' : '(';
+    var lb = '[';  // 所有组都左闭，最后一组右闭
     var rb = g === k - 1 ? ']' : ')';
     var pct = (counts[g] / n * 100).toFixed(1) + '%';
     var dens = (counts[g] / (n * h)).toFixed(4);

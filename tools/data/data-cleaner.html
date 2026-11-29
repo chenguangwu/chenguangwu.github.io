@@ -43,10 +43,18 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "去重是按整行还是按列？",
+      "name": "去特殊字符会删掉生僻字或日文吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "默认按整行内容判定重复；如需按某列去重，请先整理为单列或使用页面指定列功能（以页面为准）。"
+        "text": "不会。该选项按 Unicode 字母/数字/组合标记保留所有语言文字，只删除标点、符号与空白；生僻字、繁体、日文、韩文和变音字母都会保留。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "去重和大小写转换谁先？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "先做大小写、全半角等改变行内容的转换，最后去重；这样不会出现转换后新生成的重复行被漏掉。"
       }
     },
     {
@@ -55,14 +63,6 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "不会，清洗在本地生成新结果，原文本保留在输入框，可随时重新调整规则。"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "敏感数据安全吗？",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "全程浏览器本地处理、不上传，适合含手机号等信息的内部清单规整。"
       }
     }
   ]
@@ -176,6 +176,7 @@ abc
     </div>
 
     <p style="font-size:13px;margin:8px 0;">清洗操作 (可多选)</p>
+    <p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;line-height:1.7;">“去特殊字符”按 Unicode 类别保留所有语言的字母、数字、组合标记（生僻字、繁体、日文、韩文、带变音符号的字母都会保留），删除标点、符号与空白；输出区即为即时预览，可先对照再复制。</p>
     <div class="op-grid" id="opGrid"></div>
 
     <div class="input-row">
@@ -225,15 +226,15 @@ abc
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
 <li>列表去重：对收集到的手机号或邮箱清单去重，避免群发或导入时重复记录。</li>
-<li>空值清理：批量删除空白行与首尾空格，规整从网页复制来的不规则文本。</li>
-<li>格式统一：把混杂全角半角、<a class="term-link" href="/tools/it/case-converter.html">大小写</a>的字段归一，便于后续匹配与比对。</li>
+<li>多语言清洗：保留繁体、日文、韩文、变音字母与生僻字，只删标点、符号与空白。</li>
+<li>格式统一：先转换<a class="term-link" href="/tools/it/case-converter.html">大小写</a>或全半角，再去重，避免「ABC」与「abc」转换后重新产生重复。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">报名表去空去重</div><div class="dd-ex-body">粘贴含空行与重复行的姓名清单，选择「去空行+精确去重」，工具输出去重后干净列表并统计移除条数，可直接回填表格。</div></div>
+<div class="dd-example"><div class="dd-ex-title">报名表去空去重</div><div class="dd-ex-body">粘贴含空行与重复行的姓名清单，选择「去空行+去重」，工具先清理再按最终<a class="term-link" href="/tools/biz/text-dedup.html">文本去重</a>并统计移除条数；「ABC」「abc」勾选转小写后只会保留一条。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>去重是按整行还是按列？</dt><dd>默认按整行内容判定重复；如需按某列去重，请先整理为单列或使用页面指定列功能（以页面为准）。</dd>
+<dt>去特殊字符会删掉生僻字或日文吗？</dt><dd>不会。该选项按 <a class="term-link" href="/tools/it/unicode-lookup.html">Unicode</a> 字母/数字/组合标记保留所有语言文字，只删除标点、符号与空白；生僻字、繁体、日文、韩文和变音字母都会保留。</dd>
+<dt>去重和大小写转换谁先？</dt><dd>先做大小写、全半角等改变行内容的转换，最后去重；这样不会出现转换后新生成的重复行被漏掉。</dd>
 <dt>会改动原数据吗？</dt><dd>不会，清洗在本地生成新结果，原文本保留在输入框，可随时重新调整规则。</dd>
-<dt>敏感数据安全吗？</dt><dd>全程浏览器本地处理、不上传，适合含手机号等信息的内部清单规整。</dd>
 </dl>
 </div>
 </section>
@@ -282,7 +283,7 @@ const OPS = [
   { id: 'lower', name: '转小写', def: false },
   { id: 'upper', name: '转大写', def: false },
   { id: 'fullwidth', name: '全角转半角', def: false },
-  { id: 'alpha', name: '去特殊字符', def: false },
+  { id: 'alpha', name: '去特殊字符（保留所有语言文字/数字）', def: false },
   { id: 'sort', name: '排序', def: false },
   { id: 'shuffle', name: '随机打乱', def: false },
 ];
@@ -313,14 +314,11 @@ function clean() {
   const applied = [];
   if (selected.has('trim')) { lines = lines.map(l => l.trim()); applied.push('去空白'); }
   if (selected.has('noempty')) { lines = lines.filter(l => l.trim().length > 0); applied.push('去空行'); }
-  if (selected.has('dedup')) { lines = [...new Set(lines)]; applied.push('去重'); }
   if (selected.has('lower')) { lines = lines.map(l => l.toLowerCase()); applied.push('小写'); }
   if (selected.has('upper')) { lines = lines.map(l => l.toUpperCase()); applied.push('大写'); }
   if (selected.has('fullwidth')) { lines = lines.map(l => l.replace(/[\uFF01-\uFF5E]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); }).replace(/\u3000/g, ' ')); applied.push('全角转半角'); }
-  if (selected.has('alpha')) { lines = lines.map(l => l.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, '')); applied.push('去特殊字符'); }
-  if (selected.has('sort')) { lines.sort((a, b) => a.localeCompare(b)); applied.push('排序'); }
-  if (selected.has('shuffle')) { for (let i = lines.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i+1)); [lines[i], lines[j]] = [lines[j], lines[i]]; } applied.push('打乱'); }
-
+  // 去特殊字符保留所有 Unicode 字母、数字与组合标记，不再只限 ASCII + 基本汉字
+  if (selected.has('alpha')) { lines = lines.map(l => l.replace(/[^\p{L}\p{N}\p{M}]/gu, '')); applied.push('去特殊字符（Unicode 字母/数字）'); }
   const maxLen = +document.getElementById('maxLen').value || 0;
   if (maxLen > 0) {
     // 按码点/字形簇截断，避免切断代理对把 emoji 变成乱码
@@ -338,6 +336,10 @@ function clean() {
     lines = lines.map(truncate);
     applied.push(`限长 ${maxLen}`);
   }
+  // 所有会改变行内容的转换（大小写、全半角、去特殊字符、截断）完成后再去重，避免转换后重新产生重复行
+  if (selected.has('dedup')) { lines = [...new Set(lines)]; applied.push('去重'); }
+  if (selected.has('sort')) { lines.sort((a, b) => a.localeCompare(b)); applied.push('排序'); }
+  if (selected.has('shuffle')) { for (let i = lines.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i+1)); [lines[i], lines[j]] = [lines[j], lines[i]]; } applied.push('打乱'); }
 
   const result = lines.join('\n');
   document.getElementById('outputData').value = result;
@@ -516,8 +518,8 @@ else document.addEventListener('DOMContentLoaded', __data_cleanerBoot);
     </a>
     
     <a href="generator-report.html" class="related-tool-card">
-      <span class="rt-icon">✨</span>
-      <span class="rt-info"><span class="rt-name">报表（自动生成/发送）模板</span><span class="rt-desc">按字段与样式生成可填报表模板，预置表头表尾与汇总行，便于导出为打印或填写用报表，纯前端生成结构可复制</span></span>
+      <span class="rt-icon">📊</span>
+      <span class="rt-info"><span class="rt-name">报表模板（本地明细汇总）</span><span class="rt-desc">录入或粘贴明细后本地计算合计与占比，生成可复制/导出的报表结构；不自动发送、不保存数据</span></span>
     </a>
   </div>
 </div>

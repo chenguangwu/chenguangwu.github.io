@@ -104,7 +104,7 @@
       "name": "表头缺失？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "可用列索引。"
+        "text": "可用列索引生成列名；也可勾选首行为表头，按实际字段名输出。"
       }
     },
     {
@@ -112,7 +112,15 @@
       "name": "字段里含逗号怎么办？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "用文本限定符（通常双引号）包裹含分隔符的字段，页面支持自定义分隔符与限定符以正确解析。"
+        "text": "用双引号包裹含分隔符的字段；转 CSV 时会自动加引号并转义内部引号，转置时也不会错列。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "转置后列数不一致？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "转置基于字段矩阵逐字段输出，缺失值留空，不会因为某条记录字段少而整体错位。"
       }
     }
   ]
@@ -255,15 +263,16 @@ Charlie,35,Shenzhen</textarea>
 <h2>📚 深度解析：CSV ↔ JSON 互转</h2>
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
-<li>表格与结构化数据互转。</li>
-<li>把接口返回的 <a class="term-link" href="/tools/data/calc-2.html">JSON</a> 数组展平成 CSV，直接拖进表格软件做透视分析。</li>
+<li>表格与结构化数据互转：把接口返回的 <a class="term-link" href="/tools/data/calc-2.html">JSON</a> 数组展平成 CSV，直接拖进表格软件做透视分析。</li>
+<li>转置查看：把字段作为行、记录作为列，字段值含分隔符也不会被拆开。</li>
+<li>字段含逗号：用文本限定符包裹含分隔符的字段，解析与导出保持同一单元格。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">转换</div><div class="dd-ex-body">CSV `a,b
-1,2` → `[{&quot;a&quot;:&quot;1&quot;,&quot;b&quot;:&quot;2&quot;}]`。</div></div>
+<div class="dd-example"><div class="dd-ex-title">带逗号字段转置</div><div class="dd-ex-body">输入 `[{&quot;name&quot;:&quot;a,b&quot;,&quot;age&quot;:3}]`，勾选表头并转置，输出两行「name,a,b」「age,3」；`a,b` 始终是一个字段，不会被拆成两列。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>表头缺失？</dt><dd>可用列索引。</dd>
-<dt>字段里含逗号怎么办？</dt><dd>用文本限定符（通常双引号）包裹含分隔符的字段，页面支持自定义分隔符与限定符以正确解析。</dd>
+<dt>表头缺失？</dt><dd>可用列索引生成列名；也可勾选首行为表头，按实际字段名输出。</dd>
+<dt>字段里含逗号怎么办？</dt><dd>用双引号包裹含分隔符的字段；转 CSV 时会自动加引号并转义内部引号，转置时也不会错列。</dd>
+<dt>转置后列数不一致？</dt><dd>转置基于字段矩阵逐字段输出，缺失值留空，不会因为某条记录字段少而整体错位。</dd>
 </dl>
 </div>
 </section>
@@ -485,14 +494,14 @@ function jsonToCsv(){
     return v;
   }
   
-  let rows = [];
-  if(document.getElementById('hasHeader').checked) rows.push(headers.map(escapeCSV).join(delim));
-  json.forEach(o => rows.push(headers.map(h => escapeCSV(o[h])).join(delim)));
-  
-  if(document.getElementById('transpose').checked){
-    rows = rows[0].split(delim).map((_, i) => rows.map(r => r.split(delim)[i]).join(delim));
+  // 先构造二维字段数组，转置后再逐字段转义；不能先生成 CSV 再按分隔符拆分
+  let matrix = [];
+  if(document.getElementById('hasHeader').checked) matrix.push(headers.slice());
+  json.forEach(o => matrix.push(headers.map(h => o[h])));
+  if(document.getElementById('transpose').checked && matrix.length){
+    matrix = matrix[0].map((_, i) => matrix.map(r => r[i]));
   }
-  
+  const rows = matrix.map(r => r.map(escapeCSV).join(delim));
   setResult(rows.join(nl));
   updateStats(json.length, headers.length);
 }

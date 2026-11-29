@@ -40,7 +40,36 @@
 
 
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "支持哪些图表类型？", "acceptedAnswer": {"@type": "Answer", "text": "内置柱状、饼图、散点、雷达、面积等常见类型；具体以页面可选列表为准，均为本地 SVG 渲染。"}}, {"@type": "Question", "name": "导出格式是什么？", "acceptedAnswer": {"@type": "Answer", "text": "默认导出 SVG 矢量图，可无损缩放；部分场景也支持 PNG，具体以页面按钮为准。"}}, {"@type": "Question", "name": "数据会保存到服务器吗？", "acceptedAnswer": {"@type": "Answer", "text": "不会，所有数据仅在本地浏览器参与绘图，刷新或关闭页面后不留存，适合内部敏感数据快速出图。"}}]}
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "支持哪些图表类型？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "内置柱状、饼图、散点、雷达、面积等常见类型；具体以页面可选列表为准，均为本地 SVG 渲染。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "标签里的 HTML 会执行吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不会。标签在写入 SVG 前会转义 &、<、>、引号等字符，按纯文本显示。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "空值或负值怎么处理？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "空值和非法数字会报错并指出行号；数值必须为非负有限数字，总和为 0 时不会绘制无意义的占比或高度。"
+      }
+    }
+  ]
+}
 </script>
 
 <script type="application/ld+json">
@@ -183,16 +212,16 @@
 <h2>📚 深度解析：图表生成器</h2>
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
-<li>汇报配图：把季度指标直接画成柱状或饼图，导出 SVG 嵌入文档与幻灯片，避免截图失真。</li>
-<li>占比对比：用饼图呈现各渠道流量占比，快速判断结构是否失衡，辅助运营复盘。</li>
-<li>相关观察：用散点图观察两变量关系，初步识别线性趋势或异常离群点。</li>
+<li>汇报配图：把季度指标画成柱状或饼图，导出 SVG 嵌入文档与幻灯片。</li>
+<li>占比对比：用饼图呈现各渠道流量占比，快速判断结构是否失衡。</li>
+<li>输入校验：标签含 HTML 时按文本显示，非法颜色或空数值会定位行号并停止绘图。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">渠道占比饼图</div><div class="dd-ex-body">输入「搜索 40 / 直接 25 / 社交 20 / 其他 15」，选择饼图，工具按占比等分并标注<a class="term-link" href="/tools/life/percentage-calculator.html">百分比</a>，导出 SVG 即可用于周报。</div></div>
+<div class="dd-example"><div class="dd-ex-title">渠道占比饼图</div><div class="dd-ex-body">输入「搜索 40 / 直接 25 / 社交 20 / 其他 15」，选择饼图；若标签写成 `&lt;img onerror=...&gt;`，会作为普通文字显示而不会执行。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>支持哪些图表类型？</dt><dd>内置柱状、饼图、散点、雷达、面积等常见类型；具体以页面可选列表为准，均为本地 SVG 渲染。</dd>
-<dt>导出格式是什么？</dt><dd>默认导出 SVG 矢量图，可无损缩放；部分场景也支持 PNG，具体以页面按钮为准。</dd>
-<dt>数据会保存到服务器吗？</dt><dd>不会，所有数据仅在本地浏览器参与绘图，刷新或关闭页面后不留存，适合内部敏感数据快速出图。</dd>
+<dt>标签里的 HTML 会执行吗？</dt><dd>不会。标签在写入 SVG 前会转义 &amp;、&lt;、&gt;、引号等字符，按纯文本显示。</dd>
+<dt>空值或负值怎么处理？</dt><dd>空值和非法数字会报错并指出行号；数值必须为非负有限数字，总和为 0 时不会绘制无意义的占比或高度。</dd>
 </dl>
 </div>
 </section>
@@ -258,21 +287,42 @@ function selectType(id) {
   render();
 }
 
+function escSvg(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function safeChartColor(c) {
+  const s = String(c || '').trim();
+  if (/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(s)) return s;
+  if (/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0(?:\.\d+)?|1(?:[.]0+)?))?\s*\)$/.test(s)) return s;
+  return null;
+}
 function parseData() {
-  const lines = document.getElementById('dataInput').value.trim().split('\n');
-  return lines.map((l, i) => {
+  const raw = document.getElementById('dataInput').value;
+  const data = [], errors = [];
+  if (!raw.trim()) return { data: [], errors: [] };
+  raw.split(/\r?\n/).forEach((l, idx) => {
+    if (!l.trim()) return;
     const parts = l.split(',').map(s => s.trim());
-    return {
-      label: parts[0] || `Item${i+1}`,
-      value: parseFloat(parts[1]) || 0,
-      color: parts[2] || colors[i % colors.length],
-    };
+    const label = parts[0] || ('Item' + (idx + 1));
+    const numRaw = parts[1] === undefined ? '' : parts[1];
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(numRaw)) { errors.push('第 ' + (idx + 1) + ' 行数值「' + numRaw + '」不是完整数字'); return; }
+    const value = Number(numRaw);
+    if (!isFinite(value) || value < 0) { errors.push('第 ' + (idx + 1) + ' 行数值必须是非负有限数字'); return; }
+    const color = parts[2] ? safeChartColor(parts[2]) : colors[idx % colors.length];
+    if (!color) { errors.push('第 ' + (idx + 1) + ' 行颜色「' + parts[2] + '」不安全，请用 #RGB、#RRGGBB 或 rgb(r,g,b)'); return; }
+    data.push({ label: label, value: value, color: color });
   });
+  return { data: data, errors: errors };
 }
 
 function render() {
-  const data = parseData();
-  if (data.length === 0) { ToolBox.showToast(i18nText('toast.msg801'), 'error'); return; }
+  const parsed = parseData();
+  const data = parsed.data;
+  if (parsed.errors.length) {
+    document.getElementById('chartArea').innerHTML = '<p style="color:var(--danger)">数据错误：' + escSvg(parsed.errors[0]) + '。请修正后再生成。</p>';
+    document.getElementById('result').innerHTML = '';
+    return;
+  }
+  if (data.length === 0) { document.getElementById('chartArea').innerHTML = '<p style="text-align:center;color:var(--text-muted);">👆 输入数据</p>'; document.getElementById('result').innerHTML = ''; return; }
+  if (data.reduce((s, d) => s + d.value, 0) <= 0) { document.getElementById('chartArea').innerHTML = '<p style="color:var(--danger)">数据总和必须大于 0，否则无法绘制有意义的比例/高度。</p>'; document.getElementById('result').innerHTML = ''; return; }
   const svg = generateSvg(data);
   const __h1=svg;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('chartArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('chartArea').innerHTML=__h1;
   showStats(data);
@@ -290,8 +340,8 @@ function showStats(data) {
     <div class="result-block"><div class="result-label">数据点</div><div class="result-value">${data.length}</div></div>
     <div class="result-block"><div class="result-label">总和</div><div class="result-value">${total.toFixed(2)}</div></div>
     <div class="result-block"><div class="result-label">平均值</div><div class="result-value" style="font-size:14px;">${avg.toFixed(2)}</div></div>
-    <div class="result-block"><div class="result-label">最大值</div><div class="result-value" style="font-size:14px;">${max.toFixed(2)} (${data.find(d => d.value === max)?.label})</div></div>
-    <div class="result-block"><div class="result-label">最小值</div><div class="result-value" style="font-size:14px;">${min.toFixed(2)} (${data.find(d => d.value === min)?.label})</div></div>
+    <div class="result-block"><div class="result-label">最大值</div><div class="result-value" style="font-size:14px;">${max.toFixed(2)} (${escSvg(data.find(d => d.value === max)?.label)})</div></div>
+    <div class="result-block"><div class="result-label">最小值</div><div class="result-value" style="font-size:14px;">${min.toFixed(2)} (${escSvg(data.find(d => d.value === min)?.label)})</div></div>
   `;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
 }
 
@@ -311,7 +361,7 @@ function generateSvg(data) {
       const y = padT + h - bh;
       return `<rect x="${x}" y="${y}" width="${barW}" height="${bh}" fill="${d.color}" rx="3"/>
               <text x="${x+barW/2}" y="${y-4}" text-anchor="middle" font-size="10" fill="currentColor">${d.value}</text>
-              <text x="${x+barW/2}" y="${H-padB+15}" text-anchor="middle" font-size="10" fill="currentColor" transform="rotate(-15 ${x+barW/2} ${H-padB+15})">${d.label}</text>`;
+              <text x="${x+barW/2}" y="${H-padB+15}" text-anchor="middle" font-size="10" fill="currentColor" transform="rotate(-15 ${x+barW/2} ${H-padB+15})">${escSvg(d.label)}</text>`;
     }).join('');
     return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
       <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT+h}" stroke="currentColor" opacity="0.3"/>
@@ -330,7 +380,7 @@ function generateSvg(data) {
     const dots = pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${data[i].color}"/>`).join('');
     const labels = data.map((d, i) => {
       const x = padL + (i / (data.length-1 || 1)) * w;
-      return `<text x="${x}" y="${H-padB+15}" text-anchor="middle" font-size="10" fill="currentColor">${d.label}</text>`;
+      return `<text x="${x}" y="${H-padB+15}" text-anchor="middle" font-size="10" fill="currentColor">${escSvg(d.label)}</text>`;
     }).join('');
     return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
       <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT+h}" stroke="currentColor" opacity="0.3"/>
@@ -355,7 +405,7 @@ function generateSvg(data) {
       const lx = cx + Math.cos(mid) * r * 0.7;
       const ly = cy + Math.sin(mid) * r * 0.7;
       const slice = `<path d="${path}" fill="${d.color}" stroke="white" stroke-width="2"/>`;
-      const label = `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="10" fill="white">${d.label}<br/>${(d.value/total*100).toFixed(0)}%</text>`;
+      const label = `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="10" fill="white">${escSvg(d.label)}<br/>${(d.value/total*100).toFixed(0)}%</text>`;
       angle = a2;
       return slice + label;
     }).join('');
@@ -365,7 +415,7 @@ function generateSvg(data) {
       const x = padL + Math.random() * w;
       const y = padT + h - (d.value / maxV) * h;
       return `<circle cx="${x}" cy="${y}" r="6" fill="${d.color}" opacity="0.7"/>
-              <text x="${x}" y="${y-10}" text-anchor="middle" font-size="10" fill="currentColor">${d.label}</text>`;
+              <text x="${x}" y="${y-10}" text-anchor="middle" font-size="10" fill="currentColor">${escSvg(d.label)}</text>`;
     }).join('');
     return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
       <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT+h}" stroke="currentColor" opacity="0.3"/>
@@ -395,7 +445,7 @@ function generateSvg(data) {
     const dataPath = `M ${dataPts.map(p => p.join(',')).join(' L ')} Z`;
     const labels = data.map((d, i) => {
       const a = i * angleStep - Math.PI/2;
-      return `<text x="${cx+Math.cos(a)*r*1.15}" y="${cy+Math.sin(a)*r*1.15}" text-anchor="middle" font-size="11" fill="currentColor">${d.label}</text>`;
+      return `<text x="${cx+Math.cos(a)*r*1.15}" y="${cy+Math.sin(a)*r*1.15}" text-anchor="middle" font-size="11" fill="currentColor">${escSvg(d.label)}</text>`;
     }).join('');
     return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
       ${rings}${axes}
@@ -421,7 +471,7 @@ function generateSvg(data) {
       <path d="${path}" fill="url(#areaGrad)" stroke="${data[0].color}" stroke-width="2"/>
       ${data.map((d, i) => {
         const x = padL + (i / (data.length-1 || 1)) * w;
-        return `<text x="${x}" y="${H-padB+15}" text-anchor="middle" font-size="10" fill="currentColor">${d.label}</text>`;
+        return `<text x="${x}" y="${H-padB+15}" text-anchor="middle" font-size="10" fill="currentColor">${escSvg(d.label)}</text>`;
       }).join('')}
     </svg>`;
   }
