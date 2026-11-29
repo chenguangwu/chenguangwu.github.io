@@ -312,6 +312,7 @@ let currentNumber = '';
 let gameState = 'idle';
 let history = (function(){try{return JSON.parse(localStorage.getItem('memoryHistory') || '[]')}catch(e){try{localStorage.removeItem('memoryHistory')}catch(_){}return []}})();
 let bestRecord = (function(){try{return parseInt(localStorage.getItem('memoryBest') || '0')||0;}catch(e){return 0;}})();
+let totalChallenges = (function(){try{var v=localStorage.getItem('memoryTotal');return v===null?history.length:(parseInt(v,10)||0);}catch(e){return history.length;}})();
 let __nmStorageWarned = false;
 function nmStorageWarn(){
   if(__nmStorageWarned) return;
@@ -442,6 +443,8 @@ function checkAnswer() {
   // J121：成功与失败都记一条挑战，ok 字段区分结果；挑战次数不再等于失败次数。
   var d = new Date();
   var locale = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()) ? 'en-US' : 'zh-CN';
+  totalChallenges++;
+  try{ localStorage.setItem('memoryTotal', String(totalChallenges)); }catch(e){ nmStorageWarn(); }
   history.unshift({ level: currentLevel, date: d.toLocaleString(locale), id: Date.now(), ok: correct === currentLevel, showMs: window.__nmLastShowMs||0, answerMs: answerMs, posCorrect: correct, posTotal: currentNumber.length, startLen: nmSettings.startLen, displayMode: nmSettings.displayMode, presentMode: nmSettings.presentMode });
   if (history.length > 50) history.pop();
   try{ localStorage.setItem('memoryHistory', JSON.stringify(history)); }catch(e){ nmStorageWarn(); }
@@ -480,8 +483,8 @@ function renderHistory() {
       <div style="font-size:12px;color:var(--text-muted);">最高记录</div>
     </div>
     <div style="text-align:center;padding:12px;background:var(--bg-hover);border-radius:8px;">
-      <div style="font-size:20px;font-weight:bold;">${history.length}</div>
-      <div style="font-size:12px;color:var(--text-muted);">挑战次数</div>
+      <div style="font-size:20px;font-weight:bold;">${totalChallenges}</div>
+      <div style="font-size:12px;color:var(--text-muted);">累计挑战次数</div>
     </div>
     <div style="text-align:center;padding:12px;background:var(--bg-hover);border-radius:8px;">
       <div style="font-size:20px;font-weight:bold;">${avg.toFixed(1)}</div>
@@ -504,8 +507,10 @@ function renderHistory() {
 function clearHistory() {
   history = [];
   bestRecord = 0;
+  totalChallenges = 0;
   try{ localStorage.removeItem('memoryHistory'); }catch(e){ nmStorageWarn(); }
   try{ localStorage.removeItem('memoryBest'); }catch(e){ nmStorageWarn(); }
+  try{ localStorage.removeItem('memoryTotal'); }catch(e){ nmStorageWarn(); }
   renderHistory();
   ToolBox.showToast(__nmT('训练记录已清空','Training history cleared'),'info');
 }

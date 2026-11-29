@@ -153,6 +153,21 @@
 </div>
 
     <div class="toolbar" style="justify-content:flex-start;gap:10px;flex-wrap:wrap;">
+    <div style="font-size:13px;width:100%;">运算类型：
+      <label style="margin-right:10px;"><input type="checkbox" class="opChk" value="+" checked> 加法</label>
+      <label style="margin-right:10px;"><input type="checkbox" class="opChk" value="-" checked> 减法</label>
+      <label style="margin-right:10px;"><input type="checkbox" class="opChk" value="×" checked> 乘法</label>
+      <label><input type="checkbox" class="opChk" value="÷" checked> 除法</label>
+    </div>
+    <label style="font-size:13px;">练习范围
+      <select id="rangeMode">
+        <option value="default" selected>跟随难度（混合）</option>
+        <option value="mul9">乘法口诀（仅 ×，1–9）</option>
+        <option value="addsub20">20 以内加减（仅 +/−）</option>
+        <option value="addsub100">100 以内加减（仅 +/−）</option>
+      </select>
+    </label>
+    
       <label style="font-size:13px;">难度
         <select id="qDifficulty">
           <option value="easy">简单（20 以内）</option>
@@ -277,12 +292,27 @@ function getCount(){var el=document.getElementById('qCount');return (el&&+el.val
 function getSeconds(){var el=document.getElementById('qTimeLimit');return el?+el.value:0;}
 function getLevel(){var el=document.getElementById('qDifficulty');return el?el.value:'mid';}
 
+function getSelectedOps(){
+  var all=[].slice.call(document.querySelectorAll('.opChk'));
+  return all.filter(function(c){return c.checked;}).map(function(c){return c.value;});
+}
 function gen(){
-  const ops=['+','-','×','÷'];
+  var range=(document.getElementById('rangeMode')||{}).value||'default';
+  var sel=getSelectedOps();
+  if(range==='mul9') sel=['×'];
+  else if(range==='addsub20'||range==='addsub100') sel=sel.filter(function(o){return o==='+'||o==='-';});
+  if(!sel.length) sel=['+','-','×','÷'];
+  const ops=sel;
   const op=ops[Math.floor(Math.random()*ops.length)];
   const lv=getLevel();
   let a,b;
-  if(lv==='easy'){
+  if(range==='mul9'){
+    a=Math.floor(Math.random()*9)+1;b=Math.floor(Math.random()*9)+1;ans=a*b;
+  }else if(range==='addsub20'||range==='addsub100'){
+    const cap=range==='addsub20'?20:100;
+    if(op==='+'){a=Math.floor(Math.random()*(cap-1))+1;b=Math.floor(Math.random()*(cap-a))+1;ans=a+b;}
+    else{a=Math.floor(Math.random()*(cap-1))+2;b=Math.floor(Math.random()*(a-1))+1;ans=a-b;}
+  }else if(lv==='easy'){
     if(op==='+'){a=Math.floor(Math.random()*20)+1;b=Math.floor(Math.random()*20)+1;ans=a+b;}
     else if(op==='-'){a=Math.floor(Math.random()*19)+2;b=Math.floor(Math.random()*(a-1))+1;ans=a-b;}
     else if(op==='×'){a=Math.floor(Math.random()*9)+1;b=Math.floor(Math.random()*9)+1;ans=a*b;}
@@ -310,6 +340,7 @@ function gen(){
 document.addEventListener('visibilitychange',function(){ if(!document.hidden&&quizDeadline) quizTick(); });
 
 function start(){
+  if(getSelectedOps().length===0){ ToolBox.showToast('请至少选择一种运算类型','error'); return; }
   reset();
   gameToken++;
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}

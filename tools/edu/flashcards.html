@@ -592,6 +592,7 @@
     <div class="toolbar" style="margin-top:20px;justify-content:center;">
       <button type="button" class="btn" onclick="shuffleCards()">🔀 打乱顺序</button>
       <button type="button" class="btn" onclick="resetProgress()">🔄 重置进度</button>
+      <button type="button" class="btn" id="undoResetBtn" style="display:none;" onclick="undoResetProgress()">↩ 撤销清除</button>
       <button type="button" class="btn" onclick="reviewMistakes()">📝 复习错词</button>
     </div>
   </div>
@@ -748,7 +749,7 @@
     <div class="complete-desc" id="completeDetail"></div>
     <div class="complete-btns">
       <button type="button" class="btn" onclick="closeComplete()">继续浏览</button>
-      <button type="button" class="btn primary" onclick="closeComplete();resetProgress()">重新开始</button>
+      <button type="button" class="btn primary" onclick="closeComplete();resetProgress(true)">重新开始</button>
     </div>
   </div>
 </div>
@@ -1149,14 +1150,16 @@ var ENGLISH_DATA = [
 // 去重
 var seen = {};
 ENGLISH_DATA = ENGLISH_DATA.filter(function(item) {
-  if (seen[item.word]) return false;
-  seen[item.word] = true;
+  var __k=item.word+'|'+(item.meaning||item.back2||'');
+  if (seen[__k]) return false;
+  seen[__k] = true;
   return true;
 });
 seen = {};
 CHINESE_DATA = CHINESE_DATA.filter(function(item) {
-  if (seen[item.char]) return false;
-  seen[item.char] = true;
+  var __k=item.char+'|'+(item.meaning||item.back2||'');
+  if (seen[__k]) return false;
+  seen[__k] = true;
   return true;
 });
 
@@ -1173,8 +1176,8 @@ var state = {
 // 初始化卡片列表
 function getBaseCards(mode) {
   return mode === 'chinese'
-    ? CHINESE_DATA.map(function(d) { return { front: d.char, back1: d.pinyin, back2: d.meaning }; })
-    : ENGLISH_DATA.map(function(d) { return { front: d.word, back1: d.phonetic, back2: d.meaning }; });
+    ? CHINESE_DATA.map(function(d, i) { return { id: i, front: d.char, back1: d.pinyin, back2: d.meaning }; })
+    : ENGLISH_DATA.map(function(d, i) { return { id: i, front: d.word, back1: d.phonetic, back2: d.meaning }; });
 }
 
 function initCards() {
@@ -1260,6 +1263,12 @@ function renderStats() {
   document.getElementById('statUnknown').textContent = unknown;
   document.getElementById('statRemain').textContent = remain;
   document.getElementById('totalCount').textContent = total;
+  var hint=document.getElementById('mistakeHint');
+  if(!hint){ hint=document.createElement('div'); hint.id='mistakeHint'; hint.style.cssText='font-size:12px;color:var(--text-muted);margin:6px 0;'; var st=document.getElementById('totalCount'); if(st&&st.parentElement&&st.parentElement.parentElement) st.parentElement.parentElement.appendChild(hint); }
+  if(state.filtered==='mistakes'){
+    var rem=0; for(var __i=0;__i<state.cards.length;__i++){var __c=state.cards[__i];var __bi=findBaseIndex(state.mode,__c);if(state.progress[state.mode+'_'+__bi]!=='know')rem++;}
+    hint.style.display=''; hint.textContent=(/^en/i.test(document.documentElement.lang||'')?'Mistake review snapshot: ':'错词复习快照：')+' '+(state.cards.length-rem)+' / '+state.cards.length+(/^en/i.test(document.documentElement.lang||'')?' known, remaining ':' 已掌握，剩余 ')+rem;
+  } else { hint.style.display='none'; hint.textContent=''; }
 }
 
 function renderProgressDots() {
@@ -1288,6 +1297,7 @@ function renderProgressDots() {
 }
 
 function findBaseIndex(mode, card) {
+  if (card && typeof card.id === 'number' && card.id >= 0) return card.id;
   var base = getBaseCards(mode);
   for (var i = 0; i < base.length; i++) {
     if (base[i].front === card.front) return i;
@@ -1375,8 +1385,17 @@ function shuffleCards() {
   ToolBox.showToast(i18nText('toast.msg239'));
 }
 
-function resetProgress() {
+var __fcResetBackup=null, __fcResetTimer=null;
+function resetProgress(skipConfirm) {
   var base = getBaseCards(state.mode);
+  var marked=0;
+  for (var i = 0; i < base.length; i++) { if(state.progress[state.mode + '_' + i]) marked++; }
+  if(!skipConfirm){
+    var en=/^en/i.test(document.documentElement.lang||'');
+    var msg=en?('Clear all '+marked+' progress records for the '+state.mode+' deck? You can undo within 30 seconds.'):('确定清除「'+(state.mode==='chinese'?'汉字':'英文')+'」词库的 '+marked+' 条进度记录？30 秒内可撤销。');
+    if(!confirm(msg)) return;
+    __fcResetBackup=JSON.parse(JSON.stringify(state.progress));
+  }
   for (var i = 0; i < base.length; i++) {
     delete state.progress[state.mode + '_' + i];
   }
@@ -1387,7 +1406,17 @@ function resetProgress() {
   renderCard();
   renderStats();
   renderProgressDots();
+  var ub=document.getElementById('undoResetBtn');
+  if(ub && __fcResetBackup){ ub.style.display='inline-block'; clearTimeout(__fcResetTimer); __fcResetTimer=setTimeout(function(){ __fcResetBackup=null; if(ub)ub.style.display='none'; },30000); }
   ToolBox.showToast(resetSaved ? i18nText('toast.msg972') : '已重置，但本地保存失败：刷新后可能恢复旧进度', resetSaved ? 'success' : 'error');
+}
+function undoResetProgress(){
+  if(!__fcResetBackup) return;
+  state.progress=__fcResetBackup; __fcResetBackup=null;
+  var saved=saveProgress();
+  initCards(); renderCard(); renderStats(); renderProgressDots();
+  var ub=document.getElementById('undoResetBtn'); if(ub) ub.style.display='none';
+  ToolBox.showToast(saved?'已撤销清除，学习进度已恢复':'撤销后本地保存失败', saved?'success':'error');
 }
 
 function reviewMistakes() {

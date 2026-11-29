@@ -2888,6 +2888,37 @@ const CASES = [
   ref: "结束后展示本轮错题、正确答案与「重练这 N 道错题」入口；旧版只显示分数。"
 },
 
+{
+  slug: "edu/number-memory",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/number-memory.html','utf8');var ok=h.indexOf('totalChallenges++')>=0&&h.indexOf('累计挑战次数')>=0&&h.indexOf('memoryTotal')>=0&&h.indexOf('totalChallenges = 0;')>=0;document.getElementById('__tbProbe').textContent='NMTOTAL '+(ok?'OK':'BAD');"],
+  expect: ["NMTOTAL OK"],
+  ref: "累计挑战次数单独持久化，超过 50 条历史仍准确增长，清空记录时归零；旧版用 history.length 封顶 50。"
+},
+{
+  slug: "edu/word-memory",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/word-memory.html','utf8');var ok=h.indexOf('const word = wordRaw.trim()')>=0&&h.indexOf('if(!word){ ToolBox.showToast')>=0&&h.indexOf('const meaning = meaningRaw.trim()')>=0&&h.indexOf('if(!meaning){ ToolBox.showToast')>=0;document.getElementById('__tbProbe').textContent='WMSPACE '+(ok?'OK':'BAD');"],
+  expect: ["WMSPACE OK"],
+  ref: "先 trim 再校验单词与释义非空，纯空格不再保存；取消输入直接返回。"
+},
+{
+  slug: "edu/flashcards",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flashcards.html','utf8');var ok=h.indexOf('mistakeHint')>=0&&h.indexOf('错词复习快照')>=0&&h.indexOf('已掌握，剩余')>=0;document.getElementById('__tbProbe').textContent='FCSNAP '+(ok?'OK':'BAD');"],
+  expect: ["FCSNAP OK"],
+  ref: "错词复习为固定本轮快照，明确展示已掌握/剩余未掌握数量；旧版已认识卡片仍静默留在列表且无剩余提示。"
+},
+{
+  slug: "edu/flashcards",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flashcards.html','utf8');var ok=h.indexOf('确定清除「')>=0&&h.indexOf('30 秒内可撤销')>=0&&h.indexOf('function undoResetProgress')>=0&&h.indexOf('__fcResetBackup')>=0;document.getElementById('__tbProbe').textContent='FCUNDO '+(ok?'OK':'BAD');"],
+  expect: ["FCUNDO OK"],
+  ref: "清除进度前显示词库与记录数并确认，成功后提供 30 秒撤销；完成弹窗重开走免确认。"
+},
+{
+  slug: "edu/math-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/math-quiz.html','utf8');var ok=h.indexOf('getSelectedOps()')>=0&&h.indexOf('请至少选择一种运算类型')>=0&&h.indexOf('mul9')>=0&&h.indexOf('addsub20')>=0&&h.indexOf('乘法口诀（仅 ×，1–9）')>=0;document.getElementById('__tbProbe').textContent='MQOPS '+(ok?'OK':'BAD');"],
+  expect: ["MQOPS OK"],
+  ref: "运算类型可多选且至少选一项；练习范围支持乘法口诀 1–9 与 20/100 以内加减，默认混合模式保留。"
+},
+
 ];
 
 async function main() {
