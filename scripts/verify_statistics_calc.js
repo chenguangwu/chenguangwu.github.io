@@ -2865,6 +2865,35 @@ const CASES = [
     ref: "ST-RS24-2：1,2,100 的点位约为 0%、1.01%、100%，证明视觉间距按数值差距映射而非等距。"
   },
 
+  {
+    slug: "statistics/iqr",
+    inputs: {},
+    clicks: ["document.getElementById('mode').value='raw';document.getElementById('rawData').value='1,2,3,4,5,6,7,8,9,100';document.getElementById('qmethod').value='type7';calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='IQRAW '+((h.indexOf('Q1 3.25')>=0&&h.indexOf('中位数 5.5')>=0&&h.indexOf('Q3 7.75')>=0&&h.indexOf('4.5000')>=0&&h.indexOf('100')>=0)?'OK':'BAD '+h.slice(0,120));"],
+    expect: ["IQRAW OK"],
+    ref: "ST-IQR24-5：原始数据 1..9,100 按 R type 7 得 Q1=3.25、中位数=5.5、Q3=7.75、IQR=4.5，并列出异常候选 100。"
+  },
+  {
+    slug: "statistics/iqr",
+    inputs: {},
+    clicks: ["document.getElementById('mode').value='raw';document.getElementById('rawData').value='1,2,3,4,5,6,7,8,9,100';document.getElementById('qmethod').value='type6';calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='IQT6 '+((h.indexOf('Q1 2.75')>=0&&h.indexOf('Q3 8.25')>=0&&h.indexOf('5.5000')>=0)?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["IQT6 OK"],
+    ref: "ST-IQR24-6：同一数据改用 R type 6 得 Q1=2.75、Q3=8.25、IQR=5.5，说明算法选择确实生效。"
+  },
+  {
+    slug: "statistics/iqr",
+    inputs: {},
+    clicks: ["document.getElementById('mode').value='raw';document.getElementById('rawData').value='1,2,3,4,5,6,7,8,9,100';document.getElementById('qmethod').value='tukey';calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='IQTK '+((h.indexOf('Q1 3')>=0&&h.indexOf('Q3 8')>=0&&h.indexOf('5.0000')>=0)?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["IQTK OK"],
+    ref: "ST-IQR24-7：Tukey 铰链把下半 1..5 中位数 3、上半 6..10 中位数 8，IQR=5。"
+  },
+  {
+    slug: "statistics/iqr",
+    inputs: {},
+    clicks: ["document.getElementById('mode').value='raw';document.getElementById('rawData').value='1,2,3,4';calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='IQRS '+((h.indexOf('至少需要 5 个有效数值')>=0)?'OK':'BAD');"],
+    expect: ["IQRS OK"],
+    ref: "ST-IQR24-8：原始数据少于 5 项时停算并提示，不输出伪造的四分位数。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
