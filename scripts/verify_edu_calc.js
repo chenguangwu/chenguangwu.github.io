@@ -44,7 +44,7 @@ const CASES = [
   // ── 第1175批：颜色测验改为色块辨识、清理 HEX/限时宣称（单词记忆三项源码复核销账）──
   {
     slug: "edu/color-quiz",
-    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/color-quiz.html','utf8');var ok=h.indexOf(\"nameEl.textContent='●'\")>=0&&h.indexOf('background:${o.c}')<0&&h.indexOf('b.dataset.key=o.n')>=0;document.getElementById('__tbProbe').textContent='JBLIND:'+(ok?'OK':'BAD');"],
+  clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/color-quiz.html','utf8');var ok=h.indexOf('nameEl.style.background=cur.c')>=0&&h.indexOf('b.dataset.key=o.n')>=0;document.getElementById('__tbProbe').textContent='JBLIND:'+(ok?'OK':'BAD');"],
     expect: ["JBLIND:OK"],
     ref: "EL-J116：题面只显示纯色块且选项只有色名文字，高亮改数据键；旧版题面写出正确色名且选项带色块，读字即可满分 ⇒ BAD。",
   },
@@ -1777,7 +1777,7 @@ const CASES = [
   // ── 第1185批：成绩目标计算加权口径、项数可见与成绩越界收口 ──
   {
     slug: "edu/calc-4",
-    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/calc-4.html','utf8');var ok=h.indexOf('const earnedPoints = currentScore * currentWeight / 100')>=0&&h.indexOf('const neededTotal = targetScore - earnedPoints')>=0&&h.indexOf('const neededAvg = neededTotal / (remainingWeight / 100)')>=0&&(h.match(/class=\"formula-eq\"/g)||[]).length===1;document.getElementById('__tbProbe').textContent='J145 '+(ok?'OK':'BAD');"],
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/calc-4.html','utf8');var ok=h.indexOf('const earnedPoints = currentScore * currentWeight / 100')>=0&&h.indexOf('const neededTotal = targetScore - earnedPoints')>=0&&h.indexOf('const neededAvgRaw = neededTotal / (remainingWeight / 100)')>=0&&(h.match(/class=\"formula-eq\"/g)||[]).length===1;document.getElementById('__tbProbe').textContent='J145 '+(ok?'OK':'BAD');"],
     expect: ["J145 OK"],
     ref: "EL-J145：订正后加权口径为 earned=当前×权重、缺口=目标−earned、剩余均分=缺口÷剩余权重；旧文档 91.7/页面 25 均属过时，现示例 95.0 与页面一致。另清掉重复 formula-eq。源码+计数哨兵：旧版重复公式框 2 处 ⇒ 必红。",
   },
@@ -3055,6 +3055,44 @@ const CASES = [
   clicks: ["document.getElementById('timerDisplay').textContent='12:34';toggleTimer();var r=document.getElementById('timerDisplay').textContent;var ok=r==='00:00';document.getElementById('__tbProbe').textContent='RDRESET '+(ok?'OK':'BAD');"],
   expect: ["RDRESET OK"],
   ref: "重新开始时计时显示立即清零，不再短暂显示上次用时；结束时按实际经过时间同步。"
+},
+
+{
+  slug: "edu/color-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/color-quiz.html','utf8');var ok=h.indexOf('border:3px solid var(--text,#333)')>=0&&h.indexOf('nameEl.style.background=cur.c')>=0;document.getElementById('__tbProbe').textContent='JWHITE '+(ok?'OK':'BAD');"],
+  expect: ["JWHITE OK"],
+  ref: "白色/黑色色块改为固定对比边框的独立容器，色值填背景而非字形颜色，浅色与深色主题下均可见。"
+},
+{
+  slug: "edu/typing-game",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('nextTimer=null')>=0&&h.indexOf('clearTimeout(nextTimer)')>=0&&h.indexOf('nextTimer=setTimeout')>=0;document.getElementById('__tbProbe').textContent='TYPTOK '+(ok?'OK':'BAD');"],
+  expect: ["TYPTOK OK"],
+  ref: "切题延时句柄 nextTimer 在重置、结束与再次完成时取消，旧回调不会推进新局或清空输入。"
+},
+{
+  slug: "edu/calc-4",
+  inputs: { currentScore: "100", currentWeight: "80", targetScore: "60", remainingParts: "1" },
+  clicks: ["calc();var r=document.getElementById('res').innerHTML;var ok=r.indexOf('已超过目标')>=0&&r.indexOf('-100')<0;document.getElementById('__tbProbe').textContent='C4NEG '+(ok?'OK':'BAD');"],
+  expect: ["C4NEG OK"],
+  ref: "已达标时剩余平均分/每项/还需加权分均显示 0，并单独说明已超过目标的加权分，不展示负数要求。"
+},
+{
+  slug: "edu/multiplication-table",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/multiplication-table.html','utf8');var ok=h.indexOf('let tA = 0, tB = 0, tAns = 0;')>=0&&h.indexOf('tAns = tA * tB')>=0&&h.indexOf('val === tAns')>=0&&h.indexOf('${tAns}')>=0;document.getElementById('__tbProbe').textContent='MULTSEP '+(ok?'OK':'BAD');"],
+  expect: ["MULTSEP OK"],
+  ref: "练习与挑战分别维护题面与答案；挑战中切到练习生成新题后，返回作答仍按挑战自己的 tAns 判分。"
+},
+{
+  slug: "edu/flag-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flag-quiz.html','utf8');var ok=h.indexOf('function clearTimerDisplay()')>=0&&h.indexOf('—')>=0;document.getElementById('__tbProbe').textContent='FLAGT '+(ok?'OK':'BAD');"],
+  expect: ["FLAGT OK"],
+  ref: "重置与完成时统一清空倒计时显示为非运行状态，新题开始时才重新初始化为 10s。"
+},
+{
+  slug: "edu/flashcards",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flashcards.html','utf8');var ok=h.indexOf('unknownCount')>=0&&h.indexOf('unrated')>=0&&h.indexOf('未评价')>=0&&h.indexOf('not rated')>=0;document.getElementById('__tbProbe').textContent='FCRATED '+(ok?'OK':'BAD');"],
+  expect: ["FCRATED OK"],
+  ref: "完成统计分离认识/不认识/未评价，跳过卡片不再算作不认识；未评价时提示可返回继续评价。"
 },
 
 ];

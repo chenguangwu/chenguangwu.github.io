@@ -1444,22 +1444,29 @@ function reviewMistakes() {
 function checkComplete() {
   // 当前筛选模式下全部学完
   if (state.cards.length === 0) return;
-  var knowCount = 0;
+  var knowCount = 0, unknownCount = 0;
   for (var i = 0; i < state.cards.length; i++) {
     var card = state.cards[i];
     var baseIdx = findBaseIndex(state.mode, card);
-    if (baseIdx >= 0 && state.progress[state.mode + '_' + baseIdx] === 'know') knowCount++;
+    var mark = baseIdx >= 0 ? state.progress[state.mode + '_' + baseIdx] : undefined;
+    if (mark === 'know') knowCount++;
+    else if (mark === 'unknown') unknownCount++;
   }
+  var unrated = Math.max(0, state.cards.length - knowCount - unknownCount);
   var rate = Math.round(knowCount / state.cards.length * 100);
   document.getElementById('completeRate').textContent = rate + '%';
   document.getElementById('completeRate').style.color =
     rate >= 80 ? 'var(--success)' : rate >= 50 ? 'var(--warning)' : 'var(--danger)';
   var __fcEn=/^en/i.test(document.documentElement.lang||'');
-  document.getElementById('completeDesc').textContent =
-    state.filtered === 'mistakes' ? (__fcEn?'Review round complete':'错词复习完成') : (__fcEn?'Study round complete':'本轮学习完成');
+  document.getElementById('completeDesc').textContent = __fcEn
+    ? (unrated > 0 ? ('Round paused: '+unrated+' card(s) not rated yet') : (state.filtered === 'mistakes' ? 'Review round complete' : 'Study round complete'))
+    : (unrated > 0 ? ('本轮暂停：还有 '+unrated+' 张未评价') : (state.filtered === 'mistakes' ? '错词复习完成' : '本轮学习完成'));
   document.getElementById('completeDetail').textContent = __fcEn
-    ? ('Known: ' + knowCount + ', unknown: ' + (state.cards.length - knowCount))
-    : ('认识 ' + knowCount + ' 个，不认识 ' + (state.cards.length - knowCount) + ' 个');
+    ? ('Known: ' + knowCount + ', unknown: ' + unknownCount + ', not rated: ' + unrated)
+    : ('认识 ' + knowCount + ' 个，不认识 ' + unknownCount + ' 个，未评价 ' + unrated + ' 个');
+  if (unrated > 0) {
+    document.getElementById('completeDesc').textContent += __fcEn ? ' · go back to finish rating' : ' · 可返回继续评价';
+  }
   document.getElementById('completeOverlay').classList.add('show');
 }
 
