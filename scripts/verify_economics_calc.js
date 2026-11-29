@@ -197,6 +197,7 @@ const CASES = [
   },
   {
     "slug": "economics/cross-elasticity",
+    "clicks": ["calcTool()"],
     "inputs": {
       "qx1": "100",
       "qx2": "110",
@@ -305,6 +306,7 @@ const CASES = [
   },
   {
     "slug": "economics/inflation-rate",
+    "clicks": ["calcTool()"],
     "inputs": {
       "cpi0": "100",
       "cpi1": "105"
@@ -382,6 +384,7 @@ const CASES = [
   },
   {
     "slug": "economics/real-gdp",
+    "clicks": ["calcTool()"],
     "inputs": {
       "nominal": "1100",
       "defl": "10"
