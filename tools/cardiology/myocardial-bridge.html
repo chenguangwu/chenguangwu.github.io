@@ -132,10 +132,10 @@
     <div class="checkbox-row">
       <label><input type="checkbox" id="symptoms" onchange="calc()"> 有缺血症状(胸痛/胸闷)</label>
       <label><input type="checkbox" id="arrhythmia" onchange="calc()"> 合并心律失常</label>
-      <label><input type="checkbox" id="stressTest" onchange="calc()"> 运动试验阳性</label>
     </div>
     <div class="input-row">
       <div><label for="arrhythmiaType">心律失常类型（勾选「合并心律失常」后填写）</label><select id="arrhythmiaType" onchange="calc()"><option value="">类型未明确</option><option value="ventricular">室性（室速/室颤/频发室早）</option><option value="supraventricular">室上性/房性</option><option value="unknown">类型不明</option></select></div>
+      <div><label for="stressState">运动/负荷试验结果</label><select id="stressState" onchange="calc()"><option value="notdone">未检查/未记录</option><option value="negative">阴性</option><option value="positive">阳性</option></select></div>
     </div>
 
     <div class="toolbar">
@@ -276,7 +276,8 @@ function calc(){
   var symptoms=document.getElementById('symptoms').checked;
   var arrhythmia=document.getElementById('arrhythmia').checked;
   var arrhythmiaType=document.getElementById('arrhythmiaType')?document.getElementById('arrhythmiaType').value:'';
-  var stressTest=document.getElementById('stressTest').checked;
+  var stressState=document.getElementById('stressState')?document.getElementById('stressState').value:'notdone';
+  var stressPositive=stressState==='positive';
 
   // Nobel分级
   var grade,gradeColor,gradeDesc;
@@ -287,28 +288,35 @@ function calc(){
 
   // 临床意义评估
   var severity,severityColor,advice;
-  var hasIschemia=symptoms||stressTest;
+  var hasIschemia=stressPositive;
+  var symptomOnly=symptoms&&!stressPositive;
   if(compression>=100){
     severity='极重度';severityColor='#B91C1C';
     advice='完全收缩期闭塞，高危。强烈建议β受体阻滞剂治疗，评估ICD指征(尤其合并室速/室颤)。药物无效考虑外科心肌桥切开松解术。';
   }else if(compression>=75){
     severity='重度';severityColor='#92400E';
     if(hasIschemia){
-      advice='重度压缩合并缺血表现，推荐β受体阻滞剂(首选)或非二氢吡啶CCB，避免硝酸甘油。药物难治性缺血考虑心肌桥切开术。';
+      advice='重度压缩且负荷试验阳性，需结合症状/影像判断是否由心肌桥缺血所致；推荐β受体阻滞剂(首选)或非二氢吡啶CCB，避免硝酸甘油。药物难治性缺血考虑心肌桥切开术。';
+    }else if(symptomOnly){
+      advice='重度压缩伴症状，但负荷试验未阳性/未做，症状不能独立确证缺血；建议先完善缺血评估（负荷试验/冠脉评估），再由心内科制定方案。';
     }else{
-      advice='重度压缩但无症状，建议随访观察。如出现症状及时就医。';
+      advice='重度压缩且无报告症状，建议随访观察。如出现症状及时就医。';
     }
   }else if(compression>=50){
     severity='中度';severityColor='#1D4ED8';
     if(hasIschemia){
-      advice='中度压缩合并缺血表现，建议β受体阻滞剂治疗，定期随访评估。';
+      advice='中度压缩且负荷试验阳性，建议结合临床判断缺血来源，可考虑β受体阻滞剂并定期随访。';
+    }else if(symptomOnly){
+      advice='中度压缩伴症状，但尚无负荷试验阳性证据；症状不能独立确证缺血，建议进一步评估后决定治疗。';
     }else{
       advice='中度压缩，通常可观察。注意症状变化。';
     }
   }else{
     severity='轻度';severityColor='#065F46';
     if(hasIschemia){
-      advice='轻度压缩但存在缺血表现，建议进一步评估其他病因(冠脉粥样硬化/微血管功能障碍)。';
+      advice='轻度压缩但负荷试验阳性，建议进一步评估其他病因(冠脉粥样硬化/微血管功能障碍)。';
+    }else if(symptomOnly){
+      advice='轻度压缩伴症状，但负荷试验未阳性/未做；症状不能独立归因于心肌桥，建议评估其他病因后随访。';
     }else{
       advice='轻度压缩，通常为良性变异，无需特殊治疗，定期随访。';
     }
@@ -338,7 +346,7 @@ function calc(){
   html+='<li>心肌桥长度：'+(length===null?'—':length+'mm → '+lengthNote)+'</li>';
   html+='<li>心肌桥深度：'+(depth===null?'—':depth+'mm → '+depthNote)+'</li>';
   html+='<li>缺血症状：'+(symptoms?'有':'无')+'</li>';
-  html+='<li>运动试验：'+(stressTest?'阳性':'阴性/未测')+'</li>';
+  html+='<li>症状：'+(symptoms?'有':'无')+'；运动/负荷试验：'+(stressPositive?'阳性':(stressState==='negative'?'阴性':'未检查/未记录'))+'</li>';
   html+='<li>合并心律失常：'+(arrhythmia?'有（类型：'+(arrhythmiaType==='ventricular'?'室性':(arrhythmiaType==='supraventricular'?'室上性/房性':'未明确'))+'）':'无')+'</li>';
   html+='</ul></div>';
 
@@ -578,9 +586,9 @@ function __myocardial_bridgeExport(){
 function __myocardial_bridgePresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#myocardial_bridgePresets',[{label:'默认参数',labelEn:'Default',values:{'compression':'65', 'diastolic':'10', 'length':'25', 'depth':'3'}},
-  {"label":"无症状肌桥","labelEn":"Asymptomatic","values":{"compression":"30","diastolic":"8","length":"15","depth":"2","symptoms":false,"arrhythmia":false,"arrhythmiaType":"","stressTest":false}},
-  {"label":"有症状肌桥","labelEn":"Symptomatic","values":{"compression":"65","diastolic":"10","length":"25","depth":"3","symptoms":true,"arrhythmia":false,"arrhythmiaType":"","stressTest":false}},
-  {"label":"伴心律失常","labelEn":"With arrhythmia","values":{"compression":"80","diastolic":"15","length":"30","depth":"4","symptoms":true,"arrhythmia":true,"arrhythmiaType":"ventricular","stressTest":true}}],function(){ calc(); });
+  {"label":"无症状肌桥","labelEn":"Asymptomatic","values":{"compression":"30","diastolic":"8","length":"15","depth":"2","symptoms":false,"arrhythmia":false,"arrhythmiaType":"","stressState":"notdone"}},
+  {"label":"有症状肌桥","labelEn":"Symptomatic","values":{"compression":"65","diastolic":"10","length":"25","depth":"3","symptoms":true,"arrhythmia":false,"arrhythmiaType":"","stressState":"notdone"}},
+  {"label":"伴心律失常","labelEn":"With arrhythmia","values":{"compression":"80","diastolic":"15","length":"30","depth":"4","symptoms":true,"arrhythmia":true,"arrhythmiaType":"ventricular","stressState":"positive"}}],function(){ calc(); });
 }
 var __myocardial_bridge_f0=(typeof calc==='function')?calc:null;
 if(__myocardial_bridge_f0){

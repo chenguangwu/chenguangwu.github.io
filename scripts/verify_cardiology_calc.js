@@ -434,12 +434,12 @@ const CASES = [
     "depth": "30", "distribution": "circum"
   },
   "clicks": [
-    "var b=document.getElementById('result').innerHTML;var m=/分级：<strong[^>]*>([^<]+)</.exec(b);document.getElementById('result').innerHTML=(m&&m[1]==='中量')?'__PE30_OK__':'__PE30_FAIL__'+(m?m[1]:b)"
+    "var b=document.getElementById('result').innerHTML;var m=/分级：<strong[^>]*>([^<]+)</.exec(b);document.getElementById('result').innerHTML=(m&&m[1]==='大量')?'__PE30_OK__':'__PE30_FAIL__'+(m?m[1]:b)"
   ],
   "expect": [
     "__PE30_OK__"
   ],
-  "ref": "D-N103 边界：同页表格「中量 20–30mm、大量 >30mm」，30mm 整应判中量；旧实现 `depth<30` 把 30 判成大量并给出 1000–2000mL。默认 22mm 为中量，但本用例真实注入 30 后比对分级文本，边界写错即 FAIL。"
+  "ref": "03-160 统一半开区间后 30mm 归大量 [30,40)：结果、表格、标尺此前端点不一致（结果 30 中量、标尺 30 大量）；现全部按 <10/[10,20)/[20,30)/[30,40)/≥40。"
 },
 {
   "slug": "cardiology/pericardial-effusion",
@@ -955,6 +955,58 @@ const CASES = [
   "clicks": ["var EN=false;globalThis.TBKit={util:{isEn:function(){return EN;},exportTable:function(){}}};__aarExport();var a=globalThis.__aarLastExport;var z=a.headers.indexOf('类别')>=0&&a.headers.indexOf('Class')<0&&a.rows[0].join('|').indexOf('奎尼丁')>=0;EN=true;__aarExport();var b=globalThis.__aarLastExport;var e=b.headers.indexOf('Class')>=0&&b.headers.indexOf('类别')<0&&b.rows[0].join('|').indexOf('Quinidine')>=0&&!/[\u4e00-\u9fff]/.test(b.rows.join('|'));document.getElementById('__tbProbe').textContent='AAREXP '+(z&&e?'OK':'BAD');"],
   "expect": ["AAREXP OK"],
   "ref": "03-158 导出语言一致：中文态表头中文+正文中文；英文态表头英文+药物/机制全英文，且正文无 CJK。旧版表头恒英文、正文恒中文，两态均混杂。"
+},
+
+{
+  "slug": "cardiology/myocardial-bridge",
+  "inputs": { "compression": "65", "diastolic": "10", "length": "25", "depth": "3", "symptoms": "true", "stressState": "notdone" },
+  "checkIds": ["symptoms"],
+  "expect": ["症状不能独立确证缺血", "尚无负荷试验阳性证据"],
+  "ref": "03-159 仅有症状不得称缺血表现：旧版 symptoms||stressTest 直接输出「合并缺血表现」；现症状单列，提示未证实缺血并建议完善负荷评估。默认未勾选不命中。"
+},
+{
+  "slug": "cardiology/myocardial-bridge",
+  "inputs": { "compression": "65", "diastolic": "10", "length": "25", "depth": "3", "stressState": "positive" },
+  "expect": ["负荷试验阳性", "需结合症状/影像判断"],
+  "ref": "03-159 负荷试验阳性：才可称存在缺血证据，但仍提示需结合症状/影像判断来源。"
+},
+{
+  "slug": "cardiology/myocardial-bridge",
+  "inputs": { "compression": "65", "diastolic": "10", "length": "25", "depth": "3", "symptoms": "true", "stressState": "negative" },
+  "checkIds": ["symptoms"],
+  "expect": ["尚无负荷试验阳性证据"],
+  "ref": "03-159 症状 + 负荷试验阴性：不得称缺血表现，提示症状不能独立归因。"
+},
+{
+  "slug": "cardiology/ambulatory-bp",
+  "inputs": { "avg24_sbp": "125", "avg24_dbp": "75", "day_sbp": "130", "day_dbp": "80", "night_sbp": "125", "night_dbp": "75", "lowest_sbp": "110", "morning_sbp": "140", "followDate": "2026-01-01" },
+  "expect": ["评估后 14 天", "分段判读：24h 未达ABPM高血压阈值；白昼 未达ABPM高血压阈值；夜间 达到ABPM高血压阈值"],
+  "ref": "03-161 夜间单独达标不得落入年度复测：24h/白昼未达、夜间 125/75 达标，旧版仅看 dx24 走 365 天；现任一时段达标即 14 天随访，并列出三段判读。固定日期避免运行日漂移。"
+},
+{
+  "slug": "cardiology/pericardial-effusion",
+  "inputs": { "distribution": "circum", "depth": "22" },
+  "checkIds": ["rvCollapse", "hypotension"],
+  "expect": ["心包填塞(临床高度疑诊)", "不能据此确诊"],
+  "ref": "03-162 有限勾选组合不得写确诊：右室塌陷+低血压旧版输出「确诊」并直接穿刺；现为临床高度疑诊，保留紧急床旁复核/穿刺提示。"
+},
+{
+  "slug": "cardiology/pericardial-effusion",
+  "inputs": { "distribution": "circum", "depth": "20" },
+  "expect": ["分级： 中量"],
+  "ref": "03-160 20mm 边界：统一半开区间 [20,30) 中量，结果与标尺一致。"
+},
+{
+  "slug": "cardiology/pericardial-effusion",
+  "inputs": { "distribution": "circum", "depth": "19.9" },
+  "expect": ["分级： 少量"],
+  "ref": "03-160 20mm 下侧：19.9 仍为少量 [10,20)。"
+},
+{
+  "slug": "cardiology/pericardial-effusion",
+  "inputs": { "distribution": "circum", "depth": "40" },
+  "expect": ["分级： 极大量"],
+  "ref": "03-160 40mm 边界：统一半开区间 ≥40 极大量。"
 },
 
 ];
