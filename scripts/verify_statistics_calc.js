@@ -2733,6 +2733,15 @@ const CASES = [
     ref: "ST-T21-3：小数样本量停答后，明细/图表/当前状态必须清空。"
   },
 
+  {
+    slug: "statistics/independent-t-test",
+    inputs: { m1: "30", m2: "27", s1: "10", s2: "2", n1: "10", n2: "30" },
+    clicks: ["document.getElementById('method').value='welch';calcTool();"],
+    expect: ["0.9424 Welch t 统计量", "9.24 Welch 自由度 df", "0.3700 双侧 p 值"],
+    ref: "ST-I21-1：Welch SE=√(100/10+4/30)=3.1833、t=0.9424、df≈9.24、双侧 p≈0.3700；结果须标明 Welch 方法。"
+  },
+
+
 ];
 
 // ---------------------------------------------------------------- main
