@@ -375,20 +375,30 @@ function delVeh(vid){
 
 function selectVeh(id){activeVeh=id;render();}
 
+function addMonthsClamped(date, months){
+  const day=date.getDate();
+  const target=new Date(date.getFullYear(), date.getMonth()+months, 1);
+  const lastDay=new Date(target.getFullYear(), target.getMonth()+1, 0).getDate();
+  target.setDate(Math.min(day,lastDay));
+  target.setHours(0,0,0,0);
+  return target;
+}
 function calcWiper(w,freq){
   const cycleMonths=FREQ[freq].months;
-  const today=new Date();
-  const rep=new Date(w.date);
+  const today=new Date(); today.setHours(0,0,0,0);
+  const rep=new Date(w.date+'T00:00:00');
   const monthsPassed=(today.getFullYear()-rep.getFullYear())*12+(today.getMonth()-rep.getMonth());
-  const daysPassed=Math.floor((today-rep)/(1000*60*60*24));
-  const remainMonths=Math.max(0,cycleMonths-monthsPassed);
-  const remainDays=Math.max(0,cycleMonths*30-daysPassed);
-  const usedPct=Math.min(monthsPassed/cycleMonths*100,100);
+  const daysPassed=Math.max(0,Math.floor((today-rep)/(1000*60*60*24)));
+  const dueDate=addMonthsClamped(rep,cycleMonths);
+  const remainDays=Math.max(0,Math.ceil((dueDate-today)/(1000*60*60*24)));
+  const overDays=Math.max(0,Math.floor((today-dueDate)/(1000*60*60*24)));
+  const remainMonths=Math.max(0,Math.ceil(remainDays/30));
+  const usedPct=Math.min(daysPassed/(cycleMonths*30)*100,100);
   let status,statusClass,statusText,color;
-  if(remainMonths<=0){status='due';statusClass='grade-fail';statusText='需立即更换';color='var(--danger)';}
-  else if(remainMonths<=1){status='soon';statusClass='grade-pass';statusText='即将到期';color='var(--warning)';}
+  if(today>=dueDate){status='due';statusClass='grade-fail';statusText='需立即更换';color='var(--danger)';}
+  else if(remainDays<=31){status='soon';statusClass='grade-pass';statusText='即将到期';color='var(--warning)';}
   else{status='ok';statusClass='grade-excellent';statusText='状态正常';color='var(--success)';}
-  return {cycleMonths,monthsPassed,daysPassed,remainMonths,remainDays,usedPct,status,statusClass,statusText,color};
+  return {cycleMonths,monthsPassed,daysPassed,remainMonths,remainDays,overDays,usedPct,status,statusClass,statusText,color,dueDate};
 }
 
 function __wiperExport(){
@@ -441,11 +451,11 @@ function render(){
         <div class="wiper-info">
           品牌/型号：<strong>${ToolBox.escHtml(latest.brand)}</strong><br>
           更换日期：${latest.date} · 已使用 ${r.monthsPassed} 个月（${r.daysPassed} 天）<br>
-          建议周期：${r.cycleMonths} 个月 · 剩余约 ${r.remainMonths} 个月（${r.remainDays} 天）
+          建议周期：${r.cycleMonths} 个月 · 剩余 ${r.remainDays} 天（约 ${r.remainMonths} 个月）
         </div>
         <div style="margin:8px 0 4px;font-size:12px;color:var(--text-light);">使用进度：${Math.round(r.usedPct)}%</div>
         <div class="progress-bar"><div class="progress-fill" style="width:${r.usedPct}%;background:${r.color};"></div></div>
-        ${r.status==='due'?`<div class="tip-box tip-error" style="margin-top:8px;">🚨 ${POS_NAMES[pos]}已超期 ${Math.abs(r.remainMonths)} 个月！老化胶条会影响雨天视野，请尽快更换。</div>`:''}
+        ${r.status==='due'?`<div class="tip-box tip-error" style="margin-top:8px;">🚨 ${POS_NAMES[pos]}已超期 ${r.overDays} 天（约 ${Math.floor(r.overDays/30)} 个月，到期日 ${r.dueDate.getFullYear()}-${String(r.dueDate.getMonth()+1).padStart(2,'0')}-${String(r.dueDate.getDate()).padStart(2,'0')}）！老化胶条会影响雨天视野，请尽快更换。</div>`:''}
         ${r.status==='soon'?`<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ ${POS_NAMES[pos]}即将到期，建议近期更换。</div>`:''}
         ${r.status==='ok'?`<div class="tip-box tip-success" style="margin-top:8px;">✅ ${POS_NAMES[pos]}状态正常，预计还有 ${r.remainMonths} 个月需更换。</div>`:''}
         <div style="margin-top:8px;"><button class="btn danger" style="font-size:11px;padding:5px 10px;" onclick="delWiper('${v.id}','${latest.id}')">删除该记录</button></div>

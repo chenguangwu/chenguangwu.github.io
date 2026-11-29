@@ -142,8 +142,9 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入加油量、行驶里程与油价，计算百公里油耗、单次油费、可续航里程，并按汽油/柴油或自定义燃烧系数估算碳排放">Input refuel amount, distance traveled, and fuel price to compute L/100 km consumption, trip fuel cost, range, and carbon emissions.</p>
     <div class="input-row">
       <div><div data-tb="preset" data-tb-presets='[{"label":"本次加油量(L)40·本次行驶里程(km)560·油价(元…","labelEn":"fuelL=40 · dist=560 · price=8 · tank=50…","values":{"fuelL":"40","dist":"560","price":"8","tank":"50","remain":"10","monthKm":"1500"}}]'></div>
-<label for="fuelL">本次加油量 (L)</label><input type="number" id="fuelL" value="40" oninput="calc()" min="0" step="any" placeholder="如 40"></div>
-      <div><label for="dist">本次行驶里程 (km)</label><input type="number" id="dist" value="560" oninput="calc()" min="0" step="any" placeholder="如 560"></div>
+<label for="fuelL">本次加满量 (L，加满至跳枪)</label><input type="number" id="fuelL" value="40" oninput="calc()" min="0" step="any" placeholder="如 40"></div>
+      <div><label for="dist">上次加满至本次加满里程 (km)</label><input type="number" id="dist" value="560" oninput="calc()" min="0" step="any" placeholder="如 560"></div>
+      <div><label for="fillMode">加油方式</label><select id="fillMode" onchange="calc()"><option value="full">加满至跳枪（满箱法）</option><option value="partial">未加满（累计到下次）</option></select></div>
     </div>
     <div class="input-row">
       <div><label for="price">油价 (元/L)</label><input type="number" id="price" value="8" oninput="calc()" min="0" step="any" placeholder="如 8"></div>
@@ -163,7 +164,7 @@
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__fuel_economyExport()">导出明细 CSV</button></div><div class="safe-main" id="result"></div> <div id="fuel_economyTable"></div> <div id="fuel_economyDiff"></div> <div id="fuel_economyChart"></div> <div id="fuel_economyHist"></div>
     <div class="dist-grid" id="distGrid"></div>
-    <div class="formula-box" id="formulaBox"><div class="formula-eq">百公里油耗 = 加油量(L) ÷ 行驶里程(km) × 100；总油费 = 加油量 × 单价；月油费 = 月里程 ÷ 100 × 百公里油耗 × 单价；剩余可行驶里程 = 剩余油量 ÷ 百公里油耗 × 100；月度燃烧碳排放 = 月里程 ÷ 100 × 百公里油耗 × 所选燃料系数（仅燃烧口径）。</div></div>
+    <div class="formula-box" id="formulaBox"><div class="formula-eq">百公里油耗 = 两次加满之间的加油量(L) ÷ 两次加满里程差(km) × 100（满箱法）；总油费 = 加油量 × 单价；月油费 = 月里程 ÷ 100 × 百公里油耗 × 单价；剩余可行驶里程 = 剩余油量 ÷ 百公里油耗 × 100；月度燃烧碳排放 = 月里程 ÷ 100 × 百公里油耗 × 所选燃料系数（仅燃烧口径）。</div></div>
     <div id="adviceBox"></div>
   </div>
   <div class="card">
@@ -292,6 +293,9 @@ function calc(){
   var tr=function(zh,enText){return en?enText:zh;};
   var fuelL=parseFloat(document.getElementById('fuelL').value);
   var dist=parseFloat(document.getElementById('dist').value);
+  var fillMode=(document.getElementById('fillMode')||{}).value||'full';
+  var tankEl=document.getElementById('tank');
+  var tankCap=tankEl?parseFloat(tankEl.value):NaN;
   var price=parseFloat(document.getElementById('price').value);
   var tank=parseFloat(document.getElementById('tank').value);
   var remain=parseFloat(document.getElementById('remain').value);
@@ -300,6 +304,14 @@ function calc(){
   var co2= fuelSel==='custom' ? parseFloat(document.getElementById('co2Factor').value) : parseFloat(fuelSel);
   var co2Bad= fuelSel==='custom' && (!Number.isFinite(co2)||co2<=0);
   if(!Number.isFinite(co2)||co2<=0) co2=CO2_DEFAULT;
+  if(fillMode!=='full'){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠️ 本页满箱法只适用于「加满至跳枪」的记录：本次加油量与上次加满到本次加满的里程必须对应。未加满时请把油量累计到下一次加满后再算，不能直接用本次油量除以本段里程，否则油耗会偏低。</p>';
+    document.getElementById('distGrid').innerHTML='';document.getElementById('formulaBox').innerHTML='';document.getElementById('adviceBox').innerHTML='';return;
+  }
+  if(Number.isFinite(tankCap)&&tankCap>0&&fuelL>tankCap){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠️ 本次加油量 '+fmtLocal(fuelL,1)+' L 大于油箱容量 '+fmtLocal(tankCap,1)+' L，加油量与里程前提不成立。请核对是否把多次未加满的累计油量记成了单次加满，或修改油箱容量。</p>';
+    document.getElementById('distGrid').innerHTML='';document.getElementById('formulaBox').innerHTML='';document.getElementById('adviceBox').innerHTML='';return;
+  }
   if(!(fuelL>0)||!(dist>0)){
     document.getElementById('result').innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+tr('请输入有效数值','Enter valid values')+'</div>';
     document.getElementById('distGrid').innerHTML='';
@@ -321,7 +333,7 @@ function calc(){
     '<div class="dist-card"><div class="v">'+fmtLocal(monthCost,0)+'</div><div class="l">'+tr('月度油费 (元)','Monthly fuel cost (CNY)')+'</div></div>'+
     '<div class="dist-card"><div class="v">'+(co2Bad?'—':fmtLocal(monthCarbon,1))+'</div><div class="l">'+tr('月度燃烧碳排放 (kg CO₂)','Monthly combustion CO₂ (kg CO₂)')+'</div></div>';document.getElementById('distGrid').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   const __g7='<div class="fb-title">'+tr('核心公式','Formulas')+'</div>'+
-    '<div class="fb-row">'+tr('百公里油耗 = 加油量 ÷ 里程 × 100','Consumption = fuel ÷ distance × 100')+'</div>'+
+    '<div class="fb-row">'+tr('百公里油耗 = 两次加满之间加油量 ÷ 两次加满里程差 × 100（满箱法）','Consumption = fuel between full fills ÷ distance between full fills × 100 (tank-to-tank)')+'</div>'+
     '<div class="fb-row">'+tr('可续航 = 剩余油量 ÷ 百公里油耗 × 100','Remaining range = remaining fuel ÷ consumption × 100')+'</div>'+
     '<div class="fb-row">'+tr('满油续航 = 油箱容量 ÷ 百公里油耗 × 100','Full-tank range = tank capacity ÷ consumption × 100')+'</div>'+
     '<div class="fb-row">'+tr('月度油费 = 月里程 ÷ 100 × 百公里油耗 × 油价','Monthly fuel cost = monthly distance ÷ 100 × consumption × fuel price')+'</div>'+

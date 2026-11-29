@@ -245,16 +245,32 @@
   }
   function calculate(){
     const last = ToolBox.$('lastDate').value;
-    const months = parseInt(ToolBox.$('months').value, 10) || 0;
+    const rawMonths = String(ToolBox.$('months').value || '').trim();
+    const monthsNum = rawMonths === '' ? NaN : parseFloat(rawMonths);
+    const months = Number.isInteger(monthsNum) && monthsNum > 0 ? monthsNum : 0;
     const el = ToolBox.$('result');
-    if(!last || months <= 0){
-      const __h0='<p style="color:var(--danger)">请选择日期并输入有效周期。</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h0;
+    let msg = '';
+    if(!last) msg = '请选择上次护理日期。';
+    else if(!Number.isInteger(monthsNum) || monthsNum <= 0) msg = '建议周期须为正整数月（不能为空、小数或 0）。';
+    if(msg){
+      el.innerHTML='<p style="color:var(--danger)">⚠ '+msg+' 已清除旧结果，不生成下次护理日期与状态。</p>';
+      try { localStorage.removeItem(KEY); } catch(e) {}
       return;
     }
     const lastDate = parseLocalDate(last);
-    const nextDate = addMonths(lastDate, months);
     const today = new Date();
     today.setHours(0,0,0,0);
+    if(isNaN(lastDate.getTime())){
+      el.innerHTML='<p style="color:var(--danger)">⚠ 上次护理日期格式无效，请按 YYYY-MM-DD 选择真实日期。</p>';
+      try { localStorage.removeItem(KEY); } catch(e) {}
+      return;
+    }
+    if(lastDate > today){
+      el.innerHTML='<p style="color:var(--danger)">⚠ 上次护理日期不能晚于今天；未来日期属于预约计划，不是已完成的护理记录。请核对日期后重算。</p>';
+      try { localStorage.removeItem(KEY); } catch(e) {}
+      return;
+    }
+    const nextDate = addMonths(lastDate, months);
     const diffDays = Math.round((nextDate - today) / 86400000);
     let status = '';
     if(diffDays < 0) status = '<p style="color:var(--danger)">⚠️ 已逾期 ' + Math.abs(diffDays) + ' 天，建议尽快护理</p>';

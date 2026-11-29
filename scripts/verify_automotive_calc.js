@@ -393,7 +393,7 @@ const CASES = [
     "fuelL": "60",
     "dist": "560",
     "price": "8",
-    "tank": "50",
+    "tank": "60",
     "remain": "10",
     "monthKm": "1500"
   },
@@ -828,9 +828,7 @@ const CASES = [
       "months": "42",
       "project": "seal"
     },
-    "expect": [
-      "abc123测试\n12\nseal\n⚠ 计算结果含无效值，请检查输入是否为有效正数。"
-    ],
+    "expect": ["上次护理日期格式无效"],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"lastDate\":\"abc123测试\",\"months\":\"42\",\"project\":\"seal\"}，输出区含「abc123测试\n12\nseal\n⚠ 计算结果含无效值，请检查输入是否为有效正数…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
@@ -907,8 +905,8 @@ const CASES = [
   {
     // 2026-11-05：addMonths 由裸 setMonth 改为「目标月首日 + 日夹取」，锚月末结果。
     "slug": "automotive/auto-beauty-calc-1",
-    "inputs": { "lastDate": "2026-01-31", "months": "1" },
-    "expect": ["2026-02-28"],
+    "inputs": { "lastDate": "2023-01-31", "months": "1" },
+    "expect": ["2023-02-28"],
     "ref": "月末夹取：2026-01-31 +1 月，旧 setMonth 溢出到 2026-03-03；现夹到目标月末 = 2026-02-28。默认基准日不同 ⇒ 不命中。"
   },
   {
@@ -919,8 +917,8 @@ const CASES = [
   },
   {
     "slug": "automotive/auto-beauty-calc-1",
-    "inputs": { "lastDate": "2026-11-30", "months": "3" },
-    "expect": ["2027-02-28"],
+    "inputs": { "lastDate": "2023-11-30", "months": "3" },
+    "expect": ["2024-02-29"],
     "ref": "跨年 + 月末：2026-11-30 +3 月 = 2027-02-28（旧 setMonth 得 2027-03-02）。"
   },
 
@@ -1147,6 +1145,19 @@ const CASES = [
 { slug:"automotive/calc-2", inputs:{tq:"",rpm:"",kw:"0",rpm2:"4000"}, expect:["0 kW","采用输入功率 0.00 kW","0 N·m"], ref:"功率 0 是合法边界值，不能被当作未填而回退扭矩转速；反推扭矩为 0。" },
 { slug:"automotive/calc-2", inputs:{tq:"",rpm:"",kw:"-1",rpm2:"4000"}, expect:["功率须为 ≥0 的数值"], ref:"负功率必须拒绝，不能静默回退到扭矩转速路径。" },
 { slug:"automotive/calc-2", inputs:{tq:"",rpm:"",kw:"100",rpm2:"0"}, expect:["反推转速须为正数"], ref:"反推转速为 0 时必须拒绝，不能改用另一处转速继续计算。" },
+
+// 第十一批：停放系数一致性、未来日期、月末到期、运单/入柜前提、跨午夜、满箱口径
+{ slug:"automotive/time-maintenance", inputs:{km:"43000",age:"4",last:"11",perY:"9000",ahead:"800",park:"0.8"}, expect:["调整后机油时间上限 9.6 个月","9.6 个月"], ref:"停放系数 0.8 时，机油时间上限卡片与到期提示都必须用 12×0.8=9.6 个月；已过 11 个月应提示超期，不能卡片仍写 12 个月而提示又按 9.6 判。" },
+{ slug:"automotive/auto-beauty-calc-1", inputs:{lastDate:"2024-07-01",months:"3",project:"seal"}, expect:["上次护理日期不能晚于今天"], ref:"上次护理日期晚于今天属于预约计划，不是已完成记录，必须阻断并清空下次护理结论。" },
+{ slug:"automotive/cycle-13", inputs:{}, clicks:["vehicles=[{id:'v1',name:'测试车',freq:'normal',wipers:[{id:'w1',pos:'front',date:'2024-01-31',brand:'测试'}]}];activeVeh='v1';render();"], expect:["剩余 138 天"], ref:"1 月 31 日 + 9 个月应按完整到期日 10 月 31 日（月末夹取）而不是 10 月 1 日；冻结基准 6 月 15 日到 10 月 31 日应剩 138 天，不能提前判到期。" },
+{ slug:"automotive/shipping-cost-compare", inputs:{w:"8",l:"50",wd:"",h:"30",ratio:"6000",zone:"0",ins:"0",insr:"0.5"}, expect:["宽（>0）","不给出最低总价"], ref:"缺少任一尺寸时必须逐项提示并清空排名，不能把缺失尺寸当 0 后仍给出最低总价。" },
+{ slug:"automotive/container-loading", inputs:{pl:"13",pw:"1",ph:"1",qty:"10",wt:"80",ct:"67.7|26000|40 尺高柜 40HQ"}, expect:["无法装入","不输出箱数"], ref:"单件 13m 超过 40HQ 内长，旋转后也无法装入，必须阻断；不能只按总体积估箱数。" },
+{ slug:"automotive/bus-arrival-estimator", inputs:{interval:"10",last:"23:55",now:"00:05",ride:"0",err:"2",iv2:"20",last2:"00:00"}, expect:["本线路"], reject:["对比线路预计"], ref:"跨午夜时本线路剩 10 分钟、对比线路剩 15 分钟；必须统一比较剩余分钟，不能拿次日 00:15 的绝对分钟 1455 与 00:20 的 20 直接比而误判对比线路更早。" },
+{ slug:"automotive/fuel-anomaly", inputs:{}, clicks:["records=[{date:'2024-01-01',mileage:10000,liters:40,price:8,full:true},{date:'2024-01-10',mileage:10300,liters:20,price:8,full:false},{date:'2024-01-20',mileage:10600,liters:25,price:8,full:true}];renderRecords();calc();"], expect:["45L（含 1 次未加满）","7.5"], ref:"中间未加满记录必须把 20L 累计到下一次加满：区间油量 20+25=45L、里程 600km、油耗 7.5L/100km；若按每次单加 25L/300km 会得 8.3。" },
+{ slug:"automotive/estimate-distance-1", inputs:{v:"100",rt:"1",mu:"1",grade:"0",mu2:"0.6",gap:"1",bt:"0"}, expect:["只说明对固定障碍物的余量不足","不能单独证明会追尾运动前车"], reject:["无法避免追尾"], ref:"时距小于对静止障碍物停车距离时，只能提示固定障碍物余量不足，不能断言必然追尾运动前车。" },
+{ slug:"automotive/fuel-economy", inputs:{fuelL:"40",dist:"560",price:"8",tank:"50",remain:"10",monthKm:"1500",fillMode:"partial"}, expect:["满箱法只适用于"], ref:"未加满记录不能直接套满箱法，必须提示累计到下一次加满，避免油耗偏低。" },
+{ slug:"automotive/analysis-strength", inputs:{b:"60",h:"120",L:"1000",F:"5000",sf:"1.5",T:"0",mat:"235|206000|79000",beam:"uni"}, expect:["均布总载荷（等效 q=F/L）","F·L / 8"], ref:"均布模式下输入 F 应明确为整段总载荷（q=F/L），弯矩用 F·L/8；不能继续把输入名写成集中载荷。" },
+{ slug:"automotive/depreciation", inputs:{price:"20",res:"5",years:"5",used:"3",method:"straight",kmY:"0"}, expect:["年里程为 0 无法计算"], ref:"年行驶里程为 0 时每万公里折旧无定义，应显示 — 并说明原因，不能给出 0 万元/km 的确定值。" },
 
 ];
 async function main() {

@@ -335,9 +335,30 @@ function calc(){
   if(raw.wt===''||!Number.isFinite(wt)||wt<0) bad.push('单件重量（≥0）');
   if(raw.loss===''||!Number.isFinite(loss)||loss<0||loss>50) bad.push('亏舱预留（0–50%，不能空值或超限）');
   if(!(vol0>0)||!(maxW>0)||!ctName) bad.push('有效柜型');
+  if(Number.isFinite(wt)&&Number.isFinite(maxW)&&wt>maxW) bad.push('单件重量超过单柜限重，无法装入');
   if(bad.length){
     R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请修正：'+bad.join('；')+'。数据不足或超出范围时不生成箱数、装载率与配载建议。</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
+  var SPECS={
+    '67.7':{L:12.03,W:2.35,H:2.69,dW:2.34,dH:2.58,tag:'40HQ'},
+    '67.0':{L:12.03,W:2.35,H:2.39,dW:2.34,dH:2.28,tag:'40GP'},
+    '59.0':{L:12.03,W:2.35,H:2.50,dW:2.34,dH:2.50,tag:'40HQ-LIMIT'},
+    '33.2':{L:5.90,W:2.35,H:2.39,dW:2.34,dH:2.28,tag:'20GP'}
+  };
+  var spec=SPECS[String(vol0)];
+  if(!spec){ R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">当前柜型缺少内尺寸/门尺寸数据，无法核对单件能否入柜；请改用标准 20GP/40GP/40HQ 柜型。</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return; }
+  var dims=[pl,pw,ph], perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  var fit=false, doorFit=false;
+  for(var pi=0;pi<perms.length;pi++){
+    var a=dims[perms[pi][0]], b=dims[perms[pi][1]], c=dims[perms[pi][2]];
+    if(a<=spec.L&&b<=spec.W&&c<=spec.H){ fit=true; if(b<=spec.dW&&c<=spec.dH) doorFit=true; }
+  }
+  if(!fit){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">⚠ 单件 '+fmtLocal(pl,2)+'×'+fmtLocal(pw,2)+'×'+fmtLocal(ph,2)+' m 在允许旋转后仍超过 '+ctName+' 内尺寸，无法装入；本页不输出箱数。请拆分货物或改用更大柜型。</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
+  if(!doorFit){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">⚠ 单件尺寸虽小于柜内空间，但无法通过 '+ctName+' 柜门（门宽 '+fmtLocal(spec.dW,2)+' m / 门高 '+fmtLocal(spec.dH,2)+' m），平放或转向后仍不能入柜；请改变包装方向、拆分或改用开顶柜/框架柜。</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
 
   var unit=pl*pw*ph;
@@ -354,7 +375,7 @@ function calc(){
   const __g1='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">单件体积</div><div class="result-value">'+fmtLocal(unit,3)+' m³</div></div>'
     +'<div class="result-item"><div class="result-label">货物总体积</div><div class="result-value">'+fmtLocal(total,1)+' m³</div></div>'
-    +'<div class="result-item"><div class="result-label">所需箱数</div><div class="result-value">'+need+' 个</div></div>'
+    +'<div class="result-item"><div class="result-label">所需箱数（下限估算）</div><div class="result-value">'+need+' 个</div></div>'
     +'<div class="result-item"><div class="result-label">单柜平均载重</div><div class="result-value">'+fmtLocal(perW/1000,1)+' t</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
@@ -390,7 +411,7 @@ function calc(){
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  ad+='<div class="tip-info">📦 '+fmtLocal(total,1)+' m³ 货物按'+(mode==='both'?'体积与重量双约束':'体积主导')+'需约 '+need+' 个'+ctName.split('（')[0]+'，单柜平均载重约 '+fmtLocal(perW/1000,1)+' t。</div>';
+  ad+='<div class="tip-info">📦 '+fmtLocal(total,1)+' m³ 货物按'+(mode==='both'?'体积与重量双约束':'体积主导')+'需约 '+need+' 个'+ctName.split('（')[0]+'（体积/重量下限估算），单柜平均载重约 '+fmtLocal(perW/1000,1)+' t。单件已通过内尺寸与柜门核对，但堆码方向、通道与不规则外廓仍需人工确认。</div>';
   if(overW) ad+='<div class="tip-bad">⛔ 按 '+need+' 箱计单柜载重 '+fmtLocal(perW/1000,1)+' t 超过限重 '+fmtLocal(maxW/1000,0)+' t，'+(mode==='both'?'须增至 '+byWt+' 箱（重量主导）。':'当前为体积主导口径，箱数未按重量增加；请切换到双约束或增至 '+byWt+' 箱。')+'</div>';
   if(fill<70) ad+='<div class="tip-warn">⚠️ 装载率仅 '+fmtLocal(fill,1)+'%，空间浪费明显，可考虑改用较小的柜型或增加装载量。</div>';
   if(loss<10) ad+='<div class="tip-warn">⚠️ 未预留亏舱系数。形状不规则或需留通道的货物建议按 10%~20% 预留，避免「算得下装不下」。</div>';

@@ -337,12 +337,23 @@ var SH_CH=[
 function calc(){
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
-  var w=val('w'), l=val('l'), wd=val('wd'), h=val('h');
-  var ratio=val('ratio'), zone=parseInt(str('zone'),10)||0;
-  var insAmt=val('ins'), insR=val('insr');
+  var raw={};
+  ['w','l','wd','h','ratio','ins','insr'].forEach(function(id){raw[id]=String((document.getElementById(id)||{}).value||'').trim();});
+  var w=parseFloat(raw.w), l=parseFloat(raw.l), wd=parseFloat(raw.wd), h=parseFloat(raw.h);
+  var ratio=parseFloat(raw.ratio), zone=parseInt(str('zone'),10)||0;
+  var insAmt=raw.ins===''?0:parseFloat(raw.ins), insR=parseFloat(raw.insr);
   var cwRaw=String(document.getElementById('cw').value||'').trim(), cnRaw=String(document.getElementById('cn').value||'').trim();
   var cw=cwRaw===''?NaN:Number(cwRaw), cn=cnRaw===''?NaN:Number(cnRaw);
-  if((cwRaw!==''&&(!Number.isFinite(cw)||cw<0))||(cnRaw!==''&&(!Number.isFinite(cn)||cn<0))){document.getElementById('result').innerHTML='<div class="tip-bad">自定义首重价和续重价须为大于或等于 0 的数值；留空表示使用参考价。</div>';document.getElementById('distGrid').innerHTML='';document.getElementById('formulaBox').innerHTML='';document.getElementById('adviceBox').innerHTML='';return;}
+  var bad=[];
+  if(raw.w===''||!Number.isFinite(w)||w<=0) bad.push('实际重量（>0）');
+  if(raw.l===''||!Number.isFinite(l)||l<=0) bad.push('长（>0）');
+  if(raw.wd===''||!Number.isFinite(wd)||wd<=0) bad.push('宽（>0）');
+  if(raw.h===''||!Number.isFinite(h)||h<=0) bad.push('高（>0）');
+  if(raw.ratio===''||!Number.isFinite(ratio)||ratio<=0) bad.push('抛比（>0）');
+  if(!Number.isFinite(insAmt)||insAmt<0) bad.push('保价金额（≥0，0 表示不保价）');
+  if(insAmt>0&&(raw.insr===''||!Number.isFinite(insR)||insR<0)) bad.push('保价费率（≥0，保价金额>0 时必填）');
+  if((cwRaw!==''&&(!Number.isFinite(cw)||cw<0))||(cnRaw!==''&&(!Number.isFinite(cn)||cn<0))) bad.push('自定义首重价/续重价（≥0，留空用参考价）');
+  if(bad.length){R.innerHTML='<div class="tip-bad">⚠ 请修正：'+bad.join('；')+'。数据缺失或无效时已清除排名与旧结果，不给出最低总价。</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return;}
 
   var volW=(l*wd*h)/ratio;
   var chargeW=Math.max(w, volW);
