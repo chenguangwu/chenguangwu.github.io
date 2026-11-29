@@ -155,13 +155,13 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="音乐BPM与舞蹈动作节奏换算，计算节拍间隔、小节时长与动作密度">Bpm Rhythm</p>
     <div class="formula-box">
       <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">节拍间隔 = 60000 ÷ BPM (ms)；小节时长 = 每小节拍数 × 节拍间隔 ÷ 1000 (s)；每秒拍数 = BPM ÷ 60；每分钟动作数 = BPM ÷ 每动作拍数</div>
-      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：Math.round(dur×beatsPerSec)；Math.floor(movesPerSec×dur)；Math.floor(totalBeats÷bpb)">Key formulas: Math.round(dur×beatsPerSec); Math.floor(movesPerSec×dur); Math.floor(totalBeats÷bpb)</p>
+      <p class="formula-desc" data-zh="核心公式：完成拍间隔 = floor(时长×BPM÷60)；含起始拍击打 = 完成拍间隔+1；完整小节 = floor(完成拍间隔÷每小节拍数)；总动作 = floor(时长×每分钟动作数÷60)">Key formulas: Math.round(dur×beatsPerSec); Math.floor(movesPerSec×dur); Math.floor(totalBeats÷bpb)</p>
     </div>
 
     <div class="input-row">
       <div>
         <label for="bpm">BPM（每分钟节拍数）</label>
-        <input type="number" id="bpm" value="120" min="40" max="240" oninput="calc()" placeholder="如 120（40–240）">
+        <input type="number" id="bpm" value="120" min="40" max="240" oninput="markCustom();calc()" placeholder="如 120（40–240）">
       </div>
       <div>
         <label for="style">舞蹈风格</label>
@@ -171,7 +171,7 @@
           <option value="salsa">萨尔萨（4/4拍）</option>
           <option value="hiphop">街舞（4/4拍）</option>
           <option value="ballet">芭蕾（3/4或4/4）</option>
-          <option value="custom">自定义</option>
+          <option value="custom" selected>自定义</option>
         </select>
       </div>
     </div>
@@ -179,7 +179,7 @@
     <div class="input-row">
       <div>
         <label for="beatsPerBar">拍号（每小节拍数）</label>
-        <input type="number" id="beatsPerBar" value="4" min="2" max="12" oninput="calc()" placeholder="如 4（2–12）">
+        <input type="number" id="beatsPerBar" value="4" min="2" max="12" oninput="markCustom();calc()" placeholder="如 4（2–12）">
       </div>
       <div>
         <label for="beatsPerMove">每个动作占拍数</label>
@@ -193,6 +193,8 @@
 
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="toggleMetronome()" id="metroBtn">▶ 启动节拍器</button>
+      <label style="display:inline-flex;align-items:center;gap:6px;margin-left:8px;font-size:13px;color:var(--text-muted);"><input type="checkbox" id="soundOn"> 启用本地提示音（默认静音）</label>
+      <label style="display:inline-flex;align-items:center;gap:6px;margin-left:8px;font-size:13px;color:var(--text-muted);">音量 <input type="range" id="volume" min="0.02" max="0.3" step="0.01" value="0.12" style="width:90px;"></label>
       <button type="button" class="btn" onclick="copyResult()">📋 复制结果</button>
     </div>
 
@@ -216,7 +218,7 @@
         <tr><td>爵士舞</td><td>120-160</td><td>4/4</td><td>活力动感</td></tr>
       </tbody>
     </table>
-    <div class="info-box">节拍间隔(ms) = 60000 ÷ BPM；小节时长(s) = 拍号 × 节拍间隔 ÷ 1000；动作密度 = 时长内总动作数。</div>
+    <div class="info-box">节拍间隔(ms) = 60000 ÷ BPM；小节时长(s) = 拍号 × 节拍间隔 ÷ 1000；动作密度 = 时长内总动作数。完成拍间隔按 floor 截断，含起始拍击打再 +1；节拍器为视觉闪烁，勾选后另加本机提示音，不上传音频。</div>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -316,35 +318,58 @@ function stopMetronome(){
   $('metroBtn').textContent='▶ 启动节拍器';
   resetBeatDots();
 }
+var __bpmValid=false, audioCtx=null;
+function markCustom(){var st=$('style');if(st)st.value='custom';}
+function __bpmClear(){
+  stopMetronome();
+  ['dataGrid','beatVis','bpm_rhythmTable','bpm_rhythmDiff','bpm_rhythmChart'].forEach(function(id){var e=$(id);if(e)e.innerHTML='';});
+}
+function playClick(strong){
+  var cb=$('soundOn');
+  if(!cb||!cb.checked)return;
+  try{
+    var C=window.AudioContext||window.webkitAudioContext; if(!C)return;
+    audioCtx=audioCtx||new C(); if(audioCtx.state==='suspended')audioCtx.resume();
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain(),now=audioCtx.currentTime;
+    o.frequency.value=strong?880:440; g.gain.setValueAtTime(0.001,now); g.gain.exponentialRampToValueAtTime(Math.max(0.02,Math.min(0.3,Number($('volume')&&$('volume').value)||0.12)),now+0.008); g.gain.exponentialRampToValueAtTime(0.001,now+0.045);
+    o.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+0.05);
+  }catch(e){}
+}
 function calc(){
+  __bpmValid=false;
   var bpm=parseBpm();
-  var bpb=parseInt($('beatsPerBar').value)||4;
-  var bpmv=parseFloat($('beatsPerMove').value)||1;
-  var dur=parseFloat($('duration').value)||0;
-  if(bpm===null){stopMetronome();$('result').innerHTML='<p style="color:var(--danger);">BPM 需为 40–240 之间的有效数值，节拍器未启动</p>';return;}
-  if(bpmv<=0||!isFinite(bpmv)){stopMetronome();$('result').innerHTML='<p style="color:var(--danger);">每动作拍数必须为正数</p>';return;}
-  if(dur<=0||!isFinite(dur)){stopMetronome();$('result').innerHTML='<p style="color:var(--danger);">练习时长必须为正数</p>';return;}
-  var beatInterval=60000/bpm;
-  var barDuration=bpb*beatInterval/1000;
-  var beatsPerSec=bpm/60;
-  var movesPerMin=bpm/bpmv;
-  var movesPerSec=movesPerMin/60;
-  var totalBeats=Math.round(dur*beatsPerSec);
-  var totalBars=Math.floor(totalBeats/bpb);
-  var totalMoves=Math.floor(movesPerSec*dur);
+  var rb=String($('beatsPerBar').value==null?'':$('beatsPerBar').value).trim();
+  var rm=String($('beatsPerMove').value==null?'':$('beatsPerMove').value).trim();
+  var rd=String($('duration').value==null?'':$('duration').value).trim();
+  var bpb=Number(rb),bpmv=Number(rm),dur=Number(rd);
+  var errs=[];
+  if(bpm===null)errs.push('BPM 须为 40–240 的有限数');
+  if(rb===''||!Number.isInteger(bpb)||bpb<2||bpb>12)errs.push('每小节拍数须为 2–12 的整数');
+  if(rm===''||!isFinite(bpmv)||bpmv<0.25||bpmv>8)errs.push('每动作占拍数须为 0.25–8 的有限数');
+  if(rd===''||!isFinite(dur)||dur<1||dur>7200)errs.push('舞蹈时长须为 1–7200 秒的有限数');
+  if(errs.length){$('result').innerHTML='<p style="color:var(--danger)">⚠ '+errs.join('；')+'。</p>';__bpmClear();return;}
+  var beatInterval=60000/bpm,barDuration=bpb*beatInterval/1000,beatsPerSec=bpm/60,movesPerMin=bpm/bpmv,movesPerSec=movesPerMin/60;
+  var completedBeats=Math.floor(dur*beatsPerSec+1e-9);
+  var hitCount=completedBeats+1;
+  var totalBars=Math.floor(completedBeats/bpb);
+  var beatsIntoBar=completedBeats%bpb;
+  var totalMoves=Math.floor(movesPerSec*dur+1e-9);
+  var tempoLabel=bpm<60?'极慢':bpm<80?'慢板':bpm<120?'中板':bpm<160?'快板':bpm<200?'急板':'极急';
   const __g2='<div class="data-card"><div class="num">'+beatInterval.toFixed(1)+'</div><div class="label">节拍间隔(ms)</div></div>'+
     '<div class="data-card"><div class="num">'+barDuration.toFixed(3)+'</div><div class="label">小节时长(秒)</div></div>'+
     '<div class="data-card"><div class="num">'+beatsPerSec.toFixed(2)+'</div><div class="label">每秒拍数</div></div>'+
     '<div class="data-card"><div class="num">'+movesPerMin.toFixed(1)+'</div><div class="label">每分钟动作数</div></div>'+
-    '<div class="data-card"><div class="num">'+totalBeats+'</div><div class="label">总节拍数</div></div>'+
-    '<div class="data-card"><div class="num">'+totalMoves+'</div><div class="label">总动作数</div></div>';$('dataGrid').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  var tempoLabel=bpm<60?'极慢':bpm<80?'慢板':bpm<120?'中板':bpm<160?'快板':bpm<200?'急板':'极急';
+    '<div class="data-card"><div class="num">'+completedBeats+'</div><div class="label">完成拍间隔</div></div>'+
+    '<div class="data-card"><div class="num">'+totalBars+'</div><div class="label">完整小节</div></div>';$('dataGrid').innerHTML=__g2;
   const __g3='<p>节拍间隔：<strong>'+beatInterval.toFixed(2)+' ms</strong>（每拍 '+beatInterval.toFixed(2)+' 毫秒）</p>'+
-    '<p>小节时长：<strong>'+barDuration.toFixed(3)+' 秒</strong>（'+bpb+'拍/小节）</p>'+
+    '<p>小节时长：<strong>'+barDuration.toFixed(3)+' 秒</strong>（'+bpb+' 拍/小节）</p>'+
     '<p>每秒拍数：<strong>'+beatsPerSec.toFixed(2)+' 拍</strong></p>'+
-    '<p>动作密度：<strong>'+movesPerMin.toFixed(1)+' 动作/分钟</strong>（每动作 '+bpmv+' 拍）</p>'+
-    '<p>'+dur+'秒内总节拍：<strong>'+totalBeats+' 拍</strong>，小节：<strong>'+totalBars+' 小节</strong>，总动作：<strong>'+totalMoves+' 个</strong></p>'+
-    '<p>速度等级：<strong>'+tempoLabel+'</strong>（'+bpm+' BPM）</p>';$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    '<p>动作密度：<strong>'+movesPerMin.toFixed(2)+' 动作/分钟</strong>（每动作 '+bpmv+' 拍）</p>'+
+    '<p>'+dur+' 秒内完成 <strong>'+completedBeats+' 个拍间隔</strong>；含起始拍共 <strong>'+hitCount+' 次击打</strong>。完整小节 <strong>'+totalBars+' 个</strong>'+(beatsIntoBar?'，另有 '+beatsIntoBar+' 拍未满一小节':'')+'；总动作 <strong>'+totalMoves+' 个</strong>。</p>'+
+    '<p>速度等级：<strong>'+tempoLabel+'</strong>（'+bpm+' BPM）</p>'+
+    '<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">* 节拍器为视觉闪烁；勾选“启用本地提示音”后使用 Web Audio 在本机发声，不播放外部音频。JSON 与文本结果不含音频。</p>';
+  $('result').innerHTML=__g3;
+  __bpmValid=true;
   renderBeatVis(bpb);
 }
 function renderBeatVis(bpb){
@@ -357,14 +382,13 @@ function renderBeatVis(bpb){
   const __g4=html;$('beatVis').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 function metroTick(){
-  var bpb=parseInt($('beatsPerBar').value)||4;
+  var bpb=parseInt($('beatsPerBar').value,10)||4;
   var total=bpb*4;
-  for(var i=0;i<total;i++){
-    var dot=$('bd'+i);
-    if(dot){dot.classList.remove('active');}
-  }
-  var curDot=$('bd'+beatIdx%total);
-  if(curDot){curDot.classList.add('active');}
+  for(var i=0;i<total;i++){var dot=$('bd'+i);if(dot)dot.classList.remove('active');}
+  var pos=beatIdx%total;
+  var curDot=$('bd'+pos);
+  if(curDot)curDot.classList.add('active');
+  playClick(pos===0);
   beatIdx++;
   var bpm=parseBpm();
   if(bpm===null){stopMetronome();return;}
@@ -378,10 +402,13 @@ function toggleMetronome(){
   if(metroTimer){stopMetronome();return;}
   var bpm=parseBpm();
   if(bpm===null){$('result').innerHTML='<p style="color:var(--danger);">BPM 需为 40–240 之间的有效数值，无法启动节拍器</p>';return;}
-  var bpb=parseInt($('beatsPerBar').value)||4;
-  if(bpb<2||bpb>12){$('result').innerHTML='<p style="color:var(--danger);">每小节拍数需为 2–12</p>';return;}
+  var rbp=String($('beatsPerBar').value==null?'':$('beatsPerBar').value).trim(),bpb=Number(rbp);
+  if(rbp===''||!Number.isInteger(bpb)||bpb<2||bpb>12){$('result').innerHTML='<p style="color:var(--danger);">每小节拍数须为 2–12 的整数</p>';return;}
   var interval=60000/bpm;
-  beatIdx=0;
+  beatIdx=0; resetBeatDots();
+  var first=$('bd0'); if(first)first.classList.add('active');
+  playClick(true);
+  beatIdx=1;
   $('metroBtn').textContent='⏸ 停止节拍器';
   metroNext=performance.now()+interval;
   metroTimer=setTimeout(metroTick, interval);
@@ -424,11 +451,11 @@ document.addEventListener('DOMContentLoaded',function(){
     
     <a href="choreography-timeline.html" class="related-tool-card">
       <span class="rt-icon">💃</span>
-      <span class="rt-info"><span class="rt-name">编舞时间线</span><span class="rt-desc">规划器，按 BPM 与拍号生成8拍分段时间轴并支持自定义段落，辅助舞蹈编排与教学</span></span>
+      <span class="rt-info"><span class="rt-name">编舞时间线</span><span class="rt-desc">规划器，按 BPM、拍号与每段小节数生成分段时间轴并支持自定义段落，辅助舞蹈编排与教学</span></span>
     </a>
     <a href="rotation-stability.html" class="related-tool-card">
       <span class="rt-icon">🖼️</span>
-      <span class="rt-info"><span class="rt-name">旋转稳定计算</span><span class="rt-desc">按旋转体质量分布与转速估算稳定裕度，判断是否易失稳，用于舞蹈旋转、器械与舞台动作的力学分析与安全提示</span></span>
+      <span class="rt-info"><span class="rt-name">旋转稳定计算</span><span class="rt-desc">按旋转圈数、时长、身高、训练年限与旋转方式估算页面自定义稳定指数和眩晕提示分，用于舞蹈旋转练习的启发…</span></span>
     </a>
   </div>
 </div>

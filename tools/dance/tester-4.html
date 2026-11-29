@@ -75,7 +75,7 @@
 <script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "标准来源是什么？", "acceptedAnswer": {"@type": "Answer", "text": "依据国民体质监测相关标准，按性别与年龄分组。"}}, {"@type": "Question", "name": "成绩要上传吗？", "acceptedAnswer": {"@type": "Answer", "text": "不需要。仅在本地浏览器计算，不上传。"}}, {"@type": "Question", "name": "评级有什么意义？", "acceptedAnswer": {"@type": "Answer", "text": "仅作柔韧体能参考，不替代医学或康复专业评估。"}}]}
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "标准来源是什么？", "acceptedAnswer": {"@type": "Answer", "text": "本页阈值为演示用示意表，未核验国民体质监测官方版本、样本与插值方法；结果不能当官方百分位。"}}, {"@type": "Question", "name": "成绩要上传吗？", "acceptedAnswer": {"@type": "Answer", "text": "不需要。仅在本地浏览器计算，不上传。"}}, {"@type": "Question", "name": "评级有什么意义？", "acceptedAnswer": {"@type": "Answer", "text": "仅作柔韧体能参考，不替代医学或康复专业评估。"}}]}
 </script>
 
 <script src="/js/tool-kit.js" defer></script>
@@ -115,10 +115,10 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="💭 柔韧性测试（坐位体前屈）百分等级">💭 Flexibility Test (Seated Forward Reach) Percentile Rank</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="按性别、年龄与坐位体前屈成绩计算百分等级与评级。">Compute the percentile rank and rating for a seated forward reach result from gender, age and distance, based on national physical fitness reference data.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="按性别、年龄与坐位体前屈成绩计算百分等级与评级。">Compute the percentile rank and rating for a seated forward reach result from gender, age and distance, using page-illustrative thresholds and the nearest age group, not an official standard.</p>
     <div class="formula-box">
       <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">百分等级 P = 按「性别 × 年龄段」查坐位体前屈成绩常模；评级按 P 分档：P ≥ 75 优秀、P ≥ 25 中等、其余偏弱</div>
-      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：|(cell-score)|<0.01||(i<4&&score>=result.range[i]&&score<result.range[i+1])；max(6,min(69,age||25))">Key formulas: |(cell-score)|<0.01||(i<4&&score>=result.range[i]&&score<result.range[i+1]); max(6,min(69,age||25))</p>
+      <p class="formula-desc" data-zh="核心公式：年龄 6–69 整数；成绩 -20–40 cm 有限数；百分位按 P10/P25/P50/P75/P90 阈值线性插值并限制在 1–99">Key formulas: |(cell-score)|<0.01||(i<4&&score>=result.range[i]&&score<result.range[i+1]); max(6,min(69,age||25))</p>
     </div>
 
     <div class="input-row">
@@ -135,7 +135,7 @@
       </div>
       <div>
         <label for="score">成绩（cm）</label>
-        <input type="number" id="score" value="15" step="0.1" oninput="calc()" placeholder="如 15">
+        <input type="number" id="score" value="15" min="-20" max="40" step="0.1" oninput="calc()" placeholder="如 15（-20–40）">
       </div>
     </div>
 
@@ -177,7 +177,7 @@
   <ul>
       <li>坐位体前屈测试方法：受试者坐在平地上，双腿伸直脚跟触挡板，上体前屈用指尖推动游标，记录最大前屈距离（cm，负值表示手指未触脚尖）</li>
       <li>测试前应充分热身，避免拉伤；膝关节不得弯曲；双手应匀速前推，不得有突然发力</li>
-      <li>百分等级表示在同年龄同性别人群中超过的百分比，如 P75 表示优于 75% 的人</li>
+      <li>参考百分位表示页面示意阈值中的插值位置，不代表实测同龄人群排名</li>
       <li>本工具数据为参考标准，实际评级以当地体育部门标准为准</li>
       <li>纯前端运行，数据不会上传到服务器</li>
   </ul>
@@ -185,7 +185,7 @@
 </div>
 <script>
 /* 坐位体前屈参考数据（cm），按年龄段分男女
-   数据来源：《国民体质测定标准》成人/儿童青少年部分简化版
+   阈值来源：页面演示示意表（未核验官方标准、样本与插值方法），仅用于参考
    格式：{年龄下限: {年龄上限: [P10,P25,P50,P75,P90], ...}} */
 var DATA={
   m:{
@@ -230,26 +230,19 @@ var DATA={
 
 function getPercentile(gender,age,score){
   var g=DATA[gender];
-  var range=null;
-  for(var lo in g){
-    var loN=+lo;
-    var hi=+Object.keys(g[loN])[0];
-    if(age>=loN&&age<=hi){ range=g[loN][hi]; break; }
-  }
-  if(!range) range=g[60][70]; /* 兜底用最大年龄组 */
-  var percentiles=[10,25,50,75,90];
-  if(score>=range[4]) return {p:95,range:range,percentiles:percentiles};
-  if(score<=range[0]) return {p:5,range:range,percentiles:percentiles};
-  for(var i=0;i<4;i++){
-    if(score>=range[i]&&score<range[i+1]){
-      var ratio=(score-range[i])/(range[i+1]-range[i]);
-      var p=Math.round(percentiles[i]+ratio*(percentiles[i+1]-percentiles[i]));
-      return {p:p,range:range,percentiles:percentiles};
-    }
-  }
-  return {p:50,range:range,percentiles:percentiles};
+  var keys=Object.keys(g).map(Number).sort(function(a,b){return a-b;});
+  var ageKey=keys[0];
+  for(var i=0;i<keys.length;i++){if(age>=keys[i])ageKey=keys[i];}
+  var range=g[ageKey][Object.keys(g[ageKey]).map(Number)[0]];
+  var p;
+  if(score>=range[4]) p=90+Math.min(9,(score-range[4])/3*9);
+  else if(score>=range[3]) p=75+(score-range[3])/(range[4]-range[3])*15;
+  else if(score>=range[2]) p=50+(score-range[2])/(range[3]-range[2])*25;
+  else if(score>=range[1]) p=25+(score-range[1])/(range[2]-range[1])*25;
+  else if(score>=range[0]) p=10+(score-range[0])/(range[1]-range[0])*15;
+  else p=Math.max(1,10-(range[0]-score)/5*9);
+  return {p:Math.max(1,Math.min(99,p)),range:range,ageKey:ageKey,percentiles:[10,25,50,75,90]};
 }
-
 function getGrade(p){
   if(p>=90) return {name:'优秀',color:'var(--success)',cls:'tip-success'};
   if(p>=75) return {name:'良好',color:'#1D4ED8',cls:'tip-info'};
@@ -258,47 +251,41 @@ function getGrade(p){
   return {name:'待提升',color:'var(--danger)',cls:'tip-error'};
 }
 
+var __tester4Valid=false;
+function __t4Clear(){['tester_4Table','tester_4Chart','tester_4Diff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});}
 function calc(){
+  __tester4Valid=false;
+  var rr=String(document.getElementById('age').value==null?'':document.getElementById('age').value).trim();
+  var sr=String(document.getElementById('score').value==null?'':document.getElementById('score').value).trim();
+  var age=Number(rr),score=Number(sr);
+  var errs=[];
+  if(rr===''||!Number.isInteger(age)||age<6||age>69)errs.push('年龄须为 6–69 的整数；留空不等于 25 岁');
+  if(sr===''||!isFinite(score)||score<-20||score>40)errs.push('成绩须为 -20–40 cm 的有限数；0 cm 合法');
+  if(errs.length){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ '+errs.join('；')+'。</p>';__t4Clear();return;}
   var gender=document.getElementById('gender').value;
-  var age=+document.getElementById('age').value;
-  var score=parseFloat(document.getElementById('score').value);
-  if(isNaN(score)){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效成绩</p>';
-    return;
-  }
-  age=Math.max(6,Math.min(69,age||25));
-  var result=getPercentile(gender,age,score);
-  var grade=getGrade(result.p);
-  var genderText=gender==='m'?'男':'女';
+  var result=getPercentile(gender,age,score),grade=getGrade(result.p),genderText=gender==='m'?'男':'女';
   var html='<p>测试成绩：<strong style="font-size:28px;color:'+grade.color+';">'+score.toFixed(1)+' cm</strong></p>';
-  html+='<p>百分等级：<strong style="font-size:24px;color:'+grade.color+';">P'+result.p+'</strong> <span style="font-size:13px;color:var(--text-muted);">（优于同性别同年龄段 '+result.p+'% 的人群）</span></p>';
+  html+='<p>参考百分位：<strong style="font-size:24px;color:'+grade.color+';">P'+Math.round(result.p)+'</strong>（按页面示意阈值插值，不是实测同龄排名）</p>';
   html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+result.p+'%"></div></div>';
-  html+='<p>评级：<strong style="color:'+grade.color+';">'+grade.name+'</strong></p>';
-  /* 百分位参考表 */
-  html+='<table style="margin-top:10px;"><thead><tr><th>百分位</th><th>P10</th><th>P25</th><th>P50（中位）</th><th>P75</th><th>P90</th></tr></thead><tbody>';
-  html+='<tr><td>成绩(cm)</td>';
-  for(var i=0;i<5;i++){
-    var cell=result.range[i];
-    var isCurrent=Math.abs(cell-score)<0.01||(i<4&&score>=result.range[i]&&score<result.range[i+1]);
-    html+='<td'+(isCurrent?' style="background:var(--bg-active);font-weight:700;color:var(--primary);"':'')+'>'+cell.toFixed(1)+'</td>';
-  }
+  html+='<p>参考评级：<strong style="color:'+grade.color+';">'+grade.name+'</strong></p>';
+  html+='<table style="margin-top:10px;"><thead><tr><th>百分位</th><th>P10</th><th>P25</th><th>P50（中位）</th><th>P75</th><th>P90</th></tr></thead><tbody><tr><td>成绩(cm)</td>';
+  for(var i=0;i<5;i++){var cell=result.range[i],isCurrent=Math.abs(cell-score)<0.01||(i<4&&score>=result.range[i]&&score<result.range[i+1]);html+='<td'+(isCurrent?' style="background:var(--bg-active);font-weight:700;color:var(--primary);"':'')+'>'+cell.toFixed(1)+'</td>';}
   html+='</tr></tbody></table>';
   var advice;
-  if(result.p>=75) advice='柔韧性表现优秀！继续保持规律拉伸训练，可尝试更高级柔韧训练如瑜伽或动态拉伸。';
-  else if(result.p>=25) advice='柔韧性处于中等水平。建议每周进行3-5次拉伸练习，每次15-20分钟，重点拉伸腿后肌群和下背部。';
-  else advice='柔韧性偏弱，需加强锻炼。建议每天进行拉伸练习，从静态拉伸开始，循序渐进避免拉伤，同时注意热身。';
+  if(result.p>=75) advice='参考位置较高，可保持规律拉伸，并在专业指导下逐步增加训练。';
+  else if(result.p>=25) advice='参考位置中等，建议每周 3–5 次拉伸，重点腿后肌群与下背部。';
+  else advice='参考位置偏低，建议循序渐进拉伸并先热身；如有疼痛请咨询专业人员。';
   html+='<div class="tip-box '+grade.cls+'" style="margin-top:10px;"><strong>训练建议：</strong>'+advice+'</div>';
-  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">参考标准：'+genderText+'性，'+age+'岁年龄段。坐位体前屈为负值表示手指未触及脚尖。</p>';
-  const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+genderText+'性，'+age+' 岁使用 '+result.ageKey+' 岁组（取不超过年龄的最近组，不做年龄插值）。阈值为演示示意，未核验官方标准；负值表示手指未触及脚尖。</p>';
+  document.getElementById('res').innerHTML=html;
+  __tester4Valid=true;
 }
-
 function copyResult(){
-  var gender=document.getElementById('gender').value;
-  var age=+document.getElementById('age').value;
-  var score=parseFloat(document.getElementById('score').value)||0;
-  var result=getPercentile(gender,age,score);
-  var grade=getGrade(result.p);
-  var text='坐位体前屈测试结果\n性别：'+(gender==='m'?'男':'女')+'\n年龄：'+age+'岁\n成绩：'+score.toFixed(1)+'cm\n百分等级：P'+result.p+'\n评级：'+grade.name;
+  calc();
+  if(!__tester4Valid) return;
+  var gender=document.getElementById('gender').value,age=Number(document.getElementById('age').value),score=Number(document.getElementById('score').value);
+  var result=getPercentile(gender,age,score),grade=getGrade(result.p);
+  var text='坐位体前屈参考结果\n性别：'+(gender==='m'?'男':'女')+'\n年龄：'+age+'岁（使用'+result.ageKey+'岁组）\n成绩：'+score.toFixed(1)+'cm\n参考百分位：P'+Math.round(result.p)+'（示意阈值插值，非官方）\n参考评级：'+grade.name;
   ToolBox.copyText(text, i18nText('msg316'));
 }
 calc();
@@ -333,14 +320,14 @@ calc();
 <h2>📚 深度解析：柔韧性测试（坐位体前屈）百分等级</h2>
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
-<li><a class="term-link" href="/tools/statistics/percentile-rank.html">百分等级</a>：输入性别、年龄与成绩，得百分等级与评级。</li>
-<li>年龄对照：同成绩在不同年龄段等级不同，便于纵向比较。</li>
-<li>进步跟踪：前后两次测试对比百分等级，量化训练成效。</li>
+<li>参考百分位：输入性别、年龄与成绩，按页面示意阈值给出参考百分位与评级，非官方体测排名。</li>
+<li>年龄对照：使用不超过年龄的最近年龄组，不做年龄插值，便于理解组间差异。</li>
+<li>进步跟踪：前后两次测试对比参考百分位，观察柔韧趋势。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">百分等级示例</div><div class="dd-ex-body">女、25 岁、坐位体前屈 22cm，对照标准百分等级约 80、评级「优秀」；半年后 26cm 升至约 90。</div></div>
+<div class="dd-example"><div class="dd-ex-title"><a class="term-link" href="/tools/statistics/percentile-rank.html">百分等级</a>示例</div><div class="dd-ex-body">女、25 岁（使用 24 岁组）、坐位体前屈 22cm → 按页面示意阈值约 P77、参考评级「良好」；半年后 26cm 约 P93。该百分位为示意插值，不代表官方排名。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>标准来源是什么？</dt><dd>依据国民体质监测相关标准，按性别与年龄分组。</dd>
+<dt>标准来源是什么？</dt><dd>本页阈值为演示用示意表，未核验国民体质监测官方版本、样本与插值方法；结果不能当官方百分位。</dd>
 <dt>成绩要上传吗？</dt><dd>不需要。仅在本地浏览器计算，不上传。</dd>
 <dt>评级有什么意义？</dt><dd>仅作柔韧体能参考，不替代医学或康复专业评估。</dd>
 </dl>
@@ -352,19 +339,19 @@ calc();
   <div class="related-tools-grid">
     <a href="choreography-timeline.html" class="related-tool-card">
       <span class="rt-icon">💃</span>
-      <span class="rt-info"><span class="rt-name">编舞时间线</span><span class="rt-desc">规划器，按 BPM 与拍号生成8拍分段时间轴并支持自定义段落，辅助舞蹈编排与教学</span></span>
+      <span class="rt-info"><span class="rt-name">编舞时间线</span><span class="rt-desc">规划器，按 BPM、拍号与每段小节数生成分段时间轴并支持自定义段落，辅助舞蹈编排与教学</span></span>
     </a>
     <a href="rotation-stability.html" class="related-tool-card">
       <span class="rt-icon">🖼️</span>
-      <span class="rt-info"><span class="rt-name">旋转稳定计算</span><span class="rt-desc">按旋转体质量分布与转速估算稳定裕度，判断是否易失稳，用于舞蹈旋转、器械与舞台动作的力学分析与安全提示</span></span>
+      <span class="rt-info"><span class="rt-name">旋转稳定计算</span><span class="rt-desc">按旋转圈数、时长、身高、训练年限与旋转方式估算页面自定义稳定指数和眩晕提示分，用于舞蹈旋转练习的启发…</span></span>
     </a>
     <a href="flexibility-test.html" class="related-tool-card">
       <span class="rt-icon">💭</span>
-      <span class="rt-info"><span class="rt-name">柔韧性测试</span><span class="rt-desc">按坐位体前屈成绩对照年龄性别标准求百分等级与柔韧等级，辅助体能评估</span></span>
+      <span class="rt-info"><span class="rt-name">柔韧性测试</span><span class="rt-desc">按坐位体前屈成绩与页面示意阈值给出参考百分位和柔韧等级，非官方体测排名</span></span>
     </a>
     <a href="partner-distance.html" class="related-tool-card">
       <span class="rt-icon">📏</span>
-      <span class="rt-info"><span class="rt-name">舞伴间距计算</span><span class="rt-desc">根据臂展与舞种求最佳舞伴间距与移动轨迹半径，辅助双人舞配合与走位</span></span>
+      <span class="rt-info"><span class="rt-name">舞伴间距计算</span><span class="rt-desc">根据双方臂展、舞种与持握方式做几何估算间距与轨迹半径，辅助双人舞配合与走位</span></span>
     </a>
     <a href="bpm-rhythm.html" class="related-tool-card">
       <span class="rt-icon">🎵</span>
@@ -383,7 +370,7 @@ calc();
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p>坐位体前屈是国民体质监测中的经典柔韧性测试项目，反映人体腰背及大腿后侧肌群的柔韧性。本工具依据《国民体质测定标准》参考数据，按性别和年龄段计算百分等级，帮助评估柔韧性水平。</p>
+    <p>坐位体前屈是国民体质监测中的经典柔韧性测试项目，反映人体腰背及大腿后侧肌群的柔韧性。本工具页面示意阈值与最近年龄组给出参考百分位，非官方标准，按性别和年龄段计算百分等级，帮助评估柔韧性水平。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
       <li>按性别与年龄段匹配参考标准</li>

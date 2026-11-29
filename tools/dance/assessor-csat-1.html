@@ -75,7 +75,36 @@
 <script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "权重怎么定？", "acceptedAnswer": {"@type": "Answer", "text": "可按机构侧重点设维度权重，默认等权；权重文件仅留本地浏览器。"}}, {"@type": "Question", "name": "评分要上传服务器吗？", "acceptedAnswer": {"@type": "Answer", "text": "不需要。全部评分在本地处理，不上传，保护学员与机构数据隐私。"}}, {"@type": "Question", "name": "结果能直接用于正式考核吗？", "acceptedAnswer": {"@type": "Answer", "text": "仅作内部质量跟踪参考，不替代机构的正式考核与人事制度。"}}]}
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "权重怎么定？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "默认权重为教学 25%、课程 20%、进步 25%、环境 15%、服务 15%，合计 100%；当前页面不提供自定义权重，且不会上传评分。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "评分要上传服务器吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不需要。全部评分在本地处理，不上传，保护学员与机构数据隐私。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "结果能直接用于正式考核吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "仅作内部质量跟踪参考，不替代机构的正式考核与人事制度。"
+      }
+    }
+  ]
+}
 </script>
 
 <script src="/js/tool-kit.js" defer></script>
@@ -115,6 +144,10 @@
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="从教学质量、课程设计、学习进步、场馆环境、服务态度五个维度评估舞蹈培训质量，每项 1-5 分，自动计算加权综合评分并生成改进建议。">Assessor Csat 1</p>
 
+    <div class="input-row" style="align-items:end;">
+      <div><label for="mode">录入模式</label><select id="mode" onchange="renderInputs()"><option value="single">单人逐项评分</option><option value="avg">多学员平均分</option></select></div>
+      <div id="sampleWrap" style="display:none;"><label for="sampleSize">有效样本数</label><input type="number" id="sampleSize" value="30" min="1" max="1000" step="1" oninput="calc()" placeholder="如 30"></div>
+    </div>
     <div id="items"></div>
 
     <div class="toolbar">
@@ -159,7 +192,7 @@
       <li>每项按 1-5 分评分：1=很不满意 / 2=不满意 / 3=一般 / 4=满意 / 5=非常满意</li>
       <li>综合评分 = 各项得分 × 权重之和（教学质量与学习进步权重更高）</li>
       <li>单项得分 ≤2 分的项目将列入重点改进项</li>
-      <li>可批量收集学员评分后取平均值录入，评估更客观</li>
+      <li>可切换“多学员平均分”模式，填写有效样本数和各维平均分；汇总口径会随结果与导出一并标注</li>
       <li>纯前端运行，数据不会上传到服务器</li>
   </ul>
 </div>
@@ -172,95 +205,96 @@ var DIMS=[
   {key:'venue',name:'场馆环境',hint:'场地宽敞、镜面/音响/通风条件、卫生整洁',weight:0.15},
   {key:'serv',name:'服务态度',hint:'前台接待、排课沟通、问题响应及时性',weight:0.15}
 ];
-(function(){
+var __csatLast=null;
+function renderInputs(){
+  var mode=document.getElementById('mode').value;
+  document.getElementById('sampleWrap').style.display=mode==='avg'?'':'none';
   var html='';
   DIMS.forEach(function(d){
-    var opts='';
-    for(var i=1;i<=5;i++){
-      var label=i+'分';
-      if(i===1) label+='（很不满意）';
-      else if(i===2) label+='（不满意）';
-      else if(i===3) label+='（一般）';
-      else if(i===4) label+='（满意）';
-      else label+='（非常满意）';
-      opts+='<option value="'+i+'">'+label+'</option>';
+    if(mode==='single'){
+      var opts='<option value="" selected>请选择</option>';
+      for(var i=1;i<=5;i++){
+        var label=i+'分';
+        if(i===1) label+='（很不满意）'; else if(i===2) label+='（不满意）'; else if(i===3) label+='（一般）'; else if(i===4) label+='（满意）'; else label+='（非常满意）';
+        opts+='<option value="'+i+'">'+label+'</option>';
+      }
+      html+='<div class="input-row"><div style="flex:2"><label>'+d.name+'（权重'+Math.round(d.weight*100)+'%）</label></div><div style="flex:1"><select id="d_'+d.key+'" onchange="calc()">'+opts+'</select></div><div style="flex:3"><p style="font-size:12px;color:var(--text-muted);margin:0;padding-bottom:2px;">'+d.hint+'</p></div></div>';
+    }else{
+      html+='<div class="input-row"><div style="flex:2"><label>'+d.name+'平均分（权重'+Math.round(d.weight*100)+'%）</label></div><div style="flex:1"><input type="number" id="a_'+d.key+'" min="1" max="5" step="0.1" oninput="calc()" placeholder="1.0–5.0"></div><div style="flex:3"><p style="font-size:12px;color:var(--text-muted);margin:0;padding-bottom:2px;">'+d.hint+'</p></div></div>';
     }
-    html+='<div class="input-row"><div style="flex:2"><label>'+d.name+'（权重'+Math.round(d.weight*100)+'%）</label></div><div style="flex:1"><select id="d_'+d.key+'" onchange="calc()">'+opts+'</select></div><div style="flex:3"><p style="font-size:12px;color:var(--text-muted);margin:0;padding-bottom:2px;">'+d.hint+'</p></div></div>';
   });
-  const __g1=html;document.getElementById('items').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-})();
+  document.getElementById('items').innerHTML=html;
+  calc();
+}
 function calc(){
-  var totalScore=0, details=[], weakItems=[];
+  __csatLast=null;
+  var mode=document.getElementById('mode').value;
+  var errs=[],details=[],weakItems=[],totalScore=0;
+  if(mode==='avg'){
+    var rs=String(document.getElementById('sampleSize').value==null?'':document.getElementById('sampleSize').value).trim(),n=Number(rs);
+    if(rs===''||!Number.isInteger(n)||n<1||n>1000)errs.push('有效样本数须为 1–1000 的整数');
+  }
   DIMS.forEach(function(d){
-    var v=+document.getElementById('d_'+d.key).value;
-    var weighted=v*d.weight;
-    totalScore+=weighted;
-    details.push({name:d.name,score:v,weighted:weighted,weight:d.weight});
-    if(v<=2) weakItems.push(d.name+'（'+v+'分）');
+    var id=(mode==='avg'?'a_':'d_')+d.key,el=document.getElementById(id),raw=el?String(el.value==null?'':el.value).trim():'',v=Number(raw);
+    if(raw==='')errs.push(d.name+(mode==='avg'?'平均分':'评分')+'未填写');
+    else if(!isFinite(v)||v<1||v>5)errs.push(d.name+'须为 1–5 分');
+    else{
+      var weighted=v*d.weight;totalScore+=weighted;
+      details.push({name:d.name,score:v,weighted:weighted,weight:d.weight});
+      if(v<=2)weakItems.push(d.name+'（'+v+'分）');
+    }
   });
-  var avg=totalScore;
-  var level,color;
-  if(avg>=4.5){ level='优秀'; color='var(--success)'; }
-  else if(avg>=3.5){ level='良好'; color='#1D4ED8'; }
-  else if(avg>=2.5){ level='合格'; color='var(--warning)'; }
-  else { level='不合格'; color='var(--danger)'; }
-  var html='<p>综合评分：<strong style="font-size:28px;color:'+color+';">'+avg.toFixed(2)+'</strong> / 5.0 分</p>';
+  if(errs.length){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ '+errs.join('；')+'。</p>';var rb=document.getElementById('resRefBar');if(rb)rb.innerHTML='';return;}
+  var avg=totalScore,level,color;
+  if(avg>=4.5){level='优秀';color='var(--success)';}else if(avg>=3.5){level='良好';color='#1D4ED8';}else if(avg>=2.5){level='合格';color='var(--warning)';}else{level='不合格';color='var(--danger)';}
+  __csatLast={mode:mode,sample:mode==='avg'?Number(document.getElementById('sampleSize').value):1,details:details,total:avg,level:level};
+  var scope=mode==='avg'?'基于 '+__csatLast.sample+' 份有效样本的维度平均分':'单人逐项评分';
+  var html='<p style="color:var(--text-muted);font-size:12px;">数据口径：'+scope+'</p>';
+  html+='<p>综合评分：<strong style="font-size:28px;color:'+color+';">'+avg.toFixed(2)+'</strong> / 5.0 分</p>';
   html+='<p>评级：<strong style="color:'+color+';">'+level+'</strong></p>';
   html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+(avg/5*100)+'%"></div></div>';
-  /* 各维度条形图 */
   html+='<div style="margin-top:10px;">';
   details.forEach(function(r){
     var barColor=r.score>=4?'var(--success)':r.score>=3?'#1D4ED8':r.score>=2?'var(--warning)':'var(--danger)';
-    html+='<div class="bar-row"><span class="bar-lbl">'+r.name+'</span><div class="bar-bg"><div class="bar-fill" style="width:'+(r.score/5*100)+'%;background:'+barColor+';">'+r.score+'分</div></div><span style="font-size:12px;color:var(--text-muted);width:50px;">'+r.weighted.toFixed(2)+'</span></div>';
+    html+='<div class="bar-row"><span class="bar-lbl">'+r.name+'</span><div class="bar-bg"><div class="bar-fill" style="width:'+(r.score/5*100)+'%;background:'+barColor+';">'+r.score.toFixed(1)+'分</div></div><span style="font-size:12px;color:var(--text-muted);width:50px;">'+r.weighted.toFixed(2)+'</span></div>';
   });
   html+='</div>';
-  /* 改进建议 */
-  if(weakItems.length){
-    html+='<div class="tip-box tip-error" style="margin-top:10px;"><strong>需重点改进：</strong>'+weakItems.join('、')+'。建议针对低分项制定专项改进计划，1-2 周后复评。</div>';
-  }else if(avg>=4.5){
-    html+='<div class="tip-box tip-success" style="margin-top:10px;"><strong>评估优秀</strong>，各维度表现均衡，学员满意度高，建议保持现有教学水准并收集优秀案例。</div>';
-  }else{
-    html+='<div class="tip-box tip-info" style="margin-top:10px;"><strong>整体尚可</strong>，建议关注得分较低维度，持续优化教学质量与课程体验。</div>';
-  }
-  const __g2=html;try{ if(typeof avg==='number'&&isFinite(avg)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:avg,unit:'',bands:[{"lo":4.5,"hi":null,"label":{"zh":"优秀","en":"Excellent"},"color":"var(--success)"},{"lo":3.5,"hi":4.5,"label":{"zh":"良好","en":"Good"},"color":"#1D4ED8"},{"lo":2.5,"hi":3.5,"label":{"zh":"合格","en":"Pass"},"color":"var(--warning)"},{"lo":null,"hi":2.5,"label":{"zh":"不合格","en":"Fail"},"color":"var(--danger)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
-  document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  if(weakItems.length)html+='<div class="tip-box tip-error" style="margin-top:10px;"><strong>需重点改进：</strong>'+weakItems.join('、')+'。建议针对低分项制定专项改进计划，1–2 周后复评。</div>';
+  else if(avg>=4.5)html+='<div class="tip-box tip-success" style="margin-top:10px;"><strong>评估优秀</strong>，各维度表现均衡，建议保持并收集优秀案例。</div>';
+  else html+='<div class="tip-box tip-info" style="margin-top:10px;"><strong>整体尚可</strong>，建议关注得分较低维度，持续优化教学与课程体验。</div>';
+  document.getElementById('res').innerHTML=html;
+  try{ if(typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){TBKit.chart.refBar('#resRefBar',{value:avg,unit:'',bands:[{"lo":4.5,"hi":null,"label":{"zh":"优秀","en":"Excellent"},"color":"var(--success)"},{"lo":3.5,"hi":4.5,"label":{"zh":"良好","en":"Good"},"color":"#1D4ED8"},{"lo":2.5,"hi":3.5,"label":{"zh":"合格","en":"Pass"},"color":"var(--warning)"},{"lo":null,"hi":2.5,"label":{"zh":"不合格","en":"Fail"},"color":"var(--danger)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')});}}catch(e){}
 }
 function resetForm(){
-  DIMS.forEach(function(d){ document.getElementById('d_'+d.key).value='3'; });
-  calc();
+  var mode=document.getElementById('mode').value;
+  DIMS.forEach(function(d){var el=document.getElementById((mode==='avg'?'a_':'d_')+d.key);if(el)el.value='';});
+  var ss=document.getElementById('sampleSize');if(ss)ss.value='30';
+  document.getElementById('res').innerHTML='<p style="color:var(--text-muted)">请填写全部维度后计算。</p>';
+  var rb=document.getElementById('resRefBar');if(rb)rb.innerHTML='';
+  __csatLast=null;
 }
 const CSAT_EN={teach:'Teaching Quality',curr:'Curriculum Design',prog:'Learning Progress',venue:'Venue Environment',serv:'Service Attitude'};
 const CSAT_LEVEL_EN={'优秀':'Excellent','良好':'Good','合格':'Pass','不合格':'Fail'};
 function __csatExport(){
   if(typeof TBKit==='undefined') return;
-  const en=TBKit.util.isEn();
-  const tbody=document.querySelector('#csatHidden tbody');
+  if(!__csatLast){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请先完成有效评估再导出。</p>';return;}
+  const en=TBKit.util.isEn(),tbody=document.querySelector('#csatHidden tbody');
   if(!tbody) return;
   tbody.innerHTML='';
   let total=0;
-  DIMS.forEach((d,i)=>{
-    const v=+document.getElementById('d_'+d.key).value;
-    const weighted=v*d.weight;
-    total+=weighted;
-    const name=en?(CSAT_EN[d.key]||d.key):d.name;
+  __csatLast.details.forEach((d,i)=>{
+    const weighted=d.score*d.weight;total+=weighted;
+    const name=en?(CSAT_EN[DIMS[i].key]||DIMS[i].key):d.name;
     const tr=document.createElement('tr');
-    tr.innerHTML='<td>'+(i+1)+'</td><td>'+name+'</td><td>'+v+'</td><td>'+Math.round(d.weight*100)+'</td><td>'+weighted.toFixed(2)+'</td>';
+    tr.innerHTML='<td>'+(i+1)+'</td><td>'+name+'</td><td>'+d.score.toFixed(1)+'</td><td>'+Math.round(d.weight*100)+'</td><td>'+weighted.toFixed(2)+'</td>';
     tbody.appendChild(tr);
   });
-  let level;
-  if(total>=4.5) level='优秀';
-  else if(total>=3.5) level='良好';
-  else if(total>=2.5) level='合格';
-  else level='不合格';
-  const r1=document.createElement('tr');
-  r1.innerHTML='<td></td><td>'+(en?'Total Score':'综合评分')+'</td><td colspan="3">'+total.toFixed(2)+'</td>';
-  tbody.appendChild(r1);
-  const r2=document.createElement('tr');
-  r2.innerHTML='<td></td><td>'+(en?'Grade':'评级')+'</td><td colspan="3">'+(en?(CSAT_LEVEL_EN[level]||level):level)+'</td>';
-  tbody.appendChild(r2);
-  TBKit.util.exportTable('#csatHidden', en?'dance-csat-result.csv':'学员满意度评估结果.csv');
+  const r0=document.createElement('tr');r0.innerHTML='<td></td><td>'+(en?'Sample basis':'数据口径')+'</td><td colspan="3">'+(__csatLast.mode==='avg'?__csatLast.sample+' valid samples':'single rating')+'</td>';tbody.appendChild(r0);
+  const r1=document.createElement('tr');r1.innerHTML='<td></td><td>'+(en?'Total Score':'综合评分')+'</td><td colspan="3">'+total.toFixed(2)+'</td>';tbody.appendChild(r1);
+  const r2=document.createElement('tr');r2.innerHTML='<td></td><td>'+(en?'Grade':'评级')+'</td><td colspan="3">'+(en?(CSAT_LEVEL_EN[__csatLast.level]||__csatLast.level):__csatLast.level)+'</td>';tbody.appendChild(r2);
+  TBKit.util.exportTable('#csatHidden',en?'dance-csat-result.csv':'学员满意度评估结果.csv');
 }
-calc();
+renderInputs();
 </script>
 
 <!-- SEO 介绍区块 -->
@@ -296,10 +330,10 @@ calc();
 <li>学员进步跟踪：按入班、阶段、结课三次评分画出进步曲线，量化教学成效。</li>
 <li>机构横向对比：多班级同维度均值对比，辅助排课、师资与场馆资源调整。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">机构质量复盘示例</div><div class="dd-ex-body">教学4.5/课程4.0/进步4.8/环境4.2/服务4.0（等权），加权综合 4.3 → 评级 A，短板在课程设计，下周加排编舞拆解课。</div></div>
+<div class="dd-example"><div class="dd-ex-title">机构质量复盘示例</div><div class="dd-ex-body">教学4.5/课程4.0/进步4.8/环境4.2/服务4.0，按默认权重 25/20/25/15/15 加权得 4.35 → 评级「良好」；短板在课程设计。汇总模式可另填有效样本数说明平均分口径。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>权重怎么定？</dt><dd>可按机构侧重点设维度权重，默认等权；权重文件仅留本地浏览器。</dd>
+<dt>权重怎么定？</dt><dd>默认权重为教学 25%、课程 20%、进步 25%、环境 15%、服务 15%，合计 100%；当前页面不提供自定义权重，且不会上传评分。</dd>
 <dt>评分要上传服务器吗？</dt><dd>不需要。全部评分在本地处理，不上传，保护学员与机构数据隐私。</dd>
 <dt>结果能直接用于正式考核吗？</dt><dd>仅作内部质量跟踪参考，不替代机构的正式考核与人事制度。</dd>
 </dl>
@@ -311,19 +345,19 @@ calc();
   <div class="related-tools-grid">
     <a href="choreography-timeline.html" class="related-tool-card">
       <span class="rt-icon">💃</span>
-      <span class="rt-info"><span class="rt-name">编舞时间线</span><span class="rt-desc">规划器，按 BPM 与拍号生成8拍分段时间轴并支持自定义段落，辅助舞蹈编排与教学</span></span>
+      <span class="rt-info"><span class="rt-name">编舞时间线</span><span class="rt-desc">规划器，按 BPM、拍号与每段小节数生成分段时间轴并支持自定义段落，辅助舞蹈编排与教学</span></span>
     </a>
     <a href="rotation-stability.html" class="related-tool-card">
       <span class="rt-icon">🖼️</span>
-      <span class="rt-info"><span class="rt-name">旋转稳定计算</span><span class="rt-desc">按旋转体质量分布与转速估算稳定裕度，判断是否易失稳，用于舞蹈旋转、器械与舞台动作的力学分析与安全提示</span></span>
+      <span class="rt-info"><span class="rt-name">旋转稳定计算</span><span class="rt-desc">按旋转圈数、时长、身高、训练年限与旋转方式估算页面自定义稳定指数和眩晕提示分，用于舞蹈旋转练习的启发…</span></span>
     </a>
     <a href="flexibility-test.html" class="related-tool-card">
       <span class="rt-icon">💭</span>
-      <span class="rt-info"><span class="rt-name">柔韧性测试</span><span class="rt-desc">按坐位体前屈成绩对照年龄性别标准求百分等级与柔韧等级，辅助体能评估</span></span>
+      <span class="rt-info"><span class="rt-name">柔韧性测试</span><span class="rt-desc">按坐位体前屈成绩与页面示意阈值给出参考百分位和柔韧等级，非官方体测排名</span></span>
     </a>
     <a href="partner-distance.html" class="related-tool-card">
       <span class="rt-icon">📏</span>
-      <span class="rt-info"><span class="rt-name">舞伴间距计算</span><span class="rt-desc">根据臂展与舞种求最佳舞伴间距与移动轨迹半径，辅助双人舞配合与走位</span></span>
+      <span class="rt-info"><span class="rt-name">舞伴间距计算</span><span class="rt-desc">根据双方臂展、舞种与持握方式做几何估算间距与轨迹半径，辅助双人舞配合与走位</span></span>
     </a>
     <a href="bpm-rhythm.html" class="related-tool-card">
       <span class="rt-icon">🎵</span>
