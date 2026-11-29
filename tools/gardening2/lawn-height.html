@@ -154,6 +154,14 @@
 
     <div class="toolbar" style="margin-top:12px;">
       <button type="button" class="btn" onclick="window.__lhExport()">⬇️ 导出修剪高度 CSV</button>
+      <label for="growthState" style="margin-left:10px;font-size:13px;">当地生长状态
+        <select id="growthState" onchange="renderHeight()" style="width:auto;display:inline-block;margin-left:6px;">
+          <option value="auto">按季节默认</option>
+          <option value="growing">正在生长</option>
+          <option value="semi">半休眠/受胁迫</option>
+          <option value="dormant">已休眠</option>
+        </select>
+      </label>
     </div>
     <div class="grass-grid" id="grassGrid"></div>
 
@@ -166,7 +174,6 @@
 
     <div class="height-display" id="heightDisplay"></div>
     <div class="height-bar" id="heightBar"></div>
-    <table id="lhHidden" style="display:none"><thead><tr><th scope="col">Grass</th><th data-zh="类型" scope="col">Type</th><th scope="col">Season</th><th scope="col">Height (cm)</th><th scope="col">Frequency</th><th scope="col">Max Height (cm)</th></tr></thead><tbody></tbody></table>
   </div>
 
   <div class="card">
@@ -272,7 +279,7 @@ var currentSeason='spring';
 function renderGrass(){
   var html='';
   GRASSES.forEach(function(g,idx){
-    html+='<button type="button" class="grass-card'+(idx===currentGrass?' active':'')+'" aria-pressed="'+(idx===currentGrass?'true':'false')+'" aria-label="选择草种 '+g.name+'" onclick="selectGrass('+idx+')">'+
+    html+='<button type="button" id="grassBtn'+idx+'" class="grass-card'+(idx===currentGrass?' active':'')+'" aria-pressed="'+(idx===currentGrass?'true':'false')+'" aria-label="选择草种 '+g.name+'" onclick="selectGrass('+idx+')">'+
       '<div class="name">'+g.name+'</div>'+
       '<div class="type">'+g.type+' · 推荐'+g[currentSeason].h+'cm</div>'+
       '</button>';
@@ -284,6 +291,8 @@ function selectGrass(idx){
   currentGrass=idx;
   renderGrass();
   renderHeight();
+  var b=document.getElementById('grassBtn'+idx);
+  if(b)b.focus();
 }
 
 function setSeason(season,btn){
@@ -298,49 +307,52 @@ function renderHeight(){
   var g=GRASSES[currentGrass];
   var info=g[currentSeason];
   var seasonNames={spring:'春季',summer:'夏季',autumn:'秋季',winter:'冬季'};
-  var isDormant=info.freq.indexOf('停止')>=0;
+  var stateEl=document.getElementById('growthState');
+  var state=(stateEl&&stateEl.value)||'auto';
+  var isDormant=(state==='dormant')||(state==='auto'&&info.freq.indexOf('停止')>=0);
+  var isSemi=(state==='semi');
   const __h1='<div class="val">'+info.h+' cm</div>'+
-    '<div class="sub">'+g.name+' · '+seasonNames[currentSeason]+' · '+g.type+(isDormant?'（休眠期）':'')+'</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('heightDisplay').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('heightDisplay').innerHTML=__h1;
+    '<div class="sub">'+g.name+' · '+seasonNames[currentSeason]+' · '+g.type+(isDormant?'（当前休眠）':(isSemi?'（半休眠/受胁迫）':''))+'</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('heightDisplay').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('heightDisplay').innerHTML=__h1;
   var maxH=g.max;
   var pct=info.h/maxH*100;
-  var freqText=isDormant?'休眠期停止修剪':'修剪间隔：'+info.freq;
+  var freqText=isDormant?'当前已休眠：通常停止修剪；如仅局部徒长，只做轻度整理':(isSemi?'半休眠/受胁迫：适当留高、减少修剪频率，避免一次剪去过多':'修剪间隔：'+info.freq+'（按当地生长速度调整）');
   const __h2='<div class="bar-row"><span class="bar-lbl" style="width:80px;">推荐高度</span><div class="bar-bg"><div class="bar-fill" style="width:'+pct+'%;">'+info.h+'cm</div></div></div>'+
-    '<div class="bar-row"><span class="bar-lbl" style="width:80px;">最大高度</span><div class="bar-bg"><div class="bar-fill" style="width:100%;background:var(--border);">'+maxH+'cm</div></div></div>'+
+    '<div class="bar-row"><span class="bar-lbl" style="width:80px;">建议上限</span><div class="bar-bg"><div class="bar-fill" style="width:100%;background:var(--border);">'+maxH+'cm</div></div></div>'+
     '<p style="font-size:13px;color:var(--text-light);margin-top:8px;text-align:center;">'+freqText+'</p>'+
-    '<div class="'+(isDormant?'tip-box tip-info':'tip-box tip-success')+'" style="margin-top:8px;">'+getTip(g,currentSeason,info)+'</div>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('heightBar').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('heightBar').innerHTML=__h2;
+    '<p style="font-size:12px;color:var(--text-muted);margin-top:4px;text-align:center;">“建议上限”指该草种常见养护中不宜长期超过的留草高度；超过后易倒伏、捂黄或诱发病害，不是必须剪到的固定值。</p>'+
+    '<div class="'+(isDormant?'tip-box tip-info':'tip-box tip-success')+'" style="margin-top:8px;">'+getTip(g,currentSeason,info,state)+'</div>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('heightBar').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('heightBar').innerHTML=__h2;
 }
 
-function getTip(g,season,info){
+function getTip(g,season,info,state){
   var tips=[];
+  if(state==='dormant'){tips.push('🌙 你选择了“已休眠”：以当地实际为准，通常停剪；仅对局部徒长或病弱枝做轻度整理。');return tips.join(' ');}
+  if(state==='semi'){tips.push('🌤️ 你选择了“半休眠/受胁迫”：适当留高、拉长修剪间隔，避免一次剪去过多。');return tips.join(' ');}
+  if(state==='growing'){tips.push('🌱 你选择了“正在生长”：可按推荐高度窗口修剪，仍以当地温度、水分与实际生长速度调整。');}
   if(g.type==='暖季型'){
-    if(season==='summer')tips.push('☀️ 暖季型草夏季生长旺盛，需勤剪保持美观。');
-    if(season==='winter')tips.push('❄️ 暖季型草冬季休眠，停止修剪。');
+    if(season==='summer'&&state==='auto')tips.push('☀️ 暖季型草夏季通常旺盛，但连续高温干旱时也可能受胁迫，需看实际长势。');
+    if(season==='winter'&&state==='auto')tips.push('❄️ 暖季型草冬季多数地区休眠；若在温暖地区仍生长，按实际长势轻剪。');
   }else{
-    if(season==='summer')tips.push('☀️ 冷季型草夏季半休眠，适当留高减少胁迫。');
-    if(season==='winter')tips.push('❄️ 冷季型草冬季休眠，停止修剪。');
+    if(season==='summer'&&state==='auto')tips.push('☀️ 冷季型草夏季可能半休眠，适当留高减少胁迫；冷凉地区仍可正常修剪。');
+    if(season==='winter'&&state==='auto')tips.push('❄️ 冷季型草冬季多数地区休眠；温暖地区仍可能缓慢生长，按实际长势处理。');
   }
-  if(season==='spring')tips.push('🌱 春季返青期，适当降低修剪高度促进分蘖。');
-  if(season==='autumn')tips.push('🍂 秋季生长旺盛，入冬前适当降低高度防病害。');
+  if(season==='spring'&&state==='auto')tips.push('🌱 春季返青期，可适当降低修剪高度促进分蘖。');
+  if(season==='autumn'&&state==='auto')tips.push('🍂 秋季生长旺盛，入冬前适当降低高度防病害。');
   return tips.join(' ');
 }
 
 function __lhExport(){
   if(typeof TBKit==='undefined')return;
   var en=TBKit.util.isEn();
-  var tbody=document.querySelector('#lhHidden tbody');
-  tbody.innerHTML='';
-  var seasonNames={spring:en?'Spring':'春季',summer:en?'Summer':'夏季',autumn:en?'Autumn':'秋季',winter:en?'Winter':'冬季'};
+  var tr=function(v){ return en&&window.__tbEnLookup?(window.__tbEnLookup(v)||v):v; };
+  var seasonNames={spring:{zh:'春季',en:'Spring'},summer:{zh:'夏季',en:'Summer'},autumn:{zh:'秋季',en:'Autumn'},winter:{zh:'冬季',en:'Winter'}};
+  var rows=[[en?'Grass':'草种',en?'Type':'类型',en?'Season':'季节',en?'Recommended height (cm)':'推荐高度(cm)',en?'Mowing interval':'修剪间隔',en?'Suggested upper limit (cm)':'建议上限(cm)',en?'Note':'说明']];
   GRASSES.forEach(function(g){
     ['spring','summer','autumn','winter'].forEach(function(season){
       var info=g[season];
-      var tr=document.createElement('tr');
-      [g.name, g.type, seasonNames[season], info.h, info.freq, g.max].forEach(function(v){
-        var td=document.createElement('td'); td.textContent=v; tr.appendChild(td);
-      });
-      tbody.appendChild(tr);
+      rows.push([tr(g.name),tr(g.type),seasonNames[season][en?'en':'zh'],info.h,tr(info.freq),g.max,en?'Upper limit is a reference, not a fixed cut height; adjust to local growth.':'上限为参考值，不是固定剪到的高度；按当地长势调整。']);
     });
   });
-  TBKit.util.exportTable('#lhHidden', en?'lawn-mowing-height.csv':'草坪修剪高度表.csv');
+  TBKit.util.exportCsv(en?'lawn-mowing-height.csv':'草坪修剪高度表.csv',rows);
 }
 
 renderGrass();

@@ -200,6 +200,10 @@
         <label for="potSize">花盆口径 (cm)</label>
         <input type="number" id="potSize" value="15" oninput="calc()" min="5" step="any" placeholder="如 15">
       </div>
+      <div>
+        <label for="potVolume">盆容量 (L，可选)</label>
+        <input type="number" id="potVolume" value="" oninput="calc()" min="0" step="any" placeholder="如 2（填了则优先用）">
+      </div>
     </div>
 
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__watering_frequencyExport()">导出明细 CSV</button></div><div class="result-card" id="result"></div> <div id="watering_frequencyTable"></div> <div id="watering_frequencyDiff"></div> <div id="watering_frequencyChart"></div> <div id="watering_frequencyHist"></div>
@@ -315,7 +319,16 @@ function calc(){
   if(days<1)days=1;
   if(days>30)days=30;
   var freqText=getFreqText(days);
-  var amount=potSize*potSize*0.8;
+  var volumeRaw=String((document.getElementById('potVolume')||{}).value||'').trim();
+  var potVolume=parseFloat(volumeRaw);
+  var amount,amountBasis;
+  if(volumeRaw!==''&&isFinite(potVolume)&&potVolume>0){
+    amount=potVolume*1000*0.6;
+    amountBasis='按盆容量 '+fmtLocal(potVolume,2)+' L 的 60% 粗略估算';
+  }else{
+    amount=potSize*potSize*0.8;
+    amountBasis='仅按盆口面积的经验式粗略估算（未计盆深、基质与排水）';
+  }
   var amountText='';
   if(amount<100)amountText=fmtLocal(amount)+' ml';
   else amountText=fmtLocal(amount/1000,2)+' L';
@@ -325,23 +338,22 @@ function calc(){
   var html='<div class="freq">每 '+days+' 天浇一次</div>';
   html+='<div class="tip">'+freqText+'</div>';
   html+='<span class="badge '+badgeCls+'">'+badgeText+'</span>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+amountBasis+'；单次仍以浇至盆底刚出水为准，不要按固定毫升数机械执行。</p>';
   html+='<div class="water-amount">';
   html+='<div class="item"><div class="v">'+amountText+'</div><div class="l">每次浇水量</div></div>';
   html+='<div class="item"><div class="v">'+fmtLocal(amount*30/days/1000,1)+' L</div><div class="l">月用水量</div></div>';
   html+='</div>';
   html+=tips;
   html+='<div class="toolbar" style="margin-top:12px;"><button type="button" class="btn" onclick="copyResult()">复制建议</button></div>';
+  window.__wfLast={season:season,weather:weather,soil:soil,plantType:plantType,location:location,potSize:potSize,potVolume:(volumeRaw!==''?potVolume:null),days:days,freqText:freqText,amountText:amountText,amountBasis:amountBasis,monthly:fmtLocal(amount*30/days/1000,1)+' L'};
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
 function getFreqText(days){
-  if(days<=1)return '每天浇水（或一天两次）';
-  if(days<=2)return '每1-2天浇一次';
-  if(days<=3)return '每2-3天浇一次';
-  if(days<=5)return '每3-5天浇一次';
-  if(days<=7)return '每周浇一次';
-  if(days<=14)return '每1-2周浇一次';
-  return '每2周以上浇一次';
+  if(days<=1)return '约每 1 天一次（是否每天浇仍以盆土干湿为准）';
+  if(days<=7)return '约每 '+days+' 天一次（按当前条件估算）';
+  if(days<=14)return '约每 '+days+' 天一次（约 1–2 周）';
+  return '约每 '+days+' 天一次（2 周以上，需结合盆土实际干湿）';
 }
 
 function getTips(season,weather,soil,plantType,location,days){
@@ -370,7 +382,9 @@ function fmtLocal(n,d){
 function copyResult(){
   var days=document.getElementById('result').querySelector('.freq').textContent;
   var amount=document.querySelector('.water-amount .item:first-child .v').textContent;
-  ToolBox.copyText('浇水建议：'+days+'，每次约'+amount);
+  var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
+  var note=document.querySelector('#result .water-amount');
+  ToolBox.copyText(en?('Watering: '+days+' (reference); estimated amount '+amount+'. Always check soil moisture and water until slight drainage.'):('浇水建议：'+days+'，每次约'+amount+'；仍以盆土干湿为准，浇至盆底刚出水。'));
 }
 
 calc();
@@ -549,17 +563,35 @@ function __watering_frequencyExtras(){
 }
 function __watering_frequencyExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#watering_frequencyTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__watering_frequencySnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __watering_frequencyRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#watering_frequencyTable','watering-frequency.csv'); } catch(e){}
+    var en=TBKit.util.isEn();
+    var d=window.__wfLast;
+    if(!d){calc();d=window.__wfLast;}
+    if(!d)return;
+    var seasonNames={spring:{zh:'春季',en:'Spring'},summer:{zh:'夏季',en:'Summer'},autumn:{zh:'秋季',en:'Autumn'},winter:{zh:'冬季',en:'Winter'}};
+    var weatherNames={sunny:{zh:'晴朗',en:'Sunny'},cloudy:{zh:'阴天',en:'Cloudy'},rainy:{zh:'雨天',en:'Rainy'},hot:{zh:'高温酷暑',en:'Hot'},dry:{zh:'干燥多风',en:'Dry/windy'}};
+    var soilNames={sandy:{zh:'沙质土（排水快）',en:'Sandy (fast drainage)'},loam:{zh:'壤土（适中）',en:'Loam (medium)'},clay:{zh:'黏土（保水强）',en:'Clay (water-retentive)'}};
+    var plantNames={leaf:{zh:'观叶植物',en:'Foliage plant'},flower:{zh:'开花植物',en:'Flowering plant'},succulent:{zh:'多肉植物',en:'Succulent'},cactus:{zh:'仙人掌类',en:'Cactus'},herb:{zh:'草本香草',en:'Herb'}};
+    var locNames={indoor:{zh:'室内',en:'Indoor'},balcony:{zh:'阳台',en:'Balcony'},outdoor:{zh:'户外',en:'Outdoor'}};
+    var pick=function(map,key){var v=map[key]||{zh:key,en:key};return en?v.en:v.zh;};
+    var rows=[
+      [en?'Item':'项目',en?'Value':'数值'],
+      [en?'Season':'季节',pick(seasonNames,d.season)],
+      [en?'Weather':'天气',pick(weatherNames,d.weather)],
+      [en?'Soil':'盆土',pick(soilNames,d.soil)],
+      [en?'Plant type':'植物类型',pick(plantNames,d.plantType)],
+      [en?'Location':'摆放位置',pick(locNames,d.location)],
+      [en?'Pot diameter (cm)':'花盆口径(cm)',d.potSize],
+      [en?'Pot volume (L)':'盆容量(L)',d.potVolume==null?'—':d.potVolume],
+      [en?'Interval (days)':'浇水间隔(天)',d.days],
+      [en?'Interval description':'间隔说明',d.freqText],
+      [en?'Estimated amount per watering':'每次估算水量',d.amountText],
+      [en?'Amount basis':'水量估算依据',d.amountBasis],
+      [en?'Estimated monthly water':'月估算水量',d.monthly],
+      [en?'Note':'说明',en?'Estimates are references; water until slight drainage and check soil moisture.':'估算仅供参考；以盆土干湿为准，浇至盆底刚出水。']
+    ];
+    TBKit.util.exportCsv(en?'watering-current-plan.csv':'当前浇水方案.csv',rows);
 }
+
 function __watering_frequencyPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#watering_frequencyPresets',[{"label":"默认参数","labelEn":"Default","values":{"season":"spring","weather":"sunny","soil":"sandy","plantType":"leaf","location":"indoor","potSize":"15"}},

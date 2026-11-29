@@ -145,14 +145,20 @@
     <h2 data-zh="🧮 液肥稀释ppm计算器">Fertilizer PPM Dilution</h2>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">ppm 即百万分之一；仅在稀水溶液（密度≈1 kg/L）下 1 ppm ≈ 1 mg/kg ≈ 1 mg/L。养分含量须为 0–100% 的标签百分比；所需纯养分量(mg) = 目标浓度(ppm) × 水量(L)；若肥料有效成分比例为 P%，实际称取 = 目标浓度 × 水量 ÷（P% ÷ 100）；稀释后浓度 = 肥料量(mg) × 成分比例 ÷ 水量(L)；水培常用 800 至 1500 ppm（生长期）、1500 至 2000 ppm（结果期），可用 EC 值 ≈ ppm ÷ 700（mS/cm）交叉验证浓度是否准确。</div>
+      <div class="formula-eq">ppm 即百万分之一；在稀水溶液（密度≈1 kg/L）下 1 ppm ≈ 1 mg/L。所需纯养分量(mg) = 目标浓度(ppm) × 水量(L)；若肥料标签有效成分比例为 P%，实际称取(g) = 目标浓度 × 水量 ÷ P。这里算的是“某元素/养分的 ppm”，不是 EC 或 TDS 笔读数：EC/TDS 受盐组成、温度与仪表校准影响，不能用一个固定“ppm ÷ 700”换算来验证。水培营养液配方请按具体配方与当地水质，用 EC 计配合说明校准；本页不提供通用 EC 目标。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="根据目标ppm浓度和水量，计算所需液肥用量">Fertilizer Ppm</p>
     <div class="input-row">
       <div>
         <div data-tb="preset" data-tb-presets='[{"label":"目标浓度(ppm)200·水量(L)1·肥料养分含量(%)…","labelEn":"targetPpm=200 · waterAmount=1 · nutrien…","values":{"targetPpm":"200","waterAmount":"1","nutrientPct":"20","mode":"calcAmount"}},{"label":"小规模","labelEn":"Small scale","values":{"targetPpm":"100"}},{"label":"大规模","labelEn":"Large scale","values":{"targetPpm":"300"}},{"label":"极端工况","labelEn":"Extreme case","values":{"targetPpm":"400"}}]'></div>
-<label id="targetPpmLabel" for="targetPpm">目标浓度 (ppm)</label>
-        <input type="number" id="targetPpm" value="200" oninput="calc()" min="0" step="any" placeholder="如 200">
+<div id="targetPpmField">
+          <label for="targetPpm">目标浓度 (ppm)</label>
+          <input type="number" id="targetPpm" value="200" oninput="calc()" min="0" step="any" placeholder="如 200">
+        </div>
+        <div id="doseInputField" style="display:none;">
+          <label for="doseInput">实际肥料用量 (g)</label>
+          <input type="number" id="doseInput" value="1" oninput="calc()" min="0" step="any" placeholder="如 1">
+        </div>
       </div>
       <div>
         <label for="waterAmount">水量 (L)</label>
@@ -165,8 +171,12 @@
         <input type="number" id="nutrientPct" value="20" oninput="calc()" min="0" max="100" step="any" placeholder="如 20（0–100）">
       </div>
       <div>
+        <label for="density">肥料密度 (g/mL，用于体积/滴数)</label>
+        <input type="number" id="density" value="1" oninput="calc()" min="0.1" step="any" placeholder="如 1（液体约 1）">
+      </div>
+      <div>
         <label for="mode">计算模式</label>
-        <select id="mode" onchange="calc()">
+        <select id="mode" onchange="onModeChange();calc()">
           <option value="calcAmount">按ppm算用量</option>
           <option value="calcPpm">按用量算ppm</option>
         </select>
@@ -276,69 +286,97 @@ function fmtLocal(n,d){
   return parseFloat(n.toFixed(d)).toString();
 }
 
+function onModeChange(){
+  var mode=document.getElementById('mode').value;
+  var tf=document.getElementById('targetPpmField');
+  var df=document.getElementById('doseInputField');
+  if(tf)tf.style.display=(mode==='calcAmount')?'':'none';
+  if(df)df.style.display=(mode==='calcPpm')?'':'none';
+}
+
 function calc(){
   var mode=document.getElementById('mode').value;
   var isEn=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
-  var labelEl=document.getElementById('targetPpmLabel');
-  var inputEl=document.getElementById('targetPpm');
-  if(labelEl)labelEl.textContent=(mode==='calcPpm')
-    ?(isEn?'Actual fertilizer dose (g)':'实际肥料用量 (g)')
-    :(isEn?'Target concentration (ppm)':'目标浓度 (ppm)');
-  if(inputEl)inputEl.placeholder=(mode==='calcPpm')?(isEn?'e.g. 1':'如 1'):(isEn?'e.g. 200':'如 200');
-  var targetPpm=parseFloat(document.getElementById('targetPpm').value);
-  var water=parseFloat(document.getElementById('waterAmount').value);
-  var nutrientPct=parseFloat(document.getElementById('nutrientPct').value);
-  if(!isFinite(nutrientPct)||nutrientPct<=0||nutrientPct>100){
-    document.getElementById('result').innerHTML='<div class="ppm-val">--</div><div class="ppm-sub">养分含量须在 0–100% 之间（不含 0）</div>';
+  var waterRaw=String(document.getElementById('waterAmount').value||'').trim();
+  var pctRaw=String(document.getElementById('nutrientPct').value||'').trim();
+  var densityRaw=String(document.getElementById('density').value||'').trim();
+  var water=parseFloat(waterRaw);
+  var nutrientPct=parseFloat(pctRaw);
+  var density=densityRaw===''?1:parseFloat(densityRaw);
+  if(waterRaw===''||!isFinite(water)||water<=0){
+    document.getElementById('result').innerHTML='<div class="ppm-val">--</div><div class="ppm-sub">'+(isEn?'Enter a water volume greater than 0.':'请输入大于 0 的水量（L）。')+'</div>';
+    document.getElementById('dilutionDisplay').innerHTML='';
+    return;
+  }
+  if(!isFinite(density)||density<=0){
+    document.getElementById('result').innerHTML='<div class="ppm-val">--</div><div class="ppm-sub">'+(isEn?'Density must be greater than 0.':'肥料密度须大于 0。')+'</div>';
     document.getElementById('dilutionDisplay').innerHTML='';
     return;
   }
   if(mode==='calcAmount'){
-    if(!targetPpm||!water||!nutrientPct||targetPpm<=0||water<=0||nutrientPct<=0){
-      document.getElementById('result').innerHTML='<div class="ppm-val">--</div><div class="ppm-sub">请输入有效数值</div>';
+    var targetRaw=String(document.getElementById('targetPpm').value||'').trim();
+    var targetPpm=parseFloat(targetRaw);
+    if(targetRaw===''||!isFinite(targetPpm)||targetPpm<0){
+      document.getElementById('result').innerHTML='<div class="ppm-val">--</div><div class="ppm-sub">'+(isEn?'Enter a target concentration of 0 or more.':'请输入大于等于 0 的目标浓度。')+'</div>';
       document.getElementById('dilutionDisplay').innerHTML='';
       return;
     }
-    var amountG=targetPpm*water/(nutrientPct/100)/1000000*1000;
-    var amountMl=amountG;
-    var ppm=targetPpm;
-    renderResult(amountG,amountMl,ppm,water,nutrientPct);
+    if(pctRaw===''||!isFinite(nutrientPct)||nutrientPct<=0||nutrientPct>100){
+      document.getElementById('result').innerHTML='<div class="ppm-val">--</div><div class="ppm-sub">'+(isEn?'Nutrient content must be above 0 and at most 100%.':'养分含量须大于 0 且不超过 100%。')+'</div>';
+      document.getElementById('dilutionDisplay').innerHTML='';
+      return;
+    }
+    var amountG=targetPpm===0?0:targetPpm*water/(nutrientPct/100)/1000000*1000;
+    renderResult(amountG,amountG/density,targetPpm,water,nutrientPct,density);
   }else{
-    var amountInput=parseFloat(document.getElementById('targetPpm').value);
-    if(!amountInput||!water||!nutrientPct||amountInput<=0||water<=0||nutrientPct<=0){
-      document.getElementById('result').innerHTML='<div class="ppm-val">--</div><div class="ppm-sub">请输入有效数值</div>';
+    var doseRaw=String(document.getElementById('doseInput').value||'').trim();
+    var amountInput=parseFloat(doseRaw);
+    if(doseRaw===''||!isFinite(amountInput)||amountInput<0){
+      document.getElementById('result').innerHTML='<div class="ppm-val">--</div><div class="ppm-sub">'+(isEn?'Enter a fertilizer dose of 0 or more.':'请输入大于等于 0 的肥料用量。')+'</div>';
       document.getElementById('dilutionDisplay').innerHTML='';
       return;
     }
-    var ppm=amountInput*(nutrientPct/100)*1000000/water/1000;
-    renderResult(amountInput,amountInput,ppm,water,nutrientPct);
+    if(pctRaw===''||!isFinite(nutrientPct)||nutrientPct<=0||nutrientPct>100){
+      document.getElementById('result').innerHTML='<div class="ppm-val">--</div><div class="ppm-sub">'+(isEn?'Nutrient content must be above 0 and at most 100%.':'养分含量须大于 0 且不超过 100%。')+'</div>';
+      document.getElementById('dilutionDisplay').innerHTML='';
+      return;
+    }
+    var ppm=amountInput===0?0:amountInput*(nutrientPct/100)*1000000/water/1000;
+    renderResult(amountInput,amountInput/density,ppm,water,nutrientPct,density);
   }
 }
 
-function renderResult(amountG,amountMl,ppm,water,nutrientPct){
+function renderResult(amountG,amountMl,ppm,water,nutrientPct,density){
   var mode=document.getElementById('mode').value;
+  var isEn=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
   var mainVal,mainSub;
   if(mode==='calcAmount'){
     mainVal=fmtLocal(amountG,3)+' g';
-    mainSub='目标 '+fmtLocal(ppm,0)+'ppm · '+water+'L水 · 养分'+nutrientPct+'%';
+    mainSub=(isEn?'Target ':'目标 ')+fmtLocal(ppm,0)+'ppm · '+water+'L '+(isEn?'water':'水')+' · '+(isEn?'nutrient ':'养分')+nutrientPct+'%'+(ppm===0?(isEn?' (no fertilizer)':'（不加肥）'):'');
   }else{
     mainVal=fmtLocal(ppm,0)+' ppm';
-    mainSub='用量 '+fmtLocal(amountG,3)+'g · '+water+'L水 · 养分'+nutrientPct+'%';
+    mainSub=(isEn?'Dose ':'用量 ')+fmtLocal(amountG,3)+'g · '+water+'L '+(isEn?'water':'水')+' · '+(isEn?'nutrient ':'养分')+nutrientPct+'%';
   }
-  const __g5='<div class="ppm-val">'+mainVal+'</div><div class="ppm-sub">'+mainSub+'</div>';document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  var ratio=water*1000/amountG;
+  document.getElementById('result').innerHTML='<div class="ppm-val">'+mainVal+'</div><div class="ppm-sub">'+mainSub+'</div>';
+  var ratio=amountG>0?water*1000/amountG:null;
   var drops=amountMl/0.05;
-  const __g6='<div class="item"><div class="v">'+fmtLocal(amountG,3)+'</div><div class="l">肥料用量 (g/ml)</div></div>'+
-    '<div class="item"><div class="v">'+fmtLocal(ratio,0)+'</div><div class="l">稀释倍数</div></div>'+
-    '<div class="item"><div class="v">'+fmtLocal(drops,0)+'</div><div class="l">约滴数 (0.05ml/滴)</div></div>';document.getElementById('dilutionDisplay').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  var ratioText=ratio==null?'—':fmtLocal(ratio,0);
+  document.getElementById('dilutionDisplay').innerHTML=
+    '<div class="item"><div class="v">'+fmtLocal(amountG,3)+'</div><div class="l">'+(isEn?'Fertilizer (g)':'肥料用量 (g)')+'</div></div>'+
+    '<div class="item"><div class="v">'+fmtLocal(amountMl,3)+'</div><div class="l">'+(isEn?'Volume (mL, density '+density+')':'体积 (mL，密度 '+density+')')+'</div></div>'+
+    '<div class="item"><div class="v">'+ratioText+'</div><div class="l">'+(isEn?'Dilution factor (water/f)':'稀释倍数（水/肥料）')+'</div></div>'+
+    '<div class="item"><div class="v">'+(amountG>0?fmtLocal(drops,0):'—')+'</div><div class="l">'+(isEn?'Approx drops (0.05 mL/drop)':'约滴数（0.05 mL/滴）')+'</div></div>'+
+    '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+(isEn?'“ppm” here means nutrient/element concentration in water, not an EC or TDS meter reading. Drops and dilution factor are approximate; grams and milliliters are not equal unless density = 1.':'这里的 ppm 指水中某养分/元素的浓度，不是 EC 或 TDS 笔读数。滴数与稀释倍数为近似值；克与毫升只有在密度=1时才数值相同。')+'</p>';
 }
 
 function copyResult(){
   var mainVal=document.getElementById('result').querySelector('.ppm-val').textContent;
   var mainSub=document.getElementById('result').querySelector('.ppm-sub').textContent;
-  ToolBox.copyText('液肥稀释：'+mainVal+'（'+mainSub+'）');
+  var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  ToolBox.copyText(en?'Fertilizer dilution: '+mainVal+' ('+mainSub+')':'液肥稀释：'+mainVal+'（'+mainSub+'）');
 }
 
+onModeChange();
 calc();
 </script>
 <script>

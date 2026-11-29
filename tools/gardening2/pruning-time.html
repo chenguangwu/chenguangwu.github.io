@@ -152,26 +152,31 @@
 </div>
 
     <div class="filter-tabs" id="filterTabs">
-      <button class="active" onclick="setFilter('all',this)">全部</button>
-      <button onclick="setFilter('before',this)">花前修剪</button>
-      <button onclick="setFilter('after',this)">花后修剪</button>
-      <button onclick="setFilter('dormant',this)">休眠期修剪</button>
+      <button class="active" aria-pressed="true" onclick="setFilter('all',this)">全部</button>
+      <button aria-pressed="false" onclick="setFilter('before',this)">花前修剪</button>
+      <button aria-pressed="false" onclick="setFilter('after',this)">花后修剪</button>
+      <button aria-pressed="false" onclick="setFilter('dormant',this)">休眠期修剪</button>
     </div>
     <div class="toolbar" style="margin:10px 0;">
       <button type="button" class="btn" onclick="window.__ptExport()">⬇️ 导出修剪时令 CSV</button>
+      <label for="ptExportScope" style="margin-left:10px;font-size:13px;">导出范围
+        <select id="ptExportScope" style="width:auto;display:inline-block;margin-left:6px;">
+          <option value="current">当前筛选结果</option>
+          <option value="all">全部植物</option>
+        </select>
+      </label>
     </div>
     <div class="plant-grid" id="plantGrid"></div>
 
     <div class="tabs" id="ptTabs" style="margin-top:16px;">
-      <button class="tab-btn active" data-v="chart" aria-label="图表" data-i18n-aria="tool.aria.chart"></button>
-      <button class="tab-btn" data-v="table" aria-label="表格" data-i18n-aria="tool.aria.table"></button>
+      <button class="tab-btn active" id="ptTabChart" data-v="chart" role="tab" aria-selected="true" aria-controls="ptChart" aria-label="图表" data-i18n-aria="tool.aria.chart"></button>
+      <button class="tab-btn" id="ptTabTable" data-v="table" role="tab" aria-selected="false" aria-controls="ptTableCard" aria-label="表格" data-i18n-aria="tool.aria.table"></button>
     </div>
-    <div id="ptChart"></div>
-    <div class="card" id="ptTableCard" style="display:none;margin-top:12px;">
+    <div id="ptChart" role="tabpanel" aria-labelledby="ptTabChart"></div><p id="ptCountNote" style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">统计按适用时令计数，同一植物可计入多个时令；以卡片中的“适用时令”为准。</p>
+    <div class="card" id="ptTableCard" role="tabpanel" aria-labelledby="ptTabTable" style="display:none;margin-top:12px;">
       <h3 id="ptTableTitle"></h3>
       <table class="data-table"><thead><tr><th id="ptTh0" scope="col"></th><th id="ptTh1" scope="col"></th><th id="ptTh2" scope="col"></th><th id="ptTh3" scope="col"></th></tr></thead><tbody id="ptTbody"></tbody></table>
     </div>
-    <table id="ptHidden" style="display:none"><thead><tr><th scope="col">Plant</th><th scope="col">Timing</th><th scope="col">Timing Detail</th><th scope="col">Guide</th></tr></thead><tbody></tbody></table>
   </div>
 
   <div class="card">
@@ -261,19 +266,19 @@
 </div>
 <script>
 var PLANTS=[
-  {name:'月季',icon:'🌹',timing:'after',timingText:'花后修剪+冬季重剪',detail:'每次花后轻剪残花，冬季休眠期重剪至3-5芽。四季开花品种花后及时剪可促二次花。'},
-  {name:'紫薇',icon:'🌸',timing:'dormant',timingText:'休眠期（2-3月）',detail:'早春萌芽前修剪，短截一年生枝条，促发新枝开花。花后可轻剪残花。'},
+  {name:'月季',icon:'🌹',timing:'after',timings:['after','dormant'],timingText:'花后修剪+冬季重剪',detail:'每次花后轻剪残花，冬季休眠期重剪至3-5芽。四季开花品种花后及时剪可促二次花。'},
+  {name:'紫薇',icon:'🌸',timing:'dormant',timings:['dormant','after'],timingText:'休眠期（2-3月）',detail:'早春萌芽前修剪，短截一年生枝条，促发新枝开花。花后可轻剪残花。'},
   {name:'绣球（老枝开花）',icon:'💐',timing:'after',timingText:'花后立即修剪（8月前）',detail:'大花绣球在8月前完成修剪，之后形成花芽，秋季至翌春不可修剪。'},
-  {name:'绣球（新枝开花）',icon:'🌺',timing:'dormant',timingText:'休眠期（早春）',detail:'圆锥绣球、栎叶绣球在早春修剪，新枝开花不受影响，可重剪。'},
+  {name:'绣球（新枝开花）',icon:'🌺',timing:'dormant',timingText:'休眠期（早春）',detail:'圆锥绣球可在早春重剪，新枝开花不受影响；栎叶绣球品种与栽培表现差异较大，建议先确认品种特性，通常以轻度整形、去除病弱枝为主，不做一律重剪。'},
   {name:'玉兰',icon:'🤍',timing:'after',timingText:'花后修剪',detail:'3-4月花后修剪，去除病枝、交叉枝。尽量避免重剪，伤口愈合慢。'},
   {name:'迎春花',icon:'🌼',timing:'after',timingText:'花后修剪',detail:'花后立即修剪，短截开花枝，促进来年花芽分化。'},
   {name:'梅花',icon:'🌸',timing:'after',timingText:'花后修剪（3月）',detail:'花后修剪，保留2-3芽短截。夏季抹芽去蘖。'},
-  {name:'桂花',icon:'🌿',timing:'after',timingText:'花后至早春（避开秋季花芽期）',detail:'花后至早春进行：桂花在秋季开花、花芽当年分化，秋季花前重剪会剪掉花芽。宜在花后轻剪残花与内膛枝，或在早春萌芽前整形；各地物候与品种（金桂/银桂/丹桂）开花期不同，以当地实际花芽状态为准。'},
+  {name:'桂花',icon:'🌿',timing:'after',timings:['after','dormant'],timingText:'花后至早春（避开秋季花芽期）',detail:'花后至早春进行：桂花在秋季开花、花芽当年分化，秋季花前重剪会剪掉花芽。宜在花后轻剪残花与内膛枝，或在早春萌芽前整形；各地物候与品种（金桂/银桂/丹桂）开花期不同，以当地实际花芽状态为准。'},
   {name:'茶花',icon:'🌺',timing:'after',timingText:'花后修剪',detail:'花后3-4月修剪，去除残花和病弱枝。不宜重剪，生长缓慢。'},
   {name:'杜鹃',icon:'🌷',timing:'after',timingText:'花后修剪',detail:'花后立即修剪，去除残花和徒长枝。夏季花芽分化期不可修剪。'},
-  {name:'海棠',icon:'🌸',timing:'after',timingText:'花后修剪',detail:'花后修剪，短截开花枝。休眠期可整形修剪。'},
-  {name:'茉莉花',icon:'🤍',timing:'before',timingText:'春季萌芽前',detail:'早春重剪，促发新枝。花后摘心可促二次开花。'},
-  {name:'藤本月季',icon:'🌹',timing:'after',timingText:'花后修剪+冬季',detail:'花后轻剪侧枝，冬季绑扎整形，保留主蔓。'},
+  {name:'海棠',icon:'🌸',timing:'after',timings:['after','dormant'],timingText:'花后修剪',detail:'花后修剪，短截开花枝。休眠期可整形修剪。'},
+  {name:'茉莉花',icon:'🤍',timing:'before',timings:['before','after'],timingText:'春季萌芽前',detail:'早春重剪，促发新枝。花后摘心可促二次开花。'},
+  {name:'藤本月季',icon:'🌹',timing:'after',timings:['after','dormant'],timingText:'花后修剪+冬季',detail:'花后轻剪侧枝，冬季绑扎整形，保留主蔓。'},
   {name:'栀子花',icon:'🌼',timing:'after',timingText:'花后修剪',detail:'花后修剪残花和徒长枝，8月后停止修剪以免剪掉花芽。'},
   {name:'石榴',icon:'🍎',timing:'dormant',timingText:'休眠期修剪',detail:'冬季修剪整形，保留结果枝。花前可疏蕾。'},
   {name:'葡萄',icon:'🍇',timing:'dormant',timingText:'休眠期（1-2月）',detail:'冬季修剪最关键，短截结果母枝。夏季摘心去副梢。'},
@@ -285,23 +290,22 @@ var currentFilter='all';
 
 function setFilter(filter,btn){
   currentFilter=filter;
-  document.querySelectorAll('#filterTabs button').forEach(function(b){b.classList.remove('active');});
-  btn.classList.add('active');
+  document.querySelectorAll('#filterTabs button').forEach(function(b){b.classList.remove('active'); b.setAttribute('aria-pressed','false');});
+  if(btn){btn.classList.add('active'); btn.setAttribute('aria-pressed','true');}
   render();
 }
 
 function render(){
   var list=PLANTS.filter(function(p){
     if(currentFilter==='all')return true;
-    return p.timing===currentFilter;
+    return (p.timings||[p.timing]).indexOf(currentFilter)>=0;
   });
   var html='';
   list.forEach(function(p){
-    var cls=p.timing==='before'?'tag-before':(p.timing==='after'?'tag-after':'tag-dormant');
-    var tagText=p.timing==='before'?'花前修剪':(p.timing==='after'?'花后修剪':'休眠期修剪');
+    var map={before:{t:'花前修剪',c:'tag-before'},after:{t:'花后修剪',c:'tag-after'},dormant:{t:'休眠期修剪',c:'tag-dormant'}};
+    var tags=(p.timings||[p.timing]).map(function(k){var m=map[k]||{t:k,c:'tag-after'};return '<span class="tag '+m.c+'">'+m.t+'</span>';}).join(' ');
     html+='<div class="plant-card">'+
-      '<div class="name">'+p.icon+' '+p.name+'</div>'+
-      '<span class="tag '+cls+'">'+tagText+'</span>'+
+      '<div class="name">'+p.icon+' '+p.name+'</div>'+tags+
       '<div class="detail">'+p.detail+'</div>'+
       '</div>';
   });
@@ -311,18 +315,21 @@ function render(){
 function __ptExport(){
   if(typeof TBKit==='undefined')return;
   var en=TBKit.util.isEn();
+  var tr=function(v){ return en&&window.__tbEnLookup?(window.__tbEnLookup(v)||v):v; };
+  var scopeEl=document.getElementById('ptExportScope');
+  var scope=(scopeEl&&scopeEl.value)||'current';
+  var list=(scope==='all'||currentFilter==='all')?PLANTS:PLANTS.filter(function(p){return (p.timings||[p.timing]).indexOf(currentFilter)>=0;});
   var timingMap={before:{zh:'花前修剪',en:'Before bloom'},after:{zh:'花后修剪',en:'After bloom'},dormant:{zh:'休眠期修剪',en:'Dormant season'}};
-  var tbody=document.querySelector('#ptHidden tbody');
-  tbody.innerHTML='';
-  PLANTS.forEach(function(p){
-    var t=timingMap[p.timing]||{zh:p.timing,en:p.timing};
-    var tr=document.createElement('tr');
-    [p.name, en?t.en:t.zh, p.timingText, p.detail].forEach(function(v){
-      var td=document.createElement('td'); td.textContent=v; tr.appendChild(td);
-    });
-    tbody.appendChild(tr);
+  var scopeText;
+  if(scope==='all'||currentFilter==='all'){scopeText=en?'All':'全部';}
+  else{var sm=timingMap[currentFilter]||{zh:currentFilter,en:currentFilter};scopeText=en?sm.en:sm.zh;}
+  var rows=[[en?'Plant':'植物',en?'Applicable timing':'适用时令',en?'Timing detail':'时令说明',en?'Guide':'修剪要点',en?'Export scope':'导出范围']];
+  list.forEach(function(p){
+    var keys=p.timings||[p.timing];
+    var ts=keys.map(function(k){var t=timingMap[k]||{zh:k,en:k};return en?t.en:t.zh;}).join(' / ');
+    rows.push([tr(p.name),ts,tr(p.timingText),tr(p.detail),scopeText]);
   });
-  TBKit.util.exportTable('#ptHidden', en?'pruning-calendar.csv':'修剪时令表.csv');
+  TBKit.util.exportCsv(en?'pruning-calendar.csv':'修剪时令表.csv',rows);
 }
 
 render();
@@ -407,7 +414,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var host=document.getElementById('ptChart'); if(!host) return;
     var en=TBKit.util.isEn();
     var map={before:0,after:0,dormant:0};
-    PLANTS.forEach(function(p){ if(map[p.timing]!=null) map[p.timing]++; });
+    PLANTS.forEach(function(p){ (p.timings||[p.timing]).forEach(function(k){ if(map[k]!=null) map[k]++; }); });
     var labels=[en?'Before bloom':'花前修剪',en?'After bloom':'花后修剪',en?'Dormant':'休眠期修剪'];
     var data=[map.before,map.after,map.dormant];
     TBKit.chart.bar('#ptChart',{labels:labels,series:[{name:en?'Count':((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Quantity":"数量"),data:data}],height:240,title:en?'Pruning timing distribution':'各修剪时令植物数量'});
@@ -417,7 +424,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var t=document.getElementById('ptTbody'); if(!t) return;
     var en=TBKit.util.isEn();
     var map={before:[],after:[],dormant:[]};
-    PLANTS.forEach(function(p){ if(map[p.timing]) map[p.timing].push(p.name); });
+    PLANTS.forEach(function(p){ (p.timings||[p.timing]).forEach(function(k){ if(map[k]) map[k].push(p.name); }); });
     var order=['before','after','dormant'];
     var labels=[en?'Before bloom':'花前修剪',en?'After bloom':'花后修剪',en?'Dormant':'休眠期修剪'];
     var rows=order.map(function(k,i){ return [labels[i], map[k].length, map[k].join('、')]; });
@@ -438,8 +445,8 @@ document.addEventListener('DOMContentLoaded',function(){
     var tabs=document.querySelectorAll('#ptTabs .tab-btn');
     tabs.forEach(function(btn){
       btn.addEventListener('click',function(){
-        tabs.forEach(function(b){b.classList.remove('active');});
-        btn.classList.add('active');
+        tabs.forEach(function(b){b.classList.remove('active'); b.setAttribute('aria-selected','false');});
+        btn.classList.add('active'); btn.setAttribute('aria-selected','true');
         var v=btn.getAttribute('data-v');
         var chart=document.getElementById('ptChart');
         var card=document.getElementById('ptTableCard');
