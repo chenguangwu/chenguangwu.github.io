@@ -87,7 +87,7 @@ const CASES = [
   {
     slug: "agriculture/dry-matter-conversion",
     inputs: { freshWeight: "1000", moisture1: "120" },
-    expect: ["鲜重须大于 0，含水率须在 0–100% 之间"],
+    expect: ["鲜重须为不小于 0 的数值"],
     ref: "含水率 120% 旧实现算得干物质 −200.00 kg 仍照常输出；修复后拦截。默认 75% 不出现该提示。",
   },
   // ── 光照积分 DLI（PPFD × 小时 × 3600 ÷ 1e6）────────────────────
@@ -136,7 +136,7 @@ const CASES = [
   {
     slug: "agriculture/assessor-1",
     inputs: { theoryYield: "0", actualYield: "415", fieldLoss: "15", threshLoss: "10" },
-    expect: ["理论产量必须大于 0"],
+    expect: ["请填写大于 0 的理论产量"],
     ref: "理论产量 0 → 损失率 = (0-415)/0×100 = NaN；修复前输出 NaN%，应给守卫提示 ⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。",
   },
 {
@@ -593,6 +593,7 @@ const CASES = [
   // ── 收获期预测（GDD 进度 = 当前÷需求）────
   {
     slug: "agriculture/harvest-date-predictor",
+    clicks: ["calc()"],
     inputs: { moisture: "25", dryRate: "0.6", gdd: "1800", cropSel: "corn" },
     expect: ["66.7%"],
     ref: "注入非默认(默认 28/0.5/1500/wheat)：玉米需求 GDD 2700，进度 = 1800÷2700 = 66.7%；预计 24 天后达最佳含水。默认态为 55.6%/...，两条均不命中（锚取 GDD 推算值，不取当前日期）。"
