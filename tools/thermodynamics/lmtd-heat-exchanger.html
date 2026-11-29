@@ -293,17 +293,26 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['dt1', 'dt2'],["端1 温差 ΔT₁ (K)", "端2 温差 ΔT₂ (K)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const a=num('dt1'),b=num('dt2');
-            if(a<=0||b<=0){ToolBox.setResult('result','两端温差必须为正数（K）');return;}
-            const lmtd=Math.abs(a-b)<1e-12?a:(a-b)/Math.log(a/b);
-            const __g2=dataGrid([
-                [lmtd.toFixed(2),'对数平均温差 LMTD (K)'],
-                [(a-b).toFixed(2), '两端温差之差 (K)'],
-                [(a/b).toFixed(4), '两端温差比'],
-                [((a+b)/2).toFixed(2), '算术平均温差 (K)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
+  var e1=document.getElementById('dt1'),e2=document.getElementById('dt2');
+  var s1=String(e1.value==null?'':e1.value).trim(),s2=String(e2.value==null?'':e2.value).trim();
+  var a=parseFloat(s1),b=parseFloat(s2),bad='';
+  if(s1===''||isNaN(a))bad='请填写「端1 温差 ΔT₁」后再计算。';
+  else if(s2===''||isNaN(b))bad='请填写「端2 温差 ΔT₂」后再计算。';
+  else if(!(a>0)||!(b>0))bad='两端温差必须均为正数（K）；相等时取该值，不能为 0。';
+  if(bad){
+    var t=document.getElementById('lmtd_heat_exchangerTable');if(t)t.innerHTML='';
+    var ch=document.getElementById('lmChart');if(ch)ch.innerHTML='';
+    var tb=document.getElementById('lmTable');if(tb)tb.innerHTML='';
+    ToolBox.setResult('result','<div style="color:var(--danger)">⚠ '+bad+'</div>');return;
+  }
+  var lmtd=Math.abs(a-b)<1e-12?a:(a-b)/Math.log(a/b);
+  var __g2=dataGrid([
+    [lmtd.toFixed(2),'对数平均温差 LMTD (K)'],
+    [(a-b).toFixed(2),'两端温差之差 (K)'],
+    [(a/b).toFixed(4),'两端温差比'],
+    [((a+b)/2).toFixed(2),'算术平均温差 (K)']
+  ]);ToolBox.setResult('result',__g2);
+}
 function resetForm(){document.getElementById('dt1').value = '60';
       document.getElementById('dt2').value = '30';
       calcTool();}
@@ -316,7 +325,7 @@ function __lmtd_heat_exchangerExtras(){
     var a=num('dt1'),b=num('dt2');
     if(!(a>0&&b>0)) return;
     var lmtd=Math.abs(a-b)<1e-12?a:(a-b)/Math.log(a/b);
-    if (!isFinite(__lmtd_heat_exchangerNum('dt1')) || !isFinite(__lmtd_heat_exchangerNum('dt2'))) return;
+    if (!isFinite(__lmtd_heat_exchangerNum('dt1')) || !isFinite(__lmtd_heat_exchangerNum('dt2')) || __lmtd_heat_exchangerNum('dt1')<=0 || __lmtd_heat_exchangerNum('dt2')<=0) {var __lt=document.getElementById('lmtd_heat_exchangerTable');if(__lt)__lt.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#lmtd_heat_exchangerTable',{
         head: en?['Item','Value']:['项目','数值'],

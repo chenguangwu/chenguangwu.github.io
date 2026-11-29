@@ -195,20 +195,28 @@ var INPUT_IDS=['qVal','thin','thout','tcin','tcout','uVal','flowType'];
 function num(id){var el=document.getElementById(id);var v=parseFloat(el.value);if(isNaN(v)){el.classList.add('input-error');el.setAttribute('aria-invalid','true');return NaN;}el.classList.remove('input-error');el.removeAttribute('aria-invalid');return v;}
 function getInputs(){var o={};INPUT_IDS.forEach(function(id){o[id]=document.getElementById(id).value;});return o;}
 function setInputs(o){INPUT_IDS.forEach(function(id){if(o[id]!==undefined)document.getElementById(id).value=o[id];});}
+function __c197ClearAux(){var t=document.getElementById('calc_197Table');if(t)t.innerHTML='';var d=document.getElementById('calc_197Diff');if(d)d.innerHTML='';var c=document.getElementById('calc_197Chart');if(c)c.innerHTML='';}
 function calc(){
   var Q=num('qVal'),thin=num('thin'),thout=num('thout'),tcin=num('tcin'),tcout=num('tcout'),U=num('uVal');
   var ft=document.getElementById('flowType').value;
   if(isNaN(Q)||isNaN(thin)||isNaN(thout)||isNaN(tcin)||isNaN(tcout)||isNaN(U)||U<=0||Q<=0){
-    document.getElementById('res').innerHTML='<div class="history-empty">请输入有效数值（Q、K 需大于 0）</div>';lastResult='';return;
+    __c197ClearAux();document.getElementById('res').innerHTML='<div class="history-empty">请输入有效数值（Q、K 需大于 0）</div>';lastResult='';return;
+  }
+  if(thin<=-273.15||thout<=-273.15||tcin<=-273.15||tcout<=-273.15){
+    __c197ClearAux();document.getElementById('res').innerHTML='<div class="history-empty">温度不得低于绝对零度（−273.15 ℃）</div>';lastResult='';return;
+  }
+  if(thin<=thout||tcout<=tcin){
+    __c197ClearAux();document.getElementById('res').innerHTML='<div class="history-empty">热流体应放热降温、冷流体应吸热升温，请检查进出口温度</div>';lastResult='';return;
   }
   var dT1,dT2;
   if(ft==='counter'){dT1=thin-tcout;dT2=thout-tcin;}
   else{dT1=thin-tcin;dT2=thout-tcout;}
+  if(dT1<=0||dT2<=0){
+    __c197ClearAux();document.getElementById('res').innerHTML='<div class="history-empty">端温差须为正值，请检查冷热流体进出口温度与流动方式</div>';lastResult='';return;
+  }
   var LMTD;
-  if(Math.abs(dT1-dT2)<0.01){LMTD=(dT1+dT2)/2;}
-  else if(dT1<=0||dT2<=0){
-    document.getElementById('res').innerHTML='<div class="history-empty">端温差出现负值，请检查温度是否合理（热流体需高于冷流体）</div>';lastResult='';return;
-  }else{LMTD=(dT1-dT2)/Math.log(dT1/dT2);}
+  if(Math.abs(dT1-dT2)<1e-12){LMTD=dT1;}
+  else{LMTD=(dT1-dT2)/Math.log(dT1/dT2);}
   var A=Q*1000/(U*LMTD);
   var effH=(thin-thout)/(thin-tcin);
   var effC=(tcout-tcin)/(thin-tcin);

@@ -282,16 +282,31 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['Q', 'W'],["吸热量 (J)", "对外做功 (J)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const Q = num('Q'), W = num('W');
-            const dU = Q - W;
-            const __g2=dataGrid([
-                [dU.toFixed(1), '内能变化 ΔU (J)'],
-                [((dU / Q) * 100).toFixed(2), '占吸热比 (%)'],
-                [(W/(Q||1)*100).toFixed(3), '做功占吸热比 (%)'],
-                [(dU/(W||1)).toFixed(4), '内能变化/做功 比']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
+  var qe=document.getElementById('Q'), we=document.getElementById('W');
+  var qs=String(qe.value==null?'':qe.value).trim(), ws=String(we.value==null?'':we.value).trim();
+  var Q=parseFloat(qs), W=parseFloat(ws);
+  var bad='';
+  if(qs===''||isNaN(Q)) bad='请填写「吸热量 Q」后再计算。';
+  else if(ws===''||isNaN(W)) bad='请填写「对外做功 W」后再计算。';
+  else if(!isFinite(Q)||!isFinite(W)) bad='吸热量与做功必须是有限数值。';
+  if(bad){
+    [qe,we].forEach(function(el){el.classList.remove('input-error');});
+    if(qs===''||isNaN(Q))qe.classList.add('input-error');else we.classList.add('input-error');
+    var t=document.getElementById('first_lawTable');if(t)t.innerHTML='';
+    var ch=document.getElementById('flChart');if(ch)ch.innerHTML='';
+    ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+bad+'</p>');return;
+  }
+  var dU=Q-W;
+  var ratioQ=Q===0?'未定义（Q=0）':(dU/Q*100).toFixed(2)+'%';
+  var ratioW=Q===0?'未定义（Q=0）':(W/Q*100).toFixed(3)+'%';
+  var ratioDW=W===0?'未定义（W=0）':(dU/W).toFixed(4);
+  var __g2=dataGrid([
+    [dU.toFixed(1),'内能变化 ΔU (J)'],
+    [ratioQ,'占吸热比 ΔU/Q'],
+    [ratioW,'做功占吸热比 W/Q'],
+    [ratioDW,'内能变化/做功 ΔU/W']
+  ]);ToolBox.setResult('result',__g2);
+}
 function resetForm(){document.getElementById('Q').value = '1000';
       document.getElementById('W').value = '400';
       calcTool();}
@@ -303,15 +318,15 @@ function __first_lawExtras(){
     if (typeof TBKit === 'undefined') return;
     var Q = num('Q'), W = num('W');
     var dU = Q - W;
-    if (!isFinite(__first_lawNum('Q')) || !isFinite(__first_lawNum('W'))) return;
+    if (!isFinite(__first_lawNum('Q')) || !isFinite(__first_lawNum('W'))) {var __ft=document.getElementById('first_lawTable');if(__ft)__ft.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#first_lawTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['内能变化 ΔU (J)', dU.toFixed(1)],
-            ['占吸热比 (%)', ((dU / Q) * 100).toFixed(2)],
-            ['做功占吸热比 (%)', (W/(Q||1)*100).toFixed(3)],
-            ['内能变化/做功 比', (dU/(W||1)).toFixed(4)],
+            ['占吸热比 ΔU/Q', Q===0?'未定义（Q=0）':((dU / Q) * 100).toFixed(2)+'%'],
+            ['做功占吸热比 W/Q', Q===0?'未定义（Q=0）':(W/Q*100).toFixed(3)+'%'],
+            ['内能变化/做功 ΔU/W', W===0?'未定义（W=0）':(dU/W).toFixed(4)],
         ]
     });
     TBKit.history.record({Q:__first_lawRaw('Q'), W:__first_lawRaw('W'), dU:dU});

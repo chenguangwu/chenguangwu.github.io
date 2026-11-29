@@ -251,16 +251,26 @@ function __tbClear(ids){for(var i=0;i<ids.length;i++){var e=document.getElementB
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            var __ig=__tbInputGuard(['m','L'],['质量 m (kg)','潜热 L (J/kg)']);if(__ig){__tbClear(['latent_heatTable','ltChart','ltTable']);const __g0='<p style="color:var(--danger)">⚠ '+__ig+'</p>';ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
-            const m = num('m'), L = num('L');
-            const Q = m * L;
-            const __g1=dataGrid([
-                [Q.toFixed(0), '相变热量 Q (J)'],
-                [(Q / 1e6).toFixed(3), '热量 (MJ)'],
-                [(Q/(m||1)).toFixed(0), '比潜热复算 (J/kg)'],
-                [(Q/1000).toFixed(1), '热量 (kJ)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+  var me=document.getElementById('m'),le=document.getElementById('L');
+  var ms=String(me.value==null?'':me.value).trim(),ls=String(le.value==null?'':le.value).trim();
+  var m=parseFloat(ms),L=parseFloat(ls),bad='';
+  if(ms===''||isNaN(m))bad='请填写「质量 m」后再计算。';
+  else if(ls===''||isNaN(L))bad='请填写「潜热 L」后再计算。';
+  else if(m<0)bad='质量 m 不能为负；m=0 表示无相变质量。';
+  else if(L<0)bad='潜热 L 不能为负。';
+  if(bad){
+    __tbClear(['latent_heatTable','ltChart','ltTable']);
+    ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+bad+'</p>');return;
+  }
+  var Q=m*L;
+  var spec=m===0?'未定义（m=0）':(Q/m).toFixed(0);
+  var __g1=dataGrid([
+    [Q.toFixed(0),'相变热量 Q (J)'],
+    [(Q/1e6).toFixed(3),'热量 (MJ)'],
+    [spec,'比潜热复算 Q/m (J/kg)'],
+    [(Q/1000).toFixed(1),'热量 (kJ)']
+  ]);ToolBox.setResult('result',__g1);
+}
 function resetForm(){document.getElementById('m').value = '1';
       document.getElementById('L').value = '334000';
       calcTool();}
@@ -272,14 +282,14 @@ function __latent_heatExtras(){
     if (typeof TBKit === 'undefined') return;
     var m = num('m'), L = num('L');
     var Q = m * L;
-    if (!isFinite(__latent_heatNum('m')) || !isFinite(__latent_heatNum('L'))) return;
+    if (!isFinite(__latent_heatNum('m')) || !isFinite(__latent_heatNum('L')) || __latent_heatNum('m')<0 || __latent_heatNum('L')<0) {var __lt=document.getElementById('latent_heatTable');if(__lt)__lt.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#latent_heatTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['相变热量 Q (J)', Q.toFixed(0)],
             ['热量 (MJ)', (Q / 1e6).toFixed(3)],
-            ['比潜热复算 (J/kg)', (Q/(m||1)).toFixed(0)],
+            ['比潜热复算 Q/m (J/kg)', m===0?'未定义（m=0）':(Q/m).toFixed(0)],
             ['热量 (kJ)', (Q/1000).toFixed(1)],
         ]
     });
@@ -350,7 +360,7 @@ else document.addEventListener('DOMContentLoaded', __latent_heatBoot);
 <script>
 function __ltSweep(){
   var m=num('m'), L=num('L');
-  if(!isFinite(m)||!isFinite(L)||m<=0)return null;
+  if(!isFinite(m)||!isFinite(L)||m<=0||L<0)return null;
   var labels=[],data=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var i=0;i<mults.length;i++){

@@ -332,16 +332,25 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['n', 'T', 'V'],["物质的量 (mol)", "温度 (K)", "体积 (L)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const n = num('n'), T = num('T'), V = num('V');
-            const R = 8.314;
-            const P = n * R * T / V;
-            const __g2=dataGrid([
-                [P.toFixed(3), '压强 P (kPa)'],
-                [(P * 1000).toFixed(1), '压强 (Pa)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('n').value = '1';
+  var ids=['n','T','V'],els=ids.map(function(id){return document.getElementById(id);});
+  var vals=els.map(function(e){return String(e.value==null?'':e.value).trim();}),nums=vals.map(function(v){return parseFloat(v);});
+  var labels=['物质的量 n','温度 T','体积 V'],bad='';
+  for(var i=0;i<ids.length;i++){if(vals[i]===''||isNaN(nums[i])){bad='请填写「'+labels[i]+'」后再计算。';break;}}
+  if(!bad){
+    if(!(nums[0]>0))bad='物质的量 n 必须大于 0 mol。';
+    else if(!(nums[1]>0))bad='绝对温度 T 必须大于 0 K。';
+    else if(!(nums[2]>0))bad='体积 V 必须大于 0 L。';
+  }
+  if(bad){
+    var t=document.getElementById('ideal_gas_pressureTable');if(t)t.innerHTML='';
+    ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+bad+'</p>');return;
+  }
+  var n=nums[0],T=nums[1],V=nums[2],R=8.314,P=n*R*T/V;
+  var __g2=dataGrid([
+    [P.toFixed(3),'压强 P (kPa)'],
+    [(P*1000).toFixed(1),'压强 (Pa)']
+  ]);ToolBox.setResult('result',__g2);
+}function resetForm(){document.getElementById('n').value = '1';
       document.getElementById('T').value = '273.15';
       document.getElementById('V').value = '22.414';
       calcTool();}
@@ -354,7 +363,7 @@ function __ideal_gas_pressureExtras(){
     var n = num('n'), T = num('T'), V = num('V');
     var R = 8.314;
     var P = n * R * T / V;
-    if (!isFinite(__ideal_gas_pressureNum('n')) || !isFinite(__ideal_gas_pressureNum('T')) || !isFinite(__ideal_gas_pressureNum('V'))) return;
+    if (!isFinite(__ideal_gas_pressureNum('n')) || !isFinite(__ideal_gas_pressureNum('T')) || !isFinite(__ideal_gas_pressureNum('V')) || __ideal_gas_pressureNum('n')<=0 || __ideal_gas_pressureNum('T')<=0 || __ideal_gas_pressureNum('V')<=0) {var __it=document.getElementById('ideal_gas_pressureTable');if(__it)__it.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#ideal_gas_pressureTable',{
         head: en?['Item','Value']:['项目','数值'],

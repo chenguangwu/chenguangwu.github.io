@@ -331,17 +331,27 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['P1', 'V1', 'P2'],["初压强 (kPa)", "初体积 (L)", "末压强 (kPa)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const P1 = num('P1'), V1 = num('V1'), P2 = num('P2');
-            const V2 = P1 * V1 / P2;
-            const __g2=dataGrid([
-                [V2.toFixed(4), '末体积 V₂ (L)'],
-                [((P1 / P2)).toFixed(4), '体积放大倍数'],
-                [(V2-V1).toFixed(4), '体积变化 ΔV (L)'],
-                [(P2-P1).toFixed(3), '压强变化 ΔP (kPa)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('P1').value = '100';
+  var ids=['P1','V1','P2'],els=ids.map(function(id){return document.getElementById(id);});
+  var vals=els.map(function(e){return String(e.value==null?'':e.value).trim();}),nums=vals.map(function(v){return parseFloat(v);});
+  var labels=['初压强 P₁','初体积 V₁','末压强 P₂'],bad='';
+  for(var i=0;i<ids.length;i++){if(vals[i]===''||isNaN(nums[i])){bad='请填写「'+labels[i]+'」后再计算。';break;}}
+  if(!bad){
+    if(!(nums[0]>0))bad='绝对压强 P₁ 必须大于 0 kPa。';
+    else if(!(nums[1]>0))bad='初体积 V₁ 必须大于 0 L。';
+    else if(!(nums[2]>0))bad='绝对压强 P₂ 必须大于 0 kPa。';
+  }
+  if(bad){
+    var t=document.getElementById('boyles_lawTable');if(t)t.innerHTML='';
+    ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+bad+'</p>');return;
+  }
+  var P1=nums[0],V1=nums[1],P2=nums[2],V2=P1*V1/P2;
+  var __g2=dataGrid([
+    [V2.toFixed(4),'末体积 V₂ (L)'],
+    [(P1/P2).toFixed(4),'体积放大倍数 P₁/P₂'],
+    [(V2-V1).toFixed(4),'体积变化 ΔV (L)'],
+    [(P2-P1).toFixed(3),'压强变化 ΔP (kPa)']
+  ]);ToolBox.setResult('result',__g2);
+}function resetForm(){document.getElementById('P1').value = '100';
       document.getElementById('V1').value = '2';
       document.getElementById('P2').value = '50';
       calcTool();}
@@ -353,7 +363,7 @@ function __boyles_lawExtras(){
     if (typeof TBKit === 'undefined') return;
     var P1 = num('P1'), V1 = num('V1'), P2 = num('P2');
     var V2 = P1 * V1 / P2;
-    if (!isFinite(__boyles_lawNum('P1')) || !isFinite(__boyles_lawNum('V1')) || !isFinite(__boyles_lawNum('P2'))) return;
+    if (!isFinite(__boyles_lawNum('P1')) || !isFinite(__boyles_lawNum('V1')) || !isFinite(__boyles_lawNum('P2')) || __boyles_lawNum('P1')<=0 || __boyles_lawNum('V1')<=0 || __boyles_lawNum('P2')<=0) {var __bt=document.getElementById('boyles_lawTable');if(__bt)__bt.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#boyles_lawTable',{
         head: en?['Item','Value']:['项目','数值'],

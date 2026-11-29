@@ -300,14 +300,29 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['alpha', 't', 'L'],["热扩散率 α (m²/s)", "时间 t (s)", "特征长度 L (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const alpha=num('alpha'),t=num('t'),L=num('L');
-            const __g2=dataGrid([
-                [(alpha*t/(L*L)).toFixed(3),'傅里叶数 Fo'],
-                [(L*L/(alpha||1)).toFixed(3), '热扩散特征时间 L2/alpha (s)'],
-                [(1/((alpha*t/(L*L))||1)).toFixed(3), '傅里叶数倒数']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
+  var ae=document.getElementById('alpha'),te=document.getElementById('t'),le=document.getElementById('L');
+  var as=String(ae.value==null?'':ae.value).trim(),ts=String(te.value==null?'':te.value).trim(),ls=String(le.value==null?'':le.value).trim();
+  var alpha=parseFloat(as),t=parseFloat(ts),L=parseFloat(ls),bad='';
+  if(as===''||isNaN(alpha))bad='请填写「热扩散率 α」后再计算。';
+  else if(ts===''||isNaN(t))bad='请填写「时间 t」后再计算。';
+  else if(ls===''||isNaN(L))bad='请填写「特征长度 L」后再计算。';
+  else if(alpha<=0)bad='热扩散率 α 必须大于 0 m²/s。';
+  else if(L<=0)bad='特征长度 L 必须大于 0 m。';
+  else if(t<0)bad='时间 t 不能为负；t=0 表示初始时刻。';
+  if(bad){
+    var tbl=document.getElementById('fourier_numberTable');if(tbl)tbl.innerHTML='';
+    var ref=document.getElementById('fourier_numberRef');if(ref)ref.innerHTML='';
+    var ch=document.getElementById('fourier_numberChart');if(ch)ch.innerHTML='';
+    ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+bad+'</p>');return;
+  }
+  var Fo=alpha*t/(L*L);
+  var inv=Fo===0?'未定义（Fo=0）':(1/Fo).toFixed(3);
+  var __g2=dataGrid([
+    [Fo.toFixed(3),'傅里叶数 Fo'],
+    [(L*L/alpha).toFixed(3),'热扩散特征时间 L²/α (s)'],
+    [inv,'傅里叶数倒数 1/Fo']
+  ]);ToolBox.setResult('result',__g2);
+}
 function resetForm(){document.getElementById('alpha').value = '1e-5';
       document.getElementById('t').value = '100';
       document.getElementById('L').value = '0.01';
@@ -319,21 +334,21 @@ function __fourier_numberExtras(){
     function __fourier_numberRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var alpha=num('alpha'),t=num('t'),L=num('L');
-    if (!isFinite(__fourier_numberNum('alpha')) || !isFinite(__fourier_numberNum('t')) || !isFinite(__fourier_numberNum('L'))) return;
+    if (!isFinite(__fourier_numberNum('alpha')) || !isFinite(__fourier_numberNum('t')) || !isFinite(__fourier_numberNum('L')) || __fourier_numberNum('alpha')<=0 || __fourier_numberNum('L')<=0 || __fourier_numberNum('t')<0) {var __ft=document.getElementById('fourier_numberTable');if(__ft)__ft.innerHTML='';var __fr=document.getElementById('fourier_numberRef');if(__fr)__fr.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#fourier_numberTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['傅里叶数 Fo', (alpha*t/(L*L)).toFixed(3)],
-            ['热扩散特征时间 L2/alpha (s)', (L*L/(alpha||1)).toFixed(3)],
-            ['傅里叶数倒数', (1/((alpha*t/(L*L))||1)).toFixed(3)],
+            ['热扩散特征时间 L²/alpha (s)', (L*L/alpha).toFixed(3)],
+            ['傅里叶数倒数', (alpha*t/(L*L))===0?'未定义（Fo=0）':(1/(alpha*t/(L*L))).toFixed(3)],
         ]
     });
     var __foTargets=[0.2,1,2,5,10];
     TBKit.matrix.table('#fourier_numberRef',{
       head: en?['Target Fo','Required time t (s)','vs current']:['目标 Fo','所需时间 t (s)','与当前对比'],
       rows: __foTargets.map(function(fo){
-        var tt=fo*L*L/(alpha||1e-12);
+        var tt=fo*L*L/alpha;
         var cmp = (Math.abs(fo-(alpha*t/(L*L)))<1e-9) ? (en?'◀ current':'◀ 当前') : '';
         return [fo, +tt.toFixed(3), cmp];
       })

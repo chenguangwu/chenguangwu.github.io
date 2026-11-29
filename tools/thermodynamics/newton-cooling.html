@@ -290,15 +290,30 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['T0', 'Tinf', 'k', 't'],["初温 T₀ (℃)", "环境温度 T∞ (℃)", "冷却常数 k (1/min)", "时间 t (min)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const T0=num('T0'),Ti=num('Tinf'),k=num('k'),t=num('t');
-            const T=Ti+(T0-Ti)*Math.exp(-k*t);
-            const __g2=dataGrid([
-                [T.toFixed(2),'t 时刻温度 (℃)'],
-                [(T-Ti).toFixed(2), '当前温差 ΔT (℃)'],
-                [(Math.log(2)/k).toFixed(2), '温差减半所需时间 (与 t 同单位)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
+  var ids=['T0','Tinf','k','t'];var els=ids.map(function(id){return document.getElementById(id);});
+  var vals=els.map(function(e){return String(e.value==null?'':e.value).trim();});
+  var nums=vals.map(function(v){return parseFloat(v);});
+  var bad='';var labels=['初温 T₀','环境温度 T∞','冷却常数 k','时间 t'];
+  for(var i=0;i<ids.length;i++){if(vals[i]===''||isNaN(nums[i])){bad='请填写「'+labels[i]+'」后再计算。';break;}}
+  if(!bad){
+    if(nums[0]<=-273.15||nums[1]<=-273.15)bad='温度不得低于绝对零度（−273.15 ℃）。';
+    else if(nums[2]<0)bad='冷却常数 k 不能为负；k=0 表示绝热（温度不变）。';
+    else if(nums[3]<0)bad='时间 t 不能为负；t=0 为初始时刻。';
+  }
+  if(bad){
+    var t=document.getElementById('newton_coolingTable');if(t)t.innerHTML='';
+    var ch=document.getElementById('newton_coolingChart');if(ch)ch.innerHTML='';
+    ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+bad+'</p>');return;
+  }
+  var T0=nums[0],Ti=nums[1],k=nums[2],t=nums[3];
+  var T=Ti+(T0-Ti)*Math.exp(-k*t);
+  var half=k===0?'未定义（k=0，温度不变）':(Math.log(2)/k).toFixed(2);
+  var __g2=dataGrid([
+    [T.toFixed(2),'t 时刻温度 (℃)'],
+    [(T-Ti).toFixed(2),'当前温差 T−T∞ (℃)'],
+    [half,'温差减半所需时间 (与 t 同单位)']
+  ]);ToolBox.setResult('result',__g2);
+}
 function resetForm(){document.getElementById('T0').value = '100';
       document.getElementById('Tinf').value = '20';
       document.getElementById('k').value = '0.05';
@@ -312,7 +327,7 @@ function __newton_coolingExtras(){
     if (typeof TBKit === 'undefined') return;
     var T0=num('T0'),Ti=num('Tinf'),k=num('k'),t=num('t');
     var T=Ti+(T0-Ti)*Math.exp(-k*t);
-    if (!isFinite(__newton_coolingNum('T0')) || !isFinite(__newton_coolingNum('Tinf')) || !isFinite(__newton_coolingNum('k')) || !isFinite(__newton_coolingNum('t'))) return;
+    if (!isFinite(__newton_coolingNum('T0')) || !isFinite(__newton_coolingNum('Tinf')) || !isFinite(__newton_coolingNum('k')) || !isFinite(__newton_coolingNum('t')) || __newton_coolingNum('T0')<=-273.15 || __newton_coolingNum('Tinf')<=-273.15 || __newton_coolingNum('k')<0 || __newton_coolingNum('t')<0) {var __nt=document.getElementById('newton_coolingTable');if(__nt)__nt.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#newton_coolingTable',{
         head: en?['Item','Value']:['项目','数值'],

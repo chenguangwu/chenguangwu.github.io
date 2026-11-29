@@ -290,16 +290,27 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['n', 'T', 'V1', 'V2'],["物质的量 (mol)", "温度 (K)", "初体积 (L)", "末体积 (L)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const n = num('n'), T = num('T'), V1 = num('V1'), V2 = num('V2');
-            const R = 8.314;
-            const W = n * R * T * Math.log(V2 / V1);
-            const __g2=dataGrid([
-                [W.toFixed(1), '膨胀功 W (J)'],
-                [(W / 1000).toFixed(3), '功 (kJ)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('n').value = '1';
+  var ids=['n','T','V1','V2'],els=ids.map(function(id){return document.getElementById(id);});
+  var vals=els.map(function(e){return String(e.value==null?'':e.value).trim();}),nums=vals.map(function(v){return parseFloat(v);});
+  var labels=['物质的量 n','温度 T','初体积 V₁','末体积 V₂'],bad='';
+  for(var i=0;i<ids.length;i++){if(vals[i]===''||isNaN(nums[i])){bad='请填写「'+labels[i]+'」后再计算。';break;}}
+  if(!bad){
+    if(!(nums[0]>0))bad='物质的量 n 必须大于 0 mol。';
+    else if(!(nums[1]>0))bad='绝对温度 T 必须大于 0 K。';
+    else if(!(nums[2]>0)||!(nums[3]>0))bad='初、末体积都必须大于 0 L，否则对数无定义。';
+  }
+  if(bad){
+    var t=document.getElementById('isothermal_workTable');if(t)t.innerHTML='';
+    ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+bad+'</p>');return;
+  }
+  var n=nums[0],T=nums[1],V1=nums[2],V2=nums[3],R=8.314;
+  var W=n*R*T*Math.log(V2/V1);
+  var __g2=dataGrid([
+    [W.toFixed(1),'可逆等温功 W (J)'],
+    [(W/1000).toFixed(3),'功 (kJ)'],
+    [(V2/V1).toFixed(4),'膨胀比 V₂/V₁']
+  ]);ToolBox.setResult('result',__g2);
+}function resetForm(){document.getElementById('n').value = '1';
       document.getElementById('T').value = '300';
       document.getElementById('V1').value = '1';
       document.getElementById('V2').value = '2';
@@ -313,7 +324,7 @@ function __isothermal_workExtras(){
     var n = num('n'), T = num('T'), V1 = num('V1'), V2 = num('V2');
     var R = 8.314;
     var W = n * R * T * Math.log(V2 / V1);
-    if (!isFinite(__isothermal_workNum('n')) || !isFinite(__isothermal_workNum('T')) || !isFinite(__isothermal_workNum('V1')) || !isFinite(__isothermal_workNum('V2'))) return;
+    if (!isFinite(__isothermal_workNum('n')) || !isFinite(__isothermal_workNum('T')) || !isFinite(__isothermal_workNum('V1')) || !isFinite(__isothermal_workNum('V2')) || __isothermal_workNum('n')<=0 || __isothermal_workNum('T')<=0 || __isothermal_workNum('V1')<=0 || __isothermal_workNum('V2')<=0) {var __it=document.getElementById('isothermal_workTable');if(__it)__it.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#isothermal_workTable',{
         head: en?['Item','Value']:['项目','数值'],
