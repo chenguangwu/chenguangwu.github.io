@@ -297,9 +297,9 @@
 </div>
 
 <script>
-let pCorrect = 0, pWrong = 0;
+let pCorrect = 0, pWrong = 0, pLocked=false, pToken=0, pTimer=null;
 let curA = 0, curB = 0, curAns = 0;
-let tScore = 0, tTimer = null, tRunning = false, tBest = 0;
+let tScore = 0, tTimer = null, tRunning = false, tBest = 0, tLocked=false, tToken=0, tTimeout=null;
 
 function switchTab(id, btn) {
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
@@ -328,6 +328,7 @@ function showDetail(a, b) {
 }
 
 function newQuestion() {
+  pToken++; pLocked=false;
   curA = Math.floor(Math.random()*9)+1;
   curB = Math.floor(Math.random()*9)+1;
   curAns = curA * curB;
@@ -340,6 +341,7 @@ function newQuestion() {
 }
 
 function checkAnswer() {
+  if(pLocked) return;
   const input = document.getElementById('pAnswer');
   const val = parseInt(input.value);
   const fb = document.getElementById('pFeedback');
@@ -354,13 +356,14 @@ function checkAnswer() {
   }
   
   if (val === curAns) {
-    pCorrect++;
+    pCorrect++; pLocked=true;
     input.className = 'answer-input correct';
     fb.textContent = '✅ 正确！';
     fb.className = 'feedback ok';
-    setTimeout(newQuestion, 800);
+    var token=pToken; clearTimeout(pTimer);
+    pTimer=setTimeout(function(){ if(token===pToken) newQuestion(); }, 800);
   } else {
-    pWrong++;
+    pWrong++; pLocked=true;
     input.className = 'answer-input wrong';
     fb.textContent = `❌ 错误，正确答案是 ${curAns}`;
     fb.className = 'feedback no';
@@ -377,6 +380,7 @@ function updatePScore() {
 }
 
 function resetPractice() {
+  clearTimeout(pTimer); pToken++; pLocked=false;
   pCorrect = 0; pWrong = 0;
   updatePScore();
   newQuestion();
@@ -384,6 +388,7 @@ function resetPractice() {
 
 function startTimed() {
   if (tRunning) return;
+  clearTimeout(tTimeout); clearInterval(tTimer); tToken++; tLocked=false;
   tRunning = true;
   tScore = 0;
   let time = 60;
@@ -397,7 +402,9 @@ function startTimed() {
   
   newTimedQuestion();
   
+  const tk = tToken;
   tTimer = setInterval(() => {
+    if (tk !== tToken) return;
     time--;
     document.getElementById('tTime').textContent = time;
     if (time <= 0) endTimed();
@@ -405,6 +412,7 @@ function startTimed() {
 }
 
 function newTimedQuestion() {
+  tLocked=false;
   curA = Math.floor(Math.random()*9)+1;
   curB = Math.floor(Math.random()*9)+1;
   curAns = curA * curB;
@@ -414,28 +422,31 @@ function newTimedQuestion() {
 }
 
 function checkTimed() {
-  if (!tRunning) return;
+  if (!tRunning || tLocked) return;
   const input = document.getElementById('tAnswer');
   const val = parseInt(input.value);
   if (isNaN(val)) return;
   
   const fb = document.getElementById('tFeedback');
   if (val === curAns) {
-    tScore++;
+    tScore++; tLocked=true;
     document.getElementById('tScore').textContent = tScore;
     fb.textContent = '✅';
     fb.className = 'feedback ok';
-    setTimeout(() => { fb.textContent=''; newTimedQuestion(); }, 300);
+    var token=tToken; clearTimeout(tTimeout);
+    tTimeout=setTimeout(function(){ if(token===tToken && tRunning){fb.textContent=''; newTimedQuestion();} }, 300);
   } else {
+    tLocked=true;
     fb.textContent = `❌ ${curAns}`;
     fb.className = 'feedback no';
-    setTimeout(() => { fb.textContent=''; newTimedQuestion(); }, 500);
+    var token=tToken; clearTimeout(tTimeout);
+    tTimeout=setTimeout(function(){ if(token===tToken && tRunning){fb.textContent=''; newTimedQuestion();} }, 500);
   }
 }
 
 function endTimed() {
-  clearInterval(tTimer);
-  tRunning = false;
+  clearInterval(tTimer); clearTimeout(tTimeout); tToken++;
+  tRunning = false; tLocked=true;
   document.getElementById('tStartBtn').disabled = false;
   document.getElementById('tAnswer').disabled = true;
   document.getElementById('tQuestion').textContent = `挑战结束！得分：${tScore}`;

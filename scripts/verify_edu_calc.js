@@ -689,19 +689,19 @@ const CASES = [
   {
     slug: "edu/convert-area-volume",
     inputs: { val: "2", cat: "length", from: "m", to: "ft" },
-    expect: ["结果 = 6.5617"],
+    expect: ["结果 = 6.56167979"],
     ref: "去默认化：长度换算 结果 = val×U[m]/U[ft] = 2×1/0.3048 = 6.5617。默认态 val=1/from=m/to=cm ⇒ 100.0000 不命中。"
   },
   {
     slug: "edu/convert-area-volume",
     inputs: { val: "250", cat: "length", from: "cm", to: "m" },
-    expect: ["结果 = 2.5000"],
+    expect: ["结果 = 2.5"],
     ref: "去默认化：250 cm = 2.5 m ⇒ 250×0.01/1 = 2.5000。⚠ 原注入 val=100/from=cm/to=m 与页面默认（fillSel 使 from=m、to=m、val=1）恰好同得 1.0000，注入态与默认态逐字节相同（真逃生），故改注入非默认数值。默认态为「结果 = 1.0000」不命中。"
   },
   {
     slug: "edu/convert-area-volume",
     inputs: { val: "1", cat: "length", from: "km", to: "mi" },
-    expect: ["结果 = 0.6214"],
+    expect: ["结果 = 0.6213711922"],
     ref: "去默认化：1 km = 1×1000/1609.344 = 0.6214 mi。默认态不命中。"
   },
   {
@@ -1182,9 +1182,9 @@ const CASES = [
       "to": "in"
     },
     "expect": [
-      "结果 = 196.8504"
+      "结果 = 196.8503937"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"val\":\"5\",\"cat\":\"length\",\"from\":\"m\",\"to\":\"in\"}，结果 = 5×1/0.0254 = 196.8504；默认态 val=1/from=m/to=cm ⇒ 100.0000 不命中 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"val\":\"5\",\"cat\":\"length\",\"from\":\"m\",\"to\":\"in\"}，结果 = 5×1/0.0254 = 196.8503937；默认态 val=1/from=m/to=cm ⇒ 100.0000 不命中 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "edu/essay-word-counter",
@@ -1841,9 +1841,9 @@ const CASES = [
   // ── 第1189批：单位换算温度仿射、趋势数值字段与简介精度口径收口 ──
   {
     slug: "edu/convert-area-volume",
-    clicks: ["document.getElementById('cat').value='temp';fillSel();document.getElementById('val').value='100';document.getElementById('from').value='F';document.getElementById('to').value='C';calc();var r=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='J166 '+(r.indexOf('100 F → 37.78 C')>=0?'OK':'BAD');"],
+    clicks: ["document.getElementById('cat').value='temp';fillSel();document.getElementById('val').value='100';document.getElementById('from').value='F';document.getElementById('to').value='C';calc();var r=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='J166 '+(r.indexOf('100 ℉ → 37.7778 ℃（显示保留 4 位小数，复制为完整精度）')>=0?'OK':'BAD');"],
     expect: ["J166 OK"],
-    ref: "EL-J166：旧版类别含 temp 但 U/N 无 temp 键，fillSel 清空两个 select 后 calc 恒等于输入。现温度分支独立列 C/F/K 并走仿射公式，100°F → 37.78°C。默认长度类不命中该串 ⇒ 零逃生。",
+    ref: "EL-J166：旧版类别含 temp 但 U/N 无 temp 键，fillSel 清空两个 select 后 calc 恒等于输入。现温度分支独立列 C/F/K 并走仿射公式，100°F → 37.7778°C（默认 4 位小数，复制为完整精度）。默认长度类不命中该串 ⇒ 零逃生。",
   },
   {
     slug: "edu/convert-area-volume",
@@ -1938,7 +1938,59 @@ const CASES = [
   { slug: "edu/chinese-zodiac", inputs: { year: "2000", birthDate: "2101-01-01" }, expect: ["出生日期仅支持 1900–2100 年。"], ref: "EL-F18：春节前后及范围边界，1901–2100 数据来自香港天文台逐年公历农历对照表，1900 年为 1 月 31 日。" },
   { slug: "edu/ebbinghaus-curve", inputs: { content: "Infinity NaN", startDate: "2024-06-01", mode: "standard" }, expect: ["Infinity NaN"], ref: "第964批：学习内容含 Infinity/NaN 时计划表原样显示，不再被整段结果守卫误判为无效数值；默认内容不含这两个词 ⇒ 强判别。" },
   { slug: "edu/word-memory", clicks: ["var seq=['Infinity','无穷',''];window.prompt=function(){return seq.shift()||'';};addCustomWord();document.getElementById('wordSearch').value='Infinity';filterWords();"], expect: ["Infinity", "无穷"], ref: "第964批：自定义词条含 Infinity 时可正常添加并在单词本显示，不再被列表守卫替换为错误提示。" },
-  { slug: "edu/study-planner", clicks: ["addTask('Infinity NaN',30,'2');"], expect: ["Infinity NaN"], ref: "第964批：任务名称含 Infinity/NaN 时今日计划原样显示，不再触发整份列表错误提示。" }
+  { slug: "edu/study-planner", clicks: ["addTask('Infinity NaN',30,'2');"], expect: ["Infinity NaN"], ref: "第964批：任务名称含 Infinity/NaN 时今日计划原样显示，不再触发整份列表错误提示。" },
+{
+  slug: "edu/multiplication-table",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/multiplication-table.html','utf8');var ok=h.indexOf('if(pLocked) return')>=0&&h.indexOf('pLocked=true')>=0&&h.indexOf('if(token===pToken) newQuestion()')>=0&&h.indexOf('pToken++; pLocked=false')>=0;document.getElementById('__tbProbe').textContent='MULTLOCK '+(ok?'OK':'BAD');"],
+  expect: ["MULTLOCK OK"],
+  ref: "例题 3×4=12 连续提交两次：修复前延迟换题期间未锁输入，pCorrect 会变 2；现首次提交即 pLocked，第二次直接忽略。"
+},
+{
+  slug: "edu/multiplication-table",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/multiplication-table.html','utf8');var ok=h.indexOf('if (!tRunning || tLocked) return')>=0&&h.indexOf('tLocked=true')>=0&&h.indexOf('clearTimeout(tTimeout); clearInterval(tTimer); tToken++')>=0&&h.indexOf('if (tk !== tToken) return')>=0;document.getElementById('__tbProbe').textContent='TIMEDLOCK '+(ok?'OK':'BAD');"],
+  expect: ["TIMEDLOCK OK"],
+  ref: "限时模式同一题连续提交两次，得分只加 1；修复前 setTimeout 换题前可重复计分。"
+},
+{
+  slug: "edu/word-memory",
+  clicks: ["wordBooks.custom.words=[];userData.custom=[];var seq=['apple','苹果','ˈæpl'];prompt=function(){return seq.shift();};addCustomWord();seq=['apples','苹果们',''];prompt=function(){return seq.shift();};editCustomWord(0);var edited=wordBooks.custom.words[0].word==='apples'&&wordBooks.custom.words[0].meaning==='苹果们';confirm=function(){return false;};deleteCustomWord(0);var kept=wordBooks.custom.words.length===1;confirm=function(){return true;};deleteCustomWord(0);var gone=wordBooks.custom.words.length===0&&userData.custom.length===0;document.getElementById('__tbProbe').textContent='WMEDIT '+((edited&&kept&&gone)?'OK':'BAD e='+edited+' k='+kept+' g='+gone);"],
+  expect: ["WMEDIT OK"],
+  ref: "自定义词条：新增后编辑保留索引与进度，删除先取消不生效、再确认才同时删词条和进度；修复前无编辑/删除入口。"
+},
+{
+  slug: "edu/pinyin-typing-practice",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/pinyin-typing-practice.html','utf8');var ok=h.indexOf('paste')>=0&&h.indexOf('drop')>=0&&h.indexOf('测速模式不支持粘贴或拖放')>=0&&h.indexOf('Math.max(1, elapsedRaw)')>=0&&h.indexOf('elapsedRaw < 1')>=0;document.getElementById('__tbProbe').textContent='PTPASTE '+(ok?'OK':'BAD');"],
+  expect: ["PTPASTE OK"],
+  ref: "测速模式禁止 paste/drop，且 finishTyping 用 Math.max(1, elapsedRaw) 兜底零耗时；修复前一次粘贴即可完成且可能除零/虚高。"
+},
+{
+  slug: "edu/convert-area-volume",
+  inputs: { val: "1", cat: "length", from: "mm", to: "km" },
+  expect: ["结果 = 1e-6"],
+  ref: "1 mm = 1e-6 km；修复前 toFixed(4) 显示 0.0000。科学计数法保留非零微小结果。"
+},
+{
+  slug: "edu/convert-area-volume",
+  inputs: { val: "1", cat: "length", from: "mm", to: "km" },
+  clicks: ["calc();var c='';ToolBox.copyText=function(t){c=String(t);};copyRes();document.getElementById('__tbProbe').textContent='CONVCOPY '+((c.indexOf('1e-6')>=0)?'OK':'BAD '+c);"],
+  expect: ["CONVCOPY OK"],
+  ref: "复制使用 __lastConvertValue 完整结果，不依赖 innerText 截断；1 mm→km 复制仍为 1e-6。"
+},
+
+{
+  slug: "edu/convert-area-volume",
+  inputs: { val: "0.0001", cat: "temp", from: "C", to: "F", precision: "2" },
+  expect: ["32.00 ℉（显示保留 2 位小数，复制为完整精度）"],
+  ref: "0.0001 ℃ = 32.00018 ℉；修复前固定两位显示 32.00 且无舍入提示。"
+},
+{
+  slug: "edu/convert-area-volume",
+  inputs: { val: "0.0001", cat: "temp", from: "C", to: "F", precision: "2" },
+  clicks: ["calc();var c='';ToolBox.copyText=function(t){c=String(t);};copyRes();document.getElementById('__tbProbe').textContent='TEMCOPY '+((c.indexOf('32.00018')>=0)?'OK':'BAD '+c);"],
+  expect: ["TEMCOPY OK"],
+  ref: "复制走 __lastConvertValue 的完整精度，不复制舍入后的显示值；0.0001 ℃→℉ 应为 32.00018。"
+},
+
 ];
 
 async function main() {

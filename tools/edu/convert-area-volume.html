@@ -140,11 +140,12 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="内置公式">Convert length, weight, temperature, area and volume units with built-in conversion formulas.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-  <div class="formula-eq">通用换算：目标值 = 原值 × 原单位系数 ÷ 目标单位系数（面积/体积等类别按单位系数表）；温度类别按公式换算：°F → ℃ = (值 − 32) ÷ 1.8、K → ℃ = 值 − 273.15，反向则 ×1.8 + 32 或 + 273.15。校验：数值非法按 0 处理，常规结果保留 4 位小数、温度保留 2 位。判据：温度是含偏移的仿射换算而非比例换算，不能直接乘系数。</div>
+  <div class="formula-eq">通用换算：目标值 = 原值 × 原单位系数 ÷ 目标单位系数（面积/体积等类别按单位系数表）；温度类别按公式换算：°F → ℃ = (值 − 32) ÷ 1.8、K → ℃ = 值 − 273.15，反向则 ×1.8 + 32 或 + 273.15。校验：数值非法按 0 处理，常规结果显示 10 位有效数字并自动去除尾零、温度按「显示小数位」选项保留。判据：温度是含偏移的仿射换算而非比例换算，不能直接乘系数。</div>
   <p class="formula-desc">内置长度、重量、面积、体积（公制/英制）与温度（℃/℉/K）换算系数，覆盖常用量纲。</p>
 </div>
 <div class="input-row"><div><label for="val">数值</label><input type="number" id="val" value="1" step="any" oninput="calc()" placeholder="如 1"></div>
-<div><label for="cat">类别</label><select id="cat" onchange="fillSel();calc()"><option value="length">长度</option><option value="weight">重量</option><option value="area">面积</option><option value="volume">体积</option><option value="temp">温度</option></select></div></div>
+<div><label for="cat">类别</label><select id="cat" onchange="fillSel();calc()"><option value="length">长度</option><option value="weight">重量</option><option value="area">面积</option><option value="volume">体积</option><option value="temp">温度</option></select></div>
+<div><label for="precision">显示小数位（温度）</label><select id="precision" onchange="calc()"><option value="0">0 位</option><option value="2">2 位</option><option value="4" selected>4 位</option><option value="6">6 位</option></select></div></div>
 <div class="input-row"><div><label for="from">原单位</label><select id="from" onchange="calc()"><option value="m">米 m</option><option value="cm">厘米 cm</option><option value="mm">毫米 mm</option><option value="km">千米 km</option><option value="ft">英尺 ft</option><option value="in">英寸 in</option><option value="mi">英里 mi</option></select></div>
 <div><label for="to">目标单位</label><select id="to" onchange="calc()"><option value="cm">厘米 cm</option><option value="m">米 m</option><option value="mm">毫米 mm</option><option value="km">千米 km</option><option value="ft">英尺 ft</option><option value="in">英寸 in</option><option value="mi">英里 mi</option></select></div></div>
 <div class="toolbar"><div id="convert_area_volumePresets"></div><button type="button" class="btn primary" onclick="calc()">换算</button><button class="btn" type="button" onclick="__convert_area_volumeExport()">导出明细 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
@@ -237,14 +238,20 @@ if(cat==="temp"){
   t.value="F";return;
 }
 const u=U[cat];let i=0;for(const k in u){const o1=document.createElement("option");o1.value=k;o1.textContent=N[cat][k];f.appendChild(o1);const o2=document.createElement("option");o2.value=k;o2.textContent=N[cat][k];t.appendChild(o2);if(i===1)t.selectedIndex=1;i++;}}
+function fmtNum(v){if(!isFinite(v))return "—";if(v===0)return "0";var a=Math.abs(v);if(a>=1e9||a<1e-4){var e=v.toExponential(8);return e.replace(/\.?0+e/,"e").replace(/e\+?/,"e");}var s=v.toPrecision(10);return String(Number(s));}
 function calc(){const val=+document.getElementById("val").value||0;const cat=document.getElementById("cat").value;const f=document.getElementById("from").value;const t=document.getElementById("to").value;let out;
 // NUMCLR2：全部数值/日期输入为空时不输出 0 与结论
 var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number],input[type=date]'));
 if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
-if(cat==="temp"){let c;if(f==="C")c=val;else if(f==="F")c=(val-32)/1.8;else c=val-273.15;let r;if(t==="C")r=c;else if(t==="F")r=c*1.8+32;else r=c+273.15;out=val+" "+f+" → "+r.toFixed(2)+" "+t;}
-else{out="结果 = "+(val*U[cat][f]/U[cat][t]).toFixed(4);}
-const el=document.getElementById("res");el.innerHTML='<p style="font-size:18px;color:var(--primary);white-space:pre-line;">'+out.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</p>';}
-fillSel();calc();function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
+if(cat==="temp"){let c;if(f==="C")c=val;else if(f==="F")c=(val-32)/1.8;else c=val-273.15;let r;if(t==="C")r=c;else if(t==="F")r=c*1.8+32;else r=c+273.15;
+  const pd=Math.min(6,Math.max(0,parseInt((document.getElementById("precision")||{}).value||"4",10)||0));
+  const shown=r.toFixed(pd);const full=fmtNum(r);const sym={C:"℃",F:"℉",K:"K"};
+  out=val+" "+sym[f]+" → "+shown+" "+sym[t];
+  if(Math.abs(Number(shown)-r)>1e-12) out+="（显示保留 "+pd+" 位小数，复制为完整精度）";
+  window.__lastConvertValue=val+" "+sym[f]+" → "+full+" "+sym[t];}
+else{out="结果 = "+fmtNum(val*U[cat][f]/U[cat][t]);}
+if(cat!=="temp")window.__lastConvertValue=out;const el=document.getElementById("res");el.innerHTML='<p style="font-size:18px;color:var(--primary);white-space:pre-line;">'+out.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</p>';}
+fillSel();calc();function copyRes(){var el=document.getElementById("res");var txt=window.__lastConvertValue||(el&&(el.innerText||el.textContent))||"";ToolBox.copyText(txt);}
 </script>
 
 <!-- SEO 介绍区块 -->

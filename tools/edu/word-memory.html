@@ -629,6 +629,8 @@ function startDueReview(){
   ToolBox.showToast('已进入待复习：' + due.length + ' 个（错词优先）');
 }
 
+function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
 function filterWords(){
   const book = wordBooks[currentBook];
   const data = getBookData(currentBook);
@@ -651,11 +653,12 @@ function filterWords(){
     html += `
       <div class="word-list-item">
         <div class="word-main">
-          <div class="word-text">${w.word} <span style="font-size:12px;color:var(--text-muted);font-weight:normal;">${w.phonetic||''}</span></div>
-          <div class="word-meaning">${w.meaning}</div>
+          <div class="word-text">${escHtml(w.word)} <span style="font-size:12px;color:var(--text-muted);font-weight:normal;">${escHtml(w.phonetic||'')}</span></div>
+          <div class="word-meaning">${escHtml(w.meaning)}</div>
           <div class="word-meaning" style="font-size:12px;color:var(--text-muted);">${dueText}</div>
         </div>
         <span class="word-level ${levelClass}">${levelText}</span>
+        ${currentBook==='custom'?`<div style="display:flex;gap:4px;margin-left:8px;"><button class="btn" type="button" style="padding:4px 8px;font-size:12px;" onclick="editCustomWord(${i})">编辑</button><button class="btn" type="button" style="padding:4px 8px;font-size:12px;" onclick="deleteCustomWord(${i})">删除</button></div>`:''}
       </div>
     `;
     count++;
@@ -682,6 +685,27 @@ function addCustomWord(){
   currentBook = 'custom';
   loadCurrentBook();
   ToolBox.showToast(i18nText('toast.msg259'));
+}
+
+function editCustomWord(index){
+  const w=wordBooks.custom.words[index]; if(!w) return;
+  const nw=prompt('编辑英文单词：', w.word); if(nw===null) return;
+  const nm=prompt('编辑中文释义：', w.meaning); if(nm===null) return;
+  const np=prompt('编辑音标（可选）：', w.phonetic||'');
+  if(np===null) return;
+  if(!nw.trim()||!nm.trim()){ToolBox.showToast('单词和释义不能为空');return;}
+  w.word=nw.trim(); w.meaning=nm.trim(); w.phonetic=np.trim();
+  saveData(); filterWords(); updateStats();
+  ToolBox.showToast('自定义词条已更新，学习进度保留');
+}
+
+function deleteCustomWord(index){
+  const w=wordBooks.custom.words[index]; if(!w) return;
+  if(!confirm('确定删除「'+w.word+'」？删除后该词条的学习进度也会一并移除。')) return;
+  wordBooks.custom.words.splice(index,1);
+  if(userData.custom) userData.custom.splice(index,1);
+  saveData(); filterWords(); updateStats();
+  ToolBox.showToast('自定义词条已删除');
 }
 
 function updateStats(){

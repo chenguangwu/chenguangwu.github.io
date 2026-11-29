@@ -413,6 +413,14 @@ function applyTypingInput(raw) {
 document.getElementById('typeInput').addEventListener('input', function() {
   applyTypingInput(this.value);
 });
+// 测速模式禁止粘贴/拖放整段拼音：粘贴可在一次 input 事件内完成全文，成绩无意义
+var __ptInput=document.getElementById('typeInput');
+['paste','drop'].forEach(function(ev){
+  __ptInput.addEventListener(ev,function(e){
+    e.preventDefault();
+    ToolBox.showToast('测速模式不支持粘贴或拖放，请逐键输入拼音');
+  });
+});
 
 // 供本地回归脚本直接驱动输入逻辑
 window.__ptApplyInput = applyTypingInput;
@@ -447,11 +455,16 @@ function finishTyping() {
   updateStats();
   document.getElementById('typeInput').disabled = true;
   
-  const elapsed = (Date.now() - startTime) / 1000;
+  const elapsedRaw = startTime ? (Date.now() - startTime) / 1000 : 0;
+  const elapsed = Math.max(1, elapsedRaw); // 零/极短耗时不得产生 Infinity 或虚高速度
   const speed = Math.round((currentIndex - errors) / (elapsed / 60));
   const acc = Math.round((currentIndex - errors) / currentIndex * 100);
   
-  ToolBox.showToast(`🎉 完成！速度 ${speed} 字/分，正确率 ${acc}%，用时 ${Math.round(elapsed)}秒`);
+  if(elapsedRaw < 1){
+    ToolBox.showToast(`🎉 完成！速度 ${speed} 字/分（按最短 1 秒计），正确率 ${acc}%`);
+  }else{
+    ToolBox.showToast(`🎉 完成！速度 ${speed} 字/分，正确率 ${acc}%，用时 ${Math.round(elapsedRaw)}秒`);
+  }
   
   const history = (function(){try{return JSON.parse(localStorage.getItem('typing-history') || '[]')}catch(e){try{localStorage.removeItem('typing-history')}catch(_){}return []}})();
   history.unshift({ speed, accuracy: acc, time: new Date().toLocaleString('zh-CN') });
