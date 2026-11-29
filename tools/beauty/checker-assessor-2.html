@@ -197,13 +197,15 @@ function buildList(containerId,dim,key){
   var html='';
   dim.items.forEach(function(item,i){
     var id=key+i;
-    html+='<div class="input-row" style="align-items:center;"><div style="flex:1;"><label>'+item.q+'</label></div><select id="'+id+'" style="font-size:16px;flex:0 0 90px;" onchange="calc()"><option value="5">5分</option><option value="4" selected>4分</option><option value="3">3分</option><option value="2">2分</option><option value="1">1分</option></select></div>';
+    html+='<div class="input-row" style="align-items:center;"><div style="flex:1;"><label>'+item.q+'</label></div><select id="'+id+'" style="font-size:16px;flex:0 0 90px;" onchange="calc()"><option value="" selected>待评估</option><option value="5">5分</option><option value="4">4分</option><option value="3">3分</option><option value="2">2分</option><option value="1">1分</option></select></div>';
   });
   const __g1=html;document.getElementById(containerId).innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function __c3Export(){
   if(typeof TBKit==='undefined') return;
   if(typeof dims==='undefined') return;
+  var __pending=0;Object.keys(dims).forEach(function(key){dims[key].items.forEach(function(item,i){var sel=document.getElementById(key+i);if(!sel||sel.value==='')__pending++;});});
+  if(__pending>0){ToolBox.showToast('还有 '+__pending+' 项待评估，完成后再导出','warning');return;}
   try{
     var en=TBKit.util.isEn();
     var dimResults=[];
@@ -213,8 +215,8 @@ function __c3Export(){
       var totalW=0,score=0,issues=[];
       dim.items.forEach(function(item,i){
         var sel=document.getElementById(key+i);
-        var v=sel?parseInt(sel.value):4;
-        if(!isFinite(v))v=4;
+        var v=sel?parseInt(sel.value):NaN;
+        if(!isFinite(v))return;
         totalW+=item.w*5;
         score+=v*item.w;
         if(v<=2)issues.push(item.q);
@@ -243,6 +245,8 @@ function __c3Export(){
   }catch(e){}
 }
 function calc(){
+  var __pending=0;Object.keys(dims).forEach(function(key){dims[key].items.forEach(function(item,i){var sel=document.getElementById(key+i);if(!sel||sel.value==='')__pending++;});});
+  if(__pending>0){document.getElementById('res').innerHTML='<h3 style="margin-bottom:10px;">质量三维评估结果</h3><div class="info-box"><strong>尚未完成评估：</strong>还有 '+__pending+' 项处于「待评估」。完成全部项目后再生成加权得分、综合等级与改进建议。</div><p style="font-size:13px;color:var(--text-muted);">本工具为逐项自评，不等同检测报告、质量体系认证或监管合规审查。</p>';return;}
   var dimResults=[];
   Object.keys(dims).forEach(function(key){
     var dim=dims[key];
@@ -293,14 +297,16 @@ function calc(){
   html+='<div class="info-box" style="margin-top:12px;">'+
     '<strong>评估结论：</strong><br>'+
     '综合质量评分 '+overall.toFixed(1)+'%，等级：'+overallLevel+'。<br>'+
-    (overall>=85?'产品质量在检查合规、持久性能和外观美观三方面均表现优秀。':
-    overall>=70?'产品质量总体良好，建议关注薄弱维度的改进提升。':
-    '产品质量存在不足，需针对性改进后再进行评估。')+
+    (overall>=85?'综合加权得分达到优秀档；三个维度是否各自达标请以各维度评级为准，不能由总分推断每一项均优秀。':
+    overall>=70?'综合加权得分处于良好档，建议优先改进得分率较低的维度。':
+    '综合加权得分偏低，需针对薄弱维度整改后再评估。')+
+    '<br><span style="font-size:12px;color:var(--text-muted);">本结果来自用户自评，不等同检测报告或质量体系认证。</span>'+
     '</div>';
 
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function resetAll(){
+  try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('tb_ux')===0&&k.indexOf('checker-assessor-2.html#')>=0)localStorage.removeItem(k);});}catch(e){}
   buildList('checkItems',dims.check,'check');
   buildList('durabilityItems',dims.durability,'durability');
   buildList('aestheticsItems',dims.aesthetics,'aesthetics');
@@ -465,11 +471,8 @@ document.addEventListener('DOMContentLoaded',function(){
       }catch(e){}
     });
   }catch(e){}}
-  document.querySelectorAll('input:not([type=password]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
-    if(!el.id)return;
-    el.addEventListener('input',function(){save(el);});
-    el.addEventListener('change',function(){save(el);});
-  });
+  document.addEventListener('input',function(ev){var el=ev.target;if(el&&el.id&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'))save(el);});
+  document.addEventListener('change',function(ev){var el=ev.target;if(el&&el.id&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'))save(el);});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore);
   else restore();
 }catch(e){}})();

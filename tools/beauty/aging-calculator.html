@@ -127,7 +127,7 @@
 <div class="container" role="main">
   <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="🧴 皮肤年龄多维度测试">Skin Age Calculator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="通过15道专业问题，测试你的皮肤真实年龄">Skin Age Test</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="通过 15 道生活习惯与皮肤状态问题，给出自评状态分（非仪器皮肤年龄）">Skin Age Test</p>
 
     <div class="input-row" id="startForm">
       <div><div data-tb="preset" data-tb-presets='[{"label":"实际年龄25·性别female","labelEn":"realAge=25 · gender=female","values":{"realAge":"25","gender":"female"}}]'></div>
@@ -157,7 +157,7 @@
     <div class="toolbar" id="resultToolbar" style="display:none;">
       <button type="button" class="btn primary" onclick="restartQuiz()">🔄 重新测试</button>
       <button type="button" class="btn" onclick="saveResult()">💾 保存结果</button>
-      <button type="button" class="btn" onclick="window.__skinExport()">⬇️ 导出皮肤年龄结果 CSV</button>
+      <button type="button" class="btn" onclick="window.__skinExport()">⬇️ 导出皮肤状态自评结果 CSV</button>
     </div>
 <table id="skinHidden" style="display:none">
 <thead><tr><th data-zh="字段" scope="col">Field</th><th data-zh="数值" scope="col">Value</th></tr></thead>
@@ -268,7 +268,7 @@
 <li>医美或抗老护肤前做基线评估，便于后续对比改善效果。</li>
 <li>护肤品牌方收集用户多维问卷，给出口红、精华等抗老品类的个性化建议。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">五维加权算例</div><div class="dd-ex-body">设皱纹 38 分、色斑 42 分、弹性 40 分、毛孔 45 分、敏感 30 分（满分 60 分），权重分别为 0.25/0.20/0.20/0.15/0.20，加权得分 = 38×0.25 + 42×0.20 + 40×0.20 + 45×0.15 + 30×0.20 = 39.0 分；按分档表 35–45 分对应皮肤年龄约比生理年龄高 2–5 岁，提示轻度早衰。</div></div>
+<div class="dd-example"><div class="dd-ex-title">五维加权算例</div><div class="dd-ex-body">设皱纹 38 分、色斑 42 分、弹性 40 分、毛孔 45 分、敏感 30 分（各项满分 60 分），权重分别为 0.25/0.20/0.20/0.15/0.20，加权得分 = 38×0.25 + 42×0.20 + 40×0.20 + 45×0.15 + 30×0.20 = 39.0 分；按分档表 39 分对应自评「需改善」档，提示细纹、色斑与毛孔维度需优先护理。本工具只给状态自评分，不把总分换算成具体年龄，也不承诺可测量的皮肤年龄差。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>问卷结果能替代皮肤科医生诊断吗？</dt><dd>不能。皮肤年龄测试是基于自评问卷的粗略估算，用于日常参考与趋势跟踪；色斑、弹性等需VISIA、皮肤镜等专业设备量化，异常请就医。</dd>
@@ -294,7 +294,7 @@
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Skin Aging Assessment Scale</td>
         </tr>
         <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="皮肤年龄">Skin age</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="皮肤状态自评分">Skin self-score</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="综合纹路/弹性等指标推算">wrinkle / elasticity derived estimate</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Cutaneous Aging Metric</td>
         </tr>
@@ -408,34 +408,21 @@ function calculateResult(){
   const realAge=parseInt(document.getElementById('realAge').value);
   const gender=document.getElementById('gender').value;
 
-  let skinAge=realAge;
-  if(totalScore<=10) skinAge=realAge-5;
-  else if(totalScore<=20) skinAge=realAge-3;
-  else if(totalScore<=30) skinAge=realAge-1;
-  else if(totalScore<=40) skinAge=realAge+1;
-  else if(totalScore<=50) skinAge=realAge+3;
-  else skinAge=realAge+5;
-
-  skinAge=Math.max(15,Math.min(80,skinAge));
-  showResult(realAge,skinAge,totalScore,gender);
+  const maxScore=questions.reduce((sum,q)=>sum+q.opts[q.opts.length-1].s,0);
+  const statusScore=Math.max(0,Math.min(100,Math.round((1-totalScore/maxScore)*100)));
+  const ratio=maxScore>0?totalScore/maxScore:0;
+  showResult(realAge,statusScore,totalScore,gender,ratio);
 }
 
-function showResult(realAge,skinAge,totalScore,gender){
+function showResult(realAge,statusScore,totalScore,gender,ratio){
   document.getElementById('quizArea').style.display='none';
   document.getElementById('quizNav').style.display='none';
   document.getElementById('resultArea').style.display='block';
   document.getElementById('resultToolbar').style.display='flex';
 
-  const diff=realAge-skinAge;
-  let diffText,diffClass;
-  if(diff>0){diffText=`比实际年龄年轻 ${diff} 岁 🎉`;diffClass='younger';}
-  else if(diff<0){diffText=`比实际年龄衰老 ${Math.abs(diff)} 岁 ⚠️`;diffClass='older';}
-  else{diffText='与实际年龄相符';diffClass='same';}
-
   let grade,gradeClass,gradeDesc;
   const maxScore=questions.reduce((sum,q)=>sum+q.opts[q.opts.length-1].s,0);
-  const ratio=totalScore/maxScore;
-  if(ratio<=0.2){grade='优秀';gradeEn='Excellent';gradeClass='grade-excellent';gradeDesc='皮肤状态非常好，继续保持！';}
+  if(ratio<=0.2){grade='优秀';gradeEn='Excellent';gradeClass='grade-excellent';gradeDesc='自评皮肤状态很好，继续保持！';}
   else if(ratio<=0.4){grade='良好';gradeEn='Good';gradeClass='grade-good';gradeDesc='皮肤状态不错，稍加注意会更好';}
   else if(ratio<=0.6){grade='一般';gradeEn='Fair';gradeClass='grade-pass';gradeDesc='需要开始重视护肤了';}
   else{grade='需改善';gradeEn='Needs Improvement';gradeClass='grade-fail';gradeDesc='皮肤状态堪忧，请立即开始保养';}
@@ -452,11 +439,10 @@ function showResult(realAge,skinAge,totalScore,gender){
   const colors=['#4caf50','#2196f3','#92400E','#9c27b0','#f44336','#795548'];
 
   let html=`<div class="result-main">
-    <div class="skin-age-value">${skinAge}</div>
-    <div class="skin-age-label">你的皮肤年龄 (岁)</div>
-    <div class="age-diff ${diffClass}">${diffText}</div>
+    <div class="skin-age-value">${statusScore}</div>
+    <div class="skin-age-label">皮肤状态自评分（0–100，非医学年龄）</div>
     <div style="margin-top:12px;"><span class="grade-tag ${gradeClass}">皮肤状态：${grade}</span></div>
-    <p style="font-size:13px;color:var(--text-light);margin-top:8px;">${gradeDesc}</p>
+    <p style="font-size:13px;color:var(--text-light);margin-top:8px;">${gradeDesc} 本结果来自生活习惯与皮肤状态问卷，不是仪器测量的皮肤年龄，也不作年龄差推断。</p>
   </div>`;
 
   html+='<h3>📊 各维度分析</h3>';
@@ -473,23 +459,23 @@ function showResult(realAge,skinAge,totalScore,gender){
   html+='<h3>💆 个性化护肤建议</h3>';
   html+='<div class="routine-card"><h4>☀️ 晨间护肤流程</h4><ul>';
   html+='<li>温和洁面 → ';
-  if(skinAge<=25) html+='保湿水/精华 → 保湿乳液 → 防晒霜';
-  else if(skinAge<=35) html+='抗氧化精华（维C） → 眼霜 → 保湿乳液/面霜 → 防晒霜';
+  if(ratio<=0.2) html+='保湿水/精华 → 保湿乳液 → 防晒霜';
+  else if(ratio<=0.4) html+='抗氧化精华（维C） → 眼霜 → 保湿乳液/面霜 → 防晒霜';
   else html+='保湿水 → 抗氧化精华 → 眼霜 → 抗老精华 → 面霜 → 防晒霜';
   html+='</li></ul></div>';
 
   html+='<div class="routine-card"><h4>🌙 晚间护肤流程</h4><ul>';
   html+='<li>卸妆 → 洁面 → ';
-  if(skinAge<=25) html+='保湿水 → 保湿乳液/面霜';
-  else if(skinAge<=35) html+='保湿水 → 修护精华 → 眼霜 → 面霜（可定期用A醇）';
+  if(ratio<=0.2) html+='保湿水 → 保湿乳液/面霜';
+  else if(ratio<=0.4) html+='保湿水 → 修护精华 → 眼霜 → 面霜（可定期用A醇）';
   else html+='保湿水 → 抗老精华（A醇/胜肽/玻色因）→ 眼霜 → 滋养面霜';
   html+='</li></ul></div>';
 
   html+='<h3>🧪 推荐成分</h3>';
   html+='<div style="margin-bottom:12px;">';
-  if(skinAge<=25){
+  if(ratio<=0.2){
     html+='<span class="ingredient-tag">维生素C（抗氧化）</span><span class="ingredient-tag">烟酰胺（提亮）</span><span class="ingredient-tag">透明质酸（保湿）</span><span class="ingredient-tag">神经酰胺（修护）</span>';
-  }else if(skinAge<=35){
+  }else if(ratio<=0.4){
     html+='<span class="ingredient-tag">视黄醇/A醇（抗皱）</span><span class="ingredient-tag">维生素C（抗氧化）</span><span class="ingredient-tag">玻色因（紧致）</span><span class="ingredient-tag">胜肽（淡纹）</span><span class="ingredient-tag">烟酰胺（提亮）</span>';
   }else{
     html+='<span class="ingredient-tag">高浓度视黄醇</span><span class="ingredient-tag">玻色因</span><span class="ingredient-tag">胜肽组合</span><span class="ingredient-tag">维生素C</span><span class="ingredient-tag">虾青素</span><span class="ingredient-tag">生长因子</span>';
@@ -501,7 +487,7 @@ function showResult(realAge,skinAge,totalScore,gender){
   html+='</div>';
 
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('resultArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultArea').innerHTML=__h1;
-  window._lastResult={realAge,skinAge,totalScore,grade,gradeEn,diff};
+  window._lastResult={realAge,statusScore,totalScore,grade,gradeEn,ratio};
 }
 
 function restartQuiz(){
@@ -520,7 +506,7 @@ function saveResult(){
     date:new Date().toISOString().split('T')[0],
     time:new Date().toTimeString().slice(0,5),
     realAge:r.realAge,
-    skinAge:r.skinAge,
+    statusScore:r.statusScore,
     diff:r.diff,
     grade:r.grade
   };
@@ -542,10 +528,10 @@ function renderHistory(){
     return;
   }
   const __h3=history.map(h=>{
-    const diffText=h.diff>0?`年轻${h.diff}岁`:h.diff<0?`衰老${Math.abs(h.diff)}岁`:'相符';
+    const diffText='自评（非年龄差）';
     return `<div class="history-item">
       <div class="time">${h.date} ${h.time}</div>
-      <div class="summary">实际${h.realAge}岁 · 肤龄${h.skinAge}岁 · ${diffText}</div>
+      <div class="summary">实际${h.realAge}岁 · 皮肤状态自评 ${h.statusScore} 分 · ${diffText}</div>
       <div class="detail">皮肤状态：${h.grade}</div>
     </div>`;
   }).join('');if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h3;
@@ -582,24 +568,21 @@ function __skinExport(){
   }
   var r=window._lastResult;
   if(!r){ToolBox.showToast(en?((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Complete the test first":"请先完成测试"):'Please complete the test first');return;}
-  var diffText;
-  if(r.diff>0)diffText=(en?'Younger ':'年轻 ')+r.diff+(en?' yrs':' 岁');
-  else if(r.diff<0)diffText=(en?'Older ':'衰老 ')+Math.abs(r.diff)+(en?' yrs':' 岁');
-  else diffText=(en?'Same as actual age':'与实际年龄相符');
+  var diffText=(en?'Self-assessment; no age difference':'自评结果，不作年龄差推断');
   if(en){
     _row('Actual Age', r.realAge+' yrs');
-    _row('Skin Age', r.skinAge+' yrs');
-    _row('Age Difference', diffText);
+    _row('Skin self-score', r.statusScore+' / 100');
+    _row('Note', diffText);
     _row('Total Score', r.totalScore);
     _row('Status', r.gradeEn);
   }else{
     _row('实际年龄', r.realAge+' 岁');
-    _row('皮肤年龄', r.skinAge+' 岁');
-    _row('年龄差', diffText);
+    _row('皮肤状态自评分', r.statusScore+' / 100');
+    _row('说明', diffText);
     _row('总分', r.totalScore);
     _row('皮肤状态', r.grade);
   }
-  TBKit.util.exportTable('#skinHidden', en?'skin-age-result.csv':'皮肤年龄结果.csv');
+  TBKit.util.exportTable('#skinHidden', en?'skin-status-self-assessment.csv':'皮肤状态自评结果.csv');
 }
 
 renderHistory();

@@ -197,7 +197,7 @@ function buildList(){
     html+='<h3 style="margin:14px 0 6px;font-size:14px;">'+dim.name+'</h3>';
     dim.items.forEach(function(item,ii){
       var id='d'+di+'i'+ii;
-      html+='<div class="input-row" style="align-items:center;"><div style="flex:1;"><label>'+item.q+'</label></div><select id="'+id+'" style="font-size:16px;flex:0 0 80px;" onchange="calc()"><option value="4">优</option><option value="3">良</option><option value="2">中</option><option value="1">差</option></select></div>';
+      html+='<div class="input-row" style="align-items:center;"><div style="flex:1;"><label>'+item.q+'</label></div><select id="'+id+'" style="font-size:16px;flex:0 0 80px;" onchange="calc()"><option value="" selected>待评估</option><option value="4">优</option><option value="3">良</option><option value="2">中</option><option value="1">差</option></select></div>';
     });
   });
   const __g1=html;document.getElementById('checklist').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
@@ -205,6 +205,8 @@ function buildList(){
 function __c14Export(){
   if(typeof TBKit==='undefined') return;
   if(typeof dims==='undefined') return;
+  var __pending=0;dims.forEach(function(dim,di){dim.items.forEach(function(item,ii){var sel=document.getElementById('d'+di+'i'+ii);if(!sel||sel.value==='')__pending++;});});
+  if(__pending>0){ToolBox.showToast('还有 '+__pending+' 项待评估，完成后再导出','warning');return;}
   try{
     var en=TBKit.util.isEn();
     var gradeLabels={4:en?'Excellent':'优',3:en?'Good':'良',2:en?'Fair':'中',1:en?'Poor':'差'};
@@ -215,11 +217,11 @@ function __c14Export(){
       var dimW=0,dimScore=0,dimIssues=[];
       dim.items.forEach(function(item,ii){
         var sel=document.getElementById('d'+di+'i'+ii);
-        var v=sel?parseInt(sel.value):4;
-        if(!isFinite(v))v=4;
+        var v=sel?parseInt(sel.value):NaN;
+        if(!isFinite(v))return;
         dimW+=item.w*4;
         dimScore+=v*item.w;
-        if(v<=2)dimIssues.push(item.q);
+        if(v<=2)dimIssues.push({q:item.q,w:item.w});
         rows.push([dim.name, item.q, v, gradeLabels[v]||'']);
       });
       totalW+=dimW;totalScore+=dimScore;
@@ -232,7 +234,7 @@ function __c14Export(){
       rows.push([d.name, en?'Dimension rate':'维度得分率', d.pct.toFixed(1)+'%', dl+'（'+(en?'improvement items: ':'待改进 ')+d.issues.length+(en?'':' 项')+'）']);
     });
     rows.push([en?'Overall':'综合', en?'Weighted total':'加权总分', totalScore+'/'+totalW, level+'（'+pct.toFixed(1)+'%）']);
-    rows.push([en?'Conclusion':'质量体系结论', pct>=75?(en?'Quality system runs well; maintain and continuously optimize':'质量体系运行良好，建议保持并持续优化。'):(en?'Quality system has room for improvement; targeted plans for weak dimensions recommended':'质量体系存在改进空间，建议针对薄弱维度制定提升计划。'),'','']);
+    rows.push([en?'Self-assessment conclusion':'自评结论', pct>=75?(en?'Self-assessment shows no major gaps; keep monitoring, but this is not a test report or compliance certification.':'自评未见明显缺项，建议保持并持续监测；本结果不等同检测报告或合规认证。'):(en?'Self-assessment shows improvement room; make plans for weak dimensions; not a substitute for testing or certification.':'自评显示仍有改进空间，建议针对薄弱维度制定计划；本结果不等同检测报告或合规认证。'),'','']);
     var tb=document.querySelector('#c14Table tbody');
     if(!tb) return;
     var h='';
@@ -242,6 +244,8 @@ function __c14Export(){
   }catch(e){}
 }
 function calc(){
+  var __pending=0;dims.forEach(function(dim,di){dim.items.forEach(function(item,ii){var sel=document.getElementById('d'+di+'i'+ii);if(!sel||sel.value==='')__pending++;});});
+  if(__pending>0){document.getElementById('res').innerHTML='<h3 style="margin-bottom:10px;">质量评估结果</h3><div class="info-box"><strong>尚未完成评估：</strong>还有 '+__pending+' 项处于「待评估」。完成全部 16 项后再生成得分、等级与改进清单。</div><p style="font-size:13px;color:var(--text-muted);">本工具为逐项自评，不等同于检测报告、质量体系认证或监管合规审查。</p>';return;}
   var totalW=0,totalScore=0;
   var dimResults=[];
   dims.forEach(function(dim,di){
@@ -251,7 +255,7 @@ function calc(){
       var v=+document.getElementById(id).value;
       dimW+=item.w*4;
       dimScore+=v*item.w;
-      if(v<=2)dimIssues.push(item.q);
+      if(v<=2)dimIssues.push({q:item.q,w:item.w});
     });
     totalW+=dimW;totalScore+=dimScore;
     dimResults.push({name:dim.name,pct:dimScore/dimW*100,score:dimScore,max:dimW,issues:dimIssues});
@@ -285,23 +289,24 @@ function calc(){
 
   // 提升建议
   var allIssues=[];
-  dimResults.forEach(function(d){d.issues.forEach(function(q){allIssues.push(q);});});
+  dimResults.forEach(function(d){d.issues.forEach(function(x){allIssues.push(x);});});
+  allIssues.sort(function(a,b){return b.w-a.w;});
   if(allIssues.length>0){
-    html+='<h3 style="margin:14px 0 8px;color:var(--warning);">质量提升建议</h3><ul style="font-size:13px;line-height:1.8;padding-left:18px;">';
-    allIssues.forEach(function(q){html+='<li>'+ToolBox.escHtml(q)+' — 建议制定改进措施并跟踪验证</li>';});
+    html+='<h3 style="margin:14px 0 8px;color:var(--warning);">质量提升建议（按权重降序）</h3><ul style="font-size:13px;line-height:1.8;padding-left:18px;">';
+    allIssues.forEach(function(x){html+='<li>'+ToolBox.escHtml(x.q)+'（权重 '+x.w+'）— 建议制定改进措施并跟踪验证</li>';});
     html+='</ul>';
   }
 
   html+='<div class="info-box" style="margin-top:12px;">'+
     '<strong>质量体系结论：</strong><br>'+
-    '综合质量得分 '+pct.toFixed(1)+'%，等级：'+level+'。'+
-    (pct>=75?'质量体系运行良好，建议保持并持续优化。':
-    '质量体系存在改进空间，建议针对薄弱维度制定提升计划。')+
+    '自评综合得分 '+pct.toFixed(1)+'%，自评等级：'+level+'。'+
+    (pct>=75?'自评未见明显缺项，建议保持并持续监测；本结果不等同检测报告或质量体系认证。':
+    '自评显示仍有改进空间，建议针对薄弱维度制定提升计划；本结果不等同检测报告或质量体系认证。')+
     '</div>';
 
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
-function resetChecklist(){buildList();calc();}
+function resetChecklist(){try{localStorage.removeItem('c14_state_v1');}catch(e){}buildList();calc();}
 buildList();calc();
 </script>
 <script>
@@ -315,8 +320,8 @@ buildList();calc();
     {label:'临期库存复检',values:toMap([2,2,2,2,2,2,2,2,1,2,1,2,3,2,3,3])}
   ],null); }catch(e){}
   var KEY='c14_state_v1';
-  try{var s=localStorage.getItem(KEY);if(s){var v=JSON.parse(s);IDs.forEach(function(id){var el=document.getElementById(id);if(el&&v[id]!==undefined)el.value=v[id];});calc();}}catch(e){}
-  document.getElementById('checklist').addEventListener('change',function(){try{var st={};IDs.forEach(function(id){var el=document.getElementById(id);if(el)st[id]=el.value;});localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}});
+  try{var s=localStorage.getItem(KEY);if(s){var v=JSON.parse(s);IDS.forEach(function(id){var el=document.getElementById(id);if(el&&v[id]!==undefined)el.value=v[id];});calc();}}catch(e){}
+  document.getElementById('checklist').addEventListener('change',function(){try{var st={};IDS.forEach(function(id){var el=document.getElementById(id);if(el)st[id]=el.value;});localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}});
 })();
 </script>
 

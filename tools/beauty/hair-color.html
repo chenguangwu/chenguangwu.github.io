@@ -412,11 +412,13 @@ function setActiveBleach(level){
 function setSkin(skin){
   currentSkin=skin;
   document.querySelectorAll('.skin-btn').forEach(b=>b.classList.toggle('active',b.dataset.skin===skin));
+  calculate();
 }
 
 function setBase(level){
   currentBase=level;
   document.querySelectorAll('.base-btn').forEach(b=>b.classList.toggle('active',parseInt(b.dataset.level)===level));
+  calculate();
 }
 
 function calcQuantity(){
@@ -441,6 +443,7 @@ function calcQuantity(){
     </div>`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('quantityDetail').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('quantityDetail').innerHTML=__h2;
 }
 
+var __lastHairColors=[],__lastHairParams=null;
 function generateRecommendation(){
   const bleach=parseInt(document.getElementById('bleachLevel').value);
   const colors=hairColorData[currentSkin];
@@ -464,6 +467,9 @@ function generateRecommendation(){
     }
   });
   html+='</div>';
+  var __visible=[];
+  colors.forEach(function(c){if(bleach>=c.bleach||c.bleach===0)__visible.push(c);});
+  __lastHairColors=__visible.slice();__lastHairParams={skin:currentSkin,base:currentBase,bleach:bleach,length:length};
 
   html+='<div class="tip-box tip-success" style="margin-top:16px;">';
   html+='<strong>💡 配色建议：</strong><br>';
@@ -483,9 +489,13 @@ function generateRecommendation(){
 }
 
 function showFade(colorName){
-  const fade=fadeProcess[colorName]||['#666','#888','#aaa','#ccc','#ddd'];
-  const weeks=['刚染','1周','2周','3周','4周+'];
+  const fade=fadeProcess[colorName];
   const el=document.getElementById('fadeTimeline');
+  if(!fade){
+    el.innerHTML='<div class="tip-box tip-warn"><strong>暂无「'+colorName+'」的褪色示意图。</strong><br>本工具未收录该发色的逐周褪色数据，不用灰色阶代替预测。实际褪色受染料、底色、漂发程度与洗护习惯影响；建议向发型师确认该色号的褪色表现。</div>';
+    return;
+  }
+  const weeks=['刚染','1周','2周','3周','4周+'];
   const __h4=fade.map((c,i)=>`<div class="fade-step">
     <div class="fade-swatch" style="background:${c};"></div>
     <div class="fade-label">${weeks[i]}</div>
@@ -495,12 +505,14 @@ function showFade(colorName){
 function calculate(){
   const bleach=parseInt(document.getElementById('bleachLevel').value);
   setActiveBleach(bleach);
+  generateRecommendation();
 }
 
 function saveResult(){
   const skinNames={cool:'冷白皮',warm:'暖黄皮',neutral:'自然肤色',dark:'健康黑皮'};
   const bleach=parseInt(document.getElementById('bleachLevel').value);
-  const colors=hairColorData[currentSkin].filter(c=>bleach>=c.bleach).slice(0,3).map(c=>c.name).join('、');
+  if(!__lastHairColors.length){ToolBox.showToast('当前参数下没有可选发色，未保存','warning');return;}
+  const colors=__lastHairColors.slice(0,3).map(c=>c.name).join('、');
   const record={
     date:new Date().toISOString().split('T')[0],
     time:new Date().toTimeString().slice(0,5),

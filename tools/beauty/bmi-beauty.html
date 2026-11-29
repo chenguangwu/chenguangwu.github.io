@@ -28,10 +28,11 @@
 <style>
 .input-row{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0; }
 input,select { width:100%;padding:8px 10px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-body);color:var(--text-primary); }
-.bmi-bar { position:relative;height:32px;background:linear-gradient(90deg,var(--info) 0%,#22c55e 25%,var(--success) 45%,var(--warning) 55%,#f97316 70%,var(--danger) 100%);border-radius:16px;margin:30px 0 50px; }
+.bmi-bar { position:relative;height:32px;background:linear-gradient(90deg,var(--info) 0 17.5%,var(--success) 17.5% 45%,var(--warning) 45% 65%,var(--danger) 65% 100%);border-radius:16px;margin:30px 0 50px; }
 .bmi-marker { position:absolute;top:-8px;width:4px;height:48px;background:#000;border-radius:2px;transform:translateX(-50%); }
 .bmi-marker::after { content:attr(data-value); position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:#000;color:white;padding:2px 8px;border-radius:4px;font-size:12px;white-space:nowrap; }
-.bmi-labels { display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:8px; }
+.bmi-labels { position:relative;height:18px;font-size:11px;color:var(--text-muted);margin-top:8px; }
+.bmi-labels span { position:absolute;transform:translateX(-50%);white-space:nowrap; }
 .body-type { background:var(--bg-hover);border-radius:12px;padding:16px;margin:8px 0;border-left:4px solid #ec4899; }
 .body-type h4 { margin:0 0 8px;font-size:15px;color:#ec4899; }
 .measure-row { display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:16px 0; }
@@ -285,27 +286,35 @@ function bodyShape(bmi, waist, hip, gender) {
 }
 
 function calc() {
-  const h = +document.getElementById('height').value;
-  const w = +document.getElementById('weight').value;
-  const age = +document.getElementById('age').value;
+  const raw = function(id){var el=document.getElementById(id);return el.value.trim()===''?'':+el.value;};
+  const h = raw('height'), w = raw('weight'), age = raw('age');
   const gender = document.getElementById('gender').value;
-  const waist = +document.getElementById('waist').value || 0;
-  const hip = +document.getElementById('hip').value || 0;
+  const waistRaw = raw('waist'), hipRaw = raw('hip');
+  const waist = waistRaw === '' ? 0 : waistRaw;
+  const hip = hipRaw === '' ? 0 : hipRaw;
+  const en = document.documentElement.getAttribute('data-lang') === 'en';
 
-  if (!h || !w) {
-    // BMICLEAR：仅弹 toast 时结果卡（BMI 数值/标尺/体型分析）会保留上一次结果，必须同步清空
-    const en = document.documentElement.getAttribute('data-lang') === 'en';
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ ' + (en ? 'Please enter height and weight.' : '请填写身高和体重后再计算') + '</p>';
+  if (h === '' || w === '' || age === '' || !isFinite(h) || !isFinite(w) || !isFinite(age)) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ ' + (en ? 'Please enter height and weight (and age).' : '请填写身高和体重（及年龄）后再计算') + '</p>';
     ToolBox.showToast(i18nText('toast.msg727'), 'warn');
+    return;
+  }
+  if (h < 100 || h > 250 || w < 20 || w > 200 || age < 10 || age > 100) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ ' + (en ? 'Height 100–250 cm, weight 20–200 kg, age 10–100.' : '身高须 100–250 cm、体重须 20–200 kg、年龄须 10–100 岁；当前数值越界。') + '</p>';
+    return;
+  }
+  if ((waistRaw !== '' && (waist < 30 || waist > 200)) || (hipRaw !== '' && (hip < 30 || hip > 200))) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ ' + (en ? 'Waist and hip must be 30–200 cm when provided.' : '腰围、臀围如填写须在 30–200 cm 之间；当前数值越界。') + '</p>';
     return;
   }
 
   const bmi = w / Math.pow(h / 100, 2);
-  const cls = classify(bmi);
+  const isMinor = age < 18;
+  const cls = isMinor ? { label: en ? 'Adolescent (adult cutoffs not applied)' : '青少年（不套用成人阈值）', color: '#1D4ED8', type: '青少年' } : classify(bmi);
   const ideal = idealWeight(h, gender);
   const idealLow = idealWeight(h, gender) * 0.95;
   const idealHigh = idealWeight(h, gender) * 1.05;
-  const shape = bodyShape(bmi, waist, hip, gender);
+  const shape = isMinor ? '青少年体型应结合年龄、性别与生长曲线百分位评估；本工具不套用成人腰臀比或体型分类。' : bodyShape(bmi, waist, hip, gender);
 
   // BMI 可视化位置 (15-35 -> 0-100%)
   const bmiPos = Math.max(0, Math.min(100, ((bmi - 15) / 20) * 100));
@@ -321,6 +330,7 @@ function calc() {
     beautyTips.push('🧘 保持规律作息，皮肤状态会很好');
   }
   if (age > 30) beautyTips.push('🌟 30+ 建议加入抗老精华和防晒');
+  if (isMinor) beautyTips.push('⚠️ 未满 18 岁不适用成人 BMI 分类与理想体重公式，请由儿科或生长发育门诊按年龄性别百分位评估。');
   if (gender === 'female') beautyTips.push('💋 体型匀称适合各类穿搭风格');
 
   const __g1=`
@@ -333,17 +343,17 @@ function calc() {
       <div class="bmi-marker" style="left:${bmiPos}%;" data-value="${bmi.toFixed(1)}"></div>
     </div>
     <div class="bmi-labels">
-      <span>15</span><span>18.5</span><span>24</span><span>28</span><span>32+</span>
+      <span style="left:0">15</span><span style="left:17.5%">18.5</span><span style="left:45%">24</span><span style="left:65%">28</span><span style="left:85%">32+</span>
     </div>
 
     <div class="measure-row">
       <div class="measure-card">
-        <div class="v">${idealLow.toFixed(1)}-${idealHigh.toFixed(1)}</div>
-        <div class="l">理想体重 (kg)</div>
+        <div class="v">${isMinor?'—':idealLow.toFixed(1)+'-'+idealHigh.toFixed(1)}</div>
+        <div class="l">${isMinor?'成人理想体重（不适用）':'理想体重 (kg)'}</div>
       </div>
       <div class="measure-card">
-        <div class="v">${(ideal - w).toFixed(1)}</div>
-        <div class="l">距理想 (kg)</div>
+        <div class="v">${isMinor?'—':(ideal - w).toFixed(1)}</div>
+        <div class="l">${isMinor?'距理想（不适用）':'距理想 (kg)'}</div>
       </div>
       ${waist && hip ? `<div class="measure-card">
         <div class="v">${(waist/hip).toFixed(2)}</div>

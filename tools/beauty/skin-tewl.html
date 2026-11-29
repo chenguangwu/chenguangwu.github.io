@@ -264,17 +264,18 @@ function calcScore(){
   let level,color,gradeClass,advice;
   if(totalScore<=12){
     level='屏障健康';color='#065F46';gradeClass='grade-excellent';
-    advice='皮肤屏障功能良好，锁水能力正常。继续保持当前的护肤习惯，注意防晒和基础保湿即可。';
+    advice='自评提示屏障状态较好、锁水能力可能正常。继续保持当前护肤习惯，注意防晒和基础保湿即可。';
   }else if(totalScore<=20){
     level='轻度流失';color='#1D4ED8';gradeClass='grade-good';
-    advice='皮肤有轻微的水分流失倾向。建议加强保湿，选择含神经酰胺、透明质酸的护肤品，避免过度清洁。';
+    advice='自评提示可能有轻微水分流失倾向。建议加强保湿，选择含神经酰胺、透明质酸的护肤品，避免过度清洁。';
   }else if(totalScore<=26){
     level='中度流失';color='#92400E';gradeClass='grade-pass';
-    advice='皮肤屏障受损较明显，TEWL偏高。建议使用修复型护肤品（含角鲨烷、泛醇），减少去角质频率，加强封闭性保湿。';
+    advice='自评提示屏障受损风险较高，可能表现为水分流失偏多；是否 TEWL 偏高需用仪器测量确认。建议使用修复型护肤品（含角鲨烷、泛醇），减少去角质频率，加强封闭性保湿。';
   }else{
     level='重度流失';color='#B91C1C';gradeClass='grade-fail';
-    advice='皮肤屏障严重受损，水分流失严重。建议立即停用刺激性产品，使用医用修复霜，必要时咨询皮肤科医生。';
+    advice='自评提示屏障受损风险高，可能出现明显干燥、紧绷或脱屑；这不等于 TEWL 测量结果。建议停用刺激性产品，使用温和修复霜，必要时咨询皮肤科医生。';
   }
+  window.__twLastResult={score:totalScore,level:level,answers:answers.slice()};
 
   document.getElementById('resultCard').style.display='block';
 
@@ -288,7 +289,7 @@ function calcScore(){
   </div>`;
 
   html+=`<div class="tip-box tip-info" style="margin-top:12px;">
-    <strong>📋 评估说明：</strong>${advice}
+    <strong>📋 评估说明：</strong>${advice}<br><span style="font-size:12px;">本结果来自主观问卷，不是 TEWL 仪器测量或医学诊断；症状明显或持续加重时请就医。</span>
   </div>`;
 
   // 逐项分析
@@ -474,9 +475,8 @@ document.addEventListener('DOMContentLoaded',function(){
 <script>
 var __tbn=function(){
   if(typeof TBKit==='undefined')return;
-  var acc=(function(){if(typeof answers==='undefined'||typeof questions==='undefined')return NaN;if(answers.some(function(a){return a===null;}))return NaN;return answers.reduce(function(s,ai,qi){return s+questions[qi].opts[ai].s;},0);})();
-  if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
-  var lab=(function(){if(typeof answers==='undefined'||typeof questions==='undefined')return '';var t=answers.reduce(function(s,ai,qi){return s+questions[qi].opts[ai].s;},0);if(typeof level==='undefined'&&typeof window.level==='undefined')return '';return t<=12?'屏障健康':t<=20?'轻度流失':t<=26?'中度流失':'重度流失';})();
+  var __last=window.__twLastResult;if(!__last||!isFinite(__last.score))return;
+  var acc=__last.score, lab=__last.level||'', ans=(__last.answers||[]).join(',');
   var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
   var LBL=EN?'Assessment Score':'记录评估总分(分)';
   var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
@@ -485,7 +485,7 @@ var __tbn=function(){
   var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
   if(!Array.isArray(hist))hist=[];
   var last=hist[hist.length-1];
-  if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
+  if(!last||last.v!==acc||last.l!==lab||last.ans!==ans){hist.push({t:Date.now(),v:acc,l:lab||'',ans:ans});}
   if(hist.length>30)hist=hist.slice(-30);
   try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
   var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
@@ -495,8 +495,8 @@ var __tbn=function(){
   host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'（'+LBL+'）</h3><div id="__tbnChart"></div><div id="__tbnTable"></div><div id="__tbnDiff"></div>';
   var labels=hist.map(function(h,i){return '#'+(i+1);});
   if(TBKit.chart&&TBKit.chart.line){try{TBKit.chart.line('#__tbnChart',{labels:labels,series:[{name:LBL,data:hist.map(function(h){return h.v;})}]});}catch(e){}}
-  var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.v,h.l||''];});
-  if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbnTable',{head:[T.no,T.time,T.sc,T.col],rows:rows,search:false});}catch(e){}}
+  var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.v,h.l||'',h.ans||''];});
+  if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbnTable',{head:[T.no,T.time,T.sc,T.col,EN?'Answers':'答题快照'],rows:rows,search:false});}catch(e){}}
   if(TBKit.util&&TBKit.util.diffBox)TBKit.util.diffBox('#__tbnDiff',[LBL]);
   var btn=document.createElement('button');
   btn.type='button';btn.className='btn';btn.textContent=T.exp;

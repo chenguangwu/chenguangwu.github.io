@@ -250,25 +250,38 @@ const developerInfo={
   6:{vol:'15%',name:'15%双氧奶',lift:'染浅6度',ratio:'1:2'}
 };
 
+function fmtAmt(n){return String(Number(Number(n).toFixed(2)));}
 function calc(){
   const level=+document.getElementById('targetLevel').value;
   const hairType=document.getElementById('hairType').value;
-  const colorAmt=+document.getElementById('colorAmt').value||60;
+  const __raw=String(document.getElementById('colorAmt').value).trim();
+  const colorAmt=parseFloat(__raw);
   const ratioSel=document.getElementById('ratioSelect').value;
+  if(__raw===''||!isFinite(colorAmt)||colorAmt<=0){document.getElementById('result').innerHTML='<p class="tip-error">请填写大于 0 的色膏用量（g）；空值或 0 不会按 60g 代替计算。</p>';return;}
 
   const dev=developerInfo[level];
 
-  // 发质调整
+  // 发质调整：按染浅档位查双氧浓度，提示中说明实际档位变化
   let volAdjust='';
   let adjustedLevel=level;
   if(hairType==='resistant'){
-    volAdjust='抗拒发质建议提高1个浓度';
-    adjustedLevel=Math.min(level+1,6);
+    if(level<6){
+      adjustedLevel=level+1;
+      volAdjust='抗拒发质：在目标染浅档位基础上上调一档，双氧从 '+dev.name+' 提高到 '+developerInfo[adjustedLevel].name;
+    }else{
+      adjustedLevel=6;
+      volAdjust='抗拒发质：已处于最高档（15%），不再上调；可延长停留时间或由专业人员评估';
+    }
   }else if(hairType==='porous'){
-    volAdjust='多孔受损发质建议降低1个浓度';
-    adjustedLevel=Math.max(level-1,0);
+    if(level>0){
+      adjustedLevel=level-1;
+      volAdjust='多孔受损发质：在目标染浅档位基础上下调一档，双氧从 '+dev.name+' 降到 '+developerInfo[adjustedLevel].name;
+    }else{
+      adjustedLevel=0;
+      volAdjust='多孔受损发质：已处于最低档（3%），不再下调';
+    }
   }else if(hairType==='bleached'){
-    volAdjust='已漂发质建议用低浓度（3%-6%）';
+    volAdjust='已漂发质：改用低浓度（3%）以减少进一步损伤';
     adjustedLevel=0;
   }
   const adjustedDev=developerInfo[adjustedLevel];
@@ -281,8 +294,10 @@ function calc(){
     ratio=ratioSel;
   }
   const [r1,r2]=ratio.split(':').map(Number);
-  const developerAmt=Math.round(colorAmt*r2/r1);
+  if(!(r1>0)||!(r2>=0)){document.getElementById('result').innerHTML='<p class="tip-error">调配比例无效，请选择产品说明中的比例。</p>';return;}
+  const developerAmt=colorAmt*r2/r1;
   const totalAmt=colorAmt+developerAmt;
+  const roundNote=(Math.abs(developerAmt-Math.round(developerAmt*10)/10)>1e-9)?'（按比例保留两位小数，实际称量请按产品说明与秤的精度取舍）':'（按比例精确换算）';
 
   let html=`<div class="ratio-circle">
     <span class="num">${ratio}</span>
@@ -292,26 +307,27 @@ function calc(){
   html+=`<div class="mix-detail">
     <div class="mix-card">
       <div class="icon">🎨</div>
-      <div class="amount">${colorAmt}g</div>
+      <div class="amount">${fmtAmt(colorAmt)}g</div>
       <div class="label">色膏</div>
     </div>
     <div class="mix-card">
       <div class="icon">🧴</div>
-      <div class="amount">${developerAmt}g</div>
+      <div class="amount">${fmtAmt(developerAmt)}g</div>
       <div class="label">${adjustedDev.name}</div>
     </div>
   </div>`;
 
   html+=`<div class="stat-grid">
     <div class="stat-card"><div class="val">${adjustedDev.vol}</div><div class="lbl">双氧水浓度</div></div>
-    <div class="stat-card"><div class="val">${totalAmt}g</div><div class="lbl">总调配量</div></div>
+    <div class="stat-card"><div class="val">${fmtAmt(totalAmt)}g</div><div class="lbl">总调配量</div></div>
     <div class="stat-card"><div class="val">${adjustedDev.lift}</div><div class="lbl">染浅效果</div></div>
-    <div class="stat-card"><div class="val">${Math.round(colorAmt/totalAmt*100)}%</div><div class="lbl">色膏占比</div></div>
+    <div class="stat-card"><div class="val">${(colorAmt/totalAmt*100).toFixed(1)}%</div><div class="lbl">色膏占比</div></div>
   </div>`;
 
   if(volAdjust){
-    html+=`<div class="tip-box tip-info" style="margin-top:12px;">💡 ${volAdjust}，推荐使用 ${adjustedDev.name}。</div>`;
+    html+=`<div class="tip-box tip-info" style="margin-top:12px;">💡 ${volAdjust}；当前按 ${adjustedDev.name} 计算。</div>`;
   }
+  html+=`<div class="tip-box tip-warn" style="margin-top:12px;"><strong>产品说明优先：</strong>双氧浓度、混合比例与停留时间必须以所用染膏/双氧奶的产品说明为准；本工具仅按通用染浅档位给出参考，不能替代具体产品配方与专业人员判断。${roundNote}</div>`;
 
   html+=`<table style="margin-top:12px;"><thead><tr><th>染浅度数</th><th>双氧水浓度</th><th>调配比例</th><th>适用场景</th></tr></thead><tbody>`;
   const levels=[
