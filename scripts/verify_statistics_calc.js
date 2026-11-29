@@ -2751,6 +2751,20 @@ const CASES = [
     ref: "ST-PV21：两组零离散是合法输入，合并方差为 0；明细占比另由真机/源码验证为无定义。"
   },
 
+  {
+    slug: "statistics/correlation-coefficient",
+    inputs: { x: "1,2,3,4,5,6,7,8", y: "2,1,3,1,4,1,3,1" },
+    expect: ["几乎无线性相关", "不排除非线性关系"],
+    ref: "ST-CC21-1：|r|<0.1 时必须写“几乎无线性相关”，并说明不排除非线性/分组关系。"
+  },
+  {
+    slug: "statistics/correlation-coefficient",
+    inputs: { x: "1,2,3,4,5", y: "1,2,3,4,6" },
+    clicks: ["var f=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/correlation-coefficient.html','utf8');document.getElementById('__tbProbe').textContent='CCLBL '+((f.indexOf('描述性经验档，非 Cohen 效应量')>=0&&f.indexOf('几乎无线相关')<0)?'OK':'BAD');"],
+    expect: ["CCLBL OK"],
+    ref: "ST-CC21-2：主结果强度标签须明确为描述性经验档，且错字“几乎无线相关”不再存在。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
