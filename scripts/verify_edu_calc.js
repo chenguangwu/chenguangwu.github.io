@@ -1335,7 +1335,7 @@ const CASES = [
       "points": "42"
     },
     "expect": [
-      "✓ ✓ ✓ ✓ ✓\n📊 测验结果 100.0% A+ 太棒了！🌟 完美！继续保持，向满分冲刺！ 1764 得分 1764"
+      "✓ ✓ ✓ ✓ ✓\n📊 测验结果 100.0% A+ 太棒了！🌟 通过（及格线 60%） 完美！继续保持，向满分冲刺！ 1764 得分 1764"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"quizName\":\"abc123测试\",\"total\":\"42\",\"points\":\"42\"}，输出区含「✓ ✓ ✓ ✓ ✓\n📊 测验结果 100.0% A+ 太棒了！🌟 完美！继续…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1912,7 +1912,7 @@ const CASES = [
   },
   {
     slug: "edu/multiplication-table",
-    clicks: ["var fs=globalThis.__tbFs;var sq=String.fromCharCode(39);var h=fs.readFileSync(process.cwd()+'/tools/edu/multiplication-table.html','utf8');var ok=h.indexOf('if (isNaN(val))')>=0&&h.indexOf('请输入答案后再提交')>=0&&h.indexOf('fb.textContent = '+sq+'请输入答案后再提交'+sq)>=0&&h.indexOf('fb.className = '+sq+'feedback'+sq)>=0;document.getElementById('__tbProbe').textContent='MULMED '+(ok?'OK':'BAD');"],
+    clicks: ["var fs=globalThis.__tbFs;var sq=String.fromCharCode(39);var h=fs.readFileSync(process.cwd()+'/tools/edu/multiplication-table.html','utf8');var ok=h.indexOf('if (!Number.isInteger(val))')>=0&&h.indexOf('请输入答案后再提交')>=0&&h.indexOf('请输入整数答案（不支持小数）')>=0&&h.indexOf('fb.className = '+sq+'feedback'+sq)>=0;document.getElementById('__tbProbe').textContent='MULMED '+(ok?'OK':'BAD');"],
     expect: ["MULMED OK"],
     ref: "EL 空答案残留复核：旧版 parseInt 得 NaN 后直接 return，上一题的 ✅/❌ 与正确答案留在 #pFeedback。现有 isNaN 分支清空输入样式并写「请输入答案后再提交」，错误→清空→提交状态链不再残留；源码哨兵，旧版必红。",
   },
@@ -2074,6 +2074,31 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/certificate-check.html','utf8');var ok=(h.match(/descEn:/g)||[]).length>=29&&h.indexOf(\"CL(c,'desc')\")>=0&&h.indexOf(\"isEnUi()?c.en\")>=0&&h.indexOf('toolbox:langchange')>=0;document.getElementById('__tbProbe').textContent='CERTEN '+(ok?'OK':'BAD');"],
   expect: ["CERTEN OK"],
   ref: "英文态证书目录卡片、统计、按钮全部走动态双语；修复前说明/类别/机构/时间/费用等仍为中文。"
+},
+
+{
+  slug: "edu/quiz-score-percentage",
+  inputs: { total: "10", correct: "5", points: "2", passLine: "40" },
+  expect: ["通过（及格线 40%）"],
+  ref: "及格线可配置：5/10=50% ≥40% 应显示通过并标注所用及格线；修复前阈值固定 60、无输入。"
+},
+{
+  slug: "edu/flashcards",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flashcards.html','utf8');var ok=h.indexOf('function saveProgress()')>=0&&h.indexOf('return false;')>=0&&h.indexOf('本轮进度仅在当前页面有效')>=0&&h.indexOf('刷新后可能恢复旧进度')>=0;document.getElementById('__tbProbe').textContent='FCARDSAVE '+(ok?'OK':'BAD');"],
+  expect: ["FCARDSAVE OK"],
+  ref: "保存进度返回结果；localStorage 失败时明确提示本轮仅当前页面有效、重置后刷新可能恢复旧进度；修复前空 catch 后仍提示成功。"
+},
+{
+  slug: "edu/multiplication-table",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/multiplication-table.html','utf8');var ok=h.indexOf('Number.isInteger(val)')>=0&&h.indexOf('请输入整数答案（不支持小数）')>=0&&h.indexOf('parseInt(input.value)')<0;document.getElementById('__tbProbe').textContent='MULDEC '+(ok?'OK':'BAD');"],
+  expect: ["MULDEC OK"],
+  ref: "答案读取改 Number 并校验整数；12.9 不再被 parseInt 截断成 12 判对。"
+},
+{
+  slug: "edu/chinese-zodiac",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/chinese-zodiac.html','utf8');var ok=h.indexOf('同生肖年份（每 12 年）')>=0&&h.indexOf('同生肖年份（60年一甲子）')<0;document.getElementById('__tbProbe').textContent='ZODLIST '+(ok?'OK':'BAD');"],
+  expect: ["ZODLIST OK"],
+  ref: "同生肖年份按 12 年递增，标题改为每 12 年；60 年一甲子只适合同干支年份。"
 },
 
 ];

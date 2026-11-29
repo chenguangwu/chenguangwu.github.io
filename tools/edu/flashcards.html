@@ -1205,7 +1205,8 @@ function loadProgress() {
 function saveProgress() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress));
-  } catch(e) {}
+    return true;
+  } catch(e) { return false; }
 }
 
 // ===== 渲染 =====
@@ -1322,11 +1323,12 @@ function markCard(known) {
   if (baseIdx < 0) return;
   var key = state.mode + '_' + baseIdx;
   state.progress[key] = known ? 'know' : 'unknown';
-  saveProgress();
+  var savedOk = saveProgress();
   renderStats();
   renderProgressDots();
 
-  ToolBox.showToast(known ? '✓ 认识' : '✗ 不认识', known ? 'success' : 'error');
+  if(savedOk) ToolBox.showToast(known ? '✓ 认识（已保存）' : '✗ 不认识（已保存）', known ? 'success' : 'error');
+  else ToolBox.showToast('已标记，但本地保存失败：本轮进度仅在当前页面有效', 'error');
 
   // 自动翻到下一张
   if (state.currentIndex < state.cards.length - 1) {
@@ -1380,11 +1382,11 @@ function resetProgress() {
   state.filtered = null;
   state.currentIndex = 0;
   initCards();
-  saveProgress();
+  var resetSaved = saveProgress();
   renderCard();
   renderStats();
   renderProgressDots();
-  ToolBox.showToast(i18nText('toast.msg972'));
+  ToolBox.showToast(resetSaved ? i18nText('toast.msg972') : '已重置，但本地保存失败：刷新后可能恢复旧进度', resetSaved ? 'success' : 'error');
 }
 
 function reviewMistakes() {
