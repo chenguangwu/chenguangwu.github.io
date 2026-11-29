@@ -3026,6 +3026,37 @@ const CASES = [
   ref: "当前时间按所选源 IANA 时区格式化日期与时分秒后填入，跨日期/夏令时正确；旧版取设备本地时钟。"
 },
 
+{
+  slug: "edu/reminder-1",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/reminder-1.html','utf8');var ok=h.indexOf('打开页面查看到期提醒')>=0&&h.indexOf('关闭页面后不会在后台主动通知')>=0&&h.indexOf('function importData(input)')>=0&&h.indexOf('importFile')>=0;document.getElementById('__tbProbe').textContent='RMIMP '+(ok?'OK':'BAD');"],
+  expect: ["RMIMP OK"],
+  ref: "搜索描述明确“打开页面查看到期提醒”；提供 JSON 导入并校验字段、上限与损坏文件，支持覆盖/合并。"
+},
+{
+  slug: "edu/study-planner",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/study-planner.html','utf8');var ok=h.indexOf('function exportBackup()')>=0&&h.indexOf('function importBackup(input)')>=0&&h.indexOf('导出完整备份')>=0&&h.indexOf('data:data')>=0&&h.indexOf('Array.isArray(d.tasks)')>=0;document.getElementById('__tbProbe').textContent='SPBAK '+(ok?'OK':'BAD');"],
+  expect: ["SPBAK OK"],
+  ref: "完整备份包含任务/科目/统计/历史并带版本；导入校验数组、字段并支持覆盖或合并，CSV 与完整备份区分。"
+},
+{
+  slug: "edu/flashcards",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flashcards.html','utf8');var ok=h.indexOf('completeOverlay')>=0&&h.indexOf('closest')>=0&&h.indexOf('keydown')>=0;document.getElementById('__tbProbe').textContent='FCKEY '+(ok?'OK':'BAD');"],
+  expect: ["FCKEY OK"],
+  ref: "按钮/链接/输入控件聚焦或完成弹窗打开时不触发翻卡快捷键，保留原生空格、回车与方向键行为。"
+},
+{
+  slug: "edu/countdown-5",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/countdown-5.html','utf8');var ok=h.indexOf('var past=diff<0, today=diff===0')>=0&&h.indexOf('天前已结束')>=0&&h.indexOf('更新考试日期')>=0;document.getElementById('__tbProbe').textContent='CDPAST '+(ok?'OK':'BAD');"],
+  expect: ["CDPAST OK"],
+  ref: "过去日期显示已过天数与更新日期入口，不再显示开考/祝考试顺利；当天仍显示开考。"
+},
+{
+  slug: "edu/reading-speed-calculator",
+  clicks: ["document.getElementById('timerDisplay').textContent='12:34';toggleTimer();var r=document.getElementById('timerDisplay').textContent;var ok=r==='00:00';document.getElementById('__tbProbe').textContent='RDRESET '+(ok?'OK':'BAD');"],
+  expect: ["RDRESET OK"],
+  ref: "重新开始时计时显示立即清零，不再短暂显示上次用时；结束时按实际经过时间同步。"
+},
+
 ];
 
 async function main() {

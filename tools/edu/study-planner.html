@@ -231,7 +231,7 @@
         <div><label for="studyDays">学习天数</label><input type="number" id="studyDays" value="6" min="1" max="7" oninput="planWeek()" placeholder="如 6（1–7）"></div>
       </div>
 
-      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__study_plannerExport()">导出明细 CSV</button></div><div class="result-box" id="weeklyPlan"></div> <div id="study_plannerTable"></div> <div id="study_plannerDiff"></div> <div id="study_plannerChart"></div> <div id="study_plannerHist"></div>
+      <div class="toolbar" style="margin:8px 0;flex-wrap:wrap;gap:8px;"><button class="btn" type="button" onclick="__study_plannerExport()">导出明细 CSV</button><button class="btn" type="button" onclick="exportBackup()">导出完整备份</button><button class="btn" type="button" onclick="document.getElementById('backupFile').click()">导入备份</button><input type="file" id="backupFile" accept=".json,application/json" style="display:none" onchange="importBackup(this)" aria-label="选择文件"></div><div class="result-box" id="weeklyPlan"></div> <div id="study_plannerTable"></div> <div id="study_plannerDiff"></div> <div id="study_plannerChart"></div> <div id="study_plannerHist"></div>
     </div>
 
     <div id="tab-stats" class="tab-content">
@@ -418,6 +418,71 @@ function loadData(){
 
 function saveData(){
   localStorage.setItem(DATA_KEY, JSON.stringify(data));
+}
+
+
+function exportBackup(){
+  try{
+    var payload={version:1, exportedAt:new Date().toISOString(), data:data};
+    var history=null;
+    try{ history=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]'); }catch(e){ history=[]; }
+    payload.history=history;
+    ToolBox.downloadText('study-planner-backup-'+localDayKey()+'.json',JSON.stringify(payload,null,2),'application/json');
+    ToolBox.showToast('完整备份已导出（含任务、科目、统计与历史）','success');
+  }catch(e){
+    ToolBox.showToast('导出备份失败：'+e.message,'error');
+  }
+}
+
+function importBackup(input){
+  var file=input.files&&input.files[0];
+  if(!file){return;}
+  if(file.size>5*1024*1024){ToolBox.showToast('备份文件过大（上限 5 MB）','error');input.value='';return;}
+  var reader=new FileReader();
+  reader.onload=function(){
+    var obj;
+    try{ obj=JSON.parse(String(reader.result||'')); }catch(e){ToolBox.showToast('导入失败：文件不是有效的 JSON','error');input.value='';return;}
+    var d=obj&&obj.data?obj.data:obj;
+    if(!d||!Array.isArray(d.tasks)||!Array.isArray(d.subjects)){ToolBox.showToast('导入失败：备份缺少 tasks 或 subjects 数组','error');input.value='';return;}
+    var subjIds={},tasks=[],subjects=[],bad=0;
+    d.subjects.forEach(function(s){
+      if(!s||!Number.isFinite(Number(s.id))||typeof s.name!=='string'||!s.name.trim()){bad++;return;}
+      var id=Number(s.id);subjIds[id]=true;
+      subjects.push({id:id,name:s.name.trim(),difficulty:Number.isInteger(s.difficulty)?Math.max(1,Math.min(5,s.difficulty)):3,color:typeof s.color==='string'?s.color:'#4A90D9'});
+    });
+    d.tasks.forEach(function(t){
+      if(!t||!Number.isFinite(Number(t.id))||typeof t.name!=='string'||!t.name.trim()){bad++;return;}
+      var sid=Number(t.subjectId);if(sid&&!subjIds[sid])sid=0;
+      tasks.push({id:Number(t.id),name:t.name.trim(),subjectId:sid,priority:Number.isInteger(t.priority)?Math.max(1,Math.min(3,t.priority)):2,minutes:Number.isFinite(Number(t.minutes))?Math.max(0,Math.round(Number(t.minutes))):0,done:!!t.done,completedDay:t.completedDay||null,completedWeek:t.completedWeek||null,completedMinutes:Number.isFinite(Number(t.completedMinutes))?Number(t.completedMinutes):0,completedSubject:t.completedSubject||null});
+    });
+    if(!subjects.length&&!tasks.length){ToolBox.showToast('导入失败：备份中没有有效的科目或任务'+(bad?'（'+bad+' 条字段不完整）':''),'error');input.value='';return;}
+    var baseStats=(d.stats&&typeof d.stats==='object')?d.stats:data.stats;
+    var importedStats={todayMinutes:Number.isFinite(Number(baseStats.todayMinutes))?Math.max(0,Number(baseStats.todayMinutes)):0,todayKey:baseStats.todayKey||localDayKey(),tasksDone:Number.isFinite(Number(baseStats.tasksDone))?Math.max(0,Number(baseStats.tasksDone)):0,weekHours:Number.isFinite(Number(baseStats.weekHours))?Math.max(0,Number(baseStats.weekHours)):0,weekKey:baseStats.weekKey||localWeekKey(),totalHours:Number.isFinite(Number(baseStats.totalHours))?Math.max(0,Number(baseStats.totalHours)):0};
+    var importedMinutes={};if(d.subjectMinutes&&typeof d.subjectMinutes==='object'){Object.keys(d.subjectMinutes).forEach(function(k){var v=Number(d.subjectMinutes[k]);if(Number.isFinite(v)&&v>=0)importedMinutes[k]=v;});}
+    var overwrite=confirm('将导入 '+subjects.length+' 个科目、'+tasks.length+' 个任务'+(bad?'（跳过 '+bad+' 条无效记录）':'')+'。\n\n点击「确定」覆盖当前计划与统计；点击「取消」合并科目/任务（统计保留当前，历史合并）。');
+    var before={data:JSON.stringify(data),history:localStorage.getItem(HISTORY_KEY)};
+    if(overwrite){
+      data.subjects=subjects;data.tasks=tasks;data.stats=importedStats;data.subjectMinutes=importedMinutes;
+    }else{
+      var sm={};data.subjects.forEach(function(s){sm[s.id]=s;});subjects.forEach(function(s){sm[s.id]=s;});data.subjects=Object.values(sm);
+      var tm={};data.tasks.forEach(function(t){tm[t.id]=t;});tasks.forEach(function(t){tm[t.id]=t;});data.tasks=Object.values(tm);
+    }
+    try{ localStorage.setItem(DATA_KEY,JSON.stringify(data)); }catch(e){ data=JSON.parse(before.data); if(before.history===null)localStorage.removeItem(HISTORY_KEY);else localStorage.setItem(HISTORY_KEY,before.history); ToolBox.showToast('保存失败，导入已回滚：'+e.message,'error');input.value='';return; }
+    if(Array.isArray(obj.history)){
+      try{
+        var cur=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');if(!Array.isArray(cur))cur=[];
+        if(overwrite)cur=obj.history;else{
+          var hm={};cur.concat(obj.history).forEach(function(h){if(h&&h.day)hm[h.day+'|'+(h.week||'')]=h;});cur=Object.values(hm);
+        }
+        localStorage.setItem(HISTORY_KEY,JSON.stringify(cur));
+      }catch(e){}
+    }
+    renderSubjects();renderSubjectOptions();renderTasks();renderStats();planWeek();renderHistory();
+    ToolBox.showToast('备份已导入'+(overwrite?'（覆盖）':'（合并）'),'success');
+    input.value='';
+  };
+  reader.onerror=function(){ToolBox.showToast('读取备份失败，请重试','error');input.value='';};
+  reader.readAsText(file,'utf-8');
 }
 
 function switchTab(tab){
