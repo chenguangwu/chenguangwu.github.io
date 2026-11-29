@@ -2049,6 +2049,33 @@ const CASES = [
   ref: "新增/重命名科目后立即刷新任务科目下拉并保留原选择；修复前只刷新科目列表，新科目无法立即选作任务归属。"
 },
 
+{
+  slug: "edu/word-count-pages",
+  inputs: { words: "99" },
+  clicks: ["localStorage.removeItem('word_pages_history');saveToHistory();var list=JSON.parse(localStorage.getItem('word_pages_history')||'[]');document.getElementById('__tbProbe').textContent='WCSAVE '+((list.length===0)?'OK':'BAD');"],
+  expect: ["WCSAVE OK"],
+  ref: "保存复用主计算校验：99 字无效不得写入历史；修复前 parseInt(...)||0 会保存 99。"
+},
+{
+  slug: "edu/reminder-1",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/reminder-1.html','utf8');var ok=h.indexOf('第4次成功复习后标记为已掌握')>=0&&h.indexOf('满 4 次进入已掌握')>=0&&h.indexOf('第5次→标记为已掌握')<0;document.getElementById('__tbProbe').textContent='REMTEXT '+(ok?'OK':'BAD');"],
+  expect: ["REMTEXT OK"],
+  ref: "复习阶段说明与实现统一为 4 次成功复习后掌握，并说明间隔相对上次复习日期；修复前写第 5 次才掌握。"
+},
+{
+  slug: "edu/convert-3",
+  inputs: { val: "255", from: "10", to: "16" },
+  clicks: ["calc();var c='';ToolBox.copyText=function(t){c=String(t);};copyRes();var d='';ToolBox.copyText=function(t){d=String(t);};copyAllRes();document.getElementById('__tbProbe').textContent='BASECOPY '+((c==='FF'&&d.indexOf('十进制 255')>=0)?'OK':'BAD c='+c+' d='+d);"],
+  expect: ["BASECOPY OK"],
+  ref: "复制目标只给 FF；复制全部详情含十进制 255 等明细；修复前复制整个结果容器。"
+},
+{
+  slug: "edu/certificate-check",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/certificate-check.html','utf8');var ok=(h.match(/descEn:/g)||[]).length>=29&&h.indexOf(\"CL(c,'desc')\")>=0&&h.indexOf(\"isEnUi()?c.en\")>=0&&h.indexOf('toolbox:langchange')>=0;document.getElementById('__tbProbe').textContent='CERTEN '+(ok?'OK':'BAD');"],
+  expect: ["CERTEN OK"],
+  ref: "英文态证书目录卡片、统计、按钮全部走动态双语；修复前说明/类别/机构/时间/费用等仍为中文。"
+},
+
 ];
 
 async function main() {
