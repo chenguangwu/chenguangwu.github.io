@@ -2696,6 +2696,22 @@ const CASES = [
     ref: "ST-I20-4：小数样本量触发主算停答后，解读表格/图表与当前状态必须一并清空。"
   },
 
+  {
+    slug: "statistics/f-test-variance",
+    inputs: { s1: "25", s2: "16", n1: "20", n2: "18" },
+    clicks: ["var got=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(sel,name){got.push(name);}},matrix:{table:function(){},},chart:{bar:function(){}},history:{record:function(){},mount:function(){}}};calcTool();__ftExport();__ftExportCrit();document.getElementById('__tbProbe').textContent='FTEXP '+got.join('|');"],
+    expect: ["FTEXP f-test-current.csv|f-critical.csv"],
+    ref: "ST-F20-1：当前检验导出必须含输入/方差/F/df/p，临界值表另存为独立文件。"
+  },
+  {
+    slug: "statistics/f-test-variance",
+    inputs: { s1: "25", s2: "16", n1: "20", n2: "18" },
+    clicks: ["var box=document.getElementById('ftChart');globalThis.TBKit={util:{isEn:function(){return false;},fP:function(){return 1;},fP2:function(){return 0.5;},diffBox:function(){}},matrix:{table:function(){}},chart:{bar:function(sel){var e=document.getElementById(sel.slice(1));if(e)e.innerHTML='DRAWN';}},history:{record:function(){},mount:function(){}}};calcTool();var d1=box.innerHTML;document.getElementById('s1').value='0';calcTool();var d2=box.innerHTML;document.getElementById('__tbProbe').textContent='FTCLR '+((d1.indexOf('DRAWN')>=0&&d2==='')?'OK':'BAD');"],
+    expect: ["FTCLR OK"],
+    ref: "ST-F20-2：无效方差后图表必须清空，不能继续展示旧的验证图。"
+  },
+
+
 ];
 
 // ---------------------------------------------------------------- main
