@@ -296,8 +296,8 @@ function calc(){
   var vtSec=parseFloat(document.getElementById('vtSec').value)||0;
 
   // 室早数：空值与 0 分开；负数/非数不得静默归零
-  if((pvcTotalRaw!==''&&(!isFinite(pvcTotal)||pvcTotal<0))||(pvcHrRaw!==''&&(!isFinite(pvcHr)||pvcHr<0))){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">24h 室早总数与最高每小时室早数须为非负数值；负值或非法字符不参与判读。</p>';
+  if((pvcTotalRaw!==''&&(!isFinite(pvcTotal)||pvcTotal<0||Math.floor(pvcTotal)!==pvcTotal))||(pvcHrRaw!==''&&(!isFinite(pvcHr)||pvcHr<0||Math.floor(pvcHr)!==pvcHr))){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">24h 室早总数与最高每小时室早数须为非负整数；负值、小数或非法字符不参与判读。</p>';
     ['holter_gradingTable','holter_gradingDiff','holter_gradingChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
     return;
   }
@@ -325,8 +325,11 @@ function calc(){
   // 室早负荷：24h 室早数与总心搏任一缺失即不计算；0 为合法值，负值/非法字符拦截
   var tbEl=document.getElementById('totalBeats');
   var totalBeatsStr=tbEl?String(tbEl.value).trim():'';
-  if(totalBeatsStr!==''&&(!isFinite(Number(totalBeatsStr))||Number(totalBeatsStr)<=0)){
-    var msg=(typeof TBKit!=='undefined'&&TBKit.util.isEn())?'24h total beats must be a positive number (> 0)':'24h 总心搏数须为正数（> 0），0 或负值无效，请重新填写';
+  var tbNum=totalBeatsStr===''?NaN:Number(totalBeatsStr);
+  var tbBad=totalBeatsStr!==''&&(!isFinite(tbNum)||tbNum<=0||Math.floor(tbNum)!==tbNum);
+  var relationBad=isFinite(tbNum)&&tbNum>0&&pvcTotalRaw!==''&&isFinite(pvcTotal)&&pvcTotal>tbNum;
+  if(tbBad||relationBad){
+    var msg=tbBad?((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'24h total beats must be a positive integer (> 0)':'24h 总心搏数须为正整数（> 0），0、小数或负值无效'):((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'24h PVC count cannot exceed total beats; please check the report':'24h 室早总数不能超过 24h 总心搏数，请核对报告');
     document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+msg+'</p>';
     ['holter_gradingTable','holter_gradingDiff','holter_gradingChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
     return;

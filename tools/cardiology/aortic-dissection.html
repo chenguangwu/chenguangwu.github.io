@@ -166,6 +166,9 @@
       <label><input type="checkbox" id="unstable" onchange="calc()"> 血流动力学不稳定</label>
       <label><input type="checkbox" id="htn" checked onchange="calc()"> 高血压</label>
     </div>
+    <div class="input-row">
+      <div><label for="compAssessed">并发症评估状态</label><select id="compAssessed" onchange="calc()"><option value="">未评估（默认）</option><option value="negative">已评估，均无</option></select></div>
+    </div>
     <div class="checkbox-row">
       <label><input type="checkbox" id="marfan" onchange="calc()"> 结缔组织病(Marfan等)</label>
       <label><input type="checkbox" id="bav" onchange="calc()"> 二叶式主动脉瓣</label>
@@ -308,6 +311,7 @@ function calc(){
   var rupture=document.getElementById('rupture').checked;
   var malPerf=document.getElementById('malPerf').checked;
   var unstable=document.getElementById('unstable').checked;
+  var compAssessed=document.getElementById('compAssessed')?document.getElementById('compAssessed').value:'';
   var htn=document.getElementById('htn').checked;
   var marfan=document.getElementById('marfan').checked;
   var bav=document.getElementById('bav').checked;
@@ -328,8 +332,9 @@ function calc(){
     else{debakey='IIIb型';debakeyColor='#1D4ED8';}
   }
 
-  // 复杂性评估
+  // 复杂性评估：未勾选不等于明确无；需「已评估，均无」才判非复杂型
   var complicated=rupture||malPerf||unstable;
+  var complexUnknown=!complicated&&compAssessed!=='negative';
 
   // 治疗策略
   var strategy,strategyColor,strategyAdvice;
@@ -344,9 +349,12 @@ function calc(){
     if(complicated){
       strategy='紧急TEVAR(腔内修复)';strategyColor='#B91C1C';
       strategyAdvice='复杂型Stanford B型夹层，存在'+(rupture?'破裂/先兆破裂 ':'')+(malPerf?'脏器灌注不良 ':'')+(unstable?'血流动力学不稳定 ':'')+'，需紧急行TEVAR(胸主动脉腔内修复)。';
+    }else if(complexUnknown){
+      strategy='待评估';strategyColor='#92400E';
+      strategyAdvice='Stanford B型夹层，但破裂、脏器灌注不良与血流动力学状态尚未确认；未勾选不代表阴性，不能直接判为非复杂型仅药物治疗。请尽快完成并发症评估后决定药物/TEVAR。';
     }else{
       strategy='药物治疗(首选)';strategyColor='#1D4ED8';
-      strategyAdvice='非复杂型Stanford B型夹层，首选药物治疗：控制心率<60bpm(β受体阻滞剂首选)、收缩压100–120mmHg、镇痛、密切监测。如病情稳定可择期评估TEVAR。';
+      strategyAdvice='已评估均无并发症的Stanford B型夹层，首选药物治疗：控制心率<60bpm(β受体阻滞剂首选)、收缩压100–120mmHg、镇痛、密切监测。如病情稳定可择期评估TEVAR。';
     }
   }
 
@@ -361,7 +369,7 @@ function calc(){
   var html='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="val" style="color:'+stanfordColor+';font-size:28px;">'+stanford+'</div><div class="lbl">Stanford分型</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:'+debakeyColor+';font-size:20px;">'+debakey+'</div><div class="lbl">DeBakey分型</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+strategyColor+';font-size:16px;">'+(complicated&&stanford==='B型'?'复杂型':(stanford==='A型'?'急症':'非复杂型'))+'</div><div class="lbl">临床类型</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+strategyColor+';font-size:16px;">'+(stanford==='A型'?'急症':(complicated?'复杂型':(complexUnknown?'待评估':'非复杂型')))+'</div><div class="lbl">临床类型</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:'+strategyColor+';font-size:14px;">'+strategy+'</div><div class="lbl">治疗策略</div></div>';
   html+='</div>';
 
@@ -369,13 +377,16 @@ function calc(){
   html+='<li>Stanford分型：<strong style="color:'+stanfordColor+';">'+stanford+'</strong> '+(involvesAsc?'(累及升主动脉)':'(不累及升主动脉)')+'</li>';
   html+='<li>DeBakey分型：<strong style="color:'+debakeyColor+';">'+debakey+'</strong>'+(extent==='ascArch'?'（弓部受累：DeBakey II 型通常仅指升主动脉，弓部受累时须结合破口位置与范围核对，不能仅凭本项确定 I/II 型）':'')+'</li>';
   html+='<li>累及范围：'+{ascOnly:'仅升主动脉',ascArch:'升主动脉+弓部',ascDesc:'升主动脉+降主动脉(全程)',descOnly:'仅降主动脉',descAbd:'降主动脉+腹主动脉'}[extent]+'</li>';
-  html+='<li>临床类型：'+(stanford==='A型'?'急诊':(complicated?'复杂型B型':'非复杂型B型'))+'</li>';
+  html+='<li>临床类型：'+(stanford==='A型'?'急诊':(complicated?'复杂型B型':(complexUnknown?'待评估（并发症未确认）':'非复杂型B型')))+'</li>';
   html+='</ul></div>';
 
   html+='<div class="ref-card"><h4>危险因素</h4><ul>';
   riskFactors.forEach(function(r){html+='<li>'+r+'</li>';});
   html+='</ul></div>';
 
+  if(complexUnknown){
+    html+='<div class="tip-box tip-warn"><strong>并发症尚未评估</strong><br>破裂、脏器灌注不良和血流动力学不稳定均未确认；未勾选不等于阴性，不能据此判定非复杂型。请补充评估后复算。</div>';
+  }
   if(complicated){
     html+='<div class="ref-card"><h4>并发症评估</h4><ul>';
     if(rupture)html+='<li style="color:var(--danger);font-weight:600;">破裂/先兆破裂</li>';

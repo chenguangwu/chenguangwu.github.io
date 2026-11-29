@@ -489,7 +489,7 @@ const CASES = [
   "inputs": {
     "ldl": "6.8"
   },
-  "expect": ["6.8\n1.8\n6.8 当前 LDL-C 1.8 目标 LDL-C 73.5% 所需降幅 高强度 他汀强度 计算过程 当前LDL-C = 6.8 mmol/L 目标LDL-C = 1.8 mmol/L 所需降幅 = max(0, (6.8−1.8)/6.8×100%) = 73.5% 预计达标后LDL-C = 1.80 mmol/L 他汀强度等级： 高强度 联合方案估算 按本页数据表最大强度他汀降幅 63% 估算，单药不足以覆盖所需降幅 他汀(最大强度，估算降 63%) + 依折麦布(在其基础上再降约 20%) 联合后群体平均估算降幅：约 70.4%（未舍入比较） 按上述平均估算仍低于所需 73.5%，可讨论加用 PCSK9 抑制剂（群体平均额外约 50–60%） 以上为群体平均降幅估算，个体反应、依从性与不良反应不同，不能据此保证个人达标；具体方案需由专业人员评估。 需考虑联合治疗 按平均估算单药最大强度他汀可能不足，是否联合依折麦布或 PCSK9 抑制剂须结合个体情况由专业人员决定。"],
+  "expect": ["6.8\n1.8\nuntreated\n6.8 当前 LDL-C 1.8 目标 LDL-C 73.5% 所需降幅 高强度 他汀强度 计算过程 当前LDL-C = 6.8 mmol/L 目标LDL-C = 1.8 mmol/L 所需降幅 = max(0, (6.8−1.8)/6.8×100%) = 73.5% 预计达标后LDL-C = 1.80 mmol/L 他汀强度等级： 高强度 联合方案估算 按本页数据表最大强度他汀降幅 63% 估算，单药不足以覆盖所需降幅 他汀(最大强度，估算降 63%) + 依折麦布(在其基础上再降约 20%) 联合后群体平均估算降幅：约 70.4%（未舍入比较） 按上述平均估算仍低于所需 73.5%，可讨论加用 PCSK9 抑制剂（群体平均额外约 50–60%） 以上为群体平均降幅估算，个体反应、依从性与不良反应不同，不能据此保证个人达标；具体方案需由专业人员评估。 需考虑联合治疗 按平均估算单药最大强度他汀可能不足，是否联合依折麦布或 PCSK9 抑制剂须结合个体情况由专业人员决定。"],
   "ref": "auto-restore"
 },
 {
@@ -607,7 +607,7 @@ const CASES = [
 },
 {
   "slug": "cardiology/holter-grading",
-  "clicks": ["document.getElementById('totalBeats').value='0';calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='HOLTER0 '+(h.indexOf('须为正数')>=0&&h.indexOf('Lown')<0&&h.indexOf('负荷')<0?'OK':'BAD');"],
+  "clicks": ["document.getElementById('totalBeats').value='0';calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='HOLTER0 '+(h.indexOf('正整数')>=0&&h.indexOf('Lown')<0&&h.indexOf('负荷')<0?'OK':'BAD');"],
   "expect": ["HOLTER0 OK"],
   "ref": "944零值守卫：24h 总心搏显式填 0 须提示无效并清空 Lown/负荷结论，不得静默回退 100000。默认 100000 出分级结果不含提示 ⇒ 哨兵旧版 BAD。"
 },
@@ -824,7 +824,7 @@ const CASES = [
 {
   "slug": "cardiology/holter-grading",
   "inputs": { "pvcTotal": "-5", "pvcHr": "0" },
-  "expect": ["须为非负数值"],
+  "expect": ["须为非负整数"],
   "ref": "03-150 负值须拦截：-5 次不得静默归零或参与负荷计算。"
 },
 {
@@ -898,6 +898,63 @@ const CASES = [
   "inputs": { "compression": "65", "diastolic": "10", "length": "25", "depth": "3", "arrhythmiaType": "ventricular" },
   "expect": ["合并室性心律失常", "需评估 ICD 指征"],
   "ref": "03-154 明确室性类型才保留 ICD 评估提示。"
+},
+
+{
+  "slug": "cardiology/statin-dose",
+  "inputs": { "ldl": "3.8", "target": "1.8", "txState": "treated" },
+  "expect": ["当前值已在降脂治疗中", "不生成具体他汀剂量或达标预测"],
+  "ref": "03-155 治疗中不得套用未治疗基线：当前 LDL 3.8 已在用药，旧版仍按单药降幅推荐瑞舒伐他汀并预测达标；现只显示数学差距，不出剂量/联合方案。默认未治疗态不命中。"
+},
+{
+  "slug": "cardiology/statin-dose",
+  "clicks": ["document.getElementById('txState').value='treated';calc();var a=String(document.getElementById('result').innerHTML);var x=a.indexOf('当前值已在降脂治疗中')>=0&&a.indexOf('mg/日')<0;document.getElementById('txState').value='untreated';calc();var b=String(document.getElementById('result').innerHTML);var y=b.indexOf('推荐他汀方案')>=0&&b.indexOf('mg/日')>=0;document.getElementById('__tbProbe').textContent='STATINSTATE '+(x&&y?'OK':'BAD');"],
+  "expect": ["STATINSTATE OK"],
+  "ref": "03-155 切换治疗状态：治疗中无剂量推荐，切回未治疗基线恢复剂量表，确保状态切换不残留。"
+},
+{
+  "slug": "cardiology/holter-grading",
+  "inputs": { "pvcTotal": "120000", "totalBeats": "100000" },
+  "expect": ["24h 室早总数不能超过 24h 总心搏数"],
+  "ref": "03-156 室早数超过总心搏属矛盾数据：旧版输出 120% 极高危；现提示核对报告并停止判读。"
+},
+{
+  "slug": "cardiology/holter-grading",
+  "inputs": { "pvcTotal": "100000", "totalBeats": "100000" },
+  "expect": ["100000/100000 = 100.0%"],
+  "ref": "03-156 等于总心搏：关系合法但属极端，仍计算 100% 并提示极高危；不得与超过总心搏一样拦截。"
+},
+{
+  "slug": "cardiology/holter-grading",
+  "inputs": { "pvcTotal": "12.5", "totalBeats": "100000" },
+  "expect": ["须为非负整数"],
+  "ref": "03-156 小数室早数不合法：旧版接受并算负荷；现拦截。"
+},
+{
+  "slug": "cardiology/aortic-dissection",
+  "radios": { "extent": "descOnly" },
+  "expect": ["并发症尚未评估", "待评估（并发症未确认）"],
+  "ref": "03-157 B 型默认未勾选并发症不等于阴性：旧版直接输出非复杂型/药物治疗；现为待评估并提示补充评估。默认 htn 勾选但无并发症，且 compAssessed 空，命中。"
+},
+{
+  "slug": "cardiology/aortic-dissection",
+  "radios": { "extent": "descOnly" },
+  "inputs": { "compAssessed": "negative" },
+  "expect": ["非复杂型B型", "已评估均无并发症"],
+  "ref": "03-157 明确阴性：选择已评估均无后才输出非复杂型 B 型与药物治疗。"
+},
+{
+  "slug": "cardiology/aortic-dissection",
+  "radios": { "extent": "descOnly" },
+  "checkIds": ["rupture"],
+  "expect": ["复杂型B型", "紧急TEVAR"],
+  "ref": "03-157 任一阳性：破裂勾选后仍判复杂型并给 TEVAR。"
+},
+{
+  "slug": "cardiology/antiarrhythmic-class",
+  "clicks": ["var EN=false;globalThis.TBKit={util:{isEn:function(){return EN;},exportTable:function(){}}};__aarExport();var a=globalThis.__aarLastExport;var z=a.headers.indexOf('类别')>=0&&a.headers.indexOf('Class')<0&&a.rows[0].join('|').indexOf('奎尼丁')>=0;EN=true;__aarExport();var b=globalThis.__aarLastExport;var e=b.headers.indexOf('Class')>=0&&b.headers.indexOf('类别')<0&&b.rows[0].join('|').indexOf('Quinidine')>=0&&!/[\u4e00-\u9fff]/.test(b.rows.join('|'));document.getElementById('__tbProbe').textContent='AAREXP '+(z&&e?'OK':'BAD');"],
+  "expect": ["AAREXP OK"],
+  "ref": "03-158 导出语言一致：中文态表头中文+正文中文；英文态表头英文+药物/机制全英文，且正文无 CJK。旧版表头恒英文、正文恒中文，两态均混杂。"
 },
 
 ];

@@ -118,6 +118,7 @@
 
     <div class="input-row">
       <div><label for="ldl">当前 LDL-C (mmol/L)</label><input type="number" id="ldl" value="3.8" step="0.1" oninput="calc()" placeholder="如 3.8"></div>
+      <div><label for="txState">当前值所处状态</label><select id="txState" onchange="calc()"><option value="untreated">未治疗基线（未用降脂药）</option><option value="treated">已在用他汀/其他降脂药</option></select></div>
       <div>
         <label for="target">目标 LDL-C (mmol/L)</label>
         <select id="target" onchange="calc()">
@@ -256,6 +257,8 @@ function calc(){
   var ldlRaw=String(document.getElementById('ldl').value==null?'':document.getElementById('ldl').value).trim();
   var ldl=parseFloat(ldlRaw);
   var target=parseFloat(document.getElementById('target').value);
+  var txState=document.getElementById('txState')?document.getElementById('txState').value:'untreated';
+  var isTreated=txState==='treated';
   if(ldlRaw===''||!isFinite(ldl)||ldl<=0){
     document.getElementById('result').innerHTML='<p style="color:var(--danger)">请填写有效的当前 LDL-C（>0 mmol/L）后再计算。</p>';
     return;
@@ -267,20 +270,25 @@ function calc(){
 
   // 强度分级
   var intensity,intensityColor,intensityAdvice;
-  if(requiredReduction>=50){intensity='高强度';intensityColor='#B91C1C';intensityAdvice='需LDL-C降幅≥50%，推荐高强度他汀方案。';}
+  if(isTreated){
+    intensity='已治疗';intensityColor='var(--text-muted)';
+    intensityAdvice='当前 LDL-C 是治疗后测量值，不能当作未治疗基线直接套用单药降幅表。';
+  }else if(requiredReduction>=50){intensity='高强度';intensityColor='#B91C1C';intensityAdvice='需LDL-C降幅≥50%，推荐高强度他汀方案。';}
   else if(requiredReduction>=30){intensity='中强度';intensityColor='#92400E';intensityAdvice='需LDL-C降幅30–50%，推荐中强度他汀方案。';}
   else if(requiredReduction>0){intensity='低强度';intensityColor='#1D4ED8';intensityAdvice='需LDL-C降幅<30%，低强度他汀即可达标。';}
   else{intensity='已达所选目标';intensityColor='#065F46';intensityAdvice='当前 LDL-C 已达到所选目标；是否启动或继续他汀需结合 ASCVD 风险、治疗史与适应证由专业人员评估。';}
 
-  // 推荐方案：找到降幅≥requiredReduction的药物剂量
+  // 推荐方案：仅未治疗基线才按单药降幅表匹配；治疗中只显示数学差距
   var recommendations=[];
-  for(var drug in statinData){
-    var doses=statinData[drug];
-    for(var dose in doses){
-      var reduction=doses[dose];
-      if(reduction>=requiredReduction){
-        recommendations.push({drug:drug,dose:dose,reduction:reduction});
-        break; // 取最小达标剂量
+  if(!isTreated){
+    for(var drug in statinData){
+      var doses=statinData[drug];
+      for(var dose in doses){
+        var reduction=doses[dose];
+        if(reduction>=requiredReduction){
+          recommendations.push({drug:drug,dose:dose,reduction:reduction});
+          break; // 取最小达标剂量
+        }
       }
     }
   }
@@ -295,26 +303,28 @@ function calc(){
   var predictedLDL=ldl*(1-requiredReduction/100);
   var shownReduction=Math.max(0,requiredReduction);
   var needEzetimibe=false;
-  if(requiredExact>maxStatinReduction){
+  if(!isTreated && requiredExact>maxStatinReduction){
     needEzetimibe=true;
   }
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+ldl+'</div><div class="lbl">当前 LDL-C</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+ldl+'</div><div class="lbl">'+(isTreated?'治疗后 LDL-C':'当前 LDL-C')+'</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+target+'</div><div class="lbl">目标 LDL-C</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+intensityColor+';">'+shownReduction+'%</div><div class="lbl">所需降幅</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+intensityColor+';font-size:16px;">'+intensity+'</div><div class="lbl">他汀强度</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+intensityColor+';">'+shownReduction+'%</div><div class="lbl">'+(isTreated?'距目标还需降':'所需降幅')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+intensityColor+';font-size:16px;">'+intensity+'</div><div class="lbl">'+(isTreated?'治疗状态':'他汀强度')+'</div></div>';
   html+='</div>';
 
   html+='<div class="ref-card"><h4>计算过程</h4><ul>';
   html+='<li>当前LDL-C = '+ldl+' mmol/L</li>';
   html+='<li>目标LDL-C = '+target+' mmol/L</li>';
   html+='<li>所需降幅 = max(0, ('+ldl+'−'+target+')/'+ldl+'×100%) = <strong>'+shownReduction+'%</strong></li>';
-  html+='<li>'+(requiredReduction>0?'预计达标后LDL-C = '+predictedLDL.toFixed(2)+' mmol/L':'当前 LDL-C 已低于或等于目标，无需按降幅筛选剂量')+'</li>';
+  html+='<li>'+(isTreated?(requiredReduction>0?'距目标差值 = '+ (ldl-target).toFixed(2)+' mmol/L（相对当前值的百分比，不代表未治疗基线可再降幅度）':'当前治疗后 LDL-C 已低于或等于目标'):(requiredReduction>0?'预计达标后LDL-C = '+predictedLDL.toFixed(2)+' mmol/L':'当前 LDL-C 已低于或等于目标，无需按降幅筛选剂量'))+'</li>';
   html+='<li>他汀强度等级：<strong style="color:'+intensityColor+';">'+intensity+'</strong></li>';
   html+='</ul></div>';
 
-  if(requiredReduction<=0){
+  if(isTreated){
+    html+='<div class="tip-box tip-warn"><strong>当前值已在降脂治疗中</strong><br>本页只展示与目标的数学差距（当前值 '+ldl+' → 目标 '+target+' mmol/L），不把当前值当作未治疗基线，也不生成具体他汀剂量或达标预测。调整方案需提供用药史/未治疗基线，并由专业人员评估。</div>';
+  } else if(requiredReduction<=0){
     html+='<div class="tip-box tip-info"><strong>已达所选目标</strong><br>本工具不再输出按降幅筛选的剂量推荐。是否启动或继续他汀治疗、是否调整现有方案，应由专业人员结合 ASCVD 总体风险、治疗史、适应证与不良反应评估。</div>';
   } else if(recommendations.length>0){
     html+='<div class="ref-card"><h4>推荐他汀方案(单药最小达标剂量)</h4><ul>';
@@ -341,7 +351,7 @@ function calc(){
     html+='<li style="color:var(--text-muted);">以上为群体平均降幅估算，个体反应、依从性与不良反应不同，不能据此保证个人达标；具体方案需由专业人员评估。</li>';
     html+='</ul></div>';
     html+='<div class="tip-box tip-warn"><strong>需考虑联合治疗</strong><br>按平均估算单药最大强度他汀可能不足，是否联合依折麦布'+(needPcsk9?'或 PCSK9 抑制剂':'')+'须结合个体情况由专业人员决定。';
-  }else{
+  }else if(!isTreated){
     html+='<div class="tip-box" style="border-color:'+intensityColor+';color:'+intensityColor+';background:'+intensityColor+'1a;"><strong>'+intensity+'</strong><br>'+intensityAdvice+'</div>';
   }
 
