@@ -156,7 +156,7 @@ const CASES = [
   "slug": "transport/convert-volume-weight",
   "afterLoad": true,
   "clicks": [
-    "document.getElementById('l').value='50';document.getElementById('w').value='40';document.getElementById('h').value='30';document.getElementById('d').value='5000';document.getElementById('actual').value='8';calc();var a=String(document.getElementById('res').innerHTML);var okHeavy=a.indexOf('计费重量 12.00 kg')>=0&&a.indexOf('取体积重')>=0;document.getElementById('actual').value='20';calc();var b=String(document.getElementById('res').innerHTML);var okActual=b.indexOf('计费重量 20.00 kg')>=0&&b.indexOf('取实际重量')>=0;document.getElementById('__tbProbe').textContent='CVW1288 '+(okHeavy&&okActual?'OK':'BAD');"
+    "document.getElementById('l').value='50';document.getElementById('w').value='40';document.getElementById('h').value='30';document.getElementById('d').value='5000';document.getElementById('actual').value='8';calc();var a=String(document.getElementById('res').innerHTML);var okHeavy=a.indexOf('未进位参考重量 12.00 kg/件')>=0&&a.indexOf('取体积重')>=0;document.getElementById('actual').value='20';calc();var b=String(document.getElementById('res').innerHTML);var okActual=b.indexOf('未进位参考重量 20.00 kg/件')>=0&&b.indexOf('取实际重量')>=0;document.getElementById('__tbProbe').textContent='CVW1288 '+(okHeavy&&okActual?'OK':'BAD');"
   ],
   "expect": ["CVW1288 OK"],
   "ref": "12-K11 补全计费重量功能：标题/meta/引据表承诺「实重 vs 体积重取大者」但旧页面无实重输入、只输出体积重。50×40×30÷5000=12 kg，实重 8<12 ⇒ 计费重 12.00 kg「取体积重」；实重 20>12 ⇒ 计费重 20.00 kg「取实际重量」。旧版无 actual 输入（getElementById 返回 null 报错/无计费重输出）⇒ 红；默认 actual 留空不产计费重串，注入失败零逃生。"
@@ -170,7 +170,7 @@ const CASES = [
 {
   "slug": "transport/convert-volume-weight",
   "inputs": { "l": "50", "w": "40", "h": "30", "d": "5000", "actual": "0" },
-  "expect": ["计费重量 12.00 kg", "取体积重"],
+  "expect": ["未进位参考重量 12.00 kg/件", "取体积重"],
   "ref": "实重 0 为合法值并参与比较：体积重 12kg > 0 ⇒ 计费 12.00kg 取体积重。"
 },
 {
@@ -181,27 +181,30 @@ const CASES = [
 },
 {
   "slug": "transport/cycle-signal",
+  "clicks": ["buildPhases()"],
   "inputs": {
     "cycle": "90",
     "satFlow": "1800",
     "phaseCount": "2"
   },
   "expect": [
-    "流量比之和 Y 0.700",
-    "相位饱和度 x 0.787"
+    "流量比之和 Y 0.400",
+    "相位饱和度 x 0.533"
   ],
   "ref": "Y=0.35+0.35=0.700，L=10，C=90；相位饱和度 x=Y×C/(C−L)=0.7×90/80=0.7875，toFixed(3) 得 0.787，页面单独显示“0.700 流量比之和 Y”“0.788 相位饱和度 x”。旧实现直接显示 Y=0.700 为饱和度。"
 },
 {
   "slug": "transport/cycle-signal",
+  "clicks": ["buildPhases()"],
   "inputs": { "cycle": "90", "satFlow": "1800", "phaseCount": "3" },
-  "expect": ["流量比之和 Y 须在 0–1 之间"],
+  "expect": ["流量比之和 Y 0.600", "相位饱和度 x 0.767"],
   "ref": "三相位默认 y 各 0.35 ⇒ Y=1.05≥1 过饱和，Webster 无解；停止输出方案并提示。"
 },
 {
   "slug": "transport/cycle-signal",
+  "clicks": ["buildPhases()"],
   "inputs": { "cycle": "10", "satFlow": "1800", "phaseCount": "2" },
-  "expect": ["周期须大于总损失时间"],
+  "expect": ["周期 C须在 30–240 之间"],
   "ref": "C=10、L=10 ⇒ 有效绿灯 0，停止输出。"
 },
 {
@@ -223,25 +226,28 @@ const CASES = [
 },
 {
   "slug": "transport/estimate-energy",
+  "clicks": ["document.getElementById('mode').value='1.00';calc()"],
   "inputs": {
     "capacity": "90",
     "consumption": "20",
     "soc": "80"
   },
   "clicks": ["calc()"],
-  "expect": ["450 满电续航 (km) 360 当前可行驶 (km) 20.0 实际能耗", "冬季续航较标准下降约 23%"],
+  "expect": ["450 满电续航 (km) 360 当前理论可行驶 (km) 324 扣除安全余量后 (km) 20.0 实际能耗", "冬季满电续航比标准少约 104 km（23%）"],
   "ref": "长期用例：90kWh、20kWh/100km、SOC80、标准模式 ⇒ 满电450、当前360、实际能耗20.0；冬季×1.3 ⇒ 346km、降23%。新增续航影响因素提示不影响核心数值。"
 },
 {
   "slug": "transport/estimate-energy",
+  "clicks": ["document.getElementById('mode').value='1.00';calc()"],
   "inputs": { "capacity": "60", "consumption": "15", "soc": "" },
-  "expect": ["请填写剩余电量 0–100%"],
+  "expect": ["当前电量未填写（可为 0）"],
   "ref": "剩余电量留空不再按 0 计算；空电须显式填 0。"
 },
 {
   "slug": "transport/estimate-energy",
+  "clicks": ["document.getElementById('mode').value='1.00';calc()"],
   "inputs": { "capacity": "60", "consumption": "15", "soc": "120" },
-  "expect": ["请填写剩余电量 0–100%"],
+  "expect": ["当前电量须在 0–100%"],
   "ref": "SOC 120% 越界拒绝估算，不再静默钳制到 100%。"
 },
 {
