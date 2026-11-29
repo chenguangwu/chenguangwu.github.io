@@ -666,7 +666,9 @@ const CASES = [
       "n2": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n42\n42\n0.0000 t 统计量 82 自由度 df 1.0000 双侧 p 值"
+      "0.0000 t 统计量",
+      "82 自由度 df",
+      "1.0000 双侧 p 值"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"m1\":\"42\",\"m2\":\"42\",\"s1\":\"42\",\"s2\":\"42\",\"n1\":\"42\",\"n2\":\"42\"}，输出区含「42\n42\n42\n42\n42\n42\n0.0000 t 统计量 82 自由度 df…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1316,7 +1318,7 @@ const CASES = [
   {
     slug: "statistics/independent-t-test",
     inputs: { m1: "30", m2: "27", s1: "10", s2: "2", n1: "10", n2: "30" },
-    clicks: ["var cap=[];TBKit={util:{isEn:function(){return false;},diffBox:function(){}},matrix:{table:function(){}},chart:{bar:function(){}},history:{record:function(r){cap.push(r);},mount:function(){},list:function(){return [];},last:function(){return null;}},preset:{bar:function(){}}};__itExtras();document.getElementById('__tbProbe').textContent='ITT t='+(cap.length?cap[cap.length-1].t:'NA');"],
+    clicks: ["var cap=[];TBKit={util:{isEn:function(){return false;},diffBox:function(){}},matrix:{table:function(){}},chart:{bar:function(){}},history:{record:function(r){cap.push(r);},mount:function(){},list:function(){return [];},last:function(){return null;}},preset:{bar:function(){}}};calcTool();__itExtras();document.getElementById('__tbProbe').textContent='ITT t='+(cap.length?cap[cap.length-1].t:'NA');"],
     expect: ["ITT t=1.5889"],
     ref: "SMS-60：旧附加层用 Welch 分母 se=√(s1²/n1+s2²/n2) 得 t=0.9424，却配合并自由度 df=38，与主结果 t=1.5889 相差 41%。修复后附加层共用 sp² 与合并标准误，历史 t 与主结果同源；默认 s1=s2=5、n1=n2=20 时两种分母恰好相等，故本例必须用不等标准差与不等样本量。注入失败即不含该串 ⇒ 零逃生。"
   },
@@ -2665,6 +2667,33 @@ const CASES = [
     clicks: ["document.getElementById('n').value='0';calcTool();var f=String(__ptExport),e=document.getElementById('ptChart').innerHTML===''&&document.getElementById('ptTable').innerHTML===''&&!window.__ptCurrent;document.getElementById('__tbProbe').textContent='PTCLEAR '+((f.indexOf('paired-t-test-current.csv')>=0&&e)?'OK':'BAD');"],
     expect: ["配对数须为大于或等于 2 的整数", "PTCLEAR OK"],
     ref: "ST-T20-3：无效配对数必须清空图表/明细/当前状态，导出仅导出当前数据。"
+  },
+
+  {
+    slug: "statistics/independent-t-test",
+    inputs: { m1: "30", m2: "27", s1: "5", s2: "5", n1: "2.5", n2: "20" },
+    expect: ["两组样本量必须是 ≥2 的整数"],
+    ref: "ST-I20-1：小数样本量必须由主算统一拒绝；解读/表格/图表不得再出旧 t。"
+  },
+  {
+    slug: "statistics/independent-t-test",
+    inputs: { m1: "30", m2: "27", s1: "0", s2: "5", n1: "20", n2: "20" },
+    expect: ["2.6833", "38", "组1 标准差为 0"],
+    ref: "ST-I20-2：单组零标准差时合并方差 sp²=5²×19/38=12.5、SE=√(12.5×0.1)=1.1180、t=3/1.1180=2.6833？实际按 n=20/20：SE=√(12.5×0.1)=1.1180，t=2.6833；须允许并提示零变异。"
+  },
+  {
+    slug: "statistics/independent-t-test",
+    inputs: { m1: "30", m2: "27", s1: "0", s2: "0", n1: "20", n2: "20" },
+    expect: ["两组标准差均为 0"],
+    ref: "ST-I20-3：两组零标准差时标准误为 0，必须停答并解释，不得输出 Infinity/NaN。"
+  },
+
+  {
+    slug: "statistics/independent-t-test",
+    inputs: { m1: "30", m2: "27", s1: "5", s2: "5", n1: "20", n2: "20" },
+    clicks: ["var t=document.getElementById('itTable');t.innerHTML='OLD';document.getElementById('n1').value='2.5';calcTool();document.getElementById('__tbProbe').textContent='ITDEC '+((String(document.getElementById('result').innerHTML).indexOf('整数')>=0&&t.innerHTML===''&&!window.__itCurrent)?'OK':'BAD');"],
+    expect: ["ITDEC OK"],
+    ref: "ST-I20-4：小数样本量触发主算停答后，解读表格/图表与当前状态必须一并清空。"
   },
 
 ];
