@@ -141,7 +141,7 @@
     <h2 data-zh="🧮 二手车残值计算器">Car Residual</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入新车购置价与已使用年限，估算二手车剩余价值">Car Residual</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">二手车残值评估（三种折旧法）<br>54321 阶梯法：第 1-5 年折旧率 15%/12%/10%/8%/6%，第 6 年起 5%/年，不足一年按比例；残值下限为购置价×5%<br>直线法：年折旧 = (购置价 − 残值)/折旧年限；残值 = 购置价 × 残值率<br>双倍余额递减法：年折旧率 = 2/折旧年限，按期初账面净值计提，触及残值下限后停止<br>累计折旧率 = 累计折旧/购置价×100%</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">二手车残值评估（三种折旧法）<br>54321 阶梯法：第 1-5 年折旧率 15%/12%/10%/8%/6%，第 6 年起 5%/年，不足一年按比例；残值下限为购置价×5%<br>直线法：年折旧 = (购置价 − 残值)/折旧年限；残值 = 购置价 × 残值率<br>双倍余额递减法：年折旧率 = 2/折旧年限，按期初账面净值计提；当剩余年限直线法折旧额超过双倍余额法时转直线，触及残值下限后停止<br>累计折旧率 = 累计折旧/购置价×100%</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：max(price - dep, price × 0.05)；max(price - dep, salvageVal)；(1 - residual ÷ price) × 100">Key formulas: max(price - dep, price × 0.05); max(price - dep, salvageVal); (1 - residual ÷ price) × 100</p>
     </div>
 
@@ -404,19 +404,28 @@ var method = document.getElementById('method').value;
     var book = price;
     var annualRate = 2 / life;
     var fullYears = Math.floor(years);
-    for(var j = 0; j < fullYears; j++){
-      var d = book * annualRate;
-      if(book - d < salvageVal2){ d = book - salvageVal2; book = salvageVal2; break; }
+    var frac2 = years - fullYears;
+    var switched = false;
+    for(var j = 0; j < fullYears && book > salvageVal2; j++){
+      var remaining = life - j;
+      var ddb = book * annualRate;
+      var sl = remaining > 0 ? (book - salvageVal2) / remaining : ddb;
+      var use = Math.max(ddb, sl);
+      if(sl > ddb) switched = true;
+      var d = Math.min(use, book - salvageVal2);
       book -= d;
     }
-    var frac2 = years - fullYears;
     if(frac2 > 0 && book > salvageVal2){
-      book -= book * annualRate * frac2;
-      if(book < salvageVal2) book = salvageVal2;
+      var remaining2 = Math.max(1, life - fullYears);
+      var ddb2 = book * annualRate;
+      var sl2 = (book - salvageVal2) / remaining2;
+      var use2 = Math.max(ddb2, sl2);
+      if(sl2 > ddb2) switched = true;
+      book -= Math.min(use2 * frac2, book - salvageVal2);
     }
     residual = book;
     rate = (1 - residual / price) * 100;
-    detail = '双倍余额递减，年折旧率 ' + (annualRate * 100).toFixed(1) + '%';
+    detail = '双倍余额递减（直线法折旧额更大时转直线，余额触及残值下限停止），年折旧率 ' + (annualRate * 100).toFixed(1) + '%' + (switched ? '，已发生转直线' : '');
   }
 
   var html = '<p>折旧方法：<strong>' + detail + '</strong></p>';

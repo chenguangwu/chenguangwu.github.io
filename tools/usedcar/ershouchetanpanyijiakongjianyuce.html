@@ -144,6 +144,8 @@
     <div class="input-row">
       <div><label for="askPrice">卖家报价（万元）</label><input type="number" id="askPrice" value="10" min="0" step="0.1" oninput="calc()" enterkeyhint="done" placeholder="如 10"></div>
       <div><label for="budget">心理最高预算（万元，选填）</label><input type="number" id="budget" value="9.5" min="0" step="0.1" oninput="calc()" enterkeyhint="done" placeholder="可不填"></div>
+      <div><label for="marketRef">同款近期成交参考价（万元，选填）</label><input type="number" id="marketRef" value="" min="0" step="0.1" oninput="calc()"></div>
+      <div><label for="prepCost">预计整备费用（万元，选填）</label><input type="number" id="prepCost" value="0" min="0" step="0.1" oninput="calc()"></div>
     </div>
     <div class="input-row">
       <div><label for="age">车龄（年）</label><input type="number" id="age" value="4" min="0" step="0.5" oninput="calc()" enterkeyhint="done" placeholder="如 4"></div>
@@ -232,9 +234,15 @@ var STYLE={conservative:0.6,normal:1,aggressive:1.4};
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function fmt(n,d){if(!isFinite(n))return '-';d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function calc(){
-  var ask=num('askPrice'),budget=num('budget'),age=num('age'),km=num('mileage'),bench=num('bench');
+  function n(id){var t=document.getElementById(id).value.trim();return t===''?null:Number(t);}
+  var ask=n('askPrice'),age=n('age'),km=n('mileage'),bench=n('bench'),budget=n('budget'),marketRef=n('marketRef'),prep=n('prepCost');
   var cond=document.getElementById('condition').value,heat=document.getElementById('heat').value,style=document.getElementById('style').value;
-  if(ask<=0||age<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的卖家报价与车龄。</p>';return;}
+  if(ask===null||!isFinite(ask)||ask<=0||age===null||!isFinite(age)||age<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写有效的卖家报价（>0）与车龄（≥0）。</p>';return;}
+  if(km===null||!isFinite(km)||km<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">当前里程必须填写且为不小于 0 的数值（0 合法）。</p>';return;}
+  if(bench===null||!isFinite(bench)||bench<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">年均里程基准必须填写且大于 0，0 会使里程修正失真。</p>';return;}
+  if(budget!==null&&(!isFinite(budget)||budget<0)){document.getElementById('res').innerHTML='<p style="color:var(--danger);">预算留空或填不小于 0 的数值，负数无效。</p>';return;}
+  if(marketRef!==null&&(!isFinite(marketRef)||marketRef<=0)){document.getElementById('res').innerHTML='<p style="color:var(--danger);">同款参考价留空或填大于 0 的数值。</p>';return;}
+  if(prep!==null&&(!isFinite(prep)||prep<0)){document.getElementById('res').innerHTML='<p style="color:var(--danger);">整备费用留空或填不小于 0 的数值。</p>';return;}
 
   // 基础议价空间
   var baseSpace=COND[cond]+HEAT[heat];
@@ -257,17 +265,17 @@ function calc(){
   var targetPrice=(fairLow+fairHigh)/2;
 
   var budgetHint='';
-  if(budget>0){
-    if(budget>=fairHigh) budgetHint='<p style="color:var(--success);">你的预算高于合理区间，有较大成交把握。</p>';
-    else if(budget>=targetPrice) budgetHint='<p style="color:var(--warning);">预算接近合理成交价，需争取底价或接受车况。</p>';
-    else budgetHint='<p style="color:var(--danger);">预算低于预测合理区间，建议继续寻找车源或重新评估车况。</p>';
+  if(budget!==null&&budget>0){
+    if(budget>=fairHigh) budgetHint='<p style="color:var(--success);">你的预算高于试算区间上限；能否成交仍取决于车况、检测结果与卖家意愿，不代表成交概率。</p>';
+    else if(budget>=targetPrice) budgetHint='<p style="color:var(--warning);">预算接近试算目标价，仍需就车况问题争取或接受整备成本。</p>';
+    else budgetHint='<p style="color:var(--danger);">预算低于试算区间，建议继续寻找车源或重新评估车况。</p>';
   }
 
   var level=baseSpace<0.05?'议价空间较小':baseSpace<0.10?'正常议价空间':'议价空间较大';
 
   var cards='<div class="stat-grid">'+
     '<div class="stat-card"><div class="val">'+fmt(baseSpace*100,1)+'%</div><div class="lbl">预估议价空间</div></div>'+
-    '<div class="stat-card"><div class="val">'+fmt(fairLow,2)+'–'+fmt(fairHigh,2)+'</div><div class="lbl">合理成交区间（万元）</div></div>'+
+    '<div class="stat-card"><div class="val">'+fmt(fairLow,2)+'–'+fmt(fairHigh,2)+'</div><div class="lbl">议价试算区间（万元，非市场预测）</div></div>'+
     '<div class="stat-card"><div class="val">'+fmt(firstOffer,2)+'</div><div class="lbl">建议首次出价（万元）</div></div>'+
     '<div class="stat-card"><div class="val">'+fmt(targetPrice,2)+'</div><div class="lbl">目标成交价（万元）</div></div>'+
     '</div>';
@@ -278,22 +286,24 @@ function calc(){
     ['市场热度调整',(HEAT[heat]*100>=0?'+':'')+fmt(HEAT[heat]*100,0)+'%',document.querySelector('#heat option:checked').text],
     ['车龄加成',fmt(Math.min(0.08,age*0.01)*100,1)+'%',fmt(age,1)+' 年'],
     ['里程修正',(kmRatio>1?'+':'')+fmt((kmRatio>1?Math.min(0.08,(kmRatio-1)*0.10):-Math.min(0.03,(1-kmRatio)*0.05))*100,1)+'%',fmt(km,1)+' 万 km / 预期 '+fmt(expected,1)],
-    ['谈判风格系数',fmt(styleMult,1)+'×',document.querySelector('#style option:checked').text]
+    ['谈判风格系数',fmt(styleMult,1)+'×',document.querySelector('#style option:checked').text],
+    ['同款参考价',marketRef!==null?fmt(marketRef,2)+' 万元':'未填写','用户输入，仅用于对比'],
+    ['整备费用',prep!==null?fmt(prep,2)+' 万元':'未填写','成交后可能发生']
   ];
   var tbl=ToolBox.createTable(['项目',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Value":"数值"),'说明'],rows);
 
   var strategy='';
-  if(style==='conservative') strategy='稳健策略：首次出价 '+fmt(firstOffer,2)+' 万元，逐步小幅加价，强调车况与市场对比，争取在目标价附近成交。';
-  else if(style==='normal') strategy='常规策略：首次出价 '+fmt(firstOffer,2)+' 万元，预留约 '+fmt(suggestedSpace*100,1)+'% 空间，通过检测问题点争取压价。';
-  else strategy='积极策略：首次出价较低（'+fmt(firstOffer,2)+' 万元），用冷门/超里程/需整备等理由压价，但要避免谈崩。';
+  if(style==='conservative') strategy='稳健策略：首次出价 '+fmt(firstOffer,2)+' 万元，逐步小幅加价，强调车况与市场对比，争取接近试算目标价。';
+  else if(style==='normal') strategy='常规策略：首次出价 '+fmt(firstOffer,2)+' 万元，预留约 '+fmt(suggestedSpace*100,1)+'% 空间，用检测发现的问题点争取压价，但不承诺成交。';
+  else strategy='积极策略：首次出价较低（'+fmt(firstOffer,2)+' 万元），用冷门/超里程/需整备等理由压价，但避免谈崩。';
 
   const __g2=cards+
     '<h3 style="margin-top:12px;">📋 议价因素分解</h3>'+tbl+
     '<div class="result-box" style="margin-top:8px;">'+
-    '<p>综合判断：<strong>'+level+'</strong>（约 '+fmt(baseSpace*100,1)+'%）。'+strategy+'</p>'+
-    '<p>合理成交区间 <strong>'+fmt(fairLow,2)+'–'+fmt(fairHigh,2)+' 万元</strong>，目标成交价约 <strong>'+fmt(targetPrice,2)+' 万元</strong>。</p>'+
+    '<p>试算判断：<strong>'+level+'</strong>（约 '+fmt(baseSpace*100,1)+'%）。'+strategy+'</p>'+
+    '<p>议价试算区间 <strong>'+fmt(fairLow,2)+'–'+fmt(fairHigh,2)+' 万元</strong>，试算目标价约 <strong>'+fmt(targetPrice,2)+' 万元</strong>；这是基于卖家报价与固定系数的假设，不代表市场价或成交概率。</p>'+
     budgetHint+
-    '<p style="color:var(--text-muted);font-size:12px;">谈判前建议查询同款近期成交价、准备检测报告、并预留整备与过户预算。</p>'+
+    '<p style="color:var(--text-muted);font-size:12px;">'+(marketRef!==null?('同款参考价 '+fmt(marketRef,2)+' 万元，试算目标价相对参考价 '+(targetPrice<=marketRef?'低':'高')+' '+fmt(Math.abs(targetPrice-marketRef),2)+' 万元；'):'')+'成交后整备约 '+fmt(prep||0,2)+' 万元，需计入总持有成本。谈判前请查询同款近期成交价并准备检测报告。</p>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory({ask:ask,budget:budget,age:age,km:km,bench:bench,cond:cond,heat:heat,style:style,space:baseSpace});
 }

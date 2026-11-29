@@ -137,7 +137,7 @@
     <h2 data-zh="🚗 发动机（运转/渗漏）评分">🚗 Engine (Running / Leakage) Rating</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="二手车发动机综合评分，涵盖启动性能、怠速稳定性、加速响应、渗漏情况、异响等10项关键指标">Comprehensive used-car engine rating across 10 indicators including starting, idle stability, acceleration response, leakage and abnormal noise.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">二手车发动机加权评分模型<br>单项得分 = 选项分值 × 该项权重（选项：正常 100 / 轻微 60 / 较差 30 / 严重 0）<br>分组得分 = 组内 Σ(选项分×权重) ÷ Σ权重（四舍五入）<br>综合评分 = 全部 Σ(选项分×权重) ÷ Σ权重<br>评级：≥85 优秀｜≥65 良好｜≥45 一般｜≥25 较差｜<25 严重<br>问题项统计：评分 ≤2 计入问题；=1 计入严重问题<br>维修成本参考：严重项 5000-30000 元；较差项 1000-5000 元<br>购买建议：≥65 可考虑（就问题项议价）｜≥45 议价 10-20% 后考虑｜<45 建议放弃<br>里程参考：≥20 万公里磨损属正常；15-20 万关注渗漏异响；<8 万但问题多提示保养不当</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">二手车发动机加权评分模型<br>单项得分 = 选项分值 × 该项权重（选项：优秀 100 / 良好 80 / 一般 60 / 较差 30 / 严重 10；未检查不参与）<br>分组得分 = 组内 Σ(选项分×权重) ÷ Σ权重（四舍五入）<br>综合评分 = 已检查项 Σ(选项分×权重) ÷ Σ权重<br>检查覆盖率 = 已检查项数 ÷ 检查项总数；覆盖率不足时只给有限范围参考，不输出购买结论<br>评级：≥85 优秀｜≥65 良好｜≥45 一般｜≥25 较差｜<25 严重<br>问题项统计：评分 ≤2 计入问题；=1 计入严重问题<br>维修成本参考：严重项 5000-30000 元；较差项 1000-5000 元<br>购买建议：≥65 可考虑（就问题项议价）｜≥45 议价 10-20% 后考虑｜<45 建议放弃<br>里程参考：≥20 万公里磨损属正常；15-20 万关注渗漏异响；<8 万但问题多提示保养不当</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：Math.round(totalScore÷totalWeight)">Key formulas: Math.round(totalScore÷totalWeight)</p>
     </div>
 
@@ -245,12 +245,13 @@ var items=[
   ]},
   {group:'声音/排气/仪表',list:[
     {key:'sound',name:'异响',desc:'有无敲缸/气门响/皮带异响等异常声音',weight:3},
-    {key:'smoke',name:'排气烟色',desc:'排气有无蓝烟（烧机油）/黑烟（燃烧不良）/白烟（ coolant）',weight:2},
+    {key:'smoke',name:'排气烟色',desc:'排气有无蓝烟（烧机油）/黑烟（燃烧不良）/白烟（冷却液）',weight:2},
     {key:'temp',name:'水温/油温',desc:'运转后水温是否正常，有无过热',weight:2},
     {key:'cel',name:'故障灯状态',desc:'发动机故障灯是否常亮/间歇亮起',weight:3}
   ]}
 ];
 var opts=[
+  {v:0,label:'未检查（请选择）',color:'var(--text-muted)',score:null},
   {v:5,label:'优秀（无问题）',color:'var(--success)',score:100},
   {v:4,label:'良好（轻微）',color:'var(--success)',score:80},
   {v:3,label:'一般（有磨损）',color:'var(--warning)',score:60},
@@ -283,13 +284,16 @@ if(__dtReq.some(function(k){var e=document.getElementById(k);return !e||String(e
 
   var mileage=+document.getElementById('mileage').value||0;
 
-  var totalWeight=0, totalScore=0, problems=[];
+  var totalWeight=0, totalScore=0, problems=[], checkedCount=0, totalCount=0;
   var groupResults=[];
   items.forEach(function(g){
     var gScore=0, gWeight=0, gProblems=[];
     g.list.forEach(function(it){
+      totalCount++;
       var v=+document.getElementById('ck_'+it.key).value;
-      var opt=opts.find(function(o){return o.v===v;})||opts[0];
+      var opt=opts.find(function(o){return o.v===v;});
+      if(!opt || v===0) return;
+      checkedCount++;
       var itemScore=opt.score*it.weight;
       gScore+=itemScore;
       gWeight+=it.weight;
@@ -300,12 +304,20 @@ if(__dtReq.some(function(k){var e=document.getElementById(k);return !e||String(e
         problems.push({name:it.name,level:opt.label,color:opt.color,v:v,group:g.group});
       }
     });
-    groupResults.push({group:g.group,score:Math.round(gScore/gWeight),problems:gProblems});
+    groupResults.push({group:g.group,score:gWeight>0?Math.round(gScore/gWeight):null,problems:gProblems,checked:gWeight>0});
   });
+  if(checkedCount===0){
+    document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请至少勾选一项实际检查结果；默认「未检查」不参与评分，也不会给出购买结论。</p>';
+    document.getElementById('resRefBar').innerHTML='';
+    return;
+  }
+  var coverage=Math.round(checkedCount/totalCount*100);
+  var complete=checkedCount===totalCount;
   var overallScore=Math.round(totalScore/totalWeight);
 
   var level,color,interp;
-  if(overallScore>=85){level='优秀';color='var(--success)';interp='发动机运转状态优秀，启动顺畅、怠速平稳、无渗漏无异响，可放心购买。';}
+  if(!complete){level='参考（覆盖不足）';color='var(--warning)';interp='仅根据已检查的 '+checkedCount+'/'+totalCount+' 项（覆盖率 '+coverage+'%）给出有限范围的参考，不能据此判断发动机整体状态或得出可放心购买的结论；请补查未检查项或交由专业检测。';}
+  else if(overallScore>=85){level='优秀';color='var(--success)';interp='发动机运转状态优秀，启动顺畅、怠速平稳、无渗漏无异响，可放心购买。';}
   else if(overallScore>=65){level='良好';color='var(--success)';interp='发动机状态良好，存在轻微磨损或少量渗油，属正常老化，不影响使用。';}
   else if(overallScore>=45){level='一般';color='var(--warning)';interp='发动机状态一般，存在明显问题需要维修保养，建议议价后考虑购买。';}
   else if(overallScore>=25){level='较差';color='var(--danger)';interp='发动机状态较差，多个系统存在问题，维修成本较高，建议谨慎考虑。';}
@@ -315,7 +327,7 @@ if(__dtReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   html+='<div class="stat-grid">'+
     '<div class="stat-card"><div class="val" style="font-size:36px;color:'+color+';">'+overallScore+'</div><div class="lbl">发动机综合评分（满分100）</div></div>'+
     '<div class="stat-card"><div class="val" style="font-size:16px;color:'+color+';">'+level+'</div><div class="lbl">发动机评级</div></div>'+
-    '<div class="stat-card"><div class="val">'+problems.length+'</div><div class="lbl">问题项数</div></div>'+
+    '<div class="stat-card"><div class="val">'+coverage+'%</div><div class="lbl">检查覆盖率（'+checkedCount+'/'+totalCount+'）</div></div>'+
     '<div class="stat-card"><div class="val">'+(problems.filter(function(p){return p.v===1;}).length)+'</div><div class="lbl">严重问题数</div></div>'+
     '</div>';
 
@@ -329,12 +341,13 @@ if(__dtReq.some(function(k){var e=document.getElementById(k);return !e||String(e
     }
   });
   if(problems.length===0){
-    html+='<tr><td colspan="2" style="text-align:center;color:var(--success);">所有检查项均正常</td></tr>';
+    html+='<tr><td colspan="2" style="text-align:center;color:var(--success);">'+(complete?'所有检查项均正常':'已检查项未发现问题（未检查项未纳入）')+'</td></tr>';
   }
   html+='</table>';
 
   html+='<h3 style="margin:14px 0 8px;">各系统评分</h3>';
   groupResults.forEach(function(g){
+    if(g.score===null){html+='<div class="bar-row"><span class="bar-lbl">'+g.group+'</span><span style="font-size:12px;color:var(--text-muted);">未检查</span></div>';return;}
     var c=g.score>=75?'var(--success)':g.score>=50?'var(--warning)':'var(--danger)';
     html+='<div class="bar-row"><span class="bar-lbl">'+g.group+'</span><div class="bar-bg"><div class="bar-fill" style="width:'+g.score+'%;background:'+c+';">'+g.score+'分</div></div></div>';
   });
@@ -362,7 +375,8 @@ if(__dtReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   else if(mileage>=15)html+='里程偏高（15-20万公里），重点关注渗漏和异响<br>';
   else if(mileage<8&&problems.length>2)html+='里程较低但问题较多，可能存在保养不当或使用异常<br>';
   html+='<br><strong>购买建议：</strong><br>'+
-    (overallScore>=65?'发动机状况可接受，可考虑购买'+(problems.length>0?'，建议就问题项议价':''):
+    (!complete?'检查覆盖率不足，暂不给出购买结论；请补查全部项目或由第三方检测机构出具报告。':
+    overallScore>=65?'发动机状况可接受，可考虑购买'+(problems.length>0?'，建议就问题项议价':''):
     overallScore>=45?'发动机存在一定问题，建议议价10-20%后考虑购买，预留维修预算':
     '发动机问题严重，维修成本高，建议放弃购买')+
     '</div>';

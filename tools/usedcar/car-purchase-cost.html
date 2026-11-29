@@ -135,7 +135,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算车价落地总花费（含购置税、保险、上牌）。">Compute total buying costs including taxes, insurance, and fees.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-  <div class="formula-eq">购车总费用 = 车价 + 购置税 + 保险 + 上牌费。普通计税按含税发票价 ÷ 1.13 × 税率估算；合资格新能源乘用车按购置日期应用对应减税上限。贷款利息和手续费另计。</div>
+  <div class="formula-eq">购车总费用 = 车价 + 购置税 + 保险 + 上牌费。普通计税按含税发票价 ÷ 1.13 × 税率估算（手动模式使用输入税率）；合资格新能源乘用车按购置日期应用对应减税上限。贷款利息和手续费不在本页计算，需另用贷款计算器。</div>
   
 </div>
 
@@ -189,7 +189,7 @@
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="购置税">Purchase tax</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="购置税 = 车价 ÷ 1.13 × 10%">Tax = price ÷ 1.13 × 10%</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="购置税 = 含税车价 ÷ 1.13 × 税率（普通 10%，手动按输入）">Tax = price ÷ 1.13 × rate (10% standard, manual as entered)</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Vehicle tax</td>
         </tr>
         <tr>
@@ -246,6 +246,9 @@ function calc() {
   const taxRate = parseFloat(document.getElementById('taxRate').value);
   const insurance = parseFloat(document.getElementById('insurance').value);
   const plate = parseFloat(document.getElementById('plate').value);
+  if(!isFinite(price)||price<=0||!isFinite(insurance)||insurance<0||!isFinite(plate)||plate<0){document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">车价须大于 0，保险费与上牌费须为不小于 0 的数值；负数不会生成落地价。</p>';return;}
+  const taxModeNow=document.getElementById('taxMode').value;
+  if(taxModeNow==='manual' && (!isFinite(taxRate)||taxRate<0||taxRate>100)){document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">手动购置税率须在 0–100% 之间。</p>';return;}
 
   // 购置税计税依据为不含增值税价（发票价 ÷ 1.13），与公式框/引据表口径一致（N197）
   const mode = document.getElementById('taxMode').value;
@@ -254,7 +257,10 @@ function calc() {
     mode === 'nev2627' ? fullTax - Math.min(fullTax / 2, 15000) : price / 1.13 * taxRate / 100;
   const total = price + tax + insurance + plate;
 
-  const __g1=`<p>购置税：<strong>${tax.toFixed(2)} 元</strong></p>` +
+  const scheme = mode==='nev2425'?'新能源 2024–2025：免税额上限 3 万元/车':mode==='nev2627'?'新能源 2026–2027：减半且减税额上限 1.5 万元/车':'普通/手动：不含税价 × '+taxRate+'%';
+  const __g1=`<p>购置税方案：${scheme}</p>` +
+    `<p>计税口径：含税发票价 ÷ 1.13 作为不含增值税价${mode==='manual'?'，再乘手动税率':'，普通税率按 10%'}。</p>` +
+    `<p>购置税：<strong>${tax.toFixed(2)} 元</strong></p>` +
     `<p>保险费：<strong>${insurance.toFixed(2)} 元</strong></p>` +
     `<p>上牌费：<strong>${plate.toFixed(2)} 元</strong></p>` +
     `<p>落地总价：<strong style="color:var(--primary)">${total.toFixed(2)} 元</strong></p>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));

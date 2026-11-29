@@ -157,14 +157,15 @@
     <h2 data-zh="🚙 保养记录（完整度）加分">Vehicle Maintenance Record Score</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="录入保养记录，自动评估完整度与对二手车残值的影响">Recorder Maintenance</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">保养记录完整度评分与残值影响<br>完整度评分 = 已覆盖保养项 ÷ 应保养项目总数 × 100<br>等级：>90 excellent｜≥70 good｜≥50 pass｜其他 fail<br>残值影响系数：>90 分 +12.5%｜≥70 +7.5%｜≥50 +2.5%｜其他 −5%<br>价值影响 = 车辆估值 × 残值系数（四舍五入到元）<br>估算交易价 = 车辆估值 + 价值影响<br>评分环可视化：周长 = 2πr（r=55）；dashoffset = 周长 × (1 − 得分/100)<br>统计：应保养项目数、已记录、缺失、总记录条数<br>花费统计：总花费、4S 店记录数、汽修厂记录数<br>记录列表按里程降序排列<br>缺失项目补充后可提升完整度评分与残值</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">保养记录完整度评分与残值影响<br>完整度评分 = 已覆盖保养周期 ÷ 应保养周期总数 × 100（按各项目里程间隔展开，检测历史缺口）<br>等级：>90 excellent｜≥70 good｜≥50 pass｜其他 fail<br>残值影响为情景试算：用户设定情景残值系数（−30%~+30%），按完整度加权，未经市场校准<br>价值影响 = 车辆估值 × 情景系数 × 完整度得分/100（四舍五入到元）<br>估算交易价 = 车辆估值 + 价值影响<br>评分环可视化：周长 = 2πr（r=55）；dashoffset = 周长 × (1 − 得分/100)<br>统计：应保养项目数、已记录、缺失、总记录条数<br>花费统计：总花费、4S 店记录数、汽修厂记录数<br>记录列表按里程降序排列<br>缺失项目补充后可提升完整度评分与残值</div>
       <div class="formula-desc tb-bi"><span class="t-zh">录入车辆保养明细（项目、里程、费用、4S店或汽修厂），按当前里程计算保养完整度评分，并估算对二手车残值的增值影响，支持导出评估报告</span><span class="t-en">Score maintenance record completeness and service history quality</span></div>
     </div>
     <div class="input-row">
       <div style="flex:2;"><div data-tb="preset" data-tb-presets='[{"label": "机油保养记录", "labelEn": "Oil change record", "values": {"rDate": "2024-01-15", "rKm": 85000, "rCost": 500}}]'></div>
 <label for="vName">车辆名称</label><input type="text" id="vName" placeholder="如：2018款卡罗拉" value="我的车辆"></div>
-      <div style="flex:1;"><label for="curKm">当前里程 (km)</label><input type="number" id="curKm" value="80000" min="0" placeholder="如 80000"></div>
-      <div style="flex:1;"><label for="carValue">车辆估值 (元)</label><input type="number" id="carValue" value="80000" min="0" placeholder="如 80000"></div>
+      <div style="flex:1;"><label for="curKm">当前里程 (km)</label><input type="number" id="curKm" value="80000" min="0" placeholder="如 80000" oninput="render()"></div>
+      <div style="flex:1;"><label for="carValue">车辆估值 (元)</label><input type="number" id="carValue" value="80000" min="0" placeholder="如 80000" oninput="render()"></div>
+      <div style="flex:1;"><label for="valueAdjPct">情景残值系数（%，可调）</label><input type="number" id="valueAdjPct" value="5" min="-30" max="30" step="1" placeholder="如 5" oninput="render()"></div>
     </div>
   </div>
 
@@ -210,19 +211,22 @@
   <div class="card">
     <h2>📖 评分说明</h2>
     <table>
-      <thead><tr><th scope="col">完整度</th><th scope="col">评级</th><th scope="col">对残值影响</th></tr></thead>
+      <thead><tr><th scope="col">完整度</th><th scope="col">评级</th><th scope="col">含义</th></tr></thead>
       <tbody>
-        <tr><td>&gt; 90%</td><td><span class="grade-tag grade-excellent">优秀</span></td><td>增值约 10-15%</td></tr>
-        <tr><td>70% - 90%</td><td><span class="grade-tag grade-good">良好</span></td><td>增值约 5-10%</td></tr>
-        <tr><td>50% - 70%</td><td><span class="grade-tag grade-pass">一般</span></td><td>增值约 0-5%</td></tr>
-        <tr><td>&lt; 50%</td><td><span class="grade-tag grade-fail">差</span></td><td>可能贬值</td></tr>
+        <tr><td>&gt; 90%</td><td><span class="grade-tag grade-excellent">优秀</span></td><td>历史保养周期基本齐全</td></tr>
+        <tr><td>70% - 90%</td><td><span class="grade-tag grade-good">良好</span></td><td>有少量周期缺口</td></tr>
+        <tr><td>50% - 70%</td><td><span class="grade-tag grade-pass">一般</span></td><td>历史记录缺口明显</td></tr>
+        <tr><td>&lt; 50%</td><td><span class="grade-tag grade-fail">较差</span></td><td>多数周期无记录</td></tr>
       </tbody>
     </table>
     <div class="tip-box tip-info" style="margin-top:12px;">
-      <strong>评分依据：</strong>按当前里程应完成的保养项目（机油、滤芯、火花塞、刹车油、变速箱油、防冻液、正时皮带等）的实际记录覆盖率计算。4S店记录权重略高于汽修厂记录。
+      <strong>评分依据：</strong>按各保养项目的里程间隔展开历史应保养周期，统计有记录覆盖的周期比例（机油每 5000km、滤芯每 10000km 等）。只看记录条数或最近一次保养无法反映中间缺口；4S 店与汽修厂记录在评分中同等计分，店型仅作展示。
+    </div>
+    <div class="tip-box tip-info" style="margin-top:8px;">
+      <strong>残值影响：</strong>页面不预设「保养好就增值 X%」的固定比例，而由你填写情景系数（−30%~+30%），再按完整度加权，仅用于情景试算，未经市场样本校准，不等于实际成交溢价。
     </div>
     <div class="tip-box tip-warn" style="margin-top:8px;">
-      💡 完整的保养记录是二手车溢价的重要加分项。全 4S 店记录 + 按时保养的车辆，通常比无记录车辆保值 5-15%。
+      💡 当前里程未到首个保养周期（如低于 5000km）时，完整度显示「不适用」，不强行给 100 分，也不折算残值。
     </div>
   </div>
 
@@ -311,7 +315,7 @@ const EXPECTED=[
   {km:80000,items:['机油+机滤','蓄电池']}
 ];
 
-let profile={name:'我的车辆',curKm:80000,carValue:80000};
+let profile={name:'我的车辆',curKm:80000,carValue:80000,valueAdjPct:5};
 let records=[];
 
 function EN(){ try{ return (typeof TBKit!=='undefined' && TBKit.util.isEn()); }catch(e){ return false; } }
@@ -319,18 +323,31 @@ function T(zh,en){ return EN()?en:zh; }
 function load(){
   try{
     const d=JSON.parse(localStorage.getItem(KEY)||'{}');
-    if(d.profile)profile=d.profile;
+    if(d.profile)profile=Object.assign({valueAdjPct:5},d.profile);
     if(d.records)records=d.records;
   }catch(e){}
 }
 function save(){localStorage.setItem(KEY,JSON.stringify({profile,records}));}
+function fmtPct(v){return (v>0?'+':'')+v+'%';}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function localDate(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 
+function readProfile(){
+  var name=document.getElementById('vName').value.trim()||T('我的车辆','My Vehicle');
+  var kmRaw=document.getElementById('curKm').value.trim();
+  var valRaw=document.getElementById('carValue').value.trim();
+  var adjRaw=document.getElementById('valueAdjPct').value.trim();
+  var km=Number(kmRaw), val=Number(valRaw), adj=adjRaw===''?0:Number(adjRaw);
+  if(kmRaw===''||!isFinite(km)||km<0) return {error:T('当前里程必须填写且为不小于 0 的数值（0 合法）。','Current mileage must be filled and ≥0 (0 is valid).')};
+  if(valRaw===''||!isFinite(val)||val<0) return {error:T('车辆估值必须填写且为不小于 0 的数值（0 合法）。','Vehicle value must be filled and ≥0 (0 is valid).')};
+  if(!isFinite(adj)||adj<-30||adj>30) return {error:T('情景残值系数须在 −30% 至 +30% 之间。','Scenario value factor must be between −30% and +30%.')};
+  return {name:name,curKm:km,carValue:val,valueAdjPct:adj};
+}
 function syncProfile(){
-  profile.name=document.getElementById('vName').value.trim()||T('我的车辆','My Vehicle');
-  profile.curKm=Math.max(0,+document.getElementById('curKm').value||0);
-  profile.carValue=Math.max(0,+document.getElementById('carValue').value||0);
-  save();
+  var p=readProfile();
+  if(p.error) return p;
+  profile.name=p.name;profile.curKm=p.curKm;profile.carValue=p.carValue;profile.valueAdjPct=p.valueAdjPct;
+  save();return p;
 }
 
 // 各保养项目的实际周期（km）：由 EXPECTED 里程阶梯展开，机油每 5000、滤芯每 10000 等
@@ -339,7 +356,7 @@ const ITEM_INTERVAL={
   '变速箱油':30000,'刹车片':40000,'防冻液':40000,'正时皮带':60000,'轮胎':60000,'蓄电池':80000
 };
 
-// 截至当前里程，每个项目最近一次应保养的里程与状态（covered 本周期内已做 / overdue 逾期 / missing 无记录）
+// 当前周期状态：每个项目最近一次记录与当前应保养里程的关系（covered 本周期内已做 / overdue 逾期 / missing 无记录）
 function expectedItems(curKm){
   const out=[];
   const last={};
@@ -351,42 +368,59 @@ function expectedItems(curKm){
     if(dueKm<=0)return;
     const rec=last[item];
     const status=!rec?'missing':(rec.km>=dueKm?'covered':'overdue');
-    const weight=rec?(rec.shop==='4s'?1.0:0.85):0;
-    out.push({item,dueKm,status,lastKm:rec?rec.km:null,shop:rec?rec.shop:null,weight});
+    out.push({item,dueKm,status,lastKm:rec?rec.km:null,shop:rec?rec.shop:null});
   }));
   return out;
 }
 
-// 计算完整度：只把「本周期内已保养」算覆盖，逾期与从未保养分别列出
+// 完整度 = 历史应保养周期中被记录覆盖的比例。每个项目按自身间隔展开所有到期节点，检测历史缺口。
 function calcCompleteness(){
   const curKm=profile.curKm;
   const expected=expectedItems(curKm);
-  if(!expected.length){const hasRec=records.length>0;return {score:hasRec?100:0,grade:hasRec?'excellent':'fail',gradeText:hasRec?'优秀':'暂无保养记录',covered:[],overdue:[],missing:[],expectedCount:0};}
+  const items=[];EXPECTED.forEach(e=>e.items.forEach(i=>{if(items.indexOf(i)<0)items.push(i);}));
+  let totalPeriods=0,coveredPeriods=0;
+  items.forEach(item=>{
+    const interval=ITEM_INTERVAL[item];if(!interval)return;
+    const n=Math.floor(curKm/interval);if(n<=0)return;
+    totalPeriods+=n;
+    const recs=records.filter(r=>r.item===item&&r.km<=curKm);
+    for(let k=1;k<=n;k++){
+      const lo=(k-1)*interval,hi=k*interval;
+      if(recs.some(r=>r.km>=(k===1?lo:lo+1e-9)&&r.km<=hi))coveredPeriods++;
+    }
+  });
   const covered=[],overdue=[],missing=[];
   expected.forEach(x=>{
     if(x.status==='covered')covered.push(x);
     else if(x.status==='overdue')overdue.push(x);
     else missing.push(x.item);
   });
-  let totalWeight=0;
-  expected.forEach(x=>{totalWeight+=x.status==='covered'?x.weight:(x.status==='overdue'?x.weight*0.5:0);});
-  const score=expected.length>0?Math.round(totalWeight/expected.length*100):100;
+  if(!totalPeriods)return {applicable:false,score:0,grade:'fail',gradeText:'不适用（未到首个保养周期）',covered,overdue,missing,totalPeriods:0,coveredPeriods:0,expectedCount:expected.length};
+  const score=Math.round(coveredPeriods/totalPeriods*100);
   let grade,gradeText;
   if(score>90){grade='excellent';gradeText='优秀';}
   else if(score>=70){grade='good';gradeText='良好';}
   else if(score>=50){grade='pass';gradeText='一般';}
-  else{grade='fail';gradeText='差';}
-  return {score,grade,gradeText,covered,overdue,missing,expectedCount:expected.length};
+  else{grade='fail';gradeText='较差';}
+  return {applicable:true,score,grade,gradeText,covered,overdue,missing,totalPeriods,coveredPeriods,expectedCount:expected.length};
 }
 
 function addRecord(){
-  syncProfile();
-  const date=document.getElementById('rDate').value||new Date().toISOString().slice(0,10);
-  const km=+document.getElementById('rKm').value||0;
+  var sp=syncProfile();
+  if(sp.error){document.getElementById('scoreArea').innerHTML='<p style="color:var(--danger)">⚠ '+ToolBox.escHtml(sp.error)+'</p>';return;}
+  const dateRaw=document.getElementById('rDate').value.trim();
+  const date=dateRaw||localDate();
+  const kmRaw=document.getElementById('rKm').value.trim();
+  const km=Number(kmRaw);
   const item=document.getElementById('rItem').value;
-  const cost=+document.getElementById('rCost').value||0;
+  const costRaw=document.getElementById('rCost').value.trim();
+  const cost=costRaw===''?null:Number(costRaw);
   const shop=document.getElementById('rShop').value;
-  if(km<=0){ToolBox.showToast(i18nText() ,'error');return;}
+  if(kmRaw===''||!isFinite(km)||km<0){ToolBox.showToast(T('里程必须填写且不小于 0','Mileage must be filled and ≥0'),'error');return;}
+  if(km>profile.curKm){ToolBox.showToast(T('保养记录里程不能大于当前里程 '+profile.curKm+' km','Record mileage cannot exceed current mileage '+profile.curKm+' km'),'error');return;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date+'T23:59:59')>new Date()){ToolBox.showToast(T('保养日期不能晚于今天','Service date cannot be in the future'),'error');return;}
+  if(costRaw!==''&&(!isFinite(cost)||cost<0)){ToolBox.showToast(T('费用留空表示未知；填写时必须不小于 0','Leave cost blank if unknown; if entered it must be ≥0'),'error');return;}
+  document.getElementById('rDate').value=date;
   records.push({id:uid(),date,km,item,cost,shop});
   // 按里程排序
   records.sort((a,b)=>a.km-b.km);
@@ -409,19 +443,16 @@ function clearAll(){
 }
 
 function render(){
-  syncProfile();
+  const sp=syncProfile();
+  if(sp.error){const el=document.getElementById('scoreArea');if(el)el.innerHTML='<div class="card"><p style="color:var(--danger)">⚠ '+ToolBox.escHtml(sp.error)+'</p></div>';return;}
   const c=calcCompleteness();
-  // 残值影响
-  let valuePct;
-  if(c.score>90)valuePct=0.125;
-  else if(c.score>=70)valuePct=0.075;
-  else if(c.score>=50)valuePct=0.025;
-  else valuePct=-0.05;
+  // 残值影响仅为用户设定情景，非市场校准结论
+  const valuePct=c.applicable?(profile.valueAdjPct||0)/100*(c.score/100):0;
   const valueImpact=Math.round(profile.carValue*valuePct);
   const newValue=profile.carValue+valueImpact;
-  const ringColor=c.grade==='excellent'?'var(--success)':c.grade==='good'?'var(--info)':c.grade==='pass'?'var(--warning)':'var(--danger)';
+  const ringColor=!c.applicable?'var(--text-muted)':c.grade==='excellent'?'var(--success)':c.grade==='good'?'var(--info)':c.grade==='pass'?'var(--warning)':'var(--danger)';
   const circumference=2*Math.PI*55;
-  const dashOffset=circumference*(1-c.score/100);
+  const dashOffset=circumference*(1-(c.applicable?c.score:0)/100);
 
   let scoreHtml=`<div class="card"><h2>📊 ${ToolBox.escHtml(profile.name)} ${T('保养完整度评估','Maintenance Completeness Assessment')}</h2>`;
   scoreHtml+=`<div class="score-ring">
@@ -430,19 +461,19 @@ function render(){
       <circle class="score-fg" cx="65" cy="65" r="55" style="stroke-dasharray:${circumference};stroke-dashoffset:${dashOffset};stroke:${ringColor};"></circle>
     </svg>
     <div class="score-text">
-      <div style="font-size:32px;font-weight:700;color:${ringColor};">${c.score}</div>
+      <div style="font-size:32px;font-weight:700;color:${ringColor};">${c.applicable?c.score:"—"}</div>
       <div style="font-size:12px;color:var(--text-muted);">${T('完整度分','Completeness score')}</div>
     </div>
   </div>`;
-  scoreHtml+=`<div style="text-align:center;margin:12px 0;"><span class="grade-tag grade-${c.grade}" style="font-size:14px;">${EN()?({excellent:'Excellent',good:'Good',pass:'Fair',fail:'Poor'}[c.grade]||c.gradeText):c.gradeText}</span></div>`;
+  scoreHtml+=`<div style="text-align:center;margin:12px 0;"><span class="grade-tag grade-${c.grade}" style="font-size:14px;">${c.applicable?(EN()?({excellent:'Excellent',good:'Good',pass:'Fair',fail:'Poor'}[c.grade]||c.gradeText):c.gradeText):T('不适用（未到首个保养周期）','Not applicable (before first interval)')}</span></div>`;
   scoreHtml+=`<div class="stat-grid">
-    <div class="stat-card"><div class="val">${ToolBox.formatNumber(c.expectedCount)}</div><div class="lbl">${T('应保养项目数','Expected items')}</div></div>
-    <div class="stat-card"><div class="val" style="color:var(--success)">${c.covered.length}</div><div class="lbl">${T('已记录项目','Recorded')}</div></div>
+    <div class="stat-card"><div class="val">${ToolBox.formatNumber(c.totalPeriods)}</div><div class="lbl">${T('应保养周期数','Expected periods')}</div></div>
+    <div class="stat-card"><div class="val" style="color:var(--success)">${c.coveredPeriods}</div><div class="lbl">${T('已覆盖周期','Covered periods')}</div></div>
     <div class="stat-card"><div class="val" style="color:var(--danger)">${c.missing.length}</div><div class="lbl">${T('缺失项目','Missing')}</div></div>
     <div class="stat-card"><div class="val">${ToolBox.formatNumber(records.length)}</div><div class="lbl">${T('总记录条数','Total records')}</div></div>
   </div>`;
-  scoreHtml+=`<div class="tip-box tip-${c.grade==='excellent'?'success':c.grade==='good'?'info':c.grade==='pass'?'warn':'error'}">
-    <strong>${T('保值影响估算：','Value retention estimate:')}</strong>${T('当前估值','Current valuation')} ¥${ToolBox.formatNumber(profile.carValue)}，${T('按保养完整度','maintenance completeness')} ${c.score}%（${EN()?({excellent:'Excellent',good:'Good',pass:'Fair',fail:'Poor'}[c.grade]||c.gradeText):c.gradeText}），${valueImpact>=0?T('预计可增值','estimated appreciation'):T('预计可能贬值','estimated depreciation')} <strong style="color:${valueImpact>=0?'var(--success)':'var(--danger)'};">¥${ToolBox.formatNumber(Math.abs(valueImpact))}</strong>，${T('估算交易价','estimated transaction price')} <strong>¥${ToolBox.formatNumber(newValue)}</strong>。
+  scoreHtml+=`<div class="tip-box tip-${!c.applicable?'warn':c.grade==='excellent'?'success':c.grade==='good'?'info':c.grade==='pass'?'warn':'error'}">
+    <strong>${T('情景残值试算（非市场结论）：','Value scenario (not a market conclusion):')}</strong>${T('当前估值','Current valuation')} ¥${ToolBox.formatNumber(profile.carValue)}，${T('用户设定情景系数','user-set scenario factor')} ${fmtPct(profile.valueAdjPct||0)}，${T('按完整度加权','weighted by completeness')} ${c.applicable?c.score+'%':T('不适用','not applicable')}。${c.applicable?(valueImpact>=0?T('情景增值','scenario uplift'):T('情景减值','scenario reduction'))+' <strong style="color:'+(valueImpact>=0?'var(--success)':'var(--danger)')+'">¥'+ToolBox.formatNumber(Math.abs(valueImpact))+'</strong>，'+T('情景参考价','scenario reference price')+' <strong>¥'+ToolBox.formatNumber(newValue)+'</strong>。':T('未到首个保养周期，不做残值折算。','Before the first interval, no value adjustment is applied.')}
   </div>`;
   if(c.overdue.length){
     scoreHtml+=`<div class="tip-box tip-warn" style="margin-top:8px;">
@@ -462,7 +493,7 @@ function render(){
   if(!records.length){
     listHtml+='<div class="empty-state">'+T('暂无保养记录，请在上方添加','No maintenance records yet. Please add above.')+'</div>';
   }else{
-    const totalCost=records.reduce((s,r)=>s+(r.cost||0),0);
+    const totalCost=records.reduce((s,r)=>s+(r.cost==null?0:r.cost),0);
     const cnt4s=records.filter(r=>r.shop==='4s').length;
     const cntIndie=records.length-cnt4s;
     listHtml+=`<div class="stat-grid">
@@ -474,7 +505,7 @@ function render(){
     listHtml+=sorted.map(r=>`<div class="rec-list-item">
       <div class="ri-main">
         <div class="ri-item">🔧 ${ToolBox.escHtml(r.item)} <span class="shop-tag ${r.shop==='4s'?'shop-4s':'shop-indie'}">${r.shop==='4s'?T('4S店','4S'):T('汽修厂','Independent')}</span></div>
-        <div class="ri-meta">📅 ${r.date} · 🛣️ ${ToolBox.formatNumber(r.km)}km${r.cost?' · 💰 ¥'+ToolBox.formatNumber(r.cost):''}</div>
+        <div class="ri-meta">📅 ${r.date} · 🛣️ ${ToolBox.formatNumber(r.km)}km${r.cost!=null?' · 💰 ¥'+ToolBox.formatNumber(r.cost):' · 💰 '+T('费用未记录','cost unknown')}</div>
       </div>
       <button class="btn danger" style="font-size:11px;padding:5px 10px;" onclick="delRecord('${r.id}')">${T('删除','Delete')}</button>
     </div>`).join('');
@@ -484,27 +515,24 @@ function render(){
 }
 
 function exportReport(){
-  syncProfile();
+  const sp=syncProfile();
+  if(sp.error){ToolBox.showToast(sp.error,'error');return;}
   const c=calcCompleteness();
-  let valuePct;
-  if(c.score>90)valuePct=0.125;
-  else if(c.score>=70)valuePct=0.075;
-  else if(c.score>=50)valuePct=0.025;
-  else valuePct=-0.05;
+  const valuePct=c.applicable?(profile.valueAdjPct||0)/100*(c.score/100):0;
   const valueImpact=Math.round(profile.carValue*valuePct);
   let txt=T('车辆保养记录完整度报告','Vehicle Maintenance Completeness Report')+'\n';
   txt+=`${T('车辆','Vehicle')}：${profile.name}\n${T('当前里程','Current mileage')}：${ToolBox.formatNumber(profile.curKm)}km\n${T('车辆估值','Vehicle valuation')}：¥${ToolBox.formatNumber(profile.carValue)}\n${T('生成时间','Generated')}：${new Date().toLocaleString()}\n\n`;
   txt+=`=== ${T('完整度评估','Completeness Assessment')} ===\n`;
-  txt+=`${T('完整度评分','Completeness score')}：${c.score} ${T('分','pts')}（${EN()?({excellent:'Excellent',good:'Good',pass:'Fair',fail:'Poor'}[c.grade]||c.gradeText):c.gradeText}）\n`;
-  txt+=`${T('应保养项目','Expected items')}：${c.expectedCount} ${T('项','items')}\n${T('已记录项目','Recorded')}：${c.covered.length} ${T('项','items')}\n${T('缺失项目','Missing')}：${c.missing.length} ${T('项','items')}\n`;
+  txt+=`${T('完整度评分','Completeness score')}：${c.applicable?c.score:T('不适用','not applicable')} ${c.applicable?T('分','pts'):''}（${c.applicable?(EN()?({excellent:'Excellent',good:'Good',pass:'Fair',fail:'Poor'}[c.grade]||c.gradeText):c.gradeText):T('未到首个保养周期','before first interval')}）\n`;
+  txt+=`${T('应保养周期','Expected periods')}：${c.totalPeriods} ${T('个','periods')}\n${T('已覆盖周期','Covered periods')}：${c.coveredPeriods} ${T('个','periods')}\n${T('缺失项目','Missing')}：${c.missing.length} ${T('项','items')}\n`;
   if(c.overdue.length)txt+=`${T('逾期明细','Overdue details')}：${c.overdue.map(x=>x.item+'（应于 '+x.dueKm+'km 前完成，最近 '+x.lastKm+'km）').join('、')}\n`;
   if(c.missing.length)txt+=`${T('缺失明细','Missing details')}：${c.missing.join('、')}\n`;
-  txt+=`\n${T('保值影响','Value impact')}：${valueImpact>=0?T('增值','appreciation'):T('贬值','depreciation')} ¥${ToolBox.formatNumber(Math.abs(valueImpact))}（${((valuePct*100).toFixed(1))}%）\n`;
-  txt+=`${T('估算交易价','Estimated transaction price')}：¥${ToolBox.formatNumber(profile.carValue+valueImpact)}\n\n`;
+  txt+=`\n${T('情景残值试算（非市场结论）','Value scenario (not a market conclusion)')}：${T('系数','factor')} ${fmtPct(profile.valueAdjPct||0)}，${valueImpact>=0?T('增值','appreciation'):T('贬值','depreciation')} ¥${ToolBox.formatNumber(Math.abs(valueImpact))}（${((valuePct*100).toFixed(1))}%）\n`;
+  txt+=`${T('情景参考价','Scenario reference price')}：¥${ToolBox.formatNumber(profile.carValue+valueImpact)}\n\n`;
   txt+=`=== ${T('保养记录明细','Maintenance Record Details')}（${T('共','total')} ${records.length} ${T('条','records')}）===\n`;
   if(records.length){
     [...records].sort((a,b)=>a.km-b.km).forEach(r=>{
-      txt+=`${r.date} | ${ToolBox.formatNumber(r.km)}km | ${r.item} | ${r.shop==='4s'?T('4S店','4S'):T('汽修厂','Independent')} | ¥${ToolBox.formatNumber(r.cost||0)}\n`;
+      txt+=`${r.date} | ${ToolBox.formatNumber(r.km)}km | ${r.item} | ${r.shop==='4s'?T('4S店','4S'):T('汽修厂','Independent')} | ${r.cost==null?T('未记录','unknown'):'¥'+ToolBox.formatNumber(r.cost)}\n`;
     });
   }else{
     txt+='（'+T('暂无记录','No records')+'）\n';
@@ -514,7 +542,7 @@ function exportReport(){
 }
 
 // 输入同步（脚本在 body 末尾，元素已存在，直接绑定）
-['vName','curKm','carValue'].forEach(id=>{
+['vName','curKm','carValue','valueAdjPct'].forEach(id=>{
   const el=document.getElementById(id);
   if(el)el.addEventListener('change',()=>{syncProfile();render();});
 });
@@ -524,7 +552,8 @@ load();
 document.getElementById('vName').value=profile.name||T('我的车辆','My Vehicle');
 document.getElementById('curKm').value=profile.curKm||0;
 document.getElementById('carValue').value=profile.carValue||0;
-document.getElementById('rDate').value=new Date().toISOString().slice(0,10);
+document.getElementById('valueAdjPct').value=profile.valueAdjPct==null?5:profile.valueAdjPct;
+document.getElementById('rDate').value=localDate();
 render();
 </script>
 

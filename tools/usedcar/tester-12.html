@@ -137,7 +137,7 @@
     <h2 data-zh="📝 电器（功能/故障）测试">📝 Electrical (Function / Fault) Test</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="二手车电气系统逐项测试清单，涵盖灯光、雨刮、车窗、空调、音响、充电系统等14项电器功能，生成故障诊断报告">Used-car electrical checklist covering 14 functions including lights, wipers, windows, air conditioning, audio and charging, generating a fault diagnosis report.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">二手车电器系统检测评分<br>单项得分 = 选项分值 × 项目权重<br>分组得分 = Σ(项分) ÷ Σ(权重)（四舍五入）<br>综合评分 = Σ全部项分 ÷ Σ全部权重<br>选项：正常 3 分｜间歇故障 1 分｜完全故障 0 分（分别计数）<br>蓄电池电压：≥12.4V 正常｜≥12.0V 偏低（建议充电）｜<12.0V 过低（需更换）<br>充电电压：13.8–14.4V 正常｜>14.4V 过充（调节器异常）｜12.5–13.8V 充电不足｜<12.5V 不充电<br>评级：≥90 且零完全故障 优秀｜≥70 良好｜≥50 一般｜<50 较差</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">二手车电器系统检测评分<br>单项得分 = 选项分值 × 项目权重<br>分组得分 = Σ(项分) ÷ Σ(权重)（四舍五入）<br>综合评分 = 已检查 Σ项分 ÷ Σ权重；覆盖率 = 已检查项数 ÷ 项目总数<br>覆盖率不足只给有限范围参考，不输出「电气系统全部正常」；电压异常时综合结论强制标为需复测<br>选项：正常 100 / 间歇 50 / 完全故障 0（按权重计）；未检查不参与<br>蓄电池电压：≥12.4V 正常｜≥12.0V 偏低（建议充电后复测）｜<12.0V 过低（可能亏电，建议静置复测）<br>充电电压：13.8–14.4V 正常｜>14.4V 偏高（复测/检修）｜12.5–13.8V 偏低（复测充电系统）｜<12.5V 过低（复测发电机/线路）<br>评级：≥90 且零完全故障 优秀｜≥70 良好｜≥50 一般｜<50 较差</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：Math.round(totalScore÷totalWeight)">Key formulas: Math.round(totalScore÷totalWeight)</p>
     </div>
 
@@ -252,6 +252,7 @@ var items=[
   ]}
 ];
 var opts=[
+  {v:-1,label:'未检查（请选择）',color:'var(--text-muted)',score:null},
   {v:0,label:'正常',color:'var(--success)',score:100},
   {v:1,label:'间歇故障（时好时坏）',color:'var(--warning)',score:50},
   {v:2,label:'完全故障（不工作）',color:'var(--danger)',score:0}
@@ -280,16 +281,20 @@ function calc(){
 var __dtReq=['batteryV','chargingV'];
 if(__dtReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写蓄电池与充电电压</p>';return;}
 
-  var batteryV=+document.getElementById('batteryV').value||0;
-  var chargingV=+document.getElementById('chargingV').value||0;
+  var batteryV=Number(document.getElementById('batteryV').value);
+  var chargingV=Number(document.getElementById('chargingV').value);
+  if(!isFinite(batteryV)||batteryV<0||!isFinite(chargingV)||chargingV<0){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 电池电压与充电电压必须为不小于 0 的有限数值。</p>';return;}
 
-  var totalWeight=0, totalScore=0, faults=[], intermittent=[];
+  var totalWeight=0, totalScore=0, faults=[], intermittent=[], checkedCount=0, totalCount=0;
   var groupResults=[];
   items.forEach(function(g){
     var gScore=0, gWeight=0, gFaults=0, gIntermit=0;
     g.list.forEach(function(it){
+      totalCount++;
       var v=+document.getElementById('ck_'+it.key).value;
       var opt=opts.find(function(o){return o.v===v;});
+      if(!opt || v<0) return;
+      checkedCount++;
       var itemScore=opt.score*it.weight;
       gScore+=itemScore;
       gWeight+=it.weight;
@@ -298,23 +303,29 @@ if(__dtReq.some(function(k){var e=document.getElementById(k);return !e||String(e
       if(v===2){gFaults++;faults.push({name:it.name,level:opt.label,color:opt.color,group:g.group});}
       if(v===1){gIntermit++;intermittent.push({name:it.name,level:opt.label,color:opt.color,group:g.group});}
     });
-    groupResults.push({group:g.group,score:Math.round(gScore/gWeight),faults:gFaults,intermit:gIntermit});
+    groupResults.push({group:g.group,score:gWeight>0?Math.round(gScore/gWeight):null,faults:gFaults,intermit:gIntermit});
   });
+  if(checkedCount===0){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请至少选择一项实际检查结果；默认「未检查」不参与评分，也不会给出电气系统正常结论。</p>';return;}
+  var coverage=Math.round(checkedCount/totalCount*100);
+  var complete=checkedCount===totalCount;
   var overallScore=Math.round(totalScore/totalWeight);
 
   var batStatus, batColor;
   if(batteryV>=12.4){batStatus='正常';batColor='var(--success)';}
   else if(batteryV>=12.0){batStatus='偏低（建议充电）';batColor='var(--warning)';}
-  else{batStatus='过低（需更换）';batColor='var(--danger)';}
+  else{batStatus='过低（可能亏电，建议静置复测）';batColor='var(--danger)';}
 
   var chargeStatus, chargeColor;
   if(chargingV>=13.8&&chargingV<=14.4){chargeStatus='正常';chargeColor='var(--success)';}
-  else if(chargingV>14.4){chargeStatus='过充（调节器异常）';chargeColor='var(--danger)';}
-  else if(chargingV>=12.5){chargeStatus='充电不足（发电机/调节器）';chargeColor='var(--warning)';}
-  else{chargeStatus='不充电（发电机故障）';chargeColor='var(--danger)';}
+  else if(chargingV>14.4){chargeStatus='偏高（建议复测，必要时检修调节器）';chargeColor='var(--danger)';}
+  else if(chargingV>=12.5){chargeStatus='偏低（建议复测充电系统）';chargeColor='var(--warning)';}
+  else{chargeStatus='过低（建议复测发电机/线路）';chargeColor='var(--danger)';}
 
+  var voltageBad=(batteryV<12.0||chargingV<12.5||chargingV>14.4);
   var level,color,interp;
-  if(overallScore>=90&&faults.length===0){level='优秀';color='var(--success)';interp='电气系统全部正常工作，无故障。蓄电池和充电系统状态良好。';}
+  if(!complete){level='参考（覆盖不足）';color='var(--warning)';interp='仅根据已检查的 '+checkedCount+'/'+totalCount+' 项（覆盖率 '+coverage+'%）给出有限范围参考，不能据此得出全车电气系统正常或可放心购买的结论。';}
+  else if(voltageBad){level='需复测（电压异常）';color='var(--danger)';interp='功能检查评分为 '+overallScore+'，但蓄电池或充电电压超出参考范围；单次测量受温度、静置时间、负载影响，不能直接断定电瓶或发电机故障，建议按熄火静置与启动后工况复测，必要时专业检修。';}
+  else if(overallScore>=90&&faults.length===0){level='优秀';color='var(--success)';interp='已检查功能均正常，电压也在参考范围内；仍需注意未覆盖的车型差异与隐蔽线路问题。';}
   else if(overallScore>=70){level='良好';color='var(--success)';interp='电气系统基本正常，个别间歇性故障不影响主要功能。';}
   else if(overallScore>=50){level='一般';color='var(--warning)';interp='电气系统存在一定问题，部分功能故障或间歇异常，需要维修。';}
   else{level='较差';color='var(--danger)';interp='电气系统问题较多，多个功能完全故障，维修成本较高。';}
@@ -323,7 +334,7 @@ if(__dtReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   html+='<div class="stat-grid">'+
     '<div class="stat-card"><div class="val" style="font-size:36px;color:'+color+';">'+overallScore+'</div><div class="lbl">电器综合评分（满分100）</div></div>'+
     '<div class="stat-card"><div class="val" style="font-size:16px;color:'+color+';">'+level+'</div><div class="lbl">电器评级</div></div>'+
-    '<div class="stat-card"><div class="val" style="color:var(--danger);">'+faults.length+'</div><div class="lbl">完全故障数</div></div>'+
+    '<div class="stat-card"><div class="val">'+coverage+'%</div><div class="lbl">检查覆盖率（'+checkedCount+'/'+totalCount+'）</div></div>'+
     '<div class="stat-card"><div class="val" style="color:var(--warning);">'+intermittent.length+'</div><div class="lbl">间歇故障数</div></div>'+
     '</div>';
 
@@ -334,6 +345,7 @@ if(__dtReq.some(function(k){var e=document.getElementById(k);return !e||String(e
 
   html+='<table style="margin-top:8px;"><tr><th>测试区域</th><th>评分</th><th>故障</th><th>间歇</th></tr>';
   groupResults.forEach(function(g){
+    if(g.score===null){html+='<tr><td>'+g.group+'</td><td style="color:var(--text-muted);">未检查</td><td>0</td><td>0</td></tr>';return;}
     var c=g.score>=75?'var(--success)':g.score>=50?'var(--warning)':'var(--danger)';
     html+='<tr><td>'+g.group+'</td><td style="color:'+c+';font-weight:600;">'+g.score+'</td><td style="color:var(--danger);">'+g.faults+'</td><td style="color:var(--warning);">'+g.intermit+'</td></tr>';
   });

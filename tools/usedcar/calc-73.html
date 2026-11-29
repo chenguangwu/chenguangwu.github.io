@@ -31,7 +31,28 @@
     <meta name="twitter:description" content="二手车保值率/残值计算是一款免费的在线二手车工具，输入购车价、车龄、里程、品牌与车况，按贬值曲线计算当前估值与保值率，并预测未来 5 年残值变化">
 <!-- TOOLBOX-WEBAPP-LD -->
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "保值率为何逐年加速下降？", "acceptedAnswer": {"@type": "Answer", "text": "模型用 retained(age)=0.85×0.91^(age-1)，即首年保留约 85%、之后每年乘 0.91，呈复利式递减；前几年折旧快、后期趋缓，符合多数车型实际残值曲线。它仅为经验估算，实际受新车降价、政策（如排放标准）、车市供需影响很大。"}}, {"@type": "Question", "name": "里程系数怎么算？", "acceptedAnswer": {"@type": "Answer", "text": "预期里程=年基准里程×车龄；实际/预期>1（超里程）时系数下修，最多降到 0.70；实际/预期<1（少里程）时系数上修，最多 1.05。超里程越多残值折损越大，这正是租赁退车按超额里程计费的理论依据。"}}]}
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "保值率为何逐年加速下降？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "模型用 retained(age)=0.85×0.91^(age-1)，即首年保留约 85%、之后每年乘 0.91，呈复利式递减；前几年折旧快、后期趋缓，符合多数车型实际残值曲线。它仅为经验估算，实际受新车降价、政策（如排放标准）、车市供需影响很大。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "里程系数怎么算？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "预期里程=年基准里程×车龄；实际/预期>1（超里程）时系数下修，最多降到 0.70；实际/预期<1（少里程）时系数上修，最多 1.05。超里程越多残值折损越大，这正是租赁退车按超额里程计费的理论依据。"
+      }
+    }
+  ]
+}
 </script>
 
 <script type="application/ld+json">
@@ -200,7 +221,8 @@ var COND={excellent:1.06,good:1.00,fair:0.90,poor:0.78};
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function fmt(n,d){if(!isFinite(n))return '-';d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function retained(age){
-  if(age<=0)return 1;
+  if(age<=0) return 1;
+  if(age<1) return 1-0.15*age; // 首年内按线性折旧插值，避免 0→1 年突降
   return 0.85*Math.pow(0.91,age-1);
 }
 function mileageFactor(actual,bench,age){
@@ -230,7 +252,7 @@ function calc(){
   var cards='<div class="stat-grid">'+
     '<div class="stat-card"><div class="val">'+fmt(value,2)+'</div><div class="lbl">当前估值（万元）</div></div>'+
     '<div class="stat-card"><div class="val">'+fmt(retention,1)+'%</div><div class="lbl">保值率</div></div>'+
-    '<div class="stat-card"><div class="val">'+fmt(price-value,2)+'</div><div class="lbl">累计贬值（万元）</div></div>'+
+    '<div class="stat-card"><div class="val">'+fmt(value-price,2)+'</div><div class="lbl">'+(value>=price?'较购置价上浮（万元）':'累计贬值（万元）')+'</div></div>'+
     '<div class="stat-card"><div class="val">'+fmt(ret*100,1)+'%</div><div class="lbl">基础贬值系数</div></div>'+
     '</div>';
 
@@ -241,7 +263,7 @@ function calc(){
     var v=price*r;
     rows.push([(Number.isInteger(yr)?yr.toFixed(0):yr.toFixed(1))+' 年',fmt(v,2),fmt(r*100,1)+'%']);
   }
-  var tbl=ToolBox.createTable(['使用年限','估值（万元）','保值率'],rows);
+  var tbl=ToolBox.createTable(['使用年限','估值（万元，含品牌/车况/里程系数）','相对购置价'],rows);
 
   var brandName=document.querySelector('#brand option:checked').text;
   var condName=document.querySelector('#condition option:checked').text;
@@ -250,7 +272,7 @@ function calc(){
     '<h3 style="margin-top:12px;">📈 5 年贬值曲线</h3>'+tbl+
     '<div class="result-box" style="margin-top:8px;">'+
     '<p>参数：'+brandName+'（系数 '+fmt(bf,2)+'）、车况 '+condName+'（系数 '+fmt(cf,2)+'）、里程修正系数 '+fmt(mf,2)+'。</p>'+
-    '<p style="color:var(--text-muted);font-size:12px;">💡 贬值规律：首年跌幅最大，3–5 年进入平缓期，7 年后残值趋于稳定。</p>'+
+    '<p style="color:var(--text-muted);font-size:12px;">💡 模型假设：首年保留约 85%，首年内按线性插值；之后每年按 0.91 复利递减。品牌、车况、低里程系数可把估值推高到购置价以上，此时「保值率」超过 100% 是系数叠加的结果，并非市场已验证的增值，交易时请以同款实际成交价校准。</p>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory({price:price,age:age,km:km,bench:bench,brand:brand,cond:cond});
 }

@@ -283,8 +283,9 @@ function calc(){
 var __dtReq=['carAge','mileage'];
 if(__dtReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写车龄与行驶里程</p>';return;}
 
-  var mileage=+document.getElementById('mileage').value||0;
-  var carAge=+document.getElementById('carAge').value||0;
+  var mileage=Number(document.getElementById('mileage').value);
+  var carAge=Number(document.getElementById('carAge').value);
+  if(!isFinite(mileage)||mileage<0||!isFinite(carAge)||carAge<0){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 车龄与行驶里程必须是大于等于 0 的有限数值（0 合法）。</p>';return;}
 
   var totalWeight=0, totalScore=0, problems=[], totalItems=0, checkedItems=0;
   var groupResults=[];
@@ -316,10 +317,12 @@ if(__dtReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   var coverage=Math.round(checkedItems/totalItems*100);
 
   var level,color,interp;
-  if(overallScore>=85){level='优秀';color='var(--success)';interp='已检查项目状况优秀，结构完整无明显锈蚀和异响。';}
-  else if(overallScore>=65){level='良好';color='var(--success)';interp='已检查项目状况良好，存在轻微磨损或表面锈蚀，不影响正常使用，建议关注维护。';}
-  else if(overallScore>=45){level='一般';color='var(--warning)';interp='已检查项目状况一般，存在明显问题需要维修，建议议价后考虑购买。';}
-  else{level='较差';color='var(--danger)';interp='已检查项目状况较差，存在严重锈蚀/变形/渗漏等问题，维修成本高，不建议购买。';}
+  var partial=checkedItems<totalItems;
+  if(partial){level='初步参考';color='var(--warning)';interp='仅按已检查的 '+checkedItems+'/'+totalItems+' 项（'+coverage+'% 覆盖率）汇总，不能推断整车底盘结构完整、无锈蚀或无事故；未检查部位必须补检后再判断车况。';}
+  else if(overallScore>=85){level='优秀';color='var(--success)';interp='全部检查项均已完成且状况优秀，已检查范围内未见明显锈蚀、变形或异响。';}
+  else if(overallScore>=65){level='良好';color='var(--success)';interp='全部检查项已完成，状况良好，存在轻微磨损或表面锈蚀，不影响正常使用，建议关注维护。';}
+  else if(overallScore>=45){level='一般';color='var(--warning)';interp='全部检查项已完成，状况一般，存在明显问题需要维修，建议议价后考虑购买。';}
+  else{level='较差';color='var(--danger)';interp='全部检查项已完成，状况较差，存在严重锈蚀/变形/渗漏等问题，维修成本高，不建议购买。';}
 
   var html='<h3 style="margin-bottom:10px;">底盘检查报告</h3>';
   html+='<div class="stat-grid">'+
@@ -375,7 +378,8 @@ if(__dtReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   if(carAge>=10||mileage>=15)html+='车龄较长/里程较高，底盘老化属正常现象，关注锈蚀和橡胶件老化<br>';
   if(carAge<5&&mileage<8&&problems.length>2)html+='车龄和里程较低但问题较多，可能存在使用不当或事故史，需谨慎<br>';
   html+='<br><strong>购买建议：</strong><br>'+
-    (overallScore>=65?'底盘状况可接受，可考虑购买'+(problems.length>0?'，建议就问题项议价':''):'底盘问题较多，建议大幅议价或放弃购买')+
+    (partial?'检查覆盖率不足，暂不给出完整购买结论；请补检全部项目或由第三方检测机构复核。':
+    (overallScore>=65?'底盘状况可接受，可考虑购买'+(problems.length>0?'，建议就问题项议价':''):'底盘问题较多，建议大幅议价或放弃购买'))+
     '</div>';
 
   const __g2=html;try{ if(typeof overallScore==='number'&&isFinite(overallScore)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:overallScore,unit:'',bands:[{"lo":85,"hi":null,"label":{"zh":"优秀","en":"Excellent"},"color":"var(--success)"},{"lo":65,"hi":85,"label":{"zh":"良好","en":"Good"},"color":"var(--success)"},{"lo":45,"hi":65,"label":{"zh":"一般","en":"Fair"},"color":"var(--warning)"},{"lo":null,"hi":45,"label":{"zh":"较差","en":"Poor"},"color":"var(--danger)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
