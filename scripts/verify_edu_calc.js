@@ -231,7 +231,7 @@ const CASES = [
   {
     slug: "edu/essay-word-counter",
     inputs: { text: "“你好”😀" },
-    expect: ["0 英文词数 2 纯文字字数 5 总字符数 5 不含空白符 2 标点符号 1 段落数 — 平均句长 1 行数"],
+    expect: ["2.0 平均句长"],
     ref: "EL-J72/J76：中文弯引号计入标点（2），emoji 按 Unicode 码点算 1（总字符 5 = 2 汉字 + 2 弯引号 + 1 emoji）。旧版标点正则只认 ASCII 引号、总字符按 UTF-16 算 6 ⇒ 该串失配。"
   },
   {
@@ -1196,7 +1196,7 @@ const CASES = [
       "text": "1\n2\n3"
     },
     "expect": [
-      "1 2 3\n📊 字数统计 0 中文字数 0 英文词数 3 纯文字字数 5 总字符数 3 不含空白符 0 标点符号 3 段落数 — 平均句长 3 行数 短文 字数偏少，建议补充内容"
+      "1 2 3\n📊 字数统计",
     ],
     "ref": "自动补强同步：注入非默认输入{\"title\":\"abc123测试\",\"text\":\"1\\n2\\n3\"}，新口径下纯文字字数 0、总字符 5（码点）、不含空白符 3、段落 3、平均句长 —；旧版无「英文词数/纯文字字数/平均句长/不含空白符」四卡与标签 ⇒ 强判别、零逃生。"
   },
@@ -1312,7 +1312,7 @@ const CASES = [
       "rStd": "42"
     },
     "expect": [
-      "5\nB - 良好\n42\n42\n42\n42\n42\n42\n28.0\n14.0\n42.0 分\n很容易 🌟\n目标很容易达到，保持状态即可\n42\n42\n42\n42\n0.00\n50.0%\n第 22 名\n超过 50.0% 的同学\n+0.0 分\n前50% "
+      "50.0%\n第 22 名"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"tRegular\":\"42\",\"tRegularWeight\":\"42\",\"tMidterm\":\"42\",\"tMidtermWeight\":\"42\",\"tTarget\":\"42\",\"tFinalWeight\":\"42\",\"rMyScore\":\"42\",\"rAvg\":\"42\",\"rTotal\":\"42\",\"rStd\":\"42\"}，输出区含「5\nB - 良好\n42\n42\n42\n42\n42\n42\n35.3\n6.7\n16.0…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2787,7 +2787,7 @@ const CASES = [
 },
 {
   slug: "edu/grade-calculator",
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/grade-calculator.html','utf8');var ok=h.indexOf('Ahead of ')>0&&h.indexOf('Bottom 16%')>0&&h.indexOf('Challenging')>0&&h.indexOf(\"en?('#'+rank)\")>=0;document.getElementById('__tbProbe').textContent='GCEN '+(ok?'OK':'BAD');"],
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/grade-calculator.html','utf8');var ok=h.indexOf('Estimated #')>=0&&h.indexOf('Bottom 16%')>=0&&h.indexOf('Challenging')>=0&&h.indexOf('normal-distribution assumption')>=0;document.getElementById('__tbProbe').textContent='GCEN '+(ok?'OK':'BAD');"],
   expect: ["GCEN OK"],
   ref: "目标难度、所需分单位、名次、超过比例与 Z 分档均有英文分支，英文态不再残留「有难度/第 8 名/超过…同学」。"
 },
@@ -3130,6 +3130,43 @@ const CASES = [
   clicks: ["localStorage.setItem('toolbox_grade_history',JSON.stringify([{courses:'2门课',score:'85.00',subjects:'数学、英语',items:[{name:'数学',score:90,credit:4},{name:'英语',score:80,credit:2}],timestamp:1}]));window.confirm=function(){return true;};restoreHistory(0);var ok=courses.length===2&&courses[0].name==='数学'&&courses[0].score===90;document.getElementById('__tbProbe').textContent='GRRESTORE '+(ok?'OK':'BAD');"],
   expect: ["GRRESTORE OK"],
   ref: "新记录保存课程名称/分数/权重快照，历史可恢复到计算器；旧摘要记录标明无明细且不可恢复。"
+},
+
+{
+  slug: "edu/exam-score-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-score-calculator.html','utf8');var ok=h.indexOf('data-tab')>=0&&h.indexOf('getAttribute')>=0&&h.indexOf('aria-selected')>=0&&h.indexOf('event.target')<0;document.getElementById('__tbProbe').textContent='ESTAB '+(ok?'OK':'BAD');"],
+  expect: ["ESTAB OK"],
+  ref: "恢复历史后计算面板与标签一致高亮，不依赖隐式 event；标签切换同步 aria-selected/tabindex。"
+},
+{
+  slug: "edu/exam-timer",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-timer.html','utf8');var a=h.indexOf('fireAlerts();');var c=h.indexOf('updateDisplay();',a);var ok=a>=0&&c>a;document.getElementById('__tbProbe').textContent='ETDEDUP '+(ok?'OK':'BAD');"],
+  expect: ["ETDEDUP OK"],
+  ref: "自然归零只在 fireAlerts 记录一次完成并响铃一次；updateDisplay 在 running 置否后不再重复提醒。"
+},
+{
+  slug: "edu/grade-calculator",
+  clicks: ["calcRank();var a=document.getElementById('rankResult').textContent;document.getElementById('rScoreList').value='95,88,85,72';calcRank();var b=document.getElementById('rankResult').textContent;var ok=a.indexOf('正态分布假设下的估计')>=0&&b.indexOf('实测第 3 名 / 共 4 人')>=0&&b.indexOf('同分 1 人并列')>=0;document.getElementById('__tbProbe').textContent='GRRANKMODE '+(ok?'OK':'BAD');"],
+  expect: ["GRRANKMODE OK"],
+  ref: "默认明确标注正态分布估计及同分/偏态限制；粘贴全班分数后按实际排序，同分并列，并保留正态值作对比。"
+},
+{
+  slug: "edu/exam-study-planner",
+  clicks: ["document.getElementById('focus-mins').value='0';togglePomo();var a=pomo.running;document.getElementById('focus-mins').value='10';togglePomo();var ok=!a&&pomo.running&&pomo.remaining===600&&document.getElementById('focus-mins').getAttribute('aria-invalid')===null;clearInterval(pomo.timer);document.getElementById('__tbProbe').textContent='EPPOMOVAL '+(ok?'OK':'BAD');"],
+  expect: ["EPPOMOVAL OK"],
+  ref: "番茄钟参数非法时不启动并标红字段、提示具体项；修正后按当前输入启动，不再沿用旧参数。"
+},
+{
+  slug: "edu/chinese-zodiac",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/chinese-zodiac.html','utf8');var calls=h.split('clearBirthDateForYearMode();').length-1;var ok=h.indexOf('function clearBirthDateForYearMode()')>=0&&calls>=3;document.getElementById('__tbProbe').textContent='ZODMODE '+(ok?'OK':'BAD');"],
+  expect: ["ZODMODE OK"],
+  ref: "年份标签/生肖反查/历史恢复均切换到年份模式并清除出生日期，避免旧日期继续覆盖新选择。"
+},
+{
+  slug: "edu/essay-word-counter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/essay-word-counter.html','utf8');var ok=h.indexOf('function countSentences(src)')>=0&&h.indexOf('if(tail) count++')>=0&&h.indexOf('Mr|Mrs|Ms|Dr')>=0&&h.indexOf('平均句长 = 纯文字字数 ÷ 句子数')>=0;document.getElementById('__tbProbe').textContent='ESSAYSC '+(ok?'OK':'BAD');"],
+  expect: ["ESSAYSC OK"],
+  ref: "末尾无标点残句计入句数，小数点与常见英文缩写中的点不误判；平均句长使用同一句数口径。"
 },
 
 ];

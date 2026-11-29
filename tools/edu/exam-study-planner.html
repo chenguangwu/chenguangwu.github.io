@@ -645,6 +645,34 @@ let pomo = {
 };
 
 let pomoStarted = false;
+function validatePomoInputs(){
+  const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  const specs=[['focus-mins','专注时长（1–60 分钟）','Focus duration (1–60 min)'],['break-mins','休息时长（1–30 分钟）','Break duration (1–30 min)'],['target-rounds','目标轮数（1–20 轮）','Target rounds (1–20)']];
+  let bad=null;
+  specs.forEach(function(sp){
+    const el=document.getElementById(sp[0]);
+    if(!el) return;
+    el.removeAttribute('aria-invalid');
+    el.style.borderColor='';
+    if(!el.value.trim()||!el.checkValidity()){
+      el.setAttribute('aria-invalid','true');
+      el.style.borderColor='var(--danger)';
+      if(!bad) bad={el:el,id:sp[0],zh:sp[1],en:sp[2]};
+    }
+  });
+  if(bad){
+    bad.el.focus();
+    ToolBox.showToast((en?'Invalid ':'参数无效：')+(en?bad.en:bad.zh)+(en?'; timer not started.':'，计时未启动。'),'error');
+    previewPomoPlan();
+    return null;
+  }
+  return {
+    focusMin:+document.getElementById('focus-mins').value,
+    breakMin:+document.getElementById('break-mins').value,
+    target:+document.getElementById('target-rounds').value
+  };
+}
+
 function togglePomo() {
   if (pomo.running) {
     pomo.remaining = Math.max(0, Math.ceil(((pomo.deadline || Date.now()) - Date.now()) / 1000));
@@ -653,9 +681,15 @@ function togglePomo() {
     pomo.deadline = null;
     document.getElementById('pomo-btn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"▶ Continue":"▶ 继续");
   } else {
-    if (pomo.mode === 'done') resetPomo();
+    const v=validatePomoInputs();
+    if(!v) return;
+    pomo.focusMin=v.focusMin;
+    pomo.breakMin=v.breakMin;
+    pomo.target=v.target;
+    if(!pomoStarted || pomo.mode==='done') resetPomo();
     pomoStarted = true;
     pomo.running = true;
+    if(pomo.remaining<=0) pomo.remaining=pomo.focusMin*60;
     pomo.deadline = Date.now() + pomo.remaining * 1000;
     document.getElementById('pomo-btn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"⏸ Paused":"⏸ 暂停");
     pomo.timer = setInterval(tickPomo, 1000);

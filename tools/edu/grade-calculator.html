@@ -252,6 +252,11 @@
         <div><label for="rTotal">班级人数</label><input type="number" id="rTotal" value="50" oninput="calcRank()" placeholder="如 50"></div>
         <div><label for="rStd">分数标准差</label><input type="number" id="rStd" value="10" step="0.1" oninput="calcRank()" placeholder="如 10"></div>
       </div>
+      <div style="margin-bottom:12px;">
+        <label for="rScoreList" style="font-size:13px;color:var(--text-secondary);">全班分数列表（可选，含自己；逗号或换行分隔）</label>
+        <textarea id="rScoreList" rows="2" oninput="calcRank()" placeholder="如 95, 88, 85, 72 …（填写后按实际排序，不再使用正态估计）" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;font-family:inherit;"></textarea>
+        <p id="rankBasis" style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">未填写分数列表时，排名为「正态分布假设下的估计」；同分、偏态或截断分布会影响结果。</p>
+      </div>
 
       <div class="target-result">
         <h4>📊 排名估算</h4>
@@ -412,6 +417,7 @@ function removeCourse(i){
 }
 
 function updateCourse(i, key, val){
+  if(!courses[i]) return;
   if(key==='score' || key==='credit'){
     const raw=String(val).trim();
     courses[i][key] = raw === '' ? NaN : Number(raw);
@@ -547,6 +553,7 @@ function calcRank(){
     ['zScore','percentile','aboveAvg','rankGrade'].forEach(function(id){document.getElementById(id).textContent='—';});
     document.getElementById('rankResult').textContent=msg;
     document.getElementById('rankPercent').textContent='';
+    var __rb=document.getElementById('rankBasis'); if(__rb) __rb.textContent='未填写分数列表时，排名为「正态分布假设下的估计」；同分、偏态或截断分布会影响结果。';
   }
 
   if(!Number.isFinite(myScore)){ clearRank(en?'Please enter your score (0 is valid)':'请填写你的分数（0 分有效）'); return; }
@@ -565,12 +572,26 @@ function calcRank(){
   const z = (myScore - avg) / std;
   const percentile = normalCDF(z);
   const rank = Math.min(total, Math.max(1, Math.round(total * (1 - percentile) + 0.5)));
+  const listRaw=String(document.getElementById('rScoreList').value||'').trim();
+  const scoreList=listRaw?listRaw.split(/[,，\s]+/).map(Number).filter(function(v){return Number.isFinite(v)&&v>=0&&v<=100;}):[];
+  const hasList=scoreList.length>=2;
+  const greater=hasList?scoreList.filter(function(v){return v>myScore;}).length:0;
+  const equal=hasList?scoreList.filter(function(v){return v===myScore;}).length:0;
+  const actualRank=1+greater;
+  const actualTotal=hasList?scoreList.length:0;
   const aboveAvg = myScore - avg;
   
   const __g13=z.toFixed(2);document.getElementById('zScore').textContent=(typeof __g13==='number'?(isFinite(__g13)?__g13:'—'):String(__g13).replace(/Infinity|NaN/g,'—'));
   const __g14=(percentile*100).toFixed(1) + '%';document.getElementById('percentile').textContent=(typeof __g14==='number'?(isFinite(__g14)?__g14:'—'):String(__g14).replace(/Infinity|NaN/g,'—'));
-  const __g15=en?('#'+rank):('第 ' + rank + ' 名');document.getElementById('rankResult').textContent=(typeof __g15==='number'?(isFinite(__g15)?__g15:'—'):String(__g15).replace(/Infinity|NaN/g,'—'));
-  const __g16=en?('Ahead of '+(percentile*100).toFixed(1)+'% of classmates'):('超过 ' + (percentile*100).toFixed(1) + '% 的同学');document.getElementById('rankPercent').textContent=(typeof __g16==='number'?(isFinite(__g16)?__g16:'—'):String(__g16).replace(/Infinity|NaN/g,'—'));
+  if(hasList){
+    const __ga=en?('Actual #'+actualRank+' of '+actualTotal+' ('+equal+' tied)'):('实测第 '+actualRank+' 名 / 共 '+actualTotal+' 人（同分 '+equal+' 人并列）');
+    document.getElementById('rankResult').textContent=__ga;
+    const __gb=en?('Higher than you: '+greater+'; same score: '+equal+' · normal estimate about #'+rank):('高于你 '+greater+' 人，同分 '+equal+' 人 · 正态估计约第 '+rank+' 名');
+    document.getElementById('rankPercent').textContent=__gb;
+  }else{
+    const __g15=en?('Estimated #'+rank+' (normal-distribution assumption)'):('第 ' + rank + ' 名（正态分布假设下的估计）');document.getElementById('rankResult').textContent=__g15;
+    const __g16=en?('Model estimate: ahead of '+(percentile*100).toFixed(1)+'% if scores are normal; ties and real distribution may differ'):('正态模型估算：超过 ' + (percentile*100).toFixed(1) + '% 的同学；同分与实际分布可能不同');document.getElementById('rankPercent').textContent=__g16;
+  }
   const __g17=(aboveAvg>=0?'+':'') + aboveAvg.toFixed(1) + (en?' pts':' 分');document.getElementById('aboveAvg').textContent=(typeof __g17==='number'?(isFinite(__g17)?__g17:'—'):String(__g17).replace(/Infinity|NaN/g,'—'));
   
   let grade;
@@ -582,7 +603,7 @@ function calcRank(){
   else if(z >= -1) grade = en?'Bottom 31% - Needs work':'后31% - 需加油';
   else grade = en?'Bottom 16% - Keep improving':'后16% - 需努力';
   
-  const __g18=grade;document.getElementById('rankGrade').textContent=(typeof __g18==='number'?(isFinite(__g18)?__g18:'—'):String(__g18).replace(/Infinity|NaN/g,'—'));
+  const __g18=hasList?(en?'Ranked from pasted list':'按粘贴分数实测排序'):grade;document.getElementById('rankGrade').textContent=(typeof __g18==='number'?(isFinite(__g18)?__g18:'—'):String(__g18).replace(/Infinity|NaN/g,'—'));
 }
 
 function normalCDF(z){
