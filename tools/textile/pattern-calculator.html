@@ -150,7 +150,7 @@
     <h2 data-zh="🧮 排料利用率计算器">Pattern Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="面料排料、利用率计算、用料估算、裁片布局预览">Pattern Calculator</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">服装排料利用率与用料计算<br>含缝份裁片尺寸 = 原尺寸 × (1 + 缝份率 ÷ 100)<br>裁片总面积 = Σ(含缝份宽 × 含缝份高 × 数量)<br>面料面积 = 幅宽 × 长度<br>面料利用率 = 裁片总面积 ÷ 面料面积 × 100%（上限 95%）<br>建议用料长度 = ⌈裁片总面积 ÷ (幅宽 × 0.8)⌉（按 80% 实际排料效率）<br>件数/米 = 100 ÷ 建议用料长度（cm）<br>排料可视化：按 400px/300px 上限缩放画布<br>　裁片超出版面尾部的不渲染<br>裁片清单显示原尺寸 → 含缝份尺寸换算<br>颜色按索引循环分配，同色系区分裁片</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">服装排料利用率与用料计算<br>含缝份裁片尺寸 = 原尺寸 × (1 + 缝份率 ÷ 100)<br>裁片总面积 = Σ(含缝份宽 × 含缝份高 × 数量)<br>面料面积 = 幅宽 × 长度<br>面积比 = 裁片总面积 ÷ 面料面积 × 100%（不截断，可超过 100% 表示面积不足）<br>排版：按矩形货架式排布，顺丝绺不旋转 / 任意方向可旋转 90°；逐片检查是否超门幅或超长度<br>实际占用长度 = 排入裁片的最大 y 终点；未排入裁片单独列出<br>建议用料长度 = ⌈裁片总面积 ÷ (幅宽 × 0.8)⌉（仅面积假设，非本次排版结果）<br>件数/米 = 100 ÷ 建议用料长度（cm）<br>排料可视化：按 400px/300px 上限缩放画布<br>　裁片超出版面尾部的不渲染<br>裁片清单显示原尺寸 → 含缝份尺寸换算<br>颜色按索引循环分配，同色系区分裁片</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：Math.ceil(totalPieceArea÷(fw×0.8))；(totalPieceArea÷fabricArea×100)；min(1,400÷fw,300÷fl)">Key formulas: Math.ceil(totalPieceArea÷(fw×0.8)); (totalPieceArea÷fabricArea×100); min(1,400÷fw,300÷fl)</p>
     </div>
 
@@ -316,7 +316,23 @@ function renderPieces(){const l=document.getElementById('pieceList');const __g1=
 function updatePiece(i,key,val){pieces[i][key]=val;calc();}
 function addPiece(){pieces.push({name:'裁片'+(pieces.length+1),w:30,h:30,qty:1});renderPieces();}
 function removePiece(i){if(pieces.length>1){pieces.splice(i,1);renderPieces();}}
-function generateLayout(fw,fl,pl){let layout=[];let x=0,y=0,maxH=0;const sorted=[...pl].sort((a,b)=>b.h-a.h);sorted.forEach(p=>{for(let q=0;q<p.qty;q++){if(x+p.w>fw){x=0;y+=maxH;maxH=0;}layout.push({...p,x,y});x+=p.w;if(p.h>maxH)maxH=p.h;}});return layout;}
+function generateLayout(fw,fl,pl,allowRotate){
+  let layout=[],unplaced=[];let x=0,y=0,rowH=0,usedLength=0;
+  const sorted=[...pl].sort((a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h));
+  sorted.forEach(item=>{
+    let w=item.w,h=item.h,rotated=false;
+    if(allowRotate){
+      const fits0=(w<=fw&&h<=fl);const fits90=(h<=fw&&w<=fl);
+      if(!fits0&&fits90){[w,h]=[h,w];rotated=true;}
+      else if(fits0&&fits90&&x+w>fw&&x+h<=fw){[w,h]=[h,w];rotated=true;}
+    }
+    if(w>fw||h>fl){unplaced.push({...item,w,h,reason:'超出可用门幅或长度'});return;}
+    if(x+w>fw){x=0;y+=rowH;rowH=0;}
+    if(y+h>fl){unplaced.push({...item,w,h,reason:'当前长度内放不下'});return;}
+    layout.push({...item,w,h,x,y,rotated});x+=w;if(h>rowH)rowH=h;if(y+h>usedLength)usedLength=y+h;
+  });
+  return {layout,unplaced,usedLength};
+}
 function calc(){
 window._lastCalc=null;
 var __ptEn=false;try{__ptEn=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
@@ -327,14 +343,17 @@ for(var __ptId in __ptReq){var __ptEl=document.getElementById(__ptId);if(!__ptEl
 if(__ptBad){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__ptEn?'Fill in fabric width, fabric length and seam allowance before calculating':'请填写'+__ptBad+'后再计算')+'</p>';return;}
 const fw=Number(String(document.getElementById('fabricWidth').value).trim());const fl=Number(String(document.getElementById('fabricLength').value).trim());const sa=Number(String(document.getElementById('seamAllowance').value).trim());
 if(!Number.isFinite(fw)||fw<=0||!Number.isFinite(fl)||fl<=0||!Number.isFinite(sa)||sa<0||sa>30){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__ptEn?'Fabric width/length must be positive and seam allowance must be 0–30%':'门幅与长度须为正数，缝份/损耗须在 0–30% 之间')+'</p>';return;}
-let totalPieceArea=0;const allPieces=[];pieces.forEach((p,i)=>{const w=p.w*(1+sa/100);const h=p.h*(1+sa/100);const area=w*h*p.qty;totalPieceArea+=area;for(let q=0;q<p.qty;q++){allPieces.push({w,h,name:p.name,color:colors[i%colors.length],area:w*h});}});const fabricArea=fw*fl;const rawUtil=(totalPieceArea/fabricArea*100);const util=Math.min(95,rawUtil);const minLength=Math.ceil(totalPieceArea/(fw*0.8));const layout=generateLayout(fw,fl,allPieces);
-let html=`<div class="utilization"><div class="big-util">${util.toFixed(1)}%</div><div style="font-size:13px;color:var(--text-muted);">面料利用率</div></div>`;
+for(let pi=0;pi<pieces.length;pi++){const p=pieces[pi];if(!Number.isFinite(p.w)||p.w<=0||!Number.isFinite(p.h)||p.h<=0||!Number.isInteger(p.qty)||p.qty<1){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 裁片「'+p.name+'」尺寸须大于 0，数量须为 ≥1 的整数；请修正后再排料</p>';return;}}
+let totalPieceArea=0;const allPieces=[];pieces.forEach((p,i)=>{const w=p.w*(1+sa/100);const h=p.h*(1+sa/100);const area=w*h*p.qty;totalPieceArea+=area;for(let q=0;q<p.qty;q++){allPieces.push({w,h,qty:1,name:p.name,color:colors[i%colors.length],area:w*h});}});const fabricArea=fw*fl;const areaRatio=totalPieceArea/fabricArea*100;const allowRotate=document.getElementById('grainDirection').value==='any';const packed=generateLayout(fw,fl,allPieces,allowRotate);const layout=packed.layout,unplaced=packed.unplaced,usedLength=packed.usedLength;const placedArea=layout.reduce((a,p)=>a+(p.w*p.h),0);const layoutUtil=usedLength>0?Math.min(100,placedArea/(fw*usedLength)*100):0;const minLength=Math.ceil(totalPieceArea/(fw*0.8));
+let html=`<div class="utilization"><div class="big-util">${layoutUtil.toFixed(1)}%</div><div style="font-size:13px;color:var(--text-muted);">已排入裁片 / 实际占用面积</div></div>`;
 html+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0;">
 <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">面料面积</div><div style="font-size:18px;font-weight:700;">${(fabricArea/10000).toFixed(2)}m²</div></div>
 <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">裁片总面积</div><div style="font-size:18px;font-weight:700;">${(totalPieceArea/10000).toFixed(2)}m²</div></div>
-<div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">建议用料长度</div><div style="font-size:18px;font-weight:700;color:var(--primary);">${minLength}cm</div></div>
-<div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">件数/米</div><div style="font-size:18px;font-weight:700;">${(100/minLength).toFixed(1)}件</div></div>
+<div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">实际占用长度（排入裁片）</div><div style="font-size:18px;font-weight:700;color:var(--primary);">${usedLength.toFixed(1)}cm</div></div>
+<div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">面积比（全部裁片/面料）</div><div style="font-size:18px;font-weight:700;color:${areaRatio>100?'var(--danger)':'inherit'};">${areaRatio.toFixed(1)}%</div></div>
 </div>`;
+if(areaRatio>100){html+=`<div class="tip-box tip-warn">面积比 ${areaRatio.toFixed(1)}% 已超过 100%：当前门幅×长度不足以容纳全部裁片，需加长面料或调整幅宽。</div>`;}
+if(unplaced.length){html+=`<div class="tip-box tip-warn">有 ${unplaced.length} 个裁片未排入：${unplaced.slice(0,5).map(p=>p.name+'（'+p.w.toFixed(1)+'×'+p.h.toFixed(1)+'cm）').join('、')}${unplaced.length>5?' 等':''}。实际占用 ${usedLength.toFixed(1)}cm；请加长面料、调整方向或减小裁片。</div>`;}else{html+=`<div class="tip-box tip-info">排版口径：${allowRotate?'任意方向，允许 90° 旋转':'顺丝绺，不旋转'}；实际占用 ${usedLength.toFixed(1)}cm。面积为矩形估算，异形裁片仍需 CAD 复核。</div>`;}
 const scale=Math.min(1,400/fw,300/fl);html+=`<div class="pattern-canvas" style="height:${fl*scale+20}px;"><div style="position:relative;width:${fw*scale}px;height:${fl*scale}px;border:1px dashed #999;">`;
 layout.forEach((p,i)=>{if(p.y+p.h<=fl){html+=`<div class="piece" style="left:${p.x*scale}px;top:${p.y*scale}px;width:${p.w*scale-2}px;height:${p.h*scale-2}px;background:${p.color}88;border-color:${p.color};" title="${p.name} ${p.w}×${p.h}cm">${p.name}</div>`;}});
 html+=`</div></div>`;
@@ -342,9 +361,9 @@ html+=`<div class="result-box"><h4 style="font-size:14px;margin-bottom:8px;">�
 pieces.forEach((p,i)=>{const w=p.w*(1+sa/100);const h=p.h*(1+sa/100);html+=`<div style="display:flex;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;"><div style="width:16px;height:16px;background:${colors[i%colors.length]};border-radius:3px;margin-right:8px;"></div><span style="flex:1;">${p.name} (${p.qty}片)</span><span>${p.w}×${p.h}cm → ${w.toFixed(1)}×${h.toFixed(1)}cm</span></div>`;});
 html+=`</div>`;
 const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-window._lastCalc={fw:fw+'cm',fl:fl+'cm',pieces:pieces.length+'种',util:util.toFixed(1)+'%',minLen:minLength+'cm'};}
+window._lastCalc={fw:fw+'cm',fl:fl+'cm',pieces:pieces.length+'种',util:layoutUtil.toFixed(1)+'%',minLen:usedLength.toFixed(1)+'cm'};}
 function saveRecord(){if(!window._lastCalc)return;const r={date:new Date().toISOString().split('T')[0],time:new Date().toTimeString().slice(0,5),...window._lastCalc};let h=[];try{h=JSON.parse(localStorage.getItem('pattern_calc_history')||'[]');}catch(e){}h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem('pattern_calc_history',JSON.stringify(h));ToolBox.showToast(i18nText() );renderHistory();}
-function copyResult(){if(!window._lastCalc)return;ToolBox.copyText('✂️ 排料：门幅'+window._lastCalc.fw+'，长度'+window._lastCalc.fl+'，利用率'+window._lastCalc.util+'，建议用料'+window._lastCalc.minLen,i18nText());}
+function copyResult(){if(!window._lastCalc)return;ToolBox.copyText('✂️ 排料：门幅'+window._lastCalc.fw+'，长度'+window._lastCalc.fl+'，已排利用率'+window._lastCalc.util+'，实际占用'+window._lastCalc.minLen,i18nText());}
 function renderHistory(){let h=[];try{h=JSON.parse(localStorage.getItem('pattern_calc_history')||'[]');}catch(e){}const l=document.getElementById('historyList');if(h.length===0){l.innerHTML='<div class="history-empty">暂无记录</div>';return;}const __g4=h.map(r=>`<div class="history-item"><div class="time">${r.date} ${r.time}</div><div class="summary">${r.fw}×${r.fl} · ${r.pieces}裁片</div><div class="detail">利用率${r.util} · 用料${r.minLen}</div></div>`).join('');l.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));}
 function clearHistory(){if(confirm('确定清空？')){localStorage.removeItem('pattern_calc_history');renderHistory();ToolBox.showToast(i18nText() );}}
 function switchTab(tab,btn){document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');['guide','ref','history'].forEach(t=>document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active',t===tab));if(tab==='history')renderHistory();}

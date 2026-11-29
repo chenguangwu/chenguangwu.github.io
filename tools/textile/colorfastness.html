@@ -146,7 +146,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入原色与测试色，按色差自动评定灰度卡等级（1-5 级）">Color Difference Fastness Rating</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">CIE76 色差 ΔE = √((ΔL)² + (Δa)² + (Δb)²)，其中 ΔL 为明度差、Δa 与 Δb 为色度差；色差对应灰度卡等级按本页阈值：ΔE≤0.4 为 5 级、≤1.2 为 4 至 5 级、≤2.8 为 4 级、≤4.8 为 3 至 4 级、≤7.0 为 3 级、≤10.5 为 2 至 3 级、≤14.5 为 2 级、≤21 为 1 至 2 级、>21 为 1 级；ΔE 不超过 1.0 肉眼几乎不可辨、不超过 3.0 属可接受、超过 5.0 明显可见。</div>
+      <div class="formula-eq">CIE76 色差 ΔE = √((ΔL)² + (Δa)² + (Δb)²)，其中 ΔL 为明度差、Δa 与 Δb 为色度差；色差对应灰度卡等级按本页阈值：ΔE≤0.4 为 5 级、≤1.2 为 4 至 5 级、≤2.8 为 4 级、≤4.8 为 3 至 4 级、≤7.0 为 3 级、≤10.5 为 2 至 3 级、≤14.5 为 2 级、≤21 为 1 至 2 级、>21 为 1 级；ΔE 数值仅作教学参考；不得把“≤3.0 可接受”当作产品合格界限。</div>
   
 </div>
 
@@ -161,6 +161,28 @@
         <div class="swatch" id="swatchTest"></div>
         <input type="color" id="testColor" value="#90caf9" oninput="updateSwatch()" aria-label="测试样颜色选择器">
         <div class="lbl">测试色（处理后）</div>
+      </div>
+    </div>
+
+    <div class="input-row">
+      <div><label for="labMode">输入方式</label>
+        <select id="labMode" onchange="toggleLabInputs()">
+          <option value="screen" selected>屏幕取色（sRGB，教学估算）</option>
+          <option value="lab">仪器/实测 Lab 值（D65 条件）</option>
+        </select>
+      </div>
+    </div>
+    <div id="labInputs" style="display:none;">
+      <p style="font-size:12px;color:var(--text-muted);margin:8px 0;">Lab 值须来自分光测色仪等仪器，并记录光源/观察者（建议 D65/10°）；本页只做 CIE76 比较。</p>
+      <div class="input-row">
+        <div><label for="origL">原样 L*</label><input type="number" id="origL" value="50" step="0.01"></div>
+        <div><label for="origA">原样 a*</label><input type="number" id="origA" value="0" step="0.01"></div>
+        <div><label for="origB">原样 b*</label><input type="number" id="origB" value="0" step="0.01"></div>
+      </div>
+      <div class="input-row">
+        <div><label for="testL">测试样 L*</label><input type="number" id="testL" value="50" step="0.01"></div>
+        <div><label for="testA">测试样 a*</label><input type="number" id="testA" value="0" step="0.01"></div>
+        <div><label for="testB">测试样 b*</label><input type="number" id="testB" value="0" step="0.01"></div>
       </div>
     </div>
 
@@ -324,40 +346,63 @@ function gradeToText(dE){
   return { grade: '1', class: 'grade-fail', text: '极差（完全变化）' };
 }
 
+function toggleLabInputs(){
+  var mode=document.getElementById('labMode').value;
+  document.getElementById('labInputs').style.display=mode==='lab'?'block':'none';
+}
+function readLabSet(prefix){
+  var vals=['L','A','B'].map(function(x){return document.getElementById(prefix+x).value.trim();});
+  if(vals.some(function(v){return v==='';}))return {ok:false,msg:prefix+' 组 Lab 有未填写项'};
+  var L=Number(vals[0]),a=Number(vals[1]),b=Number(vals[2]);
+  if(!Number.isFinite(L)||L<0||L>100)return {ok:false,msg:prefix+' L* 须在 0–100'};
+  if(!Number.isFinite(a)||a<-128||a>127)return {ok:false,msg:prefix+' a* 须在 -128–127'};
+  if(!Number.isFinite(b)||b<-128||b>127)return {ok:false,msg:prefix+' b* 须在 -128–127'};
+  return {ok:true,lab:{L:L,a:a,b:b},text:'L*='+L+' a*='+a+' b*='+b};
+}
+function computeLabs(){
+  var mode=document.getElementById('labMode').value;
+  if(mode==='lab'){
+    var o=readLabSet('orig'),t=readLabSet('test');
+    if(!o.ok||!t.ok)return {ok:false,msg:(o.msg||'')+(t.msg?'；'+t.msg:'')};
+    return {ok:true,lab1:o.lab,lab2:t.lab,mode:'lab',desc:'仪器/实测 Lab 值（D65 条件）',origText:o.text,testText:t.text};
+  }
+  var origHex=document.getElementById('origColor').value,testHex=document.getElementById('testColor').value;
+  return {ok:true,lab1:rgbToLab(hexToRgb(origHex)),lab2:rgbToLab(hexToRgb(testHex)),mode:'screen',desc:'屏幕 sRGB 取色（教学估算）',origText:origHex,testText:testHex};
+}
 function grade(){
-  const origHex = document.getElementById('origColor').value;
-  const testHex = document.getElementById('testColor').value;
+  var origHex = document.getElementById('origColor').value;
+  var testHex = document.getElementById('testColor').value;
   document.getElementById('swatchOrig').style.background = origHex;
   document.getElementById('swatchTest').style.background = testHex;
-
-  const lab1 = rgbToLab(hexToRgb(origHex));
-  const lab2 = rgbToLab(hexToRgb(testHex));
-  const dE = deltaE(lab1, lab2);
-  const result = gradeToText(dE);
-
+  var got=computeLabs();
+  if(!got.ok){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+got.msg+'；请修正后再评定</p>';return;}
+  var dE=deltaE(got.lab1,got.lab2);
+  var result=gradeToText(dE);
   const __h0=`
     <div class="grade-display">
       <div class="grade-num" style="color:var(--primary);">${result.grade}</div>
-      <div style="font-size:13px;color:var(--text-muted);">灰度卡等级</div>
+      <div style="font-size:13px;color:var(--text-muted);">灰度卡参考等级（非实测）</div>
       <span class="grade-tag ${result.class}" style="margin-top:8px;">${result.text}</span>
     </div>
     <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
-    <p>色差 ΔE = <strong style="color:var(--primary);">${fmt(dE)}</strong></p>
-    <p>原色 ${origHex} → 测试色 ${testHex}</p>
-    <p style="font-size:12px;color:var(--text-muted);">等级越高色牢度越好，5 级为最优，1 级为最差</p>
-  `;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
+    <p>CIE76 色差 ΔE = <strong style="color:var(--primary);">${fmt(dE)}</strong></p>
+    <p>输入方式：<strong>${got.desc}</strong></p>
+    <p>原样：${got.origText}　→　测试样：${got.testText}</p>
+    <div class="tip-box tip-warn">本结果是${got.mode==='screen'?'屏幕颜色教学估算':'按录入 Lab 值的 CIE76 比较'}，没有实物光谱、受控照明、仪器校准与灰度卡目评条件，<strong>不能作为色牢度合格判定或认证依据</strong>。</div>
+    <p style="font-size:12px;color:var(--text-muted);">标准评级条件：D65 标准光源、45°/0° 或积分球几何、规定观察者与背景中性灰，按 GB/T 250 / ISO 105-A02 灰度卡目评；仪器测量另按相关方法校准。</p>
+  `;document.getElementById('result').innerHTML=__h0;
 }
 
 function copyResult(){
-  const origHex = document.getElementById('origColor').value;
-  const testHex = document.getElementById('testColor').value;
-  const lab1 = rgbToLab(hexToRgb(origHex));
-  const lab2 = rgbToLab(hexToRgb(testHex));
-  const dE = deltaE(lab1, lab2);
-  const result = gradeToText(dE);
-  ToolBox.copyText(`色差法色牢度评级 ${result.grade} 级，色差 ΔE=${fmt(dE)}`, i18nText('toast.msg544'));
+  var got=computeLabs();
+  if(!got.ok){ToolBox.showToast('当前 Lab 输入无效，请先修正。','warning');return;}
+  var dE=deltaE(got.lab1,got.lab2);
+  var result=gradeToText(dE);
+  ToolBox.copyText('灰度卡参考等级 '+result.grade+' 级（'+got.desc+'，CIE76 ΔE='+fmt(dE)+'，非实测/非认证）', i18nText('toast.msg544'));
 }
+
 updateSwatch();
+toggleLabInputs();
 </script>
 <script>
 document.addEventListener('DOMContentLoaded',function(){

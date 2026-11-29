@@ -139,7 +139,7 @@
     <div class="input-row">
       <div>
         <label for="fastType">牢度类型</label>
-        <select id="fastType" onchange="calc()">
+        <select id="fastType" onchange="renderItemGrades(false);calc()">
           <option value="wash">耐水洗色牢度</option>
           <option value="rub">耐摩擦色牢度</option>
           <option value="light">耐光色牢度</option>
@@ -147,20 +147,22 @@
           <option value="saliva">耐唾液色牢度</option>
         </select>
       </div>
-      <div>
-        <label for="grade">评定等级</label>
-        <select id="grade" onchange="calc()">
-          <option value="5">5级</option>
-          <option value="4-5">4-5级</option>
-          <option value="4" selected>4级</option>
-          <option value="3-4">3-4级</option>
-          <option value="3">3级</option>
-          <option value="2-3">2-3级</option>
-          <option value="2">2级</option>
-          <option value="1-2">1-2级</option>
-          <option value="1">1级</option>
+    </div>
+    <div style="margin:10px 0;">
+      <label style="font-size:13px;color:var(--text-light);margin-bottom:8px;display:block;">检测项目实际等级（逐项填写；未检测请留空，不会复制其他项目的结果）</label>
+      <div id="itemGrades" class="input-row"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="productType">产品类别（用于要求核对，可留空）</label>
+        <select id="productType" onchange="calc()">
+          <option value="">未指定（不作合格判定）</option>
+          <option value="infant">婴幼儿用品</option>
+          <option value="direct">直接接触皮肤</option>
+          <option value="indirect">非直接接触皮肤</option>
+          <option value="decor">装饰/其他</option>
         </select>
       </div>
+      <div><label for="stdVersion">标准版本 / 客户规范（可留空）</label><input type="text" id="stdVersion" oninput="calc()" placeholder="如 GB/T 3921-2008"></div>
     </div>
 
     <div class="toolbar">
@@ -323,6 +325,27 @@ var TYPE_INFO = {
   saliva: {name:'耐唾液色牢度', standard:'GB/T 18886', items:['变色牢度','沾色牢度'], req:'婴幼儿用品≥4'}
 };
 
+var GRAY_GRADES=['5','4-5','4','3-4','3','2-3','2','1-2','1'];
+var BLUE_GRADES=['8','7-8','7','6-7','6','5-6','5','4-5','4','3-4','3','2-3','2','1-2','1'];
+function optionList(grades,selected){
+  var h='<option value="">未检测</option>';
+  grades.forEach(function(g){h+='<option value="'+g+'"'+(g===selected?' selected':'')+'>'+g+' 级</option>';});
+  return h;
+}
+function renderItemGrades(preserve){
+  var type=document.getElementById('fastType').value;
+  var info=TYPE_INFO[type];
+  var box=document.getElementById('itemGrades');
+  if(!box||!info)return;
+  var old={};
+  if(preserve){box.querySelectorAll('select[id]').forEach(function(e){old[e.id]=e.value;});}
+  var grades=type==='light'?BLUE_GRADES:GRAY_GRADES;
+  var html=info.items.map(function(item,i){
+    var id='grade_'+i;var v=preserve?(old[id]||''):'';
+    return '<div><label for="'+id+'">'+item+'</label><select id="'+id+'" onchange="calc()">'+optionList(grades,v)+'</select></div>';
+  }).join('');
+  box.innerHTML=html;
+}
 function getGradeTag(grade){
   var g = parseFloat(grade);
   if(g >= 4) return '<span class="grade-tag grade-excellent">优</span>';
@@ -332,33 +355,50 @@ function getGradeTag(grade){
 }
 
 function calc(){
-  var type = document.getElementById('fastType').value;
-  var grade = document.getElementById('grade').value;
-  var info = GRADE_INFO[grade];
-  var typeInfo = TYPE_INFO[type];
-
-  var html = '<h3 style="margin-bottom:10px;font-size:15px;">📋 评级结果</h3>';
-  html += '<p>牢度类型：<strong>' + typeInfo.name + '</strong></p>';
-  html += '<p>检测标准：<strong>' + typeInfo.standard + '</strong></p>';
-  html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p>评定等级：<strong style="font-size:18px;color:var(--primary);">' + grade + ' 级</strong> ' + getGradeTag(grade) + '</p>';
-  html += '<p>变色程度：<strong>' + info.desc + '</strong></p>';
-  html += '<p>色差 ΔE 范围：<strong>' + info.delta + '</strong></p>';
-  html += '<p>质量等级：<strong style="color:' + (parseFloat(grade) >= 3 ? 'var(--success)' : 'var(--danger)') + ';">' + info.quality + '</strong></p>';
-  html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p style="font-weight:600;">检测项目：</p>';
-  typeInfo.items.forEach(function(item){
-    html += '<p>' + item + '：' + grade + ' 级 ' + getGradeTag(grade) + '</p>';
+  var type=document.getElementById('fastType').value;
+  var typeInfo=TYPE_INFO[type];
+  var box=document.getElementById('itemGrades');
+  if(box&&!box.querySelector('select[id]'))renderItemGrades(false);
+  var values=typeInfo.items.map(function(item,i){
+    var el=document.getElementById('grade_'+i);
+    return {item:item,grade:el?el.value:''};
   });
-  html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p style="font-weight:600;">标准要求：</p>';
-  html += '<p>' + typeInfo.req + '</p>';
-  if(parseFloat(grade) >= 3){
-    html += '<div class="tip-box tip-success">当前等级 ' + grade + ' 级，达到合格品及以上标准。</div>';
-  } else {
-    html += '<div class="tip-box tip-error">当前等级 ' + grade + ' 级，不达标！需改进染色工艺或后整理。</div>';
+  var provided=values.filter(function(x){return x.grade!=='';});
+  var product=document.getElementById('productType');
+  var version=document.getElementById('stdVersion');
+  var productText=product&&product.value?product.options[product.selectedIndex].text:'未指定';
+  var versionText=version&&version.value.trim()?version.value.trim():'未填写';
+  var html='<h3 style="margin-bottom:10px;font-size:15px;">📋 评级结果</h3>';
+  html+='<p>牢度类型：<strong>'+typeInfo.name+'</strong>　检测标准：<strong>'+typeInfo.standard+'</strong></p>';
+  html+='<p>产品类别：<strong>'+productText+'</strong>　标准版本/客户规范：<strong>'+versionText+'</strong></p>';
+  html+='<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
+  if(provided.length===0){
+    html+='<div class="tip-box tip-info">请至少填写一个实际检测项目的等级；未填写项目不会用其他项目的等级代替。本页不提供合格判定。</div>';
+    html+='<p style="font-weight:600;margin-top:10px;">参考要求（须按产品类别与标准版本核对）：</p><p>'+typeInfo.req+'</p>';
+    document.getElementById('result').innerHTML=html;
+    return;
   }
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  html+='<p style="font-weight:600;">检测项目（逐项独立）：</p>';
+  values.forEach(function(x){
+    if(!x.grade){html+='<p style="color:var(--text-muted);">'+x.item+'：未检测（不代入其他项目结果）</p>';return;}
+    if(type==='light'){
+      html+='<p>'+x.item+'：<strong>'+x.grade+' 级</strong>（蓝色羊毛标样 1–8 级，8 最优；不套用变色灰卡 ΔE）</p>';
+    }else{
+      var info=GRADE_INFO[x.grade]||{desc:'—',delta:'—'};
+      html+='<p>'+x.item+'：<strong>'+x.grade+' 级</strong> '+getGradeTag(x.grade)+'　'+info.desc+'　ΔE '+info.delta+'</p>';
+    }
+  });
+  html+='<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
+  html+='<p style="font-weight:600;">参考要求（不等同合格判定）：</p><p>'+typeInfo.req+'</p>';
+  if(type==='saliva'&&values.some(function(x){return x.grade!==''&&parseFloat(x.grade)<4;})){
+    html+='<div class="tip-box tip-warn">有耐唾液项目低于参考 ≥4 级；若产品确属婴幼儿用品，应重点关注并按 GB/T 18886 与适用产品标准复核。本页不直接判定合格。</div>';
+  }
+  if(provided.length<values.length){
+    html+='<div class="tip-box tip-warn">信息不完整：仍有项目未检测（'+values.filter(function(x){return !x.grade;}).map(function(x){return x.item;}).join('、')+'）。缺少必要项目时不作合格判定。</div>';
+  }else{
+    html+='<div class="tip-box tip-info">所有项目已填写，但产品类别、标准版本与试验条件仍须确认；本页只做逐项等级对照，不作合格认证。</div>';
+  }
+  document.getElementById('result').innerHTML=html;
 }
 
 function copyResult(){
@@ -366,6 +406,7 @@ function copyResult(){
   ToolBox.copyText(text, i18nText('msg586'));
 }
 
+renderItemGrades(false);
 calc();
 </script>
 
@@ -489,6 +530,7 @@ function __color_fastnessRender(keys,rk,en){
         TBKit.history.mount('#color_fastnessHist',function(rec){
             __color_fastness_skip=true;
             try{
+                renderItemGrades(false);
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
@@ -556,16 +598,19 @@ function __color_fastnessExport(){
 }
 function __color_fastnessPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#color_fastnessPresets',[{label:'默认参数',labelEn:'Default',values:{'fastType':'wash', 'grade':'4'}},
-  {"label":"棉针织耐水洗 4-5 级","labelEn":"Cotton wash fastness 4-5","values":{"fastType":"wash","grade":"4-5"}},
-  {"label":"涤纶耐摩擦 3-4 级","labelEn":"Polyester rub fastness 3-4","values":{"fastType":"rub","grade":"3-4"}},
-  {"label":"户外遮阳布耐光 4 级","labelEn":"Outdoor fabric light fastness 4","values":{"fastType":"light","grade":"4"}}],function(){ calc(); });
+    TBKit.preset.bar('#color_fastnessPresets',[
+      {label:'默认参数',labelEn:'Default',values:{'fastType':'wash'}},
+      {label:'棉针织耐水洗',labelEn:'Cotton wash fastness',values:{'fastType':'wash'}},
+      {label:'涤纶耐摩擦',labelEn:'Polyester rub fastness',values:{'fastType':'rub'}},
+      {label:'户外遮阳布耐光',labelEn:'Outdoor fabric light fastness',values:{'fastType':'light'}}
+    ],function(){ renderItemGrades(false); calc(); });
 }
+
 var __color_fastness_f0=(typeof calc==='function')?calc:null;
 if(__color_fastness_f0){
     calc=function(){ var __r=__color_fastness_f0.apply(null,arguments); try{ __color_fastnessExtras(); }catch(e){} return __r; };
 }
-function __color_fastnessBoot(){ try{ __color_fastnessPresets(); }catch(e){} }
+function __color_fastnessBoot(){ try{ renderItemGrades(false); calc(); __color_fastnessPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __color_fastnessBoot();
 else document.addEventListener('DOMContentLoaded', __color_fastnessBoot);
 </script>
