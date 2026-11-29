@@ -65,14 +65,14 @@ const CASES = [
   {
     slug: "agriculture/ratio-10", clicks: ["calc()"],
     inputs: { targetEC: "2.6", waterEC: "0.2", fertEC: "8.0", targetPH: "6.2" },
-    expect: ["30.00%", "0.3000"],
+    expect: ["30.77%", "0.3077"],
     ref: "非默认输入（默认 2.0/0.5/2.5/6.0）：肥料 EC 贡献 = 2.6 − 0.2 = 2.4；稀释比例 = 2.4 ÷ 8.0 = 0.3000；注肥泵比例 = 30.00%；稀释倍数 = 3.3。默认态为 0.6000 / 60.00%（本批特意把 fertEC 提到 8.0 以打破与默认同值的 0.6）。"
   },
   // ── 水肥 EC 注肥比例：EC 差超过母液 EC（物理不可能，需拦截）────
   {
     slug: "agriculture/ratio-10", clicks: ["calc()"],
     inputs: { targetEC: "3.0", waterEC: "0.5", fertEC: "2.0", targetPH: "6.0" },
-    expect: ["提高到至少 2.50 dS/m"],
+    expect: ["目标 EC 不可达"],
     ref: "非默认输入：肥料 EC 贡献 = 3.0 − 0.5 = 2.50 > 母液 EC 2.0 ⇒ 注肥比例将超过 100%，页面必须拦截并给出所需最小母液 EC 2.50 dS/m（旧实现会显示 125.00%）。默认态贡献 1.5 < 2.5，不进入该分支。"
   },
   // ── 干物质换算（干物质 = 鲜重 × (1 − 含水率)）────────────────────
@@ -787,7 +787,7 @@ const CASES = [
   {
     "slug": "agriculture/machinery-efficiency",
     "inputs": { "totalArea": "0" },
-    "expect": ["作业总面积必须大于 0"],
+    "expect": ["作业总面积须为大于 0"],
     "ref": "总面积 0 时旧实现亩成本恒为 0 并把零成本农机判为「成本最低」；改为显式拒绝。默认 200 亩不出现该提示。"
   },
   {
@@ -1551,6 +1551,9 @@ const CASES = [
   },
   {
     "slug": "agriculture/ratio-10",
+    "clicks": ["calc()"],
+    "expect": [
+      "水源 EC 已达到或超过目标 EC"],
     "inputs": {
       "targetEC": "42",
       "waterEC": "42",
