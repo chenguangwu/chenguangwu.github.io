@@ -2712,6 +2712,27 @@ const CASES = [
   },
 
 
+  {
+    slug: "statistics/one-sample-t-test",
+    inputs: { xbar: "52", mu0: "50", sd: "1", n: "2" },
+    expect: ["0.2163", "未拒绝 H0"],
+    ref: "ST-T21-1：n=2、x̄−μ₀=2、s=1 时 t=2.8284、df=1、双侧 p≈0.2163；不得用 |t|≥2 判显著。"
+  },
+  {
+    slug: "statistics/one-sample-t-test",
+    inputs: { xbar: "52", mu0: "50", sd: "10", n: "25" },
+    clicks: ["var c=document.getElementById('ttChart');globalThis.TBKit={util:{isEn:function(){return false;},tCrit:function(){return 2.064;},exportTable:function(){},diffBox:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};c.innerHTML='OLD';calcTool();var h=c.innerHTML;document.getElementById('__tbProbe').textContent='TTCHART '+((h.indexOf('<svg')>=0&&h.indexOf('双侧')>=0&&h.indexOf('OLD')<0)?'OK':'BAD');"],
+    expect: ["TTCHART OK"],
+    ref: "ST-T21-2：图表须按 df 绘 t 分布并同时阴影双侧；旧标准正态单尾示意图不得复用。"
+  },
+  {
+    slug: "statistics/one-sample-t-test",
+    inputs: { xbar: "52", mu0: "50", sd: "10", n: "25" },
+    clicks: ["var t=document.getElementById('ttTable');t.innerHTML='OLD';document.getElementById('n').value='2.5';calcTool();var c=window.__ttCurrent;document.getElementById('__tbProbe').textContent='TTDEC '+((t.innerHTML===''&&!c)?'OK':'BAD');"],
+    expect: ["TTDEC OK"],
+    ref: "ST-T21-3：小数样本量停答后，明细/图表/当前状态必须清空。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main

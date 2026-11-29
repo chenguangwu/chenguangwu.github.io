@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="总体标准差未知时，用样本标准差检验均值偏离。">Enter sample data (or mean, standard deviation and size) to test a sample mean against a hypothesised population mean when the population SD is unknown, returning t, df and p.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">单样本 t 检验（本页代码口径，calcTool 主算与增强面板挂接共存）：t=(x̄−μ₀)÷(s÷√n)、df=n−1、双尾 p=betai(df÷2,0.5,df÷(df+t²))（不完全贝塔函数数值解）；增强量：标准误 se=s÷√n、Cohen d=(x̄−μ₀)÷s、95% 区间=x̄±t_crit×se，t_crit 查表（df≤30 逐值，31–40→2.021、41–60→2.000、61–120→1.980、&gt;120→1.960）。校验：四项空值即提示并中止；主算与增强均要求 s&gt;0 且 n 为 ≥2 的整数（否则自由度 ≤0、p 值无定义）。判据：|t|&gt;t_crit 判显著（α=0.05 双尾）；|d|≥0.8 大 / ≥0.5 中 / ≥0.2 小 / 其余可忽略；n&lt;15 附正态性提示。</div>
+      <div class="formula-eq">单样本 t 检验（本页代码口径，calcTool 主算与增强面板挂接共存）：t=(x̄−μ₀)÷(s÷√n)、df=n−1、双尾 p=betai(df÷2,0.5,df÷(df+t²))（不完全贝塔函数数值解）；增强量：标准误 se=s÷√n、Cohen d=(x̄−μ₀)÷s、95% 区间=x̄±t_crit×se，t_crit 由 t 分布数值反解（不再按自由度分档近似）。校验：四项空值即提示并中止；主算与增强均要求 s&gt;0 且 n 为 ≥2 的整数（否则自由度 ≤0、p 值无定义）。判据：双侧 p&lt;0.05 拒绝 H0（不再用 |t|&gt;2 或分档临界值近似）；|d|≥0.8 大 / ≥0.5 中 / ≥0.2 小 / 其余可忽略；n&lt;15 附正态性提示。</div>
       <p class="formula-desc">总体标准差未知时，用样本标准差检验均值偏离。</p>
     </div>
 
@@ -335,8 +335,8 @@ function fmtP(v){
   if(v<0.0001) return v.toExponential(2);
   return v.toFixed(4);
 }
-var __ttOk=false;
-function __ttClear(){['ttChart','ttTable','ttDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});}
+var __ttOk=false, __ttCurrent=null;
+function __ttClear(){['ttChart','ttTable','ttDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';}); __ttCurrent=null;}
 function calcTool(){
   __ttOk=false; __ttClear();
   var __ig=__tbInputGuard(['xbar', 'mu0', 'sd', 'n'],["样本均值 x̄", "假设均值 μ₀", "样本标准差 s", "样本量 n"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
@@ -366,6 +366,8 @@ function betai(a,b,x){if(x<=0)return 0; if(x>=1)return 1;
             const t=(xb-m0)/(s/Math.sqrt(n));
             const df=n-1;
             const p=betai(df/2,0.5, df/(df+t*t));
+            const se=s/Math.sqrt(n), d=(xb-m0)/s;
+            __ttCurrent={xbar:xb,mu0:m0,sd:s,n:n,t:t,df:df,p:p,se:se,d:d,diff:xb-m0};
             const __g2=dataGrid([
                 [t.toFixed(4),'t 统计量'],
                 [df.toFixed(0),'自由度 df'],
@@ -385,35 +387,69 @@ function __ttExport(){
     if(!__ttOk){try{ToolBox.showToast('请先执行有效计算，暂无可导出数据','warning');}catch(e){}return;}
     try { TBKit.util.exportTable('#ttTable', 'one-sample-t-test.csv'); } catch (e) {}
 }
+function __ttLgamma(z){var g=7,c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];if(z<0.5)return Math.log(Math.PI/Math.sin(Math.PI*z))-__ttLgamma(1-z);z-=1;var x=c[0];for(var i=1;i<g+2;i++)x+=c[i]/(z+i);var t=z+g+0.5;return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(x);}
+function __ttTpdf(x,df){var lg=__ttLgamma((df+1)/2)-__ttLgamma(df/2)-0.5*Math.log(df*Math.PI);return Math.exp(lg-Math.log(Math.pow(1+x*x/df,(df+1)/2)));}
+function __ttDrawChart(t,df,p,en){
+  var el=document.getElementById('ttChart'); if(!el)return;
+  var span=Math.min(10,Math.max(4,Math.ceil(Math.abs(t))+1));
+  var W=720,H=240,L=30,R=18,T=34,B=38, xs=[],ys=[],maxY=0,i,x,y;
+  for(i=0;i<=160;i++){x=-span+2*span*i/160;y=__ttTpdf(x,df);xs.push(x);ys.push(y);if(y>maxY)maxY=y;}
+  function X(v){return L+(v+span)/(2*span)*(W-L-R);} function Y(v){return T+(1-v/maxY)*(H-T-B);}
+  var pts='';for(i=0;i<xs.length;i++){pts+=(i?' ':'')+X(xs[i]).toFixed(2)+','+Y(ys[i]).toFixed(2);}
+  var at=Math.min(Math.abs(t),span);
+  var left='',right='';
+  for(i=0;i<xs.length;i++){x=xs[i];if(x<=-at)left+=X(x).toFixed(2)+','+Y(ys[i]).toFixed(2)+' ';if(x>=at)right+=X(x).toFixed(2)+','+Y(ys[i]).toFixed(2)+' ';}
+  var shade='';
+  if(left){shade+='<polygon points="'+X(-span)+','+Y(0)+' '+left+X(-at)+','+Y(0)+'" fill="#FF6B35" fill-opacity="0.32" stroke="none"/>';}
+  if(right){shade+='<polygon points="'+X(at)+','+Y(0)+' '+right+X(span)+','+Y(0)+'" fill="#FF6B35" fill-opacity="0.32" stroke="none"/>';}
+  var title=en?'t distribution (df='+df+')':'t 分布（df='+df+'）';
+  var sub=en?'Shaded: two-sided P(|T| ≥ |t|) = '+p.toFixed(6):'阴影：双侧 P(|T| ≥ |t|) = '+p.toFixed(6);
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+title+'" style="width:100%;height:auto;display:block;background:#fff;border:1px solid var(--border,#e5e7eb);border-radius:10px">'
+    +'<text x="'+L+'" y="20" font-size="13" font-weight="600" fill="#374151">'+title+'</text>'
+    +'<text x="'+(W-R)+'" y="20" text-anchor="end" font-size="11" fill="#6b7280">'+sub+'</text>'
+    +'<line x1="'+L+'" y1="'+Y(0)+'" x2="'+(W-R)+'" y2="'+Y(0)+'" stroke="#d1d5db" stroke-width="1"/>'
+    +shade+'<polyline points="'+pts+'" fill="none" stroke="#1D4ED8" stroke-width="2"/>'
+    +'<line x1="'+X(t)+'" y1="'+Y(0)+'" x2="'+X(t)+'" y2="'+T+'" stroke="#111827" stroke-width="1" stroke-dasharray="4 3"/>'
+    +'<line x1="'+X(-t)+'" y1="'+Y(0)+'" x2="'+X(-t)+'" y2="'+T+'" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 3"/>'
+    +'<text x="'+X(t)+'" y="'+(H-10)+'" text-anchor="middle" font-size="11" fill="#111827">t='+t.toFixed(3)+'</text>'
+    +'<text x="'+X(-t)+'" y="'+(H-10)+'" text-anchor="middle" font-size="11" fill="#6b7280">−t</text>'
+    +'<text x="'+(L-4)+'" y="'+(Y(0)+4)+'" text-anchor="end" font-size="10" fill="#6b7280">−'+span+'</text>'
+    +'<text x="'+(W-R)+'" y="'+(Y(0)+4)+'" text-anchor="end" font-size="10" fill="#6b7280">'+span+'</text></svg>';
+}
+function __ttTcrit(df){
+  if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.tCrit) return TBKit.util.tCrit(df,0.05);
+  return NaN;
+}
 function __ttExtras(){
-    if(!__ttOk){__ttClear();return;}
+    if(!__ttOk||!__ttCurrent){__ttClear();return;}
     if (typeof TBKit === 'undefined') return;
-    var xb=__ttNum('xbar'), m0=__ttNum('mu0'), sd=__ttNum('sd'), n=__ttNum('n');
-    if(!isFinite(xb)||!isFinite(m0)||!isFinite(sd)||!isFinite(n)||sd<=0||n<2||Math.abs(n-Math.round(n))>1e-9) return;
-    var t=(xb-m0)/(sd/Math.sqrt(n)), df=n-1, at=Math.abs(t);
-    var en=TBKit.util.isEn();
-    TBKit.chart.bell('#ttChart',{
-        mu:0, sigma:1, from:-4, to:4,
-        shade:[-4,-at],
-        markers:[{value:t,label:'t='+t.toFixed(3)},{value:-t,label:'-t',color:'#94A3B8'}],
-        height:230
-    });
-    var verdict = at>=2 ? (en?'Reject H0 at ~5% level (|t| large)':'差异显著（|t| 较大，约 5% 水平拒绝 H0）')
-                        : (en?'Not significant (|t| small)':'差异不显著（|t| 偏小）');
+    var c=__ttCurrent, xb=c.xbar, m0=c.mu0, sd=c.sd, n=c.n, t=c.t, df=c.df, p=c.p, se=c.se, d=c.d;
+    var en=TBKit.util.isEn(), at=Math.abs(t);
+    __ttDrawChart(t,df,p,en);
+    var tc=__ttTcrit(df), crit=isFinite(tc)?tc*se:NaN;
+    var lo=isFinite(crit)?(xb-crit):NaN, hi=isFinite(crit)?(xb+crit):NaN;
+    var verdict = p<0.05 ? (en?'Reject H0 at alpha=0.05 (two-sided)':'在 α=0.05 双尾下拒绝 H0')
+                        : (en?'Fail to reject H0 at alpha=0.05; this is not proof of no difference':'α=0.05 双尾下未拒绝 H0；这不等于证明无差异');
     TBKit.matrix.table('#ttTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: en?[
             ['t statistic', t.toFixed(4)],
             ['df', String(df)],
+            ['Two-sided p', p.toFixed(6)],
             ['Mean difference', (xb-m0).toFixed(4)],
-            ['Standard error', (sd/Math.sqrt(n)).toFixed(4)],
-            ['Rough verdict', verdict]
+            ['Standard error', se.toFixed(4)],
+            ['Cohen d', d.toFixed(4)],
+            ['95% CI for mean', isFinite(lo)?lo.toFixed(4)+' to '+hi.toFixed(4):'—'],
+            ['Verdict', verdict]
         ]:[
             ['t 统计量', t.toFixed(4)],
             ['自由度 df', String(df)],
+            ['双侧 p 值', p.toFixed(6)],
             ['均值差 x̄−μ₀', (xb-m0).toFixed(4)],
-            ['标准误 s/√n', (sd/Math.sqrt(n)).toFixed(4)],
-            ['粗略结论', verdict]
+            ['标准误 s/√n', se.toFixed(4)],
+            ['Cohen d', d.toFixed(4)],
+            ['均值 95% 置信区间', isFinite(lo)?lo.toFixed(4)+' ~ '+hi.toFixed(4):'—'],
+            ['判读', verdict]
         ]
     });
     TBKit.history.record({xbar:xb,mu0:m0,sd:sd,n:n,t:Number(t.toFixed(4))});
@@ -534,28 +570,19 @@ else document.addEventListener("DOMContentLoaded", __ttBoot);
   }
   // 双尾 alpha=0.05 的 t 临界值（df 1..30 精确，之后按常用分档）
   function __stTcrit(df){
-    var T = [12.706,4.303,3.182,2.776,2.571,2.447,2.365,2.306,2.262,2.228,
-             2.201,2.179,2.160,2.145,2.131,2.120,2.110,2.101,2.093,2.086,
-             2.080,2.074,2.069,2.064,2.060,2.056,2.052,2.048,2.045,2.042];
-    if (!(df >= 1)) return NaN;
-    if (df <= 30) return T[df - 1];
-    if (df <= 40) return 2.021;
-    if (df <= 60) return 2.000;
-    if (df <= 120) return 1.980;
-    return 1.960;
+    if (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.tCrit) return TBKit.util.tCrit(df, 0.05);
+    return NaN;
   }
 
-
   function __stOne(){
-    var xbar = __stNum('xbar'), mu0 = __stNum('mu0'), sd = __stNum('sd'), n = __stNum('n');
-    if (!isFinite(xbar) || !isFinite(mu0) || !isFinite(sd) || !isFinite(n)) return null;
-    if (!(sd > 0) || n < 2) return null;
-    var se = sd / Math.sqrt(n);
-    var t = (xbar - mu0) / se;
-    var d = (xbar - mu0) / sd;                 // 单样本标准化效应量
-    var tc = __stTcrit(n - 1);                 // 双尾 alpha = 0.05
-    var crit = isFinite(tc) ? tc * se : NaN;
-    return { t: t, d: d, se: se, n: n, df: n - 1, tc: tc, crit: crit, diff: xbar - mu0 };
+    var c = window.__ttCurrent;
+    if (!c || !__ttOk) return null;
+    var n = __stNum('n'), sd = __stNum('sd');
+    if (!isFinite(n) || n < 2 || Math.abs(n - Math.round(n)) > 1e-9 || !(sd > 0)) return null;
+    if (n !== c.n || sd !== c.sd) return null;
+    var tc = __stTcrit(c.df);
+    var crit = isFinite(tc) ? tc * c.se : NaN;
+    return { t: c.t, d: c.d, se: c.se, n: c.n, df: c.df, p: c.p, tc: tc, crit: crit, diff: c.diff };
   }
 
   function __stUpdate(){ {
@@ -574,7 +601,7 @@ else document.addEventListener("DOMContentLoaded", __ttBoot);
       return;
     }
     var ad = Math.abs(m.d);
-    var sig = isFinite(m.tc) && Math.abs(m.t) > m.tc;
+    var sig = isFinite(m.p) && m.p < 0.05;
     var lvl, color;
     if (ad >= 0.80){ lvl = en ? 'Large (Cohen)' : '大效应（Cohen）'; color = '#B91C1C'; }
     else if (ad >= 0.50){ lvl = en ? 'Medium (Cohen)' : '中等效应（Cohen）'; color = '#ea580c'; }
@@ -588,12 +615,10 @@ else document.addEventListener("DOMContentLoaded", __ttBoot);
 
     var rows = '';
     rows += __stRow(en ? 'Is it significant' : '是否显著',
-      (en ? 'At alpha = 0.05 two-tailed with ' : '在 α = 0.05 双尾、df = ') + m.df
-      + (en ? ' degrees of freedom the critical value is about ' : ' 时临界值约 ') + (isFinite(m.tc) ? m.tc.toFixed(3) : '-')
-      + (sig ? (en ? '; |t| = ' : '；|t| = ') + Math.abs(m.t).toFixed(3) + (en ? ' exceeds it, so the difference is significant.'
-                                                                            : ' 超过临界值，差异显著。')
-             : (en ? '; |t| = ' : '；|t| = ') + Math.abs(m.t).toFixed(3) + (en ? ' does not reach it, so the difference is not significant.'
-                                                                            : ' 未达临界值，差异不显著。')));
+      (en ? 'At alpha = 0.05, two-tailed, df = ' : '在 α = 0.05 双尾、df = ') + m.df
+      + (en ? ', exact p = ' : ' 时精确 p = ') + (isFinite(m.p) ? m.p.toFixed(6) : '-')
+      + (sig ? (en ? ' < 0.05, so reject H0.' : ' < 0.05，拒绝 H0。')
+             : (en ? ' ≥ 0.05, so fail to reject H0; this is not proof of no difference.' : ' ≥ 0.05，未拒绝 H0；这不等于证明无差异。')));
 
     // 效应量：差值除以个体标准差，这才是"差多少"
     rows += __stRow(en ? 'How big is the gap' : '差距有多大',
