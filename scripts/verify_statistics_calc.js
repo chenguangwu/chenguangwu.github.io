@@ -2786,6 +2786,20 @@ const CASES = [
     ref: "ST-CV24-3：倍数方向按较稳定组/对方计算（stable/overall），不再固定 c1/c2；真机另行验证 20% vs 10% 与互换两态。"
   },
 
+  {
+    slug: "statistics/stddev-list",
+    inputs: { xs: "-1, 1" },
+    expect: ["1.4142", "无定义", "标准差仍然有效"],
+    ref: "ST-SD24-1：均值为 0 时样本标准差仍算 1.4142，CV 显示无定义并解释，不出现 NaN/Infinity。"
+  },
+  {
+    slug: "statistics/stddev-list",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/stddev-list.html','utf8');var ok=h.indexOf('undefined (mean = 0)')>=0&&h.indexOf('无定义（均值为 0）')>=0&&h.indexOf('cv:mean!==0?Number')>=0&&h.indexOf('stddev-list-summary.csv')>=0;document.getElementById('__tbProbe').textContent='SDL:'+(ok?'OK':'BAD');"],
+    expect: ["SDL:OK"],
+    ref: "ST-SD24-2：明细表、历史与摘要导出统一把零均值 CV 标为无定义，历史不写 Infinity/NaN。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main

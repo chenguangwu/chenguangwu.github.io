@@ -156,6 +156,7 @@
       <button class="btn primary" onclick="calcTool()">计算</button>
       <button class="btn" onclick="resetForm()">重置</button>
           <button class="btn" onclick="__sdExport()">导出明细 CSV</button>
+          <button class="btn" onclick="__sdExportSummary()">导出统计摘要 CSV</button>
 </div>
 
     <div class="result-box" id="result"></div>
@@ -259,9 +260,11 @@ function calcTool(){
             const mean=raw.reduce((a,b)=>a+b,0)/raw.length;
             let ss=0; for(const x of raw){ ss+=Math.pow(x-mean,2); }
             const s=Math.sqrt(ss/(raw.length-1));
+            const cvDefined=mean!==0, cv=cvDefined?s/Math.abs(mean)*100:NaN;
             const __g1=dataGrid([
-                [s.toFixed(4),'样本标准差 s']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+                [s.toFixed(4),'样本标准差 s'],
+                [cvDefined?cv.toFixed(4):'无定义',cvDefined?'变异系数 CV (%)':'变异系数 CV（%）｜均值为 0，无定义']
+            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'))+(!cvDefined?'<p style="color:var(--danger);font-size:13px;">⚠ 数据均值为 0 时 CV = s/|均值| 无定义；样本与总体标准差仍然有效，可正常使用。</p>':''));
         }
 function resetForm(){document.getElementById('xs').value = '2, 4, 4, 4, 5, 5, 7, 9';
       calcTool();}
@@ -319,19 +322,20 @@ function __sdExtras(){
             ['Sample SD s', s.toFixed(4), '√(SS/(n−1))'],
             ['Population SD', Math.sqrt(ss/n).toFixed(4), '√(SS/n)'],
             ['Sum of squares', ss.toFixed(4), 'SS'],
-            ['CV', (s/Math.abs(mean)).toFixed(4), 's / |mean|']
+            ['CV', mean!==0?(s/Math.abs(mean)).toFixed(4):'undefined (mean = 0)', 's / |mean|; undefined when mean = 0']
         ]:[
             ['均值', mean.toFixed(4), 'x̄'],
             ['样本标准差 s', s.toFixed(4), '√(SS/(n−1))'],
             ['总体标准差', Math.sqrt(ss/n).toFixed(4), '√(SS/n)'],
             ['离差平方和 SS', ss.toFixed(4), 'Σ(x−x̄)²'],
-            ['变异系数 CV', (s/Math.abs(mean)).toFixed(4), 's / |均值|']
+            ['变异系数 CV', mean!==0?(s/Math.abs(mean)).toFixed(4):'无定义（均值为 0）', 's / |均值|；均值为 0 时无定义']
         ]
     });
-    TBKit.history.record({xs:raw,s:Number(s.toFixed(4))});
+    TBKit.history.record({xs:raw,s:Number(s.toFixed(4)),cv:mean!==0?Number((s/Math.abs(mean)).toFixed(4)):null});
     TBKit.util.diffBox('#sdDiff',['s']);
     TBKit.history.mount('#sdHist',function(v){ if(v.xs!=null)document.getElementById('xs').value=v.xs; calcTool(); });
 }
+function __sdExportSummary(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#sdStat','stddev-list-summary.csv');}catch(e){} }
 function __sdExport(){
     if (typeof TBKit === 'undefined') return;
     try { TBKit.util.exportTable('#sdTable','stddev-list.csv'); } catch (e) {}
