@@ -3383,6 +3383,53 @@ const CASES = [
     ref: "L41-6：存储异常集中捕获并提示仅当前页有效；课程可编辑、保存复用校验、支持取消。",
   },
 
+
+  // ── 教育第42批：GPA 导出/删除学期/键盘/原始分数/英文/换制 ──
+
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('GPA课程明细.csv')>=0&&h.indexOf('csvSafe')>=0&&h.indexOf('semesterLabel(sem)')>=0&&h.indexOf('GPA课程明细')>=0&&h.indexOf('Weighted points')>=0&&h.indexOf('gradeSystems[currentSystem].grades[c.grade]')>=0;document.getElementById('__tbProbe').textContent='JL42A:'+(ok?'OK':'BAD');"],
+    expect: ["JL42A:OK"],
+    ref: "L42-1：导出改为按学期/课程生成明细，含学分、成绩、等级、绩点、学分绩点，并做 CSV 公式注入转义。",
+  },
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('function deleteSemester')>=0&&h.indexOf('删除当前学期')>=0&&h.indexOf('仅剩一个学期，已清空该学期课程')>=0&&h.indexOf('refreshAutoNames()')>=0;document.getElementById('__tbProbe').textContent='JL42B:'+(ok?'OK':'BAD');"],
+    expect: ["JL42B:OK"],
+    ref: "L42-2：可删除当前学期并确认；删除后重算/切换有效学期，最后一个学期改为清空而非删空。",
+  },
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('function modeKey')>=0&&h.indexOf('function tabKey')>=0&&h.indexOf('aria-checked')>=0&&h.indexOf('aria-selected')>=0&&h.indexOf('role=')>=0&&h.indexOf('radio')>=0&&h.indexOf('tab')>=0;document.getElementById('__tbProbe').textContent='JL42C:'+(ok?'OK':'BAD');"],
+    expect: ["JL42C:OK"],
+    ref: "L42-3：等级/百分制为可聚焦 radio 按钮，三个面板为 tab 按钮，均有选中态与方向键切换。",
+  },
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('sem.courses[i].score=gradeToScore(val)')<0&&h.indexOf('gradeMissing=false')>=0&&h.indexOf('需补录 0–100')>=0;document.getElementById('__tbProbe').textContent='JL42D:'+(ok?'OK':'BAD');"],
+    expect: ["JL42D:OK"],
+    ref: "L42-4：选字母等级不再写分数，百分制模式无真实分数时留空要求补录，不得冒充原始成绩。",
+  },
+
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('Semester ')>=0&&h.indexOf('Score range')>=0&&h.indexOf('No courses yet')>=0&&h.indexOf('toolbox:langchange')>=0&&h.indexOf('Calculus')>=0&&h.indexOf('Computer Basics')>=0;document.getElementById('__tbProbe').textContent='JL42E:'+(ok?'OK':'BAD');"],
+    expect: ["JL42E:OK"],
+    ref: "L42-5：英文态默认学期名、换算表头、课程字段与示例课程均为英文，语言切换后重绘。",
+  },
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('c.grade=scoreToGrade(Number(c.score))')>=0&&h.indexOf('c.gradeMissing=true')>=0&&h.indexOf('!sys.grades[c.grade]')>=0&&h.indexOf('请选择等级')>=0;document.getElementById('__tbProbe').textContent='JL42F:'+(ok?'OK':'BAD');"],
+    expect: ["JL42F:OK"],
+    ref: "L42-6：切换制度按原始分数重新映射等级；无法映射的等级显示待选，不再静默按 0 计入。",
+  },
+
 ];
 
 async function main() {
