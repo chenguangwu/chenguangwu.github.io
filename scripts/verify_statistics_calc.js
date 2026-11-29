@@ -1740,6 +1740,56 @@ const CASES = [
     expect: ["样本量 n 须为正整数"],
     ref: "第1073批：样本量必须为正整数，避免附加明细按小数 n 继续生成。",
   },
+  // ── 统计第1批：列表解析/列联描述/OR历史/百分等级性能/大数溢出/卡方旧图/相关临界 ──
+  {
+    slug: "statistics/stddev-list",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/stddev-list.html','utf8');var nl=String.fromCharCode(10);var ok=h.indexOf('<textarea')>=0&&h.indexOf('__sdParse(document.getElementById')>=0&&__sdParse('1'+nl+'2'+nl+'3').vals.length===3&&__sdParse('1；2、3').vals.length===3;document.getElementById('__tbProbe').textContent='STB1:'+(ok?'OK':'BAD');"],
+    expect: ["STB1:OK"],
+    ref: "ST-T1：数值序列改多行 textarea，主算/明细共用 __sdParse，支持换行、空格、中英文逗号/分号/顿号。",
+  },
+  {
+    slug: "statistics/cramers-v",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/cramers-v.html','utf8');var ok=h.indexOf('输入 2×2 列联表四格频数')>=0&&h.indexOf('仅支持四格表')>=0&&h.indexOf('由列联表卡方值与样本量')<0;document.getElementById('__tbProbe').textContent='STB2:'+(ok?'OK':'BAD');"],
+    expect: ["STB2:OK"],
+    ref: "ST-T2：描述改为四格频数直接计算卡方与 V，明确不支持 r×c 或仅凭摘要反算。",
+  },
+  {
+    slug: "statistics/odds-ratio",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/odds-ratio.html','utf8');var ok=h.indexOf('id=')>=0&&h.indexOf('orRawTable')>=0&&h.indexOf('history.record({a:ra,b:rb,c:rc,d:rd')>=0&&h.indexOf('history.record({a:a,b:b,c:c,d:d,or')<0&&h.indexOf('校正后（计算用）')>=0;document.getElementById('__tbProbe').textContent='STB3:'+(ok?'OK':'BAD');"],
+    expect: ["STB3:OK"],
+    ref: "ST-T3：历史存原始整数例数，零格恢复后仍触发校正；原始四格表与校正表分开显示。",
+  },
+  {
+    slug: "statistics/percentile-rank",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/percentile-rank.html','utf8');var oldLoop=h.indexOf('for(var q=0;q<sorted.length;q++)');var ok=oldLoop<0&&h.indexOf('while(gi<sorted.length)')>=0&&h.indexOf('DISPLAY_CAP=200')>=0&&h.indexOf('prFullTable')>=0;document.getElementById('__tbProbe').textContent='STB4:'+(ok?'OK':'BAD');"],
+    expect: ["STB4:OK"],
+    ref: "ST-T4：排序后按同值分组，去掉 O(n²) 双循环；明细仅渲染前 200 行，CSV 导出完整。",
+  },
+  {
+    slug: "statistics/statistics-12",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics-12.html','utf8');var ok=h.indexOf('function __mmCompute')>=0&&h.indexOf('mean+=arr[i]/n')>=0&&h.indexOf('数据量级过大')>=0&&h.indexOf('总和超出 JavaScript 可表示范围')>=0;document.getElementById('__tbProbe').textContent='STB5:'+(ok?'OK':'BAD');"],
+    expect: ["STB5:OK"],
+    ref: "ST-T5：均值用逐项除以 n 的稳定算法，中位数用差值防溢出；关键结果溢出时停止并提示，总和溢出单独说明。",
+  },
+  {
+    slug: "statistics/chi-square-test",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/chi-square-test.html','utf8');var ok=h.indexOf('csChart')>=0&&h.indexOf('__ch.innerHTML')>=0&&h.indexOf('__df.innerHTML')>=0;document.getElementById('__tbProbe').textContent='STB6:'+(ok?'OK':'BAD');"],
+    expect: ["STB6:OK"],
+    ref: "ST-T6：无效输入时除清空明细，还清空 csChart 与 csDiff，避免旧图残留。",
+  },
+  {
+    slug: "statistics/correlation-coefficient",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/correlation-coefficient.html','utf8');var ok=h.indexOf('function __stTcdf')>=0&&h.indexOf('function __stBetai')>=0&&h.indexOf('if (df <= 40) return 2.021')<0&&h.indexOf('var pval')>=0;document.getElementById('__tbProbe').textContent='STB7:'+(ok?'OK':'BAD');"],
+    expect: ["STB7:OK"],
+    ref: "ST-T7：df>30 用 t 分布 CDF 二分求双尾临界，并输出 p 值，不再按 31–40 档统一取 2.021。",
+  },
 
 ];
 

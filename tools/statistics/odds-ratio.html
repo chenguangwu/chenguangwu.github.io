@@ -175,6 +175,7 @@
     <div class="result-box" id="result"></div>
     <div id="orDiff"></div>
     <div id="orHist"></div>
+    <div id="orRawTable"></div>
     <div id="orTable"></div>
     <div id="orStat"></div>
 
@@ -340,9 +341,10 @@ function __orNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.valu
 
 function __orExtras(){
     if (typeof TBKit === 'undefined') return;
-    var a=__orNum('a'),b=__orNum('b'),c=__orNum('c'),d=__orNum('d');
-    if(!isFinite(a)||!isFinite(b)||!isFinite(c)||!isFinite(d)) return;
-    var zero=(a===0||b===0||c===0||d===0);
+    var ra=__orNum('a'),rb=__orNum('b'),rc=__orNum('c'),rd=__orNum('d');
+    if(!isFinite(ra)||!isFinite(rb)||!isFinite(rc)||!isFinite(rd)) return;
+    var zero=(ra===0||rb===0||rc===0||rd===0);
+    var a=ra,b=rb,c=rc,d=rd;
     if(zero){a+=0.5;b+=0.5;c+=0.5;d+=0.5;}
     var en=TBKit.util.isEn();
     var OR=(a*d)/(b*c);
@@ -351,8 +353,21 @@ function __orExtras(){
     var n=a+b+c+d;
     var chi=(n*Math.pow(a*d-b*c,2))/((a+b)*(c+d)*(a+c)*(b+d));
     var e1=a/(a+b), e0=c/(c+d);
-    TBKit.matrix.table('#orTable',{
-        head: en?['','Outcome +','Outcome −','Row total','Event rate']:['','结局 +','结局 −','行合计','事件率'],
+    TBKit.matrix.table('#orRawTable',{
+        head: en?['','Outcome +','Outcome −','Row total','Event rate']:['原始例数','结局 +','结局 −','行合计','事件率'],
+        rows: en?[
+            ['Exposed', String(ra), String(rb), String(ra+rb), (ra/(ra+rb)*100).toFixed(2)+'%'],
+            ['Unexposed', String(rc), String(rd), String(rc+rd), (rc/(rc+rd)*100).toFixed(2)+'%'],
+            ['Column total', String(ra+rc), String(rb+rd), String(ra+rb+rc+rd), ((ra+rc)/(ra+rb+rc+rd)*100).toFixed(2)+'%']
+        ]:[
+            ['暴露组', String(ra), String(rb), String(ra+rb), (ra/(ra+rb)*100).toFixed(2)+'%'],
+            ['非暴露组', String(rc), String(rd), String(rc+rd), (rc/(rc+rd)*100).toFixed(2)+'%'],
+            ['列合计', String(ra+rc), String(rb+rd), String(ra+rb+rc+rd), ((ra+rc)/(ra+rb+rc+rd)*100).toFixed(2)+'%']
+        ]
+    });
+    if(!zero){ var __ot=document.getElementById('orTable'); if(__ot) __ot.innerHTML=''; }
+    else TBKit.matrix.table('#orTable',{
+        head: en?['Corrected (estimation)','Outcome +','Outcome −','Row total','Event rate']:['校正后（计算用）','结局 +','结局 −','行合计','事件率'],
         rows: en?[
             ['Exposed', String(a), String(b), String(a+b), (e1*100).toFixed(2)+'%'],
             ['Unexposed', String(c), String(d), String(c+d), (e0*100).toFixed(2)+'%'],
@@ -383,7 +398,7 @@ function __orExtras(){
             ['卡方 χ²', chi.toFixed(4), '1 自由度，未校正']
         ]
     });
-    TBKit.history.record({a:a,b:b,c:c,d:d,or:Number(OR.toFixed(4))});
+    TBKit.history.record({a:ra,b:rb,c:rc,d:rd,or:Number(OR.toFixed(4)),corrected:zero});
     TBKit.util.diffBox('#orDiff',['or']);
     TBKit.history.mount('#orHist',function(v){
         if(v.a!=null)document.getElementById('a').value=v.a;

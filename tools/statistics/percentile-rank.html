@@ -166,6 +166,8 @@
     <div id="prDiff"></div>
     <div id="prHist"></div>
     <div id="prTable"></div>
+    <p id="prNote" style="font-size:12px;color:var(--text-muted);margin:8px 0 0;"></p>
+    <table id="prFullTable" style="display:none;"><thead><tr><th scope="col">Rank (asc)</th><th scope="col">Value</th><th scope="col">Percentile</th><th scope="col">Mark</th></tr></thead><tbody></tbody></table>
 
 
     <!-- Formula & Standard References -->
@@ -256,7 +258,7 @@ function __prVals(){
   return vals;
 }
 function __prClear(){
-  var ids=['prTable','prChart','prDiff','prHist'];
+  var ids=['prTable','prChart','prDiff','prHist','prNote'];
   for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e)e.innerHTML='';}
 }
 var __prRows = [];
@@ -279,7 +281,16 @@ calcTool();
 
 function __prExport(){
     if (typeof TBKit === 'undefined') return;
-    try { TBKit.util.exportTable('#prTable', 'percentile-rank.csv'); } catch (e) {}
+    var tb=document.querySelector('#prFullTable tbody');
+    if(tb){
+        tb.innerHTML='';
+        for(var i=0;i<__prRows.length;i++){
+            var r=__prRows[i], tr=document.createElement('tr');
+            for(var j=0;j<r.length;j++){var td=document.createElement('td');td.textContent=String(r[j]);tr.appendChild(td);}
+            tb.appendChild(tr);
+        }
+    }
+    try { TBKit.util.exportTable('#prFullTable', 'percentile-rank.csv'); } catch (e) {}
 }
 function __prExtras(){
     if (typeof TBKit === 'undefined') return;
@@ -290,16 +301,21 @@ function __prExtras(){
     var sorted=arr.slice().sort(function(a,b){return a-b;});
     var rows=[], below=0, equal=0;
     for(var i=0;i<sorted.length;i++){ if(sorted[i]<v) below++; else if(sorted[i]===v) equal++; }
-    for(var j=0;j<sorted.length;j++){
-        var b=0,e2=0;
-        for(var q=0;q<sorted.length;q++){ if(sorted[q]<sorted[j]) b++; else if(sorted[q]===sorted[j]) e2++; }
-        var pr=(b+0.5*e2)/sorted.length*100;
-        rows.push([String(j+1), String(sorted[j]), pr.toFixed(2)+'%', sorted[j]===v?(en?'← target':'← 目标值'):'']);
+    // 排序后按相同值分组累计排名：O(n log n)，避免每个样本再全量扫描造成 O(n²)。
+    var gi=0;
+    while(gi<sorted.length){
+        var gj=gi+1; while(gj<sorted.length && sorted[gj]===sorted[gi]) gj++;
+        var gpr=(gi+0.5*(gj-gi))/sorted.length*100;
+        for(var k=gi;k<gj;k++) rows.push([String(k+1), String(sorted[k]), gpr.toFixed(2)+'%', sorted[k]===v?(en?'← target':'← 目标值'):'']);
+        gi=gj;
     }
+    var DISPLAY_CAP=200;
     TBKit.matrix.table('#prTable',{
         head: en?['Rank (asc)','Value','Percentile','Mark']:['升序排名','数值','百分等级','标记'],
-        rows: rows
+        rows: rows.slice(0,DISPLAY_CAP)
     });
+    var note=document.getElementById('prNote');
+    if(note) note.textContent = rows.length>DISPLAY_CAP ? (en?('Showing first '+DISPLAY_CAP+' of '+rows.length+' rows; CSV export keeps all rows.'):('仅显示前 '+DISPLAY_CAP+' 行（共 '+rows.length+' 行）；导出 CSV 保留完整明细。')) : '';
     __prRows = rows;
     var pr0=(below+0.5*equal)/sorted.length*100;
     TBKit.history.record({val:v,n:sorted.length,pr:Number(pr0.toFixed(2))});
@@ -376,11 +392,13 @@ function __prChart(){
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   var sorted=raw.slice().sort(function(a,b){return a-b;});
   var labels=[],data=[];
-  for(var i=0;i<sorted.length;i++){
-    var b=0,e=0;
-    for(var q=0;q<sorted.length;q++){ if(sorted[q]<sorted[i])b++; else if(sorted[q]===sorted[i])e++; }
-    var pr=(b+0.5*e)/sorted.length*100;
-    labels.push(String(sorted[i])); data.push(Math.round(pr*100)/100);
+  // 按相同值分组累计排名，避免逐样本全量扫描的 O(n²) 曲线计算。
+  var gi=0;
+  while(gi<sorted.length){
+    var gj=gi+1; while(gj<sorted.length && sorted[gj]===sorted[gi]) gj++;
+    var pr=(gi+0.5*(gj-gi))/sorted.length*100;
+    labels.push(String(sorted[gi])); data.push(Math.round(pr*100)/100);
+    gi=gj;
   }
   TBKit.chart.line('#prChart',{title:en?'Percentile Rank Curve (value -> PR%)':'百分等级曲线（值 -> 百分等级）',labels:labels,series:[{name:en?'Percentile %':'百分等级 %',data:data}]});
 }

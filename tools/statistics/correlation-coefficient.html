@@ -511,17 +511,50 @@ var __f0=calcTool;calcTool=function(){var __r=__f0.apply(null,arguments);__cc();
     return '<div style="background:var(--border);border-radius:6px;height:14px;overflow:hidden;margin:6px 0 2px;">'
          + '<div style="width:' + w.toFixed(1) + '%;height:100%;background:' + color + ';"></div></div>';
   }
-  // 双尾 alpha=0.05 的 t 临界值（df 1..30 精确，之后按常用分档）
+  // 不完全 Beta / Student t 分布（Numerical Recipes 思路），供任意 df 的双尾临界值使用
+  function __stLgamma(z){
+    var g=7, c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,
+      771.32342877765313,-176.61502916214059,12.507343278686905,
+      -0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+    if(z<0.5) return Math.log(Math.PI/Math.sin(Math.PI*z))-__stLgamma(1-z);
+    z-=1; var x=c[0]; for(var i=1;i<g+2;i++) x+=c[i]/(z+i);
+    var t=z+g+0.5; return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(x);
+  }
+  function __stBetacf(a,b,x){
+    var MAXIT=200, EPS=3e-12, FPMIN=1e-300;
+    var qab=a+b, qap=a+1, qam=a-1, c=1, d=1-qab*x/qap;
+    if(Math.abs(d)<FPMIN) d=FPMIN; d=1/d; var h=d;
+    for(var m=1;m<=MAXIT;m++){
+      var m2=2*m, aa=m*(b-m)*x/((qam+m2)*(a+m2));
+      d=1+aa*d; if(Math.abs(d)<FPMIN)d=FPMIN; c=1+aa/c; if(Math.abs(c)<FPMIN)c=FPMIN; d=1/d; h*=d*c;
+      aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));
+      d=1+aa*d; if(Math.abs(d)<FPMIN)d=FPMIN; c=1+aa/c; if(Math.abs(c)<FPMIN)c=FPMIN; d=1/d;
+      var del=d*c; h*=del; if(Math.abs(del-1)<EPS) break;
+    }
+    return h;
+  }
+  function __stBetai(a,b,x){
+    if(x<=0) return 0; if(x>=1) return 1;
+    var bt=Math.exp(__stLgamma(a+b)-__stLgamma(a)-__stLgamma(b)+a*Math.log(x)+b*Math.log(1-x));
+    return x<(a+1)/(a+b+2) ? bt*__stBetacf(a,b,x)/a : 1-bt*__stBetacf(b,a,1-x)/b;
+  }
+  function __stTcdf(t,df){
+    var x=df/(df+t*t), ib=__stBetai(df/2,0.5,x);
+    return t>=0 ? 1-0.5*ib : 0.5*ib;
+  }
+  // 双尾 alpha=0.05 的 t 临界值：df 1..30 用表值，>30 用 t 分布 CDF 二分求精确临界
   function __stTcrit(df){
     var T = [12.706,4.303,3.182,2.776,2.571,2.447,2.365,2.306,2.262,2.228,
              2.201,2.179,2.160,2.145,2.131,2.120,2.110,2.101,2.093,2.086,
              2.080,2.074,2.069,2.064,2.060,2.056,2.052,2.048,2.045,2.042];
     if (!(df >= 1)) return NaN;
     if (df <= 30) return T[df - 1];
-    if (df <= 40) return 2.021;
-    if (df <= 60) return 2.000;
-    if (df <= 120) return 1.980;
-    return 1.960;
+    var lo=0, hi=10;
+    for(var i=0;i<60;i++){
+      var mid=(lo+hi)/2, p=2*(1-__stTcdf(mid,df));
+      if(p>0.05) lo=mid; else hi=mid;
+    }
+    return (lo+hi)/2;
   }
 
 
@@ -595,15 +628,17 @@ var __f0=calcTool;calcTool=function(){var __r=__f0.apply(null,arguments);__cc();
     if (isFinite(tc) && ar < 1){
       var rcrit = tc / Math.sqrt(tc * tc + df);
       var t = m.r * Math.sqrt(df) / Math.sqrt(1 - m.r * m.r);
+      var pval = isFinite(t) ? 2*(1-__stTcdf(Math.abs(t),df)) : NaN;
+      var pTxt = isFinite(pval) ? (pval < 0.001 ? '<0.001' : pval.toFixed(4)) : '-';
       sig = (ar > rcrit)
         ? (en ? 'Significant at alpha = 0.05 (two-tailed): |r| = ' + ar.toFixed(3) + ' exceeds the critical ' + rcrit.toFixed(3)
-                + ' for n = ' + m.n + ' (t = ' + (isFinite(t) ? t.toFixed(3) : '-') + ').'
+                + ' for n = ' + m.n + ' (t = ' + (isFinite(t) ? t.toFixed(3) : '-') + ', p ≈ ' + pTxt + ').'
           : '在 alpha = 0.05 双尾下显著：n = ' + m.n + ' 时临界 |r| = ' + rcrit.toFixed(3)
-            + '，实际 |r| = ' + ar.toFixed(3) + '（t = ' + (isFinite(t) ? t.toFixed(3) : '-') + '）。')
+            + '，实际 |r| = ' + ar.toFixed(3) + '（t = ' + (isFinite(t) ? t.toFixed(3) : '-') + '，p ≈ ' + pTxt + '）。')
         : (en ? 'Not significant at alpha = 0.05: n = ' + m.n + ' needs |r| above ' + rcrit.toFixed(3)
-                + '; yours is ' + ar.toFixed(3) + '. Collect more data before drawing conclusions.'
+                + '; yours is ' + ar.toFixed(3) + ' (t = ' + (isFinite(t) ? t.toFixed(3) : '-') + ', p ≈ ' + pTxt + '). Collect more data before drawing conclusions.'
           : '在 alpha = 0.05 下不显著：n = ' + m.n + ' 时至少需 |r| > ' + rcrit.toFixed(3)
-            + '，当前为 ' + ar.toFixed(3) + '，先补样本再下结论。');
+            + '，当前为 ' + ar.toFixed(3) + '（t = ' + (isFinite(t) ? t.toFixed(3) : '-') + '，p ≈ ' + pTxt + '），先补样本再下结论。');
     } else {
       sig = en ? 'Not enough data for a significance check (need at least 3 pairs with |r| < 1).'
                : '样本不足以做显著性判断（至少 3 组且 |r| < 1）。';
