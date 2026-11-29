@@ -133,7 +133,7 @@
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">直线加速驱动力（本页代码口径）：F=m×a（N，m 质量 kg、a 加速度 m/s²）；联动量：千克力=F÷9.80665（kgf）、千牛=F÷1000（kN）。校验：无强校验，空值按 0 兜底。判据：无固定分级，驱动力与质量和加速度均成正比，选型须对照额定推力并留裕量。</div>
-      <p class="formula-desc">输入质量 m 与加速度 a，求驱动力。</p>
+      <p class="formula-desc">输入质量与加速度求沿运动方向的净合力；可选阻力与传动效率估算所需驱动力。</p>
     </div>
 
     <div class="input-row">
@@ -142,8 +142,16 @@
         <input type="number" id="m" value="10" step="0.5" oninput="calcTool()" placeholder="如 10">
       </div>
       <div>
-        <label for="a">加速度 a (m/s²)</label>
+        <label for="a">加速度 a (m/s²，可带符号)</label>
         <input type="number" id="a" value="2" step="0.1" oninput="calcTool()" placeholder="如 2">
+      </div>
+      <div>
+        <label for="resF">阻力/其他负载 (N，可选)</label>
+        <input type="number" id="resF" value="0" step="1" oninput="calcTool()">
+      </div>
+      <div>
+        <label for="eff">传动效率 (%，可选)</label>
+        <input type="number" id="eff" value="100" min="1" max="100" step="1" oninput="calcTool()" placeholder="如 90">
       </div>
     </div>
 
@@ -254,12 +262,23 @@ function calcTool(){
             var __bad=__svReq('a','加速度 a (m/s²)') || __svReq('m','质量 m (kg)');
             if(__bad){ToolBox.setResult('result',__bad);return;}
             const m=num('m'),a=num('a');
-            const F=m*a;
+            const resRaw=document.getElementById('resF').value.trim();
+            const effRaw=document.getElementById('eff').value.trim();
+            const resF=resRaw===''?0:Number(resRaw);
+            const eff=effRaw===''?100:Number(effRaw);
+            if(!isFinite(m)||m<0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 质量 m 须为不小于 0 的有限数值。</p>');return;}
+            if(!isFinite(resF)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 附加阻力须为有效数值，留空按 0。</p>');return;}
+            if(!isFinite(eff)||eff<=0||eff>100){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 传动效率须在 1–100% 之间。</p>');return;}
+            const Fnet=m*a;
+            const Fdrive=(Fnet+resF)/(eff/100);
             const __g1=dataGrid([
-                [F.toFixed(2),'驱动力 F (N)'],
-                [(F/9.80665).toFixed(3), '驱动力 (kgf)'],
-                [(F/1000).toFixed(4), '驱动力 (kN)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+                [Fnet.toFixed(2),'净合力 m·a (N)'],
+                [Fnet>0?'沿加速度方向':Fnet<0?'沿加速度反方向':'零（匀速或静止）','净合力方向'],
+                [resF.toFixed(2),'附加阻力/负载 (N)'],
+                [Fdrive.toFixed(2),'估算所需驱动力 (N)'],
+                [eff.toFixed(0)+'%','传动效率假设']
+            ])+'<div class="info-box" style="margin-top:12px;">m·a 只是沿运动方向的净合力，不含摩擦、坡度重力分量、绳索张力与传动损失。所需驱动力按 (m·a + 附加阻力) ÷ 效率估算；a 为负表示减速，净合力为负时应由制动或重力提供。质量 0 表示无负载，结果仅反映附加阻力。</div>';
+            ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('m').value = '10';
       document.getElementById('a').value = '2';
@@ -277,9 +296,9 @@ function __linear_accel_forceExtras(){
     TBKit.matrix.table('#linear_accel_forceTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['驱动力 F (N)', F.toFixed(2)],
-            ['驱动力 (kgf)', (F/9.80665).toFixed(3)],
-            ['驱动力 (kN)', (F/1000).toFixed(4)],
+            ['净合力 m·a (N)', F.toFixed(2)],
+            ['净合力 (kgf)', (F/9.80665).toFixed(3)],
+            ['净合力 (kN)', (F/1000).toFixed(4)],
         ]
     });
     TBKit.history.record({m:__linear_accel_forceRaw('m'), a:__linear_accel_forceRaw('a'), F:F});

@@ -142,7 +142,7 @@
         <input type="number" id="m" value="2" step="0.1" oninput="calcTool()" placeholder="如 2">
       </div>
       <div>
-        <label for="r">力臂 r (m)</label>
+        <label for="r">垂直力臂 r (m，重力作用线到关节轴)</label>
         <input type="number" id="r" value="0.5" step="0.05" oninput="calcTool()" placeholder="如 0.5">
       </div>
       <div>
@@ -255,13 +255,16 @@ function __svReq(id,label,minN){
 }
 function dataGrid(rows){if(!Array.isArray(rows))return '<div class="data-grid"><div class="data-card"><div class="num">—</div><div class="label">渲染异常</div></div></div>';let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            var __bad=__svReq('g','重力加速度 g (m/s²)') || __svReq('m','质量 m (kg)') || __svReq('r','力臂 r (m)');
+            var __bad=__svReq('g','重力加速度 g (m/s²)') || __svReq('m','质量 m (kg)') || __svReq('r','垂直力臂 r (m)');
             if(__bad){ToolBox.setResult('result',__bad);return;}
             const m = num('m'), r = num('r'), g = num('g');
+            if(!isFinite(m)||m<0||!isFinite(r)||r<0||!isFinite(g)||g<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 质量与垂直力臂须为不小于 0 的有限数值，重力加速度须大于 0。</p>');return;}
             const tau = m * g * r;
             const __g1=dataGrid([
-                [tau.toFixed(3), '关节转矩 τ (N·m)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+                [tau.toFixed(3), '重力矩 τ (N·m)'],
+                [m.toFixed(2)+' kg × '+g.toFixed(2)+' m/s² × '+r.toFixed(3)+' m', '计算式']
+            ])+'<div class="info-box" style="margin-top:12px;">r 必须是重力作用线到关节轴的垂直距离（力臂），不是关节到负载的连杆长度。非水平姿态下若已知杆长 L 与杆与水平夹角 θ，应填 r=L·|cosθ|；垂直向下时 r=L、水平时 r=0。本页忽略机构自重、加速度与摩擦。</div>';
+            ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('m').value = '2';
       document.getElementById('r').value = '0.5';
@@ -280,7 +283,7 @@ function __lifting_torqueExtras(){
     TBKit.matrix.table('#lifting_torqueTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['关节转矩 τ (N·m)', tau.toFixed(3)],
+            ['重力矩 τ (N·m)', tau.toFixed(3)],
         ]
     });
     TBKit.history.record({m:__lifting_torqueRaw('m'), r:__lifting_torqueRaw('r'), g:__lifting_torqueRaw('g'), tau:tau});

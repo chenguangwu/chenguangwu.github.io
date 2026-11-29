@@ -298,14 +298,18 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){if(!Array.isArray(rows))return '<div class="data-grid"><div class="data-card"><div class="num">—</div><div class="label">渲染异常</div></div></div>';let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['v', 'L'],["末端线速度 v (m/s)", "臂长 L (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              if(!document.getElementById('v').value.trim()||!document.getElementById('L').value.trim()){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请填写末端线速度与臂长；0 线速度可显式输入。</p>');return;}
 const v=num('v'),L=num('L');
+            if(!isFinite(L)||L<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 臂长 L 必须是大于 0 的有限数值。</p>');return;}
+            if(!isFinite(v)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 末端线速度须为有效数值。</p>');return;}
             const w=v/L;
+            const timeStr=Math.abs(w)<1e-12?'不可达（ω=0）':(1/Math.abs(w)).toFixed(3);
             const __g2=dataGrid([
                 [w.toFixed(3),'角速度 ω (rad/s)'],
                 [(w*60/(2*Math.PI)).toFixed(2), '转速 (r/min)'],
-                [(1/w).toFixed(3), '转过 1 rad 所需时间 (s)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+                [timeStr, '转过 1 rad 所需时间 (s，按速率)'],
+                [w>0?'逆时针（按设定正方向）':w<0?'顺时针（与正方向相反）':'静止','旋转方向']
+            ])+'<div class="info-box" style="margin-top:12px;">v 是末端线速度的切向分量，L 是关节到末端的臂长；ω=v/L。正负号沿用你设定的旋转正方向：v 为负表示反转，时间按 |ω| 计算。ω=0 时无论转多久都不能转过 1 rad，因此显示不可达而不是无穷大。忽略臂长变化与关节加速度。</div>';ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('v').value = '0.5';
       document.getElementById('L').value = '0.3';
@@ -325,7 +329,7 @@ function __joint_angular_velocityExtras(){
         rows: [
             ['角速度 ω (rad/s)', w.toFixed(3)],
             ['转速 (r/min)', (w*60/(2*Math.PI)).toFixed(2)],
-            ['转过 1 rad 所需时间 (s)', (1/w).toFixed(3)],
+            ['转过 1 rad 所需时间 (s，按速率)', Math.abs(w)<1e-12?'不可达（ω=0）':(1/Math.abs(w)).toFixed(3)],
         ]
     });
     TBKit.history.record({v:__joint_angular_velocityRaw('v'), L:__joint_angular_velocityRaw('L'), w:w});

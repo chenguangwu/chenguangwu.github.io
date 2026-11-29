@@ -140,12 +140,20 @@
 
     <div class="input-row">
       <div>
-        <label for="D">带轮直径 D (m)</label>
+        <label for="D">带轮节圆直径 D (m，须 >0)</label>
         <input type="number" id="D" value="0.06" step="0.005" oninput="calcTool()" placeholder="如 0.06">
       </div>
       <div>
-        <label for="n">转速 n (rpm)</label>
+        <label for="n">转速 n (rpm，负值表示反转)</label>
         <input type="number" id="n" value="300" step="10" oninput="calcTool()" placeholder="如 300">
+      </div>
+      <div>
+        <label for="z">齿数 z (可选)</label>
+        <input type="number" id="z" value="" min="1" step="1" oninput="calcTool()">
+      </div>
+      <div>
+        <label for="pitch">节距 p (mm，可选)</label>
+        <input type="number" id="pitch" value="" min="0.1" step="0.01" oninput="calcTool()">
       </div>
     </div>
 
@@ -255,11 +263,21 @@ function dataGrid(rows){if(!Array.isArray(rows))return '<div class="data-grid"><
 function calcTool(){
             var __bad=__svReq('D','带轮直径 D (m)') || __svReq('n','转速 n (rpm)');
             if(__bad){ToolBox.setResult('result',__bad);return;}
-            const D = num('D'), n = num('n');
+            const D0 = num('D'), n = num('n');
+            const zRaw=document.getElementById('z').value.trim(),pRaw=document.getElementById('pitch').value.trim();
+            const z=Number(zRaw), pitch=Number(pRaw);
+            if(zRaw!==''&&pRaw===''||zRaw===''&&pRaw!==''){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 齿数模式需同时填写齿数与节距，或两者都留空改用直径输入。</p>');return;}
+            let D=D0,mode='直径输入';
+            if(zRaw!==''&&pRaw!==''){if(!isFinite(z)||z<=0||!isFinite(pitch)||pitch<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 齿数与节距必须为大于 0 的有限数值。</p>');return;}D=z*pitch/1000/Math.PI;mode='齿数×节距';}
+            if(!isFinite(D)||D<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 节圆直径 D 必须是大于 0 的有限数值；直径 0 或负数没有物理意义。</p>');return;}
+            if(!isFinite(n)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 转速须为有效数值；0 表示静止，负值表示反转。</p>');return;}
             const v = Math.PI * D * n / 60;
             const __g1=dataGrid([
-                [v.toFixed(4), '带速 v (m/s)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+                [v.toFixed(4), '带速 v (m/s)'],
+                [D.toFixed(4), '节圆直径 D (m)'],
+                [mode, '直径来源'],
+                [n<0?'反向（与正转速相反）':n===0?'静止':'按设定正方向','带速方向']
+            ])+'<div class="info-box" style="margin-top:12px;">v=π·D·n/60，D 为节圆直径而非外径；齿数模式用 D=z·p/π（p 以 mm 输入，已换算为 m）。负转速只表示方向相反，带速大小取绝对值；本页假设同步带与带轮无滑动、无多边形效应。</div>';ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('D').value = '0.06';
       document.getElementById('n').value = '300';
