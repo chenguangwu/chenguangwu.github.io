@@ -2894,6 +2894,33 @@ const CASES = [
     ref: "ST-IQR24-8：原始数据少于 5 项时停算并提示，不输出伪造的四分位数。"
   },
 
+  {
+    slug: "statistics/correlation-r-squared",
+    inputs: { r: "1" },
+    expect: ["∞（不适用）", "VIF（仅辅助回归口径）"],
+    ref: "ST-R2-1：r=±1 时决定优势比与 VIF 分母为 0，必须显示∞/不适用，不再给 1,000,000 或 10 亿的伪有限值。"
+  },
+  {
+    slug: "statistics/correlation-r-squared",
+    inputs: { r: "0.9999" },
+    expect: ["5000.2500", "4999.2500"],
+    ref: "ST-R2-2：r=0.9999 时按真实分母算 VIF≈5000.25、优势比≈4999.25，不截断。"
+  },
+  {
+    slug: "statistics/correlation-r-squared",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/correlation-r-squared.html','utf8');var ok=h.indexOf('max(1−R², 10⁻⁹)')<0&&h.indexOf('min(R², 0.999999)')<0&&h.indexOf('含截距的一元最小二乘回归')>=0&&h.indexOf('仅 Cohen 经验参照')>=0&&h.indexOf('辅助回归')>=0;document.getElementById('__tbProbe').textContent='R2SRC '+((ok)?'OK':'BAD');"],
+    expect: ["R2SRC OK"],
+    ref: "ST-R2-3：源码不再截断分母；结果与明细说明一元含截距适用条件、VIF 辅助回归前提与 Cohen 阈值仅参考。"
+  },
+  {
+    slug: "statistics/correlation-r-squared",
+    inputs: { r: "1" },
+    clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,rows){cap={n:n,rows:rows};}}} ;__crExport();var s=JSON.stringify(cap&&cap.rows||[]);document.getElementById('__tbProbe').textContent='R2EXP '+((s.indexOf('∞（不适用）')>=0&&s.indexOf('1000000')<0&&s.indexOf('1000000000')<0)?'OK':'BAD');"],
+    expect: ["R2EXP OK"],
+    ref: "ST-R2-4：导出 r=1 时 VIF 写∞/不适用，与主结果、明细一致，不再出现有限截断值。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
