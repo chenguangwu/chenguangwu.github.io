@@ -132,16 +132,20 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="对企业品牌声誉进行系统化评估，涵盖品牌认知、公众信任、危机韧性、利益相关方关系、在线声誉5大维度，帮助制定声誉提升策略。">Assess brand reputation across awareness, public trust, crisis resilience, stakeholder relations and online reputation, and plan improvements.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">品牌声誉综合评分 = 品牌认知 + 公众信任 + 危机韧性 + 利益相关方关系 + 在线声誉（每项 0 至 5 分，满分 25）；不低于 21 分为声誉卓越、17 至 20 分为良好、12 至 16 分为一般、低于 12 分为声誉风险，需立即启动修复计划。</div>
+      <div class="formula-eq">品牌声誉综合评分 = 品牌认知 + 公众信任 + 危机韧性 + 利益相关方关系 + 在线声誉（每项 0 至 5 分，满分 25）；不低于 21 分为声誉卓越、17 至 20 分为良好、12 至 16 分为一般、低于 12 分为声誉风险提示；是否修复需结合证据核查根因，不由评分单独决定。</div>
   
 </div>
 
 <div class="input-row"><div><label for="r1">1. 品牌认知度</label><select id="r1" style="font-size:16px" onchange="calc()"><option value="5">5-高知名度</option><option value="4">4-较高认知</option><option value="3">3-中等认知</option><option value="2">2-认知度低</option><option value="1">1-几乎未知</option></select></div></div><div class="input-row"><div><label for="r2">2. 公众信任度</label><select id="r2" style="font-size:16px" onchange="calc()"><option value="5">5-高度信任</option><option value="4">4-较为信任</option><option value="3">3-信任一般</option><option value="2">2-信任不足</option><option value="1">1-信任危机</option></select></div></div><div class="input-row"><div><label for="r3">3. 危机应对韧性</label><select id="r3" style="font-size:16px" onchange="calc()"><option value="5">5-韧性极强</option><option value="4">4-韧性较强</option><option value="3">3-韧性一般</option><option value="2">2-韧性不足</option><option value="1">1-无应对能力</option></select></div></div><div class="input-row"><div><label for="r4">4. 利益相关方关系</label><select id="r4" style="font-size:16px" onchange="calc()"><option value="5">5-关系良好</option><option value="4">4-关系较好</option><option value="3">3-关系一般</option><option value="2">2-关系紧张</option><option value="1">1-关系恶化</option></select></div></div><div class="input-row"><div><label for="r5">5. 在线声誉(搜索/社交)</label><select id="r5" style="font-size:16px" onchange="calc()"><option value="5">5-正面主导</option><option value="4">4-正面为主</option><option value="3">3-正负面相当</option><option value="2">2-负面为主</option><option value="1">1-负面主导</option></select></div></div>
-    <div class="toolbar">
+    <label for="repEvidence">证据与时间（记录评分依据，例如“2026-11 品牌调研 N=500”）</label>
+<textarea id="repEvidence" rows="2" oninput="saveRepNote()" placeholder="记录数据来源、样本量、时间与关键事实，便于下次对比"></textarea>
+<div class="toolbar">
       <div id="assessor_manager_2Presets"></div><button type="button" class="btn primary" onclick="calc()">计算评分</button><button class="btn" type="button" onclick="__assessor_manager_2Export()">导出明细 CSV</button>
+      <button class="btn" type="button" onclick="saveRepSnapshot()">保存本次评分</button>
       <button type="button" class="btn" onclick="copyResult()">复制报告</button>
     </div>
     <div class="result-box" id="res"></div>
+<div id="repHistory" style="margin-top:8px;"></div>
 <div id="resRefBar" style="margin-top:12px"></div> <div id="assessor_manager_2Table"></div> <div id="assessor_manager_2Diff"></div> <div id="assessor_manager_2Chart"></div> <div id="assessor_manager_2Hist"></div>
   </div>
 <div class="tool-notes" style="--tool-accent:#B23A08;">
@@ -187,7 +191,7 @@ var t=s.reduce(function(a,b){return a+b;},0),mx=25,g,c,it;
 if(t>=21){g='声誉卓越';c='var(--success)';it='品牌声誉表现优秀，建议持续维护并放大优势。';}
 else if(t>=17){g='声誉良好';c='var(--info)';it='品牌声誉良好，可针对薄弱维度加强。';}
 else if(t>=12){g='声誉一般';c='var(--warning)';it='品牌声誉处于一般水平，需系统性提升。';}
-else{g='声誉风险';c='var(--danger)';it='品牌声誉存在风险，需立即启动声誉修复计划。';}
+else{g='声誉风险';c='var(--danger)';it='评分处于风险提示区，建议先核对证据与事实根因，再决定修复方案；本工具仅为自评提示。';}
 var names=['品牌认知','公众信任','危机韧性','利益相关方','在线声誉'];
 var h='<p>声誉综合评分：<strong style="font-size:26px;color:'+c+';">'+t+'</strong> / 25</p><p>评级：<strong style="color:'+c+';">'+g+'</strong></p>';
 h+='<div class="bar-row"><div class="bar-bg"><div class="bar-fill" style="width:'+Math.round(t/mx*100)+'%;">'+Math.round(t/mx*100)+'%</div></div></div>';
@@ -197,11 +201,31 @@ h+='</tbody></table>';
 var weak=[];
 for(var i=0;i<5;i++){if(s[i]<=2){weak.push(names[i]);}}
 if(weak.length>0){h+='<div class="info-box" style="background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.25);color:var(--warning)"><strong>需改进维度：</strong>'+weak.join('、')+'</div>';}
-h+='<div class="info-box"><strong>提升建议：</strong>'+it+'</div>';
+h+='<div class="info-box"><strong>提升建议（自评提示）：</strong>'+it+'</div>';
+var ev=document.getElementById('repEvidence')?document.getElementById('repEvidence').value.trim():'';
+if(ev)h+='<div class="info-box"><strong>证据与时间：</strong>'+ToolBox.escHtml(ev)+'</div>';
 const __g1=h;try{ if(typeof t==='number'&&isFinite(t)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:t,unit:'',bands:[{"lo":21,"hi":null,"label":{"zh":"声誉卓越","en":"Excellent reputation"},"color":"var(--success)"},{"lo":17,"hi":21,"label":{"zh":"声誉良好","en":"Good reputation"},"color":"var(--info)"},{"lo":12,"hi":17,"label":{"zh":"声誉一般","en":"Fair reputation"},"color":"var(--warning)"},{"lo":null,"hi":12,"label":{"zh":"声誉风险","en":"Reputation risk"},"color":"var(--danger)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-document.getElementById('res').dataset.copyValue='声誉评估：'+t+'/25（'+g+'）';}
-function copyResult(){var e=document.getElementById('res');ToolBox.copyText(e.dataset.copyValue||e.textContent, i18nText('msg405'));}calc();
+window.__lastRep={score:t,level:g,dims:s.slice(),evidence:(document.getElementById('repEvidence')?document.getElementById('repEvidence').value.trim():'')};
+document.getElementById('res').dataset.copyValue='声誉评估：'+t+'/25（'+g+'）\n'+s.map(function(v,i){return names[i]+': '+v+'/5';}).join('\n')+(window.__lastRep.evidence?'\n证据与时间：'+window.__lastRep.evidence:'');}
+function saveRepNote(){try{localStorage.setItem('tb_rep_note',document.getElementById('repEvidence').value);}catch(e){}}
+function repSnapshots(){try{var v=JSON.parse(localStorage.getItem('tb_rep_snapshots')||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}}
+function saveRepSnapshot(){
+  if(!window.__lastRep){ToolBox.showToast('请先计算评分','error');return;}
+  var ev=document.getElementById('repEvidence').value.trim();
+  var arr=repSnapshots();arr.unshift({t:new Date().toLocaleString(),score:window.__lastRep.score,level:window.__lastRep.level,dims:window.__lastRep.dims,evidence:ev});
+  arr=arr.slice(0,5);
+  try{localStorage.setItem('tb_rep_snapshots',JSON.stringify(arr));ToolBox.showToast('已保存本次评分');}catch(e){ToolBox.showToast('保存失败，请检查浏览器存储','error');}
+  renderRepHistory();
+}
+function renderRepHistory(){
+  var el=document.getElementById('repHistory');if(!el)return;
+  var arr=repSnapshots();if(!arr.length){el.innerHTML='';return;}
+  el.innerHTML='<h4>历史评分对比（最近 '+arr.length+' 次）</h4>'+arr.map(function(x){return '<div class="info-box" style="margin:4px 0;"><strong>'+x.t+'</strong>：'+x.score+'/25（'+x.level+'）'+(x.evidence?'｜'+ToolBox.escHtml(x.evidence):'')+'</div>';}).join('');
+}
+function copyResult(){var e=document.getElementById('res');ToolBox.copyText(e.dataset.copyValue||e.textContent, i18nText('msg405'));}
+try{var n=localStorage.getItem('tb_rep_note');if(n)document.getElementById('repEvidence').value=n;}catch(e){}
+renderRepHistory();calc();
 </script>
 
 </div>

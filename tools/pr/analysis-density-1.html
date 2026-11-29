@@ -141,8 +141,8 @@
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
   <div class="formula-eq">总词数 = 中文字符数 + 英文单词数：中文字符按 CJK 统一表意区间逐字计数，英文按连续字母串计一个单词。校验：正文为空或未检出中英文字符时提示、不计密度。判据：中文一字计一词、英文一词计一单位，作为关键词密度的统一分母。</div>
-  <div class="formula-eq">关键词密度 = 关键词出现次数 ÷ 总词数 × 100%，次数按正文非重叠正向扫描计数（先区分大小写匹配，未命中再按不区分大小写统计）。校验：支持逗号/顿号/分号/换行分隔多个关键词分别计算。判据：密度为 0 未出现、&lt;1% 偏低、&lt;3% 适宜、&lt;5% 偏密、≥5% 疑似关键词堆砌。</div>
-  <p class="formula-desc" data-zh="粘贴稿件正文并给出待检查的关键词，工具按「出现次数 ÷ 总词数」计算真实密度。中文不计空格字符，英文按连续字母串计为一个单词，因此中英混排稿件也能得到稳定口径。密度低于 1% 说明主题不够突出，1%~3% 是常见适宜区间，3%~5% 偏密，高于 5% 通常会被读者判为堆砌、也可能被搜索引擎降权。同一段文案里多个同义关键词应分别计入。所有内容仅在浏览器本地处理，不会上传。">Paste the copy and list the keywords to check; the tool computes density as occurrences divided by total words. Chinese is counted per character excluding whitespace, English per contiguous letter run, so mixed-language copy gets a consistent basis. Below 1% the theme is too faint, 1%–3% is the usual sweet spot, 3%–5% is getting dense and above 5% reads as keyword stuffing. Nothing leaves your browser.</p>
+  <div class="formula-eq">关键词密度 = 关键词出现次数 ÷ 总词数 × 100%，次数按正文非重叠正向扫描计数（不区分大小写）。支持逗号/顿号/分号/换行分隔多个关键词；英文可选整词匹配，避免 art 命中 cart。密度阈值不具普适性，页面只按用户自设阈值提示人工复核，不直接判定堆砌。</div>
+  <p class="formula-desc" data-zh="粘贴稿件正文并给出待检查的关键词，工具按「出现次数 ÷ 总词数」计算密度。中文逐字、英文按连续字母串计一个词，分母是中英词数相加，因此中英混排稿件的数值不能与纯中文或纯英文站点的行业经验直接横向比较。密度高低是否属于堆砌取决于平台、体裁与读者，页面不提供确定性 SEO 阈值，只按你填写的参考阈值提示人工复核。所有内容仅在浏览器本地处理，不会上传。">Paste the copy and list the keywords; density = occurrences ÷ total terms. Chinese counts per character, English per word, and the denominator mixes both, so results are not directly comparable with single-language benchmarks. Whether density reads as stuffing depends on platform, genre and audience; this page does not set a definitive SEO threshold and only flags for manual review against your chosen reference. Nothing leaves your browser.</p>
 </div>
 
 <label for="text">稿件正文</label>
@@ -150,6 +150,10 @@
 业内专家认为，绿色低碳技术的规模化应用，将在未来三年显著改变供应链格局。Smart Manufacturing 与 digital factory 也被频繁提及。</textarea>
 <label for="kw">关键词（多个用逗号分隔）</label>
 <input type="text" id="kw" value="绿色低碳, Smart Manufacturing" oninput="calc()">
+<div class="input-row" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
+  <div><label for="matchMode">英文匹配方式</label><select id="matchMode" onchange="calc()"><option value="substr">子串匹配（art 会命中 cart）</option><option value="whole">整词匹配（art 不命中 cart）</option></select></div>
+  <div><label for="warnPct">人工复核参考阈值（%）</label><input type="number" id="warnPct" value="5" min="0" max="50" step="0.1" oninput="calc()"></div>
+</div>
 <div class="toolbar"><div id="analysis_density_1Presets"></div><button type="button" class="btn primary" onclick="calc()">分析密度</button><button class="btn" type="button" onclick="__analysis_density_1Export()">导出明细 CSV</button><button type="button" class="btn" onclick="copyResult()">复制结果</button></div>
 <div class="result-box" id="res"></div> <div id="analysis_density_1Table"></div> <div id="analysis_density_1Diff"></div> <div id="analysis_density_1Chart"></div> <div id="analysis_density_1Hist"></div>
   </div>
@@ -243,21 +247,29 @@ function calc(){
   const words=cn+en;
   if(!text.trim()){box.innerHTML='<p>请粘贴需要检查的稿件正文。</p>';return;}
   if(!words){box.innerHTML='<p>正文中未检出中英文字符，请检查内容。</p>';return;}
+  const mode=document.getElementById('matchMode').value;
+  const warn=Math.max(0,parseFloat(document.getElementById('warnPct').value)||0);
   let list='';
   kws.forEach(function(k){
     const lower=text.toLowerCase(),lk=k.toLowerCase();
-    let cnt=0,pos=0;
-    while(true){const i=lower.indexOf(lk,pos);if(i<0)break;cnt++;pos=i+lk.length;}
+    let cnt=0,pos=0,ctx=[],posList=[];
+    if(mode==='whole'&&/[A-Za-z]/.test(k)){
+      const re=new RegExp('(^|[^A-Za-z])'+lk.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=$|[^A-Za-z])','gi');
+      let m;while((m=re.exec(lower))!==null){cnt++;const i=m.index+(m[1]?m[1].length:0);posList.push(Math.round((i+1)/text.length*100));ctx.push(text.slice(Math.max(0,i-18),Math.min(text.length,i+lk.length+18)));if(re.lastIndex<=m.index)re.lastIndex++;}
+    } else {
+      while(true){const i=lower.indexOf(lk,pos);if(i<0)break;cnt++;posList.push(Math.round((i+1)/text.length*100));ctx.push(text.slice(Math.max(0,i-18),Math.min(text.length,i+lk.length+18)));pos=i+lk.length;}
+    }
     const dense=words?cnt/words*100:0;
-    let judge='';
-    if(dense===0)judge='未出现';else if(dense<1)judge='密度偏低';else if(dense<3)judge='适宜区间';else if(dense<5)judge='偏密';else judge='疑似堆砌';
-    list+='<p><strong>'+esc(k)+'</strong>　出现 <strong>'+cnt+'</strong> 次　密度 <strong style="color:var(--primary);">'+fmt(dense,2)+'%</strong>　'+judge+'</p>';
+    let judge=cnt===0?'未出现':(dense>warn?'超过自设参考阈值，建议人工复核':'在自设参考阈值内，仍需结合可读性判断');
+    const positions=cnt?('位置 '+posList.join('%、')+'%'):'—';
+    list+='<p><strong>'+esc(k)+'</strong>　出现 <strong>'+cnt+'</strong> 次　密度 <strong style="color:var(--primary);">'+fmt(dense,2)+'%</strong>　'+judge+'　<span class="muted">'+positions+'</span></p>';
+    if(ctx.length)list+='<p class="muted" style="font-size:12px;">片段：'+ctx.slice(0,3).map(function(x){return '…'+esc(x)+'…';}).join('　')+'</p>';
   });
   if(!kws.length)list='<p class="muted">未填写关键词，请至少输入一个。</p>';
   const __g3='<p>字符数（含空白）：<strong>'+fmt(charAll,0)+'</strong>　不含空白：<strong>'+fmt(charNoSpace,0)+'</strong></p>'
    +'<p>中文字符数：<strong>'+fmt(cn,0)+'</strong>　英文单词数：<strong>'+fmt(en,0)+'</strong>　总词数：<strong style="color:var(--primary);">'+fmt(words,0)+'</strong></p>'
    +list
-   +'<p class="muted">密度 = 关键词出现次数 ÷ 总词数；低于 1% 偏淡，1%~3% 适宜，3%~5% 偏密，高于 5% 通常会被判为堆砌。</p>';box.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+   +'<p class="muted">密度 = 关键词出现次数 ÷ 总词数（中文逐字 + 英文单词，中英混排需谨慎横向比较）。页面不提供普适 SEO 判定，只按自设阈值 '+warn+'% 提示人工复核；请结合平台规则、体裁与可读性判断。</p>';box.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){ToolBox.copyText(document.getElementById("res").innerText);}
 calc();

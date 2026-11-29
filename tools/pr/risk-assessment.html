@@ -168,9 +168,12 @@
         <label for="riskImpact">影响程度(1-5)</label>
         <input type="number" id="riskImpact" value="3" min="1" max="5" step="1" placeholder="如 3（1–5）">
       </div>
+      <div><label for="riskOwner">责任人</label><input type="text" id="riskOwner" placeholder="如：活动统筹"></div>
+      <div><label for="riskMeasure">处置措施</label><input type="text" id="riskMeasure" placeholder="如：备用嘉宾名单"></div>
+      <div><label for="riskReview">复评日期</label><input type="date" id="riskReview"></div>
       <div id="risk_assessmentPresets"></div>
       <button type="button" class="btn primary" onclick="addRisk()" style="flex:0 0 auto;">添加</button>
-      <button class="btn" type="button" onclick="__risk_assessmentExport()">导出明细 CSV</button>
+      <button class="btn" type="button" onclick="exportRiskCsv()">导出明细 CSV</button>
     </div>
 
     <div class="toolbar">
@@ -269,40 +272,57 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-var risks=[];
-
+var risks=[];try{var __rv=JSON.parse(localStorage.getItem('tb_risk_assessment')||'[]');if(Array.isArray(__rv))risks=__rv;}catch(e){}
+var undoRisks=null,lastSaveOk=true;
+function saveRisks(){try{localStorage.setItem('tb_risk_assessment',JSON.stringify(risks));lastSaveOk=true;}catch(e){lastSaveOk=false;}return lastSaveOk;}
+function undoRiskOverwrite(){if(undoRisks){risks=undoRisks;undoRisks=null;saveRisks();render();}}
 function addRisk(){
   var name=document.getElementById('riskName').value.trim();
   var prob=clamp(+document.getElementById('riskProb').value||3,1,5);
   var impact=clamp(+document.getElementById('riskImpact').value||3,1,5);
-  if(!name){ToolBox.showToast(i18nText(), 'error');return;}
-  risks.push({name:name,prob:prob,impact:impact,id:Date.now()+Math.random()});
+  var owner=document.getElementById('riskOwner').value.trim();
+  var measure=document.getElementById('riskMeasure').value.trim();
+  var review=document.getElementById('riskReview').value;
+  if(!name){ToolBox.showToast('请填写风险描述', 'error');return;}
+  risks.push({name:name,prob:prob,impact:impact,owner:owner,measure:measure,review:review,id:Date.now()+Math.random()});
   document.getElementById('riskName').value='';
-  render();
+  document.getElementById('riskOwner').value='';
+  document.getElementById('riskMeasure').value='';
+  saveRisks();render();
+}
+function exportRiskCsv(){
+  if(!risks.length){ToolBox.showToast('暂无风险项可导出','error');return;}
+  function q(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}
+  var lines=['风险描述,概率,影响,风险值,等级,责任人,处置措施,复评日期'];
+  risks.forEach(function(r){var sc=r.prob*r.impact;lines.push([q(r.name),r.prob,r.impact,sc,q(getLevel(sc).name),q(r.owner||''),q(r.measure||''),q(r.review||'')].join(','));});
+  ToolBox.downloadText('风险评估明细.csv',lines.join('\n'));
 }
 
 function removeRisk(id){
   risks=risks.filter(function(r){return r.id!==id;});
-  render();
+  saveRisks();render();
 }
 
 function clearRisks(){
-  risks=[];
-  render();
+  if(!confirm('确定清空全部风险项？可通过撤销恢复。'))return;
+  undoRisks=risks.slice();
+  risks=[];saveRisks();render();
 }
 
 function loadSample(){
+  if(risks.length>0&&!confirm('加载示例将覆盖当前风险项，是否继续？'))return;
+  undoRisks=risks.slice();
   risks=[
-    {name:'重要嘉宾临时取消',prob:2,impact:5,id:1},
-    {name:'现场设备故障',prob:3,impact:4,id:2},
-    {name:'媒体到场率低',prob:2,impact:3,id:3},
-    {name:'负面舆情出现',prob:2,impact:5,id:4},
-    {name:'天气恶劣影响',prob:3,impact:2,id:5},
-    {name:'安保突发事件',prob:1,impact:5,id:6},
-    {name:'直播信号中断',prob:2,impact:4,id:7},
-    {name:'物料准备不足',prob:3,impact:2,id:8}
+    {name:'重要嘉宾临时取消',prob:2,impact:5,owner:'活动统筹',measure:'备用嘉宾名单与替补流程',review:'活动前 3 天',id:1},
+    {name:'现场设备故障',prob:3,impact:4,owner:'技术组',measure:'双机备份与 30 分钟切换演练',review:'彩排后',id:2},
+    {name:'媒体到场率低',prob:2,impact:3,owner:'媒体联络',measure:'提前 48 小时二次确认并安排线上直播',review:'活动前 1 天',id:3},
+    {name:'负面舆情出现',prob:2,impact:5,owner:'公关负责人',measure:'预置声明口径与 1 小时响应机制',review:'活动当天',id:4},
+    {name:'天气恶劣影响',prob:3,impact:2,owner:'场务',measure:'室内备用场地与雨具',review:'活动前 2 天',id:5},
+    {name:'安保突发事件',prob:1,impact:5,owner:'安保负责人',measure:'公安报备与应急疏散图',review:'活动前 1 周',id:6},
+    {name:'直播信号中断',prob:2,impact:4,owner:'直播技术',measure:'双线路推流与本地录制兜底',review:'彩排后',id:7},
+    {name:'物料准备不足',prob:3,impact:2,owner:'物料组',measure:'清单双人核对与提前 1 天到场',review:'活动前 1 天',id:8}
   ];
-  render();
+  saveRisks();render();
 }
 
 function getLevel(score){
@@ -336,7 +356,9 @@ function render(){
   });
   var avgScore=total>0?(totalScore/total):0;
 
-  const __h0='<div class="stat-grid">'+
+  const __h0=(undoRisks?'<p style="font-size:13px;margin-bottom:8px;color:var(--warning,#92400E);">已覆盖原风险清单（'+undoRisks.length+' 项）<button type="button" class="btn" style="padding:3px 8px;margin-left:8px;" onclick="undoRiskOverwrite()">撤销</button></p>':'')+
+    (!lastSaveOk?'<p style="font-size:13px;margin-bottom:8px;color:var(--danger);">⚠ 本地保存失败，当前风险项仅在本页内存中，刷新可能丢失；请导出 CSV 备份。</p>':'')+
+    '<div class="stat-grid">'+
     '<div class="stat-card"><div class="val">'+total+'</div><div class="lbl">风险总数</div></div>'+
     '<div class="stat-card"><div class="val" style="color:var(--success);">'+counts.low+'</div><div class="lbl">低风险</div></div>'+
     '<div class="stat-card"><div class="val" style="color:var(--warning);">'+counts.medium+'</div><div class="lbl">中风险</div></div>'+
@@ -385,12 +407,14 @@ function render(){
         '<span class="r-name">'+ToolBox.escHtml(r.name)+'</span>'+
         '<span style="font-size:11px;color:var(--text-muted);">P:'+r.prob+' I:'+r.impact+'</span>'+
         '<span class="risk-level '+level.cls+'">'+level.name+' ('+score+')</span>'+
+        '<span style="font-size:11px;color:var(--text-muted);">责任人：'+ToolBox.escHtml(r.owner||'未填')+'｜措施：'+ToolBox.escHtml(r.measure||'未填')+'｜复评：'+ToolBox.escHtml(r.review||'未填')+'</span>'+
         '<button type="button" class="btn danger" style="padding:4px 8px;font-size:11px;" onclick="removeRisk('+r.id+')">删除</button>'+
       '</div>';
     }).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('riskList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('riskList').innerHTML=__h2;
 }
 
 render();
+saveRisks();render();
 ToolBox.initToolTheme();
 </script>
 

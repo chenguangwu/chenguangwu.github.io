@@ -142,7 +142,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="基于风险矩阵(概率x影响)对活动风险进行量化评估，涵盖安全风险、财务风险、声誉风险、运营风险、法律合规风险5大类，自动计算风险等级并给出应对建议。">Assessor Risk</p>
 <div class="ref-card" style="margin-bottom:16px"><h4>风险矩阵标准</h4><p>概率：1=极低 2=低 3=中 4=高 5=极高</p><p>影响：1=极小 2=小 3=中 4=大 5=极大</p><p>风险值=概率x影响，1-4低风险 5-9中风险 10-15高风险 16-25极高风险</p></div><div class="input-row"><div><label for="s1">1. 安全风险-发生概率</label><select id="s1" style="font-size:16px" onchange="calc()"><option value="1">1-极低</option><option value="2">2-低</option><option value="3">3-中</option><option value="4">4-高</option><option value="5">5-极高</option></select></div></div><div class="input-row"><div><label for="i1">1. 安全风险-影响程度</label><select id="i1" style="font-size:16px" onchange="calc()"><option value="1">1-极小</option><option value="2">2-小</option><option value="3">3-中</option><option value="4">4-大</option><option value="5">5-极大</option></select></div></div><div class="input-row"><div><label for="s2">2. 财务风险-发生概率</label><select id="s2" style="font-size:16px" onchange="calc()"><option value="1">1-极低</option><option value="2">2-低</option><option value="3">3-中</option><option value="4">4-高</option><option value="5">5-极高</option></select></div></div><div class="input-row"><div><label for="i2">2. 财务风险-影响程度</label><select id="i2" style="font-size:16px" onchange="calc()"><option value="1">1-极小</option><option value="2">2-小</option><option value="3">3-中</option><option value="4">4-大</option><option value="5">5-极大</option></select></div></div><div class="input-row"><div><label for="s3">3. 声誉风险-发生概率</label><select id="s3" style="font-size:16px" onchange="calc()"><option value="1">1-极低</option><option value="2">2-低</option><option value="3">3-中</option><option value="4">4-高</option><option value="5">5-极高</option></select></div></div><div class="input-row"><div><label for="i3">3. 声誉风险-影响程度</label><select id="i3" style="font-size:16px" onchange="calc()"><option value="1">1-极小</option><option value="2">2-小</option><option value="3">3-中</option><option value="4">4-大</option><option value="5">5-极大</option></select></div></div><div class="input-row"><div><label for="s4">4. 运营风险-发生概率</label><select id="s4" style="font-size:16px" onchange="calc()"><option value="1">1-极低</option><option value="2">2-低</option><option value="3">3-中</option><option value="4">4-高</option><option value="5">5-极高</option></select></div></div><div class="input-row"><div><label for="i4">4. 运营风险-影响程度</label><select id="i4" style="font-size:16px" onchange="calc()"><option value="1">1-极小</option><option value="2">2-小</option><option value="3">3-中</option><option value="4">4-大</option><option value="5">5-极大</option></select></div></div><div class="input-row"><div><label for="s5">5. 法律合规风险-发生概率</label><select id="s5" style="font-size:16px" onchange="calc()"><option value="1">1-极低</option><option value="2">2-低</option><option value="3">3-中</option><option value="4">4-高</option><option value="5">5-极高</option></select></div></div><div class="input-row"><div><label for="i5">5. 法律合规风险-影响程度</label><select id="i5" style="font-size:16px" onchange="calc()"><option value="1">1-极小</option><option value="2">2-小</option><option value="3">3-中</option><option value="4">4-大</option><option value="5">5-极大</option></select></div></div>
     <div class="toolbar">
-      <div id="assessor_riskPresets"></div><button type="button" class="btn primary" onclick="calc()">计算风险</button><button class="btn" type="button" onclick="__assessor_riskExport()">导出明细 CSV</button>
+      <div id="assessor_riskPresets"></div><button type="button" class="btn primary" onclick="calc()">计算风险</button><button class="btn" type="button" onclick="exportRiskFullCsv()">导出明细 CSV</button>
       <button type="button" class="btn" onclick="copyResult()">复制报告</button>
     </div>
     <div class="result-box" id="res"></div>
@@ -186,6 +186,24 @@
 </div>
 </div>
 <script>
+var riskMeta=(function(){try{var v=JSON.parse(localStorage.getItem('tb_assessor_risk_meta')||'{}');return v&&typeof v==='object'?v:{};}catch(e){return {};}})();
+function saveRiskMeta(){try{localStorage.setItem('tb_assessor_risk_meta',JSON.stringify(riskMeta));}catch(e){}}
+function setRiskMeta(i,k,v){riskMeta[i]=riskMeta[i]||{};riskMeta[i][k]=v;saveRiskMeta();refreshRiskCopy();}
+function refreshRiskCopy(){
+  var e=document.getElementById('res');if(!e||!window.__lastRiskRows)return;
+  var max=0,high=0;window.__lastRiskRows.forEach(function(r){max=Math.max(max,r.r);if(r.r>=10)high++;});
+  var g=max>=16?'极高风险':max>=10?'高风险':max>=5?'中风险':'低风险';
+  var lines=['活动风险评估','最高风险：'+g,'高风险项：'+high+'/5'];
+  window.__lastRiskRows.forEach(function(r,i){var m=riskMeta[i]||{};lines.push(r.n+' P'+r.p+' I'+r.i+'='+r.r+' 责任人:'+(m.owner||'未填')+' 措施:'+(m.measure||'未填')+' 复评:'+(m.review||'未填'));});
+  e.dataset.copyValue=lines.join('\n');
+}
+function exportRiskFullCsv(){
+  if(!window.__lastRiskRows||!window.__lastRiskRows.length){ToolBox.showToast('暂无风险评估结果','error');return;}
+  function q(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}
+  var lines=['风险类别,概率,影响,风险值,等级,责任人,处置措施,复评日期'];
+  window.__lastRiskRows.forEach(function(r,i){var m=riskMeta[i]||{};lines.push([q(r.n),r.p,r.i,r.r,q(r.r>=16?'极高':r.r>=10?'高':r.r>=5?'中':'低'),q(m.owner||''),q(m.measure||''),q(m.review||'')].join(','));});
+  ToolBox.downloadText('活动风险明细.csv',lines.join('\n'));
+}
 function calc(){var names=['安全风险','财务风险','声誉风险','运营风险','法律合规风险'];
 var risks=[];
 for(var i=1;i<=5;i++){var p=+document.getElementById('s'+i).value,im=+document.getElementById('i'+i).value;risks.push({n:names[i-1],p:p,i:im,r:p*im});}
@@ -198,12 +216,16 @@ else if(maxRisk>=5){g='中风险';c='var(--warning)';it='存在中等风险，�
 else{g='低风险';c='var(--success)';it='整体风险可控，按常规预案执行。';}
 var h='<p>最高风险等级：<strong style="font-size:22px;color:'+c+';">'+g+'</strong></p>';
 h+='<p>高风险项数：<strong>'+highCount+'</strong> / 5</p>';
-h+='<table><thead><tr><th>风险类别</th><th>概率</th><th>影响</th><th>风险值</th><th>等级</th></tr></thead><tbody>';
-risks.forEach(function(r){var rc=r.r>=10?'var(--danger)':r.r>=5?'var(--warning)':'var(--success)';var rg=r.r>=16?'极高':r.r>=10?'高':r.r>=5?'中':'低';h+='<tr><td>'+r.n+'</td><td>'+r.p+'</td><td>'+r.i+'</td><td style="color:'+rc+';font-weight:600;">'+r.r+'</td><td style="color:'+rc+';">'+rg+'</td></tr>';});
-h+='</tbody></table><div class="info-box"><strong>风险应对建议：</strong>'+it+'</div>';
+h+='<table><thead><tr><th>风险类别</th><th>概率</th><th>影响</th><th>风险值</th><th>等级</th><th>责任人</th><th>处置措施</th><th>复评</th></tr></thead><tbody>';
+risks.forEach(function(r,i){var rc=r.r>=10?'var(--danger)':r.r>=5?'var(--warning)':'var(--success)';var rg=r.r>=16?'极高':r.r>=10?'高':r.r>=5?'中':'低';var m=riskMeta[i]||{};h+='<tr><td>'+r.n+'</td><td>'+r.p+'</td><td>'+r.i+'</td><td style="color:'+rc+';font-weight:600;">'+r.r+'</td><td style="color:'+rc+';">'+rg+'</td>'+
+'<td><input type="text" value="'+(m.owner||'').replace(/"/g,'&quot;')+'" oninput="setRiskMeta('+i+',\'owner\',this.value)" style="width:90px;" aria-label="责任人"></td>'+
+'<td><input type="text" value="'+(m.measure||'').replace(/"/g,'&quot;')+'" oninput="setRiskMeta('+i+',\'measure\',this.value)" style="width:150px;" aria-label="处置措施"></td>'+
+'<td><input type="date" value="'+(m.review||'')+'" oninput="setRiskMeta('+i+',\'review\',this.value)" aria-label="复评日期"></td></tr>';});
+window.__lastRiskRows=risks;
+h+='</tbody></table><div class="info-box"><strong>风险应对建议（提示，不替代管理层决策）：</strong>'+it+'</div>';
 const __g1=h;try{ if(typeof maxRisk==='number'&&isFinite(maxRisk)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:maxRisk,unit:'',bands:[{"lo":16,"hi":null,"label":{"zh":"极高风险","en":"Very high risk"},"color":"var(--danger)"},{"lo":10,"hi":16,"label":{"zh":"高风险","en":"High risk"},"color":"var(--danger)"},{"lo":5,"hi":10,"label":{"zh":"中风险","en":"Moderate risk"},"color":"var(--warning)"},{"lo":null,"hi":5,"label":{"zh":"低风险","en":"Low risk"},"color":"var(--success)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-document.getElementById('res').dataset.copyValue='活动风险评估\n最高风险：'+g+'\n高风险项：'+highCount+'/5';}
+refreshRiskCopy();}
 function copyResult(){var e=document.getElementById('res');ToolBox.copyText(e.dataset.copyValue||e.textContent, i18nText('msg405'));}calc();
 </script>
 

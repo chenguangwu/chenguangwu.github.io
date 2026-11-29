@@ -337,7 +337,7 @@ function updateStep(i,field,val){
 var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number],input[type=date]'));
 if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
   if(!steps[i]||typeof field==='undefined')return;
-  steps[i][field]=field==='dur'?(+val||0):val;
+  steps[i][field]=field==='dur'?val:val;
   render();
 }
 
@@ -375,13 +375,24 @@ function renderSteps(){
   }).join('')+'<p style="margin-top:8px;"><button type="button" class="btn" onclick="toggleStepEdit()">完成编辑</button></p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h1;
 }
 
+function durNum(s){
+  var raw=String(s.dur==null?'':s.dur).trim();
+  if(raw==='')return null;
+  if(!/^\d+$/.test(raw))return null;
+  var n=+raw;return (n>=1&&n<=120)?n:null;
+}
+function dayTag(min,startMin){var off=Math.floor(min/1440)-Math.floor(startMin/1440);return off>0?'（+'+off+'天）':'';}
+function formatTimeWithOffset(min,startMin){return formatTime(min)+dayTag(min,startMin);}
 function render(){
   var startRaw=String(document.getElementById('startTime').value||'');
   var startMissing=startRaw==='';
   var startStr=startMissing?'14:00':startRaw;
   var parts=startStr.split(':');
-  var curMin=+parts[0]*60+ +parts[1];
-  var totalMin=steps.reduce(function(sum,s){return sum+(+s.dur||0);},0);
+  var startMin=+parts[0]*60+ +parts[1];
+  var curMin=startMin;
+  var totalMin=0,durErrs=[];
+  steps.forEach(function(s,i){var n=durNum(s);if(n===null){durErrs.push('第 '+(i+1)+' 个环节「'+(s.title||'未命名')+'」时长须为 1–120 的整数（当前：'+(String(s.dur).trim()||'空')+'）');}else totalMin+=n;});
+  if(durErrs.length){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+durErrs.join('；')+'。请修正后再生成或导出。</p>';document.getElementById('flowList').innerHTML='<p style="text-align:center;color:var(--text-muted);">流程时间表暂不可用</p>';return;}
 
   if(steps.length===0){
     const __h2='<p style="text-align:center;color:var(--text-muted);">请添加流程环节</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
@@ -390,9 +401,9 @@ function render(){
   }
 
   var flowHTML=steps.map(function(s,i){
-    var timeStr=formatTime(curMin);
-    curMin+=s.dur;
-    var endStr=formatTime(curMin);
+    var timeStr=formatTimeWithOffset(curMin,startMin);
+    curMin+=durNum(s);
+    var endStr=formatTimeWithOffset(curMin,startMin);
     return '<div class="flow-item">'+
       '<div class="flow-time"><div class="hm">'+timeStr+'</div><div class="dur">'+s.dur+'分钟</div></div>'+
       '<div class="flow-content">'+
@@ -403,9 +414,7 @@ function render(){
     '</div>';
   }).join('');
 
-  var endTime=formatTime(curMin);
-  var endParts=endTime.split(':');
-  var endTotal=+endParts[0]*60+ +endParts[1];
+  var endTime=formatTimeWithOffset(curMin,startMin);
 
   const __h4=(startMissing?'<p class="tip-error">开始时间未设置，时间表暂按 14:00 占位；请填写开始时间后再使用导出。</p>':'')+'<div class="stat-grid">'+
     '<div class="stat-card"><div class="val">'+(startMissing?'未设置':startStr)+'</div><div class="lbl">开始时间</div></div>'+
@@ -424,22 +433,25 @@ function formatTime(min){
 }
 
 function exportFlow(){
-  if(steps.length===0){ToolBox.showToast(i18nText(), 'error');return;}
+  if(steps.length===0){ToolBox.showToast('请先添加流程环节', 'error');return;}
   var startRaw=String(document.getElementById('startTime').value||'');
   var startMissing=startRaw==='';
   var startStr=startMissing?'14:00':startRaw;
   var parts=startStr.split(':');
-  var curMin=+parts[0]*60+ +parts[1];
+  var startMin=+parts[0]*60+ +parts[1];
+  var bad=steps.filter(function(s){return durNum(s)===null;});
+  if(bad.length){ToolBox.showToast('存在无效时长，请修正后再导出','error');return;}
+  var curMin=startMin;
   var txt='发布会流程表\n开始时间：'+(startMissing?'未设置（时间表暂按 14:00 占位，请填写开始时间）':startStr)+'\n\n';
   steps.forEach(function(s,i){
-    var timeStr=formatTime(curMin);
-    curMin+=s.dur;
-    txt+='['+timeStr+'] '+(i+1)+'. '+s.title+' ('+s.dur+'分钟)\n';
+    var timeStr=formatTimeWithOffset(curMin,startMin);
+    curMin+=durNum(s);
+    txt+='['+timeStr+'] '+(i+1)+'. '+s.title+' ('+durNum(s)+'分钟)\n';
     txt+='  内容：'+s.desc+'\n';
     txt+='  负责人：'+s.person+'\n';
-    txt+='  结束：'+formatTime(curMin)+'\n\n';
+    txt+='  结束：'+formatTimeWithOffset(curMin,startMin)+'\n\n';
   });
-  txt+='结束时间：'+formatTime(curMin)+'\n';
+  txt+='结束时间：'+formatTimeWithOffset(curMin,startMin)+'\n';
   ToolBox.downloadText('发布会流程表.txt',txt);
   ToolBox.showToast(i18nText());
 }

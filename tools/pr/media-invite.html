@@ -266,7 +266,12 @@
 <script>
 var medias=(function(){try{var v=JSON.parse(localStorage.getItem('tb_media_invite')||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}})();
 var undoMedias=null;
-function saveMedias(){try{localStorage.setItem('tb_media_invite',JSON.stringify(medias));}catch(e){}}
+var lastSaveOk=true,storageAvailable=true;
+function saveMedias(){
+  try{localStorage.setItem('tb_media_invite',JSON.stringify(medias));lastSaveOk=true;storageAvailable=true;}
+  catch(e){lastSaveOk=false;storageAvailable=false;}
+  return lastSaveOk;
+}
 function undoOverwrite(){if(undoMedias){medias=undoMedias;undoMedias=null;saveMedias();renderList();render();}}
 
 var TYPE_NAMES={tv:'电视',paper:'报刊',online:'网络',radio:'广播'};
@@ -300,13 +305,16 @@ function updateStatus(id,status){
 }
 
 function clearMedia(){
+  if(!confirm('确定清空当前媒体名单？可通过撤销恢复。'))return;
   if(medias.length>0) undoMedias=medias.slice();
   medias=[];
+  try{localStorage.setItem('tb_media_invite_initialized','1');}catch(e){}
   renderList();
   render();
 }
 
 function loadSample(){
+  if(medias.length>0 && !confirm('加载示例将覆盖当前名单，是否继续？'))return;
   if(medias.length>0) undoMedias=medias.slice();
   medias=[
     {name:'央视新闻',type:'tv',contact:'张记者',status:'confirmed',id:1},
@@ -326,7 +334,9 @@ function loadSample(){
 
 function renderList(){
   saveMedias();
-  const undoBar=undoMedias?'<p style="font-size:13px;margin-bottom:8px;color:var(--warning,#92400E);">已覆盖原名单（'+undoMedias.length+' 家）<button type="button" class="btn" style="padding:3px 8px;margin-left:8px;" onclick="undoOverwrite()">撤销</button></p>':'';
+  const undoBar=(undoMedias?'<p style="font-size:13px;margin-bottom:8px;color:var(--warning,#92400E);">已覆盖原名单（'+undoMedias.length+' 家）<button type="button" class="btn" style="padding:3px 8px;margin-left:8px;" onclick="undoOverwrite()">撤销</button></p>':'')+
+    (!lastSaveOk?'<p style="font-size:13px;margin-bottom:8px;color:var(--danger);">⚠ 本地保存失败（可能为隐私模式或容量不足），当前名单仅在本页内存中，刷新可能丢失。请用「导出名单」备份，或检查存储权限后重试。</p>':'')+
+    (!storageAvailable?'<p style="font-size:13px;margin-bottom:8px;color:var(--muted);">示例数据，未启用本地持久化。</p>':'');
   if(medias.length===0){
     const __h0=undoBar+'<p style="text-align:center;color:var(--text-muted);padding:20px;">暂无媒体，请添加或加载示例</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('mediaList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('mediaList').innerHTML=__h0;
     return;
@@ -602,7 +612,7 @@ var __media_invite_f0=(typeof addMedia==='function')?addMedia:null;
 if(__media_invite_f0){
     addMedia=function(){ var __r=__media_invite_f0.apply(null,arguments); try{ __media_inviteExtras(); }catch(e){} return __r; };
 }
-function __media_inviteBoot(){ try{ __media_invitePresets(); }catch(e){}  try{ if(typeof loadSample==='function' && medias.length===0) loadSample(); }catch(e){} }
+function __media_inviteBoot(){ try{ __media_invitePresets(); }catch(e){}  try{ if(typeof loadSample==='function' && medias.length===0 && localStorage.getItem('tb_media_invite_initialized')!=='1'){ loadSample(); try{localStorage.setItem('tb_media_invite_initialized','1');}catch(e){} } }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __media_inviteBoot();
 else document.addEventListener('DOMContentLoaded', __media_inviteBoot);
 </script>
