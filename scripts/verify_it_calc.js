@@ -14597,6 +14597,8 @@ const CASES = [
       "ns": "abc123测试",
       "name": "1\n2\n3"
     },
+    "clicks": ["generate()"],
+    "awaitClicks": true,
     "expect": [
       "abc123测试\n1 2 3"
     ],
