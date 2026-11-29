@@ -879,7 +879,7 @@ const CASES = [
       "z": "42"
     },
     "expect": [
-      "42\n42\n42\n1764 所需样本量 n 1764.0 精确值 42.0"
+      "1764 最终所需样本量 n", "1764.0 基础 n₀ 精确值"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"sigma\":\"42\",\"e\":\"42\",\"z\":\"42\"}，输出区含「42\n42\n42\n1764 所需样本量 n 1764.0 精确值 42.0」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -901,7 +901,7 @@ const CASES = [
       "n": "42"
     },
     "expect": [
-      "95% 置信半宽 3.2404 标准误一半 0.1543"
+      "12.7023 95% 半宽（已知 σ，z=1.96）", "3.2404 标准误一半"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"sigma\":\"42\",\"n\":\"42\"}，输出区含「95% 置信半宽 3.2404 标准误一半 0.1543」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2294,6 +2294,50 @@ const CASES = [
     clicks: ["calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SSNORM '+((t.indexOf('正态近似不适合')>=0)?'OK':'BAD '+t.slice(0,80));"],
     expect: ["SSNORM OK", "正态近似不适合"],
     ref: "ST-T11-8：p=0.001、e=0.01 时 n₀≈38，n₀·p<5；页面应提示正态近似边界并建议 Wilson/精确区间规划，而不是把 39 当万能最终人数。"
+  },
+
+  // ── 统计第12批：均值样本量调查调整/当前导出，标准误t模式/零σ/当前导出，Z当前导出 ──
+  {
+    slug: "statistics/sample-size-mean",
+    inputs: { sigma: "10", e: "2", z: "1.96", N: "500", deff: "2", rr: "0.8" },
+    clicks: ["calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SMADJ '+((t.indexOf('202')>=0&&t.indexOf('81')>=0&&t.indexOf('总体规模 N')>=0)?'OK':'BAD '+t.slice(0,100));"],
+    expect: ["SMADJ OK", "202"],
+    ref: "ST-T12-1：n₀=(1.96×10/2)²=96.04，N=500 → n₁≈80.6；DEFF=2 → 161.2；应答率 0.8 → ⌈201.5⌉=202。旧页只给 97，无调整入口。"
+  },
+  {
+    slug: "statistics/sample-size-mean",
+    inputs: { sigma: "10", e: "2", z: "1.96" },
+    clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(name,rows){cap={name:name,rows:rows};},exportTable:function(){},diffBox:function(){}},chart:{bar:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}},preset:{bar:function(){}}};__ssExtras();__ssExport();var ok=cap&&cap.name==='sample-size-mean-current.csv'&&cap.rows&&cap.rows.length>=8&&JSON.stringify(cap.rows).indexOf('96.04')>=0;document.getElementById('__tbProbe').textContent='SMEXP '+(ok?'OK':'BAD');"],
+    expect: ["SMEXP OK"],
+    ref: "ST-T12-2：旧导出只有固定误差界×置信水平情景表，本次 σ/e/z 与 n 不在文件里。新导出 `sample-size-mean-current.csv` 含当前输入、n₀ 精确值/取整、n₁/n₂/最终 n，可复现。"
+  },
+  {
+    slug: "statistics/standard-error",
+    inputs: { sigma: "20", n: "9", sdMode: "sample" },
+    clicks: ["document.getElementById('sdMode').value='sample';calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SET '+((t.indexOf('15.373')>=0&&t.indexOf('t, df=8')>=0)?'OK':'BAD '+t.slice(0,100));"],
+    expect: ["SET OK", "t, df=8"],
+    ref: "ST-T12-3：s=20、n=9、样本估计模式：SE=6.6667、df=8、t=2.306 ⇒ 95% 半宽 15.373；旧页固定 1.96×SE=13.067，过度确定。"
+  },
+  {
+    slug: "statistics/standard-error",
+    inputs: { sigma: "0", n: "36" },
+    clicks: ["calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SE0 '+((t.indexOf('退化情形')>=0&&t.indexOf('0.0000 标准误 SE')>=0)?'OK':'BAD '+t.slice(0,100));"],
+    expect: ["SE0 OK", "退化情形"],
+    ref: "ST-T12-4：旧主算接受 σ=0 并输出 SE=0，但判读面板要求正标准差、提示重输。新主算保留 SE=0 并明确退化提示，判读 `__stSe` 同步允许 0，不再自相矛盾。"
+  },
+  {
+    slug: "statistics/standard-error",
+    inputs: { sigma: "24", n: "16" },
+    clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(name,rows){cap={name:name,rows:rows};},exportTable:function(){},parseList:function(){return [];},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}},preset:{bar:function(){}}};__seExtras();__seExport();var ok=cap&&cap.name==='standard-error-current.csv'&&cap.rows&&JSON.stringify(cap.rows).indexOf('6.000000')>=0;document.getElementById('__tbProbe').textContent='SEEXP '+(ok?'OK':'BAD');"],
+    expect: ["SEEXP OK"],
+    ref: "ST-T12-5：旧导出只是固定 n 矩阵，不含当前 σ/n。新导出 `standard-error-current.csv` 含当前输入 σ=24、n=16、SE=6.000000、半宽与假设。"
+  },
+  {
+    slug: "statistics/z-score-calc",
+    inputs: { x: "130", mu: "110", sigma: "8" },
+    clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(name,rows){cap={name:name,rows:rows};},exportTable:function(){},diffBox:function(){}},chart:{bell:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}},preset:{bar:function(){}}};__zsExtras();__zsExport();var ok=cap&&cap.name==='z-score-current.csv'&&cap.rows&&JSON.stringify(cap.rows).indexOf('2.500000')>=0;document.getElementById('__tbProbe').textContent='ZSEXP '+(ok?'OK':'BAD');"],
+    expect: ["ZSEXP OK"],
+    ref: "ST-T12-6：旧 Z 分导出是固定 z 基准表，不含 x/μ/σ。新导出 `z-score-current.csv` 含当前 x=130、μ=110、σ=8、z=2.500000、百分位与假设。"
   },
 
 ];

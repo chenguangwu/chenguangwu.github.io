@@ -53,7 +53,7 @@
 
 
 <meta name="title-en" content="Sample Size Mean">
-<meta name="desc-en" content="Given a confidence level, margin of error and population standard deviation, estimate the minimum sample size needed to estimate a population mean, for…">
+<meta name="desc-en" content="Given a margin of error, SD and z value, estimate the minimum sample size for a population mean, with optional finite-population, design-effect and…">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/statistics/sample-size-mean.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/statistics/sample-size-mean.html">
@@ -139,10 +139,10 @@
     
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">均值检验样本量（本页代码口径）：n=(z×标准差 σ÷误差界 e)²，输出按 ⌈n⌉ 向上取整；联动量：精确值 n、中间量 z×σ÷e、z=1.96 参考值 (1.96×σ÷e)²。校验：三字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，误差界减半所需样本量增至四倍，主结果为向上取整的整数。</div>
-      <div class="formula-desc">估计总体均值所需的最小样本量由允许误差 e、总体标准差 σ 与置信水平对应的 z 值决定：误差越小、标准差越大、置信水平越高，所需样本量越大。z 值可手填（95% 对应 1.96、99% 对应 2.576），结果向上取整。</div>
+      <div class="formula-eq">均值精度规划（非功效检验）：n₀=(zσ/e)²；可选修正 n₁=n₀/(1+(n₀−1)/N)、n₂=n₁×DEFF、n=⌈n₂/应答率⌉。z 可手填，留空项按无限总体/DEFF=1/100%。</div>
+      <div class="formula-desc">估计总体均值所需的最小样本量由允许误差 e、总体标准差 σ 与置信水平对应的 z 值决定：基础 n₀=(zσ/e)²。可选有限总体校正 n₁=n₀/(1+(n₀−1)/N)、设计效应 n₂=n₁×DEFF、应答率调整 n=⌈n₂/应答率⌉。这是均值精度的规划值，不是均值检验的功效样本量；z 可手填（95% 对应 1.96、99% 对应 2.576），留空项按无限总体/DEFF=1/100%。</div>
     </div>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="估计总体均值所需的样本量。">Given a confidence level, margin of error and population standard deviation, estimate the minimum sample size needed to estimate a population mean, for experiment design.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入允许误差、标准差与 z 值，估计总体均值所需的最小样本量；可选有限总体、设计效应与应答率调整。">Given a margin of error, SD and z value, estimate the minimum sample size for a population mean, with optional finite-population, design-effect and nonresponse adjustments.</p>
 
     <div class="input-row">
       <div>
@@ -156,6 +156,18 @@
       <div>
         <label for="z">z 值 (1.96=95%)</label>
         <input type="number" id="z" value="1.96" step="0.01" placeholder="如 1.96">
+      </div>
+      <div>
+        <label for="N">总体规模 N（可选）</label>
+        <input type="number" id="N" step="1" placeholder="留空=无限总体">
+      </div>
+      <div>
+        <label for="deff">设计效应 DEFF（可选）</label>
+        <input type="number" id="deff" step="0.1" placeholder="留空=1（简单随机）">
+      </div>
+      <div>
+        <label for="rr">预计应答率（可选）</label>
+        <input type="number" id="rr" step="0.01" min="0.01" max="1" placeholder="留空=1（100%）">
       </div>
     </div>
 
@@ -315,15 +327,27 @@ function __err(zh,en){var isEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.ut
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
 const s=readNum('sigma'), e=readNum('e'), z=readNum('z');
+            const N=__ssOpt('N',null), deff=__ssOpt('deff',1), rr=__ssOpt('rr',1);
             if(isNaN(s)||s<=0){ToolBox.setResult('result',__err('「标准差 σ」必须是大于 0 的有限数值。','“Standard deviation σ” must be a finite number greater than 0.'));return;}
             if(isNaN(e)||e<=0){ToolBox.setResult('result',__err('「误差界 e」必须是大于 0 的有限数值。','“Margin of error e” must be a finite number greater than 0.'));return;}
             if(isNaN(z)||z<=0){ToolBox.setResult('result',__err('「z 值」必须是大于 0 的有限数值。','“z value” must be a finite number greater than 0.'));return;}
-            const n=Math.pow(z*s/e,2);
+            if(N!==null&&(!isFinite(N)||Math.floor(N)!==N||N<=0)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 总体规模 N 留空或必须是正整数。</p>');return;}
+            if(!isFinite(deff)||deff<1){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 设计效应 DEFF 留空或必须 ≥1（简单随机=1）。</p>');return;}
+            if(!isFinite(rr)||rr<=0||rr>1){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 预计应答率留空或必须在 0 与 1 之间（1=100%）。</p>');return;}
+            const n0=Math.pow(z*s/e,2);
+            const n1=N===null?n0:n0/(1+(n0-1)/N);
+            const n2=n1*deff;
+            const nFinal=Math.ceil(n2/rr);
             const __g2=dataGrid([
-                [Math.ceil(n).toFixed(0),'所需样本量 n'],
-                [n.toFixed(1),'精确值'],
+                [String(nFinal),'最终所需样本量 n'],
+                [String(Math.ceil(n0)),'基础 n₀（无限总体/简单随机）'],
+                [n0.toFixed(1),'基础 n₀ 精确值'],
+                [N===null?String(Math.ceil(n0)):String(Math.ceil(n1)),'有限总体校正后 n₁'],
+                [String(Math.ceil(n2)),'设计效应调整后 n₂'],
                 [(z*s/e).toFixed(4), '中间量 z·σ/e'],
-                [(Math.pow(1.96*s/e,2)).toFixed(1), '95% 置信（z = 1.96）参考值']
+                [N===null?'无限总体':String(N), '总体规模 N'],
+                [String(deff),'设计效应 DEFF'],
+                [(rr*100).toFixed(0)+'%', '预计应答率']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('sigma').value = '10';
@@ -333,15 +357,26 @@ function resetForm(){document.getElementById('sigma').value = '10';
 calcTool();
 
 function __ssNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
+function __ssOpt(id,def){var e=document.getElementById(id);var raw=String(e?e.value:'').trim();if(raw==='')return def;var v=__ssNum(id);return isFinite(v)?v:NaN;}
 function __ssExport(){
     if (typeof TBKit === 'undefined') return;
-    try { TBKit.util.exportTable('#ssTable', 'sample-size.csv'); } catch (e) {}
+    try {
+        var d=window.__ssCurrent;
+        if(!d) return;
+        var rows=[['公式','n₀=(z·σ/e)²；n₁=n₀/(1+(n₀−1)/N)；n₂=n₁×DEFF；n=⌈n₂/应答率⌉'],
+                  ['输入 σ',String(d.sigma)],['输入 e',String(d.e)],['输入 z',String(d.z)],
+                  ['总体规模 N',d.N==null?'无限总体':String(d.N)],['设计效应 DEFF',String(d.deff)],['预计应答率',String(d.rr)],
+                  ['基础 n₀ 精确值',d.n0.toFixed(6)],['基础 n₀（取整）',String(Math.ceil(d.n0))],
+                  ['有限总体校正 n₁',d.N==null?'不适用':d.n1.toFixed(6)],['设计效应调整 n₂',d.n2.toFixed(6)],['最终 n',String(d.nFinal)]];
+        TBKit.util.exportCsv('sample-size-mean-current.csv',rows);
+    } catch(e) { try { TBKit.util.exportTable('#ssTable','sample-size.csv'); } catch(e2){} }
 }
 function __ssClear(){var ids=['ssTable','ssDiff','ssHist','ssChart'];for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e)e.innerHTML='';}}
 function __ssExtras(){
     if (typeof TBKit === 'undefined') return;
     var s=__ssNum('sigma'), e=__ssNum('e'), z=__ssNum('z');
-    if(!isFinite(s)||!isFinite(e)||!isFinite(z)||s<=0||e<=0||z<=0){__ssClear();return;}
+    var N=__ssOpt('N',null), deff=__ssOpt('deff',1), rr=__ssOpt('rr',1);
+    if(!isFinite(s)||!isFinite(e)||!isFinite(z)||s<=0||e<=0||z<=0||(N!==null&&(!isFinite(N)||Math.floor(N)!==N||N<=0))||!isFinite(deff)||deff<1||!isFinite(rr)||rr<=0||rr>1){__ssClear();return;}
     var en=TBKit.util.isEn();
     var es=[0.5,1,2,3,5,10], zs=[['90%',1.645],['95%',1.96],['99%',2.576]], rows=[];
     for(var i=0;i<es.length;i++){
@@ -354,12 +389,17 @@ function __ssExtras(){
         rows: rows
     });
     window.__ssRows = rows;
-    TBKit.history.record({sigma:s,e:e,z:z,n:Math.ceil(Math.pow(z*s/e,2))});
+    var n0=Math.pow(z*s/e,2), n1=N===null?n0:n0/(1+(n0-1)/N), n2=n1*deff, nFinal=Math.ceil(n2/rr);
+    window.__ssCurrent={sigma:s,e:e,z:z,n0:n0,n1:n1,n2:n2,n:N,nFinal:nFinal,deff:deff,rr:rr};
+    TBKit.history.record({sigma:s,e:e,z:z,n:nFinal,N:N,deff:deff,rr:rr});
     TBKit.util.diffBox('#ssDiff',['e','n']);
     TBKit.history.mount('#ssHist',function(v){
         if(v.sigma!=null)document.getElementById('sigma').value=v.sigma;
         if(v.e!=null)document.getElementById('e').value=v.e;
         if(v.z!=null)document.getElementById('z').value=v.z;
+        document.getElementById('N').value=v.N==null?'':v.N;
+        document.getElementById('deff').value=v.deff==null?'':v.deff;
+        document.getElementById('rr').value=v.rr==null?'':v.rr;
         calcTool();
     });
 }

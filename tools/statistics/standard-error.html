@@ -53,7 +53,7 @@
 
 
 <meta name="title-en" content="Standard Error">
-<meta name="desc-en" content="Enter the sample standard deviation and sample size to compute the standard error of the mean SE = s / sqrt(n), used in confidence intervals and significance…">
+<meta name="desc-en" content="Enter a known population SD (sigma) or sample SD (s) and sample size to compute the standard error of the mean, distinguishing z and t critical values for…">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/statistics/standard-error.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/statistics/standard-error.html">
@@ -136,23 +136,30 @@
 </div>
 <div class="card">
     <h2>SE = σ / √n</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="样本均值分布的标准差。">Enter the sample standard deviation and sample size to compute the standard error of the mean SE = s / sqrt(n), used in confidence intervals and significance tests.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入标准差（已知总体 σ 或样本 s）与样本量，求均值标准误；并区分 z 与 t 临界值。">Enter a known population SD (sigma) or sample SD (s) and sample size to compute the standard error of the mean, distinguishing z and t critical values.</p>
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">均值标准误（本页代码口径）：SE=总体标准差 σ÷√n；联动量：95% 置信半宽=1.96×SE、SE 的一半=SE÷2、√n÷σ（σ=0 时该比值显示「—」）。校验：两字段经输入守卫必填且须为合法数值；σ 不能为负，负 σ 时主算中止并清空明细表、矩阵与曲线。判据：无固定分级，n 增至 4 倍 SE 恰减半，σ=0 时总体无波动、SE=0。</div>
+      <div class="formula-eq">均值标准误（本页代码口径）：SE=标准差 σ 或 s ÷√n；联动量：已知总体标准差时 95% 半宽=1.96×SE，样本估计时 95% 半宽=t(0.975, n−1)×SE（自由度 df=n−1）；另显示 SE÷2、√n÷σ（σ=0 时「—」）。校验：标准差必须非负，n 必须为 ≥2 的整数；σ=0 时 SE=0 是退化情形，页面保留结果但不把区间解释为“精确确定”。判据：n 增至 4 倍 SE 恰减半。</div>
       <p class="formula-desc">样本均值分布的标准差。</p>
     </div>
 
 
     <div class="input-row">
       <div>
-        <label for="sigma">标准差 σ</label>
+        <label for="sigma">标准差（σ 或 s）</label>
         <input type="number" id="sigma" value="15" step="1" placeholder="如 15">
       </div>
       <div>
         <label for="n">样本量 n</label>
         <input type="number" id="n" value="36" step="1" placeholder="如 36">
+      </div>
+      <div>
+        <label for="sdMode">标准差来源</label>
+        <select id="sdMode">
+          <option value="known" selected>已知总体标准差 σ（z=1.96）</option>
+          <option value="sample">样本标准差 s（估计，t 临界值）</option>
+        </select>
       </div>
     </div>
 
@@ -325,16 +332,31 @@ function num(id){const v=readNum(id);return isNaN(v)?0:v;}
 function __err(zh,en){var isEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());return '<p style="color:var(--danger)">⚠ '+(isEn?en:zh)+'</p>';}
 
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __seTCrit(df){
+  var T=[12.706,4.303,3.182,2.776,2.571,2.447,2.365,2.306,2.262,2.228,2.201,2.179,2.160,2.145,2.131,2.120,2.110,2.101,2.093,2.086,2.080,2.074,2.069,2.064,2.060,2.056,2.052,2.048,2.045,2.042];
+  if(!(df>=1))return NaN;
+  if(df<=30)return T[df-1];
+  if(df<=40)return 2.021;
+  if(df<=60)return 2.000;
+  if(df<=120)return 1.980;
+  return 1.960;
+}
 function calcTool(){
 const sigma = readNum('sigma'), n = readNum('n');
             if(isNaN(sigma)||sigma<0){__seClear();ToolBox.setResult('result',__err('「标准差 σ」必须是非负有限数值，不能含文字。','“Standard deviation σ” must be a non-negative finite number with no text.'));return;}
             if(isNaN(n)||n<2||Math.floor(n)!==n){__seClear();ToolBox.setResult('result',__err('「样本量 n」必须是 ≥2 的整数。','“Sample size n” must be an integer ≥2.'));return;}
+            const mode=(document.getElementById('sdMode')||{}).value==='sample'?'sample':'known';
+            const SE=sigma/Math.sqrt(n);
+            const t=__seTCrit(n-1);
+            const half=(mode==='sample'&&isFinite(t))?t*SE:1.96*SE;
             const __g2=dataGrid([
-                [(sigma / Math.sqrt(n)).toFixed(4), '标准误 SE'],
-                [(sigma/Math.sqrt(n)*1.96).toFixed(4), '95% 置信半宽'],
-                [(sigma/Math.sqrt(n)/2).toFixed(4), '标准误一半'],
+                [SE.toFixed(4), '标准误 SE'],
+                [half.toFixed(4), mode==='sample'?'95% 半宽（t 临界值）':'95% 半宽（已知 σ，z=1.96）'],
+                [(mode==='sample'?'t, df='+(n-1):'已知 σ').toString(), '区间口径'],
+                [(SE/2).toFixed(4), '标准误一半'],
                 [sigma>0?(Math.sqrt(n)/sigma).toFixed(4):'—', '根号 n 与 σ 之比']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            ])+(sigma===0?'<p style="color:var(--danger);font-size:12px;">⚠ σ=0：数据无离散，SE=0。这是退化情形，不能据此声称总体均值已被精确确定；区间退化为单点。</p>':(mode==='sample'&&n<30?'<p style="font-size:12px;color:var(--text-muted);">n<30：t 区间依赖近似正态假设；数据明显偏态或重尾时区间不可靠。</p>':'<p style="font-size:12px;color:var(--text-muted);">区间假设观测独立、均值抽样分布近似正态；大样本可用正态近似，小样本且用 s 估计时用 t。</p>'));
+            ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('sigma').value = '15';
       document.getElementById('n').value = '36';
@@ -353,40 +375,52 @@ function __seExtras(){
     var sg=__seNum('sigma'), n=__seNum('n');
     if(!isFinite(sg)||!isFinite(n)||n<2||Math.floor(n)!==n||sg<0){ __seClear(); return; }
     var en=TBKit.util.isEn();
-    var SE=sg/Math.sqrt(n);
+    var mode=(document.getElementById('sdMode')||{}).value==='sample'?'sample':'known';
+    var SE=sg/Math.sqrt(n), tc=__seTCrit(n-1), half=(mode==='sample'&&isFinite(tc))?tc*SE:1.96*SE;
     TBKit.matrix.table('#seTable',{
         head: en?['Item','Value','Note']:['项目','数值','说明'],
         rows: en?[
             ['Standard error', SE.toFixed(4), 'σ/√n'],
-            ['95% half width', (1.96*SE).toFixed(4), '1.96·SE'],
+            ['95% half width', half.toFixed(4), mode==='sample'?'t(0.975, n−1)·SE':'1.96·SE (known σ)'],
             ['99% half width', (2.576*SE).toFixed(4), '2.576·SE'],
             ['SE / σ', sg>0?(SE/sg).toFixed(5):'—', 'shrinks as 1/√n'],
             ['n to halve SE', String(Math.ceil(n*4)), 'SE ∝ 1/√n']
         ]:[
             ['标准误 SE', SE.toFixed(4), 'σ/√n'],
-            ['95% 置信半宽', (1.96*SE).toFixed(4), '1.96·SE'],
+            ['95% 置信半宽', half.toFixed(4), mode==='sample'?'t(0.975, n−1)·SE（样本估计）':'1.96·SE（已知 σ）'],
             ['99% 置信半宽', (2.576*SE).toFixed(4), '2.576·SE'],
             ['SE / σ', sg>0?(SE/sg).toFixed(5):'—', '随 1/√n 收缩'],
             ['SE 减半所需 n', String(Math.ceil(n*4)), 'SE ∝ 1/√n']
         ]
     });
     var ns=[4,9,16,25,36,49,64,100,225,400,900], mrows=[];
-    ns.forEach(function(k){ var e=sg/Math.sqrt(k); mrows.push([String(k), e.toFixed(4), (1.96*e).toFixed(4), sg>0?(e/sg*100).toFixed(2)+'%':'—']); });
+    ns.forEach(function(k){ var e=sg/Math.sqrt(k); var hh=(mode==='sample'&&isFinite(__seTCrit(k-1)))?__seTCrit(k-1)*e:1.96*e; mrows.push([String(k), e.toFixed(4), hh.toFixed(4), sg>0?(e/sg*100).toFixed(2)+'%':'—']); });
     TBKit.matrix.table('#seMatrix',{
         head: en?['n','SE','95% ±','SE as % of σ']:['样本量 n','标准误 SE','95% 半宽 ±','SE 占 σ'],
         rows: mrows
     });
-    TBKit.history.record({sigma:sg,n:n,se:Number(SE.toFixed(4))});
+    TBKit.history.record({sigma:sg,n:n,se:Number(SE.toFixed(4)),mode:mode});
     TBKit.util.diffBox('#seDiff',['se']);
     TBKit.history.mount('#seHist',function(v){
         if(v.sigma!=null)document.getElementById('sigma').value=v.sigma;
         if(v.n!=null)document.getElementById('n').value=v.n;
+        if(v.mode!=null&&document.getElementById('sdMode'))document.getElementById('sdMode').value=v.mode;
         calcTool();
     });
 }
 function __seExport(){
     if (typeof TBKit === 'undefined') return;
-    try { TBKit.util.exportTable('#seMatrix','standard-error.csv'); } catch (e) {}
+    try {
+        var sg=__seNum('sigma'), n=__seNum('n');
+        if(!isFinite(sg)||!isFinite(n)||sg<0||n<2) return;
+        var mode=(document.getElementById('sdMode')||{}).value==='sample'?'sample':'known';
+        var SE=sg/Math.sqrt(n), tc=__seTCrit(n-1), half=(mode==='sample'&&isFinite(tc))?tc*SE:1.96*SE;
+        var rows=[['口径',mode==='sample'?'样本标准差 s 估计（t 临界值）':'已知总体标准差 σ（z=1.96）'],
+                  ['输入标准差',String(sg)],['输入样本量 n',String(n)],['标准误 SE',SE.toFixed(6)],
+                  ['95% 半宽',half.toFixed(6)],['自由度',mode==='sample'?String(n-1):'不适用'],
+                  ['假设','观测独立；均值抽样分布近似正态；样本估计时用 t 分布']];
+        TBKit.util.exportCsv('standard-error-current.csv',rows);
+    } catch(e) { try { TBKit.util.exportTable('#seMatrix','standard-error.csv'); } catch(e2){} }
 }
 function __sePresets(){
     if (typeof TBKit === 'undefined') return;
@@ -542,7 +576,7 @@ document.addEventListener('toolbox:langchange',function(){try{__seChart();}catch
   function __stSe(){
     var sigma = __stNum('sigma'), n = __stNum('n');
     if (!isFinite(sigma) || !isFinite(n)) return null;
-    if (!(sigma > 0) || !(n > 0)) return null;
+    if (!(sigma >= 0) || !(n > 0)) return null;
     var se = sigma / Math.sqrt(n);
     // 样本量翻到多少才能把 SE 减半：SE 正比于 1/sqrt(n)，故需 4 倍
     return { sigma: sigma, n: n, se: se, half: 1.96 * se };
@@ -557,8 +591,8 @@ document.addEventListener('toolbox:langchange',function(){try{__seChart();}catch
     var m = __stSe();
     if (!m){
       if (badge) badge.style.display = 'none';
-      if (val) val.textContent = en ? 'Enter a positive SD and a positive sample size to read the standard error.'
-                                    : '请填写正的标准差与正的样本量，以判读标准误。';
+      if (val) val.textContent = en ? 'Enter a non-negative SD and a positive sample size to read the standard error.'
+                                    : '请填写非负的标准差与正的样本量，以判读标准误。';
       if (bar) bar.innerHTML = '';
       if (tb) tb.innerHTML = '';
       return;
