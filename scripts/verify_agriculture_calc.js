@@ -293,7 +293,7 @@ const CASES = [
   {
     slug: "agriculture/fertigation-ratio",
     inputs: { targetEC: "12", waterEC: "0.5", dripFlow: "2", dripperCount: "100", duration: "30", fertType: "3", solubility: "150", stockRatio: "200" },
-    expect: ["目标 EC 过高：所需肥料已超过母液体积"],
+    expect: ["目标 EC 过高：所需肥料体积已超过母液体积"],
     ref: "母液容积守卫（2026-11-16）：净增 EC = 11.5 ⇒ 肥料浓度 7.36 g/L；灌水量 = 2×100×0.5 = 100 L；母液体积 = 100÷200 = 0.5 L、需肥 0.736 kg，其体积 0.613 L 已超过母液体积 ⇒ stockWaterVolume < 0。旧实现输出负的「母液加水量」仍给全套结果，现拦截并提示降到可配范围。默认 1.5/0.3/200 倍 ⇒ 加水量约 0.43 L > 0，不命中该文案。"
   },
 
@@ -553,13 +553,13 @@ const CASES = [
   {
     slug: "agriculture/crop-water-requirement",
     inputs: { kc: "1.0", et0: "6", rain: "2", days: "0", area: "15", cropSel: "3", irrEff: "70" },
-    expect: ["计算天数必须大于0"],
+    expect: ["计算天数须为大于 0 的有限数"],
     ref: "天数 0：旧实现 `+value || 1` 回退成 1 天并照常输出（总蒸散 6.0 mm、总灌水 75.4 m³）；修复后显式拒绝。默认 days=10 正常计算，不出现该提示。"
   },
   {
     slug: "agriculture/crop-water-requirement",
     inputs: { kc: "1.0", et0: "6", rain: "2", days: "-5", area: "15", cropSel: "3", irrEff: "70" },
-    expect: ["计算天数必须大于0"],
+    expect: ["计算天数须为大于 0 的有限数"],
     ref: "天数 −5：旧实现接受负值（总蒸散 −30 mm、总灌水为负）；修复后显式拒绝。默认 days=10 不出现该提示。"
   },
   // ── 蜂螨寄生率（螨数 ÷ 蜂数）────
