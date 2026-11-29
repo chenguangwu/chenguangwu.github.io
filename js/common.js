@@ -3541,7 +3541,7 @@ function enhanceNumberInputs(){
       inp.addEventListener('input', function(){
         // 非法字符阻止：单值只留数字/小数点/负号；多值另留分隔符（逗号、分号、顿号、空白）
         var cleaned = listField
-          ? inp.value.replace(/[^0-9.\-,\s;、，]/g, '')
+          ? inp.value.replace(/[^0-9.eE+\-,\s;；、，]/g, '')
           : inp.value.replace(/[^0-9.\-]/g, '');
         if (cleaned !== inp.value) inp.value = cleaned;
         if (inp.getAttribute('data-invalid')) { inp.style.borderColor = ''; inp.removeAttribute('data-invalid'); }

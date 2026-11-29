@@ -280,17 +280,29 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __svStats(arr){
+  var n=arr.length, maxAbs=0;
+  for(var i=0;i<n;i++){var a=Math.abs(arr[i]);if(a>maxAbs)maxAbs=a;}
+  var scale=(maxAbs>1e150||(maxAbs>0&&maxAbs<1e-150))?maxAbs:1;
+  var meanS=0,m2=0;
+  for(var j=0;j<n;j++){var v=arr[j]/scale, d=v-meanS; meanS += d/(j+1); m2 += d*(v-meanS);}
+  var mean=meanS*scale, vNorm=m2/(n-1), sd=Math.sqrt(vNorm)*scale, v=sd*sd;
+  if(!isFinite(mean)||!isFinite(m2)||!isFinite(sd)||!isFinite(v)){
+    return {error:'中间量或结果超出可表示范围（约 ±1.8×10³⁰⁸）。请先缩放数据或统一单位（如把「元」改为「万元」）再计算；本次不写入历史。'};
+  }
+  return {mean:mean,ss:m2*scale*scale,v:v,sd:sd};
+}
 function calcTool(){
 const __p = __svParse(document.getElementById('data').value);
             if(__p.error){__svClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+__p.error+'</p>');return;}
             const arr=__p.vals;
             if(arr.length<2){__svClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请至少输入 2 个有效数值，否则样本方差的分母 n−1 无定义。非法项会按位置报错，不会被静默丢弃。</p>');return;}
-            const n = arr.length, mean = arr.reduce((a, b) => a + b, 0) / n;
-            const ss = arr.reduce((a, b) => a + (b - mean) * (b - mean), 0);
+            const st=__svStats(arr);
+            if(st.error){__svClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+st.error+'</p>');return;}
             const __g2=dataGrid([
-                [mean.toFixed(4), '均值 x̄'],
-                [(ss / (n - 1)).toFixed(4), '样本方差 s²'],
-                [Math.sqrt(ss / (n - 1)).toFixed(4), '样本标准差 s']
+                [st.mean.toFixed(4), '均值 x̄'],
+                [st.v.toFixed(4), '样本方差 s²'],
+                [st.sd.toFixed(4), '样本标准差 s']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('data').value = '2,4,4,4,5,5,7,9';
@@ -322,14 +334,14 @@ function __svExtras(){
     if(typeof TBKit==='undefined'){__svClear();return;}
     try{
         var __p=__svParse(document.getElementById('data').value); if(__p.error||__p.vals.length<2){__svClear();return;} var arr=__p.vals;
-        var n=arr.length, mean=arr.reduce(function(a,b){return a+b;},0)/n;
-        var ss=arr.reduce(function(a,b){return a+(b-mean)*(b-mean);},0);
-        var v=ss/(n-1), sd=Math.sqrt(v);
+        var n=arr.length, st=__svStats(arr);
+        if(st.error){__svClear();var er=document.getElementById('svTable');if(er)er.innerHTML='<p style="color:var(--danger)">⚠ '+st.error+'</p>';return;}
+        var mean=st.mean, v=st.v, sd=st.sd, ssTotal=arr.reduce(function(a,b){return a+b;},0), ss=st.ss;
         var labels=arr.map(function(_,i){return String(i+1);});
         TBKit.chart.bar('#svChart',{labels:labels,series:[{name:__svL('value','数值'),data:arr.slice()}],height:230,title:__svL('Data values (spread around mean)','数据数值（围绕均值的离散）')});
         var rows=__svL(
-            [['n',String(n)],['mean x̄',mean.toFixed(4)],['sum',arr.reduce(function(a,b){return a+b;},0).toFixed(4)],['sum of squares',ss.toFixed(4)],['sample variance s²',v.toFixed(4)],['sample sd s',sd.toFixed(4)]],
-            [['样本量 n',String(n)],['均值 x̄',mean.toFixed(4)],['总和',arr.reduce(function(a,b){return a+b;},0).toFixed(4)],['平方和',ss.toFixed(4)],['样本方差 s²',v.toFixed(4)],['样本标准差 s',sd.toFixed(4)]]);
+            [['n',String(n)],['mean x̄',mean.toFixed(4)],['sum',ssTotal.toFixed(4)],['sum of squares',isFinite(ss)?ss.toFixed(4):'exceeds range'],['sample variance s²',v.toFixed(4)],['sample sd s',sd.toFixed(4)]],
+            [['样本量 n',String(n)],['均值 x̄',mean.toFixed(4)],['总和',ssTotal.toFixed(4)],['平方和',isFinite(ss)?ss.toFixed(4):'超出范围'],['样本方差 s²',v.toFixed(4)],['样本标准差 s',sd.toFixed(4)]]);
         TBKit.matrix.table('#svTable',{head:__svL(['Metric','Value'],['指标','数值']),rows:rows});
         TBKit.history.record({n:n,mean:Number(mean.toFixed(4)),var:Number(v.toFixed(4)),sd:Number(sd.toFixed(4)),data:document.getElementById('data').value});
         TBKit.util.diffBox('#svDiff',['sd']);

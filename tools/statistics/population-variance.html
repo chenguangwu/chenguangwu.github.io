@@ -139,14 +139,14 @@
     
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">总体方差（本页代码口径，除以 n 的总体口径）：数据按逗号分隔解析、非法项丢弃；均值 μ=Σx÷n；离差平方和 SS=Σ(x−μ)²；σ²=SS÷n、σ=√(SS÷n)。校验：数据框经输入守卫必填，否则提示并中止。判据：无固定分级，主结果保留 4 位小数；样本口径（÷(n−1)）仅出现在下方明细对照表。</div>
+      <div class="formula-eq">总体方差（本页代码口径，除以 n 的总体口径）：数据支持中英文逗号、空格、分号、顿号分隔；逐项严格解析，非法项按位置报错、不再静默丢弃（主算/明细/历史共用同一解析）。均值 μ=Σx÷n；SS=Σ(x−μ)²；σ²=SS÷n、σ=√(SS÷n)。校验：数据框必填；结果须为有限值，溢出时停止并提示缩放/换单位。判据：主结果保留 4 位小数；样本口径（÷(n−1)）仅出现在下方对照表。</div>
       <div class="formula-desc">总体方差用每个观测值与总体均值 μ 的离差平方和除以总体个数 N，描述全体数据的离散程度。与样本方差不同，总体方差分母为 N 而非 n − 1，适用于已掌握全部总体数据的情形。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="以总体规模 N 为分母的方差。">Enter a complete data set to compute the population variance as the average squared deviation from the mean, measuring dispersion with results computed locally.</p>
 
     <div class="input-row">
       <div>
-        <label for="data">数据（逗号分隔）</label>
+        <label for="data">数据（逗号/空格/分号分隔）</label>
         <input type="text" inputmode="text" data-list="1" id="data" value="2,4,4,4,5,5,7,9" step="1">
       </div>
     </div>
@@ -165,6 +165,7 @@
     <div id="qvHist"></div>
     <div id="qvTable"></div>
     <div id="qvCmp"></div>
+    <div id="qvCmpNote" style="font-size:12px;color:var(--text-muted);line-height:1.8;margin-top:8px;"></div>
 
 
     <!-- Formula & Standard References -->
@@ -311,6 +312,9 @@ const __p=__qvParse(document.getElementById('data').value);
             if(__p.error){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+__p.error+'</p>');return;}
             const arr=__p.vals, n=arr.length, mean = arr.reduce((a, b) => a + b, 0) / n;
             const ss = arr.reduce((a, b) => a + (b - mean) * (b - mean), 0);
+            if(!isFinite(mean)||!isFinite(ss)||!isFinite(ss/n)||!isFinite(Math.sqrt(ss/n))){
+                __qvClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 中间量或结果超出可表示范围（约 ±1.8×10³⁰⁸）。请先缩放数据或统一单位（如把「元」改为「万元」）再计算；本次不写入历史。</p>');return;
+            }
             const __g2=dataGrid([
                 [mean.toFixed(4), '均值 μ'],
                 [(ss / n).toFixed(4), '总体方差 σ²'],
@@ -336,7 +340,7 @@ function __qvParse(str){
 function __qvNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 
 function __qvClear(){
-    ['qvTable','qvChart','qvCmp','qvDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+    ['qvTable','qvChart','qvCmp','qvCmpNote','qvDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
 }
 function __qvExtras(){
     if (typeof TBKit === 'undefined') return;
@@ -364,15 +368,19 @@ function __qvExtras(){
         head: en?['#','Value','x − μ','(x − μ)²','Share of SS']:['#','数值','x − μ','(x − μ)²','占平方和'],
         rows: rows
     });
+    var noteEl=document.getElementById('qvCmpNote');
+    if(noteEl) noteEl.innerHTML = en
+      ? 'Unbiasedness applies to the sample variance s² (E[s²]=σ² under simple random sampling), not generally to the sample SD s. CV is defined as SD / |mean| and should be read only for ratio-scale data with a mean away from 0; it is undefined at mean = 0 and misleading with negative values or no meaningful zero (e.g., Celsius temperature).'
+      : '“无偏”只针对样本方差 s²：在简单随机抽样等前提下有 E[s²]=σ²；样本标准差 s 一般不是总体标准差 σ 的无偏估计，不能把整行都称为无偏。CV=标准差/|均值|，只适合均值远离 0 的比率尺度数据；均值为 0 时无定义，均值接近 0、数据含负值或零点无实际意义（如摄氏温度）时不宜解释。';
     TBKit.matrix.table('#qvCmp',{
         head: en?['Basis','Variance','SD','Note']:['口径','方差','标准差','说明'],
         rows: en?[
             ['Population (÷n)', varr.toFixed(4), sd.toFixed(4), 'use when all units observed'],
-            ['Sample (÷n−1)', sampleDef?sv.toFixed(4):'—', sampleDef?ssd.toFixed(4):'—', sampleDef?'unbiased estimate':'undefined when n = 1'],
+            ['Sample (÷n−1)', sampleDef?sv.toFixed(4):'—', sampleDef?ssd.toFixed(4):'—', sampleDef?'s² unbiased for σ²; s generally not unbiased for σ':'undefined when n = 1'],
             ['CV', (mean!==0?(sd/Math.abs(mean)).toFixed(4):'—'), '—', mean!==0?'SD / |mean|':'undefined when mean = 0']
         ]:[
             ['总体（÷n）', varr.toFixed(4), sd.toFixed(4), '全部个体都观测到时用'],
-            ['样本（÷n−1）', sampleDef?sv.toFixed(4):'—', sampleDef?ssd.toFixed(4):'—', sampleDef?'无偏估计':'n = 1 时无定义'],
+            ['样本（÷n−1）', sampleDef?sv.toFixed(4):'—', sampleDef?ssd.toFixed(4):'—', sampleDef?'s² 是 σ² 的无偏估计；s 一般不是 σ 的无偏估计':'n = 1 时无定义'],
             ['变异系数 CV', (mean!==0?(sd/Math.abs(mean)).toFixed(4):'—'), '—', mean!==0?'标准差 / |均值|':'均值为 0 时无定义']
         ]
     });

@@ -157,6 +157,7 @@
 <div id="sdChart" role="img" aria-label="结果可视化"></div>
     <div id="sdTable"></div>
     <div id="sdDiff"></div>
+    <div id="sdHistTip" style="font-size:12px;color:var(--text-muted);line-height:1.7;margin-top:6px;"></div>
     <div id="sdHist"></div>
 
   </div>
@@ -346,9 +347,19 @@ function __sdExtras(){
             [['mean',mean.toFixed(4)],['variance ('+(type===1?'sample':'population')+')',variance.toFixed(4)],['std dev',sd.toFixed(4)],['CV (%)',cvDefined?CV.toFixed(2):'— (undefined at mean = 0)']],
             [['均值',mean.toFixed(4)],['方差 ('+(type===1?'样本':'总体')+')',variance.toFixed(4)],['标准差',sd.toFixed(4)],['变异系数 CV (%)',cvDefined?CV.toFixed(2):'—（均值为 0 时无定义）']]);
         TBKit.matrix.table('#sdTable',{head:__sdL(['Metric','Value'],['指标','数值']),rows:rows});
-        TBKit.history.record({var:Number(variance.toFixed(4)),sd:Number(sd.toFixed(4)),cv:cvDefined?Number(CV.toFixed(2)):null});
+        TBKit.history.record({var:Number(variance.toFixed(4)),sd:Number(sd.toFixed(4)),cv:cvDefined?Number(CV.toFixed(2)):null,values:arr.slice(),type:type});
         TBKit.util.diffBox('#sdDiff',['sd']);
-        TBKit.history.mount('#sdHist',function(v){ if(v.sd!=null){[1,2,3,4,5,6,7].forEach(function(i){if(v['n'+i]!=null)document.getElementById('n'+i).value=v['n'+i];});} calc(); });
+        var tip=document.getElementById('sdHistTip');
+        TBKit.history.mount('#sdHist',function(v){
+            if(v&&v.values&&v.values.length===7&&(v.type===1||v.type===2)){
+                if(tip)tip.textContent='';
+                [1,2,3,4,5,6,7].forEach(function(i){document.getElementById('n'+i).value=v.values[i-1];});
+                document.getElementById('type').value=v.type;
+                calc();
+            } else if(v&&v.sd!=null){
+                if(tip)tip.textContent=__sdL('This older record stores only the summary (variance/SD/CV), not the seven inputs or type. It is read-only and cannot be restored; please create a new record from the current inputs.','这条旧记录只保存了方差/标准差/变异系数的摘要，没有七个输入与样本/总体类型，仅供查看、不能恢复；请用当前输入重新计算以生成可恢复的新记录。');
+            }
+        });
     }catch(e){}
 }
 function __sdPresets(){

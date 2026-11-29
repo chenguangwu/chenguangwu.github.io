@@ -2406,6 +2406,56 @@ const CASES = [
     ref: "ST-T13-10：x=[1,2,3,4]、y=[2,4,5,7] 的 Σxy=53、b=1.6、a=0.5、x=5→8.5；旧页/指南/深析写成 Σxy=50、b=1、a=2、预测 7。三处必须同步修正且旧串清零。"
   },
 
+  // ── 统计第14批：方差族大数溢出/严格解析/CV 零均值/无偏口径/历史恢复 ──
+  {
+    slug: "statistics/sample-variance",
+    inputs: { data: "1e308,-1e308" },
+    expect: ["超出可表示范围", "本次不写入历史"],
+    ref: "ST-T14-1：两个 ±1e308 输入有限，但方差约 2e616 超出双精度；旧实现先求和/平方偏差得 Infinity 后仅替换占位符。现用缩放/Welford 中间量并检查最终有限性，超范围明确提示且不写历史。"
+  },
+  {
+    slug: "statistics/population-variance",
+    inputs: { data: "1 2 3" },
+    clicks: ["calcTool();"],
+    expect: ["2.0000 均值 μ", "0.6667 总体方差 σ²"],
+    ref: "ST-T14-2：空白分隔的 1 2 3 主算/明细/历史必须共用严格解析得到 n=3、均值 2、σ²=0.6667；旧主算只 split(',') 会把整串当 1 个数。"
+  },
+  {
+    slug: "statistics/population-variance",
+    inputs: { data: "-1,1" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{histogram:function(){}},matrix:{table:function(sel,opt){var el=document.getElementById(String(sel).replace('#',''));if(el)el.innerHTML=JSON.stringify(opt.rows);}},history:{record:function(){},mount:function(){}}};__qvExtras();var t=document.getElementById('qvCmp').innerHTML;var n=document.getElementById('qvCmpNote').innerHTML;var ok=t.indexOf('均值为 0 时无定义')>=0&&t.indexOf('Infinity')<0&&t.indexOf('NaN')<0&&n.indexOf('均值接近 0')>=0&&n.indexOf('比率尺度')>=0;document.getElementById('__tbProbe').textContent='QVCV '+(ok?'OK':'BAD '+t.slice(0,120));"],
+    expect: ["QVCV OK"],
+    ref: "ST-T14-3：-1,1 均值 0 时 CV 无定义，必须显示「—」与原因，不能出 Infinity/NaN；说明同时提示均值接近 0、含负值或零点无意义时不解释。"
+  },
+  {
+    slug: "statistics/population-variance",
+    inputs: { data: "2,4,4,4,5,5,7,9" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{histogram:function(){}},matrix:{table:function(sel,opt){var el=document.getElementById(String(sel).replace('#',''));if(el)el.innerHTML=JSON.stringify(opt.rows);}},history:{record:function(){},mount:function(){}}};var err='';try{__qvExtras();}catch(e){err=e.message;}var t=document.getElementById('qvCmp').innerHTML;var n=document.getElementById('qvCmpNote').innerHTML;var ok=t.indexOf('s² 是 σ² 的无偏估计；s 一般不是 σ 的无偏估计')>=0&&n.indexOf('“无偏”只针对样本方差 s²')>=0;document.getElementById('__tbProbe').textContent='QVUNB '+(ok?'OK':'BAD err='+err);"],
+    expect: ["QVUNB OK"],
+    ref: "ST-T14-4：对比表不能把样本方差与样本标准差整行称「无偏」；无偏仅限 s² 对 σ²，s 一般不是 σ 的无偏估计，需在行说明和表下注释同时限定。"
+  },
+  {
+    slug: "statistics/statistics-13",
+    inputs: { n1:"1",n2:"2",n3:"3",n4:"4",n5:"5",n6:"6",n7:"7",type:"1" },
+    clicks: ["document.getElementById('__tbProbe').textContent='SDH START';var cap=null,cb=null,err='';globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{bar:function(){}},matrix:{table:function(){}},history:{record:function(o){cap=o;},mount:function(sel,fn){cb=fn;}}};try{__sdExtras();}catch(e){err=e.message;}var saved=cap&&cap.values&&cap.values.length===7&&cap.values[6]===7&&cap.type===1;[1,2,3,4,5,6,7].forEach(function(i){document.getElementById('n'+i).value='0';});document.getElementById('type').value='2';var hasCb=typeof cb==='function';if(hasCb){try{cb(cap);}catch(e){err+='|'+e.message;}}var vals=[1,2,3,4,5,6,7].map(function(i){return document.getElementById('n'+i).value;}).join('|');var restored=vals==='1|2|3|4|5|6|7'&&String(document.getElementById('type').value)==='1';document.getElementById('__tbProbe').textContent='SDH '+((saved&&restored)?'OK':'BAD saved='+String(saved)+' cb='+String(hasCb)+' vals='+vals+' type='+document.getElementById('type').value+' cap='+JSON.stringify(cap)+' err='+err);"],
+    expect: ["SDH OK"],
+    ref: "ST-T14-5：历史必须保存七个原始输入与 type；恢复时把全部输入与类型一起回填，不能沿用当前输入。探针先改数据/类型再触发回填。"
+  },
+  {
+    slug: "statistics/statistics-13",
+    inputs: { n1:"1",n2:"2",n3:"3",n4:"4",n5:"5",n6:"6",n7:"7",type:"1" },
+    clicks: ["var cb=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{bar:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(sel,fn){cb=fn;}}};var err='';try{__sdExtras();}catch(e){err=e.message;}try{cb({sd:1,var:1,cv:null});}catch(e){err+='|'+e.message;}var t=document.getElementById('sdHistTip').textContent;document.getElementById('__tbProbe').textContent='SDHOLD '+((t.indexOf('仅供查看、不能恢复')>=0)?'OK':'BAD '+t+' err='+err);"],
+    expect: ["SDHOLD OK"],
+    ref: "ST-T14-6：旧摘要记录缺少 values/type 时不得假装恢复；明确标记只读并提示用当前输入重新计算生成可恢复记录。"
+  },
+  {
+    slug: "statistics/population-variance",
+    inputs: { data: "1e2，2e2；3e2、4e2" },
+    clicks: ["calcTool();"],
+    expect: ["250.0000 均值 μ", "12500.0000 总体方差 σ²"],
+    ref: "ST-T14-2b：中文逗号/分号/顿号与科学记数法混合输入必须由同一严格解析处理，得到 n=4、均值 250、σ²=12500；旧输入清洗还会删掉 e/E，导致 1e2 被截成 12。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
