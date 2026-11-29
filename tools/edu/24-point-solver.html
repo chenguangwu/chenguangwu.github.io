@@ -149,11 +149,13 @@
 </div>
 
     <div class="input-row">
-      <label for="nums">四张牌（逗号或空格分隔）</label>
-      <input type="text" id="nums" value="5,5,5,1" oninput="solve()">
+      <div><label for="mode">输入规则</label><select id="mode" onchange="solve()"><option value="standard">标准扑克牌（4 个 1–13 整数）</option><option value="custom">自定义数字（允许小数与任意有限数）</option></select></div>
+      <div><label for="nums">四张牌（逗号或空格分隔）</label><input type="text" id="nums" value="5,5,5,1" oninput="solve()"></div>
     </div>
+    <p style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">标准模式严格校验 1–13 整数，非数字/越界/小数会指出位置；随机发牌不保证一定有解。自定义模式保留小数，若结果与 24 仅有浮点误差会标「≈ 24」及误差。</p>
     <div class="toolbar">
       <div id="pt24_point_solverPresets"></div>
+      <button class="btn" onclick="randomDeal()">🎲 随机发牌</button>
       <button class="btn primary" onclick="solve()">求解</button>
       <button class="btn" type="button" onclick="__24_point_solverExport()">导出明细 CSV</button>
       <button class="btn" onclick="copyResult()">复制结果</button>
@@ -233,80 +235,109 @@
   </div>
 </div>
 <script>
-function parseNums() {
-  return (document.getElementById('nums').value || '')
-    .split(/[,\s]+/)
-    .map(v => parseFloat(v))
-    .filter(v => !Number.isNaN(v));
+function parseInput(){
+  const modeEl=document.getElementById('mode');
+  const mode=modeEl?modeEl.value:'standard';
+  const raw=String(document.getElementById('nums').value||'');
+  const tokens=raw.split(/[,\s]+/).filter(function(x){return x!=='';});
+  const nums=[]; const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
+  for(let i=0;i<tokens.length;i++){
+    const t=tokens[i];
+    const v=Number(t);
+    if(t===''||!Number.isFinite(v)){
+      return {error:(en?'Item '+(i+1)+' “'+t+'” is not a valid finite number':'第 '+(i+1)+' 项“'+t+'”不是有效有限数字')};
+    }
+    if(mode==='standard'&&(!Number.isInteger(v)||v<1||v>13)){
+      return {error:(en?'Item '+(i+1)+' “'+t+'” is outside the 1–13 integer card range':'第 '+(i+1)+' 项“'+t+'”不符合扑克牌范围（须为 1–13 的整数）')};
+    }
+    nums.push(v);
+  }
+  if(tokens.length!==4){
+    return {error:(en?'Enter exactly 4 numbers; found '+tokens.length:'请输入恰好 4 个数字（当前 '+tokens.length+' 个）')};
+  }
+  return {nums:nums};
+}
+
+function fmtLeaf(v){
+  return Number.isInteger(v)?String(v):String(Number(v.toPrecision(12)));
+}
+
+function randomDeal(){
+  const arr=[];
+  for(let i=0;i<4;i++)arr.push(1+Math.floor(Math.random()*13));
+  document.getElementById('mode').value='standard';
+  document.getElementById('nums').value=arr.join(',');
+  solve();
 }
 
 function solve() {
-  const nums = parseNums();
-  if (nums.length !== 4) {
-    document.getElementById('result').innerHTML=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p>Enter 4 digits</p>":"<p>请输入 4 个数字</p>");
+  const parsed=parseInput();
+  if(parsed.error){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+parsed.error+'</p>';
+    return;
+  }
+  const nums=parsed.nums;
+  if(!Array.isArray(nums) || nums.length!==4 || !nums.every(function(v){return Number.isFinite(v);})){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 输入解析失败，请检查四个数字</p>';
     return;
   }
 
   const EPS = 1e-9;
   let ans = [];
-
   const ops = ['+','-','*','/'];
 
   function calc(a, b, op, ea, eb) {
-    var s = `(${ea} ${op} ${eb})`;
-    if (op === '+') return {v: a + b, s: s};
-    if (op === '-') return {v: a - b, s: s};
-    if (op === '*') return {v: a * b, s: s};
-    if (op === '/') return b === 0 ? null : {v: a / b, s: s};
+    let v, s, c;
+    const build=(value,canon)=>{
+      return {v:value, s:'('+ea.s+' '+op+' '+eb.s+')', c:canon};
+    };
+    if (op === '+'){ v=a+b; c='('+[ea.c,eb.c].sort().join('+')+')'; return build(v,c); }
+    if (op === '-'){ v=a-b; c='('+ea.c+'-'+eb.c+')'; return build(v,c); }
+    if (op === '*'){ v=a*b; c='('+[ea.c,eb.c].sort().join('*')+')'; return build(v,c); }
+    if (op === '/') return b === 0 ? null : build(a/b,'('+ea.c+'/'+eb.c+')');
   }
 
-  function dfs(vals, exprs) {
-    if (vals.length === 1) {
-      if (Math.abs(vals[0] - 24) < EPS) {
-        ans.push(exprs[0]);
-      }
+  function dfs(exprs) {
+    if (exprs.length === 1) {
+      if (Math.abs(exprs[0].v - 24) < EPS) ans.push(exprs[0]);
       return;
     }
-    const n = vals.length;
+    const n = exprs.length;
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < n; j++) {
         if (i === j) continue;
-        const restV = [];
-        const restE = [];
-        for (let k = 0; k < n; k++) {
-          if (k !== i && k !== j) {
-            restV.push(vals[k]);
-            restE.push(exprs[k]);
-          }
-        }
-
+        const rest = [];
+        for (let k = 0; k < n; k++) if (k !== i && k !== j) rest.push(exprs[k]);
         for (const op of ops) {
-          const r = calc(vals[i], vals[j], op, exprs[i], exprs[j]);
+          const r = calc(exprs[i].v, exprs[j].v, op, exprs[i], exprs[j]);
           if (!r) continue;
-          restV.push(r.v);
-          restE.push(r.s);
-          dfs(restV, restE);
-          restV.pop();
-          restE.pop();
+          rest.push(r);
+          dfs(rest);
+          rest.pop();
         }
       }
     }
   }
 
-  ans = [];
-  dfs(nums.slice(), nums.map(v => String(v)));
+  dfs(nums.map(function(v){var leaf=fmtLeaf(v);return {v:v,s:leaf,c:leaf};}));
 
   if (!ans.length) {
     document.getElementById('result').innerHTML='<p>未找到标准算式（四则运算）</p>';
     return;
   }
-  const uniq = Array.from(new Set(ans));
-  const shown = uniq.slice(0, 20);
+  const map=new Map();
+  ans.forEach(function(x){if(!map.has(x.c))map.set(x.c,x);});
+  const uniq=Array.from(map.values());
+  const shown=uniq.slice(0,20);
   const caption = uniq.length > shown.length
-    ? `共枚举到 ${uniq.length} 个不同的解，展示前 ${shown.length} 个：`
-    : `共 ${uniq.length} 个不同的解：`;
+    ? `共枚举到 ${ans.length} 条算式，按加法/乘法交换顺序归组后 ${uniq.length} 个不同的解，展示前 ${shown.length} 个：`
+    : `共枚举到 ${ans.length} 条算式，按加法/乘法交换顺序归组后 ${uniq.length} 个不同的解：`;
   const __g3=`<p>${caption}</p>` +
-    shown.map(s => `<p>${s} = 24</p>`).join('');document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    shown.map(function(x){
+      const err=Math.abs(x.v-24);
+      return '<p>'+x.s+(err>1e-12?' ≈ 24（浮点误差 '+err.toExponential(2)+'）':' = 24')+'</p>';
+    }).join('');
+  document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult() {

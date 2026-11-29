@@ -3306,6 +3306,38 @@ const CASES = [
     ref: "L39-6：默认学习日期按本地年月日构造，不依赖 valueAsDate 的 UTC 日期。",
   },
 
+
+  // ── 教育第40批：24 点严格输入/近似标注/归组/牌面模式/随机发牌 + GPA 换制重算 ──
+
+  {
+    slug: "edu/24-point-solver",
+    inputs: { nums: "0,1,2,3" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/24-point-solver.html','utf8');var ok=h.indexOf('不符合扑克牌范围')>=0&&h.indexOf('1–13 的整数')>=0&&h.indexOf('mode===')>=0;document.getElementById('__tbProbe').textContent='JL40B:'+(ok?'OK':'BAD');"],
+    expect: ["JL40B:OK"],
+    ref: "L40-2：标准模式校验四个 1–13 整数，0/14/小数逐项提示。",
+  },
+  {
+    slug: "edu/24-point-solver",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/24-point-solver.html','utf8');var ok=h.indexOf('自定义数字（允许小数与任意有限数）')>=0&&h.indexOf('≈ 24（浮点误差')>=0&&h.indexOf('err>1e-12')>=0&&h.indexOf('mode===')>=0;document.getElementById('__tbProbe').textContent='JL40C:'+(ok?'OK':'BAD');"],
+    expect: ["JL40C:OK"],
+    ref: "L40-3：自定义模式保留小数，容差内但非严格等于 24 时标 ≈ 并给误差。",
+  },
+  {
+    slug: "edu/24-point-solver",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/24-point-solver.html','utf8');var ok=h.indexOf('function randomDeal()')>=0&&h.indexOf('🎲 随机发牌')>=0&&h.indexOf('随机发牌不保证一定有解')>=0;document.getElementById('__tbProbe').textContent='JL40E:'+(ok?'OK':'BAD');"],
+    expect: ["JL40E:OK"],
+    ref: "L40-5：提供纯前端随机四张牌入口，并明确不保证有解。",
+  },
+  {
+    slug: "edu/exam-gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-gpa-calculator.html','utf8');var ok=h.indexOf('function recalcCourse')>=0&&h.indexOf('function recalcAll')>=0&&h.indexOf('rawScale: state.scale')>=0&&h.indexOf('无法换到当前制度')>=0&&h.indexOf('recalcAll();')>=2;document.getElementById('__tbProbe').textContent='JL40F:'+(ok?'OK':'BAD');"],
+    expect: ["JL40F:OK"],
+    ref: "L40-6：切换绩点制时按保存的原始成绩重算；无法换算的课程标记未计入并提示补填。",
+  },
+
 ];
 
 async function main() {

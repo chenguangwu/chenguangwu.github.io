@@ -341,9 +341,30 @@ function scoreToGPChina(score) {
   return 0;
 }
 
+function recalcCourse(c, targetScale){
+  if(c.rawScale==null) c.rawScale = c.scale || state.scale;
+  delete c.pending;
+  if(targetScale.isScore){
+    if(typeof c.grade==='number' && Number.isFinite(c.grade)){
+      c.points = targetScale.name.indexOf('百分制')>=0 ? scoreToGP100(c.grade) : scoreToGPChina(c.grade);
+      return;
+    }
+    c.pending=true; c.points=NaN; return;
+  }
+  if(typeof c.grade==='string'){
+    const opt=targetScale.grades.find(function(g){return g.v===c.grade;});
+    if(opt){ c.points=opt.g; return; }
+  }
+  c.pending=true; c.points=NaN;
+}
+function recalcAll(){
+  const target=SCALES[state.scale];
+  state.courses.forEach(function(c){recalcCourse(c,target);});
+}
 function setScale(s) {
   if (!SCALES[s]) return;
   state.scale = s;
+  recalcAll();
   saveData();
   renderAll();
 }
@@ -379,10 +400,15 @@ function renderCourses() {
   if (state.courses.length === 0) {
     const __h3='<p style="text-align:center;color:var(--text-muted);padding:20px;">尚未添加课程</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h3;
   } else {
-    const __h4=state.courses.map((c, i) => `<div class="course-row">
-      <span class="name">${escHtml(c.name)} <span class="info">${escHtml(c.grade)} × ${escHtml(c.credit)} = ${(c.points * c.credit).toFixed(2)}</span></span>
+    const __h4=state.courses.map((c, i) => {
+      const info=c.pending
+        ? `<span style="color:var(--danger)">该成绩无法换到当前制度，未计入，请补填</span>`
+        : `${escHtml(c.grade)} × ${escHtml(c.credit)} = ${(c.points * c.credit).toFixed(2)}`;
+      return `<div class="course-row">
+      <span class="name">${escHtml(c.name)} <span class="info">${info}</span></span>
       <button type="button" class="del-btn" onclick="delCourse(${i})">删除</button>
-    </div>`).join('');if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h4;
+    </div>`;
+    }).join('');if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h4;
   }
   
   if (state.courses.length === 0) {
@@ -390,16 +416,19 @@ function renderCourses() {
     document.getElementById('credit-result').textContent = '0';
     return;
   }
-  const totalCredit = state.courses.reduce((s, c) => s + c.credit, 0);
+  const valid=state.courses.filter(function(c){return !c.pending && Number.isFinite(c.points);});
+  const pendingCount=state.courses.length-valid.length;
+  const totalCredit = valid.reduce((s, c) => s + c.credit, 0);
   if(totalCredit<=0){
-    document.getElementById('gpa-result').textContent=(typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Invalid credits':'学分无效';
+    document.getElementById('gpa-result').textContent=(typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Invalid credits / refill required':(pendingCount?'请补填新制度下的成绩':'学分无效');
     document.getElementById('credit-result').textContent = '0';
     return;
   }
-  const totalPoints = state.courses.reduce((s, c) => s + c.points * c.credit, 0);
+  const totalPoints = valid.reduce((s, c) => s + c.points * c.credit, 0);
   const gpa = totalPoints / totalCredit;
-  document.getElementById('gpa-result').textContent = gpa.toFixed(2);
+  document.getElementById('gpa-result').textContent = gpa.toFixed(2)+(pendingCount?'*':'');
   document.getElementById('credit-result').textContent = totalCredit.toFixed(1);
+  document.getElementById('gpa-result').title=pendingCount?('另有 '+pendingCount+' 门无法换算，未计入'):'';
 }
 
 function addCourse() {
@@ -437,7 +466,7 @@ function addCourse() {
     }
     points = +opt.dataset.g;
   }
-  state.courses.push({ name, grade, credit, points });
+  state.courses.push({ name, grade, credit, points, rawScale: state.scale });
   saveData();
   document.getElementById('course-name').value = '';
   document.getElementById('course-credit').value = '';
@@ -462,7 +491,7 @@ function loadGpaSample(kind) {
   const list = SAMPLES[kind] || [];
   state.courses = list.map(([name, credit, grade]) => {
     const opt = scale.grades.find(g => g.v === grade);
-    return { name, grade, credit, points: opt ? opt.g : 0 };
+    return { name, grade, credit, points: opt ? opt.g : 0, rawScale: '4standard' };
   });
   saveData();
   renderAll();
@@ -479,13 +508,14 @@ function __gpaExport(){
   var scale=SCALES[state.scale];
   var tb=document.querySelector('#gpaHidden tbody');
   tb.innerHTML='';
+  var valid=state.courses.filter(function(c){return !c.pending && isFinite(+c.points);});
   state.courses.forEach(function(c){
     var tr=document.createElement('tr');
-    tr.innerHTML='<td>'+ToolBox.escHtml(c.name)+'</td><td>'+ToolBox.escHtml(c.grade)+'</td><td>'+ToolBox.escHtml(c.credit)+'</td><td>'+c.points.toFixed(2)+'</td><td>'+(c.points*c.credit).toFixed(2)+'</td>';
+    tr.innerHTML='<td>'+ToolBox.escHtml(c.name)+'</td><td>'+ToolBox.escHtml(c.grade)+'</td><td>'+ToolBox.escHtml(c.credit)+'</td><td>'+(c.pending?'需补填':(+c.points).toFixed(2))+'</td><td>'+(c.pending?'未计入':(c.points*c.credit).toFixed(2))+'</td>';
     tb.appendChild(tr);
   });
-  var totalCredit=state.courses.reduce(function(s,c){return s+c.credit;},0);
-  var totalPoints=state.courses.reduce(function(s,c){return s+c.points*c.credit;},0);
+  var totalCredit=valid.reduce(function(s,c){return s+c.credit;},0);
+  var totalPoints=valid.reduce(function(s,c){return s+c.points*c.credit;},0);
   var gpa=totalCredit>0?totalPoints/totalCredit:0;
   var tr=document.createElement('tr');
   tr.innerHTML='<td>TOTAL</td><td>-</td><td>'+totalCredit.toFixed(1)+'</td><td>-</td><td>'+totalPoints.toFixed(2)+'</td>';
@@ -498,14 +528,15 @@ function __gpaExport(){
 const loaded = loadData();
 state.scale = loaded.scale || '4standard';
 state.courses = loaded.courses || [];
+recalcAll();
 function __gpaExtras(){
   if(typeof TBKit==='undefined') return;
   var host=document.getElementById('gpaChart'); if(!host) return;
   if(!state||!state.courses||state.courses.length===0){host.innerHTML='';return;}
   var labels=[],data=[];
-  state.courses.forEach(function(c){
+  state.courses.filter(function(c){return !c.pending&&isFinite(+c.points);}).forEach(function(c){
     labels.push(c.name||'课程');
-    var p=(c.points!=null)?+c.points:0; if(!isFinite(p))p=0;
+    var p=(c.points!=null)?+c.points:0;
     data.push(p);
   });
   TBKit.chart.bar('#gpaChart',{labels:labels,series:[{name:'绩点',data:data}],height:260,title:'各课程绩点分布'});
