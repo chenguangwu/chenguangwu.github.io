@@ -149,6 +149,12 @@
   <div><label for="furnitureCount">每房间家具数 F</label><input type="number" id="furnitureCount" value="3" min="1" max="9" step="1" oninput="gen()" placeholder="如 3（1–9）"></div>
   <div><label for="seqCount">每家具序号数 N</label><input type="number" id="seqCount" value="2" min="1" max="9" step="1" oninput="gen()" placeholder="如 2（1–9）"></div>
 </div>
+<div class="input-row" style="align-items:start;">
+  <div><label for="customRooms">自定义房间名（可选，每行 1 个）</label><textarea id="customRooms" rows="3" oninput="gen()" placeholder="如 客厅 / 主卧 / 书房" style="width:100%;padding:8px;"></textarea></div>
+  <div><label for="customFurniture">自定义家具名（可选，每行 1 个）</label><textarea id="customFurniture" rows="3" oninput="gen()" placeholder="如 沙发 / 书桌 / 衣柜" style="width:100%;padding:8px;"></textarea></div>
+  <div><label for="customItems">待记内容（可选，每行 1 条）</label><textarea id="customItems" rows="3" oninput="gen()" placeholder="如 第一个知识点" style="width:100%;padding:8px;"></textarea></div>
+</div>
+<p style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">同一家具最多 9 个序号，生成器提供 9 个互不重复的挂钩位置（上/旁/下/里/前/后/左/右/顶）；可填写自己熟悉的房间、家具与待记内容。</p>
 <div class="toolbar"><div id="generator_26Presets"></div><button type="button" class="btn primary" onclick="gen()">生成</button><button class="btn" type="button" onclick="__generator_26Export()">导出明细 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
 <div class="result-box" id="res"></div> <div id="generator_26Table"></div> <div id="generator_26Diff"></div> <div id="generator_26Chart"></div> <div id="generator_26Hist"></div>
   </div>
@@ -258,8 +264,15 @@ function gen() {
     ? ['sofa','TV','fridge','bookshelf','plant','shoe cabinet','dining table','mirror','chandelier','curtain','carpet','clock','desk lamp','wardrobe','toilet','stove','washing machine','windowsill']
     : ['沙发','电视','冰箱','书架','花盆','鞋柜','餐桌','镜子','吊灯','窗帘','地毯','时钟','台灯','衣柜','马桶','灶台','洗衣机','窗台'];
   const actions = isEn
-    ? ['on top of','beside','under','inside','in front of']
-    : ['上面放着','旁边靠着','下面压着','里面藏着','前面摆着'];
+    ? ['on top of','beside','under','inside','in front of','behind','to the left of','to the right of','hanging above']
+    : ['上面放着','旁边靠着','下面压着','里面藏着','前面摆着','后面贴着','左侧靠着','右侧立着','顶部吊着'];
+  function readLines(id, limit){
+    var el=document.getElementById(id);
+    return el?el.value.split(/\n+/).map(function(x){return x.trim();}).filter(Boolean).slice(0,limit):[];
+  }
+  var customRooms=readLines('customRooms',10);
+  var customFurniture=readLines('customFurniture',9);
+  var customItems=readLines('customItems',200);
   let html = '<p style="margin-bottom:8px;">' + (isEn
     ? 'Total hooks: ' + total + ' (' + r.v + ' x ' + f.v + ' x ' + n.v + ')'
     : '总挂钩点：' + total + '（' + r.v + ' × ' + f.v + ' × ' + n.v + '）') + '</p>';
@@ -268,10 +281,10 @@ function gen() {
     for (let fi = 0; fi < f.v; fi++) {
       for (let si = 0; si < n.v; si++) {
         idx++;
-        var room = rooms[ri];
+        var room = customRooms[ri] || rooms[ri];
         var furnitureNo = fi + 1;
         var seqNo = si + 1;
-        var object = objects[(ri * 9 + fi) % objects.length]; // 固定 9 槽上限，调家具数不改动既有位置物品
+        var object = customFurniture[fi] || objects[(ri * 9 + fi) % objects.length]; // 固定 9 槽上限，调家具数不改动既有位置物品
         var action = actions[idx % actions.length];
         var letter = String.fromCharCode(65 + ri);
         var charCode = letter + furnitureNo + '-' + String(seqNo).padStart(2, '0');
@@ -283,9 +296,10 @@ function gen() {
         var gridLine = isEn
           ? 'Grid: ' + room + ' · furniture ' + furnitureNo + ': ' + object + ' · sequence ' + String(seqNo).padStart(2, '0')
           : '虚拟格子：' + room + ' · 家具位 ' + furnitureNo + '：' + object + ' · 序号 ' + String(seqNo).padStart(2, '0');
+        var itemText = customItems[idx-1] || (target + (isEn?'':'号信息'));
         var mnemonicLine = isEn
-          ? 'Mnemonic: "' + object + ' at ' + room + letter + furnitureNo + ', ' + action + ' item ' + target + '"'
-          : '联想口诀：「' + object + '在' + room + letter + furnitureNo + '，' + action + target + '号信息」';
+          ? 'Mnemonic: "' + object + ' at ' + room + letter + furnitureNo + ', ' + action + ' ' + itemText + '"'
+          : '联想口诀：「' + object + '在' + room + letter + furnitureNo + '，' + action + itemText + '」';
         html += '<div style="margin:8px 0;padding:10px;background:var(--bg-hover);border-radius:8px;">' +
           '<strong>' + codeLine + '</strong>' +
           '<p style="margin:6px 0;font-size:13px;">' + gridLine + '</p>' +

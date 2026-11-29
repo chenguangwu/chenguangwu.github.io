@@ -698,37 +698,45 @@ function togglePomo() {
 
 function tickPomo() {
   if (pomo.deadline == null) return;
-  pomo.remaining = Math.max(0, Math.ceil((pomo.deadline - Date.now()) / 1000));
-  if (pomo.remaining <= 0) {
-    playBeep();
-    if (pomo.mode === 'focus') {
-      const stats = getStats();
-      stats.pomoCount = (stats.pomoCount || 0) + 1;
-      stats.focusMinutes = (stats.focusMinutes || 0) + (pomo.focusMin || 25);
+  const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  const now=Date.now();
+  let phases=0, focuses=0, missedText='';
+  while(now>=pomo.deadline && pomo.running && pomo.mode!=='done'){
+    const baseDeadline=pomo.deadline;
+    phases++;
+    if(pomo.mode==='focus'){
+      focuses++;
+      const stats=getStats();
+      stats.pomoCount=(stats.pomoCount||0)+1;
+      stats.focusMinutes=(stats.focusMinutes||0)+(pomo.focusMin||25);
       try{ saveStats(stats); }catch(e){ ToolBox.showToast('番茄统计保存失败，本轮计时仍会正常结束','error'); }
-      ToolBox.showToast(i18nText('toast.msg1004'), 'success');
-      if (pomo.round >= pomo.target) {
+      if(pomo.round>=pomo.target){
         clearInterval(pomo.timer);
-        pomo.running = false;
-        pomo.deadline = null;
-        document.getElementById('pomo-btn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"🔄 Restart":"🔄 重新开始");
-        ToolBox.showToast(`🎊 恭喜！完成 ${pomo.target} 轮番茄钟！`, 'success');
-        pomo.mode = 'done';
-        pomo.remaining = 0;
-        updatePomoDisplay();
-        return;
+        pomo.running=false;
+        pomo.deadline=null;
+        pomo.mode='done';
+        pomo.remaining=0;
+        document.getElementById('pomo-btn').textContent=en?"🔄 Restart":"🔄 重新开始";
+        break;
       }
       pomo.round++;
-      pomo.mode = 'break';
-      pomo.remaining = pomo.breakMin * 60;
-      pomo.total = pomo.remaining;
-    } else {
-      pomo.mode = 'focus';
-      pomo.remaining = pomo.focusMin * 60;
-      pomo.total = pomo.remaining;
+      pomo.mode='break';
+    }else{
+      pomo.mode='focus';
     }
-    pomo.deadline = Date.now() + pomo.remaining * 1000;
+    const duration=(pomo.mode==='break'?pomo.breakMin:pomo.focusMin)*60;
+    pomo.deadline=baseDeadline+duration*1000;
   }
+  if(phases>0){
+    playBeep();
+    if(focuses>0) ToolBox.showToast(i18nText('toast.msg1004'),'success');
+    if(phases>1){
+      missedText=en?(' · '+phases+' stages elapsed in background and were applied from the original deadline'):(' · 后台/休眠期间跨过 '+phases+' 个阶段，已按原截止时间补齐');
+      ToolBox.showToast((en?'Timer caught up':'计时已补齐')+missedText,'warning');
+    }
+  }
+  if(pomo.deadline!=null) pomo.remaining=Math.max(0,Math.ceil((pomo.deadline-now)/1000));
+  pomo.total=(pomo.mode==='break'?pomo.breakMin:pomo.focusMin)*60;
   updatePomoDisplay();
 }
 

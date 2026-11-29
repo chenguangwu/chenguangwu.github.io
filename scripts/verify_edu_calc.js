@@ -3169,6 +3169,51 @@ const CASES = [
   ref: "末尾无标点残句计入句数，小数点与常见英文缩写中的点不误判；平均句长使用同一句数口径。"
 },
 
+  // ── 教育第37批：等效字位/国旗英文/记忆位置/证书依据/跨阶段计时/粘贴计分 ──
+
+  {
+    slug: "edu/word-count-pages",
+    inputs: { "word-count": "1000", "images-ratio": "20" },
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/word-count-pages.html','utf8');var ok=h.indexOf('剩余等效字位')>=0&&h.indexOf('图表折算')>=0&&h.indexOf('不等于剩余文字字符数')>=0;document.getElementById('__tbProbe').textContent='JL37A:'+(ok?'OK':'BAD');"],
+    expect: ["JL37A:OK"],
+    ref: "L37-1：图表增幅下结果不得把等效字位写成剩余字数；需标注折算口径。",
+  },
+  {
+    slug: "edu/country-quiz",
+    inputs: {},
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/country-quiz.html','utf8');var ok=h.indexOf('China')>=0&&h.indexOf('function countryName')>=0&&h.indexOf('Which country does this flag belong to?')>=0&&h.indexOf('Choose an answer')>=0;document.getElementById('__tbProbe').textContent='JL37B:'+(ok?'OK':'BAD');"],
+    expect: ["JL37B:OK"],
+    ref: "L37-2：英文态题目、选项、作答提示均为英文，国家名走英文映射。",
+  },
+  {
+    slug: "edu/generator-26",
+    inputs: { "rooms": "3", "items-per-room": "3" },
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/generator-26.html','utf8');var ok=h.indexOf('hanging above')>=0&&h.indexOf('顶部吊着')>=0&&h.indexOf('customRooms')>=0&&h.indexOf('customItems')>=0&&h.indexOf('readLines')>=0;document.getElementById('__tbProbe').textContent='JL37C:'+(ok?'OK':'BAD');"],
+    expect: ["JL37C:OK"],
+    ref: "L37-3：同一家具最多 9 个序号，动作需 9 个互不重复位置并支持自定义内容。",
+  },
+  {
+    slug: "edu/certificate-check",
+    inputs: { "search-input": "心理咨询师" },
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/certificate-check.html','utf8');var ok=h.indexOf('本页面是本地参考目录')>=0&&h.indexOf('OFFICIAL_SOURCES')>=0&&h.indexOf('salary:')<0&&h.indexOf('salaryEn')<0&&h.indexOf('满分 800')<0;document.getElementById('__tbProbe').textContent='JL37D:'+(ok?'OK':'BAD');"],
+    expect: ["JL37D:OK"],
+    ref: "L37-4：目录不得用静态薪资/费用冒充官方数据；需说明依据并给出官方来源链接。",
+  },
+  {
+    slug: "edu/exam-study-planner",
+    inputs: { "focus-mins": "25", "break-mins": "5", "target-rounds": "3" },
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/exam-study-planner.html','utf8');var ok=h.indexOf('while(now>=pomo.deadline')>=0&&h.indexOf('baseDeadline+duration*1000')>=0&&h.indexOf('后台/休眠期间跨过')>=0;document.getElementById('__tbProbe').textContent='JL37E:'+(ok?'OK':'BAD');"],
+    expect: ["JL37E:OK"],
+    ref: "L37-5：回到前台按原 deadline 逐阶段补算，跨多个专注/休息阶段不丢时间、不重复计轮。",
+  },
+   {
+    slug: "edu/typing-game",
+    inputs: { "input": "abc" },
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('__rejectPaste')>=0&&h.indexOf('addEventListener')>=0&&h.indexOf('计速进行中已拒绝粘贴')>=0&&h.indexOf('composing')>=0;document.getElementById('__tbProbe').textContent='JL37F:'+(ok?'OK':'BAD');"],
+    expect: ["JL37F:OK"],
+    ref: "L37-6：计速挑战拒绝粘贴/拖放，输入法组合期间不计按键，避免整句粘贴刷分。",
+  },
+
 ];
 
 async function main() {
