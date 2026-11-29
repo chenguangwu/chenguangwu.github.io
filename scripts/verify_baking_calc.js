@@ -110,7 +110,7 @@ const CASES = [
     "fermType": "yeast"
   },
   "expect": [
-    "酵母失活"
+    "超过 35℃ 已超出模型适用范围"
   ],
   "ref": "≥55℃ 参考表明确「酵母死亡」，修复前仍按公式算出约 8.4 分钟；现停止给值并提示降温。"
 },
@@ -241,10 +241,23 @@ const CASES = [
     "fermType": "yeast"
   },
   "expect": [
-    "超过 40℃ 酵母快速失活"
+    "超过 35℃ 已超出模型适用范围"
   ],
   "ref": "50℃：参考表 40℃ 已「过热，酵母开始失活」、55℃+「酵母死亡」，旧代码在 41–54.9℃ 仍按 Q10 给出约 12 分钟的确定值；现 >40℃ 一律不给时间并说明模型不再适用。默认 24℃ 正常出值，不命中。"
-}
+},
+{ slug:"baking/convert-temp", inputs:{val:"-300",comp:"17",from:"1",to:"1"}, expect:["低于绝对零度"], ref:"第十四批：摄氏换算后低于 −273.15℃ 必须阻断，不得输出负绝对温度。" },
+{ slug:"baking/convert-temp", inputs:{val:"180",comp:"",from:"1",to:"1"}, expect:["请填写：风炉补偿","缺失项不按 0 计算"], ref:"第十四批：补偿清空不得按 0 计算，须区分缺失与合法零。" },
+{ slug:"baking/convert-temp", inputs:{val:"180",comp:"17",from:"1",to:"2"}, expect:["356.0 ℉","风炉等效 163.0 ℃ / 325.4 ℉"], ref:"第十四批：目标华氏时风炉补偿按摄氏温差扣除，不能从 356℉ 直接减 17 并标℃。" },
+{ slug:"baking/oven-temp", inputs:{tempF:"350"}, clicks:["convertTemp('F');document.getElementById('fanMode').checked=true;convertTemp(lastSource);document.getElementById('__tbProbe').textContent='OF '+document.getElementById('tempF').value;"], expect:["OF 350"], ref:"第十四批：切换热风模式不得用四舍五入后的摄氏值改写用户输入的华氏温度。" },
+{ slug:"baking/fermentation-time", inputs:{baseTime:"60",actualTemp:"24",actualHumidity:"120",fermType:"yeast"}, expect:["相对湿度须为 0–100%"], ref:"第十四批：湿度越界不得参与修正并给具体时间。" },
+{ slug:"baking/fermentation-time", inputs:{baseTime:"60",actualTemp:"36",actualHumidity:"70",fermType:"yeast"}, expect:["超过 35℃ 已超出模型适用范围"], ref:"第十四批：高温边界统一为 35℃，超出不再给定量时间，避免与高温酵母活性下降提示矛盾。" },
+{ slug:"baking/recipe-scaler", inputs:{factor:"0.1",rows:"酵母=0.01g"}, expect:["0.001g"], ref:"第十四批：0.01g × 0.1 不得舍入为 0g。" },
+{ slug:"baking/recipe-scaler", inputs:{factor:"1",rows:"Infinity flour=100g"}, expect:["Infinity flour"], ref:"第十四批：配料名称中的 Infinity 是合法文本，不得被数值守卫替换为破折号。" },
+{ slug:"baking/recipe-scaler", inputs:{factor:"1",rows:"面粉=1.2.3g"}, expect:["无法解析"], ref:"第十四批：多小数点数字必须判格式错误，不得 parseFloat 截取 1.2。" },
+{ slug:"baking/recipe-scaler", inputs:{factor:"1",rows:"面粉=100<img src=x onerror=alert(1)>"}, expect:["&lt;img"], ref:"第十四批：单位必须转义后按文本输出，不能注入结果 HTML。" },
+{ slug:"baking/baker-percentage", inputs:{flourWeight:"500"}, clicks:["ingredients.push({name:'微量',pct:0.00008,locked:false});renderTable();document.getElementById('__tbProbe').textContent='BS '+document.getElementById('w-4').textContent;"], expect:["BS 0.0004 g"], ref:"第十四批：微量配料不得因三位小数显示为 0。" },
+{ slug:"baking/baker-percentage", inputs:{flourWeight:"500"}, clicks:["ingredients.push({name:'Infinity flour',pct:1,locked:false});renderTable();document.getElementById('__tbProbe').textContent='BN '+(document.getElementById('ingBody').innerHTML.indexOf('Infinity flour')>=0?'OK':'BAD');"], expect:["BN OK"], ref:"第十四批：配料名含 Infinity 不得触发整表无效守卫。" },
+{ slug:"baking/convert-28", inputs:{}, clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/baking/convert-28.html','utf8');var t=src.indexOf('一次计算一种配料')>=0&&src.indexOf('支持复制和下载结果')<0;document.getElementById('__tbProbe').textContent='C28 '+(t?'OK':'BAD');"], expect:["C28 OK"], ref:"第十四批：描述须与实际单配料控件一致，删除复制承诺并引导多配料表。" },
 
 ];
 async function main() {

@@ -332,8 +332,19 @@ function fmtLocal(n){
 function calc(){
   var baseTime=parseFloat(document.getElementById('baseTime').value);
   var temp=parseFloat(document.getElementById('actualTemp').value);
-  var hum=parseFloat(document.getElementById('actualHumidity').value);
+  var humRaw=String(document.getElementById('actualHumidity').value||'').trim();
+  var hum=parseFloat(humRaw);
   var type=document.getElementById('fermType').value;
+  var en=__fermIsEn();
+  if(humRaw!==''&&(!isFinite(hum)||hum<0||hum>100)){
+    document.getElementById('fermVal').textContent='—';
+    document.getElementById('fermSub').textContent=en?'Relative humidity must be between 0 and 100%.':'相对湿度须为 0–100% 的数值。';
+    document.getElementById('fermCoef').textContent='--';
+    document.getElementById('rangeDisplay').innerHTML='';
+    document.getElementById('fermTip').innerHTML='<div class="tip-error">'+ (en?'Fix humidity to 0–100% before estimating; this is only an empirical estimate.':'请先把湿度修正为 0–100% 再估算；湿度修正只是经验值。') +'</div>';
+    __fermRenderExtras();
+    return;
+  }
   if(!isFinite(baseTime)||!isFinite(temp)||baseTime<=0||temp<0){
     document.getElementById('fermVal').textContent='--';
     document.getElementById('fermSub').textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid number":"请输入有效数值");
@@ -343,13 +354,12 @@ function calc(){
     __fermRenderExtras();
     return;
   }
-  if(temp>40){
-    var tooHot=temp>=55;
+  if(temp>35){
     document.getElementById('fermVal').textContent='—';
-    document.getElementById('fermSub').textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?(tooHot?"Yeast dies at 55°C or above; no reliable fermentation time":"Above 40°C yeast deactivates rapidly; the Q10 model is no longer reliable"):(tooHot?"≥55℃ 酵母失活，停止发酵，无法给出有效时间":"超过 40℃ 酵母快速失活，Q10 模型不再适用，不给出可靠发酵时间"));
+    document.getElementById('fermSub').textContent=en?'Above 35°C is outside the model range; no quantitative fermentation time is given.':'超过 35℃ 已超出模型适用范围，不给出定量发酵时间。';
     document.getElementById('fermCoef').textContent='--';
     document.getElementById('rangeDisplay').innerHTML='';
-    document.getElementById('fermTip').innerHTML=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Cool the dough below 40°C before fermenting (yeast dies at 55°C or above)":"请将面团降至 40℃ 以下再发酵（≥55℃ 酵母死亡）。");
+    document.getElementById('fermTip').innerHTML='<div class="tip-error">'+ (en?'Cool the dough below 35°C before fermenting; observe volume and finger-poke instead of relying on a number.':'请将面团降至 35℃ 以下再发酵，并以体积膨胀与指压回弹判断状态。') +'</div>';
     __fermRenderExtras();
     return;
   }
@@ -367,9 +377,9 @@ function calc(){
   var actualTime=baseTime/totalFactor;
   const __g6=fmtLocal(actualTime)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" min":" 分钟");document.getElementById('fermVal').textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   var hours=actualTime/60;
-  const __g7='约 '+fmtLocal(hours)+' 小时（基准 '+baseTime+' 分钟）';document.getElementById('fermSub').textContent=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+  const __g7=(en?'About '+fmtLocal(hours)+' h (base '+baseTime+' min)':'约 '+fmtLocal(hours)+' 小时（基准 '+baseTime+' 分钟）');document.getElementById('fermSub').textContent=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   var coefEl=document.getElementById('fermCoef');
-  const __g8='修正系数 ×'+fmtLocal(totalFactor);coefEl.textContent=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
+  const __g8=(en?'Correction factor ×'+fmtLocal(totalFactor):'修正系数 ×'+fmtLocal(totalFactor));coefEl.textContent=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
   if(totalFactor>1.3){
     coefEl.style.background='rgba(255,107,53,0.1)';
     coefEl.style.color='#FF6B35';
@@ -382,8 +392,8 @@ function calc(){
   }
   var minTime=actualTime*0.9;
   var maxTime=actualTime*1.1;
-  const __g9='<div class="item"><div class="v">'+fmtLocal(minTime)+'</div><div class="l">最短 (分钟)</div></div>'+
-    '<div class="item"><div class="v">'+fmtLocal(maxTime)+'</div><div class="l">最长 (分钟)</div></div>';document.getElementById('rangeDisplay').innerHTML=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
+  const __g9='<div class="item"><div class="v">'+fmtLocal(minTime)+'</div><div class="l">'+(en?'示意下沿 (−10%)':'参考下沿（−10%，示意）')+'</div></div>'+
+    '<div class="item"><div class="v">'+fmtLocal(maxTime)+'</div><div class="l">'+(en?'示意上沿 (+10%)':'参考上沿（+10%，示意）')+'</div></div>';document.getElementById('rangeDisplay').innerHTML=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
   var tip=getTip(temp,hum,type,actualTime);
   const __g10=tip;document.getElementById('fermTip').innerHTML=(typeof __g10==='number'?(isFinite(__g10)?__g10:'—'):String(__g10).replace(/Infinity|NaN/g,'—'));
   __fermRenderExtras();
@@ -418,32 +428,20 @@ function calcYeast(){
 }
 
 function getTip(temp,hum,type,time){
+  var en=__fermIsEn();
   var tips=[];
-  if(temp<10){
-    tips.push('🌡️ 温度很低，适合低温慢发酵，风味更丰富但时间显著延长。');
-  }else if(temp<22){
-    tips.push('🌡️ 温度偏低，发酵较慢，适合发展风味。');
-  }else if(temp>35){
-    tips.push('⚠️ 温度过高，酵母活性下降且易过度发酵，建议降温。');
-  }else if(temp>=25&&temp<=30){
-    tips.push('✅ 温度理想，接近最佳发酵温度27°C。');
-  }
+  if(temp<10) tips.push(en?'🌡️ Very cool: slow cold fermentation, more flavor but much longer.':'🌡️ 温度很低，适合低温慢发酵，风味更丰富但时间显著延长。');
+  else if(temp<22) tips.push(en?'🌡️ Cool: slower fermentation, good for flavor.':'🌡️ 温度偏低，发酵较慢，适合发展风味。');
+  else if(temp>30) tips.push(en?'⚠️ Above 30°C yeast activity starts to decline; above 35°C this model gives no quantitative time. Use dough volume and finger-poke as the final check.':'⚠️ 超过 30℃ 酵母活性开始下降；超过 35℃ 本模型不给定量时间。请以体积膨胀和指压回弹为准。');
+  else if(temp>=25&&temp<=30) tips.push(en?'✅ Near the 27°C optimum.':'✅ 温度理想，接近最佳发酵温度27°C。');
   if(!isNaN(hum)){
-    if(hum<60){
-      tips.push('💧 湿度偏低，面团易干皮，建议盖湿布或保鲜膜。');
-    }else if(hum>85){
-      tips.push('💧 湿度偏高，注意面团表面过湿。');
-    }else{
-      tips.push('💧 湿度适宜。');
-    }
+    if(hum<60) tips.push(en?'💧 Low humidity: cover with a damp cloth or wrap to prevent drying.':'💧 湿度偏低，面团易干皮，建议盖湿布或保鲜膜。');
+    else if(hum>85) tips.push(en?'💧 High humidity: watch for an overly wet surface.':'💧 湿度偏高，注意面团表面过湿。');
+    else tips.push(en?'💧 Humidity is in a comfortable range.':'💧 湿度适宜。');
   }
-  if(type==='sourdough'){
-    tips.push('🦠 酸面团发酵受菌群活性影响较大，建议观察体积膨胀1.5-2倍为准。');
-  }
-  if(time>180){
-    tips.push('⏰ 发酵时间较长，可考虑冷藏过夜发酵。');
-  }
-  var cls=time>240?'tip-warn':(temp>35?'tip-error':'tip-info');
+  if(type==='sourdough') tips.push(en?'🦠 Sourdough depends on starter activity; use 1.5–2× volume growth as the practical guide.':'🦠 酸面团发酵受菌群活性影响较大，建议观察体积膨胀1.5-2倍为准。');
+  if(time>180) tips.push(en?'⏰ Long fermentation: consider overnight cold retard.':'⏰ 发酵时间较长，可考虑冷藏过夜发酵。');
+  var cls=time>240?'tip-warn':(temp>30?'tip-error':'tip-info');
   return '<div class="'+cls+'">'+tips.join('<br>')+'</div>';
 }
 
@@ -492,11 +490,14 @@ function __fermExport(){
   TBKit.util.exportTable('#fermHidden',en?'fermentation-plan.csv':'发酵时间方案.csv');
 }
 function copyResult(){
+  var en=__fermIsEn();
+  var textVal=document.getElementById('fermVal').textContent;
+  if(textVal==='—'||textVal==='--'){document.getElementById('fermTip').innerHTML='<div class="tip-error">'+(en?'No valid result to copy; fix the inputs first.':'当前没有有效结果可复制，请先修正输入。')+'</div>';return;}
   var baseTime=document.getElementById('baseTime').value;
   var temp=document.getElementById('actualTemp').value;
   var hum=document.getElementById('actualHumidity').value;
   var timeEl=document.getElementById('fermVal').textContent;
-  ToolBox.copyText('基准'+baseTime+'分钟，实际'+temp+'°C/湿度'+hum+'% → 修正发酵时间 '+timeEl);
+  if(en){ToolBox.copyText('Base '+baseTime+' min; actual '+temp+'°C / humidity '+hum+'% → corrected fermentation time '+timeEl);}else{ToolBox.copyText('基准'+baseTime+'分钟，实际'+temp+'°C/湿度'+hum+'% → 修正发酵时间 '+timeEl);}
 }
 
 function __fermRenderExtras(){

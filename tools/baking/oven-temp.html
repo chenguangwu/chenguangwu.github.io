@@ -33,7 +33,7 @@
 .temp-sub{font-size:13px;color:var(--text-light);margin-top:6px;}
 .fan-box{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:12px;}
 .oven-temps{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:12px;}
-.oven-item{padding:10px;background:var(--result-bg);border:1px solid var(--border);border-radius:8px;text-align:center;font-size:12px;cursor:pointer;transition:all 0.15s;}
+.oven-item{padding:10px;background:var(--result-bg);border:1px solid var(--border);border-radius:8px;text-align:center;font-size:12px;cursor:pointer;transition:all 0.15s;width:100%;font-family:inherit;color:inherit;display:block;}
 .oven-item:hover{border-color:var(--primary);color:var(--primary);}
 .oven-item .c{font-weight:600;font-size:14px;color:var(--primary);}
 .oven-item .f{color:var(--text-muted);margin-top:2px;}
@@ -155,7 +155,6 @@
 <label for="tempC">摄氏度 (°C)</label>
         <input type="number" id="tempC" value="180" oninput="convertTemp('C')" step="any" placeholder="如 180">
       </div>
-      <button type="button" class="swap-btn" onclick="swapTemp()" aria-label="交换" data-i18n-aria="tool.aria.swap">⇅</button>
       <div>
         <label for="tempF">华氏度 (°F)</label>
         <input type="number" id="tempF" oninput="convertTemp('F')" step="any">
@@ -168,7 +167,7 @@
 
     <div class="fan-box">
       <div class="checkbox-row">
-        <label><input type="checkbox" id="fanMode" onchange="convertTemp('C')"> 使用热风炉（对流模式）</label>
+        <label><input type="checkbox" id="fanMode" onchange="convertTemp(lastSource)"> 使用热风炉（对流模式）</label>
       </div>
       <div id="fanResult"></div>
     </div>
@@ -297,29 +296,28 @@ function fmtLocal(n){
   return parseFloat(n.toFixed(0)).toString();
 }
 
+var lastSource='C';
 function convertTemp(source){
-  var cEl=document.getElementById('tempC');
-  var fEl=document.getElementById('tempF');
-  var c,f;
-  if(source==='C'){
-    c=parseFloat(cEl.value);
-    if(isNaN(c)){fEl.value='';updateDisplay(null,null);return;}
-    f=c*9/5+32;
-    fEl.value=fmtLocal(f);
-  }else{
-    f=parseFloat(fEl.value);
-    if(isNaN(f)){cEl.value='';updateDisplay(null,null);return;}
-    c=(f-32)*5/9;
-    cEl.value=fmtLocal(c);
+  var cEl=document.getElementById('tempC'), fEl=document.getElementById('tempF');
+  var raw=String((source==='F'?fEl:cEl).value||'').trim();
+  if(raw===''){
+    updateDisplay(null,null);
+    return;
   }
+  var n=parseFloat(raw), c, f;
+  if(!isFinite(n)){updateDisplay(null,null);return;}
+  if(source==='C'){c=n; f=c*9/5+32;} else {f=n; c=(f-32)*5/9;}
+  if(c<-273.15){updateDisplay(null,null);return;}
+  if(source==='C'){fEl.value=fmtLocal(f);} else {cEl.value=fmtLocal(c);}
+  lastSource=source;
   updateDisplay(c,f);
 }
 
 function updateDisplay(c,f){
   if(c===null){
     document.getElementById('tempMain').textContent='--';
-    document.getElementById('tempSub').textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid temperature":"请输入有效温度");
-    const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('fanResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('fanResult').innerHTML=__h0;
+    document.getElementById('tempSub').textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid temperature (not below absolute zero)":"请输入不低于绝对零度的有效温度");
+    document.getElementById('fanResult').innerHTML='';
     return;
   }
   var label=getTempLabel(c);
@@ -335,7 +333,7 @@ function updateDisplay(c,f){
   }else{
     fanHtml='<p style="color:var(--text-muted);">勾选上方选项查看热风炉补偿温度</p>';
   }
-  const __h1=fanHtml;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('fanResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('fanResult').innerHTML=__h1;
+  document.getElementById('fanResult').innerHTML=fanHtml;
 }
 
 function getTempLabel(c){
@@ -348,20 +346,12 @@ function getTempLabel(c){
   return '超高温 - 快速上色';
 }
 
-function swapTemp(){
-  var cVal=document.getElementById('tempC').value;
-  var fVal=document.getElementById('tempF').value;
-  document.getElementById('tempC').value=fVal;
-  document.getElementById('tempF').value=cVal;
-  convertTemp('C');
-}
-
 function initOvenTemps(){
   var container=document.getElementById('ovenTemps');
   const __h2=OVEN_TEMPS.map(function(t){
-    return '<div class="oven-item" onclick="setOvenTemp('+t.c+')">'+
+    return '<button type="button" class="oven-item" onclick="setOvenTemp('+t.c+')">'+
       '<div class="c">'+t.c+'°C</div>'+
-      '<div class="f">'+t.f+'°F · '+t.label+'</div></div>';
+      '<div class="f">'+t.f+'°F · '+t.label+'</div></button>';
   }).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){container.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}container.innerHTML=__h2;
 }
 

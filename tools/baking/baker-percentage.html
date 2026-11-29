@@ -290,9 +290,11 @@ var ingredients=[
 
 function fmtLocal(n){
   if(!isFinite(n))return '--';
+  if(n===0)return '0';
   if(n>=100)return parseFloat(n.toFixed(1)).toString();
   if(n>=1)return parseFloat(n.toFixed(2)).toString();
-  return parseFloat(n.toFixed(3)).toString();
+  if(n>=0.01)return parseFloat(n.toFixed(3)).toString();
+  return parseFloat(n.toPrecision(2)).toString();
 }
 
 function renderTable(){
@@ -308,7 +310,7 @@ function renderTable(){
     html+='<td>'+(ing.locked?'—':'<button type="button" class="del-btn" onclick="delIngredient('+idx+')">删除</button>')+'</td>';
     html+='</tr>';
   });
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){body.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}body.innerHTML=__h0;
+  body.innerHTML=html;
   updateRowValues();
 }
 
@@ -480,6 +482,7 @@ function __baker_percentageSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out.__ingredients=JSON.stringify(ingredients.map(function(x){return {name:x.name,pct:x.pct,locked:!!x.locked};}));
     return out;
 }
 function __baker_percentageResText(){
@@ -518,13 +521,14 @@ function __baker_percentageRender(keys,rk,en){
             __baker_percentage_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__ingredients') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                if(rec.__ingredients){try{var arr=JSON.parse(rec.__ingredients);if(Array.isArray(arr)&&arr.length){ingredients=arr.map(function(x){return {name:String(x.name||''),pct:Number(x.pct)||0,locked:!!x.locked};});}}catch(e3){}}
                 recalc();
             }catch(e2){}
             __baker_percentage_skip=false;
@@ -543,7 +547,7 @@ function __baker_percentageExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__baker_percentage_skip) return;
     var snap=__baker_percentageSnap();
-    var keys=Object.keys(snap);
+    var keys=Object.keys(snap).filter(function(k){return k!=='__ingredients';});
     if(!keys.length) return;
     if(keys.length>12) keys=keys.slice(0,12);
     var res=__baker_percentageResText();
