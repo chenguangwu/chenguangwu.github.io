@@ -271,6 +271,7 @@
 </div>
 <script>
 let qNo,score,correct,total,cur,ans,timerId,locked,advanceTimer=null,gameToken=0,quizDeadline=0;
+let sessionRecords=[],replayQueue=[],runCountLimit=0;
 
 function getCount(){var el=document.getElementById('qCount');return (el&&+el.value)||10;}
 function getSeconds(){var el=document.getElementById('qTimeLimit');return el?+el.value:0;}
@@ -312,6 +313,7 @@ function start(){
   reset();
   gameToken++;
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
+  sessionRecords=[];replayQueue=[];runCountLimit=0;
   qNo=0;score=0;correct=0;total=0;
   next();
 }
@@ -349,7 +351,7 @@ function next(){
   clearInterval(timerId);
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
   locked=false;
-  if(qNo>=getCount()){
+  if(qNo>=(runCountLimit||getCount())){
     finish();
     return;
   }
@@ -357,7 +359,17 @@ function next(){
   total++;
   document.getElementById('qNo').textContent=qNo;
   document.getElementById('qTotal').textContent=getCount();
-  const opts=gen();
+  let opts;
+  if(replayQueue.length){
+    const rec=replayQueue.shift();
+    cur=rec.q; ans=rec.a;
+    const set=new Set([ans]);
+    let guard=0;
+    while(set.size<4&&guard++<200){const off=(Math.random()<0.5?-1:1)*(Math.floor(Math.random()*10)+1);if(off!==0)set.add(Math.max(0,ans+off));}
+    opts=[...set].sort(()=>Math.random()-0.5);
+  }else{
+    opts=gen();
+  }
   document.getElementById('question').textContent=cur+' = ?';
   const opEl=document.getElementById('options');
   opEl.innerHTML='';
@@ -396,8 +408,8 @@ function timeout(){
   opts.forEach(o=>o.onclick=null);
   opts.forEach(b=>{if(parseInt(b.textContent)===ans)b.classList.add('correct');});
   document.getElementById('acc').textContent=Math.round(correct/total*100)+'%';
-  document.getElementById('output').innerHTML='<p>⏱ 超时，正确答案是 <strong>'+ans+'</strong></p>';
-  scheduleNext();
+  sessionRecords.push({q:cur,a:ans,sel:null,ok:false,timeout:true});
+  document.getElementById('output').innerHTML='<p>⏱ 超时，正确答案是 <strong>'+ans+'</strong></p><p><button type="button" class="btn primary" onclick="next()">下一题 ▶</button></p>';
 }
 function choose(o,el){
   if(locked) return;
@@ -409,20 +421,44 @@ function choose(o,el){
     el.classList.add('correct');
     correct++;
     score+=10;
+    sessionRecords.push({q:cur,a:ans,sel:o,ok:true,timeout:false});
+    document.getElementById('score').textContent=score;
+    document.getElementById('acc').textContent=Math.round(correct/total*100)+'%';
+    scheduleNext();
   }else{
     el.classList.add('wrong');
     opts.forEach(b=>{if(parseInt(b.textContent)===ans)b.classList.add('correct');});
+    sessionRecords.push({q:cur,a:ans,sel:o,ok:false,timeout:false});
+    document.getElementById('score').textContent=score;
+    document.getElementById('acc').textContent=Math.round(correct/total*100)+'%';
+    document.getElementById('output').innerHTML='<p>❌ 你选了 <strong>'+o+'</strong>，正确答案是 <strong>'+ans+'</strong></p><p><button type="button" class="btn primary" onclick="next()">下一题 ▶</button></p>';
   }
-  document.getElementById('score').textContent=score;
-  document.getElementById('acc').textContent=Math.round(correct/total*100)+'%';
-  scheduleNext();
 }
 function finish(){
   clearInterval(timerId);
   document.getElementById('question').textContent='🏁 完成！';
   document.getElementById('options').innerHTML='';
   const acc=total?Math.round(correct/total*100):0;
-  document.getElementById('output').innerHTML=`<p>得分：${score} / 正确：${correct}/${total} / 正确率：${acc}%</p>`;
+  const wrong=sessionRecords.filter(r=>!r.ok);
+  let review='';
+  if(wrong.length){
+    review='<h3 style="margin-top:12px;">错题与超时回顾</h3><div style="overflow-x:auto;"><table class="result-table" style="width:100%;"><thead><tr><th>题目</th><th>你的答案</th><th>正确答案</th><th>状态</th></tr></thead><tbody>'+wrong.map(r=>'<tr><td>'+r.q+' = ?</td><td>'+(r.sel===null?'—':r.sel)+'</td><td><strong>'+r.a+'</strong></td><td>'+(r.timeout?'超时':'答错')+'</td></tr>').join('')+'</tbody></table></div><p><button type="button" class="btn primary" onclick="retryWrong()">重练这些错题</button></p>';
+  }else{
+    review='<p style="color:var(--success);margin-top:12px;">本轮没有错题或超时。</p>';
+  }
+  document.getElementById('output').innerHTML=`<p>得分：${score} / 正确：${correct}/${total} / 正确率：${acc}%</p>${review}`;
+}
+
+function retryWrong(){
+  const wrong=sessionRecords.filter(r=>!r.ok);
+  if(!wrong.length){ToolBox.showToast('本轮没有错题');return;}
+  replayQueue=wrong.map(r=>({q:r.q,a:r.a}));
+  runCountLimit=wrong.length;
+  sessionRecords=[];
+  reset();
+  gameToken++;
+  qNo=0;score=0;correct=0;total=0;
+  next();
 }
 function toggleToolTheme(){
   const cur=document.documentElement.getAttribute('data-theme');

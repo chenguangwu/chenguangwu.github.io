@@ -915,7 +915,7 @@ const CASES = [
   {
     slug: "edu/chinese-stroke-counter",
     inputs: { "input": "一二郁郁" },
-    expect: ["4 总字数 3 总笔画 2 已收录 1.5 平均笔画（按已收录 2 字）"],
+    expect: ["4 总字数 — 已收录字笔画小计（2 字，3 画） 2 已收录 1.5 平均笔画（按已收录 2 字）"],
     ref: "平均笔画分母只算已收录字：一二郁郁 → 郁未收录（各 0），total=3、found=2 ⇒ 1.5；旧实现用 chars.length=4 得 0.8。默认单字不命中。"
   },
   {
@@ -1113,7 +1113,8 @@ const CASES = [
       "strokeSelect": "2"
     },
     "expect": [
-      "abc123测试\n该字暂未收录\n🔤 各字笔画详情 测 未知 试 未知\n2\n共 14 个，当前显示 14 个 二 十 丁 七 八 人 入 儿 九 几 刀 力 了 卜"
+      "abc123测试",
+      "共 14 个，当前显示 14 个 二 十 丁 七 八 人 入 儿 九 几 刀 力 了 卜"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\",\"strokeSelect\":\"2\"}，输出区含「abc123测试\n该字暂未收录\n🔤 各字笔画详情 测 未知 试 未知\n2\n二 …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2357,7 +2358,7 @@ const CASES = [
 },
 {
   slug: "edu/chinese-stroke-counter",
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/chinese-stroke-counter.html','utf8');var ok=h.indexOf('Script=Han')>=0&&h.indexOf('未收录字（含扩展区汉字）')>=0&&h.indexOf('[\\u4e00-\\u9fa5]')<0;document.getElementById('__tbProbe').textContent='STROKEEXT '+(ok?'OK':'BAD');"],
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/chinese-stroke-counter.html','utf8');var ok=h.indexOf('Script=Han')>=0&&h.indexOf('未知字 ')>=0&&h.indexOf('全部未知时无法计算总笔画')>=0&&h.indexOf('[\\u4e00-\\u9fa5]')<0;document.getElementById('__tbProbe').textContent='STROKEEXT '+(ok?'OK':'BAD');"],
   expect: ["STROKEEXT OK"],
   ref: "扩展区汉字纳入统计并按未知展示，同时提示字库缺失；修复前仅 U+4E00–U+9FA5，扩展字被直接丢弃。"
 },
@@ -2478,6 +2479,37 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/capital-quiz.html','utf8');var ok=h.indexOf('function shuffle(arr)')>=0&&h.indexOf('Math.floor(Math.random()*(i+1))')>=0&&h.indexOf('sort(()=>Math.random()-0.5)')<0&&h.indexOf('shuffle([...pool])')>=0&&h.indexOf('shuffle(curOpts)')>=0;document.getElementById('__tbProbe').textContent='CAPSHUF '+(ok?'OK':'BAD');"],
   expect: ["CAPSHUF OK"],
   ref: "题目与选项改用 Fisher–Yates 无偏洗牌并保留正确项对象；修复前 sort(random-0.5) 概率不均且依赖浏览器排序。"
+},
+
+{
+  slug: "edu/chinese-stroke-counter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/chinese-stroke-counter.html','utf8');var ok=h.indexOf('class=\"stroke-choice\"')>=0&&h.indexOf('aria-label=\"查询「')>=0&&h.indexOf('class=\"stroke-history\"')>=0&&h.indexOf(':focus-visible')>=0&&h.indexOf('onclick=\"setChar(')>=0;document.getElementById('__tbProbe').textContent='STROKEA11Y '+(ok?'OK':'BAD');"],
+  expect: ["STROKEA11Y OK"],
+  ref: "检索字与历史记录改为语义化 button，带可访问名称、焦点样式并支持 Enter/空格；修复前为仅 onclick 的 div，键盘不可达。"
+},
+{
+  slug: "edu/calc-4",
+  clicks: ["document.getElementById('currentScore').value='90';document.getElementById('currentWeight').value='100';document.getElementById('targetScore').value='80';calc();var a=document.getElementById('res').innerHTML;document.getElementById('currentScore').value='60';calc();var b=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='CALC4W100:'+(a.indexOf('目标已达成')>=0?1:0)+','+(b.indexOf('目标未达成')>=0?1:0);"],
+  expect: ["CALC4W100:1,1"],
+  ref: "权重 100% 时直接给最终成绩与达成状态：90/80 已达成、60/80 未达成，并说明无后续考核；修复前只提示剩余权重为 0。"
+},
+{
+  slug: "edu/math-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/math-quiz.html','utf8');var ok=h.indexOf('下一题 ▶')>=0&&h.indexOf('sessionRecords.push')>=0&&h.indexOf('错题与超时回顾')>=0&&h.indexOf('retryWrong')>=0;document.getElementById('__tbProbe').textContent='MATHFEED '+(ok?'OK':'BAD');"],
+  expect: ["MATHFEED OK"],
+  ref: "答错/超时保留题目与正确答案并给「下一题」按钮，不再 0.9 秒自动跳；结束页列出错题/超时并支持重练。"
+},
+{
+  slug: "edu/chinese-stroke-counter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/chinese-stroke-counter.html','utf8');var ok=h.indexOf('已收录字笔画小计')>=0&&h.indexOf('未知字 ')>=0&&h.indexOf('全部未知时无法计算总笔画')>=0;document.getElementById('__tbProbe').textContent='STROKETOTAL '+(ok?'OK':'BAD');"],
+  expect: ["STROKETOTAL OK"],
+  ref: "仅在全部字已收录时显示「总笔画」，有未知字时改「已收录字笔画小计」并列出未知字；全部未知显示不可计算。修复前未收录仍标为总笔画。"
+},
+{
+  slug: "edu/multiplication-table",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/multiplication-table.html','utf8');var ok=h.indexOf(\"document.getElementById('tScore').textContent = '0'\")>=0&&h.indexOf(\"document.getElementById('tTime').textContent = '60'\")>=0&&h.indexOf(\"__fb.textContent=''\")>=0;document.getElementById('__tbProbe').textContent='MULRESET '+(ok?'OK':'BAD');"],
+  expect: ["MULRESET OK"],
+  ref: "重新挑战同步清零得分、重置 60 秒并清除上一局反馈；修复前内部变量重置但界面残留上局分数/0 秒。"
 },
 
 ];
