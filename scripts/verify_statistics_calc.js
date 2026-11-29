@@ -698,9 +698,9 @@ const CASES = [
       "z": "42"
     },
     "expect": [
-      "= P(Z≤z) 0.000 右尾 (%)"
+      "1 Φ(z) = P(Z≤z) 0% 右尾 (%)"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"z\":\"42\"}，输出区含「= P(Z≤z) 0.000 右尾 (%)」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "2026-11-30 统计第四批更新：z=42 的右尾概率小于双精度可表示下限，显示精确 0%（不再固定 0.000%）；Φ(z) 显示 1。原「= P(Z≤z) 0.000 右尾 (%)」口径已被自适应科学计数法取代。"
   },
   {
     "slug": "statistics/odds-ratio",
@@ -1040,9 +1040,9 @@ const CASES = [
       "b": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n区间概率： 0.000"
+      "42\n42\n42\n42\n区间概率： 0%"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"mu\":\"42\",\"sigma\":\"42\",\"a\":\"42\",\"b\":\"42\"}，输出区含「42\n42\n42\n42\n区间概率： 0.000」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"mu\":\"42\",\"sigma\":\"42\",\"a\":\"42\",\"b\":\"42\"}，输出区含「42\n42\n42\n42\n区间概率： 0%」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "statistics/stddev-list",
@@ -1917,6 +1917,46 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/mean-absolute-deviation.html','utf8');var ok=h.indexOf('正态总体理论 ≈ 0.798')>=0&&h.indexOf('不能据此判断正态性')>=0&&h.indexOf('正态数据约 0.798')<0;document.getElementById('__tbProbe').textContent='STB25:'+(ok?'OK':'BAD');"],
     expect: ["STB25:OK"],
     ref: "ST-T25：MAD/SD 的 0.798 标注为总体理论值与大样本近似，并说明本页样本均值+n−1 标准差在有限样本会波动，不能据此判定正态。"
+  },
+
+  // ── 统计第4批：正态上下界/图表截断/概率精度/CDF 尾精度/描述口径 ──
+  {
+    slug: "statistics/statistics",
+    inputs: { mu: "0", sigma: "1", a: "7.5", b: "8" },
+    expect: ["3.12868e-12%"],
+    ref: "ST-T4-1：μ=0,σ=1,a=7.5,b=8 的区间概率约 3.12868e-14，即 3.12868e-12%；旧实现用 1−erf 相减后固定 3 位小数，显示 0.000%。新实现按半轴选择尾概率相减并自适应科学计数法。默认 μ=0,σ=1,a=−1,b=1 ⇒ 68.2689%，不含该串 ⇒ 零逃生。"
+  },
+  {
+    slug: "statistics/statistics",
+    inputs: { mu: "0", sigma: "1", a: "2", b: "1" },
+    clicks: ["var c=document.getElementById('ndChart');c.innerHTML='OLD';calc();document.getElementById('__tbProbe').textContent='NDREV '+((c.innerHTML==='')?'OK':'BAD');"],
+    expect: ["NDREV OK", "下界不能大于上界"],
+    ref: "ST-T4-2：a>b 时主算必须拒绝并清空旧图表/明细/判读。探针预置 ndChart='OLD'，断言清空；默认合法输入下图表非空 ⇒ 强判别。"
+  },
+  {
+    slug: "statistics/statistics",
+    inputs: { mu: "0", sigma: "1", a: "-1000000000", b: "1.645" },
+    clicks: ["(function(){var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{bell:function(sel,o){cap=o;}},matrix:{table:function(){}},history:{record:function(){},mount:function(){},last:function(){return null;},diffLast:function(){return null;}}};calc();var m=cap&&cap.markers||[];document.getElementById('__tbProbe').textContent='NDCLIP '+((cap&&cap.shade&&cap.shade[0]===-4&&m[0]&&m[0].value===-4&&String(m[0].label).indexOf('夹到')>=0)?'OK':'BAD '+JSON.stringify(cap));})()"],
+    expect: ["NDCLIP OK"],
+    ref: "ST-T4-3：区间左端 a=−1e9 远在 μ−4σ=−4 之外，阴影必须裁到可见窗口 [−4,1.645]，左标记位置夹到 −4 且标签注明截断，避免旧版把标记画在 a 实际坐标、阴影却从 −4 开始。默认 a=−1 在窗口内不含截断提示 ⇒ 强判别。"
+  },
+  {
+    slug: "statistics/normal-cdf",
+    inputs: { z: "8" },
+    expect: ["6.22096e-14% 右尾 (%)"],
+    ref: "ST-T4-4：z=8 的右尾 Q(8)=6.220960e-16，百分比 6.22096e-14%。旧实现 Φ=1−erf 在 z=8 相减归零、右尾固定 0.000%；新实现直接算 erfc 并以科学计数法显示。默认 z=1.96 右尾 2.27501% 不含该串 ⇒ 零逃生。"
+  },
+  {
+    slug: "statistics/normal-cdf",
+    inputs: { z: "-8" },
+    expect: ["6.22096e-16 Φ(z) = P(Z≤z)"],
+    ref: "ST-T4-5：z=−8 的 Φ(−8)=Q(8)=6.220960e-16，旧实现 0.5(1+erf) 在尾部归零、显示 0.00000；新实现用 erfc 直接取小尾并科学计数。默认 z=1.96 的 Φ 为 0.975002，不含该串 ⇒ 强判别。"
+  },
+  {
+    slug: "statistics/normal-cdf",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/normal-cdf.html','utf8');var ok=h.indexOf('取值 x')<0&&h.indexOf('standard score z')>=0&&h.indexOf('erfc 用 Numerical Recipes')>=0&&h.indexOf('phi: phi')>=0;document.getElementById('__tbProbe').textContent='NCDESC '+(ok?'OK':'BAD');"],
+    expect: ["NCDESC OK"],
+    ref: "ST-T4-6：页面只提供标准分 z 输入，简介/元数据不得再承诺「输入取值 x 或 z」或「分位反解」；同时公式说明改为 erfc 口径、历史保存未舍入 phi。"
   },
 
 ];

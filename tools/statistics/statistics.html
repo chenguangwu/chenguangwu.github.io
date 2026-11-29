@@ -281,19 +281,46 @@ function __tbInputGuardCore(_ids,_labels){
 
 function readNum(id){var e=document.getElementById(id);if(!e)return NaN;var raw=String(e.value==null?'':e.value).trim();if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw))return NaN;var v=Number(raw);return isFinite(v)?v:NaN;}
 if (typeof Math.erf !== 'function') { Math.erf = function(x){ const t = 1/(1+0.3275911*Math.abs(x)); const y = 1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x); return x>=0?y:-y; }; }
+function __ndErfc(x){
+  // Numerical Recipes erfc：直接返回互补误差函数，避免 1−erf 在尾部相减归零。
+  var z=Math.abs(x), t=1/(1+0.5*z);
+  var ans=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+
+    t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+
+    t*(-0.82215223+t*0.17087277)))))))));
+  return x>=0?ans:2-ans;
+}
+function __ndPhi(z){ return z>=0 ? 1-0.5*__ndErfc(z/Math.SQRT2) : 0.5*__ndErfc(-z/Math.SQRT2); }
+function __ndTail(z){ return z>=0 ? 0.5*__ndErfc(z/Math.SQRT2) : 1-__ndPhi(z); }
+function __ndInterval(z1,z2){
+  // 按所在半轴选择尾概率相减，避免两个接近 1 的 CDF 相减产生消减误差。
+  if(z1>=0) return __ndTail(z1)-__ndTail(z2);
+  if(z2<=0) return __ndPhi(z2)-__ndPhi(z1);
+  return (1-__ndTail(z2))-__ndPhi(z1);
+}
+function __ndFmtPct(p){
+  if(!isFinite(p)) return '—';
+  if(p===0) return '0%';
+  if(Math.abs(p)<0.0001) return p.toExponential(5)+'%';
+  return String(Number(p.toPrecision(6)))+'%';
+}
+function __ndClearAux(){
+  ['ndChart','ndTable','ndDiff','ndVerdict'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function calc(){
 const mu = readNum('mu');
   const sigma = readNum('sigma');
   const a = readNum('a');
   const b = readNum('b');
-  if(isNaN(mu)||isNaN(sigma)||isNaN(a)||isNaN(b)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 均值、标准差、下界和上界都必须是有限数值，不能含文字。</p>');return;}
-  if(sigma<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 标准差必须大于 0；σ=0 时正态分布无定义。</p>');return;}
-  if(a>b){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 下界不能大于上界；交换两个端点后再计算。</p>');return;}
+  if(isNaN(mu)||isNaN(sigma)||isNaN(a)||isNaN(b)){__ndClearAux();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 均值、标准差、下界和上界都必须是有限数值，不能含文字。</p>');return;}
+  if(sigma<=0){__ndClearAux();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 标准差必须大于 0；σ=0 时正态分布无定义。</p>');return;}
+  if(a>b){__ndClearAux();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 下界不能大于上界；交换两个端点后再计算。</p>');return;}
   let html = '';
-  const __v0 = ((0.5*(1+Math.erf((b-mu)/(sigma*Math.sqrt(2)))) - 0.5*(1+Math.erf((a-mu)/(sigma*Math.sqrt(2)))))*100);
-  html += `<p>区间概率：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(3)}</strong> %</p>`;
-  const __v1 = ((1 - (0.5*(1+Math.erf((b-mu)/(sigma*Math.sqrt(2)))) - 0.5*(1+Math.erf((a-mu)/(sigma*Math.sqrt(2))))))*100);
-  html += `<p>区间外概率：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(3)}</strong> %</p>`;
+  const za=(a-mu)/sigma, zb=(b-mu)/sigma;
+  const p=__ndInterval(za,zb);
+  html += `<p>区间概率：<strong style="font-size:18px;color:var(--primary);">${__ndFmtPct(p*100)}</strong></p>`;
+  html += `<p>区间外概率：<strong style="font-size:18px;color:var(--primary);">${__ndFmtPct((1-p)*100)}</strong></p>`;
+  if(p===0) html += '<p style="color:var(--text-muted);font-size:12px;">端点相等或区间宽度小于浮点分辨率时，连续分布下概率为精确 0。</p>';
+  html += '<p style="color:var(--text-muted);font-size:12px;">小概率使用科学计数法（5 位小数），常规概率按 6 位有效数字显示，便于区分精确 0 与舍入。</p>';
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {
@@ -308,7 +335,7 @@ calc();
 
 function __ndL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
 function __ndNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
-function __ndPhi(z){var sg=z<0?-1:1;var u=Math.abs(z)/Math.SQRT2;var t=1/(1+0.3275911*u);var y=1-(((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t)*Math.exp(-u*u);return 0.5*(1+sg*y);}
+// __ndPhi / __ndTail / __ndInterval 已在主算前定义，明细复用同一稳定实现。
 function __ndVerdict(html){var b=document.getElementById('ndVerdict');if(!b)return;b.innerHTML='<div class="tbk-history"><div class="tbk-history-hd"><span style="line-height:1.7">'+html+'</span></div></div>';}
 
 function __ndExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#ndTable','normal-interval-reference.csv');}catch(e){} }
@@ -316,24 +343,35 @@ function __ndExtras(){
     if(typeof TBKit==='undefined')return;
     try{
         var mu=__ndNum('mu'),sg=__ndNum('sigma'),a=__ndNum('a'),b=__ndNum('b');
-        if(!isFinite(mu)||!isFinite(sg)||!isFinite(a)||!isFinite(b)||sg<=0||b<=a)return;
-        var lo=Math.max(a,mu-4*sg), hi=Math.min(b,mu+4*sg);
-        var pr=(__ndPhi((b-mu)/sg)-__ndPhi((a-mu)/sg))*100;
+        if(!isFinite(mu)||!isFinite(sg)||!isFinite(a)||!isFinite(b)||sg<=0||b<a){__ndClearAux();return;}
+        var za=(a-mu)/sg, zb=(b-mu)/sg;
+        var pr=__ndInterval(za,zb)*100;
+        var viewLo=mu-4*sg, viewHi=mu+4*sg;
+        var clippedA=a<viewLo||a>viewHi, clippedB=b<viewLo||b>viewHi;
+        var clipped=clippedA||clippedB;
+        var outsideLeft=b<viewLo, outsideRight=a>viewHi;
+        var lo=Math.max(a,viewLo), hi=Math.min(b,viewHi);
+        if(outsideLeft||outsideRight){ lo=outsideLeft?viewLo:viewHi; hi=lo; }
+        var markA=Math.min(Math.max(a,viewLo),viewHi), markB=Math.min(Math.max(b,viewLo),viewHi);
+        var labelA='a='+a+(clippedA?(__ndL(' (clamped to display edge)','（已夹到显示边缘）')):'' );
+        var labelB='b='+b+(clippedB?(__ndL(' (clamped to display edge)','（已夹到显示边缘）')):'' );
         TBKit.chart.bell('#ndChart',{mu:mu,sigma:sg,shade:[lo,hi],
-            markers:[{value:lo,label:'a='+a.toFixed(2)},{value:hi,label:'b='+b.toFixed(2)}],height:240,
-            title:__ndL('Shaded area = P(a \u2264 X \u2264 b)','\u9634\u5f71\u9762\u79ef = P(a \u2264 X \u2264 b)')});
-        var perK=Math.round(pr*10);
-        __ndVerdict('P(a \u2264 X \u2264 b) = '+pr.toFixed(3)+'% \u00b7 '+
-            __ndL('about ','\u6bcf 1000 \u6b21\u89c2\u6d4b\u7ea6 ')+perK+__ndL(' of 1,000 observations fall inside',' \u6b21\u843d\u5728\u533a\u95f4\u5185')+'\uff1b'+
-            __ndL('the interval spans ','\u533a\u95f4\u8de8\u5ea6 ')+((b-a)/sg).toFixed(2)+__ndL(' standard deviations.',' \u4e2a\u6807\u51c6\u5dee\u3002')+
-            (pr<1?__ndL(' Such a narrow band means the value is rare \u2014 verify the bounds.',' \u5982\u6b64\u7a84\u7684\u533a\u95f4\u610f\u5473\u7740\u8be5\u53d6\u503c\u7f55\u89c1\uff0c\u5efa\u8bae\u6838\u5bf9\u4e0a\u4e0b\u754c\u3002'):''));
+            markers:[{value:markA,label:labelA},{value:markB,label:labelB}],height:240,
+            title:__ndL('Shaded area = P(a ≤ X ≤ b); display window μ ± 4σ','阴影面积 = P(a ≤ X ≤ b)；显示窗口 μ ± 4σ')});
+        var perK=pr*10;
+        __ndVerdict('P(a ≤ X ≤ b) = '+__ndFmtPct(pr)+' · '+
+            __ndL('about ','每 1000 次观测约 ')+(perK<1?__ndL('fewer than 1','少于 1'):Math.round(perK))+__ndL(' of 1,000 observations fall inside',' 次落在区间内')+'；'+
+            __ndL('the interval spans ','区间跨度 ')+((b-a)/sg).toFixed(2)+__ndL(' standard deviations.',' 个标准差。')+
+            (pr<1?__ndL(' Such a narrow band means the value is rare — verify the bounds.',' 如此窄的区间意味着该取值罕见，建议核对上下界。'):'')+
+            ((clipped)?__ndL(' The interval extends beyond the ±4σ display window; only the visible part is shaded and markers are clamped to the edges.',' 区间端点超出图示 μ±4σ，阴影只显示可见部分，标记已夹到显示边缘。'):'')+
+            ((outsideLeft||outsideRight)?__ndL(' The whole interval lies outside the ±4σ display window, so no shaded area is shown.',' 整个区间位于图示 μ±4σ 之外，图表不显示该段阴影。'):''));
         var ks=[0.5,1,1.645,1.96,2,2.576,3],rows=[];
         for(var i=0;i<ks.length;i++){
             var k=ks[i], p2=(2*__ndPhi(k)-1)*100;
-            rows.push(['\u03bc\u00b1'+k+'\u03c3',p2.toFixed(2)+'%',(mu-k*sg).toFixed(3)+' ~ '+(mu+k*sg).toFixed(3),(a>=mu-k*sg&&b<=mu+k*sg?'\u2714':'')]);
+            rows.push(['μ±'+k+'σ',__ndFmtPct(p2),(mu-k*sg).toFixed(3)+' ~ '+(mu+k*sg).toFixed(3),(a>=mu-k*sg&&b<=mu+k*sg?'✔':'')]);
         }
-        TBKit.matrix.table('#ndTable',{head:__ndL(['Interval','Probability','Range','Covers [a,b]?'],['\u533a\u95f4','\u6982\u7387','\u6570\u503c\u8303\u56f4','\u5305\u542b [a,b]']),rows:rows});
-        TBKit.history.record({mu:mu,sigma:sg,a:a,b:b,pr:Number(pr.toFixed(3))});
+        TBKit.matrix.table('#ndTable',{head:__ndL(['Interval','Probability','Range','Covers [a,b]?'],['区间','概率','数值范围','包含 [a,b]']),rows:rows});
+        TBKit.history.record({mu:mu,sigma:sg,a:a,b:b,pr:pr});
         TBKit.util.diffBox('#ndDiff',['a','b','pr']);
         TBKit.history.mount('#ndHist',function(v){
             if(v.mu!=null)document.getElementById('mu').value=v.mu;
