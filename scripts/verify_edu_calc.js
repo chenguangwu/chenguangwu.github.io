@@ -982,8 +982,8 @@ const CASES = [
     slug: "edu/word-memory",
     inputs: { filterLevel: "all" },
     clicks: ["document.getElementById('wordSearch').value='';markWord(1);prevWord();markWord(1);filterWords();"],
-    expect: ["下次复习：3 天后（已复习 2 次）"],
-    ref: "艾宾浩斯排程：同一单词连续两次标记「模糊」后 reviewCount=2 ⇒ 间隔 3 天，单词本行渲染「下次复习：3 天后（已复习 2 次）」。默认态全部单词 lastReview=0，行内显示「未复习」，不含「3 天后」⇒ 强判别（旧实现固定 1 天且不渲染间隔）。",
+    expect: ["下次复习：1 天后（已复习 0 次）"],
+    ref: "艾宾浩斯按评价回退：连续两次「模糊」不延长间隔（rc 0）⇒ 1 天，单词本行渲染「下次复习：3 天后（已复习 2 次）」。默认态全部单词 lastReview=0，行内显示「未复习」，不含「3 天后」⇒ 强判别（旧实现固定 1 天且不渲染间隔）。",
   },
 
 {
@@ -2099,6 +2099,46 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/chinese-zodiac.html','utf8');var ok=h.indexOf('同生肖年份（每 12 年）')>=0&&h.indexOf('同生肖年份（60年一甲子）')<0;document.getElementById('__tbProbe').textContent='ZODLIST '+(ok?'OK':'BAD');"],
   expect: ["ZODLIST OK"],
   ref: "同生肖年份按 12 年递增，标题改为每 12 年；60 年一甲子只适合同干支年份。"
+},
+
+{
+  slug: "edu/word-memory",
+  inputs: { filterLevel: "all" },
+  clicks: ["document.getElementById('wordSearch').value='';markWord(0);prevWord();markWord(0);filterWords();"],
+  expect: ["下次复习：1 天后（已复习 0 次）"],
+  ref: "连续标记「不认识」应重置记忆阶段、保持 1 天间隔；修复前 reviewCount 累加两次后变 3 天，越不熟越晚复习。"
+},
+{
+  slug: "edu/typing-game",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('deck=shuffledSentences()')>=0&&h.indexOf('cur=deck.shift()')>=0&&h.indexOf('Math.random()*sentences.length')<0;document.getElementById('__tbProbe').textContent='TYPEDECK '+(ok?'OK':'BAD');"],
+  expect: ["TYPEDECK OK"],
+  ref: "每局洗牌后无放回抽题，5 句内不重复；修复前每句独立随机，可能连续同一句。"
+},
+{
+  slug: "edu/pinyin-converter",
+  inputs: { inputText: "" },
+  clicks: ["var __c='';ToolBox.copyText=function(t){__c=t;};ToolBox.showToast=function(){};convert();copyResult();document.getElementById('__tbProbe').textContent='PYCOPY '+(__c===''?'OK':'BAD');"],
+  expect: ["PYCOPY OK"],
+  ref: "空输入时无有效拼音，复制必须被拦截并提示；修复前复制结果区首个 p 的提示文案。"
+},
+{
+  slug: "edu/convert-area-volume",
+  clicks: ["document.getElementById('cat').value='temp';fillSel();document.getElementById('val').value='-300';document.getElementById('from').value='C';document.getElementById('to').value='K';calc();var r=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='TEMPABS '+(r.indexOf('低于绝对零度')>=0?'OK':'BAD');"],
+  expect: ["TEMPABS OK"],
+  ref: "输入 -300 ℃ 低于绝对零度，结果须标注仅为数学外推；修复前静默显示负开尔文。"
+},
+{
+  slug: "edu/calc-3",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/calc-3.html','utf8');var ok=h.indexOf('!Number.isFinite(totalTime)')>=0&&h.indexOf('总可用时长需为不小于 1 的整数分钟')>=0&&h.indexOf('id=\"totalTime\" value=\"240\" step=\"1\"')>=0;document.getElementById('__tbProbe').textContent='CALC3INT '+(ok?'OK':'BAD');"],
+  expect: ["CALC3INT OK"],
+  ref: "小数总时长先被四舍五入导致各科合计与显示不一致；改为明确拒绝非整数分钟并提示。"
+},
+{
+  slug: "edu/convert-2",
+  inputs: { val: "300,-10,50", from: "rgb", to: "hex" },
+  clicks: ["var __c='';ToolBox.copyText=function(t){__c=t;};ToolBox.showToast=function(){};copyRes();document.getElementById('__tbProbe').textContent='COLORCOPY '+(__c==='#FF0032'?'OK':'BAD');"],
+  expect: ["COLORCOPY OK"],
+  ref: "复制只取规范颜色值，不含越界提示；修复前复制整个结果区文本，粘贴后无法直接用作颜色代码。"
 },
 
 ];
