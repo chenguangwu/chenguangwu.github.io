@@ -37,7 +37,7 @@ const CASES = [
   {
     slug: "edu/number-memory",
     inputs: { answerInput: "1234" },
-    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/number-memory.html','utf8');var ok=h.indexOf('ok: correct === currentLevel')>=0&&h.indexOf('history.unshift({ level: currentLevel, date: d.toLocaleString(locale), id: Date.now(), ok:')>=0&&h.indexOf('showToast(i18nText())')<0;document.getElementById('__tbProbe').textContent='JHISTOK:'+(ok?'OK':'BAD');"],
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/number-memory.html','utf8');var ok=h.indexOf('ok: isCorrect')>=0&&h.indexOf('history.unshift({ level: currentLevel, date: d.toLocaleString(locale), id: Date.now(), ok:')>=0&&h.indexOf('showToast(i18nText())')<0;document.getElementById('__tbProbe').textContent='JHISTOK:'+(ok?'OK':'BAD');"],
     expect: ["JHISTOK:OK"],
     ref: "EL-J121/J122：成功与失败均写挑战记录且用 ok 区分，清空提示有明确文案；旧版只在失败分支写历史且 showToast(i18nText()) 无参 ⇒ BAD。",
   },
@@ -870,7 +870,7 @@ const CASES = [
   {
     slug: "edu/chinese-zodiac",
     inputs: { "year": "2000", "birthDate": "2024-02-05" },
-    expect: ["🐰 兔年 癸卯年 · 木（地支五行） 2023年出生", "生日早于春节（2024-02-10），生肖按 2023 年计"],
+    expect: ["🐰 兔年 癸卯年 · 木（地支五行） 公历出生：2024 年 · 生肖按 2023 农历年计", "生日早于春节（2024-02-10），生肖按 2023 年计"],
     ref: "春节分界：输入生日 2024-02-05 早于 2024 年春节 2024-02-10 ⇒ 生肖按 2023 年计（(2023−4)%12=3 ⇒ 卯兔、%60 ⇒ 癸卯、天干癸属水？"
        + "注：页面 zodiacs 元素的 element 字段是展示用固定值「木」，与天干五行拆分口径不同，断言取页面实际输出。默认 year=2000 且无生日 ⇒ 庚辰龙，不命中。",
   },
@@ -2955,6 +2955,37 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/reading-speed-calculator.html','utf8');var ok=h.indexOf('readLang')>=0&&h.indexOf('compTotal')>=0&&h.indexOf('理解率：')>=0&&h.indexOf('本页只报告速度，不推断理解率')>=0&&h.indexOf('大多数人的平均水平')<0;document.getElementById('__tbProbe').textContent='READLANG '+(ok?'OK':'BAD');"],
   expect: ["READLANG OK"],
   ref: "新增中文/英文字数口径与可选理解题自评，速度等级改为参考区间描述并注明依据；旧版固定字/分钟且断言平均水平/效率高。"
+},
+
+{
+  slug: "edu/math-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/math-quiz.html','utf8');var ok=h.indexOf('quizDeadline=Date.now()+sec*1000')>=0&&h.indexOf('Math.ceil((quizDeadline-Date.now())/1000)')>=0&&h.indexOf('visibilitychange')>=0;document.getElementById('__tbProbe').textContent='MQDEAD '+(ok?'OK':'BAD');"],
+  expect: ["MQDEAD OK"],
+  ref: "限时题按绝对截止时间计算剩余秒数，切后台/休眠回前台立即校准；已符合并锁回归。"
+},
+{
+  slug: "edu/chinese-zodiac",
+  inputs: { year: "2000", birthDate: "2024-02-05" },
+  expect: ["公历出生：2024 年 · 生肖按 2023 农历年计"],
+  ref: "春节前生日分别显示公历出生年 2024 与生肖所属农历年 2023；旧版把生肖年直接写成出生年。"
+},
+{
+  slug: "edu/ebbinghaus-curve",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/ebbinghaus-curve.html','utf8');var ok=h.indexOf('ebbinghaus_done')>=0&&h.indexOf('toggleEbDone')>=0&&h.indexOf('标记完成')>=0&&h.indexOf('%（示意）')>=0;document.getElementById('__tbProbe').textContent='EBDONE '+(ok?'OK':'BAD');"],
+  expect: ["EBDONE OK"],
+  ref: "每次复习可本地标记完成/撤销并记录完成日期，逾期未完成单独提示；保持率明确标为示意。"
+},
+{
+  slug: "edu/pinyin-converter",
+  clicks: ["var ok=isHanziChar('中')&&isHanziChar('𠀀')&&!isHanziChar('A')&&!isHanziChar('，');document.getElementById('__tbProbe').textContent='PYHAN '+(ok?'OK':'BAD');"],
+  expect: ["PYHAN OK"],
+  ref: "汉字识别改用 Unicode Script=Han，扩展区「𠀀」也被计入；旧版只认 U+4E00–U+9FA5。"
+},
+{
+  slug: "edu/english-vocabulary",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/english-vocabulary.html','utf8');var ok=h.indexOf('function autoCollectWrong(q)')>=0&&h.indexOf('autoCollectWrong(q);')>=0&&h.indexOf('w.w===q.word')>=0&&h.indexOf('slice(0,200)')>=0;document.getElementById('__tbProbe').textContent='EVAUTO '+(ok?'OK':'BAD');"],
+  expect: ["EVAUTO OK"],
+  ref: "答错自动去重写入生词本（最多 200 条），与 FAQ「答错词存入 localStorage」一致；跳过与重复词不重复写入。"
 },
 
 ];

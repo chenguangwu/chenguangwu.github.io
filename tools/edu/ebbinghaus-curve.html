@@ -327,6 +327,11 @@
 </div>
 <script>
 const HISTORY_KEY = 'ebbinghaus_history';
+const DONE_KEY = 'ebbinghaus_done';
+let __ebPlanKey='';
+function getDone(){try{return JSON.parse(localStorage.getItem(DONE_KEY)||'{}')||{};}catch(e){return {};}}
+function saveDone(o){try{localStorage.setItem(DONE_KEY,JSON.stringify(o));return true;}catch(e){return false;}}
+function toggleEbDone(i){var d=getDone();var k=__ebPlanKey+'|'+i;if(d[k])delete d[k];else d[k]=new Date().toISOString().slice(0,10);if(!saveDone(d)){ToolBox.showToast('完成状态保存失败，本次仅当前页面有效','error');}generate();}
 
 const modes={
   standard:{name:'标准',intervals:[0,1,2,4,7,15,30]},
@@ -355,6 +360,8 @@ function generate(){
   const start=new Date(+parts[0],+parts[1]-1,+parts[2]);
   if(isNaN(start.getTime())){document.getElementById('result').innerHTML='<p style="color:var(--danger)">开始日期无效，请重新选择</p>';return;}
   
+  __ebPlanKey=raw+'|'+mode;
+  const doneMap=getDone();
   let html='<h3>📅 复习时间表</h3>';
   html+='<p style="color:var(--text-muted);font-size:13px;margin-bottom:12px;">学习内容：'+ToolBox.escHtml(content)+'</p>';
   html+='<table><thead><tr><th>复习次数</th><th>复习日期</th><th>距离学习日</th><th>记忆保持率（示意）</th><th>状态</th></tr></thead><tbody>';
@@ -374,12 +381,10 @@ function generate(){
     const days=it===0?'当天':it+'天后';
     const ret=retentionFor(it);
     
-    let status='';
-    if(date<today)status='<span style="color:#ef5350;">⏰ 已过期</span>';
-    else if(date.getTime()===today.getTime())status='<span style="color:var(--warning);">📌 今天</span>';
-    else status='<span style="color:#66bb6a;">⏳ 待复习</span>';
-    
-    html+=`<tr><td>第${i+1}次</td><td>${dateStr}</td><td>${days}</td><td>${ret}%</td><td>${status}</td></tr>`;
+    const done=doneMap[__ebPlanKey+'|'+i];
+    let status=done?('<span style="color:#66bb6a;">✅ 已完成 '+ToolBox.escHtml(done)+'</span>'):(date<today?'<span style="color:#ef5350;">⏰ 已逾期未完成</span>':date.getTime()===today.getTime()?'<span style="color:var(--warning);">📌 今天</span>':'<span style="color:#66bb6a;">⏳ 待复习</span>');
+    const btn='<button type="button" class="btn" style="padding:2px 6px;font-size:12px;" onclick="toggleEbDone('+i+')">'+(done?'撤销完成':'标记完成')+'</button>';
+    html+=`<tr><td>第${i+1}次</td><td>${dateStr}</td><td>${days}</td><td>${ret}%（示意）</td><td>${status} ${btn}</td></tr>`;
   });
   html+='</tbody></table>';
   
