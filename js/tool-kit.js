@@ -391,12 +391,24 @@
 
     var n = Math.max(labels.length, 1);
     var stepX = n > 1 ? c.iw / (n - 1) : 0;
+    var xv = (cfg.xValues && cfg.xValues.length === n) ? cfg.xValues.map(num) : null;
+    if (xv && !xv.every(function (v) { return isFinite(v); })) xv = null;
+    if (!xv && n > 1) {
+      var rxNum = /^\s*[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?\s*(?:°|%|m|米|元)?\s*$/i;
+      var auto = labels.map(function (lb) { return String(lb); }).every(function (lb) { return rxNum.test(lb); });
+      if (auto) xv = labels.map(function (lb) { return parseFloat(String(lb)); });
+    }
+    var xmin = xv ? Math.min.apply(null, xv) : 0, xmax = xv ? Math.max.apply(null, xv) : 0;
+    function xAt(i) {
+      if (xv && xmax > xmin) return c.pad.l + (xv[i] - xmin) / (xmax - xmin) * c.iw;
+      return c.pad.l + (n > 1 ? i * stepX : c.iw / 2);
+    }
 
     series.forEach(function (se, si) {
       var data = se.data || [];
       var color = se.color || PALETTE[si % PALETTE.length];
       var pts = data.map(function (v, i) {
-        return [c.pad.l + (n > 1 ? i * stepX : c.iw / 2), c.pad.t + c.ih * (1 - (num(v) - min) / (max - min))];
+        return [xAt(i), c.pad.t + c.ih * (1 - (num(v) - min) / (max - min))];
       });
       if (!pts.length) return;
       var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
@@ -422,7 +434,7 @@
     labels.forEach(function (lb, i) {
       if (i % showEvery !== 0 && i !== n - 1) return;
       var t = s('text', {
-        x: c.pad.l + (n > 1 ? i * stepX : c.iw / 2), y: c.h - 8,
+        x: xAt(i), y: c.h - 8,
         'text-anchor': 'middle', 'font-size': 10, fill: 'var(--text-muted, #6B7280)'
       });
       t.appendChild(document.createTextNode(lb));
