@@ -150,14 +150,14 @@
   <div class="checkbox-row" id="cats"></div>
   <div class="input-row">
     <div><label for="fromUnit">从</label>
-      <select id="fromUnit" onchange="convert()"></select>
+      <select id="fromUnit" onchange="convert(true)"></select>
       <input type="number" id="fromVal" value="1" oninput="convert()" placeholder="如 1" aria-label="转换数值">
     </div>
     <div style="display:flex;align-items:center;justify-content:center;padding-top:20px;">
       <button type="button" class="btn" onclick="swapUnits()" style="padding:8px 12px;" aria-label="交换" data-i18n-aria="tool.aria.swap">⇄</button>
     </div>
     <div><label for="toUnit">到</label>
-      <select id="toUnit" onchange="convert()"></select>
+      <select id="toUnit" onchange="convert(true)"></select>
       <input type="text" id="toVal" readonly style="background:var(--result-bg);font-weight:600;color:var(--primary);" aria-label="转换结果">
     </div>
   </div>
@@ -373,7 +373,7 @@ function setCat(c, silent){
   const keys=Object.keys(us);
   document.getElementById('fromUnit').value=keys[0];
   document.getElementById('toUnit').value=keys[1]||keys[0];
-  convert(silent);
+  convert(true);
 }
 
 function swapUnits(){
@@ -392,7 +392,7 @@ function swapUnits(){
   }else{
     pendingRaw=null;
   }
-  convert();
+  convert(true);
 }
 
 function convert(silent){
@@ -423,12 +423,21 @@ function convert(silent){
   document.getElementById('toVal').value=display;
   const __h3=`<p style="text-align:center;font-size:15px;">${v} <strong>${u[f].n}</strong> = <strong style="color:var(--primary);font-size:18px;">${display}</strong> <strong>${u[t].n}</strong></p>`;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('info').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('info').innerHTML=__h3;
   
-  if(!silent&&raw!=='') saveHistory(curCat, f, t, v, res);
+  if(!silent&&raw!=='') scheduleHistorySave(curCat, f, t, v, res);
 }
 
 function copyResult(){
   const val=document.getElementById('toVal').value;
   ToolBox.copyText(val);
+}
+
+let __unitSaveTimer=null;
+function scheduleHistorySave(cat, from, to, fromVal, toVal){
+  if(__unitSaveTimer) clearTimeout(__unitSaveTimer);
+  __unitSaveTimer=setTimeout(function(){
+    __unitSaveTimer=null;
+    saveHistory(cat, from, to, fromVal, toVal);
+  }, 800);
 }
 
 function saveHistory(cat, from, to, fromVal, toVal){
@@ -489,11 +498,11 @@ function loadHistory(i){
       document.querySelectorAll('input[name=cat]').forEach(r=>{
         r.checked=r.value===item.cat;
       });
-      setCat(item.cat);
+      setCat(item.cat, true);
       document.getElementById('fromUnit').value=item.from;
       document.getElementById('toUnit').value=item.to;
       document.getElementById('fromVal').value=item.fromVal;
-      convert();
+      convert(true);
       switchTabByName('calc');
       ToolBox.showToast(i18nText());
     }

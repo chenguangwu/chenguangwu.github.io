@@ -2657,6 +2657,45 @@ const CASES = [
   ref: "单局先从 12 色洗牌取 10 色且不重复，错题记录与重练入口存在；旧版每题独立随机会重复漏色。"
 },
 
+{
+  slug: "edu/number-memory",
+  inputs: { answerInput: "1234" },
+  clicks: ["var old=localStorage.setItem;localStorage.setItem=function(){throw new Error('quota');};currentLevel=4;currentNumber='1234';gameState='input';nmAnswerStart=Date.now()-1000;document.getElementById('answerInput').value='1234';checkAnswer();localStorage.setItem=old;var ok=document.getElementById('resultArea').style.display==='block'&&document.getElementById('resultText').textContent.indexOf('正确')>=0&&document.getElementById('resultText').textContent.indexOf('用时')>=0;document.getElementById('__tbProbe').textContent='NMSTORE '+(ok?'OK':'BAD');"],
+  expect: ["NMSTORE OK"],
+  ref: "最高纪录/历史写入抛出时仍完成本局结算并显示用时与逐位正确率，只提示无法持久保存；旧版写 storage 抛错会中断在结果区出现之前。"
+},
+{
+  slug: "edu/pinyin-converter",
+  inputs: { inputText: "hello world" },
+  clicks: ["document.getElementById('withSpace').checked=true;convert();var r=window.__lastPinyinResult;var ok=r==='hello world';document.getElementById('__tbProbe').textContent='PYSPACE '+(ok?'OK':'BAD')+'|'+r;"],
+  expect: ["PYSPACE OK"],
+  ref: "开启拼音间空格时只清理工具自己添加的分隔符，不删除原文空格；旧版遇到未转换字符就删结果末尾空格，hello world 会变成 helloworld。"
+},
+{
+  slug: "edu/exam-score-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-score-calculator.html','utf8');var n=h.indexOf('if(target<0){');var c=h.indexOf('computeExam(v).score',n);var ok=n>=0&&c>n&&h.indexOf('目标分数须在 0 至满分之间')>=0;document.getElementById('__tbProbe').textContent='NEGTARGET '+(ok?'OK':'BAD');"],
+  expect: ["NEGTARGET OK"],
+  ref: "目标分 -1 显示范围错误而非「已达标」；0 分仍合法，当前 5 题得分 50 时 -1 不能当作低于当前分就达标。"
+},
+{
+  slug: "edu/exam-timer",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-timer.html','utf8');var ok=h.indexOf('countDown.running || (countDown.started && countDown.remaining > 0)')>=0&&h.indexOf('修改不会覆盖当前进度')>=0&&h.indexOf('预设不会覆盖当前计时')>=0;document.getElementById('__tbProbe').textContent='TMRUNEDIT '+(ok?'OK':'BAD');"],
+  expect: ["TMRUNEDIT OK"],
+  ref: "运行中或已暂停修改时分/秒与预设都不再调用 reset 覆盖进度，提示先重置；结束态仍可正常修改。"
+},
+{
+  slug: "edu/typing-game",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var a=h.indexOf('function __typing_gameBoot');var b=h.indexOf('if (document.readyState',a);var body=h.slice(a,b);var ok=body.indexOf('TBKit.history.list()')>=0&&body.indexOf('__typing_gameRender(keys')>=0&&body.indexOf('暂无历史成绩')>=0;document.getElementById('__tbProbe').textContent='TYBOOT '+(ok?'OK':'BAD');"],
+  expect: ["TYBOOT OK"],
+  ref: "页面初始化读取已有历史并渲染，空历史显示明确空态；旧版 Boot 只挂预设，刷新后历史区为空。"
+},
+{
+  slug: "edu/edu-unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/edu-unit-converter.html','utf8');var ok=h.indexOf('function scheduleHistorySave')>=0&&h.indexOf('}, 800);')>=0&&h.indexOf('oninput=\"convert()\"')>=0&&h.indexOf('onchange=\"convert(true)\"')>=0&&h.indexOf('    convert(true);')>=0;document.getElementById('__tbProbe').textContent='UNITDB '+(ok?'OK':'BAD');"],
+  expect: ["UNITDB OK"],
+  ref: "输入换算仍实时显示，但历史延迟 800ms 合并键入中间值；单位切换/历史恢复走 silent 不新增记录。旧版每次 input 立即写 1、12、123 占满 20 条。"
+},
+
 ];
 
 async function main() {

@@ -311,7 +311,13 @@ let currentLevel = 3;
 let currentNumber = '';
 let gameState = 'idle';
 let history = (function(){try{return JSON.parse(localStorage.getItem('memoryHistory') || '[]')}catch(e){try{localStorage.removeItem('memoryHistory')}catch(_){}return []}})();
-let bestRecord = parseInt(localStorage.getItem('memoryBest') || '0');
+let bestRecord = (function(){try{return parseInt(localStorage.getItem('memoryBest') || '0')||0;}catch(e){return 0;}})();
+let __nmStorageWarned = false;
+function nmStorageWarn(){
+  if(__nmStorageWarned) return;
+  __nmStorageWarned = true;
+  try{ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast('⚠ 本地存储不可用，成绩可正常查看但无法持久保存','warn'); }catch(_){}
+}
 let nmAnswerStart = 0;
 let nmSettings = { startLen: 3, displayMode: 'standard', presentMode: 'whole' };
 try { var __nmSaved = JSON.parse(localStorage.getItem('memorySettings') || '{}'); if(__nmSaved && typeof __nmSaved === 'object') nmSettings = Object.assign(nmSettings, __nmSaved); } catch(e) {}
@@ -422,7 +428,7 @@ function checkAnswer() {
     
     if (currentLevel > bestRecord) {
       bestRecord = currentLevel;
-      localStorage.setItem('memoryBest', bestRecord);
+      try{ localStorage.setItem('memoryBest', bestRecord); }catch(e){ nmStorageWarn(); }
       document.getElementById('bestRecord').textContent = bestRecord;
     }
   } else {
@@ -438,7 +444,7 @@ function checkAnswer() {
   var locale = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()) ? 'en-US' : 'zh-CN';
   history.unshift({ level: currentLevel, date: d.toLocaleString(locale), id: Date.now(), ok: correct === currentLevel, showMs: window.__nmLastShowMs||0, answerMs: answerMs, posCorrect: correct, posTotal: currentNumber.length, startLen: nmSettings.startLen, displayMode: nmSettings.displayMode, presentMode: nmSettings.presentMode });
   if (history.length > 50) history.pop();
-  localStorage.setItem('memoryHistory', JSON.stringify(history));
+  try{ localStorage.setItem('memoryHistory', JSON.stringify(history)); }catch(e){ nmStorageWarn(); }
   renderHistory();
 
   document.getElementById('inputArea').style.display = 'none';
@@ -498,8 +504,8 @@ function renderHistory() {
 function clearHistory() {
   history = [];
   bestRecord = 0;
-  localStorage.removeItem('memoryHistory');
-  localStorage.removeItem('memoryBest');
+  try{ localStorage.removeItem('memoryHistory'); }catch(e){ nmStorageWarn(); }
+  try{ localStorage.removeItem('memoryBest'); }catch(e){ nmStorageWarn(); }
   renderHistory();
   ToolBox.showToast(__nmT('训练记录已清空','Training history cleared'),'info');
 }
