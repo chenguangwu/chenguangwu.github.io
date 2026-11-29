@@ -283,8 +283,8 @@ function renderTiers(){
     var isLast = i===tiers.length-1;
     var upInp = isLast
       ? '<div style="flex:1;"><label>上限（'+(i===0?'0':'上一档')+'以上）</label><input type="text" value="不限" disabled style="opacity:0.6;" aria-label="上限（'+(i===0?'0':'上一档')+'以上）"></div>'
-      : '<div style="flex:1;"><label>销售额上限（元）</label><input type="number" value="'+t.up+'" min="0" oninput="tiers['+i+'].up=+this.value;calc()" placeholder="如 '+t.up+'" aria-label="销售额上限（元）"></div>';
-    var rateInp = '<div style="flex:1;"><label>提成比例 (%)</label><input type="number" value="'+t.rate+'" min="0" step="0.1" oninput="tiers['+i+'].rate=+this.value;calc()" placeholder="如 '+t.rate+'" aria-label="提成比例 (%)"></div>';
+      : '<div style="flex:1;"><label>销售额上限（元）</label><input type="number" value="'+(t.__upRaw!=null?t.__upRaw:t.up)+'" min="0" step="1" oninput="tiers['+i+'].__upRaw=this.value;tiers['+i+'].up=this.value===\'\'?NaN:+this.value;calc()" placeholder="如 '+t.up+'" aria-label="销售额上限（元）"></div>';
+    var rateInp = '<div style="flex:1;"><label>提成比例 (%)</label><input type="number" value="'+(t.__rateRaw!=null?t.__rateRaw:t.rate)+'" min="0" max="100" step="0.1" oninput="tiers['+i+'].__rateRaw=this.value;tiers['+i+'].rate=this.value===\'\'?NaN:+this.value;calc()" placeholder="如 '+t.rate+'" aria-label="提成比例 (%)"></div>';
     var delBtn = tiers.length>1 ? '<button type="button" class="del-btn" onclick="delTier('+i+')" title="删除" aria-label="删除">×</button>' : '';
     const __g1=upInp+rateInp+delBtn;row.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
     box.appendChild(row);
@@ -316,23 +316,45 @@ function __tbSt(zh,en){return __tbEn()?en:zh;}
 function calc(){
 // NUMCLR2：全部数值/日期输入为空时不输出 0 与结论
 var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number],input[type=date]'));
-if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';document.getElementById('commVal').textContent='—';document.getElementById('commLbl').textContent='';document.getElementById('detailTable').innerHTML='';return;}
 
-  var salesRaw = +document.getElementById('sales').value || 0;
+  var salesRaw = document.getElementById('sales').value.trim();
   var unit = document.getElementById('unit').value;
-  var sales = unit==='万元'?salesRaw*10000:salesRaw;
+  var salesInput = Number(salesRaw);
   var method = document.getElementById('method').value;
-  var base = +document.getElementById('base').value || 0;
-  var taxThr = +document.getElementById('taxThreshold').value || 0;
+  var baseRaw = document.getElementById('base').value.trim();
+  var taxRaw = document.getElementById('taxThreshold').value.trim();
+  var base = Number(baseRaw);
+  var taxThr = Number(taxRaw);
+  function fail(msg){
+    document.getElementById('commVal').textContent='—';
+    document.getElementById('commLbl').textContent=msg;
+    document.getElementById('detailTable').innerHTML='';
+  }
+  if(salesRaw==='' || !isFinite(salesInput) || salesInput<0){ fail('销售额必须填写且为不小于 0 的数值。'); return; }
+  if(baseRaw==='' || !isFinite(base) || base<0){ fail('底薪必须填写（无底薪请明确输入 0），且不能为负数。'); return; }
+  if(taxRaw==='' || !isFinite(taxThr) || taxThr<0){ fail('个税起征点必须填写且不能为负数。'); return; }
+  var sales = unit==='万元'?salesInput*10000:salesInput;
 
-  // 排序阶梯
-  var sorted = tiers.slice().sort(function(a,b){return a.up-b.up;});
+  // 阶梯保持用户原顺序，禁止排序掩盖倒序或重复上限
+  var tierErr='';
+  for(var ti=0; ti<tiers.length; ti++){
+    var t=tiers[ti];
+    if(t.rate==null || !isFinite(+t.rate) || +t.rate<0 || +t.rate>100){ tierErr='第 '+(ti+1)+' 档提成比例须为 0–100 的数值。'; break; }
+    if(ti<tiers.length-1){
+      if(t.up==null || !isFinite(+t.up) || +t.up<=0){ tierErr='第 '+(ti+1)+' 档上限须为大于 0 的数值。'; break; }
+      if(ti>0 && !(+t.up > +tiers[ti-1].up)){ tierErr='第 '+(ti+1)+' 档上限必须严格大于第 '+ti+' 档，当前为倒序或重复。'; break; }
+    }
+  }
+  if(!tierErr && (tiers.length<2 || tiers[tiers.length-1].up!==Infinity)) tierErr='最后一档必须为「不限」上限。';
+  if(tierErr){ fail(tierErr); return; }
+
   var comm = 0, details = [];
   if(method==='progressive'){
     var lower = 0;
-    for(var i=0;i<sorted.length;i++){
-      var upper = sorted[i].up;
-      var rate = sorted[i].rate;
+    for(var i=0;i<tiers.length;i++){
+      var upper = tiers[i].up;
+      var rate = +tiers[i].rate;
       if(sales>lower){
         var seg = Math.min(sales, upper) - lower;
         var segComm = seg*rate/100;
@@ -342,20 +364,12 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
       } else break;
     }
   } else {
-    // 全额累进：找最高达到的档
-    var useRate = sorted[0].rate;
-    for(var j=0;j<sorted.length;j++){
-      if(sales>0 && (sorted[j].up===Infinity || sales>0)){
-        // 找到 sales 落在哪一档
-      }
+    // 全额累进：保持原阶梯顺序，找到销售额落在哪一档（含边界归上一档）
+    var hitIdx = tiers.length-1;
+    for(var k=0;k<tiers.length;k++){
+      if(tiers[k].up!==Infinity && sales<=tiers[k].up){ hitIdx=k; break; }
     }
-    var hitIdx = 0;
-    for(var k=0;k<sorted.length;k++){
-      if(sales> (k===0?0:sorted[k-1].up)){
-        hitIdx = k;
-      }
-    }
-    useRate = sorted[hitIdx].rate;
+    var useRate = +tiers[hitIdx].rate;
     comm = sales*useRate/100;
     details.push({range:'全部销售额', sales:sales, rate:useRate, comm:comm});
   }

@@ -415,9 +415,14 @@ function calcTiered(sales, tiers){
 }
 
 function calc(){
+  function fail(msg){
+    document.getElementById('result').innerHTML='<div class="result-sub" style="color:var(--danger,#B91C1C);">'+esc(msg)+'</div>';
+    window._lastResult = null;
+    ToolBox.showToast(msg, 'error');
+  }
   var sales = parseFloat(document.getElementById('sales').value);
   if(isNaN(sales) || sales < 0){
-    ToolBox.showToast(i18nText(), 'error');
+    fail(i18nText() || '请输入不小于 0 的销售额');
     return;
   }
 
@@ -428,7 +433,7 @@ function calc(){
   if(currentMode === 'fixed'){
     var rate = parseFloat(document.getElementById('fixedRate').value);
     if(isNaN(rate) || rate < 0 || rate > 100){
-      ToolBox.showToast(i18nText(), 'error'); return;
+      fail(i18nText() || '提成比例须在 0–100 之间'); return;
     }
     commission = sales * rate / 100;
     detail = '销售额 ¥' + fmt(sales) + ' × ' + rate + '%';
@@ -436,42 +441,41 @@ function calc(){
     var tiers = getTiers();
     var tierErr = validateTiers(tiers);
     if(tierErr){
-      document.getElementById('result').innerHTML = '<div class="result-sub" style="color:var(--danger,#B91C1C);">' + esc(tierErr) + '</div>';
-      window._lastResult = null;
-      ToolBox.showToast(tierErr, 'error');
+      fail(tierErr);
       return;
     }
     commission = calcTiered(sales, tiers);
     detail = '阶梯提成（' + tiers.length + ' 档）';
   } else if(currentMode === 'base'){
-    baseSalary = parseFloat(document.getElementById('baseSalary').value) || 0;
-    var threshold = parseFloat(document.getElementById('threshold').value) || 0;
+    var baseRaw = document.getElementById('baseSalary').value.trim();
+    var thrRaw = document.getElementById('threshold').value.trim();
+    baseSalary = Number(baseRaw);
+    var threshold = Number(thrRaw);
     var baseRate = parseFloat(document.getElementById('baseRate').value);
-    if(!(baseSalary >= 0) || !(threshold >= 0)){
-      document.getElementById('result').innerHTML='<div class="result-sub" style="color:var(--danger,#B91C1C);">底薪与业绩门槛不能为负数</div>';
-      window._lastResult = null;
-      ToolBox.showToast(i18nText(), 'error'); return;
+    if(baseRaw === '' || !(baseSalary >= 0) || thrRaw === '' || !(threshold >= 0)){
+      fail('底薪与业绩门槛必须填写且不能为负数（没有底薪请明确输入 0）');
+      return;
     }
     if(isNaN(baseRate) || baseRate < 0 || baseRate > 100){
-      ToolBox.showToast(i18nText(), 'error'); return;
+      fail('提成比例须在 0–100 之间'); return;
     }
     var excess = Math.max(0, sales - threshold);
     commission = excess * baseRate / 100;
     detail = '底薪 ¥' + fmt(baseSalary) + ' + (¥' + fmt(sales) + ' - ¥' + fmt(threshold) + ') × ' + baseRate + '%';
   } else if(currentMode === 'team'){
-    var teamSales = parseFloat(document.getElementById('teamSales').value) || 0;
+    var teamRaw = document.getElementById('teamSales').value.trim();
+    var teamSales = Number(teamRaw);
     var teamRate = parseFloat(document.getElementById('teamRate').value);
     var shareRatio = parseFloat(document.getElementById('shareRatio').value);
-    if(!(teamSales >= 0)){
-      document.getElementById('result').innerHTML='<div class="result-sub" style="color:var(--danger,#B91C1C);">团队销售额不能为负数</div>';
-      window._lastResult = null;
-      ToolBox.showToast(i18nText(), 'error'); return;
+    if(teamRaw === '' || !(teamSales >= 0)){
+      fail('团队销售额必须填写且不能为负数');
+      return;
     }
     if(isNaN(teamRate) || teamRate < 0 || teamRate > 100){
-      ToolBox.showToast(i18nText(), 'error'); return;
+      fail('团队提成比例须在 0–100 之间'); return;
     }
     if(isNaN(shareRatio) || shareRatio < 0 || shareRatio > 1){
-      ToolBox.showToast(i18nText(), 'error'); return;
+      fail('分配比例须在 0–1 之间'); return;
     }
     commission = teamSales * teamRate / 100 * shareRatio;
     detail = '团队 ¥' + fmt(teamSales) + ' × ' + teamRate + '% × ' + shareRatio;

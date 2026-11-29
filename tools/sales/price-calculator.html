@@ -340,7 +340,8 @@ function computeFor(mode){
   var cost = getNum('cost');
   var fixedCost = getNum('fixedCost');
   if(isNaN(cost) || cost < 0){ return {error:'请输入有效的单位成本'}; }
-  if(isNaN(fixedCost) || fixedCost < 0){ fixedCost = 0; }
+  if(isNaN(fixedCost)){ return {error:'请填写固定成本；无需分摊固定成本时请明确输入 0，不能留空'}; }
+  if(fixedCost < 0){ return {error:'固定成本不能为负数'}; }
 
   var price = 0, formula = '', extra = {};
 
@@ -380,7 +381,7 @@ function computeFor(mode){
   }
 
   var grossProfit = price - cost;
-  var grossMargin = price > 0 ? grossProfit / price * 100 : 0;
+  var grossMargin = price > 0 ? grossProfit / price * 100 : null;
   var breakEven = grossProfit > 0 ? Math.ceil(fixedCost / grossProfit) : Infinity;
 
   return {
@@ -399,6 +400,7 @@ function calc(){
   if(r.error){
     document.getElementById('result').innerHTML = '<p class="tip-error">' + esc(r.error) + '</p>';
     window._lastResult = null;
+    document.getElementById('compareView').innerHTML = '';
     ToolBox.showToast(r.error, 'error');
     return;
   }
@@ -407,18 +409,24 @@ function calc(){
   html += '<div class="result-big">建议售价 ¥' + fmt(r.price) + '</div>';
   html += '<div class="result-sub">公式：' + esc(r.formula) + '</div>';
 
-  // 成本/利润占比条
+  // 成本/利润占比条：亏损时明确展示负毛利，不裁剪成 0
   if(r.price > 0){
-    var costPct = Math.max(0, Math.min(100, r.cost / r.price * 100));
-    var profitPct = 100 - costPct;
-    html += '<div class="margin-bar">' +
-      '<div class="cost-part" style="width:' + costPct + '%;">成本 ' + costPct.toFixed(0) + '%</div>' +
-      '<div class="profit-part" style="width:' + profitPct + '%;">毛利 ' + profitPct.toFixed(0) + '%</div>' +
-    '</div>';
+    var costPct = r.cost / r.price * 100;
+    if(r.grossProfit >= 0){
+      var profitPct = 100 - costPct;
+      html += '<div class="margin-bar">' +
+        '<div class="cost-part" style="width:' + Math.min(100, costPct) + '%;">成本 ' + costPct.toFixed(0) + '%</div>' +
+        '<div class="profit-part" style="width:' + Math.max(0, profitPct) + '%;">毛利 ' + profitPct.toFixed(0) + '%</div>' +
+      '</div>';
+    } else {
+      html += '<div class="margin-bar">' +
+        '<div class="cost-part" style="width:100%;">成本占售价比 ' + costPct.toFixed(0) + '%</div>' +
+      '</div>' +
+      '<div class="result-sub" style="color:var(--danger);">亏损：单位毛利 ¥' + fmt(r.grossProfit) + '（毛利 ' + fmt(r.grossMargin, 1) + '%），售价低于成本</div>';
+    }
   }
-
   html += '<div class="result-sub">单位毛利：<strong>¥' + fmt(r.grossProfit) + '</strong></div>';
-  html += '<div class="result-sub">毛利率：<strong>' + fmt(r.grossMargin, 1) + '%</strong></div>';
+  html += '<div class="result-sub">毛利率：<strong>' + (r.grossMargin === null ? '不适用（售价为 0）' : fmt(r.grossMargin, 1) + '%') + '</strong></div>';
   if(r.fixedCost > 0){
     if(r.breakEven === Infinity){
       html += '<div class="result-sub" style="color:var(--danger);">盈亏平衡销量：无法仅靠销量盈利（售价 ≤ 成本）</div>';
@@ -456,7 +464,8 @@ function renderCompare(){
       return;
     }
     var beText = r.breakEven === Infinity ? '∞' : fmt(r.breakEven, 0) + ' 件';
-    html += '<div class="compare-row"><span class="c-label">' + esc(modeName(m)) + ' · 售价</span><span class="c-val">¥' + fmt(r.price) + '（毛利 ' + fmt(r.grossMargin, 1) + '% · 平衡 ' + beText + '）</span></div>';
+    var marginText = r.grossMargin === null ? '毛利率不适用' : '毛利 ' + fmt(r.grossMargin, 1) + '%';
+    html += '<div class="compare-row"><span class="c-label">' + esc(modeName(m)) + ' · 售价</span><span class="c-val">¥' + fmt(r.price) + '（' + marginText + ' · 平衡 ' + beText + '）</span></div>';
   });
   const __g2=html;document.getElementById('compareView').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -470,7 +479,7 @@ function copyResult(){
     '建议售价：¥' + fmt(r.price) + '\n' +
     '单位成本：¥' + fmt(r.cost) + '\n' +
     '单位毛利：¥' + fmt(r.grossProfit) + '\n' +
-    '毛利率：' + fmt(r.grossMargin, 1) + '%\n' +
+    '毛利率：' + (r.grossMargin === null ? '不适用（售价为 0）' : fmt(r.grossMargin, 1) + '%') + '\n' +
     '固定成本：¥' + fmt(r.fixedCost) + '\n' +
     '盈亏平衡销量：' + (r.breakEven === Infinity ? '无法盈利' : fmt(r.breakEven, 0) + ' 件');
   ToolBox.copyText(txt);

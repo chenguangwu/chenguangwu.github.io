@@ -366,8 +366,22 @@ function fmt(n, d){ return ToolBox.formatNumber(n, d != null ? d : 2); }
 
 function parseHist(){
   var txt = document.getElementById('histData').value;
-  var nums = txt.split(/[\s,，;；\n\r]+/).map(function(s){ return parseFloat(s); }).filter(function(n){ return !isNaN(n); });
-  return nums;
+  var en = /^en/i.test(document.documentElement.lang || '');
+  var raw = txt.split(/[\s,，;；]+/).filter(function(s){ return s.trim() !== ''; });
+  var nums = [], bad = [];
+  raw.forEach(function(s, i){
+    var t = s.trim();
+    if(!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(t) || !isFinite(+t)) bad.push(i + 1);
+    else nums.push(+t);
+  });
+  if(/[,，;；]\s*[,，;；]/.test(txt)) bad.push(0);
+  if(bad.length){
+    var idx = bad.filter(function(x){return x>0;}).join(', ');
+    return {error: en
+      ? 'Invalid or empty historical item(s): ' + idx + '. Enter numbers only; periods are not auto-skipped.'
+      : '历史数据第 ' + bad.filter(function(x){return x>0;}).join('、') + ' 项不是有效数字' + (bad.indexOf(0) >= 0 ? '，且存在连续分隔符造成的空数据项' : '') + '。请输入纯数字，工具不会再静默跳过无效项。'};
+  }
+  return {nums: nums};
 }
 
 function mean(arr){
@@ -437,36 +451,26 @@ function forecast(hist, method, paramN, forecastN){
       series.push(v);
     }
   } else if(method === 'season'){
-    // 季节性：用同期环比增长率外推
-    // paramN 作为周期长度（默认 12，月度）
-    var period = Math.max(2, Math.min(paramN, hist.length));
+    // 季节性：用同期增长率外推；样本不足一个完整周期时拒绝外推，不做静默退化
+    var period = paramN;
     if(hist.length <= period){
-      // 数据不足一个周期，退化为环比
-      for(var f=0; f<forecastN; f++){
-        var last = series[series.length-1];
-        var prev = series[series.length-2] || last;
-        var growth = prev === 0 ? 0 : (last - prev) / Math.abs(prev);
-        var v = last * (1 + growth);
-        forecasts.push(v);
-        series.push(v);
+      return {error:'季节法至少需要超过一个完整周期（' + (period + 1) + ' 期）的历史数据，当前 ' + hist.length + ' 期；请改用移动平均/线性回归，或缩短周期。'};
+    }
+    for(var f=0; f<forecastN; f++){
+      var last = series[series.length-1];
+      var samePeriod = series[series.length - 1 - period];
+      var growth = samePeriod === 0 ? 0 : (last - samePeriod) / Math.abs(samePeriod);
+      // 用同期增长率的移动平均平滑
+      var recentGrowths = [];
+      for(var k=1; k<=Math.min(3, series.length - period - 1); k++){
+        var a = series[series.length - k];
+        var b = series[series.length - k - period];
+        if(b !== 0) recentGrowths.push((a-b)/Math.abs(b));
       }
-    } else {
-      for(var f=0; f<forecastN; f++){
-        var last = series[series.length-1];
-        var samePeriod = series[series.length - 1 - period];
-        var growth = samePeriod === 0 ? 0 : (last - samePeriod) / Math.abs(samePeriod);
-        // 用同期增长率的移动平均平滑
-        var recentGrowths = [];
-        for(var k=1; k<=Math.min(3, series.length - period - 1); k++){
-          var a = series[series.length - k];
-          var b = series[series.length - k - period];
-          if(b !== 0) recentGrowths.push((a-b)/Math.abs(b));
-        }
-        var avgGrowth = recentGrowths.length > 0 ? mean(recentGrowths) : growth;
-        var v = last * (1 + avgGrowth);
-        forecasts.push(v);
-        series.push(v);
-      }
+      var avgGrowth = recentGrowths.length > 0 ? mean(recentGrowths) : growth;
+      var v = last * (1 + avgGrowth);
+      forecasts.push(v);
+      series.push(v);
     }
   }
 
@@ -508,16 +512,40 @@ function methodName(m){
 }
 
 function calc(){
-    var __ig=__tbInputGuard(['histData', 'paramN', 'forecastN'],["histData", "移动平均期数 N", "预测期数"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-var hist = parseHist();
+  var en = /^en/i.test(document.documentElement.lang || '');
+  function fail(msg){
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);font-size:13px;">⚠ ' + esc(msg) + '</p>';
+    document.getElementById('chart').innerHTML = '';
+    document.getElementById('dataGrid').innerHTML = '';
+    window._lastResult = null;
+  }
+  var parsed = parseHist();
+  if(parsed.error){ fail(parsed.error); return; }
+  var hist = parsed.nums;
   var method = document.getElementById('method').value;
-  var paramN = parseInt(document.getElementById('paramN').value, 10) || 3;
-  var forecastN = parseInt(document.getElementById('forecastN').value, 10) || 3;
+  var paramRaw = document.getElementById('paramN').value.trim();
+  var forecastRaw = document.getElementById('forecastN').value.trim();
+  var paramN = Number(paramRaw), forecastN = Number(forecastRaw);
 
   // 调整参数标签
   var labels = {ma:'移动平均期数 N', wma:'加权期数 N', lr:'（线性回归不需要）', season:'季节周期长度'};
   const __g2=labels[method] || '参数 N';document.getElementById('paramLabel').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   document.getElementById('paramN').disabled = (method === 'lr');
+
+  if(forecastRaw === '' || !Number.isInteger(forecastN) || forecastN < 1 || forecastN > 24){
+    fail(en ? 'Forecast periods must be an integer between 1 and 24.' : '预测期数必须是 1–24 的整数，不能留空。'); return;
+  }
+  if(method !== 'lr'){
+    if(paramRaw === '' || !Number.isInteger(paramN) || paramN < 2){
+      fail(en ? 'Parameter N must be an integer of at least 2.' : '参数 N 必须是 ≥2 的整数，不能留空。'); return;
+    }
+    if(method === 'season' && paramN > hist.length){
+      fail(en ? 'Seasonal period length cannot exceed the number of historical periods (' + hist.length + ').' : '季节周期长度不能大于历史期数（当前 ' + hist.length + ' 期），样本不足一个完整周期时不做外推。'); return;
+    }
+    if((method === 'ma' || method === 'wma') && paramN > hist.length){
+      fail(en ? 'Window N cannot exceed the number of historical periods (' + hist.length + ').' : '移动窗口 N 不能大于历史期数（当前 ' + hist.length + ' 期），否则计算窗口与展示不一致。'); return;
+    }
+  }
 
   if(hist.length < 3){
     const __g3='<p style="color:var(--danger);font-size:13px;">⚠ 请至少输入 3 期历史数据（当前 ' + hist.length + ' 期）</p>';document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
@@ -528,7 +556,7 @@ var hist = parseHist();
 
   var r = forecast(hist, method, paramN, forecastN);
   if(r.error){
-    const __g6='<p style="color:var(--danger);">' + esc(r.error) + '</p>';document.getElementById('result').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+    fail(r.error);
     return;
   }
 
@@ -536,14 +564,17 @@ var hist = parseHist();
   html += '<div class="result-big">下期预测 ¥' + fmt(r.forecasts[0]) + '</div>';
   html += '<div class="result-sub">方法：' + esc(methodName(method)) + (method !== 'lr' ? '（N=' + paramN + '）' : '') + '</div>';
   html += '<div class="result-sub">历史均值：¥' + fmt(r.histMean) + ' · 历史标准差：¥' + fmt(r.histStd) + '</div>';
-  html += '<div class="result-sub">95% 区间口径：' + (r.sigmaKind === 'residual' ? '模型残差 σ=¥' + fmt(r.sigma) : '历史 σ=¥' + fmt(r.sigma) + '（样本不足，以历史波动近似）') + '</div>';
+  html += '<div class="result-sub">波动范围口径（启发式，非 95% 覆盖保证）：' + (r.sigmaKind === 'residual' ? '模型残差 σ=¥' + fmt(r.sigma) : '历史样本不足，以历史波动 σ=¥' + fmt(r.sigma) + ' 近似') + '，按 ±1.96σ 展示参考区间</div>';
   if(r.trendLine){
     var dir = r.trendLine.b >= 0 ? '上升' : '下降';
     html += '<div class="result-sub">趋势：' + dir + '（每期 ' + (r.trendLine.b >= 0 ? '+' : '') + fmt(r.trendLine.b) + '）</div>';
   }
+  if(method === 'season'){
+    html += '<div class="result-sub" style="font-size:12.5px;color:var(--text-muted);">季节法说明：按同期增长率外推，取最近 3 个可比同期增长率的平均值平滑；要求历史期数严格大于周期长度，否则拒绝计算而不退回环比。</div>';
+  }
   html += '<div class="result-sub" style="margin-top:8px;"><strong>未来 ' + forecastN + ' 期预测：</strong></div>';
   r.forecasts.forEach(function(v, i){
-    html += '<div class="result-sub">第 ' + (hist.length + i + 1) + ' 期：¥' + fmt(v) + ' （95% CI: ¥' + fmt(r.ci[i].low) + ' ~ ¥' + fmt(r.ci[i].high) + '）</div>';
+    html += '<div class="result-sub">第 ' + (hist.length + i + 1) + ' 期：¥' + fmt(v) + ' （参考区间: ¥' + fmt(r.ci[i].low) + ' ~ ¥' + fmt(r.ci[i].high) + '）</div>';
   });
 
   const __g7=html;document.getElementById('result').innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
@@ -683,9 +714,9 @@ function copyResult(){
   if(r.trendLine){
     txt += '趋势斜率：' + fmt(r.trendLine.b) + '/期\n';
   }
-  txt += '\n未来 ' + r.forecastN + ' 期预测：\n';
+  txt += '\n未来 ' + r.forecastN + ' 期预测（参考区间为 ±1.96σ 启发式波动范围，非 95% 覆盖保证）：\n';
   r.forecasts.forEach(function(v, i){
-    txt += '第 ' + (r.hist.length + i + 1) + ' 期：¥' + fmt(v) + '（95% CI: ¥' + fmt(r.ci[i].low) + ' ~ ¥' + fmt(r.ci[i].high) + '）\n';
+    txt += '第 ' + (r.hist.length + i + 1) + ' 期：¥' + fmt(v) + '（参考区间: ¥' + fmt(r.ci[i].low) + ' ~ ¥' + fmt(r.ci[i].high) + '）\n';
   });
   ToolBox.copyText(txt);
 }

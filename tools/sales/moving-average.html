@@ -274,17 +274,46 @@ function setMethod(m){
 }
 
 function parseData(){
-  return document.getElementById('data').value
-    .split(/[\n,，\s]+/)
-    .filter(function(s){return s !== '';})
-    .map(function(s){return +s;})
-    .filter(function(n){return !isNaN(n);});
+  var txt = document.getElementById('data').value;
+  var en = /^en/i.test(document.documentElement.lang || '');
+  var raw = txt.split(/[\s,，;；]+/).filter(function(s){ return s.trim() !== ''; });
+  var data = [], bad = [];
+  raw.forEach(function(s, i){
+    var t = s.trim();
+    if(!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(t) || !isFinite(+t)) bad.push(i + 1);
+    else data.push(+t);
+  });
+  if(/[,，;；]\s*[,，;；]/.test(txt)) bad.push(0);
+  if(bad.length){
+    return {error: en
+      ? 'Invalid or empty historical value at item(s) ' + bad.filter(function(x){return x>0;}).join(', ') + '. Use numeric values only.'
+      : '历史数据第 ' + bad.filter(function(x){return x>0;}).join('、') + ' 项不是有效数字' + (bad.indexOf(0) >= 0 ? '，且存在连续分隔符造成的空数据项' : '') + '。请改为纯数字，不要静默跳过。'};
+  }
+  return {data: data};
 }
 
 function calc(){
-  var data = parseData();
-  var n = +document.getElementById('window').value || 3;
-  var periods = +document.getElementById('periods').value || 1;
+  var parsed = parseData();
+  var data = parsed.data || [];
+  var en = /^en/i.test(document.documentElement.lang || '');
+  function fail(msg){
+    document.getElementById('forecastVal').textContent = '—';
+    document.getElementById('forecastLbl').textContent = msg;
+    document.getElementById('resultTable').innerHTML = '';
+    window.__maLast = null;
+    var cv = document.getElementById('chart');
+    if(cv && cv.getContext) cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+  }
+  if(parsed.error){ fail(parsed.error); return; }
+  var winRaw = document.getElementById('window').value.trim();
+  var perRaw = document.getElementById('periods').value.trim();
+  var n = Number(winRaw), periods = Number(perRaw);
+  if(winRaw === '' || !Number.isInteger(n) || n < 1 || n > 50){
+    fail(en ? 'Window N must be an integer between 1 and 50.' : '移动窗口 N 必须是 1–50 的整数，不能留空或使用默认值。'); return;
+  }
+  if(perRaw === '' || !Number.isInteger(periods) || periods < 1 || periods > 24){
+    fail(en ? 'Forecast periods must be an integer between 1 and 24.' : '预测期数必须是 1–24 的整数，不能留空或使用默认值。'); return;
+  }
   if(data.length<2){
     var en=/^en/i.test(document.documentElement.lang||'');
     document.getElementById('forecastVal').textContent='—';
@@ -365,6 +394,7 @@ function calc(){
     ['期数','实际值','移动平均/预测'], rows);document.getElementById('resultTable').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   drawChart(data, maSeries, forecasts, method==='ema'?0:(n-1));
+  window.__maLast = {data:data.slice(), ma:maSeries.slice(), forecasts:forecasts.slice(), method:method, n:n, periods:periods};
 }
 
 function fmt(n){ return Math.round(n).toLocaleString('zh-CN'); }
@@ -440,14 +470,20 @@ function drawChart(actual, ma, forecast, offset){
 function getCss(v){ return getComputedStyle(document.body).getPropertyValue(v).trim() || '#ccc'; }
 
 function copyResult(){
-  ToolBox.copyText('销售预测：下一期='+document.getElementById('forecastVal').textContent+'（'+({sma:'SMA',wma:'WMA',ema:'EMA'}[method])+'）');
+  if(!window.__maLast || !window.__maLast.forecasts.length){
+    ToolBox.showToast(/^en/i.test(document.documentElement.lang || '') ? 'Calculate a valid forecast first' : '请先完成一次有效计算', 'warning');
+    return;
+  }
+  var r = window.__maLast;
+  ToolBox.copyText('销售趋势预测\n方法：'+({sma:'SMA',wma:'WMA',ema:'EMA'}[r.method])+'（N='+r.n+'）\n下一期预测：'+fmt(r.forecasts[0])+'\n共预测 '+r.periods+' 期：'+r.forecasts.map(function(v){return fmt(v);}).join('、'));
 }
 function maExportCsv(){
   if(typeof TBKit==='undefined'){return;}
   var en=TBKit.util.isEn();
-  var data=parseData();
-  var n=+document.getElementById('window').value||3;
-  var periods=+document.getElementById('periods').value||1;
+  var parsed=parseData();
+  var data=parsed.data||[];
+  var n=Number(document.getElementById('window').value); var periods=Number(document.getElementById('periods').value);
+  if(parsed.error || !Number.isInteger(n) || n<1 || !Number.isInteger(periods) || periods<1){ToolBox.showToast(parsed.error || (en?'Fix the inputs first':'请先修正输入'),'warning');return;}
   if(data.length<2){return;}
   if(method!=='ema' && n>data.length){return;}
   var alpha=2/(n+1);

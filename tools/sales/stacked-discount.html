@@ -275,10 +275,10 @@ function renderDiscs(){
       '</select></div>';
     var valInp;
     if(d.type==='rate'){
-      valInp = '<div style="flex:1;"><label>折扣率（%，80 = 8折）</label><input type="number" value="'+d.value+'" min="0" max="100" step="0.1" oninput="discounts['+i+'].value=+this.value;calc()" placeholder="如 80（0–100）" aria-label="折扣率（%，80 = 8折）"></div>';
+      valInp = '<div style="flex:1;"><label>折扣率（%，80 = 8折）</label><input type="number" value="'+(d.__valRaw!=null?d.__valRaw:d.value)+'" min="0" max="100" step="0.1" oninput="discounts['+i+'].__valRaw=this.value;discounts['+i+'].value=this.value===\'\'?NaN:+this.value;calc()" placeholder="如 80（0–100）" aria-label="折扣率（%，80 = 8折）"></div>';
     } else {
-      valInp = '<div style="flex:1;"><label>减免金额</label><input type="number" value="'+d.value+'" min="0" step="0.01" oninput="discounts['+i+'].value=+this.value;calc()" placeholder="如 '+d.value+'" aria-label="减免金额"></div>'+
-        '<div style="flex:1;"><label>满减门槛</label><input type="number" value="'+(d.threshold||0)+'" min="0" step="0.01" oninput="discounts['+i+'].threshold=+this.value;calc()" placeholder="如 '+(d.threshold||0)+'" aria-label="满减门槛"></div>';
+      valInp = '<div style="flex:1;"><label>减免金额</label><input type="number" value="'+(d.__valRaw!=null?d.__valRaw:d.value)+'" min="0" step="0.01" oninput="discounts['+i+'].__valRaw=this.value;discounts['+i+'].value=this.value===\'\'?NaN:+this.value;calc()" placeholder="如 '+d.value+'" aria-label="减免金额"></div>'+
+        '<div style="flex:1;"><label>满减门槛</label><input type="number" value="'+(d.__thrRaw!=null?d.__thrRaw:(d.threshold||0))+'" min="0" step="0.01" oninput="discounts['+i+'].__thrRaw=this.value;discounts['+i+'].threshold=this.value===\'\'?NaN:+this.value;calc()" placeholder="如 '+(d.threshold||0)+'" aria-label="满减门槛"></div>';
     }
     var delBtn = '<button type="button" class="del-btn" onclick="delDisc('+i+')" title="删除" aria-label="删除">×</button>';
     const __g2=typeSel+valInp+delBtn;row.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -305,16 +305,40 @@ function applyDiscPreset(kind){
   renderDiscs(); calc();
 }
 
-function calc(){
-  var price = +document.getElementById('price').value || 0;
-  if(price<=0){ document.getElementById('detailTable').innerHTML=''; document.getElementById('finalVal').textContent='—'; return; }
-  var badRate = discounts.some(function(d){ return d.type==='rate' && (!isFinite(d.value)||d.value<0||d.value>100); });
-  if(badRate){
-    document.getElementById('detailTable').innerHTML='';
-    document.getElementById('finalVal').textContent='—';
-    document.getElementById('finalLbl').textContent='折扣率请填写 0–100 的数值（80 = 8 折）';
-    return;
+function __sdCheck(){
+  var en=/^en/i.test(document.documentElement.lang||'');
+  var priceRaw=document.getElementById('price').value.trim();
+  var price=Number(priceRaw);
+  if(priceRaw==='' || !isFinite(price) || price<=0) return {error:en?'Enter an original price greater than 0.':'请输入大于 0 的商品原价。'};
+  for(var i=0;i<discounts.length;i++){
+    var d=discounts[i];
+    var valRaw=d.__valRaw!=null?String(d.__valRaw):String(d.value);
+    var thrRaw=d.__thrRaw!=null?String(d.__thrRaw):String(d.threshold==null?0:d.threshold);
+    if(valRaw.trim()==='' || !isFinite(d.value) || d.value<0){
+      return {error:en?'Layer '+(i+1)+' has an empty or invalid value.':'第 '+(i+1)+' 层优惠金额/折扣率被清空或无效，请填写 0 或正数。'};
+    }
+    if(d.type==='rate' && d.value>100){
+      return {error:en?'Layer '+(i+1)+' discount rate must be between 0 and 100.':'第 '+(i+1)+' 层折扣率必须在 0–100 之间。'};
+    }
+    if(d.type==='amount'){
+      if(thrRaw.trim()==='' || !isFinite(d.threshold) || d.threshold<0){
+        return {error:en?'Layer '+(i+1)+' threshold must be zero or greater.':'第 '+(i+1)+' 层满减门槛被清空或小于 0，请填写 0 或正数。'};
+      }
+    }
   }
+  return {price:price};
+}
+
+function calc(){
+  var check=__sdCheck();
+  function fail(msg){
+    document.getElementById('detailTable').innerHTML='<p class="tip-error">'+ToolBox.escHtml(msg)+'</p>';
+    document.getElementById('finalVal').textContent='—';
+    document.getElementById('finalLbl').textContent=msg;
+    window.__sdLast=null;
+  }
+  if(check.error){ fail(check.error); return; }
+  var price=check.price;
   var cur = price;
   var details = [{step:'原价', price:cur, save:0}];
   discounts.forEach(function(d, i){
@@ -340,16 +364,15 @@ function calc(){
   });
   const __g6=ToolBox.createTable(
     ['步骤','当前价','本层优惠'], rows);document.getElementById('detailTable').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  window.__sdLast={price:price,final:cur,details:details};
 }
 
 function __sdExport(){
   if(typeof TBKit==='undefined')return;
   var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
-  var price=+document.getElementById('price').value||0;
-  if(price<=0){ToolBox.showToast(en?'Please enter original price':'请输入商品原价');return;}
-  if(discounts.some(function(d){return d.type==='rate'&&(!isFinite(d.value)||d.value<0||d.value>100);})){
-    ToolBox.showToast(en?'Discount rate must be between 0 and 100':'折扣率请填写 0–100 的数值');return;
-  }
+  var check=__sdCheck();
+  if(check.error){ToolBox.showToast(check.error, 'warning');return;}
+  var price=check.price;
   var cur=price;
   var tb=document.querySelector('#sdHidden tbody');
   tb.innerHTML='';

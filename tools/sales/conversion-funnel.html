@@ -274,7 +274,7 @@ function renderStages(){
     var row = document.createElement('div');
     row.className = 'stage-row';
     var nameInp = '<div style="flex:1;"><label>阶段名称</label><input type="text" value="'+ToolBox.escHtml(s.name)+'" oninput="stages['+i+'].name=this.value;calc()" aria-label="阶段名称"></div>';
-    var countInp = '<div style="flex:1;"><label>人数/数量</label><input type="number" value="'+s.count+'" min="0" oninput="stages['+i+'].count=+this.value;calc()" placeholder="如 '+s.count+'" aria-label="人数/数量"></div>';
+    var countInp = '<div style="flex:1;"><label>人数/数量</label><input type="number" value="'+(s.__countRaw!=null?s.__countRaw:s.count)+'" min="0" step="1" oninput="stages['+i+'].__countRaw=this.value;stages['+i+'].count=this.value===\'\'?NaN:+this.value;calc()" placeholder="如 '+s.count+'" aria-label="人数/数量"></div>';
     var delBtn = stages.length>2 ? '<button type="button" class="del-btn" onclick="delStage('+i+')" title="删除" aria-label="删除">×</button>' : '';
     const __g2=nameInp+countInp+delBtn;row.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
     box.appendChild(row);
@@ -285,18 +285,29 @@ function addStage(){ stages.push({name:'新阶段', count:0}); renderStages(); c
 function delStage(i){ if(stages.length<=2){ToolBox.showToast(i18nText(), 'warning');return;} stages.splice(i,1); renderStages(); calc(); }
 
 function calc(){
+  function clearOutputs(){
+    document.getElementById('funnel').innerHTML='';
+    document.getElementById('overallBox').innerHTML='';
+    document.getElementById('resultTable').innerHTML='';
+    document.getElementById('funnelChart').innerHTML='';
+  }
 // NUMCLR2：全部数值/日期输入为空时不输出 0 与结论
 var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number],input[type=date]'));
-if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('resultTable').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){clearOutputs();document.getElementById('resultTable').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+  var emptyCount = stages.some(function(s){ return s.__countRaw === '' || !isFinite(s.count); });
+  if(emptyCount){
+    clearOutputs();
+    document.getElementById('resultTable').innerHTML='<p style="color:var(--danger)">⚠ 有阶段人数被清空或不是有效数值；请补齐后再计算，空值与真实 0 不同。</p>';
+    return;
+  }
 
   var funnel = document.getElementById('funnel');
-  // 463 复核重做：0 是合法人数。全阶段均为 0 时是合法的全零漏斗，应展示 0% 柱宽而非「未填写」；
+  // 0 是合法人数。全阶段均为 0 时是合法的全零漏斗，应展示 0% 柱宽而非「未填写」；
   // 仅当首阶段为 0 而后续存在正数（分母为 0 却有下游）才视为无数据，保留原填写提示。
   var allZero = stages.length>0 && stages.every(function(s){return s.count===0;});
   if(!stages.length || (!allZero && !(stages[0].count > 0))){
-    funnel.innerHTML='<div class="info-box"><strong>请填写首阶段人数后再计算漏斗转化率。</strong></div>';
-    document.getElementById('overallBox').innerHTML='';
-    document.getElementById('resultTable').innerHTML='';
+    clearOutputs();
+    document.getElementById('funnel').innerHTML='<div class="info-box"><strong>请填写首阶段人数后再计算漏斗转化率。</strong></div>';
     return;
   }
   var badMsg = '';
@@ -305,15 +316,19 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
       badMsg = '各阶段人数不能为负数，请修正后再计算。';
       break;
     }
+    if (!Number.isInteger(stages[vi].count)) {
+      badMsg = '各阶段人数必须是整数；小数人数请先明确四舍五入口径再录入。';
+      break;
+    }
     if (vi > 0 && stages[vi].count > stages[vi - 1].count) {
       badMsg = '后一阶段人数不能多于前一阶段，请检查漏斗数据。';
       break;
     }
   }
   if (badMsg) {
-    document.getElementById('funnel').innerHTML = '';
+    clearOutputs();
+    document.getElementById('resultTable').innerHTML = '<p class="tip-error">' + badMsg + '</p>';
     document.getElementById('overallBox').innerHTML = '<div class="v">—</div><div class="l" style="font-size:13px;color:var(--danger);">' + badMsg + '</div>';
-    document.getElementById('resultTable').innerHTML = '';
     return;
   }
   var colors = ['#FF6B35','#F97316','#FB923C','#7C3AED','#9333EA','#00796B','#0D9488'];
@@ -339,7 +354,7 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
 
   var first = stages[0].count||0;
   var last = stages[stages.length-1].count||0;
-  var overall = first>0?(last/first*100):NaN;
+  var overall = allZero ? 0 : (first>0?(last/first*100):NaN);
   const __g4='<div class="v">'+(isFinite(overall)?overall.toFixed(2)+'%':'—')+'</div>'+
     '<div class="l" style="font-size:13px;color:var(--text-muted);">整体转化率　·　'+fmt(first)+' → '+fmt(last)+'　·　共 '+stages.length+' 个阶段</div>';document.getElementById('overallBox').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
@@ -377,29 +392,29 @@ window.addEventListener('toolbox:langchange', function(){ try{ __funnelChart(); 
 <div class="related-tools" data-related-tools="1">
   <h3 class="related-tools-title">🔗 相关工具</h3>
   <div class="related-tools-grid">
-    <a href="../biz/presentation-timer.html" class="related-tool-card">
-      <span class="rt-icon">⏱️</span>
-      <span class="rt-info"><span class="rt-name">演讲计时器</span><span class="rt-desc">为 PPT 每页分配时间并进度提醒、支持全屏，辅助演讲节奏把控</span></span>
+    <a href="target-breakdown.html" class="related-tool-card">
+      <span class="rt-icon">📈</span>
+      <span class="rt-info"><span class="rt-name">销售目标分解</span><span class="rt-desc">将年度目标按区域、月份或人员拆分并汇总，校验合计一致，用于销售计划制定，纯前端分解可导出表格</span></span>
     </a>
-    <a href="../biz/markdown-quote.html" class="related-tool-card">
-      <span class="rt-icon">📝</span>
-      <span class="rt-info"><span class="rt-name">Markdown 引用转换器</span><span class="rt-desc">将粘贴的多行文本批量转换为 Markdown 引用块（每行前加 &gt;），便于在文档中引用他人内容或做批…</span></span>
+    <a href="sales-forecast.html" class="related-tool-card">
+      <span class="rt-icon">🔮</span>
+      <span class="rt-info"><span class="rt-name">销售预测</span><span class="rt-desc">基于历史月度销售数据，使用移动平均、加权移动平均、线性回归或季节性方法预测未来销售</span></span>
     </a>
-    <a href="../biz/markdown.html" class="related-tool-card">
-      <span class="rt-icon">📝</span>
-      <span class="rt-info"><span class="rt-name">Markdown 实时预览</span><span class="rt-desc">在左侧编辑区输入 Markdown，右侧实时渲染标题、列表、代码块等效果，支持即时对照，便于写作与格…</span></span>
+    <a href="moving-average.html" class="related-tool-card">
+      <span class="rt-icon">🔮</span>
+      <span class="rt-info"><span class="rt-name">销售趋势预测</span><span class="rt-desc">移动平均法预测，支持简单移动平均(SMA)、加权移动平均(WMA)与指数平滑(EMA)</span></span>
     </a>
-    <a href="../biz/unicode-normalize.html" class="related-tool-card">
-      <span class="rt-icon">🏋️</span>
-      <span class="rt-info"><span class="rt-name">Unicode 规范化</span><span class="rt-desc">将文本按 NFC/NFD/NFKC/NFKD 等范式进行 Unicode 规范化，统一异体字与组合字…</span></span>
+    <a href="stacked-discount.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">叠加折扣计算</span><span class="rt-desc">输入多重折扣（折扣券、满减券、百分比优惠）及叠加顺序，工具计算最终成交价与总优惠金额，提示不同叠加方…</span></span>
     </a>
-    <a href="../biz/zalgo-text.html" class="related-tool-card">
-      <span class="rt-icon">💼</span>
-      <span class="rt-info"><span class="rt-name">Zalgo 文字</span><span class="rt-desc">为文字叠加大量组合字符生成 Zalgo 乱码风格效果，可调节紊乱强度，用于恶搞表情、标题装饰与渲染测…</span></span>
+    <a href="price-calculator.html" class="related-tool-card">
+      <span class="rt-icon">💰</span>
+      <span class="rt-info"><span class="rt-name">定价计算器</span><span class="rt-desc">支持成本加成、目标利润、竞品参照、价值定价四种策略，输出建议售价、毛利率与盈亏平衡销量</span></span>
     </a>
-    <a href="../biz/superscript-text.html" class="related-tool-card">
-      <span class="rt-icon">💼</span>
-      <span class="rt-info"><span class="rt-name">上标文字</span><span class="rt-desc">将选中文字转为上标格式并生成可复制的 Unicode 或 HTML 上标代码，适合化学式、数学指数与…</span></span>
+    <a href="cost-price-margin.html" class="related-tool-card">
+      <span class="rt-icon">💰</span>
+      <span class="rt-info"><span class="rt-name">成本价/售价/利润互算器</span><span class="rt-desc">做生意常要倒推定价：已知成本与期望加价率求售价，或已知售价与成本算利润率。</span></span>
     </a>
   </div>
 </div>
@@ -413,17 +428,17 @@ window.addEventListener('toolbox:langchange', function(){ try{ __funnelChart(); 
     <p>转化漏斗分析 - 各环节转化率分析，可视化展示销售/营销漏斗每步转化与流失。免费在线工具。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
-      <li>操作简单，一键完成</li>
-      <li>纯前端处理，数据不上传</li>
-      <li>支持批量操作</li>
-      <li>结果可复制或下载</li>
+      <li>自定义阶段名称与人数，实时计算相邻阶段转化率和流失率</li>
+      <li>内置电商、留资、销售三种阶段预设，可增删阶段</li>
+      <li>柱宽按首阶段人数等比展示，一眼看出掉量最大环节</li>
+      <li>纯前端运行，数据不上传；结果可直接对照表格核对</li>
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes">
-      <li>日常办公文档处理</li>
-      <li>会议与项目管理</li>
-      <li>数据整理与汇总</li>
-      <li>团队协作辅助</li>
+      <li>电商：访问→搜索→加购→下单→支付各步掉量定位</li>
+      <li>线索运营：曝光→点击→留资→跟进→成交的转化诊断</li>
+      <li>销售管理：线索→意向→报价→谈判→成单的阶段复盘</li>
+      <li>活动复盘：对比改动前后同一漏斗的各阶段转化率</li>
     </ul>
     </div>
 </div>

@@ -145,7 +145,7 @@
     <h2 data-zh="📈 销售目标分解">Target Breakdown</h2>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">均分模式：个人目标 = 总目标 ÷ 成员数；权重模式：个人目标 = 总目标 × (个人权重 ÷ 权重总和)；占比 = 个人目标 ÷ 总目标 × 100%，合计核对 = Σ 个人目标。校验：成员数为 0 直接不计算；权重模式要求每项权重 ≥0 且合计 >0，否则提示调整权重或改用均分；总目标须 >0。逐行与合计统一保留两位小数，尾差归入目标最大项，保证合计与总目标一致。判据：权重模式下权重越大分担目标越多，各成员占比合计应凑成 100.0%。</div>
+      <div class="formula-eq">均分模式：个人目标 = 总目标 ÷ 成员数；权重模式：个人目标 = 总目标 × (个人权重 ÷ 权重总和)；占比 = 个人目标 ÷ 总目标 × 100%，合计核对 = Σ 个人目标。校验：成员数为 0 直接不计算；权重模式要求每项权重 ≥0 且合计 >0，否则提示调整权重或改用均分；总目标须 >0；单位为「个/单」时总目标还必须是整数。金额按 0.01 元、个/单按 1 个为最小单位：先向下取整，再把剩余最小单位按小数余量从大到小逐项补足，任何成员都不会得到负目标，合计始终等于总目标。判据：权重模式下权重越大分担目标越多，各成员占比合计应凑成 100.0%。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="团队目标自下而上分解，支持按权重或均分拆解">Target Breakdown</p>
 
@@ -326,6 +326,7 @@ function calc(){
     document.getElementById('resultTable').innerHTML='<p class="tip-error">'+ToolBox.escHtml(msg)+'</p>';
   }
   if(!(total>0)){ fail(en?'Enter a total target greater than 0.':'请输入大于 0 的团队总目标'); return; }
+  if((unit==='个'||unit==='单') && !Number.isInteger(total)){ fail(en?'Targets in units/pieces must be whole numbers.':'单位为「个/单」时，团队总目标必须是整数。'); return; }
 
   var sumWeight = members.reduce(function(s,m){return s+(+m.weight||0);},0);
   if(mode==='weight'){
@@ -334,7 +335,7 @@ function calc(){
     if(!(sumWeight>0)){ fail(en?'The weights must add up to more than 0. Adjust the weights or switch to equal split.':'权重合计须大于 0，请调整权重或改用均分模式'); return; }
   }
 
-  var all = computeAll(total, mode, sumWeight);
+  var all = computeAll(total, mode, sumWeight, unit);
   var targets = all.targets;
   var totalR = all.total;
 
@@ -343,13 +344,13 @@ function calc(){
 
   var pcts = all.pcts;
 
-  const __g3='<div class="v">'+fmt(totalR)+' '+unit+'</div>'+
+  const __g3='<div class="v">'+fmtUnit(totalR)+' '+unit+'</div>'+
     '<div class="l" style="font-size:13px;color:var(--text-muted);">'+n+' 名成员　·　'+(mode==='avg'?'均分模式':'权重总和 '+sumWeight)+'</div>';document.getElementById('sumBox').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var rows = members.map(function(m, i){
-    return [m.name||'未命名', mode==='weight'?m.weight:'—', fmt(targets[i])+' '+unit, pcts[i].toFixed(1)+'%'];
+    return [m.name||'未命名', mode==='weight'?m.weight:'—', fmtUnit(targets[i])+' '+unit, pcts[i].toFixed(1)+'%'];
   });
-  var totalRow=[__tbSt('合计','Total'), mode==='weight'?sumWeight:'—', fmt(totalR)+' '+unit, '100.0%'];
+  var totalRow=[__tbSt('合计','Total'), mode==='weight'?sumWeight:'—', fmtUnit(totalR)+' '+unit, '100.0%'];
   var heads=['成员', mode==='weight'?'权重':'—', '分解目标', ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Share":"占比")];
   var thtml='<table><thead><tr>'+heads.map(function(h){return '<th>'+ToolBox.escHtml(h)+'</th>';}).join('')+'</tr></thead><tbody>';
   rows.forEach(function(r){thtml+='<tr>'+r.map(function(c){return '<td>'+ToolBox.escHtml(String(c==null?'':c))+'</td>';}).join('')+'</tr>';});
@@ -358,33 +359,43 @@ function calc(){
   document.getElementById('resultTable').innerHTML=thtml;
 }
 
-// 目标按两位小数取整，并把尾差归入目标最大项，保证逐行合计 = 总目标
-function computeShares(total, mode, sumWeight){
+// 按最小单位（金额 0.01 / 个、单 1）做非负余数分配：
+// 先向下取整到最小单位，再把剩余单位按小数余量从大到小逐项补 1 个最小单位。
+// 不再把全部尾差集中扣在最大项，避免小总额多成员时出现负目标。
+function computeShares(total, mode, sumWeight, unit){
   var n = members.length;
-  var totalR = Math.round(total*100)/100;
-  var targets = members.map(function(m){
+  var integerUnit = (unit==='个' || unit==='单');
+  var step = integerUnit ? 1 : 0.01;
+  var totalR = integerUnit ? Math.round(total) : Math.round(total*100)/100;
+  var raw = members.map(function(m){
     return mode==='avg' ? totalR/n : totalR*((+m.weight||0)/sumWeight);
-  }).map(function(t){ return Math.round(t*100)/100; });
-  var diff = Math.round((totalR - targets.reduce(function(s,t){return s+t;},0))*100)/100;
-  if(diff !== 0 && targets.length){
-    var maxIdx = 0;
-    for(var i=1;i<targets.length;i++) if(targets[i]>targets[maxIdx]) maxIdx = i;
-    targets[maxIdx] = Math.round((targets[maxIdx]+diff)*100)/100;
+  });
+  var targets = raw.map(function(t){ return Math.floor((t + 1e-9) / step) * step; });
+  var used = targets.reduce(function(s,t){return s+t;},0);
+  var remainUnits = Math.round((totalR - used) / step);
+  var order = raw.map(function(t,i){ return {i:i, frac:(t - targets[i])}; })
+    .sort(function(a,b){ return b.frac - a.frac || a.i - b.i; });
+  if(remainUnits > 0){
+    for(var k=0;k<remainUnits;k++) targets[order[k % order.length].i] += step;
   }
-  return {targets:targets, total:totalR};
+  targets = targets.map(function(t){ return integerUnit ? Math.round(t) : Math.round(t*100)/100; });
+  return {targets:targets, total:totalR, integerUnit:integerUnit};
 }
 
-// 目标值 + 展示占比的唯一口径：主表、图表与导出共用，占比尾差同样归最大项。
+// 目标值 + 展示占比的唯一口径：主表、图表与导出共用，占比尾差同样按最大余额法分摊。
 // 导出若另行用 target/total 重算，会在 1000 均分 3 人时得到 33.3/33.3/33.3%，
 // 与主表的 33.4/33.3/33.3% 不一致却仍写「合计 100.0%」。
-function computeAll(total, mode, sumWeight){
-  var shares = computeShares(total, mode, sumWeight);
+function computeAll(total, mode, sumWeight, unit){
+  var shares = computeShares(total, mode, sumWeight, unit);
   var targets = shares.targets, totalR = shares.total;
-  var maxIdx = 0;
-  for(var i=1;i<targets.length;i++) if(targets[i]>targets[maxIdx]) maxIdx = i;
-  var pcts = targets.map(function(t){ return totalR>0 ? Math.round(t/totalR*1000)/10 : 0; });
-  var pDiff = Math.round((100 - pcts.reduce(function(s,p){return s+p;},0))*10)/10;
-  if(pDiff !== 0 && pcts.length) pcts[maxIdx] = Math.round((pcts[maxIdx]+pDiff)*10)/10;
+  var rawP = targets.map(function(t){ return totalR>0 ? t/totalR*100 : 0; });
+  var pcts = rawP.map(function(p){ return Math.floor(p*10 + 1e-9)/10; });
+  var remainTenths = Math.round((100 - pcts.reduce(function(s,p){return s+p;},0))*10);
+  var order = rawP.map(function(p,i){ return {i:i, frac:p - pcts[i]}; })
+    .sort(function(a,b){ return b.frac - a.frac || a.i - b.i; });
+  if(remainTenths > 0){
+    for(var k=0;k<remainTenths;k++) pcts[order[k % order.length].i] = Math.round((pcts[order[k % order.length].i]+0.1)*10)/10;
+  }
   return {targets:targets, total:totalR, pcts:pcts};
 }
 
@@ -396,12 +407,13 @@ function __tbkExport(){
   var unit=document.getElementById('unit').value;
   if(!members.length){ToolBox.showToast(en?'No members':'请先添加团队成员');return;}
   if(!(total>0)){ToolBox.showToast(en?'Enter a total target greater than 0.':'请输入大于 0 的团队总目标');return;}
+  if((unit==='个'||unit==='单')&&!Number.isInteger(total)){ToolBox.showToast(en?'Targets in units/pieces must be whole numbers.':'单位为「个/单」时，团队总目标必须是整数。');return;}
   var sumWeight=members.reduce(function(s,m){return s+(+m.weight||0);},0);
   if(mode==='weight'){
     if(members.some(function(m){return !isFinite(+m.weight)||+m.weight<0;})){ToolBox.showToast(en?'Weights must be 0 or greater.':'权重不能为负数');return;}
     if(!(sumWeight>0)){ToolBox.showToast(en?'The weights must add up to more than 0.':'权重合计须大于 0，请调整权重或改用均分模式');return;}
   }
-  var all=computeAll(total,mode,sumWeight);
+  var all=computeAll(total,mode,sumWeight,unit);
   var shares=all.targets, pcts=all.pcts;
   var tb=document.querySelector('#tbkHidden tbody');
   tb.innerHTML='';
@@ -416,6 +428,7 @@ function __tbkExport(){
   TBKit.util.exportTable('#tbkHidden',en?'target-breakdown.csv':'销售目标分解.csv');
 }
 function fmt(n){ return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtUnit(n){ var u=document.getElementById('unit').value; return (u==='个'||u==='单')?Number(n).toLocaleString('zh-CN',{maximumFractionDigits:0}):fmt(n); }
 
 renderMembers();
 calc();
@@ -439,7 +452,7 @@ function __tbExtras(){
     return;
   }
   var labels=[],data=[];
-  var shares=computeAll(total,mode,sumWeight).targets;
+  var shares=computeAll(total,mode,sumWeight,unit).targets;
   members.forEach(function(m,i){
     labels.push(m.name||'未命名');
     data.push(shares[i]);
