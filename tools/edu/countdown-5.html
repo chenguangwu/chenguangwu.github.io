@@ -214,7 +214,7 @@
 
   <div class="card" id="emptyCard">
     <div class="tip-box tip-info">
-      <strong>使用说明：</strong>请设置考试名称与日期，并填写备考目标总时长。系统将自动计算剩余总天数、工作日（周一至周五）与周末天数。可在"每日学习记录"中打卡学习时长，追踪备考进度。所有数据保存在本地浏览器。
+      <strong>使用说明：</strong>请设置考试名称与日期，并填写备考目标总时长。系统将自动计算剩余总天数、工作日（周一至周五）与周末天数。可在"每日学习记录"中打卡学习时长，追踪备考进度；同日多次打卡会合并为一条，可用“编辑”修正当日总时长与备注（原始单次明细不再保留）。所有数据保存在本地浏览器。
     </div>
   </div>
 </div>
@@ -271,6 +271,18 @@ function addLog(){
   document.getElementById('logNote').value='';
   save();render();
   ToolBox.showToast('已记录 '+hours+' 小时');
+}
+function editLog(id){
+  var log=state.logs.find(function(l){return l.id===id;});
+  if(!log)return;
+  var raw=prompt('修正当日总时长（小时，0–24）：同日多次记录已合并，原始单次明细不再保留',String(log.hours));
+  if(raw===null)return;
+  var hours=parseFloat(raw);
+  if(isNaN(hours)||hours<0||hours>24){ToolBox.showToast('时长须为 0–24 小时', 'error');return;}
+  var note=prompt('修正备注（可留空）',log.note||'');
+  if(note===null)return;
+  log.hours=hours;log.note=note.trim();
+  save();render();ToolBox.showToast('已修正当日总时长');
 }
 function delLog(id){
   state.logs=state.logs.filter(function(l){return l.id!==id;});
@@ -352,7 +364,8 @@ function render(){
   var h='<table class="log-table"><thead><tr><th>日期</th><th>时长(小时)</th><th>备注</th><th>操作</th></tr></thead><tbody>';
   arr.forEach(function(l){
     h+='<tr><td>'+l.date+'</td><td>'+l.hours.toFixed(1)+'</td><td>'+ToolBox.escHtml(l.note||'')+'</td>'+
-       '<td><button class="del-btn" onclick="delLog('+l.id+')" title="删除" aria-label="删除">×</button></td></tr>';
+       '<td><button class="btn" style="padding:3px 8px;font-size:12px;margin-right:6px;" onclick="editLog('+l.id+')" title="修正当日总时长/备注">编辑</button>'+
+       '<button class="del-btn" onclick="delLog('+l.id+')" title="删除" aria-label="删除">×</button></td></tr>';
   });
   h+='</tbody></table>';
   h+='<button class="btn danger" style="margin-top:10px;padding:6px 12px;font-size:12px;" onclick="clearLog()">清空记录</button>';

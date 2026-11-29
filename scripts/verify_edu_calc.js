@@ -2273,6 +2273,37 @@ const CASES = [
   ref: "标题/H1/结构化数据统一为“知识管理成熟度自评”，描述说明六维评分与知识缺口；修复前仍用宽泛“知识（审计/缺口/评估）工具”。"
 },
 
+{
+  slug: "edu/grade-weight-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/grade-weight-calculator.html','utf8');var ok=h.indexOf('items[i][k]')>=0&&h.indexOf('已清除该旧分数')>=0&&h.indexOf('得分须在 0–100</p>')<0;document.getElementById('__tbProbe').textContent='GWINVALID '+(ok?'OK':'BAD');"],
+  expect: ["GWINVALID OK"],
+  ref: "非法分数进入时清空该项旧值并清空已知总分，后续改其他字段不会用旧分数重算；修复前仅提示、items[i].score 仍保留旧值。"
+},
+{
+  slug: "edu/country-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/country-quiz.html','utf8');var ok=h.indexOf('record!==false')>=0&&h.indexOf('__tbqExtrasInit(false)')>=0&&h.indexOf('hist=hist.filter')>=0;document.getElementById('__tbProbe').textContent='CQHIST '+(ok?'OK':'BAD');"],
+  expect: ["CQHIST OK"],
+  ref: "初始化只读历史、完成才追加；刷新即可查看旧成绩，不再追加 0 分记录。"
+},
+{
+  slug: "edu/english-vocabulary",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/english-vocabulary.html','utf8');var ok=h.indexOf('本地历史保存失败')>=0&&h.indexOf('加入失败：本地存储不可用')>=0;document.getElementById('__tbProbe').textContent='VOCABSAVE '+(ok?'OK':'BAD');"],
+  expect: ["VOCABSAVE OK"],
+  ref: "历史写入有 try/catch，失败仍显示结果并提示未保存；生词本加入失败有明确提示。"
+},
+{
+  slug: "edu/color-quiz",
+  clicks: ["var c=colors.filter(function(x){return x.n==='橙';})[0];document.getElementById('__tbProbe').textContent='COLORORANGE '+((c&&c.c==='#f97316')?'OK':'BAD');"],
+  expect: ["COLORORANGE OK"],
+  ref: "橙色样本改为典型 #f97316，与棕色 #795548 明确区分；修复前 #92400E 偏深棕。"
+},
+{
+  slug: "edu/countdown-5",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/countdown-5.html','utf8');var ok=h.indexOf('function editLog(id)')>=0&&h.indexOf('修正当日总时长')>=0&&h.indexOf('原始单次明细不再保留')>=0;document.getElementById('__tbProbe').textContent='CDEDIT '+(ok?'OK':'BAD');"],
+  expect: ["CDEDIT OK"],
+  ref: "同日合并记录提供编辑入口，可修正当日总时长与备注，并明确原始单次明细不保留；修复前只能删除整日。"
+},
+
 ];
 
 async function main() {
