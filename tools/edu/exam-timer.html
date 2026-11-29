@@ -439,16 +439,31 @@ function fireAlerts() {
   const el = document.getElementById('alert-before');
   const before = Math.max(0, Math.floor(+(el ? el.value : 0) || 0)) * 60;
   if (before > 0 && before < countDown.total) marks.push(countDown.total - before);
+  const due = [];
   marks.forEach(function (m) {
     const key = String(m);
     if (used >= m && !countDown.alerted[key]) {
       countDown.alerted[key] = true;
-      const msg = '⏰ 已用 ' + Math.floor(m / 60) + ' 分钟，剩余 ' + Math.floor((countDown.total - m) / 60) + ' 分钟';
-      ToolBox.showToast(msg, 'warning');
-      addHistory('提醒: ' + msg);
-      playBeep();
+      due.push(m);
     }
   });
+  if (countDown.remaining === 0) {
+    if (!countDown.alerted.__end) {
+      countDown.alerted.__end = true;
+      ToolBox.showToast('⏰ 考试时间到，已停止计时', 'warning');
+      addHistory('时间到');
+      playBeep();
+    }
+    return;
+  }
+  if (!due.length) return;
+  // 后台节流/休眠可能一次跨过多个节点：合并为一条提醒，只响一次，并给出当前真实剩余时间
+  const latest = Math.max.apply(null, due);
+  const msg = (due.length > 1 ? '⏰ 已跨过 ' + due.length + ' 个提醒节点（最新 ' + Math.round(latest / countDown.total * 100) + '%）'
+                              : '⏰ 已用 ' + Math.floor(latest / 60) + ' 分钟，剩余 ' + Math.floor((countDown.total - latest) / 60) + ' 分钟');
+  ToolBox.showToast(msg + '；当前剩余 ' + Math.floor(countDown.remaining / 60) + ' 分钟', 'warning');
+  addHistory('提醒(合并): ' + msg + '；当前剩余 ' + Math.floor(countDown.remaining / 60) + ' 分钟');
+  playBeep();
 }
 
 function tickCountdown() {

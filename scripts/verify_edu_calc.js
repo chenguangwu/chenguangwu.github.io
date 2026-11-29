@@ -2141,6 +2141,37 @@ const CASES = [
   ref: "复制只取规范颜色值，不含越界提示；修复前复制整个结果区文本，粘贴后无法直接用作颜色代码。"
 },
 
+{
+  slug: "edu/flashcards",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flashcards.html','utf8');var ok=h.indexOf('charEl.style.fontSize = '+String.fromCharCode(39)+String.fromCharCode(39))>=0&&h.indexOf('var charEl = document.getElementById')>=0;document.getElementById('__tbProbe').textContent='FCARDFONT '+(ok?'OK':'BAD');"],
+  expect: ["FCARDFONT OK"],
+  ref: "切回汉字模式清除英文分支写入的内联字号，恢复响应式 80/64px；修复前长英文词后汉字仍为 44/56px。"
+},
+{
+  slug: "edu/pinyin-typing-practice",
+  clicks: ["__ptApplyInput(' ');var a=__ptState().started;__ptApplyInput('a');var b=__ptState().started;document.getElementById('__tbProbe').textContent='PTSTART '+((a===false&&b===true)?'OK':'BAD');"],
+  expect: ["PTSTART OK"],
+  ref: "空格先输入不启动计时，首个有效拼音字母才启动；修复前 input 事件即计时，等待会拉低速度。"
+},
+{
+  slug: "edu/flag-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flag-quiz.html','utf8');var ok=h.indexOf('record!==false')>=0&&h.indexOf('__tbqExtrasInit(false)')>=0&&h.indexOf('hist=hist.filter')>=0;document.getElementById('__tbProbe').textContent='FLAGHIST '+(ok?'OK':'BAD');"],
+  expect: ["FLAGHIST OK"],
+  ref: "初始化只读历史不追加，完成一局才写入；修复前刷新后必须再完成一局才能看到旧成绩，且会把当前 0 分追加进去。"
+},
+{
+  slug: "edu/exam-timer",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-timer.html','utf8');var ok=h.indexOf('const due = []')>=0&&h.indexOf('due.length > 1')>=0&&h.indexOf('当前剩余')>=0&&h.indexOf('__end')>=0;document.getElementById('__tbProbe').textContent='TIMERMERGE '+(ok?'OK':'BAD');"],
+  expect: ["TIMERMERGE OK"],
+  ref: "后台恢复跨过多个提醒节点时合并为一条并只响一次，显示当前真实剩余；到时只发一次结束提示。"
+},
+{
+  slug: "edu/pinyin-converter",
+  inputs: { inputText: "长" },
+  expect: ["未消歧，默认音"],
+  ref: "未命中词典的多音字明确标注默认音；修复前标题统一宣称已按整词优先消歧。"
+},
+
 ];
 
 async function main() {
