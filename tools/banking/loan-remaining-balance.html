@@ -287,8 +287,8 @@ __loan_remaining_balanceOk=false;
 function __loan_remaining_balanceClearDyn(){var tb=document.getElementById('loan_remaining_balanceTable'); if(tb) tb.innerHTML=''; var ch=document.getElementById('lrbChart'); if(ch) ch.innerHTML='';}
               var __ig=__tbInputGuard(['p', 'r', 'y', 'k'],["贷款本金 P", "年利率 r (%)", "年限 y", "已还期数 k"]);if(__ig){__loan_remaining_balanceClearDyn();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const __rawR=String(document.getElementById('r').value).trim(), __rawY=String(document.getElementById('y').value).trim(); const __rPct=__rawR===''?NaN:parseFloat(__rawR); const __yrs=__rawY===''?NaN:parseFloat(__rawY); const __Nchk=__yrs*12;
-            if(!(__rPct>=0)||!(__yrs>0)||Math.abs(__Nchk-Math.round(__Nchk))>1e-9){__loan_remaining_balanceClearDyn();ToolBox.setResult('result','<p style="color:var(--danger)">利率不得为负，年限必须为正且换算后为整数个月。</p>');return;}
-            const P = num('p'), r = __rPct / 100 / 12, N = Math.round(__Nchk), kRaw = num('k');
+            if(!isFinite(__rPct)||!(__yrs>0)||Math.abs(__Nchk-Math.round(__Nchk))>1e-9){__loan_remaining_balanceClearDyn();ToolBox.setResult('result','<p style="color:var(--danger)">年限必须为正且换算后为整数个月；负利率按 0 利率处理。</p>');return;}
+            const P = num('p'), r = Math.max(0,__rPct) / 100 / 12, N = Math.round(__Nchk), kRaw = num('k');
             // FE 修复：期数边界校验——k 必须是 0~N 的整数，否则会算出负余额（如 1200/12%/1年/已还13期 ⇒ -106.62）
             if(!(P > 0) || !(N > 0)){__loan_remaining_balanceClearDyn();
                 ToolBox.setResult('result','<p style="color:var(--danger);">请输入有效的贷款本金与年限（本金 > 0、年限 > 0）。</p>');
@@ -366,7 +366,7 @@ function __loan_remaining_balanceExtras(){
     if(!__loan_remaining_balanceOk) return;
     function __loan_remaining_balanceRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var P = num('p'), r = num('r') / 100 / 12, N = Math.round(num('y') * 12), k = num('k');
+    var P = num('p'), r = Math.max(0,num('r')) / 100 / 12, N = Math.round(num('y') * 12), k = num('k');
     if (!isFinite(__loan_remaining_balanceNum('p')) || !isFinite(__loan_remaining_balanceNum('r')) || !isFinite(__loan_remaining_balanceNum('y')) || !isFinite(__loan_remaining_balanceNum('k')) || !(P > 0) || !(N > 0) || r < 0 || k < 0 || k > N || k !== Math.round(k)) {
         var tb0 = document.getElementById('loan_remaining_balanceTable'); if (tb0) tb0.innerHTML = '';
         return;
@@ -413,7 +413,7 @@ else document.addEventListener('DOMContentLoaded', __loan_remaining_balanceBoot)
 </script>
 <script>
 function __lrbSweep(){
-  var P=num('p'), r=num('r')/100/12, N=num('y')*12;
+  var P=num('p'), r=Math.max(0,num('r'))/100/12, N=num('y')*12;
   if(!isFinite(P)||!isFinite(r)||!isFinite(N)||P<=0||N<=0)return null;
   var emi = __lrbEmi(P,r,N);
   var labels=[],dBal=[],dPrin=[],rows=[];

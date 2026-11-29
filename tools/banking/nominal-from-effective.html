@@ -282,9 +282,14 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+var __nfeOk=false;
+function __nfeClearDyn(){var tb=document.getElementById('nominal_from_effectiveTable');if(tb)tb.innerHTML='';var ch=document.getElementById('nfeChart');if(ch)ch.innerHTML='';}
 function calcTool(){
-              var __ig=__tbInputGuard(['EAR', 'n'],["实际年利率 EAR", "年复利次数 n (次/年)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+__nfeOk=false;
+              var __ig=__tbInputGuard(['EAR', 'n'],["实际年利率 EAR", "年复利次数 n (次/年)"]);if(__ig){__nfeClearDyn();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const EAR=num('EAR'),n=num('n');
+            if(!isFinite(EAR)||!(EAR>-1)||!isFinite(n)||!(n>0)){__nfeClearDyn();ToolBox.setResult('result','<p style="color:var(--danger)">实际年利率须大于 −100%，年复利次数须大于 0。</p>');return;}
+            __nfeOk=true;
             const r=n*(Math.pow(1+EAR,1/n)-1);
             const __g2=dataGrid([
                 [(r*100).toFixed(3),'名义年利率 r (%)'],
@@ -346,7 +351,7 @@ function __nominal_from_effectiveExtras(){
     if (typeof TBKit === 'undefined') return;
     var EAR=num('EAR'),n=num('n');
     var r=n*(Math.pow(1+EAR,1/n)-1);
-    if (!isFinite(__nominal_from_effectiveNum('EAR')) || !isFinite(__nominal_from_effectiveNum('n'))) return;
+    if (!isFinite(__nominal_from_effectiveNum('EAR')) || !isFinite(__nominal_from_effectiveNum('n'))) {var tb=document.getElementById('nominal_from_effectiveTable');if(tb)tb.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#nominal_from_effectiveTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -364,6 +369,7 @@ function __nominal_from_effectiveExtras(){
 }
 function __nominal_from_effectiveExport(){
     if (typeof TBKit === 'undefined') return;
+    if (!isFinite(__nominal_from_effectiveNum('EAR')) || !isFinite(__nominal_from_effectiveNum('n'))) return;
     try { TBKit.util.exportTable('#nominal_from_effectiveTable','nominal-from-effective.csv'); } catch(e){}
 }
 function __nominal_from_effectivePresets(){
@@ -397,6 +403,7 @@ function __nfeSweep(){
 }
 function __nfeChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
+  if(!__nfeOk){var ch=document.getElementById('nfeChart');if(ch)ch.innerHTML='<p style="color:var(--text-muted)">请先填写有效的 EAR 与复利次数。</p>';return;}
   var s=__nfeSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#nfeChart',{title:en?'Nominal Rate vs Frequency (logarithmic decay to ln(1+EAR))':'名义利率随复利次数对数收敛至连续复利下界（r=n·[(1+EAR)^(1/n)-1]）',labels:s.labels,series:[{name:en?'Nominal r (×10⁻⁴)':'名义利率 (×10⁻⁴)',data:s.dR},{name:en?'Continuous ln(1+EAR) (×10⁻⁴)':'连续复利下界 (×10⁻⁴)',data:s.dCont}]});

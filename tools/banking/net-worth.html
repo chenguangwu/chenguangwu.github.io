@@ -211,16 +211,19 @@
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __nwRatio(n,d){return d>0?n/d:NaN;}
+function __nwClearDyn(){var tb=document.getElementById('net_worthTable');if(tb)tb.innerHTML='';var ch=document.getElementById('nwChart');if(ch)ch.innerHTML='';}
 /* TOOLBOX-REQ-GUARD */function __tbReq(ids,names){for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var v=el?el.value:'';if(v===''||v==null||!isFinite(parseFloat(v))){ToolBox.setResult('result','<p class="tip-error">请填写「'+names[i]+'」后再计算。</p>');return false;}}return true;}
 function calcTool(){
-   if(!__tbReq(['assets','liab'],['总资产','总负债']))return;
+   if(!__tbReq(['assets','liab'],['总资产','总负债'])){__nwClearDyn();return;}
             const assets=num('assets'),liab=num('liab');
             const NW=assets-liab;
+            const dr=__nwRatio(liab,assets),cov=__nwRatio(assets,liab),nr=__nwRatio(NW,assets);
             const __g1=dataGrid([
                 [NW.toFixed(0),'净资产 NW (元)'],
-                [(liab/Math.max(assets,1)*100).toFixed(2), '负债率 (%)'],
-                [(assets/Math.max(liab,1)).toFixed(3), '资产覆盖倍数'],
-                [(NW/Math.max(assets,1)*100).toFixed(2), '净资产占资产 (%)']
+                [isFinite(dr)?(dr*100).toFixed(2):'—', '负债率 (%)'],
+                [isFinite(cov)?cov.toFixed(3):'—', '资产覆盖倍数'],
+                [isFinite(nr)?(nr*100).toFixed(2):'—', '净资产占资产 (%)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('assets').value = '500000';
@@ -276,15 +279,15 @@ function __net_worthExtras(){
     if (typeof TBKit === 'undefined') return;
     var assets=num('assets'),liab=num('liab');
     var NW=assets-liab;
-    if (!isFinite(__net_worthNum('assets')) || !isFinite(__net_worthNum('liab'))) return;
+    if (!isFinite(__net_worthNum('assets')) || !isFinite(__net_worthNum('liab'))) {var tb=document.getElementById('net_worthTable');if(tb)tb.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#net_worthTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['净资产 NW (元)', NW.toFixed(0)],
-            ['负债率 (%)', (liab/Math.max(assets,1)*100).toFixed(2)],
-            ['资产覆盖倍数', (assets/Math.max(liab,1)).toFixed(3)],
-            ['净资产占资产 (%)', (NW/Math.max(assets,1)*100).toFixed(2)],
+            ['负债率 (%)', isFinite(__nwRatio(liab,assets))?(__nwRatio(liab,assets)*100).toFixed(2):'—'],
+            ['资产覆盖倍数', isFinite(__nwRatio(assets,liab))?__nwRatio(assets,liab).toFixed(3):'—'],
+            ['净资产占资产 (%)', isFinite(__nwRatio(NW,assets))?(__nwRatio(NW,assets)*100).toFixed(2):'—'],
         ]
     });
     TBKit.history.record({assets:__net_worthRaw('assets'), liab:__net_worthRaw('liab'), NW:NW});
@@ -294,6 +297,7 @@ function __net_worthExtras(){
 }
 function __net_worthExport(){
     if (typeof TBKit === 'undefined') return;
+    if (!isFinite(__net_worthNum('assets')) || !isFinite(__net_worthNum('liab'))) {var tb=document.getElementById('net_worthTable');if(tb)tb.innerHTML='';return;}
     try { TBKit.util.exportTable('#net_worthTable','net-worth.csv'); } catch(e){}
 }
 function __net_worthPresets(){
@@ -320,14 +324,14 @@ function __nwSweep(){
     var assets=a0*mults[k], NW=assets-liab;
     labels.push((Math.round(assets*100)/100).toFixed(2));
     dNw.push(Math.round(NW*100)/100);
-    dCov.push(Math.round(assets/Math.max(liab,1)*1000)/1000);
-    rows.push([(Math.round(assets*100)/100).toFixed(2),(Math.round(NW*100)/100).toFixed(2),(Math.round(assets/Math.max(liab,1)*1000)/1000).toFixed(3)]);
+    dCov.push(liab>0?Math.round(assets/liab*1000)/1000:0);
+    rows.push([(Math.round(assets*100)/100).toFixed(2),(Math.round(NW*100)/100).toFixed(2),liab>0?(Math.round(assets/liab*1000)/1000).toFixed(3):'—']);
   }
   return {labels:labels,dNw:dNw,dCov:dCov,rows:rows};
 }
 function __nwChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__nwSweep(); if(!s)return;
+  var s=__nwSweep(); if(!s){var ch=document.getElementById('nwChart');if(ch)ch.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#nwChart',{title:en?'Net Worth vs Assets (linear NW=assets−liabilities)':'净资产随资产线性增长（NW=资产−负债）',labels:s.labels,series:[{name:en?'Net worth (元)':'净资产 (元)',data:s.dNw},{name:en?'Coverage ×':'资产覆盖倍数',data:s.dCov}]});
 }

@@ -214,9 +214,14 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 /* TOOLBOX-REQ-GUARD */function __tbReq(ids,names){for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var v=el?el.value:'';if(v===''||v==null||!isFinite(parseFloat(v))){ToolBox.setResult('result','<p class="tip-error">请填写「'+names[i]+'」后再计算。</p>');return false;}}return true;}
+var __earOk=false;
+function __earClearDyn(){var tb=document.getElementById('effective_annual_rateTable');if(tb)tb.innerHTML='';var ch=document.getElementById('earChart');if(ch)ch.innerHTML='';}
 function calcTool(){
-   if(!__tbReq(['r','n'],['名义年利率 r','每年复利次数 n']))return;
+__earOk=false;
+   if(!__tbReq(['r','n'],['名义年利率 r','每年复利次数 n'])){__earClearDyn();return;}
             const r = num('r') / 100, n = num('n');
+            if(!isFinite(r)||r<0||!Number.isInteger(n)||n<=0){__earClearDyn();ToolBox.setResult('result','<p style="color:var(--danger)">名义年利率须为非负数值，每年复利次数须为正整数。</p>');return;}
+            __earOk=true;
             const ear = Math.pow(1 + r / n, n) - 1;
             const __g1=dataGrid([
                 [(ear * 100).toFixed(3), '有效年利率 EAR (%)'],
@@ -330,6 +335,7 @@ function __earSweep(){
 }
 function __earChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
+  if(!__earOk){var ch=document.getElementById('earChart');if(ch)ch.innerHTML='<p style="color:var(--text-muted)">请先填写有效的名义利率与正整数复利次数。</p>';return;}
   var s=__earSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#earChart',{title:en?'EAR vs Compounding Frequency (converging to e^r-1)':'有效年利率随复利次数收敛至连续复利上界（EAR=(1+r/n)ⁿ-1）',labels:s.labels,series:[{name:en?'EAR (×10⁻⁴)':'有效年利率 (×10⁻⁴)',data:s.dEar},{name:en?'Continuous cap (×10⁻⁴)':'连续复利上界 (×10⁻⁴)',data:s.dCont}]});
