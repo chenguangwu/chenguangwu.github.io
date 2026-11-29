@@ -473,25 +473,37 @@ function calcTarget(){
   const regular=read('tRegular'), regularW=read('tRegularWeight');
   const midterm=read('tMidterm'), midtermW=read('tMidtermWeight');
   const target=read('tTarget'), finalW=read('tFinalWeight');
-  const valid=Number.isFinite(regular)&&regular>=0&&regular<=100
-    &&Number.isFinite(midterm)&&midterm>=0&&midterm<=100
-    &&Number.isFinite(target)&&target>0&&target<=100
-    &&Number.isFinite(regularW)&&regularW>0
-    &&Number.isFinite(midtermW)&&midtermW>0
-    &&Number.isFinite(finalW)&&finalW>0;
+  const weightsOk=[regularW,midtermW,finalW].every(w=>Number.isFinite(w)&&w>=0);
+  const sumW=regularW+midtermW+finalW;
+  const scoresOk=(!Number.isFinite(regular)||regular<0||regular>100)&&regularW>0?false
+    :(!Number.isFinite(midterm)||midterm<0||midterm>100)&&midtermW>0?false:true;
+  const valid=weightsOk&&sumW>0&&Number.isFinite(target)&&target>=0&&target<=100&&scoresOk;
   if(!valid){
     document.getElementById('currentGot').textContent='—';
     document.getElementById('targetNeed').textContent='—';
     document.getElementById('targetFinal').textContent=en?'Enter valid target and weights':'请填写有效目标与占比';
     document.getElementById('difficulty').textContent='—';
-    document.getElementById('targetDesc').textContent=en?'Target 0-100, each weight > 0':'目标须在 0–100 且三项占比均须大于 0';
+    document.getElementById('targetDesc').textContent=en?'Target 0-100; weights ≥ 0 and total > 0; scores required only for non-zero weights':'目标 0–100；占比须 ≥0 且总和 >0；零权重项成绩可留空';
     return;
   }
 
-  const totalWeight = regularW + midtermW + finalW;
+  const totalWeight = sumW;
+  const rScore=regularW>0?regular:0;
+  const mScore=midtermW>0?midterm:0;
   // 按实际权重总和归一：权重之和不为 100 时仍得到 100 分制加权成绩
-  const gotScore = (regular * regularW + midterm * midtermW) / totalWeight;
+  const gotScore = (rScore * regularW + mScore * midtermW) / totalWeight;
   const needScore = target - gotScore;
+
+  if(finalW===0){
+    const met=gotScore>=target;
+    document.getElementById('currentGot').textContent=gotScore.toFixed(1);
+    document.getElementById('targetNeed').textContent=needScore.toFixed(1);
+    document.getElementById('targetFinal').textContent=en?'No final exam weight':'期末占比为 0，无需期末分';
+    document.getElementById('difficulty').textContent=met?(en?'Achieved':'已达标 ✅'):(en?'Not reached':'未达标 ❌');
+    document.getElementById('targetDesc').textContent=en?'Final weight is 0, so no final score can change the result; the current weighted score is final.':'期末权重为 0，无法通过期末成绩调整；当前加权成绩即最终成绩。';
+    return;
+  }
+
   const finalNeed = needScore / (finalW / totalWeight);
   
   const __g8=gotScore.toFixed(1);document.getElementById('currentGot').textContent=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));

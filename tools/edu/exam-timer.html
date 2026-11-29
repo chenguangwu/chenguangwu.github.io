@@ -483,7 +483,12 @@ function tickCountdown() {
 
 function start() {
   if (countDown.running) return;
-  if (countDown.remaining === 0) reset();
+  if (countDown.remaining === 0 && !reset()) return;
+  if (!(countDown.total > 0)) {
+    ToolBox.showToast('⚠ 请先设置大于 0 的倒计时时长','danger');
+    updateDisplay();
+    return;
+  }
   countDown.running = true;
   countDown.started = true;
   if (!countDown.alerted) countDown.alerted = {};
@@ -504,16 +509,31 @@ function pause() {
   updateDisplay();
 }
 
+function __readTimeField(id,min,max){
+  const raw=String(document.getElementById(id).value||'').trim();
+  if(raw==='') return 0;
+  const n=Number(raw);
+  if(!Number.isInteger(n)||n<min||n>max) return null;
+  return n;
+}
 function reset() {
   pause();
-  countDown.h = +document.getElementById('set-hours').value || 0;
-  countDown.m = +document.getElementById('set-minutes').value || 0;
-  countDown.s = +document.getElementById('set-seconds').value || 0;
+  const h=__readTimeField('set-hours',0,23);
+  const m=__readTimeField('set-minutes',0,59);
+  const s=__readTimeField('set-seconds',0,59);
+  if(h===null||m===null||s===null){
+    countDown.total=0;countDown.remaining=0;countDown.started=false;countDown.alerted={};
+    updateDisplay();
+    ToolBox.showToast('⚠ 时长须为范围内的整数（时 0–23、分/秒 0–59）','danger');
+    return false;
+  }
+  countDown.h=h;countDown.m=m;countDown.s=s;
   countDown.total = countDown.h * 3600 + countDown.m * 60 + countDown.s;
   countDown.remaining = countDown.total;
   countDown.started = false;
   countDown.alerted = {};
   updateDisplay();
+  return countDown.total > 0;
 }
 
 document.addEventListener('visibilitychange', function () {

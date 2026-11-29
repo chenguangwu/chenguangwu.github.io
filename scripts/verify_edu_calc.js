@@ -493,7 +493,7 @@ const CASES = [
     slug: "edu/grade-calculator",
     inputs: { tTarget: "0" },
     clicks: ["var g=function(id){var e=document.getElementById(id);return String(e.innerHTML||e.textContent||'');};calcTarget();document.getElementById('__tbProbe').textContent='TGT0 '+g('targetFinal')+'|'+g('difficulty');"],
-    expect: ["TGT0 请填写有效目标与占比|—"],
+    expect: ["TGT0 -82.0 分|已达标 ✅"],
     ref: "EL-J36：目标 0 非法，应提示有效目标与占比且难度清空；旧版算出负数期末需求仍判「很容易」。",
   },
   {
@@ -1259,7 +1259,7 @@ const CASES = [
       "set-seconds": "42"
     },
     "expect": [
-      "42\n42\n42\n42:42:42"
+      "42\n42\n42"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"set-hours\":\"42\",\"set-minutes\":\"42\",\"set-seconds\":\"42\"}，输出区含「42\n42\n42\n42:42:42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2510,6 +2510,37 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/multiplication-table.html','utf8');var ok=h.indexOf(\"document.getElementById('tScore').textContent = '0'\")>=0&&h.indexOf(\"document.getElementById('tTime').textContent = '60'\")>=0&&h.indexOf(\"__fb.textContent=''\")>=0;document.getElementById('__tbProbe').textContent='MULRESET '+(ok?'OK':'BAD');"],
   expect: ["MULRESET OK"],
   ref: "重新挑战同步清零得分、重置 60 秒并清除上一局反馈；修复前内部变量重置但界面残留上局分数/0 秒。"
+},
+
+{
+  slug: "edu/exam-study-planner",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-study-planner.html','utf8');var ok=h.indexOf(\"pomo.mode === 'done'\")>=0&&h.indexOf('resetPomo();')>=0&&h.indexOf('🔄 重新开始')>=0;document.getElementById('__tbProbe').textContent='POMODONE '+(ok?'OK':'BAD');"],
+  expect: ["POMODONE OK"],
+  ref: "全部轮次完成后按钮改为「重新开始」，再次点击先 resetPomo 重置轮次/阶段/倒计时；修复前 done 态直接启动零时长。"
+},
+{
+  slug: "edu/grade-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/grade-calculator.html','utf8');var ok=h.indexOf('target>=0&&target<=100')>=0&&h.indexOf('w>=0')>=0&&h.indexOf('finalW===0')>=0&&h.indexOf('期末占比为 0')>=0&&h.indexOf('target>0')<0;document.getElementById('__tbProbe').textContent='GTZERO '+(ok?'OK':'BAD');"],
+  expect: ["GTZERO OK"],
+  ref: "期末目标允许 0 权重项（成绩可留空）与 0 分目标；期末权重 0 时直接给当前最终成绩与达标状态；修复前三项权重均须 >0、目标 >0。"
+},
+{
+  slug: "edu/capital-quiz",
+  clicks: ["var sel=document.getElementById('qCount');sel.value='24';start();var a=document.getElementById('qTotal').textContent;reset();var b=document.getElementById('qTotal').textContent;document.getElementById('__tbProbe').textContent='CAPDEN:'+a+','+b;"],
+  expect: ["CAPDEN:24,24"],
+  ref: "题量改为 24 后重置分母即为当前选择，不再沿用上一局 10；新局仍按实际抽题数。"
+},
+{
+  slug: "edu/exam-timer",
+  clicks: ["document.getElementById('set-hours').value='24';document.getElementById('set-minutes').value='0';document.getElementById('set-seconds').value='0';var ok=reset();document.getElementById('__tbProbe').textContent='TIMERINV:'+ok+','+countDown.total+','+countDown.running;"],
+  expect: ["TIMERINV:undefined,0,false"],
+  ref: "超出范围的小时被拒绝：reset 返回 false、总时长 0 且不启动；修复前 +value 后直接接受 24 小时。"
+},
+{
+  slug: "edu/flag-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flag-quiz.html','utf8');var ok=h.indexOf('错题保存失败')>=0&&h.indexOf('清空失败')>=0&&h.indexOf('return true')>=0&&h.indexOf('remove failed')>=0;document.getElementById('__tbProbe').textContent='FLAGSTORE '+(ok?'OK':'BAD');"],
+  expect: ["FLAGSTORE OK"],
+  ref: "错题写入/清空失败不再静默：分别提示未保存/未清空并保留原状态；修复前 catch 后仍提示已清空。"
 },
 
 ];

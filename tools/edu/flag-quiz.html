@@ -281,7 +281,10 @@ function getWrongEntries(){
     return w.map(function(x){return typeof x==='string'?{n:x,c:0}:(x&&x.n?{n:String(x.n),c:Math.max(0,parseInt(x.c,10)||0)}:null);}).filter(function(x){return x&&x.n;});
   }catch(e){return [];}
 }
-function saveWrongEntries(list){try{localStorage.setItem(WRONG_KEY,JSON.stringify(list));}catch(e){}refreshWrongCount();}
+function saveWrongEntries(list){
+  try{localStorage.setItem(WRONG_KEY,JSON.stringify(list));refreshWrongCount();return true;}
+  catch(e){ToolBox.showToast('⚠ 错题保存失败：本地存储不可用，本次改动未保存','danger');return false;}
+}
 function getWrongBank(){return getWrongEntries().map(function(x){return x.n;});}
 function refreshWrongCount(){
   const wc=document.getElementById('wrongCount');
@@ -311,7 +314,14 @@ function removeCurrentWrong(){
   document.getElementById('removeWrongBtn').style.display='none';
 }
 function clearWrong(){
-  try{localStorage.removeItem(WRONG_KEY);}catch(e){}
+  try{
+    localStorage.removeItem(WRONG_KEY);
+    if(localStorage.getItem(WRONG_KEY)!==null) throw new Error('remove failed');
+  }catch(e){
+    ToolBox.showToast('⚠ 清空失败：本地存储异常，错题本未清空','danger');
+    refreshWrongCount();
+    return;
+  }
   refreshWrongCount();
   say('已清空错题本','Review bank cleared.');
   var rb=document.getElementById('removeWrongBtn');if(rb)rb.style.display='none';
