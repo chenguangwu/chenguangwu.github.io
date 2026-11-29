@@ -999,10 +999,10 @@ const CASES = [
       "n5": "42",
       "n6": "42",
       "n7": "42",
-      "type": "42"
+      "type": "2"
     },
     "expect": [
-      "方差： 0.0000 标准差： 0.0000 变异系数 CV： 0.00 %"
+      "总体方差： 0.0000 总体标准差： 0.0000 变异系数 CV： 0.00 %"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n1\":\"42\",\"n2\":\"42\",\"n3\":\"42\",\"n4\":\"42\",\"n5\":\"42\",\"n6\":\"42\",\"n7\":\"42\",\"type\":\"42\"}，输出区含「42\n42\n42\n42\n42\n42\n42\n42\n方差： 0.0000 标准差： …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1923,7 +1923,7 @@ const CASES = [
   {
     slug: "statistics/statistics-13",
     inputs: {},
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics-13.html','utf8');var ok=h.indexOf('cvDefined=mean7!==0')>=0&&h.indexOf('均值为 0 时 CV')>=0&&h.indexOf('cv:cvDefined?Number(CV.toFixed(2)):null')>=0;document.getElementById('__tbProbe').textContent='STB24:'+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics-13.html','utf8');var ok=h.indexOf('cvDefined=mean!==0')>=0&&h.indexOf('均值为 0 时 CV')>=0&&h.indexOf('cv:cvDefined?Number(CV.toFixed(2)):null')>=0&&h.indexOf('__sdReadRows')>=0&&h.indexOf('至少需要 2 个有效数值')>=0;document.getElementById('__tbProbe').textContent='STB24:'+(ok?'OK':'BAD');"],
     expect: ["STB24:OK"],
     ref: "ST-T24：均值为 0 时方差/标准差照常显示，CV 主结果、明细与历史明确无定义，历史不再写入 Infinity。",
   },
@@ -2798,6 +2798,27 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/stddev-list.html','utf8');var ok=h.indexOf('undefined (mean = 0)')>=0&&h.indexOf('无定义（均值为 0）')>=0&&h.indexOf('cv:mean!==0?Number')>=0&&h.indexOf('stddev-list-summary.csv')>=0;document.getElementById('__tbProbe').textContent='SDL:'+(ok?'OK':'BAD');"],
     expect: ["SDL:OK"],
     ref: "ST-SD24-2：明细表、历史与摘要导出统一把零均值 CV 标为无定义，历史不写 Infinity/NaN。"
+  },
+
+  {
+    slug: "statistics/statistics-13",
+    inputs: { n1:"2",n2:"4",n3:"4",n4:"4",type:"1" },
+    clicks: ["document.getElementById('n5').value='';document.getElementById('n6').value='';document.getElementById('n7').value='';var r=__sdReadRows();document.getElementById('__tbProbe').textContent='SDR '+((!r.error&&r.vals.length===4&&r.vals[3]===4)?'OK':'BAD '+JSON.stringify(r));"],
+    expect: ["SDR OK"],
+    ref: "ST-SD24-3：清空数据5–7 后 __sdReadRows 仅返回 4 个有效值，空白项被忽略而非当 0 参与计算。"
+  },
+  {
+    slug: "statistics/statistics-13",
+    inputs: {},
+    clicks: ["document.getElementById('sdPaste').value='2;4 4、4';__sdApplyPaste();var r=__sdReadRows();document.getElementById('__tbProbe').textContent='SDPS '+((!r.error&&r.vals.length===4&&r.vals[0]===2&&r.vals[3]===4)?'OK':'BAD '+JSON.stringify(r));"],
+    expect: ["SDPS OK"],
+    ref: "ST-SD24-4：批量粘贴支持分号/空格/顿号，四种分隔符混排解析为 4 项。"
+  },
+  {
+    slug: "statistics/statistics-13",
+    inputs: { n1:"5",n2:"",n3:"",n4:"",n5:"",n6:"",n7:"",type:"1" },
+    expect: ["至少需要 2 个有效数值"],
+    ref: "ST-SD24-5：仅 1 个有效项时提示样本量不足，不再把空白当 0 参与 7 项计算。"
   },
 
 ];
