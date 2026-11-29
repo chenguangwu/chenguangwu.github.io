@@ -43,6 +43,9 @@
 .semester-tab{padding:6px 12px;border-radius:6px;font-size:13px;cursor:pointer;background:var(--card-bg);border:1px solid var(--border);transition:all 0.15s;}
 .semester-tab.active{background:var(--primary);color:#fff;border-color:var(--primary);}
 .semester-tab:hover{border-color:var(--primary);}
+.semester-tab{font-family:inherit;}
+.course-invalid{border-left:3px solid var(--danger);}
+.empty-courses{padding:16px;text-align:center;color:var(--text-muted);border:1px dashed var(--border);border-radius:8px;margin:8px 0;}
 .input-mode-switch{display:flex;gap:8px;margin-bottom:12px;}
 .mode-btn{flex:1;padding:8px;border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:13px;text-align:center;transition:all 0.15s;background:var(--card-bg);color:var(--text);}
 .mode-btn.active{border-color:var(--primary);background:var(--result-bg);color:var(--primary);font-weight:500;}
@@ -198,10 +201,6 @@
   <div class="formula-desc" data-zh="口径说明：默认「4.0 标准分制」按标准 4.0 制（A=4.0 / A−=3.7 / B+=3.3 / B=3.0 / B−=2.7 / C+=2.3 / C=2.0 / C−=1.7 / D+=1.3 / D=1.0 / F=0）。部分院校不设 D+（60–63 直接记 D=1.0），或把 C− 段（64–67）记 1.5（部分「中国 4.0」方案），均属院校自定变体，请以本校规定为准；按分数自动换算时默认取标准制。">Caliber note: the default "4.0 standard scale" uses the standard 4.0 mapping (A=4.0, A-=3.7, B+=3.3, B=3.0, B-=2.7, C+=2.3, C=2.0, C-=1.7, D+=1.3, D=1.0, F=0). Some schools omit D+ (60-63 recorded as D=1.0) or use 1.5 for the C- band (64-67, some "China 4.0" schemes); those are institution-specific variants — follow your own school's rules. Score-based conversion defaults to the standard mapping.</div>
   <p>累积 GPA = Σ(各学期 Σ(课程绩点 × 学分)) ÷ Σ总学分。多学期累计时，高学分课程对总绩点影响更大。</p>
 </div>
-<div class="card formula-box">
-  <div class="formula-title">📐 计算方式</div>
-  <p>累积 GPA = Σ(各学期 Σ(课程绩点 × 学分)) ÷ Σ总学分。多学期累计时，高学分课程对总绩点影响更大。</p>
-</div>
 <div class="tabs">
       <div class="tab active" onclick="switchTab('calc')">成绩计算</div>
       <div class="tab" onclick="switchTab('convert')">换算表</div>
@@ -210,13 +209,14 @@
 
     <div id="tab-calc" class="tab-content active">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div class="semester-tabs" id="semesterTabs"></div>
+        <div class="semester-tabs" id="semesterTabs" role="tablist" aria-label="学期"></div>
         <button type="button" class="btn" onclick="addSemester()" style="padding:4px 10px;font-size:12px;">+ 学期</button>
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <label style="margin:0;font-weight:500;">课程列表</label>
         <button type="button" class="btn" onclick="addCourse()" style="padding:4px 10px;font-size:12px;">+ 添加课程</button>
+        <button type="button" class="btn" onclick="loadSample()" style="padding:4px 10px;font-size:12px;">载入示例</button>
       </div>
       <div id="courses"></div>
 
@@ -384,14 +384,7 @@ let semesters = [];
 let currentSemester = 0;
 
 function init(){
-  semesters = [{
-    name: '第一学期',
-    courses: [
-      {name:'高等数学', credit:4, grade:'A', score:92},
-      {name:'大学英语', credit:3, grade:'B+', score:83},
-      {name:'计算机基础', credit:2, grade:'A-', score:88}
-    ]
-  }];
+  semesters = [{ name: '第一学期', courses: [] }];
   renderSemesterTabs();
   renderCourses();
   renderConvertTable();
@@ -425,9 +418,33 @@ function renderSemesterTabs(){
   const el = document.getElementById('semesterTabs');
   let html = '';
   semesters.forEach((s,i)=>{
-    html += `<div class="semester-tab ${i===currentSemester?'active':''}" onclick="selectSemester(${i})">${ToolBox.escHtml(s.name)}</div>`;
+    html += `<button type="button" role="tab" aria-selected="${i===currentSemester?'true':'false'}" tabindex="${i===currentSemester?'0':'-1'}" class="semester-tab ${i===currentSemester?'active':''}" onclick="selectSemester(${i})" onkeydown="semesterKey(event,${i})">${ToolBox.escHtml(s.name)}</button>`;
   });
   const __g2=html;el.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+}
+
+function semesterKey(ev,i){
+  if(ev.key!=='ArrowRight'&&ev.key!=='ArrowLeft'&&ev.key!=='Home'&&ev.key!=='End') return;
+  ev.preventDefault();
+  let target=i;
+  if(ev.key==='ArrowRight') target=(i+1)%semesters.length;
+  else if(ev.key==='ArrowLeft') target=(i-1+semesters.length)%semesters.length;
+  else if(ev.key==='Home') target=0;
+  else target=semesters.length-1;
+  selectSemester(target);
+  const tabs=document.querySelectorAll('.semester-tab');
+  if(tabs[target]) tabs[target].focus();
+}
+
+function loadSample(){
+  const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
+  if(semesters[currentSemester].courses.length && !confirm(en?'Replace current semester courses with sample data?':'当前学期已有课程，确定用示例数据替换？')) return;
+  semesters[currentSemester].courses=[
+    {name:'高等数学',credit:4,grade:'A',score:92},
+    {name:'大学英语',credit:3,grade:'B+',score:83},
+    {name:'计算机基础',credit:2,grade:'A-',score:88}
+  ];
+  renderCourses();
 }
 
 function selectSemester(i){
@@ -440,7 +457,7 @@ function addSemester(){
   const idx = semesters.length + 1;
   semesters.push({
     name: '第'+idx+'学期',
-    courses: [{name:'课程1', credit:2, grade:'B', score:78}]
+    courses: []
   });
   currentSemester = semesters.length - 1;
   renderSemesterTabs();
@@ -452,10 +469,14 @@ function renderCourses(){
   const sys = gradeSystems[currentSystem];
   const courses = semesters[currentSemester]?.courses || [];
   let html = '';
+  if(courses.length===0){
+    html='<div class="empty-courses">还没有课程。点击「+ 添加课程」逐门录入，或点「载入示例」查看示例；未填完整的课程不会计入 GPA。</div>';
+  }
   courses.forEach((c,i)=>{
-    html += '<div class="course-row">';
+    const invalid=!courseValid(c);
+    html += '<div class="course-row'+(invalid?' course-invalid':'')+'">';
     html += '<div class="cr-name"><label>课程名</label><input type="text" value="'+ToolBox.escHtml(c.name)+'" onchange="updateCourse('+i+',\'name\',this.value)" aria-label="课程名"></div>';
-    html += '<div><label>学分</label><input type="number" value="'+c.credit+'" min="0.5" step="0.5" onchange="updateCourse('+i+',\'credit\',parseFloat(this.value)||0)" placeholder="如 '+c.credit+'" aria-label="学分"></div>';
+    html += '<div><label>学分</label><input type="number" value="'+(c.credit==null?'':c.credit)+'" min="0.5" step="0.5" onchange="updateCourse('+i+',\'credit\',this.value)" placeholder="如 '+c.credit+'" aria-label="学分"></div>';
     if(inputMode==='grade'){
       html += '<div><label>等级</label><select onchange="updateCourse('+i+',\'grade\',this.value)" aria-label="等级">';
       for(const g in sys.grades){
@@ -463,7 +484,7 @@ function renderCourses(){
       }
       html += '</select></div>';
     } else {
-      html += '<div><label>分数</label><input type="number" value="'+c.score+'" min="0" max="100" onchange="updateCourse('+i+',\'score\',parseFloat(this.value)||0)" placeholder="如 '+c.score+'（0–100）" aria-label="分数"></div>';
+      html += '<div><label>分数</label><input type="number" value="'+(c.score==null?'':c.score)+'" min="0" max="100" onchange="updateCourse('+i+',\'score\',this.value)" placeholder="如 '+c.score+'（0–100）" aria-label="分数"></div>';
     }
     html += '<button type="button" class="btn cr-del danger" onclick="removeCourse('+i+')" '+(courses.length<=1?'disabled style="opacity:0.5;cursor:not-allowed;"':'')+' aria-label="删除">×</button>';
     html += '</div>';
@@ -475,7 +496,7 @@ function renderCourses(){
 function addCourse(){
   const sem = semesters[currentSemester];
   const idx = sem.courses.length + 1;
-  sem.courses.push({name:'课程'+idx, credit:2, grade:'B', score:78});
+  sem.courses.push({name:'', credit:null, grade:null, score:null});
   renderCourses();
 }
 
@@ -487,12 +508,36 @@ function removeCourse(i){
 }
 
 function updateCourse(i, key, val){
+  const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   const sem = semesters[currentSemester];
-  sem.courses[i][key] = val;
-  if(key==='score'){
-    sem.courses[i].grade = scoreToGrade(val);
-  } else if(key==='grade'){
-    sem.courses[i].score = gradeToScore(val);
+  if(key==='credit'){
+    const n=Number(String(val).trim());
+    if(String(val).trim()===''||!Number.isFinite(n)||n<=0||n>30){
+      ToolBox.showToast(en?'Credits must be greater than 0 and at most 30':'学分须大于 0 且不超过 30','error');
+      renderCourses(); return;
+    }
+    sem.courses[i].credit=n;
+  }else if(key==='score'){
+    const n=Number(String(val).trim());
+    if(String(val).trim()===''||!Number.isFinite(n)||n<0||n>100){
+      ToolBox.showToast(en?'Score must be between 0 and 100':'分数须在 0–100 之间（0 分有效）','error');
+      renderCourses(); return;
+    }
+    sem.courses[i].score=n;
+    sem.courses[i].grade=scoreToGrade(n);
+  }else if(key==='grade'){
+    if(!gradeSystems[currentSystem].grades[val]){
+      ToolBox.showToast(en?'Select a valid grade':'请选择当前制度下的有效等级','error');
+      renderCourses(); return;
+    }
+    sem.courses[i].grade=val;
+    sem.courses[i].score=gradeToScore(val);
+  }else if(key==='name'){
+    if(String(val).trim()===''){
+      ToolBox.showToast(en?'Course name cannot be empty':'课程名不能为空','error');
+      renderCourses(); return;
+    }
+    sem.courses[i].name=String(val).trim();
   }
   calc();
 }
@@ -513,25 +558,34 @@ function gradeToScore(grade){
   return 0;
 }
 
+function courseValid(c){
+  if(!c || String(c.name||'').trim()==='') return false;
+  const credit=Number(c.credit);
+  if(!Number.isFinite(credit)||credit<=0||credit>30) return false;
+  if(inputMode==='score'){
+    const score=Number(c.score);
+    if(c.score==null||String(c.score).trim()===''||!Number.isFinite(score)||score<0||score>100) return false;
+  }
+  return !!gradeSystems[currentSystem].grades[c.grade];
+}
 function calc(){
   const sys = gradeSystems[currentSystem];
   let totalCredits = 0, totalPoints = 0, totalCourses = 0;
   
   semesters.forEach(sem=>{
-    sem.courses.forEach(c=>{
+    sem.courses.filter(courseValid).forEach(c=>{
       const gpa = sys.grades[c.grade] != null ? sys.grades[c.grade] : 0;
-      if(c.credit > 0){
-        totalCredits += c.credit;
-        totalPoints += c.credit * gpa;
-        totalCourses++;
-      }
+      const credit=Number(c.credit);
+      totalCredits += credit;
+      totalPoints += credit * gpa;
+      totalCourses++;
     });
   });
   
-  const gpa = totalCredits > 0 ? (totalPoints / totalCredits).toFixed(2) : '0.00';
+  const gpa = totalCredits > 0 ? (totalPoints / totalCredits).toFixed(2) : '—';
   const __g4=gpa;document.getElementById('gpaResult').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  const __g5=totalCredits.toFixed(1);document.getElementById('totalCredits').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  const __g6=totalPoints.toFixed(2);document.getElementById('totalPoints').textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  const __g5=totalCredits>0?totalCredits.toFixed(1):'—';document.getElementById('totalCredits').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const __g6=totalCredits>0?totalPoints.toFixed(2):'—';document.getElementById('totalPoints').textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   const __g7=totalCourses;document.getElementById('courseCount').textContent=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -574,7 +628,7 @@ function saveSemester(){
 
 function clearCurrent(){
   if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all courses for this semester?":"确定清空当前学期所有课程？"))) return;
-  semesters[currentSemester].courses = [{name:'课程1', credit:2, grade:'B', score:78}];
+  semesters[currentSemester].courses = [];
   renderCourses();
 }
 

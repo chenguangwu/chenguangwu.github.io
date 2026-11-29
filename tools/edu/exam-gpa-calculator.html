@@ -319,12 +319,23 @@ const SCALES = {
 const STORAGE_KEY = 'gpa_calculator_data';
 
 let state = { scale: '4standard', courses: [] };
+let editingIndex = -1;
 
 function loadData() {
   return (function(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"scale":"4standard","courses":[]}')}catch(e){try{localStorage.removeItem(STORAGE_KEY)}catch(_){}return {"scale":"4standard","courses":[]}}})();
 }
+let storageWarned = false;
 function saveData() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
+  }catch(e){
+    if(!storageWarned && typeof ToolBox!=='undefined' && ToolBox.showToast){
+      storageWarned=true;
+      ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn())?'Save failed (storage disabled or full). Changes are kept on this page only.':'保存失败（浏览器存储被禁用或空间不足），本次改动仅在当前页面有效。','error');
+    }
+    return false;
+  }
 }
 
 function scoreToGP100(score) { return (score / 100) * 4; }
@@ -401,11 +412,24 @@ function renderCourses() {
     const __h3='<p style="text-align:center;color:var(--text-muted);padding:20px;">尚未添加课程</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h3;
   } else {
     const __h4=state.courses.map((c, i) => {
+      if(editingIndex===i){
+        const gradeInput=scale.isScore
+          ? `<input type="number" id="edit-grade" min="0" max="100" value="${Number(c.grade)}" aria-label="编辑分数" style="width:100px;">`
+          : `<select id="edit-grade" aria-label="编辑等级">${scale.grades.map(g=>`<option value="${g.v}" data-g="${g.g}"${c.grade===g.v?' selected':''}>${g.l}</option>`).join('')}</select>`;
+        return `<div class="course-row" style="align-items:flex-start;">
+          <input type="text" id="edit-name" value="${escHtml(c.name)}" aria-label="编辑课程名" style="width:100%;">
+          ${gradeInput}
+          <input type="number" id="edit-credit" min="0.5" step="0.5" value="${Number.isFinite(c.credit)?c.credit:''}" aria-label="编辑学分" style="width:70px;">
+          <button type="button" class="btn primary" onclick="saveEdit()">保存</button>
+          <button type="button" class="btn" onclick="cancelEdit()">取消</button>
+        </div>`;
+      }
       const info=c.pending
         ? `<span style="color:var(--danger)">该成绩无法换到当前制度，未计入，请补填</span>`
         : `${escHtml(c.grade)} × ${escHtml(c.credit)} = ${(c.points * c.credit).toFixed(2)}`;
       return `<div class="course-row">
       <span class="name">${escHtml(c.name)} <span class="info">${info}</span></span>
+      <button type="button" class="btn" onclick="startEdit(${i})" style="padding:3px 8px;font-size:12px;">编辑</button>
       <button type="button" class="del-btn" onclick="delCourse(${i})">删除</button>
     </div>`;
     }).join('');if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h4;
@@ -476,8 +500,50 @@ function addCourse() {
 
 function delCourse(i) {
   state.courses.splice(i, 1);
+  if(editingIndex>=i) editingIndex=-1;
   saveData();
   renderCourses();
+}
+
+function startEdit(i){
+  if(!state.courses[i]) return;
+  editingIndex=i;
+  renderCourses();
+}
+function cancelEdit(){
+  editingIndex=-1;
+  renderCourses();
+}
+function saveEdit(){
+  if(editingIndex<0 || !state.courses[editingIndex]) return;
+  const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
+  const warn=m=>{if(ToolBox&&ToolBox.showToast)ToolBox.showToast(m,'error');};
+  const scale=SCALES[state.scale];
+  const name=(document.getElementById('edit-name').value||'').trim();
+  const creditRaw=String(document.getElementById('edit-credit').value||'').trim();
+  const credit=Number(creditRaw);
+  if(!name){warn(en?'Course name cannot be empty':'课程名不能为空');return;}
+  if(creditRaw===''||!Number.isFinite(credit)||credit<=0||credit>30){warn(en?'Credits must be 0-30':'学分须在 0–30 之间');return;}
+  const gradeEl=document.getElementById('edit-grade');
+  let grade, points;
+  if(scale.isScore){
+    const raw=String(gradeEl.value||'').trim();
+    grade=Number(raw);
+    if(raw===''||!Number.isFinite(grade)||grade<0||grade>100){warn(en?'Score must be 0-100':'分数须在 0–100（0 分有效）');return;}
+    points=state.scale==='100'?scoreToGP100(grade):scoreToGPChina(grade);
+  }else{
+    const opt=gradeEl.querySelector('option[value="'+gradeEl.value+'"]');
+    if(!opt){warn(en?'Select a valid grade':'请选择有效等级');return;}
+    grade=gradeEl.value;
+    points=+opt.dataset.g;
+  }
+  const c=state.courses[editingIndex];
+  c.name=name;c.grade=grade;c.credit=credit;c.points=points;c.rawScale=state.scale;
+  delete c.pending;
+  editingIndex=-1;
+  saveData();
+  renderAll();
+  ToolBox.showToast(en?'Course updated':'课程已更新','success');
 }
 
 function loadGpaSample(kind) {

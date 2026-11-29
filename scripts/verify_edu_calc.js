@@ -847,11 +847,9 @@ const CASES = [
   },
   {
     slug: "edu/gpa-calculator",
-    clicks: ["addCourse();addCourse();addCourse();updateCourse(1,'3','95');updateCourse(2,'4','82');updateCourse(3,'2','70');calc();"],
-    expect: ["51.30"],
-    ref: "绩点计算器：注入三门课后 totalPoints = 3×95分制→ grade 折算 + 4×+ 2× 的学分积（51.30）。"
-       + "默认态仅 3 门默认课 ⇒ totalPoints 33.30、gpaResult 3.70，不命中 51.30。"
-       + "updateCourse 的签名是 (id, credits, score)，注入后必须显式调 calc() 触发重算。",
+    clicks: ["loadSample();updateCourse(0,'score','95');updateCourse(1,'score','82');updateCourse(2,'score','70');calc();"],
+    expect: ["29.90"],
+    ref: "绩点计算器：载入示例 3 门（4/3/2 学分）后改为 95/82/70 分 ⇒ 4.0+3.3+2.0 × 学分 = 29.90 总绩点；空态不自动计入示例，必须显式 loadSample。",
   },
   {
     slug: "edu/grade-calculator",
@@ -959,7 +957,7 @@ const CASES = [
   },
   {
     slug: "edu/gpa-calculator",
-    clicks: ["updateCourse(0,'score',64);updateCourse(1,'score',64);updateCourse(2,'score',64);calc();"],
+    clicks: ["loadSample();updateCourse(0,'score',64);updateCourse(1,'score',64);updateCourse(2,'score',64);calc();"],
     expect: ["1.70"],
     ref: "GPA 一致性-3：三门课均 64 分，4.0 标准制 range 64-67 → C− 1.7，GPA = (1.7×9)/9 = 1.70。"
        + "旧 range 65-67 + 64 落 D(1.0) ⇒ 1.00，不命中；默认态三门课 A/B+/A− → 3.70，亦不命中。",
@@ -3336,6 +3334,53 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-gpa-calculator.html','utf8');var ok=h.indexOf('function recalcCourse')>=0&&h.indexOf('function recalcAll')>=0&&h.indexOf('rawScale: state.scale')>=0&&h.indexOf('无法换到当前制度')>=0&&h.indexOf('recalcAll();')>=2;document.getElementById('__tbProbe').textContent='JL40F:'+(ok?'OK':'BAD');"],
     expect: ["JL40F:OK"],
     ref: "L40-6：切换绩点制时按保存的原始成绩重算；无法换算的课程标记未计入并提示补填。",
+  },
+
+
+  // ── 教育第41批：GPA 空态/公式重复/非法输入/键盘/存储 + 课程编辑 ──
+
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var m=h.match(/📐 计算方式/g)||[];var ok=m.length===1&&h.indexOf('多学期累计时，高学分课程对总绩点影响更大')>=0;document.getElementById('__tbProbe').textContent='JL41A:'+(ok?'OK':'BAD');"],
+    expect: ["JL41A:OK"],
+    ref: "L41-1：首屏只保留一处「计算方式」公式，删除重复的累计公式卡。",
+  },
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('第一学期')>=0&&h.indexOf('courses: []')>=0&&h.indexOf('function loadSample()')>=0&&h.indexOf('credit:null, grade:null, score:null')>=0&&h.indexOf('还没有课程')>=0&&h.indexOf('课程1')<0;document.getElementById('__tbProbe').textContent='JL41B:'+(ok?'OK':'BAD');"],
+    expect: ["JL41B:OK"],
+    ref: "L41-2：初始/新增课程/新增学期/清空均为空态，示例只通过独立按钮载入，不自动计分。",
+  },
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('function semesterKey')>=0&&h.indexOf('role=\"tab\"')>=0&&h.indexOf('aria-selected=')>=0&&h.indexOf('tabindex=')>=0&&h.indexOf('ArrowRight')>=0;document.getElementById('__tbProbe').textContent='JL41C:'+(ok?'OK':'BAD');"],
+    expect: ["JL41C:OK"],
+    ref: "L41-3：学期标签改为 tab 按钮，可聚焦、带选中态，支持左右方向键/Home/End 切换。",
+  },
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('function courseValid')>=0&&h.indexOf('学分须大于 0 且不超过 30')>=0&&h.indexOf('分数须在 0–100 之间（0 分有效）')>=0&&h.indexOf('parseFloat(this.value)||0')<0&&h.indexOf('courseValid(c)')>=0&&h.indexOf('filter(courseValid)')>=0;document.getElementById('__tbProbe').textContent='JL41D:'+(ok?'OK':'BAD');"],
+    expect: ["JL41D:OK"],
+    ref: "L41-4：学分/分数校验区分空值、0 分与越界，非法值回退不参与计算。",
+  },
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('totalPoints / totalCredits).toFixed(2) : ')>=0&&h.indexOf('—')>=0;document.getElementById('__tbProbe').textContent='JL41E:'+(ok?'OK':'BAD');"],
+    expect: ["JL41E:OK"],
+    ref: "L41-5：无有效课程时 GPA/总学分/总绩点显示 —，不把空值当 0 GPA。",
+  },
+
+  {
+    slug: "edu/exam-gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-gpa-calculator.html','utf8');var ok=h.indexOf('try{')>=0&&h.indexOf('保存失败（浏览器存储被禁用或空间不足）')>=0&&h.indexOf('function startEdit')>=0&&h.indexOf('function saveEdit')>=0&&h.indexOf('function cancelEdit')>=0;document.getElementById('__tbProbe').textContent='JL41F:'+(ok?'OK':'BAD');"],
+    expect: ["JL41F:OK"],
+    ref: "L41-6：存储异常集中捕获并提示仅当前页有效；课程可编辑、保存复用校验、支持取消。",
   },
 
 ];
