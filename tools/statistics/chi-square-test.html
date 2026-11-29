@@ -417,6 +417,7 @@ function calcTool(){
     [p==null?'—':p.toFixed(4), '上尾概率 p'],
     [mode, '检验模式']
   ]));
+  try { if (typeof __stUpdate === 'function') __stUpdate(); } catch (e) {}
 }
 function resetForm(){document.getElementById('o').value = '50,30,20';
       document.getElementById('e').value = '40,40,20';
@@ -576,19 +577,11 @@ else document.addEventListener("DOMContentLoaded", __csBoot);
 
 
   function __stChi(){
-    var eo = document.getElementById('o'), ee = document.getElementById('e');
-    if (!eo || !ee) return null;
-    function arr(v){
-      return String(v || '').split(',').map(function(s){ return parseFloat(s.trim()); })
-               .filter(function(x){ return isFinite(x); });
-    }
-    var oa = arr(eo.value), ea = arr(ee.value);
-    var n = Math.min(oa.length, ea.length);
-    if (n < 1) return null;
-    var chi = 0, N = 0, i, res = [], thin = 0, maxI = -1, maxV = -1;
+    // 复用主算已校验的 __csData：长度、非法 token、负观测、期望频数边际一致性均已通过。
+    var d = (typeof __csData !== 'undefined') ? __csData : null;
+    if (!d || !d.oa || !d.oa.length || !d.ea || d.ea.length !== d.oa.length) return null;
+    var oa = d.oa, ea = d.ea, n = oa.length, chi = d.chi, N = 0, i, res = [], thin = 0, maxI = -1, maxV = -1;
     for (i = 0; i < n; i++){
-      if (!(ea[i] > 0)) return null;
-      chi += Math.pow(oa[i] - ea[i], 2) / ea[i];
       N += oa[i];
       var r = (oa[i] - ea[i]) / Math.sqrt(ea[i]);
       res.push(r);
@@ -596,9 +589,8 @@ else document.addEventListener("DOMContentLoaded", __csBoot);
       if (Math.abs(r) > maxV){ maxV = Math.abs(r); maxI = i; }
     }
     if (!(N > 0)) return null;
-    // Cohen's w：卡方族效应量，w = sqrt(chi-square / N)
-    var w = Math.sqrt(chi / N);
-    return { chi: chi, df: n - 1, N: N, w: w, res: res, thin: thin,
+    // Cohen's w：卡方族效应量，w = sqrt(chi-square / N)；df 采用主算模式（列联表不是 n−1）
+    return { chi: chi, df: d.df, N: N, w: Math.sqrt(chi / N), res: res, thin: thin,
              maxI: maxI, maxV: maxV, o: oa, e: ea };
   }
 

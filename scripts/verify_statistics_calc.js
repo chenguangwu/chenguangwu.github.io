@@ -2012,6 +2012,56 @@ const CASES = [
     ref: "ST-T5-8：Poisson(100) 在 k=200 处概率约 4.716971e-19；旧实现 P.toFixed(5) 显示 0.00000。新实现用对数域逐项 exp、小于 1e-4 科学计数法，并保留历史原始 p。默认 λ=4,k=2 的 0.146525 不含该串 ⇒ 强判别。"
   },
 
+  // ── 统计第6批：二项阈值/窗口导出/无效清理/示例数值，卡方解读复用主算 ──
+  {
+    slug: "statistics/binomial-cdf",
+    inputs: { n: "10", p: "0.5", x: "11" },
+    expect: ["0 恰好 P(X=x)", "1 累积概率 P(X≤x)"],
+    ref: "ST-T6-1：x=11>n=10 时 CDF=1、恰好 P(X=11)=0；旧实现把 x 截为 n 后把 P(X=10) 当作「恰好 P(X=x)」。历史保存原始 11。默认 x=2 不含「0 恰好」⇒ 零逃生。"
+  },
+  {
+    slug: "statistics/binomial-cdf",
+    inputs: { n: "100", p: "0.5", x: "50" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{bar:function(sel){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML='CHART';},line:function(sel){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML='CHART';}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=String(o&&o.rows?o.rows.length:0)+' ROWS';}},history:{record:function(){},mount:function(){},list:function(){return [];},last:function(){return null;}}};calcTool();var t=String(document.getElementById('bcTable').innerHTML);var all=(globalThis.__bcAllRows||window.__bcAllRows||[]).length;var ok=t.indexOf('表格显示 k=40–60')>=0&&t.indexOf('图表窗口 k=35–65')>=0&&all===101;document.getElementById('__tbProbe').textContent='BCWIN '+(ok?'OK':'BAD '+all+' '+t.slice(0,120));"],
+    expect: ["BCWIN OK"],
+    ref: "ST-T6-2：n=100,p=0.5,x=50 时旧图表只画 0–30、表格只列 0–20，概率集中在 50 附近却看不到。新实现图表窗口 35–65、表格 40–60，并注明范围；__bcAllRows 保存全部 101 行供 CSV 导出。默认 n=5 窗口全覆盖不含该串 ⇒ 强判别。"
+  },
+  {
+    slug: "statistics/binomial-pmf",
+    inputs: {},
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{bar:function(sel){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML='CHART';},line:function(sel){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML='CHART';}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=String(o&&o.rows?o.rows.length:0)+' ROWS';}},history:{record:function(){},mount:function(){},list:function(){return [];},last:function(){return null;}}};calcTool();var c=document.getElementById('bpChart'),t=document.getElementById('bpTable');c.innerHTML='OLD';t.innerHTML='OLD';document.getElementById('n').value='';calcTool();document.getElementById('__tbProbe').textContent='BPCLEAR '+((c.innerHTML===''&&t.innerHTML==='')?'OK':'BAD');"],
+    expect: ["BPCLEAR OK", "n 为 0–1000 的整数"],
+    ref: "ST-T6-3：有效计算后清空 n，主算报错；旧增强层直接 return，图表/明细/导出数据残留。新实现主算与增强层共用 __bpClear，清空 bpChart/bpTable/bpDiff/bpHist 且不新增历史。"
+  },
+  {
+    slug: "statistics/binomial-cdf",
+    inputs: {},
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{bar:function(sel){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML='CHART';},line:function(sel){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML='CHART';}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=String(o&&o.rows?o.rows.length:0)+' ROWS';}},history:{record:function(){},mount:function(){},list:function(){return [];},last:function(){return null;}}};calcTool();var c=document.getElementById('bcChartPmf'),t=document.getElementById('bcTable');c.innerHTML='OLD';t.innerHTML='OLD';document.getElementById('p').value='2';calcTool();document.getElementById('__tbProbe').textContent='BCINV '+((c.innerHTML===''&&t.innerHTML==='')?'OK':'BAD');"],
+    expect: ["BCINV OK", "0 ≤ p ≤ 1"],
+    ref: "ST-T6-4：p=2 超范围时旧实现只报错、不清旧图。新守卫统一 __bcClear()，图表与明细清空；默认 p=.5 合法不含该串 ⇒ 强判别。"
+  },
+  {
+    slug: "statistics/binomial-pmf",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=h.indexOf('0.1652')<0&&h.indexOf('0.3139')<0&&h.indexOf('0.150095')>=0&&h.indexOf('0.285180')>=0;document.getElementById('__tbProbe').textContent='BPEX '+(ok?'OK':'BAD');"],
+    expect: ["BPEX OK"],
+    ref: "ST-T6-5：n=20,p=0.1,k=2 的示例：0.9^18=0.1500946、190×0.01×0.1500946=0.2851798；旧文写 0.1652/0.3139。数据源 content_deepdive.json 与指南/英文词典同步修正。"
+  },
+  {
+    slug: "statistics/chi-square-test",
+    inputs: { o: "1,2,3", e: "1,2" },
+    clicks: ["var tb=document.getElementById('__charChiRows');tb.innerHTML='OLD';__stUpdate();document.getElementById('__tbProbe').textContent='CSINT '+((tb.innerHTML==='')?'OK':'BAD');"],
+    expect: ["CSINT OK", "个数必须一致"],
+    ref: "ST-T6-6：o 三项、e 两项时主算报长度不一致；旧解读模块用 Math.min 截短仍算 w/残差。新 __stChi 只读主算 __csData，主算失败即 __csData=null，模块清空。探针预置旧行后调 __stUpdate 断言清空。"
+  },
+  {
+    slug: "statistics/chi-square-test",
+    inputs: { o: "10,20,30,40", e: "12,18,28,42", rowsIn: "2" },
+    clicks: ["document.getElementById('__tbProbe').textContent='CSDF '+((String(document.getElementById('__charChiVal').textContent).indexOf('df = 1')>=0)?'OK':'BAD '+document.getElementById('__charChiVal').textContent);"],
+    expect: ["CSDF OK"],
+    ref: "ST-T6-7：2×2 列联表自由度 df=(2−1)(2−1)=1，旧解读模块固定 n−1=3。新 __stChi 复用主算 d.df，判读显示 df=1；默认一维拟合优度不含该串 ⇒ 强判别。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
