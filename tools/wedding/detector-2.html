@@ -258,41 +258,58 @@ function classify(dh){
   if(dh<165) return {name:'对比色',score:64,color:'var(--warning)',desc:'色相反差较大，视觉冲击强、个性鲜明',suggest:'主色占比 70% 以上，搭配色作点缀，加入白色缓冲'};
   return {name:'互补色',score:58,color:'var(--danger)',desc:'色相处于对立位置，对比最强烈，易产生视觉疲劳',suggest:'若非刻意撞色风格，建议调整一方向邻近色靠拢'};
 }
-function calc(){
-  var h1=hexToHsl(document.getElementById('c1').value);
-  var h2=hexToHsl(document.getElementById('c2').value);
-  var dh=Math.abs(h1.h-h2.h);
-  if(dh>180) dh=360-dh;
-  var rel=classify(dh);
-  var sDiff=Math.abs(h1.s-h2.s), lDiff=Math.abs(h1.l-h2.l);
-  var score=rel.score;
-  if(lDiff>40) score-=10;
-  if(sDiff>50) score-=8;
-  if(score<40) score=40;
+function __textOn(hex){
+  hex=hex.replace('#','');
+  var r=parseInt(hex.substr(0,2),16)/255,g=parseInt(hex.substr(2,2),16)/255,b=parseInt(hex.substr(4,2),16)/255;
+  function lin(c){return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4);}
+  var L=0.2126*lin(r)+0.7152*lin(g)+0.0722*lin(b);
+  return L>0.55?{color:'#111',shadow:'0 1px 2px rgba(255,255,255,.35)'}:{color:'#fff',shadow:'0 1px 2px rgba(0,0,0,.55)'};
+}
+function __colorLine(h,hex){
+  if(h.s<8) return '无彩色（'+hex+'，S '+h.s.toFixed(0)+'% / L '+h.l.toFixed(0)+'%；色相不参与判断）';
+  return hueLabel(h.h)+'色系（'+hex+'，H '+h.h.toFixed(0)+'° / S '+h.s.toFixed(0)+'% / L '+h.l.toFixed(0)+'%）';
+}
+function __analyzeColors(){
+  var c1=document.getElementById('c1').value,c2=document.getElementById('c2').value;
+  var h1=hexToHsl(c1),h2=hexToHsl(c2);
+  var neutral1=h1.s<8,neutral2=h2.s<8;
+  var dh=Math.abs(h1.h-h2.h);if(dh>180)dh=360-dh;
+  var rel,score;
+  if(neutral1&&neutral2){rel={name:'双中性色',score:90,color:'var(--success)',desc:'黑、白、灰等无彩色没有有效色相角，搭配效果主要取决于明度层次与材质，不应按色相环归类。',suggest:'用明度差拉开层次，加入少量金属或绿叶片提亮；这是主观建议，不是色相结论。'};score=90;}
+  else if(neutral1||neutral2){rel={name:'中性色 + 彩色',score:86,color:'var(--success)',desc:'其中一个是无彩色（S<8%），色相差没有可比意义；另一个彩色提供主色，中性色负责留白与缓冲。',suggest:'让彩色承担主视觉、中性色控制面积；检查明度对比是否足够，避免灰白糊成一片。'};score=86;}
+  else {rel=classify(dh);score=rel.score;}
+  var lDiff=Math.abs(h1.l-h2.l),sDiff=Math.abs(h1.s-h2.s);
+  if(!(neutral1&&neutral2)){if(lDiff>40)score-=8;if(sDiff>50)score-=6;}
+  else if(lDiff>70)score-=3;
+  if(score<40)score=40;
   var level=score>=85?'高度和谐':score>=75?'较为和谐':score>=65?'一般搭配':'对比偏强';
   var lc=score>=85?'var(--success)':score>=65?'var(--warning)':'var(--danger)';
-
-  const __g1='<div style="display:flex;gap:8px;margin-bottom:12px;">'+
-      '<div style="flex:1;height:54px;border-radius:12px;background:'+document.getElementById('c1').value+';display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;color:#fff;font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.5);">手捧花主色</div>'+
-      '<div style="flex:1;height:54px;border-radius:12px;background:'+document.getElementById('c2').value+';display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;color:#fff;font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.5);">胸花搭配色</div>'+
+  return {c1:c1,c2:c2,h1:h1,h2:h2,dh:dh,rel:rel,score:score,level:level,lc:lc,lDiff:lDiff,sDiff:sDiff,neutral1:neutral1,neutral2:neutral2};
+}
+function calc(){
+  var a=__analyzeColors();
+  var t1=__textOn(a.c1),t2=__textOn(a.c2);
+  var dhText=(a.neutral1||a.neutral2)?'不适用（含无彩色）':a.dh.toFixed(0)+'°';
+  var html='<div style="display:flex;gap:8px;margin-bottom:12px;">'+
+      '<div style="flex:1;height:54px;border-radius:12px;background:'+a.c1+';display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;color:'+t1.color+';text-shadow:'+t1.shadow+';font-size:12px;">手捧花主色</div>'+
+      '<div style="flex:1;height:54px;border-radius:12px;background:'+a.c2+';display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;color:'+t2.color+';text-shadow:'+t2.shadow+';font-size:12px;">胸花搭配色</div>'+
     '</div>'+
     '<div class="stat-grid">'+
-      '<div class="stat-card"><div class="val" style="color:'+lc+';">'+score.toFixed(0)+'</div><div class="lbl">和谐度评分 · '+level+'</div></div>'+
-      '<div class="stat-card"><div class="val" style="color:'+rel.color+';">'+rel.name+'</div><div class="lbl">色相关系</div></div>'+
-      '<div class="stat-card"><div class="val" style="color:var(--text-secondary);">'+dh.toFixed(0)+'°</div><div class="lbl">色相差角</div></div>'+
+      '<div class="stat-card"><div class="val" style="color:'+a.lc+';">'+a.score.toFixed(0)+'</div><div class="lbl">和谐度评分 · '+a.level+'</div></div>'+
+      '<div class="stat-card"><div class="val" style="color:'+a.rel.color+';">'+a.rel.name+'</div><div class="lbl">搭配关系</div></div>'+
+      '<div class="stat-card"><div class="val" style="color:var(--text-secondary);">'+dhText+'</div><div class="lbl">色相差角（客观指标）</div></div>'+
     '</div>'+
-    '<p><strong>主色：</strong>'+hueLabel(h1.h)+'色系（H '+h1.h.toFixed(0)+'° / S '+h1.s.toFixed(0)+'% / L '+h1.l.toFixed(0)+'%）</p>'+
-    '<p><strong>搭配色：</strong>'+hueLabel(h2.h)+'色系（H '+h2.h.toFixed(0)+'° / S '+h2.s.toFixed(0)+'% / L '+h2.l.toFixed(0)+'%）</p>'+
-    '<p style="margin-top:6px;"><strong>搭配解读：</strong><span style="color:'+rel.color+';">'+rel.name+'</span> — '+rel.desc+'</p>'+
-    '<p><strong>明度差：</strong>'+lDiff.toFixed(0)+'%　<strong>饱和度差：</strong>'+sDiff.toFixed(0)+'%'+(lDiff>40||sDiff>50?'（差异偏大，已扣分）':'（差异适中）')+'</p>'+
-    '<p style="margin-top:6px;"><strong>搭配建议：</strong>'+rel.suggest+'</p>';document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    '<p><strong>主色：</strong>'+__colorLine(a.h1,a.c1)+'</p>'+
+    '<p><strong>搭配色：</strong>'+__colorLine(a.h2,a.c2)+'</p>'+
+    '<p style="margin-top:6px;"><strong>搭配解读：</strong><span style="color:'+a.rel.color+';">'+a.rel.name+'</span> — '+a.rel.desc+'</p>'+
+    '<p><strong>明度差：</strong>'+a.lDiff.toFixed(0)+'%　<strong>饱和度差：</strong>'+a.sDiff.toFixed(0)+'%'+((a.lDiff>40||a.sDiff>50)?'（客观差异偏大，已扣分）':'（客观差异适中）')+'</p>'+
+    '<p style="margin-top:6px;"><strong>主观搭配建议（非标准结论）：</strong>'+a.rel.suggest+'</p>';
+  document.getElementById('res').innerHTML=html;
 }
 function copyResult(){
-  var h1=hexToHsl(document.getElementById('c1').value);
-  var h2=hexToHsl(document.getElementById('c2').value);
-  var dh=Math.abs(h1.h-h2.h); if(dh>180) dh=360-dh;
-  var rel=classify(dh);
-  var txt='手捧花与胸花色系检测\n主色：'+document.getElementById('c1').value+'  搭配色：'+document.getElementById('c2').value+'\n色相关系：'+rel.name+'（色相差 '+dh.toFixed(0)+'°）\n搭配建议：'+rel.suggest;
+  var a=__analyzeColors();
+  var dhText=(a.neutral1||a.neutral2)?'不适用（含无彩色）':a.dh.toFixed(0)+'°';
+  var txt='手捧花与胸花色系检测\n主色：'+a.c1+'（'+__colorLine(a.h1,a.c1)+'）\n搭配色：'+a.c2+'（'+__colorLine(a.h2,a.c2)+'）\n搭配关系：'+a.rel.name+'\n色相差角：'+dhText+'\n和谐度评分：'+a.score.toFixed(0)+'/100（'+a.level+'）\n客观差异：明度差 '+a.lDiff.toFixed(0)+'%，饱和度差 '+a.sDiff.toFixed(0)+'%\n主观建议：'+a.rel.suggest;
   ToolBox.copyText(txt, i18nText('msg417'));
 }
 calc();

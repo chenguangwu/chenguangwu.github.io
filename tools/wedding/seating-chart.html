@@ -130,11 +130,11 @@
     <div class="input-row">
       <div>
         <label for="perTable">每桌人数</label>
-        <input type="number" id="perTable" value="10" min="4" max="20" oninput="render()" placeholder="如 10（4–20）" data-i18n-ph="ph.seating.perTable">
+        <input type="number" id="perTable" value="10" min="1" max="50" step="1" oninput="render()" placeholder="如 10（≥1 整数）" data-i18n-ph="ph.seating.perTable">
       </div>
       <div>
         <label for="mainTable">主桌人数</label>
-        <input type="number" id="mainTable" value="8" min="4" max="20" oninput="render()" placeholder="如 8（4–20）" data-i18n-ph="ph.seating.mainTable">
+        <input type="number" id="mainTable" value="8" min="0" max="50" step="1" oninput="render()" placeholder="如 8（0–每桌人数）" data-i18n-ph="ph.seating.mainTable">
       </div>
     </div>
 
@@ -240,6 +240,7 @@
 </div>
 <script>
 var guests=[];
+var __seatLast=[],__seatUnseated=[];
 var SEAT_KEY='toolbox_seating_chart_v1';
 var GROUP_NAMES={
   family:'男方家属',
@@ -355,8 +356,14 @@ function renderGuestList(){
 }
 
 function render(){
-  var perTable=+document.getElementById('perTable').value||10;
-  var mainTableCount=+document.getElementById('mainTable').value||8;
+  var perRaw=String(document.getElementById('perTable').value==null?'':document.getElementById('perTable').value).trim();
+  var mainRaw=String(document.getElementById('mainTable').value==null?'':document.getElementById('mainTable').value).trim();
+  var perTable=Number(perRaw), mainTableCount=Number(mainRaw);
+  var errs=[];
+  if(!Number.isInteger(perTable)||perTable<1||perTable>50)errs.push('每桌人数须为 1–50 的整数');
+  if(!Number.isInteger(mainTableCount)||mainTableCount<0)errs.push('主桌人数须为非负整数（0 表示不设主桌）');
+  if(Number.isInteger(perTable)&&Number.isInteger(mainTableCount)&&mainTableCount>perTable)errs.push('主桌人数不能超过每桌人数');
+  if(errs.length){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+errs.join('；')+'。</p>';return;}
   if(guests.length===0){
     const __h2='<p style="text-align:center;color:var(--text-muted);">请先添加宾客</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
     return;
@@ -389,10 +396,16 @@ function render(){
     for(var i=0;i<tables.length;i++){if(tables[i].name===name)return tables[i];}
     var t={name:name,guests:[]};tables.push(t);return t;
   }
-  // 手动指定桌号优先落座（允许超员，渲染时标出）
+  // 手动指定桌号优先落座；达到该桌容量则拒绝并标记为未排入
+  var unseated=[];
   guests.forEach(function(g){
     if(assigned.has(g.id))return;
-    if(g.manualTable){getTable(g.manualTable).guests.push(g);assigned.add(g.id);}
+    if(g.manualTable){
+      var t=getTable(g.manualTable);
+      var cap=g.manualTable==='主桌'?mainTableCount:perTable;
+      if(t.guests.length>=cap){g.__manualOverflow=true;unseated.push(g);return;}
+      t.guests.push(g);assigned.add(g.id);
+    }
   });
 
   // 按关系组排桌，同组尽量同桌
@@ -405,7 +418,7 @@ function render(){
 
   groupOrder.forEach(function(gk){
     (groups[gk]||[]).forEach(function(g){
-      if(assigned.has(g.id)) return;
+      if(assigned.has(g.id)||g.__manualOverflow) return;
       if(currentTable.guests.length>=perTable){
         tables.push(currentTable);
         currentTable={name:tableNames[tables.length]||('第'+(tables.length+1)+'桌'),guests:[]};
@@ -418,17 +431,23 @@ function render(){
   if(currentTable.guests.length>0){
     tables.push(currentTable);
   }
+  __seatLast=tables;__seatUnseated=unseated;
 
   // 统计
   var groupCounts={};
   Object.keys(GROUP_NAMES).forEach(function(k){groupCounts[k]=0;});
   guests.forEach(function(g){groupCounts[g.group]++;});
 
+  var capacity=0;
+  tables.forEach(function(t){capacity+=(t.name==='主桌')?mainTableCount:perTable;});
+  var overflowList=unseated.map(function(g){return ToolBox.escHtml(g.name);});
   const __h3='<div class="stat-grid">'+
     '<div class="stat-card"><div class="val">'+guests.length+'</div><div class="lbl">总宾客</div></div>'+
     '<div class="stat-card"><div class="val">'+tables.length+'</div><div class="lbl">总桌数</div></div>'+
     '<div class="stat-card"><div class="val">'+perTable+'</div><div class="lbl">每桌人数</div></div>'+
+    '<div class="stat-card"><div class="val">'+capacity+'</div><div class="lbl">总容量</div></div>'+
     '</div>'+
+    (overflowList.length?'<div class="tip-box tip-error" style="margin:8px 0;"><strong>未排入（手动锁定桌已满）：</strong>'+overflowList.join('、')+'。请取消其锁定或增加桌数/容量。</div>':'')+
     '<p style="font-size:13px;margin-bottom:8px;">分组统计：</p>'+
     Object.keys(GROUP_NAMES).map(function(k){
       if(groupCounts[k]>0) return '<span class="guest-tag '+GROUP_COLORS[k]+'" style="margin-right:8px;">'+GROUP_NAMES[k]+': '+groupCounts[k]+'人</span>';
@@ -437,7 +456,7 @@ function render(){
     '<h3 style="margin-top:16px;">座位安排</h3>'+
     tables.map(function(t){
       return '<div class="table-card">'+
-        '<h4>🪑 '+t.name+'（'+t.guests.length+'人'+(t.guests.length>perTable?' · 超员':'')+'）</h4>'+
+        '<h4>🪑 '+t.name+'（'+t.guests.length+'/'+(t.name==='主桌'?mainTableCount:perTable)+'人'+(t.guests.length>(t.name==='主桌'?mainTableCount:perTable)?' · 超员':'')+'）</h4>'+
         t.guests.map(function(g){
           var opts='<option value="">自动</option>'+tables.map(function(x){
             return '<option value="'+x.name+'" '+(g.manualTable===x.name?'selected':'')+'>'+x.name+'</option>';
@@ -622,17 +641,19 @@ function __seating_chartExtras(){
     __seating_chartRender(keys,rk,en);
 }
 function __seating_chartExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#seating_chartTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__seating_chartSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __seating_chartRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#seating_chartTable','seating-chart.csv'); } catch(e){}
+  if(!guests.length){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 当前没有宾客，未生成排桌明细。</p>';return;}
+  function q(v){v=String(v==null?'':v);return '"'+v.replace(/"/g,'""')+'"';}
+  var lines=['桌号,座位序号,姓名,关系,安排方式,桌容量,是否超容量'];
+  __seatLast.forEach(function(t){
+    var cap=t.name==='主桌'?Number(document.getElementById('mainTable').value):Number(document.getElementById('perTable').value);
+    t.guests.forEach(function(g,i){
+      var how=g.main?'主桌指定':g.manualTable?'手动锁定':'自动分组';
+      lines.push([q(t.name),q(i+1),q(g.name),q(GROUP_NAMES[g.group]||g.group),q(how),q(cap),q(t.guests.length>cap?'是':'否')].join(','));
+    });
+  });
+  __seatUnseated.forEach(function(g){lines.push([q('未排入'),q(''),q(g.name),q(GROUP_NAMES[g.group]||g.group),q('手动锁定桌已满'),q(''),q('是')].join(','));});
+  ToolBox.downloadText('婚宴座位表.csv',lines.join('\n'));
+  ToolBox.showToast('已导出当前排桌明细（逐桌逐宾客）');
 }
 function __seating_chartPresets(){
     if (typeof TBKit === 'undefined') return;

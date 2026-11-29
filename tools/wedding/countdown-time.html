@@ -167,6 +167,7 @@
 
     <div class="input-row">
       <div><label for="weddingDate">婚礼日期</label><input type="date" id="weddingDate"></div>
+      <div><label for="keepDates" style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="keepDates" style="width:auto;"> 更改婚期时保留已调整的节点日期</label></div>
       <button class="btn primary" onclick="setWedding()">生成时间线</button>
     </div>
 
@@ -212,11 +213,27 @@ var TEMPLATE=[
 ];
 var state={weddingDate:'',milestones:[]};
 
+function __uid(i){return 't'+Date.now().toString(36)+'_'+i+'_'+Math.random().toString(36).slice(2,6);}
+function __ensureIds(m){
+  if(!m.tasks) m.tasks=[];
+  if(!m.taskIds||m.taskIds.length!==m.tasks.length){
+    var old=m.taskIds||[];
+    m.taskIds=m.tasks.map(function(t,i){return old[i]||__uid(i);});
+  }
+  var oldChecked=m.checked||{};
+  var newChecked={};
+  Object.keys(oldChecked).forEach(function(k){
+    if(/^\d+$/.test(k)){var idx=+k;if(m.taskIds[idx])newChecked[m.taskIds[idx]]=!!oldChecked[k];}
+    else if(m.taskIds.indexOf(k)>=0)newChecked[k]=!!oldChecked[k];
+  });
+  m.checked=newChecked;
+}
 function load(){
   try{
     var s=JSON.parse(localStorage.getItem(KEY));
     if(s){state=s;}
   }catch(e){}
+  (state.milestones||[]).forEach(__ensureIds);
   document.getElementById('weddingDate').value=state.weddingDate||'';
   render();
 }
@@ -232,15 +249,18 @@ function setWedding(){
   state.weddingDate=date;
   var wd=parseISO(date);
   // 重新生成里程碑日期，保留已存在的勾选状态
+  var keepDates=!!(document.getElementById('keepDates')&&document.getElementById('keepDates').checked);
   var prev={};
-  (state.milestones||[]).forEach(function(m){prev[m.key]={tasks:m.tasks,checked:m.checked||{}};});
+  (state.milestones||[]).forEach(function(m){__ensureIds(m);prev[m.key]={tasks:m.tasks,checked:m.checked||{},taskIds:m.taskIds,date:m.date};});
   state.milestones=TEMPLATE.slice().sort(function(a,b){return b.offset-a.offset;}).map(function(t){
     var md=addDays(wd,-t.offset);
     var old=prev[t.key];
-    return {key:t.key,name:t.name,icon:t.icon,date:isoStr(md),
+    return {key:t.key,name:t.name,icon:t.icon,date:(keepDates&&old&&old.date)?old.date:isoStr(md),
             tasks:old&&old.tasks?old.tasks:t.tasks.slice(),
+            taskIds:old&&old.taskIds?old.taskIds.slice():[],
             checked:old&&old.checked?old.checked:{}};
   });
+  state.milestones.forEach(__ensureIds);
   save();render();
   ToolBox.showToast(i18nText() );
 }
@@ -257,8 +277,9 @@ function toggleMilestone(idx){
   render();
 }
 function toggleCheck(mIdx,tIdx){
-  var m=state.milestones[mIdx];
-  m.checked[tIdx]=!m.checked[tIdx];
+  var m=state.milestones[mIdx];__ensureIds(m);
+  var id=m.taskIds[tIdx];
+  m.checked[id]=!m.checked[id];
   save();render();
 }
 function editMilestoneDate(mIdx,val){
@@ -269,18 +290,22 @@ function addTask(mIdx){
   var input=document.getElementById('newTask_'+mIdx);
   var v=input.value.trim();
   if(!v){ToolBox.showToast(i18nText() ,'error');return;}
-  state.milestones[mIdx].tasks.push(v);
+  var m=state.milestones[mIdx];__ensureIds(m);
+  m.tasks.push(v);m.taskIds.push(__uid(m.tasks.length));
   input.value='';
   save();render();
 }
 function delTask(mIdx,tIdx){
-  state.milestones[mIdx].tasks.splice(tIdx,1);
-  delete state.milestones[mIdx].checked[tIdx];
+  var m=state.milestones[mIdx];__ensureIds(m);
+  var id=m.taskIds[tIdx];
+  m.tasks.splice(tIdx,1);m.taskIds.splice(tIdx,1);
+  delete m.checked[id];
   save();render();
 }
 function isMilestoneDone(m){
   if(!m.tasks.length)return false;
-  return m.tasks.every(function(t,i){return m.checked[i];});
+  __ensureIds(m);
+  return m.tasks.every(function(t,i){return !!m.checked[m.taskIds[i]];});
 }
 function dayDiff(target){
   var now=new Date();now.setHours(0,0,0,0);
@@ -336,13 +361,13 @@ function render(){
     html+='<div class="ms-body">';
     // 进度
     var totalT=m.tasks.length;
-    var doneT=m.tasks.filter(function(t,i){return m.checked[i];}).length;
+    __ensureIds(m);var doneT=m.tasks.filter(function(t,i){return !!m.checked[m.taskIds[i]];}).length;
     var pct=totalT?Math.round(doneT/totalT*100):0;
     html+='<div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">完成进度 '+doneT+'/'+totalT+' ('+pct+'%)</div>';
     html+='<div class="progress-bar ms-progress"><div class="progress-fill" style="width:'+pct+'%"></div></div>';
     // 待办
     m.tasks.forEach(function(t,ti){
-      var ck=!!m.checked[ti];
+      __ensureIds(m);var ck=!!m.checked[m.taskIds[ti]];
       html+='<div class="check-item'+(ck?' done':'')+'">';
       html+='<input type="checkbox" '+(ck?'checked':'')+' onchange="toggleCheck('+i+','+ti+')"><span>'+ToolBox.escHtml(t)+'</span>';
       html+='<button class="del-btn" onclick="event.stopPropagation();delTask('+i+','+ti+')" style="margin-left:auto;color:var(--danger);border:none;background:none;cursor:pointer;font-size:14px;" aria-label="删除">×</button>';

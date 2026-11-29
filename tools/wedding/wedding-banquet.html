@@ -140,12 +140,16 @@
         <input type="number" id="guests" value="120" step="1" min='1' placeholder="e.g. 120">
       </div>
       <div>
-        <label for="confirmed">已确认到场（人，可留空）</label>
-        <input type="number" id="confirmed" value="" step="1" min="0" placeholder="留空则按到场率估算">
+        <label for="confirmed">已确认到场（人）</label>
+        <input type="number" id="confirmed" value="20" step="1" min="0" placeholder="如 20">
       </div>
       <div>
-        <label for="rate">到场率（%）</label>
-        <input type="number" id="rate" value="90" step="1" min="0" max="100" placeholder="如 90">
+        <label for="declined">已确认不到（人）</label>
+        <input type="number" id="declined" value="0" step="1" min="0" placeholder="如 0">
+      </div>
+      <div>
+        <label for="rate">未回复宾客到场率（%）</label>
+        <input type="number" id="rate" value="70" step="1" min="0" max="100" placeholder="如 70">
       </div>
       <div>
         <label for="type">桌型</label>
@@ -163,6 +167,17 @@
           <option value="small">预留 1 桌</option>
           <option value="mid" selected>预留 2 桌</option>
           <option value="big">预留 3 桌</option>
+        </select>
+      </div>
+      <div>
+        <label for="tablePrice">每桌单价（元）</label>
+        <input type="number" id="tablePrice" value="3000" step="100" min="0" placeholder="如 3000">
+      </div>
+      <div>
+        <label for="backupFee">备桌计费方式</label>
+        <select id="backupFee" style="width:100%;">
+          <option value="none">备桌不计费（可取消）</option>
+          <option value="charge" selected>备桌按桌计费</option>
         </select>
       </div>
     </div>
@@ -300,50 +315,41 @@ function escH(s){var d=document.createElement('div');const __g0=s==null?'':Strin
 function fmtMoney(n){if(!isFinite(n))n=0;return n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function dataGrid(rows){if(!rows||typeof rows.length!=='number')return '';let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-   var gRaw=String(document.getElementById('guests').value==null?'':document.getElementById('guests').value).trim();
-   var cRaw=String(document.getElementById('confirmed').value==null?'':document.getElementById('confirmed').value).trim();
-   var rRaw=String(document.getElementById('rate').value==null?'':document.getElementById('rate').value).trim();
-   var guests=gRaw===''?NaN:parseFloat(gRaw);
-   var confirmed=cRaw===''?NaN:parseFloat(cRaw);
-   var rate=rRaw===''?NaN:parseFloat(rRaw);
-   var type=document.getElementById('type').value, backup=document.getElementById('backup').value;
+   function raw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+   var gRaw=raw('guests'), cRaw=raw('confirmed'), dRaw=raw('declined'), rRaw=raw('rate'), pRaw=raw('tablePrice');
+   var guests=gRaw===''?NaN:Number(gRaw), confirmed=cRaw===''?NaN:Number(cRaw), declined=dRaw===''?NaN:Number(dRaw);
+   var rate=rRaw===''?NaN:Number(rRaw), tablePrice=pRaw===''?NaN:Number(pRaw);
+   var type=document.getElementById('type').value, backup=document.getElementById('backup').value, backupFee=document.getElementById('backupFee').value;
    var errs=[];
-   if(!isFinite(guests)||guests<0)errs.push('受邀宾客人数须为非负数值');
-   if(cRaw!==''&&(!isFinite(confirmed)||confirmed<0))errs.push('已确认到场人数须为非负数或留空');
-   if(!isFinite(rate)||rate<0||rate>100)errs.push('到场率须在 0–100% 之间');
+   if(!Number.isInteger(guests)||guests<=0)errs.push('受邀宾客人数须为正整数');
+   if(!Number.isInteger(confirmed)||confirmed<0)errs.push('已确认到场人数须为非负整数');
+   if(!Number.isInteger(declined)||declined<0)errs.push('已确认不到人数须为非负整数');
+   if(isFinite(guests)&&isFinite(confirmed)&&isFinite(declined)&&confirmed+declined>guests)errs.push('已确认到场 + 已确认不到不能超过受邀人数');
+   if(!isFinite(rate)||rate<0||rate>100)errs.push('未回复宾客到场率须在 0–100% 之间');
+   if(!isFinite(tablePrice)||tablePrice<0)errs.push('每桌单价须为非负有限数');
    if(errs.length){ToolBox.setResult('result','<p class="tip-error">⚠ '+errs.join('；')+'。</p>');return;}
-   guests=Math.floor(guests);
-   if(guests<=0){ToolBox.setResult('result','<p class="tip-error">请输入大于 0 的受邀宾客人数。</p>');return;}
-   if(cRaw!==''&&confirmed>guests){ToolBox.setResult('result','<p class="tip-error">已确认到场人数不能大于受邀人数。</p>');return;}
    const perTable={round10:10,round12:12,square8:8,square10:10}[type]||10;
-   const expect=cRaw===''?Math.ceil(guests*rate/100):Math.floor(confirmed);
-   const expectTables=Math.ceil(expect/perTable);
-   const fullTables=Math.ceil(guests/perTable);
-   let backupN=0;
-   if(backup==='small') backupN=1; else if(backup==='mid') backupN=2; else if(backup==='big') backupN=3;
-   const totalTables=expectTables+backupN;
-   const costRef=expectTables*1500, costMid=expectTables*3000;
-   let html=dataGrid([
-     [expectTables+' 桌','按预计到场 '+expect+' 人订桌'],
-     [fullTables+' 桌','全部受邀 '+guests+' 人都到场'],
-     [backupN+' 桌','备桌'],
-     [totalTables+' 桌','合计预订桌数'],
-     ['约 '+expect+' 人','预计到场（'+(cRaw===''?('受邀 × '+rate+'%'):'已确认人数')+'）'],
-     ['¥'+fmtMoney(costRef)+' 起','场地费参考（1500/桌）'],
-   ]);
-   html += '<div style="margin-top:12px;font-size:13px;"><b>婚宴场地容纳参考</b></div>'+
-     '<table class="csv-prev" style="margin-top:6px;border-collapse:collapse;width:100%;font-size:12.5px;">'+
-     '<tr><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">场地</th><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">可容纳</th><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">适合桌数</th></tr>'+
-     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">中小型宴会厅</td><td style="border:1px solid #d1d5db;padding:5px 8px;">100-200 人</td><td style="border:1px solid #d1d5db;padding:5px 8px;">10-20 桌</td></tr>'+
-     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">大型宴会厅</td><td style="border:1px solid #d1d5db;padding:5px 8px;">200-400 人</td><td style="border:1px solid #d1d5db;padding:5px 8px;">20-40 桌</td></tr>'+
-     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">酒店多功能厅</td><td style="border:1px solid #d1d5db;padding:5px 8px;">400-800 人</td><td style="border:1px solid #d1d5db;padding:5px 8px;">40-80 桌</td></tr>'+
+   const pending=guests-confirmed-declined;
+   const expectedAttend=confirmed+Math.ceil(pending*rate/100);
+   const conservative=confirmed+pending;
+   let backupN=backup==='small'?1:backup==='mid'?2:backup==='big'?3:0;
+   function tablesFor(n){return Math.ceil(n/perTable);}
+   function costFor(n){var base=tablesFor(n);var bc=base*tablePrice;var bk=(backupFee==='charge'?backupN*tablePrice:0);return {base:base,total:base+backupN,cost:bc+bk,baseCost:bc,backupCost:bk};}
+   var cOnly=costFor(confirmed), cExp=costFor(expectedAttend), cAll=costFor(conservative);
+   var html='<p style="font-size:13px;color:var(--text-muted);">已回复：到场 '+confirmed+' 人、不到 '+declined+' 人；未回复 '+pending+' 人。未回复部分按 '+rate+'% 估算，并单列“全部未回复者到场”的保守情景。</p>';
+   html+='<table class="csv-prev" style="margin-top:8px;border-collapse:collapse;width:100%;font-size:12.5px;">'+
+     '<tr><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">情景</th><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">到场人数</th><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">基础桌</th><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">含备桌</th><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">基础桌费</th><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">备桌费</th><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">合计</th></tr>'+
+     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">仅确认到场</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+confirmed+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+cOnly.base+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+cOnly.total+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">¥'+fmtMoney(cOnly.baseCost)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">¥'+fmtMoney(cOnly.backupCost)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;"><b>¥'+fmtMoney(cOnly.cost)+'</b></td></tr>'+
+     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">预计（未回复按 '+rate+'%）</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+expectedAttend+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+cExp.base+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+cExp.total+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">¥'+fmtMoney(cExp.baseCost)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">¥'+fmtMoney(cExp.backupCost)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;"><b>¥'+fmtMoney(cExp.cost)+'</b></td></tr>'+
+     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">保守（未回复全部到场）</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+conservative+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+cAll.base+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+cAll.total+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">¥'+fmtMoney(cAll.baseCost)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">¥'+fmtMoney(cAll.backupCost)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;"><b>¥'+fmtMoney(cAll.cost)+'</b></td></tr>'+
      '</table>';
-   html += '<div class="tip-mini" style="margin-top:10px;font-size:13px;color:var(--text-muted);">按「预计到场」订基础桌，按「全部受邀到场」核对上限；备桌另计，可退规则以酒店为准。费用按基础桌估算，以当地报价为准。</div>';
+   html+='<div class="tip-mini" style="margin-top:10px;font-size:13px;color:var(--text-muted);">每桌 '+perTable+' 人，单价 ¥'+fmtMoney(tablePrice)+'/桌；备桌 '+backupN+' 桌，'+(backupFee==='charge'?'按桌计费':'不计费但需确认酒店可取消规则')+'。基础桌与备桌费用已分开列示，实际以酒店合同为准。</div>';
    ToolBox.setResult('result',html);
 }
 function resetForm(){document.getElementById('guests').value='120';
-      document.getElementById('confirmed').value='';
-      document.getElementById('rate').value='90';
+      document.getElementById('confirmed').value='20';
+      document.getElementById('declined').value='0';
+      document.getElementById('rate').value='70';
       document.getElementById('type').selectedIndex=0;
       document.getElementById('backup').selectedIndex=1;
       calcTool();}
@@ -354,38 +360,35 @@ function __wedding_banquetExtras(){
     function __wedding_banquetRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var guests=Math.floor(num('guests')), type=document.getElementById('type').value, backup=document.getElementById('backup').value;
-    var cRaw=String(document.getElementById('confirmed').value==null?'':document.getElementById('confirmed').value).trim();
-    var rRaw=String(document.getElementById('rate').value==null?'':document.getElementById('rate').value).trim();
-    var rate=isFinite(parseFloat(rRaw))?parseFloat(rRaw):90;
-    var confirmed=cRaw===''?NaN:parseFloat(cRaw);
+    var confirmed=__wedding_banquetNum('confirmed'), declined=__wedding_banquetNum('declined'), rate=__wedding_banquetNum('rate'), tablePrice=__wedding_banquetNum('tablePrice');
+    if(!isFinite(guests)||!isFinite(confirmed)||!isFinite(declined)||!isFinite(rate)||!isFinite(tablePrice)||confirmed+declined>guests)return;
     var perTable={round10:10,round12:12,square8:8,square10:10}[type]||10;
-    var typeName={round10:'圆桌 10 人',round12:'圆桌 12 人',square8:'方桌 8 人',square10:'方桌 10 人'}[type]||'圆桌 10 人';
-    var expect=(cRaw===''?Math.ceil(guests*rate/100):Math.floor(confirmed));
-    var expectTables=Math.ceil(expect/perTable);
-    var fullTables=Math.ceil(guests/perTable);
-    var mainTables=expectTables;
-    var backupN=0;
-    if(backup==='small') backupN=1; else if(backup==='mid') backupN=2; else if(backup==='big') backupN=3;
-    var totalTables=mainTables+backupN;
-    var costRef=mainTables*1500; // 参考：普通酒店 1500/桌
-    var costMid=mainTables*3000; // 中档 3000/桌
-    if (!isFinite(__wedding_banquetNum('guests')) || !__wedding_banquetRaw('type') || !__wedding_banquetRaw('backup')) return;
+    var pending=guests-confirmed-declined;
+    var expected=confirmed+Math.ceil(pending*rate/100);
+    var conservative=confirmed+pending;
+    var backupN=backup==='small'?1:backup==='mid'?2:backup==='big'?3:0;
+    var backupFee=document.getElementById('backupFee').value;
+    var baseTables=Math.ceil(expected/perTable);
+    var baseCost=baseTables*tablePrice, backupCost=backupFee==='charge'?backupN*tablePrice:0;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#wedding_banquetTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['全部受邀到场', fullTables+' 桌'],
-            ['备桌', backupN+' 桌'],
-            ['合计预订桌数', totalTables+' 桌'],
-            ['按预计到场估算', '约 '+expect+' 人'],
-            ['场地费参考（1500/桌）', '¥'+fmtMoney(costRef)+' 起'],
-            ['中档场地（3000/桌）', '¥'+fmtMoney(costMid)+' 起'],
+            [en?'Confirmed attending':'确认到场', confirmed+''],
+            [en?'Confirmed not attending':'确认不到', declined+''],
+            [en?'No reply yet':'未回复', pending+''],
+            [en?'Expected attendance':'预计到场（未回复按 '+rate+'%）', expected+''],
+            [en?'Conservative attendance':'保守全部未回复到场', conservative+''],
+            [en?'Base tables (expected)':'预计基础桌', baseTables+''],
+            [en?'Reserved backup tables':'备桌', backupN+''],
+            [en?'Base table cost':'基础桌费', '¥'+fmtMoney(baseCost)],
+            [en?'Backup table cost':'备桌费', '¥'+fmtMoney(backupCost)],
+            [en?'Total':'合计（预计情景）', '¥'+fmtMoney(baseCost+backupCost)]
         ]
     });
-    TBKit.history.record({guests:__wedding_banquetRaw('guests'), type:__wedding_banquetRaw('type'), backup:__wedding_banquetRaw('backup'), perTable:perTable});
+    TBKit.history.record({guests:__wedding_banquetRaw('guests'), confirmed:__wedding_banquetRaw('confirmed'), declined:__wedding_banquetRaw('declined'), rate:__wedding_banquetRaw('rate'), tablePrice:__wedding_banquetRaw('tablePrice'), type:__wedding_banquetRaw('type'), backup:__wedding_banquetRaw('backup'), backupFee:__wedding_banquetRaw('backupFee')});
     function __wedding_banquetRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#wedding_banquetHist',function(rec){ __wedding_banquetRestore(rec); calcTool(); });
-    TBKit.util.diffBox('#wedding_banquetDiff',['perTable']);
 }
 function __wedding_banquetExport(){
     if (typeof TBKit === 'undefined') return;

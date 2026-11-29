@@ -132,7 +132,7 @@
       </div>
       <div>
         <label for="weddingTime">婚礼开始时间</label>
-        <input type="time" id="weddingTime" value="10:00" onchange="renderTimeline()">
+        <input type="time" id="weddingTime" value="10:00" onchange="calc()">
       </div>
     </div>
 
@@ -149,6 +149,7 @@
     <div class="result-box" id="result"></div> <div id="countdown_timelineTable"></div> <div id="countdown_timelineDiff"></div> <div id="countdown_timelineChart"></div> <div id="countdown_timelineHist"></div>
 
     <h3 style="margin-top:20px;">婚礼当天流程时间轴</h3>
+    <div id="timelineStatus" style="font-size:13px;color:var(--text-muted);margin-bottom:8px;"></div>
     <div id="timelineArea"></div>
   </div>
 
@@ -240,22 +241,42 @@ var TIMELINE=[
   {offset:255,min:'14:15',title:'送客',desc:'欢送宾客，婚礼圆满结束',dur:30}
 ];
 
+var TIMELINE_END_MIN=(function(){var e=0;TIMELINE.forEach(function(t){e=Math.max(e,t.offset+t.dur);});return e;})();
+function __clearTimelineResult(){
+  document.getElementById('timelineArea').innerHTML='';
+  var ts=document.getElementById('timelineStatus');if(ts)ts.textContent='';
+  ['countdown_timelineTable','countdown_timelineDiff','countdown_timelineChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function calc(){
   var dateStr=document.getElementById('weddingDate').value;
   var timeStr=document.getElementById('weddingTime').value||'10:00';
   if(!dateStr){
     document.getElementById('countdown').innerHTML='<div class="countdown-num">--</div><div class="countdown-label">请选择日期</div>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请选择婚礼日期；旧婚期的清单和流程已清空。</p>';
+    __clearTimelineResult();
     return;
   }
   var weddingDateTime=new Date(dateStr+'T'+timeStr);
   var now=new Date();
   var diff=weddingDateTime-now;
 
+  var flowEndMs=TIMELINE_END_MIN*60000;
+  var sinceStart=now-weddingDateTime;
   if(diff<0){
-    var passedDays=Math.floor(-diff/86400000);
-    const __g2='<div class="countdown-num" style="color:var(--success);">'+passedDays+'</div>'+
-      '<div class="countdown-label">天前已举办 🎉</div>';document.getElementById('countdown').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-    document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--success);">婚礼已圆满举办！</p>';
+    if(sinceStart<flowEndMs){
+      var remainFlow=Math.ceil((flowEndMs-sinceStart)/60000);
+      const __g2='<div class="countdown-num" style="color:var(--warning);">'+remainFlow+'</div>'+
+        '<div class="countdown-label">流程进行中 · 距最后一个环节结束约 '+remainFlow+' 分钟</div>';
+      document.getElementById('countdown').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+      document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--warning);">婚礼流程正在进行中（尚未到最后一个环节结束时间，不作“已圆满举办”结论）。</p>';
+    }else{
+      var passedDays=Math.floor((-diff)/86400000);
+      const __g3='<div class="countdown-num" style="color:var(--text-muted);">'+passedDays+'</div>'+
+        '<div class="countdown-label">天前（流程时间已结束，历史参考）</div>';
+      document.getElementById('countdown').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+      document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--text-muted);">该婚期的流程时间已结束；以下时间线按历史参考显示，不代表已确认“圆满举办”。</p>';
+    }
+    renderTimeline();
     return;
   }
 
@@ -266,7 +287,7 @@ function calc(){
   // 动态拼接串无法被字典精确命中（数值随时变），英文态直接输出英文模板
   var __EN_DYN=/[?&]lang=en/i.test(location.search)||(function(){try{return (localStorage.getItem('toolbox_lang')||'').toLowerCase().indexOf('en')===0;}catch(e){return false;}})();
   const __g4='<div class="countdown-num">'+days+'</div>'+
-    '<div class="countdown-label">'+(__EN_DYN?(days+' days '+hours+' hours '+mins+' minutes'):('天 '+hours+'小时 '+mins+'分钟'))+'</div>';document.getElementById('countdown').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+    '<div class="countdown-label">'+(__EN_DYN?(hours+' hours '+mins+' minutes'):(hours+' 小时 '+mins+' 分钟'))+'</div>';document.getElementById('countdown').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
   var totalDays=Math.ceil(diff/86400000);
   var stage=getPrepStage(totalDays);
@@ -328,9 +349,18 @@ function getChecklist(days){
 
 function renderTimeline(){
   var timeStr=document.getElementById('weddingTime').value||'10:00';
+  var dateStr=document.getElementById('weddingDate').value;
   var baseParts=timeStr.split(':');
   var baseMin=+baseParts[0]*60+ +baseParts[1];
-
+  if(!dateStr){__clearTimelineResult();return;}
+  var status='';
+  if(dateStr){
+    var wd=new Date(dateStr+'T'+timeStr), now=new Date();
+    if(now<wd) status='未来流程（尚未开始）';
+    else if(now<new Date(wd.getTime()+TIMELINE_END_MIN*60000)) status='进行中（最后一个环节尚未结束）';
+    else status='历史参考（流程时间已结束；跨日环节按本地日期显示）';
+    var ts=document.getElementById('timelineStatus');if(ts)ts.textContent='时间线状态：'+status;
+  }
   const __g6=TIMELINE.map(function(t){
     var actualMin=baseMin+t.offset;
     var dayShift=Math.floor(actualMin/1440);
