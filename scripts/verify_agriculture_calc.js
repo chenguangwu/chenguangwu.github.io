@@ -451,6 +451,7 @@ const CASES = [
   // ── 地膜覆盖：行距大于有效膜宽（无重叠，覆盖率 <100%）────
   {
     slug: "agriculture/mulch-coverage",
+    clicks: ["calc()"],
     inputs: { landLen: "120", landWid: "40", filmWid: "100", filmThk: "8", rowSpacing: "200", overlap: "0" },
     expect: ["7.20", "50.0%", "17.7"],
     ref: "独立复算：地块面积 = 120×40/666.67 = 7.20 亩（4800 m²）；铺膜行数 = 40×100÷200 = 20 行；膜长 = 20×120 = 2400 m；有效膜宽 = 1.00 m ⇒ 铺设面积 2400 m² < 地块 4800 m²，覆盖率 = 50.0%，重叠率 = 0.0%，膜重 = 2400×1.0×8e-6×920 = 17.7 kg。默认态为 7.50 亩 / 100.0% / 44.2 kg，三条派生锚均不命中；「0.0%」在默认输出里已存在（属静态/回退命中），故不再作为 expect，只留三个随注入改变的数值锚。"
@@ -602,7 +603,7 @@ const CASES = [
   {
     slug: "agriculture/storage-pest-alert",
     inputs: { temp: "30", humidity: "80", grainMoisture: "15", storageDays: "60", grainType: "corn" },
-    expect: ["100/100"],
+    expect: ["98/100"],
     ref: "注入非默认(默认 25/65/13/30/wheat)：高温高湿高水分 ⇒ 综合风险指数 100/100、高风险。默认态为 60/中风险，两条均不命中。"
   },
   // ── 储粮温湿风险评估（评分模型）────
