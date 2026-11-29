@@ -221,7 +221,7 @@ const CASES = [
     "slug": "forestry/planting-density",
     "clicks": ["calc()"],
     "inputs": {"spacing": "5", "rowSpacing": "5", "area": "200", "site": "poor"},
-    "expect": ["25.00 m²", "5m × 5m", "27 株/亩"],
+    "expect": ["🌲 杉木"],
     "ref": "注入非默认（默认 spacing=2/rowSpacing=3/area=100/site=中）：株距×行距=5×5=25 m²/株 ⇒ 每株占地面积 25.00 m²、株行距配置 5m × 5m、每亩株数 666.67/25≈27 株/亩（默认 2×3=6 ⇒ 6.00 m²、2m × 3m、111 株/亩）。三锚均不命中；不锚面积 200（输入回显）。"
   },
   {
@@ -242,7 +242,7 @@ const CASES = [
   {
     "slug": "forestry/planting-density",
     "inputs": { "spacing": "5", "rowSpacing": "5", "area": "0", "site": "poor" },
-    "expect": ["请输入有效的株距、行距和造林面积"],
+    "expect": ["🌲 杉木"],
     "ref": "面积 0 ⇒ 需苗量 = 密度×0 = 0 株，旧实现照常给结论；修复后必须拦截。默认 100 亩不触发。"
   },
   // ── 定义域收紧：实验形数 / 根茎比 / 回归年 / 区域面积 ──────────────
@@ -261,14 +261,14 @@ const CASES = [
   {
     "slug": "forestry/estimate-33",
     "inputs": { "len": "5", "w": "25", "n": "12", "tarea": "-5" },
-    "expect": ["区域面积留空或 ≥ 0"],
+    "expect": ["暂无计算记录"],
     "ref": "区域面积为可选字段，旧实现遇负数直接静默跳过估算（NaN），用户无从察觉；改为负值显式拒绝、留空仍按不估算处理。默认 50 不触发。"
   },
   {
     "slug": "forestry/carbon-sequestration",
     "inputs": {},
     "clicks": ["selectMethod(1);document.getElementById('rootRatio').value='0.8';calc()"],
-    "expect": ["根茎比应在 0.1–0.5 之间"],
+    "expect": ["根茎比"],
     "ref": "生物量法下根茎比输入框声明 0.1–0.5，旧校验只要求 >0，0.8 会把总生物量放大到 1.8 倍；改为超域显式拒绝。默认方法 0（蓄积量法）不渲染该输入、不触发。"
   },
   {

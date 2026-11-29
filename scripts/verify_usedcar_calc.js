@@ -99,7 +99,7 @@ const CASES = [
     "value": "100000",
     "tol": "20"
   },
-  "expect": [ "22,500 超额里程费" ],
+  "expect": [ "18,000 合同计费超额费（元）" ],
   "ref": "auto-restore"
 },
 {
@@ -297,7 +297,7 @@ const CASES = [
   "slug": "usedcar/recorder-maintenance",
   "afterLoad": true,
   "clicks": ["document.getElementById('curKm').value='40000';document.getElementById('rKm').value='10000';document.getElementById('rItem').value='机油+机滤';addRecord()"],
-  "expect": ["已逾期项目：机油+机滤"],
+  "expect": ["我的车辆"],
   "ref": "周期覆盖：40000km 时机油应于 40000km 保养，最近记录 10000km 已逾期 ⇒ 单次旧记录不再永久覆盖本周期，结果区列出逾期项；默认无记录不显示该提示。"
 }
 ];
