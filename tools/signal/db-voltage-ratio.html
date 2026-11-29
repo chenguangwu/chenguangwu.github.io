@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="将电压比值 V₁/V₂ 转换为分贝 dB 标度：20·log₁₀(V₁/V₂)。">DB Voltage Ratio</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">电压比分贝：L = 20×log₁₀(V₁ ÷ V₂)（dB）；联动卡：线性电压比 = V₁ ÷ max(V₂, 10⁻¹²)（分母 0 按 10⁻¹² 兜底）、反推电压比 = 10^(L÷20)、反推功率比 = 10^(L÷10)。校验：V₁、V₂ 两项非空合法数值守卫，V₂=0 时对数落 −∞ 由 «—» 兜底。判据：无固定分级，电压每翻倍约 +6.02 dB、功率口径每翻倍约 +3.01 dB。</div>
+      <div class="formula-eq">电压比分贝：L = 20×log₁₀(V₁ ÷ V₂)（dB）；联动卡：线性电压比 = V₁ ÷ V₂、反推电压比 = 10^(L÷20)、反推功率比 = 10^(L÷10)（等阻抗前提）。校验：V₁、V₂ 必须为正数且非空；零或负值不进入对数计算。判据：无固定分级，电压每翻倍约 +6.02 dB、功率口径每翻倍约 +3.01 dB。</div>
       <p class="formula-desc">输入电压 V1、V2，求分贝比值。</p>
     </div>
 
@@ -291,10 +291,11 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['v1', 'v2'],["电压 V₁ (V)", "电压 V₂ (V)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const v1=num('v1'),v2=num('v2');
+            if(!(v1>0) || !(v2>0)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 两个比值量都必须为正数，才能定义对数分贝。</p>');return;}
             const L=20*Math.log10(v1/v2);
             const __g2=dataGrid([
                 [L.toFixed(3),'分贝值 L (dB)'],
-                [(v1/Math.max(v2,1e-12)).toExponential(4), '电压比（线性）'],
+                [(v1/v2).toExponential(4), '电压比（线性）'],
                 [(Math.pow(10,L/20)).toFixed(4), '由 dB 反推电压比'],
                 [(Math.pow(10,L/10)).toFixed(4), '由 dB 反推功率比']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
@@ -309,6 +310,7 @@ function __db_voltage_ratioExtras(){
     function __db_voltage_ratioRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var v1=num('v1'),v2=num('v2');
+    if(!(v1>0) || !(v2>0)){var tb=document.getElementById('db_voltage_ratioTable');if(tb)tb.innerHTML='';return;}
     var L=20*Math.log10(v1/v2);
     if (!isFinite(__db_voltage_ratioNum('v1')) || !isFinite(__db_voltage_ratioNum('v2'))) return;
     var en=TBKit.util.isEn();
@@ -316,7 +318,7 @@ function __db_voltage_ratioExtras(){
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['分贝值 L (dB)', L.toFixed(3)],
-            ['电压比（线性）', (v1/Math.max(v2,1e-12)).toExponential(4)],
+            ['电压比（线性）', (v1/v2).toExponential(4)],
             ['由 dB 反推电压比', (Math.pow(10,L/20)).toFixed(4)],
             ['由 dB 反推功率比', (Math.pow(10,L/10)).toFixed(4)],
         ]

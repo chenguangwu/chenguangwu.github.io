@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据周期 T 与高电平导通时间 t_on，计算脉冲信号的占空比 D = t_on/T。">Duty Cycle</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">占空比：D = t_on ÷ T × 100（%）；联动卡：关断时间 = T − t_on、占空比小数 = D ÷ 100、占空比倒数百分数 = 100 ÷ max(D,10⁻⁹)。校验：t_on 与 T 两项非空守卫，T 为分母、=0 报错，全 0 报错。判据：无固定分级，D 越大高电平占比越高，50% 即方波。</div>
+      <div class="formula-eq">占空比：D = t_on ÷ T × 100（%）；联动卡：关断时间 = T − t_on、占空比小数 = D ÷ 100、占空比倒数百分数 = 100 ÷ D（D=0 时不适用）。校验：T>0 且 0 ≤ t_on ≤ T；超出范围不计算。判据：无固定分级，D 越大高电平占比越高，50% 即方波。</div>
       <p class="formula-desc">输入导通时间 ton 与周期 T，求占空比。</p>
     </div>
 
@@ -300,12 +300,13 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['ton', 'T'],["导通时间 t_on (ms)", "周期 T (ms)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const ton=num('ton'),T=num('T');
+            if(!(T>0) || ton<0 || ton>T){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 周期必须大于 0，且导通时间应在 0 到周期之间（占空比 0–100%）。</p>');return;}
             const D=ton/T*100;
             const __g2=dataGrid([
                 [D.toFixed(2),'占空比 D (%)'],
                 [(T-ton).toFixed(4), '关断时间'],
                 [(D/100).toFixed(5), '占空比小数'],
-                [(100/Math.max(D,1e-9)).toFixed(3), '占空比倒数百分数']
+                [D>0?(100/D).toFixed(3):'不适用', '占空比倒数百分数']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('ton').value = '2';
@@ -318,6 +319,7 @@ function __duty_cycleExtras(){
     function __duty_cycleRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var ton=num('ton'),T=num('T');
+    if(!(T>0) || ton<0 || ton>T){var tb=document.getElementById('duty_cycleTable');if(tb)tb.innerHTML='';var df=document.getElementById('duty_cycleDiff');if(df)df.innerHTML='';return;}
     var D=ton/T*100;
     if (!isFinite(__duty_cycleNum('ton')) || !isFinite(__duty_cycleNum('T'))) return;
     var en=TBKit.util.isEn();
@@ -327,7 +329,7 @@ function __duty_cycleExtras(){
             ['占空比 D (%)', D.toFixed(2)],
             ['关断时间', (T-ton).toFixed(4)],
             ['占空比小数', (D/100).toFixed(5)],
-            ['占空比倒数百分数', (100/Math.max(D,1e-9)).toFixed(3)],
+            ['占空比倒数百分数', D>0?(100/D).toFixed(3):'不适用'],
         ]
     });
     TBKit.history.record({ton:__duty_cycleRaw('ton'), T:__duty_cycleRaw('T'), D:D});
