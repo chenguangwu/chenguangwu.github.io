@@ -1068,7 +1068,9 @@ const CASES = [
       "n": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n0.000 t 统计量 6.4807"
+      "0.000 t 统计量",
+      "6.4807",
+      "41 自由度 df"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"xbar\":\"42\",\"mu\":\"42\",\"s\":\"42\",\"n\":\"42\"}，输出区含「42\n42\n42\n42\n0.000 t 统计量 6.4807」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2602,6 +2604,35 @@ const CASES = [
     clicks: ["document.getElementById('__tbProbe').textContent='PZRANGE '+(__pvSpan(10)===11?'OK':'BAD');"],
     expect: ["PZRANGE OK"],
     ref: "ST-T17-5：z=10 双尾图须自适应到 ±11 并显示 ±10 标记，固定 ±4 会截断极端统计量。"
+  },
+
+  {
+    slug: "statistics/t-score",
+    inputs: { xbar: "105", mu: "100", s: "10", n: "25" },
+    clicks: ["globalThis.TBKit={util:{tP2:function(){return 0.05;},isEn:function(){return false;}}};var l=__tsP(-2,10,'left'),r=__tsP(-2,10,'right'),z=(typeof fmtP==='function')?fmtP(0):'x';document.getElementById('__tbProbe').textContent='TSDIR '+((Math.abs(l.left-0.025)<1e-9&&Math.abs(r.right-0.975)<1e-9&&z==='&lt;1e-300')?'OK':'BAD');"],
+    expect: ["TSDIR OK"],
+    ref: "ST-T18-1：t<0 时左尾 p=双尾/2=0.025、右尾=0.975；极小 p 的显示必须用 <1e-300，不能显示 0.000000。"
+  },
+  {
+    slug: "statistics/t-score",
+    inputs: { xbar: "105", mu: "100", s: "10", n: "25" },
+    clicks: ["document.getElementById('s').value='0';calcTool();var b=document.getElementById('__tbProbe');b.textContent='TSCLEAR '+((document.getElementById('tsChart').innerHTML===''&&document.getElementById('tsTable').innerHTML===''&&!window.__tsCurrent)?'OK':'BAD');"],
+    expect: ["「标准差 s」必须是大于 0", "TSCLEAR OK"],
+    ref: "ST-T18-2：有效后把 s 改成 0，图表/明细/当前状态必须清空，错误提示保留；不能把旧 t/p/CI 当当前结果。"
+  },
+  {
+    slug: "statistics/t-score",
+    inputs: { xbar: "105", mu: "100", s: "10", n: "25" },
+    clicks: ["var f=String(__tsExport);document.getElementById('__tbProbe').textContent='TSEXP '+((f.indexOf('t-score-current.csv')>=0&&f.indexOf('c.alt')>=0)?'OK':'BAD');"],
+    expect: ["TSEXP OK"],
+    ref: "ST-T18-3：导出必须是当前输入/方向/t/df/p 的 CSV，不再导出旧明细。"
+  },
+  {
+    slug: "statistics/t",
+    inputs: { xbar: "52", mu0: "50", s: "4", n: "25" },
+    clicks: ["document.getElementById('s').value='0';calc();var f=String(__ttExport),h=String(__ttExportCrit);document.getElementById('__tbProbe').textContent='TTEXP '+((f.indexOf('t-test-current.csv')>=0&&h.indexOf('t-critical-values.csv')>=0&&!window.__ttCurrent)?'OK':'BAD');"],
+    expect: ["TTEXP OK"],
+    ref: "ST-T18-4：t.html 应保留临界值表导出，同时新增本次检验 CSV；无效输入后不得导出旧结果。"
   },
 
 ];

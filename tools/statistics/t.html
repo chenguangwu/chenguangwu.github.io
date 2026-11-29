@@ -147,7 +147,8 @@
     <div class="toolbar">
       <button class="btn primary" onclick="calc()">计算</button>
       <button class="btn" onclick="copyResult()">复制结果</button>
-      <button class="btn" onclick="__ttExport()">导出临界值对照 CSV</button>
+      <button class="btn" onclick="__ttExportCrit()">导出临界值对照 CSV</button>
+      <button class="btn" onclick="__ttExport()">导出本次检验 CSV</button>
     </div>
     <div class="result-box" id="result"></div>
     <div id="ttChart" role="img" aria-label="结果可视化"></div>
@@ -303,7 +304,9 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function readNum(id){var e=document.getElementById(id);if(!e)return NaN;var raw=String(e.value==null?'':e.value).trim();if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw))return NaN;var v=Number(raw);return isFinite(v)?v:NaN;}
+var __ttCurrent=null;
 function calc(){
+__ttCurrent=null;
 const xbar = readNum('xbar');
   const mu0 = readNum('mu0');
   const s = readNum('s');
@@ -313,6 +316,8 @@ const xbar = readNum('xbar');
   if(isNaN(n)||n<2||Math.floor(n)!==n){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 样本量必须是 ≥2 的整数，否则自由度 df=n−1 无效。</p>');return;}
   let html = '';
   const __v0 = ((xbar-mu0)/(s/Math.sqrt(n)));
+  const __df=n-1, __p2=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.tP2)?TBKit.util.tP2(__v0,__df):NaN;
+  __ttCurrent={xbar:xbar,mu0:mu0,s:s,n:n,df:__df,t:__v0,p2:__p2};
   html += `<p>t 统计量：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(4)}</strong> </p>`;
   const __v1 = (n-1);
   html += `<p>自由度 df：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(0)}</strong> </p>`;
@@ -337,7 +342,14 @@ function __ttVerdict(html){var b=document.getElementById('ttVerdict');if(!b)retu
 
 function __ttLgamma(x){var c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];var y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);var ser=1.000000000190015;for(var j=0;j<6;j++){y+=1;ser+=c[j]/y;}return -t+Math.log(2.5066282746310005*ser/x);}
 function __ttPdf(x,df){var lg=__ttLgamma((df+1)/2)-__ttLgamma(df/2)-0.5*Math.log(df*Math.PI);return Math.exp(lg)*Math.pow(1+x*x/df,-(df+1)/2);}
-function __ttExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#ttTable','t-critical-values.csv');}catch(e){} }
+function __ttExportCrit(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#ttTable','t-critical-values.csv');}catch(e){} }
+function __ttExport(){
+  if(typeof TBKit==='undefined')return;
+  if(!__ttCurrent){try{ToolBox.showToast('请先执行有效计算，暂无可导出数据','warning');}catch(e){}return;}
+  var c=__ttCurrent, tc=(TBKit.util&&TBKit.util.tCrit)?TBKit.util.tCrit(c.df,0.05):NaN;
+  var rows=[['样本均值 x̄',String(c.xbar)],['假设总体均值 μ₀',String(c.mu0)],['样本标准差 s',String(c.s)],['样本量 n',String(c.n)],['自由度 df',String(c.df)],['检验方向','双侧'],['显著性水平 α','0.05'],['t 统计量',c.t.toPrecision(12)],['双侧 p 值',isFinite(c.p2)?c.p2.toPrecision(12):'—'],['5% 双侧临界值',isFinite(tc)?tc.toPrecision(12):'—'],['临界值表','见 t-critical-values.csv']];
+  try{TBKit.util.exportCsv('t-test-current.csv',rows);}catch(e){}
+}
 function __ttExtras(){
     if(typeof TBKit==='undefined')return;
     try{
