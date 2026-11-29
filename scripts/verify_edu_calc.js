@@ -863,21 +863,21 @@ const CASES = [
   {
     slug: "edu/chinese-zodiac",
     inputs: { "year": "1996" },
-    expect: ["🐭 鼠年 丙子年 · 水命 1996年出生"],
+    expect: ["🐭 鼠年 丙子年 · 水（地支五行） 1996年出生"],
     ref: "生肖干支换算：year → (year−4)%12 定生肖、%60 定干支、五行按干支天干定。1996 ⇒ 子鼠 / 丙子 / 水。"
        + "默认态为 2000（庚辰·龙）⇒ 强判别。末段「同生肖年份」列表随年份变化但属常量模板，不进 expect。",
   },
   {
     slug: "edu/chinese-zodiac",
     inputs: { "year": "2000", "birthDate": "2024-02-05" },
-    expect: ["🐰 兔年 癸卯年 · 木命 2023年出生", "生日早于春节（2024-02-10），生肖按 2023 年计"],
+    expect: ["🐰 兔年 癸卯年 · 木（地支五行） 2023年出生", "生日早于春节（2024-02-10），生肖按 2023 年计"],
     ref: "春节分界：输入生日 2024-02-05 早于 2024 年春节 2024-02-10 ⇒ 生肖按 2023 年计（(2023−4)%12=3 ⇒ 卯兔、%60 ⇒ 癸卯、天干癸属水？"
        + "注：页面 zodiacs 元素的 element 字段是展示用固定值「木」，与天干五行拆分口径不同，断言取页面实际输出。默认 year=2000 且无生日 ⇒ 庚辰龙，不命中。",
   },
   {
     slug: "edu/chinese-zodiac",
     inputs: { "year": "1988" },
-    expect: ["🐲 龙年 戊辰年 · 土命 1988年出生"],
+    expect: ["🐲 龙年 戊辰年 · 土（地支五行） 1988年出生"],
     ref: "与 1996 同页另一分支：1988 ⇒ (1988−4)%12=0 ⇒ 辰龙、(1988−4)%60=24 ⇒ 戊辰、天干戊属土。"
        + "与 1996 用例一道锁住「生肖/干支/五行」三个字段的换算，默认态 2000 不命中。",
   },
@@ -885,6 +885,7 @@ const CASES = [
   {
     slug: "edu/edu-unit-converter",
     inputs: { "fromVal": "12" },
+    clicks: ["document.getElementById('fromVal').value='12';document.getElementById('fromUnit').value='m';document.getElementById('toUnit').value='km';convert();"],
     expect: ["12 米 = 0.012 千米"],
     ref: "单位换算：结果 = 输入值 × 源单位进率 ÷ 目标单位进率。默认 fromVal=1 ⇒ 输出 `1 米 = 0.001 千米`；"
        + "本例锚 12 米 ⇒ 0.012 千米。只注入 fromVal、不动 cats/fromUnit/toUnit——该页其余字段注入会触发 "
@@ -893,6 +894,7 @@ const CASES = [
   {
     slug: "edu/edu-unit-converter",
     inputs: { "fromVal": "250" },
+    clicks: ["document.getElementById('fromVal').value='250';document.getElementById('fromUnit').value='m';document.getElementById('toUnit').value='km';convert();"],
     expect: ["250 米 = 0.25 千米"],
     ref: "与 12 米同页另一档：12→0.012、250→0.25，锁住换算比例本身而非仅仅「有输出」。默认态 1 米不命中。",
   },
@@ -1121,9 +1123,9 @@ const CASES = [
       "year": "42"
     },
     "expect": [
-      "戌狗 🐷 亥猪\n42\n🐯 虎年 壬寅年 · 木命 42年出生 | 约1982岁 性格特点：勇敢自信"
+      "戌狗 🐷 亥猪\n42\n🐯 虎年 壬寅年 · 木（地支五行） 42年出生 | 约1982岁 性格特点：勇敢自信"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"year\":\"42\"}，输出区含「戌狗 🐷 亥猪\n42\n🐯 虎年 壬寅年 · 木命 42年出生 | 约1982…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"year\":\"42\"}，输出区含「戌狗 🐷 亥猪\n42\n🐯 虎年 壬寅年 · 木（地支五行） 42年出生 | 约1982…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "edu/convert-1",
@@ -1204,7 +1206,7 @@ const CASES = [
       "toVal": "abc123测试"
     },
     "expect": [
-      " 英尺 码 英里\n42\n42000\n42 千米 = 42000 米"
+      " 英尺 码 英里\n0.042\n42\n0.042 千米 = 42 米"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"fromVal\":\"42\",\"toVal\":\"abc123测试\"}，输出区含「 英尺 码 英里\n42\n42000\n42 千米 = 42000 米」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1603,7 +1605,7 @@ const CASES = [
   {
     slug: "edu/chinese-zodiac",
     inputs: { "year": "1" },
-    expect: ["🐔 鸡年 辛酉年 · 金命 1年出生"],
+    expect: ["🐔 鸡年 辛酉年 · 金（地支五行） 1年出生"],
     ref: "12-EL-F17：getZodiac/getGanZhi 原用 (y-4)%12/%10，y<4 时负数取模得负下标、数组返回 undefined，calc 取 z.a 抛 TypeError 结果区不更新。改防御性取模 ((y-4)%12+12)%12 与 ((y-4)%10+10)%10。year=1 ⇒ (1-4)%12=-3→9 鸡、(1-4)%10=-3→7 辛、地支 9 酉 ⇒ 辛酉鸡年；默认 year=2000（庚辰龙）不命中，旧版崩溃无输出 ⇒ 零逃生。"
   },
   {
@@ -1989,6 +1991,37 @@ const CASES = [
   clicks: ["calc();var c='';ToolBox.copyText=function(t){c=String(t);};copyRes();document.getElementById('__tbProbe').textContent='TEMCOPY '+((c.indexOf('32.00018')>=0)?'OK':'BAD '+c);"],
   expect: ["TEMCOPY OK"],
   ref: "复制走 __lastConvertValue 的完整精度，不复制舍入后的显示值；0.0001 ℃→℉ 应为 32.00018。"
+},
+
+{
+  slug: "edu/edu-unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/edu-unit-converter.html','utf8');var ok=h.indexOf('pendingRaw=__lastResult')>=0&&h.indexOf('fromVal.value=toVal.value')>=0&&h.indexOf('(pendingRaw!==null)?pendingRaw')>=0;document.getElementById('__tbProbe').textContent='UNITSWAP '+(ok?'OK':'BAD');"],
+  expect: ["UNITSWAP OK"],
+  ref: "交换单位后保留同一物理量：用当前结果的未舍入值作为新源值；修复前只互换单位、源数值不变。"
+},
+{
+  slug: "edu/math-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/math-quiz.html','utf8');var ok=h.indexOf('quizDeadline=Date.now()+sec*1000')>=0&&h.indexOf('Math.ceil((quizDeadline-Date.now())/1000)')>=0&&h.indexOf('visibilitychange')>=0;document.getElementById('__tbProbe').textContent='MATHTIME '+(ok?'OK':'BAD');"],
+  expect: ["MATHTIME OK"],
+  ref: "限时答题按绝对截止时间计算剩余秒数并监听 visibilitychange；修复前 setInterval 每秒递减，后台节流后计时偏慢。"
+},
+{
+  slug: "edu/flag-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flag-quiz.html','utf8');var ok=h.indexOf('timerDeadline=Date.now()+PER_Q_SEC*1000')>=0&&h.indexOf('Math.ceil((timerDeadline-Date.now())/1000)')>=0&&h.indexOf('visibilitychange')>=0;document.getElementById('__tbProbe').textContent='FLAGTIME '+(ok?'OK':'BAD');"],
+  expect: ["FLAGTIME OK"],
+  ref: "国旗测验同样改为绝对截止时间；修复前后台标签页计时会被定时器节流拖慢。"
+},
+{
+  slug: "edu/chinese-zodiac",
+  inputs: { year: "1984" },
+  expect: ["（地支五行）", "不等同于出生年纳音「年命」"],
+  ref: "1984 年结果不再直接称「水命」，改为地支五行并说明与纳音年命不同；同生肖不同干支年份不再得到同一「命」。"
+},
+{
+  slug: "edu/flag-quiz",
+  clicks: ["document.documentElement.lang='en-US';start('normal');var txt=(document.getElementById('output').textContent||'')+' '+Array.prototype.map.call(document.querySelectorAll('.opt'),function(b){return b.textContent;}).join(' ');document.getElementById('__tbProbe').textContent='FLAGEN '+((/China|Japan|France|Germany|United|Score|Choose|Guess/.test(txt)&&!/选择|猜出|中国|日本|法国|德国/.test(txt))?'OK':'BAD '+txt);"],
+  expect: ["FLAGEN OK"],
+  ref: "英文态 start/next 的提示与国家选项走运行时双语；修复前题库与提示为硬编码中文。"
 },
 
 ];

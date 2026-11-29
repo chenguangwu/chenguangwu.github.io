@@ -342,6 +342,7 @@ const cats={
   angle:{name:'角度',units:{deg:{n:'度',v:1},rad:{n:'弧度',v:57.2958},grad:{n:'百分度',v:0.9}}}
 };
 let curCat='length';
+let pendingRaw=null;
 
 function switchTab(name,btn){
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
@@ -377,9 +378,19 @@ function setCat(c, silent){
 function swapUnits(){
   const from=document.getElementById('fromUnit');
   const to=document.getElementById('toUnit');
+  const fromVal=document.getElementById('fromVal');
+  const toVal=document.getElementById('toVal');
   const temp=from.value;
+  const hadResult=toVal.value!=='';
   from.value=to.value;
   to.value=temp;
+  // 交换后保留同一物理量：用当前结果的未舍入值作为新源值，而不是保留原数值。
+  if(hadResult&&__lastResult!==null&&__lastResult!==undefined){
+    fromVal.value=toVal.value;
+    pendingRaw=__lastResult;
+  }else{
+    pendingRaw=null;
+  }
   convert();
 }
 
@@ -393,7 +404,8 @@ function convert(silent){
     document.getElementById('info').textContent=/^en/i.test(document.documentElement.lang||'')?'Enter a value to convert.':'请输入数值后再换算。';
     return;
   }
-  const v=parseFloat(raw);
+  const v=(pendingRaw!==null)?pendingRaw:parseFloat(raw);
+  pendingRaw=null;
   const base=v*u[f].v;
   const res=base/u[t].v;
   
@@ -406,6 +418,7 @@ function convert(silent){
     display=parseFloat(res.toFixed(10)).toString();
   }
   
+  window.__lastResult=res;
   document.getElementById('toVal').value=display;
   const __h3=`<p style="text-align:center;font-size:15px;">${v} <strong>${u[f].n}</strong> = <strong style="color:var(--primary);font-size:18px;">${display}</strong> <strong>${u[t].n}</strong></p>`;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('info').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('info').innerHTML=__h3;
   

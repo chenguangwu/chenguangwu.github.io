@@ -269,7 +269,7 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-let qNo,score,correct,total,cur,ans,timerId,locked,advanceTimer=null,gameToken=0;
+let qNo,score,correct,total,cur,ans,timerId,locked,advanceTimer=null,gameToken=0,quizDeadline=0;
 
 function getCount(){var el=document.getElementById('qCount');return (el&&+el.value)||10;}
 function getSeconds(){var el=document.getElementById('qTimeLimit');return el?+el.value:0;}
@@ -305,6 +305,8 @@ function gen(){
   }
   return[...opts].sort(()=>Math.random()-0.5);
 }
+document.addEventListener('visibilitychange',function(){ if(!document.hidden&&quizDeadline) quizTick(); });
+
 function start(){
   reset();
   gameToken++;
@@ -314,6 +316,7 @@ function start(){
 }
 function reset(){
   clearInterval(timerId);
+  quizDeadline=0;
   gameToken++;
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
   locked=false;
@@ -324,6 +327,18 @@ function reset(){
   document.getElementById('question').textContent='点击"开始"开始';
   document.getElementById('options').innerHTML='';
   document.getElementById('output').textContent='完成 '+getCount()+' 道数学题，挑战满分';
+}
+function quizTick(){
+  if(!quizDeadline) return;
+  const remain=Math.max(0,Math.ceil((quizDeadline-Date.now())/1000));
+  if(remain<=0){
+    quizDeadline=0;
+    clearInterval(timerId);
+    showStatus(0);
+    timeout();
+  }else{
+    showStatus(remain);
+  }
 }
 function showStatus(remain){
   var msg='第 '+qNo+' 题'+(remain!==undefined?('　⏱ 剩余 '+remain+' 秒'):'');
@@ -354,14 +369,12 @@ function next(){
   });
   const sec=getSeconds();
   if(sec>0){
-    let remain=sec;
-    showStatus(remain);
-    timerId=setInterval(function(){
-      remain--;
-      if(remain<=0){clearInterval(timerId);timeout();}
-      else showStatus(remain);
-    },1000);
+    // 按绝对截止时间计算剩余秒数：后台标签页定时器被节流时，回到前台立刻按真实经过时间校准。
+    quizDeadline=Date.now()+sec*1000;
+    showStatus(sec);
+    timerId=setInterval(quizTick,1000);
   }else{
+    quizDeadline=0;
     showStatus();
   }
 }

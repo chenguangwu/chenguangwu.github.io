@@ -254,16 +254,22 @@ function __fisherYates(arr){
 }
 
 const data=[
-  {name:'中国',flag:'🇨🇳'},{name:'日本',flag:'🇯🇵'},{name:'韩国',flag:'🇰🇷'},
-  {name:'美国',flag:'🇺🇸'},{name:'英国',flag:'🇬🇧'},{name:'法国',flag:'🇫🇷'},
-  {name:'德国',flag:'🇩🇪'},{name:'意大利',flag:'🇮🇹'},{name:'西班牙',flag:'🇪🇸'},
-  {name:'俄罗斯',flag:'🇷🇺'},{name:'印度',flag:'🇮🇳'},{name:'巴西',flag:'🇧🇷'},
-  {name:'加拿大',flag:'🇨🇦'},{name:'澳大利亚',flag:'🇦🇺'},{name:'墨西哥',flag:'🇲🇽'},
-  {name:'阿根廷',flag:'🇦🇷'},{name:'埃及',flag:'🇪🇬'},{name:'南非',flag:'🇿🇦'},
-  {name:'瑞士',flag:'🇨🇭'},{name:'瑞典',flag:'🇸🇪'},{name:'挪威',flag:'🇳🇴'},
-  {name:'希腊',flag:'🇬🇷'},{name:'土耳其',flag:'🇹🇷'},{name:'泰国',flag:'🇹🇭'}
+  {name:'中国',en:'China',flag:'🇨🇳'},{name:'日本',en:'Japan',flag:'🇯🇵'},{name:'韩国',en:'South Korea',flag:'🇰🇷'},
+  {name:'美国',en:'United States',flag:'🇺🇸'},{name:'英国',en:'United Kingdom',flag:'🇬🇧'},{name:'法国',en:'France',flag:'🇫🇷'},
+  {name:'德国',en:'Germany',flag:'🇩🇪'},{name:'意大利',en:'Italy',flag:'🇮🇹'},{name:'西班牙',en:'Spain',flag:'🇪🇸'},
+  {name:'俄罗斯',en:'Russia',flag:'🇷🇺'},{name:'印度',en:'India',flag:'🇮🇳'},{name:'巴西',en:'Brazil',flag:'🇧🇷'},
+  {name:'加拿大',en:'Canada',flag:'🇨🇦'},{name:'澳大利亚',en:'Australia',flag:'🇦🇺'},{name:'墨西哥',en:'Mexico',flag:'🇲🇽'},
+  {name:'阿根廷',en:'Argentina',flag:'🇦🇷'},{name:'埃及',en:'Egypt',flag:'🇪🇬'},{name:'南非',en:'South Africa',flag:'🇿🇦'},
+  {name:'瑞士',en:'Switzerland',flag:'🇨🇭'},{name:'瑞典',en:'Sweden',flag:'🇸🇪'},{name:'挪威',en:'Norway',flag:'🇳🇴'},
+  {name:'希腊',en:'Greece',flag:'🇬🇷'},{name:'土耳其',en:'Türkiye',flag:'🇹🇷'},{name:'泰国',en:'Thailand',flag:'🇹🇭'}
 ];
-let queue,qNo,score,cur,mode='normal',timer=null,timeLeft=0,advanceTimer=null,gameToken=0;
+let queue,qNo,score,cur,mode='normal',timer=null,timeLeft=0,advanceTimer=null,gameToken=0,timerDeadline=0;
+function isEnUi(){try{return /^en/i.test(document.documentElement.lang||'')||(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function L(zh,en){return isEnUi()?en:zh;}
+function DN(d){return d?(isEnUi()?(d.en||d.name):d.name):'';}
+let lastText=null,lastHtml=null;
+function say(zh,en){lastText={zh:zh,en:en};lastHtml=null;document.getElementById('output').textContent=L(zh,en);}
+function sayHtml(zh,en){lastHtml={zh:zh,en:en};lastText=null;document.getElementById('output').innerHTML=L(zh,en);}
 const PER_Q_SEC=10;
 const WRONG_KEY='__tbq_flag_wrong';
 
@@ -283,7 +289,7 @@ function addWrong(name){
 function clearWrong(){
   try{localStorage.removeItem(WRONG_KEY);}catch(e){}
   refreshWrongCount();
-  document.getElementById('output').textContent='已清空错题本';
+  say('已清空错题本','Review bank cleared.');
 }
 function start(m){
   mode=(m==='wrong')?'wrong':'normal';
@@ -293,12 +299,12 @@ function start(m){
   document.getElementById('score').textContent='0';
   document.getElementById('flag').textContent='—';
   document.getElementById('options').innerHTML='';
-  document.getElementById('output').textContent='从国旗 emoji 猜出对应国家';
+  say('从国旗 emoji 猜出对应国家','Guess the country from its flag emoji.');
   if(mode==='wrong'){
     const wb=[...new Set(getWrongBank())].map(n=>data.find(d=>d.name===n)).filter(Boolean);
     if(wb.length===0){
       document.getElementById('flag').textContent='📭';
-      document.getElementById('output').textContent='错题本还是空的，先去普通模式练几题吧';
+      say('错题本还是空的，先去普通模式练几题吧','Your review bank is empty. Practice some questions in normal mode first.');
       return;
     }
     queue=__fisherYates(wb).slice(0,Math.min(10,wb.length));
@@ -316,7 +322,7 @@ function reset(){
   document.getElementById('score').textContent='0';
   document.getElementById('flag').textContent='—';
   document.getElementById('options').innerHTML='';
-  document.getElementById('output').textContent='从国旗 emoji 猜出对应国家';
+  say('从国旗 emoji 猜出对应国家','Guess the country from its flag emoji.');
   refreshWrongCount();
 }
 function next(){
@@ -340,31 +346,47 @@ function next(){
   opts.forEach(o=>{
     const b=document.createElement('button');
     b.className='opt';
-    b.textContent=o.name;
+    b.textContent=DN(o);b.dataset.name=o.name;
     b.onclick=()=>choose(o,b);
     opEl.appendChild(b);
   });
-  document.getElementById('output').textContent='选择一个答案';
+  say('选择一个答案','Choose one answer.');
   startTimer();
 }
 function startTimer(){
+  stopTimer();
   timeLeft=PER_Q_SEC;
+  timerDeadline=Date.now()+PER_Q_SEC*1000;
   const tEl=document.getElementById('timeLeft');
   if(tEl)tEl.textContent=timeLeft;
-  stopTimer();
-  timer=setInterval(function(){
-    timeLeft--;
-    if(tEl)tEl.textContent=Math.max(0,timeLeft);
-    if(timeLeft<=0){
-      stopTimer();
-      onTimeout();
-    }
-  },1000);
+  timer=setInterval(tickTimer,1000);
 }
-function stopTimer(){
+function tickTimer(){
+  if(!timerDeadline) return;
+  timeLeft=Math.max(0,Math.ceil((timerDeadline-Date.now())/1000));
+  const tEl=document.getElementById('timeLeft');
+  if(tEl)tEl.textContent=timeLeft;
+  if(timeLeft<=0){
+    timerDeadline=0;
+    stopTimer();
+    onTimeout();
+  }
+}
+function stopTimer(keepDeadline){
+  if(!keepDeadline) timerDeadline=0;
   if(timer){clearInterval(timer);timer=null;}
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
 }
+document.addEventListener('visibilitychange',function(){ if(!document.hidden&&timerDeadline) tickTimer(); });
+function refreshRuntimeLang(){
+  document.querySelectorAll('.opt').forEach(function(b){var n=b.dataset&&b.dataset.name;if(!n)return;var d=data.find(function(x){return x.name===n;});if(d)b.textContent=DN(d);});
+  if(lastText) document.getElementById('output').textContent=L(lastText.zh,lastText.en);
+  else if(lastHtml) document.getElementById('output').innerHTML=L(lastHtml.zh,lastHtml.en);
+  var fc=document.getElementById('flag');
+  if(fc&&fc.textContent==='🏁 完成！'||fc&&fc.textContent==='🏁 Finished!')fc.textContent=L('🏁 完成！','🏁 Finished!');
+}
+window.addEventListener('toolbox:langchange',refreshRuntimeLang);
+document.addEventListener('toolbox:langchange',refreshRuntimeLang);
 // 延迟推进用局次令牌校验：start()/reset() 会 gameToken++ 并清掉 advanceTimer，
 // 过期回调即使触发也因令牌不匹配而丢弃，避免答题后 0.9 秒内重置/重开被旧回调重新出题或跳过新局当前题。
 function scheduleNext(){
@@ -379,7 +401,7 @@ function onTimeout(){
   const opts=document.querySelectorAll('.opt');
   opts.forEach(b=>{b.onclick=null;b.disabled=true;if(b.textContent===cur.name)b.classList.add('correct');});
   addWrong(cur.name);
-  document.getElementById('output').textContent='⏰ 时间到！正确答案：'+cur.name;
+  say('⏰ 时间到！正确答案：'+cur.name,'⏰ Time is up! Correct answer: '+DN(cur));
   scheduleNext();
 }
 function choose(o,el){
@@ -395,14 +417,16 @@ function choose(o,el){
     addWrong(cur.name);
   }
   document.getElementById('score').textContent=score;
+  if(o.name===cur.name) say('✅ 正确：'+DN(cur),'✅ Correct: '+DN(cur));
+  else say('❌ 错误，正确答案：'+DN(cur),'❌ Wrong. Correct answer: '+DN(cur));
   scheduleNext();
 }
 function finish(){
   stopTimer();
-  document.getElementById('flag').textContent='🏁 完成！';
+  document.getElementById('flag').textContent=L('🏁 完成！','🏁 Finished!');
   document.getElementById('options').innerHTML='';
   const __h3=`<p>得分：${score}/${queue.length}（${Math.round(score/queue.length*100)}%）</p>`;
-  document.getElementById('output').innerHTML=__h3;
+  sayHtml('<p>'+L('得分','Score')+'：'+score+'/'+queue.length+'（'+Math.round(score/queue.length*100)+'%）</p>','<p>Score: '+score+'/'+queue.length+' ('+Math.round(score/queue.length*100)+'%)</p>');
 }
 function toggleToolTheme(){
   const cur=document.documentElement.getAttribute('data-theme');
