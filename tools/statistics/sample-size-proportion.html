@@ -118,7 +118,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="给定置信水平与误差界估计所需样本量。">Given a confidence level, margin of error and expected proportion, estimate the minimum sample size needed to estimate a population proportion, for survey design.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">比例抽样样本量（本页代码口径）：所需样本量 n=z²×p×(1−p)÷e²，输出按 ⌈n⌉ 向上取整；最保守估计（p=0.5）=z²×0.25÷e²；实际抽样标准误=√(p(1−p)÷n)×100（%）。校验：三字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，p=0.5 时样本量最大、误差界减半样本量增至四倍，95% 置信常用 z=1.96。</div>
+      <div class="formula-eq">基础 n₀=z²×p×(1−p)÷e²；有限总体校正 n₁=n₀÷(1+(n₀−1)/N)；设计效应 n₂=n₁×DEFF；最终发放 n=⌈n₂÷应答率⌉</div>
+      <div class="formula-desc">这是简单随机抽样下的正态近似精度规划：需检查 n₀·p 与 n₀·(1−p) 均不小于 5，罕见比例或极小样本应改用 Wilson/精确区间规划。N、DEFF、应答率均为可选：N 留空表示无限总体，DEFF 留空按 1（简单随机），应答率留空按 100%。基础估算不是任何复杂调查的最终人数。</div>
       <p class="formula-desc">给定置信水平与误差界估计所需样本量。</p>
     </div>
 
@@ -134,6 +135,18 @@
       <div>
         <label for="z">z 值 (1.96=95%)</label>
         <input type="number" id="z" value="1.96" step="0.01" placeholder="如 1.96">
+      </div>
+      <div>
+        <label for="N">总体规模 N（可选）</label>
+        <input type="number" id="N" step="1" placeholder="留空=无限总体">
+      </div>
+      <div>
+        <label for="deff">设计效应 DEFF（可选）</label>
+        <input type="number" id="deff" step="0.1" placeholder="留空=1（简单随机）">
+      </div>
+      <div>
+        <label for="rr">预计应答率（可选）</label>
+        <input type="number" id="rr" step="0.01" min="0.01" max="1" placeholder="留空=1（100%）">
       </div>
     </div>
 
@@ -292,16 +305,33 @@ function num(id){const v=readNum(id);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
               const p=readNum('p'), e=readNum('e'), z=readNum('z');
+            const N=__spOpt('N',null), deff=__spOpt('deff',1), rr=__spOpt('rr',1);
             if(!isFinite(p)||p<=0||p>=1){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 「比例 p」必须在 0 与 1 之间（不含端点）；p=0 或 1 会得到 n=0，不能当作可用样本量。</p>');return;}
             if(!isFinite(e)||e<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 「误差界 e」必须是大于 0 的有限数值。</p>');return;}
             if(!isFinite(z)||z<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 「z 值」必须是大于 0 的有限数值。</p>');return;}
-            const n=z*z*p*(1-p)/(e*e);
+            if(N!==null&&(!isFinite(N)||Math.floor(N)!==N||N<=0)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 总体规模 N 留空或必须是正整数。</p>');return;}
+            if(!isFinite(deff)||deff<1){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 设计效应 DEFF 留空或必须 ≥1（简单随机=1）。</p>');return;}
+            if(!isFinite(rr)||rr<=0||rr>1){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 预计应答率留空或必须在 0 与 1 之间（1=100%）。</p>');return;}
+            const n0=z*z*p*(1-p)/(e*e);
+            const n1=N===null?n0:n0/(1+(n0-1)/N);
+            const n2=n1*deff;
+            const nFinal=Math.ceil(n2/rr);
+            const baseCeil=Math.ceil(n0);
+            const adjN=N===null?baseCeil:Math.ceil(n1);
+            const adjD=Math.ceil(n2);
+            var note='';
+            if(n0*p<5||n0*(1-p)<5) note='<p style="color:var(--danger);font-size:12px;">⚠ n₀·p 或 n₀·(1−p) 小于 5：正态近似不适合此罕见比例/小样本，建议改用 Wilson 或精确区间规划。</p>';
             const __g2=dataGrid([
-                [Math.ceil(n).toFixed(0),'所需样本量 n'],
-                [n.toFixed(1),'精确值'],
-                [(z*z*0.25/(e*e)).toFixed(1), '最保守估计（p = 0.5）样本量'],
-                [(Math.sqrt(p*(1-p)/n)*100).toFixed(4), '实际抽样标准误 (%)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+                [String(nFinal),'最终所需样本量 n'],
+                [String(baseCeil),'基础 n₀（无限总体/简单随机）'],
+                [n0.toFixed(1),'基础 n₀ 精确值'],
+                [String(adjN),'有限总体校正后 n₁'],
+                [String(adjD),'设计效应调整后 n₂'],
+                [N===null?'无限总体':String(N), '总体规模 N'],
+                [String(deff),'设计效应 DEFF'],
+                [(rr*100).toFixed(0)+'%', '预计应答率'],
+                [(Math.sqrt(p*(1-p)/Math.max(1,nFinal))*100).toFixed(4), '最终 n 下抽样标准误 (%)']
+            ])+note;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('p').value = '0.5';
       document.getElementById('e').value = '0.05';
@@ -310,6 +340,7 @@ function resetForm(){document.getElementById('p').value = '0.5';
 calcTool();
 
 function __spN(id){var e=document.getElementById(id);var raw=String(e?e.value:'').trim();if(!raw)return NaN;if(!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw))return NaN;var v=Number(raw);return isFinite(v)?v:NaN;}
+function __spOpt(id,def){var e=document.getElementById(id);var raw=String(e?e.value:'').trim();if(raw==='')return def;var v=__spN(id);return isFinite(v)?v:NaN;}
 function __spList(s){return (s||'').split(/[\s,]+/).map(parseFloat).filter(function(v){return isFinite(v);});}
 function __spL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
 
@@ -319,18 +350,21 @@ function __spExtras(){
     if(typeof TBKit==='undefined')return;
     try{
         var p=__spN('p'), e=__spN('e'), z=__spN('z');
-        if(!(p>0&&p<1&&e>0&&z>0))return;
-        var n=z*z*p*(1-p)/(e*e), ceil=Math.ceil(n), cons=z*z*0.25/(e*e), se=Math.sqrt(p*(1-p)/n)*100;
+        var N=__spOpt('N',null), deff=__spOpt('deff',1), rr=__spOpt('rr',1);
+        if(!(p>0&&p<1&&e>0&&z>0)||(N!==null&&(!isFinite(N)||Math.floor(N)!==N||N<=0))||!isFinite(deff)||deff<1||!isFinite(rr)||rr<=0||rr>1)return;
+        var n=z*z*p*(1-p)/(e*e);
+        var n1=N===null?n:n/(1+(n-1)/N), n2=n1*deff, nFinal=Math.ceil(n2/rr);
+        var ceil=Math.ceil(n), cons=z*z*0.25/(e*e), se=Math.sqrt(p*(1-p)/Math.max(1,nFinal))*100;
         var zs=[1.645,1.96,2.576,3.291], lbl=__spL(['90%','95%','99%','99.9%'],['90%','95%','99%','99.9%']);
         var vals=zs.map(function(zz){return Math.ceil(zz*zz*p*(1-p)/(e*e));});
         TBKit.chart.bar('#spChart',{labels:lbl,series:[{name:__spL('n','所需 n'),data:vals}],height:230,title:__spL('Required n at different confidence levels','不同置信水平所需样本量 n')});
         var rows=__spL(
-            [['n (ceil)',ceil.toFixed(0)],['exact n',n.toFixed(1)],['conservative (p=0.5)',cons.toFixed(1)],['sampling SE (%)',se.toFixed(4)]],
-            [['n（向上取整）',ceil.toFixed(0)],['精确 n',n.toFixed(1)],['最保守 (p=0.5)',cons.toFixed(1)],['抽样标准误 (%)',se.toFixed(4)]]);
+            [['Final n (ceil)',String(nFinal)],['Base n0 (ceil)',ceil.toFixed(0)],['Finite-population n1',N===null?'N/An/a':String(Math.ceil(n1))],['Design-effect n2',String(Math.ceil(n2))],['DEFF',String(deff)],['Response rate',(rr*100).toFixed(0)+'%'],['conservative (p=0.5)',cons.toFixed(1)],['sampling SE (%)',se.toFixed(4)]],
+            [['最终 n（向上取整）',String(nFinal)],['基础 n₀（向上取整）',ceil.toFixed(0)],['有限总体校正 n₁',N===null?'不适用':String(Math.ceil(n1))],['设计效应调整 n₂',String(Math.ceil(n2))],['设计效应 DEFF',String(deff)],['预计应答率',(rr*100).toFixed(0)+'%'],['最保守 (p=0.5)',cons.toFixed(1)],['抽样标准误 (%)',se.toFixed(4)]]);
         TBKit.matrix.table('#spTable',{head:__spL(['Metric','Value'],['指标','数值']),rows:rows});
-        TBKit.history.record({p:p,e:e,z:z,n:ceil});
+        TBKit.history.record({p:p,e:e,z:z,n:nFinal,N:N,deff:deff,rr:rr});
         TBKit.util.diffBox('#spDiff',['n']);
-        TBKit.history.mount('#spHist',function(v){ if(v.p!=null)document.getElementById('p').value=v.p; if(v.e!=null)document.getElementById('e').value=v.e; if(v.z!=null)document.getElementById('z').value=v.z; calcTool(); });
+        TBKit.history.mount('#spHist',function(v){ if(v.p!=null)document.getElementById('p').value=v.p; if(v.e!=null)document.getElementById('e').value=v.e; if(v.z!=null)document.getElementById('z').value=v.z; document.getElementById('N').value=v.N==null?'':v.N; document.getElementById('deff').value=v.deff==null?'':v.deff; document.getElementById('rr').value=v.rr==null?'':v.rr; calcTool(); });
     }catch(e){}
 }
 function __spPresets(){

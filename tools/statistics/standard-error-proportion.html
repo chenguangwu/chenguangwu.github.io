@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入样本比例 p 与样本量 n，求比例标准误。">Enter the sample proportion p and sample size n to compute SE = sqrt[p(1-p)/n], the sampling variability of a proportion estimate, for proportion confidence intervals and tests.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">比例标准误（本页代码口径）：SE=√(p×(1−p)÷n)，p 为比例小数、n 为样本量；联动量：1−p、95% 置信半宽=1.96×SE、SE²×n（即 p(1−p) 方差复核项）。校验：两字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，p=0.5 时 SE 最大，n 增至 4 倍 SE 恰减半。</div>
+      <div class="formula-eq">比例标准误（本页代码口径）：SE=√(p×(1−p)÷n)，p 为比例小数、n 为样本量；联动量：1−p、95% Wald 半宽=1.96×SE、Wilson 95% 得分区间、SE²×n（即 p(1−p) 方差复核项）。校验：两字段经输入守卫必填且须为合法数值，否则提示并中止；p=0 或 1 时 Wald 零宽只表示边界失效，不代表比例已确定。判据：无固定分级，p=0.5 时 SE 最大，n 增至 4 倍 SE 恰减半。</div>
       <p class="formula-desc">输入样本比例 p 与样本量 n，求比例标准误。</p>
     </div>
 
@@ -310,17 +310,31 @@ function num(id){const v=readNum(id);return isNaN(v)?0:v;}
 function __err(zh,en){var isEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());return '<p style="color:var(--danger)">⚠ '+(isEn?en:zh)+'</p>';}
 
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __wilson(p,n,z){
+  var den=1+z*z/n, center=(p+z*z/(2*n))/den;
+  var half=(z/den)*Math.sqrt(p*(1-p)/n + z*z/(4*n*n));
+  return [Math.max(0,center-half),Math.min(1,center+half)];
+}
 function calcTool(){
 const p=readNum('p'),n=readNum('n');
             if(isNaN(p)||p<0||p>1){ToolBox.setResult('result',__err('「比例 p」必须在 0 与 1 之间（含端点），不能含文字。','“Proportion p” must be between 0 and 1 inclusive and contain no text.'));return;}
             if(isNaN(n)||n<2||Math.floor(n)!==n){ToolBox.setResult('result',__err('「样本量 n」必须是 ≥2 的整数，比例标准误才可计算。','“Sample size n” must be an integer ≥2 to compute the standard error of a proportion.'));return;}
             const SE=Math.sqrt(p*(1-p)/n);
+            const wz=__wilson(p,n,1.96);
+            const wLo=wz[0], wHi=wz[1];
+            const edge=(p===0||p===1);
             const __g2=dataGrid([
                 [SE.toFixed(4),'比例标准误 SE'],
                 [(1-p).toFixed(4), '失败比例 1 减 p'],
-                [(SE*1.96).toFixed(4), '95% 置信半宽'],
+                [(SE*1.96).toFixed(4), '95% Wald 半宽'],
+                [wLo.toFixed(4)+' – '+wHi.toFixed(4), 'Wilson 95% 区间（推荐）'],
+                [(p*n).toFixed(2), '对应成功数 x = p·n（若来自计数）'],
                 [(SE*SE*n).toFixed(5), 'SE 平方乘 n']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            ]);
+            var note=edge?'<p style="color:var(--danger);font-size:13px;">⚠ p=0 或 1 时 Wald SE=0，区间退化为零宽；零宽只表示该近似在边界失效，不代表总体比例已被精确确定。请改用上方 Wilson 区间，并按事件数（0/n 或 n/n）报告。</p>':'';
+            if(!edge&&(n*p<5||n*(1-p)<5)) note+='<p style="color:var(--text-muted);font-size:13px;">提示：n·p 或 n·(1−p) 小于 5，Wald 正态近似可能不准，优先参考 Wilson 区间。</p>';
+            const __g1=String(__g2).replace(/Infinity|NaN/g,'—')+note;
+            ToolBox.setResult('result',__g1);
         }
 function resetForm(){document.getElementById('p').value = '0.5';
       document.getElementById('n').value = '100';
@@ -343,16 +357,18 @@ function __spExtras(){
             ['Proportion p', p.toFixed(4), 'given'],
             ['SE', SE.toFixed(6), '√(p(1−p)/n)'],
             ['95% half width', (1.96*SE).toFixed(6), '1.96·SE'],
-            ['95% CI', Math.max(0,p-1.96*SE).toFixed(4)+' – '+Math.min(1,p+1.96*SE).toFixed(4), 'Wald interval'],
+            ['95% CI', Math.max(0,p-1.96*SE).toFixed(4)+' – '+Math.min(1,p+1.96*SE).toFixed(4), 'Wald interval (may hit 0/1)'],
+            ['Wilson 95% CI', __wilson(p,n,1.96)[0].toFixed(4)+' – '+__wilson(p,n,1.96)[1].toFixed(4), 'Wilson score interval'],
             ['Worst-case SE', (0.5/Math.sqrt(n)).toFixed(6), 'at p = 0.5'],
-            ['n for ±3%', String(Math.ceil(p*(1-p)/0.0009)), '95% confidence']
+            ['n for ±3%', String(Math.ceil(1.96*1.96*p*(1-p)/0.0009)), '95% confidence, 1.96²·p(1−p)/0.03²']
         ]:[
             ['比例 p', p.toFixed(4), '输入比例'],
             ['比例标准误 SE', SE.toFixed(6), '√(p(1−p)/n)'],
             ['95% 置信半宽', (1.96*SE).toFixed(6), '1.96·SE'],
-            ['95% 置信区间', Math.max(0,p-1.96*SE).toFixed(4)+' – '+Math.min(1,p+1.96*SE).toFixed(4), 'Wald 区间'],
+            ['95% 置信区间', Math.max(0,p-1.96*SE).toFixed(4)+' – '+Math.min(1,p+1.96*SE).toFixed(4), 'Wald 区间（可能触达 0/1）'],
+            ['Wilson 95% 区间', __wilson(p,n,1.96)[0].toFixed(4)+' – '+__wilson(p,n,1.96)[1].toFixed(4), 'Wilson 得分区间（小样本/边界更稳）'],
             ['最坏情况 SE', (0.5/Math.sqrt(n)).toFixed(6), 'p=0.5 时最大'],
-            ['误差 ±3% 所需 n', String(Math.ceil(p*(1-p)/0.0009)), '95% 置信']
+            ['误差 ±3% 所需 n', String(Math.ceil(1.96*1.96*p*(1-p)/0.0009)), '95% 置信，1.96²·p(1−p)/0.03²']
         ]
     });
     var ns=[30,50,100,200,400,800,1600], mrows=[];

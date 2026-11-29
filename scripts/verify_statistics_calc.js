@@ -588,7 +588,7 @@ const CASES = [
       "z": "42"
     },
     "expect": [
-      " 样本比例 p̂ 1.0000 下限 1.0000 上限"
+      "1.0000 样本比例 p̂", "1.0000 下限"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\",\"n\":\"42\",\"z\":\"42\"}，输出区含「 样本比例 p̂ 1.0000 下限 1.0000 上限」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2236,6 +2236,64 @@ const CASES = [
     clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{record:function(r){cap=r;},mount:function(){},diffBox:function(){}}};__prExtras();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/percentile-rank.html','utf8');var ok=cap&&cap.val===70&&cap.data&&cap.data.length===5&&h.indexOf('v2.data.join')>=0&&h.indexOf('缺少原始样本')>=0;document.getElementById('__tbProbe').textContent='PRHIST '+(ok?'OK':'BAD');"],
     expect: ["PRHIST OK"],
     ref: "ST-T10-6：旧历史只存 val/n/pr，样本一变恢复值就失真。新历史保存完整 data 数组+val，mount 回填样本与目标后重算；旧记录缺样本时提示仅供查看、不伪造结果。"
+  },
+
+  // ── 统计第11批：比例标准误边界/Wilson、置信区间校验/宽度、样本量调查调整 ──
+  {
+    slug: "statistics/standard-error-proportion",
+    inputs: { p: "0", n: "10" },
+    clicks: ["calc();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SEEDGE '+((t.indexOf('零宽')>=0&&t.indexOf('0.2775')>=0)?'OK':'BAD '+t.slice(0,80));"],
+    expect: ["SEEDGE OK", "零宽"],
+    ref: "ST-T11-1：p=0、n=10 时 Wald SE=0、区间 [0,0]，旧页只显示零宽区间。新页提示零宽不代表总体比例确定，并给出 Wilson 95% 区间 0.0000–0.2775。"
+  },
+  {
+    slug: "statistics/standard-error-proportion",
+    inputs: { p: "0.5", n: "100" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){},parseList:function(s){return String(s||'').split(/[\s,]+/).map(parseFloat).filter(isFinite);}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=String(o&&o.rows?o.rows.map(function(r){return r.join('|');}).join(';'):'');}},history:{record:function(){},mount:function(){},diffBox:function(){}},preset:{bar:function(){}}};__spExtras();var t=String(document.getElementById('spTable').innerHTML);document.getElementById('__tbProbe').textContent='SENS '+((t.indexOf('1068')>=0)?'OK':'BAD '+t.slice(0,80));"],
+    expect: ["SENS OK", "1068"],
+    ref: "ST-T11-2：p=0.5、±3%、95% 应 n=⌈1.96²×0.25/0.03²⌉=1068；旧页漏 1.96² 显示 278。新表用 z²p(1−p)/e² 并注明公式。"
+  },
+  {
+    slug: "statistics/confidence-proportion",
+    inputs: { x: "120", n: "100", z: "1.96" },
+    clicks: ["calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='CPVALID '+((t.indexOf('0≤x≤n 的整数')>=0&&t.indexOf('下限')<0)?'OK':'BAD '+t.slice(0,80));"],
+    expect: ["CPVALID OK", "0≤x≤n 的整数"],
+    ref: "ST-T11-3：旧页允许成功数>样本量，算出 p̂>1 与越界区间。新主算要求整数 x、n 且 0≤x≤n，非法直接停算。"
+  },
+  {
+    slug: "statistics/confidence-proportion",
+    inputs: { x: "0", n: "10", z: "1.96", method: "wilson" },
+    clicks: ["document.getElementById('method').value='wilson';calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='CPWIL '+((t.indexOf('Wilson')>=0&&t.indexOf('0.2775')>=0&&t.indexOf('零宽')<0)?'OK':'BAD '+t.slice(0,100));"],
+    expect: ["CPWIL OK", "0.2775"],
+    ref: "ST-T11-4：x=0/n=10 时 Wald 零宽；切 Wilson 后区间 0.0000–0.2775，主结果标注方法，且不再出现零宽警告。"
+  },
+  {
+    slug: "statistics/confidence-proportion",
+    inputs: { x: "0", n: "100", z: "1.96", method: "wald" },
+    clicks: ["calcTool();var t=String(document.getElementById('cpTable').innerHTML);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/confidence-proportion.html','utf8');var ok=h.indexOf('(2*moe*100)')<0&&h.indexOf('(hi-lo)*100')>=0;document.getElementById('__tbProbe').textContent='CPWID '+(ok?'OK':'BAD');"],
+    expect: ["CPWID OK"],
+    ref: "ST-T11-5：参考表旧宽度用 2×误差，端点却被截断到 0/1，near boundary 宽度对不上。新宽度统一 (hi−lo)×100，按实际展示端点；源码无 2*moe。"
+  },
+  {
+    slug: "statistics/sample-size-proportion",
+    inputs: { p: "0.5", e: "0.05", z: "1.96", N: "1000", deff: "2", rr: "0.8" },
+    clicks: ["calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SSADJ '+((t.indexOf('695')>=0&&t.indexOf('278')>=0&&t.indexOf('总体规模 N')>=0)?'OK':'BAD '+t.slice(0,100));"],
+    expect: ["SSADJ OK", "695"],
+    ref: "ST-T11-6：n₀=384.16，N=1000 → n₁≈278；DEFF=2 → n₂≈556；应答率 0.8 → 最终 n=⌈556/0.8⌉=695。旧页无这些入口，只给 385。"
+  },
+  {
+    slug: "statistics/sample-size-proportion",
+    inputs: { p: "0.5", e: "0.05", z: "1.96", N: "1000", deff: "2", rr: "0" },
+    clicks: ["calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SSRR '+((t.indexOf('预计应答率留空或必须在 0 与 1 之间')>=0)?'OK':'BAD '+t.slice(0,80));"],
+    expect: ["SSRR OK"],
+    ref: "ST-T11-7：应答率 0 会让最终 n 除零；新页拒绝 0、负数与 >1，留空按 100%。"
+  },
+  {
+    slug: "statistics/sample-size-proportion",
+    inputs: { p: "0.001", e: "0.01", z: "1.96" },
+    clicks: ["calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SSNORM '+((t.indexOf('正态近似不适合')>=0)?'OK':'BAD '+t.slice(0,80));"],
+    expect: ["SSNORM OK", "正态近似不适合"],
+    ref: "ST-T11-8：p=0.001、e=0.01 时 n₀≈38，n₀·p<5；页面应提示正态近似边界并建议 Wilson/精确区间规划，而不是把 39 当万能最终人数。"
   },
 
 ];

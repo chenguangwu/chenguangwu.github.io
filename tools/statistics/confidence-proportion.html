@@ -118,8 +118,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="对总体比例的区间估计。">Enter the number of successes and sample size (or the sample proportion) to get the confidence interval for a population proportion by normal approximation, for surveys and medical estimation.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">z=1.96（95% 置信）；区间 = p̂ ± z·√(p̂(1−p̂)/n)</div>
-      <p class="formula-desc">对总体比例的区间估计。</p>
+      <div class="formula-eq">Wald：p̂ ± z·√(p̂(1−p̂)/n)；Wilson：(p̂ + z²/2n ± z√(p̂(1−p̂)/n + z²/4n²)) ÷ (1 + z²/n)</div>
+      <div class="formula-desc">输入必须为整数成功数 x、整数样本量 n（0≤x≤n）与正 z 值。Wald 在 n·p̂&lt;5 或 p̂ 靠近 0/1 时失真且上下限可能越界；Wilson 得分区间有界，是边界与小样本的更稳选项。页面主结果、参考表与导出一致使用所选方法，宽度按实际展示端点计算。</div>
     </div>
 
     <div class="input-row">
@@ -134,6 +134,13 @@
       <div>
         <label for="z">z 值 (1.96=95%)</label>
         <input type="number" id="z" value="1.96" step="0.01" placeholder="如 1.96">
+      </div>
+      <div>
+        <label for="method">区间方法</label>
+        <select id="method">
+          <option value="wald" selected>Wald 正态近似</option>
+          <option value="wilson">Wilson 得分区间（推荐小样本/边界）</option>
+        </select>
       </div>
     </div>
 
@@ -288,16 +295,32 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __cpRead(id){var e=document.getElementById(id);var raw=String(e?e.value:'').trim();if(!raw)return NaN;if(!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw))return NaN;var v=Number(raw);return isFinite(v)?v:NaN;}
+function __cpInterval(p,n,z,method){
+  if(method==='wilson'){
+    var den=1+z*z/n, center=(p+z*z/(2*n))/den;
+    var half=(z/den)*Math.sqrt(p*(1-p)/n + z*z/(4*n*n));
+    return [Math.max(0,center-half),Math.min(1,center+half)];
+  }
+  return [Math.max(0,p-z*Math.sqrt(p*(1-p)/n)),Math.min(1,p+z*Math.sqrt(p*(1-p)/n))];
+}
 function calcTool(){
               var __ig=__tbInputGuard(['x', 'n', 'z'],["成功数 x", "样本量 n", "z 值 (1.96=95%)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const x=num('x'), n=num('n'), z=num('z');
+const x=__cpRead('x'), n=__cpRead('n'), z=__cpRead('z');
+            if(!isFinite(x)||!isFinite(n)||!isFinite(z)||Math.floor(x)!==x||Math.floor(n)!==n||n<=0||x<0||x>n||z<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 成功数 x 须为 0≤x≤n 的整数，样本量 n 须为正整数，z 须为大于 0 的有限数值。</p>');return;}
+            const method=(document.getElementById('method')||{}).value==='wilson'?'wilson':'wald';
             const p=x/n, se=Math.sqrt(p*(1-p)/n);
-            const lo=p-z*se, hi=p+z*se;
+            const iv=__cpInterval(p,n,z,method), lo=iv[0], hi=iv[1];
+            var note='<p style="font-size:12px;color:var(--text-muted);">方法：'+(method==='wilson'?'Wilson 得分区间':'Wald 正态近似')+'；区间宽度按实际展示端点计算 = '+(hi-lo).toFixed(4)+'。</p>';
+            if(method==='wald'&&(n*p<5||n*(1-p)<5)) note+='<p style="color:var(--danger);font-size:12px;">⚠ n·p̂ 或 n·(1−p̂) 小于 5，Wald 近似不可靠，建议切换 Wilson。</p>';
+            if(method==='wald'&&(p===0||p===1)) note+='<p style="color:var(--danger);font-size:12px;">⚠ p̂=0 或 1 时 Wald 区间零宽，不能理解为总体比例已确定。</p>';
             const __g2=dataGrid([
                 [p.toFixed(4),'样本比例 p̂'],
+                [method==='wilson'?'Wilson':'Wald', '区间方法'],
                 [(lo).toFixed(4),'下限'],
-                [(hi).toFixed(4),'上限']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+                [(hi).toFixed(4),'上限'],
+                [(hi-lo).toFixed(4),'区间宽度']
+            ])+note;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('x').value = '60';
       document.getElementById('n').value = '100';
@@ -313,26 +336,27 @@ function __cpExport(){
 function __cpExtras(){
     if (typeof TBKit === 'undefined') return;
     var x=__cpNum('x'), n=__cpNum('n'), z=__cpNum('z');
-    if(!isFinite(x)||!isFinite(n)||!isFinite(z)||n<=0) return;
-    var p=x/n;
+    if(!isFinite(x)||!isFinite(n)||!isFinite(z)||Math.floor(x)!==x||Math.floor(n)!==n||n<=0||x<0||x>n||z<=0) return;
+    var p=x/n, method=(document.getElementById('method')||{}).value==='wilson'?'wilson':'wald';
     var en=TBKit.util.isEn();
     var ns=[50,100,200,500,1000,2000,5000], rows=[];
     for(var i=0;i<ns.length;i++){
-        var moe=z*Math.sqrt(p*(1-p)/ns[i]);
-        rows.push([String(ns[i]), (moe*100).toFixed(2)+'%', (2*moe*100).toFixed(2)+'%',
-                   Math.max(0,p-moe).toFixed(4)+' ~ '+Math.min(1,p+moe).toFixed(4)]);
+        var iv=__cpInterval(p,ns[i],z,method), lo=iv[0], hi=iv[1];
+        rows.push([String(ns[i]), (z*Math.sqrt(p*(1-p)/ns[i])*100).toFixed(2)+'%', ((hi-lo)*100).toFixed(2)+'%',
+                   lo.toFixed(4)+' ~ '+hi.toFixed(4)]);
     }
     TBKit.matrix.table('#cpTable',{
-        head: en?['Sample size n','Margin ±','Interval width','Interval at p̂='+p.toFixed(3)]
-                :['样本量 n','误差 ±','区间宽度','p̂='+p.toFixed(3)+' 时的区间'],
+        head: en?['Sample size n','Margin ±','Width (shown endpoints)','Interval at p̂='+p.toFixed(3)+' ('+(method==='wilson'?'Wilson':'Wald')+')']
+                :['样本量 n','误差 ±','区间宽度（按展示端点）','p̂='+p.toFixed(3)+' 的 '+(method==='wilson'?'Wilson':'Wald')+' 区间'],
         rows: rows
     });
-    TBKit.history.record({x:x,n:n,z:z,p:Number(p.toFixed(4))});
+    TBKit.history.record({x:x,n:n,z:z,p:Number(p.toFixed(4)),method:method});
     TBKit.util.diffBox('#cpDiff',['p','n']);
     TBKit.history.mount('#cpHist',function(v){
         if(v.x!=null)document.getElementById('x').value=v.x;
         if(v.n!=null)document.getElementById('n').value=v.n;
         if(v.z!=null)document.getElementById('z').value=v.z;
+        if(v.method!=null&&document.getElementById('method'))document.getElementById('method').value=v.method;
         calcTool();
     });
 }
@@ -568,7 +592,7 @@ document.addEventListener('toolbox:langchange',function(){try{__cpChart();}catch
     document.getElementById('__charCiDesc').textContent = en ? 'Confidence intervals are the most misquoted number in statistics. This explains what the 95% does and does not say, checks the interval against Wilson, and shows what sample size buys you.' : '置信区间是统计学里被误读最多的数字。这里说明 95% 到底指什么、不指什么，与 Wilson 区间对照，并给出精度与样本量的关系。';
     document.getElementById('__charCiNote').textContent = en
       ? 'The page interval is the Wald form p +/- z*sqrt(p(1-p)/n); the Wilson check uses centre = (p + z^2/(2n))/(1 + z^2/n) with half width (z/(1+z^2/n))*sqrt(p(1-p)/n + z^2/(4n^2)). A common rule of thumb is that the Wald interval is unreliable when either np or n(1-p) is below about 5. Half width scales as 1/sqrt(n), so halving it needs about four times the sample. The 95% is a property of the procedure over repeated samples, not a probability statement about this one interval. Indicative reading aid.'
-      : '页面区间为 Wald 形式 p ± z·√(p(1−p)/n)；Wilson 对照取 centre = (p + z²/(2n))/(1 + z²/n)，半宽 (z/(1+z²/n))·√(p(1−p)/n + z²/(4n²))。常用经验规则：当 np 或 n(1−p) 低于约 5 时，Wald 区间不可靠。半宽按 1/√n 收缩，故减半需要约 4 倍样本。95% 描述的是重复抽样下方法的覆盖比例，不是对当前这一个区间的概率陈述。以上为判读提示。';
+      : '页面默认 Wald 形式，可切换 Wilson 得分区间 p ± z·√(p(1−p)/n)；Wilson 对照取 centre = (p + z²/(2n))/(1 + z²/n)，半宽 (z/(1+z²/n))·√(p(1−p)/n + z²/(4n²))。常用经验规则：当 np 或 n(1−p) 低于约 5 时，Wald 区间不可靠。半宽按 1/√n 收缩，故减半需要约 4 倍样本。95% 描述的是重复抽样下方法的覆盖比例，不是对当前这一个区间的概率陈述。以上为判读提示。';
     __stUpdate();
     var IDS = ['x', 'n', 'z'];
     IDS.forEach(function(id){
