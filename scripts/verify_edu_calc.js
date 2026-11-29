@@ -2266,6 +2266,13 @@ const CASES = [
   ref: "小数分值按十进制展示舍入：3×0.1=0.3、10×0.1=1.0；修复前出现 0.30000000000000004。"
 },
 
+{
+  slug: "edu/assessor-27",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/assessor-27.html','utf8');var ok=h.indexOf('知识管理成熟度自评</h1>')>=0&&h.indexOf('知识（审计/缺口/评估）工具')<0&&h.indexOf('<title>知识管理成熟度自评')>=0;document.getElementById('__tbProbe').textContent='ASSESSORTITLE '+(ok?'OK':'BAD');"],
+  expect: ["ASSESSORTITLE OK"],
+  ref: "标题/H1/结构化数据统一为“知识管理成熟度自评”，描述说明六维评分与知识缺口；修复前仍用宽泛“知识（审计/缺口/评估）工具”。"
+},
+
 ];
 
 async function main() {

@@ -14,7 +14,7 @@ window.INDUSTRY_INFO = {
   'science'              : { name: '科学研究', icon: '🔬', hot: 2251695 },
   'travel'               : { name: '旅行出行', icon: '✈️', hot: 2220954 },
   'biz'                  : { name: '商业办公', icon: '💼', hot: 1537839 },
-  'edu'                  : { name: '教育学习', icon: '📖', hot: 1422511 },
+  'edu'                  : { name: '教育学习', icon: '📖', hot: 1422514 },
   'fun'                  : { name: '娱乐游戏', icon: '🎮', hot: 1369625 },
   'text'                 : { name: '文本处理', icon: '📝', hot: 1090726 },
   'hotel'                : { name: '酒店管理', icon: '🏨', hot: 1048478 },
