@@ -141,7 +141,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">失业率（本页代码口径）：u=失业人数÷劳动力总数×100（%）；联动量：就业人数=劳动力−失业人数、就业率=(劳动力−失业人数)÷(劳动力||1)×100（%，分母为 0 时按 1 兜底）、就业率互补=100−u（%）。校验：两字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，失业率与就业率互为补数、合计恒为 100%。</div>
+      <div class="formula-eq">失业率 u = 失业人数 ÷ 劳动力 × 100%；劳动力 = 就业 + 失业，失业人数须 ≤ 劳动力。就业占比 = 就业 ÷ 劳动力 × 100%；若填写适龄人口，另算就业人口比 = 就业 ÷ 适龄人口 × 100%。校验：人数非负、劳动力 &gt;0、失业 ≤ 劳动力、适龄人口 ≥ 劳动力。</div>
       <p class="formula-desc">劳动力中失业者所占比例。</p>
     </div>
 
@@ -154,6 +154,10 @@
       <div>
         <label for="lf">劳动力总数</label>
         <input type="number" id="lf" value="10000" step="100" placeholder="如 10000">
+      </div>
+          <div>
+        <label for="pop">适龄人口（可选，算就业人口比）</label>
+        <input type="number" id="pop" value="" step="100" oninput="calcTool()" placeholder="留空则不算">
       </div>
     </div>
 
@@ -291,14 +295,12 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
               var __ig=__tbInputGuard(['unemp', 'lf'],["失业人数", "劳动力总数"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const u = num('unemp'), lf = num('lf');
+const u = num('unemp'), lf = num('lf'), popRaw=document.getElementById('pop').value.trim(), pop=popRaw===''?NaN:Number(popRaw);
+            if(u<0||lf<=0||u>lf||(!isNaN(pop)&&pop<lf)){ToolBox.setResult('result','<div class="tip-box tip-error">人数须非负；劳动力须 >0；失业人数不能超过劳动力；适龄人口须 ≥ 劳动力。</div>');return;}
             const rate = u / lf * 100;
-            const __g2=dataGrid([
-                [rate.toFixed(2), '失业率 (%)'],
-                [(lf - u).toFixed(0), '就业人数'],
-                [((lf-u)/(lf||1)*100).toFixed(2), '就业率 (%)'],
-                [(100-rate).toFixed(2), '就业率（互补）(%)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            const rows=[[rate.toFixed(2), '失业率（分母=劳动力）(%)'],[(lf-u).toFixed(0), '就业人数'],[((lf-u)/lf*100).toFixed(2), '劳动力中的就业占比 (%)']];
+            if(!isNaN(pop)&&pop>0)rows.push([((lf-u)/pop*100).toFixed(2),'就业人口比（就业/适龄人口）(%)']);
+            const __g2=dataGrid(rows);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('unemp').value = '600';
       document.getElementById('lf').value = '10000';

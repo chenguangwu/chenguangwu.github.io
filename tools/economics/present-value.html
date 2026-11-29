@@ -140,7 +140,7 @@
     
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">现值的计算：PV = FV ÷ (1 + r)^t；贴现额 = FV − PV；贴现因子 = (1 + r)^t；隐含年化收益率 = (FV ÷ PV)^(1/t) − 1；用于投资与票据的现值折算及收益率反推。</div>
+      <div class="formula-eq">PV = FV/(1+r/100)^t；增长因子 =(1+r/100)^t，折现因子 = 1/增长因子；隐含年化收益率仅在 FV&gt;0、PV&gt;0、t&gt;0 时计算。校验：FV≥0、t≥0、r 有限且增长因子&gt;0。判据：负利率允许，但低于 −100% 无定义。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="未来一笔现金流按贴现率折算为今天的价值。">Discount a future sum to its present value at a given interest rate, and show the total discount.</p>
 
@@ -292,14 +292,19 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['fv', 'r', 't'],["未来值 FV", "贴现率 r (%)", "年数 t"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['r'],["贴现率 r (%)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const fv = num('fv'), r = num('r'), t = num('t');
-            const pv = fv / Math.pow(1 + r / 100, t);
+            if(fv<0||t<0||!isFinite(r)){ToolBox.setResult('result','<div class="tip-box tip-error">未来值须 ≥0、年数须 ≥0、利率须为有限数（负利率允许）。</div>');return;}
+            const growth=Math.pow(1+r/100,t);
+            if(!(growth>0)){ToolBox.setResult('result','<div class="tip-box tip-error">增长因子 1+r/100 必须大于 0；负利率低于 −100% 时无定义。</div>');return;}
+            const pv = fv / growth;
+            const implied=(t>0&&pv>0&&fv>0)?((Math.pow(fv/pv,1/t)-1)*100).toFixed(4):'不可计算（需 FV>0、PV>0 且 t>0）';
             const __g2=dataGrid([
                 [pv.toFixed(2), '现值 PV'],
                 [(fv - pv).toFixed(2), '贴现额'],
-                [(Math.pow(1+r/100,t)).toFixed(4), '贴现因子 (1+r)^t'],
-                [((Math.pow(fv/pv,1/t)-1)*100).toFixed(4), '隐含年化收益率 (%)']
+                [growth.toFixed(4), '增长因子 (1+r)^t'],
+                [(1/growth).toFixed(6), '折现因子 1/(1+r)^t'],
+                [implied, '隐含年化收益率 (%)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('fv').value = '20000';
@@ -321,7 +326,7 @@ function __present_valueExtras(){
         rows: [
             ['现值 PV', pv.toFixed(2)],
             ['贴现额', (fv - pv).toFixed(2)],
-            ['贴现因子 (1+r)^t', (Math.pow(1+r/100,t)).toFixed(4)],
+            ['增长因子 (1+r)^t', (Math.pow(1+r/100,t)).toFixed(4)],
             ['隐含年化收益率 (%)', ((Math.pow(fv/pv,1/t)-1)*100).toFixed(4)],
         ]
     });

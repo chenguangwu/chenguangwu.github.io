@@ -140,7 +140,7 @@
     
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">需求交叉价格弹性采用中点（弧弹性）口径：%ΔQ = (Q₂ − Q₁) ÷ [(Q₁+Q₂) ÷ 2]，%ΔP = (P₂ − P₁) ÷ [(P₁+P₂) ÷ 2]，E_xy = %ΔQ ÷ %ΔP。校验：Q₁、Q₂、P₁、P₂ 四项非空数值守卫。判据：E &gt;0 替代品、E &lt;0 互补品、E = 0 无关商品。</div>
+      <div class="formula-eq">需求交叉价格弹性采用中点（弧弹性）口径：E_xy = [(Q₂−Q₁)/((Q₁+Q₂)/2)] ÷ [(P₂−P₁)/((P₁+P₂)/2)]。数量须 ≥0、价格须 &gt;0，价格不变或中点价格/数量为 0 时不可计算；E=0 且数量未变化标为“无关”。判据：E &gt;0 替代品、E &lt;0 互补品、E = 0 无关。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="商品 y 价格变动对商品 x 需求量的影响。正为替代品，负为互补品。">Measure how the quantity demanded of one good responds to a price change of another, classifying them as substitutes or complements.</p>
 
@@ -313,10 +313,12 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['qx1', 'qx2', 'py1', 'py2'],["商品 x 原数量", "商品 x 新数量", "商品 y 原价格", "商品 y 新价格"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const q1 = num('qx1'), q2 = num('qx2'), p1 = num('py1'), p2 = num('py2');
+            if(q1<0||q2<0||p1<=0||p2<=0||q1+q2===0||p1+p2===0){ToolBox.setResult('result','<div class="tip-box tip-error">数量须 ≥0 且两者和不等于 0；原价/新价须 >0 且两者和不等于 0。</div>');return;}
             const dQ = (q2 - q1) / ((q1 + q2) / 2);
             const dP = (p2 - p1) / ((p1 + p2) / 2);
+            if(dP===0){ToolBox.setResult('result','<div class="tip-box tip-error">商品 y 价格未变化，交叉价格弹性无法计算。</div>');return;}
             const e = dQ / dP;
-            const type = e > 0 ? '替代品' : (e < 0 ? '互补品' : '无关');
+            const type = !isFinite(e) ? '不可计算' : (e > 0 ? '替代品' : (e < 0 ? '互补品' : (dQ===0?'无关（数量未变化）':'无关')));
             const __g2=dataGrid([
                 [e.toFixed(3), '交叉价格弹性 E_xy'],
                 [type, '关系']
@@ -417,7 +419,7 @@ function __ceSweep(){
   var labels=[],dE=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var k=0;k<mults.length;k++){
-    var qx2=qx20*mults[k], e=((qx2-qx1)/qx1)/((py2-py1)/py1);
+    var qx2=qx20*mults[k];var dQ=(qx2-qx1)/((qx1+qx2)/2),dP=(py2-py1)/((py1+py2)/2);var e=dQ/dP;
     labels.push((Math.round(qx2*100)/100).toFixed(0));
     dE.push(Math.round(e*10000)/10000);
     rows.push([(Math.round(qx2*100)/100).toFixed(0),(Math.round(e*10000)/10000).toFixed(4)]);
@@ -428,7 +430,7 @@ function __ceChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__ceSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#ceChart',{title:en?'Cross Elasticity vs Qty of X (E=(dQx/Qx)/(dPy/Py))':'交叉弹性随商品 x 数量线性变化（E=(ΔQx/Qx)/(ΔPy/Py)）',labels:s.labels,series:[{name:en?'Cross elasticity':'交叉弹性',data:s.dE}]});
+  TBKit.chart.line('#ceChart',{title:en?'Cross Elasticity vs Qty of X (E=中点弧弹性 ΔQx/均价 ÷ ΔPy/均价)':'交叉弹性随商品 x 数量线性变化（E=(ΔQx/Qx)/(ΔPy/Py)）',labels:s.labels,series:[{name:en?'Cross elasticity':'交叉弹性',data:s.dE}]});
 }
 
 function __ceShow(which){
