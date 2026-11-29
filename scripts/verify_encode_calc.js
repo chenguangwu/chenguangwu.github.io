@@ -126,7 +126,7 @@ const CASES = [
 
   { slug: "encode/html",
     inputs: { chars: "200", special: "20", unicode: "5", text: "" },
-    expect: ["335", "48.89"],
+    expect: ["335 字符", "48.89 %"],
     ref: "转义后长度=200+20×5+5×7=335；增长=(20×5+5×7−20−5)/225×100=48.89%（默认 100/10/2→164/46.43，避开）" },
 
   { slug: "encode/huffman-avg-length",
