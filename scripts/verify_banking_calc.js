@@ -16,9 +16,10 @@ const CASES = [
     "r": "4.9"
   },
   "expect": [
-    "746937.50"
+    "3062.50 首月利息 I₁",
+    "0.4083 首月利息占本金比 (%)"
   ],
-  "ref": "auto-restore"
+  "ref": "2026-11-29 复核：移除无法由本金/利率推算的「首月还本金」卡，750000×4.9%/12=3062.50，占比 0.4083%。"
 },
 {
   "slug": "banking/apy-calculator",
@@ -90,8 +91,8 @@ const CASES = [
     "dr": "0",
     "days": "30"
   },
-  "expect": ["日利率与计息天数必须大于 0"],
-  "ref": "B-F1 反向：旧实现只拦分母，dr=0/负值照样算出 0 或负利息；现显式要求 dr>0 且 days>0。默认 0.0005/30 ⇒ 不命中。"
+  "expect": ["0.00 利息 I (元)", "0.0000 年化利率（365天单利，%）"],
+  "ref": "2026-11-29 复核：零日利率是合法免息场景，允许 dr=0、days=30；利息 0.00，年化按 365 天单利标注。默认 0.0005 ⇒ 不命中 0.00 锚。"
 },
 {
   "slug": "banking/debt-to-income",
@@ -375,7 +376,7 @@ const CASES = [
     "tax": "25"
   },
   "expect": [
-    "4.040 税后等效收益率 TEY (%)",
+    "4.040 应税投资所需税前收益率 (%)",
     "1.030 应税需高出的百分点"
   ],
   "ref": "口径改百分数后重写（2026-11-07）：免税 3.03%、边际税率 25% → TEY=3.03%÷0.75=4.040%；应税需高出 4.040−3.030=1.030 个百分点。默认 3/25 → 4.000%/1.000，两条锚点均零交集。"
@@ -383,7 +384,7 @@ const CASES = [
 {
   "slug": "banking/tax-equivalent-yield",
   "inputs": { "muni": "0", "tax": "25" },
-  "expect": ["0.000 税后等效收益率 TEY (%)", "0.000 应税需高出的百分点"],
+  "expect": ["0.000 应税投资所需税前收益率 (%)", "0.000 应税需高出的百分点"],
   "ref": "2026-11-09 复核失败重做（B-F3 收益率边界把合法零值排除）：免税收益率 0%、边际税率 25%，修复前报「免税收益率须大于 0」；修复后允许 0%（TEY=0/(1−0.25)=0）。期望 TEY=0.000%、应税高出 0.000 个百分点。默认 3/25 → 4.000%/1.000，两条锚零交集。"
 },
 {
@@ -426,9 +427,9 @@ const CASES = [
     "val": "1000000"
   },
   "expect": [
-    "⚠ 贷款额与抵押物价值均须大于 0，请输入正数后再计算。"
+    "⚠ 贷款额须不小于 0，抵押物价值须大于 0。"
   ],
-  "ref": "F-N16：负贷款旧代码被接受并算出 -10.0% LTV 与 110% 首付，必须拒绝。默认 loan=800000、val=1000000 ⇒ 不命中。"
+  "ref": "2026-11-29 复核：负贷款拒绝，提示改为「贷款额须不小于0、抵押物价值须大于0」；零贷款合法。默认 800000/1000000 ⇒ 不命中。"
 },
 {
   "slug": "banking/amortization-first-interest",
@@ -439,8 +440,8 @@ const CASES = [
 {
   "slug": "banking/amortization-first-interest",
   "inputs": { "p": "500000", "r": "0" },
-  "expect": ["0.00 首月利息 I₁ 500000.00 首月还本金"],
-  "ref": "合法 0 边界：r=0（零利率）必须正常计算（I₁=500000×0=0，首月还本金=500000），不得被守卫拦掉。"
+  "expect": ["0.00 首月利息 I₁", "0.0000 首月利息占本金比 (%)"],
+  "ref": "合法 0 边界：r=0（零利率）正常计算 I₁=0，不再输出无法推算的首月还本金。"
 },
 {
   "slug": "banking/continuous-compounding",
@@ -486,7 +487,7 @@ const CASES = [
   "slug": "banking/loan-to-value",
   "inputs": { "loan": "800000", "val": "0" },
   "clicks": ["var tb=document.getElementById('loan_to_valueTable'),ch=document.getElementById('ltvChart');document.getElementById('__tbProbe').textContent='TB '+(tb&&tb.textContent.trim()?'STALE':'EMPTY')+' CH '+(ch&&ch.textContent.trim()?'STALE':'EMPTY');"],
-  "expect": ["贷款额与抵押物价值均须大于 0", "TB EMPTY CH EMPTY"],
+  "expect": ["贷款额须不小于 0，抵押物价值须大于 0", "TB EMPTY CH EMPTY"],
   "ref": "第1065批：抵押物价值为 0 时主结果拒绝，附表也必须清空；旧 Extras 仅检查 isFinite，仍按 val=0 写 LTV Infinity/历史。探针明确要求表格为空。"
 },
 {
