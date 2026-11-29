@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="谐振电路品质因数：串联 Q = ω₀L/R = 1/(ω₀CR)，并联 Q = R/(ω₀L) = ω₀CR；也等于 f₀/Δf_3dB。">Q Factor - online utility on ToolBox.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">品质因数（本页代码口径）：Q=中心频率 f₀÷带宽 Δf；联动量：Q 倒数（相对带宽）=1÷max(Q,10⁻⁹)、相对带宽=Δf÷max(f₀,10⁻⁹)、Q÷π。校验：两字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，Q 与 f₀ 成正比、与 Δf 成反比，带宽越窄 Q 越高，主结果保留 3 位小数。</div>
+      <div class="formula-eq">品质因数（本页代码口径）：Q=中心频率 f₀÷带宽 Δf；联动量：Q 倒数（相对带宽）=1÷Q、相对带宽=Δf÷f₀、Q÷π。校验：f₀>0 且 Δf>0；零或负值不计算。判据：无固定分级，Q 与 f₀ 成正比、与 Δf 成反比，带宽越窄 Q 越高，主结果保留 3 位小数。</div>
       <p class="formula-desc">输入中心频率 f0 与 -3dB 带宽 Δf，求品质因数 Q。</p>
     </div>
 
@@ -296,15 +296,17 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __sigFmt(v,d){var n=Number(v);if(!isFinite(n))return '—';if(n!==0&&Math.abs(n)<1e-4)return n.toExponential(Math.min(6,Math.max(2,d)));return n.toFixed(d);}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
               var __ig=__tbInputGuard(['f0', 'bw'],["中心频率 f₀ (Hz)", "带宽 Δf (Hz)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const f0=num('f0'),bw=num('bw');
+            if(!(f0>0) || !(bw>0)){var tb=document.getElementById('q_factorTable');if(tb)tb.innerHTML='';var df=document.getElementById('q_factorDiff');if(df)df.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 中心频率与带宽都必须大于 0；本页按 Q=f₀/Δf 计算。</p>');return;}
             const Q=f0/bw;
             const __g2=dataGrid([
-                [Q.toFixed(3),'品质因数 Q'],
-                [(1/Math.max(Q,1e-9)).toFixed(5), '品质因数倒数（相对带宽）'],
-                [(bw/Math.max(f0,1e-9)).toFixed(6), '相对带宽'],
+                [__sigFmt(Q,3),'品质因数 Q'],
+                [__sigFmt(1/Q,5), '品质因数倒数（相对带宽）'],
+                [__sigFmt(bw/f0,6), '相对带宽'],
                 [(Q/Math.PI).toFixed(4), 'Q 除以 π']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
@@ -318,15 +320,15 @@ function __q_factorExtras(){
     function __q_factorRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var f0=num('f0'),bw=num('bw');
+    if (!isFinite(__q_factorNum('f0')) || !isFinite(__q_factorNum('bw')) || !(f0>0) || !(bw>0)) {var tb=document.getElementById('q_factorTable');if(tb)tb.innerHTML='';var df=document.getElementById('q_factorDiff');if(df)df.innerHTML='';return;}
     var Q=f0/bw;
-    if (!isFinite(__q_factorNum('f0')) || !isFinite(__q_factorNum('bw'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#q_factorTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['品质因数 Q', Q.toFixed(3)],
-            ['品质因数倒数（相对带宽）', (1/Math.max(Q,1e-9)).toFixed(5)],
-            ['相对带宽', (bw/Math.max(f0,1e-9)).toFixed(6)],
+            ['品质因数 Q', __sigFmt(Q,3)],
+            ['品质因数倒数（相对带宽）', __sigFmt(1/Q,5)],
+            ['相对带宽', __sigFmt(bw/f0,6)],
             ['Q 除以 π', (Q/Math.PI).toFixed(4)],
         ]
     });

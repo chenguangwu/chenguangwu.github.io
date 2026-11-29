@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据中心频率 f₀ 与品质因数 Q，计算带通滤波器的 -3dB 带宽 Δf。">Bandwidth Q</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">带宽 BW = f₀ ÷ Q（f₀ 中心频率 Hz，Q 品质因数，−3dB 通带）；Q 复核 = f₀ ÷ max(BW, 1e−9)；相对带宽 = BW ÷ f₀。校验：中心频率与品质因数两项必填。判据：Q 越大通带越窄、选频性越强，谐振系统 Q = f₀÷Δf。</div>
+      <div class="formula-eq">带宽 BW = f₀ ÷ Q（f₀ 中心频率 Hz，Q 品质因数，−3dB 通带）；Q 复核 = f₀ ÷ BW；相对带宽 = BW ÷ f₀。校验：中心频率 f₀>0、品质因数 Q>0；零或负值不计算。判据：Q 越大通带越窄、选频性越强，谐振系统 Q = f₀÷Δf。</div>
       <p class="formula-desc">输入中心频率 f0 与品质因数 Q，求 -3dB 带宽。</p>
     </div>
 
@@ -296,16 +296,18 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __sigFmt(v,d){var n=Number(v);if(!isFinite(n))return '—';if(n!==0&&Math.abs(n)<1e-4)return n.toExponential(Math.min(6,Math.max(2,d)));return n.toFixed(d);}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
               var __ig=__tbInputGuard(['f0', 'Q'],["中心频率 f₀ (Hz)", "品质因数 Q"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const f0=num('f0'),Q=num('Q');
+            if(!(f0>0) || !(Q>0)){var tb=document.getElementById('bandwidth_qTable');if(tb)tb.innerHTML='';var df=document.getElementById('bandwidth_qDiff');if(df)df.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 中心频率与品质因数都必须大于 0；本页按 Δf=f₀/Q 计算。</p>');return;}
             const bw=f0/Q;
             const __g2=dataGrid([
                 [bw.toFixed(3),'带宽 Δf (Hz)'],
-                [(f0/Math.max(bw,1e-9)).toFixed(3), '中心频率与带宽比（Q 复核）'],
-                [(1/Math.max(Q,1e-9)).toFixed(5), '品质因数倒数'],
-                [(bw/f0).toFixed(6), '相对带宽']
+                [__sigFmt(f0/bw,3), '中心频率与带宽比（Q 复核）'],
+                [__sigFmt(1/Q,5), '品质因数倒数'],
+                [__sigFmt(bw/f0,6), '相对带宽']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('f0').value = '1000';
@@ -318,16 +320,16 @@ function __bandwidth_qExtras(){
     function __bandwidth_qRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var f0=num('f0'),Q=num('Q');
+    if (!isFinite(__bandwidth_qNum('f0')) || !isFinite(__bandwidth_qNum('Q')) || !(f0>0) || !(Q>0)) {var tb=document.getElementById('bandwidth_qTable');if(tb)tb.innerHTML='';var df=document.getElementById('bandwidth_qDiff');if(df)df.innerHTML='';return;}
     var bw=f0/Q;
-    if (!isFinite(__bandwidth_qNum('f0')) || !isFinite(__bandwidth_qNum('Q'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#bandwidth_qTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['带宽 Δf (Hz)', bw.toFixed(3)],
-            ['中心频率与带宽比（Q 复核）', (f0/Math.max(bw,1e-9)).toFixed(3)],
-            ['品质因数倒数', (1/Math.max(Q,1e-9)).toFixed(5)],
-            ['相对带宽', (bw/f0).toFixed(6)],
+            ['中心频率与带宽比（Q 复核）', __sigFmt(f0/bw,3)],
+            ['品质因数倒数', __sigFmt(1/Q,5)],
+            ['相对带宽', __sigFmt(bw/f0,6)],
         ]
     });
     TBKit.history.record({f0:__bandwidth_qRaw('f0'), Q:__bandwidth_qRaw('Q'), bw:bw});

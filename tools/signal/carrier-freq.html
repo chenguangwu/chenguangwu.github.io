@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据双边带信号的上下边带频率，计算载波中心频率 f_c 与带宽。">Carrier Freq</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">载波频率 fc = (上边频 f_H + 下边频 f_L) ÷ 2；带宽 B = f_H − f_L；上边频与载波比 = f_H ÷ max(fc, 10⁻⁹)；几何中心频率 = √(f_H×f_L)。校验：无强校验，非数输入按 0 兜底。判据：fc 取上下边频算术中点，频差越大几何中心相对 fc 越低。</div>
+      <div class="formula-eq">载波频率 fc = (上边频 f_H + 下边频 f_L) ÷ 2；带宽 B = f_H − f_L；上边频与载波比 = f_H ÷ fc；几何中心频率 = √(f_H×f_L)。校验：上、下边频必须为正且上边频≥下边频；结果表与图表同一校验。判据：fc 取上下边频算术中点，频差越大几何中心相对 fc 越低。</div>
       <p class="formula-desc">输入上边带与下边带频率，求载波频率。</p>
     </div>
 
@@ -254,11 +254,12 @@ function calcTool(){
             var __bad=__svReq('fl','下边带 f_lower (kHz)') || __svReq('fu','上边带 f_upper (kHz)');
             if(__bad){ToolBox.setResult('result',__bad);return;}
             const fu=num('fu'),fl=num('fl');
+            if(!(fl>0) || !(fu>0) || fu<fl){var tb=document.getElementById('carrier_freqTable');if(tb)tb.innerHTML='';var df=document.getElementById('carrier_freqDiff');if(df)df.innerHTML='';var ch=document.getElementById('cfrChart');if(ch)ch.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 上、下边频都必须为正频率，且上边频不小于下边频。</p>');return;}
             const fc=(fu+fl)/2;
             const __g1=dataGrid([
                 [fc.toFixed(3),'载波频率 f_c (kHz)'],
                 [(fu-fl).toFixed(3), '带宽 B (kHz)'],
-                [(fu/Math.max(fc,1e-9)).toFixed(4), '上边频与载波比'],
+                [(fu/fc).toFixed(4), '上边频与载波比'],
                 [(Math.sqrt(fu*fl)).toFixed(3), '几何中心频率 (kHz)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
@@ -272,15 +273,15 @@ function __carrier_freqExtras(){
     function __carrier_freqRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var fu=num('fu'),fl=num('fl');
+    if (!isFinite(__carrier_freqNum('fu')) || !isFinite(__carrier_freqNum('fl')) || fl<=0 || fu<=0 || fu<fl) {var tb=document.getElementById('carrier_freqTable');if(tb)tb.innerHTML='';var df=document.getElementById('carrier_freqDiff');if(df)df.innerHTML='';return;}
     var fc=(fu+fl)/2;
-    if (!isFinite(__carrier_freqNum('fu')) || !isFinite(__carrier_freqNum('fl'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#carrier_freqTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['载波频率 f_c (kHz)', fc.toFixed(3)],
             ['带宽 B (kHz)', (fu-fl).toFixed(3)],
-            ['上边频与载波比', (fu/Math.max(fc,1e-9)).toFixed(4)],
+            ['上边频与载波比', (fu/fc).toFixed(4)],
             ['几何中心频率 (kHz)', (Math.sqrt(fu*fl)).toFixed(3)],
         ]
     });

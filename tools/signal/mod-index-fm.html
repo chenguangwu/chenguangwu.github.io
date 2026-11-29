@@ -156,7 +156,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入最大频偏与调制频率，计算调频指数 β（无量纲），并判断窄带/宽带 FM 与占用带宽估算；全部在浏览器本地完成。">Enter peak frequency deviation and modulating frequency to compute the FM modulation index β (dimensionless), classify narrowband/wideband FM and estimate occupied bandwidth. Runs entirely in your browser.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">调频指数（本页代码口径）：β=最大频偏 Δf÷调制频率 f_m（kHz÷kHz，无量纲）；联动量：百分数=β×100、倒数=1÷max(β,10⁻⁹)、卡森带宽系数=β÷max(1+β,10⁻⁹)。校验：两项空值即提示并中止。判据：无固定分级，β&lt;1 窄带调频、β&gt;1 宽带调频，卡森带宽≈2×(Δf+f_m)，β 越大占用频谱越宽。</div>
+      <div class="formula-eq">调频指数（本页代码口径）：β=最大频偏 Δf÷调制频率 f_m（kHz÷kHz，无量纲）；联动量：百分数=β×100、倒数=1÷β（β=0 时不适用）、卡森带宽系数=β÷(1+β)。校验：调制频率 f_m>0、频偏 Δf≥0；零频偏保留 β=0，但倒数显示不适用。判据：无固定分级，β&lt;1 窄带调频、β&gt;1 宽带调频，卡森带宽≈2×(Δf+f_m)，β 越大占用频谱越宽。</div>
       <p class="formula-desc">调频指数 β = 最大频偏 Δf ÷ 调制频率 f_m，二者单位必须一致；β 无量纲，β≪1 为窄带 FM，β≳1 为宽带 FM。</p>
     </div>
 
@@ -315,12 +315,13 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['df', 'fm'],["最大频偏 Δf (kHz)", "调制频率 f_m (kHz)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const df=num('df'),fm=num('fm');
+            if(!(fm>0) || !(df>=0)){var tb=document.getElementById('mod_index_fmTable');if(tb)tb.innerHTML='';var dfx=document.getElementById('mod_index_fmDiff');if(dfx)dfx.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 调制频率必须大于 0，频偏应为非负有限值；本页按 β=Δf/f_m 计算。</p>');return;}
             const beta=df/fm;
             const __g2=dataGrid([
                 [beta.toFixed(3),'调频指数 β'],
                 [(beta*100).toFixed(2), '调频指数百分数'],
-                [(1/Math.max(beta,1e-9)).toFixed(4), '调频指数倒数'],
-                [(beta/Math.max(1+beta,1e-9)).toFixed(4), '卡森带宽系数 β 除以 (1+β)']
+                [beta>0?(1/beta).toFixed(4):'不适用', '调频指数倒数'],
+                [(beta/(1+beta)).toFixed(4), '卡森带宽系数 β 除以 (1+β)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('df').value = '75';
@@ -333,16 +334,16 @@ function __mod_index_fmExtras(){
     function __mod_index_fmRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var df=num('df'),fm=num('fm');
+    if (!isFinite(__mod_index_fmNum('df')) || !isFinite(__mod_index_fmNum('fm')) || !(fm>0) || !(df>=0)) {var tb=document.getElementById('mod_index_fmTable');if(tb)tb.innerHTML='';var dfx=document.getElementById('mod_index_fmDiff');if(dfx)dfx.innerHTML='';return;}
     var beta=df/fm;
-    if (!isFinite(__mod_index_fmNum('df')) || !isFinite(__mod_index_fmNum('fm'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#mod_index_fmTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['调频指数 β', beta.toFixed(3)],
             ['调频指数百分数', (beta*100).toFixed(2)],
-            ['调频指数倒数', (1/Math.max(beta,1e-9)).toFixed(4)],
-            ['卡森带宽系数 β 除以 (1+β)', (beta/Math.max(1+beta,1e-9)).toFixed(4)],
+            ['调频指数倒数', beta>0?(1/beta).toFixed(4):'不适用'],
+            ['卡森带宽系数 β 除以 (1+β)', (beta/(1+beta)).toFixed(4)],
         ]
     });
     TBKit.history.record({df:__mod_index_fmRaw('df'), fm:__mod_index_fmRaw('fm'), beta:beta});
