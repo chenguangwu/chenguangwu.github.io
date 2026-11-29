@@ -1173,6 +1173,18 @@ const CASES = [
 { slug:"automotive/lifespan-brake", inputs:{newT:"12",curT:"6",rateM:"0.5",minT:"2",kmM:""}, expect:["未填月均里程","剩余寿命"], ref:"月均里程留空时仍可算剩余月数，但里程卡必须显示未填，不能写成 0 km。" },
 { slug:"automotive/calc-5", inputs:{v:"100",s:"",road:"0.6",g:"9.81"}, expect:["理论最短距离（假设）","不推断驾驶员是否全力制动"], ref:"无有效制动痕迹时只能给理论假设值，不得推断驾驶员全力制动或给出实测利用率。" },
 { slug:"automotive/temp-pressure-1", inputs:{lp:"0.18",hp:"1.35",amb:"30",vent:"8",comp:"on",ref:"r1234yf",cond:"normal",stat:"0"}, expect:["不支持该制冷剂定量判定","仅按 R134a 标定"], ref:"选择 R1234yf 时保留读数但不得套 R134a 区间判偏高/偏低或泄漏/过量。" },
+{ slug:"automotive/calc-1", inputs:{m:"1500",P:"130",T:"250",i:"12",r:"0.32",eff:"88",cda:"0.65",mu:"0.9",sh:"-1",st:"0.35",drv:"0.55"}, expect:["换挡次数须为 ≥0 的整数","负值或小数次数不参与总时间"], ref:"第十三批：换挡次数为负时不得减少总用时或继续给估算完成，必须阻断。" },
+{ slug:"automotive/analysis-diagnosis", inputs:{code1:"",code2:"",code3:"",code4:"",coolant:"",stft:"",rpm:"",tps:""}, expect:["请先填写有效数据流","故障码可留空但四项数据须齐全"], ref:"第十三批：清空数据流不得补 0 后输出正常/偏高/偏浓诊断。" },
+{ slug:"automotive/qichekongtiaoxuanxing", inputs:{vol:"5",ppl:"2",amb:"35",dt:"15",cop:"2.8",sun:"0.5",ins:"1",plate:""}, expect:["铭牌充注量—（未填铭牌）","不以车室容积推算"], ref:"第十三批：未填铭牌充注量时只能显示未填，不得按车室容积×经验系数生成充注量。" },
+{ slug:"automotive/qichekongtiaoxuanxing", inputs:{vol:"5",ppl:"2",amb:"40",dt:"15",cop:"2.8",sun:"0.5",ins:"1",plate:"500"}, expect:["500 g"], ref:"第十三批：铭牌充注量填写后原样显示，不做容积推算。" },
+{ slug:"automotive/speed-tire", inputs:{vmax:"320"}, expect:["超 Y（>300 km/h，需 ZR/特殊认证）"], ref:"第十三批：最高车速超过 300 km/h 不得仍推荐 Y 级，须提示超 Y 与 ZR/特殊认证。" },
+{ slug:"automotive/fuel-economy", inputs:{fuelL:"40",dist:"560",price:"-8",tank:"50",remain:"10",monthKm:"1500",fuelType:"gasoline",co2Factor:"2.31"}, expect:["本次油费—","月度油费—","油价须为 ≥0 的数值"], ref:"第十三批：负油价不得生成负费用或把费用卡显示为虚假零值；续航与碳排放仍可独立计算。" },
+{ slug:"automotive/analysis-strength", inputs:{b:"60",h:"120",L:"1000",F:"5000",mat:"235|2.06e5|8e4",sf:"1.5",T:"50",beam:"simple"}, expect:["仅作局部参考","本页弯曲结论不包含扭转组合"], ref:"第十三批：输入扭转载荷时弯曲结论仍只判弯曲，扭转仅作局部参考并注明不做弯扭组合。" },
+{ slug:"automotive/tester-10", inputs:{c1:"70",c2:"70",c3:"70",c4:"70",std:"50",tol:"5",rep:"1",dur:"60"}, expect:["整体 高于标准值 40%","不能判为“均衡良好”"], ref:"第十三批：四缸共同偏离标准值时不得因缸间均衡判良好，须提示整体偏离。" },
+{ slug:"automotive/depreciation", inputs:{}, expect:["2.53 每万 km 折旧"], ref:"第十三批复核：kmY 单位为万 km，每万公里折旧 = 累计折旧÷已行驶万公里，2.53 正确。" },
+{ slug:"automotive/loan-calculator", inputs:{}, clicks:["var t=String(document.getElementById('formulaBox').innerHTML);document.getElementById('__tbProbe').textContent='LOAN '+((t.indexOf('购置税与保险上牌等附加费计入落地价，不进入贷款本金')>=0)?'OK':'BAD');"], expect:["LOAN OK"], ref:"第十三批：静态公式须与 loanY=priceY−downY 对齐，购置税与附加费不进贷款本金。" },
+{ slug:"automotive/shipping-cost-compare", inputs:{}, clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/automotive/shipping-cost-compare.html','utf8');var t=src;document.getElementById('__tbProbe').textContent='SHIP '+((t.indexOf('不提供零担或整车报价')>=0&&t.indexOf('四档快递')>=0)?'OK':'BAD');"], expect:["SHIP OK"], ref:"第十三批：正文须与模拟报价能力一致，只承诺四档快递参考报价。" },
+{ slug:"automotive/bus-arrival-estimator", inputs:{}, clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/automotive/bus-arrival-estimator.html','utf8');var t=src;document.getElementById('__tbProbe').textContent='BUS '+((t.indexOf('不支持录入不规则班次时刻表')>=0&&t.indexOf('固定间隔')>=0)?'OK':'BAD');"], expect:["BUS OK"], ref:"第十三批：页面须说明仅支持固定发车间隔近似，不支持不规则逐班时刻表。" },
 
 ];
 async function main() {

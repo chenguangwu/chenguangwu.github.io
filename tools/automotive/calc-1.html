@@ -267,7 +267,7 @@
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
-      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">根据功率、扭矩与转速之间的物理关系进行换算，支持 kW 与 PS（公制马力）互转</span></span>
+      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">以 kW 为功率输入，换算 PS/hp；也可由扭矩与转速计算功率或由功率反推扭矩。</span></span>
     </a>
     <a href="countdown-engine-oil.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
@@ -295,6 +295,11 @@ function calc(){
   var m=val('m'), P=val('P'), T=val('T'), i=val('i'), r=val('r');
   var eff=val('eff'), cda=val('cda'), drv=val('drv'), mu=val('mu');
   var sh=val('sh'), st=val('st');
+  if(!Number.isFinite(sh)||sh<0||Math.floor(sh)!==sh||!Number.isFinite(st)||st<0){
+    R.innerHTML='<p style="color:var(--danger)">⚠ 换挡次数须为 ≥0 的整数，单次换挡耗时须为 ≥0 的有限数值；负值或小数次数不参与总时间。</p>';
+    if(G) G.innerHTML=''; if(F) F.innerHTML=''; if(A) A.innerHTML='';
+    return;
+  }
   // ACC1CLR：核心参数缺失时不得输出「0 m/s² / 判定 估算完成」
   if(!isFinite(m)||!isFinite(P)||!isFinite(T)||!isFinite(i)||!isFinite(r)||!isFinite(mu)||m<=0||P<=0||T<=0||i<=0||r<=0){
     R.innerHTML='<p style="color:var(--danger)">⚠ 请填写大于 0 的整备质量、功率、扭矩、传动比与轮胎半径</p>';
@@ -329,14 +334,17 @@ function calc(){
       t2+=dv/a;
     }
   }
+  var startOk=Number.isFinite(t1)&&t1>=0;
+  if(!startOk) ok=false;
   var tShift=sh*st;
-  var total=ok?(t1+t2+tShift):Infinity;
+  var total=(ok&&startOk)?(t1+t2+tShift):Infinity;
   var aAvg=isFinite(total)&&total>0?v/total:0;
   var pwPer=m>0?P/(m/1000):0;          // 比功率 kW/t
   var Fnet=Fmax-Froll;
 
   var st_,cls;
-  if(!ok){ st_='动力不足，无法达到 100 km/h'; cls='bad'; }
+  if(!startOk){ st_='起步驱动力不足，无法起步'; cls='bad'; }
+  else if(!ok){ st_='动力不足，无法达到 100 km/h'; cls='bad'; }
   else if(slip){ st_='起步受附着限制（打滑）'; cls='warn'; }
   else { st_='估算完成'; cls='ok'; }
 
@@ -379,7 +387,7 @@ function calc(){
       +'<td style="padding:5px 8px;">'+fmtLocal(pw,1)+'</td>'
       +'<td style="padding:5px 8px;">'+(isFinite(tk2)?fmtLocal(tk2,2):'达不到')+'</td>'
       +'<td style="padding:5px 8px;">'+(isFinite(tk2)?fmtLocal(v/tk2,2):'—')+'</td>'
-      +'<td style="padding:5px 8px;">'+(Pk/1000>P?'+':'')+fmtLocal(Pk/1000-P,0)+' kW</td></tr>';
+      +'<td style="padding:5px 8px;">'+(ps[k]>P?'+':'')+fmtLocal(ps[k]-P,0)+' kW（发动机口径）</td></tr>';
   }
   const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">轮端功率 P_w = 发动机功率 × 传动效率；一档最大轮端驱动力 F = 扭矩 × 速比 × 效率 ÷ 轮胎滚动半径 r；目标末速 v = 100 ÷ 3.6 (m/s)</div>'
     +'<div class="formula-line">轮端功率 Pw = 发动机功率 × 传动效率；轮端最大驱动力 Fmax = 峰值扭矩 × 一档传动比 × 效率 ÷ 滚动半径</div>'
@@ -396,7 +404,8 @@ function calc(){
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  if(!ok) ad+='<div class="tip-bad">⛔ 在给定参数下，'+(Fmax/1000).toFixed(1)+' kN 的轮端驱动力与阻力在 100 km/h 前已平衡，加速无法完成，请核对功率、传动比与轮胎半径。</div>';
+  if(!startOk) ad+='<div class="tip-bad">⛔ 一档轮端驱动力 '+fmtLocal(Fmax,0)+' N 扣除滚动阻力 '+fmtLocal(Froll,0)+' N 后不足以让车辆起步，0–100 km/h 无法按该模型完成；请核对扭矩、传动比、轮胎半径与传动效率。</div>';
+  else if(!ok) ad+='<div class="tip-bad">⛔ 在给定参数下，'+(Fmax/1000).toFixed(1)+' kN 的轮端驱动力与阻力在 100 km/h 前已平衡，加速无法完成，请核对功率、传动比与轮胎半径。</div>';
   else if(slip) ad+='<div class="tip-warn">⚠️ 一档驱动力产生的加速度 '+fmtLocal((Fmax-Froll)/m,2)+' m/s² 超过附着上限 '+fmtLocal(aT,2)+' m/s²，起步阶段轮胎会打滑，实际加速时间比理论值更长且难以稳定复现。建议改善驱动轮载荷分配或使用更高附着轮胎。</div>';
   else ad+='<div class="tip-info">✅ 估算 0–100 km/h 约 '+fmtLocal(total,2)+' s（扭矩段 '+fmtLocal(t1,2)+' s + 功率段 '+fmtLocal(t2,2)+' s + 换挡 '+fmtLocal(tShift,2)+' s），比功率 '+fmtLocal(pwPer,1)+' kW/t。</div>';
   if(isFinite(total)&&total<7&&!slip) ad+='<div class="tip-info">🚀 该动力水平下加速能力较强，注意起步时的轮胎与传动系统负荷。</div>';

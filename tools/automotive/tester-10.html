@@ -271,7 +271,7 @@
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
-      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">根据功率、扭矩与转速之间的物理关系进行换算，支持 kW 与 PS（公制马力）互转</span></span>
+      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">以 kW 为功率输入，换算 PS/hp；也可由扭矩与转速计算功率或由功率反推扭矩。</span></span>
     </a>
     <a href="countdown-engine-oil.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
@@ -352,10 +352,15 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var bad=0, mild=0;
   for(var i=0;i<n;i++){ if(Math.abs(dev[i])>tol) bad++; else if(Math.abs(dev[i])>3) mild++; }
   var verdict, cls;
+  var meanDev=std>0?(mean-std)/std*100:0;
+  var commonDev=Math.abs(meanDev)>tol;
   if(mean<=0){ verdict='各缸读数均为 0，无法判断均衡'; cls='bad'; }
-  else { verdict = bad>0 ? (Math.abs(maxDev)>10?'堵塞或损坏，建议更换':'明显失准，建议拆检清洗')
-              : (mild>0?'轻微偏差，可免拆清洗观察':'均衡良好');
-         cls = bad>0 ? (Math.abs(maxDev)>=2*tol?'bad':'warn') : (mild>0?'warn':'ok'); }
+  else {
+    var balanceText = bad>0 ? (Math.abs(maxDev)>10?'缸间堵塞或损坏，建议更换':'缸间明显失准，建议拆检清洗')
+              : (mild>0?'缸间轻微偏差，可免拆清洗观察':'缸间相对均衡');
+    verdict=commonDev?(balanceText+'；整体 '+(meanDev>0?'高于':'低于')+'标准值 '+fmtLocal(Math.abs(meanDev),2)+'%，超出 ±'+fmtLocal(tol,0)+'%'):balanceText;
+    cls=commonDev?'warn':(bad>0?(Math.abs(maxDev)>=2*tol?'bad':'warn'):(mild>0?'warn':'ok'));
+  }
 
   const __g1='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">平均喷油量</div><div class="result-value">'+fmtLocal(mean,2)+' mL</div></div>'
@@ -402,6 +407,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var ad='';
   if(mean<=0) ad+='<div class="tip-bad">⛔ 各缸读数均为 0，不能据此判断均衡。请确认喷油嘴已实际喷油、油压与测试台连接正常后重测；若确无喷油，应检查油泵、喷油嘴供电与堵塞。</div>';
   else if(bad>0) ad+='<div class="tip-bad">⛔ '+(maxI+1)+' 缸偏差 '+fmtLocal(maxDev,2)+'%，超出 ±'+fmtLocal(tol,0)+'% 容差，判定「'+verdict+'」。清洗后须按同一时长复测，确认偏差回落至容差内。</div>';
+  else if(commonDev) ad+='<div class="tip-warn">⚠️ 各缸彼此相对均衡，但整体均值 '+fmtLocal(mean,2)+' mL 相对标准 '+fmtLocal(std,1)+' mL 偏离 '+fmtLocal(meanDev,2)+'%（超出 ±'+fmtLocal(tol,0)+'%）。这更像测试油压/时长/温度或标准值口径不一致，不能判为“均衡良好”；请统一测试条件后复测，或核对标准喷油量。</div>';
   else if(mild>0) ad+='<div class="tip-warn">⚠️ 各缸均在容差内但存在 3% 以上偏差，离散系数 '+fmtLocal(cv,2)+'%，可先做免拆清洗并观察怠速抖动与失火计数。</div>';
   else ad+='<div class="tip-info">✅ '+n+' 缸喷油量均衡（最大偏差 '+fmtLocal(maxDev,2)+'%，离散系数 '+fmtLocal(cv,2)+'%），无明显堵塞迹象。</div>';
   if(cv>5) ad+='<div class="tip-warn">📊 离散系数 '+fmtLocal(cv,2)+'% 偏大，说明缸间一致性较差，建议结合故障码与失火计数进一步确认。</div>';

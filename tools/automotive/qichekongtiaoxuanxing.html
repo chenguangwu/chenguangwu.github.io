@@ -143,6 +143,9 @@
       </div>
     </div>
     <div class="input-row">
+      <div><label for="plate">铭牌/手册标注充注量 (g，选填)</label><input type="number" id="plate" value="" oninput="calc()" min="0" step="1" data-i18n-ph="tool.ph.automotive_plate_charge" placeholder="如 500；留空不推算充注量"></div>
+    </div>
+    <div class="input-row">
       <div><label for="ins">车体隔热</label>
         <select id="ins" onchange="calc()">
           <option value="0.95">良好（隔热膜+双层玻璃）</option>
@@ -152,8 +155,8 @@
       </div>
       <div><label for="ref">制冷剂类型</label>
         <select id="ref" onchange="calc()">
-          <option value="120">R134a（约 120 g/m³ 经验值）</option>
-          <option value="110">R1234yf（约 110 g/m³ 经验值）</option>
+          <option value="120">R134a</option>
+          <option value="110">R1234yf</option>
         </select>
       </div>
     </div>
@@ -273,7 +276,7 @@
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
-      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">根据功率、扭矩与转速之间的物理关系进行换算，支持 kW 与 PS（公制马力）互转</span></span>
+      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">以 kW 为功率输入，换算 PS/hp；也可由扭矩与转速计算功率或由功率反推扭矩。</span></span>
     </a>
     <a href="countdown-engine-oil.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
@@ -299,6 +302,8 @@ function calc(){
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var vol=val('vol'), ppl=val('ppl'), amb=val('amb'), dt=val('dt'), cop=val('cop');
   var sun=val('sun'), ins=val('ins'), ref=val('ref');
+  var plateRaw=String((document.getElementById('plate')||{}).value||'').trim();
+  var plate=plateRaw===''?NaN:Number(plateRaw);
   var bad=[];
   if(!Number.isFinite(vol)||vol<0) bad.push('车室容积（≥0）');
   if(!Number.isFinite(ppl)||ppl<0) bad.push('乘员人数（≥0）');
@@ -307,7 +312,8 @@ function calc(){
   if(!Number.isFinite(cop)||cop<=0) bad.push('COP（>0）');
   if(!Number.isFinite(sun)||sun<0) bad.push('日照负荷（≥0）');
   if(!Number.isFinite(ins)||ins<=0) bad.push('隔热系数（>0）');
-  if(!Number.isFinite(ref)||ref<=0) bad.push('制冷剂经验值（>0）');
+  if(!Number.isFinite(ref)||ref<=0) bad.push('制冷剂类型');
+  if(plateRaw!==''&&(!Number.isFinite(plate)||plate<0)) bad.push('铭牌充注量（≥0，留空不推算）');
   if(bad.length){
     R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请填写有效参数：'+bad.join('、')+'；缺失或无效时不给冷负荷与选型建议</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
@@ -324,14 +330,14 @@ function calc(){
   var copEff=cop*(1-0.015*(amb-35));
   if(copEff<1.0) copEff=1.0;
   var elec=copEff>0?heat/copEff:0;          // 压缩机轴/电功率
-  var charge=vol*ref;
+  var plateOk=plateRaw!==''&&Number.isFinite(plate)&&plate>=0;
   var margin=heat*1.2;
 
   const __g1='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">总冷负荷</div><div class="result-value">'+fmtLocal(heat,2)+' kW</div></div>'
     +'<div class="result-item"><div class="result-label">折合匹数</div><div class="result-value">'+fmtLocal(pi,2)+' 匹</div></div>'
     +'<div class="result-item"><div class="result-label">压缩机功率</div><div class="result-value">'+fmtLocal(elec,2)+' kW</div></div>'
-    +'<div class="result-item"><div class="result-label">制冷剂充注量</div><div class="result-value">'+fmtLocal(charge,0)+' g</div></div>'
+    +'<div class="result-item"><div class="result-label">铭牌充注量</div><div class="result-value">'+(plateOk?fmtLocal(plate,0)+' g':'—（未填铭牌）')+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   const __g2='<div class="dist-grid">'
@@ -349,13 +355,13 @@ function calc(){
       +'<td style="padding:5px 8px;">'+fmtLocal(h,2)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(h/2.5,2)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(h*1.2/2.5,2)+'</td>'
-      +'<td style="padding:5px 8px;">'+fmtLocal(vs[i]*ref,0)+'</td></tr>';
+      +'<td style="padding:5px 8px;">'+(plateOk?fmtLocal(plate,0):'查铭牌')+'</td></tr>';
   }
   const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">车体传热负荷 = 车厢容积 × 0.40（kW）；温降附加 = 容积 × 0.012 × 最大(0, 温差)；人员散热 = 人数 × 0.13（kW）；总冷负荷 = 各项之和</div>'
     +'<div class="formula-line">总冷负荷 = [容积 × 0.40 + 容积 × 0.012 × 温降 + 人数 × 0.13 + 日照] × 隔热系数</div>'
     +'<div class="formula-line">折合匹数 = 冷负荷 ÷ 2.5（1 匹 ≈ 2.5 kW 制冷量）</div>'
     +'<div class="formula-line">压缩机功率 = 冷负荷 ÷ 修正 COP（额定工况 35 ℃，环境每偏离 1 ℃ COP 约变化 1.5%，功耗变化按“额定 COP ÷ 修正 COP − 1”计算）</div>'
-    +'<div class="formula-line">制冷剂充注量 ≈ 车室容积 × 单位容积经验值（'+refName+'）</div>'
+    +'<div class="formula-line">制冷剂充注量不以车室容积推算；请填车型铭牌/维修手册标注值（g），留空显示—</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
     +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">容积 (m³)</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">冷负荷 (kW)</th>'
@@ -365,7 +371,7 @@ function calc(){
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  ad+='<div class="tip-info">❄️ '+fmtLocal(vol,1)+' m³ 车室、'+fmtLocal(ppl,0)+' 人、环境 '+fmtLocal(amb,0)+' ℃ 时，估算冷负荷 '+fmtLocal(heat,2)+' kW（约 '+fmtLocal(pi,2)+' 匹），修正 COP '+fmtLocal(copEff,2)+' 下压缩机功率约 '+fmtLocal(elec,2)+' kW。</div>';
+  ad+='<div class="tip-info">❄️ '+fmtLocal(vol,1)+' m³ 车室、'+fmtLocal(ppl,0)+' 人、环境 '+fmtLocal(amb,0)+' ℃ 时，估算冷负荷 '+fmtLocal(heat,2)+' kW（约 '+fmtLocal(pi,2)+' 匹），修正 COP '+fmtLocal(copEff,2)+' 下压缩机功率约 '+fmtLocal(elec,2)+' kW。</div>'+'<div class="tip-info">ℹ️ 制冷剂充注量仅显示铭牌/手册标注值；未填写时不按车室容积推算，避免把乘员舱空间误当系统管路容积。</div>';
   ad+='<div class="tip-info">🔧 选型建议按 '+fmtLocal(margin,2)+' kW（约 '+fmtLocal(margin/2.5,2)+' 匹）配置，预留约 20% 余量以应对高温工况与长期衰减。</div>';
   if(pi<1.0&&vol>5) ad+='<div class="tip-warn">⚠️ 该容积下制冷量与匹数偏低，高温天易出现「风机转但不凉」，建议提高压缩机排量或加强冷凝散热。</div>';
   if(ins>1.05) ad+='<div class="tip-warn">⚠️ 车体隔热较差，冷负荷被放大 '+fmtLocal((ins-1)*100,0)+'%，建议加装隔热膜或检查车门密封条以降低能耗。</div>';

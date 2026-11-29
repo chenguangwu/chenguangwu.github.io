@@ -308,7 +308,16 @@ const POS_NAMES={front:'前雨刷',rear:'后雨刷'};
 let vehicles=[];
 let activeVeh=null;
 
-function load(){try{vehicles=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){vehicles=[];}}
+function load(){try{vehicles=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){vehicles=[];}
+  if(!Array.isArray(vehicles))vehicles=[];
+  vehicles=vehicles.filter(function(v){return v&&typeof v==='object';});
+  vehicles.forEach(function(v){
+    if(!v.id)v.id=uid();
+    if(!Array.isArray(v.wipers))v.wipers=[];
+    v.wipers=v.wipers.filter(function(w){return w&&typeof w==='object';});
+    v.wipers.forEach(function(w){if(!w.id)w.id=uid();});
+  });
+}
 function save(){localStorage.setItem(KEY,JSON.stringify(vehicles));}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 
@@ -352,10 +361,31 @@ function saveWiper(){
   if(!v)return;
   const pos=document.getElementById('wPos').value;
   const date=document.getElementById('wDate').value||todayStr();
+  if(new Date(date+'T00:00:00')>new Date(todayStr()+'T00:00:00')){
+    ToolBox.showToast('更换日期不能晚于今天；未来日期不能当作已安装记录','error');return;
+  }
   const brand=document.getElementById('wBrand').value.trim()||'未记录';
   v.wipers.push({id:uid(),pos,date,brand});
   save();closeForms();render();
   ToolBox.showToast(i18nText('toast.msg270'));
+}
+
+function editWiper(vid,wid){
+  const v=vehicles.find(x=>x.id===vid); if(!v)return;
+  const w=v.wipers.find(x=>x.id===wid); if(!w)return;
+  const nd=prompt('修改更换日期（YYYY-MM-DD，不能晚于今天）',w.date);
+  if(nd===null)return;
+  const clean=String(nd).trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(clean)||isNaN(new Date(clean+'T00:00:00').getTime())){
+    ToolBox.showToast('日期格式须为 YYYY-MM-DD','error');return;
+  }
+  if(new Date(clean+'T00:00:00')>new Date(todayStr()+'T00:00:00')){
+    ToolBox.showToast('更换日期不能晚于今天','error');return;
+  }
+  const nb=prompt('修改品牌/备注（可留空）',w.brand);
+  if(nb===null)return;
+  w.date=clean; w.brand=String(nb).trim()||'未记录';
+  save();render();ToolBox.showToast('记录已更新');
 }
 
 function delWiper(vid,wid){
@@ -387,6 +417,10 @@ function calcWiper(w,freq){
   const cycleMonths=FREQ[freq].months;
   const today=new Date(); today.setHours(0,0,0,0);
   const rep=new Date(w.date+'T00:00:00');
+  if(rep>today){
+    const dueFuture=addMonthsClamped(rep,cycleMonths);
+    return {cycleMonths,monthsPassed:0,daysPassed:0,remainMonths:cycleMonths,remainDays:Math.max(0,Math.ceil((dueFuture-today)/(1000*60*60*24))),overDays:0,usedPct:0,status:'invalid',statusClass:'grade-fail',statusText:'日期在未来，需纠正',color:'var(--danger)',dueDate:dueFuture,invalid:true};
+  }
   const monthsPassed=(today.getFullYear()-rep.getFullYear())*12+(today.getMonth()-rep.getMonth());
   const daysPassed=Math.max(0,Math.floor((today-rep)/(1000*60*60*24)));
   const dueDate=addMonthsClamped(rep,cycleMonths);
@@ -458,7 +492,7 @@ function render(){
         ${r.status==='due'?`<div class="tip-box tip-error" style="margin-top:8px;">🚨 ${POS_NAMES[pos]}已超期 ${r.overDays} 天（约 ${Math.floor(r.overDays/30)} 个月，到期日 ${r.dueDate.getFullYear()}-${String(r.dueDate.getMonth()+1).padStart(2,'0')}-${String(r.dueDate.getDate()).padStart(2,'0')}）！老化胶条会影响雨天视野，请尽快更换。</div>`:''}
         ${r.status==='soon'?`<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ ${POS_NAMES[pos]}即将到期，建议近期更换。</div>`:''}
         ${r.status==='ok'?`<div class="tip-box tip-success" style="margin-top:8px;">✅ ${POS_NAMES[pos]}状态正常，预计还有 ${r.remainMonths} 个月需更换。</div>`:''}
-        <div style="margin-top:8px;"><button class="btn danger" style="font-size:11px;padding:5px 10px;" onclick="delWiper('${v.id}','${latest.id}')">删除该记录</button></div>
+        <div style="margin-top:8px;"><button class="btn" style="font-size:11px;padding:5px 10px;" onclick="editWiper('${v.id}','${latest.id}')">编辑记录</button> <button class="btn danger" style="font-size:11px;padding:5px 10px;" onclick="delWiper('${v.id}','${latest.id}')">删除该记录</button></div>
       </div>`;
     });
     // 历史记录列表
@@ -467,6 +501,8 @@ function render(){
       const all=[...v.wipers].sort((a,b)=>new Date(b.date)-new Date(a.date));
       html+=all.map(w=>`<div class="hist-item" style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:12.5px;background:var(--result-bg);">
         <span style="font-weight:600;color:var(--heading);">${POS_NAMES[w.pos]}</span> · ${w.date} · ${ToolBox.escHtml(w.brand)}
+        <button class="btn" style="font-size:11px;padding:3px 8px;margin-left:8px;" onclick="editWiper('${v.id}','${w.id}')">编辑</button>
+        <button class="btn danger" style="font-size:11px;padding:3px 8px;margin-left:4px;" onclick="delWiper('${v.id}','${w.id}')">删除</button>
       </div>`).join('');
     }
   }
@@ -525,7 +561,7 @@ if (document.readyState === 'loading') {
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
-      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">根据功率、扭矩与转速之间的物理关系进行换算，支持 kW 与 PS（公制马力）互转</span></span>
+      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">以 kW 为功率输入，换算 PS/hp；也可由扭矩与转速计算功率或由功率反推扭矩。</span></span>
     </a>
     <a href="countdown-engine-oil.html" class="related-tool-card">
       <span class="rt-icon">📅</span>

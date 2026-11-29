@@ -588,6 +588,7 @@ var LANG_REGISTRY = [
       'tool.ph.example_090_05_1': 'e.g. 0.9 (0.5–1)',
       'tool.ph.example_3_1_6': 'e.g. 3 (1–6)',
       'tool.ph.example_5000': 'e.g. 5000',
+      'tool.ph.automotive_plate_charge': 'e.g. 500; leave blank to skip charge estimate',
       'tool.ph.example_025': 'e.g. 0.25',
       'tool.ph.example_5075': 'e.g. 5075',
       'tool.ph.example_9600': 'e.g. 9600',
