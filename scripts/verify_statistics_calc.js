@@ -2062,6 +2062,43 @@ const CASES = [
     ref: "ST-T6-7：2×2 列联表自由度 df=(2−1)(2−1)=1，旧解读模块固定 n−1=3。新 __stChi 复用主算 d.df，判读显示 df=1；默认一维拟合优度不含该串 ⇒ 强判别。"
   },
 
+  // ── 统计第7批：相对风险描述/零差人数/极小基线/零格判读/人数指标语义 ──
+  {
+    slug: "statistics/relative-risk",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/relative-risk.html','utf8');var ok=h.indexOf('四格人数')>=0&&h.indexOf('结局发生率')<0&&h.indexOf('event/non-event')>=0;document.getElementById('__tbProbe').textContent='RRDESC '+(ok?'OK':'BAD');"],
+    expect: ["RRDESC OK"],
+    ref: "ST-T7-1：介绍/SEO 旧称『输入两组结局发生率』，实际表单是四格人数且整数校验。新文案统一为『四格人数（发生/未发生）』，中英文同步；源码残留『结局发生率』即 BAD。"
+  },
+  {
+    slug: "statistics/relative-risk",
+    inputs: { a: "30", b: "70", c: "30", d: "70" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{bar:function(){}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=String(o&&o.rows?o.rows.map(function(r){return r.join('|');}).join(';'):'');}},history:{record:function(){},mount:function(){}}};__rrExtras();var t=String(document.getElementById('rrTable').innerHTML);document.getElementById('__tbProbe').textContent='RRN0 '+((t.indexOf('不适用')>=0&&t.indexOf('获益')<0&&t.indexOf('致害')<0)?'OK':'BAD '+t.slice(-120));"],
+    expect: ["RRN0 OK"],
+    ref: "ST-T7-2：两组同为 30/100，ARR=0，旧实现把 NNT 设为 0 并标『NNT（获益）』。新实现人数指标为 null、显示『不适用：绝对风险差为 0』，不作获益/致害判断；默认 40/60 vs 20/80 ARR≠0 不含『不适用』⇒ 强判别。"
+  },
+  {
+    slug: "statistics/relative-risk",
+    inputs: { a: "1", b: "0", c: "1", d: "9999999999999" },
+    clicks: ["var cap='';globalThis.TBKit={util:{isEn:function(){return false;}},chart:{bar:function(sel,o){cap=String(o&&o.title||'');var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=cap;}}};__rrChart();document.getElementById('__tbProbe').textContent='RRTINY '+((cap.indexOf('10000000000000.000')>=0)?'OK':'BAD '+cap);"],
+    expect: ["RRTINY OK"],
+    ref: "ST-T7-3：暴露 1/1、对照 1/(1+1e13−1)，e0=1e-13，RR=1e13。旧图表用 Math.max(e0,1e-12) 截断成 1e12。新图表复用实际 e0，标题 RR=10000000000000.000；默认值 RR=2.0 不含该串。"
+  },
+  {
+    slug: "statistics/relative-risk",
+    inputs: { a: "5", b: "0", c: "2", d: "3" },
+    clicks: ["var bd=String(document.getElementById('__charRrBadge').textContent), rows=String(document.getElementById('__charRrRows').textContent), val=String(document.getElementById('__charRrVal').textContent);document.getElementById('__tbProbe').textContent='RRZERO '+((bd.indexOf('RR = 2.500')>=0&&rows.indexOf('OR 无定义')>=0&&val.indexOf('RR = 2.5000')>=0)?'OK':'BAD '+bd+' / '+val);"],
+    expect: ["RRZERO OK", "2.5000"],
+    ref: "ST-T7-4：a=5,b=0,c=2,d=3 时主算 RR=2.5 合法；旧判读要求四格全正而整块隐藏。新 __stRR 只要求两组总数>0、a/c>0，b=0 允许；OR 因 b=0 单独标『无定义』，RR 与 CI 照常。默认 40/60/20/80 不含 b=0 分支。"
+  },
+  {
+    slug: "statistics/relative-risk",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/relative-risk.html','utf8');var ok=h.indexOf('NNT (harm)')<0&&h.indexOf('NNT（获益）')<0&&h.indexOf('观察性关联')>=0&&h.indexOf('only interpret as causal')>=0;document.getElementById('__tbProbe').textContent='RRSEM '+(ok?'OK':'BAD');"],
+    expect: ["RRSEM OK"],
+    ref: "ST-T7-5：旧实现无条件把风险差倒数称 NNT/NNH 并按方向判获益/致害，英文还出现错误的『NNT (harm)』。新文案区分 NNT/NNH，限定干预与因果解释、提示观察性数据只说明关联、需说明时间范围，结局有益时方向反转；源码无旧标签即 OK。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
