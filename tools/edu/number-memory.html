@@ -177,7 +177,13 @@
       <button type="button" class="btn primary" onclick="checkAnswer()">确认答案</button>
     </div>
 
-    <div class="toolbar" style="justify-content:center;" id="startArea">
+    <div style="display:flex;justify-content:center;margin-bottom:10px;gap:8px;align-items:center;" id="startArea">
+      <label for="displayMode" style="font-size:13px;">展示节奏</label>
+      <select id="displayMode" style="padding:6px 8px;">
+        <option value="standard">标准：0.8 秒/位，上限 3 秒</option>
+        <option value="relaxed">宽松：1.2 秒/位，上限 6 秒</option>
+        <option value="slow">慢速：1.5 秒/位，上限 10 秒</option>
+      </select>
       <button type="button" class="btn primary" onclick="startGame()" style="font-size:16px;padding:12px 32px;">开始训练</button>
     </div>
 
@@ -321,7 +327,11 @@ function startLevel() {
   document.getElementById('resultArea').style.display = 'none';
   document.getElementById('startArea').style.display = 'none';
   
-  const showTime = Math.min(currentLevel * 800, 3000);
+  const mode=(document.getElementById('displayMode')||{}).value||'standard';
+  const per=mode==='relaxed'?1200:mode==='slow'?1500:800;
+  const cap=mode==='relaxed'?6000:mode==='slow'?10000:3000;
+  const showTime = Math.min(currentLevel * per, cap);
+  window.__nmLastShowMs=showTime;
   setTimeout(() => {
     if (gameState === 'showing') {
       document.getElementById('display').textContent = '?'.repeat(currentLevel);
@@ -384,7 +394,7 @@ function checkAnswer() {
   // J121：成功与失败都记一条挑战，ok 字段区分结果；挑战次数不再等于失败次数。
   var d = new Date();
   var locale = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()) ? 'en-US' : 'zh-CN';
-  history.unshift({ level: currentLevel, date: d.toLocaleString(locale), id: Date.now(), ok: correct === currentLevel });
+  history.unshift({ level: currentLevel, date: d.toLocaleString(locale), id: Date.now(), ok: correct === currentLevel, showMs: window.__nmLastShowMs||0 });
   if (history.length > 50) history.pop();
   localStorage.setItem('memoryHistory', JSON.stringify(history));
   renderHistory();
@@ -434,7 +444,7 @@ function renderHistory() {
   html += '<div style="max-height:200px;overflow-y:auto;">';
   html += history.slice(0, 20).map(h =>
     `<div style="padding:8px;border-bottom:1px solid var(--border-color);display:flex;justify-content:space-between;font-size:13px;">
-      <span>挑战到 <strong>${h.level}</strong> 位</span>
+      <span>挑战到 <strong>${h.level}</strong> 位${h.showMs?' · 展示 '+(h.showMs/1000).toFixed(1)+'s':''}</span>
       <span style="color:var(--text-muted);">${h.date}</span>
     </div>`
   ).join('');

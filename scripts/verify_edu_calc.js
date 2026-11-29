@@ -2381,6 +2381,37 @@ const CASES = [
   ref: "历史测验名称插入前转义；修复前直接拼入 innerHTML，可被标签/事件属性注入。"
 },
 
+{
+  slug: "edu/english-vocabulary",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/english-vocabulary.html','utf8');var ok=h.indexOf('id=\"vocabMode\"')>=0&&h.indexOf('function submitSpelling')>=0&&h.indexOf('toLowerCase()===String(q.word).toLowerCase()')>=0&&h.indexOf('拼写模式忽略大小写')>=0;document.getElementById('__tbProbe').textContent='VOCABSPELL '+(ok?'OK':'BAD');"],
+  expect: ["VOCABSPELL OK"],
+  ref: "新增拼写模式：输入单词并忽略大小写/首尾空格判分，答错显示正确拼写；修复前仅释义按钮却宣传支持拼写。"
+},
+{
+  slug: "edu/reading-speed-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/reading-speed-calculator.html','utf8');var ok=h.indexOf('文章字数须为有效正整数')>=0&&h.indexOf('计时不足 1 秒')>=0&&h.indexOf('parseInt(document.getElementById(' + String.fromCharCode(39) + 'wordCount' + String.fromCharCode(39) + ').value)||0')<0;document.getElementById('__tbProbe').textContent='READVALID '+(ok?'OK':'BAD');"],
+  expect: ["READVALID OK"],
+  ref: "结束前校验字数正整数与计时 >0 秒，失败提示且不写历史；修复前 parseInt||0 与零时长仍保存。"
+},
+{
+  slug: "edu/math-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/math-quiz.html','utf8');var ok=h.indexOf('设置变更仅对下一轮生效')>=0&&h.indexOf('id=\"qDifficulty\" onchange=')<0&&h.indexOf('id=\"qCount\" onchange=')<0&&h.indexOf('id=\"qTimeLimit\" onchange=')<0;document.getElementById('__tbProbe').textContent='MATHKEEP '+(ok?'OK':'BAD');"],
+  expect: ["MATHKEEP OK"],
+  ref: "难度/题数/限时变更不再立即 reset，当前练习保留，设置下一轮生效；修复前 onchange=reset() 直接清空进度。"
+},
+{
+  slug: "edu/number-memory",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/number-memory.html','utf8');var ok=h.indexOf('id=\"displayMode\"')>=0&&h.indexOf('per=mode===' + String.fromCharCode(39) + 'relaxed' + String.fromCharCode(39))>=0&&h.indexOf('showMs: window.__nmLastShowMs')>=0&&h.indexOf('· 展示 ')>0;document.getElementById('__tbProbe').textContent='NMSPEED '+(ok?'OK':'BAD');"]
+,  expect: ["NMSPEED OK"],
+  ref: "新增标准/宽松/慢速展示节奏，成绩记录展示时长；修复前后 4 位起固定 3 秒且记录无时长。"
+},
+{
+  slug: "edu/word-memory",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/word-memory.html','utf8');var ok=h.indexOf('const due=nextDueAt(d)')>=0&&h.indexOf('今日到期')>=0&&h.indexOf('已逾期 ')>0;document.getElementById('__tbProbe').textContent='WMDUE '+(ok?'OK':'BAD');"]
+,  expect: ["WMDUE OK"],
+  ref: "按上次复习时间与间隔计算实际到期，区分未到期/今日/逾期；修复前始终显示固定间隔 N 天后。"
+},
+
 ];
 
 async function main() {

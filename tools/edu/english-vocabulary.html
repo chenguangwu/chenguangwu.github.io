@@ -163,7 +163,7 @@
 
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">逐题比对答案：未作答记入 skip 并标注未作答，与正确答案一致记入 right，否则记入 wrong。正确率 = 正确题数 ÷ 总题数 × 100%（无题时取 0）；汇总行依次列出正确数、错误数、未作答数与正确率，并支持把该表导出为 CSV</div>
-  <p class="formula-desc">从词库（四六级/考研/托福等）随机抽取单词进行拼写或选择测试，按正确率反馈；生词可存入生词本（localStorage）循环复习。前端完成抽题与判分，数据不离开浏览器。</p>
+  <p class="formula-desc">从词库（四六级/考研/托福等）随机抽取单词，可选择释义或拼写测试（拼写忽略大小写/首尾空格），按正确率反馈；生词可存入生词本（localStorage）循环复习。前端完成抽题与判分，数据不离开浏览器。</p>
   <ul class="formula-list">
     <li>间隔重复（如按遗忘曲线）比一次性背诵更高效。</li>
     <li>词库为通用样例，备考以官方大纲词汇为准。</li>
@@ -185,6 +185,14 @@
           <label for="qCount">题目数量</label>
           <input type="number" id="qCount" value="20" min="1" max="100" step="1" placeholder="如 20（1–100）">
           <div id="qCountHint" style="font-size:12px;color:var(--danger);margin-top:4px;min-height:16px;"></div>
+        </div>
+        <div>
+          <label for="vocabMode">测试模式</label>
+          <select id="vocabMode">
+            <option value="choice">选择释义</option>
+            <option value="spelling">拼写单词</option>
+          </select>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">拼写模式忽略大小写与首尾空格；答错会给出正确拼写。</div>
         </div>
       </div>
       
@@ -428,6 +436,7 @@ const vocabularies = {
 };
 
 let currentLevel = 'cet4';
+let quizMode = 'choice';
 let questions = [];
 let currentQ = 0;
 let score = 0;
@@ -492,6 +501,8 @@ function undoRemoveWordbook() {
 }
 
 function startQuiz(source) {
+  const modeEl=document.getElementById('vocabMode');
+  quizMode=(modeEl&&modeEl.value==='spelling')?'spelling':'choice';
   let vocab = vocabularies[currentLevel] || vocabularies.daily;
   if (source === 'wordbook') {
     vocab = getWordbook().filter(function(w){return !w.mastered;});
@@ -543,6 +554,11 @@ function showQuestion() {
   document.getElementById('qHint').textContent = '';
   
   const opts = document.getElementById('qOptions');
+  if(quizMode==='spelling'){
+    opts.innerHTML='<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"><input id="spellInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入英文单词" style="padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:16px;min-width:220px;" onkeydown="if(event.key===\'Enter\')submitSpelling()" aria-label="输入英文单词"><button type="button" id="spellSubmit" class="btn primary" onclick="submitSpelling()">提交</button></div>';
+    const si=document.getElementById('spellInput'); if(si) si.focus();
+    return;
+  }
   opts.innerHTML = q.options.map((o,i) => 
     `<button type="button" class="option-btn" onclick="answer(${i},this)">${String.fromCharCode(65+i)}. ${vocabEscape(o)}</button>`
   ).join('');
@@ -550,6 +566,26 @@ function showQuestion() {
 
 function vocabEscape(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});
+}
+
+function submitSpelling(){
+  if(answered) return;
+  const q=questions[currentQ];
+  const el=document.getElementById('spellInput');
+  const val=el?el.value.trim():'';
+  if(!val){ document.getElementById('qHint').textContent='请输入拼写后再提交'; if(el) el.focus(); return; }
+  answered=true;
+  if(el) el.disabled=true;
+  const btn=document.getElementById('spellSubmit'); if(btn) btn.disabled=true;
+  const ok=val.toLowerCase()===String(q.word).toLowerCase();
+  if(ok){
+    score++; document.getElementById('qScore').textContent=score;
+    document.getElementById('qHint').textContent='✅ 拼写正确！';
+  }else{
+    wrongCount++; document.getElementById('qWrong').textContent=wrongCount;
+    document.getElementById('qHint').textContent='❌ 正确拼写：'+q.word;
+  }
+  setTimeout(function(){ currentQ++; if(currentQ<questions.length) showQuestion(); else showResult(); },1200);
 }
 
 function answer(index, btn) {
@@ -628,7 +664,7 @@ function showResult() {
   document.getElementById('rMsg').textContent = msg;
   
   const hist = (function(){try{return JSON.parse(localStorage.getItem('vocab-history')||'[]')}catch(e){try{localStorage.removeItem('vocab-history')}catch(_){}return []}})();
-  hist.unshift({level:currentLevel,score:pct,time:new Date().toLocaleString('zh-CN')});
+  hist.unshift({level:currentLevel,score:pct,time:new Date().toLocaleString('zh-CN'),mode:quizMode});
   try{
     localStorage.setItem('vocab-history',JSON.stringify(hist.slice(0,20)));
   }catch(e){
