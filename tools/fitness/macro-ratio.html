@@ -301,22 +301,29 @@ var PROTEIN_PER_KG = { bulk:1.8, maintain:1.6, cut:2.2 };
 var FAT_PER_KG = { bulk:1.0, maintain:0.9, cut:0.8 };
 var CAL_ADJUST = { bulk:400, maintain:0, cut:-400 };
 
+function clearExtras(){
+  document.getElementById('macroBar').innerHTML='';
+  document.getElementById('grid').innerHTML='';
+}
 function calc(){
-  var w = parseFloat(document.getElementById('weight').value);
-  var bf = parseFloat(document.getElementById('bf').value);
+  var wRaw=String(document.getElementById('weight').value==null?'':document.getElementById('weight').value).trim();
+  var bfRaw=String(document.getElementById('bf').value==null?'':document.getElementById('bf').value).trim();
+  var w = parseFloat(wRaw), bf = parseFloat(bfRaw);
   var intensity = document.getElementById('intensity').value;
   var goal = document.getElementById('goal').value;
-  if(!w || w <= 0){ document.getElementById('result').innerHTML='<p style="color:var(--danger);">请输入体重</p>'; return; }
-  // SF-N13：体脂率越界（>100 会使瘦体重为负、宏量配比自相矛盾），先校验再计算
-  if(bf && (bf < 3 || bf > 60)){ document.getElementById('result').innerHTML='<p style="color:var(--danger);">请输入有效的体脂率（3–60%）</p>'; return; }
+  clearExtras();
+  if(wRaw===''||!isFinite(w)||w<30||w>200){ document.getElementById('result').innerHTML='<p style="color:var(--danger);">请输入有效体重（30–200 kg）</p>'; return; }
+  // 体脂率选填；一旦填写就必须在 3–60%，显式 0 不再被当作“未填”
+  if(bfRaw!=='' && (!isFinite(bf)||bf<3||bf>60)){ document.getElementById('result').innerHTML='<p style="color:var(--danger);">请输入有效的体脂率（3–60%），留空表示按体重估算</p>'; return; }
+  if(!INTENSITY_FACTOR[intensity] || !(goal in CAL_ADJUST)){ document.getElementById('result').innerHTML='<p style="color:var(--danger);">请选择有效的训练强度与目标</p>'; return; }
 
   // 瘦体重（若提供体脂）
   var leanMass = w;
-  if(bf && bf > 0){ leanMass = w * (1 - bf/100); }
+  if(bfRaw!=='' && bf > 0){ leanMass = w * (1 - bf/100); }
 
   // 基础代谢 BMR（Katch-McArdle，需体脂；无体脂用 Mifflin-St Jeor 估算，简化）
   var bmr;
-  if(bf && bf > 0){
+  if(bfRaw!=='' && bf > 0){
     bmr = 370 + 21.6 * leanMass;
   } else {
     bmr = 22 * w; // 简化估算

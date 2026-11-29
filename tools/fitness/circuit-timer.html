@@ -295,12 +295,16 @@ function load(){
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(stats)); }catch(e){} }
 
 function readInputs(){
-  state.workSec = Math.max(5, parseInt(document.getElementById('workSec').value) || 40);
-  state.restSec = Math.max(0, parseInt(document.getElementById('restSec').value) || 20);
-  state.totalRounds = Math.max(1, parseInt(document.getElementById('rounds').value) || 8);
-  state.readySec = Math.max(0, parseInt(document.getElementById('readySec').value) || 10);
+  var raw={workSec:String(document.getElementById('workSec').value==null?'':document.getElementById('workSec').value).trim(),restSec:String(document.getElementById('restSec').value==null?'':document.getElementById('restSec').value).trim(),rounds:String(document.getElementById('rounds').value==null?'':document.getElementById('rounds').value).trim(),readySec:String(document.getElementById('readySec').value==null?'':document.getElementById('readySec').value).trim()};
+  var work=Number(raw.workSec),rest=Number(raw.restSec),rounds=Number(raw.rounds),ready=Number(raw.readySec);
+  var errs=[];
+  if(raw.workSec===''||!Number.isInteger(work)||work<5||work>600)errs.push('训练时长须为 5–600 秒的整数');
+  if(raw.restSec===''||!Number.isInteger(rest)||rest<0||rest>300)errs.push('休息时长须为 0–300 秒的整数（0 合法）');
+  if(raw.rounds===''||!Number.isInteger(rounds)||rounds<1||rounds>30)errs.push('轮数须为 1–30 的整数');
+  if(raw.readySec===''||!Number.isInteger(ready)||ready<0||ready>60)errs.push('准备时长须为 0–60 秒的整数（0 合法）');
+  if(errs.length){state.valid=false;state.error=errs.join('；');return false;}
+  state.valid=true;state.error='';state.workSec=work;state.restSec=rest;state.totalRounds=rounds;state.readySec=ready;return true;
 }
-
 function renderStats(){
   var mins = Math.round(stats.totalSeconds / 60);
   var html = '';
@@ -340,7 +344,10 @@ function updateDisplay(){
 
   var startBtn = document.getElementById('startBtn');
   var pauseBtn = document.getElementById('pauseBtn');
-  if(state.phase === 'ready' || state.phase === 'done'){
+  if(state.paused){
+    startBtn.style.display = ''; startBtn.textContent = '▶ 继续';
+    pauseBtn.style.display = 'none';
+  } else if(state.phase === 'ready' || state.phase === 'done'){
     startBtn.style.display = ''; startBtn.textContent = state.phase === 'done' ? '↻ 再来一次' : '▶ 开始';
     pauseBtn.style.display = 'none';
   } else {
@@ -396,6 +403,7 @@ function nextPhase(){
 }
 
 function finishSession(){
+  state.paused=false;
   state.phase = 'done';
   state.remaining = 0;
   if(state.timerId){ clearInterval(state.timerId); state.timerId = null; }
@@ -409,23 +417,26 @@ function finishSession(){
 }
 
 function start(){
-  readInputs();
+  if(!readInputs()){document.getElementById('timeDisplay').textContent='参数无效';document.getElementById('phaseTag').textContent=state.error;return;}
+  if(state.paused){
+    state.paused=false;
+    state.timerId=setInterval(tick,1000);
+    updateDisplay();
+    return;
+  }
   if(state.phase === 'done' || state.phase === 'ready'){
     if(state.phase === 'done'){
       state.phase = 'ready';
       state.round = 0;
       state.sessionSeconds = 0;
     }
-    if(state.remaining <= 0 || state.phase === 'ready'){
-      state.remaining = state.readySec > 0 ? state.readySec : state.workSec;
-      if(state.readySec === 0){ state.phase = 'work'; state.round = 1; }
-    }
+    state.remaining = state.readySec > 0 ? state.readySec : state.workSec;
+    if(state.readySec === 0){ state.phase = 'work'; state.round = 1; }
   }
-  tick();
+  state.paused=false;
   state.timerId = setInterval(tick, 1000);
   updateDisplay();
 }
-
 function toggleStart(){
   if(state.timerId){ pauseTimer(); return; }
   start();
@@ -433,6 +444,7 @@ function toggleStart(){
 
 function pauseTimer(){
   if(state.timerId){ clearInterval(state.timerId); state.timerId = null; }
+  state.paused=true;
   updateDisplay();
 }
 
@@ -462,7 +474,8 @@ function applyCircuitPreset(kind){
 
 function resetTimer(){
   if(state.timerId){ clearInterval(state.timerId); state.timerId = null; }
-  readInputs();
+  if(!readInputs()){state.paused=false;state.phase='ready';state.round=0;state.remaining=0;document.getElementById('timeDisplay').textContent='--';document.getElementById('roundText').textContent='参数无效';document.getElementById('phaseTag').textContent='请检查输入';return;}
+  state.paused=false;
   state.phase = 'ready';
   state.round = 0;
   state.remaining = state.readySec > 0 ? state.readySec : state.workSec;

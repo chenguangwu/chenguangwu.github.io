@@ -286,12 +286,16 @@ function todayStr(){
 function addExercise(){
   var name = document.getElementById('newEx').value.trim();
   if(!name){ ToolBox.showToast(i18nText('toast.msg772'), 'error'); return; }
+  if(name.length > 40){ ToolBox.showToast(i18nText(), 'error'); return; }
   if(data.exercises.indexOf(name) >= 0){ ToolBox.showToast(i18nText('toast.msg602'), 'error'); return; }
+  if(currentEx) drafts[currentEx] = sets.slice();
   data.exercises.push(name);
   data.sessions[name] = data.sessions[name] || [];
+  drafts[name] = [];
   save();
   document.getElementById('newEx').value = '';
   currentEx = name;
+  sets = [];
   renderTabs();
   renderSets();
   ToolBox.showToast(i18nText('toast.msg089'), 'success');
@@ -300,9 +304,11 @@ function addExercise(){
 function deleteExercise(){
   if(!currentEx){ return; }
   if(!confirm('删除动作「' + currentEx + '」及其全部记录？')) return;
+  delete drafts[currentEx];
   data.exercises = data.exercises.filter(function(e){ return e !== currentEx; });
   delete data.sessions[currentEx];
   currentEx = data.exercises[0] || '';
+  sets = (currentEx && drafts[currentEx]) ? drafts[currentEx].slice() : [];
   save();
   renderTabs();
   renderSets();
@@ -313,14 +319,21 @@ function deleteExercise(){
 
 function renderTabs(){
   var html = '';
-  data.exercises.forEach(function(name){
-    html += '<span class="ex-tab' + (name === currentEx ? ' active' : '') + '" onclick="selectEx(\'' + name.replace(/'/g,"\\'") + '\')">' + ToolBox.escHtml(name) + '</span>';
+  data.exercises.forEach(function(name, i){
+    html += '<span class="ex-tab' + (name === currentEx ? ' active' : '') + '" data-ex-index="' + i + '">' + ToolBox.escHtml(name) + '</span>';
   });
-  const __h0=html || '<span style="color:var(--text-muted);font-size:13px;">请先添加训练动作</span>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('exTabs').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('exTabs').innerHTML=__h0;
+  var box=document.getElementById('exTabs');
+  box.innerHTML = html || '<span style="color:var(--text-muted);font-size:13px;">请先添加训练动作</span>';
+  var tabs=box.querySelectorAll('.ex-tab');
+  for(var i=0;i<tabs.length;i++){
+    tabs[i].onclick=function(){ selectEx(data.exercises[parseInt(this.getAttribute('data-ex-index'),10)]); };
+  }
 }
 
 function selectEx(name){
+  if(currentEx) drafts[currentEx] = sets.slice();
   currentEx = name;
+  sets = (name && drafts[name]) ? drafts[name].slice() : [];
   renderTabs();
   renderSets();
   drawChart();
@@ -328,8 +341,9 @@ function selectEx(name){
   renderHistory();
 }
 
-// 当前编辑的组
+// 当前编辑的组；按动作保留未保存草稿，切换动作不会误归属或丢失
 var sets = [];
+var drafts = {};
 
 function renderSets(){
   var html = '';
@@ -382,9 +396,10 @@ function saveSession(){
   var maxW = Math.max.apply(null, valid.map(function(s){ return parseFloat(s.weight); }));
   var totalReps = valid.reduce(function(a,s){ return a + parseInt(s.reps); }, 0);
   document.getElementById('sessionResult').style.display = '';
-  const __h2='<p>✅ ' + currentEx + ' 已保存（' + todayStr() + '）</p>' +
+  const __h2='<p>✅ ' + ToolBox.escHtml(currentEx) + ' 已保存（' + todayStr() + '）</p>' +
     '<p>本次容量：<strong>' + Math.round(totalVol) + ' kg·次</strong> ｜ 组数 ' + valid.length + ' ｜ 总次数 ' + totalReps + ' ｜ 最大重量 ' + maxW + 'kg</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('sessionResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('sessionResult').innerHTML=__h2;
 
+  drafts[currentEx] = [];
   sets = [];
   renderSets();
   drawChart();
@@ -500,13 +515,18 @@ function renderHistory(){
   const __h4=html;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('historyBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('historyBox').innerHTML=__h4;
 }
 
+function csvCell(v){
+  var s=String(v==null?'':v);
+  if(/^[=+\-@\t\r]/.test(s)) s="'"+s;
+  return '"'+s.replace(/"/g,'""')+'"';
+}
 function exportLog(){
   if(data.exercises.length === 0){ ToolBox.showToast(i18nText(), 'error'); return; }
   var lines = ['动作,日期,组数,容量,详情'];
   data.exercises.forEach(function(ex){
     (data.sessions[ex] || []).forEach(function(s){
       var detail = s.sets.map(function(st){ return st.weight + 'x' + st.reps; }).join('|');
-      lines.push([ex, s.date, s.sets.length, s.volume, detail].join(','));
+      lines.push([csvCell(ex),csvCell(s.date),csvCell(s.sets.length),csvCell(s.volume),csvCell(detail)].join(','));
     });
   });
   ToolBox.copyText(lines.join('\n'), i18nText('msg601'));

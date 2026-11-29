@@ -217,17 +217,24 @@ function intensityZone(pct){
 }
 function calc(){
   var weight=num('weight'),sets=num('sets'),reps=num('reps'),onerm=num('onerm');
+  var onermRaw=String(document.getElementById('onerm').value==null?'':document.getElementById('onerm').value).trim();
   var en=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn();
-  if(weight<=0 || sets<=0 || reps<=0){
-    document.getElementById('res').innerHTML='<p style="color:var(--text-muted)">'+(en?'Enter weight, sets and reps first.':'请填写重量、组数与次数后再计算。')+'</p>';
-    var tb=document.getElementById('weight_capacity_trainingTable'); if(tb) tb.innerHTML='';
+  var bad='';
+  if(weight<1||weight>1000)bad=(en?'Weight must be 1-1000 kg.':'重量须为 1–1000 kg。');
+  else if(!Number.isInteger(sets)||sets<1||sets>20)bad=(en?'Sets must be an integer from 1 to 20.':'组数须为 1–20 的整数。');
+  else if(!Number.isInteger(reps)||reps<1||reps>100)bad=(en?'Reps must be an integer from 1 to 100.':'次数须为 1–100 的整数。');
+  else if(onermRaw!==''&&(!isFinite(onerm)||onerm<1||onerm>2000))bad=(en?'Known 1RM must be between 1 and 2000 kg.':'已知 1RM 须为 1–2000 kg（可留空）。');
+  setInvalid(document.getElementById('weight'),weight<1||weight>1000);
+  setInvalid(document.getElementById('sets'),!Number.isInteger(sets)||sets<1||sets>20);
+  setInvalid(document.getElementById('reps'),!Number.isInteger(reps)||reps<1||reps>100);
+  if(bad){
+    lastResult='';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ '+bad+'</p>';
+    ['weight_capacity_trainingTable','weight_capacity_trainingDiff','weight_capacity_trainingChart','weight_capacity_trainingHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
     return;
   }
-  setInvalid(document.getElementById('weight'),weight<1||weight>1000);
-  setInvalid(document.getElementById('sets'),sets<1||sets>20);
-  setInvalid(document.getElementById('reps'),reps<1||reps>100);
   // SF-N19：已知 1RM 小于当前工作重量时强度>100%、90% 建议重量反而低于在用重量，须拦截
-  if(onerm>0 && onerm<weight){ document.getElementById('res').innerHTML='<p style="color:var(--danger);">已知 1RM 不能小于当前工作重量（'+weight+' kg）</p>'; return; }
+  if(onerm>0 && onerm<weight){ lastResult=''; document.getElementById('res').innerHTML='<p style="color:var(--danger);">已知 1RM 不能小于当前工作重量（'+weight+' kg）</p>'; ['weight_capacity_trainingTable','weight_capacity_trainingDiff','weight_capacity_trainingChart','weight_capacity_trainingHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';}); return; }
   var volume=weight*sets*reps;
   var totalReps=sets*reps;
   var est1rm=onerm>0?onerm:weight*(1+reps/30);
