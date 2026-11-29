@@ -142,6 +142,7 @@
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：w÷1000">Key formulas: w÷1000</p>
     </div>
     <div class="input-row">
+      <div><label for="mode">观测类型</label><select id="mode" onchange="calc()"><option value="individual">个体计数（估种群）</option><option value="trace">痕迹计数（仅估频度）</option></select></div>
       <div><label for="len">样线总长度（km）</label><input type="number" id="len" value="5" min="0" step="any" oninput="calc()" enterkeyhint="done" aria-label="样线长度" placeholder="如 5"></div>
       <div><label for="w">单侧平均发现距离（m）</label><input type="number" id="w" value="25" min="0" step="any" oninput="calc()" enterkeyhint="done" aria-label="发现距离" placeholder="如 25"></div>
       <div><label for="n">观测到的痕迹/个体数</label><input type="number" id="n" value="12" min="0" step="1" oninput="calc()" enterkeyhint="done" aria-label="痕迹数" placeholder="如 12"></div>
@@ -198,33 +199,34 @@ var lastResult='';
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?NaN:v;}
 function setInvalid(el,invalid){if(!el)return;if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function calc(){
-  var len=num('len'),w=num('w'),n=num('n'),tarea=num('tarea');
+  var len=num('len'),w=num('w'),n=num('n'),tarea=num('tarea');var mode=document.getElementById('mode').value;var isTrace=mode==='trace';
   var okT=isNaN(tarea)||tarea>=0;
-  var ok=len>0&&w>0&&n>=0&&okT;
+  var ok=len>0&&w>0&&n>=0&&Number.isInteger(n)&&okT;
   setInvalid(document.getElementById('len'),!(len>0));setInvalid(document.getElementById('w'),!(w>0));setInvalid(document.getElementById('n'),!(n>=0));
   setInvalid(document.getElementById('tarea'),!okT);
   if(!ok){
-    document.getElementById('res').innerHTML='<div class="tip-box tip-error">请输入有效参数（样线长、发现距离 > 0，痕迹数 ≥ 0，区域面积留空或 ≥ 0）。</div>';
+    document.getElementById('res').innerHTML='<div class="tip-box tip-error">请输入有效参数（样线长、发现距离 > 0，计数须为 ≥0 的整数，区域面积留空或 ≥0）。</div>';
     lastResult='';return;
   }
   var wKm=w/1000; // 单侧发现距离换算为 km
   var areaCovered=2*len*wKm; // 样带覆盖面积 km²
   var d=n/areaCovered; // 种群密度 只/km²
-  var total=(!isNaN(tarea)&&tarea>0)?d*tarea:NaN;
-  lastResult='种群密度：'+d.toFixed(3)+' 只/km²\n样带覆盖面积：'+areaCovered.toFixed(3)+' km²\n观测个体/痕迹：'+n+' 只'+(total?'\n区域估算种群：'+total.toFixed(0)+' 只':'');
+  var total=(!isTrace&&!isNaN(tarea)&&tarea>0)?d*tarea:NaN;
+  var dLabel=isTrace?'痕迹频度':'个体密度';
+  lastResult=dLabel+'：'+d.toFixed(3)+(isTrace?' 痕迹/km²':' 只/km²')+'\n样带覆盖面积：'+areaCovered.toFixed(3)+' km²\n观测计数：'+n+' '+(isTrace?'条痕迹':'只')+(isTrace?'\n说明：痕迹仅代表活动频度，不能直接换算种群数量':(total?'\n区域估算种群：'+total.toFixed(0)+' 只':''));
   var html=
     '<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+d.toFixed(3)+'</div><div class="label">种群密度（只/km²）</div></div>'+
+    '<div class="data-card"><div class="num">'+d.toFixed(3)+'</div><div class="label">'+dLabel+'（'+(isTrace?'痕迹/km²':'只/km²')+'）</div></div>'+
     '<div class="data-card"><div class="num">'+areaCovered.toFixed(3)+'</div><div class="label">样带覆盖面积（km²）</div></div>'+
-    '<div class="data-card"><div class="num">'+n+'</div><div class="label">观测个体/痕迹</div></div>'+
+    '<div class="data-card"><div class="num">'+n+'</div><div class="label">观测计数</div></div>'+
     '</div>';
-  if(!isNaN(total)&&tarea>0){
+  if(!isTrace&&!isNaN(total)&&tarea>0){
     html+='<div class="data-grid" style="margin-top:8px;">'+
       '<div class="data-card"><div class="num">'+total.toFixed(0)+'</div><div class="label">区域估算种群（只）</div></div>'+
       '<div class="data-card"><div class="num">'+(tarea*100).toFixed(0)+'</div><div class="label">区域面积（公顷）</div></div>'+
       '</div>';
   }
-  html+='<p style="margin-top:8px;font-size:13px;color:var(--text-secondary);">提示：样带覆盖面积 = 2 × 样线长 × 单侧发现距离。密度乘以区域面积即得估算种群数量。</p>';
+  html+='<p style="margin-top:8px;font-size:13px;color:var(--text-secondary);">提示：样带覆盖面积 = 2 × 样线长 × 单侧发现距离。个体计数可乘以区域面积估算种群；痕迹计数只表示活动频度，不能据此换算种群数量，且需按物种/足迹识别规范校正。</p>';
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory('密度 '+d.toFixed(3)+' 只/km²'+(total?('，约'+total.toFixed(0)+'只'):''), {len:len,w:w,n:n,tarea:tarea});
 }

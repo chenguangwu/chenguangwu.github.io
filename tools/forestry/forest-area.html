@@ -145,8 +145,9 @@
 <div class="shape-tabs" id="shapeTabs"></div>
 <div id="inputArea"></div>
 <div class="input-row">
+<div><label for="areaType">输入面积类型</label><select id="areaType" onchange="calc()"><option value="slope">坡面面积（按坡度换水平）</option><option value="flat">水平投影面积（不乘余弦）</option></select></div>
 <div><div data-tb="preset" data-tb-presets='[{"label":"坡度(度)0","labelEn":"slope=0","values":{"slope":"0"}},{"label":"小规模","labelEn":"Small scale","values":{"len1":"50"}},{"label":"大规模","labelEn":"Large scale","values":{"len1":"150"}},{"label":"极端工况","labelEn":"Extreme case","values":{"len1":"200"}}]'></div>
-<label for="slope">坡度(度)</label><input type="number" id="slope" value="0" min="0" max="45" step="1" oninput="calc()" placeholder="如 0（0–45）"></div>
+<label for="slope">坡度(度)</label><input type="number" id="slope" value="0" min="0" max="60" step="1" oninput="calc()" placeholder="如 0（0–60）"></div>
 <div><label for="aspect">坡向</label><select id="aspect" onchange="calc()"><option value="flat">平地</option><option value="sunny">阳坡</option><option value="shady">阴坡</option><option value="semi">半阳/半阴</option></select></div>
 </div>
 <div class="toolbar"><button type="button" class="btn primary" onclick="calc();saveHistory()">📐 计算面积</button><button type="button" class="btn" onclick="resetForm()">🔄 重置</button></div>
@@ -259,7 +260,7 @@ if(curShape===0)html='<div class="input-row"><div><label for="len1">长度(m)</l
 else if(curShape===1)html='<div class="input-row"><div><label for="len1">底边长(m)</label><input type="number" id="len1" value="100" min="1" oninput="calc()" placeholder="如 100"></div><div><label for="len2">高度(m)</label><input type="number" id="len2" value="60" min="1" oninput="calc()" placeholder="如 60"></div></div>';
 else if(curShape===2)html='<div class="input-row"><div><label for="len1">上底(m)</label><input type="number" id="len1" value="40" min="0" oninput="calc()" placeholder="如 40"></div><div><label for="len2">下底(m)</label><input type="number" id="len2" value="80" min="1" oninput="calc()" placeholder="如 80"></div></div><div class="input-row"><div><label for="len3">高度(m)</label><input type="number" id="len3" value="50" min="1" oninput="calc()" placeholder="如 50"></div></div>';
 else if(curShape===3)html='<div class="input-row"><div><label for="len1">半径(m)</label><input type="number" id="len1" value="50" min="1" oninput="calc()" placeholder="如 50"></div></div>';
-else html='<div class="ref-card" style="margin-bottom:12px;"><p style="font-size:12px;">多边形请依次输入各顶点GPS坐标（或相对坐标），至少3个点</p></div><div class="input-row"><div><label for="pointCount">点数</label><input type="number" id="pointCount" value="4" min="3" max="10" onchange="renderPoints()" placeholder="如 4（3–10）"></div></div><div id="pointsInputs"></div>';
+else html='<div class="ref-card" style="margin-bottom:12px;"><p style="font-size:12px;">多边形请依次输入各顶点的平面坐标（单位与上方一致，可为相对坐标），至少 3 个点；本页不读取 GPS。</p></div><div class="input-row"><div><label for="pointCount">点数</label><input type="number" id="pointCount" value="4" min="3" max="10" onchange="renderPoints()" placeholder="如 4（3–10）"></div></div><div id="pointsInputs"></div>';
 const __g2=html;$('inputArea').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 if(curShape===4)renderPoints();
 calc();
@@ -275,7 +276,8 @@ html+='</div>';const __g3=html;$('pointsInputs').innerHTML=(typeof __g3==='numbe
 function updatePoint(i,v,xy){if(xy)pts[i].x=parseFloat(v)||0;else pts[i].y=parseFloat(v)||0;calc();}
 function calc(){
 var S=0;
-var slope=parseFloat($('slope').value)||0;var cosS=Math.cos(slope*Math.PI/180);
+var slope=Number(String($('slope').value).trim());var cosS=Math.cos(slope*Math.PI/180);
+if(!isFinite(slope)||slope<0||slope>60){$('result').innerHTML='<div class="tip-box tip-error">坡度须在 0–60° 之间；超过 60° 请改用实测投影面积。</div>';return;}
 var reqLen=[];
 if(curShape===0||curShape===1) reqLen=['len1','len2'];
 else if(curShape===2) reqLen=['len1','len2','len3'];
@@ -289,7 +291,7 @@ else if(curShape===2){var a=parseFloat($('len1').value)||0,b=parseFloat($('len2'
 else if(curShape===3){var r=parseFloat($('len1').value)||0;S=Math.PI*r*r;}
 else if(curShape===4){var n=pts.length;if(n>=3){var s1=0,s2=0;for(var i=0;i<n;i++){var j=(i+1)%n;s1+=pts[i].x*pts[j].y;s2+=pts[j].x*pts[i].y;}S=Math.abs(s1-s2)/2;}}
 if(!(S>0)){$('result').innerHTML='<div class="tip-box tip-error">请输入有效的边长/半径；多边形需至少3个不重合顶点</div>';return;}
-var Sflat=S*cosS;var mu=Sflat/666.67;var ha=Sflat/10000;var km2=Sflat/1000000;
+var Sflat=(document.getElementById('areaType').value==='flat')?S:S*cosS;var mu=Sflat/666.67;var ha=Sflat/10000;var km2=Sflat/1000000;
 var slopeClass=slope<5?'平坡':slope<15?'缓坡':slope<25?'斜坡':slope<35?'陡坡':'急坡';
 const __g4='<h3 style="text-align:center;margin-bottom:12px;">📐 面积计算结果</h3>'+
 '<div class="data-grid">'+
@@ -300,8 +302,8 @@ const __g4='<h3 style="text-align:center;margin-bottom:12px;">📐 面积计算�
 '</div>'+
 '<div class="ref-card" style="margin-top:12px;"><h4>📊 详细数据</h4>'+
 '<table><tr><th>项目</th><th>数值</th></tr>'+
-'<tr><td>斜面积(地表)</td><td>'+S.toFixed(1)+' m²</td></tr>'+
-'<tr><td>平面积(投影)</td><td>'+Sflat.toFixed(1)+' m²</td></tr>'+
+'<tr><td>输入面积</td><td>'+S.toFixed(1)+' m²（'+(document.getElementById('areaType').value==='flat'?'水平投影':'坡面')+'）</td></tr>'+
+'<tr><td>用于面积换算的投影面积</td><td>'+Sflat.toFixed(1)+' m²</td></tr>'+
 '<tr><td>坡度</td><td>'+slope+'° ('+slopeClass+')</td></tr>'+
 '<tr><td>面积(亩)</td><td>'+mu.toFixed(2)+' 亩</td></tr>'+
 '<tr><td>面积(公顷)</td><td>'+ha.toFixed(3)+' ha</td></tr>'+

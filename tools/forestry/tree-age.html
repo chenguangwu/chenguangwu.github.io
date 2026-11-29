@@ -256,9 +256,10 @@ function switchTab(t){document.querySelectorAll('.tab-btn').forEach(function(b,i
 function renderSpecies(){const __g1=SPECIES.map(function(s,i){return '<div class="species-btn '+(i===curSpecies?'active':'')+'" onclick="selectSpecies('+i+')">'+s.icon+'<br>'+s.name+'</div>';}).join('');$('speciesGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}
 function selectSpecies(i){curSpecies=i;$('growthPerYear').value=SPECIES[i].growth;renderSpecies();calc();}
 function calc(){
-var dbh=parseFloat($('dbh').value)||0;var h=parseFloat($('height').value)||0;var g=parseFloat($('growthPerYear').value);var seed=parseInt($('seedlingAge').value)||0;var adj=$('considerSite').checked?1.15:1.0;
-if(dbh<=0){$('result').innerHTML='<div class="error">请输入有效胸径</div>';return;}
-if(!(g>0)){$('result').innerHTML='<div class="error">请输入大于 0 的年均胸径生长量</div>';return;}
+var dbh=Number(String($('dbh').value).trim());var h=Number(String($('height').value).trim());var g=Number(String($('growthPerYear').value).trim());var seed=Number(String($('seedlingAge').value).trim());var adj=$('considerSite').checked?1.15:1.0;
+if(!isFinite(dbh)||dbh<=0){$('result').innerHTML='<div class="error">请输入有效胸径</div>';$('chartWrap').style.display='none';return;}
+if(!isFinite(g)||g<=0){$('result').innerHTML='<div class="error">请输入大于 0 的年均胸径生长量</div>';$('chartWrap').style.display='none';return;}
+if(!isFinite(seed)||seed<0||!Number.isInteger(seed)){$('result').innerHTML='<div class="error">苗龄须为 ≥0 的整数</div>';$('chartWrap').style.display='none';return;}
 // 地位级修正作用于生长量：好地生长更快，同胸径树龄更小（adj>1 使估算值减小）
 var gEff=g*adj;
 var ageSimple=Math.round(dbh/gEff+seed);var ageLow=Math.round(dbh/(gEff*1.3)+seed);var ageHigh=Math.round(dbh/(gEff*0.7)+seed);
@@ -270,16 +271,16 @@ const __g3='<h3 style="text-align:center;margin-bottom:12px;">🔮 树龄估算�
 '<div class="data-card"><div class="num">'+stage+'</div><div class="label">生长阶段</div></div>'+
 '<div class="data-card"><div class="num">'+(g*adj).toFixed(2)+'</div><div class="label">年均生长</div></div>'+
 '</div>'+
-'<div class="tip-box tip-success" style="margin-top:12px;">💡 误差范围约±20%，实际树龄建议结合造林档案或生长锥测定</div>';$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-$('chartWrap').style.display='block';drawChart(ageSimple,dbh,gEff);
+'<div class="tip-box tip-success" style="margin-top:12px;">💡 区间按实际生长量为基准的 0.7–1.3 倍反算（约为 −23%~+43%），并非固定 ±20%；树高 '+h+' m 仅作记录、不参与计算。生长阶段阈值为通用参考，须按树种与经营目标核对。</div>';$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+$('chartWrap').style.display='block';drawChart(ageSimple,dbh,gEff,seed);
 }
-function drawChart(age,dbh,g){
+function drawChart(age,dbh,g,seed){
 var cv=$('chart'),ctx=cv.getContext('2d'),ct=cv.parentElement;cv.width=ct.clientWidth;cv.height=ct.clientHeight;
 var W=cv.width,H=cv.height;var en=/^en/i.test(document.documentElement.lang||'');ctx.clearRect(0,0,W,H);var pad={top:20,right:20,bottom:40,left:50},cw=W-pad.left-pad.right,ch=H-pad.top-pad.bottom;
 ctx.strokeStyle=resolveCanvasColor('var(--border)','#E5E7EB');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.left,pad.top);ctx.lineTo(pad.left,pad.top+ch);ctx.lineTo(pad.left+cw,pad.top+ch);ctx.stroke();
 var years=Math.max(age+10,30);var maxD=dbh*1.5;
 ctx.strokeStyle=resolveCanvasColor('var(--primary)','#FF6B35');ctx.lineWidth=2;ctx.beginPath();
-for(var y=0;y<=years;y++){var d=g*y;if(d>maxD)break;var x=pad.left+cw*y/years;var yy=pad.top+ch-ch*d/maxD;if(y===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);}
+for(var y=0;y<=years;y++){var d=g*(y+seed);if(d>maxD)break;var x=pad.left+cw*y/years;var yy=pad.top+ch-ch*d/maxD;if(y===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);}
 ctx.stroke();
 ctx.fillStyle='#B23A08';ctx.beginPath();ctx.arc(pad.left+cw*age/years,pad.top+ch-ch*dbh/maxD,6,0,Math.PI*2);ctx.fill();
 ctx.fillStyle=resolveCanvasColor('var(--text-light)','#9CA3AF');ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(en?'Tree age (yr)':'树龄(年)',pad.left+cw/2,H-8);

@@ -255,7 +255,7 @@ html+='</select></div><div><label for="area">面积(公顷)</label><input type="
 if(curMethod===0){
 html+='<div class="input-row"><div><label for="volume">蓄积量(m³/ha)</label><input type="number" id="volume" value="120" min="1" step="1" oninput="calc()" placeholder="如 120"></div><div><label for="age">林龄(年)</label><input type="number" id="age" value="20" min="1" oninput="calc()" placeholder="如 20"></div></div>';
 }else if(curMethod===1){
-html+='<div class="input-row"><div><label for="biomass">地上生物量(t/ha)</label><input type="number" id="biomass" value="80" min="1" oninput="calc()" placeholder="如 80"></div><div><label for="rootRatio">根茎比</label><input type="number" id="rootRatio" value="0.25" min="0.1" max="0.5" step="0.01" oninput="calc()" placeholder="如 0.25（0.1–0.5）"></div></div>';
+html+='<div class="input-row"><div><label for="biomass">地上生物量(t/ha)</label><input type="number" id="biomass" value="80" min="1" oninput="calc()" placeholder="如 80"></div><div><label for="rootRatio">根茎比</label><input type="number" id="rootRatio" value="0.25" min="0.1" max="0.5" step="0.01" oninput="calc()" placeholder="如 0.25（0.1–0.5）"></div></div>'+'<div class="input-row"><div><label for="age">林龄(年，用于年均分摊)</label><input type="number" id="age" value="20" min="1" step="1" oninput="calc()" placeholder="如 20"></div></div>';
 }else{
 html+='<div class="input-row"><div><label for="mai">年均生长量(m³/ha·年)</label><input type="number" id="mai" value="10" min="0.1" step="0.1" oninput="calc()" placeholder="如 10"></div></div>';
 }
@@ -277,11 +277,11 @@ markBad('volume',badV);markBad('age',badAge);
 if(badV||badAge){valid=false;msg='蓄积量与林龄须为正数';}
 if(valid){biomass=V*sp.rho*sp.bef;carbon=biomass*sp.cf;co2=carbon*3.667;ageYears=age;}
 }else if(curMethod===1){
-var B=parseFloat($('biomass').value),rr=parseFloat($('rootRatio').value);
-var badB=!(isFinite(B)&&B>0),badRR=!(isFinite(rr)&&rr>=0.1&&rr<=0.5);
-markBad('biomass',badB);markBad('rootRatio',badRR);
-if(badB||badRR){valid=false;msg='地上生物量须为正数，根茎比应在 0.1–0.5 之间';}
-if(valid){biomass=B*(1+rr);carbon=biomass*sp.cf;co2=carbon*3.667;}
+var B=parseFloat($('biomass').value),rr=parseFloat($('rootRatio').value),ageB=parseFloat($('age').value);
+var badB=!(isFinite(B)&&B>0),badRR=!(isFinite(rr)&&rr>=0.1&&rr<=0.5),badAgeB=!(isFinite(ageB)&&ageB>0);
+markBad('biomass',badB);markBad('rootRatio',badRR);markBad('age',badAgeB);
+if(badB||badRR||badAgeB){valid=false;msg='地上生物量须为正数，根茎比应在 0.1–0.5，林龄须为正数';}
+if(valid){biomass=B*(1+rr);carbon=biomass*sp.cf;co2=carbon*3.667;ageYears=ageB;}
 }else{
 var mai=parseFloat($('mai').value);
 var badMai=!(isFinite(mai)&&mai>0);
@@ -294,25 +294,25 @@ $('result').innerHTML='<p style="color:var(--danger)">⚠ 输入无效：'+msg+'
 $('chartWrap').style.display='none';
 return;
 }
-var totalCo2=co2*area;var annualUnit=co2/ageYears;var annualTotal=totalCo2/ageYears;var value=totalCo2*price;
+var totalCo2=co2*area;var annualUnit=co2/ageYears;var annualTotal=totalCo2/ageYears;var value=totalCo2*price;var annualLabel='按林龄 '+ageYears+' 年平均（非当年增量）';
 var isAnnual=(curMethod===2);
 const __g3='<h3 style="text-align:center;margin-bottom:12px;">🌳 碳汇计算结果</h3>'+
 '<div class="data-grid">'+
 '<div class="data-card"><div class="num">'+biomass.toFixed(1)+'</div><div class="label">生物量(t/ha)</div></div>'+
 '<div class="data-card"><div class="num">'+carbon.toFixed(1)+'</div><div class="label">碳储量(t/ha)</div></div>'+
 '<div class="data-card"><div class="num">'+co2.toFixed(1)+'</div><div class="label">'+(isAnnual?'年CO₂(t/ha·年)':'CO₂(t/ha)')+'</div></div>'+
-'<div class="data-card"><div class="num">'+(isAnnual?totalCo2.toFixed(1):(totalCo2/1000).toFixed(1))+'</div><div class="label">'+(isAnnual?'年固CO₂总量(t/年)':'总CO₂(千吨)')+'</div></div>'+
+'<div class="data-card"><div class="num">'+(isAnnual?totalCo2.toFixed(1):(totalCo2/1000).toFixed(1))+'</div><div class="label">'+(isAnnual?'年均固CO₂总量(t/年，非当年增量)':'总CO₂(千吨)')+'</div></div>'+
 '</div>'+
 (isAnnual
  ? '<div class="data-grid" style="margin-top:8px;">'+
-   '<div class="data-card" style="background:#fff3e0;"><div class="num" style="color:#9A3412;">'+(value/10000).toFixed(1)+'</div><div class="label">年碳汇价值(万元/年)</div></div>'+
+   '<div class="data-card" style="background:#fff3e0;"><div class="num" style="color:#9A3412;">'+(value/10000).toFixed(1)+'</div><div class="label">年情景价值(万元/年，非可交易额)</div></div>'+
    '</div>'
  : '<div class="data-grid" style="margin-top:8px;">'+
-   '<div class="data-card" style="background:#e8f5e9;"><div class="num" style="color:#2e7d32;">'+annualUnit.toFixed(2)+'</div><div class="label">单位面积年固CO₂(t/ha·年)</div></div>'+
-   '<div class="data-card" style="background:#e8f5e9;"><div class="num" style="color:#2e7d32;">'+annualTotal.toFixed(1)+'</div><div class="label">年固CO₂总量(t/年)</div></div>'+
-   '<div class="data-card" style="background:#fff3e0;"><div class="num" style="color:#9A3412;">'+(value/10000).toFixed(1)+'</div><div class="label">碳汇价值(万元)</div></div>'+
+   '<div class="data-card" style="background:#e8f5e9;"><div class="num" style="color:#2e7d32;">'+annualUnit.toFixed(2)+'</div><div class="label">年均固CO₂(t/ha·年，非当年增量)</div></div>'+
+   '<div class="data-card" style="background:#e8f5e9;"><div class="num" style="color:#2e7d32;">'+annualTotal.toFixed(1)+'</div><div class="label">年均固CO₂总量(t/年，非当年增量)</div></div>'+
+   '<div class="data-card" style="background:#fff3e0;"><div class="num" style="color:#9A3412;">'+(value/10000).toFixed(1)+'</div><div class="label">情景价值(万元，非可交易额)</div></div>'+
    '</div>')+
-'<div class="tip-box tip-success" style="margin-top:12px;">💡 每亩年固碳约'+(annualUnit/15).toFixed(2)+'吨CO₂，相当于'+Math.round(annualUnit/15*45)+'棵树一年的固碳量</div>';$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+'<div class="tip-box tip-warn" style="margin-top:12px;">⚠ 生物量—碳—CO₂ 为 IPCC 缺省系数法估算；年均值按林龄均摊，不代表当年增量。碳价仅作情景展示，不构成可交易碳汇量或收益承诺；正式核算须按适用方法学、实测数据与额外性要求。</div>';$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 $('chartWrap').style.display='block';drawChart(biomass,carbon,co2);
 }
 function drawChart(b,c,co2){

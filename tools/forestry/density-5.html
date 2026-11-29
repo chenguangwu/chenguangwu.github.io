@@ -177,10 +177,10 @@ function setInvalid(el,invalid){if(!el)return;if(invalid){el.classList.add('inpu
 function calc(){
   var area=num('area'),n=num('n'),dbh=num('dbh');
   var els={area:document.getElementById('area'),n:document.getElementById('n'),dbh:document.getElementById('dbh')};
-  var ok=area>0&&n>=0&&dbh>0;
-  setInvalid(els.area,!(area>0));setInvalid(els.n,!(n>=0));setInvalid(els.dbh,!(dbh>0));
+  var ok=area>0&&n>=0&&Number.isInteger(n)&&dbh>0;
+  setInvalid(els.area,!(area>0));setInvalid(els.n,!(n>=0&&Number.isInteger(n)));setInvalid(els.dbh,!(dbh>0));
   if(!ok){
-    document.getElementById('res').innerHTML='<div class="tip-box tip-error">请输入有效参数（面积、株数 ≥ 0，胸径 > 0）。</div>';
+    document.getElementById('res').innerHTML='<div class="tip-box tip-error">请输入有效参数（面积 > 0，株数须为 ≥0 的整数，胸径 > 0）。</div>';
     lastResult='';return;
   }
   var N=n/area*10000; // 每公顷株数
@@ -188,11 +188,11 @@ function calc(){
   var g=Math.PI*dbh*dbh/4/10000; // 单株断面积 m²
   var G=N*g; // 每公顷断面积 m²/ha
   var density,cls,desc;
-  if(sdi<200){density='过疏';cls='grade-fail';desc='林分密度过低，空间利用不足，建议补植或保留促其郁闭。';}
-  else if(sdi<350){density='偏疏';cls='grade-pass';desc='林分密度偏低，生长空间充足。';}
+  if(sdi<200){density='过疏';cls='grade-fail';desc='按平方平均胸径计算的 SDI 偏低；是否补植须结合树种、年龄、立地与经营目标判断。';}
+  else if(sdi<350){density='偏疏';cls='grade-pass';desc='按平方平均胸径计算的 SDI 偏低；是否调整须结合树种、年龄、立地与经营目标判断。';}
   else if(sdi<550){density='适中';cls='grade-good';desc='林分密度适中，结构合理，生长良好。';}
-  else if(sdi<700){density='偏密';cls='grade-excellent';desc='林分密度偏高，可考虑抚育间伐。';}
-  else{density='过密';cls='grade-fail';desc='林分过密，竞争激烈，建议间伐释放生长空间。';}
+  else if(sdi<700){density='偏密';cls='grade-excellent';desc='按平方平均胸径计算的 SDI 偏高；是否间伐须结合树种、年龄、立地与经营目标判断。';}
+  else{density='过密';cls='grade-fail';desc='按平方平均胸径计算的 SDI 偏高；是否间伐须结合树种、年龄、立地与经营目标判断。';}
   lastResult='每公顷株数：'+N.toFixed(0)+' 株/ha\n林分密度指数 SDI：'+sdi.toFixed(0)+'\n断面积：'+G.toFixed(2)+' m²/ha\n密度评价：'+density;
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+N.toFixed(0)+'</div><div class="label">每公顷株数（株/ha）</div></div>'+
@@ -201,7 +201,7 @@ function calc(){
     '<div class="data-card"><div class="num">'+g.toFixed(4)+'</div><div class="label">单株断面积（m²）</div></div>'+
     '</div>'+
     '<div style="margin-top:12px;text-align:center;"><span class="grade-tag '+cls+'" style="font-size:14px;padding:8px 20px;">'+density+'</span></div>'+
-    '<p style="margin-top:8px;font-size:13px;color:var(--text-secondary);">'+desc+'</p>';try{ if(typeof sdi==='number'&&isFinite(sdi)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:sdi,unit:'',bands:[{"lo":0,"hi":200,"label":{"zh":"密度过低","en":"Too low"},"color":"#92400E"},{"lo":200,"hi":350,"label":{"zh":"偏低","en":"Low"},"color":"#84CC16"},{"lo":350,"hi":550,"label":{"zh":"适中","en":"Optimal"},"color":"#065F46"},{"lo":550,"hi":null,"label":{"zh":"偏高","en":"High"},"color":"#F97316"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+    '<p style="margin-top:8px;font-size:13px;color:var(--text-secondary);">'+desc+'</p><p style="margin-top:6px;font-size:12px;color:var(--text-muted);">说明：SDI 使用平方平均胸径近似（未由每木检尺计算），阈值仅为通用参考，不替代林分调查与经营方案。</p>';try{ if(typeof sdi==='number'&&isFinite(sdi)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:sdi,unit:'',bands:[{"lo":0,"hi":200,"label":{"zh":"密度过低","en":"Too low"},"color":"#92400E"},{"lo":200,"hi":350,"label":{"zh":"偏低","en":"Low"},"color":"#84CC16"},{"lo":350,"hi":550,"label":{"zh":"适中","en":"Optimal"},"color":"#065F46"},{"lo":550,"hi":null,"label":{"zh":"偏高","en":"High"},"color":"#F97316"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory('N='+N.toFixed(0)+'株/ha，SDI='+sdi.toFixed(0)+'，'+density, {area:area,n:n,dbh:dbh});
 }

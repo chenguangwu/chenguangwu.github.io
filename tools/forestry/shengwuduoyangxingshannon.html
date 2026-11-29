@@ -117,7 +117,7 @@
     <h2 data-zh="🌲 生物多样性 Shannon 指数">Biodiversity Shannon Index</h2>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">Shannon-Wiener 多样性指数 H = −Σ(pᵢ × ln pᵢ)，其中 pᵢ = 第 i 种个体数 ÷ 总个体数；H 越大多样性越高（森林群落常见 2 至 4）；Pielou 均匀度 J = H ÷ ln S（S 为物种数），取值 0 至 1、越接近 1 越均匀；Simpson 优势度 D = 1 − Σpᵢ²；Margalef 丰富度 R =（S − 1）÷ ln N（N 为总个体数），四指标联用可完整刻画群落结构。</div>
+      <div class="formula-eq">Shannon-Wiener 多样性指数 H = −Σ(pᵢ × ln pᵢ)，其中 pᵢ = 第 i 种个体数 ÷ 总个体数；H 越大多样性越高（森林群落常见 2 至 4）；Pielou 均匀度 J = H ÷ ln S（S 为物种数），取值 0 至 1、越接近 1 越均匀；Simpson 优势度 D = Σpᵢ²（多样性为 1−D）；Margalef 丰富度 R =（S − 1）÷ ln N（N 为总个体数），四指标联用可完整刻画群落结构。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入各物种个体数（每行一个或用逗号/空格分隔），计算 Shannon-Wiener 多样性指数、Pielou 均匀度、Simpson 优势度">Compute the Shannon diversity index for species communities.</p>
     <div class="input-row">
@@ -136,7 +136,7 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="result-box" id="res"></div> <div id="shengwuduoyangxingshannonTable"></div> <div id="shengwuduoyangxingshannonDiff"></div> <div id="shengwuduoyangxingshannonChart"></div> <div id="shengwuduoyangxingshannonHist"></div>
-    <div class="info-box">💡 Shannon-Wiener 指数 H' = −Σ(pᵢ·ln pᵢ)，pᵢ = nᵢ/N；Pielou 均匀度 J = H' ÷ ln(S)；Simpson 优势度 D = 1 − Σpᵢ²；Margalef 丰富度 d = (S−1) ÷ ln(N)。</div>
+    <div class="info-box">💡 Shannon-Wiener 指数 H' = −Σ(pᵢ·ln pᵢ)，pᵢ = nᵢ/N；Pielou 均匀度 J = H' ÷ ln(S)；Simpson 优势度 D = Σpᵢ²（多样性为 1−D）；Margalef 丰富度 d = (S−1) ÷ ln(N)。</div>
     <!-- Formula & Standard References -->
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -182,10 +182,10 @@ function calc(){
   var el=document.getElementById('data');
   if(!raw){setInvalid(el,true);document.getElementById('res').innerHTML='<div class="tip-box tip-error">请输入各物种个体数。</div>';lastResult='';return;}
   var parts=raw.split(/[\s,，;；、\n]+/).filter(function(t){return t!=='';});
-  var bad=parts.some(function(t){var x=Number(t);return !isFinite(x)||x<=0;});
-  if(bad){setInvalid(el,true);document.getElementById('res').innerHTML='<div class="tip-box tip-error">个体数须逐项为正数（不支持 0、负数或非数字），请修正后重算。</div>';lastResult='';return;}
+  var bad=parts.some(function(t){var x=Number(t);return !isFinite(x)||x<=0||!Number.isInteger(x);});
+  if(bad){setInvalid(el,true);document.getElementById('res').innerHTML='<div class="tip-box tip-error">个体数须逐项为正整数（不支持 0、小数、负数或非数字），请修正后重算。</div>';lastResult='';return;}
   var nums=parts.map(Number);
-  if(nums.length<2){setInvalid(el,true);document.getElementById('res').innerHTML='<div class="tip-box tip-error">请输入至少 2 个物种的有效个体数。</div>';lastResult='';return;}
+  if(nums.length<1){setInvalid(el,true);document.getElementById('res').innerHTML='<div class="tip-box tip-error">请输入至少 1 个物种的有效个体数。</div>';lastResult='';return;}
   setInvalid(el,false);
   var S=nums.length;
   var N=nums.reduce(function(a,b){return a+b;},0);
@@ -194,15 +194,11 @@ function calc(){
     var p=nums[i]/N;
     if(p>0){H-=p*Math.log(p);simpson+=p*p;}
   }
-  var J=Math.log(S)>0?H/Math.log(S):0;
+  var J=S>1?H/Math.log(S):NaN;
+  var D=simpson; // Simpson 优势度
   var D1=1-simpson; // Simpson 多样性
-  var margalef=Math.log(N)>0?(S-1)/Math.log(N):0;
-  lastResult='物种数 S：'+S+'\n总个体数 N：'+N+'\nShannon 指数 H\'：'+H.toFixed(3)+'\nPielou 均匀度 J：'+J.toFixed(3)+'\nSimpson 优势度 D：'+D1.toFixed(3)+'\nMargalef 丰富度 d：'+margalef.toFixed(3);
-  var divGrade,cls;
-  if(H<1){divGrade='低多样性';cls='grade-fail';}
-  else if(H<2){divGrade='中等多样性';cls='grade-pass';}
-  else if(H<3){divGrade='较高多样性';cls='grade-good';}
-  else{divGrade='高多样性';cls='grade-excellent';}
+  var margalef=N>1?(S-1)/Math.log(N):NaN;
+  lastResult='物种数 S：'+S+'\n总个体数 N：'+N+'\nShannon 指数 H\'：'+H.toFixed(3)+'\nPielou 均匀度 J：'+(isFinite(J)?J.toFixed(3):'未定义（S=1）')+'\nSimpson 优势度 D：'+D.toFixed(3)+'\nSimpson 多样性 1-D：'+D1.toFixed(3)+'\nMargalef 丰富度 d：'+(isFinite(margalef)?margalef.toFixed(3):'未定义（N=1）');
   // 构建分布表格（前8个物种）
   var rows=[];
   for(i=0;i<Math.min(8,S);i++){
@@ -212,16 +208,16 @@ function calc(){
   if(S>8)rows.push(['…','…','…','…']);
   const __g3='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+H.toFixed(3)+'</div><div class="label">Shannon 指数 H\'</div></div>'+
-    '<div class="data-card"><div class="num">'+J.toFixed(3)+'</div><div class="label">Pielou 均匀度 J</div></div>'+
-    '<div class="data-card"><div class="num">'+D1.toFixed(3)+'</div><div class="label">Simpson 优势度 D</div></div>'+
-    '<div class="data-card"><div class="num">'+margalef.toFixed(3)+'</div><div class="label">Margalef 丰富度</div></div>'+
+    '<div class="data-card"><div class="num">'+(isFinite(J)?J.toFixed(3):'—')+'</div><div class="label">Pielou 均匀度 J</div></div>'+
+    '<div class="data-card"><div class="num">'+D.toFixed(3)+'</div><div class="label">Simpson 优势度 D</div></div><div class="data-card"><div class="num">'+D1.toFixed(3)+'</div><div class="label">Simpson 多样性 1-D</div></div>'+
+    '<div class="data-card"><div class="num">'+(isFinite(margalef)?margalef.toFixed(3):'—')+'</div><div class="label">Margalef 丰富度</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+S+'</div><div class="label">物种数 S</div></div>'+
     '<div class="data-card"><div class="num">'+N+'</div><div class="label">总个体数 N</div></div>'+
-    '<div class="data-card"><span class="grade-tag '+cls+'" style="font-size:13px;">'+divGrade+'</span><div class="label" style="margin-top:6px;">多样性评价</div></div>'+
+    '<div class="data-card"><div class="label" style="font-size:12px;color:var(--text-muted);">不设多样性等级</div></div>'+
     '</div>'+
-    '<div style="margin-top:12px;">'+ToolBox.createTable(['物种编号','个体数',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Share":"占比"),'相对丰度 p'],rows)+'</div>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    '<p style="margin-top:10px;font-size:13px;color:var(--text-secondary);">说明：Shannon/Simpson/Margalef 仅在抽样数据内计算；单物种时 J 未定义，总个体数为 1 时 Margalef 未定义。指数高低不直接等同保护价值，须结合调查方法、样方面积与物种鉴定完整度。</p>'+'<div style="margin-top:12px;">'+ToolBox.createTable(['物种编号','个体数',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Share":"占比"),'相对丰度 p'],rows)+'</div>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   saveHistory('H\'='+H.toFixed(2)+'，J='+J.toFixed(2)+'，S='+S, {data:document.getElementById('data').value});
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}

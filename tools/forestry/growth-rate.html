@@ -247,8 +247,8 @@ var HK='growth_rate_history';
 function $(id){return document.getElementById(id);}
 function switchTab(t){document.querySelectorAll('.tab-btn').forEach(function(b,i){var T=['calc','guide','ref','history'];b.classList.toggle('active',T[i]===t);});document.querySelectorAll('.tab-content').forEach(function(c){c.classList.remove('active');});$('tab-'+t).classList.add('active');if(t==='history')renderHistory();}
 function calc(){
-var v1=parseFloat($('v1').value)||0;var v2=parseFloat($('v2').value)||0;var n=parseInt($('years').value)||1;var metric=$('metric').value;
-if(v1<=0||v2<=0||n<=0){$('result').innerHTML='<div class="error">请输入有效值</div>';return;}
+var v1=Number(String($('v1').value).trim());var v2=Number(String($('v2').value).trim());var n=Number(String($('years').value).trim());var metric=$('metric').value;
+if(!isFinite(v1)||!isFinite(v2)||!isFinite(n)||v1<=0||v2<=0||n<=0||!Number.isInteger(n)){ $('result').innerHTML='<div class="error">请输入有效值：期初/期末须为正数，间隔期须为正整数（年）</div>';$('chartWrap').style.display='none';return;}
 var pPressler=(v2-v1)/(v2+v1)*200/n;var pCompound=(Math.pow(v2/v1,1/n)-1)*100;var z=(v2-v1)/n;var unit=metric==='dbh'?'cm':metric==='height'?'m':'m³';
 const __g2='<h3 style="text-align:center;margin-bottom:12px;">🧮 生长率计算结果</h3>'+
 '<div class="data-grid">'+
@@ -266,7 +266,7 @@ const __g2='<h3 style="text-align:center;margin-bottom:12px;">🧮 生长率计�
 '<tr><td>普雷斯勒生长率</td><td>'+pPressler.toFixed(2)+'%</td></tr>'+
 '<tr><td>复利生长率</td><td>'+pCompound.toFixed(2)+'%</td></tr>'+
 '<tr><td>连年生长量</td><td>'+z.toFixed(4)+' '+unit+'/年</td></tr>'+
-'</table></div>';$('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+'</table></div>'+'<div class="tip-box tip-warn" style="margin-top:8px;">⚠ 图线按期初值和平均生长率假设外推，并非历史实测；末点通常不等于输入的期末值，请以两端实测值计算生长率。</div>';$('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 $('chartWrap').style.display='block';drawChart(pPressler,pCompound,n);
 }
 function drawChart(p1,p2,n){
@@ -274,7 +274,7 @@ var cv=$('chart'),ctx=cv.getContext('2d'),ct=cv.parentElement;cv.width=ct.client
 var W=cv.width,H=cv.height;var en=/^en/i.test(document.documentElement.lang||'');ctx.clearRect(0,0,W,H);
 var pad={top:30,right:20,bottom:40,left:50},cw=W-pad.left-pad.right,ch=H-pad.top-pad.bottom;
 ctx.strokeStyle=resolveCanvasColor('var(--border)','#E5E7EB');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.left,pad.top);ctx.lineTo(pad.left,pad.top+ch);ctx.lineTo(pad.left+cw,pad.top+ch);ctx.stroke();
-var years=Math.min(n,30);var v1=parseFloat($('v1').value)||0.1;
+var years=Math.min(Math.ceil(n),30);var v1=Number(String($('v1').value).trim());if(!isFinite(v1)||v1<=0)return;
 // 普雷斯勒生长率是区间平均年率，外推须按单利（线性）累加；复利公式才用指数曲线
 var ymax=Math.max(v1*(1+p1/100*years),v1*Math.pow(1+p2/100,years),v1*0.01,0.0001);
 ctx.strokeStyle=resolveCanvasColor('var(--primary)','#FF6B35');ctx.lineWidth=2;ctx.beginPath();
@@ -285,7 +285,7 @@ for(var i=0;i<=years;i++){var v=v1*Math.pow(1+p2/100,i);var x=pad.left+cw*i/year
 ctx.stroke();
 ctx.fillStyle=resolveCanvasColor('var(--primary)','#FF6B35');ctx.fillRect(pad.left,pad.top,10,10);ctx.fillStyle=resolveCanvasColor('var(--text)','#1F2937');ctx.font='11px sans-serif';ctx.fillText(en?'Pressler (simple)':'普雷斯勒(单利)',pad.left+14,pad.top+9);
 ctx.fillStyle='#92400E';ctx.fillRect(pad.left+100,pad.top,10,10);ctx.fillStyle=resolveCanvasColor('var(--text)','#1F2937');ctx.fillText(en?'Compound':'复利',pad.left+114,pad.top+9);
-ctx.fillStyle=resolveCanvasColor('var(--text-light)','#9CA3AF');ctx.textAlign='center';ctx.fillText(en?'Growth projection: simple vs compound ('+years+' yr)':'生长预测：单利 vs 复利（'+years+'年）',pad.left+cw/2,H-8);
+ctx.fillStyle=resolveCanvasColor('var(--text-light)','#9CA3AF');ctx.textAlign='center';ctx.fillText(en?'Hypothetical projection (not observed): simple vs compound':'假设外推（非实测）：单利 vs 复利',pad.left+cw/2,H-8);
 window.__tbRedraw=function(){drawChart(p1,p2,n);};if(!window.__tbLangBound){window.__tbLangBound=1;window.addEventListener('toolbox:langchange',function(){if(window.__tbRedraw)window.__tbRedraw();});}
 }
 function saveHistory(){var r={time:new Date().toLocaleString('zh-CN'),v1:$('v1').value,v2:$('v2').value,n:$('years').value,metric:$('metric').value};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem(HK,JSON.stringify(h));}
