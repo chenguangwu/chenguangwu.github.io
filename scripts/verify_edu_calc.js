@@ -268,14 +268,14 @@ const CASES = [
   {
     slug: "edu/word-count-pages",
     inputs: { words: "-5000" },
-    clicks: ["var w=document.getElementById('words').value;var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='NEG '+(w==='-5000'&&r.indexOf('请输入 ≥100 的正整数')>=0?'OK':'BAD');"],
+    clicks: ["var w=document.getElementById('words').value;var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='NEG '+(w==='-5000'&&r.indexOf('请输入 ≥1 的正整数')>=0?'OK':'BAD');"],
     expect: ["NEG OK"],
     ref: "EL-J66：负字数被拒绝并提示；旧版 parseInt(-5000)||0 直接产出负页数与负完整页数。",
   },
   {
     slug: "edu/word-count-pages",
     inputs: { words: "" },
-    clicks: ["var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='CLR '+(r.indexOf('请输入 ≥100 的正整数')>=0?'OK':'BAD');"],
+    clicks: ["var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='CLR '+(r.indexOf('请输入 ≥1 的正整数')>=0?'OK':'BAD');"],
     expect: ["CLR OK"],
     ref: "EL-J66：清空字数不再当成有效 0 页；旧版 ||0 吞掉空值输出 0 页。",
   },
@@ -1369,9 +1369,9 @@ const CASES = [
       "fontSize": "1"
     },
     "expect": [
-      "请输入 ≥100 的正整数"
+      "1 页（约）"
     ],
-    "ref": "EL-J66：字数 42 低于下限 100，拒绝计算并提示；旧版 parseInt||0 照算 1 页并给出失真的完整页数与剩余字数。"
+    "ref": "新口径：1–99 字短文本也可估算，42 字约 0.08 页并按约 1 页展示；旧版以 <100 拒绝。"
   },
   {
     "slug": "data/xml-html-css-geshihua-yiyou-kebuchong",
@@ -2052,9 +2052,9 @@ const CASES = [
 {
   slug: "edu/word-count-pages",
   inputs: { words: "99" },
-  clicks: ["localStorage.removeItem('word_pages_history');saveToHistory();var list=JSON.parse(localStorage.getItem('word_pages_history')||'[]');document.getElementById('__tbProbe').textContent='WCSAVE '+((list.length===0)?'OK':'BAD');"],
+  clicks: ["localStorage.removeItem('word_pages_history');saveToHistory();var list=JSON.parse(localStorage.getItem('word_pages_history')||'[]');document.getElementById('__tbProbe').textContent='WCSAVE '+((list.length===1)?'OK':'BAD');"],
   expect: ["WCSAVE OK"],
-  ref: "保存复用主计算校验：99 字无效不得写入历史；修复前 parseInt(...)||0 会保存 99。"
+  ref: "新口径下 99 字是合法短文，保存应写入一条历史；旧版以 <100 拒绝保存。"
 },
 {
   slug: "edu/reminder-1",
@@ -2339,6 +2339,46 @@ const CASES = [
   inputs: { total: "200", correct: "150", points: "1" },
   expect: ["答对 150 题（75.0%）", "答错 50 题（25.0%）", "不表示真实题序"],
   ref: "大题量按正确/错误比例展示并给出准确数量；修复前只画前 100 个且错题排在正确之后，150/200 时全绿。"
+},
+
+{
+  slug: "edu/exam-score-calculator",
+  inputs: { classAvg: "0" },
+  clicks: ["calc();var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='EXAMAVG0 '+((r.indexOf('高于平均分')>=0||r.indexOf('与平均分持平')>=0)?'OK':'BAD');"],
+  expect: ["EXAMAVG0 OK"],
+  ref: "班级平均分 0 是有效值，应参与对比；修复前 classAvg>0 把它当未填写。"
+},
+{
+  slug: "edu/exam-score-calculator",
+  inputs: { classAvg: "999" },
+  clicks: ["calc();var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='EXAMAVGR '+((r.indexOf('班级平均分须在 0 至总分之间')>=0)?'OK':'BAD');"],
+  expect: ["EXAMAVGR OK"],
+  ref: "平均分超出考试总分时提示范围错误，不输出高于/低于结论。"
+},
+{
+  slug: "edu/chinese-stroke-counter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/chinese-stroke-counter.html','utf8');var ok=h.indexOf('Script=Han')>=0&&h.indexOf('未收录字（含扩展区汉字）')>=0&&h.indexOf('[\\u4e00-\\u9fa5]')<0;document.getElementById('__tbProbe').textContent='STROKEEXT '+(ok?'OK':'BAD');"],
+  expect: ["STROKEEXT OK"],
+  ref: "扩展区汉字纳入统计并按未知展示，同时提示字库缺失；修复前仅 U+4E00–U+9FA5，扩展字被直接丢弃。"
+},
+{
+  slug: "edu/capital-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/capital-quiz.html','utf8');var ok=h.indexOf('regionSel')>=0&&h.indexOf('regionMap')>=0&&h.indexOf('错题回顾')>=0&&h.indexOf('36 个常见国家')>=0&&h.indexOf('新西兰')>=0;document.getElementById('__tbProbe').textContent='CAPREGION '+(ok?'OK':'BAD');"],
+  expect: ["CAPREGION OK"],
+  ref: "题库扩至 36 国并注明范围，支持地区筛选，结算列出错题与正确答案；修复前仅 24 国、无复习列表。"
+},
+{
+  slug: "edu/word-count-pages",
+  inputs: { words: "50" },
+  clicks: ["calc();var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='WCP50 '+((r.indexOf('≥100')<0&&r.indexOf('页')>=0)?'OK':'BAD');"],
+  expect: ["WCP50 OK"],
+  ref: "1–99 字短文也应估算占页；修复前 w<100 直接拒绝。"
+},
+{
+  slug: "edu/quiz-score-percentage",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/quiz-score-percentage.html','utf8');var ok=h.indexOf('ToolBox.escHtml(String(item.quizName')>=0;document.getElementById('__tbProbe').textContent='QUIZESC '+(ok?'OK':'BAD');"],
+  expect: ["QUIZESC OK"],
+  ref: "历史测验名称插入前转义；修复前直接拼入 innerHTML，可被标签/事件属性注入。"
 },
 
 ];

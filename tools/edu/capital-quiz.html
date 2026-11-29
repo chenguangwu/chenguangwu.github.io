@@ -169,6 +169,12 @@
           <option value="24">24 题（全部）</option>
         </select>
       </label>
+<label style="font-size:13px;">地区
+        <select id="regionSel">
+          <option value="all">全部地区</option><option value="亚洲">亚洲</option><option value="欧洲">欧洲</option>
+          <option value="美洲">美洲</option><option value="非洲">非洲</option><option value="大洋洲">大洋洲</option>
+        </select>
+      </label>
       <label style="font-size:13px;">限时
         <select id="qTimeLimit" onchange="reset()">
           <option value="0" selected>不限时</option>
@@ -189,6 +195,7 @@
     <div class="result-box" id="output">选择正确的首都</div>
 <div id="__tbqExtras" style="margin-top:12px"></div>
 
+    <p style="font-size:12px;color:var(--text-muted);margin:8px 0;">题库覆盖五大洲 36 个常见国家；特殊政体/多首都按常见教材口径，选“全部地区”可混合练习。</p>
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="start()">开始</button>
       <button type="button" class="btn" onclick="reset()">重置</button>
@@ -280,24 +287,33 @@ const data=[
   {c:'加拿大',cap:'渥太华',cEn:'Canada',capEn:'Ottawa'},{c:'澳大利亚',cap:'堪培拉',cEn:'Australia',capEn:'Canberra'},{c:'墨西哥',cap:'墨西哥城',cEn:'Mexico',capEn:'Mexico City'},
   {c:'阿根廷',cap:'布宜诺斯艾利斯',cEn:'Argentina',capEn:'Buenos Aires'},{c:'埃及',cap:'开罗',cEn:'Egypt',capEn:'Cairo'},{c:'南非',cap:'比勒陀利亚',cEn:'South Africa',capEn:'Pretoria'},
   {c:'瑞士',cap:'伯尔尼',cEn:'Switzerland',capEn:'Bern'},{c:'瑞典',cap:'斯德哥尔摩',cEn:'Sweden',capEn:'Stockholm'},{c:'挪威',cap:'奥斯陆',cEn:'Norway',capEn:'Oslo'},
-  {c:'希腊',cap:'雅典',cEn:'Greece',capEn:'Athens'},{c:'土耳其',cap:'安卡拉',cEn:'Turkey',capEn:'Ankara'},{c:'泰国',cap:'曼谷',cEn:'Thailand',capEn:'Bangkok'}
+  {c:'希腊',cap:'雅典',cEn:'Greece',capEn:'Athens'},{c:'土耳其',cap:'安卡拉',cEn:'Turkey',capEn:'Ankara'},{c:'泰国',cap:'曼谷',cEn:'Thailand',capEn:'Bangkok'},
+  {c:'荷兰',cap:'阿姆斯特丹',cEn:'Netherlands',capEn:'Amsterdam'},{c:'比利时',cap:'布鲁塞尔',cEn:'Belgium',capEn:'Brussels'},{c:'葡萄牙',cap:'里斯本',cEn:'Portugal',capEn:'Lisbon'},
+  {c:'奥地利',cap:'维也纳',cEn:'Austria',capEn:'Vienna'},{c:'波兰',cap:'华沙',cEn:'Poland',capEn:'Warsaw'},{c:'丹麦',cap:'哥本哈根',cEn:'Denmark',capEn:'Copenhagen'},
+  {c:'芬兰',cap:'赫尔辛基',cEn:'Finland',capEn:'Helsinki'},{c:'爱尔兰',cap:'都柏林',cEn:'Ireland',capEn:'Dublin'},
+  {c:'新西兰',cap:'惠灵顿',cEn:'New Zealand',capEn:'Wellington'},{c:'沙特阿拉伯',cap:'利雅得',cEn:'Saudi Arabia',capEn:'Riyadh'},
+  {c:'肯尼亚',cap:'内罗毕',cEn:'Kenya',capEn:'Nairobi'},{c:'摩洛哥',cap:'拉巴特',cEn:'Morocco',capEn:'Rabat'}
 ];
+const regionMap={中国:'亚洲',日本:'亚洲',韩国:'亚洲',印度:'亚洲',泰国:'亚洲',沙特阿拉伯:'亚洲',英国:'欧洲',法国:'欧洲',德国:'欧洲',意大利:'欧洲',西班牙:'欧洲',俄罗斯:'欧洲',瑞士:'欧洲',瑞典:'欧洲',挪威:'欧洲',希腊:'欧洲',土耳其:'欧洲',荷兰:'欧洲',比利时:'欧洲',葡萄牙:'欧洲',奥地利:'欧洲',波兰:'欧洲',丹麦:'欧洲',芬兰:'欧洲',爱尔兰:'欧洲',美国:'美洲',巴西:'美洲',加拿大:'美洲',墨西哥:'美洲',阿根廷:'美洲',埃及:'非洲',南非:'非洲',肯尼亚:'非洲',摩洛哥:'非洲',澳大利亚:'大洋洲',新西兰:'大洋洲'};
+data.forEach(function(d){d.region=regionMap[d.c]||'其他';});
 function isEn(){return typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn();}
 function CN(c){return isEn()?(c.cEn||c.c):c.c;}
 function CP(c){return isEn()?(c.capEn||c.cap):c.cap;}
 function L(zh,en){return isEn()?en:zh;}
-let queue,qNo,score,cur,timerId,locked,totalQ=0,advanceTimer=null,gameToken=0,curOpts=[];
+let queue,qNo,score,cur,timerId,locked,totalQ=0,advanceTimer=null,gameToken=0,curOpts=[],wrongList=[];
 
 function getCount(){var el=document.getElementById('qCount');return (el&&+el.value)||10;}
 function getSeconds(){var el=document.getElementById('qTimeLimit');return el?+el.value:0;}
+function getRegion(){var el=document.getElementById('regionSel');return el?el.value:'all';}
 
 function start(){
   reset();
   gameToken++;
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
-  queue=[...data].sort(()=>Math.random()-0.5).slice(0,getCount());
+  const pool=getRegion()==='all'?data:data.filter(function(d){return d.region===getRegion();});
+  queue=[...pool].sort(()=>Math.random()-0.5).slice(0,Math.min(getCount(),pool.length));
   totalQ=queue.length;
-  qNo=0;score=0;
+  qNo=0;score=0;wrongList=[];
   next();
 }
 function reset(){
@@ -373,6 +389,7 @@ function timeout(){
   const opts=document.querySelectorAll('.opt');
   opts.forEach(b=>b.onclick=null);
   opts.forEach(b=>{if(b.textContent===cur.cap)b.classList.add('correct');});
+  wrongList.push({c:cur,chosen:null});
   document.getElementById('output').textContent=L('⏱ 超时，正确答案是 '+CP(cur),'⏱ Time up. The correct answer is '+CP(cur));
   scheduleNext();
 }
@@ -388,6 +405,7 @@ function choose(o,el){
   }else{
     el.classList.add('wrong');
     opts.forEach(b=>{if(b.textContent===cur.cap)b.classList.add('correct');});
+    wrongList.push({c:cur,chosen:CP(o)});
   }
   document.getElementById('score').textContent=score;
   scheduleNext();
@@ -396,7 +414,15 @@ function finish(){
   clearInterval(timerId);
   document.getElementById('country').textContent=L('🏁 完成！','🏁 Finished!');
   document.getElementById('options').innerHTML='';
-  document.getElementById('output').innerHTML=`<p>${L('得分','Score')}：${score}/${queue.length}（${Math.round(score/queue.length*100)}%）</p>`;
+  var wrongHtml='';
+  if(wrongList.length){
+    wrongHtml='<div style="margin-top:10px;text-align:left;"><p style="font-weight:600;">'+L('错题回顾','Review mistakes')+'：</p>';
+    wrongList.forEach(function(w){
+      wrongHtml+='<p style="font-size:13px;margin:4px 0;">'+CN(w.c)+' → '+CP(w.c)+(w.chosen!==null?L('（你选了 '+w.chosen+'）',' (you chose '+w.chosen+')'):L('（超时）',' (timeout)'))+'</p>';
+    });
+    wrongHtml+='</div>';
+  }
+  document.getElementById('output').innerHTML=`<p>${L('得分','Score')}：${score}/${queue.length}（${Math.round(score/queue.length*100)}%）</p>`+wrongHtml;
 }
 function relabelCurrent(){
   if(!cur || !queue || qNo>queue.length) return;
