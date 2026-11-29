@@ -593,6 +593,27 @@ function normalCDF(z){
   return prob;
 }
 
+function readHistoryStrict(showError){
+  var raw;
+  try{ raw=localStorage.getItem(HISTORY_KEY); }catch(e){
+    if(showError) ToolBox.showToast('本地存储不可用，无法读取历史记录；本次操作已取消','error');
+    return null;
+  }
+  if(!raw) return [];
+  try{
+    var arr=JSON.parse(raw);
+    if(!Array.isArray(arr)) throw new Error('not-array');
+    return arr;
+  }catch(e){
+    if(showError) ToolBox.showToast('历史记录格式损坏，为避免覆盖旧数据已停止操作；请先导出或手动清理后再试','error');
+    return null;
+  }
+}
+function writeHistory(arr){
+  try{ localStorage.setItem(HISTORY_KEY,JSON.stringify(arr)); return true; }
+  catch(e){ ToolBox.showToast('保存失败（存储被禁用或空间不足），本次修改未生效','error'); return false; }
+}
+
 function saveRecord(){
   if(courses.some(c=>!Number.isFinite(c.score)||c.score<0||c.score>100||!Number.isFinite(c.credit)||c.credit<=0)){
     ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Enter valid scores and weights':'请填写有效分数和权重','error');
@@ -609,14 +630,14 @@ function saveRecord(){
     courses: courses.length + '门课',
     score: weighted,
     subjects: courses.map(c=>c.name).join('、'),
+    items: courses.map(c=>({name:String(c.name||''), score:Number(c.score), credit:Number(c.credit)})),
     timestamp: Date.now()
   };
-  
-  let history = [];
-  try{ history = JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]'); }catch(e){}
+  const history=readHistoryStrict(true);
+  if(history===null) return;
   history.unshift(data);
-  history = history.slice(0,20);
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  const trimmed=history.slice(0,20);
+  if(!writeHistory(trimmed)) return;
   ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Saved':'已保存本次成绩记录','success');
 }
 
@@ -627,9 +648,12 @@ function clearAll(){
 }
 
 function renderHistory(){
-  let history = [];
-  try{ history = JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]'); }catch(e){}
+  const history=readHistoryStrict(true);
   const el = document.getElementById('history-list');
+  if(history===null){
+    el.innerHTML='<p style="color:var(--danger);padding:12px;">⚠ 历史记录损坏或无法读取，已停止覆盖。请备份后手动清理浏览器本地数据再试。</p>';
+    return;
+  }
   if(history.length===0){
     el.innerHTML='<p style="text-align:center;color:var(--text-muted);padding:20px;">暂无历史记录</p>';
     return;
@@ -638,13 +662,16 @@ function renderHistory(){
   history.forEach((item,i)=>{
     const date = new Date(item.timestamp);
     const dateStr = `${date.getFullYear()}/${date.getMonth()+1}/${date.getDate()}`;
+    const hasItems=Array.isArray(item.items)&&item.items.length>0;
+    const detail=hasItems?item.items.map(c=>ToolBox.escHtml(c.name)+' '+c.score+'（'+c.credit+'）').join('，'):'旧记录未保存课程明细，无法恢复';
     html += `
       <div class="history-item">
         <div class="history-main">
           <div class="history-title">平均分 ${item.score} · ${item.courses}</div>
-          <div class="history-desc">${ToolBox.escHtml(item.subjects)} · ${dateStr}</div>
+          <div class="history-desc">${detail} · ${dateStr}</div>
         </div>
         <div class="history-actions">
+          <button type="button" class="btn" style="padding:4px 8px;font-size:12px;" onclick="restoreHistory(${i})" ${hasItems?'':'disabled title="旧记录无明细"'}>恢复</button>
           <button type="button" class="btn danger" style="padding:4px 8px;font-size:12px;" onclick="deleteHistory(${i})">删除</button>
         </div>
       </div>
@@ -653,18 +680,35 @@ function renderHistory(){
   const __g20=html;el.innerHTML=(typeof __g20==='number'?(isFinite(__g20)?__g20:'—'):String(__g20).replace(/Infinity|NaN/g,'—'));
 }
 
+function restoreHistory(i){
+  const history=readHistoryStrict(true);
+  if(history===null) return;
+  const item=history[i];
+  if(!item||!Array.isArray(item.items)||!item.items.length){
+    ToolBox.showToast('该条旧记录没有课程明细，无法恢复','warning');
+    return;
+  }
+  if(!confirm('恢复这条记录将覆盖当前未保存的课程编辑，确定继续？')) return;
+  courses=item.items.map(c=>({name:String(c.name||'科目'),score:Number(c.score),credit:Number(c.credit)}));
+  renderCourses();
+  switchTab('calc');
+  ToolBox.showToast('已恢复历史课程明细','success');
+}
+
 function deleteHistory(i){
-  let history = [];
-  try{ history = JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]'); }catch(e){}
+  const history=readHistoryStrict(true);
+  if(history===null) return;
+  if(i<0||i>=history.length) return;
   history.splice(i,1);
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  if(!writeHistory(history)) return;
   renderHistory();
   ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Deleted':'已删除该条记录','success');
 }
 
 function clearHistory(){
   if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all history?":"确定清空所有历史记录？"))) return;
-  localStorage.removeItem(HISTORY_KEY);
+  try{ localStorage.removeItem(HISTORY_KEY); }
+  catch(e){ ToolBox.showToast('清空失败：本地存储不可用，本次未修改','error'); return; }
   renderHistory();
   ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'History cleared':'已清空历史记录','success');
 }

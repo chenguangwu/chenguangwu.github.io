@@ -399,19 +399,32 @@ function savePlan(){
   const mode=document.getElementById('mode').value;
   
   if(!start){ToolBox.showToast('请选择开始日期后再保存','error');return;}
-  
+  var raw;
+  try{ raw=localStorage.getItem(HISTORY_KEY); }catch(e){ ToolBox.showToast('本地存储不可用，复习计划未保存；请检查浏览器隐私设置后重试','error'); return; }
+  var list=[];
+  if(raw){
+    try{
+      list=JSON.parse(raw);
+      if(!Array.isArray(list)) throw new Error('not-array');
+    }catch(e){
+      ToolBox.showToast('历史记录已损坏，无法安全写入；请先导出或清理旧数据后重试，本次未保存','error');
+      return;
+    }
+  }
+  list.unshift({
+    time:new Date().toISOString(),
+    content:content,
+    startDate:start,
+    mode:mode
+  });
+  list=list.slice(0,20);
   try{
-    let list=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');
-    list.unshift({
-      time:new Date().toISOString(),
-      content:content,
-      startDate:start,
-      mode:mode
-    });
-    list=list.slice(0,20);
     localStorage.setItem(HISTORY_KEY,JSON.stringify(list));
-    ToolBox.showToast(i18nText('toast.msg126'));
-  }catch(e){ToolBox.showToast(i18nText(),'error');}
+  }catch(e){
+    ToolBox.showToast('保存失败（存储被禁用或空间不足），本次计划未保存；输入仍保留，可复制后重试','error');
+    return;
+  }
+  ToolBox.showToast(i18nText('toast.msg126'));
 }
 
 function renderHistory(){
@@ -456,7 +469,7 @@ function clearHistory(){
   if(confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all review plans?":"确定要清空所有复习计划吗？"))){
     localStorage.removeItem(HISTORY_KEY);
     renderHistory();
-    ToolBox.showToast(i18nText());
+    ToolBox.showToast('已清空复习计划历史');
   }
 }
 

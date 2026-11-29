@@ -2390,7 +2390,7 @@ const CASES = [
 },
 {
   slug: "edu/reading-speed-calculator",
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/reading-speed-calculator.html','utf8');var ok=h.indexOf('文章字数须为有效正整数')>=0&&h.indexOf('计时不足 1 秒')>=0&&h.indexOf('parseInt(document.getElementById(' + String.fromCharCode(39) + 'wordCount' + String.fromCharCode(39) + ').value)||0')<0;document.getElementById('__tbProbe').textContent='READVALID '+(ok?'OK':'BAD');"],
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/reading-speed-calculator.html','utf8');var ok=h.indexOf('文章字数须为有效正整数')>=0&&h.indexOf('计时不足 3 秒')>=0&&h.indexOf('parseInt(document.getElementById(' + String.fromCharCode(39) + 'wordCount' + String.fromCharCode(39) + ').value)||0')<0;document.getElementById('__tbProbe').textContent='READVALID '+(ok?'OK':'BAD');"],
   expect: ["READVALID OK"],
   ref: "结束前校验字数正整数与计时 >0 秒，失败提示且不写历史；修复前 parseInt||0 与零时长仍保存。"
 },
@@ -3093,6 +3093,43 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flashcards.html','utf8');var ok=h.indexOf('unknownCount')>=0&&h.indexOf('unrated')>=0&&h.indexOf('未评价')>=0&&h.indexOf('not rated')>=0;document.getElementById('__tbProbe').textContent='FCRATED '+(ok?'OK':'BAD');"],
   expect: ["FCRATED OK"],
   ref: "完成统计分离认识/不认识/未评价，跳过卡片不再算作不认识；未评价时提示可返回继续评价。"
+},
+
+{
+  slug: "edu/reading-speed-calculator",
+  clicks: ["var w=document.getElementById('wordCount');w.value='500';startTime=Date.now()-500;isTiming=true;toggleTimer();var r=document.getElementById('result').innerHTML;var ok=r.indexOf('计时不足 3 秒')>=0&&r.indexOf('也不输出评级')>=0;document.getElementById('__tbProbe').textContent='RDFAST '+(ok?'OK':'BAD');"],
+  expect: ["RDFAST OK"],
+  ref: "一秒内结束按毫秒计算但仍提示测量时长不足，不输出评级、不保存历史；一秒及以上按十分之一秒精度计时。"
+},
+{
+  slug: "edu/ebbinghaus-curve",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/ebbinghaus-curve.html','utf8');var ok=h.indexOf('var raw;')>=0&&h.indexOf('历史记录已损坏，无法安全写入')>=0&&h.indexOf('本次计划未保存')>=0;document.getElementById('__tbProbe').textContent='EBSAVE '+(ok?'OK':'BAD');"],
+  expect: ["EBSAVE OK"],
+  ref: "保存前严格读取历史；解析失败或非数组停止写入并提示，写入异常保留输入并提示未保存，不再调用空键 i18nText。"
+},
+{
+  slug: "edu/exam-score-calculator",
+  clicks: ["localStorage.removeItem('exam_score_history');document.documentElement.lang='en-US';renderHistory();var r=document.getElementById('historyList').innerHTML;var ok=r.indexOf('No records yet')>=0&&r.indexOf('暂无记录')<0;document.getElementById('__tbProbe').textContent='ESHISTEN '+(ok?'OK':'BAD');"],
+  expect: ["ESHISTEN OK"],
+  ref: "英文态历史空列表与单位/正确率/等级均按当前语言输出，切换语言时历史页重新渲染。"
+},
+{
+  slug: "edu/country-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/country-quiz.html','utf8');var ok=h.indexOf('const FLAG_DESC=')>=0&&(h.match(/zh:'/g)||[]).length>=56&&h.indexOf('flagImg.alt=d?')>=0&&h.indexOf('aria-live=\"polite\"')>=0;document.getElementById('__tbProbe').textContent='CQALT '+(ok?'OK':'BAD');"],
+  expect: ["CQALT OK"],
+  ref: "56 面国旗均有核对的中英文图案描述作为图片替代文本，不透露国名；题目与反馈区域用 aria-live 通知读屏。"
+},
+{
+  slug: "edu/grade-calculator",
+  clicks: ["localStorage.setItem('toolbox_grade_history','{bad');saveRecord();var v=localStorage.getItem('toolbox_grade_history');var ok=v==='{bad';document.getElementById('__tbProbe').textContent='GRCORRUPT '+(ok?'OK':'BAD');"],
+  expect: ["GRCORRUPT OK"],
+  ref: "历史 JSON 损坏时停止保存、不覆盖旧数据并提示；写入失败同样保留当前计算内容。"
+},
+{
+  slug: "edu/grade-calculator",
+  clicks: ["localStorage.setItem('toolbox_grade_history',JSON.stringify([{courses:'2门课',score:'85.00',subjects:'数学、英语',items:[{name:'数学',score:90,credit:4},{name:'英语',score:80,credit:2}],timestamp:1}]));window.confirm=function(){return true;};restoreHistory(0);var ok=courses.length===2&&courses[0].name==='数学'&&courses[0].score===90;document.getElementById('__tbProbe').textContent='GRRESTORE '+(ok?'OK':'BAD');"],
+  expect: ["GRRESTORE OK"],
+  ref: "新记录保存课程名称/分数/权重快照，历史可恢复到计算器；旧摘要记录标明无明细且不可恢复。"
 },
 
 ];
