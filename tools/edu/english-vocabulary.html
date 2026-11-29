@@ -445,6 +445,7 @@ let quizStart = 0;
 let answered = false;
 let currentWord = null;
 let quizSource = 'level';
+let vocabAdvanceTimer = null;
 
 function setLevel(level, btn) {
   currentLevel = level;
@@ -584,7 +585,8 @@ function submitSpelling(){
     wrongCount++; document.getElementById('qWrong').textContent=wrongCount;
     document.getElementById('qHint').textContent=(__vocabIsEn()?'❌ Correct spelling: ':'❌ 正确拼写：')+q.word;
   }
-  setTimeout(function(){ currentQ++; if(currentQ<questions.length) showQuestion(); else showResult(); },1200);
+  if(vocabAdvanceTimer) clearTimeout(vocabAdvanceTimer);
+  vocabAdvanceTimer=setTimeout(function(){ vocabAdvanceTimer=null; currentQ++; if(currentQ<questions.length) showQuestion(); else showResult(); },1200);
 }
 
 function answer(index, btn) {
@@ -608,7 +610,9 @@ function answer(index, btn) {
     document.getElementById('qHint').textContent = (__vocabIsEn()?'❌ Correct answer: ':'❌ 正确答案：')+q.answer;
   }
   
-  setTimeout(() => {
+  if(vocabAdvanceTimer) clearTimeout(vocabAdvanceTimer);
+  vocabAdvanceTimer=setTimeout(() => {
+    vocabAdvanceTimer=null;
     currentQ++;
     if (currentQ < questions.length) {
       showQuestion();
@@ -625,7 +629,9 @@ function skipQuestion(flag) {
   // 不写 __vocabAns：汇总按「未作答」计入 skip，公式框口径与实际一致。
   document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
   document.getElementById('qHint').textContent = __vocabIsEn() ? '⏭️ Skipped' : '⏭️ 已跳过';
-  setTimeout(function(){
+  if(vocabAdvanceTimer) clearTimeout(vocabAdvanceTimer);
+  vocabAdvanceTimer=setTimeout(function(){
+    vocabAdvanceTimer=null;
     currentQ++;
     if (currentQ < questions.length) showQuestion(); else showResult();
   }, 400);
@@ -725,6 +731,9 @@ function __vocabExtras(){
 function restartQuiz() { startQuiz(); }
 
 function backToSetup() {
+  const inQuiz = document.getElementById('quizPanel') && document.getElementById('quizPanel').style.display === 'block';
+  if(inQuiz && currentQ > 0 && !confirm(__vocabIsEn()?'Exit the quiz? Answered progress will be discarded.':'退出本次测验？已答进度将丢弃，返回设置重新开始。')) return;
+  if(vocabAdvanceTimer){ clearTimeout(vocabAdvanceTimer); vocabAdvanceTimer=null; }
   document.getElementById('setupPanel').style.display = 'block';
   document.getElementById('quizPanel').style.display = 'none';
   document.getElementById('resultPanel').style.display = 'none';

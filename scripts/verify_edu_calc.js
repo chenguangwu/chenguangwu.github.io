@@ -2733,6 +2733,44 @@ const CASES = [
   ref: "恢复历史时先静默切分类/单位/数值再静默刷新，不新增记录；恢复提示有实际文案。旧版两次非静默换算插入额外组合并打乱顺序。"
 },
 
+{
+  slug: "edu/ebbinghaus-curve",
+  inputs: { startDate: "" },
+  clicks: ["switchTab('history',null);var ok=document.getElementById('tab-history').classList.contains('active')&&document.getElementById('result').innerHTML.indexOf('请填写必要的输入参数')<0;document.getElementById('__tbProbe').textContent='EBTAB '+(ok?'OK':'BAD');"],
+  expect: ["EBTAB OK"],
+  ref: "清空开始日期后仍能打开历史/说明标签；必填校验只在生成和保存时执行。旧版 switchTab 先判空并 return，无法查看历史。"
+},
+{
+  slug: "edu/study-planner",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/study-planner.html','utf8');var ok=h.indexOf('if(raw===null) return;')>=0&&h.indexOf('Number.isInteger(minutes)')>=0&&h.indexOf('不接受 0、负数或小数')>=0;document.getElementById('__tbProbe').textContent='SPCANCEL '+(ok?'OK':'BAD');"],
+  expect: ["SPCANCEL OK"],
+  ref: "取消名称/时长/优先级任一步都不创建任务；空白、0、负数、小数给修改提示，不再 parseInt||30 静默默认。"
+},
+{
+  slug: "edu/countdown-5",
+  clicks: ["var t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()+36500);var s=Date.now();var d=countDays(t);var ms=Date.now()-s;var ok=d.total===36500&&d.work+d.weekend===d.total&&ms<50;document.getElementById('__tbProbe').textContent='CDCOUNT '+(ok?'OK':'BAD')+'|'+d.total+','+d.work+','+d.weekend;"],
+  expect: ["CDCOUNT OK"],
+  ref: "100 年远期日期 O(1) 返回总天数与工作日余数（毫秒级），不再逐日循环；工作日只排除周末，不含法定节假日调休。"
+},
+{
+  slug: "edu/grade-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/grade-calculator.html','utf8');var a=h.indexOf('const weighted =');var b=h.indexOf('let grade, gradeClass',a);var body=h.slice(a,b);var ok=body.indexOf('Number.isFinite(totalWeight)')>=0&&body.indexOf('权重数值过大，无法计算')>=0&&body.indexOf('gradeLabel')>=0;document.getElementById('__tbProbe').textContent='GRADEOVF '+(ok?'OK':'BAD');"],
+  expect: ["GRADEOVF OK"],
+  ref: "加权总和或平均分非有限/超出 0–100 时显示无法计算、清零等级与统计，不输出 A–F；旧版极大权重得 Infinity 仍进等级分支。"
+},
+{
+  slug: "edu/reminder-1",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/reminder-1.html','utf8');var a=h.indexOf('function saveQuestion');var b=h.indexOf('function findQ',a);var body=h.slice(a,b);var ok=body.indexOf('if(!save())')>=0&&body.indexOf('__rmRestore(__before)')>=0&&body.indexOf('__rmSaveFailed()')>=0&&body.indexOf('closeAddModal()')>body.indexOf('if(!save())');document.getElementById('__tbProbe').textContent='RMSAVE '+(ok?'OK':'BAD');"],
+  expect: ["RMSAVE OK"],
+  ref: "存储写入失败时新增回滚、弹窗保持并提示未保存，不提前提示成功；旧版先 toast 成功再 save 抛错中断。"
+},
+{
+  slug: "edu/english-vocabulary",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/english-vocabulary.html','utf8');var ok=h.indexOf('let vocabAdvanceTimer = null;')>=0&&h.indexOf('clearTimeout(vocabAdvanceTimer)')>=0&&h.indexOf('退出本次测验？已答进度将丢弃')>=0&&h.indexOf('function backToSetup')>=0;document.getElementById('__tbProbe').textContent='VOCEXIT '+(ok?'OK':'BAD');"],
+  expect: ["VOCEXIT OK"],
+  ref: "答题页已有返回设置按钮，并新增有进度时确认退出；退出清理待执行切题回调，防止旧定时器影响下一轮。"
+},
+
 ];
 
 async function main() {

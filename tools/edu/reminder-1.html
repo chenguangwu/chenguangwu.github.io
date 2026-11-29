@@ -352,7 +352,13 @@ var reviewingId=null;
 
 try{questions=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){questions=[];}
 
-function save(){localStorage.setItem(KEY,JSON.stringify(questions));}
+function save(){
+  try{ localStorage.setItem(KEY,JSON.stringify(questions)); return true; }
+  catch(e){ return false; }
+}
+function __rmSnapshot(){ try{ return JSON.stringify(questions); }catch(e){ return null; } }
+function __rmRestore(snap){ if(!snap) return; try{ questions=JSON.parse(snap); }catch(e){} }
+function __rmSaveFailed(){ ToolBox.showToast('保存失败（存储被禁用或空间不足），本次修改未生效','error'); }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function addDays(dateStr,days){var d=new Date(dateStr+'T00:00:00');d.setDate(d.getDate()+days);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -409,6 +415,7 @@ function closeAddModal(){
 }
 
 function saveQuestion(){
+  var __before=__rmSnapshot();
   var subject=document.getElementById('qSubject').value;
   var errorType=document.getElementById('qErrorType').value;
   var text=document.getElementById('qText').value.trim();
@@ -418,7 +425,6 @@ function saveQuestion(){
     var q=findQ(editingId);
     if(q){
       q.subject=subject;q.errorType=errorType;q.text=text;q.answer=answer;
-      ToolBox.showToast(i18nText('toast.msg247'));
     }
   }else{
     questions.push({
@@ -432,9 +438,9 @@ function saveQuestion(){
       lastReview:todayStr(),
       reviewCount:0
     });
-    ToolBox.showToast(i18nText('toast.msg269'));
   }
-  save();
+  if(!save()){ __rmRestore(__before); __rmSaveFailed(); return; }
+  ToolBox.showToast(editingId?i18nText('toast.msg247'):i18nText('toast.msg269'));
   closeAddModal();
   render();
 }
@@ -443,8 +449,10 @@ function findQ(id){for(var i=0;i<questions.length;i++){if(questions[i].id===id)r
 
 function delQuestion(id){
   if(!confirm('确定删除这道错题？'))return;
+  var __before=__rmSnapshot();
   for(var i=0;i<questions.length;i++){if(questions[i].id===id){questions.splice(i,1);break;}}
-  save();render();ToolBox.showToast(i18nText('toast.deleted'));
+  if(!save()){ __rmRestore(__before); __rmSaveFailed(); return; }
+  render();ToolBox.showToast(i18nText('toast.deleted'));
 }
 
 // 复习
@@ -482,22 +490,24 @@ function markReview(mastered){
   if(!reviewingId)return;
   var q=findQ(reviewingId);
   if(!q)return;
+  var __before=__rmSnapshot();
+  var __wasStage=q.stage, __wasCount=q.reviewCount, __wasLast=q.lastReview;
   q.reviewCount++;
   if(mastered){
     q.stage++;
     if(q.stage>4)q.stage=4;
     q.lastReview=todayStr();
-    if(q.stage>=4){
-      ToolBox.showToast(i18nText('toast.msg249'));
-    }else{
-      ToolBox.showToast('已掌握，下次复习：'+getNextReviewDate(q));
-    }
   }else{
     q.stage=0;
     q.lastReview=todayStr();
+  }
+  if(!save()){ q.stage=__wasStage; q.reviewCount=__wasCount; q.lastReview=__wasLast; __rmSaveFailed(); return; }
+  if(mastered){
+    if(q.stage>=4) ToolBox.showToast(i18nText('toast.msg249'));
+    else ToolBox.showToast('已掌握，下次复习：'+getNextReviewDate(q));
+  }else{
     ToolBox.showToast(i18nText('toast.msg331'));
   }
-  save();
   closeReviewModal();
   render();
 }
@@ -715,7 +725,10 @@ function exportData(){
 function clearAll(){
   if(!questions.length)return;
   if(!confirm('确定清空全部错题？此操作不可恢复。'))return;
-  questions=[];save();render();ToolBox.showToast(i18nText('toast.cleared'));
+  var __before=__rmSnapshot();
+  questions=[];
+  if(!save()){ __rmRestore(__before); __rmSaveFailed(); return; }
+  render();ToolBox.showToast(i18nText('toast.cleared'));
 }
 
 // 点击模态框外部关闭

@@ -249,6 +249,10 @@ function saveExam(){
   var th=Math.max(0,parseFloat(document.getElementById('targetHours').value)||0);
   if(!name){ToolBox.showToast(i18nText('toast.msg896'),'error');return;}
   if(!date){ToolBox.showToast(i18nText('toast.msg947'),'error');return;}
+  var picked=new Date(date+'T00:00:00');
+  if(isNaN(picked.getTime())){ToolBox.showToast('考试日期无效，请重新选择','error');return;}
+  var today=new Date();today.setHours(0,0,0,0);
+  if(picked.getTime()-today.getTime()>36500*86400000){ToolBox.showToast('考试日期最多支持约 100 年内，请检查日期','error');return;}
   state.name=name;state.date=date;state.targetHours=th;
   save();render();
   ToolBox.showToast(i18nText('toast.msg598'));
@@ -298,15 +302,17 @@ function clearLog(){
 // 例：今天 11-04、考试 11-10 → 区间 {04,05,06,07,08,09} 共 6 天 = diff。
 function countDays(target){
   var now=new Date();now.setHours(0,0,0,0);
-  var total=0,work=0,weekend=0;
-  var cur=new Date(now);
-  while(cur<target){
-    total++;
-    var dow=cur.getDay();
-    if(dow===0||dow===6){weekend++;}else{work++;}
-    cur.setDate(cur.getDate()+1);
+  var total=Math.round((target.getTime()-now.getTime())/86400000);
+  if(total<=0) return {total:0,work:0,weekend:0,weeks:0};
+  // 完整周先算 5 个工作日，再逐日补余数（最多 6 次），避免远期日期百万次循环。
+  var fullWeeks=Math.floor(total/7), rem=total%7;
+  var work=fullWeeks*5;
+  var startDow=now.getDay();
+  for(var i=0;i<rem;i++){
+    var dow=(startDow+i)%7;
+    if(dow!==0&&dow!==6)work++;
   }
-  return {total:total,work:work,weekend:weekend,weeks:Math.ceil(total/7)};
+  return {total:total,work:work,weekend:total-work,weeks:Math.ceil(total/7)};
 }
 function getMotto(days){
   if(days<=0)return '考试已开始，全力以赴！';
