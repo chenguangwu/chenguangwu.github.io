@@ -138,7 +138,7 @@
     <h2 data-zh="由数值序列求样本偏度">Sample Skewness Calculator</h2>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">样本偏度（本页代码口径，数据按逗号/空白分隔）：均值 x̄=Σx÷n；样本标准差 s=√(Σ(x−x̄)²÷(n−1))；偏度 g₁=[n÷((n−1)(n−2))]×Σ((x−x̄)÷s)³。校验：主计算无强校验；联动统计面板要求 n≥3 且 s&gt;0，否则该项不输出。判据：无固定分级，另按 SE=√(6÷n) 给出偏度标准误参考，g₁&gt;0 右偏、g₁&lt;0 左偏。</div>
+      <div class="formula-eq">样本偏度（本页代码口径，数据按逗号/空格/分号/顿号分隔）：均值 x̄=Σx÷n；样本标准差 s=√(Σ(x−x̄)²÷(n−1))；偏度 g₁=[n÷((n−1)(n−2))]×Σ((x−x̄)÷s)³，需 n≥3 且 s&gt;0。主计算、判读面板与明细共用同一严格解析：任一项非法、样本不足或零方差都会停算并清空面板。√(6÷n) 只是正态大样本下的近似标准误，n&lt;8 时不给“是否超出噪声”的结论。</div>
       <div class="formula-desc">样本偏度 g₁ 用标准化三阶矩的无偏修正公式度量分布的不对称程度：正值表示右偏（长尾在右）、负值表示左偏、接近 0 表示近似对称。分母使用 n − 1 与 n − 2 作小样本修正，n 为样本量、s 为样本标准差。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入多个数值（逗号或空格分隔），求样本偏度。">Enter a series of values to compute the sample skewness g1 from the third standardised central moment, judging left/right skew and symmetry of a distribution.</p>
@@ -204,7 +204,7 @@
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
         <li>正偏度表示右尾更长。</li>
-        <li>示例 → 约 0.82。</li>
+        <li>默认示例 [2,4,4,4,5,5,7,9] → g₁≈0.8185（根据调整 Fisher–Pearson 公式）。</li>
       </ul>
     </div>
   </div>
@@ -246,36 +246,38 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function __skEsc(v){return String(v).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const toks=(document.getElementById('xs').value||'').split(/[ ,]+/).map(s=>s.trim()).filter(Boolean);
-            const raw=[];
-            for(let i=0;i<toks.length;i++){
-              const v=Number(toks[i]);
-              if(!isFinite(v)){var __em=__skL('Item '+(i+1)+' “'+__skEsc(toks[i])+'” is not a valid number.','第 '+(i+1)+' 项「'+__skEsc(toks[i])+'」不是有效数值');ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+__em+'</p>');return;}
-              raw.push(v);
-            }
-            const n=raw.length;
-            if(n<3){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 样本偏度需要至少 3 个数据点（g₁ 分母含 n−2）</p>');return;}
-            const mean=raw.reduce((a,b)=>a+b,0)/n;
-            let ss=0; for(const x of raw){ ss+=Math.pow(x-mean,2); }
-            if(ss===0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 所有取值相同（标准差为 0），偏度无定义</p>');return;}
-            const s=Math.sqrt(ss/(n-1));
-            let cu=0; for(const x of raw){ cu+=Math.pow((x-mean)/s,3); }
-            const g1=n/((n-1)*(n-2))*cu;
-            const __g1=dataGrid([
-                [g1.toFixed(4),'样本偏度 g₁']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+  var p=__skParseStrict(document.getElementById('xs').value);
+  if(p.error){var em='⚠ '+__skInvalidMsg(p);ToolBox.setResult('result','<p style="color:var(--danger)">'+em+'</p>');__skClearPanels(__skL('Input invalid: detail table and chart cleared.','⚠ 输入无效，明细表与图表已清空'));return;}
+  var raw=p.vals,n=raw.length;
+  if(n<3){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+__skL('Sample skewness needs at least 3 values (the g₁ denominator contains n−2).','样本偏度需要至少 3 个数据点（g₁ 分母含 n−2）。')+'</p>');__skClearPanels(__skL('Input invalid: detail table and chart cleared.','⚠ 输入无效，明细表与图表已清空'));return;}
+  var mean=raw.reduce(function(a,b){return a+b;},0)/n,ss=0,i;
+  for(i=0;i<n;i++)ss+=Math.pow(raw[i]-mean,2);
+  if(!(ss>0)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+__skL('All values are identical (SD = 0), so skewness is undefined.','所有取值相同（标准差为 0），偏度无定义。')+'</p>');__skClearPanels(__skL('Input invalid: detail table and chart cleared.','⚠ 输入无效，明细表与图表已清空'));return;}
+  var sd=Math.sqrt(ss/(n-1)),cu=0;
+  for(i=0;i<n;i++)cu+=Math.pow((raw[i]-mean)/sd,3);
+  var g1=n/((n-1)*(n-2))*cu;
+  var grid=dataGrid([[g1.toFixed(4),__skL('Sample skewness g₁','样本偏度 g₁')],[mean.toFixed(4),__skL('Mean','均值')],[sd.toFixed(4),__skL('Sample SD s','样本标准差 s')],[String(n),__skL('n','样本量 n')]]);
+  grid+='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+__skL('g₁ uses the adjusted Fisher-Pearson form; positive means a longer right tail and negative a longer left tail.','g₁ 采用调整后的 Fisher–Pearson 样本偏度；正值表示右尾更长，负值表示左尾更长。')+'</p>';
+  ToolBox.setResult('result',grid);
+}
 function resetForm(){document.getElementById('xs').value = '2, 4, 4, 4, 5, 5, 7, 9';
       calcTool();}
 calcTool();
 
 function __skN(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
-// 与主计算 calcTool 共用严格解析：逐项 Number + isFinite，不再静默过滤非法项。
+// 主计算、判读面板与明细共用：逐项 Number + isFinite，非法项带位置返回，不再静默过滤或部分解析。
 function __skParseStrict(s){
-  var toks=(s||'').split(/[ ,]+/).map(function(t){return t.trim();}).filter(Boolean);
+  var toks=String(s||'').split(/[\s,，;；、]+/).map(function(t){return t.trim();}).filter(Boolean);
   var raw=[];
-  for(var i=0;i<toks.length;i++){var v=Number(toks[i]);if(!isFinite(v))return {error:true};raw.push(v);}
-  return {vals:raw};
+  for(var i=0;i<toks.length;i++){var v=Number(toks[i]);if(!isFinite(v))return {error:true,index:i,token:toks[i]};raw.push(v);}
+  return {vals:raw,toks:toks};
+}
+function __skInvalidMsg(p){
+  if(p&&p.error)return __skL('Item '+(p.index+1)+' “'+__skEsc(p.token)+'” is not a valid number.','第 '+(p.index+1)+' 项「'+__skEsc(p.token)+'」不是有效数值');
+  return __skL('Enter at least 3 numbers with some spread.','请填入至少 3 个有差异的数值');
+}
+function __skClearPanels(msg){
+  ['skTable','skVerdict','skChart','skDiff','skHist'].forEach(function(id){var e=document.getElementById(id);if(!e)return;e.innerHTML=(id==='skTable'&&msg)?'<p style="color:var(--danger)">'+msg+'</p>':'';});
 }
 function __skL(en,zh){var isEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||((document.documentElement.lang||'').indexOf('en')===0);return isEn?en:zh;}
 
@@ -295,10 +297,8 @@ function __skExtras(){
         }
         if(bad){
             var __tip=__skL('Input invalid: detail table and chart cleared.','⚠ 输入无效，明细表与图表已清空');
-            document.getElementById('skTable').innerHTML='<p style="color:var(--danger)">'+__tip+'</p>';
-            document.getElementById('skChart').innerHTML='';
-            document.getElementById('skDiff').innerHTML='';
-            document.getElementById('skHist').innerHTML='';
+            if(p.error)__tip=__skInvalidMsg(p);
+            __skClearPanels(__tip);
             return;
         }
         var raw=p.vals;
@@ -306,12 +306,15 @@ function __skExtras(){
         var ss=ss0; var s=Math.sqrt(ss/(n-1));
         var cu=0; raw.forEach(function(x){cu+=Math.pow((x-mean)/s,3);});
         var g1=n/((n-1)*(n-2))*cu;
-        var labels=raw.map(function(_,i){return String(i+1);});
-        TBKit.chart.bar('#skChart',{labels:labels,series:[{name:__skL('value','数值'),data:raw.slice()}],height:230,title:__skL('Values (long right tail ⇒ right skew)','数值（右尾长 ⇒ 右偏）')});
+        var bins=Math.min(10,Math.max(3,Math.round(Math.sqrt(n))));
+        var dirTxt=g1>0?__skL('longer right tail','右尾更长'):g1<0?__skL('longer left tail','左尾更长'):__skL('balanced tails','两侧平衡');
+        TBKit.chart.histogram('#skChart',{data:raw,bins:bins,height:230,
+            title:__skL('Histogram: n = '+n+', mean = '+mean.toFixed(2)+', g₁ = '+g1.toFixed(3)+'; '+dirTxt,'直方图：n = '+n+'，均值 = '+mean.toFixed(2)+'，g₁ = '+g1.toFixed(3)+'；'+dirTxt)});
         var lvl = g1>0.5?__skL('right-skewed','右偏（正偏）'):g1<-0.5?__skL('left-skewed','左偏（负偏）'):__skL('roughly symmetric','基本对称');
+        var shape=lvl+(n<8?__skL(' (descriptive only; n<8)','（仅描述性，n<8）'):'');
         var rows=__skL(
-            [['n',String(n)],['mean',mean.toFixed(4)],['sd',s.toFixed(4)],['sample skewness g₁',g1.toFixed(4)],['shape',lvl]],
-            [['样本量 n',String(n)],['均值',mean.toFixed(4)],['标准差',s.toFixed(4)],['样本偏度 g₁',g1.toFixed(4)],['形态',lvl]]);
+            [['n',String(n)],['mean',mean.toFixed(4)],['sd',s.toFixed(4)],['sample skewness g₁',g1.toFixed(4)],['shape',shape]],
+            [['样本量 n',String(n)],['均值',mean.toFixed(4)],['标准差',s.toFixed(4)],['样本偏度 g₁',g1.toFixed(4)],['形态',shape]]);
         TBKit.matrix.table('#skTable',{head:__skL(['Metric','Value'],['指标','数值']),rows:rows});
         TBKit.history.record({n:n,mean:Number(mean.toFixed(4)),g1:Number(g1.toFixed(4)),xs:document.getElementById('xs').value});
         TBKit.util.diffBox('#skDiff',['g1']);
@@ -367,12 +370,12 @@ else document.addEventListener("DOMContentLoaded", __skBoot);
 <li>正偏（右尾长）、负偏（左尾长）。</li>
 <li>正态偏度≈0。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">右偏</div><div class="dd-ex-body">数据 [1,2,2,3,10]：均值 3.6 远大于中位 2，偏度≈1.3（明显右偏），均值被极端值拉高。</div></div>
+<div class="dd-example"><div class="dd-ex-title">右偏</div><div class="dd-ex-body">数据 [1,2,2,3,10]：均值 3.6 高于<a class="term-link" href="/tools/science/median-calculator.html">中位数</a> 2；按本页调整 Fisher–Pearson 公式，s=3.6469、g₁≈2.0287（强右偏），均值被极端值拉高。</div></div>
 <div class="dd-example"><div class="dd-ex-title">对称</div><div class="dd-ex-body">近似正态样本偏度接近 0（±0.5 内算基本对称）。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>偏度正负含义？</dt><dd>正偏=右尾长、均值&gt;中位；负偏=左尾长、均值&lt;中位。</dd>
-<dt>偏度大要处理？</dt><dd>可考虑对数变换、剔除/缩尾极端值，或改用<a class="term-link" href="/tools/science/median-calculator.html">中位数</a>+IQR 描述。</dd>
+<dt>偏度大要处理？</dt><dd>可考虑对数变换、剔除/缩尾极端值，或改用中位数+IQR 描述。</dd>
 </dl>
 </div>
 </section>
@@ -460,8 +463,9 @@ else document.addEventListener("DOMContentLoaded", __skBoot);
   function __stSk(){
     var e = document.getElementById('xs');
     if (!e) return null;
-    var xs = String(e.value || '').split(/[\s,]+/).map(function(s){ return parseFloat(s); })
-               .filter(function(v){ return isFinite(v); });
+    var p = __skParseStrict(e.value);
+    if (p.error) return {invalid:p};
+    var xs = p.vals;
     var n = xs.length;
     if (n < 3) return null;
     var mean = 0, i;
@@ -486,10 +490,10 @@ else document.addEventListener("DOMContentLoaded", __skBoot);
     var bar = document.getElementById('__charSkBar');
     var tb = document.getElementById('__charSkRows');
     var m = __stSk();
-    if (!m){
+    if (!m||m.invalid){
       if (badge) badge.style.display = 'none';
-      if (val) val.textContent = en ? 'Enter at least 3 numbers with some spread to read the skewness.'
-                                    : '请填入至少 3 个有差异的数值，以判读偏度。';
+      if (val) val.textContent = m&&m.invalid ? __skInvalidMsg(m.invalid)
+                                    : (en ? 'Enter at least 3 numbers with some spread to read the skewness.' : '请填入至少 3 个有差异的数值，以判读偏度。');
       if (bar) bar.innerHTML = '';
       if (tb) tb.innerHTML = '';
       return;
@@ -520,17 +524,23 @@ else document.addEventListener("DOMContentLoaded", __skBoot);
         : '常用经验规则（Bulmer, 1979）：绝对值低于约 0.5 大致对称，0.5 到 1 为中等偏斜，'
           + '高于 1 为高度偏斜。这些是惯例，不是检验。');
 
-    // 是否显著偏离 0：用 SE = sqrt(6/n)
-    var z = m.g1 / m.se;
-    rows += __stRow(en ? 'Is it more than noise' : '是否超出噪声',
-      (en ? 'For a normal sample this large, the standard error of skewness is about sqrt(6/n) = '
-        : '正态样本在 n = ' + m.n + ' 时，偏度的标准误约为 √(6/n) = ')
-      + m.se.toFixed(4) + (en ? ', giving z = ' : '，对应 z = ') + z.toFixed(3)
-      + (Math.abs(z) > 2
-          ? (en ? '. Beyond about 2 in absolute value, so the asymmetry is unlikely to be pure sampling noise.'
-            : '。绝对值超过约 2，说明这种不对称不太可能只是抽样噪声。')
-          : (en ? '. Within about 2, so with this sample size you cannot clearly separate real skew from sampling noise.'
-            : '。未超过约 2，以当前样本量还无法把真实偏斜与抽样噪声区分开。')));
+    // √(6/n) 只是正态大样本近似；n<8 不输出"是否超出噪声"的结论
+    if (m.n < 8){
+      rows += __stRow(en ? 'Is it more than noise' : '是否超出噪声',
+        en ? 'Not assessed: with n = ' + m.n + ', the √(6/n) normal approximation is unreliable. Read the value as descriptive only, and consider a larger sample or a resampling check.'
+           : '不判断：n = ' + m.n + ' 时 √(6/n) 的正态近似不可靠。此处只作描述性判读；需要结论时应扩大样本或用重抽样方法核验。');
+    } else {
+      var z = m.g1 / m.se;
+      rows += __stRow(en ? 'Is it more than noise (approximate)' : '是否超出噪声（近似）',
+        (en ? 'Assuming independent observations and a roughly normal null, SE ≈ sqrt(6/n) = '
+          : '在独立抽样、零假设近似正态的前提下，SE ≈ √(6/n) = ')
+        + m.se.toFixed(4) + (en ? ', giving z = ' : '，对应 z = ') + z.toFixed(3)
+        + (Math.abs(z) > 2
+            ? (en ? '. This is an approximate screen, not a formal test: |z| > 2 is unusual under that null, but real data can violate the assumptions.'
+              : '。这是近似筛查而非正式检验：在该零假设下 |z| > 2 较少见，但真实数据可能不满足前提。')
+            : (en ? '. This is an approximate screen, not a formal test; with this sample size the data cannot clearly separate real skew from sampling noise.'
+              : '。这是近似筛查而非正式检验；以当前样本量，数据还无法清楚区分真实偏斜与抽样噪声。')));
+    }
 
     rows += __stRow(en ? 'Why it matters' : '为什么重要',
       en ? 'Skew decides which summary is honest. With a long right tail the mean is pulled up and the median describes a typical case better; '
@@ -558,8 +568,8 @@ else document.addEventListener("DOMContentLoaded", __skBoot);
     document.getElementById('__charSkTitle').textContent = en ? '📈 What this skewness means' : '📈 这个偏度说明什么';
     document.getElementById('__charSkDesc').textContent = en ? 'Skewness decides which average is honest. This gives the direction, the usual bands, and whether the asymmetry is bigger than sampling noise.' : '偏度决定用哪个均值才诚实。这里给出方向、常用分级，以及这种不对称是否超出抽样噪声。';
     document.getElementById('__charSkNote').textContent = en
-      ? 'Sample skewness uses the adjusted Fisher-Pearson form g1 = n/((n-1)(n-2)) * sum(((x - mean)/s)^3), matching the page. Bands follow the common rule of thumb (Bulmer, 1979): 0.5 moderate, 1 high. For a normal sample the standard error of skewness is approximately sqrt(6/n), so |g1|/SE beyond about 2 is unlikely to be noise. Skewness is very sensitive to outliers and unstable in small samples - read it together with a histogram. Indicative reading aid.'
-      : '样本偏度采用调整的 Fisher-Pearson 形式 g₁ = n/((n−1)(n−2))·Σ((x − x̄)/s)³，与页面一致。分级采用常用经验规则（Bulmer, 1979）：0.5 为中等、1 为高度。正态样本下偏度标准误约为 √(6/n)，故 |g₁|/SE 超过约 2 时不太可能只是噪声。偏度对离群点极敏感且在小样本下不稳定 —— 请结合直方图一起判读。以上为判读提示。';
+      ? 'Sample skewness uses the adjusted Fisher-Pearson form g1 = n/((n-1)(n-2)) * sum(((x - mean)/s)^3), matching the page. Bands follow the common rule of thumb (Bulmer, 1979): 0.5 moderate, 1 high. The sqrt(6/n) standard error is a normal large-sample approximation; below n = 8 this page does not claim the skew is beyond sampling noise, and even above it the z screen assumes independent observations and a roughly normal null. Skewness is very sensitive to outliers and unstable in small samples - read it together with a histogram. Indicative reading aid.'
+      : '样本偏度采用调整的 Fisher-Pearson 形式 g₁ = n/((n−1)(n−2))·Σ((x − x̄)/s)³，与页面一致。分级采用常用经验规则（Bulmer, 1979）：0.5 为中等、1 为高度。√(6/n) 只是正态大样本下的近似标准误；n<8 时本页不判断是否超出抽样噪声，n≥8 的 z 筛查也依赖独立抽样与近似正态的零假设。偏度对离群点极敏感且在小样本下不稳定 —— 请结合直方图一起判读。以上为判读提示。';
     __stUpdate();
     var IDS = ['xs'];
     IDS.forEach(function(id){

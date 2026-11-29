@@ -3004,6 +3004,24 @@ const CASES = [
     clicks: ["document.getElementById('skData').value='1,2,3';document.getElementById('skMethod').value='sample';calc();"],
     expect: ["样本修正 G1/G2 需要 n≥4"],
     ref: "第37批样本口径边界：n=3 时 G1/G2 无定义，必须提示改用总体矩或增加数据，不能给修正值。"
+  },
+  {
+    slug: "statistics/skewness-sample",
+    inputs: { xs: "1;2;3;bad" },
+    expect: ["第 4 项「bad」不是有效数值"],
+    ref: "第38批严格解析：分号分隔与非法项带位置；主计算、判读面板、明细共用 __skParseStrict，不再按 parseFloat 部分解析。"
+  },
+  {
+    slug: "statistics/skewness-sample",
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{histogram:function(sel,o){window.__skHistOpt=o;}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};document.getElementById('xs').value='1,2,2,3,10';calcTool();var ok=window.__skHistOpt&&!window.__skHistOpt.labels&&window.__skHistOpt.bins&&/直方图/.test(window.__skHistOpt.title);document.getElementById('__tbProbe').textContent='SKHIST '+(ok?'OK':'BAD');delete globalThis.TBKit;"],
+    expect: ["SKHIST OK"],
+    ref: "第38批可视化：图表必须是数值轴直方图（bins + 标题含均值与方向），不再按输入顺序画逐点柱状图；交换顺序不会改变频数分布。"
+  },
+  {
+    slug: "statistics/skewness-sample",
+    clicks: ["document.getElementById('xs').value='1,2,3,4,5';calcTool();var ok=/不判断/.test(document.getElementById('__charSkRows').innerHTML);document.getElementById('__tbProbe').textContent='SKSMALL '+(ok?'OK':'BAD');"],
+    expect: ["SKSMALL OK"],
+    ref: "第38批小样本：n=5 时 √(6/n) 正态近似不可靠，判读面板必须明确“不判断”是否超出抽样噪声，只作描述性参考。"
   }
 ];
 
