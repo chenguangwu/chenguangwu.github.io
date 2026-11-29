@@ -86,7 +86,7 @@ const CASES = [
   "inputs": {
     "days": "11"
   },
-  "expect": ["11\nleisure\nm\n0\n17.5 建议总重量（kg） 12.6 托运行李（kg） 4.9 手提行李（kg） 11 旅行天数 出行类型： 休闲旅游 打包建议： 符合国内经济舱托运限额，建议托运 1 件 超过 10 天建议途中洗衣，避免携带过多衣物"],
+  "expect": ["18.5 估算打包总重量（kg）", "10 计费有效天数", "超过 10 天按 10 天封顶估算"],
   "ref": "auto-restore"
 },
 {
@@ -119,7 +119,7 @@ const CASES = [
     "expect": ["售出间夜须填写有效整数"],
     "ref": "584 批复核失败回归：售出间夜留空旧逻辑按 0 继续输出；现拒绝空值并要求整数。默认售出 96 不出现该提示。"
   },
-{ slug:"hotel/luggage-weight", inputs:{"days":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+{ slug:"hotel/luggage-weight", inputs:{"days":""}, expect:["⚠ 旅行天数须为 1–60 的整数"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"hotel/tip-calculator", inputs:{"bill":"120","tipPct":"15","people":"3","tax":"10"}, clicks:["document.getElementById('billMode').value='inclusive';document.getElementById('tipBase').value='bill';calc();"], expect:["已含税（税额从账单拆出）","其中税额","总额 138","10.91"], ref:"已含税口径：税额=120×10/110=10.909→10.91，总额=120+18=138，不能把税额再加一次。默认未含税不出现该串。" },
 { slug:"hotel/tip-calculator", inputs:{"bill":"120","tipPct":"15","people":"3","tax":"10"}, clicks:["document.getElementById('billMode').value='inclusive';document.getElementById('tipBase').value='preTax';calc();"], expect:["小费基数： 税前金额","10.91","16.36","136.36"], ref:"已含税 + 税前基数：税前=109.09，小费=109.09×15%=16.36，总额=136.36；验证基数切换真正参与计算。" },
 { slug:"hotel/tip-calculator", inputs:{"bill":"10","tipPct":"0","people":"3","tax":"0"}, clicks:["calc();"], expect:["3.34","3.33","余数 1 个最小货币单位"], ref:"10 元 3 人按分精确分账：1000 分→333+333+334，每人 3.33/3.33/3.34，合计 10.00；旧实现每人 3.33 合计 9.99。" },

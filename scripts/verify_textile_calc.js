@@ -56,19 +56,19 @@ const CASES = [
 },
 {
   "slug": "textile/shrinkage",
-  "clicks": ["document.getElementById('shrinkPct').value='150';calcPredict();var t=String(document.getElementById('resultPredict').innerHTML);document.getElementById('__tbProbe').textContent='SK715 '+((t.indexOf('0~100%')>=0&&t.indexOf('-50')<0)?'OK':'BAD');"],
+  "clicks": ["document.getElementById('shrinkPct').value='150';calcPredict();var t=String(document.getElementById('resultPredict').innerHTML);document.getElementById('__tbProbe').textContent='SK715 '+((t.indexOf('-100%~100%')>=0&&t.indexOf('-50')<0)?'OK':'BAD');"],
   "expect": ["SK715 OK"],
   "ref": "预测缩水率 150%：旧实现算出成品 -50cm；现要求 0≤缩水率<100%，越界提示且不输出负成品。默认 100cm/5% 不命中。"
 },
 {
   "slug": "textile/shrinkage",
-  "clicks": ["document.getElementById('shrinkPct').value='';calcPredict();var t=String(document.getElementById('resultPredict').innerHTML);document.getElementById('__tbProbe').textContent='SK715B '+((t.indexOf('留空不按 0 计算')>=0)?'OK':'BAD');"],
+  "clicks": ["document.getElementById('shrinkPct').value='';calcPredict();var t=String(document.getElementById('resultPredict').innerHTML);document.getElementById('__tbProbe').textContent='SK715B '+((t.indexOf('留空或非数值不按 0 计算')>=0)?'OK':'BAD');"],
   "expect": ["SK715B OK"],
   "ref": "缩水率清空：旧 parseFloat(...)||0 把空值当 0 并输出「不变」；现提示留空不按 0 计算，不再给出确定结果。"
 },
 {
   "slug": "textile/shrinkage",
-  "clicks": ["document.getElementById('shrinkPct2').value='';calcReverse();var t=String(document.getElementById('resultReverse').innerHTML);document.getElementById('__tbProbe').textContent='SK715C '+((t.indexOf('留空不按 0 计算')>=0)?'OK':'BAD');"],
+  "clicks": ["document.getElementById('shrinkPct2').value='';calcReverse();var t=String(document.getElementById('resultReverse').innerHTML);document.getElementById('__tbProbe').textContent='SK715C '+((t.indexOf('留空或非数值不按 0 计算')>=0)?'OK':'BAD');"],
   "expect": ["SK715C OK"],
   "ref": "反算缩水率清空：旧实现同样按 0 处理并给出应裁剪尺寸；现拦截。"
 },

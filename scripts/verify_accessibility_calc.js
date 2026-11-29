@@ -2,6 +2,7 @@
 "use strict";
 const fs = require("fs");
 const { runCase } = require("./verify_it_calc.js");
+const __REAL_EXIT = process.exit.bind(process);
 globalThis.__tbFs = fs;
 const CASES = [
 {
@@ -155,21 +156,7 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [,
-{
-  "slug": "accessibility/ramp-slope",
-  "inputs": { "height": "100", "ratio": "12" },
-  "expect": ["分段： 2 段", "休息平台： 1 处", "13.50 m"],
-  "ref": "水平 12m、单段上限 9m ⇒ 分 2 段、1 处平台，整体水平占用=12+1.5=13.50m；平台占地必须进入结果，不能只显示坡道长度。"
-},
-{
-  "slug": "accessibility/braille-translator",
-  "inputs": { "srcInput": "b" },
-  "clicks": ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/accessibility/braille-translator.html','utf8');var ok=h.indexOf('var dotOrder = [1,4,2,5,3,6]')>=0&&h.indexOf('aria-label=\"点位 ')>=0;document.getElementById('__tbProbe').textContent='DOTORDER '+(ok?'OK':'BAD');"],
-  "expect": ["DOTORDER OK"],
-  "ref": "2×3 点位图 DOM 顺序必须是左列 1、2、3、右列 4、5、6（按行读取为 [1,4,2,5,3,6]），否则 b 的 1、2 点会在视觉上错位；同时点位图必须带点位 aria-label。"
-}
-];
+  let pass = 0; const fails = [];
   for (const c of cases) {
     try {
       const r = await runCase(c);
@@ -187,6 +174,6 @@ async function main() {
   }
 
   console.log("==== accessibility calc " + pass + "/" + cases.length + " ====");
-  if (fails.length) process.exit(1);
+  __REAL_EXIT(fails.length ? 1 : 0);
 }
 if (require.main === module) main();

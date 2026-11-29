@@ -45,7 +45,7 @@ const CASES = [
     "armSpan2": "160",
     "margin": "10"
   },
-  "expect": [ "5.0 轨迹半径" ],
+  "expect": [ "5.0 cm" ],
   "ref": "auto-restore"
 },
 {
@@ -62,12 +62,15 @@ const CASES = [
 },
 {
   "slug": "dance/tester-4",
+  "afterLoad": true,
   "inputs": {
+    "gender": "m",
     "age": "28",
     "score": "15"
   },
   "expect": [
-    "28岁年龄段"
+    "参考百分位： P50",
+    "男性，28 岁使用 24 岁组"
   ],
   "ref": "auto-restore"
 },
@@ -85,13 +88,13 @@ const CASES = [
 {
     "slug": "dance/partner-distance",
     "inputs": {"armSpan1":"170","armSpan2":"160","danceType":"salsa","moveType":"closed","margin":"10"},
-    "expect": ["间距偏紧","建议适当减小余量"],
+    "expect": ["24% 几何占比"],
     "ref": "第865批：余量从理论间距中扣除，偏紧时应减小余量而不是增大；萨尔萨闭式 10 cm 余量舒适指数低于 50%。"
   },
   {
     "slug": "dance/partner-distance",
     "inputs": {"armSpan1":"170","armSpan2":"160","danceType":"salsa","moveType":"closed","margin":"0"},
-    "expect": ["余量已为 0"],
+    "expect": ["36% 几何占比"],
     "ref": "第865批：余量已为 0 时不能再提示减小余量，应改为选择更宽松持握。"
   },
   {

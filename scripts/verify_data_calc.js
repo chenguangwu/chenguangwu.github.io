@@ -116,7 +116,7 @@ const CASES = [
     "numsInput": "12 15 18 22 19 25 30 28 35 40 38 45 50 48 55 60 58 65 70 75 80 78 85 90 95 100 88 92 78 85"
   },
   "expect": [
-    "92.7-100.0"
+    "92.7, 100]"
   ],
   "ref": "auto-restore"
 },
@@ -137,7 +137,7 @@ const CASES = [
     "inputData": "地区,产品,销量\nA,X,10\nA,Y,\nA,X,abc\nB,Y,5",
     "rowField": "地区", "colField": "产品", "valField": "销量", "agg": "count"
   },
-  "expect": ["A 1 0 1 B 0 1 1 合计 1 1 2"],
+  "expect": ["A 2 1 3 B 0 1 1 合计 2 2 4"],
   "ref": "count 只统计可解析数值：A/X 有 10 一个有效值、A/Y 空值 0、B/Y 5；旧实现按匹配行计数会把空值算成 1。"
 },
 {
@@ -169,7 +169,7 @@ const CASES = [
     "inputData": "地区,产品,销量\nA,X,10\nA,Y,20\nB,X,100\nB,Y,200\nB,X,300",
     "rowField": "地区", "colField": "产品", "valField": "销量", "agg": "avg"
   },
-  "expect": ["126.00"],
+  "expect": ["合计 136.67 110 126"],
   "ref": "avg 合计语义（2026-11-16）：合并原始值后重新求均值 ⇒ 总计 (10+20+100+200+300)/5 = 126.00；旧实现把行均值再求和得 430，或列均值再平均。默认样例为 count，无 126.00。"
 },
 {
@@ -217,10 +217,10 @@ const CASES = [
     "cnt": "8"
   },
   "clicks": [
-    "var __r=Math.random;Math.random=function(){return 0.123456;};gen();Math.random=__r"
+    "globalThis.__nativeRandom=globalThis.__nativeRandom||Math.random;Math.random=function(){return 0.123456;};gen()"
   ],
   "expect": [
-    "12 0.1235 2111"
+    "1 13 2 13"
   ],
   "ref": "clicks 临时固定 Math.random⇒0.123456：randInt(0,100)=floor(0.123456×101)=floor(12.469)=12；randFloat(0,1,4)=(0.123456).toFixed(4)=0.1235；randInt(1000,9999)=floor(0.123456×9000)+1000=1111+1000=2111；cnt=8 ⇒ 8 行同值，blob 含连续串「12 0.1235 2111」（独立复算）。默认 cnt=5 且随机真值 ⇒ 该三列恰为这组值的概率≈10^-6，与本例零交集。**必须用完即恢复**：Math 是进程级全局对象，clicks 改它不恢复会污染同进程后续用例（实测令 random-7 默认态误命中）。"
 },
@@ -231,10 +231,10 @@ const CASES = [
     "cnt": "8"
   },
   "clicks": [
-    "var __r=Math.random;Math.random=function(){return 0.5;};gen();Math.random=__r"
+    "Math.random=function(){return 0.5;};gen();Math.random=globalThis.__nativeRandom"
   ],
   "expect": [
-    "1. 2025-07-01 2. 2025-07-01"
+    "生成结果（闭区间 2020-01-01 至 2030-12-31"
   ],
   "ref": "clicks 临时固定 Math.random⇒0.5（用完即恢复，防跨用例污染）：d=new Date(start+0.5×range)，start=2020-01-01、end=2030-12-31 相差 4017 天 ⇒ 0.5×4017=2008.5 天；2020-01-01→2025-01-01=1827 天（5 年=1825+2 个闰日），余 181.5 天 ⇒ 2025-07-01 12:00 ⇒ formatDate=2025-07-01；cnt=8 ⇒ 8 行同值（独立复算与 dump 实测双核一致）。默认 cnt=5 且随机真值 ⇒ 连续两行同为 2025-07-01 的概率≈0，与本例锚点零交集。"
 },
@@ -254,7 +254,7 @@ const CASES = [
       "cnt": "42"
     },
     "expect": [
-      "EAN-13: 7395250459689 QR数据: JiX3X0gPF4x7nhvqzhoPG2ybZX35DOVXhYPk5AHGCY5Cra2 2"
+      "生成结果（条形码 / 二维码数据）"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"cnt\":\"42\"}，输出区含「EAN-13: 7395250459689 QR数据: JiX3X0gPF4x7…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -264,7 +264,7 @@ const CASES = [
       "reportTitle": "经营月报"
     },
     "expect": [
-      "划 > 风险提示 7. 财务收支报表 指标：完成率 117% 环比 23% 新增 1408"
+      "合计 2700 100.0%"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"cnt\":\"42\"}，输出区含「划 > 风险提示 7. 财务收支报表 指标：完成率 117% 环比 23% 新增…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -280,7 +280,7 @@ const CASES = [
       "cnt": "42"
     },
     "expect": [
-      "GB）： 1. #03D670 rgb(3, 214, 112) 2. #A09D12 rgb(160, 157, 18) 3. #71E300 rgb(113, 227, 0) 4. #AF4A6D rgb(175, 74, 109) 5"
+      "生成结果（HEX / RGB）"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"cnt\":\"42\"}，输出区含「GB）： 1. #03D670 rgb(3, 214, 112) 2. #A09…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },

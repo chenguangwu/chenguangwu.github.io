@@ -114,7 +114,7 @@ const CASES = [
     "window.__dsResult={fwd:6,bwd:4,seq:4.5,total:4.8,trials:24,norms:{fwd:6.5,bwd:5.5,seq:5.0}}; __dsEmr();"
   ],
   "expect": [
-    "总广度 4.8（已完成 3 项均值）· 参考均值 5.7 → 低于参考均值 0.9 · 共 24 个试次"
+    "总广度 4.8（已完成 3 项均值）", "同已完成条件参考均值 5.7"
   ],
   "ref": "双态零交集：expect 依赖 clicks 注入的 __dsResult（fwd/bwd/seq/total/trials/norms）。判别器清空 clicks 后 __dsEmr 不执行、门诊记录不渲染，blob 无此串 ⇒ 非逃生项。已完成项数由 fwd/bwd/seq 三个非空值计得 3。"
 },
@@ -248,7 +248,7 @@ const CASES = [
 {
   "slug": "cognition/stroop-test",
   "clicks": ["var p=window.__stFinishProbe();document.getElementById('__tbProbe').textContent='ST '+p.before+'->'+p.after+' '+p.html;"],
-  "expect": ["ST 0->0 本次无有效试次，未保存记录"],
+  "expect": ["ST 0->0", "本次无有效试次，未保存记录"],
   "ref": "零试次提前结束：旧版 overallAcc=0 仍 push 一条 0 分历史，污染趋势。现无 scored 试次时提示并直接 return，断言历史条数 0->0 与提示文案；默认态无 ST 串。"
 },
 {

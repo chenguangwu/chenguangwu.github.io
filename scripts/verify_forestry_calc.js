@@ -49,6 +49,7 @@ const CASES = [
 },
 {
   "slug": "forestry/density-6",
+  "clicks": ["calc()"],
   "inputs": {
     "sp": "2",
     "rp": "3",
@@ -77,6 +78,7 @@ const CASES = [
 },
 {
   "slug": "forestry/estimate-33",
+  "clicks": ["calc()"],
   "inputs": {
     "len": "8",
     "w": "25",
@@ -130,6 +132,7 @@ const CASES = [
 },
 {
   "slug": "forestry/shengwuduoyangxingshannon",
+  "clicks": ["calc()"],
   "inputs": {
     "data": "30 10 5 3"
   },

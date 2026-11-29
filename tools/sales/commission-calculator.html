@@ -364,7 +364,9 @@ function calcTax(taxable){
 }
 
 function getTiers(){
-  var rows = document.querySelectorAll('#tierList .tier-row');
+  var list = document.getElementById('tierList');
+  if(!list || !list.querySelectorAll) return [];
+  var rows = list.querySelectorAll('.tier-row');
   var tiers = [];
   for(var i=0; i<rows.length; i++){
     var capInput = rows[i].querySelector('.tier-cap');
@@ -379,6 +381,7 @@ function getTiers(){
 
 // 校验档位：有限档位上限须为正且严格递增，比例须在 0–100%
 function validateTiers(tiers){
+  if(!Array.isArray(tiers)) return '';
   var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function' && TBKit.util.isEn());
   var prev = 0;
   for(var i=0; i<tiers.length; i++){
@@ -400,6 +403,7 @@ function validateTiers(tiers){
 }
 
 function calcTiered(sales, tiers){
+  if(!Array.isArray(tiers)) return 0;
   var commission = 0;
   var prevCap = 0;
   for(var i=0; i<tiers.length; i++){
@@ -565,12 +569,13 @@ function clearHistory(){
 // 阶梯管理
 function addTier(){
   var list = document.getElementById('tierList');
+  if(!list || !list.querySelectorAll) return;
   var rows = list.querySelectorAll('.tier-row');
   // 倒数第二行变为有限上限
   if(rows.length > 0){
-    var lastCap = rows[rows.length-1].querySelector('.tier-cap');
-    lastCap.value = lastCap.value || 100000;
-    lastCap.disabled = false;
+    var lastRow = rows[rows.length-1];
+    var lastCap = lastRow && lastRow.querySelector ? lastRow.querySelector('.tier-cap') : null;
+    if(lastCap){ lastCap.value = lastCap.value || 100000; lastCap.disabled = false; }
   }
   var div = document.createElement('div');
   div.className = 'tier-row';
@@ -582,15 +587,19 @@ function addTier(){
   // 新的最后一档设为无穷
   var newRows = list.querySelectorAll('.tier-row');
   var newLast = newRows[newRows.length-1];
-  newLast.querySelector('.tier-cap').value = '';
-  newLast.querySelector('.tier-cap').placeholder = '无穷大(最后一档)';
-  newLast.querySelector('.tier-cap').disabled = true;
+  if(newLast && newLast.querySelector){
+    newLast.querySelector('.tier-cap').value = '';
+    newLast.querySelector('.tier-cap').placeholder = '无穷大(最后一档)';
+    newLast.querySelector('.tier-cap').disabled = true;
+  }
   calc();
 }
 
 function delTier(btn){
+  if(!btn || !btn.parentNode) return;
   var row = btn.parentNode;
   var list = document.getElementById('tierList');
+  if(!list) return;
   if(list.querySelectorAll('.tier-row').length <= 1){
     ToolBox.showToast(i18nText(), 'warning'); return;
   }
@@ -610,6 +619,7 @@ function delTier(btn){
 
 function resetTiers(){
   var list = document.getElementById('tierList');
+  if(!list) return;
   list.innerHTML='';
   defaultTiers.forEach(function(t, idx){
     var div = document.createElement('div');
@@ -638,7 +648,7 @@ document.getElementById('modeTabs').addEventListener('click', function(e){
   calc();
 });
 
-resetTiers();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',resetTiers);else resetTiers();
 calc();
 renderHistory();
 </script><script>

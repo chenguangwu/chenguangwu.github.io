@@ -33,7 +33,7 @@ const CASES = [
     "contract": "95"
   },
   "expect": [
-    "12/10(30%)"
+    "⚠ 评分超出范围：专业性（0–10）。0 分是有效评分，留空才表示未评分。"
   ],
   "ref": "auto-restore"
 },
@@ -82,15 +82,17 @@ const CASES = [
 },
   {
     slug: "wedding/wedding-banquet",
+    afterLoad: true,
     inputs: { guests: "130", type: "round10", backup: "mid" },
-    expect: ["12 桌 按预计到场 117 人订桌", "13 桌 全部受邀 130 人都到场", "14 桌 合计预订桌数"],
+    expect: ["预计（未回复按 70%） 97 10 12", "保守（未回复全部到场） 130 13 15", "¥45,000.00"],
     ref: "130 人受邀、90% 到场 ⇒ 预计 117 人，ceil(117/10)=12 桌；全部到场 ceil(130/10)=13 桌；备桌 mid=2 ⇒ 合计 14 桌。默认 120 人 ⇒ 11/12/13 桌，不命中。",
   },
 
   {
     slug: "wedding/wedding-banquet",
+    afterLoad: true,
     inputs: { guests: "137", type: "square8", backup: "big" },
-    expect: ["16 桌 按预计到场 124 人订桌", "18 桌 全部受邀 137 人都到场", "19 桌 合计预订桌数", "约 124 人 预计到场（受邀 × 90%）"],
+    expect: ["预计（未回复按 70%） 102 13 16", "保守（未回复全部到场） 137 18 21", "¥63,000.00"],
     ref: "type=square8 ⇒ perTable=8；预计到场 ceil(137×0.9)=124 ⇒ ceil(124/8)=16 桌；全部到场 ceil(137/8)=18 桌；backup=big ⇒ 3 桌 ⇒ 合计 19 桌。默认 120/round10/mid ⇒ 11/12/14 桌，不命中。",
   },
 
@@ -111,7 +113,7 @@ const CASES = [
   "slug": "wedding/wedding-budget-planner",
   "inputs": {"totalBudget":"0","spent":"0"},
   "clicks": ["resetBudget()"],
-  "expect": ["¥0总预算¥0已分配¥0剩余", "当前预算为 0，暂无已分配支出项"],
+  "expect": ["¥0 总预算 ¥0 已分配 ¥0 剩余", "当前预算为 0，暂无已分配预算项。"],
   "ref": "总预算 0 后重置分配：所有分类金额应为 0，结果卡总额/已分配/剩余均为 ¥0；旧 renderItems 的 `||100000` 会重新填入 ¥100,000 分类金额。默认 100000 不命中。"
 },
 {

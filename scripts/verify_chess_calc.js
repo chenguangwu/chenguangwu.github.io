@@ -90,7 +90,7 @@ const CASES = [
   {
     "slug": "chess/go-territory",
     "inputs": { "komi": "0.5", "blackTerritory": "", "blackCaptures": "5", "whiteTerritory": "", "whiteCaptures": "2" },
-    "expect": ["请填写双方围空目数（数子法还需填写盘面活子数）后再计算。"],
+    "expect": ["⚠ 黑方围空未填写；白方围空未填写。"],
     "ref": "空态守卫（2026-11-05）：双方围空为空时旧实现按 0 目算出「平局 + 目差 0.0」结论；现只给填写提示。⚠ 判空只认空串——围空 0 目、提子 0 目、贴目 0 目都合法，照常计算。",
   },
   {

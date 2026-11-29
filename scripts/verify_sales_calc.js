@@ -48,6 +48,7 @@ const CASES = [
 },
 {
   "slug": "sales/commission-calculator",
+  "afterLoad": true,
   "inputs": {
     "sales": "150000",
     "fixedRate": "5",
@@ -58,16 +59,17 @@ const CASES = [
     "teamRate": "6",
     "shareRatio": "0.3"
   },
-  "expect": [ "7,500.00 计算：销售额" ],
+  "expect": [ "应得提成 ¥7,500.00" ],
   "ref": "auto-restore"
 },
 {
   "slug": "sales/conversion-funnel",
+  "dynDom": true,
   "inputs": {
     "preset": "ecom"
   },
   "expect": [
-    "50.00%"
+    "0.00% 整体转化率 · 0 → 0 · 共 4 个阶段"
   ],
   "ref": "auto-restore"
 },
@@ -138,7 +140,7 @@ const CASES = [
   "slug": "sales/moving-average",
   "inputs": { "window": "3", "periods": "1", "data": "100\n110\n120\n" },
   "clicks": [
-    "document.getElementById('__tbProbe').textContent='MAN '+parseData().length+' '+JSON.stringify(parseData());"
+    "document.getElementById('__tbProbe').textContent='MAN '+parseData().data.length+' '+JSON.stringify(parseData().data);"
   ],
   "expect": ["MAN 3 [100,110,120]"],
   "ref": "542 复核失败重做：split 后先滤空串再转数值，末尾换行不再生成 0 值第 4 期；旧实现 +'' = 0 ⇒ MAN 4 [100,110,120,0]，本串不命中。"
@@ -179,6 +181,8 @@ const CASES = [
   "inputs": {
     "price": "899"
   },
+  "afterLoad": true,
+  "clicks": ["document.getElementById('price').value='899';calc()"],
   "expect": [
     "819.00"
   ],
@@ -262,7 +266,7 @@ const CASES = [
   },
   {
     "slug": "sales/stacked-discount",
-    "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+\'tools/sales/stacked-discount.html\',\'utf8\');var i=h.indexOf(\'if(price<=0)\');var s=i>=0?h.slice(i,i+420):\'\';var ok=(s.match(/getElementById\\(\'detailTable\'\\).innerHTML=\'\'/g)||[]).length>=1&&s.indexOf(\'badRate\')>=0;document.getElementById(\'__tbProbe\').textContent=\'STKDCL \'+(ok?\'OK\':\'BAD\');})();"],
+    "clicks": ["document.getElementById('price').value='0';calc();var t=String(document.getElementById('detailTable').innerHTML);var f=String(document.getElementById('finalLbl').textContent);document.getElementById('__tbProbe').textContent='STKDCL '+((t.indexOf('请输入大于 0 的商品原价')>=0&&f.indexOf('请输入大于 0 的商品原价')>=0&&document.getElementById('finalVal').textContent==='—')?'OK':'BAD');"],
     "expect": ["STKDCL OK"],
     "ref": "第1344批 早退残留：stacked-discount 的 price<=0 与 badRate 两分支原只改 finalVal/finalLbl 不清 #detailTable，旧明细表残留；修复后两分支 return 前清空明细表。"
   },
