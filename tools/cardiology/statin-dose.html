@@ -270,7 +270,7 @@ function calc(){
   if(requiredReduction>=50){intensity='高强度';intensityColor='#B91C1C';intensityAdvice='需LDL-C降幅≥50%，推荐高强度他汀方案。';}
   else if(requiredReduction>=30){intensity='中强度';intensityColor='#92400E';intensityAdvice='需LDL-C降幅30–50%，推荐中强度他汀方案。';}
   else if(requiredReduction>0){intensity='低强度';intensityColor='#1D4ED8';intensityAdvice='需LDL-C降幅<30%，低强度他汀即可达标。';}
-  else{intensity='无需他汀';intensityColor='#065F46';intensityAdvice='LDL-C已达目标，无需他汀治疗(但ASCVD患者二级预防仍推荐他汀)。';}
+  else{intensity='已达所选目标';intensityColor='#065F46';intensityAdvice='当前 LDL-C 已达到所选目标；是否启动或继续他汀需结合 ASCVD 风险、治疗史与适应证由专业人员评估。';}
 
   // 推荐方案：找到降幅≥requiredReduction的药物剂量
   var recommendations=[];
@@ -285,6 +285,7 @@ function calc(){
     }
   }
   recommendations.sort(function(a,b){return b.reduction-a.reduction;});
+  if(requiredReduction<=0)recommendations=[];
 
   // 03-81：单药最大降幅由 statinData 动态求得（当前瑞舒伐他汀40mg=63%），
   // 仅当所需降幅超过单药上限才提示联合，不再用写死的 55% 误报 56–62% 区间。
@@ -292,6 +293,7 @@ function calc(){
   for(var d in statinData){for(var k in statinData[d]){if(statinData[d][k]>maxStatinReduction)maxStatinReduction=statinData[d][k];}}
   // 预计达标后LDL
   var predictedLDL=ldl*(1-requiredReduction/100);
+  var shownReduction=Math.max(0,requiredReduction);
   var needEzetimibe=false;
   if(requiredReduction>maxStatinReduction){
     needEzetimibe=true;
@@ -300,19 +302,21 @@ function calc(){
   var html='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+ldl+'</div><div class="lbl">当前 LDL-C</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+target+'</div><div class="lbl">目标 LDL-C</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+intensityColor+';">'+requiredReduction+'%</div><div class="lbl">所需降幅</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+intensityColor+';">'+shownReduction+'%</div><div class="lbl">所需降幅</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:'+intensityColor+';font-size:16px;">'+intensity+'</div><div class="lbl">他汀强度</div></div>';
   html+='</div>';
 
   html+='<div class="ref-card"><h4>计算过程</h4><ul>';
   html+='<li>当前LDL-C = '+ldl+' mmol/L</li>';
   html+='<li>目标LDL-C = '+target+' mmol/L</li>';
-  html+='<li>所需降幅 = ('+ldl+'−'+target+')/'+ldl+'×100% = <strong>'+requiredReduction+'%</strong></li>';
-  html+='<li>预计达标后LDL-C = '+predictedLDL.toFixed(2)+' mmol/L</li>';
+  html+='<li>所需降幅 = max(0, ('+ldl+'−'+target+')/'+ldl+'×100%) = <strong>'+shownReduction+'%</strong></li>';
+  html+='<li>'+(requiredReduction>0?'预计达标后LDL-C = '+predictedLDL.toFixed(2)+' mmol/L':'当前 LDL-C 已低于或等于目标，无需按降幅筛选剂量')+'</li>';
   html+='<li>他汀强度等级：<strong style="color:'+intensityColor+';">'+intensity+'</strong></li>';
   html+='</ul></div>';
 
-  if(recommendations.length>0){
+  if(requiredReduction<=0){
+    html+='<div class="tip-box tip-info"><strong>已达所选目标</strong><br>本工具不再输出按降幅筛选的剂量推荐。是否启动或继续他汀治疗、是否调整现有方案，应由专业人员结合 ASCVD 总体风险、治疗史、适应证与不良反应评估。</div>';
+  } else if(recommendations.length>0){
     html+='<div class="ref-card"><h4>推荐他汀方案(单药最小达标剂量)</h4><ul>';
     recommendations.forEach(function(r,i){
       if(i<5){
