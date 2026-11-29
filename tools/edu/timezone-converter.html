@@ -849,24 +849,41 @@
     var srcTz = TIMEZONES[srcIdx];
     var dstTz = TIMEZONES[dstIdx];
 
-    var h = parseInt(document.getElementById('inpHour').value) || 0;
-    var m = parseInt(document.getElementById('inpMin').value) || 0;
-    var s = parseInt(document.getElementById('inpSec').value) || 0;
+    var english = String(document.documentElement.lang||'').toLowerCase().indexOf('en') === 0;
+    function fieldError(id, label, min, max) {
+      var raw = String(document.getElementById(id).value == null ? '' : document.getElementById(id).value).trim();
+      if (raw === '') return (english ? label + ' is required' : label + '不能为空');
+      if (!/^\d+$/.test(raw)) return (english ? label + ' must be a whole number' : label + '须为整数');
+      var n = Number(raw);
+      if (n < min || n > max) return (english ? label + ' must be ' + min + '-' + max : label + '须在 ' + min + '–' + max + ' 之间');
+      return null;
+    }
+    var err = fieldError('inpHour','小时',0,23) || fieldError('inpMin','分钟',0,59) || fieldError('inpSec','秒',0,59);
     var dateVal = document.getElementById('inpDate').value;
-
     var now = new Date();
     var year = now.getFullYear(), month = now.getMonth() + 1, day = now.getDate();
     if (dateVal) {
       var parts = dateVal.split('-');
-      year = parseInt(parts[0]);
-      month = parseInt(parts[1]);
-      day = parseInt(parts[2]);
+      year = parseInt(parts[0]); month = parseInt(parts[1]); day = parseInt(parts[2]);
+      var maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+      if (!(year >= 1900 && year <= 2200 && month >= 1 && month <= 12 && day >= 1 && day <= maxDay)) {
+        err = err || (english ? 'Date is invalid' : '日期无效');
+      }
     }
+    if (err) {
+      var errorEl = document.getElementById('convertResult');
+      errorEl.style.display = 'block';
+      errorEl.innerHTML = '<p style="color:var(--danger,#c62828);margin:0;">⚠ ' + err + (english ? '' : '，请修正后再换算。') + '</p>';
+      return;
+    }
+    var h = parseInt(document.getElementById('inpHour').value, 10);
+    var m = parseInt(document.getElementById('inpMin').value, 10);
+    var s = parseInt(document.getElementById('inpSec').value, 10);
 
     var result = convertWallTime(srcTz.tz, dstTz.tz, year, month, day, h, m, s);
     if (result.error) {
       var errorEl = document.getElementById('convertResult');
-      var english = document.documentElement.lang.toLowerCase().indexOf('en') === 0;
+      var english = String(document.documentElement.lang||'').toLowerCase().indexOf('en') === 0;
       errorEl.style.display = 'block';
       errorEl.textContent = result.error === 'ambiguous'
         ? (english ? 'This local time occurs twice due to a clock change; choose another time.' : '该本地时间因时钟回拨出现两次，请选择其他时间。')

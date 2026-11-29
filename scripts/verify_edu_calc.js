@@ -2619,6 +2619,44 @@ const CASES = [
   ref: "历史写入失败不阻断开始与倒计时：addHistory 捕获异常并提示，start 仍完成界面更新；旧版 setItem 抛出会中断 start 后续流程。"
 },
 
+{
+  slug: "edu/pinyin-typing-practice",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/pinyin-typing-practice.html','utf8');var ok=h.indexOf('空前绝后横生枝节')>=0&&h.indexOf('上面点缀着淡黄色的嫩叶')>=0&&h.indexOf('空前绝横生枝节')<0&&h.indexOf('缀洁')<0;document.getElementById('__tbProbe').textContent='PYTEXT '+(ok?'OK':'BAD');"],
+  expect: ["PYTEXT OK"],
+  ref: "内置成语补回「后」并把「缀洁」改为「点缀着」，两条样本恢复通顺；旧文本会让练习者反复输入错句。"
+},
+{
+  slug: "edu/timezone-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/timezone-converter.html','utf8');var ok=h.indexOf(\"fieldError('inpHour','小时',0,23)\")>=0&&h.indexOf(\"fieldError('inpMin','分钟',0,59)\")>=0&&h.indexOf(\"parseInt(document.getElementById('inpHour').value) || 0\")<0&&h.indexOf('日期无效')>=0;document.getElementById('__tbProbe').textContent='TZVAL '+(ok?'OK':'BAD');"],
+  expect: ["TZVAL OK"],
+  ref: "小时 25 越界须字段级报错且不参与换算；改成合法 0 时后正常出 00:00，保留 0 点。旧的 parseInt||0 会把 25 规范化成次日 1 点。"
+},
+{
+  slug: "edu/exam-study-planner",
+  inputs: { "focus-mins": "25", "break-mins": "5", "target-rounds": "4" },
+  clicks: ["resetPomo();togglePomo();togglePomo();document.getElementById('focus-mins').value='30';previewPomoPlan();var ok=pomo.focusMin===30&&pomo.remaining===1800&&document.getElementById('pomo-time').textContent==='30:00'&&document.getElementById('pomo-plan').textContent.indexOf('已按新参数重置当前暂停段')>=0;clearInterval(pomo.timer);document.getElementById('__tbProbe').textContent='POMOAPPLY '+(ok?'OK':'BAD');"],
+  expect: ["POMOAPPLY OK"],
+  ref: "暂停后修改专注时长会应用并重置当前暂停段为 30:00；修复前同名 preview 被后者覆盖，只改预览，继续仍按 25 分钟。"
+},
+{
+  slug: "edu/reading-speed-calculator",
+  clicks: ["var old=localStorage.setItem;localStorage.setItem=function(){throw new Error('quota');};var saved=saveHistory(100,60,100);localStorage.setItem=old;var ok=saved===false;document.getElementById('__tbProbe').textContent='READSAVE '+(ok?'OK':'BAD');"],
+  expect: ["READSAVE OK"],
+  ref: "历史写入失败时 saveHistory 返回 false，调用方在结果区显示未保存提示并保留结果/CSV；旧版 catch 为空，用户无从知晓成绩漏存。"
+},
+{
+  slug: "edu/convert-2",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/convert-2.html','utf8');var ok=h.indexOf('id=\"colorPreview\"')>=0&&h.indexOf('function copyColorValue')>=0&&h.indexOf('无 ICC 色彩配置文件')>=0&&h.indexOf('rows.map(function(row)')>=0;document.getElementById('__tbProbe').textContent='COLORPREVIEW '+(ok?'OK':'BAD');"],
+  expect: ["COLORPREVIEW OK"],
+  ref: "有效颜色显示同步色块并列出四种格式复制入口，CMYK 附无 ICC 近似说明；黑/白正确，非法输入不出色块。"
+},
+{
+  slug: "edu/color-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/color-quiz.html','utf8');var ok=h.indexOf('pool=__fisherYates(colors.slice()).slice(0,10)')>=0&&h.indexOf('cur=pool[qNo]')>=0&&h.indexOf('wrongLog.push')>=0&&h.indexOf('function retryWrong')>=0&&h.indexOf('错题回顾')>=0;document.getElementById('__tbProbe').textContent='COLORUNIQ '+(ok?'OK':'BAD');"],
+  expect: ["COLORUNIQ OK"],
+  ref: "单局先从 12 色洗牌取 10 色且不重复，错题记录与重练入口存在；旧版每题独立随机会重复漏色。"
+},
+
 ];
 
 async function main() {

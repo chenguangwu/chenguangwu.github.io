@@ -657,22 +657,6 @@ function playBeep() {
   } catch(e) {}
 }
 
-function previewPomoPlan(which) {
-  const f = parseInt(document.getElementById('focus-mins').value, 10) || 25;
-  const b = parseInt(document.getElementById('break-mins').value, 10) || 5;
-  const t = parseInt(document.getElementById('target-rounds').value, 10) || 4;
-  const el = document.getElementById('pomo-plan');
-  if (el) el.textContent = `计划：${t} 轮 ×（专注 ${f} 分钟 + 休息 ${b} 分钟）`;
-  if (pomo.running) return;
-  if (which === 'target-rounds') {
-    pomo.target = t;
-    document.getElementById('pomo-target').textContent = t;
-    updatePomoDisplay();
-  } else {
-    resetPomo();
-  }
-}
-
 function resetPomo() {
   clearInterval(pomo.timer);
   pomoStarted = false;
@@ -774,11 +758,35 @@ function previewPomoPlan() {
   const b = document.getElementById('break-mins');
   const t = document.getElementById('target-rounds');
   const valid = [f, b, t].every(el => el.value !== '' && el.checkValidity());
-  const en = /lang=en-US/i.test(location.search);
-  document.getElementById('pomo-plan').textContent = valid
-    ? (en ? `Input plan: ${t.value} rounds × (${f.value} min focus + ${b.value} min break)` : `输入计划：${t.value} 轮 ×（专注 ${f.value} 分钟 + 休息 ${b.value} 分钟）`)
-    : (en ? 'Enter valid durations and rounds.' : '请输入有效的时长和轮数。');
-  if (valid && !pomoStarted && pomo.mode === 'focus' && pomo.round === 1) resetPomo();
+  const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  const el = document.getElementById('pomo-plan');
+  if (!valid) {
+    el.textContent = en ? 'Enter valid durations and rounds.' : '请输入有效的时长和轮数。';
+    return;
+  }
+  const base = en
+    ? `Input plan: ${t.value} rounds × (${f.value} min focus + ${b.value} min break)`
+    : `输入计划：${t.value} 轮 ×（专注 ${f.value} 分钟 + 休息 ${b.value} 分钟）`;
+  if (pomo.running) {
+    el.textContent = base + (en ? ' — running; pause and apply to change this session.' : '；正在运行，修改需先暂停并应用后才会改变本次计时。');
+    return;
+  }
+  if (pomoStarted || pomo.mode === 'done') {
+    pomo.focusMin = +f.value;
+    pomo.breakMin = +b.value;
+    pomo.target = +t.value;
+    pomo.round = Math.min(pomo.round, pomo.target);
+    const mins = pomo.mode === 'break' ? pomo.breakMin : pomo.focusMin;
+    pomo.remaining = mins * 60;
+    pomo.total = pomo.remaining;
+    pomo.deadline = null;
+    document.getElementById('pomo-target').textContent = pomo.target;
+    updatePomoDisplay();
+    el.textContent = base + (en ? ' — paused plan reset to the new values.' : '；已按新参数重置当前暂停段。');
+    return;
+  }
+  el.textContent = base;
+  if (pomo.mode === 'focus' && pomo.round === 1) resetPomo();
 }
 ['focus-mins', 'break-mins', 'target-rounds'].forEach(id => {
   document.getElementById(id).addEventListener('input', previewPomoPlan);

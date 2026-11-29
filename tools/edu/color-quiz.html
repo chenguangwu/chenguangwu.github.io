@@ -258,11 +258,15 @@ const colors=[
   {n:'白',c:'#ffffff'},{n:'灰',c:'#9e9e9e'},{n:'棕',c:'#795548'}
 ];
 let qNo,score,cur,advanceTimer=null,gameToken=0;
+let pool=[], questionTotal=10, wrongLog=[];
 
 function start(){
   reset();
   gameToken++;
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
+  pool=__fisherYates(colors.slice()).slice(0,10);
+  questionTotal=pool.length;
+  wrongLog=[];
   qNo=0;score=0;
   next();
 }
@@ -278,13 +282,13 @@ function reset(){
 }
 function next(){
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
-  if(qNo>=10){
+  if(qNo>=questionTotal){
     finish();
     return;
   }
+  cur=pool[qNo];
   qNo++;
   document.getElementById('qNo').textContent=qNo;
-  cur=colors[Math.floor(Math.random()*colors.length)];
   // 题面只显示纯色块，不暴露色名，答案无法靠读字获得
   const nameEl=document.getElementById('colorName');
   nameEl.textContent='●';
@@ -326,6 +330,7 @@ function choose(o,el){
     score++;
   }else{
     el.classList.add('wrong');
+    wrongLog.push({correct:cur.n, picked:o.n, color:cur.c});
     opts.forEach(b=>{if(b.dataset.key===cur.n)b.classList.add('correct');});
   }
   document.getElementById('score').textContent=score;
@@ -335,8 +340,30 @@ function finish(){
   document.getElementById('colorName').textContent='🏁 完成！';
   document.getElementById('colorName').style.color='';
   document.getElementById('colorName').style.textShadow='';
-  const __h3='';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('options').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('options').innerHTML=__h3;
-  const __h4=`<p>得分：${score}/10（${score*10}%）</p>`;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h4;
+  document.getElementById('options').innerHTML='';
+  const pct=Math.round(score/questionTotal*100);
+  let review='';
+  if(wrongLog.length){
+    review='<div style="margin-top:10px;text-align:left;"><strong>错题回顾：</strong><ul style="margin:6px 0 10px;padding-left:20px;line-height:1.9;">'
+      + wrongLog.map(function(w,i){return '<li>第 '+(i+1)+' 题：正确答案 <b>'+w.correct+'</b>，你选择 <b>'+w.picked+'</b></li>';}).join('')
+      +'</ul><button type="button" class="btn" onclick="retryWrong()">重练这 '+wrongLog.length+' 道错题</button></div>';
+  }else{
+    review='<p style="margin-top:8px;color:var(--text-muted);font-size:13px;">本局没有错题。</p>';
+  }
+  document.getElementById('output').innerHTML='<p>得分：'+score+'/'+questionTotal+'（'+pct+'%）</p>'+review;
+}
+function retryWrong(){
+  if(!wrongLog.length) return;
+  const wrongs=wrongLog.map(function(w){return {n:w.correct,c:w.color};});
+  gameToken++;
+  if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
+  pool=wrongs.slice();
+  questionTotal=pool.length;
+  wrongLog=[];
+  qNo=0;score=0;
+  document.getElementById('score').textContent='0';
+  document.getElementById('qNo').textContent='0';
+  next();
 }
 function toggleToolTheme(){
   const cur=document.documentElement.getAttribute('data-theme');
