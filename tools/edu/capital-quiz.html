@@ -323,7 +323,7 @@ function start(){
   next();
 }
 function reset(){
-  clearInterval(timerId);
+  clearInterval(timerId); timerDeadline=0;
   gameToken++;
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
   locked=false;
@@ -339,7 +339,7 @@ function showStatus(remain){
   document.getElementById('output').textContent=L('选择一个答案','Choose an answer')+(remain!==undefined?(L('（⏱ 剩余 '+remain+' 秒）',' (⏱ '+remain+'s left)')):'');
 }
 function next(){
-  clearInterval(timerId);
+  clearInterval(timerId); timerDeadline=0;
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
   locked=false;
   if(qNo>=queue.length){
@@ -368,17 +368,25 @@ function next(){
   });
   const sec=getSeconds();
   if(sec>0){
-    let remain=sec;
-    showStatus(remain);
+    timerDeadline=Date.now()+sec*1000;
+    showStatus(sec);
     timerId=setInterval(function(){
-      remain--;
-      if(remain<=0){clearInterval(timerId);timeout();}
-      else showStatus(remain);
+      var remain=Math.max(0,Math.ceil((timerDeadline-Date.now())/1000));
+      showStatus(remain);
+      if(remain<=0){clearInterval(timerId);timerDeadline=0;timeout();}
     },1000);
   }else{
+    timerDeadline=0;
     showStatus();
   }
 }
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden && timerDeadline && !locked){
+    var remain=Math.max(0,Math.ceil((timerDeadline-Date.now())/1000));
+    showStatus(remain);
+    if(remain<=0){clearInterval(timerId);timerDeadline=0;timeout();}
+  }
+});
 // 延迟推进加局次令牌：start()/reset() 递增 gameToken 并清 advanceTimer，
 // 计时超时/作答后 0.9 秒内若已重置或重开，过期回调因令牌不匹配被丢弃。
 function scheduleNext(){
@@ -402,7 +410,7 @@ function timeout(){
 function choose(o,el){
   if(locked) return;
   locked=true;
-  clearInterval(timerId);
+  clearInterval(timerId); timerDeadline=0;
   const opts=document.querySelectorAll('.opt');
   opts.forEach(b=>b.onclick=null);
   if(o.cap===cur.cap){

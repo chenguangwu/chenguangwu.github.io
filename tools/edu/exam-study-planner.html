@@ -302,7 +302,10 @@
         <button type="button" class="btn primary" onclick="addTask()">➕ 添加任务</button>
         <button type="button" class="btn" onclick="loadSampleTasks()">📋 示例任务</button>
         <button type="button" class="btn" onclick="clearCompleted()">🗑 清除已完成</button>
-        <button type="button" class="btn" onclick="exportTasks()">📤 导出</button>
+        <button type="button" class="btn" onclick="exportTasks()">📤 导出文本</button>
+        <button type="button" class="btn" onclick="exportPlanJSON()">🗄 完整备份</button>
+        <button type="button" class="btn" onclick="document.getElementById('importPlanFile').click()">📥 恢复备份</button>
+        <input type="file" id="importPlanFile" accept="application/json,.json" style="display:none" onchange="importPlanJSON(this)" aria-label="选择文件">
       </div>
 
       <div id="task-list"></div>
@@ -540,6 +543,54 @@ function exportTasks() {
   }).join('\n');
   const blob = `学习计划导出 - ${new Date().toLocaleString('zh-CN')}\n${'='.repeat(40)}\n${text}\n`;
   ToolBox.downloadText(`study-plan-${Date.now()}.txt`, blob);
+}
+
+function exportPlanJSON() {
+  const tasks = getTasks();
+  const stats = getStats();
+  const payload = { version: 1, exportedAt: new Date().toISOString(), tasks: tasks, stats: stats };
+  try {
+    ToolBox.downloadText(`study-plan-backup-${Date.now()}.json`, JSON.stringify(payload, null, 2));
+  } catch(e) {
+    ToolBox.showToast('备份导出失败，请重试','error');
+  }
+}
+
+function importPlanJSON(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  if (file.size > 1024 * 1024) {
+    ToolBox.showToast('备份文件超过 1 MB，已拒绝导入','error');
+    input.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function() {
+    try {
+      const data = JSON.parse(String(reader.result || ''));
+      if (!data || data.version !== 1 || !Array.isArray(data.tasks) || typeof data.stats !== 'object' || data.stats === null) {
+        throw new Error('invalid backup');
+      }
+      const tasks = data.tasks.filter(t => t && typeof t.content === 'string' && Number.isFinite(Number(t.minutes)));
+      const stats = { pomoCount: Math.max(0, Number(data.stats.pomoCount) || 0), focusMinutes: Math.max(0, Number(data.stats.focusMinutes) || 0) };
+      const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+      if (!confirm(en ? `Replace current plan with ${tasks.length} tasks and pomodoro stats from the backup?` : `将用备份覆盖当前计划：${tasks.length} 个任务及番茄钟统计，是否继续？`)) {
+        input.value = '';
+        return;
+      }
+      saveTasks(tasks);
+      saveStats(stats);
+      renderTasks();
+      renderStats();
+      ToolBox.showToast(en ? 'Backup restored' : '备份已恢复','success');
+    } catch(e) {
+      ToolBox.showToast('备份文件无效或已损坏，未导入任何数据','error');
+    } finally {
+      input.value = '';
+    }
+  };
+  reader.onerror = function() { ToolBox.showToast('读取备份文件失败','error'); input.value = ''; };
+  reader.readAsText(file);
 }
 
 function renderTasks() {

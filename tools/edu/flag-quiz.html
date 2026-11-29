@@ -159,6 +159,12 @@
       <div>错题本：<strong id="wrongCount">0</strong></div>
     </div>
     <div class="flag-display" id="flag">—</div>
+    <img id="flagImg" src="" alt="待识别的国旗" style="display:none;max-height:140px;max-width:80%;margin:12px auto;object-fit:contain;">
+    <div id="flagFallback" hidden style="text-align:center;font-size:13px;color:var(--text-muted);margin:8px 0;">
+      <p style="margin:0 0 8px;">旗帜图像加载失败。可重试，或跳过本题（不计分）。</p>
+      <button type="button" class="btn" onclick="retryFlagImage()">重试加载</button>
+      <button type="button" class="btn" onclick="skipFlagQuestion()">跳过本题</button>
+    </div>
     <div class="options" id="options"></div>
     <div class="result-box" id="output">从国旗 emoji 猜出对应国家</div>
 <div id="__tbqExtras" style="margin-top:12px"></div>
@@ -333,7 +339,7 @@ function start(m){
   stopTimer();
   document.getElementById('qNo').textContent='0';
   document.getElementById('score').textContent='0';
-  document.getElementById('flag').textContent='—';
+  showFlagText('—');
   document.getElementById('options').innerHTML='';
   say('从国旗 emoji 猜出对应国家','Guess the country from its flag emoji.');
   if(mode==='wrong'){
@@ -357,7 +363,7 @@ function reset(){
   var rb=document.getElementById('removeWrongBtn');if(rb)rb.style.display='none';
   document.getElementById('qNo').textContent='0';
   document.getElementById('score').textContent='0';
-  document.getElementById('flag').textContent='—';
+  showFlagText('—');
   document.getElementById('options').innerHTML='';
   say('从国旗 emoji 猜出对应国家','Guess the country from its flag emoji.');
   refreshWrongCount();
@@ -371,7 +377,7 @@ function next(){
   cur=queue[qNo];
   qNo++;
   document.getElementById('qNo').textContent=qNo;
-  document.getElementById('flag').textContent=cur.flag;
+  showFlagImage(cur.flag);
   let opts=[cur];
   while(opts.length<4){
     const r=data[Math.floor(Math.random()*data.length)];
@@ -389,6 +395,32 @@ function next(){
   });
   say('选择一个答案','Choose one answer.');
   startTimer();
+}
+function flagEmojiToAsset(flag){
+  try{ return '../../assets/country-flags/'+Array.from(String(flag||'')).map(function(ch){return ch.codePointAt(0).toString(16);}).join('-')+'.svg'; }catch(e){ return ''; }
+}
+function showFlagImage(flag){
+  var img=document.getElementById('flagImg'), fb=document.getElementById('flagFallback'), box=document.getElementById('flag');
+  if(box){box.textContent='';box.style.display='none';}
+  if(!img) return;
+  img.style.display='block';
+  img.alt='待识别的国旗';
+  img.onerror=function(){ img.style.display='none'; if(fb) fb.hidden=false; };
+  img.onload=function(){ if(fb) fb.hidden=true; };
+  img.src=flagEmojiToAsset(flag);
+  if(fb) fb.hidden=true;
+}
+function showFlagText(text){
+  var img=document.getElementById('flagImg'), fb=document.getElementById('flagFallback'), box=document.getElementById('flag');
+  if(img) img.style.display='none';
+  if(fb) fb.hidden=true;
+  if(box){box.style.display='';box.textContent=text;}
+}
+function retryFlagImage(){ if(typeof cur!=='undefined'&&cur) showFlagImage(cur.flag); }
+function skipFlagQuestion(){
+  stopTimer();
+  say('已跳过本题，不计分。','Question skipped; no score change.');
+  scheduleNext();
 }
 function startTimer(){
   stopTimer();
@@ -464,7 +496,7 @@ function choose(o,el){
 }
 function finish(){
   stopTimer();
-  document.getElementById('flag').textContent=L('🏁 完成！','🏁 Finished!');
+  showFlagText(L('🏁 完成！','🏁 Finished!'));
   document.getElementById('options').innerHTML='';
   const __h3=`<p>得分：${score}/${queue.length}（${Math.round(score/queue.length*100)}%）</p>`;
   sayHtml('<p>'+L('得分','Score')+'：'+score+'/'+queue.length+'（'+Math.round(score/queue.length*100)+'%）</p>','<p>Score: '+score+'/'+queue.length+' ('+Math.round(score/queue.length*100)+'%)</p>');
@@ -497,13 +529,13 @@ var __tbqExtrasInit=function(record){
   else if(typeof acc!=='number'||!isFinite(acc)) acc=0;
   if(acc<0)acc=0;if(acc>100)acc=100;acc=Math.round(acc);
   var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
-  var T=EN?{hist:'Score History',acc:'Accuracy',no:'#',time:'Time',exp:'Export CSV',file:'quiz-history.csv'}
-          :{hist:'历史成绩',acc:'正确率',no:'序号',time:'时间',exp:'导出 CSV',file:'quiz-history.csv'};
+  var T=EN?{hist:'Score History',acc:'Accuracy',no:'#',time:'Time',mode:'Mode',total:'Questions',correct:'Correct',exp:'Export CSV',file:'quiz-history.csv'}
+          :{hist:'历史成绩',acc:'正确率',no:'序号',time:'时间',mode:'模式',total:'题数',correct:'答对',exp:'导出 CSV',file:'quiz-history.csv'};
   var KEY='__tbq_flag_quiz';
   var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
   if(!Array.isArray(hist))hist=[];
   if(record!==false){
-    hist.push({t:Date.now(),a:acc});
+    hist.push({t:Date.now(),a:acc,m:mode,n:queue.length,c:score});
     if(hist.length>20)hist=hist.slice(-20);
     try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
   }else{
@@ -512,10 +544,10 @@ var __tbqExtrasInit=function(record){
   var host=document.getElementById('__tbqExtras');
   if(!host)return;
   host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'</h3><div id="__tbqChart"></div><div id="__tbqTable"></div>';
-  var labels=hist.map(function(h,i){return '#'+(i+1);});
+  var labels=hist.map(function(h,i){return ((h.m==='wrong')?(EN?'Review':'错题'):(EN?'Quiz':'普通'))+' #'+(i+1);});
   if(TBKit.chart&&TBKit.chart.line){try{TBKit.chart.line('#__tbqChart',{labels:labels,series:[{name:T.acc,data:hist.map(function(h){return h.a;})}]});}catch(e){}}
-  var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.a+'%'];});
-  if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbqTable',{head:[T.no,T.time,T.acc],rows:rows,search:false});}catch(e){}}
+  var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.m?(h.m==='wrong'?(EN?'Review':'错题'):(EN?'Quiz':'普通')):(EN?'Unknown':'未知'),(typeof h.n==='number'?h.n:'-'),(typeof h.c==='number'?h.c:'-'),h.a+'%'];});
+  if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbqTable',{head:[T.no,T.time,T.mode,T.total,T.correct,T.acc],rows:rows,search:false});}catch(e){}}
   var btn=document.createElement('button');
   btn.type='button';btn.className='btn';btn.textContent=T.exp;
   btn.onclick=function(){if(TBKit.util&&TBKit.util.exportTable)TBKit.util.exportTable('#__tbqTable',T.file);};

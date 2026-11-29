@@ -2696,6 +2696,43 @@ const CASES = [
   ref: "输入换算仍实时显示，但历史延迟 800ms 合并键入中间值；单位切换/历史恢复走 silent 不新增记录。旧版每次 input 立即写 1、12、123 占满 20 条。"
 },
 
+{
+  slug: "edu/word-count-pages",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/word-count-pages.html','utf8');var ok=h.indexOf('已恢复这次换算记录')>=0&&h.indexOf('恢复失败，历史数据可能已损坏')>=0&&h.indexOf('已清空历史记录')>=0;document.getElementById('__tbProbe').textContent='WCFB '+(ok?'OK':'BAD');"],
+  expect: ["WCFB OK"],
+  ref: "保存成功/失败、恢复成功/历史损坏、清空均有明确中英反馈；旧版成功和恢复都调用空参数 i18nText 被跳过，失败静默。"
+},
+{
+  slug: "edu/exam-study-planner",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-study-planner.html','utf8');var ok=h.indexOf('function exportPlanJSON')>=0&&h.indexOf('version: 1')>=0&&h.indexOf('function importPlanJSON')>=0&&h.indexOf('1024 * 1024')>=0&&h.indexOf('saveStats(stats)')>=0&&h.indexOf('file.size')>=0;document.getElementById('__tbProbe').textContent='PLANJSON '+(ok?'OK':'BAD');"],
+  expect: ["PLANJSON OK"],
+  ref: "保留文本导出，新增 version=1 的完整 JSON（任务+番茄统计）与导入；导入限制 1MB、校验结构、确认后覆盖并重渲染。"
+},
+{
+  slug: "edu/flag-quiz",
+  clicks: ["var src=flagEmojiToAsset('🇨🇳');var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flag-quiz.html','utf8');var ok=src.indexOf('country-flags/1f1e8-1f1f3.svg')>=0&&h.indexOf('img.onerror')>=0&&h.indexOf('retryFlagImage')>=0&&h.indexOf('跳过本题')>=0;document.getElementById('__tbProbe').textContent='FLAGIMG '+(ok?'OK':'BAD');"],
+  expect: ["FLAGIMG OK"],
+  ref: "题目优先加载站点内 SVG（按区域指示符码点映射），alt 只写「待识别的国旗」不泄露国名；加载失败显示重试/跳过且跳过不计分。"
+},
+{
+  slug: "edu/capital-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/capital-quiz.html','utf8');var ok=h.indexOf('timerDeadline=Date.now()+sec*1000')>=0&&h.indexOf('Math.ceil((timerDeadline-Date.now())/1000)')>=0&&h.indexOf('visibilitychange')>=0&&h.indexOf('remain--')<0;document.getElementById('__tbProbe').textContent='CAPDEADLINE '+(ok?'OK':'BAD');"],
+  expect: ["CAPDEADLINE OK"],
+  ref: "剩余秒数按真实截止时间计算，并在页面恢复可见时立即同步、超时结算；旧版 setInterval remain-- 在后台被节流，回到页面时间偏多。"
+},
+{
+  slug: "edu/flag-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flag-quiz.html','utf8');var ok=h.indexOf('m:mode,n:queue.length,c:score')>=0&&h.indexOf('T.mode')>=0&&h.indexOf('T.total,T.correct,T.acc')>=0&&h.indexOf('Unknown')>=0&&h.indexOf('未知')>=0;document.getElementById('__tbProbe').textContent='FLAGHIST '+(ok?'OK':'BAD');"],
+  expect: ["FLAGHIST OK"],
+  ref: "成绩记录保存模式、实际题数与答对数，历史表和趋势标签区分普通/错题；旧记录缺字段显示未知，不猜测来源。"
+},
+{
+  slug: "edu/edu-unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/edu-unit-converter.html','utf8');var a=h.indexOf('function loadHistory');var b=h.indexOf('function clearHistory',a);var body=h.slice(a,b);var ok=body.indexOf('setCat(item.cat, true)')>=0&&body.indexOf('convert(true)')>=0&&body.indexOf('已恢复历史记录')>=0;document.getElementById('__tbProbe').textContent='UNITRESTORE '+(ok?'OK':'BAD');"],
+  expect: ["UNITRESTORE OK"],
+  ref: "恢复历史时先静默切分类/单位/数值再静默刷新，不新增记录；恢复提示有实际文案。旧版两次非静默换算插入额外组合并打乱顺序。"
+},
+
 ];
 
 async function main() {
