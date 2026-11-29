@@ -154,7 +154,7 @@
 </div>
 
     <div class="stats">
-      <div>题号：<strong id="qNo">0</strong>/10</div>
+      <div>题号：<strong id="qNo">0</strong>/<strong id="qTotal">10</strong></div>
       <div>得分：<strong id="score">0</strong></div>
     </div>
     <div class="q-text" id="question">点击"开始"开始</div>
@@ -164,7 +164,15 @@
     <div class="result-box" id="output">根据国旗选择对应的国家</div>
 <div id="__tbqExtras" style="margin-top:12px"></div>
 
-    <div class="toolbar">
+    <div class="toolbar" style="flex-wrap:wrap;gap:8px;">
+      <select id="cqRegion" aria-label="地区范围" style="padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--result-bg);color:var(--text);">
+        <option value="all">全部地区（56 国）</option>
+        <option value="亚洲">亚洲</option><option value="欧洲">欧洲</option>
+        <option value="美洲">美洲</option><option value="非洲">非洲</option><option value="大洋洲">大洋洲</option>
+      </select>
+      <select id="cqCount" aria-label="题量" style="padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--result-bg);color:var(--text);">
+        <option value="5">5 题</option><option value="10" selected>10 题</option><option value="15">15 题</option><option value="20">20 题</option>
+      </select>
       <button type="button" class="btn primary" onclick="start()">开始</button>
       <button type="button" class="btn" onclick="reset()">重置</button>
     </div>
@@ -273,14 +281,41 @@ const countries=[
   {name:'哥伦比亚',flag:'🇨🇴'},{name:'古巴',flag:'🇨🇺'},{name:'尼日利亚',flag:'🇳🇬'},
   {name:'肯尼亚',flag:'🇰🇪'},{name:'摩洛哥',flag:'🇲🇦'},{name:'新西兰',flag:'🇳🇿'}
 ];
+const REGION_OF={
+  '亚洲':['中国','日本','韩国','印度','新加坡','泰国','越南','马来西亚','印度尼西亚','菲律宾','巴基斯坦','孟加拉国','土耳其','伊朗','沙特阿拉伯','以色列','哈萨克斯坦','阿联酋','斯里兰卡'],
+  '欧洲':['英国','法国','德国','意大利','西班牙','俄罗斯','瑞士','瑞典','荷兰','比利时','奥地利','葡萄牙','希腊','波兰','挪威','丹麦','芬兰','爱尔兰','捷克','匈牙利','乌克兰'],
+  '美洲':['美国','巴西','加拿大','墨西哥','阿根廷','智利','秘鲁','哥伦比亚','古巴'],
+  '非洲':['埃及','南非','尼日利亚','肯尼亚','摩洛哥'],
+  '大洋洲':['澳大利亚','新西兰']
+};
+function regionOf(name){
+  for(var r in REGION_OF){ if(REGION_OF[r].indexOf(name)>=0) return r; }
+  return '其他';
+}
 let queue,qNo,score,cur,advanceTimer=null,gameToken=0;
+let wrongThisRound=[];
+let lastWrongNames=[];
 
 function start(){
   reset();
   gameToken++;
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
-  queue=__fisherYates(countries).slice(0,10);
+  var reg=(document.getElementById('cqRegion')||{}).value||'all';
+  var cnt=parseInt((document.getElementById('cqCount')||{}).value,10)||10;
+  var pool=reg==='all'?countries:countries.filter(function(c){return regionOf(c.name)===reg;});
+  queue=__fisherYates(pool).slice(0,Math.max(1,Math.min(cnt,pool.length)));
+  wrongThisRound=[];lastWrongNames=[];
   qNo=0;score=0;
+  var qt=document.getElementById('qTotal'); if(qt) qt.textContent=String(queue.length);
+  next();
+}
+function retryCountryWrong(){
+  if(!lastWrongNames.length) return;
+  var pool=lastWrongNames.map(function(n){return countries.find(function(c){return c.name===n;});}).filter(Boolean);
+  if(!pool.length) return;
+  reset();
+  queue=__fisherYates(pool);qNo=0;score=0;wrongThisRound=[];gameToken++;
+  var qt=document.getElementById('qTotal'); if(qt) qt.textContent=String(queue.length);
   next();
 }
 function reset(){
@@ -365,6 +400,7 @@ function choose(o,el){
   }else{
     el.classList.add('wrong');
     opts.forEach(b=>{if(b.textContent===cur.name)b.classList.add('correct');});
+    if(wrongThisRound.indexOf(cur.name)<0) wrongThisRound.push(cur.name);
   }
   document.getElementById('score').textContent=score;
   scheduleNext();
@@ -372,8 +408,21 @@ function choose(o,el){
 function finish(){
   document.getElementById('question').textContent='🏁 完成！';
   document.getElementById('flag').textContent='';
-  const __h2='';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('options').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('options').innerHTML=__h2;
-  const __h3=`<p>得分：${score}/${queue.length}（${Math.round(score/queue.length*100)}%）</p>`;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h3;
+  document.getElementById('options').innerHTML='';
+  lastWrongNames=wrongThisRound.slice();
+  var en=/^en/i.test(document.documentElement.lang||'');
+  var rate=queue.length?Math.round(score/queue.length*100):0;
+  var out='<p>'+ (en?'Score: ':'得分：') + score + '/' + queue.length + '（' + rate + '%）</p>';
+  if(lastWrongNames.length){
+    out+='<div style="margin-top:8px;text-align:left;font-size:13px;"><strong>'+(en?'This round\'s missed items:':'本轮错题：')+'</strong><ul style="margin:6px 0 8px;padding-left:20px;">';
+    lastWrongNames.forEach(function(n){
+      var c=countries.find(function(x){return x.name===n;});
+      var flagSrc=c?'/assets/country-flags/'+Array.from(c.flag, function(ch){return ch.codePointAt(0).toString(16);}).join('-')+'.svg':'';
+      out+='<li><img src="'+flagSrc+'" alt="" style="width:36px;height:24px;object-fit:cover;vertical-align:middle;margin-right:6px;">'+(en?'Correct answer: ':'正确答案：')+(c?c.name:n)+'</li>';
+    });
+    out+='</ul><button type="button" class="btn primary" onclick="retryCountryWrong()">'+(en?'Retry these '+lastWrongNames.length:'重练这 '+lastWrongNames.length+' 道错题')+'</button></div>';
+  }
+  document.getElementById('output').innerHTML=out;
 }
 function toggleToolTheme(){
   const cur=document.documentElement.getAttribute('data-theme');

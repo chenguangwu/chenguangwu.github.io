@@ -2851,6 +2851,43 @@ const CASES = [
   ref: "60 秒挑战按截止时间计算剩余秒数，切回标签/超时作答立即结算；旧版每秒减一，后台被节流后实际超过 60 秒。"
 },
 
+{
+  slug: "edu/word-memory",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/word-memory.html','utf8');var ok=h.indexOf('${escHtml(w.word)}')>=0&&h.indexOf('${escHtml(w.meaning)}')>=0&&h.indexOf('${w.word}')<0&&h.indexOf('${w.meaning}<')<0;document.getElementById('__tbProbe').textContent='WMESC '+(ok?'OK':'BAD');"],
+  expect: ["WMESC OK"],
+  ref: "自定义单词、音标、释义均经 escHtml 转义后再拼接列表，尖括号/引号按原文显示；旧版直接插值可改变 DOM。"
+},
+{
+  slug: "edu/flag-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flag-quiz.html','utf8');var ok=h.indexOf('qt.textContent=String(queue.length)')>=0&&h.indexOf('qTotal')>=0&&h.indexOf('markWrongCorrect(cur.name)')>=0;document.getElementById('__tbProbe').textContent='FLAGTOT '+(ok?'OK':'BAD');"],
+  expect: ["FLAGTOT OK"],
+  ref: "只练 1 条错题时题号分母显示 1 而非固定 10；答对后由 markWrongCorrect 移出错题本。"
+},
+{
+  slug: "edu/flashcards",
+  clicks: ["document.documentElement.lang='en-US';var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flashcards.html','utf8');var ok=h.indexOf('Known: ')>=0&&h.indexOf('Study round complete')>=0&&h.indexOf('✓ Known (saved)')>=0;document.getElementById('__tbProbe').textContent='FCEN '+(ok?'OK':'BAD');"],
+  expect: ["FCEN OK"],
+  ref: "英文模式完成统计与标记反馈改为英文；旧版动态拼接中文「认识 N 个」与「✓ 认识（已保存）」。"
+},
+{
+  slug: "edu/study-planner",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/study-planner.html','utf8');var ok=h.indexOf('ToolBox.escHtml(subj.name)')>=0&&h.indexOf('${subj?subj.name')<0;document.getElementById('__tbProbe').textContent='SPESC '+(ok?'OK':'BAD');"],
+  expect: ["SPESC OK"],
+  ref: "任务列表中的科目名经 ToolBox.escHtml 转义，尖括号与事件文本按原文显示；旧版直接插值可改变任务 DOM。"
+},
+{
+  slug: "edu/country-quiz",
+  clicks: ["var r=document.getElementById('cqRegion');var c=document.getElementById('cqCount');r.value='大洋洲';c.value='20';start();var ok=queue.length===2&&queue.every(function(x){return regionOf(x.name)==='大洋洲';})&&document.getElementById('qTotal').textContent==='2';document.getElementById('__tbProbe').textContent='CQFILTER '+(ok?'OK':'BAD');"],
+  expect: ["CQFILTER OK"],
+  ref: "按地区与题量抽题：大洋洲仅 2 国时最多出 2 题，题号分母同步为 2；旧版固定 10 题、无法筛选。"
+},
+{
+  slug: "edu/country-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/country-quiz.html','utf8');var ok=h.indexOf('wrongThisRound')>=0&&h.indexOf('retryCountryWrong')>=0&&h.indexOf('正确答案：')>=0&&h.indexOf('重练这 ')>=0;document.getElementById('__tbProbe').textContent='CQWRONG '+(ok?'OK':'BAD');"],
+  expect: ["CQWRONG OK"],
+  ref: "结束后展示本轮错题、正确答案与「重练这 N 道错题」入口；旧版只显示分数。"
+},
+
 ];
 
 async function main() {
