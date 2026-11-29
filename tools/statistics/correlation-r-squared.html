@@ -155,7 +155,8 @@
     <div class="toolbar">
       <button class="btn primary" onclick="calcTool()">计算</button>
       <button class="btn" onclick="resetForm()">重置</button>
-          <button class="btn" onclick="__crExport()">导出明细 CSV</button>
+          <button class="btn" onclick="__crExport()">导出本次结果 CSV</button>
+          <button class="btn" onclick="__crExportRef()">导出参考矩阵 CSV</button>
 </div>
 
     <div class="result-box" id="result"></div>
@@ -314,7 +315,23 @@ function __crExtras(){
 }
 function __crExport(){
     if (typeof TBKit === 'undefined') return;
-    try { TBKit.util.exportTable('#crMatrix','r-squared-lookup.csv'); } catch (e) {}
+    try {
+        var r=__crNum('r');
+        if(!isFinite(r)||r<-1||r>1) return;
+        var R2=r*r, en=TBKit.util.isEn();
+        var rows=[[en?'Item':'项目',en?'Value':'数值',en?'Note':'说明'],
+                  [en?'Input r':'输入 r',r.toFixed(6),en?'correlation coefficient, −1≤r≤1':'相关系数，−1≤r≤1'],
+                  [en?'R²':'决定系数 R²',R2.toFixed(6),en?'share of variance explained (simple linear)':'一元线性回归可解释变异比例'],
+                  [en?'Explained %':'解释力 %',(R2*100).toFixed(4)+'%',en?'R² × 100':'R²×100'],
+                  [en?'Unexplained':'未解释变异',(1-R2).toFixed(6),'1 − R²'],
+                  [en?'VIF':'方差膨胀因子 VIF',(1/Math.max(1-Math.min(R2,0.999999),1e-9)).toFixed(6),en?'1/(1−R²), simple-regression diagnostic':'1/(1−R²)，一元回归诊断参考'],
+                  [en?'Applicability':'适用条件',en?'simple linear regression with intercept; R²=r²; not proof of causation':'含截距一元线性回归；R²=r²；拟合不等于因果' ,en?'model assumptions still required':'仍需线性/独立/同方差等模型假设']];
+        TBKit.util.exportCsv('r-squared-current.csv',rows);
+    } catch(e) { try { TBKit.util.exportTable('#crMatrix','r-squared-lookup.csv'); } catch(e2){} }
+}
+function __crExportRef(){
+    if (typeof TBKit === 'undefined') return;
+    try { TBKit.util.exportTable('#crMatrix','r-squared-reference.csv'); } catch (e) {}
 }
 function __crPresets(){
     if (typeof TBKit === 'undefined') return;

@@ -383,21 +383,21 @@ const CASES = [
     slug: "statistics/linear-regression",
     inputs: {},
     clicks: ["document.getElementById(\'x\').value=\'1,2,3,4,5\';document.getElementById(\'y\').value=\'3,5,7,9,11\';calcTool();"],
-    expect: ['1.0000 截距 a', '2.0000 斜率 b', '7.000 x=3 预测 y'],
+    expect: ['1.0000 截距 a', '2.0000 斜率 b', '7.000 预测 x=3 的 y'],
     ref: '完美直线 y=2x+1：x̄=3、ȳ=7，num=Σ(x−x̄)(y−ȳ)=10、den=Σ(x−x̄)²=10 ⇒ b=**2.0000**、a=7−2×3=**1.0000**、预测 y(3)=1+6=**7.000**。斜率恰为整数、截距恰为 1，任何一处 Σ 漏项/除错都会偏离；三条锚分别是「截距」「斜率」「外推」，数值+标签联合形态。默认态（1..5 / 2,4,5,4,5）是 2.2000 / 0.6000 / 4.000，全不命中。',
   },
   {
     slug: "statistics/linear-regression",
     inputs: {},
     clicks: ["document.getElementById(\'x\').value=\'0,1,2,3\';document.getElementById(\'y\').value=\'5,3,6,2\';calcTool();"],
-    expect: ['4.9000 截距 a', '-0.6000 斜率 b', '3.100 x=3 预测 y'],
+    expect: ['4.9000 截距 a', '-0.6000 斜率 b', '3.100 预测 x=3 的 y'],
     ref: 'x̄=1.5、ȳ=4，num=(−1.5)(1)+(−0.5)(−1)+(0.5)(2)+(1.5)(−2)=−3、den=2.25+0.25+0.25+2.25=5 ⇒ b=**−0.6000**、a=4+0.6×1.5=**4.9000**、y(3)=4.9−1.8=**3.100**。x 从 0 起排（截距不再等于首项 y 值），负斜率同时覆盖 `toFixed(4)` 的负号渲染。默认态三条全不命中。',
   },
   {
     slug: "statistics/linear-regression",
     inputs: {},
     clicks: ["document.getElementById(\'x\').value=\'1,2,3\';document.getElementById(\'y\').value=\'2,4,6\';calcTool();"],
-    expect: ['0.0000 截距 a', '6.000 x=3 预测 y'],
+    expect: ['0.0000 截距 a', '6.000 预测 x=3 的 y'],
     ref: '过原点直线 y=2x：b=**2.0000**、a=4−2×2=**0.0000**（`toFixed(4)` 的零渲染）、y(3)=**6.000**。不锚 `2.0000 斜率 b`——它与例①的斜率同值（跨用例撞车无害但无判别力），改锚本条独有的截距与预测值。默认态 2.2000/0.6000/4.000，全不命中。',
   },
   {
@@ -2338,6 +2338,72 @@ const CASES = [
     clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(name,rows){cap={name:name,rows:rows};},exportTable:function(){},diffBox:function(){}},chart:{bell:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}},preset:{bar:function(){}}};__zsExtras();__zsExport();var ok=cap&&cap.name==='z-score-current.csv'&&cap.rows&&JSON.stringify(cap.rows).indexOf('2.500000')>=0;document.getElementById('__tbProbe').textContent='ZSEXP '+(ok?'OK':'BAD');"],
     expect: ["ZSEXP OK"],
     ref: "ST-T12-6：旧 Z 分导出是固定 z 基准表，不含 x/μ/σ。新导出 `z-score-current.csv` 含当前 x=130、μ=110、σ=8、z=2.500000、百分位与假设。"
+  },
+
+  // ── 统计第13批：相关系数完全相关边界/示例，线性回归推断/残差图，R² 当前与参考导出 ──
+  {
+    slug: "statistics/correlation-coefficient",
+    inputs: {},
+    clicks: ["document.getElementById('x').value='1,2,3';document.getElementById('y').value='2,4,6';calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='CCEDGE '+((t.indexOf('完全相关边界')>=0&&t.indexOf('样本不足')<0)?'OK':'BAD '+t.slice(0,100));"],
+    expect: ["CCEDGE OK", "完全相关边界"],
+    ref: "ST-T13-1：n=3、y=2x 完全共线，r=1、df=1，t/CI 因残差为0退化；旧判读落入『样本不足』误导。新文案明确公式/模型边界，不称样本不足，并保留因果警示。"
+  },
+  {
+    slug: "statistics/correlation-coefficient",
+    inputs: {},
+    clicks: ["document.getElementById('x').value='1,2';document.getElementById('y').value='3,7';calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='CCN2 '+((t.indexOf('n=2：df=0')>=0&&t.indexOf('样本不足')<0)?'OK':'BAD '+t.slice(0,100));"],
+    expect: ["CCN2 OK"],
+    ref: "ST-T13-2：n=2 时 df=0，不能做 t 检验/CI；页面单独提示 n=2 边界，不把它与完全相关混为一谈。"
+  },
+  {
+    slug: "statistics/correlation-coefficient",
+    inputs: {},
+    clicks: ["var f=globalThis.__tbFs;var p=f.readFileSync(process.cwd()+'/tools/statistics/correlation-coefficient.html','utf8');var g=f.readFileSync(process.cwd()+'/guides/correlation-coefficient-guide.html','utf8');var d=f.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=p.indexOf('0.9923')>=0&&g.indexOf('0.9923')>=0&&d.indexOf('0.9923')>=0&&p.indexOf('6.5/8.587')<0&&g.indexOf('6.5/8.587')<0&&d.indexOf('6.5/8.587')<0&&p.indexOf('14.75')<0;document.getElementById('__tbProbe').textContent='CCEX '+(ok?'OK':'BAD');"],
+    expect: ["CCEX OK"],
+    ref: "ST-T13-3：x=[1,2,3,4]、y=[2,4,5,7] 的 Σxy=8、Σy²离差=13、r=8/√65≈0.9923；旧页/指南/深析写 6.5、14.75、0.757。三处源码必须同为更正值且旧串清零。"
+  },
+  {
+    slug: "statistics/linear-regression",
+    inputs: { x: "1,2,3,4,5", y: "2,4,5,4,5", predictX: "3" },
+    clicks: ["var cap={};globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportCsv:function(){},exportTable:function(){}},chart:{scatter:function(sel){cap[sel]=(cap[sel]||0)+1;}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=o.rows.map(function(r){return r.join('|');}).join(';');}},history:{record:function(){},mount:function(){},diffBox:function(){}},preset:{bar:function(){}}};__lrExtras();var t=String(document.getElementById('result').innerHTML);var it=String(document.getElementById('lrInfer').innerHTML);var ok=t.indexOf('均值响应 95% CI')>=0&&t.indexOf('单点预测 95% PI')>=0&&it.indexOf('斜率 SE')>=0&&it.indexOf('残差标准误 s')>=0&&cap['#lrResidChart']===1;document.getElementById('__tbProbe').textContent='LRINF '+(ok?'OK':'BAD '+t.slice(-80));"],
+    expect: ["LRINF OK", "残差标准误 s"],
+    ref: "ST-T13-4：n=5 普通数据应给出 s、斜率/截距 SE 与 CI、预测点均值响应 CI 和单点 PI，并新增残差图；旧页只有点预测与残差明细。"
+  },
+  {
+    slug: "statistics/linear-regression",
+    inputs: { x: "1,2", y: "3,5", predictX: "3" },
+    clicks: ["calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='LRN2 '+((t.indexOf('n=2 时 df=0')>=0)?'OK':'BAD '+t.slice(0,100));"],
+    expect: ["LRN2 OK"],
+    ref: "ST-T13-5：n=2、df=0，不能估残差方差/CI；页面必须明确提示，而不是给出伪精确区间。"
+  },
+  {
+    slug: "statistics/linear-regression",
+    inputs: { x: "1,2,3,4,5", y: "3,5,7,9,11", predictX: "6" },
+    clicks: ["calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='LRPERF '+((t.indexOf('残差为 0')>=0&&t.indexOf('不能证明模型正确')>=0)?'OK':'BAD '+t.slice(0,100));"],
+    expect: ["LRPERF OK", "残差为 0"],
+    ref: "ST-T13-6：完美直线残差为0、SE=0、区间退化；页面明确『不能证明模型正确』并保留因果警示，避免把确定性拟合当成证据。"
+  },
+  {
+    slug: "statistics/correlation-r-squared",
+    inputs: { r: "-0.5" },
+    clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,rows){cap={n:n,rows:rows};},exportTable:function(n){cap={n:n};}}};__crExport();var ok=cap&&cap.n==='r-squared-current.csv'&&JSON.stringify(cap.rows).indexOf('-0.500000')>=0&&JSON.stringify(cap.rows).indexOf('0.250000')>=0;document.getElementById('__tbProbe').textContent='CRSEXP '+(ok?'OK':'BAD');"],
+    expect: ["CRSEXP OK"],
+    ref: "ST-T13-7：负相关 r=−0.5 时当前导出必须含 r=−0.500000、R²=0.250000、解释力与适用条件；旧导出只给固定正 r 参考表。"
+  },
+  {
+    slug: "statistics/correlation-r-squared",
+    inputs: { r: "0.8" },
+    clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(){},exportTable:function(sel,n){cap=n;}}};__crExportRef();document.getElementById('__tbProbe').textContent='CRSREF '+(cap==='r-squared-reference.csv'?'OK':'BAD '+cap);"],
+    expect: ["CRSREF OK"],
+    ref: "ST-T13-8：参考矩阵改为独立文件名 `r-squared-reference.csv`，与当前结果导出分离，避免再次误把固定表当本次明细。"
+  },
+
+  {
+    slug: "statistics/linear-regression",
+    inputs: {},
+    clicks: ["var f=globalThis.__tbFs;var p=f.readFileSync(process.cwd()+'/tools/statistics/linear-regression.html','utf8');var g=f.readFileSync(process.cwd()+'/guides/linear-regression-guide.html','utf8');var d=f.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=p.indexOf('Σxy=53')>=0&&g.indexOf('Σxy=53')>=0&&d.indexOf('Σxy=53')>=0&&p.indexOf('4×50−10×18')<0&&g.indexOf('4×50−10×18')<0&&d.indexOf('4×50−10×18')<0&&p.indexOf('1.6x')>=0;document.getElementById('__tbProbe').textContent='LREX '+(ok?'OK':'BAD');"],
+    expect: ["LREX OK"],
+    ref: "ST-T13-10：x=[1,2,3,4]、y=[2,4,5,7] 的 Σxy=53、b=1.6、a=0.5、x=5→8.5；旧页/指南/深析写成 Σxy=50、b=1、a=2、预测 7。三处必须同步修正且旧串清零。"
   },
 
 ];

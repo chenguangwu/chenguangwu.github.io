@@ -207,7 +207,7 @@
 <li>判断线性相关方向与强度（−1 至 1）。</li>
 <li>相关不蕴含因果。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">强正相关</div><div class="dd-ex-body">x=[1,2,3,4]、y=[2,4,5,7]：x̄=2.5、ȳ=4.5；Σ(x−x̄)(y−ȳ)=6.5、√(Σ(x−x̄)²·Σ(y−ȳ)²)=√(5×14.75)=√73.75≈8.587；r≈6.5/8.587≈0.757（中强正相关）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">强正相关</div><div class="dd-ex-body">x=[1,2,3,4]、y=[2,4,5,7]：x̄=2.5、ȳ=4.5；Σ(x−x̄)(y−ȳ)=8、Σ(x−x̄)²=5、Σ(y−ȳ)²=13，r=8/√(5×13)=8/√65≈0.9923（极强正相关；R²≈0.9847，约 98.5% 的 y 变异可由 x 线性解释）。</div></div>
 <div class="dd-example"><div class="dd-ex-title">无相关</div><div class="dd-ex-body">r≈0 表示线性无关联，但可能存在非线性关系（需看图）。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
@@ -335,13 +335,19 @@ function calcTool(){
                 ? (ar>=0.9?'Very strong':ar>=0.7?'Strong':ar>=0.5?'Moderate':ar>=0.3?'Weak':'Negligible')
                 : (ar>=0.9?'极强线性相关':ar>=0.7?'强线性相关':ar>=0.5?'中等相关':ar>=0.3?'弱相关':'几乎无线相关');
             const tt = n>2 && ar<1 ? r*Math.sqrt(n-2)/Math.sqrt(1-r*r) : NaN;
+            let edgeNote='';
+            if(n===2){
+              edgeNote='<p style="font-size:12px;color:var(--text-muted);line-height:1.8;">'+(en?'n = 2: df = 0, so no significance test or CI can be formed. Two distinct points always lie exactly on a line (|r| = 1), so this is also a formula boundary, not evidence.':'n=2：df=0，无法做显著性检验或置信区间。两个不同的点必然严格共线（|r|=1），这同样是公式边界，不是证据。')+'</p>';
+            } else if(ar>=1-1e-12){
+              edgeNote='<p style="font-size:12px;color:var(--text-muted);line-height:1.8;">'+(en?'Exact boundary |r| = 1: the pairs lie exactly on a line. With an intercept, residuals are zero and the t statistic / CI degenerate (df = n−2); this is a model/formula boundary, not "insufficient sample". It still does not prove causation or out-of-sample validity.':'完全相关边界 |r|=1：所有点严格共线。含截距模型中残差为 0，t 统计量与置信区间退化（df=n−2）；这是公式/模型边界，不是“样本不足”，也不能据此证明因果或样本外有效。')+'</p>';
+            }
             const __g2=dataGrid([
                 [r.toFixed(4), '相关系数 r'],
                 [(r*r).toFixed(4), '决定系数 r²'],
                 [String(n), en?'Pairs':'有效样本对数'],
                 [strength, en?'Strength':'关系强度'],
                 [isFinite(tt)?tt.toFixed(4):'—', en?'t (df=n−2)':'显著性 t (df=n−2)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            ])+edgeNote;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
             __ccExtras(xa, ya, n, mx, my, r);
         }
 function __ccL(en, zh){ return (typeof TBKit !== 'undefined' && TBKit.util.isEn()) ? en : zh; }
@@ -620,7 +626,10 @@ var __f0=calcTool;calcTool=function(){var __r=__f0.apply(null,arguments);__cc();
 
     var rows = '';
     // 头号误解：r=0.5 不等于"一半相关"
-    var mis = (ar >= 0.4 && ar <= 0.6)
+    var mis = (ar >= 1 - 1e-12)
+      ? (en ? 'r² = 100%: every bit of the Y variation goes with the linear change in X. This follows from exact collinearity and does not prove causation or out-of-sample validity.'
+            : 'r² = 100%：Y 的变化全部与 X 的线性变化同步。这是严格共线的定义结果，不代表因果，也不保证样本外有效。')
+      : (ar >= 0.4 && ar <= 0.6)
       ? (en ? 'r is about 0.5, but that does NOT mean "half related": r² = ' + __stPct(r2)
               + ', so only about ' + __stPct(r2) + ' of the variation in Y goes with X.'
         : 'r 约等于 0.5，但这不等于"有一半相关"：r² = ' + __stPct(r2)
@@ -645,9 +654,15 @@ var __f0=calcTool;calcTool=function(){var __r=__f0.apply(null,arguments);__cc();
                 + '; yours is ' + ar.toFixed(3) + ' (t = ' + (isFinite(t) ? t.toFixed(3) : '-') + ', p ≈ ' + pTxt + '). Collect more data before drawing conclusions.'
           : '在 alpha = 0.05 下不显著：n = ' + m.n + ' 时至少需 |r| > ' + rcrit.toFixed(3)
             + '，当前为 ' + ar.toFixed(3) + '（t = ' + (isFinite(t) ? t.toFixed(3) : '-') + '，p ≈ ' + pTxt + '），先补样本再下结论。');
+    } else if (ar >= 1 - 1e-12) {
+      sig = en ? 'Exact boundary: |r| = 1, so all points lie on a line. Residuals are zero and the t statistic / CI degenerate (df = ' + df + '); this is not "insufficient sample", and it does not establish causation or out-of-sample validity.'
+               : '完全相关边界：|r|=1，所有点严格共线。含截距模型残差为 0，t 统计量与置信区间退化（df=' + df + '）；这不是“样本不足”，也不能据此证明因果或样本外有效。';
+    } else if (m.n < 3) {
+      sig = en ? 'Not enough data for a significance check: n = 2 gives df = 0, so no t test or CI can be formed.'
+               : '样本不足以做显著性判断：n=2 时 df=0，无法形成 t 检验或置信区间。';
     } else {
-      sig = en ? 'Not enough data for a significance check (need at least 3 pairs with |r| < 1).'
-               : '样本不足以做显著性判断（至少 3 组且 |r| < 1）。';
+      sig = en ? 'Not enough data for a significance check.'
+               : '样本不足以做显著性判断。';
     }
     rows += __stRow(en ? 'Significance' : '是否显著', sig);
 
