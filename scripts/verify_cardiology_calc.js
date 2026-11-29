@@ -196,9 +196,9 @@ const CASES = [
     "uacr": "80", "sex": "m"
   },
   "expect": [
-    "ACEI/ARB/SGLT2i治疗"
+    "建议缩短复查间隔并转肾内科/心内科评估；药物选择与剂量调整由专业人员决定。"
   ],
-  "ref": "auto-restore"
+  "ref": "03-163 高危建议弱化：旧版直接写“每3–6月监测，ACEI/ARB/SGLT2i治疗”，属处方级指令；现改为建议转专科评估，由专业人员决定药物与剂量。"
 },
 {
   "slug": "cardiology/coronary-calcium",
@@ -1007,6 +1007,50 @@ const CASES = [
   "inputs": { "distribution": "circum", "depth": "40" },
   "expect": ["分级： 极大量"],
   "ref": "03-160 40mm 边界：统一半开区间 ≥40 极大量。"
+},
+
+{
+  "slug": "cardiology/ckd-epi",
+  "inputs": { "sex": "m", "age": "30", "scr": "1.58", "uacr": "20" },
+  "expect": ["60.0", "G3a", "分期按未舍入 59.9737"],
+  "ref": "03-163 未舍入分期：原始 eGFR 59.9737 展示为 60.0，但 G 分期须按原始值判 G3a；旧版先 round 到 60.0 再判 G2。默认值不命中 G3a。"
+},
+{
+  "slug": "cardiology/ckd-epi",
+  "inputs": { "sex": "m", "age": "55", "scr": "1.2", "uacr": "20" },
+  "expect": ["单次 G分期（未诊断CKD）", "本次为单次 eGFR/UACR 的 G/A 分类，不能诊断慢性肾病"],
+  "ref": "03-163 单次不能诊断 CKD：默认未选诊断状态，旧版直接标「CKD分期」；现标单次 G 分类并说明需持续≥3个月。"
+},
+{
+  "slug": "cardiology/ckd-epi",
+  "inputs": { "sex": "m", "age": "55", "scr": "1.2", "uacr": "20", "ckdKnown": "confirmed" },
+  "expect": ["CKD G分期（已确认慢性）"],
+  "ref": "03-163 已确诊状态：选择已确诊/持续≥3个月后才显示 CKD G 分期标签。"
+},
+{
+  "slug": "cardiology/rater-risk-3",
+  "inputs": { "age": "65", "hr": "69.5", "sbp": "130", "cr": "1.0" },
+  "expect": ["年龄/心率/收缩压须为整数"],
+  "ref": "03-164 小数心率限制精度：69.5 次/分不属于报告可接受整数精度，旧版按 69.5 直接跳档；现提示并停止评分。"
+},
+{
+  "slug": "cardiology/rater-risk-3",
+  "inputs": { "age": "65", "hr": "80", "sbp": "130", "cr": "1.195" },
+  "expect": ["最多 2 位小数"],
+  "ref": "03-164 三位小数肌酐拒绝：1.195 旧版跳过 <=1.19 档；现限制肌酐最多 2 位小数。"
+},
+{
+  "slug": "cardiology/rater-risk-3",
+  "inputs": { "age": "65", "hr": "80", "sbp": "130", "cr": "1.19" },
+  "clicks": ["calc();var a=String(document.getElementById('res').innerHTML);var t1=Number((a.match(/GRACE 总分：<strong[^>]*>([0-9]+)/)||[])[1]);document.getElementById('cr').value='1.20';calc();var b=String(document.getElementById('res').innerHTML);var t2=Number((b.match(/GRACE 总分：<strong[^>]*>([0-9]+)/)||[])[1]);document.getElementById('__tbProbe').textContent='GRACECR '+((t2-t1)===2?'OK':'BAD '+t1+','+t2);"],
+  "expect": ["GRACECR OK"],
+  "ref": "03-164 明确两位小数边界：1.19 落 <=1.19 档，1.20 落 <=1.59 档，总分差 2；旧版对 1.195 等三位小数无约束。"
+},
+{
+  "slug": "cardiology/rater-risk-3",
+  "clicks": ["calc();document.getElementById('resRefBar').innerHTML='OLD';document.getElementById('rater_risk_3Table').innerHTML='OLD';document.getElementById('cr').value='';calc();var ok=document.getElementById('resRefBar').innerHTML===''&&document.getElementById('rater_risk_3Table').innerHTML==='';document.getElementById('__tbProbe').textContent='GRACECLEAR '+(ok?'OK':'BAD');"],
+  "expect": ["GRACECLEAR OK"],
+  "ref": "03-164 无效输入须清全部派生结果：先写入 OLD，再清空肌酐触发校验；修复后 refBar 与评分表均清空，旧版仅清 refBar，表格/差异/图表可能残留。"
 },
 
 ];

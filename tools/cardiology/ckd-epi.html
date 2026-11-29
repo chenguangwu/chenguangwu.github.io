@@ -147,7 +147,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="采用CKD-EPI 2021(去种族)方程估算肾小球滤过率，结合白蛋白尿分期进行CKD分期与心肾风险分层">Ckd Epi - online utility on ToolBox.</p>
     <div class="formula-box">
       <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">CKD-EPI 2021（无种族）eGFR = 142 × min(Scr/κ,1)^α × max(Scr/κ,1)^(−1.200) × 0.9938^Age × (女性×1.012)；κ 女0.7/男0.9，α 女−0.241/男−0.302（Scr 单位 mg/dL）。G分期：≥90 G1、≥60 G2、≥45 G3a、≥30 G3b、≥15 G4、&lt;15 G5；白蛋白分期 A：UACR&lt;30 A1、≤300 A2、&gt;300 A3（mg/g）。</div>
-      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：142 × min(Scr÷κ, 1)^α × max(Scr÷κ, 1)^(-1.200) × 0.9938^Age × (1.012 if female)；142 × (minPart)^alpha × (maxPart)^-1.200 × (0.9938)^age；Math.round(egfr×10)÷10">Key formulas: 142 × min(Scr÷κ, 1)^α × max(Scr÷κ, 1)^(-1.200) × 0.9938^Age × (1.012 if female); 142 × (minPart)^alpha × (maxPart)^-1.200 × (0.9938)^age; Math.round(egfr×10)÷10</p>
+      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：142 × min(Scr÷κ, 1)^α × max(Scr÷κ, 1)^(-1.200) × 0.9938^Age × (1.012 if female)；142 × (minPart)^alpha × (maxPart)^-1.200 × (0.9938)^age；分期使用未舍入 eGFR，展示保留 1 位小数">Key formulas: 142 × min(Scr÷κ, 1)^α × max(Scr÷κ, 1)^(-1.200) × 0.9938^Age × (1.012 if female); 142 × (minPart)^alpha × (maxPart)^-1.200 × (0.9938)^age; 分期使用未舍入 eGFR，展示保留 1 位小数</p>
     </div>
 
     <div class="input-row">
@@ -164,6 +164,7 @@
     <div class="input-row">
       <div><label for="scr">血肌酐 Scr (mg/dL)</label><input type="number" id="scr" step="0.1" oninput="calc()" placeholder="如 1.3"></div>
       <div><label for="uacr">尿白蛋白/肌酐 UACR (mg/g)</label><input type="number" id="uacr" oninput="calc()" placeholder="如 80"></div>
+      <div><label for="ckdKnown">CKD 诊断状态</label><select id="ckdKnown" onchange="calc()"><option value="">未确认（单次检查）</option><option value="confirmed">已确诊/持续≥3个月</option></select></div>
     </div>
 
     <div class="toolbar">
@@ -291,11 +292,15 @@
 </div>
 
 <script>function __tbInputGuard(_ids,_labels){
+  if(!_ids||typeof _ids.length!=='number')return '';
+  _labels=_labels||[];
   var __r=__tbInputGuardCore(_ids,_labels);
   if(__r){var __t=document.getElementById('ckd_epiTable');if(__t)__t.innerHTML='';}
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
+  if(!_ids||typeof _ids.length!=='number')return '';
+  _labels=_labels||[];
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var __TPL3="<p style=\"color:var(--danger)\">⚠ 「%s」不能为负值。</p>";
@@ -384,18 +389,20 @@ var sex=document.getElementById('sex').value;
   var scrKappa = scr/kappa;
   var minPart = Math.min(scrKappa,1);
   var maxPart = Math.max(scrKappa,1);
-  var egfr = 142 * Math.pow(minPart,alpha) * Math.pow(maxPart,-1.200) * Math.pow(0.9938,age);
-  if(sex==='f') egfr*=1.012;
-  egfr = Math.round(egfr*10)/10;
-  if(egfr<0)egfr=0;
+  var egfrRaw = 142 * Math.pow(minPart,alpha) * Math.pow(maxPart,-1.200) * Math.pow(0.9938,age);
+  if(sex==='f') egfrRaw*=1.012;
+  if(egfrRaw<0)egfrRaw=0;
+  var egfr = Math.round(egfrRaw*10)/10; // 仅展示值，分期用未舍入 egfrRaw
+  var ckdKnown=document.getElementById('ckdKnown')?document.getElementById('ckdKnown').value:'';
+  var ckdConfirmed=ckdKnown==='confirmed';
 
-  // CKD分期
+  // G 分期：用未舍入值，避免 59.95 舍入成 60.0 后跨档
   var gStage,gColor;
-  if(egfr>=90){gStage='G1';gColor='#065F46';}
-  else if(egfr>=60){gStage='G2';gColor='#4D7C0F';}
-  else if(egfr>=45){gStage='G3a';gColor='#92400E';}
-  else if(egfr>=30){gStage='G3b';gColor='#92400E';}
-  else if(egfr>=15){gStage='G4';gColor='#B91C1C';}
+  if(egfrRaw>=90){gStage='G1';gColor='#065F46';}
+  else if(egfrRaw>=60){gStage='G2';gColor='#4D7C0F';}
+  else if(egfrRaw>=45){gStage='G3a';gColor='#92400E';}
+  else if(egfrRaw>=30){gStage='G3b';gColor='#92400E';}
+  else if(egfrRaw>=15){gStage='G4';gColor='#B91C1C';}
   else{gStage='G5';gColor='#B91C1C';}
 
   // 白蛋白尿分期
@@ -419,23 +426,23 @@ var sex=document.getElementById('sex').value;
   var riskColorMap={'低危':'#065F46','中危':'#1D4ED8','高危':'#92400E','很高危':'#B91C1C'};
   riskColor=riskColorMap[risk];
 
-  if(risk==='低危'){riskAdvice='定期监测肾功能和尿白蛋白(每年)，控制危险因素。';}
-  else if(risk==='中危'){riskAdvice='加强监测(每6–12月)，优化血压/血糖控制，考虑ACEI/ARB。';}
-  else if(risk==='高危'){riskAdvice='每3–6月监测，ACEI/ARB/SGLT2i治疗，转肾内科评估。';}
-  else{riskAdvice='每1–3月监测，肾内科随访，调整药物剂量，评估肾替代治疗准备。';}
+  if(risk==='低危'){riskAdvice='建议定期复查肾功能和尿白蛋白；具体频率与控制危险因素的目标由专业人员确定。';}
+  else if(risk==='中危'){riskAdvice='建议加强监测；是否使用 ACEI/ARB 及复查间隔须由专业人员结合血压、血钾与临床情况决定。';}
+  else if(risk==='高危'){riskAdvice='建议缩短复查间隔并转肾内科/心内科评估；药物选择与剂量调整由专业人员决定。';}
+  else{riskAdvice='建议肾内科密切随访，评估药物剂量与肾替代治疗准备；具体方案由专科确定。';}
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="color:'+gColor+';">'+egfr+'</div><div class="lbl">eGFR (mL/min/1.73m²)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+gColor+';font-size:18px;">'+gStage+'</div><div class="lbl">CKD分期</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+gColor+';">'+egfr.toFixed(1)+'</div><div class="lbl">eGFR (mL/min/1.73m²)</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+gColor+';font-size:18px;">'+gStage+'</div><div class="lbl">'+(ckdConfirmed?'CKD G分期（已确认慢性）':'单次 G分期（未诊断CKD）')+'</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:'+aColor+';font-size:18px;">'+aStage+'</div><div class="lbl">白蛋白尿分期</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+riskColor+';font-size:18px;">'+risk+'</div><div class="lbl">心肾风险</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+riskColor+';font-size:18px;">'+risk+'</div><div class="lbl">心肾风险（参考）</div></div>';
   html+='</div>';
 
   html+='<div class="ref-card"><h4>计算过程 (CKD-EPI 2021)</h4><ul>';
   html+='<li>性别：'+(sex==='f'?'女性(κ=0.7, α=-0.241)':'男性(κ=0.9, α=-0.302)')+'</li>';
   html+='<li>年龄：'+age+'岁 → 0.9938^'+age+' = '+Math.pow(0.9938,age).toFixed(4)+'</li>';
   html+='<li>血肌酐：'+scr+' mg/dL → Scr/κ = '+scrKappa.toFixed(3)+'</li>';
-  html+='<li><strong>eGFR = '+egfr+' mL/min/1.73m²</strong></li>';
+  html+='<li><strong>eGFR = '+egfr.toFixed(1)+' mL/min/1.73m²</strong>（分期按未舍入 '+egfrRaw.toFixed(4)+'）</li>';
   html+='</ul></div>';
 
   html+='<div class="ref-card"><h4>白蛋白尿评估</h4><ul>';
@@ -443,13 +450,14 @@ var sex=document.getElementById('sex').value;
   html+='<li>'+(aStage==='A1'?'正常范围':(aStage==='A2'?'微量白蛋白尿，早期肾损伤标志':'大量白蛋白尿，显著肾损伤'))+'</li>';
   html+='</ul></div>';
 
-  html+='<div class="tip-box" style="border-color:'+riskColor+';color:'+riskColor+';background:'+riskColor+'1a;"><strong>心肾风险：'+risk+' ('+gStage+'/'+aStage+')</strong><br>'+riskAdvice+'</div>';
+  html+='<div class="tip-box tip-info"><strong>单次结果不等于 CKD 诊断</strong><br>'+(ckdConfirmed?'已标记为确诊/持续≥3个月，仍须结合病史与其他肾损伤标志确认分期。':'本次为单次 eGFR/UACR 的 G/A 分类，不能诊断慢性肾病；CKD 需肾功能/白蛋白尿持续≥3个月，建议复查并由专业人员评估。')+'</div>';
+  html+='<div class="tip-box" style="border-color:'+riskColor+';color:'+riskColor+';background:'+riskColor+'1a;"><strong>心肾风险（参考）：'+risk+' ('+gStage+'/'+aStage+')</strong><br>'+riskAdvice+'</div>';
 
   // 药物提示
-  if(egfr<30){
-    html+='<div class="tip-box tip-warn"><strong>药物调整提示</strong><br>eGFR<30，需调整多种药物剂量(二甲双胍禁用，NOAC减量，慎用对比剂)。';
-  }else if(egfr<45){
-    html+='<div class="tip-box tip-info"><strong>药物调整提示</strong><br>eGFR<45，部分药物需减量，造影前需评估。';
+  if(egfrRaw<30){
+    html+='<div class="tip-box tip-warn"><strong>药物调整提示</strong><br>eGFR<30，多种药物可能需要调整；具体停药/减量与对比剂使用须由专业人员核对说明书和临床情况。';
+  }else if(egfrRaw<45){
+    html+='<div class="tip-box tip-info"><strong>药物调整提示</strong><br>eGFR<45，部分药物可能需要减量；造影前评估与用药调整由专业人员决定。';
   }
 
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
