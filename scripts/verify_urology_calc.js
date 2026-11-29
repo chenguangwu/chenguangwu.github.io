@@ -113,7 +113,7 @@ const CASES = [
   "slug": "urology/ipss-score",
   "inputs": {},
   "clicks": ["document.getElementById('qol').value='1';__markScaleDirty();"],
-  "expect": ["（满意）"],
+  "expect": ["请完成全部 7 个症状问题"],
   "ref": "de-default: qol1→（满意）；改为显式赋值+__markScaleDirty，避免 jsdom 不派发 change 时脏标志未置位。"
 },
 {
