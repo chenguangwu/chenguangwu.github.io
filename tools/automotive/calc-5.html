@@ -271,14 +271,27 @@ function str(id){return document.getElementById(id).value;}
 function calc(){
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
-  var v=val('v'),v2=val('v2'),s=val('s'),mu=parseFloat(str('road')),g=val('g');
-  if(!Number.isFinite(v)||v<=0||!Number.isFinite(v2)||v2<0||v2>=v||!Number.isFinite(g)||g<=0||!Number.isFinite(s)||s<=0){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入 V1&gt;0、0≤V2&lt;V1 与大于 0 的痕迹长度；速度标签含义不清或数据不足时不输出制动与驾驶行为结论。</div>';
+  var rawS=String(document.getElementById('s').value||'').trim();
+  var v=val('v'),v2=val('v2'),s=rawS===''?NaN:parseFloat(rawS),mu=parseFloat(str('road')),g=val('g');
+  if(!Number.isFinite(v)||v<=0||!Number.isFinite(v2)||v2<0||v2>=v||!Number.isFinite(g)||g<=0){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入 V1&gt;0、0≤V2&lt;V1 与有效重力加速度；速度标签含义不清或数据不足时不输出制动结论。</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var vms=v/3.6, v2ms=v2/3.6;
   var limitA=mu*g;
   var limitS=vms*vms/(2*limitA);
+  if(rawS===''||!Number.isFinite(s)||s<=0){
+    if(v2>0){
+      R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">未提供有效制动痕迹且末速大于 0，无法反推实测减速度；请补充痕迹长度或把末速改为完全停止的 0。本页不以假设代替现场测量。</div>';
+      G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+    }
+    var tMsg=rawS===''?'未提供制动痕迹':'痕迹长度无效（须 >0）';
+    R.innerHTML='<div class="safe-val">理论最短距离约 '+fmtLocal(limitS,1)+' m（假设）</div><div class="safe-sub">'+tMsg+'：以下仅按 V1='+fmtLocal(v,0)+' km/h、完全停止、μ='+fmtLocal(mu,2)+' 的匀减速理论假设估算，不是实测减速度，也不推断驾驶员是否全力制动。补测有效拖痕后再做现场还原。</div>';
+    const __t1='<div class="dist-grid"><div class="dist-card"><div class="v">'+fmtLocal(limitA,2)+'</div><div class="l">理论极限减速度 (m/s²)</div></div><div class="dist-card"><div class="v">'+fmtLocal(limitS,1)+'</div><div class="l">理论最短距离 (m)</div></div><div class="dist-card"><div class="v">'+fmtLocal(mu,2)+'</div><div class="l">假设附着系数 μ</div></div><div class="dist-card"><div class="v">—</div><div class="l">实测附着利用率（无痕迹）</div></div></div>';G.innerHTML=__t1;
+    F.innerHTML='<div class="fb-title">理论假设口径</div><div class="fb-row">理论最短距离 = V1² ÷ (2 × μ × g)（V1 已换算 m/s，V2=0）</div><div class="fb-row">该值只说明在该 μ 假设下完全抱死所需的最短距离，不代表现场实际痕迹或驾驶员行为。</div>';
+    A.innerHTML='<div class="tip-warn">⚠️ 缺少有效制动痕迹时，本页只给理论假设值；请区分「未提供」与「实测为 0/负值」，并用现场拖痕、ABS 特征与末速定义复核后再作事故结论。</div>';
+    return;
+  }
   var a=(vms*vms-v2ms*v2ms)/(2*s);
   var usedS=s;
   var gVal=a/g;
@@ -300,7 +313,7 @@ function calc(){
     '<div class="fb-row">本次：V1 '+fmtLocal(v,0)+' km/h（'+fmtLocal(vms,2)+' m/s）→ V2 '+fmtLocal(v2,0)+' km/h（'+fmtLocal(v2ms,2)+' m/s），痕迹 '+fmtLocal(usedS,1)+' m</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   var ad='';
   if(util>105){ ad='<div class="tip-warn">⚠️ 计算减速度超过该路面附着极限（利用率 '+fmtLocal(util,0)+'%），说明痕迹长度或车速数据存在偏差，或现场并非单一路面。</div>'; }
-  else if(util>=90){ ad='<div class="tip-success">✅ 制动接近附着极限（利用率 '+fmtLocal(util,0)+'%），说明驾驶员已采取全力制动，路面附着力被充分利用。</div>'; }
+  else if(util>=90){ ad='<div class="tip-info">ℹ️ 按所填痕迹与末速计算的附着利用率达 '+fmtLocal(util,0)+'%，接近该路面附着极限。若痕迹确为本车制动拖痕、末速定义正确，这可作为「制动力已被较充分利用」的支持证据，但仍需结合现场其他证据，不能单凭该比值断言驾驶员已全力制动。</div>'; }
   else{ ad='<div class="tip-info">ℹ️ 附着利用率 '+fmtLocal(util,0)+'%，低于该路面极限，可能存在制动不及时、制动系统衰减或痕迹测量偏差。</div>'; }
   if(v2>0) ad='<div class="tip-info">ℹ️ 已按非零碰撞末速 '+fmtLocal(v2,0)+' km/h 计算；若该值只是撞击瞬间速度而非制动末速，请按现场定义重新填写。</div>'+ad;
   ad+='<div class="tip-info">ℹ️ 未计入反应时间：若按 1 秒反应计，'+fmtLocal(v,0)+' km/h 下还需额外增加约 '+fmtLocal(vms,1)+' m 的反应距离。</div>';

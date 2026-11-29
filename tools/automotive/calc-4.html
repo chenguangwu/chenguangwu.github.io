@@ -324,8 +324,10 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   if(cap!==null&&real>cap){ st='超出牵引车额定上限，禁止上路'; cls='bad'; }
   if(cap===null&&cls==='ok'){ st='比例在建议区间，但额定上限未填，承载能力未核对'; }
 
-  var needMove=cls==='bad'?reduceNeed:((cls==='warn')?increaseNeed:0);
-  var needDir=cls==='bad'?'降低':(cls==='warn'?'提高':'维持');
+  var needMove=real<minL?increaseNeed:(real>effMax?reduceNeed:0);
+  var needDir=real<minL?'提高':(real>effMax?'降低':'维持');
+  var needSub=needMove>0?(needDir==='提高'?'把货物向轴组方向前移，逐步增加到建议下限以上，并用球头秤复测':'把货物后移或减载，逐步降到有效上限以内，并用球头秤复测'):'当前实测落在可用区间内；仍须同时核对额定上限';
+  if(cap!==null&&cap<minL) needSub='牵引车额定上限低于建议下限，二者无交集：先核对车型/球头规格，不能仅靠调载解决';
 
   const __g1='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">建议载荷区间</div><div class="result-value">'+fmtLocal(minL,0)+' ~ '+fmtLocal(maxL,0)+' kg</div></div>'
@@ -337,7 +339,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   const __g2='<div class="dist-grid">'
     +'<div class="dist-card"><h4>与下限偏差</h4><p>'+(devLow>0?'+':'')+fmtLocal(devLow,0)+' kg</p><p>下限 '+fmtLocal(minL,0)+' kg</p></div>'
     +'<div class="dist-card"><h4>牵引车额定上限</h4><p>'+(cap===null?'未填写':fmtLocal(cap,0)+' kg')+'</p><p>'+(cap===null?'无法核对承载能力':'余量 '+fmtLocal(cap-real,0)+' kg')+'</p></div>'
-    +'<div class="dist-card"><h4>球头载荷需'+needDir+'</h4><p>'+(needMove>0?fmtLocal(needMove,0)+' kg':'无需调整')+'</p><p>'+(needMove>0?'至少调整到有效上限内；移货质量与球头变化不等同':'保持当前配载')+'</p></div>'
+    +'<div class="dist-card"><h4>球头载荷需'+needDir+'</h4><p>'+(needMove>0?fmtLocal(needMove,0)+' kg':'无需调整')+'</p><p>'+needSub+'</p></div>'
     +'<div class="dist-card"><h4>货物重心</h4><p>'+({front:'轴组前方',center:'轴组上方',rear:'轴组后方'})[pos]+'</p><p style="font-size:12px;">'+(pos==='rear'?'尾端配重会放大摇摆，不建议':'按轴组上方为中心分配较稳')+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
@@ -364,7 +366,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
 
   var ad='';
   if(cls==='ok') ad+='<div class="tip-info">✅ 实测球头载荷 '+fmtLocal(real,0)+' kg（占 '+fmtLocal(pct,1)+'%）落在 '+fmtLocal(minL,0)+'~'+fmtLocal(maxL,0)+' kg 的推荐区间内。</div>';
-  else if(cls==='warn') ad+='<div class="tip-warn">⚠️ 球头载荷偏低 '+fmtLocal(Math.abs(devLow),0)+' kg，拖车高速或侧风时易摆动，建议把货物前移增加载荷。</div>';
+  else if(cls==='warn') ad+='<div class="tip-warn">⚠️ 球头载荷偏低 '+fmtLocal(Math.abs(devLow),0)+' kg，拖车高速或侧风时易摆动，建议把货物向轴组方向前移，补足 '+fmtLocal(increaseNeed,0)+' kg 下限差额，并用球头秤复测。</div>';
   else ad+='<div class="tip-bad">⛔ 实测 '+fmtLocal(real,0)+' kg 超出有效上限 '+fmtLocal(effMax,0)+' kg，球头载荷需至少降低 '+fmtLocal(reduceNeed,0)+' kg；会压轻牵引车前轴、削弱转向与制动。注意：球头载荷降幅不等于向后移动货物的质量，调整后须用球头秤复测。</div>';
   if(cap>0&&real>cap) ad+='<div class="tip-bad">⛔ 已超牵引车球头额定上限 '+fmtLocal(cap,0)+' kg，属超载，禁止上路。</div>';
   if(pos==='rear') ad+='<div class="tip-warn">⚠️ 重物集中在轴组后方会因杠杆效应放大摇摆，建议移至轴组上方或前方。</div>';

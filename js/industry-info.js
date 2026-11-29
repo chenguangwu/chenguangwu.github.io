@@ -24,7 +24,7 @@ window.INDUSTRY_INFO = {
   'sports'               : { name: '体育竞技', icon: '⚽', hot: 685230 },
   'math'                 : { name: '数学计算', icon: '🧮', hot: 610382 },
   'hydraulic'            : { name: '水利工程', icon: '💧', hot: 605474 },
-  'automotive'           : { name: '汽车交通', icon: '🚗', hot: 598392 },
+  'automotive'           : { name: '汽车交通', icon: '🚗', hot: 598401 },
   'materials'            : { name: '材料科学', icon: '🧱', hot: 537632 },
   'general'              : { name: '通用工程', icon: '🛠️', hot: 520273 },
   'optical'              : { name: '视光科学', icon: '👓', hot: 512040 },

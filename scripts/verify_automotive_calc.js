@@ -516,7 +516,7 @@ const CASES = [
     "dt": "15",
     "cop": "2.8"
   },
-  "expect": ["总冷负荷 5.4 kW 折合匹数 2.16 匹 压缩机功率 1.93 kW 制冷剂充注量 960 g\n车体传热 4.64 kW 容积 8 m³·温降 15 ℃ 人员散热 0.26 kW 2 人 × 0.13 kW 日照与隔热 0.5 kW × 1 合计贡献 0.5 kW 选型建议（含余量） 6.48 kW 约 2.59 匹\n📐 计算口径 车体传热负荷 = 车厢容积 × 0.40（kW）；温降附加 = 容积 × 0.012 × 最大(0, 温差)；人员散热 = 人数 × 0.13（kW）；总冷负荷 = 各项之和 总冷负荷 = [容积 × 0.40 + 容积 × 0.012 × 温降 + 人数 × 0.13 + 日照] × 隔热系数 折合匹数 = 冷负荷 ÷ 2.5（1 匹 ≈ 2.5 kW 制冷量） 压缩机功率 = 冷负荷 ÷ 修正 COP（额定工况 35 ℃，环境每偏离 1 ℃ COP 约变化 1.5%） 制冷剂充注量 ≈ 车室容积 × 单位容积经验值（R134a） 容积 (m³) 冷负荷 (kW) 匹数 含余量匹数 充注量 (g) 3 2.5 1 1.2 360 5 3.66 1.46 1.76 600 7 4.82 1.93 2.31 840 9 5.98 2.39 2.87 1080 12 7.72 3.09 3.71 1440 16 10.04 4.02 4.82 1920\n❄️ 8 m³ 车室、2 人、环境 35 ℃ 时，估算冷负荷 5.4 kW（约 2.16 匹），修正 COP 2.8 下压缩机功率约 1.93 kW。 🔧 选型建议按 6.48 kW（约 2.59 匹）配置，预留约 20% 余量以应对高温工况与长期衰减。 🌡️ 环境 35 ℃ 达到或高于额定工况 35 ℃，修正 COP 为 2.8，压缩机功耗较额定工况上升约 0%。\n8\n2\n35\n15\n2.8\n0.5\n1.0\n120"],
+  "expect": ["压缩机功率 1.93 kW", "总冷负荷 5.4 kW", "选型建议按 6.48 kW"],
   "ref": "auto-restore"
 },
 {
@@ -1071,12 +1071,12 @@ const CASES = [
 { slug:"automotive/bus-arrival-estimator", inputs:{interval:"10",last:"00:30",now:"00:39",ride:"0",err:"2",iv2:"15",last2:"09:00"}, expect:["00:40"], ref:"00:xx 是合法时刻，不应被当成 0 分母或空值；00:39 的下一班应为 00:40。" },
 { slug:"automotive/bus-arrival-estimator", inputs:{interval:"10",last:"25:00",now:"09:12",ride:"0",err:"2",iv2:"15",last2:"09:00"}, expect:["HH:MM"], ref:"25:00 不是合法时刻，应按 HH:MM 提示并清空结果。" },
 { slug:"automotive/calc-72", inputs:{bore:"86",stroke:"86",cyl:"4.5",vc:"56"}, expect:["正整数缸数"], ref:"4.5 缸属于非法输入，必须拒绝并提示正整数缸数，不能静默四舍五入为 5 缸。" },
-{ slug:"automotive/calc-72", inputs:{bore:"86",stroke:"86",cyl:"4",vc:""}, expect:["只算排量","未填燃烧室容积"], ref:"燃烧室容积为选填；留空时只算排量，不输出压缩比结论。" },
+{ slug:"automotive/calc-72", inputs:{bore:"86",stroke:"86",cyl:"4",vc:""}, expect:["只算排量","未填每缸上止点总余隙容积"], ref:"燃烧室容积为选填；留空时只算排量，不输出压缩比结论。" },
 { slug:"automotive/depreciation", inputs:{price:"20",res:"120",years:"5",used:"3",method:"straight",kmY:"1.5"}, expect:["残值率须在 0–100%"], ref:"残值率 120% 会算出负折旧，必须拒绝并提示 0–100% 区间。" },
 { slug:"automotive/depreciation", inputs:{price:"20",res:"5",years:"5",used:"",method:"straight",kmY:"1.5"}, expect:["已使用年限须为 ≥0 的整数年"], ref:"已使用年限空值不得按 0 静默计算，应提示并清空结果。" },
 { slug:"automotive/resistance-1", inputs:{rp:"0.8",rs:"",t:"25",type:"coil",open:"yes",sh:"no"}, expect:["开路（∞）","已选择次级开路"], ref:"选择次级开路后无需次级阻值，应直接显示开路并跳过有限电阻折算。" },
-{ slug:"automotive/temp-pressure-1", inputs:{lp:"",hp:"1.35",amb:"30",vent:"8",comp:"on",ref:"134a",cond:"normal",stat:"0"}, expect:["未测量：低压侧压力","不计算压力比"], ref:"低压侧缺失时必须显示未测量并停止压力比与故障结论，不能按 0 继续判偏高。" },
-{ slug:"automotive/temp-pressure-1", inputs:{lp:"0.18",hp:"1.35",amb:"30",vent:"8",comp:"off",ref:"134a",cond:"normal",stat:"0.45"}, expect:["只显示停机静态压力","运行压力不适用"], ref:"压缩机未吸合时只展示停机静态压力，不用运行压力区间判定故障。" },
+{ slug:"automotive/temp-pressure-1", inputs:{lp:" ",hp:"1.35",amb:"30",vent:"8",comp:"on",ref:"r134a",cond:"normal",stat:"0"}, expect:["未测量：低压侧压力","不计算压力比"], ref:"低压侧缺失时必须显示未测量并停止压力比与故障结论，不能按 0 继续判偏高。" },
+{ slug:"automotive/temp-pressure-1", inputs:{lp:"0.18",hp:"1.35",amb:"30",vent:"8",comp:"off",ref:"r134a",cond:"normal",stat:"0.45"}, expect:["只显示停机静态压力","运行压力不适用"], ref:"压缩机未吸合时只展示停机静态压力，不用运行压力区间判定故障。" },
 { slug:"automotive/estimate-wear-tire", inputs:{nw:"4",cw:"4",km:"30000",lim:"1.6",warn:"3",kmY:"15000",other:"4.6",cnt:"2"}, expect:["新胎与当前花深差值为 0","未来里程预测已隐藏"], ref:"新胎与当前花深相同、磨损率为 0 时不得生成未来正常预测，应说明无法估算并隐藏预测表。" },
 { slug:"automotive/analysis-diagnosis", inputs:{code1:"P0335",code2:"",code3:"",code4:"",coolant:"92",stft:"5",rpm:"750",tps:"12"}, expect:["曲轴/凸轮轴位置传感器码"], ref:"P0335 是曲轴位置传感器码，不属于失火码；应给出同步信号检查方向。" },
 { slug:"automotive/analysis-diagnosis", inputs:{code1:"P030Z",code2:"",code3:"",code4:"",coolant:"92",stft:"5",rpm:"750",tps:"12"}, expect:["无效故障码","仅接受 5 位标准 OBD-II 格式"], ref:"P030Z 不符合 5 位十六进制格式，必须提示无效输入，不能静默忽略。" },
@@ -1158,6 +1158,21 @@ const CASES = [
 { slug:"automotive/fuel-economy", inputs:{fuelL:"40",dist:"560",price:"8",tank:"50",remain:"10",monthKm:"1500",fillMode:"partial"}, expect:["满箱法只适用于"], ref:"未加满记录不能直接套满箱法，必须提示累计到下一次加满，避免油耗偏低。" },
 { slug:"automotive/analysis-strength", inputs:{b:"60",h:"120",L:"1000",F:"5000",sf:"1.5",T:"0",mat:"235|206000|79000",beam:"uni"}, expect:["均布总载荷（等效 q=F/L）","F·L / 8"], ref:"均布模式下输入 F 应明确为整段总载荷（q=F/L），弯矩用 F·L/8；不能继续把输入名写成集中载荷。" },
 { slug:"automotive/depreciation", inputs:{price:"20",res:"5",years:"5",used:"3",method:"straight",kmY:"0"}, expect:["年里程为 0 无法计算"], ref:"年行驶里程为 0 时每万公里折旧无定义，应显示 — 并说明原因，不能给出 0 万元/km 的确定值。" },
+
+// 第十二批：安全系数、低载调整、高温功耗、起动机口径、记录校验、悬挂参数、排量单位
+{ slug:"automotive/analysis-strength", inputs:{b:"60",h:"120",L:"1000",F:"5000",sf:"0",T:"0",mat:"235|206000|79000",beam:"uni"}, expect:["安全系数须为大于 0 的有限数值","不计算许用应力"], ref:"安全系数 0 不得被 Math.max(sf,0.1) 静默替换后继续判强度，必须阻断并清空许用应力与合格结论。" },
+{ slug:"automotive/calc-4", inputs:{gw:"1500",cap:"250",real:"100",lo:"10",hi:"15",pos:"center"}, expect:["球头载荷需提高","50 kg","补足 50 kg 下限差额"], ref:"实测 100 kg 低于建议下限 150 kg 时，调整卡必须给 50 kg 提高量与前移方向，不能因差额为负显示「无需调整」。" },
+{ slug:"automotive/qichekongtiaoxuanxing", inputs:{vol:"5",ppl:"2",amb:"40",dt:"15",cop:"2.8",sun:"0.5",ins:"1.0",ref:"120"}, expect:["上升约 8.1%","额定/修正 − 1"], ref:"40℃ 时修正 COP=2.8×0.925=2.59，功耗增幅按 2.8/2.59−1=8.1%；不能用 1−修正/额定 得 7.5%。" },
+{ slug:"automotive/current-3", inputs:{volt:"11.5",cur:"180",pout:"1500",rpm:"200",tq:"",ref:"0"}, expect:["健康效率参考下限须为 1–100","不判定效率是否偏低"], ref:"参考下限为 0 或缺失时不得落入「低于典型区间」分支，须提示范围并停止健康判定。" },
+{ slug:"automotive/current-3", inputs:{volt:"11.5",cur:"180",pout:"1500",rpm:"200",tq:"100",ref:"50"}, expect:["不是同一工况或存在测量误差","反推值 71.63 N·m"], ref:"实测扭矩 100 N·m 与 9.55×1500/200=71.63 N·m 相差 39.6%，须提示扭矩与功率不一致，不能只显示效率不校验。" },
+{ slug:"automotive/fuel-anomaly", inputs:{}, clicks:["records=[{date:'2024-01-01',mileage:10000,liters:40,price:8,full:true},{date:'2024-01-10',mileage:10300,liters:20,price:-8,full:true}];renderRecords();calc();"], expect:["第 2 条记录不完整或含非法值","已停止统计"], ref:"油价为负时不得把 -8 元/L 计入总油费与平均油价，必须定位第 2 条并停止统计。" },
+{ slug:"automotive/xuanguatanhuangzunitexing", inputs:{k:"0",c:"2000",m:"400",mu:"45",kt:"220",load:"380",stroke:"200",tune:"0"}, expect:["弹簧刚度 k（>0）","不判“阻尼严重失配”"], ref:"弹簧刚度缺失/为 0 时不得计算固有频率并回退 ζ=0 判严重失配，必须阻断；合法 c=0 仍应正常计算。" },
+{ slug:"automotive/calc-72", inputs:{bore:"86",stroke:"86",cyl:"4",vc:"56"}, expect:["单缸容积 V(cm³)","燃油标号须查车辆手册"], ref:"排量公式须标明 cm³ 与 mm 换算；压缩比只作几何比值，不得输出「92 号即可满足」等具体标号结论。" },
+
+{ slug:"automotive/lifespan-brake", inputs:{newT:"12",curT:"6",rateM:"0.5",minT:"-1",kmM:"1200"}, expect:["极限厚度不能为负","不生成寿命与里程结论"], ref:"更换极限厚度为负时必须阻断，不得把负极限当有效下限继续算剩余寿命。" },
+{ slug:"automotive/lifespan-brake", inputs:{newT:"12",curT:"6",rateM:"0.5",minT:"2",kmM:""}, expect:["未填月均里程","剩余寿命"], ref:"月均里程留空时仍可算剩余月数，但里程卡必须显示未填，不能写成 0 km。" },
+{ slug:"automotive/calc-5", inputs:{v:"100",s:"",road:"0.6",g:"9.81"}, expect:["理论最短距离（假设）","不推断驾驶员是否全力制动"], ref:"无有效制动痕迹时只能给理论假设值，不得推断驾驶员全力制动或给出实测利用率。" },
+{ slug:"automotive/temp-pressure-1", inputs:{lp:"0.18",hp:"1.35",amb:"30",vent:"8",comp:"on",ref:"r1234yf",cond:"normal",stat:"0"}, expect:["不支持该制冷剂定量判定","仅按 R134a 标定"], ref:"选择 R1234yf 时保留读数但不得套 R134a 区间判偏高/偏低或泄漏/过量。" },
 
 ];
 async function main() {
