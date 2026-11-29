@@ -198,7 +198,7 @@
   <div class="related-tools-grid">
     <a href="z.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">Z 分数计算器</span><span class="rt-desc">输入原始分数、总体均值与总体标准差，将分数标准化为 Z 分数 (x−μ)/σ，并给出对应的百分位排名…</span></span>
+      <span class="rt-info"><span class="rt-name">Z 分数计算器</span><span class="rt-desc">输入原始分数、总体均值与总体标准差，计算 Z 分数，并在正态分布假设下给出理论百分位排名；…</span></span>
     </a>
     <a href="t.html" class="related-tool-card">
       <span class="rt-icon">🔬</span>
@@ -271,6 +271,7 @@ calc();
 
 function __pvL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
 function __pvPhi(z){var sg=z<0?-1:1;var u=Math.abs(z)/Math.SQRT2;var t=1/(1+0.3275911*u);var y=1-(((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t)*Math.exp(-u*u);return 0.5*(1+sg*y);}
+function __pvSpan(z){return Math.max(4,Math.ceil(Math.abs(z))+1);}
 function __pvVerdict(html){var b=document.getElementById('pvVerdict');if(!b)return;b.innerHTML='<div class="tbk-history"><div class="tbk-history-hd"><span style="line-height:1.7">'+html+'</span></div></div>';}
 
 function __pvExport(){
@@ -284,15 +285,18 @@ function __pvExtras(){
     try{
         var d=__pvRead(); if(d.error){__pvClear();return;}
         var z=d.z, pp=__pvP(z), az=Math.abs(z);
-        TBKit.chart.bell('#pvChart',{mu:0,sigma:1,from:-4,to:4,shade:[-Math.min(4,az),Math.min(4,az)],shadeColor:'#065F46',
-            markers:[{value:-Math.min(4,az),label:'−z='+az.toFixed(2)},{value:Math.min(4,az),label:'z='+az.toFixed(2)}],height:240,
-            title:__pvL('Shaded centre = 1−p; the two tails add up to p','中间阴影 = 1−p，两侧尾部合计 = p')});
+        var range=__pvSpan(z);
+        var chartTitle=__pvL('Shaded centre = 1−p; the two tails add up to p','中间阴影 = 1−p，两侧尾部合计 = p');
+        if(az>4) chartTitle+=__pvL(' (axis expanded to ±'+range+'; |z| exceeds the usual ±4)','（图域已扩至 ±'+range+'，|z| 超出常规 ±4）');
+        TBKit.chart.bell('#pvChart',{mu:0,sigma:1,from:-range,to:range,shade:[-Math.min(range,az),Math.min(range,az)],shadeColor:'#065F46',
+            markers:[{value:-Math.min(range,az),label:'−z='+az.toFixed(2)},{value:Math.min(range,az),label:'z='+az.toFixed(2)}],height:240,
+            title:chartTitle});
         var lvl,adv,p=pp.two;
         if(p<0.001){lvl=__pvL('evidence against H0 is extremely strong','反对原假设的证据极强（p<0.001）');adv=__pvL('Report the effect size and confidence interval together — p alone overstates certainty.','报告时一并给出效应量与置信区间，只报 p 会夸大确定性。');}
         else if(p<0.01){lvl=__pvL('evidence is very strong','证据很强（p<0.01）');adv=__pvL('Solid at strict thresholds; check the sample was not cherry-picked.','在严格门槛下也站得住；同时检查样本是否存在挑选性。');}
         else if(p<0.05){lvl=__pvL('evidence is fairly strong','证据较强（p<0.05）');adv=__pvL('Significant at 5% but not at 1% — phrase it as "suggestive" and consider a replication.','5%水平显著但未达1%，宜描述为“提示性”，建议重复验证。');}
         else if(p<0.10){lvl=__pvL('evidence is weak (marginal)','证据弱（边缘显著）');adv=__pvL('Do not conclude yet — raise the sample size or pre-register a larger study.','暂不下结论；扩大样本量或先预注册再试。');}
-        else{lvl=__pvL('no evidence against H0','没有足够证据拒绝原假设');adv=__pvL('"Not significant" ≠ "no effect"; check power before concluding equivalence.','“不显著”不等于“无效应”，下结论前先看检验效能。');}
+        else{lvl=__pvL('not enough evidence to reject H0 at the stated level','没有足够证据在指定水平拒绝原假设');adv=__pvL('"Not significant" does not prove "no effect"; check power before concluding equivalence.','“不显著”不等于“无效应”，也不证明原假设成立；下结论前先看检验效能。');}
         __pvVerdict('p = '+fmtP(p)+' · '+lvl+'。'+adv);
         var al=[0.20,0.10,0.05,0.01,0.001],note=['基本不采用','探索性研究可接受','最常用的显著性门槛','严格门槛','极严门槛（多重比较常用）'],noteEn=['rarely used','acceptable in exploratory work','the usual 5% threshold','strict threshold','very strict (multiple comparisons)'],rows=[];
         for(var i=0;i<al.length;i++){var a=al[i],rej=p<a;rows.push([String(a),fmtP(p),rej?__pvL('Reject H0','拒绝原假设'):__pvL('Fail to reject','不拒绝'),__pvL(noteEn[i],note[i])]);}

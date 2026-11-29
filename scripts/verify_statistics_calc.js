@@ -1105,7 +1105,10 @@ const CASES = [
       "sigma": "42"
     },
     "expect": [
-      "000 百分位： 50.00 % 距均值： 0.00 σ"
+      "百分位（正态假设下理论估计）：",
+      "50.00 %",
+      "距均值：",
+      "0.00 σ"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\",\"mu\":\"42\",\"sigma\":\"42\"}，输出区含「000 百分位： 50.00 % 距均值： 0.00 σ」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2564,6 +2567,41 @@ const CASES = [
     clicks: ["var t=String(document.getElementById('ztTable').innerHTML);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/one-sample-z-test.html','utf8');var ok=t.indexOf('1−p')<0&&t.indexOf('证据强度')<0&&h.indexOf('证据强度')<0;document.getElementById('__tbProbe').textContent='ZTNO1P '+(ok?'OK':'BAD');"],
     expect: ["ZTNO1P OK"],
     ref: "ST-T16-7：不得再把 1−p 称为拒绝 H₀ 的证据强度或假设为假的概率；页面/明细不得残留该表述。"
+  },
+
+  {
+    slug: "statistics/z",
+    inputs: { x: "92", mu: "80", sigma: "8" },
+    expect: ["百分位（正态假设下理论估计）", "不要求数据正态", "93.32 %"],
+    ref: "ST-T17-1：主结果必须把百分位明确标为正态假设下的理论估计，并说明 z 本身不要求正态，避免把理论百分位当实际人群百分位。"
+  },
+  {
+    slug: "statistics/z",
+    inputs: { x: "85", mu: "75", sigma: "10" },
+    clicks: ["document.getElementById('sigma').value='0';calc();var b=document.getElementById('__tbProbe');b.textContent='ZSTATE '+((document.getElementById('zsChart').innerHTML===''&&document.getElementById('zsTable').innerHTML===''&&!window.__zsCurrent)?'OK':'BAD');"],
+    expect: ["总体标准差必须大于 0", "ZSTATE OK"],
+    ref: "ST-T17-2：有效计算后改成 σ=0，必须清空旧图表/基准表/当前状态；不能保留上一次 z 的判读。"
+  },
+  {
+    slug: "statistics/z",
+    inputs: { x: "10", mu: "0", sigma: "1" },
+    clicks: ["document.getElementById('__tbProbe').textContent='ZRANGE '+(__zsSpan(10)===11?'OK':'BAD');"],
+    expect: ["ZRANGE OK"],
+    ref: "ST-T17-3：z=10 时图表须自适应扩到 ±11 并显示 z=10 标记，不能固定 ±4 把极端统计量截在图外。"
+  },
+  {
+    slug: "statistics/p",
+    inputs: { z: "0.6" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){},exportCsv:function(){}},chart:{bell:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};calc();var t=String(document.getElementById('pvVerdict').innerHTML);document.getElementById('__tbProbe').textContent='PEN '+((t.indexOf('not enough evidence to reject H0')>=0&&t.indexOf('no evidence against H0')<0)?'OK':'BAD');"],
+    expect: ["PEN OK", "does not prove"],
+    ref: "ST-T17-4：英文不显著判读须为 not enough evidence to reject H0 at the stated level，并说明不显著不证明无效应；旧 no evidence against H0 过度确定。"
+  },
+  {
+    slug: "statistics/p",
+    inputs: { z: "10" },
+    clicks: ["document.getElementById('__tbProbe').textContent='PZRANGE '+(__pvSpan(10)===11?'OK':'BAD');"],
+    expect: ["PZRANGE OK"],
+    ref: "ST-T17-5：z=10 双尾图须自适应到 ±11 并显示 ±10 标记，固定 ±4 会截断极端统计量。"
   },
 
 ];
