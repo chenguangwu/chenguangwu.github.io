@@ -3260,6 +3260,52 @@ const CASES = [
     ref: "L38-6：新增/清空不再自动代入 80 分，初始为空态，示例需显式载入。",
   },
 
+
+  // ── 教育第39批：100小时/ GPA口径/ 拼音文本守卫/ 面积溢出/ 作文历史/ 本地日期 ──
+
+  {
+    slug: "edu/exam-timer",
+    inputs: { "alert-before": "1" },
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/exam-timer.html','utf8');var ok=h.indexOf('Math.min(99')<0&&h.indexOf('countUp.h = Math.floor(elapsed / 3600)')>=0&&h.indexOf('padStart(2')>=0;document.getElementById('__tbProbe').textContent='JL39A:'+(ok?'OK':'BAD');"],
+    expect: ["JL39A:OK"],
+    ref: "L39-1：正计时小时不封顶 99，100 小时显示 100:00:00 而不是回退。",
+  },
+  {
+    slug: "edu/exam-score-calculator",
+    inputs: { total: "100", totalQ: "50", correct: "45", passLine: "95" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-score-calculator.html','utf8');var ok=h.indexOf('GPA 固定按标准 4.0 制')>=0&&h.indexOf('与自定义及格线相互独立')>=0&&h.indexOf('not your school record')>=0;document.getElementById('__tbProbe').textContent='JL39B:'+(ok?'OK':'BAD');"],
+    expect: ["JL39B:OK"],
+    ref: "L39-2：结果同时解释 GPA 固定区间与自定义及格线的关系，避免「不及格但 GPA 4.0」误读。",
+  },
+  {
+    slug: "edu/pinyin-converter",
+    inputs: { inputText: "Infinity NaN 中文" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/pinyin-converter.html','utf8');var ok=h.indexOf('__h1=resultHtml')<0&&h.indexOf('=resultHtml;')>=0;document.getElementById('__tbProbe').textContent='JL39C:'+(ok?'OK':'BAD');"],
+    expect: ["JL39C:OK"],
+    ref: "L39-3：拼音是文本转换，输入含 Infinity/NaN 仍正常输出，不按关键词误判数值错误。",
+  },
+  {
+    slug: "edu/convert-area-volume",
+    inputs: { val: "1e308", cat: "area", from: "km2", to: "cm2" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/convert-area-volume.html','utf8');var ok=h.indexOf('!isFinite(__raw)')>=0&&h.indexOf('换算结果超出数值范围')>=0&&h.indexOf('下溢为 0')>=0;document.getElementById('__tbProbe').textContent='JL39D:'+(ok?'OK':'BAD');"],
+    expect: ["JL39D:OK"],
+    ref: "L39-4：换算溢出清空旧结果并提示缩小输入，不显示 Infinity。",
+  },
+  {
+    slug: "edu/essay-word-counter",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/essay-word-counter.html','utf8');var ok=h.indexOf('const __h2=html')<0&&h.indexOf('el.innerHTML=html')>=0;document.getElementById('__tbProbe').textContent='JL39E:'+(ok?'OK':'BAD');"],
+    expect: ["JL39E:OK"],
+    ref: "L39-5：历史列表按文本渲染，标题/预览含 Infinity 或 NaN 仍可查看和加载。",
+  },
+  {
+    slug: "edu/ebbinghaus-curve",
+    inputs: { content: "测试" },
+    clicks: ["var d=document.getElementById('startDate').value;var n=new Date();var local=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/ebbinghaus-curve.html','utf8');var ok=d===local&&h.indexOf('valueAsDate')<0&&h.indexOf('localISO')>=0;document.getElementById('__tbProbe').textContent='JL39F:'+(ok?'OK':'BAD');"],
+    expect: ["JL39F:OK"],
+    ref: "L39-6：默认学习日期按本地年月日构造，不依赖 valueAsDate 的 UTC 日期。",
+  },
+
 ];
 
 async function main() {
