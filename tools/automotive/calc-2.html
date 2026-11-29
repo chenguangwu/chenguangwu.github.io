@@ -264,20 +264,30 @@ var K_PS=1.35962, K_HP=1.34102;
 function calc(){
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
+  var rawKw=String(document.getElementById('kw').value||'').trim();
+  var rawRpm2=String(document.getElementById('rpm2').value||'').trim();
   var tq=val('tq'),rpm=val('rpm');
-  var kwIn=parseFloat(document.getElementById('kw').value);
-  var rpm2=parseFloat(document.getElementById('rpm2').value);
-  var kw,ps,hp,usedRpm;
-  if(!isNaN(kwIn)&&kwIn>0){
-    kw=kwIn; usedRpm=(!isNaN(rpm2)&&rpm2>0)?rpm2:rpm;
-    tq=(usedRpm>0)?kw*9550/usedRpm:NaN;
+  var kwIn=rawKw===''?NaN:parseFloat(rawKw);
+  var rpm2=rawRpm2===''?NaN:parseFloat(rawRpm2);
+  var kw,ps,hp,usedRpm,source;
+  var errs=[];
+  if(rawKw!==''){
+    if(!Number.isFinite(kwIn)||kwIn<0) errs.push('功率须为 ≥0 的数值（0 合法，负值拒绝）');
+    if(rawRpm2!==''&&(!Number.isFinite(rpm2)||rpm2<=0)) errs.push('反推转速须为正数（rpm > 0）');
+    if(rawRpm2===''&&(!Number.isFinite(rpm)||rpm<=0)) errs.push('输入功率反推扭矩时须填写对应转速（rpm > 0）');
+    if(errs.length){ R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+errs.join('；')+'</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return; }
+    kw=kwIn;
+    usedRpm=rawRpm2!==''?rpm2:rpm;
+    tq=kw*9550/usedRpm;
+    source='采用输入功率 '+fmtLocal(kw,2)+' kW + '+(rawRpm2!==''?'反推':'输入')+'转速 '+fmtLocal(usedRpm,0)+' rpm 反推扭矩';
   } else {
-    if(isNaN(tq)||isNaN(rpm)||rpm<=0){
-      R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入扭矩与转速，或直接输入功率</div>';
+    if(Number.isNaN(tq)||Number.isNaN(rpm)||tq<0||rpm<=0){
+      R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入扭矩（≥0）与对应转速（>0），或直接输入功率；扭矩 0 / 功率 0 为合法边界值</div>';
       G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
     }
     usedRpm=rpm;
     kw=tq*2*Math.PI*rpm/60/1000;
+    source='采用输入扭矩 '+fmtLocal(tq,1)+' N·m + 转速 '+fmtLocal(rpm,0)+' rpm 计算功率';
   }
   ps=kw*K_PS; hp=kw*K_HP;
   const __g5='<div class="safe-val">'+fmtLocal(kw,1)+' kW</div>'+
@@ -287,13 +297,13 @@ function calc(){
     '<div class="dist-card"><div class="v">'+fmtLocal(hp,0)+'</div><div class="l">功率 (hp 英制)</div></div>'+
     '<div class="dist-card"><div class="v">'+fmtLocal(tq,1)+'</div><div class="l">扭矩 (N·m)</div></div>'+
     '<div class="dist-card"><div class="v">'+fmtLocal(usedRpm,0)+'</div><div class="l">对应转速 (rpm)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(tq*2*Math.PI*usedRpm/60/1000/(kw>0?kw:1)*100,0)+'%</div><div class="l">功率构成校验</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+    '<div class="dist-card"><div class="v">'+(kw>0?fmtLocal(tq*2*Math.PI*usedRpm/60/1000/kw*100,0)+'%':'—')+'</div><div class="l">功率构成校验</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   const __g7='<div class="fb-title">核心公式</div>'+
     '<div class="fb-row">功率 P(kW) = 扭矩 T(N·m) × 2π × 转速 n(rpm) ÷ 60 ÷ 1000</div>'+
     '<div class="fb-row">反推扭矩 T = 9550 × P(kW) ÷ n(rpm)</div>'+
     '<div class="fb-row">PS = kW × 1.35962；hp = kW × 1.34102</div>'+
     '<div class="fb-row">本次：'+fmtLocal(tq,1)+' N·m @ '+fmtLocal(usedRpm,0)+' rpm → '+fmtLocal(kw,2)+' kW</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
-  A.innerHTML='<div class="tip-info">ℹ️ 峰值功率出现在高转速区、峰值扭矩在中低转速区，两者不可互换表述。改装后实测轮上功率通常为标定功率的 85%~92%（传动损耗）。</div>';
+  A.innerHTML='<div class="tip-info">ℹ️ '+source+'。峰值功率出现在高转速区、峰值扭矩在中低转速区，两者不可互换表述。改装后实测轮上功率通常为标定功率的 85%~92%（传动损耗）。</div>';
 }
 calc();
 

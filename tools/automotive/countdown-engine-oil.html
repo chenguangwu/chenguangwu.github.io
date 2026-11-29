@@ -379,9 +379,13 @@ function calc(){
   var last=val('last'),cur=val('cur'),kmY=val('kmY');
   var mp=str('oil').split('|');
   var base=parseFloat(mp[0]), mon=parseFloat(mp[1]), oilName=mp[2];
-  // ENGOILCLR：上次/当前里程缺失时不得给「剩余 0 km · 状态正常」（cur<last 合法，表示已超期）
-  if(!isFinite(last)||!isFinite(cur)){
-    R.innerHTML='<p style="color:var(--danger)">⚠ 请填写上次换油里程与当前里程</p>';
+  if(!isFinite(last)||!isFinite(cur)||last<0||cur<0){
+    R.innerHTML='<p style="color:var(--danger)">⚠ 请填写有效的上次换油里程与当前里程（均不得为负）</p>';
+    if(G)G.innerHTML=''; if(F)F.innerHTML=''; if(A)A.innerHTML='';
+    return;
+  }
+  if(cur<last){
+    R.innerHTML='<p style="color:var(--danger)">⚠ 当前里程 '+fmtLocal(cur,0)+' km 小于上次换油里程 '+fmtLocal(last,0)+' km，里程先后关系不成立，无法计算已行驶与剩余里程。请核对仪表读数或换油记录后再算。</p>';
     if(G)G.innerHTML=''; if(F)F.innerHTML=''; if(A)A.innerHTML='';
     return;
   }
@@ -395,10 +399,15 @@ function calc(){
   var odate=str('odate'), elapsedMon=null, timeLeft=null;
   if(odate){var od=new Date(odate+'T00:00:00');
     if(!isNaN(od.getTime())){var now=new Date();elapsedMon=(now.getFullYear()-od.getFullYear())*12+(now.getMonth()-od.getMonth())-(now.getDate()<od.getDate()?1:0);elapsedMon=Math.max(0,elapsedMon);timeLeft=mon-elapsedMon;}}
-  if(isFinite(months)&&timeLeft!==null)months=Math.min(months,timeLeft);
+  if(kmY>0&&isFinite(months)&&timeLeft!==null)months=Math.min(months,timeLeft);
+  else if(kmY<=0&&timeLeft!==null)months=timeLeft;
+  if(isFinite(months))months=Math.max(0,months);
 
+  var kmOver=Math.max(0,used-iv), timeOver=(timeLeft!==null&&timeLeft<0)?-timeLeft:0;
   var st,cls;
-  if(left<=0||(timeLeft!==null&&timeLeft<=0)){ st='已超期，须立即更换'; cls='bad'; }
+  if(kmOver>0&&timeOver>0){ st='里程与时间均已超期，须立即更换'; cls='bad'; }
+  else if(kmOver>0){ st='里程已超期，须立即更换'; cls='bad'; }
+  else if(timeOver>0){ st='时间已超期，须立即更换'; cls='bad'; }
   else if(left<=iv*0.15||(timeLeft!==null&&timeLeft<=1)){ st='即将到期，尽快安排'; cls='warn'; }
   else { st='正常'; cls='ok'; }
 
@@ -411,7 +420,7 @@ function calc(){
 
   const __g4='<div class="dist-grid">'
     +'<div class="dist-card"><h4>周期进度</h4><p>'+fmtLocal(pct,1)+' %</p><p>已用 '+fmtLocal(used,0)+' / '+fmtLocal(iv,0)+' km</p></div>'
-    +'<div class="dist-card"><h4>预计可用时长</h4><p>'+(isFinite(months)?fmtLocal(months,1)+' 个月':'—')+'</p><p>按年行驶 '+fmtLocal(kmY,0)+' km 折算</p></div>'
+    +'<div class="dist-card"><h4>预计可用时长</h4><p>'+(isFinite(months)?fmtLocal(months,1)+' 个月':'—')+'</p><p>'+(kmY>0?('按年行驶 '+fmtLocal(kmY,0)+' km 折算'):(timeLeft!==null?'年均里程为 0，按上次换油日期与时间上限计算':'年均里程为 0 且未填换油日期，无法折算时间'))+'</p></div>'
     +'<div class="dist-card"><h4>时间上限</h4><p>'+fmtLocal(mon,0)+' 个月</p><p>'+(elapsedMon!==null?('已过 '+fmtLocal(elapsedMon,0)+' 个月，时间剩余 '+(timeLeft>0?fmtLocal(timeLeft,0):'0')+' 个月'):'未填上次换油日期，仅按里程')+'</p></div>'
     +'<div class="dist-card"><h4>基础与系数</h4><p>'+oilName+' '+fmtLocal(base,0)+' km</p><p>习惯 ×'+fmtLocal(habit,2)+' · 涡轮 ×'+fmtLocal(turbo,2)+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
@@ -428,7 +437,7 @@ function calc(){
   const __g5='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">有效换油间隔 = 基础里程 × 驾驶习惯系数 × 增压系数；已行驶 = 当前里程 − 上次换油里程；剩余里程 = 有效间隔 − 已行驶</div>'
     +'<div class="formula-line">建议换油间隔 = 机油基础周期 × 驾驶习惯系数 × 涡轮增压系数</div>'
     +'<div class="formula-line">剩余里程 = 建议间隔 − (当前里程 − 上次换油里程)</div>'
-    +'<div class="formula-line">预计可用时长 = min(剩余里程 ÷ (年均里程 ÷ 12), 时间上限 − 上次换油至今月数)</div>'
+    +'<div class="formula-line">预计可用时长 = 年均里程 > 0 时取 min(剩余里程 ÷ (年均里程 ÷ 12), 时间上限 − 上次换油至今月数)；年均里程为 0 时直接取时间上限 − 已过月数（来自上次换油日期）</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
     +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">机油类型</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">基础周期</th>'
@@ -438,8 +447,13 @@ function calc(){
 
   var ad='';
   if(cls==='ok') ad+='<div class="tip-info">✅ 距下次换油还有约 '+fmtLocal(left,0)+' km'+(isFinite(months)?('（约 '+fmtLocal(months,1)+' 个月）'):'')+'，按当前工况保持即可。</div>';
-  else if(cls==='warn') ad+='<div class="tip-warn">⚠️ 剩余仅 '+fmtLocal(left,0)+' km，建议提前预约进店；若已接近时间上限也应按时间更换。</div>';
-  else ad+='<div class="tip-bad">⛔ 已超出建议间隔 '+fmtLocal(Math.abs(left),0)+' km，机油清净分散能力下降，须立即更换。</div>';
+  else if(cls==='warn') ad+='<div class="tip-warn">⚠️ 剩余仅 '+fmtLocal(left,0)+' km'+(timeLeft!==null?('、时间剩余 '+fmtLocal(Math.max(0,timeLeft),0)+' 个月'):'')+'，建议提前预约进店。</div>';
+  else{
+    ad+='<div class="tip-bad">⛔ ';
+    if(kmOver>0) ad+='里程已超出建议间隔 '+fmtLocal(kmOver,0)+' km（已行驶 '+fmtLocal(used,0)+' / '+fmtLocal(iv,0)+' km）。';
+    if(timeOver>0) ad+='时间已超出上限 '+fmtLocal(timeOver,0)+' 个月（已过 '+fmtLocal(elapsedMon,0)+' / '+fmtLocal(mon,0)+' 个月）。';
+    ad+='机油清净分散能力下降，须立即更换。</div>';
+  }
   if(isFinite(months)&&months<mon&&months<2) ad+='<div class="tip-warn">⚠️ 按年均里程折算仅剩约 '+fmtLocal(months,1)+' 个月，短途少开的车应更看重时间上限（'+fmtLocal(mon,0)+' 个月）。</div>';
   const __g6=ad;A.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   renderGarage();

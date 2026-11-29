@@ -213,9 +213,9 @@ const CASES = [
     "kmY": "15000"
   },
   "expect": [
-    "-21000"
+    "当前里程 54000 km 小于上次换油里程 75000 km"
   ],
-  "ref": "auto-restore"
+  "ref": "当前里程小于上次换油里程时不得计算负已行驶并判正常，应提示先后关系不成立"
 },
 {
   "slug": "automotive/countdown-engine-oil",
@@ -226,7 +226,7 @@ const CASES = [
     "kmY": "15000"
   },
   "clicks": [
-    "localStorage.getItem=function(){return JSON.stringify([{car:'<svg/onload=alert(1)>',last:0,cur:1000,oil:'10000|',habit:'1',turbo:'1',kmY:1000}]);};renderGarage();"
+    "localStorage.getItem=function(){return JSON.stringify([{car:'<svg/onload=alert(1)>',last:0,cur:1000,oil:'10000|12|全合成',habit:'1',turbo:'1',kmY:1000}]);};renderGarage();"
   ],
   "expect": [
     "&lt;svg/onload=alert(1)&gt;"
@@ -983,8 +983,8 @@ const CASES = [
   "ref": "核心参数缺失时不得给「0 m/s² / 判定 估算完成」（ACC1CLR）"
 },
 { slug:"automotive/catalyst", inputs:{hc1:"",hc2:"",co1:"",co2:"",nx1:"",nx2:""}, expect:["请填写进/出口 HC、CO、NOx 浓度"], ref:"进出口浓度全空时不得给「效率 0% · 疑似失效」（CATCLR）" },
-{ slug:"automotive/countdown-engine-oil", inputs:{last:"",cur:"",kmY:"12000",oil:"10000|12|全合成机油",habit:"1",turbo:"1"}, expect:["请填写上次换油里程与当前里程"], ref:"里程缺失时不得给「剩余 0 km · 状态正常」（ENGOILCLR）" },
-{ slug:"automotive/estimate-wear-tire", inputs:{nw:"8",cw:"",km:"",lim:"1.6",warn:"3",kmY:"15000",other:"0",cnt:"4"}, expect:["请填写新胎花深、当前花深与行驶里程"], ref:"花深/里程缺失时不得判「状态良好」（TIRECLR）" },
+{ slug:"automotive/countdown-engine-oil", inputs:{last:"",cur:"",kmY:"12000",oil:"10000|12|全合成机油",habit:"1",turbo:"1"}, expect:["请填写有效的上次换油里程"], ref:"里程缺失时不得给「剩余 0 km · 状态正常」（ENGOILCLR）" },
+{ slug:"automotive/estimate-wear-tire", inputs:{nw:"8",cw:"",km:"",lim:"1.6",warn:"3",kmY:"15000",other:"0",cnt:"4"}, expect:["请修正：当前花纹深度（≥0）","数据矛盾或阈值缺失时不输出预测"], ref:"花深/里程缺失时不得判「状态良好」（TIRECLR）" },
 { slug:"automotive/analysis-strength", inputs:{b:"",h:"",L:"",F:"",mat:"235|2.06e5|8e4",sf:"1.5",T:"20",beam:"simple"}, expect:["请填写截面宽、高、跨度与载荷"], ref:"几何/载荷缺失时不得给「安全系数 ∞ / 屈服风险」（STRCLR）" },
 { slug:"automotive/lux-1", inputs:{lm:"",pw:"",d:"",ang:"",eff:"30",lm2:"",type:"50|近光",dist:"1"}, expect:["请填写光通量、功率、照射距离与光束角"], ref:"光通量/光束角缺失时不得判「明显不足」（LUXCLR）" },
 { slug:"automotive/recommender-6", inputs:{veh:"2.3|2.3",load:"0|0",season:"0",amb:"",p1:"",p2:"",ref:"25",alm:"0"}, expect:["请填写环境温度与前后轮实测胎压"], ref:"实测胎压缺失时不得给「推荐 2.3 bar」结论（REC6CLR）" },
@@ -1079,7 +1079,7 @@ const CASES = [
 { slug:"automotive/resistance-1", inputs:{rp:"0.8",rs:"",t:"25",type:"coil",open:"yes",sh:"no"}, expect:["开路（∞）","已选择次级开路"], ref:"选择次级开路后无需次级阻值，应直接显示开路并跳过有限电阻折算。" },
 { slug:"automotive/temp-pressure-1", inputs:{lp:"",hp:"1.35",amb:"30",vent:"8",comp:"on",ref:"134a",cond:"normal",stat:"0"}, expect:["未测量：低压侧压力","不计算压力比"], ref:"低压侧缺失时必须显示未测量并停止压力比与故障结论，不能按 0 继续判偏高。" },
 { slug:"automotive/temp-pressure-1", inputs:{lp:"0.18",hp:"1.35",amb:"30",vent:"8",comp:"off",ref:"134a",cond:"normal",stat:"0.45"}, expect:["只显示停机静态压力","运行压力不适用"], ref:"压缩机未吸合时只展示停机静态压力，不用运行压力区间判定故障。" },
-{ slug:"automotive/estimate-wear-tire", inputs:{nw:"4",cw:"4",km:"30000",lim:"1.6",warn:"3",kmY:"15000",other:"4.6",cnt:"2"}, expect:["磨损率无法可靠估算","未来里程预测已隐藏","无法据此估算磨损率"], ref:"新胎与当前花深相同、磨损率为 0 时不得生成未来正常预测，应说明无法估算并隐藏预测表。" },
+{ slug:"automotive/estimate-wear-tire", inputs:{nw:"4",cw:"4",km:"30000",lim:"1.6",warn:"3",kmY:"15000",other:"4.6",cnt:"2"}, expect:["新胎与当前花深差值为 0","未来里程预测已隐藏"], ref:"新胎与当前花深相同、磨损率为 0 时不得生成未来正常预测，应说明无法估算并隐藏预测表。" },
 { slug:"automotive/analysis-diagnosis", inputs:{code1:"P0335",code2:"",code3:"",code4:"",coolant:"92",stft:"5",rpm:"750",tps:"12"}, expect:["曲轴/凸轮轴位置传感器码"], ref:"P0335 是曲轴位置传感器码，不属于失火码；应给出同步信号检查方向。" },
 { slug:"automotive/analysis-diagnosis", inputs:{code1:"P030Z",code2:"",code3:"",code4:"",coolant:"92",stft:"5",rpm:"750",tps:"12"}, expect:["无效故障码","仅接受 5 位标准 OBD-II 格式"], ref:"P030Z 不符合 5 位十六进制格式，必须提示无效输入，不能静默忽略。" },
 { slug:"automotive/tester-10", inputs:{cylCount:"6",c1:"50",c2:"50.1",c3:"49.9",c4:"50",c5:"50",c6:"49.9",std:"50",tol:"5",rep:"1",dur:"60"}, expect:["6 缸喷油量均衡"], ref:"选择 6 缸后应纳入 6 个样本并输出 6 缸结论，不得固定按 4 缸计算。" },
@@ -1131,7 +1131,23 @@ const CASES = [
 { slug:"automotive/container-loading", inputs:{pl:"1.0",pw:"0.8",ph:"0.6",qty:"500",wt:"80",loss:"",ct:"67.7|26000|40 尺高柜 40HQ",mode:"vol"}, expect:["亏舱预留（0–50%，不能空值或超限）"], ref:"亏舱率留空不能回退体积法0箱仍给重量法结论；须阻断所有箱数。" },
 { slug:"automotive/container-loading", inputs:{pl:"1.0",pw:"0.8",ph:"0.6",qty:"500",wt:"80",loss:"60",ct:"67.7|26000|40 尺高柜 40HQ",mode:"vol"}, expect:["亏舱预留（0–50%，不能空值或超限）"], ref:"亏舱率60%不得静默按50%计算，须提示超限并停止结果。" },
 { slug:"automotive/container-loading", inputs:{pl:"1.0",pw:"0.8",ph:"0.6",qty:"4.5",wt:"80",loss:"0",ct:"67.7|26000|40 尺高柜 40HQ",mode:"vol"}, expect:["货物件数（正整数）"], ref:"件数4.5不能按ceil/隐式取整生成箱数，须提示正整数。" },
-{ slug:"automotive/container-loading", inputs:{pl:"",pw:"0.8",ph:"0.6",qty:"500",wt:"80",loss:"0",ct:"67.7|26000|40 尺高柜 40HQ",mode:"vol"}, expect:["单件长（>0）"], ref:"尺寸清空须逐项提示，数据不足时隐藏箱数与建议。" }
+{ slug:"automotive/container-loading", inputs:{pl:"",pw:"0.8",ph:"0.6",qty:"500",wt:"80",loss:"0",ct:"67.7|26000|40 尺高柜 40HQ",mode:"vol"}, expect:["单件长（>0）"], ref:"尺寸清空须逐项提示，数据不足时隐藏箱数与建议。" },
+// 第十批：轮胎实测/阈值口径、胎压高低分向、机油时间上限、功率零值边界
+{ slug:"automotive/tire-wear", inputs:{newDepth:"8",mileage:"100000",tier:"0.15",alignment:"1",road:"1",driving:"1",measuredDepth:"5"}, expect:["实测当前花纹深度(mm)","实测高于建议更换线","模型磨损趋势（按参数推算，非实测）"], ref:"填写实测当前花深时以实测为准，模型累计磨损只作趋势参考，不得再把模型预测值称为当前实际状态。" },
+{ slug:"automotive/tire-wear", inputs:{newDepth:"",mileage:"100000",tier:"0.15",alignment:"1",road:"1",driving:"1"}, expect:["新胎花纹深度（>0，不能留空）","不输出安全结论"], ref:"新胎深度单项清空时必须阻断并清除旧预测，不能回退默认值继续生成结论。" },
+{ slug:"automotive/tire-wear", inputs:{newDepth:"8",mileage:"100000",tier:"0.15",alignment:"1",road:"1",driving:"1",measuredDepth:"5",lastDepth:"7",intervalKm:"20000"}, expect:["按实测磨损率估算剩余(km)","实测反推每万km磨损(mm)","34,000"], ref:"两次实测 7→5mm、间隔20000km 反推 1mm/万km，剩余 (5−1.6)÷1×10000=34000km，不再用模型率。" },
+{ slug:"automotive/estimate-wear-tire", inputs:{nw:"8",cw:"5",km:"30000",lim:"1.6",warn:"3",kmY:"15000",other:"",cnt:"2"}, expect:["对侧未填写，无法比较","高于所设更换下限"], ref:"对侧花深留空时不得判左右一致正常，应明确无法比较；且下限为用户设定，不作法规合规判定。" },
+{ slug:"automotive/estimate-wear-tire", inputs:{nw:"8",cw:"1.4",km:"30000",lim:"1.6",warn:"3",kmY:"15000",other:"1.5",cnt:"2"}, expect:["已达所设更换下限，必须更换","下限为用户设定"], ref:"当前花深低于用户设定下限时必须优先判必须更换，不能因磨损率异常而只给无法估算；并注明该下限非法规判定。" },
+{ slug:"automotive/estimate-wear-tire", inputs:{nw:"8",cw:"9",km:"30000",lim:"1.6",warn:"3",kmY:"15000",other:"",cnt:"2"}, expect:["当前花纹深度不能超过新胎深度"], ref:"当前花深大于新胎属于矛盾输入，必须阻断，不能判高于下限正常。" },
+{ slug:"automotive/tire-pressure", inputs:{f0:"2.3",r0:"2.1",load:"none",season:"normal",fc:"2.6",rc:"2.1",useAdj:""}, expect:["前轮偏高 0.30 bar","放气后复测","不要按“低压漏气”处理"], ref:"实测高于目标时差额为负，应提示放气复测，不得误判为低压漏气并建议排查慢漏气。" },
+{ slug:"automotive/tire-pressure", inputs:{f0:"2.3",r0:"2.1",load:"none",season:"normal",fc:"-1",rc:"2.1",useAdj:""}, expect:["实测前胎压（≥0）","不给出补放气建议"], ref:"负胎压不是有效测量，必须阻断并清空目标与补放气建议；0 值保留但明确异常。" },
+{ slug:"automotive/oil-change", inputs:{yearKm:"1000",curKm:"20000",doneKm:"0",oType:"semi",cond:"city",turbo:"no"}, expect:["年均换油次数 (次，里程/时间先到)","由时间上限决定","2"], ref:"年行驶 1000km、半合成时间上限 8 个月时，年均次数由 12÷8=1.5 向上取整为 2，不能只按 1000/7500 得 1 次。" },
+{ slug:"automotive/countdown-engine-oil", inputs:{car:"时间超期",last:"50000",cur:"54000",kmY:"15000",oil:"10000|12|全合成",habit:"1",turbo:"1",odate:"2020-01-01"}, expect:["时间已超期，须立即更换","时间已超出上限"], ref:"时间已超期而里程仍有剩余时，状态必须写时间超期，建议按时间超期量说明，不能套用剩余里程绝对值称里程超期。" },
+{ slug:"automotive/countdown-engine-oil", inputs:{car:"零里程",last:"50000",cur:"50000",kmY:"0",oil:"10000|12|全合成",habit:"1",turbo:"1",odate:"2026-01-01"}, expect:["年均里程为 0，按上次换油日期与时间上限计算","预计可用时长"], ref:"年均里程为 0 时不能把预计可用时长留空，应按上次换油日期与时间上限计算并标注来源。" },
+{ slug:"automotive/calc-2", inputs:{tq:"",rpm:"",kw:"0",rpm2:"4000"}, expect:["0 kW","采用输入功率 0.00 kW","0 N·m"], ref:"功率 0 是合法边界值，不能被当作未填而回退扭矩转速；反推扭矩为 0。" },
+{ slug:"automotive/calc-2", inputs:{tq:"",rpm:"",kw:"-1",rpm2:"4000"}, expect:["功率须为 ≥0 的数值"], ref:"负功率必须拒绝，不能静默回退到扭矩转速路径。" },
+{ slug:"automotive/calc-2", inputs:{tq:"",rpm:"",kw:"100",rpm2:"0"}, expect:["反推转速须为正数"], ref:"反推转速为 0 时必须拒绝，不能改用另一处转速继续计算。" },
+
 ];
 async function main() {
   const only = process.argv.slice(2);
