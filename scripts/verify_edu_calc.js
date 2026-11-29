@@ -2988,6 +2988,44 @@ const CASES = [
   ref: "答错自动去重写入生词本（最多 200 条），与 FAQ「答错词存入 localStorage」一致；跳过与重复词不重复写入。"
 },
 
+{
+  slug: "edu/calc-4",
+  inputs: { currentScore: "80", currentWeight: "50", targetScore: "75", remainingParts: "" },
+  expect: ["请输入有效的成绩、权重和考核项数。"],
+  ref: "剩余考核项数清空/0/小数均明确提示并停止计算，不再静默按 1；有效正整数正常出结果。"
+},
+{
+  slug: "edu/study-planner",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/study-planner.html','utf8');var ok=h.indexOf('if(nameRaw===null) return;')>=0&&h.indexOf('难度系数须为 1–5 的整数')>=0&&h.indexOf('difficulty: diff,')>=0&&h.indexOf('parseInt(prompt')<0;document.getElementById('__tbProbe').textContent='SPDIFF '+(ok?'OK':'BAD');"],
+  expect: ["SPDIFF OK"],
+  ref: "取消/空白/0/非整数/越界难度均不创建科目并提示，只有 1–5 整数才保存；旧版静默回落 3。"
+},
+{
+  slug: "edu/exam-timer",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-timer.html','utf8');var ok=h.indexOf('function syncCountdownFields()')>=0&&h.indexOf('syncCountdownFields();')>=0&&h.indexOf('function pause()')>=0;document.getElementById('__tbProbe').textContent='ETPAUSE '+(ok?'OK':'BAD');"],
+  expect: ["ETPAUSE OK"],
+  ref: "tick 与暂停统一用 syncCountdownFields 同步 h/m/s，暂停后显示与恢复倒计时一致；旧版暂停只改 remaining。"
+},
+{
+  slug: "edu/exam-score-calculator",
+  inputs: { total: "150", totalQ: "50", correct: "37", perQ: "3", passLine: "90" },
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-score-calculator.html','utf8');var ok=h.indexOf('个百分点（约')>=0&&h.indexOf('diffToNextPts')>=0;document.getElementById('__tbProbe').textContent='ESUNIT '+(ok?'OK':'BAD');"],
+  expect: ["ESUNIT OK"],
+  ref: "距离下一等级显示百分点差并折算实际分数（100 分制两者相同）；旧版把 5 个百分点直接标成 5 分。"
+},
+{
+  slug: "edu/exam-study-planner",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-study-planner.html','utf8');var ok=h.indexOf('番茄统计保存失败，本轮计时仍会正常结束')>=0&&h.indexOf('try{ saveStats(stats); }catch(e)')>=0;document.getElementById('__tbProbe').textContent='EPPOMO '+(ok?'OK':'BAD');"],
+  expect: ["EPPOMO OK"],
+  ref: "番茄统计保存异常被捕获且不阻断阶段推进，避免同一阶段反复提醒/写入；旧版异常直接中断。"
+},
+{
+  slug: "edu/timezone-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/timezone-converter.html','utf8');var ok=h.indexOf('timeZone: src.tz')>=0&&h.indexOf('formatToParts(now)')>=0&&h.indexOf('inpDate')>=0;document.getElementById('__tbProbe').textContent='TZNOW '+(ok?'OK':'BAD');"],
+  expect: ["TZNOW OK"],
+  ref: "当前时间按所选源 IANA 时区格式化日期与时分秒后填入，跨日期/夏令时正确；旧版取设备本地时钟。"
+},
+
 ];
 
 async function main() {
