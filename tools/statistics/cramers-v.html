@@ -119,9 +119,9 @@
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">Cramér's V（2×2 列联表特例）：期望频数 E_ij = 行合计×列合计 ÷ 总数 n，χ² = Σ(观测−期望)² ÷ 期望（四格求和），V = √(χ² ÷ n)（2×2 时 min(r−1,c−1)=1）。校验：a、b、c、d 四项须为非负整数；出现负值、小数或行/列合计为 0 时停算并清空结果、图表与明细。判据：无固定分级，V 取值 0~1、越接近 1 关联越强。</div>
-      <div class="formula-desc">Cramér's V 由卡方统计量 χ² 除以样本量与最小维度约束后开方得到，把卡方值标准化到 0 到 1 区间，衡量两个分类变量关联强度：0 表示无关联、1 表示完全关联，适用于任意大小的列联表。本页由 2×2 表的四项频数计算。</div>
+      <div class="formula-desc">Cramér's V 由卡方统计量 χ² 除以样本量与最小维度约束后开方，把关联强度标准化到 0–1。本工具只接受 2×2 四格频数；r×c 大表、粘贴原始交叉表或仅凭 χ²/n 摘要反算均不在支持范围内，请改用支持任意维度的统计软件。</div>
     </div>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入 2×2 四格频数，计算卡方与关联强度。">Enter the four cell frequencies of a 2×2 contingency table to compute chi-square and Cramer's V.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="仅支持 2×2 四格频数：输入四项整数，计算卡方与关联强度；r×c 大表不支持。">Only 2×2 tables are supported: enter four integer cell counts to compute chi-square and Cramer's V; r×c tables are not supported.</p>
 
     <div class="input-row">
       <div>
@@ -486,9 +486,11 @@ else document.addEventListener("DOMContentLoaded", __crBoot);
 
   function __stV(){
     var a = __stNum('a'), b = __stNum('b'), c = __stNum('c'), d = __stNum('d');
+    // 与主算/明细共享完整四格校验：非负整数 + 行/列合计均 >0；任一失败即清空判读。
     if (!isFinite(a) || !isFinite(b) || !isFinite(c) || !isFinite(d)) return null;
+    if (a < 0 || b < 0 || c < 0 || d < 0 || Math.floor(a)!==a || Math.floor(b)!==b || Math.floor(c)!==c || Math.floor(d)!==d) return null;
     var n = a + b + c + d;
-    if (!(n > 0)) return null;
+    if (!(n > 0) || !(a+b>0) || !(c+d>0) || !(a+c>0) || !(b+d>0)) return null;
     var e11 = (a+b)*(a+c)/n, e12 = (a+b)*(b+d)/n, e21 = (c+d)*(a+c)/n, e22 = (c+d)*(b+d)/n;
     if (!(e11 > 0) || !(e12 > 0) || !(e21 > 0) || !(e22 > 0)) return null;
     var chi = (a-e11)*(a-e11)/e11 + (b-e12)*(b-e12)/e12 + (c-e21)*(c-e21)/e21 + (d-e22)*(d-e22)/e22;
@@ -506,8 +508,8 @@ else document.addEventListener("DOMContentLoaded", __crBoot);
     var m = __stV();
     if (!m){
       if (badge) badge.style.display = 'none';
-      if (val) val.textContent = en ? 'Fill in all four cells (a, b, c, d) to see how strong this association is.'
-                                    : '请完整填写四格 a、b、c、d，再看关联强度判读。';
+      if (val) val.textContent = en ? 'Fill in four non-negative integer cells with non-zero row and column totals to read the association strength.'
+                                    : '请填写四格非负整数，且行合计、列合计均需大于 0，再看关联强度判读。';
       if (bar) bar.innerHTML = '';
       if (tb) tb.innerHTML = '';
       return;

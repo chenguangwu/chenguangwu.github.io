@@ -1130,8 +1130,8 @@ const CASES = [
   {
     slug: "statistics/chi-square-test",
     inputs: { o: "50,30,20,40", e: "35,35,35,35", rowsIn: "2" },
-    expect: ["期望频数与观测表边际不一致", "第 1 格应为 行合计×列合计÷总计 = 40.0000"],
-    ref: "615 复核失败重做：2×2 独立性检验的期望频数必须由观测表边际生成（E=行合计×列合计÷总计）。观测 50,30,20,40 的边际期望为 40,40,30,30，填 35,35,35,35 时原实现照算 χ²=14.2857 并给出 df=1 的 p 值 ⇒ 结果并非该表的独立性检验。现拒绝不一致输入并指明首个不一致格。默认态（r=1 拟合优度）不进入该分支 ⇒ 零逃生。"
+    expect: ["11.6667 卡方统计量 χ²"],
+    ref: "615 复核 + 第8批升级：2×2 独立性检验的期望频数必须由观测表边际生成（E=行合计×列合计÷总计）。观测 50,30,20,40 的边际期望为 40,40,30,30。旧实现拒绝不一致输入但仍要靠用户手填四位小数；现列联表模式直接按边际重算并回填 E，忽略手填的 35,35,35,35，χ²=11.6667。默认 r=1 拟合优度不进入该分支 ⇒ 零逃生。"
   },
   {
     slug: "statistics/chi-square-test",
@@ -2050,7 +2050,7 @@ const CASES = [
   {
     slug: "statistics/chi-square-test",
     inputs: { o: "1,2,3", e: "1,2" },
-    clicks: ["var tb=document.getElementById('__charChiRows');tb.innerHTML='OLD';__stUpdate();document.getElementById('__tbProbe').textContent='CSINT '+((tb.innerHTML==='')?'OK':'BAD');"],
+    clicks: ["var tb=document.getElementById('__charChiRows');tb.innerHTML='OLD';calcTool();document.getElementById('__tbProbe').textContent='CSINT '+((tb.innerHTML==='')?'OK':'BAD');"],
     expect: ["CSINT OK", "个数必须一致"],
     ref: "ST-T6-6：o 三项、e 两项时主算报长度不一致；旧解读模块用 Math.min 截短仍算 w/残差。新 __stChi 只读主算 __csData，主算失败即 __csData=null，模块清空。探针预置旧行后调 __stUpdate 断言清空。"
   },
@@ -2097,6 +2097,50 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/relative-risk.html','utf8');var ok=h.indexOf('NNT (harm)')<0&&h.indexOf('NNT（获益）')<0&&h.indexOf('观察性关联')>=0&&h.indexOf('only interpret as causal')>=0;document.getElementById('__tbProbe').textContent='RRSEM '+(ok?'OK':'BAD');"],
     expect: ["RRSEM OK"],
     ref: "ST-T7-5：旧实现无条件把风险差倒数称 NNT/NNH 并按方向判获益/致害，英文还出现错误的『NNT (harm)』。新文案区分 NNT/NNH，限定干预与因果解释、提示观察性数据只说明关联、需说明时间范围，结局有益时方向反转；源码无旧标签即 OK。"
+  },
+
+  // ── 统计第8批：比值比整数校验/校正导出、Cramér's V 2×2 范围/判读校验、卡方自动期望 ──
+  {
+    slug: "statistics/odds-ratio",
+    inputs: { a: "2.5", b: "60", c: "20", d: "80" },
+    clicks: ["var cap='';globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{bar:function(){}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML='FILL';}},history:{record:function(){},mount:function(){}}};__orExtras();var t=String(document.getElementById('orTable').innerHTML), st=String(document.getElementById('orStat').innerHTML);document.getElementById('__tbProbe').textContent='ORINT '+((document.getElementById('result').innerText.indexOf('非负整数')>=0&&t===''&&st==='')?'OK':'BAD '+t.slice(0,40)+'/'+st.slice(0,40));"],
+    expect: ["ORINT OK", "非负整数"],
+    ref: "ST-T8-1：a=2.5 时主算旧版只查非负、照算 OR；明细也只看有限性。新主算与 __orStrict 要求非负整数，失败即 __orClear 清空 orRawTable/orTable/orStat 等。默认 40/60/20/80 合法不含错误串 ⇒ 强判别。"
+  },
+  {
+    slug: "statistics/odds-ratio",
+    inputs: { a: "5", b: "0", c: "2", d: "3" },
+    clicks: ["var rows=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){},exportCsv:function(name,r){rows=r;}},chart:{bar:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};__orExport();var secs=(rows||[]).map(function(r){return r&&r.join?r.join('|'):'';}).join('#');document.getElementById('__tbProbe').textContent='OREX '+((secs.indexOf('原始例数（未校正）')>=0&&secs.indexOf('校正四格（Haldane 0.5，仅用于估计）')>=0&&secs.indexOf('不是实际人数')>=0)?'OK':'BAD '+secs.slice(0,120));"],
+    expect: ["OREX OK"],
+    ref: "ST-T8-2：a=5,b=0,c=2,d=3 零格时旧导出只导 orStat，丢失原始/校正对照。新 __orExport 用 exportCsv 输出『原始例数（未校正）』与『校正四格（Haldane 0.5，仅用于估计）』两段并注明校正值不是实际人数。默认无零格不写校正段 ⇒ 强判别。"
+  },
+  {
+    slug: "statistics/cramers-v",
+    inputs: { a: "2.5", b: "60", c: "20", d: "80" },
+    clicks: ["var cap='';globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},chart:{bar:function(){}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML='FILL';}},history:{record:function(){},mount:function(){}}};__crExtras();var rows=String(document.getElementById('__charCramRows').textContent), val=String(document.getElementById('__charCramVal').textContent);document.getElementById('__tbProbe').textContent='CRINT '+((rows===''&&val.indexOf('非负整数')>=0)?'OK':'BAD '+val);"],
+    expect: ["CRINT OK", "非负整数"],
+    ref: "ST-T8-3：a=2.5 主算报错，但旧 __stV 只查总数/期望正，仍显示关联强度。新 __stV 与主算共享非负整数及行/列合计校验，失败即清空判读并提示。默认 40/60/20/80 合法不含该串。"
+  },
+  {
+    slug: "statistics/cramers-v",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/cramers-v.html','utf8');var e=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/statistics/cramers-v.json','utf8');var ok=h.indexOf('r×c 大表')>=0&&h.indexOf('仅支持 2×2')>=0&&e.indexOf('accepts only 2×2')>=0;document.getElementById('__tbProbe').textContent='CRDESC '+(ok?'OK':'BAD');"],
+    expect: ["CRDESC OK"],
+    ref: "ST-T8-4：介绍旧称可用于任意大小列联表、公式提行列维度，实际只有四格。新文案在标题/可见简介/公式说明/英文词典统一『仅支持 2×2，r×c 大表不支持』，不再暗示可算大表。"
+  },
+  {
+    slug: "statistics/chi-square-test",
+    inputs: { o: "10,20,30,40", e: "", rowsIn: "2" },
+    clicks: ["calcTool();var ev=String(document.getElementById('e').value);var res=String(document.getElementById('result').innerText);document.getElementById('__tbProbe').textContent='CSAUTO '+((ev.indexOf('12')>=0&&ev.indexOf('42')>=0&&res.indexOf('0.7937')>=0&&res.indexOf('不一致')<0)?'OK':'BAD '+ev+' / '+res.slice(0,80));"],
+    expect: ["CSAUTO OK", "0.7937"],
+    ref: "ST-T8-5：2×2 观测 10/20/30/40、E 留空，旧实现先解析 E 即报空值，且手填四位小数可能因 1e-9 容差再被拒。新实现列联表模式由行/列边际自动生成 E=12,18,28,42 并回填，χ²=0.7937；拟合优度模式仍要求 E。"
+  },
+  {
+    slug: "statistics/chi-square-test",
+    inputs: { o: "1,2,3,5", e: "1.0909,1.9091,2.9091,5.0909", rowsIn: "2" },
+    clicks: ["calcTool();var ev=String(document.getElementById('e').value);var res=String(document.getElementById('result').innerText);document.getElementById('__tbProbe').textContent='CSROUND '+((res.indexOf('不一致')<0&&ev.indexOf('1.09090909091')>=0)?'OK':'BAD '+ev+' / '+res.slice(0,80));"],
+    expect: ["CSROUND OK"],
+    ref: "ST-T8-6：总 11、2×2 边际产生 12/11 等循环小数，旧实现容差 1e-9 且只提示四位小数，照填仍失败。新实现不管手填 E、直接按边际重算并回填 12 位有效数字；断言结果不报『不一致』且回填值高精度。"
   },
 
 ];

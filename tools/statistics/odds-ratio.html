@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="2×2 列联表中暴露与结局的关联强度。">Enter the four frequencies of a 2x2 contingency table to compute the odds ratio and its confidence interval, measuring exposure-outcome association in epidemiology.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">比值比 OR（本页代码口径）：OR=a×d÷(b×c)（a 暴露且结局、b 暴露无结局、c 非暴露结局、d 非暴露无结局），OR 倒数=b×c÷(a×d)；附加表：Woolf 标准误 se=√(1÷a+1÷b+1÷c+1÷d)、95%CI=exp(lnOR±1.96×se)、χ²=n(ad−bc)²÷((a+b)(c+d)(a+c)(b+d))；事件率 p₁=a÷(a+b)、p₀=c÷(c+d)、RR=p₁÷p₀、RR 由 OR 反推=OR÷((1−p₀)+p₀×OR)、NNT=⌈1÷|p₁−p₀|⌉。校验：四格输入空值即提示；附加表另要求四格均 &gt;0。判据：95%CI 含 1 判不显著（绿标），显著且 OR≥2 或 ≤0.5 红标「显著且幅度不小」、否则橙标；p₁、p₀ 均 &lt;0.10 时按罕见病近似提示。</div>
+      <div class="formula-eq">比值比 OR（本页代码口径）：OR=a×d÷(b×c)（a 暴露且结局、b 暴露无结局、c 非暴露结局、d 非暴露无结局），OR 倒数=b×c÷(a×d)；附加表：Woolf 标准误 se=√(1÷a+1÷b+1÷c+1÷d)、95%CI=exp(lnOR±1.96×se)、χ²=n(ad−bc)²÷((a+b)(c+d)(a+c)(b+d))；事件率 p₁=a÷(a+b)、p₀=c÷(c+d)、RR=p₁÷p₀、RR 由 OR 反推=OR÷((1−p₀)+p₀×OR)、NNT=⌈1÷|p₁−p₀|⌉。校验：主算与明细共用同一套非负整数校验，两组总人数须 &gt;0；零格统一加 0.5 校正，原始四格另表并列，导出同时保留原始与校正两套并标注。判据：95%CI 含 1 判不显著（绿标），显著且 OR≥2 或 ≤0.5 红标「显著且幅度不小」、否则橙标；p₁、p₀ 均 &lt;0.10 时按罕见病近似提示。</div>
       <p class="formula-desc">2×2 列联表中暴露与结局的关联强度。</p>
     </div>
 
@@ -320,7 +320,9 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['a', 'b', 'c', 'd'],["a（暴露&结局）", "b（暴露&非结局）", "c（非暴露&结局）", "d（非暴露&非结局）"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const a=parseFloat(document.getElementById('a').value),b=parseFloat(document.getElementById('b').value),c=parseFloat(document.getElementById('c').value),d=parseFloat(document.getElementById('d').value);
-            if(!isFinite(a)||!isFinite(b)||!isFinite(c)||!isFinite(d)||a<0||b<0||c<0||d<0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 例数必须为 ≥ 0 的数值</p>');return;}
+            if(!isFinite(a)||!isFinite(b)||!isFinite(c)||!isFinite(d)||a<0||b<0||c<0||d<0){__orClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 例数必须为 ≥ 0 的数值</p>');return;}
+            if(Math.floor(a)!==a||Math.floor(b)!==b||Math.floor(c)!==c||Math.floor(d)!==d){__orClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 四格例数必须是非负整数，不接受小数。</p>');return;}
+            if(!(a+b>0)||!(c+d>0)){__orClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 暴露组或非暴露组的总人数为 0，OR 与其置信区间无定义。</p>');return;}
             const zero=(a===0||b===0||c===0||d===0);
             const A=zero?a+0.5:a, B=zero?b+0.5:b, C=zero?c+0.5:c, D=zero?d+0.5:d;
             const OR=A*D/(B*C);
@@ -337,17 +339,30 @@ function resetForm(){document.getElementById('a').value = '40';
       calcTool();}
 calcTool();
 
+function __orClear(){
+    var ids=['orChart','orRawTable','orTable','orStat','orDiff','orHist'];
+    for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e)e.innerHTML='';}
+}
+function __orStrict(){
+    var a=__orNum('a'),b=__orNum('b'),c=__orNum('c'),d=__orNum('d');
+    if(!isFinite(a)||!isFinite(b)||!isFinite(c)||!isFinite(d)||a<0||b<0||c<0||d<0) return null;
+    if(Math.floor(a)!==a||Math.floor(b)!==b||Math.floor(c)!==c||Math.floor(d)!==d) return null;
+    if(!(a+b>0)||!(c+d>0)) return null;
+    return {a:a,b:b,c:c,d:d};
+}
 function __orNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 
 function __orExtras(){
     if (typeof TBKit === 'undefined') return;
-    var ra=__orNum('a'),rb=__orNum('b'),rc=__orNum('c'),rd=__orNum('d');
-    if(!isFinite(ra)||!isFinite(rb)||!isFinite(rc)||!isFinite(rd)) return;
+    var o=__orStrict();
+    if(!o){__orClear();return;}
+    var ra=o.a,rb=o.b,rc=o.c,rd=o.d;
     var zero=(ra===0||rb===0||rc===0||rd===0);
     var a=ra,b=rb,c=rc,d=rd;
     if(zero){a+=0.5;b+=0.5;c+=0.5;d+=0.5;}
     var en=TBKit.util.isEn();
     var OR=(a*d)/(b*c);
+    if(!isFinite(OR)||OR<=0){__orClear();return;}
     var se=Math.sqrt(1/a+1/b+1/c+1/d);
     var lo=Math.exp(Math.log(OR)-1.96*se), hi=Math.exp(Math.log(OR)+1.96*se);
     var n=a+b+c+d;
@@ -366,18 +381,24 @@ function __orExtras(){
         ]
     });
     if(!zero){ var __ot=document.getElementById('orTable'); if(__ot) __ot.innerHTML=''; }
-    else TBKit.matrix.table('#orTable',{
-        head: en?['Corrected (estimation)','Outcome +','Outcome −','Row total','Event rate']:['校正后（计算用）','结局 +','结局 −','行合计','事件率'],
-        rows: en?[
-            ['Exposed', String(a), String(b), String(a+b), (e1*100).toFixed(2)+'%'],
-            ['Unexposed', String(c), String(d), String(c+d), (e0*100).toFixed(2)+'%'],
-            ['Column total', String(a+c), String(b+d), String(n), ((a+c)/n*100).toFixed(2)+'%']
-        ]:[
-            ['暴露组', String(a), String(b), String(a+b), (e1*100).toFixed(2)+'%'],
-            ['非暴露组', String(c), String(d), String(c+d), (e0*100).toFixed(2)+'%'],
-            ['列合计', String(a+c), String(b+d), String(n), ((a+c)/n*100).toFixed(2)+'%']
-        ]
-    });
+    else {
+        TBKit.matrix.table('#orTable',{
+            head: en?['Corrected (estimation)','Outcome +','Outcome −','Row total','Event rate']:['校正后（计算用）','结局 +','结局 −','行合计','事件率'],
+            rows: en?[
+                ['Exposed', String(a), String(b), String(a+b), (e1*100).toFixed(2)+'%'],
+                ['Unexposed', String(c), String(d), String(c+d), (e0*100).toFixed(2)+'%'],
+                ['Column total', String(a+c), String(b+d), String(n), ((a+c)/n*100).toFixed(2)+'%']
+            ]:[
+                ['暴露组', String(a), String(b), String(a+b), (e1*100).toFixed(2)+'%'],
+                ['非暴露组', String(c), String(d), String(c+d), (e0*100).toFixed(2)+'%'],
+                ['列合计', String(a+c), String(b+d), String(n), ((a+c)/n*100).toFixed(2)+'%']
+            ]
+        });
+        var __ot2=document.getElementById('orTable');
+        if(__ot2) __ot2.innerHTML += '<p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">'
+            + (en?'These 0.5-adjusted counts are not actual people and are used only for the OR/CI estimate; the raw table above is the original data.'
+                  :'校正后的 0.5 值不是实际人数，仅用于 OR 与置信区间估计；原始人数见上方「原始例数（未校正）」表。') + '</p>';
+    }
     TBKit.matrix.table('#orStat',{
         head: en?['Item','Value','Note']:['项目','数值','说明'],
         rows: en?[
@@ -410,7 +431,23 @@ function __orExtras(){
 }
 function __orExport(){
     if (typeof TBKit === 'undefined') return;
-    try { TBKit.util.exportTable('#orStat','odds-ratio.csv'); } catch (e) {}
+    var o=__orStrict();
+    if(!o) return;
+    try {
+        var en=TBKit.util.isEn();
+        var zero=(o.a===0||o.b===0||o.c===0||o.d===0);
+        var rows=[en?['Section','Exposed/Row','Outcome +','Outcome −','Row total','Event rate']:['分区','暴露/行','结局 +','结局 −','行合计','事件率']];
+        function add(sec,aa,bb,cc,dd){
+            rows.push([sec,(en?'Exposed':'暴露组'),aa,bb,aa+bb,(aa/(aa+bb)*100).toFixed(4)+'%']);
+            rows.push(['',(en?'Unexposed':'非暴露组'),cc,dd,cc+dd,(cc/(cc+dd)*100).toFixed(4)+'%']);
+            rows.push(['',(en?'Column total':'列合计'),aa+cc,bb+dd,aa+bb+cc+dd,'']);
+        }
+        add(en?'Raw counts (original)':'原始例数（未校正）',o.a,o.b,o.c,o.d);
+        if(zero){ rows.push([]); add(en?'Corrected counts (Haldane 0.5, estimation only)':'校正四格（Haldane 0.5，仅用于估计）',o.a+0.5,o.b+0.5,o.c+0.5,o.d+0.5); }
+        rows.push([]);
+        rows.push([en?'Note':'说明',en?'Corrected rows are not actual people; they are used only for the OR and CI estimate.':'校正行不是实际人数，仅用于 OR 与置信区间估计。']);
+        TBKit.util.exportCsv('odds-ratio.csv',rows);
+    } catch (e) {}
 }
 function __orPresets(){
     if (typeof TBKit === 'undefined') return;
@@ -456,9 +493,12 @@ else document.addEventListener("DOMContentLoaded", __orBoot);
 <script>
 function __orChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.bar)return;
-  var a=num('a'),b=num('b'),c=num('c'),d=num('d');
-  if(!isFinite(a)||!isFinite(b)||!isFinite(c)||!isFinite(d)||a<=0||b<=0||c<=0||d<=0)return;
+  var o=__orStrict();
+  if(!o){var cEl=document.getElementById('orChart');if(cEl)cEl.innerHTML='';return;}
+  var zero=(o.a===0||o.b===0||o.c===0||o.d===0);
+  var a=zero?o.a+0.5:o.a,b=zero?o.b+0.5:o.b,c=zero?o.c+0.5:o.c,d=zero?o.d+0.5:o.d;
   var odds1=a/b, odds0=c/d, OR=a*d/(b*c);
+  if(!isFinite(OR)){var cEl2=document.getElementById('orChart');if(cEl2)cEl2.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.bar('#orChart',{title:en?'Odds: Exposed vs Unexposed (OR = '+OR.toFixed(3)+')':'暴露组 vs 非暴露组比值（OR = '+OR.toFixed(3)+'）',labels:en?['Exposed odds','Unexposed odds']:['暴露组比值','非暴露组比值'],series:[{name:en?'Odds a/b, c/d':'比值 a/b, c/d',data:[Math.round(odds1*10000)/10000, Math.round(odds0*10000)/10000]}]});
 }

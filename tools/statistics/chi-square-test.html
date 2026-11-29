@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="观测值与期望值偏离程度。">Enter observed and expected frequencies to compute the chi-square statistic and judge whether the deviation is significant, for goodness-of-fit and independence tests.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">卡方统计量 χ² = Σ (观测值 O − 期望值 E)² ÷ E；拟合优度 df = k − 1，列联表（行数 r ≥ 2，k = r × c）df = (r − 1)(c − 1)；上尾概率 p = 1 − P(df/2, χ²/2)，由精确正则化不完全 Gamma 计算而非正态近似。校验：O 与 E 个数一致、逐项须为有限数值（非法项直接报错）、E > 0、O ≥ 0、r 为 ≥1 整数；主算与明细共用同一份校验后的数组。判据：p < 0.05 拒绝原假设；χ² 越大观测与期望偏离越显著（结果保留 4 位小数）。</div>
+      <div class="formula-eq">卡方统计量 χ² = Σ (观测值 O − 期望值 E)² ÷ E；拟合优度 df = k − 1，列联表（行数 r ≥ 2，k = r × c）df = (r − 1)(c − 1)；上尾概率 p = 1 − P(df/2, χ²/2)，由精确正则化不完全 Gamma 计算而非正态近似。校验：拟合优度模式要求 O 与 E 个数一致、E > 0、O ≥ 0；列联表模式（r≥2）由观测表行/列边际自动生成期望频数并回填 E，不再要求手工匹配，行/列合计为 0 时报错；r 为 ≥1 整数；主算与明细共用同一份校验后的数组。判据：p < 0.05 拒绝原假设；χ² 越大观测与期望偏离越显著（结果保留 4 位小数）。</div>
       <p class="formula-desc">观测值与期望值偏离程度。</p>
     </div>
 
@@ -149,7 +149,7 @@
         <input type="text" inputmode="text" data-list="1" id="o" value="50,30,20" step="1">
       </div>
       <div>
-        <label for="e">期望值 E（逗号分隔）</label>
+        <label for="e">期望值 E（逗号分隔；列联表模式自动按边际计算并回填）</label>
         <input type="text" inputmode="text" data-list="1" id="e" value="40,40,20" step="1">
       </div>
     </div>
@@ -365,46 +365,42 @@ function __csP(chi,df){
   return isFinite(p)?Math.min(1,Math.max(0,p)):null;
 }
 function calcTool(){
-  var __ig=__tbInputGuard(['o', 'e'],["观测值 O（逗号分隔）", "期望值 E（逗号分隔）"]);
-  if(__ig){__csData=null;__csSet(__ig);return;}
-  var op=__csParse(document.getElementById('o').value,'观测值 O：');
-  if(op.err){__csData=null;__csSet('⚠ '+op.err);return;}
-  var ep=__csParse(document.getElementById('e').value,'期望值 E：');
-  if(ep.err){__csData=null;__csSet('⚠ '+ep.err);return;}
-  var oa=op.vals, ea=ep.vals, k=oa.length;
-  if(k!==ea.length){__csData=null;__csSet('观测值 O 与期望值 E 的个数必须一致（当前 '+k+' 与 '+ea.length+'）');return;}
-  if(k===0){__csData=null;__csSet('⚠ 观测值 O 与期望值 E 至少需要 1 组数值');return;}
-  if(oa.some(function(v){return v<0;})){__csData=null;__csSet('⚠ 观测频数不能为负数');return;}
-  if(ea.some(function(v){return !(v>0);})){__csData=null;__csSet('期望值 E 必须全为正数（E≤0 时卡方无定义）');return;}
   var rEl=document.getElementById('rowsIn');
   var rr=String(rEl?rEl.value:'1').trim(), r=rr===''?1:Number(rr);
   if(!Number.isInteger(r)||r<1){__csData=null;__csSet('⚠ 列联表行数 r 须为 ≥1 的整数（拟合优度填 1）');return;}
-  var df, mode;
-  if(r===1){ df=k-1; mode='拟合优度'; }
-  else {
+  // 列联表模式（r≥2）由观测表边际自动生成期望频数，E 输入框只作展示回填，不参与校验。
+  var __ig=__tbInputGuard(['o'],["观测值 O（逗号分隔）"]);
+  if(__ig){__csData=null;__csSet(__ig);return;}
+  var op=__csParse(document.getElementById('o').value,'观测值 O：');
+  if(op.err){__csData=null;__csSet('⚠ '+op.err);return;}
+  var oa=op.vals, k=oa.length, ea=[], df, mode;
+  if(k===0){__csData=null;__csSet('⚠ 观测值 O 至少需要 1 组数值');return;}
+  if(oa.some(function(v){return v<0;})){__csData=null;__csSet('⚠ 观测频数不能为负数');return;}
+  if(r===1){
+    var ep=__csParse(document.getElementById('e').value,'期望值 E：');
+    if(ep.err){__csData=null;__csSet('⚠ '+ep.err);return;}
+    ea=ep.vals;
+    if(k!==ea.length){__csData=null;__csSet('观测值 O 与期望值 E 的个数必须一致（当前 '+k+' 与 '+ea.length+'）');return;}
+    if(ea.some(function(v){return !(v>0);})){__csData=null;__csSet('期望值 E 必须全为正数（E≤0 时卡方无定义）');return;}
+    df=k-1; mode='拟合优度';
+  } else {
     if(k%r!==0 || k/r<2){__csData=null;__csSet('⚠ '+k+' 个频数无法按 '+r+' 行 × 每行 ≥2 列 组成列联表');return;}
-    var c=k/r;
-    df=(r-1)*(c-1); mode='列联表 '+r+'×'+c;
-    // 独立性检验的期望频数必须由观测表边际生成（E = 行合计 × 列合计 ÷ 总计）；
-    // 若用户填的期望值与边际不一致，χ² 不再是该观测表的独立性检验结果 ⇒ 拒绝并指明首个不一致格
-    var grand=0;
+    var c=k/r, grand=0;
     for(var t=0;t<k;t++) grand+=oa[t];
-    if(grand>0){
-      for(var ri=0;ri<r;ri++){
-        for(var ci=0;ci<c;ci++){
-          var rt=0,ct=0;
-          for(var jj=0;jj<c;jj++) rt+=oa[ri*c+jj];
-          for(var ii=0;ii<r;ii++) ct+=oa[ii*c+ci];
-          var want=rt*ct/grand, idx=ri*c+ci;
-          if(Math.abs(ea[idx]-want) > 1e-9*Math.max(1,Math.abs(want))){
-            __csData=null;
-            __csSet('⚠ 期望频数与观测表边际不一致：第 '+(idx+1)+' 格应为 行合计×列合计÷总计 = '+want.toFixed(4)+
-                    '，当前填 '+ea[idx]+'。独立性检验的期望频数须由观测表边际生成，请按该值修正后再算。');
-            return;
-          }
-        }
+    if(!(grand>0)){__csData=null;__csSet('⚠ 观测表总人数为 0，无法生成期望频数');return;}
+    for(var ri=0;ri<r;ri++){
+      for(var ci=0;ci<c;ci++){
+        var rt=0,ct=0;
+        for(var jj=0;jj<c;jj++) rt+=oa[ri*c+jj];
+        for(var ii=0;ii<r;ii++) ct+=oa[ii*c+ci];
+        if(!(rt>0)||!(ct>0)){__csData=null;__csSet('⚠ 第 '+(ri+1)+' 行或第 '+(ci+1)+' 列的合计为 0，独立性检验的期望频数无定义');return;}
+        ea[ri*c+ci]=rt*ct/grand;
       }
     }
+    // 回填高精度文案，仅作展示；下一次计算仍由观测表边际重算，避免四位舍入值被当作精确值。
+    var eEl=document.getElementById('e');
+    if(eEl) eEl.value=ea.map(function(v){return String(Number(v.toPrecision(12)));}).join(',');
+    df=(r-1)*(c-1); mode='列联表 '+r+'×'+c;
   }
   var chi=0;
   for(var i=0;i<k;i++) chi += Math.pow(oa[i]-ea[i], 2) / ea[i];
