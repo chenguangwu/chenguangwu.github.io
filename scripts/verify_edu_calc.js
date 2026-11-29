@@ -1195,7 +1195,7 @@ const CASES = [
       "text": "1\n2\n3"
     },
     "expect": [
-      "1 2 3\n📊 字数统计 0 中文字数 0 英文词数 0 纯文字字数 5 总字符数 3 不含空白符 0 标点符号 3 段落数 — 平均句长 3 行数 短文 字数偏少，建议补充内容"
+      "1 2 3\n📊 字数统计 0 中文字数 0 英文词数 3 纯文字字数 5 总字符数 3 不含空白符 0 标点符号 3 段落数 — 平均句长 3 行数 短文 字数偏少，建议补充内容"
     ],
     "ref": "自动补强同步：注入非默认输入{\"title\":\"abc123测试\",\"text\":\"1\\n2\\n3\"}，新口径下纯文字字数 0、总字符 5（码点）、不含空白符 3、段落 3、平均句长 —；旧版无「英文词数/纯文字字数/平均句长/不含空白符」四卡与标签 ⇒ 强判别、零逃生。"
   },
@@ -2239,6 +2239,31 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flag-quiz.html','utf8');var ok=h.indexOf('timerDeadline=Date.now()+PER_Q_SEC*1000')>=0&&h.indexOf('timeLeft=Math.max(0,Math.ceil((timerDeadline-Date.now())/1000))')>=0&&h.indexOf('visibilitychange')>=0;document.getElementById('__tbProbe').textContent='FLAGDEADLINE '+(ok?'OK':'BAD');"],
   expect: ["FLAGDEADLINE OK"],
   ref: "限时按绝对截止时间重算，恢复前台立即同步；后台节流不再延长答题时间。"
+},
+
+{
+  slug: "edu/essay-word-counter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/essay-word-counter.html','utf8');var ok=h.indexOf('chineseChars+words+numbers')>=0&&h.indexOf('每个独立数字串各计 1')>=0&&h.indexOf('const pureChars=countPureChars(text)')>=0;document.getElementById('__tbProbe').textContent='ESSAYNUM '+(ok?'OK':'BAD');"],
+  expect: ["ESSAYNUM OK"],
+  ref: "纯文字字数计入数字串，英文词支持缩写/连字符；修复前 2026 计 0、don't 拆成两个词。"
+},
+{
+  slug: "edu/number-memory",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/number-memory.html','utf8');var ok=h.indexOf('typeof ToolBox !== ' + String.fromCharCode(39) + 'undefined' + String.fromCharCode(39))>=0&&h.indexOf('global.ToolBox')<0&&h.indexOf('当前环境不支持复制')>=0;document.getElementById('__tbProbe').textContent='NUMCOPY '+(ok?'OK':'BAD');"],
+  expect: ["NUMCOPY OK"],
+  ref: "复制成绩改用浏览器全局 ToolBox 检测并处理不可用提示；修复前访问 Node 风格 global 抛错，按钮无响应。"
+},
+{
+  slug: "edu/exam-study-planner",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-study-planner.html','utf8');var ok=h.indexOf('Number.isInteger(minutes)')>=0&&h.indexOf('预计时长须为 5–480 的整数分钟')>=0&&h.indexOf('+document.getElementById(' + String.fromCharCode(39) + 'minutes' + String.fromCharCode(39) + ').value || 30')<0;document.getElementById('__tbProbe').textContent='EXAMMIN '+(ok?'OK':'BAD');"],
+  expect: ["EXAMMIN OK"],
+  ref: "添加任务前校验预计时长为 5–480 整数，空值/0/负数/小数提示；修复前 +value||30 让负时长进入统计。"
+},
+{
+  slug: "edu/quiz-score-percentage",
+  inputs: { total: "10", correct: "3", points: "0.1" },
+  expect: ["0.3 得分", "1.0 满分"],
+  ref: "小数分值按十进制展示舍入：3×0.1=0.3、10×0.1=1.0；修复前出现 0.30000000000000004。"
 },
 
 ];
