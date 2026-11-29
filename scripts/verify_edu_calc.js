@@ -1065,7 +1065,7 @@ const CASES = [
       "direction": "lower"
     },
     "expect": [
-      "等级评价： 中等 按原始分数：处于第 50.00 百分位，高于约 50.00% 的参照群体。"
+      "等级评价： 中等 按标准正态模型估算：处于第 50.00 百分位，高于约 50.00% 的参照群体（假设该群体服从正态分布，并非实测排名）。"
     ],
     "ref": "EL-J139/J140：旧版 direction=lower 只翻转等级与有效Z，百分位仍写死「该分数约高于 X%」；负 Z 时同样写「高于」与数值相反。现百分位按原始分数 Φ(z) 中性表述「处于第 pct 百分位，高于/低于约 Y%」按 z 符号切换，并标注方向说明。默认态（score/mean/sd 为默认值）不含该串 ⇒ 强判别零逃生。",
   },
@@ -3428,6 +3428,63 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('c.grade=scoreToGrade(Number(c.score))')>=0&&h.indexOf('c.gradeMissing=true')>=0&&h.indexOf('!sys.grades[c.grade]')>=0&&h.indexOf('请选择等级')>=0;document.getElementById('__tbProbe').textContent='JL42F:'+(ok?'OK':'BAD');"],
     expect: ["JL42F:OK"],
     ref: "L42-6：切换制度按原始分数重新映射等级；无法映射的等级显示待选，不再静默按 0 计入。",
+  },
+  // ── 第43批：GPA 历史可恢复/存储失败、小数连续区间、示例覆盖、标题特点、评分段互斥；Z 溢出与模型文案 ──
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('courses: sem.courses.map')>=0&&h.indexOf('function restoreHistory')>=0&&h.indexOf('将覆盖当前学期的全部课程')>=0&&h.indexOf('Record restored; the current term was overwritten')>=0;document.getElementById('__tbProbe').textContent='JL43A:'+(ok?'OK':'BAD');"],
+    expect: ["JL43A:OK"],
+    ref: "L43-1：保存学期记录课程明细/制度/输入模式，历史提供恢复并明确覆盖当前学期；旧摘要记录不可恢复。",
+  },
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('if(score >= r.min) return r.grade;')>=0&&h.indexOf('score >= r.min && score <= r.max')<0&&h.indexOf('避免 84.5')>=0;document.getElementById('__tbProbe').textContent='JL43B:'+(ok?'OK':'BAD');"],
+    expect: ["JL43B:OK"],
+    ref: "L43-2：小数成绩按连续下界归档，89.5→A-、84.5→B+，不再落入整数区间缝隙判 F。",
+  },
+  {
+    slug: "edu/exam-gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-gpa-calculator.html','utf8');var ok=h.indexOf('id=')>=0&&h.indexOf('gpaSampleDialog')>=0&&h.indexOf('applyGpaSample(')>=0&&h.indexOf('追加到现有')>=0&&h.indexOf('state.courses = state.courses.concat')>=0&&h.indexOf('替换现有')>=0;document.getElementById('__tbProbe').textContent='JL43C:'+(ok?'OK':'BAD');"],
+    expect: ["JL43C:OK"],
+    ref: "L43-3：已有课程载入示例弹窗提供替换/追加/取消，不再静默覆盖并保存。",
+  },
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('多学期学分加权与4.0/4.3/5.0绩点制')>=0&&h.indexOf('支持多学期累计与学分加权')>=0&&h.indexOf('免费在线教育学习工具')<0;var f=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/slug-en.json','utf8');ok=ok&&f.indexOf('GPACalculator')<0&&f.indexOf('GPA Calculator')>=0;document.getElementById('__tbProbe').textContent='JL43D:'+(ok?'OK':'BAD');"],
+    expect: ["JL43D:OK"],
+    ref: "L43-4：搜索标题/描述突出多学期、学分加权与 4.0/4.3/5.0；英文卡名补空格。",
+  },
+  {
+    slug: "edu/exam-gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-gpa-calculator.html','utf8');var ok=h.indexOf('4.0 (含 D+)')>=0&&h.indexOf('D (60-63)')>=0&&h.indexOf('D (60–63，无 D+ 制)')<0&&h.indexOf('4plus')>=0;document.getElementById('__tbProbe').textContent='JL43E:'+(ok?'OK':'BAD');"],
+    expect: ["JL43E:OK"],
+    ref: "L43-5：标准 4.0 与含 D+ 制拆为互斥预设，同一 60–63 分不再同时映射 D+/D。",
+  },
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('function writeHistory')>=0&&h.indexOf('History not saved')>=0&&h.indexOf('清空历史失败')>=0&&h.indexOf('i18nText()')<0&&h.indexOf('已保存本学期（仅保存在本机浏览器')>=0;document.getElementById('__tbProbe').textContent='JL43F:'+(ok?'OK':'BAD');"],
+    expect: ["JL43F:OK"],
+    ref: "L43-6：保存/删除/清空历史捕获存储异常并明确失败，成功提示非空且说明仅本机保存。",
+  },
+  {
+    slug: "edu/calc-2",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/calc-2.html','utf8');var ok=h.indexOf('const diff = score - mean')>=0&&h.indexOf('!Number.isFinite(diff) || !Number.isFinite(z)')>=0&&h.indexOf('数值超出可计算范围')>=0&&h.indexOf('const pct = percentile(z)')>h.indexOf('!Number.isFinite(diff)');document.getElementById('__tbProbe').textContent='JL43G:'+(ok?'OK':'BAD');"],
+    expect: ["JL43G:OK"],
+    ref: "L43-7：Z 溢出为 Infinity 时清空百分位/等级/T 分数，仅提示调整数值范围。",
+  },
+  {
+    slug: "edu/calc-2",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/calc-2.html','utf8');var ok=h.indexOf('大样本分数近似正态')<0&&h.indexOf('大样本本身不能证明')>=0&&h.indexOf('T = 50 + 10Z（避免负分）')<0&&h.indexOf('T 仍为负')>=0&&h.indexOf('并非实测排名')>=0;document.getElementById('__tbProbe').textContent='JL43H:'+(ok?'OK':'BAD');"],
+    expect: ["JL43H:OK"],
+    ref: "L43-8：明确百分位为普通模型估算、大样本不等于正态；修正 T 分数非负说法。",
   },
 
 ];
