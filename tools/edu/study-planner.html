@@ -208,6 +208,7 @@
         <span>🍅</span>
         <span style="font-size:13px;">快速番茄钟</span>
         <div class="pomodoro-timer" id="miniTimer">25:00</div>
+        <select id="pomoSubject" aria-label="番茄钟关联科目" style="padding:4px 8px;font-size:12px;max-width:120px;"><option value="0">未关联科目</option></select>
         <button type="button" class="btn" onclick="toggleMiniPomo()" style="padding:4px 10px;font-size:12px;margin-left:auto;" id="miniPomoBtn">开始</button>
         <button type="button" class="btn" onclick="resetMiniPomo()" style="padding:4px 10px;font-size:12px;">重置</button>
       </div>
@@ -467,6 +468,15 @@ function recordHistory(){
   localStorage.setItem(HISTORY_KEY,JSON.stringify(list));
 }
 
+function addStudyMinutes(mins, sid){
+  mins=Number(mins)||0;
+  if(mins<=0)return;
+  data.stats.todayMinutes += mins;
+  data.stats.weekHours += mins/60;
+  data.stats.totalHours += mins/60;
+  if(sid){data.subjectMinutes[sid] = (data.subjectMinutes[sid]||0) + mins;}
+}
+
 function toggleTask(i){
   rollStats();
   data.tasks[i].done = !data.tasks[i].done;
@@ -477,11 +487,7 @@ function toggleTask(i){
     data.tasks[i].completedMinutes=mins;
     data.tasks[i].completedSubject=data.tasks[i].subjectId;
     data.stats.tasksDone++;
-    data.stats.todayMinutes += mins;
-    data.stats.weekHours += mins/60;
-    data.stats.totalHours += mins/60;
-    const sid = data.tasks[i].subjectId;
-    data.subjectMinutes[sid] = (data.subjectMinutes[sid]||0) + mins;
+    addStudyMinutes(mins, data.tasks[i].subjectId);
   } else {
     const task=data.tasks[i];
     if(task.completedDay){
@@ -503,8 +509,17 @@ function toggleTask(i){
 
 function renderSubjectOptions(){
   const sel=document.getElementById('taskSubject');
-  if(!sel)return;
-  sel.innerHTML=data.subjects.map(function(s){return '<option value="'+s.id+'">'+ToolBox.escHtml(s.name)+'</option>';}).join('');
+  if(sel){
+    const prev=sel.value;
+    sel.innerHTML=data.subjects.map(function(s){return '<option value="'+s.id+'">'+ToolBox.escHtml(s.name)+'</option>';}).join('');
+    if(prev&&data.subjects.some(function(s){return String(s.id)===String(prev);}))sel.value=prev;
+  }
+  const ps=document.getElementById('pomoSubject');
+  if(ps){
+    const pprev=ps.value;
+    ps.innerHTML='<option value="0">未关联科目</option>'+data.subjects.map(function(s){return '<option value="'+s.id+'">'+ToolBox.escHtml(s.name)+'</option>';}).join('');
+    if(pprev&&(pprev==='0'||data.subjects.some(function(s){return String(s.id)===String(pprev);})))ps.value=pprev;
+  }
 }
 
 function addTask(nameArg, minutesArg, priorityArg, subjectArg){
@@ -583,6 +598,7 @@ function addSubject(){
   });
   saveData();
   renderSubjects();
+  renderSubjectOptions();
   ToolBox.showToast(i18nText('toast.msg265'));
 }
 
@@ -601,6 +617,8 @@ function editSubject(i, nameArg, progressArg){
   s.progress = progress;
   saveData();
   renderSubjects();
+  renderSubjectOptions();
+  renderTasks();
 }
 
 function deleteSubject(i){
@@ -719,8 +737,10 @@ function toggleMiniPomo(){
         updateMiniPomoDisplay();
         ToolBox.showToast(i18nText('toast.msg1005'), 'success');
         rollStats();
-        data.stats.todayMinutes += 25;
+        var ps=document.getElementById('pomoSubject');
+        addStudyMinutes(25, ps?Number(ps.value)||0:0);
         saveData();
+        renderStats();
       }
     }, 1000);
   }

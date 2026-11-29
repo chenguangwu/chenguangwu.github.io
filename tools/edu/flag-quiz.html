@@ -167,6 +167,7 @@
       <button type="button" class="btn primary" onclick="start('normal')">开始</button>
       <button type="button" class="btn" onclick="start('wrong')">只练错题</button>
       <button type="button" class="btn" onclick="reset()">重置</button>
+      <button type="button" class="btn" id="removeWrongBtn" style="display:none;" onclick="removeCurrentWrong()">移除当前错题</button>
       <button type="button" class="btn" onclick="clearWrong()">清空错题</button>
     </div>
   </div>
@@ -273,27 +274,52 @@ function sayHtml(zh,en){lastHtml={zh:zh,en:en};lastText=null;document.getElement
 const PER_Q_SEC=10;
 const WRONG_KEY='__tbq_flag_wrong';
 
-function getWrongBank(){
-  try{const w=JSON.parse(localStorage.getItem(WRONG_KEY)||'[]');return Array.isArray(w)?w:[];}catch(e){return [];}
+function getWrongEntries(){
+  try{
+    const w=JSON.parse(localStorage.getItem(WRONG_KEY)||'[]');
+    if(!Array.isArray(w))return [];
+    return w.map(function(x){return typeof x==='string'?{n:x,c:0}:(x&&x.n?{n:String(x.n),c:Math.max(0,parseInt(x.c,10)||0)}:null);}).filter(function(x){return x&&x.n;});
+  }catch(e){return [];}
 }
+function saveWrongEntries(list){try{localStorage.setItem(WRONG_KEY,JSON.stringify(list));}catch(e){}refreshWrongCount();}
+function getWrongBank(){return getWrongEntries().map(function(x){return x.n;});}
 function refreshWrongCount(){
   const wc=document.getElementById('wrongCount');
   if(wc)wc.textContent=getWrongBank().length;
 }
 function addWrong(name){
-  const w=getWrongBank();
-  if(!w.includes(name))w.push(name);
-  try{localStorage.setItem(WRONG_KEY,JSON.stringify(w));}catch(e){}
-  refreshWrongCount();
+  const list=getWrongEntries();
+  const hit=list.find(function(x){return x.n===name;});
+  if(hit)hit.c=0;else list.push({n:name,c:0});
+  saveWrongEntries(list);
+}
+function removeWrong(name){
+  saveWrongEntries(getWrongEntries().filter(function(x){return x.n!==name;}));
+}
+function markWrongCorrect(name){
+  const list=getWrongEntries();
+  const hit=list.find(function(x){return x.n===name;});
+  if(!hit)return false;
+  hit.c=(parseInt(hit.c,10)||0)+1;
+  if(hit.c>=2){removeWrong(name);return true;}
+  saveWrongEntries(list);return false;
+}
+function removeCurrentWrong(){
+  if(!cur||mode!=='wrong')return;
+  removeWrong(cur.name);
+  say('已移除：'+DN(cur),'Removed: '+DN(cur));
+  document.getElementById('removeWrongBtn').style.display='none';
 }
 function clearWrong(){
   try{localStorage.removeItem(WRONG_KEY);}catch(e){}
   refreshWrongCount();
   say('已清空错题本','Review bank cleared.');
+  var rb=document.getElementById('removeWrongBtn');if(rb)rb.style.display='none';
 }
 function start(m){
   mode=(m==='wrong')?'wrong':'normal';
   gameToken++;
+  var rb=document.getElementById('removeWrongBtn');if(rb)rb.style.display=(mode==='wrong')?'inline-block':'none';
   stopTimer();
   document.getElementById('qNo').textContent='0';
   document.getElementById('score').textContent='0';
@@ -318,6 +344,7 @@ function reset(){
   gameToken++;
   stopTimer();
   mode='normal';
+  var rb=document.getElementById('removeWrongBtn');if(rb)rb.style.display='none';
   document.getElementById('qNo').textContent='0';
   document.getElementById('score').textContent='0';
   document.getElementById('flag').textContent='—';
@@ -411,6 +438,10 @@ function choose(o,el){
   if(o.name===cur.name){
     el.classList.add('correct');
     score++;
+    if(mode==='wrong'){
+      var mastered=markWrongCorrect(cur.name);
+      if(mastered) say('✅ 已掌握并移出错题本：'+DN(cur),'✅ Mastered and removed from review bank: '+DN(cur));
+    }
   }else{
     el.classList.add('wrong');
     opts.forEach(b=>{if(b.textContent===cur.name)b.classList.add('correct');});

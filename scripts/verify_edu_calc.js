@@ -2024,6 +2024,31 @@ const CASES = [
   ref: "英文态 start/next 的提示与国家选项走运行时双语；修复前题库与提示为硬编码中文。"
 },
 
+{
+  slug: "edu/flag-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flag-quiz.html','utf8');var ok=h.indexOf('function markWrongCorrect')>=0&&h.indexOf('hit.c>=2')>=0&&h.indexOf('function removeCurrentWrong')>=0&&h.indexOf('id=\"removeWrongBtn\"')>=0;document.getElementById('__tbProbe').textContent='FLAGWRONG '+(ok?'OK':'BAD');"],
+  expect: ["FLAGWRONG OK"],
+  ref: "错题本改存 {n,c}：错题复习答对累计 2 次自动移出，另提供「移除当前错题」按钮；修复前只能清空整本。"
+},
+{
+  slug: "edu/word-count-pages",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/word-count-pages.html','utf8');var ok=h.indexOf('\"format\":\"doubleEn\"')>=0&&h.indexOf('英文论文 6000 词')>=0;document.getElementById('__tbProbe').textContent='WCPRESET '+(ok?'OK':'BAD');"],
+  expect: ["WCPRESET OK"],
+  ref: "英文论文 6000 词示例改用英文双倍行距 280 词/页；修复前用中文 double 350 字/页，页数偏少。"
+},
+{
+  slug: "edu/study-planner",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/study-planner.html','utf8');var ok=h.indexOf('function addStudyMinutes')>=0&&h.indexOf('addStudyMinutes(25')>=0&&h.indexOf('data.stats.weekHours += mins/60')>=0&&h.indexOf('data.subjectMinutes[sid]')>=0;document.getElementById('__tbProbe').textContent='PLANPOMO '+(ok?'OK':'BAD');"],
+  expect: ["PLANPOMO OK"],
+  ref: "番茄钟完成与任务完成统一走 addStudyMinutes，同时累计今日/本周/累计/科目时长；修复前番茄钟只加 todayMinutes。"
+},
+{
+  slug: "edu/study-planner",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/study-planner.html','utf8');var add=h.slice(h.indexOf('function addSubject'),h.indexOf('function editSubject'));var edit=h.slice(h.indexOf('function editSubject'),h.indexOf('function deleteSubject'));var render=h.slice(h.indexOf('function renderSubjectOptions'),h.indexOf('function addTask'));var ok=add.indexOf('renderSubjectOptions();')>=0&&edit.indexOf('renderSubjectOptions();')>=0&&render.indexOf('const prev=sel.value')>=0;document.getElementById('__tbProbe').textContent='PLANSUBJ '+(ok?'OK':'BAD');"],
+  expect: ["PLANSUBJ OK"],
+  ref: "新增/重命名科目后立即刷新任务科目下拉并保留原选择；修复前只刷新科目列表，新科目无法立即选作任务归属。"
+},
+
 ];
 
 async function main() {
