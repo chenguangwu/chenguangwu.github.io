@@ -440,7 +440,7 @@ function __imgfSliderLabels() {
 function applyFilter(preserveOrder) {
   __imgfSliderLabels();
   if(!originalImg || imageLoading) return;
-  if(!preserveOrder){ activePreset = -1; currentPresetFilter = null; }
+  if(!preserveOrder){ activePreset = -1; }
   const b = document.getElementById('brightness').value;
   const c = document.getElementById('contrast').value;
   const s = document.getElementById('saturate').value;
@@ -449,8 +449,22 @@ function applyFilter(preserveOrder) {
   const g = document.getElementById('grayscale').value;
   const se = document.getElementById('sepia').value;
   const inv = document.getElementById('invert').value;
+  const values = {brightness:b+'%', contrast:c+'%', saturate:s+'%', 'hue-rotate':h+'deg', blur:bl+'px', grayscale:g+'%', sepia:se+'%', invert:inv+'%'};
   const baseFilter = `brightness(${b}%) contrast(${c}%) saturate(${s}%) hue-rotate(${h}deg) blur(${bl}px) grayscale(${g}%) sepia(${se}%) invert(${inv}%)`;
-  const filter = (preserveOrder && currentPresetFilter != null) ? currentPresetFilter : baseFilter;
+  let filter = (preserveOrder && currentPresetFilter != null) ? currentPresetFilter : baseFilter;
+  if(!preserveOrder && currentPresetFilter != null && currentPresetFilter !== 'none'){
+    // 预设内的滤镜顺序原样保留；只把对应滑块的新值替换进原位置，缺失的滤镜按原顺序追加
+    const seen = {};
+    filter = (currentPresetFilter.match(/[a-z-]+\([^)]*\)/g) || []).map(function(tok){
+      const name = tok.slice(0, tok.indexOf('('));
+      if(values[name] == null) return tok;
+      seen[name] = true;
+      return name + '(' + values[name] + ')';
+    }).join(' ');
+    ['brightness','contrast','saturate','hue-rotate','blur','grayscale','sepia','invert'].forEach(function(name){
+      if(!seen[name]) filter += ' ' + name + '(' + values[name] + ')';
+    });
+  }
   document.getElementById('preview-img').style.filter = comparing ? 'none' : filter;
   currentFilter = filter;
   syncPresetState();
