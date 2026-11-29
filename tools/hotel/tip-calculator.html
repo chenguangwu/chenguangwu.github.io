@@ -7,13 +7,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="toolbox" content="cat=finance,industry=hotel,icon=🧮,bg=#e8f5e9">
-<meta name="description" content="输入消费金额与小费比例（或按服务档次预设），计算小费金额、含小费总额及多人分摊后的人均费用，支持不同币种与分摊人数，适合出国就餐时快速估算应付小费">
+<meta name="description" content="小费计算是一款免费的在线酒店管理工具，按账单模式计算小费、税费、总额与人均分摊，并按币种精度显示（JPY 0 位、KWD 3 位）；小费比例需显式填写，输入 0 表示不给小费">
 <meta name="keywords" content="小费计算,小费百分比,人均分摊,小费习俗,酒店与旅游,在线工具,免费工具,ToolBox">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://chenguangwu.github.io/tools/hotel/tip-calculator.html">
 <title>小费计算 - 免费在线酒店管理工具</title>
 <meta property="og:title" content="小费计算 - 免费在线酒店管理工具">
-<meta property="og:description" content="输入消费金额与小费比例（或按服务档次预设），计算小费金额、含小费总额及多人分摊后的人均费用，支持不同币种与分摊人数，适合出国就餐时快速估算应付小费">
+<meta property="og:description" content="小费计算是一款免费的在线酒店管理工具，按账单模式计算小费、税费、总额与人均分摊，并按币种精度显示（JPY 0 位、KWD 3 位）；小费比例需显式填写，输入 0 表示不给小费">
 <meta property="og:url" content="https://chenguangwu.github.io/tools/hotel/tip-calculator.html">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#FF6B35">
@@ -32,10 +32,10 @@
 <meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
     <meta property="og:type" content="website">
     <meta name="twitter:title" content="小费计算 - 免费在线酒店管理工具">
-    <meta name="twitter:description" content="输入消费金额与小费比例（或按服务档次预设），计算小费金额、含小费总额及多人分摊后的人均费用，支持不同币种与分摊人数，适合出国就餐时快速估算应付小费">
+    <meta name="twitter:description" content="小费计算是一款免费的在线酒店管理工具，按账单模式计算小费、税费、总额与人均分摊，并按币种精度显示（JPY 0 位、KWD 3 位）；小费比例需显式填写，输入 0 表示不给小费">
 <!-- TOOLBOX-WEBAPP-LD -->
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"小费计算","url":"https://chenguangwu.github.io/tools/hotel/tip-calculator.html","applicationCategory":"FinanceApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"输入消费金额与小费比例（或按服务档次预设），计算小费金额、含小费总额及多人分摊后的人均费用，支持不同币种与分摊人数，适合出国就餐时快速估算应付小费","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+{"@context":"https://schema.org","@type":"WebApplication","name":"小费计算","url":"https://chenguangwu.github.io/tools/hotel/tip-calculator.html","applicationCategory":"FinanceApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"小费计算是一款免费的在线酒店管理工具，按账单模式计算小费、税费、总额与人均分摊，并按币种精度显示（JPY 0 位、KWD 3 位）；小费比例需显式填写，输入 0 表示不给小费","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
 </script>
 <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
@@ -57,7 +57,7 @@
 <!-- TOOLBOX-I18N-SCRIPT -->
 
 <meta name="title-en" content="Tip Calculator">
-<meta name="desc-en" content="Calculate tip, tax, total and exact per-person split by bill mode.">
+<meta name="desc-en" content="Calculate tip, tax, total and exact per-person split by bill mode, with currency-specific decimals; copy or export results.">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/hotel/tip-calculator.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/hotel/tip-calculator.html">
@@ -327,9 +327,14 @@ function fmt(n,d){
   var dec=(d===undefined?2:d);
   return Number(n).toLocaleString(tipLang(),{minimumFractionDigits:dec,maximumFractionDigits:dec});
 }
-function fmtShort(n){
-  if(!isFinite(n)) return '--';
-  return Number(n).toLocaleString(tipLang(),{maximumFractionDigits:2});
+function fmtShort(n,d){
+  if(n==null||!isFinite(n)) return '--';
+  if(d===undefined){
+    var cur=document.getElementById('currency');
+    d=cur?TIP_DECIMALS[cur.value]:2;
+    if(d===undefined) d=2;
+  }
+  return Number(n).toLocaleString(tipLang(),{minimumFractionDigits:d,maximumFractionDigits:d});
 }
 function setPct(p){
   document.getElementById('tipPct').value = p;
@@ -350,12 +355,12 @@ function tipRead(){
   var digits=TIP_DECIMALS[cur];
   if(digits===undefined){digits=2;}
   var factor=Math.pow(10,digits);
-  var bill=tipParse(billRaw), tipPct=tipRaw===''?0:tipParse(tipRaw), tax=taxRaw===''?0:tipParse(taxRaw), people=tipParse(peopleRaw);
+  var bill=tipParse(billRaw), tipPct=tipParse(tipRaw), tax=taxRaw===''?0:tipParse(taxRaw), people=tipParse(peopleRaw);
   if(!isFinite(bill)||bill<0) return {ok:false,zh:'消费金额必须是 ≥0 的有效数字。',en:'Bill amount must be a valid number ≥ 0.'};
   if(!isFinite(people)||people<1||Math.floor(people)!==people){}
   if(!isFinite(people)||people<1||Math.floor(people)!==people) return {ok:false,zh:'用餐人数必须是 ≥1 的整数。',en:'Number of people must be an integer ≥ 1.'};
   if(people>1000) return {ok:false,zh:'用餐人数最多支持 1000 人；请分批计算或核对输入。',en:'At most 1,000 people can be split at once; calculate in batches or check the input.'};
-  if(!isFinite(tipPct)||tipPct<0) return {ok:false,zh:'小费比例必须是 ≥0 的有效数字。',en:'Tip percentage must be a valid number ≥ 0.'};
+  if(tipRaw===''||!isFinite(tipPct)||tipPct<0) return {ok:false,zh:'请填写小费比例（≥0）；如确实不给小费，请显式输入 0。',en:'Enter a tip percentage (≥ 0). If you intentionally leave no tip, enter 0 explicitly.'};
   if(!isFinite(tax)||tax<0) return {ok:false,zh:'税率必须是 ≥0 的有效数字（可留空按 0 计）。',en:'Tax rate must be a valid number ≥ 0 (leave blank for 0).'};
   var taxAmount, preTax;
   if(mode==='inclusive'){
@@ -464,11 +469,11 @@ document.addEventListener('DOMContentLoaded',function(){
   <div class="related-tools-grid">
     <a href="currency-exchange.html" class="related-tool-card">
       <span class="rt-icon">💱</span>
-      <span class="rt-info"><span class="rt-name">外币兑换</span><span class="rt-desc">手动输入银行或外汇平台提供的实时汇率后，在任意两种货币间双向换算金额并生成速查表，适合出境旅游、海淘…</span></span>
+      <span class="rt-info"><span class="rt-name">外币兑换</span><span class="rt-desc">输入金额、手续费率与手动汇率，可按“到手净额”或“应付总额”两种口径双向换算，并生成金额速查表；</span></span>
     </a>
     <a href="itinerary-planner.html" class="related-tool-card">
       <span class="rt-icon">📏</span>
-      <span class="rt-info"><span class="rt-name">行程时间分配</span><span class="rt-desc">输入旅行总天数、每日有效游玩时长及各景点优先级，按权重分配游览时间并自动保留休息与用餐缓冲，生成兼顾…</span></span>
+      <span class="rt-info"><span class="rt-name">行程时间分配</span><span class="rt-desc">按优先级把扣除 15% 缓冲后的可游玩时间分配到各景点，先保证每个景点最低时长，再按权重分配剩余时间…</span></span>
     </a>
     <a href="occupancy-revpar.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
@@ -476,7 +481,7 @@ document.addEventListener('DOMContentLoaded',function(){
     </a>
     <a href="assessor-62.html" class="related-tool-card">
       <span class="rt-icon">📋</span>
-      <span class="rt-info"><span class="rt-name">加盟（标准/支持/评估）体系</span><span class="rt-desc">酒店加盟（标准/支持/评估）体系工具。</span></span>
+      <span class="rt-info"><span class="rt-name">加盟（标准/支持/评估）体系自评</span><span class="rt-desc">从 5 个维度做自评汇总，并单列自评偏低项、加盟费/合同期限是否填写、关键资料核验比例等待核验风险；</span></span>
     </a>
     <a href="checker-assessor.html" class="related-tool-card">
       <span class="rt-icon">⚖️</span>
@@ -484,7 +489,7 @@ document.addEventListener('DOMContentLoaded',function(){
     </a>
     <a href="luggage-weight.html" class="related-tool-card">
       <span class="rt-icon">⚖️</span>
-      <span class="rt-info"><span class="rt-name">行李重量建议</span><span class="rt-desc">根据旅行天数、出行类型（商务/休闲/户外）、性别与交通方式，推荐随身与托运行李的总重量区间，并附常见…</span></span>
+      <span class="rt-info"><span class="rt-name">行李重量建议</span><span class="rt-desc">按旅行天数与可调整的衣物、日用品、设备、箱体重量估算打包总重量；</span></span>
     </a>
   </div>
 </div>
@@ -495,7 +500,7 @@ document.addEventListener('DOMContentLoaded',function(){
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p>小费计算工具，按消费金额与小费百分比快速计算小费、支付总额及人均分摊，内置常用比例快捷按钮与各国小费习俗参考。</p>
+    <p>按账单模式计算小费、税费、总额与人均分摊，并按币种精度显示（JPY 0 位、KWD 3 位）；小费比例需显式填写，输入 0 表示不给小费。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
       <li>快捷比例一键设置</li>
