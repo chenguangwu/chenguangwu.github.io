@@ -146,7 +146,7 @@
     <h2 data-zh="❤️ 动态心电图(Holter)室早室速分级器">Holter Grading</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="基于Lown分级系统对室性心律失常进行危险分级，指导临床干预决策">Holter Grading</p>
     <div class="formula-box">
- <div class="formula-eq">Lown分级(按最重表现)：R-on-T现象→5级；室速(≥3连发)→4B；成对室早→4A；多形性室早→3级；频发室早(≥30次/小时，未填每小时时按 24h 总量折算)→2级；偶发(<30次/小时)→1级；无室早→0级。室早负荷 = 24h室早总数 / 24h总心搏(默认 100000，可填实际值) × 100%：&lt;10%低危、≤15%中危、≤24%高危、&gt;24%极高危。</div>      <div class="formula-title">📐 工作原理与说明</div>
+ <div class="formula-eq">Lown分级(按最重表现)：R-on-T现象→5级；室速(≥3连发)→4B；成对室早→4A；多形性室早→3级；频发室早(≥30次/小时，未填每小时时按 24h 总量折算)→2级；偶发(<30次/小时)→1级；无室早→0级。室早负荷 = 24h室早总数 / 24h总心搏 × 100%（总心搏须为报告实际值；留空则不计算负荷，不按 100000 兜底）：&lt;10%低危、≤15%中危、≤24%高危、&gt;24%极高危。</div>      <div class="formula-title">📐 工作原理与说明</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：pvcTotal÷totalBeats×100">Key formulas: pvcTotal÷totalBeats×100</p>
     </div>
 
@@ -165,7 +165,7 @@
     <div class="input-row">
       <div><label for="vtBeats">室速最长持续 (搏动数)</label><input type="number" id="vtBeats" value="0" oninput="calc()" placeholder="如 0"></div>
       <div><label for="vtSec">室速持续时间 (秒)</label><input type="number" id="vtSec" value="0" oninput="calc()" placeholder="如 0"></div>
-      <div><label for="totalBeats">24h 总心搏数</label><input type="number" id="totalBeats" value="100000" min="0" step="1000" oninput="calc()" placeholder="默认 100000"></div>
+      <div><label for="totalBeats">24h 总心搏数</label><input type="number" id="totalBeats" value="100000" min="0" step="1000" oninput="calc()" placeholder="如 100000"></div>
     </div>
 
     <div class="toolbar">
@@ -284,8 +284,10 @@
 <script>
 function calc(){
 
-  var pvcTotal=parseFloat(document.getElementById('pvcTotal').value)||0;
-  var pvcHr=parseFloat(document.getElementById('pvcHr').value)||0;
+  var pvcTotalRaw=String(document.getElementById('pvcTotal').value==null?'':document.getElementById('pvcTotal').value).trim();
+  var pvcHrRaw=String(document.getElementById('pvcHr').value==null?'':document.getElementById('pvcHr').value).trim();
+  var pvcTotal=pvcTotalRaw===''?NaN:Number(pvcTotalRaw);
+  var pvcHr=pvcHrRaw===''?NaN:Number(pvcHrRaw);
   var multiform=document.getElementById('multiform').checked;
   var couplets=document.getElementById('couplets').checked;
   var vt=document.getElementById('vt').checked;
@@ -293,10 +295,24 @@ function calc(){
   var vtBeats=parseFloat(document.getElementById('vtBeats').value)||0;
   var vtSec=parseFloat(document.getElementById('vtSec').value)||0;
 
+  // 室早数：空值与 0 分开；负数/非数不得静默归零
+  if((pvcTotalRaw!==''&&(!isFinite(pvcTotal)||pvcTotal<0))||(pvcHrRaw!==''&&(!isFinite(pvcHr)||pvcHr<0))){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">24h 室早总数与最高每小时室早数须为非负数值；负值或非法字符不参与判读。</p>';
+    ['holter_gradingTable','holter_gradingDiff','holter_gradingChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+    return;
+  }
+  var anyAbnormal=multiform||couplets||vt||ront;
+  if(pvcTotalRaw===''&&pvcHrRaw===''&&!anyAbnormal){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">请填写 24h 室早总数或最高每小时室早数，或勾选相应异常后再评估；留空不按 0 次判读。</p>';
+    ['holter_gradingTable','holter_gradingDiff','holter_gradingChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+    return;
+  }
+
   // Lown分级
   var lown,lownColor,details=[];
-  // 频发判定：优先用每小时室早数；未填时用 24h 总量折算，避免「8500 次/24h」被当偶发
-  var effHr = pvcHr>0 ? pvcHr : pvcTotal/24;
+  // 频发判定：有每小时数据优先；仅填 24h 总量时按总量折算；两者都缺且勾选异常时只按异常项分级
+  var effHr = pvcHrRaw!=='' ? pvcHr : (pvcTotalRaw!=='' ? pvcTotal/24 : 0);
+  var freqDetail = pvcHrRaw!=='' ? '频发室早(≥30次/小时) → Lown 2级' : '频发室早(24h 总量折算 ≥30次/小时) → Lown 2级';
   var freqDetail = pvcHr>0 ? '频发室早(≥30次/小时) → Lown 2级' : '频发室早(24h 总量折算 ≥30次/小时) → Lown 2级';
   if(ront){lown=5;lownColor='#B91C1C';details.push('R-on-T现象 → Lown 5级');}
   else if(vt){lown='4B';lownColor='#B91C1C';details.push('室速(≥3连发) → Lown 4B级');}
@@ -306,7 +322,7 @@ function calc(){
   else if(effHr>0){lown=1;lownColor='#065F46';details.push('偶发室早(<30次/小时) → Lown 1级');}
   else{lown=0;lownColor='#065F46';details.push('无室早 → Lown 0级');}
 
-  // 室早负荷：空值按 100000 估算；明确录入 0/负值属无效输入，须拦截并停止结论，不能静默回退估算
+  // 室早负荷：24h 室早数与总心搏任一缺失即不计算；0 为合法值，负值/非法字符拦截
   var tbEl=document.getElementById('totalBeats');
   var totalBeatsStr=tbEl?String(tbEl.value).trim():'';
   if(totalBeatsStr!==''&&(!isFinite(Number(totalBeatsStr))||Number(totalBeatsStr)<=0)){
@@ -316,15 +332,19 @@ function calc(){
     return;
   }
   var totalBeatsRaw = totalBeatsStr===''?NaN:Number(totalBeatsStr);
-  var totalBeats = (isFinite(totalBeatsRaw) && totalBeatsRaw > 0) ? totalBeatsRaw : 100000;
-  var burden=pvcTotal/totalBeats*100;
+  var totalBeats = (isFinite(totalBeatsRaw) && totalBeatsRaw > 0) ? totalBeatsRaw : NaN;
+  var canBurden = pvcTotalRaw!=='' && isFinite(pvcTotal) && pvcTotal>=0 && isFinite(totalBeats) && totalBeats>0;
+  var burden = canBurden ? pvcTotal/totalBeats*100 : NaN;
+  var burdenText = canBurden ? burden.toFixed(1)+'%' : '未计算';
+  var burdenExpr = canBurden ? pvcTotal+'/'+totalBeats+' = '+burden.toFixed(1)+'%' : '缺少 24h 室早总数或 24h 总心搏，未计算负荷';
   var burdenLevel,burdenColor,burdenAdvice;
-  if(burden<10){burdenLevel='低危';burdenColor='#065F46';burdenAdvice='通常良性，定期随访观察。';}
+  if(!canBurden){burdenLevel='未评估';burdenColor='var(--text-muted)';burdenAdvice='缺少 24h 室早总数或 24h 总心搏，本页不计算室早负荷，也不据此判为无室早或低危；请补填报告数据后复评。';}
+  else if(burden<10){burdenLevel='低危';burdenColor='#065F46';burdenAdvice='通常良性，定期随访观察。';}
   else if(burden<=15){burdenLevel='中危';burdenColor='#92400E';burdenAdvice='监测心功能变化，评估心律失常性心肌病可能。';}
   else if(burden<=24){burdenLevel='高危';burdenColor='#B91C1C';burdenAdvice='心律失常性心肌病风险高，考虑导管消融。';}
   else{burdenLevel='极高危';burdenColor='#B91C1C';burdenAdvice='强烈推荐导管消融治疗，密切监测心功能。';}
   // Lown 已达 2 级及以上时，低负荷也不能只给「通常良性」的结论
-  if(lown!==0 && String(lown)!=='1' && burden<10){
+  if(canBurden && lown!==0 && String(lown)!=='1' && burden<10){
     burdenAdvice='室早负荷虽低，但 Lown 分级已达 '+lown+' 级：仍需评估病因（心肌缺血、心肌病、电解质）与症状，定期复查。';
   }
 
@@ -342,7 +362,7 @@ function calc(){
 
   var html='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="val" style="color:'+lownColor+';font-size:18px;">'+lown+'</div><div class="lbl">Lown 分级</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+burdenColor+';">'+burden.toFixed(1)+'%</div><div class="lbl">室早负荷</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+burdenColor+';">'+burdenText+'</div><div class="lbl">室早负荷</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+pvcTotal+'</div><div class="lbl">24h室早总数</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+pvcHr+'</div><div class="lbl">最高每小时</div></div>';
   html+='</div>';
@@ -353,8 +373,8 @@ function calc(){
 
   html+='<div class="ref-card"><h4>室早负荷分析</h4><ul>';
   html+='<li>24h室早总数：'+pvcTotal+'次</li>';
-  html+='<li>估算24h总心搏：~'+totalBeats+'次（可自行填写，未填时按 ~70bpm 估算）</li>';
-  html+='<li>室早负荷 = '+pvcTotal+'/'+totalBeats+' = <strong>'+burden.toFixed(1)+'%</strong></li>';
+  html+='<li>24h 总心搏：'+(isFinite(totalBeats)?totalBeats+'次':'未填写（未计算负荷）')+'</li>';
+  html+='<li>室早负荷 = <strong>'+burdenExpr+'</strong></li>';
   html+='<li>风险分级：<strong style="color:'+burdenColor+';">'+burdenLevel+'</strong></li>';
   html+='</ul></div>';
 

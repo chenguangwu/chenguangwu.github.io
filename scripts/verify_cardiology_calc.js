@@ -613,9 +613,9 @@ const CASES = [
 },
 {
   "slug": "cardiology/holter-grading",
-  "clicks": ["var tb=document.getElementById('totalBeats');tb.value='';calc();var h1=String(document.getElementById('result').innerHTML);tb.value='120000';calc();var h2=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='HOLTERCHAIN '+(h1.indexOf('须为正数')<0&&h1.indexOf('100000')>=0&&h2.indexOf('120000')>=0&&h2.indexOf('须为正数')<0?'OK':'BAD');"],
+  "clicks": ["var tb=document.getElementById('totalBeats');tb.value='';calc();var h1=String(document.getElementById('result').innerHTML);tb.value='120000';calc();var h2=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='HOLTERCHAIN '+(h1.indexOf('须为正数')<0&&h1.indexOf('未计算负荷')>=0&&h1.indexOf('100000')<0&&h2.indexOf('120000')>=0&&h2.indexOf('须为正数')<0?'OK':'BAD');"],
   "expect": ["HOLTERCHAIN OK"],
-  "ref": "944状态链：空值仍走 100000 估算（不拦截），随后填合法 120000 重算负荷且无残留提示；验证空值估算与明确无效值区分、切换后结果更新。"
+  "ref": "03-150 更新状态链：24h 总心搏留空不再按 100000 估算，须显示未计算负荷；随后填合法 120000 重算且无残留提示。"
 },
 {
   "slug": "cardiology/holter-grading",
@@ -782,6 +782,62 @@ const CASES = [
   "clicks": ["document.getElementById('compression').value='65';document.getElementById('diastolic').value='-5';calc();var c1=document.getElementById('resultRefBar').innerHTML==='';document.getElementById('diastolic').value='10';calc();var c2=String(document.getElementById('result').innerHTML).indexOf('Nobel 2级')>=0;document.getElementById('__tbProbe').textContent='MBOPT '+(c1&&c2?'OK':'BAD');"],
   "expect": ["MBOPT OK"],
   "ref": "03-144 可选参数越界须清派生结果，恢复有效输入后重新分级：舒张期 -5 触发校验并清标尺，改回 10 后重新输出 Nobel 2级。"
+},
+
+{
+  "slug": "cardiology/aortic-dissection",
+  "radios": { "extent": "ascArch" },
+  "expect": ["DeBakey分型： 待核对", "不能仅凭本项确定 I/II 型"],
+  "ref": "03-147 弓部受累不再强行 II 型：旧版称「弓部受累，DeBakey 仍属 II 型」，与同页「II 型仅升主动脉」矛盾；现输出待核对并提示结合破口位置/范围。"
+},
+{
+  "slug": "cardiology/aspirin-prevention",
+  "inputs": { "age": "45", "ascvd": "8" },
+  "expect": ["不推荐常规"],
+  "ref": "03-148 结果标签按语义而非颜色：45 岁/8% 正文为不推荐常规，旧版蓝色卡片标「证据不足」；现标签与正文一致。"
+},
+{
+  "slug": "cardiology/aspirin-prevention",
+  "inputs": { "age": "55", "ascvd": "12" },
+  "expect": ["个体化决策(C级)"],
+  "ref": "03-148 50–59 岁/风险≥10%/无出血因素：正文为共同决策，旧版绿色卡片标「推荐使用」；现统一为「个体化决策(C级)」。"
+},
+{
+  "slug": "cardiology/coronary-calcium",
+  "inputs": { "age": "62", "cacs": "0", "sex": "m" },
+  "clicks": ["globalThis.TBKit={util:{isEn:function(){return true}}};calc();var e0=String(document.getElementById('result').innerHTML);var a=e0.indexOf('must be decided by the physician based on overall cardiovascular risk')>=0;document.getElementById('cacs').value='55';calc();var e1=String(document.getElementById('result').innerHTML);var b=e1.indexOf('Decide statin therapy based on overall ASCVD risk and LDL-C')>=0;document.getElementById('__tbProbe').textContent='CACSEN '+(a&&b?'OK':'BAD');"],
+  "expect": ["CACSEN OK"],
+  "ref": "03-149 英文建议不得弱化条件：零积分英文须保留「医师 + 总体风险」条件，1–99 分须保留「结合总体 ASCVD 风险与 LDL-DL-C」再决定；旧版分别写成可停用、直接推荐中等强度他汀。"
+},
+{
+  "slug": "cardiology/holter-grading",
+  "inputs": { "pvcTotal": "", "pvcHr": "" },
+  "expect": ["请填写 24h 室早总数或最高每小时室早数", "留空不按 0 次判读"],
+  "ref": "03-150 空值不得判零负荷：两字段均空且无异常勾选，旧版 parseFloat||0 输出无室早/0%/低危；现提示补填并停止判读。"
+},
+{
+  "slug": "cardiology/holter-grading",
+  "inputs": { "pvcTotal": "0", "pvcHr": "" },
+  "expect": ["室早负荷 = 0/100000 = 0.0%"],
+  "ref": "03-150 显式 0 为合法值：0 次/24h 仍应计算 0.0% 并判低危，不得当空值拦截。"
+},
+{
+  "slug": "cardiology/holter-grading",
+  "inputs": { "pvcTotal": "-5", "pvcHr": "0" },
+  "expect": ["须为非负数值"],
+  "ref": "03-150 负值须拦截：-5 次不得静默归零或参与负荷计算。"
+},
+{
+  "slug": "cardiology/holter-grading",
+  "inputs": { "pvcTotal": "", "pvcHr": "520" },
+  "expect": ["缺少 24h 室早总数或 24h 总心搏，未计算负荷"],
+  "ref": "03-150 仅填每小时室早数：可判 Lown 频发，但缺 24h 总数时负荷不得按 0 算，须标未计算。"
+},
+{
+  "slug": "cardiology/holter-grading",
+  "inputs": { "pvcTotal": "12000", "totalBeats": "" },
+  "expect": ["室早负荷 = 缺少 24h 室早总数或 24h 总心搏，未计算负荷"],
+  "ref": "03-150 清空 24h 总心搏：旧版回退 100000 仍算 12.0%；现缺分母即不计算负荷，也不显示 100000 兜底。"
 },
 
 ];
