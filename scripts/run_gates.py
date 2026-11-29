@@ -320,6 +320,7 @@ GATES = (
     ("telecom calc correctness", ("node", "scripts/verify_telecom_calc.js")),
     ("telecom net tools analysis", ("node", "scripts/_verify_net_tools.mjs")),
     ("data-zh chinese restore", ("node", "scripts/_verify_data_zh_restore.mjs")),
+    ("result container children", ("python3", "scripts/audit_result_container_children.py")),
     ("datazh hardcoded anchors", ("node", "scripts/_verify_datazh_anchors.mjs")),
     ("h2 data-zh chinese restore", ("node", "scripts/_verify_h2_data_zh.mjs")),
     ("typescript compiler guards", ("node", "scripts/_verify_ts_compiler.mjs")),
