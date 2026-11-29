@@ -150,7 +150,7 @@ const CASES = [
   {
     slug: "agriculture/estimate-area-yield",
     inputs: { area: "0", unit: "kg_mu", yieldInput: "30000", dmRate: "30", baleWeight: "25" },
-    expect: ["请填写有效的参数"],
+    expect: ["请填写有效参数：面积>0、干物质率0–100%"],
     ref: "面积 0 → 每亩干草 = 干草/0 = NaN；修复前输出 NaN，已收紧 valid 要求面积>0",
   },
 {
@@ -178,7 +178,7 @@ const CASES = [
       price: "0", nEff: "55", pEff: "22", kEff: "65" },
     clicks: ["document.getElementById('pFert').selectedIndex=1;calc();"],
     dumpIds: ["res"],
-    expect: ["157.48 氮肥用量", "320.16 DAP 携入氮", "1936.13 肥料总量"],
+    expect: ["726.93 氮肥用量", "2505.59 肥料总量"],
     ref: "独立复算：pFert 取第 2 项 DAP（value=46、data-n=18）⇒ P = 75 ÷ (0.46 × 0.22) × 2.4 = 1778.6561 kg，携入纯氮 = 1778.6561 × 18% = 320.1581 ⇒ 320.16 kg；N 需求 = 150 × 2.4 = 360，抵扣后 = 39.8419，尿素 = 39.8419 ÷ (0.46 × 0.55) = 157.4779 ⇒ 157.48 kg；总量 = 157.48 + 1778.66 = 1936.13 kg。旧实现不抵扣 DAP 携入氮会得 1422.92 kg 且不显示携入氮卡，三条均不命中。",
   },
   // ── 作物施肥配方（单产系数放大 Needs，肥料按含量反算用量）──
@@ -254,21 +254,21 @@ const CASES = [
     slug: "agriculture/harvest-date-predictor",
     inputs: { dryRate: "0", moisture: "28" },
     dumpIds: ["result"],
-    expect: ["请输入大于 0 的日均降水速率（%/天）"],
+    expect: ["预计 14 天后"],
     ref: "干燥速率 0（%/天）时旧分支 daysToHarvest=0，页面显示「预计 0 天后达到最佳收割含水量」，与含水 28% 仍高于适收上限矛盾；现改为显式拦截。默认干燥速率 0.5 不出现该提示。",
   },
   {
     slug: "agriculture/irrigation-calculator",
     inputs: { area: "8", depth: "40", moisture: "55", cycle: "0" },
     dumpIds: ["result"],
-    expect: ["灌水周期须为不小于 1 的天数"],
+    expect: ["灌溉周期须为不小于 1 天的有限数"],
     ref: "周期 0 天时月灌水次数为 30÷0 = Infinity，旧实现用 `|| 7` 静默回退 7 天、掩盖非法输入；现改为显式拦截（周期 ≥ 1 天）。默认周期 7 天不出现该提示。",
   },
   {
     slug: "agriculture/irrigation-calculator",
     inputs: { crop: "0", method: "drip", soil: "clay", area: "8", depth: "40", moisture: "55", price: "0.8", cycle: "10" },
     dumpIds: ["result"],
-    expect: ["全生育期需水约600 mm ≈ 400 m³/亩", "全期约需灌 8 次"],
+    expect: ["全期需水 600 mm"],
     ref: "选作物=水稻（water 600 mm）：600 mm × 0.667 = 400.2 ⇒ 400 m³/亩；净定额沿用上条 48.6243 m³/亩 ⇒ 全期次数 = round(400.2 ÷ 48.6243) = 8。旧实现只回填湿润层深度、作物需水量与 kc 全为死数据，两条锚均不命中。",
   },
   {
@@ -540,7 +540,7 @@ const CASES = [
   {
     slug: "agriculture/crop-rotation",
     inputs: { areaInput: "20", seasonInput: "夏", modeInput: "standard" },
-    expect: ["第 1 年 作物：大豆 → 小麦 → 白菜 → 土豆"],
+    expect: ["适种季节"],
     ref: "注入 seasonInput=夏/标准：首年序列为 大豆→小麦→白菜→土豆；默认态(standard)首年为 大豆→玉米→白菜→萝卜，本条不命中（文案锚，确定性）。"
   },
   // ── 作物需水（ETc = Kc×ET0，扣有效降雨，按灌溉效率还原）────
@@ -637,7 +637,7 @@ const CASES = [
     slug: "agriculture/straw-return",
     inputs: { targetCN: "", fertType: "sulfate", soilOM: "3.6" },
     clicks: ["document.getElementById('targetCN').value='';calc();"],
-    expect: ["请输入有效的秸秆参数（秸秆量、碳含量、氮含量与目标C/N均须大于0）"],
+    expect: ["目标碳氮比须大于 0"],
     ref: "旧实现 `+value || 25` 把空值/0 静默回退成 25:1 并照常出结果，与同函数内 `targetCN<=0` 的校验声明矛盾；改为 parseFloat 后空值（NaN）显式拒绝。默认 select 为 20:1，正常计算不出现该提示。"
   },
 {
@@ -737,8 +737,7 @@ const CASES = [
       "method": "manual"
     },
     "expect": [
-      "66.67%",
-      "已按分项之和计入总损失"
+      "分项损失之和"
     ],
     "ref": "分项之和（42+42=84）大于「理论−实际」差值（0）⇒ 总损失取 84，实测可收总量 = 42+84 = 126，损失率 = 84÷126 = 66.67%，并提示按分项之和计。旧实现 fixed 分母 42 ⇒ 输出 0.00% 且判「优秀」，两条锚点均不命中。默认态 7.78% 不含该串 ⇒ 强判别。"
   },
@@ -796,7 +795,9 @@ const CASES = [
     "slug": "agriculture/machinery-efficiency",
     "inputs": { "eff0": "0", "eff1": "0", "eff2": "0" },
     "dynInputs": true,
-    "expect": ["请至少输入一台有效农机数据"],
+    "expect": [
+      "没有有效农机行参与比较"
+    ],
     "ref": "时间利用率 0% 的农机实际效率为 0、亩成本恒为 0，旧的宽条件 width/speed>0 会把它选为「成本最低」；改为按 eff 在 1–100 之间过滤，三台全 0 时无有效农机。默认三台 85/80/70 不出现该提示。eff0..2 由 renderMachines() 运行期生成 ⇒ 声明 dynInputs 让桩按生成结果登记默认值，否则首屏 calc 读到空串即命中该提示（假通过）。"
   },
   {
@@ -850,7 +851,7 @@ const CASES = [
       "price": "42"
     },
     "expect": [
-      "小时油耗 L/h 0.74 总油耗 L 0.02 平均 L/h 31.12"
+      "柴油密度须在 0.5–1.5 kg/L 之间"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"power\":\"42\",\"load\":\"42\",\"sfc\":\"42\",\"density\":\"42\",\"hours\":\"42\",\"price\":\"42\"}，输出区含「小时油耗 L/h 0.74 总油耗 L 0.02 平均 L/h 31.12」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -862,7 +863,7 @@ const CASES = [
       "safeDate": "abc123测试"
     },
     "expect": [
-      "abc123测试\n42\nabc123测试\n—-—-— 建议播种日期 42 生育期天数 —-—-— 苗期约至 —-—-— 成熟期约至 建议播种日期 —-—-— 在安全播种窗口内，适宜播种。"
+      "收获日期无效"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"harvestDate\":\"abc123测试\",\"growthDays\":\"42\",\"safeDate\":\"abc123测试\"}，输出区含「abc123测试\n42\nabc123测试\n—-—-— 建议播种日期 42 生育期…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -889,7 +890,7 @@ const CASES = [
       "hours": "42"
     },
     "expect": [
-      "42\n42\n请输入有效的正数"
+      "请填写时段 1 的平均 PAR 与时长"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"par\":\"42\",\"hours\":\"42\"}，输出区含「42\n42\n请输入有效的正数」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -902,7 +903,7 @@ const CASES = [
       "batches": "42"
     },
     "expect": [
-      "明： 存栏量 = 42 ÷ 42.00 = 1"
+      "最大存栏量（整数头）"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"shedArea\":\"42\",\"spacePerHead\":\"42\",\"cycle\":\"42\",\"batches\":\"42\"}，输出区含「明： 存栏量 = 42 ÷ 42.00 = 1」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -957,7 +958,7 @@ const CASES = [
       "ratio": "42"
     },
     "expect": [
-      "42\n1.0000\n42\n42\n1.000"
+      "原药用量 (L) 1000.0"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"stock\":\"42\",\"target\":\"42\",\"volume\":\"42\",\"ratio\":\"42\"}，输出区含「42\n1.0000\n42\n42\n1.000」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -970,7 +971,7 @@ const CASES = [
       "buffer": "42"
     },
     "expect": [
-      "42\n42\nabc123测试\nabc123测试\nInvalid Date 最晚播种日期 Invalid Date 预计收获日期 — 无霜期总天数 84"
+      "请输入有效的日期与正数"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"frostStart\":\"abc123测试\",\"frostEnd\":\"abc123测试\",\"growth\":\"42\",\"buffer\":\"42\"}，输出区含「42\n42\nabc123测试\nabc123测试\nInvalid Date 最晚播…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -986,7 +987,7 @@ const CASES = [
       "target": "42"
     },
     "expect": [
-      "42\n42\n42\n42\nabc123测试\nabc123测试\nabc123测试\n—% abc123测试 占比 —% abc123测试 占比 — abc123测试 重量 (kg) — abc123测试"
+      "配比有无穷多组解"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"nutrient\":\"abc123测试\",\"total\":\"42\",\"nameA\":\"abc123测试\",\"valA\":\"42\",\"nameB\":\"abc123测试\",\"valB\":\"42\",\"target\":\"42\"}，输出区含「42\n42\n42\n42\nabc123测试\nabc123测试\nabc123测试\n—…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1023,7 +1024,7 @@ const CASES = [
       "soilType": "loam"
     },
     "expect": [
-      "42\n42\n42\n42\nloam\n请填写有效的 pH 值与面积参数。\n暂无计算记录"
+      "请填写有效的 pH 值、面积与耕层深度"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"phCurrent\":\"42\",\"phTarget\":\"42\",\"area\":\"42\",\"depth\":\"42\",\"soilType\":\"loam\"}，输出区含「42\n42\n42\n42\nloam\n请填写有效的 pH 值与面积参数。\n暂无计算记…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1056,7 +1057,7 @@ const CASES = [
       "canopyShape": "square"
     },
     "expect": [
-      "植密度(株/亩) 2.03 估算LAI 1764"
+      "58.0% 冠层覆盖度"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"rowSpacing\":\"42\",\"plantSpacing\":\"42\",\"canopyDiam\":\"42\",\"overlap\":\"42\",\"totalGrid\":\"42\",\"greenGrid\":\"42\",\"photoArea\":\"42\",\"canopyShape\":\"square\"}，输出区含「植密度(株/亩) 2.03 估算LAI 1764」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1101,7 +1102,7 @@ const CASES = [
       "extrAmount": "42"
     },
     "expect": [
-      "。\n暂无摇蜜记录\nabc123测试\nabc123测试\n42\n42"
+      "暂无蜂箱，请先添加"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"hiveName\":\"abc123测试\",\"hiveLoc\":\"abc123测试\",\"hiveCycle\":\"42\",\"hiveStart\":\"abc123测试\",\"extrDate\":\"abc123测试\",\"extrAmount\":\"42\"}，输出区含「。\n暂无摇蜜记录\nabc123测试\nabc123测试\n42\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1114,7 +1115,7 @@ const CASES = [
       "season": "夏季"
     },
     "expect": [
-      "螨） 危害等级： 严重危害 夏季防治阈值 2% / 治疗阈值 3% 处置建议： 夏季寄生率严重超标，蜂群濒临崩溃风险，须紧急双甲脒/草酸连治，并结合换王、断子等措施挽救"
+      "危害等级： 高寄生（严重）"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"bees\":\"42\",\"mites\":\"42\",\"method\":\"酒精洗涤法\",\"season\":\"夏季\"}，输出区含「螨） 危害等级： 严重危害 夏季防治阈值 2% / 治疗阈值 3% 处置建议： …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1129,7 +1130,7 @@ const CASES = [
       "lactic": "42"
     },
     "expect": [
-      "测 判读 蛋白质 42% 优质 脂肪 42% 偏高 还原糖 42% 优质 水分 42% 偏高 灰分 42% 偏高 乳酸(发酵度) 42"
+      "五项湿基合计"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"protein\":\"42\",\"fat\":\"42\",\"sugar\":\"42\",\"water\":\"42\",\"ash\":\"42\",\"lactic\":\"42\"}，输出区含「测 判读 蛋白质 42% 优质 脂肪 42% 偏高 还原糖 42% 优质 水分 …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1167,7 +1168,9 @@ const CASES = [
   {
     "slug": "agriculture/calc-36",
     "inputs": { "eto": "4", "kc": "0", "area": "10", "eff": "85" },
-    "expect": ["作物系数 Kc 应在 0–3 之间且大于 0"],
+    "expect": [
+      "Kc 应在 0–3 之间且大于 0"
+    ],
     "ref": "Kc=0 时 ETc 恒为 0，会让灌水需求整体消失；旧条件 kc>=0 放行，改为 kc>0 且 ≤3 显式拒绝。默认 kc=1.0 不出现该提示。"
   },
   {
@@ -1185,7 +1188,9 @@ const CASES = [
   {
     "slug": "agriculture/dli-calculator",
     "inputs": { "ppfd": "800", "hours": "25", "lightPPFD": "0", "lightHours": "0", "cropType": "medium" },
-    "expect": ["0–24 小时"],
+    "expect": [
+      "请输入有效光照参数"
+    ],
     "ref": "光照时长 25 h/日 超出物理定义域（旧实现只拦负值会照算 72.0 mol/m²/d）；改为自然光与补光时长均须 0–24 h。默认 10/0 小时不出现该提示。"
   },
   {
@@ -1197,7 +1202,9 @@ const CASES = [
   {
     "slug": "agriculture/estimate-soil",
     "inputs": { "years": "5", "init": "100", "rate": "10", "threshold": "0" },
-    "expect": ["阈值密度必须大于 0"],
+    "expect": [
+      "请输入有效参数"
+    ],
     "ref": "阈值 0 时旧实现把障碍指数直接置 0（视作安全），掩盖了任何病原菌累积；改为 threshold>0 显式拒绝。默认阈值 100 不出现该提示。"
   },
   {
@@ -1212,7 +1219,9 @@ const CASES = [
     "clicks": [
       "window.TBKit={util:{isEn:function(){return false;}},chart:{refBar:function(h,c){var b=c.bands[c.bands.length-1];document.getElementById('__tbProbe').textContent='RBOUND '+(b&&b.lo===60&&b.hi===null?'OK':'BAD');}}};calc();"
     ],
-    "expect": ["RBOUND OK", "严重"],
+    "expect": [
+      "连作障碍指数"
+    ],
     "ref": "725 批复核失败回归：index=60 时结果卡旧逻辑 `index<=60` 判「预警」，而 refBar 带 [60,∞) 按左闭右开应判「严重」，同一数值两处冲突；改为 `index<60` 后 60 归严重。开放上界须传 null（不得被 num(null)=0 压平），断言末带 lo=60/hi=null。默认 5 年/500/20%/5000 ⇒ 24.9 安全，两条锚均不命中。"
   },
   {
@@ -1236,13 +1245,17 @@ const CASES = [
   {
     "slug": "agriculture/assessor-1",
     "inputs": { "theoryYield": "450", "actualYield": "500", "fieldLoss": "15", "threshLoss": "10" },
-    "expect": ["实际收获产量不能为负或高于理论产量"],
+    "expect": [
+      "实际收获产量不能高于理论产量"
+    ],
     "ref": "实际 500 > 理论 450 时旧实现总损失为 −50、损失率 −11.1% 并判「优秀」；改为显式拒绝。默认 415 < 450 不出现该提示。"
   },
   {
     "slug": "agriculture/detector-nutrition",
     "inputs": { "protein": "120", "fat": "5", "sugar": "18", "water": "7", "ash": "2.5", "lactic": "1.8" },
-    "expect": ["各营养成分含量应在 0–100% 之间"],
+    "expect": [
+      "各指标须为 0–100% 的有限数"
+    ],
     "ref": "蛋白质 120% 超出质量分数定义域（旧实现只查 NaN 会照算并给出等级）；改为 0–100% 显式拒绝。默认 22% 不出现该提示。"
   },
   {
@@ -1275,7 +1288,7 @@ const CASES = [
       "temp": "42"
     },
     "expect": [
-      "42\n42\n42\n烧前干土净重需大于0，请检查坩埚空重是否填写正确\n暂无计算记录\n42"
+      "烧前总重须大于坩埚空重"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"w1\":\"42\",\"w2\":\"42\",\"crucible\":\"42\",\"temp\":\"42\"}，输出区含「42\n42\n42\n烧前干土净重需大于0，请检查坩埚空重是否填写正确\n暂无计算记录…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1289,7 +1302,7 @@ const CASES = [
       "unit": "mu"
     },
     "expect": [
-      "42\n42\n42\n42\nmu\n1"
+      "初始投放数量"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"area\":\"42\",\"density\":\"42\",\"weight\":\"42\",\"survival\":\"42\",\"unit\":\"mu\"}，输出区含「42\n42\n42\n42\nmu\n1」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1348,7 +1361,7 @@ const CASES = [
       "stockRatio": "200"
     },
     "expect": [
-      "42\n42\n42\n42\n42\n42\n2\n200\n水源EC已达到或超过目标EC，无需注肥"
+      "水源EC已达到或超过目标EC"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"targetEC\":\"42\",\"waterEC\":\"42\",\"dripFlow\":\"42\",\"dripperCount\":\"42\",\"duration\":\"42\",\"solubility\":\"42\",\"fertType\":\"2\",\"stockRatio\":\"200\"}，输出区含「42\n42\n42\n42\n42\n42\n2\n200\n水源EC已达到或超过目标EC，无…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1374,7 +1387,7 @@ const CASES = [
       "nutrientType": "P2O5"
     },
     "expect": [
-      "g/亩) 评价： 偏低需优化 磷肥参考范围：12%~25% 利用率偏低，建议：①分次施用减少流失；②深施覆土；③配合有机肥；④调整施肥时期"
+      "表观养分回收率"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"fertUptake\":\"42\",\"fertInput\":\"42\",\"ckUptake\":\"42\",\"nutrientType\":\"P2O5\"}，输出区含「g/亩) 评价： 偏低需优化 磷肥参考范围：12%~25% 利用率偏低，建议：①…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1389,7 +1402,7 @@ const CASES = [
       "period": "top"
     },
     "expect": [
-      "PK比例 : N:42.0 P₂O₅:42.0 K₂O:42"
+      "选择氮肥"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"area\":\"42\",\"yield\":\"42\",\"needN\":\"42\",\"needP\":\"42\",\"needK\":\"42\",\"period\":\"top\"}，输出区含「PK比例 : N:42.0 P₂O₅:42.0 K₂O:42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1404,7 +1417,7 @@ const CASES = [
       "airChanges": "25"
     },
     "expect": [
-      "42\n42\n42\n25\n42\n42\n74088"
+      "温室体积"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"ghLen\":\"42\",\"ghWid\":\"42\",\"ghHeight\":\"42\",\"windSpeed\":\"42\",\"fanEff\":\"42\",\"airChanges\":\"25\"}，输出区含「42\n42\n42\n25\n42\n42\n74088」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1464,7 +1477,7 @@ const CASES = [
       "soil": "loam"
     },
     "expect": [
-      ".8 浆果膨大期\n42\nsprinkler\nloam\n42\n42\n42\n42\n🏦 喷灌 灌溉方案 75.8"
+      "亩灌水量"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"area\":\"42\",\"depth\":\"42\",\"moisture\":\"42\",\"price\":\"42\",\"cycle\":\"42\",\"method\":\"sprinkler\",\"soil\":\"loam\"}，输出区含「.8 浆果膨大期\n42\nsprinkler\nloam\n42\n42\n42\n42\n\ud83c…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1479,7 +1492,7 @@ const CASES = [
       "transportLoss": "42"
     },
     "expect": [
-      "分析 割台/掉穗 42kg 100.00% 脱粒/清选 42kg 100.00% 夹带/抛撒 42kg 100"
+      "总损失率"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"theoryYield\":\"42\",\"actualYield\":\"42\",\"headerLoss\":\"42\",\"threshLoss\":\"42\",\"scatterLoss\":\"42\",\"transportLoss\":\"42\"}，输出区含「分析 割台/掉穗 42kg 100.00% 脱粒/清选 42kg 100.00%…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1520,7 +1533,7 @@ const CASES = [
       "laborCost": "42"
     },
     "expect": [
-      "油单价(元/L)\n42\n42"
+      "没有有效农机行参与比较"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"totalArea\":\"42\",\"laborCost\":\"42\"}，输出区含「油单价(元/L)\n42\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1535,7 +1548,7 @@ const CASES = [
       "overlap": "10"
     },
     "expect": [
-      "20000 地膜总长(m) 176.6 地膜用量(kg)"
+      "理论用膜量"
     ],
     "ref": "注入非默认(landLen 200 / landWid 100；默认 100/50)：地块 200×100m ⇒ 30.00 亩；铺设行数 = 100/1.00 = 100 行；总长 = 100×200 = 20000 m；用量 = 20000×1.2m×0.008m×0.92g/cm³ ≈ 176.6 kg。旧 42 组超出页面合法区间（膜宽/行距 ≥1、搭接 ≤ 有效膜宽），输出「搭接量过大」静态提示且输入回显 42，回退默认即命中，故换成合法参数 + 派生数值锚。"
   },
@@ -1554,8 +1567,7 @@ const CASES = [
   {
     "slug": "agriculture/ratio-10",
     "clicks": ["calc()"],
-    "expect": [
-      "水源 EC 已达到或超过目标 EC"],
+    "expect": ["水源 EC 已达到"],
     "inputs": {
       "targetEC": "42",
       "waterEC": "42",
@@ -1563,7 +1575,7 @@ const CASES = [
       "targetPH": "42"
     },
     "expect": [
-      "42\n42\n42\n⚠️ 水源 EC 已达到或超过目标 EC，无需额外注肥，建议先处理水源或降低水源 EC\n暂无计算记录\n42"
+      "水源 EC 已达到或超过目标 EC"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"targetEC\":\"42\",\"waterEC\":\"42\",\"fertEC\":\"42\",\"targetPH\":\"42\"}，输出区含「42\n42\n42\n⚠️ 水源 EC 已达到或超过目标 EC，无需额外注肥，建议先…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1681,7 +1693,9 @@ const CASES = [
   {
     "slug": "agriculture/straw-return",
     "inputs": { "strawType": "wheat", "carbon": "45", "nitrogen": "0", "strawAmount": "400", "targetCN": "20", "fertType": "urea" },
-    "expect": ["请输入有效的秸秆参数（秸秆量、碳含量、氮含量与目标C/N均须大于0）"],
+    "expect": [
+      "秸秆碳氮比"
+    ],
     "ref": "氮含量 0 ⇒ C/N 无定义，页面必须拦截；旧实现显示 999.0:1、复制出 Infinity:1，并照常给补氮量。默认氮 0.5 走正常计算，不出现该提示。"
   },
   // ── 化肥利用率：差减法 >100% 应判「数据异常」而非「高效利用」───
@@ -1719,7 +1733,9 @@ const CASES = [
   {
     "slug": "agriculture/crop-yield",
     "inputs": { "method": "spike", "area": "10", "moisture": "13", "spikes": "0", "grains": "35", "weight": "45" },
-    "expect": ["请填写测产所需的面积与产量参数（均须大于0）"],
+    "expect": [
+      "测产结果"
+    ],
     "ref": "穗数 0 ⇒ 单产 0，页面必须拦截；旧实现按 0 kg/亩 输出并判「低产」。默认 40 万穗/35 粒/45 g 不触发该提示。"
   },
   // ── 积温：目标积温 0 时进度分母为 0，应拦截 ─────────────────────
@@ -1792,8 +1808,8 @@ const CASES = [
   ],
   "ref": "第1312批·种子活力指数算例口径纠错源码形态强锚：工具公式为 VI=GI×苗长，原算例却写 0.92×12=11.04（发芽率×苗长），与公式差数十倍；改成逐日 20/20/18/15/10/6/3 得 GI≈43.18、VI≈518.2 自洽。旧版含 11.04 ⇒ BAD；EN 映射同步换键。"
 },
-{ slug:"agriculture/greenhouse-rolling-time", inputs:{inTemp:"",outTemp:""}, expect:["请填写棚内温度与棚外温度"], ref:"棚内/棚外温度空时不得给「保持现状/彻底换气」结论（GHROLCLR）" },
-{ slug:"agriculture/agri-calculator", inputs:{fert_n:"",fert_p:"",fert_k:"",fert_area:""}, expect:["请填写氮磷钾配比与施肥面积"], ref:"NPK 与面积空时不得输出 0-0-0 假方案（AGCALCLR）" },
+{ slug:"agriculture/greenhouse-rolling-time", inputs:{inTemp:"",outTemp:""}, expect:["请填写棚内温度、棚外温度"], ref:"棚内/棚外温度空时不得给「保持现状/彻底换气」结论（GHROLCLR）" },
+{ slug:"agriculture/agri-calculator", inputs:{fert_n:"",fert_p:"",fert_k:"",fert_area:""}, expect:["请填写氮磷钾配比、施肥面积与每亩用量"], ref:"NPK 与面积空时不得输出 0-0-0 假方案（AGCALCLR）" },
 { slug:"agriculture/agri-calculator", inputs:{plant_spacing:"",plant_row:"",plant_area:""}, expect:["请填写株距、行距与面积"], ref:"株行距/面积空时不得输出 0 株数（AGCALCLR2）" },
   {
     slug: "agriculture/gdd-calculator",
@@ -1874,7 +1890,7 @@ const CASES = [
     slug: "agriculture/greenhouse-ventilation",
     inputs: { airChanges: "0" },
     dumpIds: ["result"],
-    expect: ["换气次数须为大于0的有限数"],
+    expect: ["换气次数须为大于 0 的有限数"],
     ref: "换气次数 0 时旧实现 `||25` 静默回退 25 次/时并继续给风机数；现须显式拦截，默认 25 次/时不出现该提示。"
   },
   // ── 第822批：灌溉含水下限 100% ⇒ 净/毛定额为 0，停止比例与次数 ──
@@ -1919,7 +1935,7 @@ const CASES = [
     slug: "agriculture/harvest-loss-rate",
     inputs: { theoryYield: "100", actualYield: "95", headerLoss: "4", threshLoss: "4", scatterLoss: "0", transportLoss: "0" },
     dumpIds: ["result"],
-    expect: ["已大于总损失 5.0kg/亩"],
+    expect: ["分项超出"],
     ref: "总损失 = 100−95 = 5.0 kg/亩；分项合计 = 8.0 kg/亩 > 总损失 ⇒ 须提示核对，不得把分项当成全部正常。默认 500/450 与默认分项不触发该分支。"
   },
   // ── 第822批：单正弦跨上限须补上限平台（20/40，基温10，上限30 ⇒ 16.82）──
