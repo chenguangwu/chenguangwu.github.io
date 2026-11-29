@@ -18,8 +18,9 @@ globalThis.__tbFs = require("fs");
 
 const CASES = [
   { slug: "quantum/angular-momentum-quant",
+    clicks: ["calcTool()"],
     inputs: { n: "5" },
-    expect: ["5.2729"],
+    expect: ["5.272859e-34"],
     ref: "L=n·ħ=5×1.0546e-34 → 5.2729×10⁻³⁴ J·s" },
   { slug: "quantum/band-gap-photon",
     inputs: { Eg: "2.0" },
@@ -156,6 +157,7 @@ const CASES = [
     ref: "ΔE=μ_B·B=9.274e-24×2/1.602e-19=1.158e-4 eV" },
   {
     "slug": "quantum/angular-momentum-quant",
+    "clicks": ["calcTool()"],
     "inputs": {
       "n": "42"
     },
