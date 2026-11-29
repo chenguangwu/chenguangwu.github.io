@@ -260,52 +260,39 @@
 
 <script>
 function calc() {
-  var frames = parseInt(document.getElementById('totalFrames').value) || 0;
-  var ft = parseFloat(document.getElementById('frameTime').value) || 0;
-  var nodes = parseInt(document.getElementById('nodes').value) || 1;
-  var hpd = parseFloat(document.getElementById('hoursPerDay').value) || 24;
-  var retry = parseFloat(document.getElementById('retryRate').value) || 0;
-  var fps = parseFloat(document.getElementById('fps').value) || 24;
-  retry = Math.min(Math.max(retry, 0), 100);
-  fps = Math.max(fps, 1);
-
-  if (frames <= 0 || ft <= 0 || nodes <= 0 || hpd <= 0 || fps <= 0) {
-    ToolBox.setResult('result', '<p style="color:var(--danger);">帧数、单帧时间、帧率、节点数与每日工作小时需大于 0</p>');
-    return;
+  var ids=['totalFrames','frameTime','nodes','hoursPerDay','retryRate','fps'],els=ids.map(function(id){return document.getElementById(id);});
+  var vals=els.map(function(e){return String(e.value==null?'':e.value).trim();}),nums=vals.map(function(v){return v===''?NaN:Number(v);});
+  var labels=['总帧数','单帧渲染时间','渲染节点数','每日工作小时','失败重试率','帧率'],bad='';
+  for(var i=0;i<ids.length;i++){if(vals[i]===''||isNaN(nums[i])){bad='请填写「'+labels[i]+'」后再计算。';break;}}
+  var frames=nums[0],ft=nums[1],nodes=nums[2],hpd=nums[3],retry=nums[4],fps=nums[5];
+  if(!bad){
+    if(!Number.isInteger(frames)||frames<=0)bad='总帧数必须是大于 0 的整数。';
+    else if(!(ft>0))bad='单帧渲染时间必须大于 0 分钟。';
+    else if(!Number.isInteger(nodes)||nodes<=0)bad='渲染节点数必须是大于 0 的整数。';
+    else if(!(hpd>0)||hpd>24)bad='每日工作小时须在 0～24 之间。';
+    else if(retry<0||retry>100)bad='失败重试率须在 0～100% 之间。';
+    else if(!(fps>0))bad='帧率必须大于 0。';
   }
-
-  var effectiveFrames = Math.ceil(frames * (1 + retry / 100));
-  var totalMinutes = effectiveFrames * ft;
-  var totalHours = totalMinutes / 60;
-  var totalDays = totalHours / hpd;
-  var wallTimeHours = totalHours / nodes;
-  var perNodeHours = wallTimeHours;
-  var throughput = wallTimeHours > 0 ? (effectiveFrames / wallTimeHours) : 0;
-  var videoDuration = frames / fps;
-  var videoMinutes = videoDuration / 60;
-
-  var html = '<p>有效帧数（含重试）：<strong>' + effectiveFrames + ' 帧</strong></p>';
-  html += '<p>总渲染时间：<strong>' + totalHours.toFixed(1) + ' 小时</strong>（' + totalMinutes.toFixed(0) + ' 分钟）</p>';
-  html += '<p>实际用时（' + nodes + '节点并行）：<strong>' + wallTimeHours.toFixed(1) + ' 小时</strong></p>';
-  html += '<p>预计完成：<strong>' + totalDays.toFixed(1) + ' 天</strong>（' + hpd + 'h/天）</p>';
-  html += '<p>每节点工时（平均）：<strong>' + perNodeHours.toFixed(1) + ' h/节点</strong></p>';
-  html += '<p>动画时长（' + fps.toFixed(2) + 'fps）：<strong>' + videoMinutes.toFixed(1) + ' 分钟</strong>（' + videoDuration.toFixed(0) + '秒）</p>';
-  html += '<p>含重试渲染吞吐：<strong>' + throughput.toFixed(1) + ' 帧/小时</strong></p>';
-  const __g0=html;ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
+  if(bad){window._renderCopyText='';ToolBox.setResult('result','<p style="color:var(--danger);">⚠ '+bad+'</p>');return;}
+  var effectiveFrames=Math.ceil(frames*(1+retry/100));
+  var totalMinutes=effectiveFrames*ft,totalHours=totalMinutes/60,wallTimeHours=totalHours/nodes;
+  var totalDays=wallTimeHours/hpd;
+  var throughput=wallTimeHours>0?(effectiveFrames/wallTimeHours):0;
+  var videoDuration=frames/fps,videoMinutes=videoDuration/60;
+  var html='<p>有效帧数（含重试，向上取整）：<strong>'+effectiveFrames+' 帧</strong></p>';
+  html+='<p>总机时：<strong>'+totalHours.toFixed(1)+' 小时</strong>（'+totalMinutes.toFixed(0)+' 分钟）</p>';
+  html+='<p>每节点并行工时：<strong>'+wallTimeHours.toFixed(1)+' 小时</strong>（'+nodes+' 节点平均分担）</p>';
+  html+='<p>预计完成：<strong>'+totalDays.toFixed(1)+' 天</strong>（按全部节点并行、每日 '+hpd+' h 可用）</p>';
+  html+='<p>动画时长（'+fps.toFixed(2)+'fps）：<strong>'+videoMinutes.toFixed(1)+' 分钟</strong>（'+videoDuration.toFixed(0)+' 秒）</p>';
+  html+='<p>含重试渲染吞吐：<strong>'+throughput.toFixed(1)+' 帧/小时</strong>（所有节点合计）</p>';
+  html+='<p class="formula-desc" style="margin-top:8px;">假设各节点性能一致、任务可均匀拆分且无排队；未计入上传下载、场景加载和单帧超时。</p>';
+  window._renderCopyText='渲染: '+frames+' 帧，'+ft+' min/帧，重试 '+retry+'%，'+fps+' fps，'+nodes+' 节点，总机时 '+totalHours.toFixed(1)+' h，每节点 '+wallTimeHours.toFixed(1)+' h，预计 '+totalDays.toFixed(1)+' 天（'+hpd+' h/天）';
+  ToolBox.setResult('result',html);
 }
 
 function copyResult() {
-  var frames = parseInt(document.getElementById('totalFrames').value) || 0;
-  var ft = parseFloat(document.getElementById('frameTime').value) || 0;
-  var nodes = parseInt(document.getElementById('nodes').value) || 1;
-  var retry = parseFloat(document.getElementById('retryRate').value) || 0;
-  var hpd = parseFloat(document.getElementById('hoursPerDay').value) || 24;
-  var fps = parseFloat(document.getElementById('fps').value) || 24;
-  var totalHours = frames * ft * (1 + retry / 100) / 60;
-  var wallTime = totalHours / nodes;
-  var totalDays = wallTime / Math.max(hpd, 1);
-  var text = '渲染: ' + frames + '帧, ' + ft + 'min/帧, ' + retry.toFixed(1) + '%重试, ' + fps + 'fps, ' + nodes + '节点, 预计' + wallTime.toFixed(1) + 'h（' + totalDays.toFixed(1) + '天）';
-  ToolBox.copyText(text, i18nText('msg488'));
+  if(!window._renderCopyText){ToolBox.showToast('当前没有有效结果，请先修正输入后再复制','warning');return;}
+  ToolBox.copyText(window._renderCopyText,i18nText('msg488'));
 }
 
 var refData = [

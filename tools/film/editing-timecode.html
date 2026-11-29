@@ -142,11 +142,11 @@
             <option value="24">24 fps（电影）</option>
             <option value="25">25 fps（PAL）</option>
             <option value="30">30 fps（NTSC）</option>
-            <option value="29.97">29.97 fps（NTSC DF）</option>
+            <option value="29.97">29.97 fps（NTSC NDF）</option>
             <option value="50">50 fps</option>
             <option value="60">60 fps</option>
             <option value="23.976">23.976 fps</option>
-            <option value="59.94">59.94 fps</option>
+            <option value="59.94">59.94 fps（NDF）</option>
           </select>
         </div>
         <div>
@@ -165,11 +165,11 @@
             <option value="24">24 fps</option>
             <option value="25">25 fps</option>
             <option value="30">30 fps</option>
-            <option value="29.97">29.97 fps</option>
+            <option value="29.97">29.97 fps（NDF）</option>
             <option value="50">50 fps</option>
             <option value="60">60 fps</option>
             <option value="23.976">23.976 fps</option>
-            <option value="59.94">59.94 fps</option>
+            <option value="59.94">59.94 fps（NDF）</option>
           </select>
         </div>
         <div>
@@ -185,7 +185,7 @@
     </div>
 
     <div class="info-box">
-      <strong>SMPTE 时间码：</strong>格式为 HH:MM:SS:FF（时:分:秒:帧）。24fps 用于电影，25fps 用于 PAL 电视，29.97/30fps 用于 NTSC。Drop-frame 时间码用于精确同步。
+      <strong>SMPTE 时间码：</strong>格式为 HH:MM:SS:FF（时:分:秒:帧，仅支持冒号分隔）。24fps 用于电影，25fps 用于 PAL 电视，29.97/30fps 用于 NTSC。本工具只处理非丢帧（NDF）：时间码按名义整数帧率编号，真实时长按实际帧率换算；DF 工程请先用专业工具转换。
     </div>
 
     <h3 style="margin-top:20px;">常用帧率对照</h3>
@@ -240,7 +240,7 @@
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">SMPTE 12M</td>
         </tr>
         <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="丢帧补偿">Drop-frame</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="丢帧补偿（本工具不支持）">Drop-frame (not supported)</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="30DF 每分钟跳 2 帧(每10分除外)">30DF skips 2 frames per minute, except every 10th</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">SMPTE drop-frame</td>
         </tr>
@@ -273,82 +273,62 @@ function switchTab(name, btn) {
 }
 
 function parseTc(tc) {
-  var parts = tc.trim().split(/[:;.,]/);
-  if (parts.length < 4) return null;
-  var h = parseInt(parts[0]) || 0;
-  var m = parseInt(parts[1]) || 0;
-  var s = parseInt(parts[2]) || 0;
-  var f = parseInt(parts[3]) || 0;
-  if (h < 0 || m < 0 || m > 59 || s < 0 || s > 59 || f < 0) return null;
-  return {h: h, m: m, s: s, f: f};
+  var parts=String(tc==null?'':tc).trim().split(':');
+  if(parts.length!==4)return null;
+  for(var i=0;i<4;i++){if(!/^\d+$/.test(parts[i]))return null;}
+  var h=Number(parts[0]),m=Number(parts[1]),s=Number(parts[2]),f=Number(parts[3]);
+  if(h<0||h>23||m<0||m>59||s<0||s>59||f<0)return null;
+  return {h:h,m:m,s:s,f:f};
 }
+function __tcBad(el,msg){window._tcCopyText='';window._ftCopyText='';ToolBox.setResult(el,'<p style="color:var(--danger);">⚠ '+msg+'</p>');}
 
 function calcTc() {
-  var fps = parseFloat(document.getElementById('fps').value);
-  var maxFrames = Math.ceil(fps) - 1;
-  var tc = parseTc(document.getElementById('tcInput').value);
-  if (!tc) {
-    ToolBox.setResult('tcResult', '<p style="color:var(--danger);">时间码格式错误，请使用 HH:MM:SS:FF 格式</p>');
-    return;
-  }
-  if (tc.f > maxFrames) {
-    const __g1='<p style="color:var(--danger);">帧数 ' + tc.f + ' 超出范围（0-' + maxFrames + '）</p>';ToolBox.setResult('tcResult',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-    return;
-  }
-
-  var totalSeconds = tc.h * 3600 + tc.m * 60 + tc.s;
-  var totalFrames = Math.round(totalSeconds * fps) + tc.f;
-  var durationStr = tc.h + 'h ' + tc.m + 'm ' + tc.s + 's ' + tc.f + 'f';
-
-  var html = '<p>总帧数：<strong>' + totalFrames.toLocaleString() + ' 帧</strong></p>';
-  html += '<p>总秒数：<strong>' + (totalFrames / fps).toFixed(3) + ' s</strong></p>';
-  html += '<p>总毫秒：<strong>' + Math.round(totalFrames / fps * 1000) + ' ms</strong></p>';
-  html += '<p>时长：<strong>' + durationStr + '</strong></p>';
-  html += '<p>帧率：<strong>' + fps + ' fps</strong></p>';
+  var fps=parseFloat(document.getElementById('fps').value);
+  if(!isFinite(fps)||fps<=0){__tcBad('tcResult','帧率必须大于 0');return;}
+  var nominal=Math.round(fps);
+  var tc=parseTc(document.getElementById('tcInput').value);
+  if(!tc){__tcBad('tcResult','时间码须为 HH:MM:SS:FF，四段均为整数、仅用冒号分隔');return;}
+  if(tc.f>=nominal){__tcBad('tcResult','帧号 '+tc.f+' 超出 0–'+(nominal-1)+'（按名义 '+nominal+' 帧/秒编号）');return;}
+  var totalFrames=(tc.h*3600+tc.m*60+tc.s)*nominal+tc.f;
+  var totalSeconds=totalFrames/fps;
+  var html='<p>总帧数：<strong>'+totalFrames.toLocaleString()+' 帧</strong></p>';
+  html+='<p>总秒数（按实际 '+fps+' fps）：<strong>'+totalSeconds.toFixed(3)+' s</strong></p>';
+  html+='<p>总毫秒：<strong>'+Math.round(totalSeconds*1000)+' ms</strong></p>';
+  html+='<p>时间码时长：<strong>'+tc.h+'h '+tc.m+'m '+tc.s+'s '+tc.f+'f</strong></p>';
+  html+='<p>编号规则：<strong>NDF（非丢帧），名义 '+nominal+' 帧/秒，实际 '+fps+' fps</strong></p>';
+  window._tcCopyText='时间码: '+pad(tc.h)+':'+pad(tc.m)+':'+pad(tc.s)+':'+pad(tc.f)+' @ '+fps+'fps（NDF）\n总帧数: '+totalFrames+' 帧\n真实时长: '+totalSeconds.toFixed(3)+' s';
   const __g2=html;ToolBox.setResult('tcResult',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
 }
 
 function calcFt() {
-  var fps = parseFloat(document.getElementById('fps2').value);
-  var totalF = parseInt(document.getElementById('totalFrames').value) || 0;
-  if (fps <= 0 || totalF < 0) {
-    ToolBox.setResult('ftResult', '<p style="color:var(--danger);">帧率和帧数需大于 0</p>');
-    return;
-  }
-
-  var totalSec = totalF / fps;
-  var h = Math.floor(totalSec / 3600);
-  var m = Math.floor((totalSec % 3600) / 60);
-  var s = Math.floor(totalSec % 60);
-  var remainingFrames = totalF - Math.round((h * 3600 + m * 60 + s) * fps);
-  if (remainingFrames < 0) remainingFrames = 0;
-  var maxF = Math.ceil(fps) - 1;
-  if (remainingFrames > maxF) remainingFrames = maxF;
-
-  var tc = pad(h) + ':' + pad(m) + ':' + pad(s) + ':' + pad(remainingFrames);
-
-  var html = '<p>SMPTE 时间码：<strong>' + tc + '</strong></p>';
-  html += '<p>总秒数：<strong>' + totalSec.toFixed(3) + ' s</strong></p>';
-  html += '<p>总毫秒：<strong>' + Math.round(totalSec * 1000) + ' ms</strong></p>';
-  html += '<p>时长：<strong>' + h + 'h ' + m + 'm ' + s + 's</strong></p>';
+  var fps=parseFloat(document.getElementById('fps2').value);
+  if(!isFinite(fps)||fps<=0){__tcBad('ftResult','帧率必须大于 0');return;}
+  var raw=String(document.getElementById('totalFrames').value==null?'':document.getElementById('totalFrames').value).trim();
+  if(raw===''||!/^\d+$/.test(raw)){__tcBad('ftResult','总帧数必须是非负整数');return;}
+  var totalF=Number(raw);
+  if(!Number.isSafeInteger(totalF)){__tcBad('ftResult','总帧数超出可精确表示范围');return;}
+  var nominal=Math.round(fps);
+  var tcSecs=Math.floor(totalF/nominal);
+  var h=Math.floor(tcSecs/3600),m=Math.floor((tcSecs%3600)/60),s=tcSecs%60,f=totalF%nominal;
+  if(h>23){__tcBad('ftResult','总帧数超过 23:59:59:xx 的可表示时间码范围');return;}
+  var totalSec=totalF/fps;
+  var tc=pad(h)+':'+pad(m)+':'+pad(s)+':'+pad(f);
+  var html='<p>SMPTE 时间码（NDF）：<strong>'+tc+'</strong></p>';
+  html+='<p>总秒数（按实际 '+fps+' fps）：<strong>'+totalSec.toFixed(3)+' s</strong></p>';
+  html+='<p>总毫秒：<strong>'+Math.round(totalSec*1000)+' ms</strong></p>';
+  html+='<p>时间码时长：<strong>'+h+'h '+m+'m '+s+'s '+f+'f</strong></p>';
+  html+='<p>编号规则：<strong>名义 '+nominal+' 帧/秒，实际 '+fps+' fps，NDF</strong></p>';
+  window._ftCopyText='总帧数: '+totalF+' @ '+fps+'fps（NDF）\n时间码: '+tc+'\n真实时长: '+totalSec.toFixed(3)+' s';
   const __g3=html;ToolBox.setResult('ftResult',(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—')));
 }
 
 function pad(n) { return n < 10 ? '0' + n : '' + n; }
 
 function copyResult() {
-  var activeTab = document.querySelector('.tab-content.active').id;
-  var text;
-  if (activeTab === 'tab-tc') {
-    var fps = document.getElementById('fps').value;
-    var tc = document.getElementById('tcInput').value;
-    text = '时间码: ' + tc + ' @ ' + fps + 'fps';
-  } else {
-    var fps2 = document.getElementById('fps2').value;
-    var totalF = document.getElementById('totalFrames').value;
-    text = '总帧数: ' + totalF + ' @ ' + fps2 + 'fps';
-  }
-  ToolBox.copyText(text, i18nText('msg434'));
+  var activeTab=document.querySelector('.tab-content.active').id;
+  var text=activeTab==='tab-tc'?window._tcCopyText:window._ftCopyText;
+  if(!text){ToolBox.showToast('当前没有有效结果，请先修正输入后再复制','warning');return;}
+  ToolBox.copyText(text,i18nText('msg434'));
 }
 
 var refData = [
@@ -557,7 +537,7 @@ function __editing_timecodePresets(){
     TBKit.preset.bar('#editing_timecodePresets',[{label:'默认参数',labelEn:'Default',values:{'fps':'24', 'tcInput':'01:23:45:12', 'fps2':'24', 'totalFrames':'120834'}},
   {"label":"24 fps 电影 · 01:23:45:12","labelEn":"24 fps Film · 01:23:45:12","values":{"fps":"24","tcInput":"01:23:45:12","fps2":"24","totalFrames":"120834"}},
   {"label":"25 fps PAL · 00:12:30:15","labelEn":"25 fps PAL · 00:12:30:15","values":{"fps":"25","tcInput":"00:12:30:15","fps2":"25","totalFrames":"18840"}},
-  {"label":"29.97 fps NTSC · 01:00:00:00","labelEn":"29.97 fps NTSC · 01:00:00:00","values":{"fps":"29.97","tcInput":"01:00:00:00","fps2":"29.97","totalFrames":"107892"}}],function(){ calcTc(); });
+  {"label":"29.97 fps NDF · 00:59:56:12","labelEn":"29.97 fps NDF · 00:59:56:12","values":{"fps":"29.97","tcInput":"00:59:56:12","fps2":"29.97","totalFrames":"107892"}}],function(){ calcTc(); });
 }
 var __editing_timecode_f0=(typeof calcTc==='function')?calcTc:null;
 if(__editing_timecode_f0){

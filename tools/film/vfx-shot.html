@@ -136,7 +136,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据镜头数量、复杂度等级、平均镜头长度与团队规模估算 VFX 制作时长与制作预算，支持排期讨论与报价复核。">按镜头数量、复杂度等级、平均镜头长度与团队参数，估算 VFX 项目工时与预算。</p>
     <div class="formula-box">
       <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">影视特效镜头工时与成本估算<br>调整后每镜头工时 = 基础工时 × 复杂度因子<br>总工时 = 镜头数 × 调整后工时<br>项目总天数 = 总工时 ÷ 8（8h/天）<br>项目工期 = 总天数 ÷ 团队人数<br>特效总时长 = 镜头数 × 单镜头时长（分钟）<br>总人工成本 = 总天数 × 日费率 × 团队人数<br>每镜头成本 = 总成本 ÷ 镜头数<br>每秒成本 = 总成本 ÷ 总秒数<br>规模分级：≤30 工作日小型｜≤90 中型｜≤180 大型｜其他 超大</div>
-      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：totalSeconds ÷ 60；totalHours ÷ 8">Key formulas: totalSeconds ÷ 60; totalHours ÷ 8</p>
+      <div class="formula-desc" data-zh="总人时 = 镜头数 × 每镜头工时 × 复杂度系数；总人日 = 总人时 ÷ 8；人工费 = 总人日 × 人均日薪；并行工期 = 总人日 ÷ 团队人数（假设工作量可均匀拆分、无等待）。">Total person-hours = shots × hours per shot × complexity factor; person-days = person-hours ÷ 8; labor cost = person-days × daily rate; parallel duration = person-days ÷ team size (assuming evenly divisible work and no waiting).</div>
     </div>
 
     <h3>镜头参数</h3>
@@ -270,56 +270,46 @@
 var complexityNames = {1: '简单', 2: '中等', 3: '复杂', 4: '高难', 5: '极难'};
 
 function calc() {
-  var shots = parseInt(document.getElementById('shotCount').value) || 0;
-  var duration = parseFloat(document.getElementById('shotDuration').value) || 0;
-  var compLevel = parseInt(document.getElementById('complexity').value);
-  var baseHours = parseFloat(document.getElementById('hoursPerShot').value) || 0;
-  var team = parseInt(document.getElementById('teamSize').value) || 1;
-  var rate = parseFloat(document.getElementById('dailyRate').value) || 0;
-
-  if (shots <= 0 || team <= 0) {
-    ToolBox.setResult('result', '<p style="color:var(--danger);">镜头数和团队人数需大于 0</p>');
-    return;
+  var ids=['shotCount','shotDuration','hoursPerShot','teamSize','dailyRate'],els=ids.map(function(id){return document.getElementById(id);});
+  var vals=els.map(function(e){return String(e.value==null?'':e.value).trim();}),nums=vals.map(function(v){return v===''?NaN:Number(v);});
+  var labels=['镜头数','每镜头时长','每镜头工时','团队人数','人均日薪'],bad='';
+  for(var i=0;i<ids.length;i++){if(vals[i]===''||isNaN(nums[i])){bad='请填写「'+labels[i]+'」后再计算。';break;}}
+  var shots=nums[0],duration=nums[1],baseHours=nums[2],team=nums[3],rate=nums[4];
+  if(!bad){
+    if(!Number.isInteger(shots)||shots<=0)bad='镜头数必须是大于 0 的整数。';
+    else if(duration<0)bad='每镜头时长不能为负；0 表示无成片时长，每秒成本不可计算。';
+    else if(!(baseHours>0))bad='每镜头工时必须大于 0 小时。';
+    else if(!Number.isInteger(team)||team<=0)bad='团队人数必须是大于 0 的整数。';
+    else if(rate<0)bad='人均日薪不能为负。';
   }
-
-  var factor = complexityFactors[compLevel];
-  var adjustedHours = baseHours * factor;
-  var totalHours = shots * adjustedHours;
-  var totalDays = totalHours / 8; // 8小时/天
-  var projectDays = totalDays / team;
-  var totalSeconds = shots * duration;
-  var totalMinutes = totalSeconds / 60;
-  var totalLaborCost = totalDays * rate * team;
-  var costPerShot = totalLaborCost / shots;
-  var costPerSecond = totalSeconds > 0 ? totalLaborCost / totalSeconds : 0;
-
-  var grade = '';
-  var gradeClass = '';
-  if (projectDays <= 30) { grade = '小型项目（1个月内）'; gradeClass = 'grade-good'; }
-  else if (projectDays <= 90) { grade = '中型项目（3个月内）'; gradeClass = 'grade-excellent'; }
-  else if (projectDays <= 180) { grade = '大型项目（6个月内）'; gradeClass = 'grade-pass'; }
-  else { grade = '超大项目（6个月以上）'; gradeClass = 'grade-fail'; }
-
-  var html = '<p>复杂度：<strong>' + complexityNames[compLevel] + '（×' + factor + '）</strong></p>';
-  html += '<p>调整后每镜头工时：<strong>' + adjustedHours.toFixed(1) + ' h</strong></p>';
-  html += '<p>总工时：<strong>' + totalHours.toFixed(0) + ' h</strong></p>';
-  html += '<p>项目总工期：<strong>' + projectDays.toFixed(1) + ' 工作日</strong>（约 ' + (projectDays/22).toFixed(1) + ' 个月）</p>';
-  html += '<p>特效总时长：<strong>' + totalMinutes.toFixed(1) + ' 分钟</strong>（' + shots + '镜头 × ' + duration + 's）</p>';
-  html += '<p>总人工成本：<strong>¥' + totalLaborCost.toLocaleString('zh-CN', {maximumFractionDigits: 0}) + '</strong></p>';
-  html += '<p>每镜头成本：<strong>¥' + costPerShot.toLocaleString('zh-CN', {maximumFractionDigits: 0}) + '</strong></p>';
-  html += '<p>每秒成本：<strong>¥' + costPerSecond.toLocaleString('zh-CN', {maximumFractionDigits: 0}) + '</strong></p>';
-  html += '<p>评估：<span class="grade-tag ' + gradeClass + '">' + grade + '</span></p>';
-  const __g0=html;ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
+  if(bad){window._vfxCopyText='';ToolBox.setResult('result','<p style="color:var(--danger);">⚠ '+bad+'</p>');return;}
+  var compLevel=Number(document.getElementById('complexity').value),factor=complexityFactors[compLevel];
+  if(!factor){window._vfxCopyText='';ToolBox.setResult('result','<p style="color:var(--danger);">⚠ 请选择有效的复杂度等级。</p>');return;}
+  var adjustedHours=baseHours*factor,totalHours=shots*adjustedHours,totalDays=totalHours/8,projectDays=totalDays/team;
+  var totalSeconds=shots*duration,totalMinutes=totalSeconds/60,totalLaborCost=totalDays*rate;
+  var costPerShot=totalLaborCost/shots;
+  var costPerSecond=totalSeconds>0?(totalLaborCost/totalSeconds).toFixed(2):'不可计算（总时长为 0）';
+  var grade='',gradeClass='';
+  if(projectDays<=30){grade='小型项目（1个月内）';gradeClass='grade-good';}
+  else if(projectDays<=90){grade='中型项目（3个月内）';gradeClass='grade-excellent';}
+  else if(projectDays<=180){grade='大型项目（6个月内）';gradeClass='grade-pass';}
+  else{grade='超大项目（6个月以上）';gradeClass='grade-fail';}
+  var html='<p>复杂度：<strong>'+complexityNames[compLevel]+'（×'+factor+'）</strong></p>';
+  html+='<p>调整后每镜头工时：<strong>'+adjustedHours.toFixed(1)+' h</strong></p>';
+  html+='<p>总人时：<strong>'+totalHours.toFixed(0)+' h</strong>（'+totalDays.toFixed(1)+' 人日，按 8 h/人日）</p>';
+  html+='<p>并行工期：<strong>'+projectDays.toFixed(1)+' 工作日</strong>（'+team+' 人并行，约 '+(projectDays/22).toFixed(1)+' 个月，假设工作量可均匀拆分）</p>';
+  html+='<p>特效总时长：<strong>'+totalMinutes.toFixed(1)+' 分钟</strong>（'+shots+' 镜头 × '+duration+' s）</p>';
+  html+='<p>总人工成本：<strong>¥'+totalLaborCost.toLocaleString('zh-CN',{maximumFractionDigits:0})+'</strong>（人日 × 人均日薪，不再重复乘团队人数）</p>';
+  html+='<p>每镜头成本：<strong>¥'+costPerShot.toLocaleString('zh-CN',{maximumFractionDigits:0})+'</strong></p>';
+  html+='<p>每秒成本：<strong>'+(costPerSecond==='不可计算（总时长为 0）'?costPerSecond:'¥'+costPerSecond)+'</strong></p>';
+  html+='<p>评估：<span class="grade-tag '+gradeClass+'">'+grade+'</span></p>';
+  window._vfxCopyText='VFX: '+shots+' 镜头，复杂度'+complexityNames[compLevel]+'（×'+factor+'），总人时 '+totalHours.toFixed(0)+' h（'+totalDays.toFixed(1)+' 人日），'+team+' 人并行工期 '+projectDays.toFixed(1)+' 工作日，人工费 ¥'+totalLaborCost.toLocaleString('zh-CN',{maximumFractionDigits:0});
+  ToolBox.setResult('result',html);
 }
 
 function copyResult() {
-  var shots = parseInt(document.getElementById('shotCount').value) || 0;
-  var compLevel = parseInt(document.getElementById('complexity').value);
-  var factor = complexityFactors[compLevel];
-  var baseHours = parseFloat(document.getElementById('hoursPerShot').value) || 0;
-  var totalHours = shots * baseHours * factor;
-  var text = 'VFX: ' + shots + '镜头, 复杂度' + complexityNames[compLevel] + ', 总工时' + totalHours.toFixed(0) + 'h';
-  ToolBox.copyText(text, i18nText('msg508'));
+  if(!window._vfxCopyText){ToolBox.showToast('当前没有有效结果，请先修正输入后再复制','warning');return;}
+  ToolBox.copyText(window._vfxCopyText,i18nText('msg508'));
 }
 
 var refData = [

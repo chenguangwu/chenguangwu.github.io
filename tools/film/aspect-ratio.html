@@ -150,7 +150,7 @@
             <option value="1.85">1.85:1 — 美国电影</option>
             <option value="1.333">4:3（1.33:1）— 传统电视</option>
             <option value="1.5">3:2（1.5:1）— 摄影</option>
-            <option value="1.2">5:6（1.2:1）— Instagram</option>
+            <option value="0.8333">5:6（0.833:1）— Instagram 竖版</option>
             <option value="0.5625">9:16（0.56:1）— 竖屏短视频</option>
             <option value="1">1:1 — 方形</option>
           </select>
@@ -286,47 +286,30 @@ function switchTab(name, btn) {
   document.getElementById('tab-' + name).classList.add('active');
 }
 
+function __aspectNum(id){var e=document.getElementById(id);var s=String(e.value==null?'':e.value).trim();return s===''?NaN:Number(s);}
+function __aspectBad(msg){window._aspectCopyText='';window._aspectCropCopyText='';ToolBox.setResult('calcResult','<p style="color:var(--danger)">⚠ '+msg+'</p>');}
 function calc() {
-  var r = parseFloat(document.getElementById('ratio').value);
-  var w = parseInt(document.getElementById('width').value) || 0;
-  var h = parseInt(document.getElementById('height').value) || 0;
-  // ASPCLR：宽/高为空时不能渲染 0 × 0、0.00 MP 这种假结果
-  if (w <= 0 || h <= 0) {
-    document.getElementById('calcResult').innerHTML = '<p style="color:var(--danger)">⚠ 请填写大于 0 的宽度与高度</p>';
-    return;
-  }
-  if (w > 0) {
-    var calcH = Math.round(w / r);
-    document.getElementById('height').value = calcH;
-    h = calcH;
-  }
-  renderCalc(r, w, h);
+  var r=__aspectNum('ratio'),w=__aspectNum('width'),h=__aspectNum('height');
+  if(!(r>0)){__aspectBad('宽高比必须大于 0');return;}
+  if(!Number.isInteger(w)||w<=0){__aspectBad('请填写大于 0 的整数宽度');return;}
+  if(!Number.isInteger(h)||h<=0){__aspectBad('请填写大于 0 的整数高度');return;}
+  var calcH=Math.round(w/r);
+  document.getElementById('height').value=calcH;
+  renderCalc(r,w,calcH);
 }
 
 function calcByWidth() {
-  var r = parseFloat(document.getElementById('ratio').value);
-  var w = parseInt(document.getElementById('width').value) || 0;
-  if (w > 0) {
-    var h = Math.round(w / r);
-    document.getElementById('height').value = h;
-    renderCalc(r, w, h);
-  } else {
-    // ASPCLR：宽度为空时不保留上一次的分辨率/像素结果
-    document.getElementById('calcResult').innerHTML = '<p style="color:var(--danger)">⚠ 请填写大于 0 的宽度</p>';
-  }
+  var r=__aspectNum('ratio'),w=__aspectNum('width');
+  if(!(r>0)){__aspectBad('宽高比必须大于 0');return;}
+  if(!Number.isInteger(w)||w<=0){__aspectBad('请填写大于 0 的整数宽度');return;}
+  var h=Math.round(w/r);document.getElementById('height').value=h;renderCalc(r,w,h);
 }
 
 function calcByHeight() {
-  var r = parseFloat(document.getElementById('ratio').value);
-  var h = parseInt(document.getElementById('height').value) || 0;
-  if (h > 0) {
-    var w = Math.round(h * r);
-    document.getElementById('width').value = w;
-    renderCalc(r, w, h);
-  } else {
-    // ASPCLR2：高度为空时同样清掉旧结果
-    document.getElementById('calcResult').innerHTML = '<p style="color:var(--danger)">⚠ 请填写大于 0 的高度</p>';
-  }
+  var r=__aspectNum('ratio'),h=__aspectNum('height');
+  if(!(r>0)){__aspectBad('宽高比必须大于 0');return;}
+  if(!Number.isInteger(h)||h<=0){__aspectBad('请填写大于 0 的整数高度');return;}
+  var w=Math.round(h*r);document.getElementById('width').value=w;renderCalc(r,w,h);
 }
 
 function renderCalc(r, w, h) {
@@ -339,6 +322,7 @@ function renderCalc(r, w, h) {
   else if (Math.abs(r - 1.5) < 0.01) ratioStr = '3:2';
   else if (Math.abs(r - 1) < 0.01) ratioStr = '1:1';
   else if (Math.abs(r - 0.5625) < 0.01) ratioStr = '9:16';
+  else if (Math.abs(r - 0.8333) < 0.01) ratioStr = '5:6';
   else ratioStr = r.toFixed(3) + ':1';
 
   var totalPixels = w * h;
@@ -348,18 +332,14 @@ function renderCalc(r, w, h) {
   html += '<p>分辨率：<strong>' + w + ' × ' + h + '</strong></p>';
   html += '<p>总像素：<strong>' + totalPixels.toLocaleString() + ' px</strong></p>';
   html += '<p>百万像素：<strong>' + (totalPixels / 1000000).toFixed(2) + ' MP</strong></p>';
+  window._aspectCopyText='分辨率: '+w+' x '+h+' ('+aspectDecimal+':1)，'+ratioStr+'，'+totalPixels.toLocaleString()+' px，'+(totalPixels/1000000).toFixed(2)+' MP';
   const __g0=html;ToolBox.setResult('calcResult',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
 }
 
 function calcCrop() {
-  var sw = parseInt(document.getElementById('srcWidth').value) || 0;
-  var sh = parseInt(document.getElementById('srcHeight').value) || 0;
-  var tr = parseFloat(document.getElementById('targetRatio').value);
-
-  if (sw <= 0 || sh <= 0) {
-    ToolBox.setResult('cropResult', '<p style="color:var(--danger);">宽高需大于 0</p>');
-    return;
-  }
+  var sw=__aspectNum('srcWidth'),sh=__aspectNum('srcHeight'),tr=__aspectNum('targetRatio');
+  if(!Number.isInteger(sw)||sw<=0||!Number.isInteger(sh)||sh<=0){window._aspectCropCopyText='';ToolBox.setResult('cropResult','<p style="color:var(--danger);">源宽与源高必须是大于 0 的整数</p>');return;}
+  if(!(tr>0)){window._aspectCropCopyText='';ToolBox.setResult('cropResult','<p style="color:var(--danger);">目标宽高比必须大于 0</p>');return;}
 
   var srcRatio = sw / sh;
   var html = '';
@@ -401,22 +381,14 @@ function calcCrop() {
     html += '<p>上方裁剪：<strong>' + cropTop + ' px</strong></p>';
     html += '<p>下方裁剪：<strong>' + cropBottom + ' px</strong></p>';
   }
+  window._aspectCropCopyText='裁剪换算: '+sw+' x '+sh+' → '+tr+':1\n'+document.getElementById('cropResult').innerText;
   const __g1=html;ToolBox.setResult('cropResult',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }
 
 function copyResult() {
   var activeTab = document.querySelector('.tab-content.active').id;
-  var text;
-  if (activeTab === 'tab-calc') {
-    var w = document.getElementById('width').value;
-    var h = document.getElementById('height').value;
-    text = '分辨率: ' + w + 'x' + h + ' (' + (w/h).toFixed(3) + ':1)';
-  } else {
-    var sw = document.getElementById('srcWidth').value;
-    var sh = document.getElementById('srcHeight').value;
-    var tr = document.getElementById('targetRatio').value;
-    text = '裁剪换算: ' + sw + 'x' + sh + ' → ' + tr + ':1';
-  }
+  var text = activeTab==='tab-calc' ? window._aspectCopyText : window._aspectCropCopyText;
+  if(!text){ToolBox.showToast('当前没有有效结果，请先修正输入后再复制','warning');return;}
   ToolBox.copyText(text, i18nText('msg222'));
 }
 
@@ -625,7 +597,7 @@ function __aspect_ratioPresets(){
     TBKit.preset.bar('#aspect_ratioPresets',[{label:'默认参数',labelEn:'Default',values:{'ratio':'1.778', 'width':'1920', 'height':'1080', 'srcWidth':'1920', 'srcHeight':'1080', 'targetRatio':'2.35'}},
   {"label":"4K 16:9 → 2.35 宽银幕","labelEn":"4K 16:9 to 2.35 Widescreen","values":{"ratio":"1.778","srcWidth":"3840","srcHeight":"2160","targetRatio":"2.35","height":"2160","width":"3840"}},
   {"label":"4:3 素材 → 16:9 输出","labelEn":"4:3 Footage to 16:9 Output","values":{"ratio":"1.778","srcWidth":"1440","srcHeight":"1080","targetRatio":"1.778","height":"1080","width":"1920"}},
-  {"label":"竖屏 9:16 → 1:1 方形","labelEn":"Vertical 9:16 to 1:1 Square","values":{"ratio":"0.5625","srcWidth":"1080","srcHeight":"1920","targetRatio":"1","height":"1920","width":"1080"}}],function(){ calc(); });
+  {"label":"竖屏 9:16 → 1:1 方形","labelEn":"Vertical 9:16 to 1:1 Square","values":{"ratio":"0.5625","srcWidth":"1080","srcHeight":"1920","targetRatio":"1","height":"1920","width":"1080"}}],function(){ calc(); try{calcCrop();}catch(e){} });
 }
 var __aspect_ratio_f0=(typeof calc==='function')?calc:null;
 if(__aspect_ratio_f0){
