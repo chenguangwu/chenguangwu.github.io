@@ -258,7 +258,7 @@ const sentences=[
   'to be or not to be that is the question',
   'knowledge is power but enthusiasm pulls the switch'
 ];
-let cur,startTime,timer,nextTimer=null,totalKeys,correctKeys,completed,totalChars,lastLen,deck=[],composing=false;
+let cur,startTime,timer,nextTimer=null,totalKeys,correctKeys,completed,totalChars,lastLen,deck=[],composing=false,roundLocked=false;
 
 function shuffledSentences(){
   const a=sentences.slice();
@@ -277,6 +277,7 @@ function start(){
   completed=0;
   totalChars=0;
   lastLen=0;
+  roundLocked=false;
   timer=setInterval(updateStats,200);
   next();
 }
@@ -284,6 +285,7 @@ function reset(){
   if(timer)clearInterval(timer);
   if(nextTimer){clearTimeout(nextTimer);nextTimer=null;}
   document.getElementById('input').disabled=true;
+  roundLocked=false;
   document.getElementById('input').value='';
   const __h0='点击"开始"开始游戏';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('target').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('target').innerHTML=__h0;
   document.getElementById('time').textContent='0s';
@@ -300,8 +302,11 @@ function next(){
   cur=deck.shift();
   totalChars+=cur.length;
   lastLen=0;
+  roundLocked=false;
   render('');
-  document.getElementById('input').value='';
+  const input=document.getElementById('input');
+  input.value='';
+  if(startTime){input.disabled=false;input.focus();}
   const __h1=`<p>进度：${completed}/5 句</p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
 }
 function render(typed){
@@ -350,7 +355,7 @@ __typingInput.addEventListener('drop',__rejectPaste);
 __typingInput.addEventListener('compositionstart',function(){composing=true;});
 __typingInput.addEventListener('compositionend',function(){composing=false;});
 __typingInput.addEventListener('input',e=>{
-  if(composing) return;
+  if(composing||roundLocked) return;
   const v=e.target.value;
   // 按"当前输入各位置是否正确"重算：删除重输、中间插入或替换都不会重复累计按键
   totalKeys=0; correctKeys=0;
@@ -360,8 +365,10 @@ __typingInput.addEventListener('input',e=>{
   }
   lastLen=v.length;
   render(v);
-  if(v===cur){
+  if(v===cur && !roundLocked){
+    roundLocked=true;
     completed++;
+    e.target.disabled=true;
     if(nextTimer){clearTimeout(nextTimer);nextTimer=null;}
     nextTimer=setTimeout(function(){ nextTimer=null; next(); },300);
   }

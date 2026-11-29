@@ -187,7 +187,8 @@
     <div id="tab-calc" class="tab-content active">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <label style="margin:0;font-weight:500;">科目成绩</label>
-        <button type="button" class="btn" onclick="addCourse()" style="padding:4px 10px;font-size:12px;">+ 添加科目</button>
+        <span><button type="button" class="btn" onclick="addCourse()" style="padding:4px 10px;font-size:12px;">+ 添加科目</button>
+        <button type="button" class="btn" onclick="loadExample()" style="padding:4px 10px;font-size:12px;">载入示例</button></span>
       </div>
       <div id="courses"></div>
 
@@ -368,13 +369,14 @@
 <script>
 const HISTORY_KEY = 'toolbox_grade_history';
 
-let courses = [
+const EXAMPLE_COURSES = [
   {name:'语文', score:88, credit:4},
   {name:'数学', score:92, credit:5},
   {name:'英语', score:85, credit:4},
   {name:'物理', score:78, credit:3},
   {name:'化学', score:82, credit:3}
 ];
+let courses = [];
 
 function switchTab(tab){
   document.querySelectorAll('.tab').forEach((t,i)=>{
@@ -390,12 +392,18 @@ function switchTab(tab){
 function renderCourses(){
   const el = document.getElementById('courses');
   let html = '';
+  if(!courses.length){
+    const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+    el.innerHTML='<div class="tip-box tip-info" style="margin:10px 0;">'+(en?'No subjects yet. Add a subject and enter its score and weight; nothing is counted until then.':'还没有科目。点击「+ 添加科目」并填写分数与权重后才计算；不会自动代入示例分数。')+'</div>';
+    calc();
+    return;
+  }
   courses.forEach((c,i)=>{
     html += `
       <div class="course-row">
         <div class="cr-name"><label>科目名</label><input type="text" value="${ToolBox.escHtml(c.name)}" onchange="updateCourse(${i},'name',this.value)"></div>
-        <div><label>分数</label><input type="number" value="${c.score}" min="0" max="100" oninput="updateCourse(${i},'score',this.value)" placeholder="如 ${c.score}（0–100）"></div>
-        <div><label>权重</label><input type="number" value="${c.credit}" min="0.5" step="0.5" oninput="updateCourse(${i},'credit',this.value)" placeholder="如 ${c.credit}"></div>
+        <div><label>分数</label><input type="number" value="${Number.isFinite(c.score)?c.score:''}" min="0" max="100" oninput="updateCourse(${i},'score',this.value)" placeholder="如 88（0–100）"></div>
+        <div><label>权重</label><input type="number" value="${Number.isFinite(c.credit)?c.credit:''}" min="0.5" step="0.5" oninput="updateCourse(${i},'credit',this.value)" placeholder="如 3"></div>
         <button type="button" class="btn cr-del danger" onclick="removeCourse(${i})" ${courses.length<=1?'disabled style="opacity:0.5;cursor:not-allowed;"':''} aria-label="删除">×</button>
       </div>
     `;
@@ -406,8 +414,14 @@ function renderCourses(){
 
 function addCourse(){
   const idx = courses.length + 1;
-  courses.push({name:'科目'+idx, score:80, credit:2});
+  courses.push({name:'科目'+idx, score:NaN, credit:2});
   renderCourses();
+}
+
+function loadExample(){
+  courses = EXAMPLE_COURSES.map(c=>({name:c.name, score:c.score, credit:c.credit}));
+  renderCourses();
+  ToolBox.showToast('已载入示例成绩，可修改或清空后再录入真实成绩','info');
 }
 
 function removeCourse(i){
@@ -428,7 +442,15 @@ function updateCourse(i, key, val){
 }
 
 function calc(){
-  if(courses.length===0) return;
+  if(courses.length===0){
+    const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+    document.getElementById('totalScore').textContent='—';
+    document.getElementById('gradeLabel').textContent=en?'No subjects':'未录入科目';
+    document.getElementById('gradeLabel').className='score-grade';
+    ['maxScore','minScore','avgScore'].forEach(id=>document.getElementById(id).textContent='—');
+    document.getElementById('courseCount').textContent='0';
+    return;
+  }
 
   const badScore=courses.find(c=>!Number.isFinite(c.score)||c.score<0||c.score>100);
   const badCredit=courses.find(c=>!Number.isFinite(c.credit)||c.credit<=0);
@@ -636,6 +658,10 @@ function writeHistory(arr){
 }
 
 function saveRecord(){
+  if(!courses.length){
+    ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Add a subject first':'请先添加并填写科目','error');
+    return;
+  }
   if(courses.some(c=>!Number.isFinite(c.score)||c.score<0||c.score>100||!Number.isFinite(c.credit)||c.credit<=0)){
     ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Enter valid scores and weights':'请填写有效分数和权重','error');
     return;
@@ -664,7 +690,7 @@ function saveRecord(){
 
 function clearAll(){
   if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all subjects?":"确定清空所有科目？"))) return;
-  courses = [{name:'科目1', score:80, credit:2}];
+  courses = [];
   renderCourses();
 }
 

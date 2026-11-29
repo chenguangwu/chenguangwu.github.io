@@ -527,14 +527,14 @@ const CASES = [
   {
     slug: "edu/grade-calculator",
     inputs: { rMyScore: "31" },
-    clicks: ["updateCourse(0,'score',120);var g=function(id){var e=document.getElementById(id);return String(e.innerHTML||e.textContent||'');};var nm=document.getElementById('rMyScore').value;document.getElementById('__tbProbe').textContent='SC120 '+(nm==='31'?g('totalScore'):'BADIN');"],
+    clicks: ["loadExample();updateCourse(0,'score',120);var g=function(id){var e=document.getElementById(id);return String(e.innerHTML||e.textContent||'');};var nm=document.getElementById('rMyScore').value;document.getElementById('__tbProbe').textContent='SC120 '+(nm==='31'?g('totalScore'):'BADIN');"],
     expect: ["SC120 分数须在 0–100"],
     ref: "EL-J37：分数 120 越界拒绝写入并显示提示；旧版直接采纳算成 120.00 且仍判 A 优秀。",
   },
   {
     slug: "edu/grade-calculator",
     inputs: { rAvg: "32" },
-    clicks: ["updateCourse(0,'credit',-1);var g=function(id){var e=document.getElementById(id);return String(e.innerHTML||e.textContent||'');};var nm=document.getElementById('rAvg').value;document.getElementById('__tbProbe').textContent='CRNEG '+(nm==='32'?g('totalScore'):'BADIN');"],
+    clicks: ["loadExample();updateCourse(0,'credit',-1);var g=function(id){var e=document.getElementById(id);return String(e.innerHTML||e.textContent||'');};var nm=document.getElementById('rAvg').value;document.getElementById('__tbProbe').textContent='CRNEG '+(nm==='32'?g('totalScore'):'BADIN');"],
     expect: ["CRNEG 权重须大于 0"],
     ref: "EL-J37：负权重拒绝写入；旧版负学分参与加权，可拉低或反转加权均分。",
   },
@@ -597,7 +597,7 @@ const CASES = [
   {
     slug: "edu/grade-calculator",
     inputs: { tMidterm: "33" },
-    clicks: ["localStorage.removeItem('toolbox_grade_history');updateCourse(0,'score','');saveRecord();var a=document.getElementById('totalScore').textContent,b=document.getElementById('maxScore').textContent,h=localStorage.getItem('toolbox_grade_history');updateCourse(0,'score','0');saveRecord();var z=JSON.parse(localStorage.getItem('toolbox_grade_history')||'[]');document.getElementById('__tbProbe').textContent='GRADEEMPTY '+(a.indexOf('分数须')>=0&&b==='—'&&!h&&z.length===1&&z[0].score==='67.37'?'OK':'BAD');"],
+    clicks: ["localStorage.removeItem('toolbox_grade_history');loadExample();updateCourse(0,'score','');saveRecord();var a=document.getElementById('totalScore').textContent,b=document.getElementById('maxScore').textContent,h=localStorage.getItem('toolbox_grade_history');updateCourse(0,'score','0');saveRecord();var z=JSON.parse(localStorage.getItem('toolbox_grade_history')||'[]');document.getElementById('__tbProbe').textContent='GRADEEMPTY '+(a.indexOf('分数须')>=0&&b==='—'&&!h&&z.length===1&&z[0].score==='67.37'?'OK':'BAD');"],
     expect: ["GRADEEMPTY OK"],
     ref: "清空分数时清除旧结论且禁止保存；输入合法零分后恢复计算并保存 67.37。",
   },
@@ -855,7 +855,7 @@ const CASES = [
   },
   {
     slug: "edu/grade-calculator",
-    clicks: ["removeCourse(4);removeCourse(3);removeCourse(2);updateCourse(0,'score',90);updateCourse(0,'credit',2);updateCourse(1,'score',70);updateCourse(1,'credit',3);calc();"],
+    clicks: ["loadExample();removeCourse(4);removeCourse(3);removeCourse(2);updateCourse(0,'score',90);updateCourse(0,'credit',2);updateCourse(1,'score',70);updateCourse(1,'credit',3);calc();"],
     dumpIds: ["totalScore"],
     expect: ["78.00"],
     ref: "成绩分析器：两门课 90 分×2 学分 + 70 分×3 学分 ⇒ 加权均分 = (180+210)/5 = 78.00。默认 5 门课加权为 85.89 ⇒ 强判别。",
@@ -3212,6 +3212,52 @@ const CASES = [
     clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('__rejectPaste')>=0&&h.indexOf('addEventListener')>=0&&h.indexOf('计速进行中已拒绝粘贴')>=0&&h.indexOf('composing')>=0;document.getElementById('__tbProbe').textContent='JL37F:'+(ok?'OK':'BAD');"],
     expect: ["JL37F:OK"],
     ref: "L37-6：计速挑战拒绝粘贴/拖放，输入法组合期间不计按键，避免整句粘贴刷分。",
+  },
+
+
+  // ── 教育第38批：重复完成/复习答案/自评依据/到时提醒/零目标/空课程 ──
+
+  {
+    slug: "edu/typing-game",
+    inputs: { "input": "" },
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('roundLocked')>=0&&h.indexOf('if(composing||roundLocked) return;')>=0&&h.indexOf('v===cur && !roundLocked')>=0&&h.indexOf('e.target.disabled=true')>=0;document.getElementById('__tbProbe').textContent='JL38A:'+(ok?'OK':'BAD');"],
+    expect: ["JL38A:OK"],
+    ref: "L38-1：一句完成后立即锁定并只计一次，等待切题期间不能再触发完成。",
+  },
+  {
+    slug: "edu/reminder-1",
+    inputs: {},
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/reminder-1.html','utf8');var ok=h.indexOf('reviewAnswerBox')>=0&&h.indexOf('display:none')>=0&&h.indexOf('function revealReviewAnswer')>=0&&h.indexOf('先回忆，再查看答案')>=0&&h.indexOf('未保存标准答案')>=0;document.getElementById('__tbProbe').textContent='JL38B:'+(ok?'OK':'BAD');"],
+    expect: ["JL38B:OK"],
+    ref: "L38-2：复习默认只显示题目，答案需点击后展开；无答案时保留自评。",
+  },
+  {
+    slug: "edu/assessor-27",
+    inputs: { "d1": "6", "d2": "5", "d3": "7", "d4": "4", "d5": "7", "d6": "8" },
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/assessor-27.html','utf8');var ok=h.indexOf('0 分锚点')>=0&&h.indexOf('w1')>=0&&h.indexOf('ev1')>=0&&h.indexOf('var wsum=0')>=0&&h.indexOf('不是认证或审计结论')>=0;document.getElementById('__tbProbe').textContent='JL38C:'+(ok?'OK':'BAD');"],
+    expect: ["JL38C:OK"],
+    ref: "L38-3：每个维度有 0/5/10 锚点、可调权重、证据栏，并明确自评非认证。",
+  },
+  {
+    slug: "edu/exam-timer",
+    inputs: { "alert-before": "1" },
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/exam-timer.html','utf8');var ok=h.indexOf('alert-sound')>=0&&h.indexOf('function soundEnabled')>=0&&h.indexOf('function testAlertSound')>=0&&h.indexOf('alerted.__end')>=0&&h.indexOf('background')>=0;document.getElementById('__tbProbe').textContent='JL38D:'+(ok?'OK':'BAD');"],
+    expect: ["JL38D:OK"],
+    ref: "L38-4：到时提醒带静音开关与试听，结束只标记一次并说明后台发声限制。",
+  },
+  {
+    slug: "edu/countdown-5",
+    inputs: { "targetHours": "0" },
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/countdown-5.html','utf8');var ok=h.indexOf('targetHours==null')>=0&&h.indexOf('未设目标')>=0&&h.indexOf('targetHours||500')<0&&h.indexOf('var targetH=Number(state.targetHours)')>=0;document.getElementById('__tbProbe').textContent='JL38E:'+(ok?'OK':'BAD');"],
+    expect: ["JL38E:OK"],
+    ref: "L38-5：保存目标 0 后刷新仍为 0，0 目标显示未设目标而不是 500。",
+  },
+  {
+    slug: "edu/grade-calculator",
+    inputs: {},
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/grade-calculator.html','utf8');var ok=h.indexOf('let courses = [];')>=0&&h.indexOf('const EXAMPLE_COURSES')>=0&&h.indexOf('function loadExample')>=0&&h.indexOf('score:NaN')>=0&&h.indexOf('还没有科目')>=0&&h.indexOf('请先添加并填写科目')>=0;document.getElementById('__tbProbe').textContent='JL38F:'+(ok?'OK':'BAD');"],
+    expect: ["JL38F:OK"],
+    ref: "L38-6：新增/清空不再自动代入 80 分，初始为空态，示例需显式载入。",
   },
 
 ];
