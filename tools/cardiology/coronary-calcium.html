@@ -301,18 +301,21 @@ function calc(){
   else{grade='重度钙化';gradeColor='#B91C1C';risk='很高风险';statinAdvice='强化他汀+积极二级预防，建议冠脉造影评估。';}
 
   // 百分位估算(基于MESA数据的简化近似)
-  // 不同年龄性别的CAC百分位阈值(近似)
-  var percentile;
-  if(cacs===0)percentile=0;
+  // 仅覆盖 40–89 岁：年龄段不匹配时不做百分位，避免用 100/300 兜底或把 90+ 压到 80 岁组
+  var percentile,percentileReason='';
+  var pctEligible=(age>=40&&age<=89&&(sex==='m'||sex==='f'));
+  if(!pctEligible){
+    percentile='不适用';
+    percentileReason='仅 40–89 岁适用 / applies to ages 40–89 only；当前年龄不在适用范围内，未计算百分位，请勿外推。';
+  }else if(cacs===0){percentile=0;}
   else{
-    // 简化估算：基于MESA数据构建近似阈值
-    var ageDecade=Math.min(8,Math.max(3,Math.floor(age/10)));
+    var ageDecade=Math.floor(age/10);
     // 近似的50百分位和75百分位阈值
     var p50={m:{4:0,5:15,6:60,7:140,8:260},f:{4:0,5:0,6:10,7:40,8:110}};
     var p75={m:{4:10,5:90,6:200,7:380,8:600},f:{4:0,5:10,6:60,7:150,8:300}};
     var d=ageDecade;
-    var p50v=(p50[sex]&&Object.prototype.hasOwnProperty.call(p50[sex],d))?p50[sex][d]:100;
-    var p75v=(p75[sex]&&Object.prototype.hasOwnProperty.call(p75[sex],d))?p75[sex][d]:300;
+    var p50v=p50[sex][d];
+    var p75v=p75[sex][d];
     if(cacs>=p75v)percentile='≥75';
     else if(cacs>=p50v)percentile='50–75';
     else percentile='<50';
@@ -337,7 +340,7 @@ function calc(){
   var __gEn=__gMap[__gTxt]||__gTxt;
   var __aEn=__aMap[statinAdvice]||statinAdvice;
   var __riskEn=__riskMap[risk]||risk;
-  var __pctEn=function(p){if(p===0||p==='0')return __EN?'None':'无钙化';if(p==='≥75')return __EN?'≥75th percentile':'≥75百分位';if(p==='50–75')return __EN?'50–75th percentile':'50–75百分位';return __EN?'<50th percentile':'<50百分位';};
+  var __pctEn=function(p){if(p==='不适用')return __EN?'Not applicable':'不适用';if(p===0||p==='0')return __EN?'None':'无钙化';if(p==='≥75')return __EN?'≥75th percentile':'≥75百分位';if(p==='50–75')return __EN?'50–75th percentile':'50–75百分位';return __EN?'<50th percentile':'<50百分位';};
   var __gUsed=__EN?__gEn:__gTxt;
   var __aUsed=__EN?__aEn:statinAdvice;
 
@@ -352,7 +355,7 @@ function calc(){
   html+='<li>'+__T('Patient: ','患者：')+(sex==='m'?__T('male, ','男性，'):__T('female, ','女性，'))+age+__T(' years','岁')+'</li>';
   html+='<li>'+__T('Agatston calcium score (CACS): ','Agatston钙化积分(CACS)：')+cacs+'</li>';
   html+='<li>'+__T('Grade: ','分级：')+'<strong style="color:'+gradeColor+';">'+__gUsed+'</strong></li>';
-  html+='<li>'+__T('Age/sex percentile: ','年龄性别百分位：')+(percentile===0?__T('No calcification','无钙化'):__pctEn(percentile))+'</li>';
+  html+='<li>'+__T('Age/sex percentile: ','年龄性别百分位：')+(percentile==='不适用'?__pctEn(percentile)+'（'+percentileReason+'）':(percentile===0?__T('No calcification','无钙化'):__pctEn(percentile)))+'</li>';
   html+='<li>'+__T('10-year CHD event rate: ','10年冠心病事件率：')+event10+'</li>';
   html+='</ul></div>';
 

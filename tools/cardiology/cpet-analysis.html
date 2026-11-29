@@ -214,7 +214,7 @@
 <li>无氧阈（AT）判定：摄氧随负荷线性上升出现拐点（VCO₂/VE 变化、RER≈1.0），代表可持续有氧运动的上限，用于定靶强度。</li>
 <li>VE/VCO₂ 斜率与 Weber 分级：通气效率斜率 &gt;34–36 提示预后差，结合 VO₂peak 将心衰分为 A–D 级指导治疗强度。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">默认数据演练（CPET 参数解读）</div><div class="dd-ex-body">输入：VO₂peak 14 mL/kg/min、AT 10、VE/VCO₂ 斜率 38、预测值 58%。工具输出：Weber 分级 C 级、VE/VCO₂ 高危（&gt;36）、预后 中等、建议 监护下低–中强度有氧康复并随访。提示：须在运动生理室由专业人员实施。</div></div>
+<div class="dd-example"><div class="dd-ex-title">默认数据演练（CPET 参数解读）</div><div class="dd-ex-body">输入：VO₂peak 14 mL/kg/min、AT 10、VE/VCO₂ 斜率 38、预测值 58%。工具输出：Weber 分级 C 级、VE/VCO₂ 高危（&gt;36）、参数分层提示 高危（非综合预后）、建议 监护下低–中强度有氧康复并随访。提示：须在运动生理室由专业人员实施；RER 不足时结论改为待复核。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>无氧阈怎么测？</dt><dd>在递增负荷运动中，当 CO₂ 排出增速超过摄氧增速、RER 接近 1.0 时出现的拐点即 AT，反映不依赖乳酸也能持续运动的上限；常用于设训练强度，比峰值更安全可保。</dd>
@@ -314,14 +314,21 @@ function calc(){
   var rerReliable=rer>=1.10;
   var rerText=rerReliable?'数据可靠(患者尽力)':'数据可能不可靠(未达最大努力)';
 
-  // 心脏移植指征
-  var transplantFlag=peakVO2<12||(peakVO2<14&&veVco2>36&&pctPred<50);
+  // 心脏移植指征：先看峰值阈值，再要求测试充分（RER≥1.10）；RER 不足时仅提示复核
+  var transplantCandidate=peakVO2<12||(peakVO2<14&&veVco2>36&&pctPred<50);
+  var transplantFlag=transplantCandidate&&rerReliable;
 
-  // 预后综合
+  // 参数分层提示：不把单一峰值 VO₂ 分支包装成“综合预后”
   var prognosis,progColor,progAdvice;
-  if(peakVO2>=18&&veVco2<30){prognosis='良好';progColor='#065F46';progAdvice='运动耐量良好，预后较佳，维持规范药物治疗+心脏康复。';}
-  else if(peakVO2>=12){prognosis='中等';progColor='#92400E';progAdvice='运动耐量中度下降，优化GDMT，积极心脏康复，定期复查CPET。';}
-  else{prognosis='差';progColor='#B91C1C';progAdvice='运动耐量严重下降，预后不良，'+(transplantFlag?'强烈推荐心脏移植/LVAD评估。':'密切监测，考虑心脏康复。');}
+  if(!rerReliable){
+    prognosis='待复核';progColor='#92400E';
+    progAdvice='RER&lt;1.10，测试可能未达最大努力，峰值 VO₂ 等指标不能作为确定性预后或移植依据；建议复查 CPET 或由专业人员结合临床评估。';
+  }else if(veVco2>36){
+    prognosis='参数提示高危';progColor='#B91C1C';
+    progAdvice='VE/VCO₂ 斜率 '+veVco2+'（&gt;36）为独立高危预测因子，即使峰值 VO₂ 尚可也需重视；本页不做综合预后结论，建议心衰专科评估。';
+  }else if(peakVO2>=18&&veVco2<30){prognosis='参数提示良好';progColor='#065F46';progAdvice='峰值 VO₂ 与通气效率均较好，维持规范药物治疗与心脏康复。';}
+  else if(peakVO2>=12){prognosis='参数提示中等';progColor='#92400E';progAdvice='峰值 VO₂ 中度下降，优化 GDMT、积极心脏康复并定期复查 CPET；具体风险分层须结合临床。';}
+  else{prognosis='参数提示偏低';progColor='#B91C1C';progAdvice='峰值 VO₂ 明显下降，'+(transplantFlag?'达到常用移植/LVAD 转诊阈值，需由心衰专科进一步评估。':'密切监测并考虑心脏康复；是否移植/LVAD 须专科评估。');}
 
   var html='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="val" style="color:'+weberColor+';font-size:28px;">'+weber+'</div><div class="lbl">Weber分级</div></div>';
@@ -337,8 +344,8 @@ function calc(){
   html+='<li>峰值RER = '+rer+' → '+rerText+'</li>';
   html+='</ul></div>';
 
-  if(transplantFlag){
-    html+='<div class="ref-card"><h4>心脏移植/LVAD评估指征</h4><ul>';
+  if(transplantCandidate){
+    html+='<div class="ref-card"><h4>心脏移植/LVAD：'+(rerReliable?'评估指征':'需复核后评估')+'</h4><ul>';
     if(peakVO2<12){
       html+='<li>峰值VO₂ '+peakVO2+' mL/kg/min（&lt;12）'+(peakVO2<10?'，且&lt;10（β阻滞剂时代标准）':'')+'</li>';
     }else{
@@ -346,10 +353,11 @@ function calc(){
     }
     if(veVco2>36)html+='<li>VE/VCO₂斜率 '+veVco2+'（&gt;36，独立高危预测因子）</li>';
     if(pctPred<50)html+='<li>预测值百分比 '+pctPred+'%（&lt;50%）</li>';
+    html+='<li style="color:var(--text-muted);">'+(rerReliable?'以上为常用转诊阈值提示，是否进入移植/LVAD 评估须由心衰专科结合全部临床资料决定。':'RER&lt;1.10，测试充分性不足，上述阈值不能直接作为移植/LVAD 依据，建议复查或专科复核。')+'</li>';
     html+='</ul></div>';
   }
 
-  html+='<div class="tip-box" style="border-color:'+progColor+';color:'+progColor+';background:'+progColor+'1a;"><strong>预后：'+prognosis+'</strong><br>'+progAdvice+'</div>';
+  html+='<div class="tip-box" style="border-color:'+progColor+';color:'+progColor+';background:'+progColor+'1a;"><strong>参数分层提示（非综合预后）：'+prognosis+'</strong><br>'+progAdvice+'</div>';
   if(!rerReliable){
     html+='<div class="tip-box tip-warn"><strong>注意</strong><br>RER&lt;1.10提示患者可能未达最大努力，结果解读需谨慎，必要时复查。';
   }

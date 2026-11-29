@@ -207,9 +207,9 @@ const CASES = [
     "cacs": "280", "sex": "m"
   },
   "expect": [
-    "50–75百分位"
+    "年龄性别百分位：不适用"
   ],
-  "ref": "注入 age=93/cacs=280：CACS=280 落 [100,400) → 中度钙化；年龄分位 50–75百分位（默认 age=62/cacs=280 同为中钙，但分位是 ≥75百分位 ⇒ 「50–75百分位」随注入变化、零交集）。原 expect「93岁」输入回显、「中度钙化」默认态同命中（cacs 默认恰为 280）均不可用。S3 参考区间标尺 refBar(#cacsRefBar) 已加（bands: 无/轻/中/广/重，max1500），harness 因 TBKit 守卫不渲染但文本定位已落 #result。"
+  "ref": "03-142 修正旧期望：93 岁超出 MESA 近似表 40–89 岁，旧版把 90+ 压到 80 岁组并输出「50–75百分位」；现明确不计算百分位。CACS=280 仍判中度钙化，但百分位不再外推。默认 62 岁可计算，不命中「不适用」。"
 },
 {
   "slug": "cardiology/coronary-calcium",
@@ -693,7 +693,45 @@ const CASES = [
   "ref": "TIMI STEMI 依据表权重与代码一致：体重<67kg 与前壁/LBBB 各 1 分，满分 14；旧表写 2 分、合计 16，与 calcSTEMI 的 14 分不符。"
 }
 ,
-{"slug":"cardiology/ckd-epi","clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/ckd-epi.html','utf8');var ok=h.indexOf('胱抑素')<0&&h.indexOf('1.24 mg/dL')>=0&&h.indexOf('47.4')>=0&&h.indexOf('UACR 80 mg/g')>=0;document.getElementById('__tbProbe').textContent='CKD_ONLY_CREAT '+(ok?'OK':'BAD');"],"expect":["CKD_ONLY_CREAT OK"],"ref":"CKD-EPI 复核：页面只有血肌酐/UACR/年龄/性别，计算为 CKD-EPI 2021 肌酐版；深度解析、示例、FAQ 与 JSON-LD 全部禁止再写胱抑素 C/联合算法，示例必须用页面接受的 mg/dL 并按实现复算为 47.4（G3a/A2）。源码强判别，默认态无探针串。"}
+{"slug":"cardiology/ckd-epi","clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/ckd-epi.html','utf8');var ok=h.indexOf('胱抑素')<0&&h.indexOf('1.24 mg/dL')>=0&&h.indexOf('47.4')>=0&&h.indexOf('UACR 80 mg/g')>=0;document.getElementById('__tbProbe').textContent='CKD_ONLY_CREAT '+(ok?'OK':'BAD');"],"expect":["CKD_ONLY_CREAT OK"],"ref":"CKD-EPI 复核：页面只有血肌酐/UACR/年龄/性别，计算为 CKD-EPI 2021 肌酐版；深度解析、示例、FAQ 与 JSON-LD 全部禁止再写胱抑素 C/联合算法，示例必须用页面接受的 mg/dL 并按实现复算为 47.4（G3a/A2）。源码强判别，默认态无探针串。"},
+{
+  "slug": "cardiology/cpet-analysis",
+  "inputs": { "peakVO2": "11", "at": "8", "veVco2": "38", "rer": "0.9", "pctPred": "45" },
+  "expect": ["心脏移植/LVAD：需复核后评估", "参数分层提示（非综合预后）：待复核"],
+  "ref": "03-139 努力不足不得给确定性移植结论：峰值 VO₂ 11 + RER 0.9 虽达常用阈值，但测试充分性不足，输出改为「需复核后评估」且参数分层为「待复核」；旧版同时出现「强烈推荐心脏移植/LVAD」与 RER 警示。默认 RER 1.12 不命中。"
+},
+{
+  "slug": "cardiology/cpet-analysis",
+  "inputs": { "peakVO2": "18", "at": "14", "veVco2": "45", "rer": "1.12", "pctPred": "90" },
+  "expect": ["参数分层提示（非综合预后）：参数提示高危", "VE/VCO₂ 斜率 45"],
+  "ref": "03-140 斜率高危不得被峰值分支掩盖：峰值 VO₂ 18（旧版落入中等）但 VE/VCO₂ 45>36，综合提示须为参数提示高危；旧版仅按峰值 VO₂ 分支输出「中等」。"
+},
+{
+  "slug": "cardiology/holter-grading",
+  "checkIds": ["vt"],
+  "inputs": { "vtBeats": "100", "vtSec": "20" },
+  "expect": ["非持续性室速(NSVT)", "实测持续20秒"],
+  "ref": "03-141 搏动数不能替代持续时间：100 搏但持续 20 秒须判 NSVT；旧版 `vtBeats>=100` 直接判持续性室速并写「持续≥30秒」。"
+},
+{
+  "slug": "cardiology/holter-grading",
+  "checkIds": ["vt"],
+  "inputs": { "vtBeats": "100", "vtSec": "" },
+  "expect": ["持续时间未填，无法判定", "搏动数不能证明是否持续≥30秒"],
+  "ref": "03-141 时长缺失不得默认 NSVT：只填 100 搏、时长留空须明确「无法判定」，旧版按 0 秒落入非持续性结论。"
+},
+{
+  "slug": "cardiology/coronary-calcium",
+  "inputs": { "age": "35", "cacs": "150", "sex": "m" },
+  "expect": ["年龄性别百分位：不适用", "仅 40–89 岁适用"],
+  "ref": "03-142 超出年龄段不得兜底：35 岁不在 MESA 近似表范围，旧版 Math.max(3) 落到 40–49 岁组；现明确不计算百分位。默认 62 岁可计算，不命中。"
+},
+{
+  "slug": "cardiology/coronary-calcium",
+  "inputs": { "age": "90", "cacs": "150", "sex": "f" },
+  "expect": ["年龄性别百分位：不适用", "仅 40–89 岁适用"],
+  "ref": "03-142 90 岁以上不得压到 80 岁组：旧版 Math.min(8) 把 90+ 归入 80–89；现明确不计算。"
+},
 
 ];
 async function main() {
