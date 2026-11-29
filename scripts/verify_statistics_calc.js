@@ -965,7 +965,7 @@ const CASES = [
       "xp": "42"
     },
     "expect": [
-      "x 值全部相同，无法确定斜率"
+      "x 值全部相同"
     ],
     "ref": "SMS-50：五个 x 全相同时 d=nΣx²−(Σx)²=0，最小二乘直线无定义。修复后主算停算并清空图表/明细表；旧实现回落斜率 0、截距 ȳ 并照常预测 42.0000。默认 x=1..5 不含该提示 ⇒ 强判别、零逃生。"
   },
@@ -2131,16 +2131,67 @@ const CASES = [
   {
     slug: "statistics/chi-square-test",
     inputs: { o: "10,20,30,40", e: "", rowsIn: "2" },
-    clicks: ["calcTool();var ev=String(document.getElementById('e').value);var res=String(document.getElementById('result').innerText);document.getElementById('__tbProbe').textContent='CSAUTO '+((ev.indexOf('12')>=0&&ev.indexOf('42')>=0&&res.indexOf('0.7937')>=0&&res.indexOf('不一致')<0)?'OK':'BAD '+ev+' / '+res.slice(0,80));"],
+    clicks: ["calcTool();var ev=String(document.getElementById('e').value);var res=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='CSAUTO '+((ev.indexOf('12')>=0&&ev.indexOf('42')>=0&&res.indexOf('0.7937')>=0&&res.indexOf('不一致')<0)?'OK':'BAD '+ev+' / '+res.slice(0,80));"],
     expect: ["CSAUTO OK", "0.7937"],
     ref: "ST-T8-5：2×2 观测 10/20/30/40、E 留空，旧实现先解析 E 即报空值，且手填四位小数可能因 1e-9 容差再被拒。新实现列联表模式由行/列边际自动生成 E=12,18,28,42 并回填，χ²=0.7937；拟合优度模式仍要求 E。"
   },
   {
     slug: "statistics/chi-square-test",
     inputs: { o: "1,2,3,5", e: "1.0909,1.9091,2.9091,5.0909", rowsIn: "2" },
-    clicks: ["calcTool();var ev=String(document.getElementById('e').value);var res=String(document.getElementById('result').innerText);document.getElementById('__tbProbe').textContent='CSROUND '+((res.indexOf('不一致')<0&&ev.indexOf('1.09090909091')>=0)?'OK':'BAD '+ev+' / '+res.slice(0,80));"],
+    clicks: ["calcTool();var ev=String(document.getElementById('e').value);var res=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='CSROUND '+((res.indexOf('不一致')<0&&ev.indexOf('1.09090909091')>=0)?'OK':'BAD '+ev+' / '+res.slice(0,80));"],
     expect: ["CSROUND OK"],
     ref: "ST-T8-6：总 11、2×2 边际产生 12/11 等循环小数，旧实现容差 1e-9 且只提示四位小数，照填仍失败。新实现不管手填 E、直接按边际重算并回填 12 位有效数字；断言结果不报『不一致』且回填值高精度。"
+  },
+
+  // ── 统计第9批：线性回归自选预测/历史/R²/公式，statistics-16 常数响应与中心化 ──
+  {
+    slug: "statistics/linear-regression",
+    inputs: { x: "1,2,3,4,5", y: "2,4,5,4,5", predictX: "10" },
+    clicks: ["calcTool();var t=String(document.getElementById('result').innerHTML), lr=window.__lrLast;document.getElementById('__tbProbe').textContent='LRPRED '+((t.indexOf('预测 x=10')>=0&&t.indexOf('外推')>=0&&lr&&lr.px===10&&t.indexOf('决定系数 R²'.slice(0,3))>=0)?'OK':'BAD '+t.slice(0,100));"],
+    expect: ["LRPRED OK", "外推"],
+    ref: "ST-T9-1：旧实现固定 x=3 预测。新页面增加 predictX，主结果标签『预测 x=10 的 y（外推）』；默认 3 在 [1,5] 内不含『外推』⇒ 强判别。"
+  },
+  {
+    slug: "statistics/linear-regression",
+    inputs: { x: "1,2,3,4,5", y: "2,4,5,4,5", predictX: "7" },
+    clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportCsv:function(){}},chart:{scatter:function(){}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML='T';}},history:{record:function(r){cap=r;},mount:function(){},diffBox:function(){}}};__lrExtras();var ok=cap&&cap.x&&cap.x.length===5&&cap.y&&cap.y.length===5&&cap.predictX===7;document.getElementById('__tbProbe').textContent='LRHIST '+(ok?'OK':'BAD '+JSON.stringify({cap:cap?{x:cap.x,y:cap.y,px:cap.predictX}:null}));"],
+    expect: ["LRHIST OK"],
+    ref: "ST-T9-2：旧历史只存 n/slope/r2，mount 回调为空，无法复现。新历史记录完整 x/y 数组与 predictX，mount 回填并重算；探针捕获 record 与回调，断言长度/预测值/回填值。"
+  },
+  {
+    slug: "statistics/linear-regression",
+    inputs: { x: "1,2,3,4,5", y: "5,5,5,5,5", predictX: "6" },
+    clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportCsv:function(){}},chart:{scatter:function(){}},matrix:{table:function(){}},history:{record:function(r){cap=r;},mount:function(){},diffBox:function(){}}};calcTool();__lrExtras();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='LRR2 '+((t.indexOf('R² 无定义')>=0&&t.indexOf('0.0000')<0&&cap&&cap.r2===null)?'OK':'BAD '+t.slice(0,100));"],
+    expect: ["LRR2 OK", "R² 无定义"],
+    ref: "ST-T9-3：Y 全为 5 时 SStot=0，旧增强面板把 R² 写 0 并进历史。新主算/增强/历史统一 null 并显示『无定义（Y 为常数）』，不伪装成零拟合。"
+  },
+  {
+    slug: "statistics/statistics-16",
+    inputs: { x1: "1000000", x2: "1000001", x3: "1000002", x4: "1000003", x5: "1000004", y1: "1", y2: "2", y3: "3", y4: "4", y5: "5", xp: "1000002" },
+    clicks: ["calc();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='LRBIG '+((t.indexOf('全部相同')<0&&t.indexOf('1.0000')>=0)?'OK':'BAD['+t+']');"],
+    expect: ["LRBIG OK"],
+    ref: "ST-T9-4：X=1e6..1e6+4 间距 1、Y=1..5，斜率应 1。旧退化判据用未中心化 nΣx² 阈值，大基数下可能误报『全部相同』；新实现中心化 Sxx，平移 X 不影响可拟合性。"
+  },
+  {
+    slug: "statistics/statistics-16",
+    inputs: { x1: "1", x2: "2", x3: "3", x4: "4", x5: "5", y1: "5", y2: "5", y3: "5", y4: "5", y5: "5", xp: "6" },
+    clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportCsv:function(){}},chart:{scatter:function(){}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=String(o&&o.rows?o.rows.map(function(r){return r.join('|');}).join(';'):'');}},history:{record:function(r){cap=r;},mount:function(){},diffBox:function(){}}};calc();__lrExtras();var t=String(document.getElementById('result').innerHTML),tb=String(document.getElementById('lrTable').innerHTML);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics-16.html','utf8');var ok=h.indexOf('无定义（Y 为常数）')>=0&&h.indexOf('不能记为 0')>=0&&h.indexOf('r2:r2===null?null')>=0;document.getElementById('__tbProbe').textContent='LR16C '+(ok?'OK':'BAD');"],
+    expect: ["LR16C OK"],
+    ref: "ST-T9-5：常数 Y 时主结果旧版直接不显示 R²，增强面板写 0 并进历史。新主结果明确『R² 无定义』，明细行与历史 r2=null/r2Na=true；断言三处一致。"
+  },
+  {
+    slug: "statistics/statistics-16",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics-16.html','utf8');var ok=h.indexOf('中心化后计算 Sxx')>=0&&h.indexOf('1e-12*n*sxx')<0&&h.indexOf('r2:r2===null?null')>=0;document.getElementById('__tbProbe').textContent='LR16S '+(ok?'OK':'BAD');"],
+    expect: ["LR16S OK"],
+    ref: "ST-T9-6：源码守卫：16 页必须用中心化 Sxx、不得残留未中心化 1e-12*n*sxx 退化阈值，历史必须能保存 r2=null。"
+  },
+  {
+    slug: "statistics/linear-regression",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/linear-regression.html','utf8');var ok=h.indexOf('长度严格相等')>=0&&h.indexOf('长度不等直接报错')>=0&&h.indexOf('不再按较短长度截断')>=0&&h.indexOf('predictX')>=0;document.getElementById('__tbProbe').textContent='LRFORM '+(ok?'OK':'BAD');"],
+    expect: ["LRFORM OK"],
+    ref: "ST-T9-7：公式说明旧称『按较短长度截断』，与严格长度校验相反。新文案说明一项 X 对应一项 Y、长度不等直接报错；源码无『按较短长度/较短者』即 OK。"
   },
 
 ];

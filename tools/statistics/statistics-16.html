@@ -249,54 +249,37 @@ function calc(){
     __lrClear();
     return;
   }
-  const x1 = +document.getElementById('x1').value || 0;
-  const x2 = +document.getElementById('x2').value || 0;
-  const x3 = +document.getElementById('x3').value || 0;
-  const x4 = +document.getElementById('x4').value || 0;
-  const x5 = +document.getElementById('x5').value || 0;
-  const y1 = +document.getElementById('y1').value || 0;
-  const y2 = +document.getElementById('y2').value || 0;
-  const y3 = +document.getElementById('y3').value || 0;
-  const y4 = +document.getElementById('y4').value || 0;
-  const y5 = +document.getElementById('y5').value || 0;
-  const xp = +document.getElementById('xp').value || 0;
-  // SMS-50：d = nΣx² − (Σx)² = 0 ⟺ 五个 x 全相同，此时最小二乘直线（竖直数据）无定义。
-  // 判退化必须用「尺度相对」口径：固定绝对阈值 1e-12 会把 0,1e-8,…,4e-8 这类合法小尺度数据
-  // （d≈5e-15、斜率 1e8）误判成全相同 ⇒ 改为「五个 x 严格全等 或 |d| ≤ 1e-12·nΣx²」。
-  const __lrSx = x1+x2+x3+x4+x5, __lrSxx = x1*x1+x2*x2+x3*x3+x4*x4+x5*x5;
-  const __lrAllSame = (x1===x2 && x2===x3 && x3===x4 && x4===x5);
-  if(__lrAllSame || Math.abs(5*__lrSxx-__lrSx*__lrSx) <= 1e-12*5*__lrSxx){
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ x 值全部相同，无法确定斜率（竖直数据的最小二乘直线无定义）。</p>';
+  var xs=[1,2,3,4,5].map(function(i){return __lrN('x'+i);});
+  var ys=[1,2,3,4,5].map(function(i){return __lrN('y'+i);});
+  var xp=__lrN('xp'), n=5;
+  var mx=0,my=0,i;
+  for(i=0;i<n;i++){mx+=xs[i];my+=ys[i];}
+  mx/=n;my/=n;
+  // 中心化后计算 Sxx/Sxy：平移 X 不改变是否可拟合，大基数小间距不再被未中心化阈值误判。
+  var sxx=0,sxy=0;
+  for(i=0;i<n;i++){var dx=xs[i]-mx; sxx+=dx*dx; sxy+=dx*(ys[i]-my);}
+  if(!(sxx>0)){
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ x 值全部相同（或受浮点精度限制无法区分），最小二乘斜率无定义。</p>';
     __lrClear();
     return;
   }
-  // SMS-52：兑现 meta「相关系数及拟合优度」承诺，R² = 1 − SSR/SST，r 取斜率符号 × √R²
-  const __lrR2 = ((()=>{
-    const ys0=[y1,y2,y3,y4,y5], xs0=[x1,x2,x3,x4,x5], nn=5;
-    const mY=ys0.reduce(function(a,b){return a+b;},0)/nn;
-    let sst=0; ys0.forEach(function(y){sst+=Math.pow(y-mY,2);});
-    if(sst<=0) return null;
-    const sx=xs0.reduce(function(a,b){return a+b;},0), sy=ys0.reduce(function(a,b){return a+b;},0),
-          sxx=xs0.reduce(function(a,b){return a+b*b;},0),
-          sxy=xs0.reduce(function(a,b,i){return a+xs0[i]*ys0[i];},0);
-    const den=nn*sxx-sx*sx;
-    if(Math.abs(den) <= 1e-12*nn*sxx || (xs0[0]===xs0[1]&&xs0[1]===xs0[2]&&xs0[2]===xs0[3]&&xs0[3]===xs0[4])) return null;
-    const aa=(nn*sxy-sx*sy)/den, bb=(sy-aa*sx)/nn;
-    let ssr=0; for(let k=0;k<nn;k++){const pr=aa*xs0[k]+bb; ssr+=Math.pow(ys0[k]-pr,2);}
-    return 1-ssr/sst;
-  })());
-  let html = '';
-  const __v0 = ((()=>{const xs=[x1,x2,x3,x4,x5],ys=[y1,y2,y3,y4,y5],n=5,sx=xs.reduce((a,b)=>a+b,0),sy=ys.reduce((a,b)=>a+b,0),sxx=xs.reduce((a,b)=>a+b*b,0),sxy=xs.reduce((a,b,i)=>a+xs[i]*ys[i],0);const d=n*sxx-sx*sx;return d?(n*sxy-sx*sy)/d:0;})());
-  html += `<p>斜率 a：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(4)}</strong> </p>`;
-  const __v1 = ((()=>{const xs=[x1,x2,x3,x4,x5],ys=[y1,y2,y3,y4,y5],n=5,sx=xs.reduce((a,b)=>a+b,0),sy=ys.reduce((a,b)=>a+b,0),sxx=xs.reduce((a,b)=>a+b*b,0),sxy=xs.reduce((a,b,i)=>a+xs[i]*ys[i],0);const d=n*sxx-sx*sx;const a=d?(n*sxy-sx*sy)/d:0;return (sy-a*sx)/n;})());
-  html += `<p>截距 b：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(4)}</strong> </p>`;
-  const __v2 = ((()=>{const xs=[x1,x2,x3,x4,x5],ys=[y1,y2,y3,y4,y5],n=5,sx=xs.reduce((a,b)=>a+b,0),sy=ys.reduce((a,b)=>a+b,0),sxx=xs.reduce((a,b)=>a+b*b,0),sxy=xs.reduce((a,b,i)=>a+xs[i]*ys[i],0);const d=n*sxx-sx*sx;const a=d?(n*sxy-sx*sy)/d:0;const b=(sy-a*sx)/n;return a*xp+b;})());
-  html += `<p>预测 y：<strong style="font-size:18px;color:var(--primary);">${__v2.toFixed(4)}</strong> </p>`;
-  if(__lrR2!==null){
-    const __lrR=(__v0<0?-1:1)*Math.sqrt(Math.max(0,Math.min(1,__lrR2)));
-    html += `<p>相关系数 r：<strong style="font-size:18px;color:var(--primary);">${__lrR.toFixed(4)}</strong> | 拟合优度 R²：<strong style="font-size:18px;color:var(--primary);">${__lrR2.toFixed(4)}</strong></p>`;
+  var a=sxy/sxx, b=my-a*mx, yp=a*xp+b;
+  var ssr=0,sst=0;
+  for(i=0;i<n;i++){var pr=a*xs[i]+b; ssr+=(ys[i]-pr)*(ys[i]-pr); sst+=(ys[i]-my)*(ys[i]-my);}
+  var r2 = sst>0 ? 1-ssr/sst : null;
+  var out=(xp<Math.min.apply(null,xs)||xp>Math.max.apply(null,xs));
+  var html='';
+  html += '<p>斜率 a：<strong style="font-size:18px;color:var(--primary);">'+a.toFixed(4)+'</strong> </p>';
+  html += '<p>截距 b：<strong style="font-size:18px;color:var(--primary);">'+b.toFixed(4)+'</strong> </p>';
+  html += '<p>预测 y：<strong style="font-size:18px;color:var(--primary);">'+yp.toFixed(4)+'</strong>'+(out?'（外推）':'')+' </p>';
+  if(r2===null){
+    html += '<p>拟合优度 R²：<strong>无定义</strong>（Y 为常数，总离差平方和为 0；不能记为 0）</p>';
+  } else {
+    var r=(a<0?-1:1)*Math.sqrt(Math.max(0,Math.min(1,r2)));
+    html += '<p>相关系数 r：<strong style="font-size:18px;color:var(--primary);">'+r.toFixed(4)+'</strong> | 拟合优度 R²：<strong style="font-size:18px;color:var(--primary);">'+r2.toFixed(4)+'</strong></p>';
   }
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  html += '<p style="font-size:12px;color:var(--text-muted);">含截距模型 y=a·x+b；n=5。R² 只在含截距、样本方差非零时定义。</p>';
+  document.getElementById('result').innerHTML=String(html).replace(/Infinity|NaN/g,'—');
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -321,22 +304,22 @@ function __lrExtras(){
         var ys=[1,2,3,4,5].map(function(i){return __lrN('y'+i);});
         var xp=__lrN('xp');
         if(xs.some(function(x){return !isFinite(x);})||ys.some(function(x){return !isFinite(x);})||!isFinite(xp)){__lrClear();return;}
-        var n=5,sx=xs.reduce(function(a,b){return a+b;},0),sy=ys.reduce(function(a,b){return a+b;},0),sxx=xs.reduce(function(a,b){return a+b*b;},0),sxy=0;
-        for(var i=0;i<n;i++)sxy+=xs[i]*ys[i];
-        var allSame=(xs[0]===xs[1]&&xs[1]===xs[2]&&xs[2]===xs[3]&&xs[3]===xs[4]);
-        var den=n*sxx-sx*sx;
-        if(allSame || Math.abs(den)<=1e-12*n*sxx){__lrClear();return;}
-        var a=(n*sxy-sx*sy)/den, b=(sy-a*sx)/n, yp=a*xp+b;
-        var sst=0,mY=sy/n; ys.forEach(function(y){sst+=Math.pow(y-mY,2);});
+        var n=5,mX=xs.reduce(function(a,b){return a+b;},0)/n,mY=ys.reduce(function(a,b){return a+b;},0)/n;
+        var sxx=0,sxy=0;
+        for(var q=0;q<n;q++){var dx=xs[q]-mX; sxx+=dx*dx; sxy+=dx*(ys[q]-mY);}
+        if(!(sxx>0)){__lrClear();return;}
+        var a=sxy/sxx, b=mY-a*mX, yp=a*xp+b;
+        var sst=0; ys.forEach(function(y){sst+=Math.pow(y-mY,2);});
         var ssr=0; for(var k=0;k<n;k++){var pr=a*xs[k]+b; ssr+=Math.pow(ys[k]-pr,2);}
-        var r2 = sst>0 ? 1-ssr/sst : 0;
+        var r2 = sst>0 ? 1-ssr/sst : null;
         var pts=xs.map(function(x,i){return [x,ys[i]];});
         TBKit.chart.scatter('#lrChart',{points:pts,fit:{slope:a,intercept:b},height:260,xLabel:'X',title:__lrL('Scatter & fitted line','散点与拟合直线')});
         var rows=[];
         for(var j=0;j<n;j++){var pr=a*xs[j]+b; rows.push([xs[j].toFixed(2),ys[j].toFixed(2),pr.toFixed(3),(ys[j]-pr).toFixed(3)]);}
         rows.push([__lrL('predict at x='+xp,'预测 x='+xp),'—',yp.toFixed(3),'']);
+        rows.push([__lrL('R-squared','决定系数 R²'),'—',r2===null?__lrL('Undefined (constant Y)','无定义（Y 为常数）'):r2.toFixed(4),'']);
         TBKit.matrix.table('#lrTable',{head:__lrL(['x','y','ŷ (predicted)','residual'],['x','y','ŷ（预测）','残差']),rows:rows});
-        TBKit.history.record({a:Number(a.toFixed(4)),b:Number(b.toFixed(4)),r2:Number(r2.toFixed(4)),x1:xs[0],x2:xs[1],x3:xs[2],x4:xs[3],x5:xs[4],y1:ys[0],y2:ys[1],y3:ys[2],y4:ys[3],y5:ys[4],xp:xp});
+        TBKit.history.record({a:Number(a.toFixed(4)),b:Number(b.toFixed(4)),r2:r2===null?null:Number(r2.toFixed(4)),r2Na:r2===null,x1:xs[0],x2:xs[1],x3:xs[2],x4:xs[3],x5:xs[4],y1:ys[0],y2:ys[1],y3:ys[2],y4:ys[3],y5:ys[4],xp:xp});
         TBKit.util.diffBox('#lrDiff',['a']);
         TBKit.history.mount('#lrHist',function(v){ if(v.a!=null){[1,2,3,4,5].forEach(function(i){document.getElementById('x'+i).value=v['x'+i];document.getElementById('y'+i).value=v['y'+i];});document.getElementById('xp').value=v.xp;} calc(); });
     }catch(e){}

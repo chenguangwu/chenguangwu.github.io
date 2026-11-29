@@ -118,7 +118,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="由数据拟合最佳直线。">Enter paired (x, y) data to fit the best-fit line by least squares and get the slope, intercept and R-squared, for trend prediction and variable-relationship modelling.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">最小二乘线性回归：斜率 b = Σ(xᵢ−x̄)(yᵢ−ȳ) ÷ Σ(xᵢ−x̄)²；截距 a = ȳ − b·x̄（x̄、ȳ 为样本均值，组数 n 取 X、Y 两组中较短者）；页面另给 x=3 处预测 ŷ = a+b·3。校验：X、Y 两组逗号分隔数据非空守卫。判据：无固定分级，两组长度不等时按较短长度对齐截断。</div>
+      <div class="formula-eq">最小二乘线性回归：斜率 b = Σ(xᵢ−x̄)(yᵢ−ȳ) ÷ Σ(xᵢ−x̄)²；截距 a = ȳ − b·x̄（x̄、ȳ 为样本均值，n 为配对样本量）；决定系数 R² = 1 − SSres/SStot（Y 为常数时无定义）；预测 ŷ(x₀) = a+b·x₀，x₀ 可自选，超出样本范围为外推。校验：X、Y 必须非空、逐项为有限数值、长度严格相等且 n ≥ 2；长度不等直接报错，不再按较短长度截断。</div>
       <p class="formula-desc">由数据拟合最佳直线。</p>
     </div>
 
@@ -130,6 +130,13 @@
       <div>
         <label for="y">Y 数据（逗号分隔）</label>
         <input type="text" inputmode="text" data-list="1" id="y" value="2,4,5,4,5" step="1">
+      </div>
+    </div>
+
+    <div class="input-row">
+      <div>
+        <label for="predictX">预测点 x（可自选，超出样本范围即外推）</label>
+        <input type="number" id="predictX" value="3" step="any">
       </div>
     </div>
 
@@ -308,21 +315,47 @@ const xp = parseListStrict(document.getElementById('x').value), yp = parseListSt
             let num_=0, den=0;
             for(let i=0;i<n;i++){num_+=(xa[i]-mx)*(ya[i]-my);den+=Math.pow(xa[i]-mx,2);}
             if(den === 0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ X 全部取值相同（方差为 0），回归斜率无定义</p>');return;}
+            const pxRaw=document.getElementById('predictX').value;
+            const px=parseFloat(pxRaw);
+            if(String(pxRaw).trim()===''||!isFinite(px)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请填写有效的预测点 x（数值）。</p>');return;}
             const b = num_/den, a = my - b*mx;
+            let ssRes=0, ssTot=0;
+            for(let i=0;i<n;i++){const fit=a+b*xa[i], res=ya[i]-fit;ssRes+=res*res;ssTot+=(ya[i]-my)*(ya[i]-my);}
+            const r2 = ssTot>0 ? 1-ssRes/ssTot : null;
+            const outOfRange = px<Math.min.apply(null,xa)||px>Math.max.apply(null,xa);
+            window.__lrLast={xa:xa.slice(),ya:ya.slice(),px:px,a:a,b:b,r2:r2};
             const __g2=dataGrid([
                 [a.toFixed(4), '截距 a'],
                 [b.toFixed(4), '斜率 b'],
-                [(a + b*3).toFixed(3), 'x=3 预测 y']
+                [(a + b*px).toFixed(3), '预测 x='+px+' 的 y'+(outOfRange?'（外推）':'')],
+                [r2===null?'—（Y 为常数，R² 无定义）':r2.toFixed(4), '决定系数 R²（含截距模型）'],
+                [String(n), '样本量 n']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('x').value = '1,2,3,4,5';
       document.getElementById('y').value = '2,4,5,4,5';
+      document.getElementById('predictX').value = '3';
       calcTool();}
 calcTool();
 
 function __lrExport(){
     if (typeof TBKit === 'undefined') return;
-    try { TBKit.util.exportTable('#lrTable', 'linear-regression.csv'); } catch (e) {}
+    var d=window.__lrLast;
+    if(!d||!window.__lrRows||!window.__lrRows.length) return;
+    try {
+        var en=TBKit.util.isEn();
+        var rows=[[en?'Model':'模型',en?'y = b·x + a (with intercept)':'y = b·x + a（含截距）'],
+                  [en?'Slope b':'斜率 b',d.b.toFixed(6)],
+                  [en?'Intercept a':'截距 a',d.a.toFixed(6)],
+                  [en?'R-squared':'决定系数 R²',d.r2===null?(en?'Undefined (constant Y)':'无定义（Y 为常数）'):d.r2.toFixed(6)],
+                  [en?'Sample size n':'样本量 n',String(d.xa.length)],
+                  [en?'Prediction x':'预测点 x',String(d.px)],
+                  [en?'Predicted y':'预测 y',(d.a+d.b*d.px).toFixed(6)],
+                  []];
+        rows.push(en?['#','x','y','Predicted ŷ','Residual']:['#','x','y','预测 ŷ','残差']);
+        window.__lrRows.forEach(function(r){rows.push(r);});
+        TBKit.util.exportCsv('linear-regression.csv',rows);
+    } catch (e) {}
 }
 function __lrExtras(){
     if (typeof TBKit === 'undefined') return;
@@ -368,9 +401,18 @@ function __lrExtras(){
         rows: rows
     });
     window.__lrRows = rows;
-    TBKit.history.record({n:n,slope:Number(b.toFixed(4)),r2:isFinite(r2)?Number(r2.toFixed(4)):0});
+    var px2=parseFloat(document.getElementById('predictX').value);
+    TBKit.history.record({n:n,slope:Number(b.toFixed(4)),r2:isFinite(r2)?Number(r2.toFixed(4)):null,
+        r2Na:!isFinite(r2),x:xa.slice(),y:ya.slice(),predictX:isFinite(px2)?px2:3});
     TBKit.util.diffBox('#lrDiff',['slope','r2']);
-    TBKit.history.mount('#lrHist',function(v){});
+    TBKit.history.mount('#lrHist',function(v){
+        if(v.x&&v.y&&v.x.length===v.y.length){
+            document.getElementById('x').value=v.x.join(',');
+            document.getElementById('y').value=v.y.join(',');
+            if(v.predictX!=null)document.getElementById('predictX').value=v.predictX;
+            calcTool();
+        }
+    });
 }
 function __lrPresets(){
     if (typeof TBKit === 'undefined') return;
