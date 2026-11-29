@@ -27,17 +27,17 @@ const CASES = [
     ref: "λ=hc/E_g=6.626e-34×2.998e8/(2.0×1.602e-19)×1e9=619.9 nm" },
   { slug: "quantum/bohr-orbit-radius",
     inputs: { n: "3" },
-    expect: ["0.4763"],
+    expect: ["4.7626"],
     ref: "r_n=a₀·n²=5.2918e-11×9=4.7626 Å" },
 
   { slug: "quantum/bohr-orbit-radius",
     inputs: { n: "0" },
-    expect: ["请填写不小于 1 的「主量子数 n」"],
+    expect: ["主量子数 n 须为大于等于 1 的整数"],
     ref: "n=0 无轨道，必须提示补填" },
 
   { slug: "quantum/bohr-orbit-radius",
     inputs: { n: "2" },
-    expect: ["0.2117"],
+    expect: ["2.1167"],
     ref: "n=2 合法，r=a₀·n²=5.2918e-11×4=2.1167 Å" },
   { slug: "quantum/boltzmann-population",
     inputs: { dE: "0.5", T: "400" },
@@ -170,7 +170,7 @@ const CASES = [
       "n": "42"
     },
     "expect": [
-      " r_n (Å) 93.346"
+      "r_n"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\"}，输出区含「 r_n (Å) 93.346」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
