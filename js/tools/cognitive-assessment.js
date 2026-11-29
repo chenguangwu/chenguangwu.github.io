@@ -280,26 +280,31 @@
 
   // ---- 3.1 简单反应时 ----
   function runSRT(mode, n, done) {
-    var res = [], i = 0, armed = false, t0 = 0, fs = 0, job = null, live = true;
+    var res = [], i = 0, armed = false, t0 = 0, fs = 0, job = null, retryJob = null, live = true, phase = 'waiting';
     stage(hdr(B('简单反应时', 'Simple Reaction Time'), phaseName(mode)) +
       '<div class="sca-target" id="scaBox"><span id="scaTxt">' + B('准备…', 'Get ready…') + '</span></div>' +
       '<div class="sca-fb" id="scaFb"></div>' +
       '<p class="sca-hint">' + B('变绿立刻按空格 / 点击方块。', 'Press SPACE or tap the block the instant it turns green.') + '</p>');
     var box = $('scaBox');
     function onKey(e) {
+      if (e.repeat) { return; }
       if (e.code === 'Space' || e.key === ' ') { e.preventDefault(); hit(); }
     }
     box.addEventListener('pointerdown', function (e) { e.preventDefault(); hit(); });
     document.addEventListener('keydown', onKey);
-    setCleanup(function () { live = false; document.removeEventListener('keydown', onKey); });
+    setCleanup(function () { live = false; document.removeEventListener('keydown', onKey); if (retryJob) { Clock.cancel(retryJob); retryJob = null; } });
     arm();
 
     function arm() {
       if (!live) { return; }
+      if (retryJob) { Clock.cancel(retryJob); retryJob = null; }
+      phase = 'waiting';
       armed = false;
       box.className = 'sca-target';
       $('scaTxt').textContent = B('准备…', 'Get ready…');
       job = Clock.after(1100 + rndInt(2300), function (now) {
+        if (!live) { return; }
+        phase = 'go';
         armed = true; t0 = now;
         box.className = 'sca-target go';
         $('scaTxt').textContent = B('按！', 'GO!');
@@ -307,17 +312,19 @@
       });
     }
     function hit() {
-      if (!live) { return; }
-      if (!armed) {
+      if (!live || phase === 'feedback') { return; }
+      if (phase === 'waiting') {
         fs++;
         Clock.cancel(job);
+        phase = 'feedback';
         box.className = 'sca-target bad';
         $('scaTxt').textContent = B('抢跑，重来', 'Too early — retry');
         beep(180, 140, 'square');
-        Clock.after(900, arm);
+        retryJob = Clock.after(900, arm);
         return;
       }
       var rt = performance.now() - t0;
+      phase = 'feedback';
       armed = false;
       res.push(rt);
       i++;
@@ -327,7 +334,7 @@
       if (i >= n) { finish(); return; }
       box.className = 'sca-target';
       $('scaTxt').textContent = nf(rt, 0) + ' ms';
-      Clock.after(700, arm);
+      retryJob = Clock.after(700, arm);
     }
     function finish() {
       var v = res.slice().sort(function (x, y) { return x - y; });
@@ -670,7 +677,7 @@
 
     function isTarget(idx) { return idx >= N && seq[idx] === seq[idx - N]; }
     function press() {
-      if (!live || i < 0 || responded) { return; }
+      if (!live || i < 0 || i < N || responded) { return; }
       responded = true;
       if (isTarget(i)) {
         hits++;
@@ -686,7 +693,7 @@
     }
     function step() {
       if (!live) { return; }
-      if (i >= 0 && !responded) {
+      if (i >= N && !responded) {
         if (isTarget(i)) {
           miss++;
           if (mode === 'practice') { $('scaFb').className = 'sca-fb no'; $('scaFb').textContent = B('漏报', 'Miss'); }
@@ -856,17 +863,24 @@
   var LAST = null;
   function renderReport(R) {
     LAST = R;
-    var compBand = bandLabel(R.comp);
-    var compPr = phi((R.comp - 100) / 15) * 100;
-    // RL-K23：仅测 1 项时不得包装为「综合」标准分
+    // RL-K23 + 复合分布复核：只有 1 项时可使用该指标自身的常模百分位；
+    // 多项均值没有经验证的组合常模，只作为「非标准化汇总」展示，不换算综合百分位或等级。
     var isSingle = R.scored.length === 1;
+    var compPr = isSingle ? phi((R.comp - 100) / 15) * 100 : null;
+    var compBand = isSingle ? bandLabel(R.comp) : null;
+    var coveredDims = DOMAINS.filter(function (d) { return R.dom[d.k] != null; }).length;
     var h = '<div class="sca-sec"><h3>🧾 评估报告</h3>' +
       '<div class="sca-grid2" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">' +
-      '<div class="sca-metric"><div class="v">' + nf(R.comp, 0) + '</div><div class="l">' + (isSingle ? B('单项标准分', 'Single-test score') : B('综合标准分', 'Composite score')) + '</div></div>' +
-      '<div class="sca-metric"><div class="v">' + nf(compPr, 0) + '%</div><div class="l">' + (isSingle ? B('单项百分位', 'Single-test percentile') : B('综合百分位', 'Composite percentile')) + '</div></div>' +
-      '<div class="sca-metric"><div class="v">' + esc(compBand.t) + '</div><div class="l">' + B('总体水平', 'Overall level') + '</div></div>' +
+      (isSingle
+        ? '<div class="sca-metric"><div class="v">' + nf(R.comp, 0) + '</div><div class="l">' + B('单项标准分', 'Single-test score') + '</div></div>' +
+          '<div class="sca-metric"><div class="v">' + nf(compPr, 0) + '%</div><div class="l">' + B('单项百分位', 'Single-test percentile') + '</div></div>' +
+          '<div class="sca-metric"><div class="v">' + esc(compBand.t) + '</div><div class="l">' + B('单项水平', 'Single-test level') + '</div></div>'
+        : '<div class="sca-metric"><div class="v">' + nf(R.comp, 0) + '</div><div class="l">' + B('非标准化汇总', 'Unstandardized mean') + '</div></div>' +
+          '<div class="sca-metric"><div class="v">' + R.scored.length + ' / ' + MEASURES.length + '</div><div class="l">' + B('覆盖指标数', 'Measures covered') + '</div></div>' +
+          '<div class="sca-metric"><div class="v">' + coveredDims + ' / ' + DOMAINS.length + '</div><div class="l">' + B('覆盖维度数', 'Domains covered') + '</div></div>') +
       '<div class="sca-metric"><div class="v">' + R.scored.length + '</div><div class="l">' + B('有效指标数', 'Valid measures') + '</div></div>' +
-      '</div>';
+      '</div>' +
+      (isSingle ? '' : '<p class="sca-note" style="margin-top:10px">' + B('汇总分仅为已测指标标准分的算术平均，不是经组合常模校准的复合分数，因此不显示综合百分位或等级；不同指标组合之间不可直接比较。', 'The summary is only the arithmetic mean of available standard scores, not a composite calibrated against a combined norm, so no composite percentile or level is shown. Runs with different measure sets are not directly comparable.') + '</p>');
 
     h += '<div class="sca-grid2" style="margin-top:14px">' +
       '<div><canvas class="sca-cvs" id="scaRadar" width="520" height="420"></canvas></div>' +
@@ -916,33 +930,43 @@
     drawBars($('scaBars'), R);
     $('scaCard').addEventListener('click', function () { exportCard(R); });
     $('scaJson').addEventListener('click', function () {
-      download(JSON.stringify({ at: new Date().toISOString(), ageBand: R.band, raw: R.raw, composite: +nf(R.comp, 1), domains: R.dom }, null, 2),
+      download(JSON.stringify({ at: new Date().toISOString(), ageBand: R.band, raw: R.raw, summaryMeanOfAvailableStandardScores: +nf(R.comp, 1), summaryType: 'non-standardized arithmetic mean; not a normative composite', measures: R.scored.map(function (s) { return s.key; }), domains: R.dom }, null, 2),
         'scope-cognitive-run.json', 'application/json');
     });
   }
 
   function interpretation(R) {
     var d = R.dom, parts = [];
-    function cmp(a, b) { return (d[a] || 0) - (d[b] || 0); }
-    if (d.ps != null && d.wm != null && cmp('ps', 'wm') > 12) {
-      parts.push(B('加工速度明显强于工作记忆容量，说明「反应快但记不住多」，做需要暂存中间结果的任务时更容易掉链子，可优先练 N-back 与数字广度。',
-        'Processing speed clearly outruns working-memory capacity: you react fast but hold little, so tasks that need you to buffer intermediate results will feel harder. Prioritise N-back and digit-span drills.'));
+    var covered = DOMAINS.filter(function (x) { return d[x.k] != null; });
+    var missing = DOMAINS.filter(function (x) { return d[x.k] == null; });
+    function nm(k) { var x = DOMAINS.filter(function (y) { return y.k === k; })[0]; return isEn() ? x.en : x.zh; }
+    if (missing.length) {
+      parts.push(B('本次仅覆盖 ' + covered.length + '/4 个维度（' + missing.map(function (x) { return nm(x.k); }).join('、') + '未测），不能比较未测维度，也不能判断整体是否均衡。',
+        'Only ' + covered.length + '/4 domains were measured this run (' + missing.map(function (x) { return nm(x.k); }).join(', ') + ' not tested), so untested domains cannot be compared and overall balance cannot be judged.'));
     }
-    if (d.wm != null && d.ps != null && cmp('wm', 'ps') > 12) {
-      parts.push(B('工作记忆容量强于加工速度，属于「记得住但偏慢」，限时任务中容易被时间压力拖累，可练符号数字与连线测试提速。',
-        'Working memory outruns processing speed: you hold information well but move slowly, so timed tasks penalise you. Symbol-digit and trail-making practice targets that gap.'));
+    function gap(a, b) { return d[a] != null && d[b] != null ? Math.round(d[a] - d[b]) : null; }
+    var psWm = gap('ps', 'wm');
+    if (psWm != null && Math.abs(psWm) > 12) {
+      parts.push(B('本次加工速度标准分比工作记忆' + (psWm > 0 ? '高 ' : '低 ') + Math.abs(psWm) + ' 分；这只是本次两项测量结果的差异，不推断能力类型、成因或训练效果。',
+        'The processing-speed standard score is ' + Math.abs(psWm) + ' points ' + (psWm > 0 ? 'higher' : 'lower') + ' than working memory in this run; this is only a difference between two measurements, not an ability type, cause or training effect.'));
     }
-    if (d.ef != null && d.ef < 90) {
-      parts.push(B('执行功能维度偏低，通常反映抑制干扰与规则切换偏吃力；睡眠不足与情绪负荷会显著压低这一维度，建议在不同睡眠状态下各测一次再比较。',
-        'The executive-function domain is on the low side, which usually reflects effortful inhibition and rule switching. Sleep debt and emotional load depress this domain a lot — retest after a good night and compare.'));
+    var attnEf = gap('attn', 'ef');
+    if (attnEf != null && attnEf > 15) {
+      parts.push(B('本次基础反应指标比执行功能高 ' + attnEf + ' 分；两者任务要求不同，分数差不能说明「冲动」或抢答成因，也不能据此预测错误来源。',
+        'The basic reaction measure is ' + attnEf + ' points above executive function in this run; the tasks differ, so this gap does not establish an impulsive style, a cause of errors or a prediction.'));
     }
-    if (d.attn != null && d.attn > 110 && d.ef != null && d.ef < d.attn - 15) {
-      parts.push(B('基础反应快但执行控制跟不上，是典型的「冲动型」剖面：错误往往来自抢答而非能力不足，刻意放慢 100 ms 再作答通常能明显降低错误率。',
-        'Fast basic responses with weaker executive control is a classic impulsive profile: errors come from jumping the gun rather than lack of ability. Deliberately waiting an extra 100 ms usually cuts the error rate sharply.'));
+    if (d.ef != null) {
+      parts.push(B('执行功能标准分为 ' + Math.round(d.ef) + '；该值由本次分测验原始分按年龄参考分布换算，受设备、输入方式、疲劳与练习影响。',
+        'The executive-function standard score is ' + Math.round(d.ef) + '; it comes from this run\'s raw score and age reference distribution and is affected by device, input method, fatigue and practice.'));
     }
     if (!parts.length) {
-      parts.push(B('四个维度较为均衡，没有明显短板。纵向对比更有价值：固定同一设备、同一时段重复测量，才能看出咖啡因、睡眠与训练带来的真实变化。',
-        'The four domains are fairly balanced with no obvious weak spot. Longitudinal comparison is where the value is: repeat on the same device at the same time of day to see the real effect of caffeine, sleep and training.'));
+      if (covered.length === DOMAINS.length) {
+        parts.push(B('本次四个维度标准分接近，只描述这次测量结果，不作能力等级或个体类型判断。固定设备与时段重复测量，才适合观察个人前后变化。',
+          'The four domain scores are close in this run. This describes only this measurement, not an ability level or person type. Repeat on the same device and time of day to observe personal change.'));
+      } else {
+        parts.push(B('本次仅覆盖 ' + covered.length + '/4 个维度，未测维度不能参与比较，也不判断整体均衡；请在相同设置下补测后再作纵向对比。',
+          'Only ' + covered.length + '/4 domains were measured. Untested domains cannot be compared and overall balance is not judged; retest under the same settings before longitudinal comparison.'));
+      }
     }
     return parts.join(' ');
   }
@@ -991,18 +1015,23 @@
       var p = pt(i, 145);
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p[0], p[1]); ctx.stroke();
     }
-    // 数据面
+    // 数据面：缺失轴不补默认分值；整圈齐全才闭合填充，否则只连相邻已测点
     var pts = DOMAINS.map(function (d, i2) { return R.dom[d.k] == null ? null : pt(i2, R.dom[d.k]); });
-    ctx.beginPath();
-    var first = true;
-    DOMAINS.forEach(function (d, i3) {
-      var p = pts[i3] || pt(i3, 100);
-      if (first) { ctx.moveTo(p[0], p[1]); first = false; } else { ctx.lineTo(p[0], p[1]); }
-    });
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(124,58,237,.20)';
-    ctx.fill();
-    ctx.strokeStyle = sec; ctx.lineWidth = 2; ctx.stroke();
+    var allSeen = pts.every(function (p) { return !!p; });
+    if (allSeen) {
+      ctx.beginPath();
+      pts.forEach(function (p, i3) { if (i3 === 0) { ctx.moveTo(p[0], p[1]); } else { ctx.lineTo(p[0], p[1]); } });
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(124,58,237,.20)';
+      ctx.fill();
+      ctx.strokeStyle = sec; ctx.lineWidth = 2; ctx.stroke();
+    } else {
+      ctx.strokeStyle = sec; ctx.lineWidth = 2;
+      for (var i6 = 0; i6 < n; i6++) {
+        var a1 = pts[i6], a2 = pts[(i6 + 1) % n];
+        if (a1 && a2) { ctx.beginPath(); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]); ctx.stroke(); }
+      }
+    }
     DOMAINS.forEach(function (d, i4) {
       if (!pts[i4]) { return; }
       ctx.beginPath();
@@ -1087,15 +1116,19 @@
     ctx.fillStyle = '#6B7280';
     ctx.fillText(new Date().toLocaleString() + '　' + B('年龄段 ', 'Age band ') + bandText(R.band), 56, 116);
 
+    var single = R.scored.length === 1;
+    var coveredDims = DOMAINS.filter(function (d) { return R.dom[d.k] != null; }).length;
     ctx.font = 'bold 92px -apple-system,system-ui,sans-serif';
     ctx.fillStyle = '#FF6B35';
-    ctx.fillText(nf(R.comp, 0), 56, 224);
+    ctx.fillText(single ? nf(R.comp, 0) : R.scored.length + '/' + MEASURES.length, 56, 224);
     ctx.font = 'bold 20px -apple-system,system-ui,sans-serif';
     ctx.fillStyle = '#1F2937';
-    ctx.fillText(B('综合标准分', 'Composite score'), 56, 258);
+    ctx.fillText(single ? B('单项标准分', 'Single-test score') : B('已测指标（非标准化汇总）', 'Measures covered (unstandardized mean)'), 56, 258);
     ctx.font = '16px -apple-system,system-ui,sans-serif';
     ctx.fillStyle = '#6B7280';
-    ctx.fillText(B('超过 ', 'Ahead of ') + nf(phi((R.comp - 100) / 15) * 100, 0) + B('% 的同龄人', '% of peers'), 56, 286);
+    ctx.fillText(single
+      ? B('超过 ', 'Ahead of ') + nf(phi((R.comp - 100) / 15) * 100, 0) + B('% 的同龄人', '% of peers')
+      : B('覆盖 ' + coveredDims + '/4 个维度；不显示综合百分位或等级', coveredDims + '/4 domains; no composite percentile or level'), 56, 286);
 
     var y = 330;
     DOMAINS.forEach(function (d) {
@@ -1168,7 +1201,8 @@
     try {
       var list = loadHistory();
       list.push({
-        t: Date.now(), band: R.band, comp: +nf(R.comp, 1),
+        t: Date.now(), band: R.band, comp: +nf(R.comp, 1), keys: R.scored.map(function (s) { return s.key; }).join('|'), n: R.scored.length,
+        dims: DOMAINS.filter(function (d) { return R.dom[d.k] != null; }).length,
         dom: {
           attn: R.dom.attn == null ? null : +nf(R.dom.attn, 1),
           wm: R.dom.wm == null ? null : +nf(R.dom.wm, 1),
@@ -1189,14 +1223,16 @@
         'No history yet. Finish a full assessment and the trend chart and table will appear here.') + '</div>';
       return;
     }
-    var h = '<canvas class="sca-cvs" id="scaTrend" width="900" height="300"></canvas>';
+    var lastKeys = (list[list.length - 1] || {}).keys;
+    var h = '<p class="sca-note">' + B('汇总列是已测指标标准分的算术平均，不是经组合常模校准的复合分；只有指标组合相同的记录才画入趋势图。', 'The summary column is an unstandardized arithmetic mean, not a normed composite. Only runs with the same measure set are plotted in the trend.') + '</p>';
+    h += '<canvas class="sca-cvs" id="scaTrend" width="900" height="300"></canvas>';
     h += '<div class="sca-scroll"><table class="sca-tbl"><thead><tr><th>#</th><th>' + B('时间', 'Time') + '</th>' +
-      '<th>' + B('年龄段', 'Age band') + '</th><th>' + B('综合', 'Composite') + '</th>' +
+      '<th>' + B('年龄段', 'Age band') + '</th><th>' + B('汇总（非标准化）', 'Mean (unstandardized)') + '</th><th>' + B('指标/维度', 'Measures/Domains') + '</th>' +
       DOMAINS.map(function (d) { return '<th>' + esc(isEn() ? d.en : d.zh) + '</th>'; }).join('') +
       '</tr></thead><tbody>';
     list.slice().reverse().forEach(function (r, i) {
       h += '<tr><td>' + (list.length - i) + '</td><td>' + new Date(r.t).toLocaleString() + '</td>' +
-        '<td>' + esc(bandText(r.band)) + '</td><td class="' + bandLabel(r.comp).c + '">' + nf(r.comp, 0) + '</td>' +
+        '<td>' + esc(bandText(r.band)) + '</td><td>' + nf(r.comp, 0) + '</td><td>' + (r.n || '—') + ' / ' + (r.dims || '—') + '</td>' +
         DOMAINS.map(function (d) { return '<td>' + (r.dom && r.dom[d.k] != null ? nf(r.dom[d.k], 0) : '—') + '</td>'; }).join('') +
         '</tr>';
     });
@@ -1206,6 +1242,9 @@
   }
   function drawTrend(cv, list) {
     if (!cv) { return; }
+    var refKeys = (list[list.length - 1] || {}).keys;
+    if (refKeys) { list = list.filter(function (r) { return r.keys === refKeys; }); }
+    if (!list.length) { return; }
     var ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
     var line = cssVar('--border', '#E5E7EB'), txt = cssVar('--text-secondary', '#6B7280');
     ctx.clearRect(0, 0, W, H);
@@ -1213,7 +1252,7 @@
     ctx.font = '600 13px -apple-system,system-ui,sans-serif';
     ctx.fillStyle = cssVar('--text-primary', '#1F2937');
     ctx.textAlign = 'left';
-    ctx.fillText(B('综合标准分与四维趋势', 'Composite and domain trend'), padL, 18);
+    ctx.fillText(B('非标准化汇总与四维趋势（仅同一指标组合）', 'Unstandardized mean and domain trend (same measure set only)'), padL, 18);
     function X(i) { return padL + (W - padL - padR) * (list.length <= 1 ? 0.5 : i / (list.length - 1)); }
     function Y(v) { return H - padB - (H - padT - padB) * Math.max(0, Math.min(1, (v - 55) / 90)); }
     [70, 85, 100, 115, 130].forEach(function (v) {
@@ -1249,7 +1288,7 @@
     ctx.font = '10px -apple-system,system-ui,sans-serif';
     ctx.textAlign = 'left';
     ctx.fillStyle = cssVar('--primary', '#FF6B35');
-    ctx.fillText('■ ' + B('综合', 'Composite'), lx, ly);
+    ctx.fillText('■ ' + B('汇总', 'Mean'), lx, ly);
     lx += 62;
     DOMAINS.forEach(function (d) {
       ctx.fillStyle = COLS[d.k];
@@ -1261,11 +1300,11 @@
   function exportCsv() {
     var list = loadHistory();
     if (!list.length) { return; }
-    var cols = ['time', 'age_band', 'composite'].concat(DOMAINS.map(function (d) { return d.k; }))
+    var cols = ['time', 'age_band', 'mean_unstandardized', 'measures', 'domains_covered'].concat(DOMAINS.map(function (d) { return d.k; }))
       .concat(MEASURES.map(function (m) { return 'raw_' + m.k; }));
     var rows = [cols.join(',')];
     list.forEach(function (r) {
-      var line = [new Date(r.t).toISOString(), r.band, r.comp];
+      var line = [new Date(r.t).toISOString(), r.band, r.comp, r.n || '', r.dims || ''];
       DOMAINS.forEach(function (d) { line.push(r.dom && r.dom[d.k] != null ? r.dom[d.k] : ''); });
       MEASURES.forEach(function (m) { line.push(r.raw && r.raw[m.k] != null ? +Number(r.raw[m.k]).toFixed(2) : ''); });
       rows.push(line.join(','));
@@ -1303,4 +1342,11 @@
       }
     }, 320);
   });
+  // 只读诊断钩子：按给定原始分生成报告，供回归用例核对单项/多项口径与缺失维度
+  window.__scaProbe = function (raw, band) {
+    var R = computeResult(raw || {}, band || 'b');
+    if (!R.scored.length) { return { empty: true }; }
+    renderReport(R);
+    return { n: R.scored.length, comp: R.comp, dom: R.dom, text: $('scaResult').textContent };
+  };
 })();

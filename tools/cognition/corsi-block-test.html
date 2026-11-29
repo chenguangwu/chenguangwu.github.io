@@ -38,6 +38,9 @@
 .cb-block.tap{background:var(--accent);transform:translate(-50%,-50%) scale(.9)}
 .cb-block.on{cursor:pointer}
 .cb-block.on:hover{box-shadow:0 0 0 3px rgba(16,185,129,.30)}
+.cb-block{padding:0;font-family:inherit}
+.cb-block:disabled{opacity:1}
+.cb-block:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
 .cb-side{flex:1 1 280px;min-width:260px}
 .cb-msg{font-size:14px;color:var(--text-secondary);line-height:1.7;min-height:48px;background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:12px}
 .cb-progress{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -217,9 +220,9 @@
     </div>
 
     <div class="cb-stage">
-      <div class="cb-board" id="cbBoard"></div>
+      <div class="cb-board" id="cbBoard" aria-label="Corsi 木块测试区"></div>
       <div class="cb-side">
-        <div class="cb-msg" id="cbMsg">点击「开始测试」后，观察木块依次亮起，再按规则点回去。</div>
+        <div class="cb-msg" id="cbMsg" role="status" aria-live="polite">点击「开始测试」后，观察木块依次亮起，再按规则点回去。</div>
         <div class="cb-progress" id="cbProgress"></div>
         <div class="cb-toolbar">
           <button class="btn" id="cbReplay" disabled>重看本序列</button>
@@ -335,7 +338,7 @@
     var board = $('cbBoard');
     var html = '';
     BLOCKS.forEach(function (b, i) {
-      html += '<div class="cb-block" data-i="' + i + '" style="left:' + b.x + '%;top:' + b.y + '%"></div>';
+      html += '<button type="button" class="cb-block" data-i="' + i + '" aria-label="木块 ' + (i + 1) + '" style="left:' + b.x + '%;top:' + b.y + '%"></button>';
     });
     const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){board.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}board.innerHTML=__h0;
     Array.prototype.forEach.call(board.children, function (el) {
@@ -369,21 +372,25 @@
     $('cbReplay').disabled = true; $('cbStop').disabled = true;
     var dur = G.speed, gap = Math.round(G.speed * 0.55);
     var idx = 0;
+    Array.prototype.forEach.call($('cbBoard').children, function (el) { el.disabled = true; });
+    function enterInput() {
+      G.phase = 'input';
+      G.response = [];
+      renderProgress();
+      setMsg(G.mode === 'fwd' ? '请输入：按刚才亮起的顺序点击木块。' : '请输入：按刚才亮起的【相反】顺序点击木块。');
+      $('cbReplay').disabled = false; $('cbStop').disabled = false;
+      Array.prototype.forEach.call($('cbBoard').children, function (el) { el.classList.add('on'); el.disabled = false; });
+      if (done) { done(); }
+    }
     function step() {
-      if (idx > 0) { highlight(seq[idx - 1], false); }
-      if (idx >= seq.length) {
-        G.phase = 'input';
-        G.response = [];
-        renderProgress();
-        setMsg(G.mode === 'fwd' ? '请输入：按刚才亮起的顺序点击木块。' : '请输入：按刚才亮起的【相反】顺序点击木块。');
-        $('cbReplay').disabled = false; $('cbStop').disabled = false;
-        Array.prototype.forEach.call($('cbBoard').children, function (el) { el.classList.add('on'); });
-        if (done) { done(); }
-        return;
-      }
-      highlight(seq[idx], true);
+      if (idx >= seq.length) { G.timer = setTimeout(enterInput, gap); return; }
+      var cur = idx;
+      highlight(seq[cur], true);
       idx++;
-      G.timer = setTimeout(step, dur + gap);
+      G.timer = setTimeout(function () {
+        highlight(seq[cur], false);
+        G.timer = setTimeout(step, gap);
+      }, dur);
     }
     step();
   }

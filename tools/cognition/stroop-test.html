@@ -186,12 +186,12 @@
 <div class="container st-wrap" role="main">
   <div class="card tool-card-accent" style="--tool-accent:#EC4899;">
     <h2 data-zh="📝 Stroop 斯特鲁普效应测试">Stroop Effect Test - Online Tool</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px" data-zh="斯特鲁普效应揭示「读词」与「报色」两个自动化加工之间的冲突：当字义颜色与墨水颜色不一致时，说出墨水颜色会变慢且更易出错。本测试采用三阶段设计，量化你个人的干扰量，并与常模对比。">A three-stage design that quantifies your Stroop interference and compares it with norms.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px" data-zh="斯特鲁普效应揭示「读词」与「报色」两个自动化加工之间的冲突：当字义颜色与墨水颜色不一致时，说出墨水颜色会变慢且更易出错。本测试采用三阶段设计，描述本次条件与个人同条件趋势；不提供外部常模，也不作个体能力判断。">A three-stage design that describes Stroop interference in this session; no external norms or individual ability judgments.</p>
 
     <div class="ref-cite" style="font-size:12.5px;line-height:1.75;color:var(--text-muted);background:var(--bg-hover);border-left:3px solid var(--primary);border-radius:0 8px 8px 0;padding:8px 12px;margin:0 0 14px;" data-zh="📖 范式来源：Stroop JR. Studies of interference in serial verbal reactions. J Exp Psychol. 1935;18(6):643-662. ｜ Stroop 色词干扰范式 · 比较「读字」与「报色」两种条件的反应时差 · 差值即 Stroop 干扰量，反映抑制控制效率">📖 Source: Stroop JR. Studies of interference in serial verbal reactions. J Exp Psychol. 1935;18(6):643-662. | Stroop color-word interference · RT difference between word-reading and color-naming conditions indexes inhibitory control</div>
 <div class="formula-box">
       <div class="formula-title">📐 计算原理</div> <div class="formula-eq">三条件试次：一致（词意与墨水色同色）、不一致（词意取自另一色，抽到与墨水色相同则顺延一位）、中性（用「的/和/在/与/也」等中性词）。反应时 = round(performance.now() − 呈现时刻)，超时记 timeout 值。统计：均值 m = Σx ÷ n；样本标准差 sd = √(Σ(x − m)² ÷ (n − 1))（n &lt; 2 记 0）；标准误 sem = sd ÷ √n；错误率 = (1 − 正确数 ÷ 总数) × 100%。Stroop 干扰量 = 不一致均值 − 一致均值（ms），干扰率 = 干扰量 ÷ 一致均值 × 100%</div>
-      <p class="formula-desc">Stroop 干扰量（Interference）= 不一致条件（字义≠墨色）平均反应时 − 一致条件（字义=墨色）平均反应时，单位毫秒；干扰率 = 干扰量 ÷ 一致条件平均反应时 × 100%。误差棒表示均值标准误 SEM = SD ÷ √n。常模参考：健康成人干扰量约 30–100 ms，干扰率约 8–20%；错误率在不一致条件通常略升。RT 仅对正确且已反应的试次求均值，超时未响应记为错误。</p>
+      <p class="formula-desc">Stroop 干扰量（Interference）= 不一致条件（字义≠墨色）平均反应时 − 一致条件（字义=墨色）平均反应时，单位毫秒；干扰率 = 干扰量 ÷ 一致条件平均反应时 × 100%。误差棒表示均值标准误 SEM = SD ÷ √n。本页为浏览器按键/点击的自定义范式，颜色数与时限可调，未建立年龄、设备与输入方式匹配的常模；结果只描述本次条件与同条件前后趋势，不与外部常模比较。RT 仅对正确且已反应的试次求均值，超时未响应记为错误；每个条件至少 8 个正确 RT 才估计干扰量。</p>
     </div>
 
     <!-- ===== 设置 ===== -->
@@ -388,7 +388,7 @@
     showTrial();
   }
   function showTrial() {
-    if (S.idx >= S.trials.length) { finish(); return; }
+    if (S.idx >= S.trials.length) { finish(false); return; }
     var t = S.trials[S.idx];
     S.responded = false;
     var w = $('stWord');
@@ -443,7 +443,7 @@
     var rts = correct.map(function (x) { return x.rt; });
     var m = mean(rts), sd = std(rts);
     var sem = rts.length ? sd / Math.sqrt(rts.length) : 0;
-    var errRate = total ? (1 - correct.length / total) * 100 : 0;
+    var errRate = total ? (1 - correct.length / total) * 100 : null;
     return { total: total, m: m, sd: sd, sem: sem, errRate: errRate, n: rts.length };
   }
 
@@ -454,18 +454,23 @@
   function loadHistory() { try { return JSON.parse(localStorage.getItem(historyKey()) || '[]'); } catch (e) { return []; } }
   function saveHistory(a) { try { localStorage.setItem(historyKey(), JSON.stringify(a)); } catch (e) {} }
 
-  function finish() {
+  function finish(aborted) {
+    var wasAborted = !!aborted;
     S.running = false;
     if (S.timer) { clearTimeout(S.timer); S.timer = null; }
     if (!S.log.some(function (x) { return x.scored; })) {
-      // 零试次不是一次有效测量：给提示且不写历史，避免 0 分污染趋势
-      $('stResult').innerHTML = '<p style="color:var(--danger)">本次无有效试次，未保存记录。</p>';
+      // 零试次不是一次有效测量：只更新结果区文案，保留再测/导出等控件
+      $('stResStats').innerHTML = '<p style="color:var(--danger)">本次无有效计分试次，未保存记录。</p>';
+      $('stDetail').innerHTML = '';
+      $('stSuggest').innerHTML = '<p>练习阶段或计分开始前结束，没有可用于估计干扰量的数据。</p>';
+      $('stNormNote').innerHTML = '';
       $('stResult').style.display = 'block';
       $('stPlay').style.display = 'none';
       return;
     }
     var cong = condStats('congruent'), incong = condStats('incongruent'), neut = condStats('neutral');
-    var interference = (!isNaN(incong.m) && !isNaN(cong.m)) ? (incong.m - cong.m) : NaN;
+    var canInterf = (cong.n >= 8 && incong.n >= 8);
+    var interference = (canInterf && !isNaN(incong.m) && !isNaN(cong.m)) ? (incong.m - cong.m) : NaN;
     var interferenceRate = (!isNaN(interference) && cong.m > 0) ? (interference / cong.m * 100) : NaN;
     var overallAcc = (function () {
       var all = S.log.filter(function (x) { return x.scored; });
@@ -477,10 +482,10 @@
     var rec = {
       date: todayKey(), ts: Date.now(), nColors: S.nColors,
       congMrt: +cong.m.toFixed(0), incongMrt: +incong.m.toFixed(0), neutMrt: +neut.m.toFixed(0),
-      congErr: +cong.errRate.toFixed(1), incongErr: +incong.errRate.toFixed(1), neutErr: +neut.errRate.toFixed(1),
+      congErr: cong.errRate == null ? null : +cong.errRate.toFixed(1), incongErr: incong.errRate == null ? null : +incong.errRate.toFixed(1), neutErr: neut.errRate == null ? null : +neut.errRate.toFixed(1),
       interference: isNaN(interference) ? null : +interference.toFixed(0),
       interferenceRate: isNaN(interferenceRate) ? null : +interferenceRate.toFixed(1),
-      overallAcc: overallAcc
+      overallAcc: overallAcc, aborted: wasAborted, valid: !isNaN(interference), scored: S.log.filter(function(x){return x.scored;}).length
     };
     var hist = loadHistory(); hist.push(rec);
     if (hist.length > 200) { hist = hist.slice(-200); }
@@ -493,6 +498,7 @@
 
   function renderResult(rec, cong, incong, neut, interference, interferenceRate, hist) {
     var stats = [
+      ['状态', rec.aborted ? '提前结束' : '完成'],
       ['整体正确率', rec.overallAcc + '%'],
       ['一致 RT', isNaN(cong.m) ? '—' : Math.round(cong.m) + ' ms'],
       ['不一致 RT', isNaN(incong.m) ? '—' : Math.round(incong.m) + ' ms'],
@@ -518,8 +524,8 @@
     // 可视化（语言切换后由 __tbRedraw 复用同一路径重绘）
     renderCharts();
 
-    // 常模说明
-    const __h4='常模参考（健康成人）：干扰量约 30–100 ms，干扰率约 8–20%；错误率通常 不一致 > 中性 ≈ 一致。你的数值仅供个人参考，受练习效应影响会逐次下降。';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){$('stNormNote').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('stNormNote').innerHTML=__h4;
+    // 口径说明
+    const __h4=rec.valid ? '本页面为自定义浏览器范式，未建立与年龄、设备、输入方式匹配的常模；干扰量只描述本次条件与同条件前后趋势，不代表个体抑制控制能力。练习、疲劳、颜色数与时限都会影响结果。' : '本条件样本不足：每个条件至少需要 8 个正确反应时才能估计干扰量。当前结果只列出各条件原始统计，不生成干扰量结论；请补足测试。';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){$('stNormNote').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('stNormNote').innerHTML=__h4;
   }
 
   // 语言判定统一走运行时 i18n，避免 canvas 文案与 DOM 文案口径分叉。
@@ -536,27 +542,17 @@
   function detailRow(name, s) {
     return '<tr><td class="k">' + esc(name) + '</td><td>' + s.total + '</td><td>' + (isNaN(s.m) ? '—' : Math.round(s.m)) +
       '</td><td>' + (isNaN(s.sd) ? '—' : Math.round(s.sd)) + '</td><td>' + (isNaN(s.sem) ? '—' : Math.round(s.sem)) +
-      '</td><td>' + s.errRate.toFixed(1) + '%</td></tr>';
+      '</td><td>' + (s.errRate == null ? '—' : s.errRate.toFixed(1) + '%') + '</td></tr>';
   }
 
   function buildSuggestion(rec, cong, incong, neut, interference, interferenceRate) {
     var tips = [];
     tips.push('本轮使用 <b>' + rec.nColors + ' 色</b>，整体正确率 <b>' + rec.overallAcc + '%</b>。');
     if (rec.interference === null) {
-      tips.push('一致与不一致条件样本不足，无法可靠估计干扰量，建议重测并确保足量试次。');
+      tips.push('一致与不一致条件各不足 8 个正确反应时，无法可靠估计干扰量；本次不生成能力或常模结论，建议补足测试。');
     } else {
-      tips.push('你的 Stroop 干扰量为 <b>' + rec.interference + ' ms</b>（干扰率 <b>' + rec.interferenceRate + '%</b>）。');
-      if (rec.interference >= 30 && rec.interference <= 100) {
-        tips.push('处于典型健康成人区间（30–100 ms），说明字义自动加工与颜色命名控制之间出现了标准冲突——这正是斯特鲁普效应的体现。');
-      } else if (rec.interference < 30) {
-        tips.push('干扰量偏低（<30 ms），可能是练习效应或命名策略差异；重复测试通常会进一步降低。也可尝试缩短时限提高冲突强度。');
-      } else {
-        tips.push('干扰量偏高（>100 ms），注意力控制负荷较大，或当前疲劳/分心；休息后再测往往回落。');
-      }
-      if (rec.interferenceRate !== null) {
-        var cmp = rec.interferenceRate >= 8 && rec.interferenceRate <= 20 ? '与常模（8–20%）吻合' : (rec.interferenceRate < 8 ? '低于常模' : '高于常模');
-        tips.push('干扰率 ' + rec.interferenceRate + '%：' + cmp + '。');
-      }
+      tips.push('本次 Stroop 干扰量为 <b>' + rec.interference + ' ms</b>（干扰率 <b>' + rec.interferenceRate + '%</b>），只描述这次任务条件下的差异。');
+      tips.push('本页没有与年龄、设备、输入方式匹配的常模，不能据此判断个体抑制控制水平；请优先比较同一设备、同一设置下的个人前后趋势。');
     }
     // 中性 vs 一致
     if (!isNaN(neut.m) && !isNaN(cong.m)) {
@@ -564,7 +560,7 @@
       if (fac > 30) { tips.push('中性条件比一致条件慢约 ' + Math.round(fac) + ' ms，提示非颜色词本身也带来轻微加工成本（语义激活）。'); }
       else { tips.push('中性与一致条件 RT 接近，符合「字义-颜色无直接冲突时命名流畅」的预期。'); }
     }
-    tips.push('提升建议：把注意力放在墨水颜色、抑制「读词」冲动；每天 1–2 轮，干扰量通常会随练习显著下降（练习效应）。');
+    tips.push('训练建议：把注意力放在墨水颜色、抑制「读词」冲动；练习效应、疲劳、颜色数与时限都会改变结果，不以单次数值判断进步或能力。');
     return tips.join('<br>');
   }
 
@@ -695,7 +691,7 @@
   $('stTimeout').addEventListener('input', function () { S.timeout = parseInt(this.value, 10); $('stTimeoutV').textContent = this.value; });
 
   $('stStart').addEventListener('click', function () { S.timeout = parseInt($('stTimeout').value, 10); startSession(); });
-  $('stQuit').addEventListener('click', function () { if (S.running) { finish(); } });
+  $('stQuit').addEventListener('click', function () { if (S.running) { finish(true); } });
   $('stAgain').addEventListener('click', function () { $('stResult').style.display = 'none'; $('stSetup').style.display = 'block'; });
   $('stClearHist').addEventListener('click', function () { if (confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all test records?":"清除全部测试记录？"))) { saveHistory([]); } });
 
@@ -739,7 +735,7 @@
   // 只读诊断钩子：零试次不写历史；预设控件归属时限字段
   window.__stFinishProbe = function () {
     var before = loadHistory().length;
-    S.log = []; finish();
+    S.log = []; finish(false);
     return { html: $('stResult').innerHTML, before: before, after: loadHistory().length };
   };
   // 只读诊断钩子：重建一次试次序列，统计各条件的计分数（不触发计时、不改用户可见状态）
@@ -805,7 +801,7 @@
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="干扰率">Interference rate</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="干扰量占一致比">rate = interfere / RT_cong</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Stroop effect norm (30–100 ms)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Stroop (1935); condition difference; no browser norm</td>
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="标准误">Std error mean</td>

@@ -179,7 +179,7 @@
     <div class="ref-cite" style="font-size:12.5px;line-height:1.75;color:var(--text-muted);background:var(--bg-hover);border-left:3px solid var(--primary);border-radius:0 8px 8px 0;padding:8px 12px;margin:0 0 14px;" data-zh="📖 范式来源：Wechsler D. Wechsler Adult Intelligence Scale—Fourth Edition (WAIS-IV). San Antonio, TX: Pearson; 2008. ｜ 数字广度分测验 · 顺背（Digit Span Forward）+ 倒背（Backward）+ 顺序排列（Sequencing）· 顺背成人典型 6–7 位、倒背 4–5 位">📖 Source: Wechsler D. Wechsler Adult Intelligence Scale—Fourth Edition (WAIS-IV). San Antonio, TX: Pearson; 2008. | Wechsler Digit Span subtest · forward + backward + sequencing · adult typical forward 6–7 digits, backward 4–5</div>
 <div class="formula-box">
       <div class="formula-title">📐 评分原理</div> <div class="formula-eq">期望序列按条件生成：顺背 = 原序列，倒背 = 原序列反转，排序背 = 原序列升序排列；逐位比对用户输入的数字串与期望串完全一致才判本试次正确；每个长度给 2 次机会，任一次正确即晋升并记该长度为已通过，两次全错则终止该条件；正确数 = 通过试次数 ÷ 总试次数</div>
-      <p class="formula-desc">每个长度呈现 2 次试次：2 次中至少答对 1 次即晋升到更长序列；同一长度连续 2 次全错则终止。广度 = 最后通过的长度，若该长度仅 1/2 次答对再加 0.5。总广度 = 按实际完成的测试项取均值（只测 1 项时结果即该项广度，不再固定除以 3）；序列分 = 排序条件广度。WAIS 成人常模近似：正背 ≈ 6.5、倒背 ≈ 5.5、排序 ≈ 5.0（仅作粗略对照，非临床诊断）。</p>
+      <p class="formula-desc">每个长度呈现 2 次试次：2 次中至少答对 1 次即晋升到更长序列；同一长度连续 2 次全错则终止。广度 = 最后通过的长度，若该长度仅 1/2 次答对再加 0.5。总广度 = 按实际完成的测试项取均值（只测 1 项时结果即该项广度，不再固定除以 3）；序列分 = 排序条件广度。公开成人参考值正背 ≈ 6.5、倒背 ≈ 5.5、排序 ≈ 5.0，仅作量级对照，不是本工具常模，也不据此作个体结论或临床判断。</p>
     </div>
 
     <div class="ds-ctl">
@@ -276,6 +276,7 @@ function dsCompletedCount(spans){
   }
   return n;
 }
+function dsHas(spans,key){ return !!(spans && Object.prototype.hasOwnProperty.call(spans,key) && spans[key]!=null && isFinite(Number(spans[key]))); }
 function dsMeanCompleted(spans){
   var keys=['fwd','bwd','seq'],n=dsCompletedCount(spans),sum=0;
   if(!n)return 0;
@@ -495,7 +496,9 @@ function dsMeanCompleted(spans){
   }
 
   function compileAll() {
-    var fwd = G.spans.fwd || 0, bwd = G.spans.bwd || 0, seqs = G.spans.seq || 0;
+    var fwd = dsHas(G.spans,'fwd') ? G.spans.fwd : null;
+    var bwd = dsHas(G.spans,'bwd') ? G.spans.bwd : null;
+    var seqs = dsHas(G.spans,'seq') ? G.spans.seq : null;
     var done = dsCompletedCount(G.spans);
     var total = dsMeanCompleted(G.spans);
     var rec = {
@@ -511,11 +514,12 @@ function dsMeanCompleted(spans){
     window.__dsResult = rec; window.__dsTrials = G.trials.slice();
     $('dsResult').classList.add('on');
     var parts = [];
-    if (G.spans.fwd) { parts.push('正背 <strong>' + G.spans.fwd.toFixed(1) + '</strong>'); }
-    if (G.spans.bwd) { parts.push('倒背 <strong>' + G.spans.bwd.toFixed(1) + '</strong>'); }
-    if (G.spans.seq) { parts.push('排序序列分 <strong>' + G.spans.seq.toFixed(1) + '</strong>'); }
+    if (fwd != null) { parts.push('正背 <strong>' + fwd.toFixed(1) + '</strong>'); }
+    if (bwd != null) { parts.push('倒背 <strong>' + bwd.toFixed(1) + '</strong>'); }
+    if (seqs != null) { parts.push('排序序列分 <strong>' + seqs.toFixed(1) + '</strong>'); }
     const __h0='<p>各条件广度：' + (parts.length ? parts.join(' · ') : '—') + '</p>' +
-      '<p>总广度（已完成 ' + done + ' 项均值）：<strong>' + total.toFixed(1) + '</strong> · 共完成 <strong>' + G.trials.length + '</strong> 试次</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){$('dsResultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('dsResultBox').innerHTML=__h0;
+      '<p>总广度（仅按已完成 ' + done + ' 项取均值，未测项不计入）：<strong>' + total.toFixed(1) + '</strong> · 共完成 <strong>' + G.trials.length + '</strong> 试次</p>'
+      + '<p style="font-size:12px;color:var(--text-muted)">公开成人参考值只作量级对照，不是本工具常模，也不据此作个体结论。</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){$('dsResultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('dsResultBox').innerHTML=__h0;
     try { if (typeof __dsEmr === 'function') { __dsEmr(rec); } } catch (e) {}
     renderNorm(G.spans);
     drawChart(G.spans);
@@ -526,11 +530,9 @@ function dsMeanCompleted(spans){
     var box = $('dsNorm');
     var html = '';
     COND_ORDER.forEach(function (c) {
-      var m = WAIS[c].mean, v = spans[c] || 0;
-      var diff = Math.round((v - m) * 10) / 10;
-      var cls = diff > 0.3 ? 'up' : (diff < -0.3 ? 'down' : 'eq');
-      var txt = diff > 0.3 ? ('高于均值 +' + diff.toFixed(1)) : (diff < -0.3 ? ('低于均值 ' + diff.toFixed(1)) : ('接近 ' + (diff >= 0 ? '+' : '') + diff.toFixed(1)));
-      html += '<div class="ds-normcard"><div class="g">' + WAIS[c].name + '（WAIS≈' + m.toFixed(1) + '）</div><div class="m">' + (v ? v.toFixed(1) : '—') + '</div><div class="cmp ' + cls + '">' + (v ? txt : '未测') + '</div></div>';
+      var m = WAIS[c].mean, v = dsHas(spans,c) ? spans[c] : null;
+      var txt = v == null ? '未测（不计入总广度）' : ('本次 ' + v.toFixed(1) + '；公开成人参考约 ' + m.toFixed(1) + '（非本工具常模）');
+      html += '<div class="ds-normcard"><div class="g">' + WAIS[c].name + '</div><div class="m">' + (v == null ? '—' : v.toFixed(1)) + '</div><div class="cmp">' + txt + '</div></div>';
     });
     const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h1;
   }
@@ -556,22 +558,22 @@ function dsMeanCompleted(spans){
       ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
       ctx.fillText(gv.toFixed(0), padL - 6, gy);
     }
-    var labels = ['正背', '倒背', '排序', 'WAIS均'];
-    var vals = [spans.fwd || 0, spans.bwd || 0, spans.seq || 0, (WAIS.fwd.mean + WAIS.bwd.mean + WAIS.seq.mean) / 3];
+    var labels = ['正背', '倒背', '排序'];
+    var vals = [dsHas(spans,'fwd') ? spans.fwd : null, dsHas(spans,'bwd') ? spans.bwd : null, dsHas(spans,'seq') ? spans.seq : null];
     var slot = plotW / labels.length;
     for (var i = 0; i < labels.length; i++) {
       var cx = padL + slot * (i + 0.5);
       var h = plotH * (vals[i] / maxV);
       var bw = slot * 0.46;
-      ctx.fillStyle = (i === 3) ? barN : bar;
-      ctx.fillRect(cx - bw / 2, padT + plotH - h, bw, h);
+      if (vals[i] == null) { ctx.fillStyle = muted; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '11px sans-serif'; ctx.fillText('未测', cx, padT + plotH - 10); }
+      else { ctx.fillStyle = bar; ctx.fillRect(cx - bw / 2, padT + plotH - h, bw, h); }
       ctx.fillStyle = '#1F2937'; ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      if (vals[i] > 0) { ctx.fillText(vals[i].toFixed(1), cx, padT + plotH - h - 2); }
+      if (vals[i] != null) { ctx.fillStyle = '#1F2937'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(vals[i].toFixed(1), cx, padT + plotH - h - 2); }
       ctx.fillStyle = muted; ctx.textBaseline = 'top';
       ctx.fillText(labels[i], cx, H - padB + 6);
     }
-    $('dsChartCap').textContent = '左三柱为本次各条件广度（未完成条件显示 0），灰色柱为 WAIS 成人三项均值（≈5.67），仅供粗略对照。';
+    $('dsChartCap').textContent = '左三柱为本次各条件广度；未完成条件标“未测”，不画 0 柱、不计入总广度。本页不提供常模对照。';
     drawHistory();
   }
 
@@ -750,7 +752,9 @@ function __dsEmr(rec){
   var tot=Number(rec.total);
   if(!isFinite(tot)){ tot=Math.round((f+b+q)/comp*10)/10; }
   var trials=Number(rec.trials)||0;
-  var mm=Math.round((mf+mb+mq)/3*10)/10;
+  var ms=[], mf2=isFinite(Number(N.fwd))?Number(N.fwd):6.5, mb2=isFinite(Number(N.bwd))?Number(N.bwd):5.5, mq2=isFinite(Number(N.seq))?Number(N.seq):5.0;
+  if(f!=null)ms.push(mf2); if(b!=null)ms.push(mb2); if(q!=null)ms.push(mq2);
+  var mm=ms.length?Math.round((ms.reduce(function(s,v){return s+v;},0)/ms.length)*10)/10:0;
   var diff=Math.round((tot-mm)*10)/10;
   function sg(v){ return (v>=0?'+':'')+v.toFixed(1); }
   var jZh = diff>=0.5 ? '高于参考均值' : (diff<=-0.5 ? '低于参考均值' : '接近参考均值');
@@ -769,16 +773,16 @@ function __dsEmr(rec){
     boxId:'dsResultBox',
     name:'数字广度（WAIS 数字广度范式在线改编）',
     nameEn:'Digit Span (online WAIS paradigm adaptation)',
-    result:'总广度 '+tot.toFixed(1)+'（已完成 '+comp+' 项均值）· 参考均值 '+mm.toFixed(1)+' → '+jZh+' '+Math.abs(diff).toFixed(1)+' · 共 '+trials+' 个试次',
-    resultEn:'Total span '+tot.toFixed(1)+' (mean of '+comp+' completed condition'+(comp===1?'':'s')+') · reference mean '+mm.toFixed(1)+' · '+Math.abs(diff).toFixed(1)+' '+jEn+' · '+trials+' trials',
+    result:'总广度 '+tot.toFixed(1)+'（已完成 '+comp+' 项均值）· 同已完成条件参考均值 '+mm.toFixed(1)+'（非本工具常模） → '+jZh+' '+Math.abs(diff).toFixed(1)+' · 共 '+trials+' 个试次',
+    resultEn:'Total span '+tot.toFixed(1)+' (mean of '+comp+' completed condition'+(comp===1?'':'s')+') · reference mean for the same completed conditions '+mm.toFixed(1)+' (not this tool\'s norm) · '+Math.abs(diff).toFixed(1)+' '+jEn+' · '+trials+' trials',
     noPos:true,
     extra:cz.length?('分条件广度：'+cz.join(' · ')):'分条件广度：未完成',
     extraEn:ce.length?('By condition: '+ce.join('; ')):'By condition: none completed',
-    hintZh:'数字广度反映听觉注意与短时记忆容量，倒背与排序额外涉及工作记忆刷新；单项低于参考均值 1.0 以上建议复测，并先排除疲劳、焦虑、听力下降与语言背景影响。',
-    hintEn:'Digit span indexes auditory attention and short-term capacity; backward and sequencing add working-memory updating. Retest if a condition falls more than 1.0 below its reference mean, and first rule out fatigue, anxiety, hearing loss and language background.'
+    hintZh:'数字广度反映听觉注意与短时记忆容量，倒背与排序额外涉及工作记忆刷新；与公开成人参考相差 1.0 以上可复测，并先排除疲劳、焦虑、听力下降与语言背景影响。参考值不是本工具常模，不作个体诊断。',
+    hintEn:'Digit span indexes auditory attention and short-term capacity; backward and sequencing add working-memory updating. Retest if a condition differs from the public adult reference by more than 1.0, and first rule out fatigue, anxiety, hearing loss and language background. The reference is not a norm for this tool and does not support an individual diagnosis.'
   });
 }
-function __dsExport(){if(typeof TBKit==='undefined')return;var en=TBKit.util.isEn();var tbody=document.querySelector('#dsHidden tbody');if(!tbody)return;tbody.innerHTML='';var res=window.__dsResult,trials=window.__dsTrials;if(!res||!trials||!trials.length){if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(en?'Please finish the test first':'请先完成至少一次测试再导出','warn');return;}for(var i=0;i<trials.length;i++){var t=trials[i];var tr=document.createElement('tr');tr.innerHTML='<td>'+(i+1)+'</td><td>'+t.cond+'</td><td>'+t.length+'</td><td>'+t.seq.join('-')+'</td><td>'+t.resp.join('-')+'</td><td>'+(t.correct?(en?'Yes':'是'):(en?'No':'否'))+'</td>';tbody.appendChild(tr);}var condEN={'fwd':'Forward','bwd':'Backward','seq':'Sequencing'};var condCN={'fwd':'正背','bwd':'倒背','seq':'排序'};var sum=[['fwd',res.fwd],['bwd',res.bwd],['seq',res.seq]];for(var j=0;j<sum.length;j++){var tr=document.createElement('tr');var lbl=en?(condEN[sum[j][0]]+' Span'):(condCN[sum[j][0]]+'广度');tr.innerHTML='<td colspan="3"><b>'+lbl+'</b></td><td colspan="3"><b>'+Number(sum[j][1]).toFixed(1)+'</b></td>';tbody.appendChild(tr);}var tr=document.createElement('tr');tr.innerHTML='<td colspan="3"><b>'+(en?'Total Span':'总广度')+'</b></td><td colspan="3"><b>'+Number(res.total).toFixed(1)+'</b></td>';tbody.appendChild(tr);var tr=document.createElement('tr');tr.innerHTML='<td colspan="3"><b>'+(en?'Total Trials':'总试次')+'</b></td><td colspan="3"><b>'+res.trials+'</b></td>';tbody.appendChild(tr);TBKit.util.exportTable('#dsHidden',en?'digit-span-result.csv':'数字广度结果.csv');}
+function __dsExport(){if(typeof TBKit==='undefined')return;var en=TBKit.util.isEn();var tbody=document.querySelector('#dsHidden tbody');if(!tbody)return;tbody.innerHTML='';var res=window.__dsResult,trials=window.__dsTrials;if(!res||!trials||!trials.length){if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(en?'Please finish the test first':'请先完成至少一次测试再导出','warn');return;}for(var i=0;i<trials.length;i++){var t=trials[i];var tr=document.createElement('tr');tr.innerHTML='<td>'+(i+1)+'</td><td>'+t.cond+'</td><td>'+t.length+'</td><td>'+t.seq.join('-')+'</td><td>'+t.resp.join('-')+'</td><td>'+(t.correct?(en?'Yes':'是'):(en?'No':'否'))+'</td>';tbody.appendChild(tr);}var condEN={'fwd':'Forward','bwd':'Backward','seq':'Sequencing'};var condCN={'fwd':'正背','bwd':'倒背','seq':'排序'};var sum=[['fwd',res.fwd],['bwd',res.bwd],['seq',res.seq]];for(var j=0;j<sum.length;j++){var tr=document.createElement('tr');var lbl=en?(condEN[sum[j][0]]+' Span'):(condCN[sum[j][0]]+'广度');tr.innerHTML='<td colspan="3"><b>'+lbl+'</b></td><td colspan="3"><b>'+(sum[j][1]==null?(en?'Not tested (excluded)':'未测（不计入总广度）'):Number(sum[j][1]).toFixed(1))+'</b></td>';tbody.appendChild(tr);}var tr=document.createElement('tr');tr.innerHTML='<td colspan="3"><b>'+(en?'Total span (completed only)':'总广度（仅已完成项）')+'</b></td><td colspan="3"><b>'+(res.done?Number(res.total).toFixed(1):(en?'Not tested':'未测'))+'</b></td>';tbody.appendChild(tr);var tr=document.createElement('tr');tr.innerHTML='<td colspan="3"><b>'+(en?'Total Trials':'总试次')+'</b></td><td colspan="3"><b>'+res.trials+'</b></td>';tbody.appendChild(tr);TBKit.util.exportTable('#dsHidden',en?'digit-span-result.csv':'数字广度结果.csv');}
 </script>
 <!-- TOOLBOX-DEEP-DIVE -->
 <style>

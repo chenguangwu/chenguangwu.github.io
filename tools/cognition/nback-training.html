@@ -402,7 +402,7 @@
     isPosMatch = (i >= S.N) && (pos === prev[i - S.N].pos);
     isAudMatch = (i >= S.N) && (S.channel === 'dual') && (materialLabel(S.material, val) === materialLabel(S.material, prev[i - S.N].val));
     return { pos: pos, val: val, isPosMatch: isPosMatch, isAudMatch: isAudMatch,
-      posResp: null, audResp: null, rt: 0, tShown: 0 };
+      posResp: null, audResp: null, rt: 0, tShown: 0, n: S.N, scored: i >= S.N };
   }
   function ensureTrials(upto) {
     while (S.trials.length <= upto) {
@@ -486,7 +486,6 @@
     S.streakOk = 0; S.streakBad = 0; S.dir = 0;
     S.total = 20 + S.startN;
     S.running = true;
-    ensureTrials(S.total - 1);
     $('nbSetup').style.display = 'none';
     $('nbResult').style.display = 'none';
     $('nbPlay').style.display = 'block';
@@ -510,8 +509,8 @@
   }
 
   function nextTrial() {
-    if (S.idx >= S.total) { finishSession(); return; }
-    if (S.idx >= S.trials.length) { ensureTrials(S.idx); }
+    if (S.idx >= S.total) { finishSession(false); return; }
+    if (S.idx >= S.trials.length) { S.trials.push(genTrial(S.idx)); }
     var t = S.trials[S.idx];
     t.posResp = null; t.audResp = null; t.rt = 0; t.tShown = performance.now();
     lightCell(t.pos);
@@ -527,7 +526,7 @@
   function endTrial() {
     var t = S.trials[S.idx];
     // 评分（仅 i>=N 的试次计分）
-    var scored = S.idx >= S.N;
+    var scored = (typeof t.scored === 'boolean') ? t.scored : (S.idx >= S.N);
     // 位置通道
     if (scored) {
       S.posSig += t.isPosMatch ? 1 : 0;
@@ -564,10 +563,10 @@
       else { S.dir = 0; }
     }
     S.log.push({ i: S.idx, pos: t.pos, isPosMatch: t.isPosMatch, posResp: t.posResp,
-      isAudMatch: t.isAudMatch, audResp: t.audResp, rt: t.rt, n: S.N, ok: ok, scored: scored });
+      isAudMatch: t.isAudMatch, audResp: t.audResp, rt: t.rt, n: (t.n || S.N), ok: ok, scored: scored });
     updateHud();
     S.idx++;
-    if (S.idx >= S.total) { finishSession(); }
+    if (S.idx >= S.total) { finishSession(false); }
     else { nextTrial(); }
   }
 
@@ -619,24 +618,29 @@
   }
   function saveHistory(arr) { try { localStorage.setItem(historyKey(), JSON.stringify(arr)); } catch (e) {} }
 
-  function finishSession() {
+  function finishSession(aborted) {
+    var wasAborted = !!aborted;
     S.running = false;
     if (S.timer) { clearTimeout(S.timer); S.timer = null; }
     var ps = sdt(S.posHit, S.posSig, S.posFa, S.posNoise);
     var as = S.channel === 'dual' ? sdt(S.audHit, S.audSig, S.audFa, S.audNoise) : null;
-    var acc = S.scored ? Math.round(S.correct / S.scored * 100) : 0;
-
+    var hasScore = S.scored > 0;
+    var acc = hasScore ? Math.round(S.correct / S.scored * 100) : null;
     var rec = {
       date: todayKey(), ts: Date.now(), channel: S.channel, material: S.material,
-      mode: S.mode, startN: S.startN, maxN: S.maxN, trials: S.total,
-      acc: acc, posD: isNaN(ps.d) ? null : +ps.d.toFixed(2),
-      audD: as && !isNaN(as.d) ? +as.d.toFixed(2) : null,
-      posHR: isNaN(ps.hr) ? null : +ps.hr.toFixed(3), audHR: as && !isNaN(as.hr) ? +as.hr.toFixed(3) : null
+      mode: S.mode, startN: S.startN, maxN: S.maxN, trials: S.idx, scored: S.scored, aborted: wasAborted,
+      acc: acc, posD: hasScore && !isNaN(ps.d) ? +ps.d.toFixed(2) : null,
+      audD: hasScore && as && !isNaN(as.d) ? +as.d.toFixed(2) : null,
+      posHR: hasScore && !isNaN(ps.hr) ? +ps.hr.toFixed(3) : null, audHR: hasScore && as && !isNaN(as.hr) ? +as.hr.toFixed(3) : null
     };
     var hist = loadHistory();
-    hist.push(rec);
-    if (hist.length > 200) { hist = hist.slice(-200); }
-    saveHistory(hist);
+    if (hasScore) {
+      hist.push(rec);
+      if (hist.length > 200) { hist = hist.slice(-200); }
+      saveHistory(hist);
+    } else {
+      rec.noHistory = true;
+    }
 
     renderResult(rec, ps, as, acc, hist);
     $('nbPlay').style.display = 'none';
@@ -645,9 +649,9 @@
 
   function renderResult(rec, ps, as, acc, hist) {
     var stats = [
-      ['总试次', rec.trials],
-      ['计分试次', S.scored],
-      ['整体正确率', acc + '%'],
+      ['实际完成试次', rec.trials],
+      ['计分试次', rec.scored],
+      ['整体正确率', acc == null ? '—' : acc + '%'],
       ['最高 N', rec.maxN],
       ['位置命中率', isNaN(ps.hr) ? '—' : Math.round(ps.hr * 100) + '%'],
       ['位置 d′', isNaN(ps.d) ? '—' : ps.d.toFixed(2)]
@@ -668,8 +672,12 @@
     if (S.channel === 'dual') { rows += sdtRow('字母通道', S.audHit, S.audSig, S.audFa, S.audNoise, as); }
     const __h2='<thead><tr><th>通道</th><th>命中</th><th>信号试次</th><th>虚报</th><th>噪声试次</th><th>HR′</th><th>FA′</th><th>d′</th></tr></thead><tbody>' + rows + '</tbody>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){$('nbSdt').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('nbSdt').innerHTML=__h2;
 
-    // 自适应建议
+    // 自适应建议：无有效计分试次时不给准确率或训练建议
+    if (rec.scored > 0) {
     const __h3=buildSuggestion(rec, ps, as, acc);if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){$('nbSuggest').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('nbSuggest').innerHTML=__h3;
+    } else {
+      $('nbSuggest').innerHTML = '<p>本次在计分开始前结束，未产生有效试次；不生成准确率、d′或训练建议，也不写入历史趋势。</p>';
+    }
 
     // 训练曲线
     drawCurve(hist);
@@ -684,7 +692,7 @@
 
   function buildSuggestion(rec, ps, as, acc) {
     var tips = [];
-    tips.push('本轮在 <b>' + (rec.channel === 'dual' ? '双通道' : '单通道') + '</b> 下完成 ' + rec.trials + ' 试次，整体正确率 <b>' + acc + '%</b>，达到的最高 N = <b>' + rec.maxN + '</b>。');
+    tips.push('本轮在 <b>' + (rec.channel === 'dual' ? '双通道' : '单通道') + '</b> 下完成 ' + rec.trials + ' 个试次（其中 ' + rec.scored + ' 个计分），' + (rec.aborted ? '<b>提前结束</b>，' : '') + '整体正确率 <b>' + acc + '%</b>，达到的最高 N = <b>' + rec.maxN + '</b>。');
     var pd = isNaN(ps.d) ? null : ps.d;
     if (pd !== null) {
       if (pd >= 2.0) { tips.push('位置通道 d′ = ' + pd.toFixed(2) + '，处于优秀辨别力区间（≥2.0），说明你对位置序列的记忆非常稳定。'); }
@@ -717,7 +725,7 @@
     ctx.clearRect(0, 0, W, H);
     // 按天聚合：每天取平均正确率与最大 N
     var byDay = {};
-    hist.forEach(function (r) {
+    hist.filter(function (r) { return !r.aborted && r.acc != null; }).forEach(function (r) {
       if (!byDay[r.date]) { byDay[r.date] = { acc: [], maxN: r.maxN, n: 0 }; }
       byDay[r.date].acc.push(r.acc); byDay[r.date].n++;
       byDay[r.date].maxN = Math.max(byDay[r.date].maxN, r.maxN);
@@ -782,12 +790,12 @@
   function renderHistory(hist) {
     if (!hist.length) { const __h4='<div class="empty-state">暂无历史记录</div>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){$('nbHistory').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('nbHistory').innerHTML=__h4; return; }
     var recent = hist.slice(-12).reverse();
-    var h = '<div style="overflow-x:auto"><table class="nb-table"><thead><tr><th>日期</th><th>通道</th><th>材质</th><th>模式</th><th>起始N</th><th>最高N</th><th>正确率</th><th>位置d′</th><th>字母d′</th></tr></thead><tbody>';
+    var h = '<div style="overflow-x:auto"><table class="nb-table"><thead><tr><th>日期</th><th>状态</th><th>通道</th><th>材质</th><th>模式</th><th>起始N</th><th>最高N</th><th>计分/完成</th><th>正确率</th><th>位置d′</th><th>字母d′</th></tr></thead><tbody>';
     recent.forEach(function (r) {
-      h += '<tr><td class="k">' + r.date + '</td><td>' + (r.channel === 'dual' ? '双' : '单') + '</td><td>' +
+      h += '<tr><td class="k">' + r.date + '</td><td>' + (r.aborted ? '中止' : '完成') + '</td><td>' + (r.channel === 'dual' ? '双' : '单') + '</td><td>' +
         ({ digits: '数字', letters: '字母', colors: '颜色' }[r.material]) + '</td><td>' +
-        (r.mode === 'adaptive' ? '自适应' : '固定') + '</td><td>' + r.startN + '</td><td><b>' + r.maxN + '</b></td><td>' +
-        r.acc + '%</td><td>' + (r.posD === null ? '—' : r.posD) + '</td><td>' + (r.audD === null ? '—' : r.audD) + '</td></tr>';
+        (r.mode === 'adaptive' ? '自适应' : '固定') + '</td><td>' + r.startN + '</td><td><b>' + r.maxN + '</b></td><td>' + (r.scored == null ? '?' : r.scored) + '/' + (r.trials == null ? '?' : r.trials) + '</td><td>' +
+        (r.acc == null ? '—' : r.acc + '%') + '</td><td>' + (r.posD === null ? '—' : r.posD) + '</td><td>' + (r.audD === null ? '—' : r.audD) + '</td></tr>';
     });
     h += '</tbody></table></div>';
     const __h5=h;if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){$('nbHistory').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('nbHistory').innerHTML=__h5;
@@ -835,7 +843,7 @@
     S.voiceOn = !S.voiceOn;
     this.textContent = S.voiceOn ? '🔊 语音：开' : '🔇 语音：关';
   });
-  $('nbQuit').addEventListener('click', function () { finishSession(); });
+  $('nbQuit').addEventListener('click', function () { finishSession(true); });
   $('nbAgain').addEventListener('click', function () {
     $('nbResult').style.display = 'none'; $('nbSetup').style.display = 'block';
   });

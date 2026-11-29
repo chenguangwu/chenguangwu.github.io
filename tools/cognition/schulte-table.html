@@ -34,7 +34,9 @@
 .sc-stat .l{font-size:12px;color:var(--text-muted);margin-top:2px}
 .sc-grid{display:grid;gap:8px;margin:0 auto;max-width:560px;touch-action:manipulation}
 .sc-cell{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);font-size:clamp(18px,4.4vw,30px);font-weight:700;cursor:pointer;user-select:none;transition:background .12s,transform .12s,box-shadow .12s;color:var(--text-primary)}
-.sc-cell:hover{box-shadow:0 0 0 3px rgba(255,107,53,.14)}
+.sc-cell{padding:0;font-family:inherit}.sc-cell:hover{box-shadow:0 0 0 3px rgba(255,107,53,.14)}
+.sc-cell:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.sc-seq-ref{font-size:12.5px;color:var(--text-muted);line-height:1.7;margin:10px auto 0;max-width:560px;background:var(--bg-hover);border-radius:8px;padding:8px 12px}
 .sc-cell.done{background:var(--bg-active);color:var(--primary-dark);border-color:var(--primary);cursor:default}
 .sc-cell.err{background:rgba(239,68,68,.16);border-color:var(--danger);color:var(--danger)}
 .sc-cell.next{box-shadow:0 0 0 3px rgba(16,185,129,.30)}
@@ -216,6 +218,7 @@
       <div class="sc-field">
         <label>练习提示</label>
         <label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="scHint"> 高亮下一个正确格（默认关闭）</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="scSeqRef" checked> 显示顺序参照（汉字/颜色模式）</label>
       </div>
       <div class="sc-field">
         <label>操作</label>
@@ -230,7 +233,8 @@
       <div class="sc-stat"><div class="v" id="scErr">0</div><div class="l">错误点击</div></div>
     </div>
 
-    <div class="sc-grid" id="scGrid"></div>
+    <div class="sc-grid" id="scGrid" aria-label="舒尔特方格训练区"></div>
+    <div class="sc-seq-ref" id="scSeqPanel" role="status" aria-live="polite"></div>
 
     <div class="sc-result" id="scResult">
       <div class="result-box" id="scResultBox"></div>
@@ -317,7 +321,21 @@
   function loadHistory() {
     try {
       var raw = localStorage.getItem(STORE_KEY);
-      return raw ? JSON.parse(raw) : {};
+      raw = raw ? JSON.parse(raw) : {};
+      if (!raw || typeof raw !== 'object') { return {}; }
+      var changed = false;
+      Object.keys(raw).forEach(function (k) {
+        if (/·\s*提示[开关]$/.test(k) || !Array.isArray(raw[k])) { return; }
+        raw[k].forEach(function (rec) {
+          var nk = k + ' · 提示' + (rec && rec.hint ? '开' : '关');
+          if (!raw[nk]) { raw[nk] = []; }
+          raw[nk].push(rec);
+        });
+        delete raw[k];
+        changed = true;
+      });
+      if (changed) { try { localStorage.setItem(STORE_KEY, JSON.stringify(raw)); } catch (e) {} }
+      return raw;
     } catch (e) { return {}; }
   }
   function saveHistory(obj) {
@@ -335,7 +353,7 @@
    * 3. 游戏状态
    * ========================================================== */
   var G = {
-    order: 5, mode: 'num', dir: 'asc', n: 25,
+    order: 5, mode: 'num', dir: 'asc', n: 25, hint: false,
     seq: [], // 每个格子的隐藏序号 1..N
     label: [], // 每个格子显示的文字
     color: [], // 颜色模式下的文字墨水色（与字义色错开，制造 Stroop 冲突）
@@ -373,12 +391,48 @@
     grid.style.gridTemplateColumns = 'repeat(' + G.order + ',1fr)';
     var html = '';
     for (var i = 0; i < G.n; i++) {
-      var isNext = $('scHint').checked && (G.seq[i] === G.expected) && !G.finished;
+      var isNext = G.hint && (G.seq[i] === G.expected) && !G.finished;
       var cls = 'sc-cell' + (G.color[i] ? ' sc-cell nocolor' : '') + (isNext ? ' next' : '');
       var style = G.color[i] ? (' style="color:' + G.color[i] + ';background:' + G.bg[i] + '"') : '';
-      html += '<div class="' + cls + '" data-i="' + i + '"' + style + '>' + G.label[i] + '</div>';
+      var row = Math.floor(i / G.order) + 1, col = i % G.order + 1;
+      var lab = '第' + row + '行第' + col + '列，' + G.label[i];
+      html += '<button type="button" class="' + cls + '" data-i="' + i + '" aria-label="' + lab + '"' + style + '>' + G.label[i] + '</button>';
     }
     const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h0;
+  }
+
+  function updateSeqRef() {
+    var panel = $('scSeqPanel');
+    if (!panel) { return; }
+    var refOn = $('scSeqRef') && $('scSeqRef').checked;
+    if (!refOn || (G.mode !== 'hanzi' && G.mode !== 'color')) { panel.style.display = 'none'; return; }
+    panel.style.display = 'block';
+    if (!G.seq.length) { panel.textContent = '开始训练后显示本次顺序参照。'; return; }
+    var curIdx = G.seq.indexOf(G.expected);
+    var cur = curIdx >= 0 ? G.label[curIdx] : '—';
+    var nxt = [];
+    var step = G.dir === 'asc' ? 1 : -1;
+    for (var k = 1; k <= 5; k++) {
+      var v = G.expected + step * k;
+      if (v < 1 || v > G.n) { break; }
+      var idx = G.seq.indexOf(v);
+      if (idx >= 0) { nxt.push(v + '. ' + G.label[idx]); }
+    }
+    panel.innerHTML = '顺序参照：当前目标 <strong>' + G.expected + '. ' + cur + '</strong>' +
+      (nxt.length ? '；接下来 ' + nxt.join(' → ') : '；已是最后一个目标。') +
+      '。参照只显示字词顺序，不标出方格位置；关闭“显示顺序参照”可做无参照挑战。';
+  }
+
+  function moveCellFocus(e) {
+    var cell = e.target.closest ? e.target.closest('.sc-cell') : null;
+    if (!cell) { return; }
+    var i = parseInt(cell.getAttribute('data-i'), 10);
+    var order = G.order, next = -1;
+    if (e.key === 'ArrowLeft' && i % order > 0) { next = i - 1; }
+    else if (e.key === 'ArrowRight' && i % order < order - 1) { next = i + 1; }
+    else if (e.key === 'ArrowUp' && i >= order) { next = i - order; }
+    else if (e.key === 'ArrowDown' && i + order < G.n) { next = i + order; }
+    if (next >= 0) { e.preventDefault(); var c = $('scGrid').children[next]; if (c) { c.focus(); } }
   }
 
   function updateStats(timeSec) {
@@ -411,7 +465,7 @@
       G.clicked++;
       if (G.dir === 'asc') { G.expected++; } else { G.expected--; }
       // 仅开启练习提示时才标记新的 next
-      if ($('scHint').checked) {
+      if (G.hint) {
         var grid = $('scGrid');
         var cells = grid.children;
         for (var c = 0; c < cells.length; c++) {
@@ -437,15 +491,17 @@
     G.running = false; G.finished = true;
     cancelAnimationFrame(G.rafId);
     var rate = (timeSec > 0) ? (G.n / timeSec) : 0;
-    var spec = specKey(G.order, G.mode, G.dir);
+    var spec = specKey(G.order, G.mode, G.dir) + ' · 提示' + (G.hint ? '开' : '关');
     var rec = {
       t: Math.round(timeSec * 100) / 100,
       err: G.errors,
       rate: Math.round(rate * 100) / 100,
       order: G.order, mode: G.mode, dir: G.dir,
-      at: new Date().toISOString(), hint: $('scHint').checked
+      at: new Date().toISOString(), hint: G.hint
     };
     pushRecord(spec, rec);
+    if ($('scHint')) { $('scHint').disabled = false; }
+    updateSeqRef();
 
     var all = loadHistory();
     var list = all[spec] || [];
@@ -455,7 +511,7 @@
     $('scResult').classList.add('on');
     const __h1='<p>本组完成：<strong>' + G.n + ' 格</strong> · 用时 <strong>' + timeSec.toFixed(2) + ' 秒</strong> · 错误 <strong>' + G.errors + '</strong> 次</p>' +
       '<p>点击速率：<strong>' + rate.toFixed(2) + ' 个/秒</strong> · 平均每格 <strong>' + (timeSec / G.n).toFixed(2) + ' 秒</strong></p>' +
-      '<p>本组模式：<strong>'+($('scHint').checked?'练习提示：开':'练习提示：关')+'</strong> · 该规格最佳：<span class="sc-best">' + (isFinite(best) ? best.toFixed(2) + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" s":" 秒") : '—') + '</span> · 平均 ' + avg.toFixed(2) + ' 秒 · 共 ' + list.length + ' 组</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){$('scResultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('scResultBox').innerHTML=__h1;
+      '<p>本组模式：<strong>'+(G.hint?'练习提示：开':'练习提示：关')+'</strong> · 该规格最佳：<span class="sc-best">' + (isFinite(best) ? best.toFixed(2) + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" s":" 秒") : '—') + '</span> · 平均 ' + avg.toFixed(2) + ' 秒 · 共 ' + list.length + ' 组</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){$('scResultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('scResultBox').innerHTML=__h1;
 
     const __h2=buildSuggestion(G.order, G.mode, G.dir, rate, G.errors);if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){$('scSuggest').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('scSuggest').innerHTML=__h2;
     refreshSpecOptions(spec);
@@ -574,7 +630,7 @@
     list.forEach(function (r, i) {
       var d = new Date(r.at);
       var ds = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-      h += '<tr><td>' + (all[spec].length - i) + '</td><td>' + r.t.toFixed(2) + '″</td><td>' + (r.err || 0) + '</td><td>' + r.rate.toFixed(2) + '</td><td>' + (r.hint ? '开' : '关') + '</td><td>' + ds + '</td></tr>';
+      h += '<tr><td>' + (all[spec].length - i) + '</td><td>' + (isFinite(r.t) ? r.t.toFixed(2) : '—') + '″</td><td>' + (r.err || 0) + '</td><td>' + (isFinite(r.rate) ? r.rate.toFixed(2) : '—') + '</td><td>' + (r.hint ? '开' : '关') + '</td><td>' + ds + '</td></tr>';
     });
     h += '</tbody></table>';
     const __h6=h;if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){$('scHistTable').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('scHistTable').innerHTML=__h6;
@@ -588,8 +644,11 @@
     G.mode = $('scMode').value;
     G.dir = $('scDir').value;
     G.n = G.order * G.order;
+    G.hint = $('scHint').checked;
+    if ($('scHint')) { $('scHint').disabled = true; }
     buildSequence();
     renderGrid();
+    updateSeqRef();
     G.running = true;
     G.startTime = performance.now();
     G.rafId = requestAnimationFrame(tick);
@@ -600,6 +659,8 @@
 
   $('scStart').addEventListener('click', startGame);
   $('scGrid').addEventListener('click', onCellClick);
+  $('scGrid').addEventListener('keydown', moveCellFocus);
+  if ($('scSeqRef')) { $('scSeqRef').addEventListener('change', updateSeqRef); }
   $('scSpec').addEventListener('change', function () {
     drawChart(this.value); renderTable(this.value);
   });
@@ -634,6 +695,7 @@
   // 颜色名模式探针：字义、墨水色、中性底三者必须彼此区分且可读
   window.__scHintProbe = function (on) {
     document.getElementById('scHint').checked = !!on;
+    G.hint = !!on;
     buildSequence(); renderGrid();
     return document.querySelectorAll('.sc-cell.next').length;
   };
