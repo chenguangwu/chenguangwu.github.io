@@ -338,20 +338,21 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function calc(){
-    var __ig=__tbInputGuard(['avgLen', 'entropy', 'symbols'],["平均码长", "信息熵", "符号数"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const avgLen = +document.getElementById('avgLen').value || 0;
-  const entropy = +document.getElementById('entropy').value || 0;
-  const symbols = +document.getElementById('symbols').value || 0;
-  let html = '';
-  const __v0 = ((avgLen-entropy)/avgLen*100);
-  html += `<p>冗余度：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(2)}</strong> %</p>`;
-  const __v1 = ((entropy/avgLen)*100);
-  html += `<p>编码效率：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(2)}</strong> %</p>`;
-  const __v2 = (symbols*(avgLen-entropy));
-  html += `<p>节省位数：<strong style="font-size:18px;color:var(--primary);">${__v2.toFixed(0)}</strong> 位</p>`;
-  const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-}
-function copyResult() {
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';}
+  var ra=raw('avgLen'),rh=raw('entropy'),rs=raw('symbols');
+  if([ra,rh,rs].some(function(x){return x===''||!isFinite(+x);})){bad('请填写平均码长、信息熵和符号数的有效数值');return;}
+  var L=+ra,H=+rh,n=+rs;
+  if(L<=0){bad('平均码长须大于 0');return;}
+  if(H<0){bad('信息熵不能为负');return;}
+  if(H>L){bad('信息熵不能超过平均码长；请检查输入口径（bit/符号）');return;}
+  if(!Number.isInteger(n)||n<=0){bad('符号数须为正整数');return;}
+  var red=(L-H)/L*100,eff=H/L*100,save=n*(L-H);
+  document.getElementById('result').innerHTML='<p>冗余度：<strong style="font-size:18px;color:var(--primary);">'+red.toFixed(2)+'</strong> %</p>'+
+   '<p>编码效率：<strong style="font-size:18px;color:var(--primary);">'+eff.toFixed(2)+'</strong> %</p>'+
+   '<p>相对熵下界可省：<strong style="font-size:18px;color:var(--primary);">'+save.toFixed(0)+'</strong> 位</p>'+
+   '<p style="font-size:12px;color:var(--text-muted)">节省位数是“实际平均码长−熵下界”的理论差距，仅供评估；若 H>L 说明输入口径不一致或无前缀码约束。</p>';
+}function copyResult() {
   const txt = document.getElementById('result').innerText;
   if (!txt) return;
   navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {

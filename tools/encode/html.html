@@ -142,6 +142,8 @@
 <div class="card">
     <h2 data-zh="📏 HTML 实体长度">📏 HTML Entity Length</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="估算文本中特殊字符转 HTML 实体后的长度变化。">Estimate the escaped length when special characters (&amp;, &lt;, &gt;, quotes, etc.) are converted to HTML entities.</p>
+    <div class="input-row"><label for="text">输入实际文本（可选，填写后按真实字符计算）</label><textarea id="text" rows="2" oninput="calc()" placeholder="如 <a>&text"></textarea></div>
+    <div class="input-row"><label for="strategy">实体策略</label><select id="strategy" onchange="calc()"><option value="named">命名实体优先 &lt;</option><option value="dec">十进制实体 &#NN;</option><option value="hex">十六进制实体 &#xHH;</option></select></div>
     <div class="input-row"><label for="chars">普通字符数</label><input type="number" id="chars" value="100" step="1" oninput="calc()" placeholder="如 100"></div>
     <div class="input-row"><label for="special">需转义字符数</label><input type="number" id="special" value="10" step="1" oninput="calc()" placeholder="如 10"></div>
     <div class="input-row"><label for="unicode">Unicode 实体数</label><input type="number" id="unicode" value="2" step="1" oninput="calc()" placeholder="如 2"></div>
@@ -338,18 +340,36 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function calc(){
-    var __ig=__tbInputGuard(['chars', 'special', 'unicode'],["普通字符数", "需转义字符数", "Unicode 实体数"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const chars = +document.getElementById('chars').value || 0;
-  const special = +document.getElementById('special').value || 0;
-  const unicode = +document.getElementById('unicode').value || 0;
-  let html = '';
-  const __v0 = (chars+special*5+unicode*7);
-  html += `<p>转义后长度：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(0)}</strong> 字符</p>`;
-  const __v1 = ((special*5+unicode*7-special-unicode)/(chars+special+unicode)*100);
-  html += `<p>增长：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(2)}</strong> %</p>`;
-  const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-}
-function copyResult() {
+  var strategy=document.getElementById('strategy')?document.getElementById('strategy').value:'named';
+  var textEl=document.getElementById('text');
+  var text=textEl?textEl.value:'';
+  function bad(msg){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';}
+  function ent(ch){var cp=ch.codePointAt(0),map={'&':'amp','<':'lt','>':'gt;','"':'quot',"'":'#39'};
+    if(strategy==='named'&&map[ch])return '&'+map[ch]+';';
+    if(strategy==='hex')return '&#x'+cp.toString(16).toUpperCase()+';';
+    return '&#'+cp+';';
+  }
+  if(text!==''){
+    var out='',ents=0;
+    Array.from(text).forEach(function(ch){var cp=ch.codePointAt(0);if('&<>"\'`'.indexOf(ch)>=0||cp>127){out+=ent(ch);ents++;}else out+=ch;});
+    var rawLen=Array.from(text).length,escLen=Array.from(out).length;
+    document.getElementById('result').innerHTML='<p>原文长度：<strong>'+rawLen+'</strong> 字符（码点）</p>'+
+     '<p>转义后长度：<strong style="font-size:18px;color:var(--primary);">'+escLen+'</strong> 字符</p>'+
+     '<p>实体数量：<strong>'+ents+'</strong>，增长：<strong>'+((escLen-rawLen)/Math.max(rawLen,1)*100).toFixed(2)+'</strong> %</p>'+
+     '<p style="font-size:12px;color:var(--text-muted)">按实际原文与“'+strategy+'”实体策略逐字符计算；命名实体没有对应名称时回退十进制实体。</p>';
+    return;
+  }
+  var rc=document.getElementById('chars'),rs=document.getElementById('special'),ru=document.getElementById('unicode');
+  var vals=[rc,rs,ru].map(function(e){return e?String(e.value).trim():'';});
+  if(vals.some(function(x){return x===''||!isFinite(+x);})){bad('请输入实际文本，或填写普通/特殊/Unicode 字符数');return;}
+  var c=+vals[0],s=+vals[1],u=+vals[2];
+  if(!Number.isInteger(c)||c<0||!Number.isInteger(s)||s<0||!Number.isInteger(u)||u<0){bad('三类字符数须为非负整数');return;}
+  if(c+s+u<=0){bad('字符总数须大于 0');return;}
+  var esc=c+s*5+u*7,ratio=(esc-(c+s+u))/(c+s+u)*100;
+  document.getElementById('result').innerHTML='<p>估算转义后长度：<strong style="font-size:18px;color:var(--primary);">'+esc+'</strong> 字符（估算值）</p>'+
+   '<p>估算增长：<strong>'+ratio.toFixed(2)+'</strong> %</p>'+
+   '<p style="font-size:12px;color:var(--text-muted)">未输入原文时按“特殊字符每个 5 字符、Unicode 每个 7 字符”估算，仅用于容量预估；实际长度取决于字符与命名/十进制/十六进制写法，建议在上方输入原文实测。</p>';
+}function copyResult() {
   const txt = document.getElementById('result').innerText;
   if (!txt) return;
   navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {

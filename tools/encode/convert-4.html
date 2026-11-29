@@ -229,43 +229,35 @@
 </div>
 <script>
 function calc(){
-  const mode=+document.getElementById("mode").value;
-  const raw=document.getElementById("inp").value||"";
-  let out="";
+  var mode=+document.getElementById('mode').value,raw=document.getElementById('inp').value||'',out='';
   if(mode===1){
-    if(!raw){out="请输入字符";}
+    if(!raw){out='请输入字符';}
     else{
-      const ch=Array.from(raw)[0];
-      const cp=ch.codePointAt(0);
-      let bytes=[];
-      if(cp<0x80)bytes.push(cp);
-      else if(cp<0x800)bytes.push(0xC0|(cp>>6),0x80|(cp&0x3F));
-      else if(cp<0x10000)bytes.push(0xE0|(cp>>12),0x80|((cp>>6)&0x3F),0x80|(cp&0x3F));
-      else bytes.push(0xF0|(cp>>18),0x80|((cp>>12)&0x3F),0x80|((cp>>6)&0x3F),0x80|(cp&0x3F));
-      const hexFull=cp.toString(16).toUpperCase().padStart(cp>0xFFFF?6:4,"0");
-      out="字符: "+ch+"\n十进制: "+cp+"\n十六进制: U+"+hexFull+"\nUTF-8: "+bytes.map(b=>b.toString(16).toUpperCase().padStart(2,"0")).join(" ")
-         +"\nUTF-8 字节数: "+bytes.length+"\n说明: U+"+hexFull+" 是 Unicode 码点（字符编号，不是文件字节）；实际存储/传输按 UTF-8 的 "+bytes.length+" 字节计。";
+      var ch=Array.from(raw)[0],cp=ch.codePointAt(0),bytes=encodeUtf8(cp),hexFull=cp.toString(16).toUpperCase().padStart(cp>0xFFFF?6:4,'0');
+      out='字符: '+ch+'\n十进制: '+cp+'\n十六进制: U+'+hexFull+'\nUTF-8: '+bytes.map(function(b){return b.toString(16).toUpperCase().padStart(2,'0');}).join(' ')+'\nUTF-8 字节数: '+bytes.length+'\n说明: U+'+hexFull+' 是 Unicode 码点（字符编号，不是文件字节）；实际存储/传输按 UTF-8 的 '+bytes.length+' 字节计。'+(Array.from(raw).length>1?'\n提示: 仅解析首个字符，其余已忽略。':'');
     }
   }else{
-    let hex=raw.trim().replace(/^U\+/i,"").replace(/^0x/i,"");
-    const cp=parseInt(hex,16);
-    if(isNaN(cp))out="无效码点";
+    var t=raw.trim(),m=t.match(/^(?:U\+|0x)?([0-9A-Fa-f]{1,6})$/);
+    if(!m){out='无效码点：请输入 1–6 位十六进制数，可带 U+ 或 0x 前缀，不能含其他字符';}
     else{
-      const ch=String.fromCodePoint(cp);
-      let bytes=[];
-      if(cp<0x80)bytes.push(cp);
-      else if(cp<0x800)bytes.push(0xC0|(cp>>6),0x80|(cp&0x3F));
-      else if(cp<0x10000)bytes.push(0xE0|(cp>>12),0x80|((cp>>6)&0x3F),0x80|(cp&0x3F));
-      else bytes.push(0xF0|(cp>>18),0x80|((cp>>12)&0x3F),0x80|((cp>>6)&0x3F),0x80|(cp&0x3F));
-      out="字符: "+ch+"\n十进制: "+cp+"\nUTF-8: "+bytes.map(b=>b.toString(16).toUpperCase().padStart(2,"0")).join(" ")
-         +"\nUTF-8 字节数: "+bytes.length+"\n说明: 码点是字符编号，UTF-8 的 "+bytes.length+" 字节才是实际存储/传输开销。";
+      var cp=parseInt(m[1],16);
+      if(cp>0x10FFFF||(cp>=0xD800&&cp<=0xDFFF)){out='无效码点：必须在 Unicode 标量范围 0–10FFFF 内，且不能是代理区 U+D800–U+DFFF';}
+      else try{
+        var ch=String.fromCodePoint(cp),bytes=encodeUtf8(cp);
+        out='字符: '+ch+'\n十进制: '+cp+'\nUTF-8: '+bytes.map(function(b){return b.toString(16).toUpperCase().padStart(2,'0');}).join(' ')+'\nUTF-8 字节数: '+bytes.length+'\n说明: 码点是字符编号，UTF-8 的 '+bytes.length+' 字节才是实际存储/传输开销。';
+      }catch(e){out='无效码点：'+e.message;}
     }
   }
-  const el=document.getElementById("res");
-  el.innerHTML='<pre style="font-size:15px;color:var(--primary);white-space:pre-wrap;margin:0;">'+out.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</pre>";
+  document.getElementById('res').innerHTML='<pre style="font-size:15px;color:var(--primary);white-space:pre-wrap;margin:0;">'+out.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</pre>';
 }
-calc();
-function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
+function encodeUtf8(cp){
+  var bytes=[];
+  if(cp<0x80)bytes.push(cp);
+  else if(cp<0x800)bytes.push(0xC0|(cp>>6),0x80|(cp&0x3F));
+  else if(cp<0x10000)bytes.push(0xE0|(cp>>12),0x80|((cp>>6)&0x3F),0x80|(cp&0x3F));
+  else bytes.push(0xF0|(cp>>18),0x80|((cp>>12)&0x3F),0x80|((cp>>6)&0x3F),0x80|(cp&0x3F));
+  return bytes;
+}function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
 </script>
 
 <!-- SEO 介绍区块 -->

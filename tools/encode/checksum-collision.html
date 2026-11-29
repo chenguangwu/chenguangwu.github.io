@@ -338,20 +338,22 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function calc(){
-    var __ig=__tbInputGuard(['k', 'attempts', 'bits'],["校验位宽 bits", "尝试次数", "待校验数据 bits"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const k = +document.getElementById('k').value || 0;
-  const attempts = +document.getElementById('attempts').value || 0;
-  const bits = +document.getElementById('bits').value || 0;
-  let html = '';
-  const __v0 = (Math.pow(0.5,k)*100);
-  html += `<p>单次漏检率：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(6)}</strong> %</p>`;
-  const __v1 = ((1-Math.pow(1-Math.pow(0.5,k),attempts))*100);
-  html += `<p>N 次后累计：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(6)}</strong> %</p>`;
-  const __v2 = (k/bits*100);
-  html += `<p>校验开销：<strong style="font-size:18px;color:var(--primary);">${__v2.toFixed(2)}</strong> %</p>`;
-  const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-}
-function copyResult() {
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';}
+  var rk=raw('k'),rn=raw('attempts'),rb=raw('bits');
+  if([rk,rn,rb].some(function(x){return x===''||!isFinite(+x);})){bad('请填写校验位宽、尝试次数和待校验数据位数的有效数值');return;}
+  var k=+rk,N=+rn,bits=+rb;
+  if(!Number.isInteger(k)||k<1||k>128){bad('校验位宽 k 须为 1–128 的整数');return;}
+  if(!Number.isInteger(N)||N<0){bad('尝试次数须为非负整数');return;}
+  if(!Number.isInteger(bits)||bits<=0||k>bits){bad('待校验数据位数须为正整数，且不小于校验位宽');return;}
+  var p=Math.pow(2,-k),single=p*100,total=N===0?0:-Math.expm1(N*Math.log1p(-p));
+  function pct(x){if(x===0)return '0';if(x<1e-6)return x.toExponential(6);return x.toPrecision(10).replace(/0+$/,'').replace(/\.$/,'');}
+  var html='<p>单次漏检率：<strong style="font-size:18px;color:var(--primary);">'+pct(single)+'</strong> %</p>'+
+   '<p>'+N+' 次后累计漏检：<strong style="font-size:18px;color:var(--primary);">'+pct(total*100)+'</strong> %</p>'+
+   '<p>校验开销：<strong style="font-size:18px;color:var(--primary);">'+(k/bits*100).toFixed(2)+'</strong> %</p>'+
+   '<p style="font-size:12px;color:var(--text-muted)">累计概率按 1−(1−2⁻ᵏ)ᴺ 的对数稳定式计算；假设每次校验独立且错误均匀随机。N=0 时累计为 0。</p>';
+  document.getElementById('result').innerHTML=html;
+}function copyResult() {
   const txt = document.getElementById('result').innerText;
   if (!txt) return;
   navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {

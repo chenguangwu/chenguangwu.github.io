@@ -280,20 +280,20 @@
 </div>
 <script>
 function calc(){
-// NUMCLR：全部输入留空时不得输出 0/0.00 的假评估结果
-var __numReq=['payload','checksum','version'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
-  const payload = +document.getElementById('payload').value || 0;
-  const checksum = +document.getElementById('checksum').value || 0;
-  const version = +document.getElementById('version').value || 0;
-  let html = '';
-  const __v0 = (payload+checksum+version);
-  html += `<p>总字节数：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(0)}</strong> 字节</p>`;
-  const __v1 = (Math.ceil((payload+checksum+version)*8/5.86));
-  html += `<p>Base58 估算长度：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(0)}</strong> 字符</p>`;
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-}
-function copyResult() {
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';}
+  var rp=raw('payload'),rck=raw('checksum'),rv=raw('version');
+  if([rp,rck,rv].some(function(x){return x===''||!isFinite(+x);})){bad('请填写 payload 字节数、校验字节数和版本字节数');return;}
+  var p=+rp,c=+rck,v=+rv;
+  if(!Number.isInteger(p)||p<0||!Number.isInteger(c)||c<0||!Number.isInteger(v)||v<0){bad('三项均须为非负整数');return;}
+  var total=p+c+v;
+  if(total<=0){bad('总字节数须大于 0');return;}
+  var n=Math.ceil(total*8/Math.log2(58));
+  document.getElementById('result').innerHTML='<p>总字节数：<strong style="font-size:18px;color:var(--primary);">'+total+'</strong> 字节</p>'+
+   '<p>Base58 估算长度：<strong style="font-size:18px;color:var(--primary);">'+n+'</strong> 字符</p>'+
+   '<p>每字节约 <strong>1.366</strong> 个 Base58 字符（8/log₂58）</p>'+
+   '<p style="font-size:12px;color:var(--text-muted)">按总字节数×8/log₂58 向上取整估算；前导零字节会额外增加字符，实际长度还取决于具体编码实现。</p>';
+}function copyResult() {
   const txt = document.getElementById('result').innerText;
   if (!txt) return;
   navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {

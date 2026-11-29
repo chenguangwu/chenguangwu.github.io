@@ -142,6 +142,7 @@
 <div class="card">
     <h2 data-zh="🔤 URL 编码长度估算">🔤 URL Encoded Length Estimator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="估算含特殊字符的字符串经 URL 编码后的长度。">Estimate the RFC 3986 encoded length of a URL containing CJK, spaces or symbols (only alphanumerics and -_.~ are safe).</p>
+    <div class="input-row"><label for="text">输入原文（可选，按 UTF-8 实算）</label><textarea id="text" rows="2" oninput="calc()" placeholder="如 text space?"></textarea></div>
     <div class="input-row"><label for="textLen">原始字符数</label><input type="number" id="textLen" value="20" step="any" oninput="calc()" placeholder="如 20"></div>
     <div class="input-row"><label for="special">特殊字符数</label><input type="number" id="special" value="5" step="any" oninput="calc()" placeholder="如 5"></div>
     <div class="input-row"><label for="alreadyEnc">已编码字符数</label><input type="number" id="alreadyEnc" value="0" step="any" oninput="calc()" placeholder="如 0"></div>
@@ -280,19 +281,28 @@
 </div>
 <script>
 function calc(){
-  const __blank = ['textLen','special','alreadyEnc'].every(function(id){var el=document.getElementById(id);return el && String(el.value).trim()==='';});
-  if (__blank) { document.getElementById('result').innerHTML = '<p>请输入原始字符数、特殊字符数与已编码字符数后再计算。</p>'; return; }
-  const textLen = +document.getElementById('textLen').value || 0;
-  const special = +document.getElementById('special').value || 0;
-  const alreadyEnc = +document.getElementById('alreadyEnc').value || 0;
-  let html = '';
-  const __v0 = ((textLen - special - alreadyEnc) + (special + alreadyEnc)*3);
-  html += `<p>编码后长度：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(0)}</strong> 字符</p>`;
-  const __v1 = (((textLen - special - alreadyEnc) + (special + alreadyEnc)*3)/Math.max(textLen,1)*100);
-  html += `<p>膨胀率：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(1)}</strong> %</p>`;
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-}
-function copyResult() {
+  var textEl=document.getElementById('text'),text=textEl?textEl.value:'';
+  if(text!==''){
+    try{
+      var enc=encodeURIComponent(text),pct=(enc.match(/%/g)||[]).length;
+      document.getElementById('result').innerHTML='<p>原文码点数：<strong>'+Array.from(text).length+'</strong></p>'+
+       '<p>URL 编码后长度：<strong style="font-size:18px;color:var(--primary);">'+enc.length+'</strong> 字符</p>'+
+       '<p>百分号字节数：<strong>'+pct+'</strong>，膨胀率：<strong>'+(enc.length/Math.max(Array.from(text).length,1)*100).toFixed(1)+'</strong> %</p>'+
+       '<p style="font-size:12px;color:var(--text-muted)">按 UTF-8 实算 encodeURIComponent；中文通常 3 字节→9 个百分号字符，空格等保留字符的处理取决于具体编码方式。</p>';
+      return;
+    }catch(e){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 文本包含无法编码的字符（如孤立代理项）</p>';return;}
+  }
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  var rt=raw('textLen'),rs=raw('special'),ra=raw('alreadyEnc');
+  if([rt,rs,ra].some(function(x){return x===''||!isFinite(+x);})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写原始字符数、特殊字符数与已编码字符数，或输入原文实算</p>';return;}
+  var total=+rt,sp=+rs,encN=+ra;
+  if(!Number.isInteger(total)||total<0||!Number.isInteger(sp)||sp<0||!Number.isInteger(encN)||encN<0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 三项计数须为非负整数</p>';return;}
+  if(sp+encN>total){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 特殊字符数与已编码字符数之和不能超过原始字符数</p>';return;}
+  var plain=total-sp-encN,out=plain+(sp+encN)*3;
+  document.getElementById('result').innerHTML='<p>估算编码后长度：<strong style="font-size:18px;color:var(--primary);">'+out+'</strong> 字符</p>'+
+   '<p>膨胀率：<strong style="font-size:18px;color:var(--primary);">'+(out/Math.max(total,1)*100).toFixed(1)+'</strong> %</p>'+
+   '<p style="font-size:12px;color:var(--text-muted)">未输入原文时按“每个需编码字符固定 3 个百分号字符”的单字节假设估算；中文等多字节字符会更多，建议输入原文按 UTF-8 实算。</p>';
+}function copyResult() {
   const txt = document.getElementById('result').innerText;
   if (!txt) return;
   navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {

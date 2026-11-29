@@ -142,6 +142,7 @@
 <div class="card">
     <h2 data-zh="💾 UTF-8 字节数">💾 UTF-8 Byte Count</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据 ASCII 与多字节字符数量估算 UTF-8 编码字节数。">Estimate the UTF-8 byte size from counts of ASCII and multibyte characters (CJK, emoji) for storage estimation.</p>
+    <div class="input-row"><label for="text">输入原文（可选，用 TextEncoder 实测）</label><textarea id="text" rows="2" oninput="calc()" placeholder="如 text😀"></textarea></div>
     <div class="input-row"><label for="ascii">ASCII 字符数</label><input type="number" id="ascii" value="100" min="0" step="1" oninput="calc()" placeholder="如 100"></div>
     <div class="input-row"><label for="latin">拉丁/希腊等 2 字节字符数</label><input type="number" id="latin" value="0" min="0" step="1" oninput="calc()" placeholder="如 0"></div>
     <div class="input-row"><label for="cjk">CJK 等 3 字节字符数</label><input type="number" id="cjk" value="20" min="0" step="1" oninput="calc()" placeholder="如 20"></div>
@@ -339,27 +340,29 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function calc(){
-    var __ig=__tbInputGuard(['ascii', 'latin', 'cjk', 'emoji'],["ASCII 字符数", "拉丁/希腊等 2 字节字符数", "CJK 等 3 字节字符数", "Emoji 等 4 字节字符数"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const ascii = +document.getElementById('ascii').value || 0;
-  const latin = +document.getElementById('latin').value || 0;
-  const cjk = +document.getElementById('cjk').value || 0;
-  const emoji = +document.getElementById('emoji').value || 0;
-  var __u8en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
-  var __u8vals=[ascii,latin,cjk,emoji];
-  if(__u8vals.some(function(v,i){return !isFinite(v)||v<0||!Number.isInteger(v);})){
-    document.getElementById('result').innerHTML=__u8en?'<p style="color:var(--danger)">⚠ All four character counts must be non-negative integers.</p>':'<p style="color:var(--danger)">⚠ 三类字符数均须为非负整数。</p>';
+  var textEl=document.getElementById('text'),text=textEl?textEl.value:'';
+  var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
+  if(text!==''){
+    var bytes=new TextEncoder().encode(text).length,cps=Array.from(text).length;
+    document.getElementById('result').innerHTML='<p>文本码点数：<strong>'+cps+'</strong></p>'+
+     '<p>UTF-8 字节数：<strong style="font-size:18px;color:var(--primary);">'+bytes+'</strong> 字节</p>'+
+     '<p>平均字节/码点：<strong style="font-size:18px;color:var(--primary);">'+(bytes/Math.max(cps,1)).toFixed(2)+'</strong></p>'+
+     '<p style="font-size:12px;color:var(--text-muted)">按 TextEncoder 实测 UTF-8；组合表情/ZWJ 序列由多个码点组成，按码点计不是按肉眼字符计。</p>';
     return;
   }
-  let html = '';
-  const __v0 = (ascii+latin*2+cjk*3+emoji*4);
-  html += `<p>总字节数：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(0)}</strong> 字节</p>`;
-  const __v1 = ((ascii+latin*2+cjk*3+emoji*4)/(ascii+latin+cjk+emoji));
-  html += `<p>平均字节/字符：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(2)}</strong> </p>`;
-  const __v2 = (((ascii+latin*2+cjk*3+emoji*4)/(ascii+latin+cjk+emoji)-1)*100);
-  html += `<p>较 ASCII 膨胀：<strong style="font-size:18px;color:var(--primary);">${__v2.toFixed(2)}</strong> %</p>`;
-  const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-}
-function copyResult() {
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  var ids=['ascii','latin','cjk','emoji'],vals=ids.map(raw);
+  if(vals.some(function(x){return x===''||!isFinite(+x);})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写四类字符数，或输入原文实测</p>';return;}
+  var nums=vals.map(Number);
+  if(nums.some(function(v){return !Number.isInteger(v)||v<0;})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 四类字符数均须为非负整数</p>';return;}
+  var total=nums[0]+nums[1]+nums[2]+nums[3];
+  if(total<=0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 四类字符总数须大于 0，否则平均字节/字符无定义</p>';return;}
+  var bytes=nums[0]+nums[1]*2+nums[2]*3+nums[3]*4,avg=bytes/total,exp=(avg-1)*100;
+  document.getElementById('result').innerHTML='<p>总字节数：<strong style="font-size:18px;color:var(--primary);">'+bytes+'</strong> 字节</p>'+
+   '<p>总字符/码点数：<strong>'+total+'</strong>，平均字节/字符：<strong>'+avg.toFixed(2)+'</strong></p>'+
+   '<p>较 ASCII 膨胀：<strong>'+exp.toFixed(2)+'</strong> %</p>'+
+   '<p style="font-size:12px;color:var(--text-muted)">按 Unicode 码点分组（1/2/3/4 字节）；组合表情和扩展字符按多个码点计，若需按肉眼字符统计请输入原文实测。</p>';
+}function copyResult() {
   const txt = document.getElementById('result').innerText;
   if (!txt) return;
   navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {

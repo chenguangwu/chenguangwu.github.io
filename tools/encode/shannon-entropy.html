@@ -146,6 +146,7 @@
     <div class="input-row"><label for="p2">事件2 概率</label><input type="number" id="p2" value="0.25" step="any" oninput="calc()" placeholder="如 0.25"></div>
     <div class="input-row"><label for="p3">事件3 概率</label><input type="number" id="p3" value="0.15" step="any" oninput="calc()" placeholder="如 0.15"></div>
     <div class="input-row"><label for="p4">事件4 概率</label><input type="number" id="p4" value="0.1" step="any" oninput="calc()" placeholder="如 0.1"></div>
+    <div class="input-row"><label for="norm"><input type="checkbox" id="norm" onchange="calc()"> 概率总和不为 1 时按总和归一化</label></div>
     <div class="toolbar">
       <div id="shannon_entropyPresets"></div><button class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__shannon_entropyExport()">导出明细 CSV</button>
       <button class="btn" onclick="copyResult()">复制结果</button>
@@ -281,25 +282,23 @@
 </div>
 <script>
 function calc(){
-  // G10：任一概率留空都必须清空结果并提示；旧写法只在「全部留空」时提示，
-  // 其余情况把空值当 0 参与计算，会给出一个并不对应完整输入的熵值。
-  const ids = ['p1','p2','p3','p4'];
-  const vals = ids.map(function(id){var el=document.getElementById(id);return el ? String(el.value).trim() : '';});
-  if (vals.some(function(v){return v==='';})) {
-    document.getElementById('result').innerHTML = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p>Enter a probability for every event before calculating.</p>":"<p>请为每个事件填写概率后再计算。</p>");
-    return;
+  var ids=['p1','p2','p3','p4'],vals=ids.map(function(id){var el=document.getElementById(id);return el?String(el.value).trim():'';});
+  var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  if(vals.some(function(v){return v==='';})){document.getElementById('result').innerHTML=en?'<p>Enter a probability for every event before calculating.</p>':'<p>请为每个事件填写概率后再计算。</p>';return;}
+  var ps=vals.map(Number),norm=document.getElementById('norm')&&document.getElementById('norm').checked;
+  if(ps.some(function(p){return !isFinite(p)||p<0||p>1;})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 每个概率须在 0–1 之间。</p>';return;}
+  var sum=ps.reduce(function(a,b){return a+b;},0);
+  if(Math.abs(sum-1)>1e-9){
+    if(!norm){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 四个概率之和为 '+sum.toFixed(6)+'，不等于 1。请修正，或勾选“按总和归一化”。</p>';return;}
+    if(sum<=0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 概率总和为 0，无法归一化。</p>';return;}
+    ps=ps.map(function(p){return p/sum;});
   }
-  const p1 = +vals[0], p2 = +vals[1], p3 = +vals[2], p4 = +vals[3];
-  if ([p1,p2,p3,p4].some(function(p){return !isFinite(p) || p<0 || p>1;})) {
-    document.getElementById('result').innerHTML = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p style=\"color:var(--danger)\">Each probability must be between 0 and 1.</p>":"<p style=\"color:var(--danger)\">每个概率须在 0–1 之间。</p>");
-    return;
-  }
-  let html = '';
-  const __v = ((()=>{const ps=[p1,p2,p3,p4];let h=0;for(const p of ps){if(p>0)h+=-p*Math.log(p)/Math.LN2;}return h;})());
-  html += `<p>信息熵 H：<strong style="font-size:18px;color:var(--primary);">${__v.toFixed(4)}</strong> bit/符号</p>`;
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-}
-function copyResult() {
+  var H=ps.reduce(function(h,p){return p>0?h-p*Math.log2(p):h;},0);
+  var html='<p>信息熵 H：<strong style="font-size:18px;color:var(--primary);">'+H.toFixed(4)+'</strong> bit/符号</p>';
+  if(Math.abs(sum-1)>1e-9)html+='<p>原始总和='+sum.toFixed(6)+'，已归一化：'+ps.map(function(p){return p.toFixed(4);}).join(' / ')+'</p>';
+  html+='<p style="font-size:12px;color:var(--text-muted)">熵按 −Σp·log₂p 计算，p=0 项按 0 处理；概率分布须满足总和为 1。</p>';
+  document.getElementById('result').innerHTML=html;
+}function copyResult() {
   const txt = document.getElementById('result').innerText;
   if (!txt) return;
   navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {

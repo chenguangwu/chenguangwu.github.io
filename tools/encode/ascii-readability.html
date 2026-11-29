@@ -338,18 +338,19 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function calc(){
-    var __ig=__tbInputGuard(['total', 'nonAscii', 'control'],["总字符数", "非 ASCII 数", "控制字符数"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const total = +document.getElementById('total').value || 0;
-  const nonAscii = +document.getElementById('nonAscii').value || 0;
-  const control = +document.getElementById('control').value || 0;
-  let html = '';
-  const __v0 = ((total-nonAscii)/total*100);
-  html += `<p>ASCII 占比：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(1)}</strong> %</p>`;
-  const __v1 = ((total-nonAscii-control)/total*100);
-  html += `<p>安全可打印占比：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(1)}</strong> %</p>`;
-  const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-}
-function copyResult() {
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';}
+  var rt=raw('total'),rn=raw('nonAscii'),rc=raw('control');
+  if([rt,rn,rc].some(function(x){return x===''||!isFinite(+x);})){bad('请填写总字符数、非 ASCII 数和控制字符数的有效数值');return;}
+  var total=+rt,non=+rn,ctrl=+rc;
+  if(!Number.isInteger(total)||total<=0){bad('总字符数须为正整数');return;}
+  if(!Number.isInteger(non)||non<0||!Number.isInteger(ctrl)||ctrl<0){bad('非 ASCII 数和控制字符数须为非负整数');return;}
+  if(non+ctrl>total){bad('非 ASCII 数与控制字符数之和不能超过总字符数');return;}
+  var printable=total-non-ctrl;
+  document.getElementById('result').innerHTML='<p>ASCII 占比：<strong style="font-size:18px;color:var(--primary);">'+((total-non)/total*100).toFixed(1)+'</strong> %</p>'+
+   '<p>安全可打印占比：<strong style="font-size:18px;color:var(--primary);">'+(printable/total*100).toFixed(1)+'</strong> %</p>'+
+   '<p style="font-size:12px;color:var(--text-muted)">口径：非 ASCII 字符包含 >127 的字符；控制字符含 C0/C1 与换行/制表等；二者互斥，可打印数 = 总数−非 ASCII−控制。三者关系须满足非负。</p>';
+}function copyResult() {
   const txt = document.getElementById('result').innerText;
   if (!txt) return;
   navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {

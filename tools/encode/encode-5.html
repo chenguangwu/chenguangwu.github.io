@@ -113,7 +113,7 @@
 <div class="card">
     <h2 data-zh="🔳 二维码版本容量">🔳 QR Code Version Capacity</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据输入字符数估算 QR 码最低版本号。">Estimate the minimum QR version and capacity level from character count and encoding mode (numeric, alphanumeric, byte).</p>
-    <div class="input-row"><label for="chars">字符数</label><input type="number" id="chars" value="50" step="1" oninput="calc()" placeholder="如 50"></div>
+    <div class="input-row"><label for="chars">字符数（字节模式填 UTF-8 字节数）</label><input type="number" id="chars" value="50" step="1" oninput="calc()" placeholder="如 50"></div>
     <div class="input-row"><label for="mode">模式 1=数字 2=字母 3=字节</label><input type="number" id="mode" value="3" step="1" oninput="calc()" placeholder="如 3"></div>
     <div class="input-row"><label for="ec">纠错等级 1=L 2=M 3=Q 4=H</label><input type="number" id="ec" value="2" step="1" oninput="calc()" placeholder="如 2"></div>
     <div class="toolbar">
@@ -322,20 +322,27 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function calc(){
-    var __ig=__tbInputGuard(['chars', 'mode', 'ec'],["字符数", "模式 1=数字 2=字母 3=字节", "纠错等级 1=L 2=M 3=Q 4=H"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const chars = +document.getElementById('chars').value || 0;
-  const mode = +document.getElementById('mode').value || 0;
-  const ec = +document.getElementById('ec').value || 0;
-  let html = '';
-  const __v0 = (mode===1?3.33:(mode===2?5.5:8));
-  html += `<p>每个字符比特：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(2)}</strong> bit</p>`;
-  const __v1 = (chars*(mode===1?3.33:(mode===2?5.5:8)));
-  html += `<p>数据比特：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(0)}</strong> bit</p>`;
-  const __v2 = (Math.min(40, Math.ceil(Math.sqrt((chars*(mode===1?3.33:(mode===2?5.5:8))*2)/208))));
-  html += `<p>建议版本：<strong style="font-size:18px;color:var(--primary);">${__v2.toFixed(0)}</strong> </p>`;
-  const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-}
-function copyResult() {
+  var CAP={L:[19,34,55,80,108,136,156,194,232,274,324,370,428,461,523,589,647,721,795,861,932,1006,1094,1174,1276,1370,1468,1531,1631,1735,1843,1955,2071,2191,2306,2434,2566,2702,2812,2956],M:[16,28,44,64,86,108,124,154,182,216,254,290,334,365,415,453,507,563,627,669,714,782,860,914,1000,1062,1128,1193,1267,1373,1455,1541,1631,1725,1812,1914,1992,2102,2216,2334],Q:[13,22,34,48,62,76,88,110,132,154,180,206,244,261,295,325,367,397,445,485,512,568,614,664,718,754,808,871,911,985,1033,1115,1171,1231,1286,1354,1426,1502,1582,1666],H:[9,16,26,36,46,60,66,86,100,122,140,158,180,197,223,253,283,313,341,385,406,442,464,514,538,596,628,661,701,745,793,845,901,961,986,1054,1096,1142,1222,1276]};
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';}
+  var rc=raw('chars'),rm=raw('mode'),re=raw('ec');
+  if([rc,rm,re].some(function(x){return x===''||!isFinite(+x);})){bad('请填写字符数、编码模式和纠错等级');return;}
+  var chars=+rc,mode=+rm,ec=+re,levels=['L','M','Q','H'];
+  if(!Number.isInteger(chars)||chars<0){bad('字符数/字节数须为非负整数');return;}
+  if(![1,2,3].includes(mode)){bad('编码模式须为 1 数字、2 字母数字、3 字节');return;}
+  if(![1,2,3,4].includes(ec)){bad('纠错等级须为 1=L、2=M、3=Q、4=H');return;}
+  var lev=levels[ec-1],perChar=mode===1?10/3:mode===2?5.5:8;
+  function countBits(v){if(mode===1)return v<=9?10:v<=26?12:14;if(mode===2)return v<=9?9:v<=26?11:13;return v<=9?8:16;}
+  var bits=Math.ceil(chars*perChar),version=-1,cap=0;
+  for(var v=1;v<=40;v++){var head=4+countBits(v);if(head+bits<=CAP[lev][v-1]*8){version=v;cap=CAP[lev][v-1]*8;break;}}
+  if(version<0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 数据超出 QR 40 版在 '+lev+' 级下的容量；请缩短内容或改用更高纠错等级/更低密度。</p>';return;}
+  var overhead=4+countBits(version),used=overhead+bits,remain=cap-used;
+  document.getElementById('result').innerHTML='<p>每字符比特（近似）：<strong style="font-size:18px;color:var(--primary);">'+perChar.toFixed(2)+'</strong> bit</p>'+
+   '<p>数据比特：<strong style="font-size:18px;color:var(--primary);">'+bits+'</strong> bit</p>'+
+   '<p>最低可容纳版本：<strong style="font-size:18px;color:var(--primary);">'+version+'</strong>（纠错 '+lev+'）</p>'+
+   '<p>该版数据容量：<strong>'+cap+'</strong> bit，余量 <strong>'+remain+'</strong> bit</p>'+
+   '<p style="font-size:12px;color:var(--text-muted)">按标准版本/纠错级数据码字容量表查找最低版本；字节模式应按 UTF-8 字节数填写，数字/字母数字模式按字符数。模式指示与字符计数位已计入。</p>';
+}function copyResult() {
   const txt = document.getElementById('result').innerText;
   if (!txt) return;
   navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {
