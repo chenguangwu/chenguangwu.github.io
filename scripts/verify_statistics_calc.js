@@ -2921,6 +2921,46 @@ const CASES = [
     ref: "ST-R2-4：导出 r=1 时 VIF 写∞/不适用，与主结果、明细一致，不再出现有限截断值。"
   },
 
+  {
+    slug: "statistics/cohens-d",
+    inputs: { m1:"30",m2:"27",s1:"-5",s2:"5",n1:"20",n2:"20" },
+    expect: ["标准差不能为负数"],
+    ref: "ST-CD24-1：负标准差停算并清空旧结果，不再把平方后掩盖符号错误。"
+  },
+  {
+    slug: "statistics/cohens-d",
+    inputs: { m1:"30",m2:"27",s1:"5",s2:"5",n1:"1.5",n2:"20" },
+    expect: ["样本量必须是 ≥2 的整数"],
+    ref: "ST-CD24-2：小数样本量停算；独立样本合并方差要求每组 n 为 ≥2 的整数。"
+  },
+  {
+    slug: "statistics/cohens-d",
+    inputs: { m1:"30",m2:"27",s1:"0",s2:"0",n1:"20",n2:"20" },
+    expect: ["合并标准差为 0"],
+    ref: "ST-CD24-3：两组标准差均为 0 时 sp=0，d 无定义，必须停算而不是按阈值给强度。"
+  },
+  {
+    slug: "statistics/cohens-d",
+    inputs: {},
+    clicks: ["var p1=__cdPlan(0.6,false),p0=__cdPlan(0,false),pt=__cdPlan(0.0001,false);document.getElementById('__tbProbe').textContent='CDPLAN '+((p1.n1===44&&p0.zero===true&&pt.huge===true)?'OK':'BAD '+JSON.stringify([p1,p0,pt]));"],
+    expect: ["CDPLAN OK"],
+    ref: "ST-CD24-4：d=0.6/α=.05/80%/1:1 规划每组 44；d=0 标无有限样本量；d=0.0001 为非零巨大样本（>10 亿）而非 0。"
+  },
+  {
+    slug: "statistics/cohens-d",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/cohens-d.html','utf8');var ok=h.indexOf('Number needed to treat')<0&&h.indexOf('需治人数')<0&&h.indexOf('sg === 0')>=0&&h.indexOf('两组样本均值相等')>=0&&h.indexOf('不是真实个体比例')>=0;document.getElementById('__tbProbe').textContent='CDSRC '+((ok)?'OK':'BAD');"],
+    expect: ["CDSRC OK"],
+    ref: "ST-CD24-5：删除 AUC→NNT 推导；d=0 明确两组样本均值相等、不证明总体相同；概率/重叠注明模型估计而非真实个体比例。"
+  },
+  {
+    slug: "statistics/cohens-d",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/cohens-d.html','utf8');var ok=h.indexOf('规划样本量（正态近似）')>=0&&h.indexOf('不是“现有样本已足够/效能不足”的事后结论')>=0&&h.indexOf('目标 d = 0 时不存在有限样本量')>=0;document.getElementById('__tbProbe').textContent='CDPWR '+((ok)?'OK':'BAD');"],
+    expect: ["CDPWR OK"],
+    ref: "ST-CD24-6：样本量只作规划估算，标明 α/功效/分配比与不确定性；d=0 明确无有限样本量，不再宣称现有样本足够。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
