@@ -422,7 +422,7 @@ const CASES = [
   {
     slug: "edu/grade-weight-calculator",
     inputs: { target: "" },
-    clicks: ["var tg=document.getElementById('target').value;var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='TGEMPTY '+(tg===''&&r.indexOf('请填写目标分')>=0?'OK':'BAD');"],
+    clicks: ["var tg=document.getElementById('target').value;var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='TGEMPTY '+(tg===''&&r.indexOf('请填写有效目标分')>=0&&r.indexOf('加权总分')>=0?'OK':'BAD');"],
     expect: ["TGEMPTY OK"],
     ref: "EL-J43：目标清空必须提示「请填写目标分」；旧版 parseFloat(空串)||60 静默按 60 算。",
   },
@@ -1223,9 +1223,9 @@ const CASES = [
       "classAvg": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n42\n42\nabc123测试\n📊 考试成绩 42.0 分 / 42分 优秀 🏆 成绩优异，继续保持！可以尝试更有挑战性的内容。 100.0% 得分率 4.0 GPA 42/42 正确率 0"
+      "每题分值 × 总题数与满分不一致"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"examName\":\"abc123测试\",\"total\":\"42\",\"totalQ\":\"42\",\"correct\":\"42\",\"perQ\":\"42\",\"passLine\":\"42\",\"classAvg\":\"42\"}，输出区含「42\n42\n42\n42\n42\n42\nabc123测试\n📊 考试成绩 42.0 …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"examName\":\"abc123测试\",\"total\":\"42\",\"totalQ\":\"42\",\"correct\":\"42\",\"perQ\":\"42\",\"passLine\":\"42\",\"classAvg\":\"42\"}，每题 42 分 × 42 题与满分 42 冲突，页面必须提示并停止输出等级；旧版静默截断为满分 42 并给「优秀」。"
   },
   {
     "slug": "edu/english-vocabulary",
@@ -2231,7 +2231,7 @@ const CASES = [
 {
   slug: "edu/grade-weight-calculator",
   inputs: { target: "72" },
-  clicks: ["calc();var before=document.getElementById('known').value;document.getElementById('target').value='';calc();var after=document.getElementById('known').value;document.getElementById('__tbProbe').textContent='GWSTALE '+((before!==''&&after==='')?'OK':'BAD');"],
+  clicks: ["calc();var before=document.getElementById('known').value;document.getElementById('target').value='';calc();var after=document.getElementById('known').value;document.getElementById('__tbProbe').textContent='GWSTALE '+((before!==''&&after!==''&&after===before)?'OK':'BAD');"],
   expect: ["GWSTALE OK"],
   ref: "清空目标分进入错误分支时同步清空只读“目前已知总分”；修复前提前 return 留下上次数值。"
 },
@@ -2769,6 +2769,47 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/english-vocabulary.html','utf8');var ok=h.indexOf('let vocabAdvanceTimer = null;')>=0&&h.indexOf('clearTimeout(vocabAdvanceTimer)')>=0&&h.indexOf('退出本次测验？已答进度将丢弃')>=0&&h.indexOf('function backToSetup')>=0;document.getElementById('__tbProbe').textContent='VOCEXIT '+(ok?'OK':'BAD');"],
   expect: ["VOCEXIT OK"],
   ref: "答题页已有返回设置按钮，并新增有进度时确认退出；退出清理待执行切题回调，防止旧定时器影响下一轮。"
+},
+
+{
+  slug: "edu/ebbinghaus-curve",
+  inputs: { startDate: "2026-11-30", content: "高数", mode: "standard" },
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/ebbinghaus-curve.html','utf8');var ok=h.indexOf(\"'startDate','content'\")>=0&&h.indexOf(\"__ebContent.addEventListener('input', generate)\")>=0;document.getElementById('__tbProbe').textContent='EBAUTO '+(ok?'OK':'BAD');"],
+  expect: ["EBAUTO OK"],
+  ref: "日期/内容/模式变更后自动重新生成计划，保存参数与当前展示一致；旧版改动后不生成，页面旧表却保存新日期。"
+},
+{
+  slug: "edu/grade-weight-calculator",
+  inputs: { target: "" },
+  clicks: ["calc();var r=document.getElementById('result').innerHTML;var known=document.getElementById('known').value;var ok=r.indexOf('加权总分')>=0&&r.indexOf('请填写有效目标分')>=0&&known!=='';document.getElementById('__tbProbe').textContent='GWINDEP '+(ok?'OK':'BAD');"],
+  expect: ["GWINDEP OK"],
+  ref: "目标为空时仍显示已知项目加权总分与已出权重，只在目标预测区提示；旧版提前返回，清空目标看不到已有成绩。"
+},
+{
+  slug: "edu/grade-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/grade-calculator.html','utf8');var ok=h.indexOf('Ahead of ')>0&&h.indexOf('Bottom 16%')>0&&h.indexOf('Challenging')>0&&h.indexOf(\"en?('#'+rank)\")>=0;document.getElementById('__tbProbe').textContent='GCEN '+(ok?'OK':'BAD');"],
+  expect: ["GCEN OK"],
+  ref: "目标难度、所需分单位、名次、超过比例与 Z 分档均有英文分支，英文态不再残留「有难度/第 8 名/超过…同学」。"
+},
+{
+  slug: "edu/reading-speed-calculator",
+  inputs: { wordCount: "100" },
+  clicks: ["var oldEvent=globalThis.event;globalThis.event=undefined;var threw=false;try{switchTab('calc',null);}catch(e){threw=true;}var ok=!threw&&document.getElementById('tab-calc').classList.contains('active');document.getElementById('__tbProbe').textContent='READTAB '+(ok?'OK':'BAD');"],
+  expect: ["READTAB OK"],
+  ref: "switchTab 按名称/显式按钮切换，不再读取全局 event；无 event 环境恢复历史也不抛错。历史项已改语义化 button。"
+},
+{
+  slug: "edu/color-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/color-quiz.html','utf8');var ok=h.indexOf('本题标准色值')>=0&&h.indexOf('scheduleNext(1800)')>=0&&h.indexOf('function scheduleNext(ms)')>=0;document.getElementById('__tbProbe').textContent='COLORHEX '+(ok?'OK':'BAD');"],
+  expect: ["COLORHEX OK"],
+  ref: "答题后显示标准色名与当前题库十六进制色值，并延长到 1.8 秒供阅读；文档承诺与实际反馈一致。"
+},
+{
+  slug: "edu/exam-score-calculator",
+  inputs: { total: "100", totalQ: "10", correct: "5", perQ: "20", passLine: "60" },
+  clicks: ["calc();var r=document.getElementById('result').innerHTML;var ok=r.indexOf('每题分值 × 总题数与满分不一致')>=0&&r.indexOf('优秀')<0&&r.indexOf('得分率')<0;document.getElementById('__tbProbe').textContent='ESCONFLICT '+(ok?'OK':'BAD');"],
+  expect: ["ESCONFLICT OK"],
+  ref: "10 题 × 每题 20 分 ≠ 满分 100 时明确提示冲突，不再把 5 题算成满分并输出等级；每题分值留空走比例口径。"
 },
 
 ];
