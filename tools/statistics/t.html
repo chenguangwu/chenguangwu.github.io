@@ -304,9 +304,10 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function readNum(id){var e=document.getElementById(id);if(!e)return NaN;var raw=String(e.value==null?'':e.value).trim();if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw))return NaN;var v=Number(raw);return isFinite(v)?v:NaN;}
-var __ttCurrent=null;
+var __ttCurrent=null, __ttOk=false;
+function __ttClear(){['ttChart','ttVerdict','ttTable','ttDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});__ttCurrent=null;__ttOk=false;}
 function calc(){
-__ttCurrent=null;
+__ttClear(); var rr=document.getElementById('result'); if(rr)rr.innerHTML='';
 const xbar = readNum('xbar');
   const mu0 = readNum('mu0');
   const s = readNum('s');
@@ -317,7 +318,7 @@ const xbar = readNum('xbar');
   let html = '';
   const __v0 = ((xbar-mu0)/(s/Math.sqrt(n)));
   const __df=n-1, __p2=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.tP2)?TBKit.util.tP2(__v0,__df):NaN;
-  __ttCurrent={xbar:xbar,mu0:mu0,s:s,n:n,df:__df,t:__v0,p2:__p2};
+  __ttCurrent={xbar:xbar,mu0:mu0,s:s,n:n,df:__df,t:__v0,p2:__p2}; __ttOk=true;
   html += `<p>t 统计量：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(4)}</strong> </p>`;
   const __v1 = (n-1);
   html += `<p>自由度 df：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(0)}</strong> </p>`;
@@ -352,12 +353,13 @@ function __ttExport(){
 }
 function __ttExtras(){
     if(typeof TBKit==='undefined')return;
+    if(!__ttOk){__ttClear();return;}
+    var c=__ttCurrent; if(!c)return;
     try{
-        var xb=__ttNum('xbar'),m0=__ttNum('mu0'),s=__ttNum('s'),n=__ttNum('n');
-        if(!isFinite(xb)||!isFinite(m0)||!isFinite(s)||!isFinite(n)||s<=0||n<2)return;
-        var df=n-1, t=(xb-m0)/(s/Math.sqrt(n)), at=Math.abs(t);
+        var xb=c.xbar,m0=c.mu0,s=c.s,n=c.n;
+        var df=c.df, t=c.t, at=Math.abs(t);
         var tc=TBKit.util.tCrit(df,0.05), p2=TBKit.util.tP2(t,df);
-        var tc1=TBKit.util.tCrit(df,0.01);
+        var tc1=TBKit.util.tCrit(df,0.01), se=s/Math.sqrt(n), lo=xb-tc*se, hi=xb+tc*se;
         var labs=[],tS=[],nS=[];
         for(var i=-40;i<=40;i++){
             var xv=i/10; labs.push(xv.toFixed(1));
@@ -367,7 +369,8 @@ function __ttExtras(){
         TBKit.chart.line('#ttChart',{labels:labs,series:[
             {name:'t(df='+df+')',data:tS},{name:__ttL('Normal','\u6b63\u6001'),data:nS}
         ],height:250,area:false,title:__ttL('t distribution vs normal \u2014 heavier tails mean a larger critical value','t \u5206\u5e03\u4e0e\u6b63\u6001\u5bf9\u6bd4\uff1a\u5c3e\u90e8\u66f4\u539a\uff0c\u4e34\u754c\u503c\u66f4\u5927')});
-        var verdict=__ttL('|t| = ','|t| = ')+at.toFixed(3)+__ttL(' vs critical t = ','\uff0c5% \u53cc\u4fa7\u4e34\u754c\u503c = ')+tc.toFixed(3)+'\uff1a'+(at>tc?__ttL('reject H0 at the 5% level \u2014 the difference is unlikely to be chance.','\u5728 5% \u6c34\u5e73\u62d2\u7edd\u539f\u5047\u8bbe\uff0c\u5dee\u5f02\u4e0d\u592a\u53ef\u80fd\u662f\u5076\u7136\u3002'):__ttL('not significant at 5% \u2014 raise n or reduce noise before concluding.','5% \u6c34\u5e73\u4e0d\u663e\u8457\uff1b\u5148\u589e\u5927\u6837\u672c\u6216\u964d\u4f4e\u6ce2\u52a8\u518d\u4e0b\u7ed3\u8bba\u3002'));
+        var verdict=__ttL('|t| = ','|t| = ')+at.toFixed(3)+__ttL(' vs critical t = ','\uff0c5% \u53cc\u4fa7\u4e34\u754c\u503c = ')+tc.toFixed(3)+'\uff1a'+(at>tc?__ttL('reject H0 at the 5% level under the stated model; p is the probability of a result at least this extreme if H0 is true \u2014 it is not the probability that the difference is due to chance, and it does not prove causation or practical importance.','\u5728\u6240\u8bf0\u6a21\u578b\u4e0b\u4e8e 5% \u6c34\u5e73\u62d2\u7edd\u539f\u5047\u8bbe\uff1bp \u662f H\u2080 \u4e3a\u771f\u65f6\u89c2\u5f80\u5230\u540c\u7b49\u6216\u66f4\u6781\u7aef\u7ed3\u679c\u7684\u6982\u7387\uff0c\u4e0d\u662f\u5dee\u5f02\u7531\u5076\u7136\u5bfc\u81f4\u7684\u6982\u7387\uff0c\u4e5f\u4e0d\u76f4\u63a5\u8bc1\u660e\u56e0\u679c\u6216\u5b9e\u9645\u91cd\u8981\u6027\u3002'):__ttL('not significant at 5% \u2014 absence of evidence is not evidence of no difference; plan power and sample size in advance, and use a pre-specified sequential design if interim looks or extra sampling are needed.','5% \u6c34\u5e73\u4e0d\u663e\u8457\uff1b\u6ca1\u6709\u8bc1\u636e\u4e0d\u7b49\u4e8e\u6ca1\u6709\u5dee\u5f02\u3002\u5e94\u4e8b\u5148\u89c4\u5212\u68c0\u9a8c\u529f\u6548\u4e0e\u6837\u672c\u91cf\uff1b\u9700\u8981\u4e2d\u9014\u67e5\u770b\u6216\u8865\u5145\u6837\u672c\u65f6\uff0c\u4f7f\u7528\u9884\u5148\u89c4\u5b9a\u7684\u5e8f\u8d2f\u65b9\u6848\u3002'));
+        verdict+=__ttL(' Mean difference = ','\u5747\u503c\u5dee = ')+(xb-m0).toFixed(4)+__ttL('; 95% CI = ','\uff1b95% \u7f6e\u4fe1\u533a\u95f4 = ')+lo.toFixed(4)+' to '+hi.toFixed(4)+__ttL('; Cohen d = ','\uff1bCohen d = ')+(t/Math.sqrt(n)).toFixed(4)+'\u3002';
         verdict+=__ttL(' Two-tailed p \u2248 ','\u53cc\u4fa7 p \u2248 ')+(isFinite(p2)?p2.toFixed(4):'\u2014')+'\uff1b'+(at>tc1?__ttL('also significant at 1%.','1% \u6c34\u5e73\u4e5f\u663e\u8457\u3002'):__ttL('not significant at 1%.','1% \u6c34\u5e73\u4e0d\u663e\u8457\u3002'));
         __ttVerdict(verdict);
         var dfs=[1,2,3,5,10,20,30,60,120,10000],rows=[];
@@ -393,7 +396,7 @@ function __ttPresets(){
         TBKit.preset.bar('#ttPresets',[
             {label:'\u6559\u5b66\u6539\u8fdb n=25\uff1at=2.5',labelEn:'Teaching gain n=25: t=2.5',values:{xbar:52,mu0:50,s:4,n:25}},
             {label:'\u5c0f\u6837\u672c n=5 \u5dee\u5f02\u4e0d\u663e\u8457',labelEn:'Small sample n=5, not significant',values:{xbar:103,mu0:100,s:6,n:5}},
-            {label:'\u836f\u6548 n=36 \u663e\u8457',labelEn:'Drug effect n=36, significant',values:{xbar:8.2,mu0:8,s:1.5,n:36}},
+            {label:'\u836f\u6548 n=36 \u4e0d\u663e\u8457\uff08t\u22480.8\uff09',labelEn:'Drug effect n=36, not significant (t\u22480.8)',values:{xbar:8.2,mu0:8,s:1.5,n:36}},
             {label:'\u5927\u6837\u672c n=200 \u5fae\u5c0f\u5dee\u5f02',labelEn:'Large sample n=200, tiny difference',values:{xbar:50.5,mu0:50,s:12,n:200}}
         ],function(){ calc(); });
     }catch(e){}

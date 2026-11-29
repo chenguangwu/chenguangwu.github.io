@@ -1095,7 +1095,8 @@ const CASES = [
       "n": "42"
     },
     "expect": [
-      "42\n42\n42\n42\nt 统计量： 0.0"
+      "t 统计量： 0.0000",
+      "41 自由度 df"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"xbar\":\"42\",\"mu0\":\"42\",\"s\":\"42\",\"n\":\"42\"}，输出区含「42\n42\n42\n42\nt 统计量： 0.0」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2630,9 +2631,17 @@ const CASES = [
   {
     slug: "statistics/t",
     inputs: { xbar: "52", mu0: "50", s: "4", n: "25" },
-    clicks: ["document.getElementById('s').value='0';calc();var f=String(__ttExport),h=String(__ttExportCrit);document.getElementById('__tbProbe').textContent='TTEXP '+((f.indexOf('t-test-current.csv')>=0&&h.indexOf('t-critical-values.csv')>=0&&!window.__ttCurrent)?'OK':'BAD');"],
+    clicks: ["document.getElementById('s').value='0';calc();var f=String(__ttExport),h=String(__ttExportCrit);var e=document.getElementById('ttChart').innerHTML===''&&document.getElementById('ttVerdict').innerHTML===''&&document.getElementById('ttTable').innerHTML===''&&!window.__ttCurrent;document.getElementById('__tbProbe').textContent='TTEXP '+((f.indexOf('t-test-current.csv')>=0&&h.indexOf('t-critical-values.csv')>=0&&e)?'OK':'BAD');"],
     expect: ["TTEXP OK"],
     ref: "ST-T18-4：t.html 应保留临界值表导出，同时新增本次检验 CSV；无效输入后不得导出旧结果。"
+  },
+
+  {
+    slug: "statistics/t",
+    inputs: { xbar: "52", mu0: "50", s: "4", n: "25" },
+    clicks: ["var h=String(__ttExtras),p=String(__ttPresets);var ok=h.indexOf('not the probability that the difference is due to chance')>=0&&h.indexOf('plan power and sample size in advance')>=0&&h.indexOf('pre-specified sequential design')>=0&&p.indexOf('not significant (t')>=0;document.getElementById('__tbProbe').textContent='TTWARN '+(ok?'OK':'BAD');"],
+    expect: ["TTWARN OK"],
+    ref: "ST-T19-1：显著判读不得称差异不可能由偶然造成；不显著建议须先规划功效/样本量并提到预设序贯方案；药效预设必须标不显著。"
   },
 
 ];
