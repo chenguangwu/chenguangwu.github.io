@@ -489,7 +489,7 @@ const CASES = [
   "inputs": {
     "ldl": "6.8"
   },
-  "expect": ["6.8\n1.8\n6.8 当前 LDL-C 1.8 目标 LDL-C 73.5% 所需降幅 高强度 他汀强度 计算过程 当前LDL-C = 6.8 mmol/L 目标LDL-C = 1.8 mmol/L 所需降幅 = max(0, (6.8−1.8)/6.8×100%) = 73.5% 预计达标后LDL-C = 1.80 mmol/L 他汀强度等级： 高强度 联合用药建议 单药最大降幅可能不足，建议联合治疗 高强度他汀(最大降幅~63%) + 依折麦布(额外~20%) 联合后预期降幅：~64% 联合仍不达标：加用PCSK9抑制剂(额外降50–60%) 需联合用药 单药最大他汀可能无法达标，建议联合依折麦布和PCSK9抑制剂。"],
+  "expect": ["6.8\n1.8\n6.8 当前 LDL-C 1.8 目标 LDL-C 73.5% 所需降幅 高强度 他汀强度 计算过程 当前LDL-C = 6.8 mmol/L 目标LDL-C = 1.8 mmol/L 所需降幅 = max(0, (6.8−1.8)/6.8×100%) = 73.5% 预计达标后LDL-C = 1.80 mmol/L 他汀强度等级： 高强度 联合方案估算 按本页数据表最大强度他汀降幅 63% 估算，单药不足以覆盖所需降幅 他汀(最大强度，估算降 63%) + 依折麦布(在其基础上再降约 20%) 联合后群体平均估算降幅：约 70.4%（未舍入比较） 按上述平均估算仍低于所需 73.5%，可讨论加用 PCSK9 抑制剂（群体平均额外约 50–60%） 以上为群体平均降幅估算，个体反应、依从性与不良反应不同，不能据此保证个人达标；具体方案需由专业人员评估。 需考虑联合治疗 按平均估算单药最大强度他汀可能不足，是否联合依折麦布或 PCSK9 抑制剂须结合个体情况由专业人员决定。"],
   "ref": "auto-restore"
 },
 {
@@ -576,6 +576,30 @@ const CASES = [
   "ref": "03-132 核销：LVEF 空值不再按 0 判「重度降低/终末期心衰、评估移植/LVAD」，改为拦截不出结论。"
 },
 {
+  "slug": "cardiology/echo-report",
+  "inputs": { "ea": "-1" },
+  "expect": ["E/A = 无效（须 >0）", "未分级：E/A 填写了无效值"],
+  "ref": "03-133 舒张参数负值/零值不得当「未检测」：E/A=-1 须标无效并停止舒张分级；旧版 parseFloat||0 后按 ea<=0 输出「未填 E/A，未分级」，掩盖了非法输入。"
+},
+{
+  "slug": "cardiology/echo-report",
+  "inputs": { "eprime": "-2" },
+  "expect": ["e' = 无效（须 >0）", "未分级：e′ 填写了无效值"],
+  "ref": "03-133 同上：间隔 e′ 负值须标无效，旧版按 0 处理并可能落「未填 e′」或「E/A 正常但 e′ 未填」。"
+},
+{
+  "slug": "cardiology/echo-report",
+  "inputs": { "ee": "-3" },
+  "expect": ["未分级：E/e′ 填写了无效值"],
+  "ref": "03-133 同上：E/e′ 负值须标无效并阻断充盈压判读，不得静默忽略。"
+},
+{
+  "slug": "cardiology/antiarrhythmic-class",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/antiarrhythmic-class.html','utf8');var typo=h.indexOf('阻滚')<0&&h.indexOf('明显阻滞钠通道')>=0;var neutral=h.indexOf('预激（WPW）伴房颤禁用')<0&&h.indexOf('Ic 类可加快旁路传导')<0&&h.indexOf('须由心律失常/急诊专业人员按现行指南评估')>=0;document.getElementById('__tbProbe').textContent='ANTIARR '+(typo&&neutral?'OK':'BAD');"],
+  "expect": ["ANTIARR OK"],
+  "ref": "03-84/03-85：Ic 类中文参考表错字「明显阻滚钠通道」应为「明显阻滞钠通道」；预激伴房颤不得写「Ic 可加快旁路传导/一律禁用/首选电复律或伊布利特」，改为高风险提示 + 专业人员按现行指南逐例评估。源码形态哨兵，默认态不产哨兵。"
+},
+{
   "slug": "cardiology/cpet-analysis",
   "inputs": { "peakVO2": "" },
   "expect": ["请填写全部 CPET 参数"],
@@ -601,7 +625,7 @@ const CASES = [
 },
 {
   "slug": "cardiology/statin-dose",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/statin-dose.html','utf8');var dyn=h.indexOf('maxStatinReduction')>=0&&h.indexOf('requiredReduction>maxStatinReduction')>=0&&h.indexOf('最大降幅~55%')<0;document.getElementById('__tbProbe').textContent='STATIN81 '+(dyn?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/statin-dose.html','utf8');var dyn=h.indexOf('maxStatinReduction')>=0&&h.indexOf('requiredExact>maxStatinReduction')>=0&&h.indexOf('最大降幅~55%')<0;document.getElementById('__tbProbe').textContent='STATIN81 '+(dyn?'OK':'BAD');"],
   "expect": ["STATIN81 OK"],
   "ref": "03-81 单药最大降幅动态求值：旧版写死 required>55 且文案「最大降幅~55%」，56–62% 所需降幅（单药瑞舒伐他汀40mg 63% 可达）被误报需联合。本批由 statinData 动态求 maxStatinReduction 并以其为联合阈值、文案同步。源码形态哨兵：无写死 55、含动态阈值与文案串。默认态不产哨兵（仅 clicks 读源码），零逃生。"
 },

@@ -262,8 +262,8 @@ function calc(){
   }
 
   // 计算所需降幅
-  var requiredReduction=(ldl-target)/ldl*100;
-  requiredReduction=Math.round(requiredReduction*10)/10;
+  var requiredExact=(ldl-target)/ldl*100;
+  var requiredReduction=Math.round(requiredExact*10)/10;
 
   // 强度分级
   var intensity,intensityColor,intensityAdvice;
@@ -295,7 +295,7 @@ function calc(){
   var predictedLDL=ldl*(1-requiredReduction/100);
   var shownReduction=Math.max(0,requiredReduction);
   var needEzetimibe=false;
-  if(requiredReduction>maxStatinReduction){
+  if(requiredExact>maxStatinReduction){
     needEzetimibe=true;
   }
 
@@ -327,19 +327,20 @@ function calc(){
   }
 
   if(needEzetimibe){
-    var combinedReduction=requiredReduction;
-    var afterStatin=ldl*(1-0.55);
+    var afterStatin=ldl*(1-maxStatinReduction/100);
     var afterEzetimibe=afterStatin*(1-0.20);
     var combinedAchieve=(1-afterEzetimibe/ldl)*100;
-    html+='<div class="ref-card"><h4>联合用药建议</h4><ul>';
-    html+='<li>单药最大降幅可能不足，建议联合治疗</li>';
-    html+='<li>高强度他汀(最大降幅~'+maxStatinReduction+'%) + 依折麦布(额外~20%)</li>';
-    html+='<li>联合后预期降幅：~'+Math.round(combinedAchieve)+'%</li>';
-    if(requiredReduction>65){
-      html+='<li>联合仍不达标：加用PCSK9抑制剂(额外降50–60%)</li>';
+    var needPcsk9=combinedAchieve<requiredExact;
+    html+='<div class="ref-card"><h4>联合方案估算</h4><ul>';
+    html+='<li>按本页数据表最大强度他汀降幅 '+maxStatinReduction+'% 估算，单药不足以覆盖所需降幅</li>';
+    html+='<li>他汀(最大强度，估算降 '+maxStatinReduction+'%) + 依折麦布(在其基础上再降约 20%)</li>';
+    html+='<li>联合后群体平均估算降幅：约 '+combinedAchieve.toFixed(1)+'%（未舍入比较）</li>';
+    if(needPcsk9){
+      html+='<li>按上述平均估算仍低于所需 '+requiredExact.toFixed(1)+'%，可讨论加用 PCSK9 抑制剂（群体平均额外约 50–60%）</li>';
     }
+    html+='<li style="color:var(--text-muted);">以上为群体平均降幅估算，个体反应、依从性与不良反应不同，不能据此保证个人达标；具体方案需由专业人员评估。</li>';
     html+='</ul></div>';
-    html+='<div class="tip-box tip-warn"><strong>需联合用药</strong><br>单药最大他汀可能无法达标，建议联合依折麦布'+(requiredReduction>65?'和PCSK9抑制剂':'')+'。';
+    html+='<div class="tip-box tip-warn"><strong>需考虑联合治疗</strong><br>按平均估算单药最大强度他汀可能不足，是否联合依折麦布'+(needPcsk9?'或 PCSK9 抑制剂':'')+'须结合个体情况由专业人员决定。';
   }else{
     html+='<div class="tip-box" style="border-color:'+intensityColor+';color:'+intensityColor+';background:'+intensityColor+'1a;"><strong>'+intensity+'</strong><br>'+intensityAdvice+'</div>';
   }

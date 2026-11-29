@@ -321,8 +321,9 @@ function calc(){
   var la=parseFloat(laRaw);
   var ao=parseFloat(aoRaw);
   var rv=parseFloat(rvRaw);
-  var ea=parseFloat(document.getElementById('ea').value)||0;
-  var eprime=parseFloat(document.getElementById('eprime').value)||0;
+  var eaRaw=String(document.getElementById('ea').value==null?'':document.getElementById('ea').value).trim();
+  var eprimeRaw=String(document.getElementById('eprime').value==null?'':document.getElementById('eprime').value).trim();
+  var ea=parseFloat(eaRaw), eprime=parseFloat(eprimeRaw);
 
   // 空值/越界拒绝判读：LVEF 留空曾被当作 0% 判「重度降低/终末期心衰」
   if(lvefRaw===''||!isFinite(lvef)||lvef<=0||lvef>100){
@@ -368,15 +369,21 @@ function calc(){
   var allChamberBlank=(lviddRaw===''&&laRaw===''&&aoRaw===''&&rvRaw==='');
 
   // 舒张功能分级（结合 E/A 与 e'；完整分级还需 E/e'、LA 容积与三尖瓣反流速度）
-  var eeRaw=String(document.getElementById('ee').value||'').trim();
-  var ee=eeRaw===''?0:parseFloat(eeRaw);
+  var eeRaw=String(document.getElementById('ee').value==null?'':document.getElementById('ee').value).trim();
+  var ee=parseFloat(eeRaw);
+  var diastErrors=[];
+  if(eaRaw!==''&&(!isFinite(ea)||ea<=0))diastErrors.push('E/A');
+  if(eprimeRaw!==''&&(!isFinite(eprime)||eprime<=0))diastErrors.push("e′");
+  if(eeRaw!==''&&(!isFinite(ee)||ee<=0))diastErrors.push("E/e′");
+  function dval(raw,val,unit){if(raw==='')return '未检测';if(!isFinite(val)||val<=0)return '无效（须 >0）';return val+unit;}
   var diastGrade,diastColor;
-  if(eeRaw!=='' && ee>14){diastGrade='E/e′ >14，提示左室充盈压升高（需结合 LAVI/TR）';diastColor='#B91C1C';}
-  else if(ea<=0){diastGrade='未填 E/A，未分级';diastColor='var(--text-muted)';}
+  if(diastErrors.length){diastGrade='未分级：'+diastErrors.join('、')+' 填写了无效值（须为有限正数），请修正后再判读舒张功能';diastColor='var(--danger)';}
+  else if(eeRaw!=='' && ee>14){diastGrade='E/e′ >14，提示左室充盈压升高（需结合 LAVI/TR）';diastColor='#B91C1C';}
+  else if(eaRaw===''){diastGrade='未填 E/A，未分级';diastColor='var(--text-muted)';}
   else if(ea<0.8){diastGrade='提示松弛受损可能(1级，需完整参数)';diastColor='#1D4ED8';}
   else if(ea<=2.0){
-    if(eprime>0&&eprime<7){diastGrade='提示假性正常可能(2级，需完整参数)';diastColor='#92400E';}
-    else if(eprime<=0){diastGrade='E/A 正常但 e′ 未填，未分级';diastColor='var(--text-muted)';}
+    if(eprimeRaw!==''&&eprime<7){diastGrade='提示假性正常可能(2级，需完整参数)';diastColor='#92400E';}
+    else if(eprimeRaw===''){diastGrade='E/A 正常但 e′ 未填，未分级';diastColor='var(--text-muted)';}
     else{diastGrade='E/A 与 e′ 未见异常（仍需结合其他参数）';diastColor='#065F46';}
   }else{diastGrade='提示限制型(3级，需完整参数)';diastColor='#B91C1C';}
 
@@ -414,9 +421,9 @@ function calc(){
   html+='</ul></div>';
 
   html+='<div class="ref-card"><h4>舒张功能</h4><ul>';
-  html+='<li>E/A = '+(ea>0?ea:'未检测')+'</li>';
-  html+='<li>e\' = '+(eprime>0?eprime+'cm/s':'未检测')+'</li>';
-  if(eprime>0)html+='<li>间隔 e\' = '+eprime.toFixed(1)+' cm/s'+(eprime<7?'（&lt;7，松弛受损标志）':'（≥7）')+'</li>';
+  html+='<li>E/A = '+dval(eaRaw,ea,'')+'</li>';
+  html+='<li>e\' = '+dval(eprimeRaw,eprime,' cm/s')+'</li>';
+  if(eprime>0)html+='<li>间隔 e\' = '+(eprimeRaw!==''?(isFinite(eprime)&&eprime>0?eprime.toFixed(1)+' cm/s'+(eprime<7?'（&lt;7，松弛受损标志）':'（≥7）'):'无效（须 >0）'):'未检测')+'</li>';
   html+='<li>评估：<strong style="color:'+diastColor+';">'+diastGrade+'</strong></li>';
   html+='<li style="color:var(--text-muted);">舒张功能分级依据 ASE/EACVI 2016 建议，完整分级还需 E/e′、左房容积与三尖瓣反流速度；仅凭 E/A 不能确诊舒张功能不全，需临床复核。</li>';
   html+='</ul></div>';
