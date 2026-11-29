@@ -2919,6 +2919,44 @@ const CASES = [
   ref: "运算类型可多选且至少选一项；练习范围支持乘法口诀 1–9 与 20/100 以内加减，默认混合模式保留。"
 },
 
+{
+  slug: "edu/english-vocabulary",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/english-vocabulary.html','utf8');var ok=h.indexOf('function restartQuiz() { startQuiz(quizSource); }')>=0&&h.indexOf('wordbook')>=0;document.getElementById('__tbProbe').textContent='EVSRC '+(ok?'OK':'BAD');"],
+  expect: ["EVSRC OK"],
+  ref: "再来一次沿用本轮题源，生词本出题重测仍用生词本；旧版无参 startQuiz 静默切回普通词库。"
+},
+{
+  slug: "edu/chinese-stroke-counter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/chinese-stroke-counter.html','utf8');var ok=h.indexOf('switchTab')>=0&&h.indexOf('setChar(c)')>=0&&h.indexOf('value=c')>=0;document.getElementById('__tbProbe').textContent='STROKETAB '+(ok?'OK':'BAD');"],
+  expect: ["STROKETAB OK"],
+  ref: "从历史记录点击汉字时先切回查询标签再计算，结果立即可见；旧版停留在历史页看不到结果。"
+},
+{
+  slug: "edu/grade-calculator",
+  inputs: { rMyScore: "0", rAvg: "100", rTotal: "30", rStd: "10" },
+  clicks: ["calcRank();var r=document.getElementById('rankResult').textContent;var max=document.getElementById('rankResult').dataset.max;var ok=r.indexOf('30')>=0&&r.indexOf('31')<0;document.getElementById('__tbProbe').textContent='GRADECAP '+(ok?'OK':'BAD');"],
+  expect: ["GRADECAP OK"],
+  ref: "极低成绩估算名次上限为班级总人数 30，不再出现第 31 名；人数 1 与均值附近同样被夹在 1–total。"
+},
+{
+  slug: "edu/multiplication-table",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/multiplication-table.html','utf8');var ok=h.indexOf('最高纪录读取失败')>=0&&h.indexOf('但本地保存失败')>=0;document.getElementById('__tbProbe').textContent='MTSTORE '+(ok?'OK':'BAD');"],
+  expect: ["MTSTORE OK"],
+  ref: "最高纪录读取/写入异常被捕获：读取失败回退 0 并提示，写入失败保留本局得分并提示未保存，挑战状态不中断。"
+},
+{
+  slug: "edu/exam-study-planner",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-study-planner.html','utf8');var ok=h.indexOf('/Infinity/.test(String(__h0))')<0&&h.indexOf('/Infinity/.test(String(__h1))')<0;document.getElementById('__tbProbe').textContent='ESPNAN '+(ok?'OK':'BAD');"],
+  expect: ["ESPNAN OK"],
+  ref: "任务/科目模板不再对含用户文本的整段 HTML 扫 Infinity/NaN，合法名称不会触发错误提示；旧版误判。"
+},
+{
+  slug: "edu/reading-speed-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/reading-speed-calculator.html','utf8');var ok=h.indexOf('readLang')>=0&&h.indexOf('compTotal')>=0&&h.indexOf('理解率：')>=0&&h.indexOf('本页只报告速度，不推断理解率')>=0&&h.indexOf('大多数人的平均水平')<0;document.getElementById('__tbProbe').textContent='READLANG '+(ok?'OK':'BAD');"],
+  expect: ["READLANG OK"],
+  ref: "新增中文/英文字数口径与可选理解题自评，速度等级改为参考区间描述并注明依据；旧版固定字/分钟且断言平均水平/效率高。"
+},
+
 ];
 
 async function main() {

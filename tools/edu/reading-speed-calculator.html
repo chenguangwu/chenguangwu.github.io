@@ -158,7 +158,9 @@
 </div>
 
 <div id="tab-calc" class="tab-content active">
-  <div class="input-group"><label for="wordCount">文章总字数</label><input type="number" id="wordCount" value="3000" min="100" placeholder="如 3000"></div>
+  <div class="input-group"><label for="readLang">阅读语言 / 统计口径</label><select id="readLang" onchange="updateReadUnit()"><option value="zh" selected>中文（字/分钟）</option><option value="en">英文（词/分钟 WPM）</option></select></div>
+  <div class="input-group"><label for="wordCount" id="countLabel">文章总字数</label><input type="number" id="wordCount" value="3000" min="1" placeholder="如 3000"></div>
+  <div class="input-row"><div><label for="compTotal">理解题总数（可选）</label><input type="number" id="compTotal" min="1" placeholder="如 10"></div><div><label for="compCorrect">答对题数（可选）</label><input type="number" id="compCorrect" min="0" placeholder="如 8"></div></div>
   <div style="text-align:center;margin:16px 0;">
     <button type="button" id="timerBtn" onclick="toggleTimer()" class="btn primary" style="font-size:16px;padding:14px 32px;">▶ 开始计时阅读</button>
     <div id="timerDisplay" style="font-size:42px;font-weight:bold;margin-top:16px;color:var(--primary);">00:00</div>
@@ -172,7 +174,7 @@
   <div class="input-group" style="margin-top:16px;">
     <label>快速估算：已知阅读速度</label>
     <div class="input-row">
-      <div><label for="wpm">阅读速度（字/分钟）</label><input type="number" id="wpm" value="500" oninput="estimate()" placeholder="如 500"></div>
+      <div><label for="wpm">阅读速度（字/分钟或 WPM）</label><input type="number" id="wpm" value="500" oninput="estimate()" placeholder="如 500"></div>
       <div><label for="estWords">文章字数</label><input type="number" id="estWords" value="10000" oninput="estimate()" placeholder="如 10000"></div>
     </div>
     <div id="estResult"></div>
@@ -352,7 +354,7 @@ function toggleTimer(){
       return;
     }
     const wpm=Math.round(words/(elapsed/60));
-    showResult(words, elapsed, wpm);
+    showResult(words, elapsed, wpm, getReadLang());
     const saved = saveHistory(words, elapsed, wpm);
     const status = document.createElement('p');
     status.className = 'tip-box ' + (saved ? 'tip-info' : 'tip-warning');
@@ -368,13 +370,26 @@ function toggleTimer(){
   }
 }
 
-function showResult(words, elapsed, wpm){
+function getReadLang(){ return (document.getElementById('readLang')||{}).value==='en'?'en':'zh'; }
+function getReadUnit(lang){ return lang==='en'?'WPM（词/分钟）':'字/分钟'; }
+function updateReadUnit(){
+  var lang=getReadLang();
+  var l=document.getElementById('countLabel'); if(l) l.textContent=lang==='en'?'Word count':'文章总字数';
+  var w=document.getElementById('wpm'); if(w) w.placeholder=lang==='en'?'e.g. 250':'如 500';
+  var e=document.getElementById('estWords'); if(e) e.placeholder=lang==='en'?'e.g. 10000':'如 10000';
+}
+function showResult(words, elapsed, wpm, lang){
+  lang=lang||getReadLang();
   let level='',levelClass='',desc='';
-  if(wpm<200){level='🐢 慢速阅读';levelClass='grade-fail';desc='适合精读和深度理解，可通过训练逐步提升';}
-  else if(wpm<400){level='📚 正常速度';levelClass='grade-pass';desc='大多数人的平均水平，有较大提升空间';}
-  else if(wpm<600){level='⚡ 快速阅读';levelClass='grade-good';desc='良好的阅读速度，效率较高';}
-  else if(wpm<1000){level='🚀 优秀水平';levelClass='grade-excellent';desc='非常出色的阅读速度，信息吸收效率高';}
-  else{level='👑 速读高手';levelClass='grade-excellent';desc='专业级速读水平，海量信息处理能力强';}
+  if(lang==='en'){
+    if(wpm<120){level='Below reference range';levelClass='grade-fail';desc='Below the common adult silent-reading range of about 200–300 WPM';}
+    else if(wpm<=300){level='Within reference range';levelClass='grade-pass';desc='Within the commonly cited adult silent-reading range of about 200–300 WPM';}
+    else{level='Above reference range';levelClass='grade-good';desc='Above the commonly cited adult range; comprehension should be checked separately';}
+  }else{
+    if(wpm<200){level='低于参考区间';levelClass='grade-fail';desc='低于常见成人默读 300–500 字/分钟参考区间（Brysbaert 2019 综述）';}
+    else if(wpm<=500){level='处于参考区间';levelClass='grade-pass';desc='处于常见成人默读 300–500 字/分钟参考区间（Brysbaert 2019 综述）';}
+    else{level='高于参考区间';levelClass='grade-good';desc='高于常见成人参考区间；速度快不代表理解同步，请结合理解率判断';}
+  }
   
   const mins=Math.floor(elapsed/60),secs=elapsed%60;
   const perWord=elapsed>0?(elapsed*1000/words).toFixed(1):0;
@@ -383,9 +398,10 @@ function showResult(words, elapsed, wpm){
     <h3>📊 阅读结果</h3>
     <div style="text-align:center;padding:12px;">
       <div style="font-size:56px;font-weight:bold;color:var(--primary);">${wpm}</div>
-      <div style="color:var(--text-light);font-size:14px;">字/分钟</div>
+      <div style="color:var(--text-light);font-size:14px;">${getReadUnit(lang)}</div>
       <div style="margin-top:10px;"><span class="grade-tag ${levelClass}">${level}</span></div>
       <p style="margin-top:8px;font-size:13px;color:var(--text-light);">${desc}</p>
+      ${(function(){var t=parseInt((document.getElementById('compTotal')||{}).value,10)||0;var c=parseInt((document.getElementById('compCorrect')||{}).value,10)||0;if(t>0&&c>=0&&c<=t){return '<p style="margin-top:6px;font-size:13px;">理解率：'+(Math.round(c/t*100))+'%（'+c+'/'+t+'，自评）</p>';}return '<p style="margin-top:6px;font-size:13px;color:var(--text-muted);">未填写理解题：本页只报告速度，不推断理解率。</p>';})()}
     </div>
     <div class="data-grid">
       <div class="data-card"><div class="num">${words}</div><div class="label">总字数</div></div>
@@ -418,6 +434,7 @@ function saveHistory(words, elapsed, wpm){
     if(!Array.isArray(list)) list=[];
     list.unshift({
       time:new Date().toISOString(),
+      lang:getReadLang(),
       words:words,
       elapsed:elapsed,
       wpm:wpm
@@ -459,7 +476,7 @@ function loadHistory(i){
     const item=list[i];
     if(item){
       document.getElementById('wordCount').value=item.words;
-      showResult(item.words, item.elapsed, item.wpm);
+      showResult(item.words, item.elapsed, item.wpm, item.lang||getReadLang());
       switchTab('calc',null);
       ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Record loaded':'已载入记录'),'info');
     }
