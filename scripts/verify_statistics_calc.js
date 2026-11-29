@@ -484,8 +484,12 @@ const CASES = [
       "z": "1.96"
     },
     "expect": [
-      "双尾 p 值： 0.049996",
-      "单尾 p 值： 0.024998"
+      "左尾 p 值",
+      "0.9750",
+      "右尾 p 值",
+      "0.0250",
+      "双尾 p 值",
+      "0.0500"
     ],
     "ref": "标准正态分布 P 值：z = 1.96 时单尾 p = 1 − Φ(1.96) = 0.024998（Φ(1.96) = 0.975002），双尾 p = 2 × 0.024998 = 0.049996。页面输出与独立复算（误差函数法）吻合。HTML 默认 z=2.0 → 双尾 0.045500、单尾 0.022750，默认态不产生该组值。"
   },
@@ -2514,6 +2518,52 @@ const CASES = [
     clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportCsv:function(){},exportTable:function(){}},chart:{line:function(){},bar:function(){},histogram:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};window.__spCurrent={dummy:1};document.getElementById('spTable').innerHTML='OLD';document.getElementById('e').value='0';calcTool();var ok=!window.__spCurrent&&document.getElementById('spTable').innerHTML===''&&document.getElementById('spChart').innerHTML==='';var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/sample-size-proportion.html','utf8');var guard=h.indexOf('var d=window.__spCurrent;')>=0&&h.indexOf('if(!d)return;')>=0;document.getElementById('__tbProbe').textContent='SPCLR '+((ok&&guard)?'OK':'BAD ok='+ok+' guard='+guard+' table='+document.getElementById('spTable').innerHTML);"],
     expect: ["SPCLR OK"],
     ref: "ST-T15-8：比例样本量增强面板无效时清空图表/明细，并让导出无当前数据可导；旧实现 return 保留上次表，导出仍下载旧结果。"
+  },
+
+  {
+    slug: "statistics/p",
+    inputs: { z: "-2" },
+    expect: ["左尾 p 值", "0.0228", "右尾 p 值", "0.9772", "双尾 p 值", "0.0455"],
+    ref: "ST-T16-1：z=-2 时左尾 Φ(-2)=0.0228、右尾 1−Φ(-2)=0.9772、双尾 2×min=0.0455；旧页面把较小尾 0.0228 统称单尾，无法区分方向。"
+  },
+  {
+    slug: "statistics/p",
+    inputs: { z: "10" },
+    expect: ["右尾 p 值", "7.62e-24", "双尾 p 值", "1.52e-23"],
+    ref: "ST-T16-2：z=10 的尾概率约 7.62e-24，必须用稳定 erfc/科学计数法显示，不能舍入为 0.000000。"
+  },
+  {
+    slug: "statistics/p",
+    inputs: { z: "" },
+    clicks: ["calc();document.getElementById('__tbProbe').textContent='PVCLEAR '+((document.getElementById('pvChart').innerHTML===''&&document.getElementById('pvTable').innerHTML==='')?'OK':'BAD');"],
+    expect: ["请填写有效的 Z 统计量", "PVCLEAR OK"],
+    ref: "ST-T16-3：空输入不得按 z=0 兜底，也不得保留上一次图表/表格。"
+  },
+  {
+    slug: "statistics/one-sample-z-test",
+    inputs: { xbar: "48", mu0: "50", sigma: "10", n: "100" },
+    clicks: ["document.getElementById('alt').value='left';calcTool();var t=String(document.getElementById('result').innerHTML).replace(/<[^>]+>/g,' ').replace(/\s+/g,'');document.getElementById('__tbProbe').textContent='ZTLEFT '+t;"],
+    expect: ["ZTLEFT", "0.0228", "左尾 p 值"],
+    ref: "ST-T16-4：z=-2 且备择为左尾时，左尾 p=0.0228；右尾/双侧值也应同时列出，不能用较小尾冒充方向。"
+  },
+  {
+    slug: "statistics/one-sample-z-test",
+    inputs: { xbar: "52", mu0: "50", sigma: "-1", n: "100" },
+    expect: ["必须大于 0"],
+    ref: "ST-T16-5：负总体标准差必须被拒绝，不能产生伪 z/p。"
+  },
+  {
+    slug: "statistics/one-sample-z-test",
+    inputs: { xbar: "52", mu0: "50", sigma: "10", n: "0" },
+    expect: ["样本量 n 须为正整数"],
+    ref: "ST-T16-6：样本量 0 必须被拒绝；n=2.5 同样拒绝。"
+  },
+  {
+    slug: "statistics/one-sample-z-test",
+    inputs: { xbar: "52", mu0: "50", sigma: "10", n: "100" },
+    clicks: ["var t=String(document.getElementById('ztTable').innerHTML);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/one-sample-z-test.html','utf8');var ok=t.indexOf('1−p')<0&&t.indexOf('证据强度')<0&&h.indexOf('证据强度')<0;document.getElementById('__tbProbe').textContent='ZTNO1P '+(ok?'OK':'BAD');"],
+    expect: ["ZTNO1P OK"],
+    ref: "ST-T16-7：不得再把 1−p 称为拒绝 H₀ 的证据强度或假设为假的概率；页面/明细不得残留该表述。"
   },
 
 ];
