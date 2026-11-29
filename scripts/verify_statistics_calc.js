@@ -2194,6 +2194,50 @@ const CASES = [
     ref: "ST-T9-7：公式说明旧称『按较短长度截断』，与严格长度校验相反。新文案说明一项 X 对应一项 Y、长度不等直接报错；源码无『按较短长度/较短者』即 OK。"
   },
 
+  // ── 统计第10批：IQR 数据量/历史完整，百分等级并列解释/空目标/历史样本 ──
+  {
+    slug: "statistics/iqr",
+    inputs: { data_count: "0", min_: "10", q1: "25", median_: "40", q3: "60", max_: "90" },
+    clicks: ["calc();document.getElementById('__tbProbe').textContent='IQN0 '+((document.getElementById('result').innerHTML.indexOf('必须是 ≥5 的整数')>=0)?'OK':'BAD');"],
+    expect: ["IQN0 OK", "必须是 ≥5 的整数"],
+    ref: "ST-T10-1：旧数据量只做 isFinite 校验，0 可进入计算且不参与任何结果。新实现要求 n 为 ≥5 的整数，0/负数/小数统一中止并清空面板。"
+  },
+  {
+    slug: "statistics/iqr",
+    inputs: { data_count: "2.5", min_: "10", q1: "25", median_: "40", q3: "60", max_: "90" },
+    clicks: ["calc();document.getElementById('__tbProbe').textContent='IQNF '+((document.getElementById('result').innerHTML.indexOf('必须是 ≥5 的整数')>=0)?'OK':'BAD');"],
+    expect: ["IQNF OK"],
+    ref: "ST-T10-2：2.5 不是合法样本量；旧页接受后输出 IQR=35。新页明确样本量必须为整数且至少 5，避免无意义输入被计算。"
+  },
+  {
+    slug: "statistics/iqr",
+    inputs: { data_count: "8", min_: "5", q1: "20", median_: "35", q3: "50", max_: "80" },
+    clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{box:function(){}},matrix:{table:function(){}},history:{record:function(r){cap=r;},mount:function(){},diffBox:function(){}}};__iqExtras();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/iqr.html','utf8');var ok=cap&&cap.count===8&&cap.min===5&&cap.q1===20&&cap.median===35&&cap.q3===50&&cap.max===80&&h.indexOf('value=v.min')>=0&&h.indexOf('该历史记录缺少完整五数概括')>=0;document.getElementById('__tbProbe').textContent='IQHIST '+(ok?'OK':'BAD');"],
+    expect: ["IQHIST OK"],
+    ref: "ST-T10-3：旧历史只存 Q1/中位数/Q3/IQR，恢复时沿用当前极值与数据量，离群判断会漂移。新历史保存完整五数概括+count；mount 全部回填，不完整旧记录提示仅供查看；源码同时守卫。"
+  },
+  {
+    slug: "statistics/percentile-rank",
+    inputs: { data: "5,5,5", val: "5" },
+    clicks: ["calcTool();var t=String(document.getElementById('result').textContent||document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='PRTIE '+((t.indexOf('50.00')>=0&&t.indexOf('100.00')>=0&&t.indexOf('严格低于')>=0&&t.indexOf('不高于')>=0)?'OK':'BAD '+t.slice(0,80));"],
+    expect: ["PRTIE OK", "不高于"],
+    ref: "ST-T10-4：全相等时中点法 PR=50%，旧判读却说『不低于约 90%』。新主结果同时给 PR、严格低于 0%、等于 100%、不高于 100%，并注明 PR 不等于不高于比例。"
+  },
+  {
+    slug: "statistics/percentile-rank",
+    inputs: { data: "1,2,3", val: "" },
+    clicks: ["calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='PREMPTY '+((t.indexOf('空值不会按 0 处理')>=0&&t.indexOf('0.00')<0)?'OK':'BAD '+t.slice(0,80));"],
+    expect: ["PREMPTY OK", "空值不会按 0 处理"],
+    ref: "ST-T10-5：旧 num() 把空目标转 0，主结果给出 0 的百分等级，明细却清空。新主算/明细共用空串与有限值校验，空值提示并中止，合法 0 仍可计算。"
+  },
+  {
+    slug: "statistics/percentile-rank",
+    inputs: { data: "50,60,70,80,90", val: "70" },
+    clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{record:function(r){cap=r;},mount:function(){},diffBox:function(){}}};__prExtras();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/percentile-rank.html','utf8');var ok=cap&&cap.val===70&&cap.data&&cap.data.length===5&&h.indexOf('v2.data.join')>=0&&h.indexOf('缺少原始样本')>=0;document.getElementById('__tbProbe').textContent='PRHIST '+(ok?'OK':'BAD');"],
+    expect: ["PRHIST OK"],
+    ref: "ST-T10-6：旧历史只存 val/n/pr，样本一变恢复值就失真。新历史保存完整 data 数组+val，mount 回填样本与目标后重算；旧记录缺样本时提示仅供查看、不伪造结果。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main

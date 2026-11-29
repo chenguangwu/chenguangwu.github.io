@@ -235,13 +235,19 @@
   </div>
 </div>
 <script>
+function __iqCountOK(c){return isFinite(c) && c>=5 && Math.floor(c)===c;}
 function calc(){
   if(!isFinite(__iqNum('data_count')) || !isFinite(__iqNum('min_')) || !isFinite(__iqNum('q1')) || !isFinite(__iqNum('median_')) || !isFinite(__iqNum('q3')) || !isFinite(__iqNum('max_'))){
     document.getElementById('result').innerHTML = '<p style="color:var(--text-muted);">请填写数据量与最小值、Q1、中位数、Q3、最大值后再计算。</p>';
     __iqClear();
     return;
   }
-  const data_count = +document.getElementById('data_count').value || 0;
+  const data_count = __iqNum('data_count');
+  if(!__iqCountOK(data_count)){
+    __iqClear();
+    ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 数据量 n 必须是 ≥5 的整数（五数概括至少对应 5 个观测）；当前输入无效，已停止计算。</p>');
+    return;
+  }
   const min_ = +document.getElementById('min_').value || 0;
   const q1 = +document.getElementById('q1').value || 0;
   const median_ = +document.getElementById('median_').value || 0;
@@ -281,8 +287,8 @@ function __iqClear(){
 function __iqNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __iqExtras(){
     if (typeof TBKit === 'undefined'){__iqClear();return;}
-    var mn=__iqNum('min_'),q1=__iqNum('q1'),md=__iqNum('median_'),q3=__iqNum('q3'),mx=__iqNum('max_');
-    if(!isFinite(mn)||!isFinite(q1)||!isFinite(md)||!isFinite(q3)||!isFinite(mx)||!(mn<=q1&&q1<=md&&md<=q3&&q3<=mx)){__iqClear();return;}
+    var cnt=__iqNum('data_count'),mn=__iqNum('min_'),q1=__iqNum('q1'),md=__iqNum('median_'),q3=__iqNum('q3'),mx=__iqNum('max_');
+    if(!__iqCountOK(cnt)||!isFinite(mn)||!isFinite(q1)||!isFinite(md)||!isFinite(q3)||!isFinite(mx)||!(mn<=q1&&q1<=md&&md<=q3&&q3<=mx)){__iqClear();return;}
     var iqr=q3-q1, loF=q1-1.5*iqr, hiF=q3+1.5*iqr;
     var en=TBKit.util.isEn();
     var outs=[];
@@ -297,6 +303,7 @@ function __iqExtras(){
             ['Median', md.toFixed(3), '50th percentile'],
             ['Q3', q3.toFixed(3), '75th percentile'],
             ['Max', mx.toFixed(3), mx>hiF?'Above upper fence':'Within fence'],
+            ['Sample size n', String(cnt), 'Recorded only; the five-number summary already determines IQR'],
             ['IQR', iqr.toFixed(3), 'Q3 − Q1'],
             ['Lower fence', loF.toFixed(3), 'Q1 − 1.5×IQR'],
             ['Upper fence', hiF.toFixed(3), 'Q3 + 1.5×IQR']
@@ -306,17 +313,27 @@ function __iqExtras(){
             ['中位数', md.toFixed(3), '第 50 百分位'],
             ['Q3', q3.toFixed(3), '第 75 百分位'],
             ['最大值', mx.toFixed(3), mx>hiF?'高于上界（疑似异常）':'在界内'],
+            ['样本量 n', String(cnt), '仅记录样本规模；IQR 由五数概括直接确定'],
             ['四分位距 IQR', iqr.toFixed(3), 'Q3 − Q1'],
             ['异常值下界', loF.toFixed(3), 'Q1 − 1.5×IQR'],
             ['异常值上界', hiF.toFixed(3), 'Q3 + 1.5×IQR']
         ]
     });
-    TBKit.history.record({q1:q1,median:md,q3:q3,iqr:Number(iqr.toFixed(4))});
+    TBKit.history.record({count:cnt,min:mn,q1:q1,median:md,q3:q3,max:mx,iqr:Number(iqr.toFixed(4))});
     TBKit.util.diffBox('#iqDiff',['iqr']);
     TBKit.history.mount('#iqHist',function(v){
-        if(v.q1!=null)document.getElementById('q1').value=v.q1;
-        if(v.median!=null)document.getElementById('median_').value=v.median;
-        if(v.q3!=null)document.getElementById('q3').value=v.q3;
+        var complete=v&&v.count!=null&&v.min!=null&&v.q1!=null&&v.median!=null&&v.q3!=null&&v.max!=null;
+        if(!complete){
+            var h=document.getElementById('iqHist');
+            if(h)h.innerHTML='<p style="color:var(--text-muted);font-size:13px;">该历史记录缺少完整五数概括与数据量，仅供查看，不能恢复为当前结果。</p>';
+            return;
+        }
+        document.getElementById('data_count').value=v.count;
+        document.getElementById('min_').value=v.min;
+        document.getElementById('q1').value=v.q1;
+        document.getElementById('median_').value=v.median;
+        document.getElementById('q3').value=v.q3;
+        document.getElementById('max_').value=v.max;
         calc();
     });
 }
@@ -334,7 +351,7 @@ function __iqExport(){
   if(typeof TBKit==='undefined')return;
   var cnt=__iqNum('data_count'),mn=__iqNum('min_'),q1=__iqNum('q1'),md=__iqNum('median_'),q3=__iqNum('q3'),mx=__iqNum('max_');
   // 与主算共享完整有效性判断：数据量缺失或五数概括不满足 min≤Q1≤中位数≤Q3≤max 时不得导出
-  if(!isFinite(cnt)||!isFinite(mn)||!isFinite(q1)||!isFinite(md)||!isFinite(q3)||!isFinite(mx)||!(mn<=q1&&q1<=md&&md<=q3&&q3<=mx)){
+  if(!__iqCountOK(cnt)||!isFinite(mn)||!isFinite(q1)||!isFinite(md)||!isFinite(q3)||!isFinite(mx)||!(mn<=q1&&q1<=md&&md<=q3&&q3<=mx)){
     ToolBox.toast(TBKit.util.isEn()?'Fix the data: Min ≤ Q1 ≤ Median ≤ Q3 ≤ Max, and fill the sample size':'请先填写有效数据量，并保证 最小值 ≤ Q1 ≤ 中位数 ≤ Q3 ≤ 最大值');
     return;
   }
@@ -345,6 +362,7 @@ function __iqExport(){
     ['Median',md.toFixed(4), en?'50th percentile':'第 50 百分位'],
     ['Q3',q3.toFixed(4), en?'75th percentile':'第 75 百分位'],
     ['Max',mx.toFixed(4), mx>hiF?(en?'Outlier (above upper fence)':'异常（高于上界）'):(en?'Within fence':'在界内')],
+    ['Sample size n',String(cnt),en?'Recorded only; IQR is determined by the five-number summary':'仅记录样本规模；IQR 由五数概括直接确定'],
     ['IQR',iqr.toFixed(4), 'Q3 − Q1'],
     ['Lower fence',loF.toFixed(4), 'Q1 − 1.5×IQR'],
     ['Upper fence',hiF.toFixed(4), 'Q3 + 1.5×IQR']

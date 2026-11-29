@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="某值低于总体中多少比例的数据。">Enter a data set and a target value to compute the percentile rank, i.e. the percentage of the data below that value, for score and ranking evaluation.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">百分等级（本页代码口径）：PR=(小于目标值的个数+0.5×等于目标值的个数)÷N×100（%，N=有效数据个数，序列按逗号、分号、空白或全角分隔符逐项严格解析）；联动量：无其它派生项。校验：非法项不计入 N，N=0 时提示并中止；主算、明细表与曲线共用同一份解析后的数组；目标值非数字按 0 兜底。判据：无固定分级，PR 表征目标值在样本中的相对位置，恰为 50 即样本中位水平。</div>
+      <div class="formula-eq">百分等级（本页代码口径）：PR=(小于目标值的个数+0.5×等于目标值的个数)÷N×100（%，N=有效数据个数，序列按逗号、分号、空白或全角分隔符逐项严格解析）；联动量：无其它派生项。校验：非法项不计入 N，N=0 时提示并中止；主算、明细表与曲线共用同一份解析后的数组；目标值为空或非数字时提示并中止；0 是合法目标值，不会被当作空值。判据：无固定分级，PR 表征目标值在样本中的相对位置，恰为 50 即样本中位水平。</div>
       <p class="formula-desc">某值低于总体中多少比例的数据。</p>
     </div>
 
@@ -274,14 +274,21 @@ function calcTool(){
             const p0 = __prParse();
             if(p0.error){__prClear();ToolBox.setResult('result','⚠ '+p0.error);return;}
             const arr = p0.vals;
-            const v = num('val'), N = arr.length;
+            const rawV=String(document.getElementById('val').value==null?'':document.getElementById('val').value).trim();
+            if(rawV===''||!isFinite(Number(rawV))){__prClear();ToolBox.setResult('result','⚠ 请输入目标值（可以是 0 或负数；空值不会按 0 处理）。');return;}
+            const v = Number(rawV), N = arr.length;
             if(!N){__prClear();ToolBox.setResult('result','⚠ 数据序列中没有有效数值，请至少输入 1 个数字');return;}
             let below = 0, equal = 0;
             arr.forEach(x => { if (x < v) below++; else if (x === v) equal++; });
             const pr = (below + 0.5 * equal) / N * 100;
+            const belowPct = below / N * 100, equalPct = equal / N * 100, lePct = (below + equal) / N * 100;
             const __g1=dataGrid([
-                [pr.toFixed(2), '百分等级 PR (%)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+                [pr.toFixed(2), '百分等级 PR (%)（中点法）'],
+                [belowPct.toFixed(2), '严格低于目标值 (%)'],
+                [equalPct.toFixed(2), '等于目标值 (%)'],
+                [lePct.toFixed(2), '不高于目标值 ≤ (%)']
+            ])+'<p style="font-size:12px;color:var(--text-muted);margin-top:10px;">PR=(低于数+0.5×等于数)/N×100：并列值各计一半。PR 不等于“不高于比例”；后者见第 4 项。</p>';
+            ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('data').value = '55,60,65,70,75,80,85,90';
       document.getElementById('val').value = '70';
@@ -306,8 +313,9 @@ function __prExtras(){
     var p0=__prParse();
     if(p0.error){__prClear();return;}
     var arr=p0.vals;
-    var v=parseFloat(document.getElementById('val').value);
-    if(!arr.length||!isFinite(v)){__prClear();return;}
+    var rawV=String(document.getElementById('val').value==null?'':document.getElementById('val').value).trim();
+    var v=Number(rawV);
+    if(!arr.length||rawV===''||!isFinite(v)){__prClear();return;}
     var en=TBKit.util.isEn();
     var sorted=arr.slice().sort(function(a,b){return a-b;});
     var rows=[], below=0, equal=0;
@@ -329,10 +337,17 @@ function __prExtras(){
     if(note) note.textContent = rows.length>DISPLAY_CAP ? (en?('Showing first '+DISPLAY_CAP+' of '+rows.length+' rows; CSV export keeps all rows.'):('仅显示前 '+DISPLAY_CAP+' 行（共 '+rows.length+' 行）；导出 CSV 保留完整明细。')) : '';
     __prRows = rows;
     var pr0=(below+0.5*equal)/sorted.length*100;
-    TBKit.history.record({val:v,n:sorted.length,pr:Number(pr0.toFixed(2))});
+    TBKit.history.record({val:v,n:sorted.length,pr:Number(pr0.toFixed(2)),data:arr.slice()});
     TBKit.util.diffBox('#prDiff',['val','pr']);
     TBKit.history.mount('#prHist',function(v2){
-        if(v2.val!=null)document.getElementById('val').value=v2.val;
+        var complete=v2&&v2.val!=null&&v2.data&&v2.data.length;
+        if(!complete){
+            var note=document.getElementById('prNote');
+            if(note)note.textContent='该历史记录缺少原始样本，仅供查看，未恢复为当前结果。';
+            return;
+        }
+        document.getElementById('data').value=v2.data.join(',');
+        document.getElementById('val').value=v2.val;
         calcTool();
     });
 }
@@ -541,9 +556,9 @@ document.addEventListener('toolbox:langchange',function(){try{__prChart();}catch
     var rows = '';
     // 头号误读：PR 不是"答对率"
     rows += __stRow(en ? 'It is not a score' : '它不是得分率',
-      en ? 'A percentile rank of 90 does NOT mean "90% correct". It means this value sits at or above about 90% of the values in this particular set. '
+      en ? 'A percentile rank of 90 does NOT mean "90% correct". Under the midpoint rule it means 90% of values are strictly below plus half of any ties; the table also gives the exact at-or-below share. '
           + 'It is a position within a comparison group, never an amount of knowledge or accuracy.'
-        : '百分位排名 90 并不表示"答对 90%"，而是表示这个值不低于该数据集中约 90% 的值。'
+        : '百分位排名 90 并不表示"答对 90%"；按中点法它表示严格低于占 90%、并列各计一半，表格同时给出精确的“不高于”比例。'
           + '它是在某个比较组内的相对位置，绝不是正确率或掌握程度。');
 
     rows += __stRow(en ? 'Rank versus percentile' : '百分位排名 vs 百分位数',
