@@ -2961,6 +2961,31 @@ const CASES = [
     ref: "ST-CD24-6：样本量只作规划估算，标明 α/功效/分配比与不确定性；d=0 明确无有限样本量，不再宣称现有样本足够。"
   },
 
+  {
+    slug: "statistics/one-way-anova",
+    clicks: ["document.getElementById('groupCount').value='2';document.getElementById('m1').value='10';document.getElementById('m2').value='14';document.getElementById('s1').value='2';document.getElementById('s2').value='2';document.getElementById('n1').value='10';document.getElementById('n2').value='10';calcTool();"],
+    expect: ["20.0000 F 统计量"],
+    ref: "第35批动态组：两组 10/14、s=2、n=10 ⇒ grand=12、SSB=80、SSW=9×4×2=72、df=(1,18)、MSB=80、MSW=4、F=20.0000；旧实现固定三组无法命中。"
+  },
+  {
+    slug: "statistics/one-way-anova",
+    clicks: ["document.getElementById('groupCount').value='5';document.getElementById('m1').value='10';document.getElementById('m2').value='12';document.getElementById('m3').value='14';document.getElementById('m4').value='16';document.getElementById('m5').value='18';document.getElementById('s1').value='2';document.getElementById('s2').value='2';document.getElementById('s3').value='2';document.getElementById('s4').value='2';document.getElementById('s5').value='2';document.getElementById('n1').value='10';document.getElementById('n2').value='10';document.getElementById('n3').value='10';document.getElementById('n4').value='10';document.getElementById('n5').value='10';calcTool();"],
+    expect: ["25.0000 F 统计量"],
+    ref: "第35批5组：10/12/14/16/18、s=2、n=10 ⇒ grand=14、SSB=10×(16+4+0+4+16)=400、SSW=5×9×4=180、df=(4,45)、MSB=100、MSW=4.0000、F=25.0000。"
+  },
+
+  {
+    slug: "statistics/one-way-anova",
+    clicks: ["document.getElementById('groupCount').value='3';document.getElementById('m1').value='10';document.getElementById('m2').value='10';document.getElementById('m3').value='10';document.getElementById('s1').value='2';document.getElementById('s2').value='2';document.getElementById('s3').value='2';document.getElementById('n1').value='10';document.getElementById('n2').value='10';document.getElementById('n3').value='10';calcTool();"],
+    expect: ["1.0000 p 值"],
+    ref: "第35批F=0：三组均值全为 10、组内仍有波动 ⇒ SSB=0、F=0，上尾 p=1.0000；旧实现 TBKit.util.fP(0,..) 得 NaN，会漏掉 p。"
+  },
+  {
+    slug: "statistics/one-way-anova",
+    clicks: ["document.getElementById('groupCount').value='3';document.getElementById('m1').value='10';document.getElementById('m2').value='10';document.getElementById('m3').value='12';document.getElementById('s1').value='7';document.getElementById('s2').value='7';document.getElementById('s3').value='7';document.getElementById('n1').value='10';document.getElementById('n2').value='10';document.getElementById('n3').value='10';calcTool();"],
+    expect: ["0.0198 η²（描述性效应量）"],
+    ref: "第35批η²分级：10/10/12、s=7、n=10 ⇒ grand=10.667、SSB=10×(0.444+0.444+1.778)=26.667、SSW=9×49×3=1323、η²=0.0198；主结果 η² 必须为 0.0198；明细分档与判读卡统一由 __anEtaLevel 输出「小效应（Cohen 参考）」，真机两处一致（测试桩的矩阵组件不参与断言）。"
+  }
 ];
 
 // ---------------------------------------------------------------- main
