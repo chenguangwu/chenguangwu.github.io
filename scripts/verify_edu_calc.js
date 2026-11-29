@@ -1113,7 +1113,7 @@ const CASES = [
       "strokeSelect": "2"
     },
     "expect": [
-      "abc123测试\n该字暂未收录\n🔤 各字笔画详情 测 未知 试 未知\n2\n二 十 丁 七 八 人 入 儿 九 几 刀 力 了 卜"
+      "abc123测试\n该字暂未收录\n🔤 各字笔画详情 测 未知 试 未知\n2\n共 14 个，当前显示 14 个 二 十 丁 七 八 人 入 儿 九 几 刀 力 了 卜"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\",\"strokeSelect\":\"2\"}，输出区含「abc123测试\n该字暂未收录\n🔤 各字笔画详情 测 未知 试 未知\n2\n二 …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2447,6 +2447,37 @@ const CASES = [
   clicks: ["document.getElementById('rTotal').value='';calcRank();var a=document.getElementById('rankResult').textContent;document.getElementById('rTotal').value='50.5';calcRank();var b=document.getElementById('rankResult').textContent;document.getElementById('rTotal').value='50';document.getElementById('rMyScore').value='';calcRank();var c=document.getElementById('rankResult').textContent;document.getElementById('__tbProbe').textContent='GRANK:'+a+'|'+b+'|'+c+'|z='+document.getElementById('zScore').textContent;"],
   expect: ["GRANK:班级人数须为正整数|班级人数须为正整数|请填写你的分数（0 分有效）|z=—"],
   ref: "排名估算分别校验分数/平均分/人数：人数空、0、负数或小数被拒，分数空值不按 0 处理，结果清空并提示具体字段；0 分仍有效。"
+},
+
+{
+  slug: "edu/pinyin-converter",
+  clicks: ["var i=document.getElementById('inputText');i.value='你好';convert();var a=__lastConverted.text;i.value='';convert();commitHistory();var b=__lastConverted.text;document.getElementById('__tbProbe').textContent='PYCLEAR:'+a.length+','+b.length+','+document.getElementById('result').textContent.indexOf('请输入中文内容');"],
+  expect: ["PYCLEAR:2,0"],
+  ref: "清空输入同步清除待提交快照，失焦提交不会把上次文本写回历史；修复前空分支只清结果、commitHistory 仍保存旧快照。"
+},
+{
+  slug: "edu/chinese-stroke-counter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/chinese-stroke-counter.html','utf8');var ok=h.indexOf('__strokeQuery.slice(0,__strokeShown)')>=0&&h.indexOf('加载更多（剩余 ')>=0&&h.indexOf('共 ')==0||h.indexOf('__strokeShown+=30')>=0&&h.indexOf('renderStrokeList')>=0&&h.indexOf('slice(0,30)')<0;document.getElementById('__tbProbe').textContent='STROKEPAGE '+(ok?'OK':'BAD');"],
+  expect: ["STROKEPAGE OK"],
+  ref: "按画数查询不再静默截断：显示匹配总数、当前显示数，超出 30 个提供「加载更多」；修复前 slice(0,30) 无任何提示。"
+},
+{
+  slug: "edu/study-planner",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/study-planner.html','utf8');var ok=h.indexOf('miniPomoEndAt')>=0&&h.indexOf('Math.ceil((miniPomoEndAt-Date.now())/1000)')>=0&&h.indexOf('visibilitychange')>=0&&h.indexOf('miniPomoRemaining--')<0;document.getElementById('__tbProbe').textContent='POMOBG '+(ok?'OK':'BAD');"],
+  expect: ["POMOBG OK"],
+  ref: "番茄钟按截止时间计算剩余，后台限速后回来即校准并触发完成；暂停保留剩余，恢复可见同步；修复前每秒递减在后台漂移。"
+},
+{
+  slug: "edu/edu-unit-converter",
+  clicks: ["var lb=cats.weight.units.lb.v,rad=cats.angle.units.rad.v,gal=cats.volume.units.gal;var ok=Math.abs(lb-0.45359237)<1e-12&&Math.abs(rad-180/Math.PI)<1e-12&&gal.n.indexOf('美制')>=0&&cats.length.units.chi.n.indexOf('市制')>=0&&cats.weight.units.jin.n.indexOf('500')>=0;document.getElementById('__tbProbe').textContent='UNITPREC '+(ok?'OK':'BAD');"],
+  expect: ["UNITPREC OK"],
+  ref: "磅/盎司/加仑/弧度采用国际定义或高精度常数，加仑标注美制、斤/尺/寸标注市制并给出克/米定义；修复前 0.4535924、57.2958 近似且无地区口径。"
+},
+{
+  slug: "edu/capital-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/capital-quiz.html','utf8');var ok=h.indexOf('function shuffle(arr)')>=0&&h.indexOf('Math.floor(Math.random()*(i+1))')>=0&&h.indexOf('sort(()=>Math.random()-0.5)')<0&&h.indexOf('shuffle([...pool])')>=0&&h.indexOf('shuffle(curOpts)')>=0;document.getElementById('__tbProbe').textContent='CAPSHUF '+(ok?'OK':'BAD');"],
+  expect: ["CAPSHUF OK"],
+  ref: "题目与选项改用 Fisher–Yates 无偏洗牌并保留正确项对象；修复前 sort(random-0.5) 概率不均且依赖浏览器排序。"
 },
 
 ];
