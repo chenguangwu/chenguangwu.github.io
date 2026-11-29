@@ -235,7 +235,13 @@ function load(){
   document.getElementById('logDate').value=todayISO();
   render();
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function save(){
+  try{ localStorage.setItem(KEY,JSON.stringify(state)); return true; }
+  catch(e){ return false; }
+}
+function __cdSnapshot(){ try{ return JSON.stringify(state); }catch(e){ return null; } }
+function __cdRestore(s){ if(!s)return; try{ state=JSON.parse(s); render(); }catch(e){} }
+function __cdSaveFailed(){ ToolBox.showToast('保存失败（存储被禁用或空间不足），本次修改未生效','error'); }
 function todayISO(){
   var d=new Date();d.setHours(0,0,0,0);
   return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -253,8 +259,10 @@ function saveExam(){
   if(isNaN(picked.getTime())){ToolBox.showToast('考试日期无效，请重新选择','error');return;}
   var today=new Date();today.setHours(0,0,0,0);
   if(picked.getTime()-today.getTime()>36500*86400000){ToolBox.showToast('考试日期最多支持约 100 年内，请检查日期','error');return;}
+  var __before=__cdSnapshot();
   state.name=name;state.date=date;state.targetHours=th;
-  save();render();
+  if(!save()){ __cdRestore(__before); __cdSaveFailed(); return; }
+  render();
   ToolBox.showToast(i18nText('toast.msg598'));
 }
 function addLog(){
@@ -263,6 +271,7 @@ function addLog(){
   var note=document.getElementById('logNote').value.trim();
   if(!date){ToolBox.showToast(i18nText('toast.msg947'),'error');return;}
   if(isNaN(hours)||hours<0){ToolBox.showToast(i18nText('toast.msg831'),'error');return;}
+  var __before=__cdSnapshot();
   // 同日则累加
   var existing=state.logs.find(function(l){return l.date===date;});
   if(existing){
@@ -271,9 +280,10 @@ function addLog(){
   }else{
     state.logs.push({id:Date.now(),date:date,hours:hours,note:note});
   }
+  if(!save()){ __cdRestore(__before); __cdSaveFailed(); return; }
   document.getElementById('logHours').value=2;
   document.getElementById('logNote').value='';
-  save();render();
+  render();
   ToolBox.showToast('已记录 '+hours+' 小时');
 }
 function editLog(id){
@@ -285,17 +295,24 @@ function editLog(id){
   if(isNaN(hours)||hours<0||hours>24){ToolBox.showToast('时长须为 0–24 小时', 'error');return;}
   var note=prompt('修正备注（可留空）',log.note||'');
   if(note===null)return;
+  var __before=__cdSnapshot();
   log.hours=hours;log.note=note.trim();
-  save();render();ToolBox.showToast('已修正当日总时长');
+  if(!save()){ __cdRestore(__before); __cdSaveFailed(); return; }
+  render();ToolBox.showToast('已修正当日总时长');
 }
 function delLog(id){
+  var __before=__cdSnapshot();
   state.logs=state.logs.filter(function(l){return l.id!==id;});
-  save();render();
+  if(!save()){ __cdRestore(__before); __cdSaveFailed(); return; }
+  render();
 }
 function clearLog(){
   if(!state.logs.length){ToolBox.showToast(i18nText('toast.msg082'),'info');return;}
   if(confirm('确定清空全部学习记录？')){
-    state.logs=[];save();render();ToolBox.showToast(i18nText('toast.msg081'));
+    var __before=__cdSnapshot();
+    state.logs=[];
+    if(!save()){ __cdRestore(__before); __cdSaveFailed(); return; }
+    render();ToolBox.showToast(i18nText('toast.msg081'));
   }
 }
 // 统计备考区间天数（含今天、不含考试当天）：与 hero 的 diff=round(目标−今日) 同口径

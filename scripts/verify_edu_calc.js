@@ -1124,9 +1124,9 @@ const CASES = [
       "year": "42"
     },
     "expect": [
-      "戌狗 🐷 亥猪\n42\n🐯 虎年 壬寅年 · 木（地支五行） 42年出生 | 约1982岁 性格特点：勇敢自信"
+      "请输入 1900–2100 年之间的年份，或填写出生日期。"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"year\":\"42\"}，输出区含「戌狗 🐷 亥猪\n42\n🐯 虎年 壬寅年 · 木（地支五行） 42年出生 | 约1982…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "年份超出页面标注的 1900–2100 范围时只提示、不输出生肖；旧版仍按 42 年计算。"
   },
   {
     "slug": "edu/convert-1",
@@ -1606,8 +1606,8 @@ const CASES = [
   {
     slug: "edu/chinese-zodiac",
     inputs: { "year": "1" },
-    expect: ["🐔 鸡年 辛酉年 · 金（地支五行） 1年出生"],
-    ref: "12-EL-F17：getZodiac/getGanZhi 原用 (y-4)%12/%10，y<4 时负数取模得负下标、数组返回 undefined，calc 取 z.a 抛 TypeError 结果区不更新。改防御性取模 ((y-4)%12+12)%12 与 ((y-4)%10+10)%10。year=1 ⇒ (1-4)%12=-3→9 鸡、(1-4)%10=-3→7 辛、地支 9 酉 ⇒ 辛酉鸡年；默认 year=2000（庚辰龙）不命中，旧版崩溃无输出 ⇒ 零逃生。"
+    expect: ["请输入 1900–2100 年之间的年份，或填写出生日期。"],
+    ref: "12-EL-F17：getZodiac/getGanZhi 原用 (y-4)%12/%10，y<4 时负数取模得负下标、数组返回 undefined，calc 取 z.a 抛 TypeError 结果区不更新。年份低于 1900 时不再计算生肖，直接提示支持范围；旧版对 year=1 仍输出辛酉鸡年。"
   },
   {
     slug: "edu/pinyin-converter",
@@ -2810,6 +2810,45 @@ const CASES = [
   clicks: ["calc();var r=document.getElementById('result').innerHTML;var ok=r.indexOf('每题分值 × 总题数与满分不一致')>=0&&r.indexOf('优秀')<0&&r.indexOf('得分率')<0;document.getElementById('__tbProbe').textContent='ESCONFLICT '+(ok?'OK':'BAD');"],
   expect: ["ESCONFLICT OK"],
   ref: "10 题 × 每题 20 分 ≠ 满分 100 时明确提示冲突，不再把 5 题算成满分并输出等级；每题分值留空走比例口径。"
+},
+
+{
+  slug: "edu/countdown-5",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/countdown-5.html','utf8');var saves=h.split('if(!save()){ __cdRestore(__before); __cdSaveFailed(); return; }').length-1;var ok=saves>=4&&h.indexOf('catch(e){ return false; }')>=0&&h.indexOf('本次修改未生效')>=0;document.getElementById('__tbProbe').textContent='CDSAVE '+(ok?'OK':'BAD');"],
+  expect: ["CDSAVE OK"],
+  ref: "保存设置/新增/修正/删除/清空均在写入失败时回滚快照并明确提示未生效；旧版吞异常仍提示成功。"
+},
+{
+  slug: "edu/chinese-zodiac",
+  inputs: { year: "", birthDate: "" },
+  clicks: ["calc();var r=document.getElementById('result').textContent;var ok=r.indexOf('请输入 1900–2100 年之间的年份')>=0&&r.indexOf('年出生')<0;document.getElementById('__tbProbe').textContent='ZODEMPTY '+(ok?'OK':'BAD');"],
+  expect: ["ZODEMPTY OK"],
+  ref: "年份与出生日期都为空时只提示必填，不再默认当年；旧版 parseInt||当年 直接输出当年生肖。"
+},
+{
+  slug: "edu/exam-study-planner",
+  clicks: ["localStorage.setItem('study_planner_tasks','[]');loadSampleTasks();loadSampleTasks();var t=getTasks();var ids=t.map(function(x){return x.id;});var uniq=new Set(ids);var ok=t.length===8&&uniq.size===8;document.getElementById('__tbProbe').textContent='PLANID '+(ok?'OK':'BAD');"],
+  expect: ["PLANID OK"],
+  ref: "连续两次载入示例共 8 条任务且编号全不重复；旧版随机偏移可能同毫秒碰撞，删除会误删多条。"
+},
+{
+  slug: "edu/grade-weight-calculator",
+  inputs: { target: "60" },
+  clicks: ["upd(0,'score',100);upd(0,'weight',50);for(var __i=1;__i<12;__i++){try{upd(__i,'weight',0);}catch(e){}}calc();var k=document.getElementById('known').value;var ok=k==='100.00';document.getElementById('__tbProbe').textContent='GWNORM '+(ok?'OK':'BAD');"],
+  expect: ["GWNORM OK"],
+  ref: "总权重 50%、已知项满分时，目前已知总分按总权重归一显示 100，与最终加权总分同口径；旧版显示未归一化的 50。"
+},
+{
+  slug: "edu/country-quiz",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/country-quiz.html','utf8');var ok=h.indexOf('countryFlagFailed=true')>=0&&h.indexOf('skipCountryFlag')>=0&&h.indexOf('不计分')>=0&&h.indexOf('b.disabled=true')>=0;document.getElementById('__tbProbe').textContent='CQIMG '+(ok?'OK':'BAD');"],
+  expect: ["CQIMG OK"],
+  ref: "国旗图加载失败时禁用全部选项并提供重试/跳过（跳过不计分）；旧版仍可点击盲猜计分。"
+},
+{
+  slug: "edu/multiplication-table",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/multiplication-table.html','utf8');var ok=h.indexOf('tDeadline = Date.now() + 60000')>=0&&h.indexOf('Math.ceil((tDeadline - Date.now()) / 1000)')>=0&&h.indexOf('if (tDeadline && Date.now() >= tDeadline) { endTimed(); return; }')>=0;document.getElementById('__tbProbe').textContent='MTDEAD '+(ok?'OK':'BAD');"],
+  expect: ["MTDEAD OK"],
+  ref: "60 秒挑战按截止时间计算剩余秒数，切回标签/超时作答立即结算；旧版每秒减一，后台被节流后实际超过 60 秒。"
 },
 
 ];

@@ -299,7 +299,7 @@
 <script>
 let pCorrect = 0, pWrong = 0, pLocked=false, pToken=0, pTimer=null;
 let curA = 0, curB = 0, curAns = 0;
-let tScore = 0, tTimer = null, tRunning = false, tBest = 0, tLocked=false, tToken=0, tTimeout=null;
+let tScore = 0, tDeadline = 0, tTimer = null, tRunning = false, tBest = 0, tLocked=false, tToken=0, tTimeout=null;
 
 function switchTab(id, btn) {
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
@@ -391,6 +391,7 @@ function startTimed() {
   clearTimeout(tTimeout); clearInterval(tTimer); tToken++; tLocked=false;
   tRunning = true;
   tScore = 0;
+  tDeadline = Date.now() + 60000;
   let time = 60;
   
   tBest = parseInt(localStorage.getItem('mult-best') || '0');
@@ -408,12 +409,19 @@ function startTimed() {
   const tk = tToken;
   tTimer = setInterval(() => {
     if (tk !== tToken) return;
-    time--;
+    time = Math.max(0, Math.ceil((tDeadline - Date.now()) / 1000));
     document.getElementById('tTime').textContent = time;
     if (time <= 0) endTimed();
   }, 1000);
 }
 
+document.addEventListener('visibilitychange', function(){
+  if(!document.hidden && tRunning && tDeadline){
+    var left=Math.max(0,Math.ceil((tDeadline-Date.now())/1000));
+    var el=document.getElementById('tTime'); if(el) el.textContent=left;
+    if(left<=0) endTimed();
+  }
+});
 function newTimedQuestion() {
   tLocked=false;
   curA = Math.floor(Math.random()*9)+1;
@@ -426,6 +434,7 @@ function newTimedQuestion() {
 
 function checkTimed() {
   if (!tRunning || tLocked) return;
+  if (tDeadline && Date.now() >= tDeadline) { endTimed(); return; }
   const input = document.getElementById('tAnswer');
   const val = input.value.trim()===''?NaN:Number(input.value);
   if (!Number.isInteger(val)) { document.getElementById('tFeedback').textContent='请输入整数答案（不支持小数）'; return; }

@@ -293,6 +293,30 @@ function reset(){
   const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('options').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('options').innerHTML=__h0;
   document.getElementById('output').textContent='根据国旗选择对应的国家';
 }
+function renderCountryFlag(flag){
+  const flagBox=document.getElementById('flag');
+  const en=/^en/i.test(document.documentElement.lang||'');
+  countryFlagFailed=false;
+  flagBox.innerHTML='';
+  const flagImg=document.createElement('img');
+  flagImg.alt=en?'Country flag':'国旗图像';
+  flagImg.src='/assets/country-flags/'+Array.from(flag, c=>c.codePointAt(0).toString(16)).join('-')+'.svg';
+  flagImg.onerror=function(){
+    countryFlagFailed=true;
+    flagBox.innerHTML='<p style="font-size:13px;color:var(--text-muted);margin:8px 0;">'+(en?'Flag image failed to load. Retry or skip (no score).':'国旗图片加载失败。可重试，或跳过本题（不计分）。')+'</p><button type="button" class="btn" onclick="retryCountryFlag()">'+(en?'Retry':'重试')+'</button> <button type="button" class="btn" onclick="skipCountryFlag()">'+(en?'Skip':'跳过本题')+'</button>';
+    document.querySelectorAll('.opt').forEach(function(b){b.disabled=true;});
+  };
+  flagBox.appendChild(flagImg);
+}
+function retryCountryFlag(){
+  if(cur) renderCountryFlag(cur.flag);
+  document.querySelectorAll('.opt').forEach(function(b){b.disabled=false;});
+}
+function skipCountryFlag(){
+  countryFlagFailed=false;
+  document.getElementById('output').textContent=/^en/i.test(document.documentElement.lang||'')?'Question skipped; no score change.':'已跳过本题，不计分。';
+  scheduleNext();
+}
 function next(){
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
   if(qNo>=queue.length){
@@ -303,13 +327,7 @@ function next(){
   qNo++;
   document.getElementById('qNo').textContent=qNo;
   document.getElementById('question').textContent=`Q${qNo}. 这面国旗属于哪个国家？`;
-  const flagBox=document.getElementById('flag');
-  flagBox.textContent='';
-  const flagImg=document.createElement('img');
-  flagImg.alt=/^en/i.test(document.documentElement.lang||'')?'Country flag':'国旗图像';
-  flagImg.src='/assets/country-flags/'+Array.from(cur.flag, c=>c.codePointAt(0).toString(16)).join('-')+'.svg';
-  flagImg.onerror=function(){flagBox.textContent=/^en/i.test(document.documentElement.lang||'')?'Flag image failed to load. Please refresh and try again.':'国旗图片加载失败，请刷新页面后重试。';};
-  flagBox.appendChild(flagImg);
+  renderCountryFlag(cur.flag);
   let opts=[cur];
   while(opts.length<4){
     const r=countries[Math.floor(Math.random()*countries.length)];
@@ -338,6 +356,7 @@ function scheduleNext(){
   },900);
 }
 function choose(o,el){
+  if(countryFlagFailed) return;
   const opts=document.querySelectorAll('.opt');
   opts.forEach(b=>b.onclick=null);
   if(o.name===cur.name){
