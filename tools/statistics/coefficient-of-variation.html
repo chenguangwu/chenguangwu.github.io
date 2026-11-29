@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入均值 μ 与标准差 σ，求变异系数。">Enter the mean and standard deviation to compute CV = sigma/mu x 100%, comparing dispersion across data sets measured in different units.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">变异系数 CV = σ ÷ μ × 100%；另输出 σ/μ 比值、均值标准差比（信噪）= μ ÷ max(σ, 1e−12)（防除零）与 CV 小数形式 = CV ÷ 100。校验：均值 μ 与标准差 σ 非空数值守卫。判据：CV 无量纲、便于跨量纲比较离散程度，CV 越大相对波动越大。</div>
+      <div class="formula-eq">变异系数 CV = σ ÷ μ × 100%；另输出 σ/|μ| 比值、均值标准差比（信噪）= |μ| ÷ σ（σ = 0 时无定义，不制造有限替身）与 CV 小数形式 = CV ÷ 100。校验：标准差必须非负；均值 μ = 0 时 CV 与比值无定义，但 σ 本身仍有效。判据：CV 无量纲、便于跨量纲比较离散程度，CV 越大相对波动越大。</div>
       <p class="formula-desc">输入均值 μ 与标准差 σ，求变异系数。</p>
     </div>
 
@@ -326,7 +326,8 @@ const mu=num('mu'),sigma=num('sigma');
                 [defined?ratio.toFixed(5):'—', 'σ/|μ| 比值'],
                 [isFinite(snr)?snr.toFixed(4):'—', '均值标准差比（信噪）'],
                 [defined?(CV/100).toFixed(5):'—', '变异系数小数形式']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'))+(defined?'':'<p style="color:var(--danger);font-size:13px;">⚠ 均值 μ = 0 时 CV = σ/|μ| 无定义；CV 采用绝对值口径，避免负均值导致负号。</p>'));
+            ]);var __zeroNote=(!defined?'<p style="color:var(--danger);font-size:13px;">⚠ 均值 μ = 0 时 CV = σ/|μ| 无定义；CV 采用绝对值口径，避免负均值导致负号。</p>':(sigma===0?'<p style="color:var(--text-muted);font-size:13px;">标准差 σ = 0：CV = 0%，表示没有相对波动；信噪比 |μ|/σ 无定义（不能除以 0），不显示有限替身。</p>':''));
+            ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'))+__zeroNote);
         }
 function resetForm(){document.getElementById('mu').value = '5';
       document.getElementById('sigma').value = '2';
@@ -343,7 +344,7 @@ function __cvExtras(){
     var defined=mu!==0;
     var CV=defined?sg/Math.abs(mu)*100:NaN;
     var lvl = !defined?(en?'undefined at μ = 0':'均值为 0 时无定义'):
-      CV<10?(en?'very low':'极低波动'):CV<20?(en?'low':'低波动'):CV<30?(en?'moderate':'中等波动'):CV<50?(en?'high':'高波动'):(en?'very high':'极高波动');
+      CV<5?(en?'very low':'极低波动'):CV<10?(en?'low':'低波动'):CV<20?(en?'moderate':'中等波动'):CV<30?(en?'elevated':'偏高波动'):CV<50?(en?'high':'高波动'):(en?'very high':'极高波动');
     TBKit.matrix.table('#cvTable',{
         head: en?['Item','Value','Note']:['项目','数值','说明'],
         rows: en?[
@@ -363,9 +364,10 @@ function __cvExtras(){
         ]
     });
     var mrows=[
-        ['< 10%', en?'very low':'极低波动', en?'precision manufacturing':'精密制造、标准件'],
-        ['10 – 20%', en?'low':'低波动', en?'stable processes':'稳定工艺、成熟品类'],
-        ['20 – 30%', en?'moderate':'中等波动', en?'normal business metrics':'普通业务指标'],
+        ['< 5%', en?'very low':'极低波动', en?'precision manufacturing':'精密制造、标准件'],
+        ['5 – 10%', en?'low':'低波动', en?'stable processes':'稳定工艺、成熟品类'],
+        ['10 – 20%', en?'moderate':'中等波动', en?'normal business metrics':'普通业务指标'],
+        ['20 – 30%', en?'elevated':'偏高波动', en?'seasonal demand':'季节性需求'],
         ['30 – 50%', en?'high':'高波动', en?'sales, traffic':'销售额、流量'],
         ['> 50%', en?'very high':'极高波动', en?'long tail, new products':'长尾、新品、爆款']
     ];
@@ -576,11 +578,12 @@ else document.addEventListener("DOMContentLoaded", __cvBoot);
     }
     var cv = m.cv;
     var lvl, color;
-    if (cv < 5){ lvl = en ? 'Very low spread' : '离散很小'; color = '#16a34a'; }
-    else if (cv < 10){ lvl = en ? 'Low spread' : '离散较小'; color = '#0d9488'; }
-    else if (cv < 20){ lvl = en ? 'Moderate spread' : '离散中等'; color = '#ea580c'; }
-    else if (cv < 30){ lvl = en ? 'High spread' : '离散偏大'; color = '#B91C1C'; }
-    else { lvl = en ? 'Very high spread' : '离散很大'; color = '#7f1d1d'; }
+    if (cv < 5){ lvl = en ? 'Very low spread' : '极低波动'; color = '#16a34a'; }
+    else if (cv < 10){ lvl = en ? 'Low spread' : '低波动'; color = '#0d9488'; }
+    else if (cv < 20){ lvl = en ? 'Moderate spread' : '中等波动'; color = '#ea580c'; }
+    else if (cv < 30){ lvl = en ? 'Elevated spread' : '偏高波动'; color = '#D97706'; }
+    else if (cv < 50){ lvl = en ? 'High spread' : '高波动'; color = '#B91C1C'; }
+    else { lvl = en ? 'Very high spread' : '极高波动'; color = '#7f1d1d'; }
     if (badge){ badge.style.display = 'inline-block'; badge.style.background = color;
       badge.textContent = 'CV = ' + cv.toFixed(2) + '% · ' + lvl; }
     if (val) val.textContent = (en ? 'CV = ' : 'CV = ') + cv.toFixed(2) + '%'

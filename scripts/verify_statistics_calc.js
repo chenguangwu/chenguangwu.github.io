@@ -2765,6 +2765,27 @@ const CASES = [
     ref: "ST-CC21-2：主结果强度标签须明确为描述性经验档，且错字“几乎无线相关”不再存在。"
   },
 
+  {
+    slug: "statistics/coefficient-of-variation",
+    inputs: { mu: "5", sigma: "0" },
+    expect: ["0.00", "信噪比 |μ|/σ 无定义"],
+    ref: "ST-CV24-1：σ=0 时 CV=0.00%（合法），信噪比明确无定义，不制造有限替身。"
+  },
+  {
+    slug: "statistics/coefficient-of-variation",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/coefficient-of-variation.html','utf8');var ok=h.indexOf('max(σ, 1e−12)')<0&&h.indexOf('5 – 10%')>=0&&h.indexOf('20 – 30%')>=0&&h.indexOf('30 – 50%')>=0&&h.indexOf('极低波动')>=0;document.getElementById('__tbProbe').textContent='CVT:'+(ok?'OK':'BAD');"],
+    expect: ["CVT:OK"],
+    ref: "ST-CV24-2：公式不再用 max(σ,1e−12) 伪造分母；波动等级统一为 <5/5–10/10–20/20–30/30–50/>50 六档。"
+  },
+  {
+    slug: "statistics/statistics-10",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics-10.html','utf8');var ok=h.indexOf('stable/overall')>=0&&h.indexOf('其 CV 是另一组的')>=0&&h.indexOf('(c2>0?c1/c2:0)')<0;document.getElementById('__tbProbe').textContent='CVR:'+(ok?'OK':'BAD');"],
+    expect: ["CVR:OK"],
+    ref: "ST-CV24-3：倍数方向按较稳定组/对方计算（stable/overall），不再固定 c1/c2；真机另行验证 20% vs 10% 与互换两态。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
