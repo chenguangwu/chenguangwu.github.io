@@ -249,14 +249,21 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
-// SMS-55：主算 / 明细表 / 曲线共用同一份解析结果
-function __prVals(){
+// SMS-55：主算 / 明细表 / 曲线共用同一份严格解析结果
+function __prParse(){
   var e=document.getElementById('data');
   var toks=String(e?e.value:'').split(/[,\s;，；、]+/).map(function(x){return x.trim();}).filter(function(x){return x;});
+  if(!toks.length) return {error:'请至少输入 1 个有效数值'};
   var vals=[];
-  for(var i=0;i<toks.length;i++){var v=Number(toks[i]);if(isFinite(v))vals.push(v);}
-  return vals;
+  for(var i=0;i<toks.length;i++){
+    if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(toks[i])) return {error:'第 '+(i+1)+' 项「'+toks[i]+'」不是有效数值'};
+    var v=Number(toks[i]);
+    if(!isFinite(v)) return {error:'第 '+(i+1)+' 项「'+toks[i]+'」不是有限数值'};
+    vals.push(v);
+  }
+  return {vals:vals};
 }
+function __prVals(){ var p=__prParse(); return p.vals||[]; }
 function __prClear(){
   var ids=['prTable','prChart','prDiff','prHist','prNote'];
   for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e)e.innerHTML='';}
@@ -264,7 +271,9 @@ function __prClear(){
 var __prRows = [];
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const arr = __prVals();
+            const p0 = __prParse();
+            if(p0.error){__prClear();ToolBox.setResult('result','⚠ '+p0.error);return;}
+            const arr = p0.vals;
             const v = num('val'), N = arr.length;
             if(!N){__prClear();ToolBox.setResult('result','⚠ 数据序列中没有有效数值，请至少输入 1 个数字');return;}
             let below = 0, equal = 0;
@@ -294,7 +303,9 @@ function __prExport(){
 }
 function __prExtras(){
     if (typeof TBKit === 'undefined') return;
-    var arr=__prVals();
+    var p0=__prParse();
+    if(p0.error){__prClear();return;}
+    var arr=p0.vals;
     var v=parseFloat(document.getElementById('val').value);
     if(!arr.length||!isFinite(v)){__prClear();return;}
     var en=TBKit.util.isEn();
@@ -386,9 +397,10 @@ else document.addEventListener("DOMContentLoaded", __prBoot);
 function __prChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var el=document.getElementById('data'); if(!el)return;
-  var raw=__prVals();
+  var p0=__prParse();
+  var raw=p0.vals||[];
   var v=parseFloat(document.getElementById('val').value);
-  if(!raw.length||!isFinite(v)){var pc=document.getElementById('prChart');if(pc)pc.innerHTML='';return;}
+  if(p0.error||!raw.length||!isFinite(v)){var pc=document.getElementById('prChart');if(pc)pc.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   var sorted=raw.slice().sort(function(a,b){return a-b;});
   var labels=[],data=[];

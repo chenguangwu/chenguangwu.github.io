@@ -1219,8 +1219,8 @@ const CASES = [
   {
     slug: "statistics/percentile-rank",
     inputs: { data: "55,60,bad,70", val: "70" },
-    expect: ["83.33 百分等级 PR (%)"],
-    ref: "SMS-55：非法项 bad 不计入 N，剩 55/60/70 共 3 项，低于 70 的 2 个、等于 1 个 ⇒ (2+0.5)/3×100=83.33。旧实现把 bad 计入 N 或整串解析失败会得到不同结果；默认态不含该串 ⇒ 零逃生。"
+    expect: ["第 3 项「bad」不是有效数值"],
+    ref: "ST-T11：非法样本不再静默剔除，逐项报出位置并停止计算；旧行为会把 bad 丢弃后按 3 项算出 83.33，用户无从发现样本被缩减。"
   },
   // SMS-54：常数序列判定卡必须停答
   {
@@ -1789,6 +1789,63 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/correlation-coefficient.html','utf8');var ok=h.indexOf('function __stTcdf')>=0&&h.indexOf('function __stBetai')>=0&&h.indexOf('if (df <= 40) return 2.021')<0&&h.indexOf('var pval')>=0;document.getElementById('__tbProbe').textContent='STB7:'+(ok?'OK':'BAD');"],
     expect: ["STB7:OK"],
     ref: "ST-T7：df>30 用 t 分布 CDF 二分求双尾临界，并输出 p 值，不再按 31–40 档统一取 2.021。",
+  },
+  // ── 统计第2批：均值中位数旧图/精度、相关系数历史、标准差不足、百分等级非法、总体方差单值、MAD 空态/单值/描述 ──
+  {
+    slug: "statistics/statistics-12",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics-12.html','utf8');var ok=h.indexOf('function __mmFmt')>=0&&h.indexOf('__mmFmt(st.mean)')>=0&&h.indexOf('__mmFmt(mean)')>=0&&h.indexOf('displayName')<0&&h.indexOf('mmChart')>=0&&h.indexOf('toExponential(6)')>=0;document.getElementById('__tbProbe').textContent='STB8:'+(ok?'OK':'BAD');"],
+    expect: ["STB8:OK"],
+    ref: "ST-T8：极小/极大值改用科学计数法，常规值 4 位小数；无效输入同步清空表/图/差异，历史保留原始精度。",
+  },
+  {
+    slug: "statistics/correlation-coefficient",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/correlation-coefficient.html','utf8');var ok=h.indexOf('x: xa.slice()')>=0&&h.indexOf('y: ya.slice()')>=0&&h.indexOf('v.x.join')>=0&&h.indexOf('v.y.join')>=0;document.getElementById('__tbProbe').textContent='STB9:'+(ok?'OK':'BAD');"],
+    expect: ["STB9:OK"],
+    ref: "ST-T9：历史保存完整 X/Y 配对数组，恢复时回填输入并重算；旧摘要记录无数组时保持只读。",
+  },
+  {
+    slug: "statistics/stddev-list",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/stddev-list.html','utf8');var ok=h.indexOf('__p.error||__p.vals.length<2')>=0&&h.indexOf('sdChart')>=0&&h.indexOf('sdStat')>=0&&h.indexOf('sdDiff')>=0;document.getElementById('__tbProbe').textContent='STB10:'+(ok?'OK':'BAD');"],
+    expect: ["STB10:OK"],
+    ref: "ST-T10：少于两项或非法输入时清空图表、明细、统计表与差异，不再残留上一组可导出明细。",
+  },
+  {
+    slug: "statistics/percentile-rank",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/percentile-rank.html','utf8');var ok=h.indexOf('function __prParse')>=0&&h.indexOf('p0.error')>=0&&h.indexOf('return {error:')>=0;document.getElementById('__tbProbe').textContent='STB11:'+(ok?'OK':'BAD');"],
+    expect: ["STB11:OK"],
+    ref: "ST-T11：逐项校验并报非法项位置，主算/明细/曲线共用同一解析，不再静默剔除样本。",
+  },
+  {
+    slug: "statistics/population-variance",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/population-variance.html','utf8');var ok=h.indexOf('var sampleDef=n>=2')>=0&&h.indexOf('n = 1 时无定义')>=0&&h.indexOf('__qvClear')>=0;document.getElementById('__tbProbe').textContent='STB12:'+(ok?'OK':'BAD');"],
+    expect: ["STB12:OK"],
+    ref: "ST-T12：空/非法输入清空图表、明细、对照和差异；单样本保留总体方差 0，样本方差标无定义。",
+  },
+  {
+    slug: "statistics/mean-absolute-deviation",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/mean-absolute-deviation.html','utf8');var ok=h.indexOf('function __mdParse')>=0&&h.indexOf('__mdClear')>=0&&h.indexOf('__p.error')>=0&&h.indexOf('mdCmp')>=0&&h.indexOf('mdChart')>=0;document.getElementById('__tbProbe').textContent='STB13:'+(ok?'OK':'BAD');"],
+    expect: ["STB13:OK"],
+    ref: "ST-T13：主结果、图表、明细共用严格解析；空值或非法内容清空表格/对照/图表，历史独立保留。",
+  },
+  {
+    slug: "statistics/mean-absolute-deviation",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/mean-absolute-deviation.html','utf8');var ok=h.indexOf('var sampleDef=n>1')>=0&&h.indexOf('n = 1 时无定义')>=0&&h.indexOf('sampleDef&&sd>0')>=0;document.getElementById('__tbProbe').textContent='STB14:'+(ok?'OK':'BAD');"],
+    expect: ["STB14:OK"],
+    ref: "ST-T14：单样本 MAD 合法保留，样本标准差与 MAD/SD 标无定义，不再把未定义的 n−1 标准差显示为 0。",
+  },
+  {
+    slug: "statistics/mean-absolute-deviation",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/mean-absolute-deviation.html','utf8');var ok=h.indexOf('用于预测误差与稳健性评估')<0&&h.indexOf('相对样本均值的平均绝对离差')>=0&&h.indexOf('预测 MAE')>=0;document.getElementById('__tbProbe').textContent='STB15:'+(ok?'OK':'BAD');"],
+    expect: ["STB15:OK"],
+    ref: "ST-T15：描述明确本工具是相对样本均值的平均绝对离差，不是成对预测 MAE，也不是中位数绝对偏差。",
   },
 
 ];

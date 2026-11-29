@@ -264,9 +264,16 @@ function __mmCompute(arr){
   var range=sorted[n-1]-sorted[0];
   return {n:n,sum:sum,mean:mean,median:median,range:range,mode:__mmMode(arr)};
 }
+function __mmFmt(v){
+  if(!isFinite(v)) return '—';
+  if(v===0) return '0';
+  var a=Math.abs(v);
+  if(a<0.0001 || a>=1e12) return v.toExponential(6);
+  return v.toFixed(4);
+}
 function calc(){
   var __p=__mmParse();
-  if(__p.error){document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">'+__p.error+'</p>';var __t=document.getElementById('mmTable');if(__t)__t.innerHTML='';return;}
+  if(__p.error){document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">'+__p.error+'</p>';['mmTable','mmChart','mmDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});return;}
   var arr=__p.vals, st=__mmCompute(arr);
   if(!isFinite(st.mean)||!isFinite(st.median)||!isFinite(st.range)){
     document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 数据量级过大，均值、中位数或极差的中间结果已溢出。请按比例缩小数据或转换单位后重试；本次结果不保存。</p>';
@@ -274,12 +281,13 @@ function calc(){
   }
   var html='';
   html+='<p>样本数 n：<strong style="font-size:18px;color:var(--primary);">'+st.n+'</strong></p>';
-  html+='<p>均值：<strong style="font-size:18px;color:var(--primary);">'+st.mean.toFixed(4)+'</strong></p>';
-  html+='<p>中位数：<strong style="font-size:18px;color:var(--primary);">'+st.median.toFixed(4)+'</strong></p>';
+  html+='<p>均值：<strong style="font-size:18px;color:var(--primary);">'+__mmFmt(st.mean)+'</strong></p>';
+  html+='<p>中位数：<strong style="font-size:18px;color:var(--primary);">'+__mmFmt(st.median)+'</strong></p>';
   html+='<p>众数：<strong style="font-size:18px;color:var(--primary);">'+st.mode.text+'</strong></p>';
-  html+='<p>极差：<strong style="font-size:18px;color:var(--primary);">'+st.range.toFixed(4)+'</strong></p>';
-  html+='<p>总和：<strong style="font-size:18px;color:var(--primary);">'+(isFinite(st.sum)?st.sum.toFixed(4):'—')+'</strong></p>';
+  html+='<p>极差：<strong style="font-size:18px;color:var(--primary);">'+__mmFmt(st.range)+'</strong></p>';
+  html+='<p>总和：<strong style="font-size:18px;color:var(--primary);">'+(isFinite(st.sum)?__mmFmt(st.sum):'—')+'</strong></p>';
   if(!isFinite(st.sum)) html+='<p style="color:var(--warning,#B45309);font-size:13px;">⚠ 总和超出 JavaScript 可表示范围，但均值/中位数/极差仍按稳定算法计算；如需总和请缩放数据或转换单位。</p>';
+  html+='<p style="color:var(--text-muted);font-size:12px;">显示精度：常规值最多保留 4 位小数；|值| &lt; 0.0001 或 ≥ 1e12 时用 7 位有效数字的科学计数法，避免非零结果显示成 0.0000。</p>';
   document.getElementById('result').innerHTML=html;
 }
 function copyResult() {
@@ -308,10 +316,10 @@ function __mmExtras(){
         var labels=arr.map(function(_,i){return String(i+1);});
         TBKit.chart.bar('#mmChart',{labels:labels,series:[{name:__mmL('value','数值'),data:arr.slice()}],height:230,title:__mmL('Data values','数据数值')});
         var rows=__mmL(
-            [['n',String(n)],['Mean',mean.toFixed(4)],['Median',med.toFixed(4)],['Mode',mode.text],['Range',rg.toFixed(4)],['Sum',isFinite(sum)?sum.toFixed(4):'—']],
-            [['样本数 n',String(n)],['均值',mean.toFixed(4)],['中位数',med.toFixed(4)],['众数',mode.text],['极差',rg.toFixed(4)],['总和',isFinite(sum)?sum.toFixed(4):'—']]);
+            [['n',String(n)],['Mean',__mmFmt(mean)],['Median',__mmFmt(med)],['Mode',mode.text],['Range',__mmFmt(rg)],['Sum',isFinite(sum)?__mmFmt(sum):'—']],
+            [['样本数 n',String(n)],['均值',__mmFmt(mean)],['中位数',__mmFmt(med)],['众数',mode.text],['极差',__mmFmt(rg)],['总和',isFinite(sum)?__mmFmt(sum):'—']]);
         TBKit.matrix.table('#mmTable',{head:__mmL(['Metric','Value'],['指标',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Value":"数值")]),rows:rows});
-        TBKit.history.record({mean:Number(mean.toFixed(4)),median:Number(med.toFixed(4)),range:Number(rg.toFixed(4)),n1:arr[0],n2:arr[1],n3:arr[2],n4:arr[3],n5:arr[4],n6:arr[5],n7:arr[6]});
+        TBKit.history.record({mean:mean,median:med,range:rg,n1:arr[0],n2:arr[1],n3:arr[2],n4:arr[3],n5:arr[4],n6:arr[5],n7:arr[6]});
         TBKit.util.diffBox('#mmDiff',['mean']);
         TBKit.history.mount('#mmHist',function(v){ if(v.mean!=null){[1,2,3,4,5,6,7].forEach(function(i){var id='n'+i;if(v['n'+i]!=null)document.getElementById(id).value=v['n'+i];});} calc(); });
     }catch(e){}
