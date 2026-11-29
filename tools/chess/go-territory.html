@@ -207,7 +207,7 @@
     </div>
 
     <div class="toolbar">
-      <div id="go_territoryPresets"></div><button type="button" class="btn primary" onclick="calc()">♟️ 计算目数</button><button class="btn" type="button" onclick="__go_territoryExport()">导出明细 CSV</button>
+      <div id="go_territoryPresets"></div><button type="button" class="btn primary" onclick="calc()">♟️ 计算目数</button><button class="btn" type="button" onclick="__go_territoryExport()">导出当前计算 CSV</button>
       <button type="button" class="btn" onclick="copyResult()">📋 复制结果</button>
     </div>
 
@@ -311,39 +311,49 @@ function toggleMethod(){
   for(var i=0;i<rows.length;i++)rows[i].style.display=chinese?'':'none';
 }
 function calc(){
-  var komi=parseFloat($('komi').value)||0;
-  if($('blackTerritory').value.trim()===''||$('whiteTerritory').value.trim()===''){
-    $('result').innerHTML='<div class="info-box"><strong>请填写双方围空目数（数子法还需填写盘面活子数）后再计算。</strong></div>';
+  var method=$('method').value;
+  var raw={komi:$('komi').value.trim(),blackTerritory:$('blackTerritory').value.trim(),whiteTerritory:$('whiteTerritory').value.trim(),blackCaptures:$('blackCaptures').value.trim(),whiteCaptures:$('whiteCaptures').value.trim(),blackStones:$('blackStones').value.trim(),whiteStones:$('whiteStones').value.trim()};
+  var problems=[];
+  function intField(key,label,required){
+    var v=raw[key];
+    if(v===''){if(required)problems.push(label+'未填写');return 0;}
+    if(!/^\d+$/.test(v)){problems.push(label+'须为非负整数（不支持小数或负号）');return 0;}
+    return Number(v);
+  }
+  var komi=0;
+  if(raw.komi==='')problems.push('贴目未填写');
+  else if(!/^\d+(\.\d+)?$/.test(raw.komi)||Number(raw.komi)<0||Number(raw.komi)>20)problems.push('贴目须为 0–20 的数值（可含小数，不支持负数）');
+  else komi=Number(raw.komi);
+  var bT=intField('blackTerritory','黑方围空',true),wT=intField('whiteTerritory','白方围空',true);
+  var bC=intField('blackCaptures','黑方提子',true),wC=intField('whiteCaptures','白方提子',true);
+  var bStones=intField('blackStones','黑方盘面活子',method==='chinese'),wStones=intField('whiteStones','白方盘面活子',method==='chinese');
+  var maxBoard=361;
+  if(bT>maxBoard||wT>maxBoard||bC>maxBoard||wC>maxBoard||bStones>maxBoard||wStones>maxBoard)problems.push('单项数量不得超过棋盘 361 点');
+  if(method==='chinese'){
+    if(bStones<=0||wStones<=0)problems.push('中国规则须填写双方盘面活子数（均须大于 0）');
+    if(bStones+bT>maxBoard||wStones+wT>maxBoard)problems.push('单方活子 + 围空不得超过 361 点');
+    if(bStones+bT+wStones+wT>maxBoard)problems.push('双方活子 + 围空合计不得超过 361 点');
+  }
+  window.__go_invalid=problems.length>0;
+  if(problems.length){
+    $('result').innerHTML='<p style="color:var(--danger);">⚠ '+problems.join('；')+'。未做截断或默认值替换，请修正后重算。</p>';
     $('dataGrid').innerHTML='';
     return;
   }
-  var method=$('method').value;
-  var bT=parseInt($('blackTerritory').value)||0;
-  var wT=parseInt($('whiteTerritory').value)||0;
-  var bC=parseInt($('blackCaptures').value)||0;
-  var wC=parseInt($('whiteCaptures').value)||0;
-  var bStones=parseInt($('blackStones').value)||0;
-  var wStones=parseInt($('whiteStones').value)||0;
   var blackScore,whiteScore,komiZi=komi/2;
   if(method==='japanese'){
-    // 数目法：围空 + 提子（单位：目）
     blackScore=bT+bC;
     whiteScore=wT+wC+komi;
   }else{
-    // 数子法：盘面活子 + 围空（单位：子）；贴目是「目」，1 子 = 2 目 ⇒ 贴子 = komi/2 子
-    if(bStones+wStones===0){
-      $('result').innerHTML='<p style="color:var(--danger);">⚠ 中国规则（数子法）需填写双方盘面活子数，否则无法按「活子+围空」计算。若只掌握围空与提子，请切换到日本规则（数目法）。</p>';
-      $('dataGrid').innerHTML='';
-      return;
-    }
     blackScore=bT+bStones;
     whiteScore=wT+wStones+komiZi;
   }
   var isChinese=method!=='japanese';
-  // 数目法：差即目差；数子法：差为子差，1 子 = 2 目 ⇒ 目差 = 子差 × 2
   var diff=isChinese?(blackScore-whiteScore)*2:(blackScore-whiteScore);
   var winner=diff>0?'black':diff<0?'white':'tie';
   var winnerName=winner==='black'?'黑方胜':winner==='white'?'白方胜':'平局';
+  var totalArea=isChinese?(bT+bStones+wT+wStones):0;
+  var threshold=isChinese?(totalArea/2+komiZi/2):0;
   const __g1='<div class="data-card"><div class="num">'+blackScore.toFixed(1)+'</div><div class="label">'+(isChinese?'黑方子数':'黑方总目')+'</div></div>'+
     '<div class="data-card"><div class="num">'+whiteScore.toFixed(1)+'</div><div class="label">'+(isChinese?'白方子数':'白方总目')+'</div></div>'+
     '<div class="data-card"><div class="num" style="color:'+(diff>0?'#1a1a1a':diff<0?'#999':'#92400E')+';">'+(diff>0?'+':'')+diff.toFixed(1)+'</div><div class="label">目差</div></div>'+
@@ -358,13 +368,15 @@ function calc(){
         '<p>白方：围空 <strong>'+wT+'目</strong> + 提子 <strong>'+wC+'目</strong> + 贴目 <strong>'+komi+'目</strong> = <strong>'+whiteScore.toFixed(1)+'目</strong></p>'
       : '<p>黑方：活子 <strong>'+bStones+'子</strong> + 围空 <strong>'+bT+'目</strong> = <strong>'+blackScore.toFixed(1)+'子</strong>（提子不重复计入）</p>'+
         '<p>白方：活子 <strong>'+wStones+'子</strong> + 围空 <strong>'+wT+'目</strong> + 贴子 <strong>'+komiZi.toFixed(2)+'子</strong> = <strong>'+whiteScore.toFixed(1)+'子</strong></p>'+
-        '<p>数子阈值：黑方须超过 <strong>'+(180.5+komiZi).toFixed(2)+' 子</strong>（361 点半数 + 贴子）方胜；目差按 1 子 = 2 目 折算。</p>')+
+        '<p>数子判定阈值：按本次已填地盘共 <strong>'+totalArea+' 点</strong>，黑方须超过 <strong>'+threshold.toFixed(2)+' 子</strong>（= 总点数/2 + 贴子/2）方胜；与黑方子数 <strong>'+blackScore.toFixed(1)+'</strong> 直接比较，避免与胜负结论矛盾。</p>'+
+        (totalArea!==361?'<p style="font-size:12px;color:var(--text-muted);">注意：本次未覆盖全部 361 点（单官/中立点未计入），阈值按已填地盘计算，不能等同于终局 184.25 子等固定口径。</p>':''))+
     '<p>目差：<strong style="color:'+(diff>0?'#1a1a1a':diff<0?'#666':'#92400E')+';">'+(diff>0?'+':'')+diff.toFixed(1)+'目</strong></p>';
   if(winner==='black'){html+='<div class="tip-box tip-success"><strong>⚫ 黑方胜</strong>：领先 '+Math.abs(diff).toFixed(1)+' 目</div>';}
   else if(winner==='white'){html+='<div class="tip-box tip-success"><strong>⚪ 白方胜</strong>：领先 '+Math.abs(diff).toFixed(1)+' 目</div>';}
   else{html+='<div class="tip-box tip-warn"><strong>🤝 平局</strong>：双方目数相同</div>';}
-  const __g2=html;$('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  $('result').innerHTML=html;
 }
+
 function copyResult(){
   ToolBox.copyText($('result').innerText, i18nText('msg349'));
 }
@@ -463,9 +475,7 @@ function __go_territoryResText(){
     return t.slice(0,80);
 }
 function __go_territoryScore(t){
-    var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
-    return 1;
+    return window.__go_invalid?0:1;
 }
 function __go_territoryTime(t){
     var d=new Date(t);
@@ -475,12 +485,12 @@ function __go_territoryTime(t){
 function __go_territoryRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Input check':'输入校验',rk]);
         var rows=arr.map(function(it){
             var row=[__go_territoryTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            row.push(isFinite(sc)?(sc>=1?(en?'Valid':'有效'):(en?'Invalid':'无效')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -542,21 +552,25 @@ function __go_territoryExtras(){
     __go_territoryRender(keys,rk,en);
 }
 function __go_territoryExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#go_territoryTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__go_territorySnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __go_territoryRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#go_territoryTable','go-territory.csv'); } catch(e){}
+  if(window.__go_invalid){ToolBox.showToast('当前输入无效，请先修正后再导出。','warning');return;}
+  function esc(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}
+  try{
+    var rows=[['项目','值'],['计算方式',$('method').selectedOptions[0].textContent],['贴目（目）',$('komi').value]];
+    var cards=document.querySelectorAll('#dataGrid .data-card');
+    for(var i=0;i<cards.length;i++){
+      var label=cards[i].querySelector('.label'),num=cards[i].querySelector('.num');
+      rows.push([label?label.innerText:'分项',num?num.innerText:'']);
+    }
+    rows.push(['结果说明',($('result').innerText||'').replace(/\s+/g,' ').trim()]);
+    var csv='\ufeff'+rows.map(function(r){return r.map(esc).join(',');}).join('\r\n');
+    ToolBox.downloadText('go-territory-current.csv',csv,'text/csv;charset=utf-8');
+    ToolBox.showToast('已导出当前计算明细（非截断历史）。','success');
+  }catch(e){ToolBox.showToast('导出失败，请重试。','warning');}
 }
+
 function __go_territoryPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#go_territoryPresets',[{label:'默认参数',labelEn:'Default',values:{'komi':'6.5', 'method':'japanese', 'blackTerritory':'50', 'blackCaptures':'3', 'whiteTerritory':'48', 'whiteCaptures':'5'}},{"label":"小规模","labelEn":"Small scale","values":{"komi":"3.5"}},{"label":"大规模","labelEn":"Large scale","values":{"komi":"10"}},{"label":"极端工况","labelEn":"Extreme case","values":{"komi":"13"}}],function(){ calc(); });
+    TBKit.preset.bar('#go_territoryPresets',[{label:'默认参数',labelEn:'Default',values:{'komi':'6.5', 'method':'japanese', 'blackTerritory':'50', 'blackCaptures':'3', 'whiteTerritory':'48', 'whiteCaptures':'5'}},{"label":"小规模","labelEn":"Small scale","values":{"komi":"3.5"}},{"label":"大规模","labelEn":"Large scale","values":{"komi":"10"}},{"label":"极端工况","labelEn":"Extreme case","values":{"komi":"13"}}],function(){ toggleMethod(); calc(); });
 }
 var __go_territory_f0=(typeof calc==='function')?calc:null;
 if(__go_territory_f0){

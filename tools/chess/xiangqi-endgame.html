@@ -272,7 +272,7 @@ var ENDGAMES={
   one:[
     {title:'重炮',desc:'双炮在同一线路叠放，前炮借后炮为炮架将军，黑将无路可走。',keys:['成杀条件：双炮同线且前炮能借后炮作架','要点：先控制将门再落炮，避免后炮被吃或炮架被拆','注意：本卡只讲成杀条件，不提供具体着法']},
     {title:'闷宫',desc:'炮借对方士（或象）作炮架，把将闷死在九宫内。',keys:['成杀条件：将在宫中被己方子力堵住、炮有可用炮架','要点：先用车或兵封住将门，再落炮形成闷杀','注意：炮架被移走或士被兑掉时杀法失效']},
-    {title:'白脸将',desc:'红帅与黑将同线（中间无子），借帅力限制黑将活动，再由车将军。',keys:['成杀条件：帅将同线且中间无子','要点：先扫清同线子力，再用车或兵将军','注意：同线一旦被垫子，帅力即失效']},
+    {title:'白脸将（对面笑）',desc:'红帅控制黑将所在纵线（帅将同线且中间无子），黑将因不能照面而被限制；再由车、兵等从其他线路将军，使黑将无路可走。',keys:['成杀条件：红帅控制黑将纵线且中间无子，黑将不能照面；将军由车/兵等完成','要点：先扫清同线子力，让帅控线，再用其他子力将军封退路','注意：照面本身不是将军；同线被垫子后帅的控制即失效，需重新核对']},
     {title:'双车错',desc:'双车分占两翼交替将军，逼使黑将上下移动而无处可逃。',keys:['成杀条件：双车能分别控制将的上下两条退路','要点：两车各占一翼，先逼将离位再合击','注意：单车被兑或一车被牵制时不能成立']},
     {title:'大刀剜心',desc:'车直插九宫中心（花心）将军，守子因被牵制而无法吃车。',keys:['成杀条件：车能安全落到花心、守子被牵制','要点：先用弃子或将军引离守子，再落车','注意：花心有守子且未被引离时不可强行落车']}
   ],
@@ -413,31 +413,34 @@ var __tbn=function(tab,idx){
   var KEY='__tbn_xiangqi_endgame';
   var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
   if(!Array.isArray(hist))hist=[];
-  // 仅记录刚被点开（展开）的单个残局标题，避免多卡拼接串（A + B）污染频次统计
+  // 每次展开（open）都计一次查看，不再跳过连续同一张卡
   if(tab!==undefined&&idx!==undefined){
     var card=document.getElementById('eg_'+tab+'_'+idx);
     if(card&&card.classList.contains('open')){
       var g=card.querySelector('.eg-title');
       var item=(g?g.textContent.trim():'').slice(0,40);
       if(item){
-        var last=hist[hist.length-1];
-        if(!last||last.l!==item){hist.push({t:Date.now(),l:item});}
+        hist.push({t:Date.now(),l:item});
         if(hist.length>30)hist=hist.slice(-30);
         try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
       }
     }
   }
-  var T=EN?{hist:'Review Records',no:'#',time:'Time',item:'Item',freq:'Views',exp:'Export CSV',file:'review-history.csv',hint:'View 2+ items to see the frequency chart.'}
-          :{hist:'查阅记录历史',no:'序号',time:'时间',item:'条目',freq:'查看次数',exp:'导出 CSV',file:'review-history.csv',hint:'查看 2 个以上条目后显示条目频次图。'};
+  var T=EN?{hist:'Review records',no:'#',time:'Time',item:'Item',freq:'Views',exp:'Export CSV',file:'review-history.csv',empty:'No records yet. Expand a mating card to start.',summary:function(n,u){return 'Last '+n+' views · '+u+' distinct items';}}
+          :{hist:'残局查阅记录',no:'序号',time:'时间',item:'条目',freq:'该条目累计查看次数',exp:'导出 CSV',file:'review-history.csv',empty:'暂无查阅记录，展开任意杀法卡片后开始统计。',summary:function(n,u){return '最近 '+n+' 次查看 · '+u+' 个条目';}};
   var host=document.getElementById('__tbnExtras');
   if(!host)return;
-  if(hist.length<2){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+T.hint+'</p>';return;}
+  if(!hist.length){
+    host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'</h3><p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+T.empty+'</p>';
+    return;
+  }
   var cnt={};hist.forEach(function(h){cnt[h.l]=(cnt[h.l]||0)+1;});
+  var unique=Object.keys(cnt).length;
   var entries=Object.keys(cnt).map(function(k){return [k,cnt[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,8);
-  host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'（残局查阅记录）</h3><div id="__tbnChart"></div><div id="__tbnTable"></div>';
-  if(TBKit.chart&&TBKit.chart.bar){try{TBKit.chart.bar('#__tbnChart',{labels:entries.map(function(e){return e[0];}),series:[{name:T.freq,data:entries.map(function(e){return e[1];})}]});}catch(e){}}
-  var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.l];});
-  if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbnTable',{head:[T.no,T.time,T.item],rows:rows,search:false});}catch(e){}}
+  host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'</h3><p style="color:var(--text-muted);font-size:12px;margin:0 0 8px">'+T.summary(hist.length,unique)+'</p><div id="__tbnChart"></div><div id="__tbnTable"></div>';
+  if(entries.length>=2&&TBKit.chart&&TBKit.chart.bar){try{TBKit.chart.bar('#__tbnChart',{labels:entries.map(function(e){return e[0];}),series:[{name:T.freq,data:entries.map(function(e){return e[1];})}]});}catch(e){}}
+  var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.l,cnt[h.l]];});
+  if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbnTable',{head:[T.no,T.time,T.item,T.freq],rows:rows,search:false});}catch(e){}}
   var btn=document.createElement('button');
   btn.type='button';btn.className='btn';btn.textContent=T.exp;
   btn.onclick=function(){if(TBKit.export&&TBKit.export.csv)TBKit.export.csv(T.file,rows);};
