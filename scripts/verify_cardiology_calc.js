@@ -840,6 +840,66 @@ const CASES = [
   "ref": "03-150 清空 24h 总心搏：旧版回退 100000 仍算 12.0%；现缺分母即不计算负荷，也不显示 100000 兜底。"
 },
 
+{
+  "slug": "cardiology/calc-1",
+  "inputs": { "sbp": "80", "dbp": "120" },
+  "expect": ["收缩压应不低于舒张压"],
+  "ref": "03-151 收缩压低于舒张压须拦截：旧版只判下限，80/120 仍给 2 级高血压和风险建议；现提示复测并停止分级。默认 118/76 不命中。"
+},
+{
+  "slug": "cardiology/calc-1",
+  "inputs": { "sbp": "350", "dbp": "110" },
+  "expect": ["收缩压 30–300 mmHg、舒张压 20–200 mmHg"],
+  "ref": "03-151 超合理上界须拦截：旧版 350 mmHg 仍进入分级；现提示范围。"
+},
+{
+  "slug": "cardiology/pericardial-effusion",
+  "inputs": { "distribution": "circum", "depth": "22" },
+  "expect": ["填塞征象未评估", "不能判为「无心包填塞」"],
+  "ref": "03-152 默认复选框全未勾选不等于阴性：22mm 未选评估状态时旧版输出「无心包填塞征象」；现标未评估并停止阴性结论。"
+},
+{
+  "slug": "cardiology/pericardial-effusion",
+  "inputs": { "distribution": "circum", "depth": "22", "signsAssessed": "negative" },
+  "expect": ["无心包填塞征象", "已评估且所选征象均阴性"],
+  "ref": "03-152 明确阴性：选择「已评估，均阴性」后才输出无填塞征象，且提示仍须结合积液量与病因。"
+},
+{
+  "slug": "cardiology/pericardial-effusion",
+  "inputs": { "distribution": "circum", "depth": "22" },
+  "checkIds": ["raCollapse"],
+  "expect": ["已记录阳性征象"],
+  "ref": "03-152 部分阳性：勾选右房塌陷即视为已评估阳性，显示阳性征象记录。"
+},
+{
+  "slug": "cardiology/aspirin-prevention",
+  "inputs": { "age": "35", "ascvd": "3" },
+  "checkIds": ["priorBleed", "anticoag", "nsaid"],
+  "expect": ["按已勾选 3 项因素评估：高风险"],
+  "ref": "03-153 年轻用户出血风险按勾选因素：35 岁 + 3 项因素，旧版固定「出血风险低」与风险卡片高风险冲突；现统一按因素输出。未勾选时输出低风险，不命中 3 项。"
+},
+{
+  "slug": "cardiology/myocardial-bridge",
+  "checkIds": ["arrhythmia"],
+  "inputs": { "compression": "65", "diastolic": "10", "length": "25", "depth": "3" },
+  "expect": ["心律失常类型未明确", "不应据此推断 ICD 指征"],
+  "ref": "03-154 勾选心律失常但未填类型：旧版直接推断室性心律失常与 ICD；现提示类型未明确、需补充动态心电图/电生理。"
+},
+{
+  "slug": "cardiology/myocardial-bridge",
+  "checkIds": ["arrhythmia"],
+  "inputs": { "compression": "65", "diastolic": "10", "length": "25", "depth": "3", "arrhythmiaType": "supraventricular" },
+  "expect": ["合并室上性/房性心律失常", "不能据此推断室速/室颤或 ICD 指征"],
+  "ref": "03-154 非室性类型不得套用室性提示：选择室上性/房性后输出专用提示，不再给室性心律失常 ICD 段。"
+},
+{
+  "slug": "cardiology/myocardial-bridge",
+  "checkIds": ["arrhythmia"],
+  "inputs": { "compression": "65", "diastolic": "10", "length": "25", "depth": "3", "arrhythmiaType": "ventricular" },
+  "expect": ["合并室性心律失常", "需评估 ICD 指征"],
+  "ref": "03-154 明确室性类型才保留 ICD 评估提示。"
+},
+
 ];
 async function main() {
   const only = process.argv.slice(2);

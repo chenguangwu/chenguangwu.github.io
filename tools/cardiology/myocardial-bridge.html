@@ -134,6 +134,9 @@
       <label><input type="checkbox" id="arrhythmia" onchange="calc()"> 合并心律失常</label>
       <label><input type="checkbox" id="stressTest" onchange="calc()"> 运动试验阳性</label>
     </div>
+    <div class="input-row">
+      <div><label for="arrhythmiaType">心律失常类型（勾选「合并心律失常」后填写）</label><select id="arrhythmiaType" onchange="calc()"><option value="">类型未明确</option><option value="ventricular">室性（室速/室颤/频发室早）</option><option value="supraventricular">室上性/房性</option><option value="unknown">类型不明</option></select></div>
+    </div>
 
     <div class="toolbar">
       <div id="myocardial_bridgePresets"></div><button type="button" class="btn primary" onclick="calc()">评估</button><button class="btn" type="button" onclick="__myocardial_bridgeExport()">导出明细 CSV</button>
@@ -272,6 +275,7 @@ function calc(){
   }
   var symptoms=document.getElementById('symptoms').checked;
   var arrhythmia=document.getElementById('arrhythmia').checked;
+  var arrhythmiaType=document.getElementById('arrhythmiaType')?document.getElementById('arrhythmiaType').value:'';
   var stressTest=document.getElementById('stressTest').checked;
 
   // Nobel分级
@@ -335,13 +339,19 @@ function calc(){
   html+='<li>心肌桥深度：'+(depth===null?'—':depth+'mm → '+depthNote)+'</li>';
   html+='<li>缺血症状：'+(symptoms?'有':'无')+'</li>';
   html+='<li>运动试验：'+(stressTest?'阳性':'阴性/未测')+'</li>';
-  html+='<li>合并心律失常：'+(arrhythmia?'有':'无')+'</li>';
+  html+='<li>合并心律失常：'+(arrhythmia?'有（类型：'+(arrhythmiaType==='ventricular'?'室性':(arrhythmiaType==='supraventricular'?'室上性/房性':'未明确'))+'）':'无')+'</li>';
   html+='</ul></div>';
 
   html+='<div class="tip-box" style="border-color:'+severityColor+';color:'+severityColor+';background:'+severityColor+'1a;"><strong>'+severity+' — Nobel '+grade+'</strong><br>'+advice+'</div>';
 
   if(arrhythmia){
-    html+='<div class="tip-box tip-error"><strong>合并心律失常</strong><br>心肌桥合并室性心律失常者需评估 ICD 指征；若已发生持续性室速/室颤属二级预防，需由心内科结合 LVEF 与电生理评估。';
+    if(arrhythmiaType==='ventricular'){
+      html+='<div class="tip-box tip-error"><strong>合并室性心律失常</strong><br>心肌桥合并室性心律失常者需评估 ICD 指征；若已发生持续性室速/室颤属二级预防，需由心内科结合 LVEF 与电生理评估。';
+    }else if(arrhythmiaType==='supraventricular'){
+      html+='<div class="tip-box tip-warn"><strong>合并室上性/房性心律失常</strong><br>所选类型非室性，不能据此推断室速/室颤或 ICD 指征；需由心内科评估心律失常类型、症状与整体风险。';
+    }else{
+      html+='<div class="tip-box tip-warn"><strong>心律失常类型未明确</strong><br>尚不能确定是否为室性心律失常，不应据此推断 ICD 指征；建议补充动态心电图/电生理资料后由心内科评估。';
+    }
   }
 
   // 药物禁忌提示
@@ -568,9 +578,9 @@ function __myocardial_bridgeExport(){
 function __myocardial_bridgePresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#myocardial_bridgePresets',[{label:'默认参数',labelEn:'Default',values:{'compression':'65', 'diastolic':'10', 'length':'25', 'depth':'3'}},
-  {"label":"无症状肌桥","labelEn":"Asymptomatic","values":{"compression":"30","diastolic":"8","length":"15","depth":"2","symptoms":false,"arrhythmia":false,"stressTest":false}},
-  {"label":"有症状肌桥","labelEn":"Symptomatic","values":{"compression":"65","diastolic":"10","length":"25","depth":"3","symptoms":true,"arrhythmia":false,"stressTest":false}},
-  {"label":"伴心律失常","labelEn":"With arrhythmia","values":{"compression":"80","diastolic":"15","length":"30","depth":"4","symptoms":true,"arrhythmia":true,"stressTest":true}}],function(){ calc(); });
+  {"label":"无症状肌桥","labelEn":"Asymptomatic","values":{"compression":"30","diastolic":"8","length":"15","depth":"2","symptoms":false,"arrhythmia":false,"arrhythmiaType":"","stressTest":false}},
+  {"label":"有症状肌桥","labelEn":"Symptomatic","values":{"compression":"65","diastolic":"10","length":"25","depth":"3","symptoms":true,"arrhythmia":false,"arrhythmiaType":"","stressTest":false}},
+  {"label":"伴心律失常","labelEn":"With arrhythmia","values":{"compression":"80","diastolic":"15","length":"30","depth":"4","symptoms":true,"arrhythmia":true,"arrhythmiaType":"ventricular","stressTest":true}}],function(){ calc(); });
 }
 var __myocardial_bridge_f0=(typeof calc==='function')?calc:null;
 if(__myocardial_bridge_f0){
