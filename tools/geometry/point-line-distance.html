@@ -161,6 +161,18 @@
       </div>
     </div>
 
+    <div class="input-row">
+      <div>
+        <label for="scan">图表采样路径</label>
+        <select id="scan" onchange="calcTool()">
+          <option value="diag">x=y 对角线（t,t）</option>
+          <option value="x">固定 y=y₀，x=x₀+t</option>
+          <option value="y">固定 x=x₀，y=y₀+t</option>
+          <option value="normal">沿直线法线方向</option>
+        </select>
+      </div>
+    </div>
+
     <div id="point_line_distancePresets"></div>
 
     <div class="toolbar">
@@ -306,6 +318,8 @@ else document.addEventListener('DOMContentLoaded', __point_line_distanceBoot);
 <button type="button" class="tab-btn" data-pane="table">📋 数据表</button>
 </div>
 <div id="pldChart" style="margin-top:8px;"></div>
+<div id="pldSignedChart" style="margin-top:8px;"></div>
+<div id="pldChartNote" style="margin:8px 0 0;font-size:13px;color:var(--text-muted);"></div>
 <!-- TOOLBOX-DEEP-DIVE -->
 <style>
 .deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
@@ -343,33 +357,45 @@ else document.addEventListener('DOMContentLoaded', __point_line_distanceBoot);
 </section>
 <script>
 function __pldSweep(){
-  var A=num('A'), B=num('B'), C=num('C');
-  if(!isFinite(A)||!isFinite(B)||!isFinite(C))return null;
+  var A=num('A'), B=num('B'), C=num('C'), x0=num('x0'), y0=num('y0');
+  if(!isFinite(A)||!isFinite(B)||!isFinite(C)||!isFinite(x0)||!isFinite(y0))return null;
   var den=Math.sqrt(A*A+B*B);
   if(den===0)return null;
-  var labels=[], dD=[], dS=[];
-  var xs=[-3,-2,-1,0,1,2,3,4];
-  for(var k=0;k<xs.length;k++){
-    var xv=xs[k];
-    var d=Math.abs(A*xv+B*xv+C)/den;
-    labels.push(xv.toFixed(0));
+  var mode=(document.getElementById('scan')||{}).value||'diag';
+  var ts=[-3,-2,-1,0,1,2,3,4];
+  var labels=[], dD=[], dS=[], pts=[];
+  for(var k=0;k<ts.length;k++){
+    var t=ts[k], px, py;
+    if(mode==='x'){px=x0+t;py=y0;}
+    else if(mode==='y'){px=x0;py=y0+t;}
+    else if(mode==='normal'){px=x0+t*A/den;py=y0+t*B/den;}
+    else{px=t;py=t;}
+    var d=Math.abs(A*px+B*py+C)/den;
+    labels.push('t='+t);
+    pts.push({t:t,x:px,y:py});
     dD.push(Math.round(d*1000)/1000);
-    dS.push(Math.round((A*xv+B*xv+C)*1000)/1000);
+    dS.push(Math.round((A*px+B*py+C)*1000)/1000);
   }
-  return {labels:labels,dD:dD,dS:dS};
+  var onPath = mode==='diag' ? Math.abs(x0-y0)<1e-9 : true;
+  var desc = mode==='diag' ? 'x=t, y=t（固定对角线）' : mode==='x' ? '固定 y=y₀，x=x₀+t' : mode==='y' ? '固定 x=x₀，y=y₀+t' : '沿法向量 (A,B) 方向：P=P₀+t·(A,B)/√(A²+B²)';
+  return {labels:labels,dD:dD,dS:dS,mode:mode,onPath:onPath,desc:desc};
 }
 function __pldChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__pldSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#pldChart',{title:en?'Point-Line Distance vs Point Coordinate (V-shape, zero on the line)':'点到直线距离随坐标 V 形变化（直线上取零）',labels:s.labels,series:[{name:en?'Distance d':'距离 d',data:s.dD},{name:en?'Signed numerator Ax+By+C':'有符号分子 Ax+By+C',data:s.dS}]});
+  TBKit.chart.line('#pldChart',{title:(en?'Distance vs sample parameter (path: ':'距离随采样参数变化（路径：')+s.desc+(en?')':')'),labels:s.labels,series:[{name:en?'Distance d':'距离 d',data:s.dD}],min:0});
+  var lo=Math.min.apply(null,s.dS.concat([0])), hi=Math.max.apply(null,s.dS.concat([0]));
+  TBKit.chart.line('#pldSignedChart',{title:en?'Signed numerator Ax+By+C (zero line = point on line)':'有符号分子 Ax+By+C（零线即点在直线上）',labels:s.labels,series:[{name:en?'Signed numerator':'有符号分子',data:s.dS}],min:lo,max:hi});
+  var note=document.getElementById('pldChartNote');
+  if(note)note.textContent=(en?'Chart path: ':'图表路径：')+s.desc+(en?(s.onPath?' Current point lies on this path.':' Current point does NOT lie on this path; the curve is not a local scan around it.'):(s.onPath?' 当前点在该采样路径上。':' 当前点不在该采样路径上，曲线不是当前点附近的变化。'))+(en?'. Distance zero means the sampled point lies on the given line.':'. 距离为零表示采样点落在给定直线上。');
 }
 
 function __pldShow(which){
-  var c=document.getElementById('pldChart'), t=document.getElementById('point_line_distanceTable');
+  var c=document.getElementById('pldChart'), c2=document.getElementById('pldSignedChart'), t=document.getElementById('point_line_distanceTable');
   if(!c||!t)return;
-  if(which==='table'){c.style.display='none';t.style.display='';}
-  else{c.style.display='';t.style.display='none';}
+  if(which==='table'){c.style.display='none';if(c2)c2.style.display='none';t.style.display='';}
+  else{c.style.display='';if(c2)c2.style.display='';t.style.display='none';}
 }
 function __pldTabInit(){
   var btns=document.querySelectorAll('.pld-tabs .tab-btn');

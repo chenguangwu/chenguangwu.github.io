@@ -244,12 +244,15 @@
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __ellipsoidClear(){
+  ['ellipsoid_volumeTable','ellipsoid_volumeScan','ellipsoid_volumeRef','ellipsoid_volumeChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function calcTool(){
             const __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
             const __raw=function(id){const e=document.getElementById(id);return e?String(e.value||'').trim():'';};
-            if(__raw('a')===''||__raw('b')===''||__raw('c')===''){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Enter all three semi-axes before calculating.':'请填写三个半轴后再计算。')+'</p>');return;}
+            if(__raw('a')===''||__raw('b')===''||__raw('c')===''){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Enter all three semi-axes before calculating.':'请填写三个半轴后再计算。')+'</p>');__ellipsoidClear();return;}
             const a=Number(__raw('a')),b=Number(__raw('b')),c=Number(__raw('c'));
-            if(!Number.isFinite(a)||!Number.isFinite(b)||!Number.isFinite(c)||a<0||b<0||c<0){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Semi-axes cannot be negative.':'三个半轴均不得为负。')+'</p>');return;}
+            if(!Number.isFinite(a)||!Number.isFinite(b)||!Number.isFinite(c)||a<0||b<0||c<0){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Semi-axes must be finite and non-negative.':'三个半轴须为有限非负数。')+'</p>');__ellipsoidClear();return;}
             const __g1=dataGrid([
                 [(4/3*Math.PI*a*b*c).toFixed(3),'椭球体积 V (m³)'],
                 [(4*Math.PI*Math.pow((Math.pow(a*b,1.6)+Math.pow(a*c,1.6)+Math.pow(b*c,1.6))/3,1/1.6)).toFixed(3), '表面积近似 (m2)'],
@@ -267,7 +270,7 @@ function __ellipsoid_volumeExtras(){
     function __ellipsoid_volumeRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var a=num('a'),b=num('b'),c=num('c');
-    if (!isFinite(__ellipsoid_volumeNum('a')) || !isFinite(__ellipsoid_volumeNum('b')) || !isFinite(__ellipsoid_volumeNum('c'))) return;
+    if (!isFinite(__ellipsoid_volumeNum('a')) || !isFinite(__ellipsoid_volumeNum('b')) || !isFinite(__ellipsoid_volumeNum('c')) || a<0 || b<0 || c<0 || String(__ellipsoid_volumeRaw('a')).trim()==='' || String(__ellipsoid_volumeRaw('b')).trim()==='' || String(__ellipsoid_volumeRaw('c')).trim()==='') { __ellipsoidClear(); return; }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#ellipsoid_volumeTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -283,7 +286,8 @@ function __ellipsoid_volumeExtras(){
       var Vf=f*f*f*V0;
       var cmp;
       if(Math.abs(f-1)<1e-9) cmp=en?'◀ current size':'◀ 当前大小';
-      else cmp=en?('×'+Vf.toFixed(2)+' of current'):('×'+Vf.toFixed(2)+' 当前体积');
+      else if(V0>0) cmp=en?('×'+(f*f*f).toFixed(3)+' of current (actual '+Vf.toFixed(3)+' m³)'):('×'+(f*f*f).toFixed(3)+' 当前体积（实际 '+Vf.toFixed(3)+' m³）');
+      else cmp=en?'undefined (current volume is 0)':'不可定义（当前体积为 0）';
       return [en?('×'+f+' size'):('×'+f+' 大小'), (a*f).toFixed(3), (b*f).toFixed(3), (c*f).toFixed(3), Vf.toFixed(3), cmp];
     });
     TBKit.matrix.table('#ellipsoid_volumeScan',{
