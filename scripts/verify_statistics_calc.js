@@ -2985,6 +2985,24 @@ const CASES = [
     clicks: ["document.getElementById('groupCount').value='3';document.getElementById('m1').value='10';document.getElementById('m2').value='10';document.getElementById('m3').value='12';document.getElementById('s1').value='7';document.getElementById('s2').value='7';document.getElementById('s3').value='7';document.getElementById('n1').value='10';document.getElementById('n2').value='10';document.getElementById('n3').value='10';calcTool();"],
     expect: ["0.0198 η²（描述性效应量）"],
     ref: "第35批η²分级：10/10/12、s=7、n=10 ⇒ grand=10.667、SSB=10×(0.444+0.444+1.778)=26.667、SSW=9×49×3=1323、η²=0.0198；主结果 η² 必须为 0.0198；明细分档与判读卡统一由 __anEtaLevel 输出「小效应（Cohen 参考）」，真机两处一致（测试桩的矩阵组件不参与断言）。"
+  },
+  {
+    slug: "statistics/probability-complement",
+    inputs: { p: "0" },
+    expect: ["0 优势 odds"],
+    ref: "第36批端点：p=0 时优势 odds 必须真实为 0，不能用 10⁻¹² 构造 0.000000；同时补事件概率=1。"
+  },
+  {
+    slug: "statistics/probability-complement",
+    inputs: { p: "1" },
+    expect: ["∞ 优势 odds"],
+    ref: "第36批端点：p=1 时优势 odds 为正无穷，补事件概率=0，不能再报有限优势；公式区与明细同口径。"
+  },
+  {
+    slug: "statistics/probability-complement",
+    inputs: { p: "0.99999" },
+    expect: ["1.0000e-5 补事件概率"],
+    ref: "第36批小数显示：p=0.99999 ⇒ 补事件概率 0.00001，必须用科学计数法而不是四舍五入成 0.0000，避免把正概率显示为零。"
   }
 ];
 
