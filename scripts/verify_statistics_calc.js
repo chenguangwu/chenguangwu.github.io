@@ -334,7 +334,7 @@ const CASES = [
   // ── 样本量估计（均值/比例，逆正态 z 反解，2026-09-16 专项修复）──
   {
     slug: "statistics/statistics-5",
-    inputs: { me: "0.04", cl: "95", sigma: "0.48", p: "0.36" },
+    inputs: { me: "0.04", meProp: "0.04", cl: "95", sigma: "0.48", p: "0.36" },
     expect: ["554"],
     ref: "z = 1.95996；n_mean = (1.95996×0.48/0.04)² = 553.17；n_prop = 1.95996²×0.36×0.64/0.04² = 553.17；两者同为 554（σ²=p(1−p) 设计）",
   },  {
@@ -1007,8 +1007,9 @@ const CASES = [
       "sigma": "42",
       "p": "42"
     },
+    "clicks": ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportCsv:function(){},exportTable:function(){}},chart:{line:function(){},histogram:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};calc();"],
     "expect": [
-      "⚠ 比例估计必须在 0 与 1 之间（不含端点）。"
+      "预期比例 p 必须"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"me\":\"42\",\"cl\":\"42\",\"sigma\":\"42\",\"p\":\"42\"}，输出区含「42\n42\n42\n42\n均值估计 n： 1」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1627,13 +1628,15 @@ const CASES = [
   {
     slug: "statistics/statistics-5",
     inputs: { me: "0", cl: "95", sigma: "10", p: "0.5" },
-    expect: ["允许误差必须大于 0"],
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportCsv:function(){},exportTable:function(){}},chart:{line:function(){},bar:function(){},histogram:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};calc();"],
+    expect: ["均值允许误差 e 必须"],
     ref: "误差为 0 时样本量无限大，不能输出 Infinity。",
   },
   {
     slug: "statistics/statistics-5",
     inputs: { me: "0.05", cl: "95", sigma: "10", p: "1" },
-    expect: ["比例估计必须在 0 与 1 之间"],
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportCsv:function(){},exportTable:function(){}},chart:{line:function(){},bar:function(){},histogram:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};calc();"],
+    expect: ["预期比例 p 必须"],
     ref: "比例 p=1 时 p(1−p)=0，比例样本量退化为 0，不能当作有效估计。",
   },
   {
@@ -2454,6 +2457,63 @@ const CASES = [
     clicks: ["calcTool();"],
     expect: ["250.0000 均值 μ", "12500.0000 总体方差 σ²"],
     ref: "ST-T14-2b：中文逗号/分号/顿号与科学记数法混合输入必须由同一严格解析处理，得到 n=4、均值 250、σ²=12500；旧输入清洗还会删掉 e/E，导致 1e2 被截成 12。"
+  },
+  // ── 统计第15批：样本量均值/比例误差拆分、英文判读、示例取整、无效清理 ──
+  {
+    slug: "statistics/sample-size-mean",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/sample-size-mean.html','utf8');var ok=h.indexOf('给定精度 e 与置信。')<0&&h.indexOf('e 为与 σ、测量值同单位的允许误差')>=0;document.getElementById('__tbProbe').textContent='SSMMETA '+(ok?'OK':'BAD');"],
+    expect: ["SSMMETA OK"],
+    ref: "ST-T15-1：description/OG/Twitter/WebApplication 不得再以「给定精度 e 与置信。」截断，需说明 z 由置信水平反解、e 与 σ 同单位、结果向上取整。"
+  },
+  {
+    slug: "statistics/statistics-5",
+    inputs: { target: "both", me: "20", sigma: "50", meProp: "0.03", p: "0.5", cl: "95" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportCsv:function(){},exportTable:function(){}},chart:{line:function(){},bar:function(){},histogram:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};calc();var t=String(document.getElementById('result').innerHTML).replace(/<[^>]+>/g,' ').replace(/\s+/g,'');document.getElementById('__tbProbe').textContent='SS5A '+t;"],
+    expect: ["SS5A", "25", "1068"],
+    ref: "ST-T15-2：均值误差 ±10（σ=50）与比例误差 ±5 个百分点是两个独立输入；z=1.96 时均值 n=(1.96×50/10)²=96.04→97，比例 n=1.96²×0.25/0.05²=384.16→385。"
+  },
+  {
+    slug: "statistics/statistics-5",
+    inputs: { target: "mean", me: "20", sigma: "50", meProp: "0", p: "0", cl: "95" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportCsv:function(){},exportTable:function(){}},chart:{line:function(){},histogram:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};calc();var t=String(document.getElementById('result').innerHTML).replace(/<[^>]+>/g,' ').replace(/\s+/g,'');document.getElementById('__tbProbe').textContent='SS5B '+t;"],
+    expect: ["SS5B", "25"],
+    ref: "ST-T15-3：只选均值时，比例误差和 p 即使非法也不应阻断均值计算；旧实现共用 me 且四项全部必填，无法独立规划。"
+  },
+  {
+    slug: "statistics/statistics-5",
+    inputs: { target: "prop", me: "0", sigma: "0", meProp: "0.03", p: "0.5", cl: "95" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportCsv:function(){},exportTable:function(){}},chart:{line:function(){},histogram:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};calc();var t=String(document.getElementById('result').innerHTML).replace(/<[^>]+>/g,' ').replace(/\s+/g,'');document.getElementById('__tbProbe').textContent='SS5C '+t;"],
+    expect: ["SS5C", "1068"],
+    ref: "ST-T15-4：只选比例时，均值误差/σ 即使为 0 也不应阻断比例计算；验证两类误差真正解耦。"
+  },
+  {
+    slug: "statistics/statistics-5",
+    inputs: { target: "both", me: "10", sigma: "50", meProp: "0.05", p: "0.5", cl: "95" },
+    clicks: ["var err='';globalThis.TBKit={util:{isEn:function(){return true;},diffBox:function(){},exportCsv:function(){},exportTable:function(){}},chart:{line:function(){},bar:function(){},histogram:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};try{calc();__ssExtras();}catch(e){err=e.message;}var t=String(document.getElementById('ssVerdict').innerHTML).replace(/<[^>]+>/g,' ');document.getElementById('__tbProbe').textContent='SS5EN '+((!/[\u4e00-\u9fa5]/.test(t)&&t.indexOf('95% confidence')>=0)?'OK':'BAD '+t.slice(0,80)+' err='+err);"],
+    expect: ["SS5EN OK"],
+    ref: "ST-T15-5：英文判读整句按语言生成，不能出现「置信度、允许误差」中文前缀；百分比、均值/比例误差和问卷说明都要英文。"
+  },
+  {
+    slug: "statistics/sample-size-proportion",
+    inputs: {},
+    clicks: ["var f=globalThis.__tbFs;var p=f.readFileSync(process.cwd()+'/tools/statistics/sample-size-proportion.html','utf8');var g=f.readFileSync(process.cwd()+'/guides/sample-size-proportion-guide.html','utf8');var d=f.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=p.indexOf('3.8416×0.21/0.0025=322.6944，向上取整为 323')>=0&&g.indexOf('3.8416×0.21/0.0025=322.6944，向上取整为 323')>=0&&d.indexOf('3.8416×0.21/0.0025=322.6944，向上取整为 323')>=0&&p.indexOf('0.9604×0.21/0.0025≈322')<0&&g.indexOf('0.9604×0.21/0.0025≈322')<0&&d.indexOf('0.9604×0.21/0.0025≈322')<0;document.getElementById('__tbProbe').textContent='SPEX '+(ok?'OK':'BAD');"],
+    expect: ["SPEX OK"],
+    ref: "ST-T15-6：p=0.3 的示例必须为 1.96²×0.3×0.7/0.0025=3.8416×0.21/0.0025=322.6944→323；工具页、指南、深析同步，旧 0.9604×0.21≈322 清零。"
+  },
+  {
+    slug: "statistics/sample-size-mean",
+    inputs: { sigma:"10", e:"2", z:"1.96", N:"", deff:"", rr:"" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportCsv:function(){},exportTable:function(){}},chart:{line:function(){},bar:function(){},histogram:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};window.__ssCurrent={dummy:1};document.getElementById('ssTable').innerHTML='OLD';document.getElementById('e').value='0';__ssFn();__ssExtras();var ok=!window.__ssCurrent&&document.getElementById('ssTable').innerHTML===''&&document.getElementById('ssChart').innerHTML==='';var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/sample-size-mean.html','utf8');var guard=h.indexOf('var d=window.__ssCurrent;')>=0&&h.indexOf('if(!d) return;')>=0;document.getElementById('__tbProbe').textContent='SSMCLR '+((ok&&guard)?'OK':'BAD ok='+ok+' guard='+guard+' table='+document.getElementById('ssTable').innerHTML);"],
+    expect: ["SSMCLR OK"],
+    ref: "ST-T15-7：均值样本量增强面板无效时必须清空图表/明细并销毁本次导出状态；旧实现直接 return，旧表和 __ssCurrent 仍可供导出。"
+  },
+  {
+    slug: "statistics/sample-size-proportion",
+    inputs: { p:"0.5", e:"0.05", z:"1.96", N:"", deff:"", rr:"" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportCsv:function(){},exportTable:function(){}},chart:{line:function(){},bar:function(){},histogram:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};window.__spCurrent={dummy:1};document.getElementById('spTable').innerHTML='OLD';document.getElementById('e').value='0';calcTool();var ok=!window.__spCurrent&&document.getElementById('spTable').innerHTML===''&&document.getElementById('spChart').innerHTML==='';var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/sample-size-proportion.html','utf8');var guard=h.indexOf('var d=window.__spCurrent;')>=0&&h.indexOf('if(!d)return;')>=0;document.getElementById('__tbProbe').textContent='SPCLR '+((ok&&guard)?'OK':'BAD ok='+ok+' guard='+guard+' table='+document.getElementById('spTable').innerHTML);"],
+    expect: ["SPCLR OK"],
+    ref: "ST-T15-8：比例样本量增强面板无效时清空图表/明细，并让导出无当前数据可导；旧实现 return 保留上次表，导出仍下载旧结果。"
   },
 
 ];
