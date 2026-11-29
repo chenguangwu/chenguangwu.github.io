@@ -158,9 +158,11 @@
     <input type="text" class="input-area" id="typeInput" placeholder="输入拼音（小写、不含声调）..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="输入拼音（小写、不含声调）...">
     
     <div class="toolbar">
-      <button type="button" class="btn primary" onclick="resetTyping()">🔄 重新开始</button>
+      <button type="button" class="btn primary" id="ptSubmit" onclick="submitTyping()">提交成绩</button>
+      <button type="button" class="btn" onclick="resetTyping()">🔄 重新开始</button>
       <button type="button" class="btn" onclick="randomText()">🎲 换一段</button>
     </div>
+    <div id="ptHint" style="font-size:12px;color:var(--text-muted);margin-top:6px;">输满后仍可修改，确认无误再点「提交成绩」；提前提交将按当前进度计分。</div>
 
     <input type="hidden" id="ptTypeSel" value="poem">
     <div id="ptExtras" style="margin-top:14px;">
@@ -350,6 +352,7 @@ function resetTyping() {
 
   const input = document.getElementById('typeInput');
   input.value = '';
+  const __h=document.getElementById('ptHint'); if(__h){__h.textContent='输满后仍可修改，确认无误再点「提交成绩」；提前提交将按当前进度计分。';__h.style.color='var(--text-muted)';}
   input.disabled = false;
   input.focus();
 
@@ -406,9 +409,25 @@ function applyTypingInput(raw) {
   renderText();
   updateStats();
 
-  if (expectedPinyin.length > 0 && typedLetters >= expectedPinyin.length) {
-    finishTyping();
+  const hint=document.getElementById('ptHint');
+  if(hint){
+    if(expectedPinyin.length>0&&typedLetters>=expectedPinyin.length){
+      hint.textContent=letterErrors>0||errors>0?'已输满，但仍有错误；可退格修改后再提交。':'已输满，可修改确认后点「提交成绩」。';
+      hint.style.color=(letterErrors>0||errors>0)?'var(--danger)':'var(--success)';
+    }else{
+      hint.textContent='输满后仍可修改，确认无误再点「提交成绩」；提前提交将按当前进度计分。';
+      hint.style.color='var(--text-muted)';
+    }
   }
+}
+
+function submitTyping(){
+  if(finished) return;
+  if(!startTime||typedLetters===0){ ToolBox.showToast('请先输入拼音再提交'); return; }
+  if(typedLetters<expectedPinyin.length){
+    if(!confirm('尚未输完（'+typedLetters+'/'+expectedPinyin.length+'），仍按当前进度提交成绩？')) return;
+  }
+  finishTyping();
 }
 
 document.getElementById('typeInput').addEventListener('input', function() {
@@ -460,7 +479,7 @@ function finishTyping() {
   const elapsedRaw = startTime ? (Date.now() - startTime) / 1000 : 0;
   const elapsed = Math.max(1, elapsedRaw); // 零/极短耗时不得产生 Infinity 或虚高速度
   const speed = Math.round((currentIndex - errors) / (elapsed / 60));
-  const acc = Math.round((currentIndex - errors) / currentIndex * 100);
+  const acc = currentIndex>0 ? Math.round((currentIndex - errors) / currentIndex * 100) : 0;
   
   if(elapsedRaw < 1){
     ToolBox.showToast(`🎉 完成！速度 ${speed} 字/分（按最短 1 秒计），正确率 ${acc}%`);

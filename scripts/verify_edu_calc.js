@@ -1399,7 +1399,7 @@ const CASES = [
   {
     "slug": "edu/pinyin-typing-practice",
     "clicks": [
-      "currentText='中国';resetTyping();window.__ptApplyInput('zhongguo');var st=window.__ptState();document.getElementById('ptTypeSel').value='PT1:'+(st.finished?1:0)+'|ACC='+document.getElementById('accuracy').textContent+'|ERR='+document.getElementById('errors').textContent+'|PROG='+document.getElementById('progress').textContent;"
+      "currentText='中国';resetTyping();window.__ptApplyInput('zhongguo');submitTyping();var st=window.__ptState();document.getElementById('ptTypeSel').value='PT1:'+(st.finished?1:0)+'|ACC='+document.getElementById('accuracy').textContent+'|ERR='+document.getElementById('errors').textContent+'|PROG='+document.getElementById('progress').textContent;"
     ],
     "expect": [
       "PT1:1|ACC=100%|ERR=0|PROG=100%"
@@ -1419,7 +1419,7 @@ const CASES = [
   {
     "slug": "edu/pinyin-typing-practice",
     "clicks": [
-      "currentText='中国';resetTyping();window.__ptApplyInput('zhonggou');var st=window.__ptState();document.getElementById('ptTypeSel').value='PT3:'+(st.finished?1:0)+'|ACC='+document.getElementById('accuracy').textContent+'|ERR='+document.getElementById('errors').textContent+'|PROG='+document.getElementById('progress').textContent;"
+      "currentText='中国';resetTyping();window.__ptApplyInput('zhonggou');submitTyping();var st=window.__ptState();document.getElementById('ptTypeSel').value='PT3:'+(st.finished?1:0)+'|ACC='+document.getElementById('accuracy').textContent+'|ERR='+document.getElementById('errors').textContent+'|PROG='+document.getElementById('progress').textContent;"
     ],
     "expect": [
       "PT3:1|ACC=50%|ERR=1|PROG=100%"
@@ -1439,7 +1439,7 @@ const CASES = [
   {
     "slug": "edu/pinyin-typing-practice",
     "clicks": [
-      "currentText='床前明月光，疑是地上霜。';resetTyping();window.__ptApplyInput('chuangqianmingyueguangyishidishangshuang');var st=window.__ptState();document.getElementById('ptTypeSel').value='PT5:c='+st.completed+',e='+st.errors+',f='+(st.finished?1:0);"
+      "currentText='床前明月光，疑是地上霜。';resetTyping();window.__ptApplyInput('chuangqianmingyueguangyishidishangshuang');submitTyping();var st=window.__ptState();document.getElementById('ptTypeSel').value='PT5:c='+st.completed+',e='+st.errors+',f='+(st.finished?1:0);"
     ],
     "expect": [
       "PT5:c=10,e=0,f=1"
@@ -2410,6 +2410,43 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/word-memory.html','utf8');var ok=h.indexOf('const due=nextDueAt(d)')>=0&&h.indexOf('今日到期')>=0&&h.indexOf('已逾期 ')>0;document.getElementById('__tbProbe').textContent='WMDUE '+(ok?'OK':'BAD');"]
 ,  expect: ["WMDUE OK"],
   ref: "按上次复习时间与间隔计算实际到期，区分未到期/今日/逾期；修复前始终显示固定间隔 N 天后。"
+},
+
+{
+  slug: "edu/pinyin-typing-practice",
+  clicks: ["currentText='中国';resetTyping();window.__ptApplyInput('zhonggou');var f1=window.__ptState().finished;window.__ptApplyInput('zhongguo');var f2=window.__ptState().finished;submitTyping();var f3=window.__ptState().finished;document.getElementById('ptTypeSel').value='PTEDIT:'+f1+','+f2+','+f3+',acc='+document.getElementById('accuracy').textContent;"],
+  expect: ["PTEDIT:false,false,true,acc=100%"],
+  ref: "输满不自动锁定：最后一位拼错仍可退格修正，手动提交后才 finished=1 且正确率 100%。修复前输满立即 finish，最后一位错误无修正机会。"
+},
+{
+  slug: "edu/flashcards",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flashcards.html','utf8');var ok=h.indexOf('__tbp_flashcards_modes')>=0&&h.indexOf('__tbp_flashcards_legacy')>=0&&h.indexOf('english')>=0&&h.indexOf('英文单词')>=0&&h.indexOf('不参与本趋势图')>=0;document.getElementById('__tbProbe').textContent='FCMODE '+(ok?'OK':'BAD');"],
+  expect: ["FCMODE OK"],
+  ref: "进度历史按词库分键记录并标注模式，旧无标识记录单独归档不混图；修复前两词库共用一条历史。"
+},
+{
+  slug: "edu/convert-area-volume",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/convert-area-volume.html','utf8');var ok=h.indexOf('out=val+')>=0&&h.indexOf('+N[cat][f]+')>=0&&h.indexOf('+N[cat][t]+')>=0&&h.indexOf('result = ')>=0&&h.indexOf('（结果 = ')>=0;document.getElementById('__tbProbe').textContent='CVUNIT '+(ok?'OK':'BAD');"],
+  expect: ["CVUNIT OK"],
+  ref: "长度/重量/面积/体积结果统一输出「输入值 原单位 → 结果 目标单位」，复制含单位上下文；修复前仅「结果 = 数值」。"
+},
+{
+  slug: "edu/reading-speed-calculator",
+  clicks: ["document.getElementById('wpm').value='10';document.getElementById('estWords').value='1195';estimate();document.getElementById('__tbProbe').textContent='RD119:'+document.getElementById('estResult').innerHTML;"],
+  expect: ["预计阅读时间：2小时"],
+  ref: "119.5 分钟进位为 2 小时，不再出现「1小时60分钟」；不足 1 分钟按 1 分钟。"
+},
+{
+  slug: "edu/essay-word-counter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/essay-word-counter.html','utf8');var ok=h.indexOf('if(!text.trim())')>=0&&h.indexOf('请输入作文正文后查看字数统计与等级')>=0&&h.indexOf('const lines=text.split')>=0;document.getElementById('__tbProbe').textContent='ESSAYEMPTY:'+(ok?'OK':'BAD');"],
+  expect: ["ESSAYEMPTY:OK"],
+  ref: "空文章与纯空白只提示输入，不显示「短文」等级与建议；修复前空串仍判短文并按 1 行统计。"
+},
+{
+  slug: "edu/grade-calculator",
+  clicks: ["document.getElementById('rTotal').value='';calcRank();var a=document.getElementById('rankResult').textContent;document.getElementById('rTotal').value='50.5';calcRank();var b=document.getElementById('rankResult').textContent;document.getElementById('rTotal').value='50';document.getElementById('rMyScore').value='';calcRank();var c=document.getElementById('rankResult').textContent;document.getElementById('__tbProbe').textContent='GRANK:'+a+'|'+b+'|'+c+'|z='+document.getElementById('zScore').textContent;"],
+  expect: ["GRANK:班级人数须为正整数|班级人数须为正整数|请填写你的分数（0 分有效）|z=—"],
+  ref: "排名估算分别校验分数/平均分/人数：人数空、0、负数或小数被拒，分数空值不按 0 处理，结果清空并提示具体字段；0 分仍有效。"
 },
 
 ];
