@@ -151,11 +151,11 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入文本或编号，生成数据矩阵风格的装饰图案（示意用途，不可扫码），纯前端本地生成。">Render a Data Matrix–style decorative pattern from text or a part number; it is a visual mock-up, not a scannable code.</p>
 
     <label for="text">文本内容</label>
-    <input type="text" id="text" value="Data Matrix">
+    <input type="text" id="text" value="Data Matrix" oninput="markMatrixDirty()">
     <div class="input-row">
-      <div><label for="fgColor">前景色</label><input type="color" id="fgColor" value="#000000"></div>
-      <div><label for="bgColor">背景色</label><input type="color" id="bgColor" value="#ffffff"></div>
-      <div><label for="size">演示模块数（8–24）</label><input type="number" id="size" value="14" min="8" max="24" placeholder="如 14（8–24）"></div>
+      <div><label for="fgColor">前景色</label><input type="color" id="fgColor" value="#000000" oninput="markMatrixDirty()"></div>
+      <div><label for="bgColor">背景色</label><input type="color" id="bgColor" value="#ffffff" oninput="markMatrixDirty()"></div>
+      <div><label for="size">演示模块数（8–24）</label><input type="number" id="size" value="14" min="8" max="24" placeholder="如 14（8–24）" oninput="markMatrixDirty()"></div>
     </div>
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="generate()">生成</button>
@@ -245,6 +245,17 @@
 </div>
 <script>
 let lastURL = '';
+var matrixDirty = false;
+function markMatrixDirty(){
+  lastURL = '';
+  if(matrixDirty) return;
+  matrixDirty = true;
+  var pv = document.getElementById('preview');
+  if(pv && pv.querySelector('canvas')){
+    var en = (typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function')?TBKit.util.isEn():false;
+    pv.innerHTML = '<p style="color:var(--text-muted);margin:8px 0;">' + (en?'Parameters changed — generate again before downloading or copying.':'参数已变更，请重新生成后再下载或复制。') + '</p>';
+  }
+}
 function __exportFail(msg){
   var box=document.getElementById('preview');
   if(box){
@@ -253,6 +264,8 @@ function __exportFail(msg){
   if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(msg,'error');
 }
 function generate(){
+  matrixDirty = false;
+  lastURL = '';
   const text = document.getElementById('text').value || ' ';
   const fg = document.getElementById('fgColor').value;
   const bg = document.getElementById('bgColor').value;
@@ -308,12 +321,12 @@ function generate(){
   document.getElementById('preview').appendChild(canvas);
 }
 function downloadImg(){
-  if(!lastURL){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Generate first":"请先生成")); return; }
+  if(matrixDirty || !lastURL){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Parameters changed or not generated yet — generate again before downloading":"参数已变更或尚未生成，请重新生成后再下载")); return; }
   const a = document.createElement('a');
   a.href = lastURL; a.download = 'data-matrix.png'; a.click();
 }
 function copyResult(){
-  if(!lastURL){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Nothing to copy":"无内容可复制")); return; }
+  if(matrixDirty || !lastURL){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Parameters changed or not generated yet — generate again before copying":"参数已变更或尚未生成，请重新生成后再复制")); return; }
   navigator.clipboard.writeText(lastURL).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied Base64":"已复制 Base64")));
 }
 function toggleToolTheme(){
