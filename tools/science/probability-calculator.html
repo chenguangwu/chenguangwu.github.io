@@ -317,11 +317,22 @@ function binomialPMF(k, n, p){
 }
 
 function binomialCDF(k, n, p){
-  let sum = 0;
-  for(let i=0;i<=Math.floor(k);i++){
-    sum += binomialPMF(i, n, p);
+  k=Math.floor(k);
+  if(k<0) return 0;
+  if(k>=n) return 1;
+  if(p<=0) return 1;
+  if(p>=1) return 0;
+  // 用较小的尾部递推：k > np 时算 1 - P(X ≤ n-k-1)，迭代次数 ≤ min(k, n-k-1)。
+  if(k > n*p) return Math.max(0, Math.min(1, 1 - binomialCDF(n-k-1, n, 1-p)));
+  const q=(1-p);
+  let term=Math.pow(q,n), sum=term;
+  const r=p/q;
+  for(let i=1;i<=k;i++){
+    term *= ((n-i+1)/i)*r;
+    sum += term;
+    if(!isFinite(term)) break;
   }
-  return Math.min(1, sum);
+  return Math.max(0, Math.min(1, sum));
 }
 
 function poissonPMF(k, lambda){
@@ -333,11 +344,26 @@ function poissonPMF(k, lambda){
 }
 
 function poissonCDF(k, lambda){
-  let sum = 0;
-  for(let i=0;i<=Math.floor(k);i++){
-    sum += poissonPMF(i, lambda);
+  k=Math.floor(k);
+  if(k<0) return 0;
+  if(lambda<=0) return 1;
+  let term=Math.exp(-lambda), sum=term;
+  for(let i=1;i<=k;i++){
+    term *= lambda/i;
+    sum += term;
+    if(term===0) break;
   }
-  return Math.min(1, sum);
+  if(k>lambda){
+    // k 在均值右侧：改为从 k+1 起累加上尾，再用 1-上尾，避免长循环。
+    let t=poissonPMF(k, lambda)*lambda/(k+1), tail=0;
+    for(let i=k+1;i<k+20000;i++){
+      if(t<1e-18) break;
+      tail += t;
+      t *= lambda/(i+1);
+    }
+    return Math.max(0, Math.min(1, 1-tail));
+  }
+  return Math.max(0, Math.min(1, sum));
 }
 
 function uniformPDF(x, a, b){
@@ -534,7 +560,10 @@ function calculate(){
     const type = document.getElementById('calcType').value;
     if(!isFinite(n)||n<1||!isFinite(p)||p<0||p>1){ html = '<p style="color:var(--danger);">请输入有效参数</p>'; }
     else {
-      if(type === 'pmf'){
+      const __kRaw=parseInt(document.getElementById('k1').value);
+      const __bRaw=parseInt((document.getElementById('k2')||{}).value||'0');
+      if(n>100000||__kRaw>100000||__bRaw>100000){ html='<p style="color:var(--danger);">为保证浏览器响应，二项分布 n、k 上限为 100000；超出请改用正态近似或专业统计软件。</p>'; }
+      else if(type === 'pmf'){
         const k = parseInt(document.getElementById('k1').value);
         const pmf = binomialPMF(k, n, p);
         html = renderDistResult('二项分布 B('+n+', '+fmt(p)+')', 'P(X = '+k+') = '+fmt(pmf), pmf, 'prob');
@@ -557,7 +586,10 @@ function calculate(){
     const type = document.getElementById('calcType').value;
     if(!isFinite(lambda)||lambda<0){ html = '<p style="color:var(--danger);">请输入有效参数</p>'; }
     else {
-      if(type === 'pmf'){
+      const __kRaw=parseInt(document.getElementById('k1').value);
+      const __bRaw=parseInt((document.getElementById('k2')||{}).value||'0');
+      if(lambda>100000||__kRaw>100000||__bRaw>100000){ html='<p style="color:var(--danger);">为保证浏览器响应，泊松分布 λ、k 上限为 100000；超出请改用专业统计软件。</p>'; }
+      else if(type === 'pmf'){
         const k = parseInt(document.getElementById('k1').value);
         const pmf = poissonPMF(k, lambda);
         html = renderDistResult('泊松分布 P('+num(lambda)+')', 'P(X = '+k+') = '+fmt(pmf), pmf, 'prob');

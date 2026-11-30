@@ -26,6 +26,7 @@
 <script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
+.calc-history-item:focus-visible{outline:2px solid var(--primary,#2563eb);outline-offset:2px;border-radius:4px;}
 .calc-display{
   background:#1a1a2e;color:#fff;padding:20px;border-radius:12px;
   text-align:right;font-family:'SF Mono','Courier New',monospace;
@@ -487,11 +488,11 @@ function formatNumber(n){
 
 function renderHistory(){
   if(!history.length){ const __h0='<p style="color:var(--text-muted);font-size:13px;">暂无历史记录</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){historyList.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}historyList.innerHTML=__h0; return; }
-  const __h1=history.map(h => `
-    <div style="padding:8px 4px;border-bottom:1px solid #f0f0f0;cursor:pointer;" onclick="useHistory('${h.result}')">
+  const __h1=history.map((h,hi) => `
+    <button type="button" class="calc-history-item" data-hi="${hi}" onclick="useHistory('${h.result}')" style="display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #f0f0f0;padding:8px 4px;cursor:pointer;font:inherit;">
       <div style="color:var(--text-muted);font-size:12px;">${escapeHtml(h.expr)}</div>
       <div style="color:var(--primary);font-weight:600;">= ${escapeHtml(h.result.toString())}</div>
-    </div>
+    </button>
   `).join('');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){historyList.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}historyList.innerHTML=__h1;
 }
 
@@ -508,11 +509,18 @@ function copyResult(btn){
   // 兼容真实点击（onclick="copyResult(this)"）与无 event 上下文的自动化/键盘触发
   btn = btn || (typeof event !== 'undefined' && event ? event.target : null);
   const text = display.textContent;
-  navigator.clipboard.writeText(text).then(() => {
-    if (!btn) return;
-    const old = btn.textContent;
-    btn.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"✅ Copied":"✅ 已复制"); setTimeout(() => { if (btn) btn.textContent = old; }, 1200);
-  }).catch(function(){});
+  const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  const done = () => { if (!btn) return; const old = btn.textContent; btn.textContent = en?'✅ Copied':'✅ 已复制'; setTimeout(() => { if (btn) btn.textContent = old; }, 1200); };
+  const fail = () => {
+    let box=document.getElementById('calcCopyFallback');
+    if(!box){ box=document.createElement('textarea'); box.id='calcCopyFallback'; box.readOnly=true; box.style.cssText='width:100%;margin-top:8px;font:inherit;font-size:13px;'; display.parentNode.insertBefore(box, display.nextSibling); }
+    box.value=text; box.focus(); box.select();
+    if(btn){ const old=btn.textContent; btn.textContent=en?'⚠ Copy failed — select manually':'⚠ 复制失败，请手动选中'; setTimeout(()=>{ if(btn) btn.textContent=old; },2000); }
+  };
+  try{
+    if(!navigator.clipboard||typeof navigator.clipboard.writeText!=='function'){ fail(); return; }
+    navigator.clipboard.writeText(text).then(done).catch(fail);
+  }catch(e){ fail(); }
 }
 
 // 键盘支持
