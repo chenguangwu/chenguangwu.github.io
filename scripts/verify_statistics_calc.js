@@ -3288,6 +3288,41 @@ const CASES = [
     expect: ["Welch 标准误 SE (unequal variances)", "3.13", "-1.2918"],
     ref: "第50批：方差不齐时结果必须标 Welch 标准误 SE 与 Welch 方差假设，并给 Welch 自由度 3.13；旧实现用两组方差算 SE 却仍标“合并标准误”。"
   },
+  {
+    slug: "stats/statistical-tests",
+    inputs: {},
+    clicks: ["document.getElementById('chi-obs').value='25,30,20,15,10';document.getElementById('chi-exp').value='';runChi();"],
+    expect: ["12.5000", "0.013996"],
+    ref: "第51批：χ²=12.5、df=4 的精确上尾 p=0.013996（正则化不完全 gamma）；旧实现只返回 0.02/0.005 等分档却按四位小数展示。"
+  },
+  {
+    slug: "stats/statistical-tests",
+    inputs: {},
+    clicks: ["document.getElementById('chi-obs').value='-1,2,3';runChi();"],
+    expect: ["观察频数必须是非负整数", "旧结果已清空"],
+    ref: "第51批：负观察频数必须拒绝，不能算出无意义 χ²；小数、总和 0 也分别报错。"
+  },
+  {
+    slug: "stats/statistical-tests",
+    inputs: {},
+    clicks: ["document.getElementById('one-data').value='1,2,bad,3';runOneT();"],
+    expect: ["第 3 个值「bad」不是有效数值", "不会静默跳过"],
+    ref: "第51批：逐项严格解析并报第 3 项非法，不能过滤后按 1、2、3 继续；配对两列也不再可能错位。"
+  },
+  {
+    slug: "stats/statistical-tests",
+    inputs: {},
+    clicks: ["document.getElementById('chi-obs').value='10,20,30';document.getElementById('chi-exp').value='1,0,2';runChi();"],
+    expect: ["期望频数必须全部大于 0", "旧结果已清空"],
+    ref: "第51批：期望频数含 0 时拒绝计算；旧实现会把 0 当分母产生 Infinity/NaN。"
+  },
+  {
+    slug: "stats/statistical-tests",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/stats/statistical-tests.html','utf8');var d=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=h.indexOf('不能单独归因于训练效果')>=0&&d.indexOf('不能单独归因于训练效果')>=0&&h.indexOf('训练效果显著')<0;document.getElementById('__tbProbe').textContent='PAIRW '+(ok?'OK':'BAD');"],
+    expect: ["PAIRW OK"],
+    ref: "第51批：配对示例只可称“前后配对差异显著”，不能写“训练效果显著”；页面与深度解析同步。"
+  },
 ];
 
 
