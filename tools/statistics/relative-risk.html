@@ -647,21 +647,25 @@ document.addEventListener('toolbox:langchange',function(){try{__rrChart();}catch
           : (en ? ' No finite NNT/NNH: the absolute risk difference is zero or outside the representable range.' : ' 无有限 NNT/NNH：绝对风险差为 0 或超出可表示范围。')));
 
     // 头号误读：同样的 RR 在不同基线风险下完全不是一回事
-    var nntHi = m.RR !== 1 ? Math.ceil(1 / Math.abs(0.10 * (m.RR - 1))) : null;   // 基线 10%
-    var nntLo = m.RR !== 1 ? Math.ceil(1 / Math.abs(0.01 * (m.RR - 1))) : null;   // 基线 1%
+    var __bases=[0.10,0.01,0.005,0.001,0.0001].filter(function(b){return b*m.RR<=1;});
+    if(m.RR>1&&!__bases.length)__bases=[0.5/m.RR];
+    var bA=__bases[0],bB=__bases[1];
+    var nntHi = (bA!=null && m.RR!==1) ? Math.ceil(1 / Math.abs(bA * (m.RR - 1))) : null;
+    var nntLo = (bB!=null && m.RR!==1) ? Math.ceil(1 / Math.abs(bB * (m.RR - 1))) : null;
     var baseWarn;
     if (nntHi !== null && nntLo !== null){
       baseWarn = en
-        ? ('The same RR = ' + m.RR.toFixed(2) + ' means very different things at different baselines: '
-           + 'with a 10% baseline risk, about 1 in ' + nntHi + ' exposed people is affected; '
-           + 'with a 1% baseline risk, only about 1 in ' + nntLo + '. Never quote RR without the baseline risk.')
-        : ('同样的 RR = ' + m.RR.toFixed(2) + ' 在不同基线风险下含义完全不同：'
-           + '若基线风险为 10%，约每 ' + nntHi + ' 个暴露者才影响 1 人；'
-           + '若基线风险只有 1%，则约每 ' + nntLo + ' 人才影响 1 人。'
-           + '报告 RR 时必须同时给出基线风险。');
+        ? ('The same RR = ' + m.RR.toFixed(2) + ' means very different things at feasible baselines: '
+           + 'with a ' + (bA*100).toFixed(2) + '% baseline, exposed risk is ' + (bA*m.RR*100).toFixed(2) + '% and about 1 in ' + nntHi + ' exposed people is affected; '
+           + (bB!=null?('with a ' + (bB*100).toFixed(2) + '% baseline, exposed risk is ' + (bB*m.RR*100).toFixed(2) + '% and about 1 in ' + nntLo + '. '):'')
+           + 'Only use baselines where baseline × RR stays within 0–100%. Never quote RR without the baseline risk.')
+        : ('同样的 RR = ' + m.RR.toFixed(2) + ' 在不同可行基线风险下含义不同：'
+           + '基线 ' + (bA*100).toFixed(2) + '% 时暴露组风险 ' + (bA*m.RR*100).toFixed(2) + '%，约每 ' + nntHi + ' 个暴露者影响 1 人；'
+           + (bB!=null?('基线 ' + (bB*100).toFixed(2) + '% 时暴露组风险 ' + (bB*m.RR*100).toFixed(2) + '%，约每 ' + nntLo + ' 人影响 1 人。'):'')
+           + '基线 × RR 超过 100% 的假设不可用；报告 RR 时必须同时给出可行基线风险。');
     } else {
-      baseWarn = en ? 'RR = 1 means the two risks are equal, so no baseline adjustment is needed.'
-                    : 'RR = 1 表示两组风险相同，无需再看基线。';
+      baseWarn = en ? 'RR = 1 means the two group risks are equal. Absolute risk and baseline still matter: the same RR can sit at very different absolute levels.'
+                    : 'RR = 1 表示两组风险相等；绝对风险与基线仍应报告，相同 RR 可对应完全不同的绝对水平。';
     }
     rows += __stRow(en ? 'The same RR, different baselines' : '同 RR 不同基线', baseWarn);
 

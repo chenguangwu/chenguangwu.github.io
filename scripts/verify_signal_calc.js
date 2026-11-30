@@ -347,8 +347,9 @@ const CASES = [
     "clicks": ["calcTool()"],
     "expect": ["1.200 调制指数 m", "120.00 调制指数百分数"],
     "ref": "过调制：m=6/5=1.200，百分数 120.00%；与 0.400 用例互为判别。"
-  }
+  },
 
+  { slug: "signal/db-power-ratio", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/signal/db-power-ratio.html','utf8');var ok=h.indexOf('10 lg(P₁/P₂)')>=0&&h.indexOf('10 lg(P₂/P₁)')<0;document.getElementById('__tbProbe').textContent='DBP '+(ok?'OK':'BAD');"], expect: ["DBP OK"], ref: "复核失败：公式表写 P₂/P₁ 与计算 P₁/P₂ 符号相反；统一为 P₁/P₂。" },
 ];
 
 async function main() {

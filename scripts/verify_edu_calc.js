@@ -3490,6 +3490,8 @@ const CASES = [
   { slug: "edu/english-vocabulary", inputs: { qCount: "" }, clicks: ["var n=readQuizCount();document.getElementById('__tbProbe').textContent='VOC '+n+' '+(document.getElementById('qCountHint')||{}).textContent;"], expect: ["VOC 20", "题量为空"], ref: "复核失败：空题量静默回退 20 却清空提示；改为保留默认 20 并提示。" },
   { slug: "edu/country-quiz", inputs: {}, clicks: ["queue=[countries[0]];qNo=0;score=0;skippedCount=0;skipDone=false;startTime=Date.now();next();skipCountryFlag();next();"], expect: ["0/0", "跳过 1 题不计入分母"], ref: "复核失败：跳过仍按 queue.length 作分母；改为跳过单独计数并从分母剔除，全部跳过显示 0/0。" },
   { slug: "edu/typing-game", inputs: { input: "abc" }, clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('allTotalKeys+=totalKeys')>=0&&h.indexOf('allCorrectKeys+correctKeys')>=0&&h.indexOf('allTotalKeys+totalKeys')>=0;document.getElementById('__tbProbe').textContent='JTOT:'+(ok?'OK':'BAD');"], expect: ["JTOT:OK"], ref: "复核失败：总速度只统计最后一句；改为完成句子时累计 allTotalKeys/allCorrectKeys。" },
+
+  { slug: "edu/flashcards", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flashcards.html','utf8');var ok=h.indexOf('__fcResetBackup={mode:state.mode,entries:{}}')>=0&&h.indexOf('hasOwnProperty.call(state.progress,__k)')>=0;document.getElementById('__tbProbe').textContent='FC '+(ok?'OK':'BAD');"], expect: ["FC OK"], ref: "复核失败：撤销用整个 progress 覆盖，清掉清除后的新评价；改为只备份目标词库条目，且仅恢复当前仍不存在的键。" },
 ];
 
 async function main() {

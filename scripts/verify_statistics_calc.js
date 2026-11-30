@@ -3455,6 +3455,7 @@ const CASES = [
   { slug: "statistics/sample-size-proportion", inputs: { p: "0.5", z: "1.96", e: "0.05", deff: "1", rr: "0.5" }, expect: ["769", "385", "2.5482", "不是邀请人数"], ref: "复核失败：应答率 50% 时邀请 769 人、有效答卷 385，标准误必须按 385 算（2.5482%），不能按 769。" },
   { slug: "stats/sample-size", inputs: { conf: "0.95", e: "5", p: "0.5", n: "10", deff: "1", rr: "50" }, expect: ["不可实现", "超过总体 N=10", "不要简单截断"], ref: "复核失败：N=10 时计划邀请 20 人不可实现，必须标注原因而不是输出可执行人数。" },
 
+    { slug: "statistics/relative-risk", inputs: { a: "40", b: "60", c: "2", d: "98" }, expect: ["基线 1.00% 时暴露组风险 20.00%"], ref: "复核失败：RR=20 时 10% 基线推出 200% 仍给 NNT；改为只在 baseline×RR≤100% 中选可行基线，RR=1 改说明绝对风险仍重要。" },
 ];
 
 

@@ -163,7 +163,10 @@ const CASES = [
   "clicks": ["render();"],
   "expect": ["仰韶文化", "人面鱼纹彩陶盆"],
   "ref": "仰韶文化属新石器（neo）而非旧石器（paleo）；旧示例把筛选设为 paleo，先过滤后搜索导致无匹配。"
-}
+},
+
+  { slug: "archaeology/stats-density", inputs: { data: "1, 0.0000001" }, expect: ["1e-7"], ref: "复核失败：合计面积 toFixed(6) 把 1e-7 舍成 0；改为 HTML 保留有效位、CSV 输出原值。" },
+  { slug: "archaeology/artifact-measurement", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/archaeology/artifact-measurement.html','utf8');var ok=h.indexOf('toPrecision(4)')>=0&&h.indexOf('1900-01-01')>=0;document.getElementById('__tbProbe').textContent='AS '+(ok?'OK':'BAD');"], expect: ["AS OK"], ref: "复核失败：fmtSig 丢精度且日期未校验范围；改为 4 位有效数字 + 1900–2100 显式校验。" },
 ];
 async function main() {
   const only = process.argv.slice(2);

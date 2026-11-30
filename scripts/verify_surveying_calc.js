@@ -913,6 +913,8 @@ const CASES = [
     "ref": "测量格式与度分秒先舍入再分解：12.999999° 的 59.999964″ 会四舍五入成整秒/十分秒，旧版直接 toFixed 可能得 60.0″ 却不进位；现得 13°00'00.0″、13.0000，负零保留 -0°00'00.0″。"
   },
   { slug: "surveying/area-calc", inputs: {}, clicks: ["PTS=[{x:0,y:0},{x:1,y:0},{x:2,y:0}];renderPts();calc();"], expect: ["不可计算", "面积为 0"], ref: "复核失败：零面积共线三点旧实现把首点 (0,0) 当重心；改为重心不可计算并说明退化。" },
+
+  { slug: "surveying/grade-intersection-elev", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/grade-intersection-elev.html','utf8');var ok=h.indexOf('Math.abs(Number((step).toFixed(__d))-step)')>=0&&h.indexOf('Math.ceil(-Math.log10(step))')<0;document.getElementById('__tbProbe').textContent='GID '+(ok?'OK':'BAD');"], expect: ["GID OK"], ref: "复核失败：L=5 步长 0.25 只留 1 位、L=30 步长 1.5 留 0 位；改为按步长能否精确表示循环选小数位。" },
 ];
 
 async function main() {

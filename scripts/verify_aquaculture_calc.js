@@ -120,8 +120,9 @@ const CASES = [
       "42\n42\n42\n0 需调节量（mg/L） 当前总碱度已等于目标值，无需调节，维持日常监测即可。"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"cur\":\"42\",\"target\":\"42\",\"vol\":\"42\"}，输出区含「42\n42\n42\n0 需调节量（mg/L） 当前总碱度已等于目标值，无需调节，维…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
-  }
+  },
 
+  { slug: "aquaculture/frequency-9", inputs: { weight: "200", temp: "25", biomass: "1000" }, expect: ["30.80"], ref: "复核失败：示例写 3%=30 kg，实际 2.8%×1.1=3.08%=30.80 kg；示例改按当前公式。" },
 ];
 async function main() {
   const only = process.argv.slice(2);
