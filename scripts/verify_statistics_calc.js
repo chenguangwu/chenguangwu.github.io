@@ -3428,6 +3428,14 @@ const CASES = [
     expect: ["INTRO OK"],
     ref: "第53批：简介删除“支持多种统计检验方法”的错误宣称，明确本页只做描述统计与直方图。"
   },
+  // ── 复核失败：非法输入错误回显必须按文本渲染，禁止注入 HTML ──
+  { slug: "statistics/chi-square-test", inputs: { o: "1,2,<svg/onload=alert(1)>", e: "1,2" }, clicks: ["calcTool()"], expect: ["<svg/onload=alert(1)>", "不是有效数值"], ref: "复核失败：观测值非法片段曾被 innerHTML 解析为 SVG 节点。" },
+  { slug: "statistics/statistics-7", inputs: { skData: "1,2,<svg/onload=alert(1)>" }, clicks: ["calc()"], expect: ["<svg/onload=alert(1)>", "不是有效数值"], ref: "复核失败：偏度/峰度错误提示曾可注入 HTML。" },
+  { slug: "statistics/stddev-list", inputs: { xs: "1,2,<svg/onload=alert(1)>" }, clicks: ["calcTool()"], expect: ["<svg/onload=alert(1)>", "不是有效数值"], ref: "复核失败：标准差列表错误回显曾可注入 HTML。" },
+  { slug: "statistics/statistics-13", inputs: { sdPaste: "1,2,<svg/onload=alert(1)>" }, clicks: ["__sdApplyPaste()"], expect: ["<svg/onload=alert(1)>", "未改动原数据"], ref: "复核失败：批量粘贴非法项曾可注入 HTML。" },
+  { slug: "statistics/iqr", inputs: { mode: "raw", rawData: "1,2,3,4,<svg/onload=alert(1)>" }, clicks: ["calc()"], expect: ["<svg/onload=alert(1)>", "原始数据有误"], ref: "复核失败：IQR 原始数据错误提示曾可注入 HTML。" },
+  { slug: "stats/statistical-tests", inputs: { "one-data": "1,2,<svg/onload=alert(1)>" }, clicks: ["runOneT()"], expect: ["<svg/onload=alert(1)>", "旧结果已清空"], ref: "复核失败：统计检验 parseStrict/clearResult 曾可注入 HTML。" },
+
 ];
 
 
