@@ -241,11 +241,15 @@ if(!lines.length){out.innerHTML='<p>请填写原料清单（每行「名称=数�
 var html='<div class="result-title">缩放后配方（×'+f+'）</div><div style="font-size:13px;">';
 var any=false;
 for(var i=0;i<lines.length;i++){
-  if(/\d+\s+\d+\/\d+/.test(lines[i])){html+='<p style="color:#B91C1C;">⚠ 第 '+(i+1)+' 行含带分数，暂不支持；请先换算为小数（如 1 1/2 = 1.5）。</p>';continue;}
-  var m=lines[i].match(/^(.+?)[=＝]\s*(\d+(?:\.\d+)?)(?![\d.])\s*(.*)$/);
-  if(!m){html+='<p>第 '+(i+1)+' 行「'+escH(lines[i])+'」无法解析，请按 名称=数字 单位 填写。</p>';continue;}
+  var m=lines[i].match(/^(.+?)[=＝]\s*(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(?![\d.])\s*(.*)$/);
+  if(!m){html+='<p>第 '+(i+1)+' 行「'+escH(lines[i])+'」无法解析，请按 名称=数字（支持 1/2、1 1/2 或小数）单位 填写。</p>';continue;}
+  var q=m[2], unit=m[3], val=NaN;
+  var mixed=q.match(/^(\d+)\s+(\d+)\/(\d+)$/), frac=q.match(/^(\d+)\/(\d+)$/);
+  if(mixed){var den=parseInt(mixed[3],10);if(den===0){html+='<p style="color:#B91C1C;">⚠ 第 '+(i+1)+' 行分数分母为 0，无法计算。</p>';continue;}val=parseInt(mixed[1],10)+parseInt(mixed[2],10)/den;}
+  else if(frac){var den2=parseInt(frac[2],10);if(den2===0){html+='<p style="color:#B91C1C;">⚠ 第 '+(i+1)+' 行分数分母为 0，无法计算。</p>';continue;}val=parseInt(frac[1],10)/den2;}
+  else val=parseFloat(q);
   any=true;
-  var name=m[1], val=parseFloat(m[2]), unit=m[3];
+  var name=m[1];
   if(!isFinite(val)){html+='<p style="color:#B91C1C;">⚠ 第 '+(i+1)+' 行数值无效，已跳过。</p>';continue;}
   var nv=(val*f);
   var disp=fmtQty(nv)+escH(unit);

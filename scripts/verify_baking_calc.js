@@ -262,7 +262,7 @@ const CASES = [
 { slug:"baking/dough-hydration", inputs:{}, clicks:["document.getElementById('flour').value='';document.getElementById('water').value='350';calc();copyResult();document.getElementById('__tbProbe').textContent='DC '+document.getElementById('hydDesc').textContent;"], expect:["DC 缺少：主面团面粉","当前没有有效结果可复制"], ref:"第十五批：面粉清空时复制不得按 0 计算或复制旧值。" },
 { slug:"baking/dough-hydration", inputs:{}, clicks:["document.getElementById('flour').value='';document.getElementById('water').value='350';calc();__doughExport();document.getElementById('__tbProbe').textContent='DE '+document.getElementById('hydDesc').textContent;"], expect:["DE 缺少：主面团面粉","当前没有有效结果可导出"], ref:"第十五批：无效输入不得导出空值/旧值 CSV。" },
 { slug:"baking/mold-volume", inputs:{}, clicks:["document.getElementById('fromD').value='';calc();document.getElementById('__tbProbe').textContent='MI '+document.getElementById('fromVol').textContent+' '+document.getElementById('scaleResult').innerHTML;"], expect:["MI --","请输入大于 0 的模具尺寸"], ref:"第十五批：原模具尺寸清空后不得保留旧图表，须清空结果。" },
-{ slug:"baking/mold-volume", inputs:{}, clicks:["applyMoldPreset('round2square');document.getElementById('__tbProbe').textContent='MF '+document.getElementById('scaleResult').innerHTML;"], expect:["假设填充深度相同"], ref:"第十五批：65% 填充量须标为假设，接近容积也不得绝对判定不调整。" },
+{ slug:"baking/mold-volume", inputs:{}, clicks:["applyMoldPreset('round2square');document.getElementById('__tbProbe').textContent='MF '+document.getElementById('scaleResult').innerHTML;"], expect:["按相同填充比例的容积比估算，不等同相同填充深度"], ref:"第十五批：65% 填充量须标为假设，接近容积也不得绝对判定不调整。" },
 { slug:"baking/baker-percentage", inputs:{}, clicks:["document.getElementById('flourWeight').value='';scaleTo();document.getElementById('__tbProbe').textContent='BF '+document.getElementById('scaleResult').innerHTML;"], expect:["BF 请输入有效的目标重量、面粉重量"], ref:"第十五批：原面粉清空时不得继续渲染缩放配方。" },
 { slug:"baking/baker-percentage", inputs:{}, clicks:["updatePct(1,'');document.getElementById('__tbProbe').textContent='BP '+document.getElementById('totalStat').innerHTML+' | '+document.getElementById('scaleResult').innerHTML;"], expect:["BP 有配料百分比为空","空值不按 0 计算"], ref:"第十五批：清空配料比例不得按 0 计入总百分比或继续缩放。" },
 { slug:"baking/convert-temp", inputs:{}, clicks:["document.getElementById('val').value='';document.getElementById('comp').value='17';calc();document.getElementById('__tbProbe').textContent='CT '+document.getElementById('res').innerHTML;"], expect:["请填写：温度值"], ref:"第十五批：温度值单项清空不得按 0 计算。" },
@@ -274,6 +274,67 @@ const CASES = [
 { slug:"baking/fermentation-time", inputs:{}, clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/baking/fermentation-time.html','utf8');var ok=src.indexOf('q10^((temp−refTemp)÷10)')>=0&&src.indexOf('适用 4–35℃')>=0;document.getElementById('__tbProbe').textContent='FF '+(ok?'OK':'BAD');"], expect:["FF OK"], ref:"第十六批：公式括号须与代码 q10^((temp-refTemp)/10) 一致，并写明适用范围。" },
 { slug:"baking/mold-volume", inputs:{}, clicks:["document.getElementById('fromD').value='17';document.getElementById('fromH').value='6';setShape('from','square',document.querySelector('#fromShapes button:nth-child(2)'));setShape('from','round',document.querySelector('#fromShapes button:nth-child(1)'));document.getElementById('__tbProbe').textContent='MS '+document.getElementById('fromD').value+' '+document.getElementById('fromH').value;"], expect:["MS 17 6"], ref:"第十六批：形状往返不得重置用户尺寸。" },
 { slug:"baking/oven-temp", inputs:{}, clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/baking/oven-temp.html','utf8');document.getElementById('__tbProbe').textContent='OK '+((src.indexOf('<button type=\"button\" class=\"oven-item\"')>=0)?'BUTTON':'BAD');"], expect:["OK BUTTON"], ref:"第十六批：常用温度卡须为原生按钮以支持键盘。" },
+
+{
+  "slug": "baking/convert-temp",
+  "clicks": ["document.getElementById('val').value='-270';document.getElementById('comp').value='17';document.getElementById('from').value='1';document.getElementById('to').value='1';calc();"],
+  "expect": ["补偿后的风炉等效温度低于绝对零度"],
+  "ref": "输入 −270℃ 本身高于绝对零度，但减 17℃ 补偿后为 −287℃，必须拒绝输出等效温度；默认 180/17 不触发。"
+},
+{
+  "slug": "baking/oven-temp",
+  "clicks": ["document.getElementById('tempC').value='180';convertTemp('C');document.getElementById('tempC').value='';convertTemp('C');document.getElementById('__tbProbe').textContent='OVF ['+document.getElementById('tempF').value+']';"],
+  "expect": ["OVF []"],
+  "ref": "先由 180℃ 得到 356℉，再清空摄氏输入；另一侧华氏框必须同步清空，不能保留旧派生值。"
+},
+{
+  "slug": "baking/dough-hydration",
+  "clicks": ["document.getElementById('flour').value='100';document.getElementById('water').value='0';document.getElementById('preWeight').value='220';document.getElementById('preHyd').value='120';calc();document.getElementById('__tbProbe').textContent='DH '+document.getElementById('hydVal').textContent;"],
+  "expect": ["DH 60%"],
+  "ref": "预发酵 220g、120% 水合率 = 100g 面粉 + 120g 水；再加主面粉 100g、主水 0g，总 200g/120g = 60%，旧上限 100% 会拒绝该输入。"
+},
+{
+  "slug": "baking/dough-hydration",
+  "clicks": ["document.getElementById('flour').value='100';document.getElementById('water').value='0';document.getElementById('preWeight').value='200';document.getElementById('preHyd').value='100';document.getElementById('targetHyd').value='10';calc();document.getElementById('__tbProbe').textContent='DHT '+document.getElementById('hydDesc').textContent;"],
+  "expect": ["仅减少主面团水无法达到"],
+  "ref": "预发酵已含水 100g，目标总水量 20g（10%×200g 总粉）低于预发酵水；不能建议减少主水，必须提示调整预发酵或目标。"
+},
+{
+  "slug": "baking/recipe-scaler",
+  "clicks": ["document.getElementById('rows').value='盐=1/2茶匙';document.getElementById('factor').value='2';calcTool();document.getElementById('__tbProbe').textContent='RS '+document.getElementById('result').textContent;"],
+  "expect": ["盐 ：1茶匙"],
+  "ref": "1/2 茶匙 ×2 应为 1 茶匙；旧解析把 1 当数量、/2茶匙 当单位，输出 2/2茶匙。"
+},
+{
+  "slug": "baking/recipe-scaler",
+  "clicks": ["document.getElementById('rows').value='盐=1/0茶匙';document.getElementById('factor').value='2';calcTool();document.getElementById('__tbProbe').textContent='RS0 '+document.getElementById('result').textContent;"],
+  "expect": ["分母为 0"],
+  "ref": "零分母必须按行号提示并拒绝，不得产生 Infinity。"
+},
+{
+  "slug": "baking/dough-hydration",
+  "clicks": ["document.getElementById('__tbProbe').textContent='SD '+document.getElementById('sdTotal').textContent+' '+document.getElementById('sdDesc').textContent;"],
+  "expect": ["SD 100 g"],
+  "ref": "默认 20g/100% 酵种 + 40g 面粉 + 40g 水 = 喂养后 100g、水合率 100%；酸种规划核心示例。"
+},
+{
+  "slug": "baking/mold-volume",
+  "clicks": ["document.getElementById('fromD').value='15';document.getElementById('fromH').value='7';document.getElementById('toD').value='20';document.getElementById('toH').value='10';document.getElementById('fromDepth').value='3';document.getElementById('toDepth').value='3';calc();document.getElementById('__tbProbe').textContent='MD '+document.getElementById('scaleResult').textContent;"],
+  "expect": ["× 1.78"],
+  "ref": "两侧都填 3cm 实际深度：目标/原底面积 = 20²/15² = 1.777…，比例应为 ×1.78；若按整模容积（高度 10/7）会得到 2.54，可判别。"
+},
+{
+  "slug": "baking/baker-percentage",
+  "clicks": ["document.getElementById('flourWeight').value='200';document.getElementById('targetTotal').value='300';ingredients[1].name='Infinity';scaleTo();document.getElementById('__tbProbe').textContent='BP '+document.getElementById('scaleResult').textContent;"],
+  "expect": ["Infinity","缩放比例："],
+  "ref": "配料名称为 Infinity 时名称仅作文本转义，缩放表格仍须正常输出；旧整段 HTML 扫描会把它误判为无效数值。"
+},
+{
+  "slug": "baking/fermentation-time",
+  "clicks": ["var src=__tbFs.readFileSync(process.cwd()+'/tools/baking/fermentation-time.html','utf8');var ok=src.indexOf('Lower estimate (−10%)')>=0&&src.indexOf('Upper estimate (+10%)')>=0&&src.indexOf('示意下沿')<0&&src.indexOf('示意上沿')<0;document.getElementById('__tbProbe').textContent='FT '+(ok?'OK':'BAD');"],
+  "expect": ["FT OK"],
+  "ref": "英文动态范围标签直接输出 Lower/Upper estimate，不依赖一次性静态翻译；源码不得残留中文示意下沿/上沿。"
+}
 
 ];
 async function main() {

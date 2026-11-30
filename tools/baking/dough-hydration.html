@@ -157,7 +157,7 @@
       </div>
       <div>
         <label for="preHyd">预发酵面团含水率 (%)</label>
-        <input type="number" id="preHyd" value="" oninput="calc()" min="0" max="100" step="any" placeholder="如 100">
+        <input type="number" id="preHyd" value="" oninput="calc()" min="0" max="300" step="any" placeholder="如 100">
       </div>
       <div>
         <label for="targetHyd">目标总含水率 (%)（选填）</label>
@@ -177,6 +177,30 @@
 <thead><tr><th data-zh="字段" scope="col">Field</th><th data-zh="数值" scope="col">Value</th></tr></thead>
 <tbody></tbody>
 </table>
+  </div>
+
+  <div class="card" id="starterPlanner">
+    <h2>🥖 酸种喂养与目标用量规划</h2>
+    <p style="font-size:13px;color:var(--text-muted);">从现有酵种、预留量和加粉加水推算喂养后总量与水合率；也可按目标总量反算需要加多少粉和水。只做重量与比例计算，不预测活性、成熟时间或食品安全。</p>
+    <div class="input-row">
+      <div><label for="sdStarter">现有酵种重量 (g)</label><input type="number" id="sdStarter" value="20" min="0" step="any" oninput="sdCalc()"></div>
+      <div><label for="sdHyd">酵种水合率 (%)</label><input type="number" id="sdHyd" value="100" min="0" max="300" step="any" oninput="sdCalc()"></div>
+      <div><label for="sdReserve">其中预留不喂养 (g)</label><input type="number" id="sdReserve" value="0" min="0" step="any" oninput="sdCalc()"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="sdFlour">添加面粉 (g)</label><input type="number" id="sdFlour" value="40" min="0" step="any" oninput="sdCalc()"></div>
+      <div><label for="sdWater">添加水 (g)</label><input type="number" id="sdWater" value="40" min="0" step="any" oninput="sdCalc()"></div>
+      <div><label for="sdTarget">目标喂养后总量（含预留，g，选填）</label><input type="number" id="sdTarget" value="" min="0" step="any" oninput="sdCalc()" placeholder="如 100"></div>
+    </div>
+    <div class="hyd-main">
+      <div class="hyd-val" id="sdTotal">100 g</div>
+      <div class="hyd-desc" id="sdDesc">喂养后总量 100 g，水合率 100%</div>
+      <span class="hyd-grade" id="sdGrade">可用 100 g / 预留 0 g</span>
+    </div>
+    <div class="toolbar" style="margin-top:12px;">
+      <button type="button" class="btn" onclick="sdCopy()">复制方案</button>
+      <button type="button" class="btn" onclick="sdSave()">💾 保存到本地</button>
+    </div>
   </div>
 
   <div class="card">
@@ -318,10 +342,10 @@ function calc(){
     return;
   }
   var preW=rawPW===''?0:parseFloat(rawPW), preH=rawPH===''?0:parseFloat(rawPH);
-  if((rawPW!==''||rawPH!=='')&&(!isFinite(preW)||!isFinite(preH)||preW<0||preH<0||preH>100)){
+  if((rawPW!==''||rawPH!=='')&&(!isFinite(preW)||!isFinite(preH)||preW<0||preH<0||preH>300)){
     __doughState={ok:false};
     document.getElementById('hydVal').textContent='--';
-    document.getElementById('hydDesc').textContent=(en?'Pre-ferment weight must be ≥0 and its hydration 0–100%.':'预发酵面团重量须 ≥0，含水率须为 0–100%。');
+    document.getElementById('hydDesc').textContent=(en?'Pre-ferment weight must be ≥0 and its hydration 0–300% (flour = 100%).':'预发酵面团重量须 ≥0，含水率须为 0–300%（以面粉重量为 100%）。');
     document.getElementById('hydGrade').textContent='--';
     return;
   }
@@ -339,17 +363,66 @@ function calc(){
   var info=getHydInfo(hyd);
   var targetWater=target===null?null:target/100*totalFlour;
   var diff=targetWater===null?null:targetWater-totalWater;
-  __doughState={ok:true,flour:flour,water:water,preW:preW,preH:preH,pw:preWater,pf:preFlour,tf:totalFlour,tw:totalWater,hyd:hyd,info:info,target:target,targetWater:targetWater,diff:diff};
+  var mainWaterTarget=targetWater===null?null:targetWater-preWater;
+  var impossible=mainWaterTarget!==null&&mainWaterTarget<0;
+  __doughState={ok:true,flour:flour,water:water,preW:preW,preH:preH,pw:preWater,pf:preFlour,tf:totalFlour,tw:totalWater,hyd:hyd,info:info,target:target,targetWater:targetWater,diff:diff,mainWaterTarget:mainWaterTarget,impossible:impossible};
   document.getElementById('hydVal').textContent=fmtLocal(hyd)+'%';
   var desc=(en?info.textureEn+' · '+info.useEn:info.texture+' · '+info.use);
   if(preW>0){desc+=(en?' | Total flour ':'｜总面粉 ')+fmtLocal(totalFlour)+(en?' g, total water ':' g，总水 ')+fmtLocal(totalWater)+' g';}
-  if(target!==null){desc+=(en?' | Target total water ':'｜目标总水量 ')+fmtLocal(targetWater)+' g'+(diff>=0?(en?', add ':'，需增加 '):(en?', reduce ':'，需减少 '))+fmtLocal(Math.abs(diff))+' g';}
+  if(target!==null){
+    desc+=(en?' | Target total water ':'｜目标总水量 ')+fmtLocal(targetWater)+' g';
+    if(impossible){desc+=(en?' | Target is below the water already in the pre-ferment ('+fmtLocal(preWater)+' g); it cannot be reached by reducing main water alone. Reduce the pre-ferment amount or raise the target.':'｜目标已低于预发酵中已有的水（'+fmtLocal(preWater)+'g），仅减少主面团水无法达到；请减少预发酵用量或提高目标。');}
+    else if(mainWaterTarget<=water+1e-9){var cut=water-mainWaterTarget;desc+=(en?' | Main-dough water should be '+fmtLocal(mainWaterTarget)+' g (currently '+fmtLocal(water)+' g'+(cut>1e-9?', reduce '+fmtLocal(cut)+' g':'')+').':'｜主面团水应调整为 '+fmtLocal(mainWaterTarget)+'g（当前 '+fmtLocal(water)+'g'+(cut>1e-9?'，需减少 '+fmtLocal(cut)+'g':'')+'）。');}
+    else {var add=mainWaterTarget-water;desc+=(en?' | Add '+fmtLocal(add)+' g to main dough (target main water '+fmtLocal(mainWaterTarget)+' g).':'｜主面团需增加 '+fmtLocal(add)+'g 水（目标主水 '+fmtLocal(mainWaterTarget)+'g）。');}
+  }
   document.getElementById('hydDesc').textContent=desc;
   document.getElementById('hydGrade').textContent=(en?info.gradeEn:info.grade);
   document.getElementById('hydGrade').style.background=info.bg;
   document.getElementById('hydGrade').style.color=info.color;
 }
 
+var __sdState={ok:false};
+function sdCalc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var rawS=String(document.getElementById('sdStarter').value||'').trim();
+  var rawH=String(document.getElementById('sdHyd').value||'').trim();
+  var rawR=String(document.getElementById('sdReserve').value||'').trim();
+  var rawF=String(document.getElementById('sdFlour').value||'').trim();
+  var rawW=String(document.getElementById('sdWater').value||'').trim();
+  var rawT=String(document.getElementById('sdTarget').value||'').trim();
+  var out=document.getElementById('sdDesc'), val=document.getElementById('sdTotal'), grade=document.getElementById('sdGrade');
+  var s=parseFloat(rawS), h=parseFloat(rawH), r=rawR===''?0:parseFloat(rawR), f=parseFloat(rawF), w=parseFloat(rawW), target=rawT===''?null:parseFloat(rawT);
+  if(rawS===''||rawH===''||!isFinite(s)||!isFinite(h)||s<=0||h<0||h>300||!isFinite(r)||r<0||r>=s){__sdState={ok:false};val.textContent='--';out.textContent=(en?'Enter a positive starter weight, hydration 0–300%, and a reserve smaller than the starter.':'请输入大于 0 的酵种重量、0–300% 水合率，且预留量须小于现有酵种。');grade.textContent='--';return;}
+  if(rawT!==''&&(!isFinite(target)||target<=0)){__sdState={ok:false};val.textContent='--';out.textContent=(en?'Target total must be a positive number.':'目标总量须为大于 0 的有效数字。');grade.textContent='--';return;}
+  if(target===null&&(rawF===''||rawW===''||!isFinite(f)||!isFinite(w)||f<0||w<0)){__sdState={ok:false};val.textContent='--';out.textContent=(en?'Enter added flour and water, or a target total to back-calculate.':'请填写添加面粉和水的重量，或填写目标总量反算。');grade.textContent='--';return;}
+  if(target!==null&&target<s){__sdState={ok:false};val.textContent='--';out.textContent=(en?'Target is below the existing starter weight; mass cannot be reduced without discarding starter.':'目标总量低于现有酵种重量；不丢弃酵种就无法达到，请提高目标。');grade.textContent='--';return;}
+  var seed=s-r, baseF=seed/(1+h/100), baseW=seed-baseF;
+  var addF=f, addW=w;
+  if(target!==null){var need=target-s, ratio=1+h/100;addF=need/ratio;addW=addF*h/100;}
+  var fedTotal=seed+addF+addW, stockTotal=fedTotal+r;
+  var totalF=baseF+addF, totalW=baseW+addW, hyd=totalW/totalF*100;
+  if(!isFinite(fedTotal)||!isFinite(stockTotal)||!isFinite(hyd)||fedTotal<=0){__sdState={ok:false};val.textContent='--';out.textContent=(en?'The derived weights are not valid; check the inputs.':'派生重量无效，请检查输入。');grade.textContent='--';return;}
+  __sdState={ok:true,s:s,h:h,r:r,seed:seed,addF:addF,addW:addW,fedTotal:fedTotal,stockTotal:stockTotal,hyd:hyd,target:target};
+  val.textContent=sdFmt(fedTotal)+' g';
+  out.textContent=(en?'Feed '+sdFmt(seed)+' g seed + '+sdFmt(addF)+' g flour + '+sdFmt(addW)+' g water → '+sdFmt(fedTotal)+' g fed; hydration '+sdFmt(hyd)+'%. Total stock including '+sdFmt(r)+' g reserve: '+sdFmt(stockTotal)+' g.':'取 '+sdFmt(seed)+'g 酵种 + 面粉 '+sdFmt(addF)+'g + 水 '+sdFmt(addW)+'g → 喂养后 '+sdFmt(fedTotal)+'g；水合率 '+sdFmt(hyd)+'%。连同预留 '+sdFmt(r)+'g，库存合计 '+sdFmt(stockTotal)+'g。')+(target!==null?(en?' Back-calculated from target.':'（按目标总量反算）'):'');
+  grade.textContent=(en?'Usable '+sdFmt(fedTotal)+' g / reserve '+sdFmt(r)+' g':'可取用 '+sdFmt(fedTotal)+'g / 预留 '+sdFmt(r)+'g');
+}
+function sdFmt(n){return isFinite(n)?parseFloat(n.toFixed(1)).toString():'--';}
+function sdCopy(){
+  if(!__sdState.ok){ToolBox.showToast('当前没有有效方案可复制。','warning');return;}
+  var st=__sdState;
+  ToolBox.copyText('酸种喂养方案：现有 '+sdFmt(st.s)+'g（'+sdFmt(st.h)+'%），预留 '+sdFmt(st.r)+'g；取种 '+sdFmt(st.seed)+'g，加粉 '+sdFmt(st.addF)+'g，加水 '+sdFmt(st.addW)+'g；喂养后 '+sdFmt(st.fedTotal)+'g，水合率 '+sdFmt(st.hyd)+'%；库存合计 '+sdFmt(st.stockTotal)+'g。');
+}
+function sdSave(){
+  if(!__sdState.ok){ToolBox.showToast('当前没有有效方案可保存。','warning');return;}
+  try{
+    var key='toolbox_sourdough_plans', arr=JSON.parse(localStorage.getItem(key)||'[]');
+    var st=__sdState; arr.unshift({time:new Date().toISOString(),starter:st.s,hyd:st.h,reserve:st.r,flour:st.addF,water:st.addW,total:st.fedTotal,hydration:st.hyd});
+    arr=arr.slice(0,20); localStorage.setItem(key,JSON.stringify(arr));
+    ToolBox.showToast('已保存到本地（最多保留 20 条）。','success');
+  }catch(e){ToolBox.showToast('本地保存失败：'+(e.message||e.name),'error');}
+}
+sdCalc();
 function getHydInfo(h){
   if(h<56)return{grade:'极低含水量',gradeEn:'Very Low',texture:'紧实干硬，难以揉制',use:'适合贝果、椒盐脆饼',textureEn:'Firm and dry, hard to knead',useEn:'Bagels, pretzels',bg:'rgba(239,68,68,0.1)',color:'#B91C1C'};
   if(h<61)return{grade:'低含水量',gradeEn:'Low',texture:'较紧实，略有弹性',use:'适合意大利面包、甜面包',textureEn:'Fairly firm with some elasticity',useEn:'Italian bread, sweet bread',bg:'rgba(245,158,11,0.1)',color:'#D97706'};
@@ -366,7 +439,7 @@ function copyResult(){
     return;
   }
   var st=__doughState;
-  var extra=(st.preW>0?(en?'; pre-ferment '+st.preW+' g at '+st.preH+'%':'；预发酵 '+st.preW+'g、含水率'+st.preH+'%'):'')+(st.target!==null?(en?'; target '+st.target+'% → total water '+fmtLocal(st.targetWater)+' g':'；目标'+st.target+'% → 总水'+fmtLocal(st.targetWater)+'g'):'');
+  var extra=(st.preW>0?(en?'; pre-ferment '+st.preW+' g at '+st.preH+'%':'；预发酵 '+st.preW+'g、含水率'+st.preH+'%'):'')+(st.target!==null?(en?'; target '+st.target+'% → total water '+fmtLocal(st.targetWater)+' g':'；目标'+st.target+'% → 总水'+fmtLocal(st.targetWater)+'g')+(st.impossible?' (target below pre-ferment water; adjust pre-ferment or target)':('; main-dough water target '+fmtLocal(st.mainWaterTarget)+' g')):'');
   ToolBox.copyText((en?('Total flour '+fmtLocal(st.tf)+' g, total water '+fmtLocal(st.tw)+' g, hydration '+fmtLocal(st.hyd)+'% ('+st.info.gradeEn+')'):('总面粉 '+fmtLocal(st.tf)+'g，总水 '+fmtLocal(st.tw)+'g，总含水率 '+fmtLocal(st.hyd)+'% ('+st.info.grade+')'))+extra);
 }
 
@@ -392,7 +465,7 @@ function __doughExport(){
     _row('Total water (g)', fmtLocal(st.tw));
     _row('Hydration (%)', fmtLocal(hyd)+'%');
     _row('Grade', info.gradeEn);
-    if(st.target!==null){_row('Target hydration (%)', st.target);_row('Target total water (g)', fmtLocal(st.targetWater));_row('Difference (g)', fmtLocal(st.diff));}
+    if(st.target!==null){_row('Target hydration (%)', st.target);_row('Target total water (g)', fmtLocal(st.targetWater));if(st.impossible){_row('Feasibility','Target below pre-ferment water; adjust pre-ferment or target');}else{_row('Recommended main-dough water (g)', fmtLocal(st.mainWaterTarget));_row('Difference vs current main water (g)', fmtLocal(st.mainWaterTarget-st.water));}}
   }else{
     _row('主面团面粉 (g)', flour);
     _row('主面团水 (g)', water);
@@ -401,7 +474,7 @@ function __doughExport(){
     _row('总水 (g)', fmtLocal(st.tw));
     _row('含水量 (%)', fmtLocal(hyd)+'%');
     _row('等级', info.grade);
-    if(st.target!==null){_row('目标含水率 (%)', st.target);_row('目标总水量 (g)', fmtLocal(st.targetWater));_row('增减量 (g)', fmtLocal(st.diff));}
+    if(st.target!==null){_row('目标含水率 (%)', st.target);_row('目标总水量 (g)', fmtLocal(st.targetWater));if(st.impossible){_row('可行性','目标低于预发酵已有水；请调整预发酵用量或目标');}else{_row('建议主面团水 (g)', fmtLocal(st.mainWaterTarget));_row('较当前主水增减 (g)', fmtLocal(st.mainWaterTarget-st.water));}}
   }
   TBKit.util.exportTable('#doughHidden', en?'dough-hydration.csv':'面团含水量.csv');
 }

@@ -340,6 +340,7 @@ function updateRowValues(){
 }
 
 function updatePct(idx,val){
+  if(!ingredients[idx])return;
   var raw=String(val==null?'':val).trim();
   if(raw===''){ingredients[idx].pct=null;updateRowValues();scaleTo();return;}
   var v=parseFloat(raw);
@@ -363,7 +364,7 @@ function addIngredient(){
 }
 
 function delIngredient(idx){
-  if(idx<0||idx>=ingredients.length||ingredients[idx].locked)return;
+  if(!ingredients[idx]||idx<0||idx>=ingredients.length||ingredients[idx].locked)return;
   ingredients.splice(idx,1);
   renderTable();
   scaleTo();
@@ -380,11 +381,12 @@ function scaleTo(){
   var target=parseFloat(targetRaw), flour=parseFloat(flourRaw), totalPct=0, pctOk=true;
   ingredients.forEach(function(ing){if(ing.pct==null||ing.pct===''||!isFinite(ing.pct)||ing.pct<0){pctOk=false;}else{totalPct+=ing.pct;}});
   if(targetRaw===''||flourRaw===''||!isFinite(target)||!isFinite(flour)||target<=0||flour<=0||!pctOk||totalPct<=0){
-    const __h2='<p style="color:var(--text-muted);">请输入有效的目标重量、面粉重量，并补齐所有配料百分比；空值不按 0 计算。</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('scaleResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('scaleResult').innerHTML=__h2;
+    document.getElementById('scaleResult').innerHTML='<p style="color:var(--text-muted);">请输入有效的目标重量、面粉重量，并补齐所有配料百分比；空值不按 0 计算。</p>';
     return;
   }
   var newFlour=target/totalPct*100;
   var ratio=newFlour/flour;
+  if(!isFinite(newFlour)||!isFinite(ratio)||newFlour<=0){document.getElementById('scaleResult').innerHTML='<p style="color:var(--danger)">⚠ 无法得到有效的缩放结果，请检查目标重量与配料百分比。</p>';return;}
   var html='<p><strong>缩放比例：</strong>×'+fmtLocal(ratio)+'</p>';
   html+='<p><strong>新面粉重量：</strong>'+fmtLocal(newFlour)+' g</p>';
   html+='<table class="bp-table"><thead><tr><th>配料</th><th>百分比</th><th>缩放后重量</th></tr></thead><tbody>';
@@ -394,7 +396,7 @@ function scaleTo(){
   });
   html+='</tbody></table>';
   html+='<div class="toolbar" style="margin-top:10px;"><button type="button" class="btn" onclick="copyScaled('+newFlour+')">复制配方</button></div>';
-  const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('scaleResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('scaleResult').innerHTML=__h3;
+  document.getElementById('scaleResult').innerHTML=html;
 }
 
 function copyScaled(newFlour){
