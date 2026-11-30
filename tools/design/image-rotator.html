@@ -155,12 +155,13 @@
     <label>旋转角度</label>
     <div class="input-row">
       <input type="number" id="angle" value="90" min="-360" max="360" placeholder="如 90（-360–360）" aria-label="旋转角度">
-      <select id="preset" onchange="document.getElementById('angle').value=this.value" aria-label="旋转预设">
+      <select id="preset" onchange="if(this.value!=='custom'){document.getElementById('angle').value=this.value;} syncAnglePreset();" aria-label="旋转预设">
         <option value="90">90°</option>
         <option value="180">180°</option>
         <option value="270">270°</option>
         <option value="45">45°</option>
         <option value="-90">-90°</option>
+        <option value="custom">自定义角度</option>
       </select>
     </div>
     <div class="toolbar">
@@ -332,9 +333,37 @@ function __irotExportFail(msg){
   else if(typeof showToast==='function')showToast(msg,'error');
   else alert(msg);
 }
+function syncAnglePreset(){
+  var a=document.getElementById('angle'), sel=document.getElementById('preset');
+  if(!a||!sel) return;
+  var raw=String(a.value||'').trim();
+  var match=null;
+  for(var i=0;i<sel.options.length;i++){
+    var o=sel.options[i];
+    if(o.value==='custom') continue;
+    if(o.value===raw){ match=o; break; }
+  }
+  sel.value = match ? match.value : 'custom';
+}
+(function(){
+  var a=document.getElementById('angle');
+  if(a) a.addEventListener('input', syncAnglePreset);
+  syncAnglePreset();
+})();
+function __irotAngleFail(msg){
+  lastURL='';
+  __irotStatus(msg, true);
+  __irotBusy(false);
+  __irotExportFail(msg);
+}
 function generate(){
   if(!origImg){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Upload an image first":"请先上传图片")); return; }
-  const angle = parseFloat(document.getElementById('angle').value) || 0;
+  var angleRaw=String(document.getElementById('angle').value||'').trim();
+  if(angleRaw===''){ __irotAngleFail(__designEn()?'Enter a rotation angle (0° is a valid value).':'请输入旋转角度；0° 也是有效值。'); return; }
+  var angle=Number(angleRaw);
+  if(!Number.isFinite(angle)){ __irotAngleFail(__designEn()?'Rotation angle must be a number between -360 and 360.':'旋转角度须为 -360–360 之间的数字。'); return; }
+  if(angle<-360||angle>360){ __irotAngleFail(__designEn()?'Rotation angle must be between -360 and 360 degrees.':'旋转角度须在 -360° 到 360° 之间。'); return; }
+  syncAnglePreset();
   const rad = angle * Math.PI / 180;
   const w = origImg.width, h = origImg.height;
   // 90° 整数倍单独走精确分支：cos(90°) 的浮点残差会让 100×200 算成 200×101，
@@ -354,12 +383,19 @@ function generate(){
   const canvas = document.createElement('canvas');
   canvas.width = outW; canvas.height = outH;
   const ctx = canvas.getContext('2d');
-  // 默认保留透明背景：透明 PNG 旋转后透明通道不再被拍平成白底（不可逆缺陷修复）
-  ctx.translate(canvas.width/2, canvas.height/2);
-  ctx.rotate(rad);
-  ctx.drawImage(origImg, -w/2, -h/2);
+  if(!ctx){ __irotAngleFail(__designEn()?'Canvas 2D is unavailable in this browser.':'当前浏览器无法创建画布。'); return; }
+  try {
+    // 默认保留透明背景：透明 PNG 旋转后透明通道不再被拍平成白底（不可逆缺陷修复）
+    ctx.translate(canvas.width/2, canvas.height/2);
+    ctx.rotate(rad);
+    ctx.drawImage(origImg, -w/2, -h/2);
+  } catch (e) {
+    __irotAngleFail((__designEn()?'Draw failed: ':'绘制失败：') + ((e && (e.name || e.message)) || (__designEn()?'Unknown error':'未知错误')) + (__designEn()?' Try a smaller image.':' 请尝试缩小图片。'));
+    return;
+  }
   try { lastURL = canvas.toDataURL('image/png'); }
-  catch (e) { lastURL=''; __irotExportFail('导出失败：' + ((e && (e.name || e.message)) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误"))); return; }
+  catch (e) { lastURL=''; __irotExportFail((__designEn()?'Export failed: ':'导出失败：') + ((e && (e.name || e.message)) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误")) + (__designEn()?' Try a smaller image.':' 请尝试缩小图片。')); return; }
+  if(!lastURL || lastURL==='data:,'){ lastURL=''; __irotExportFail(__designEn()?'Export failed: the browser returned an empty image. Try a smaller image.':'导出失败：浏览器返回了空图片，请尝试缩小图片。'); return; }
   lastIrotSig = __irotSig();
   __irotStatus(__designEn()?'Rotated. Copy or download the PNG result.':'旋转完成，可复制 Base64 或下载 PNG。');
   __irotBusy(false);

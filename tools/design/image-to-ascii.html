@@ -194,7 +194,8 @@
     </div>
 
     <label style="margin-top:14px;">ASCII 输出</label>
-    <div id="output" class="result-box">上传图片后会显示 ASCII 字符画...</div> <div id="image_to_asciiTable"></div> <div id="image_to_asciiDiff"></div> <div id="image_to_asciiChart"></div> <div id="image_to_asciiHist"></div>
+    <div id="output" class="result-box">上传图片后会显示 ASCII 字符画...</div>
+    <p id="asciiNote" role="status" style="font-size:12px;color:var(--text-muted);margin:6px 0 0;"></p> <div id="image_to_asciiTable"></div> <div id="image_to_asciiDiff"></div> <div id="image_to_asciiChart"></div> <div id="image_to_asciiHist"></div>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -376,13 +377,27 @@ function convert(){
 
   // 字符宽高比修正（字符大约高 2 倍宽）
   const aspectRatio=img.height/img.width;
-  const outHeight=Math.max(1,Math.floor(outWidth*aspectRatio*0.5));
+  const MAX_ASCII_ROWS=4000, MAX_ASCII_CELLS=1000000;
+  let outHeight=Math.max(1,Math.floor(outWidth*aspectRatio*0.5));
+  let rowCap=false;
+  if(outHeight>MAX_ASCII_ROWS){ outHeight=MAX_ASCII_ROWS; rowCap=true; }
+  if(outWidth*outHeight>MAX_ASCII_CELLS){ outHeight=Math.max(1,Math.floor(MAX_ASCII_CELLS/outWidth)); rowCap=true; }
+  const note=document.getElementById('asciiNote');
+  if(note) note.textContent = rowCap ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'This image is extremely tall. Output was resampled to at most 4000 rows / 1,000,000 characters so the page stays responsive; the full image is still covered.':'这张图纵横比极高，已纵向重采样为最多 4000 行 / 100 万字符以保证页面流畅；画面仍覆盖整张图片。') : '';
 
   const c=document.createElement('canvas');
   c.width=outWidth;c.height=outHeight;
-  const cx=c.getContext('2d');
-  cx.drawImage(img,0,0,outWidth,outHeight);
-  const data=cx.getImageData(0,0,outWidth,outHeight).data;
+  let cx=null;
+  try { cx=c.getContext('2d'); } catch(e){ cx=null; }
+  if(!cx){ __asciiFail('当前浏览器无法创建画布，请换浏览器重试。','Canvas 2D is unavailable in this browser.'); return; }
+  let data=null;
+  try {
+    cx.drawImage(img,0,0,outWidth,outHeight);
+    data=cx.getImageData(0,0,outWidth,outHeight).data;
+  } catch(e){
+    __asciiFail('图片过大，浏览器无法完成像素读取；请换较小的图片或降低输出宽度。','The image is too large for pixel access; use a smaller image or lower the output width.');
+    return;
+  }
 
   const cf=(259*(contrast+255))/(255*(259-contrast));
   let result='';

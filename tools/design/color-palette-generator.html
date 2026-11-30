@@ -775,37 +775,72 @@ function handleImageUpload(e){
   if(file && !__svgFileBlocked(file)) processImage(file);
 }
 
+let __paletteGen = 0;
+function __paletteMsg(zh,en){ return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()) ? en : zh; }
 function processImage(file){
+  const myGen = ++__paletteGen;
   const reader = new FileReader();
+  reader.onerror = function(){
+    if(myGen!==__paletteGen) return;
+    document.getElementById('imagePreview').style.display = 'none';
+    document.getElementById('extractedColors').innerHTML = '<p style="color:var(--danger);font-size:13px;">' + __paletteMsg('图片读取失败，请重新选择文件。','Could not read this image. Choose another file.') + '</p>';
+  };
   reader.onload = function(e){
+    if(myGen!==__paletteGen) return;
     const img = new Image();
+    img.onerror = function(){
+      if(myGen!==__paletteGen) return;
+      document.getElementById('imagePreview').style.display = 'none';
+      document.getElementById('extractedColors').innerHTML = '<p style="color:var(--danger);font-size:13px;">' + __paletteMsg('图片解码失败，请换一张有效图片。','Image decoding failed. Choose a valid image.') + '</p>';
+    };
     img.onload = function(){
+      if(myGen!==__paletteGen) return;
       document.getElementById('imagePreview').src = e.target.result;
       document.getElementById('imagePreview').style.display = 'block';
-      extractColors(img);
+      extractColors(img, myGen);
     };
     img.src = e.target.result;
   };
   reader.readAsDataURL(file);
 }
 
-function extractColors(img){
+function extractColors(img, myGen){
+  if(myGen!==undefined && myGen!==__paletteGen) return;
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   const size = 50;
   canvas.width = size;
   canvas.height = size;
-  ctx.drawImage(img, 0, 0, size, size);
+  if(!ctx) return;
+  try { ctx.drawImage(img, 0, 0, size, size); }
+  catch(e){
+    document.getElementById('extractedColors').innerHTML = '<p style="color:var(--danger);font-size:13px;">' + __paletteMsg('图片绘制失败，请换一张图片。','Could not draw this image. Choose another file.') + '</p>';
+    return;
+  }
   
-  const imageData = ctx.getImageData(0, 0, size, size).data;
+  let imageData;
+  try { imageData = ctx.getImageData(0, 0, size, size).data; }
+  catch(e){
+    document.getElementById('extractedColors').innerHTML = '<p style="color:var(--danger);font-size:13px;">' + __paletteMsg('无法读取像素数据，请换一张图片。','Could not read pixel data. Choose another image.') + '</p>';
+    return;
+  }
   const colorMap = {};
+  let sampled = 0;
   
   for(let i=0;i<imageData.length;i+=4){
-    const r = Math.round(imageData[i]/32)*32;
-    const g = Math.round(imageData[i+1]/32)*32;
-    const b = Math.round(imageData[i+2]/32)*32;
+    const alpha = imageData[i+3] / 255;
+    // 透明策略：alpha < 1/16 视为完全透明并忽略；半透明像素与白底合成，避免透明 PNG 的 RGB 噪声污染主色。
+    if(alpha < 0.0625) continue;
+    sampled++;
+    const r = Math.round((imageData[i]*alpha + 255*(1-alpha))/32)*32;
+    const g = Math.round((imageData[i+1]*alpha + 255*(1-alpha))/32)*32;
+    const b = Math.round((imageData[i+2]*alpha + 255*(1-alpha))/32)*32;
     const key = `${r},${g},${b}`;
     colorMap[key] = (colorMap[key] || 0) + 1;
+  }
+  if(!sampled){
+    document.getElementById('extractedColors').innerHTML = '<p style="color:var(--danger);font-size:13px;">' + __paletteMsg('图片几乎全透明，未找到可用于提色的像素。','The image is almost fully transparent; no pixels are available for extraction.') + '</p>';
+    return;
   }
   
   const sorted = Object.entries(colorMap).sort((a,b) => b[1] - a[1]).slice(0, 5);

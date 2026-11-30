@@ -305,24 +305,38 @@ function __flExportFail(msg){
 function flip(mode){
   const src = currentImg || origImg;
   if(!src){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Upload an image first":"请先上传图片")); return; }
-  const canvas = document.createElement('canvas');
-  canvas.width = src.width; canvas.height = src.height;
-  const ctx = canvas.getContext('2d');
-  if(!ctx){ __flExportFail(__designEn() ? 'Canvas 2D is unavailable in this browser.' : '当前浏览器无法创建画布。'); return; }
-  if(mode === 'h'){
-    ctx.translate(canvas.width, 0); ctx.scale(-1, 1);
-  } else if(mode === 'v'){
-    ctx.translate(0, canvas.height); ctx.scale(1, -1);
-  } else {
-    ctx.translate(canvas.width, canvas.height); ctx.scale(-1, -1);
-  }
-  ctx.drawImage(src, 0, 0);
-  try { lastURL = canvas.toDataURL('image/png'); }
-  catch (e) {
-    lastURL = ''; lastBlob = null;
-    __flExportFail((__designEn()?'Export failed: ':'导出失败：') + ((e && (e.name || e.message)) || (__designEn()?'Unknown error':'未知错误')));
+  const limitMsg = (typeof canvasExportError==='function') ? canvasExportError(src.width, src.height) : '';
+  if(limitMsg){
+    clearResult();
+    __flExportFail((__designEn()?'Image too large for a safe canvas: ':'图片超出安全画布上限：') + limitMsg + (__designEn()?'. Resize the image and try again.':'。请缩小图片后重试。'));
     return;
   }
+  const canvas = document.createElement('canvas');
+  canvas.width = src.width; canvas.height = src.height;
+  let ctx;
+  try { ctx = canvas.getContext('2d'); } catch(e){ ctx = null; }
+  if(!ctx){ clearResult(); __flExportFail(__designEn() ? 'Canvas 2D is unavailable in this browser.' : '当前浏览器无法创建画布。'); return; }
+  try {
+    if(mode === 'h'){
+      ctx.translate(canvas.width, 0); ctx.scale(-1, 1);
+    } else if(mode === 'v'){
+      ctx.translate(0, canvas.height); ctx.scale(1, -1);
+    } else {
+      ctx.translate(canvas.width, canvas.height); ctx.scale(-1, -1);
+    }
+    ctx.drawImage(src, 0, 0);
+  } catch (e) {
+    clearResult();
+    __flExportFail((__designEn()?'Draw failed: ':'绘制失败：') + ((e && (e.name || e.message)) || (__designEn()?'Unknown error':'未知错误')) + (__designEn()?' Resize the image and try again.':' 请缩小图片后重试。'));
+    return;
+  }
+  try { lastURL = canvas.toDataURL('image/png'); }
+  catch (e) {
+    clearResult();
+    __flExportFail((__designEn()?'Export failed: ':'导出失败：') + ((e && (e.name || e.message)) || (__designEn()?'Unknown error':'未知错误')) + (__designEn()?' Resize the image and try again.':' 请缩小图片后重试。'));
+    return;
+  }
+  if(!lastURL || lastURL==='data:,'){ clearResult(); __flExportFail(__designEn()?'Export failed: the browser returned an empty image. Resize the image and try again.':'导出失败：浏览器返回了空图片，请缩小图片后重试。'); return; }
   lastBlob = null;
   if(lastObjectURL){
     try { URL.revokeObjectURL(lastObjectURL); } catch(e){}

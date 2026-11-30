@@ -260,9 +260,25 @@ function __exportFail(msg){
   } else if(window.alert){ alert(msg); }
   if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(msg,'error');
 }
+function firstGrapheme(text){
+  var str=String(text==null?'':text);
+  if(!str) return '';
+  try{
+    if(typeof Intl!=='undefined' && Intl.Segmenter){
+      var seg=new Intl.Segmenter(undefined,{granularity:'grapheme'});
+      var it=seg.segment(str)[Symbol.iterator]();
+      var first=it.next();
+      return first && !first.done ? first.value.segment : '';
+    }
+  }catch(e){}
+  // 兼容回退：Array.from 至少按码点切分，避免 emoji / 扩展汉字被 UTF-16 代理对截断。
+  var arr=Array.from(str);
+  return arr.length?arr[0]:'';
+}
 function generate(){
   lastURL='';
   const seed = document.getElementById('seed').value || ' ';
+  const firstChar = firstGrapheme(seed) || ' ';
   const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   const sizeRaw = String(document.getElementById('size').value).trim();
   const sizeVal = Number(sizeRaw);
@@ -312,7 +328,7 @@ function generate(){
     ctx.font = `bold ${size*0.4}px -apple-system, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(seed[0].toUpperCase(), size/2, size/2);
+    ctx.fillText(firstChar.toLocaleUpperCase(), size/2, size/2);
   } else if(style === 'block'){
     // 色块分支同样使用“背景色2”铺满裁剪区，避免第二个取色控件对结果无效。
     ctx.fillStyle = c2;
