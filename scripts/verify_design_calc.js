@@ -2898,9 +2898,9 @@ const CASES = [
   {
     slug: "design/bpm-tapper",
     clicks: ["document.getElementById('bpm').innerHTML='SNAP='+computeBpm([0,900,1800]);"],
-    expect: ["SNAP=65"],
-    ref: "声明「round(实测 BPM ÷ 5) × 5」：三次点击间隔 900ms ⇒ 原始 BPM=60000/900=66.67，"
-       + "按 5 取整 = round(13.33)×5=65；旧实现直接 round(66.67)=67。默认 BPM 区不含 SNAP 串。",
+    expect: ["SNAP=66.66666666666667"],
+    ref: "保留未取整的原始测速：三次点击间隔 900ms ⇒ BPM=60000/900=66.666…，不再按 5 取整。"
+       + "旧实现返回 65（round(13.33)×5），新实现直接返回 66.66666666666667；默认 BPM 区不含 SNAP 串。",
   }
 
 ,

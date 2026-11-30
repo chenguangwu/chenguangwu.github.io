@@ -32,8 +32,9 @@
 .color-stop input[type="range"]{flex:1;}
 .color-stop .pos{width:50px;text-align:center;font-size:13px;color:#4338CA;font-family:monospace;}
 .color-stop button{padding:6px 10px;font-size:12px;}
-.preset-gradient{height:60px;border-radius:8px;cursor:pointer;border:1px solid #e8ecf1;transition:transform 0.15s;}
+.preset-gradient{height:60px;border-radius:8px;cursor:pointer;border:1px solid #e8ecf1;transition:transform 0.15s;display:block;width:100%;padding:0;}
 .preset-gradient:hover{transform:scale(1.05);}
+.preset-gradient:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .angle-control{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
 .angle-control input[type="range"]{flex:1;}
 .angle-display{font-family:monospace;font-size:14px;color:#4338CA;width:60px;text-align:center;}
@@ -166,7 +167,7 @@
     <div id="cssCheckResult" style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;"></div>
     
     <div class="toolbar">
-      <button type="button" class="btn primary" onclick="addColorStop()">+ 添加颜色</button>
+      <button type="button" class="btn primary" id="addStopBtn" onclick="addColorStop()">+ 添加颜色</button>
       <button type="button" class="btn success" onclick="copyCSS(event)">复制 CSS</button>
       <button type="button" class="btn" onclick="randomGradient()">随机渐变</button>
     </div>
@@ -301,17 +302,34 @@ const presets = [
   'radial-gradient(circle, #ff512f 0%, #dd2476 100%)',
   'conic-gradient(from 0deg, #ff0080, #ff8c00, #ffe600, #00d4ff, #ff0080)',
 ];
+const presetNames = [
+  {zh:'紫夜', en:'Indigo dusk'},
+  {zh:'莓红', en:'Berry red'},
+  {zh:'海蓝', en:'Ocean blue'},
+  {zh:'青绿', en:'Mint green'},
+  {zh:'桃橘', en:'Peach sunset'},
+  {zh:'深海', en:'Deep teal'},
+  {zh:'冰薄荷', en:'Icy mint'},
+  {zh:'樱粉', en:'Sakura pink'},
+  {zh:'杏色', en:'Apricot'},
+  {zh:'兰紫', en:'Orchid'},
+  {zh:'熔岩', en:'Lava'},
+  {zh:'霓虹锥形', en:'Neon conic'}
+];
 
-function renderStops(){
+function __gradientEn(){return /(^|-)(en)(-|$)/i.test(document.documentElement.lang||'') || /[?&]lang=en/i.test(location.search);}
+function renderStops(focusIndex){
   const container = document.getElementById('colorStops');
+  const en = __gradientEn();
   const __h0=stops.map((stop, i) => `
     <div class="color-stop">
-      <input type="color" id="stopColor${i}" value="${stop.color}" oninput="updateColor(${i}, this.value)">
-      <input type="range" id="stopPos${i}" min="0" max="100" value="${stop.pos}" oninput="updatePos(${i}, this.value)">
-      <span class="pos">${stop.pos}%</span>
-      <button type="button" class="btn danger" onclick="removeStop(${i})" ${stops.length <= 2 ? 'disabled' : ''} aria-label="删除">×</button>
+      <input type="color" id="stopColor${i}" value="${stop.color}" aria-label="${en?'Colour stop ':'色标 '}${i+1}${en?' colour':' 颜色'}" oninput="updateColor(${i}, this.value)">
+      <input type="range" id="stopPos${i}" min="0" max="100" value="${stop.pos}" aria-label="${en?'Colour stop ':'色标 '}${i+1}${en?' position':' 位置（百分比）'}" aria-valuetext="${stop.pos}%" oninput="updatePos(${i}, this.value)">
+      <span class="pos" aria-hidden="true">${stop.pos}%</span>
+      <button type="button" class="btn danger" onclick="removeStop(${i})" ${stops.length <= 2 ? 'disabled' : ''} aria-label="${en?'Delete colour stop ':'删除色标 '}${i+1}">×</button>
     </div>
   `).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){container.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}container.innerHTML=__h0;
+  if(typeof focusIndex==='number'){const el=document.getElementById('stopColor'+focusIndex);if(el)el.focus();}
 }
 
 function updateColor(i, color){
@@ -322,6 +340,8 @@ function updateColor(i, color){
 function updatePos(i, pos){
   stops[i].pos = parseInt(pos);
   document.querySelectorAll('.color-stop .pos')[i].textContent = pos + '%';
+  const range=document.getElementById('stopPos'+i);
+  if(range) range.setAttribute('aria-valuetext', pos + '%');
   updateGradient();
 }
 
@@ -334,14 +354,14 @@ function addColorStop(){
   }
   if(bestGap<=0){const max=Math.max(...stops.map(s=>s.pos)),min=Math.min(...stops.map(s=>s.pos));newPos=min>0?min-1:(max<100?max+1:50);}
   stops.push({color:'#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0'), pos:newPos});
-  renderStops();
+  renderStops(stops.length-1);
   updateGradient();
 }
 
 function removeStop(i){
   if(stops.length <= 2) return;
   stops.splice(i, 1);
-  renderStops();
+  renderStops(Math.min(i, stops.length-1));
   updateGradient();
 }
 
@@ -502,12 +522,20 @@ function randomGradient(){
 
 function initPresets(){
   const list = document.getElementById('presetList');
-  presets.forEach(p => {
-    const item = document.createElement('div');
+  const en = __gradientEn();
+  presets.forEach((p, i) => {
+    const name = presetNames[i] || {zh:'渐变预设 '+(i+1), en:'Gradient preset '+(i+1)};
+    const item = document.createElement('button');
+    item.type = 'button';
     item.className = 'preset-gradient';
     item.style.background = p;
+    item.setAttribute('aria-label', (en?'Apply gradient preset ':'应用渐变预设 ')+(en?name.en:name.zh));
+    item.title = (en?'Load ':'载入')+(en?name.en:name.zh);
     item.onclick = () => { applyGradient(p); };
-    item.title = '点击载入编辑器';
+    const sr=document.createElement('span');
+    sr.className='sr-only';
+    sr.textContent=(en?name.en:name.zh);
+    item.appendChild(sr);
     list.appendChild(item);
   });
 }

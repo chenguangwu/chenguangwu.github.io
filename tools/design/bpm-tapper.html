@@ -142,7 +142,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="跟着音乐的节拍点击区域或按空格键，测量歌曲速度">Tap along to a track or press the space bar to measure its tempo in beats per minute, useful for musicians and dancers.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">测得 BPM 按 5 拍取整：round(实测BPM ÷ 5) × 5。校验：实测 BPM &gt; 0。说明：通过连续点击测节拍，结果以 5 的倍数呈现；记录练习历史用于趋势跟踪。</div>
+      <div class="formula-eq">测得 BPM = 60000 ÷ 平均点击间隔（毫秒），不按 5 取整。校验：平均间隔 &gt; 0。说明：结果区显示整数 BPM 与一位小数的原始测速值；每拍时长按原始均值计算，记录练习历史用于趋势跟踪。</div>
       <div class="formula-desc">按多次点击的时间间隔取平均求得每分钟拍数；点击次数越多结果越稳定，用于测量歌曲速度、辅助乐器与舞蹈练习。</div>
   
 </div>
@@ -185,7 +185,7 @@
 <li>给练琴、<a class="term-link" href="/guides/convert-guide.html">跑步配速</a>找节奏。</li>
 <li>验证一段节奏是否稳定。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">连点 8 次得 120 BPM</div><div class="dd-ex-body"><p><strong>输入：</strong>按节奏点击 8 次。</p><p><strong>处理：</strong>取相邻点击间隔的算术平均值推算 BPM，再按 5 BPM 取整；结果区同时显示最近间隔的最小–最大值。</p><p><strong>输出：</strong>显示约 120 BPM 与点击间隔范围，异常点击会直接拉偏均值。</p></div></div>
+<div class="dd-example"><div class="dd-ex-title">连点 8 次得 120 BPM</div><div class="dd-ex-body"><p><strong>输入：</strong>按节奏点击 8 次。</p><p><strong>处理：</strong>取相邻点击间隔的算术平均值推算原始 BPM，结果区显示整数 BPM、一位小数原始值；每拍时长按原始均值计算，并同时显示最近间隔的最小–最大值。</p><p><strong>输出：</strong>显示约 120 BPM 与点击间隔范围，异常点击会直接拉偏均值。</p></div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>点不准怎么办？</dt><dd>多点几次取算术平均更稳；前 2 拍因样本少会波动，属正常；结果区会显示间隔范围，异常点击会拉偏均值；停顿超过 3 秒后再点会自动开始新一轮。结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
@@ -237,9 +237,9 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-let taps=[],bpm=0;
+let taps=[],bpm=0,rawBpm=0;
 var PAUSE_MS=3000;
-function isEn(){return document.documentElement.lang.indexOf('en')===0;}
+function isEn(){return !!(document.documentElement&&document.documentElement.lang&&document.documentElement.lang.indexOf('en')===0);}
 var bpmSpread='';
 function computeBpm(list){
   if(!list || list.length<2){ bpmSpread=''; return 0; }
@@ -249,17 +249,19 @@ function computeBpm(list){
   if(!isFinite(avg)||avg<=0){ bpmSpread=''; return 0; }
   const min=Math.min.apply(null,intervals), max=Math.max.apply(null,intervals);
   bpmSpread=Math.round(min)+'–'+Math.round(max)+' ms';
-  return Math.round((60000/avg)/5)*5;
+  const exact=60000/avg;
+  return isFinite(exact)&&exact>0?exact:0;
 }
 function tap(){
   const now=Date.now();
   if(taps.length && now-taps[taps.length-1] > PAUSE_MS) taps=[];
   taps.push(now);
   if(taps.length>10)taps.shift();
-  bpm=computeBpm(taps);
+  rawBpm=computeBpm(taps);
+  bpm=rawBpm?Math.round(rawBpm):0;
   render();
 }
-function reset(){taps=[];bpm=0;render();}
+function reset(){taps=[];bpm=0;rawBpm=0;render();}
 function getTempoName(b){
   if(b<40)return['Grave','极慢板'];if(b<60)return['Largo','广板'];if(b<66)return['Larghetto','小广板'];
   if(b<76)return['Adagio','柔板'];if(b<108)return['Andante','行板'];if(b<120)return['Moderato','中板'];
@@ -272,7 +274,8 @@ function render(){
     const [it,cn]=getTempoName(bpm);
     const EN=isEn();
     document.getElementById('bpmLabel').textContent=EN?'BPM (beats per minute)':'BPM（每分钟节拍数）';
-    const __h0=EN?`🎼 Tempo: <strong>${it}</strong><br>⏱️ Beat length: <strong>${(60/bpm*1000).toFixed(0)}ms</strong>${bpmSpread?'<br>📏 Tap interval range: <strong>'+bpmSpread+'</strong>':''}`:`🎼 速度标记：<strong>${it}</strong> (${cn})<br>⏱️ 每拍时长：<strong>${(60/bpm*1000).toFixed(0)}ms</strong>${bpmSpread?'<br>📏 点击间隔范围：<strong>'+bpmSpread+'</strong>':''}`;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('tempoInfo').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('tempoInfo').innerHTML=__h0;
+    const beatMs=(60/rawBpm*1000).toFixed(1);
+    const __h0=EN?`🎼 Tempo: <strong>${it}</strong><br>🎯 Exact tempo: <strong>${rawBpm.toFixed(1)} BPM</strong><br>⏱️ Beat length: <strong>${beatMs}ms</strong>${bpmSpread?'<br>📏 Tap interval range: <strong>'+bpmSpread+'</strong>':''}`:`🎼 速度标记：<strong>${it}</strong> (${cn})<br>🎯 原始测速：<strong>${rawBpm.toFixed(1)} BPM</strong><br>⏱️ 每拍时长：<strong>${beatMs}ms</strong>${bpmSpread?'<br>📏 点击间隔范围：<strong>'+bpmSpread+'</strong>':''}`;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('tempoInfo').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('tempoInfo').innerHTML=__h0;
   }else{
     document.getElementById('bpmLabel').textContent=isEn()?'Tap below or press Space to start':'点击下方区域或按空格键开始';
     const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('tempoInfo').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('tempoInfo').innerHTML=__h1;
@@ -288,10 +291,10 @@ document.addEventListener('keydown',e=>{
 });
 var __tbn=function(){
   if(typeof TBKit==='undefined')return;
-  var acc=(function(){return bpm>0?Math.round(bpm/5)*5:-1;})();
+  var acc=(function(){return bpm>0?bpm:-1;})();
   if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
   var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
-  var LBL=EN?'Measured BPM (rounded to 5)':'测得 BPM（5 拍取整）';
+  var LBL=EN?'Measured BPM':'测得 BPM';
   var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv'}
           :{hist:'历史记录',sc:'记录值',no:'序号',time:'时间',exp:'导出 CSV',file:'history.csv'};
   var KEY='__tbn_bpm_tapper';

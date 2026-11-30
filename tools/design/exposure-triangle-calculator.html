@@ -94,26 +94,26 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "提 ISO 会怎样？",
+      "name": "提高 ISO 会怎样？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "提 ISO 补亮度但噪点增；优先用光圈/快门，最后才加 ISO。结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"
+        "text": "能提亮画面，但噪点与高光溢出风险上升、动态范围下降；优先开大光圈或放慢快门，最后再提高 ISO。"
       }
     },
     {
       "@type": "Question",
-      "name": "处理大图会卡吗？",
+      "name": "锁定曝光后换光圈，为什么快门变了？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "在浏览器本地用 Canvas 完成，图越大越占内存；建议先缩到合适尺寸再处理，数据不上传。"
+        "text": "工具会按锁定时的 EV 反算所需快门，并只在现有快门档位中选最接近的一档。若所需时间超出 1/4000–2 秒，会明确提示实际曝光偏差，此时无法完全保持原曝光。"
       }
     },
     {
       "@type": "Question",
-      "name": "会保存或上传我的内容吗？",
+      "name": "会保存或上传我的拍摄参数吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"
+        "text": "不会。所有换算都在浏览器本地完成，输入不上传；结果用于拍摄参考，实际曝光还会受镜头透光率、机身标定和滤镜影响。"
       }
     }
   ]
@@ -145,13 +145,14 @@
 
 <div class="input-row">
 <div><label for="aperture">光圈 f/</label><select id="aperture" onchange="calc()"><option>1.4</option><option>2</option><option>2.8</option><option selected>4</option><option>5.6</option><option>8</option><option>11</option><option>16</option><option>22</option></select></div>
-<div><label for="shutter">快门速度</label><select id="shutter" onchange="calc()"><option>1/4000</option><option>1/2000</option><option>1/1000</option><option>1/500</option><option>1/250</option><option>1/125</option><option selected>1/60</option><option>1/30</option><option>1/15</option><option>1/8</option><option>1/4</option><option>1/2</option><option>1</option><option>2</option></select></div>
+<div><label for="shutter">快门速度</label><select id="shutter" onchange="calc()"><option value="1/4000">1/4000</option><option value="1/2000">1/2000</option><option value="1/1000">1/1000</option><option value="1/500">1/500</option><option value="1/250">1/250</option><option value="1/125">1/125</option><option value="1/60" selected>1/60</option><option value="1/30">1/30</option><option value="1/15">1/15</option><option value="1/8">1/8</option><option value="1/4">1/4</option><option value="1/2">1/2</option><option value="1">1s</option><option value="2">2s</option></select></div>
 <div><label for="iso">ISO</label><select id="iso" onchange="calc()"><option>100</option><option selected>200</option><option>400</option><option>800</option><option>1600</option><option>3200</option><option>6400</option></select></div>
 </div>
 <div class="toolbar" style="margin-top:8px;"><span style="font-size:13px;color:var(--text-muted);">📌 场景预设：</span><button type="button" class="btn" onclick="applyExpPreset('portrait')">人像晴天 f/2.8</button><button type="button" class="btn" onclick="applyExpPreset('indoor')">室内弱光 ISO800</button><button type="button" class="btn" onclick="applyExpPreset('sports')">运动抓拍 1/1000</button><button type="button" class="btn" onclick="applyExpPreset('landscape')">风光小光圈 f/11</button></div>
 <div class="toolbar"><span style="font-size:13px;color:var(--text-muted);" data-zh="曝光补偿（按标准快门档位，约 ±1 档）：">Exposure compensation (standard shutter stops, ≈±1 stop): </span><button type="button" class="btn" data-zh="−1 档 · 更暗" onclick="changeExp(-1)">−1 stop · darker</button><button type="button" class="btn" data-zh="+1 档 · 更亮" onclick="changeExp(1)">+1 stop · brighter</button><button type="button" class="btn primary" id="lockBtn" onclick="toggleLock()">🔒 锁定曝光</button></div>
 <div id="equiv" style="margin-top:14px;"></div>
 <div style="font-size:12px;color:var(--text-muted);margin-top:8px;" data-zh="ISO 或快门到达档位边界时，等效组合会自动按可用档位调整，仍保持相同曝光量">When ISO or shutter reaches the end of the available stops, equivalent combos are adjusted automatically to keep the same exposure</div>
+<div id="lockInfo" role="status" aria-live="polite" style="margin-top:10px;"></div>
 <div id="etChart"></div>
     <div style="margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
       <button type="button" class="btn" data-zh="⬇️ 导出等效组合 CSV" onclick="__expExport()">⬇️ Export Equivalent Combos CSV</button>
@@ -191,9 +192,9 @@
 <div class="dd-example"><div class="dd-ex-title">快门放慢一档补光圈</div><div class="dd-ex-body">输入：原 f/4、1/100、ISO100；改 f/5.6。处理：按档位守恒换算。输出：快门需 1/50 或 ISO 提一档保持曝光。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>提 ISO 会怎样？</dt><dd>提 ISO 补亮度但噪点增；优先用光圈/快门，最后才加 ISO。结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
-<dt>处理大图会卡吗？</dt><dd>在浏览器本地用 Canvas 完成，图越大越占内存；建议先缩到合适尺寸再处理，数据不上传。</dd>
-<dt>会保存或上传我的内容吗？</dt><dd>结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
+<dt>提高 ISO 会怎样？</dt><dd>能提亮画面，但噪点与高光溢出风险上升、动态范围下降；优先开大光圈或放慢快门，最后再提高 ISO。</dd>
+<dt>锁定曝光后换光圈，为什么快门变了？</dt><dd>工具会按锁定时的 EV 反算所需快门，并只在现有快门档位中选最接近的一档。若所需时间超出 1/4000–2 秒，会明确提示实际曝光偏差，此时无法完全保持原曝光。</dd>
+<dt>会保存或上传我的拍摄参数吗？</dt><dd>不会。所有换算都在浏览器本地完成，输入不上传；结果用于拍摄参考，实际曝光还会受镜头透光率、机身标定和滤镜影响。</dd>
 </dl>
 </div>
 </section>
@@ -242,18 +243,27 @@
 <script>
 const apertures=[1.4,2,2.8,4,5.6,8,11,16,22];
 const shutters=[1/4000,1/2000,1/1000,1/500,1/250,1/125,1/60,1/30,1/15,1/8,1/4,1/2,1,2];
-const shutterLabels=['1/4000','1/2000','1/1000','1/500','1/250','1/125','1/60','1/30','1/15','1/8','1/4','1/2','1','2s'];
+const shutterLabels=['1/4000','1/2000','1/1000','1/500','1/250','1/125','1/60','1/30','1/15','1/8','1/4','1/2','1s','2s'];
+const shutterValues=['1/4000','1/2000','1/1000','1/500','1/250','1/125','1/60','1/30','1/15','1/8','1/4','1/2','1','2'];
 const isos=[100,200,400,800,1600,3200,6400];
 function evFromIdx(ai,si,ii){return Math.log2((apertures[ai]*apertures[ai])/shutters[si])-Math.log2(isos[ii]/100);}
 function fmtShutter(s){if(s>=1)return s+'s';return '1/'+Math.round(1/s);}
 function parseShutterValue(str){str=String(str).trim();if(str.indexOf('/')>=0){var p=str.split('/');return parseFloat(p[0])/parseFloat(p[1]);}return parseFloat(str);}
 function idxOfNum(arr,val){for(var i=0;i<arr.length;i++){if(Math.abs(arr[i]-val)<1e-9)return i;}return 0;}
+function strictIdxOfNum(arr,val){if(!isFinite(val))return -1;for(var i=0;i<arr.length;i++){if(Math.abs(arr[i]-val)<1e-9)return i;}return -1;}
+function __expEn(){return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
+function __fmtEv(v){const x=Math.abs(v)<0.05?0:v;return x.toFixed(1);}
+function __fmtTargetTime(t){
+  if(!isFinite(t)||t<=0)return '—';
+  if(t>=1)return (t>=10?t.toFixed(0):t.toFixed(2).replace(/\.?0+$/,''))+'s';
+  return '1/'+Math.round(1/t)+'s';
+}
 var __lockEv=null;
 function __lockLabel(){
   const btn=document.getElementById('lockBtn');
   if(!btn) return;
   if(__lockEv===null){btn.textContent='🔒 锁定曝光';btn.classList.add('primary');}
-  else{btn.textContent='🔓 解锁曝光 (EV '+__lockEv.toFixed(1)+')';btn.classList.remove('primary');}
+  else{btn.textContent='🔓 解锁曝光 (EV '+__fmtEv(__lockEv)+')';btn.classList.remove('primary');}
 }
 // 当前三档位索引：统一按 value 反查（与 calc 同口径，避免依赖 selectedIndex）
 function __curIdx(){
@@ -281,24 +291,67 @@ function toggleLock(){
   calc();
 }
 function calc(){
+  var __lockDiag='';
   if(__lockEv !== null){
     // 锁定曝光：根据当前光圈/ISO 反推维持 EV 的快门档（保持曝光量不变）
-    const _ai=idxOfNum(apertures, parseFloat(document.getElementById('aperture').value));
-    const _ii=idxOfNum(isos, parseFloat(document.getElementById('iso').value));
-    const _N=apertures[_ai], _S=isos[_ii];
-    const _t=(_N*_N)/Math.pow(2, __lockEv + Math.log2(_S/100));
-    let _best=0,_bd=Infinity;
-    for(let k=0;k<shutters.length;k++){const d=Math.abs(shutters[k]-_t);if(d<_bd){_bd=d;_best=k;}}
-    document.getElementById('shutter').value=shutterLabels[_best];
+    const _ai=strictIdxOfNum(apertures, parseFloat(document.getElementById('aperture').value));
+    const _ii=strictIdxOfNum(isos, parseFloat(document.getElementById('iso').value));
+    if(_ai<0||_ii<0){
+      __lockDiag='<div style="padding:10px 12px;border-radius:8px;background:rgba(239,68,68,.10);border-left:3px solid var(--danger);font-size:12.5px;">'+(__expEn()?'Unknown aperture or ISO; cannot keep the locked exposure.':'光圈或 ISO 不是可用档位，无法维持锁定曝光。')+'</div>';
+    } else {
+      const _N=apertures[_ai], _S=isos[_ii];
+      const _t=(_N*_N)/Math.pow(2, __lockEv + Math.log2(_S/100));
+      let _best=0,_bd=Infinity;
+      for(let k=0;k<shutters.length;k++){const d=Math.abs(shutters[k]-_t);if(d<_bd){_bd=d;_best=k;}}
+      document.getElementById('shutter').value=shutterValues[_best];
+      const _actual=shutters[_best];
+      const _stopDelta=Math.log2(_actual/_t);
+      const _actualEv=evFromIdx(_ai,_best,_ii);
+      const _out=_t>shutters[shutters.length-1]||_t<shutters[0];
+      const _L=__expEn();
+      const _diff=Math.abs(_stopDelta).toFixed(2);
+      const _dir=_stopDelta<0?( _L?'darker':'画面更暗'):( _L?'brighter':'画面更亮');
+      if(_out){
+        if(_L){
+          __lockDiag='<div style="padding:10px 12px;border-radius:8px;background:rgba(239,68,68,.10);border-left:3px solid var(--danger);font-size:12.5px;line-height:1.7;">⚠ Required shutter ≈ '+__fmtTargetTime(_t)+' is outside the 1/4000–2s range; the target exposure cannot be maintained. Closest available: '+fmtShutter(_actual)+' (actual EV '+__fmtEv(_actualEv)+', '+_diff+' stops '+_dir+').</div>';
+        } else {
+          __lockDiag='<div style="padding:10px 12px;border-radius:8px;background:rgba(239,68,68,.10);border-left:3px solid var(--danger);font-size:12.5px;line-height:1.7;">⚠ 所需快门约 '+__fmtTargetTime(_t)+'，超出 1/4000 秒至 2 秒的可用范围，无法保持目标曝光。最接近档位：'+fmtShutter(_actual)+'（实际 EV '+__fmtEv(_actualEv)+'，曝光偏差 '+_diff+' 档，'+_dir+'）。</div>';
+        }
+      } else if(Math.abs(_stopDelta)>0.06){
+        if(_L){
+          __lockDiag='<div style="padding:10px 12px;border-radius:8px;background:rgba(245,158,11,.12);border-left:3px solid #f59e0b;font-size:12.5px;line-height:1.7;">Target shutter ≈ '+__fmtTargetTime(_t)+'; nearest available '+fmtShutter(_actual)+' (actual EV '+__fmtEv(_actualEv)+', '+_diff+' stops '+_dir+').</div>';
+        } else {
+          __lockDiag='<div style="padding:10px 12px;border-radius:8px;background:rgba(245,158,11,.12);border-left:3px solid #f59e0b;font-size:12.5px;line-height:1.7;">目标快门约 '+__fmtTargetTime(_t)+'；已选最接近档位 '+fmtShutter(_actual)+'（实际 EV '+__fmtEv(_actualEv)+'，偏差 '+_diff+' 档，'+_dir+'）。</div>';
+        }
+      } else {
+        if(_L){
+          __lockDiag='<div style="padding:10px 12px;border-radius:8px;background:rgba(34,197,94,.10);border-left:3px solid #22c55e;font-size:12.5px;line-height:1.7;">Target shutter '+__fmtTargetTime(_t)+'; actual '+fmtShutter(_actual)+' (EV '+__fmtEv(_actualEv)+', deviation '+_diff+' stops; exposure maintained).</div>';
+        } else {
+          __lockDiag='<div style="padding:10px 12px;border-radius:8px;background:rgba(34,197,94,.10);border-left:3px solid #22c55e;font-size:12.5px;line-height:1.7;">目标快门 '+__fmtTargetTime(_t)+'；实际 '+fmtShutter(_actual)+'（EV '+__fmtEv(_actualEv)+'，偏差 '+_diff+' 档，曝光已保持）。</div>';
+        }
+      }
+    }
   }
+  var __li=document.getElementById('lockInfo'); if(__li) __li.innerHTML=__lockDiag;
 
   // 按 option 的 value 反查档位（不再依赖 selectedIndex，表单回填/脚本赋值时同样准确）
-  const ai=idxOfNum(apertures, parseFloat(document.getElementById('aperture').value));
-  const si=idxOfNum(shutters, parseShutterValue(document.getElementById('shutter').value));
-  const ii=idxOfNum(isos, parseFloat(document.getElementById('iso').value));
+  const ai=strictIdxOfNum(apertures, parseFloat(document.getElementById('aperture').value));
+  const si=strictIdxOfNum(shutters, parseShutterValue(document.getElementById('shutter').value));
+  const ii=strictIdxOfNum(isos, parseFloat(document.getElementById('iso').value));
+  if(ai<0||si<0||ii<0){
+    document.getElementById('equiv').innerHTML='<p style="color:var(--danger)">'+(__expEn()?'Unknown exposure setting; choose values from the lists to calculate.':'曝光档位无法识别，请从下拉列表重新选择光圈、快门和 ISO。')+'</p>';
+    return;
+  }
   const a=apertures[ai],s=shutters[si],iso=isos[ii];
   const ev=evFromIdx(ai,si,ii);
-  let html='<h3 style="font-size:14px;margin:12px 0 8px;">🔄 等效曝光组合（相同曝光量，EV '+ev.toFixed(1)+'）</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;">';
+  let __evTitle;
+  if(__lockEv!==null){
+    const __gap=Math.abs(ev-__lockEv)>0.05;
+    __evTitle=(__expEn()?'🔄 Exposure lock: target EV '+__fmtEv(__lockEv)+', current EV '+__fmtEv(ev)+( __gap?' (not fully maintained)':' (maintained)')+'</h3>':'🔄 锁定曝光：目标 EV '+__fmtEv(__lockEv)+'，当前实际 EV '+__fmtEv(ev)+( __gap?'（未完全保持）':'（已保持）')+'</h3>');
+  } else {
+    __evTitle=(__expEn()?'🔄 Equivalent exposure combinations (same exposure, EV '+__fmtEv(ev)+')</h3>':'🔄 等效曝光组合（相同曝光量，EV '+__fmtEv(ev)+'）</h3>');
+  }
+  let html='<h3 style="font-size:14px;margin:12px 0 8px;">'+__evTitle+'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;">';
   const __usedA=new Set(),__usedI=new Set();
   for(let da=-2;da<=2;da++){
     const na=Math.max(0,Math.min(apertures.length-1,ai+da));
