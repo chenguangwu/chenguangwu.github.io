@@ -222,6 +222,13 @@ const CASES = [
     expect: ["3 个", "-3.000000"],
     ref: "三次方程 x³ − 7x + 6 = 0：页面在 [−20, 20) 上以 0.5 步长扫点、每点跑 50 次牛顿迭代（f′ = 3ax² + 2bx + c），再按 0.1 邻域去重 ⇒ 报「**3 个**」实根。python 侧用因子分解独立复核 (x−1)(x−2)(x+3) = x³ − 7x + 6，根集 {−3, 1, 2} 与之一致。默认组 1,−6,11,−6 的三根含重根，根数同样为 3 但值不同 ⇒ 锚取首个根 −3.000000 以区分。",
   },
+  { slug: "math/equation-solver", inputs: {}, clicks: ["selectType('system3');var z={a1:1,b1:2,c1:1,d1:8,a2:2,b2:-1,c2:3,d2:7,a3:3,b3:1,c3:2,d3:11};Object.keys(z).forEach(function(k){document.getElementById(k).value=z[k];});solve();"], expect: ["唯一解", "残差"], ref: "第68批：完整 12 系数的三元方程组用高斯消元求唯一解并逐方程给残差；旧实现只拿 9 个数拼 x/y/z。" },
+  { slug: "math/equation-solver", inputs: {}, clicks: ["selectType('system3');var z={a1:1,b1:1,c1:1,d1:2,a2:2,b2:2,c2:2,d2:4,a3:3,b3:3,c3:3,d3:6};Object.keys(z).forEach(function(k){document.getElementById(k).value=z[k];});solve();"], expect: ["无穷多解", "rank = 1"], ref: "第68批：三条方程成比例，rank A=rank[A|b]=1<3 判无穷多解，不伪造 x/y/z。" },
+  { slug: "math/equation-solver", inputs: {}, clicks: ["selectType('system3');var z={a1:1,b1:1,c1:1,d1:2,a2:2,b2:2,c2:2,d2:4,a3:3,b3:3,c3:3,d3:7};Object.keys(z).forEach(function(k){document.getElementById(k).value=z[k];});solve();"], expect: ["无解", "rank [A|b] = 2"], ref: "第68批：前两条同解、第三条系数成比例但常数 7≠6，rank A=1<rank[A|b]=2 判无解；旧实现只按 9 个数硬拼 x/y/z。" },
+  { slug: "math/equation-solver", inputs: {}, clicks: ["selectType('system3');var z={a1:1,b1:2,c1:1,a2:2,b2:-1,c2:3,a3:3,b3:1,c3:2};Object.keys(z).forEach(function(k){document.getElementById(k).value=z[k];});document.getElementById('d3').value='';solve();"], expect: ["12 个系数"], ref: "第68批：d3 留空旧实现按 0 参与；现逐项必填并报缺项。" },
+  { slug: "math/equation-solver", inputs: {}, clicks: ["selectType('cubic');document.getElementById('a').value='1';document.getElementById('b').value='-4';document.getElementById('c').value='5';document.getElementById('d').value='-2';solve();"], expect: ["2 个", "1.000000", "2.000000"], ref: "第68批：(x−1)²(x−2)=x³−4x²+5x−2，重根 1 与单根 2；旧牛顿在临界点可能漏重根。" },
+  { slug: "math/equation-solver", inputs: {}, clicks: ["selectType('cubic');document.getElementById('a').value='1';document.getElementById('b').value='-0.05';document.getElementById('c').value='-3.05';document.getElementById('d').value='2.1';solve();"], expect: ["3 个", "1.050000", "1.000000"], ref: "第68批：(x−1)(x−1.05)(x+2)，两实根相距 0.05；旧 0.1 去重会把它们合并成 1 个。" },
+  { slug: "math/equation-solver", inputs: {}, clicks: ["selectType('polynomial');document.getElementById('poly').value='(x-1)*(x-1.05)';document.getElementById('xmin').value='0.95';document.getElementById('xmax').value='1.1';document.getElementById('xtol').value='1e-9';solve();"], expect: ["2 个", "1.050000", "可能漏根"], ref: "第68批：固定区间内两相近根按容差去重而不是 0.1；明示数值搜索可能漏根。" },
 
   {
     slug: "math/geometry-calculator",

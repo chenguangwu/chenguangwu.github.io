@@ -152,8 +152,8 @@
     <p style="font-size:13px;margin-bottom:8px;">方程类型</p>
     <div class="card formula-box">
   <h3>📐 计算公式</h3>
-  <div class="formula-eq">一次方程：x = −b / a；二次方程：x = (−b ± √Δ) / 2a，Δ = b² − 4ac；三次方程：牛顿迭代 + 二分法求全部实根</div>
-  <p class="formula-desc">一次方程直接求解；二次方程先算判别式 Δ = b² − 4ac，Δ > 0 得两个实根、Δ = 0 得重根、Δ < 0 输出一对共轭复根；三次方程以牛顿法配合区间扫描求全部实根。</p>
+  <div class="formula-eq">一次方程：x = −b / a；二次方程：x = (−b ± √Δ) / 2a，Δ = b² − 4ac；三次方程：导数临界点分段 + 二分求根并做残差复核；三元方程组：高斯消元 + 部分主元，按秩判唯一/无解/无穷多解</div>
+  <p class="formula-desc">一次方程直接求解；二次方程先算判别式 Δ = b² − 4ac，Δ > 0 得两个实根、Δ = 0 得重根、Δ < 0 输出一对共轭复根；三次方程用导数临界点把实轴分成单调区间，在变号区间二分，并在临界点检测重根、逐根给出 |f(x)|/尺度残差；三元方程组要求 12 个完整系数，用带部分主元的高斯消元按系数矩阵与增广矩阵的秩区分唯一解、无解、无穷多解，并对唯一解逐方程给出残差；多项式模式由用户给定区间与容差，只报告区间内找到的根，明确可能漏根。</p>
 </div>
 <div class="type-grid" id="typeGrid"></div>
 
@@ -306,25 +306,32 @@ const INPUT_TPL = {
     </div>
   `,
   system3: `
-    <p style="font-size:13px;margin:8px 0;">3x3 方程组 (简化显示)</p>
+    <p style="font-size:13px;margin:8px 0;">a₁x + b₁y + c₁z = d₁<br/>a₂x + b₂y + c₂z = d₂<br/>a₃x + b₃y + c₃z = d₃</p>
     <div class="coef-grid">
-      <input type="number" class="coef-input" id="a1" value="1" step="0.1" placeholder="如 1">
-      <input type="number" class="coef-input" id="b1" value="2" step="0.1" placeholder="如 2">
-      <input type="number" class="coef-input" id="c1" value="1" step="0.1" placeholder="如 1">
-      <input type="number" class="coef-input" id="a2" value="2" step="0.1" placeholder="如 2">
-      <input type="number" class="coef-input" id="b2" value="-1" step="0.1" placeholder="如 -1">
-      <input type="number" class="coef-input" id="c2" value="3" step="0.1" placeholder="如 3">
-      <input type="number" class="coef-input" id="a3" value="3" step="0.1" placeholder="如 3">
-      <input type="number" class="coef-input" id="b3" value="1" step="0.1" placeholder="如 1">
-      <input type="number" class="coef-input" id="c3" value="2" step="0.1" placeholder="如 2">
+      <input type="number" class="coef-input" id="a1" value="1" step="0.1" placeholder="a₁">
+      <input type="number" class="coef-input" id="b1" value="2" step="0.1" placeholder="b₁">
+      <input type="number" class="coef-input" id="c1" value="1" step="0.1" placeholder="c₁">
+      <input type="number" class="coef-input" id="d1" value="8" step="0.1" placeholder="d₁">
+      <input type="number" class="coef-input" id="a2" value="2" step="0.1" placeholder="a₂">
+      <input type="number" class="coef-input" id="b2" value="-1" step="0.1" placeholder="b₂">
+      <input type="number" class="coef-input" id="c2" value="3" step="0.1" placeholder="c₂">
+      <input type="number" class="coef-input" id="d2" value="7" step="0.1" placeholder="d₂">
+      <input type="number" class="coef-input" id="a3" value="3" step="0.1" placeholder="a₃">
+      <input type="number" class="coef-input" id="b3" value="1" step="0.1" placeholder="b₃">
+      <input type="number" class="coef-input" id="c3" value="2" step="0.1" placeholder="c₃">
+      <input type="number" class="coef-input" id="d3" value="11" step="0.1" placeholder="d₃">
     </div>
   `,
   polynomial: `
-    <p style="font-size:13px;margin:8px 0;">求 f(x) = 0 的所有实根</p>
-    
-<div class="input-row">
-      <label for="poly">函数（变量 x；支持 + - * / ^ **、括号与 sin/cos/log/sqrt 等白名单函数，不支持 Math.xxx 成员访问或赋值）</label>
+    <p style="font-size:13px;margin:8px 0;">在指定区间内数值搜索 f(x) = 0 的实根（可能漏根，不宣称完整）</p>
+    <div class="input-row">
+      <label for="poly">函数（变量 x；支持 + - * / ^ **、括号与 sin/cos/log/sqrt 等白名单函数）</label>
       <input type="text" id="poly" value="x**4 - 5*x**2 + 4" style="width:100%;padding:8px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-body);color:var(--text-primary);font-family:monospace;">
+    </div>
+    <div class="coef-grid" style="margin-top:8px;">
+      <input type="number" class="coef-input" id="xmin" value="-20" step="0.1" placeholder="区间左端" aria-label="区间左端">
+      <input type="number" class="coef-input" id="xmax" value="20" step="0.1" placeholder="区间右端" aria-label="区间右端">
+      <input type="number" class="coef-input" id="xtol" value="1e-7" step="0.000001" placeholder="残差容差" aria-label="残差容差">
     </div>
   `,
 };
@@ -412,6 +419,40 @@ function compileMathExpr(src, varNames){
   return function(env){ return evalNode(ast, env || {}); };
 }
 
+function __eqEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function __eqNum(id){var e=document.getElementById(id);var raw=e?String(e.value==null?'':e.value).trim():'';if(raw==='')return {err:true};var v=Number(raw);return Number.isFinite(v)?{v:v}:{err:true};}
+function __eqFmt(v){if(v===0)return '0.000000';if(Math.abs(v)<1e-6||Math.abs(v)>=1e9)return v.toExponential(6);return v.toFixed(6);}
+function __eqGauss3(m){
+ var A=[];
+ for(var i=0;i<3;i++)A.push(m[i].slice());
+ var eps=1e-12;var rankA=0,rankAug=0,piv=0;
+ for(var col=0;col<3&&piv<3;col++){
+   var best=piv;for(var r=piv+1;r<3;r++)if(Math.abs(A[r][col])>Math.abs(A[best][col]))best=r;
+   var scale=0;for(var r=0;r<3;r++)scale=Math.max(scale,Math.abs(A[r][col]));
+   if(Math.abs(A[best][col])<=eps*Math.max(scale,1))continue;
+   var tmp=A[piv];A[piv]=A[best];A[best]=tmp;
+   for(var r=piv+1;r<3;r++){var f=A[r][col]/A[piv][col];for(var k=col;k<4;k++)A[r][k]-=f*A[piv][k];}
+   piv++;
+ }
+ function __rank(M,cols){var B=[];for(var i=0;i<M.length;i++)B.push(M[i].slice(0,cols));var rk=0,row=0;for(var c=0;c<cols&&row<B.length;c++){var best=row;for(var i=row+1;i<B.length;i++)if(Math.abs(B[i][c])>Math.abs(B[best][c]))best=i;var sc=0;for(var i=0;i<B.length;i++)sc=Math.max(sc,Math.abs(B[i][c]));if(Math.abs(B[best][c])<=eps*Math.max(sc,1))continue;var tmp=B[row];B[row]=B[best];B[best]=tmp;for(var i=row+1;i<B.length;i++){var f=B[i][c]/B[row][c];for(var k=c;k<cols;k++)B[i][k]-=f*B[row][k];}row++;rk++;}
+ return rk;}
+ rankA=__rank(A,3);rankAug=__rank(A,4);
+ if(rankA<3){return {kind:rankAug>rankA?'none':'infinite',rankA:rankA,rankAug:rankAug,eps:eps};}
+ var x=[0,0,0];for(var r=2;r>=0;r--){var sum=A[r][3];for(var c=r+1;c<3;c++)sum-=A[r][c]*x[c];x[r]=sum/A[r][r];}
+ return {kind:'unique',x:x,rankA:3,rankAug:3,eps:eps};
+}
+function __eqCubicRoots(a,b,c,d){var R=1+Math.max(Math.abs(b/a),Math.abs(c/a),Math.abs(d/a));var f=function(x){return ((a*x+b)*x+c)*x+d;};var roots=[];var eps=1e-9;
+ function add(r){if(Number.isFinite(r)&&!roots.some(function(q){return Math.abs(q-r)<=1e-8*Math.max(1,Math.abs(r));}))roots.push(r);}
+ function bisect(l,u){var fl=f(l),fu=f(u);if(fl===0){add(l);return;}if(fu===0){add(u);return;}if(fl*fu>0)return;for(var i=0;i<200;i++){var m=(l+u)/2,fm=f(m);if(fm===0||Math.abs(u-l)<=1e-13*Math.max(1,Math.abs(m))){add(m);return;}if(fl*fm<0){u=m;fu=fm;}else{l=m;fl=fm;}}add((l+u)/2);}
+ var aa=3*a,bb=2*b,cc=c,crit=[];var disc=bb*bb-4*aa*cc;
+ if(Math.abs(aa)>0){if(disc>0){crit=[(-bb-Math.sqrt(disc))/(2*aa),(-bb+Math.sqrt(disc))/(2*aa)];}else if(disc===0){crit=[-bb/(2*aa)];}}
+ crit.sort(function(p,q){return p-q;});
+ var bounds=[-R].concat(crit).concat([R]);
+ for(var i=0;i<bounds.length-1;i++)bisect(bounds[i],bounds[i+1]);
+ for(var j=0;j<crit.length;j++){var q=crit[j],fv=f(q),scale=Math.max(Math.abs(a*q*q*q),Math.abs(b*q*q),Math.abs(c*q),Math.abs(d),1);if(Math.abs(fv)<=1e-9*scale)add(q);}
+ for(var i2=0;i2<roots.length;){var r=roots[i2];var sc=Math.max(Math.abs(a*r*r*r),Math.abs(b*r*r),Math.abs(c*r),Math.abs(d),1);if(Math.abs(f(r))>1e-5*sc){roots.splice(i2,1);}else{i2++;}}
+ roots.sort(function(p,q){return p-q;});return {roots:roots,R:R};
+}
 function solve() {
   let html = '';
   if (selectedType === 'linear') {
@@ -444,27 +485,19 @@ function solve() {
     const b = +document.getElementById('b').value;
     const c = +document.getElementById('c').value;
     const d = +document.getElementById('d').value;
-    if (a === 0) { html = 'a 不能为 0'; }
+    const en=__eqEn();
+    if (a === 0) { html = en?'a must not be 0':'a 不能为 0'; }
     else {
-      // 用牛顿法 + 二分法找所有实根
-      const f = (x) => a*x*x*x + b*x*x + c*x + d;
-      const df = (x) => 3*a*x*x + 2*b*x + c;
-      const roots = [];
-      for (let i = -20; i < 20; i += 0.5) {
-        let x = i;
-        for (let j = 0; j < 50; j++) {
-          const fx = f(x), dx = df(x);
-          if (Math.abs(dx) < 1e-10) break;
-          const nx = x - fx / dx;
-          if (Math.abs(nx - x) < 1e-8) { x = nx; break; }
-          x = nx;
-        }
-        if (Math.abs(f(x)) < 1e-4 && !roots.some(r => Math.abs(r - x) < 0.1)) roots.push(x);
-      }
-      html = `<div class="result-block"><div class="result-label">实数根</div><div class="result-value">${roots.length} 个</div></div>`;
+      const out=__eqCubicRoots(a,b,c,d), roots=out.roots;
+      html = `<div class="result-block"><div class="result-label">${en?'Real roots in [-R, R]':'区间 [−R, R] 内的实根'}</div><div class="result-value">${roots.length} ${en?'found':'个'}</div></div>
+      <div class="result-block"><div class="result-label">R</div><div class="result-value" style="font-size:14px;">${out.R.toFixed(6)}</div></div>`;
       roots.forEach((r, i) => {
-        html += `<div class="result-block"><div class="result-label">x${i+1}</div><div class="result-value">${r.toFixed(6)}</div></div>`;
+        const res=Math.abs(((a*r+b)*r+c)*r+d);
+        const sc=Math.max(Math.abs(a*r*r*r),Math.abs(b*r*r),Math.abs(c*r),Math.abs(d),1);
+        html += `<div class="result-block"><div class="result-label">x${i+1}</div><div class="result-value">${__eqFmt(r)}</div></div>
+        <div class="result-block"><div class="result-label">${en?'Residual |f(x)| / scale':'残差 |f(x)| / 尺度'}</div><div class="result-value" style="font-size:14px;">${(res/sc).toExponential(3)}</div></div>`;
       });
+      html += `<p style="font-size:12px;color:var(--text-muted);text-align:center;">${en?'Roots are found by derivative critical points + bisection; repeated roots are detected at critical points and checked by residual.':'按导数临界点分段 + 二分求根；重根在临界点检测并用残差复核。'}</p>`;
     }
   } else if (selectedType === 'system2') {
     const a1 = +document.getElementById('a1').value, b1 = +document.getElementById('b1').value, c1 = +document.getElementById('c1').value;
@@ -479,46 +512,50 @@ function solve() {
       <div class="result-block"><div class="result-label">y</div><div class="result-value">${y.toFixed(6)}</div></div>`;
     }
   } else if (selectedType === 'system3') {
-    const a1 = +document.getElementById('a1').value, b1 = +document.getElementById('b1').value, c1 = +document.getElementById('c1').value;
-    const a2 = +document.getElementById('a2').value, b2 = +document.getElementById('b2').value, c2 = +document.getElementById('c2').value;
-    const a3 = +document.getElementById('a3').value, b3 = +document.getElementById('b3').value, c3 = +document.getElementById('c3').value;
-    // z = 1 假设, 求 x, y
-    const D = a1*b2 - a2*b1;
-    const D2 = a1*b3 - a3*b1;
-    if (Math.abs(D) < 1e-10 || Math.abs(D2) < 1e-10) { html = '退化情形'; }
+    const ids=['a1','b1','c1','d1','a2','b2','c2','d2','a3','b3','c3','d3'];
+    const val={};let missing=null;
+    for(const id of ids){const q=__eqNum(id);if(q.err){missing=id;break;}val[id]=q.v;}
+    const en=__eqEn();
+    if(missing){html=`<p class="tip-error">${en?'All 12 coefficients (3 equations × 3 unknowns + constants) are required; a blank is not 0.':'请填写 12 个系数（3 条方程 × 3 个未知量 + 右侧常数），空值不等于 0。'} (${missing})</p>`;}
     else {
-      const x = (c1*b2 - c2*b1) / D;
-      const y = (a1*c2 - a2*c1) / D;
-      const z = (c1*b3 - c3*b1) / D2;
-      html = `<p style="font-size:11px;color:var(--text-muted);text-align:center;margin-bottom:8px;">简化: 设 z 方程<br/>x = ${x.toFixed(2)}, y = ${y.toFixed(2)}, z = ${z.toFixed(2)}</p>
-      <div class="result-block"><div class="result-label">x</div><div class="result-value">${x.toFixed(6)}</div></div>
-      <div class="result-block"><div class="result-label">y</div><div class="result-value">${y.toFixed(6)}</div></div>
-      <div class="result-block"><div class="result-label">z</div><div class="result-value">${z.toFixed(6)}</div></div>`;
+      const m=[[val.a1,val.b1,val.c1,val.d1],[val.a2,val.b2,val.c2,val.d2],[val.a3,val.b3,val.c3,val.d3]];
+      const st=__eqGauss3(m);
+      if(st.kind==='none'){html=`<div class="result-block"><div class="result-label">${en?'Linear system':'三元一次方程组'}</div><div class="result-value">${en?'No solution (rank A < rank [A|b])':'无解（系数矩阵秩 < 增广矩阵秩）'}</div></div><div class="result-block"><div class="result-label">rank</div><div class="result-value" style="font-size:14px;">rank A = ${st.rankA}, rank [A|b] = ${st.rankAug}</div></div>`;}
+      else if(st.kind==='infinite'){html=`<div class="result-block"><div class="result-label">${en?'Linear system':'三元一次方程组'}</div><div class="result-value">${en?'Infinitely many solutions (rank A = rank [A|b] < 3)':'无穷多解（系数矩阵秩 = 增广矩阵秩 < 3）'}</div></div><div class="result-block"><div class="result-label">rank</div><div class="result-value" style="font-size:14px;">rank = ${st.rankA} &lt; 3</div></div><p style="font-size:12px;color:var(--text-muted);text-align:center;">${en?'Free variables are not enumerated; use a dedicated linear-algebra tool for a parametric solution.':'自由变量未逐一给出，参数化解请用专门线性代数工具。'}</p>`;}
+      else {
+        const x=st.x;
+        html=`<div class="result-block"><div class="result-label">${en?'Unique solution (Gaussian elimination, partial pivoting)':'唯一解（高斯消元 + 部分主元）'}</div><div class="result-value" style="font-size:14px;">x = ${__eqFmt(x[0])}<br/>y = ${__eqFmt(x[1])}<br/>z = ${__eqFmt(x[2])}</div></div>`;
+        for(let i=0;i<3;i++){const r=m[i];const res=r[0]*x[0]+r[1]*x[1]+r[2]*x[2]-r[3];const sc=Math.max(Math.abs(r[0]*x[0]),Math.abs(r[1]*x[1]),Math.abs(r[2]*x[2]),Math.abs(r[3]),1);html+=`<div class="result-block"><div class="result-label">${en?'Residual of equation':'方程'} ${i+1} ${en?'residual':'残差'}</div><div class="result-value" style="font-size:14px;">${(res/sc).toExponential(3)}</div></div>`;}
+      }
     }
   } else if (selectedType === 'polynomial') {
     const expr = document.getElementById('poly').value;
-    let fn = null;
-    try { fn = compileMathExpr(expr, {x:1}); } catch (e) { fn = null; }
-    const f = (x) => { try { return fn ? fn({x:x}) : NaN; } catch { return NaN; } };
-    const roots = [];
-    for (let i = -20; i < 20; i += 0.2) {
-      let x = i;
-      for (let j = 0; j < 100; j++) {
-        const h = 1e-5;
-        const fx = f(x);
-        const dfx = (f(x+h) - f(x-h)) / (2*h);
-        if (Math.abs(dfx) < 1e-10) break;
-        const nx = x - fx / dfx;
-        if (Math.abs(nx - x) < 1e-7) { x = nx; break; }
-        x = nx;
+    const en=__eqEn();
+    const xminQ=__eqNum('xmin'),xmaxQ=__eqNum('xmax'),tolQ=__eqNum('xtol');
+    let msg='';
+    if(xminQ.err||xmaxQ.err||tolQ.err){msg=en?'Fill in interval endpoints and residual tolerance; a blank is not 0.':'请填写区间左右端与残差容差，空值不等于 0。';}
+    else if(!(xminQ.v<xmaxQ.v)){msg=en?'Left endpoint must be smaller than right endpoint.':'区间左端必须小于右端。';}
+    else if(!(tolQ.v>0)){msg=en?'Residual tolerance must be > 0.':'残差容差必须大于 0。';}
+    if(msg){html=`<p class="tip-error">${msg}</p>`;}
+    else {
+      const xmin=xminQ.v,xmax=xmaxQ.v,tol=tolQ.v;
+      let fn=null;try{fn=compileMathExpr(expr,{x:1});}catch(e){fn=null;}
+      if(!fn){html=`<p class="tip-error">${en?'Function expression is invalid (use x and whitelisted functions only).':'函数表达式不合法（仅支持变量 x 与白名单函数）。'}</p>`;}
+      else {
+        const N=Math.min(4000,Math.max(200,Math.ceil((xmax-xmin)/0.02)));
+        const f=(x)=>{try{return fn({x:x});}catch(e){return NaN;}};
+        const roots=[];let fprev=f(xmin),xprev=xmin;
+        function add(r){if(Number.isFinite(r)&&!roots.some(q=>Math.abs(q-r)<=Math.max(1e-8,(xmax-xmin)*1e-9)))roots.push(r);}
+        for(let i=1;i<=N;i++){const x=xmin+(xmax-xmin)*i/N,fx=f(x);if(Number.isFinite(fx)){
+          if(fx===0)add(x);
+          else if(Number.isFinite(fprev)&&fprev*fx<0){let l=xprev,u=x,fl=fprev;for(let k=0;k<80;k++){const m=(l+u)/2,fm=f(m);if(fm===0||u-l<=Math.max(1e-12,tol)){add(m);break;}if(fl*fm<0)u=m;else{l=m;fl=fm;}}if(!roots.some(q=>Math.abs(q-(l+u)/2)<=Math.max(1e-8,(xmax-xmin)*1e-9)))add((l+u)/2);}
+          fprev=fx;xprev=x;}}
+        html=`<div class="result-block"><div class="result-label">f(x) = ${ToolBox.escHtml(expr)}</div></div>
+        <div class="result-block"><div class="result-label">${en?'Roots found in ['+xmin+', '+xmax+']':'区间 ['+xmin+', '+xmax+'] 内找到的实根'}</div><div class="result-value">${roots.length} ${en?'found':'个'}</div></div>`;
+        roots.forEach((r,i)=>{const res=Math.abs(f(r));html+=`<div class="result-block"><div class="result-label">x${i+1}</div><div class="result-value">${__eqFmt(r)}</div></div><div class="result-block"><div class="result-label">${en?'Residual |f(x)|':'残差 |f(x)|'}</div><div class="result-value" style="font-size:14px;">${res.toExponential(3)}</div></div>`;});
+        html+=`<p style="font-size:12px;color:var(--text-muted);text-align:center;">${en?'Numerical search ('+N+' intervals) may miss roots closer than the scan step or even-multiplicity roots; narrow the interval and tighten tolerance to refine. This is not a completeness guarantee.':'数值搜索（'+N+' 个子区间）可能漏掉间距小于扫描步长的根或偶重根；缩小区间、收紧容差可细化。结果不保证完整。'}</p>`;
       }
-      if (Math.abs(f(x)) < 1e-3 && !roots.some(r => Math.abs(r - x) < 0.1)) roots.push(x);
     }
-    html = `<div class="result-block"><div class="result-label">f(x) = ${ToolBox.escHtml(expr)}</div></div>
-    <div class="result-block"><div class="result-label">实数根</div><div class="result-value">${roots.length} 个</div></div>`;
-    roots.forEach((r, i) => {
-      html += `<div class="result-block"><div class="result-label">x${i+1}</div><div class="result-value">${r.toFixed(6)}</div></div>`;
-    });
   }
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
 }
@@ -652,7 +689,7 @@ function __equation_solverExport(){
 }
 function __equation_solverPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#equation_solverPresets',[{label:'默认参数',labelEn:'Default',values:{'a':'2', 'b':'-6', 'c':'6', 'd':'-6', 'a1':'2', 'b1':'3', 'c1':'8', 'a2':'1', 'b2':'-2', 'c2':'-3', 'a3':'3', 'b3':'1'}},
+    TBKit.preset.bar('#equation_solverPresets',[{label:'默认参数',labelEn:'Default',values:{'a':'2', 'b':'-6', 'c':'6', 'd':'-6', 'a1':'1', 'b1':'2', 'c1':'1', 'd1':'8', 'a2':'2', 'b2':'-1', 'c2':'3', 'd2':'7', 'a3':'3', 'b3':'1', 'c3':'2', 'd3':'11'}},
   {"label":"因式分解题 x²−5x+6","labelEn":"x^2-5x+6 factorable","values":{"a":"1","b":"-5","c":"6"}},
   {"label":"盈亏平衡 2x²+3x−5","labelEn":"Break-even 2x^2+3x-5","values":{"a":"2","b":"3","c":"-5"}},
   {"label":"无实根判别 x²+2x+5","labelEn":"No real roots x^2+2x+5","values":{"a":"1","b":"2","c":"5"}}],function(){ solve(); });
