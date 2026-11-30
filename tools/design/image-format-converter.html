@@ -74,6 +74,10 @@
   border-color: var(--primary);
   transform: translateY(-1px);
 }
+.format-option:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
 .format-option.active {
   border-color: var(--primary);
   background: linear-gradient(135deg, rgba(255,107,53,0.08), rgba(124,58,237,0.08));
@@ -344,6 +348,18 @@
   color: var(--danger);
   background: rgba(239,68,68,0.1);
 }
+.file-preview-btn {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: var(--result-bg);
+  color: var(--text-primary);
+  border-radius: 7px;
+  padding: 4px 9px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.file-preview-btn:hover { border-color: var(--primary); color: var(--primary); }
+.file-preview-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .file-item .file-remove {
   width: 28px;
   height: 28px;
@@ -545,23 +561,23 @@
 
     <!-- 目标格式 -->
     <h3 style="margin-bottom:10px;">目标格式</h3>
-    <div class="format-grid" id="formatGrid">
-      <div class="format-option active" data-format="png" onclick="selectFormat('png')">
+    <div class="format-grid" id="formatGrid" role="radiogroup" aria-label="目标格式">
+      <div class="format-option active" data-format="png" role="radio" tabindex="0" aria-checked="true" onclick="selectFormat('png')" onkeydown="formatKeydown(event,this)">
         <span class="format-icon">🖼️</span>
         <div class="format-name">PNG</div>
         <div class="format-desc">无损 / 透明</div>
       </div>
-      <div class="format-option" data-format="jpeg" onclick="selectFormat('jpeg')">
+      <div class="format-option" data-format="jpeg" role="radio" tabindex="0" aria-checked="false" onclick="selectFormat('jpeg')" onkeydown="formatKeydown(event,this)">
         <span class="format-icon">📸</span>
         <div class="format-name">JPEG</div>
         <div class="format-desc">有损 / 小体积</div>
       </div>
-      <div class="format-option" data-format="webp" onclick="selectFormat('webp')">
+      <div class="format-option" data-format="webp" role="radio" tabindex="0" aria-checked="false" onclick="selectFormat('webp')" onkeydown="formatKeydown(event,this)">
         <span class="format-icon">⚡</span>
         <div class="format-name">WEBP</div>
         <div class="format-desc">现代 / 高压缩</div>
       </div>
-      <div class="format-option" data-format="bmp" onclick="selectFormat('bmp')">
+      <div class="format-option" data-format="bmp" role="radio" tabindex="0" aria-checked="false" onclick="selectFormat('bmp')" onkeydown="formatKeydown(event,this)">
         <span class="format-icon">🗺️</span>
         <div class="format-name">BMP</div>
         <div class="format-desc">位图 / 无压缩</div>
@@ -833,7 +849,8 @@
     status: [],        // ready | pending | done | error
     errors: {},        // idx -> 失败原因
     currentPreviewIdx: -1,
-    gen: 0             // 转换代次：参数变更 / 重新转换时自增，使在途异步回调失效
+    gen: 0,            // 转换代次：参数变更 / 重新转换时自增，使在途异步回调失效
+    loadGen: 0         // 加载代次：清空 / 移除 / 重新选择时自增，使在途 FileReader / Image 回调失效
   };
 
   var uploadZone = document.getElementById('uploadZone');
@@ -876,18 +893,37 @@
 window.__svgFileBlocked=__svgFileBlocked;
   function handleFiles(fileList) {
     var validTypes = ['image/png','image/jpeg','image/jpg','image/webp','image/bmp','image/gif','image/tiff'];
-    var count = 0;
+    var queued = [];
     Array.from(fileList).forEach(function(file) {
       if (__svgFileBlocked(file)) { return; }
       if (validTypes.indexOf(file.type) === -1 && !file.type.startsWith('image/')) {
         ToolBox.showToast('不支持的文件类型: ' + file.name, 'error');
         return;
       }
-      count++;
+      queued.push(file);
+    });
+    if(queued.length === 0) return;
+    // 新一代加载：重新选择文件、清空或移除时自增，旧 FileReader / Image 回调直接丢弃。
+    var loadGen = state.loadGen + 1;
+    state.loadGen = loadGen;
+    var settled = 0, loaded = 0, failed = 0;
+    function settle(){
+      settled++;
+      if(settled < queued.length) return;
+      if(state.loadGen !== loadGen) return;
+      var en = !!(typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn());
+      var msg = en
+        ? ('Loaded ' + loaded + ' of ' + queued.length + ' file(s)' + (failed ? ', ' + failed + ' failed' : ''))
+        : ('已加载 ' + loaded + '/' + queued.length + ' 个文件' + (failed ? '，' + failed + ' 个失败' : ''));
+      ToolBox.showToast(msg, failed ? 'warning' : 'info');
+    }
+    queued.forEach(function(file) {
       var reader = new FileReader();
       reader.onload = function(e) {
+        if(state.loadGen !== loadGen) return;
         var img = new Image();
         img.onload = function() {
+          if(state.loadGen !== loadGen) return;
           state.files.push({
             file: file,
             img: img,
@@ -897,21 +933,26 @@ window.__svgFileBlocked=__svgFileBlocked;
             height: img.naturalHeight
           });
           state.status[state.files.length - 1] = 'ready';
+          loaded++;
           renderFileList();
           updateUI();
+          settle();
         };
         img.onerror = function() {
+          if(state.loadGen !== loadGen) return;
+          failed++;
           ToolBox.showToast('图片加载失败: ' + file.name, 'error');
+          settle();
         };
         img.src = e.target.result;
       };
+      reader.onerror = function() {
+        if(state.loadGen !== loadGen) return;
+        failed++;
+        settle();
+      };
       reader.readAsDataURL(file);
     });
-    if (count > 0) {
-      setTimeout(function() {
-        ToolBox.showToast('已添加 ' + count + ' 个文件', 'info');
-      }, 300);
-    }
   }
 
   // ---- 渲染文件列表 ----
@@ -940,15 +981,16 @@ window.__svgFileBlocked=__svgFileBlocked;
         meta += ' → ' + getFormatName(state.results[idx].format || state.targetFormat);
       }
       var retryBtn = st === 'error' ? '<button class="btn" style="padding:2px 7px;font-size:11px;" onclick="event.stopPropagation();retryOne(' + idx + ')" title="重试这一张">重试</button>' : '';
-      html += '<div class="file-item" onclick="showPreview(' + idx + ')">'
-        + '<img class="file-thumb" src="' + item.img.src + '" alt="' + escHtml(item.name) + '">'
-        + '<div class="file-info">'
+      html += '<div class="file-item">'
+        + '<img class="file-thumb" src="' + item.img.src + '" alt="' + escHtml(item.name) + '" onclick="showPreview(' + idx + ')">'
+        + '<div class="file-info" onclick="showPreview(' + idx + ')">'
         + '<div class="file-name">' + escHtml(item.name) + '</div>'
         + '<div class="file-meta">' + meta + '</div>'
         + '</div>'
+        + '<button type="button" class="file-preview-btn" onclick="showPreview(' + idx + ')" aria-label="预览 ' + escHtml(item.name) + '">预览</button>'
         + '<span class="file-status ' + statusCls + '">' + statusText + '</span>'
         + retryBtn
-        + '<button class="file-remove" onclick="event.stopPropagation();removeFile(' + idx + ')" title="移除" aria-label="移除">×</button>'
+        + '<button type="button" class="file-remove" onclick="removeFile(' + idx + ')" title="移除" aria-label="移除">×</button>'
         + '</div>';
     });
     const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){container.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}container.innerHTML=__h1;
@@ -992,10 +1034,26 @@ window.__svgFileBlocked=__svgFileBlocked;
     state.targetFormat = format;
     invalidateResults(); // 切换格式：作废旧结果、撤销旧 URL、使在途任务失效
     document.querySelectorAll('.format-option').forEach(function(el) {
-      el.classList.toggle('active', el.dataset.format === format);
+      var on = el.dataset.format === format;
+      el.classList.toggle('active', on);
+      el.setAttribute('aria-checked', on ? 'true' : 'false');
     });
     var showQuality = (format === 'jpeg' || format === 'webp');
     document.getElementById('qualitySection').style.display = showQuality ? 'block' : 'none';
+  };
+  window.formatKeydown = function(e, el){
+    if(e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar'){
+      e.preventDefault();
+      selectFormat(el.dataset.format);
+      return;
+    }
+    if(['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].indexOf(e.key) < 0) return;
+    e.preventDefault();
+    var opts = Array.prototype.slice.call(document.querySelectorAll('.format-option'));
+    var idx = opts.indexOf(el);
+    var next = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? (idx + 1) % opts.length : (idx - 1 + opts.length) % opts.length;
+    opts[next].focus();
+    selectFormat(opts[next].dataset.format);
   };
 
   // ---- 质量更新 ----
@@ -1045,6 +1103,7 @@ window.__svgFileBlocked=__svgFileBlocked;
   // ---- 移除文件 ----
   window.removeFile = function(idx) {
     invalidateResults(); // 使在途任务失效、撤销所有结果 URL、清空下载 / 预览载体
+    state.loadGen++;      // 使仍在读取的旧文件回调失效，避免移除后又追加回来
     state.files.splice(idx, 1);
     renderFileList();
     updateUI();
@@ -1282,19 +1341,28 @@ window.__svgFileBlocked=__svgFileBlocked;
   // ---- 预览 ----
   window.showPreview = function(idx) {
     state.currentPreviewIdx = idx;
-    if (!state.files[idx] || !state.results[idx]) {
+    var item = state.files[idx];
+    if (!item) {
       document.getElementById('previewSection').style.display = 'none';
       return;
     }
 
-    var item = state.files[idx];
     var result = state.results[idx];
     var section = document.getElementById('previewSection');
-    section.style.display = 'block';
-
-    // 原始预览
     var origPreview = document.getElementById('origPreview');
     const __h2='<img src="' + item.img.src + '" alt="原始图片">';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){origPreview.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}origPreview.innerHTML=__h2;
+    if(!result){
+      // 尚未转换也可预览原图；转换结果位置明确提示，避免点击“预览”无反应。
+      section.style.display = 'block';
+      var en = !!(typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn());
+      document.getElementById('convPreview').innerHTML = '<p style="color:var(--text-muted);font-size:13px;padding:16px;">' + (en ? 'Not converted yet. Click “Convert” to see the result.' : '尚未转换，点击“开始转换”后查看结果。') + '</p>';
+      document.getElementById('origSizeLabel').textContent = formatSize(item.origSize);
+      document.getElementById('convSizeLabel').textContent = '—';
+      document.getElementById('compareStats').innerHTML = '';
+      try{ section.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }catch(e){}
+      return;
+    }
+    section.style.display = 'block';
 
     // 转换后预览
     var convPreview = document.getElementById('convPreview');
@@ -1364,6 +1432,7 @@ window.__svgFileBlocked=__svgFileBlocked;
   // ---- 清除全部 ----
   window.clearAll = function() {
     invalidateResults(); // 使在途任务失效 + 撤销结果 URL + 清空下载 / 预览载体
+    state.loadGen++;      // 清空后迟到的读取 / 解码回调不得再向列表插入图片
     state.files = [];
     renderFileList();
     updateUI();

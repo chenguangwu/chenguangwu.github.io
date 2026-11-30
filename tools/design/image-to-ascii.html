@@ -275,6 +275,7 @@ let charset='detailed';
 let img=null;
 var __asciiImgSrc='';   // 当前已加载图片的 data URL（供历史保存 / 恢复）
 var __asciiGen=0;       // 加载代次：换图 / 清空时自增，使在途 FileReader / Image 回调失效
+var __asciiHasResult=false; // 是否已有真实字符画结果；复制 / 下载只认此标志，不匹配界面文案
 
 function setCharset(el){
   document.querySelectorAll('.charset-btn').forEach(b=>b.classList.remove('active'));
@@ -305,6 +306,7 @@ function loadImage(){
   const file=document.getElementById('fileInput').files[0];
   if(!file)return;
   __asciiGen++;                 // 换图：旧在途任务失效
+  __asciiHasResult=false;
   const myGen=__asciiGen;
   const reader=new FileReader();
   reader.onload=e=>{
@@ -364,13 +366,14 @@ function convert(){
     result+=line+'\n';
   }
   document.getElementById('output').textContent=result;
+  __asciiHasResult=true;
 }
 
 function clamp(v){return Math.max(0,Math.min(255,v));}
 
 function copyResult(ev){
   const v=document.getElementById('output').textContent;
-  if(!v||v.indexOf('上传图片')>=0){alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No result to copy":"没有可复制的结果"));return;}
+  if(!__asciiHasResult||!v){alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No result to copy":"没有可复制的结果"));return;}
   const btn = (ev && ev.target) ? ev.target.closest('.btn') : null;
   navigator.clipboard.writeText(v).then(()=>{
     if(!btn) return;
@@ -381,7 +384,7 @@ function copyResult(ev){
 
 function downloadResult(){
   const v=document.getElementById('output').textContent;
-  if(!v||v.indexOf('上传图片')>=0){alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No downloadable result":"没有可下载的结果"));return;}
+  if(!__asciiHasResult||!v){alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No downloadable result":"没有可下载的结果"));return;}
   const blob=new Blob([v],{type:'text/plain;charset=utf-8'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
@@ -392,6 +395,7 @@ function downloadResult(){
 
 function clearAll(){
   __asciiGen++;            // 清空：使在途加载回调失效，防旧图复活
+  __asciiHasResult=false;
   img=null;
   __asciiImgSrc='';
   document.getElementById('fileInput').value='';
@@ -405,6 +409,7 @@ function clearAll(){
 window.__asciiRestore=function(dataUrl){
   if(!dataUrl){ return false; }
   __asciiGen++;
+  __asciiHasResult=false;
   var myGen=__asciiGen;
   var im=new Image();
   im.onload=()=>{
@@ -418,6 +423,7 @@ window.__asciiRestore=function(dataUrl){
   };
   im.onerror=()=>{
     var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    __asciiHasResult=false;
     document.getElementById('output').textContent=__en?'Saved image could not be loaded; the historic result cannot be replayed.':'历史图片加载失败，无法回放该结果（不会用当前图片冒充）。';
   };
   im.src=dataUrl;
@@ -500,8 +506,9 @@ function __image_to_asciiRender(keys,rk,en){
                 // 超限图未保存时明确告知不可回放，禁止拿当前图冒充历史结果。
                 if(rec.__asciiImg){
                     if(typeof window!=='undefined' && window.__asciiRestore) window.__asciiRestore(rec.__asciiImg);
-                    else document.getElementById('output').textContent=en?'Saved image is unavailable in this context.':'当前环境无法恢复已保存图片。';
+                    else { __asciiHasResult=false; document.getElementById('output').textContent=en?'Saved image is unavailable in this context.':'当前环境无法恢复已保存图片。'; }
                 }else{
+                    __asciiHasResult=false;
                     document.getElementById('output').textContent=en
                         ?'This record has no stored image (source exceeded 64 KB or was not saved). Parameters were restored, but the ASCII result cannot be replayed; upload the original image and run again.'
                         :'该历史记录未保存原图（原图超过 64 KB 或未随记录保存），已恢复参数但无法回放字符画结果；请重新上传原图计算。';

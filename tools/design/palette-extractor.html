@@ -826,7 +826,8 @@
       try {
         doExtract();
       } catch (err) {
-        ToolBox.showToast('分析出错: ' + err.message, 'error');
+        var en = !!(typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn());
+        ToolBox.showToast((en ? 'Analysis failed: ' : '分析出错: ') + err.message, 'error');
       }
       loadingOverlay.classList.remove('show');
     }, 50);
@@ -836,13 +837,25 @@
     // 绘制到 Canvas（缩小提高性能）
     var maxDim = 200;
     var scale = Math.min(maxDim / previewImg.naturalWidth, maxDim / previewImg.naturalHeight, 1);
-    var w = Math.round(previewImg.naturalWidth * scale);
-    var h = Math.round(previewImg.naturalHeight * scale);
+    // 极窄 / 极高图缩放后另一边可能四舍五入到 0；至少保留 1 像素才能读取颜色。
+    var w = Math.max(1, Math.round(previewImg.naturalWidth * scale));
+    var h = Math.max(1, Math.round(previewImg.naturalHeight * scale));
     canvas.width = w;
     canvas.height = h;
+    var en = !!(typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn());
     var ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(previewImg, 0, 0, w, h);
-    var imgData = ctx.getImageData(0, 0, w, h);
+    if(!ctx){
+      ToolBox.showToast(en ? 'Canvas 2D is unavailable; colour extraction failed.' : '浏览器无法创建采样画布，颜色提取失败。', 'error');
+      return;
+    }
+    var imgData;
+    try{
+      ctx.drawImage(previewImg, 0, 0, w, h);
+      imgData = ctx.getImageData(0, 0, w, h);
+    }catch(err){
+      ToolBox.showToast((en ? 'Could not read sampled pixels: ' : '读取采样像素失败：') + err.message, 'error');
+      return;
+    }
     var data = imgData.data;
 
     // 采集像素（跳过全透明像素）
@@ -868,16 +881,68 @@
     // 执行中位切分
     var rawPalette = medianCut(pixels, 0, maxDepth);
 
-    // 排序并截取目标数量
-    rawPalette.sort(function(a, b) { return b.count - a.count; });
-    if (rawPalette.length > count) {
-      rawPalette = rawPalette.slice(0, count);
+    // 非 2 的幂色数：中位切分先产出 2^maxDepth 簇，再逐步合并最小簇到最近的簇，
+    // 直到正好 count 簇。所有采样像素始终归属某个最终簇，占比分母是全部采样像素，
+    // 既不会只对保留簇重新归一，也不会出现被截断色簇的像素凭空消失。
+    while(rawPalette.length > count && rawPalette.length > 1){
+      rawPalette.sort(function(a, b) { return a.count - b.count; });
+      var small = rawPalette[0];
+      var nearest = 1, nearestDist = Infinity;
+      for(var ri = 1; ri < rawPalette.length; ri++){
+        var rr = rawPalette[ri].r - small.r, rg = rawPalette[ri].g - small.g, rb = rawPalette[ri].b - small.b;
+        var dist = rr*rr + rg*rg + rb*rb;
+        if(dist < nearestDist){ nearestDist = dist; nearest = ri; }
+      }
+      var target = rawPalette[nearest];
+      var total = small.count + target.count;
+      target.r = Math.round((small.r * small.count + target.r * target.count) / total);
+      target.g = Math.round((small.g * small.count + target.g * target.count) / total);
+      target.b = Math.round((small.b * small.count + target.b * target.count) / total);
+      target.count = total;
+      rawPalette.splice(0, 1);
     }
 
-    // D-N231：中位切分产出 2^maxDepth 簇后截到 count 簇，被截掉的簇像素不应
-    // 再计入分母，否则占比合计 < 100%（5 色时仅 62.5%）。按保留簇像素数归一。
-    var keptTotal = rawPalette.reduce(function(s, c) { return s + c.count; }, 0);
-    if (keptTotal <= 0) keptTotal = pixels.length;
+    // 以合并后的簇为初始中心做 Lloyd 迭代；空簇用当前最远像素重新播种，
+    // 避免重复中心占位。最后按全部采样像素重新归属一次，占比分母始终是整图。
+    for(var iter = 0; iter < 6; iter++){
+      var sums = rawPalette.map(function(){ return {r:0,g:0,b:0,n:0}; });
+      var far = {d:-1, p:null};
+      for(var pi = 0; pi < pixels.length; pi++){
+        var pr = pixels[pi][0], pg = pixels[pi][1], pb = pixels[pi][2];
+        var best = 0, bestDist = Infinity;
+        for(var ci = 0; ci < rawPalette.length; ci++){
+          var cr = rawPalette[ci].r, cg = rawPalette[ci].g, cb = rawPalette[ci].b;
+          var d = (pr-cr)*(pr-cr) + (pg-cg)*(pg-cg) + (pb-cb)*(pb-cb);
+          if(d < bestDist){ bestDist = d; best = ci; }
+        }
+        sums[best].r += pr; sums[best].g += pg; sums[best].b += pb; sums[best].n++;
+        if(bestDist > far.d){ far.d = bestDist; far.p = pixels[pi]; }
+      }
+      for(var si = 0; si < rawPalette.length; si++){
+        if(sums[si].n > 0){
+          rawPalette[si].r = Math.round(sums[si].r / sums[si].n);
+          rawPalette[si].g = Math.round(sums[si].g / sums[si].n);
+          rawPalette[si].b = Math.round(sums[si].b / sums[si].n);
+          rawPalette[si].count = sums[si].n;
+        } else if(far.p){
+          rawPalette[si].r = far.p[0]; rawPalette[si].g = far.p[1]; rawPalette[si].b = far.p[2];
+          rawPalette[si].count = 0;
+        }
+      }
+    }
+    // 最终归属：按最近中心统计每个簇的真实像素数（并丢弃空簇）
+    var finalCounts = rawPalette.map(function(){ return 0; });
+    for(var fi = 0; fi < pixels.length; fi++){
+      var fr = pixels[fi][0], fg = pixels[fi][1], fb = pixels[fi][2];
+      var fbest = 0, fdist = Infinity;
+      for(var ci2 = 0; ci2 < rawPalette.length; ci2++){
+        var cr2 = rawPalette[ci2].r, cg2 = rawPalette[ci2].g, cb2 = rawPalette[ci2].b;
+        var d2 = (fr-cr2)*(fr-cr2) + (fg-cg2)*(fg-cg2) + (fb-cb2)*(fb-cb2);
+        if(d2 < fdist){ fdist = d2; fbest = ci2; }
+      }
+      finalCounts[fbest]++;
+    }
+    rawPalette = rawPalette.map(function(c, i){ c.count = finalCounts[i]; return c; }).filter(function(c){ return c.count > 0; });
 
     // 构建结果
     state.palette = rawPalette.map(function(c) {
@@ -887,7 +952,7 @@
         r: c.r, g: c.g, b: c.b,
         hex: hex,
         count: c.count,
-        percent: ((c.count / keptTotal) * 100).toFixed(1),
+        percent: pixels.length > 0 ? ((c.count / pixels.length) * 100).toFixed(1) : '0.0',
         hue: hsl.h,
         lightness: hsl.l,
         luminance: relativeLuminance(c.r, c.g, c.b)
