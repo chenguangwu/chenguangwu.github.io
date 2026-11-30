@@ -172,7 +172,7 @@
   <div class="card tool-card-accent" style="--tool-accent:#06B6D4;">
      <h2 data-zh="🔬 科学计算器">🔬 Scientific Calculator</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">表达式求值前先做符号归一：× 换为 *、÷ 换为 /、全角减号换为 -，^ 按幂运算解析；三角函数在角度模式下按 sin/cos/tan(角度 × π ÷ 180) 计算；阶乘在求值阶段用循环累乘，非整数、负数或 n>170 判为表达式错误，弧度模式下直接调用；log 按 log10、ln 按自然对数、sqrt 按开方计算，PI 与 E 为常量。求值由受限递归下降解析器完成，仅放行四则运算、括号、幂、后缀百分号（x% = x/100）、后缀阶乘（n!，0≤n≤170 的整数）与白名单函数/常量，不支持变量、赋值、属性访问（如 Math.sin）或任意函数名，此类写法会提示表达式错误。结果非数值或非有限值时判为表达式错误；历史最多保留 50 条，超出后丢弃最早一条</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">表达式求值前先做符号归一：× 换为 *、÷ 换为 /、全角减号换为 -，^ 按幂运算解析；三角函数在角度模式下按 sin/cos/tan(角度 × π ÷ 180) 计算；阶乘在求值阶段用循环累乘，非整数、负数或 n>170 判为表达式错误，弧度模式下直接调用；log 按 log10、ln 按自然对数、sqrt 按开方计算，PI 与 E 为常量。求值由受限递归下降解析器完成，仅放行四则运算、括号、幂、后缀百分号（x% = x/100）、后缀阶乘（n!，0≤n≤170 的整数）与白名单函数/常量，不支持变量、赋值、属性访问（如 Math.sin）或任意函数名，此类写法会提示表达式错误。结果非数值或非有限值时判为表达式错误；历史最多保留 50 条，超出后丢弃最早一条。切换 DEG/RAD 时，若当前显示为上一次表达式的结果，则用保存的原表达式在新角度制下重算，并更新同一条历史（历史条标注 [DEG]/[RAD]）；未计算状态只切换模式，不写入数值历史，也不把结果当新表达式重复求值。</div>
   <div class="formula-desc">本计算器基于标准数学运算与单位换算约定，输入按数字格式解析，结果实时输出；纯前端本地计算，数据不上传服务器。 工具名称：科学计算器 - 科学研究领域的在线工具。</div>
 </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="提供四则、幂、对数、三角函数等科学运算，支持括号与历史，适合学习作业与工程速算，纯前端运行无需安装。">A browser scientific calculator with the four operations, powers, factorials, percentages, logarithms, trigonometry, brackets and history, all offline.</p>
@@ -310,6 +310,9 @@ let expression = '';
 let resultShown = false;
 let displayOverride = null;
 let mode = 'deg';
+let lastExpr = null;
+let lastMode = 'deg';
+let lastHistoryIndex = -1;
 const history = [];
 
 const display = document.getElementById('display');
@@ -322,6 +325,7 @@ function updateDisplay(){
 
 function appendChar(ch, isOp){
   displayOverride = null;
+  lastExpr = null; lastHistoryIndex = -1;
   if(resultShown && !isOp && /[0-9.]/.test(ch)){
     expression = '';
     resultShown = false;
@@ -337,6 +341,7 @@ function appendChar(ch, isOp){
 
 function insertFunc(fn){
   displayOverride = null;
+  lastExpr = null; lastHistoryIndex = -1;
   if(resultShown){ expression = ''; resultShown = false; }
   expression += fn;
   updateDisplay();
@@ -344,6 +349,7 @@ function insertFunc(fn){
 
 function insertPow(){
   displayOverride = null;
+  lastExpr = null; lastHistoryIndex = -1;
   if(resultShown){ resultShown = false; }
   expression += '^';
   updateDisplay();
@@ -351,6 +357,7 @@ function insertPow(){
 
 function insertConst(name){
   displayOverride = null;
+  lastExpr = null; lastHistoryIndex = -1;
   if(resultShown){ expression = ''; resultShown = false; }
   expression += name;
   updateDisplay();
@@ -358,6 +365,7 @@ function insertConst(name){
 
 function backspace(){
   displayOverride = null;
+  lastExpr = null; lastHistoryIndex = -1;
   if(resultShown){ expression = ''; resultShown = false; }
   else expression = expression.slice(0, -1);
   updateDisplay();
@@ -366,6 +374,7 @@ function backspace(){
 function clearAll(){
   expression = '';
   displayOverride = null;
+  lastExpr = null; lastMode = mode; lastHistoryIndex = -1;
   resultShown = false;
   historyEl.textContent = '';
   updateDisplay();
@@ -379,8 +388,27 @@ function clearHistory(){
 function setMode(m){
   mode = m;
   document.querySelectorAll('.calc-modes button').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
-  // DEG/RAD 切换后若有表达式则按新角度制重算，避免显示仍为上一种角度制的结果。
-  calculate();
+  // 仅当当前显示是上一次表达式的结果时，才用原表达式在新角度制下重算；
+  // 未计算状态只切换模式，不插入数值历史，也不把结果当作新表达式。
+  if(lastExpr === null || !resultShown || displayOverride === null) return;
+  try{
+    const r = tokenizeAndEval(lastExpr);
+    if(typeof r !== 'number' || !isFinite(r)) throw new Error();
+    const formatted = formatNumber(r);
+    expression = String(r);
+    displayOverride = String(formatted);
+    resultShown = true;
+    if(lastHistoryIndex >= 0 && history[lastHistoryIndex]){
+      history[lastHistoryIndex] = {expr:lastExpr, result:formatted, raw:r, mode:m};
+    }
+    historyEl.textContent = '[' + m.toUpperCase() + '] ' + lastExpr + ' =';
+    lastMode = m;
+    renderHistory();
+    updateDisplay();
+  }catch(e){
+    historyEl.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Expression error":"表达式错误");
+    display.textContent = 'Error';
+  }
 }
 
 // 受限表达式解析：仅放行运算符、括号、白名单函数与常量，禁止任意标识符 / 成员访问 / 动态执行
@@ -483,13 +511,18 @@ function tokenizeAndEval(expr){
 
 function calculate(){
   if(!expression) return;
+  const originalExpr = expression;
+  const evalMode = mode;
   try{
-    const r = tokenizeAndEval(expression);
+    const r = tokenizeAndEval(originalExpr);
     if(typeof r !== 'number' || !isFinite(r)) throw new Error();
     const formatted = formatNumber(r);
-    historyEl.textContent = expression + ' =';
-    history.unshift({expr: expression, result: formatted, raw: r});
+    historyEl.textContent = '[' + evalMode.toUpperCase() + '] ' + originalExpr + ' =';
+    history.unshift({expr: originalExpr, result: formatted, raw: r, mode: evalMode});
     if(history.length > 50) history.pop();
+    lastExpr = originalExpr;
+    lastMode = evalMode;
+    lastHistoryIndex = 0;
     renderHistory();
     expression = String(r);
     displayOverride = String(formatted);
@@ -513,7 +546,7 @@ function renderHistory(){
   if(!history.length){ const __h0='<p style="color:var(--text-muted);font-size:13px;">暂无历史记录</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){historyList.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}historyList.innerHTML=__h0; return; }
   const __h1=history.map((h,hi) => `
     <button type="button" class="calc-history-item" data-hi="${hi}" onclick="useHistory(${hi})" style="display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #f0f0f0;padding:8px 4px;cursor:pointer;font:inherit;">
-      <div style="color:var(--text-muted);font-size:12px;">${escapeHtml(h.expr)}</div>
+      <div style="color:var(--text-muted);font-size:12px;">${h.mode ? '['+h.mode.toUpperCase()+'] ' : ''}${escapeHtml(h.expr)}</div>
       <div style="color:var(--primary);font-weight:600;">= ${escapeHtml(h.result.toString())}</div>
     </button>
   `).join('');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){historyList.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}historyList.innerHTML=__h1;
@@ -525,6 +558,9 @@ function useHistory(i){
   expression = String(h.raw);
   displayOverride = String(h.result);
   resultShown = true;
+  lastExpr = h.expr;
+  lastMode = h.mode || mode;
+  lastHistoryIndex = i;
   historyEl.textContent = '';
   updateDisplay();
 }

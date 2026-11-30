@@ -1487,8 +1487,8 @@ const CASES = [
     "slug": "science/tide-height-estimator",
     "inputs": { "inputDate": "2024-06-01", "inputLat": "30", "coastType": "open", "moonPhaseMode": "manual", "moonPhase": "0" },
     "clicks": ["calc()"],
-    "expect": ["潮差： 1.08 米"],
-    "ref": "SMS-152 相位修正后：手动月龄=0(新月/大潮 tideFactor=1)，2024-06-01 doy153 近夏至 ⇒ solar=0.46·|sin((153−80)/365.25·2π)|=0.437；纬度 30° 修正 0.906，开阔海岸 1.0x，high=0.52·(1+0.437)·0.906=0.677，潮差=1.6×high=1.08 m。旧 cos 公式此日 solar 很小 ⇒ 0.86 m。默认 moonPhaseMode=auto ⇒ 不出现 1.08。"
+    "expect": ["潮差： 1.35 米"],
+    "ref": "SMS-152 相位修正后：手动月龄=0(新月/大潮 tideFactor=1)，2024-06-01 doy153 近夏至 ⇒ solar=0.46·|sin((153−80)/365.25·2π)|=0.437；纬度 30° 修正 0.906，开阔海岸 1.0x，high=0.52·(1+0.437)·0.906=0.677，潮差=2×high=1.354 m（高潮 +0.677、低潮 −0.677，曲线与结果卡统一用余弦模型对称极值）⇒ 显示 1.35 米。旧实现低潮取高潮的 −0.6 倍得 1.08 m，与曲线最低 −1 倍不一致；默认 moonPhaseMode=auto ⇒ 不出现 1.35。"
   },
   {
     "slug": "it/phone-qr",
@@ -1531,9 +1531,9 @@ const CASES = [
       "groups": "1\n2\n3"
     },
     "expect": [
-      "每组至少需要 2 个观测值（否则组内自由度 N−k ≤ 0，F 无定义）\n1 2 3"
+      "总样本数 N 必须大于组数 k（否则组内自由度 N−k ≤ 0，F 无定义）\n1 2 3"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"groups\":\"1\\n2\\n3\"}，每组仅 1 个观测 ⇒ 输出区提示「每组至少需要 2 个观测值（否则组内自由度 N−k ≤ 0，F 无定义）」；默认态（每组≥2）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"groups\":\"1\\n2\\n3\"}，三组各 1 个观测 ⇒ N=k=3、组内自由度 0，输出区提示「总样本数 N 必须大于组数 k（否则组内自由度 N−k ≤ 0，F 无定义）」；单元素组本身不再被一概拒绝（1 与 2,3 可算出 F=3）；默认态（每组≥2）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "science/calc-1",
@@ -2471,7 +2471,7 @@ const CASES = [
   {
     "slug": "science/calculator",
     "clicks": ["expression='(2+3)*4^2';calculate()"],
-    "expect": ["80", "(2+3)*4^2 ="],
+    "expect": ["[DEG] (2+3)*4^2 = 80"],
     "ref": "表达式求值独立复算：(2+3)×4² = 5×16 = 80；点击后 display 显示 80、历史行显示「(2+3)*4^2 =」。默认 expression 为空 ⇒ calculate() 直接 return，display 停在 0、历史为空，两锚均不命中（判别时清空 clicks 即回默认态）。"
   },
   {
@@ -2911,7 +2911,7 @@ const CASES = [
 },
 {
   "slug": 'science/calculator',
-  "clicks": ['(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+\'/\'+\'tools/science/calculator.html\',\'utf8\');var i=h.indexOf(\'function setMode(\');var j=h.indexOf(\'\\nfunction \',i+10);var seg=i>=0?h.slice(i,j>0?j:i+600):\'\';var ok=seg.indexOf(\'calculate();\')>=0;document.getElementById(\'__tbProbe\').textContent=\'CALCM0 \'+(ok?\'OK\':\'BAD\');})();'],
+  "clicks": ['(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+\'/\'+\'tools/science/calculator.html\',\'utf8\');var i=h.indexOf(\'function setMode(\');var j=h.indexOf(\'\\nfunction \',i+10);var seg=i>=0?h.slice(i,j>0?j:i+600):\'\';var ok=seg.indexOf(\'tokenizeAndEval(lastExpr)\')>=0&&seg.indexOf(\'lastHistoryIndex\')>=0&&seg.indexOf(\'calculate();\')<0;document.getElementById(\'__tbProbe\').textContent=\'CALCM0 \'+(ok?\'OK\':\'BAD\');})();'],
   "expect": ['CALCM0 OK'],
   "ref": "第1340批·模式切换残留旧结果修复源码形态强锚：旧版 setMode 只切显示不重算，共用结果区保留上一模式结论；修复后切换即按新口径重算。旧版无 ⇒ BAD。"
 },

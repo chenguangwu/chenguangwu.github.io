@@ -137,7 +137,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="基于月球引力模型估算理论潮汐高度，输入日期、月相和纬度即可计算">Estimate theoretical tide height from date, moon phase and latitude using a lunar-gravity model for coastal and fishing reference.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">潮汐高度估算（本页代码口径，简化天文模型）：月龄=距 2024-01-11 新月基准日的天数模 29.53059；月相分 8 档给潮汐因子（朔/望 1.0、上下弦 0.5、蛾眉/凸月 0.7）；太阳因子=0.46×|cos(2π×(年积日−80)÷365.25)|；高潮=0.52×(月相因子+太阳因子)×(0.3+0.7×cos|纬度|)×海岸系数（开阔 1.0、半封闭 1.8、漏斗形 4.0）；低潮=−高潮×0.6；潮差=高潮−低潮。校验：未选日期提示「请选择日期」并中止；纬度非数值按 0 兜底。判据：相位距朔/望&lt;0.06 判大潮、距上下弦&lt;0.06 判小潮、其余中潮；|纬度|&lt;5° 半日潮为主、&gt;60° 全日潮成分增大。</div>
+      <div class="formula-eq">潮汐高度估算（本页代码口径，简化天文模型）：月龄=距 2024-01-11 新月基准日的天数模 29.53059；月相分 8 档给潮汐因子（朔/望 1.0、上下弦 0.5、蛾眉/凸月 0.7）；太阳因子=0.46×|sin(2π×(年积日−80)÷365.25)|；高潮=0.52×(月相因子+太阳因子)×(0.3+0.7×cos|纬度|)×海岸系数（开阔 1.0、半封闭 1.8、漏斗形 4.0）；半日潮余弦曲线以高潮为振幅，低潮=−高潮；潮差=高潮−低潮=2×高潮。校验：未选日期提示「请选择日期」并中止；纬度必须为 −90°~90° 的有限数值，否则提示并中止。判据：相位距朔/望&lt;0.06 判大潮、距上下弦&lt;0.06 判小潮、其余中潮；|纬度|&lt;5° 半日潮为主、&gt;60° 全日潮成分增大。</div>
       <div class="formula-desc">基于月球引力模型估算理论潮汐高度，输入日期、月相和纬度即可计算</div>
     </div>
 
@@ -431,8 +431,8 @@ function calc(){
 
   // 高潮高度（从平均海平面）
   const highTide = baseAmplitude * totalTideFactor * latFactor * cm;
-  // 低潮高度（从平均海平面，取负值表示低于平均海面）
-  const lowTide = -baseAmplitude * totalTideFactor * 0.6 * latFactor * cm;
+  // 低潮高度：半日潮余弦模型的最低点为 −A，与高潮 +A 对称，避免结果卡和曲线口径不一致
+  const lowTide = -highTide;
   // 潮差（高潮-低潮）
   const tideRange = highTide - lowTide;
 
@@ -468,28 +468,28 @@ function calc(){
     const time = noon + h * 3600000;
     // 半日潮：约12.42小时一个周期
     const tideHour = (h - moonTransitOffset) * 2 * Math.PI / 12.42;
-    const tideH = baseAmplitude * totalTideFactor * latFactor * cm * Math.cos(tideHour);
+    const tideH = highTide * Math.cos(tideHour);
     curveData.push({ hour: h, height: tideH });
   }
 
   // 生成潮汐曲线（ASCII 可视化）
   let chart = '';
-  const maxH = Math.max(highTide, 0.1);
-  const scale = 20; // 每米对应的字符高度
-  for(let row = scale * maxH; row >= -scale * Math.abs(lowTide); row -= scale * maxH / 10){
+  const maxH = Math.max(Math.abs(highTide), Math.abs(lowTide), 0.1);
+  const step = maxH / 10; // 每行 0.1 个振幅，判点阈值与纵轴单位同为米
+  for(let k = 10; k >= -10; k--){
+    const hVal = k * step;
     let line = '';
-    const hVal = row / scale;
     for(let h = 0; h < 24; h++){
       const cd = curveData[h];
-      if(Math.abs(cd.height - hVal) < scale * maxH / 10){
+      if(Math.abs(cd.height - hVal) < step / 2){
         line += '●';
-      } else if(row === 0){
+      } else if(k === 0){
         line += '─';
       } else {
         line += ' ';
       }
     }
-    chart += `<span style="font-family:monospace;font-size:11px;color:var(--text-muted);">${hVal.toFixed(1)}m</span> <span style="font-family:monospace;font-size:11px;color:var(--primary);">${line}</span><br>`;
+    chart += `<span style="font-family:monospace;font-size:11px;color:var(--text-muted);">${hVal.toFixed(2)}m</span> <span style="font-family:monospace;font-size:11px;color:var(--primary);">${line}</span><br>`;
   }
   chart += '<span style="font-family:monospace;font-size:11px;color:var(--text-muted);padding-left:40px;">';
   for(let h = 0; h < 24; h += 3) chart += `${String(h).padStart(2,'0')}h  `;

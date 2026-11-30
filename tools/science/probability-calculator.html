@@ -148,7 +148,7 @@ label{margin-top:10px;}
      <h2 data-zh="🧮 概率计算器">🧮 Probability Calculator</h2>
     <p style="color:var(--text-muted);font-size:13px;margin-bottom:8px;" data-zh="常见概率分布计算与可视化">Compute event probabilities for common discrete and continuous distributions and visualise the distribution curve.</p>    <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">概率计算（本页代码口径，六模式）：正态 between P(a≤X≤b)=Φ((b−μ)÷σ)−Φ((a−μ)÷σ)（Φ 由 erf 实现，另支持 pdf/cdf/逆 cdf）；二项 pmf=C(n,k)·p^k·(1−p)^(n−k)、between=CDF(b)−(a&gt;0 时 CDF(a−1) 否则 0)；泊松 pmf=λ^k·e^(−λ)÷k!；均匀、指数按标准 pdf/cdf/逆 cdf；基本概率独立时 P(A∩B)=P(A)P(B)、P(A∪B)=P(A)+P(B)−P(A)P(B)，互斥时交为 0、并取 min(1, pa+pb)。校验：正态 σ&gt;0、逆 cdf 概率∈(0,1)、二项 n≥1 且 p∈[0,1]、泊松 λ≥0、均匀上界&gt;下界、指数 λ&gt;0、基本概率∈[0,1]，否则分项提示并中止。判据：无固定分级，各分布附 E(X)/Var(X) 卡片——正态 μ,σ²、二项 np,np(1−p)、泊松 λ,λ、均匀 (a+b)÷2,(b−a)²÷12、指数 1÷λ,1÷λ²。</div>
+      <div class="formula-eq">概率计算（本页代码口径，六模式）：正态 between P(a≤X≤b)=Φ((b−μ)÷σ)−Φ((a−μ)÷σ)（Φ 由 erf 实现，另支持 pdf/cdf/逆 cdf）；二项 pmf=C(n,k)·p^k·(1−p)^(n−k)、between=CDF(b)−(a&gt;0 时 CDF(a−1) 否则 0)；泊松 pmf=λ^k·e^(−λ)÷k!；均匀、指数按标准 pdf/cdf/逆 cdf；基本概率独立时 P(A∩B)=P(A)P(B)、P(A∪B)=P(A)+P(B)−P(A)P(B)，互斥时交为 0、并取 min(1, pa+pb)。校验：正态 σ&gt;0、逆 cdf 概率∈(0,1)、二项 n≥1 且 p∈[0,1]、泊松 λ≥0、均匀上界&gt;下界、指数 λ&gt;0、基本概率∈[0,1]，否则分项提示并中止；二项/泊松的 n、k 与区间端点按完整数值解析并校验为非负整数，小数或指数写法不会被 parseInt 截断，非法输入直接提示并停止。判据：无固定分级，各分布附 E(X)/Var(X) 卡片——正态 μ,σ²、二项 np,np(1−p)、泊松 λ,λ、均匀 (a+b)÷2,(b−a)²÷12、指数 1÷λ,1÷λ²。</div>
       <div class="formula-desc">正态分布概率按标准正态累积分布 Φ 求区间概率；二项/泊松等分布按各自概率质量函数累加，二项分布在 n 较大时可用正态近似。</div>
     </div>
 
@@ -519,6 +519,20 @@ function renderInputs(){
   }, 10);
 }
 
+function __enUI(){ try{ return typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn(); }catch(e){ return false; } }
+function readCount(id, label, min, labelEn){
+  const el = document.getElementById(id);
+  const raw = el ? String(el.value == null ? '' : el.value).trim() : '';
+  const v = raw === '' ? NaN : Number(raw);
+  if(!isFinite(v) || Math.floor(v) !== v || v < min){
+    const name = __enUI() ? (labelEn || label) : label;
+    return {ok:false, msg: __enUI()
+      ? name + ' must be an integer ≥ ' + min + '. The current input "' + raw + '" is not a valid integer, so the calculation was stopped.'
+      : label + ' 必须是不小于 ' + min + ' 的整数；当前输入「' + raw + '」不是有效整数，已停止计算。'};
+  }
+  return {ok:true, v:v};
+}
+
 function calculate(){
   if(currentDist === 'basic'){
     calcBasic();
@@ -555,25 +569,27 @@ function calculate(){
       saveHistory('正态分布', {mu, sigma, type, result: extractResult(html)});
     }
   } else if(currentDist === 'binomial'){
-    const n = parseInt(document.getElementById('n').value);
     const p = parseFloat(document.getElementById('p').value);
     const type = document.getElementById('calcType').value;
-    if(!isFinite(n)||n<1||!isFinite(p)||p<0||p>1){ html = '<p style="color:var(--danger);">请输入有效参数</p>'; }
+    const nR = readCount('n', '试验次数 n', 1, 'trial count n');
+    const k1R = readCount('k1', type === 'between' ? '区间下界' : '成功次数 k', 0, type === 'between' ? 'lower bound' : 'success count k');
+    const k2R = type === 'between' ? readCount('k2', '区间上界', 0, 'upper bound') : {ok:true, v:0};
+    if(!nR.ok || !k1R.ok || !k2R.ok){ html = '<p style="color:var(--danger);">' + (nR.ok ? (k1R.ok ? k2R.msg : k1R.msg) : nR.msg) + '</p>'; }
+    else if(type === 'between' && k1R.v > k2R.v){ html = '<p style="color:var(--danger);">区间下界不能大于上界</p>'; }
+    else if(!isFinite(p)||p<0||p>1){ html = '<p style="color:var(--danger);">概率 p 必须在 0 ~ 1 之间</p>'; }
     else {
-      const __kRaw=parseInt(document.getElementById('k1').value);
-      const __bRaw=parseInt((document.getElementById('k2')||{}).value||'0');
-      if(n>100000||__kRaw>100000||__bRaw>100000){ html='<p style="color:var(--danger);">为保证浏览器响应，二项分布 n、k 上限为 100000；超出请改用正态近似或专业统计软件。</p>'; }
+      const n = nR.v;
+      if(n>100000||k1R.v>100000||k2R.v>100000){ html='<p style="color:var(--danger);">为保证浏览器响应，二项分布 n、k 上限为 100000；超出请改用正态近似或专业统计软件。</p>'; }
       else if(type === 'pmf'){
-        const k = parseInt(document.getElementById('k1').value);
+        const k = k1R.v;
         const pmf = binomialPMF(k, n, p);
         html = renderDistResult('二项分布 B('+n+', '+fmt(p)+')', 'P(X = '+k+') = '+fmt(pmf), pmf, 'prob');
       } else if(type === 'cdf'){
-        const k = parseInt(document.getElementById('k1').value);
+        const k = k1R.v;
         const cdf = binomialCDF(k, n, p);
         html = renderDistResult('二项分布 B('+n+', '+fmt(p)+')', 'P(X ≤ '+k+') = '+fmt(cdf), cdf, 'cdf');
       } else if(type === 'between'){
-        const a = parseInt(document.getElementById('k1').value);
-        const b = parseInt(document.getElementById('k2').value);
+        const a = k1R.v, b = k2R.v;
         const pa = a>0 ? binomialCDF(a-1, n, p) : 0;
         const pb = binomialCDF(b, n, p);
         const prob = pb - pa;
@@ -584,22 +600,23 @@ function calculate(){
   } else if(currentDist === 'poisson'){
     const lambda = parseFloat(document.getElementById('lambda').value);
     const type = document.getElementById('calcType').value;
-    if(!isFinite(lambda)||lambda<0){ html = '<p style="color:var(--danger);">请输入有效参数</p>'; }
+    const k1R = readCount('k1', type === 'between' ? '区间下界' : '次数 k', 0, type === 'between' ? 'lower bound' : 'count k');
+    const k2R = type === 'between' ? readCount('k2', '区间上界', 0, 'upper bound') : {ok:true, v:0};
+    if(!k1R.ok || !k2R.ok){ html = '<p style="color:var(--danger);">' + (k1R.ok ? k2R.msg : k1R.msg) + '</p>'; }
+    else if(type === 'between' && k1R.v > k2R.v){ html = '<p style="color:var(--danger);">区间下界不能大于上界</p>'; }
+    else if(!isFinite(lambda)||lambda<0){ html = '<p style="color:var(--danger);">λ 必须为非负有限数</p>'; }
     else {
-      const __kRaw=parseInt(document.getElementById('k1').value);
-      const __bRaw=parseInt((document.getElementById('k2')||{}).value||'0');
-      if(lambda>100000||__kRaw>100000||__bRaw>100000){ html='<p style="color:var(--danger);">为保证浏览器响应，泊松分布 λ、k 上限为 100000；超出请改用专业统计软件。</p>'; }
+      if(lambda>100000||k1R.v>100000||k2R.v>100000){ html='<p style="color:var(--danger);">为保证浏览器响应，泊松分布 λ、k 上限为 100000；超出请改用专业统计软件。</p>'; }
       else if(type === 'pmf'){
-        const k = parseInt(document.getElementById('k1').value);
+        const k = k1R.v;
         const pmf = poissonPMF(k, lambda);
         html = renderDistResult('泊松分布 P('+num(lambda)+')', 'P(X = '+k+') = '+fmt(pmf), pmf, 'prob');
       } else if(type === 'cdf'){
-        const k = parseInt(document.getElementById('k1').value);
+        const k = k1R.v;
         const cdf = poissonCDF(k, lambda);
         html = renderDistResult('泊松分布 P('+num(lambda)+')', 'P(X ≤ '+k+') = '+fmt(cdf), cdf, 'cdf');
       } else if(type === 'between'){
-        const a = parseInt(document.getElementById('k1').value);
-        const b = parseInt(document.getElementById('k2').value);
+        const a = k1R.v, b = k2R.v;
         const pa = a>0 ? poissonCDF(a-1, lambda) : 0;
         const pb = poissonCDF(b, lambda);
         const prob = pb - pa;
@@ -689,7 +706,8 @@ function renderDistResult(title, resultText, value, type){
     html += '<div class="func-card"><div class="name">标准差</div><div class="val">'+num(sigma)+'</div></div>';
     html += '</div>';
   } else if(currentDist==='binomial'){
-    const n = parseInt(document.getElementById('n').value);
+    const nR = readCount('n', '试验次数 n', 1, 'trial count n');
+    const n = nR.ok ? nR.v : NaN;
     const p = parseFloat(document.getElementById('p').value);
     html += '<div class="func-grid">';
     html += '<div class="func-card"><div class="name">均值 E(X)</div><div class="val">'+num(n*p)+'</div></div>';
@@ -836,9 +854,10 @@ function drawDistPlot(){
       points.push({x, y: exponentialPDF(x, lambda)});
     }
   } else if(currentDist === 'binomial'){
-    const n = parseInt(document.getElementById('n').value);
+    const nR = readCount('n', '试验次数 n', 1, 'trial count n');
+    const n = nR.ok ? nR.v : NaN;
     const p = pv('p');
-    if(!(n>=1)||!(p>=0&&p<=1)) return plotInvalid('参数无效，未绘制旧图表');
+    if(!nR.ok||!(n>=1)||!(p>=0&&p<=1)) return plotInvalid('参数无效，未绘制旧图表');
     isDiscrete = true;
     xMin = -0.5;
     xMax = n + 0.5;

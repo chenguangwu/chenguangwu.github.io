@@ -320,10 +320,12 @@ function calculate(){
   if(bad){out.innerHTML='<p style="color:var(--danger)">'+__escHtml(bad.error)+'</p>';return;}
   const groups=parsed.map(p=>p.vals);
   if(groups.some(g=>g.length===0)){const __h1='<p style="color:var(--danger)">有组数据为空</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;return;}
-  if(groups.some(g=>g.length<2)){const __h2='<p style="color:var(--danger)">每组至少需要 2 个观测值（否则组内自由度 N−k ≤ 0，F 无定义）</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;return;}
   const k=groups.length;
   const ns=groups.map(g=>g.length);
   const N=ns.reduce((a,b)=>a+b,0);
+  // 可计算条件是整体组内自由度 N−k > 0，而不是每组都必须 ≥2：
+  // 单元素组只是不贡献组内变异，只要其余组的组内平方和不为 0，F 仍有定义。
+  if(N-k <= 0){const __h2='<p style="color:var(--danger)">总样本数 N 必须大于组数 k（否则组内自由度 N−k ≤ 0，F 无定义）</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;return;}
   const means=groups.map(g=>g.reduce((a,b)=>a+b,0)/g.length);
   const grandTotal=groups.reduce((s,g,i)=>s+g.reduce((a,b)=>a+b,0),0);
   const grandMean=grandTotal/N;
@@ -359,6 +361,7 @@ function calculate(){
   html+=`<tr><td>组间</td><td>${fmt(ssb)}</td><td>${dfB}</td><td>${fmt(msb)}</td><td>${fmt(F)}</td><td>${fmtP(p)}</td></tr>`;
   html+=`<tr><td>组内</td><td>${fmt(ssw)}</td><td>${dfW}</td><td>${fmt(msw)}</td><td>—</td><td>—</td></tr>`;
   html+=`<tr><td><strong>合计</strong></td><td><strong>${fmt(ssb+ssw)}</strong></td><td><strong>${dfT}</strong></td><td>—</td><td>—</td><td>—</td></tr></table>`;
+  if(ns.some(n=>n<2)){ html+=`<div class="step-line" style="margin-top:10px;color:var(--warning);"><strong>${__t('样本量提示：','Sample-size note: ')}</strong>${__t('存在仅含 1 个观测值的组，该组不贡献组内变异；组内自由度仅 '+dfW+'，F 检验的可靠性与检验效能有限，结论需谨慎。','One or more groups contain only one observation, so they add no within-group variation. The within-group degrees of freedom are only '+dfW+'; reliability and power of the F test are limited, so interpret the result cautiously.')}</div>`; }
   html+=`<div class="step-line" style="margin-top:10px;"><strong>解读：</strong>${p<0.05?'<span style="color:var(--danger)">p &lt; 0.05，拒绝 H₀，组间均值存在显著差异</span>':'<span style="color:var(--success)">p ≥ 0.05，不拒绝 H₀，组间均值无显著差异</span>'}</div>`;
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
 }
