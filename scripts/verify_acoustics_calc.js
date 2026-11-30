@@ -450,7 +450,9 @@ const CASES = [
   { slug: "acoustics/wavelength-frequency", inputs: { v: "-1", f: "100" }, expect: ["不能为 0 或负数"], ref: "第965批：负波速不再生成负波长，须拒绝并说明必须为有限正数；旧实现可输出 -0.0100 m。" },
   { slug: "acoustics/wavelength-from-freq", inputs: { c: "-1", f: "1000" }, expect: ["不能为 0 或负数"], ref: "第965批：负声速不再生成负波长，须拒绝；旧实现可输出负值。" },
   { slug: "acoustics/wavelength-frequency", inputs: { v: "343", f: "1000000000" }, expect: ["3.4300e-7", "3.4300e-5"], ref: "第965批：343/1e9 ≈ 3.43e-7 m，固定四位小数会显示 0.0000；须按量级改用科学计数法，厘米行同理。" },
-  { slug: "acoustics/wavelength-from-freq", inputs: { c: "343", f: "1000000000" }, expect: ["3.4300e-7", "3.4300e-5", "1.0000e-6"], ref: "第965批：波长 3.43e-7 m、厘米 3.43e-5、周期 1e-6 ms，均须按量级改用科学计数法而非 0。0000。" }
+  { slug: "acoustics/wavelength-from-freq", inputs: { c: "343", f: "1000000000" }, expect: ["3.4300e-7", "3.4300e-5", "1.0000e-6"], ref: "第965批：波长 3.43e-7 m、厘米 3.43e-5、周期 1e-6 ms，均须按量级改用科学计数法而非 0。0000。" },
+
+  { slug: "acoustics/critical-distance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/acoustics/critical-distance.html','utf8',)?'':'';var fs=globalThis.__tbFs;var p=fs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=p.indexOf('0.057·√400≈1.14 m')>=0&&p.indexOf('房间常数 R=50')<0;document.getElementById('__tbProbe').textContent='CDD '+(ok?'OK':'BAD');"], expect: ["CDD OK"], ref: "复核失败：深度解析用房间常数替代 V/RT60 且算例 1.0 m 不符；改为 V=120、RT60=0.6、Q=2 得 1.14 m。" },
 ];
 
 async function main() {

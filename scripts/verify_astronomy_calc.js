@@ -310,6 +310,9 @@ const CASES = [
 { "slug":"astronomy/convert-15", "inputs":{"val":"0","unit":"joule"}, "expect":["⚠ 能量必须大于 0 才能换算震级。"], "ref":"焦耳输入为 0 时 log10(E) 发散；新守卫应拒绝计算。默认 6 级→6.310e+13 J 不含该提示。" },
 
   { slug: "astronomy/solar-elevation", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/solar-elevation.html','utf8');document.getElementById('__tbProbe').textContent=(h.indexOf('输入的 UTC 偏移')>=0&&h.indexOf('太阳时=本地时间−估算时区')<0)?'SOLAR OK':'SOLAR BAD';"], expect: ["SOLAR OK"], ref: "复核失败：公式说明把手动时区写作估算时区；统一为输入的 UTC 偏移，经度估算仅作默认填充。" },
+
+  { slug: "astronomy/stellar-parallax", inputs: { p: "1e-320" }, expect: ["视差过小"], ref: "复核失败：p=1e-320 取倒数溢出 Infinity 仍置 valid 并写历史；改为有限性检查、清附表、不写历史。" },
+  { slug: "astronomy/horizon-distance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/horizon-distance.html','utf8');var ok=h.indexOf('低高度下约 h/(4R)')>=0&&h.indexOf('相对误差约 h/(2R)')<0;document.getElementById('__tbProbe').textContent='HOR '+(ok?'OK':'BAD');"], expect: ["HOR OK"], ref: "复核失败：低高度相对误差一阶系数应为 h/(4R)，页面误写 h/(2R)。" },
 ];
 async function main() {
   const only = process.argv.slice(2);

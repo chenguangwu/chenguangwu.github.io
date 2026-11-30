@@ -3172,7 +3172,7 @@ const CASES = [
   {
     slug: "statistics/statistics",
     inputs: { mu: "0", sigma: "1", a: "1", b: "1" },
-    clicks: ["calc();__ndExtras();document.getElementById('a').value='2';document.getElementById('b').value='0';calc();var c=['ndChart','ndVerdict','ndTable'].every(function(id){return document.getElementById(id).innerHTML==='';});var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics.html','utf8');var ok=c&&h.indexOf('端点相等或区间宽度小于浮点分辨率')>=0&&h.indexOf('__ndClearAux()')>=0;document.getElementById('__tbProbe').textContent='NDEQ '+(ok?'OK':'BAD');"],
+    clicks: ["calc();__ndExtras();document.getElementById('a').value='2';document.getElementById('b').value='0';calc();var c=['ndChart','ndVerdict','ndTable'].every(function(id){return document.getElementById(id).innerHTML==='';});var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics.html','utf8');var ok=c&&h.indexOf('端点相等，区间宽度为 0')>=0&&h.indexOf('__ndClearAux()')>=0;document.getElementById('__tbProbe').textContent='NDEQ '+(ok?'OK':'BAD');"],
     expect: ["NDEQ OK", "区间概率：0%"],
     ref: "第42批：a=b 时连续分布区间概率精确 0 且图表重画为 0 阴影；随后 a>b 报错并清空图表/判读/参考表，不再保留相等端点的旧结论。"
   },
@@ -3458,6 +3458,9 @@ const CASES = [
     { slug: "statistics/relative-risk", inputs: { a: "40", b: "60", c: "2", d: "98" }, expect: ["基线 1.00% 时暴露组风险 20.00%"], ref: "复核失败：RR=20 时 10% 基线推出 200% 仍给 NNT；改为只在 baseline×RR≤100% 中选可行基线，RR=1 改说明绝对风险仍重要。" },
 
   { slug: "statistics/probability-complement", inputs: { p: "0.25" }, expect: ["补事件优势"], ref: "复核失败：(1-p)/p 是补事件优势而非概率倒数；结果/CSV/公式统一改名。" },
+
+  { slug: "statistics/statistics", inputs: { mu: "0", sigma: "1", a: "40", b: "41" }, expect: ["小于可表示范围"], ref: "复核失败：有限端点 40–41 浮点下溢为 0 却称精确 0；改为区分端点相等与数值下溢。" },
+  { slug: "statistics/one-way-anova", inputs: {}, clicks: ["document.getElementById('anRaw').value='0,0.0000001'+String.fromCharCode(10)+'0.000001,0.0000011';__anApplyRaw();var ok=Math.abs(Number(document.getElementById('s1').value))>0&&Math.abs(Number(document.getElementById('s2').value))>0;document.getElementById('__tbProbe').textContent='ANORAW '+(ok?'OK':'BAD');"], expect: ["ANORAW OK"], ref: "复核失败：原始回填 toFixed(6) 把 1e-7 标准差舍入为 0；改为 String(raw) 保留可往返值。" },
 ];
 
 

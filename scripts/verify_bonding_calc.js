@@ -140,8 +140,9 @@ const CASES = [
   { slug:"bonding/assessor-cycle-lifespan", inputs:{sigmaB:"600",deltaSigma:"200",sigmaM:"100",kt:"2",designN:"100",sigmaEInput:"100"}, clicks:["calc();document.getElementById('__tbProbe').textContent=/疲劳极限/.test(document.getElementById('res').innerHTML)?'__SE_OK__':'__SE_BAD__';"], expect:["__SE_OK__"], ref:"实测 σE=100、σeq=120 ⇒ σeq≥σE，只提示按当前假设无法覆盖设计次数，不断言构件失效。" },
   { slug:"bonding/detector-27", inputs:{echo:"-6",attenuation:"3",area:"0",signals:"2"}, clicks:["calc()"], expect:["检测面积须 >0","不保留旧结论"], ref:"面积 0 旧实现 Math.max(area/10,1) 仍出结论；现必须拒绝。" },
   { slug:"bonding/detector-27", inputs:{echo:"-6",attenuation:"3",area:"100",signals:"-1"}, clicks:["calc()"], expect:["可疑信号数须为 ≥0 的整数"], ref:"负信号数不得参与判断。" },
-  { slug:"bonding/detector-27", inputs:{echo:"-6",attenuation:"3",area:"100",signals:"2.5"}, clicks:["calc()"], expect:["可疑信号数须为 ≥0 的整数"], ref:"小数信号数不得参与判断。" }
+  { slug:"bonding/detector-27", inputs:{echo:"-6",attenuation:"3",area:"100",signals:"2.5"}, clicks:["calc()"], expect:["可疑信号数须为 ≥0 的整数"], ref:"小数信号数不得参与判断。" },
 
+  { slug: "bonding/detector-27", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/bonding/detector-27.html','utf8');var ok=h.indexOf('专业人员依据检测规程核定')>=0&&h.indexOf('echo ≥ −6 dB → good')<0;document.getElementById('__tbProbe').textContent='BOND '+(ok?'OK':'BAD');"], expect: ["BOND OK"], ref: "复核失败：场景仍称按阈值判定等级、英文仍写 good；改为记录读数+专业复核，阈值仅示例。" },
 ];
 async function main() {
   const only = process.argv.slice(2);

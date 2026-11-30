@@ -167,6 +167,9 @@ const CASES = [
 
   { slug: "archaeology/stats-density", inputs: { data: "1, 0.0000001" }, expect: ["1e-7"], ref: "复核失败：合计面积 toFixed(6) 把 1e-7 舍成 0；改为 HTML 保留有效位、CSV 输出原值。" },
   { slug: "archaeology/artifact-measurement", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/archaeology/artifact-measurement.html','utf8');var ok=h.indexOf('toPrecision(4)')>=0&&h.indexOf('1900-01-01')>=0;document.getElementById('__tbProbe').textContent='AS '+(ok?'OK':'BAD');"], expect: ["AS OK"], ref: "复核失败：fmtSig 丢精度且日期未校验范围；改为 4 位有效数字 + 1900–2100 显式校验。" },
+
+  { slug: "archaeology/site-grid", inputs: { len: "0.3", wid: "0.3", side: "0.1", gap: "0", mode: "cover" }, expect: ["9"], ref: "复核失败：0.3/0.1 浮点 2.9999999996 被 ceil 成 2；加 1e-9 容差后正确布 3×3=9。" },
+  { slug: "archaeology/site-grid", inputs: { len: "10", wid: "12", side: "5", gap: "1", mode: "fit" }, expect: ["65.0"], ref: "复核失败：边缘面积用 L×Wd−外接占地会互相抵消；改为遗址与外接矩形的交集差，边界内模式留 65 m²。" },
 ];
 async function main() {
   const only = process.argv.slice(2);
