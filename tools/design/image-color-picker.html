@@ -171,6 +171,15 @@
         <span>HSL: <strong id="hsl">—</strong></span>
       </div>
     </div>
+    <div id="pickPrecision" style="display:none;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--result-bg);">
+      <canvas id="pickZoom" width="96" height="96" style="width:96px;height:96px;border:1px solid var(--border);border-radius:6px;image-rendering:pixelated;flex:none;" aria-hidden="true"></canvas>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;">
+        <label for="pickX">X</label><input type="number" id="pickX" min="0" step="1" style="width:78px;" onchange="__pickAt(+pickX.value,+pickY.value)">
+        <label for="pickY">Y</label><input type="number" id="pickY" min="0" step="1" style="width:78px;" onchange="__pickAt(+pickX.value,+pickY.value)">
+        <button type="button" class="btn" onclick="__pickAt(+pickX.value,+pickY.value)">取此点</button>
+      </div>
+      <span id="pickCoordInfo" style="font-size:12.5px;color:var(--text-muted);"></span>
+    </div>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -254,7 +263,8 @@
 let canvas = null, ctx = null, lastColor = '';
 function __resetPickedColor(msg){
   lastColor = '';
-  canvas = null; ctx = null;
+  canvas = null; ctx = null; __pickPos = null;
+  const pp = document.getElementById('pickPrecision'); if(pp) pp.style.display = 'none';
   const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   const sw = document.getElementById('swatch'); if(sw) sw.style.background = 'repeating-conic-gradient(#e5e7eb 0 25%, #fff 0 50%) 50% / 12px 12px';
   document.getElementById('hex').textContent = '—';
@@ -298,8 +308,25 @@ document.getElementById('fileInput').addEventListener('change', (e) => {
       }
       const display = document.createElement('img');
       display.src = ev.target.result;
+      display.tabIndex = 0;
+      display.setAttribute('role', 'button');
+      display.setAttribute('aria-label', en ? 'Image preview: click or use arrow keys to pick a pixel' : '图片预览：点击或用方向键逐像素取色');
+      display.style.outlineOffset = '2px';
       display.onclick = (event) => pickColor(event, display);
+      display.addEventListener('keydown', function(event){
+        const keys = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1]};
+        const move = keys[event.key];
+        if(!move) return;
+        event.preventDefault();
+        const step = event.shiftKey ? 10 : 1;
+        __pickMove(move[0] * step, move[1] * step);
+      });
       preview.appendChild(display);
+      const pp = document.getElementById('pickPrecision');
+      if(pp) pp.style.display = 'flex';
+      const cx = Math.floor(canvas.width / 2), cy = Math.floor(canvas.height / 2);
+      const info = document.getElementById('pickCoordInfo');
+      if(info) info.textContent = (en ? 'Canvas ' : '取样画布 ') + canvas.width + '×' + canvas.height + (en ? ' — click, type coordinates, or use arrow keys.' : ' — 可点击、输入坐标或用方向键取色。');
     };
     img.onerror = () => {
       const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
@@ -309,17 +336,37 @@ document.getElementById('fileInput').addEventListener('change', (e) => {
   };
   reader.readAsDataURL(file);
 });
-function pickColor(event, imgEl){
-  if(!ctx) return;
-  const rect = imgEl.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  const x = Math.floor((event.clientX - rect.left) * scaleX);
-  const y = Math.floor((event.clientY - rect.top) * scaleY);
-  if(x<0||y<0||x>=canvas.width||y>=canvas.height) return;
+var __pickPos = null;
+function __pickZoom(x, y){
+  const z = document.getElementById('pickZoom');
+  if(!z || !canvas || !ctx || typeof canvas.getContext !== 'function') return;
+  const zctx = z.getContext('2d');
+  if(!zctx) return;
+  zctx.imageSmoothingEnabled = false;
+  zctx.clearRect(0, 0, z.width, z.height);
+  const sx = Math.max(0, Math.min(canvas.width - 5, x - 2));
+  const sy = Math.max(0, Math.min(canvas.height - 5, y - 2));
+  zctx.drawImage(canvas, sx, sy, 5, 5, 0, 0, z.width, z.height);
+  zctx.strokeStyle = 'rgba(255,255,255,.9)';
+  zctx.lineWidth = 1;
+  zctx.strokeRect(z.width/2 - 9.5, z.height/2 - 9.5, 19, 19);
+  zctx.strokeStyle = '#111827';
+  zctx.strokeRect(z.width/2 - 10.5, z.height/2 - 10.5, 21, 21);
+}
+function __pickInfo(x, y){
+  const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  const px = document.getElementById('pickX'), py = document.getElementById('pickY');
+  if(px){ px.max = Math.max(0, canvas.width - 1); px.value = x; }
+  if(py){ py.max = Math.max(0, canvas.height - 1); py.value = y; }
+  const info = document.getElementById('pickCoordInfo');
+  if(info) info.textContent = (en ? 'Pixel (' : '坐标 (') + x + ', ' + y + (en ? ') · canvas ' : ') · 取样画布 ') + canvas.width + '×' + canvas.height;
+}
+function __applyPick(x, y){
+  if(!ctx || !canvas) return false;
+  if(!isFinite(x) || !isFinite(y) || x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return false;
   let data;
   try{ data = ctx.getImageData(x, y, 1, 1).data; }
-  catch(err){ ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Could not read this pixel (canvas may be tainted).':'读取像素失败（画布可能被污染）','error'); return; }
+  catch(err){ ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Could not read this pixel (canvas may be tainted).':'读取像素失败（画布可能被污染）','error'); return false; }
   // 预览区为白底（.preview-area{background:#fff}），半透明像素在画面上呈现的是与白底混合后的颜色；
   // 取样 canvas 却是透明画布，直接取 RGB 会得到未混合的原始通道，全透明像素更会得到 #000000。
   // 故按白底合成，使取色结果与肉眼所见一致。
@@ -330,11 +377,30 @@ function pickColor(event, imgEl){
   const hex = '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('').toUpperCase();
   const hsl = rgbToHsl(r, g, b);
   lastColor = hex;
+  __pickPos = {x:x, y:y};
   const copyBtn = document.getElementById('copyColorBtn'); if(copyBtn) copyBtn.disabled = false;
   document.getElementById('swatch').style.background = hex;
   document.getElementById('hex').textContent = hex;
   document.getElementById('rgb').textContent = `rgb(${r}, ${g}, ${b})`;
   document.getElementById('hsl').textContent = `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
+  __pickInfo(x, y);
+  __pickZoom(x, y);
+  return true;
+}
+function __pickAt(x, y){ return __applyPick(x, y); }
+function __pickMove(dx, dy){
+  if(!canvas) return;
+  const p = __pickPos || {x: Math.floor(canvas.width/2), y: Math.floor(canvas.height/2)};
+  __applyPick(Math.max(0, Math.min(canvas.width-1, p.x + dx)), Math.max(0, Math.min(canvas.height-1, p.y + dy)));
+}
+function pickColor(event, imgEl){
+  if(!ctx) return;
+  const rect = imgEl.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = Math.floor((event.clientX - rect.left) * scaleX);
+  const y = Math.floor((event.clientY - rect.top) * scaleY);
+  __applyPick(x, y);
 }
 function rgbToHsl(r, g, b){
   r/=255; g/=255; b/=255;

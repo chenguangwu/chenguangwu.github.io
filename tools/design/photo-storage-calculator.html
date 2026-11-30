@@ -497,10 +497,11 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   ];
   
   let gridHtml = '';
+  const isEn = !!(typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn());
   storageItems.forEach(item => {
     const bytes = item.size * 1e9;
-    const num = Math.floor(bytes / perPhoto);
-    gridHtml += `<div class="storage-item"><span class="v">${num.toLocaleString()}</span><span class="l">${item.label}</span></div>`;
+    const num = Math.max(0, Math.floor((bytes - videoSize) / perPhoto));
+    gridHtml += `<div class="storage-item"><span class="v">${num.toLocaleString()}</span><span class="l">${item.label}${videoSize > 0 ? (isEn ? ' (video deducted)' : '（已扣除视频）') : ''}</span></div>`;
   });
   
   const __g2=gridHtml;document.getElementById('storageGrid').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -572,12 +573,14 @@ function renderHistory() {
       const timeStr = date.toLocaleString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
       const baseSize = getBaseSize(item.megapixel, item.bit);
       const perPhoto = baseSize * (formats[item.format]?.multiplier || 1);
-      const total = formatBytes(perPhoto * item.count);
+      const videoSize = getVideoSize(item.video || '0');
+      const total = formatBytes(perPhoto * item.count + videoSize);
+      const isEn = !!(typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn());
       return `
         <div class="history-item" onclick="loadHistory(${idx})">
           <div class="time">${timeStr}</div>
-          <div class="summary">${item.megapixel}MP · ${fmtNames[item.format] || item.format} · ${item.count}张</div>
-          <div class="detail">总计: ${total} · ${item.cardSize}GB卡</div>
+          <div class="summary">${item.megapixel}MP · ${fmtNames[item.format] || item.format} · ${item.count}${isEn ? (item.count === 1 ? ' photo' : ' photos') : '张'}</div>
+          <div class="detail">${isEn ? 'Total' : '总计'}${videoSize > 0 ? (isEn ? ' (incl. video)' : '（含视频）') : ''}: ${total} · ${item.cardSize}GB${isEn ? ' card' : '卡'}</div>
         </div>
       `;
     }).join('');list.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
