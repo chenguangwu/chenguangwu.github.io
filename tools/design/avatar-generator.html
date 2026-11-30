@@ -261,8 +261,16 @@ function __exportFail(msg){
   if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(msg,'error');
 }
 function generate(){
+  lastURL='';
   const seed = document.getElementById('seed').value || ' ';
-  const size = Math.max(32, parseInt(document.getElementById('size').value) || 80);
+  const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  const sizeRaw = String(document.getElementById('size').value).trim();
+  const sizeVal = Number(sizeRaw);
+  if(!Number.isInteger(sizeVal) || sizeVal < 32 || sizeVal > 200){
+    document.getElementById('preview').innerHTML = '<p style="color:var(--danger)">⚠ ' + (en?'Size must be an integer between 32 and 200 px; preview and download cleared.':'大小须为 32–200 之间的整数；已清除旧预览与下载状态。') + '</p>';
+    return;
+  }
+  const size = sizeVal;
   const radius = Math.max(0, parseInt(document.getElementById('radius').value) || 0);
   const c1 = document.getElementById('c1').value;
   const c2 = document.getElementById('c2').value;
@@ -273,6 +281,10 @@ function generate(){
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
   const ctx = canvas.getContext('2d');
+  if(!ctx){
+    document.getElementById('preview').innerHTML = '<p style="color:var(--danger)">⚠ ' + (en?'Canvas context unavailable; preview and download cleared.':'画布上下文不可用；已清除预览与下载状态。') + '</p>';
+    return;
+  }
   ctx.save();
   ctx.beginPath();
   if(radius >= size/2){
@@ -355,10 +367,11 @@ function generate(){
   }
   ctx.restore();
   try{ lastURL = canvas.toDataURL('image/png'); }catch(e){ lastURL=''; __exportFail('导出 PNG 失败：'+((e&&(e.name||e.message))||((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误"))+'（画布可能含外部资源或被污染）'); return; }
+  if(!lastURL || lastURL.indexOf('data:image')!==0){ lastURL=''; __exportFail((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'PNG export returned no data; preview and download cleared.':'PNG 导出未返回有效数据；已清除预览与下载状态。'); return; }
   const __h0='<img src="'+lastURL+'" alt="头像" style="width:'+size+'px;height:'+size+'px;border-radius:'+radius+'px;">';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('preview').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('preview').innerHTML=__h0;
 }
 function downloadImg(){
-  if(!lastURL){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Generate first":"请先生成")); return; }
+  if(!lastURL || lastURL.indexOf('data:image')!==0){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Generate first":"请先生成")); return; }
   const a = document.createElement('a');
   a.href = lastURL; a.download = 'avatar.png'; a.click();
 }
