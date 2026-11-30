@@ -656,7 +656,9 @@ const CASES = [
   "inputs": {"vMat":"nbr","vTemp":"-50","vPress":"1","vSpeed":"500","vShaft":"50","vMed":"oil"},
   "expect": ["低于材料低温极限"],
   "ref": "NBR 低温下限 -30℃：-50℃ 须提示脆裂/更换材质；旧逻辑 Q10 外推得 2^13，寿命反而放大"
-}
+},
+
+  { slug: "machinery/calc-strength", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/machinery/calc-strength.html','utf8');var ok=h.indexOf('if(txt==null){var tag=r&&r.querySelector')>=0;document.getElementById('__tbProbe').textContent='MS '+(ok?'OK':'BAD');"], expect: ["MS OK"], ref: "复核失败：强度历史旧记录仍读当前 grade-tag；已改为快照优先。" },
 ];
 
 async function main() {

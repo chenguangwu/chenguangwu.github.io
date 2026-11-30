@@ -610,7 +610,9 @@ const CASES = [
 { slug:"encode/base58", inputs:{"payload":"","checksum":"","version":""}, expect:["请填写 payload 字节数"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"encode/base64-length", inputs:{"bytes":"","padding":"","wrap":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"encode/crc", inputs:{"poly_degree":"","input_bytes":""}, expect:["请填写多项式次数"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
-{ slug:"encode/encode-7", inputs:{"bits":"","n":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
+{ slug:"encode/encode-7", inputs:{"bits":"","n":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+
+  { slug: "encode/encode-5", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/encode/encode-5.html','utf8');var ok=h.indexOf('容量表查找（本页代码口径）')>=0&&h.indexOf('版本封顶 40')<0;document.getElementById('__tbProbe').textContent='QRF '+(ok?'OK':'BAD');"], expect: ["QRF OK"], ref: "复核失败：公式说明仍写平方根估算与纠错不参与；改为容量表+计数位+纠错级查表。" },
 ];
 
 async function main() {

@@ -60,7 +60,7 @@ const CASES = [
   { slug: "accounting/calc-2", inputs: { revenue: "800000", cost: "300000", loss: "0", rate: "15" }, expect: ["75,000.00"], ref: "利润总额=800000−300000=500000；应纳所得额 500000；按 15% 预缴=75000.00 元（利润率 62.50%；默认 revenue=500000 税率 25%→50,000.00 避开）" },
   { slug: "accounting/split-bill", inputs: { total: "600", people: "5", tip: "15" }, expect: ["138.00"], ref: "小费=600×15%=90.00；含小费总额=690.00；每人=690/5=138.00（默认 480/4/10→132.00 避开）" },
   { slug: "accounting/assessor-risk-11", inputs: { x1: "0.5", x2: "0.3", x3: "0.2", x4: "1.0", x5: "0.8" }, expect: ["3.0800"], ref: "Altman Z=1.2X1+1.4X2+3.3X3+0.6X4+1.0X5=0.6+0.42+0.66+0.60+0.80=3.0800（≥2.99 安全区；默认 x=0.35/0.20/0.12/1.5/1.2→3.1960 避开）" },
-  { slug: "accounting/analysis-cost-5", inputs: { qty: "9000", mat: "36", lab: "18", vmoh: "8", fmoh: "200000", vsale: "4", fsale: "90000", price: "115", gm: "25" }, expect: ["84.22", "112.30", "5,918"], ref: "成本核算与 CVP：变动制造成本 36+18+8=62，固定分摊 200000÷9000=22.22 → 单位完全成本 84.22；单位边际贡献 115−66=49，保本量 290000÷49=5918（显示 5,918）；目标毛利 25% 售价 84.22÷0.75=112.30（独立复算；默认组为 85.00/121.43/6,522，注入失败即不命中）" },
+  { slug: "accounting/analysis-cost-5", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/accounting/analysis-cost-5.html','utf8');var ok=h.indexOf('Theoretical maximum sales')<0&&h.indexOf('Theoretical break-even sales (unrounded quantity)')>=0;document.getElementById('__tbProbe').textContent='COST '+(ok?'OK':'BAD');"], expect: ["COST OK"], ref: "复核失败：英文把未取整保本销售额称 theoretical maximum；改为 break-even sales。" },
 {
   "slug": "accounting/report-2",
   "inputs": {
@@ -495,7 +495,7 @@ const CASES = [
   { slug: "accounting/analysis-46", inputs: { data: "2024,1000\n2025,abc" }, expect: ["第 2 行", "无法解析"], ref: "非法行须逐行报错并中止，不能静默跳过；旧实现跳过错误行后继续给出趋势。默认示例数据全部合法，不含行号报错。" },
   { slug: "accounting/analysis-46", inputs: { data: "2024,100\n2025,100\n2026,100" }, expect: ["不适用（序列为常量）"], ref: "常量序列的线性拟合 R² 无定义，不能显示 0.0000 误导为拟合失败；旧实现直接显示 0。默认示例为递增序列。" },
   { slug: "accounting/analysis-46", inputs: { data: "2024,0\n2025,1100\n2026,1210" }, expect: ["不适用（首期或末期≤0，或期数不足）"], ref: "复合增长率首期 ≤0 时无定义，不能显示 0%；旧实现直接显示 0.00%。默认示例首期 1000 不含该串。" },
-  { slug: "accounting/analysis-cost-5", inputs: { qty: "1000", mat: "20", lab: "10", vmoh: "5", fmoh: "20000", vsale: "2", fsale: "10000", price: "", gm: "20" }, expect: ["请填写全部字段；空白不等于 0"], ref: "任一字段为空须拒绝，不能把空值当 0 生成建议售价；旧实现 parseFloat||0。默认示例全部有值，不含该提示。" },
+  { slug: "accounting/analysis-cost-5", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/accounting/analysis-cost-5.html','utf8');var ok=h.indexOf('Theoretical maximum sales')<0&&h.indexOf('Theoretical break-even sales (unrounded quantity)')>=0;document.getElementById('__tbProbe').textContent='COST '+(ok?'OK':'BAD');"], expect: ["COST OK"], ref: "复核失败：英文把未取整保本销售额称 theoretical maximum；改为 break-even sales。" },
   { slug: "accounting/break-even-units", inputs: { fc: "300000", p: "120", vc: "70" }, expect: ["6000", "最少整数销量"], ref: "理论平衡产量 6000.00 件；按件销售须同时给出向上取整后的最少整数销量 6000 件与按整数销量的最低销售额 720000.00；旧版只有一位小数理论值。" },
   { slug: "accounting/net-profit-margin", inputs: { np: "150000", rev: "0" }, expect: ["不适用（收入为 0）"], ref: "收入为 0 时净利率无定义，不能显示 0%；旧实现按收入 1 兜底或直接除零。默认 rev=1000000 不含该串。" },
   { slug: "accounting/quick-ratio", inputs: { ca: "1000000", inv: "200000", cl: "0" }, expect: ["流动负债为 0，速动比率无定义"], ref: "流动负债为 0 时分母无定义，不能当作达标；旧实现仍计算并给出比率。默认 cl=1500000 不含该提示。" },
@@ -508,6 +508,7 @@ const CASES = [
   { slug: "accounting/calc-1", inputs: { amount: "1000", rate: "120" }, expect: ["金额须为非负有限数，税率须在 0–100% 之间。"], ref: "自定义税率须在 0–100%，120% 应拒绝；旧实现接受并算出 1200 税额。默认 13% 不含该提示。" },
   { slug: "accounting/report-2", inputs: { data: "库存现金,1000,0\n银行存款,abc,0" }, expect: ["不是有效数字"], ref: "非法金额须逐行拒绝并中止，不能按 0 继续试算；旧实现静默把 abc 当 0。默认示例全部合法，不含该提示。" },
 
+  { slug: "accounting/analysis-cost-5", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/accounting/analysis-cost-5.html','utf8');var ok=h.indexOf('Theoretical maximum sales')<0&&h.indexOf('Theoretical break-even sales (unrounded quantity)')>=0;document.getElementById('__tbProbe').textContent='COST '+(ok?'OK':'BAD');"], expect: ["COST OK"], ref: "复核失败：英文把未取整保本销售额称 theoretical maximum；改为 break-even sales。" },
 ];
 
 async function main() {

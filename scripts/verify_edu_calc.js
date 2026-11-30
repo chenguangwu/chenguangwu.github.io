@@ -3492,6 +3492,11 @@ const CASES = [
   { slug: "edu/typing-game", inputs: { input: "abc" }, clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('allTotalKeys+=totalKeys')>=0&&h.indexOf('allCorrectKeys+correctKeys')>=0&&h.indexOf('allTotalKeys+totalKeys')>=0;document.getElementById('__tbProbe').textContent='JTOT:'+(ok?'OK':'BAD');"], expect: ["JTOT:OK"], ref: "复核失败：总速度只统计最后一句；改为完成句子时累计 allTotalKeys/allCorrectKeys。" },
 
   { slug: "edu/flashcards", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flashcards.html','utf8');var ok=h.indexOf('__fcResetBackup={mode:state.mode,entries:{}}')>=0&&h.indexOf('hasOwnProperty.call(state.progress,__k)')>=0;document.getElementById('__tbProbe').textContent='FC '+(ok?'OK':'BAD');"], expect: ["FC OK"], ref: "复核失败：撤销用整个 progress 覆盖，清掉清除后的新评价；改为只备份目标词库条目，且仅恢复当前仍不存在的键。" },
+
+  { slug: "edu/convert-area-volume", inputs: { val: "1.23456789123", cat: "temp", from: "C", to: "C", precision: "4" }, clicks: ["calc();document.getElementById('__tbProbe').textContent='FULL '+window.__lastConvertValue;"], expect: ["FULL 1.23456789123 ℃ → 1.23456789123 ℃"], ref: "复核失败：复制值仍用 10 位有效数字；温度复制改用 String(r) 可往返表示。" },
+
+
+  { slug: "edu/reading-speed-calculator", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/reading-speed-calculator.html','utf8');var ok=h.indexOf('if(wpm<300){level='+String.fromCharCode(39)+'低于参考区间'+String.fromCharCode(39))>=0;document.getElementById('__tbProbe').textContent='READ '+(ok?'OK':'BAD');"], expect: ["READ OK"], ref: "复核失败：中文 300–500 区间却 200–299 判处于区间；阈值改为 <300 低于、300–500 处于。" },
 ];
 
 async function main() {

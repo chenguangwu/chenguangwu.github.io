@@ -547,8 +547,9 @@ const CASES = [
   "inputs": { "fv": "200000", "r": "1e-14", "y": "10" },
   "expect": ["1666.67 每月应存 PMT", "200000.00 累计存入"],
   "ref": "第1067批：年利率 1e-14% 的极限月存应与零利率连续为 1666.67，避免 (1+i)^N-1 舍入归零。"
-}
+},
 
+  { slug: "banking/bond-current-yield", inputs: { c: "0", p: "100" }, expect: ["—"], ref: "复核失败：零票息主结果不适用，附表却用 1e-12 构造 1e14；统一 c>0 才算比率。" },
 ];
 async function main() {
   const only = process.argv.slice(2);

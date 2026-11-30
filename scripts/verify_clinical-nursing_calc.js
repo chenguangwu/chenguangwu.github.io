@@ -727,7 +727,9 @@ const CASES = [
   inputs: { mode: "o2f", val: "40" },
   expect: ["4.75 L/min"],
   ref: "恢复第351批旧页反推：FiO2 40% ⇒ (40−21)/4=4.75 L/min；保留页 oxygen-concentration 无 FiO2→流量入口。"
-}
+},
+
+  { slug: "clinical-nursing/assessor-rater-risk", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/assessor-rater-risk.html','utf8')+globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/calc-rater-risk.html','utf8')+globalThis.__tbFs.readFileSync(process.cwd()+'/tools/machinery/calc-strength.html','utf8');var ok=h.split('if(txt==null){var tag=r&&r.querySelector').length-1===3;document.getElementById('__tbProbe').textContent='OUT3 '+(ok?'OK':'BAD');"], expect: ["OUT3 OK"], ref: "复核失败：rater-risk 与强度旧历史仍读当前标签；三页改为有 txt 时只解析快照。" },
 ];
 async function main() {
   const only = process.argv.slice(2);

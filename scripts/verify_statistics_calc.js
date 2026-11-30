@@ -3456,6 +3456,8 @@ const CASES = [
   { slug: "stats/sample-size", inputs: { conf: "0.95", e: "5", p: "0.5", n: "10", deff: "1", rr: "50" }, expect: ["不可实现", "超过总体 N=10", "不要简单截断"], ref: "复核失败：N=10 时计划邀请 20 人不可实现，必须标注原因而不是输出可执行人数。" },
 
     { slug: "statistics/relative-risk", inputs: { a: "40", b: "60", c: "2", d: "98" }, expect: ["基线 1.00% 时暴露组风险 20.00%"], ref: "复核失败：RR=20 时 10% 基线推出 200% 仍给 NNT；改为只在 baseline×RR≤100% 中选可行基线，RR=1 改说明绝对风险仍重要。" },
+
+  { slug: "statistics/probability-complement", inputs: { p: "0.25" }, expect: ["补事件优势"], ref: "复核失败：(1-p)/p 是补事件优势而非概率倒数；结果/CSV/公式统一改名。" },
 ];
 
 
