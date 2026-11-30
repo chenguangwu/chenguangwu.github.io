@@ -283,6 +283,7 @@ function fmt(x){
   if(!isFinite(x)) return '未定义';
   if(x===0) return '0';
   if(Math.abs(x)<1e-12) return x.toExponential(2);
+  if(Math.abs(x)>=1e15) return x.toExponential(6);
   return (Math.round(x*1e10)/1e10).toLocaleString();
 }
 
@@ -428,8 +429,27 @@ function drawVectorPlot(A, B, dim){
       maxVal = Math.max(maxVal, Math.abs(x));
     }
   }
-  maxVal = Math.ceil(maxVal * 1.2);
+  if(!isFinite(maxVal)) maxVal = Number.MAX_VALUE;
+  maxVal = Math.max(1, maxVal * 1.12);
+  if(!isFinite(maxVal)) maxVal = Number.MAX_VALUE;
   const scale = Math.min(cx, cy) / maxVal;
+  // 自适应刻度：按 1/2/5×10^k 选步长，只画有限条，不再从 -maxVal 逐 1 递增
+  function niceStep(span, target){
+    const raw = span / target;
+    if(!(raw > 0) || !isFinite(raw)) return 1;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const n = raw / mag;
+    const m = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+    return m * mag;
+  }
+  function fmtTick(v){
+    const a = Math.abs(v);
+    if(a >= 1e6 || (a > 0 && a < 0.01)) return v.toExponential(1);
+    return String(Number(v.toPrecision(3)));
+  }
+  const tickSpan = maxVal > Number.MAX_VALUE/2 ? maxVal : maxVal * 2;
+  const tickStep = niceStep(tickSpan, 8);
+  const tickCount = Math.min(12, Math.max(1, Math.ceil(maxVal / tickStep)));
   ctx.strokeStyle = gridColor;
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -440,25 +460,29 @@ function drawVectorPlot(A, B, dim){
   ctx.font = '11px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  for(let i=-maxVal;i<=maxVal;i++){
-    if(i===0) continue;
-    const x = cx + i*scale;
+  for(let k=-tickCount;k<=tickCount;k++){
+    if(k===0) continue;
+    const val = k * tickStep;
+    if(!isFinite(val) || Math.abs(val) > maxVal * 1.0001) continue;
+    const x = cx + val*scale;
     ctx.beginPath();
     ctx.moveTo(x, cy-3); ctx.lineTo(x, cy+3);
     ctx.strokeStyle = gridColor;
     ctx.stroke();
-    ctx.fillText(i.toString(), x, cy+5);
+    ctx.fillText(fmtTick(val), x, cy+5);
   }
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  for(let i=-maxVal;i<=maxVal;i++){
-    if(i===0) continue;
-    const y = cy - i*scale;
+  for(let k=-tickCount;k<=tickCount;k++){
+    if(k===0) continue;
+    const val = k * tickStep;
+    if(!isFinite(val) || Math.abs(val) > maxVal * 1.0001) continue;
+    const y = cy - val*scale;
     ctx.beginPath();
     ctx.moveTo(cx-3, y); ctx.lineTo(cx+3, y);
     ctx.strokeStyle = gridColor;
     ctx.stroke();
-    ctx.fillText(i.toString(), cx-5, y);
+    ctx.fillText(fmtTick(val), cx-5, y);
   }
   ctx.fillText('O', cx-5, cy+5);
   function drawArrow(v, color, label){

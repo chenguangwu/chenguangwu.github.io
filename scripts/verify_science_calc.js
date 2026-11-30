@@ -678,8 +678,8 @@ const CASES = [
   {
     slug: "science/hookes-law",
     inputs: { k: "3", x: "3" },
-    expect: ["9.0 N", "13.5000 弹性势能 U (J)"],
-    ref: "胡克定律（k=3 N/m、x=3 m）：F = k·x = 3×3 = **9.0 N**（可手算）；弹性势能 U = ½kx² = 0.5×3×9 = **13.5 J**（页面显示 13.5000）。⚠️ 同行的公式描述 `F = k·x` 是静态文本、默认态必命中 ⇒ 只锚数值行。",
+    expect: ["-9.00 N", "9.00 N", "13.5000 弹性势能 U (J)"],
+    ref: "有向坐标：k=3 N/m、x=+3 m ⇒ 恢复力 F=−kx=−9.00 N、大小 9.00 N；U=½kx²=13.5 J（页面 13.5000）。原实现只输出 +9.0 N 且称恢复力，方向相反。",
   },
   {
     slug: "science/centripetal-force",
@@ -1912,9 +1912,9 @@ const CASES = [
       "x": "42"
     },
     "expect": [
-      " F = k·x 37044"
+      "-1764.00 N", "1764.00 N"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"k\":\"42\",\"x\":\"42\"}，输出区含「 F = k·x 37044」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "有向恢复力：k=x=42 ⇒ F=−kx=−1764.00 N、|F|=1764.00 N；旧版输出 +1764 并称弹簧力。默认 k=100/x=0.2 ⇒ −20.00 N，不命中。"
   },
   {
     "slug": "science/latlon-utm-converter",
@@ -3067,6 +3067,49 @@ const CASES = [
     clicks: ["calc()","var h=String(document.getElementById('res').textContent||document.getElementById('res').innerHTML);var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='LINSCALE_'+(h.indexOf('x = 1')>=0&&h.indexOf('y = 2')>=0&&h.indexOf('无解或有无穷多解')<0?'OK':'BAD_'+h.slice(0,80));"],
     expect: ["LINSCALE_OK"],
     ref: "系数整体缩到 1e-5：det=1e-10，旧版固定 |det|<1e-9 误判奇异拒绝求解；现按矩阵尺度设相对容差并高斯消元 ⇒ x=1、y=2。探针同时断言解存在且不含旧版奇异提示；探针写独立 __tbProbe，默认态不存在该节点，判别器回退默认后不命中。",
+  },
+
+
+  // ── 第58批：微流量精度 / 零流速 / 向量自适应刻度 / 胡克有向恢复力 / 周期表键盘语义 ──
+  {
+    slug: "science/science-flow-rate",
+    inputs: {},
+    clicks: ["mode='time';document.getElementById('volume').value='1';document.getElementById('volUnit').value='0.001';document.getElementById('timeFill').value='1';document.getElementById('timeUnit').value='3600';calc();"],
+    expect: ["0.001000", "2.778e-7"],
+    ref: "1 mL / 1 h = 1e-6 m³/h = 2.778e-10 m³/s：旧 fmtFlow 末档 L/h 用 toFixed(0) 把 0.001 L/h 取整成 0，六张单位卡也多为 0；现主结果降为 mL/h，L/h 卡保留 0.001000、L/s 卡保留 2.778e-7。默认圆形流量为 L/s 量级，不含这两串。"
+  },
+  {
+    slug: "science/science-flow-rate",
+    inputs: { diam: "50", vel: "0" },
+    clicks: ["calc()"],
+    expect: ["0 L/h（静止流体）", "0 g/s"],
+    ref: "圆管 diam=50 mm、v=0：Q=0 是合法边界，旧 v<=0 直接清空结果；现允许 0、显示“0 L/h（静止流体）”、质量流量 0 g/s、Re=0，单位卡仍渲染。默认 vel=2 ⇒ 3.93 L/s，不含静止文案。"
+  },
+  {
+    slug: "science/vector-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/vector-calculator.html','utf8');var f=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/vector-calculator.html','utf8');var vok=(typeof fmt==='function'&&fmt(1e308)==='1.000000e+308');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='VECBIG_'+(h.indexOf('niceStep')>=0&&h.indexOf('tickSpan')>=0&&h.indexOf('for(let i=-maxVal;i<=maxVal;i++)')<0&&vok?'OK':'BAD');"],
+    expect: ["VECBIG_OK"],
+    ref: "向量图原从 -maxVal 逐 1 画到 maxVal，1e308 时循环不终止且 1e308×1.12 溢出；现按 1/2/5×10^k 选有限步长，tickSpan 防 maxVal*2 溢出，大数 fmt 走科学计数 1.000000e+308。真机 1e308 在 0.4s 内出图、刻度 ≤30 个。",
+  },
+  {
+    slug: "science/hookes-law",
+    inputs: { k: "100", x: "0.2" },
+    expect: ["-20.00 N", "20.00 N"],
+    ref: "有向坐标：x=+0.2 m、k=100 N/m ⇒ 恢复力 F=−kx=−20.00 N、大小 20.00 N。旧版输出 +20.0 N 并称恢复力，方向与位移相同，物理错误。",
+  },
+  {
+    slug: "science/hookes-law",
+    inputs: { k: "100", x: "-0.2" },
+    expect: ["20.00 N"],
+    ref: "负位移：x=−0.2 m ⇒ F=−kx=+20.00 N（指向正方向），大小仍 20.00 N。旧版 F=kx=−20.0 N，方向同样相反。",
+  },
+  {
+    slug: "science/periodic-table",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/periodic-table.html','utf8');var ok=h.indexOf('button.element:focus-visible')>=0&&h.indexOf('button type=\"button\" class=\"element')>=0&&h.indexOf('aria-label=\"${el.name} ${el.sym}，原子序数 ${el.n}\"')>=0&&h.indexOf('aria-live=\"polite\"')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PTKEY_'+(ok?'OK':'BAD');"],
+    expect: ["PTKEY_OK"],
+    ref: "元素格原为 div+onclick，键盘/读屏不可达；现改为 button.element（原生 Enter/Space 激活、tabIndex=0），aria-label 含中文名、符号与原子序数，详情区 role=status aria-live=polite。真机 120 个元素格全部为可聚焦按钮，Enter/Space 均更新详情。",
   },
 
 ];

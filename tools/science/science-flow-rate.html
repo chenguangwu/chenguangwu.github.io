@@ -205,7 +205,7 @@
   <div>
     <label>流体流速</label>
     <div style="display:flex;gap:6px;">
-      <input type="number" id="vel" value="2" step="0.1" min="0.01" style="flex:1;" oninput="calc()" placeholder="如 2" aria-label="流体流速">
+      <input type="number" id="vel" value="2" step="0.1" min="0" style="flex:1;" oninput="calc()" placeholder="如 2" aria-label="流体流速">
       <select id="velUnit" onchange="calc()" style="width:70px;" aria-label="流速单位">
         <option value="1" selected>m/s</option>
         <option value="0.01">cm/s</option>
@@ -246,7 +246,7 @@
   <div>
     <label>流体流速</label>
     <div style="display:flex;gap:6px;">
-      <input type="number" id="velRect" value="2" step="0.1" min="0.01" style="flex:1;" oninput="calc()" placeholder="如 2" aria-label="矩形流道流速">
+      <input type="number" id="velRect" value="2" step="0.1" min="0" style="flex:1;" oninput="calc()" placeholder="如 2" aria-label="矩形流道流速">
       <select id="velUnitRect" onchange="calc()" style="width:70px;" aria-label="流速单位">
         <option value="1" selected>m/s</option>
         <option value="0.01">cm/s</option>
@@ -527,12 +527,31 @@ function setMode(m,btn){
   calc();
 }
 
+function fmtSig(v){
+  if(v===0)return '0';
+  var a=Math.abs(v);
+  if(a>=1)return Number(v.toPrecision(4)).toString();
+  if(a>=1e-4)return Number(v.toPrecision(4)).toFixed(Math.max(0,4-Math.floor(Math.log10(a))-1));
+  return Number(v.toPrecision(4)).toExponential(3);
+}
+function fmtCard(v,d){
+  if(v===0)return '0';
+  var fixed=v.toFixed(d);
+  if(Number(fixed)===0)return fmtSig(v);
+  return fixed;
+}
 function fmtFlow(v){
-  if(v>=1)return v.toFixed(3)+' m³/s';
-  if(v>=0.001)return (v*1000).toFixed(2)+' L/s';
-  if(v>=1/3600)return (v*3600).toFixed(2)+' m³/h';
-  if(v>=1/60000)return (v*60000).toFixed(2)+' L/min';
-  return (v*3.6e6).toFixed(0)+' L/h';
+  if(!isFinite(v))return '—';
+  if(v===0)return '0 L/h（静止流体）';
+  var a=Math.abs(v);
+  if(a>=1)return v.toFixed(3)+' m³/s';
+  if(a>=0.001)return (v*1000).toFixed(2)+' L/s';
+  if(a>=1/3600)return (v*3600).toFixed(2)+' m³/h';
+  if(a>=1/60000)return (v*60000).toFixed(2)+' L/min';
+  if(a>=1e-7)return fmtSig(v*3.6e6)+' L/h';
+  if(a>=1e-10)return fmtSig(v*3.6e9)+' mL/h';
+  if(a>=1e-13)return fmtSig(v*3.6e12)+' µL/h';
+  return fmtSig(v*3.6e15)+' nL/h';
 }
 
 function fmtArea(v){
@@ -565,7 +584,7 @@ function calc(){
     const diam=parseFloat(document.getElementById('diam').value);
     const diamUnit=parseFloat(document.getElementById('diamUnit').value);
     v=parseFloat(document.getElementById('vel').value)*parseFloat(document.getElementById('velUnit').value);
-    if(!isFinite(diam)||!isFinite(v)||diam<=0||v<=0){clearFlowResult();return;}
+    if(!isFinite(diam)||!isFinite(v)||diam<=0||v<0){clearFlowResult();return;}
     d=diam*diamUnit/1000;
     A=Math.PI*(d/2)**2;
     Q=A*v;
@@ -584,7 +603,7 @@ function calc(){
     const w=parseFloat(document.getElementById('width').value)*parseFloat(document.getElementById('wUnit').value)/1000;
     const h=parseFloat(document.getElementById('height').value)*parseFloat(document.getElementById('hUnit').value)/1000;
     v=parseFloat(document.getElementById('velRect').value)*parseFloat(document.getElementById('velUnitRect').value);
-    if(!isFinite(w)||!isFinite(h)||!isFinite(v)||w<=0||h<=0||v<=0){clearFlowResult();return;}
+    if(!isFinite(w)||!isFinite(h)||!isFinite(v)||w<=0||h<=0||v<0){clearFlowResult();return;}
     A=w*h;
     Q=A*v;
     d=2*w*h/(w+h);
@@ -622,12 +641,12 @@ function calc(){
   const Re=d>0&&v>0?v*d/nu:0;
   
   let flowUnitsHtml=`
-    <div class="flow-unit"><div class="fu-val">${Q_m3h.toFixed(2)}</div><div class="fu-name">m³/h</div></div>
-    <div class="flow-unit"><div class="fu-val">${Q_Ls.toFixed(2)}</div><div class="fu-name">L/s</div></div>
-    <div class="flow-unit"><div class="fu-val">${Q_Lmin.toFixed(1)}</div><div class="fu-name">L/min</div></div>
-    <div class="flow-unit"><div class="fu-val">${Q_Lh.toFixed(0)}</div><div class="fu-name">L/h</div></div>
-    <div class="flow-unit"><div class="fu-val">${Q_gpm.toFixed(2)}</div><div class="fu-name">GPM</div></div>
-    <div class="flow-unit"><div class="fu-val">${Q_cfm.toFixed(2)}</div><div class="fu-name">CFM</div></div>
+    <div class="flow-unit"><div class="fu-val">${fmtCard(Q_m3h,2)}</div><div class="fu-name">m³/h</div></div>
+    <div class="flow-unit"><div class="fu-val">${fmtCard(Q_Ls,2)}</div><div class="fu-name">L/s</div></div>
+    <div class="flow-unit"><div class="fu-val">${fmtCard(Q_Lmin,1)}</div><div class="fu-name">L/min</div></div>
+    <div class="flow-unit"><div class="fu-val">${fmtCard(Q_Lh,0)}</div><div class="fu-name">L/h</div></div>
+    <div class="flow-unit"><div class="fu-val">${fmtCard(Q_gpm,2)}</div><div class="fu-name">GPM</div></div>
+    <div class="flow-unit"><div class="fu-val">${fmtCard(Q_cfm,2)}</div><div class="fu-name">CFM</div></div>
   `;
   const __g4=flowUnitsHtml;document.getElementById('flowUnits').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   
@@ -639,12 +658,15 @@ function calc(){
     let flowType=Re<2300?'层流':Re<4000?'过渡流':'湍流';
     const __g7=reText;document.getElementById('resRe').textContent=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
     detail+=`<div><strong>雷诺数 Re：</strong>${reText} (${flowType})</div>`;
+  }else if(v===0&&d>0){
+    document.getElementById('resRe').textContent='0';
+    detail+=`<div><strong>雷诺数 Re：</strong>0（静止流体，无惯性流动）</div>`;
   }else{
     document.getElementById('resRe').textContent='--';
   }
   
-  const __g9=massFlow>=1?massFlow.toFixed(2)+' kg/s':(massFlow*1000).toFixed(2)+' g/s';document.getElementById('resMass').textContent=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
-  detail+=`<div><strong>质量流量：</strong>${massFlow>=1?massFlow.toFixed(3)+' kg/s':(massFlow*1000).toFixed(2)+' g/s'} (水 ρ=998.2 kg/m³)</div>`;
+  const __g9=massFlow===0?'0 g/s':(massFlow>=1?massFlow.toFixed(3)+' kg/s':fmtSig(massFlow*1000)+' g/s');document.getElementById('resMass').textContent=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
+  detail+=`<div><strong>质量流量：</strong>${massFlow===0?'0 g/s':(massFlow>=1?massFlow.toFixed(3)+' kg/s':fmtSig(massFlow*1000)+' g/s')} (水 ρ=998.2 kg/m³)</div>`;
   
   const __g10=detail;document.getElementById('resultDetail').innerHTML=(typeof __g10==='number'?(isFinite(__g10)?__g10:'—'):String(__g10).replace(/Infinity|NaN/g,'—'));
   
@@ -657,7 +679,7 @@ function copyResult(){
 体积流量: ${fmtFlow(lastResult.Q)}
 流速: ${fmtVel(lastResult.v)}
 截面积: ${fmtArea(lastResult.A)}
-质量流量: ${lastResult.massFlow>=1?lastResult.massFlow.toFixed(3)+' kg/s':(lastResult.massFlow*1000).toFixed(2)+' g/s'}`;
+质量流量: ${lastResult.massFlow===0?'0 g/s':(lastResult.massFlow>=1?lastResult.massFlow.toFixed(3)+' kg/s':fmtSig(lastResult.massFlow*1000)+' g/s')}`;
   ToolBox.copyText(text);
   }
 
