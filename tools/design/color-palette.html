@@ -379,11 +379,29 @@ function generatePalette(scheme){
   const [h,s,l] = rgbToHsl(...rgb);
   const cfg = SCHEMES[scheme];
   if(scheme === 'monochromatic'){
-    const ls = [20, 35, 50, l, 65, 80, 95];
-    return ls.map((ml,i) => {
+    const levels = [];
+    const baseL = l;
+    for(let i=3;i>=1;i--) levels.push(baseL * i / 4);
+    levels.push(baseL);
+    for(let i=1;i<=3;i++) levels.push(baseL + (100 - baseL) * i / 4);
+    const seen = {};
+    const uniq = levels.filter(function(v){
+      const key = Math.round(v * 10);
+      if(seen[key]) return false;
+      seen[key] = true;
+      return true;
+    }).sort(function(a,b){return a-b;});
+    const baseKey = Math.round(baseL * 10);
+    const darkLevels = uniq.filter(function(v){return v < baseL;});
+    const lightLevels = uniq.filter(function(v){return v > baseL;});
+    return uniq.map(function(ml){
       const nr = hslToRgb(h, s, ml);
+      let name;
+      if(Math.round(ml * 10) === baseKey) name = '主色';
+      else if(ml < baseL) name = ['极暗','暗色','次暗'][Math.min(darkLevels.indexOf(ml),2)];
+      else name = ['次亮','亮色','极亮'][Math.min(lightLevels.indexOf(ml),2)];
       return {
-        name: ['极暗','暗色','次暗','主色','次亮','亮色','极亮'][i],
+        name: name,
         hex: rgbToHex(...nr),
         rgb: nr,
         hsl: [h,s,ml]

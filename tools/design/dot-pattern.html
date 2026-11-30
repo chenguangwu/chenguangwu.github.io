@@ -162,11 +162,12 @@
       <option value="gradient">柔边圆点</option>
     </select>
     <div class="toolbar" style="margin-top:12px;">
-      <div id="dot_patternPresets"></div><button type="button" id="dotPatternGen" class="btn primary">生成</button><button id="dotPatternExp" class="btn" type="button">导出明细 CSV</button>
+      <div id="dot_patternPresets"></div><button type="button" id="dotPatternGen" class="btn primary">生成</button><button id="dotPatternClear" class="btn" type="button" onclick="resetClearDots()">清晰圆点示例</button><button id="dotPatternExp" class="btn" type="button">导出明细 CSV</button>
       <button type="button" id="dotPatternCopy" class="btn success">复制 CSS</button>
     </div>
     <label>预览</label>
-    <div class="result-box" id="output"><div class="preview-area" id="preview"></div></div> <div id="dot_patternTable"></div> <div id="dot_patternDiff"></div> <div id="dot_patternChart"></div> <div id="dot_patternHist"></div>
+    <div class="result-box" id="output"><div class="preview-area" id="preview"></div></div>
+    <p id="dotInfo" role="status" aria-live="polite" style="font-size:12.5px;color:var(--text-muted);margin:8px 0 0;"></p> <div id="dot_patternTable"></div> <div id="dot_patternDiff"></div> <div id="dot_patternChart"></div> <div id="dot_patternHist"></div>
     <textarea id="cssOutput" readonly style="margin-top:12px;min-height:80px;font-family:monospace;font-size:12px;" aria-label="生成的 CSS 代码"></textarea>
   </div>
 
@@ -273,8 +274,26 @@ function generate(){
   } else if(arr === 'gradient'){
     css += ` background-image: radial-gradient(circle, ${dot} ${size/2}px, transparent ${size}px); background-size: ${sp}px ${sp}px;`;
   }
+  const en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  let gap=sp, label=en?'Center spacing':'中心间距';
+  if(arr==='offset'){ gap=sp/Math.SQRT2; label=en?'Center spacing (diagonal)':'中心间距（斜向）'; }
+  const ratio=size/gap;
+  let msg=(en?'Actual dot diameter ':'实际点径 ')+size+'px · '+label+' '+(Math.round(gap*10)/10)+'px · '+(en?'ratio ':'点径/间距 ')+(Math.round(ratio*100)/100);
+  if(ratio>=1){
+    msg+=' · '+(en?'⚠ Dots touch or merge into a solid block; increase spacing or reduce dot size.':'⚠ 圆点已接触或连成实块，建议增大间距或减小点径。');
+  } else if(ratio>0.7){
+    msg+=' · '+(en?'Dense texture: dots are close but still separated.':'密集纹理：圆点已很接近，但仍可分辨。');
+  }
+  if(arr==='gradient') msg+=' · '+(en?'Soft edge fades outward; dense settings may look blurred.':'柔边向外渐隐，密集时可能显得模糊。');
+  const info=document.getElementById('dotInfo'); if(info){info.textContent=msg;info.style.color=ratio>=1?'var(--danger)':'var(--text-muted)';}
   document.getElementById('preview').style.cssText = 'min-height:200px;border-radius:8px;'+css;
   document.getElementById('cssOutput').value = css;
+}
+function resetClearDots(){
+  document.getElementById('dotSize').value='8';
+  document.getElementById('spacing').value='30';
+  document.getElementById('arrangement').value='square';
+  generate();
 }
 function copyResult(){
   const text = document.getElementById('cssOutput').value;

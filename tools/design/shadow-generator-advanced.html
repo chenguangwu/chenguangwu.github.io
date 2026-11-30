@@ -165,6 +165,7 @@
     <label>预览</label>
     <div class="result-box" id="output"><div class="preview-area" id="preview"><div class="shadow-box" id="shadowBox">Shadow</div></div></div> <div id="shadow_generator_advancedTable"></div> <div id="shadow_generator_advancedDiff"></div> <div id="shadow_generator_advancedChart"></div> <div id="shadow_generator_advancedHist"></div>
     <textarea id="cssOutput" readonly style="margin-top:12px;min-height:80px;font-family:monospace;font-size:12px;" aria-label="生成的 CSS 代码"></textarea>
+    <p id="shadowHint" role="status" aria-live="polite" style="font-size:12.5px;margin:6px 0 0;color:var(--text-muted);"></p>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -275,14 +276,32 @@ function removeLayer(i){
   renderLayers();
   generate();
 }
+function __shadowEn(){try{return !!(TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return document.documentElement.lang==='en-US';}}
 function generate(){
+  const en=__shadowEn();
   const bad = layers.some(l => ![l.x,l.y,l.blur,l.spread,l.alpha].every(Number.isFinite) || l.blur < 0);
+  const hint=document.getElementById('shadowHint');
   if(bad){
+    if(hint){hint.textContent=en?'⚠ Enter valid numbers for each layer (opacity 0–1, blur ≥ 0).':'⚠ 请为每层填写有效数值（透明度 0–1，模糊 ≥ 0）。';hint.style.color='var(--danger)';}
     document.getElementById('cssOutput').value = '';
     document.getElementById('shadowBox').style.cssText = 'width:140px;height:140px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#333;';
     return;
   }
-  layers.forEach(l => { l.alpha = Math.min(1, Math.max(0, l.alpha)); });
+  const corrected=[];
+  layers.forEach((l,i)=>{
+    if(l.alpha<0||l.alpha>1){
+      const fixed=Math.min(1,Math.max(0,l.alpha));
+      l.alpha=fixed;
+      const row=document.querySelectorAll('.layer-row')[i];
+      const input=row?row.querySelector('input[title="透明度"]'):null;
+      if(input) input.value=fixed;
+      corrected.push((i+1)+' → '+fixed);
+    }
+  });
+  if(hint){
+    if(corrected.length){hint.textContent=(en?'Opacity limited to 0–1 for layer(s): ':'透明度已限制到 0–1：第 ')+corrected.join(', ')+(en?'':' 层');hint.style.color='var(--warning, #B45309)';}
+    else{hint.textContent='';}
+  }
   const shadow = layers.map(l => {
     const r = parseInt(l.color.slice(1,3),16);
     const g = parseInt(l.color.slice(3,5),16);
