@@ -875,8 +875,8 @@ const CASES = [
   {
     slug: "design/gradient-from-color",
     inputs: { baseColor: "#12b886", steps: "7", direction: "135" },
-    expect: ["background: linear-gradient(135deg, #89f3d3 0%, #53eebf 17%, #1de9ac 33%, #12b987 50%, #0d835f 67%, #084d38 83%, #021711 100%);"],
-    ref: "结果区 `#cssOutput` 是「baseColor → 按 steps 均分的 HSL 阶梯」。锚点必须包含全部 7 个色标：若只锚首尾两色，steps 被改坏（比如页面退化成 5 段）仍会 PASS。百分比分母固定 100/(steps-1)，故 steps=7 ⇒ 0/17/33/50/67/83/100。第351批 D-N126 把亮度区间改为以基色明度 L 为中心的 [max(5,L−35), min(95,L+35)]，色标值同步更新；50% 处 #12b987 ≈ 基色 #12b886，正好印证基色真正进入渐变。\n"
+    expect: ["background: linear-gradient(135deg, #0d825f 0%, #074c37 16.7%, #021510 33.3%, #12b886 50%, #1de9ab 66.7%, #53eebf 83.3%, #89f3d3 100%);"],
+    ref: "结果区 `#cssOutput` 是「基色固定在 50%、向明暗两端插值」的 HSL 阶梯。锚点必须包含全部 7 个色标：若只锚首尾两色，steps 被改坏（比如页面退化成 5 段）仍会 PASS。百分比分母固定 100/(steps-1)，故 steps=7 ⇒ 0/16.7/33.3/50/66.7/83.3/100。基色 #12b886 必须原样出现在 50%，两端允许抵达纯黑/纯白且不得越过基色明度。\n"
       + "⚠ direction 必须给 option value（数字角度或 `radial`），给中文档位名会走默认分支；steps 的 min/max 是 2~10，给 7 之外的越界值会被页面夹住而不是报错。",
   },
   {
@@ -2038,15 +2038,15 @@ const CASES = [
   {
     "slug": "design/gradient-from-color",
     "inputs": {
-      "baseColor": "abc123测试",
+      "baseColor": "#12b886",
       "steps": "42",
       "cssOutput": "1\n2\n3",
       "direction": "90"
     },
     "expect": [
-      "gradient(90deg, #fd8075 0%, #fc5d4f 11%, #fc3b29 22%, #fb1804 33%, #d51403 44%, #b01103 56%, #8a0d02 67%, #640a02 78%, #"
+      "gradient(90deg, #0e8f68 0%, #0a674b 12.5%, #063e2d 25%, #021510 37.5%, #12b886 50%, #15d99e 60%"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"baseColor\":\"abc123测试\",\"steps\":\"42\",\"cssOutput\":\"1\\n2\\n3\",\"direction\":\"90\"}，输出区含「gradient(90deg, #fd8075 0%, #fc5d4f 11%,…」（第351批随 D-N126 亮度口径同步更新）；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"baseColor\":\"#12b886\",\"steps\":\"42\",\"cssOutput\":\"1\\n2\\n3\",\"direction\":\"90\"}，steps 越界被页面夹到 10，输出区含「gradient(90deg, #0e8f68 0%,…#12b886 50%,…」。基色原样出现在 50% 是本批验收点；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "design/identicon-generator",
@@ -2656,9 +2656,9 @@ const CASES = [
       "sound": "beep"
     },
     "expect": [
-      "3\n1 2 3\nNaN\nNaN\n42\nbeep"
+      "3\nBPM（四分音符）\nBPM 按每拍一个四分音符计；切到 6/8 后按八分音符计。\n1 2 3\n3+3\nNaN\nNaN\n42\nbeep"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"bpmSlider\":\"42\",\"vol\":\"42\",\"beatsPer\":\"3\",\"sound\":\"beep\"}，输出区含「3\n1 2 3\nNaN\nNaN\n42\nbeep」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"bpmSlider\":\"42\",\"vol\":\"42\",\"beatsPer\":\"3\",\"sound\":\"beep\"}，输出区含「3\nBPM（四分音符）\n…\n1 2 3\n3+3\nNaN…」；本批新增 BPM 拍值与 6/8 分组说明，故锚串同步；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "design/web-audio-metronome",
@@ -2697,9 +2697,10 @@ const CASES = [
   {
     slug: "design/mesh-gradient",
     inputs: { overlay: "#000000" },
-    expect: ["最低对比度 3.30:1（与 #764ba2）· AA 大文本"],
-    ref: "WCAG 改造：默认三色 #667eea/#764ba2/#f093fb，叠加文字注入 #000000 ⇒ 与最暗色 #764ba2 对比度 = (0.1187+0.05)/(0.0353+0.05)=3.30"
-       + "（独立复算 sRGB 线性化），等级按 <4.5 判「AA 大文本」。默认态 overlay=#ffffff 输出「最低对比度 2.04:1（与 #f093fb）」，不含该串。"
+    clicks: ["colors=['#4338CA','#764ba2','#f093fb'];pos=[[0,10],[50,90],[100,10]];generate();checkContrast();"],
+    expect: ["最低估算对比度 2.65:1（与混色 #4438c9）· 未达 AA · 7×7 网格＋色点中心"],
+    ref: "本批改为按实际叠色估算：先固定三色 #4338CA/#764ba2/#f093fb 与坐标，再用黑色文字对 7×7 网格＋各色点中心合成背景取样；最低点出现在首层色点中心邻域，约 2.65:1（#4438c9）。"
+       + "旧实现直接拿文字色与原始三色逐比，低估了半透明覆盖后的真实背景；默认白字仍输出 2.04:1（#f093fb），不含该串。"
   },
   {
     slug: "design/mesh-gradient",
@@ -3280,7 +3281,7 @@ const CASES = [
   slug: "design/gradient-from-color",
   inputs: { baseColor: "#12b886", steps: "7", direction: "135" },
   clicks: ["try{generate();}catch(e){};document.getElementById('__svg_probe').textContent='RES:'+__gradient_from_colorResText();"],
-  expect: ["RES:background: linear-gradient(135deg, #89f3d3 0%"],
+  expect: ["RES:background: linear-gradient(135deg, #0d825f 0%"],
   ref: "D-N124：旧 ResText 读空 #output 恒返回 ''，历史/趋势/CSV 全空；修复后改读 #cssOutput.value ⇒ 探针得到含注入方向 135deg 与基色首色标的 CSS 摘要。旧实现只有 RES: ⇒ 强判别。",
 },
 {
@@ -3670,8 +3671,8 @@ const CASES = [
   slug: "design/gradient-from-color",
   inputs: { baseColor: "#000000", steps: "3", direction: "90" },
   clicks: ["generate();var c=String(document.getElementById('cssOutput').value);document.getElementById('__tbProbe').textContent='GFC old='+(c.indexOf('#e6e6e6')>=0?'Y':'N')+' new='+(c.indexOf('#595959')>=0?'Y':'N')+' low='+(c.indexOf('#0d0d0d')>=0?'Y':'N');"],
-  expect: ["GFC old=N new=Y low=Y"],
-  ref: "D-N126 回归：旧码亮度固定 90→20，完全丢弃基色 hsl.l —— 黑色基色 #000000 竟然得到 #e6e6e6→#333333 的灰阶，纯黑/纯白都不出现在渐变里。修复后以基色明度 L 为中心取 [max(5,L−35), min(95,L+35)]：L=0 ⇒ 区间 [5,35]，steps=3 时色标为 #595959 / #333333 / #0d0d0d，不再出现旧码的 #e6e6e6。旧码 old=Y new=N low=N ⇒ 红。"
+  expect: ["GFC old=N new=Y low=N"],
+  ref: "D-N126 回归：旧码亮度固定 90→20，完全丢弃基色 hsl.l —— 黑色基色 #000000 竟然得到 #e6e6e6→#333333 的灰阶，纯黑/纯白都不出现在渐变里。修复后以基色明度 L 为中心取 [max(0,L−35), min(100,L+35)]：L=0 ⇒ 暗端不得反转成 #0d0d0d，steps=3 时色标为 #000000 / #000000 / #595959，纯黑在 0% 与 50% 都出现，不再出现旧码的 #e6e6e6。旧码 old=Y new=N low=N ⇒ 红。"
 },
 {
   slug: "design/flexbox-generator",

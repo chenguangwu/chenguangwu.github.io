@@ -382,6 +382,31 @@ function contrastLevel(r){
   if(r>=3) return 'AA 大文本';
   return '未达 AA';
 }
+function rgb255(hex){
+  const m=/^#([0-9a-f]{6})$/i.exec(String(hex||''));
+  if(!m) return null;
+  const n=parseInt(m[1],16);
+  return [(n>>16)&255,(n>>8)&255,n&255];
+}
+function rgbHex(r,g,b){
+  const h=v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0');
+  return '#'+h(r)+h(g)+h(b);
+}
+// 按当前 mesh 各径向层在该采样点的权重合成实际背景色；CSS 中先声明的层在上。
+function meshCompositeAt(x,y){
+  const base=rgb255(colors[0]); if(!base) return null;
+  let cur=base.slice();
+  for(let i=colors.length-1;i>=0;i--){
+    const c=rgb255(colors[i]); if(!c) continue;
+    const p=pos[i]||[50,50];
+    const farthest=Math.max(Math.hypot(p[0],p[1]),Math.hypot(p[0],100-p[1]),Math.hypot(100-p[0],p[1]),Math.hypot(100-p[0],100-p[1]));
+    const radius=farthest*0.5;
+    const alpha=Math.max(0,Math.min(1,1-Math.hypot(x-p[0],y-p[1])/radius));
+    if(alpha<=0) continue;
+    cur=[c[0]*alpha+cur[0]*(1-alpha),c[1]*alpha+cur[1]*(1-alpha),c[2]*alpha+cur[2]*(1-alpha)];
+  }
+  return rgbHex(cur[0],cur[1],cur[2]);
+}
 function checkContrast(){
   const el=document.getElementById('overlay');
   const out=document.getElementById('contrastOut');
@@ -389,10 +414,19 @@ function checkContrast(){
   const fg=el.value.trim();
   if(relLum(fg)===null){ out.textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid color (e.g. #ffffff)":"请输入有效颜色（如 #ffffff）"); out.className='contrast-out bad'; return; }
   let min=Infinity, minColor=null;
-  colors.forEach(c=>{ const r=contrastRatio(fg,c); if(r!==null&&r<min){ min=r; minColor=c; } });
+  // 7×7 网格采样实际叠色后的背景；再把各色点中心纳入，中心处该层不透明度为 1，属最坏情形。
+  const pts=[];
+  for(let gy=0;gy<=6;gy++){for(let gx=0;gx<=6;gx++){pts.push([gx*100/6,gy*100/6]);}}
+  colors.forEach((c,i)=>{const p=pos[i];if(p) pts.push([p[0],p[1]]);});
+  pts.forEach(([x,y])=>{
+    const bg=meshCompositeAt(x,y);
+    const r=contrastRatio(fg,bg);
+    if(r!==null&&r<min){ min=r; minColor=bg; }
+  });
   if(!isFinite(min)){ out.textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No comparable colors":"暂无可比较的颜色"); return; }
   const lv=contrastLevel(min);
-  out.textContent=`最低对比度 ${min.toFixed(2)}:1（与 ${minColor}）· ${lv}`;
+  const en=((typeof TBKit!=='undefined'&&TBKit.util.isEn()));
+  out.textContent=(en?'Lowest estimated contrast ':'最低估算对比度 ')+min.toFixed(2)+':1（'+(en?'against blended ':'与混色 ')+minColor+'）· '+lv+(en?' · 7×7 grid + colour centres':' · 7×7 网格＋色点中心');
   out.className='contrast-out'+(min<4.5?' bad':'');
 }
 function hexToRgba(hex,a){
