@@ -248,7 +248,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:4/1;border-radius:8px;}
 <!-- /注意事项区块 -->
 </div>
 <script>
-let animId = null, animT = 0;
+let animId = null, animT = 0, animLastTs = 0;
 // 内部画布按「容器 CSS 宽 × DPR」重设并以 4:1 换算高度：
 // 原固定 800×200 + CSS width:100%;height:200px 会让内部正圆在显示时被横向拉成椭圆
 // （移动端 350px 容器下纵横比约 0.44），且高 DPR 屏再叠加一次位图放大。
@@ -332,18 +332,25 @@ window.addEventListener('resize', function(){ fitCanvas(); draw(); });
 function generate(){
   draw();
 }
+// 按真实经过时间推进动画：60fps 基准 16.6667ms 对应 1 单位，120Hz 每帧只加 0.5
+function __spectrumStep(ts){
+  var dt = animLastTs ? Math.min(100, Math.max(1, ts - animLastTs)) : 16.6667;
+  animLastTs = ts;
+  animT += dt / 16.6667;
+  draw();
+}
+function loop(ts){
+  __spectrumStep(ts);
+  animId = requestAnimationFrame(loop);
+}
 function toggleAnim(){
   if(animId){
     cancelAnimationFrame(animId);
     animId = null;
     document.getElementById('animBtn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"▶ Play":"▶ 播放");
   } else {
-    function loop(){
-      animT++;
-      draw();
-      animId = requestAnimationFrame(loop);
-    }
-    loop();
+    animLastTs = 0;
+    animId = requestAnimationFrame(loop);
     document.getElementById('animBtn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"⏸ Paused":"⏸ 暂停");
   }
 }

@@ -2308,9 +2308,10 @@ const CASES = [
       "cssOutput": "1\n2\n3"
     },
     "expect": [
-      "42\n42\nabc123测试\nabc123测试\n42\n42"
+      "@media (prefers-reduced-motion: reduce){.progress-bar{animation:none!important;width:42%!important;}} 42%",
+      "abc123测试"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"percent\":\"42\",\"height\":\"42\",\"color1\":\"abc123测试\",\"color2\":\"abc123测试\",\"radius\":\"42\",\"cssOutput\":\"1\\n2\\n3\"}，输出区含「42\n42\nabc123测试\nabc123测试\n42\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入 percent=42 后，预览新增 reduced-motion 静态兜底样式与 42% 标签；默认 60% 不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "design/px-to-rem",

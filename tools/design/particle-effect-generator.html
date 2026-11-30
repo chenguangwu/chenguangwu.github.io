@@ -657,8 +657,8 @@ input[type="color"]::-webkit-color-swatch {
           Math.random() * h
         ));
       }
-      // 如果粒子过多，逐步减少
-      while (particles.length > opts.count + 10) {
+      // 精确收敛到目标数量，避免无限寿命粒子长期高于用户设置
+      while (particles.length > opts.count) {
         particles.shift();
       }
     } else if (opts.mode === 'burst') {
@@ -691,7 +691,7 @@ input[type="color"]::-webkit-color-swatch {
         sp.vy = Math.cos(a) * opts.speed * 0.5 + (Math.random() - 0.5) * opts.speed * 0.5;
         particles.push(sp);
       }
-      while (particles.length > opts.count + 10) {
+      while (particles.length > opts.count) {
         particles.shift();
       }
     }
@@ -817,7 +817,8 @@ input[type="color"]::-webkit-color-swatch {
   // ====== 动画循环 ======
   function animate(timestamp) {
     if (paused) {
-      animId = requestAnimationFrame(animate);
+      // 暂停时不再排下一帧，避免前台空转耗电
+      animId = null;
       return;
     }
 
@@ -889,10 +890,28 @@ input[type="color"]::-webkit-color-swatch {
   // 暂停/继续
   window.pauseResume = function() {
     paused = !paused;
+    if (paused) {
+      if (animId) { cancelAnimationFrame(animId); animId = null; }
+    } else if (!animId && !document.hidden) {
+      // 继续时只恢复一条循环，并重置时间基准避免首帧 dt 突跳
+      prevTs = 0; lastTime = 0; frameCount = 0;
+      animId = requestAnimationFrame(animate);
+    }
     document.getElementById('pauseBtn').textContent =
       paused ? __pgT('▶ 继续','▶ Resume') : __pgT('⏸ 暂停','⏸ Pause');
     ToolBox.showToast(paused ? __pgT('已暂停','Paused') : __pgT('已继续','Resumed'), 'info');
   };
+
+  // 标签页隐藏时自动停帧，回到前台且未被手动暂停则恢复
+  var hiddenPause = false;
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) {
+      if (!paused && animId) { cancelAnimationFrame(animId); animId = null; hiddenPause = true; }
+    } else if (hiddenPause) {
+      hiddenPause = false;
+      if (!paused && !animId) { prevTs = 0; lastTime = 0; frameCount = 0; animId = requestAnimationFrame(animate); }
+    }
+  });
 
   // 导出配置
   window.exportConfig = function() {

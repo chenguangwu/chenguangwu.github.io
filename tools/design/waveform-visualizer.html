@@ -250,7 +250,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:4/1;border-radius:8px;}
 <!-- /注意事项区块 -->
 </div>
 <script>
-let animId = null, animPhase = 0;
+let animId = null, animPhase = 0, animLastTs = 0;
 // 内部画布按「容器 CSS 宽 × DPR」重设，同时以 4:1 比例换算高度：
 // 原固定 800×200 + CSS width:100%;height:200px 会让横向随容器缩放、纵向恒 1:1，
 // 波形周期疏密随窗口漂移且高 DPR 屏二次放大发虚。
@@ -316,18 +316,25 @@ window.addEventListener('resize', function(){ fitCanvas(); drawWave(); });
 function generate(){
   drawWave();
 }
+// 相位按真实经过时间推进：60fps 基准每 16.6667ms 前进 3°，120Hz 每帧只前进 1.5°
+function __waveformStep(ts){
+  var dt = animLastTs ? Math.min(100, Math.max(1, ts - animLastTs)) : 16.6667;
+  animLastTs = ts;
+  animPhase = (animPhase + 3 * dt / 16.6667) % 360;
+  drawWave();
+}
+function loop(ts){
+  __waveformStep(ts);
+  animId = requestAnimationFrame(loop);
+}
 function toggleAnim(){
   if(animId){
     cancelAnimationFrame(animId);
     animId = null;
     document.getElementById('animBtn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"▶ Play":"▶ 播放");
   } else {
-    function loop(){
-      animPhase = (animPhase + 3) % 360;
-      drawWave();
-      animId = requestAnimationFrame(loop);
-    }
-    loop();
+    animLastTs = 0;
+    animId = requestAnimationFrame(loop);
     document.getElementById('animBtn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"⏸ Paused":"⏸ 暂停");
   }
 }
