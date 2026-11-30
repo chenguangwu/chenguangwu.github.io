@@ -169,7 +169,20 @@
         <span>HEX: <strong id="hex">—</strong></span>
         <span>RGB: <strong id="rgb">—</strong></span>
         <span>HSL: <strong id="hsl">—</strong></span>
+        <span>RGBA: <strong id="rgba">—</strong></span>
+        <span>透明度: <strong id="alpha">—</strong></span>
       </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:13px;">
+      <label for="pickBgMode">透明合成背景</label>
+      <select id="pickBgMode" onchange="__pickBgChanged()">
+        <option value="white">白底（预览与取色一致）</option>
+        <option value="black">黑底</option>
+        <option value="checker">棋盘格（仅预览透明区）</option>
+        <option value="custom">自定义</option>
+      </select>
+      <span id="pickCustomBgWrap" style="display:none;">自定义颜色 <input type="color" id="pickCustomBg" value="#ffffff" oninput="__pickBgChanged()" aria-label="透明合成背景选择器"></span>
+      <span id="pickAlphaNote" style="color:var(--text-muted);"></span>
     </div>
     <div id="pickPrecision" style="display:none;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--result-bg);">
       <canvas id="pickZoom" width="96" height="96" style="width:96px;height:96px;border:1px solid var(--border);border-radius:6px;image-rendering:pixelated;flex:none;" aria-hidden="true"></canvas>
@@ -261,6 +274,33 @@
 </div>
 <script>
 let canvas = null, ctx = null, lastColor = '';
+let __pickLoadSeq = 0;
+function __pickBgChanged(){
+  const mode = (document.getElementById('pickBgMode')||{}).value || 'white';
+  const customWrap = document.getElementById('pickCustomBgWrap');
+  if(customWrap) customWrap.style.display = mode === 'custom' ? 'inline-flex' : 'none';
+  const preview = document.getElementById('preview');
+  if(preview){
+    if(mode === 'checker') preview.style.background = 'repeating-conic-gradient(#e5e7eb 0 25%, #fff 0 50%) 50% / 16px 16px';
+    else if(mode === 'black') preview.style.background = '#000';
+    else if(mode === 'custom') preview.style.background = (document.getElementById('pickCustomBg')||{}).value || '#fff';
+    else preview.style.background = '#fff';
+  }
+  if(lastColor && __pickPos) __applyPick(__pickPos.x, __pickPos.y);
+}
+function __pickCompositeBg(x, y){
+  const mode = (document.getElementById('pickBgMode')||{}).value || 'white';
+  if(mode === 'black') return [0,0,0];
+  if(mode === 'custom'){
+    const v = String((document.getElementById('pickCustomBg')||{}).value || '#ffffff').replace('#','');
+    return [parseInt(v.slice(0,2),16)||0, parseInt(v.slice(2,4),16)||0, parseInt(v.slice(4,6),16)||0];
+  }
+  if(mode === 'checker'){
+    // 棋盘格按 8px 单元估算该像素的底色，结果与预览的透明区观感一致。
+    return ((Math.floor(x/8) + Math.floor(y/8)) % 2) ? [229,231,235] : [255,255,255];
+  }
+  return [255,255,255];
+}
 function __resetPickedColor(msg){
   lastColor = '';
   canvas = null; ctx = null; __pickPos = null;
@@ -270,6 +310,9 @@ function __resetPickedColor(msg){
   document.getElementById('hex').textContent = '—';
   document.getElementById('rgb').textContent = '—';
   document.getElementById('hsl').textContent = '—';
+  const rg = document.getElementById('rgba'); if(rg) rg.textContent = '—';
+  const al = document.getElementById('alpha'); if(al) al.textContent = '—';
+  const an = document.getElementById('pickAlphaNote'); if(an) an.textContent = '';
   const btn = document.getElementById('copyColorBtn'); if(btn) btn.disabled = true;
   const box = document.getElementById('preview');
   if(box) box.innerHTML = '<p style="color:var(--text-muted);margin:8px 0;">' + (msg || (en?'Loading image… click the preview to pick a colour.':'正在加载图片……点击预览图取色。')) + '</p>';
@@ -278,14 +321,18 @@ document.getElementById('fileInput').addEventListener('change', (e) => {
   const file = e.target.files[0];
   if(!file) return;
   __resetPickedColor();
+  const mySeq = ++__pickLoadSeq;
   const reader = new FileReader();
   reader.onerror = () => {
+    if(mySeq !== __pickLoadSeq) return;
     const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
     __resetPickedColor(en?'Could not read this file — choose another image.':'读取图片失败，请换一张图片。');
   };
   reader.onload = (ev) => {
+    if(mySeq !== __pickLoadSeq) return;
     const img = new Image();
     img.onload = () => {
+      if(mySeq !== __pickLoadSeq) return;
       const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
       const MAX_SIDE = 8192, MAX_PIXELS = 16e6;
       let scale = 1;
@@ -300,6 +347,7 @@ document.getElementById('fileInput').addEventListener('change', (e) => {
       catch(err){ __resetPickedColor(en?'Could not draw this image onto the canvas.':'图片绘制到画布失败，请换一张图片。'); return; }
       const preview = document.getElementById('preview');
       preview.innerHTML = '';
+      __pickBgChanged();
       if(scale < 1){
         const note = document.createElement('p');
         note.style.cssText = 'font-size:12px;color:var(--text-muted);margin:0 0 8px;';
@@ -329,6 +377,7 @@ document.getElementById('fileInput').addEventListener('change', (e) => {
       if(info) info.textContent = (en ? 'Canvas ' : '取样画布 ') + canvas.width + '×' + canvas.height + (en ? ' — click, type coordinates, or use arrow keys.' : ' — 可点击、输入坐标或用方向键取色。');
     };
     img.onerror = () => {
+      if(mySeq !== __pickLoadSeq) return;
       const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
       __resetPickedColor(en?'Could not decode this image — choose another file.':'图片解码失败，请换一张图片。');
     };
@@ -362,6 +411,7 @@ function __pickInfo(x, y){
   if(info) info.textContent = (en ? 'Pixel (' : '坐标 (') + x + ', ' + y + (en ? ') · canvas ' : ') · 取样画布 ') + canvas.width + '×' + canvas.height;
 }
 function __applyPick(x, y){
+  const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   if(!ctx || !canvas) return false;
   if(!isFinite(x) || !isFinite(y) || x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return false;
   let data;
@@ -371,9 +421,10 @@ function __applyPick(x, y){
   // 取样 canvas 却是透明画布，直接取 RGB 会得到未混合的原始通道，全透明像素更会得到 #000000。
   // 故按白底合成，使取色结果与肉眼所见一致。
   const a = data[3] / 255;
-  const r = Math.round(data[0] * a + 255 * (1 - a));
-  const g = Math.round(data[1] * a + 255 * (1 - a));
-  const b = Math.round(data[2] * a + 255 * (1 - a));
+  const bg = __pickCompositeBg(x, y);
+  const r = Math.round(data[0] * a + bg[0] * (1 - a));
+  const g = Math.round(data[1] * a + bg[1] * (1 - a));
+  const b = Math.round(data[2] * a + bg[2] * (1 - a));
   const hex = '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('').toUpperCase();
   const hsl = rgbToHsl(r, g, b);
   lastColor = hex;
@@ -383,6 +434,10 @@ function __applyPick(x, y){
   document.getElementById('hex').textContent = hex;
   document.getElementById('rgb').textContent = `rgb(${r}, ${g}, ${b})`;
   document.getElementById('hsl').textContent = `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
+  const rgbaEl = document.getElementById('rgba');
+  if(rgbaEl) rgbaEl.textContent = `rgba(${data[0]}, ${data[1]}, ${data[2]}, ${(a).toFixed(3)})`;
+  const alphaEl = document.getElementById('alpha');
+  if(alphaEl) alphaEl.textContent = (a * 100).toFixed(1) + '%' + (a === 0 ? (en ? ' (fully transparent; RGB unreliable)' : '（全透明，原始 RGB 不可可靠恢复）') : '');
   __pickInfo(x, y);
   __pickZoom(x, y);
   __ipcAddHistory(hex, r, g, b, hsl, x, y);
@@ -423,7 +478,7 @@ function rgbToHsl(r, g, b){
 function copyResult(){
   const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
   if(!lastColor){ToolBox.showToast(en?'Pick a color first':'请先取色','warning');return;}
-  ToolBox.copyText(lastColor,en?'Copied '+lastColor:'已复制 '+lastColor);
+  ToolBox.copyText(lastColor,en?'Copied composited colour '+lastColor:'已复制合成色 '+lastColor);
 }
 
 var IPC_HISTORY_KEY = 'image_color_picker_history_v1';
@@ -507,6 +562,8 @@ function __ipcHistoryAction(i, action){
     document.getElementById('hex').textContent = it.hex;
     document.getElementById('rgb').textContent = 'rgb(' + it.r + ', ' + it.g + ', ' + it.b + ')';
     document.getElementById('hsl').textContent = 'hsl(' + it.h + ', ' + it.s + '%, ' + it.l + '%)';
+    var rg = document.getElementById('rgba'); if(rg) rg.textContent = '—（历史仅存合成色）';
+    var al = document.getElementById('alpha'); if(al) al.textContent = '—';
     ToolBox.showToast(en?'Restored '+it.hex:'已恢复 '+it.hex, 'success');
   }
 }
