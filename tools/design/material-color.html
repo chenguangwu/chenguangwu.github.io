@@ -31,7 +31,8 @@
 .color-block-title{font-size:15px;font-weight:600;margin-bottom:8px;color:var(--text);display:flex;align-items:center;gap:8px;}
 .color-block-title .badge{display:inline-block;width:18px;height:18px;border-radius:4px;border:1px solid var(--border);}
 .color-shades{display:grid;grid-template-columns:repeat(10,1fr);gap:0;border-radius:8px;overflow:hidden;border:1px solid var(--border);}
-.shade{padding:12px 6px;cursor:pointer;text-align:center;transition:transform 0.15s;min-height:88px;display:flex;flex-direction:column;justify-content:space-between;}
+.shade{padding:12px 6px;cursor:pointer;text-align:center;transition:transform 0.15s;min-height:88px;display:flex;flex-direction:column;justify-content:space-between;border:0;font:inherit;width:100%;}
+.shade:focus-visible{outline:3px solid var(--primary,#7C3AED);outline-offset:2px;}
 .shade:hover{transform:scale(1.05);z-index:2;box-shadow:0 4px 14px rgba(0,0,0,0.15);}
 .shade .level{font-size:12px;font-weight:600;}
 .shade .hex{font-size:10px;font-family:monospace;opacity:0.85;word-break:break-all;}
@@ -273,9 +274,9 @@
 </div>
 
 <div class="detail-overlay" id="detailOverlay" onclick="closeDetail()"></div>
-<div class="detail-box" id="detailBox">
-  <button class="detail-close" onclick="closeDetail()" aria-label="关闭">×</button>
-  <h3>颜色详情</h3>
+<div class="detail-box" id="detailBox" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+  <button type="button" class="detail-close" id="detailClose" onclick="closeDetail()" aria-label="关闭">×</button>
+  <h3 id="detailTitle">颜色详情</h3>
   <div class="detail-preview" id="detailPreview"></div>
   <div id="detailInfo"></div>
 </div>
@@ -365,10 +366,10 @@ function render(filter = ''){
         <div class="color-shades">
           ${shades.map((hex, i) => {
             const textColor = pickTextColor(...hexToRgb(hex)).color;
-            return `<div class="shade" style="background:${hex};color:${textColor};" onclick="showDetail('${name}',${i},'${hex}')">
+            return `<button type="button" class="shade" aria-label="${name} ${SHADE_LEVELS[i]} ${hex.toUpperCase()}，打开颜色详情" aria-haspopup="dialog" style="background:${hex};color:${textColor};" onclick="showDetail('${name}',${i},'${hex}',this)">
               <div class="level">${SHADE_LEVELS[i]}</div>
               <div class="hex">${hex.toUpperCase()}</div>
-            </div>`;
+            </button>`;
           }).join('')}
         </div>
       </div>
@@ -386,7 +387,11 @@ function applyPalettePreset(kind){
   render(q);
 }
 
-function showDetail(name, index, hex){
+let __mcLastTrigger=null;
+function __mcEn(){try{return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return document.documentElement.lang==='en-US';}}
+function __mcT(zh,en){return __mcEn()?en:zh;}
+function showDetail(name, index, hex, trigger){
+  __mcLastTrigger=trigger||null;
   const rgb = hexToRgb(hex);
   const hsl = rgbToHsl(...rgb);
   const lum = getLuminance(...rgb);
@@ -395,27 +400,61 @@ function showDetail(name, index, hex){
   document.getElementById('detailPreview').style.background = hex;
   document.getElementById('detailPreview').style.color = textColor;
   document.getElementById('detailPreview').textContent = hex.toUpperCase();
+  document.getElementById('detailTitle').textContent=__mcT('颜色详情','Color details');
+  const lb=(zh,en)=>__mcT(zh,en);
+  const cp=__mcT('复制','Copy');
+  const cssVar=`--${name.toLowerCase()}-${SHADE_LEVELS[index]}: ${hex};`;
   const __h1=`
-    <div class="detail-row"><span class="label">色系</span><span class="value">${name}</span></div>
-    <div class="detail-row"><span class="label">色阶</span><span class="value">${SHADE_LEVELS[index]}</span></div>
-    <div class="detail-row"><span class="label">HEX</span><span class="value">${hex.toUpperCase()}</span><button type="button" class="btn success" onclick="copyText('${hex.toUpperCase()}')">复制</button></div>
-    <div class="detail-row"><span class="label">RGB</span><span class="value">rgb(${rgb.join(', ')})</span><button type="button" class="btn success" onclick="copyText('rgb(${rgb.join(', ')})')">复制</button></div>
-    <div class="detail-row"><span class="label">HSL</span><span class="value">hsl(${hsl[0]}, ${hsl[1]}%, ${hsl[2]}%)</span><button type="button" class="btn success" onclick="copyText('hsl(${hsl[0]}, ${hsl[1]}%, ${hsl[2]}%)')">复制</button></div>
-    <div class="detail-row"><span class="label">CSS Variable</span><span class="value">--${name.toLowerCase()}-${SHADE_LEVELS[index]}: ${hex};</span><button type="button" class="btn success" onclick="copyText('--${name.toLowerCase()}-${SHADE_LEVELS[index]}: ${hex};')">复制</button></div>
-    <div class="detail-row"><span class="label">亮度</span><span class="value">${(lum*100).toFixed(1)}%</span></div>
-    <div class="detail-row"><span class="label">推荐文字色</span><span class="value" style="color:${textColor};background:${textColor === '#000' ? '#fff' : '#000'};padding:2px 8px;">${textColor === '#000' ? '#000000' : '#FFFFFF'}（${Math.max(pick.crBlack, pick.crWhite).toFixed(2)}:1）</span></div>
+    <div class="detail-row"><span class="label">${lb('色系','Color family')}</span><span class="value">${name}</span></div>
+    <div class="detail-row"><span class="label">${lb('色阶','Shade')}</span><span class="value">${SHADE_LEVELS[index]}</span></div>
+    <div class="detail-row"><span class="label">HEX</span><span class="value">${hex.toUpperCase()}</span><button type="button" class="btn success" onclick="copyText('${hex.toUpperCase()}')">${cp}</button></div>
+    <div class="detail-row"><span class="label">RGB</span><span class="value">rgb(${rgb.join(', ')})</span><button type="button" class="btn success" onclick="copyText('rgb(${rgb.join(', ')})')">${cp}</button></div>
+    <div class="detail-row"><span class="label">HSL</span><span class="value">hsl(${hsl[0]}, ${hsl[1]}%, ${hsl[2]}%)</span><button type="button" class="btn success" onclick="copyText('hsl(${hsl[0]}, ${hsl[1]}%, ${hsl[2]}%)')">${cp}</button></div>
+    <div class="detail-row"><span class="label">CSS Variable</span><span class="value">${cssVar}</span><button type="button" class="btn success" onclick="copyText('${cssVar}')">${cp}</button></div>
+    <div class="detail-row"><span class="label">${lb('亮度','Luminance')}</span><span class="value">${(lum*100).toFixed(1)}%</span></div>
+    <div class="detail-row"><span class="label">${lb('推荐文字色','Recommended text')}</span><span class="value" style="color:${textColor};background:${textColor === '#000' ? '#fff' : '#000'};padding:2px 8px;">${textColor === '#000' ? '#000000' : '#FFFFFF'}（${Math.max(pick.crBlack, pick.crWhite).toFixed(2)}:1）</span></div>
   `;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('detailInfo').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('detailInfo').innerHTML=__h1;
   document.getElementById('detailBox').classList.add('show');
   document.getElementById('detailOverlay').classList.add('show');
+  const closeBtn=document.getElementById('detailClose'); if(closeBtn) setTimeout(()=>closeBtn.focus(),0);
 }
 
 function closeDetail(){
   document.getElementById('detailBox').classList.remove('show');
   document.getElementById('detailOverlay').classList.remove('show');
+  if(__mcLastTrigger && typeof __mcLastTrigger.focus==='function'){ try{ __mcLastTrigger.focus(); }catch(e){} }
+  __mcLastTrigger=null;
 }
+// 详情内 Tab 焦点圈闭 + Escape 关闭；返回触发色块
+document.addEventListener('keydown', function(e){
+  var box=document.getElementById('detailBox');
+  if(!box || !box.classList.contains('show')) return;
+  if(e.key==='Escape'){ e.preventDefault(); closeDetail(); return; }
+  if(e.key==='Tab'){
+    var items=Array.prototype.slice.call(box.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter(function(x){return !x.disabled;});
+    if(!items.length) return;
+    var first=items[0], last=items[items.length-1];
+    if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+  }
+});
 
+function __mcFallback(text){
+  var old=document.getElementById('mcCopyFallback'); if(old) old.remove();
+  var ta=document.createElement('textarea');
+  ta.id='mcCopyFallback'; ta.readOnly=true; ta.value=text;
+  ta.setAttribute('aria-label',__mcT('可手动复制的文本','Text for manual copy'));
+  ta.style.cssText='position:fixed;left:50%;bottom:56px;transform:translateX(-50%);width:min(90vw,520px);height:72px;z-index:3100;font-family:monospace;font-size:11px;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--card-bg,#fff);color:var(--text);';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  showToast(__mcT('自动复制失败；已选中文本，请按 Ctrl/Cmd+C 手动复制','Auto-copy failed; text selected, press Ctrl/Cmd+C to copy'));
+  setTimeout(function(){ if(ta.parentNode) ta.remove(); },4000);
+}
 function copyText(text){
-  navigator.clipboard.writeText(text).then(() => showToast('已复制：' + text));
+  var done=function(){ showToast(__mcT('已复制：','Copied: ') + text); };
+  try{
+    if(!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('no clipboard');
+    navigator.clipboard.writeText(text).then(done).catch(function(){ __mcFallback(text); });
+  }catch(e){ __mcFallback(text); }
 }
 
 function showToast(msg){

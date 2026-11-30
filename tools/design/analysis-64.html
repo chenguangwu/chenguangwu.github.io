@@ -297,9 +297,15 @@ function calc(){
     gaps.push({k:DIMS[i2],gap:gap,con:gap*bias.w[i2],w:bias.w[i2]});
   }
   var diff=sa-sb;
-  var pct=sb>0? diff/sb*100 : 0;
+  var zeroBase=sb<=0;
+  var pct=zeroBase?null:diff/sb*100;
   var verdict,cls;
-  if(pct>=8){verdict='我方领先';cls='var(--success)';}
+  if(zeroBase){
+    // 竞品总分为 0 时相对差不可定义，改用百分制绝对分差 ±8 分判定。
+    if(diff>=8){verdict='我方领先（绝对分差）';cls='var(--success)';}
+    else if(diff<=-8){verdict='我方落后（绝对分差）';cls='var(--danger)';}
+    else{verdict='分差不足 8 分';cls='var(--warning)';}
+  } else if(pct>=8){verdict='我方领先';cls='var(--success)';}
   else if(pct<=-8){verdict='我方落后';cls='var(--danger)';}
   else{verdict='双方胶着';cls='var(--warning)';}
   // 优势维度只取正贡献；全线落后时不得把拖累项标成优势（D-N159）
@@ -317,12 +323,12 @@ function calc(){
   var h='<div class="data-grid" style="margin-bottom:10px;">'
     +'<div class="data-card"><div class="num">'+nf(sa,1)+'</div><div class="label">我方加权总分（换算百分制）</div></div>'
     +'<div class="data-card"><div class="num">'+nf(sb,1)+'</div><div class="label">竞品加权总分（换算百分制）</div></div>'
-    +'<div class="data-card"><div class="num" style="color:'+cls+';">'+(diff>=0?'+':'')+nf(diff,1)+'</div><div class="label">总分差（'+nf(pct,1)+'%）</div></div>'
+    +'<div class="data-card"><div class="num" style="color:'+cls+';">'+(diff>=0?'+':'')+nf(diff,1)+'</div><div class="label">总分差（'+(zeroBase?'基准为 0，按绝对分差':nf(pct,1)+'%')+'）</div></div>'
     +'<div class="data-card"><div class="num" style="color:'+cls+';">'+verdict+'</div><div class="label">阈值判定（±8%）</div></div>'
     +'</div>';
   h+='<h3>一、维度明细（权重 / 双方得分 / 差距 / 对总分贡献）</h3><table><thead><tr><th>维度</th><th>权重</th><th>我方</th><th>竞品</th><th>差距</th><th>贡献</th></tr></thead><tbody>'+tRows+'</tbody></table>';
   h+='<div class="tip-box '+(pct>=8?'tip-success':(pct<=-8?'tip-error':'tip-warn'))+'" style="margin-top:10px;">'
-    +'<strong>结论：</strong>在「'+bias.name+'」权重下，总分差 '+(diff>=0?'+':'')+nf(diff,1)+'（'+nf(pct,1)+'%），判定为 '+verdict+'。'
+    +'<strong>结论：</strong>在「'+bias.name+'」权重下，总分差 '+(diff>=0?'+':'')+nf(diff,1)+'（'+(zeroBase?'竞品总分为 0，相对差不可定义，按百分制绝对分差判定':nf(pct,1)+'%')+'），判定为 '+verdict+'。'
     +'<br><strong>优势维度：</strong>'+top+'。'
     +'<br><strong>优先补强：</strong>'+weak+' —— 高权重上的劣势对总分拖累最大，建议先投入这两项。'
     +'</div>';

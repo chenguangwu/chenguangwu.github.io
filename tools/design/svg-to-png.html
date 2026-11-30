@@ -333,6 +333,8 @@ function __svgSanitize(raw){
   out = out.replace(/url\(\s*(['"]?)(?:https?:)?\/\/[^)]*\)/gi, 'none');
   return { ok: true, svg: out, report: report };
 }
+function __stpEn(){try{return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return document.documentElement.lang==='en-US';}}
+function __stpT(zh,en){return __stpEn()?en:zh;}
 function setSTPActions(enabled){
   ['stpDownload','stpCopy'].forEach(function(id){ var b=document.getElementById(id); if(b) b.disabled=!enabled; });
 }
@@ -360,7 +362,7 @@ function generate(){
   const wRes = parseSTPDim('width','宽度','Width');
   const hRes = parseSTPDim('height','高度','Height');
   const scaleNum = Number(document.getElementById('scale').value);
-  const scaleRes = (isFinite(scaleNum)&&Math.floor(scaleNum)===scaleNum&&scaleNum>0) ? {value:scaleNum} : {error:'⚠ 导出倍率无效'};
+  const scaleRes = (isFinite(scaleNum)&&Math.floor(scaleNum)===scaleNum&&scaleNum>0) ? {value:scaleNum} : {error:'⚠ '+__stpT('导出倍率无效','Invalid export scale')};
   const bgMode = document.getElementById('bgMode').value;
   const fitMode = document.getElementById('fitMode').value;
   const preview = document.getElementById('preview');
@@ -383,12 +385,12 @@ function generate(){
   const cleaned = __svgSanitize(svg);
   if(!cleaned.ok){
     lastDataURL = '';
-    preview.textContent = '⚠ ' + cleaned.reason;
+    preview.textContent = '⚠ ' + (en ? (cleaned.reason.indexOf('语法')>=0?'SVG syntax error':'SVG sanitization failed') : cleaned.reason);
     return;
   }
   if(cleaned.report.foreignObject || cleaned.report.externalRefs || cleaned.report.cssRefs){
     const n = cleaned.report.foreignObject + cleaned.report.externalRefs + cleaned.report.cssRefs;
-    if(window.ToolBox && ToolBox.showToast) ToolBox.showToast('已自动移除 ' + n + ' 处外部资源引用，避免污染画布', 'info');
+    if(window.ToolBox && ToolBox.showToast) ToolBox.showToast(__stpT('已自动移除 ' + n + ' 处外部资源引用，避免污染画布', 'Removed ' + n + ' external resource reference(s) to avoid canvas tainting'), 'info');
   }
   document.getElementById('exportMetaVal').textContent =
     `${w * scale} × ${h * scale} · ${scale}x · ${bgMode} · ${fitMode}`;
@@ -430,7 +432,7 @@ function generate(){
         }
         setSTPActions(true);
         // 生成完成后补充实际绘制尺寸（contain 留白时帮助用户了解图形真实大小）
-        document.getElementById('exportMetaVal').textContent += ` · 绘制${drawW}×${drawH}`;
+        document.getElementById('exportMetaVal').textContent += ` · ${__stpT('绘制','drawn')} ${drawW}×${drawH}`;
         const __h0='<img src="'+lastDataURL+'" alt="PNG">';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){preview.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}preview.innerHTML=__h0;
       }catch(e){
         lastDataURL = ''; setSTPActions(false);
@@ -444,13 +446,13 @@ function generate(){
       try{
         if(myToken !== __genToken) return; // 已被新转换/清空取代，丢弃旧结果
         lastDataURL = ''; setSTPActions(false);
-        preview.textContent = '⚠ SVG 加载失败：可能含外部资源或语法错误，无法导出为图片';
+        preview.textContent = __stpT('⚠ SVG 加载失败：可能含外部资源或语法错误，无法导出为图片','⚠ SVG failed to load: it may contain external resources or invalid syntax; cannot export an image');
       }finally{
         URL.revokeObjectURL(url);
       }
     };
     img.src = url;
-  }catch(e){ lastDataURL = ''; setSTPActions(false); preview.textContent = '转换失败: '+e.message; }
+  }catch(e){ lastDataURL = ''; setSTPActions(false); preview.textContent = __stpT('转换失败: ','Conversion failed: ')+e.message; }
 }
 function downloadPNG(){
   if(!lastDataURL){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Convert first":"请先转换")); return; }
@@ -459,9 +461,23 @@ function downloadPNG(){
   a.download = 'svg-to-png.png';
   a.click();
 }
+function __stpFallbackCopy(text){
+  var old=document.getElementById('stpCopyFallback'); if(old) old.remove();
+  var ta=document.createElement('textarea');
+  ta.id='stpCopyFallback'; ta.readOnly=true; ta.value=text;
+  ta.setAttribute('aria-label',__stpT('可手动复制的 Base64 文本','Base64 text for manual copy'));
+  ta.style.cssText='width:100%;min-height:88px;margin-top:10px;font-family:monospace;font-size:11px;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--card-bg,#fff);color:var(--text);';
+  var preview=document.getElementById('preview'); preview.parentNode.insertBefore(ta,preview.nextSibling);
+  ta.focus(); ta.select();
+  if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(__stpT('自动复制失败；已显示并选中 Base64 文本，请按 Ctrl/Cmd+C 手动复制（这是文本，不是复制图片）','Auto-copy failed; Base64 text is shown and selected. Press Ctrl/Cmd+C to copy the text (not the image).'),'warning');
+}
 function copyResult(){
-  if(!lastDataURL){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Nothing to copy":"无内容可复制")); return; }
-  navigator.clipboard.writeText(lastDataURL).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied Base64":"已复制 Base64"))).catch(() => alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copy failed; select the image and copy manually":"复制失败，请右键图片手动复制")));
+  if(!lastDataURL){ alert(__stpT('无内容可复制','Nothing to copy')); return; }
+  var okMsg=function(){ alert(__stpT('已复制 Base64 文本','Copied Base64 text')); };
+  try{
+    if(!navigator.clipboard||!navigator.clipboard.writeText) throw new Error('no clipboard');
+    navigator.clipboard.writeText(lastDataURL).then(okMsg).catch(function(){ __stpFallbackCopy(lastDataURL); });
+  }catch(e){ __stpFallbackCopy(lastDataURL); }
 }
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
