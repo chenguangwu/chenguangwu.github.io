@@ -145,6 +145,7 @@
         <p>任务绩效分 = ①×0.35 + ②×0.25 + ③×0.20 + ④×0.10 + ⑤×0.10</p>
         <p><strong>SUS 系统可用性量表（10 题，1–5 分）</strong>：奇数题（正面表述）计「选项值 − 1」，偶数题（负面表述）计「5 − 选项值」，十题累加得 0–40 分，再 <strong>× 2.5</strong> 换算成 0–100 分（SUS 标准换算系数，行业参考均值 68 分）。</p>
         <p><strong>综合可用性分</strong> = 任务绩效分 × 0.40 + SUS 分 × 0.60。</p>
+        <p><strong>权重与样本说明：</strong>40% 任务绩效 / 60% SUS 是本工具采用的常见经验权重，并非 ISO 9241-11 强制公式，可按研究目标调整；页面只录入 1 份 SUS 答卷，测试用户人数用于说明样本规模，不代表已经收集了同样数量的答卷。小样本结果仅供本轮参考，发布决策应结合更多用户、任务分布与置信区间。</p>
       </div>
     </div>
 
@@ -167,7 +168,7 @@
     </div>
 
     <p style="font-weight:600;margin:10px 0 6px;font-size:14px;">二、SUS系统可用性量表（权重60%）</p>
-    <p style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">请根据用户测试反馈，对以下10个陈述打分（1=非常不同意，5=非常同意）</p>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">当前仅录入 1 份 SUS 答卷；请按这份问卷作答（1=非常不同意，5=非常同意）。多人测试需分别填写后汇总均值与分布。</p>
     <div id="susContainer"></div>
 
     <div class="toolbar">
@@ -283,11 +284,11 @@ function calc(){
   var timeScore=Math.max(100-(timeRatio-1)*100,0);
   timeScore=Math.min(timeScore,100);
 
-  /* 错误率评分: 每任务平均错误≤0.5为满分, ≥3为0分 */
+  /* 错误率评分: 每任务平均错误 0 次为满分，3 次及以上为 0 分；0.5 次/任务得 83.3 分 */
   var errorPerTask=totalTasks>0?errors/totalTasks:0;
   var errorScore=Math.max(100-(errorPerTask/3)*100,0);
 
-  /* 求助评分: 每任务求助≤0.2为满分, ≥1为0分 */
+  /* 求助评分: 每任务求助 0 次为满分，1 次及以上为 0 分；0.2 次/任务得 80 分 */
   var helpPerTask=totalTasks>0?helpCount/totalTasks:0;
   var helpScore=Math.max(100-helpPerTask*100,0);
 
@@ -325,13 +326,16 @@ function calc(){
 
   /* 综合等级 */
   var level,color,advice;
-  if(overallScore>=85){level='可用性优秀';color='var(--success)';advice='产品可用性优异，用户能高效完成任务，体验流畅。适合正式发布。';}
-  else if(overallScore>=75){level='可用性良好';color='#1D4ED8';advice='产品可用性良好，大部分用户可顺利使用。建议针对少数问题优化后发布。';}
-  else if(overallScore>=65){level='可用性一般';color='var(--warning)';advice='产品可用性一般，存在影响效率的问题。建议重点优化后再发布。';}
-  else if(overallScore>=50){level='可用性较差';color='var(--warning)';advice='产品可用性较差，用户完成任务困难。需要重新设计关键流程后重测。';}
-  else{level='可用性不合格';color='var(--danger)';advice='产品可用性不达标，用户无法有效使用。需全面重新设计核心交互。';}
+  if(overallScore>=85){level='本轮自评优秀';color='var(--success)';advice='本轮自评表现优秀，但仅代表当前样本与这份 SUS 答卷；建议扩大样本、复核真实任务后再做发布决策。';}
+  else if(overallScore>=75){level='本轮自评良好';color='#1D4ED8';advice='本轮自评良好，建议补测更多用户与任务，确认问题分布后再决定发布。';}
+  else if(overallScore>=65){level='本轮自评一般';color='var(--warning)';advice='本轮自评一般，存在影响效率的问题；建议优先改进后复测，不宜仅凭本分数决定发布。';}
+  else if(overallScore>=50){level='本轮自评较差';color='var(--warning)';advice='本轮自评较差，用户完成任务困难；建议重新设计关键流程并扩大样本重测。';}
+  else{level='本轮自评不合格';color='var(--danger)';advice='本轮自评不达标，用户难以有效使用；需全面重新设计核心交互并复测。';}
 
-  var html='<div class="data-grid">';
+  var html='';
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  html+='<div class="tip-box tip-warn" style="margin-bottom:10px;"><strong>'+(__en?'Sample scope: ':'样本范围：')+'</strong>'+(__en?'This SUS result is one questionnaire only; '+userCount+' test users are recorded. For multiple users, collect separate questionnaires and report the mean and distribution.':'当前 SUS 仅代表 1 份答卷；页面记录测试用户 '+userCount+' 人。多人参与需分别填写问卷，并报告均值与分布，不能把这份答卷当作全体结果。')+'</div>';
+  html+='<div class="data-grid">';
   html+='<div class="data-card"><div class="num" style="color:'+color+';">'+overallScore.toFixed(0)+'</div><div class="label">综合可用性评分</div></div>';
   html+='<div class="data-card"><div class="num" style="color:'+susColor+';">'+susScore.toFixed(0)+'</div><div class="label">SUS得分（等级'+susGrade+'）</div></div>';
   html+='<div class="data-card"><div class="num" style="color:'+color+';">'+level+'</div><div class="label">可用性等级</div></div>';

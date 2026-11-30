@@ -174,7 +174,7 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
 <div class="container cs-wrap" role="main">
   <div class="card tool-card-accent" style="--tool-accent:#16a34a;">
     <h2 data-zh="🎨 色盲安全配色生成器">🎨 Colorblind-Safe Palette Generator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="生成在红绿/蓝黄色盲、全色盲等 8 种色觉类型下都能清晰区分的配色方案。支持顺序（sequential）/ 发散（diverging）/ 定性（qualitative）三类模式，可锁定关键颜色让生成围绕它扩展；采用「明暗交替 / 最大化明度差」策略保证色觉缺陷下可分；用 canvas 实时并排预览 8 型模拟，并通过 WCAG 2.1 对比度校验，一键复制 HEX / CSS 变量 / JSON。">Generate palettes that stay clearly distinguishable across 8 types of color vision, with sequential / diverging / qualitative modes, color locking, a lightness-alternation strategy, live 8-type previews and WCAG 2.1 checks — exported as HEX, CSS variables or JSON.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="生成面向红绿/蓝黄色盲、全色盲等 8 种色觉类型的配色方案。支持顺序（sequential）/ 发散（diverging）/ 定性（qualitative）三类模式，可锁定关键颜色；策略用于减少模拟后的色差混淆，但不构成「保证可分辨」承诺，实际以页面输出与预览校验为准。用 canvas 实时并排预览 8 型模拟，并通过 WCAG 2.1 对比度校验，一键复制 HEX / CSS 变量 / JSON。">Generate palettes that stay clearly distinguishable across 8 types of color vision, with sequential / diverging / qualitative modes, color locking, a lightness-alternation strategy, live 8-type previews and WCAG 2.1 checks — exported as HEX, CSS variables or JSON.</p>
 
     <div class="formula-box">
       <div class="formula-title">📐 安全配色原理</div> <div class="formula-eq">连续型：色相取首个锁定种子的 OKLCH 色相（默认 250）、彩度钳制在 0.05–0.16，第 i 个亮度 = 0.90 − 0.58 × i ÷ (数量 − 1)；发散型：两端色相取前两个种子并按最短弧插值，亮度 = 0.90 − 0.58 × |2t − 1|（中心最亮 0.90、两极最暗 0.32）；定性型：目标亮度在 0.80 与 0.46 之间交替，逐个挑选与已选色在 8 种色觉模拟下最小色差最大的候选色；锁定色覆盖对应位置，结果超出设定数量时截断</div>
@@ -195,6 +195,10 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
       <div class="cs-field">
         <label for="csCount"><span>颜色数量</span> <span class="cs-mono" id="csCountv">6</span></label>
         <input type="range" id="csCount" min="3" max="10" value="6" class="cs-rng">
+      </div>
+      <div class="cs-field">
+        <label for="csLightThreshold">最小明度差阈值（L*）</label>
+        <input type="number" id="csLightThreshold" value="10" min="0" max="40" step="1" style="height:40px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card);color:var(--text-primary);font-size:14px">
       </div>
       <div class="cs-field">
         <label for="csStrategy">区分策略</label>
@@ -417,7 +421,7 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
   /* ============================================================
    * 3. 状态
    * ========================================================== */
-  var S = { mode: 'qualitative', count: 6, strategy: 'auto', locks: [], result: null, resultMeta: null };
+  var S = { mode: 'qualitative', count: 6, strategy: 'auto', locks: [], result: null, resultMeta: null, lightMin: 10 };
 
   /* ---- 锁定色编辑器 ---- */
   function renderLocks() {
@@ -600,9 +604,12 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
     var minGap = gaps.length ? Math.min.apply(null, Math.abs(gaps[0]) ? gaps : gaps) : 0;
     var absGaps = gaps.map(function (g) { return Math.abs(g); });
     var mg = absGaps.length ? Math.min.apply(null, absGaps) : 0;
+    var th = parseFloat($('csLightThreshold').value);
+    if (!isFinite(th) || th < 0) { th = 10; }
     h += '<div class="cs-note" style="margin:8px 0 0">明度（L*）序列：' + ls.map(function (v) { return v.toFixed(0); }).join(' → ') +
-      '　相邻最小间隔 <b class="' + (mg >= 10 ? 'cs-pass' : 'cs-fail') + '">' + mg.toFixed(1) + '</b>' +
-      (mg >= 10 ? '（≥10，转灰度可分辨）' : '（&lt;10，转灰度可能混淆，建议明暗交替）') + '</div>';
+      '　相邻最小间隔 <b class="' + (mg >= th ? 'cs-pass' : 'cs-fail') + '">' + mg.toFixed(1) + '</b>' +
+      (mg >= th ? '（达到设定阈值 '+th+' L*；仅表示本次实际结果，不保证所有模式/锁定色）' : '（低于设定阈值 '+th+' L*，转灰度可能混淆；当前约束下无法满足该阈值，可调整锁定色、数量或策略）') +
+      '<br>锁定色会覆盖生成位，顺序/发散模式也不保证相邻 L* 单调或等间隔；此处只检查实际计算结果。</div>';
     const __h2=h;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){$('csLadder').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('csLadder').innerHTML=__h2;
   }
 
@@ -660,7 +667,7 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
 
     const __h6='<div style="margin-top:16px"><strong style="font-size:14px;color:var(--text-primary)">🎨 8 型模拟并排预览（canvas）</strong>' +
       '<div class="cs-canvas-box" id="csCanvasBox"><canvas id="csCanvas"></canvas></div></div>' +
-      '<div style="margin-top:14px"><strong style="font-size:14px;color:var(--text-primary)">明度阶梯（保证灰度可分辨）</strong><div class="cs-ladder" id="csLadder"></div></div>' +
+      '<div style="margin-top:14px"><strong style="font-size:14px;color:var(--text-primary)">明度差检查（转灰度参考）</strong><div class="cs-ladder" id="csLadder"></div></div>' +
       '<div style="margin-top:14px"><strong style="font-size:14px;color:var(--text-primary)">WCAG 2.1 对比度校验</strong><div class="cs-scroll"><table class="cs-tbl" id="csWcag"></table></div><div id="csWcagVerdict"></div></div>' +
       verdict +
       '<div class="cs-copyrow">' +
@@ -727,6 +734,7 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
   $('csMode').addEventListener('change', function () { S.mode = this.value; scheduleRegen(); });
   $('csCount').addEventListener('input', function () { S.count = parseInt(this.value, 10); $('csCountv').textContent = this.value; scheduleRegen(); });
   $('csStrategy').addEventListener('change', function () { S.strategy = this.value; scheduleRegen(); });
+  $('csLightThreshold').addEventListener('input', function () { if (S.result) renderResult(); });
   $('csGen').addEventListener('click', function () {
     const __h7='<div class="cs-loading">正在搜索最优安全配色…</div>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){$('csOut').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('csOut').innerHTML=__h7;
     setTimeout(function () { if (generate()) { renderResult(); } }, 30);
