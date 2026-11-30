@@ -296,6 +296,8 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function __cpRead(id){var e=document.getElementById(id);var raw=String(e?e.value:'').trim();if(!raw)return NaN;if(!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw))return NaN;var v=Number(raw);return isFinite(v)?v:NaN;}
+function __cpEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}return document.documentElement.lang==='en'||/[?&]lang=en/.test(location.search);}
+function __cpL(en,zh){return __cpEn()?en:zh;}
 function __cpInterval(p,n,z,method){
   if(method==='wilson'){
     var den=1+z*z/n, center=(p+z*z/(2*n))/den;
@@ -311,15 +313,15 @@ const x=__cpRead('x'), n=__cpRead('n'), z=__cpRead('z');
             const method=(document.getElementById('method')||{}).value==='wilson'?'wilson':'wald';
             const p=x/n, se=Math.sqrt(p*(1-p)/n);
             const iv=__cpInterval(p,n,z,method), lo=iv[0], hi=iv[1];
-            var note='<p style="font-size:12px;color:var(--text-muted);">方法：'+(method==='wilson'?'Wilson 得分区间':'Wald 正态近似')+'；区间宽度按实际展示端点计算 = '+(hi-lo).toFixed(4)+'。</p>';
-            if(method==='wald'&&(n*p<5||n*(1-p)<5)) note+='<p style="color:var(--danger);font-size:12px;">⚠ n·p̂ 或 n·(1−p̂) 小于 5，Wald 近似不可靠，建议切换 Wilson。</p>';
-            if(method==='wald'&&(p===0||p===1)) note+='<p style="color:var(--danger);font-size:12px;">⚠ p̂=0 或 1 时 Wald 区间零宽，不能理解为总体比例已确定。</p>';
+            var note='<p style="font-size:12px;color:var(--text-muted);">'+__cpL('Method: '+(method==='wilson'?'Wilson score interval':'Wald normal approximation')+'; width uses the shown endpoints = '+(hi-lo).toFixed(4)+'.','方法：'+(method==='wilson'?'Wilson 得分区间':'Wald 正态近似')+'；区间宽度按实际展示端点计算 = '+(hi-lo).toFixed(4)+'。')+'</p>';
+            if(method==='wald'&&(n*p<5||n*(1-p)<5)) note+='<p style="color:var(--danger);font-size:12px;">'+__cpL('n·p̂ or n·(1−p̂) is below 5; the Wald approximation is unreliable here — switch to Wilson.','⚠ n·p̂ 或 n·(1−p̂) 小于 5，Wald 近似不可靠，建议切换 Wilson。')+'</p>';
+            if(method==='wald'&&(p===0||p===1)) note+='<p style="color:var(--danger);font-size:12px;">'+__cpL('At p̂=0 or 1 the Wald interval has zero width; this does not mean the population proportion is known exactly.','⚠ p̂=0 或 1 时 Wald 区间零宽，不能理解为总体比例已确定。')+'</p>';
             const __g2=dataGrid([
-                [p.toFixed(4),'样本比例 p̂'],
-                [method==='wilson'?'Wilson':'Wald', '区间方法'],
-                [(lo).toFixed(4),'下限'],
-                [(hi).toFixed(4),'上限'],
-                [(hi-lo).toFixed(4),'区间宽度']
+                [p.toFixed(4),__cpL('Sample proportion p̂','样本比例 p̂')],
+                [method==='wilson'?'Wilson':'Wald', __cpL('Interval method','区间方法')],
+                [(lo).toFixed(4),__cpL('Lower bound','下限')],
+                [(hi).toFixed(4),__cpL('Upper bound','上限')],
+                [(hi-lo).toFixed(4),__cpL('Interval width','区间宽度')]
             ])+note;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('x').value = '60';
@@ -529,6 +531,8 @@ document.addEventListener('toolbox:langchange',function(){try{__cpChart();}catch
     }
     var half = m.z * m.se;
     var width = 2 * half;
+    var conf = Math.max(0, Math.min(1, 2 * __stNcdf(m.z) - 1));
+    var confPct = (conf * 100).toFixed(2) + '%';
     // 判定 Wald 区间是否可靠：成功/失败数是否够大
     var succ = m.p * m.n, fail = (1 - m.p) * m.n;
     var thin = Math.min(succ, fail) < 5;
@@ -537,30 +541,41 @@ document.addEventListener('toolbox:langchange',function(){try{__cpChart();}catch
     var color = thin ? '#B91C1C' : '#0d9488';
     if (badge){ badge.style.display = 'inline-block'; badge.style.background = color; badge.textContent = lvl; }
     if (val) val.textContent = (en ? 'p = ' : 'p = ') + m.p.toFixed(4)
-      + (en ? '  95%-style interval ' : '  区间 ') + m.lo.toFixed(4) + ' - ' + m.hi.toFixed(4)
+      + (en ? '  z = ' : '  z = ') + m.z.toFixed(4) + (en ? ' → nominal two-sided ' : ' → 双侧名义置信水平 ') + confPct
+      + (en ? ' interval ' : ' 区间 ') + m.lo.toFixed(4) + ' - ' + m.hi.toFixed(4)
       + (en ? '  (half width ' : '（半宽 ') + half.toFixed(4) + (en ? ')' : '）');
 
     var rows = '';
     // 头号误解：CI 不是"真值有 95% 概率落在里面"
-    rows += __stRow(en ? 'What "95%" really means' : '95% 到底指什么',
-      en ? 'It does NOT mean there is a 95% probability that the true value lies inside THIS interval. '
+    rows += __stRow((en ? 'What "' : '「') + confPct + (en ? '" really means' : '」到底指什么'),
+      en ? 'This interval is built from z = ' + m.z.toFixed(4) + ', corresponding to a nominal two-sided confidence level of about ' + confPct + '. '
+          + 'It does NOT mean there is a ' + confPct + ' probability that the true value lies inside THIS interval. '
           + 'For the interval you just computed, the true value is either in it or not. '
-          + 'The 95% describes the procedure: if the same study were repeated many times and the interval rebuilt each time, '
-          + 'about 95% of those intervals would cover the true value.'
-        : '它并不表示"真值有 95% 的概率落在当前这个区间里"。对已经算出来的这一个区间，真值要么在里面，要么不在。'
-          + '95% 描述的是方法：如果重复抽样很多次、每次都用同样方法重算区间，约 95% 的区间会覆盖真值。');
+          + 'The ' + confPct + ' describes the procedure: if the same study were repeated many times and the interval rebuilt each time, '
+          + 'about ' + confPct + ' of those intervals would cover the true value. The normal approximation can make actual coverage differ from this nominal level.'
+        : '本区间由 z = ' + m.z.toFixed(4) + ' 构造，对应双侧名义置信水平约 ' + confPct + '。'
+          + '它并不表示"真值有 ' + confPct + ' 的概率落在当前这个区间里"。对已经算出来的这一个区间，真值要么在里面，要么不在。'
+          + confPct + ' 描述的是方法：如果重复抽样很多次、每次都用同样方法重算区间，约 ' + confPct + ' 的区间会覆盖真值。'
+          + '正态近似下实际覆盖率可能偏离该名义水平。');
 
     // Wilson 对照
     var gap = Math.abs(m.wlo - m.lo) + Math.abs(m.whi - m.hi);
+    var gapPp = (gap * 100).toFixed(2);
+    var gapNear = gap < 0.01;
+    var cmp;
+    if (thin){
+      cmp = en ? 'Successes or failures here are fewer than 5. The Wald and Wilson endpoints differ by ' + gapPp + ' percentage points; the Wald interval can miss badly (and may leave [0,1]). Use Wilson or the exact Clopper-Pearson interval.'
+               : '本表成功数或失败数少于 5。Wald 与 Wilson 端点合计相差 ' + gapPp + ' 个百分点；Wald 可能严重失准（甚至越出 [0,1]）。请改用 Wilson 或精确的 Clopper-Pearson 区间。';
+    } else if (gapNear){
+      cmp = en ? 'The endpoints differ by ' + gapPp + ' percentage points — practically negligible for this case, but the two intervals are still not identical. Wilson remains the safer default near boundaries.'
+               : '两种方法端点合计相差 ' + gapPp + ' 个百分点，在本例中实际差异很小，但两者仍不是同一个区间；靠近 0/1 时仍建议 Wilson。';
+    } else {
+      cmp = en ? 'The endpoints differ by ' + gapPp + ' percentage points — not negligible, so do not treat the two as the same interval. Prefer Wilson when p̂ is near 0/1 or n·p̂/n·(1−p̂) is small.'
+               : '两种方法端点合计相差 ' + gapPp + ' 个百分点，差异不可忽略，不能把两者当作同一区间；p̂ 靠近 0/1 或 n·p̂、n·(1−p̂) 较小时应优先用 Wilson。';
+    }
     rows += __stRow(en ? 'Check against the Wilson interval' : '与 Wilson 区间对照',
       (en ? 'The Wilson interval for the same data is ' : '同一数据的 Wilson 区间为 ') + m.wlo.toFixed(4) + ' - ' + m.whi.toFixed(4)
-      + (thin
-          ? (en ? '. Successes or failures here are fewer than 5, so the simple Wald interval above can miss badly '
-                  + '(it may even run below 0 or above 1). Use the Wilson interval, or the exact Clopper-Pearson interval.'
-            : '。本表成功数或失败数少于 5，上方简单的 Wald 区间可能严重失准'
-              + '（甚至会算出小于 0 或大于 1 的边界）。请改用 Wilson 区间或精确的 Clopper-Pearson 区间。')
-          : (en ? '. The two agree closely, so the simple interval above is fine here.'
-                : '。两者接近，上方简单区间在此可用。')));
+      + (en ? '. ' : '。') + cmp);
 
     // 样本量与精度的 sqrt(n) 关系
     var needHalf = half > 0 ? Math.ceil(m.z * m.z * m.p * (1 - m.p) / Math.pow(half / 2, 2)) : null;

@@ -2272,6 +2272,27 @@ const CASES = [
   },
   {
     slug: "statistics/confidence-proportion",
+    inputs: { x: "12", n: "80", z: "1.645" },
+    clicks: ["calcTool();var v=String(document.getElementById('__charCiVal').textContent),r=String(document.getElementById('__charCiRows').textContent);document.getElementById('__tbProbe').textContent='CPZ90 '+((v.indexOf('90.00%')>=0&&r.indexOf('90.00%')>=0&&r.indexOf('95%-style')<0&&r.indexOf('95.00%')<0)?'OK':'BAD '+v+'/'+r.slice(0,100));"],
+    expect: ["CPZ90 OK", "90.00%"],
+    ref: "第44批：z 可自定义（1.645 对应 90%），旧判读固定按 95% 解释、英文还称 95%-style。新判读由正态 CDF 反推双侧名义水平并全段使用 90.00%，明确覆盖率可能偏离；默认 1.96 显示 95.00% ⇒ 强判别。"
+  },
+  {
+    slug: "statistics/confidence-proportion",
+    inputs: { x: "60", n: "100", z: "1.96" },
+    clicks: ["calcTool();var r=String(document.getElementById('__charCiRows').textContent);document.getElementById('__tbProbe').textContent='CPGAP '+((r.indexOf('0.74 个百分点')>=0&&r.indexOf('两者接近')<0&&r.indexOf('仍不是同一个区间')>=0)?'OK':'BAD '+r.slice(0,160));"],
+    expect: ["CPGAP OK", "0.74 个百分点"],
+    ref: "第44批：旧判读在成功/失败数≥5 时无论实际端点差多少都称『两者接近』。新判读计算并展示 Wald 与 Wilson 端点合计差（本例 0.74 个百分点），差异小时也说『不是同一个区间』，不再用单一计数阈值断言一致。"
+  },
+  {
+    slug: "statistics/confidence-proportion",
+    inputs: { x: "5", n: "100", z: "1.96" },
+    clicks: ["calcTool();var r=String(document.getElementById('__charCiRows').textContent);document.getElementById('__tbProbe').textContent='CPTHIN '+((r.indexOf('3.33 个百分点')>=0&&r.indexOf('少于 5')>=0)?'OK':'BAD '+r.slice(0,160));"],
+    expect: ["CPTHIN OK", "3.33 个百分点"],
+    ref: "第44批：小样本/边界案例在提示不可靠的同时展示实际端点差 3.33 个百分点，避免只凭少于 5 给结论；默认 60/100 差值 0.74 ⇒ 强判别。"
+  },
+  {
+    slug: "statistics/confidence-proportion",
     inputs: { x: "120", n: "100", z: "1.96" },
     clicks: ["calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='CPVALID '+((t.indexOf('0≤x≤n 的整数')>=0&&t.indexOf('下限')<0)?'OK':'BAD '+t.slice(0,80));"],
     expect: ["CPVALID OK", "0≤x≤n 的整数"],
@@ -2290,6 +2311,13 @@ const CASES = [
     clicks: ["calcTool();var t=String(document.getElementById('cpTable').innerHTML);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/confidence-proportion.html','utf8');var ok=h.indexOf('(2*moe*100)')<0&&h.indexOf('(hi-lo)*100')>=0;document.getElementById('__tbProbe').textContent='CPWID '+(ok?'OK':'BAD');"],
     expect: ["CPWID OK"],
     ref: "ST-T11-5：参考表旧宽度用 2×误差，端点却被截断到 0/1，near boundary 宽度对不上。新宽度统一 (hi−lo)×100，按实际展示端点；源码无 2*moe。"
+  },
+  {
+    slug: "statistics/sample-size-proportion",
+    inputs: { p: "0.3", e: "0.05", z: "1.96" },
+    clicks: ["calcTool();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SPSE '+((t.indexOf('最终取整 n=323 下二项标准误')>=0&&t.indexOf('2.5498')>=0&&t.indexOf('2.5510')<0)?'OK':'BAD '+t.slice(-120));"],
+    expect: ["SPSE OK", "2.5498"],
+    ref: "第44批：n₀=322.6944、最终取整 n=323，抽样标准误须按 323 计算：√(0.3×0.7/323)×100=2.5498；旧实现用未取整 n₂ 得 2.5510，与建议样本量不对应。默认 p=.5/e=.05 得 385 也可核对。"
   },
   {
     slug: "statistics/sample-size-proportion",
