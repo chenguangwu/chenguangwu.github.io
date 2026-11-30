@@ -550,13 +550,13 @@ const CASES = [
   {
     "slug": "statistics/chi-square-test",
     "inputs": {
-      "o": "42",
-      "e": "42"
+      "o": "42,42",
+      "e": "42,42"
     },
     "expect": [
-      "卡方统计量 χ² 0 自由度 df"
+      "0.0000 卡方统计量 χ² 1 自由度 df"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"o\":\"42\",\"e\":\"42\"}，输出区含「卡方统计量 χ² 0 自由度 df」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "第39批：拟合优度有效 df = k−1−p 必须 ≥1，单类别 42/42 会提示 df<1；改用 42,42 两类别，χ²=0、df=1、p=1。默认态（50,30,20）不含该串 ⇒ 强判别。"
   },
   {
     "slug": "statistics/coefficient-of-variation",
@@ -3022,6 +3022,31 @@ const CASES = [
     clicks: ["document.getElementById('xs').value='1,2,3,4,5';calcTool();var ok=/不判断/.test(document.getElementById('__charSkRows').innerHTML);document.getElementById('__tbProbe').textContent='SKSMALL '+(ok?'OK':'BAD');"],
     expect: ["SKSMALL OK"],
     ref: "第38批小样本：n=5 时 √(6/n) 正态近似不可靠，判读面板必须明确“不判断”是否超出抽样噪声，只作描述性参考。"
+  },
+  {
+    slug: "statistics/chi-square-test",
+    inputs: { o: "50,30,20", e: "40,40,30", rowsIn: "1" },
+    expect: ["拟合优度的观测值合计 100 与期望值合计 110 不一致"],
+    ref: "第39批拟合约束：GOF 的 O 与 E 总数必须相同；旧实现不校验合计，χ² 仍照算。默认 40,40,20 合计 100 ⇒ 不含该串。"
+  },
+  {
+    slug: "statistics/chi-square-test",
+    inputs: { o: "10,20,30,40", e: "25,25,25,25", rowsIn: "1", paramsIn: "1" },
+    expect: ["20.0000 卡方统计量 χ² 2 自由度 df"],
+    ref: "第39批自由度扣减：k=4、p=1 ⇒ df=4−1−1=2；χ²=(15²+5²+5²+15²)/25=20，df=2。旧实现固定 df=k−1=3 ⇒ 变红。"
+  },
+  {
+    slug: "statistics/chi-square-test",
+    inputs: { o: "1,2,3", e: "1,2,3", rowsIn: "1" },
+    expect: ["最小期望频数 1.00，3/3 格 <5"],
+    ref: "第39批小样本说明：期望频数<5 时不得直接给大样本结论；明确 2×2 用 Fisher 精确检验、更大表合并或精确方法，并纠正“法氏校正”说法。"
+  },
+  {
+    slug: "statistics/chi-square-test",
+    inputs: { o: "50,30,20", e: "40,40,20", rowsIn: "1" },
+    clicks: ["var rec=null;globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{bar:function(){}},matrix:{table:function(){}},history:{record:function(o){rec=o;},mount:function(){},list:function(){return [];}}};__csExtras();var ok=rec&&rec.o==='50,30,20'&&rec.e==='40,40,20'&&rec.rowsIn==='1'&&rec.paramsIn==='0';document.getElementById('__tbProbe').textContent='CSHIST '+(ok?'OK':'BAD');delete globalThis.TBKit;"],
+    expect: ["CSHIST OK"],
+    ref: "第39批历史：记录必须保存原始观测、期望、行数与估计参数个数，才能恢复并重算；旧记录只存 k/χ²/df/p 且恢复回调为空。"
   }
 ];
 
