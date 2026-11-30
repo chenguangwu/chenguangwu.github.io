@@ -114,7 +114,7 @@
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">建议通风量 = (棚内温度 − 棚外温度) × 棚膜面积 × 0.5 (m³/min)；卷膜高度 = min(ΔT ÷ 15, 1) × max(1 − 风速 ÷ 8, 0.2) × 100%</div>
-      <div class="formula-desc">温差 × 棚膜面积 × 0.5 只表示“温差驱动的经验通风需求”（m³/min），不是顶部风口、风机或侧膜一定能实现的能力。卷膜高度由温差因子与风速因子相乘：温差 15℃ 达满开（因子 1），风速越高开度越低（风速 8 m/s 降至 20%）。侧膜能力按“经验需求 × 当前开度”粗估；风速大于 6 m/s 或棚内不高于棚外时侧膜开度 0，经验需求仍需由顶部风口/风机等实现，但本页参数不足以判断这些设备能力。</div>
+      <div class="formula-desc">温差 × 棚膜面积 × 0.5 只表示“温差驱动的经验通风需求”（m³/min），不是顶部风口、风机或侧膜一定能实现的能力。卷膜高度由温差因子与风速因子相乘：温差 15℃ 达满开（因子 1），风速越高开度越低（风速 8 m/s 降至 20%）。侧膜实际通风量需要有效开口面积、风压/热压与流量系数等参数，本页不把经验需求按开度折算成“能力”；风速大于 6 m/s 或棚内不高于棚外时侧膜开度 0，经验需求仍需由顶部风口/风机等实现并实测校准。</div>
     </div>
 <div class="input-row">
       <div><div data-tb="preset" data-tb-presets='[{"label":"棚内温度（℃）35·棚外温度（℃）25·风速（m/s）3·…","labelEn":"inTemp=35 · outTemp=25 · wind=3 · area=…","values":{"inTemp":"35","outTemp":"25","wind":"3","area":"500"}}]'></div>
@@ -171,7 +171,6 @@ function calc(){
   var diff=iv.inTemp-iv.outTemp;
   var ventDemand=Math.max(0,diff*iv.area*0.5); // 温差驱动的经验通风需求 m³/min，不是设备能力
   var rollHeight; // 卷膜高度比例 0-100%
-  var sideEstimate=0;
   var advice,color;
   if(iv.wind>6){
     rollHeight=0;
@@ -186,24 +185,23 @@ function calc(){
     var tempFactor=Math.min(diff/15,1); // 温差15℃达到满开
     var windFactor=Math.max(1-iv.wind/8,0.2); // 风速8m/s降至20%
     rollHeight=Math.round(tempFactor*windFactor*100);
-    sideEstimate=ventDemand*(rollHeight/100);
     if(iv.inTemp>32){
       color='#B91C1C';
-      advice='棚温偏高，建议尽快卷膜通风降温'+rollHeight+'%，侧膜按开度估算约 '+sideEstimate.toFixed(0)+' m³/min；若低于经验需求 '+ventDemand.toFixed(0)+'，需顶部风口/风机补充（能力未知），并监测作物温度胁迫';
+      advice='棚温偏高，建议尽快卷膜通风降温'+rollHeight+'%，侧膜实际通风能力本页无法计算（缺有效开口面积、风压和流量系数）；经验需求 '+ventDemand.toFixed(0)+' m³/min 需由顶部风口/风机等实现并实测校准，同时监测作物温度胁迫';
     }else if(iv.inTemp>28){
       color='#92400E';
-      advice='棚温略高，建议卷膜'+rollHeight+'%适度通风；侧膜按开度估算约 '+sideEstimate.toFixed(0)+' m³/min，与经验需求 '+ventDemand.toFixed(0)+' 的差额需由顶风口/风机补充（能力未知）';
+      advice='棚温略高，建议卷膜'+rollHeight+'%适度通风；侧膜实际通风能力本页无法计算（缺有效开口面积、风压和流量系数）；经验需求 '+ventDemand.toFixed(0)+' m³/min 需由顶风口/风机等实现并实测校准';
     }else{
       color='#065F46';
-      advice='棚温适宜，可小幅卷膜'+rollHeight+'%换气排湿；侧膜按开度估算约 '+sideEstimate.toFixed(0)+' m³/min，经验需求 '+ventDemand.toFixed(0)+'，不足部分需其他风口补足';
+      advice='棚温适宜，可小幅卷膜'+rollHeight+'%换气排湿；侧膜实际通风能力本页无法计算（缺有效开口面积、风压和流量系数）；经验需求 '+ventDemand.toFixed(0)+' m³/min 需由其他风口/风机实现并实测校准';
     }
   }
-  lastResult='棚内温度: '+iv.inTemp.toFixed(1)+'℃\n棚外温度: '+iv.outTemp.toFixed(1)+'℃\n温差: '+diff.toFixed(1)+'℃\n风速: '+iv.wind.toFixed(1)+' m/s\n棚膜面积: '+iv.area.toFixed(0)+' ㎡\n经验通风需求（非设备能力）: '+ventDemand.toFixed(0)+' m³/min\n侧膜按开度估算能力: '+sideEstimate.toFixed(0)+' m³/min\n建议卷膜高度: '+rollHeight+'%\n建议: '+advice;
+  lastResult='棚内温度: '+iv.inTemp.toFixed(1)+'℃\n棚外温度: '+iv.outTemp.toFixed(1)+'℃\n温差: '+diff.toFixed(1)+'℃\n风速: '+iv.wind.toFixed(1)+' m/s\n棚膜面积: '+iv.area.toFixed(0)+' ㎡\n经验通风需求（非设备能力）: '+ventDemand.toFixed(0)+' m³/min\n侧膜实际通风能力: 本页参数不足，无法计算（需有效开口面积、风压/热压、流量系数）\n建议卷膜高度: '+rollHeight+'%\n建议: '+advice;
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num" style="color:'+color+';">'+rollHeight+'%</div><div class="label">建议卷膜高度</div></div>'+
     '<div class="data-card"><div class="num">'+diff.toFixed(1)+'℃</div><div class="label">内外温差</div></div>'+
     '<div class="data-card"><div class="num">'+ventDemand.toFixed(0)+'</div><div class="label">经验通风需求 (m³/min，非能力)</div></div>'+
-    '<div class="data-card"><div class="num">'+sideEstimate.toFixed(0)+'</div><div class="label">侧膜按开度估算能力 (m³/min)</div></div>'+
+    '<div class="data-card"><div class="num">—</div><div class="label">侧膜能力（参数不足，不计算）</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+iv.inTemp.toFixed(1)+'℃</div><div class="label">棚内温度</div></div>'+

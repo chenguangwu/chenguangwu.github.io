@@ -1980,6 +1980,9 @@ const CASES = [
   { slug: "agriculture/dli-calculator", inputs: { ppfd: "400", hours: "10", lightPPFD: "200", lightHours: "10", maxPhotoperiod: "16", cropType: "medium" }, expect: ["超过设定的每日最长光照"], ref: "复核失败：14h 自然光 + 12h 补光 = 26h 超过 24h/最长光周期，旧实现只按单段时长校验。" },
   { slug: "agriculture/straw-return", inputs: { crop: "corn", carbon: "0", nitrogen: "0", strawAmount: "400", targetCN: "25" }, expect: ["碳、氮均为 0，无法判定"], ref: "复核失败：碳/氮均填 0 仍被允许范围拒绝；改为允许零值并输出无法判定，不再报错。" },
 
+  { slug: "agriculture/greenhouse-rolling-time", inputs: { inTemp: "38", outTemp: "30", targetTemp: "25", timePeriod: "night", windLevel: "5", humidity: "60", cropMaxTemp: "32" }, expect: ["超过作物耐温上限", "5级以上大风不得全开"], ref: "复核失败：夜间 38℃ 超耐温上限 32℃、5级风，旧实现落入夜温适宜；改为所有时段先统一高温警报，大风改为不全开+替代降温。" },
+  { slug: "agriculture/continuous-cropping-index", inputs: {}, clicks: ["var fs=globalThis.__tbFs,bad='';function has(p,a){return fs.readFileSync(process.cwd()+'/tools/agriculture/'+p,'utf8').indexOf(a)>=0;}if(!has('mulch-coverage.html','采购损耗按损耗率另加，二者分开'))bad+='M';if(has('mulch-coverage.html','扣减重叠与损耗'))bad+='m';if(!has('detector-13.html','未到治疗线'))bad+='B';if(has('detector-13.html','= 3.0%'))bad+='b';if(!has('temp-time-2.html','实际通风能力本页无法计算'))bad+='V';if(has('temp-time-2.html','侧膜按开度估算'))bad+='v';if(!has('estimate-area-yield.html','arguments[0]===true'))bad+='Y';if(!has('estimate-area-density.html','arguments[0]===true'))bad+='D';document.getElementById('__tbProbe').textContent='AGR2 '+(bad?'BAD:'+bad:'OK')"], expect: ["AGR2 OK"], ref: "复核失败：地膜摘要、蜂螨季节线、侧膜能力、两页预览历史写入需同步收口。" },
+
 ];
 
 // ---------------------------------------------------------------- main

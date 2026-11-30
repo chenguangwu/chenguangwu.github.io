@@ -268,14 +268,16 @@ function calc(){
   var reason = '';
   var advice = '';
 
-  // 主要判断逻辑
-  if(period === 'morning'){
-    if(inTemp > cropMax){
-      action = 'up';
-      urgency = 'error';
-      reason = '棚温已达'+inTemp+'℃，超过作物耐温上限'+cropMax+'℃，紧急通风降温！';
-      advice = '立即卷膜通风，先卷顶部放风口，逐步加大。';
-    } else if(inTemp > targetTemp + 3){
+  // 统一高温安全判定：任何时段超过耐温上限都必须先处理，不能被夜间保温分支漏掉
+  if(inTemp > cropMax){
+    action = 'up';
+    urgency = 'error';
+    reason = '棚温'+inTemp+'℃已超过作物耐温上限'+cropMax+'℃（'+({morning:'上午',noon:'中午',afternoon:'下午',night:'夜间'}[period])+'），必须通风降温。';
+    advice = wind >= 5
+      ? '5级以上大风不得全开棚膜：先开背风侧或顶部小口，同时启用遮阳、风机/湿帘降温，持续监测棚温；若棚膜受风风险高，优先使用室内降温设备。'
+      : '立即卷膜通风，先卷顶部放风口再逐步加大；高温持续时配合遮阳网，并监测作物是否萎蔫。';
+  } else if(period === 'morning'){
+    if(inTemp > targetTemp + 3){
       action = 'up';
       urgency = 'warn';
       reason = '棚温'+inTemp+'℃高于目标温度3℃以上，建议通风。';
@@ -292,12 +294,7 @@ function calc(){
       advice = '保持当前状态，继续升温，暂不需卷膜。';
     }
   } else if(period === 'noon'){
-    if(inTemp > cropMax){
-      action = 'up';
-      urgency = 'error';
-      reason = '高温警报！棚温'+inTemp+'℃已超作物耐温上限。';
-      advice = '立即大通风！全部卷膜打开，必要时配合遮阳网。';
-    } else if(inTemp > targetTemp + 5){
+    if(inTemp > targetTemp + 5){
       action = 'up';
       urgency = 'warn';
       reason = '棚温'+inTemp+'℃，需加大通风量。';
@@ -360,12 +357,8 @@ function calc(){
 
   // 风速修正
   if(wind >= 5 && action === 'up'){
-    if(urgency==='error'){
-      advice += ' 大风(5级以上)下仅开顶部小口可能不足以降温：须同时启用遮阳、风机或湿帘，并持续监测棚温；不要为防风而放弃降温。';
-    } else {
-      advice += ' 大风天气(5级以上)卷膜需谨慎，建议只卷顶部小口，避免大风损坏棚膜。';
-    }
-  } else if(wind >= 4 && action === 'up'){
+    if(urgency!=='error') advice += ' 大风天气(5级以上)卷膜需谨慎，建议只开背风侧或顶部小口，避免大风损坏棚膜。';
+  } else if(wind >= 4 && action === 'up' && urgency!=='error'){
     advice += ' 风力较大(4级)，卷膜幅度减半，注意防风。';
   }
 
