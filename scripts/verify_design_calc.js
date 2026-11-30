@@ -3156,8 +3156,8 @@ const CASES = [
 {
   slug: "design/css-animation-generator",
   inputs: { easing: "custom", bx1: "-0.5" },
-  expect: ["cubic-bezier( 0 ,"],
-  ref: "D-N54：x1 越界旧实现输出 cubic-bezier(-0.5, …)；修复后 x1/x2 clamp 到 0..1 并回写 ⇒ cubic-bezier(0, …。默认 easing 非 custom，不含该串 ⇒ 强判别。",
+  expect: ["x1 / x2 需在 0–1 之间"],
+  ref: "D-N54 口径更新（2026-12-01）：x 坐标越界不再静默 clamp 改写，改为拒绝本次输入、保留上一次有效曲线并提示范围错误 ⇒ 注入 -0.5 后 `#bezierHint` 出现范围错误文案。默认态该提示隐藏且文本为空，不含该串 ⇒ 强判别。",
 },
 {
   slug: "design/pattern-generator",

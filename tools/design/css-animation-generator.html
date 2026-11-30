@@ -464,11 +464,12 @@
     <div class="bezier-group" id="bezierGroup">
       <label style="font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:6px;">自定义 cubic-bezier(x1, y1, x2, y2)</label>
       <div class="bezier-inputs">
-        <input type="number" id="bx1" value="0.68" step="0.01" min="0" max="1" oninput="updateBezier()" placeholder="如 0.68（0–1）" aria-label="贝塞尔曲线 x1">
-        <input type="number" id="by1" value="-0.55" step="0.01" min="-1" max="2" oninput="updateBezier()" placeholder="如 -0.55（-1–2）" aria-label="贝塞尔曲线 y1">
-        <input type="number" id="bx2" value="0.265" step="0.01" min="0" max="1" oninput="updateBezier()" placeholder="如 0.265（0–1）" aria-label="贝塞尔曲线 x2">
-        <input type="number" id="by2" value="1.55" step="0.01" min="-1" max="2" oninput="updateBezier()" placeholder="如 1.55（-1–2）" aria-label="贝塞尔曲线 y2">
+        <input type="number" id="bx1" value="0.68" step="0.01" min="0" max="1" oninput="onBezierInput()" onblur="commitBezier()" placeholder="如 0.68（0–1）" aria-label="贝塞尔曲线 x1">
+        <input type="number" id="by1" value="-0.55" step="0.01" oninput="onBezierInput()" onblur="commitBezier()" placeholder="如实数" aria-label="贝塞尔曲线 y1">
+        <input type="number" id="bx2" value="0.265" step="0.01" min="0" max="1" oninput="onBezierInput()" onblur="commitBezier()" placeholder="如 0.265（0–1）" aria-label="贝塞尔曲线 x2">
+        <input type="number" id="by2" value="1.55" step="0.01" oninput="onBezierInput()" onblur="commitBezier()" placeholder="如实数" aria-label="贝塞尔曲线 y2">
       </div>
+      <p id="bezierHint" style="font-size:12px;color:var(--danger);margin:6px 0 0;display:none;" aria-live="polite"></p>
       <div class="bezier-preview">
         <canvas id="bezierCanvas"></canvas>
       </div>
@@ -839,6 +840,7 @@
   };
 
   var currentAnim = 'fade-in';
+  var __lastBezier = {x1:0.68,y1:-0.55,x2:0.265,y2:1.55};
 
   function isEnLang(){
     try{
@@ -878,12 +880,55 @@
   }
 
   /* ===== 获取当前缓动函数值 ===== */
+  function readBezier(){
+    var ids=['bx1','by1','bx2','by2'];
+    var vals=[];
+    for(var i=0;i<ids.length;i++){
+      var raw=String(document.getElementById(ids[i]).value).trim();
+      if(raw===''||raw==='-'||raw==='.'||raw==='-') return null;
+      var v=Number(raw);
+      if(!Number.isFinite(v)) return null;
+      vals.push(v);
+    }
+    if(vals[0]<0||vals[0]>1||vals[2]<0||vals[2]>1) return null;
+    return {x1:vals[0],y1:vals[1],x2:vals[2],y2:vals[3]};
+  }
+  function bezierText(v){return 'cubic-bezier(' + v.x1 + ', ' + v.y1 + ', ' + v.x2 + ', ' + v.y2 + ')';}
+  function bezierHint(msg){
+    var el=document.getElementById('bezierHint');
+    if(!el) return;
+    el.textContent=msg||'';
+    el.style.display=msg?'block':'none';
+  }
+  function onBezierInput(){
+    if(document.getElementById('easing').value!=='custom') return;
+    var v=readBezier();
+    if(v){ __lastBezier=v; bezierHint(''); updatePreview(); }
+    drawBezier();
+  }
+  function commitBezier(){
+    if(document.getElementById('easing').value!=='custom') return;
+    var v=readBezier();
+    if(!v){
+      bezierHint(isEnLang()?'x1 and x2 must be 0–1; all four values must be finite numbers.':'x1 / x2 需在 0–1 之间，四个值都必须是有限数字。');
+      drawBezier();
+      return;
+    }
+    __lastBezier=v;
+    ['bx1','by1','bx2','by2'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el.value!==String(v[{bx1:'x1',by1:'y1',bx2:'x2',by2:'y2'}[id]]) && !/^-?0\.?0*$/.test(el.value)) el.value=String(v[{bx1:'x1',by1:'y1',bx2:'x2',by2:'y2'}[id]]);
+    });
+    bezierHint('');
+    updatePreview();
+    drawBezier();
+  }
   function getEasingValue(){
     var sel = document.getElementById('easing');
     if(sel.value === 'custom'){
-      var ce=function(id,min,max){var el=document.getElementById(id);var v=Number(el.value);var n=Number.isFinite(v)?Math.max(min,Math.min(max,v)):0;if(el.value!==String(n))el.value=String(n);return n;};
-      var x1 = ce('bx1',0,1), y1 = ce('by1',-1,2), x2 = ce('bx2',0,1), y2 = ce('by2',-1,2);
-      return 'cubic-bezier(' + x1 + ', ' + y1 + ', ' + x2 + ', ' + y2 + ')';
+      var v=readBezier();
+      if(v){ __lastBezier=v; return bezierText(v); }
+      return bezierText(__lastBezier);
     }
     return sel.value;
   }
@@ -1056,6 +1101,7 @@
     var y1 = parseFloat(document.getElementById('by1').value) || 0;
     var x2 = parseFloat(document.getElementById('bx2').value) || 0;
     var y2 = parseFloat(document.getElementById('by2').value) || 0;
+    var yMin = Math.min(-1, y1, y2, 0), yMax = Math.max(2, y1, y2, 1);
 
     // 背景
     var isDark = document.body.classList.contains('dark') || document.documentElement.getAttribute('data-theme') === 'dark';
@@ -1080,7 +1126,8 @@
 
     // 映射坐标
     var sx = function(v){ return pad + v * (w - 2 * pad); };
-    var sy = function(v){ return (h - pad) - v * (h - 2 * pad); };
+    var sy = function(v){ return (h - pad) - (v - yMin) / (yMax - yMin) * (h - 2 * pad); };
+    // 0 与 1 的参考线按真实值投影，Y 超出 -1–2 时曲线仍尽量留在画布内
 
     // 贝塞尔曲线
     ctx.strokeStyle = '#FF6B35';
@@ -1123,13 +1170,17 @@
     copyCode: copyCode,
     getPlainCode: getPlainCode,
     drawBezier: drawBezier,
-    updateBezier: updateBezier
+    updateBezier: updateBezier,
+    onBezierInput: onBezierInput,
+    commitBezier: commitBezier
   };
   window.updatePreview = updatePreview;
   window.replayAnimation = replayAnimation;
   window.copyCode = copyCode;
   window.getPlainCode = getPlainCode;
   window.updateBezier = updateBezier;
+  window.onBezierInput = onBezierInput;
+  window.commitBezier = commitBezier;
 
   /* ===== 初始化 ===== */
   initAnimTypes();

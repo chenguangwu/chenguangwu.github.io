@@ -120,6 +120,14 @@
   <span class="bc-current" aria-current="page">Flexbox 布局生成器</span>
 </nav>
 <div class="container" role="main">
+<style>
+.flex-prev{height:240px;min-height:160px;box-sizing:border-box;position:relative;align-content:flex-start;}
+.flex-prev .fp-item{height:auto;min-height:32px;padding:6px 12px;align-self:auto;box-sizing:border-box;line-height:1.3;}
+.flex-prev .fp-item:nth-child(2){min-height:64px;}
+.flex-prev .fp-item:nth-child(3){min-height:40px;}
+.fp-axis{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-muted);margin:10px 0 6px;}
+.fp-note{font-size:12px;color:var(--text-muted);margin-top:8px;}
+</style>
   <div class="card tool-card-accent" style="--tool-accent:#7C3AED;">
     <h2 data-zh="✨ Flexbox 布局生成器">✨ Flexbox Layout Generator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="Flexbox 是现代 CSS 布局的核心。选择几个关键属性，立即得到对应的 display:flex CSS，并看到 1/2/3 三个项目的实时排列效果。">Pick the key flex properties and immediately get the matching display:flex CSS with a live preview of one, two and three items.</p>
@@ -152,6 +160,18 @@
       <div>
         <label for="gap">gap 间距（px）</label>
         <input type="number" id="gap" value="12" step="1" min="0" placeholder="如 12">
+      </div>
+      <div>
+        <label for="prevH">预览容器高度（px，仅预览）</label>
+        <input type="number" id="prevH" value="240" step="10" min="160" max="420" placeholder="160–420">
+      </div>
+      <div>
+        <label for="itemCount">预览项目数量（仅预览）</label>
+        <input type="number" id="itemCount" value="3" step="1" min="1" max="6" placeholder="1–6">
+      </div>
+      <div>
+        <label for="itemH">预览项目基准高度（px，仅预览）</label>
+        <input type="number" id="itemH" value="48" step="4" min="24" max="120" placeholder="24–120">
       </div>
     </div>
     <div class="toolbar">
@@ -274,20 +294,35 @@ if(gRaw===''||!Number.isFinite(Number(gRaw))||Number(gRaw)<0){
 var g=Number(gRaw);
 var css='.box {\n  display: flex;\n  flex-direction: '+d+';\n  justify-content: '+j+';\n  align-items: '+a+';\n  flex-wrap: '+w+';\n  gap: '+g+'px;\n}';
 __flexCss=css;
+var prevHRaw=Number(document.getElementById('prevH') && document.getElementById('prevH').value);
+var cntRaw=Number(document.getElementById('itemCount') && document.getElementById('itemCount').value);
+var hRaw=Number(document.getElementById('itemH') && document.getElementById('itemH').value);
+var prevH=Number.isFinite(prevHRaw)?Math.max(160,Math.min(420,Math.round(prevHRaw))):240;
+var count=Number.isFinite(cntRaw)?Math.max(1,Math.min(6,Math.round(cntRaw))):3;
+var itemH=Number.isFinite(hRaw)?Math.max(24,Math.min(120,Math.round(hRaw))):48;
 var html='<div class="result-title">生成的 CSS <button type="button" class="btn success" onclick="copyFlexCss()">复制 CSS</button></div><pre class="code-block">'+escH(css)+'</pre>';
-html+='<div class="result-title">实时预览（3 个项目）</div>';
-html+='<div class="flex-prev" style="display:flex;flex-direction:'+d+';justify-content:'+j+';align-items:'+a+';flex-wrap:'+w+';gap:'+g+'px;">';
-html+='<div class="fp-item">1</div><div class="fp-item">2</div><div class="fp-item">3</div></div>';
+var vertical=(d==='column'||d==='column-reverse');
+html+='<div class="result-title">实时预览（'+count+' 个项目）</div>';
+html+='<div class="fp-axis"><span>'+(vertical?'主轴 ↕ 垂直':'主轴 ↔ 水平')+'</span><span>'+(vertical?'交叉轴 ↔ 水平':'交叉轴 ↕ 垂直')+'</span><span>容器 '+prevH+'px · 项目基准 '+itemH+'px</span></div>';
+html+='<div class="flex-prev" style="display:flex;flex-direction:'+d+';justify-content:'+j+';align-items:'+a+';flex-wrap:'+w+';gap:'+g+'px;height:'+prevH+'px;">';
+var heights=[0.7,1.3,0.85,1.15,0.75,1];
+for(var fi=0;fi<count;fi++){
+  html+='<div class="fp-item" style="min-height:'+Math.round(itemH*heights[fi%heights.length])+'px;">'+(fi+1)+'</div>';
+}
+html+='</div><p class="fp-note">stretch 需要项目自身高度为 auto；本预览已取消固定高度。容器高度、项目数量与基准高度只影响预览，不写入上方 CSS。</p>';
 const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));}
 function resetForm(){document.getElementById('dir').selectedIndex=0;
       document.getElementById('just').selectedIndex=0;
       document.getElementById('ali').selectedIndex=0;
       document.getElementById('wrap').selectedIndex=0;
       document.getElementById('gap').value='12';
+      document.getElementById('prevH').value='240';
+      document.getElementById('itemCount').value='3';
+      document.getElementById('itemH').value='48';
       calcTool();}
 calcTool();
 function __bindFlexLive(){
-  var ids=['dir','just','ali','wrap','gap'];
+  var ids=['dir','just','ali','wrap','gap','prevH','itemCount','itemH'];
   for(var i=0;i<ids.length;i++){
     (function(id){
       var e=document.getElementById(id);
