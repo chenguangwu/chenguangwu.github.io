@@ -1563,7 +1563,7 @@ const CASES = [
       "bgPicker": "abc123测试"
     },
     "expect": [
-      "ABC123测试\nABC123测试\n色值格式无效，请输入 #RRGGBB 或 rgb(r,g,b) 格式\nabc123测试\nabc123测试"
+      "ABC123测试\nABC123测试\n色值格式无效：请输入完整的 #RRGGBB / #RGB 或 rgb(r,g,b) / rgba(r,g,b,a)，通道须在 0–255、透明度须在 0–1。\nabc123测试\nabc123测试"
     ],
     "ref": "自动补强（B类零用例）· 第339批漂移同步：注入非默认输入{\"fgColor\":\"abc123测试\",\"fgPicker\":\"abc123测试\",\"bgColor\":\"abc123测试\",\"bgPicker\":\"abc123测试\"}。D-N158 修复后 swapColors 对非法色值不再把原串写回 color input（真实 DOM 会置黑并覆盖文本），末两行由大写回显变为注入原串小写；旧源码差分已证明该漂移来自修复本身。默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },

@@ -147,7 +147,7 @@
 <div class="card tool-card-accent" style="--tool-accent:#7C3AED;">
      <h2 data-zh="🍞 Toast 提示生成器">🍞 Toast Notification Generator</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">切换类型时把背景色设为该类型预设色；之后修改文案、圆角、背景色或点「生成」都保留当前背景色，不按焦点位置回写预设色。样式：padding 14px 20px、border-radius = 圆角 px、background = 背景色、color 固定 #fff、flex 横排、gap 10px、box-shadow 0 4px 12px rgba(0,0,0,0.15)；图标取该类型预设图标，右侧关闭按钮点击即移除整个提示条</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">切换类型时把背景色设为该类型预设色；之后修改文案、圆角、背景色或点「生成」都保留当前背景色，不按焦点位置回写预设色。样式：padding 14px 20px、border-radius = 圆角 px、background = 背景色、color 按背景相对亮度自动选择黑/白中对比度更高者、flex 横排、gap 10px、box-shadow 0 4px 12px rgba(0,0,0,0.15)；图标取该类型预设图标，右侧关闭按钮点击即移除整个提示条</div>
   <div class="formula-desc">Toast 提示 = 图标 + 文案 + 配色 + 圆角；按类型拼装 CSS 样式片段，用于消息提示外观。</div>
 </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="可视化配置 Toast 提示的类型、文案、圆角与背景色，生成对应的 CSS 样式代码与实时预览，便于前端快速套用消息提示外观。">Visually configure toast type, message, corner radius and background colour, then generate the matching CSS style code with live preview for quick message-notification styling.</p>
@@ -170,7 +170,7 @@
       <button type="button" class="btn success" onclick="copyResult()">复制 CSS</button>
     </div>
     <label>预览</label>
-    <div class="result-box" id="output"><div class="preview-area" id="preview"></div></div> <div id="toast_generatorTable"></div> <div id="toast_generatorDiff"></div> <div id="toast_generatorChart"></div> <div id="toast_generatorHist"></div>
+    <div class="result-box" id="output"><div class="preview-area" id="preview"></div></div><div id="toastContrastWarn" style="font-size:12px;color:var(--text-muted);margin-top:8px;"></div> <div id="toast_generatorTable"></div> <div id="toast_generatorDiff"></div> <div id="toast_generatorChart"></div> <div id="toast_generatorHist"></div>
     <textarea id="cssOutput" readonly style="margin-top:12px;min-height:140px;font-family:monospace;font-size:12px;" aria-label="生成的 CSS 代码"></textarea>
   </div>
 
@@ -260,6 +260,23 @@ const toastConfigs = {
 };
 function __toastEn(){try{return !!(TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return document.documentElement.lang==='en-US';}}
 function __toastT(zh,en){return __toastEn()?en:zh;}
+function __toastLum(hex){
+  var m=/^#([0-9a-f]{6})$/i.exec(String(hex||''));
+  if(!m) return null;
+  var n=parseInt(m[1],16), c=[(n>>16)&255,(n>>8)&255,n&255].map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});
+  return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2];
+}
+function __toastContrast(a,b){
+  var l1=__toastLum(a),l2=__toastLum(b);
+  if(l1===null||l2===null) return null;
+  return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);
+}
+function __toastFg(bg){
+  var dark='#000000', light='#FFFFFF';
+  var dc=__toastContrast(dark,bg), lc=__toastContrast(light,bg);
+  if(dc===null||lc===null) return {fg:light,ratio:null};
+  return dc>=lc?{fg:dark,ratio:dc}:{fg:light,ratio:lc};
+}
 function generate(){
   const type = document.getElementById('toastType').value;
   const msg = document.getElementById('message').value || 'Toast 消息';
@@ -274,17 +291,24 @@ function generate(){
     return;
   }
   const config = toastConfigs[type];
+  const fgInfo=__toastFg(bg);
+  const fg=fgInfo.fg;
   // D-N130: 消息内容属用户输入，直插 innerHTML 会自 XSS；先转义再拼模板。
   const escMsg = String(msg).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
-  const css = `padding: 14px 20px; border-radius: ${radius}px; background: ${bg}; color: #fff; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);`;
+  const css = `padding: 14px 20px; border-radius: ${radius}px; background: ${bg}; color: ${fg}; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);`;
   const __h0=`
     <div class="toast" style="${css}">
       <span class="toast-icon">${config.icon}</span>
       <span>${escMsg}</span>
-      <button class="toast-close" onclick="this.parentElement.remove()" aria-label="关闭">×</button>
+      <button class="toast-close" style="color:${fg}" onclick="this.parentElement.remove()" aria-label="关闭">×</button>
     </div>
   `;document.getElementById('preview').innerHTML=__h0;
-  document.getElementById('cssOutput').value = `.toast {\n  ${css}\n}\n.toast-icon {\n  font-size: 18px;\n}\n.toast-close {\n  margin-left: auto;\n  cursor: pointer;\n  opacity: 0.7;\n  background: none;\n  border: none;\n  color: #fff;\n  font-size: 18px;\n}`;
+  var warn=document.getElementById('toastContrastWarn');
+  if(warn){
+    if(fgInfo.ratio===null) warn.textContent=__toastT('无法解析背景色，未计算文字对比度。','Could not parse the background colour; text contrast was not computed.');
+    else warn.textContent=__toastT('文字对比度约 '+fgInfo.ratio.toFixed(2)+':1，已自动使用'+(fg==='#000000'?'深色':'白色')+'文字。','Text contrast ≈ '+fgInfo.ratio.toFixed(2)+':1; using '+(fg==='#111827'?'dark':'white')+' text automatically.');
+  }
+  document.getElementById('cssOutput').value = `.toast {\n  ${css}\n}\n.toast-icon {\n  font-size: 18px;\n}\n.toast-close {\n  margin-left: auto;\n  cursor: pointer;\n  opacity: 1;\n  background: none;\n  border: none;\n  color: ${fg};\n  font-size: 18px;\n}`;
 }
 function copyResult(){
   const text = document.getElementById('cssOutput').value;

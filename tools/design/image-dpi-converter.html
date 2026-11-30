@@ -391,6 +391,16 @@ function __dpiEn(){try{return !!(TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.
 function __dpiT(zh,en){return __dpiEn()?en:zh;}
 function __dpiLocale(){return __dpiEn()?'en-US':'zh-CN';}
 function __dpiErr(){return '⚠ '+__dpiT('计算结果含无效值，请检查输入是否为有效正数。','The result contains invalid values; check that all inputs are positive numbers.');}
+function __dpiPos(v){return isFinite(v)&&v>0;}
+function __dpiWhole(v){return __dpiPos(v)&&Number.isInteger(v);}
+function __dpiValidItem(item){
+  if(!item) return false;
+  if(item.type==='p2p') return __dpiWhole(+item.w)&&__dpiWhole(+item.h)&&__dpiPos(+item.dpi);
+  if(item.type==='phys2p') return __dpiPos(+item.w)&&__dpiPos(+item.h)&&__dpiPos(+item.dpi)&&['mm','cm','inch'].indexOf(item.unit)>=0;
+  if(item.type==='density') return __dpiWhole(+item.w)&&__dpiWhole(+item.h)&&__dpiPos(+item.diag);
+  return false;
+}
+function __dpiInvalidToast(){ToolBox.showToast(__dpiT('参数无效：像素宽高须为正整数，物理尺寸与 DPI 须为正数','Invalid values: pixel width/height must be positive whole numbers; physical sizes and DPI must be positive'),'error');}
 
 function switchTab(tab, btn) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -445,8 +455,8 @@ function calcP2P() {
   const w = +document.getElementById('w1').value;
   const h = +document.getElementById('h1').value;
   const dpi = +document.getElementById('dpi1').value;
-  if(!isFinite(w)||!isFinite(h)||!isFinite(dpi)||w<=0||h<=0||dpi<=0){
-    document.getElementById('result1').innerHTML='<p style="color:var(--danger)">'+__dpiErr()+'</p>';
+  if(!__dpiWhole(w)||!__dpiWhole(h)||!__dpiPos(dpi)){
+    document.getElementById('result1').innerHTML='<p style="color:var(--danger)">'+__dpiErr()+' '+__dpiT('像素宽高须为正整数，DPI 须为正数。','Pixel width and height must be positive whole numbers; DPI must be positive.')+'</p>';
     return;
   }
   
@@ -505,8 +515,8 @@ function calcDensity() {
   const w = +document.getElementById('w3').value;
   const h = +document.getElementById('h3').value;
   const diag = +document.getElementById('diag3').value;
-  if(!isFinite(w)||!isFinite(h)||!isFinite(diag)||w<=0||h<=0||diag<=0){
-    document.getElementById('result3').innerHTML='<p style="color:var(--danger)">'+__dpiErr()+'</p>';
+  if(!__dpiWhole(w)||!__dpiWhole(h)||!__dpiPos(diag)){
+    document.getElementById('result3').innerHTML='<p style="color:var(--danger)">'+__dpiErr()+' '+__dpiT('像素宽高须为正整数，屏幕对角线须为正数。','Pixel width and height must be positive whole numbers; screen diagonal must be positive.')+'</p>';
     return;
   }
   
@@ -537,6 +547,7 @@ function calcDensity() {
 }
 
 function save(type, data) {
+  if(!__dpiValidItem(Object.assign({type:type}, data))){ __dpiInvalidToast(); return; }
   try {
     const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
     history.unshift({ type, ...data, time: Date.now() });
@@ -594,6 +605,7 @@ function loadHistory(idx) {
     const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
     const item = history[idx];
     if (!item) return;
+    if (!__dpiValidItem(item)) { __dpiInvalidToast(); return; }
     
     if (item.type === 'p2p') {
       document.getElementById('w1').value = item.w;
