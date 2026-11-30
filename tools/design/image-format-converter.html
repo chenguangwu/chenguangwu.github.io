@@ -830,6 +830,8 @@
     sizeLinked: true,
     aspectRatio: 1,
     results: [],       // { blob, url, size, name }
+    status: [],        // ready | pending | done | error
+    errors: {},        // idx -> 失败原因
     currentPreviewIdx: -1,
     gen: 0             // 转换代次：参数变更 / 重新转换时自增，使在途异步回调失效
   };
@@ -894,6 +896,7 @@ window.__svgFileBlocked=__svgFileBlocked;
             width: img.naturalWidth,
             height: img.naturalHeight
           });
+          state.status[state.files.length - 1] = 'ready';
           renderFileList();
           updateUI();
         };
@@ -920,14 +923,23 @@ window.__svgFileBlocked=__svgFileBlocked;
     }
     var html = '';
     state.files.forEach(function(item, idx) {
+      var st = state.status[idx] || (state.results[idx] ? 'done' : 'ready');
       var statusCls = 'pending';
       var statusText = '等待转换';
       var meta = formatSize(item.origSize) + ' · ' + item.width + 'x' + item.height;
-      if (state.results[idx]) {
+      if (st === 'error') {
+        statusCls = 'error';
+        statusText = '失败';
+        meta += ' · ' + escHtml(state.errors[idx] || '未知原因');
+      } else if (st === 'pending') {
+        statusCls = 'pending';
+        statusText = '转换中…';
+      } else if (state.results[idx]) {
         statusCls = 'done';
         statusText = formatSize(state.results[idx].size);
         meta += ' → ' + getFormatName(state.results[idx].format || state.targetFormat);
       }
+      var retryBtn = st === 'error' ? '<button class="btn" style="padding:2px 7px;font-size:11px;" onclick="event.stopPropagation();retryOne(' + idx + ')" title="重试这一张">重试</button>' : '';
       html += '<div class="file-item" onclick="showPreview(' + idx + ')">'
         + '<img class="file-thumb" src="' + item.img.src + '" alt="' + escHtml(item.name) + '">'
         + '<div class="file-info">'
@@ -935,6 +947,7 @@ window.__svgFileBlocked=__svgFileBlocked;
         + '<div class="file-meta">' + meta + '</div>'
         + '</div>'
         + '<span class="file-status ' + statusCls + '">' + statusText + '</span>'
+        + retryBtn
         + '<button class="file-remove" onclick="event.stopPropagation();removeFile(' + idx + ')" title="移除" aria-label="移除">×</button>'
         + '</div>';
     });
@@ -956,6 +969,8 @@ window.__svgFileBlocked=__svgFileBlocked;
       if (r && r.url) { try { URL.revokeObjectURL(r.url); } catch (e) {} }
     });
     state.results = [];
+    state.status = state.files.map(function() { return 'ready'; });
+    state.errors = {};
     state.currentPreviewIdx = -1;
     var dlAll = document.getElementById('downloadAllBtn');
     if (dlAll) dlAll.disabled = true;
@@ -1048,11 +1063,28 @@ window.__svgFileBlocked=__svgFileBlocked;
   /* 仅测试钩子：供 verify 用例调用，不参与任何运行时分支 */
   window.__ifcReadIntProbe = __ifcReadInt;
   window.__ifcGenProbe = function () { return state.gen; };
-  window.convertAll = function() {
+  function settleConversion(gen) {
+    if (gen !== state.gen) return;
+    var done = state.results.filter(Boolean).length;
+    var failed = state.status.filter(function(x) { return x === 'error'; }).length;
+    var settled = done + failed;
+    var dl = document.getElementById('downloadAllBtn');
+    // 下载按钮由 onConverted 在拿到第一张成功结果时开放；这里只负责完成汇总提示。
+    if (settled >= state.files.length) {
+      if (failed) {
+        ToolBox.showToast(__ifcT('转换完成：成功 ' + done + ' 个，失败 ' + failed + ' 个。可下载成功项或对失败项单张重试。',
+          'Conversion finished: ' + done + ' succeeded, ' + failed + ' failed. Download the successful ones or retry each failure.'), 'warning');
+      } else if (done) {
+        ToolBox.showToast(i18nText('toast.msg069'), 'success');
+      }
+    }
+  }
+  window.convertAll = function(onlyIdx) {
     if (state.files.length === 0) {
       ToolBox.showToast(i18nText('tool.file_upload_hint'), 'warning');
       return;
     }
+    var isRetry = (typeof onlyIdx === 'number' && state.files[onlyIdx]);
 
     var format = state.targetFormat;
     var quality = state.quality / 100;
@@ -1075,11 +1107,35 @@ window.__svgFileBlocked=__svgFileBlocked;
       }
     }
 
-    // 使上一次在途任务失效并清空旧结果 / 下载 / 预览载体，再捕获本次代次
-    invalidateResults();
+    if (isRetry) {
+      // 单项重试只重置这一张，其他已成功结果与下载入口保持不变。
+      state.results[onlyIdx] = null;
+      state.status[onlyIdx] = 'pending';
+      delete state.errors[onlyIdx];
+      renderFileList(); updateUI();
+    } else {
+      // 使上一次在途任务失效并清空旧结果 / 下载 / 预览载体，再捕获本次代次
+      invalidateResults();
+      state.results = [];
+      state.status = state.files.map(function() { return 'pending'; });
+      state.errors = {};
+      renderFileList(); updateUI();
+    }
     var myGen = state.gen;
+    var indices = isRetry ? [onlyIdx] : state.files.map(function(_, i) { return i; });
 
-    state.files.forEach(function(item, idx) {
+    function markFailed(idx, item, reason, gen) {
+      if (gen !== state.gen) return;
+      state.results[idx] = null;
+      state.status[idx] = 'error';
+      state.errors[idx] = reason;
+      renderFileList(); updateUI();
+      ToolBox.showToast(item.name + '：' + reason, 'error');
+      settleConversion(gen);
+    }
+
+    indices.forEach(function(idx) {
+      var item = state.files[idx];
       try {
         var w = item.width;
         var h = item.height;
@@ -1093,7 +1149,7 @@ window.__svgFileBlocked=__svgFileBlocked;
         }
 
         var limitMsg = canvasExportError(w, h);
-        if (limitMsg) { ToolBox.showToast(item.name + '：' + limitMsg, 'error'); return; }
+        if (limitMsg) { markFailed(idx, item, limitMsg, myGen); return; }
 
         var canvas = document.createElement('canvas');
         canvas.width = Math.max(1, w);
@@ -1116,9 +1172,9 @@ window.__svgFileBlocked=__svgFileBlocked;
           try {
             var bmpBlob = encodeBMP(canvas, ctx);
             if (myGen !== state.gen) return; // 过期任务丢弃，不写结果
-            onConverted(idx, item, bmpBlob, format);
+            onConverted(idx, item, bmpBlob, format, myGen);
           } catch (e) {
-            ToolBox.showToast('BMP 转换失败: ' + item.name, 'error');
+            markFailed(idx, item, 'BMP 编码失败：' + ((e && (e.message || e.name)) || '未知错误'), myGen);
           }
           return;
         }
@@ -1126,19 +1182,25 @@ window.__svgFileBlocked=__svgFileBlocked;
         canvas.toBlob(function(blob) {
           if (myGen !== state.gen) return; // 过期回调丢弃：不写结果、不开放下载
           if (!blob) {
-            ToolBox.showToast('转换失败: ' + item.name, 'error');
+            markFailed(idx, item, '浏览器未能生成目标格式（可能不支持该编码）', myGen);
             return;
           }
-          onConverted(idx, item, blob, format);
+          onConverted(idx, item, blob, format, myGen);
         }, mime, qualityArg);
       } catch (err) {
-        ToolBox.showToast('转换出错: ' + item.name, 'error');
+        markFailed(idx, item, '转换出错：' + ((err && (err.message || err.name)) || '未知错误'), myGen);
       }
     });
   };
 
+  window.retryOne = function(idx) {
+    if (!state.files[idx]) return;
+    window.convertAll(idx);
+  };
+
   // 转换完成回调
-  function onConverted(idx, item, blob, format) {
+  function onConverted(idx, item, blob, format, myGen) {
+    if (myGen != null && myGen !== state.gen) return;
     var url = URL.createObjectURL(blob);
     var baseName = item.name.replace(/\.[^.]+$/, '');
     // 与实际 MIME 对齐：浏览器不支持 WebP 时会静默回落 PNG，扩展名不能沿用选择器
@@ -1150,14 +1212,14 @@ window.__svgFileBlocked=__svgFileBlocked;
       format: actualFormat,
       name: baseName + '.' + getExtension(actualFormat)
     };
+    state.status[idx] = 'done';
+    delete state.errors[idx];
+    var dl = document.getElementById('downloadAllBtn');
+    if (dl) dl.disabled = false; // 任一成功项即可批量下载
     renderFileList();
     updateUI();
     if (idx === 0) showPreview(0);
-    // 最后一个完成后提示
-    if (state.results.filter(Boolean).length === state.files.length) {
-      ToolBox.showToast(i18nText('toast.msg069'), 'success');
-      document.getElementById('downloadAllBtn').disabled = false;
-    }
+    if (myGen != null) settleConversion(myGen);
   }
 
   // 手动 24 位 BMP 编码器（浏览器原生 toBlob 通常不支持 image/bmp）

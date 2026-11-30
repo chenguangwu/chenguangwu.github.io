@@ -234,9 +234,13 @@ function randItem(arr) {
 const animEasings = ['ease','ease-in','ease-out','ease-in-out','linear','cubic-bezier(0.68,-0.55,0.27,1.55)'];
 const animDirections = ['normal','reverse','alternate','alternate-reverse'];
 var __g10RandCache=[];
+var __g10BatchSeq=0;
 function gen(regenerate) {
   const n = Math.min(Math.max(parseInt(document.getElementById('cnt').value) || 5, 1), 50);
-  if(regenerate) __g10RandCache.length=0;
+  if(regenerate){ __g10RandCache.length=0; }
+  if(regenerate || !__g10BatchSeq) __g10BatchSeq++;
+  const batch=__g10BatchSeq;
+  const usedNames={};
   const elVal=function(id){var e=document.getElementById(id);return e?String(e.value).trim():'';};
   const elNum=function(id,min,max){var v=elVal(id);if(v==='')return null;var p=parseFloat(v);if(!Number.isFinite(p))return null;return Math.min(Math.max(p,min),max);};
   const fixDur=elNum('dur',0.1,10), fixDly=elNum('dly',0,5);
@@ -266,7 +270,11 @@ function gen(regenerate) {
       fill: randItem(['forwards','backwards','both','none'])
     };
     const c = __g10RandCache[i];
-    const name = type.name + '-' + c.id;
+    let name = type.name + '-' + c.id + '-b' + batch;
+    // 同批次内若随机 id 撞车，继续抽到不重复；批次号保证多批代码合并时也不冲突。
+    let guard=0;
+    while(usedNames[name] && guard++<100000){ c.id = randInt(1,999); name = type.name + '-' + c.id + '-b' + batch; }
+    usedNames[name]=true;
     const duration = ((fixDur!==null)?fixDur:c.duration).toFixed(1);
     const delay = ((fixDly!==null)?fixDly:c.delay).toFixed(1);
     const easing = pickEas || c.easing;

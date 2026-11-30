@@ -167,10 +167,12 @@
     <div class="toolbar" style="margin-top:12px;">
       <div id="badge_generatorPresets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="__badge_generatorExport()">导出明细 CSV</button>
       <button type="button" class="btn success" onclick="copyResult()">复制 CSS</button>
+      <button type="button" class="btn" onclick="copyHtmlResult()">复制 HTML</button>
     </div>
     <label>预览</label>
     <div class="result-box" id="output"><div class="preview-area" id="preview"></div></div> <div id="badge_generatorTable"></div> <div id="badge_generatorDiff"></div> <div id="badge_generatorChart"></div> <div id="badge_generatorHist"></div>
     <textarea id="cssOutput" readonly style="margin-top:12px;min-height:120px;font-family:monospace;font-size:12px;" aria-label="生成的 CSS 代码"></textarea>
+    <textarea id="htmlOutput" readonly style="margin-top:8px;min-height:54px;font-family:monospace;font-size:12px;" aria-label="生成的 HTML 代码"></textarea>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -259,27 +261,34 @@ function generate(){
   const fs = parseInt(document.getElementById('fontSize').value) || 12;
   const style = document.getElementById('badgeStyle').value;
   const escText=String(text).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
-  let css = '', html = '';
+  let badgeCss = '', extraCss = '', dotPrefix = '', previewDot = '';
   if(style === 'solid'){
-    css = `display:inline-flex;align-items:center;padding:4px 10px;font-size:${fs}px;font-weight:600;border-radius:${radius}px;background:${bg};color:${tc};`;
-    html = `<span style="${css}">${escText}</span>`;
+    badgeCss = `display:inline-flex;align-items:center;padding:4px 10px;font-size:${fs}px;font-weight:600;border-radius:${radius}px;background:${bg};color:${tc};`;
   } else if(style === 'outline'){
-    css = `display:inline-flex;align-items:center;padding:3px 9px;font-size:${fs}px;font-weight:600;border-radius:${radius}px;background:transparent;color:${bg};border:1px solid ${bg};`;
-    html = `<span style="${css}">${escText}</span>`;
+    badgeCss = `display:inline-flex;align-items:center;padding:3px 9px;font-size:${fs}px;font-weight:600;border-radius:${radius}px;background:transparent;color:${bg};border:1px solid ${bg};`;
   } else if(style === 'pill'){
-    css = `display:inline-flex;align-items:center;padding:4px 12px;font-size:${fs}px;font-weight:600;border-radius:50px;background:${bg};color:${tc};`;
-    html = `<span style="${css}">${escText}</span>`;
+    badgeCss = `display:inline-flex;align-items:center;padding:4px 12px;font-size:${fs}px;font-weight:600;border-radius:50px;background:${bg};color:${tc};`;
   } else if(style === 'dot'){
-    css = `display:inline-flex;align-items:center;padding:4px 10px 4px 8px;font-size:${fs}px;font-weight:600;border-radius:${radius}px;background:${bg};color:${tc};gap:6px;`;
-    html = `<span style="${css}"><span style="width:6px;height:6px;border-radius:50%;background:${tc};display:inline-block;"></span>${escText}</span>`;
+    badgeCss = `display:inline-flex;align-items:center;padding:4px 10px 4px 8px;font-size:${fs}px;font-weight:600;border-radius:${radius}px;background:${bg};color:${tc};gap:6px;`;
+    extraCss = `\n.badge-dot { width:6px; height:6px; border-radius:50%; background:${tc}; display:inline-block; flex:0 0 auto; }`;
+    dotPrefix = '<span class="badge-dot" aria-hidden="true"></span>';
+    previewDot = `<span style="width:6px;height:6px;border-radius:50%;background:${tc};display:inline-block;"></span>`;
   }
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('preview').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('preview').innerHTML=__h0;
-  document.getElementById('cssOutput').value = `.badge {\n  ${css}\n}`;
+  const previewHtml = `<span style="${badgeCss}">${previewDot}${escText}</span>`;
+  const outputHtml = `<span class="badge">${dotPrefix}${escText}</span>`;
+  const __h0=previewHtml;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('preview').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('preview').innerHTML=__h0;
+  document.getElementById('cssOutput').value = `.badge {\n  ${badgeCss}\n}${extraCss}`;
+  document.getElementById('htmlOutput').value = outputHtml;
 }
 function copyResult(){
   const text = document.getElementById('cssOutput').value;
   if(!text){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Nothing to copy":"无内容可复制")); return; }
   ToolBox.copyText(text, ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied CSS":"已复制 CSS"));
+}
+function copyHtmlResult(){
+  const text = document.getElementById('htmlOutput').value;
+  if(!text){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Nothing to copy":"无内容可复制")); return; }
+  ToolBox.copyText(text, ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied HTML":"已复制 HTML"));
 }
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
