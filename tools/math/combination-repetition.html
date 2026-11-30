@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入类型数 n 与选取数 r，求可重复组合数。">Compute combinations with repetition C(n+r-1, r) from type and pick counts.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">可重复组合：C(n+r−1, r) = (n+r−1)! ÷ (r!·(n−1)!)；对照不重复组合 C(n,r) = n! ÷ (r!(n−r)!)，n &lt;r 时记 0。校验：n、r 四舍五入取整、封顶 1000，&lt;1 提示报错。判据：主式按对数空间 lnC=ln(n+r−1)!−ln r!−ln(n−1)! 后 exp 复原，超大结果自动转科学计数（如 1.234e+59），不再溢出；对比 C(n,r) 用连乘法。</div>
+      <div class="formula-eq">可重复组合：C(n+r−1,r)=(n+r−1)!÷(r!·(n−1)!)；对照不重复组合 C(n,r)=n!÷(r!(n−r)!)，n 小于 r 时记 0。校验：n、r 必须是非负整数且各自 ≤10000；n≥1，r=0 合法。主式与对比 C(n,r) 均用 BigInt 精确整数计算，不做四舍五入或封顶。</div>
       <p class="formula-desc">输入类型数 n 与选取数 r，求可重复组合数。</p>
     </div>
 
@@ -240,19 +240,32 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __exact(){return __isEn()?' (exact integer)':'（精确整数）';}
+function __isEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function __crRaw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+function __crInts(){
+ const rn=__crRaw('n'), rr=__crRaw('r');
+ if(rn===''||rr==='') return {error:__isEn()?'Enter the number of types n and the pick count r.':'请填写类型数 n 和选取数 r。'};
+ if(!/^\d+$/.test(rn)||!/^\d+$/.test(rr)) return {error:__isEn()?'n and r must be non-negative integers (decimals, negatives, blanks and silent rounding are not accepted).':'n 和 r 必须是非负整数（不接受小数、负数、空值或自动取整）。'};
+ const n=Number(rn), r=Number(rr);
+ if(n<1) return {error:__isEn()?'The number of types n must be at least 1; r=0 is a valid zero pick.':'类型数 n 必须≥1；r=0 是合法的零选取。'};
+ if(n>10000||r>10000) return {error:__isEn()?'n or r exceeds 10000, beyond the exact range of this page; reduce the inputs.':'n 或 r 超过 10000，超出本页精确计算范围；请缩小输入。'};
+ return {n,r};
+}
+function __crCombBig(N,K){K=Math.min(K,N-K);let v=1n;for(let i=1;i<=K;i++)v=v*BigInt(N-K+i)/BigInt(i);return v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const n=Math.min(Math.round(num('n')),1000),r=Math.min(Math.round(num('r')),1000);
-            if(n<1||r<1){ToolBox.setResult('result','请输入正整数 n、r');return;}
-            function combBig(N,K){K=Math.min(K,N-K);let v=1n;for(let i=1n;i<=BigInt(K);i++)v=v*(BigInt(N)-BigInt(K)+i)/i;return v;}
-            const cBig=combBig(n+r-1,r);
-            let c2=1;const rr=Math.min(r,n);for(let i=1;i<=rr;i++)c2=c2*(n-i+1)/i;
-            const __g1=dataGrid([
-                [cBig.toLocaleString('en-US'),'可重复组合数 C（精确整数）'],
-                [(n>=r?Math.round(c2).toLocaleString('en-US'):'0'), '不重复组合数 C(n,r)（对比）'],
-                [n, '元素种数 n']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+ const g=__crInts();
+ if(g.error){ document.getElementById('combination_repetitionTable').innerHTML=''; ToolBox.setResult('result','<p class="tip-error">'+g.error+'</p>'); return; }
+ const {n,r}=g;
+ const cBig=__crCombBig(n+r-1,r);
+ const c2=n>=r?__crCombBig(n,r):0n;
+ const __g1=dataGrid([
+  [cBig.toLocaleString('en-US'),(__isEn()?'Combinations with repetition C(n+r−1,r)':'可重复组合数 C(n+r−1,r)') + __exact()],
+  [c2.toLocaleString('en-US'), (__isEn()?'Combinations without repetition C(n,r) (for comparison, exact integer; 0 when n < r)':'不重复组合数 C(n,r)（对比，精确整数；n 小于 r 时 0）')],
+  [n, (__isEn()?'Number of types n':'元素种数 n')]
+ ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+}
 function resetForm(){document.getElementById('n').value = '5';
       document.getElementById('r').value = '3';
       calcTool();}
