@@ -140,8 +140,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入阴阳离子浓度与化学计量指数，求溶度积 Ksp。">Compute Ksp or molar solubility from ion concentrations: Ksp = [A]^m·[B]^n.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">Ksp = [A]^m·[B]^n。 AgCl: [Ag⁺]=[Cl⁻]=1e-5 → Ksp=1e-10。</div>
-      <p class="formula-desc">输入阴阳离子浓度与化学计量指数，求溶度积 Ksp。</p>
+      <div class="formula-eq">离子积 Q = [A]^m·[B]^n；给定参考 Ksp 时，A_mB_n 的溶解度 s = (Ksp/(m^m·n^n))^(1/(m+n))。AgCl（1:1）在 [Ag⁺]=[Cl⁻]=1e-5 时 Q=1e-10，只有与同温度 Ksp 比较才能判断饱和。</div>
+      <p class="formula-desc">输入离子浓度与计量指数求离子积 Q；可选填参考 Ksp，再算化学计量盐的溶解度并判断 Q 与 Ksp 的关系。</p>
     </div>
 
     <div class="input-row">
@@ -162,6 +162,10 @@
       <div>
         <label for="mB">阴离子指数 n</label>
         <input type="number" id="mB" value="1" step="1" placeholder="如 1">
+      </div>
+      <div>
+        <label for="kspRef">参考 Ksp（选填，用于 Q 对照与溶解度）</label>
+        <input type="number" id="kspRef" value="" step="any" placeholder="如 1.8e-10，留空只算 Q">
       </div>
     </div>
 
@@ -239,14 +243,25 @@
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __spSolve(){
+  var raw={};['cA','mA','cB','mB','kspRef'].forEach(function(id){var e=document.getElementById(id);raw[id]=e?String(e.value).trim():'';});
+  var cA=parseFloat(raw.cA),cB=parseFloat(raw.cB),mA=parseFloat(raw.mA),mB=parseFloat(raw.mB),ksp=raw.kspRef===''?NaN:parseFloat(raw.kspRef);
+  if(raw.cA===''||raw.cB===''||raw.mA===''||raw.mB===''||!isFinite(cA)||!isFinite(cB)||!isFinite(mA)||!isFinite(mB))return {err:'请填写两个离子浓度与两个计量指数。'};
+  if(cA<0||cB<0)return {err:'离子浓度不能为负；空白不等于 0。'};
+  if(mA<1||mB<1||Math.round(mA)!==mA||Math.round(mB)!==mB)return {err:'化学计量指数须为 ≥1 的整数。'};
+  if(raw.kspRef!==''&&(!isFinite(ksp)||ksp<=0))return {err:'参考 Ksp 须为大于 0 的数值，或留空。'};
+  var Q=Math.pow(cA,mA)*Math.pow(cB,mB);
+  var s=NaN,rel='';
+  if(isFinite(ksp)){var denom=Math.pow(mA,mA)*Math.pow(mB,mB);s=Math.pow(ksp/denom,1/(mA+mB));rel=Q>ksp?'Q > Ksp，过饱和/有沉淀倾向':(Q<ksp?'Q < Ksp，未饱和':(Q===ksp?'Q = Ksp，饱和':'—'));}
+  return {cA:cA,cB:cB,mA:mA,mB:mB,Q:Q,ksp:ksp,s:s,rel:rel};
+}
 function calcTool(){
-            const cA=num('cA'),mA=num('mA'),cB=num('cB'),mB=num('mB');
-            const Ksp=Math.pow(cA,mA)*Math.pow(cB,mB);
-            const __g1=dataGrid([
-                [Ksp.toExponential(3),'溶度积 Ksp'],
-                [Math.sqrt(Ksp).toExponential(3),'若 1:1 则溶解度 s (mol/L)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+  var r=__spSolve();if(r.err){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+r.err+'</p>');return;}
+  var rows=[[r.Q.toExponential(3),'离子积 Q = [A]^m·[B]^n']];
+  if(isFinite(r.ksp)){rows.push([r.ksp.toExponential(3),'参考溶度积 Ksp']);rows.push([r.s.toExponential(3),'化学计量盐溶解度 s (mol/L)']);rows.push([r.rel,'Q 与 Ksp 对照']);}
+  var grid=dataGrid(rows);
+  ToolBox.setResult('result',grid+'<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">Q 由当前输入浓度算出，不等于该温度下的平衡 Ksp；只有填入参考 Ksp 才做饱和判断。溶解度按 A_mB_n 的计量式扣除 m^m·n^n 系数。</p>');
+}
 function resetForm(){document.getElementById('cA').value = '1e-5';
       document.getElementById('mA').value = '1';
       document.getElementById('cB').value = '1e-5';
@@ -258,18 +273,14 @@ function __solubility_productNum(id){var e=document.getElementById(id);var v=e?p
 function __solubility_productExtras(){
     function __solubility_productRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var cA=num('cA'),mA=num('mA'),cB=num('cB'),mB=num('mB');
-    var Ksp=Math.pow(cA,mA)*Math.pow(cB,mB);
-    if (!isFinite(__solubility_productNum('cA')) || !isFinite(__solubility_productNum('mA')) || !isFinite(__solubility_productNum('cB')) || !isFinite(__solubility_productNum('mB'))) return;
+    var r=__spSolve(); if(r.err)return;
     var en=TBKit.util.isEn();
+    var rows=[['离子积 Q',r.Q.toExponential(3)]];
+    if(isFinite(r.ksp)){rows.push(['参考 Ksp',r.ksp.toExponential(3)]);rows.push(['溶解度 s (mol/L)',r.s.toExponential(3)]);rows.push(['Q/Ksp 对照',r.rel]);}
     TBKit.matrix.table('#solubility_productTable',{
-        head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['溶度积 Ksp', Ksp.toExponential(3)],
-            ['若 1:1 则溶解度 s (mol/L)', Math.sqrt(Ksp).toExponential(3)],
-        ]
+        head: en?['Item','Value']:['项目','数值'],rows:rows
     });
-    TBKit.history.record({cA:__solubility_productRaw('cA'), mA:__solubility_productRaw('mA'), cB:__solubility_productRaw('cB'), mB:__solubility_productRaw('mB'), Ksp:Ksp});
+    TBKit.history.record({cA:r.cA, mA:r.mA, cB:r.cB, mB:r.mB, kspRef:isFinite(r.ksp)?r.ksp:'', Q:r.Q});
     function __solubility_productRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#solubility_productHist',function(rec){ __solubility_productRestore(rec); calcTool(); });
     TBKit.util.diffBox('#solubility_productDiff',['Ksp']);
@@ -336,22 +347,22 @@ else document.addEventListener('DOMContentLoaded', __solubility_productBoot);
 function __spSweep(){
   var mA=num('mA'), cB=num('cB'), mB=num('mB');
   if(!isFinite(mA)||!isFinite(cB)||!isFinite(mB)||cB<=0)return null;
-  var labels=[],dKsp=[],dS=[],rows=[];
+  var labels=[],dQ=[],dS=[],rows=[];
   var cs=[1e-5,1e-4,1e-3,1e-2,0.1,0.5,1,2];
   for(var k=0;k<cs.length;k++){
-    var cA=cs[k], Ksp=Math.pow(cA,mA)*Math.pow(cB,mB);
+    var cA=cs[k], Q=Math.pow(cA,mA)*Math.pow(cB,mB);
     labels.push(cA.toExponential(0));
-    dKsp.push(Math.round(Math.log10(Ksp)*1000)/1000);
-    dS.push(Math.round(Math.pow(Ksp,1/(mA+mB))*1e4*1000)/1000);
-    rows.push([cA.toExponential(0),(Math.log10(Ksp)).toFixed(3),(Math.round(Math.pow(Ksp,1/(mA+mB))*1e4*1000)/1000).toFixed(4)]);
+    dQ.push(Q>0?Math.round(Math.log10(Q)*1000)/1000:null);
+    dS.push(Math.round(Math.pow(Q,1/(mA+mB))*1e4*1000)/1000);
+    rows.push([cA.toExponential(0),Q>0?(Math.log10(Q)).toFixed(3):'—',(Math.round(Math.pow(Q,1/(mA+mB))*1e4*1000)/1000).toFixed(4)]);
   }
-  return {labels:labels,dKsp:dKsp,dS:dS,rows:rows};
+  return {labels:labels,dQ:dQ,dS:dS,rows:rows};
 }
 function __spChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__spSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#spChart',{title:en?'log Ksp vs Ion Concentration (power law Ksp=cA^mA·cB^mB)':'溶度积随离子浓度幂律增长（Ksp=c_A^m_A·c_B^m_B，取对数坐标）',labels:s.labels,series:[{name:en?'lg Ksp':'lg Ksp',data:s.dKsp},{name:en?'Solubility s (×10⁻⁴ mol/L)':'溶解度 s (×10⁻⁴ mol/L)',data:s.dS}],min:Math.min.apply(null,s.dKsp.concat(s.dS,[0]))-0.5});
+  TBKit.chart.line('#spChart',{title:en?'log Q vs Ion Concentration (Q=cA^mA·cB^mB)':'离子积 Q 随离子浓度幂律增长（Q=c_A^m_A·c_B^m_B，取对数坐标）',labels:s.labels,series:[{name:en?'lg Q':'lg Q',data:s.dQ}],min:Math.min.apply(null,s.dQ.concat([0]))-0.5});
 }
 
 function __spShow(which){

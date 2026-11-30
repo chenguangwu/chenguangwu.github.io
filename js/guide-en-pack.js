@@ -3102,4 +3102,16 @@ window.GUIDE_EN_PACK = {
   "guide.color-blindness-sim.faqs.0.a": "Red-green (most common), blue-yellow, monochromacy, etc.",
   "guide.color-blindness-sim.faqs.1.q": "Example?",
   "guide.color-blindness-sim.faqs.1.a": "Under red-green, use blue/orange instead of red/green."
+  "guide.standard-curve.title": "Standard Curve Fitting and Unknown Sample Guide",
+  "guide.standard-curve.desc": "Paste calibration concentrations and responses, fit a least-squares line, and back-calculate an unknown sample concentration with a dilution factor.",
+  "guide.standard-curve.steps.0": "Enter at least 3 concentration,response pairs, one per line.",
+  "guide.standard-curve.steps.1": "Fill in the unknown response and the dilution factor (1 if undiluted).",
+  "guide.standard-curve.steps.2": "Click Fit and estimate to read slope, intercept, R² and maximum residual.",
+  "guide.standard-curve.steps.3": "Check scatter and residuals; add standards or dilute and remeasure if outside range.",
+  "guide.standard-curve.faqs.0.q": "How many standards are needed?",
+  "guide.standard-curve.faqs.0.a": "At least 3 for a linear fit with residual assessment.",
+  "guide.standard-curve.faqs.1.q": "Does a high R² prove the method?",
+  "guide.standard-curve.faqs.1.a": "No; check residuals, blanks, replicates, linear range and matrix effects.",
+  "guide.standard-curve.faqs.2.q": "When is it extrapolation?",
+  "guide.standard-curve.faqs.2.a": "When the back-calculated concentration falls outside the standard range."
 };

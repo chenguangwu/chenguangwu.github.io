@@ -123,6 +123,11 @@
     </div>
 
     <div class="input-row">
+      <div><label for="e1">元素1 符号</label><input type="text" id="e1" value="C" maxlength="2" placeholder="如 C"></div>
+      <div><label for="e2">元素2 符号</label><input type="text" id="e2" value="H" maxlength="2" placeholder="如 H"></div>
+      <div><label for="e3">元素3 符号</label><input type="text" id="e3" value="O" maxlength="2" placeholder="如 O"></div>
+    </div>
+    <div class="input-row">
       <div>
         <label for="p1">元素1 质量% (%)</label>
         <input type="number" id="p1" value="40.0" step="0.1" placeholder="如 40.0">
@@ -300,14 +305,26 @@ function calcTool(){
               var __ig=__tbInputGuard(['p1', 'a1', 'p2', 'a2', 'p3', 'a3'],["元素1 质量% (%)", "元素1 原子量 (g/mol)", "元素2 质量% (%)", "元素2 原子量 (g/mol)", "元素3 质量% (%)", "元素3 原子量 (g/mol)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const ps=[num('p1'),num('p2'),num('p3')];
             const as=[num('a1'),num('a2'),num('a3')];
+            const syms=['e1','e2','e3'].map(function(id){var v=String(document.getElementById(id).value||'').trim();return v.replace(/[^A-Za-z]/g,'').slice(0,2);});
+            if(syms.some(function(v){return !v;})){ToolBox.setResult('result','<p class="tip-error">请填写三个元素符号（仅字母，1–2 个字符）。</p>');return;}
+            for(var qi=0;qi<3;qi++){if(!(ps[qi]>=0)||!(as[qi]>0)){ToolBox.setResult('result','<p class="tip-error">质量百分数须 ≥0，原子量须 >0。</p>');return;}}
             const moles=ps.map((p,i)=>p/as[i]);
-            const min=Math.min(...moles.filter(v=>v>0));
+            const active=moles.filter(v=>v>0);
+            if(!active.length){ToolBox.setResult('result','<p class="tip-error">至少一个元素的质量百分数须大于 0。</p>');return;}
+            const min=Math.min.apply(null,active);
             const ratios=moles.map(m=>(m/min));
-            function near(x){return Math.round(x*100)/100;}
-            const grid=ratios.map((r,i)=>[near(r).toFixed(2),'元素'+(i+1)+' 原子数比']);
+            var bestK=1,bestErr=1e9,bestInts=null;
+            for(var kk=1;kk<=8;kk++){var ints=ratios.map(function(r){return Math.round(r*kk);});var err=Math.max.apply(null,ratios.map(function(r,i){return Math.abs(r*kk-ints[i]);}));if(err<bestErr){bestErr=err;bestK=kk;bestInts=ints;}}
+            if(bestErr>0.15){ToolBox.setResult('result','<p class="tip-error">摩尔比不能稳定化为 1–8 倍整数比（最大偏差 '+bestErr.toFixed(3)+'），请核对质量分数与原子量。</p>');return;}
+            const formula=bestInts.map(function(v,i){return syms[i]+(v>1?v:'');}).join('');
+            const grid=ratios.map(function(r,i){return [bestInts[i],syms[i]+' 原子数（实验式）'];});
+            grid.push([formula,'最简实验式']);
             const __g2=dataGrid(grid);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
-function resetForm(){document.getElementById('p1').value = '40.0';
+function resetForm(){document.getElementById('e1').value = 'C';
+      document.getElementById('e2').value = 'H';
+      document.getElementById('e3').value = 'O';
+      document.getElementById('p1').value = '40.0';
       document.getElementById('a1').value = '12.01';
       document.getElementById('p2').value = '6.7';
       document.getElementById('a2').value = '1.008';

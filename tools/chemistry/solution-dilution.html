@@ -289,11 +289,13 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['C1', 'V1', 'C2'],["原浓度 (mol/L)", "原体积 (mL)", "目标浓度 (mol/L)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const C1 = num('C1'), V1 = num('V1'), C2 = num('C2');
+            if(!(C1>0)||!(V1>0)||!(C2>0)){ToolBox.setResult('result','<p class="tip-error">原浓度、原体积与目标浓度都须大于 0，空白不按 0 处理。</p>');return;}
+            if(C2>C1){ToolBox.setResult('result','<p class="tip-error">目标浓度高于原浓度，稀释无法实现；请改填更低的目标浓度。</p>');return;}
             const V2 = C1 * V1 / C2;
             const __g2=dataGrid([
                 [V2.toFixed(2), '稀释后体积 V₂ (mL)'],
                 [(V2 - V1).toFixed(2), '需加溶剂量 (mL)'],
-                [(C2/C1).toFixed(4), '稀释倍数 C₁/C₂']
+                [(C1/C2).toFixed(4), '稀释倍数 C₁/C₂（倍）']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('C1').value = '10';
@@ -307,6 +309,7 @@ function __solution_dilutionExtras(){
     function __solution_dilutionRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var C1 = num('C1'), V1 = num('V1'), C2 = num('C2');
+    if(!(C1>0)||!(V1>0)||!(C2>0)||C2>C1)return;
     var V2 = C1 * V1 / C2;
     if (!isFinite(__solution_dilutionNum('C1')) || !isFinite(__solution_dilutionNum('V1')) || !isFinite(__solution_dilutionNum('C2'))) return;
     var en=TBKit.util.isEn();
@@ -315,7 +318,7 @@ function __solution_dilutionExtras(){
         rows: [
             ['稀释后体积 V₂ (mL)', V2.toFixed(2)],
             ['需加溶剂量 (mL)', (V2 - V1).toFixed(2)],
-            ['稀释倍数 C₁/C₂', (C2/C1).toFixed(4)],
+            ['稀释倍数 C₁/C₂（倍）', (C1/C2).toFixed(4)],
         ]
     });
     TBKit.history.record({C1:__solution_dilutionRaw('C1'), V1:__solution_dilutionRaw('V1'), C2:__solution_dilutionRaw('C2'), V2:V2});
@@ -388,9 +391,9 @@ function __sdlSweep(){
   if(!isFinite(C1)||!isFinite(V1)||C1<=0||V1<=0)return null;
   var labels=[],dV2=[],dFd=[];
   for(var k=0;k<10;k++){
-    var C2=0.2+k*4.8/9;
+    var C2=C1*0.02+C1*0.96*k/9;
     var V2=C1*V1/C2;
-    labels.push((Math.round(C2*100)/100).toFixed(2));
+    labels.push((C2*100/C1).toFixed(0)+'%×C₁');
     dV2.push(Math.round(V2*100)/100);
     dFd.push(Math.round(C1/C2*100)/100);
   }

@@ -83,7 +83,7 @@
       "name": "浓度为什么不是越高越好？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "最适区间 5%~8%。浓度过低润滑与防锈不足、易滋生细菌；过高则泡沫多、皮肤刺激与成本上升，且工具中 >8% 后浓度因子反而下降到 0.9 以下。"
+        "text": "最适区间 5%~8%。浓度过低润滑与防锈不足、易滋生细菌；过高则泡沫多、皮肤刺激与成本上升，且工具中 >8% 后浓度因子从 1.0 平滑下降到 12% 的 0.9，不再出现 8% 处的跳变。"
       }
     },
     {
@@ -213,21 +213,23 @@ var lastResult='';
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function setInvalid(el,inv){if(!el)return;if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function readInputs(){
-  var conc=num('vConc'),temp=num('vTemp'),iso=parseFloat(document.getElementById('vIso').value);
-  setInvalid(document.getElementById('vConc'),conc<=0||conc>20);
-  setInvalid(document.getElementById('vTemp'),temp<=0);
-  return {conc:conc,temp:temp,iso:iso,valid:conc>0&&conc<=20&&temp>0};
+  var cr=document.getElementById('vConc').value.trim(),tr=document.getElementById('vTemp').value.trim();
+  var conc=parseFloat(cr),temp=parseFloat(tr),iso=parseFloat(document.getElementById('vIso').value);
+  var okc=cr!==''&&isFinite(conc)&&conc>0&&conc<=20;
+  var okt=tr!==''&&isFinite(temp)&&temp>=0&&temp<=60;
+  setInvalid(document.getElementById('vConc'),!okc);setInvalid(document.getElementById('vTemp'),!okt);
+  return {conc:conc,temp:temp,iso:iso,valid:okc&&okt,why:!okc?'浓度须在 0–20% 范围内（不含 0）':(!okt?'温度须在 0–60℃ 范围内，空白不会按 0 处理':'')};
 }
 function calc(){
   var iv=readInputs();
-  if(!iv.valid){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（0 < 浓度 ≤ 20, 温度 > 0）</div>';lastResult='';return;}
+  if(!iv.valid){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">'+iv.why+'</div>';lastResult='';return;}
   var conc=iv.conc,temp=iv.temp,iso=iv.iso;
   var baseLife=180; // 天
   // 浓度因子: 最优5-8%，偏离则寿命下降
   var fConc;
   if(conc>=5&&conc<=8){fConc=1.0;}
   else if(conc>=3&&conc<5){fConc=0.7+(conc-3)/2*0.3;}
-  else if(conc>8&&conc<=12){fConc=0.9-(conc-8)/4*0.2;}
+  else if(conc>8&&conc<=12){fConc=1.0-(conc-8)/4*0.1;}
   else{fConc=0.4;}
   // 温度因子: 30℃基准，每升高10℃寿命减半(微生物+氧化)
   var fTemp;
@@ -444,11 +446,11 @@ else document.addEventListener('DOMContentLoaded', __lifespan_24Boot);
 <li>微生物风险预判：高温低浓度时提前加杀菌剂</li>
 <li>过滤改进评估：改善过滤降低 ISO 等级后的寿命提升</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：基准寿命 180 天；浓度因子 5%~8% 取 1.0、3%~5% 取 0.7+(浓度−3)/2×0.3、8%~12% 取 0.9−(浓度−8)/4×0.2、其余取 0.4；温度因子 ≤30℃ 取 1+(30−温度)/60，&gt;30℃ 取 0.5^((温度−30)/10)；污染因子 = 0.5^((ISO 等级−17)/3)；寿命 = 180×浓度因子×温度因子×污染因子（天）；微生物风险：&gt;40℃ 且浓度 &lt;5% 为高风险，&gt;35℃ 或浓度 &lt;5% 为中风险，否则低风险；&gt;40℃ 时 pH 快速下降。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：基准寿命 180 天；浓度因子 5%~8% 取 1.0、3%~5% 取 0.7+(浓度−3)/2×0.3、8%~12% 取 1.0−(浓度−8)/4×0.1（在 8% 处连续，12% 为 0.9）、其余取 0.4；温度因子 ≤30℃ 取 1+(30−温度)/60，&gt;30℃ 取 0.5^((温度−30)/10)；污染因子 = 0.5^((ISO 等级−17)/3)；寿命 = 180×浓度因子×温度因子×污染因子（天）；微生物风险：&gt;40℃ 且浓度 &lt;5% 为高风险，&gt;35℃ 或浓度 &lt;5% 为中风险，否则低风险；&gt;40℃ 时 pH 快速下降。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：浓度 5%、温度 35℃、ISO 17 → 浓度因子 1、温度因子 0.7071、污染因子 1，寿命 127 天（4.2 个月），微生物低风险、pH 缓慢下降，建议「寿命正常，定期检测维护」。若浓度降到 4%、温度升到 45℃、污染到 ISO 20 → 三因子分别 0.85、0.3536、0.5，寿命骤降至 27 天（0.9 个月），微生物高风险、pH 快速下降，须添加杀菌剂、提高浓度并改善过滤。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>浓度为什么不是越高越好？</dt><dd>最适区间 5%~8%。浓度过低润滑与防锈不足、易滋生细菌；过高则泡沫多、皮肤刺激与成本上升，且工具中 &gt;8% 后浓度因子反而下降到 0.9 以下。</dd>
+<dt>浓度为什么不是越高越好？</dt><dd>最适区间 5%~8%。浓度过低润滑与防锈不足、易滋生细菌；过高则泡沫多、皮肤刺激与成本上升，且工具中 &gt;8% 后浓度因子从 1.0 平滑下降到 12% 的 0.9，不再出现 8% 处的跳变。</dd>
 <dt>ISO 污染度等级怎么取得？</dt><dd>按 ISO 4406 用颗粒计数仪测定（如 17/15/12），工具取第一级数值；没有仪器时可按过滤精度与换液频次保守估计，改善过滤通常可降 2~3 级。</dd>
 </dl>
 </div>

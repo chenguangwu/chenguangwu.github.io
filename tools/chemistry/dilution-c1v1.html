@@ -160,7 +160,7 @@
     </div>
     <div class="input-row">
       <div>
-        <label for="v2">目标体积 V₂（0=求此项） (mL)</label>
+        <label for="v2">目标体积 V₂（留空或填 0 表示求此项） (mL)</label>
         <input type="number" id="v2" value="0" step="1" placeholder="如 0">
       </div>
     </div>
@@ -297,17 +297,35 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __dcvSolve(){
+  var ids=['c1','v1','c2','v2'],raw={},val={},unknown=[];
+  for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);raw[ids[i]]=el?String(el.value).trim():'';var n=parseFloat(raw[ids[i]]);val[ids[i]]=isFinite(n)?n:NaN;
+    if(raw[ids[i]]===''||(ids[i]==='v2'&&raw[ids[i]]!==''&&n===0))unknown.push(ids[i]);
+    if(raw[ids[i]]!==''&&!isFinite(n))return {err:'「'+ids[i]+'」须为有效数值'};
+    if(raw[ids[i]]!==''&&!(ids[i]==='v2'&&n===0)&&!(n>0))return {err:'已知项必须大于 0（体积与浓度不能为负）'};
+  }
+  if(unknown.length!==1)return {err:'请只留一项为空（或把 V₂ 填 0）作为待求项；当前待求项 '+unknown.length+' 个。'};
+  var u=unknown[0];
+  if(u==='c1')val.c1=val.c2*val.v2/val.v1;
+  else if(u==='v1')val.v1=val.c2*val.v2/val.c1;
+  else if(u==='c2')val.c2=val.c1*val.v1/val.v2;
+  else val.v2=val.c1*val.v1/val.c2;
+  if(!isFinite(val[u])||val[u]<=0)return {err:'按 C₁V₁=C₂V₂ 求得的待求项不是正有限值，请核对已知项。'};
+  var labels={c1:'C₁',v1:'V₁',c2:'C₂',v2:'V₂'};
+  return {c1:val.c1,v1:val.v1,c2:val.c2,v2:val.v2,unknown:u,label:labels[u]};
+}
 function calcTool(){
-              var __ig=__tbInputGuard(['c1', 'v1', 'c2', 'v2'],["初始浓度 C₁ (mol/L)", "初始体积 V₁ (mL)", "目标浓度 C₂ (mol/L)", "目标体积 V₂（0=求此项） (mL)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const c1=num('c1'),v1=num('v1'),c2=num('c2'),v2=num('v2');
-            let out;
-            if(v2===0||v2===''){ const V=c1*v1/c2; out=[V.toFixed(2),'所需目标体积 V₂ (mL)']; }
-            else { const V=c1*v1/c2; out=[V.toFixed(2),'由 C₁V₁=C₂V₂ 得 V₂ (mL)']; }
-            const __g2=dataGrid([
-                out,
-                [(c1*v1).toFixed(3),'溶质物质的量 (C·V)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
+  var r=__dcvSolve();
+  if(r.err){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+r.err+'</p>');return;}
+  var grid=dataGrid([
+    [r.c1.toFixed(4),'初始浓度 C₁ (mol/L)'],
+    [r.v1.toFixed(2),'初始体积 V₁ (mL)'],
+    [r.c2.toFixed(4),'目标浓度 C₂ (mol/L)'],
+    [r.v2.toFixed(2),'目标体积 V₂ (mL)'],
+    [(r.c1*r.v1).toFixed(3),'溶质物质的量 C₁·V₁（mol·mL/L，按 C 为 mol/L、V 为 mL）']
+  ]);
+  ToolBox.setResult('result',grid+'<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">已按 C₁V₁=C₂V₂ 求 '+r.label+'；稀释须定容到 V₂，不能把 V₁ 与加水量直接相加当作终体积。</p>');
+}
 function resetForm(){document.getElementById('c1').value = '1';
       document.getElementById('v1').value = '100';
       document.getElementById('c2').value = '0.1';
@@ -319,19 +337,20 @@ function __dilution_c1v1Num(id){var e=document.getElementById(id);var v=e?parseF
 function __dilution_c1v1Extras(){
     function __dilution_c1v1Raw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var c1=num('c1'),v1=num('v1'),c2=num('c2'),v2=num('v2');
-    var out;
-    if(v2===0||v2===''){ var V=c1*v1/c2; out=[V.toFixed(2),'所需目标体积 V₂ (mL)']; }
-    else { var V=c1*v1/c2; out=[V.toFixed(2),'由 C₁V₁=C₂V₂ 得 V₂ (mL)']; }
-    if (!isFinite(__dilution_c1v1Num('c1')) || !isFinite(__dilution_c1v1Num('v1')) || !isFinite(__dilution_c1v1Num('c2')) || !isFinite(__dilution_c1v1Num('v2'))) return;
+    var r=__dcvSolve(); if(r.err)return;
+    var c1=r.c1,v1=r.v1,c2=r.c2,v2=r.v2;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#dilution_c1v1Table',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['溶质物质的量 (C·V)', (c1*v1).toFixed(3)],
+            ['C₁', c1.toFixed(4)+' mol/L'],
+            ['V₁', v1.toFixed(2)+' mL'],
+            ['C₂', c2.toFixed(4)+' mol/L'],
+            ['V₂', v2.toFixed(2)+' mL'],
+            ['溶质物质的量 C₁·V₁', (c1*v1).toFixed(3)]
         ]
     });
-    TBKit.history.record({c1:__dilution_c1v1Raw('c1'), v1:__dilution_c1v1Raw('v1'), c2:__dilution_c1v1Raw('c2'), v2:__dilution_c1v1Raw('v2'), V:V});
+    TBKit.history.record({c1:c1, v1:v1, c2:c2, v2:v2, solved:r.label, V:r.v2});
     function __dilution_c1v1Restore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#dilution_c1v1Hist',function(rec){ __dilution_c1v1Restore(rec); calcTool(); });
     TBKit.util.diffBox('#dilution_c1v1Diff',['V']);
@@ -396,24 +415,22 @@ else document.addEventListener('DOMContentLoaded', __dilution_c1v1Boot);
 </section>
 <script>
 function __dcvSweep(){
-  var c1=num('c1'), v1=num('v1'), v2=num('v2');
-  if(!isFinite(c1)||!isFinite(v1)||!isFinite(v2)||c1<=0||v1<=0||v2<=0)return null;
-  var labels=[],dV1=[],dTot=[],rows=[];
-  var c2s=[];for(var ci=0;ci<7;ci++)c2s.push(0.05+ci*(1.95/6));
-  for(var k=0;k<c2s.length;k++){
-    var c2=c2s[k], V1=c2*v2/c1;
-    labels.push(c2.toFixed(2));
+  var r=__dcvSolve(); if(r.err)return null;
+  var c1=r.c1,v1=r.v1,v2=r.v2;
+  var labels=[],dV1=[],dAdd=[];
+  for(var ci=1;ci<=7;ci++){
+    var c2=c1*ci/7, V1=c2*v2/c1, add=Math.max(0,v2-V1);
+    labels.push(c2.toFixed(3));
     dV1.push(Math.round(V1*100)/100);
-    dTot.push(Math.round((V1+v2)*100)/100);
-    rows.push([c2.toFixed(2),(Math.round(V1*100)/100).toFixed(2),(Math.round((V1+v2)*100)/100).toFixed(2)]);
+    dAdd.push(Math.round(add*100)/100);
   }
-  return {labels:labels,dV1:dV1,dTot:dTot,rows:rows};
+  return {labels:labels,dV1:dV1,dAdd:dAdd};
 }
 function __dcvChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__dcvSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#dcvChart',{title:en?'Stock Volume vs Target Concentration (inverse V₁=C₂V₂/C₁)':'所需原液体积随目标浓度反比下降（C₁V₁=C₂V₂）',labels:s.labels,series:[{name:en?'Stock V₁ (mL)':'原液体积 (mL)',data:s.dV1},{name:en?'Total (mL)':'定容总体积 (mL)',data:s.dTot}]});
+  TBKit.chart.line('#dcvChart',{title:en?'Stock Volume vs Target Concentration (V₁=C₂V₂/C₁, proportional)':'所需原液体积随目标浓度线性上升（V₁=C₂V₂/C₁）',labels:s.labels,series:[{name:en?'Stock V₁ (mL)':'原液体积 (mL)',data:s.dV1},{name:en?'Solvent to add (mL)':'需加溶剂 (mL)',data:s.dAdd}]});
 }
 
 function __dcvShow(which){

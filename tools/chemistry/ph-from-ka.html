@@ -366,13 +366,19 @@ __pfkOk=false; var __ch=document.getElementById('pfkChart'); if(__ch)__ch.innerH
 const C=num('C'), Ka=num('Ka');
             if(!(C>0)||!(Ka>0)){ToolBox.setResult('result','<p class="tip-error">弱酸浓度与 Ka 都必须大于 0。</p>');return;}
             __pfkOk=true;
-            const h=Math.sqrt(Ka*C);
+            const hApprox=Math.sqrt(Ka*C);
+            const h=(-Ka+Math.sqrt(Ka*Ka+4*Ka*C))/2;
             const ph=-Math.log10(h);
+            const ratio=C/Ka;
+            const approxOk=(ratio>=400 && h/C<0.05);
             const __g2=dataGrid([
-                [h.toExponential(3),'[H⁺] (mol/L)'],
-                [ph.toFixed(3),'pH'],
+                [h.toExponential(3),'[H⁺] (mol/L，二次方程精确解)'],
+                [hApprox.toExponential(3),'[H⁺] 近似 √(Ka·C) (mol/L)'],
+                [ph.toFixed(3),'pH（按精确解）'],
                 [(14-ph).toFixed(3), 'pOH = 14 − pH'],
-                [(-Math.log10(Ka)).toFixed(3), 'pKa = −lg Ka']
+                [(-Math.log10(Ka)).toFixed(3), 'pKa = −lg Ka'],
+                [ratio.toFixed(0), 'C/Ka'],
+                [approxOk?'近似可用（C/Ka≥400 且解离度<5%）':'近似不可靠，已改用二次方程精确解', '弱酸近似适用性']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('C').value = '0.1';
@@ -386,17 +392,22 @@ function __ph_from_kaExtras(){
     function __ph_from_kaRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var C=num('C'), Ka=num('Ka');
-    var h=Math.sqrt(Ka*C);
+    var hApprox=Math.sqrt(Ka*C);
+    var h=(-Ka+Math.sqrt(Ka*Ka+4*Ka*C))/2;
     var ph=-Math.log10(h);
+    var ratio=C/Ka, approxOk=(ratio>=400 && h/C<0.05);
     if (!isFinite(__ph_from_kaNum('C')) || !isFinite(__ph_from_kaNum('Ka'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#ph_from_kaTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['[H⁺] (mol/L)', h.toExponential(3)],
-            ['pH', ph.toFixed(3)],
+            ['[H⁺] (mol/L，二次方程精确解)', h.toExponential(3)],
+            ['[H⁺] 近似 √(Ka·C) (mol/L)', hApprox.toExponential(3)],
+            ['pH（按精确解）', ph.toFixed(3)],
             ['pOH = 14 − pH', (14-ph).toFixed(3)],
             ['pKa = −lg Ka', (-Math.log10(Ka)).toFixed(3)],
+            ['C/Ka', ratio.toFixed(0)],
+            ['弱酸近似适用性', approxOk?'近似可用（C/Ka≥400 且解离度<5%）':'近似不可靠，已改用二次方程精确解'],
         ]
     });
     TBKit.history.record({C:__ph_from_kaRaw('C'), Ka:__ph_from_kaRaw('Ka'), h:h});
@@ -468,7 +479,7 @@ function __pfkSweep(){
   if(!isFinite(Ka)||Ka<=0)return null;
   var labels=[],dPh=[],dH=[],rows=[];
   for(var e=-5;e<=0;e++){
-    var C=Math.pow(10,e), H=Math.sqrt(Ka*C), pH=-Math.log10(H);
+    var C=Math.pow(10,e), H=(-Ka+Math.sqrt(Ka*Ka+4*Ka*C))/2, pH=-Math.log10(H);
     labels.push(C.toExponential(0));
     dPh.push(Math.round(pH*1000)/1000);
     dH.push(Math.round(Math.log10(H)*1000)/1000);
@@ -481,7 +492,7 @@ function __pfkChart(){
   if(!__pfkOk){var ch=document.getElementById('pfkChart');if(ch)ch.innerHTML='<p style="color:var(--text-muted);">请输入有效参数后绘制图表。</p>';return;}
   var s=__pfkSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#pfkChart',{title:en?'Weak-Acid pH vs Concentration (half-log slope [H⁺]=√(Ka·C))':'弱酸 pH 随浓度半对数斜率下降（[H⁺]=√(K_a·C)）',labels:s.labels,series:[{name:en?'pH':'pH 值',data:s.dPh},{name:en?'lg[H⁺]':'lg[H⁺]',data:s.dH}],min:Math.min.apply(null,s.dPh.concat(s.dH,[0]))-0.5});
+  TBKit.chart.line('#pfkChart',{title:en?'Weak-Acid pH vs Concentration (half-log slope [H⁺]=√(Ka·C))':'弱酸 pH 随浓度半对数斜率下降（[H⁺] 取二次方程精确解）',labels:s.labels,series:[{name:en?'pH':'pH 值',data:s.dPh},{name:en?'lg[H⁺]':'lg[H⁺]',data:s.dH}],min:Math.min.apply(null,s.dPh.concat(s.dH,[0]))-0.5});
 }
 
 function __pfkShow(which){

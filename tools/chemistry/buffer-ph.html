@@ -265,6 +265,7 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['pKa', 'Abase', 'HA'],["pKₐ", "共轭碱浓度 [A⁻] (mol/L)", "弱酸浓度 [HA] (mol/L)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const pKa=num('pKa'),Ab=num('Abase'),HA=num('HA');
+            if(!(Ab>0)||!(HA>0)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 共轭碱与弱酸浓度都须大于 0；负浓度或零浓度没有对数定义。</p>');return;}
             const ph=pKa+Math.log10(Ab/HA);
             const __g2=dataGrid([
                 [ph.toFixed(3),'pH'],
@@ -284,6 +285,7 @@ function __buffer_phExtras(){
     function __buffer_phRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var pKa=num('pKa'),Ab=num('Abase'),HA=num('HA');
+    if(!(Ab>0)||!(HA>0))return;
     var ph=pKa+Math.log10(Ab/HA);
     if (!isFinite(__buffer_phNum('pKa')) || !isFinite(__buffer_phNum('Abase')) || !isFinite(__buffer_phNum('HA'))) return;
     var en=TBKit.util.isEn();
@@ -368,7 +370,7 @@ function __bphSweep(){
     var ratio=Math.pow(10,e), Ab=HA*ratio, pH=pKa+e;
     labels.push(ratio.toPrecision(2));
     dPh.push(Math.round(pH*1000)/1000);
-    dRatio.push(Math.round(pH-pKa*1000)/1000);
+    dRatio.push(Math.round((pH-pKa)*1000)/1000);
     rows.push([ratio.toPrecision(2),(Math.round(pH*1000)/1000).toFixed(3),(Math.round((pH-pKa)*1000)/1000).toFixed(3)]);
   }
   return {labels:labels,dPh:dPh,dRatio:dRatio,rows:rows};
@@ -378,7 +380,7 @@ function __bphChart(){
   var s=__bphSweep();
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   if(!s){ document.getElementById('bphChart').innerHTML='<p style="color:var(--text-muted);">'+(en?'Enter a finite pKa and a positive weak-acid concentration to draw the curve.':'请输入有效的 pKa 和正的弱酸浓度后绘制曲线。')+'</p>'; return; }
-  TBKit.chart.line('#bphChart',{title:en?'Buffer pH vs Base/Acid Ratio (logarithmic Henderson-Hasselbalch)':'缓冲溶液 pH 随共轭碱酸比对数变化（pH=pKa+lg([A⁻]/[HA])）',labels:s.labels,series:[{name:en?'pH':'pH 值',data:s.dPh},{name:en?'pH−pKa':'pH−pKa',data:s.dRatio}]});
+  TBKit.chart.line('#bphChart',{title:en?'Buffer pH vs Base/Acid Ratio (logarithmic Henderson-Hasselbalch)':'缓冲溶液 pH 与 pH−pKa 随共轭碱酸比对数变化（pH=pKa+lg([A⁻]/[HA])）',labels:s.labels,series:[{name:en?'pH':'pH 值',data:s.dPh},{name:en?'pH−pKa':'pH−pKa',data:s.dRatio}]});
 }
 
 function __bphShow(which){

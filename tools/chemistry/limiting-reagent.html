@@ -318,13 +318,15 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['mA', 'MA', 'a', 'mB', 'MB', 'b', 'MP', 'c'],["反应物 A 质量 (g)", "A 摩尔质量 (g/mol)", "A 系数", "反应物 B 质量 (g)", "B 摩尔质量 (g/mol)", "B 系数", "产物摩尔质量 (g/mol)", "产物系数"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const mA=num('mA'),MA=num('MA'),a=num('a'),mB=num('mB'),MB=num('MB'),b=num('b'),MP=num('MP'),c=num('c');
+            if(mA<0||mB<0||!(MA>0)||!(MB>0)||!(MP>0)||!(a>0)||!(b>0)||!(c>0)){ToolBox.setResult('result','<p class="tip-error">质量须 ≥0，摩尔质量、反应物系数与产物系数须 >0；负值或零系数不参与计算。</p>');return;}
             const nA=mA/MA, nB=mB/MB;
             const extA=nA/a, extB=nB/b;
-            const limiting = extA<=extB ? 'A' : 'B';
+            const tie=Math.abs(extA-extB)<=1e-12*Math.max(1,Math.abs(extA),Math.abs(extB));
+            const limiting = tie ? 'both' : (extA<extB ? 'A' : 'B');
             const ext = Math.min(extA, extB);
             const yieldMass = ext*c*MP;
             const __g2=dataGrid([
-                [(limiting==='A'?'A (反应物A)':'B (反应物B)'),'限量反应物'],
+                [(limiting==='both'?'两者恰好完全反应':(limiting==='A'?'A (反应物A)':'B (反应物B)')),'限量反应物'],
                 [nA.toFixed(4),'A 物质的量 (mol)'],
                 [nB.toFixed(4),'B 物质的量 (mol)'],
                 [ext.toFixed(4),'反应程度 ξ (mol)'],
@@ -357,7 +359,7 @@ function __limiting_reagentExtras(){
     TBKit.matrix.table('#limiting_reagentTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['限量反应物', (limiting==='A'?'A (反应物A)':'B (反应物B)')],
+            ['限量反应物', limiting==='both'?'两者恰好完全反应':(limiting==='A'?'A (反应物A)':'B (反应物B)')],
             ['A 物质的量 (mol)', nA.toFixed(4)],
             ['B 物质的量 (mol)', nB.toFixed(4)],
             ['反应程度 ξ (mol)', ext.toFixed(4)],

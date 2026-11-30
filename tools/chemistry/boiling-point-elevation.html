@@ -157,6 +157,10 @@
         <label for="i">范特霍夫因子</label>
         <input type="number" id="i" value="1" step="0.1" placeholder="如 1">
       </div>
+      <div>
+        <label for="Tb0">纯溶剂沸点 T_b0 (°C)</label>
+        <input type="number" id="Tb0" value="100" step="0.1" placeholder="水 100，苯 80.1">
+      </div>
     </div>
 
     <div id="boiling_point_elevationPresets"></div>
@@ -298,9 +302,10 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function missingFields(fields){var m=[];for(var i=0;i<fields.length;i++){var e=document.getElementById(fields[i][0]);if(e&&String(e.value).trim()==='')m.push(fields[i][1]);}return m;}
 function calcTool(){
 __bpeOk=false; var __ch=document.getElementById('bpeChart'); if(__ch)__ch.innerHTML='';
-            const miss=missingFields([['Kb','沸点升高常数'],['m','质量摩尔浓度'],['i','范特霍夫因子']]);
+            const miss=missingFields([['Kb','沸点升高常数'],['m','质量摩尔浓度'],['i','范特霍夫因子'],['Tb0','纯溶剂沸点']]);
             if(miss.length){ToolBox.setResult('result','<p class="tip-error">请填写：'+miss.join('、')+'。</p>');return;}
-            const Kb = num('Kb'), m = num('m'), i = num('i');
+            const Kb = num('Kb'), m = num('m'), i = num('i'), Tb0 = num('Tb0');
+            if(Tb0<=0){ToolBox.setResult('result','<p class="tip-error">纯溶剂沸点须大于 0（单位 °C，换算为绝对温度后应高于 0 K）。</p>');return;}
             if(Kb<=0){ToolBox.setResult('result','<p class="tip-error">沸点升高常数需大于 0。</p>');return;}
             if(m<0){ToolBox.setResult('result','<p class="tip-error">质量摩尔浓度不能为负数。</p>');return;}
             if(i<=0){ToolBox.setResult('result','<p class="tip-error">范特霍夫因子需大于 0（0 表示无溶质，增幅无意义）。</p>');return;}
@@ -308,7 +313,7 @@ __bpeOk=false; var __ch=document.getElementById('bpeChart'); if(__ch)__ch.innerH
             const dT = Kb * m * i;
             const __g1=dataGrid([
                 [dT.toFixed(4), '沸点升高 ΔT_b (°C)'],
-                [(100 + dT).toFixed(4), '溶液沸点 (°C, 以水为基准)'],
+                [(Tb0 + dT).toFixed(4), '溶液沸点 (°C，以输入纯溶剂沸点为基准)'],
                 [(Kb*m).toFixed(4), '理想（i = 1）升高 ΔT_b (°C)'],
                 [((i-1)*100).toFixed(1), '电解质引起的升高增幅 (%)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
@@ -316,6 +321,7 @@ __bpeOk=false; var __ch=document.getElementById('bpeChart'); if(__ch)__ch.innerH
 function resetForm(){document.getElementById('Kb').value = '0.512';
       document.getElementById('m').value = '1';
       document.getElementById('i').value = '1';
+      document.getElementById('Tb0').value = '100';
       calcTool();}
 calcTool();
 
@@ -324,7 +330,7 @@ function __boiling_point_elevationExtras(){
     if(!__bpeOk) return;
     function __boiling_point_elevationRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var Kb = num('Kb'), m = num('m'), i = num('i');
+    var Kb = num('Kb'), m = num('m'), i = num('i'), Tb0 = num('Tb0'); if(!(Tb0>0))return;
     var dT = Kb * m * i;
     if (!isFinite(__boiling_point_elevationNum('Kb')) || !isFinite(__boiling_point_elevationNum('m')) || !isFinite(__boiling_point_elevationNum('i'))) return;
     var en=TBKit.util.isEn();
@@ -332,12 +338,12 @@ function __boiling_point_elevationExtras(){
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['沸点升高 ΔT_b (°C)', dT.toFixed(4)],
-            ['溶液沸点 (°C, 以水为基准)', (100 + dT).toFixed(4)],
+            ['溶液沸点 (°C，以输入纯溶剂沸点为基准)', (Tb0 + dT).toFixed(4)],
             ['理想（i = 1）升高 ΔT_b (°C)', (Kb*m).toFixed(4)],
             ['电解质引起的升高增幅 (%)', ((i-1)*100).toFixed(1)],
         ]
     });
-    TBKit.history.record({Kb:__boiling_point_elevationRaw('Kb'), m:__boiling_point_elevationRaw('m'), i:__boiling_point_elevationRaw('i'), dT:dT});
+    TBKit.history.record({Kb:__boiling_point_elevationRaw('Kb'), m:__boiling_point_elevationRaw('m'), i:__boiling_point_elevationRaw('i'), Tb0:__boiling_point_elevationRaw('Tb0'), dT:dT});
     function __boiling_point_elevationRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#boiling_point_elevationHist',function(rec){ __boiling_point_elevationRestore(rec); calcTool(); });
     TBKit.util.diffBox('#boiling_point_elevationDiff',['dT']);

@@ -142,7 +142,7 @@
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">中和所需碱体积 V_b = C_a×V_a×n_a ÷ (C_b×n_b)（浓度 mol/L、体积 mL、n 为酸/碱元数）；回算酸浓度 = C_b×V_b×n_b ÷ (V_a×n_a)。校验：五项输入均必填，分母 C_b×n_b 不得为 0。判据：完全中和时酸碱当量相等，n 元酸/碱按倍数折算。</div>
     </div>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据酸碱的当量关系计算达到中和所需的另一种溶液体积。">Compute titration volume and equivalence-point pH from the mole balance of H⁺ and OH⁻: V_eq = C_base·V_base / C_acid.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据酸碱的当量关系计算达到中和所需的另一种溶液体积。">Compute the base volume needed to neutralize a given acid amount from C_a·V_a·n_a = C_b·V_b·n_b; it does not calculate equivalence-point pH..</p>
 
     <div class="input-row">
       <div>
@@ -290,7 +290,7 @@ function __tbInputGuardCore(_ids,_labels){
     return __msg;
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"Va": "酸体积 (mL)", "na": "酸元数 n_a", "Cb": "碱浓度 (mol/L)", "nb": "碱元数 n_b"};
+  var __D={"na": "酸元数 n_a", "Cb": "碱浓度 (mol/L)", "nb": "碱元数 n_b"};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -324,12 +324,12 @@ function calcTool(){
 __abtOk=false; var __ch=document.getElementById('abtChart'); if(__ch)__ch.innerHTML='';
               var __ig=__tbInputGuard(['Ca', 'Va', 'na', 'Cb', 'nb'],["酸浓度 (mol/L)", "酸体积 (mL)", "酸元数 n_a", "碱浓度 (mol/L)", "碱元数 n_b"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const Ca = num('Ca'), Va = num('Va'), na = num('na'), Cb = num('Cb'), nb = num('nb');
-            if(!(Ca>0)||!(Va>0)||!(na>0)||!(Cb>0)||!(nb>0)){ToolBox.setResult('result','<p class="tip-error">酸/碱浓度、酸体积与元数都必须大于 0。</p>');return;}
+            if(!(Ca>0)||!(Va>=0)||!(na>0)||!(Cb>0)||!(nb>0)){ToolBox.setResult('result','<p class="tip-error">酸/碱浓度与元数须大于 0，酸体积须 ≥0（0 时所需碱体积为 0）。</p>');return;}
             __abtOk=true;
             const Vb = Ca * Va * na / (Cb * nb);
             const __g2=dataGrid([
                 [Vb.toFixed(2), '所需碱体积 V_b (mL)'],
-                [(Cb * Vb * nb / (Va * na)).toFixed(4), '回算酸浓度 (mol/L)']
+                [Va>0?(Cb * Vb * nb / (Va * na)).toFixed(4):'—', '回算酸浓度 (mol/L)（酸体积为 0 时未定义）']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('Ca').value = '0.1';
@@ -346,6 +346,7 @@ function __acid_base_titrationExtras(){
     function __acid_base_titrationRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var Ca = num('Ca'), Va = num('Va'), na = num('na'), Cb = num('Cb'), nb = num('nb');
+    if(!(Ca>0)||!(Va>=0)||!(na>0)||!(Cb>0)||!(nb>0))return;
     var Vb = Ca * Va * na / (Cb * nb);
     if (!isFinite(__acid_base_titrationNum('Ca')) || !isFinite(__acid_base_titrationNum('Va')) || !isFinite(__acid_base_titrationNum('na')) || !isFinite(__acid_base_titrationNum('Cb')) || !isFinite(__acid_base_titrationNum('nb'))) return;
     var en=TBKit.util.isEn();
@@ -353,7 +354,7 @@ function __acid_base_titrationExtras(){
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['所需碱体积 V_b (mL)', Vb.toFixed(2)],
-            ['回算酸浓度 (mol/L)', (Cb * Vb * nb / (Va * na)).toFixed(4)],
+            ['回算酸浓度 (mol/L)', Va>0?(Cb * Vb * nb / (Va * na)).toFixed(4):'—（酸体积为 0，未定义）'],
         ]
     });
     TBKit.history.record({Ca:__acid_base_titrationRaw('Ca'), Va:__acid_base_titrationRaw('Va'), na:__acid_base_titrationRaw('na'), Cb:__acid_base_titrationRaw('Cb'), nb:__acid_base_titrationRaw('nb'), Vb:Vb});
