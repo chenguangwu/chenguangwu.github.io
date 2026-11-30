@@ -520,8 +520,9 @@ let mode='conduction';
 function switchTab(tab,btn){
   document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-  document.getElementById('tab-'+tab).classList.add('active');
-  btn.classList.add('active');
+  var target=document.getElementById('tab-'+tab);
+  if(target)target.classList.add('active');
+  if(btn&&btn.classList)btn.classList.add('active');
   if(tab==='history')renderHistory();
 }
 
@@ -560,6 +561,7 @@ function getConvH(){
 }
 
 function fmtPower(v){
+  if(v===0)return '0 W';
   if(v>=1e6)return (v/1e6).toFixed(2)+' MW';
   if(v>=1000)return (v/1000).toFixed(2)+' kW';
   if(v>=1)return v.toFixed(2)+' W';
@@ -568,6 +570,7 @@ function fmtPower(v){
 }
 
 function fmtEnergy(v){
+  if(v===0)return '0 J';
   if(v>=1e6)return (v/1e6).toFixed(2)+' MJ';
   if(v>=1000)return (v/1000).toFixed(2)+' kJ';
   if(v>=1)return v.toFixed(2)+' J';
@@ -637,7 +640,7 @@ function calc(){
     const kcal=Q/4186;
     const kWh=Q/3.6e6;
     const btu=Q/1055;
-    const heating=T2>T1?'吸收':'释放';
+    const heating=T2>T1?'吸收':(T2<T1?'释放':'无热量变化（ΔT=0）');
     detail=`
       <div><strong>计算方式：</strong>比热容 Q = mcΔT</div>
       <div><strong>质量 m：</strong>${m} kg</div>
@@ -820,12 +823,12 @@ function __htExport(){
   if(en){
     rows=[['Mode',lastResult.modeName],[qName,lastResult.Q+' ('+qAlt+')'],['Temperature difference ΔT',dT.toFixed(1)+' °C']];
     if(mode==='conduction'){rows.push(['Thermal conductivity k',k+' W/m·K'],['Area A',(A*1e4).toFixed(2)+' cm²'],['Thickness L',(L*1000).toFixed(2)+' mm'],['Heat flux',(Q/A).toFixed(2)+' W/m²']);}
-    else if(mode==='specific'){rows.push(['Mass m',m+' kg'],['Specific heat c',c+' J/kg·°C'],['Heating/Cooling',T2>T1?'Absorb':'Release'],['kcal',(Q/4186).toFixed(2)+' kcal'],['kWh',(Q/3.6e6).toFixed(6)+' kWh'],['BTU',(Q/1055).toFixed(2)+' BTU']);}
+    else if(mode==='specific'){rows.push(['Mass m',m+' kg'],['Specific heat c',c+' J/kg·°C'],['Heating/Cooling',T2>T1?'Absorb':(T2<T1?'Release':'No heat change (ΔT=0)')],['kcal',(Q/4186).toFixed(2)+' kcal'],['kWh',(Q/3.6e6).toFixed(6)+' kWh'],['BTU',(Q/1055).toFixed(2)+' BTU']);}
     else if(mode==='convection'){rows.push(['Convection coeff h',h+' W/m²·K'],['Area A',(A*1e4).toFixed(2)+' cm²'],['Heat flux',(Q/A).toFixed(2)+' W/m²']);}
   } else {
     rows=[['计算模式',lastResult.modeName],[qName,lastResult.Q+'（'+qAlt+'）'],['温差 ΔT',dT.toFixed(1)+' °C']];
     if(mode==='conduction'){rows.push(['导热系数 k',k+' W/m·K'],['截面积 A',(A*1e4).toFixed(2)+' cm²'],['厚度 L',(L*1000).toFixed(2)+' mm'],['热流密度',(Q/A).toFixed(2)+' W/m²']);}
-    else if(mode==='specific'){rows.push(['质量 m',m+' kg'],['比热容 c',c+' J/kg·°C'],['吸/放热',T2>T1?'吸收':'释放'],['千卡',(Q/4186).toFixed(2)+' kcal'],['千瓦时',(Q/3.6e6).toFixed(6)+' kWh'],['英热单位',(Q/1055).toFixed(2)+' BTU']);}
+    else if(mode==='specific'){rows.push(['质量 m',m+' kg'],['比热容 c',c+' J/kg·°C'],['吸/放热',T2>T1?'吸收':(T2<T1?'释放':'无热量变化（ΔT=0）')],['千卡',(Q/4186).toFixed(2)+' kcal'],['千瓦时',(Q/3.6e6).toFixed(6)+' kWh'],['英热单位',(Q/1055).toFixed(2)+' BTU']);}
     else if(mode==='convection'){rows.push(['对流系数 h',h+' W/m²·K'],['截面积 A',(A*1e4).toFixed(2)+' cm²'],['热流密度',(Q/A).toFixed(2)+' W/m²']);}
   }
   var t=document.getElementById('htTable'); if(!t)return;
