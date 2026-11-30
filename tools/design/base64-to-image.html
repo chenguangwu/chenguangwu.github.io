@@ -93,7 +93,7 @@
       "name": "支持哪些格式？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "按 data URI 中的 MIME 识别，常见 PNG/JPEG/WEBP/GIF 均可；非图片数据会报错。"
+        "text": "按 data URI MIME 或文件签名识别；支持 PNG/JPEG/GIF/WEBP/BMP/ICO/AVIF/TIFF/SVG，自动识别不到的纯 Base64 可手动指定格式；编码错误、格式未识别与浏览器无法解码会分别提示。"
       }
     },
     {
@@ -101,7 +101,7 @@
       "name": "解码会泄露数据吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "完全在本地完成，不上传。结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"
+        "text": "完全在浏览器本地解码，不上传服务器。历史默认只保存格式、长度与短指纹摘要，不保存 Base64 原图；输入框也退出通用草稿持久化。"
       }
     },
     {
@@ -109,7 +109,7 @@
       "name": "会保存或上传我的内容吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"
+        "text": "不上传。历史只记录格式、长度和短指纹摘要，不保存图片原数据；可在历史区点“清空”删除全部记录。"
       }
     }
   ]
@@ -147,20 +147,37 @@
 <div class="card tool-card-accent" style="--tool-accent:#7C3AED;">
      <h2 data-zh="🔤 Base64 转图片">🔤 Base64 to Image Converter</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">输入去首尾空白后，若不以 data: 开头则按解码出的前几个字节识别 PNG（89 50 4E 47）、JPEG（FF D8 FF）、GIF、WEBP 或 SVG，并自动补上对应 data:image/…;base64, 前缀；交由 Image 加载校验，加载成功则插入图片并把该 data URL 记为结果地址，加载失败提示无效的 Base64 数据并清空结果</div>
-  <div class="formula-desc">本页只做 Base64 / Data URL → 图片的解码：按字节魔数补齐 MIME 前缀后交由 Image 加载校验，成功后预览并支持复制 Data URL 或下载图片；不提供图片转 Base64 的编码入口，也不上传任何数据。</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">输入去首尾空白后，若以 data: 开头且为受支持图片 MIME 则直接使用；纯 Base64 先校验字符集，再按常见文件签名识别 PNG、JPEG、GIF、WEBP、BMP、ICO、AVIF、TIFF 与 SVG（可跨过 XML 声明和注释），识别不到时采用用户手动选择的格式并补上 data:image/…;base64, 前缀；交由 Image 加载校验，成功则插入图片、显示 Data URL 并记录结果，失败则区分“编码错误 / 格式无法识别 / 浏览器无法解码”并清空结果</div>
+  <div class="formula-desc">本页只做 Base64 / Data URL → 图片的解码：按字节魔数或手动指定格式补齐 MIME 前缀后交由 Image 加载校验，成功后预览并支持复制 Data URL 或下载图片；不提供图片转 Base64 的编码入口，也不上传任何数据。历史仅记录格式、长度与短指纹摘要，不保存图片原数据。</div>
 </div>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="将 Base64 或 Data URL 还原为图片并预览下载；本页只做解码，不提供图片转 Base64。">Decode a Base64 string or data URL back into a viewable image and download it; this page only decodes and does not encode images to Base64.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="将 Base64 或 Data URL 还原为图片并预览下载；本页只做解码，不提供图片转 Base64。历史仅保存格式/长度摘要，可随时清除。">Decode a Base64 string or data URL back into a viewable image and download it; this page only decodes and does not encode images to Base64. History keeps only format/length summaries and can be cleared at any time.</p>
 
     <label for="b64Input">粘贴 Base64 字符串 (支持 Data URL 或纯 Base64)</label>
-    <textarea id="b64Input" placeholder="data:image/png;base64,... 或纯 Base64 字符串">data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIj48cmVjdCB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgZmlsbD0iIzRmNDZlNSIgcng9IjE2Ii8+PGNpcmNsZSBjeD0iNjAiIGN5PSI2MCIgcj0iMzgiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4=</textarea>
+    <textarea id="b64Input" data-no-persist placeholder="data:image/png;base64,... 或纯 Base64 字符串">data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIj48cmVjdCB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgZmlsbD0iIzRmNDZlNSIgcng9IjE2Ii8+PGNpcmNsZSBjeD0iNjAiIGN5PSI2MCIgcj0iMzgiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4=</textarea>
+    <div style="margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <label for="b64Mime" style="margin:0;">纯 Base64 无法自动识别时，手动指定格式</label>
+      <select id="b64Mime" style="max-width:220px;">
+        <option value="auto">自动识别（按魔数）</option>
+        <option value="image/png">PNG</option>
+        <option value="image/jpeg">JPEG</option>
+        <option value="image/gif">GIF</option>
+        <option value="image/webp">WEBP</option>
+        <option value="image/bmp">BMP</option>
+        <option value="image/x-icon">ICO</option>
+        <option value="image/avif">AVIF</option>
+        <option value="image/tiff">TIFF</option>
+        <option value="image/svg+xml">SVG</option>
+      </select>
+    </div>
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="generate()">转换</button>
-      <button type="button" class="btn success" onclick="copyResult()">复制 Data URL</button>
-      <div id="base64_to_imagePresets"></div><button type="button" class="btn" onclick="downloadImg()">下载图片</button><button class="btn" type="button" onclick="__base64_to_imageExport()">导出明细 CSV</button>
+      <button type="button" class="btn success" id="b64CopyBtn" onclick="copyResult()">复制 Data URL</button>
+      <div id="base64_to_imagePresets"></div><button type="button" class="btn" id="b64DownloadBtn" onclick="downloadImg()">下载图片</button><button class="btn" type="button" onclick="__base64_to_imageExport()">导出明细 CSV</button>
     </div>
     <label>预览</label>
-    <div class="result-box" id="output"><div class="preview-area" id="preview">请粘贴 Base64 字符串</div></div> <div id="base64_to_imageTable"></div> <div id="base64_to_imageDiff"></div> <div id="base64_to_imageChart"></div> <div id="base64_to_imageHist"></div>
+    <div class="result-box" id="output"><div class="preview-area" id="preview">请粘贴 Base64 字符串</div></div>
+    <textarea id="dataUrlOut" data-no-persist readonly aria-label="转换后的 Data URL" style="display:none;width:100%;min-height:64px;margin-top:8px;font-family:'SF Mono',monospace;font-size:12px;" placeholder="转换成功后在此显示 Data URL"></textarea>
+    <div id="b64Hint" style="font-size:12px;line-height:1.6;margin-top:4px;color:var(--text-muted);"></div> <div id="base64_to_imageTable"></div> <div id="base64_to_imageDiff"></div> <div id="base64_to_imageChart"></div> <div id="base64_to_imageHist"></div>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -192,9 +209,9 @@
 <div class="dd-example"><div class="dd-ex-title">还原一段 PNG data URI</div><div class="dd-ex-body"><p><strong>输入：</strong>data:image/png;base64,iVBORw0…（截断）。</p><p><strong>处理：</strong>解码 Base64 为二进制并识别格式。</p><p><strong>输出：</strong>预览图与下载按钮，可保存为 .png。</p></div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>支持哪些格式？</dt><dd>按 data URI 中的 MIME 识别，常见 PNG/JPEG/WEBP/GIF 均可；非图片数据会报错。</dd>
-<dt>解码会泄露数据吗？</dt><dd>完全在本地完成，不上传。结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
-<dt>会保存或上传我的内容吗？</dt><dd>结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
+<dt>支持哪些格式？</dt><dd>按 data URI MIME 或文件签名识别；支持 PNG/JPEG/GIF/WEBP/BMP/ICO/AVIF/TIFF/SVG，自动识别不到的纯 Base64 可手动指定格式；编码错误、格式未识别与浏览器无法解码会分别提示。</dd>
+<dt>解码会泄露数据吗？</dt><dd>完全在浏览器本地解码，不上传服务器。历史默认只保存格式、长度与短指纹摘要，不保存 Base64 原图；输入框也退出通用草稿持久化。</dd>
+<dt>会保存或上传我的内容吗？</dt><dd>不上传。历史只记录格式、长度和短指纹摘要，不保存图片原数据；可在历史区点“清空”删除全部记录。</dd>
 </dl>
 </div>
 </section>
@@ -242,26 +259,62 @@
 </div>
 <script>
 let lastURL = '';
-var __B64_MIME_OK = /^image\/(png|jpeg|jpg|gif|webp|bmp|svg\+xml|x-icon|vnd\.microsoft\.icon|avif|apng|tiff)$/i;
+var lastMime = '';
+var __B64_MIME_OK = /^(image\/(png|jpeg|jpg|gif|webp|bmp|svg\+xml|x-icon|vnd\.microsoft\.icon|avif|apng|tiff|tif))$/i;
+var __B64_EXT = {
+  'image/png':'png','image/apng':'apng','image/jpeg':'jpg','image/jpg':'jpg','image/gif':'gif',
+  'image/webp':'webp','image/bmp':'bmp','image/x-icon':'ico','image/vnd.microsoft.icon':'ico',
+  'image/avif':'avif','image/tiff':'tif','image/tif':'tif','image/svg+xml':'svg'
+};
 var __b64Gen = 0;            // 解码代次：改输入 / 重新转换时自增，使在途 Image 回调失效
 var __b64ValidInput = '';    // 最近一次成功解码对应的原始输入
 var __b64ValidURL = '';      // 最近一次成功解码的 data URL
 function __b64En(){ try{ return (typeof TBKit!=='undefined' && TBKit.util.isEn()); }catch(e){ return false; } }
 function __b64Msg(zh,en){ return __b64En()?en:zh; }
-function __b64Invalidate(){
-  __b64Gen++;
-  lastURL = '';
-  __b64ValidInput = '';
-  __b64ValidURL = '';
+function __b64Ext(mime){
+  var m=String(mime||'').toLowerCase();
+  return __B64_EXT[m] || 'png';
 }
+function __b64Hint(msg,bad){
+  var h=document.getElementById('b64Hint');
+  if(!h) return;
+  h.textContent=msg||'';
+  h.style.color=bad?'var(--danger)':'var(--text-muted)';
+}
+function __b64Buttons(ok){
+  ['b64CopyBtn','b64DownloadBtn'].forEach(function(id){
+    var b=document.getElementById(id); if(b) b.disabled=!ok;
+  });
+}
+function __b64ClearResult(msg){
+  __b64Gen++;
+  lastURL=''; lastMime='';
+  __b64ValidInput=''; __b64ValidURL='';
+  var out=document.getElementById('dataUrlOut');
+  if(out){ out.value=''; out.style.display='none'; }
+  __b64Buttons(false);
+  var preview=document.getElementById('preview');
+  if(msg && preview) preview.textContent=msg;
+}
+function __b64Invalidate(){ __b64ClearResult(''); }
 function sniffMime(b64){
   try{
-    const bin = atob(b64.replace(/\s+/g,'').slice(0,64));
+    var clean=b64.replace(/\s+/g,'');
+    var take=Math.min(clean.length, 32768);
+    take=take-(take%4);
+    var bin=atob(clean.slice(0,take));
     if(bin.startsWith('\x89PNG')) return 'image/png';
     if(bin.startsWith('\xFF\xD8\xFF')) return 'image/jpeg';
-    if(bin.startsWith('GIF8')) return 'image/gif';
+    if(bin.startsWith('GIF87a') || bin.startsWith('GIF89a')) return 'image/gif';
     if(bin.startsWith('RIFF') && bin.slice(8,12)==='WEBP') return 'image/webp';
-    if(/^<svg|^<?xml/i.test(bin.trim())) return 'image/svg+xml';
+    if(bin.slice(0,4)==='\x00\x00\x01\x00') return 'image/x-icon';
+    if(bin.startsWith('BM') && bin.length>=14) return 'image/bmp';
+    if(bin.slice(4,8)==='ftyp' && /^(avif|avis)$/.test(bin.slice(8,12))) return 'image/avif';
+    if(bin.startsWith('II*\x00') || bin.startsWith('MM\x00*')) return 'image/tiff';
+    var t=bin.replace(/^\uFEFF/,'').trim();
+    if(/^<\?xml/i.test(t)){ var xe=t.indexOf('?>'); if(xe>=0) t=t.slice(xe+2).trim(); }
+    while(/^<!--/.test(t)){ var ce=t.indexOf('-->'); if(ce<0) break; t=t.slice(ce+3).trim(); }
+    if(/^<svg[\s>]/i.test(t)) return 'image/svg+xml';
   }catch(e){}
   return '';   // 无法识别为图片：不再默认 image/png（拒绝而非静默兜底）
 }
@@ -277,19 +330,24 @@ function generate(){
     // 明确拒绝非法 / 非图片 data MIME：必须是 data:<图片MIME>;... ,<payload>
     const m=/^data:([a-z0-9.+-]+\/[a-z0-9.+-]+)(;[^,]*)?,/i.exec(raw);
     if(!m || !__B64_MIME_OK.test(m[1])){
-      preview.textContent = __b64Msg('无效的 Base64 数据','Invalid Base64 data');
+      preview.textContent = __b64Msg('Data URL 的 MIME 不是受支持的图片格式','The Data URL MIME type is not a supported image format');
+      __b64Hint(__b64Msg('支持 PNG / JPEG / GIF / WEBP / BMP / ICO / AVIF / TIFF / SVG；也可粘贴纯 Base64 手动指定格式。','Supported: PNG / JPEG / GIF / WEBP / BMP / ICO / AVIF / TIFF / SVG; you can also paste raw Base64 and pick a format.'),true);
       return;
     }
     mime=m[1]; b64=raw;
   } else {
     const clean=raw.replace(/\s+/g,'');
-    if(!clean || !/^[A-Za-z0-9+/]+={0,2}$/.test(clean)){
-      preview.textContent = __b64Msg('无效的 Base64 数据','Invalid Base64 data');
+    if(!clean){ preview.textContent = __b64Msg('请粘贴 Base64 字符串','Paste a Base64 string'); return; }
+    if(!/^[A-Za-z0-9+/]+={0,2}$/.test(clean)){
+      preview.textContent = __b64Msg('Base64 编码无效：仅允许 A–Z、a–z、0–9、+、/ 和末尾 =','Invalid Base64 encoding: only A–Z, a–z, 0–9, +, / and trailing = are allowed');
+      __b64Hint(__b64Msg('请检查是否混入空格、换行之外的非 Base64 字符，或改用完整 Data URL。','Check for non-Base64 characters besides whitespace, or use a full Data URL.'),true);
       return;
     }
-    mime=sniffMime(clean);
-    if(!mime || !__B64_MIME_OK.test(mime)){
-      preview.textContent = __b64Msg('无效的 Base64 数据','Invalid Base64 data');
+    const manual=document.getElementById('b64Mime').value||'auto';
+    mime=manual==='auto'?sniffMime(clean):manual;
+    if(!mime){
+      preview.textContent = __b64Msg('无法识别图片格式：请在上方手动选择格式，或补上 data:image/… 前缀','Image format not recognized: choose a format above, or add a data:image/… prefix');
+      __b64Hint(__b64Msg('自动识别支持 PNG / JPEG / GIF / WEBP / BMP / ICO / AVIF / TIFF / SVG 的常见签名。','Auto-detection covers common PNG / JPEG / GIF / WEBP / BMP / ICO / AVIF / TIFF / SVG signatures.'),true);
       return;
     }
     b64='data:'+mime+';base64,'+clean;
@@ -302,6 +360,7 @@ function generate(){
     if(myGen !== __b64Gen) return;                       // 过期回调丢弃
     if(String(el.value||'').trim() !== raw) return;      // 输入已变，丢弃
     lastURL = b64;
+    lastMime = mime;
     __b64ValidInput = raw;
     __b64ValidURL = b64;
     // 用户输入只作 img.src 属性赋值，绝不拼进 innerHTML
@@ -310,15 +369,22 @@ function generate(){
     im.src = b64;
     im.alt = __b64Msg('转换结果','Converted image');
     preview.appendChild(im);
+    const out=document.getElementById('dataUrlOut');
+    if(out){ out.value=b64; out.style.display='block'; }
+    __b64Buttons(true);
+    __b64Hint(__b64Msg('转换成功：'+mime+' · '+raw.replace(/\s+/g,'').length+' 字符；复制失败时可手动全选下方 Data URL。','Converted: '+mime+' · '+raw.replace(/\s+/g,'').length+' chars; if copying fails, select the Data URL below manually.'),false);
     // 仅在图片成功解码且对应当前输入时记录有效历史
     try{ if(typeof __base64_to_imageExtras==='function') __base64_to_imageExtras(); }catch(e){}
   };
   img.onerror = () => {
     if(myGen !== __b64Gen) return;
-    lastURL = '';
+    if(String(el.value||'').trim() !== raw) return;
+    lastURL = ''; lastMime = '';
     __b64ValidInput = '';
     __b64ValidURL = '';
-    preview.textContent = __b64Msg('无效的 Base64 数据','Invalid Base64 data');
+    __b64Buttons(false);
+    preview.textContent = __b64Msg('Base64 无法解码为图片：数据损坏，或浏览器不支持 '+mime+' 格式','Base64 could not decode to an image: data is corrupt, or this browser does not support '+mime);
+    __b64Hint(__b64Msg('可尝试手动选择其它格式，或用完整 Data URL 再试。','Try another format above, or retry with a full Data URL.'),true);
   };
   img.src = b64;
 }
@@ -327,17 +393,77 @@ function __b64CurrentOK(){
   return !!lastURL && !!__b64ValidInput && String(el.value||'').trim()===__b64ValidInput;
 }
 function downloadImg(){
-  if(!lastURL || !__b64CurrentOK()){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Convert first":"请先转换")); return; }
+  if(!lastURL || !__b64CurrentOK()){ alert(__b64Msg('请先转换','Convert first')); return; }
   const a = document.createElement('a');
   a.href = lastURL;
-  const ext = ((lastURL.split(';')[0].split('/')[1] || 'png').replace('+xml', ''));
-  a.download = 'base64-image.' + ext;
+  a.download = 'base64-image.' + __b64Ext(lastMime || ('image/'+(lastURL.split(';')[0].split('/')[1]||'png')));
   a.click();
 }
-function copyResult(){
-  if(!lastURL || !__b64CurrentOK()){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Nothing to copy":"无内容可复制")); return; }
-  navigator.clipboard.writeText(lastURL).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied Data URL":"已复制 Data URL")));
+function __b64FallbackCopy(text){
+  try{
+    var ta=document.getElementById('dataUrlOut');
+    if(ta){ ta.style.display='block'; ta.focus(); ta.select(); }
+    var ok=document.execCommand('copy');
+    if(ok){ __b64Hint(__b64Msg('已复制 Data URL','Data URL copied'),false); return; }
+  }catch(e){}
+  var ta2=document.getElementById('dataUrlOut');
+  if(ta2){ ta2.style.display='block'; ta2.focus(); ta2.select(); }
+  __b64Hint(__b64Msg('复制失败：浏览器拒绝访问剪贴板。下方 Data URL 已全选，请按 Ctrl/Cmd+C 手动复制。','Copy failed: clipboard access was denied. The Data URL below is selected—press Ctrl/Cmd+C to copy manually.'),true);
 }
+function copyResult(){
+  if(!lastURL || !__b64CurrentOK()){ alert(__b64Msg('无内容可复制','Nothing to copy')); return; }
+  var text=lastURL;
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){
+        __b64Hint(__b64Msg('已复制 Data URL','Data URL copied'),false);
+      },function(){ __b64FallbackCopy(text); });
+      return;
+    }
+  }catch(e){}
+  __b64FallbackCopy(text);
+}
+function __b64SanitizeLegacy(){
+  // 迁移旧记录：删除完整 Data URL 字段，并把旧的长 Base64 原文收束为摘要；同时清理 UX 草稿键。
+  try{
+    var histKey='tbk_hist_'+(location.pathname||'');
+    var raw=localStorage.getItem(histKey);
+    if(raw){
+      var arr=JSON.parse(raw);
+      if(Array.isArray(arr)){
+        arr.forEach(function(it){
+          var d=it&&it.d;
+          if(!d) return;
+          if('dataUrlOut' in d) delete d.dataUrlOut;
+          if(typeof d.b64Input==='string' && (d.b64Input.length>120 || /^data:/i.test(d.b64Input))){
+            var mm=d.b64Input.match(/^data:([^;,]+)/i);
+            d.b64Input='[摘要] '+(mm?mm[1]:'图片')+' · '+d.b64Input.replace(/\s+/g,'').length+' 字符 · #'+__b64Fingerprint(d.b64Input);
+          }
+        });
+        localStorage.setItem(histKey, JSON.stringify(arr));
+      }
+    }
+    var purge=[];
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i)||'';
+      if(/(^|\/)#?(b64Input|dataUrlOut)$/.test(k) || k.indexOf('#b64Input')>=0 || k.indexOf('#dataUrlOut')>=0) purge.push(k);
+    }
+    purge.forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
+  }catch(e){}
+}
+__b64SanitizeLegacy();
+(function(){
+  var el=document.getElementById('b64Input');
+  if(el){
+    el.addEventListener('input',function(){
+      var raw=String(el.value||'').trim();
+      if(raw && raw===__b64ValidInput) return;
+      __b64ClearResult(raw?__b64Msg('输入已修改，请重新点击转换；下载与复制已暂时禁用','Input changed—click Convert again; download and copy are temporarily disabled'):__b64Msg('请粘贴 Base64 字符串','Paste a Base64 string'));
+      __b64Hint(__b64Msg('输入已变化，旧预览与旧结果已失效。','Input changed; the old preview and result are no longer valid.'),false);
+    });
+  }
+  __b64Buttons(false);
+})();
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
   if(cur === 'dark'){
@@ -378,10 +504,16 @@ function __base64_to_imageSnap(){
         var e=els[i];
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
+        if(e.id==='dataUrlOut') continue;   // 结果 Data URL 含完整图片数据，不进入历史快照
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
     return out;
+}
+function __b64Fingerprint(str){
+    var h=2166136261;
+    for(var i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=(h*16777619)>>>0; }
+    return ('000000'+h.toString(36)).slice(-6);
 }
 function __base64_to_imageResText(){
     var e=document.getElementById('b64Input');
@@ -394,8 +526,10 @@ function __base64_to_imageResText(){
         if(!m || !/^image\//i.test(m[1])) return '';
         mime=m[1];
     } else {
-        // 纯 Base64：仅当能识别出合法图片魔数时才给摘要
-        if(typeof sniffMime==='function') mime=sniffMime(raw.replace(/\s+/g,''));
+        // 纯 Base64：自动识别失败时允许按用户手动选择的图片格式出摘要
+        var clean=raw.replace(/\s+/g,'');
+        if(typeof sniffMime==='function') mime=sniffMime(clean);
+        if(!mime){ var sel=document.getElementById('b64Mime'); mime=(sel&&sel.value!=='auto')?sel.value:''; }
         if(!mime || !/^image\//i.test(mime)) return '';
     }
     var len=raw.replace(/\s+/g,'').length;
@@ -432,6 +566,7 @@ function __base64_to_imageRender(keys,rk,en){
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
+                    if(k==='b64Input'){ if(e) e.value=''; continue; }   // 历史只有摘要，不回填图片原数据
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
@@ -455,6 +590,12 @@ function __base64_to_imageExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__base64_to_image_skip) return;
     var snap=__base64_to_imageSnap();
+    // 隐私：历史默认只存格式/长度/短指纹摘要，绝不把 Base64 原图写入 localStorage。
+    if(snap.b64Input){
+        var rawIn=String(snap.b64Input||'');
+        var mm=rawIn.match(/^data:([^;,]+)/i);
+        snap.b64Input='[摘要] '+(mm?mm[1]:'图片')+' · '+rawIn.replace(/\s+/g,'').length+' 字符 · #'+__b64Fingerprint(rawIn);
+    }
     var keys=Object.keys(snap);
     if(!keys.length) return;
     if(keys.length>12) keys=keys.slice(0,12);
