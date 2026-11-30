@@ -417,7 +417,7 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
   /* ============================================================
    * 3. 状态
    * ========================================================== */
-  var S = { mode: 'qualitative', count: 6, strategy: 'auto', locks: [], result: null };
+  var S = { mode: 'qualitative', count: 6, strategy: 'auto', locks: [], result: null, resultMeta: null };
 
   /* ---- 锁定色编辑器 ---- */
   function renderLocks() {
@@ -530,6 +530,7 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
     var seeds = S.locks.filter(function (l) { return l.locked && l.rgb; }).map(function (l) { return l; });
     if (seeds.length > n) {
       S.result = null;
+      S.resultMeta = null;
       var names = seeds.map(function (l) { return l.hex; }).join('、');
       var msg = isEn()
         ? '⚠ ' + seeds.length + ' colors are locked (' + names + '), but the palette size is ' + n + '. Unlock at least ' + (seeds.length - n) + ' color(s) or increase the palette size before generating.'
@@ -548,6 +549,7 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
     }
     if (seq.length > n) { seq = seq.slice(0, n); }
     S.result = seq;
+    S.resultMeta = { mode: mode, count: n, strategy: strat };
     return seq;
   }
 
@@ -678,7 +680,8 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
       copyText(':root {\n' + hexes.map(function (x, i) { return '  --cvd-color-' + (i + 1) + ': ' + x + ';'; }).join('\n') + '\n}');
     });
     $('csCopyJson').addEventListener('click', function () {
-      copyText(JSON.stringify({ mode: S.mode, count: S.count, palette: hexes, minDeltaE8Types: +globalMin.toFixed(2) }, null, 2));
+      var meta = S.resultMeta || { mode: S.mode, count: hexes.length, strategy: S.strategy };
+      copyText(JSON.stringify({ mode: meta.mode, count: meta.count, strategy: meta.strategy, palette: hexes, minDeltaE8Types: +globalMin.toFixed(2) }, null, 2));
     });
     $('csExport').addEventListener('click', function () {
       var cv = $('csCanvas');
@@ -715,9 +718,15 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
   /* ============================================================
    * 6. 事件绑定与初始化
    * ========================================================== */
-  $('csMode').addEventListener('change', function () { S.mode = this.value; });
-  $('csCount').addEventListener('input', function () { S.count = parseInt(this.value, 10); $('csCountv').textContent = this.value; });
-  $('csStrategy').addEventListener('change', function () { S.strategy = this.value; });
+  var _regenT = null;
+  function scheduleRegen(){
+    if(!S.result) return;
+    clearTimeout(_regenT);
+    _regenT = setTimeout(function(){ if(generate()) renderResult(); }, 180);
+  }
+  $('csMode').addEventListener('change', function () { S.mode = this.value; scheduleRegen(); });
+  $('csCount').addEventListener('input', function () { S.count = parseInt(this.value, 10); $('csCountv').textContent = this.value; scheduleRegen(); });
+  $('csStrategy').addEventListener('change', function () { S.strategy = this.value; scheduleRegen(); });
   $('csGen').addEventListener('click', function () {
     const __h7='<div class="cs-loading">正在搜索最优安全配色…</div>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){$('csOut').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('csOut').innerHTML=__h7;
     setTimeout(function () { if (generate()) { renderResult(); } }, 30);

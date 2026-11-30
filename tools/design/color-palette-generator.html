@@ -627,7 +627,7 @@ function getFavorites(){
 }
 
 function saveFavorites(favs){
-  try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch(e){}
+  try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); return true; } catch(e){ return false; }
 }
 
 function isFav(){
@@ -635,16 +635,24 @@ function isFav(){
 }
 
 function toggleFavorite(){
+  const en = (typeof TBKit!=='undefined'&&TBKit.util.isEn());
   let favs = getFavorites();
   const idx = favs.findIndex(f => JSON.stringify(f.colors) === JSON.stringify(colors));
-  if(idx >= 0){
-    favs.splice(idx, 1);
-    ToolBox.showToast(i18nText());
-  } else {
-    favs.unshift({colors: [...colors], name: '我的调色板'});
-    ToolBox.showToast(i18nText('toast.fav_added'));
+  const removing = idx >= 0;
+  if(removing){ favs.splice(idx, 1); }
+  else { favs.unshift({colors: [...colors], name: '我的调色板'}); }
+  if(!saveFavorites(favs)){
+    const msg = en
+      ? 'Could not save favourites: browser storage is unavailable or full. Your palette is unchanged; copy or export it manually.'
+      : '收藏未保存：浏览器存储不可用或空间已满。当前调色板仍保留，请先复制或导出备份。';
+    if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(msg, 'error');
+    return;
   }
-  saveFavorites(favs);
+  if(removing){
+    ToolBox.showToast(en ? 'Removed from favourites' : '已取消收藏');
+  } else {
+    ToolBox.showToast(i18nText('toast.fav_added') || (en ? 'Added to favourites' : '已加入收藏'));
+  }
   renderFavorites();
   updateFavBtn();
 }

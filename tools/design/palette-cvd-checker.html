@@ -206,6 +206,7 @@ td.good{background:rgba(16,185,129,.14)}
 #984EA3
 #FF7F00
 #FFFF33</textarea>
+      <p id="pcParseNote" style="font-size:12px;color:var(--text-muted);line-height:1.7;margin:6px 0 0;"></p>
     </div>
     <div class="pc-addrow">
       <button class="btn btn-primary" id="pcApply">解析并分析</button>
@@ -467,7 +468,7 @@ td.good{background:rgba(16,185,129,.14)}
   /* ============================================================
    * 3. 状态与解析
    * ========================================================== */
-  var S = { colors: [], type: 'deuteranopia', metric: 'e2000', overlay: false };
+  var S = { parsePending: false, pendingColors: [], colors: [], type: 'deuteranopia', metric: 'e2000', overlay: false };
 
   function initTypeSelect() {
     var sel = $('pcType'), h = '';
@@ -476,14 +477,36 @@ td.good{background:rgba(16,185,129,.14)}
     });
     const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){sel.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}sel.innerHTML=__h0;
   }
-  function parsePaletteText(txt) {
+  function parsePaletteReport(txt) {
     var parts = String(txt).split(/[\s,;，、\n\r\t]+/).filter(function (s) { return s.length > 0; });
-    var out = [];
-    for (var i = 0; i < parts.length && out.length < 14; i++) {
+    var out = [], invalid = [], overLimit = 0, validTotal = 0;
+    for (var i = 0; i < parts.length; i++) {
       var c = hexToRgb(parts[i]);
-      if (c) { out.push(c); }
+      if (!c) { invalid.push(parts[i]); continue; }
+      validTotal++;
+      if (out.length < 14) out.push(c); else overLimit++;
     }
-    return out;
+    return { colors: out, invalid: invalid, overLimit: overLimit, validTotal: validTotal };
+  }
+  function parsePaletteText(txt) { return parsePaletteReport(txt).colors; }
+  function pcEsc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function pcReportHtml(rep, allowConfirm){
+    var en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    var bits = [];
+    bits.push(en ? ('Parsed '+rep.colors.length+' valid colour'+(rep.colors.length===1?'':'s')+' (limit 14).') : ('已解析 '+rep.colors.length+' 个有效颜色（上限 14 色）。'));
+    if (rep.invalid.length) bits.push(en ? ('Ignored '+rep.invalid.length+' invalid item'+(rep.invalid.length===1?'':'s')+': '+rep.invalid.slice(0,6).map(pcEsc).join(', ')+(rep.invalid.length>6?'…':'')) : ('另有 '+rep.invalid.length+' 项无法识别：'+rep.invalid.slice(0,6).map(pcEsc).join('、')+(rep.invalid.length>6?'…':'')));
+    if (rep.overLimit) bits.push(en ? ('Another '+rep.overLimit+' valid colour'+(rep.overLimit===1?'':'s')+' exceeded the 14-colour limit and were not included.') : ('另有 '+rep.overLimit+' 个有效颜色超过 14 色上限，未纳入分析。'));
+    bits.push(en ? 'Results below still reflect the last applied palette until you confirm or fix the input.' : '下方结果仍为上次分析的配色；确认或修正输入后才会更新。');
+    var html = bits.join(' ');
+    if (allowConfirm) html += ' <button type="button" class="btn" id="pcConfirmParse" style="padding:3px 8px;font-size:12px;">' + (en?'Analyse the first 14 colours':'仍分析前 14 个有效色') + '</button>';
+    return html;
+  }
+  function pcShowReport(rep, allowConfirm){
+    $('pcParseNote').innerHTML = pcReportHtml(rep, allowConfirm);
+    if (allowConfirm) {
+      var b = $('pcConfirmParse');
+      if (b) b.addEventListener('click', function () { S.colors = rep.colors; S.parsePending = false; pcShowReport(rep, false); rerenderAll(); });
+    }
   }
 
   /* ============================================================
@@ -718,18 +741,41 @@ td.good{background:rgba(16,185,129,.14)}
   initTypeSelect();
 
   function doApply() {
-    var c = parsePaletteText($('pcInput').value);
-    if (!c.length) { toast(B('未解析到有效 HEX 颜色', 'No valid HEX colors found')); return; }
-    S.colors = c; rerenderAll();
+    var rep = parsePaletteReport($('pcInput').value);
+    if (!rep.colors.length) {
+      S.colors = [];
+      rerenderAll();
+      $('pcParseNote').innerHTML = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())
+        ? 'No valid HEX colours found; the palette was cleared. Fix the input and analyse again.'
+        : '未解析到有效 HEX 颜色，已清空配色；请修正输入后重新分析。';
+      toast(B('未解析到有效 HEX 颜色', 'No valid HEX colors found'));
+      return;
+    }
+    if (rep.invalid.length || rep.overLimit) {
+      S.parsePending = true;
+      S.pendingColors = rep.colors;
+      pcShowReport(rep, true);
+      return;
+    }
+    S.parsePending = false;
+    S.colors = rep.colors;
+    pcShowReport(rep, false);
+    rerenderAll();
   }
   $('pcApply').addEventListener('click', doApply);
+  $('pcInput').addEventListener('input', function () {
+    if (!S.colors.length) return;
+    $('pcParseNote').innerHTML = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())
+      ? 'Input changed. The results below still reflect the last analysis; click “Parse and analyse” to refresh.'
+      : '输入已改动，下方结果仍是上次分析；点击「解析并分析」刷新。';
+  });
   $('pcDemo').addEventListener('click', function () {
     var demo = ['#E41A1C', '#D7191C', '#377EB8', '#1A9641', '#4DAF4A', '#FF7F00', '#FFFF33'];
     $('pcInput').value = demo.join('\n');
-    S.colors = demo.map(hexToRgb); rerenderAll();
+    S.colors = demo.map(hexToRgb); S.parsePending = false; $('pcParseNote').textContent = ''; rerenderAll();
   });
   $('pcClear').addEventListener('click', function () {
-    $('pcInput').value = ''; S.colors = []; rerenderAll();
+    $('pcInput').value = ''; S.colors = []; S.parsePending = false; $('pcParseNote').textContent = ''; rerenderAll();
   });
   $('pcAdd').addEventListener('click', function () {
     var c = hexToRgb($('pcPick').value);
@@ -746,7 +792,7 @@ td.good{background:rgba(16,185,129,.14)}
     rerenderAll();
   });
   $('pcType').addEventListener('change', function () { S.type = this.value; renderMatrix(); });
-  $('pcMetric').addEventListener('change', function () { S.metric = this.value; renderMatrix(); analyzeWarnings(); try { __pcChart(); } catch (e) {} });
+  $('pcMetric').addEventListener('change', function () { S.metric = this.value; if (!S.colors.length) return; renderMatrix(); analyzeWarnings(); try { __pcChart(); } catch (e) {} });
   $('pcOverlay').addEventListener('change', function () { S.overlay = this.checked; var box = $('pcOverlayBox'); if (box) box.innerHTML = ''; renderMatrix(); });
 
   $('pcExport').addEventListener('click', function () {
