@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算底数 x 的 y 次幂。">Compute a base raised to a power, including large integer exponents.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">幂运算 x^y：结果 r = x 的 y 次方；科学计数输出 r，千分位输出原始值；常用对数 log10(r) = y 乘以 log10(x)；倒数结果 1/r = x 的负 y 次方；当底数大于 1 时指数越大结果越大，底数小于 1 时反之。</div>
+      <div class="formula-eq">幂运算 x^y：结果 r=x 的 y 次方；科学计数输出 r，千分位输出原始值；常用对数 log10(r) 仅在 r>0 时有定义；倒数结果 1/r=x 的负 y 次方。校验：x、y 必填且有限；0 的非正次幂无定义；负底数只在 y 为精确整数时有实数主值（如 −2^2.0000000000001 属非整数指数，直接报「无定义」，不再误报溢出）；结果超出双精度范围才提示溢出。辅助表复用同一校验。</div>
       <p class="formula-desc">计算底数 x 的 y 次幂。</p>
     </div>
 
@@ -310,30 +310,29 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __powEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function __powFmt(v){if(v===0)return '0';if(!Number.isFinite(v))return __powEn()?'overflow (infinity)':'溢出（无穷大）';return Math.abs(v)>=1e-4&&Math.abs(v)<1e12?v.toLocaleString('en-US'):v.toExponential(4);}
+function __powState(){
+ const ex=document.getElementById('x'),ey=document.getElementById('y');
+ if(!ex||String(ex.value==null?'':ex.value).trim()===''||!ey||String(ey.value==null?'':ey.value).trim()==='')return {error:__powEn()?'Fill in base x and exponent y; a blank is not 0.':'请填写底数 x 与指数 y；空值不等于 0。'};
+ const x=Number(String(ex.value).trim()),y=Number(String(ey.value).trim());
+ if(!Number.isFinite(x)||!Number.isFinite(y))return {error:__powEn()?'Base x and exponent y must be finite numbers.':'底数 x 与指数 y 必须是有限数值。'};
+ if(x===0&&y<=0)return {error:__powEn()?'0 to a non-positive power is undefined (0^0 and negative powers are not real results).':'0 的非正次幂无定义（0 的 0 次幂与负次幂均不应作为实数结果输出）。'};
+ if(x<0&&!Number.isInteger(y))return {error:__powEn()?'A negative base with a non-integer exponent is undefined in the reals (the result is multi-valued complex); this tool handles the real principal value only.':'负底数配非整数指数在实数范围内无定义，结果为一组复数（多值），本工具只处理实数主值。'};
+ const r=Math.pow(x,y);
+ if(!Number.isFinite(r))return {error:__powEn()?'The result exceeds the double-precision range (overflow to infinity).':'结果超出双精度范围（溢出为无穷大）。'};
+ const inv=Math.pow(x,-y);
+ return {x:x,y:y,r:r,log:r>0?Math.log10(r):null,inv:inv};
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['x', 'y'],["底数 x", "指数 y"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const x = num('x'), y = num('y');
-            if (x === 0 && y <= 0) {
-                ToolBox.setResult('result', '<p style="color:var(--danger);">0 的非正次幂无定义（0 的 0 次幂与负次幂均不应作为实数结果输出）。</p>');
-                return;
-            }
-            if (x < 0 && Math.abs(y - Math.round(y)) > 1e-12) {
-                ToolBox.setResult('result', '<p style="color:var(--danger);">负底数配非整数指数在实数范围内无定义，结果为一组复数（多值），本工具只处理实数主值。</p>');
-                return;
-            }
-            const r = Math.pow(x, y);
-            if (!isFinite(r)) {
-                ToolBox.setResult('result', '<p style="color:var(--danger);">结果超出双精度范围（溢出为无穷大）。</p>');
-                return;
-            }
-            const __g2=dataGrid([
-                [r.toExponential(4), x + '^' + y + ' (科学)'],
-                [r.toLocaleString('en-US'), x + '^' + y],
-                [(Math.log10(r)).toFixed(6), '常用对数值'],
-                [(Math.pow(x,-y)).toExponential(4), '倒数结果']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
+ const st=__powState();
+ if(st.error){document.getElementById('power_calcTable').innerHTML='';__powValid=false;ToolBox.setResult('result','<p class="tip-error">'+st.error+'</p>');return;}
+ __powValid=true;const en=__powEn();
+ const rows=[[st.r.toExponential(4),st.x+'^'+st.y+(en?' (scientific)':' (科学)')],[st.r.toLocaleString('en-US'),st.x+'^'+st.y],[st.log===null?(en?'undefined (result ≤ 0)':'无定义（结果 ≤ 0）'):st.log.toFixed(6),en?'Common log log10(r)':'常用对数值'],[__powFmt(st.inv),en?'Reciprocal x^(−y)':'倒数结果']];
+ ToolBox.setResult('result',String(dataGrid(rows)));
+}
+var __powValid=false;
 function resetForm(){document.getElementById('x').value = '2';
       document.getElementById('y').value = '10';
       calcTool();}
@@ -343,15 +342,14 @@ function __power_calcNum(id){var e=document.getElementById(id);var v=e?parseFloa
 function __power_calcExtras(){
     function __power_calcRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var x = num('x'), y = num('y');
-    var r = Math.pow(x, y);
-    if (!isFinite(__power_calcNum('x')) || !isFinite(__power_calcNum('y'))) return;
-    var en=TBKit.util.isEn();
+    var st=__powState();
+    if(st.error){try{document.getElementById('power_calcTable').innerHTML='';}catch(e){}return;}
+    var x=st.x,y=st.y,r=st.r,en=TBKit.util.isEn();
     TBKit.matrix.table('#power_calcTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['常用对数值', (Math.log10(r)).toFixed(6)],
-            ['倒数结果', (Math.pow(x,-y)).toExponential(4)],
+            [en?'Common log log10(r)':'常用对数值', st.log===null?(en?'undefined (result ≤ 0)':'无定义（结果 ≤ 0）'):st.log.toFixed(6)],
+            [en?'Reciprocal x^(−y)':'倒数结果', __powFmt(st.inv)],
         ]
     });
     TBKit.history.record({x:__power_calcRaw('x'), y:__power_calcRaw('y'), r:r});
@@ -360,7 +358,7 @@ function __power_calcExtras(){
     TBKit.util.diffBox('#power_calcDiff',['r']);
 }
 function __power_calcExport(){
-    if (typeof TBKit === 'undefined') return;
+    if (typeof TBKit === 'undefined' || !__powValid) return;
     try { TBKit.util.exportTable('#power_calcTable','power-calc.csv'); } catch(e){}
 }
 function __power_calcPresets(){

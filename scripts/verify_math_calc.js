@@ -15,6 +15,9 @@ const CASES = [
   { slug: "math/percent-change", inputs: { old: "50", new: "75" }, expect: [ "50.00 变化百分比" ], ref: "变化率=(new−old)/old×100=(75−50)/50×100=50.00%（默认 80→100 避开）" },
   { slug: "math/quadratic-solver", inputs: { a: "1", b: "-5", c: "6" }, expect: ["3.0000"], ref: "Δ=b²−4ac=25−24=1；x₁=(5+1)/2=3.0000（x₂=2.0000；默认 1,−3,2 避开）" },
   { slug: "math/log-base", inputs: { x: "81", b: "3" }, expect: ["4.000000"], ref: "log₃81=ln81/ln3=4.000000（默认 1000,10 避开）" },
+  { slug: "math/log-base", inputs: { x: "2", b: "1.0000000000005" }, expect: ["1386171129699.582520"], ref: "第63批：b−1=5e-13 是合法近 1 底数；用 log1p(b−1)=5.0004445e-13，ln2/分母=1,386,171,129,699.582520；旧阈值 |b−1|<1e-12 误判为 1 拒绝。" },
+  { slug: "math/log-base", inputs: { x: "2", b: "1" }, expect: ["不能恰好等于 1"], ref: "第63批：b 恰为 1 才拒绝，并明确「恰好」；接近 1 的合法底数不应被同样处理。" },
+
   { slug: "math/gcd-lcm", inputs: { a: "1071", b: "462" }, expect: ["23562"], ref: "gcd(1071,462)=21；lcm=1071×462/21=23562（默认 48,36 避开）" },
   { slug: "math/gcd-lcm", inputs: { a: "9007199254740993", b: "6" }, expect: ["18014398509481986", "3"], ref: "第61批：a=2⁵³+1 超出 Number 安全整数；BigInt gcd=3，lcm=(2⁵³+1)×6/3=18014398509481986，旧 Number 会舍入。" },
 
@@ -33,7 +36,14 @@ const CASES = [
   { slug: "math/combination", inputs: { n: "12", r: "5" }, expect: ["792"], ref: "C(12,5)=792（默认 10,3→120 避开）" },
   { slug: "math/permutation", inputs: { n: "9", r: "4" }, expect: ["3,024"], ref: "P(9,4)=9×8×7×6=3024（千分位 3,024；默认 10,3→720 避开）" },
   { slug: "math/root-calc", inputs: { x: "27" }, expect: ["3.000000"], ref: "∛27=3.000000（√27=5.196152；默认 x=2 避开）" },
+  { slug: "math/root-calc", inputs: { x: "" }, expect: ["空值不等于 0"], ref: "第63批：x 留空旧 num() 当 0，仍显示 0 的根；现须提示缺项并清空辅助表。" },
+  { slug: "math/root-calc", inputs: { x: "0" }, expect: ["0.000000", "无定义（x ≤ 0）"], ref: "第63批：0 是合法输入，√0=∛0=0；但 1/√0 与 ln 0 无定义，不再输出 Infinity/−Infinity 伪值。" },
+
   { slug: "math/power-calc", inputs: { x: "3", y: "7" }, expect: ["2,187"], ref: "3⁷=2187（千分位 2,187；默认 2^10 避开）" },
+  { slug: "math/power-calc", inputs: { x: "-2", y: "2.0000000000001" }, expect: ["负底数配非整数指数"], ref: "第63批：阈值 1e-12 曾把 2.0000000000001 当整数交给 Math.pow(-2,…) → NaN，却误报「溢出为无穷大」；现按精确整数判定并报非整数无定义。" },
+  { slug: "math/power-calc", inputs: { x: "-2", y: "3" }, expect: ["-8.0000e+0", "无定义（结果 ≤ 0）"], ref: "第63批：(-2)^3=-8；常用对数对负数无定义，标「无定义」而非 NaN/—。" },
+  { slug: "math/power-calc", inputs: { x: "10", y: "400" }, expect: ["溢出为无穷大"], ref: "第63批：10^400 超出双精度上限，明确提示溢出；旧实现在负底数 NaN 时也误用同一文案。" },
+
   { slug: "math/modulo-calc", inputs: { a: "1000", b: "7" }, expect: ["6.0000"], ref: "1000 mod 7=6（1000=142×7+6；默认 17 mod 5=2 避开）" },
   { slug: "math/modulo-calc", inputs: { a: "-7", b: "3" }, expect: ["2.0000", "-3.0000", "-0.428571", "-7.0000"], ref: "第60批：floor(-7/3)=-3，r=-7-3×(-3)=2；比值 b/a=-3/7=-0.428571；校验 3×(-3)+2=-7。旧表格用 JS -7%3=-1，与主结果 2 冲突。" },
   { slug: "math/modulo-calc", inputs: { a: "7", b: "-3" }, expect: ["-2.0000", "-3.0000", "7.0000"], ref: "第60批：floor(7/-3)=-3，r=7-(-3)×(-3)=-2（余数与除数同号）；旧实现用 7%-3=1。" },

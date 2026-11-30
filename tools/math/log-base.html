@@ -134,7 +134,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">对数换底（本页代码口径）：log_b(x)=ln(x)÷ln(b)；联动量：自然对数 ln(x) 与 ln(b)。校验：真数 x 必须大于 0；底数 b 必须大于 0 且不等于 1（|b−1|&lt;10⁻¹² 即视为 1 拦截），违反即报错并中止。判据：无固定分级，b=e 时结果即自然对数、b=10 时即常用对数，主结果保留 6 位小数。</div>
+      <div class="formula-eq">对数换底（本页代码口径）：log_b(x)=ln(x)÷ln(b)，分母用 Math.log1p(b−1) 稳定计算接近 1 的底数；联动量：自然对数 ln(x) 与 ln(b)。校验：x、b 必填且有限；真数 x>0；底数 b>0 且 b 不能恰等于 1（接近 1 的合法底数如 1.0000000000005 可正常计算，仅提示浮点精度限制），违反即报错并中止。判据：无固定分级，b=e 时结果即自然对数、b=10 时即常用对数，主结果保留 6 位小数；辅助表复用同一校验。</div>
       <p class="formula-desc">换底公式求任意底数的对数。</p>
     </div>
 
@@ -242,19 +242,27 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __logEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function __logState(){
+ const ex=document.getElementById('x'),eb=document.getElementById('b');
+ if(!ex||String(ex.value==null?'':ex.value).trim()===''||!eb||String(eb.value==null?'':eb.value).trim()==='')return {error:__logEn()?'Fill in the argument x and base b; a blank is not 0.':'请填写真数 x 与底数 b；空值不等于 0。'};
+ const x=Number(String(ex.value).trim()),b=Number(String(eb.value).trim());
+ if(!Number.isFinite(x)||!Number.isFinite(b))return {error:__logEn()?'x and b must be finite numbers.':'真数 x 与底数 b 必须是有限数值。'};
+ if(x<=0)return {error:__logEn()?'Argument x must be positive (the domain of log).':'真数 x 必须大于 0（log 的定义域）。'};
+ if(b<=0)return {error:__logEn()?'Base b must be positive.':'底数 b 必须大于 0。'};
+ if(b===1)return {error:__logEn()?'Base b cannot be exactly 1: log base 1 is undefined.':'底数 b 不能恰好等于 1：以 1 为底的对数无定义。'};
+ const lb=Math.log1p(b-1),r=Math.log(x)/lb;
+ return {x:x,b:b,lb:lb,r:r};
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const x = num('x'), b = num('b');
-            // 换底公式要求真数 x>0、底数 b>0 且 b≠1，否则 ln 无定义或除零
-            if (x <= 0) { ToolBox.setResult('result','<p style="color:var(--danger);">真数 x 必须大于 0（log 的定义域）。</p>'); return; }
-            if (b <= 0 || Math.abs(b - 1) < 1e-12) { ToolBox.setResult('result','<p style="color:var(--danger);">底数 b 必须大于 0 且不等于 1。</p>'); return; }
-            const r = Math.log(x) / Math.log(b);
-            const __g1=dataGrid([
-                [r.toFixed(6), 'log_' + b + '(' + x + ')'],
-                [(Math.log(x)).toFixed(6), '自然对数 ln(x)'],
-                [(Math.log(b)).toFixed(6), '自然对数 ln(b)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+ const st=__logState();
+ if(st.error){document.getElementById('log_baseTable').innerHTML='';__logValid=false;ToolBox.setResult('result','<p class="tip-error">'+st.error+'</p>');return;}
+ __logValid=true;const en=__logEn();
+ const rows=[[st.r.toFixed(6),'log_'+st.b+'('+st.x+')'],[Math.log(st.x).toFixed(6),en?'Natural log ln(x)':'自然对数 ln(x)'],[st.lb.toFixed(6),en?'Natural log ln(b)':'自然对数 ln(b)']];
+ ToolBox.setResult('result',String(dataGrid(rows)));
+}
+var __logValid=false;
 function resetForm(){document.getElementById('x').value = '1000';
       document.getElementById('b').value = '10';
       calcTool();}
@@ -264,15 +272,14 @@ function __log_baseNum(id){var e=document.getElementById(id);var v=e?parseFloat(
 function __log_baseExtras(){
     function __log_baseRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var x = num('x'), b = num('b'); // 换底公式要求真数 x>0、底数 b>0 且 b≠1，否则 ln 无定义或除零
-    var r = Math.log(x) / Math.log(b);
-    if (!isFinite(__log_baseNum('x')) || !isFinite(__log_baseNum('b'))) return;
-    var en=TBKit.util.isEn();
+    var st=__logState();
+    if(st.error){try{document.getElementById('log_baseTable').innerHTML='';}catch(e){}return;}
+    var x=st.x,b=st.b,en=TBKit.util.isEn();
     TBKit.matrix.table('#log_baseTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['自然对数 ln(x)', (Math.log(x)).toFixed(6)],
-            ['自然对数 ln(b)', (Math.log(b)).toFixed(6)],
+            [en?'Natural log ln(x)':'自然对数 ln(x)', Math.log(x).toFixed(6)],
+            [en?'Natural log ln(b)':'自然对数 ln(b)', st.lb.toFixed(6)],
         ]
     });
     TBKit.history.record({x:__log_baseRaw('x'), b:__log_baseRaw('b'), r:r});
@@ -281,7 +288,7 @@ function __log_baseExtras(){
     TBKit.util.diffBox('#log_baseDiff',['r']);
 }
 function __log_baseExport(){
-    if (typeof TBKit === 'undefined') return;
+    if (typeof TBKit === 'undefined' || !__logValid) return;
     try { TBKit.util.exportTable('#log_baseTable','log-base.csv'); } catch(e){}
 }
 function __log_basePresets(){
@@ -353,7 +360,7 @@ else document.addEventListener('DOMContentLoaded', __log_baseBoot);
 function __lgbSweep(){
   var b=num('b');
   if(!isFinite(b)||b<=0||Math.abs(b-1)<1e-12)return null;
-  var lb=Math.log(b);
+  var lb=Math.log1p(b-1);
   var labels=[], dL=[], dN=[];
   var xs=[0.1,0.5,1,2,10,100,1000,10000];
   for(var k=0;k<xs.length;k++){
