@@ -3031,6 +3031,44 @@ const CASES = [
     ref: "物理计算结果同口径：0.001234567 保留 10 位有效数字，不再被 toLocaleString 默认 3 位小数压成 0.001；999999.9999 不丢尾数；1e-4 仍用科学计数。",
   },
 
+
+  // ── 第57批：区间倒置 / 四分位严格解析 / 物理零角度 / 方差事后比较 / 线性方程尺度判定 ──
+  {
+    slug: "science/probability-calculator",
+    inputs: { mu: "0", sigma: "1", x1: "2", x2: "-2", calcType: "between" },
+    clicks: ["calculate()"],
+    expect: ["区间下界不能大于上界"],
+    ref: "正态区间 a=2>b=-2：旧版直接 normalProb(a,b) 相减得负概率；现先校验有限性与 a≤b，提示后不输出负概率。默认合法区间不命中该提示。",
+  },
+  {
+    slug: "science/quartile-calculator",
+    inputs: { data: "1, 2, abc, 4" },
+    clicks: ["calculate()"],
+    expect: ["第 3 项「abc」不是有效数值"],
+    ref: "四分位原 parseData 用 parseFloat+filter 静默丢弃非法项，1,2,abc,4 被当成 n=3 计算；现逐项 Number 完整解析、标明第 3 项并停止。默认数据不含该提示。",
+  },
+  {
+    slug: "science/physics-calculator",
+    inputs: {},
+    clicks: ["currentCategory='electromagnetism';currentFormula=FORMULAS.electromagnetism.find(function(f){return f.id==='b_fil';});renderInputs();document.getElementById('var_B').value='1';document.getElementById('var_I').value='1';document.getElementById('var_L').value='1';document.getElementById('var_theta').value='0';calculate();var h=String(document.getElementById('output').textContent||document.getElementById('output').innerHTML);var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PHYTHETA_'+(h.indexOf('力 (N) = 0')>=0&&h.indexOf('力 (N) = 1')<0?'OK':'BAD_'+h.slice(-80));"],
+    expect: ["PHYTHETA_OK"],
+    ref: "安培力 F=BILsinθ：θ=0 时 sin0=0 ⇒ F=0。旧版 theta.v||90 把 0 替换成 90 ⇒ F=1；探针断言结果含「力 (N) = 0」且不含「力 (N) = 1」。默认 θ 留空仍按 90° 计算，不命中 0。",
+  },
+  {
+    slug: "science/anova-calculator",
+    inputs: { groups: "10, 12, 14, 11, 13\n13, 15, 17, 14, 16\n12, 11, 13, 12, 12" },
+    clicks: ["document.getElementById('tukey').checked=true;calculate()"],
+    expect: ["事后组间比较（Tukey–Kramer", "方法条件：", "调整 p"],
+    ref: "F(2,12)=8.182 显著后应给出两两比较：Tukey–Kramer 表含每对均值差、95% CI、调整 p，并说明方差齐性条件；旧版只有总体 F 与 ANOVA 表、无任何组间定位。默认每组 5 个观测，不触发单元素组跳过提示。",
+  },
+  {
+    slug: "science/xianxingfangchengzuqiujie-2yuan-3yuan",
+    inputs: { a1: "1e-5", b1: "0", c1: "1e-5", a2: "0", b2: "1e-5", c2: "2e-5" },
+    clicks: ["calc()","var h=String(document.getElementById('res').textContent||document.getElementById('res').innerHTML);var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='LINSCALE_'+(h.indexOf('x = 1')>=0&&h.indexOf('y = 2')>=0&&h.indexOf('无解或有无穷多解')<0?'OK':'BAD_'+h.slice(0,80));"],
+    expect: ["LINSCALE_OK"],
+    ref: "系数整体缩到 1e-5：det=1e-10，旧版固定 |det|<1e-9 误判奇异拒绝求解；现按矩阵尺度设相对容差并高斯消元 ⇒ x=1、y=2。探针同时断言解存在且不含旧版奇异提示；探针写独立 __tbProbe，默认态不存在该节点，判别器回退默认后不命中。",
+  },
+
 ];
 
 // ---------------------------------------------------------------- main

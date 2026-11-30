@@ -138,12 +138,13 @@ table{margin-top:10px;}
     <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">F = MS<sub>组间</sub> / MS<sub>组内</sub>，MS = SS/df</div>
-      <div class="formula-desc">单因素方差分析：组间均方与组内均方之比服从 F 分布，df₁ = k−1、df₂ = N−k；F 越大说明各组均值差异越显著（配合 p 值判断）。</div>
+      <div class="formula-desc" data-zh="单因素方差分析：组间均方与组内均方之比服从 F 分布，df₁ = k−1、df₂ = N−k；F 越大说明各组均值差异越显著（配合 p 值判断）。F 显著只说明“至少一组不同”；本页可继续做 Tukey–Kramer 事后比较，给出每对均值差、95% 置信区间与调整 p 值。">One-way ANOVA: the ratio of between-group to within-group mean squares follows an F distribution with df₁ = k−1 and df₂ = N−k; a larger F indicates stronger evidence of differing group means (judged with the p value). A significant F only says that at least one group differs; this page can then run Tukey–Kramer pairwise comparisons with each mean difference, 95% confidence interval and adjusted p value.</div>
     </div>
     <label for="groups">分组数据（每组一行，数值用逗号、空格分隔；至少 2 组）</label>
     <textarea id="groups" rows="6">12, 15, 14, 10, 13
 18, 22, 19, 25, 20
 14, 11, 13, 12, 10</textarea>
+    <div style="margin:8px 0;"><input type="checkbox" id="tukey" checked> <label for="tukey" data-zh="同时进行 Tukey–Kramer 事后组间比较（要求每组至少 2 个观测，方差齐性假设下适用）">Also run Tukey–Kramer post-hoc pairwise comparisons (requires at least 2 observations per group; assumes equal variances)</label></div>
     <div class="toolbar">
       <div id="anova_calculatorPresets"></div><button type="button" class="btn primary" onclick="calculate()">计算</button><button class="btn" type="button" onclick="__anova_calculatorExport()">导出明细 CSV</button>
     </div>
@@ -258,6 +259,47 @@ function fmtP(p){
   if(p < 0.0001) return '&lt; 0.0001';
   return p.toFixed(4);
 }
+function simpson(f,a,b,n){
+  if(typeof f!=='function') return 0;
+  if(n%2) n++;
+  const h=(b-a)/n;
+  let sum=f(a)+f(b);
+  for(let i=1;i<n;i++) sum+=f(a+i*h)*(i%2?4:2);
+  return sum*h/3;
+}
+function normalPDF(z){ return Math.exp(-z*z/2)/Math.sqrt(2*Math.PI); }
+// 学生化极差（infinite df）：P(R≤r)=k∫φ(z)[Φ(z+r)-Φ(z)]^{k-1}dz
+function rangeCDF(r,k){
+  if(!(r>0)) return 0;
+  if(k<2) return 0;
+  const N=240;
+  return Math.max(0,Math.min(1,k*simpson(function(z){return normalPDF(z)*Math.pow(normalCDF(z+r)-normalCDF(z),k-1);},-8,8,N)));
+}
+// Tukey-Kramer 调整 p：Q=R/√(χ²_df/df)，对卡方尺度做数值积分
+function tukeyP(q,k,df){
+  if(!(q>0)) return 1;
+  if(k<2) return 1;
+  if(!isFinite(df)||df>200) return Math.max(0,Math.min(1,1-rangeCDF(q,k)));
+  const v=df;
+  const lg=Math.exp(logGamma(v/2));
+  const norm=Math.pow(v,v/2)/(Math.pow(2,v/2-1)*lg);
+  const upper=Math.max(5,1+7/Math.sqrt(v));
+  const cdf=simpson(function(s){
+    if(s<=0) return 0;
+    const dens=norm*Math.pow(s,v-1)*Math.exp(-v*s*s/2);
+    return dens*rangeCDF(q*s,k);
+  },0,upper,240);
+  return Math.max(0,Math.min(1,1-cdf));
+}
+function tukeyCrit(k,df,alpha){
+  let lo=0, hi=15;
+  for(let i=0;i<30;i++){
+    const mid=(lo+hi)/2;
+    const cdf=1-tukeyP(mid,k,df);
+    if(cdf>=1-alpha) hi=mid; else lo=mid;
+  }
+  return (lo+hi)/2;
+}
 // 不完全 Beta 函数（连分数）
 function betaI(x,a,b){
   if(x<=0) return 0; if(x>=1) return 1;
@@ -363,6 +405,34 @@ function calculate(){
   html+=`<tr><td><strong>合计</strong></td><td><strong>${fmt(ssb+ssw)}</strong></td><td><strong>${dfT}</strong></td><td>—</td><td>—</td><td>—</td></tr></table>`;
   if(ns.some(n=>n<2)){ html+=`<div class="step-line" style="margin-top:10px;color:var(--warning);"><strong>${__t('样本量提示：','Sample-size note: ')}</strong>${__t('存在仅含 1 个观测值的组，该组不贡献组内变异；组内自由度仅 '+dfW+'，F 检验的可靠性与检验效能有限，结论需谨慎。','One or more groups contain only one observation, so they add no within-group variation. The within-group degrees of freedom are only '+dfW+'; reliability and power of the F test are limited, so interpret the result cautiously.')}</div>`; }
   html+=`<div class="step-line" style="margin-top:10px;"><strong>解读：</strong>${p<0.05?'<span style="color:var(--danger)">p &lt; 0.05，拒绝 H₀，组间均值存在显著差异</span>':'<span style="color:var(--success)">p ≥ 0.05，不拒绝 H₀，组间均值无显著差异</span>'}</div>`;
+  const tukeyBox=document.getElementById('tukey');
+  if(tukeyBox && tukeyBox.checked){
+    if(ns.some(n=>n<2)){
+      html+=`<div class="info-box" style="margin-top:12px;"><strong>${__t('事后比较未执行：','Post-hoc comparisons not run: ')}</strong>${__t('存在单元素组，该组没有可估计的组内方差，Tukey–Kramer 区间不稳健。','A single-observation group has no estimable within-group variance, so Tukey–Kramer intervals are not reliable.')}</div>`;
+    } else {
+      const crit=tukeyCrit(k,dfW,0.05);
+      let rows='';
+      const sigList=[];
+      for(let i=0;i<k;i++){
+        for(let j=i+1;j<k;j++){
+          const diff=means[i]-means[j];
+          const se=Math.sqrt((msw/2)*(1/ns[i]+1/ns[j]));
+          const q=se>0?Math.abs(diff)/se:Infinity;
+          const padj=se>0?tukeyP(q,k,dfW):1;
+          const lo=diff-crit*se, hi=diff+crit*se;
+          const sig=padj<0.05;
+          if(sig) sigList.push((i+1)+'–'+(j+1));
+          rows+=`<tr><td>${__t('第 '+(i+1)+' 组 − 第 '+(j+1)+' 组','Group '+(i+1)+' − Group '+(j+1))}</td><td>${fmt(diff)}</td><td>[${fmt(lo)}, ${fmt(hi)}]</td><td>${padj<0.0001?'&lt; 0.0001':padj.toFixed(4)}</td><td>${sig?__t('显著','Significant'):__t('不显著','Not significant')}</td></tr>`;
+        }
+      }
+      html+=`<h3 style="margin-top:16px;">${__t('事后组间比较（Tukey–Kramer，α = 0.05）','Post-hoc pairwise comparisons (Tukey–Kramer, α = 0.05)')}</h3>`;
+      html+=`<div class="step-line"><strong>${__t('方法条件：','Method conditions: ')}</strong>${__t('基于方差齐性假设，使用合并组内均方 MSW 与每组样本量；不等样本量时按 Tukey–Kramer 标准误计算。方差不齐或严重失衡时结果仅供参考，可改用 Welch ANOVA 与 Games–Howell。','Assumes equal variances and uses the pooled within-group mean square MSW with each group size; unequal group sizes use the Tukey–Kramer standard error. With unequal variances or severe imbalance, results are only indicative; consider Welch ANOVA with Games–Howell.')}</div>`;
+      html+=`<div class="step-line"><strong>${__t('总体检验与两两比较：','Omnibus test vs pairwise comparisons: ')}</strong>${__t('F 检验只回答“是否至少有一组不同”，不定位具体组；下表才对每一对均值差做多重比较调整，不能用未调整的逐对 t 检验替代。','The F test only answers whether at least one group differs, not which; the table below adjusts each pairwise mean difference for multiple comparisons and should not be replaced by unadjusted pairwise t tests.')}</div>`;
+      if(p>=0.05) html+=`<div class="step-line" style="color:var(--warning);">${__t('总体 F 不显著，事后比较通常仅作探索性参考。','The omnibus F test is not significant; post-hoc comparisons are usually exploratory only.')}</div>`;
+      html+=`<div style="overflow-x:auto;"><table><tr><th>${__t('比较','Comparison')}</th><th>${__t('均值差','Mean difference')}</th><th>${__t('95% 置信区间','95% CI')}</th><th>${__t('调整 p','Adjusted p')}</th><th>${__t('结论','Conclusion')}</th></tr>${rows}</table></div>`;
+      html+=`<div class="step-line">${sigList.length?__t('调整后显著的组对：第 '+sigList.join('、')+' 组。','Pairs significant after adjustment: '+sigList.join(', ')+'.'):__t('调整后没有组对达到显著差异。','No pair reaches significance after adjustment.')}</div>`;
+    }
+  }
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
 }
 function toggleToolTheme(){

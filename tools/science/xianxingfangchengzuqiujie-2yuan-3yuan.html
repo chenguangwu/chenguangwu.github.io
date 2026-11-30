@@ -142,8 +142,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入方程组各项系数，用克莱姆法则求解未知数 x / y（可选 z）">Solve a system of two or three linear equations with Cramer’s rule or elimination, showing the unknowns for algebra and engineering work.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">Cramer 法则：xᵢ = det(Aᵢ)/det(A)（det(A) ≠ 0 时有唯一解）</div>
-      <div class="formula-desc">线性方程组求解：系数行列式非零时按克莱姆法则求唯一解；行列式为零时判定为无解或有无穷多解（方程线性相关）。</div>
+      <div class="formula-eq" data-zh="高斯消元（部分主元）：按矩阵尺度设相对容差，区分唯一解、无解与无穷多解；xᵢ = det(Aᵢ)/det(A) 仅用于展示行列式，不参与奇异性判定">Gaussian elimination with partial pivoting: a relative tolerance scaled to the matrix separates unique, no-solution and infinitely-many-solution cases; xᵢ = det(Aᵢ)/det(A) is shown for reference only and does not decide singularity.</div>
+      <div class="formula-desc" data-zh="线性方程组求解：按矩阵尺度判断奇异性，用高斯消元求唯一解；秩亏时区分无解（增广矩阵秩更大）与无穷多解（方程线性相关）。">Solving linear systems: singularity is judged relative to the matrix scale and Gaussian elimination gives the unique solution; rank deficiency is split into no solution (augmented rank larger) and infinitely many solutions (dependent equations).</div>
     </div>
     <div class="toolbar" style="margin-bottom:6px;">
       <button class="btn primary" id="mode2Btn" type="button" onclick="setMode(2)">2 元一次方程组</button>
@@ -211,7 +211,7 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="result-box" id="res"></div> <div id="xianxingfangchengzuqiujie_2yuan_3yuanTable"></div> <div id="xianxingfangchengzuqiujie_2yuan_3yuanDiff"></div> <div id="xianxingfangchengzuqiujie_2yuan_3yuanChart"></div> <div id="xianxingfangchengzuqiujie_2yuan_3yuanHist"></div>
-    <div class="info-box">💡 提示：系数行列式 det(A) ≈ 0 时方程组无解或有无穷多解；结果保留 6 位小数。</div>
+    <div class="info-box" data-zh="💡 提示：奇异性按矩阵尺度判断，系数整体缩放不会误判；接近奇异时会提示病态。结果保留 6 位小数。">💡 Note: singularity is judged relative to the matrix scale, so uniformly scaled coefficients are not misclassified; near-singular systems raise a conditioning warning. Results keep 6 decimals.</div>
 <div class="tool-notes" style="--tool-accent:#06B6D4;">
 <!-- Formula & Standard References -->
 <div class="card" id="constRefBox">
@@ -258,6 +258,45 @@ var curMode=2;
 function getv(id){var e=document.getElementById(id);if(!e)return NaN;var v=parseFloat(e.value);return isFinite(v)?v:NaN;}
 function det2(a,b,c,d){return a*d-b*c;}
 function det3(m){return m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);}
+function solveLinear(A,b){
+  // 尺度相关的高斯消元（部分主元）：不用固定 1e-9 行列式阈值。
+  var n=A.length;
+  var scale=0;
+  for(var i=0;i<n;i++){ for(var j=0;j<n;j++) scale=Math.max(scale,Math.abs(A[i][j])); }
+  if(scale===0) scale=1;
+  var tol=1e-12*scale;
+  var M=A.map(function(row,i){return row.concat([b[i]]);});
+  var rank=0, pivots=[];
+  for(var col=0;col<n && rank<n;col++){
+    var best=rank, bestv=Math.abs(M[rank][col]);
+    for(var r=rank+1;r<n;r++){ var av=Math.abs(M[r][col]); if(av>bestv){bestv=av;best=r;} }
+    if(bestv<=tol) continue;
+    var tmp=M[rank];M[rank]=M[best];M[best]=tmp;
+    var piv=M[rank][col];
+    for(var j=col;j<=n;j++) M[rank][j]/=piv;
+    for(var r2=0;r2<n;r2++){
+      if(r2===rank) continue;
+      var f=M[r2][col];
+      if(Math.abs(f)<=tol) continue;
+      for(var j2=col;j2<=n;j2++) M[r2][j2]-=f*M[rank][j2];
+    }
+    pivots.push(col); rank++;
+  }
+  for(var r3=rank;r3<n;r3++){
+    var allZero=true;
+    for(var c3=0;c3<n;c3++){ if(Math.abs(M[r3][c3])>tol){allZero=false;break;} }
+    if(allZero && Math.abs(M[r3][n])>tol) return {status:'none'};
+  }
+  if(rank<n) return {status:'infinite'};
+  var x=new Array(n);
+  for(var i2=n-1;i2>=0;i2--){
+    var col2=pivots[i2];
+    var rhs=M[i2][n];
+    for(var j3=col2+1;j3<n;j3++) rhs-=M[i2][j3]*x[j3];
+    x[col2]=rhs;
+  }
+  return {status:'unique',x:x,scale:scale};
+}
 function fmt(n){if(!isFinite(n))return '—';var r=Math.round(n*1e6)/1e6;return (r===0?0:r).toString();}
 function setInvalid(id,bad){var e=document.getElementById(id);if(!e)return;if(bad){e.classList.add('input-error');e.setAttribute('aria-invalid','true');}else{e.classList.remove('input-error');e.removeAttribute('aria-invalid');}}
 function setMode(m){
@@ -276,16 +315,20 @@ function calc(){
     var bad=ids.map(function(id,i){return [id,isNaN(vals[i])];});
     bad.forEach(function(p){setInvalid(p[0],p[1]);});
     if(bad.some(function(p){return p[1];})){box.innerHTML='<div class="info-box">请输入完整的 6 个系数（a₁,b₁,c₁,a₂,b₂,c₂）后再求解。</div>';return;}
-    var D=det2(vals[0],vals[1],vals[2],vals[3]);
-    if(Math.abs(D)<1e-9){box.innerHTML='<div class="info-box">⚠️ 系数行列式 det(A) ≈ 0：方程组无解或有无穷多解（两方程线性相关）。</div>';return;}
-    var x=det2(vals[2],vals[1],vals[5],vals[4])/D;
-    var y=det2(vals[0],vals[2],vals[3],vals[5])/D;
+    var A2=[[vals[0],vals[1]],[vals[3],vals[4]]], b2=[vals[2],vals[5]];
+    var sol2=solveLinear(A2,b2);
+    if(sol2.status!=='unique'){
+      box.innerHTML='<div class="info-box">⚠️ 方程组'+(sol2.status==='none'?'无解（增广矩阵秩大于系数矩阵，方程互相矛盾）':'有无穷多解（两方程线性相关）')+'。</div>';return;
+    }
+    var D=det2(vals[0],vals[1],vals[3],vals[4]);
+    var x=sol2.x[0], y=sol2.x[1];
+    var cond=Math.abs(D)/(sol2.scale*sol2.scale);
     const __g3='<div class="data-grid">'+
       '<div class="data-card"><div class="num">x = '+fmt(x)+'</div><div class="label">未知数 x</div></div>'+
       '<div class="data-card"><div class="num">y = '+fmt(y)+'</div><div class="label">未知数 y</div></div>'+
       '<div class="data-card"><div class="num">'+fmt(D)+'</div><div class="label">det(A)</div></div>'+
       '<div class="data-card"><div class="num">2</div><div class="label">未知数个数</div></div>'+
-      '</div>';box.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+      '</div>'+(cond<1e-8?'<div class="info-box">⚠️ 系数矩阵接近奇异（尺度化行列式 '+cond.toExponential(3)+'），解对系数微小扰动敏感，请核对输入精度。</div>':'');box.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
     saveHistory(2,vals);
   }else{
     var A=[[getv('a1_3'),getv('b1_3'),getv('c1_3')],[getv('a2_3'),getv('b2_3'),getv('c2_3')],[getv('a3_3'),getv('b3_3'),getv('c3_3')]];
@@ -295,18 +338,19 @@ function calc(){
     var bad=ids3.map(function(id,i){return [id,isNaN(vals3[i])];});
     bad.forEach(function(p){setInvalid(p[0],p[1]);});
     if(bad.some(function(p){return p[1];})){box.innerHTML='<div class="info-box">请输入完整的 12 个系数后再求解。</div>';return;}
+    var sol3=solveLinear(A,d);
+    if(sol3.status!=='unique'){
+      box.innerHTML='<div class="info-box">⚠️ 方程组'+(sol3.status==='none'?'无解（增广矩阵秩大于系数矩阵，方程互相矛盾）':'有无穷多解（方程线性相关）')+'。</div>';return;
+    }
     var D=det3(A);
-    if(Math.abs(D)<1e-9){box.innerHTML='<div class="info-box">⚠️ 系数行列式 det(A) ≈ 0：方程组无解或有无穷多解（方程线性相关）。</div>';return;}
-    var Ax=det3([[d[0],A[0][1],A[0][2]],[d[1],A[1][1],A[1][2]],[d[2],A[2][1],A[2][2]]]);
-    var Ay=det3([[A[0][0],d[0],A[0][2]],[A[1][0],d[1],A[1][2]],[A[2][0],d[2],A[2][2]]]);
-    var Az=det3([[A[0][0],A[0][1],d[0]],[A[1][0],A[1][1],d[1]],[A[2][0],A[2][1],d[2]]]);
-    var x=Ax/D,y=Ay/D,z=Az/D;
+    var x=sol3.x[0], y=sol3.x[1], z=sol3.x[2];
+    var cond=Math.abs(D)/Math.pow(sol3.scale,3);
     const __g6='<div class="data-grid">'+
       '<div class="data-card"><div class="num">x = '+fmt(x)+'</div><div class="label">未知数 x</div></div>'+
       '<div class="data-card"><div class="num">y = '+fmt(y)+'</div><div class="label">未知数 y</div></div>'+
       '<div class="data-card"><div class="num">z = '+fmt(z)+'</div><div class="label">未知数 z</div></div>'+
       '<div class="data-card"><div class="num">'+fmt(D)+'</div><div class="label">det(A)</div></div>'+
-      '</div>';box.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+      '</div>'+(cond<1e-8?'<div class="info-box">⚠️ 系数矩阵接近奇异（尺度化行列式 '+cond.toExponential(3)+'），解对系数微小扰动敏感，请核对输入精度。</div>':'');box.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
     saveHistory(3,vals3);
   }
 }
