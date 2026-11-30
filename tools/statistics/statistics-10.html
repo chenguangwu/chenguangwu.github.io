@@ -290,21 +290,22 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function readNum(id){var e=document.getElementById(id);if(!e)return NaN;var raw=String(e.value==null?'':e.value).trim();if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw))return NaN;var v=Number(raw);return isFinite(v)?v:NaN;}
+function __cvClear(){['cvChart','cvVerdict','cvTable','cvDiff','cvHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});}
 function calc(){
 const mean1 = readNum('mean1');
   const sd1 = readNum('sd1');
   const mean2 = readNum('mean2');
   const sd2 = readNum('sd2');
-  if(isNaN(mean1)||isNaN(mean2)||isNaN(sd1)||isNaN(sd2)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 均值和标准差都必须是有限数值，不能含文字。</p>');return;}
-  if(sd1<0||sd2<0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 标准差不能为负值；负标准差会让变异系数方向反转。</p>');return;}
-  if(mean1===0||mean2===0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 均值为 0 时变异系数 CV=SD/|均值| 无定义，不能比较两组离散程度。</p>');return;}
+  if(isNaN(mean1)||isNaN(mean2)||isNaN(sd1)||isNaN(sd2)){__cvClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 均值和标准差都必须是有限数值，不能含文字。</p>');return;}
+  if(sd1<0||sd2<0){__cvClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 标准差不能为负值；负标准差会让变异系数方向反转。</p>');return;}
+  if(mean1===0||mean2===0){__cvClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 均值为 0 时变异系数 CV=SD/|均值| 无定义，不能比较两组离散程度。</p>');return;}
   let html = '';
   const __v0 = (sd1/Math.abs(mean1)*100);
-  html += `<p>A 变异系数 CV：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(2)}</strong> %</p>`;
+  html += `<p>${__cvL('Group A coefficient of variation CV','A 变异系数 CV')}：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(2)}</strong> %</p>`;
   const __v1 = (sd2/Math.abs(mean2)*100);
-  html += `<p>B 变异系数 CV：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(2)}</strong> %</p>`;
-  const __v2 = Math.abs(__v0-__v1)<1e-9?'两组相同':(__v0>__v1?'A 组':'B 组');
-  html += `<p>更离散：<strong style="font-size:18px;color:var(--primary);">${__v2}</strong></p>`;
+  html += `<p>${__cvL('Group B coefficient of variation CV','B 变异系数 CV')}：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(2)}</strong> %</p>`;
+  const __v2 = Math.abs(__v0-__v1)<1e-9?__cvL('Both groups are the same','两组相同'):(__v0>__v1?__cvL('Group A','A 组'):__cvL('Group B','B 组'));
+  html += `<p>${__cvL('More dispersed','更离散')}：<strong style="font-size:18px;color:var(--primary);">${__v2}</strong></p>`;
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {
@@ -317,7 +318,8 @@ function copyResult() {
 }
 calc();
 
-function __cvL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
+function __cvEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}return document.documentElement.lang==='en'||/[?&]lang=en/.test(location.search);}
+function __cvL(en,zh){return __cvEn()?en:zh;}
 function __cvNum(id){return readNum(id);}
 function __cvPhi(z){var sg=z<0?-1:1;var u=Math.abs(z)/Math.SQRT2;var t=1/(1+0.3275911*u);var y=1-(((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t)*Math.exp(-u*u);return 0.5*(1+sg*y);}
 function __cvVerdict(html){var b=document.getElementById('cvVerdict');if(!b)return;b.innerHTML='<div class="tbk-history"><div class="tbk-history-hd"><span style="line-height:1.7">'+html+'</span></div></div>';}
@@ -327,9 +329,9 @@ function __cvExtras(){
     if(typeof TBKit==='undefined')return;
     try{
         var m1=__cvNum('mean1'),s1=__cvNum('sd1'),m2=__cvNum('mean2'),s2=__cvNum('sd2');
-        if(!isFinite(m1)||!isFinite(s1)||!isFinite(m2)||!isFinite(s2)||s1<0||s2<0||m1===0||m2===0){var __t=document.getElementById('cvTable');if(__t)__t.innerHTML='';return;}
+        if(!isFinite(m1)||!isFinite(s1)||!isFinite(m2)||!isFinite(s2)||s1<0||s2<0||m1===0||m2===0){__cvClear();return;}
         var c1=m1!==0?s1/Math.abs(m1)*100:NaN, c2=m2!==0?s2/Math.abs(m2)*100:NaN;
-        if(!isFinite(c1)||!isFinite(c2))return;
+        if(!isFinite(c1)||!isFinite(c2)){__cvClear();return;}
         TBKit.chart.rangeBar('#cvChart',{groups:[
             {label:__cvL('Group A','A 组'),mean:m1,spread:s1},
             {label:__cvL('Group B','B 组'),mean:m2,spread:s2}

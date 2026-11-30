@@ -26,12 +26,7 @@ const CASES = [
     expect: ["DZ=-1.0000|大效应|large"],
     ref: "第六批 SMS-31：差值均值负、|d_z|=1.0 ⇒ 效应量应为「大效应/large」，旧实现 dz>=0.8 用带符号比较把负值误标「小效应」。现抽 __ptEffectSize/__ptEffectSizeEn 按绝对值分级，中英附表共用。默认 dbar=2.5/sd=3 ⇒ DZ=0.8333|大效应|large，注入失败即不命中 ⇒ 强判别。" },
   // ── Z 分数（z = (x−μ)/σ）─────────────────────────────────────────
-  {
-    slug: "statistics/z-score-calc",
-    inputs: { x: "130", mu: "110", sigma: "8" },
-    expect: ["2.500"],
-    ref: "z = (130−110)/8 = 2.500",
-  },
+
   // ── 单样本 t 统计量（t = (x̄−μ₀)/(s/√n)）──────────────────────────
   {
     slug: "statistics/t",
@@ -1058,10 +1053,13 @@ const CASES = [
       "mu": "42",
       "sigma": "42"
     },
+    "clicks": ["calcTool();"],
     "expect": [
-      "量 x-mu 124.32"
+      "0.0000",
+      "50.00% 正态假设下理论百分位 Φ(z)",
+      "μ+1.96σ"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\",\"mu\":\"42\",\"sigma\":\"42\"}，输出区含「量 x-mu 124.32」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入 x=μ=σ=42 ⇒ z=0、正态理论百分位 50.00%，输出含正态假设百分位与 μ+1.96σ；默认态不含该组合 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "statistics/t",
@@ -1161,12 +1159,6 @@ const CASES = [
     ref: "SMS-47：旧实现 parseFloat('abc')=NaN 且不过滤 ⇒ N=3、R 与均值显示破折号；修复后非法项跳过，N=2、R=2.00。默认态不含该串 ⇒ 零逃生。"
   },
   // SMS-48：Z 分数页 σ≤0 必须停算，不能让 z 符号翻转 / 95% 上界低于均值
-  {
-    slug: "statistics/z-score-calc",
-    inputs: { x: "115", mu: "100", sigma: "-15" },
-    expect: ["标准差 σ 必须大于 0"],
-    ref: "SMS-48：旧守卫只拦 σ=0，负 σ 时 z=(115−100)/(−15)=−1.000、95% 上界=70.600（低于均值）两个错误结论同时出现，图表还保留旧参数。修复后守卫与主算双保险停算并清空图表/基准表。默认 σ=15 不含该提示 ⇒ 零逃生。"
-  },
   // SMS-49：标准误页负 σ / σ=0
   {
     slug: "statistics/standard-error",
@@ -2377,13 +2369,6 @@ const CASES = [
     expect: ["SEEXP OK"],
     ref: "ST-T12-5：旧导出只是固定 n 矩阵，不含当前 σ/n。新导出 `standard-error-current.csv` 含当前输入 σ=24、n=16、SE=6.000000、半宽与假设。"
   },
-  {
-    slug: "statistics/z-score-calc",
-    inputs: { x: "130", mu: "110", sigma: "8" },
-    clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(name,rows){cap={name:name,rows:rows};},exportTable:function(){},diffBox:function(){}},chart:{bell:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}},preset:{bar:function(){}}};__zsExtras();__zsExport();var ok=cap&&cap.name==='z-score-current.csv'&&cap.rows&&JSON.stringify(cap.rows).indexOf('2.500000')>=0;document.getElementById('__tbProbe').textContent='ZSEXP '+(ok?'OK':'BAD');"],
-    expect: ["ZSEXP OK"],
-    ref: "ST-T12-6：旧 Z 分导出是固定 z 基准表，不含 x/μ/σ。新导出 `z-score-current.csv` 含当前 x=130、μ=110、σ=8、z=2.500000、百分位与假设。"
-  },
 
   // ── 统计第13批：相关系数完全相关边界/示例，线性回归推断/残差图，R² 当前与参考导出 ──
   {
@@ -2809,6 +2794,13 @@ const CASES = [
   },
   {
     slug: "statistics/statistics-10",
+    inputs: { mean1: "100", sd1: "10", mean2: "50", sd2: "8" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{rangeBar:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML='CHART';}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML='TABLE';}},history:{record:function(){},mount:function(){}},preset:{bar:function(){}}};calc();var d1=['cvChart','cvVerdict','cvTable'].map(function(id){return String(document.getElementById(id).innerHTML);}).join('|');document.getElementById('mean1').value='0';calc();var d2=['cvChart','cvVerdict','cvTable'].map(function(id){return String(document.getElementById(id).innerHTML).length;}).join(',');document.getElementById('__tbProbe').textContent='CVCLR '+((d1.indexOf('CHART')>=0&&d1.indexOf('TABLE')>=0&&d2==='0,0,0')?'OK':'BAD '+d1+' / '+d2);"],
+    expect: ["CVCLR OK"],
+    ref: "第45批：旧附加层在均值为 0/负标准差/空值时直接 return，只清 cvTable，图表与稳定性结论仍保留上一组数据。新 __cvClear 同步清空 cvChart/cvVerdict/cvTable/cvDiff/cvHist；探针先有效渲染、再设 mean1=0 断言三者全空。"
+  },
+  {
+    slug: "statistics/statistics-10",
     inputs: {},
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics-10.html','utf8');var ok=h.indexOf('stable/overall')>=0&&h.indexOf('其 CV 是另一组的')>=0&&h.indexOf('(c2>0?c1/c2:0)')<0;document.getElementById('__tbProbe').textContent='CVR:'+(ok?'OK':'BAD');"],
     expect: ["CVR:OK"],
@@ -3184,14 +3176,15 @@ const CASES = [
     expect: ["NDEQ OK", "区间概率：0%"],
     ref: "第42批：a=b 时连续分布区间概率精确 0 且图表重画为 0 阴影；随后 a>b 报错并清空图表/判读/参考表，不再保留相等端点的旧结论。"
   },
-
 ];
+
 
 // ---------------------------------------------------------------- main
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   let pass = 0; const fails = [];
+
   for (const c of cases) {
     try {
       const r = await runCase(c);

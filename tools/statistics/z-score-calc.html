@@ -93,7 +93,15 @@
       "name": "σ 用样本还是总体？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "已知总体参数用总体 σ；抽样时用样本 s（此时严格应为 t 分数）。"
+        "text": "已知总体参数用总体 σ；只有样本时可用样本 s 做描述性标准化，但单个观测值的 z 分数不因此自动服从 t 分布。t 检验针对均值等估计量，使用标准误和相应自由度。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "百分位和 μ+1.96σ 对任意分布都成立吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不成立。二者都需要近似正态假设：百分位=Φ(z)；1.96 对应单侧 97.5% 分位，也是双侧中间 95% 区间的上界，不是单侧 95% 分位。非正态数据应使用经验分布或样本百分位。"
       }
     }
   ]
@@ -139,7 +147,7 @@
     
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">标准分 Z 计算（本页代码口径）：z=(x−μ)÷σ（保留 3 位）；偏离量=x−μ；95% 上界=μ+1.96σ；附加层按 Φ(z)×100% 输出百分位（Φ 由 erf 有理近似实现），并列 ±3σ 内 10 档 z 基准表与钟形图。校验：x、μ、σ 经输入守卫必填且须为合法数值；σ 必须大于 0，σ≤0 时主算中止并清空图表、基准表与差异面板。判据：无固定分级，|z| 越大越偏离均值，z=1.645/1.96 分别对应 90%/95% 单侧分位点。</div>
+      <div class="formula-eq">标准分 Z 计算（本页代码口径）：z=(x−μ)÷σ（保留 3 位）；偏离量=x−μ。附加层按 Φ(z)×100% 输出百分位（Φ 由 erf 有理近似实现），并给出 μ+1.96σ。正态假设：百分位与 μ+1.96σ 只在近似正态时成立；1.96 对应单侧 97.5% 分位、也是双侧中间 95% 区间的上界，不能同时说成单侧 95% 分位。非正态数据应改用经验分布或样本百分位。校验：x、μ、σ 经输入守卫必填且须为合法数值；σ 必须大于 0，σ≤0 时主算中止并清空图表、基准表与差异面板。判据：无固定分级，|z| 越大越偏离均值，z=1.645/1.96 分别对应单侧 90%/97.5% 分位点。</div>
       <div class="formula-desc">标准分把原始值 x 减去均值 μ 再除以标准差 σ，得到相对均值的标准差数。z &gt; 0 高于均值、z &lt; 0 低于均值，常用于数据标准化与离群判断（如 |z| &gt; 2 或 3 视为异常）。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="数据偏离均值的标准差倍数。">Enter a raw value, mean and standard deviation to compute the z score (x - mu)/sigma, for standardisation and outlier detection.</p>
@@ -313,15 +321,20 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __zsEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}return document.documentElement.lang==='en'||/[?&]lang=en/.test(location.search);}
+function __zsL(en,zh){return __zsEn()?en:zh;}
 function calcTool(){
               var __ig=__tbInputGuard(['x', 'mu', 'sigma'],["数值 x", "均值 μ", "标准差 σ"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const x = num('x'), mu = num('mu'), sigma = num('sigma');
             if(!(sigma>0)){__zsClear();ToolBox.setResult('result','⚠ 标准差 σ 必须大于 0（零或负标准差无定义）');return;}
+            const z=(x-mu)/sigma, pr=__zsPhi(z)*100;
             const __g2=dataGrid([
-                [((x - mu) / sigma).toFixed(3), '标准分 z'],
-                [(x-mu).toFixed(4), '偏离量 x-mu'],
-                [(mu+1.96*sigma).toFixed(3), '95% 上界 (mu+1.96 sigma)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+                [z.toFixed(3), __zsL('Standard score z','标准分 z')],
+                [(x-mu).toFixed(4), __zsL('Deviation x−μ','偏离量 x−μ')],
+                [pr.toFixed(2)+'%', __zsL('Theoretical percentile Φ(z), normal assumption','正态假设下理论百分位 Φ(z)')],
+                [(mu+1.96*sigma).toFixed(3), __zsL('μ+1.96σ (97.5th percentile / upper bound of central 95% interval)','μ+1.96σ（单侧 97.5% 分位 / 双侧 95% 区间上界）')]
+            ])+'<p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">'+__zsL('z itself needs only μ and σ. The percentile and μ+1.96σ assume a normal distribution; for non-normal data use the empirical distribution or sample percentiles instead of these normal-theory values.','z 本身只依赖 μ 与 σ；百分位与 μ+1.96σ 均假设数据服从正态分布。非正态数据应改用经验分布或样本百分位，不能直接套用这两个正态理论值。')+'</p>';
+            ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('x').value = '115';
       document.getElementById('mu').value = '100';
@@ -344,7 +357,7 @@ function __zsExport(){
         var rows=[['公式','z=(x−μ)/σ；假设 σ>0 且分布至少近似对称'],
                   ['输入 x',String(x)],['输入均值 μ',String(mu)],['输入标准差 σ',String(sg)],
                   ['标准分 z',z.toFixed(6)],['偏离量 x−μ',(x-mu).toFixed(6)],
-                  ['近似百分位',pr.toFixed(4)+'%'],['95% 上界 μ+1.96σ',(mu+1.96*sg).toFixed(6)]];
+                  ['正态假设下近似百分位',pr.toFixed(4)+'%'],['μ+1.96σ（单侧 97.5% 分位/双侧 95% 区间上界，正态假设）',(mu+1.96*sg).toFixed(6)]];
         TBKit.util.exportCsv('z-score-current.csv',rows);
     } catch(e) { try { TBKit.util.exportTable('#zsTable', 'z-score.csv'); } catch(e2){} }
 }
@@ -363,7 +376,7 @@ function __zsExtras(){
         rows.push([String(zs[i]), (__zsPhi(zs[i])*100).toFixed(2)+'%', (mu+zs[i]*sg).toFixed(3)]);
     }
     TBKit.matrix.table('#zsTable',{
-        head: en?['z','Percentile','Value at μ+zσ']:['z','百分位','μ+zσ 对应数值'],
+        head: en?['z','Percentile (normal assumption)','Value at μ+zσ']:['z','正态假设下百分位','μ+zσ 对应数值'],
         rows: rows
     });
     TBKit.history.record({x:x,mu:mu,sigma:sg,z:Number(z.toFixed(4)),pr:Number(pr.toFixed(2))});
@@ -427,7 +440,8 @@ else document.addEventListener("DOMContentLoaded", __zsBoot);
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>z 分数能负？</dt><dd>能，表示低于均值；|z| 表距离。</dd>
-<dt>σ 用样本还是总体？</dt><dd>已知总体参数用总体 σ；抽样时用样本 s（此时严格应为 t 分数）。</dd>
+<dt>σ 用样本还是总体？</dt><dd>已知总体参数用总体 σ；只有样本时可用样本 s 做描述性标准化，但单个观测值的 z 分数不因此自动服从 t 分布。t 检验针对均值等估计量，使用标准误和相应自由度。</dd>
+<dt>百分位和 μ+1.96σ 对任意分布都成立吗？</dt><dd>不成立。二者都需要近似正态假设：百分位=Φ(z)；1.96 对应单侧 97.5% 分位，也是双侧中间 95% 区间的上界，不是单侧 95% 分位。非正态数据应使用经验分布或样本百分位。</dd>
 </dl>
 </div>
 </section>
