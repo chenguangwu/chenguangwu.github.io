@@ -29,7 +29,7 @@ window.INDUSTRY_INFO = {
   'general'              : { name: '通用工程', icon: '🛠️', hot: 520273 },
   'optical'              : { name: '视光科学', icon: '👓', hot: 512040 },
   'meteorology'          : { name: '气象天气', icon: '🌤️', hot: 497751 },
-  'chemistry'            : { name: '化学', icon: '🧪', hot: 492855 },
+  'chemistry'            : { name: '化学', icon: '🧪', hot: 492852 },
   'realestate'           : { name: '房地产', icon: '🏘️', hot: 488601 },
   'robotics'             : { name: '机器人学', icon: '🤖', hot: 487669 },
   'surveying'            : { name: '测绘工程', icon: '📐', hot: 472483 },
