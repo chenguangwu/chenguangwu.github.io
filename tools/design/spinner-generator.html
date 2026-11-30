@@ -169,6 +169,7 @@
       <div><label for="color">颜色</label><input type="color" id="color" value="#4338CA" onchange="generate()"></div>
       <div><label for="size">大小 (px)</label><input type="number" id="size" value="40" min="10" max="100" onchange="generate()" placeholder="如 40（10–100）"></div>
       <div><label for="speed">速度 (秒)</label><input type="number" id="speed" value="1" min="0.2" max="5" step="0.1" onchange="generate()" placeholder="如 1（0.2–5）"></div>
+      <p id="spinnerHint" style="display:none;color:var(--danger);margin:8px 0 0;font-size:13px;" role="alert" aria-live="assertive"></p>
     </div>
     <div class="toolbar">
       <div id="spinner_generatorPresets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="__spinner_generatorExport()">导出明细 CSV</button>
@@ -258,11 +259,28 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+function __spinnerEn(){ return ((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'en':'zh'); }
+function __spinnerFail(msg){
+  const hint=document.getElementById('spinnerHint');
+  if(hint){hint.style.display='block';hint.textContent='⚠ '+msg;}
+  document.getElementById('preview').innerHTML='';
+  document.getElementById('cssOutput').value='';
+  const ps=document.getElementById('spinnerPreviewStyle'); if(ps) ps.textContent='';
+}
 function generate(){
   const type = document.getElementById('spinType').value;
   const color = document.getElementById('color').value;
-  const size = Math.max(10, parseInt(document.getElementById('size').value) || 40);
-  const speed = parseFloat(document.getElementById('speed').value) || 1;
+  const sizeRaw = String(document.getElementById('size').value).trim();
+  const speedRaw = String(document.getElementById('speed').value).trim();
+  const sizeVal = Number(sizeRaw), speedVal = Number(speedRaw);
+  if(sizeRaw==='' || !Number.isInteger(sizeVal) || sizeVal<10 || sizeVal>100){
+    __spinnerFail(__spinnerEn()==='en'?'Size must be an integer from 10 to 100 px.':'大小须为 10–100 之间的整数 px。'); return;
+  }
+  if(speedRaw==='' || !isFinite(speedVal) || speedVal<0.2 || speedVal>5){
+    __spinnerFail(__spinnerEn()==='en'?'Speed must be between 0.2 and 5 seconds.':'速度须在 0.2–5 秒之间。'); return;
+  }
+  const hint=document.getElementById('spinnerHint'); if(hint){hint.style.display='none';hint.textContent='';}
+  const size = sizeVal, speed = speedVal;
   let html = '', css = '';
   if(type === 'border'){
     html = `<div style="width:${size}px;height:${size}px;border:4px solid #eee;border-top:4px solid ${color};border-radius:50%;animation:spinGen ${speed}s linear infinite;"></div>`;

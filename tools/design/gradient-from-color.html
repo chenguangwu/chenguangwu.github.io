@@ -28,8 +28,9 @@
 <style>
 .preview-area{min-height:160px;border-radius:8px;}
 .gradient-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px;}
-.gradient-card{height:80px;border-radius:8px;cursor:pointer;border:1px solid var(--border);position:relative;overflow:hidden;}
+.gradient-card{height:80px;border-radius:8px;cursor:pointer;border:1px solid var(--border);position:relative;overflow:hidden;padding:0;appearance:none;width:100%;display:block;font:inherit;}
 .gradient-card:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.1);}
+.gradient-card:focus-visible{outline:3px solid var(--primary);outline-offset:2px;}
 .gradient-card .label{position:absolute;bottom:4px;left:6px;font-size:10px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,0.6);font-family:monospace;}
 </style>
 
@@ -319,18 +320,20 @@ function generate(){
   }
   document.getElementById('preview').style.cssText = 'min-height:160px;border-radius:8px;'+css;
   document.getElementById('cssOutput').value = css;
+  const en = ((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())===true);
   const variations = [
-    {name:'变亮', fn: () => hslToHex(hsl.h, hsl.s, 90) + ' 0%, ' + hslToHex(hsl.h, hsl.s, 30) + ' 100%'},
-    {name:'变暗', fn: () => hslToHex(hsl.h, hsl.s, 60) + ' 0%, ' + hslToHex(hsl.h, hsl.s, 10) + ' 100%'},
-    {name:'互补', fn: () => base + ' 0%, ' + hslToHex(hsl.h+180, hsl.s, hsl.l) + ' 100%'},
-    {name:'类似', fn: () => hslToHex(hsl.h-30, hsl.s, hsl.l) + ' 0%, ' + hslToHex(hsl.h+30, hsl.s, hsl.l) + ' 100%'},
-    {name:'三角', fn: () => base + ' 0%, ' + hslToHex(hsl.h+120, hsl.s, hsl.l) + ' 50%, ' + hslToHex(hsl.h+240, hsl.s, hsl.l) + ' 100%'},
-    {name:'饱和', fn: () => hslToHex(hsl.h, 30, hsl.l) + ' 0%, ' + hslToHex(hsl.h, 100, hsl.l) + ' 100%'}
+    {zh:'变亮', en:'Lighter', fn: () => hslToHex(hsl.h, hsl.s, 90) + ' 0%, ' + hslToHex(hsl.h, hsl.s, 30) + ' 100%'},
+    {zh:'变暗', en:'Darker', fn: () => hslToHex(hsl.h, hsl.s, 60) + ' 0%, ' + hslToHex(hsl.h, hsl.s, 10) + ' 100%'},
+    {zh:'互补', en:'Complementary', fn: () => base + ' 0%, ' + hslToHex(hsl.h+180, hsl.s, hsl.l) + ' 100%'},
+    {zh:'类似', en:'Analogous', fn: () => hslToHex(hsl.h-30, hsl.s, hsl.l) + ' 0%, ' + hslToHex(hsl.h+30, hsl.s, hsl.l) + ' 100%'},
+    {zh:'三角', en:'Triadic', fn: () => base + ' 0%, ' + hslToHex(hsl.h+120, hsl.s, hsl.l) + ' 50%, ' + hslToHex(hsl.h+240, hsl.s, hsl.l) + ' 100%'},
+    {zh:'饱和', en:'Saturation', fn: () => hslToHex(hsl.h, 30, hsl.l) + ' 0%, ' + hslToHex(hsl.h, 100, hsl.l) + ' 100%'}
   ];
   const row = document.getElementById('gradientRow');
   row.innerHTML = variations.map(v => {
+    const name = en ? v.en : v.zh;
     const grad = dir === 'radial' ? `radial-gradient(circle, ${v.fn()})` : `linear-gradient(${dir}deg, ${v.fn()})`;
-    return `<div class="gradient-card" style="background:${grad};" onclick="copyGradient('${grad.replace(/'/g, "\\'")}')"><div class="label">${v.name}</div></div>`;
+    return `<button type="button" class="gradient-card" style="background:${grad};" onclick="copyGradient('${grad.replace(/'/g, "\\'")}')" aria-label="${en?'Copy ' + name + ' gradient':'复制' + name + '渐变'}"><div class="label">${name}</div></button>`;
   }).join('');
 }
 function __gfcCopy(text, msg){
@@ -358,6 +361,8 @@ function copyResult(){
   if(!text){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Nothing to copy":"无内容可复制")); return; }
   __gfcCopy(text, ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied CSS":"已复制 CSS"));
 }
+document.addEventListener('toolbox:langchange', function(){ setTimeout(function(){ try{ generate(); }catch(e){} }, 320); });
+
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
   if(cur === 'dark'){

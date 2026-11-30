@@ -779,14 +779,14 @@ const CASES = [
   {
     slug: "design/loading-dots",
     inputs: { count: "5", speed: "-1", color: "#f43f5e", size: "12", animType: "bounce" },
-    expect: [".dot { width: 12px; height: 12px; background: #f43f5e; border-radius: 50%; animation: dotBounce 1.4s ease-in-out infinite; }"],
-    ref: "D-N90 强锁①（速度下限）：speed=-1 原样进 `animation:-1.4s` 非法被浏览器丢弃、动画失效；现 `isFinite(sv) && sv>0` 不成立 ⇒ 回落 1.4s。注入负值与默认态（1s 正速）零交集。",
+    expect: ["速度须在 0.3–5 秒之间"],
+    ref: "第29批：速度 -1 不再静默回落 1.4s，明确提示并清空输出；默认态不含该提示 ⇒ 判别明确。",
   },
   {
     slug: "design/loading-dots",
     inputs: { count: "5", speed: "1.2", color: "#f43f5e", size: "9999", animType: "bounce" },
-    expect: [".dot { width: 120px; height: 120px; background: #f43f5e; border-radius: 50%; animation: dotBounce 1.2s ease-in-out infinite; }"],
-    ref: "D-N90 强锁②（尺寸上限）：size=9999 原样进会撑爆预览，现 `Math.min(120, Math.max(4, parseInt(value)||12))` 钳到 120 ⇒ width/height 恒 120px。注入 9999 与默认态（12px）零交集。",
+    expect: ["大小须为 4–40 之间的整数 px"],
+    ref: "第29批：size=9999 超出控件 4–40 上限，不再静默夹到 120，明确提示并清空输出；默认态不含该提示 ⇒ 判别明确。",
   },
   {
     slug: "design/loading-dots",
@@ -2181,7 +2181,7 @@ const CASES = [
       "animType": "pulse"
     },
     "expect": [
-      "pulse\nabc123测试\n42\n42\n42"
+      "点数须为 2–8 之间的整数"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"color\":\"abc123测试\",\"count\":\"42\",\"size\":\"42\",\"speed\":\"42\",\"cssOutput\":\"1\\n2\\n3\",\"animType\":\"pulse\"}，输出区含「pulse\nabc123测试\n42\n42\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2456,7 +2456,7 @@ const CASES = [
       "spinType": "dual"
     },
     "expect": [
-      "px solid abc123测试; border-bottom"
+      "速度须在 0.2–5 秒之间"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"color\":\"abc123测试\",\"size\":\"42\",\"speed\":\"42\",\"cssOutput\":\"1\\n2\\n3\",\"spinType\":\"dual\"}，输出区含「px solid abc123测试; border-bottom」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },

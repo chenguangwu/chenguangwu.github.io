@@ -30,6 +30,7 @@
 .preview-wrap{position:relative;}
 .dots{position:absolute;inset:0;pointer-events:none;}
 .dot{position:absolute;width:16px;height:16px;border-radius:50%;border:2px solid #fff;transform:translate(-50%,-50%);cursor:move;box-shadow:0 0 0 1px rgba(0,0,0,.4);pointer-events:auto;touch-action:none;}
+.dot:focus-visible{outline:3px solid #111;outline-offset:2px;}
 .contrast-out{margin:6px 0 12px;font-size:12.5px;color:var(--text-muted);}
 .contrast-out.bad{color:#B91C1C;font-weight:600;}
 .color-row{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center;}
@@ -259,11 +260,12 @@ function defaultPos(n){
   for(let i=0;i<n;i++) out.push([n===1?50:(i/(n-1))*100,(i%2)*80+10]);
   return out;
 }
+function __meshEn(){ try{ return !!(TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){ return false; } }
 function renderColors(){
   const row = document.getElementById('colorRow');
   row.innerHTML = colors.map((c, i) => `
-    <input type="color" id="color${i}" value="${c}" oninput="colors[${i}]=this.value;generate()">
-    <button type="button" class="btn danger" style="padding:6px 10px;" onclick="removeColor(${i})" ${colors.length<=2?'disabled':''} aria-label="删除">×</button>
+    <input type="color" id="color${i}" value="${c}" oninput="colors[${i}]=this.value;generate()" aria-label="${__meshEn()?'Color '+(i+1):'颜色 '+(i+1)}">
+    <button type="button" class="btn danger" style="padding:6px 10px;" onclick="removeColor(${i})" ${colors.length<=2?'disabled':''} aria-label="${__meshEn()?'Remove color '+(i+1):'删除颜色 '+(i+1)}">×</button>
   `).join('');
 }
 function renderDots(){
@@ -277,7 +279,23 @@ function renderDots(){
     dot.style.left=p[0]+'%';
     dot.style.top=p[1]+'%';
     dot.style.background=c;
-    dot.title='拖动调整色团位置';
+    dot.title='拖动调整色团位置；聚焦后可用方向键移动';
+    dot.setAttribute('role','button');
+    dot.setAttribute('tabindex','0');
+    dot.setAttribute('aria-label', (__meshEn()?'Color stop '+(i+1)+': ':'色点 '+(i+1)+'：') + 'X '+p[0]+'%, Y '+p[1]+'%');
+    dot.addEventListener('keydown',function(ev){
+      var step = ev.shiftKey ? 10 : 2, dx = 0, dy = 0;
+      if(ev.key==='ArrowLeft') dx=-step; else if(ev.key==='ArrowRight') dx=step;
+      else if(ev.key==='ArrowUp') dy=-step; else if(ev.key==='ArrowDown') dy=step;
+      else return;
+      ev.preventDefault();
+      var nx=Math.max(0,Math.min(100,(pos[i][0]+dx)));
+      var ny=Math.max(0,Math.min(100,(pos[i][1]+dy)));
+      pos[i]=[Math.round(nx*10)/10,Math.round(ny*10)/10];
+      dot.style.left=pos[i][0]+'%'; dot.style.top=pos[i][1]+'%';
+      dot.setAttribute('aria-label', (__meshEn()?'Color stop '+(i+1)+': ':'色点 '+(i+1)+'：') + 'X '+pos[i][0]+'%, Y '+pos[i][1]+'%');
+      generate(false);
+    });
     if(dot.addEventListener) dot.addEventListener('pointerdown',function(ev){
       ev.preventDefault();
       const host=document.getElementById('preview');
@@ -440,6 +458,12 @@ function toggleToolTheme(){
 })();
 renderColors();
 generate();
+document.addEventListener('toolbox:langchange', function(){
+  renderColors();
+  renderDots();
+});
+// I18n 以 defer 加载，首屏可能早于语言就绪：就绪后再刷新一次色块与色点名称。
+setTimeout(function(){ try{ renderColors(); renderDots(); }catch(e){} }, 350);
 </script><script>
 // tool-intro折叠交互
 document.addEventListener('DOMContentLoaded',function(){
