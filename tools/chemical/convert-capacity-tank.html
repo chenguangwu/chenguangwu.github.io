@@ -141,7 +141,7 @@
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
   <div class="formula-eq">立式圆柱 V = π(d/2)²·h；长方体 V = 长×宽×h；卧式圆柱按液位弓形面积 V = L·[R²·arccos((R−h)/R) − (R−h)·√(2Rh−h²)]（R=d/2，h≤d）。反算液位：立式/长方体直接除底面积，卧式罐用二分法求解；充装率 = 当前容积 ÷ 满罐容积 × 100%，满罐容积立式/卧式取 π(d/2)²·L、长方体取 d·宽·L。校验：尺寸须为正数，液位不超过罐高（卧式不超过直径），目标容积不超过满罐容积。</div>
-  <p class="formula-desc">输入罐型、尺寸与液位（或目标容积），输出对应容积/液位、满罐容积、充装率与平均每米液深容积；卧式罐液位-容积为非线性，由弓形面积公式分段计算。</p>
+  <p class="formula-desc">输入罐型、尺寸与液位（或目标容积），输出对应容积/液位、满罐容积、充装率与满罐平均每米液深容积及当前液位附近增量；卧式罐液位-容积为非线性，由弓形面积公式分段计算。</p>
 </div>
 <div class="input-row"><div><label for="type">罐型</label><select id="type" onchange="calc()"><option value="vcyl">立式圆柱</option><option value="hcyl">卧式圆柱</option><option value="box">长方体</option></select></div>
 <div><label for="mode">计算方向</label><select id="mode" onchange="calc()"><option value="level">液位 → 容积</option><option value="volume">容积 → 液位</option></select></div></div>
@@ -193,25 +193,25 @@
 <!-- 注意事项区块 -->
 <div class="tool-notes" style="--tool-accent:#B23A08;">
 <div class="card" id="constRefBox">
-  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <h3 data-zh="📐 公式与几何说明">Formula &amp; Standard References</h3>
   <div style="overflow-x:auto;">
     <table style="width:100%;border-collapse:collapse;font-size:13px;">
-      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;font-weight:600;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;font-weight:600;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;font-weight:600;" data-zh="标准引据" scope="col">Source / Standard</th></tr></thead>
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;font-weight:600;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;font-weight:600;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;font-weight:600;" data-zh="来源 / 适用范围" scope="col">Source / Standard</th></tr></thead>
       <tbody>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="圆柱容积">Cylinder</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="圆截面柱体">V = π·(d/2)²·h</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Cylinder volume</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">本工具几何模型：圆截面柱体；不含封头、椭圆度与附件体积</td>
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="长方体容积">Rectangular</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="长宽高乘积">V = d·w·h</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Rectangular volume</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">本工具几何模型：长方体；不含圆角、隔板与附件体积</td>
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="每米液深">Per-meter</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="容积除以高度">V/h (m³/m)</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Vessel volume calculation</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">几何公式说明，非外部标准条款；液位量程平均与当前增量需分别计算</td>
         </tr>
       </tbody>
     </table>
@@ -255,7 +255,10 @@ function calc(){
     if(elv("h")===""||h<0||h>maxLevel+1e-9){res.innerHTML='<div class="info-box"><strong>液位须在 0~'+maxLevel.toFixed(2)+' m 之间'+(type==="hcyl"?"（卧式罐液位不超过直径）":"（不超过罐高）")+'。</strong></div>';return;}
     V=tankLevelVolume(type,d,w,L,h);level=h;ratio=full>0?V/full*100:0;
   }
-  const avgPerM=L>0?full/L:0;
+  const levelRange=(type==="hcyl"?d:L);
+  const avgPerM=levelRange>0?full/levelRange:0;
+  let localPerM=avgPerM;
+  if(type==="hcyl"){var R=d/2;localPerM=L*2*Math.sqrt(Math.max(0,2*R*level-level*level));}
   let area;
   if(type==="vcyl")area=Math.PI*d*L+Math.PI*d*d/2;
   else if(type==="hcyl")area=Math.PI*d*L+Math.PI*d*d/2;
@@ -263,9 +266,10 @@ function calc(){
   const out="容积 V = "+V.toFixed(3)+" m³（液位 "+level.toFixed(3)+" m）";
   var _d="\n满罐容积 = "+full.toFixed(3)+" m³";
   _d+="\n充装率 = "+ratio.toFixed(2)+"%";
-  _d+="\n平均每米液深容积 = "+avgPerM.toFixed(3)+" m³/m（满罐均值，卧式罐非线性）";
+  _d+="\n满罐平均每米液深容积 = "+avgPerM.toFixed(3)+" m³/m（按液位量程 "+levelRange.toFixed(2)+" m 计）";
+  _d+="\n当前液位附近每米液深增量 ≈ "+localPerM.toFixed(3)+" m³/m";
   _d+="\n总表面积（满罐）= "+area.toFixed(2)+" m²（防腐涂装参考）";
-  if(type==="hcyl")_d+="\n提示：卧式罐液位-容积按弓形面积非线性计算，高液位时每米液深容积明显大于低液位。";
+  if(type==="hcyl")_d+="\n提示：卧式罐液位-容积按弓形面积非线性计算，每米液深增量在中部最大、接近底部与顶部趋小，并非随液位升高而单调增大；几何模型不含封头。";
   res.innerHTML='<p style="font-size:18px;color:var(--primary);white-space:pre-line;">'+(out+_d).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</p>';
 }
 calc();
@@ -293,11 +297,11 @@ function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
     </a>
     <a href="mixture-ratio.html" class="related-tool-card">
       <span class="rt-icon">⚗️</span>
-      <span class="rt-info"><span class="rt-name">混合配比</span><span class="rt-desc">输入两种溶液的浓度与体积，计算混合后的浓度、稀释加水量或酒精度，支持配比反算，用于调配与实验备料</span></span>
+      <span class="rt-info"><span class="rt-name">混合配比</span><span class="rt-desc">输入两种溶液的浓度与同基准用量（质量 g 或体积 mL），计算混合浓度、稀释加水量或酒精降度；</span></span>
     </a>
     <a href="miaomu-guige-zhiliang-yanshou-biaozhun.html" class="related-tool-card">
-      <span class="rt-icon">⚖️</span>
-      <span class="rt-info"><span class="rt-name">苗木（规格/质量/验收）标准</span><span class="rt-desc">输入苗木的地径、苗高、冠幅等规格数据，对照质量分级标准判定等级并给出验收是否合格的结论，用于苗木采购…</span></span>
+      <span class="rt-icon">🌳</span>
+      <span class="rt-info"><span class="rt-name">苗木抽检合格率与规格符合率（示例）</span><span class="rt-desc">输入抽检总株数、合格株数与规格符合株数，计算两项比例并按示例阈值分级；</span></span>
     </a>
     <a href="analysis-cost-7.html" class="related-tool-card">
       <span class="rt-icon">💰</span>

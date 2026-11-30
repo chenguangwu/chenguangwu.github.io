@@ -6,7 +6,7 @@
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="toolbox" content="cat=validator,industry=chemical,icon=⚖️,bg=#f3e5f5">
+<meta name="toolbox" content="cat=validator,industry=chemical,icon=🔍,bg=#f3e5f5">
 <meta name="description" content="质量（纯度/标准/检测）保障是一款免费的在线化工材料工具，支持酸碱滴定法和重量法计算化学品纯度，输入实验数据自动计算纯度百分比，并对照标准阈值判定是否合格">
 <title>化工产品纯度计算与质量判定 - 纯度百分比</title>
 <link rel="canonical" href="https://chenguangwu.github.io/tools/chemical/detector-39.html">
@@ -136,7 +136,7 @@
 </div>
 <div class="container" role="main">
   <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
-    <h2 data-zh="⚖️ 化工产品纯度计算与质量判定">⚖️ Chemical Product Purity Calculation and Quality Judgement</h2>
+    <h2 data-zh="🔍 化工产品纯度计算与质量判定">🔍 Chemical Product Purity Calculation and Quality Judgement</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="支持酸碱滴定法与重量法由实验数据计算化学品纯度，并对照标准阈值判定是否合格。">Compute chemical purity by acid-base titration or gravimetric methods from experimental data, then judge pass/fail against standard thresholds.</p>
     <div class="formula-box">
       <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">滴定法纯度(%) = (浓度 c × 体积 V ÷ 1000 × 反应比 n × 摩尔质量 M ÷ 样品质量 m) × 100；重量法纯度(%) = (干燥后质量 × 换算因子 ÷ 样品质量) × 100。判定：纯度 ≥ 阈值判合格，否则不合格；进度条宽度 = min(纯度, 100)</div>
@@ -261,6 +261,28 @@ function calc(){
   if(activeTab==='tab-titration') calcT();
   else calcG();
 }
+function __purityRender(purity,threshold,formulaLine){
+  var thOk=isFinite(threshold)&&threshold>=0&&threshold<=100;
+  var over=purity>100;
+  var pass=thOk&&!over&&purity>=threshold;
+  var color=pass?'var(--success)':'var(--danger)';
+  var verdict;
+  if(!thOk) verdict='未判定：请填写 0–100% 的合格阈值';
+  else if(over) verdict='数据异常：计算纯度超过 100%，不直接判合格，请核对称量、换算因子或方法适用性';
+  else verdict=(pass?'合格':'不合格')+'（标准要求 ≥'+threshold+'%）';
+  var html='<p>纯度：<strong style="font-size:28px;color:'+color+';">'+purity.toFixed(2)+'</strong> %</p>';
+  html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+Math.min(Math.max(purity,0),100)+'%;background:'+color+';"></div></div>';
+  if(over) html+='<p style="font-size:12px;color:var(--danger);">进度条按 100% 截断显示；数值本身为 '+purity.toFixed(2)+'%，不能当作有效纯度。</p>';
+  html+='<p>质量判定：<strong style="color:'+color+';">'+verdict+'</strong></p>';
+  var tip;
+  if(!thOk) tip='缺少有效阈值时只展示计算纯度，不输出合格/不合格结论；请补充产品标准限值。';
+  else if(over) tip='超过 100% 通常来自样品质量偏小、干燥质量偏大、换算因子不适用或滴定计量比错误，应复测并按适用标准处理。';
+  else if(pass) tip='按当前阈值，计算纯度满足要求；正式判定仍以适用产品标准与完整检测报告为准。';
+  else tip='计算纯度低于当前阈值，需检查原料、反应条件、终点判定或干燥/换算过程，并复测确认。';
+  html+='<div class="tip-box '+(pass?'tip-success':'tip-error')+'" style="margin-top:10px;"><strong>结果解读：</strong>'+tip+'</div>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+formulaLine+'</p>';
+  document.getElementById('res').innerHTML=html;
+}
 function calcT(){
   var c=parseFloat(document.getElementById('conc').value);
   var V=parseFloat(document.getElementById('vol').value);
@@ -268,38 +290,24 @@ function calcT(){
   var M=parseFloat(document.getElementById('molar').value);
   var n=parseFloat(document.getElementById('ratio').value);
   var threshold=parseFloat(document.getElementById('threshold').value);
-  if(isNaN(c)||isNaN(V)||isNaN(m)||isNaN(M)||isNaN(n)||m<=0){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的实验数据</p>';
+  if(!isFinite(c)||!isFinite(V)||!isFinite(m)||!isFinite(M)||!isFinite(n)||c<=0||V<=0||m<=0||M<=0||n<=0){
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写有效的滴定剂浓度、消耗体积、样品质量、摩尔质量与计量比（均须大于 0）。</p>';
     return;
   }
-  /* 纯度(%) = c × V × n × M / (m × 10) × 100 = c × V × n × M / m */
-  /* V 单位 mL，需转换为 L: V/1000; 纯度% = (c × V/1000 × n × M / m) × 100 */
   var purity=(c*V/1000*n*M/m)*100;
-  var pass=purity>=threshold;
-  var html='<p>纯度：<strong style="font-size:28px;color:'+(pass?'var(--success)':'var(--danger)')+';">'+purity.toFixed(2)+'</strong> %</p>';
-  html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+Math.min(purity,100)+'%;background:'+(pass?'var(--success)':'var(--danger)')+';"></div></div>';
-  html+='<p>质量判定：<strong style="color:'+(pass?'var(--success)':'var(--danger)')+';">'+(pass?'合格':'不合格')+'</strong>（标准要求 ≥'+threshold+'%）</p>';
-  html+='<div class="tip-box '+(pass?'tip-success':'tip-error')+'" style="margin-top:10px;"><strong>结果解读：</strong>'+(pass?'产品纯度满足标准要求，可判定为合格产品。':'产品纯度低于标准阈值，需检查原料质量、反应条件或操作规范性，建议复测确认。')+'</div>';
-  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">计算公式：纯度(%) = (c × V × n × M) / (m × 10) = ('+c+' × '+V+' × '+n+' × '+M+') / ('+m+' × 10) = '+purity.toFixed(2)+'%</p>';
-  const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  __purityRender(purity,threshold,'计算公式：纯度(%) = (c × V × n × M) / (m × 10) = ('+c+' × '+V+' × '+n+' × '+M+') / ('+m+' × 10) = '+purity.toFixed(2)+'%');
 }
 function calcG(){
   var m1=parseFloat(document.getElementById('g_mass').value);
   var m2=parseFloat(document.getElementById('g_dry').value);
   var F=parseFloat(document.getElementById('g_factor').value);
   var threshold=parseFloat(document.getElementById('g_threshold').value);
-  if(isNaN(m1)||isNaN(m2)||isNaN(F)||m1<=0){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的实验数据</p>';
+  if(!isFinite(m1)||!isFinite(m2)||!isFinite(F)||m1<=0||m2<0||F<=0){
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写有效的样品质量（>0）、干燥后质量（≥0）与换算因子（>0）。</p>';
     return;
   }
   var purity=(m2*F/m1)*100;
-  var pass=purity>=threshold;
-  var html='<p>纯度：<strong style="font-size:28px;color:'+(pass?'var(--success)':'var(--danger)')+';">'+purity.toFixed(2)+'</strong> %</p>';
-  html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+Math.min(purity,100)+'%;background:'+(pass?'var(--success)':'var(--danger)')+';"></div></div>';
-  html+='<p>质量判定：<strong style="color:'+(pass?'var(--success)':'var(--danger)')+';">'+(pass?'合格':'不合格')+'</strong>（标准要求 ≥'+threshold+'%）</p>';
-  html+='<div class="tip-box '+(pass?'tip-success':'tip-error')+'" style="margin-top:10px;"><strong>结果解读：</strong>'+(pass?'产品纯度满足标准要求，可判定为合格产品。':'产品纯度低于标准阈值，需检查干燥/灼烧是否完全、换算因子是否正确，建议复测确认。')+'</div>';
-  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">计算公式：纯度(%) = (m₂ × F / m₁) × 100 = ('+m2+' × '+F+' / '+m1+') × 100 = '+purity.toFixed(2)+'%</p>';
-  const __g4=html;document.getElementById('res').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  __purityRender(purity,threshold,'计算公式：纯度(%) = (m₂ × F / m₁) × 100 = ('+m2+' × '+F+' / '+m1+') × 100 = '+purity.toFixed(2)+'%');
 }
 function copyResult(){
   var txt=document.getElementById('res').innerText;
@@ -369,11 +377,11 @@ calcT();
     </a>
     <a href="mixture-ratio.html" class="related-tool-card">
       <span class="rt-icon">⚗️</span>
-      <span class="rt-info"><span class="rt-name">混合配比</span><span class="rt-desc">输入两种溶液的浓度与体积，计算混合后的浓度、稀释加水量或酒精度，支持配比反算，用于调配与实验备料</span></span>
+      <span class="rt-info"><span class="rt-name">混合配比</span><span class="rt-desc">输入两种溶液的浓度与同基准用量（质量 g 或体积 mL），计算混合浓度、稀释加水量或酒精降度；</span></span>
     </a>
     <a href="miaomu-guige-zhiliang-yanshou-biaozhun.html" class="related-tool-card">
-      <span class="rt-icon">⚖️</span>
-      <span class="rt-info"><span class="rt-name">苗木（规格/质量/验收）标准</span><span class="rt-desc">输入苗木的地径、苗高、冠幅等规格数据，对照质量分级标准判定等级并给出验收是否合格的结论，用于苗木采购…</span></span>
+      <span class="rt-icon">🌳</span>
+      <span class="rt-info"><span class="rt-name">苗木抽检合格率与规格符合率（示例）</span><span class="rt-desc">输入抽检总株数、合格株数与规格符合株数，计算两项比例并按示例阈值分级；</span></span>
     </a>
   </div>
 </div>

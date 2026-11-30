@@ -271,10 +271,10 @@ const CASES = [
     "v5": "0.045"
   },
   "expect": [
-    "0.174 m",
-    "0.218 m"
+    "3.559 m",
+    "4.449 m"
   ],
-  "ref": "新增回归：ρ=800 时 ΔP=1.71 kPa，折合水柱（ρ 固定 1000）= 1710÷9810 = 0.174 m，折合液柱（当前 ρ）= 1710÷(800×9.81) = 0.218 m；旧实现只给 ÷(ρ×9.81) 却标成水柱（0.218 m），与水柱口径差 25%"
+  "ref": "Haaland 修正后：Re=120000、ε/D=0.00045，f≈0.0194，ΔP≈34.92 kPa；折合水柱 34920÷9810=3.559 m，折合 800kg/m³ 液柱 34920÷(800×9.81)=4.449 m。旧实现漏算粗糙度 1.11 次幂且用 ln，结果不同。"
 },
 {
   "slug": "chemical/convert-capacity-tank",
@@ -295,9 +295,9 @@ const CASES = [
     "mass": "0"
   },
   "expect": [
-    "请填写大于 0 的质量"
+    "0.0000 mol/L"
   ],
-  "ref": "质量=0 时清空摩尔浓度卡（SOLCLR）；旧实现仅 toast，1.0000 mol/L 旧值残留"
+  "ref": "溶质质量为 0、体积与摩尔质量有效时，零浓度是合法结果；旧实现把 0 当缺失并清空结果。"
 },
 {
   "slug": "chemical/mixture-ratio",
@@ -305,9 +305,94 @@ const CASES = [
     "ma": "0"
   },
   "expect": [
-    "请填写大于 0 的两组分质量"
+    "两组分用量须为有限且大于 0"
   ],
-  "ref": "质量=0 时清空混合浓度/配比（MIXCLR）；旧实现仅 toast，35.00%/400 残留"
+  "ref": "用量为 0 时清空混合结果并指出用量字段；不得继续给出 0 用量下的混合浓度。"
+}
+,
+{
+  "slug": "chemical/molar-mass",
+  "clicks": ["document.getElementById('formula').value='CuSO4·5H2O';document.getElementById('mass').value='249.685';calc();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
+  "expect": ["249.682 g/mol", "Cu × 1", "H × 10"],
+  "ref": "水合物 CuSO4·5H2O 应解析为 Cu1 S1 O9 H10，摩尔质量 249.682；旧解析器不支持 · 与结晶水，会报非法字符或截断。"
+},
+{
+  "slug": "chemical/reaction-yield",
+  "clicks": ["document.getElementById('theo').value='10';document.getElementById('actual').value='0';calc();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
+  "expect": ["产率 0.00%", "损失量 10.00 g"],
+  "ref": "实际产量 0 是合法输入，产率应为 0% 而不是被判缺失；负产量才应拒绝。"
+},
+{
+  "slug": "chemical/reaction-yield",
+  "clicks": ["cur='limiting';renderParams();document.getElementById('na').value='0.5';document.getElementById('nb').value='1';document.getElementById('ratio').value='0.5';calc();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
+  "expect": ["两者恰好耗尽"],
+  "ref": "A 0.5 mol、B 1 mol、计量比 0.5 时两者按计量比完全反应，应明确提示恰好耗尽，不能误报某一方过量。"
+},
+{
+  "slug": "chemical/reaction-yield",
+  "clicks": ["cur='scale';renderParams();document.getElementById('small').value='5';document.getElementById('times').value='10';document.getElementById('yield').value='75';document.getElementById('big').value='80';calc();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
+  "expect": ["放大增益", "+5.0 个百分点"],
+  "ref": "放大收率 80% 高于小试 75%，应显示放大增益并用百分点表述差值，不得写成相对提升 6.7%。"
+},
+{
+  "slug": "chemical/analysis-cost-7",
+  "clicks": ["document.getElementById('data').value='100 abc 200';document.getElementById('budget').value='500';document.getElementById('topn').value='3';calc();document.getElementById('__tbProbe').textContent=document.getElementById('res').innerHTML"],
+  "expect": ["以下分项不是有效金额", "#2「abc」"],
+  "ref": "逐 token 解析金额，abc 必须定位到第 2 项并停止汇总；旧实现 parseFloat 会把 abc 吞成 0 继续计算。"
+},
+{
+  "slug": "chemical/analysis-cost-7",
+  "clicks": ["document.getElementById('data').value='0 0';document.getElementById('budget').value='500';document.getElementById('topn').value='3';calc();document.getElementById('__tbProbe').textContent=document.getElementById('res').innerHTML"],
+  "expect": ["占比与前 N 大项累计占比无定义"],
+  "ref": "总额为 0 时占比无定义，应明确提示而不是输出 0% 或 NaN%。"
+},
+{
+  "slug": "chemical/miaomu-guige-zhiliang-yanshou-biaozhun",
+  "clicks": ["document.getElementById('v0').value='100';document.getElementById('v1').value='200';document.getElementById('v2').value='200';calc();document.getElementById('__tbProbe').textContent=document.getElementById('res').innerHTML"],
+  "expect": ["不能超过抽检总株数"],
+  "ref": "合格/规格符合株数不得超过抽检总株数，越界应停止计算。"
+},
+{
+  "slug": "chemical/convert-density-crude",
+  "clicks": ["document.getElementById('unit').value='api';document.getElementById('val').value='5';calc();document.getElementById('__tbProbe').textContent=document.getElementById('res').innerHTML"],
+  "expect": ["超重质原油"],
+  "ref": "API 5 低于 10，应归为超重质；旧实现一律落入重质，参考表又只写 10–22.3，导致分类与高亮矛盾。"
+},
+{
+  "slug": "chemical/convert-density-crude",
+  "clicks": ["document.getElementById('unit').value='api';document.getElementById('val').value='101';calc();document.getElementById('__tbProbe').textContent=document.getElementById('res').innerHTML"],
+  "expect": ["超出常规分类范围（API&gt;100", "请核对输入"],
+  "ref": "API>100 超出常见原油范围，应提示核对输入，不能仍标轻质。"
+},
+{
+  "slug": "chemical/calc-pipeline-pressure-drop",
+  "clicks": ["document.getElementById('v5').value='';calc();document.getElementById('__tbProbe').textContent=document.getElementById('res').innerHTML"],
+  "expect": ["粗糙度 ε 须为 ≥0"],
+  "ref": "粗糙度留空应拒绝计算而不是默认 0；0 本身合法（光滑管）。"
+},
+{
+  "slug": "chemical/convert-capacity-tank",
+  "clicks": ["document.getElementById('type').value='hcyl';document.getElementById('d').value='2';document.getElementById('L').value='8';document.getElementById('h').value='1';calc();document.getElementById('__tbProbe').textContent=document.getElementById('res').innerHTML"],
+  "expect": ["当前液位附近每米液深增量", "27.7"],
+  "ref": "卧罐 h=1m、R=1m、L=8m 时局部增量 2L√(2Rh−h²)=16√3≈27.7 L/m，应与满罐平均 12.6 L/m 分开显示。"
+},
+{
+  "slug": "chemical/checker-15",
+  "clicks": ["var src=__tbFs.readFileSync(process.cwd()+'/tools/chemical/checker-15.html','utf8');var ok=src.indexOf('\"lo\":null,\"hi\":60')>=0&&src.indexOf('不合格')>=0;document.getElementById('__tbProbe').textContent=ok?'REF-OK':'REF-BAD'"],
+  "expect": ["REF-OK"],
+  "ref": "质量标尺必须有 <60 不合格档，低分不能被标成合格。"
+},
+{
+  "slug": "chemical/detector-39",
+  "clicks": ["document.getElementById('threshold').value='';calc();document.getElementById('__tbProbe').textContent=document.getElementById('res').innerHTML"],
+  "expect": ["未判定：请填写 0–100% 的合格阈值", "缺少有效阈值时只展示计算纯度"],
+  "ref": "阈值留空时只显示纯度，不得输出合格/不合格结论。"
+},
+{
+  "slug": "chemical/detector-211",
+  "clicks": ["document.getElementById('t1').value='';document.getElementById('t2').value='';document.getElementById('t3').value='';calc();document.getElementById('__tbProbe').textContent=document.getElementById('res').innerHTML"],
+  "expect": ["无法综合判定", "空白与 0 不同"],
+  "ref": "三项参考线留空时应停止综合判定，并说明空白不等于 0。"
 }
 ];
 async function main() {

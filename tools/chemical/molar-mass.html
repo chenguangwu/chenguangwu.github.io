@@ -275,108 +275,74 @@ const PRESETS = {
 
 function renderPresets() {
   const __g1=Object.entries(PRESETS).map(([k, v]) =>
-    `<div class="preset-btn" onclick="document.getElementById('formula').value='${k}';">${k}<br><span style="font-size:10px;color:var(--text-muted);">${v}</span></div>`
-  ).join('');document.getElementById('presetGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    `<button type="button" class="preset-btn" onclick="applyMolarPreset('${k}')">${k}<br><span style="font-size:10px;color:var(--text-muted);">${v}</span></button>`
+  ).join('');document.getElementById('presetGrid').innerHTML=__g1;
+}
+function applyMolarPreset(k){
+  const f=document.getElementById('formula');if(!f)return;
+  f.value=k;
+  const r=document.getElementById('result');if(r)r.innerHTML='<p style="color:var(--text-muted);text-align:center;">已选择 '+k+'，请确认样品质量后点击计算。</p>';
 }
 
-// 解析分子式 (支持括号)
+// 严格解析分子式：支持元素、括号倍数、水合物连接点与前缀系数；不支持字符直接报错
 function parseFormula(formula) {
-  const counts = {};
-  function parse(tokens, multiplier) {
-    let i = 0;
-    while (i < tokens.length) {
-      const t = tokens[i];
-      if (t === '(') {
-        // 找匹配的 )
-        let depth = 1, j = i + 1;
-        while (j < tokens.length && depth > 0) {
-          if (tokens[j] === '(') depth++;
-          else if (tokens[j] === ')') depth--;
-          j++;
-        }
-        const inner = tokens.slice(i+1, j-1);
-        i = j;
-        let num = '';
-        while (i < tokens.length && /[0-9]/.test(tokens[i])) { num += tokens[i]; i++; }
-        parse(inner, multiplier * (parseInt(num) || 1));
-      } else if (/[A-Z]/.test(t[0])) {
-        let elem = t[0];
-        if (t.length > 1 && /[a-z]/.test(t[1])) { elem += t[1]; }
-        // 数字
-        let num = '';
-        let k = elem.length;
-        while (k < t.length && /[0-9]/.test(t[k])) { num += t[k]; k++; }
-        counts[elem] = (counts[elem] || 0) + multiplier * (parseInt(num) || 1);
-        i = t.length;
-        // 处理 tokens 是字符串的情况
-        if (typeof tokens === 'string') i = tokens.length;
-      } else {
-        i++;
+  let f=String(formula||'').replace(/\s+/g,'');
+  if(!f) throw new Error('化学式为空');
+  if(/[<>&"']/.test(f)) throw new Error('化学式含不支持的特殊字符');
+  let i=0;
+  const counts=Object.create(null);
+  function readNum(){
+    let n='';
+    while(i<f.length && /[0-9]/.test(f[i])){n+=f[i];i++;}
+    return n===''?null:parseInt(n,10);
+  }
+  function add(src,k){
+    for(const e in src){counts[e]=(counts[e]||0)+src[e]*k;}
+  }
+  function parseSeq(out,stop,top){
+    while(i<f.length){
+      const c=f[i];
+      if(stop&&c===stop)return;
+      if(top&&(c==='·'||c==='*'||c==='•'||c==='.'))return;
+      if(c==='('){
+        i++; const inner=Object.create(null); parseSeq(inner,')',false);
+        if(i>=f.length||f[i]!==')') throw new Error('括号不匹配');
+        i++; const m=readNum()||1; add(inner,m);
+      }else if(c===')'){
+        throw new Error('括号不匹配');
+      }else if(/[A-Z]/.test(c)){
+        let e=c;i++;
+        if(i<f.length&&/[a-z]/.test(f[i])){e+=f[i];i++;}
+        if(!/^[A-Z][a-z]?$/.test(e)) throw new Error('元素符号无效：'+e);
+        const n=readNum()||1;out[e]=(out[e]||0)+n;
+      }else{
+        throw new Error('不支持的字符：'+c);
       }
     }
+    if(stop) throw new Error('括号不匹配');
   }
-  // 简化为字符级解析
-  counts._reset = true;
-  Object.keys(counts).forEach(k => delete counts[k]);
-  const tokens = tokenize(formula);
-  parseTokens(tokens, 1, counts);
+  function parsePart(){
+    const lead=readNum()||1;
+    if(i>=f.length) throw new Error('水合物连接点后缺少化学式');
+    const part=Object.create(null); parseSeq(part,null,true); add(part,lead);
+  }
+  parsePart();
+  while(i<f.length){
+    const sep=f[i];
+    if(sep!=='·'&&sep!=='*'&&sep!=='•'&&sep!=='.') throw new Error('不支持的字符：'+sep);
+    i++; parsePart();
+  }
   return counts;
 }
 
-function tokenize(formula) {
-  // 转为 tokens 数组,每个 token 可能是 ( ), 元素+数字
-  const tokens = [];
-  let i = 0;
-  while (i < formula.length) {
-    const c = formula[i];
-    if (c === '(' || c === ')') { tokens.push(c); i++; }
-    else if (/[A-Z]/.test(c)) {
-      let t = c;
-      i++;
-      if (i < formula.length && /[a-z]/.test(formula[i])) { t += formula[i]; i++; }
-      while (i < formula.length && /[0-9]/.test(formula[i])) { t += formula[i]; i++; }
-      tokens.push(t);
-    } else {
-      i++;
-    }
-  }
-  return tokens;
-}
-
-function parseTokens(tokens, mult, counts) {
-  for (let i = 0; i < tokens.length; i++) {
-    const t = tokens[i];
-    if (t === '(') {
-      // 找匹配的 )
-      let depth = 1, j = i + 1;
-      while (j < tokens.length && depth > 0) {
-        if (tokens[j] === '(') depth++;
-        else if (tokens[j] === ')') depth--;
-        j++;
-      }
-      const inner = tokens.slice(i+1, j-1);
-      let num = 1;
-      if (j < tokens.length && /^[0-9]/.test(tokens[j])) num = parseInt(tokens[j]);
-      parseTokens(inner, mult * num, counts);
-      i = j;
-    } else {
-      // 元素+数字
-      const m = t.match(/^([A-Z][a-z]?)(\d*)$/);
-      if (m) {
-        const elem = m[1];
-        const num = m[2] ? parseInt(m[2]) : 1;
-        counts[elem] = (counts[elem] || 0) + mult * num;
-      }
-    }
-  }
-}
 
 function calc() {
   const formula = document.getElementById('formula').value.trim();
   const mass = +document.getElementById('mass').value || 0;
   if (!formula) { document.getElementById('result').innerHTML=''; ToolBox.showToast(i18nText('toast.msg770'),'error'); return; }
 
-  const counts = parseFormula(formula);
+  let counts;
+  try{ counts = parseFormula(formula); }catch(e){ document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 化学式无法解析：'+(e.message||e)+'</p>'; return; }
   let molar = 0;
   const breakdown = [];
   for (const [elem, cnt] of Object.entries(counts)) {
@@ -397,7 +363,7 @@ function calc() {
 
   const __g2=`
     <h3 style="text-align:center;margin-bottom:12px;">⚖️ 计算结果</h3>
-    <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:16px;">${formula} · ${mass} g</p>
+    <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:16px;">${String(formula).replace(/[&<>\"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch];})} · ${mass} g</p>
 
     <div class="result-block">
       <div class="result-label">摩尔质量</div>
@@ -584,11 +550,11 @@ else document.addEventListener('DOMContentLoaded', __molar_massBoot);
     </a>
     <a href="mixture-ratio.html" class="related-tool-card">
       <span class="rt-icon">⚗️</span>
-      <span class="rt-info"><span class="rt-name">混合配比</span><span class="rt-desc">输入两种溶液的浓度与体积，计算混合后的浓度、稀释加水量或酒精度，支持配比反算，用于调配与实验备料</span></span>
+      <span class="rt-info"><span class="rt-name">混合配比</span><span class="rt-desc">输入两种溶液的浓度与同基准用量（质量 g 或体积 mL），计算混合浓度、稀释加水量或酒精降度；</span></span>
     </a>
     <a href="miaomu-guige-zhiliang-yanshou-biaozhun.html" class="related-tool-card">
-      <span class="rt-icon">⚖️</span>
-      <span class="rt-info"><span class="rt-name">苗木（规格/质量/验收）标准</span><span class="rt-desc">输入苗木的地径、苗高、冠幅等规格数据，对照质量分级标准判定等级并给出验收是否合格的结论，用于苗木采购…</span></span>
+      <span class="rt-icon">🌳</span>
+      <span class="rt-info"><span class="rt-name">苗木抽检合格率与规格符合率（示例）</span><span class="rt-desc">输入抽检总株数、合格株数与规格符合株数，计算两项比例并按示例阈值分级；</span></span>
     </a>
   </div>
 </div>

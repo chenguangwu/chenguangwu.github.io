@@ -124,7 +124,7 @@ window.INDUSTRY_INFO = {
   'gardening'            : { name: '园艺种植', icon: '🌿', hot: 124273 },
   'language'             : { name: '语言', icon: '🌍', hot: 123732 },
   'pet'                  : { name: '宠物养护', icon: '🐾', hot: 122542 },
-  'chemical'             : { name: '化工材料', icon: '⚗️', hot: 122385 },
+  'chemical'             : { name: '化工材料', icon: '⚗️', hot: 122393 },
   'leather'              : { name: '皮革加工', icon: '👜', hot: 122010 },
   'safety'               : { name: '安全生产', icon: '🦺', hot: 121034 },
   'decor'                : { name: '室内装修', icon: '🛋️', hot: 119659 },
