@@ -80,6 +80,11 @@
 </script>
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
+<style>
+.sc-tabs{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap}
+.sc-tab{border:1px solid var(--border);background:var(--bg);color:var(--text);padding:7px 13px;border-radius:10px;cursor:pointer}
+.sc-tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+</style>
 </head>
 <body>
 <h1 class="sr-only">标准曲线拟合与未知样品浓度计算器</h1>
@@ -162,10 +167,26 @@
 </dl>
 <h3>适用边界</h3>
 <p>本工具只做线性拟合，不处理二次曲线、对数曲线、内标法、基质匹配校准或峰面积积分。标准曲线结果不能替代方法验证、检出限/定量限评估、不确定度评定和实验室质量控制。数据只在浏览器本地计算，不上传。</p>
+<div class="sc-tabs" role="tablist" aria-label="方法对比与拟合提示">
+  <button class="sc-tab active" type="button" role="tab" aria-selected="true" onclick="showScTab('compare',this)">与其他校准方法对比</button>
+  <button class="sc-tab" type="button" role="tab" aria-selected="false" onclick="showScTab('tips',this)">拟合注意事项</button>
+</div>
+<div id="scPanelCompare">
+<p>对比「单点校准」与「多点标准曲线」：单点校准只用一个标准浓度按比例换算，快但无法发现截距偏移和线性变差；本页用至少 3 个点做最小二乘，能给出斜率、截距、R² 与逐点残差，并标记超出标准范围的外推。它不替代内标法、标准加入法或基质匹配校准。</p>
+</div>
+<div id="scPanelTips" hidden>
+<ul class="dd-list">
+<li>标准点应覆盖样品预期浓度，不要全部挤在高浓度端。</li>
+<li>先检查空白与基线；截距明显偏离零时，先排查污染、基体或仪器漂移。</li>
+<li>R² 高不代表准确，重点看低浓度点和最大绝对残差。</li>
+<li>超出最高标准点的反算结果只能作参考，应稀释重测或补点。</li>
+</ul>
+</div>
 </section>
 
 <script>
 var __scLast=null;
+function showScTab(name,btn){var c=document.getElementById('scPanelCompare'),t=document.getElementById('scPanelTips');var tips=name==='tips';c.hidden=tips;t.hidden=!tips;var tabs=document.querySelectorAll('.sc-tab');for(var i=0;i<tabs.length;i++){tabs[i].classList.toggle('active',tabs[i]===btn);tabs[i].setAttribute('aria-selected',tabs[i]===btn?'true':'false');}}
 function num(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function fmt(v,d){if(!isFinite(v))return '—';return Number(v).toFixed(d===undefined?4:d);}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -295,7 +316,11 @@ function exportCSV(){
   var blob=new Blob([lines.join('\n')],{type:'text/csv;charset=utf-8'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='standard-curve.csv';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},500);
 }
-document.addEventListener('DOMContentLoaded',function(){clearOutput();});
+document.addEventListener('DOMContentLoaded',function(){
+  try{var d=localStorage.getItem('standard_curve_dil');if(d){document.getElementById('dil').value=d;}}catch(e){}
+  var dil=document.getElementById('dil');if(dil)dil.addEventListener('change',function(){try{localStorage.setItem('standard_curve_dil',dil.value);}catch(e){}});
+  clearOutput();
+});
 </script>
 </div>
 <!-- 相关工具 -->

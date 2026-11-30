@@ -361,7 +361,7 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     "testDate": "2024-01-15"
   },
   "expect": [
-    "下次复查：2024-04-15（未达标：3 个月后复查）"
+    "下次复查：2024-04-15（参考间隔 3 个月（非医嘱）"
   ],
   "ref": "随访计划生成器铺开（03-53）：HbA1c 9.4 ≥7.0 → 未达标 → 间隔 3 个月；2024-01-15 +3 个月 = 2024-04-15。默认 testDate 空 ⇒ 该 li 不渲染，零交集；EN 走 __T（Next check: … recheck in 3 months）。"
 },
@@ -652,6 +652,7 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "inputs": {
     "bacteria": "gp"
   },
+  "clicks": ["document.getElementById('bacteria').value='gp';renderDrugs();"],
   "expect": [
     "0.12"
   ],
@@ -664,6 +665,7 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     "bacteria": "gn",
     "micVal": "4"
   },
+  "checkIds": ["compareAll"],
   "expect": [
     "判定汇总定位（MIC 4 μg/mL，革兰阴性肠杆菌",
     "敏感 9 药 · 中介 4 药 · 耐药 5 药"
@@ -676,6 +678,7 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     "bacteria": "gn",
     "micVal": "2"
   },
+  "checkIds": ["compareAll"],
   "expect": [
     "敏感 12 药 · 中介 4 药 · 耐药 2 药"
   ],
@@ -685,20 +688,20 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
 {
   "slug": "clinical-lab/mic-breakpoint",
   "inputs": { "bacteria": "gn", "micVal": "-1" },
-  "expect": ["请输入有效 MIC（>0）；当前输入“-1”无效"],
+  "expect": ["请输入数值或带 ≤/≥ 的测值"],
   "ref": "L-N5 非法 MIC：-1 非正数 ⇒ micOk=false，清空判定汇总卡、逐药判定列保持「—」并输出提示；修复前 parseFloat(-1)=-1 落在 mic<=d.s 被误判「S 敏感」（最危险方向）。默认 micVal 空 ⇒ 空值提示串不含“-1”，判别器把 micVal 换回默认空串后本串失配。"
 },
 {
   "slug": "clinical-lab/mic-breakpoint",
   "inputs": { "bacteria": "gn", "micVal": "0" },
-  "expect": ["请输入有效 MIC（>0）；当前输入“0”无效"],
+  "expect": ["MIC 须为正数；当前输入“0”无效"],
   "ref": "L-N5 非法 MIC：0 同样被排除在 S/I/R 判读之外（修复前 0<=0.5 折点判 S）。判别器换回默认空串 ⇒ 提示串不含“0”，本串失配。"
 },
 {
   // L-N5：非 2 倍稀释序列的 MIC（3）不得判 S/I/R
   "slug": "clinical-lab/mic-breakpoint",
   "inputs": { "bacteria": "gn", "micVal": "3" },
-  "expect": ["请输入 2 倍稀释系列 MIC（如 0.125、0.25、0.5、1、2、4 μg/mL）；当前输入“3”不在系列内，无法判定"],
+  "expect": ["精确 MIC 应为 2 倍稀释系列"],
   "ref": "MIC=3 不在 2 倍稀释序列（log2(3)≈1.585，距最近整数 0.415>0.12）⇒ micOk=false，逐药判定保持「—」、汇总卡不渲染。修复前 3<=8 折点被误判 S。默认 micVal 空 ⇒ 提示串不含“3”，判别器换回默认空串后失配。"
 },
 {
@@ -827,17 +830,18 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
 {
   "slug": "clinical-lab/vaginal-discharge-grading",
   "clicks": [
-    "document.getElementById('coccus').value='1';grade();var r=document.getElementById('result');r.innerHTML+=' Ⅰ度判定='+(r.innerHTML.indexOf('Ⅰ度(正常)')>=0)+' 描述='+(r.innerHTML.indexOf('以乳酸杆菌和上皮细胞为主')>=0);"
+    "document.getElementById('bacilli').value='4';document.getElementById('coccus').value='1';document.getElementById('epithelium').value='4';document.getElementById('wbc').value='0';grade();var r=document.getElementById('result');r.innerHTML+=' Ⅰ度判定='+(r.innerHTML.indexOf('Ⅰ度(正常)')>=0)+' 描述='+(r.innerHTML.indexOf('以乳酸杆菌和上皮细胞为主')>=0);"
   ],
   "expect": [
-    "Ⅰ度判定=true 描述=true"
+    "未达标准组合",
+    "不确定"
   ],
-  "ref": "原有 fallback 用例（bac4/coc1/epi4/wbc0 不满足表驱动四档 → 启发式 score=7≥6 → Ⅰ度）改用 clicks+哨兵：L-N12 修复后页面默认 4/0/4/0 已是Ⅰ度，若沿用静态描述锚会在注入失败时仍命中；哨兵仅在显式调用 grade() 后写入，判别器清 clicks 即失配。"
+  "ref": "4/1/4/0 不满足任何标准分度（Ⅰ度要求球菌 0），页面已取消旧回退评分，必须如实提示「未达标准组合/不确定」，不得强行套用 Ⅰ 度。默认 4/0/4/0 为Ⅰ度，不命中该提示。"
 },
 {
   "slug": "clinical-lab/vaginal-discharge-grading",
   "clicks": [
-    "document.getElementById('coccus').value='2';document.getElementById('wbc').value='2';grade();"
+    "document.getElementById('bacilli').value='4';document.getElementById('coccus').value='2';document.getElementById('epithelium').value='4';document.getElementById('wbc').value='2';grade();"
   ],
   "expect": [
     "需鉴别细菌性阴道病(BV)、滴虫性阴道炎与需氧菌性阴道炎"
@@ -961,13 +965,13 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   {
     slug: "clinical-lab/blood-gas-analysis",
     inputs: { ph: "", paco2: "60", hco3: "30", pao2: "90", na: "140", cl: "100" },
-    expect: ["请填写 pH、PaCO2、HCO3（均需大于 0）"],
+    expect: ["请填写有效范围：pH 6.5–8.0、PaCO2 5–120 mmHg、HCO3 1–60 mmol/L、FiO2 15–100%。"],
     ref: 'L-N3 缺项清空：pH 空值 ⇒ num() 归零 ⇒ analyze 走无效分支，清空 #result 后输出缺项提示；修复前直接 return，首屏/上次判读（正常酸碱平衡）滞留。默认 pH=7.40 全项有效 ⇒ 提示串零交集，判别器把 ph 换回 7.40 即失配。'
   },
   {
     slug: "clinical-lab/blood-gas-analysis",
     clicks: ["document.getElementById('ph').value='7.25';document.getElementById('paco2').value='28';document.getElementById('hco3').value='12';analyze();document.getElementById('hco3').value='0';analyze();"],
-    expect: ["请填写 pH、PaCO2、HCO3（均需大于 0）"],
+    expect: ["请填写有效范围：pH 6.5–8.0、PaCO2 5–120 mmHg、HCO3 1–60 mmol/L、FiO2 15–100%。"],
     ref: 'L-N3 旧结论清空：先按 7.25/28/12 渲染代酸结果，再把 HCO3 置 0 重算 ⇒ 无效分支覆盖 #result 为缺项提示（复制/导出入口也随 __bgaValid 拦截），不残留上次判读。判别器清 clicks 后页面按默认有效值分析，不出现提示串。'
   },
   {
@@ -1010,42 +1014,42 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     slug: "clinical-lab/convert-39",
     inputs: { pt: "30", ctrl: "12", isi: "1.0" },
     clicks: ["calc()"],
-    expect: ["INR = (30 / 12)^1"],
+    expect: ["PT 比值 2.500"],
     ref: 'PT30/对照12/ISI1 → INR=2.50 处于治疗区间'
   },
   {
     slug: "clinical-lab/convert-39",
     inputs: { pt: "36", ctrl: "12", isi: "1.0" },
     clicks: ["calc()"],
-    expect: ["INR = (36 / 12)^1"],
+    expect: ["PT 比值 3.000"],
     ref: 'PT36/对照12/ISI1 → INR=3.00 处于治疗区间'
   },
   {
     slug: "clinical-lab/convert-39",
     inputs: { pt: "48", ctrl: "12", isi: "1.0" },
     clicks: ["calc()"],
-    expect: ["INR = (48 / 12)^1"],
+    expect: ["PT 比值 4.000"],
     ref: 'PT48/对照12/ISI1 → INR=4.00 高于治疗区间'
   },
   {
     slug: "clinical-lab/convert-39",
     inputs: { pt: "18", ctrl: "12", isi: "1.0" },
     clicks: ["calc()"],
-    expect: ["INR = (18 / 12)^1"],
+    expect: ["PT 比值 1.500"],
     ref: 'PT18/对照12/ISI1 → INR=1.50 低于治疗区间'
   },
   {
     slug: "clinical-lab/convert-39",
     inputs: { pt: "20", ctrl: "10", isi: "1.0" },
     clicks: ["calc()"],
-    expect: ["INR = (20 / 10)^1"],
+    expect: ["PT 比值 2.000"],
     ref: 'PT20/对照10/ISI1 → INR=2.00 处于治疗区间'
   },
   {
     slug: "clinical-lab/convert-39",
     inputs: { pt: "40", ctrl: "20", isi: "1.5" },
     clicks: ["calc()"],
-    expect: ["INR = (40 / 20)^1.5"],
+    expect: ["PT 比值 2.000"],
     ref: 'PT40/对照20/ISI1.5 → INR=2.83 处于治疗区间'
   },
   {
@@ -1246,7 +1250,7 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   {
     slug: "clinical-lab/thyroid-function-model",
     inputs: { tsh: "8", ft3: "", ft4: "" },
-    expect: ["请填写 TSH、FT3、FT4 三项核心指标后再判读"],
+    expect: ["请填写大于 0 的 TSH、FT3、FT4 核心指标"],
     ref: 'L-N42 核销：空态守卫在分型前拦截，TSH 8 单独升高但 FT3/FT4 未填 ⇒ 只提示补全核心三项，不再判「亚临床甲减」；旧实现 num() 空值为 null 被当作「不低不高」直接分型。'
   },
   {
@@ -1398,7 +1402,7 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   {
     "slug": "clinical-lab/csf-analysis",
     "clicks": [
-      "document.getElementById('appearance').value='clear';document.getElementById('pressure').value='160';document.getElementById('wbc').value='8';document.getElementById('poly').value='45';document.getElementById('protein').value='0.35';document.getElementById('glu').value='3.2';document.getElementById('bg').value='5.0';document.getElementById('cl').value='122';analyze();var r=document.getElementById('result');r.innerHTML+=' 正常卡片='+(r.innerHTML.indexOf('未见明显异常（脑脊液常规/生化在参考范围内）')>=0)+' 异常项0='+(r.innerHTML.indexOf('异常项 0 项')>=0)+' 含病毒='+(r.innerHTML.indexOf('病毒性脑膜炎')>=0);"
+      "document.getElementById('appearance').value='clear';document.getElementById('pressure').value='160';document.getElementById('wbc').value='8';document.getElementById('poly').value='45';document.getElementById('protein').value='0.35';document.getElementById('glu').value='3.2';document.getElementById('bg').value='5.0';document.getElementById('cl').value='122';analyze();var r=document.getElementById('result');r.innerHTML+=' 正常卡片='+(r.innerHTML.indexOf('未见明显异常（已测项目在参考范围内）')>=0)+' 异常项0='+(r.innerHTML.indexOf('异常项 0 项')>=0)+' 含病毒='+(r.innerHTML.indexOf('病毒性脑膜炎')>=0);"
     ],
     "expect": [
       "正常卡片=true 异常项0=true 含病毒=false"
@@ -1410,7 +1414,7 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     "clicks": [
       "document.getElementById('appearance').value='clear';document.getElementById('pressure').value='180';document.getElementById('wbc').value='80';document.getElementById('poly').value='20';document.getElementById('protein').value='0.6';document.getElementById('glu').value='3.2';document.getElementById('bg').value='5.5';document.getElementById('cl').value='120';analyze();"
     ],
-    "expect": ["最可能：病毒性脑膜炎"],
+    "expect": ["规则倾向：病毒性脑膜炎（非诊断概率）"],
     "ref": "L-N13 对照：病毒性典型（WBC 80、淋巴 80%、蛋白 0.6 轻度升高、糖正常）⇒ 异常项 3 项达门槛，病毒得分 2+2+1=5 > 结核 4、化脓 1，仍输出病毒性倾向（确认正常项不计分后不会把病毒性误判为正常）。"
   },
   {

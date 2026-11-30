@@ -125,6 +125,8 @@
 <div id="meetError" role="alert"></div>
 <div id="meetWarnings"></div>
 <div id="meetTimeline" class="mtz-timeline" hidden></div>
+<div style="margin:12px 0 4px;"><canvas id="meetChart" width="720" height="150" aria-label="各参与者工作时段与共同重叠条形图"></canvas></div>
+<div id="meetTable"></div>
 <div id="meetResult" class="mtz-cards"></div>
 </div>
 <div class="card">
@@ -134,6 +136,16 @@
 <li>“基准日期”按基准时区的当地日历解释；其他城市可能显示为前一天或后一天，这是正常的跨日结果。</li>
 <li>夏令时切换会让某些当地时刻不存在或重复。工具会提示并跳过不存在的时刻，重复时刻取较早的一次。</li>
 <li>结果只代表所填工作时段，不含午休、法定节假日、临时请假和个人偏好，发出邀请前仍需人工确认。</li>
+</ul>
+</div>
+<div class="card">
+<h3>与其他排期工具的对比</h3>
+<p>对比「多参与人空闲时段查找」：那款工具手工录入忙碌区间后合并空闲候选；本页以各参与者的当地工作时段为输入，自动做时区换算并找出跨城市共同空档。示例数据使用虚构团队，仅用于演示，不读取任何人的真实日历。</p>
+<h3>常见问题</h3>
+<ul>
+<li><strong>日期按谁的时区解释？</strong>按你选择的基准时区解释；其他城市可能落在前一天或后一天，这是正常的跨日结果。</li>
+<li><strong>夏令时怎么办？</strong>工具会跳过不存在的当地时刻，重复时刻取较早一次，并在结果上方提示受影响的城市。</li>
+<li><strong>会把参与者信息上传吗？</strong>不会。参与者姓名和时段只在当前浏览器内存中计算；页面只记住基准时区和会议时长两个偏好。</li>
 </ul>
 </div>
 </main>
@@ -200,7 +212,11 @@ function defaultRows(){
 function init(){
   document.getElementById('refTz').innerHTML=makeOptions('Asia/Shanghai');
   document.getElementById('meetDate').value=dateKeyNow('Asia/Shanghai');
+  try{var pref=JSON.parse(localStorage.getItem('mtz_meeting_prefs')||'{}');if(pref.tz){document.getElementById('refTz').value=pref.tz;}if(pref.duration){document.getElementById('duration').value=pref.duration;}}catch(e){}
   __meet.rows=defaultRows(); renderRows();
+  function savePref(){try{localStorage.setItem('mtz_meeting_prefs',JSON.stringify({tz:document.getElementById('refTz').value,duration:document.getElementById('duration').value}));}catch(e){}}
+  document.getElementById('refTz').addEventListener('change',savePref);
+  document.getElementById('duration').addEventListener('change',savePref);
 }
 function renderRows(){
   var box=document.getElementById('meetRows');
@@ -289,6 +305,7 @@ function computeOverlap(){
   setStatus(msg);
   if(!common.length){
     document.getElementById('meetResult').innerHTML='<div class="info-box">'+esc(tr('可尝试缩短会议、调整某位参与者的工作时段，或改到前后一天。工具不会自动推荐工作日以外的时间。','Try a shorter meeting, adjust a participant’s working hours, or check the previous or next day. The tool will not recommend time outside working hours.'))+'</div>';
+    document.getElementById('meetTable').innerHTML='';
   }
 }
 function renderWarnings(w){
@@ -302,6 +319,19 @@ function renderTimeline(win,per,common){
   var comb='<div class="mtz-label"><strong>'+esc(tr('共同时间','Common'))+'</strong><div class="mtz-bar common">'+segs(common)+'</div></div>';
   box.innerHTML='<div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">'+esc(tr('基准日时间轴：','Reference-day timeline: ')+win.date+' · '+tzLabel(win.refTz))+'</div>'+rows+comb+
     '<div class="mtz-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>';
+  drawMeetChart(win,per,common);
+}
+function drawMeetChart(win,per,common){
+  var cv=document.getElementById('meetChart');if(!cv||!cv.getContext)return;
+  var ctx=cv.getContext('2d'),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);
+  var left=100,right=20,base=h-24,span=win.end-win.start,rows=per.length+1;
+  var rowH=Math.min(18,(base-10)/rows);
+  ctx.font='11px sans-serif';ctx.textAlign='left';
+  function bar(iv,color){
+    iv.forEach(function(x){var l=left+(x.start-win.start)/span*(w-left-right),ww=(x.end-x.start)/span*(w-left-right);ctx.fillStyle=color;ctx.fillRect(l,base-rows*rowH,ww,rowH*0.55);});
+  }
+  per.forEach(function(x,i){var y=base-(rows-i)*rowH;ctx.fillStyle='#475569';ctx.fillText(String(x.r.name||tzLabel(x.r.tz)).slice(0,12),4,y+rowH*0.5);bar(x.iv,'#93c5fd');});
+  ctx.fillStyle='#475569';ctx.fillText(tr('共同','Common'),4,base-rowH*0.5);bar(common,'#059669');
 }
 function renderCards(common,per,win,dur){
   var box=document.getElementById('meetResult');if(!common.length){box.innerHTML='';return;}
@@ -313,6 +343,10 @@ function renderCards(common,per,win,dur){
     return '<div class="mtz-card"><h4>'+esc(title)+'</h4><div style="font-size:13px;color:var(--text-muted);">'+esc(tr('基准时区','Reference zone'))+' '+esc(win.refTz)+' · '+esc(fmtLocal(x.start,win.refTz))+'–'+esc(fmtTime(x.end,win.refTz))+'</div><div>'+chips+'</div></div>';
   }).join('');
   __meet.last.text=lines.join('\n\n');
+  var first=common[0],tbl=document.getElementById('meetTable');
+  if(first){
+    tbl.innerHTML='<h3 style="font-size:15px;margin:16px 0 6px;">'+esc(tr('首个共同空档的当地时间','Local times of the first common slot'))+'</h3><table><thead><tr><th>'+esc(tr('参与者','Participant'))+'</th><th>'+esc(tr('时区','Time zone'))+'</th><th>'+esc(tr('当地开始','Local start'))+'</th><th>'+esc(tr('当地结束','Local end'))+'</th></tr></thead><tbody>'+per.map(function(p){return '<tr><td>'+esc(p.r.name||tzLabel(p.r.tz))+'</td><td>'+esc(p.r.tz)+'</td><td>'+esc(fmtLocal(first.start,p.r.tz))+'</td><td>'+esc(fmtTime(first.end,p.r.tz))+'</td></tr>';}).join('')+'</tbody></table>';
+  } else tbl.innerHTML='';
 }
 function copyResult(){
   if(!__meet.last||!__meet.last.text){setStatus(tr('先点击“查找共同时间”。','Calculate common slots first.'));return;}

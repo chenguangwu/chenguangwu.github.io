@@ -23,6 +23,9 @@
 .redact-rules{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
 .redact-rules label{font-size:13px}
 .redact-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.redact-tabs{display:flex;gap:8px;margin:4px 0 12px}
+.redact-tab{border:1px solid var(--border);background:var(--bg);color:var(--text);padding:7px 14px;border-radius:10px;cursor:pointer}
+.redact-tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .redact-hits{max-height:380px;overflow:auto;border:1px solid var(--border);border-radius:8px}
 .redact-hit{display:grid;grid-template-columns:auto 96px 1fr 1.2fr;gap:8px;align-items:center;padding:7px 9px;border-bottom:1px solid var(--border);font-size:13px}
 .redact-hit:last-child{border-bottom:0}
@@ -134,6 +137,7 @@
 <div id="hitList" class="redact-hits"><div class="redact-empty">尚未扫描。</div></div>
 <h3 style="font-size:15px;margin:18px 0 6px;">脱敏预览（已应用处高亮）</h3>
 <div id="redactPreview" class="redact-preview"><span style="color:var(--text-muted)">扫描后在此预览。</span></div>
+<div style="margin:14px 0 4px;"><canvas id="redactChart" width="720" height="150" aria-label="命中类别分布条形图"></canvas></div>
 </div>
 <div class="card">
 <h3>复核与边界</h3>
@@ -143,6 +147,37 @@
 <li>脱敏是可读性处理，不是不可逆匿名化。复制到公开渠道前仍需人工复核上下文、截图、附件和元数据。</li>
 <li>所有识别和替换都在当前页面内存中完成，不写入 localStorage、URL、日志或统计字段；刷新页面即丢失。</li>
 </ul>
+</div>
+<div class="card">
+<div class="redact-tabs" role="tablist" aria-label="规则与常见问题">
+  <button class="redact-tab active" type="button" role="tab" aria-selected="true" onclick="showRedactTab('rules',this)">识别规则</button>
+  <button class="redact-tab" type="button" role="tab" aria-selected="false" onclick="showRedactTab('faq',this)">常见问题</button>
+</div>
+<div id="redactRulesPanel">
+<h3>识别规则与替换方式</h3>
+<table>
+<thead><tr><th scope="col">类别</th><th scope="col">识别依据</th><th scope="col">默认替换</th><th scope="col">边界</th></tr></thead>
+<tbody>
+<tr><td>手机号</td><td>中国大陆 11 位手机号；可带 +86 与空格/连字符</td><td>[手机号]</td><td>不覆盖境外号码</td></tr>
+<tr><td>邮箱</td><td>常见 local@domain 形式</td><td>[邮箱]</td><td>可能漏掉非常规地址</td></tr>
+<tr><td>身份证</td><td>18 位、出生日期合法、校验位通过</td><td>[身份证]</td><td>不验证行政区划真实性</td></tr>
+<tr><td>银行卡</td><td>13–19 位数字并通过 Luhn 校验</td><td>[银行卡]</td><td>不识别卡组织与有效期</td></tr>
+<tr><td>IPv4</td><td>四段 0–255 点分地址</td><td>[IP]</td><td>不覆盖 IPv6</td></tr>
+<tr><td>自定义</td><td>你填写的敏感词，按原文匹配</td><td>[敏感词]</td><td>区分大小写，需逐处复核</td></tr>
+</tbody>
+</table>
+<p>示例数据为虚构文本，仅用于演示识别与排除流程；不要把自己的真实客户资料粘贴到任何在线示例中。</p>
+</div>
+<div id="redactFaqPanel" hidden>
+<h3>与其他替换工具的对比</h3>
+<p>对比「高级替换」和「文本批量脱敏」：高级替换按普通或正则规则改文本，适合格式清洗；本页先识别候选敏感项，再逐处应用或排除，并在预览里高亮替换结果，更适合发布前复核。两者都不上传文本。</p>
+<h3>常见问题</h3>
+<ul>
+<li><strong>为什么会有漏报？</strong>规则只覆盖常见格式；姓名、地址、护照、工号等未自动识别，必须人工补查。</li>
+<li><strong>替换后能直接公开吗？</strong>不能保证。脱敏是可读性处理，不是不可逆匿名化；截图、附件、元数据和上下文仍可能泄露身份。</li>
+<li><strong>会把文本存到浏览器吗？</strong>不会写入 localStorage、URL 或统计字段；刷新页面即丢失。</li>
+</ul>
+</div>
 </div>
 </main>
 <script>
@@ -230,9 +265,24 @@ function scanText(){
   if(!hits.length){setStatus(tr('未发现符合规则的敏感信息；这不代表文本一定安全，请人工复核。','No rule matches found. This does not mean the text is safe; review it manually.'));}
   else setStatus(tr('发现 '+hits.length+' 处匹配，请逐处确认或排除。','Found '+hits.length+' match(es). Confirm or exclude each one.'));
 }
+function drawRedactChart(){
+  var cv=document.getElementById('redactChart');if(!cv||!cv.getContext)return;
+  var ctx=cv.getContext('2d'),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);
+  if(!__redact.hits.length){ctx.fillStyle='#64748b';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText(tr('扫描后显示命中类别分布','Hit categories appear after scanning'),w/2,h/2);return;}
+  var counts={};__redact.hits.forEach(function(x){counts[x.cat]=(counts[x.cat]||0)+1;});
+  var keys=Object.keys(counts),max=Math.max.apply(null,keys.map(function(k){return counts[k];}));
+  var colors=['#2563eb','#059669','#d97706','#dc2626','#7c3aed','#0891b2'];
+  var base=h-26,barW=Math.min(80,(w-80)/Math.max(1,keys.length)-10);
+  ctx.font='12px sans-serif';ctx.textAlign='center';
+  keys.forEach(function(k,i){var bh=Math.max(4,Math.round((h-52)*counts[k]/max)),x=50+i*((w-90)/Math.max(1,keys.length)),y=base-bh;
+    ctx.fillStyle=colors[i%colors.length];ctx.fillRect(x,y,barW,bh);
+    ctx.fillStyle='#111827';ctx.fillText(String(counts[k]),x+barW/2,y-6);
+    ctx.fillStyle='#475569';ctx.fillText(categoryName(k),x+barW/2,base+18);
+  });
+}
 function renderHits(){
   var box=document.getElementById('hitList');
-  if(!__redact.scanned||!__redact.hits.length){box.innerHTML='<div class="redact-empty">'+(__redact.scanned?esc(tr('没有命中项。','No matches.')):esc(tr('尚未扫描。','Not scanned yet.')))+'</div>';document.getElementById('hitStats').textContent='';return;}
+  if(!__redact.scanned||!__redact.hits.length){box.innerHTML='<div class="redact-empty">'+(__redact.scanned?esc(tr('没有命中项。','No matches.')):esc(tr('尚未扫描。','Not scanned yet.')))+'</div>';document.getElementById('hitStats').textContent='';drawRedactChart();return;}
   var active=__redact.hits.filter(function(h){return h.include;}).length;
   document.getElementById('hitStats').textContent=tr('共 '+__redact.hits.length+' 处，已应用 '+active+' 处。',''+__redact.hits.length+' hit(s), '+active+' applied.');
   box.innerHTML=__redact.hits.map(function(h,i){
@@ -243,6 +293,7 @@ function renderHits(){
       '<input type="text" data-act="rep" aria-label="'+esc(tr('替换值','Replacement'))+'" value="'+esc(h.replacement)+'">'+
     '</div>';
   }).join('');
+  drawRedactChart();
 }
 function renderPreview(){
   var pv=document.getElementById('redactPreview');var src=__redact.source;
@@ -257,6 +308,11 @@ function renderPreview(){
   });
   out+=src.slice(pos);pv.innerHTML=out;
   __redact.output=out;pv.dataset.applied=applied;
+}
+function showRedactTab(name,btn){
+  var rules=document.getElementById('redactRulesPanel'),faq=document.getElementById('redactFaqPanel');
+  var isFaq=name==='faq';rules.hidden=isFaq;faq.hidden=!isFaq;
+  var tabs=document.querySelectorAll('.redact-tab');for(var i=0;i<tabs.length;i++){tabs[i].classList.toggle('active',tabs[i]===btn);tabs[i].setAttribute('aria-selected',tabs[i]===btn?'true':'false');}
 }
 function updateHit(el){
   var row=el.closest('.redact-hit');if(!row)return;
