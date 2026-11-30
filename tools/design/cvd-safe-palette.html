@@ -528,6 +528,16 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
   function generate() {
     var n = S.count;
     var seeds = S.locks.filter(function (l) { return l.locked && l.rgb; }).map(function (l) { return l; });
+    if (seeds.length > n) {
+      S.result = null;
+      var names = seeds.map(function (l) { return l.hex; }).join('、');
+      var msg = isEn()
+        ? '⚠ ' + seeds.length + ' colors are locked (' + names + '), but the palette size is ' + n + '. Unlock at least ' + (seeds.length - n) + ' color(s) or increase the palette size before generating.'
+        : '⚠ 已锁定 ' + seeds.length + ' 个颜色（' + names + '），但配色数量为 ' + n + '。请先取消至少 ' + (seeds.length - n) + ' 个锁定，或把数量提高到 ' + seeds.length + ' 再生成。';
+      var out = $('csOut');
+      if (out) { out.innerHTML = '<p style="color:var(--danger);line-height:1.8">' + msg + '</p>'; }
+      return null;
+    }
     var mode = S.mode, strat = S.strategy;
     var seq;
     if (mode === 'sequential') { seq = rampSequential(n, seeds); }
@@ -536,7 +546,6 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
       // qualitative：lightness/auto 走明暗交替邻域搜索，maxmin 走全局最大化最小色差
       seq = greedyQualitative(n, seeds, strat);
     }
-    // 若种子超过 n，截断
     if (seq.length > n) { seq = seq.slice(0, n); }
     S.result = seq;
     return seq;
@@ -711,14 +720,14 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
   $('csStrategy').addEventListener('change', function () { S.strategy = this.value; });
   $('csGen').addEventListener('click', function () {
     const __h7='<div class="cs-loading">正在搜索最优安全配色…</div>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){$('csOut').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('csOut').innerHTML=__h7;
-    setTimeout(function () { generate(); renderResult(); }, 30);
+    setTimeout(function () { if (generate()) { renderResult(); } }, 30);
   });
 
   // 初始锁定一个示例色
   S.locks = [{ hex: '#0EA5E9', rgb: [14, 165, 233], locked: false }];
   renderLocks();
   // 首屏自动生成一组
-  setTimeout(function () { generate(); renderResult(); }, 30);
+  setTimeout(function () { if (generate()) { renderResult(); } }, 30);
 
   var _reT = null;
   document.addEventListener('toolbox:langchange', function () {

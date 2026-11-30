@@ -2031,7 +2031,7 @@ const CASES = [
       "cssOutput": "1\n2\n3"
     },
     "expect": [
-      "玻璃 方形玻璃\n\nabc123测试\n42\n42\n42\n42\n42\n42\n0.42\n42px\n42px\n0.42\n0.42\n42%\nabc123测试"
+      ".glass { background: rgba(255, 255, 255, 0.42); backdrop-filter: blur(42px) saturate(42%);"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"opacity\":\"42\",\"blur\":\"42\",\"radius\":\"42\",\"borderOp\":\"42\",\"shadow\":\"42\",\"saturate\":\"42\",\"bgColor\":\"abc123测试\",\"bgColorText\":\"abc123测试\",\"cssOutput\":\"1\\n2\\n3\"}，输出区含「玻璃 方形玻璃\n\nabc123测试\n42\n42\n42\n42\n42\n42\n0.42…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -3187,6 +3187,13 @@ const CASES = [
   inputs: { easing: "custom", bx1: "-0.5" },
   expect: ["cubic-bezier( 0 ,"],
   ref: "D-N54：x1 越界旧实现输出 cubic-bezier(-0.5, …)；修复后 x1/x2 clamp 到 0..1 并回写 ⇒ cubic-bezier(0, …。默认 easing 非 custom，不含该串 ⇒ 强判别。",
+},
+{
+  slug: "design/pattern-generator",
+  inputs: { size: "20", color1: "#22c55e", color2: "#0f172a" },
+  clicks: ["currentType='circles';generate();"],
+  expect: ["radial-gradient(circle, transparent 0%, transparent 12%, #0f172a 12%, #0f172a 20%, transparent 20%)"],
+  ref: "圆环应为中空环带：修复前 circles 用 `radial-gradient(#0f172a 20%, transparent 20%)`，中心实心、实际是圆点；修复后中心 0–12% 透明、12–20% 着环色、20% 外透明。默认 triangles 不含该串 ⇒ 强判别。",
 },
 {
   slug: "design/pattern-generator",

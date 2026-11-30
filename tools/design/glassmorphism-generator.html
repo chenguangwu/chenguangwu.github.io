@@ -45,14 +45,20 @@
 .tab-content{display:none;}
 .tab-content.active{display:block;}
 .preset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;}
-.preset-item{border:1px solid var(--border);border-radius:8px;overflow:hidden;cursor:pointer;transition:all 0.15s;}
+.preset-item{display:block;width:100%;padding:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;cursor:pointer;transition:all 0.15s;background:var(--card-bg);color:var(--text);font:inherit;text-align:left;appearance:none;}
 .preset-item:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.1);border-color:var(--primary);}
+.preset-item:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.preset-item.active{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary) inset;}
+.fav-wrap{position:relative;}
+.fav-del{position:absolute;top:6px;right:6px;z-index:3;width:28px;height:28px;border:0;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;}
+.fav-del:hover,.fav-del:focus-visible{background:var(--danger,#B91C1C);outline:2px solid #fff;outline-offset:1px;}
 .preset-item .preset-preview{height:100px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;}
 .preset-item .preset-glass{width:80px;height:50px;border-radius:8px;}
 .preset-item .preset-name{padding:8px;font-size:12px;text-align:center;color:var(--text-light);background:var(--card-bg);}
 .bg-pattern-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
-.bg-pattern-item{height:50px;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:all 0.15s;}
+.bg-pattern-item{height:50px;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:all 0.15s;padding:0;appearance:none;}
 .bg-pattern-item:hover{border-color:var(--primary);}
+.bg-pattern-item:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .bg-pattern-item.active{border-color:var(--primary);}
 @media(max-width:600px){
   .glass-box{width:180px;height:120px;font-size:16px;}
@@ -360,6 +366,22 @@ const PRESETS = [
   {name:'方形玻璃', opacity:20, blur:10, radius:0, borderOp:30, shadow:10, saturate:100, color:'#ffffff'},
 ];
 
+function __glassEn(){try{return !!(TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return document.documentElement.lang==='en-US';}}
+function buildGlassCSS(p){
+  if(!p){return '';}
+  const rgb = hexToRgb(p.color);
+  const op = Number(p.opacity) > 1 ? Number(p.opacity) / 100 : Number(p.opacity);
+  const bo = Number(p.borderOp) > 1 ? Number(p.borderOp) / 100 : Number(p.borderOp);
+  const sh = Number(p.shadow) > 1 ? Number(p.shadow) / 100 : Number(p.shadow);
+  const sat = Number(p.saturate != null ? p.saturate : 100);
+  return `background: rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${op});
+backdrop-filter: blur(${p.blur}px) saturate(${sat}%);
+-webkit-backdrop-filter: blur(${p.blur}px) saturate(${sat}%);
+border-radius: ${p.radius}px;
+border: 1px solid rgba(255, 255, 255, ${bo});
+box-shadow: 0 8px 32px rgba(0, 0, 0, ${sh});`;
+}
+
 function hexToRgb(hex){
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   return result ? {r:parseInt(result[1],16),g:parseInt(result[2],16),b:parseInt(result[3],16)} : {r:255,g:255,b:255};
@@ -393,14 +415,8 @@ function generate(){
   const rgb = hexToRgb(bg);
   const isDark = (rgb.r*299 + rgb.g*587 + rgb.b*114)/1000 < 128;
   const textColor = isDark ? '#fff' : '#333';
-  const borderColor = isDark ? `rgba(255,255,255,${borderOp})` : `rgba(255,255,255,${borderOp})`;
   
-  const css = `background: rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${op});
-backdrop-filter: blur(${blur}px) saturate(${saturate}%);
--webkit-backdrop-filter: blur(${blur}px) saturate(${saturate}%);
-border-radius: ${radius}px;
-border: 1px solid ${borderColor};
-box-shadow: 0 8px 32px rgba(0, 0, 0, ${shadow});`;
+  const css = buildGlassCSS({opacity:op, blur:blur, radius:radius, borderOp:borderOp, shadow:shadow, saturate:saturate, color:bg});
   
   const box = document.getElementById('glassBox');
   box.style.cssText = `
@@ -415,6 +431,7 @@ box-shadow: 0 8px 32px rgba(0, 0, 0, ${shadow});`;
   
   document.getElementById('cssOutput').value = `.glass {\n  ${css.split('\n').join('\n  ')}\n}`;
   updateFavBtn();
+  markPresetSelection();
 }
 
 function copyCSS(){
@@ -477,6 +494,17 @@ function updateFavBtn(){
   btn.textContent = isFav() ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"⭐ Saved":"⭐ 已收藏") : ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"⭐ Save":"⭐ 收藏");
 }
 
+function markPresetSelection(){
+  const cfg=getCurrentConfig();
+  const keys=['opacity','blur','radius','borderOp','shadow','saturate'];
+  const btns=document.querySelectorAll('#presetGrid .preset-item');
+  btns.forEach(function(btn,i){
+    const p=PRESETS[i]; if(!p) return;
+    const same=keys.every(function(k){return Number(cfg[k])===Number(p[k]);})&&String(cfg.color).toLowerCase()===String(p.color).toLowerCase();
+    btn.classList.toggle('active',same);
+    btn.setAttribute('aria-pressed',same?'true':'false');
+  });
+}
 function applyPreset(p){
   document.getElementById('opacity').value = p.opacity;
   document.getElementById('blur').value = p.blur;
@@ -486,27 +514,28 @@ function applyPreset(p){
   document.getElementById('saturate').value = p.saturate;
   document.getElementById('bgColor').value = p.color;
   generate();
+  markPresetSelection();
 }
 
 function buildPresetGrid(){
   const __h0=PRESETS.map((p, i) => {
-    const rgb = hexToRgb(p.color);
-    const css = `background: rgba(${rgb.r},${rgb.g},${rgb.b},${p.opacity/100}); backdrop-filter: blur(${p.blur}px); border-radius: ${p.radius}px; border: 1px solid rgba(255,255,255,${p.borderOp/100}); box-shadow: 0 4px 16px rgba(0,0,0,${p.shadow/100});`;
+    const css = buildGlassCSS(p);
     return `
-      <div class="preset-item" onclick='applyPreset(${JSON.stringify(p)})' title="${p.name}">
+      <button type="button" class="preset-item" onclick='applyPreset(${JSON.stringify(p)})' aria-pressed="false">
         <div class="preset-preview" style="background:${PATTERNS[0].css};">
           <div class="preset-glass" style="${css}"></div>
         </div>
         <div class="preset-name">${p.name}</div>
-      </div>
+      </button>
     `;
-  }).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('presetGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('presetGrid').innerHTML=__h0;
+  }).join('');document.getElementById('presetGrid').innerHTML=__h0;
+  markPresetSelection();
 }
 
 function buildPatternGrid(){
   const __h1=PATTERNS.map((p, i) => `
-    <div class="bg-pattern-item ${i===currentPattern?'active':''}" style="background:${p.css}" onclick="setPattern(${i})" title="${p.name}"></div>
-  `).join('');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('patternGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('patternGrid').innerHTML=__h1;
+    <button type="button" class="bg-pattern-item ${i===currentPattern?'active':''}" style="background:${p.css}" onclick="setPattern(${i})" title="${p.name}" aria-label="${__glassEn()?'Background pattern '+(i+1):'背景图案 '+(i+1)}" aria-pressed="${i===currentPattern?'true':'false'}"></button>
+  `).join('');document.getElementById('patternGrid').innerHTML=__h1;
 }
 
 function setPattern(i){
@@ -514,6 +543,7 @@ function setPattern(i){
   document.getElementById('bgPattern').style.cssText = 'background:' + PATTERNS[i].css;
   document.querySelectorAll('.bg-pattern-item').forEach((el, idx) => {
     el.classList.toggle('active', idx === i);
+    el.setAttribute('aria-pressed', idx === i ? 'true' : 'false');
   });
 }
 
@@ -531,17 +561,16 @@ function renderFavorites(){
   empty.style.display = 'none';
   const __h3=favs.map((f, i) => {
     const p = f.config;
-    const rgb = hexToRgb(p.color);
-    const css = `background: rgba(${rgb.r},${rgb.g},${rgb.b},${p.opacity/100}); backdrop-filter: blur(${p.blur}px); border-radius: ${p.radius}px; border: 1px solid rgba(255,255,255,${p.borderOp/100}); box-shadow: 0 4px 16px rgba(0,0,0,${p.shadow/100});`;
+    const css = buildGlassCSS(p);
     return `
-      <div class="preset-item" onclick='applyPreset(${JSON.stringify(p)})' title="${f.name}">
-        <div class="preset-preview" style="background:${PATTERNS[0].css};">
-          <div class="preset-glass" style="${css}"></div>
-        </div>
-        <div class="preset-name" style="display:flex;justify-content:space-between;align-items:center;">
-          <span>${f.name}</span>
-          <span style="cursor:pointer;" onclick="event.stopPropagation();removeFav(${i})">🗑️</span>
-        </div>
+      <div class="fav-wrap">
+        <button type="button" class="preset-item" onclick='applyPreset(${JSON.stringify(p)})' aria-label="${__glassEn()?'Apply saved glass effect':'应用收藏的玻璃效果'}">
+          <div class="preset-preview" style="background:${PATTERNS[0].css};">
+            <div class="preset-glass" style="${css}"></div>
+          </div>
+          <div class="preset-name">${f.name}</div>
+        </button>
+        <button type="button" class="fav-del" onclick="removeFav(${i})" aria-label="${__glassEn()?'Delete this favorite':'删除此收藏'}">🗑️</button>
       </div>
     `;
   }).join('');if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h3;
