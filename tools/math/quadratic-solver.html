@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="用判别式求解一元二次方程的两个根。">Solve a quadratic equation and report its real or complex roots using the discriminant.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">一元二次方程求根（本页代码口径）：Δ=b²−4ac；Δ≥0 时 x₁=(−b+√Δ)÷2a、x₂=(−b−√Δ)÷2a；a=0 时退化为一次方程 x=−c÷b，且 b=0 时 c=0 判「恒等式（无穷多解）」、c≠0 判「无解」；Δ&lt;0 判「无实根」。校验：无强校验，空值按 0 兜底，a=0 退化分支单独处理。判据：输出判别式 Δ 与两根（或一次方程根/无解判定），无内置数值分级。</div>
+      <div class="formula-eq">一元二次方程求根（本页代码口径）：Δ=b²−4ac；a=0 时退化为一次方程 x=−c÷b（b=0 时 c=0 判恒等式、否则无解）；Δ&lt;0 给共轭复根；Δ≥0 用稳定公式 q=−0.5·(b+sign(b)·√Δ)，x₁=q/a、x₂=c/q（q=0 时 x₂=x₁），避免 −b+√Δ 的相消。校验：a、b、c 必填且为有限数值，空值不等于 0；结果按量级显示：常规 4 位小数，|x|&lt;10⁻⁴ 或 ≥10⁶ 用 4 位科学计数，避免小根被显示成 0.0000。</div>
       <p class="formula-desc">用判别式求解一元二次方程的两个根。</p>
     </div>
 
@@ -242,36 +242,40 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __qsEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function __qsFmt(v){if(v===0)return '0.0000';if(Math.abs(v)<1e-4||Math.abs(v)>=1e6)return v.toExponential(4);return v.toFixed(4);}
+function __qsRows(st,en){
+ const a=st.a,b=st.b,c=st.c;
+ if(st.kind==='linear'){
+   if(b===0)return [[c===0?(en?'Identity (infinitely many solutions)':'恒等式（无穷多解）'):(en?'No solution':'无解'),en?'a = 0 is not quadratic':'a = 0 时不是二次方程']];
+   return [[__qsFmt(-c/b),en?'Linear root x = −c/b':'一次方程的根 x = −c/b']];
+ }
+ if(st.kind==='complex'){
+   const re=-b/(2*a),im=Math.sqrt(-st.d)/Math.abs(2*a);
+   return [[__qsFmt(re)+' + '+__qsFmt(im)+'i',en?'Root x₁ (complex principal)':'根 x₁（复根主值）'],[__qsFmt(re)+' − '+__qsFmt(im)+'i',en?'Root x₂ (conjugate)':'根 x₂（共轭）'],[__qsFmt(st.d),en?'Discriminant Δ':'判别式 Δ']];
+ }
+ return [[__qsFmt(st.d),en?'Discriminant Δ':'判别式 Δ'],[__qsFmt(st.x1),en?'Root x₁ (stable formula)':'根 x₁（稳定公式）'],[__qsFmt(st.x2),en?'Root x₂ = c/(a·x₁)':'根 x₂ = c/(a·x₁)']];
+}
+function __qsState(){
+ const ids=['a','b','c'],v={};
+ for(const id of ids){const e=document.getElementById(id);const raw=e?String(e.value==null?'':e.value).trim():'';if(raw==='')return {error:__qsEn()?'Fill in coefficients a, b and c; a blank is not 0.':'请填写系数 a、b、c；空值不等于 0。'};const x=Number(raw);if(!Number.isFinite(x))return {error:__qsEn()?'Coefficients must be finite numbers.':'系数必须是有限数值。'};v[id]=x;}
+ const a=v.a,b=v.b,c=v.c;
+ if(a===0)return {a:a,b:b,c:c,kind:'linear'};
+ const d=b*b-4*a*c;
+ if(d<0)return {a:a,b:b,c:c,d:d,kind:'complex'};
+ let q,x1,x2;
+ if(d===0){q=-0.5*b;x1=q/a;x2=x1;}
+ else {const sq=Math.sqrt(d);q=-0.5*(b+(b>=0?sq:-sq));x1=q/a;x2=q===0?0:c/q;}
+ return {a:a,b:b,c:c,d:d,x1:x1,x2:x2,kind:'real'};
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            if(['a','b','c'].every(function(id){var e=document.getElementById(id);return !e||String(e.value).trim()==='';})){ToolBox.setResult('result','<p class="tip-error">请输入必要参数后再计算。</p>');return;}
-            const a = num('a'), b = num('b'), c = num('c');
-            if (a === 0) {
-                // a=0 退化为一次方程 bx+c=0，不能套求根公式（2a=0 会得 ±Infinity）
-                const __g0=b === 0
-                  ? dataGrid([[(c === 0 ? '恒等式（无穷多解）' : '无解'), 'a = 0 时不是二次方程']])
-                  : dataGrid([[( -c / b ).toFixed(4), '一次方程的根 x = −c/b']]);ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
-                return;
-            }
-            const d = b * b - 4 * a * c;
-            if (d < 0) {
-                // Δ<0 时两根为一对共轭复根，主值取实部 −b/2a、虚部 ±√|Δ|/2a
-                const re = -b / (2 * a), im = Math.sqrt(-d) / Math.abs(2 * a);
-                const __g1=dataGrid([
-                    [re.toFixed(4)+' + '+im.toFixed(4)+'i', '根 x₁（复根主值）'],
-                    [re.toFixed(4)+' − '+im.toFixed(4)+'i', '根 x₂（共轭）'],
-                    [d.toFixed(4), '判别式 Δ']
-                ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-            } else {
-                const x1 = (-b + Math.sqrt(d)) / (2 * a);
-                const x2 = (-b - Math.sqrt(d)) / (2 * a);
-                const __g2=dataGrid([
-                    [d.toFixed(4), '判别式 Δ'],
-                    [x1.toFixed(4), '根 x₁'],
-                    [x2.toFixed(4), '根 x₂']
-                ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-            }
-        }
+ const st=__qsState();
+ if(st.error){ToolBox.setResult('result','<p class="tip-error">'+st.error+'</p>');return;}
+ const en=__qsEn();
+ const __g=String(dataGrid(__qsRows(st,en)));
+ ToolBox.setResult('result',__g);
+}
 function resetForm(){document.getElementById('a').value = '1';
       document.getElementById('b').value = '-3';
       document.getElementById('c').value = '2';
@@ -282,14 +286,12 @@ function __quadratic_solverNum(id){var e=document.getElementById(id);var v=e?par
 function __quadratic_solverExtras(){
     function __quadratic_solverRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var a = num('a'), b = num('b'), c = num('c');
-    if (!isFinite(__quadratic_solverNum('a')) || !isFinite(__quadratic_solverNum('b')) || !isFinite(__quadratic_solverNum('c'))) return;
+    var st=__qsState();
+    if(st.error){try{document.getElementById('quadratic_solverTable').innerHTML='';}catch(e){}return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#quadratic_solverTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['a = 0 时不是二次方程', (c === 0 ? '恒等式（无穷多解）' : '无解')],
-        ]
+        rows: __qsRows(st,en)
     });
     TBKit.history.record({a:__quadratic_solverRaw('a'), b:__quadratic_solverRaw('b'), c:__quadratic_solverRaw('c')});
     function __quadratic_solverRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
@@ -360,7 +362,7 @@ function __qdsChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__qdsSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#qdsChart',{title:en?'Quadratic Roots x₁,x₂ vs c (merge at Δ=0, vanish when Δ<0)':'二次方程两根随常数项 c 变化（Δ=0 处重合，Δ<0 无实根断开）',labels:s.labels,series:[{name:en?'Root x₁':'根 x₁',data:s.d1},{name:en?'Root x₂':'根 x₂',data:s.d2}]});
+  TBKit.chart.line('#qdsChart',{title:en?'Quadratic Roots x₁,x₂ vs c (merge at Δ=0, vanish when Δ&lt;0)':'二次方程两根随常数项 c 变化（Δ=0 处重合，Δ&lt;0 无实根断开）',labels:s.labels,series:[{name:en?'Root x₁':'根 x₁',data:s.d1},{name:en?'Root x₂':'根 x₂',data:s.d2}]});
 }
 
 function __qdsShow(which){

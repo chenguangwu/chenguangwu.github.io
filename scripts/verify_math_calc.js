@@ -14,6 +14,10 @@ const { runCase } = require("./verify_it_calc.js");
 const CASES = [
   { slug: "math/percent-change", inputs: { old: "50", new: "75" }, expect: [ "50.00 变化百分比" ], ref: "变化率=(new−old)/old×100=(75−50)/50×100=50.00%（默认 80→100 避开）" },
   { slug: "math/quadratic-solver", inputs: { a: "1", b: "-5", c: "6" }, expect: ["3.0000"], ref: "Δ=b²−4ac=25−24=1；x₁=(5+1)/2=3.0000（x₂=2.0000；默认 1,−3,2 避开）" },
+  { slug: "math/quadratic-solver", inputs: { a: "1", b: "1e12", c: "4e7" }, expect: ["-1.0000e+12", "-4.0000e-5"], ref: "第67批：x²+1e12x+4e7 的根约 −1e12 与 −4e-5；旧直接公式 −b+√Δ 相消得 −6.1e-5 且 toFixed(4) 显示 −0.0001。稳定 q=-1e12、x₂=c/q=-4e-5。" },
+  { slug: "math/quadratic-solver", inputs: { a: "1", b: "0", c: "" }, expect: ["空值不等于 0"], ref: "第67批：c 留空旧 num() 当 0，按 x²=0 出根；现逐项必填，缺项停止。" },
+  { slug: "math/quadratic-solver", inputs: { a: "0", b: "2", c: "-4" }, expect: ["2.0000", "一次方程的根"], ref: "第67批：a=0 退化为 2x−4=0，x=2.0000；不再套二次公式。" },
+
   { slug: "math/log-base", inputs: { x: "81", b: "3" }, expect: ["4.000000"], ref: "log₃81=ln81/ln3=4.000000（默认 1000,10 避开）" },
   { slug: "math/log-base", inputs: { x: "2", b: "1.0000000000005" }, expect: ["1386171129699.582520"], ref: "第63批：b−1=5e-13 是合法近 1 底数；用 log1p(b−1)=5.0004445e-13，ln2/分母=1,386,171,129,699.582520；旧阈值 |b−1|<1e-12 误判为 1 拒绝。" },
   { slug: "math/log-base", inputs: { x: "2", b: "1" }, expect: ["不能恰好等于 1"], ref: "第63批：b 恰为 1 才拒绝，并明确「恰好」；接近 1 的合法底数不应被同样处理。" },
@@ -73,6 +77,9 @@ const CASES = [
     ref: "a 留空：旧 num() 回退 0 直接判非二次方程；新增空值守卫后须提示。" },
 
   { slug: "math/quadratic-discriminant", inputs: { a: "2", b: "3", c: "5" }, expect: ["-31.00"], ref: "Δ=b²−4ac=9−40=−31.00（默认 1,−3,2→1.00 避开）" },
+  { slug: "math/quadratic-discriminant", inputs: { a: "1", b: "0", c: "1e-14" }, expect: ["-4.0000e-14", "无实根（共轭复根）"], ref: "第67批：Δ=−4e-14 是负的，方程无实根；旧 |Δ|≤1e-12 阈值误判两个相等实根，且两位小数显示 0.00。" },
+  { slug: "math/quadratic-discriminant", inputs: { a: "1", b: "1e8", c: "2.5e15" }, expect: ["0.0000", "两个相等实根（Δ = 0）"], ref: "第67批：Δ=1e16−1e16=0，判重根；尺度放大后仍精确识别，不靠固定 1e-12。" },
+
   { slug: "math/circular-permutation", inputs: { n: "7" }, expect: ["720"], ref: "圆排列数=(n−1)!=6!=720（默认 n=5→24 避开）" },
   { slug: "math/combination-repetition", inputs: { n: "6", r: "4" }, expect: ["126"], ref: "可重复组合 C(n+r−1,r)=C(9,4)=126（默认 5,3→35 避开）" },
   { slug: "math/circular-permutation", inputs: { n: "18" }, expect: ["6,402,373,705,728,000"], ref: "18! 精确值 6402373705728000；旧对数还原会写成 …727,994，末六位错误。" },
