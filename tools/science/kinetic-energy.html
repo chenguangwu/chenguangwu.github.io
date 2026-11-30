@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="由质量与速度，按 E_k = ½mv² 计算物体动能。">Compute translational kinetic energy from mass and speed with E_k = ½mv², with unit conversion.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">动能（本页代码口径）：E_k=½×质量 m×速度 v²（J）；联动量：速度平方 v²=2E_k÷max(m,10⁻⁹)、千焦=E_k÷1000（kJ）、质量与动能之积=m×E_k。校验：无强校验，空值按 0 兜底（质量分母兜底）。判据：无固定分级，动能与质量线性、与速度平方相关，速度翻倍动能增至四倍。</div>
+      <div class="formula-eq">动能（本页代码口径）：E_k=½×质量 m×速度 v²（J）；联动量：速度平方 v² 直接取输入速度平方，不由 E_k/m 反推、千焦=E_k÷1000（kJ）、质量与动能之积=m×E_k。校验：质量 m 与速度 v 必填；m<0 报错，m=0 时动能为 0 且速度平方仍按输入速度独立计算。判据：无固定分级，动能与质量线性、与速度平方相关，速度翻倍动能增至四倍。</div>
       <div class="formula-desc">由质量与速度，按 E_k = ½mv² 计算物体动能。</div>
     </div>
 
@@ -254,12 +254,14 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
             var __ig=__tbInputGuard(['m','v'],['质量 m (kg)','速度 v (m/s)']);if(__ig){__tbClear(['kinetic_energyTable','ktenChart']);const __g0='<p style="color:var(--danger)">⚠ '+__ig+'</p>';ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
             const m=num('m'), v=num('v');
+            if(m<0){ToolBox.setResult('result','<div class="info-box" style="color:var(--danger)">⚠ 质量 m 不能为负。</div>');return;}
             const E = 0.5*m*v*v;
+            var __massNote = m===0 ? '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">质量 m=0 时动能恒为 0；速度平方 v² 仍按输入的 v 直接计算，不由 E_k/m 反推。</p>' : '';
             const __g1=dataGrid([ [E.toFixed(1)+' J', '动能 E_k = ½mv²'],
-                [(2*E/Math.max(m,1e-9)).toFixed(4), '速度平方 v² (m²/s²)'],
+                [(v*v).toFixed(4), '速度平方 v² (m²/s²)'],
                 [(E/1000).toFixed(6), '动能 (kJ)'],
                 [(m*E).toFixed(3), '质量与动能之积']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+            ])+__massNote;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('m').value = 10;
       document.getElementById('v').value = 5;
@@ -273,12 +275,13 @@ function __kinetic_energyExtras(){
     var m=num('m'), v=num('v');
     var E = 0.5*m*v*v;
     if (!isFinite(__kinetic_energyNum('m')) || !isFinite(__kinetic_energyNum('v'))) return;
+    if (m<0) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#kinetic_energyTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['动能 E_k = ½mv²', E.toFixed(1)+' J'],
-            ['速度平方 v² (m²/s²)', (2*E/Math.max(m,1e-9)).toFixed(4)],
+            ['速度平方 v² (m²/s²)', (v*v).toFixed(4)],
             ['动能 (kJ)', (E/1000).toFixed(6)],
             ['质量与动能之积', (m*E).toFixed(3)],
         ]
