@@ -26,14 +26,17 @@
 <script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
-#dropArea{border:2px dashed var(--border);border-radius:8px;padding:24px;text-align:center;cursor:pointer;color:var(--text-muted);margin-bottom:14px;transition:all 0.2s;background:#fafafa;}
-#dropArea:hover{border-color:var(--primary);color:var(--primary);background:#f8f9ff;}
+#dropArea{display:block;border:2px dashed var(--border);border-radius:8px;padding:24px;text-align:center;cursor:pointer;color:var(--text-muted);margin-bottom:14px;transition:all 0.2s;background:#fafafa;font:inherit;}
+#dropArea:focus-visible{outline:3px solid var(--primary);outline-offset:2px;}
+#dropArea:hover,#dropArea:focus-visible{border-color:var(--primary);color:var(--primary);background:#f8f9ff;}
 #dropArea.has-img{padding:12px;border-style:solid;border-color:var(--success);color:var(--success);}
 .range-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:10px 0 16px;}
 .range-item label{display:flex;justify-content:space-between;font-size:13px;color:var(--text-light);}
 .range-item input[type="range"]{width:100%;margin-top:6px;}
 .charset-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:10px 0;}
-.charset-btn{padding:10px;border:1px solid var(--border);border-radius:6px;cursor:pointer;background:#fff;font-size:13px;text-align:center;}
+.charset-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;border:1px solid var(--border);border-radius:6px;cursor:pointer;background:#fff;font-size:13px;text-align:center;position:relative;}
+.charset-btn:focus-within{outline:3px solid var(--primary);outline-offset:2px;}
+.charset-btn input{position:absolute;opacity:0;width:1px;height:1px;}
 .charset-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
 #preview{max-width:120px;max-height:120px;border:1px solid var(--border);border-radius:6px;display:none;}
 #output{font-family:'SF Mono','Courier New',monospace;font-size:10px;line-height:1.1;white-space:pre;overflow:auto;background:#1e1e2e;color:#cdd6f4;padding:14px;border-radius:8px;min-height:200px;max-height:520px;}
@@ -136,10 +139,10 @@
       <div class="formula-desc">基于 BT.601 亮度加权：把每个采样块的平均亮度映射到字符集（如 "@%#*+=-:. "）的对应档位；输出宽度、对比度、亮度与字符集均可调，用于生成字符画。</div>
     </div>
 
-    <div id="dropArea" onclick="document.getElementById('fileInput').click()">
+    <label id="dropArea" for="fileInput" tabindex="0" role="button" aria-label="选择图片文件，或把图片拖到这里" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('fileInput').click();}">
       <p>📁 点击选择图片，或拖拽图片到这里</p>
       <p style="font-size:12px;margin-top:6px;">支持 JPG / PNG / GIF / WebP / BMP</p>
-    </div>
+    </label>
     <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="loadImage()" aria-label="选择图片文件">
 
     <div class="preview-row">
@@ -163,11 +166,11 @@
     </div>
 
     <label>字符集</label>
-    <div class="charset-row">
-      <div class="charset-btn active" data-set="detailed" onclick="setCharset(this)">详细 10 级<br><code style="font-size:11px;"> .:-=+*#%@</code></div>
-      <div class="charset-btn" data-set="simple" onclick="setCharset(this)">简单 5 级<br><code style="font-size:11px;"> .oO@</code></div>
-      <div class="charset-btn" data-set="binary" onclick="setCharset(this)">二进制<br><code style="font-size:11px;"> #.</code></div>
-      <div class="charset-btn" data-set="blocks" onclick="setCharset(this)">方块<br><code style="font-size:11px;"> ░▒▓█</code></div>
+    <div class="charset-row" role="radiogroup" aria-label="字符集">
+      <label class="charset-btn active" data-set="detailed"><input type="radio" name="charset" value="detailed" checked onchange="setCharset(this)">详细 10 级<br><code style="font-size:11px;"> .:-=+*#%@</code></label>
+      <label class="charset-btn" data-set="simple"><input type="radio" name="charset" value="simple" onchange="setCharset(this)">简单 5 级<br><code style="font-size:11px;"> .oO@</code></label>
+      <label class="charset-btn" data-set="binary"><input type="radio" name="charset" value="binary" onchange="setCharset(this)">二进制<br><code style="font-size:11px;"> #.</code></label>
+      <label class="charset-btn" data-set="blocks"><input type="radio" name="charset" value="blocks" onchange="setCharset(this)">方块<br><code style="font-size:11px;"> ░▒▓█</code></label>
     </div>
 
     <div class="checkbox-row">
@@ -290,9 +293,11 @@ var __asciiGen=0;       // 加载代次：换图 / 清空时自增，使在途 F
 var __asciiHasResult=false; // 是否已有真实字符画结果；复制 / 下载只认此标志，不匹配界面文案
 
 function setCharset(el){
-  document.querySelectorAll('.charset-btn').forEach(b=>b.classList.remove('active'));
-  el.classList.add('active');
-  charset=el.dataset.set;
+  const btn=el && el.closest ? el.closest('.charset-btn') : el;
+  const set=(btn && btn.dataset && btn.dataset.set) || (el && el.value) || 'detailed';
+  document.querySelectorAll('.charset-btn').forEach(b=>b.classList.toggle('active', b===btn || b.dataset.set===set));
+  document.querySelectorAll('input[name="charset"]').forEach(r=>{ if(r.value===set) r.checked=true; });
+  charset=set;
   if(img)convert();
 }
 

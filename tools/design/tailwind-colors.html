@@ -31,7 +31,8 @@
 .color-block-title{font-size:15px;font-weight:600;margin-bottom:8px;color:var(--text);display:flex;align-items:center;gap:8px;}
 .color-block-title .badge{display:inline-block;width:18px;height:18px;border-radius:4px;border:1px solid var(--border);}
 .color-shades{display:grid;grid-template-columns:repeat(11,1fr);gap:0;border-radius:8px;overflow:hidden;border:1px solid var(--border);}
-.shade{padding:14px 6px;cursor:pointer;text-align:center;transition:transform 0.15s;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;}
+.shade{padding:14px 6px;cursor:pointer;text-align:center;transition:transform 0.15s;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;border:0;font:inherit;width:100%;}
+.shade:focus-visible{outline:3px solid var(--primary);outline-offset:-3px;}
 .shade:hover{transform:scale(1.05);z-index:2;box-shadow:0 4px 14px rgba(0,0,0,0.15);}
 .shade .level{font-size:12px;font-weight:600;}
 .shade .hex{font-size:10px;font-family:monospace;opacity:0.85;word-break:break-all;}
@@ -268,8 +269,8 @@
 </div>
 
 <div class="detail-overlay" id="detailOverlay" onclick="closeDetail()"></div>
-<div class="detail-box" id="detailBox">
-  <button class="detail-close" onclick="closeDetail()" aria-label="关闭">×</button>
+<div class="detail-box" id="detailBox" role="dialog" aria-modal="true" aria-label="颜色详情">
+  <button type="button" class="detail-close" id="detailClose" onclick="closeDetail()" aria-label="关闭">×</button>
   <h3>颜色详情</h3>
   <div class="detail-preview" id="detailPreview"></div>
   <div id="detailInfo"></div>
@@ -306,7 +307,7 @@ const TAILWIND_COLORS = {
 const SHADE_LEVELS = [50,100,200,300,400,500,600,700,800,900,950];
 
 function hexToRgb(hex){
-  hex = hex.replace('#','');
+  hex = String(hex == null ? '' : hex).replace('#','');
   if(hex.length === 3) hex = hex.split('').map(c => c+c).join('');
   return [parseInt(hex.slice(0,2),16), parseInt(hex.slice(2,4),16), parseInt(hex.slice(4,6),16)];
 }
@@ -363,10 +364,10 @@ function render(filter = ''){
         <div class="color-shades">
           ${shades.map((hex, i) => {
             const textColor = pickTextColor(...hexToRgb(hex)).color;
-            return `<div class="shade" tabindex="0" role="button" aria-label="${name} ${SHADE_LEVELS[i]}" data-name="${name}" data-i="${i}" data-hex="${hex}" style="background:${hex};color:${textColor};" onclick="showDetail('${name}',${i},'${hex}')">
+            return `<button type="button" class="shade" aria-haspopup="dialog" aria-label="${name} ${SHADE_LEVELS[i]}" data-name="${name}" data-i="${i}" data-hex="${hex}" style="background:${hex};color:${textColor};" onclick="showDetail('${name}',${i},'${hex}',this)">
               <div class="level">${SHADE_LEVELS[i]}</div>
               <div class="hex">${hex.toUpperCase()}</div>
-            </div>`;
+            </button>`;
           }).join('')}
         </div>
       </div>
@@ -427,7 +428,8 @@ function __twExport(){
   var t=document.getElementById('twTable');
   if(t&&t.querySelector('tbody').children.length){TBKit.util.exportTable('#twTable','tailwind_colors.csv');}
 }
-function showDetail(name, index, hex){
+var __detailTrigger=null;
+function showDetail(name, index, hex, trigger){
   const rgb = hexToRgb(hex);
   const hsl = rgbToHsl(...rgb);
   const lum = getLuminance(...rgb);
@@ -451,14 +453,30 @@ function showDetail(name, index, hex){
     <div class="detail-row"><span class="label">亮度</span><span class="value">${(lum*100).toFixed(1)}%</span></div>
     <div class="detail-row"><span class="label">推荐文字</span><span class="value" style="color:${textColor};background:${textColor === '#000' ? '#fff' : '#000'};padding:2px 8px;">${textColor === '#000' ? '#000000' : '#FFFFFF'}（${Math.max(pick.crBlack, pick.crWhite).toFixed(2)}:1）</span></div>
   `;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('detailInfo').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('detailInfo').innerHTML=__h1;
+  if(trigger && trigger.focus) __detailTrigger=trigger;
   document.getElementById('detailBox').classList.add('show');
   document.getElementById('detailOverlay').classList.add('show');
+  var closeBtn=document.getElementById('detailClose'); if(closeBtn) closeBtn.focus();
 }
 
 function closeDetail(){
   document.getElementById('detailBox').classList.remove('show');
   document.getElementById('detailOverlay').classList.remove('show');
+  var t=__detailTrigger; __detailTrigger=null;
+  if(t && document.documentElement.contains(t) && t.focus){ try{ t.focus(); }catch(e){} }
 }
+document.addEventListener('keydown',function(e){
+  var box=document.getElementById('detailBox');
+  if(!box || !box.classList.contains('show')) return;
+  if(e.key==='Escape' || e.key==='Esc'){ e.preventDefault(); closeDetail(); return; }
+  if(e.key==='Tab'){
+    var items=Array.prototype.slice.call(box.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter(function(el){return !el.disabled && el.offsetParent!==null;});
+    if(!items.length) return;
+    var first=items[0], last=items[items.length-1], cur=document.activeElement;
+    if(e.shiftKey && (cur===first || !box.contains(cur))){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && (cur===last || !box.contains(cur))){ e.preventDefault(); first.focus(); }
+  }
+});
 
 function copyText(text){
   navigator.clipboard.writeText(text).then(() => showToast('已复制：' + text));

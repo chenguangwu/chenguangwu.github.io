@@ -1301,8 +1301,8 @@ const CASES = [
   {
     slug: "design/spinner-generator",
     inputs: { size: "64", speed: "2" },
-    expect: ["width: 64px", "animation: spinGen 2s linear infinite"],
-    ref: "注入非默认(默认 size=40/speed=1)： spinner 边长取注入的 64px、旋转周期取注入的 2s ⇒ 生成 CSS 含 'width: 64px' 与 'animation: spinGen 2s linear infinite'。默认态为 40px/1s，两条均不命中。",
+    expect: ["width: 64px", "animation: tb-spinner-spin 2s linear infinite"],
+    ref: "注入非默认(默认 size=40/speed=1)： spinner 边长取注入的 64px、旋转周期取注入的 2s ⇒ 生成 CSS 含 'width: 64px' 与具体命名动画 'animation: tb-spinner-spin 2s linear infinite'。默认态为 40px/1s，两条均不命中。",
   },
   {
     slug: "design/flexbox-generator",
@@ -2659,8 +2659,8 @@ const CASES = [
     inputs: { size: "64", speed: "2", spinType: "border" },
     // generate() 后读取预览专用 <style>，用前缀锚定，避免误命中 textarea 里本就存在的一份 keyframes
     clicks: ["document.getElementById('output').textContent = 'PREVIEWSTYLE:' + document.getElementById('spinnerPreviewStyle').textContent;"],
-    expect: ["PREVIEWSTYLE:@keyframes spinGen { to { transform: rotate(360deg); } }"],
-    ref: "N4-D 预览动画：keyframes 必须真正进入预览样式节点（旧页面从未注入，预览只读到内联 animation 而无"
+    expect: ["PREVIEWSTYLE:@keyframes tb-spinner-spin { to { transform: rotate(360deg); } }"],
+    ref: "N4-D 预览动画：独立组件 CSS 必须真正进入预览样式节点（旧页面只注入 keyframes 且组件仍靠内联 animation）。新类名 tb-spinner--border 与动画 tb-spinner-spin 均进入样式节点，避免与宿主页面冲突"
        + "对应 @keyframes ⇒ 全静止）。前缀 PREVIEWSTYLE 确保区分于 cssOutput 导出文本；默认 generate() 同样"
        + "执行但旧实现该前缀后为空，故可强判别修复前后。"
   },
@@ -3521,9 +3521,9 @@ const CASES = [
 },
 {
   slug: "design/tailwind-colors",
-  clicks: ["render();var h=document.getElementById('colorContainer').innerHTML;var total=(h.match(/class=\"shade\"/g)||[]).length;var withRole=(h.match(/class=\"shade\"[^>]*role=\"button\"/g)||[]).length;document.getElementById('__tbProbe').textContent='TW_A11Y='+withRole+'/'+total;"],
-  expect: ["TW_A11Y=242/242"],
-  ref: "D-N143 回归：242 个色块（22 色 × 11 阶）原为纯 div+onclick，键盘/读屏不可达；修复后每个色块带 tabindex=\"0\" role=\"button\" aria-label。扫描 #colorContainer 内所有 .shade 标记并统计含 role=\"button\" 者，旧实现 withRole=0。显式调用 render() 确保容器已填充。"
+  clicks: ["render();var h=document.getElementById('colorContainer').innerHTML;var total=(h.match(/class=\"shade\"/g)||[]).length;var nativeBtn=(h.match(/<button[^>]*class=\"shade\"/g)||[]).length;var labelled=(h.match(/<button[^>]*aria-label=/g)||[]).length;document.getElementById('__tbProbe').textContent='TW_A11Y='+nativeBtn+'/'+total+' L='+labelled;"],
+  expect: ["TW_A11Y=242/242 L=242"],
+  ref: "D-N143 口径更新：242 个色块（22 色 × 11 阶）改为原生 <button type=button>，天然支持 Enter/空格，且每个都带 aria-label；扫描 #colorContainer 统计 .shade 总数、原生 button 数与 aria-label 数。旧 div+tabindex 实现 nativeBtn=0。"
 },
 {
   slug: "design/generator-38",

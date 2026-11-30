@@ -144,8 +144,9 @@
 
 <div class="input-row">
 <div><label for="temp">色温 (K)</label><input type="number" id="temp" value="5500" min="1000" max="40000" step="100" oninput="fromTemp()" placeholder="如 5500（1000–40000）"></div>
-<div><label for="rgb">或输入RGB</label><input type="text" id="rgb" value="255,244,214" oninput="fromRGB()"></div>
+<div><label for="rgb">或输入RGB</label><input type="text" id="rgb" value="255,244,214" oninput="scheduleFromRGB()" onblur="fromRGB()" onkeydown="if(event.key==='Enter'){event.preventDefault();fromRGB();}"></div>
 </div>
+<div id="rgbCompare" class="rgb-compare" style="display:none;margin:6px 0 10px;font-size:12px;color:var(--muted);gap:14px;flex-wrap:wrap;align-items:center;" aria-live="polite"></div>
 <input type="range" id="tempSlider" min="1000" max="40000" value="5500" style="width:100%;margin:12px 0;" oninput="document.getElementById('temp').value=this.value;fromTemp();" aria-label="色温滑块">
 <div class="color-preview" id="preview"></div>
 <div id="presets" style="margin-top:12px;">
@@ -265,14 +266,15 @@ function rgbToKelvin(r,g,b){
 }
 function setTemp(t){document.getElementById('temp').value=t;document.getElementById('tempSlider').value=t;fromTemp();}
 const TEMP_MIN = 1000, TEMP_MAX = 40000;
-function fromTemp(){
+function fromTemp(keepRGB){
   const raw = document.getElementById('temp').value.trim();
   const k = Number(raw);
   if(raw === '' || !isFinite(k) || k < TEMP_MIN || k > TEMP_MAX){
     document.getElementById('preview').style.background = '';
     document.getElementById('preview').textContent = '⚠ 请输入 1000–40000K 之间的有效色温。';
-    document.getElementById('rgb').value = '';
+    if(!keepRGB) document.getElementById('rgb').value = '';
     document.getElementById('info').innerHTML = '';
+    var cmp0=document.getElementById('rgbCompare'); if(cmp0) cmp0.style.display='none';
     return;
   }
   const slider=document.getElementById('tempSlider');
@@ -281,7 +283,8 @@ function fromTemp(){
   const hex='#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
   document.getElementById('preview').style.background=hex;
   document.getElementById('preview').textContent=`${k}K · RGB(${r},${g},${b}) · ${hex}`;
-  document.getElementById('rgb').value=`${r},${g},${b}`;
+  if(!keepRGB) document.getElementById('rgb').value=`${r},${g},${b}`;
+  var cmp=document.getElementById('rgbCompare'); if(cmp && !keepRGB) cmp.style.display='none';
   let desc;
   if(k<2000)desc='蜡烛/火光，极暖橙红色';
   else if(k<3000)desc='白炽灯/日落，温暖黄光';
@@ -296,11 +299,18 @@ function __ctEn(){try{return !!(TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.i
 function __ctT(zh,en){return __ctEn()?en:zh;}
 function __ctClearRGB(msg){
   document.getElementById('temp').value='';
+  var cmp=document.getElementById('rgbCompare'); if(cmp) cmp.style.display='none';
   document.getElementById('preview').style.background='';
   document.getElementById('preview').textContent=msg;
   document.getElementById('info').innerHTML='<p style="color:var(--danger)">'+msg+'</p>';
 }
+var __ctRGBTimer=0;
+function scheduleFromRGB(){
+  clearTimeout(__ctRGBTimer);
+  __ctRGBTimer=setTimeout(fromRGB,320);
+}
 function fromRGB(){
+  clearTimeout(__ctRGBTimer);
   const raw=String(document.getElementById('rgb').value).trim();
   const match=raw.match(/^(?:rgb\(\s*)?(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)?$/i);
   if(!match){
@@ -320,7 +330,17 @@ function fromRGB(){
   }
   document.getElementById('temp').value=fit.k;
   document.getElementById('tempSlider').value=fit.k;
-  fromTemp();
+  fromTemp(true);
+  const [fr,fg,fb]=kelvinToRGB(fit.k);
+  const oh='#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const fh='#'+[fr,fg,fb].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const diff=Math.abs(r-fr)+Math.abs(g-fg)+Math.abs(b-fb);
+  const cmp=document.getElementById('rgbCompare');
+  if(cmp){
+    const box=function(label,hex,rgb){return '<span style="display:inline-flex;align-items:center;gap:6px;"><i style="width:22px;height:22px;border-radius:5px;border:1px solid var(--border);background:'+hex+';display:inline-block;"></i>'+label+' '+hex+' · rgb('+rgb+')</span>';};
+    cmp.innerHTML=box(__ctEn()?'Original':'原色',oh,r+', '+g+', '+b)+box(__ctEn()?'Fit':'拟合',fh,fr+', '+fg+', '+fb)+'<span>'+(__ctEn()?'Δ ':'色差 ')+diff+'/765</span>';
+    cmp.style.display='flex';
+  }
   document.getElementById('info').innerHTML += '<br><strong>'+(__ctEn()?'Reverse-fit uncertainty: ':'反推不确定性：')+'</strong>'+(__ctEn()?'best match ':'最近似 ')+fit.k+'K · '+(__ctEn()?'colour distance ':'色差 ')+fit.diff+'/765 · '+(__ctEn()?'search 1000–40000K, 50K steps; approximate, not a spectral measurement.' : '搜索 1000–40000K、步长 50K；为近似拟合，不是光谱测量。');
 }
 fromTemp();

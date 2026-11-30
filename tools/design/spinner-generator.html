@@ -174,10 +174,12 @@
     <div class="toolbar">
       <div id="spinner_generatorPresets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="__spinner_generatorExport()">导出明细 CSV</button>
       <button type="button" class="btn success" onclick="copyResult()">复制 CSS</button>
+      <button type="button" class="btn" onclick="copyHtml()">复制 HTML</button>
     </div>
     <label>预览</label>
     <div class="result-box" id="output"><div class="preview-area" id="preview"></div></div> <div id="spinner_generatorTable"></div> <div id="spinner_generatorDiff"></div> <div id="spinner_generatorChart"></div> <div id="spinner_generatorHist"></div>
     <style id="spinnerPreviewStyle"></style>
+    <textarea id="htmlOutput" readonly style="margin-top:12px;min-height:70px;font-family:monospace;font-size:12px;" aria-label="生成的 HTML 代码"></textarea>
     <textarea id="cssOutput" readonly style="margin-top:12px;min-height:160px;font-family:monospace;font-size:12px;" aria-label="生成的 CSS 代码"></textarea>
   </div>
 
@@ -265,6 +267,7 @@ function __spinnerFail(msg){
   if(hint){hint.style.display='block';hint.textContent='⚠ '+msg;}
   document.getElementById('preview').innerHTML='';
   document.getElementById('cssOutput').value='';
+  const ho=document.getElementById('htmlOutput'); if(ho) ho.value='';
   const ps=document.getElementById('spinnerPreviewStyle'); if(ps) ps.textContent='';
 }
 function generate(){
@@ -283,36 +286,38 @@ function generate(){
   const size = sizeVal, speed = speedVal;
   let html = '', css = '';
   if(type === 'border'){
-    html = `<div style="width:${size}px;height:${size}px;border:4px solid #eee;border-top:4px solid ${color};border-radius:50%;animation:spinGen ${speed}s linear infinite;"></div>`;
-    css = `@keyframes spinGen { to { transform: rotate(360deg); } }\n.spinner {\n  width: ${size}px;\n  height: ${size}px;\n  border: 4px solid #eee;\n  border-top: 4px solid ${color};\n  border-radius: 50%;\n  animation: spinGen ${speed}s linear infinite;\n}`;
+    html = '<div class="tb-spinner tb-spinner--border" role="status" aria-label="Loading"></div>';
+    css = `@keyframes tb-spinner-spin { to { transform: rotate(360deg); } }\n.tb-spinner--border {\n  box-sizing: border-box;\n  width: ${size}px;\n  height: ${size}px;\n  border: 4px solid #eee;\n  border-top-color: ${color};\n  border-radius: 50%;\n  animation: tb-spinner-spin ${speed}s linear infinite;\n}`;
   } else if(type === 'dual'){
-    html = `<div style="width:${size}px;height:${size}px;border:4px solid transparent;border-top:4px solid ${color};border-bottom:4px solid ${color};border-radius:50%;animation:spinGen ${speed}s linear infinite;"></div>`;
-    css = `@keyframes spinGen { to { transform: rotate(360deg); } }\n.spinner {\n  width: ${size}px;\n  height: ${size}px;\n  border: 4px solid transparent;\n  border-top: 4px solid ${color};\n  border-bottom: 4px solid ${color};\n  border-radius: 50%;\n  animation: spinGen ${speed}s linear infinite;\n}`;
+    html = '<div class="tb-spinner tb-spinner--dual" role="status" aria-label="Loading"></div>';
+    css = `@keyframes tb-spinner-spin { to { transform: rotate(360deg); } }\n.tb-spinner--dual {\n  box-sizing: border-box;\n  width: ${size}px;\n  height: ${size}px;\n  border: 4px solid transparent;\n  border-top-color: ${color};\n  border-bottom-color: ${color};\n  border-radius: 50%;\n  animation: tb-spinner-spin ${speed}s linear infinite;\n}`;
   } else if(type === 'bounce'){
-    html = `<div style="width:${size}px;height:${size}px;background:${color};border-radius:50%;animation:bounceGen ${speed}s ease-in-out infinite;"></div>`;
-    css = `@keyframes bounceGen {\n  0%, 100% { transform: scale(0.5); opacity: 0.5; }\n  50% { transform: scale(1); opacity: 1; }\n}\n.spinner {\n  width: ${size}px;\n  height: ${size}px;\n  background: ${color};\n  border-radius: 50%;\n  animation: bounceGen ${speed}s ease-in-out infinite;\n}`;
+    html = '<div class="tb-spinner tb-spinner--bounce" role="status" aria-label="Loading"></div>';
+    css = `@keyframes tb-spinner-bounce {\n  0%, 100% { transform: scale(0.5); opacity: 0.5; }\n  50% { transform: scale(1); opacity: 1; }\n}\n.tb-spinner--bounce {\n  width: ${size}px;\n  height: ${size}px;\n  background: ${color};\n  border-radius: 50%;\n  animation: tb-spinner-bounce ${speed}s ease-in-out infinite;\n}`;
   } else if(type === 'bars'){
     let bars = '';
-    for(let i=0;i<5;i++) bars += `<div style="width:6px;background:${color};animation:barsGen ${speed}s ease-in-out infinite;animation-delay:${i*0.1}s;"></div>`;
-    html = `<div style="display:flex;gap:4px;align-items:flex-end;height:${size}px;">${bars}</div>`;
+    for(let i=0;i<5;i++) bars += '<span></span>';
+    html = `<div class="tb-spinner tb-spinner--bars" role="status" aria-label="Loading">${bars}</div>`;
     let barsCss = '';
-    for(let i=0;i<5;i++) barsCss += `.spinner div:nth-child(${i+1}) { animation-delay: ${i*0.1}s; }\n`;
-    css = `@keyframes barsGen {\n  0%, 100% { height: ${size*0.2}px; }\n  50% { height: ${size}px; }\n}\n.spinner {\n  display: flex;\n  gap: 4px;\n  align-items: flex-end;\n  height: ${size}px;\n}\n.spinner div {\n  width: 6px;\n  background: ${color};\n  animation: barsGen ${speed}s ease-in-out infinite;\n}\n${barsCss}`;
+    for(let i=0;i<5;i++) barsCss += `.tb-spinner--bars > span:nth-child(${i+1}) { animation-delay: ${i*0.1}s; }\n`;
+    css = `@keyframes tb-spinner-bars {\n  0%, 100% { height: ${size*0.2}px; }\n  50% { height: ${size}px; }\n}\n.tb-spinner--bars {\n  display: inline-flex;\n  gap: 4px;\n  align-items: flex-end;\n  height: ${size}px;\n}\n.tb-spinner--bars > span {\n  display: block;\n  width: 6px;\n  background: ${color};\n  animation: tb-spinner-bars ${speed}s ease-in-out infinite;\n}\n${barsCss}`;
   } else if(type === 'dots'){
     let dots = '';
-    for(let i=0;i<3;i++) dots += `<div style="width:${size/2}px;height:${size/2}px;margin:0 4px;background:${color};border-radius:50%;display:inline-block;animation:dotsGen ${speed}s ease-in-out infinite;animation-delay:${i*0.2}s;"></div>`;
-    html = dots;
+    for(let i=0;i<3;i++) dots += '<span></span>';
+    html = `<div class="tb-spinner tb-spinner--dots" role="status" aria-label="Loading">${dots}</div>`;
     let dotsCss = '';
-    for(let i=0;i<3;i++) dotsCss += `.spinner div:nth-child(${i+1}) { animation-delay: ${i*0.2}s; }\n`;
-    css = `@keyframes dotsGen {\n  0%, 80%, 100% { transform: scale(0); opacity: 0.5; }\n  40% { transform: scale(1); opacity: 1; }\n}\n.spinner div {\n  width: ${size/2}px;\n  height: ${size/2}px;\n  margin: 0 4px;\n  background: ${color};\n  border-radius: 50%;\n  display: inline-block;\n  animation: dotsGen ${speed}s ease-in-out infinite;\n}\n${dotsCss}`;
+    for(let i=0;i<3;i++) dotsCss += `.tb-spinner--dots > span:nth-child(${i+1}) { animation-delay: ${i*0.2}s; }\n`;
+    css = `@keyframes tb-spinner-dots {\n  0%, 80%, 100% { transform: scale(0); opacity: 0.5; }\n  40% { transform: scale(1); opacity: 1; }\n}\n.tb-spinner--dots {\n  display: inline-flex;\n  align-items: center;\n}\n.tb-spinner--dots > span {\n  display: block;\n  width: ${size/2}px;\n  height: ${size/2}px;\n  margin: 0 4px;\n  background: ${color};\n  border-radius: 50%;\n  animation: tb-spinner-dots ${speed}s ease-in-out infinite;\n}\n${dotsCss}`;
   }
-  const __h0='<div class="spinner">'+html+'</div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('preview').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('preview').innerHTML=__h0;
+  document.getElementById('preview').innerHTML = html;
+  document.getElementById('htmlOutput').value = html;
   document.getElementById('cssOutput').value = css;
   const previewStyle = document.getElementById('spinnerPreviewStyle');
-  if(previewStyle) previewStyle.textContent = extractKeyframes(css);
+  if(previewStyle) previewStyle.textContent = css;
 }
 // 从生成的 CSS 中提取 @keyframes 块；仅注入动画定义，避免 .spinner 规则重复作用于外层容器
 function extractKeyframes(css){
+  css = String(css || '');
   let out = '', idx = 0;
   while((idx = css.indexOf('@keyframes', idx)) >= 0){
     const brace = css.indexOf('{', idx);
@@ -326,6 +331,11 @@ function extractKeyframes(css){
     idx = i;
   }
   return out;
+}
+function copyHtml(){
+  const text = document.getElementById('htmlOutput').value;
+  if(!text){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Nothing to copy":"无内容可复制")); return; }
+  ToolBox.copyText(text, ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied HTML":"已复制 HTML"));
 }
 function copyResult(){
   const text = document.getElementById('cssOutput').value;
