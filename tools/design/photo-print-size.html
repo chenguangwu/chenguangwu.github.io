@@ -252,6 +252,12 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+function ppAssess(pw,ph,reqW,reqH){
+  // 页面卡片 / 数据表 / CSV 共用同一判定：正向放不下时允许旋转 90°。
+  var direct = pw >= reqW && ph >= reqH;
+  var rotated = !direct && pw >= reqH && ph >= reqW;
+  return {sufficient: direct || rotated, rotated: rotated};
+}
 const printSizes=[
   {name:'一寸',cm:2.5,inch:1,w:2.5,h:3.5},
   {name:'二寸',cm:2,inch:1,w:3.5,h:5.3},
@@ -285,13 +291,9 @@ function calc(){
   printSizes.forEach(s=>{
     const reqW=Math.ceil(s.w/2.54*dpi);
     const reqH=Math.ceil(s.h/2.54*dpi);
-    const enoughW=pw>=reqW;
-    const enoughH=ph>=reqH;
-    // 相纸可横可竖：正向放不下时试旋转 90°，宽对长边、高对短边
-    const rotW=pw>=reqH && ph>=reqW;
+    const assess=ppAssess(pw,ph,reqW,reqH);
     let cls='low',status='⚠️ 像素不足';
-    if(enoughW&&enoughH){cls='recommended';status='✅ 像素充足';}
-    else if(rotW){cls='recommended';status='✅ 像素充足（旋转后）';}
+    if(assess.sufficient){cls='recommended';status=assess.rotated?'✅ 像素充足（旋转后）':'✅ 像素充足';}
     else if(pw>=reqW*0.7&&ph>=reqH*0.7||pw>=reqH*0.7&&ph>=reqW*0.7){cls='ok';status='🆗 基本可用';}
     html+=`<div class="size-card ${cls}">
       <div style="display:flex;justify-content:space-between;align-items:center;"><strong>${s.name}</strong><span>${status}</span></div>
@@ -336,8 +338,9 @@ function ppExportCsv(){
   printSizes.forEach(function(s){
     var reqW=Math.ceil(s.w/2.54*dpi);
     var reqH=Math.ceil(s.h/2.54*dpi);
-    var ok=(pw>=reqW && ph>=reqH);
-    addRow(s.w+'×'+s.h+' cm', s.w, s.h, reqW+'×'+reqH, ok?(en?'Yes':'是'):(en?'No':'否'));
+    var assess=ppAssess(pw,ph,reqW,reqH);
+    addRow(s.w+'×'+s.h+' cm', s.w, s.h, reqW+'×'+reqH,
+      assess.sufficient ? (assess.rotated ? (en?'Yes (rotated)':'是（旋转后）') : (en?'Yes':'是')) : (en?'No':'否'));
   });
   TBKit.util.exportTable('#ppHidden', en?'photo-print-size.csv':'照片打印尺寸.csv');
 }
@@ -473,7 +476,8 @@ function __ppsTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
   var rows=printSizes.map(function(s){
     var reqW=Math.ceil(s.w/2.54*dpi), reqH=Math.ceil(s.h/2.54*dpi);
-    var ok=(pw>=reqW&&ph>=reqH)?(en?'Yes':'是'):(en?'No':'否');
+    var assess=ppAssess(pw,ph,reqW,reqH);
+    var ok=assess.sufficient?(assess.rotated?(en?'Yes (rotated)':'是（旋转后）'):(en?'Yes':'是')):(en?'No':'否');
     return [s.name, reqW+'×'+reqH, ok];
   });
   TBKit.matrix.table('#ppsTable',{head:en?['Size','Req px','Enough']:['打印尺寸','所需像素','像素充足'],rows:rows});

@@ -467,14 +467,23 @@ function applyGradient(css){
 function copyCSS(ev){
   const css = document.getElementById('cssOutput').value;
   if(!css) return;
-  function done(){
-    const btn = ev && ev.target ? ev.target.closest('.btn') : document.querySelector('button[onclick^="copyCSS"]');
-    if(btn){ btn.textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"✅ Copied":"✅ 已复制"); setTimeout(()=>btn.textContent='复制 CSS',1500); }
+  // 交给项目统一复制能力：优先 Clipboard API，失败时回退 execCommand，
+  // 两条路径都失败才提示并弹出可手动复制的文本——不再无条件显示“已复制”。
+  if(typeof ToolBox !== 'undefined' && ToolBox && typeof ToolBox.copyText === 'function'){
+    ToolBox.copyText(css, i18nText('msg024'));
+    return;
   }
-  let p=null;
-  try{ if(navigator.clipboard && typeof navigator.clipboard.writeText==='function') p=navigator.clipboard.writeText(css); }catch(e){ p=null; }
-  if(p && typeof p.then==='function'){ p.then(done,()=>alert(css)); }
-  else { done(); }
+  try{
+    if(navigator.clipboard && typeof navigator.clipboard.writeText === 'function'){
+      navigator.clipboard.writeText(css).then(function(){
+        ToolBox.showToast(i18nText('msg024'));
+      }).catch(function(){
+        alert((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Copy failed. Select the CSS below and copy it manually.':'复制失败，请手动选中下方 CSS 复制。\n\n'+css);
+      });
+      return;
+    }
+  }catch(e){}
+  alert((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Clipboard unavailable. Select the CSS below and copy it manually.':'当前浏览器不支持自动复制，请手动选中下方 CSS 复制。\n\n'+css);
 }
 
 function randomGradient(){

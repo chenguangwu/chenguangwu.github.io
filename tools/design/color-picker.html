@@ -61,6 +61,8 @@
 .preset-color{height:40px;border-radius:8px;cursor:pointer;border:1px solid var(--border);transition:transform 0.15s;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;font-size:9px;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,0.5);}
 .preset-color:hover{transform:scale(1.05);}
 .eyedropper-btn{padding:10px 16px;border-radius:10px;border:1px solid var(--primary);background:var(--card-bg);color:var(--primary);cursor:pointer;font-size:13px;font-weight:600;transition:all 0.2s;}
+.sv-picker,.hue-slider,.alpha-slider{touch-action:none;}
+.hue-slider:focus-visible,.alpha-slider:focus-visible{outline:2px solid var(--primary);outline-offset:3px;}
 .eyedropper-btn:hover{background:var(--bg-hover);}
 .eyedropper-btn:disabled{opacity:0.5;cursor:not-allowed;}
 @media(max-width:600px){
@@ -162,10 +164,10 @@
         <div class="sv-picker" id="svPicker">
           <div class="sv-pointer" id="svPointer" style="left:100%;top:0;"></div>
         </div>
-        <div class="hue-slider" id="hueSlider">
+        <div class="hue-slider" id="hueSlider" tabindex="0" role="slider" aria-label="Hue" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0">
           <div class="hue-pointer" id="huePointer" style="left:0;"></div>
         </div>
-        <div class="alpha-slider" id="alphaSlider" style="color:#4338CA;">
+        <div class="alpha-slider" id="alphaSlider" tabindex="0" role="slider" aria-label="Opacity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" style="color:#4338CA;">
           <div class="alpha-pointer" id="alphaPointer" style="left:100%;"></div>
         </div>
       </div>
@@ -491,6 +493,10 @@ function update(){
   document.getElementById('huePointer').style.left = (state.h / 360 * 100) + '%';
   document.getElementById('alphaPointer').style.left = (state.a * 100) + '%';
   document.getElementById('alphaSlider').style.color = hex;
+  document.getElementById('hueSlider').setAttribute('aria-valuenow', Math.round(state.h));
+  document.getElementById('hueSlider').setAttribute('aria-valuetext', Math.round(state.h) + '°');
+  document.getElementById('alphaSlider').setAttribute('aria-valuenow', Math.round(state.a * 100));
+  document.getElementById('alphaSlider').setAttribute('aria-valuetext', Math.round(state.a * 100) + '%');
 
   // 格式列表
   const formats = [
@@ -604,15 +610,50 @@ function onNativeColorInput(){
   update();
 }
 
+// 统一 Pointer Events：鼠标 / 触屏 / 触控笔共用，并在指针按下时捕获，避免拖出控件后中断。
+function bindPointerDrag(el, onDrag){
+  let active = false;
+  el.addEventListener('pointerdown', e => {
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    active = true;
+    e.preventDefault();
+    try{ if(el.setPointerCapture) el.setPointerCapture(e.pointerId); }catch(_){}
+    onDrag(e);
+  });
+  el.addEventListener('pointermove', e => { if(active) onDrag(e); });
+  function end(){
+    if(!active) return;
+    active = false;
+    saveHistory();
+  }
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('lostpointercapture', end);
+}
+function bindSliderKeys(el, kind){
+  el.addEventListener('keydown', e => {
+    const step = e.shiftKey ? (kind === 'alpha' ? 0.1 : 10) : (kind === 'alpha' ? 0.01 : 1);
+    if(kind === 'hue'){
+      if(e.key === 'ArrowRight' || e.key === 'ArrowUp'){ state.h = (state.h + step) % 360; }
+      else if(e.key === 'ArrowLeft' || e.key === 'ArrowDown'){ state.h = (state.h - step + 360) % 360; }
+      else if(e.key === 'Home'){ state.h = 0; }
+      else if(e.key === 'End'){ state.h = 359; }
+      else return;
+    } else {
+      if(e.key === 'ArrowRight' || e.key === 'ArrowUp'){ state.a = Math.min(1, +(state.a + step).toFixed(2)); }
+      else if(e.key === 'ArrowLeft' || e.key === 'ArrowDown'){ state.a = Math.max(0, +(state.a - step).toFixed(2)); }
+      else if(e.key === 'Home'){ state.a = 0; }
+      else if(e.key === 'End'){ state.a = 1; }
+      else return;
+    }
+    e.preventDefault();
+    update();
+    saveHistory();
+  });
+}
 // SV picker 交互
 const svPicker = document.getElementById('svPicker');
-let svDragging = false;
-svPicker.addEventListener('mousedown', e => { svDragging = true; handleSV(e); });
-document.addEventListener('mousemove', e => { if(svDragging) handleSV(e); });
-document.addEventListener('mouseup', () => { if(svDragging){ svDragging = false; saveHistory(); } });
-svPicker.addEventListener('touchstart', e => { e.preventDefault(); handleSV(e.touches[0]); });
-svPicker.addEventListener('touchmove', e => { e.preventDefault(); handleSV(e.touches[0]); });
-svPicker.addEventListener('touchend', saveHistory);
+bindPointerDrag(svPicker, handleSV);
 
 function handleSV(e){
   const rect = svPicker.getBoundingClientRect();
@@ -630,10 +671,8 @@ function handleSV(e){
 
 // Hue slider
 const hueSlider = document.getElementById('hueSlider');
-let hueDragging = false;
-hueSlider.addEventListener('mousedown', e => { hueDragging = true; handleHue(e); });
-document.addEventListener('mousemove', e => { if(hueDragging) handleHue(e); });
-document.addEventListener('mouseup', () => { if(hueDragging){ hueDragging = false; saveHistory(); } });
+bindPointerDrag(hueSlider, handleHue);
+bindSliderKeys(hueSlider, 'hue');
 
 function handleHue(e){
   const rect = hueSlider.getBoundingClientRect();
@@ -644,10 +683,8 @@ function handleHue(e){
 
 // Alpha slider
 const alphaSlider = document.getElementById('alphaSlider');
-let alphaDragging = false;
-alphaSlider.addEventListener('mousedown', e => { alphaDragging = true; handleAlpha(e); });
-document.addEventListener('mousemove', e => { if(alphaDragging) handleAlpha(e); });
-document.addEventListener('mouseup', () => { if(alphaDragging){ alphaDragging = false; saveHistory(); } });
+bindPointerDrag(alphaSlider, handleAlpha);
+bindSliderKeys(alphaSlider, 'alpha');
 
 function handleAlpha(e){
   const rect = alphaSlider.getBoundingClientRect();

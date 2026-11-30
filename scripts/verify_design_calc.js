@@ -134,9 +134,11 @@ function designRework648StaticChecks() {
         && /___TB_PRESERVE_/.test(generate),
     },
     {
-      name: "照片打印 CSV 导出按实际 ok 写是/否",
-      ok: /ok\?\(en\?'Yes':'是'\):\(en\?'No':'否'\)/.test(exportBody)
-        && !/addRow\([^;]*en\?'Yes':/.test(exportBody.replace(/ok\?\(en\?'Yes':'是'\):\(en\?'No':'否'\)/g, "")),
+      name: "照片打印 CSV 与页面共用旋转判定并保留旋转说明",
+      ok: /ppAssess\(pw,ph,reqW,reqH\)/.test(exportBody)
+        && /assess\.sufficient/.test(exportBody)
+        && /assess\.rotated/.test(exportBody)
+        && /(Yes \(rotated\)|是（旋转后）)/.test(exportBody),
     },
   ];
 }

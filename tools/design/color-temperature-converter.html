@@ -138,7 +138,7 @@
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
       <div class="formula-eq">Tanner Helland 近似：按温度分段幂函数求 R/G/B，如 R = 329.7·(T/100 − 60)^(−0.1332)（T 为开尔文）</div>
-      <div class="formula-desc">基于黑体辐射的屏幕近似算法：把色温 K 映射为可显示的 RGB（非线性、仅近似，非精确光谱），反向亦可由 RGB 估计色温；用于摄影白平衡与灯光色彩参考。</div>
+      <div class="formula-desc">基于黑体辐射的屏幕近似算法：把色温 K 映射为可显示的 RGB（非线性、仅近似，非精确光谱），反向亦可由 RGB 估计色温（同样搜索 1000–40000K，并显示拟合色差与不确定性）；用于摄影白平衡与灯光色彩参考。</div>
   
 </div>
 
@@ -146,7 +146,7 @@
 <div><label for="temp">色温 (K)</label><input type="number" id="temp" value="5500" min="1000" max="40000" step="100" oninput="fromTemp()" placeholder="如 5500（1000–40000）"></div>
 <div><label for="rgb">或输入RGB</label><input type="text" id="rgb" value="255,244,214" oninput="fromRGB()"></div>
 </div>
-<input type="range" id="tempSlider" min="1000" max="12000" value="5500" style="width:100%;margin:12px 0;" oninput="document.getElementById('temp').value=this.value;fromTemp();" aria-label="色温滑块">
+<input type="range" id="tempSlider" min="1000" max="40000" value="5500" style="width:100%;margin:12px 0;" oninput="document.getElementById('temp').value=this.value;fromTemp();" aria-label="色温滑块">
 <div class="color-preview" id="preview"></div>
 <div id="presets" style="margin-top:12px;">
 <span style="font-size:13px;">💡 常见光源：</span><br>
@@ -253,13 +253,15 @@ function kelvinToRGB(k){
   return [Math.round(r),Math.round(g),Math.round(b)];
 }
 function rgbToKelvin(r,g,b){
+  // 与正向输入同范围搜索（1000–40000K，步长 50K），返回近似温度、色差与是否可信。
+  // 色差为 |ΔR|+|ΔG|+|ΔB|（0–765）；黑体轨迹附近才接受，避免把范围外颜色报成边界温度。
   let temp=0,minDiff=1e9;
-  for(let t=1000;t<=12000;t+=100){
+  for(let t=1000;t<=TEMP_MAX;t+=50){
     const [cr,cg,cb]=kelvinToRGB(t);
     const diff=Math.abs(r-cr)+Math.abs(g-cg)+Math.abs(b-cb);
     if(diff<minDiff){minDiff=diff;temp=t;}
   }
-  return minDiff <= 80 ? temp : null;
+  return {k:temp, diff:minDiff, reliable:minDiff <= 80};
 }
 function setTemp(t){document.getElementById('temp').value=t;document.getElementById('tempSlider').value=t;fromTemp();}
 const TEMP_MIN = 1000, TEMP_MAX = 40000;
@@ -292,14 +294,16 @@ function fromRGB(){
   const match=document.getElementById('rgb').value.match(/\d+/g);
   if(match&&match.length>=3){
     const r=Math.min(255,Math.max(0,+match[0])),g=Math.min(255,Math.max(0,+match[1])),b=Math.min(255,Math.max(0,+match[2]));
-    const k=rgbToKelvin(r,g,b);
-    if(k===null){
-      document.getElementById('info').innerHTML='<p style="color:var(--danger)">⚠ 该颜色不在黑体轨迹附近，无法给出可靠色温。</p>';
+    const fit=rgbToKelvin(r,g,b);
+    if(!fit.reliable){
+      document.getElementById('info').innerHTML='<p style="color:var(--danger)">⚠ 该颜色不在黑体轨迹附近，无法给出可靠色温（最近似 '+fit.k+'K，色差 '+fit.diff+'/765）。</p>';
       return;
     }
-    document.getElementById('temp').value=k;
-    document.getElementById('tempSlider').value=Math.min(12000,Math.max(1000,k));
+    document.getElementById('temp').value=fit.k;
+    document.getElementById('tempSlider').value=fit.k;
     fromTemp();
+    const en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    document.getElementById('info').innerHTML += '<br><strong>'+(en?'Reverse-fit uncertainty: ':'反推不确定性：')+'</strong>'+(en?'best match ':'最近似 ')+fit.k+'K · '+(en?'colour distance ':'色差 ')+fit.diff+'/765 · '+(en?'search 1000–40000K, 50K steps; approximate, not a spectral measurement.' : '搜索 1000–40000K、步长 50K；为近似拟合，不是光谱测量。');
   }
 }
 fromTemp();
@@ -431,14 +435,14 @@ function __cocChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   if(typeof kelvinToRGB!=='function')return;
   var labels=[],r=[],g=[],b=[];
-  for(var k=1000;k<=12000;k+=500){ var c=kelvinToRGB(k); labels.push(String(k)); r.push(c[0]); g.push(c[1]); b.push(c[2]); }
+  for(var k=1000;k<=40000;k+=2000){ var c=kelvinToRGB(k); labels.push(String(k)); r.push(c[0]); g.push(c[1]); b.push(c[2]); }
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#cocChart',{title:en?'RGB channels vs color temperature':'RGB 通道随色温变化',labels:labels,series:[{name:'R',data:r},{name:'G',data:g},{name:'B',data:b}]});
 }
 function __cocTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
   if(typeof kelvinToRGB!=='function')return;
-  var samples=[2000,3000,4000,5500,6500,8000,10000];
+  var samples=[2000,3000,4000,5500,6500,8000,10000,20000,30000];
   var rows=samples.map(function(k){var c=kelvinToRGB(k);var hex='#'+[c[0],c[1],c[2]].map(function(x){return ('0'+x.toString(16)).slice(-2);}).join('');return [k, c[0], c[1], c[2], hex.toUpperCase()];});
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.matrix.table('#cocTable',{head:en?['K','R','G','B','HEX']:['色温K','R','G','B','HEX'],rows:rows});

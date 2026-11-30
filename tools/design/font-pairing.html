@@ -39,6 +39,8 @@
 .font-card .copy-btn{flex-shrink:0;}
 .font-card .preview-title{font-size:32px;font-weight:700;color:var(--heading);line-height:1.3;margin-bottom:12px;}
 .font-card .preview-body{font-size:15px;color:var(--text-light);line-height:1.7;margin-bottom:16px;}
+.font-load-status{font-size:11.5px;color:var(--text-muted);margin:2px 0 8px;line-height:1.5;}
+.font-load-status .is-fallback{color:var(--danger);}
 .font-card .font-tags{display:flex;gap:6px;flex-wrap:wrap;}
 .font-card .font-tag{padding:4px 10px;background:var(--result-bg);border-radius:4px;font-size:11px;color:var(--text-light);}
 .text-input-row{display:flex;gap:8px;margin-bottom:16px;}
@@ -219,7 +221,7 @@
     </div>
     
     <div class="tab-content" id="cssTab">
-      <p style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">选择一对字体组合后，这里会显示对应的 CSS 代码</p>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:8px;" data-zh="选择一对字体组合后，这里会显示对应的 CSS 代码">Pick a font pair to see its CSS here. Preview cards use local font files bundled with this site; the exported CSS references Google Fonts and falls back to generic families if unavailable.</p>
       <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__font_pairingExport()">导出明细 CSV</button></div><textarea id="cssOutput" readonly style="font-family:'SF Mono',monospace;font-size:13px;min-height:120px;" aria-label="生成的 CSS 代码"></textarea> <div id="font_pairingTable"></div> <div id="font_pairingDiff"></div> <div id="font_pairingChart"></div> <div id="font_pairingHist"></div>
       <div class="toolbar" style="margin-top:10px;">
         <button type="button" class="btn success" onclick="copyCSS()">复制 CSS</button>
@@ -394,11 +396,39 @@ function renderFontPairs(){
         <div class="font-tags">
           ${p.tags.map(t => `<span class="font-tag">${t}</span>`).join('')}
         </div>
+        <div class="font-load-status">
+          <span data-font="${p.title}" data-weight="${p.titleWeight}">标题字体：检测中…</span>
+          <span>·</span>
+          <span data-font="${p.body}" data-weight="${p.bodyWeight}">正文字体：检测中…</span>
+        </div>
       </div>
     `;
   }).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){container.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}container.innerHTML=__h0;
   
   updatePreview();
+  updateFontStatuses();
+}
+
+function updateFontStatuses(){
+  const en = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn());
+  const nodes = document.querySelectorAll('.font-load-status [data-font]');
+  if(!document.fonts || typeof document.fonts.load !== 'function'){
+    nodes.forEach(el => { el.textContent = en ? 'Font API unavailable; preview may use fallback.' : '浏览器不支持字体检测，预览可能使用回退字体。'; });
+    return;
+  }
+  nodes.forEach(el => {
+    const family = el.getAttribute('data-font');
+    const weight = el.getAttribute('data-weight') || '400';
+    const label = el.textContent.indexOf('标题') === 0 || el.textContent.indexOf('Title') === 0 ? (en ? 'Title font' : '标题字体') : (en ? 'Body font' : '正文字体');
+    document.fonts.load(weight + ' 32px "' + family + '"').then(function(){
+      const ok = document.fonts.check(weight + ' 32px "' + family + '"');
+      el.textContent = label + '：' + (ok ? (en ? 'local font loaded' : '本地字体已加载') : (en ? 'not loaded, using fallback' : '未加载，使用回退字体'));
+      el.classList.toggle('is-fallback', !ok);
+    }).catch(function(){
+      el.textContent = label + '：' + (en ? 'load failed, using fallback' : '加载失败，使用回退字体');
+      el.classList.add('is-fallback');
+    });
+  });
 }
 
 function selectPair(i){
