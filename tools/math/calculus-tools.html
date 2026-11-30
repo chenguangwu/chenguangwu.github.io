@@ -446,6 +446,7 @@ function compileMathExpr(src, varNames){
   return function(env){ return evalNode(ast, env || {}); };
 }
 
+function __calEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
 var __calExprCache = {};
 function safeEval(expr, x) {
   try {
@@ -480,24 +481,85 @@ function root(f, a, b, tol = 1e-6) {
   }
   return (a + b) / 2;
 }
+function integrateAbs(f, a, b, n = 1000) {
+  const h = (b - a) / n;
+  let sum = (Math.abs(safeEval(f, a)) + Math.abs(safeEval(f, b))) / 2;
+  for (let i = 1; i < n; i++) sum += Math.abs(safeEval(f, a + i * h));
+  return sum * h;
+}
+function __calFindRoots(f, a, b, n) {
+  n = n || 2000;
+  const roots = [];
+  const tol = 1e-8;
+  const addRoot = function(r, kind) {
+    if (!isFinite(r)) return;
+    if (roots.some(function(q){ return Math.abs(q.r - r) <= 1e-7 * Math.max(1, Math.abs(r)); })) return;
+    const fr = safeEval(f, r);
+    const fl = safeEval(f, r - 1e-6), frr = safeEval(f, r + 1e-6);
+    const scale = Math.max(1, Math.abs(fr));
+    const residual = Math.abs(fr);
+    const continuous = isFinite(fl) && isFinite(frr) && Math.abs(fl - fr) <= 1e3 * scale && Math.abs(frr - fr) <= 1e3 * scale;
+    roots.push({ r: r, kind: kind, residual: residual, continuous: continuous });
+  };
+  let xPrev = a, fPrev = safeEval(f, a);
+  for (let i = 1; i <= n; i++) {
+    const x = a + (b - a) * i / n;
+    const fx = safeEval(f, x);
+    if (isFinite(fPrev) && isFinite(fx)) {
+      if (fx === 0) addRoot(x, 'sample-zero');
+      else if (fPrev * fx < 0) {
+        let l = xPrev, u = x, fl = fPrev;
+        for (let k = 0; k < 100; k++) {
+          const m = (l + u) / 2, fm = safeEval(f, m);
+          if (fm === 0 || u - l <= 1e-12 * Math.max(1, Math.abs(m))) { addRoot(m, 'sign-change'); break; }
+          if (fl * fm < 0) { u = m; } else { l = m; fl = fm; }
+        }
+      }
+    }
+    xPrev = x; fPrev = fx;
+  }
+  // 偶重根：端点不变号，但在局部 |f| 极小且接近 0（如 x²）
+  for (let i = 2; i < n; i++) {
+    const x = a + (b - a) * i / n;
+    const fm1 = Math.abs(safeEval(f, a + (b - a) * (i - 1) / n));
+    const f0 = Math.abs(safeEval(f, x));
+    const fp1 = Math.abs(safeEval(f, a + (b - a) * (i + 1) / n));
+    if (isFinite(f0) && f0 <= fm1 && f0 <= fp1 && f0 < 1e-2) {
+      let l = a + (b - a) * (i - 1) / n, u = a + (b - a) * (i + 1) / n;
+      for (let k = 0; k < 100; k++) {
+        const m1 = l + (u - l) / 3, m2 = u - (u - l) / 3;
+        const g1 = Math.abs(safeEval(f, m1)), g2 = Math.abs(safeEval(f, m2));
+        if (g1 < g2) u = m2; else l = m1;
+      }
+      const cand = (l + u) / 2;
+      if (Math.abs(safeEval(f, cand)) <= Math.max(tol, 1e-6 * Math.max(1, Math.abs(cand)))) addRoot(cand, 'even-minimum');
+    }
+  }
+  return roots.filter(function(q){ return q.residual <= 1e-4 * Math.max(1, Math.abs(q.r)); });
+}
 
 function taylor(f, x, order = 5) {
-  // 中心差分求各阶导数
   const terms = [];
   for (let n = 0; n <= order; n++) {
     let coef = 1;
     for (let k = 1; k <= n; k++) coef *= k;
-    // n 阶导数 (使用中心差分)
     const h = 0.01;
-    const derivs = [];
+    let dn = 0;
     for (let j = 0; j <= n; j++) {
       const c = (j % 2 === 0 ? 1 : -1) * comb(n, j);
-      derivs.push(safeEval(f, x + (n/2 - j) * h));
+      dn += c * safeEval(f, x + (n / 2 - j) * h);
     }
-    const dn = derivs.reduce((a, b) => a + b, 0) / Math.pow(h, n);
-    terms.push(`${(dn / coef).toFixed(4)}${n === 0 ? '' : '·x' + (n > 1 ? '^' + n : '')}`);
+    dn = dn / Math.pow(h, n);
+    terms.push(dn / coef);
   }
-  return terms.join(' + ');
+  return terms;
+}
+function __taylorStr(terms) {
+  return terms.map(function(v, n) {
+    const body = (n === 0 ? '' : (n === 1 ? '·x' : '·x^' + n));
+    if (n === 0) return v.toFixed(4);
+    return (v < 0 ? ' − ' : ' + ') + Math.abs(v).toFixed(4) + body;
+  }).join('');
 }
 
 function comb(n, k) {
@@ -534,52 +596,70 @@ function drawViz(f, op) {
 }
 
 function calc() {
-    var __ig=__tbInputGuard(['func', 'a', 'b', 'x0'],["函数 f(x)", "积分下限 a", "积分上限 b", "求值点 x₀"]);if(__ig){const __g3=__ig;ToolBox.setResult("result",(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—')));return;}
-const f = document.getElementById('func').value;
+  var __ig=__tbInputGuard(['func', 'a', 'b', 'x0'],["函数 f(x)", "积分下限 a", "积分上限 b", "求值点 x₀"]);if(__ig){const __g3=__ig;ToolBox.setResult("result",(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—')));return;}
+  const f = document.getElementById('func').value;
   const op = document.getElementById('op').value;
   const a = +document.getElementById('a').value;
   const b = +document.getElementById('b').value;
   const x0 = +document.getElementById('x0').value;
+  const en = __calEn();
   let html = '';
-  let vizOp = '';
 
   if (op === 'deriv') {
     const d = derivative(f, x0);
-    html = `<h3>📐 数值求导</h3>
+    html = `<h3>📐 ${en?'Numerical derivative':'数值求导'}</h3>
       <div class="result-block"><div class="result-label">f'(${x0})</div><div class="result-value">${d.toFixed(6)}</div></div>
-      <div class="result-block"><div class="result-label">说明</div><div class="result-value" style="font-size:12px;">中心差分: [f(x+h)-f(x-h)]/(2h), h=1e-5</div></div>`;
+      <div class="result-block"><div class="result-label">${en?'Method':'说明'}</div><div class="result-value" style="font-size:12px;">${en?'Central difference [f(x+h)−f(x−h)]/(2h), h=1e-5':'中心差分 [f(x+h)−f(x−h)]/(2h), h=1e-5'}</div></div>`;
   } else if (op === 'integrate') {
     const s = integrate(f, a, b);
-    html = `<h3>📐 数值积分</h3>
+    html = `<h3>📐 ${en?'Numerical integration':'数值积分'}</h3>
       <div class="result-block"><div class="result-label">∫[${a}, ${b}] f(x)dx</div><div class="result-value">${s.toFixed(6)}</div></div>
-      <div class="result-block"><div class="result-label">方法</div><div class="result-value" style="font-size:12px;">梯形法则, n=1000</div></div>`;
+      <div class="result-block"><div class="result-label">${en?'Method':'方法'}</div><div class="result-value" style="font-size:12px;">${en?'Trapezoidal rule, n=1000':'梯形法则, n=1000'}</div></div>`;
   } else if (op === 'limit') {
-    // 单点代入 f(0) 后取平均会在 f 于 0 处无定义时恒得 NaN（如 sin(x)/x 真实极限为 1 却报「不存在」），
-    // 且左右采样差异巨大时为发散/跳跃，应判不存在。
-    const eps = 1e-6;
-    const fp = safeEval(f, eps), fm = safeEval(f, -eps);
-    let l = NaN;
-    if (isFinite(fp) && isFinite(fm)) {
-      const mid = (fp + fm) / 2;
-      if (Math.abs(fp - fm) <= 1e-3 * Math.max(1, Math.abs(mid))) l = mid;
+    const epsList = [2,3,4,5,6,7,8].map(function(k){ return Math.pow(10, -k); });
+    const samples = epsList.map(function(e){
+      const fp = safeEval(f, e), fm = safeEval(f, -e);
+      return {e:e,fp:fp,fm:fm,mid:(isFinite(fp)&&isFinite(fm))?(fp+fm)/2:NaN,diff:(isFinite(fp)&&isFinite(fm))?Math.abs(fp-fm):NaN};
+    });
+    let verdict = en?'Cannot determine reliably (possible divergence, discontinuity or oscillation; multi-scale evidence is insufficient)':'无法可靠判定（可能发散、间断或振荡；多尺度采样证据不足）';
+    let estimate = null;
+    const last3 = samples.slice(-3);
+    if (last3.every(function(q){ return isFinite(q.mid) && isFinite(q.diff); })) {
+      const midScale = Math.max(1, Math.abs(last3[2].mid));
+      const diffsSmall = last3.every(function(q){ return q.diff <= 1e-3 * Math.max(1, Math.abs(q.mid)); });
+      let changesSmall = true;
+      for (let i = 1; i < last3.length; i++) {
+        if (Math.abs(last3[i].mid - last3[i-1].mid) > 1e-3 * midScale) changesSmall = false;
+      }
+      if (diffsSmall && changesSmall) { estimate = last3[2].mid; verdict = en?'Numerical estimate: multi-scale left/right samples stabilize (not a rigorous proof)':'数值估计：多尺度左右采样趋于稳定（不构成严格证明）'; }
+      else verdict = en?'Cannot determine reliably (left/right difference or scale-to-scale behavior is unstable; possible divergence/jump/oscillation)':'无法可靠判定（左右差异或不同尺度间不稳定，可能是发散/跳跃/振荡）';
     }
-    html = `<h3>📐 极限</h3>
-      <div class="result-block"><div class="result-label">lim x→0 f(x)</div><div class="result-value">${isFinite(l) ? l.toFixed(6) : '不存在'}</div></div>
-      <div class="result-block"><div class="result-label">说明</div><div class="result-value" style="font-size:12px;">左右各取 x=±${eps} 对称采样：f(+ε)=${isFinite(fp)?fp.toFixed(6):'无定义'}、f(−ε)=${isFinite(fm)?fm.toFixed(6):'无定义'}；两者接近才认为极限存在（不再代入 x=0）</div></div>`;
+    const rows = samples.map(function(q){ return '<div class="result-block"><div class="result-label">ε=10⁻'+String(Math.round(-Math.log10(q.e)))+'</div><div class="result-value" style="font-size:12px;">f(+ε)='+(isFinite(q.fp)?q.fp.toFixed(6):(en?'undefined':'无定义'))+'，f(−ε)='+(isFinite(q.fm)?q.fm.toFixed(6):(en?'undefined':'无定义'))+(en?', ':'，')+(en?'diff=':'左右差=')+(isFinite(q.diff)?q.diff.toExponential(3):'—')+'</div></div>'; }).join('');
+    html = `<h3>📐 ${en?'Limit':'极限'}</h3>
+      <div class="result-block"><div class="result-label">lim x→0 f(x)</div><div class="result-value">${estimate!==null?estimate.toFixed(6):(en?'Cannot determine':'无法判定')}</div></div>
+      <div class="result-block"><div class="result-label">${en?'Nature of conclusion':'结论性质'}</div><div class="result-value" style="font-size:12px;">${verdict}</div></div>${rows}`;
   } else if (op === 'taylor') {
-    const t = taylor(f, 0, 5);
-    html = `<h3>📐 泰勒展开 (x=0)</h3>
-      <div class="result-block"><div class="result-label">5 阶</div><div class="result-value" style="font-size:11px;font-family:monospace;">${t}</div></div>
-      <div class="result-block"><div class="result-label">x₀=0 处的值</div><div class="result-value" style="font-size:14px;">${safeEval(f, 0).toFixed(4)}</div></div>`;
+    const terms = taylor(f, 0, 5);
+    const t = __taylorStr(terms);
+    html = `<h3>📐 ${en?'Taylor expansion (x=0)':'泰勒展开 (x=0)'}</h3>
+      <div class="result-block"><div class="result-label">${en?'Order 5':'5 阶'}</div><div class="result-value" style="font-size:11px;font-family:monospace;">${t}</div></div>
+      <div class="result-block"><div class="result-label">${en?'Value at x₀=0':'x₀=0 处的值'}</div><div class="result-value" style="font-size:14px;">${safeEval(f, 0).toFixed(4)}</div></div>
+      <div class="result-block"><div class="result-label">${en?'Note':'说明'}</div><div class="result-value" style="font-size:12px;">${en?'Derivatives use central-difference weights (−1)ʲC(n,j) with h=0.01; high-order differences carry rounding error, so coefficients are numerical approximations.':'各阶导数用中心差分权重 (−1)ʲC(n,j)、步长 h=0.01；高阶差分有舍入误差，系数为数值近似'}</div></div>`;
   } else if (op === 'root') {
-    const r = root(f, -5, 5);
-    html = `<h3>📐 数值求根</h3>
-      <div class="result-block"><div class="result-label">f(x)=0 的解</div><div class="result-value">${r !== null ? r.toFixed(6) : '[-5,5] 无解'}</div></div>
-      <div class="result-block"><div class="result-label">方法</div><div class="result-value" style="font-size:12px;">二分法, 精度 1e-6</div></div>`;
+    const rs = __calFindRoots(f, -5, 5, 2000);
+    const list = rs.filter(function(q){ return q.continuous; });
+    const empty = en?'No reliable root found (same-sign endpoints do NOT prove no root; an even-multiplicity root, discontinuity or no root in the interval are all possible)':'未找到可靠根（端点同号不代表无根；可能是偶重根、间断或区间内无根）';
+    const body = list.length ? list.map(function(q,i){ return 'x'+(i+1)+' = '+q.r.toFixed(6)+(en?' (|f|=':'（|f|=')+q.residual.toExponential(3)+(q.kind==='even-minimum'?(en?', even-root candidate':', 偶重根候选'):'')+(en?')':'）'); }).join('<br/>') : empty;
+    html = `<h3>📐 ${en?'Numerical root finding':'数值求根'}</h3>
+      <div class="result-block"><div class="result-label">${en?'Roots found in [-5,5] (numerical estimates)':'[-5,5] 内找到的根（数值估计）'}</div><div class="result-value" style="font-size:14px;">${body}</div></div>
+      <div class="result-block"><div class="result-label">${en?'Method and limitations':'方法与局限'}</div><div class="result-value" style="font-size:12px;">${en?'Scan 2000 subintervals in [-5,5] for sign changes and bisect; also probe local minima of |f| for even-multiplicity roots. Every root is checked for residual and left/right continuity. Numerical methods may miss roots; completeness is not claimed.':'-5,5] 等分 2000 段扫描变号区间并二分，另用局部 |f| 极小探测偶重根；逐根复核残差与左右连续性。数值方法可能漏根，不宣称结果完整。'}</div></div>`;
   } else if (op === 'area') {
-    const s = integrate(f, a, b);
-    html = `<h3>📐 曲线下面积</h3>
-      <div class="result-block"><div class="result-label">[${a}, ${b}] 区间</div><div class="result-value">${Math.abs(s).toFixed(6)}</div></div>`;
+    const signed = integrate(f, a, b);
+    const geom = integrateAbs(f, a, b);
+    html = `<h3>📐 ${en?'Area under curve':'曲线下面积'}</h3>
+      <div class="result-block"><div class="result-label">${en?'Signed integral':'有向定积分'} ∫[${a}, ${b}] f(x)dx</div><div class="result-value">${signed.toFixed(6)}</div></div>
+      <div class="result-block"><div class="result-label">${en?'Geometric area':'几何面积'} ∫|f(x)|dx</div><div class="result-value">${geom.toFixed(6)}</div></div>
+      <div class="result-block"><div class="result-label">${en?'Note':'说明'}</div><div class="result-value" style="font-size:12px;">${en?'A signed integral cancels area above and below the x-axis; the geometric area integrates |f|. Both are trapezoidal-rule (n=1000) numerical approximations.':'有向积分会让 x 轴上下面积抵消；几何面积取 |f| 后积分。两者均为梯形法 n=1000 的数值近似。'}</div></div>`;
   }
 
   drawViz(f, op);

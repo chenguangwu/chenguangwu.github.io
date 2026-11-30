@@ -143,7 +143,7 @@
     <h2 data-zh="🔢 数学图形绘制">Function Plotter</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="使用 Canvas 绘制常见函数图像：一次函数、二次函数、三角函数、指数函数、对数函数，支持自定义参数与坐标范围。">Function Plotter</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">坐标映射：sx = 左padding + (x − xMin) ÷ (xMax − xMin) × 绘图宽，sy = 上padding + (yMax − y) ÷ (yMax − yMin) × 绘图高；网格步长 = niceStep(量程 ÷ 10)（横）/ ÷ 8（纵）；采样点 N = max(200, 绘图宽 × 2)；相邻 |Δy| ＞ 量程 × 2 时断笔（处理渐近线）</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">坐标映射：sx = 左padding + (x − xMin) ÷ (xMax − xMin) × 绘图宽，sy = 上padding + (yMax − y) ÷ (yMax − yMin) × 绘图高；网格步长 = niceStep(量程 ÷ 10)（横）/ ÷ 8（纵），网格线用整数索引 gx=(gxStart+k)·xStep 生成而非浮点累加；采样点 N = max(200, 绘图宽 × 2)；相邻 |Δy| ＞ 量程 × 2 时断笔（处理渐近线）。校验：X/Y 范围必须有限且 max>min，跨度在端点量级下须可表示（xMin+span≠xMin），坐标绝对值 ≤1e15，网格线超过 2000 条拒绝绘制，避免极端范围下浮点步长停滞或除零。</div>
       <div class="formula-desc tb-bi"><span class="t-zh">使用 Canvas 绘制常见函数图像：一次函数、二次函数、三角函数、指数函数、对数函数，支持自定义参数与坐标范围</span><span class="t-en">Plot mathematical functions over a chosen range with adjustable parameters</span></div>
     </div>
 
@@ -461,10 +461,21 @@ function getRange(){
     yMax:parseFloat(document.getElementById('yMax').value)
   };
 }
+function __fpRangeError(r){
+  const en=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn();
+  if(!(isFinite(r.xMin)&&isFinite(r.xMax)&&isFinite(r.yMin)&&isFinite(r.yMax)))return en?'Please enter finite X and Y bounds.':'请输入有限的 X/Y 范围。';
+  const xs=r.xMax-r.xMin, ys=r.yMax-r.yMin;
+  if(!(xs>0)||!(ys>0))return en?'X max must exceed X min, and Y max must exceed Y min.':'X 最大值必须大于最小值，Y 最大值也必须大于最小值。';
+  // 跨度在端点量级下不可表示（xMin+xs===xMin）时，任何浮点网格都会原地踏步
+  if(r.xMin+xs===r.xMin||r.yMin+ys===r.yMin)return en?'The range is too narrow at this magnitude to represent distinct grid points.':'当前量级下跨度小于浮点精度，无法生成互不相同的网格点。';
+  if(Math.abs(r.xMin)>1e15||Math.abs(r.xMax)>1e15||Math.abs(r.yMin)>1e15||Math.abs(r.yMax)>1e15)return en?'Bounds beyond ±1e15 are not supported (floating-point grid becomes unreliable).':'坐标绝对值超过 ±1e15 时浮点网格不可靠，暂不支持。';
+  return '';
+}
 function draw(){
   const {ctx,w,h}=setupCanvas();
   const r=getRange();
-  if(!(isFinite(r.xMin)&&isFinite(r.xMax)&&isFinite(r.yMin)&&isFinite(r.yMax)))return;
+  const err=__fpRangeError(r);
+  if(err){if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(err,'error');return;}
   const isDark=document.documentElement.getAttribute('data-theme')==='dark';
   ctx.clearRect(0,0,w,h);
   const padL=44,padR=16,padT=16,padB=28;
@@ -478,12 +489,19 @@ function draw(){
   ctx.fillStyle=isDark?'#9CA3AF':'#6B7280';
   const xStep=niceStep((r.xMax-r.xMin)/10);
   const yStep=niceStep((r.yMax-r.yMin)/8);
-  for(let gx=Math.ceil(r.xMin/xStep)*xStep;gx<=r.xMax;gx+=xStep){
+  if(!(isFinite(xStep)&&xStep>0&&isFinite(yStep)&&yStep>0)){if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Grid step is invalid for this range.':'当前范围的网格步长无效。','error');return;}
+  const gxStart=Math.ceil(r.xMin/xStep), gxCount=Math.floor(r.xMax/xStep)-gxStart;
+  if(!isFinite(gxStart)||gxCount<0||gxCount>2000){if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Too many grid lines; narrow the range.':'网格线过多，请缩小范围。','error');return;}
+  for(let k=0;k<=gxCount;k++){
+    const gx=(gxStart+k)*xStep;
     ctx.beginPath();ctx.moveTo(sx(gx),padT);ctx.lineTo(sx(gx),padT+ph);ctx.stroke();
     ctx.textAlign='center';
     ctx.fillText(fmtTick(gx),sx(gx),padT+ph+16);
   }
-  for(let gy=Math.ceil(r.yMin/yStep)*yStep;gy<=r.yMax;gy+=yStep){
+  const gyStart=Math.ceil(r.yMin/yStep), gyCount=Math.floor(r.yMax/yStep)-gyStart;
+  if(!isFinite(gyStart)||gyCount<0||gyCount>2000){if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Too many grid lines; narrow the range.':'网格线过多，请缩小范围。','error');return;}
+  for(let k=0;k<=gyCount;k++){
+    const gy=(gyStart+k)*yStep;
     ctx.beginPath();ctx.moveTo(padL,sy(gy));ctx.lineTo(padL+pw,sy(gy));ctx.stroke();
     ctx.textAlign='right';
     ctx.fillText(fmtTick(gy),padL-6,sy(gy)+4);

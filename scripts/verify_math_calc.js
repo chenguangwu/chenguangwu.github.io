@@ -511,6 +511,11 @@ const CASES = [
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"func\":\"abc123测试\",\"a\":\"42\",\"b\":\"42\",\"x0\":\"42\",\"op\":\"integrate\"}，输出区含「📐 数值积分 ∫[42, 42] f(x)dx — 方法 梯形法则, …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。修复后无有限采样点不再绘制 SVG，旧期望中的「~-—」（NaN 坐标轴文字）已移除。"
   },
+  { "slug": "math/calculus-tools", "clicks": ["document.getElementById('func').value='1';document.getElementById('op').value='taylor';calc();"], "expect": ["1.0000 + 0.0000·x", "0.0000·x^2"], "ref": "第69批：常数函数 1 的泰勒展开各阶导数为 0；旧实现权重未参与求和，一阶项得 200.0000·x。默认 x² 不含该串。" },
+  { "slug": "math/calculus-tools", "clicks": ["document.getElementById('func').value='x';document.getElementById('a').value='-1';document.getElementById('b').value='1';document.getElementById('op').value='area';calc();"], "expect": ["有向定积分 ∫[-1, 1] f(x)dx", "0.000000", "几何面积 ∫|f(x)|dx", "1.000000"], "ref": "第69批：f(x)=x 在 [−1,1] 有向积分为 0、几何面积为 1；旧实现只取 |∫| 显示 0.000000，跨轴面积被抵消。" },
+  { "slug": "math/calculus-tools", "clicks": ["document.getElementById('func').value='x**2';document.getElementById('op').value='root';calc();"], "expect": ["x1 = 0.000000", "数值估计", "偶重根"], "ref": "第69批：x² 端点同号但 x=0 为偶重根；旧端点同号直接判「[-5,5] 无解」，现扫描局部 |f| 极小并给残差。" },
+  { "slug": "math/calculus-tools", "clicks": ["document.getElementById('func').value='sin(x)/x';document.getElementById('op').value='limit';calc();"], "expect": ["1.000000", "多尺度", "趋于稳定"], "ref": "第69批：sin(x)/x 在 1e-2..1e-8 多尺度左右采样稳定趋近 1；结论标为数值估计。" },
+  { "slug": "math/calculus-tools", "clicks": ["document.getElementById('func').value='1/x';document.getElementById('op').value='limit';calc();"], "expect": ["无法判定", "发散"], "ref": "第69批：1/x 左右发散，多尺度差异不收敛；不再直接断言「不存在」而是证据不足无法判定。" },
   {
     "slug": "math/geometry-calculator",
     "inputs": {
@@ -765,6 +770,9 @@ const CASES = [
     "expect": ["TOAST:导出失败：Error"],
     "ref": "失败注入：plotCanvas.toDataURL 抛 Error + 录制 ToolBox.showToast ⇒ 必须出现「TOAST:导出失败：Error」。修复前异常裸冒成 pageerror、成功 toast 不执行；默认态无 TOAST: 串 ⇒ 判别明确。"
   },
+  { "slug": "math/function-plotter", "clicks": ["document.getElementById('xMin').value='5';document.getElementById('xMax').value='5';document.getElementById('__svg_probe').textContent='ERR:'+__fpRangeError(getRange());"], "expect": ["ERR:X 最大值必须大于最小值，Y 最大值也必须大于最小值"], "ref": "第69批：X 范围相等旧实现除零且网格循环不推进；现拒绝并提示。" },
+  { "slug": "math/function-plotter", "clicks": ["document.getElementById('xMin').value='1e20';document.getElementById('xMax').value='1e21';document.getElementById('yMin').value='-1';document.getElementById('yMax').value='1';document.getElementById('__svg_probe').textContent='ERR:'+__fpRangeError(getRange());"], "expect": ["ERR:坐标绝对值超过 ±1e15"], "ref": "第69批：1e20 量级下步长小于浮点精度，旧 for(gx+=xStep) 原地踏步冻结页面；现拒绝极端坐标。" },
+  { "slug": "math/function-plotter", "clicks": ["document.getElementById('yMin').value='1';document.getElementById('yMax').value='1';document.getElementById('__svg_probe').textContent='ERR:'+__fpRangeError(getRange());"], "expect": ["ERR:X 最大值必须大于最小值，Y 最大值也必须大于最小值"], "ref": "第69批：Y 范围相等会导致 sy 除零；现校验 Y max>min。" },
   { slug: "math/determinant-2x2", inputs: { a: "0.1", b: "0.3", c: "0.3", d: "0.9" }, expect: ["1.3878e-17", "非奇异（可逆）；但数值近奇异（病态）"], ref: "第58批：ad=0.1×0.9=0.09000000000000001、bc=0.09，双精度 det=1.3877788e-17≠0 ⇒ 数学上可逆，不再误判「奇异不可逆」；相对量级 1.5e-16 ≤ 1e-12 标「数值近奇异（病态）」。" },
   { slug: "math/determinant-2x2", inputs: { a: "", b: "1", c: "2", d: "5" }, expect: ["请填写矩阵全部四个元素"], ref: "第58批：a 留空曾被 num() 当 0 算 det=5；现须停止并提示缺项。" },
   { slug: "math/determinant-2x2", inputs: { a: "1", b: "1", c: "1", d: "1" }, expect: ["奇异（det 在双精度下恰为 0）", "若矩阵元素来自近似测量"], ref: "第58批：det=0 判奇异，并说明浮点抵消可能，不再给出「高精度下仍奇异」的确定断言。" },
