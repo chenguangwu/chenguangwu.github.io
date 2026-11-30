@@ -3076,6 +3076,22 @@ const CASES = [
     ref: "第40批：linear-regression 非法输入错误消息经 __lrEsc 转义，带事件属性的片段不会成为节点；同时保留第 2 项位置提示。"
   },
 
+  // ── 统计第41批：效应量与配对检验示例不再越界推断 ──
+  {
+    slug: "statistics/cohens-d",
+    inputs: {},
+    clicks: ["var f=globalThis.__tbFs;var p=f.readFileSync(process.cwd()+'/tools/statistics/cohens-d.html','utf8'),g=f.readFileSync(process.cwd()+'/guides/cohens-d-guide.html','utf8'),d=f.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=p.indexOf('临床/实践意义显著')<0&&p.indexOf('不能仅凭 d 判断')>=0&&g.indexOf('不能仅凭 d 判断')>=0&&d.indexOf('不能仅凭 d 判断')>=0;document.getElementById('__tbProbe').textContent='COHOK '+(ok?'OK':'BAD');"],
+    expect: ["COHOK OK"],
+    ref: "第41批：Cohen d 大效应示例不再断言临床/实践意义显著，改为说明 d 只描述标准化差异，重要性需结合量纲、领域阈值、风险收益与置信区间；页面、指南、深度解析三处同步。"
+  },
+  {
+    slug: "statistics/paired-t-test",
+    inputs: {},
+    clicks: ["var f=globalThis.__tbFs;var p=f.readFileSync(process.cwd()+'/tools/statistics/paired-t-test.html','utf8'),g=f.readFileSync(process.cwd()+'/guides/paired-t-test-guide.html','utf8'),d=f.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=p.indexOf('干预有效')<0&&p.indexOf('不能单独建立干预因果')>=0&&g.indexOf('不能单独建立干预因果')>=0&&d.indexOf('不能单独建立干预因果')>=0&&p.indexOf('统计不显著')>=0;document.getElementById('__tbProbe').textContent='PTOK '+(ok?'OK':'BAD');"],
+    expect: ["PTOK OK"],
+    ref: "第41批：配对 t 示例不再由统计显著直接推出“干预有效”，改为说明只证明样本内差值均值不为 0，因果需对照/随机化/盲法/研究设计；同时把“无效应”改为“统计不显著”。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
