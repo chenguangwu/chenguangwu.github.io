@@ -3323,6 +3323,55 @@ const CASES = [
     expect: ["PAIRW OK"],
     ref: "第51批：配对示例只可称“前后配对差异显著”，不能写“训练效果显著”；页面与深度解析同步。"
   },
+  {
+    slug: "stats/regression-analysis",
+    inputs: {},
+    clicks: ["calc();"],
+    expect: ["1.9867", "1.9324", "2.0409", "正常：残差方差大于 0"],
+    ref: "第52批：默认样本保持 b=1.9867、95% CI [1.9324, 2.0409]；新增拟合诊断行说明推断可计算。"
+  },
+  {
+    slug: "stats/regression-analysis",
+    inputs: {},
+    clicks: ["document.getElementById('x-data').value='1,2,3,4,5';document.getElementById('y-data').value='5,5,5,5,5';calc();"],
+    expect: ["斜率 b", "0.0000", "不适用（Y 为常数）", "斜率固定为 0"],
+    ref: "第52批：X 有变化、Y 全相同时仍可拟合零斜率常数线；只把 r、R² 与 t 检验标为不适用。"
+  },
+  {
+    slug: "stats/regression-analysis",
+    inputs: {},
+    clicks: ["document.getElementById('x-data').value='1,2,3,4';document.getElementById('y-data').value='2,4,6,8';calc();"],
+    expect: ["完全拟合：残差为 0", "斜率 t 统计量", "不适用（残差方差为 0）"],
+    ref: "第52批：完全落在直线上的数据，残差标准误为 0，t 检验不能给有限值；改为明确退化解释而不是破折号。"
+  },
+  {
+    slug: "stats/regression-analysis",
+    inputs: {},
+    clicks: ["document.getElementById('x-data').value='1,2,bad,4';document.getElementById('y-data').value='2,4,6,8';calc();"],
+    expect: ["X 列第 3 项「bad」不是有效数值", "不会静默跳过"],
+    ref: "第52批：按位置严格解析，不再各自过滤 NaN 后错配；报第 3 项非法。"
+  },
+  {
+    slug: "stats/regression-analysis",
+    inputs: {},
+    clicks: ["calc();document.getElementById('y-data').value='2,4,6,9';__regInvalidate();"],
+    expect: ["数据已修改，请重新计算"],
+    ref: "第52批：编辑 X/Y 后旧模型立即作废，结果区提示重新计算，避免拿上一组数据预测或导出。"
+  },
+  {
+    slug: "stats/regression-analysis",
+    inputs: {},
+    clicks: ["document.getElementById('x-data').value='1,2,3,4,5,6,7,8,9,10';document.getElementById('y-data').value='2,4,6,8,10,12,14,16,18,20';calc();document.getElementById('pred-x').value='20';predictVal();"],
+    expect: ["训练 X 范围: [1, 10]", "外推提示", "超出训练范围"],
+    ref: "第52批：预测结果常显训练范围；X=20 超出 [1,10] 时就地提示外推风险。"
+  },
+  {
+    slug: "stats/regression-analysis",
+    inputs: {},
+    clicks: ["var p=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/stats/regression-analysis.html','utf8');var ok=p.indexOf('这是关联，不是因果效果')>=0&&p.indexOf('每单位投入带来的销售增量')<0&&tCrit95(31).toFixed(4)==='2.0395';document.getElementById('__tbProbe').textContent='REG '+(ok?'OK':'BAD');"],
+    expect: ["REG OK"],
+    ref: "第52批：广告示例改为条件关联并声明因果需实验设计；df=31 的 t 临界值 2.0395，不再按 df=40 的 2.021 分档。"
+  },
 ];
 
 
