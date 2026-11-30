@@ -3442,6 +3442,13 @@ const CASES = [
   { slug: "statistics/harmonic-mean", inputs: { data: "100,100" }, expect: ["两个 100 Ω 并联为 50 Ω", "R ÷ n"], ref: "复核失败：两个相同 100 Ω 并联等效 50 Ω，文案不得称 R_eq=R。" },
   { slug: "statistics/cramers-v", inputs: { a: "10", b: "20", c: "30", d: "40" }, expect: ["V = |φ|", "phi", "编码"], ref: "复核失败：2×2 判读须写 V=|φ|，不是 V=有符号 φ。" },
   { slug: "statistics/statistics-4", inputs: { xbar: "10", s: "2", n: "1", sdType: "known", cl: "95" }, expect: ["Z 区间", "n = 1"], ref: "复核失败：已知总体标准差允许 n=1，图表/判读/明细不得被附加校验清空。" },
+  {
+    slug: "statistics/range-stat",
+    inputs: { xs: "5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5" },
+    clicks: ["var a=__rsAxis(Array(20).fill(5),5,5,0,false);var marks=(a.html.match(/width:10px/g)||[]).length;var ok=a.html.indexOf('×20')>=0&&marks===1;document.getElementById('__tbProbe').textContent='RSCLAMP '+((ok)?'OK':'BAD')"],
+    expect: ["RSCLAMP OK"],
+    ref: "复核失败：20 个相同值不得把圆点堆到绘图区外；超过 6 个重复合并为 ×20，所有标记落在容器内。"
+  },
 
 ];
 

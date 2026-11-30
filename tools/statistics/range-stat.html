@@ -349,27 +349,37 @@ function __rsNum(id){var e=document.getElementById(id);var raw=String(e?e.value:
 function __rsList(id){var e=document.getElementById(id);return e?TBKit.util.parseList(e.value):[];}
 
 function __rsAxis(arr,mn,mx,R,en){
-    var seen={}, groups={};
+    var groups={};
     for(var i=0;i<arr.length;i++){groups[arr[i]]=(groups[arr[i]]||0)+1;}
-    var dots=[];
-    for(var j=0;j<arr.length;j++){
-        var v=arr[j], k=seen[v]||0; seen[v]=k+1;
-        var total=groups[v], dy=(k-(total-1)/2)*13;
+    var uniq=[], maxStack=1;
+    for(var g in groups){ if(!Object.prototype.hasOwnProperty.call(groups,g)) continue; var c=groups[g]; uniq.push([Number(g),c]); if(c<=6 && c>maxStack) maxStack=c; }
+    uniq.sort(function(a,b){return a[0]-b[0];});
+    var axisY=60+(maxStack-1)*6.5, boxH=axisY+58, dots=[];
+    for(var u=0;u<uniq.length;u++){
+        var v=uniq[u][0], total=uniq[u][1];
         var pct=R>0?((v-mn)/R*100):50;
         var color=v===mn?'#1D4ED8':(v===mx?'#B91C1C':'#64748B');
-        dots.push('<span title="'+fmtSmart(v)+'" style="position:absolute;left:'+pct.toFixed(3)+'%;top:'+(60+dy).toFixed(1)+'px;width:10px;height:10px;border-radius:50%;background:'+color+';transform:translate(-50%,-50%);box-shadow:0 0 0 2px #fff;"></span>');
+        if(total<=6){
+            for(var k=0;k<total;k++){
+                var dy=(k-(total-1)/2)*13;
+                dots.push('<span title="'+fmtSmart(v)+'" style="position:absolute;left:'+pct.toFixed(3)+'%;top:'+(axisY+dy).toFixed(1)+'px;width:10px;height:10px;border-radius:50%;background:'+color+';transform:translate(-50%,-50%);box-shadow:0 0 0 2px #fff;"></span>');
+            }
+        }else{
+            dots.push('<span title="'+fmtSmart(v)+' × '+total+'" style="position:absolute;left:'+pct.toFixed(3)+'%;top:'+axisY.toFixed(1)+'px;width:10px;height:10px;border-radius:50%;background:'+color+';transform:translate(-50%,-50%);box-shadow:0 0 0 2px #fff;"></span>'
+                +'<span style="position:absolute;left:'+pct.toFixed(3)+'%;top:'+(axisY-20).toFixed(1)+'px;transform:translateX(-50%);font-size:10px;line-height:1;color:'+color+';background:#fff;border:1px solid '+color+';border-radius:3px;padding:2px 3px;white-space:nowrap;">×'+total+'</span>');
+        }
     }
     var title=en?('Numeric axis '+fmtSmart(mn)+' → '+fmtSmart(mx)+' (range '+fmtSmart(R)+')'):('按数值比例的数轴 '+fmtSmart(mn)+' → '+fmtSmart(mx)+'（极差 '+fmtSmart(R)+'）');
-    var note=R>0?(en?'All '+arr.length+' values shown; duplicate values are stacked at the same x position.':'完整显示 '+arr.length+' 个值；重复值在同一数值位置上下错开。'):(en?'All values are equal, so every point sits at the same position.':'所有值相同，所有点位于同一位置。');
-    var html='<div style="position:relative;height:118px;margin:6px 12px 0;">'
-      +'<div style="position:absolute;left:0;right:0;top:60px;height:2px;background:var(--border,#CBD5E1);"></div>'
+    var note=R>0?(en?'All '+arr.length+' values shown; up to 6 duplicates stack vertically, more are merged into a ×n count badge.':'完整显示 '+arr.length+' 个值；重复值最多上下堆叠 6 个，更多重复值合并为 ×n 计数标记。'):(en?'All values are equal; shown as one marker with ×n count, not infinite stacking.':'所有值相同，合并为一个 ×n 计数标记，不做无限堆叠。');
+    var html='<div style="position:relative;height:'+boxH.toFixed(1)+'px;margin:6px 12px 0;">'
+      +'<div style="position:absolute;left:0;right:0;top:'+axisY.toFixed(1)+'px;height:2px;background:var(--border,#CBD5E1);"></div>'
       +'<div style="position:absolute;left:0;right:0;top:0;font-size:13px;font-weight:600;color:var(--text,#0F172A);">'+title+'</div>'
       +'<div style="position:absolute;left:0;right:0;top:24px;font-size:12px;color:var(--text-muted,#64748B);line-height:1.5;">'+note+'</div>'
       +dots.join('')
-      +'<div style="position:absolute;left:0;top:78px;font-size:12px;color:#1D4ED8;">'+fmtSmart(mn)+'</div>'
-      +'<div style="position:absolute;right:0;top:78px;font-size:12px;color:#B91C1C;">'+fmtSmart(mx)+'</div>'
+      +'<div style="position:absolute;left:0;top:'+(axisY+18).toFixed(1)+'px;font-size:12px;color:#1D4ED8;">'+fmtSmart(mn)+'</div>'
+      +'<div style="position:absolute;right:0;top:'+(axisY+18).toFixed(1)+'px;font-size:12px;color:#B91C1C;">'+fmtSmart(mx)+'</div>'
       +'</div>';
-    var aria=(en?'Numeric axis from '+fmtSmart(mn)+' to '+fmtSmart(mx)+', range '+fmtSmart(R)+', '+arr.length+' points':'数值轴从 '+fmtSmart(mn)+' 到 '+fmtSmart(mx)+'，极差 '+fmtSmart(R)+'，共 '+arr.length+' 个点');
+    var aria=(en?'Numeric axis from '+fmtSmart(mn)+' to '+fmtSmart(mx)+', range '+fmtSmart(R)+', '+arr.length+' points grouped by value':'数值轴从 '+fmtSmart(mn)+' 到 '+fmtSmart(mx)+'，极差 '+fmtSmart(R)+'，共 '+arr.length+' 个点按数值分组');
     return {html:html,aria:aria};
 }
 
