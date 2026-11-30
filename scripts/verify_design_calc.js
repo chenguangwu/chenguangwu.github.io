@@ -1513,7 +1513,7 @@ const CASES = [
       "shBlur": "42"
     },
     "expect": [
-      "padding: 25px 42px; background: #112233; color: #ffffff; border: 3px solid #445566; border-radius: 42px; font-size: 30px; cursor: pointer; box-shadow: 42px 42px 42px rgba(17,34,51,0.4);"
+      "padding: 25px 42px; background: #112233; color: #ffffff; border: 3px solid #445566; border-radius: 42px; font-size: 30px; font-weight: 500; cursor: pointer; box-shadow: 42px 42px 42px rgba(17,34,51,0.4);"
     ],
     "ref": "第956批改为有效非默认值：垂直内边距 25（旧实现允许 40 而控件上限 30）、边框 3、字号 30 全部在范围内，整条 CSS 锁死 padY/padX 顺序、字号与 rgba；默认 10/20/0/14 不命中。原用例用 42 越界值靠静默钳位取 5/32，属把缺陷当预期的逃生项，已替换。"
   },
