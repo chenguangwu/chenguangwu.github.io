@@ -11,7 +11,7 @@ window.INDUSTRY_INFO = {
   'healthcare'           : { name: '医疗保健', icon: '🩺', hot: 3291610 },
   'legal'                : { name: '法律合规', icon: '⚖️', hot: 2645193 },
   'marketing'            : { name: '营销推广', icon: '📢', hot: 2617757 },
-  'science'              : { name: '科学研究', icon: '🔬', hot: 2251695 },
+  'science'              : { name: '科学研究', icon: '🔬', hot: 2251697 },
   'travel'               : { name: '旅行出行', icon: '✈️', hot: 2220954 },
   'biz'                  : { name: '商业办公', icon: '💼', hot: 1537839 },
   'edu'                  : { name: '教育学习', icon: '📖', hot: 1422513 },

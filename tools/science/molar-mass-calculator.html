@@ -135,7 +135,7 @@
 <div class="card tool-card-accent" style="--tool-accent:#06B6D4;"> <h2 data-zh="⚖️ 化学式摩尔质量计算器">⚖️ Molar Mass Calculator</h2><p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入化学式计算摩尔质量（如H2O、NaCl、C6H12O6、H2SO4）">Compute the molar mass of a chemical formula such as H2O, NaCl, C6H12O6 or H2SO4 from standard atomic weights.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">摩尔质量（本页代码口径）：化学式按递归逐段解析，支持嵌套圆括号/方括号、结晶水「·」分隔，下标可用数字或 Unicode 下标；摩尔质量 M=Σ(元素原子量×原子个数)；组成表逐元素列出个数、原子量、质量与质量占比=该元素质量÷M×100（%）。校验：化学式为空即提示请输入；括号不配对或出现无法识别元素时中止并提示。判据：无固定分级，各元素质量占比之和恒为 100%。</div>
+      <div class="formula-eq">摩尔质量（本页代码口径）：化学式按递归逐段解析，支持嵌套圆括号/方括号、结晶水「·」分隔，下标可用数字或 Unicode 下标；摩尔质量 M=Σ(元素原子量×原子个数)；组成表逐元素列出个数、原子量、质量与质量占比=该元素质量÷M×100（%）。校验：化学式为空即提示请输入；空水合段、段前系数非正整数（含 0）、空括号、括号不配对或无法识别元素时中止并提示；元素组成为空或总摩尔质量非有限正数也中止。判据：无固定分级，各元素质量占比之和恒为 100%。</div>
       <div class="formula-desc">输入化学式计算摩尔质量（如H2O、NaCl、C6H12O6、H2SO4）</div>
     </div>
 <div class="input-group"><div data-tb="preset" data-tb-presets='[{"label":"化学式H2O","labelEn":"formula=H2O","values":{"formula":"H2O"}}]'></div>
@@ -246,6 +246,7 @@ function parseFormula(s){
         }
         if(stack.length!==0){bad=true;return;}
         const inner=src.slice(i+1,j-1);
+        if(inner.trim()===''){bad=true;return;} // 空括号（含嵌套）不产生任何元素，必须判错
         let k=j,num='';
         while(k<src.length&&src[k]>='0'&&src[k]<='9'){num+=src[k];k++;}
         const cnt=readCount(num);
@@ -265,16 +266,26 @@ function parseFormula(s){
   }
   // 水合/加成段按 · 分割，每段系数只作用于本段（NaCl·2H2O·3H2O 应为 NaCl+2H2O+3H2O，
   // 不能让前段系数累乘到后段）。原实现在 addComp 内递归并传累乘 mult，导致多段串乘。
-  const segments=s.split('·').filter(function(x){return x.length>0;});
-  if(segments.length===0){return null;}
+  const segments=s.split('·');
+  if(segments.some(function(x){return x.length===0;})) return null; // 空水合段（如 H2O··NaCl）直接判错
+  if(segments.length===0) return null;
   for(const seg of segments){
     const m=seg.match(/^(\d+)([\s\S]*)$/);
-    const coef=m?parseInt(m[1],10):1;
+    let coef=1;
+    if(m){
+      const cv=Number(m[1]);
+      if(!Number.isSafeInteger(cv)||cv<1) return null; // 段前系数必须为正整数，0H2O 不再得到 0 g/mol
+      coef=cv;
+    }
     const body=m?m[2]:seg;
-    if(!body){bad=true;break;}
+    if(!body) return null;
+    const beforeCount=Object.keys(comp).reduce(function(a,k){return a+comp[k];},0);
     addComp(body,coef);
-    if(bad)break;
+    if(bad) return null;
+    const afterCount=Object.keys(comp).reduce(function(a,k){return a+comp[k];},0);
+    if(afterCount===beforeCount) return null; // 空括号/空段不产生任何原子
   }
+  if(Object.keys(comp).length===0) return null;
   return bad?null:comp;
 }
 function initElements(){
@@ -287,12 +298,14 @@ function calc(){
   const f=document.getElementById('formula').value.trim();
   if(!f){document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--text-muted);padding:16px;">请输入化学式</p>';return;}
   const comp=parseFormula(f);
-  if(!comp){document.getElementById('result').innerHTML='<p style="color:#ef5350;text-align:center;padding:16px;">⚠️ 化学式格式有误：括号不配对或含无法识别字符</p>';return;}
+  if(!comp){document.getElementById('result').innerHTML='<p style="color:#ef5350;text-align:center;padding:16px;">⚠️ 化学式格式有误：括号不配对或含无法识别字符；空水合段、零/非正整数系数或空括号也会被拒绝</p>';return;}
   let total=0;let parts=[];let breakdown='';
+  if(Object.keys(comp).length===0){document.getElementById('result').innerHTML='<p style="color:#ef5350;text-align:center;padding:16px;">⚠️ 化学式格式有误：元素组成为空</p>';return;}
   for(let el in comp){
     if(!masses[el]){const __g3=`<p style="color:#ef5350;text-align:center;padding:16px;">⚠️ 无法识别元素: ${el}</p>`;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));return;}
     total+=masses[el]*comp[el];
   }
+  if(!isFinite(total)||total<=0){document.getElementById('result').innerHTML='<p style="color:#ef5350;text-align:center;padding:16px;">⚠️ 化学式格式有误：总摩尔质量不是有限正数</p>';return;}
   for(let el in comp){
     const m=masses[el]*comp[el];
     breakdown+=`<tr><td>${el}</td><td style="text-align:right;">${comp[el]}</td><td style="text-align:right;">${masses[el]}</td><td style="text-align:right;">${m.toFixed(3)}</td><td style="text-align:right;">${(m/total*100).toFixed(2)}%</td></tr>`;

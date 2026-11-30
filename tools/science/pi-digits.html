@@ -270,13 +270,20 @@ function setMode(m){
   run();
 }
 
+function readPiPos(raw){
+  const s = String(raw == null ? '' : raw).trim();
+  if(s === '') return null;
+  const v = Number(s);
+  if(!Number.isFinite(v) || !Number.isInteger(v) || v < 1 || v > 1000) return null;
+  return v;
+}
 function run(){
   const big = document.getElementById('bigResult');
   const detail = document.getElementById('detailResult');
 
   if(currentMode === 0){
-    const n = parseInt(document.getElementById('n').value);
-    if(isNaN(n) || n < 1 || n > 1000){ big.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a number from 1 to 1000":"请输入 1-1000"); const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){detail.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detail.innerHTML=__h1; return; }
+    const n = readPiPos(document.getElementById('n').value);
+    if(n === null){ big.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter an integer from 1 to 1000":"请输入 1-1000 的整数"); const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){detail.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detail.innerHTML=__h1; return; }
     const digits = PI_DECIMALS.slice(0, n);
     const __h2=`π = 3.<span style="color:var(--primary)">${digits.slice(0, 30)}${digits.length > 30 ? '...' : ''}</span>`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){big.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}big.innerHTML=__h2;
     big.className = 'big-result';
@@ -291,8 +298,8 @@ function run(){
     html += '</div>';
     const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){detail.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detail.innerHTML=__h3;
   } else if(currentMode === 1){
-    const n = parseInt(document.getElementById('n').value);
-    if(isNaN(n) || n < 1 || n > 1000){ big.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a number from 1 to 1000":"请输入 1-1000"); const __h4='';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){detail.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detail.innerHTML=__h4; return; }
+    const n = readPiPos(document.getElementById('n').value);
+    if(n === null){ big.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter an integer from 1 to 1000":"请输入 1-1000 的整数"); const __h4='';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){detail.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detail.innerHTML=__h4; return; }
     const d = PI_DECIMALS[n-1];
     const __h5=`π 的第 ${n} 位小数 = <span style="color:var(--success);font-size:36px;">${d}</span>`;if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){big.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}big.innerHTML=__h5;
     big.className = 'big-result';
@@ -314,31 +321,44 @@ function run(){
     const p = document.getElementById('pattern').value.trim();
     if(!/^\d+$/.test(p)){ big.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter digits only":"请输入纯数字"); const __h7='';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){detail.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detail.innerHTML=__h7; return; }
     if(p.length < 1 || p.length > 8){ big.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Recommended length 1-8 characters":"长度建议 1-8 位"); const __h8='';if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){detail.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detail.innerHTML=__h8; return; }
-    const idx = PI_DECIMALS.indexOf(p);
-    if(idx === -1){
+    const hits = [];
+    let from = 0, at = -1;
+    while((at = PI_DECIMALS.indexOf(p, from)) !== -1){ hits.push(at + 1); from = at + 1; }
+    if(hits.length === 0){
+      const windows = 1000 - p.length + 1;
       const __h9=`<span style="color:var(--danger);">"${p}" 不在前 1000 位中</span>`;if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){big.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}big.innerHTML=__h9;
       big.className = 'big-result';
-      const __h10=`<div class="info-box">π 的前 1000 位中未找到该数字串。短串（≤6 位）几乎都能找到；8 位串在 1000 位中找到的概率较低。</div>`;if((typeof __h10==='number'&&!isFinite(__h10))||/Infinity/.test(String(__h10))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h10)){detail.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detail.innerHTML=__h10;
+      const __h10=`<div class="info-box">π 的前 1000 位小数只有 ${windows} 个长度为 ${p.length} 的连续窗口；${p.length} 位数字串共有 10^${p.length} 种可能，因此未命中只说明该串未出现在这 1000 位内，并不代表它不存在，也不能据此推断命中概率。可换更长的 π 数据源继续核对。</div>`;if((typeof __h10==='number'&&!isFinite(__h10))||/Infinity/.test(String(__h10))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h10)){detail.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detail.innerHTML=__h10;
     } else {
-      const pos = idx + 1;
-      const __h11=`找到 <span style="color:var(--success);">"${p}"</span> 在第 ${pos} 位小数`;if((typeof __h11==='number'&&!isFinite(__h11))||/Infinity/.test(String(__h11))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h11)){big.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}big.innerHTML=__h11;
+      const pos = hits[0];
+      const __h11=`找到 <span style="color:var(--success);">"${p}"</span> 共 ${hits.length} 处，首次在第 ${pos} 位小数`;if((typeof __h11==='number'&&!isFinite(__h11))||/Infinity/.test(String(__h11))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h11)){big.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}big.innerHTML=__h11;
       big.className = 'big-result';
-      let html = `<div class="stat-row"><div class="stat-item"><div class="v">${pos}</div><div class="l">起始位置</div></div><div class="stat-item"><div class="v">${p.length}</div><div class="l">串长度</div></div></div>`;
-      // 高亮显示
-      const start = Math.max(0, idx - 10);
-      const end = Math.min(1000, idx + p.length + 10);
-      html += '<div class="pi-display" style="margin-top:10px;"><span class="int">3.</span>';
-      if(start > 0) html += '…';
-      for(let i = start; i < end; i++){
-        if(i >= idx && i < idx + p.length) html += `<span class="hl">${PI_DECIMALS[i]}</span>`;
-        else html += PI_DECIMALS[i];
-        if((i+1) % 10 === 0) html += ' ';
-      }
-      if(end < 1000) html += '…';
-      html += '</div>';
+      let html = `<div class="stat-row"><div class="stat-item"><div class="v">${hits.length}</div><div class="l">命中次数</div></div><div class="stat-item"><div class="v">${pos}</div><div class="l">首次位置</div></div><div class="stat-item"><div class="v">${p.length}</div><div class="l">串长度</div></div></div>`;
+      const show = hits.slice(0, 5);
+      show.forEach(function(P, hi){
+        const idx = P - 1;
+        const start = Math.max(0, idx - 10);
+        const end = Math.min(1000, idx + p.length + 10);
+        html += `<div class="pi-display" style="margin-top:10px;"><span class="int">第 ${P} 位：</span>`;
+        if(start > 0) html += '…';
+        for(let i = start; i < end; i++){
+          if(i >= idx && i < idx + p.length) html += `<span class="hl">${PI_DECIMALS[i]}</span>`;
+          else html += PI_DECIMALS[i];
+        }
+        if(end < 1000) html += '…';
+        html += '</div>';
+      });
+      if(hits.length > 5) html += `<p style="font-size:12px;color:var(--text-muted);">以上展示前 5 处上下文，全部位置见下方列表。</p>`;
+      html += `<div class="info-box"><b>全部命中位置：</b>${hits.join('、')} <button class="btn" type="button" data-pos="${p}: ${hits.join(', ')}" onclick="copyPiPositions(this.dataset.pos, this)" style="margin-left:8px;">复制位置</button></div>`;
       const __h12=html;if((typeof __h12==='number'&&!isFinite(__h12))||/Infinity/.test(String(__h12))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h12)){detail.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detail.innerHTML=__h12;
     }
   }
+}
+
+function copyPiPositions(text, btn){
+  const done = function(){ if(!btn) return; const old = btn.textContent; btn.textContent = '✅ 已复制'; setTimeout(function(){ if(btn) btn.textContent = old; }, 1200); };
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, function(){}); }
+  else { const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy'); done();}catch(e){} ta.remove(); }
 }
 
 setMode(0);
