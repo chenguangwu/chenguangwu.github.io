@@ -1038,7 +1038,7 @@
 
   var preset = {};
 
-  function setValue(field, val) {
+  function setValue(field, val, silent) {
     try {
       var f = $(field);
       if (!f) return;
@@ -1050,9 +1050,11 @@
           f.checked = !isOff;
         }
         else f.value = val;
-        var ev = f.tagName === 'SELECT' ? 'change' : 'input';
-        f.dispatchEvent(new Event(ev, { bubbles: true }));
-        f.dispatchEvent(new Event('change', { bubbles: true }));
+        if (!silent) {
+          var ev = f.tagName === 'SELECT' ? 'change' : 'input';
+          f.dispatchEvent(new Event(ev, { bubbles: true }));
+          f.dispatchEvent(new Event('change', { bubbles: true }));
+        }
       }
     } catch (e) {}
   }
@@ -1106,7 +1108,7 @@
       b.addEventListener('click', function () {
         for (var k in p.values) {
           if (!Object.prototype.hasOwnProperty.call(p.values, k)) continue;
-          setValue('#' + k, p.values[k]);
+          setValue('#' + k, p.values[k], true);
         }
         if (typeof after === 'function') { try { after(p); } catch (e) {} }
         var all = wrap.querySelectorAll('.tbk-preset-btn');
