@@ -145,7 +145,7 @@
 <div class="card tool-card-accent" style="--tool-accent:#7C3AED;">
      <h2 data-zh="🎨 样式化二维码">🎨 Styled QR Code Generator</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">画布边长 = size（下限 80，默认 240）；调用 QRCode.toCanvas 生成，参数 width = size、margin = 2、dark 取前景色、light 取背景色、errorCorrectionLevel 取所选纠错等级；成功后导出 PNG data URL 并插入画布；二维码库未加载或生成报错时提示对应错误</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">画布边长 = size（下限 80，默认 240）；调用 QRCode.toCanvas 生成，参数 width = size、margin = 4、dark 取前景色、light 取背景色、errorCorrectionLevel 取所选纠错等级；单模块至少 2px，尺寸不足时提示增大图片；成功后导出 PNG data URL 并插入画布；二维码库未加载或生成报错时提示对应错误</div>
   <div class="formula-desc">本工具为纯前端在线工具，数据在浏览器本地处理、不上传服务器，依据对应领域标准与规范进行计算或处理，结果仅供参考。 工具名称：样式化二维码 - 免费图片处理工具，在线样式化二维码，免费使用。</div>
 </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="样式化二维码生成器，基于内置 qrcode.js 生成标准二维码并支持样式定制，纯前端生成、数据不上传。">Generate a standard QR code from the bundled qrcode.js library and customise its style, entirely in the browser.</p>
@@ -283,17 +283,26 @@ function generate(){
     qr.addData(text);
     qr.make();
     const n = qr.getModuleCount();
-    const margin = 2;
+    const margin = 4;
     const cell = size / (n + margin * 2);
+    if (cell < 2) {
+      const need = Math.ceil((n + margin * 2) * 2);
+      preview.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Content is too dense for this size: each module would be under 2 px. Increase the image to at least '+need+' px or shorten the text.':'当前内容对所选尺寸过密：单模块不足 2px。请把图片增大到至少 '+need+' px，或缩短文本。');
+      ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'QR size too small: increase to at least '+need+' px':'二维码尺寸不足：请增大到至少 '+need+' px'),'error');
+      return;
+    }
     const canvas = document.createElement('canvas');
     canvas.width = size; canvas.height = size;
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, size, size);
     ctx.fillStyle = fg;
+    // 每个模块用相邻边界取整成不重叠像素区；不再 floor 起点 + ceil 宽度，避免覆盖静区/邻格。
     for (let r = 0; r < n; r++) {
+      const y0 = Math.round((r + margin) * cell), y1 = Math.round((r + 1 + margin) * cell);
       for (let c = 0; c < n; c++) {
         if (qr.isDark(r, c)) {
-          ctx.fillRect(Math.floor((c + margin) * cell), Math.floor((r + margin) * cell), Math.ceil(cell), Math.ceil(cell));
+          const x0 = Math.round((c + margin) * cell), x1 = Math.round((c + 1 + margin) * cell);
+          ctx.fillRect(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
         }
       }
     }

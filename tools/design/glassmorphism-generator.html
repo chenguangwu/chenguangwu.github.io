@@ -224,8 +224,8 @@
     
     <div class="color-row">
       <label for="bgColor">玻璃颜色</label>
-      <input type="color" id="bgColor" value="#ffffff" oninput="generate()">
-      <input type="text" id="bgColorText" value="#ffffff" oninput="syncColor()" aria-label="背景颜色值">
+      <input type="color" id="bgColor" value="#ffffff" oninput="syncPicker()">
+      <input type="text" id="bgColorText" value="#ffffff" oninput="syncColor()" aria-label="背景颜色值"><div id="bgColorHint" style="font-size:12px;color:var(--text-muted);line-height:1.6;margin-top:4px;"></div>
     </div>
     
     <label>CSS 代码</label>
@@ -387,11 +387,30 @@ function hexToRgb(hex){
   return result ? {r:parseInt(result[1],16),g:parseInt(result[2],16),b:parseInt(result[3],16)} : {r:255,g:255,b:255};
 }
 
+function __glassColorT(zh,en){try{return (TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?en:zh;}catch(e){return document.documentElement.lang==='en-US'?en:zh;}}
+let __colorDraftInvalid=false;
+function __colorHint(msg,bad){
+  const el=document.getElementById('bgColorHint');
+  const inp=document.getElementById('bgColorText');
+  if(el){el.textContent=msg;el.style.color=bad?'var(--danger)':'';}
+  if(inp){inp.setAttribute('aria-invalid',bad?'true':'false');inp.style.borderColor=bad?'var(--danger)':'';}
+}
+function syncPicker(){
+  __colorDraftInvalid=false;
+  __colorHint('',false);
+  generate();
+}
 function syncColor(){
   const v = document.getElementById('bgColorText').value.trim();
   if(/^#[0-9a-f]{6}$/i.test(v)){
+    __colorDraftInvalid=false;
     document.getElementById('bgColor').value = v;
+    __colorHint('',false);
     generate();
+  } else {
+    __colorDraftInvalid=true;
+    const cur=document.getElementById('bgColor').value;
+    __colorHint(__glassColorT('格式无效：请输入 #RRGGBB；预览与复制仍使用已生效的 '+cur,'Invalid format: enter #RRGGBB; preview and copy still use the applied '+cur),true);
   }
 }
 
@@ -410,7 +429,7 @@ function generate(){
   document.getElementById('borderOpVal').textContent = borderOp.toFixed(2);
   document.getElementById('shadowVal').textContent = shadow.toFixed(2);
   document.getElementById('saturateVal').textContent = saturate + '%';
-  document.getElementById('bgColorText').value = bg;
+  if(!__colorDraftInvalid) document.getElementById('bgColorText').value = bg;
   
   const rgb = hexToRgb(bg);
   const isDark = (rgb.r*299 + rgb.g*587 + rgb.b*114)/1000 < 128;
@@ -447,6 +466,7 @@ function resetAll(){
   document.getElementById('shadow').value = 10;
   document.getElementById('saturate').value = 100;
   document.getElementById('bgColor').value = '#ffffff';
+  __colorDraftInvalid=false; __colorHint('',false);
   generate();
 }
 
@@ -513,6 +533,7 @@ function applyPreset(p){
   document.getElementById('shadow').value = p.shadow;
   document.getElementById('saturate').value = p.saturate;
   document.getElementById('bgColor').value = p.color;
+  __colorDraftInvalid=false; __colorHint('',false);
   generate();
   markPresetSelection();
 }

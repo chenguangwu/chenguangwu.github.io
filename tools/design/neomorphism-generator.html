@@ -215,8 +215,8 @@
     
     <div class="color-row">
       <label for="bgColor">背景色</label>
-      <input type="color" id="bgColor" value="#e0e5ec" oninput="generate()">
-      <input type="text" id="bgColorText" value="#e0e5ec" oninput="syncColor()" aria-label="背景颜色值">
+      <input type="color" id="bgColor" value="#e0e5ec" oninput="syncPicker()">
+      <input type="text" id="bgColorText" value="#e0e5ec" oninput="syncColor()" aria-label="背景颜色值"><div id="bgColorHint" style="font-size:12px;color:var(--text-muted);line-height:1.6;margin-top:4px;"></div>
     </div>
     
     <label>CSS 代码</label>
@@ -349,11 +349,30 @@ function adjustColor(rgb, amount){
   };
 }
 
+function __glassColorT(zh,en){try{return (TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?en:zh;}catch(e){return document.documentElement.lang==='en-US'?en:zh;}}
+let __colorDraftInvalid=false;
+function __colorHint(msg,bad){
+  const el=document.getElementById('bgColorHint');
+  const inp=document.getElementById('bgColorText');
+  if(el){el.textContent=msg;el.style.color=bad?'var(--danger)':'';}
+  if(inp){inp.setAttribute('aria-invalid',bad?'true':'false');inp.style.borderColor=bad?'var(--danger)':'';}
+}
+function syncPicker(){
+  __colorDraftInvalid=false;
+  __colorHint('',false);
+  generate();
+}
 function syncColor(){
   const v = document.getElementById('bgColorText').value.trim();
   if(/^#[0-9a-f]{6}$/i.test(v)){
+    __colorDraftInvalid=false;
     document.getElementById('bgColor').value = v;
+    __colorHint('',false);
     generate();
+  } else {
+    __colorDraftInvalid=true;
+    const cur=document.getElementById('bgColor').value;
+    __colorHint(__glassColorT('格式无效：请输入 #RRGGBB；预览与复制仍使用已生效的 '+cur,'Invalid format: enter #RRGGBB; preview and copy still use the applied '+cur),true);
   }
 }
 
@@ -374,7 +393,7 @@ function generate(){
   document.getElementById('blurVal').textContent = blur + 'px';
   document.getElementById('intensityVal').textContent = Math.round(intensity*100) + '%';
   document.getElementById('radiusVal').textContent = radius + 'px';
-  document.getElementById('bgColorText').value = bg;
+  if(!__colorDraftInvalid) document.getElementById('bgColorText').value = bg;
   
   const rgb = hexToRgb(bg);
   const darkAmount = -Math.round(30 * intensity * 2);
@@ -435,6 +454,7 @@ function copyCSS(){
 
 function resetAll(){
   document.getElementById('bgColor').value = '#e0e5ec';
+  __colorDraftInvalid=false; __colorHint('',false);
   document.getElementById('distance').value = 6;
   document.getElementById('blur').value = 12;
   document.getElementById('intensity').value = 15;
@@ -486,6 +506,7 @@ function updateFavBtn(){
 
 function applyPreset(p){
   document.getElementById('bgColor').value = p.bg;
+  __colorDraftInvalid=false; __colorHint('',false);
   document.getElementById('distance').value = p.distance;
   document.getElementById('blur').value = p.blur;
   document.getElementById('intensity').value = p.intensity;
