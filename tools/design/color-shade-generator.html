@@ -79,7 +79,7 @@
       "name": "色阶是按什么规则推的？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "按 sRGB 通道线性混色：亮侧向白、暗侧向黑，t = i/(n+1)，每侧 n 档、合计 2n+1 档；不使用 OKLCH/HSL 感知均匀明度梯度，也没有固定的 50–900 十档命名。结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"
+        "text": "两种模型可选：线性模式在 sRGB 通道直接混白/黑，t = i/(n+1)；感知模式转到 OKLCH，只对感知明度 L 取等步长并保留色相与彩度，超出 sRGB 色域时按 CSS Color 4 映射/裁剪并标注。每侧 n 档、合计 2n+1 档，不使用 50–900 固定命名。结果以浏览器实时计算为准，纯前端本地处理、数据不上传。"
       }
     },
     {
@@ -87,7 +87,7 @@
       "name": "两种色对比度不够会提示吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "不会。本工具只按线性 RGB 混色生成色阶，不计算对比度；若要校验文字可读性，请用「对比度检查器」核对。"
+        "text": "会。每张色卡标注与白字/黑字中较高者的对比度（如 4.50:1），便于快速判断文字可读性；它只衡量该纯色与该文字色，不覆盖透明度、渐变、阴影等实际渲染。正式验收仍请用对比度检查器并遵循 WCAG AA 4.5:1（大文本 3:1）。"
       }
     },
     {
@@ -129,7 +129,7 @@
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
       <div class="formula-eq">tint = C·(1−t) + 255·t；shade = C·(1−t) + 0·t（t 为混合比例，0 ≤ t ≤ 1）</div>
-      <div class="formula-desc">按线性混色：tint 是在基色上按比例混入白色得到更亮的色，shade 是混入黑色得到更暗的色；按固定步长生成整组明暗色卡，用于按钮、背景与边框的层次设计。</div>
+      <div class="formula-desc">线性模式在 sRGB 各通道直接混入白/黑；感知模式转到 OKLCH，仅按感知明度 L 取等步长并保留色相，明度更均匀、避免中段发灰。OKLCH 结果超出 sRGB 色域时按 CSS Color 4 方式裁剪到可显示范围，并标注发生裁剪的色卡；色卡同时给出与白/黑文字的对比度。</div>
   
 </div>
 
@@ -158,6 +158,13 @@
         <select id="order">
           <option value="light-dark">浅 → 基色 → 深</option>
           <option value="dark-light">深 → 基色 → 浅</option>
+        </select>
+      </div>
+      <div>
+        <label for="shadeMode">明度模型</label>
+        <select id="shadeMode">
+          <option value="linear">线性 sRGB 混色（传统）</option>
+          <option value="oklab">感知均匀（OKLCH 明度）</option>
         </select>
       </div>
     </div>
@@ -278,6 +285,34 @@ function copyShadeHex(hex,label){
   var en=__shadeIsEn();
   copyText(hex,en?'Copied '+hex+' ('+label+')':'已复制 '+hex+'（'+label+'）');
 }
+function __shadeHexToRgb(h){h=String(h||'').replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)];}
+function __shadeLin(c){c=c/255;return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);}
+function __shadeSrgb(v){v=v<=0.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-0.055;return v;}
+function __shadeRgbToOklch(rgb){
+  var r=__shadeLin(rgb[0]),g=__shadeLin(rgb[1]),b=__shadeLin(rgb[2]);
+  var l=Math.cbrt(0.4122214708*r+0.5363325363*g+0.0514459929*b);
+  var m=Math.cbrt(0.2119034982*r+0.6806995451*g+0.1073969566*b);
+  var s=Math.cbrt(0.0883024619*r+0.2817188376*g+0.6299787005*b);
+  var L=0.2104542553*l+0.793617785*m-0.0040720468*s;
+  var A=1.9779984951*l-2.428592205*m+0.4505937099*s;
+  var B=0.0259040371*l+0.7827717662*m-0.808675766*s;
+  var C=Math.sqrt(A*A+B*B), H=Math.atan2(B,A);
+  return {L:L,C:C,H:H};
+}
+function __shadeOklchToRgb(L,C,H){
+  var A=C*Math.cos(H), B=C*Math.sin(H);
+  var l=L+0.3963377774*A+0.2158037573*B;
+  var m=L-0.1055613458*A-0.0638541728*B;
+  var s=L-0.0894841775*A-1.2914855480*B;
+  l=l*l*l;m=m*m*m;s=s*s*s;
+  var r=__shadeSrgb(4.0767416621*l-3.3077115913*m+0.2309699292*s)*255;
+  var g=__shadeSrgb(-1.2684380046*l+2.6097574011*m-0.3413193965*s)*255;
+  var b=__shadeSrgb(-0.0041960863*l-0.7034186147*m+1.7076147010*s)*255;
+  var clipped=(r<-0.5||r>255.5||g<-0.5||g>255.5||b<-0.5||b>255.5);
+  return {rgb:[Math.max(0,Math.min(255,Math.round(r))),Math.max(0,Math.min(255,Math.round(g))),Math.max(0,Math.min(255,Math.round(b)))],clipped:clipped};
+}
+function __shadeLum(rgb){function ch(c){c=c/255;return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);}return 0.2126*ch(rgb[0])+0.7152*ch(rgb[1])+0.0722*ch(rgb[2]);}
+function __shadeContrast(rgb){var L=__shadeLum(rgb);var w=1.05/(L+0.05),b=(L+0.05)/0.05;return {ratio:Math.max(w,b),onWhite:w>=b};}
 function calcTool(){
   function h2r(h){h=h.replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)];}
   function mix(c,t,r){return Math.round(c+(t-c)*r);}
@@ -311,10 +346,15 @@ function calcTool(){
   if(/^[0-9]/.test(prefix)) prefix='c-'+prefix;
   prefixEl.value=prefix;
   var order=document.getElementById('order').value==='dark-light'?'dark-light':'light-dark';
-  var items=[];
-  function push(role,level,r,g,b){
+  var modeEl=document.getElementById('shadeMode');
+  var shadeMode=modeEl&&modeEl.value==='oklab'?'oklab':'linear';
+  var baseLab=__shadeRgbToOklch(rgb);
+  var items=[],gamutClipped=0;
+  function push(role,level,r,g,b,lr,lg,lb){
     var hx=toHex(r,g,b);
-    items.push({role:role,level:level,hex:hx,label:__shadeRoleLabel(role,level,en),token:__shadeToken(prefix,role,level)});
+    var linHex=toHex(lr!==undefined?lr:r,lg!==undefined?lg:g,lb!==undefined?lb:b);
+    var cr=__shadeContrast([r,g,b]);
+    items.push({role:role,level:level,hex:hx,linearHex:linHex,clipped:!!gamutClipped,label:__shadeRoleLabel(role,level,en),token:__shadeToken(prefix,role,level),contrast:Math.round(cr.ratio*100)/100,contrastOnWhite:cr.onWhite});
   }
   var seq=[],i;
   if(order==='light-dark'){
@@ -328,9 +368,24 @@ function calcTool(){
   }
   for(var q=0;q<seq.length;q++){
     var sq=seq[q],f=sq.level/(steps+1);
-    if(sq.role==='tint') push('tint',sq.level,mix(rgb[0],255,f),mix(rgb[1],255,f),mix(rgb[2],255,f));
-    else if(sq.role==='shade') push('shade',sq.level,mix(rgb[0],0,f),mix(rgb[1],0,f),mix(rgb[2],0,f));
-    else push('base',0,rgb[0],rgb[1],rgb[2]);
+    var lr,lg,lb;
+    if(sq.role==='tint'){lr=mix(rgb[0],255,f);lg=mix(rgb[1],255,f);lb=mix(rgb[2],255,f);}
+    else if(sq.role==='shade'){lr=mix(rgb[0],0,f);lg=mix(rgb[1],0,f);lb=mix(rgb[2],0,f);}
+    else {lr=rgb[0];lg=rgb[1];lb=rgb[2];}
+    if(sq.role==='base'){push('base',0,rgb[0],rgb[1],rgb[2],rgb[0],rgb[1],rgb[2]);continue;}
+    if(shadeMode==='oklab'){
+      var L=(sq.role==='tint')?(baseLab.L+(1-baseLab.L)*f):(baseLab.L*(1-f));
+      var C=baseLab.C*(1-f);
+      var pr=__shadeOklchToRgb(L,C,baseLab.H);
+      var wasClip=gamutClipped; gamutClipped=!!pr.clipped;
+      push(sq.role,sq.level,pr.rgb[0],pr.rgb[1],pr.rgb[2],lr,lg,lb);
+      gamutClipped=wasClip||pr.clipped;
+    } else {
+      push(sq.role,sq.level,lr,lg,lb,lr,lg,lb);
+    }
+  }
+  if(shadeMode==='oklab'&&gamutClipped){
+    html+='<p class="muted" style="margin:6px 0;">'+(en?'Some OKLCH results fall outside sRGB; they are gamut-mapped/clipped to displayable values (CSS Color 4 style).':'部分 OKLCH 结果超出 sRGB 色域，已按 CSS Color 4 方式映射/裁剪到可显示范围。')+'</p>';
   }
   var cards='<div class="data-grid" style="margin-top:10px;">';
   for(var k=0;k<items.length;k++){
@@ -340,14 +395,23 @@ function calcTool(){
       +'<span class="shade-swatch" style="background:'+it.hex+';"></span>'
       +'<span class="shade-role">'+escH(it.label)+'</span>'
       +'<span class="shade-hex">'+it.hex+'</span>'
-      +'<span class="shade-copy">'+(en?'Click to copy':'点击复制')+'</span></button>';
+      +'<span class="shade-copy">'+(en?'Click to copy':'点击复制')+' · '+(en?'contrast ':'对比 ')+it.contrast.toFixed(2)+':1 ('+(it.contrastOnWhite?'#fff':'#000')+')</span></button>';
   }
   cards+='</div>';
+  if(shadeMode==='oklab'){
+    cards+='<div style="margin-top:12px;font-size:12px;color:var(--text-muted);">'+(en?'Linear vs perceptual preview':'线性 vs 感知对比预览')+'</div>';
+    cards+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:6px;">';
+    for(var ci=0;ci<items.length;ci++){
+      var it=items[ci];
+      cards+='<div style="font-size:11px;"><span style="display:block;height:26px;border-radius:4px;background:'+it.linearHex+';" title="'+(en?'Linear':'线性')+' '+it.linearHex+'"></span><span style="display:block;height:26px;border-radius:4px;background:'+it.hex+';margin-top:2px;" title="'+(en?'Perceptual':'感知')+' '+it.hex+'"></span>'+escH(it.label)+'</div>';
+    }
+    cards+='</div>';
+  }
   html+=cards;
   document.getElementById('result').innerHTML=html;
   var lines=items.map(function(it){return '  '+it.token+': '+it.hex+';';});
   var css='/* '+(en?'Color shade tokens':'颜色明暗设计变量')+' · base '+toHex(rgb[0],rgb[1],rgb[2])+' */\n:root {\n'+lines.join('\n')+'\n}\n';
-  __shadeData={items:items,css:css,json:JSON.stringify({prefix:prefix,base:toHex(rgb[0],rgb[1],rgb[2]),order:order,items:items},null,2)};
+  __shadeData={items:items,css:css,json:JSON.stringify({prefix:prefix,base:toHex(rgb[0],rgb[1],rgb[2]),order:order,shadeMode:shadeMode,gamutClipped:gamutClipped,items:items},null,2)};
   document.getElementById('shadeCode').textContent=css;
 }
 function copyShadeCss(){
@@ -537,8 +601,8 @@ document.addEventListener('toolbox:langchange', function () {
 <div class="dd-example"><div class="dd-ex-title">生成橙色彩阶（每侧 5 档）</div><div class="dd-ex-body">输入：基色 #FF6B35、每侧档数 5。处理：按 tint = C·(1−t) + 255·t 与 shade = C·(1−t) + 0·t 在 sRGB 通道上线性混色，t = i/(n+1)。输出：亮侧 5 档 + 基色 + 暗侧 5 档，共 2n+1 = 11 档 HEX，不使用 50–900 的固定命名。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>色阶是按什么规则推的？</dt><dd>按 sRGB 通道线性混色：亮侧向白、暗侧向黑，t = i/(n+1)，每侧 n 档、合计 2n+1 档；不使用 OKLCH/HSL 感知均匀明度梯度，也没有固定的 50–900 十档命名。结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
-<dt>两种色对比度不够会提示吗？</dt><dd>不会。本工具只按线性 RGB 混色生成色阶，不计算对比度；若要校验文字可读性，请用「<a class="term-link" href="/tools/design/contrast-checker.html">对比度检查器</a>」核对。</dd>
+<dt>色阶是按什么规则推的？</dt><dd>两种模型可选：线性模式在 sRGB 通道直接混白/黑，t = i/(n+1)；感知模式转到 OKLCH，只对感知明度 L 取等步长并保留色相与彩度，超出 sRGB 色域时按 <a class="term-link" href="/tools/it/css-formatter.html">CSS</a> Color 4 映射/裁剪并标注。每侧 n 档、合计 2n+1 档，不使用 50–900 固定命名。结果以浏览器实时计算为准，纯前端本地处理、数据不上传。</dd>
+<dt>两种色对比度不够会提示吗？</dt><dd>会。每张色卡标注与白字/黑字中较高者的对比度（如 4.50:1），便于快速判断文字可读性；它只衡量该纯色与该文字色，不覆盖透明度、渐变、阴影等实际渲染。正式验收仍请用<a class="term-link" href="/tools/design/contrast-checker.html">对比度检查器</a>并遵循 WCAG AA 4.5:1（大文本 3:1）。</dd>
 <dt>会保存或上传我的内容吗？</dt><dd>结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
 </dl>
 </div>

@@ -26,7 +26,7 @@
 <script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>.beats{display:flex;justify-content:center;gap:8px;margin:16px 0;}
-.beat{width:40px;height:40px;border-radius:50%;background:#e0e0e0;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer;transition:all 0.1s;}
+.beat{width:40px;height:40px;border-radius:50%;background:#e0e0e0;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:default;transition:all 0.1s;}
 .beat.active{background:var(--primary);color:#fff;transform:scale(1.2);}
 .beat.first{background:#ef5350;color:#fff;}
 .beat.first.active{background:#c62828;transform:scale(1.3);}
@@ -159,7 +159,8 @@
 <select id="sixEightGroup" onchange="renderDots();updateBpmHelp()"><option value="3+3">两组三拍 3+3（第 1、4 拍重/次重音）</option><option value="6">六个等分八分音符</option></select>
 </div>
 <p id="bpmHelp" style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">BPM 按每拍一个四分音符计；切到 6/8 后按八分音符计，每小节 6 拍。</p>
-<div class="beats" id="beatDots"></div>
+<div class="beats" id="beatDots" role="list" aria-label="节拍指示"></div>
+<div style="text-align:center;font-size:12px;color:var(--text-muted,#666);margin:-6px 0 10px;">拍点仅显示当前拍，不可点击；切换拍号会在下一拍重新起拍并同步音频。</div>
 <div id="metChart" style="margin-top:12px;"></div>
 <div class="toolbar" style="margin-top:10px;flex-wrap:wrap;">
   <button type="button" class="btn" onclick="__metExport()">⬇️ 导出节奏参数 CSV</button>
@@ -327,7 +328,7 @@ function renderDots(){
   for(let i=0;i<beats;i++){
     const ac=beatAccent(i);
     const title=grouped&&ac===1?(en?'Secondary accent':'次重音'):(ac===2?(en?'Accent':'重音'):(en?'Normal beat':'普通拍'));
-    html+=`<div class="beat ${ac===2?'first':''} ${ac===1?'secondary':''} ${grouped&&i===3?'group-start':''} ${i===currentBeat&&isPlaying?'active':''}" onclick="setBeat(${i})" title="${title}">${i+1}</div>`;
+    html+=`<div class="beat ${ac===2?'first':''} ${ac===1?'secondary':''} ${grouped&&i===3?'group-start':''} ${i===currentBeat&&isPlaying?'active':''}" role="listitem" aria-current="${i===currentBeat&&isPlaying?'true':'false'}" title="${title}（仅显示）">${i+1}</div>`;
   }
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h0;
 }
@@ -357,6 +358,14 @@ function setBeats(){
   var u=document.getElementById('bpmUnit');
   if(u) u.textContent=beats===6?'BPM（八分音符）':'BPM（四分音符）';
   updateBpmHelp();
+  // 播放中切换拍号：从下一拍重新起拍，取消已预排的旧拍，避免音频仍按旧拍号继续。
+  if(isPlaying&&audioCtx){
+    clearTimeout(timer);
+    scheduledNodes.slice().forEach(function(o){try{o.stop();}catch(e){}});
+    scheduledNodes.length=0;
+    scheduledBeat=0;nextNoteTime=audioCtx.currentTime+0.06;
+    scheduler();
+  }
   renderDots();
 }
 function setBeat(i){currentBeat=i;renderDots();}

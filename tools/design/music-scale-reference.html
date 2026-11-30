@@ -322,34 +322,47 @@ function msNoteFreq(note){
   if(pc<0) pc=0;
   return Math.round(440*Math.pow(2,((60+pc)-69)/12)*10)/10;
 }
+function __msIsEn(){
+  try{
+    if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) return !!TBKit.util.isEn();
+    if(/[?&]lang=en/i.test(location.search)) return true;
+    var lg=(document.documentElement.getAttribute('lang')||'').toLowerCase();
+    if(lg.indexOf('en')===0) return true;
+  }catch(e){}
+  return false;
+}
 function render(){
   const root=document.getElementById('root').value;
   const type=document.getElementById('scaleType').value;
   const rootIdx=(ROOT_PC[root]!==undefined?ROOT_PC[root]:notes.indexOf(root));
   const pattern=scales[type];
+  const __en=__msIsEn();
   let scaleNotes=spellScale(root,type,pattern,rootIdx);
   let pianoHtml='';
+  // 固定 C–B 两段完整键位排列：不再从所选根音开始循环，升号根音也不会从黑键边缘起头。
   for(let oct=0;oct<2;oct++){
     for(let i=0;i<12;i++){
-      const noteIdx=(rootIdx+i)%12;
-      const note=notes[noteIdx];
+      const note=notes[i];
       const isBlack=note.includes('#');
-      const inScale=pattern.includes(i%12) || (oct===1&&pattern.includes(i%12));
-      const isRoot=noteIdx===rootIdx;
-      pianoHtml+=`<span class="scale-key ${isBlack?'black':'white'} ${inScale?'in-scale':''} ${isRoot?'root':''}" style="${isBlack?'position:relative;z-index:1;margin-left:-18px;margin-right:-18px;vertical-align:top;':''}">${isRoot?'●':''}</span>`;
+      const pc=(i-rootIdx+12)%12;
+      const inScale=pattern.includes(pc);
+      const isRoot=pc===0;
+      const state=isRoot?'根音':'音阶内音';
+      pianoHtml+=`<span class="scale-key ${isBlack?'black':'white'} ${inScale?'in-scale':''} ${isRoot?'root':''}" title="${note}${isRoot?' · '+(__en?'Root':'根音'):(inScale?' · '+(__en?'In scale':'音阶内音'):'')}" aria-label="${note}${isRoot?' '+(__en?'root':'根音'):(inScale?' '+(__en?'in scale':'音阶内音'):'')}" style="${isBlack?'position:relative;z-index:1;margin-left:-18px;margin-right:-18px;vertical-align:top;':''}">${isRoot?'●':''}</span>`;
     }
   }
   const __h0=pianoHtml;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('piano').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('piano').innerHTML=__h0;
   document.getElementById('notesDisplay').textContent=scaleNotes.join(' - ');
   const sharps=keySig[root]||0;
   const __isMinor=(type==='minor'||type==='harmonicMinor'||type==='melodicMinor');
-  const __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   let sigText='';
   if(type==='major'){
-    if(sharps>0)sigText=`调号：${sharps}个升号（${['F#','C#','G#','D#','A#','E#','B#'].slice(0,sharps).join(' ')}）`;
-    else if(sharps<0)sigText=`调号：${-sharps}个降号（${['Bb','Eb','Ab','Db','Gb','Cb','Fb'].slice(0,-sharps).join(' ')}）`;
-    else sigText='调号：无升降号（C大调/A小调）';
-    sigText+=`<br>关系小调：${REL_MINOR[root]||(notes[(rootIdx+9)%12]+'m')}`;
+    const sharpNames=['F#','C#','G#','D#','A#','E#','B#'];
+    const flatNames=['Bb','Eb','Ab','Db','Gb','Cb','Fb'];
+    if(sharps>0)sigText=__en?`Key signature: ${sharps} sharp(s) (${sharpNames.slice(0,sharps).join(' ')})`:`调号：${sharps}个升号（${sharpNames.slice(0,sharps).join(' ')}）`;
+    else if(sharps<0)sigText=__en?`Key signature: ${-sharps} flat(s) (${flatNames.slice(0,-sharps).join(' ')})`:`调号：${-sharps}个降号（${flatNames.slice(0,-sharps).join(' ')}）`;
+    else sigText=__en?'Key signature: no sharps or flats (C major / A minor)':'调号：无升降号（C大调/A小调）';
+    sigText+=(__en?'<br>Relative minor: ':'<br>关系小调：')+(REL_MINOR[root]||(notes[(rootIdx+9)%12]+'m'));
   } else if(__isMinor){
     // 小调调号 = 关系大调调号（调号只由调决定，和声/旋律小调的临时记号不写进调号）
     const ms=(MINOR_KEYSIG[root]!==undefined?MINOR_KEYSIG[root]:0);
@@ -357,7 +370,7 @@ function render(){
     const FLAT_LETTERS=['Bb','Eb','Ab','Db','Gb','Cb','Fb'];
     if(ms>0) sigText=__en?`Key signature: ${ms} sharp(s) (${SHARP_LETTERS.slice(0,ms).join(' ')})`:`调号：${ms}个升号（${SHARP_LETTERS.slice(0,ms).join(' ')}）`;
     else if(ms<0) sigText=__en?`Key signature: ${-ms} flat(s) (${FLAT_LETTERS.slice(0,-ms).join(' ')})`:`调号：${-ms}个降号（${FLAT_LETTERS.slice(0,-ms).join(' ')}）`;
-    else sigText=__en?'Key signature: no sharps or flats':'调号：无升降号';
+    else sigText=__en?'Key signature: no sharps or flats (A minor / C major)':'调号：无升降号（C大调/A小调）';
     const relM=relMajorOfMinor(root);
     if(relM) sigText+=__en?`<br>Relative major: ${relM}`:`<br>关系大调：${relM}`;
   }
@@ -387,7 +400,7 @@ function render(){
   }
   // 音级频率随音阶变化，写进结果容器供页面展示与回归断言；与图表、CSV 共用 msNoteFreq。
   sigText+='<br>'+scaleNotes.map(function(n){return n+' '+msNoteFreq(n).toFixed(1)+'Hz';}).join(' · ');
-  const __h1=sigText+`<br>💡 红色是根音，蓝色是音阶内音`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('sigInfo').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('sigInfo').innerHTML=__h1;
+  const __h1=sigText+(__en?'<br>💡 Red = root, blue = in-scale notes':'<br>💡 红色是根音，蓝色是音阶内音');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('sigInfo').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('sigInfo').innerHTML=__h1;
 }
 
 function __musicExtras(){
@@ -535,6 +548,8 @@ function msExportCsv(){
   TBKit.util.exportTable('#msHidden', en?'music-scale.csv':'音阶参考.csv');
 }
 </script>
-<script>try{ if(typeof render==='function') render(); }catch(e){}</script>
+<script>try{ if(typeof render==='function') render(); }catch(e){}
+document.addEventListener('toolbox:langchange',function(){try{render();}catch(e){}});
+</script>
 </body>
 </html>

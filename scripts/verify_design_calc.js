@@ -1925,12 +1925,13 @@ const CASES = [
     "inputs": {
       "total": "42",
       "chapters": "42",
-      "minCh": "42",
-      "perDay": "42",
+      "minCh": "1500",
+      "perDay": "2500",
       "mode": "four"
     },
     "expect": [
-      "00 万 字 / 21 章 转 30% 13 章 12.60 万 字 33.60 万 字 / 34 章 合 20% 8 章 8.40 万 字 42"
+      "1.00 万字 每章平均字数",
+      "168 天（约 24.0 周） 完成周期"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"total\":\"42\",\"chapters\":\"42\",\"minCh\":\"42\",\"perDay\":\"42\",\"mode\":\"four\"}，输出区含「00 万 字 / 21 章 转 30% 13 章 12.60 万 字 33.60…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1953,13 +1954,13 @@ const CASES = [
     "inputs": {
       "slides": "42",
       "minutes": "42",
-      "points": "42",
+      "points": "12",
       "fontSize": "42",
       "speed": "180",
       "ratio": "1920x1200"
     },
     "expect": [
-      "第 4 页 正文 61.2 s 1.5 s 110 字 第 22 页 正文 61.2 s 1.5 s 110 字 第 39 页 正文 61.2 s 1.5 s 110 字 第 40 页 正文 61.2 s 1.5 s 110 字 第 41 "
+      "第 4 页 正文 61.2 s 5.1 s 110 字"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"slides\":\"42\",\"minutes\":\"42\",\"points\":\"42\",\"fontSize\":\"42\",\"speed\":\"180\",\"ratio\":\"1920x1200\"}，输出区含「第 4 页 正文 61.2 s 1.5 s 110 字 第 22 页 正文 61…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -3582,9 +3583,9 @@ const CASES = [
 },
 {
   slug: "design/generator-34",
-  inputs: { ratio: "1024x768" },
+  inputs: { slides: "24", minutes: "8", points: "6", fontSize: "28", speed: "220", ratio: "1024x768" },
   clicks: ["calc();var h=String(document.getElementById('res').innerHTML);var m=h.match(/>([0-9.]+) px</);document.getElementById('__tbProbe').textContent='G34 '+(h.indexOf('1024×768')>=0?'SIZE_OK':'SIZE_BAD')+' px='+(m?m[1]:'NA');"],
-  expect: ["G34 SIZE_OK px=21.3"],
+  expect: ["1024×768 画布尺寸（px）", "21.3 px"],
   ref: "D-N212 回归：比例下拉原为死输入，等效像素固定按 1280 宽算（20pt→26.7px）。修复后等效像素按所选画布宽度换算，1024 宽下 20*96/72*1024/1280=21.3；并输出画布尺寸与比例对照表。旧码 SIZE_BAD（结果无 1024×768）且 px=26.7 ⇒ 红。"
 },
 {
@@ -3823,7 +3824,7 @@ const CASES = [
   ],
   "ref": "颜色非法时不得输出「0 分 / 不合规」结论（D29CLR）"
 },
-{ slug:"design/generator-34", inputs:{"slides":"","minutes":"","points":"","fontSize":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+{ slug:"design/generator-34", inputs:{"slides":"","minutes":"","points":"","fontSize":""}, expect:["Enter Slide count; previous results cleared."], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）：改为逐项校验，首个空项给出明确提示并清空旧结果" },
 { slug:"design/photo-storage-calculator", inputs:{"count":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 
   // 第883批

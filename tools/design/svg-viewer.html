@@ -298,20 +298,53 @@ function sanitizeSvg(code){
   }
   return {html:out, removed:removed};
 }
+// 从输入中提取完整根 <svg>：按 <svg>/</svg> 嵌套深度配对，支持嵌套 SVG 与自闭合根。
+// 不再用非贪婪正则截到第一个 </svg>，否则外层后续图形会被丢弃。
+function __svgExtractRoot(code){
+  var src=String(code||'');
+  var start=src.search(/<svg\b/i);
+  if(start<0) return {ok:false,reason:'empty'};
+  var re=/<\/?svg\b[^>]*>/gi; re.lastIndex=start;
+  var depth=0,m,end=-1;
+  while((m=re.exec(src))){
+    var tag=m[0];
+    if(/^<\//.test(tag)){
+      depth--;
+      if(depth===0){ end=re.lastIndex; break; }
+      if(depth<0) return {ok:false,reason:'invalid'};
+    } else if(/\/\s*>$/.test(tag)){
+      if(depth===0){ end=re.lastIndex; break; }
+    } else {
+      depth++;
+    }
+  }
+  if(end<0) return {ok:false,reason:'invalid'};
+  var frag=src.slice(start,end).trim();
+  if(typeof DOMParser!=='undefined'){
+    try{
+      var doc=new DOMParser().parseFromString(frag,'image/svg+xml');
+      var perr=doc&&doc.getElementsByTagName?doc.getElementsByTagName('parsererror'):[];
+      if(perr&&perr.length) return {ok:false,reason:'parse'};
+      var root=doc&&doc.documentElement;
+      if(!root||String(root.nodeName||'').toLowerCase()!=='svg') return {ok:false,reason:'invalid'};
+    }catch(e){ return {ok:false,reason:'parse'}; }
+  }
+  return {ok:true,svg:frag};
+}
 function generate(){
   const code = document.getElementById('svgInput').value.trim();
   const preview = document.getElementById('preview');
   if(!code){ const __h0='<span class="svg-preview-error">请输入 SVG 代码</span>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){preview.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}preview.innerHTML=__h0; return; }
   try{
-    if(/<svg[\s\S]*<\/svg>/i.test(code)){
-      // 只取 SVG 片段：输入里夹带的 HTML（如 <img src="https://…">）不进入解析器，避免预览时发起外链请求
-      var __m=code.match(/<svg\b[\s\S]*?<\/svg\s*>/i);
-      var safe=sanitizeSvg(__m?__m[0]:'');
+    var __root=__svgExtractRoot(code);
+    if(__root.ok){
+      // 仅取完整根 SVG 片段：输入里夹带的 HTML 不进入预览，嵌套 SVG 与后续图形完整保留
+      var safe=sanitizeSvg(__root.svg);
       // 终检兜底：清洗后若仍残留可执行/外链痕迹，丢弃内容、只留安全提示
       if(__svgStillDangerous(safe.html)){ safe.html=''; safe.removed=true; }
       const __h1=(safe.removed?'<div class="svg-preview-error">'+__svgUnsafeNote()+'</div>':'')+safe.html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){preview.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}preview.innerHTML=__h1;
     } else {
-      const __h2='<span class="svg-preview-error">未检测到有效的 SVG 标签</span>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){preview.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}preview.innerHTML=__h2;
+      const __h2='<span class="svg-preview-error">'+(__root.reason==='parse'?'SVG XML 解析失败，请检查标签闭合与命名空间':'未检测到有效的 SVG 标签')+'</span>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){preview.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}preview.innerHTML=__h2;
     }
   }catch(e){
     const __h3='<span class="svg-preview-error">渲染失败: '+e.message+'</span>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){preview.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}preview.innerHTML=__h3;
