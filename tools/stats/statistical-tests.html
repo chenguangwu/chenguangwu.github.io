@@ -310,11 +310,19 @@ function parseNum(s){
  return s.split(/[,\s\n]+/).map(x => +x).filter(x => !isNaN(x));
 }
 
+var __statLastValid=false;
+function __statEn(){ var en=false; try{en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){} if(!en) en=/[?&]lang=en/.test(location.search)||document.documentElement.lang==='en'; return en; }
+function clearResult(msg){
+ __statLastValid=false;
+ var r=document.getElementById('result');
+ if(r) r.innerHTML='<p style="color:var(--danger);text-align:center;">⚠ '+msg+'</p>';
+}
 function switchTab(t){
  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.t === t));
  ['one-t','two-t','paired-t','chi'].forEach(n => {
   document.getElementById('tab-' + n).style.display = n === t ? '' : 'none';
  });
+ if(t) clearResult('已切换到「'+document.querySelector('.tab-btn[data-t="'+t+'"]').textContent+'」，请重新输入并点击“检验”');
 }
 
 // t 分布 p 值近似(基于查表+插值)
@@ -341,25 +349,50 @@ const T_TABLE_VALUES = [
 ];
 const Z_INFINITE = [0.674,0.842,1.036,1.282,1.645,1.960,2.326,2.576,3.090,3.291];
 
-function tToPValue(t, df, twoSided){
- const absT = Math.abs(t);
- if(df >= 120) return twoSided ? 2*pFromZ(absT) : pFromZ(absT);
- // 找最接近 df
- let idx = 0;
- for(let i=0; i<T_TABLE_DF.length; i++){
-  if(T_TABLE_DF[i] <= df) idx = i;
+function __lgamma(z){
+ // Lanczos approximation
+ const g=7, c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+ if(z<0.5) return Math.log(Math.PI/Math.abs(Math.sin(Math.PI*z)))-__lgamma(1-z);
+ z-=1; let x=c[0];
+ for(let i=1;i<g+2;i++) x+=c[i]/(z+i);
+ const t=z+g+0.5;
+ return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(x);
+}
+function __betacf(a,b,x){
+ const MAXIT=200, EPS=3e-14, FPMIN=1e-300;
+ let qab=a+b, qap=a+1, qam=a-1;
+ let c=1, d=1-qab*x/qap;
+ if(Math.abs(d)<FPMIN) d=FPMIN;
+ d=1/d; let h=d;
+ for(let m=1;m<=MAXIT;m++){
+  const m2=2*m;
+  let aa=m*(b-m)*x/((qam+m2)*(a+m2));
+  d=1+aa*d; if(Math.abs(d)<FPMIN)d=FPMIN;
+  c=1+aa/c; if(Math.abs(c)<FPMIN)c=FPMIN;
+  d=1/d; h*=d*c;
+  aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));
+  d=1+aa*d; if(Math.abs(d)<FPMIN)d=FPMIN;
+  c=1+aa/c; if(Math.abs(c)<FPMIN)c=FPMIN;
+  d=1/d; const del=d*c; h*=del;
+  if(Math.abs(del-1)<EPS) break;
  }
- const next = idx + 1 < T_TABLE_DF.length ? idx + 1 : idx;
- const ratio = next === idx ? 0 : (df - T_TABLE_DF[idx]) / (T_TABLE_DF[next] - T_TABLE_DF[idx]);
- let p = 0;
- for(let a = 0; a < T_TABLE_ALPHA.length; a++){
-  const v = T_TABLE_VALUES[idx][a] + (T_TABLE_VALUES[next][a] - T_TABLE_VALUES[idx][a]) * ratio;
-  if(absT >= v){
-   p = T_TABLE_ALPHA[a];
-   break;
-  }
- }
- return twoSided ? 2 * p : p;
+ return h;
+}
+function __betai(a,b,x){
+ if(x<=0) return 0;
+ if(x>=1) return 1;
+ const bt=Math.exp(__lgamma(a+b)-__lgamma(a)-__lgamma(b)+a*Math.log(x)+b*Math.log(1-x));
+ if(x<(a+1)/(a+b+2)) return bt*__betacf(a,b,x)/a;
+ return 1-bt*__betacf(b,a,1-x)/b;
+}
+function tToPValue(t, df, twoSided, direction){
+ // 直接由 t 分布尾概率计算，不再按查表从最宽尾开始取第一个命中值。
+ const p2=__betai(df/2,0.5,df/(df+t*t));
+ if(twoSided) return Math.min(1,p2);
+ const right = t>=0 ? p2/2 : 1-p2/2;
+ if(direction==='greater') return right;
+ if(direction==='less') return 1-right;
+ return t>=0 ? p2/2 : 1-p2/2;
 }
 
 function pFromZ(z){
@@ -397,29 +430,39 @@ function getTCrit(df, alpha, twoSided){
 }
 
 function showResult(rows, sig, alpha, p){
+ __statLastValid=true;
  const reject = p < alpha;
+ const en = __statEn();
+ const verdictText = en ? (reject?'Reject H₀ · significant difference':'Cannot reject H₀ · not significant') : (reject?'拒绝 H₀ · 差异显著':'不能拒绝 H₀ · 差异不显著');
  const __h0=`
   ${rows.map(r => `<div class="row"><span class="lbl">${r.l}</span><span class="val">${r.v}</span></div>`).join('')}
-  <div class="verdict ${reject?'sig':'notsig'}">${reject?'拒绝 H₀ · 差异显著':'不能拒绝 H₀ · 差异不显著'}<br>(p=${p.toFixed(4)} ${reject?'<':'>='} α=${alpha})</div>
+  <div class="verdict ${reject?'sig':'notsig'}">${verdictText}<br>(p=${p.toFixed(4)} ${reject?'<':'>='} α=${alpha})</div>
  `;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
 }
 
 function runOneT(){
  const data = parseNum(document.getElementById('one-data').value);
- if(data.length < 2){ ToolBox.showToast(i18nText(), 'warn'); return; }
- const mu0 = +document.getElementById('one-mu').value;
+ if(data.length < 2){ ToolBox.showToast(i18nText(), 'warn'); clearResult('单样本 t 检验至少需要 2 个有效数据，旧结果已清空。'); return; }
+ const muRaw = document.getElementById('one-mu').value.trim();
+ if(muRaw === ''){ ToolBox.showToast(i18nText(), 'warn'); clearResult('请填写假设总体均值 μ₀；空值不等于 0。旧结果已清空。'); return; }
+ const mu0 = Number(muRaw);
+ if(!isFinite(mu0)){ ToolBox.showToast(i18nText(), 'warn'); clearResult('假设总体均值 μ₀ 必须是有限数值；0 是合法取值。旧结果已清空。'); return; }
  const alpha = +document.getElementById('one-alpha').value;
  const type = document.getElementById('one-type').value;
  const n = data.length;
  const mean = data.reduce((a,b)=>a+b,0)/n;
  const sd = Math.sqrt(data.reduce((s,x)=>s+(x-mean)**2,0)/(n-1));
+ if(!isFinite(sd) || sd === 0){ ToolBox.showToast(i18nText(), 'warn'); clearResult('样本标准差为 0，t 统计量无定义；旧结果已清空。'); return; }
  const se = sd / Math.sqrt(n);
  const t = (mean - mu0) / se;
  const df = n - 1;
  const twoSided = type === 'two';
- const p = tToPValue(t, df, twoSided);
+ const p = tToPValue(t, df, twoSided, type);
  const crit = getTCrit(df, alpha, twoSided);
+ const alt = type==='greater' ? 'μ > μ₀' : type==='less' ? 'μ < μ₀' : 'μ ≠ μ₀';
+ const critText = twoSided ? '±'+crit.toFixed(4) : (type==='less'?'-':'')+crit.toFixed(4);
  showResult([
+  {l:'备择假设 H₁', v: alt},
   {l:'样本数 n', v: n},
   {l:'样本均值 x̄', v: mean.toFixed(4)},
   {l:'样本标准差 s', v: sd.toFixed(4)},
@@ -427,15 +470,15 @@ function runOneT(){
   {l:'假设均值 μ₀', v: mu0},
   {l:'t 统计量', v: t.toFixed(4)},
   {l:'自由度 df', v: df},
-  {l:'临界值', v: (twoSided?'±':'') + crit.toFixed(4)},
-  {l:'p 值', v: p.toFixed(4)},
+  {l:'临界值', v: critText},
+  {l:'p 值', v: p.toFixed(6)},
  ], true, alpha, p);
 }
 
 function runTwoT(){
  const d1 = parseNum(document.getElementById('two-data1').value);
  const d2 = parseNum(document.getElementById('two-data2').value);
- if(d1.length < 2 || d2.length < 2){ ToolBox.showToast(i18nText(), 'warn'); return; }
+ if(d1.length < 2 || d2.length < 2){ ToolBox.showToast(i18nText(), 'warn'); clearResult('独立样本 t 检验要求两组各至少 2 个有效数据，旧结果已清空。'); return; }
  const alpha = +document.getElementById('two-alpha').value;
  const varEq = document.getElementById('two-var').value === 'equal';
  const n1 = d1.length, n2 = d2.length;
@@ -458,8 +501,9 @@ function runTwoT(){
  showResult([
   {l:'样本 1: n / x̄ / s', v: `${n1} / ${m1.toFixed(3)} / ${Math.sqrt(v1).toFixed(3)}`},
   {l:'样本 2: n / x̄ / s', v: `${n2} / ${m2.toFixed(3)} / ${Math.sqrt(v2).toFixed(3)}`},
+  {l:varEq?'方差假设 · 合并方差':'方差假设 · Welch（方差不齐）', v: varEq?' pooled ':' Welch '},
   {l:'均值差', v: (m1-m2).toFixed(4)},
-  {l:'合并标准误 SE', v: se.toFixed(4)},
+  {l:varEq?'合并标准误 SE (pooled)':'Welch 标准误 SE (unequal variances)', v: se.toFixed(4)},
   {l:'t 统计量', v: t.toFixed(4)},
   {l:'自由度 df', v: df.toFixed(2)},
   {l:'临界值 ±', v: crit.toFixed(4)},
@@ -470,7 +514,7 @@ function runTwoT(){
 function runPairedT(){
  const before = parseNum(document.getElementById('paired-before').value);
  const after = parseNum(document.getElementById('paired-after').value);
- if(before.length !== after.length || before.length < 2){ ToolBox.showToast(i18nText(), 'warn'); return; }
+ if(before.length !== after.length || before.length < 2){ ToolBox.showToast(i18nText(), 'warn'); clearResult('配对前后数据数量必须一致且至少 2 对，旧结果已清空。'); return; }
  const alpha = +document.getElementById('paired-alpha').value;
  const diffs = before.map((b,i) => after[i] - b);
  const n = diffs.length;
@@ -498,12 +542,12 @@ function runChi(){
  let expInput = document.getElementById('chi-exp').value.trim();
  const alpha = +document.getElementById('chi-alpha').value;
  const k = obs.length;
- if(k < 2){ ToolBox.showToast(i18nText(), 'warn'); return; }
+ if(k < 2){ ToolBox.showToast(i18nText(), 'warn'); clearResult('卡方拟合至少需要 2 个类别，旧结果已清空。'); return; }
  const total = obs.reduce((a,b)=>a+b,0);
  let exp;
  if(expInput){
   exp = parseNum(expInput);
-  if(exp.length !== k){ ToolBox.showToast(i18nText(), 'warn'); return; }
+  if(exp.length !== k){ ToolBox.showToast(i18nText(), 'warn'); clearResult('期望频数个数必须与观察频数一致，旧结果已清空。'); return; }
   const expTotal = exp.reduce((a,b)=>a+b,0);
   exp = exp.map(e => e * total / expTotal);
  } else {
@@ -661,6 +705,7 @@ function __statistical_testsExtras(){
     __statistical_testsRender(keys,rk,en);
 }
 function __statistical_testsExport(){
+    if(!__statLastValid){ if(ToolBox.toast) ToolBox.toast('当前结果无效或已过期，请先完成一次有效检验'); return; }
     if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#statistical_testsTable');

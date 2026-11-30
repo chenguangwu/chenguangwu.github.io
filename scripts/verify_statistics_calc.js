@@ -3253,6 +3253,41 @@ const CASES = [
     expect: ["SSEXP OK"],
     ref: "第49批：导出前必须检查 calc 有效状态，无效时阻止下载；指南/示例统一为未取整 n₀ 的 217.49→218，不再残留 216。"
   },
+  {
+    slug: "stats/statistical-tests",
+    inputs: {},
+    clicks: ["document.getElementById('one-data').value='22,25,24,26,23,27,21,28,24,25';document.getElementById('one-mu').value='20';document.getElementById('one-type').value='greater';runOneT();"],
+    expect: ["μ > μ₀", "6.5485", "0.000053"],
+    ref: "第50批：右侧单侧 t=6.5485、df=9 的 p=0.000053（t 分布尾概率）；旧实现取 |t| 并只区分双/单侧，左右单侧同值且大 t 可能被判不显著。"
+  },
+  {
+    slug: "stats/statistical-tests",
+    inputs: {},
+    clicks: ["document.getElementById('one-data').value='22,25,24,26,23,27,21,28,24,25';document.getElementById('one-mu').value='20';document.getElementById('one-type').value='less';runOneT();"],
+    expect: ["μ < μ₀", "0.999947", "不能拒绝 H₀"],
+    ref: "第50批：同一正 t 在左侧备择下 p=0.999947，保留右侧/左侧差异；旧实现两侧都返回同一 p。"
+  },
+  {
+    slug: "stats/statistical-tests",
+    inputs: {},
+    clicks: ["document.getElementById('one-data').value='22,25,24,26,23,27,21,28,24,25';document.getElementById('one-mu').value='';runOneT();"],
+    expect: ["请填写假设总体均值 μ₀；空值不等于 0", "旧结果已清空"],
+    ref: "第50批：μ₀ 空值必须报错并清空，不能按 +'' 当 0 继续检验；0 仍是合法值（单独真机验证）。"
+  },
+  {
+    slug: "stats/statistical-tests",
+    inputs: {},
+    clicks: ["switchTab('two-t');"],
+    expect: ["已切换到「独立样本 t」", "请重新输入并点击“检验”"],
+    ref: "第50批：切换检验标签必须标记旧结果过期并清空，避免把上一次标签的结论当成当前结果。"
+  },
+  {
+    slug: "stats/statistical-tests",
+    inputs: {},
+    clicks: ["document.getElementById('two-data1').value='1,2,3,4';document.getElementById('two-data2').value='1,2,10,20';document.getElementById('two-var').value='unequal';runTwoT();"],
+    expect: ["Welch 标准误 SE (unequal variances)", "3.13", "-1.2918"],
+    ref: "第50批：方差不齐时结果必须标 Welch 标准误 SE 与 Welch 方差假设，并给 Welch 自由度 3.13；旧实现用两组方差算 SE 却仍标“合并标准误”。"
+  },
 ];
 
 
