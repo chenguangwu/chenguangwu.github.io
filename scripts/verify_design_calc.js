@@ -2787,7 +2787,7 @@ const CASES = [
   {
     slug: "design/shutter-speed-calculator",
     inputs: { focal: "" },
-    expect: ["Enter a valid focal length, crop factor and stabilization stops."],
+    expect: ["请输入有效的焦距、裁切系数与防抖档位"],
     ref: "焦距清空后旧实现 +''||50 静默按 50mm 计算安全快门；现显式拦截空值。默认 50 ⇒ 不命中。",
   },
   {

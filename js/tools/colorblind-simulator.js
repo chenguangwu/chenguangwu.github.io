@@ -305,25 +305,36 @@
     $('c1SimName').textContent = tn(st) + '（' + Math.round(sevSel * 100) + '%）';
   }
 
-  function setColorFromRgb(rgb, skipColorPicker) {
+  function c1SetStatus(msg){
+    var el = $('c1HexStatus');
+    el.textContent = msg || '';
+    el.style.display = msg ? 'block' : 'none';
+    var sim = $('c1Sim');
+    if (sim) { sim.style.opacity = msg ? '.45' : ''; sim.setAttribute('aria-disabled', msg ? 'true' : 'false'); }
+  }
+  function setColorFromRgb(rgb, skipColorPicker, skipHexInput) {
     S1.rgb = rgb;
     var hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
     if (!skipColorPicker) { $('c1Color').value = hex.toLowerCase(); }
-    $('c1Hex').value = hex;
+    if (!skipHexInput) { $('c1Hex').value = hex; $('c1Hex').style.borderColor = ''; }
+    c1SetStatus('');
     $('c1R').value = rgb[0]; $('c1G').value = rgb[1]; $('c1B').value = rgb[2];
     $('c1Rv').textContent = rgb[0]; $('c1Gv').textContent = rgb[1]; $('c1Bv').textContent = rgb[2];
     renderSingle();
   }
 
   $('c1Color').addEventListener('input', function () {
-    var c = hexToRgb(this.value); if (c) { setColorFromRgb(c, true); }
+    var c = hexToRgb(this.value); if (c) { setColorFromRgb(c, true, false); }
   });
   $('c1Hex').addEventListener('input', function () {
     var c = hexToRgb(this.value);
-    // D-N102 复核重做：手输 HEX 是外部来源，须同步取色器（skipColorPicker=false）；
-    // 只有取色器自身的 input 才跳过回写，避免双向死循环。
-    if (c) { this.style.borderColor = ''; setColorFromRgb(c, false); }
-    else { this.style.borderColor = 'var(--danger)'; }
+    // 输入阶段保留草稿，不把 #123 立刻改写成 6 位；有效时先更新预览，失焦再规范化。
+    if (c) { this.style.borderColor = ''; setColorFromRgb(c, false, true); }
+    else { this.style.borderColor = 'var(--danger)'; c1SetStatus(B('HEX 未完成或无效，下方结果仍是上一次有效颜色。', 'HEX is incomplete or invalid; the result below is still the last valid colour.')); }
+  });
+  $('c1Hex').addEventListener('blur', function () {
+    var c = hexToRgb(this.value);
+    if (c) { setColorFromRgb(c, false, false); }
   });
   function syncRgbInputs(c) {
     $('c1R').value = c[0]; $('c1G').value = c[1]; $('c1B').value = c[2];
@@ -336,6 +347,7 @@
       S1.rgb = c;
       var hex = rgbToHex(c[0], c[1], c[2]);
       $('c1Color').value = hex.toLowerCase(); $('c1Hex').value = hex;
+      c1SetStatus('');
       renderSingle();
     });
   });
@@ -1035,7 +1047,7 @@
   /* ============================================================
    * 8. PANE 5 · 安全配色生成
    * ========================================================== */
-  var S5 = { base: [255, 107, 53], count: 5, mode: 'maxmin', result: null };
+  var S5 = { base: [255, 107, 53], count: 5, mode: 'maxmin', result: null, baseHexValid: true };
 
   function buildCandidates() {
     var out = [];
@@ -1110,6 +1122,15 @@
 
   function renderSafe() {
     var out = $('c5Out');
+    if (!S5.baseHexValid) {
+      out.style.opacity = '.45';
+      $('c5BaseStatus').textContent = B('基准 HEX 无效，生成已暂停；请先修正为 3 或 6 位 HEX。', 'Base HEX is invalid; generation is paused. Fix it to a 3- or 6-digit HEX first.');
+      $('c5BaseStatus').style.display = 'block';
+      toast(B('基准 HEX 无效，已暂停生成', 'Invalid base HEX — generation paused'));
+      return;
+    }
+    out.style.opacity = '';
+    $('c5BaseStatus').style.display = 'none';
     out.innerHTML = '<div class="cbs-loading">' + B('正在搜索最优配色…', 'Searching for the optimal palette…') + '</div>';
     setTimeout(function () {
       var chosen = generateSafePalette();
@@ -1198,8 +1219,31 @@
     }, 30);
   }
 
-  $('c5Base').addEventListener('input', function () { var c = hexToRgb(this.value); if (c) { S5.base = c; $('c5BaseHex').value = rgbToHex(c[0], c[1], c[2]); } });
-  $('c5BaseHex').addEventListener('input', function () { var c = hexToRgb(this.value); if (c) { S5.base = c; $('c5Base').value = rgbToHex(c[0], c[1], c[2]).toLowerCase(); } });
+  function setC5Base(rgb, writeHex){
+    S5.base = rgb;
+    var hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+    $('c5Base').value = hex.toLowerCase();
+    if (writeHex) { $('c5BaseHex').value = hex; $('c5BaseHex').style.borderColor = ''; }
+    S5.baseHexValid = true;
+    $('c5BaseStatus').style.display = 'none';
+    $('c5Out').style.opacity = '';
+  }
+  $('c5Base').addEventListener('input', function () { var c = hexToRgb(this.value); if (c) { setC5Base(c, true); } });
+  $('c5BaseHex').addEventListener('input', function () {
+    var c = hexToRgb(this.value);
+    if (c) { setC5Base(c, false); }
+    else {
+      S5.baseHexValid = false;
+      this.style.borderColor = 'var(--danger)';
+      $('c5BaseStatus').textContent = B('基准 HEX 未完成或无效，生成已暂停；下方结果仍是上一次配色。', 'Base HEX is incomplete or invalid; generation is paused and the result below is from the previous palette.');
+      $('c5BaseStatus').style.display = 'block';
+      $('c5Out').style.opacity = '.45';
+    }
+  });
+  $('c5BaseHex').addEventListener('blur', function () {
+    var c = hexToRgb(this.value);
+    if (c) { setC5Base(c, true); }
+  });
   $('c5Count').addEventListener('input', function () { S5.count = parseInt(this.value, 10); $('c5Countv').textContent = this.value; });
   $('c5Mode').addEventListener('change', function () { S5.mode = this.value; });
   $('c5Gen').addEventListener('click', renderSafe);
