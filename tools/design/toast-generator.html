@@ -147,7 +147,7 @@
 <div class="card tool-card-accent" style="--tool-accent:#7C3AED;">
      <h2 data-zh="🍞 Toast 提示生成器">🍞 Toast Notification Generator</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">选中类型时若当前焦点不在取色器上，背景色强制取该类型的预设色并回写取色器；样式：padding 14px 20px、border-radius = 圆角 px、background = 背景色、color 固定 #fff、flex 横排、gap 10px、box-shadow 0 4px 12px rgba(0,0,0,0.15)；图标取该类型预设图标，右侧关闭按钮点击即移除整个提示条</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">切换类型时把背景色设为该类型预设色；之后修改文案、圆角、背景色或点「生成」都保留当前背景色，不按焦点位置回写预设色。样式：padding 14px 20px、border-radius = 圆角 px、background = 背景色、color 固定 #fff、flex 横排、gap 10px、box-shadow 0 4px 12px rgba(0,0,0,0.15)；图标取该类型预设图标，右侧关闭按钮点击即移除整个提示条</div>
   <div class="formula-desc">Toast 提示 = 图标 + 文案 + 配色 + 圆角；按类型拼装 CSS 样式片段，用于消息提示外观。</div>
 </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="可视化配置 Toast 提示的类型、文案、圆角与背景色，生成对应的 CSS 样式代码与实时预览，便于前端快速套用消息提示外观。">Visually configure toast type, message, corner radius and background colour, then generate the matching CSS style code with live preview for quick message-notification styling.</p>
@@ -258,13 +258,21 @@ const toastConfigs = {
   warning: {color:'#92400E', icon:'⚠'},
   info: {color:'#2196f3', icon:'ℹ'}
 };
+function __toastEn(){try{return !!(TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return document.documentElement.lang==='en-US';}}
+function __toastT(zh,en){return __toastEn()?en:zh;}
 function generate(){
   const type = document.getElementById('toastType').value;
   const msg = document.getElementById('message').value || 'Toast 消息';
-  const radius = parseInt(document.getElementById('radius').value) || 0;
+  const radiusRaw = document.getElementById('radius').value.trim();
+  const radius = Number(radiusRaw);
   // D-N128：背景色始终取用户当前值，不再因「焦点不在取色器」而静默改回类型预设。
   // 套用预设色只在用户切换类型时发生（见 applyTypePreset），改文案/圆角/点生成/预设均不覆盖。
   const bg = document.getElementById('bgColor').value;
+  if(radiusRaw===''||!isFinite(radius)||radius<0||radius>50){
+    document.getElementById('preview').innerHTML='<p style="color:var(--danger)">⚠ '+__toastT('圆角需为 0–50 之间的有效数值。','Corner radius must be between 0 and 50.')+'</p>';
+    document.getElementById('cssOutput').value='';
+    return;
+  }
   const config = toastConfigs[type];
   // D-N130: 消息内容属用户输入，直插 innerHTML 会自 XSS；先转义再拼模板。
   const escMsg = String(msg).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
@@ -275,7 +283,7 @@ function generate(){
       <span>${escMsg}</span>
       <button class="toast-close" onclick="this.parentElement.remove()" aria-label="关闭">×</button>
     </div>
-  `;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('preview').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('preview').innerHTML=__h0;
+  `;document.getElementById('preview').innerHTML=__h0;
   document.getElementById('cssOutput').value = `.toast {\n  ${css}\n}\n.toast-icon {\n  font-size: 18px;\n}\n.toast-close {\n  margin-left: auto;\n  cursor: pointer;\n  opacity: 0.7;\n  background: none;\n  border: none;\n  color: #fff;\n  font-size: 18px;\n}`;
 }
 function copyResult(){

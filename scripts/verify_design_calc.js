@@ -1454,7 +1454,7 @@ const CASES = [
       "bgColor": "abc123测试",
       "textColor": "abc123测试",
       "radius": "42",
-      "fontSize": "42",
+      "fontSize": "18",
       "cssOutput": "1\n2\n3",
       "badgeStyle": "outline"
     },
