@@ -145,6 +145,8 @@
 function getValues(){
   var raw=document.getElementById('values').value.trim();
   if(raw==='') return {values:[],bad:[],tokens:[]};
+  // 逗号是显式测点分隔符：连续逗号、首尾逗号说明中间漏了测点，必须报错而不是静默合并
+  if(/^[,，;；、]/.test(raw)||/[,，;；、]\s*[,，;；、]/.test(raw)||/[,，;；、]$/.test(raw)) return {values:[],bad:[],missing:true,tokens:[]};
   var tokens=raw.split(/[,，\s\n]+/).filter(function(t){return t!=='';});
   var values=[],bad=[];
   tokens.forEach(function(t,i){
@@ -162,6 +164,11 @@ function calc(){
   var parsed=getValues();
   var vals=parsed.values;
   var el=document.getElementById('values');
+  if(parsed.missing){
+    el.classList.add('input-error');
+    document.getElementById('res').innerHTML=(en?'<p style="color:var(--error);">There is an empty measurement point: consecutive or leading/trailing separators. Fill it in or remove the extra separator.</p>':'<p style="color:var(--error);">存在空测点：出现了连续分隔符或首尾分隔符。请补齐该点，或删除多余分隔符后重算。</p>');
+    return;
+  }
   if(parsed.bad.length){
     el.classList.add('input-error');
     var badList=parsed.bad.map(function(b){return (en?'item ':'第 ')+b.pos+(en?' "':' 项“')+b.text+(en?'"':'”');}).join(en?'; ':'；');

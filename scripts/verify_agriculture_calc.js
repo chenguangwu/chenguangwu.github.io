@@ -1189,7 +1189,7 @@ const CASES = [
     "slug": "agriculture/dli-calculator",
     "inputs": { "ppfd": "800", "hours": "25", "lightPPFD": "0", "lightHours": "0", "cropType": "medium" },
     "expect": [
-      "请输入有效光照参数"
+      "光照时长不能为负或超过 24 小时"
     ],
     "ref": "光照时长 25 h/日 超出物理定义域（旧实现只拦负值会照算 72.0 mol/m²/d）；改为自然光与补光时长均须 0–24 h。默认 10/0 小时不出现该提示。"
   },
@@ -1974,6 +1974,11 @@ const CASES = [
   { slug: "agriculture/soil-organic-matter", inputs: { beforeWeight: "10", afterWeight: "9", temp: "550", factor: "1.724" }, expect: ["10.0", "极丰富"], ref: "复核失败：10 g 烧后 9 g、550℃ 得有机碳 5.8%、有机质 10.0%。" },
   { slug: "agriculture/fertilizer-efficiency", inputs: { fertUptake: "12.5", fertInput: "15", ckUptake: "7", nutrientType: "N" }, expect: ["36.7"], ref: "复核失败：表观回收率 =（12.5−7）/15 = 36.7%，不是农学利用率。" },
   { slug: "agriculture/continuous-cropping-index", inputs: {}, clicks: ["var fs=globalThis.__tbFs,bad='';function chk(p,a,b){var h=fs.readFileSync(process.cwd()+'/tools/agriculture/'+p,'utf8');return h.indexOf(a)>=0&&(b?h.indexOf(b)<0:true);}if(!chk('seed-germination-rate.html','GI × 平均苗长','活力指数 VI = 发芽率'))bad+='V';if(!chk('detector-nutrition.html','经验阈值','对照行业标准'))bad+='D';if(!chk('ratio-10.html','19.6 ≈ 5.61%','20/1.5 ≈ 13.3'))bad+='R';if(!chk('pesticide-interval.html','不代表残留一定合格','确保残留降解到限量以下'))bad+='P';if(!chk('analysis-21.html','可能为水体 / 云 / 雪 / 阴影','负值为水体'))bad+='N';if(!chk('calculator-calc-soil.html','不输出可直接照用的 kg 数','自动换算 CaCO₃、CaO'))bad+='S';document.getElementById('__tbProbe').textContent='AGC '+(bad?'BAD:'+bad:'OK')"], expect: ["AGC OK"], ref: "复核失败：六页旧深度解析/关于区/参考表文案必须全部同步，且旧口径不残留。" },
+
+  { slug: "agriculture/calculator-calc-ratio", inputs: { nNeed: "1", pNeed: "0.0004", kNeed: "0", area: "1" }, expect: ["2500:1:0"], ref: "复核失败：小比例 P=0.0004 被十进制位数上限截断成 0；改为按最小非零养分归一，保留 2500:1:0。" },
+  { slug: "agriculture/calc-38", inputs: { values: "120,,135,128" }, expect: ["存在空测点"], ref: "复核失败：连续逗号表示漏测点，旧实现静默合并成 3 点；改为显式拒绝并提示补齐。" },
+  { slug: "agriculture/dli-calculator", inputs: { ppfd: "400", hours: "10", lightPPFD: "200", lightHours: "10", maxPhotoperiod: "16", cropType: "medium" }, expect: ["超过设定的每日最长光照"], ref: "复核失败：14h 自然光 + 12h 补光 = 26h 超过 24h/最长光周期，旧实现只按单段时长校验。" },
+  { slug: "agriculture/straw-return", inputs: { crop: "corn", carbon: "0", nitrogen: "0", strawAmount: "400", targetCN: "25" }, expect: ["碳、氮均为 0，无法判定"], ref: "复核失败：碳/氮均填 0 仍被允许范围拒绝；改为允许零值并输出无法判定，不再报错。" },
 
 ];
 
