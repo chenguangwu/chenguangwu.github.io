@@ -414,7 +414,10 @@ const CASES = [
   "clicks": ["document.getElementById('bgColor').value='#112233';document.getElementById('fmt').value='jpeg';var s=getSettings();document.getElementById('results-card').textContent='BG986:'+s.bg.toUpperCase()+'|F:'+s.format;"],
   "expect": ["BG986:#112233|F:jpeg"],
   "ref": "第987批：JPEG 背景色必须进入压缩参数；注入 #112233 后 getSettings().bg 原样返回（非法值回落 #ffffff），避免 UI 选色与实际 canvas 填充脱节。"
-}
+},
+
+  { slug: "image/image-mosaic", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/image/image-mosaic.html','utf8');var ok=h.indexOf('globalCompositeOperation')<0&&h.indexOf('ctx.clearRect')>=0;document.getElementById('__tbProbe').textContent='MOSAIC '+(ok?'OK':'BAD');"], expect: ["MOSAIC OK"], ref: "复核失败：逐块 copy 会清空选区外和先前块；改为先 clearRect 当前块再 source-over 绘制。" }
+
 ];
 function batch204StaticChecks(){
   var src = fs.readFileSync("tools/image/image-resize.html","utf8");

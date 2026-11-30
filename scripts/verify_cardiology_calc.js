@@ -1148,6 +1148,10 @@ const CASES = [
   { slug: "cardiology/myocardial-bridge", inputs: {}, clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/cardiology/myocardial-bridge.html','utf8');var en=fs.readFileSync(process.cwd()+'/i18n/tools/en/cardiology/myocardial-bridge.json','utf8');var ok=h.indexOf('症状/运动试验阳性')<0&&h.indexOf('症状单独不能确证缺血')>=0&&en.indexOf('symptoms/positive exercise test')<0;document.getElementById('__tbProbe').textContent='MBTXT '+(ok?'OK':'BAD');"], expect: ["MBTXT OK"], ref: "复核失败：公式说明仍把症状与运动试验阳性并列为缺血证据；改为客观证据且症状不能单独确证。" },
   { slug: "cardiology/pericardial-effusion", inputs: {}, clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/cardiology/pericardial-effusion.html','utf8');var ok=h.indexOf('&gt;40mm 极大量')<0&&h.indexOf('≥40mm 极大量')>=0&&h.indexOf('10–&lt;20mm')>=0;document.getElementById('__tbProbe').textContent='PETXT '+(ok?'OK':'BAD');"], expect: ["PETXT OK"], ref: "复核失败：说明仍称 >40mm 极大量且相邻区间端点不明；统一为 ≥40mm 与半开区间。" },
 
+  { slug: "cardiology/grace-score", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/grace-score.html','utf8');var ok=h.indexOf('ageInt')>=0&&h.indexOf('cr2')>=0&&h.indexOf('age<1')>=0&&h.indexOf('整数年龄（1–120 岁）')>=0;document.getElementById('__tbProbe').textContent='GRPREC '+(ok?'OK':'BAD');"], expect: ["GRPREC OK"], ref: "复核失败：主页面接受年龄 69.5 与 0.5 岁，和 rater 页整数/1–120 岁不一致；统一为年龄/心率/收缩压整数、肌酐最多 2 位小数。" },
+
+  { slug: "cardiology/hypertension-jnc", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/hypertension-jnc.html','utf8');var ok=h.indexOf('未用药者不单凭危险因素启药')>=0&&h.indexOf('启动/调整药物后复测血压与心率')>=0;document.getElementById('__tbProbe').textContent='JNCSCH '+(ok?'OK':'BAD');"], expect: ["JNCSCH OK"], ref: "复核失败：高血压前期高风险沿用启动/调整药物日程；改为中性复测与风险管理，药物调整仅在确诊用药分支。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

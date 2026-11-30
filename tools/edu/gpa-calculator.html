@@ -396,7 +396,7 @@ function langEn(){
   }catch(e){}
   return false;
 }
-function semesterLabel(sem){ return sem.autoName ? (langEn()?('Semester '+sem.n):(sem.n===1?'第一学期':'第'+sem.n+'学期')) : sem.name; }
+function semesterLabel(sem){ if(!sem)return ''; return sem.autoName ? (langEn()?('Semester '+sem.n):(sem.n===1?'第一学期':'第'+sem.n+'学期')) : sem.name; }
 function refreshAutoNames(){ semesters.forEach(function(sem,i){ if(sem.autoName) sem.n=i+1; }); }
 
 function init(){
@@ -414,7 +414,7 @@ function changeSystem(){
       if(c.score!=null && String(c.score).trim()!=='' && Number.isFinite(Number(c.score)) && Number(c.score)>=0 && Number(c.score)<=100){
         c.grade=scoreToGrade(Number(c.score));
         c.gradeMissing=false;
-      }else if(!c.grade || !sys.grades[c.grade]){
+      }else if(!c.grade || sys.grades[c.grade]===undefined){
         c.gradeMissing=true;
       }else{
         c.gradeMissing=false;
@@ -497,6 +497,7 @@ function semesterKey(ev,i){
 }
 
 function loadSample(){
+  if(!semesters[currentSemester]) semesters[currentSemester]={name:'第一学期',autoName:true,n:currentSemester+1,courses:[]};
   const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   if(semesters[currentSemester].courses.length && !confirm(en?'Replace current semester courses with sample data?':'当前学期已有课程，确定用示例数据替换？')) return;
   semesters[currentSemester].courses=[
@@ -558,7 +559,7 @@ function renderCourses(){
     html += '<div class="cr-name"><label>'+(en?'Course':'课程名')+'</label><input type="text" value="'+ToolBox.escHtml(c.name)+'" onchange="updateCourse('+i+',\'name\',this.value)" aria-label="'+(en?'Course name':'课程名')+'"></div>';
     html += '<div><label>'+(en?'Credits':'学分')+'</label><input type="number" value="'+(c.credit==null?'':c.credit)+'" min="0.5" step="0.5" onchange="updateCourse('+i+',\'credit\',this.value)" placeholder="'+(en?'e.g. 3':'如 3')+'" aria-label="'+(en?'Credits':'学分')+'"></div>';
     if(inputMode==='grade'){
-      const missingGrade=!c.grade || c.gradeMissing || !sys.grades[c.grade];
+      const missingGrade=!c.grade || c.gradeMissing || sys.grades[c.grade]===undefined;
       html += '<div><label>'+(en?'Grade':'等级')+'</label><select onchange="updateCourse('+i+',\'grade\',this.value)" aria-label="'+(en?'Grade':'等级')+'">';
       if(missingGrade) html += '<option value="" selected>'+(en?'Select grade':'请选择等级')+'</option>';
       for(const g in sys.grades){
@@ -609,7 +610,7 @@ function updateCourse(i, key, val){
     sem.courses[i].grade=scoreToGrade(n);
     sem.courses[i].gradeMissing=false;
   }else if(key==='grade'){
-    if(!gradeSystems[currentSystem].grades[val]){
+    if(!Object.prototype.hasOwnProperty.call(gradeSystems[currentSystem].grades,val)){
       ToolBox.showToast(en?'Select a valid grade':'请选择当前制度下的有效等级','error');
       renderCourses(); return;
     }
@@ -650,7 +651,7 @@ function courseValid(c){
     const score=Number(c.score);
     if(c.score==null||String(c.score).trim()===''||!Number.isFinite(score)||score<0||score>100) return false;
   }
-  return !!gradeSystems[currentSystem].grades[c.grade];
+  return Object.prototype.hasOwnProperty.call(gradeSystems[currentSystem].grades,c.grade);
 }
 function calc(){
   const sys = gradeSystems[currentSystem];
@@ -658,7 +659,7 @@ function calc(){
   
   semesters.forEach(sem=>{
     sem.courses.filter(courseValid).forEach(c=>{
-      const gpa = sys.grades[c.grade] != null ? sys.grades[c.grade] : 0;
+      const gpa = Object.prototype.hasOwnProperty.call(sys.grades,c.grade) ? sys.grades[c.grade] : 0;
       const credit=Number(c.credit);
       totalCredits += credit;
       totalPoints += credit * gpa;
@@ -710,7 +711,7 @@ function saveSemester(){
   const sem = semesters[currentSemester];
   let totalCredits = 0, totalPoints = 0;
   sem.courses.forEach(c=>{
-    const gpa = sys.grades[c.grade] != null ? sys.grades[c.grade] : 0;
+    const gpa = Object.prototype.hasOwnProperty.call(sys.grades,c.grade) ? sys.grades[c.grade] : 0;
     if(c.credit > 0){ totalCredits += c.credit; totalPoints += c.credit * gpa; }
   });
   const gpa = totalCredits > 0 ? (totalPoints/totalCredits).toFixed(2) : '--';
@@ -782,7 +783,7 @@ function restoreHistory(i){
   document.getElementById('gpaSystemLabel').textContent=gradeSystems[sys].name;
   inputMode=item.inputMode==='score'?'score':'grade';
   const validGrades=gradeSystems[sys].grades;
-  const courses=item.courses.map(c=>({name:String(c.name||''),credit:Number(c.credit),grade:validGrades[c.grade]?c.grade:null,score:(c.score!=null&&Number.isFinite(Number(c.score)))?Number(c.score):null,gradeMissing:!validGrades[c.grade]}));
+  const courses=item.courses.map(c=>({name:String(c.name||''),credit:Number(c.credit),grade:Object.prototype.hasOwnProperty.call(validGrades,c.grade)?c.grade:null,score:(c.score!=null&&Number.isFinite(Number(c.score)))?Number(c.score):null,gradeMissing:!Object.prototype.hasOwnProperty.call(validGrades,c.grade)}));
   semesters[currentSemester]={name:item.name||semesterLabel(semesters[currentSemester]),autoName:false,courses:courses};
   renderSemesterTabs();
   renderCourses();

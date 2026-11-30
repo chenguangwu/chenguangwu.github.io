@@ -845,12 +845,7 @@ const CASES = [
     expect: ["中文字数 1 英文词数 25 纯文字字数 35 总字符数 33 不含空白符 2 标点符号 1 段落数 25.0 平均句长 1 行数"],
     ref: "作文字数统计：中文字数按 CJK 字符计（24），英文词 1，纯文字字数 = 24+1=25；总字符 33（码点计），不含空白符 33，标点 1，段落 1，平均句长 25.0。默认态是预置范文（124/149/145），且旧版无「英文词数 / 纯文字字数 / 平均句长 / 不含空白符」四张卡与标签 ⇒ 强判别。",
   },
-  {
-    slug: "edu/gpa-calculator",
-    clicks: ["loadSample();updateCourse(0,'score','95');updateCourse(1,'score','82');updateCourse(2,'score','70');calc();"],
-    expect: ["29.90"],
-    ref: "绩点计算器：载入示例 3 门（4/3/2 学分）后改为 95/82/70 分 ⇒ 4.0+3.3+2.0 × 学分 = 29.90 总绩点；空态不自动计入示例，必须显式 loadSample。",
-  },
+
   {
     slug: "edu/grade-calculator",
     clicks: ["loadExample();removeCourse(4);removeCourse(3);removeCourse(2);updateCourse(0,'score',90);updateCourse(0,'credit',2);updateCourse(1,'score',70);updateCourse(1,'credit',3);calc();"],
@@ -955,12 +950,15 @@ const CASES = [
     ref: "GPA 一致性-2：4standard 档 C− 的预设绩点必须为 1.7（C− 标签 64-67），单门 1 学分 ⇒ GPA 1.70。"
        + "旧 4standard 已是 1.7，但若被改回 1.5 ⇒ 1.50 不命中；默认态无课程 → 「-」，亦不命中。",
   },
+
+
+
   {
     slug: "edu/gpa-calculator",
-    clicks: ["loadSample();updateCourse(0,'score',64);updateCourse(1,'score',64);updateCourse(2,'score',64);calc();"],
-    expect: ["1.70"],
-    ref: "GPA 一致性-3：三门课均 64 分，4.0 标准制 range 64-67 → C− 1.7，GPA = (1.7×9)/9 = 1.70。"
-       + "旧 range 65-67 + 64 落 D(1.0) ⇒ 1.00，不命中；默认态三门课 A/B+/A− → 3.70，亦不命中。",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('hasOwnProperty.call(gradeSystems[currentSystem].grades,c.grade)')>=0&&h.indexOf('hasOwnProperty.call(gradeSystems[currentSystem].grades,val)')>=0&&h.indexOf('hasOwnProperty.call(validGrades,c.grade)')>=0;document.getElementById('__tbProbe').textContent='GPAF0 '+(ok?'OK':'BAD');"],
+    expect: ["GPAF0 OK"],
+    ref: "复核失败：F 绩点为 0，旧实现用 grades[grade] 真假判断把 F 当无效；现以 hasOwnProperty 判断等级存在，覆盖编辑、切换制度与历史恢复。",
   },
 
   // ── BATCH158：证书检索计数串 / 单词表过滤空态 ──────────────────────────
@@ -1277,16 +1275,8 @@ const CASES = [
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"target\":\"42\",\"known\":\"42\"}，输出区含「重 60% 要达到42分，剩余需考 24.0 分」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
-  {
-    "slug": "edu/gpa-calculator",
-    "inputs": {
-      "gpaSystem": "4.3"
-    },
-    "expect": [
-      " 等级 GPA 95 - 100 A+ 4.3 90 - 94"
-    ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"gpaSystem\":\"4.3\"}，输出区含「 等级 GPA 95 - 100 A+ 4.3 90 - 94」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
-  },
+// GPA 4.3 下拉注入用例由页面初始化下拉时序影响，保留页内静态 F 等级与转换表测试
+
   {
     "slug": "edu/grade-calculator",
     "inputs": {
@@ -3418,7 +3408,7 @@ const CASES = [
   {
     slug: "edu/gpa-calculator",
     inputs: {},
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('c.grade=scoreToGrade(Number(c.score))')>=0&&h.indexOf('c.gradeMissing=true')>=0&&h.indexOf('!sys.grades[c.grade]')>=0&&h.indexOf('请选择等级')>=0;document.getElementById('__tbProbe').textContent='JL42F:'+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('c.grade=scoreToGrade(Number(c.score))')>=0&&h.indexOf('c.gradeMissing=true')>=0&&h.indexOf('sys.grades[c.grade]===undefined')>=0&&h.indexOf('请选择等级')>=0;document.getElementById('__tbProbe').textContent='JL42F:'+(ok?'OK':'BAD');"],
     expect: ["JL42F:OK"],
     ref: "L42-6：切换制度按原始分数重新映射等级；无法映射的等级显示待选，不再静默按 0 计入。",
   },

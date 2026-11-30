@@ -459,6 +459,7 @@ const CASES = [
     expect: ["0.0155", "0.1116", "0.0075"],
     ref: "注入非默认(默认 1000/500/2/6)：输入费用 = 2500/1000×3 = 0.0075 USD；输出费用 = 800/1000×10 = 0.0080 USD；总费用 0.0155 USD ≈ 0.1116 CNY。默认态 0.0050/0.0360 均不命中。"
   },
+  { slug: "ai/token-2", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/ai/token-2.html','utf8');var ok=h.indexOf('按页面固定汇率')<0&&h.indexOf('示例汇率 7.2')>=0&&h.indexOf('实际以你输入的汇率为准')>=0;document.getElementById('__tbProbe').textContent='TOKRATE '+(ok?'OK':'BAD');"], expect: ["TOKRATE OK"], ref: "复核失败：深度算例称固定汇率，实际汇率可调；改为示例汇率 7.2 并注明以用户输入为准。" },
   {
     slug: "ai/lr-warmup",
     inputs: { steps: "20000", ratio: "0.08", peakLr: "0.002" },
@@ -1402,6 +1403,8 @@ const HOST_CASES = [
   { slug: "ai/ai-text-summarizer", kind: "summarizer" },
   { slug: "ai/ai-text-summarizer", kind: "keywords" },
   { slug: "ai/ai-code-review", kind: "codeReview" },
+
+
 ];
 
 function installTBKit(win, state) {

@@ -254,6 +254,9 @@ const CASES = [
     "expect": ["NPVEXPORT rate=1 init=1 n=1"],
     "ref": "年金期数0校验项配套：导出须含完整输入参数(折现率/初始投资/期数)与期数口径，而非仅截断的历史摘要表。注入非默认年金12%/1000/200×3，旧版只exportTable明细表不含参数摘要串 ⇒ 精确红；默认态不执行clicks、无探针串 ⇒ 零逃生。"
   },
+
+  { slug: "audit/irr-table", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/audit/irr-table.html','utf8');var ok=h.indexOf('步长 ≤ 0 时取 1')<0&&h.indexOf('步长必须 > 0')>=0&&h.indexOf('最多 2000 档')>=0;document.getElementById('__tbProbe').textContent='IRRTXT '+(ok?'OK':'BAD');"], expect: ["IRRTXT OK"], ref: "复核失败：说明称非法步长静默取 1，与实际严格拒绝矛盾；改为有限范围、正步长、起止与 2000 档上限的实际规则。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

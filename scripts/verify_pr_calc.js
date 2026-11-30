@@ -205,7 +205,10 @@ const CASES = [
     "clicks": ["document.getElementById('__tbProbe').textContent='TPLUNDO '+(typeof undoTemplate==='function'&&/undoSteps/.test(String(loadTemplate))&&/undoSteps/.test(String(renderSteps))?'OK':'BAD');"],
     "expect": ["TPLUNDO OK"],
     "ref": "源码形态判定：模板切换前留存原步骤、编辑容器提供撤销入口，不再静默覆盖用户已编辑的流程。默认态不设置探针 ⇒ 零逃生。"
-  }
+  },
+
+  { slug: "pr/analysis-6", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/pr/analysis-6.html','utf8');var ok=h.indexOf('无法处理否定（如「不好」）')<0&&h.indexOf('支持有限的前置否定')>=0&&h.indexOf('双重否定')>=0;document.getElementById('__tbProbe').textContent='PRNEG '+(ok?'OK':'BAD');"], expect: ["PRNEG OK"], ref: "复核失败：FAQ 称不能处理否定，但页面已做词前 3 字否定翻转；改为有限前置否定并说明双重否定/反讽局限。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

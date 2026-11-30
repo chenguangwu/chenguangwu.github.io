@@ -777,9 +777,7 @@ window.__svgFileBlocked=__svgFileBlocked;
     var imgData = srcCanvas.getContext('2d').getImageData(cr.x, cr.y, cr.w, cr.h);
     var d = imgData.data;
     var half = size >> 1;
-    // 用 copy 替换整块：半透明采样不会与原图 source-over 混合，透明采样也会真正清空该块
-    ctx.save();
-    ctx.globalCompositeOperation = 'copy';
+    // 先清空当前块，再用 source-over 绘制采样色：透明块被真正清空，选区外与先前块不受影响
 
     for(var by = 0; by < cr.h; by += size){
       for(var bx = 0; bx < cr.w; bx += size){
@@ -790,10 +788,10 @@ window.__svgFileBlocked=__svgFileBlocked;
         ctx.fillStyle = 'rgba(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ',' + alpha + ')';
         var bw = Math.min(size, cr.w - bx);
         var bh = Math.min(size, cr.h - by);
+        ctx.clearRect(cr.x + bx, cr.y + by, bw, bh);
         ctx.fillRect(cr.x + bx, cr.y + by, bw, bh);
       }
     }
-    ctx.restore();
   }
 
   function drawSelectionRect(ctx, r){

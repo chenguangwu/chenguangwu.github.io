@@ -3461,6 +3461,9 @@ const CASES = [
 
   { slug: "statistics/statistics", inputs: { mu: "0", sigma: "1", a: "40", b: "41" }, expect: ["小于可表示范围"], ref: "复核失败：有限端点 40–41 浮点下溢为 0 却称精确 0；改为区分端点相等与数值下溢。" },
   { slug: "statistics/one-way-anova", inputs: {}, clicks: ["document.getElementById('anRaw').value='0,0.0000001'+String.fromCharCode(10)+'0.000001,0.0000011';__anApplyRaw();var ok=Math.abs(Number(document.getElementById('s1').value))>0&&Math.abs(Number(document.getElementById('s2').value))>0;document.getElementById('__tbProbe').textContent='ANORAW '+(ok?'OK':'BAD');"], expect: ["ANORAW OK"], ref: "复核失败：原始回填 toFixed(6) 把 1e-7 标准差舍入为 0；改为 String(raw) 保留可往返值。" },
+
+  { slug: "statistics/cramers-v", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/cramers-v.html','utf8');var ok=h.indexOf('V 等于 phi 系数绝对值')<0&&h.indexOf('为 phi 系数的绝对值')>=0&&h.indexOf('不是有符号 φ 本身')>=0;document.getElementById('__tbProbe').textContent='CVPHI '+(ok?'OK':'BAD');"], expect: ["CVPHI OK"], ref: "复核失败：增强判读称 V 等于 phi 系数，易误解为有符号 phi；改为 V=|φ|、φ 符号取决于编码。" }
+
 ];
 
 
