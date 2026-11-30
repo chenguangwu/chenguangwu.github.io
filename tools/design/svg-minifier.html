@@ -27,6 +27,10 @@
 <script src="../../js/common.js" defer></script>
 <style>
 .stat{font-size:13px;color:var(--text-light);margin-top:8px;}
+.svg-preview{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+.svg-pane{border:1px solid var(--border);border-radius:8px;background:repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 0/16px 16px;min-height:120px;padding:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.svg-pane svg{max-width:100%;max-height:160px;height:auto;}
+.svg-pane-title{font-size:12px;color:var(--text-muted);margin-bottom:6px;}
 .stat strong{color:var(--primary);}
 </style>
 
@@ -148,7 +152,7 @@
   <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">压缩比 = (1 − 压缩后字节数 ÷ 原始字节数) × 100%；四种可选规则：剔除 &lt;!--…--&gt; 注释、剔除 &lt;?xml…?&gt; 与 DOCTYPE 声明、剔除 &lt;metadata&gt;…&lt;/metadata&gt; 元数据、折叠空白（&gt; 与 &lt; 之间空白删除、连续空白压成单空格、去首尾空白）；字节数按 UTF-8 编码后长度计</div>
   <div class="formula-desc">本工具为纯前端在线工具，数据在浏览器本地处理、不上传服务器，依据对应领域标准与规范进行计算或处理，结果仅供参考。 工具名称：SVG 压缩 - 免费图片处理工具，在线SVG 压缩，免费使用。</div>
 </div>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="粘贴SVG代码即可自动移除冗余注释、空白与默认属性，压缩体积并生成精简后的代码，便于前端加载优化，支持可视化对比压缩前后效果。">Paste SVG code to strip comments, whitespace and default attributes, shrinking the file, with a before/after comparison.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="粘贴 SVG 代码即可移除注释、XML 声明、元数据和冗余空白，压缩体积并并排预览压缩前后效果，便于前端加载优化。">Paste SVG code to strip comments, XML declarations, metadata and redundant whitespace, then compare the before/after rendering side by side.</p>
 
     <label for="svgInput">原始 SVG 代码</label>
     <textarea id="svgInput" placeholder="粘贴 SVG 代码...">&lt;svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"&gt;&lt;!-- sample icon --&gt;&lt;circle   cx="60"   cy="60" r="50" fill="#4f46e5" /&gt;&lt;/svg&gt;</textarea>
@@ -163,7 +167,9 @@
       <button type="button" class="btn success" onclick="copyResult()">复制结果</button>
     </div>
     <label for="output">压缩结果</label>
-    <textarea id="output" readonly></textarea> <div id="svg_minifierTable"></div> <div id="svg_minifierDiff"></div> <div id="svg_minifierChart"></div> <div id="svg_minifierHist"></div>
+    <textarea id="output" readonly></textarea>
+    <div class="svg-preview"><div><div class="svg-pane-title">原始图形</div><div class="svg-pane" id="svgPreviewBefore"></div></div><div><div class="svg-pane-title">压缩后图形</div><div class="svg-pane" id="svgPreviewAfter"></div></div></div>
+    <div id="svg_minifierTable"></div> <div id="svg_minifierDiff"></div> <div id="svg_minifierChart"></div> <div id="svg_minifierHist"></div>
     <div class="stat" id="stat"></div>
   </div>
 
@@ -245,9 +251,40 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+function __svgInputSig(){
+  return JSON.stringify({s:document.getElementById('svgInput').value,c:document.getElementById('optComment').checked,w:document.getElementById('optWhitespace').checked,d:document.getElementById('optDecl').checked,m:document.getElementById('optMeta').checked});
+}
+let __svgFreshSig=null;
+function __svgSanitize(doc){
+  const all=doc.querySelectorAll('*');
+  for(const el of all){
+    if(el.tagName&&el.tagName.toLowerCase()==='script'){ el.remove(); continue; }
+    for(const a of Array.from(el.attributes||[])){
+      const n=a.name.toLowerCase();
+      if(n.startsWith('on')||((n==='href'||n==='xlink:href')&&/^\s*javascript:/i.test(a.value))) el.removeAttribute(a.name);
+    }
+  }
+  return doc;
+}
+function __svgShowPane(id,text){
+  const pane=document.getElementById(id); if(!pane) return;
+  pane.innerHTML='';
+  if(!text||typeof DOMParser!=='function') return;
+  try{
+    const doc=new DOMParser().parseFromString(text,'image/svg+xml');
+    if(doc.querySelector('parsererror')){ pane.textContent='无法解析'; return; }
+    __svgSanitize(doc);
+    pane.appendChild(document.importNode(doc.documentElement,true));
+  }catch(e){ pane.textContent='无法预览'; }
+}
+function __svgRenderPreview(before,after){
+  __svgShowPane('svgPreviewBefore',before);
+  __svgShowPane('svgPreviewAfter',after);
+}
 function generate(){
   let svg = document.getElementById('svgInput').value;
-  if(!svg){ document.getElementById('output').value=''; const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('stat').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('stat').innerHTML=__h0; return; }
+  __svgFreshSig=__svgInputSig();
+  if(!svg){ document.getElementById('output').value=''; __svgRenderPreview('',''); document.getElementById('stat').innerHTML=''; return; }
   const origSize = new Blob([svg]).size;
   const removeComment = document.getElementById('optComment').checked;
   const removeWhitespace = document.getElementById('optWhitespace').checked;
@@ -290,8 +327,18 @@ function generate(){
   const ratio = origSize>0 ? ((1 - newSize/origSize)*100).toFixed(1) : 0;
   document.getElementById('output').value = svg;
   const __h1=`原始: <strong>${origSize}</strong> 字节 → 压缩后: <strong>${newSize}</strong> 字节 (节省 <strong>${ratio}%</strong>)`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('stat').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('stat').innerHTML=__h1;
+  __svgRenderPreview(document.getElementById('svgInput').value, svg);
 }
+(function(){
+  function refresh(){ __svgFreshSig=null; try{ generate(); }catch(e){} }
+  const input=document.getElementById('svgInput');
+  if(input) input.addEventListener('input', refresh);
+  ['optComment','optWhitespace','optDecl','optMeta'].forEach(function(id){
+    const el=document.getElementById(id); if(el) el.addEventListener('change', refresh);
+  });
+})();
 function copyResult(){
+  if(__svgFreshSig!==__svgInputSig()) generate();
   const text = document.getElementById('output').value;
   if(!text){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Nothing to copy":"无内容可复制")); return; }
   navigator.clipboard.writeText(text).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied":"已复制")));
@@ -499,10 +546,10 @@ else document.addEventListener('DOMContentLoaded', __svg_minifierBoot);
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p>SVG 压缩。设计创意工具，可视化操作，一键生成 CSS 代码。</p>
+    <p>SVG 压缩。清理注释、声明、元数据与空白，保留图形并支持前后并排预览。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
-      <li>可视化操作，所见即所得</li>
+      <li>压缩前后并排预览，结果随输入即时更新</li>
       <li>支持实时预览与调试</li>
       <li>一键复制 CSS 代码</li>
       <li>纯前端运行，无需安装</li>

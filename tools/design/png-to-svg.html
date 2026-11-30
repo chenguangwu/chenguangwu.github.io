@@ -145,25 +145,26 @@
 <div class="card tool-card-accent" style="--tool-accent:#7C3AED;">
      <h2 data-zh="📐 PNG 转 SVG">📐 PNG to SVG Converter</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">降采样网格：宽 = max(1, floor(原图宽 ÷ 块大小))，高 = max(1, floor(原图高 ÷ 块大小))；逐格读 RGBA，alpha 低于阈值则跳过不绘制；保留格输出 rect，坐标 = 列 × 块大小 / 行 × 块大小，边长 = 块大小；SVG 画布宽 = 网格宽 × 块大小、高 = 网格高 × 块大小。</div>
-  <div class="formula-desc">本工具为纯前端在线工具，数据在浏览器本地处理、不上传服务器，依据对应领域标准与规范进行计算或处理，结果仅供参考。 工具名称：PNG 转 SVG - 免费图片处理工具，在线PNG 转 SVG，免费使用。</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">降采样网格：宽 = max(1, ceil(原图宽 ÷ 块大小))，高 = max(1, ceil(原图高 ÷ 块大小))；逐格读 RGBA，alpha 低于阈值则跳过不绘制；保留格输出 rect，坐标 = 列 × 块大小 / 行 × 块大小，边长 = 块大小，半透明格附加 fill-opacity；SVG 的 width / height / viewBox 保持原图尺寸，超出边缘的末列末行由 viewBox 裁切。</div>
+  <div class="formula-desc">本工具把图片降采样为像素块并输出 SVG 矩形，属于近似转换而非轮廓描摹：保留原始画布尺寸与每块透明度，放大后会看到色块。数据在浏览器本地处理、不上传服务器。</div>
 </div>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="将位图 PNG 转换为矢量 SVG 格式（描摹或嵌入），便于缩放无损与前端使用，纯前端本地处理不上传原图。">Convert a raster PNG into vector SVG by tracing or embedding for lossless scaling, processed locally without uploading.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="把 PNG 按像素块近似转换为 SVG（非轮廓描摹），保留原始尺寸与透明度，可下载或复制，纯前端本地处理不上传原图。">Approximate a PNG as pixel-block SVG (not outline tracing) while keeping original size and transparency; download or copy locally without uploading.</p>
 
     <label for="fileInput">上传 PNG 图片</label>
     <input type="file" id="fileInput" accept="image/png,image/jpeg">
     <div class="input-row">
       <div><label for="blockSize">像素块大小</label><input type="number" id="blockSize" value="8" min="1" max="40" placeholder="如 8（1–40）"></div>
-      <div><label for="alphaTh">背景透明阈值</label><input type="number" id="alphaTh" value="128" min="0" max="255" placeholder="如 128（0–255）"></div>
+      <div><label for="alphaTh">透明阈值（alpha 低于此值跳过）</label><input type="number" id="alphaTh" value="128" min="0" max="255" placeholder="如 128（0–255）"></div>
     </div>
     <div class="toolbar">
       <div id="png_to_svgPresets"></div><button type="button" class="btn primary" onclick="generate()">生成 SVG</button><button class="btn" type="button" onclick="__png_to_svgExport()">导出明细 CSV</button>
       <button type="button" class="btn success" onclick="copyResult()">复制 SVG</button>
+      <button type="button" class="btn" onclick="downloadSVG()">下载 SVG</button>
       <span id="pngProgress" role="status" aria-live="polite" style="font-size:12px;color:var(--text-muted);align-self:center;"></span>
     </div>
     <label>预览</label>
     <div class="result-box" id="output"><div class="preview-area" id="preview">请上传图片</div></div> <div id="png_to_svgTable"></div> <div id="png_to_svgDiff"></div> <div id="png_to_svgChart"></div> <div id="png_to_svgHist"></div>
-    <label style="margin-top:12px;" for="svgCode">SVG 代码 (Base64 像素块)</label>
+    <label style="margin-top:12px;" for="svgCode">SVG 代码（像素块近似）</label>
     <textarea id="svgCode" readonly style="min-height:100px;"></textarea>
   </div>
 
@@ -305,8 +306,9 @@ function generate(){
     };
     img.onload = function(){
       if(myGen !== __pngGen) return;
-      const w = Math.max(1, Math.floor(img.width / block));
-      const h = Math.max(1, Math.floor(img.height / block));
+      const origW = img.width, origH = img.height;
+      const w = Math.max(1, Math.ceil(origW / block));
+      const h = Math.max(1, Math.ceil(origH / block));
       const total = w * h;
       if(total > MAX_RECTS){
         __pngInvalidate();
@@ -349,7 +351,8 @@ function generate(){
             const i = (y * w + x) * 4;
             const r = data[i], g = data[i+1], b = data[i+2], a = data[i+3];
             if(a < alphaTh) continue;
-            rects += '<rect x="' + (x*block) + '" y="' + (y*block) + '" width="' + block + '" height="' + block + '" fill="rgb(' + r + ',' + g + ',' + b + ')"/>';
+            const op = a < 255 ? ' fill-opacity="' + (Math.round(a / 255 * 1000) / 1000) + '"' : '';
+            rects += '<rect x="' + (x*block) + '" y="' + (y*block) + '" width="' + block + '" height="' + block + '" fill="rgb(' + r + ',' + g + ',' + b + ')"' + op + '/>';
             drawn++;
           }
         }
@@ -360,9 +363,9 @@ function generate(){
             : ('生成中 ' + pct + '% · 已输出 ' + drawn.toLocaleString() + ' 个矩形');
         }
         if(y < h){ setTimeout(step, 0); return; }
-        lastSVG = '<svg xmlns="http://www.w3.org/2000/svg" width="' + (w*block) + '" height="' + (h*block) + '" viewBox="0 0 ' + (w*block) + ' ' + (h*block) + '">' + rects + '</svg>';
+        lastSVG = '<svg xmlns="http://www.w3.org/2000/svg" width="' + origW + '" height="' + origH + '" viewBox="0 0 ' + origW + ' ' + origH + '">' + rects + '</svg>';
         const code = document.getElementById('svgCode'); if(code) code.value = lastSVG;
-        const outW = w * block, outH = h * block;
+        const outW = origW, outH = origH;
         preview.innerHTML = '<img src="' + e.target.result + '" alt="' + (en ? 'Source image' : '原图') + '"><div style="width:' + outW + 'px;height:' + outH + 'px;max-width:200px;max-height:200px;background:#fff;">' + lastSVG + '</div>';
         if(progress) progress.textContent = en
           ? ('Done · ' + drawn.toLocaleString() + ' rectangles · ' + outW + '×' + outH + 'px')
@@ -374,6 +377,23 @@ function generate(){
     img.src = e.target.result;
   };
   reader.readAsDataURL(file);
+}
+function downloadSVG(){
+  const en = __pngEn();
+  if(!lastSVG){ alert(en ? 'Generate an SVG first' : '请先生成 SVG'); return; }
+  try{
+    const blob = new Blob([lastSVG], {type:'image/svg+xml;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'pixel-blocks-' + new Date().toISOString().slice(0,19).replace(/[:T]/g,'-') + '.svg';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    if(window.ToolBox && ToolBox.showToast) ToolBox.showToast(en ? 'SVG downloaded' : '已下载 SVG', 'success');
+  }catch(e){
+    const msg = en ? 'Could not build the SVG download.' : 'SVG 下载生成失败。';
+    if(window.ToolBox && ToolBox.showToast) ToolBox.showToast(msg, 'error'); else alert(msg);
+  }
 }
 function copyResult(){
   const en = __pngEn();
@@ -590,10 +610,10 @@ else document.addEventListener('DOMContentLoaded', __png_to_svgBoot);
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p>PNG 转 SVG。设计创意工具，可视化操作，一键生成 CSS 代码。</p>
+    <p>PNG 转 SVG。把位图降采样为像素块矩形，保留原尺寸与透明度，可下载 SVG。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
-      <li>可视化操作，所见即所得</li>
+      <li>上传图片即可预览并下载 SVG</li>
       <li>支持实时预览与调试</li>
       <li>一键复制 CSS 代码</li>
       <li>纯前端运行，无需安装</li>

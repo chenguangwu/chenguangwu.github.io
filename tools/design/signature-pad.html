@@ -306,6 +306,7 @@ let isDrawing=false;
 let strokeColor='#000';
 let strokeWidth=3;
 let spRatio='auto';   // 画布比例模式
+let __spBaseW=0, __spBaseH=0; // 首次落笔时的逻辑画布坐标，后续缩放只做等比适配
 
 function __spEn(){ try{ return (typeof TBKit!=='undefined' && TBKit.util.isEn()); }catch(e){ return false; } }
 function __spT(zh,en){ return __spEn()?en:zh; }
@@ -377,21 +378,35 @@ function __spRenderInfo(){
   );
 }
 
+function __spView(){
+  const W=canvas.width/(window.devicePixelRatio||1);
+  const H=canvas.height/(window.devicePixelRatio||1);
+  if(!__spBaseW||!__spBaseH){ __spBaseW=W; __spBaseH=H; }
+  const scale=Math.min(W/__spBaseW, H/__spBaseH);
+  return {W:W,H:H,scale:scale,ox:(W-__spBaseW*scale)/2,oy:(H-__spBaseH*scale)/2};
+}
+function __spInvalidatePreview(){
+  const wrap=document.getElementById('previewWrap');
+  if(wrap) wrap.style.display='none';
+}
 function resizeCanvas(){
   const wrap=canvas.parentElement;
   const w=wrap.clientWidth;
   const h=__spCanvasHeight(w);
   const dpr=window.devicePixelRatio||1;
+  if(strokes.length===0&&!currentStroke){ __spBaseW=0; __spBaseH=0; }
   canvas.width=w*dpr;
   canvas.height=h*dpr;
   canvas.style.width=w+'px';
   canvas.style.height=h+'px';
   ctx.scale(dpr,dpr);
   redraw();
+  if(strokes.length>0||currentStroke) __spInvalidatePreview();
 }
 
 function getPos(e){
   const rect=canvas.getBoundingClientRect();
+  const v=__spView();
   let x,y;
   if(e.touches&&e.touches[0]){
     x=e.touches[0].clientX-rect.left;
@@ -400,13 +415,15 @@ function getPos(e){
     x=e.clientX-rect.left;
     y=e.clientY-rect.top;
   }
-  return {x,y};
+  return {x:(x-v.ox)/v.scale,y:(y-v.oy)/v.scale};
 }
 
 function startDraw(e){
   e.preventDefault();
+  __spView();
   isDrawing=true;
   const pos=getPos(e);
+  __spInvalidatePreview();
   currentStroke={
     color:strokeColor,
     width:strokeWidth,
@@ -434,14 +451,15 @@ function endDraw(e){
   __spRenderInfo();
 }
 
-function drawStroke(stroke,targetCtx){
+function drawStroke(stroke,targetCtx,view){
   if(!stroke||!stroke.points||stroke.points.length===0)return;
   const g=targetCtx||ctx;
+  const v=view||__spView();
   g.strokeStyle=stroke.color;
-  g.lineWidth=stroke.width;
+  g.lineWidth=stroke.width*v.scale;
   g.lineCap='round';
   g.lineJoin='round';
-  const pts=stroke.points;
+  const pts=stroke.points.map(function(p){return {x:p.x*v.scale+v.ox,y:p.y*v.scale+v.oy};});
   if(pts.length===1){
     // 单点：画圆点
     g.fillStyle=stroke.color;
@@ -507,6 +525,8 @@ function setColorFromPicker(c){
 function undo(){
   if(strokes.length===0)return;
   strokes.pop();
+  if(strokes.length===0&&!currentStroke){ __spBaseW=0; __spBaseH=0; }
+  __spInvalidatePreview();
   redraw();
   __spRenderInfo();
 }
@@ -514,6 +534,8 @@ function undo(){
 function clearCanvas(){
   strokes=[];
   currentStroke=null;
+  __spBaseW=0; __spBaseH=0;
+  __spInvalidatePreview();
   redraw();
   __spRenderInfo();
   document.getElementById('previewWrap').style.display='none';
@@ -538,8 +560,9 @@ function exportPNG(bgColor){
   // D-N149：按笔画层重绘，不复制主画布已烘焙的白底/网格，保证「导出 PNG」为透明底
   // tmp 与主画布同为设备像素尺寸，需复用同样的 dpr 变换，笔画坐标才是 CSS 像素
   tctx.scale(dpr,dpr);
-  strokes.forEach(function(s){drawStroke(s,tctx);});
-  if(currentStroke)drawStroke(currentStroke,tctx);
+  const view=__spView();
+  strokes.forEach(function(s){drawStroke(s,tctx,view);});
+  if(currentStroke)drawStroke(currentStroke,tctx,view);
   // 显示预览
   let url;
   try { url=tmp.toDataURL('image/png'); }
