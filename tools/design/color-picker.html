@@ -279,6 +279,7 @@
       <div>
         <label for="contrastBackground" style="display:block;margin-bottom:5px;font-size:12px;color:var(--text-muted);font-weight:600;">背景色</label>
         <input type="color" class="contrast-swatch" id="contrastBackground" value="#ffffff" oninput="update()" aria-label="选择对比背景色">
+        <div style="display:flex;gap:6px;margin-top:6px;"><button type="button" class="btn" style="padding:3px 8px;font-size:12px;" onclick="setContrastBg('#ffffff')">白底</button><button type="button" class="btn" style="padding:3px 8px;font-size:12px;" onclick="setContrastBg('#000000')">黑底</button></div>
       </div>
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__color_pickerExport()">导出明细 CSV</button></div><div class="contrast-result" id="contrastResult"></div> <div id="color_pickerTable"></div> <div id="color_pickerDiff"></div> <div id="color_pickerChart"></div> <div id="color_pickerHist"></div>
@@ -757,10 +758,19 @@ function renderHarmony(){
   }).join('');
 }
 
+function setContrastBg(hex){
+  document.getElementById('contrastBackground').value=hex;
+  update();
+}
 function renderContrast(r, g, b, hex){
-  const bgHex = document.getElementById('contrastBackground').value;
+  const bgHex = (document.getElementById('contrastBackground').value || '#ffffff').toUpperCase();
   const [br, bg, bb] = hexToRgb(bgHex);
-  const foregroundLum = getLuminance(r, g, b);
+  const a = Math.max(0, Math.min(1, Number(state.a)));
+  // WCAG 比较的是最终呈现到屏幕上的颜色：先把带透明度的前景按所选背景合成，再算亮度。
+  const cr = Math.round(r * a + br * (1 - a));
+  const cg = Math.round(g * a + bg * (1 - a));
+  const cb = Math.round(b * a + bb * (1 - a));
+  const foregroundLum = getLuminance(cr, cg, cb);
   const backgroundLum = getLuminance(br, bg, bb);
   const ratio = (Math.max(foregroundLum, backgroundLum) + .05) / (Math.min(foregroundLum, backgroundLum) + .05);
   const near = Math.abs(ratio-4.5)<0.02 || Math.abs(ratio-3)<0.02 || Math.abs(ratio-7)<0.02;
@@ -768,13 +778,15 @@ function renderContrast(r, g, b, hex){
   const normal = ratio >= 4.5 ? '通过 AA 正常文字' : '未通过 AA 正常文字';
   const large = ratio >= 3 ? '通过 AA 大号文字' : '未通过 AA 大号文字';
   const foreground = document.getElementById('contrastForeground');
-  foreground.style.background = hex;
-  // 前景演示块的文字落在前景色上，按该前景色与黑/白的对比度取较大者。
-  const fgPick = pickTextColor(r, g, b);
+  foreground.style.background = `linear-gradient(rgba(${r},${g},${b},${a}),rgba(${r},${g},${b},${a})),${bgHex}`;
+  // 演示块文字按合成后的实际颜色与黑/白对比取较大者。
+  const fgPick = pickTextColor(cr, cg, cb);
   foreground.style.color = fgPick.color === '#000' ? '#111' : '#fff';
-  foreground.textContent = hex.toUpperCase();
+  const alphaText = a < 0.999 ? ` · ${Math.round(a*100)}%` : '';
+  foreground.textContent = hex.toUpperCase() + alphaText;
+  foreground.title = `前景 ${hex.toUpperCase()} 以 ${Math.round(a*100)}% 不透明度合成在 ${bgHex} 背景上`;
   document.getElementById('contrastScore').textContent = `${shown}:1`;
-  document.getElementById('contrastResult').textContent = `${normal}；${large}${near?'（阈值按未舍入值判定）':''}。`;
+  document.getElementById('contrastResult').textContent = `${normal}；${large}${near?'（阈值按未舍入值判定）':''}。前景按 ${bgHex} 背景合成（不透明度 ${Math.round(a*100)}%）。`;
 }
 
 function copyContrastColor(){

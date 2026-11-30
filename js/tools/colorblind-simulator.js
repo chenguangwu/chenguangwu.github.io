@@ -549,7 +549,7 @@
   /* ============================================================
    * 6. PANE 3 · 图片模拟
    * ========================================================== */
-  var S3 = { img: null, w: 0, h: 0, srcCanvas: null, rendered: {}, label: true, name: '' };
+  var S3 = { img: null, w: 0, h: 0, srcCanvas: null, rendered: {}, label: true, name: '', origW: 0, origH: 0, origUrl: '', limited: false };
 
   function applyMatrixToImageData(src, mt) {
     var d = src.data, out = new Uint8ClampedArray(d.length);
@@ -622,6 +622,17 @@
 
     stage.innerHTML = htm;
     $('c3Export').disabled = false;
+    var info = $('c3SizeInfo');
+    if (info) {
+      var ow = S3.origW || S3.w, oh = S3.origH || S3.h;
+      if (S3.limited) {
+        info.textContent = B('原始尺寸 ' + ow + '×' + oh + ' → 预览/处理尺寸 ' + S3.w + '×' + S3.h + '（为控制耗时已缩放；可在导出时选择原始尺寸）',
+          'Original ' + ow + '×' + oh + ' → preview/processing ' + S3.w + '×' + S3.h + ' (scaled for speed; choose original size on export)');
+      } else {
+        info.textContent = B('原始尺寸 ' + ow + '×' + oh + '，预览与导出均按此尺寸处理',
+          'Original ' + ow + '×' + oh + ' — preview and export use this size');
+      }
+    }
 
     var srcUrl;
     try { srcUrl = S3.srcCanvas.toDataURL('image/png'); }
@@ -735,6 +746,8 @@
         var c = document.createElement('canvas'); c.width = w; c.height = h;
         c.getContext('2d').drawImage(im, 0, 0, w, h);
         S3.srcCanvas = c; S3.w = w; S3.h = h; S3.rendered = {}; S3.name = file.name || 'image';
+        S3.origW = im.naturalWidth || im.width; S3.origH = im.naturalHeight || im.height;
+        S3.origUrl = ev.target.result; S3.limited = scale < 1;
         $('c3Empty') && ($('c3Empty').style.display = 'none');
         renderImagePane();
       };
@@ -808,48 +821,72 @@
   $('c3Demo').addEventListener('click', function () {
     var c = buildDemoImage();
     S3.srcCanvas = c; S3.w = c.width; S3.h = c.height; S3.rendered = {}; S3.name = 'demo';
+    S3.origW = c.width; S3.origH = c.height; S3.origUrl = ''; S3.limited = false;
     if (renderImagePane() === false) { return; }
     toast(B('已载入内置示例图', 'Built-in sample image loaded'));
   });
 
   $('c3Export').addEventListener('click', function () {
     if (!S3.srcCanvas) { return; }
-    var cols = 3, rows = 3, cw = S3.w, chh = S3.h;
-    var labelH = S3.label ? 46 : 0;
-    var out = document.createElement('canvas');
-    out.width = cols * cw; out.height = rows * (chh + labelH);
-    var x = out.getContext('2d');
-    x.fillStyle = '#ffffff'; x.fillRect(0, 0, out.width, out.height);
-    // 第 1 格放原图
-    x.drawImage(S3.srcCanvas, 0, 0);
-    if (labelH) {
-      x.fillStyle = '#ffffff'; x.fillRect(0, chh, cw, labelH);
-      x.fillStyle = '#111827'; x.font = 'bold 24px sans-serif'; x.textAlign = 'center';
-      x.fillText(B('原图', 'Original'), cw / 2, chh + 32);
-    }
-    TYPES.forEach(function (t, i) {
-      var idx = i + 1;
-      var col = idx % cols, row = Math.floor(idx / cols);
-      var px = col * cw, py = row * (chh + labelH);
-      var c = S3.rendered[t.key] || (function () {
-        var sd = S3.srcCanvas.getContext('2d').getImageData(0, 0, S3.w, S3.h);
-        var cc = document.createElement('canvas'); cc.width = S3.w; cc.height = S3.h;
-        cc.getContext('2d').putImageData(simulateImageData(sd, t), 0, 0);
-        return cc;
-      })();
-      x.drawImage(c, px, py);
-      if (labelH) {
-        x.fillStyle = '#ffffff'; x.fillRect(px, py + chh, cw, labelH);
-        x.fillStyle = '#111827'; x.font = 'bold 22px sans-serif'; x.textAlign = 'center';
-        x.fillText(tn(t), px + cw / 2, py + chh + 30);
+    var modeEl = $('c3ExportSize');
+    var mode = modeEl ? modeEl.value : 'processed';
+
+    function runExport(src, tw, th, isOriginal) {
+      var cols = 3, rows = 3;
+      var labelH = S3.label ? 46 : 0;
+      var outW = cols * tw, outH = rows * (th + labelH);
+      // 8 型并列会把画布放大 3×3；原始尺寸很容易突破浏览器单画布上限，先做资源守卫再分配。
+      if (tw > 8192 || th > 8192 || outW * outH > 48e6) {
+        toast(B('无法按原始尺寸导出：原图 ' + tw + '×' + th + '，8 型并列需要 ' + outW + '×' + outH + '（约 ' + Math.round(outW * outH / 1e6) + ' MP），超出浏览器画布资源上限。请改用「当前处理尺寸」或先缩小原图。',
+          'Cannot export at original size: ' + tw + '×' + th + ' would need ' + outW + '×' + outH + ' (about ' + Math.round(outW * outH / 1e6) + ' MP) for the 3×3 sheet, beyond browser canvas limits. Use the processed size or downscale the source.'));
+        return;
       }
-    });
-    try {
-      out.toBlob(function (blob) {
-        if (!blob) { toast('导出失败：浏览器未能生成 PNG（画布可能被污染）'); return; }
-        downloadBlob(blob, 'cvd-8types-' + String(S3.name || 'image').replace(/\.[^.]+$/, '') + '.png', 'image/png');
-      }, 'image/png');
-    } catch (e) { toast('导出失败：' + ((e && (e.name || e.message)) || '未知错误')); }
+      var out = document.createElement('canvas');
+      out.width = outW; out.height = outH;
+      var x = out.getContext('2d');
+      x.fillStyle = '#ffffff'; x.fillRect(0, 0, out.width, out.height);
+      x.drawImage(src, 0, 0, tw, th);
+      if (labelH) {
+        x.fillStyle = '#ffffff'; x.fillRect(0, th, tw, labelH);
+        x.fillStyle = '#111827'; x.font = 'bold 24px sans-serif'; x.textAlign = 'center';
+        x.fillText(B('原图', 'Original'), tw / 2, th + 32);
+      }
+      TYPES.forEach(function (t, i) {
+        var idx = i + 1;
+        var col = idx % cols, row = Math.floor(idx / cols);
+        var px = col * tw, py = row * (th + labelH);
+        var sd = src.getContext('2d').getImageData(0, 0, tw, th);
+        var cc = document.createElement('canvas'); cc.width = tw; cc.height = th;
+        cc.getContext('2d').putImageData(simulateImageData(sd, t), 0, 0);
+        x.drawImage(cc, px, py);
+        if (labelH) {
+          x.fillStyle = '#ffffff'; x.fillRect(px, py + th, tw, labelH);
+          x.fillStyle = '#111827'; x.font = 'bold 22px sans-serif'; x.textAlign = 'center';
+          x.fillText(tn(t), px + tw / 2, py + th + 30);
+        }
+      });
+      try {
+        out.toBlob(function (blob) {
+          if (!blob) { toast(B('导出失败：浏览器未能生成 PNG（画布可能被污染或尺寸过大）', 'Export failed: the browser could not create the PNG (canvas may be tainted or too large)')); return; }
+          downloadBlob(blob, 'cvd-8types-' + String(S3.name || 'image').replace(/\.[^.]+$/, '') + (isOriginal ? '-full' : '') + '.png', 'image/png');
+        }, 'image/png');
+      } catch (e) { toast(B('导出失败：' + ((e && (e.name || e.message)) || '未知错误'), 'Export failed: ' + ((e && (e.name || e.message)) || 'unknown error'))); }
+    }
+
+    if (mode === 'original' && S3.origW && (S3.origW !== S3.w || S3.origH !== S3.h)) {
+      if (!S3.origUrl) { toast(B('当前图片没有可用的原图数据，无法按原始尺寸导出', 'No original image data is available for this picture')); return; }
+      var im = new Image();
+      im.onload = function () {
+        var full = document.createElement('canvas');
+        full.width = S3.origW; full.height = S3.origH;
+        full.getContext('2d').drawImage(im, 0, 0, S3.origW, S3.origH);
+        runExport(full, S3.origW, S3.origH, true);
+      };
+      im.onerror = function () { toast(B('原图重新载入失败，请改用当前处理尺寸导出', 'Could not reload the original image — use the processed size instead')); };
+      im.src = S3.origUrl;
+      return;
+    }
+    runExport(S3.srcCanvas, S3.w, S3.h, false);
   });
 
   function downloadBlob(data, filename, mime) {

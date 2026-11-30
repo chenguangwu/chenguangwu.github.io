@@ -303,14 +303,22 @@ function renderDots(){
 function addColor(){
   if(colors.length >= 5) return;
   colors.push('#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0'));
-  pos=defaultPos(colors.length);
+  // 只为新色点找位置，保留用户已拖动的其他色点布局。
+  var newIndex=colors.length-1;
+  var best=[50,50],bestDist=-1;
+  for(var gx=1;gx<=4;gx++)for(var gy=1;gy<=4;gy++){
+    var cand=[gx*20,gy*20],d=Infinity;
+    for(var j=0;j<newIndex;j++){var q=pos[j]||[50,50];d=Math.min(d,Math.hypot(cand[0]-q[0],cand[1]-q[1]));}
+    if(d>bestDist){bestDist=d;best=cand;}
+  }
+  pos.push(best);
   renderColors();
   generate();
 }
 function removeColor(i){
   if(colors.length <= 2) return;
   colors.splice(i, 1);
-  pos=defaultPos(colors.length);
+  pos.splice(i, 1);
   renderColors();
   generate();
 }
@@ -329,8 +337,9 @@ function meshCSS(){
   return `background-color: ${colors[0]}; background-image: ${stops};`;
 }
 function generate(refreshDots){
+  while(pos.length<colors.length) pos.push([50,50]);
+  if(pos.length>colors.length) pos=pos.slice(0,colors.length);
   if(refreshDots!==false){
-    if(pos.length!==colors.length) pos=defaultPos(colors.length);
     renderDots();
   }
   const css = meshCSS();

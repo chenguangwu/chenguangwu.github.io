@@ -436,7 +436,21 @@ function parseGradient(css){
   while((m=re.exec(body))!==null){found.push({color:m[1],pos:m[2]?parseInt(m[2]):null});}
   if(!found.length)return null;
   const n=found.length;
-  const out=found.map((f,i)=>({color:f.color,pos:f.pos==null?Math.round(i/(n-1)*100):f.pos}));
+  const out=found.map(f=>({color:f.color,pos:f.pos}));
+  // CSS 色标位置规则：首尾缺省分别为 0/100；显式位置按前一个位置做单调回退；
+  // 中间连续缺省在相邻显式位置之间均匀插值，而不是按全局序号平均分配。
+  if(out[0].pos==null) out[0].pos=0;
+  if(out[n-1].pos==null) out[n-1].pos=100;
+  for(let i=1;i<n;i++){
+    if(out[i].pos!=null&&out[i].pos<out[i-1].pos) out[i].pos=out[i-1].pos;
+  }
+  for(let i=1;i<n-1;i++){
+    if(out[i].pos!=null) continue;
+    let j=i; while(j<n&&out[j].pos==null) j++;
+    const prev=out[i-1].pos, next=out[j].pos, count=j-i+1;
+    for(let k=0;k<count;k++) out[i+k].pos=Math.round(prev+(next-prev)*(k+1)/count);
+    i=j-1;
+  }
   return {type:type,angle:angle,stops:out};
 }
 function applyGradient(css){
