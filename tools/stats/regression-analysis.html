@@ -200,7 +200,7 @@ textarea{font-family:'SF Mono','Courier New',monospace;min-height:120px;}
 <h2>📚 深度解析：线性回归分析</h2>
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
-<li>分析广告投入与销售额的关系：用历史成对数据拟合 y=a+bx，量化每单位投入带来的销售增量。</li>
+<li>分析广告投入与销售额的关联：用历史成对数据拟合 y=a+bx，斜率表示在观测范围内每增加一单位投入时销售额的平均条件变化；这是关联，不是因果效果。因果效果需实验/准实验设计与混杂因素控制。</li>
 <li>预测场景：得到回归方程后，代入新的自变量 X 预测因变量 Y（如 x=11 时预测 y）。</li>
 <li>评估拟合优劣：用<a class="term-link" href="/tools/statistics/correlation-r-squared.html">决定系数 R²</a> 判断自变量解释因变量变异的比例，R² 越接近 1 拟合越好。</li>
 </ul>
@@ -252,24 +252,46 @@ textarea{font-family:'SF Mono','Courier New',monospace;min-height:120px;}
 
 <script>
 let model = null;
+function __regEn(){ return (document.documentElement.getAttribute('lang')||'').toLowerCase().indexOf('en')===0; }
 
-// α=0.05 双侧 t 临界值：df 1–30 查表，30 以上按常用分档近似
+// α=0.05 双侧 t 临界值：df 1–30 用表值，df>30 用 Hill 近似（按实际自由度，不再按 40/60/120 分档）
 function tCrit95(df){
  const T=[12.706,4.303,3.182,2.776,2.571,2.447,2.365,2.306,2.262,2.228,2.201,2.179,2.160,2.145,2.131,2.120,2.110,2.101,2.093,2.086,2.080,2.074,2.069,2.064,2.060,2.056,2.052,2.048,2.045,2.042];
  if(df>=1&&df<=30) return T[df-1];
- if(df<=40) return 2.021;
- if(df<=60) return 2.000;
- if(df<=120) return 1.980;
- return 1.960;
+ const z=1.959963984540054, v=df;
+ return z + (z*z*z+z)/(4*v)
+  + (5*Math.pow(z,5)+16*Math.pow(z,3)+3*z)/(96*v*v)
+  + (3*Math.pow(z,7)+19*Math.pow(z,5)+17*Math.pow(z,3)-15*z)/(384*Math.pow(v,3))
+  + (79*Math.pow(z,9)+776*Math.pow(z,7)+1482*Math.pow(z,5)-1920*Math.pow(z,3)-945*z)/(92160*Math.pow(v,4));
 }
 
-function parseNum(s){ return s.split(/[,\s\n]+/).map(x => +x).filter(x => !isNaN(x)); }
+function parseStrictList(raw,label){
+ raw=String(raw==null?'':raw).trim().replace(/^[,，、;；\s]+|[,，、;；\s]+$/g,'');
+ if(raw==='') return {vals:[],error:label+'为空，请至少输入 3 组成对数据。'};
+ const parts=raw.split(/[,，、;；\s]+/);
+ const vals=[];
+ for(let i=0;i<parts.length;i++){
+  const tok=parts[i];
+  if(!/^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(tok)) return {vals:[],error:label+'第 '+(i+1)+' 项「'+tok+'」不是有效数值；请修正后再计算（不会静默跳过）。'};
+  const v=Number(tok);
+  if(!isFinite(v)) return {vals:[],error:label+'第 '+(i+1)+' 项不是有限数值。'};
+  vals.push(v);
+ }
+ return {vals:vals,error:''};
+}
 
 function calc(){
  // 预测 X 是独立可选项：拟合不依赖它；每次拟合先清掉上一次预测文本
  var __pr=document.getElementById('pred-result'); if(__pr) __pr.innerHTML='';
- const xs = parseNum(document.getElementById('x-data').value);
- const ys = parseNum(document.getElementById('y-data').value);
+ const prX = parseStrictList(document.getElementById('x-data').value,'X 列');
+ const prY = parseStrictList(document.getElementById('y-data').value,'Y 列');
+ if(prX.error || prY.error){
+  model=null; document.getElementById('result').innerHTML='';
+  var _cv0=document.getElementById('canvas');if(_cv0&&_cv0.getContext)_cv0.getContext('2d').clearRect(0,0,_cv0.width,_cv0.height);
+  document.getElementById('equation').textContent=(prX.error?prX.error:'')+(prY.error?' '+prY.error:'');
+  ToolBox.showToast(i18nText(),'warn'); return;
+ }
+ const xs = prX.vals, ys = prY.vals;
  if(xs.length !== ys.length || xs.length < 3){
   model = null;
   document.getElementById('result').innerHTML='';
@@ -284,14 +306,15 @@ function calc(){
  const sxx = xs.reduce((s,x)=>s+(x-mx)**2,0);
  const sxy = xs.reduce((s,x,i)=>s+(x-mx)*(ys[i]-my),0);
  const syy = ys.reduce((s,y)=>s+(y-my)**2,0);
- if(sxx<=0 || syy<=0){
+ if(sxx<=0){
   model = null;
   document.getElementById('result').innerHTML='';
   var _cv=document.getElementById('canvas');if(_cv&&_cv.getContext){var _cx=_cv.getContext('2d');if(_cx&&_cx.clearRect)_cx.clearRect(0,0,_cv.width,_cv.height);}
-  document.getElementById('equation').textContent='x 值或 y 值不能全部相同，否则无法拟合斜率。';
+  document.getElementById('equation').textContent='X 值不能全部相同；自变量无变化时斜率无定义。';
   ToolBox.showToast(i18nText(), 'warn');
   return;
  }
+ const constantY = !(syy>0);
  const b = sxy / sxx;
  const a = my - b * mx;
  // 拟合值与残差
@@ -299,17 +322,18 @@ function calc(){
  const residuals = ys.map((y,i) => y - yhat[i]);
  const ssRes = residuals.reduce((s,r)=>s+r*r,0);
  const ssTot = syy;
- const r2 = 1 - ssRes / ssTot;
- const r = Math.sign(b) * Math.sqrt(Math.abs(r2));
+ const r2 = constantY ? null : (1 - ssRes / ssTot);
+ const r = constantY ? null : Math.sign(b) * Math.sqrt(Math.abs(r2));
  const se = Math.sqrt(ssRes / (n - 2));
  // 斜率标准误
  const seB = se / Math.sqrt(sxx);
- const tStat = b / seB;
+ const tStat = seB>0 ? b / seB : null;
  const tCrit = tCrit95(n - 2); // 按 df=n-2 取 α=0.05 双侧临界值
- const ci95Lower = b - tCrit * seB;
- const ci95Upper = b + tCrit * seB;
+ const ci95Lower = seB>0 ? b - tCrit * seB : null;
+ const ci95Upper = seB>0 ? b + tCrit * seB : null;
+ const degenerate = !(se>0);
 
- model = {a, b, n, mx, my, sxx, syy, r2, r, se, residuals, yhat, xs, ys};
+ model = {a, b, n, mx, my, sxx, syy, r2, r, se, residuals, yhat, xs, ys, seB, tCrit, constantY, degenerate, xMin:Math.min(...xs), xMax:Math.max(...xs)};
 
  const __g1=`y = ${a.toFixed(4)} ${b>=0?'+':'-'} ${Math.abs(b).toFixed(4)}·x`;document.getElementById('equation').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
@@ -317,14 +341,18 @@ function calc(){
   {l:'样本数 n', v: n},
   {l:'斜率 b', v: b.toFixed(4)},
   {l:'截距 a', v: a.toFixed(4)},
-  {l:'相关系数 r', v: r.toFixed(4)},
-  {l:'决定系数 R²', v: r2.toFixed(4)},
+  {l:'相关系数 r', v: r===null?(__regEn()?'N/A (constant Y)':'不适用（Y 为常数）'):r.toFixed(4)},
+  {l:'决定系数 R²', v: r2===null?(__regEn()?'N/A (constant Y)':'不适用（Y 为常数）'):r2.toFixed(4)},
   {l:'剩余标准差 s', v: se.toFixed(4)},
   {l:'残差平方和 SSres', v: ssRes.toFixed(4)},
   {l:'总平方和 SStot', v: ssTot.toFixed(4)},
   {l:'斜率标准误', v: seB.toFixed(4)},
-  {l:'斜率 t 统计量', v: tStat.toFixed(4)},
-  {l:'斜率 95% CI', v: `[${ci95Lower.toFixed(4)}, ${ci95Upper.toFixed(4)}]`}
+  {l:'斜率 t 统计量', v: tStat===null?(__regEn()?'N/A (zero residual variance)':'不适用（残差方差为 0）'):tStat.toFixed(4)},
+  {l:'斜率 95% CI', v: ci95Lower===null?(__regEn()?'N/A (zero standard error)':'不适用（标准误为 0）'):`[${ci95Lower.toFixed(4)}, ${ci95Upper.toFixed(4)}]`},
+  {l:'拟合诊断', v: __regEn()
+    ? (constantY?'Constant response Y: the least-squares slope is fixed at 0 and the intercept is '+my.toFixed(4)+'; R², r, and the slope t-test are not applicable.':(degenerate?'Perfect fit: residuals and standard error are 0, so the slope t-test and confidence interval are not applicable; point predictions are still defined.':'Normal: residual variance is above 0, so slope inference is defined.'))
+    : (constantY?'响应 Y 为常数：最小二乘斜率固定为 0，截距为 '+my.toFixed(4)+'；R²、r 与斜率 t 检验不适用。':(degenerate?'完全拟合：残差为 0、标准误为 0，斜率 t 检验与置信区间不适用；点预测仍可计算。':'正常：残差方差大于 0，斜率推断可计算。'))},
+  {l:'推断假设', v:__regEn()?'Linearity, independence, homoscedasticity, and approximately normal residuals; intervals reflect sampling uncertainty only and exclude model misspecification.':'线性、独立、残差同方差且近似正态；区间只反映抽样不确定性，不含模型设定错误。'}
  ];
  const __g2=rows.map(r => `<div class="row"><span class="lbl">${r.l}</span><span class="val">${r.v}</span></div>`).join('');document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
@@ -356,11 +384,20 @@ function drawScatter(){
  ctx.stroke();
  // 刻度
  ctx.fillStyle = '#666'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
- ctx.fillText(xMin.toFixed(1), padding, H - padding + 14);
- ctx.fillText(xMax.toFixed(1), W - padding, H - padding + 14);
+ // 刻度线画在真实数据位置（轴两端留了 10% 边距，标签不能再贴轴端点）
+ ctx.textAlign = 'center';
+ ctx.strokeStyle = '#888';
+ [[xMin,'x'],[xMax,'x']].forEach(function(pair){
+  const px=xToPx(pair[0]);
+  ctx.beginPath();ctx.moveTo(px,H-padding);ctx.lineTo(px,H-padding+4);ctx.stroke();
+  ctx.fillText(pair[0].toFixed(1),px,H-padding+14);
+ });
  ctx.textAlign = 'right';
- ctx.fillText(yMin.toFixed(1), padding - 6, H - padding);
- ctx.fillText(yMax.toFixed(1), padding - 6, padding);
+ [[yMin],[yMax]].forEach(function(pair){
+  const py=yToPx(pair[0]);
+  ctx.beginPath();ctx.moveTo(padding-4,py);ctx.lineTo(padding,py);ctx.stroke();
+  ctx.fillText(pair[0].toFixed(1),padding-6,py+3);
+ });
  ctx.textAlign = 'center';
  ctx.fillText('X', W/2, H - 8);
  ctx.save(); ctx.translate(12, H/2); ctx.rotate(-Math.PI/2);
@@ -389,9 +426,32 @@ function predictVal(){
  const x = +__raw;
  if(!isFinite(x)){document.getElementById('pred-result').innerHTML='<p style="color:var(--danger)">请输入有效的 X 数值。</p>';return;}
  const y = model.a + model.b * x;
- const __g3=`
+ const outside = x < model.xMin || x > model.xMax;
+ let ciLine='', piLine='', warnLine='';
+ const E=__regEn();
+ if(model.se>0){
+  const h = x - model.mx;
+  const meanSE = model.se * Math.sqrt(1/model.n + h*h/model.sxx);
+  const predSE = model.se * Math.sqrt(1 + 1/model.n + h*h/model.sxx);
+  ciLine = (E?'Mean response 95% CI: ':'均值响应 95% CI: ')+'['+(y-model.tCrit*meanSE).toFixed(4)+', '+(y+model.tCrit*meanSE).toFixed(4)+']<br>';
+  piLine = (E?'New observation 95% PI: ':'新观测 95% PI: ')+'['+(y-model.tCrit*predSE).toFixed(4)+', '+(y+model.tCrit*predSE).toFixed(4)+']<br>';
+ } else {
+  ciLine = E?'Mean-response interval: N/A (zero residual variance)<br>':'均值响应区间：不适用（残差方差为 0）<br>';
+  piLine = E?('New-observation interval: point prediction '+y.toFixed(4)+' (perfect fit; the interval collapses to a point)<br>'):('新观测区间：点预测 '+y.toFixed(4)+'（模型完全拟合，区间退化为一个点）<br>');
+ }
+ if(outside) warnLine = E
+  ? '<p style="color:var(--danger);margin:4px 0;">⚠ Extrapolation: X='+x+' is outside the training range ['+model.xMin+', '+model.xMax+']; prediction reliability decreases, and intervals do not cover model misspecification.</p>'
+  : '<p style="color:var(--danger);margin:4px 0;">⚠ 外推提示：X='+x+' 超出训练范围 ['+model.xMin+', '+model.xMax+']，预测可靠性下降；区间也未覆盖模型设定错误。</p>';
+ const __g3=E?`
+  Training X range: [${model.xMin}, ${model.xMax}]<br>
+  At X = <strong>${x}</strong>:<br>
+  Predicted Y = ${model.a.toFixed(4)} + ${model.b.toFixed(4)} × ${x} = <strong style="color:var(--primary);font-size:18px;">${y.toFixed(4)}</strong><br>
+  ${ciLine}${piLine}${warnLine}
+ `:`
+  训练 X 范围: [${model.xMin}, ${model.xMax}]<br>
   当 X = <strong>${x}</strong> 时:<br>
-  预测 Y = ${model.a.toFixed(4)} + ${model.b.toFixed(4)} × ${x} = <strong style="color:var(--primary);font-size:18px;">${y.toFixed(4)}</strong>
+  预测 Y = ${model.a.toFixed(4)} + ${model.b.toFixed(4)} × ${x} = <strong style="color:var(--primary);font-size:18px;">${y.toFixed(4)}</strong><br>
+  ${ciLine}${piLine}${warnLine}
  `;document.getElementById('pred-result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -408,15 +468,29 @@ function loadSample(){
 }
 
 function exportResult(){
+ if(!model) calc();
  if(!model){ ToolBox.showToast(i18nText(), 'warn'); return; }
  const {a, b, r2, r, se} = model;
- const t = `线性回归分析 - ${new Date().toLocaleString('zh-CN')}\n${'='.repeat(40)}\n\n回归方程: y = ${a.toFixed(4)} + ${b.toFixed(4)}·x\n\n样本数: ${model.n}\n相关系数 r: ${r.toFixed(4)}\n决定系数 R²: ${r2.toFixed(4)}\n剩余标准差: ${se.toFixed(4)}\n\n数据点:\n  X: ${model.xs.join(', ')}\n  Y: ${model.ys.join(', ')}\n\n预测值:\n${model.yhat.map((y,i)=>`  x=${model.xs[i]} → ŷ=${y.toFixed(3)} (残差=${model.residuals[i].toFixed(3)})`).join('\n')}\n`;
+ const t = `线性回归分析 - ${new Date().toLocaleString('zh-CN')}\n${'='.repeat(40)}\n\n回归方程: y = ${a.toFixed(4)} + ${b.toFixed(4)}·x\n\n样本数: ${model.n}\n相关系数 r: ${r===null?'不适用（Y 为常数）':r.toFixed(4)}\n决定系数 R²: ${r2===null?'不适用（Y 为常数）':r2.toFixed(4)}\n剩余标准差: ${se.toFixed(4)}\n\n数据点:\n  X: ${model.xs.join(', ')}\n  Y: ${model.ys.join(', ')}\n\n预测值:\n${model.yhat.map((y,i)=>`  x=${model.xs[i]} → ŷ=${y.toFixed(3)} (残差=${model.residuals[i].toFixed(3)})`).join('\n')}\n`;
  ToolBox.downloadText(`regression-${Date.now()}.txt`, t);
 }
 
 calc();
-// 预测自变量改动后即时重算，避免「改了 X 但结果区仍是旧值」
-(function(){var e=document.getElementById('pred-x');if(e)e.addEventListener('input',function(){if(model)predictVal();});})();
+// X/Y 数据改动后立即作废旧模型；预测与导出前会按当前输入重新拟合
+function __regInvalidate(){
+ model=null;
+ var r=document.getElementById('result'); if(r) r.innerHTML='<div style="color:var(--text-muted);text-align:center;">数据已修改，请重新计算</div>';
+ var eq=document.getElementById('equation'); if(eq) eq.textContent='数据已修改，请重新计算';
+ var pr=document.getElementById('pred-result'); if(pr) pr.innerHTML='输入 X 后点击预测';
+ var cv=document.getElementById('canvas'); if(cv&&cv.getContext) cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+}
+(function(){
+ ['x-data','y-data'].forEach(function(id){
+  var e=document.getElementById(id); if(!e) return;
+  e.addEventListener('input',__regInvalidate);
+ });
+ var e=document.getElementById('pred-x');if(e)e.addEventListener('input',function(){if(model)predictVal();});
+})();
 </script><script>
 // tool-intro折叠交互
 document.addEventListener('DOMContentLoaded',function(){
