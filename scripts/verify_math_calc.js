@@ -60,6 +60,10 @@ const CASES = [
   { slug: "math/combination-repetition", inputs: { n: "6", r: "4" }, expect: ["126"], ref: "可重复组合 C(n+r−1,r)=C(9,4)=126（默认 5,3→35 避开）" },
   { slug: "math/circular-permutation", inputs: { n: "18" }, expect: ["6,402,373,705,728,000"], ref: "18! 精确值 6402373705728000；旧对数还原会写成 …727,994，末六位错误。" },
   { slug: "math/prime-check", inputs: { n: "91" }, expect: ["不是质数"], ref: "91=7×13，非质数（默认 n=97 为质数，避开）" },
+  { slug: "math/prime-check", inputs: { n: "1000000007" }, expect: ["是质数", "1000000007"], ref: "第62批：1,000,000,007 是质数；BigInt Miller–Rabin 快速判定，旧试除循环到 31623 次也不慢但大数会阻塞。" },
+  { slug: "math/prime-check", inputs: { n: "9007199254740991" }, expect: ["不是质数", "6361"], ref: "第62批：2⁵³−1=9007199254740991 是合数；BigInt 精确判定，旧 Number 在边界会丢失精度。" },
+  { slug: "math/prime-check", inputs: { n: "9007199254740993" }, expect: ["必须 ≤ 2⁵³−1"], ref: "第62批：2⁵³+1 超出安全整数范围，直接拒绝而不是按舍入后的 Number 试除。" },
+
   { slug: "math/arithmetic-mean-math", inputs: { xs: "10, 20, 30, 40" }, expect: ["25.0000"], ref: "算术平均=(10+20+30+40)/4=25.0000（默认 1,2,3,4,5→3.0000 避开）" },
   { slug: "math/multinomial-coefficient", inputs: { n: "8", k1: "4", k2: "2", k3: "2" }, expect: ["420"], ref: "多项式系数=8!/(4!2!2!)=40320/96=420（默认 6,3,2,1→60 避开）" },
   { slug: "math/calc-3", inputs: { a: "6", b: "8", c: "" }, expect: ["10.00"], ref: "勾股定理求斜边：c=√(6²+8²)=10.00（默认 3,4→5.00 避开）" },
@@ -587,9 +591,9 @@ const CASES = [
       "n": "42"
     },
     "expect": [
-      "42\n不是质数 42 的判定 6.4807"
+      "不是质数 42 的判定 42 n（精确整数） 6.4807"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\"}，输出区含「42\n不是质数 42 的判定 6.4807」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "第62批输出新增精确 n 行：42 不是质数，sqrt=6.4807，算法为确定性 Miller–Rabin；默认 97 为质数，不含该串。"
   },
   {
     "slug": "math/permutation",
@@ -663,7 +667,7 @@ const CASES = [
   {
     "slug": "math/prime-check",
     "inputs": { "n": "2.5" },
-    "expect": ["请输入非负整数 n"],
+    "expect": ["n 必须是非负整数"],
     "ref": "小数输入必须拒绝：旧实现 Math.round(2.5)=3 误报「3 是质数」；新实现要求 ^\\d+$。默认 n=97 不出现该提示 ⇒ 判别态专属。"
   },
   {
