@@ -550,6 +550,7 @@
    * 6. PANE 3 · 图片模拟
    * ========================================================== */
   var S3 = { img: null, w: 0, h: 0, srcCanvas: null, rendered: {}, label: true, name: '', origW: 0, origH: 0, origUrl: '', limited: false };
+  var c3LoadSeq = 0;
 
   function applyMatrixToImageData(src, mt) {
     var d = src.data, out = new Uint8ClampedArray(d.length);
@@ -735,10 +736,12 @@
       toast(B('仅支持位图（PNG/JPG/WebP），不支持 SVG', 'Only bitmap images (PNG/JPG/WebP) are supported — SVG is not allowed'));
       return;
     }
+    var myLoad = ++c3LoadSeq;
     var reader = new FileReader();
     reader.onload = function (ev) {
       var im = new Image();
       im.onload = function () {
+        if (myLoad !== c3LoadSeq) { return; }
         var maxSide = 1280;
         var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
         var scale = Math.min(1, maxSide / Math.max(w, h));
@@ -751,7 +754,7 @@
         $('c3Empty') && ($('c3Empty').style.display = 'none');
         renderImagePane();
       };
-      im.onerror = function () { toast(B('图片解析失败，请换一张试试', 'Could not read that image — try another file')); };
+      im.onerror = function () { if (myLoad === c3LoadSeq) toast(B('图片解析失败，请换一张试试', 'Could not read that image — try another file')); };
       im.src = ev.target.result;
     };
     reader.readAsDataURL(file);
@@ -819,6 +822,7 @@
     return c;
   }
   $('c3Demo').addEventListener('click', function () {
+    ++c3LoadSeq;
     var c = buildDemoImage();
     S3.srcCanvas = c; S3.w = c.width; S3.h = c.height; S3.rendered = {}; S3.name = 'demo';
     S3.origW = c.width; S3.origH = c.height; S3.origUrl = ''; S3.limited = false;

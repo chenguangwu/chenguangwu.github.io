@@ -472,12 +472,32 @@ function getPixelPos(e){
   return {x:px,y:py};
 }
 
+var __paLastPos=null;
+function __paSetPixel(x,y,color){
+  pixels[y][x]=color;
+  if(mirrorX){ const mx=gridSize-1-x; if(mx!==x)pixels[y][mx]=color; }
+}
+function __paStrokeTo(pos){
+  if(!__paLastPos){ applyTool(pos); __paLastPos=pos; return; }
+  if(currentTool!=='brush'&&currentTool!=='eraser'){ applyTool(pos); __paLastPos=pos; return; }
+  const color=currentTool==='eraser'?null:currentColor;
+  let x0=__paLastPos.x, y0=__paLastPos.y, x1=pos.x, y1=pos.y;
+  const dx=Math.abs(x1-x0), dy=Math.abs(y1-y0), steps=Math.max(dx,dy);
+  for(let i=1;i<=steps;i++){
+    const t=i/steps;
+    const x=Math.round(x0+(x1-x0)*t), y=Math.round(y0+(y1-y0)*t);
+    __paSetPixel(x,y,color);
+  }
+  __paLastPos=pos;
+  redraw();
+}
 function startDraw(e){
   e.preventDefault();
   const pos=getPixelPos(e);
   if(!pos)return;
   isDrawing=true;
-  applyTool(pos);
+  __paLastPos=null;
+  __paStrokeTo(pos);
 }
 
 function draw(e){
@@ -485,13 +505,14 @@ function draw(e){
   e.preventDefault();
   const pos=getPixelPos(e);
   if(!pos)return;
-  applyTool(pos);
+  __paStrokeTo(pos);
 }
 
 function endDraw(e){
   if(!isDrawing)return;
   if(e)e.preventDefault();
   isDrawing=false;
+  __paLastPos=null;
   saveHistory();
   __paRenderInfo();
 }

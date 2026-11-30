@@ -159,16 +159,16 @@
     <label for="fileInput">上传图片 (点击图片取色)</label>
     <input type="file" id="fileInput" accept="image/*">
     <div class="toolbar">
-      <div id="image_color_pickerPresets"></div><button type="button" class="btn success" onclick="copyResult()">复制颜色值</button><button class="btn" type="button" onclick="__image_color_pickerExport()">导出明细 CSV</button>
+      <div id="image_color_pickerPresets"></div><button type="button" class="btn success" id="copyColorBtn" onclick="copyResult()" disabled>复制颜色值</button><button class="btn" type="button" onclick="__image_color_pickerExport()">导出明细 CSV</button>
     </div>
     <label>预览</label>
     <div class="result-box" id="output"><div class="preview-area" id="preview">请上传图片，然后点击图片任意位置取色</div></div> <div id="image_color_pickerTable"></div> <div id="image_color_pickerDiff"></div> <div id="image_color_pickerChart"></div> <div id="image_color_pickerHist"></div>
     <div class="color-display">
-      <div class="color-swatch" id="swatch" style="background:#fff;"></div>
+      <div class="color-swatch" id="swatch" style="background:repeating-conic-gradient(#e5e7eb 0 25%, #fff 0 50%) 50% / 12px 12px;"></div>
       <div class="color-values">
-        <span>HEX: <strong id="hex">#FFFFFF</strong></span>
-        <span>RGB: <strong id="rgb">rgb(255, 255, 255)</strong></span>
-        <span>HSL: <strong id="hsl">hsl(0, 0%, 100%)</strong></span>
+        <span>HEX: <strong id="hex">—</strong></span>
+        <span>RGB: <strong id="rgb">—</strong></span>
+        <span>HSL: <strong id="hsl">—</strong></span>
       </div>
     </div>
   </div>
@@ -251,24 +251,59 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-let canvas = null, ctx = null, lastColor = '#FFFFFF';
+let canvas = null, ctx = null, lastColor = '';
+function __resetPickedColor(msg){
+  lastColor = '';
+  canvas = null; ctx = null;
+  const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  const sw = document.getElementById('swatch'); if(sw) sw.style.background = 'repeating-conic-gradient(#e5e7eb 0 25%, #fff 0 50%) 50% / 12px 12px';
+  document.getElementById('hex').textContent = '—';
+  document.getElementById('rgb').textContent = '—';
+  document.getElementById('hsl').textContent = '—';
+  const btn = document.getElementById('copyColorBtn'); if(btn) btn.disabled = true;
+  const box = document.getElementById('preview');
+  if(box) box.innerHTML = '<p style="color:var(--text-muted);margin:8px 0;">' + (msg || (en?'Loading image… click the preview to pick a colour.':'正在加载图片……点击预览图取色。')) + '</p>';
+}
 document.getElementById('fileInput').addEventListener('change', (e) => {
   const file = e.target.files[0];
   if(!file) return;
+  __resetPickedColor();
   const reader = new FileReader();
+  reader.onerror = () => {
+    const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    __resetPickedColor(en?'Could not read this file — choose another image.':'读取图片失败，请换一张图片。');
+  };
   reader.onload = (ev) => {
     const img = new Image();
     img.onload = () => {
+      const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+      const MAX_SIDE = 8192, MAX_PIXELS = 16e6;
+      let scale = 1;
+      if(Math.max(img.width, img.height) > MAX_SIDE) scale = Math.min(scale, MAX_SIDE / Math.max(img.width, img.height));
+      if(img.width * img.height * scale * scale > MAX_PIXELS) scale = Math.min(scale, Math.sqrt(MAX_PIXELS / (img.width * img.height)));
       canvas = document.createElement('canvas');
-      canvas.width = img.width; canvas.height = img.height;
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
       ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0);
+      if(!ctx){ __resetPickedColor(en?'Canvas is unavailable in this browser.':'当前浏览器无法创建画布，请更换浏览器后重试。'); return; }
+      try{ ctx.drawImage(img, 0, 0, canvas.width, canvas.height); }
+      catch(err){ __resetPickedColor(en?'Could not draw this image onto the canvas.':'图片绘制到画布失败，请换一张图片。'); return; }
       const preview = document.getElementById('preview');
-      const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){preview.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}preview.innerHTML=__h0;
+      preview.innerHTML = '';
+      if(scale < 1){
+        const note = document.createElement('p');
+        note.style.cssText = 'font-size:12px;color:var(--text-muted);margin:0 0 8px;';
+        note.textContent = en ? ('Large image: sampling canvas reduced to ' + canvas.width + '×' + canvas.height + ' (source ' + img.width + '×' + img.height + '); colours are sampled from the reduced canvas.') : ('大图已自动缩小取样画布：' + img.width + '×' + img.height + ' → ' + canvas.width + '×' + canvas.height + '，颜色按缩小后的画布取样，坐标精度相应降低。');
+        preview.appendChild(note);
+      }
       const display = document.createElement('img');
       display.src = ev.target.result;
       display.onclick = (event) => pickColor(event, display);
       preview.appendChild(display);
+    };
+    img.onerror = () => {
+      const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+      __resetPickedColor(en?'Could not decode this image — choose another file.':'图片解码失败，请换一张图片。');
     };
     img.src = ev.target.result;
   };
@@ -282,7 +317,9 @@ function pickColor(event, imgEl){
   const x = Math.floor((event.clientX - rect.left) * scaleX);
   const y = Math.floor((event.clientY - rect.top) * scaleY);
   if(x<0||y<0||x>=canvas.width||y>=canvas.height) return;
-  const data = ctx.getImageData(x, y, 1, 1).data;
+  let data;
+  try{ data = ctx.getImageData(x, y, 1, 1).data; }
+  catch(err){ ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Could not read this pixel (canvas may be tainted).':'读取像素失败（画布可能被污染）','error'); return; }
   // 预览区为白底（.preview-area{background:#fff}），半透明像素在画面上呈现的是与白底混合后的颜色；
   // 取样 canvas 却是透明画布，直接取 RGB 会得到未混合的原始通道，全透明像素更会得到 #000000。
   // 故按白底合成，使取色结果与肉眼所见一致。
@@ -293,6 +330,7 @@ function pickColor(event, imgEl){
   const hex = '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('').toUpperCase();
   const hsl = rgbToHsl(r, g, b);
   lastColor = hex;
+  const copyBtn = document.getElementById('copyColorBtn'); if(copyBtn) copyBtn.disabled = false;
   document.getElementById('swatch').style.background = hex;
   document.getElementById('hex').textContent = hex;
   document.getElementById('rgb').textContent = `rgb(${r}, ${g}, ${b})`;
