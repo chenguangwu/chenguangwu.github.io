@@ -129,6 +129,7 @@ const CASES = [
     "ref": "12-G6 算例纠偏：q=20、L=6、EI=2e8 按页内式 5qL⁴/(384EI)=1.69e-6 m≈0.0017 mm，旧深度解析误写「10.1 mm、L/594」（差约6000倍）。源码形态断言旧错串消失、新正确值出现；默认态不执行 clicks ⇒ 零逃生。"
   }
 ,
+{ slug:"bridge/foundation-calc", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/bridge/foundation-calc.html','utf8');var ok=h.indexOf('单桩竖向承载力经验值')>=0&&h.indexOf('不是规范承载力特征值')>=0&&h.indexOf('单桩竖向承载力特征值计算')<0;document.getElementById('__tbProbe').textContent='FOUNDW '+(ok?'OK':'BAD');"], expect:["FOUNDW OK"], ref:"结构化标题/描述必须称经验值并声明不是规范承载力特征值，不能把简化相加结果称作承载力特征值。" },
 {
   "slug": "bridge/foundation-calc",
   "inputs": {"inD":"1.2","inL":"25","inQp":"1200","inQs1":"45","inL1":"10","inQs2":"60","inL2":"10","inQs3":"80","inN":"12000"},

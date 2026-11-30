@@ -436,13 +436,13 @@ function calcEVM() {
   var startD = parseDateVal('startDate'), statusD = parseDateVal('statusDate');
   var elapsedDays = (startD && statusD) ? Math.max(0, daysBetween(startD, statusD)) : 0;
   var remainingPlan = Math.max(0, totalDays - elapsedDays);
-  var forecastRemaining = spi !== null ? Math.max(0, Math.round(remainingPlan / spi)) : null;
+  var forecastRemaining = (spi !== null && spi > 0) ? Math.max(0, Math.round(remainingPlan / spi)) : null;
   var forecastTotal = forecastRemaining !== null ? elapsedDays + forecastRemaining : null;
   var forecastDate = forecastRemaining !== null ? addDays(statusD, forecastRemaining) : null;
 
   var en = (typeof TBKit !== 'undefined' && TBKit.util.isEn());
   var dash = en ? 'N/A' : '不可用';
-  var naReasonCpi = en ? 'AC is 0, CPI is undefined' : 'AC 为 0，CPI 无定义';
+  var naReasonCpi = ac===0 ? (en?'AC is 0, CPI is undefined':'AC 为 0，CPI 无定义') : (en?'EV is 0, CPI is 0; EAC cannot be computed':'EV 为 0，CPI=0，无法计算 EAC');
   var naReasonSpi = en ? 'PV is 0, SPI is undefined' : 'PV 为 0，SPI 无定义';
 
   // 渲染 KPI
@@ -461,14 +461,14 @@ function calcEVM() {
   var fcHtml = '<div class="tip-box tip-info" style="margin-top:16px;">';
   fcHtml += '<strong>'+(en?'Project forecast':'项目预测')+'</strong><br>';
   if (eac === null) {
-    fcHtml += (en?'Forecast total cost: unavailable (AC is 0, CPI undefined).<br>':'预计完工总成本：不可用（AC 为 0，CPI 无定义）。<br>');
+    fcHtml += (en?(ac===0?'Forecast total cost: unavailable (AC is 0, CPI undefined).<br>':'Forecast total cost: unavailable (EV is 0, CPI is 0; EAC cannot be computed).<br>'):(ac===0?'预计完工总成本：不可用（AC 为 0，CPI 无定义）。<br>':'预计完工总成本：不可用（EV 为 0，CPI=0，无法计算 EAC）。<br>'));
     fcHtml += (en?'Remaining cost and VAC: unavailable.<br>':'尚需投入成本与完工偏差：不可用。<br>');
   } else {
     fcHtml += (en?'Forecast total cost: ':'预计完工总成本：')+'<strong>¥' + fmt(eac) + '</strong>（'+(en?'budget ':'预算 ')+'¥' + fmt(bac)+'，'+(en?'variance ':'偏差 ')+'¥' + fmt(vac) + '）<br>';
     fcHtml += (en?'Remaining cost: ':'尚需投入成本：')+'<strong>¥' + fmt(etc) + '</strong><br>';
   }
   if (forecastRemaining === null) {
-    fcHtml += (en?'Forecast completion date: unavailable (PV is 0, SPI undefined).':'预计完工日期：不可用（PV 为 0，SPI 无定义）。');
+    fcHtml += (en?(spi===null?'Forecast completion date: unavailable (PV is 0, SPI undefined).':'Forecast completion date: unavailable (SPI is 0 because EV is 0; remaining duration cannot be forecast).'):(spi===null?'预计完工日期：不可用（PV 为 0，SPI 无定义）。':'预计完工日期：不可用（EV 为 0，SPI=0，无法预测剩余工期）。'));
   } else {
     fcHtml += (en?'Elapsed: ':'状态日已过 ')+elapsedDays+(en?' days; remaining plan: ':' 天，剩余计划 ')+remainingPlan+(en?' days. At SPI=':' 天；按当前进度效率 SPI=')+spi.toFixed(2)+(en?', about ':'，还需约 ')+forecastRemaining+(en?' more days (forecast total ':' 天（预测总工期 ')+forecastTotal+(en?' days, plan ':' 天，计划 ')+totalDays+(en?' days).<br>':' 天）。<br>');
     fcHtml += (en?'Forecast completion date: ':'预计完工日期：')+'<strong>' + forecastDate.toLocaleDateString(en?'en-US':'zh-CN') + '</strong>';
@@ -627,7 +627,7 @@ function __evmExport(){
   var startD=parseDateVal('startDate'), statusD=parseDateVal('statusDate');
   var elapsedDays=(startD&&statusD)?Math.max(0,daysBetween(startD,statusD)):0;
   var remainingPlan=Math.max(0,totalDays-elapsedDays);
-  var forecastRemaining=spi!==null?Math.max(0,Math.round(remainingPlan/spi)):null;
+  var forecastRemaining=(spi!==null&&spi>0)?Math.max(0,Math.round(remainingPlan/spi)):null;
   var table=document.querySelector('#evmHidden');
   var headers = en
     ? ['Period','Cum PV','Cum EV','Cum AC','CV','SV','CPI','SPI','BAC','EAC','ETC','VAC','Completion','Forecast Remaining Days']

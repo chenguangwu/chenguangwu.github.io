@@ -11,7 +11,7 @@ function staticChecks() {
   const inj = fs.readFileSync(P("injection-cycle.html"), "utf8");
   const mat = fs.readFileSync(P("material-select.html"), "utf8");
   return [
-    { name: "吹塑明确圆截面面积比、轴向拉伸与均匀变形假设", ok: /axialStretch/.test(blow) && /圆截面面积比/.test(blow) && /不是通用表面积伸长/.test(blow) && /轴向拉伸比/.test(blow) && /均匀双向变形|均匀变形/.test(blow) },
+    { name: "吹塑明确圆截面面积比、侧壁面积比与均匀变形假设", ok: /axialStretch/.test(blow) && /圆截面面积比/.test(blow) && /BUR × 轴向拉伸比/.test(blow) && !/BUR² × 轴向拉伸比/.test(blow) && /均匀双向变形|均匀变形/.test(blow) },
     { name: "吹塑压力降级为静态应力换算且撤回推荐/选型结论", ok: /环向应力反算/.test(blow) && /不是热态型坯/.test(blow) && !/推荐吹胀压力：|理论最小吹胀压力|反推空压机/.test(blow) && !/再乘 1\.5 安全系数得推荐压力/.test(blow) },
     { name: "挤出复制复用有效结果快照", ok: /__extrValid/.test(extr) && /__extrText/.test(extr) && /if\(!__extrValid\)/.test(extr) },
     { name: "注塑复制复用统一校验状态", ok: /__injValid/.test(inj) && /if \(!__injValid\)/.test(inj) && inj.slice(inj.indexOf("function copyResult"), inj.indexOf("var phases")).indexOf("须为") < 0 },

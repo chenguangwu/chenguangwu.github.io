@@ -72,6 +72,7 @@ const CASES = [
   "expect": ["状态日已过 30 天", "剩余计划 60 天"],
   "ref": "完工日期以状态日期为基准：默认 30 天前开工、90 天计划，应显示已过 30 天、剩余 60 天，不再从今天叠加整个总工期。"
 },
+{ slug:"project/manager-cost", inputs:{}, clicks:["updatePeriod(0,'ev','0');updatePeriod(1,'ev','0');updatePeriod(2,'ev','0');calcEVM();"], expect:["EV 为 0，CPI=0","预计完工总成本：不可用","预计完工日期：不可用（EV 为 0，SPI=0"], ref:"EV=0、AC>0 时 CPI=0 不是未定义；EAC 不可计算，且 SPI=0 不能预测剩余工期，也不能报 PV=0。" },
 {
   "slug": "project/manager-cost",
   "clicks": ["updatePeriod(0,'ac','0');updatePeriod(1,'ac','0');updatePeriod(2,'ac','0');"],

@@ -173,7 +173,7 @@ window.INDUSTRY_INFO = {
   'archaeology'          : { name: '考古文博', icon: '🏺', hot: 52976 },
   'shipping'             : { name: '船舶海运', icon: '🚢', hot: 52878 },
   'glass'                : { name: '玻璃工艺', icon: '🪟', hot: 52726 },
-  'bridge'               : { name: '桥梁工程', icon: '🌉', hot: 52701 },
+  'bridge'               : { name: '桥梁工程', icon: '🌉', hot: 52703 },
   'floral'               : { name: '花艺设计', icon: '💐', hot: 50212 },
   'maritime'             : { name: '海事航运', icon: '⚓', hot: 48196 },
   'film'                 : { name: '电影影视', icon: '🎞️', hot: 47104 },

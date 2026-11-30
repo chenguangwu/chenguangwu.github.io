@@ -306,6 +306,7 @@ const CASES = [
   ],
   "ref": "auto-restore"
 },
+{ slug:"process/sigma-level", inputs:{dpmo:"0",sampleN:"1"}, expect:["950000","二项精确"], forbidden:["3/N","3000000"], ref:"N=1 零缺陷时 95% 单侧上界应为 95%（950000 DPMO），不能用 rule of three 的 3/N=3000000 DPMO 超过 100%。" },
 {
   "slug": "process/sigma-level",
   "inputs": { "dpmo": "0" },

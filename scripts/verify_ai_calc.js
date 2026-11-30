@@ -459,6 +459,11 @@ const CASES = [
     expect: ["0.0155", "0.1116", "0.0075"],
     ref: "注入非默认(默认 1000/500/2/6)：输入费用 = 2500/1000×3 = 0.0075 USD；输出费用 = 800/1000×10 = 0.0080 USD；总费用 0.0155 USD ≈ 0.1116 CNY。默认态 0.0050/0.0360 均不命中。"
   },
+{ slug:"ai/steps-per-epoch", inputs:{data:"50000",batch:"64",gpus:"4"}, expect:["196"], forbidden:["782"], ref:"N=50000、单卡 batch=64、4 卡 ⇒ 全局批量 256，步数 ⌈50000/256⌉=196，不是只看单卡批次的 782。" },
+{ slug:"ai/epoch-time", inputs:{epochs:"2",data:"50000",batch:"64",speed:"200"}, expect:["1564 步","0.14 h"], ref:"总步数=⌈每轮50000/64⌉×2=1564；旧公式 ⌈2×50000/64⌉ 会少算尾批。" },
+{ slug:"ai/cross-entropy", inputs:{y:"1",p:"0.5",n:"10"}, expect:["0.6931","6.9315"], ref:"y=1,p=0.5 单样本 ln2≈0.6931，批量 n=10 为 6.9315。" },
+{ slug:"ai/auc-rank", inputs:{nPos:"2",nNeg:"2",sumRank:"4.5"}, expect:["4.5","0.3750"], ref:"并列秩可为 0.5，导出/表格不得把 4.5 显示成 5；U=4.5−3=1.5，AUC=0.375。" },
+{ slug:"ai/steps-per-epoch", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/ai/steps-per-epoch.html','utf8');var ok=h.indexOf('数据集样本数÷（单卡批次大小×GPU 数）')>=0&&h.indexOf('无强校验')<0&&h.indexOf('空值按 0 兜底')<0&&h.indexOf('196 步/轮')>=0;document.getElementById('__tbProbe').textContent='STEPDOC '+(ok?'OK':'BAD');"], expect:["STEPDOC OK"], ref:"公式说明必须与代码一致为全局批量⌈N/(单卡批次×GPU)⌉，不得再称无强校验/空值按 0。" },
   { slug: "ai/token-2", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/ai/token-2.html','utf8');var ok=h.indexOf('按页面固定汇率')<0&&h.indexOf('示例汇率 7.2')>=0&&h.indexOf('实际以你输入的汇率为准')>=0;document.getElementById('__tbProbe').textContent='TOKRATE '+(ok?'OK':'BAD');"], expect: ["TOKRATE OK"], ref: "复核失败：深度算例称固定汇率，实际汇率可调；改为示例汇率 7.2 并注明以用户输入为准。" },
   {
     slug: "ai/lr-warmup",

@@ -93,7 +93,7 @@
       "name": "DPMO=0 是否就是六西格玛上限？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "不是。DPMO=0 只表示本次样本未观察到缺陷，概率端点 p=1 对应 Z 无穷大、无法计算；有限样本应给 3/N 的 95% 置信上界，总体仍可能存在缺陷。DPMO 很小时 Z 可以远高于 6，但需注明样本量与置信水平。"
+        "text": "不是。DPMO=0 只表示本次样本未观察到缺陷，概率端点 p=1 对应 Z 无穷大、无法计算；有限样本应给 二项精确 1−0.05^(1/N) 的 95% 单侧置信上界，总体仍可能存在缺陷。DPMO 很小时 Z 可以远高于 6，但需注明样本量与置信水平。"
       }
     }
   ]
@@ -325,14 +325,14 @@ function invNorm(p){const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759
             if(d<0 || d>=1e6){ToolBox.setResult('result','<p style="color:var(--danger)">DPMO 须在 0 ≤ DPMO < 1000000 之间（缺陷数不能超过总机会数）。</p>');return;}
             if(d===0){
               if(nOpp>0){
-                const p95=3/nOpp;
+                const p95=1-Math.pow(0.05,1/nOpp);
                 const __g=dataGrid([
                   ['无有限 Z 值','标准正态分位 Z（p=1 端点）'],
-                  [(p95*1e6).toPrecision(3)+' DPMO','零缺陷 95% 置信上界（rule of three，3/N）'],
+                  [(p95*1e6).toPrecision(3)+' DPMO（p='+(p95*100).toFixed(2)+'%）','零缺陷 95% 单侧置信上界（二项精确 1−0.05^(1/N)）'],
                   [String(nOpp),'已检验总机会数 N']
                 ]);ToolBox.setResult('result',(typeof __g==='number'?(isFinite(__g)?__g:'—'):String(__g).replace(/Infinity|NaN/g,'—')));return;
               }
-              ToolBox.setResult('result','<p style="color:var(--danger)">DPMO = 0 时标准正态反函数在 p=1 端点无有限值，不能据此断言「六西格玛上限」或总体零风险。若为有限样本零缺陷，请填写已检验总机会数，本工具将用 3/N 给出 95% 置信上界；否则只能报告「未观察到缺陷」。</p>');return;
+              ToolBox.setResult('result','<p style="color:var(--danger)">DPMO = 0 时标准正态反函数在 p=1 端点无有限值，不能据此断言「六西格玛上限」或总体零风险。若为有限样本零缺陷，请填写已检验总机会数，本工具将用二项精确 1−0.05^(1/N) 给出 95% 单侧置信上界；否则只能报告「未观察到缺陷」。</p>');return;
             }
             const y=1-d/1e6;
             const zb=invNorm(y);
@@ -372,7 +372,7 @@ function __sigma_levelExtras(){
     var rows;
     if(d===0){
       if(!(nOpp>0)||!Number.isInteger(nOpp)){var t0=document.getElementById('sigma_levelTable');if(t0)t0.innerHTML='<p style="color:var(--danger)">零缺陷需填写正整数已检验机会数才能给置信上界</p>';return;}
-      rows=[['Z（标准正态分位）','无有限值'],['零缺陷 95% 置信上界（3/N）',(3/nOpp*1e6).toPrecision(3)+' DPMO'],['已检验总机会数 N',String(nOpp)]];
+      rows=[['Z（标准正态分位）','无有限值'],['零缺陷 95% 单侧置信上界（1−0.05^(1/N)）',((1-Math.pow(0.05,1/nOpp))*1e6).toPrecision(3)+' DPMO'],['已检验总机会数 N',String(nOpp)]];
     } else {
       var zb=invNorm(1-d/1e6);
       rows=[['Z（标准正态分位）',zb.toFixed(3)], [off?'长期西格玛水平（Z+1.5σ 约定偏移）':'西格玛水平（未加偏移 Z）', off?(zb+1.5).toFixed(2):zb.toFixed(3)]];
@@ -430,14 +430,14 @@ else document.addEventListener('DOMContentLoaded', __sigma_levelBoot);
 <ul class="dd-list">
 <li>把 <a class="term-link" href="/tools/process/dpmo-calc.html">DPMO</a> 换算成标准正态分位 Z，并按约定选择是否加 1.5σ 长期偏移，用于六西格玛项目目标设定与跨过程对标。</li>
 <li>改进前后用同一 DPMO→Z 映射，展示能力变化；报告时注明是否加偏移。</li>
-<li>有限样本零缺陷时，用已检验总机会数 N 给出 3/N 的 95% 置信上界，而不是声称「≥6σ」。</li>
+<li>有限样本零缺陷时，用已检验总机会数 N 给出 二项精确 1−0.05^(1/N) 的 95% 单侧置信上界，而不是声称「≥6σ」。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">公式</div><div class="dd-ex-body">y = 1 − DPMO/10⁶；Z = Φ⁻¹(y)。若选择加偏移，长期指标 = Z + 1.5；1.5σ 是业界约定假设，不是观测事实。DPMO=0 时 p=1，标准正态反函数无有限值。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">DPMO=6210 → y=1−6210/10⁶=0.99379；Z≈2.500；加 1.5σ 后为 4.00。零缺陷有限样本例：N=1,000,000 机会、0 缺陷，95% 上界约 3/N=3 DPMO，而不是 6σ 以上。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>为什么要加 1.5σ 偏移？</dt><dd>这是六西格玛沿用的一种约定假设（长期均值漂移约 1.5σ），用于把 DPMO 映射到经典对照表。它不是观测事实，可在工具中关闭偏移直接报 Z；两种口径不能混称为同一个「西格玛水平」。</dd>
-<dt>DPMO=0 是否就是六西格玛上限？</dt><dd>不是。DPMO=0 只表示本次样本未观察到缺陷，概率端点 p=1 对应 Z 无穷大、无法计算；有限样本应给 3/N 的 95% 置信上界，总体仍可能存在缺陷。DPMO 很小时 Z 可以远高于 6，但需注明<a class="term-link" href="/tools/stats/sample-size.html">样本量</a>与置信水平。</dd>
+<dt>DPMO=0 是否就是六西格玛上限？</dt><dd>不是。DPMO=0 只表示本次样本未观察到缺陷，概率端点 p=1 对应 Z 无穷大、无法计算；有限样本应给 二项精确 1−0.05^(1/N) 的 95% 单侧置信上界，总体仍可能存在缺陷。DPMO 很小时 Z 可以远高于 6，但需注明<a class="term-link" href="/tools/stats/sample-size.html">样本量</a>与置信水平。</dd>
 </dl>
 </div>
 </section>
