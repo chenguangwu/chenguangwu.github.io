@@ -3,7 +3,7 @@
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
 { slug:"forex/cross-rate", inputs:{}, clicks:["document.getElementById('baseCcy').value='EUR';document.getElementById('quoteCcy').value='JPY';document.getElementById('baseUsd').value='1.2';document.getElementById('quoteUsd').value='0.007';swapCcy();document.getElementById('__tbProbe').textContent='SWAP '+document.getElementById('baseUsd').value+'|'+document.getElementById('quoteUsd').value;"], expect:["SWAP 0.007|1.2"], ref:"手动汇率后互换币种，汇率应随币种一起交换，不能回填选项内置默认值。" },
-{ slug:"forex/cross-rate", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/forex/cross-rate.html','utf8');var ok=h.indexOf('onCcyChange(which)')>=0&&h.indexOf('oldQuote')>=0&&h.indexOf('oldBase')>=0;document.getElementById('__tbProbe').textContent='SINGLE '+(ok?'OK':'BAD');"], expect:["SINGLE OK"], ref:"单项币种变更只重置变更项，另一币种的手动汇率必须保留。" },
+{ slug:"forex/cross-rate", inputs:{baseUsd:"1.25"}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/forex/cross-rate.html','utf8');var ok=h.indexOf('onCcyChange(which)')>=0&&h.indexOf('oldQuote')>=0&&h.indexOf('oldBase')>=0;document.getElementById('__tbProbe').textContent='SINGLE '+(ok?'OK':'BAD');"], expect:["SINGLE OK"], ref:"单项币种变更只重置变更项，另一币种的手动汇率必须保留。" },
 {
   "slug": "forex/cross-rate",
   "inputs": {

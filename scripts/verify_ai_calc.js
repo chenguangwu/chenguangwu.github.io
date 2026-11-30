@@ -459,7 +459,7 @@ const CASES = [
     expect: ["0.0155", "0.1116", "0.0075"],
     ref: "注入非默认(默认 1000/500/2/6)：输入费用 = 2500/1000×3 = 0.0075 USD；输出费用 = 800/1000×10 = 0.0080 USD；总费用 0.0155 USD ≈ 0.1116 CNY。默认态 0.0050/0.0360 均不命中。"
   },
-{ slug:"ai/steps-per-epoch", inputs:{data:"50000",batch:"64",gpus:"4"}, expect:["196"], forbidden:["782"], ref:"N=50000、单卡 batch=64、4 卡 ⇒ 全局批量 256，步数 ⌈50000/256⌉=196，不是只看单卡批次的 782。" },
+{ slug:"ai/steps-per-epoch", inputs:{data:"51000",batch:"64",gpus:"4"}, expect:["200"], forbidden:["782"], ref:"N=51000、单卡 batch=64、4 卡 ⇒ 全局批量 256，步数 ⌈51000/256⌉=200，不是只看单卡批次的 782。" },
 { slug:"ai/epoch-time", inputs:{epochs:"2",data:"50000",batch:"64",speed:"200"}, expect:["1564 步","0.14 h"], ref:"总步数=⌈每轮50000/64⌉×2=1564；旧公式 ⌈2×50000/64⌉ 会少算尾批。" },
 { slug:"ai/cross-entropy", inputs:{y:"1",p:"0.5",n:"10"}, expect:["0.6931","6.9315"], ref:"y=1,p=0.5 单样本 ln2≈0.6931，批量 n=10 为 6.9315。" },
 { slug:"ai/auc-rank", inputs:{nPos:"2",nNeg:"2",sumRank:"4.5"}, expect:["4.5","0.3750"], ref:"并列秩可为 0.5，导出/表格不得把 4.5 显示成 5；U=4.5−3=1.5，AUC=0.375。" },
@@ -1322,6 +1322,11 @@ const CASES = [
     expect: ["请输入各 Logit 后再计算。"],
     "ref": "空态回归：旧实现空输入把四项 logit 全按 0，输出均匀分布 25.00%；现要求提示。默认态 56.94/20.95/12.70/9.41 不含该提示 ⇒ 强判别。"
   }
+
+,{ slug:"ai/steps-per-epoch", inputs:{data:"51000",batch:"64",gpus:"4"}, expect:["200"], forbidden:["782"], ref:"N=51000、单卡 batch=64、4 卡 ⇒ 全局批量 256，步数 ⌈51000/256⌉=200，不是只看单卡批次的 782。" }
+,{ slug:"ai/epoch-time", inputs:{epochs:"2",data:"50000",batch:"64",speed:"200"}, expect:["1564 步","0.14 h"], ref:"总步数=⌈每轮50000/64⌉×2=1564；旧公式 ⌈2×50000/64⌉ 会少算尾批。" }
+,{ slug:"ai/cross-entropy", inputs:{y:"1",p:"0.5",n:"10"}, expect:["0.6931","6.9315"], ref:"y=1,p=0.5 单样本 ln2≈0.6931，批量 n=10 为 6.9315。" }
+,{ slug:"ai/auc-rank", inputs:{nPos:"2",nNeg:"2",sumRank:"4.5"}, expect:["4.5","0.3750"], ref:"并列秩可为 0.5，导出/表格不得把 4.5 显示成 5；U=4.5−3=1.5，AUC=0.375。" }
 
 ];
 
