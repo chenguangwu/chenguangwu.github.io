@@ -138,7 +138,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入直角三角形任意两条边，自动计算第三边和锐角。">Compute sides of a right triangle (a^2 + b^2 = c^2).</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">勾股定理三边互求：缺 a 时 a = √(c²−b²)、缺 b 时 b = √(c²−a²)、缺 c 时 c = √(a²+b²)（求直角边时须 c &gt; 该直角边，否则提示「斜边 c 必须大于直角边」）；三边齐全时校验 |√(a²+b²) − c| &lt;10⁻⁹ 判满足勾股定理；∠A = atan(a÷b)×180÷π（b &gt;0）、∠B = 90° − ∠A。校验：有效边长（非数或负数视为无效）不足 2 条提示「请至少输入两条边的有效数值」，小数位由精度下拉决定。</div>
+      <div class="formula-eq">勾股定理三边互求：缺 a 时 a=√(c²−b²)、缺 b 时 b=√(c²−a²)、缺 c 时 c=√(a²+b²)；求直角边时须 c>该直角边，否则提示「斜边必须大于直角边」。校验：a、b、c 任一已填值必须是大于 0 的有限数值，负数、零、非数字直接报错；三边齐全时先校验任意两边之和大于第三边，再用 |√(a²+b²)−c|<1e−9 判断是否满足勾股定理；∠A=atan(a÷b)×180÷π、∠B=90°−∠A。</div>
       <p class="formula-desc">输入直角三角形任意两条边，自动计算第三边和锐角。</p>
     </div>
 
@@ -322,18 +322,34 @@
 </div>
 
 <script>
+function __isEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
 function calc() {
-  const a = parseFloat(document.getElementById('a').value);
-  const b = parseFloat(document.getElementById('b').value);
-  const c = parseFloat(document.getElementById('c').value);
-  const prec = parseInt(document.getElementById('precision').value) || 2;
   const resEl = document.getElementById('res');
+  const en=__isEn();
+  const vals={};
+  for(const id of ['a','b','c']){
+    const e=document.getElementById(id);
+    const raw=e?String(e.value==null?'':e.value).trim():'';
+    if(raw===''){vals[id]=NaN;continue;}
+    const x=Number(raw);
+    if(!Number.isFinite(x)||x<=0){
+      resEl.innerHTML='<p style="color:var(--danger);">'+(en?'Sides must be positive finite numbers; negative, zero and non-numeric input are not accepted.':'边长必须是大于 0 的有限数值；负数、零与非数字输入都不接受。')+'</p>';
+      return;
+    }
+    vals[id]=x;
+  }
+  const a=vals.a,b=vals.b,c=vals.c;
+  const prec = parseInt(document.getElementById('precision').value) || 2;
+  if([a,b,c].filter(x=>Number.isFinite(x)).length===3 && !(a+b>c&&a+c>b&&b+c>a)){
+    resEl.innerHTML='<p style="color:var(--danger);">'+(en?'These three sides cannot form a triangle: any two sides must sum to more than the third.':'这三条边不能构成三角形：任意两边之和必须大于第三边。')+'</p>';
+    return;
+  }
 
   const known = [
     { name: 'a', val: a },
     { name: 'b', val: b },
     { name: 'c', val: c }
-  ].filter(x => !isNaN(x.val) && x.val >= 0);
+  ].filter(x => !isNaN(x.val) && x.val > 0);
 
   if (known.length < 2) {
     resEl.innerHTML='<p style="color:var(--text-muted);">请至少输入两条边的有效数值。</p>';
