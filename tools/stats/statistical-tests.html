@@ -259,7 +259,7 @@ textarea{font-family:'SF Mono','Courier New',monospace;min-height:80px;}
 <li>独立/<a class="term-link" href="/tools/statistics/paired-t-test.html">配对 t 检验</a>：比较两组均值（如训练前/后、A/B 两组）；配对检验用于同对象前后测。</li>
 <li>卡方拟合优度：判断观测频数分布是否与期望分布（如<a class="term-link" href="/tools/it/uniform-distribution.html">均匀分布</a>）一致。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">四类检验的默认数据演示</div><div class="dd-ex-body">①单样本 t：10 个样本均值 25.5000、<a class="term-link" href="/tools/it/standard-deviation.html">标准差</a> 8.6699，与 μ₀=20 比较得 t=2.0061、df=9、临界值 ±2.2620（α=0.05 双侧）；|t|&lt;临界值，不能拒绝 H₀。②独立 t（方差齐）：两组均值 25.500 与 38.333，t=−3.0533、df=20、临界值 ±2.0860，差异显著。③配对 t：前后差值均值 7.1000、t=25.6422、df=9，训练效果显著。④卡方：观测 25/30/20/15/10，期望均分 20，χ²=12.5000、df=4、临界值 9.4880，拒绝均匀分布假设。</div></div>
+<div class="dd-example"><div class="dd-ex-title">四类检验的默认数据演示</div><div class="dd-ex-body">①单样本 t：10 个样本均值 25.5000、<a class="term-link" href="/tools/it/standard-deviation.html">标准差</a> 8.6699，与 μ₀=20 比较得 t=2.0061、df=9、临界值 ±2.2620（α=0.05 双侧）；|t|&lt;临界值，不能拒绝 H₀。②独立 t（方差齐）：两组均值 25.500 与 38.333，t=−3.0533、df=20、临界值 ±2.0860，差异显著。③配对 t：前后差值均值 7.1000、t=25.6422、df=9，前后配对差异显著；但无同期对照，不能单独归因于训练效果。④卡方：观测 25/30/20/15/10，期望均分 20，χ²=12.5000、df=4、临界值 9.4880，拒绝均匀分布假设。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>t 检验对数据有什么要求？</dt><dd>通常假设两组数据近似正态、方差齐（独立 t 可选 Welch 校正方差不齐）。<a class="term-link" href="/tools/stats/sample-size.html">样本量</a>过小或存在极端值时结论需谨慎，建议结合<a class="term-link" href="/tools/science/effect-size-calculator.html">效应量</a>与置信区间综合判断。</dd>
@@ -307,7 +307,20 @@ textarea{font-family:'SF Mono','Courier New',monospace;min-height:80px;}
 
 <script>
 function parseNum(s){
- return s.split(/[,\s\n]+/).map(x => +x).filter(x => !isNaN(x));
+ return parseStrict(s).vals;
+}
+function parseStrict(s){
+ var raw=String(s==null?'':s);
+ var parts=raw.split(/[,\s，、;；]+/).map(function(x){return x.trim();}).filter(function(x){return x!=='';});
+ if(!parts.length) return {vals:[],error:'请至少输入 1 个数值。'};
+ var vals=[];
+ for(var i=0;i<parts.length;i++){
+  if(!/^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(parts[i])) return {vals:[],error:'第 '+(i+1)+' 个值「'+parts[i]+'」不是有效数值；请修正后再计算（不会静默跳过）。'};
+  var n=Number(parts[i]);
+  if(!isFinite(n)) return {vals:[],error:'第 '+(i+1)+' 个值「'+parts[i]+'」不是有限数值。'};
+  vals.push(n);
+ }
+ return {vals:vals,error:''};
 }
 
 var __statLastValid=false;
@@ -441,7 +454,9 @@ function showResult(rows, sig, alpha, p){
 }
 
 function runOneT(){
- const data = parseNum(document.getElementById('one-data').value);
+ const pr = parseStrict(document.getElementById('one-data').value);
+ if(pr.error){ ToolBox.showToast(i18nText(), 'warn'); clearResult(pr.error+' 旧结果已清空。'); return; }
+ const data = pr.vals;
  if(data.length < 2){ ToolBox.showToast(i18nText(), 'warn'); clearResult('单样本 t 检验至少需要 2 个有效数据，旧结果已清空。'); return; }
  const muRaw = document.getElementById('one-mu').value.trim();
  if(muRaw === ''){ ToolBox.showToast(i18nText(), 'warn'); clearResult('请填写假设总体均值 μ₀；空值不等于 0。旧结果已清空。'); return; }
@@ -476,8 +491,10 @@ function runOneT(){
 }
 
 function runTwoT(){
- const d1 = parseNum(document.getElementById('two-data1').value);
- const d2 = parseNum(document.getElementById('two-data2').value);
+ const pr1 = parseStrict(document.getElementById('two-data1').value);
+ const pr2 = parseStrict(document.getElementById('two-data2').value);
+ if(pr1.error || pr2.error){ ToolBox.showToast(i18nText(), 'warn'); clearResult((pr1.error? '样本 1：'+pr1.error : '')+(pr2.error? ' 样本 2：'+pr2.error : '')+' 旧结果已清空。'); return; }
+ const d1 = pr1.vals, d2 = pr2.vals;
  if(d1.length < 2 || d2.length < 2){ ToolBox.showToast(i18nText(), 'warn'); clearResult('独立样本 t 检验要求两组各至少 2 个有效数据，旧结果已清空。'); return; }
  const alpha = +document.getElementById('two-alpha').value;
  const varEq = document.getElementById('two-var').value === 'equal';
@@ -512,8 +529,10 @@ function runTwoT(){
 }
 
 function runPairedT(){
- const before = parseNum(document.getElementById('paired-before').value);
- const after = parseNum(document.getElementById('paired-after').value);
+ const prB = parseStrict(document.getElementById('paired-before').value);
+ const prA = parseStrict(document.getElementById('paired-after').value);
+ if(prB.error || prA.error){ ToolBox.showToast(i18nText(), 'warn'); clearResult((prB.error? '前测：'+prB.error : '')+(prA.error? ' 后测：'+prA.error : '')+' 旧结果已清空。'); return; }
+ const before = prB.vals, after = prA.vals;
  if(before.length !== after.length || before.length < 2){ ToolBox.showToast(i18nText(), 'warn'); clearResult('配对前后数据数量必须一致且至少 2 对，旧结果已清空。'); return; }
  const alpha = +document.getElementById('paired-alpha').value;
  const diffs = before.map((b,i) => after[i] - b);
@@ -538,34 +557,43 @@ function runPairedT(){
 }
 
 function runChi(){
- const obs = parseNum(document.getElementById('chi-obs').value);
+ const prO = parseStrict(document.getElementById('chi-obs').value);
+ if(prO.error){ ToolBox.showToast(i18nText(), 'warn'); clearResult('观察频数：'+prO.error+' 旧结果已清空。'); return; }
+ const obs = prO.vals;
  let expInput = document.getElementById('chi-exp').value.trim();
  const alpha = +document.getElementById('chi-alpha').value;
  const k = obs.length;
  if(k < 2){ ToolBox.showToast(i18nText(), 'warn'); clearResult('卡方拟合至少需要 2 个类别，旧结果已清空。'); return; }
+ if(obs.some(function(v){return v<0 || Math.floor(v)!==v;})){ ToolBox.showToast(i18nText(), 'warn'); clearResult('观察频数必须是非负整数；小数或负数不能用于卡方检验，旧结果已清空。'); return; }
  const total = obs.reduce((a,b)=>a+b,0);
- let exp;
+ if(!(total > 0)){ ToolBox.showToast(i18nText(), 'warn'); clearResult('观察频数总和必须大于 0，旧结果已清空。'); return; }
+ let exp, scaled=false;
  if(expInput){
-  exp = parseNum(expInput);
+  const prE = parseStrict(expInput);
+  if(prE.error){ ToolBox.showToast(i18nText(), 'warn'); clearResult('期望频数：'+prE.error+' 旧结果已清空。'); return; }
+  exp = prE.vals;
   if(exp.length !== k){ ToolBox.showToast(i18nText(), 'warn'); clearResult('期望频数个数必须与观察频数一致，旧结果已清空。'); return; }
+  if(exp.some(function(v){return v<=0;})){ ToolBox.showToast(i18nText(), 'warn'); clearResult('期望频数必须全部大于 0；含 0 或负值会使卡方统计量无定义，旧结果已清空。'); return; }
   const expTotal = exp.reduce((a,b)=>a+b,0);
-  exp = exp.map(e => e * total / expTotal);
+  if(!(expTotal > 0)){ ToolBox.showToast(i18nText(), 'warn'); clearResult('期望频数总和必须大于 0，旧结果已清空。'); return; }
+  if(Math.abs(expTotal-total) > 1e-9){ exp = exp.map(e => e * total / expTotal); scaled=true; }
  } else {
   exp = new Array(k).fill(total / k);
  }
  const chi2 = obs.reduce((s,o,i) => s + (o - exp[i])**2 / exp[i], 0);
  const df = k - 1;
- // 卡方 p 值近似(基于查表)
  const p = chiSquareP(chi2, df);
  const crit = chiSquareCrit(df, alpha);
+ const pText = p < 0.0001 ? p.toExponential(3) : p.toFixed(6);
  showResult([
   {l:'类别数 k', v: k},
   {l:'观察总数', v: total},
-  {l:'期望总数', v: exp.reduce((a,b)=>a+b,0).toFixed(0)},
+  {l:'期望总数', v: exp.reduce((a,b)=>a+b,0).toFixed(2)},
+  {l:scaled?'期望已按观察总数等比缩放':'期望口径', v: scaled?'是':'原始/均匀'},
   {l:'卡方 χ²', v: chi2.toFixed(4)},
   {l:'自由度 df', v: df},
   {l:'临界值', v: crit.toFixed(4)},
-  {l:'p 值', v: p.toFixed(4)},
+  {l:'p 值', v: pText},
  ], true, alpha, p);
 }
 
@@ -587,11 +615,30 @@ function chiSquareCrit(df, alpha){
  // 大 df 近似
  return df + Math.sqrt(2*df) * (alpha === 0.05 ? 1.645 : 2.326);
 }
+function __gammaP(a,x){
+ // regularized lower incomplete gamma, series
+ let sum=1/a, term=sum, ap=a;
+ for(let n=1;n<200;n++){ ap+=1; term*=x/ap; sum+=term; if(Math.abs(term)<Math.abs(sum)*3e-15) break; }
+ return sum*Math.exp(-x+a*Math.log(x)-__lgamma(a));
+}
+function __gammaQ(a,x){
+ if(x < a+1) return 1-__gammaP(a,x);
+ // continued fraction for upper incomplete gamma
+ const FPMIN=1e-300, EPS=3e-15;
+ let b=x+1-a, c=1/FPMIN, d=1/b, h=d;
+ for(let i=1;i<200;i++){
+  const an=-i*(i-a);
+  b+=2;
+  d=an*d+b; if(Math.abs(d)<FPMIN)d=FPMIN;
+  c=b+an/c; if(Math.abs(c)<FPMIN)c=FPMIN;
+  d=1/d; const del=d*c; h*=del;
+  if(Math.abs(del-1)<EPS) break;
+ }
+ return Math.exp(-x+a*Math.log(x)-__lgamma(a))*h;
+}
 function chiSquareP(chi2, df){
- const crit = chiSquareCrit(df, 0.05);
- if(chi2 >= chiSquareCrit(df, 0.01)) return 0.005;
- if(chi2 >= crit) return 0.02;
- return 0.2;
+ if(!(chi2>0)) return 1;
+ return Math.min(1,Math.max(0,__gammaQ(df/2, chi2/2)));
 }
 </script><script>
 // tool-intro折叠交互
