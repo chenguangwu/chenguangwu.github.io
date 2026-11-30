@@ -3500,6 +3500,9 @@ const CASES = [
   { slug: "edu/study-planner", inputs: { dailyHours: "3", studyDays: "5" }, clicks: ["planWeek();var before=document.getElementById('weekDays').innerHTML;document.getElementById('dailyHours').value='25';planWeek();var after=document.getElementById('weekDays').innerHTML;var err=document.getElementById('weeklyPlan').textContent;document.getElementById('__tbProbe').textContent='WPLANERR '+(before.indexOf('3h')>=0&&after===''&&document.getElementById('dailyHours').value==='25'?'OK':'BAD');"], expect: ["WPLANERR OK"], ref: "复核失败：非法每日时长只替换周计划文字、旧周视图仍保留；无效时须清空 weekDays，并统一 1–16 小时口径。" },
   { slug: "edu/study-planner", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/study-planner.html','utf8');var ok=h.indexOf('goal:Number.isFinite')>=0&&h.indexOf('progress:Number.isFinite')>=0&&h.indexOf(\"('t'+Number(h.timestamp))\")>=0&&h.indexOf('保存失败，导入已回滚')>=0;document.getElementById('__tbProbe').textContent='PLANIMP '+(ok?'OK':'BAD');"], expect: ["PLANIMP OK"], ref: "复核失败：完整备份导入丢 goal/progress，历史按 day 过滤掉 timestamp 记录，保存失败不提示；须保留业务字段、按真实历史结构合并并原子回滚。" },
 
+  { slug: "edu/exam-score-calculator", inputs: { total: "100", correct: "80", totalQ: "20", perQ: "5", passLine: "60", classAvg: "" }, clicks: ["saveToHistory();loadHistory(0);document.getElementById('__tbProbe').textContent='EXCAVG '+(document.getElementById('classAvg').value===''?'OK':'BAD');"], expect: ["EXCAVG OK"], ref: "复核失败：未填班级均分保存为 0，恢复后与 0 比较；改为保存 null，恢复空值。" },
+  { slug: "edu/english-vocabulary", inputs: {}, clicks: ["questions=[{word:'apple',answer:'苹果'}];currentQ=0;answered=false;document.getElementById('spellInput').value='aplle';submitSpelling();var wb=JSON.parse(localStorage.getItem('vocab-wordbook')||'[]');document.getElementById('__tbProbe').textContent='SPELLWB '+(wb.some(function(w){return w.w==='apple';})?'OK':'BAD');"], expect: ["SPELLWB OK"], ref: "复核失败：拼写题答错未调用 autoCollectWrong；改为与选择题同逻辑自动收集生词。" },
+
 ];
 
 async function main() {

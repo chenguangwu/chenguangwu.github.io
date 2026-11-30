@@ -550,6 +550,10 @@ const CASES = [
 },
 
   { slug: "banking/bond-current-yield", inputs: { c: "0", p: "100" }, expect: ["当前收益率 CY (%)", "价格与票息比（零票息不适用）"], ref: "复核失败：零票息主结果不适用，附表却用 1e-12 构造 1e14；统一 c>0 才算比率。" },
+
+  { slug: "banking/loan-total-interest", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/banking/loan-total-interest.html','utf8');var ok=h.indexOf('总利息随年限指数增长')<0&&h.indexOf('exponential growth')<0&&h.indexOf('不同期限的总利息与月供')>=0;document.getElementById('__tbProbe').textContent='LTITITLE '+(ok?'OK':'BAD');"], expect: ["LTITITLE OK"], ref: "复核失败：图表标题误称总利息随期限指数增长；改为中性的总利息与月供。" },
+  { slug: "banking/growing-annuity-pv", inputs: {}, clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/banking/growing-annuity-pv.html','utf8');var ok=h.indexOf('0.62249')>=0&&h.indexOf('7,550.13')>=0&&h.indexOf('0.6188')<0&&h.indexOf('7,624')<0;document.getElementById('__tbProbe').textContent='GAPV '+(ok?'OK':'BAD');"], expect: ["GAPV OK"], ref: "复核失败：增长年金示例 0.6188/7,624 与公式不符；重算为 0.62249/7,550.13 并同步指南与词典。" },
+
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -354,6 +354,8 @@ const CASES = [
   "ref": "初压为 0 时 W 只是 0，但等温分支会出现 Math.log(v2/v1) 以外的负压输入发散；新守卫要求压力体积均 >0。默认 100/1/40.52/2/1.3→63.18 kJ 不含该提示。"
 },
 
+  { slug: "thermodynamics/diesel-efficiency", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/thermodynamics/diesel-efficiency.html','utf8');var ok=h.indexOf(\"r:'18', rho:'2', g:'1.4'\")>=0&&h.indexOf(\"rho:'1', g:'0.7'\")<0;document.getElementById('__tbProbe').textContent='DIESELPRE '+(ok?'OK':'BAD');"], expect: ["DIESELPRE OK"], ref: "复核失败：示例预设 ρ=1、γ=0.7 不符合自身校验；改为 r=18、ρ=2、γ=1.4 的有效示例。" },
+
 ];
 async function main() {
   const only = process.argv.slice(2);

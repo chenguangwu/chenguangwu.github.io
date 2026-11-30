@@ -1145,6 +1145,9 @@ const CASES = [
   "ref": "03-174 当前结果缺项明确提示：NSTE 有效但切到空态 STEMI，复制必须拒绝且提示当前页无有效结果，不能静默复制另一页。"
 },
 
+  { slug: "cardiology/myocardial-bridge", inputs: {}, clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/cardiology/myocardial-bridge.html','utf8');var en=fs.readFileSync(process.cwd()+'/i18n/tools/en/cardiology/myocardial-bridge.json','utf8');var ok=h.indexOf('症状/运动试验阳性')<0&&h.indexOf('症状单独不能确证缺血')>=0&&en.indexOf('symptoms/positive exercise test')<0;document.getElementById('__tbProbe').textContent='MBTXT '+(ok?'OK':'BAD');"], expect: ["MBTXT OK"], ref: "复核失败：公式说明仍把症状与运动试验阳性并列为缺血证据；改为客观证据且症状不能单独确证。" },
+  { slug: "cardiology/pericardial-effusion", inputs: {}, clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/cardiology/pericardial-effusion.html','utf8');var ok=h.indexOf('&gt;40mm 极大量')<0&&h.indexOf('≥40mm 极大量')>=0&&h.indexOf('10–&lt;20mm')>=0;document.getElementById('__tbProbe').textContent='PETXT '+(ok?'OK':'BAD');"], expect: ["PETXT OK"], ref: "复核失败：说明仍称 >40mm 极大量且相邻区间端点不明；统一为 ≥40mm 与半开区间。" },
+
 ];
 async function main() {
   const only = process.argv.slice(2);

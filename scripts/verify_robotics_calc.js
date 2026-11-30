@@ -500,6 +500,8 @@ const CASES = [
     expect: ["转弯半径 R 必须大于 0"],
     ref: "负半径无物理意义；旧实现负×负得正仍输出速度" },
 
+  { slug: "robotics/linear-accel-force", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/robotics/linear-accel-force.html','utf8');var ok=h.indexOf('净合力 F_net=m×a')>=0&&h.indexOf('估算所需驱动力')>=0&&h.indexOf('无强校验')<0&&h.indexOf('m×a（N，m 质量 kg、a 加速度 m/s²）；联动量')<0;document.getElementById('__tbProbe').textContent='ROBF '+(ok?'OK':'BAD');"], expect: ["ROBF OK"], ref: "复核失败：公式说明仍把 m·a 称为驱动力并称无强校验；改为净合力与考虑阻力/效率的驱动力，说明必填校验。" },
+
 ];
 
 async function main() {
