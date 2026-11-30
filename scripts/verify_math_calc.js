@@ -83,6 +83,10 @@ const CASES = [
 
   { slug: "math/arithmetic-mean-math", inputs: { xs: "10, 20, 30, 40" }, expect: ["25.0000"], ref: "算术平均=(10+20+30+40)/4=25.0000（默认 1,2,3,4,5→3.0000 避开）" },
   { slug: "math/multinomial-coefficient", inputs: { n: "8", k1: "4", k2: "2", k3: "2" }, expect: ["420"], ref: "多项式系数=8!/(4!2!2!)=40320/96=420（默认 6,3,2,1→60 避开）" },
+  { slug: "math/multinomial-coefficient", inputs: { n: "60", k1: "30", k2: "30", k3: "0" }, expect: ["118,264,581,564,861,424"], ref: "第66批：60!/(30!30!0!)=118264581564861424，精确 BigInt；旧 Number 得 …861472，末位误差。允许 k3=0。" },
+  { slug: "math/multinomial-coefficient", inputs: { n: "3.5", k1: "1.5", k2: "1", k3: "1" }, expect: ["必须是非负整数"], ref: "第66批：多项式系数要求计数整数；旧实现只查和与负数，3.5/1.5 也照算。" },
+  { slug: "math/multinomial-coefficient", inputs: { n: "6", k1: "", k2: "2", k3: "4" }, expect: ["空值不等于 0"], ref: "第66批：空值旧 num() 当 0；现逐项必填，缺项提示。" },
+
   { slug: "math/calc-3", inputs: { a: "6", b: "8", c: "" }, expect: ["10.00"], ref: "勾股定理求斜边：c=√(6²+8²)=10.00（默认 3,4→5.00 避开）" },
   { slug: "math/calc-4", inputs: { radius: "7" }, expect: ["153.9380"],     ref: "圆面积=πr²=π×49=153.9380（周长=43.9823；默认 r=5 避开）" },
   {
