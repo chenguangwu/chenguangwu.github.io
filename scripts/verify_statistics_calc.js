@@ -3092,6 +3092,43 @@ const CASES = [
     ref: "第41批：配对 t 示例不再由统计显著直接推出“干预有效”，改为说明只证明样本内差值均值不为 0，因果需对照/随机化/盲法/研究设计；同时把“无效应”改为“统计不显著”。"
   },
 
+  // ── 统计第42批：置信区间/样本量无效态清空，误差减半口径，正态相等端点 ──
+  {
+    slug: "statistics/statistics-4",
+    inputs: { xbar: "50", s: "5", n: "30", cl: "95" },
+    clicks: ["calc();__ciExtras();var ok1=window.__ciValid===true;document.getElementById('s').value='0';calc();var ok2=['ciChart','ciVerdict','ciTable','ciDiff','ciHist'].every(function(id){return document.getElementById(id).innerHTML==='';});document.getElementById('__tbProbe').textContent='CIBAD '+(ok1&&ok2?'OK':'BAD');"],
+    expect: ["CIBAD OK"],
+    ref: "第42批：先产生有效图表/判读/表格，再把标准差改为 0；主算报错后所有增强面板必须清空，不得保留上一次结论。"
+  },
+  {
+    slug: "statistics/statistics-4",
+    inputs: { xbar: "50", s: "5", n: "30", cl: "95" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},chart:{rangeBar:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};calc();__ciExtras();var t=document.getElementById('ciVerdict').innerHTML;document.getElementById('__tbProbe').textContent='CIHALF '+((t.indexOf('0.9335')>=0&&t.indexOf('113')>=0&&t.indexOf('3.77')>=0)?'OK':'BAD '+t.slice(0,120));"],
+    expect: ["CIHALF OK", "0.9335"],
+    ref: "第42批：误差边际 1.8670 的一半是 0.9335（不再有 max(…,0.05×s) 下限）；t 临界随 n 迭代后 n≈113、约为当前 30 的 3.77 倍，不再固定宣称 4 倍。"
+  },
+  {
+    slug: "statistics/statistics-4",
+    inputs: { xbar: "50", s: "5", n: "30", cl: "95" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},chart:{rangeBar:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};document.getElementById('sdType').value='known';calc();__ciExtras();var t=document.getElementById('ciVerdict').innerHTML;document.getElementById('__tbProbe').textContent='CIKNOWN '+((t.indexOf('4.00')>=0&&t.indexOf('z 临界值固定')>=0)?'OK':'BAD '+t.slice(0,120));"],
+    expect: ["CIKNOWN OK", "z 临界值固定"],
+    ref: "第42批：总体标准差已知时用 Z 区间，误差减半所需样本正好 4 倍；文案明确 z 临界值固定，不再误写 t 临界值。"
+  },
+  {
+    slug: "statistics/statistics-5",
+    inputs: { cl: "95", me: "2", sigma: "10", meProp: "0.05", p: "0.5" },
+    clicks: ["calc();__ssExtras();var ok1=window.__ssCurrent!=null;document.getElementById('cl').value='abc';calc();var ok2=['ssChart','ssVerdict','ssMeanTable','ssPropTable','ssTable','ssDiff'].every(function(id){return document.getElementById(id).innerHTML==='';});document.getElementById('__tbProbe').textContent='SSBAD '+(ok1&&ok2?'OK':'BAD');"],
+    expect: ["SSBAD OK"],
+    ref: "第42批：有效计算后把置信水平改为非法文本，主算报错并清空图表/判读/敏感性表；有效输入恢复后重新生成。"
+  },
+  {
+    slug: "statistics/statistics",
+    inputs: { mu: "0", sigma: "1", a: "1", b: "1" },
+    clicks: ["calc();__ndExtras();document.getElementById('a').value='2';document.getElementById('b').value='0';calc();var c=['ndChart','ndVerdict','ndTable'].every(function(id){return document.getElementById(id).innerHTML==='';});var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics.html','utf8');var ok=c&&h.indexOf('端点相等或区间宽度小于浮点分辨率')>=0&&h.indexOf('__ndClearAux()')>=0;document.getElementById('__tbProbe').textContent='NDEQ '+(ok?'OK':'BAD');"],
+    expect: ["NDEQ OK", "区间概率：0%"],
+    ref: "第42批：a=b 时连续分布区间概率精确 0 且图表重画为 0 阴影；随后 a>b 报错并清空图表/判读/参考表，不再保留相等端点的旧结论。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main

@@ -159,7 +159,7 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">置信区间判读（与上式互补）：总体未知用 CI=x̄±t₁₋α/₂,df·s÷√n，总体已知用 CI=x̄±z₁₋α/₂·s÷√n，α=1−置信水平；本页输出区间方法与上下限。校验：字段必须是有限数值、样本量为整数，t 区间要求 n≥2。判据：置信水平越高临界值越大、区间越宽；样本量增至 4 倍，半宽约减半。</div>
+    <div class="formula-eq">置信区间判读（与上式互补）：总体未知用 CI=x̄±t₁₋α/₂,df·s÷√n，总体已知用 CI=x̄±z₁₋α/₂·s÷√n，α=1−置信水平；本页输出区间方法与上下限。校验：字段必须是有限数值、样本量为整数，t 区间要求 n≥2。判据：置信水平越高临界值越大、区间越宽；把误差压到一半所需样本量通常约为当前 4 倍，t 临界值随样本量变化时需按同口径迭代，实际倍数会略有偏离。</div>
     <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">大样本或已知总体标准差时使用 Z 分布。</p>
   </div>
 </div>
@@ -306,27 +306,32 @@ function __tbInputGuardCore(_ids,_labels){
 function readNum(id){var e=document.getElementById(id);if(!e)return NaN;var raw=String(e.value==null?'':e.value).trim();if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw))return NaN;var v=Number(raw);return isFinite(v)?v:NaN;}
 function tCrit(df,conf){var alpha=1-conf/100;if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.tCrit){var tc=TBKit.util.tCrit(df,alpha);return isFinite(tc)&&tc>0?tc:NaN;}var z=normalInv((1+conf/100)/2),v=df;return z+(z*z*z+z)/(4*v)+(5*Math.pow(z,5)+16*Math.pow(z,3)+3*z)/(96*v*v);}
 function normalInv(p){if(!(p>0&&p<1))return NaN;var a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];var b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];var c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];var d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];var pl=0.02425,ph=1-pl,q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}if(p<=ph){q=p-0.5;r=q*q;return ((((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q)/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);}q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+function __ciClear(){
+  ['ciChart','ciVerdict','ciTable','ciDiff','ciHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+  window.__ciCurrent=null;window.__ciValid=false;
+}
 function calc(){
 const xbar = readNum('xbar');
   const s = readNum('s');
   const n = readNum('n');
   const cl = readNum('cl');
   var sdType = (document.getElementById('sdType')||{}).value || 'sample';
-  if(isNaN(xbar)||isNaN(s)||isNaN(n)||isNaN(cl)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 均值、标准差、样本量和置信水平都必须是有限数值，不能含文字。</p>');return;}
-  if(s<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 标准差必须大于 0；标准差为 0 时区间宽度为 0，不能当作估计结果。</p>');return;}
-  if(Math.floor(n)!==n){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 样本量必须是整数。</p>');return;}
-  if(sdType==='sample'&&n<2){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 总体标准差未知、用样本标准差做 t 区间时，样本量必须 ≥2（df=n−1≥1）。若总体标准差已知，请切换到 Z 区间。</p>');return;}
-  if(sdType==='known'&&n<1){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 样本量必须 ≥1。</p>');return;}
-  if(!(cl>0&&cl<100)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 置信水平须在 0–100% 之间（不含端点）。</p>');return;}
+  if(isNaN(xbar)||isNaN(s)||isNaN(n)||isNaN(cl)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 均值、标准差、样本量和置信水平都必须是有限数值，不能含文字。</p>');__ciClear();return;}
+  if(s<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 标准差必须大于 0；标准差为 0 时区间宽度为 0，不能当作估计结果。</p>');__ciClear();return;}
+  if(Math.floor(n)!==n){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 样本量必须是整数。</p>');__ciClear();return;}
+  if(sdType==='sample'&&n<2){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 总体标准差未知、用样本标准差做 t 区间时，样本量必须 ≥2（df=n−1≥1）。若总体标准差已知，请切换到 Z 区间。</p>');__ciClear();return;}
+  if(sdType==='known'&&n<1){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 样本量必须 ≥1。</p>');__ciClear();return;}
+  if(!(cl>0&&cl<100)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 置信水平须在 0–100% 之间（不含端点）。</p>');__ciClear();return;}
+  window.__ciValid=true;
   var crit, method;
-  if(sdType==='known'){crit=normalInv((1+cl/100)/2);method='总体标准差已知：Z 区间，临界值 z = '+crit.toFixed(4);}
-  else {crit=tCrit(n-1,cl);if(!isFinite(crit)||crit<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 置信水平过高或样本量过小，t 临界值在支持的数值范围内无法稳定求得；请降低置信水平或增加样本量。</p>');return;}method='总体标准差未知：t 区间，df = '+(n-1)+'，临界值 t = '+crit.toFixed(4);}
+  if(sdType==='known'){crit=normalInv((1+cl/100)/2);method=__ciL('Population SD known: Z interval, critical z = '+crit.toFixed(4),'总体标准差已知：Z 区间，临界值 z = '+crit.toFixed(4));}
+  else {crit=tCrit(n-1,cl);if(!isFinite(crit)||crit<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 置信水平过高或样本量过小，t 临界值在支持的数值范围内无法稳定求得；请降低置信水平或增加样本量。</p>');__ciClear();return;}method=__ciL('Population SD unknown: t interval, df = '+(n-1)+', critical t = '+crit.toFixed(4),'总体标准差未知：t 区间，df = '+(n-1)+'，临界值 t = '+crit.toFixed(4));}
   let html = '';
-  html += '<p>区间方法：<strong>'+method+'</strong></p>';
+  html += '<p>'+__ciL('Interval method','区间方法')+'：<strong>'+method+'</strong></p>';
   const __v0 = (xbar - crit*s/Math.sqrt(n));
-  html += `<p>下限：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(4)}</strong> </p>`;
+  html += `<p>${__ciL('Lower bound','下限')}：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(4)}</strong> </p>`;
   const __v1 = (xbar + crit*s/Math.sqrt(n));
-  html += `<p>上限：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(4)}</strong> </p>`;
+  html += `<p>${__ciL('Upper bound','上限')}：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(4)}</strong> </p>`;
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {
@@ -339,48 +344,60 @@ function copyResult() {
 }
 calc();
 
-function __ciL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
+function __ciL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||document.documentElement.lang==='en'||/[?&]lang=en/.test(location.search)?en:zh;}
 function __ciNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __ciPhi(z){var sg=z<0?-1:1;var u=Math.abs(z)/Math.SQRT2;var t=1/(1+0.3275911*u);var y=1-(((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t)*Math.exp(-u*u);return 0.5*(1+sg*y);}
 function __ciVerdict(html){var b=document.getElementById('ciVerdict');if(!b)return;b.innerHTML='<div class="tbk-history"><div class="tbk-history-hd"><span style="line-height:1.7">'+html+'</span></div></div>';}
 
 function __ciZ(cl){ if(typeof normalInv==='function'){ try{var v=normalInv((1+cl/100)/2); if(isFinite(v)&&v>0)return v;}catch(e){} } var m=(1+cl/100)/2; return Math.sqrt(2)*__ciInvErf(2*m-1); }
 function __ciInvErf(y){ var lo=-8,hi=8,mid,e; for(var i=0;i<80;i++){ mid=(lo+hi)/2; e=2*__ciPhi(mid*Math.SQRT2)-1; if(e<y)lo=mid; else hi=mid; } return (lo+hi)/2; }
+function __ciCritFor(cl,n,sdType){ if(sdType==='known')return __ciZ(cl); return tCrit(n-1,cl); }
 function __ciExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#ciTable','confidence-interval-sample-size.csv');}catch(e){} }
 function __ciExtras(){
     if(typeof TBKit==='undefined')return;
     try{
-        var xb=__ciNum('xbar'),s=__ciNum('s'),n=__ciNum('n'),cl=__ciNum('cl');
-        if(!isFinite(xb)||!isFinite(s)||!isFinite(n)||!isFinite(cl)||s<=0||n<2||cl<=0||cl>=100)return;
+        var xb=readNum('xbar'),s=readNum('s'),n=readNum('n'),cl=readNum('cl');
+        if(!isFinite(xb)||!isFinite(s)||!isFinite(n)||!isFinite(cl)||s<=0||n<2||cl<=0||cl>=100){__ciClear();return;}
+        var sdType=(document.getElementById('sdType')||{}).value||'sample';
         var se=s/Math.sqrt(n);
+        var crit=__ciCritFor(cl,n,sdType), me=crit*se;
         var groups=[],orders=[90,95,99],rows2=[];
         for(var i=0;i<orders.length;i++){
-            var c=orders[i], z=__ciZ(c), m=z*se;
+            var c=orders[i], cc=__ciCritFor(c,n,sdType), m=cc*se;
             groups.push({label:c+'%',mean:xb,spread:m});
         }
-        var zc=__ciZ(cl), me=zc*se;
         groups.push({label:cl+'%',mean:xb,spread:me,color:'#FF6B35'});
         TBKit.chart.rangeBar('#ciChart',{groups:groups,height:220,
-            title:__ciL('Confidence intervals at 90 / 95 / 99% \u2014 wider confidence, wider interval','90 / 95 / 99% \u7f6e\u4fe1\u533a\u95f4\uff1a\u8d8a\u9ad8\u7684\u7f6e\u4fe1\u5ea6\u6362\u6765\u8d8a\u5bbd\u7684\u533a\u95f4')});
-        var tgt=Math.max(me*0.5, s*0.05);
-        var needN=Math.ceil(Math.pow(zc*s/tgt,2));
-        __ciVerdict(cl+'% CI = ['+(xb-me).toFixed(4)+', '+(xb+me).toFixed(4)+'] \u00b7 '+
-            __ciL('margin of error \u00b1','\u8bef\u5dee\u8fb9\u9645 \u00b1')+me.toFixed(4)+'\u3002'+
-            __ciL(' Halving it needs about ','\u82e5\u628a\u8bef\u5dee\u538b\u5230\u4e00\u534a\uff08\u00b1')+tgt.toFixed(3)+__ciL(') requires n \u2248 ','\uff09\u9700\u8981 n \u2248 ')+needN+
-            __ciL(' (4\u00d7 the current sample).',' \u4e2a\uff08\u73b0\u5728\u7684 4 \u500d\uff09\u3002'));
+            title:__ciL('Confidence intervals at 90 / 95 / 99% \u2014 wider confidence, wider interval','90 / 95 / 99% 置信区间：越高的置信度换来越宽的区间')});
+        var target=me/2, needN=Math.ceil(Math.pow(__ciZ(cl)*s/target,2));
+        if(sdType==='sample'){
+            var start=Math.max(2,Math.floor(needN*0.6)), found=false;
+            for(var q=start;q<=2000000;q++){
+                var tc=__ciCritFor(cl,q,sdType);
+                if(isFinite(tc)&&tc*s/Math.sqrt(q)<=target*(1+1e-12)){needN=q;found=true;break;}
+            }
+            if(!found) needN=null;
+        }
+        var ratio=needN==null?null:needN/n;
+        __ciVerdict(cl+'% CI = ['+(xb-me).toFixed(4)+', '+(xb+me).toFixed(4)+'] · '+
+            __ciL('margin of error ±','误差边际 ±')+me.toFixed(4)+'。'+
+            (needN==null?__ciL(' Halving it cannot be solved within the search range.',' 误差减半所需样本量超出搜索范围，无法给出可靠估计。'):
+            __ciL(' Halving it (target ±','若把误差压到一半（目标 ±')+target.toFixed(4)+__ciL(') requires n ≈ ','）需要 n ≈ ')+needN+
+            (sdType==='sample'?__ciL(' (about '+ratio.toFixed(2)+'× the current n; t critical values change with n and are solved iteratively).',' 个（约为当前 n 的 '+ratio.toFixed(2)+' 倍；t 临界值随样本量变化，已按同口径迭代）。'):__ciL(' (exactly '+ratio.toFixed(2)+'× the current n; the z critical value is fixed).',' 个（正好为当前 n 的 '+ratio.toFixed(2)+' 倍；z 临界值固定）。'))));
         var ns=[5,10,20,30,50,100,200,500,1000,5000],rows=[];
         for(var k=0;k<ns.length;k++){
-            var nn=ns[k], m2=__ciZ(cl)*s/Math.sqrt(nn);
+            var nn=ns[k], cc2=__ciCritFor(cl,nn,sdType), m2=cc2*s/Math.sqrt(nn);
             rows.push([String(nn),m2.toFixed(4),(xb-m2).toFixed(3)+' ~ '+(xb+m2).toFixed(3),(nn===n?'\u2b50':'')]);
         }
-        TBKit.matrix.table('#ciTable',{head:__ciL(['n','Margin of error','Interval at '+cl+'%','Current'],['n','\u8bef\u5dee\u8fb9\u9645',cl+'% \u7f6e\u4fe1\u533a\u95f4','\u5f53\u524d']),rows:rows});
-        TBKit.history.record({xbar:xb,s:s,n:n,cl:cl,me:Number(me.toFixed(4))});
+        TBKit.matrix.table('#ciTable',{head:__ciL(['n','Margin of error','Interval at '+cl+'%','Current'],['n','误差边际',cl+'% 置信区间','当前']),rows:rows});
+        TBKit.history.record({xbar:xb,s:s,n:n,cl:cl,sdType:sdType,me:Number(me.toFixed(4))});
         TBKit.util.diffBox('#ciDiff',['xbar','s','n','me']);
         TBKit.history.mount('#ciHist',function(v){
             if(v.xbar!=null)document.getElementById('xbar').value=v.xbar;
             if(v.s!=null)document.getElementById('s').value=v.s;
             if(v.n!=null)document.getElementById('n').value=v.n;
             if(v.cl!=null)document.getElementById('cl').value=v.cl;
+            if(v.sdType)document.getElementById('sdType').value=v.sdType;
             calc();
         });
     }catch(e){}
