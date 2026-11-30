@@ -321,8 +321,8 @@ const CASES = [
   {
     slug: "design/typography-scale",
     inputs: { baseSize: "100", ratio: "1.25" },
-    expect: ["--h6-size: 48px"],
-    ref: "上界夹取：修复前 base=100 原样生成 h6=100px；修复后按 BASE_MAX=48 夹取并回写输入框 ⇒ 首档 CSS 变量为 48px。默认 16/1.25 得 16px ⇒ 判别明确。",
+    expect: ["--body-size: 48px"],
+    ref: "上界夹取：修复前 base=100 原样生成 h6=100px；修复后按 BASE_MAX=48 夹取并回写输入框 ⇒ 首档正文变量 --body-size 为 48px。默认 16/1.25 得 16px ⇒ 判别明确。",
   },
 
   // ── 色度学类 ───────────────────────────────────────────────────
@@ -2624,12 +2624,14 @@ const CASES = [
       "baseSize": "42",
       "cssOutput": "1\n2\n3",
       "ratio": "1.125",
-      "fontFamily": "Georgia, serif"
+      "fontFamily": "Georgia, serif",
+      "displaySelector": ".display"
     },
     "expect": [
-      "42\n1.125\nGeorgia, "
+      "--body-size: 42px"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"baseSize\":\"42\",\"cssOutput\":\"1\\n2\\n3\",\"ratio\":\"1.125\",\"fontFamily\":\"Georgia, serif\"}，输出区含「42\n1.125\nGeorgia, 」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入 baseSize=42、ratio=1.125、Georgia 与 .display，校验 CSS 以正文 42px 为基准；"
+      + "旧实现把基准写成 h6 且不含 body，默认态 16px 不命中 --body-size: 42px ⇒ 强判别、零逃生。"
   },
   {
     "slug": "design/waveform-visualizer",

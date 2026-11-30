@@ -102,10 +102,10 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "RAW 比 JPG 大多少？",
+      "name": "RAW 压缩与无压缩怎么选？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "RAW 含未压缩数据，通常数倍于 JPG，具体看相机。"
+        "text": "本工具把 RAW（无损压缩）按未压缩数据的 0.7 估算，RAW（无压缩）按 1.0 估算；两者都保留原始数据且通常大于同像素 JPG，实际大小受相机、位深与画面内容影响。"
       }
     },
     {
@@ -333,7 +333,7 @@
 <div class="dd-example"><div class="dd-ex-title">1000 张 2400 万像素</div><div class="dd-ex-body"><p><strong>输入：</strong>2400万像素、JPG 质量 90、1000 张。</p><p><strong>处理：</strong>按平均文件估算。</p><p><strong>输出：</strong>约 3~5GB，RAW 需乘数倍。</p></div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>RAW 比 JPG 大多少？</dt><dd>RAW 含未压缩数据，通常数倍于 JPG，具体看相机。</dd>
+<dt>RAW 压缩与无压缩怎么选？</dt><dd>本工具把 RAW（无损压缩）按未压缩数据的 0.7 估算，RAW（无压缩）按 1.0 估算；两者都保留原始数据且通常大于同像素 JPG，实际大小受相机、位深与画面内容影响。</dd>
 <dt>质量影响多大？</dt><dd>JPG 质量越低文件越小但越糊；按用途权衡，归档建议高质量。</dd>
 <dt>会保存或上传我的内容吗？</dt><dd>结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
 </dl>
@@ -392,7 +392,7 @@ const HISTORY_KEY = 'photo_storage_history';
 const MAX_HISTORY = 20;
 
 const formats = {
-  raw: { name: 'RAW (无损压缩)', multiplier: 0.7, desc: '有损压缩RAW，文件较小' },
+  raw: { name: 'RAW (无损压缩)', multiplier: 0.7, desc: '无损压缩 RAW，体积小于无压缩档但保留全部原始数据' },
   raw_uncompressed: { name: 'RAW (无压缩)', multiplier: 1, desc: '未压缩RAW，文件最大' },
   jpg_fine: { name: 'JPG 精细', multiplier: 0.15, desc: '高质量JPG，几乎看不出损失' },
   jpg_normal: { name: 'JPG 标准', multiplier: 0.08, desc: '标准质量，文件更小' },
@@ -433,6 +433,13 @@ function getVideoSize(video) {
   return minutes * rateMbPerMin * 1e6;
 }
 
+function __photoCount(){
+  const raw=String(document.getElementById('count').value).trim();
+  const n=Number(raw);
+  if(raw===''||!isFinite(n)||n<0||Math.floor(n)!==n) return null;
+  return n;
+}
+function __photoEn(){return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 function calc() {
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假评估结果
 var __numReq=['count'];
@@ -440,13 +447,18 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   const mp = +document.getElementById('megapixel').value;
   const fmt = document.getElementById('format').value;
   const bit = +document.getElementById('bit').value;
-  const count = +document.getElementById('count').value || 0;
   const cardSize = +document.getElementById('cardSize').value;
   const video = document.getElementById('video').value;
   
   if(!(mp > 0) || !(cardSize > 0)){
     document.getElementById('result').innerHTML='<p style="color:var(--danger);">请填写大于 0 的像素（MP）与存储卡容量</p>';
     document.getElementById('storageGrid').innerHTML='';
+    return;
+  }
+  const count = __photoCount();
+  if(count===null){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(__photoEn()?'⚠ Number of photos must be a non-negative whole number (0 is allowed).':'⚠ 拍摄数量需为不小于 0 的整数（允许 0 张）。')+'</p>';
+    const sg=document.getElementById('storageGrid');if(sg)sg.innerHTML='';
     return;
   }
 
@@ -537,11 +549,13 @@ function renderFormatCompare() {
 }
 
 function saveToHistory() {
+  const safeCount=__photoCount();
+  if(safeCount===null){ if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(__photoEn()?'Fix the photo count before saving':'请先修正拍摄数量再保存','error'); return; }
   const data = {
     megapixel: +document.getElementById('megapixel').value,
     format: document.getElementById('format').value,
     bit: +document.getElementById('bit').value,
-    count: +document.getElementById('count').value,
+    count: safeCount,
     cardSize: +document.getElementById('cardSize').value,
     video: document.getElementById('video').value,
     time: Date.now()

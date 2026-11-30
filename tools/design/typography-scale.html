@@ -179,7 +179,9 @@
           <option value="'Courier New', monospace">Mono</option>
           <option value="'Times New Roman', serif">Times</option>
         </select>
+        <small style="display:block;margin-top:4px;font-size:11.5px;color:var(--text-muted);">导出的 CSS 会写入所选字体；目标设备需安装该字体，否则使用字体栈中的回退字体。</small>
       </div>
+      <div><label for="displaySelector">展示级类选择器</label><input type="text" id="displaySelector" value=".display" onchange="generate()" placeholder="如 .display"></div>
     </div>
     <div class="toolbar">
       <div id="typography_scalePresets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="__typography_scaleExport()">导出明细 CSV</button>
@@ -218,7 +220,7 @@
 <li>设计系统字号。</li>
 <li>排版规范。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">生成 1.25 比例</div><div class="dd-ex-body"><p><strong>输入：</strong>基 16px、比 1.25、6 档。</p><p><strong>处理：</strong>递推字号。</p><p><strong>输出：</strong>--text-1…6 变量。</p></div></div>
+<div class="dd-example"><div class="dd-ex-title">生成 1.25 比例</div><div class="dd-ex-body"><p><strong>输入：</strong>基 16px、比 1.25、6 档。</p><p><strong>处理：</strong>以正文为基准递推字号，并生成 body、h1–h5、展示级类规则。</p><p><strong>输出：</strong>--body-size…、--display-size 等变量与可直接套用的 <a class="term-link" href="/tools/it/css-formatter.html">CSS</a>；字体选择写入 --font-family。</p></div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>比例选多大？</dt><dd>1.2 紧凑、1.25 通用、1.333 舒展；按气质选。</dd>
@@ -270,7 +272,7 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-const labels = ['h6','h5','h4','h3','h2','h1','display'];
+const labels = ['body','h5','h4','h3','h2','h1','display'];
 const BASE_MIN = 8, BASE_MAX = 48;
 function generate(){
   const baseEl = document.getElementById('baseSize');
@@ -292,6 +294,12 @@ function generate(){
     document.getElementById('cssOutput').value = '';
     return;
   }
+  const displayRaw=String(document.getElementById('displaySelector').value).trim();
+  if(!/^\.[A-Za-z_][A-Za-z0-9_-]*$/.test(displayRaw)){
+    document.getElementById('scaleList').innerHTML='<p style="color:var(--danger)">⚠ '+(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()?'Display selector must start with a dot followed by a class name (e.g. .display).':'展示级选择器需以点开头并跟类名（如 .display）。')+'</p>';
+    document.getElementById('cssOutput').value='';
+    return;
+  }
   const font = document.getElementById('fontFamily').value;
   const sizes = [];
   for(let i=0;i<labels.length;i++){
@@ -306,12 +314,19 @@ function generate(){
     </div>
   `).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('scaleList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('scaleList').innerHTML=__h0;
   let css = ':root {\n';
+  css += `  --font-family: ${font};\n`;
   sizes.forEach(s => {
     css += `  --${s.label}-size: ${s.size}px;\n`;
   });
   css += '}\n';
   sizes.forEach(s => {
-    css += `${s.label} { font-size: ${s.size}px; }\n`;
+    if(s.label==='body'){
+      css += `body { font-family: var(--font-family); font-size: var(--body-size, ${s.size}px); line-height: 1.6; }\n`;
+    }else if(s.label==='display'){
+      css += `${displayRaw} { font-size: var(--display-size, ${s.size}px); line-height: 1.1; }\n`;
+    }else{
+      css += `${s.label} { font-size: var(--${s.label}-size, ${s.size}px); line-height: 1.2; }\n`;
+    }
   });
   document.getElementById('cssOutput').value = css;
 }
