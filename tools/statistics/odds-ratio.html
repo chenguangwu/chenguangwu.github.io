@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="2×2 列联表中暴露与结局的关联强度。">Enter the four frequencies of a 2x2 contingency table to compute the odds ratio and its confidence interval, measuring exposure-outcome association in epidemiology.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">比值比 OR（本页代码口径）：OR=a×d÷(b×c)（a 暴露且结局、b 暴露无结局、c 非暴露结局、d 非暴露无结局），OR 倒数=b×c÷(a×d)；附加表：Woolf 标准误 se=√(1÷a+1÷b+1÷c+1÷d)、95%CI=exp(lnOR±1.96×se)、χ²=n(ad−bc)²÷((a+b)(c+d)(a+c)(b+d))；事件率 p₁=a÷(a+b)、p₀=c÷(c+d)、RR=p₁÷p₀、RR 由 OR 反推=OR÷((1−p₀)+p₀×OR)、NNT=⌈1÷|p₁−p₀|⌉。校验：主算与明细共用同一套非负整数校验，两组总人数须 &gt;0；零格统一加 0.5 校正，原始四格另表并列，导出同时保留原始与校正两套并标注。判据：95%CI 含 1 判不显著（绿标），显著且 OR≥2 或 ≤0.5 红标「显著且幅度不小」、否则橙标；p₁、p₀ 均 &lt;0.10 时按罕见病近似提示。</div>
+      <div class="formula-eq">比值比 OR（本页代码口径）：OR=a×d÷(b×c)（a 暴露且结局、b 暴露无结局、c 非暴露结局、d 非暴露无结局），OR 倒数=b×c÷(a×d)；附加表：Woolf 标准误 se=√(1÷a+1÷b+1÷c+1÷d)、95%CI=exp(lnOR±1.96×se)、χ²=n(ad−bc)²÷((a+b)(c+d)(a+c)(b+d))；事件率 p₁=a÷(a+b)、p₀=c÷(c+d)、RR=p₁÷p₀、RR 由 OR 反推=OR÷((1−p₀)+p₀×OR)、NNT=⌈1÷|p₁−p₀|⌉。校验：主算与明细共用同一套非负整数校验，两组总人数须 &gt;0；零格统一对 OR 及 Woolf 标准误加 0.5 校正（Haldane-Anscombe），卡方统计也明确使用校正后四格并标注『基于 Haldane 校正四格』；原始四格另表并列，导出同时保留原始与校正两套并标注。判据：95%CI 含 1 判不显著（绿标），显著且 OR≥2 或 ≤0.5 红标「显著且幅度不小」、否则橙标；p₁、p₀ 均 &lt;0.10 时按罕见病近似提示。</div>
       <p class="formula-desc">2×2 列联表中暴露与结局的关联强度。</p>
     </div>
 
@@ -327,9 +327,9 @@ const a=parseFloat(document.getElementById('a').value),b=parseFloat(document.get
             const A=zero?a+0.5:a, B=zero?b+0.5:b, C=zero?c+0.5:c, D=zero?d+0.5:d;
             const OR=A*D/(B*C);
             const __g2=dataGrid([
-                [OR.toFixed(4),'比值比 OR'+(zero?'（Haldane 0.5 校正）':'')],
-                [(B*C/(A*D)).toFixed(4),'OR 倒数'],
-                [zero?'已加 0.5 连续性校正':'未校正','零格处理']
+                [OR.toFixed(4),__orL('Odds ratio OR','比值比 OR')+(zero?__orL(' (Haldane 0.5 correction)','（Haldane 0.5 校正）'):'')],
+                [(B*C/(A*D)).toFixed(4),__orL('Reciprocal OR','OR 倒数')],
+                [zero?__orL('0.5 continuity correction applied','已加 0.5 连续性校正'):__orL('Uncorrected','未校正'),__orL('Zero-cell handling','零格处理')]
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('a').value = '40';
@@ -339,6 +339,8 @@ function resetForm(){document.getElementById('a').value = '40';
       calcTool();}
 calcTool();
 
+function __orEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}return document.documentElement.lang==='en'||/[?&]lang=en/.test(location.search);}
+function __orL(en,zh){return __orEn()?en:zh;}
 function __orClear(){
     var ids=['orChart','orRawTable','orTable','orStat','orDiff','orHist'];
     for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e)e.innerHTML='';}
@@ -408,7 +410,7 @@ function __orExtras(){
             ['95% CI', lo.toFixed(4)+' – '+hi.toFixed(4), lo<=1&&hi>=1?'contains 1 (not significant)':'excludes 1 (significant)'],
             ['Exposed odds', (a/b).toFixed(4), 'a/b'],
             ['Unexposed odds', (c/d).toFixed(4), 'c/d'],
-            ['Chi-square', chi.toFixed(4), '1 df, uncorrected']
+            ['Chi-square', chi.toFixed(4), zero?'1 df, Pearson on 0.5-corrected cells':'1 df, Pearson, uncorrected raw cells']
         ]:[
             ['比值比 OR', OR.toFixed(4), 'ad/(bc)'],
             ['ln(OR)', Math.log(OR).toFixed(4), '对数尺度'],
@@ -416,7 +418,7 @@ function __orExtras(){
             ['95% 置信区间', lo.toFixed(4)+' – '+hi.toFixed(4), lo<=1&&hi>=1?'含 1（不显著）':'不含 1（显著）'],
             ['暴露组 odds', (a/b).toFixed(4), 'a/b'],
             ['非暴露组 odds', (c/d).toFixed(4), 'c/d'],
-            ['卡方 χ²', chi.toFixed(4), '1 自由度，未校正']
+            ['卡方 χ²', chi.toFixed(4), zero?'1 自由度；用 Haldane 0.5 校正后四格计算':'1 自由度；用原始四格计算，未校正']
         ]
     });
     TBKit.history.record({a:ra,b:rb,c:rc,d:rd,or:Number(OR.toFixed(4)),corrected:zero});

@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入暴露组与非暴露组的四格人数（发生/未发生），由两组发生率计算 RR。">Enter the four-cell event/non-event counts for exposed and unexposed groups to compute each group event rate, the relative risk RR, and the absolute risk difference for cohort-study association analysis.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">相对风险（本页代码口径，四格表计数输入）：暴露组发生率 e1=a÷(a+b)；非暴露组发生率 e0=c÷(c+d)；RR=e1÷e0。校验：a、b、c、d 四字段经输入守卫必填且须为非负整数；出现小数时提示并中止；两组均零事件（a=0 且 c=0）报 0/0 未定义，仅 c=0 报 RR 无穷大；停算时清空结果、图表与明细。判据：无固定分级，RR&gt;1 表示暴露组结局风险更高、&lt;1 表示更低、=1 表示无关联，主结果保留 4 位小数。</div>
+      <div class="formula-eq">相对风险（本页代码口径，四格表计数输入）：暴露组发生率 e1=a÷(a+b)；非暴露组发生率 e0=c÷(c+d)；RR=e1÷e0。校验：a、b、c、d 四字段经输入守卫必填且须为非负整数；出现小数时提示并中止；仅当两组总人数为 0 时停算。零事件处理：仅 c=0 时 RR 为无穷大，a=0 且 c=0 时 RR 为 0/0 未定义，此时仍显示两组发生率与绝对风险差；对数法置信区间要求两组各至少 1 例事件，零事件时标注不适用并建议 0.5 校正、精确方法或报告风险差。判据：无固定分级，RR&gt;1 表示暴露组结局风险更高、&lt;1 表示更低、=1 表示无关联，主结果保留 4 位小数。</div>
       <p class="formula-desc">输入暴露组与非暴露组的四格人数（发生/未发生），由两组发生率计算 RR。</p>
     </div>
 
@@ -177,6 +177,7 @@
     <div id="rrHist"></div>
     <div id="rrTable"></div>
     <div id="rrMatrix"></div>
+    <div class="toolbar"><button class="btn" onclick="__rrExportMatrix()">导出参考矩阵 CSV</button></div>
 
 
     <div class="tool-notes">
@@ -317,22 +318,34 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __rrEn(){try{return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function __rrL(en,zh){return __rrEn()?en:zh;}
 function __rrFmtRate(v){if(v===0)return '0';if(!isFinite(v))return String(v);if(Math.abs(v)<1e-4||Math.abs(v)>=1e12)return v.toExponential(4);return v.toFixed(4);}
 function calcTool(){
-              var __ig=__tbInputGuard(['a', 'b', 'c', 'd'],["a（暴露&结局）", "b（暴露&非结局）", "c（非暴露&结局）", "d（非暴露&非结局）"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['a', 'b', 'c', 'd'],["a（暴露&结局）", "b（暴露&非结局）", "c（非暴露&结局）", "d（非暴露&非结局）"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));__rrClear();return;}
 const a=parseFloat(document.getElementById('a').value),b=parseFloat(document.getElementById('b').value),c=parseFloat(document.getElementById('c').value),d=parseFloat(document.getElementById('d').value);
             if(!isFinite(a)||!isFinite(b)||!isFinite(c)||!isFinite(d)||a<0||b<0||c<0||d<0){__rrClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 例数必须为 ≥ 0 的数值</p>');return;}
             if(Math.floor(a)!==a||Math.floor(b)!==b||Math.floor(c)!==c||Math.floor(d)!==d){__rrClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 四格表各格例数必须是非负整数，不接受小数。</p>');return;}
             if(a+b===0||c+d===0){__rrClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 暴露组或非暴露组的总人数为 0，发生率与 RR 无定义</p>');return;}
-            const e1=a/(a+b), e0=c/(c+d);
-            if(e0===0){ __rrClear(); ToolBox.setResult('result', e1===0?'<p style="color:var(--danger)">⚠ 两组事件数均为 0（a=0 且 c=0），RR 为 0/0 未定义。</p>':'<p style="color:var(--danger)">⚠ 非暴露组发生率为 0（c=0），RR 为无穷大，无法给出有限结果</p>'); return; }
-            const RR=e1/e0;
-            if(!isFinite(RR)){__rrClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ RR 超出可表示的数值范围，请检查两组事件数与总人数。</p>');return;}
-            const __g2=dataGrid([
-                [RR.toFixed(4),'相对风险 RR'],
-                [__rrFmtRate(e1),'暴露组发生率'],
-                [__rrFmtRate(e0),'非暴露组发生率']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            const e1=a/(a+b), e0=c/(c+d), arr=e1-e0;
+            var rows=[
+                [__rrFmtRate(e1),__rrL('Exposed event rate','暴露组发生率')],
+                [__rrFmtRate(e0),__rrL('Unexposed event rate','非暴露组发生率')],
+                [__rrFmtRate(arr),__rrL('Absolute risk difference (ARR)','绝对风险差 ARR')]
+            ];
+            var note='';
+            if(e0>0){
+                const RR=e1/e0;
+                if(isFinite(RR)) rows.unshift([RR.toFixed(4),__rrL('Relative risk RR','相对风险 RR')]);
+                else note=__rrL('RR exceeds the representable numeric range; event rates and ARR are still shown.','RR 超出可表示范围；两组发生率与绝对风险差仍照常显示。');
+            } else if(e1===0){
+                note=__rrL('Both groups have zero events, so RR is 0/0 (undefined). Event rates and ARR are still shown.','两组均零事件，RR 为 0/0 未定义；两组发生率与绝对风险差仍照常显示。');
+            } else {
+                note=__rrL('Unexposed group has zero events, so RR is infinite rather than a finite estimate. Event rates and ARR are still shown; the log-scale CI is not applicable — consider a 0.5 continuity correction, an exact method, or reporting the risk difference.','非暴露组零事件，RR 为无穷大而非有限估计；两组发生率与 ARR 仍照常显示，对数法置信区间不适用——可考虑 0.5 连续性校正、精确方法或直接报告风险差。');
+            }
+            if(e0>0 && isFinite(e1/e0) && !(a>0&&c>0)) note += (note?' ':'')+__rrL('The log-scale RR confidence interval requires at least one event in each group; use a continuity correction or an exact method for zero-event groups.','对数法 RR 置信区间要求两组各至少 1 例事件；零事件组应改用连续性校正或精确方法。');
+            const __g2=dataGrid(rows)+(note?'<p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">'+note+'</p>':'');
+            ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('a').value = '40';
       document.getElementById('b').value = '60';
@@ -350,15 +363,36 @@ function __rrClear(){
 function __rrExtras(){
     if (typeof TBKit === 'undefined') return;
     var a=__rrNum('a'), b=__rrNum('b'), c=__rrNum('c'), d=__rrNum('d');
-    // 合法零格：b 或 d 可为 0，只要两组总人数 >0、两组事件数 a/c >0；OR 另判适用条件。
-    if(!isFinite(a)||!isFinite(b)||!isFinite(c)||!isFinite(d)||a<0||b<0||c<0||d<0||Math.floor(a)!==a||Math.floor(b)!==b||Math.floor(c)!==c||Math.floor(d)!==d||!(a+b>0)||!(c+d>0)||!(c>0)||!(a>0)){ __rrClear(); return; }
+    if(!isFinite(a)||!isFinite(b)||!isFinite(c)||!isFinite(d)||a<0||b<0||c<0||d<0||Math.floor(a)!==a||Math.floor(b)!==b||Math.floor(c)!==c||Math.floor(d)!==d||!(a+b>0)||!(c+d>0)){ __rrClear(); return; }
     var en=TBKit.util.isEn();
-    var e1=a/(a+b), e0=c/(c+d);
-    var RR=e1/e0;
-    if(!isFinite(RR)){ __rrClear(); return; }
-    var se=Math.sqrt(1/a-1/(a+b)+1/c-1/(c+d));
-    var lo=Math.exp(Math.log(RR)-1.96*se), hi=Math.exp(Math.log(RR)+1.96*se);
-    var arr=e1-e0;
+    var e1=a/(a+b), e0=c/(c+d), arr=e1-e0;
+    var RR = e0>0 ? e1/e0 : null;
+    var rrDefined = RR!==null && isFinite(RR);
+    var rows = en?[
+        ['Exposed event rate', __rrFmtRate(e1), (e1*100).toFixed(2)+'% = a/(a+b)'],
+        ['Unexposed event rate', __rrFmtRate(e0), (e0*100).toFixed(2)+'% = c/(c+d)'],
+        ['Absolute risk diff', arr.toFixed(4), (arr*100).toFixed(2)+' pp']
+    ]:[
+        ['暴露组发生率', __rrFmtRate(e1), (e1*100).toFixed(2)+'% = a/(a+b)'],
+        ['非暴露组发生率', __rrFmtRate(e0), (e0*100).toFixed(2)+'% = c/(c+d)'],
+        ['绝对风险差 ARR', arr.toFixed(4), (arr*100).toFixed(2)+' 百分点']
+    ];
+    if(rrDefined){
+        rows.unshift([en?'Relative risk RR':'相对风险 RR', (RR===0?'0':RR.toFixed(4)), 'e1 / e0']);
+        if(RR>0 && a>0 && c>0){
+            var se=Math.sqrt(1/a-1/(a+b)+1/c-1/(c+d));
+            var lo=Math.exp(Math.log(RR)-1.96*se), hi=Math.exp(Math.log(RR)+1.96*se);
+            rows.splice(1,0, [en?'ln(RR)':'ln(RR)', Math.log(RR).toFixed(4), en?'log scale':'对数尺度']);
+            rows.splice(2,0, [en?'SE of ln(RR)':'ln(RR) 标准误', se.toFixed(4), en?'Katz formula':'Katz 公式']);
+            rows.splice(3,0, ['95% CI', lo.toFixed(4)+' – '+hi.toFixed(4), (lo<=1&&hi>=1)?(en?'contains 1 (not significant)':'含 1（不显著）'):(en?'excludes 1 (significant)':'不含 1（显著）')]);
+        } else {
+            rows.splice(1,0, ['95% CI', en?'Not applicable':'不适用', en?'log method requires a,c > 0; use 0.5 correction / exact method':'对数法要求 a、c 均 >0；请改用 0.5 校正或精确方法']);
+        }
+    } else if(e0===0 && e1>0){
+        rows.unshift([en?'Relative risk RR':'相对风险 RR', en?'Infinite':'无穷大', en?'zero events in unexposed group; CI not applicable':'非暴露组零事件；置信区间不适用']);
+    } else {
+        rows.unshift([en?'Relative risk RR':'相对风险 RR', en?'Undefined (0/0)':'未定义（0/0）', en?'both groups have zero events':'两组均零事件']);
+    }
     var inv = arr!==0 ? 1/Math.abs(arr) : Infinity;
     var nnt = isFinite(inv) ? Math.ceil(inv) : null;
     var nntNote = nnt===null
@@ -366,28 +400,8 @@ function __rrExtras(){
                  : (en?'Outside the reliably representable range.':'超出可靠可表示范围。'))
       : ((arr>0 ? (en?'NNH = ':'NNH = ') : (en?'NNT = ':'NNT = ')) + nnt
          + (en?' per |ARR|; only interpret as causal if exposure can be treated as an intervention.':' 人/|ARR|；仅在暴露可视为干预时作因果解释。'));
-    TBKit.matrix.table('#rrTable',{
-        head: en?['Item','Value','Note']:['项目','数值','说明'],
-        rows: en?[
-            ['Exposed event rate', __rrFmtRate(e1), (e1*100).toFixed(2)+'% = a/(a+b)'],
-            ['Unexposed event rate', __rrFmtRate(e0), (e0*100).toFixed(2)+'% = c/(c+d)'],
-            ['Relative risk RR', RR.toFixed(4), 'e1 / e0'],
-            ['ln(RR)', Math.log(RR).toFixed(4), 'log scale'],
-            ['SE of ln(RR)', se.toFixed(4), 'Katz formula'],
-            ['95% CI', lo.toFixed(4)+' – '+hi.toFixed(4), (lo<=1&&hi>=1)?'contains 1':'excludes 1'],
-            ['Absolute risk diff', arr.toFixed(4), (arr*100).toFixed(2)+' pp'],
-            ['People needed (NNT/NNH)', nnt===null?'N/A':String(nnt), nntNote]
-        ]:[
-            ['暴露组发生率', __rrFmtRate(e1), (e1*100).toFixed(2)+'% = a/(a+b)'],
-            ['非暴露组发生率', __rrFmtRate(e0), (e0*100).toFixed(2)+'% = c/(c+d)'],
-            ['相对风险 RR', RR.toFixed(4), 'e1 / e0'],
-            ['ln(RR)', Math.log(RR).toFixed(4), '对数尺度'],
-            ['ln(RR) 标准误', se.toFixed(4), 'Katz 公式'],
-            ['95% 置信区间', lo.toFixed(4)+' – '+hi.toFixed(4), (lo<=1&&hi>=1)?'含 1（不显著）':'不含 1（显著）'],
-            ['绝对风险差 ARR', arr.toFixed(4), (arr*100).toFixed(2)+' 百分点'],
-            ['人数指标 NNT/NNH', nnt===null?'不适用':String(nnt), nntNote]
-        ]
-    });
+    rows.push([en?'People needed (NNT/NNH)':'人数指标 NNT/NNH', nnt===null?(en?'N/A':'不适用'):String(nnt), nntNote]);
+    TBKit.matrix.table('#rrTable',{ head: en?['Item','Value','Note']:['项目','数值','说明'], rows: rows });
     var es=[0.01,0.05,0.1,0.2,0.4], mrows=[];
     es.forEach(function(u){
         var row=[(u*100).toFixed(0)+'%'];
@@ -398,7 +412,7 @@ function __rrExtras(){
         head: en?['Exposed ↓ / Unexposed →','1%','5%','10%','20%','40%']:['暴露组↓ / 非暴露组→','1%','5%','10%','20%','40%'],
         rows: mrows
     });
-    TBKit.history.record({a:a,b:b,c:c,d:d,rr:Number(RR.toFixed(4))});
+    TBKit.history.record({a:a,b:b,c:c,d:d,rr:(rrDefined?Number(RR.toFixed(4)):null)});
     TBKit.util.diffBox('#rrDiff',['rr']);
     TBKit.history.mount('#rrHist',function(v){
         ['a','b','c','d'].forEach(function(k){ if(v[k]!=null)document.getElementById(k).value=v[k]; });
@@ -407,7 +421,37 @@ function __rrExtras(){
 }
 function __rrExport(){
     if (typeof TBKit === 'undefined') return;
-    try { TBKit.util.exportTable('#rrMatrix','relative-risk-grid.csv'); } catch (e) {}
+    var a=__rrNum('a'), b=__rrNum('b'), c=__rrNum('c'), d=__rrNum('d');
+    if(!isFinite(a)||!isFinite(b)||!isFinite(c)||!isFinite(d)||a<0||b<0||c<0||d<0||Math.floor(a)!==a||Math.floor(b)!==b||Math.floor(c)!==c||Math.floor(d)!==d||!(a+b>0)||!(c+d>0)){ try{ alert(__rrL('Enter valid non-negative integer counts with positive group totals first.','请先输入有效的非负整数例数，且两组总人数均大于 0。')); }catch(e){} return; }
+    var en=__rrEn(), e1=a/(a+b), e0=c/(c+d), arr=e1-e0;
+    var rows=[[en?'Item':'项目',en?'Value':'数值',en?'Note':'说明'],
+      [en?'Exposed events a':'暴露组事件 a',String(a),''],
+      [en?'Exposed non-events b':'暴露组非事件 b',String(b),''],
+      [en?'Unexposed events c':'非暴露组事件 c',String(c),''],
+      [en?'Unexposed non-events d':'非暴露组非事件 d',String(d),''],
+      [en?'Exposed event rate':'暴露组发生率',__rrFmtRate(e1),'a/(a+b)'],
+      [en?'Unexposed event rate':'非暴露组发生率',__rrFmtRate(e0),'c/(c+d)']];
+    if(e0>0){
+      var RR=e1/e0;
+      rows.push([en?'Relative risk RR':'相对风险 RR',isFinite(RR)?RR.toFixed(4):String(RR),'e1/e0']);
+      if(isFinite(RR)&&RR>0&&a>0&&c>0){
+        var se=Math.sqrt(1/a-1/(a+b)+1/c-1/(c+d));
+        rows.push([en?'ln(RR)':'ln(RR)',Math.log(RR).toFixed(4),en?'log scale':'对数尺度']);
+        rows.push([en?'SE of ln(RR)':'ln(RR) 标准误',se.toFixed(4),en?'Katz formula':'Katz 公式']);
+        rows.push(['95% CI',Math.exp(Math.log(RR)-1.96*se).toFixed(4)+' – '+Math.exp(Math.log(RR)+1.96*se).toFixed(4),en?'Katz log method':'Katz 对数法']);
+      } else {
+        rows.push(['95% CI',en?'Not applicable':'不适用',en?'log method requires a,c > 0':'对数法要求 a、c 均 >0']);
+      }
+    } else {
+      rows.push([en?'Relative risk RR':'相对风险 RR',e1===0?(en?'Undefined (0/0)':'未定义（0/0）'):(en?'Infinite':'无穷大'),en?'zero events in unexposed group':'非暴露组零事件']);
+    }
+    rows.push([en?'Absolute risk diff ARR':'绝对风险差 ARR',arr.toFixed(4),(arr*100).toFixed(2)+(en?' pp':' 百分点')]);
+    rows.push([en?'Condition':'计算条件',en?'Raw four-cell counts; no continuity correction; log CI requires a,c > 0':'原始四格人数；未作连续性校正；对数法 CI 要求 a、c 均 >0','']);
+    TBKit.util.exportCsv('relative-risk-details.csv',rows);
+}
+function __rrExportMatrix(){
+    if (typeof TBKit === 'undefined') return;
+    try { TBKit.util.exportTable('#rrMatrix','relative-risk-reference-matrix.csv'); } catch (e) {}
 }
 function __rrPresets(){
     if (typeof TBKit === 'undefined') return;

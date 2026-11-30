@@ -1379,8 +1379,8 @@ const CASES = [
   {
     slug: "statistics/relative-risk",
     inputs: { a: "0", c: "0" },
-    expect: ["两组事件数均为 0"],
-    ref: "SMS-33：两组均零事件旧实现被通用守卫报成「c 是本计算的分母」或 RR 无穷大。修复后区分 0/0 未定义；默认 a=40/c=20 合法不含该串 ⇒ 零逃生。"
+    expect: ["0/0 未定义", "仍照常显示"],
+    ref: "第43批：两组均零事件时 RR 为 0/0 未定义，但不能因此清空仍可计算的两组发生率与 ARR；提示改为明确说明 0/0 并保留结果。"
   },
   {
     slug: "statistics/statistics-16",
@@ -2054,6 +2054,27 @@ const CASES = [
   // ── 统计第7批：相对风险描述/零差人数/极小基线/零格判读/人数指标语义 ──
   {
     slug: "statistics/relative-risk",
+    inputs: { a: "0", b: "60", c: "20", d: "80" },
+    clicks: ["calcTool();var r=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='RRA0 '+((r.indexOf('绝对风险差')>=0&&r.indexOf('暴露组发生率')>=0&&r.indexOf('0/0 未定义')<0)?'OK':'BAD '+r.slice(0,120));"],
+    expect: ["RRA0 OK"],
+    ref: "第43批：a=0、c=20 时 RR=0 仍有限，旧附加层要求 a>0 而整表清空。新实现保留两组发生率、ARR 与 RR，CI 明确『不适用』并建议校正/精确方法；默认 a=40 不触发该分支。"
+  },
+  {
+    slug: "statistics/relative-risk",
+    inputs: { a: "40", b: "60", c: "0", d: "80" },
+    clicks: ["calcTool();var r=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='RRC0 '+((r.indexOf('绝对风险差')>=0&&r.indexOf('暴露组发生率')>=0&&r.indexOf('RR 为无穷大，无法')<0)?'OK':'BAD '+r.slice(0,120));"],
+    expect: ["RRC0 OK"],
+    ref: "第43批：仅 c=0 时 RR 为无穷大、对数 CI 不适用，但两组发生率与 ARR 仍可计算，旧实现却整表清空并只报错。新实现保留可计算项并说明限制；默认 c=20 不触发。"
+  },
+  {
+    slug: "statistics/relative-risk",
+    inputs: { a: "17", b: "23", c: "11", d: "49" },
+    clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){},exportCsv:function(n,r){cap=r;}},chart:{bar:function(){}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML='MAT';}},history:{record:function(){},mount:function(){}}};__rrExport();var sec=(cap||[]).map(function(r){return r&&r.join?r.join('|'):'';}).join('#');document.getElementById('__tbProbe').textContent='RREXP '+((sec.indexOf('暴露组事件 a|17')>=0&&sec.indexOf('相对风险 RR|')>=0&&sec.indexOf('计算条件|')>=0)?'OK':'BAD '+sec.slice(0,140));"],
+    expect: ["RREXP OK"],
+    ref: "第43批：旧「导出明细 CSV」实际导出固定 rrMatrix，而非当前输入计算结果。新 __rrExport 输出当前四格原始人数、发生率、RR/CI/ARR 与计算条件；参考矩阵另设导出入口。默认 40/60/20/80 不会出现 17 ⇒ 强判别。"
+  },
+  {
+    slug: "statistics/relative-risk",
     inputs: {},
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/relative-risk.html','utf8');var ok=h.indexOf('四格人数')>=0&&h.indexOf('结局发生率')<0&&h.indexOf('event/non-event')>=0;document.getElementById('__tbProbe').textContent='RRDESC '+(ok?'OK':'BAD');"],
     expect: ["RRDESC OK"],
@@ -2102,6 +2123,13 @@ const CASES = [
     clicks: ["var rows=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){},exportCsv:function(name,r){rows=r;}},chart:{bar:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};__orExport();var secs=(rows||[]).map(function(r){return r&&r.join?r.join('|'):'';}).join('#');document.getElementById('__tbProbe').textContent='OREX '+((secs.indexOf('原始例数（未校正）')>=0&&secs.indexOf('校正四格（Haldane 0.5，仅用于估计）')>=0&&secs.indexOf('不是实际人数')>=0)?'OK':'BAD '+secs.slice(0,120));"],
     expect: ["OREX OK"],
     ref: "ST-T8-2：a=5,b=0,c=2,d=3 零格时旧导出只导 orStat，丢失原始/校正对照。新 __orExport 用 exportCsv 输出『原始例数（未校正）』与『校正四格（Haldane 0.5，仅用于估计）』两段并注明校正值不是实际人数。默认无零格不写校正段 ⇒ 强判别。"
+  },
+  {
+    slug: "statistics/odds-ratio",
+    inputs: { a: "0", b: "60", c: "20", d: "80" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{bar:function(){}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=String(o&&o.rows?o.rows.map(function(r){return r.join('|');}).join(';'):'');}},history:{record:function(){},mount:function(){}}};__orExtras();var st=String(document.getElementById('orStat').innerHTML),raw=String(document.getElementById('orRawTable').innerHTML);document.getElementById('__tbProbe').textContent='ORCHI '+((st.indexOf('Haldane 0.5 校正后四格计算')>=0&&st.indexOf('未校正')<0&&raw.indexOf('0')>=0)?'OK':'BAD '+st.slice(0,120));"],
+    expect: ["ORCHI OK"],
+    ref: "第43批：零格时 χ² 实际用加 0.5 后四格计算，旧标签却写『1 自由度，未校正』，与 OR 连续性校正口径混淆。新标签明确『用 Haldane 0.5 校正后四格计算』，非零格仍标原始四格；默认 40/60/20/80 不触发零格分支。"
   },
   {
     slug: "statistics/cramers-v",
