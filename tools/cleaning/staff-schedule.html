@@ -167,6 +167,8 @@
     <div class="add-row">
       <input type="text" id="newName" placeholder="人员姓名" aria-label="人员姓名">
       <input type="number" id="newArea" placeholder="负责面积(㎡)" min="0" step="10" style="max-width:140px;" aria-label="负责面积(㎡)">
+      <input type="number" id="minA" value="1" min="0" step="1" placeholder="每日最少早班" aria-label="每日最少早班人数" style="max-width:120px;">
+      <input type="number" id="minB" value="1" min="0" step="1" placeholder="每日最少中班" aria-label="每日最少中班人数" style="max-width:120px;">
       <div id="staff_schedulePresets"></div><button type="button" class="btn primary" onclick="addStaff()">添加人员</button><button class="btn" type="button" onclick="__staff_scheduleExport()">导出明细 CSV</button>
     </div>
 
@@ -286,7 +288,7 @@ function loadStorage(){
   }catch(e){ staff = []; }
 }
 function saveStorage(){
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(staff)); }catch(e){}
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(staff)); return true; }catch(e){ ToolBox.showToast('浏览器存储不可用，本次排班未保存','error'); return false; }
 }
 function refreshUndoBtn(){
   var b=document.getElementById('undoPresetBtn');
@@ -304,18 +306,20 @@ function undoPreset(){
     saveStorage();
     localStorage.removeItem(PRESET_BACKUP_KEY);
     render();
-    ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Previous schedule restored.':'已恢复载入示例前的排班。'));
+    ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Previous schedule restored.':'已恢复上一次覆盖前的排班。'));
   }catch(e){ ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Backup is corrupted.':'备份数据损坏，无法撤销。'), 'warning'); }
   refreshUndoBtn();
 }
 
 function addStaff(){
   var name = document.getElementById('newName').value.trim();
-  var area = parseInt(document.getElementById('newArea').value) || 0;
+  var areaRaw = document.getElementById('newArea').value.trim();
+  var area = Number(areaRaw);
   if(!name){ ToolBox.showToast(i18nText('toast.msg783'), 'warning'); return; }
+  if(areaRaw===''||!isFinite(area)||area<0){ ToolBox.showToast('负责面积须为不小于 0 的数值（可含小数）','error'); return; }
   var schedule = ['A','A','A','A','A','A','R']; // 默认排班
   staff.push({id:Date.now(), name:name, area:area, schedule:schedule});
-  saveStorage();
+  if(!saveStorage()) return;
   document.getElementById('newName').value = '';
   document.getElementById('newArea').value = '';
   render();
@@ -334,7 +338,7 @@ function toggleShift(id, dayIdx){
   var order = ['A','B','R'];
   var cur = order.indexOf(s.schedule[dayIdx]);
   s.schedule[dayIdx] = order[(cur + 1) % 3];
-  saveStorage();
+  if(!saveStorage()) return;
   render();
 }
 
@@ -371,6 +375,9 @@ function loadPreset(){
 
 function autoSchedule(){
   if(staff.length === 0){ ToolBox.showToast(i18nText('toast.msg642'), 'warning'); return; }
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  if(!confirm(en?'Auto scheduling will overwrite current shifts. A backup is kept so you can undo. Continue?':'自动排班会覆盖当前所有班次，并保留一份备份可撤销。是否继续？')) return;
+  try{ localStorage.setItem(PRESET_BACKUP_KEY, JSON.stringify(staff)); }catch(e){}
   // 每人工作6天休1天，轮流休息
   for(var i = 0; i < staff.length; i++){
     var restDay = i % 7;
@@ -383,8 +390,8 @@ function autoSchedule(){
       }
     }
   }
-  saveStorage();
-  render();
+  if(!saveStorage()) return;
+  render(); refreshUndoBtn();
   ToolBox.showToast(i18nText('toast.msg297'));
 }
 
@@ -399,7 +406,7 @@ function render(){
     var workDays = 0;
     s.schedule.forEach(function(sh, idx){
       var cls = sh === 'A' ? 'shift-a' : (sh === 'B' ? 'shift-b' : 'rest');
-      html += '<td class="' + cls + '" style="cursor:pointer;" onclick="toggleShift(' + s.id + ',' + idx + ')">' + sh + '</td>';
+      html += '<td class="' + cls + '" style="cursor:pointer;" tabindex="0" role="button" aria-label="' + ToolBox.escHtml(s.name) + ' ' + DAYS[idx] + ' 当前' + SHIFTS[sh] + '，点击切换" onclick="toggleShift(' + s.id + ',' + idx + ')" onkeydown="if(event.key===&quot;Enter&quot;||event.key===&quot; &quot;){event.preventDefault();toggleShift(' + s.id + ',' + idx + ');}">' + sh + '</td>';
       if(sh !== 'R') workDays++;
     });
     html += '<td>' + (workDays * 8) + 'h</td></tr>';
@@ -420,11 +427,27 @@ function render(){
     });
   });
   var avgLoad = totalStaff > 0 ? Math.round(totalArea / totalStaff) : 0;
+  var minA=Number(document.getElementById('minA').value), minB=Number(document.getElementById('minB').value);
+  if(!isFinite(minA)||minA<0||minA%1!==0) minA=1;
+  if(!isFinite(minB)||minB<0||minB%1!==0) minB=1;
+  var warn=[];
+  DAYS.forEach(function(dn,di){
+    var a=staff.filter(function(st){return st.schedule[di]==='A';}).length;
+    var b=staff.filter(function(st){return st.schedule[di]==='B';}).length;
+    if(a<minA) warn.push(dn+' 早班仅 '+a+' 人（少于 '+minA+'）');
+    if(b<minB) warn.push(dn+' 中班仅 '+b+' 人（少于 '+minB+'）');
+  });
+  staff.forEach(function(st){
+    var maxRun=0,run=0,rest=0;
+    st.schedule.concat(st.schedule).forEach(function(sh){ if(sh==='R'){rest++;run=0;} else {run++; if(run>maxRun)maxRun=run;} });
+    if(rest===0) warn.push(st.name+' 本周无休息日');
+    if(maxRun>6) warn.push(st.name+' 连续工作 '+maxRun+' 天（超过 6 天）');
+  });
 
   const __h1='<div class="summary-card"><div class="v">' + totalStaff + '</div><div class="l">保洁人数</div></div>' +
     '<div class="summary-card"><div class="v">' + totalArea + '㎡</div><div class="l">总负责面积</div></div>' +
     '<div class="summary-card"><div class="v">A:' + aCount + ' B:' + bCount + '</div><div class="l">班次分布</div></div>' +
-    '<div class="summary-card"><div class="v">' + avgLoad + '㎡</div><div class="l">人均面积</div></div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('summary').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('summary').innerHTML=__h1;
+    '<div class="summary-card"><div class="v">' + avgLoad + '㎡</div><div class="l">人均面积</div></div>' + (warn.length?'<div class="summary-card" style="grid-column:1/-1;"><div class="v" style="font-size:13px;color:var(--danger);text-align:left;">⚠ '+warn.slice(0,6).join('；')+(warn.length>6?' 等 '+warn.length+' 项':'')+'</div><div class="l">排班校验</div></div>':'');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('summary').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('summary').innerHTML=__h1;
 
   // 人员列表
   if(staff.length === 0){
@@ -439,7 +462,7 @@ function render(){
       '<span class="sname">' + ToolBox.escHtml(s.name) + '</span>' +
       '<span class="shifts">负责 ' + (s.area || 0) + '㎡ · 工作' + workDays + '天</span>' +
       '<span class="load">' + load + '</span>' +
-      '<span class="idel" onclick="delStaff(' + s.id + ')">✕</span></div>';
+      '<button type="button" class="idel" aria-label="删除' + ToolBox.escHtml(s.name) + '" onclick="delStaff(' + s.id + ')">✕</button></div>';
   });
   document.getElementById('staffList').innerHTML=listHtml;
 }
@@ -621,16 +644,21 @@ function __staff_scheduleExtras(){
 }
 function __staff_scheduleExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#staff_scheduleTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__staff_scheduleSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __staff_scheduleRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#staff_scheduleTable','staff-schedule.csv'); } catch(e){}
+    if(!staff.length){ToolBox.showToast(TBKit.util.isEn()?'No staff records':'暂无人员排班','warning');return;}
+    var en=TBKit.util.isEn();
+    var old=document.getElementById('scheduleHidden'); if(old) old.parentNode.removeChild(old);
+    var tbl=document.createElement('table'); tbl.id='scheduleHidden'; tbl.style.display='none';
+    var thead=document.createElement('thead'); var tr=document.createElement('tr');
+    if(en) head=['Staff','Area (m2)','Mon','Tue','Wed','Thu','Fri','Sat','Sun','Work days','Weekly hours'];
+    head.forEach(function(h){var th=document.createElement('th');th.textContent=h;tr.appendChild(th);}); thead.appendChild(tr); tbl.appendChild(thead);
+    var tbody=document.createElement('tbody');
+    staff.forEach(function(st){
+      var days=st.schedule.filter(function(sh){return sh!=='R';}).length;
+      var row=[st.name,st.area].concat(st.schedule.map(function(sh){return en?({A:'Morning',B:'Middle',R:'Rest'}[sh]||sh):SHIFTS[sh];})).concat([days,days*8]);
+      var trr=document.createElement('tr'); row.forEach(function(v){var td=document.createElement('td');td.textContent=v;trr.appendChild(td);}); tbody.appendChild(trr);
+    });
+    tbl.appendChild(tbody); document.body.appendChild(tbl);
+    try{TBKit.util.exportTable('#scheduleHidden',en?'staff-schedule-detail.csv':'保洁排班明细.csv');}finally{if(tbl.parentNode)tbl.parentNode.removeChild(tbl);}
 }
 function __staff_schedulePresets(){
     if (typeof TBKit === 'undefined') return;

@@ -174,7 +174,7 @@
     <h2 data-zh="🧮 清洁剂稀释比例计算器">Cleaner Dilution Ratio Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算各类清洁剂的稀释比例、原液用量与加水量">Dilution Ratio</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">原液用量 = 总量 ÷ (1 + 稀释倍数 × 原液浓度)；加水量 = 总量 − 原液用量；原液占比 = 原液 ÷ 总量 × 100%</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">按比例：原液用量 = 总量 ÷ (1 + N)，加水量 = 总量 − 原液用量；按目标浓度：原液用量 = 总量 × 目标浓度 ÷ 原液浓度。稀释后有效浓度 = 原液浓度 ÷ (1 + N)；消毒剂应以产品标签的有效成分浓度、目标浓度和接触时间为准。</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：(originalVol ÷ totalVol × 100)；originalVol × 1000；waterVol × 1000">Key formulas: (originalVol ÷ totalVol × 100); originalVol × 1000; waterVol × 1000</p>
     </div>
 
@@ -207,8 +207,12 @@
         <input type="number" id="totalVolP" value="10" min="0.1" step="0.1" oninput="calc()" placeholder="如 10">
       </div>
       <div>
-        <label for="conc">原液浓度（%，选填）</label>
-        <input type="number" id="conc" value="100" min="1" max="100" step="1" oninput="calc()" placeholder="如 100（1–100）">
+        <label for="conc">原液有效成分浓度（%）</label>
+        <input type="number" id="conc" value="100" min="1" max="100" step="any" oninput="calc()" placeholder="如 5（1–100）">
+      </div>
+      <div>
+        <label for="targetConc">目标有效浓度（%，选填）</label>
+        <input type="number" id="targetConc" value="" min="0" max="100" step="any" oninput="calc()" placeholder="如 0.05；消毒按产品标签填写">
       </div>
     </div>
 
@@ -314,9 +318,9 @@ var PRESETS = [
   {id:'floor_heavy', name:'重垢地面清洁', ratio:40, icon:'🧽'},
   {id:'carpet', name:'地毯清洗', ratio:30, icon:'🧶'},
   {id:'glass', name:'玻璃清洁', ratio:80, icon:'🪟'},
-  {id:'toilet', name:'卫生间消毒', ratio:150, icon:'🚽'},
+  {id:'toilet', name:'卫生间清洁示例（非消毒承诺）', ratio:150, icon:'🚽'},
   {id:'kitchen', name:'厨房除油', ratio:25, icon:'🍳'},
-  {id:'dish', name:'餐具浸泡消毒', ratio:300, icon:'🍽️'},
+  {id:'dish', name:'餐具浸泡示例（非消毒承诺）', ratio:300, icon:'🍽️'},
   {id:'wall', name:'墙面清洁', ratio:60, icon:'🏠'}
 ];
 var currentMode = 'preset';
@@ -332,7 +336,7 @@ function setMode(m,btn){
   if(btn && btn.focus) btn.focus();
   document.getElementById('panel-preset').style.display = m === 'preset' ? 'block' : 'none';
   document.getElementById('panel-custom').style.display = m === 'custom' ? 'block' : 'none';
-  document.getElementById('commonInputs').style.display = m === 'preset' ? 'grid' : 'none';
+  document.getElementById('commonInputs').style.display = 'grid';
   renderPresets();
   calc();
 }
@@ -359,51 +363,61 @@ function num(id){
 }
 
 function calc(){
-  var ratioN, totalVol, conc;
-
+  var ratioN, totalVol, conc, pName, targetConc=NaN;
+  var concRaw=document.getElementById('conc').value.trim();
+  var targetRaw=document.getElementById('targetConc').value.trim();
+  if(concRaw===''||!isFinite(Number(concRaw))||Number(concRaw)<=0||Number(concRaw)>100){
+    document.getElementById('bigResult').innerHTML='<div class="lbl">⚠ 原液有效成分浓度须在 0–100% 内，空白不按 100% 替代。</div>';
+    document.getElementById('ratioGrid').innerHTML='';return;
+  }
+  conc=Number(concRaw);
+  if(targetRaw!==''){
+    targetConc=Number(targetRaw);
+    if(!isFinite(targetConc)||targetConc<=0||targetConc>conc){
+      document.getElementById('bigResult').innerHTML='<div class="lbl">⚠ 目标浓度须大于 0 且不高于原液浓度；高于原液无法靠稀释达到。</div>';
+      document.getElementById('ratioGrid').innerHTML='';return;
+    }
+  }
   if(currentMode === 'preset'){
     var p = PRESETS.find(function(x){return x.id === currentPreset;}) || PRESETS[0];
     ratioN = p.ratio;
-    totalVol = num('totalVolP');
-    conc = num('conc') || 100;
-    var pName = p.icon + ' ' + p.name;
+    totalVol = Number(document.getElementById('totalVolP').value.trim());
+    pName = p.icon + ' ' + p.name;
+    if(document.getElementById('totalVolP').value.trim()===''||!isFinite(totalVol)||totalVol<=0){document.getElementById('bigResult').innerHTML='<div class="lbl">⚠ 请填写大于 0 的稀释液总量。</div>';document.getElementById('ratioGrid').innerHTML='';return;}
   } else {
-    ratioN = num('ratioN') || 1;
-    totalVol = num('totalVol');
-    conc = 100;
-    var pName = '自定义稀释';
+    var rawN=document.getElementById('ratioN').value.trim();
+    ratioN = Number(rawN);
+    totalVol = Number(document.getElementById('totalVol').value.trim());
+    pName = '自定义比例';
+    if(rawN===''||!isFinite(ratioN)||ratioN<=0){document.getElementById('bigResult').innerHTML='<div class="lbl">⚠ 稀释比例 N 须大于 0，空白或 0 不能替代为 1:1。</div>';document.getElementById('ratioGrid').innerHTML='';return;}
+    if(document.getElementById('totalVol').value.trim()===''||!isFinite(totalVol)||totalVol<=0){document.getElementById('bigResult').innerHTML='<div class="lbl">⚠ 请填写大于 0 的稀释液总量。</div>';document.getElementById('ratioGrid').innerHTML='';return;}
   }
 
-  if(totalVol <= 0 || ratioN <= 0){
-    document.getElementById('bigResult').innerHTML='<div class="lbl">请输入有效数值</div>';
-    document.getElementById('ratioGrid').innerHTML='';
-    return;
+  var originalVol, waterVol, ratioText;
+  if(isFinite(targetConc)){
+    originalVol=totalVol*targetConc/conc;
+    waterVol=totalVol-originalVol;
+    ratioN=totalVol/originalVol-1;
+    ratioText='按目标浓度';
+    pName=pName+' · 目标 '+targetConc+'%';
+  } else {
+    originalVol=totalVol/(1+ratioN);
+    waterVol=totalVol-originalVol;
+    ratioText='1 : '+String(Number(ratioN.toFixed(2)));
   }
-
-  // 1:N 按「1 份原液 : N 份水」口径：原液 = 总量/(N+1)，水 = N/(N+1)
-  var concFactor = conc / 100;
-  var originalVol = totalVol / (1 + ratioN);
-  var waterVol = totalVol - originalVol;
-
-  // 换算单位
   var originalMl = originalVol * 1000;
   var waterMl = waterVol * 1000;
-
-  // 配比百分比
   var origPct = (originalVol / totalVol * 100).toFixed(2);
+  var effective=conc/(1+ratioN);
 
-  const __g4='<div class="num">1 : ' + ratioN + '</div>' +
+  const __g4='<div class="num">'+ratioText+'</div>' +
     '<div class="lbl">' + pName + ' · 稀释液 ' + totalVol + ' L</div>';document.getElementById('bigResult').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
   var html = '';
   html += '<div class="ratio-card"><div class="v">' + originalMl.toFixed(0) + ' ml</div><div class="l">原液用量</div></div>';
   html += '<div class="ratio-card"><div class="v">' + waterMl.toFixed(0) + ' ml</div><div class="l">加水量</div></div>';
   html += '<div class="ratio-card"><div class="v">' + origPct + '%</div><div class="l">原液占比</div></div>';
-  if(conc < 100){
-    html += '<div class="ratio-card"><div class="v">' + (conc/(1+ratioN)).toFixed(2) + '%</div><div class="l">稀释液浓度</div></div>';
-  } else {
-    html += '<div class="ratio-card"><div class="v">' + (originalMl / 500).toFixed(1) + ' 瓶</div><div class="l">500ml瓶数</div></div>';
-  }
+  html += '<div class="ratio-card"><div class="v">' + effective.toFixed(3) + '%</div><div class="l">稀释后有效成分浓度（按体积加和近似）</div></div>';
   const __g5=html;document.getElementById('ratioGrid').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -493,6 +507,9 @@ function __dilution_ratioSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out['模式']=(currentMode==='preset'?'预设用途':'自定义比例');
+    var p=PRESETS.find(function(x){return x.id===currentPreset;})||PRESETS[0];
+    out['用途/配方']=p.name;
     return out;
 }
 function __dilution_ratioResText(){
@@ -532,12 +549,15 @@ function __dilution_ratioRender(keys,rk,en){
             try{
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
+                    if(k==='模式'){currentMode=(rec[k]==='预设用途'?'preset':'custom');continue;}
+                    if(k==='用途/配方'){var pp=PRESETS.find(function(x){return x.name===rec[k];});if(pp)currentPreset=pp.id;continue;}
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                setMode(currentMode);
                 calc();
             }catch(e2){}
             __dilution_ratio_skip=false;
@@ -597,10 +617,12 @@ function __dilution_ratioExport(){
 }
 function __dilution_ratioPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#dilution_ratioPresets',[{label:'默认参数',labelEn:'Default',values:{'ratioN':'50', 'totalVol':'10', 'totalVolP':'10', 'conc':'100'}},
-  {"label":"日常地面清洁 · 配 10 L","labelEn":"Routine Floor Cleaning · 10 L","values":{"totalVolP":"10","conc":"100"}},
-  {"label":"小面积擦拭 · 配 5 L 低浓度","labelEn":"Small-Area Wiping · 5 L Diluted","values":{"totalVolP":"5","conc":"80"}},
-  {"label":"大面积消杀 · 配 20 L","labelEn":"Large-Area Disinfection · 20 L","values":{"totalVolP":"20","conc":"50"}}],function(){ calc(); });
+    TBKit.preset.bar('#dilution_ratioPresets',[
+      {label:'默认参数',labelEn:'Default',values:{'ratioN':'50','totalVol':'10','totalVolP':'10','conc':'100','targetConc':''},scene:{mode:'custom'}},
+      {label:'日常地面清洁 · 配 10 L',labelEn:'Routine Floor Cleaning · 10 L',values:{'totalVolP':'10','conc':'100','targetConc':''},scene:{mode:'preset',preset:'floor_light'}},
+      {label:'小面积擦拭 · 配 5 L',labelEn:'Small-Area Wiping · 5 L',values:{'totalVolP':'5','conc':'100','targetConc':''},scene:{mode:'preset',preset:'glass'}},
+      {label:'大面积清洁 · 配 20 L',labelEn:'Large-Area Cleaning · 20 L',values:{'totalVolP':'20','conc':'100','targetConc':''},scene:{mode:'preset',preset:'floor_light'}}
+    ],function(p){ if(p&&p.scene){ if(p.scene.preset)currentPreset=p.scene.preset; setMode(p.scene.mode); } calc(); });
 }
 var __dilution_ratio_f0=(typeof calc==='function')?calc:null;
 if(__dilution_ratio_f0){

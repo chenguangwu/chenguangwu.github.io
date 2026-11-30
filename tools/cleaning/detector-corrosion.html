@@ -221,26 +221,36 @@
 
 const stdItems=[{name:"清洗效率",unit:"%",id:"v1",op:">=",threshold:95,stdDesc:"≥95%"},{name:"腐蚀速率",unit:"mm/a",id:"v2",op:"<=",threshold:0.01,stdDesc:"≤0.01mm/a"},{name:"残留物",unit:"mg/dm²",id:"v3",op:"<=",threshold:5,stdDesc:"≤5mg/dm²"}];
 function calc(){
- var allPass=true;
+ var allPass=true, anyMissing=false, anyInvalid=false;
  var html='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px;">';
  html+='<tr style="background:var(--th-bg);"><th style="padding:8px;text-align:left;border:1px solid var(--border);">检测项目</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">实测值</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">标准要求</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">判定</th></tr>';
  stdItems.forEach(function(item){
-  var val=parseFloat(document.getElementById(item.id).value)||0;
-  var pass=false;
-  if(item.op==="<="){pass=val<=item.threshold;}
-  else if(item.op===">="){pass=val>=item.threshold;}
-  else if(item.op==="range"){pass=val>=item.threshold[0]&&val<=item.threshold[1];}
-  if(!pass){allPass=false;}
-  var pc=pass?"var(--success)":"var(--danger)";var pt=pass?"合格":"不合格";
-  html+='<tr><td style="padding:8px;border:1px solid var(--border);">'+item.name+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);">'+val+' '+item.unit+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);">'+item.stdDesc+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);color:'+pc+';font-weight:600;">'+pt+'</td></tr>';
+  var raw=document.getElementById(item.id).value.trim();
+  var val=Number(raw);
+  var state='pass', custom='';
+  if(raw===''||!isFinite(val)){ state='missing'; anyMissing=true; }
+  else if(val<0){ state='invalid'; anyInvalid=true; }
+  else if(item.id==='v1'&&val>100){ state='invalid'; anyInvalid=true; }
+  else {
+    var pass=false;
+    if(item.op==="<="){pass=val<=item.threshold;}
+    else if(item.op===">="){pass=val>=item.threshold;}
+    else if(item.op==="range"){pass=val>=item.threshold[0]&&val<=item.threshold[1];}
+    state=pass?'pass':'fail';
+  }
+  if(state!=='pass'){ allPass=false; }
+  var pc=state==='pass'?"var(--success)":(state==='missing'?"var(--warning)":"var(--danger)");
+  var pt=state==='pass'?'合格':(state==='missing'?'缺测，待测':(state==='invalid'?'无效值':'不合格'));
+  html+='<tr><td style="padding:8px;border:1px solid var(--border);">'+item.name+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);">'+(state==='missing'?'—':val)+' '+item.unit+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);">'+item.stdDesc+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);color:'+pc+';font-weight:600;">'+pt+'</td></tr>';
  });
  html+='</table>';
  var oc=allPass?"var(--success)":"var(--danger)";
- var ot=allPass?"✅ 综合判定：合格":"❌ 综合判定：不合格";
+ var ot=anyMissing||anyInvalid?"⚠ 综合判定：无法出具合格结论（缺测或无效值）":(allPass?"✅ 综合判定：合格":"❌ 综合判定：不合格");
  html+='<p style="font-size:18px;font-weight:700;color:'+oc+';text-align:center;padding:12px;background:var(--result-bg);border-radius:8px;">'+ot+'</p>';
- if(allPass){html+='<p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">所有检测项目均符合标准要求，结果仅供自检，不作为验收依据</p>';}
+ if(anyMissing||anyInvalid){html+='<p style="font-size:12px;color:var(--warning);text-align:center;margin-top:8px;">缺测项不能按 0 判合格；清洗效率须在 0–100%，其余项不得为负值。</p>';}
+ else if(allPass){html+='<p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">所有检测项目均符合标准要求，结果仅供自检，不作为验收依据</p>';}
  else{html+='<p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">部分项目不符合标准要求，请整改后重新检测</p>';}
- const __g1=html;document.getElementById("res").innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+ document.getElementById("res").innerHTML=html;
 }
 function copyReport(){ToolBox.copyText(document.getElementById("res").innerText, i18nText('msg457'));}
 function resetForm(){
@@ -411,20 +421,30 @@ function __detector_corrosionExtras(){
 }
 function __detector_corrosionExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#detector_corrosionTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__detector_corrosionSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __detector_corrosionRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#detector_corrosionTable','detector-corrosion.csv'); } catch(e){}
+    var en=TBKit.util.isEn();
+    var old=document.getElementById('corrosionHidden'); if(old) old.parentNode.removeChild(old);
+    var tbl=document.createElement('table'); tbl.id='corrosionHidden'; tbl.style.display='none';
+    var thead=document.createElement('thead'); var tr=document.createElement('tr');
+    (en?['Item','Measured','Standard','Verdict']:['检测项目','实测值','标准要求','判定']).forEach(function(h){var th=document.createElement('th');th.textContent=h;tr.appendChild(th);});
+    thead.appendChild(tr); tbl.appendChild(thead); var tbody=document.createElement('tbody');
+    var allPass=true;
+    stdItems.forEach(function(item){
+      var raw=document.getElementById(item.id).value.trim(), val=Number(raw), state='pass';
+      if(raw===''||!isFinite(val)){state='missing';}
+      else if(val<0||(item.id==='v1'&&val>100)){state='invalid';}
+      else { var pass=item.op==='<='?val<=item.threshold:(item.op==='>='?val>=item.threshold:(val>=item.threshold[0]&&val<=item.threshold[1])); state=pass?'pass':'fail'; }
+      if(state!=='pass') allPass=false;
+      var verdict=state==='pass'?(en?'Pass':'合格'):(state==='missing'?(en?'Not measured':'缺测'):(state==='invalid'?(en?'Invalid':'无效值'):(en?'Fail':'不合格')));
+      var row=[item.name,state==='missing'?'—':val+' '+item.unit,item.stdDesc,verdict];
+      var trr=document.createElement('tr'); row.forEach(function(v){var td=document.createElement('td');td.textContent=v;trr.appendChild(td);}); tbody.appendChild(trr);
+    });
+    var trs=document.createElement('tr'); var td=document.createElement('td'); td.colSpan=4; td.textContent=(en?'Overall: ':'综合判定：')+(allPass?(en?'Pass':'合格'):(en?'Cannot issue pass verdict':'无法出具合格结论')); trs.appendChild(td); tbody.appendChild(trs);
+    tbl.appendChild(tbody); document.body.appendChild(tbl);
+    try{TBKit.util.exportTable('#corrosionHidden',en?'detector-corrosion-detail.csv':'检测明细.csv');}finally{if(tbl.parentNode)tbl.parentNode.removeChild(tbl);}
 }
 function __detector_corrosionPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#detector_corrosionPresets',[{label:'默认参数',labelEn:'Default',values:{'v1':'97', 'v2':'0.005', 'v3':'3'}},{"label":"小规模","labelEn":"Small scale","values":{"v1":"48.5"}},{"label":"大规模","labelEn":"Large scale","values":{"v1":"145.5"}},{"label":"极端工况","labelEn":"Extreme case","values":{"v1":"194"}}],function(){ calc(); });
+    TBKit.preset.bar('#detector_corrosionPresets',[{label:'默认参数',labelEn:'Default',values:{'v1':'97','v2':'0.005','v3':'3'}},{label:'轻度污染清洗',labelEn:'Light cleaning',values:{'v1':'96','v2':'0.004','v3':'2'}},{label:'油污清洗',labelEn:'Heavy oil cleaning',values:{'v1':'92','v2':'0.008','v3':'4'}},{label:'腐蚀敏感基材',labelEn:'Corrosion-sensitive',values:{'v1':'99','v2':'0.002','v3':'1'}}],function(){ calc(); });
 }
 var __detector_corrosion_f0=(typeof calc==='function')?calc:null;
 if(__detector_corrosion_f0){

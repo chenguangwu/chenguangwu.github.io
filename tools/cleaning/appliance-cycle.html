@@ -153,7 +153,7 @@
 <div class="container" role="main">
   <div class="card tool-card-accent" style="--tool-accent:#1D4ED8;">
     <h2 data-zh="⏱️ 家电清洁周期表">Appliance Cleaning Cycle Guide</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="记录各家电上次清洁时间，自动提醒下次深度清洁日期（数据本地保存）">Appliance Cycle</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="记录各家电上次清洁时间，自动提醒下次深度清洁日期（数据本地保存）">Track the last cleaning date of household appliances, show the next due date, and keep the schedule locally in your browser.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
       <div class="formula-eq">下次清洁日期 = 上次清洁日期 + 建议周期（天）；参考周期为空调滤网 1 个月、油烟机 3 个月、冰箱 3 至 6 个月、洗衣机 3 个月、热水器 6 至 12 个月、饮水机 1 至 2 个月；逾期天数 = 当前日期 − 下次清洁日期，为正数即需提醒；按期完成率 = 已完成清洁数 ÷ 到期项数 × 100%。</div>
@@ -279,9 +279,9 @@ var APPLIANCES = [
   {id:'fridge_seal', name:'冰箱密封条', icon:'🚪', cycle:30, method:'旧牙刷蘸小苏打刷洗缝隙', level:'monthly'},
   {id:'water_heater', name:'热水器内胆', icon:'🚿', cycle:180, method:'排污口放水冲洗，检查镁棒', level:'halfyear'},
   {id:'dispenser', name:'饮水机', icon:'💧', cycle:30, method:'柠檬酸溶液循环清洗消毒', level:'monthly'},
-  {id:'dishwasher', name:'洗碗机', icon:'🍽️', cycle:60, method:'专用清洁剂高温空洗', level:'quarterly'},
+  {id:'dishwasher', name:'洗碗机', icon:'🍽️', cycle:60, method:'专用清洁剂高温空洗', level:'bimonthly'},
   {id:'microwave', name:'微波炉', icon:'⚡', cycle:30, method:'柠檬水加热后擦拭内壁', level:'monthly'},
-  {id:'kettle', name:'电水壶除垢', icon:'🫖', cycle:60, method:'白醋或柠檬酸煮沸除水垢', level:'quarterly'},
+  {id:'kettle', name:'电水壶除垢', icon:'🫖', cycle:60, method:'白醋或柠檬酸煮沸除水垢', level:'bimonthly'},
   {id:'fan', name:'电风扇', icon:'🌀', cycle:90, method:'拆洗扇叶和防护网', level:'quarterly'},
   {id:'purifier', name:'空气净化器滤网', icon:'🌿', cycle:180, method:'检查更换HEPA滤网', level:'halfyear'}
 ];
@@ -289,6 +289,7 @@ var APPLIANCES = [
 var CYCLE_LABELS = {
   monthly: {name:'每月', cls:'cycle-monthly'},
   quarterly: {name:'每季度', cls:'cycle-quarterly'},
+  bimonthly: {name:'每 2 个月', cls:'cycle-quarterly'},
   halfyear: {name:'每半年', cls:'cycle-halfyear'},
   yearly: {name:'每年', cls:'cycle-yearly'}
 };
@@ -300,13 +301,15 @@ function loadStorage(){
   }catch(e){ records = {}; }
 }
 function saveStorage(){
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); }catch(e){}
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); return true; }catch(e){ ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Browser storage unavailable; record not saved.':'浏览器存储不可用，本次记录未保存。'),'error'); return false; }
 }
+function localToday(){ var d=new Date(); var p=function(n){return (n<10?'0':'')+n;}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
+function fmtLocalDate(d){ var p=function(n){return (n<10?'0':'')+n;}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
 
 function setLastClean(id){
-  var today = new Date().toISOString().slice(0,10);
+  var today = localToday();
   records[id] = today;
-  saveStorage();
+  if(!saveStorage()) return;
   render();
   ToolBox.showToast(i18nText('toast.msg300'));
 }
@@ -315,7 +318,7 @@ function resetAll(){
   if(Object.keys(records).length === 0){ ToolBox.showToast(i18nText('toast.empty_data')); return; }
   if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Reset all cleaning records?":"确认重置所有清洁记录？"))) return;
   records = {};
-  saveStorage();
+  if(!saveStorage()) return;
   render();
   ToolBox.showToast(i18nText('toast.reset'));
 }
@@ -332,19 +335,21 @@ function daysSince(dateStr){
 function render(){
   var checkDateStr = document.getElementById('checkDate').value;
   if(!checkDateStr){
-    document.getElementById('checkDate').value = new Date().toISOString().slice(0,10);
+    document.getElementById('checkDate').value = localToday();
+    checkDateStr = localToday();
   }
 
   // 提醒
   var dueList = [];
   var soonList = [];
+  var neverList = [];
   var okCount = 0;
 
   APPLIANCES.forEach(function(a){
     var lastClean = records[a.id];
     var days = daysSince(lastClean);
     if(days === null){
-      dueList.push(a); // 从未清洁
+      neverList.push(a); // 从未记录，不当作已到期
     } else if(days >= a.cycle){
       dueList.push(a); // 已到期
     } else if(days >= a.cycle - 7){
@@ -359,6 +364,10 @@ function render(){
     alertHtml += '<div class="alert-box alert-due">⚠️ <strong>' + dueList.length + ' 项</strong>已到清洁周期：' +
       dueList.map(function(a){return a.icon + a.name;}).join('、') + '</div>';
   }
+  if(neverList.length > 0){
+    alertHtml += '<div class="alert-box alert-soon">📝 <strong>' + neverList.length + ' 项</strong>尚未记录上次清洁：' +
+      neverList.map(function(a){return a.icon + a.name;}).join('、') + '</div>';
+  }
   if(soonList.length > 0){
     alertHtml += '<div class="alert-box alert-soon">🔔 <strong>' + soonList.length + ' 项</strong>即将到期（7天内）：' +
       soonList.map(function(a){return a.icon + a.name;}).join('、') + '</div>';
@@ -369,14 +378,14 @@ function render(){
   const __h0=alertHtml;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('alerts').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('alerts').innerHTML=__h0;
 
   // 表格
-  var html = '<thead><tr><th>家电</th><th>清洁周期</th><th>上次清洁</th><th>距上次</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+  var html = '<thead><tr><th>家电</th><th>清洁周期</th><th>上次清洁</th><th>下次到期</th><th>距上次</th><th>状态</th><th>操作</th></tr></thead><tbody>';
   APPLIANCES.forEach(function(a){
     var lastClean = records[a.id];
     var days = daysSince(lastClean);
     var cl = CYCLE_LABELS[a.level];
     var status, statusCls;
     if(days === null){
-      status = '未清洁';
+      status = '未记录';
       statusCls = 'cycle-monthly';
     } else if(days >= a.cycle){
       status = '已到期';
@@ -388,13 +397,14 @@ function render(){
       status = '正常';
       statusCls = 'cycle-yearly';
     }
-    var nextDate = lastClean ? new Date(new Date(lastClean + 'T00:00:00').getTime() + a.cycle * 86400000).toISOString().slice(0,10) : '--';
+    var nextDate = lastClean ? fmtLocalDate(new Date(new Date(lastClean + 'T00:00:00').getTime() + a.cycle * 86400000)) : '—';
 
     html += '<tr>' +
       '<td><span class="ic">' + a.icon + '</span> <span class="an">' + a.name + '</span><br><span style="font-size:11px;color:var(--text-muted);">' + a.method + '</span></td>' +
       '<td><span class="cycle-badge ' + cl.cls + '">' + cl.name + '</span></td>' +
       '<td>' + (lastClean || '<span style="color:var(--text-muted);">未记录</span>') + '</td>' +
-      '<td>' + (days !== null ? days + ' 天' : '--') + '</td>' +
+      '<td>' + nextDate + '</td>' +
+      '<td>' + (days !== null ? days + ' 天' : '—') + '</td>' +
       '<td><span class="cycle-badge ' + statusCls + '">' + status + '</span></td>' +
       '<td><button type="button" class="btn" style="font-size:11px;padding:4px 10px;" onclick="setLastClean(\'' + a.id + '\')">记录今日</button></td>' +
       '</tr>';

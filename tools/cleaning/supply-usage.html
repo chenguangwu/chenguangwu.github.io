@@ -158,7 +158,7 @@
     <h2 data-zh="🧮 清洁用品消耗计算器">Cleaning Supply Usage Estimator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据清洁面积与频率，估算各类清洁用品消耗量与补货周期">Supply Usage</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">日用量 = 面积 × 单位消耗 × 清洁频次；周期用量 = 日用量 × 统计天数；需购量 = 周期用量 + 日用量 × 安全库存天数；采购包装数 = ⌈需购量 ÷ 包装规格⌉</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">日用量按基准分别计算：液体/地面类 = 面积 × 单位消耗 × 频次，垃圾袋 = 垃圾桶数量 × 单桶用量 × 频次，洗手液/手套 = 使用人数 × 人均用量 × 频次；周期用量 = 日用量 × 统计天数；需购量 = 周期用量 + 日用量 × 安全库存天数；采购包装数 = ⌈需购量 ÷ 包装规格⌉。不同单位分别汇总，不跨单位相加。</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：Math.ceil(totalNeed ÷ s.packSize)">Key formulas: Math.ceil(totalNeed ÷ s.packSize)</p>
     </div>
 
@@ -183,7 +183,15 @@
       </div>
       <div>
         <label for="safety">安全库存天数</label>
-        <input type="number" id="safety" value="7" min="1" max="90" step="1" oninput="calc()" placeholder="如 7（1–90）">
+        <input type="number" id="safety" value="7" min="0" max="90" step="1" oninput="calc()" placeholder="如 7（0–90，0 表示不留）">
+      </div>
+      <div>
+        <label for="binCount">垃圾桶数量（个）</label>
+        <input type="number" id="binCount" value="20" min="0" step="1" oninput="calc()" placeholder="垃圾袋按桶估算">
+      </div>
+      <div>
+        <label for="personCount">日常使用人数（人）</label>
+        <input type="number" id="personCount" value="50" min="0" step="1" oninput="calc()" placeholder="洗手液/手套按人估算">
       </div>
     </div>
 
@@ -287,16 +295,16 @@
 
 <script>
 var SUPPLIES = [
-  {name:'全能清洁剂', unit:'ml', rate:2.5, packSize:500, packUnit:'瓶', icon:'🧴'},
-  {name:'玻璃清洁剂', unit:'ml', rate:1.5, packSize:500, packUnit:'瓶', icon:'🪟'},
-  {name:'84消毒液', unit:'ml', rate:1.5, packSize:1000, packUnit:'瓶', icon:'🧪'},
-  {name:'洁厕灵', unit:'ml', rate:2.0, packSize:500, packUnit:'瓶', icon:'🚽'},
-  {name:'洗手液', unit:'ml', rate:0.8, packSize:500, packUnit:'瓶', icon:'🧼'},
-  {name:'洗洁精', unit:'ml', rate:1.0, packSize:1000, packUnit:'瓶', icon:'🍽️'},
-  {name:'垃圾袋', unit:'个', rate:0.1, packSize:100, packUnit:'卷', icon:'🗑️'},
-  {name:'抹布', unit:'块', rate:0.01, packSize:10, packUnit:'包', icon:'🧹'},
-  {name:'拖布头', unit:'个', rate:0.005, packSize:5, packUnit:'包', icon:'🧽'},
-  {name:'手套', unit:'双', rate:0.02, packSize:100, packUnit:'盒', icon:'🧤'}
+  {name:'全能清洁剂', unit:'ml', rate:2.5, packSize:500, packUnit:'瓶', icon:'🧴', basis:'area'},
+  {name:'玻璃清洁剂', unit:'ml', rate:1.5, packSize:500, packUnit:'瓶', icon:'🪟', basis:'area'},
+  {name:'84消毒液', unit:'ml', rate:1.5, packSize:1000, packUnit:'瓶', icon:'🧪', basis:'area'},
+  {name:'洁厕灵', unit:'ml', rate:2.0, packSize:500, packUnit:'瓶', icon:'🚽', basis:'area'},
+  {name:'洗手液', unit:'ml', rate:1.5, packSize:500, packUnit:'瓶', icon:'🧼', basis:'person'},
+  {name:'洗洁精', unit:'ml', rate:1.0, packSize:1000, packUnit:'瓶', icon:'🍽️', basis:'person'},
+  {name:'垃圾袋', unit:'个', rate:1.0, packSize:100, packUnit:'卷', icon:'🗑️', basis:'bin'},
+  {name:'抹布', unit:'块', rate:0.01, packSize:10, packUnit:'包', icon:'🧹', basis:'area'},
+  {name:'拖布头', unit:'个', rate:0.005, packSize:5, packUnit:'包', icon:'🧽', basis:'area'},
+  {name:'手套', unit:'双', rate:0.2, packSize:100, packUnit:'盒', icon:'🧤', basis:'person'}
 ];
 
 function num(id){
@@ -304,51 +312,68 @@ function num(id){
   return isNaN(v) ? 0 : v;
 }
 
+function raw(id){ return document.getElementById(id).value.trim(); }
+function validInt(id,min,max,label){
+  var rawv=raw(id);
+  if(rawv===''||!isFinite(Number(rawv))||Number(rawv)%1!==0||Number(rawv)<min||Number(rawv)>max){
+    return {ok:false,msg:label+'须为 '+min+'–'+max+' 的整数'};
+  }
+  return {ok:true,v:Number(rawv)};
+}
 function calc(){
-  var area = num('area');
+  var areaRaw=raw('area'), area=Number(areaRaw);
   var freq = parseFloat(document.getElementById('freq').value);
-  var period = num('period') || 30;
-  var safety = num('safety') || 7;
+  var pv=validInt('period',1,365,'统计周期'), sv=validInt('safety',0,90,'安全库存天数');
+  var binRaw=raw('binCount'), binCount=Number(binRaw);
+  var personRaw=raw('personCount'), personCount=Number(personRaw);
+  var err='';
+  if(areaRaw===''||!isFinite(area)||area<=0) err='清洁面积须为大于 0 的数值';
+  else if(!pv.ok) err=pv.msg;
+  else if(!sv.ok) err=sv.msg;
+  else if(binRaw===''||!isFinite(binCount)||binCount<0||binCount%1!==0) err='垃圾桶数量须为不小于 0 的整数';
+  else if(personRaw===''||!isFinite(personCount)||personCount<0||personCount%1!==0) err='日常使用人数须为不小于 0 的整数';
 
-  if(area <= 0){
+  if(err){
     document.getElementById('supplyTable').innerHTML='';
-    document.getElementById('statGrid').innerHTML='';
+    document.getElementById('statGrid').innerHTML='<div class="stat-card" style="grid-column:1/-1;"><div class="v" style="font-size:14px;color:var(--danger);">⚠ '+err+'</div></div>';
     return;
   }
-
-  var totalCost = 0;
-  var totalUse = 0;
-  var html = '<thead><tr><th>用品</th><th>单位消耗</th><th>周期用量</th><th>含安全库存</th><th>建议采购</th></tr></thead><tbody>';
+  var period=pv.v, safety=sv.v;
+  var totalLiquid=0, totalCount=0, totalPacks=0;
+  var html = '<thead><tr><th>用品</th><th>估算基准</th><th>单位消耗</th><th>周期用量</th><th>含安全库存</th><th>建议采购</th></tr></thead><tbody>';
 
   SUPPLIES.forEach(function(s){
-    var dailyUse = area * s.rate * freq;
-    totalUse += dailyUse;
+    var baseVal, baseLabel;
+    if(s.basis==='bin'){baseVal=binCount;baseLabel='按 '+binCount+' 个垃圾桶';}
+    else if(s.basis==='person'){baseVal=personCount;baseLabel='按 '+personCount+' 人';}
+    else {baseVal=area;baseLabel='按 '+area+' ㎡';}
+    var dailyUse = baseVal * s.rate * freq;
+    if(s.unit==='ml') totalLiquid+=dailyUse; else totalCount+=dailyUse;
     var periodUse = dailyUse * period;
     var safetyStock = dailyUse * safety;
     var totalNeed = periodUse + safetyStock;
     var packs = Math.ceil(totalNeed / s.packSize);
+    totalPacks+=packs;
 
     html += '<tr>' +
       '<td class="iname">' + s.icon + ' ' + s.name + '</td>' +
-      '<td>' + s.rate + ' ' + s.unit + '/㎡</td>' +
-      '<td>' + Math.round(periodUse) + ' ' + s.unit + '</td>' +
-      '<td>' + Math.round(totalNeed) + ' ' + s.unit + '</td>' +
+      '<td>' + baseLabel + '</td>' +
+      '<td>' + s.rate + ' ' + s.unit + '/单位</td>' +
+      '<td>' + (Math.round(periodUse*100)/100) + ' ' + s.unit + '</td>' +
+      '<td>' + (Math.round(totalNeed*100)/100) + ' ' + s.unit + '</td>' +
       '<td class="qty">' + packs + ' ' + s.packUnit + '（' + s.packSize + s.unit + '/' + s.packUnit + '）</td>' +
       '</tr>';
   });
   html += '</tbody>';
-  const __g3=html;document.getElementById('supplyTable').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  document.getElementById('supplyTable').innerHTML=html;
 
-  // 统计
-  var totalDaily = totalUse;
   var items = SUPPLIES.length;
   var topItem = SUPPLIES[0];
   var topDaily = area * topItem.rate * freq;
-
-  const __g4='<div class="stat-card"><div class="v">' + Math.round(totalDaily) + '</div><div class="l">每日总消耗(ml/个)</div></div>' +
-    '<div class="stat-card"><div class="v">' + items + '</div><div class="l">物品种类</div></div>' +
-    '<div class="stat-card"><div class="v">' + period + ' 天</div><div class="l">统计周期</div></div>' +
-    '<div class="stat-card"><div class="v">' + Math.round(topDaily * period / topItem.packSize) + '</div><div class="l">全能清洁剂(瓶)</div></div>';document.getElementById('statGrid').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  document.getElementById('statGrid').innerHTML='<div class="stat-card"><div class="v">' + Math.round(totalLiquid) + ' ml</div><div class="l">液体类日耗（不与个数相加）</div></div>' +
+    '<div class="stat-card"><div class="v">' + Math.round(totalCount) + ' 件</div><div class="l">计数类日耗（个/块/双）</div></div>' +
+    '<div class="stat-card"><div class="v">' + totalPacks + ' 件</div><div class="l">建议采购包装件数</div></div>' +
+    '<div class="stat-card"><div class="v">' + period + ' 天</div><div class="l">统计周期</div></div>';
 }
 
 function copyResult(){
@@ -533,16 +558,25 @@ function __supply_usageExtras(){
 }
 function __supply_usageExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#supply_usageTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__supply_usageSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __supply_usageRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#supply_usageTable','supply-usage.csv'); } catch(e){}
+    var en=TBKit.util.isEn();
+    var areaRaw=raw('area'), area=Number(areaRaw), binCount=Number(raw('binCount')), personCount=Number(raw('personCount'));
+    var freq=parseFloat(document.getElementById('freq').value), period=Number(raw('period')), safety=Number(raw('safety'));
+    if(areaRaw===''||!isFinite(area)||area<=0||!isFinite(period)||!isFinite(safety)){ToolBox.showToast(en?'Please fix invalid inputs first':'请先修正无效输入','error');return;}
+    var old=document.getElementById('supplyHidden'); if(old) old.parentNode.removeChild(old);
+    var tbl=document.createElement('table'); tbl.id='supplyHidden'; tbl.style.display='none';
+    var head=['用品','估算基准','单位消耗','每日用量','周期用量','安全库存','含安全库存','建议采购包装','包装规格'];
+    if(en) head=['Item','Basis','Rate','Daily','Period','Safety stock','Total need','Packages','Pack size'];
+    var thead=document.createElement('thead'); var tr=document.createElement('tr');
+    head.forEach(function(h){var th=document.createElement('th');th.textContent=h;tr.appendChild(th);}); thead.appendChild(tr); tbl.appendChild(thead);
+    var tbody=document.createElement('tbody');
+    SUPPLIES.forEach(function(s){
+      var baseVal=s.basis==='bin'?binCount:(s.basis==='person'?personCount:area);
+      var daily=baseVal*s.rate*freq, pu=daily*period, ss=daily*safety, need=pu+ss, packs=Math.ceil(need/s.packSize);
+      var row=[s.name,s.basis==='bin'?'bins: '+binCount:(s.basis==='person'?'persons: '+personCount:'area: '+area),s.rate+s.unit,Math.round(daily*100)/100+''+s.unit,Math.round(pu*100)/100+''+s.unit,Math.round(ss*100)/100+''+s.unit,Math.round(need*100)/100+''+s.unit,packs+' '+s.packUnit,s.packSize+s.unit+'/'+s.packUnit];
+      var trr=document.createElement('tr'); row.forEach(function(v){var td=document.createElement('td');td.textContent=v;trr.appendChild(td);}); tbody.appendChild(trr);
+    });
+    tbl.appendChild(tbody); document.body.appendChild(tbl);
+    try{TBKit.util.exportTable('#supplyHidden',en?'supply-usage-detail.csv':'清洁用品消耗明细.csv');}finally{ if(tbl.parentNode) tbl.parentNode.removeChild(tbl); }
 }
 function __supply_usagePresets(){
     if (typeof TBKit === 'undefined') return;

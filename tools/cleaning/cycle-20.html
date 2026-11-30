@@ -282,9 +282,11 @@ function load() {
   try { carpets = JSON.parse(localStorage.getItem(CARPETS_KEY)) || []; } catch(e) { carpets = []; }
   try { logs = JSON.parse(localStorage.getItem(LOGS_KEY)) || []; } catch(e) { logs = []; }
 }
-function saveCarpets() { localStorage.setItem(CARPETS_KEY, JSON.stringify(carpets)); }
-function saveLogs() { localStorage.setItem(LOGS_KEY, JSON.stringify(logs)); }
+function __safeSave(key,val){ try{ localStorage.setItem(key, JSON.stringify(val)); return true; }catch(e){ ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Browser storage unavailable; record not saved.':'浏览器存储不可用，本次记录未保存。'),'error'); return false; } }
+function saveCarpets() { return __safeSave(CARPETS_KEY,carpets); }
+function saveLogs() { return __safeSave(LOGS_KEY,logs); }
 
+function parseLocalDate(str){ if(!str) return null; var d=new Date(str+'T00:00:00'); return isNaN(d.getTime())?null:d; }
 function fmtDate(d) {
   if (typeof d === 'number') d = new Date(d);
   var p = function(n){ return n < 10 ? '0' + n : n; };
@@ -311,20 +313,21 @@ function getLastLog(carpetId, taskId) {
 function getNextDate(carpet, taskId) {
   var freq = getTaskFreq(taskId, carpet);
   var last = getLastLog(carpet.id, taskId);
-  var base = last ? new Date(last.date) : new Date(carpet.start);
+  var base = parseLocalDate(last ? last.date : carpet.start);
   var next = new Date(base);
   next.setDate(next.getDate() + freq);
   return next;
 }
 
 function getDaysUntil(date) {
-  var today = new Date(todayStr());
+  var today = parseLocalDate(todayStr());
   return Math.ceil((date - today) / (1000 * 60 * 60 * 24));
 }
 
 function getUrgency(days, taskId) {
   var threshold = taskId === 'vacuum' ? 1 : (taskId === 'dry' ? 3 : 7);
-  if (days <= 0) return { level: 'over', label: '需处理' };
+  if (days < 0) return { level: 'over', label: '已超期' };
+  if (days === 0) return { level: 'soon', label: '今天到期' };
   if (days <= threshold) return { level: 'soon', label: '即将到期' };
   return { level: 'ok', label: '正常' };
 }
@@ -335,6 +338,8 @@ function __carpetExport(){
   if(!carpets||!carpets.length){ToolBox.showToast(en?'No carpets':'暂无地毯记录');return;}
   var tb=document.querySelector('#carpetHidden tbody');
   tb.innerHTML='';
+  var thead=document.querySelector('#carpetHidden thead');
+  if(thead){ thead.innerHTML='<tr>'+[en?'Carpet':'地毯',en?'Material':'材质',en?'Usage':'使用强度',en?'Task':'任务',en?'Freq (days)':'周期(天)',en?'Last Done':'上次完成',en?'Next Due':'下次到期',en?'Days Left':'剩余天数',en?'Status':'状态'].map(function(h){return '<th scope="col">'+h+'</th>';}).join('')+'</tr>'; }
   carpets.forEach(function(c){
     Object.keys(BASE_TASKS).forEach(function(taskId){
       var freq=getTaskFreq(taskId,c);
@@ -343,7 +348,7 @@ function __carpetExport(){
       var days=getDaysUntil(next);
       var urg=getUrgency(days,taskId);
       var tr=document.createElement('tr');
-      tr.innerHTML='<td>'+ToolBox.escHtml(c.name)+'</td><td>'+TYPE_FACTOR[c.type].name+'</td><td>'+c.usage+'</td><td>'+BASE_TASKS[taskId].name+'</td><td>'+freq+'</td><td>'+(last?last.date:c.start)+'</td><td>'+fmtDate(next)+'</td><td>'+days+'</td><td>'+urg.label+'</td>';
+      tr.innerHTML='<td>'+ToolBox.escHtml(c.name)+'</td><td>'+(TYPE_FACTOR[c.type]?TYPE_FACTOR[c.type].name:c.type)+'</td><td>'+(en?c.usage:({high:'高',medium:'中',low:'低'}[c.usage]||c.usage))+'</td><td>'+(en?taskId:BASE_TASKS[taskId].name)+'</td><td>'+freq+'</td><td>'+(last?last.date:c.start)+'</td><td>'+fmtDate(next)+'</td><td>'+days+'</td><td>'+urg.label+'</td>';
       tb.appendChild(tr);
     });
   });
@@ -356,8 +361,10 @@ function addCarpet() {
   var start = document.getElementById('carpetStart').value;
   if (!name) { ToolBox.showToast(i18nText('toast.msg782'), 'error'); return; }
   if (!start) { ToolBox.showToast(i18nText('toast.msg952'), 'error'); return; }
+  if(!parseLocalDate(start)){ToolBox.showToast('起始日期格式无效','error');return;}
+  if(parseLocalDate(start) > parseLocalDate(todayStr())){ToolBox.showToast('起始日期不能晚于今天','error');return;}
   carpets.push({ id: Date.now(), name: name, type: type, usage: usage, start: start, createdAt: Date.now() });
-  saveCarpets();
+  if(!saveCarpets()) return;
   document.getElementById('carpetName').value = '';
   document.getElementById('carpetStart').value = '';
   render();
@@ -376,8 +383,8 @@ function quickLog(carpetId, taskId) {
   var carpet = carpets.find(function(c){ return c.id === carpetId; });
   if (!carpet) return;
   var task = BASE_TASKS[taskId];
-  logs.push({ id: Date.now(), carpetId: carpetId, carpetName: carpet.name, type: taskId, typeName: task.name, date: todayStr(), area: '', note: '快速记录' });
-  saveLogs();
+  logs.push({ id: Date.now(), carpetId: carpetId, carpetName: carpet.name, carpetType: carpet.type, type: taskId, typeName: task.name, date: todayStr(), area: '-', note: '快速记录' });
+  if(!saveLogs()) return;
   render();
   ToolBox.showToast(carpet.name + ' ' + task.name + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" recorded":" 已记录"));
 }
@@ -390,6 +397,9 @@ function addLog() {
   var note = document.getElementById('logNote').value.trim();
   if (!carpetId) { ToolBox.showToast(i18nText('toast.msg934'), 'error'); return; }
   if (!date) { ToolBox.showToast(i18nText('toast.msg940'), 'error'); return; }
+  if(!parseLocalDate(date)){ToolBox.showToast('日期格式无效','error');return;}
+  if(parseLocalDate(date) > parseLocalDate(todayStr())){ToolBox.showToast('维护日期不能晚于今天','error');return;}
+  if(area!=='' && (!isFinite(Number(area)) || Number(area)<0)){ToolBox.showToast('面积须为不小于 0 的数值','error');return;}
   var carpet = carpets.find(function(c){ return c.id === carpetId; });
   var task = BASE_TASKS[type];
   logs.push({ id: Date.now(), carpetId: carpetId, carpetName: carpet ? carpet.name : ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown":"未知"), type: type, typeName: task.name, date: date, area: area || '-', note: note || '无' });
@@ -400,9 +410,29 @@ function addLog() {
   ToolBox.showToast(i18nText('toast.msg547'));
 }
 
+function editLog(id){
+  var l=logs.find(function(x){return x.id===id;}); if(!l) return;
+  var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  var d=prompt(en?'Date (YYYY-MM-DD)':'日期（YYYY-MM-DD）',l.date); if(d===null) return;
+  if(!parseLocalDate(d)||parseLocalDate(d)>parseLocalDate(todayStr())){ToolBox.showToast(en?'Invalid or future date':'日期无效或晚于今天','error');return;}
+  var a=prompt(en?'Area (m2, blank for none)':'面积（㎡，留空为无）',l.area==='-'?'':l.area); if(a===null) return;
+  if(a!==''&&(!isFinite(Number(a))||Number(a)<0)){ToolBox.showToast(en?'Area must be >= 0':'面积须不小于 0','error');return;}
+  var n=prompt(en?'Note':'备注',l.note==='无'?'':l.note); if(n===null) return;
+  l.date=d; l.area=a===''?'-':Number(a); l.note=n|| (en?'None':'无');
+  if(saveLogs()){ render(); ToolBox.showToast(en?'Record updated':'维护记录已更新'); }
+}
+function editCarpet(id){
+  var c=carpets.find(function(x){return x.id===id;}); if(!c) return;
+  var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  var n=prompt(en?'Carpet name':'地毯名称',c.name); if(n===null) return;
+  n=n.trim(); if(!n){ToolBox.showToast(en?'Name required':'名称不能为空','error');return;}
+  c.name=n;
+  if(saveCarpets()){ render(); ToolBox.showToast(en?'Carpet updated':'地毯资料已更新'); }
+}
 function delLog(id) {
+  if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Delete this maintenance record?':'确定删除这条维护记录？'))) return;
   logs = logs.filter(function(l){ return l.id !== id; });
-  saveLogs();
+  if(!saveLogs()) return;
   render();
   ToolBox.showToast(i18nText('toast.deleted'));
 }
@@ -416,7 +446,7 @@ function renderCarpets() {
     var usageName = carpet.usage === 'high' ? '高使用' : (carpet.usage === 'medium' ? '中使用' : '低使用');
     html += '<div class="carpet-card">';
     html += '<div class="carpet-head"><span class="carpet-name">🧶 ' + ToolBox.escHtml(carpet.name) + '</span><span class="type-badge">' + typeInfo.name + ' · ' + usageName + '</span></div>';
-    html += '<div class="tip-box tip-info" style="margin-bottom:10px;font-size:12px;">' + typeInfo.tip + '</div>';
+    html += '<div class="tip-box tip-info" style="margin-bottom:10px;font-size:12px;">' + typeInfo.tip + ' · 起始 ' + carpet.start + '</div>';
     Object.keys(BASE_TASKS).forEach(function(taskId) {
       var task = BASE_TASKS[taskId];
       var freq = getTaskFreq(taskId, carpet);
@@ -424,7 +454,7 @@ function renderCarpets() {
       var days = getDaysUntil(next);
       var last = getLastLog(carpet.id, taskId);
       var urgency = getUrgency(days, taskId);
-      var dayText = days <= 0 ? '超期' + Math.abs(days) + '天' : days + '天';
+      var dayText = days < 0 ? '超期' + Math.abs(days) + '天' : (days === 0 ? '今天' : days + '天');
       html += '<div class="task-row">';
       html += '<span class="task-icon">' + task.icon + '</span>';
       html += '<div class="task-info">';
@@ -433,10 +463,10 @@ function renderCarpets() {
       html += '</div>';
       html += '<span class="urgency-badge urgency-' + urgency.level + '">' + urgency.label + '</span>';
       html += '<span style="font-size:13px;font-weight:600;color:' + (days <= 0 ? 'var(--danger)' : (days <= 3 ? 'var(--warning)' : 'var(--success)')) + ';min-width:50px;text-align:center;">' + dayText + '</span>';
-      html += '<button class="mini-btn" onclick="quickLog(' + carpet.id + ',\'' + taskId + '\')" aria-label="记录">✅</button>';
+      html += '<button class="mini-btn" onclick="quickLog(' + carpet.id + ',\'' + taskId + '\')" aria-label="为' + ToolBox.escHtml(carpet.name) + '记录' + task.name + '" title="记录' + task.name + '">✅</button>';
       html += '</div>';
     });
-    html += '<div style="margin-top:8px;"><button class="mini-btn" onclick="delCarpet(' + carpet.id + ')" style="color:var(--danger);">删除地毯</button></div>';
+    html += '<div style="margin-top:8px;"><button class="mini-btn" onclick="editCarpet(' + carpet.id + ')">编辑地毯</button> <button class="mini-btn" onclick="delCarpet(' + carpet.id + ')" style="color:var(--danger);">删除地毯</button></div>';
     html += '</div>';
   });
   list.innerHTML=html;
@@ -445,12 +475,14 @@ function renderCarpets() {
 function renderLogList() {
   var list = document.getElementById('logList');
   var sel = document.getElementById('logCarpet');
+  var keep=sel.value;
   const __h2='<option value="">请选择地毯</option>' + carpets.map(function(c){ return '<option value="' + c.id + '">' + ToolBox.escHtml(c.name) + '</option>'; }).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){sel.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}sel.innerHTML=__h2;
+  if(keep && carpets.some(function(c){return String(c.id)===String(keep);})) sel.value=keep;
   if (!logs.length) { const __h3='<div class="empty">暂无维护记录</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h3; return; }
   var sorted = logs.slice().sort(function(a, b){ return new Date(b.date) - new Date(a.date); });
   var html = '<table><thead><tr><th>日期</th><th>地毯</th><th>类型</th><th>面积</th><th>备注</th><th>操作</th></tr></thead><tbody>';
   sorted.forEach(function(l) {
-    html += '<tr><td>' + l.date + '</td><td>' + ToolBox.escHtml(l.carpetName) + '</td><td>' + l.typeName + '</td><td>' + (l.area || '-') + '</td><td>' + ToolBox.escHtml(l.note) + '</td><td><button class="mini-btn" onclick="delLog(' + l.id + ')" style="color:var(--danger);">删除</button></td></tr>';
+    html += '<tr><td>' + l.date + '</td><td>' + ToolBox.escHtml(l.carpetName) + (l.carpetType&&TYPE_FACTOR[l.carpetType]?' · '+TYPE_FACTOR[l.carpetType].name:'') + '</td><td>' + l.typeName + '</td><td>' + (l.area || '-') + '</td><td>' + ToolBox.escHtml(l.note) + '</td><td><button class="mini-btn" onclick="editLog(' + l.id + ')">编辑</button> <button class="mini-btn" onclick="delLog(' + l.id + ')" style="color:var(--danger);">删除</button></td></tr>';
   });
   html += '</tbody></table>';
   list.innerHTML=html;
