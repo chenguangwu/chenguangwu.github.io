@@ -714,6 +714,49 @@ const CASES = [
   { slug: "math/determinant-2x2", inputs: { a: "0.1", b: "0.3", c: "0.3", d: "0.9" }, expect: ["1.39e-17", "奇异矩阵（不可逆；ad 与 bc 在双精度下仅差"], ref: "SMS-163 相对容差：ad=0.1×0.9=0.09000000000000001、bc=0.3×0.3=0.09，双精度残差 det=1.3877788e-17 ⇒ toExponential(2)=1.39e-17。判定用 |det| ≤ 1e-12·max(|ad|,|bc|)=9.0e-14 ⇒ 奇异（旧 det===0 判非奇异，与展示的 0.00 自相矛盾），并在文案标注残差量级。默认 1,2,3,4 ⇒ det=−2.00 非奇异，不出现这两串。" },
   { slug: "math/circular-permutation", inputs: { n: "2.5" }, expect: ["⚠ n 必须是正整数"], ref: "小数 n 曾被 Math.min 接受并由 lnFact 循环静默截断；新守卫应拒绝。默认 n=5→24 不含该提示。" },
 
+  {
+    slug: "math/geometric-series-sum",
+    inputs: { a: "0", r: "2", n: "4" },
+    expect: ["0.0000（首项为 0）", "前 n 项和 S_n"],
+    ref: "第54批：首项为 0 时各项恒为 0，无穷和应为 0，不再因 |r|≥1 误报不收敛。"
+  },
+  {
+    slug: "math/geometric-series-sum",
+    inputs: { a: "1", r: "0.9999999999995", n: "1000000000000" },
+    expect: ["786922642424.1893", "不收敛"],
+    ref: "第54批：公比与 1 相差 5e-13 时走 expm1/log1p 稳定式，结果约 7.869e11 而非当作 1 得 1e12；无穷和因 |r|<1 收敛。"
+  },
+  {
+    slug: "math/geometric-series-sum",
+    inputs: { a: "1", r: "0.5", n: "2.5" },
+    expect: ["项数 n 必须为正整数", "不支持小数"],
+    ref: "第54批：项数只接受正整数，2.5 不再参与前 n 项和、末项与辅助表。"
+  },
+  {
+    slug: "math/nth-term-geometric",
+    inputs: { a1: "1", r: "-2", n: "3" },
+    expect: ["4.000", "±2.00000", "偶次方根有正负两解"],
+    ref: "第54批：a₁=1、q=−2、n=3 时 a₃=4；回算公比必须列出 ±2，不能只给 +2。"
+  },
+  {
+    slug: "math/nth-term-geometric",
+    inputs: { a1: "2", r: "3", n: "2.5" },
+    expect: ["项数 n 必须为正整数", "不支持小数"],
+    ref: "第54批：主结果与辅助表共用严格 n 校验，2.5 时表清空且不写历史。"
+  },
+  {
+    slug: "math/arithmetic-series-sum",
+    inputs: { n: "1", a1: "1", an: "10" },
+    expect: ["n=1 时，首项与末项必须是同一项", "相互矛盾"],
+    ref: "第54批：单项数列首末项必须相等；n=1、a₁=1、aₙ=10 不再输出 5.5。"
+  },
+  {
+    slug: "math/arithmetic-series-sum",
+    inputs: { n: "2.5", a1: "1", an: "10" },
+    expect: ["项数 n 必须为正整数", "不支持小数"],
+    ref: "第54批：项数校验为正整数，2.5 不再计算并与辅助表脱节。"
+  },
+
 ];
 
 async function main() {

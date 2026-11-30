@@ -241,17 +241,29 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __assRaw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+function __assCompute(){
+ const rn=__assRaw('n'), ra=__assRaw('a1'), rb=__assRaw('an');
+ if(rn===''||ra===''||rb==='') return {error:'请逐项填写项数 n、首项 a₁ 和末项 aₙ；单个空值不会被当作 0。'};
+ if(!/^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(ra)||!/^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(rb)) return {error:'首项和末项必须是有效数值（可为 0 或负数）。'};
+ if(!/^\d+$/.test(rn)||Number(rn)<1) return {error:'项数 n 必须为正整数（不支持小数、负数或空值）。'};
+ const n=Number(rn), a1=Number(ra), an=Number(rb);
+ if(!isFinite(a1)||!isFinite(an)) return {error:'首项和末项必须是有限数值。'};
+ if(n===1 && a1!==an) return {error:'项数 n=1 时，首项与末项必须是同一项（数值相等）；当前输入相互矛盾。'};
+ const Sn=n*(a1+an)/2;
+ if(!isFinite(Sn)) return {error:'结果超出可计算范围。'};
+ return {n,a1,an,Sn,d:n>=2?(an-a1)/(n-1):null,avg:Sn/n};
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            if(['n','a1','an'].every(function(id){var e=document.getElementById(id);return !e||String(e.value).trim()==='';})){ToolBox.setResult('result','<p class="tip-error">请输入必要参数后再计算。</p>');return;}
-            const n=num('n'),a1=num('a1'),an=num('an');
-            const Sn=n*(a1+an)/2;
-            const __g1=dataGrid([
-                [Sn.toFixed(2),'前 n 项和 S_n'],
-                [(n>=2?((an-a1)/(n-1)).toFixed(4):'—'), '公差 d'],
-                [(Sn/(n||1)).toFixed(4), '各项平均值']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+ const g=__assCompute(); window.__assLast=g;
+ if(g.error){ document.getElementById('arithmetic_series_sumTable').innerHTML=''; ToolBox.setResult('result','<p class="tip-error">'+g.error+'</p>'); return; }
+ const __g1=dataGrid([
+  [g.Sn.toFixed(2),'前 n 项和 S_n'],
+  [(g.d===null?'—（n=1，无公差）':g.d.toFixed(4)), '公差 d'],
+  [g.avg.toFixed(4), '各项平均值']
+ ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+}
 function resetForm(){document.getElementById('n').value = '10';
       document.getElementById('a1').value = '1';
       document.getElementById('an').value = '10';
@@ -262,19 +274,18 @@ function __arithmetic_series_sumNum(id){var e=document.getElementById(id);var v=
 function __arithmetic_series_sumExtras(){
     function __arithmetic_series_sumRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var n=num('n'),a1=num('a1'),an=num('an');
-    var Sn=n*(a1+an)/2;
-    if (!isFinite(__arithmetic_series_sumNum('n')) || !isFinite(__arithmetic_series_sumNum('a1')) || !isFinite(__arithmetic_series_sumNum('an'))) return;
+    var g=__assCompute();
+    if(g.error){ var __t=document.getElementById('arithmetic_series_sumTable'); if(__t)__t.innerHTML=''; return; }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#arithmetic_series_sumTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['前 n 项和 S_n', Sn.toFixed(2)],
-            ['公差 d', (n>=2?((an-a1)/(n-1)).toFixed(4):'—')],
-            ['各项平均值', (Sn/(n||1)).toFixed(4)],
+            ['前 n 项和 S_n', g.Sn.toFixed(2)],
+            ['公差 d', (g.d===null?'—（n=1，无公差）':g.d.toFixed(4))],
+            ['各项平均值', g.avg.toFixed(4)],
         ]
     });
-    TBKit.history.record({n:__arithmetic_series_sumRaw('n'), a1:__arithmetic_series_sumRaw('a1'), an:__arithmetic_series_sumRaw('an'), Sn:Sn});
+    TBKit.history.record({n:__arithmetic_series_sumRaw('n'), a1:__arithmetic_series_sumRaw('a1'), an:__arithmetic_series_sumRaw('an'), Sn:g.Sn});
     function __arithmetic_series_sumRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#arithmetic_series_sumHist',function(rec){ __arithmetic_series_sumRestore(rec); calcTool(); });
     TBKit.util.diffBox('#arithmetic_series_sumDiff',['Sn']);
