@@ -394,6 +394,12 @@ const CASES = [
   },
   {
     slug: "design/depth-of-field-calculator",
+    inputs: { sensor: "1", focal: "85", aperture: "2.8", distance: "3" },
+    expect: ["0.10m 前景深（对焦面→近限）", "0.11m 后景深（对焦面→远限）"],
+    ref: "第45批区分：近限 2.90m、远限 3.11m 是绝对位置；前景深 = 3−2.9017=0.0983→0.10m，后景深 = 3.1135−3=0.1135→0.11m。",
+  },
+  {
+    slug: "design/depth-of-field-calculator",
     inputs: { sensor: "2.7", focal: "50", aperture: "1.8", distance: "2" },
     expect: ["126.3m"],
     ref: "D-N6：1英寸画幅（sensor=2.7）CoC=0.011mm，超焦距 H=f²/(N·c)=50²/(1.8×0.011)=126262.6mm → 126.3m（超焦距卡显示一位小数）。旧实现 1英寸与全画幅 value 同为 1，选 1英寸仍按 c=0.03 算得 46.3m；修复后独立 value=2.7 命中 coc[2.7]=0.011。全画幅(sensor=1)仍得 46.3m、APS-C(1.5)得 84.2m，互不相同可判别。",
@@ -401,11 +407,11 @@ const CASES = [
   {
     slug: "design/focal-length-equivalent",
     inputs: { focal: "35", fromSensor: "fullframe", toSensor: "aps-c" },
-    expect: ["56.0mm", "35.6° × 24.2°"],
+    expect: ["21.9mm", "54.4° × 37.8°"],
     ref: "去默认化（原 fullframe→fullframe 裁切系数 1，等效焦距与输入相同、判别力为零）："
-      + "35mm 转 APS-C（佳能，裁切 1.6×）⇒ 等效焦距 = 35 × 1.6 = 56.0mm；"
-      + "视角 = 2·atan(36/(2×56)) = 35.64°、2·atan(24/(2×56)) = 24.19° → 35.6° × 24.2°（全画幅 36×24mm）。"
-      + "默认 50mm 同画幅得 50.0mm / 39.6° × 27.0°",
+      + "35mm 全画幅镜头转 APS-C（佳能 1.6×）⇒ 获得同视角所需实际焦距 = 35 ÷ 1.6 = 21.9mm；"
+      + "视角按 APS-C 22.5×15mm 与 21.875mm 计算 = 54.4° × 37.8°；反算全画幅等效仍为 35mm。"
+      + "旧用例 56.0mm/35.6° 把方向写反（把 APS-C 实际 56mm 当成全幅镜头转 APS-C）。",
   },
   {
     slug: "design/focal-length-equivalent",
@@ -413,6 +419,24 @@ const CASES = [
     expect: ["⚠ 请输入 1–2000mm 之间的有效焦距。"],
     ref: "零焦距：修复前 `+value||0` 得到 0，输出 `0.0mm` 等效与 `180.0° × 180.0°` 视角（FOV 退化、条宽 NaN）；"
       + "修复后应显式提示并清空结果条。默认 50mm 不含该提示 ⇒ 判别明确。",
+  },
+  {
+    slug: "design/focal-length-equivalent",
+    inputs: { focal: "50", fromSensor: "fullframe", toSensor: "fullframe", compareFocal: "50" },
+    expect: ["50mm 全画幅等效 → 31.3mm 实际焦距"],
+    ref: "第45批方向口径：画幅对比输入为全画幅等效焦距，输出各画幅获得同视角所需的实际焦距，不再把 31mm 标成全幅等效；APS-C 佳能 1.6x ⇒ 50/1.6=31.25，toFixed(1) 得 31.3mm。",
+  },
+  {
+    slug: "design/image-dpi-converter",
+    inputs: { w3: "2560", h3: "1440", diag3: "6.1", viewDist3: "30" },
+    expect: ["像素密度参考：482 PPI", "291 PPI"],
+    ref: "第45批口径：PPI 只作像素密度参考，不再按 <150/300 阈值断言整体画质；2560×1440/6.1 英寸 ⇒ 482 PPI，30cm 观看距离 1 角分极限约 3438/(30/2.54)=291 PPI。",
+  },
+  {
+    slug: "design/photo-storage-calculator",
+    inputs: { count: "1000", megapixel: "24", format: "raw", bit: "14", cardSize: "1000", video: "0" },
+    expect: ["1 TB", "存储卡（厂商十进制）"],
+    ref: "第45批容量口径：1 TB 按厂商十进制 = 1000 GB（旧值 1024 会让参考张数高估约 2.4%），2 TB = 2000 GB；卡头显示 1 TB 而非 1000 GB。",
   },
   {
     slug: "design/detector-29",
@@ -1737,7 +1761,7 @@ const CASES = [
       "sensor": "1.5"
     },
     "expect": [
-      "2.00m ~ ∞\n2.00m 近点清晰 ∞ 远点清晰 2.1m 超焦距"
+      "2.00m ~ ∞\n2.00m 近限（清晰范围起点） ∞ 远限（清晰范围终点） 40.00m 前景深（对焦面→近限） ∞ 后景深（对焦面→远限） 2.1m 超焦距"
     ],
     "ref": "自动补强（B类零用例，2026-10-25 去双重裁剪后 h=f²/(N·c)=42²/(42×0.02)=2100mm=2.1m（f/42 光圈、APS-C c=0.02）；s=42m>h ⇒ 仅远点=∞，近点 = h·s/(h+s−f) = 2100×42000/(2100+42000−42) = 2001.9mm → 2.00m。原 expect `—m ~ ∞` 记录的是修复前「近点也误判为 ∞」的缺陷输出（经通用替换成 —），现按正确公式更新。默认态（50mm/1.8/2m/全幅 → 46.4m）不含该串 ⇒ 强判别、零逃生。"
   },
