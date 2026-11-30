@@ -50,10 +50,12 @@
 .format-btn{padding:6px 12px;border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:12px;background:var(--card-bg);color:var(--text-light);}
 .format-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
 .preset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;}
-.preset-item{border:1px solid var(--border);border-radius:8px;overflow:hidden;cursor:pointer;transition:all 0.15s;}
+.preset-item{border:1px solid var(--border);border-radius:8px;overflow:hidden;cursor:pointer;transition:all 0.15s;display:block;width:100%;padding:0;background:var(--bg-card);font:inherit;color:inherit;text-align:left;}
 .preset-item:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.1);border-color:var(--primary);}
 .preset-item .preset-colors{display:flex;height:50px;}
-.preset-item .preset-colors div{flex:1;}
+.preset-item .preset-colors span{flex:1;}
+.preset-item:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.preset-item.is-current{border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 30%,transparent);}
 .preset-item .preset-name{padding:8px;font-size:12px;text-align:center;color:var(--text-light);}
 .image-upload-area{border:2px dashed var(--border);border-radius:10px;padding:30px;text-align:center;cursor:pointer;transition:all 0.15s;margin-bottom:12px;}
 .image-upload-area:hover{border-color:var(--primary);background:var(--result-bg);}
@@ -661,18 +663,29 @@ function applyPreset(presetColors){
   renderPalette();
   updateCSSOutput();
   updateFavBtn();
+  renderPresets();
+  renderFavorites();
+}
+
+function presetNameHtml(name){
+  return String(name).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 
 function renderPresets(){
   const list = document.getElementById('presetList');
-  const __h1=PRESETS.map(p => `
-    <div class="preset-item" onclick='applyPreset(${JSON.stringify(p.colors)})'>
-      <div class="preset-colors">
-        ${p.colors.map(c => `<div style="background:${c};"></div>`).join('')}
-      </div>
-      <div class="preset-name">${p.name}</div>
-    </div>
-  `).join('');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h1;
+  const en = (typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  const currentKey = colors.join('|');
+  const __h1=PRESETS.map(p => {
+    const name = presetNameHtml(p.name);
+    const cur = p.colors.join('|') === currentKey;
+    return `
+    <button type="button" class="preset-item${cur ? ' is-current' : ''}" aria-label="${en ? 'Apply preset ' : '应用预设 '}${name}"${cur ? ' aria-current="true"' : ''} onclick='applyPreset(${JSON.stringify(p.colors)})'>
+      <span class="preset-colors">
+        ${p.colors.map(c => `<span style="background:${c};"></span>`).join('')}
+      </span>
+      <span class="preset-name">${name}${cur ? ' ✓' : ''}</span>
+    </button>`;
+  }).join('');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h1;
 }
 
 function renderFavorites(){
@@ -687,14 +700,19 @@ function renderFavorites(){
   }
   
   empty.style.display = 'none';
-  const __h3=favs.map((f, i) => `
-    <div class="preset-item" onclick='applyPreset(${JSON.stringify(f.colors)})'>
-      <div class="preset-colors">
-        ${f.colors.map(c => `<div style="background:${c};"></div>`).join('')}
-      </div>
-      <div class="preset-name">${f.name || '收藏 ' + (i+1)}</div>
-    </div>
-  `).join('');if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h3;
+  const en = (typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  const currentKey = colors.join('|');
+  const __h3=favs.map((f, i) => {
+    const name = presetNameHtml(f.name || '收藏 ' + (i+1));
+    const cur = f.colors.join('|') === currentKey;
+    return `
+    <button type="button" class="preset-item${cur ? ' is-current' : ''}" aria-label="${en ? 'Apply favourite ' : '应用收藏 '}${name}"${cur ? ' aria-current="true"' : ''} onclick='applyPreset(${JSON.stringify(f.colors)})'>
+      <span class="preset-colors">
+        ${f.colors.map(c => `<span style="background:${c};"></span>`).join('')}
+      </span>
+      <span class="preset-name">${name}${cur ? ' ✓' : ''}</span>
+    </button>`;
+  }).join('');if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h3;
 }
 
 function switchTab(tab){

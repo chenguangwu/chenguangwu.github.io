@@ -359,7 +359,7 @@
   /* ============================================================
    * 5. PANE 2 · 调色板
    * ========================================================== */
-  var S2 = { colors: [], type: 'deuteranopia' };
+  var S2 = { colors: [], type: 'deuteranopia', report: null, stale: false };
 
   (function initTypeSelect() {
     var sel = $('c2Type'), h = '';
@@ -369,14 +369,43 @@
     sel.innerHTML = h;
   })();
 
-  function parsePaletteText(txt) {
+  function parsePaletteReport(txt) {
     var parts = String(txt).split(/[\s,;，、\n\r\t]+/).filter(function (s) { return s.length > 0; });
-    var out = [];
-    for (var i = 0; i < parts.length && out.length < 12; i++) {
+    var out = [], invalid = [], overflow = [];
+    for (var i = 0; i < parts.length; i++) {
       var c = hexToRgb(parts[i]);
-      if (c) { out.push(c); }
+      if (!c) { invalid.push(parts[i]); }
+      else if (out.length >= 12) { overflow.push(parts[i]); }
+      else { out.push(c); }
     }
-    return out;
+    return { colors: out, invalid: invalid, overflow: overflow, total: parts.length };
+  }
+  function parsePaletteText(txt) {
+    return parsePaletteReport(txt).colors;
+  }
+  function renderPaletteNotice() {
+    var box = $('c2Parse');
+    if (!box) { return; }
+    var rep = S2.report;
+    if (!rep && !S2.stale) { box.innerHTML = ''; return; }
+    var html = '';
+    if (S2.stale) {
+      html += '<div class="cbs-warn">' + B('输入已变化，下方结果仍是上一次分析，请点击「解析并分析」更新。', 'The input has changed. The results below are from the previous analysis — press “Parse and analyse” to update.') + '</div>';
+    }
+    if (rep) {
+      var notes = [];
+      if (rep.invalid.length) {
+        notes.push(B('已忽略 ', 'Ignored ') + '<b>' + rep.invalid.length + '</b>' + B(' 个无效项：', ' invalid item(s): ') +
+          '<span class="cbs-mono">' + esc(rep.invalid.slice(0, 6).join(', ')) + (rep.invalid.length > 6 ? '…' : '') + '</span>');
+      }
+      if (rep.overflow.length) {
+        notes.push(B('超过 12 色上限，未参与分析：', 'Over the 12-colour limit, not analysed: ') +
+          '<span class="cbs-mono">' + esc(rep.overflow.slice(0, 6).join(', ')) + (rep.overflow.length > 6 ? '…' : '') + '</span>');
+      }
+      notes.push(B('本次实际分析 ', 'Actually analysed ') + '<b>' + rep.colors.length + '</b>' + B(' 个颜色。', ' colour(s).'));
+      html += '<div class="cbs-note">' + notes.join('<br>') + '</div>';
+    }
+    box.innerHTML = html;
   }
 
   function renderPalette() {
@@ -495,21 +524,41 @@
     }
   }
 
+  $('c2Input').addEventListener('input', function () {
+    S2.stale = true;
+    renderPaletteNotice();
+  });
   $('c2Apply').addEventListener('click', function () {
-    var c = parsePaletteText($('c2Input').value);
-    if (!c.length) { toast(B('未解析到有效 HEX 颜色', 'No valid HEX colors found')); return; }
-    S2.colors = c; renderPalette();
+    var rep = parsePaletteReport($('c2Input').value);
+    S2.report = rep; S2.stale = false;
+    if (!rep.colors.length) {
+      S2.colors = [];
+      renderPalette(); renderPaletteNotice();
+      toast(B('未解析到有效 HEX 颜色', 'No valid HEX colors found'));
+      return;
+    }
+    S2.colors = rep.colors;
+    renderPalette(); renderPaletteNotice();
+    if (rep.invalid.length || rep.overflow.length) {
+      toast(B('已分析 ' + rep.colors.length + ' 色，忽略 ' + (rep.invalid.length + rep.overflow.length) + ' 个未参与项',
+        'Analysed ' + rep.colors.length + ' colours; skipped ' + (rep.invalid.length + rep.overflow.length) + ' item(s)'), 'warning');
+    }
   });
   $('c2Demo').addEventListener('click', function () {
     var demo = ['#E41A1C', '#377EB8', '#4DAF4A', '#984EA3', '#FF7F00'];
     $('c2Input').value = demo.join('\n');
-    S2.colors = demo.map(hexToRgb); renderPalette();
+    S2.colors = demo.map(hexToRgb);
+    S2.report = { colors: S2.colors.slice(), invalid: [], overflow: [], total: demo.length };
+    S2.stale = false;
+    renderPalette(); renderPaletteNotice();
   });
   $('c2SortL').addEventListener('click', function () {
     if (!S2.colors.length) { return; }
     S2.colors.sort(function (a, b) { return rgbToLab(a)[0] - rgbToLab(b)[0]; });
     $('c2Input').value = S2.colors.map(function (c) { return rgbToHex(c[0], c[1], c[2]); }).join('\n');
-    renderPalette();
+    S2.report = { colors: S2.colors.slice(), invalid: [], overflow: [], total: S2.colors.length };
+    S2.stale = false;
+    renderPalette(); renderPaletteNotice();
   });
   $('c2Type').addEventListener('change', function () { S2.type = this.value; renderMatrix(); });
   $('c2Chips').addEventListener('click', function (e) {
@@ -517,7 +566,9 @@
     if (!b) { return; }
     S2.colors.splice(parseInt(b.getAttribute('data-idx'), 10), 1);
     $('c2Input').value = S2.colors.map(function (c) { return rgbToHex(c[0], c[1], c[2]); }).join('\n');
-    renderPalette();
+    S2.report = { colors: S2.colors.slice(), invalid: [], overflow: [], total: S2.colors.length };
+    S2.stale = false;
+    renderPalette(); renderPaletteNotice();
   });
   $('c2Export').addEventListener('click', function () {
     if (!S2.colors.length) { toast(B('请先解析调色板', 'Please parse a palette first')); return; }
