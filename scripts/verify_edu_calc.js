@@ -3171,7 +3171,7 @@ const CASES = [
 
   {
     slug: "edu/word-count-pages",
-    inputs: { "word-count": "1000", "images-ratio": "20" },
+    inputs: { "words": "1000", "imgs": "10" },
     clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/word-count-pages.html','utf8');var ok=h.indexOf('剩余等效字位')>=0&&h.indexOf('图表折算')>=0&&h.indexOf('不等于剩余文字字符数')>=0;document.getElementById('__tbProbe').textContent='JL37A:'+(ok?'OK':'BAD');"],
     expect: ["JL37A:OK"],
     ref: "L37-1：图表增幅下结果不得把等效字位写成剩余字数；需标注折算口径。",
@@ -3185,7 +3185,7 @@ const CASES = [
   },
   {
     slug: "edu/generator-26",
-    inputs: { "rooms": "3", "items-per-room": "3" },
+    inputs: { "roomCount": "4", "furnitureCount": "2", "seqCount": "3" },
     clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/generator-26.html','utf8');var ok=h.indexOf('hanging above')>=0&&h.indexOf('顶部吊着')>=0&&h.indexOf('customRooms')>=0&&h.indexOf('customItems')>=0&&h.indexOf('readLines')>=0;document.getElementById('__tbProbe').textContent='JL37C:'+(ok?'OK':'BAD');"],
     expect: ["JL37C:OK"],
     ref: "L37-3：同一家具最多 9 个序号，动作需 9 个互不重复位置并支持自定义内容。",
