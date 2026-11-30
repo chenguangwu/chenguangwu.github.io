@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入两向量各分量，求点积。">Compute the dot product of two 3D vectors and the included angle.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">三维点积（数量积）：A·B = a_x×b_x + a_y×b_y + a_z×b_z（六个分量两两相乘再求和）；联动量：图表按 |A| 与夹角 θ 给出投影口径 A·B = |A|·cosθ 与 cosθ。校验：无强校验，分量空值按 0 兜底。判据：无固定分级，点积 =0 两矢量正交、&gt;0 夹角为锐角、&lt;0 为钝角，结果保留两位小数。</div>
+      <div class="formula-eq">三维点积（数量积）：A·B = a_x×b_x + a_y×b_y + a_z×b_z（六个分量两两相乘再求和）。联动量：|A|、|B|、夹角 θ = arccos(A·B/(|A||B|))；曲线按固定 |A|、|B| 画 A·B = |A||B|cosθ。校验：六个分量必填且为有限数值，空值不等于 0；任一向量为零向量时点积为 0、夹角无定义。判据：点积 =0 两向量正交、&gt;0 夹角为锐角、&lt;0 为钝角；主结果保留两位小数，模长保留四位。</div>
       <p class="formula-desc">输入两向量各分量，求点积。</p>
     </div>
 
@@ -256,15 +256,26 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __dprEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function __dprState(){
+ const ids=['ax','ay','az','bx','by','bz'],v={};
+ for(const id of ids){const e=document.getElementById(id);if(!e||String(e.value==null?'':e.value).trim()==='')return {error:__dprEn()?'Fill in all six vector components; a blank is not 0.':'请填写两个向量的全部六个分量；空值不等于 0。'};const t=String(e.value).trim(),x=Number(t);if(!Number.isFinite(x))return {error:__dprEn()?'Components must be finite numbers.':'分量必须是有限数值。'};v[id]=x;}
+ var A=[v.ax,v.ay,v.az],B=[v.bx,v.by,v.bz];
+ var na=Math.hypot(A[0],A[1],A[2]), nb=Math.hypot(B[0],B[1],B[2]);
+ var dp=A[0]*B[0]+A[1]*B[1]+A[2]*B[2];
+ var ang=(na===0||nb===0)?null:Math.acos(Math.max(-1,Math.min(1,dp/(na*nb))));
+ return {ax:v.ax,ay:v.ay,az:v.az,bx:v.bx,by:v.by,bz:v.bz,na:na,nb:nb,dp:dp,ang:ang,zero:na===0||nb===0};
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            if(['ax','ay','az','bx','by','bz'].some(function(id){var e=document.getElementById(id);return !e||String(e.value).trim()==='';})){ToolBox.setResult('result','<p class="tip-error">请填写全部必要参数后再计算；空值不等于 0。</p>');return;}
-            const ax=num('ax'),ay=num('ay'),az=num('az'),bx=num('bx'),by=num('by'),bz=num('bz');
-            const dp=ax*bx+ay*by+az*bz;
-            const __g1=dataGrid([
-                [dp.toFixed(2),'点积 A·B']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+ const st=__dprState();
+ if(st.error){document.getElementById('dot_productTable').innerHTML='';__dprValid=false;ToolBox.setResult('result','<p class="tip-error">'+st.error+'</p>');return;}
+ __dprValid=true;
+ const en=__dprEn();
+ const rows=[[st.dp.toFixed(2),en?'Dot product A·B':'点积 A·B'],[st.na.toFixed(4),en?'|A|':'|A|'],[st.nb.toFixed(4),en?'|B|':'|B|'],[st.zero?(en?'undefined (zero vector)':'无定义（存在零向量）'):(st.ang*180/Math.PI).toFixed(2)+'°',en?'Angle θ':'夹角 θ']];
+ const g=dataGrid(rows);ToolBox.setResult('result',String(g));
+}
+var __dprValid=false;
 function resetForm(){document.getElementById('ax').value = '1';
       document.getElementById('ay').value = '2';
       document.getElementById('az').value = '3';
@@ -278,23 +289,18 @@ function __dot_productNum(id){var e=document.getElementById(id);var v=e?parseFlo
 function __dot_productExtras(){
     function __dot_productRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var ax=num('ax'),ay=num('ay'),az=num('az'),bx=num('bx'),by=num('by'),bz=num('bz');
-    var dp=ax*bx+ay*by+az*bz;
-    if (!isFinite(__dot_productNum('ax')) || !isFinite(__dot_productNum('ay')) || !isFinite(__dot_productNum('az')) || !isFinite(__dot_productNum('bx')) || !isFinite(__dot_productNum('by')) || !isFinite(__dot_productNum('bz'))) return;
+    var st=__dprState();
+    if(st.error){try{document.getElementById('dot_productTable').innerHTML='';}catch(e){}return;}
     var en=TBKit.util.isEn();
-    TBKit.matrix.table('#dot_productTable',{
-        head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['点积 A·B', dp.toFixed(2)],
-        ]
-    });
-    TBKit.history.record({ax:__dot_productRaw('ax'), ay:__dot_productRaw('ay'), az:__dot_productRaw('az'), bx:__dot_productRaw('bx'), by:__dot_productRaw('by'), bz:__dot_productRaw('bz'), dp:dp});
+    var rows=[[en?'Dot product A·B':'点积 A·B', st.dp.toFixed(2)],[en?'|A|':'|A|', st.na.toFixed(4)],[en?'|B|':'|B|', st.nb.toFixed(4)],[en?'Angle θ':'夹角 θ', st.zero?(en?'undefined (zero vector)':'无定义（存在零向量）'):(st.ang*180/Math.PI).toFixed(2)+'°']];
+    TBKit.matrix.table('#dot_productTable',{head:en?['Item','Value']:['项目','数值'],rows:rows});
+    TBKit.history.record({ax:__dot_productRaw('ax'), ay:__dot_productRaw('ay'), az:__dot_productRaw('az'), bx:__dot_productRaw('bx'), by:__dot_productRaw('by'), bz:__dot_productRaw('bz'), dp:st.dp});
     function __dot_productRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#dot_productHist',function(rec){ __dot_productRestore(rec); calcTool(); });
     TBKit.util.diffBox('#dot_productDiff',['dp']);
 }
 function __dot_productExport(){
-    if (typeof TBKit === 'undefined') return;
+    if (typeof TBKit === 'undefined' || !__dprValid) return;
     try { TBKit.util.exportTable('#dot_productTable','dot-product.csv'); } catch(e){}
 }
 function __dot_productPresets(){
@@ -337,18 +343,15 @@ else document.addEventListener('DOMContentLoaded', __dot_productBoot);
 </div>
 <script>
 function __dprSweep(){
-  var ax=num('ax'), ay=num('ay'), az=num('az');
-  if(!isFinite(ax)||!isFinite(ay)||!isFinite(az))return null;
-  var na=Math.sqrt(ax*ax+ay*ay+az*az);
-  if(na===0)return null;
+  var st=__dprState(); if(st.error||st.zero)return null;
+  var na=st.na, nb=st.nb;
   var labels=[], dP=[], dC=[];
   var ths=[0,30,45,60,90,120,150,180];
   for(var k=0;k<ths.length;k++){
     var tv=ths[k]*Math.PI/180;
-    var dpv=na*Math.cos(tv);
     labels.push(ths[k].toFixed(0));
-    dP.push(Math.round(dpv*1000)/1000);
-    dC.push(Math.round(Math.cos(tv)*1000)/1000);
+    dP.push(na*nb*Math.cos(tv));
+    dC.push(Math.cos(tv));
   }
   return {labels:labels,dP:dP,dC:dC};
 }
@@ -356,7 +359,7 @@ function __dprChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__dprSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#dprChart',{title:en?'3D Dot Product vs Angle (cosine, negative beyond 90°)':'三维点积随夹角余弦变化（>90° 转负）',labels:s.labels,series:[{name:en?'Dot product A·B':'点积 A·B',data:s.dP},{name:en?'cos θ':'夹角余弦 cos θ',data:s.dC}]});
+  TBKit.chart.line('#dprChart',{title:en?'3D Dot Product vs Angle (|A| and |B| fixed; A·B=|A||B|cosθ, negative beyond 90°)':'三维点积随夹角变化（固定 |A|、|B|，A·B=|A||B|cosθ；>90° 转负）',labels:s.labels,series:[{name:en?'Dot product A·B':'点积 A·B',data:s.dP},{name:en?'cos θ':'夹角余弦 cos θ',data:s.dC}]});
 }
 
 function __dprShow(which){

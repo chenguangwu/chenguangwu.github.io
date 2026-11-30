@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入二阶矩阵元素 a、b、c、d，求行列式。">Compute the determinant of a 2x2 matrix from its four elements.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">二阶行列式：|A| = a·d − b·c；联动量：迹 tr(A) = a + d。校验：四项全空时提示输入，部分留空按 0 参与计算。判据：|A| ≤ 1e-12·max(|a·d|,|b·c|) 视为奇异（不可逆），否则非奇异（可逆）——纯 0 直接判奇异，ad 与 bc 数学相等时的浮点残差（如 1.4e-17）同样判奇异并在结果中标注残差量级。例 1·4−2·3 = −2（非奇异）。</div>
+      <div class="formula-eq">二阶行列式：|A| = a·d − b·c；联动量：迹 tr(A) = a + d。校验：四个元素必填且为有限数值，空值不等于 0。判据：det 恰为 0 → 奇异（不可逆；若元素为近似值，需高精度核验是否因抵消而舍入为 0）；det 非零且 |det| ≤ 1e-12·max(|ad|,|bc|,1) → 非奇异但数值近奇异（病态，条件数大）；其余 → 非奇异（可逆）。例 1·4−2·3 = −2（非奇异）；1,1,1,1.000000000001 → det≈1e−12，数值近奇异。</div>
       <p class="formula-desc">输入二阶矩阵元素 a、b、c、d，求行列式。</p>
     </div>
 
@@ -251,30 +251,38 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function __det2x2Judge(a,b,c,d,en){
   var ad=a*d, bc=b*c, det=ad-bc;
-  var scale=Math.max(Math.abs(ad),Math.abs(bc));
-  var eps=scale>0?scale*1e-12:1e-12;
-  var singular=Math.abs(det)<=eps;
-  var nearZero=singular&&det!==0;
-  var detText=(det!==0&&Math.abs(det)<1e-9)?det.toExponential(2):det.toFixed(2);
-  var viaTextZh=singular?(nearZero?'奇异矩阵（不可逆；ad 与 bc 在双精度下仅差 '+det.toExponential(2)+'）':'奇异矩阵（不可逆）'):'非奇异（可逆）';
-  var viaTextEn=singular?(nearZero?'Singular (non-invertible); ad and bc differ only by a floating-point residue of '+det.toExponential(2):'Singular (non-invertible)'):'Non-singular (invertible)';
-  return {det:det,detText:detText,viaText:en?viaTextEn:viaTextZh,singular:singular};
+  var scale=Math.max(Math.abs(ad),Math.abs(bc),1);
+  var rel=Math.abs(det)/scale;
+  var detText=(det!==0&&Math.abs(det)<1e-9)?det.toExponential(4):det.toPrecision(6);
+  var kind,viaZh,viaEn,warnZh,warnEn;
+  if(det===0){
+    kind='singular';
+    viaZh='奇异（det 在双精度下恰为 0）';viaEn='Singular (det is exactly 0 in double precision)';
+    warnZh='若矩阵元素来自近似测量，det 可能在浮点运算中刚好抵消为 0；需要高精度/符号核验。';warnEn='If the entries are approximate measurements, cancellation may make det round to 0; verify with higher precision or exact arithmetic.';
+  }else if(rel<=1e-12){
+    kind='near';
+    viaZh='非奇异（可逆）；但数值近奇异（病态），条件数大';viaEn='Non-singular (invertible), but numerically near-singular (ill-conditioned)';
+    warnZh='det 非零，数学上可逆；相对量级 '+rel.toExponential(2)+'，双精度求解可能明显失真，建议高精度核验。';warnEn='det is nonzero, so it is mathematically invertible; relative magnitude '+rel.toExponential(2)+' means double-precision solving may lose accuracy — verify with higher precision.';
+  }else{
+    kind='regular';
+    viaZh='非奇异（可逆）';viaEn='Non-singular (invertible)';
+    warnZh='';warnEn='';
+  }
+  return {det:det,detText:detText,viah:viaZh,viaEn:viaEn,viaText:en?viaEn:viaZh,kind:kind,warnZh:warnZh,warnEn:warnEn,rel:rel};
 }
 function __det2x2IsEn(){
   return (typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function')?TBKit.util.isEn():false;
 }
 function calcTool(){
-            if(['a','b','c','d'].some(function(id){var e=document.getElementById(id);return !e||String(e.value).trim()==='';})){ToolBox.setResult('result','<p class="tip-error">请填写全部必要参数后再计算；空值不等于 0。</p>');return;}
-            const a=num('a'),b=num('b'),c=num('c'),d=num('d');
-            const det=a*d-b*c;
-            const __en=__det2x2IsEn();
-            const __jd=__det2x2Judge(a,b,c,d,__en);
-            const __g1=dataGrid([
-                [__jd.detText,__en?'Determinant |A|':'行列式 |A|'],
-                [(a+d).toFixed(3), __en?'Trace tr(A) = a + d':'迹 tr(A) = a + d'],
-                [__jd.viaText, __en?'Invertibility':'可逆性判定']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+ const ids=['a','b','c','d'],v={};
+ for(const id of ids){const e=document.getElementById(id);if(!e||String(e.value==null?'':e.value).trim()===''){document.getElementById('determinant_2x2Table').innerHTML='';__detValid=false;ToolBox.setResult('result','<p class="tip-error">'+(__det2x2IsEn()?'Fill in all four matrix entries; a blank is not 0.':'请填写矩阵全部四个元素；空值不等于 0。')+'</p>');return;}const x=Number(String(e.value).trim());if(!Number.isFinite(x)){document.getElementById('determinant_2x2Table').innerHTML='';__detValid=false;ToolBox.setResult('result','<p class="tip-error">'+(__det2x2IsEn()?'Entries must be finite numbers.':'矩阵元素必须是有限数值。')+'</p>');return;}v[id]=x;}
+ const en=__det2x2IsEn();const j=__det2x2Judge(v.a,v.b,v.c,v.d,en);
+ __detValid=true;
+ const rows=[[j.detText,en?'Determinant |A|':'行列式 |A|'],[(v.a+v.d).toFixed(3),en?'Trace tr(A) = a + d':'迹 tr(A) = a + d'],[j.viaText,en?'Invertibility':'可逆性判定']];
+ if(j.kind!=='regular')rows.push([en?j.warnEn:j.warnZh,en?'Numerical note':'数值说明']);
+ ToolBox.setResult('result',String(dataGrid(rows)));
+}
+var __detValid=false;
 function resetForm(){document.getElementById('a').value = '1';
       document.getElementById('b').value = '2';
       document.getElementById('c').value = '3';
@@ -287,7 +295,6 @@ function __determinant_2x2Extras(){
     function __determinant_2x2Raw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var a=num('a'),b=num('b'),c=num('c'),d=num('d');
-    var det=a*d-b*c;
     if (!isFinite(__determinant_2x2Num('a')) || !isFinite(__determinant_2x2Num('b')) || !isFinite(__determinant_2x2Num('c')) || !isFinite(__determinant_2x2Num('d'))) return;
     var en=TBKit.util.isEn();
     var __jd2=__det2x2Judge(a,b,c,d,en);
@@ -297,15 +304,15 @@ function __determinant_2x2Extras(){
             [en?'Determinant |A|':'行列式 |A|', __jd2.detText],
             [en?'Trace tr(A) = a + d':'迹 tr(A) = a + d', (a+d).toFixed(3)],
             [en?'Invertibility':'可逆性判定', __jd2.viaText],
-        ]
+        ].concat(__jd2.kind==='regular'?[]:[[en?'Numerical note':'数值说明',en?__jd2.warnEn:__jd2.warnZh]])
     });
-    TBKit.history.record({a:__determinant_2x2Raw('a'), b:__determinant_2x2Raw('b'), c:__determinant_2x2Raw('c'), d:__determinant_2x2Raw('d'), det:det});
+    TBKit.history.record({a:__determinant_2x2Raw('a'), b:__determinant_2x2Raw('b'), c:__determinant_2x2Raw('c'), d:__determinant_2x2Raw('d'), det:__jd2.det});
     function __determinant_2x2Restore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#determinant_2x2Hist',function(rec){ __determinant_2x2Restore(rec); calcTool(); });
     TBKit.util.diffBox('#determinant_2x2Diff',['det']);
 }
 function __determinant_2x2Export(){
-    if (typeof TBKit === 'undefined') return;
+    if (typeof TBKit === 'undefined' || !__detValid) return;
     try { TBKit.util.exportTable('#determinant_2x2Table','determinant-2x2.csv'); } catch(e){}
 }
 function __determinant_2x2Presets(){
