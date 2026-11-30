@@ -430,10 +430,15 @@ function switchTab(tab, btn) {
 }
 
 const FOCAL_MIN = 1, FOCAL_MAX = 2000;
+function isValidFocal(raw){
+  raw=String(raw==null?'':raw).trim();
+  const focal=Number(raw);
+  return raw!==''&&isFinite(focal)&&focal>=FOCAL_MIN&&focal<=FOCAL_MAX;
+}
 function calc() {
   const raw = document.getElementById('focal').value.trim();
   const focal = Number(raw);
-  if (raw === '' || !isFinite(focal) || focal < FOCAL_MIN || focal > FOCAL_MAX) {
+  if (!isValidFocal(raw)) {
     document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ 请输入 1–2000mm 之间的有效焦距。</p>';
     const bar = document.getElementById('focalBar');
     bar.style.width = '0%';
@@ -531,8 +536,10 @@ function renderLenses() {
 }
 
 function saveToHistory() {
+  const raw=document.getElementById('focal').value.trim();
+  if(!isValidFocal(raw)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+i18nText('请先输入 1–2000mm 的有效焦距再保存','Enter a valid focal length from 1 to 2000 mm before saving')+'</p>';ToolBox.showToast(i18nText('请先输入 1–2000mm 的有效焦距再保存','Enter a valid focal length from 1 to 2000 mm before saving'),'error');return;}
   const data = {
-    focal: +document.getElementById('focal').value,
+    focal: +raw,
     from: document.getElementById('fromSensor').value,
     to: document.getElementById('toSensor').value,
     time: Date.now()
@@ -551,7 +558,8 @@ function saveToHistory() {
 function renderHistory() {
   const list = document.getElementById('historyList');
   try {
-    const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    let history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    history = history.filter(item=>isValidFocal(item && item.focal) && sensors[item.from] && sensors[item.to]);
     if (history.length === 0) {
       list.innerHTML='<p class="history-empty">暂无历史记录</p>';
       return;
@@ -574,7 +582,8 @@ function renderHistory() {
 
 function loadHistory(idx) {
   try {
-    const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    let history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    history = history.filter(item=>isValidFocal(item && item.focal) && sensors[item.from] && sensors[item.to]);
     const item = history[idx];
     if (!item) return;
     document.getElementById('focal').value = item.focal;
@@ -683,6 +692,7 @@ function __focal_length_equivalentExtras(){
     if(keys.length>12) keys=keys.slice(0,12);
     var res=__focal_length_equivalentResText();
     if(!res) return;
+    if(__focal_length_equivalentScore(res)===0) return;
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
