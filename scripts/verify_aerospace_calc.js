@@ -582,6 +582,7 @@ const CASES = [
     ref: "第1075批：动压随速度平方增长，负速度必须显式拒绝而非被平方掩盖。",
   },
 
+  { slug: "aerospace/aspect-ratio", inputs: { b: "0", S: "10" }, expect: ["翼展 b"], ref: "复核失败：公式说明仍称 1e−9 兜底；改为正值约束，b=0 显式拒绝。" },
 ];
 
 async function main() {

@@ -258,7 +258,7 @@ const sentences=[
   'to be or not to be that is the question',
   'knowledge is power but enthusiasm pulls the switch'
 ];
-let cur,startTime,timer,nextTimer=null,totalKeys,correctKeys,completed,totalChars,lastLen,deck=[],composing=false,roundLocked=false;
+let cur,startTime,timer,nextTimer=null,totalKeys,correctKeys,allTotalKeys=0,allCorrectKeys=0,completed,totalChars,lastLen,deck=[],composing=false,roundLocked=false;
 
 function shuffledSentences(){
   const a=sentences.slice();
@@ -274,6 +274,8 @@ function start(){
   startTime=Date.now();
   totalKeys=0;
   correctKeys=0;
+  allTotalKeys=0;
+  allCorrectKeys=0;
   completed=0;
   totalChars=0;
   lastLen=0;
@@ -326,9 +328,10 @@ function render(typed){
 function updateStats(){
   const elapsed=(Date.now()-startTime)/1000;
   document.getElementById('time').textContent=elapsed.toFixed(0)+'s';
-  const wpm=elapsed>0?Math.round((correctKeys/5)/(elapsed/60)):0;
+  const wpm=elapsed>0?Math.round(((allCorrectKeys+correctKeys)/5)/(elapsed/60)):0;
   document.getElementById('wpm').textContent=wpm;
-  const acc=totalKeys>0?Math.round(correctKeys/totalKeys*100):0;
+  const totalAll=allTotalKeys+totalKeys,correctAll=allCorrectKeys+correctKeys;
+  const acc=totalAll>0?Math.round(correctAll/totalAll*100):0;
   document.getElementById('acc').textContent=acc+'%';
 }
 function finish(){
@@ -336,9 +339,10 @@ function finish(){
   if(nextTimer){clearTimeout(nextTimer);nextTimer=null;}
   document.getElementById('input').disabled=true;
   const elapsed=(Date.now()-startTime)/1000;
-  const wpm=Math.round((correctKeys/5)/(elapsed/60));
+  const wpm=Math.round(((allCorrectKeys+correctKeys)/5)/(elapsed/60));
   const cpm=Math.round(totalChars/(elapsed/60));
-  const acc=totalKeys>0?Math.round(correctKeys/totalKeys*100):0;
+  const totalAll=allTotalKeys+totalKeys,correctAll=allCorrectKeys+correctKeys;
+  const acc=totalAll>0?Math.round(correctAll/totalAll*100):0;
   const __h3='🎉 完成！';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('target').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('target').innerHTML=__h3;
   const __h4=`<p>用时 ${elapsed.toFixed(1)}s / WPM ${wpm} / 准确率 ${acc}% / 总字符 ${totalChars} / 字符速度 ${cpm} CPM</p>`;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h4;
 }
@@ -368,6 +372,7 @@ __typingInput.addEventListener('input',e=>{
   if(v===cur && !roundLocked){
     roundLocked=true;
     completed++;
+    allTotalKeys+=totalKeys; allCorrectKeys+=correctKeys; totalKeys=0; correctKeys=0;
     e.target.disabled=true;
     if(nextTimer){clearTimeout(nextTimer);nextTimer=null;}
     nextTimer=setTimeout(function(){ nextTimer=null; next(); },300);

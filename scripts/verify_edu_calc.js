@@ -3487,6 +3487,9 @@ const CASES = [
     ref: "L43-8：明确百分位为普通模型估算、大样本不等于正态；修正 T 分数非负说法。",
   },
 
+  { slug: "edu/english-vocabulary", inputs: { qCount: "" }, clicks: ["var n=readQuizCount();document.getElementById('__tbProbe').textContent='VOC '+n+' '+(document.getElementById('qCountHint')||{}).textContent;"], expect: ["VOC 20", "题量为空"], ref: "复核失败：空题量静默回退 20 却清空提示；改为保留默认 20 并提示。" },
+  { slug: "edu/country-quiz", inputs: {}, clicks: ["queue=[countries[0]];qNo=0;score=0;skippedCount=0;skipDone=false;startTime=Date.now();next();skipCountryFlag();next();"], expect: ["0/0", "跳过 1 题不计入分母"], ref: "复核失败：跳过仍按 queue.length 作分母；改为跳过单独计数并从分母剔除，全部跳过显示 0/0。" },
+  { slug: "edu/typing-game", inputs: { input: "abc" }, clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('allTotalKeys+=totalKeys')>=0&&h.indexOf('allCorrectKeys+correctKeys')>=0&&h.indexOf('allTotalKeys+totalKeys')>=0;document.getElementById('__tbProbe').textContent='JTOT:'+(ok?'OK':'BAD');"], expect: ["JTOT:OK"], ref: "复核失败：总速度只统计最后一句；改为完成句子时累计 allTotalKeys/allCorrectKeys。" },
 ];
 
 async function main() {

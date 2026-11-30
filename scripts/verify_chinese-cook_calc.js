@@ -152,7 +152,7 @@ const CASES = [
   "expect": ["CUTEN OK"],
   "ref": "切配页数据具备英文名称/尺寸/用途/菜名，复制按当前语言生成；页面明确经验参考、非统一国标。"
 }
-
+  ,{ slug: "chinese-cook/sauce-ratio", inputs: { sauce: "tangcu", spoons: "2", spoonMl: "20" }, clicks: ["calc();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chinese-cook/sauce-ratio.html','utf8');document.getElementById('__tbProbe').textContent='SAUCE '+((h.indexOf(\"unitEn=spoonMl===15?'tbsp':'spoon'\")>=0&&h.indexOf(\"1 '+(en?unitEn\")>=0)?'OK':'BAD');"], expect: ["2 勺", "SAUCE OK"], ref: "复核失败：自定义 20 ml 勺仍标 tbsp；改为中性 spoon，只有 15 ml 才用 tbsp。" },
 ];
 async function main() {
   const only = process.argv.slice(2);

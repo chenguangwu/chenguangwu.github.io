@@ -911,7 +911,8 @@ const CASES = [
     "clicks": ["(function(){var a=toDMS(12.999999),b=toDMS(-0.000001),c=toSrv(12.999999);var ok=a.indexOf('60')<0&&a.indexOf('13°00')===0&&b.indexOf('-0°00')===0&&c==='13.0000';document.getElementById('__tbProbe').textContent='DMSROLL '+(ok?'OK':'BAD '+a+' / '+b+' / '+c);})()"],
     "expect": ["DMSROLL OK"],
     "ref": "测量格式与度分秒先舍入再分解：12.999999° 的 59.999964″ 会四舍五入成整秒/十分秒，旧版直接 toFixed 可能得 60.0″ 却不进位；现得 13°00'00.0″、13.0000，负零保留 -0°00'00.0″。"
-  }
+  },
+  { slug: "surveying/area-calc", inputs: {}, clicks: ["PTS=[{x:0,y:0},{x:1,y:0},{x:2,y:0}];renderPts();calc();"], expect: ["不可计算", "面积为 0"], ref: "复核失败：零面积共线三点旧实现把首点 (0,0) 当重心；改为重心不可计算并说明退化。" },
 ];
 
 async function main() {

@@ -481,6 +481,7 @@ const CASES = [
     expect: ["请填写「名义 GDP」后再计算。"],
     ref: "空态守卫：首项 nominal 不合规 ⇒ 提示名义 GDP；默认 1100/10 不触发。" },
 
+  { slug: "economics/velocity-of-money", inputs: { P: "1", Y: "0", M: "500" }, expect: ["0.00", "不可计算（名义 GDP 为 0）"], ref: "复核失败：Y=0 主结果标不可计算、附表却用伪分母得 500；改为 V=0、占比不可计算，附表一致。" },
 ];
 
 async function main() {

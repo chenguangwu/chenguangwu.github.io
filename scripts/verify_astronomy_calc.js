@@ -309,6 +309,7 @@ const CASES = [
 
 { "slug":"astronomy/convert-15", "inputs":{"val":"0","unit":"joule"}, "expect":["⚠ 能量必须大于 0 才能换算震级。"], "ref":"焦耳输入为 0 时 log10(E) 发散；新守卫应拒绝计算。默认 6 级→6.310e+13 J 不含该提示。" },
 
+  { slug: "astronomy/solar-elevation", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/solar-elevation.html','utf8');document.getElementById('__tbProbe').textContent=(h.indexOf('输入的 UTC 偏移')>=0&&h.indexOf('太阳时=本地时间−估算时区')<0)?'SOLAR OK':'SOLAR BAD';"], expect: ["SOLAR OK"], ref: "复核失败：公式说明把手动时区写作估算时区；统一为输入的 UTC 偏移，经度估算仅作默认填充。" },
 ];
 async function main() {
   const only = process.argv.slice(2);

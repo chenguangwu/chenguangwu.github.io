@@ -354,7 +354,7 @@ function regionOf(name){
   for(var r in REGION_OF){ if(REGION_OF[r].indexOf(name)>=0) return r; }
   return '其他';
 }
-let queue,qNo,score,cur,advanceTimer=null,gameToken=0;
+let queue,qNo,score,cur,advanceTimer=null,gameToken=0,countryFlagReady=false,skippedCount=0,skipDone=false;
 let wrongThisRound=[];
 let lastWrongNames=[];
 
@@ -367,7 +367,7 @@ function start(){
   var pool=reg==='all'?countries:countries.filter(function(c){return regionOf(c.name)===reg;});
   queue=__fisherYates(pool).slice(0,Math.max(1,Math.min(cnt,pool.length)));
   wrongThisRound=[];lastWrongNames=[];
-  qNo=0;score=0;
+  qNo=0;score=0;skippedCount=0;skipDone=false;
   var qt=document.getElementById('qTotal'); if(qt) qt.textContent=String(queue.length);
   next();
 }
@@ -376,12 +376,13 @@ function retryCountryWrong(){
   var pool=lastWrongNames.map(function(n){return countries.find(function(c){return c.name===n;});}).filter(Boolean);
   if(!pool.length) return;
   reset();
-  queue=__fisherYates(pool);qNo=0;score=0;wrongThisRound=[];gameToken++;
+  queue=__fisherYates(pool);qNo=0;score=0;skippedCount=0;skipDone=false;wrongThisRound=[];gameToken++;
   var qt=document.getElementById('qTotal'); if(qt) qt.textContent=String(queue.length);
   next();
 }
 function reset(){
   gameToken++;
+  skippedCount=0;skipDone=false;countryFlagReady=false;
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
   document.getElementById('qNo').textContent='0';
   document.getElementById('score').textContent='0';
@@ -394,12 +395,14 @@ function renderCountryFlag(flag){
   const flagBox=document.getElementById('flag');
   const en=/^en/i.test(document.documentElement.lang||'');
   countryFlagFailed=false;
+  countryFlagReady=false;
   flagBox.innerHTML='';
   const flagImg=document.createElement('img');
   var cname=cur&&cur.name;
   var d=FLAG_DESC[cname];
   flagImg.alt=d?(en?('Flag: '+d.en):('国旗：'+d.zh)):(en?'Country flag':'国旗图像');
   flagImg.src='/assets/country-flags/'+Array.from(flag, c=>c.codePointAt(0).toString(16)).join('-')+'.svg';
+  flagImg.onload=function(){ countryFlagReady=true; document.querySelectorAll('.opt').forEach(function(b){b.disabled=false;}); };
   flagImg.onerror=function(){
     countryFlagFailed=true;
     flagBox.innerHTML='<p style="font-size:13px;color:var(--text-muted);margin:8px 0;">'+(en?'Flag image failed to load. Retry or skip (no score).':'国旗图片加载失败。可重试，或跳过本题（不计分）。')+'</p><button type="button" class="btn" onclick="retryCountryFlag()">'+(en?'Retry':'重试')+'</button> <button type="button" class="btn" onclick="skipCountryFlag()">'+(en?'Skip':'跳过本题')+'</button>';
@@ -408,10 +411,13 @@ function renderCountryFlag(flag){
   flagBox.appendChild(flagImg);
 }
 function retryCountryFlag(){
+  countryFlagReady=false;
+  document.querySelectorAll('.opt').forEach(function(b){b.disabled=true;});
   if(cur) renderCountryFlag(cur.flag);
-  document.querySelectorAll('.opt').forEach(function(b){b.disabled=false;});
 }
 function skipCountryFlag(){
+  if(skipDone) return;
+  skipDone=true; skippedCount++;
   countryFlagFailed=false;
   document.getElementById('output').textContent=/^en/i.test(document.documentElement.lang||'')?'Question skipped; no score change.':'已跳过本题，不计分。';
   scheduleNext();
@@ -423,7 +429,7 @@ function next(){
     return;
   }
   cur=queue[qNo];
-  qNo++;
+  qNo++;skipDone=false;
   document.getElementById('qNo').textContent=qNo;
   document.getElementById('question').textContent=cqIsEn()?('Q'+qNo+'. Which country does this flag belong to?'):('Q'+qNo+'. 这面国旗属于哪个国家？');
   renderCountryFlag(cur.flag);
@@ -440,6 +446,7 @@ function next(){
     b.className='opt';
     b.textContent=countryName(o);
     b.onclick=()=>choose(o,b);
+    if(!countryFlagReady) b.disabled=true;
     opEl.appendChild(b);
   });
   document.getElementById('output').textContent=cqIsEn()?'Choose an answer':'选择一个答案';
@@ -475,8 +482,9 @@ function finish(){
   document.getElementById('options').innerHTML='';
   lastWrongNames=wrongThisRound.slice();
   var en=/^en/i.test(document.documentElement.lang||'');
-  var rate=queue.length?Math.round(score/queue.length*100):0;
-  var out='<p>'+ (en?'Score: ':'得分：') + score + '/' + queue.length + '（' + rate + '%）</p>';
+  var validTotal=Math.max(0,queue.length-skippedCount);
+  var rate=validTotal?Math.round(score/validTotal*100):0;
+  var out='<p>'+ (en?'Score: ':'得分：') + score + '/' + validTotal + '（' + rate + '%）'+(skippedCount?(en?' · skipped '+skippedCount+' (not in denominator)':'，跳过 '+skippedCount+' 题不计入分母'):'')+'</p>';
   if(lastWrongNames.length){
     out+='<div style="margin-top:8px;text-align:left;font-size:13px;"><strong>'+(en?'This round\'s missed items:':'本轮错题：')+'</strong><ul style="margin:6px 0 8px;padding-left:20px;">';
     lastWrongNames.forEach(function(n){
@@ -511,7 +519,8 @@ function toggleToolTheme(){
 })();
 var __tbqExtrasInit=function(record){
   if(typeof TBKit==='undefined')return;
-  var acc=Math.round(score/queue.length*100);
+  var validTotal=Math.max(0,queue.length-skippedCount);
+  var acc=validTotal?Math.round(score/validTotal*100):0;
   if(record!==false){ if(typeof acc!=='number'||!isFinite(acc))return; }
   else if(typeof acc!=='number'||!isFinite(acc)) acc=0;
   if(acc<0)acc=0;if(acc>100)acc=100;acc=Math.round(acc);
