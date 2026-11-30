@@ -366,9 +366,21 @@ const EFFECTS = [
   {name:'双层阴影', layers:[{x:3,y:3,blur:0,color:'#333',opacity:100},{x:6,y:6,blur:10,color:'#4338CA',opacity:30}]},
 ];
 
+function normalizeHex(hex){
+  let v=String(hex||'').trim();
+  if(/^#?[0-9a-f]{3}$/i.test(v)){
+    v='#'+v.replace('#','').split('').map(function(c){return c+c;}).join('');
+  }else if(/^#?[0-9a-f]{6}$/i.test(v)){
+    v='#'+v.replace('#','');
+  }else{
+    return null;
+  }
+  return v.toLowerCase();
+}
 function hexToRgb(hex){
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return result ? {r:parseInt(result[1],16),g:parseInt(result[2],16),b:parseInt(result[3],16)} : {r:0,g:0,b:0};
+  const n=normalizeHex(hex);
+  if(!n) return null;
+  return {r:parseInt(n.slice(1,3),16),g:parseInt(n.slice(3,5),16),b:parseInt(n.slice(5,7),16)};
 }
 
 function getActiveLayer(){
@@ -400,33 +412,40 @@ function update(){
 }
 
 function syncColor(input){
-  const v = input.value.trim();
-  if(/^#[0-9a-f]{6}$/i.test(v)){
+  const v = normalizeHex(input.value);
+  if(v){
     document.getElementById('color').value = v;
     getActiveLayer().color = v;
+    input.value = v;
     render();
   }
 }
 
 function syncTextColor(input){
-  const v = input.value.trim();
-  if(/^#[0-9a-f]{6}$/i.test(v)){
+  const v = normalizeHex(input.value);
+  if(v){
     document.getElementById('textColor').value = v;
     document.getElementById('previewText').style.color = v;
+    input.value = v;
   }
 }
 
 function layerToCss(l){
   const rgb = hexToRgb(l.color);
+  if(!rgb) return null;
   return `${l.x}px ${l.y}px ${l.blur}px rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${l.opacity/100})`;
 }
-
 function buildShadowStr(){
-  return layers.map(layerToCss).join(', ');
+  const parts=layers.map(layerToCss);
+  return parts.some(function(p){return p===null;}) ? null : parts.join(', ');
 }
-
 function render(){
   const shadow = buildShadowStr();
+  if(!shadow){
+    document.getElementById('previewText').style.textShadow = 'none';
+    document.getElementById('cssOutput').value = '/* 颜色格式无效：请使用 3 位或 6 位 HEX */';
+    return;
+  }
   document.getElementById('previewText').style.textShadow = shadow;
   document.getElementById('cssOutput').value = `text-shadow: ${shadow};`;
   renderLayerList();
@@ -519,12 +538,14 @@ function saveFavorites(favs){
 
 function isFav(){
   const shadowStr = buildShadowStr();
+  if(!shadowStr) return false;
   return getFavorites().some(f => f.shadow === shadowStr);
 }
 
 function toggleFavorite(){
   let favs = getFavorites();
   const shadowStr = buildShadowStr();
+  if(!shadowStr){ ToolBox.showToast('颜色格式无效，无法收藏'); return; }
   const idx = favs.findIndex(f => f.shadow === shadowStr);
   if(idx >= 0){
     favs.splice(idx, 1);
@@ -544,7 +565,10 @@ function updateFavBtn(){
 }
 
 function applyEffect(effectLayers){
-  layers = JSON.parse(JSON.stringify(effectLayers));
+  layers = JSON.parse(JSON.stringify(effectLayers)).map(function(l){
+    l.color=normalizeHex(l.color)||'#000000';
+    return l;
+  });
   activeLayer = 0;
   setActive(0);
   render();
@@ -554,7 +578,7 @@ function applyFavAt(i){ var f=getFavorites()[i]; if(f&&f.layers) applyEffect(f.l
 
 function buildEffectGrid(){
   const __h2=EFFECTS.map((e, i) => {
-    const shadow = e.layers.map(layerToCss).join(', ');
+    const shadow = e.layers.map(layerToCss).filter(Boolean).join(', ');
     const fav = getFavorites().some(f => f.name === e.name);
     return `
       <div class="effect-item" role="button" tabindex="0" aria-label="应用效果：${e.name}" onclick="applyEffectAt(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();applyEffectAt(${i});}" title="${e.name}">

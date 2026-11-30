@@ -648,7 +648,7 @@
     {label:'弹跳强调',labelEn:'Bounce',anim:'bounce',values:{duration:'0.8',delay:'0',easing:'cubic-bezier(0.68,-0.55,0.265,1.55)',iteration:'1',direction:'normal',fillMode:'both'}},
     {label:'脉冲提醒',labelEn:'Pulse',anim:'pulse',values:{duration:'1',delay:'0',easing:'ease-in-out',iteration:'infinite',direction:'alternate',fillMode:'none'}},
     {label:'左滑入场',labelEn:'Slide in',anim:'slide-left',values:{duration:'0.4',delay:'0',easing:'ease-out',iteration:'1',direction:'normal',fillMode:'both'}},
-    {label:'呼吸悬浮',labelEn:'Breathing',anim:'zoom-in-out',values:{duration:'2',delay:'0',easing:'ease-in-out',iteration:'infinite',direction:'alternate',fillMode:'none'}},
+    {label:'呼吸悬浮',labelEn:'Breathing',anim:'breathing',values:{duration:'2',delay:'0',easing:'ease-in-out',iteration:'infinite',direction:'alternate',fillMode:'none'}},
     {label:'抖动报错',labelEn:'Shake error',anim:'shake',values:{duration:'0.5',delay:'0',easing:'ease-in-out',iteration:'1',direction:'normal',fillMode:'none'}}
   ];
   var CA_REF=[
@@ -693,8 +693,13 @@
       b.className='tbk-preset-btn';
       b.textContent=en?(p.labelEn||p.label):p.label;
       b.addEventListener('click',function(){
+        var selected=true;
         if(window._cssAnim&&window._cssAnim.selectAnim){
-          try{window._cssAnim.selectAnim(p.anim);}catch(e){}
+          try{selected=window._cssAnim.selectAnim(p.anim);}catch(e){selected=false;}
+        }
+        if(!selected){
+          if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(en?'This preset animation is unavailable.':'该预设动画不可用，请换一个预设。','error');
+          return;
         }
         for(var k in p.values){
           if(Object.prototype.hasOwnProperty.call(p.values,k)) caSet(k,p.values[k]);
@@ -806,6 +811,12 @@
       labelEn: 'Pulse',
       icon: '\u{1F493}',
       keyframes: '0%, 100% { transform: scale(1); opacity: 1; }\n50% { transform: scale(1.15); opacity: 0.8; }'
+    },
+    'breathing': {
+      label: '呼吸悬浮',
+      labelEn: 'Breathing',
+      icon: '\u{1FAC1}',
+      keyframes: '0%, 100% { transform: translateY(0) scale(1); opacity: 1; }\n50% { transform: translateY(-6px) scale(1.04); opacity: 0.85; }'
     },
     'flip': {
       label: '翻转',
@@ -941,6 +952,7 @@
   function generatePlainCode(){
     var p = getParams();
     var anim = animations[currentAnim];
+    if(!anim) return '/* Unknown animation: ' + currentAnim + ' */';
     var code = '@keyframes ' + currentAnim + ' {\n';
     code += anim.keyframes + '\n}\n\n';
     code += '.animated {\n';
@@ -1004,6 +1016,7 @@
 
   /* ===== 选择动画类型 ===== */
   function selectAnim(name){
+    if(!animations[name]) return false;
     currentAnim = name;
     var btns = document.querySelectorAll('.anim-type-btn');
     for(var i = 0; i < btns.length; i++){
@@ -1012,6 +1025,7 @@
       btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
     }
     replayAnimation();
+    return true;
   }
 
   /* ===== 更新 cubic-bezier ===== */

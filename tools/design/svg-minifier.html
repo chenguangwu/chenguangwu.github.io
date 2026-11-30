@@ -290,6 +290,18 @@ function generate(){
   const removeWhitespace = document.getElementById('optWhitespace').checked;
   const removeDecl = document.getElementById('optDecl').checked;
   const removeMeta = document.getElementById('optMeta').checked;
+  // 占位符按输入动态生成，确保绝不会与用户内容中的字面量冲突。
+  let marker='___TB_PRESERVE_';
+  while(svg.indexOf(marker)>=0) marker+='_';
+  const preserved=[];
+  function hold(m){ preserved.push(m); return marker + (preserved.length-1) + '___'; }
+  // 文本内容（含 tspan 之间的空格）与样式内容有语义，整段保护后再做全局空白压缩。
+  // 先保护它们也避免注释规则误伤 CDATA 里的 “<!--...-->” 文本。
+  if(removeComment||removeWhitespace){
+    svg=svg.replace(/<text\b[^>]*>[\s\S]*?<\/text>/gi, hold);
+    svg=svg.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, hold);
+    svg=svg.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, hold);
+  }
   if(removeComment){
     svg = svg.replace(/<!--[\s\S]*?-->/g, '');
   }
@@ -304,24 +316,15 @@ function generate(){
     svg = svg.replace(/<metadata[\s\S]*?<\/metadata>/gi, '');
   }
   if(removeWhitespace){
-    // xml:space="preserve" 元素内的空白有语义，抽出后再压缩，压缩完原样放回
-    const preserved = [];
-    // 内部 DTD 子集里的空白有语义（如 <!ENTITY x "A  B">），必须先整段抽出，
-    // 否则后续的 /\s{2,}/g 会改变实体值，压缩后 SVG 与原始内容不等价。
-    svg = svg.replace(/<!DOCTYPE[^>\[]*\[[\s\S]*?\]>/gi, function(m){
-      preserved.push(m);
-      return '___TB_PRESERVE_' + (preserved.length - 1) + '___';
-    });
-    svg = svg.replace(/<text[^>]*xml:space=["']preserve["'][^>]*>[\s\S]*?<\/text>/gi, function(m){
-      preserved.push(m);
-      return '___TB_PRESERVE_' + (preserved.length - 1) + '___';
-    });
+    // 内部 DTD 子集里的空白有语义（如 <!ENTITY x "A  B">），也必须整段保护。
+    svg = svg.replace(/<!DOCTYPE[^>\[]*\[[\s\S]*?\]>/gi, hold);
     svg = svg.replace(/>\s+</g, '><');
     svg = svg.replace(/\s{2,}/g, ' ');
     svg = svg.replace(/^\s+|\s+$/g, '');
-    svg = svg.replace(/___TB_PRESERVE_(\d+)___/g, function(m, i){
-      return preserved[+i] !== undefined ? preserved[+i] : m;
-    });
+  }
+  // 嵌套保护按倒序还原：先还原后放入的大块，再还原其内部的小块。
+  for(let i=preserved.length-1;i>=0;i--){
+    svg=svg.split(marker+i+'___').join(preserved[i]);
   }
   const newSize = new Blob([svg]).size;
   const ratio = origSize>0 ? ((1 - newSize/origSize)*100).toFixed(1) : 0;
