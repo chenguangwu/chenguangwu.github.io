@@ -3176,6 +3176,34 @@ const CASES = [
     expect: ["NDEQ OK", "区间概率：0%"],
     ref: "第42批：a=b 时连续分布区间概率精确 0 且图表重画为 0 阴影；随后 a>b 报错并清空图表/判读/参考表，不再保留相等端点的旧结论。"
   },
+  {
+    slug: "statistics/geometric-mean",
+    inputs: { data: "1 4" },
+    clicks: ["calcTool();"],
+    expect: ["2.0000", "2.5000", "2"],
+    ref: "第46批：主算与明细共用 __gmParse，空格分隔 1 4 必须按两个数算 G=2、A=2.5；旧实现只按半角逗号会当成一个数 1。"
+  },
+  {
+    slug: "statistics/harmonic-mean",
+    inputs: { data: "100,200,300" },
+    clicks: ["calcTool();"],
+    expect: ["R_eq = H/n", "54.5455", "163.6364"],
+    ref: "第46批：并联电阻等效值 R_eq=H/n。100/200/300 Ω 的 H≈163.6364 Ω、R_eq≈54.5455 Ω；判读必须同时展示两者，避免把调和平均误当并联电阻。"
+  },
+  {
+    slug: "statistics/mean-absolute-deviation",
+    inputs: { xs: "1,2,bad" },
+    clicks: ["calcTool();"],
+    expect: ["第 3 项「bad」不是有效数值", "未计算"],
+    ref: "第46批：主算与明细共用严格 __mdParse，1,2,bad 必须定位第 3 项报错并清空明细/历史；旧实现主算报无效、明细却静默按 1、2 计算。"
+  },
+  {
+    slug: "statistics/mean-absolute-deviation",
+    inputs: { xs: "1，2，3" },
+    clicks: ["calcTool();"],
+    expect: ["0.6667", "3"],
+    ref: "第46批：全角逗号必须与半角一致解析；1，2，3 的均值 2、MAD=0.6667。旧主算只按英文逗号/空格会把整串误解析。"
+  }
 ];
 
 
@@ -3184,6 +3212,7 @@ async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   let pass = 0; const fails = [];
+
 
   for (const c of cases) {
     try {
