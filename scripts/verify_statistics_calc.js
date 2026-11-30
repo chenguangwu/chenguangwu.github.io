@@ -3372,6 +3372,62 @@ const CASES = [
     expect: ["REG OK"],
     ref: "第52批：广告示例改为条件关联并声明因果需实验设计；df=31 的 t 临界值 2.0395，不再按 df=40 的 2.021 分档。"
   },
+  {
+    slug: "stats/data-distribution",
+    inputs: {},
+    clicks: ["document.getElementById('data').value='12,15,18,22,25,28,30,32,35,38,40,42,45,48,50,52,55,58,60,62,65,68,70,72,75,78,80,82,85,88';document.getElementById('bins').value='0';calc();"],
+    expect: ["32.75", "69.50", "36.75", "-0.055", "-1.126", "Q1 下四分位 (R-7)"],
+    ref: "第53批：30 个示例值采用 R-7 分位数（Q1=32.75、Q3=69.50、IQR=36.75）与修正 Fisher–Pearson G1/G2（−0.055/−1.126）。"
+  },
+  {
+    slug: "stats/data-distribution",
+    inputs: {},
+    clicks: ["document.getElementById('data').value='-1,1';calc();"],
+    expect: ["变异系数 CV", "无定义（均值为 0）", "无定义（n<3）"],
+    ref: "第53批：均值为 0 时 CV 无定义并说明原因；小样本偏度/峰度也标未定义，不给 0。"
+  },
+  {
+    slug: "stats/data-distribution",
+    inputs: {},
+    clicks: ["document.getElementById('data').value='5,5,5,5,5';calc();"],
+    expect: ["常数样本：全部等于 5，合并为 1 个箱、频数 5", "无定义（零方差）"],
+    ref: "第53批：零极差数据不再产生 NaN 索引，合并为单箱并显示真实频数 5；偏度/峰度标零方差未定义。"
+  },
+  {
+    slug: "stats/data-distribution",
+    inputs: {},
+    clicks: ["document.getElementById('data').value='1,2,bad,3';calc();"],
+    expect: ["第 3 项「bad」不是有效数值", "不会静默跳过或当作 0"],
+    ref: "第53批：非法项按位置报错并清空结果/直方图/增强图；不再过滤后继续或把空项当 0。"
+  },
+  {
+    slug: "stats/data-distribution",
+    inputs: {},
+    clicks: ["document.getElementById('data').value='1,2,3';document.getElementById('bins').value='2.5';calc();"],
+    expect: ["分组数必须是 0（自动）或 1–50 的整数", "小数、负数和其他字符不接受"],
+    ref: "第53批：非整数分组数直接拒绝，不再 new Array(2.5) 抛 RangeError 或保留旧图。"
+  },
+  {
+    slug: "stats/data-distribution",
+    inputs: {},
+    clicks: ["document.getElementById('data').value='1,2,3,4,5,6,7,8,9,10';document.getElementById('bins').value='20';calc();"],
+    expect: ["分组数: 20", "末组包含最大值", "20"],
+    ref: "第53批：主图严格按用户 20 组绘制（20 个 bar），不再强制压到 6–10 组；增强图共用同一分箱。"
+  },
+  {
+    slug: "stats/data-distribution",
+    inputs: {},
+    clicks: ["document.getElementById('data').value='1,2,3,4,5';calc();var before=document.getElementById('ddChart').innerHTML;document.getElementById('data').value='';calc();document.getElementById('__tbProbe').textContent='CLEAR '+(document.getElementById('ddChart').innerHTML===''?'OK':'BAD')+' '+(document.getElementById('histogram').children.length===0?'OK':'BAD');"],
+    expect: ["CLEAR OK OK"],
+    ref: "第53批：清空或数据不足时同步清空 ddChart 与主直方图，不再保留上一组数据的增强图。"
+  },
+  {
+    slug: "stats/data-distribution",
+    inputs: {},
+    clicks: ["var p=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/stats/data-distribution.html','utf8');var ok=p.indexOf('支持多种统计检验方法')<0&&p.indexOf('不提供假设检验')>=0;document.getElementById('__tbProbe').textContent='INTRO '+(ok?'OK':'BAD');"],
+    expect: ["INTRO OK"],
+    ref: "第53批：简介删除“支持多种统计检验方法”的错误宣称，明确本页只做描述统计与直方图。"
+  },
 ];
 
 
