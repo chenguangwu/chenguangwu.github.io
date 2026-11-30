@@ -199,6 +199,7 @@
           <option value="">请选择…</option>
           <option value="neg">阴性</option>
           <option value="pos">阳性</option>
+          <option value="unk">未检测</option>
         </select>
       </div>
       <div><label for="ccp">抗CCP抗体 (+/-)</label>
@@ -206,6 +207,7 @@
           <option value="">请选择…</option>
           <option value="neg">阴性</option>
           <option value="pos">阳性</option>
+          <option value="unk">未检测</option>
         </select>
       </div>
     </div>
@@ -323,7 +325,7 @@ function buildENA(){
   var html = '';
   ENA.forEach(function(e){
     html += '<div class="ab-item neg" id="row_'+e.key+'"><span class="label">'+e.name+'</span>';
-    html += '<select id="ena_'+e.key+'" onchange="updateRow(\''+e.key+'\')"><option value="neg">阴性</option><option value="pos">阳性</option></select>';
+    html += '<select id="ena_'+e.key+'" onchange="updateRow(\''+e.key+'\')"><option value="neg">阴性</option><option value="pos">阳性</option><option value="unk">未检测</option></select>';
     html += '<span class="sig">'+e.sig+'</span></div>';
   });
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('enaList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('enaList').innerHTML=__h0;
@@ -336,8 +338,8 @@ function updateRow(k){
 }
 
 function interpret(){
-  if(['anaTiter','anaPattern','dsdna','ccp'].some(function(id){return document.getElementById(id).value==='';})){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">请先选择 ANA 定量效价、ANA 核型、抗 dsDNA 与抗 CCP 结果。</div>';
+  if(['anaTiter','anaPattern'].some(function(id){return document.getElementById(id).value==='';})){
+    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">请先选择 ANA 定量效价与核型；抗 dsDNA、抗 CCP 可选择“未检测”，未检测项不会按阴性推断。</div>';
     return;
   }
   var titer = document.getElementById('anaTiter').value;
@@ -388,7 +390,7 @@ function interpret(){
 
   // MCTD
   if(posEna.find(function(e){return e.key==='rnp';}) && !smPos){
-    dx.push({name:'混合性结缔组织病(MCTD)',score:3,abs:'高滴度抗nRNP'});
+    dx.push({name:'混合性结缔组织病(MCTD)相关抗体模式',score:3,abs:'抗nRNP 阳性（未提供滴度，不能判定高滴度）'});
   }
   // Sjogren
   var ssScore = (posEna.find(function(e){return e.key==='ssa';})?2:0) + (posEna.find(function(e){return e.key==='ssb';})?2:0);
@@ -412,7 +414,8 @@ function interpret(){
 
   if(dx.length){
     dx.sort(function(a,b){return b.score-a.score;});
-    html += '<h3 style="font-size:14px;margin:16px 0 8px;">相关疾病关联</h3>';
+    html += '<h3 style="font-size:14px;margin:16px 0 8px;">相关疾病关联提示</h3>';
+    html += '<p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">下列为抗体-疾病关联提示，不是疾病概率、评分或确诊依据；确诊需结合临床表现、影像、病理与专科评估。</p>';
     dx.forEach(function(d){
       var c = d.score>=3?'#B91C1C':'#92400E';
       html += '<div class="dx-box" style="background:var(--result-bg);border-color:'+c+';"><strong style="color:'+c+';">'+d.name+'</strong><div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">标志抗体：'+d.abs+'（关联强度'+(d.score>=3?'高':'中')+'）</div></div>';
@@ -421,6 +424,8 @@ function interpret(){
     html += '<div class="tip-box tip-info">ANA阳性但未发现疾病特异性抗体组合。低滴度ANA阳性可见于健康人群(尤其老年人)、慢性感染、肿瘤等，建议结合临床症状随访。</div>';
   }
 
+  var unkEna=[]; ENA.forEach(function(e){if(document.getElementById('ena_'+e.key).value==='unk') unkEna.push(e.name);});
+  if(unkEna.length){html += '<div class="tip-box tip-info" style="margin-top:8px;">未检测 ENA：'+unkEna.join('、')+'。未检测项不按阴性处理，结果不完整。</div>';}
   if(posEna.length){
     html += '<div class="result-box" style="margin-top:8px;"><strong>阳性ENA抗体：</strong>';
     posEna.forEach(function(e){ html += '<div style="margin:4px 0;"><strong>'+e.name+' (+)</strong> — '+e.sig+'</div>'; });

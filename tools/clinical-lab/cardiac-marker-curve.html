@@ -299,15 +299,17 @@ function renderPoints(){
   var html = '';
   points.forEach(function(p,i){
     html += '<div class="time-row"><span style="font-size:13px;width:60px;">#'+(i+1)+'</span>';
-    html += '<input type="number" placeholder="时间(h)" value="'+p.t+'" oninput="updatePoint('+i+',\'t\',this.value)" step="0.5" aria-label="时间(h)">';
-    html += '<input type="number" placeholder="数值" value="'+p.v+'" oninput="updatePoint('+i+',\'v\',this.value)" step="0.01" aria-label="数值">';
+    html += '<input type="number" placeholder="时间(h)" value="'+(p.t==null?'':p.t)+'" oninput="updatePoint('+i+',\'t\',this.value)" step="0.5" aria-label="时间(h)">';
+    html += '<input type="number" placeholder="数值" value="'+(p.v==null?'':p.v)+'" oninput="updatePoint('+i+',\'v\',this.value)" step="0.01" aria-label="数值">';
     html += '<span class="rm" onclick="removePoint('+i+')">×</span></div>';
   });
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('timePoints').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('timePoints').innerHTML=__h0;
 }
 
 function updatePoint(i,field,val){
-  points[i][field] = parseFloat(val)||0;
+  var raw=String(val==null?'':val).trim();
+  points[i][field] = raw===''?null:parseFloat(raw);
+  analyze();
 }
 
 function addPoint(){
@@ -351,7 +353,7 @@ function analyze(inputPoints){
     return;
   }
   for(var vi=0;vi<pts.length;vi++){
-    if(!isFinite(pts[vi].t)||!isFinite(pts[vi].v)||pts[vi].t<0||pts[vi].v<0){
+    if(pts[vi].t===null||pts[vi].v===null||!isFinite(pts[vi].t)||!isFinite(pts[vi].v)||pts[vi].t<0||pts[vi].v<0){
       document.getElementById('result').innerHTML = '<p style="color:var(--danger,#B91C1C)">⚠ 时间与检测值均须为 ≥0 的有效数字；当前存在空值或负值，未参与分析。</p>';
       return;
     }
@@ -365,9 +367,11 @@ function analyze(inputPoints){
   // Find peak
   var peak = pts.reduce(function(a,b){return b.v>a.v?b:a;});
   var peakIdx = pts.indexOf(peak);
+  var __dec=upper<0.1?3:2;
+  function fmtV(v){return Number(v).toFixed(__dec);}
   // Find peak time
   html += '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">'+peak.v.toFixed(2)+'</div><div class="lbl">峰值</div></div>';
+  html += '<div class="stat-card"><div class="val">'+fmtV(peak.v)+'</div><div class="lbl">峰值</div></div>';
   html += '<div class="stat-card"><div class="val">'+peak.t+'h</div><div class="lbl">达峰时间</div></div>';
   html += '<div class="stat-card"><div class="val">'+(peak.v/upper).toFixed(1)+'×</div><div class="lbl">上限倍数</div></div>';
   html += '</div>';
@@ -379,14 +383,14 @@ function analyze(inputPoints){
     var dv = pts[i].v - pts[i-1].v;
     var rate = dt>0 ? dv/dt : 0;
     var flag = pts[i].v>upper?'升高':pts[i].v>upper/2?'临界':'正常';
-    html += '<div class="delta-card"><span style="font-size:12px;color:var(--text-muted);">'+pts[i-1].t+'h → '+pts[i].t+'h ('+dt+'h)</span> <span class="v" style="color:'+(dv>0?'#B91C1C':'#065F46')+';">'+(dv>0?'+':'')+dv.toFixed(3)+'</span> <span style="font-size:12px;color:var(--text-secondary);">'+rate.toFixed(3)+'/h ('+flag+')</span></div>';
+    html += '<div class="delta-card"><span style="font-size:12px;color:var(--text-muted);">'+pts[i-1].t+'h → '+pts[i].t+'h ('+dt+'h)</span> <span class="v" style="color:'+(dv>0?'#B91C1C':'#065F46')+';">'+(dv>0?'+':'')+dv.toFixed(upper<0.1?4:3)+'</span> <span style="font-size:12px;color:var(--text-secondary);">'+rate.toFixed(3)+'/h ('+flag+')</span></div>';
   }
 
   // Curve drawing with SVG
   html += '<div class="curve-box"><div style="font-size:13px;margin-bottom:8px;">'+name+' 动态曲线</div>';
   var w=480, h=220, pad=40;
   var maxT = Math.max.apply(null, pts.map(function(p){return p.t;}));
-  var maxV = Math.max.apply(null, pts.map(function(p){return p.v;})) * 1.15;
+  var maxV = Math.max.apply(null, pts.map(function(p){return p.v;}).concat([upper])) * 1.15;
   if(maxV<=0) maxV=1;
   var sx = function(t){ return pad + (t/maxT)*(w-pad-10); };
   var sy = function(v){ return h-pad - (v/maxV)*(h-pad-10); };
@@ -411,7 +415,7 @@ function analyze(inputPoints){
   pts.forEach(function(p){
     var c = p.v>upper?'#B91C1C':p.v>upper/2?'#92400E':'#065F46';
     svg += '<circle cx="'+sx(p.t)+'" cy="'+sy(p.v)+'" r="4" fill="'+c+'"/>';
-    svg += '<text x="'+sx(p.t)+'" y="'+(sy(p.v)-8)+'" fill="var(--text-secondary)" font-size="9" text-anchor="middle">'+p.v.toFixed(2)+'</text>';
+    svg += '<text x="'+sx(p.t)+'" y="'+(sy(p.v)-8)+'" fill="var(--text-secondary)" font-size="9" text-anchor="middle">'+fmtV(p.v)+'</text>';
   });
   svg += '</svg>';
   html += svg;
@@ -509,6 +513,7 @@ document.addEventListener('DOMContentLoaded',function(){
 var __cardiac_marker_curve_last=0,__cardiac_marker_curve_skip=false;
 function __cardiac_marker_curveSnap(){
     var out={};
+    out['测点']=points.map(function(p){return (p.t==null?'':p.t)+'h='+(p.v==null?'':p.v);}).join('; ');
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
     for(var i=0;i<els.length;i++){
         var e=els[i];
@@ -556,6 +561,10 @@ function __cardiac_marker_curveRender(keys,rk,en){
             try{
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
+                    if(k==='测点'){
+                        try{ points=String(rec[k]).split(';').map(function(x){var parts=x.trim().split('=');var t=parseFloat(parts[0]);var v=parseFloat(parts[1]);return {t:isFinite(t)?t:null,v:isFinite(v)?v:null};}).filter(function(p){return p.t!=null||p.v!=null;}); renderPoints(); }catch(e){}
+                        continue;
+                    }
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -608,16 +617,18 @@ function __cardiac_marker_curveExtras(){
 }
 function __cardiac_marker_curveExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#cardiac_marker_curveTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__cardiac_marker_curveSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __cardiac_marker_curveRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#cardiac_marker_curveTable','cardiac-marker-curve.csv'); } catch(e){}
+    var en=TBKit.util.isEn();
+    var upper=parseFloat(document.getElementById('upper').value);
+    if(!(upper>0)){ToolBox.showToast(en?'Enter a valid upper reference limit first':'请先填写有效参考上限','error');return;}
+    var old=document.getElementById('cmcHidden'); if(old) old.parentNode.removeChild(old);
+    var tbl=document.createElement('table'); tbl.id='cmcHidden'; tbl.style.display='none';
+    var thead=document.createElement('thead'); var tr=document.createElement('tr');
+    (en?['Time (h)','Value','Upper limit','Above limit?']:['时间(h)','检测值','参考上限','是否超上限']).forEach(function(h){var th=document.createElement('th');th.textContent=h;tr.appendChild(th);}); thead.appendChild(tr); tbl.appendChild(thead);
+    var tbody=document.createElement('tbody');
+    points.forEach(function(p){var trr=document.createElement('tr');[p.t==null?'':p.t,p.v==null?'':p.v,upper,(p.v!=null&&isFinite(p.v)?(p.v>upper?(en?'Yes':'是'):(en?'No':'否')):'')].forEach(function(v){var td=document.createElement('td');td.textContent=v;trr.appendChild(td);});tbody.appendChild(trr);});
+    var trr=document.createElement('tr');var td=document.createElement('td');td.textContent=en?'Full interpretation':'完整判读';var td2=document.createElement('td');td2.colSpan=3;td2.textContent=(document.getElementById('result').innerText||'').replace(/\s+/g,' ').trim();trr.appendChild(td);trr.appendChild(td2);tbody.appendChild(trr);
+    tbl.appendChild(tbody); document.body.appendChild(tbl);
+    try{TBKit.util.exportTable('#cmcHidden',en?'cardiac-marker-series.csv':'心肌标志物时序明细.csv');}finally{if(tbl.parentNode)tbl.parentNode.removeChild(tbl);}
 }
 function __cardiac_marker_curvePresets(){
     if (typeof TBKit === 'undefined') return;

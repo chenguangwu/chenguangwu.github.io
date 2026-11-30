@@ -157,12 +157,13 @@
 
 
     <div class="toolbar" style="gap:6px;">
-      <span class="pill active" data-group="adult-m" onclick="switchGroup(this,'adult-m')">成年男性</span>
-      <span class="pill" data-group="adult-f" onclick="switchGroup(this,'adult-f')">成年女性</span>
-      <span class="pill" data-group="child" onclick="switchGroup(this,'child')">儿童</span>
-      <span class="pill" data-group="infant" onclick="switchGroup(this,'infant')">婴幼儿</span>
-      <span class="pill" data-group="newborn" onclick="switchGroup(this,'newborn')">新生儿</span>
+      <button type="button" class="pill active" data-group="adult-m" onclick="switchGroup(this,'adult-m')">成年男性</button>
+      <button type="button" class="pill" data-group="adult-f" onclick="switchGroup(this,'adult-f')">成年女性</button>
+      <button type="button" class="pill" data-group="child" onclick="switchGroup(this,'child')">儿童</button>
+      <button type="button" class="pill" data-group="infant" onclick="switchGroup(this,'infant')">婴幼儿</button>
+      <button type="button" class="pill" data-group="newborn" onclick="switchGroup(this,'newborn')">新生儿</button>
     </div>
+    <p style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">人群边界：新生儿 0–28 天；婴幼儿 29 天–&lt;1 岁；儿童 1–&lt;12 岁；≥12 岁按成年男性/女性。满 29 天但未到 1 个月、或 12 岁以上未成年人，应优先采用实验室为该年龄提供的专用区间。</p>
 
     <div class="input-row">
       <div><label for="metricSel">选择指标</label>
@@ -177,7 +178,7 @@
 
     <div class="input-row">
       <div style="flex:1 1 320px;"><label for="reportText">报告单批量解读（选填：粘贴多行「指标名 值」，当前人群）</label>
-        <textarea id="reportText" rows="4" placeholder="每行一条，如：&#10;WBC: 3.2&#10;血红蛋白 HGB 105&#10;血小板计数 PLT 450" style="width:100%;"></textarea>
+        <textarea id="reportText" rows="4" placeholder="每行一条，如：&#10;WBC: 3.2&#10;血红蛋白 HGB 105&#10;血小板计数 PLT 450" style="width:100%;" oninput="var a=document.getElementById('batchArea');if(a)a.innerHTML='<p style=&quot;color:var(--warning)&quot;>报告文本已修改，请点击「批量解读」刷新结果。</p>';"></textarea>
       </div>
     </div>
 
@@ -334,8 +335,9 @@ function __brNorm(s){
   return String(s==null?'':s).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,function(c){return __map[c];}).replace(/[×✕*]/g,'x').replace(/\s+/g,'').toLowerCase();
 }
 function __brKindOf(name){
-  var m=String(name).match(/(WBC|RBC|HGB|HCT|PLT|MCV|MCHC|MCH|NEU#|LYM#|MONO#|RDW-CV)/);
-  return m?m[1].toLowerCase().replace('#',''):'';
+  var m=String(name).match(/(WBC|RBC|HGB|HCT|PLT|MCV|MCHC|MCH|NEU#|LYM#|MONO#|RDW-CV|RDW)/i);
+  var x=m?m[1].toLowerCase().replace('#',''):'';
+  return x==='rdw-cv'?'rdw':x;
 }
 function __brUnitLabel(norm){
   if(/mg\/dl/.test(norm))return 'mg/dL';
@@ -451,8 +453,9 @@ function __brBatch(){
 function initSelect(){
   var sel = document.getElementById('metricSel');
   var items = DATA[currentGroup];
-  const __h0='<option value="all">全部指标</option>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){sel.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}sel.innerHTML=__h0;
-  items.forEach(function(it,i){ sel.innerHTML += '<option value="'+i+'">'+it.n+'</option>'; });
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?true:false;
+  const __h0='<option value="all">'+(__en?'All tests':'全部指标')+'</option>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){sel.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}sel.innerHTML=__h0;
+  items.forEach(function(it,i){ sel.innerHTML += '<option value="'+i+'">'+(__en?(__BR_NAME_EN[it.n]||it.n):it.n)+'</option>'; });
 }
 
 function switchGroup(el, g){
@@ -471,6 +474,7 @@ function switchGroup(el, g){
 }
 
 function renderTable(){
+  var __en0=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?true:false;
   var items = DATA[currentGroup];
   var sel = document.getElementById('metricSel').value;
   var testVal = parseFloat(document.getElementById('testVal').value);
@@ -480,14 +484,14 @@ function renderTable(){
   list.forEach(function(it){
     var flag = '', valCell = '—';
     if(!isNaN(testVal) && sel !== 'all'){
-      if(testVal < it.lo) flag = '<span class="flag-low">↓ 偏低</span>';
-      else if(testVal > it.hi) flag = '<span class="flag-high">↑ 偏高</span>';
-      else flag = '<span class="flag-normal">✓ 正常</span>';
+      if(testVal < it.lo) flag = '<span class="flag-low">'+(__en0?'↓ Low':'↓ 偏低')+'</span>';
+      else if(testVal > it.hi) flag = '<span class="flag-high">'+(__en0?'↑ High':'↑ 偏高')+'</span>';
+      else flag = '<span class="flag-normal">'+(__en0?'✓ Normal':'✓ 正常')+'</span>';
       valCell = testVal.toFixed(it.dec);
     } else if(!isNaN(testVal) && sel === 'all'){
-      valCell = '请先选择单一指标';
+      valCell = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Select a single test':'请先选择单一指标';
     }
-    html += '<tr><td>'+it.n+'</td><td>'+it.u+'</td><td>'+it.lo.toFixed(it.dec)+'</td><td>'+it.hi.toFixed(it.dec)+'</td><td>'+valCell+'</td><td>'+flag+'</td></tr>';
+    html += '<tr><td>'+(__en0?(__BR_NAME_EN[it.n]||it.n):it.n)+'</td><td>'+it.u+'</td><td>'+it.lo.toFixed(it.dec)+'</td><td>'+it.hi.toFixed(it.dec)+'</td><td>'+valCell+'</td><td>'+flag+'</td></tr>';
   });
   html += '</tbody></table>';
   // S3 参考区间定位（单指标 + 实测值时）：文本 ref-card + refBar 标尺
@@ -584,6 +588,8 @@ document.addEventListener('DOMContentLoaded',function(){
 var __blood_routine_reference_last=0,__blood_routine_reference_skip=false;
 function __blood_routine_referenceSnap(){
     var out={};
+    out['__group']=currentGroup;
+    var ms=document.getElementById('metricSel'); if(ms&&ms.selectedIndex>=0) out['__metric']=ms.options[ms.selectedIndex].text;
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
     for(var i=0;i<els.length;i++){
         var e=els[i];
@@ -637,6 +643,16 @@ function __blood_routine_referenceRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                if(rec['__group'] && DATA[rec['__group']]){
+                    currentGroup=rec['__group'];
+                    document.querySelectorAll('.pill').forEach(function(p){p.classList.remove('active');});
+                    var gp=document.querySelector('.pill[data-group="'+currentGroup+'"]'); if(gp) gp.classList.add('active');
+                    initSelect();
+                }
+                if(rec['__metric']){
+                    var ms=document.getElementById('metricSel');
+                    for(var mi=0;mi<ms.options.length;mi++){ if(ms.options[mi].text===rec['__metric']){ms.selectedIndex=mi;break;} }
+                }
                 renderTable();
             }catch(e2){}
             __blood_routine_reference_skip=false;
@@ -655,7 +671,7 @@ function __blood_routine_referenceExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__blood_routine_reference_skip) return;
     var snap=__blood_routine_referenceSnap();
-    var keys=Object.keys(snap);
+    var keys=Object.keys(snap).filter(function(k){return k.indexOf('__')!==0;});
     if(!keys.length) return;
     if(keys.length>12) keys=keys.slice(0,12);
     var res=__blood_routine_referenceResText();
@@ -683,16 +699,20 @@ function __blood_routine_referenceExtras(){
 }
 function __blood_routine_referenceExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#blood_routine_referenceTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__blood_routine_referenceSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __blood_routine_referenceRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#blood_routine_referenceTable','blood-routine-reference.csv'); } catch(e){}
+    var en=TBKit.util.isEn();
+    var old=document.getElementById('brHidden'); if(old) old.parentNode.removeChild(old);
+    var tbl=document.createElement('table'); tbl.id='brHidden'; tbl.style.display='none';
+    var head=en?['Field','Value']:['项目','内容'];
+    var thead=document.createElement('thead'); var tr=document.createElement('tr'); head.forEach(function(h){var th=document.createElement('th');th.textContent=h;tr.appendChild(th);}); thead.appendChild(tr); tbl.appendChild(thead);
+    var tbody=document.createElement('tbody'); var rows=[];
+    rows.push([en?'Group':'人群',(en?(__BR_GROUP_EN[currentGroup]||groupName[currentGroup]):groupName[currentGroup])]);
+    var ms=document.getElementById('metricSel'); rows.push([en?'Test':'指标',ms?ms.options[ms.selectedIndex].text:'']);
+    rows.push([en?'Measured value':'实测值',document.getElementById('testVal').value||(en?'not provided':'未提供')]);
+    rows.push([en?'Batch report input':'批量报告原文',document.getElementById('reportText').value||(en?'not provided':'未提供')]);
+    rows.push([en?'Batch interpretation':'批量判读',(document.getElementById('batchArea').innerText||'').replace(/\s+/g,' ').trim()||(en?'not run':'未执行')]);
+    rows.forEach(function(r){var trr=document.createElement('tr');r.forEach(function(v){var td=document.createElement('td');td.textContent=v;trr.appendChild(td);});tbody.appendChild(trr);});
+    tbl.appendChild(tbody); document.body.appendChild(tbl);
+    try{TBKit.util.exportTable('#brHidden',en?'blood-routine-report.csv':'血常规解读明细.csv');}finally{if(tbl.parentNode)tbl.parentNode.removeChild(tbl);}
 }
 function __blood_routine_referencePresets(){
     if (typeof TBKit === 'undefined') return;

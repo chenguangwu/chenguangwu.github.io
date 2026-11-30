@@ -169,7 +169,8 @@
     </div>
 
     <div id="tab-quant" class="tab-content">
-      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:10px;">输入标准品数据(浓度与Ct)，绘制标准曲线并计算未知样本浓度</p>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:10px;">输入标准品数据（浓度与 Ct，浓度单位须与样本报告一致），绘制标准曲线并计算未知样本浓度</p>
+      <div class="input-row" style="margin-bottom:8px;"><div><label for="stdUnit">标准品/样本浓度单位</label><select id="stdUnit"><option value="copies/μL">copies/μL</option><option value="copies/mL">copies/mL</option><option value="IU/mL">IU/mL</option></select></div></div>
       <div id="stdPoints"></div>
       <div class="toolbar">
         <button type="button" class="btn" onclick="addStd()">+ 添加标准品</button>
@@ -285,6 +286,20 @@ function interpretQual(){
     return;
   }
 
+  var negRaw=document.getElementById('ctNeg').value;
+  var posRaw=document.getElementById('ctPos').value;
+  var negFilled=String(negRaw).trim()!==''&&isFinite(neg)&&neg>=0;
+  var posFilled=String(posRaw).trim()!==''&&isFinite(pos)&&pos>0;
+  var qc=[];
+  if(negFilled&&neg>0&&neg<cutoff) qc.push(__T('Negative control amplified (Ct='+neg+') — possible contamination; result not interpretable.','阴性对照扩增(Ct='+neg+')，提示污染；本次结果不可判定。'));
+  if(posFilled&&(pos>=cutoff||pos===0)) qc.push(__T('Positive control failed to amplify — amplification system failure; result not interpretable.','阳性对照未扩增，提示扩增体系失败；本次结果不可判定。'));
+  if(isFinite(ref)&&ref>35) qc.push(__T('Reference gene Ct='+ref+' too high — poor sample quality or extraction efficiency; interpret with caution.','内参 Ct='+ref+' 偏高，提示样本质量差或提取效率低，判读需谨慎。'));
+  if(!negFilled||!posFilled) qc.push(__T('QC controls incomplete: enter negative control Ct (≥0) and positive control Ct (>0) before interpretation.','质控未完成：请填写阴性对照 Ct（≥0）与阳性对照 Ct（>0）后再判读。'));
+  if(qc.length){
+    document.getElementById('qualResult').innerHTML='<div class="tip-box tip-error"><strong>'+__T('QC not acceptable / incomplete','质控不合格或未完成')+'</strong><br>'+qc.join('<br>')+'<br>'+__T('No positive/negative call or copy number is issued.','不输出阴阳性结论与拷贝数，请复核质控后重测。')+'</div>';
+    var __qr=document.getElementById('pcr_ctRefBar'); if(__qr)__qr.innerHTML='';
+    return;
+  }
   var html='<h3 style="margin-bottom:8px;">'+__T('Interpretation','判读结果')+'</h3>';
   var status, color;
   if(ct<=0){
@@ -339,10 +354,9 @@ function interpretQual(){
     html += '<p style="font-size:12px;color:var(--text-muted);">'+__T('ΔCt&lt;0: target higher than reference gene; ΔCt&gt;0: lower expression.','ΔCt&lt;0提示靶基因相对内参高表达；ΔCt&gt;0提示低表达。')+'</p></div> <div id="pcr_ct_interpretationTable"></div> <div id="pcr_ct_interpretationDiff"></div> <div id="pcr_ct_interpretationChart"></div> <div id="pcr_ct_interpretationHist"></div>';
   }
 
-  // estimated copy number (rough)
+  // 未做标准曲线标定时不输出绝对拷贝数，仅提示相对高低。
   if(ct>0 && ct<cutoff){
-    var copies = Math.pow(2, cutoff-ct);
-    html += '<div class="result-box"><p>'+__T('Rough copy number ≈ ','粗略估算拷贝数 ≈ ')+'<strong>'+copies.toExponential(2)+'</strong> '+__T('copies (100% efficiency, Ct='+cutoff+' baseline)','copies（基于100%效率，Ct='+cutoff+'基线）')+'</p></div>';
+    html += '<div class="info-box">'+__T('This qualitative tab does not output absolute copy numbers. Quantitation requires a validated standard curve; compare only relative Ct levels between samples run on the same platform.','本定性页不输出绝对拷贝数；定量需经标准曲线标定。仅可在同一平台、同一批实验中比较相对 Ct 高低。')+'</div>';
   }
 
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('qualResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('qualResult').innerHTML=__h1;
@@ -369,8 +383,8 @@ function renderStd(){
   stdPoints.forEach(function(p,i){
     html += '<div class="input-row" style="margin-bottom:6px;"><span style="font-size:13px;width:60px;">#'+(i+1)+'</span>';
     // D-N89：加稳定 id，使 __pcr_ct_interpretationSnap()（只取 input[id]）能捕获标准品数据入库/回放
-    html += '<input type="number" id="stdConc'+i+'" placeholder="浓度(copies)" value="'+p.conc+'" oninput="stdPoints['+i+'].conc=parseFloat(this.value)||0" step="1e5" aria-label="浓度(copies)">';
-    html += '<input type="number" id="stdCt'+i+'" placeholder="Ct" value="'+p.ct+'" oninput="stdPoints['+i+'].ct=parseFloat(this.value)||0" step="0.1" aria-label="Ct">';
+    html += '<input type="number" id="stdConc'+i+'" placeholder="浓度（与样本同单位）" value="'+(isFinite(p.conc)?p.conc:'')+'" oninput="stdPoints['+i+'].conc=this.value===\'\'?NaN:parseFloat(this.value); calcQuant()" step="any" aria-label="标准品浓度">';
+    html += '<input type="number" id="stdCt'+i+'" placeholder="Ct" value="'+(isFinite(p.ct)?p.ct:'')+'" oninput="stdPoints['+i+'].ct=this.value===\'\'?NaN:parseFloat(this.value); calcQuant()" step="0.1" aria-label="Ct">';
     html += '<span style="cursor:pointer;color:var(--danger);" onclick="removeStd('+i+')">×</span></div>';
   });
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('stdPoints').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('stdPoints').innerHTML=__h2;
@@ -378,8 +392,8 @@ function renderStd(){
 
 function addStd(){
   if(stdPoints.length>=6) return;
-  var last=stdPoints[stdPoints.length-1];
-  stdPoints.push({conc:last.conc/10, ct:last.ct+3.3});
+  var last=stdPoints[stdPoints.length-1]||{conc:1e6,ct:20};
+  stdPoints.push({conc:(isFinite(last.conc)?last.conc/10:NaN), ct:(isFinite(last.ct)?last.ct+3.3:NaN)});
   renderStd();
   calcQuant();
 }
@@ -393,8 +407,8 @@ function removeStd(i){
 
 function calcQuant(){
   // linear regression: Ct = slope * log10(conc) + intercept
-  var pts = stdPoints.filter(function(p){return p.conc>0 && p.ct>0;});
-  if(pts.length<2){const __h3='<div class="result-box">至少需要2个标准品</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('quantResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('quantResult').innerHTML=__h3;return;}
+  var pts = stdPoints.filter(function(p){return isFinite(p.conc)&&isFinite(p.ct)&&p.conc>0&&p.ct>0;});
+  if(pts.length<3){const __h3='<div class="result-box">至少需要 3 个有效标准品（不同浓度）；少于 3 个不拟合标准曲线。</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('quantResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('quantResult').innerHTML=__h3;return;}
   var n=pts.length;
   var sx=0, sy=0, sxy=0, sxx=0;
   pts.forEach(function(p){
@@ -402,24 +416,33 @@ function calcQuant(){
     var y=p.ct;
     sx+=x; sy+=y; sxy+=x*y; sxx+=x*x;
   });
-  var slope=(n*sxy - sx*sy)/(n*sxx - sx*sx);
+  if(new Set(pts.map(function(p){return Math.log10(p.conc);})).size<3){
+    document.getElementById('quantResult').innerHTML='<div class="result-box">标准品至少覆盖 3 个不同浓度；浓度重复时无法可靠拟合，不出定量结果。</div>';
+    return;
+  }
+  var den=(n*sxx-sx*sx); if(Math.abs(den)<1e-12){document.getElementById('quantResult').innerHTML='<div class="result-box">标准品浓度退化，无法拟合；请检查输入。</div>';return;}
+  var slope=(n*sxy - sx*sy)/den;
   var intercept=(sy - slope*sx)/n;
+  var sse=0, sst=0, ybar=sy/n; pts.forEach(function(p){var yh=slope*Math.log10(p.conc)+intercept; sse+=Math.pow(p.ct-yh,2); sst+=Math.pow(p.ct-ybar,2);});
+  var r2=sst>0?1-sse/sst:0;
   // efficiency
   var eff = slope!==0 ? (Math.pow(10, -1/slope)-1)*100 : 0;
-  var r2 = 1; // simplified
+  
 
   var html='<h3 style="margin-bottom:8px;">标准曲线</h3>';
   html += '<div class="stat-grid">';
   html += '<div class="stat-card"><div class="val">'+slope.toFixed(3)+'</div><div class="lbl">斜率</div></div>';
   html += '<div class="stat-card"><div class="val">'+intercept.toFixed(2)+'</div><div class="lbl">截距</div></div>';
   html += '<div class="stat-card"><div class="val">'+eff.toFixed(1)+'%</div><div class="lbl">扩增效率</div></div>';
+  html += '<div class="stat-card"><div class="val">'+r2.toFixed(3)+'</div><div class="lbl">R²（实测）</div></div>';
   html += '</div>';
 
-  var effStatus = (eff>=90 && eff<=110)?'理想(90-110%)':eff<90?'偏低(<90%, 反应受抑制)':'偏高(>110%, 非特异扩增)';
+  var effStatus = (eff>=90 && eff<=110)?'效率在90-110%':eff<90?'效率<90%，反应受抑制或稀释误差':'效率>110%，提示非特异扩增或标准品误差';
+  var fitOk=(r2>=0.98&&slope<0&&slope>-3.6);
   var effColor = (eff>=90&&eff<=110)?'#065F46':'#92400E';
   html += '<div class="result-box"><p>标准曲线方程：Ct = '+slope.toFixed(3)+' × log(浓度) + '+intercept.toFixed(2)+'</p>';
   html += '<p>扩增效率：<strong style="color:'+effColor+';">'+eff.toFixed(1)+'%</strong> ('+effStatus+')</p>';
-  html += '<p style="font-size:12px;color:var(--text-muted);">理想斜率约-3.32(100%效率)，R²应>0.99</p></div>';
+  html += '<p style="font-size:12px;color:var(--text-muted);">理想斜率约 -3.32（100% 效率）；本页要求 R² ≥0.98、斜率为负且不过陡。'+(fitOk?'':' <strong style="color:var(--danger)">当前拟合质量不足，未知样本不出定量结论。</strong>')+'</p></div>';
 
   // SVG curve
   var w=440, h=200, pad=40;
@@ -445,10 +468,18 @@ function calcQuant(){
   // unknown sample
   var unkCt=parseFloat(document.getElementById('unknownCt').value);
   if(!isNaN(unkCt) && slope!==0){
-    var logConc=(unkCt-intercept)/slope;
-    var conc=Math.pow(10,logConc);
-    html += '<div class="result-box" style="border-left:4px solid var(--primary);"><p>未知样本Ct = <strong>'+unkCt+'</strong></p>';
-    html += '<p>计算浓度 = 10^(('+unkCt+'-'+intercept.toFixed(2)+')/'+slope.toFixed(3)+') = <strong style="color:var(--primary);font-size:18px;">'+conc.toExponential(3)+'</strong> copies/μL</p></div>';
+    if(!fitOk){ html += '<div class="tip-box tip-error">标准曲线拟合质量不足（R²='+r2.toFixed(3)+'），不输出未知样本定量值。</div>'; }
+    else {
+      var logConc=(unkCt-intercept)/slope; var conc=Math.pow(10,logConc);
+      var xmin=Math.min.apply(null,pts.map(function(p){return Math.log10(p.conc);}));
+      var xmax=Math.max.apply(null,pts.map(function(p){return Math.log10(p.conc);}));
+      var extrap=(logConc<xmin||logConc>xmax);
+      var unit=(document.getElementById('stdUnit')||{}).value||'copies/μL';
+      html += '<div class="result-box" style="border-left:4px solid var(--primary);"><p>未知样本 Ct = <strong>'+unkCt+'</strong></p>';
+      html += '<p>计算浓度 = 10^(('+unkCt+'-'+intercept.toFixed(2)+')/'+slope.toFixed(3)+') = <strong style="color:var(--primary);font-size:18px;">'+conc.toExponential(3)+'</strong> '+unit+'</p>';
+      if(extrap) html += '<p style="color:var(--danger);font-size:12px;">该 Ct 落在标准曲线覆盖范围之外，属于外推，定量不可靠；请增加相应浓度标准品或缩小报告范围。</p>';
+      html += '<p style="font-size:12px;color:var(--text-muted);">浓度单位取自所选单位；标准品浓度须与样本报告同一单位、同一稀释体系。</p></div>';
+    }
   }
 
   const __h4=html;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('quantResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('quantResult').innerHTML=__h4;
@@ -524,10 +555,11 @@ document.addEventListener('DOMContentLoaded',function(){
 
 var __pcr_ct_interpretation_last=0,__pcr_ct_interpretation_skip=false;
 function __pcr_ct_interpretationSnap(){
-    var out={};
+    var out={}; try{out.__stdJson=JSON.stringify(stdPoints);}catch(e){}
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
     for(var i=0;i<els.length;i++){
         var e=els[i];
+        if(/^std(Conc|Ct)\d+$/.test(e.id||'')) continue;
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
@@ -585,8 +617,9 @@ function __pcr_ct_interpretationRender(keys,rk,en){
         TBKit.history.mount('#pcr_ct_interpretationHist',function(rec){
             __pcr_ct_interpretation_skip=true;
             try{
+                if(rec.__stdJson){try{var __sp=JSON.parse(rec.__stdJson); if(Array.isArray(__sp)){stdPoints=__sp; renderStd();}}catch(eSP){}}
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__stdJson') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -621,7 +654,7 @@ function __pcr_ct_interpretationExtras(){
     var snap=__pcr_ct_interpretationSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
-    if(keys.length>12) keys=keys.slice(0,12);
+    if(keys.length>20) keys=keys.slice(0,20);
     var res=__pcr_ct_interpretationResText();
     if(!res) return;
     var en=TBKit.util.isEn();
@@ -651,7 +684,7 @@ function __pcr_ct_interpretationExport(){
         var box=document.querySelector('#pcr_ct_interpretationTable');
         if(!box||!box.querySelector('tr')){
             var snap=__pcr_ct_interpretationSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
+            if(keys.length>20) keys=keys.slice(0,20);
             var en=(TBKit.util&&TBKit.util.isEn())?true:false;
             __pcr_ct_interpretationRender(keys,en?'Result':'结果',en);
         }
@@ -660,7 +693,7 @@ function __pcr_ct_interpretationExport(){
 }
 function __pcr_ct_interpretationPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#pcr_ct_interpretationPresets',[{label:'默认参数',labelEn:'Default',values:{'ctSample':'25', 'ctRef':'20', 'ctNeg':'0', 'ctPos':'22', 'cutoff':'40', 'unknownCt':'26'}},{"label":"强阳性","labelEn":"Strong positive","values":{"ctSample":"18","ctRef":"20","ctNeg":"0","ctPos":"22","cutoff":"40","unknownCt":"26"}},{"label":"弱阳性","labelEn":"Weak positive","values":{"ctSample":"33","ctRef":"20","ctNeg":"0","ctPos":"22","cutoff":"40","unknownCt":"26"}},{"label":"阴性","labelEn":"Negative","values":{"ctSample":"42","ctRef":"20","ctNeg":"0","ctPos":"22","cutoff":"40","unknownCt":"26"}}],function(){ calcQuant(); });
+    TBKit.preset.bar('#pcr_ct_interpretationPresets',[{label:'默认参数',labelEn:'Default',values:{'ctSample':'25', 'ctRef':'20', 'ctNeg':'0', 'ctPos':'22', 'cutoff':'40', 'unknownCt':'26'}},{"label":"强阳性","labelEn":"Strong positive","values":{"ctSample":"18","ctRef":"20","ctNeg":"0","ctPos":"22","cutoff":"40","unknownCt":"26"}},{"label":"灰区（Ct 39）","labelEn":"Gray zone (Ct 39)","values":{"ctSample":"39","ctRef":"20","ctNeg":"0","ctPos":"22","cutoff":"40","unknownCt":"26"}},{"label":"阴性","labelEn":"Negative","values":{"ctSample":"42","ctRef":"20","ctNeg":"0","ctPos":"22","cutoff":"40","unknownCt":"26"}}],function(){ calcQuant(); });
 }
 var __pcr_ct_interpretation_f0=(typeof calcQuant==='function')?calcQuant:null;
 if(__pcr_ct_interpretation_f0){

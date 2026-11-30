@@ -291,16 +291,16 @@ function flag(v,ref){
 function analyze(){
   var tsh=num('tsh'), ft3=num('ft3'), ft4=num('ft4'), tt3=num('tt3'), tt4=num('tt4'), tpo=num('tpo');
   // 空态守卫：核心三项缺失时清空旧结论并提示，不再沿用上一次的判读
-  if(tsh==null || ft3==null || ft4==null){
+  if(tsh==null || ft3==null || ft4==null || !(tsh>0) || !(ft3>0) || !(ft4>0) || (tt3!=null&&tt3<0) || (tt4!=null&&tt4<0) || (tpo!=null&&tpo<0)){
     var _r=document.getElementById('result');
-    if(_r) _r.innerHTML='<p style="color:var(--text-muted);">请填写 TSH、FT3、FT4 三项核心指标后再判读（TT3/TT4/TPOAb 可选）。</p>';
+    if(_r) _r.innerHTML='<p style="color:var(--text-muted);">请填写大于 0 的 TSH、FT3、FT4 核心指标；TT3/TT4/TPOAb 可留空，若填写须非负。无效输入不会沿用上一次结果。</p>';
     ['thy_tshBar','thy_ft3Bar','thy_ft4Bar'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
     return;
   }
   // —— 参考区间定位（S3 标尺）：TSH/FT3/FT4 判读 ——
   var __EN=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;})();
   function __T(en,zh){return __EN?en:zh;}
-  function __hit(v,bands){for(var i=0;i<bands.length;i++){var b=bands[i];if(v>=(b.lo==null?-Infinity:b.lo)&&v<(b.hi==null?Infinity:b.hi))return b;}return null;}
+  function __hit(v,bands){for(var i=0;i<bands.length;i++){var b=bands[i];if(v>=(b.lo==null?-Infinity:b.lo)&&v<=(b.hi==null?Infinity:b.hi))return b;}return null;}
   function __triBands(lo,hi){return [{lo:0,hi:lo,label:{zh:'偏低',en:'Low'},color:'#1D4ED8'},{lo:lo,hi:hi,label:{zh:'正常',en:'Normal'},color:'#065F46'},{lo:hi,hi:null,label:{zh:'偏高',en:'High'},color:'#92400E'}];}
   var __bars=[];
   var html = '<h3 style="margin-bottom:8px;">结果分析</h3>';
@@ -318,14 +318,19 @@ function analyze(){
   var hormoneHigh = ft3High||ft4High, hormoneLow = ft3Low||ft4Low;
 
   var pattern, color, desc, mechanism;
-  if(tshLow && hormoneHigh){
+  var mixedHormone=(ft3Low&&ft4High)||(ft3High&&ft4Low);
+  if(mixedHormone){
+    pattern='FT3 与 FT4 方向不一致，暂不分型'; color='#92400E';
+    desc='FT3 与 FT4 一高一低，不能按单一“甲亢/甲减”模式判读。';
+    mechanism='可能为检测干扰、标本/单位错误、结合蛋白异常或危重病态；也可能为T3型甲亢早期。应先核对检验报告与单位并复查 FT3/FT4、TSH，必要时加查 rT3、TBG、TRAb。';
+  } else if(tshLow && hormoneHigh){
     pattern='原发性甲状腺功能亢进症'; color='#B91C1C';
     desc='TSH↓ + FT3/FT4↑，典型甲亢表现。';
     mechanism='甲状腺自主分泌过多甲状腺激素(T3/T4)，负反馈强烈抑制垂体TSH分泌。常见Graves病、毒性结节性甲状腺肿、亚急性甲状腺炎早期。';
   } else if(tshLow && !hormoneHigh && !hormoneLow){
     pattern='亚临床甲状腺功能亢进症'; color='#92400E';
     desc='TSH↓ + FT3/FT4正常，亚临床甲亢。';
-    mechanism='甲状腺激素轻度增多尚在正常范围，但已足以抑制TSH。见于早期甲亢、甲状腺自主功能腺瘤、外源性甲状腺激素过量。需定期随访，TSH<0.1且伴心律失常/骨质疏松建议治疗。';
+    mechanism='甲状腺激素轻度增多尚在正常范围，但已足以抑制TSH。见于早期甲亢、甲状腺自主功能腺瘤、外源性甲状腺激素过量。需定期随访；TSH 显著抑制或伴心律失常/骨质疏松时，是否治疗由专科结合年龄与病因决定。';
   } else if(tshHigh && hormoneLow){
     pattern='原发性甲状腺功能减退症'; color='#B91C1C';
     desc='TSH↑ + FT3/FT4↓，典型甲减表现。';
@@ -333,7 +338,7 @@ function analyze(){
   } else if(tshHigh && !hormoneLow && !hormoneHigh){
     pattern='亚临床甲状腺功能减退症'; color='#92400E';
     desc='TSH↑ + FT3/FT4正常，亚临床甲减。';
-    mechanism='甲状腺功能早期受损，激素尚能维持在正常范围，但需更高TSH刺激。TSH>10或伴血脂异常/备孕建议左甲状腺素治疗。桥本甲状腺炎TPOAb多阳性。';
+    mechanism='甲状腺功能早期受损，激素尚能维持在正常范围，但需更高TSH刺激。是否启动左甲状腺素治疗需由内分泌科结合 TSH 水平、症状、血脂、备孕状态与抗体综合决定，本页不给出用药处方。桥本甲状腺炎 TPOAb 多阳性。';
   } else if(tshLow && hormoneLow){
     pattern='中枢性(继发性)甲减'; color='#B91C1C';
     desc='TSH↓ + FT3/FT4↓，TSH与激素同向降低，提示中枢性问题。';
@@ -352,7 +357,7 @@ function analyze(){
     mechanism='垂体/下丘脑功能减退、严重全身疾病、药物影响均可导致；建议结合病史、垂体激素与影像评估，必要时查 rT3。';
   } else {
     pattern='甲状腺功能正常'; color='#065F46';
-    desc='各项指标在参考范围内，HPT轴反馈平衡正常。';
+    desc='TSH、FT3、FT4 在成人非妊娠参考范围内，HPT轴反馈平衡；TT3/TT4/TPOAb 若填写异常，以表格单独标注为准。';
     mechanism='下丘脑-垂体-甲状腺轴负反馈调节正常，甲状腺功能维持稳态。';
   }
 
@@ -366,6 +371,7 @@ function analyze(){
   html += '<div style="font-size:12px;color:var(--text-secondary);line-height:1.7;">机制：'+mechanism+'</div>';
   html += '</div>';
 
+  html += '<p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">参考区间：TSH 0.27–4.2 mIU/L、FT3 3.1–6.8 pmol/L、FT4 12–22 pmol/L，适用于成人非妊娠；妊娠、儿童、老年人及不同平台请以报告单区间为准。</p>';
   // values summary
   html += '<table style="margin-top:12px;"><tr><th>指标</th><th>实测</th><th>参考范围</th><th>状态</th></tr>';
   var rows = [['TSH',tsh,REF.tsh.lo+'-'+REF.tsh.hi+' mIU/L',flag(tsh,REF.tsh)],

@@ -151,9 +151,9 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="🩸 凝血功能 INR 换算器">Coagulation Inr</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="PT/APTT/INR 互相换算，评估华法林抗凝达标情况">Coagulation Inr</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="PT–INR 正反向换算与 APTT 比值，按适应症对照目标区间">Coagulation Inr</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">INR（国际标准化比值）= (患者PT / 对照PT)^ISI，ISI 为组织凝血活酶国际敏感度指数；PTA（凝血酶原活动度）= 对照PT ÷ (对照PT + 0.6×(患者PT − 对照PT)) × 100%。目标 INR 依适应症而不同（如机械瓣、房颤、静脉血栓各不同）。INR&gt;5 无出血者停药+维生素K1，&gt;9 高出血风险需紧急处理。</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">INR（国际标准化比值）= (患者PT / 对照PT)^ISI，ISI 为组织凝血活酶国际敏感度指数；PTA（凝血酶原活动度）= 对照PT ÷ (对照PT + 0.6×(患者PT − 对照PT)) × 100%。目标 INR 依适应症而不同（如机械瓣、房颤、静脉血栓各不同）。INR&gt;5 出血风险显著升高；具体停药、维生素 K 或剂量调整由医师评估，本页不提供个体化用药方案。</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：ptN ÷ (ptN + 0.6×(pt-ptN)) × 100；ptN × (inrIn)^1÷isi；(pt÷ptN)^isi">Key formulas: ptN ÷ (ptN + 0.6×(pt-ptN)) × 100; ptN × (inrIn)^1÷isi; (pt÷ptN)^isi</p>
     </div>
 
@@ -179,6 +179,7 @@
 
     <h3 style="font-size:14px;margin:16px 0 8px;">华法林抗凝治疗目标INR</h3>
     <div class="target-row" id="targetRow"></div>
+    <select id="targetSel" aria-label="目标适应症" onchange="setTarget(this.value)" style="display:none"></select>
     <div id="targetInfo" style="font-size:13px;color:var(--text-secondary);margin-top:8px;line-height:1.7;"></div>
 
     <div class="info-box" style="margin-top:16px;">
@@ -273,21 +274,27 @@ var TARGETS = [
 var currentTarget = '房颤';
 
 function buildTargets(){
+  var sel=document.getElementById('targetSel');
+  if(sel&&!sel.__targetBuilt){ TARGETS.forEach(function(t){var o=document.createElement('option');o.value=t.name;o.textContent=t.name;sel.appendChild(o);}); sel.__targetBuilt=true; }
+  if(sel) sel.value=currentTarget;
   var html = '';
   TARGETS.forEach(function(t){
     var cls = t.name===currentTarget ? 'background:var(--gradient-primary);color:#fff;' : 'background:var(--bg-hover);color:var(--text-secondary);';
-    html += '<span class="tag" style="'+cls+'" onclick="setTarget(\''+t.name+'\')">'+t.name+'</span>';
+    html += '<button type="button" class="tag" aria-pressed="'+(t.name===currentTarget)+'" style="'+cls+'" onclick="setTarget(\''+t.name+'\')">'+t.name+'</button>';
   });
   const __g1=html;document.getElementById('targetRow').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
 function setTarget(n){
   currentTarget = n;
+  var sel=document.getElementById('targetSel'); if(sel) sel.value=n;
   buildTargets();
   calc();
 }
 
 function calc(){
+  var _rb=document.getElementById('coagulation_inrRefBar'); if(_rb) _rb.innerHTML='';
+  var _sel=document.getElementById('targetSel'); var _cur=_sel&&_sel.value?_sel.value:currentTarget;
   var pt = parseFloat(document.getElementById('pt').value);
   var ptN = parseFloat(document.getElementById('ptNormal').value);
   var isi = parseFloat(document.getElementById('isi').value);
@@ -303,7 +310,7 @@ function calc(){
     var pta = ptN / (ptN + 0.6*(pt-ptN)) * 100;
 
     var status, color;
-    var tgt = TARGETS.find(function(t){return t.name===currentTarget;});
+    var tgt = TARGETS.find(function(t){return t.name===_cur;})||TARGETS[0];
     if(inr < tgt.lo){ status='低于目标 - 抗凝不足'; color='#1D4ED8'; }
     else if(inr > tgt.hi){ status='高于目标 - 出血风险增加'; color='#B91C1C'; }
     else { status='达标 ✓'; color='#065F46'; }
@@ -320,19 +327,17 @@ function calc(){
     }
     html += '</div>';
     html += '<div class="result-box" style="border-left:4px solid '+color+';"><p><strong style="color:'+color+';">'+status+'</strong>（目标INR：'+tgt.lo+'-'+tgt.hi+'，'+tgt.name+'）</p>';
-    if(inr<2.0) html += '<p style="font-size:12px;color:var(--text-muted);">INR偏低：抗凝不足，血栓风险增加，可能需增加华法林剂量。</p>';
-    else if(inr>3.5 && inr<=5.0) html += '<p style="font-size:12px;color:var(--text-muted);">INR 3.5-5.0：暂停华法林1-2次，密切监测，寻找原因。</p>';
-    else if(inr>5.0 && inr<=9.0) html += '<p style="font-size:12px;color:var(--text-muted);">INR 5.0-9.0无出血：停药，口服维生素K1 1-2.5mg，次日复查。</p>';
-    else if(inr>9.0) html += '<p style="font-size:12px;color:var(--danger);font-weight:600;">INR>9.0：高出血风险，需紧急处理，立即就医！</p>';
+    html += '<p style="font-size:12px;color:var(--text-muted);">本页不依据单次 INR 给出加量、停药或维生素 K 剂量建议。结果超出所选目标或伴出血时，请联系抗凝门诊/医师结合出血情况、用药依从性和其他检验综合处理。</p>';
+    if(inr>5.0) html += '<p style="font-size:12px;color:var(--danger);font-weight:600;">INR &gt;5.0 出血风险显著升高；如伴明显出血或 INR &gt;9.0，请立即就医。</p>';
     html += '</div>';
 
     // —— 参考区间定位（S3 标尺）：目标区间随适应症联动 ——
     var __irBands=[{lo:0,hi:tgt.lo,label:{zh:'抗凝不足',en:'Below target'},color:'#1D4ED8'},
-                   {lo:tgt.lo,hi:tgt.hi,label:{zh:'达标区',en:'Target'},color:'#065F46'},
+                   {lo:tgt.lo,hi:tgt.hi,hiInc:true,label:{zh:'达标区',en:'Target'},color:'#065F46'},
                    {lo:tgt.hi,hi:5,label:{zh:'偏高',en:'Above target'},color:'#92400E'},
                    {lo:5,hi:8,label:{zh:'出血高危',en:'Bleeding risk'},color:'#B91C1C'}];
     function __hitI(v,bands){
-      for(var i=0;i<bands.length;i++){var b=bands[i];if(v>=(b.lo==null?-Infinity:b.lo)&&v<(b.hi==null?Infinity:b.hi))return b;}
+      for(var i=0;i<bands.length;i++){var b=bands[i];var okHi=(b.hi==null)||(b.hiInc?v<=b.hi:v<b.hi);if(v>=(b.lo==null?-Infinity:b.lo)&&okHi)return b;}
       return null;
     }
     var __EN=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;})()?1:0;
@@ -355,7 +360,7 @@ function calc(){
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   // target info
-  var t = TARGETS.find(function(x){return x.name===currentTarget;});
+  var t = TARGETS.find(function(x){return x.name===_cur;})||TARGETS[0];
   const __g3='当前选择：<strong>'+t.name+'</strong>，目标INR范围 <strong>'+t.lo+' - '+t.hi+'</strong>。';document.getElementById('targetInfo').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   try{

@@ -163,6 +163,7 @@
     <div class="input-row">
       <div><label for="hco3">HCO3- (mmol/L, 22-26)</label><input type="number" id="hco3" value="24" step="0.1" oninput="analyze()" placeholder="如 24"></div>
       <div><label for="pao2">PaO2 (mmHg, 80-100)</label><input type="number" id="pao2" value="90" step="0.1" oninput="analyze()" placeholder="如 90"></div>
+      <div><label for="fio2">吸入氧浓度 FiO2 (%)</label><input type="number" id="fio2" value="21" min="15" max="100" step="1" oninput="analyze()" placeholder="空气=21"></div>
     </div>
     <div class="input-row">
       <div><label for="na">Na+ (mmol/L)</label><input type="number" id="na" value="140" step="0.1" oninput="analyze()" placeholder="如 140"></div>
@@ -265,7 +266,7 @@
 <script>
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 
-var BGA_INVALID_MSG='请填写 pH、PaCO2、HCO3（均需大于 0）';
+var BGA_INVALID_MSG='请填写有效范围：pH 6.5–8.0、PaCO2 5–120 mmHg、HCO3 1–60 mmol/L、FiO2 15–100%。';
 var __bgaValid=true;
 
 function loadExample(type){
@@ -276,8 +277,8 @@ function loadExample(type){
 }
 
 function analyze(){
-  var ph=num('ph'), paco2=num('paco2'), hco3=num('hco3'), pao2=num('pao2'), na=num('na'), cl=num('cl');
-  if(!(ph>0)||!(paco2>0)||!(hco3>0)){
+  var ph=num('ph'), paco2=num('paco2'), hco3=num('hco3'), pao2=num('pao2'), na=num('na'), cl=num('cl'), fio2=num('fio2');
+  if(!(ph>=6.5&&ph<=8.0)||!(paco2>=5&&paco2<=120)||!(hco3>=1&&hco3<=60)||!(fio2>=15&&fio2<=100)){
     __bgaValid=false;
     var __r=document.getElementById('result');
     if(__r) __r.innerHTML='<p style="color:var(--danger)">'+BGA_INVALID_MSG+'</p>';
@@ -307,12 +308,19 @@ function analyze(){
     else if(paco2<35 && hco3<22){ primary='混合/代偿方向待定'; primaryDesc='pH正常但PaCO2与HCO3均降低：可能是代酸经呼吸代偿，也可能是呼碱经肾代偿；需结合 AG 与病史，不能直接判为呼碱。'; }
     else if(paco2>45 && hco3>26){ primary='呼吸性酸中毒+代偿（需排除合并代碱）'; primaryDesc='pH正常但PaCO2和HCO3均升高，符合完全代偿性呼酸；若HCO3升高超出代偿预期，需考虑合并代谢性碱中毒。'; }
     else if(paco2<35 && hco3>26){ primary='混合性酸碱失衡（方向待定）'; primaryDesc='pH正常但PaCO2降低、HCO3升高，呼碱与代碱方向相反、可能互相抵消；需结合病史与 AG。'; }
+    else if(paco2>45){ primary='呼吸性酸中毒（pH 正常，代偿或急性）'; primaryDesc='pH正常但PaCO2升高，HCO3尚在参考范围；可能为急性呼酸或代偿尚不充分，需结合病程。'; }
+    else if(paco2<35){ primary='呼吸性碱中毒（pH 正常，代偿或急性）'; primaryDesc='pH正常但PaCO2降低，HCO3尚在参考范围；可能为急性呼碱或代偿尚不充分，需结合病程。'; }
+    else if(hco3<22){ primary='代谢性酸中毒（pH 正常，完全代偿可能）'; primaryDesc='pH正常但HCO3降低；如 PaCO2 相应降低，提示呼吸代偿，需结合 AG 判断。'; }
+    else if(hco3>26){ primary='代谢性碱中毒（pH 正常，完全代偿可能）'; primaryDesc='pH正常但HCO3升高；需结合 PaCO2 与病史判断是否为代偿性代碱。'; }
     else { primary='正常酸碱平衡'; primaryDesc='各项指标在正常范围。'; }
   }
 
+  var expPh=6.1+Math.log10(hco3/(0.03*paco2));
+  var phGap=Math.abs(ph-expPh);
   html += '<div class="diag-box" style="background:var(--result-bg);border-color:'+phColor+';">';
   html += '<div class="diag-title" style="color:'+phColor+';">'+primary+'</div>';
   html += '<div class="diag-detail">'+primaryDesc+'</div></div>';
+  if(phGap>0.08){html += '<div class="tip-box tip-error" style="margin-top:8px;">⚠ 输入一致性提示：按 Henderson–Hasselbalch 由 HCO3/PaCO2 反推 pH 约 '+expPh.toFixed(2)+'，与实测 pH '+ph+' 相差 '+phGap.toFixed(2)+'。请核对标本类型、采样与仪器，差值较大时不宜直接按本页分型下结论。</div>';}
 
   // Step 3: compensation analysis
   var compHtml = '<h3 style="font-size:14px;margin:16px 0 8px;">代偿评估</h3>';
@@ -378,13 +386,19 @@ function analyze(){
   // Oxygenation
   if(pao2>0){
     var o2Status,o2Color,o2Detail;
-    if(pao2<60 && paco2>=50){ o2Status='II型呼吸衰竭'; o2Color='#B91C1C'; o2Detail='PaO2<60 且 PaCO2≥50 mmHg，符合 II 型（高碳酸型）呼吸衰竭。'; }
-    else if(pao2<60){ o2Status='I型呼吸衰竭'; o2Color='#B91C1C'; o2Detail='PaO2<60 mmHg 且 PaCO2<50 mmHg，符合 I 型（低氧型）呼吸衰竭。'; }
-    else if(paco2>=50){ o2Status='高碳酸血症'; o2Color='#92400E'; o2Detail='PaCO2≥50 mmHg 但 PaO2≥60 mmHg，氧合未达呼衰阈值，单列高碳酸血症。'; }
-    else if(pao2<80){ o2Status='低氧血症'; o2Color='#92400E'; o2Detail='PaO2 60–79 mmHg，低于正常但未达呼吸衰竭诊断阈值。'; }
-    else { o2Status='氧合正常'; o2Color='#065F46'; o2Detail='PaO2≥80 mmHg 且 PaCO2<50 mmHg，氧合正常。'; }
+    var pf=pao2/(fio2/100);
+    if(fio2>21){
+      o2Status='补充氧下氧合（PaO2 阈值不直接适用）'; o2Color=pf<300?'#B91C1C':'#92400E';
+      o2Detail='FiO2 '+fio2+'%，PaO2/FiO2 = '+pf.toFixed(0)+' mmHg。PaO2<60 的呼衰阈值仅适用于吸空气（FiO2 21%）；补充氧时需结合 P/F 比值、ARDS 柏林标准与临床。';
+    } else {
+      if(pao2<60 && paco2>=50){ o2Status='II型呼吸衰竭（吸空气）'; o2Color='#B91C1C'; o2Detail='吸空气下 PaO2<60 且 PaCO2≥50 mmHg，符合 II 型（高碳酸型）呼吸衰竭。'; }
+      else if(pao2<60){ o2Status='I型呼吸衰竭（吸空气）'; o2Color='#B91C1C'; o2Detail='吸空气下 PaO2<60 mmHg 且 PaCO2<50 mmHg，符合 I 型（低氧型）呼吸衰竭。'; }
+      else if(paco2>=50){ o2Status='高碳酸血症'; o2Color='#92400E'; o2Detail='PaCO2≥50 mmHg 但 PaO2≥60 mmHg，氧合未达呼衰阈值，单列高碳酸血症。'; }
+      else if(pao2<80){ o2Status='低氧血症'; o2Color='#92400E'; o2Detail='PaO2 60–79 mmHg，低于正常但未达呼吸衰竭诊断阈值。'; }
+      else { o2Status='氧合正常（吸空气）'; o2Color='#065F46'; o2Detail='PaO2≥80 mmHg 且 PaCO2<50 mmHg，氧合正常；结论仅适用于吸空气、海平面附近。'; }
+    }
     html += '<h3 style="font-size:14px;margin:16px 0 8px;">氧合评估</h3>';
-    html += '<div class="diag-box" style="background:var(--result-bg);border-color:'+o2Color+';"><div class="diag-title" style="color:'+o2Color+';font-size:14px;">'+o2Status+'</div><div class="diag-detail">PaO2 = '+pao2+' mmHg，PaCO2 = '+paco2+' mmHg。'+o2Detail+'</div></div>';
+    html += '<div class="diag-box" style="background:var(--result-bg);border-color:'+o2Color+';"><div class="diag-title" style="color:'+o2Color+';font-size:14px;">'+o2Status+'</div><div class="diag-detail">PaO2 = '+pao2+' mmHg，PaCO2 = '+paco2+' mmHg，FiO2 = '+fio2+'%。'+o2Detail+'</div></div>';
   }
 
   // —— 参考区间定位（S3 标尺）：pH / PaCO2 / HCO3 ——
@@ -593,21 +607,22 @@ function __blood_gas_analysisExtras(){
 }
 function __blood_gas_analysisExport(){
     if (typeof TBKit === 'undefined') return;
-    if(!__bgaValid){ try{ ToolBox.toast(BGA_INVALID_MSG); }catch(e){} return; }
-    try{
-        var box=document.getElementById('blood_gas_analysisTable')||document.querySelector('#blood_gas_analysisTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__blood_gas_analysisSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __blood_gas_analysisRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#blood_gas_analysisTable','blood-gas-analysis.csv'); } catch(e){}
+    if(!__bgaValid){ try{ ToolBox.showToast(BGA_INVALID_MSG,'error'); }catch(e){} return; }
+    var en=TBKit.util.isEn();
+    var old=document.getElementById('bgaHidden'); if(old) old.parentNode.removeChild(old);
+    var tbl=document.createElement('table'); tbl.id='bgaHidden'; tbl.style.display='none';
+    var thead=document.createElement('thead'); var tr=document.createElement('tr');
+    (en?['Item','Value']:['项目','数值']).forEach(function(h){var th=document.createElement('th');th.textContent=h;tr.appendChild(th);}); thead.appendChild(tr); tbl.appendChild(thead);
+    var tbody=document.createElement('tbody');
+    var rows=[['pH',document.getElementById('ph').value],['PaCO2 (mmHg)',document.getElementById('paco2').value],['HCO3- (mmol/L)',document.getElementById('hco3').value],['PaO2 (mmHg)',document.getElementById('pao2').value],['FiO2 (%)',document.getElementById('fio2').value],['Na+ (mmol/L)',document.getElementById('na').value],['Cl- (mmol/L)',document.getElementById('cl').value]];
+    rows.forEach(function(r){var trr=document.createElement('tr');r.forEach(function(v){var td=document.createElement('td');td.textContent=v;trr.appendChild(td);});tbody.appendChild(trr);});
+    var trr=document.createElement('tr'); var td=document.createElement('td'); td.textContent=en?'Full interpretation':'完整分析结论'; var td2=document.createElement('td'); td2.textContent=(document.getElementById('result').innerText||'').replace(/\s+/g,' ').trim(); trr.appendChild(td); trr.appendChild(td2); tbody.appendChild(trr);
+    tbl.appendChild(tbody); document.body.appendChild(tbl);
+    try{TBKit.util.exportTable('#bgaHidden',en?'blood-gas-analysis-report.csv':'血气分析报告.csv');}finally{if(tbl.parentNode)tbl.parentNode.removeChild(tbl);}
 }
 function __blood_gas_analysisPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#blood_gas_analysisPresets',[{label:'默认参数',labelEn:'Default',values:{'ph':'7.40', 'paco2':'40', 'hco3':'24', 'pao2':'90', 'na':'140', 'cl':'100'}},{"label":"正常血气","labelEn":"Normal blood gas","values":{"ph":"7.38","paco2":"41","hco3":"24","pao2":"85","na":"139","cl":"102"}},{"label":"代谢性酸中毒","labelEn":"Metabolic acidosis","values":{"ph":"7.25","paco2":"30","hco3":"15","pao2":"88","na":"136","cl":"100"}},{"label":"代谢性碱中毒","labelEn":"Metabolic alkalosis","values":{"ph":"7.50","paco2":"46","hco3":"32","pao2":"80","na":"138","cl":"96"}}],function(){ analyze(); });
+    TBKit.preset.bar('#blood_gas_analysisPresets',[{label:'默认参数',labelEn:'Default',values:{'ph':'7.40','paco2':'40','hco3':'24','pao2':'90','fio2':'21','na':'140','cl':'100'}},{"label":"正常血气","labelEn":"Normal blood gas","values":{"ph":"7.38","paco2":"41","hco3":"24","pao2":"85","na":"139","cl":"102"}},{"label":"代谢性酸中毒","labelEn":"Metabolic acidosis","values":{"ph":"7.25","paco2":"30","hco3":"15","pao2":"88","na":"136","cl":"100"}},{"label":"代谢性碱中毒","labelEn":"Metabolic alkalosis","values":{"ph":"7.50","paco2":"46","hco3":"32","pao2":"80","na":"138","cl":"96"}}],function(){ analyze(); });
 }
 var __blood_gas_analysis_f0=(typeof analyze==='function')?analyze:null;
 if(__blood_gas_analysis_f0){

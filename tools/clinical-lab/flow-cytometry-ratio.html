@@ -157,15 +157,15 @@
     <h3 style="font-size:14px;margin:14px 0 8px;">流式百分比结果</h3>
     <div class="input-row">
       <div><label for="cd3">CD3+ T细胞 (%)</label><input type="number" id="cd3" value="70" step="0.1" oninput="calc()" placeholder="如 70"></div>
-      <div><label for="cd4">CD3+CD4+ 辅助T (%)</label><input type="number" id="cd4" value="40" step="0.1" oninput="calc()" placeholder="如 40"></div>
+      <div><label for="cd4">CD3+CD4+ 辅助T (% 占淋巴细胞)</label><input type="number" id="cd4" value="40" step="0.1" oninput="calc()" placeholder="如 40"></div>
     </div>
     <div class="input-row">
-      <div><label for="cd8">CD3+CD8+ 抑制T (%)</label><input type="number" id="cd8" value="25" step="0.1" oninput="calc()" placeholder="如 25"></div>
-      <div><label for="cd19">CD3-CD19+ B细胞 (%)</label><input type="number" id="cd19" value="12" step="0.1" oninput="calc()" placeholder="如 12"></div>
+      <div><label for="cd8">CD3+CD8+ 抑制T (% 占淋巴细胞)</label><input type="number" id="cd8" value="25" step="0.1" oninput="calc()" placeholder="如 25"></div>
+      <div><label for="cd19">CD3-CD19+ B细胞 (% 占淋巴细胞)</label><input type="number" id="cd19" value="12" step="0.1" oninput="calc()" placeholder="如 12"></div>
     </div>
     <div class="input-row">
-      <div><label for="nk">CD3-CD16+56+ NK (%)</label><input type="number" id="nk" value="15" step="0.1" oninput="calc()" placeholder="如 15"></div>
-      <div><label for="treg">CD4+CD25+FoxP3+ Treg (%)</label><input type="number" id="treg" value="5" step="0.1" oninput="calc()" placeholder="如 5"></div>
+      <div><label for="nk">CD3-CD16+56+ NK (% 占淋巴细胞)</label><input type="number" id="nk" value="15" step="0.1" oninput="calc()" placeholder="如 15"></div>
+      <div><label for="treg">CD4+CD25+FoxP3+ Treg (% 占 CD4+ T 细胞)</label><input type="number" id="treg" value="5" step="0.1" oninput="calc()" placeholder="如 5"></div>
     </div>
 
     <div class="toolbar">
@@ -268,6 +268,7 @@
 </div>
 <script>
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function has(id){var e=document.getElementById(id);return !!e&&String(e.value).trim()!=='';}
 
 function calc(){
   var wbcRaw=String(document.getElementById('wbc').value||'').trim();
@@ -284,20 +285,21 @@ function calc(){
     return;
   }
   var absLymph = wbc * (lpct/100) * 1000; // /μL
-  var cd4Abs = absLymph * (cd4/100);
-  var cd8Abs = absLymph * (cd8/100);
-  var cd3Abs = absLymph * (cd3/100);
-  var cd19Abs = absLymph * (cd19/100);
-  var nkAbs = absLymph * (nk/100);
-  var tregAbs = absLymph * (treg/100);
-  var tregOfCd4 = cd4>0 ? (treg/cd4*100) : NaN; // Treg 占 CD4+ 百分比，正常约 5–10%
-  var ratioValid = cd4>0 && cd8>0;
+  var hasCd4=has('cd4'), hasCd8=has('cd8'), hasCd3=has('cd3'), hasCd19=has('cd19'), hasNk=has('nk'), hasTreg=has('treg');
+  var cd4Abs = hasCd4 ? absLymph * (cd4/100) : NaN;
+  var cd8Abs = hasCd8 ? absLymph * (cd8/100) : NaN;
+  var cd3Abs = hasCd3 ? absLymph * (cd3/100) : NaN;
+  var cd19Abs = hasCd19 ? absLymph * (cd19/100) : NaN;
+  var nkAbs = hasNk ? absLymph * (nk/100) : NaN;
+  var tregAbs = (hasTreg&&hasCd4) ? absLymph * (cd4/100) * (treg/100) : NaN;
+  var tregOfCd4 = (hasCd4&&hasTreg&&cd4>0) ? (treg/cd4*100) : NaN;
+  var ratioValid = hasCd4 && hasCd8 && cd4>0 && cd8>0;
   var ratio = ratioValid ? cd4/cd8 : NaN;
 
   // —— 参考区间定位（S3 标尺）：比值/绝对数判读（__EN 必须在首段 html 之前）——
   var __EN=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;})();
   function __T(en,zh){return __EN?en:zh;}
-  function __hit(v,bands){for(var i=0;i<bands.length;i++){var b=bands[i];if(v>=(b.lo==null?-Infinity:b.lo)&&v<(b.hi==null?Infinity:b.hi))return b;}return null;}
+  function __hit(v,bands){for(var i=0;i<bands.length;i++){var b=bands[i];var okHi=(b.hi==null)||(b.hiInc?v<=b.hi:v<b.hi);if(v>=(b.lo==null?-Infinity:b.lo)&&okHi)return b;}return null;}
   function __refCard(txt){return '<div class="ref-card"><h4>'+__T('Reference range','参考区间定位')+'</h4><ul>'+txt+'</ul></div>';}
   var __refHtml='';
 
@@ -314,9 +316,9 @@ function calc(){
 
   // ratio bands（S3 标尺 ref-card，仅在 cd8>0 有效时判定）
   var __ratioBands=[{lo:0,hi:0.71,label:{zh:'降低(倒置)',en:'Low (inverted)'},color:'#B91C1C'},
-                    {lo:0.71,hi:2.78,label:{zh:'正常范围',en:'Normal'},color:'#065F46'},
+                    {lo:0.71,hi:2.78,hiInc:true,label:{zh:'正常范围',en:'Normal'},color:'#065F46'},
                     {lo:2.78,hi:null,label:{zh:'升高',en:'Elevated'},color:'#1D4ED8'}];
-  if(cd8>0 && cd4>0){
+  if(ratioValid){
     var __rb=__hit(ratio,__ratioBands);
     if(__rb) __refHtml+='<li>'+__T('CD4/CD8 ratio ','CD4/CD8比值')+ratio.toFixed(2)+__T(' → falls in ',' → 落在 ')+(__EN?__rb.label.en:__rb.label.zh)+__T(' (0.71–2.78 normal, &lt;0.71 inverted, &gt;2.78 elevated)','（0.71–2.78 正常、&lt;0.71 降低(倒置)、&gt;2.78 升高）')+'</li>';
   }
@@ -336,50 +338,59 @@ function calc(){
   var __cd4Bands=[{lo:0,hi:200,label:{zh:'重度抑制(<200；仅 HIV 阳性者按 AIDS 分期)',en:'Severe (<200; AIDS stage only if HIV+)'},color:'#B91C1C'},
                   {lo:200,hi:414,label:{zh:'偏低(<414)',en:'Low (<414)'},color:'#92400E'},
                   {lo:414,hi:500,label:{zh:'参考下限内(414–500)',en:'Low-normal (414–500)'},color:'#065F46'},
-                  {lo:500,hi:null,label:{zh:'正常(≥500)',en:'Normal (≥500)'},color:'#065F46'}];
+                  {lo:500,hi:1611,label:{zh:'参考内(500–1611)',en:'Within reference (500–1611)'},color:'#065F46'},
+                  {lo:1611,hi:null,label:{zh:'高于参考上限(>1611)',en:'Above reference (>1611)'},color:'#1D4ED8'}];
   if(absLymph>0 && cd4>0){
     var __cb=__hit(cd4Abs,__cd4Bands);
     if(__cb) __refHtml+='<li>'+__T('CD4 absolute count ','CD4绝对值')+Math.round(cd4Abs)+__T('/μL → falls in ','/μL → 落在 ')+(__EN?__cb.label.en:__cb.label.zh)+__T(' (reference 414–1611/μL, lab-specific; <200 only indicates AIDS stage in HIV+ persons)','（参考 414–1611/μL，以实验室区间为准；<200 仅在 HIV 阳性者提示 AIDS 分期）')+'</li>';
   }
 
+  // 亚群关系一致性
+  var consistency=[];
+  if(hasCd3&&hasCd4&&hasCd8&&(cd4+cd8>cd3+2)) consistency.push(__T('CD4% + CD8% exceeds CD3% by >2 points; check gating/parent populations.','CD4% + CD8% 超过 CD3% 2 个百分点以上，请核对门控与母群。'));
+  if(hasCd3&&hasCd19&&hasNk&&Math.abs(cd3+cd19+nk-100)>5) consistency.push(__T('CD3% + CD19% + NK% differs from 100% by >5 points; check that all subsets use the lymphocyte parent.','CD3% + CD19% + NK% 与 100% 相差超过 5 个百分点，请确认各亚群均以淋巴细胞为母群。'));
+
   // Abnormal flags（未填写的指标不参与判读，避免空值被判成异常）
   var flags = [];
-  if(cd4>0){
+  if(hasCd4){
     if(cd4Abs<414) flags.push(__T('CD4 absolute count decreased (<414/μL)','CD4绝对值降低(<414/μL)'));
     if(cd4Abs<200) flags.push(__T('CD4<200/μL (only indicates AIDS stage if HIV+)','CD4<200/μL(仅在 HIV 阳性者提示 AIDS 分期)'));
     if(cd4>51) flags.push(__T('CD4 percentage above reference (>51%)','CD4 比例高于参考(>51%)'));
     else if(cd4<27) flags.push(__T('CD4 percentage below reference (<27%)','CD4 比例低于参考(<27%)'));
+    if(cd4Abs>1611) flags.push(__T('CD4 absolute count above reference (>1611/μL; confirm with laboratory interval)','CD4 绝对值高于参考(>1611/μL，需结合实验室区间确认)'));
   }
-  if(cd8>0){
+  if(hasCd8){
     if(cd8>44) flags.push(__T('CD8 percentage above reference (>44%)','CD8 比例高于参考(>44%)'));
     else if(cd8<14) flags.push(__T('CD8 percentage below reference (<14%)','CD8 比例低于参考(<14%)'));
   }
-  if(cd8>0&&cd4>0&&ratio<0.71) flags.push(__T('CD4/CD8 inversion','CD4/CD8倒置'));
-  if(cd8>0&&cd4>0&&ratio>2.78) flags.push(__T('CD4/CD8 elevated','CD4/CD8升高'));
-  if(cd3>0&&cd3Abs<770) flags.push(__T('Total T cells decreased','总T细胞降低'));
-  if(cd19>0&&cd19Abs<92) flags.push(__T('B cells decreased (humoral immunodeficiency)','B细胞降低(体液免疫缺陷)'));
-  if(nk>0&&nkAbs<95) flags.push(__T('NK cells decreased (<95/μL; interpret with the laboratory reference interval)','NK细胞绝对值降低(<95/μL，需结合实验室参考区间)'));
+  if(ratioValid&&ratio<0.71) flags.push(__T('CD4/CD8 inversion','CD4/CD8倒置'));
+  if(ratioValid&&ratio>2.78) flags.push(__T('CD4/CD8 elevated','CD4/CD8升高'));
+  if(hasCd3&&cd3Abs<770) flags.push(__T('Total T cells decreased','总T细胞降低'));
+  if(hasCd19&&cd19Abs<92) flags.push(__T('B cells decreased (humoral immunodeficiency)','B细胞降低(体液免疫缺陷)'));
+  if(hasNk&&nkAbs<95) flags.push(__T('NK cells decreased (<95/μL; interpret with the laboratory reference interval)','NK细胞绝对值降低(<95/μL，需结合实验室参考区间)'));
   if(nk>30) flags.push(__T('NK percentage above reference (>30%)','NK 比例高于参考(>30%)'));
-  if(treg>0&&cd4>0){
+  if(hasTreg&&hasCd4){
     if(tregOfCd4>10) flags.push(__T('Treg proportion elevated (>10% of CD4+)','Treg 占 CD4+ 比例升高(>10%)'));
     else if(tregOfCd4<5) flags.push(__T('Treg proportion decreased (<5% of CD4+)','Treg 占 CD4+ 比例降低(<5%)'));
   }
+
+  if(consistency.length){ html += '<div class="tip-box tip-warn"><strong>'+__T('Check subset consistency','请核对亚群一致性')+'</strong><ul style="margin:6px 0 0 18px;">'+consistency.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></div>'; }
 
   if(flags.length){
     html += '<div class="result-box" style="border-left:4px solid #B91C1C;"><strong style="color:#B91C1C;">'+__T('Abnormal findings','异常提示')+'</strong><ul style="margin:6px 0 0 18px;font-size:13px;line-height:1.8;">';
     flags.forEach(function(f){html += '<li>'+f+'</li>';});
     html += '</ul></div>';
-  } else if(wbc>0 && lpct>0 && cd3>0 && cd4>0 && cd8>0 && cd19>0 && nk>0 && treg>0){
+  } else if(wbc>0 && lpct>0 && hasCd3 && hasCd4 && hasCd8 && hasCd19 && hasNk && hasTreg){
     html += '<div class="result-box" style="border-left:4px solid var(--success);color:var(--success);"><strong>'+__T('All entered indicators within reference range','已录入指标均在参考范围内')+'</strong></div>';
-  } else if(wbc>0 && lpct>0 && (cd3>0||cd4>0||cd8>0||cd19>0||nk>0||treg>0)){
+  } else if(wbc>0 && lpct>0 && (hasCd3||hasCd4||hasCd8||hasCd19||hasNk||hasTreg)){
     html += '<div class="info-box">'+__T('Some subsets were not entered and are excluded from the reading; enter all subsets for a complete assessment.','部分亚群未填写，未纳入判读；补全全部亚群后再做完整评估。')+'</div>';
   } else {
     html += '<div class="info-box">'+__T('Enter WBC, lymphocyte %, and subset percentages to see interpretation.','请先填写白细胞、淋巴细胞百分比及各项亚群百分比后再判读。')+'</div>';
   }
 
   // HIV staging reference (conditional on HIV status, which this page does not collect)
-  if(cd4Abs>0 && cd4Abs<500){
-    var stage = cd4Abs<200?__T('CD4<200/μL corresponds to AIDS stage (C3) in HIV-positive persons; opportunistic infection prophylaxis should be evaluated','CD4<200/μL 在 HIV 阳性者对应艾滋病期(C3)，需评估机会性感染预防'):cd4Abs<350?__T('CD4 200–349/μL corresponds to advanced HIV disease (C2) in HIV-positive persons','CD4 200–349/μL 在 HIV 阳性者对应 HIV 进展期(C2)'):__T('CD4 350–499/μL is below the reference lower limit; interpret with HIV status','CD4 350–499/μL 低于参考下限，需结合 HIV 状态判读');
+  if(hasCd4 && cd4Abs>0 && cd4Abs<500){
+    var stage = cd4Abs<200?__T('CD4<200/μL corresponds to AIDS stage (C3) in HIV-positive persons; opportunistic infection prophylaxis should be evaluated','CD4<200/μL 在 HIV 阳性者对应艾滋病期(C3)，需评估机会性感染预防'):cd4Abs<350?__T('CD4 200–349/μL corresponds to advanced HIV disease (C2) in HIV-positive persons','CD4 200–349/μL 在 HIV 阳性者对应 HIV 进展期(C2)'):cd4Abs<414?__T('CD4 350–413/μL is below the reference lower limit (414/μL); interpret with HIV status','CD4 350–413/μL 低于参考下限(414/μL)，需结合 HIV 状态判读'):__T('CD4 414–499/μL is within the low-normal band; interpret with HIV status','CD4 414–499/μL 处于参考下限附近，需结合 HIV 状态判读');
     html += '<div class="tip-box tip-warn">'+__T('HIV staging reference (this page does not collect HIV status): ','HIV 分期参考（本页未采集 HIV 状态）：')+stage+__T('. CD4 staging applies only to HIV-positive persons and requires clinical review.','。CD4 分期仅适用于 HIV 阳性者，需临床复核。')+'</div>';
   }
 
@@ -390,7 +401,7 @@ function calc(){
   try{
     if(typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){
       if(ratioValid) TBKit.chart.refBar('#flow_ratioBar',{value:ratio,unit:'',min:0,max:4,bands:__ratioBands,ticks:[0,0.71,2,2.78,4],title:__T('CD4/CD8 ratio scale','CD4/CD8 比值判读标尺')});
-      if(absLymph>0&&cd4>0) TBKit.chart.refBar('#flow_cd4Bar',{value:Math.round(cd4Abs),unit:'/μL',min:0,max:1600,bands:__cd4Bands,ticks:[0,200,414,500,1000,1600],title:__T('CD4 absolute count scale','CD4 绝对值判读标尺 (/μL)')});
+      if(absLymph>0&&hasCd4) TBKit.chart.refBar('#flow_cd4Bar',{value:Math.round(cd4Abs),unit:'/μL',min:0,max:1600,bands:__cd4Bands,ticks:[0,200,414,500,1000,1600],title:__T('CD4 absolute count scale','CD4 绝对值判读标尺 (/μL)')});
     }
   }catch(e){}
 }
@@ -595,7 +606,7 @@ function __flow_cytometry_ratioExport(){
 }
 function __flow_cytometry_ratioPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#flow_cytometry_ratioPresets',[{label:'默认参数',labelEn:'Default',values:{'wbc':'6.0', 'lymphPct':'35', 'cd3':'70', 'cd4':'40', 'cd8':'25', 'cd19':'12', 'nk':'15', 'treg':'5'}},{"label":"正常免疫表型","labelEn":"Normal immunophenotype","values":{"wbc":"6.5","lymphPct":"32","cd3":"72","cd4":"42","cd8":"26","cd19":"10","nk":"14","treg":"4"}},{"label":"HIV 感染 CD4 降低","labelEn":"HIV, low CD4","values":{"wbc":"4.5","lymphPct":"25","cd3":"60","cd4":"18","cd8":"45","cd19":"8","nk":"10","treg":"2"}},{"label":"传染性单核细胞增多","labelEn":"Infectious mononucleosis","values":{"wbc":"12","lymphPct":"60","cd3":"55","cd4":"10","cd8":"70","cd19":"25","nk":"8","treg":"3"}}],function(){ calc(); });
+    TBKit.preset.bar('#flow_cytometry_ratioPresets',[{label:'默认参数',labelEn:'Default',values:{'wbc':'6.0', 'lymphPct':'35', 'cd3':'70', 'cd4':'40', 'cd8':'25', 'cd19':'12', 'nk':'15', 'treg':'5'}},{"label":"正常免疫表型","labelEn":"Normal immunophenotype","values":{"wbc":"6.5","lymphPct":"32","cd3":"72","cd4":"42","cd8":"26","cd19":"10","nk":"14","treg":"4"}},{"label":"HIV 感染 CD4 降低","labelEn":"HIV, low CD4","values":{"wbc":"4.5","lymphPct":"25","cd3":"60","cd4":"18","cd8":"45","cd19":"8","nk":"10","treg":"2"}},{"label":"传染性单核细胞增多","labelEn":"Infectious mononucleosis","values":{"wbc":"12","lymphPct":"60","cd3":"62","cd4":"15","cd8":"40","cd19":"20","nk":"8","treg":"3"}}],function(){ calc(); });
 }
 var __flow_cytometry_ratio_f0=(typeof calc==='function')?calc:null;
 if(__flow_cytometry_ratio_f0){

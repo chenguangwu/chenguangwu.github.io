@@ -300,13 +300,26 @@ function analyze(){
     document.getElementById('result').innerHTML='<p style="color:var(--danger)">请至少填写白细胞计数与蛋白定量（其余项可留空）；空值不会被当作 0 参与评分。</p>';
     return;
   }
+  var bad=[];
+  if(hasPres&&(pres<0||pres>600))bad.push('压力 0–600 mmH2O');
+  if(hasWbc&&(wbc<0||wbc>50000))bad.push('白细胞 0–50000×10⁶/L');
+  if(hasPoly&&(poly<0||poly>100))bad.push('多核比例 0–100%');
+  if(hasProtein&&(protein<0||protein>20))bad.push('蛋白 0–20 g/L');
+  if(hasGlu&&(glu<0||glu>20))bad.push('糖 0–20 mmol/L');
+  if(hasBg&&(bg<=0||bg>50))bad.push('同步血糖 0–50 mmol/L');
+  if(hasCl&&(cl<50||cl>200))bad.push('氯化物 50–200 mmol/L');
+  if(bad.length){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 输入超出可解释范围：'+bad.join('；')+'。请核对单位与数值后再判读。</p>';return;}
 
   // scoring for each type（正常项不计分；未填写项不参与评分，避免空值被读成病理性）
   var scores = {bacterial:0, tb:0, viral:0};
   var abnormalCount = 0;
+  var missing=[];
+  if(!hasPres)missing.push('压力'); if(!hasWbc)missing.push('白细胞'); if(!hasPoly)missing.push('多核比例'); if(!hasProtein)missing.push('蛋白'); if(!hasGlu)missing.push('糖'); if(!hasBg)missing.push('同步血糖'); if(!hasCl)missing.push('氯化物');
+  var bloody=(app==='bloody');
   // appearance
   if(app==='purulent'){scores.bacterial+=3;abnormalCount++;}
   else if(app==='cloudy'){scores.tb+=2;scores.bacterial+=1;abnormalCount++;}
+  else if(bloody){abnormalCount++;}
   // pressure
   if(hasPres && pres>250){scores.bacterial+=2;scores.tb+=1;abnormalCount++;}
   else if(hasPres && pres>200){scores.bacterial+=1;scores.tb+=1;scores.viral+=0.5;abnormalCount++;}
@@ -337,22 +350,22 @@ function analyze(){
   var top = sorted[0];
   var pct = total>0 ? (scores[top]/total*100) : 0;
   // 异常项门槛：≥2 项超出参考区间才输出病原倾向，否则归入「无异常/正常」类别
-  var normalCase = abnormalCount<2 || total<=0;
+  var normalCase = abnormalCount<2 || total<=0 || bloody;
 
   var html = '<h3 style="margin-bottom:8px;">鉴别结果</h3>';
   if(normalCase){
     html += '<div class="diag-card" style="background:var(--result-bg);border-:var(--success);">';
-    html += '<div style="font-size:16px;font-weight:700;color:var(--success);">未见明显异常（脑脊液常规/生化在参考范围内）</div>';
-    html += '<div style="font-size:13px;color:var(--text-secondary);margin-top:4px;">异常项 '+abnormalCount+' 项，未达倾向判读门槛（需 ≥2 项异常）；暂不作化脓性/结核性/病毒性倾向判断</div></div>';
+    html += '<div style="font-size:16px;font-weight:700;color:'+(bloody?'#92400E':(abnormalCount>0?'#92400E':'var(--success)'))+';">'+(bloody?'血性样本：需先校正细胞与蛋白，暂不分型':(abnormalCount>0?'信息不足/未达分型门槛':'未见明显异常（已测项目在参考范围内）'))+'</div>';
+    html += '<div style="font-size:13px;color:var(--text-secondary);margin-top:4px;">已测异常项 '+abnormalCount+' 项，未达倾向判读门槛（需 ≥2 项异常）；缺失 '+missing.length+' 项（'+missing.join('、')+'）。缺失项不按正常处理，当前结果不能视为“脑脊液正常”。'+(bloody?' 血性外观可因穿刺损伤混入血液，WBC、蛋白和糖需按红细胞校正后重新判读。':'')+'</div></div>';
   } else {
     html += '<div class="diag-card" style="background:var(--result-bg);border-color:'+colors[top]+';">';
-    html += '<div style="font-size:16px;font-weight:700;color:'+colors[top]+';">最可能：'+names[top]+'</div>';
-    html += '<div style="font-size:13px;color:var(--text-secondary);margin-top:4px;">匹配度 '+pct.toFixed(0)+'%</div></div>';
+    html += '<div style="font-size:16px;font-weight:700;color:'+colors[top]+';">规则倾向：'+names[top]+'（非诊断概率）</div>';
+    html += '<div style="font-size:13px;color:var(--text-secondary);margin-top:4px;">规则命中 '+scores[top].toFixed(1)+' 个权重分；本页权重未经诊断准确性验证，不能当作疾病概率。缺失 '+missing.length+' 项（'+missing.join('、')+'）。</div></div>';
 
     html += '<div style="margin-top:12px;">';
     sorted.forEach(function(k){
       var p = total>0?(scores[k]/total*100):0;
-      html += '<div style="font-size:13px;margin-bottom:4px;display:flex;justify-content:space-between;"><span>'+names[k]+'</span><span style="color:'+colors[k]+';font-weight:600;">'+p.toFixed(0)+'%</span></div>';
+      html += '<div style="font-size:13px;margin-bottom:4px;display:flex;justify-content:space-between;"><span>'+names[k]+'</span><span style="color:'+colors[k]+';font-weight:600;">权重分 '+scores[k].toFixed(1)+'</span></div>';
       html += '<div class="match-bar"><div class="match-fill" style="width:'+p+'%;background:'+colors[k]+';"></div></div>';
     });
     html += '</div>';

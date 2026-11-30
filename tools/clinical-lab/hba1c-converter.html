@@ -325,10 +325,10 @@ function convert(){
   var level, color, desc;
   if(hba1c<5.7){ level='正常'; color='#065F46'; desc='血糖控制良好，糖代谢正常。'; }
   else if(hba1c<6.5){ level='糖尿病前期'; color='#92400E'; desc='HbA1c 5.7-6.4%，提示糖尿病前期，建议生活方式干预。'; }
-  else if(hba1c<7.0){ level='糖尿病(控制达标)'; color='#1D4ED8'; desc='HbA1c 6.5-6.9%，已诊断糖尿病且控制达标。'; }
-  else if(hba1c<8.0){ level='控制一般'; color='#92400E'; desc='HbA1c 7.0-7.9%，建议优化治疗方案。'; }
-  else if(hba1c<10.0){ level='控制不佳'; color='#B91C1C'; desc='HbA1c 8.0-9.9%，血糖控制不佳，需调整治疗。'; }
-  else { level='控制很差'; color='#B91C1C'; desc='HbA1c≥10%，血糖控制极差，并发症风险高，需强化治疗。'; }
+  else if(hba1c<7.0){ level='诊断切点区（6.5–6.9%）'; color='#1D4ED8'; desc='达到糖尿病诊断切点区间；是否诊断需重复检测并结合临床，不能仅凭本次估算值判定。'; }
+  else if(hba1c<8.0){ level='切点区 7.0–7.9%'; color='#92400E'; desc='高于常用控制目标 7.0%；是否属于“未达标”取决于患者年龄、合并症与个体化目标，需临床判断。'; }
+  else if(hba1c<10.0){ level='切点区 8.0–9.9%'; color='#B91C1C'; desc='明显高于常用目标，建议尽快就医评估；本页不判断具体治疗方案。'; }
+  else { level='切点区 ≥10%'; color='#B91C1C'; desc='显著升高，建议尽快就医评估；本页不判断具体治疗方案。'; }
 
   var html = '<div class="result-box" style="border-left:4px solid '+color+';">';
   html += '<p style="font-size:16px;"><strong style="color:'+color+';">'+level+'</strong></p>';
@@ -364,7 +364,7 @@ function convert(){
     var __td=document.getElementById('testDate')?document.getElementById('testDate').value:'';
     if(__td){
       var __mo = hba1c<5.7 ? 12 : hba1c<7.0 ? 6 : 3;
-      var __lbl = hba1c<5.7 ? __T('annual re-screening','正常：12 个月后复筛') : hba1c<7.0 ? __T('recheck in 6 months','达标：6 个月后复查') : __T('recheck in 3 months','未达标：3 个月后复查');
+      var __lbl = hba1c<5.7 ? __T('reference interval: 12 months (not an order)','参考间隔 12 个月（非医嘱）') : hba1c<7.0 ? __T('reference interval: 6 months (not an order)','参考间隔 6 个月（非医嘱）') : __T('reference interval: 3 months (not an order)','参考间隔 3 个月（非医嘱）');
       var __nd=new Date(__td+'T00:00:00'); __nd.setMonth(__nd.getMonth()+__mo);
       html+='<li>'+__T('Next check: ','下次复查：')+__nd.getFullYear()+'-'+String(__nd.getMonth()+1).padStart(2,'0')+'-'+String(__nd.getDate()).padStart(2,'0')+'（'+__lbl+'）</li>';
     }
@@ -381,8 +381,13 @@ function convert(){
 
 function convertReverse(){
   // when typing in val2, reverse compute val1
-  var v2 = parseFloat(document.getElementById('val2').value);
-  if(isNaN(v2)) return;
+  var raw2=document.getElementById('val2').value.trim();
+  var v2 = parseFloat(raw2);
+  if(raw2===''||isNaN(v2)){
+    document.getElementById('result').innerHTML='<p style="color:var(--text-muted)">请输入一侧数值后换算；另一侧留空时不保留旧结果。</p>';
+    var rb=document.getElementById('hba1c_converterRefBar'); if(rb) rb.innerHTML='';
+    return;
+  }
   if(mode==='hba1c'){
     // v2 is eAG mmol/L, compute hba1c
     var hba1c = (v2*18 + 46.7)/28.7;
@@ -477,6 +482,7 @@ function __hba1c_converterSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out['模式']=(mode==='hba1c'?'HbA1c→血糖':'血糖→HbA1c');
     return out;
 }
 function __hba1c_converterResText(){
@@ -516,6 +522,7 @@ function __hba1c_converterRender(keys,rk,en){
             try{
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
+                    if(k==='模式'){mode=(rec[k]==='血糖→HbA1c'?'glu':'hba1c');continue;}
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -581,7 +588,7 @@ function __hba1c_converterExport(){
 }
 function __hba1c_converterPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#hba1c_converterPresets',[{label:'默认参数',labelEn:'Default',values:{'val1':'7.0'}},{"label":"HbA1c 5.6%","labelEn":"HbA1c 5.6%","values":{"val1":"5.6"}},{"label":"HbA1c 7.5%","labelEn":"HbA1c 7.5%","values":{"val1":"7.5"}},{"label":"HbA1c 10.0%","labelEn":"HbA1c 10.0%","values":{"val1":"10.0"}}],function(){ setMode(); });
+    TBKit.preset.bar('#hba1c_converterPresets',[{label:'默认参数',labelEn:'Default',values:{'val1':'7.0'},scene:'hba1c'},{"label":"HbA1c 5.6%","labelEn":"HbA1c 5.6%","values":{"val1":"5.6"}},{"label":"HbA1c 7.5%","labelEn":"HbA1c 7.5%","values":{"val1":"7.5"}},{"label":"HbA1c 10.0%","labelEn":"HbA1c 10.0%","values":{"val1":"10.0"}}],function(p){ setMode('hba1c'); });
 }
 var __hba1c_converter_f0=(typeof setMode==='function')?setMode:null;
 if(__hba1c_converter_f0){

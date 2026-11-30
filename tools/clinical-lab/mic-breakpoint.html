@@ -142,7 +142,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="CLSI 折点对照，输入MIC值自动判定敏感(S)/中介(I)/耐药(R)">Mic Breakpoint</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">按所选细菌取折点表逐药判定：MIC ≤ S 折点判 S 敏感，MIC ≥ R 折点判 R 耐药，介于两者之间判 I 中介；中介区间显示为 &gt;S 且 &lt;R，缺任一侧时显示 —；MIC 未填或折点缺失时不判读；MIC 须为正数且落在 2 倍稀释系列（0.125、0.25、0.5、1、2、4…，允许约 ±8% 误差），否则不输出 S/I/R</div>
-  <p class="formula-desc">按 CLSI M100 折点表将测得 MIC 与折点比对，判读敏感/中介/耐药。本页仅摘录常见菌-药组合，折点数值以 M100 2023 版为准；M100 每年更新，使用前请核对当年版本。结果仅供复核，用药由感染科与药师决定。</p>
+  <p class="formula-desc">按 CLSI M100 折点表将测得 MIC 与折点比对，判读敏感/中介/耐药。本页仅摘录常见菌-药组合，折点数值以 M100 2023 版为准；M100 每年更新，使用前请核对当年版本。</p><div class="tip-box tip-warn" style="margin-top:10px;"><strong>版本与适用限制：</strong>本页摘录 CLSI M100 2023 年常见菌-药折点，更新日期 2023；未按感染部位、给药剂量、脑脊液/尿路等特定部位规则或特殊耐药机制调整，菌种分类为教学分组。M100 每年更新，使用前必须核对当年版本与当地实验室报告；无法确认适用条件时不出确定性 S/I/R。</div>
 </div>
 
 
@@ -156,7 +156,9 @@
           <option value="ent">肠球菌</option>
         </select>
       </div>
-      <div><label for="micVal">输入MIC值(μg/mL)</label><input type="number" id="micVal" placeholder="输入MIC对照折点" step="0.01" oninput="renderDrugs()"><div id="micHint" style="font-size:12px;color:var(--danger);margin-top:4px;"></div></div>
+      <div><label for="drugSel">对应抗菌药物</label><select id="drugSel" onchange="renderDrugs()"></select></div>
+      <div><label for="micVal">该药 MIC 测值(μg/mL，可含 ≤/≥)</label><input type="text" id="micVal" placeholder="如 0.5、≤0.25、≥4" oninput="renderDrugs()"><div id="micHint" style="font-size:12px;color:var(--danger);margin-top:4px;"></div></div>
+      <div style="align-self:flex-end;"><label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="compareAll" onchange="renderDrugs()"> 教学：同一测值套用全部药物（非实测）</label></div>
     </div>
 
     <div class="toolbar">
@@ -332,32 +334,61 @@ var BP = {
 
 function __bpMicCheck(raw){
   var s=String(raw==null?'':raw).trim();
-  if(s==='')return {ok:false,empty:true,val:NaN,msg:''};
-  var v=parseFloat(s);
-  if(!isFinite(v)||v<=0)return {ok:false,val:NaN,msg:'请输入有效 MIC（>0）；当前输入“'+s+'”无效'};
-  var d=Math.abs(Math.log(v)/Math.LN2-Math.round(Math.log(v)/Math.LN2));
-  if(d>0.12)return {ok:false,val:v,msg:'请输入 2 倍稀释系列 MIC（如 0.125、0.25、0.5、1、2、4 μg/mL）；当前输入“'+s+'”不在系列内，无法判定'};
-  return {ok:true,val:v,msg:''};
+  if(s==='')return {ok:false,empty:true,val:NaN,kind:'',msg:''};
+  var m=s.match(/^(≤|<=|<|≥|>=|>)?\s*([0-9]+(?:\.[0-9]+)?)$/);
+  if(!m) return {ok:false,val:NaN,kind:'',msg:'请输入数值或带 ≤/≥ 的测值（如 0.5、≤0.25、≥4）；当前输入“'+s+'”无效'};
+  var v=parseFloat(m[2]);
+  if(!isFinite(v)||v<=0)return {ok:false,val:NaN,kind:'',msg:'MIC 须为正数；当前输入“'+s+'”无效'};
+  var kind=m[1]==='≤'||m[1]==='<='||m[1]==='<'?'le':(m[1]==='≥'||m[1]==='>='||m[1]==='>'?'ge':'exact');
+  if(kind==='exact'){
+    var d=Math.abs(Math.log(v)/Math.LN2-Math.round(Math.log(v)/Math.LN2));
+    if(d>0.12)return {ok:false,val:v,kind:'',msg:'精确 MIC 应为 2 倍稀释系列（0.125、0.25、0.5、1、2、4…）；当前“'+s+'”不在系列内，可改用 ≤/≥ 表达实际检验范围'};
+  }
+  return {ok:true,val:v,kind:kind,msg:''};
+}
+function __bpJudge(chk,s,r){
+  if(!chk.ok) return {code:'',text:'未输入'};
+  var hasS=(s!=='-'),hasR=(r!=='-');
+  if(chk.kind==='exact'){
+    if(hasS&&chk.val<=s) return {code:'S',text:'S 敏感'};
+    if(hasR&&chk.val>=r) return {code:'R',text:'R 耐药'};
+    if(hasS&&hasR) return {code:'I',text:'I 中介'};
+    return {code:'?',text:'未判定（仅单侧折点）'};
+  }
+  if(chk.kind==='le'){
+    if(hasS&&chk.val<=s) return {code:'S',text:'S 敏感（上限≤S折点）'};
+    if(hasR&&chk.val>=r) return {code:'R',text:'R 耐药（下限≥R折点）'};
+    return {code:'?',text:'未判定（测值范围跨折点）'};
+  }
+  if(chk.kind==='ge'){
+    if(hasR&&chk.val>=r) return {code:'R',text:'R 耐药（下限≥R折点）'};
+    if(hasS&&chk.val<=s) return {code:'S',text:'S 敏感（上限≤S折点）'};
+    return {code:'?',text:'未判定（测值范围跨折点）'};
+  }
+  return {code:'?',text:'未判定'};
 }
 function renderDrugs(){
   var b = document.getElementById('bacteria').value;
+  var list = BP[b]||[];
+  var ds=document.getElementById('drugSel');
+  if(ds){var old=ds.value; ds.innerHTML=list.map(function(d,i){return '<option value="'+i+'">'+d.drug+'</option>';}).join(''); if(old&&list[+old])ds.value=old;}
+  var di=+(ds?ds.value:0); var sel=list[di]||null;
+  var compareAll=!!(document.getElementById('compareAll')&&document.getElementById('compareAll').checked);
   var __raw = String(document.getElementById('micVal').value||'').trim();
   var __chk = __bpMicCheck(__raw);
   var mic = __chk.val;
   var micOk = __chk.ok;
   var __hint = document.getElementById('micHint');
   if(__hint)__hint.textContent = __chk.msg||'';
-  var list = BP[b];
   var html = '<table class="bp-table"><thead><tr><th>抗菌药物</th><th>S 敏感(≤)</th><th>R 耐药(≥)</th><th>I 中介</th><th>输入MIC判定</th></tr></thead><tbody>';
-  list.forEach(function(d){
-    var interp = '—';
-    if(micOk && d.s!=='-' && d.r!=='-'){
-      if(mic<=d.s) interp = '<span class="s-tag">S 敏感</span>';
-      else if(mic>=d.r) interp = '<span class="r-tag">R 耐药</span>';
-      else interp = '<span class="i-tag">I 中介</span>';
+  list.forEach(function(d,i){
+    var interp='—';
+    if(compareAll || (sel&&i===di)){
+      var j=__bpJudge(__chk,d.s,d.r);
+      interp=j.code==='S'?'<span class="s-tag">'+j.text+'</span>':j.code==='R'?'<span class="r-tag">'+j.text+'</span>':j.code==='I'?'<span class="i-tag">'+j.text+'</span>':j.text;
     }
-    var iRange = (d.s!=='-'&&d.r!=='-') ? ('>'+d.s+' 且 <'+d.r) : '—';
-    html += '<tr><td>'+d.drug+'</td><td>'+(d.s!=='-'?d.s:'—')+'</td><td>'+(d.r!=='-'?d.r:'—')+'</td><td>'+iRange+'</td><td>'+interp+'</td></tr>';
+    var iRange=(d.s!=='-'&&d.r!=='-')?('>'+d.s+' 且 <'+d.r):'—';
+    html += '<tr><td>'+d.drug+(sel&&i===di?'（当前选择）':'')+'</td><td>'+(d.s!=='-'?d.s:'—')+'</td><td>'+(d.r!=='-'?d.r:'—')+'</td><td>'+iRange+'</td><td>'+interp+'</td></tr>';
   });
   html += '</tbody></table>';
   // S3 判定汇总定位卡：输入 MIC 后汇总各药 S/I/R
@@ -365,18 +396,17 @@ function renderDrugs(){
     var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?true:false;
     var __bName={gn:__en?'Enterobacterales':'革兰阴性肠杆菌',gp:__en?'Staphylococcus (GP)':'革兰阳性(葡萄球菌)',pa:__en?'P. aeruginosa':'铜绿假单胞菌',sa:__en?'S. pneumoniae':'肺炎链球菌',ent:__en?'Enterococcus':'肠球菌'}[b]||b;
     var __sN=0,__iN=0,__rN=0,__nt=0,__rows=[];
-    list.forEach(function(d){
-      if(isNaN(mic)||d.s==='-'||d.r==='-')return;
-      var __tag;
-      if(mic<=d.s){__sN++;__tag=__en?'S':'S 敏感';}
-      else if(mic>=d.r){__rN++;__tag=__en?'R':'R 耐药';}
-      else{__iN++;__tag=__en?'I':'I 中介';}
+    list.forEach(function(d,i){
+      if(!compareAll && !(sel&&i===di)) return;
+      var __j=__bpJudge(__chk,d.s,d.r); if(!__j.code||__j.code==='?')return;
+      var __tag=__en?__j.code:__j.text;
+      if(__j.code==='S')__sN++; else if(__j.code==='R')__rN++; else __iN++;
       __rows.push((__en?__bpDrugEn(d.drug):d.drug)+' → '+__tag);
     });
     __nt=__sN+__iN+__rN;
     if(__nt>0){
       var __sumHtml='<div class="info-box" style="margin-top:10px;border-left:4px solid #6366f1;">'
-        +'<strong>'+(__en?'S/I/R interpretation summary (MIC '+mic+' μg/mL, '+__bName+', '+__nt+' drugs tested)':'判定汇总定位（MIC '+mic+' μg/mL，'+__bName+'，可判定 '+__nt+' 药）')+'</strong><br>'
+        +'<strong>'+(__en?'S/I/R interpretation summary (MIC '+mic+' μg/mL, '+__bName+', '+__nt+' drugs tested)':'判定汇总（'+(compareAll?'教学同值假设，非实测':'仅当前所选药物')+'，'+__bName+'，MIC '+__raw+'，可判定 '+__nt+' 药）')+'</strong><br>'
         +(__en
           ?('S '+__sN+' · I '+__iN+' · R '+__rN)
           :('敏感 '+__sN+' 药 · 中介 '+__iN+' 药 · 耐药 '+__rN+' 药'))
@@ -403,27 +433,28 @@ window.__bpExport=function(){
   var micOk=__chk.ok;
   var list=BP[b];
   if(!list)return;
+  var ds=document.getElementById('drugSel'); var di=+(ds?ds.value:0); var sel=list[di]; var compareAll=!!(document.getElementById('compareAll')&&document.getElementById('compareAll').checked);
   var tbody=document.querySelector('#bpHidden tbody');if(!tbody)return;
   tbody.innerHTML='';
-  list.forEach(function(d){
+  list.forEach(function(d,i){
     var interp='—',interpEn='Not tested';
-    if(micOk&&d.s!=='-'&&d.r!=='-'){
-      if(mic<=d.s){interp='S 敏感';interpEn='S Susceptible';}
-      else if(mic>=d.r){interp='R 耐药';interpEn='R Resistant';}
-      else{interp='I 中介';interpEn='I Intermediate';}
+    if(compareAll || (sel&&i===di)){
+      var __j=__bpJudge(__chk,d.s,d.r);
+      interp=__j.text||'—'; interpEn=__j.code||'Not tested';
     }
     var has=(d.s!=='-'&&d.r!=='-');
     var iRange=has?('>'+d.s+' 且 <'+d.r):'—';
     var iRangeEn=has?('>'+d.s+' and <'+d.r):'-';
     var tr=document.createElement('tr');
     var cells=[
+      b, (sel&&i===di)?'Y':'N',
       en?__bpDrugEn(d.drug):d.drug,
       d.s!=='-'?String(d.s):'-',
       d.r!=='-'?String(d.r):'-',
       en?iRangeEn:iRange,
       en?interpEn:interp,
-      'CLSI M100',
-      '2023'
+      (compareAll||(sel&&i===di))?__raw:'-',
+      'CLSI M100','2023'
     ];
     cells.forEach(function(v){
       var td=document.createElement('td');td.textContent=v;tr.appendChild(td);

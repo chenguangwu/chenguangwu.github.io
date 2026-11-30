@@ -166,6 +166,10 @@
       <div><label for="alp">ALP 碱性磷酸酶 (U/L)</label><input type="number" id="alp" value="100" oninput="calc()" placeholder="如 100"></div>
       <div><label for="ggt">GGT γ-谷氨酰转肽酶 (U/L)</label><input type="number" id="ggt" value="30" oninput="calc()" placeholder="如 30"></div>
     </div>
+    <div class="input-row">
+      <div><label for="altUln">ALT 参考上限 ULN (U/L)</label><input type="number" id="altUln" value="40" min="1" oninput="calc()" placeholder="按报告单"></div>
+      <div><label for="alpUln">ALP 参考上限 ULN (U/L)</label><input type="number" id="alpUln" value="120" min="1" oninput="calc()" placeholder="按报告单"></div>
+    </div>
 
     <h3 style="font-size:14px;margin:14px 0 10px;">肾功能指标</h3>
     <div class="input-row">
@@ -266,10 +270,13 @@
 </div>
 <script>
 function num(id){ var v=parseFloat(document.getElementById(id).value); return isNaN(v)?0:v; }
+function has(id){ var e=document.getElementById(id); return !!e && String(e.value).trim()!==''; }
 
 function calc(){
+  ['bio_ratioDeRitisBar','bio_ratioBunCrBar','bio_ratioRBar'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
   var alt=num('alt'), ast=num('ast'), alp=num('alp'), ggt=num('ggt');
   var bun=num('bun'), cr=num('cr'), ua=num('ua'), alb=num('alb');
+  var altUln=num('altUln')||40, alpUln=num('alpUln')||120;
   // —— 参考区间定位（S3 标尺）：比值判读（__EN 必须先于首段 html 定义）——
   var __EN=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;})();
   function __T(en,zh){return __EN?en:zh;}
@@ -279,12 +286,12 @@ function calc(){
   var html = '<h3 style="margin-bottom:8px;">'+__T('Results','计算结果')+'</h3>';
 
   // De Ritis ratio
-  if(alt>0){
+  if(alt>0 && has('ast')){
     var dr = ast/alt;
     var drTag, drDesc;
     if(dr<0.7){drTag='<span class="tag" style="background:rgba(59,130,246,0.1);color:#1D4ED8;">'+__T('Low','偏低')+'</span>';drDesc=__T('AST/ALT<1 — common in early acute viral hepatitis and infectious mononucleosis.','AST/ALT<1，常见于急性病毒性肝炎早期、传染性单核细胞增多症。');}
-    else if(dr<=1.0){drTag='<span class="tag" style="background:rgba(16,185,129,0.1);color:var(--success);">'+__T('Normal','正常范围')+'</span>';drDesc=__T('AST/ALT 0.7–1.0 — typical of acute hepatocellular injury.','AST/ALT在0.7-1.0，多见于急性肝细胞损伤。');}
-    else if(dr<=2.0){drTag='<span class="tag" style="background:rgba(245,158,11,0.1);color:var(--warning);">'+__T('Mildly elevated','轻度升高')+'</span>';drDesc=__T('AST/ALT>1 — suggests chronic liver disease progression; seen in active cirrhosis.','AST/ALT>1，提示慢性肝病进展，可见于活动性肝硬化。');}
+    else if(dr<1.0){drTag='<span class="tag" style="background:rgba(16,185,129,0.1);color:var(--success);">'+__T('Normal','正常范围')+'</span>';drDesc=__T('AST/ALT 0.7–1.0 — typical of acute hepatocellular injury.','AST/ALT在0.7-1.0，多见于急性肝细胞损伤。');}
+    else if(dr<2.0){drTag='<span class="tag" style="background:rgba(245,158,11,0.1);color:var(--warning);">'+__T('Mildly elevated','轻度升高')+'</span>';drDesc=__T('AST/ALT>1 — suggests chronic liver disease progression; seen in active cirrhosis.','AST/ALT>1，提示慢性肝病进展，可见于活动性肝硬化。');}
     else {drTag='<span class="tag" style="background:rgba(239,68,68,0.1);color:#B91C1C;">'+__T('Markedly elevated','明显升高')+'</span>';drDesc=__T('AST/ALT>2 (typically with elevated GGT) — highly suggestive of alcoholic liver disease; mitochondrial AST also rises in cirrhosis.','AST/ALT>2（典型>2，伴GGT升高），高度提示酒精性肝病。线粒体AST升高也见于肝硬化。');}
     html += '<div class="ratio-result"><div class="big">'+dr.toFixed(2)+'</div><div class="info"><h4>'+__T('AST/ALT (De Ritis ratio) ','AST/ALT (De Ritis比值) ')+drTag+'</h4><p>'+drDesc+'</p></div></div>';
     var __drBands=[{lo:0,hi:0.7,label:{zh:'偏低',en:'Low'},color:'#1D4ED8'},
@@ -297,12 +304,12 @@ function calc(){
 
   // BUN/Cr ratio (convert: BUN mmol/L to mg/dL = ×2.8; Cr μmol/L to mg/dL = ÷88.4)
   // BUN/Cr (mg/dL ratio): standard clinical ratio
-  if(cr>0){
+  if(cr>0 && has('bun')){
     var bunMg = bun * 2.8;        // BUN mg/dL
     var crMg = cr / 88.4;         // Cr mg/dL
     var ratio = crMg>0 ? bunMg/crMg : 0;
     var bTag, bDesc;
-    if(ratio>20){bTag='<span class="tag" style="background:rgba(239,68,68,0.1);color:#B91C1C;">'+__T('Elevated','升高')+'</span>';bDesc=__T('BUN/Cr>20 (US units) — suggests prerenal azotemia: dehydration, heart failure, GI bleeding, high-protein diet.','BUN/Cr>20(美制比值)，提示肾前性氮质血症：脱水、心衰、消化道出血、高蛋白饮食。');}
+    if(ratio>=20){bTag='<span class="tag" style="background:rgba(239,68,68,0.1);color:#B91C1C;">'+__T('Elevated','升高')+'</span>';bDesc=__T('BUN/Cr>20 (US units) — suggests prerenal azotemia: dehydration, heart failure, GI bleeding, high-protein diet.','BUN/Cr>20(美制比值)，提示肾前性氮质血症：脱水、心衰、消化道出血、高蛋白饮食。');}
     else if(ratio<10){bTag='<span class="tag" style="background:rgba(59,130,246,0.1);color:#1D4ED8;">'+__T('Low','降低')+'</span>';bDesc=__T('BUN/Cr<10 — suggests renal disease, low-protein diet, or reduced urea synthesis in liver failure.','BUN/Cr<10，提示肾性病变、低蛋白饮食或肝功能衰竭合成尿素减少。');}
     else {bTag='<span class="tag" style="background:rgba(16,185,129,0.1);color:var(--success);">'+__T('Normal','正常范围')+'</span>';bDesc=__T('BUN/Cr 10–20 — within normal range.','BUN/Cr在10-20之间，比值在正常范围。');}
     html += '<div class="ratio-result"><div class="big">'+ratio.toFixed(1)+'</div><div class="info"><h4>'+__T('BUN/Cr ratio (mg/dL) ','BUN/Cr 比值 (mg/dL) ')+bTag+'</h4><p>'+bDesc+'<br>'+__T('Conversion: BUN ','换算：BUN ')+bun+'mmol/L='+bunMg.toFixed(1)+'mg/dL'+__T('; Cr ','；Cr ')+cr+'μmol/L='+crMg.toFixed(2)+'mg/dL</p></div></div>';
@@ -314,21 +321,20 @@ function calc(){
   }
 
   // GGT/ALT
-  if(alt>0){
+  if(alt>0 && has('ggt')){
     var ga = ggt/alt;
     var gaDesc = ga>3 ? __T('GGT/ALT>3 — suggests alcoholic liver disease or cholestatic liver disease.','GGT/ALT>3，提示酒精性肝病或胆汁淤积性肝病。') : ga>1 ? __T('GGT/ALT 1–3 — seen in fatty liver or drug-induced liver injury.','GGT/ALT 1-3，可见于脂肪肝、药物性肝损。') : __T('GGT/ALT<1 — predominantly hepatocellular injury.','GGT/ALT<1，肝细胞型损伤为主。');
     html += '<div class="ratio-result"><div class="big">'+ga.toFixed(2)+'</div><div class="info"><h4>'+__T('GGT/ALT ratio','GGT/ALT 比值')+'</h4><p>'+gaDesc+'</p></div></div>';
   }
 
   // R factor (for drug-induced liver injury): R = (ALT/ULN) / (ALP/ULN)
-  var altULN=40, alpULN=120;
-  if(alt>0 && alp>0){
-    var rFactor = (alt/altULN)/(alp/alpULN);
+  if(alt>0 && alp>0 && altUln>0 && alpUln>0){
+    var rFactor = (alt/altUln)/(alp/alpUln);
     var rDesc;
-    if(rFactor>=5) rDesc=__T('R≥5 — hepatocellular drug-induced liver injury (DILI).','R≥5，肝细胞型药物性肝损伤(DILI)。');
-    else if(rFactor<=2) rDesc=__T('R≤2 — cholestatic DILI.','R≤2，胆汁淤积型DILI。');
-    else rDesc=__T('2<R<5 — mixed DILI.','2<R<5，混合型DILI。');
-    html += '<div class="ratio-result"><div class="big">'+rFactor.toFixed(2)+'</div><div class="info"><h4>'+__T('R factor (ALT/ALP normalized ratio)','R因子 (ALT/ALP标准化比值)')+'</h4><p>'+rDesc+__T(' (ALT ULN=40, ALP ULN=120)','（ALT ULN=40, ALP ULN=120）')+'</p></div></div>';
+    if(rFactor>=5) rDesc=__T('R≥5 — hepatocellular drug-induced liver injury (DILI).','R≥5，呈肝细胞型（DILI 辅助分型，非病因诊断）。');
+    else if(rFactor<2) rDesc=__T('R≤2 — cholestatic DILI.','R≤2，呈胆汁淤积型（DILI 辅助分型，非病因诊断）。');
+    else rDesc=__T('2<R<5 — mixed DILI.','2<R<5，呈混合型（DILI 辅助分型，非病因诊断）。');
+    html += '<div class="ratio-result"><div class="big">'+rFactor.toFixed(2)+'</div><div class="info"><h4>'+__T('R factor (ALT/ALP normalized ratio)','R因子 (ALT/ALP标准化比值)')+'</h4><p>'+rDesc+__T(' (ALT ULN='+altUln+', ALP ULN='+alpUln+'; auxiliary typing only)','（ALT ULN='+altUln+', ALP ULN='+alpUln+'；仅辅助分型，需结合用药史与临床）')+'</p></div></div>';
     var __rfBands=[{lo:0,hi:2,label:{zh:'胆汁淤积型',en:'Cholestatic'},color:'#1D4ED8'},
                    {lo:2,hi:5,label:{zh:'混合型',en:'Mixed'},color:'#92400E'},
                    {lo:5,hi:null,label:{zh:'肝细胞型',en:'Hepatocellular'},color:'#B91C1C'}];
@@ -337,7 +343,7 @@ function calc(){
   }
 
   // Uric acid / Albumin (metabolic marker, supplementary)
-  if(alb>0){
+  if(alb>0 && has('ua')){
     var uaAlb = ua/alb;
     html += '<div class="ratio-result"><div class="big">'+uaAlb.toFixed(2)+'</div><div class="info"><h4>'+__T('UA/ALB ratio','UA/ALB 比值')+'</h4><p>'+__T('Uric acid/albumin ratio — auxiliary metabolic syndrome and cardiovascular risk assessment; elevated suggests metabolic abnormality.','尿酸/白蛋白比值，辅助代谢综合征及心血管风险评估，偏高提示代谢异常。')+'</p></div></div>';
   }
@@ -350,7 +356,7 @@ function calc(){
     if(typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){
       if(alt>0&&typeof __dr!=='undefined'&&__dr) TBKit.chart.refBar('#bio_ratioDeRitisBar',{value:ast/alt,unit:'',min:0,max:3,bands:__drBands,ticks:[0,0.7,1,2,3],title:'De Ritis 比值判读标尺'});
       if(cr>0&&typeof __bc!=='undefined'&&__bc) TBKit.chart.refBar('#bio_ratioBunCrBar',{value:(bun*2.8)/(cr/88.4),unit:'',min:0,max:25,bands:__bcBands,ticks:[0,10,20,25],title:'BUN/Cr 比值判读标尺 (mg/dL)'});
-      if(alp>0&&typeof __rf!=='undefined'&&__rf) TBKit.chart.refBar('#bio_ratioRBar',{value:(alt/40)/(alp/120),unit:'',min:0,max:8,bands:__rfBands,ticks:[0,2,5,8],title:'R 因子判读标尺'});
+      if(alp>0&&typeof __rf!=='undefined'&&__rf) TBKit.chart.refBar('#bio_ratioRBar',{value:(alt/altUln)/(alp/alpUln),unit:'',min:0,max:8,bands:__rfBands,ticks:[0,2,5,8],title:'R 因子判读标尺'});
     }
   }catch(e){}
 }

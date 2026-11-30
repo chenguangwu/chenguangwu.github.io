@@ -170,9 +170,9 @@
     <div class="fraction-row"><span class="lbl">β 球蛋白</span><input type="number" id="p_b" value="10" step="0.1" oninput="analyze()" placeholder="如 10" aria-label="β 球蛋白百分比"><div class="bar"><div id="bar_b" style="background:#ef5350;width:10%;"></div></div><span id="abs_b" style="font-size:12px;width:70px;text-align:right;"></span></div>
     <div class="fraction-row"><span class="lbl">γ 球蛋白</span><input type="number" id="p_g" value="19" step="0.1" oninput="analyze()" placeholder="如 19" aria-label="γ 球蛋白百分比"><div class="bar"><div id="bar_g" style="background:#ab47bc;width:19%;"></div></div><span id="abs_g" style="font-size:12px;width:70px;text-align:right;"></span></div>
 
-    <div class="checkbox-row">
-      <label><input type="checkbox" id="hasMspike" onchange="analyze()"> γ区有M蛋白峰(单克隆)</label>
-      <label><input type="checkbox" id="hasBspike" onchange="analyze()"> β区有M蛋白峰</label>
+    <div class="input-row">
+      <div><label for="mRegion">M蛋白峰位置</label><select id="mRegion" onchange="analyze()"><option value="none">无M峰</option><option value="gamma">γ区窄底M峰</option><option value="beta">β区窄底M峰</option></select></div>
+      <div><label for="mPeak">M峰相对占比（%，选填）</label><input type="number" id="mPeak" min="0" max="100" step="0.1" oninput="analyze()" placeholder="如 8；不知可留空"></div>
     </div>
 
     <div class="toolbar">
@@ -277,8 +277,11 @@ function num(id){var el=document.getElementById(id);if(!el)return NaN;var raw=St
 function analyze(){
   var tp=num('tp');
   var vals={alb:num('p_alb'),a1:num('p_a1'),a2:num('p_a2'),b:num('p_b'),g:num('p_g')};
-  var hasM=document.getElementById('hasMspike').checked;
-  var hasB=document.getElementById('hasBspike').checked;
+  var mRegion=document.getElementById('mRegion').value;
+  var mPeakRaw=document.getElementById('mPeak').value.trim();
+  var mPeak=Number(mPeakRaw);
+  var mPeakTxt=(mPeakRaw!==''&&isFinite(mPeak)&&mPeak>=0&&mPeak<=100)?('自报峰占比 '+mPeak+'%'):'峰高/占比未提供';
+  var hasM=mRegion==='gamma', hasB=mRegion==='beta';
   var __names={alb:'白蛋白',a1:'α1球蛋白',a2:'α2球蛋白',b:'β球蛋白',g:'γ球蛋白'};
   var __namesEn={alb:'albumin',a1:'α1-globulin',a2:'α2-globulin',b:'β-globulin',g:'γ-globulin'};
   var missing=[];
@@ -337,10 +340,10 @@ function analyze(){
   }
 
   if(hasM){
-    findings.push({t:__T('γ-region M-protein spike','γ区M蛋白峰'),d:__T('Narrow-based M spike in γ region suggests monoclonal immunoglobulin. Common in multiple myeloma (MM), MGUS, Waldenström macroglobulinemia. Confirm by immunofixation electrophoresis (IFE) with bone marrow biopsy and free light chains.','γ区出现窄底M峰，提示单克隆免疫球蛋白。常见多发性骨髓瘤(MM)、MGUS、华氏巨球蛋白血症。需免疫固定电泳(IFE)鉴定重链/轻链类型，结合骨髓穿刺和游离轻链测定确诊。')});
+    findings.push({t:__T('γ-region M-protein spike','γ区M蛋白峰'),d:__T('Narrow-based M spike in γ region suggests monoclonal immunoglobulin. Common in multiple myeloma (MM), MGUS, Waldenström macroglobulinemia. Confirm by immunofixation electrophoresis (IFE) with bone marrow biopsy and free light chains.','γ区出现窄底M峰（'+mPeakTxt+'），提示单克隆免疫球蛋白。常见多发性骨髓瘤(MM)、MGUS、华氏巨球蛋白血症。需免疫固定电泳(IFE)鉴定重链/轻链类型，结合骨髓穿刺和游离轻链测定确诊。')});
   }
   if(hasB){
-    findings.push({t:__T('β-region M-protein spike','β区M蛋白峰'),d:__T('β-region M spike may indicate IgA monoclonal gammopathy or abundant free light chains. Immunofixation electrophoresis recommended.','β区M峰可能为IgA型单克隆丙种球蛋白血症，或大量游离轻链。建议免疫固定电泳进一步鉴定。')});
+    findings.push({t:__T('β-region M-protein spike','β区M蛋白峰'),d:__T('β-region M spike may indicate IgA monoclonal gammopathy or abundant free light chains. Immunofixation electrophoresis recommended.','β区出现M峰（'+mPeakTxt+'），可能为IgA型单克隆丙种球蛋白血症，或大量游离轻链。建议免疫固定电泳进一步鉴定。')});
   }
 
   // pattern recognition
@@ -562,20 +565,20 @@ function __electrophoresis_analysisExtras(){
 }
 function __electrophoresis_analysisExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#electrophoresis_analysisTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__electrophoresis_analysisSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __electrophoresis_analysisRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#electrophoresis_analysisTable','electrophoresis-analysis.csv'); } catch(e){}
+    var en=TBKit.util.isEn();
+    var old=document.getElementById('epHidden'); if(old) old.parentNode.removeChild(old);
+    var tbl=document.createElement('table'); tbl.id='epHidden'; tbl.style.display='none';
+    var thead=document.createElement('thead'); var tr=document.createElement('tr'); (en?['Item','Value']:['项目','数值']).forEach(function(h){var th=document.createElement('th');th.textContent=h;tr.appendChild(th);}); thead.appendChild(tr); tbl.appendChild(thead);
+    var tbody=document.createElement('tbody'); var rows=[];
+    [['tp',en?'Total protein (g/L)':'总蛋白(g/L)'],['p_alb',en?'Albumin %':'白蛋白%'],['p_a1',en?'α1 %':'α1%'],['p_a2',en?'α2 %':'α2%'],['p_b',en?'β %':'β%'],['p_g',en?'γ %':'γ%'],['mPeak',en?'M peak %':'M峰占比%']].forEach(function(x){rows.push([x[1],document.getElementById(x[0]).value||(en?'not provided':'未提供')]);});
+    rows.forEach(function(r){var trr=document.createElement('tr');r.forEach(function(v){var td=document.createElement('td');td.textContent=v;trr.appendChild(td);});tbody.appendChild(trr);});
+    var trr=document.createElement('tr');var td=document.createElement('td');td.textContent=en?'Full interpretation':'完整分析';var td2=document.createElement('td');td2.textContent=(document.getElementById('result').innerText||'').replace(/\s+/g,' ').trim();trr.appendChild(td);trr.appendChild(td2);tbody.appendChild(trr);
+    tbl.appendChild(tbody); document.body.appendChild(tbl);
+    try{TBKit.util.exportTable('#epHidden',en?'electrophoresis-report.csv':'血清蛋白电泳分析报告.csv');}finally{if(tbl.parentNode)tbl.parentNode.removeChild(tbl);}
 }
 function __electrophoresis_analysisPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#electrophoresis_analysisPresets',[{label:'默认参数',labelEn:'Default',values:{'tp':'70', 'alb':'45', 'p_alb':'60', 'p_a1':'3', 'p_a2':'8', 'p_b':'10', 'p_g':'19'}},{"label":"正常蛋白电泳","labelEn":"Normal electrophoresis","values":{"tp":"72","alb":"48","p_alb":"62","p_a1":"3","p_a2":"9","p_b":"11","p_g":"15","hasMspike":false,"hasBspike":false}},{"label":"多发性骨髓瘤 M 峰","labelEn":"Multiple myeloma M spike","values":{"tp":"85","alb":"30","p_alb":"40","p_a1":"1","p_a2":"4","p_b":"6","p_g":"25","hasMspike":true,"hasBspike":false}},{"label":"肝硬化多克隆γ升高","labelEn":"Cirrhosis, polyclonal gammopathy","values":{"tp":"65","alb":"28","p_alb":"45","p_a1":"5","p_a2":"12","p_b":"18","p_g":"20","hasMspike":false,"hasBspike":false}}],function(){ analyze(); });
+    TBKit.preset.bar('#electrophoresis_analysisPresets',[{label:'默认参数',labelEn:'Default',values:{'tp':'70','alb':'45','p_alb':'60','p_a1':'3','p_a2':'8','p_b':'10','p_g':'19','mRegion':'none','mPeak':''}},{"label":"正常蛋白电泳","labelEn":"Normal electrophoresis","values":{"tp":"72","alb":"48","p_alb":"62","p_a1":"3","p_a2":"9","p_b":"11","p_g":"15","mRegion":"none","mPeak":""}},{"label":"多发性骨髓瘤 M 峰","labelEn":"Multiple myeloma M spike","values":{"tp":"85","alb":"30","p_alb":"40","p_a1":"2","p_a2":"5","p_b":"8","p_g":"45","mRegion":"gamma","mPeak":"8"}},{"label":"肝硬化多克隆γ升高","labelEn":"Cirrhosis, polyclonal gammopathy","values":{"tp":"65","alb":"28","p_alb":"45","p_a1":"5","p_a2":"12","p_b":"18","p_g":"20","mRegion":"none","mPeak":""}}],function(){ analyze(); });
 }
 var __electrophoresis_analysis_f0=(typeof analyze==='function')?analyze:null;
 if(__electrophoresis_analysis_f0){

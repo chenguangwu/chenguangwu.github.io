@@ -160,6 +160,7 @@
     <div class="input-row">
       <div><label for="bacilli">杆菌(乳酸杆菌)</label>
         <select id="bacilli" onchange="grade()">
+          <option value="" selected>未检查</option>
           <option value="4">++++(多)</option>
           <option value="2">++(中)</option>
           <option value="1">+(少)</option>
@@ -168,6 +169,7 @@
       </div>
       <div><label for="coccus">球菌</label>
         <select id="coccus" onchange="grade()">
+          <option value="" selected>未检查</option>
           <option value="0">-(无)</option>
           <option value="1">+(少)</option>
           <option value="2">++(中)</option>
@@ -178,6 +180,7 @@
     <div class="input-row">
       <div><label for="epithelium">上皮细胞(高倍视野/HP)</label>
         <select id="epithelium" onchange="grade()">
+          <option value="" selected>未检查</option>
           <option value="4">++++(满视野)</option>
           <option value="2">++(较多)</option>
           <option value="1">+(少量)</option>
@@ -186,10 +189,11 @@
       </div>
       <div><label for="wbc">白细胞/脓细胞(个/HP)</label>
         <select id="wbc" onchange="grade()">
-          <option value="0">0-5</option>
-          <option value="1">5-15</option>
-          <option value="2">15-30</option>
-          <option value="3">>30</option>
+          <option value="" selected>未检查</option>
+          <option value="0">0–5</option>
+          <option value="1">6–15</option>
+          <option value="2">16–30</option>
+          <option value="3">&gt;30</option>
         </select>
       </div>
     </div>
@@ -292,6 +296,11 @@ function sel(id){ return parseInt(document.getElementById(id).value,10); }
 
 function grade(){
   var bac=sel('bacilli'), coc=sel('coccus'), epi=sel('epithelium'), wbc=sel('wbc');
+  if([bac,coc,epi,wbc].some(function(v){return isNaN(v);})){
+    document.getElementById('result').innerHTML='<div class="result-box"><p>请选择四项镜检所见（杆菌、球菌、上皮细胞、白细胞）；任一项未检查时不出清洁度等级，也不作正常判断。</p></div>';
+    var __rb=document.getElementById('vaginal_discharge_gradingChart'); if(__rb) __rb.innerHTML='';
+    return;
+  }
   // Determine grade by dominant pattern
   var g;
   // Grade IV: no bacilli, many coccus, no epithelium, WBC>30
@@ -303,22 +312,17 @@ function grade(){
   // Grade II: moderate bacilli, no/few cocci, moderate epithelium, WBC 5-15
   else if(bac>=2 && coc<=0 && epi>=2 && wbc<=1) g=2;
   // Fallback heuristic: score based on balance
-  else {
-    var score = bac - coc + epi - wbc;
-    if(score>=6) g=1;
-    else if(score>=2) g=2;
-    else if(score>=-2) g=3;
-    else g=4;
-  }
+  else { g=0; }
 
   var grades = {
+    0:{t:'未达标准组合',c:'#92400E',bg:'rgba(245,158,11,0.1)',d:'四项所见不满足Ⅰ–Ⅳ度的标准组合，本页不强行套用回退分数。请核对镜检并按下表逐项记录真实所见，必要时由检验人员复核分级。'},
     1:{t:'Ⅰ度(正常)',c:'#065F46',bg:'rgba(16,185,129,0.1)',d:'以乳酸杆菌和上皮细胞为主，白细胞极少，阴道自净作用良好，属正常生理状态。'},
     2:{t:'Ⅱ度(正常)',c:'#065F46',bg:'rgba(16,185,129,0.1)',d:'乳酸杆菌和上皮细胞较多，少量白细胞，仍属正常范围，多见于月经周期某阶段。'},
     3:{t:'Ⅲ度(异常)',c:'#92400E',bg:'rgba(245,158,11,0.1)',d:'乳酸杆菌减少，球菌增多，上皮细胞减少而白细胞增多，提示阴道炎症。建议进一步检查病原体(滴虫/霉菌/BV)。'},
     4:{t:'Ⅳ度(异常)',c:'#B91C1C',bg:'rgba(239,68,68,0.1)',d:'乳酸杆菌和上皮细胞消失，大量球菌和脓细胞，提示严重阴道炎。需立即就医进行病原学检查和治疗。'}
   };
   var info = grades[g];
-  var html = '<div class="grade-box" style="background:'+info.bg+';"><div class="g" style="color:'+info.c+';">'+info.t+'</div><div class="t" style="color:'+info.c+';">'+(g<=2?'正常':'需就医')+'</div></div>';
+  var html = '<div class="grade-box" style="background:'+info.bg+';"><div class="g" style="color:'+info.c+';">'+info.t+'</div><div class="t" style="color:'+info.c+';">'+(g===0?'不确定':(g<=2?'参考内':'需复核'))+'</div></div>';
   html += '<div class="result-box"><p>'+info.d+'</p></div>';
 
   // additional clues
@@ -515,7 +519,7 @@ function __vaginal_discharge_gradingExport(){
 }
 function __vaginal_discharge_gradingPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#vaginal_discharge_gradingPresets',[{label:'默认参数',labelEn:'Default',values:{'bacilli':'4', 'coccus':'0', 'epithelium':'4', 'wbc':'0'}},{"label":"正常菌群","labelEn":"Normal flora","values":{"bacilli":"4","coccus":"1","epithelium":"4","wbc":"1"}},{"label":"细菌性阴道病","labelEn":"Bacterial vaginosis","values":{"bacilli":"1","coccus":"4","epithelium":"1","wbc":"2"}},{"label":"阴道炎症","labelEn":"Vaginal inflammation","values":{"bacilli":"2","coccus":"2","epithelium":"2","wbc":"3"}}],function(){ grade(); });
+    TBKit.preset.bar('#vaginal_discharge_gradingPresets',[{label:'默认参数',labelEn:'Default',values:{'bacilli':'4', 'coccus':'0', 'epithelium':'4', 'wbc':'0'}},{"label":"教学示例：乳酸杆菌为主","labelEn":"Teaching example: lactobacilli-dominant","values":{"bacilli":"4","coccus":"1","epithelium":"4","wbc":"1"}},{"label":"教学示例：球菌增多（非诊断）","labelEn":"Teaching example: coccobacilli shift (not a diagnosis)","values":{"bacilli":"1","coccus":"4","epithelium":"1","wbc":"2"}},{"label":"教学示例：混合所见（非诊断）","labelEn":"Teaching example: mixed findings (not a diagnosis)","values":{"bacilli":"2","coccus":"2","epithelium":"2","wbc":"3"}}],function(){ grade(); });
 }
 var __vaginal_discharge_grading_f0=(typeof grade==='function')?grade:null;
 if(__vaginal_discharge_grading_f0){

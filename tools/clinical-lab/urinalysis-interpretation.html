@@ -265,17 +265,20 @@ var ITEMS = [
 function buildForm(){
   var html = '';
   ITEMS.forEach(function(it){
-    html += '<div class="ua-item"><label for="ua_'+it.key+'">'+it.name+'</label><select id="ua_'+it.key+'">';
+    html += '<div class="ua-item"><label for="ua_'+it.key+'">'+it.name+'</label>';
+    if(it.key==='sg'||it.key==='ph'){
+      html += '<input type="number" id="ua_'+it.key+'" '+(it.key==='sg'?'min="1.000" max="1.040" step="0.001"':'min="4.5" max="9.0" step="0.1"')+' placeholder="'+(it.key==='sg'?'如 1.015':'如 6.0')+'" oninput="interpret()">';
+    } else {
+    html += '<select id="ua_'+it.key+'" onchange="interpret()"><option value="">未检测</option>';
     it.opts.forEach(function(o){
       var k = Object.keys(o)[0];
       html += '<option value="'+k+'">'+o[k]+'</option>';
     });
-    html += '</select><span class="interp" id="int_'+it.key+'"></span></div>';
+    html += '</select>';
+    }
+    html += '<span class="interp" id="int_'+it.key+'"></span></div>';
   });
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('uaForm').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('uaForm').innerHTML=__h0;
-  // default selections
-  document.getElementById('ua_sg').value = '1.015';
-  document.getElementById('ua_ph').value = '6.0';
 }
 
 function val(k){ return document.getElementById('ua_'+k).value; }
@@ -307,7 +310,8 @@ function interpret(){
     notes.push({c:'#B91C1C',t:'提示泌尿系感染',d:'白细胞酯酶和/或亚硝酸盐阳性，结合尿频尿急症状，建议尿培养确诊。'});
   }
   if(tested('pro') && pro!=='neg'){
-    notes.push({c:'#B91C1C',t:'提示蛋白尿',d:'尿蛋白阳性，可见于肾炎、肾病综合征、高血压肾损害等，建议查尿微量白蛋白/肌酐比(UACR)及肾功能。'});
+    if(pro==='15') notes.push({c:'#92400E',t:'蛋白微量(±)',d:'干化学仅提示微量蛋白，不等同定量蛋白尿；建议复查晨尿并计算尿蛋白/肌酐比，避免运动、发热后取样。'});
+    else notes.push({c:'#B91C1C',t:'提示蛋白尿（'+ITEMS[4].opts.find(function(o){return Object.keys(o)[0]===pro;})[pro]+'）',d:'干化学为半定量过筛，阳性等级不等于 24h 尿蛋白定量；可见于肾炎、肾病综合征、高血压肾损害等，建议查 UACR 及肾功能。'});
   }
   if(tested('glu') && glu!=='neg'){
     notes.push({c:'#B91C1C',t:'提示糖尿',d:'尿糖阳性，建议查空腹血糖及糖化血红蛋白排除糖尿病。注意肾性糖尿可能。'});
@@ -315,8 +319,10 @@ function interpret(){
   if(tested('ket') && ket!=='neg'){
     notes.push({c:'#92400E',t:'提示酮体阳性',d:'可见于糖尿病酮症、饥饿、剧烈呕吐或低碳水饮食。若伴高血糖需警惕酮症酸中毒。'});
   }
-  if(tested('ery') && ery!=='neg' && ery!=='10'){
-    notes.push({c:'#B91C1C',t:'提示血尿',d:'尿潜血阳性，需结合镜检红细胞判断。可见于泌尿系结石、感染、肾炎、肿瘤等。'});
+  if(tested('ery') && ery==='10'){
+    notes.push({c:'#92400E',t:'潜血微量(±)',d:'干化学微量阳性，需镜检确认红细胞；肌红蛋白/血红蛋白也可致假阳性，单次微量不直接判血尿。'});
+  } else if(tested('ery') && ery!=='neg'){
+    notes.push({c:'#B91C1C',t:'提示血尿（'+ery+')',d:'尿潜血阳性为过筛结果，必须结合镜检红细胞；可见于结石、感染、肾炎、肿瘤，也可由肌红蛋白/血红蛋白干扰。'});
   }
   if(tested('bil') && bil!=='neg'){
     notes.push({c:'#B91C1C',t:'提示胆红素尿',d:'尿胆红素阳性见于梗阻性黄疸、肝细胞性黄疸，建议查肝功能及腹部超声。'});
@@ -387,6 +393,7 @@ function resetForm(){
   buildForm();
   const __h2='';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
   ITEMS.forEach(function(it){ document.getElementById('int_'+it.key).textContent=''; });
+  interpret();
 }
 
 buildForm();
@@ -402,7 +409,7 @@ function __uaExtras(){
     ITEMS.forEach(function(it){
       var sel = document.getElementById('ua_'+it.key);
       if(!sel) return;
-      var v = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
+      var v = sel.tagName==='INPUT' ? (sel.value||'未检测') : (sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '');
       var r = classify(it);
       rows.push([it.name, v, r.t]);
     });

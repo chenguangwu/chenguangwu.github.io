@@ -283,34 +283,38 @@ function setInterp(id,ok,lowText,highText){
 function analyze(){
   var vol=num('volume'), conc=num('conc'), pr=num('pr'), np=num('np'), im=num('im'), morph=num('morph'), vital=num('vital'), ph=num('ph');
   // 空值/越界一律拒绝判读，避免把未填写的 IM 当成正常
-  var bad=[vol,conc,pr,np,im,morph,vital,ph].some(function(v){return isNaN(v)||v<0;})||pr>100||np>100||im>100||pr+np+im>100.5;
+  var bad=[vol,conc,pr,np,im,morph,vital,ph].some(function(v){return isNaN(v)||v<0;})||pr>100||np>100||im>100||pr+np+im>100.5||morph>100||vital>100||ph<6||ph>9;
   if(bad){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">请填写全部参数（精液量、浓度、PR/NP/IM 活力、形态、存活率与 pH），且 PR、NP、IM 均为 0–100%，三者之和不超过 100%。</p>';
+    ['volume','conc','pr','np','im','morph','vital','ph'].forEach(function(k){var e=document.getElementById('i_'+k);if(e){e.textContent='';e.style.color='';}});
+    var rb=document.getElementById('semen_analysisRefBar'); if(rb) rb.innerHTML='';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写全部参数（精液量、浓度、PR/NP/IM 活力、形态、存活率与 pH）；PR/NP/IM、形态、存活率均为 0–100%，PR+NP+IM 不超过 100%，pH 6–9。无效输入已清除旧判读。</p>';
     return;
   }
   var total = vol*conc;
   var totalMot = pr+np;
+  var noSperm=(conc===0);
   var motilitySum = pr+np+im;
   var tmsc = total * totalMot/100;
 
   setInterp('volume', vol>=REF.volume, '↓ 少精液症');
   setInterp('conc', conc>=REF.conc, '↓ 少精子症');
-  setInterp('pr', pr>=REF.pr, '↓ 弱精子症');
+  setInterp('pr', noSperm?true:(pr>=REF.pr), noSperm?'':'↓ 弱精子症');
   setInterp('np', true, '', '');
   setInterp('im', totalMot>=REF.totalmot, '', '↑ 不动精子比例偏高(总活力不足40%)');
-  setInterp('morph', morph>=REF.morph, '↓ 畸精症');
-  setInterp('vital', vital>=REF.vital, '↓ 死精症');
+  setInterp('morph', noSperm?true:(morph>=REF.morph), noSperm?'':'↓ 畸精症');
+  setInterp('vital', noSperm?true:(vital>=REF.vital), noSperm?'':'↓ 死精症');
   setInterp('ph', ph>=REF.ph, '↓ 偏低(梗阻?)');
+  if(noSperm){['pr','morph','vital'].forEach(function(k){var e=document.getElementById('i_'+k);if(e){e.textContent='不适用（无精子）';e.style.color='var(--text-muted)';}});}
 
   // diagnoses
   var dx = [];
-  if(vol<REF.volume) dx.push('少精液症');
-  if(conc<REF.conc || total<REF.total) dx.push('少精子症');
-  if(pr<REF.pr || totalMot<REF.totalmot) dx.push('弱精子症');
-  if(morph<REF.morph) dx.push('畸精症');
-  if(vital<REF.vital) dx.push('死精症(存活率低)');
-  if(conc===0) dx.push('无精子症（需离心沉淀复检确认）');
-  if(ph<REF.ph) dx.push('pH偏低(警惕射精管梗阻/先天性双侧输精管缺如)');
+  if(noSperm){ dx.push('无精子症（需离心沉淀复检确认）'); }
+  if(!noSperm && vol<REF.volume) dx.push('少精液症');
+  if(!noSperm && (conc<REF.conc || total<REF.total)) dx.push('少精子症');
+  if(!noSperm && (pr<REF.pr || totalMot<REF.totalmot)) dx.push('弱精子症');
+  if(!noSperm && morph<REF.morph) dx.push('畸精症');
+  if(!noSperm && vital<REF.vital) dx.push('死精症(存活率低)');
+    if(ph<REF.ph) dx.push('pH偏低(警惕射精管梗阻/先天性双侧输精管缺如)');
 
   var html = '<h3 style="margin-bottom:8px;">综合分析</h3>';
   html += '<div class="stat-grid">';
@@ -326,9 +330,10 @@ function analyze(){
 
   // TMSC interpretation
   var tmscStatus, tmscColor;
-  if(tmsc>=20){tmscStatus='生育力良好（TMSC ≥20×10⁶，本页参考阈值，非 WHO 诊断标准）';tmscColor='#065F46';}
-  else if(tmsc>=5){tmscStatus='生育力临界（TMSC 5–20×10⁶，本页参考阈值）';tmscColor='#92400E';}
-  else {tmscStatus='生育力受损（TMSC <5×10⁶，本页参考阈值）';tmscColor='#B91C1C';}
+  if(tmsc>=20){tmscStatus='TMSC ≥20×10⁶（高于本页参考阈值；不等同个体生育力正常）';tmscColor='#065F46';}
+  else if(tmsc>=5){tmscStatus='TMSC 5–20×10⁶（本页参考阈值区间；需结合临床）';tmscColor='#92400E';}
+  else {tmscStatus='TMSC <5×10⁶（低于本页参考阈值；提示进一步评估，不作生育力诊断）';tmscColor='#B91C1C';}
+  if(noSperm){html += '<div class="tip-box tip-warn">浓度为 0 时总活力、形态率与存活率无法在有意义的精子群中评估；本页仅提示无精子症需离心沉淀复检，不据此判断弱精/畸精。</div>';}
   html += '<div class="result-box" style="border-left:4px solid '+tmscColor+';"><p>总活动精子数(TMSC) = '+vol+' × '+conc+' × '+totalMot+'% = <strong style="color:'+tmscColor+';">'+tmsc.toFixed(1)+'×10⁶</strong></p><p style="color:'+tmscColor+';">'+tmscStatus+'</p></div>';
 
   if(dx.length===0){
