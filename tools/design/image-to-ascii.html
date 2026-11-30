@@ -188,8 +188,8 @@
 
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="convert()">转换 ▶</button>
-      <button type="button" class="btn success" onclick="copyResult(event)">复制结果</button>
-      <div id="image_to_asciiPresets"></div><button type="button" class="btn" onclick="downloadResult()">下载 .txt</button><button class="btn" type="button" onclick="__image_to_asciiExport()">导出明细 CSV</button>
+      <button type="button" class="btn success" id="asciiCopy" onclick="copyResult(event)">复制结果</button>
+      <div id="image_to_asciiPresets"></div><button type="button" class="btn" id="asciiDownload" onclick="downloadResult()">下载 .txt</button><button class="btn" type="button" onclick="__image_to_asciiExport()">导出明细 CSV</button>
       <button type="button" class="btn" onclick="clearAll()">清空</button>
     </div>
 
@@ -313,16 +313,39 @@ dropArea.addEventListener('drop',e=>{
   }
 });
 
+function __asciiBusy(busy){
+  ['asciiCopy','asciiDownload'].forEach(function(id){ var b=document.getElementById(id); if(b) b.disabled=!!busy; });
+}
+function __asciiFail(zh,en){
+  document.getElementById('output').textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh);
+  dropArea.classList.remove('has-img');
+  dropArea.innerHTML='<p style="color:var(--danger);margin:0;">'+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh)+'</p>';
+  __asciiHasResult=false;
+  __asciiBusy(true);
+}
 function loadImage(){
   const file=document.getElementById('fileInput').files[0];
   if(!file)return;
   __asciiGen++;                 // 换图：旧在途任务失效
   __asciiHasResult=false;
+  img=null; __asciiImgSrc='';
+  __asciiBusy(true);
+  document.getElementById('preview').style.display='none';
+  document.getElementById('preview').src='';
+  document.getElementById('output').textContent='正在读取图片…';
   const myGen=__asciiGen;
   const reader=new FileReader();
+  reader.onerror=()=>{
+    if(myGen!==__asciiGen) return;
+    __asciiFail('读取图片失败，请换一张图片。','Could not read this image. Choose another file.');
+  };
   reader.onload=e=>{
     if(myGen!==__asciiGen) return;   // 过期 FileReader 回调丢弃
     const tmp=new Image();
+    tmp.onerror=()=>{
+      if(myGen!==__asciiGen) return;
+      __asciiFail('图片解码失败，请换一张有效的图片。','Image decoding failed. Choose a valid image.');
+    };
     tmp.onload=()=>{
       if(myGen!==__asciiGen) return; // 过期 Image 回调丢弃（换图 / 清空后旧图不复活）
       img=tmp;
@@ -385,8 +408,10 @@ function convert(){
   }
   document.getElementById('output').textContent=result;
   __asciiHasResult=true;
+  __asciiBusy(false);
 }
 
+__asciiBusy(true);
 function clamp(v){return Math.max(0,Math.min(255,v));}
 
 function copyResult(ev){
@@ -416,6 +441,7 @@ function clearAll(){
   __asciiHasResult=false;
   img=null;
   __asciiImgSrc='';
+  __asciiBusy(true);
   document.getElementById('fileInput').value='';
   document.getElementById('preview').style.display='none';
   document.getElementById('preview').src='';

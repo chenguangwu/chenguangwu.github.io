@@ -164,11 +164,12 @@
       </select>
     </div>
     <div class="toolbar">
-      <button type="button" class="btn primary" onclick="generate()">旋转</button>
-      <button type="button" class="btn success" onclick="copyResult()">复制 Base64</button>
-      <div id="image_rotatorPresets"></div><button type="button" class="btn" onclick="downloadImg()">下载</button><button class="btn" type="button" onclick="__image_rotatorExport()">导出明细 CSV</button>
+      <button type="button" class="btn primary" id="irotRun" onclick="generate()">旋转</button>
+      <button type="button" class="btn success" id="irotCopy" onclick="copyResult()">复制 Base64</button>
+      <div id="image_rotatorPresets"></div><button type="button" class="btn" id="irotDownload" onclick="downloadImg()">下载</button><button class="btn" type="button" onclick="__image_rotatorExport()">导出明细 CSV</button>
     </div>
     <label>预览</label>
+    <p id="irotStatus" role="status" aria-live="polite" style="font-size:13px;color:var(--text-muted);margin:8px 0 0;"></p>
     <div class="result-box" id="output"><div class="preview-area" id="preview">请上传图片</div></div> <div id="image_rotatorTable"></div> <div id="image_rotatorDiff"></div> <div id="image_rotatorChart"></div> <div id="image_rotatorHist"></div>
   </div>
 
@@ -251,6 +252,26 @@
 </div>
 <script>
 let origImg = null, lastURL = '';
+let __irotGen = 0;
+function __irotStatus(msg, danger){
+  var el = document.getElementById('irotStatus');
+  if(!el) return;
+  el.textContent = msg || '';
+  el.style.color = danger ? 'var(--danger)' : 'var(--text-muted)';
+}
+function __irotBusy(busy){
+  ['irotRun','irotCopy','irotDownload'].forEach(function(id){
+    var b = document.getElementById(id);
+    if(b) b.disabled = !!busy || (id !== 'irotRun' && !lastURL);
+  });
+}
+function __irotResetForLoad(msg){
+  origImg = null; lastURL = ''; lastIrotSig = '';
+  __irotBusy(true);
+  __irotStatus(msg || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Loading image…':'正在读取图片…'));
+  var pv = document.getElementById('preview');
+  if(pv) pv.innerHTML = '<p style="color:var(--text-muted);margin:8px 0;">' + ToolBox.escHtml(msg || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Loading image…':'正在读取图片…')) + '</p>';
+}
 function __irotSig(){
   var a=document.getElementById('angle'), s=origImg&&origImg.src?String(origImg.src):'';
   return (a?String(a.value):'')+'|'+s.length+'|'+s.slice(-24);
@@ -272,21 +293,40 @@ function __designEn(){return /^en/i.test(document.documentElement.lang||'')||/[?
 document.getElementById('fileInput').addEventListener('change', (e) => {
   const file = e.target.files[0];
   if(!file || __svgFileBlocked(file)) return;
-  lastURL = ''; lastIrotSig = '';
+  const myGen = ++__irotGen;
+  __irotResetForLoad();
   const reader = new FileReader();
+  reader.onerror = () => {
+    if(myGen !== __irotGen) return;
+    __irotStatus(__designEn()?'Could not read this file. Choose another image.':'读取图片失败，请换一张图片。', true);
+    var pv = document.getElementById('preview'); if(pv) pv.innerHTML = '<p style="color:var(--danger);margin:8px 0;">' + (__designEn()?'Could not read this file.':'读取图片失败，请换一张图片。') + '</p>';
+    __irotBusy(false);
+  };
   reader.onload = (ev) => {
+    if(myGen !== __irotGen) return;
     const img = new Image();
+    img.onerror = () => {
+      if(myGen !== __irotGen) return;
+      __irotStatus(__designEn()?'Image decoding failed. Choose a valid PNG/JPG/WebP.':'图片解码失败，请换一张有效的 PNG/JPG/WebP。', true);
+      var pv = document.getElementById('preview'); if(pv) pv.innerHTML = '<p style="color:var(--danger);margin:8px 0;">' + (__designEn()?'Image decoding failed.':'图片解码失败，请换一张有效的图片。') + '</p>';
+      __irotBusy(false);
+    };
     img.onload = () => {
+      if(myGen !== __irotGen) return;
       origImg = img;
       var __gif=/image\/gif/i.test(file.type||'')||/\.gif$/i.test(file.name||'');
       var __m=__gif?(__designEn()?'GIF animation cannot be preserved: only the current still frame will be exported.':'GIF 动图仅能导出当前静帧，动画不会保留。'):'';
       const __h0='<img src="'+ev.target.result+'" alt="原图">';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('preview').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('preview').innerHTML=__h0;
       if(__gif){try{if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(__m,'info');else if(typeof showToast==='function')showToast(__m,'info');}catch(e){}var __p=document.getElementById('preview');var __n=document.createElement('p');__n.setAttribute('role','status');__n.style.cssText='margin:8px 0 0;color:var(--text-muted);font-size:.9em;';__n.textContent=__m;__p.appendChild(__n);}
+      __irotStatus(__designEn()?'Image loaded ('+img.width+'×'+img.height+'). Rotate to enable copy/download.':'图片已加载（'+img.width+'×'+img.height+'）。旋转后即可复制或下载。');
+      document.getElementById('preview').querySelectorAll('img').forEach(function(n){n.style.maxWidth='100%';});
+      __irotBusy(false);
     };
     img.src = ev.target.result;
   };
   reader.readAsDataURL(file);
 });
+__irotBusy(false);
 function __irotExportFail(msg){
   if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(msg,'error');
   else if(typeof showToast==='function')showToast(msg,'error');
@@ -321,6 +361,8 @@ function generate(){
   try { lastURL = canvas.toDataURL('image/png'); }
   catch (e) { lastURL=''; __irotExportFail('导出失败：' + ((e && (e.name || e.message)) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误"))); return; }
   lastIrotSig = __irotSig();
+  __irotStatus(__designEn()?'Rotated. Copy or download the PNG result.':'旋转完成，可复制 Base64 或下载 PNG。');
+  __irotBusy(false);
   const __h1='<img src="'+lastURL+'" alt="旋转后">';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('preview').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('preview').innerHTML=__h1;
 }
 function downloadImg(){
