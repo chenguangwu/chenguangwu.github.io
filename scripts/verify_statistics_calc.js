@@ -3436,6 +3436,13 @@ const CASES = [
   { slug: "statistics/iqr", inputs: { mode: "raw", rawData: "1,2,3,4,<svg/onload=alert(1)>" }, clicks: ["calc()"], expect: ["<svg/onload=alert(1)>", "原始数据有误"], ref: "复核失败：IQR 原始数据错误提示曾可注入 HTML。" },
   { slug: "stats/statistical-tests", inputs: { "one-data": "1,2,<svg/onload=alert(1)>" }, clicks: ["runOneT()"], expect: ["<svg/onload=alert(1)>", "旧结果已清空"], ref: "复核失败：统计检验 parseStrict/clearResult 曾可注入 HTML。" },
 
+  // ── 复核失败：统计口径与边界 ──
+  { slug: "statistics/poisson-pmf", inputs: { lam: "1", k: "0" }, clicks: ["var raw=localStorage.getItem('tbk_hist_/tools/statistics/poisson-pmf.html');var a=raw?JSON.parse(raw):[];var h=a[0]&&a[0].d;var ok=!!h&&h.k===0&&Math.abs(h.cdf-h.p)<1e-12;document.getElementById('__tbProbe').textContent='POIS_H:'+(ok?'OK':'BAD')"], expect: ["POIS_H:OK","0.367879"], ref: "复核失败：λ=1,k=0 历史 CDF 应等于 P(X≤0)=P(X=0)=0.367879，不能多算 k+1 项。" },
+  { slug: "statistics/coefficient-of-variation", inputs: { mu: "-10", s: "2" }, expect: ["20.00%", "σ ÷ |μ|"], ref: "复核失败：负均值时结果为正 20%，公式必须写 |μ| 而非 μ。" },
+  { slug: "statistics/harmonic-mean", inputs: { data: "100,100" }, expect: ["两个 100 Ω 并联为 50 Ω", "R ÷ n"], ref: "复核失败：两个相同 100 Ω 并联等效 50 Ω，文案不得称 R_eq=R。" },
+  { slug: "statistics/cramers-v", inputs: { a: "10", b: "20", c: "30", d: "40" }, expect: ["V = |φ|", "phi", "编码"], ref: "复核失败：2×2 判读须写 V=|φ|，不是 V=有符号 φ。" },
+  { slug: "statistics/statistics-4", inputs: { xbar: "10", s: "2", n: "1", sdType: "known", cl: "95" }, expect: ["Z 区间", "n = 1"], ref: "复核失败：已知总体标准差允许 n=1，图表/判读/明细不得被附加校验清空。" },
+
 ];
 
 
