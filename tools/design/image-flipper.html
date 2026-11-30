@@ -241,7 +241,7 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-let origImg = null, currentImg = null, lastURL = '', lastBlob = null, lastObjectURL = '';
+let origImg = null, currentImg = null, lastURL = '', lastBlob = null, lastObjectURL = '', __flLoadGen = 0;
 function clearResult(){
   lastURL = '';
   lastBlob = null;
@@ -267,10 +267,14 @@ document.getElementById('fileInput').addEventListener('change', (e) => {
   // 换图立即作废上一张的翻转结果，避免下载/复制仍指向旧图
   clearResult();
   origImg = null; currentImg = null;
+  const loadGen = ++__flLoadGen;
+  const en = __designEn();
   const reader = new FileReader();
   reader.onload = (ev) => {
+    if(loadGen !== __flLoadGen) return;
     const img = new Image();
     img.onload = () => {
+      if(loadGen !== __flLoadGen) return;
       // 解码完成后再清一次，防止解码期间残留的旧结果
       clearResult();
       origImg = img; currentImg = img;
@@ -280,16 +284,18 @@ document.getElementById('fileInput').addEventListener('change', (e) => {
       if(__gif){try{if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(__m,'info');else if(typeof showToast==='function')showToast(__m,'info');}catch(e){}var __p=document.getElementById('preview');if(__p){var __n=document.createElement('p');__n.setAttribute('role','status');__n.style.cssText='margin:8px 0 0;color:var(--text-muted);font-size:.9em;';__n.textContent=__m;__p.appendChild(__n);}}
     };
     img.onerror = () => {
+      if(loadGen !== __flLoadGen) return;
       clearResult();
       origImg = null; currentImg = null;
-      document.getElementById('preview').innerHTML = '<p style="color:var(--danger)">⚠ 图片解码失败，请更换图片后重试。</p>';
+      document.getElementById('preview').innerHTML = '<p style="color:var(--danger)">⚠ ' + (en ? 'Could not decode this image. Choose another file.' : '图片解码失败，请更换图片后重试。') + '</p>';
     };
     img.src = ev.target.result;
   };
   reader.onerror = () => {
+    if(loadGen !== __flLoadGen) return;
     clearResult();
     origImg = null; currentImg = null;
-    document.getElementById('preview').innerHTML = '<p style="color:var(--danger)">⚠ 图片读取失败，请重新选择文件。</p>';
+    document.getElementById('preview').innerHTML = '<p style="color:var(--danger)">⚠ ' + (en ? 'Could not read this file. Choose another image.' : '图片读取失败，请重新选择文件。') + '</p>';
   };
   reader.readAsDataURL(file);
 });
@@ -302,6 +308,7 @@ function flip(mode){
   const canvas = document.createElement('canvas');
   canvas.width = src.width; canvas.height = src.height;
   const ctx = canvas.getContext('2d');
+  if(!ctx){ __flExportFail(__designEn() ? 'Canvas 2D is unavailable in this browser.' : '当前浏览器无法创建画布。'); return; }
   if(mode === 'h'){
     ctx.translate(canvas.width, 0); ctx.scale(-1, 1);
   } else if(mode === 'v'){
@@ -313,7 +320,7 @@ function flip(mode){
   try { lastURL = canvas.toDataURL('image/png'); }
   catch (e) {
     lastURL = ''; lastBlob = null;
-    __flExportFail('导出失败：' + ((e && (e.name || e.message)) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误")));
+    __flExportFail((__designEn()?'Export failed: ':'导出失败：') + ((e && (e.name || e.message)) || (__designEn()?'Unknown error':'未知错误')));
     return;
   }
   lastBlob = null;
@@ -327,10 +334,10 @@ function flip(mode){
     try {
       canvas.toBlob((blob) => {
         if(lastURL !== sourceURL) return;
-        if(!blob){ __flExportFail('导出失败：浏览器未能生成 PNG（画布可能被污染）'); return; }
+        if(!blob){ __flExportFail(__designEn()?'Export failed: the browser could not produce a PNG (the canvas may be tainted).':'导出失败：浏览器未能生成 PNG（画布可能被污染）'); return; }
         lastBlob = blob;
       }, 'image/png');
-    } catch (e) { __flExportFail('导出失败：' + ((e && (e.name || e.message)) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误"))); }
+    } catch (e) { __flExportFail((__designEn()?'Export failed: ':'导出失败：') + ((e && (e.name || e.message)) || (__designEn()?'Unknown error':'未知错误'))); }
   }
   // 同步更新当前图，供下一次翻转累积变换：原 newImg.onload 异步更新会在快速连点时仍读旧图，
   // 导致「翻过去再翻回来」两次翻转无法还原；canvas 可直接作为后续 drawImage 源，水平→水平即还原。
@@ -356,9 +363,41 @@ window.__flipperState = function(){
     source: (currentImg && currentImg.src) || (origImg && origImg.src) || ''
   };
 };
+function __flCopyFallback(text, en){
+  try{
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand && document.execCommand('copy');
+    ta.remove();
+    if(ok){ alert(en ? 'Copied Base64' : '已复制 Base64'); return true; }
+  }catch(e){}
+  // 最后回退：在预览区放一个可选中的只读文本框，用户可手动 Ctrl/Cmd+C。
+  const box = document.getElementById('preview');
+  let fb = document.getElementById('flBase64Fallback');
+  if(!fb && box){
+    fb = document.createElement('textarea');
+    fb.id = 'flBase64Fallback';
+    fb.readOnly = true;
+    fb.style.cssText = 'width:100%;min-height:90px;margin-top:8px;font-family:monospace;font-size:12px;';
+    box.appendChild(fb);
+  }
+  if(fb){ fb.value = text; fb.focus(); fb.select(); }
+  alert(en ? 'Clipboard is unavailable or blocked. The Base64 text is shown below the preview; select and copy it manually.' : '剪贴板不可用或被拒绝，已在预览下方显示 Base64 文本，请手动选择复制。');
+  return false;
+}
 function copyResult(){
-  if(!lastURL){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Nothing to copy":"无内容可复制")); return; }
-  navigator.clipboard.writeText(lastURL).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied Base64":"已复制 Base64")));
+  const en = (typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn()) || __designEn();
+  if(!lastURL){ alert(en ? 'Nothing to copy' : '无内容可复制'); return; }
+  if(!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function'){
+    __flCopyFallback(lastURL, en); return;
+  }
+  navigator.clipboard.writeText(lastURL).then(function(){
+    alert(en ? 'Copied Base64' : '已复制 Base64');
+  }).catch(function(){ __flCopyFallback(lastURL, en); });
 }
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');

@@ -161,7 +161,7 @@
 
     <div class="picker-area">
       <div>
-        <div class="sv-picker" id="svPicker">
+        <div class="sv-picker" id="svPicker" tabindex="0" role="slider" aria-label="Saturation and brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="S 100%, V 100%">
           <div class="sv-pointer" id="svPointer" style="left:100%;top:0;"></div>
         </div>
         <div class="hue-slider" id="hueSlider" tabindex="0" role="slider" aria-label="Hue" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0">
@@ -169,6 +169,11 @@
         </div>
         <div class="alpha-slider" id="alphaSlider" tabindex="0" role="slider" aria-label="Opacity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" style="color:#4338CA;">
           <div class="alpha-pointer" id="alphaPointer" style="left:100%;"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+          <label for="alphaInput" style="font-size:12px;color:var(--text-muted);font-weight:600;" data-zh="透明度">Opacity</label>
+          <input type="number" id="alphaInput" min="0" max="100" step="1" value="100" oninput="onAlphaInput()" aria-label="Opacity percent" style="width:80px;">
+          <span style="font-size:12px;color:var(--text-muted);">%</span>
         </div>
       </div>
 
@@ -498,6 +503,13 @@ function update(){
   document.getElementById('hueSlider').setAttribute('aria-valuetext', Math.round(state.h) + '°');
   document.getElementById('alphaSlider').setAttribute('aria-valuenow', Math.round(state.a * 100));
   document.getElementById('alphaSlider').setAttribute('aria-valuetext', Math.round(state.a * 100) + '%');
+  const alphaInput = document.getElementById('alphaInput');
+  if(alphaInput && document.activeElement !== alphaInput) alphaInput.value = String(Math.round(state.a * 100));
+  const hsvV = state.l + state.s * Math.min(state.l, 100 - state.l) / 100;
+  const hsvS = hsvV <= 0 ? 0 : 200 * (1 - state.l / hsvV);
+  const sv = document.getElementById('svPicker');
+  sv.setAttribute('aria-valuenow', String(Math.round(hsvV)));
+  sv.setAttribute('aria-valuetext', 'S ' + Math.round(hsvS) + '%, V ' + Math.round(hsvV) + '%');
 
   // 格式列表
   const formats = [
@@ -632,6 +644,19 @@ function onRgbInput(){
   update();
 }
 
+function onAlphaInput(){
+  const el = document.getElementById('alphaInput');
+  const raw = String(el.value).trim();
+  if(raw === ''){ el.setAttribute('aria-invalid', 'true'); el.style.borderColor = 'var(--danger)'; return; }
+  const n = Number(raw);
+  if(!Number.isFinite(n) || n < 0 || n > 100){
+    el.setAttribute('aria-invalid', 'true'); el.style.borderColor = 'var(--danger)';
+    return;
+  }
+  el.removeAttribute('aria-invalid'); el.style.borderColor = '';
+  state.a = n / 100;
+  update();
+}
 function onNativeColorInput(){
   const rgb = hexToRgb(document.getElementById('nativeColor').value);
   if(!rgb) return;
@@ -687,19 +712,44 @@ function bindSliderKeys(el, kind){
 // SV picker 交互
 const svPicker = document.getElementById('svPicker');
 bindPointerDrag(svPicker, handleSV);
+svPicker.addEventListener('keydown', handleSVKeys);
 
+function __applyHSV(hsvS, hsvV){
+  hsvS = Math.min(100, Math.max(0, hsvS));
+  hsvV = Math.min(100, Math.max(0, hsvV));
+  // HSV -> HSL
+  const l = hsvV * (1 - hsvS/200) / 100;   // fraction 0–1
+  const lPct = l * 100;
+  const sL = lPct === 0 || lPct === 100 ? 0 : (hsvV - lPct) / Math.min(lPct, 100 - lPct) * 100;
+  state.s = Math.min(100, Math.max(0, Math.round(sL)));
+  state.l = Math.min(100, Math.max(0, Math.round(lPct)));
+  update();
+}
+function __currentHSV(){
+  const hsvV = state.l + state.s * Math.min(state.l, 100 - state.l) / 100;
+  const hsvS = hsvV <= 0 ? 0 : 200 * (1 - state.l / hsvV);
+  return {s: Math.round(hsvS), v: Math.round(hsvV)};
+}
 function handleSV(e){
   const rect = svPicker.getBoundingClientRect();
   const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
   const y = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
-  const hsvS = Math.round(x / rect.width * 100);
-  const hsvV = Math.round((1 - y / rect.height) * 100);
-  // HSV -> HSL
-  const l = hsvV * (1 - hsvS/2) / 100;
-  const sL = l === 0 || l === 1 ? 0 : (hsvV - l*100) / Math.min(l*100, 100 - l*100) * 100;
-  state.s = Math.min(100, Math.max(0, Math.round(sL)));
-  state.l = Math.min(100, Math.max(0, Math.round(l)));
-  update();
+  __applyHSV(Math.round(x / rect.width * 100), Math.round((1 - y / rect.height) * 100));
+}
+function handleSVKeys(e){
+  const cur = __currentHSV();
+  const step = e.shiftKey ? 10 : 1;
+  let ns = cur.s, nv = cur.v, handled = true;
+  if(e.key === 'ArrowLeft') ns -= step;
+  else if(e.key === 'ArrowRight') ns += step;
+  else if(e.key === 'ArrowUp') nv += step;
+  else if(e.key === 'ArrowDown') nv -= step;
+  else if(e.key === 'Home'){ ns = 0; nv = 0; }
+  else if(e.key === 'End'){ ns = 100; nv = 100; }
+  else handled = false;
+  if(!handled) return;
+  e.preventDefault();
+  __applyHSV(ns, nv);
 }
 
 // Hue slider
