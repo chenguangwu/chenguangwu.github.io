@@ -173,6 +173,8 @@ const CASES = [
   { slug: "archaeology/site-grid", inputs: { len: "0.000001", wid: "0.0000001", side: "0.0000001", gap: "0", mode: "cover" }, clicks: ["var rows=window._siteGridRows||[];var xs=rows.slice(1).map(function(r){return r[3];});var uniq=Array.from(new Set(xs));document.getElementById('__tbProbe').textContent='GRIDPREC '+((rows.length>=10&&uniq.length>=10)?'OK':'BAD');"], expect: ["GRIDPREC OK"], ref: "复核失败：边长 1e-7 时固定 6 位小数使坐标重复；改为按步长动态精度。" },
   { slug: "archaeology/stratigraphic-matrix", inputs: {}, clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/archaeology/stratigraphic-matrix.html','utf8');var ok=h.indexOf('d.u!==undefined||d.r!==undefined')>=0&&h.indexOf('__smParseHasErrors')>=0&&h.indexOf('无法解析的行')>=0;document.getElementById('__tbProbe').textContent='SMDRAFT '+(ok?'OK':'BAD');"], expect: ["SMDRAFT OK"], ref: "复核失败：单位为空时草稿不恢复被示例覆盖；编辑矩阵会静默丢弃无效关系行。" },
 
+  { slug: "archaeology/dating-method", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/archaeology/dating-method.html','utf8');var ok=h.indexOf('cb.checked=false')>=0&&h.indexOf('Sampling impact')>=0;__datingCompareNames=DATA.slice(0,4).map(function(d){return d.name;});__datingToggleCompare(DATA[4].name,true);ok=ok&&__datingCompareNames.length===4;document.getElementById('__tbProbe').textContent='DATECMP '+(ok?'OK':'BAD');"], expect: ["DATECMP OK"], ref: "复核失败：选满 4 项后第 5 个复选框仍显示选中且卡片无取样影响；改为回退勾选并补卡片字段。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

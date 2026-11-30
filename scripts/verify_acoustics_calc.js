@@ -453,6 +453,9 @@ const CASES = [
   { slug: "acoustics/wavelength-from-freq", inputs: { c: "343", f: "1000000000" }, expect: ["3.4300e-7", "3.4300e-5", "1.0000e-6"], ref: "第965批：波长 3.43e-7 m、厘米 3.43e-5、周期 1e-6 ms，均须按量级改用科学计数法而非 0。0000。" },
 
   { slug: "acoustics/critical-distance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/acoustics/critical-distance.html','utf8',)?'':'';var fs=globalThis.__tbFs;var p=fs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=p.indexOf('0.057·√400≈1.14 m')>=0&&p.indexOf('房间常数 R=50')<0;document.getElementById('__tbProbe').textContent='CDD '+(ok?'OK':'BAD');"], expect: ["CDD OK"], ref: "复核失败：深度解析用房间常数替代 V/RT60 且算例 1.0 m 不符；改为 V=120、RT60=0.6、Q=2 得 1.14 m。" },
+
+  { slug: "acoustics/string-fundamental", inputs: { L: "0.65", T: "80", mu: "0.01", ft: "0" }, clicks: ["calcTool();document.getElementById('__tbProbe').textContent='SFINV '+(document.getElementById('sfChart').innerHTML===''&&document.getElementById('sfTable').innerHTML===''&&window.__sfValid===false?'OK':'BAD');"], expect: ["SFINV OK"], ref: "复核失败：目标频率为 0 时主结果报错但图表仍重绘；改为统一有效状态，无效时清图表/表格。" }
+
 ];
 
 async function main() {

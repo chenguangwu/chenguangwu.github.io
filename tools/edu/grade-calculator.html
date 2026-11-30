@@ -256,6 +256,7 @@
       <div style="margin-bottom:12px;">
         <label for="rScoreList" style="font-size:13px;color:var(--text-secondary);">全班分数列表（可选，含自己；逗号或换行分隔）</label>
         <textarea id="rScoreList" rows="2" oninput="calcRank()" placeholder="如 95, 88, 85, 72 …（填写后按实际排序，不再使用正态估计）" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;font-family:inherit;"></textarea>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary);margin-top:6px;"><input type="checkbox" id="rContainsSelf" checked onchange="calcRank()">分数列表已包含本人</label>
         <p id="rankBasis" style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">未填写分数列表时，排名为「正态分布假设下的估计」；同分、偏态或截断分布会影响结果。</p>
       </div>
 
@@ -595,12 +596,16 @@ function calcRank(){
   const percentile = normalCDF(z);
   const rank = Math.min(total, Math.max(1, Math.round(total * (1 - percentile) + 0.5)));
   const listRaw=String(document.getElementById('rScoreList').value||'').trim();
-  const scoreList=listRaw?listRaw.split(/[,，\s]+/).map(Number).filter(function(v){return Number.isFinite(v)&&v>=0&&v<=100;}):[];
-  const hasList=scoreList.length>=2;
+  const tokens=listRaw?listRaw.split(/[,，\s]+/).filter(function(t){return t!=='';}):[];
+  const scoreList=[],badTokens=[];
+  tokens.forEach(function(t){var v=Number(t);if(Number.isFinite(v)&&v>=0&&v<=100)scoreList.push(v);else badTokens.push(t);});
+  const containsSelf=document.getElementById('rContainsSelf')?document.getElementById('rContainsSelf').checked:true;
+  const listHasSelf=scoreList.some(function(v){return v===myScore;});
+  const hasList=scoreList.length>=1;
   const greater=hasList?scoreList.filter(function(v){return v>myScore;}).length:0;
   const equal=hasList?scoreList.filter(function(v){return v===myScore;}).length:0;
   const actualRank=1+greater;
-  const actualTotal=hasList?scoreList.length:0;
+  const actualTotal=hasList?(containsSelf&&listHasSelf?scoreList.length:scoreList.length+1):0;
   const aboveAvg = myScore - avg;
   
   const __g13=z.toFixed(2);document.getElementById('zScore').textContent=(typeof __g13==='number'?(isFinite(__g13)?__g13:'—'):String(__g13).replace(/Infinity|NaN/g,'—'));
@@ -610,6 +615,11 @@ function calcRank(){
     document.getElementById('rankResult').textContent=__ga;
     const __gb=en?('Higher than you: '+greater+'; same score: '+equal+' · normal estimate about #'+rank):('高于你 '+greater+' 人，同分 '+equal+' 人 · 正态估计约第 '+rank+' 名');
     document.getElementById('rankPercent').textContent=__gb;
+    var __notes=[];
+    if(containsSelf&&!listHasSelf)__notes.push(en?'The list does not contain your score; you are counted in the class total.':'列表未包含本人分数，已把本人计入班级总人数。');
+    if(badTokens.length)__notes.push(en?('Ignored '+badTokens.length+' invalid item(s): '+badTokens.slice(0,3).join(', ')):('已忽略 '+badTokens.length+' 个无效项：'+badTokens.slice(0,3).join('、')));
+    var __rb=document.getElementById('rankBasis');
+    if(__rb&&__notes.length)__rb.textContent=__notes.join(' ');
   }else{
     const __g15=en?('Estimated #'+rank+' (normal-distribution assumption)'):('第 ' + rank + ' 名（正态分布假设下的估计）');document.getElementById('rankResult').textContent=__g15;
     const __g16=en?('Model estimate: ahead of '+(percentile*100).toFixed(1)+'% if scores are normal; ties and real distribution may differ'):('正态模型估算：超过 ' + (percentile*100).toFixed(1) + '% 的同学；同分与实际分布可能不同');document.getElementById('rankPercent').textContent=__g16;

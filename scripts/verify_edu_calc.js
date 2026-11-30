@@ -3144,6 +3144,7 @@ const CASES = [
 },
 {
   slug: "edu/grade-calculator",
+  checkIds: ["rContainsSelf"],
   clicks: ["calcRank();var a=document.getElementById('rankResult').textContent;document.getElementById('rScoreList').value='95,88,85,72';calcRank();var b=document.getElementById('rankResult').textContent;var ok=a.indexOf('正态分布假设下的估计')>=0&&b.indexOf('实测第 3 名 / 共 4 人')>=0&&b.indexOf('同分 1 人并列')>=0;document.getElementById('__tbProbe').textContent='GRRANKMODE '+(ok?'OK':'BAD');"],
   expect: ["GRRANKMODE OK"],
   ref: "默认明确标注正态分布估计及同分/偏态限制；粘贴全班分数后按实际排序，同分并列，并保留正态值作对比。"
@@ -3502,6 +3503,12 @@ const CASES = [
 
   { slug: "edu/exam-score-calculator", inputs: { total: "100", correct: "80", totalQ: "20", perQ: "5", passLine: "60", classAvg: "" }, clicks: ["saveToHistory();loadHistory(0);document.getElementById('__tbProbe').textContent='EXCAVG '+(document.getElementById('classAvg').value===''?'OK':'BAD');"], expect: ["EXCAVG OK"], ref: "复核失败：未填班级均分保存为 0，恢复后与 0 比较；改为保存 null，恢复空值。" },
   { slug: "edu/english-vocabulary", inputs: {}, clicks: ["questions=[{word:'apple',answer:'苹果'}];currentQ=0;answered=false;document.getElementById('spellInput').value='aplle';submitSpelling();var wb=JSON.parse(localStorage.getItem('vocab-wordbook')||'[]');document.getElementById('__tbProbe').textContent='SPELLWB '+(wb.some(function(w){return w.w==='apple';})?'OK':'BAD');"], expect: ["SPELLWB OK"], ref: "复核失败：拼写题答错未调用 autoCollectWrong；改为与选择题同逻辑自动收集生词。" },
+
+  { slug: "edu/grade-calculator", inputs: { rMyScore: "80", rScoreList: "90,85" }, checkIds: ["rContainsSelf"], clicks: ["calcRank();var r=document.getElementById('rankResult').textContent;var b=document.getElementById('rankBasis').textContent;document.getElementById('__tbProbe').textContent='GRMISS '+(r.indexOf('第 3 名 / 共 3 人')>=0&&b.indexOf('未包含本人')>=0?'OK':'BAD');"], expect: ["GRMISS OK"], ref: "复核失败：列表 90/85、本人 80 时显示第 3 名/共 2 人；未包含本人时补计本人并提示。" },
+  { slug: "edu/grade-calculator", inputs: { rMyScore: "80", rScoreList: "90,85,abc" }, checkIds: ["rContainsSelf"], clicks: ["calcRank();var b=document.getElementById('rankBasis').textContent;document.getElementById('__tbProbe').textContent='GRBAD '+(b.indexOf('1 个无效项')>=0?'OK':'BAD');"], expect: ["GRBAD OK"], ref: "复核失败：非法项被静默过滤、人数与输入不一致；改为提示已忽略数量。" },
+
+  { slug: "edu/number-memory", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/number-memory.html','utf8');var ok=h.indexOf('showTime = currentLevel * per')>=0&&h.indexOf('上限 3 秒')<0&&h.indexOf('总时长随位数增长')>=0;document.getElementById('__tbProbe').textContent='NMTIME '+(ok?'OK':'BAD');"], expect: ["NMTIME OK"], ref: "复核失败：逐位模式总展示上限截断后续数字；改为总时长随位数增长并更新界面口径。" },
+  { slug: "edu/exam-study-planner", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-study-planner.html','utf8');var ok=h.indexOf('beforeTasks')>=0&&h.indexOf('导入失败，已恢复原数据')>=0&&h.indexOf('localStorage.setItem(STORAGE_KEY,JSON.stringify(tasks))')>=0;document.getElementById('__tbProbe').textContent='EPATOM '+(ok?'OK':'BAD');"], expect: ["EPATOM OK"], ref: "复核失败：任务写入成功后统计写入失败仍提示未导入；改为两键同事务，失败恢复原值。" }
 
 ];
 

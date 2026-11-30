@@ -70,6 +70,9 @@ const CASES = [
 { slug:"gardening2/lawn-height", clicks:["currentGrass=2;currentSeason='spring';renderGrass();renderHeight();"], expect:["5 cm 早熟禾","春季"], ref:"早熟禾春季留茬由 4 cm 改 5 cm，落入同页说明的 5–8 cm；旧值 4 cm 低于说明下限。" },
 { slug:"gardening2/lawn-height", clicks:["var n=document.querySelectorAll('#grassGrid button.grass-card').length;var p=document.querySelectorAll('#grassGrid button[aria-pressed]').length;document.getElementById('__tbProbe').textContent='BTN '+n+' '+p;"], expect:["BTN 8 8"], ref:"草种卡改为原生 button（可 Tab/Enter/空格），每张带 aria-pressed；旧实现为 div+onclick，键盘不可选。" },
 { slug:"gardening2/pest-control", clicks:["document.getElementById('pcCrop').value='果树';__pcCropNote();"], expect:["如确需化学防治，请按当地登记产品标签执行"], ref:"新增作物选择只用于提醒核对登记范围，不据此给通用安全期；旧页面直接给固定药剂/间隔/采收期。" },
+
+  { slug: "gardening2/watering-frequency", inputs: { potVolume: "-1" }, clicks: ["calc();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening2/watering-frequency.html','utf8');var ok=h.indexOf('window.__wfLast=null')>=0&&h.indexOf('盆容量须为大于 0')>=0;document.getElementById('__tbProbe').textContent='WFBAD '+(ok?'OK':'BAD');"], expect: ["WFBAD OK"], ref: "复核失败：盆容量 -1 静默回退盆口经验式并导出非法值；非空非法值应提示并清缓存。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -276,7 +276,11 @@ const CASES = [
     "(3000)"
   ],
   "ref": "auto-restore"
-}
+},
+
+  { slug: "transport/convert-volume-weight", inputs: { l: "1", w: "1", h: "1", d: "6000", actual: "1.0000000005", pieces: "1", increment: "1" }, expect: ["进位后示例合计 2.00 kg"], ref: "复核失败：固定 1e-9 容差把略高于整数倍的真实重量进成 1；改为按十进制精度可靠向上进位。" },
+  { slug: "transport/convert-volume-weight", inputs: { l: "1", w: "1", h: "1", d: "6000", actual: "0.000000000001", pieces: "1", increment: "1" }, expect: ["进位后示例合计 1.00 kg"], ref: "复核失败：极小正重量被固定容差进位为 0；向上进位至少为 1 个进位单位。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

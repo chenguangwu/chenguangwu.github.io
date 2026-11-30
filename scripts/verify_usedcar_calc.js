@@ -299,7 +299,10 @@ const CASES = [
   "clicks": ["document.getElementById('curKm').value='40000';document.getElementById('rKm').value='10000';document.getElementById('rItem').value='机油+机滤';addRecord()"],
   "expect": ["我的车辆"],
   "ref": "周期覆盖：40000km 时机油应于 40000km 保养，最近记录 10000km 已逾期 ⇒ 单次旧记录不再永久覆盖本周期，结果区列出逾期项；默认无记录不显示该提示。"
-}
+},
+
+  { slug: "usedcar/recorder-maintenance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/usedcar/recorder-maintenance.html','utf8');var ok=h.indexOf('覆盖的到期保养周期')>=0&&h.indexOf('4S 店记录权重 1.0')<0&&h.indexOf('+10%')>=0;document.getElementById('__tbProbe').textContent='MCEX '+(ok?'OK':'BAD');"], expect: ["MCEX OK"], ref: "复核失败：示例仍称店型 1.0/0.85 权重与固定 2.5% 档位；改为周期覆盖与用户情景系数算例。" }
+
 ];
 
 async function main() {
