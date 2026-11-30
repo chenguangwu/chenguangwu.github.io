@@ -109,8 +109,8 @@ const CASES = [
 {
   "slug": "stage/light-position",
   "clicks": ["document.getElementById('projAngle').value='45';document.getElementById('height2').value='6';document.getElementById('beamAngle2').value='25';calcPos();"],
-  "expect": ["长轴 5.32 m", "面积 15.72 m²"],
-  "ref": "45° 斜照、6m、25°：斜距8.49m、圆截面半径1.88m；舞台椭圆短轴3.76m、长轴3.76/sin45°=5.32m、面积π×2.66×1.88=15.72m²。"
+  "expect": ["长轴 5.60 m", "短轴 3.85 m", "面积 16.94 m²"],
+  "ref": "45° 斜照、6m、25°：按圆锥与水平面求交，半长轴=h sin12.5 cos12.5/[sin57.5 sin32.5]=2.80m、半短轴=h sin12.5/√(sin57.5 sin32.5)=1.925m；长轴5.60m、短轴3.85m、面积16.94m²。"
 }
 ];
 async function main() {

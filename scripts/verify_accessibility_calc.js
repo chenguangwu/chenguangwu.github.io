@@ -122,6 +122,8 @@ const CASES = [
   "expect": ["只校核坡度与单段高差", "未校核项：净宽、扶手"],
   "ref": "结论限定：默认 40cm/1:12 的提示只声明坡度与单段高差通过，并列出未校核的净宽、扶手、防滑、平台尺寸、入口衔接等；不得再输出“符合无障碍坡道规范要求”这种整体合规措辞。"
 },
+{ slug:"accessibility/accessible-restroom", inputs:{}, clicks:["document.documentElement.lang='en';document.getElementById('scopeRegion').value='us';document.getElementById('scopeType').value='home';updateScope();document.getElementById('__tbProbe').textContent='ACCDYN '+document.getElementById('spaceList').textContent+'|'+document.getElementById('fixtureList').textContent+'|'+document.getElementById('checklistBox').textContent+'|'+document.getElementById('layoutSvg').textContent;"], expect:["Clear door opening","Toilet seat height","Acceptance checklist","Home aging-in-place renovation","Toilet"], forbidden:["门洞净宽","坐便器高度","验收清单","住宅适老化改造"], ref:"英文模式下切换地区与项目类型，动态尺寸卡、清单和示意图必须整体英文化，不得残留中文。" },
+{ slug:"accessibility/accessible-restroom", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/accessibility/accessible-restroom.html','utf8');var ok=h.indexOf('var EN_T')>=0&&h.indexOf('function L(s)')>=0&&h.indexOf('L(d.n)')>=0&&h.indexOf('L(c)')>=0&&h.indexOf('Proportional sketch')>=0&&h.indexOf('Accessible restroom acceptance checklist')>=0;document.getElementById('__tbProbe').textContent='ACCEN '+(ok?'OK':'BAD');"], expect:["ACCEN OK"], ref:"英文态切换地区/类型后，尺寸卡、来源、清单、示意图与导出都必须使用英文动态文本，不能重新生成中文。" },
 {
   "slug": "accessibility/accessible-restroom",
   "clicks": ["document.getElementById('scopeRegion').value='us';updateScope();"],
