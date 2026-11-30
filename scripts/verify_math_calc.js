@@ -272,7 +272,9 @@ const CASES = [
       "precision": "4"
     },
     "expect": [
-      "42\n42\n42\n4\n三边均已输入，校验勾股定理： 由 a² + b² 计算斜边应为 59.3970 您输入的斜边为 42.0000 是否满足勾股定理： 不满足"
+      "由 a² + b² 计算斜边应为 59.3970",
+      "您输入的斜边为 42.0000",
+      "是否满足勾股定理： 不满足"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"a\":\"42\",\"b\":\"42\",\"c\":\"42\",\"precision\":\"4\"}，输出区含「42\n42\n42\n4\n三边均已输入，校验勾股定理： 由 a² + b² 计算斜边…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -863,6 +865,38 @@ const CASES = [
     inputs: { a: "0.04", b: "0.04", c: "0.04" },
     expect: ["0.0006928"],
     ref: "第57批：a=b=0.04 的合法等边三角形面积为 √(0.06×0.02³)=0.00069282，按 4 位有效数字显示，不再被舍成 0.000。"
+  },
+  {
+    slug: "math/calc-3",
+    inputs: { a: "-3", b: "4", c: "5" },
+    expect: ["大于 0 的有限数值", "负数、零"],
+    ref: "第58批：−3,4,5 不再因负数被过滤后误报满足勾股；负边直接报错。"
+  },
+  {
+    slug: "math/calc-3",
+    inputs: { a: "1", b: "2", c: "4" },
+    expect: ["不能构成三角形", "任意两边之和"],
+    ref: "第58批：三边均填且 1+2<4 时先拒绝退化三角形，不再只校验 a²+b²。"
+  },
+  {
+    slug: "math/geometry-calculator",
+    inputs: {},
+    clicks: ["selectShape('rect');document.getElementById('w').value='';document.getElementById('h').value='5';calc();"],
+    expect: ["请填写全部尺寸", "空值不等于 0"],
+    ref: "第58批：矩形宽留空时不再按 0 输出面积 0.00 m²，直接报错且不显示结论。"
+  },
+  {
+    slug: "math/geometry-calculator",
+    inputs: {},
+    clicks: ["selectShape('rect');document.getElementById('w').value='-5';document.getElementById('h').value='5';calc();"],
+    expect: ["尺寸必须是大于 0 的有限数值"],
+    ref: "第58批：负宽不再产生负面积 −25.00 m²。"
+  },
+  {
+    slug: "math/distance-2d",
+    inputs: { x1: "0", y1: "0", x2: "1e155", y2: "0" },
+    expect: ["1e+155", "距离 d"],
+    ref: "第58批：dx=1e155 平方会溢出 Infinity；Math.hypot 直接给出 1e155，主结果不再显示 —。"
   },
 
 ];

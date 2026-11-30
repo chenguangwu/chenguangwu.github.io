@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算二维平面上两点的距离。">Compute the distance between two points in the plane from their coordinates.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">平面两点距离（二维欧氏距离）：d = √((x₂−x₁)² + (y₂−y₁)²)；联动量：Δx = x₂−x₁、Δy = y₂−y₁ 两个坐标差。校验：无强校验，空值按 0 兜底。判据：无固定分级，距离即横纵坐标差平方和的平方根（勾股定理），结果保留四位小数。</div>
+      <div class="formula-eq">平面两点距离（二维欧氏距离）：d=Math.hypot(x₂−x₁, y₂−y₁)；联动量：Δx=x₂−x₁、Δy=y₂−y₁。校验：四个坐标必填且为有限数值，空值、非数字或无穷直接报错并清空辅助表。判据：无固定分级；用 Math.hypot 做缩放稳定计算，避免坐标极大时平方中间值溢出 Infinity，结果保留四位小数。</div>
       <p class="formula-desc">计算二维平面上两点的距离。</p>
     </div>
 
@@ -249,15 +249,22 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __d2dEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function __d2dState(){
+ const ids=['x1','y1','x2','y2'],v={};
+ for(const id of ids){const e=document.getElementById(id);if(!e||String(e.value==null?'':e.value).trim()==='')return {error:__d2dEn()?'Fill in all four coordinates; a blank is not 0.':'请填写全部四个坐标；空值不等于 0。'};const t=String(e.value).trim(),x=Number(t);if(!Number.isFinite(x))return {error:__d2dEn()?'Coordinates must be finite numbers; non-numeric or infinite input is not accepted.':'坐标必须是有限数值；非数字或无穷输入不接受。'};v[id]=x;}
+ return {x1:v.x1,y1:v.y1,x2:v.x2,y2:v.y2,d:Math.hypot(v.x2-v.x1,v.y2-v.y1)};
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            if(['x1','y1','x2','y2'].some(function(id){var e=document.getElementById(id);return !e||String(e.value).trim()==='';})){ToolBox.setResult('result','<p class="tip-error">请填写全部必要参数后再计算；空值不等于 0。</p>');return;}
-            const x1 = num('x1'), y1 = num('y1'), x2 = num('x2'), y2 = num('y2');
-            const d = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
-            const __g1=dataGrid([
-                [d.toFixed(4), '距离 d']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+ const st=__d2dState();
+ if(st.error){document.getElementById('distance_2dTable').innerHTML='';__d2dValid=false;ToolBox.setResult('result','<p class="tip-error">'+st.error+'</p>');return;}
+ if(!Number.isFinite(st.d)){document.getElementById('distance_2dTable').innerHTML='';__d2dValid=false;ToolBox.setResult('result','<p class="tip-error">'+(__d2dEn()?'Distance exceeds the representable floating-point range.':'距离超出浮点可表示范围。')+'</p>');return;}
+ __d2dValid=true;
+ const g=dataGrid([[st.d.toFixed(4),'距离 d']]);
+ ToolBox.setResult('result',String(g));
+}
+var __d2dValid=false;
 function resetForm(){document.getElementById('x1').value = '0';
       document.getElementById('y1').value = '0';
       document.getElementById('x2').value = '3';
@@ -269,23 +276,22 @@ function __distance_2dNum(id){var e=document.getElementById(id);var v=e?parseFlo
 function __distance_2dExtras(){
     function __distance_2dRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var x1 = num('x1'), y1 = num('y1'), x2 = num('x2'), y2 = num('y2');
-    var d = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
-    if (!isFinite(__distance_2dNum('x1')) || !isFinite(__distance_2dNum('y1')) || !isFinite(__distance_2dNum('x2')) || !isFinite(__distance_2dNum('y2'))) return;
+    var st=__d2dState();
+    if(st.error||!Number.isFinite(st.d)){try{document.getElementById('distance_2dTable').innerHTML='';}catch(e){}return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#distance_2dTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['距离 d', d.toFixed(4)],
+            [en?'Distance d':'距离 d', st.d.toFixed(4)],
         ]
     });
-    TBKit.history.record({x1:__distance_2dRaw('x1'), y1:__distance_2dRaw('y1'), x2:__distance_2dRaw('x2'), y2:__distance_2dRaw('y2'), d:d});
+    TBKit.history.record({x1:__distance_2dRaw('x1'), y1:__distance_2dRaw('y1'), x2:__distance_2dRaw('x2'), y2:__distance_2dRaw('y2'), d:st.d});
     function __distance_2dRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#distance_2dHist',function(rec){ __distance_2dRestore(rec); calcTool(); });
     TBKit.util.diffBox('#distance_2dDiff',['d']);
 }
 function __distance_2dExport(){
-    if (typeof TBKit === 'undefined') return;
+    if (typeof TBKit === 'undefined' || !__d2dValid) return;
     try { TBKit.util.exportTable('#distance_2dTable','distance-2d.csv'); } catch(e){}
 }
 function __distance_2dPresets(){
