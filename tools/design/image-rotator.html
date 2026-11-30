@@ -145,7 +145,7 @@
 <div class="card tool-card-accent" style="--tool-accent:#7C3AED;">
      <h2 data-zh="🔄 图片旋转">🔄 Image Rotator</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">弧度 = 角度 × π ÷ 180；旋转后画布宽 = |原宽 × cos(弧度)| + |原高 × sin(弧度)|，高 = |原宽 × sin(弧度)| + |原高 × cos(弧度)|，两者向上取整并以白底填充；绘制时先把坐标原点平移到画布中心、再旋转对应弧度，图片按 (−原宽 ÷ 2, −原高 ÷ 2) 定位绘制；结果导出 PNG</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq" data-zh="弧度 = 角度 × π ÷ 180；旋转后画布宽 = |原宽 × cos(弧度)| + |原高 × sin(弧度)|，高 = |原宽 × sin(弧度)| + |原高 × cos(弧度)|，直角按 90° 整数倍精确交换宽高，其他角度向上取整；画布保持透明背景，不填充白底；绘制时先把坐标原点平移到画布中心、再旋转对应弧度，图片按 (−原宽 ÷ 2, −原高 ÷ 2) 定位绘制；结果导出 PNG">radians = angle × π ÷ 180; for a multiple of 90° the canvas swaps width and height exactly, otherwise width = |w × cos| + |h × sin| and height = |w × sin| + |h × cos|, rounded up; the canvas stays transparent (no white fill); translate the origin to the centre, rotate, draw at (−w ÷ 2, −h ÷ 2); export PNG</div>
   <div class="formula-desc">本工具为纯前端在线工具，数据在浏览器本地处理、不上传服务器，依据对应领域标准与规范进行计算或处理，结果仅供参考。 工具名称：图片旋转 - 设计创意领域的在线工具。</div>
 </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="将图片按任意角度或 90° 步进旋转并校正构图，纯前端处理不上传，支持导出旋转后图片，适合修正拍摄角度与排版需要。">Rotate an image by any angle or in 90-degree steps to correct framing, then export the rotated result locally.</p>
@@ -297,12 +297,22 @@ function generate(){
   const angle = parseFloat(document.getElementById('angle').value) || 0;
   const rad = angle * Math.PI / 180;
   const w = origImg.width, h = origImg.height;
-  const newW = Math.abs(w * Math.cos(rad)) + Math.abs(h * Math.sin(rad));
-  const newH = Math.abs(w * Math.sin(rad)) + Math.abs(h * Math.cos(rad));
-  const limitMsg = canvasExportError(Math.ceil(newW), Math.ceil(newH));
+  // 90° 整数倍单独走精确分支：cos(90°) 的浮点残差会让 100×200 算成 200×101，
+  // 多出一行透明像素并造成半像素偏移；直角直接交换宽高，不经过三角函数。
+  const quarterTurn = Math.abs(angle / 90 - Math.round(angle / 90)) < 1e-9;
+  const quarter = ((Math.round(angle / 90) % 4) + 4) % 4;
+  let outW, outH;
+  if(quarterTurn){
+    outW = (quarter === 1 || quarter === 3) ? h : w;
+    outH = (quarter === 1 || quarter === 3) ? w : h;
+  } else {
+    outW = Math.ceil(Math.abs(w * Math.cos(rad)) + Math.abs(h * Math.sin(rad)));
+    outH = Math.ceil(Math.abs(w * Math.sin(rad)) + Math.abs(h * Math.cos(rad)));
+  }
+  const limitMsg = canvasExportError(outW, outH);
   if(limitMsg){ alert(limitMsg); return; }
   const canvas = document.createElement('canvas');
-  canvas.width = Math.ceil(newW); canvas.height = Math.ceil(newH);
+  canvas.width = outW; canvas.height = outH;
   const ctx = canvas.getContext('2d');
   // 默认保留透明背景：透明 PNG 旋转后透明通道不再被拍平成白底（不可逆缺陷修复）
   ctx.translate(canvas.width/2, canvas.height/2);

@@ -164,11 +164,12 @@
     </div>
     <label>单独控制每个角</label>
     <div class="corner-inputs">
-      <div class="corner-input"><label for="tl">左上</label><input type="number" id="tl" value="16" min="0" max="200" onchange="generate()" placeholder="如 16（0–200）"></div>
-      <div class="corner-input"><label for="tr">右上</label><input type="number" id="tr" value="16" min="0" max="200" onchange="generate()" placeholder="如 16（0–200）"></div>
-      <div class="corner-input"><label for="br">右下</label><input type="number" id="br" value="16" min="0" max="200" onchange="generate()" placeholder="如 16（0–200）"></div>
-      <div class="corner-input"><label for="bl">左下</label><input type="number" id="bl" value="16" min="0" max="200" onchange="generate()" placeholder="如 16（0–200）"></div>
+      <div class="corner-input"><label for="tl">左上</label><input type="number" id="tl" value="16" min="0" max="200" step="1" onchange="generate()" placeholder="如 16（0–200）"></div>
+      <div class="corner-input"><label for="tr">右上</label><input type="number" id="tr" value="16" min="0" max="200" step="1" onchange="generate()" placeholder="如 16（0–200）"></div>
+      <div class="corner-input"><label for="br">右下</label><input type="number" id="br" value="16" min="0" max="200" step="1" onchange="generate()" placeholder="如 16（0–200）"></div>
+      <div class="corner-input"><label for="bl">左下</label><input type="number" id="bl" value="16" min="0" max="200" step="1" onchange="generate()" placeholder="如 16（0–200）"></div>
     </div>
+    <p id="radiusError" role="alert" aria-live="polite" style="font-size:12.5px;margin:6px 0 0;color:var(--danger);display:none;"></p>
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="generate()">生成</button>
       <button type="button" class="btn success" onclick="copyResult()">复制 CSS</button>
@@ -275,12 +276,44 @@ function setPreset(type){
   }
   generate();
 }
+function __radiusEn(){ return !!(typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()); }
+function __radiusRead(id, label){
+  const el = document.getElementById(id);
+  const raw = String(el.value).trim();
+  if(raw === ''){
+    el.setAttribute('aria-invalid', 'true'); el.style.borderColor = 'var(--danger)';
+    return { ok:false, why: label + (__radiusEn()?' is empty':' 不能为空') };
+  }
+  const n = Number(raw);
+  if(!Number.isFinite(n) || n < 0 || n > 200){
+    el.setAttribute('aria-invalid', 'true'); el.style.borderColor = 'var(--danger)';
+    return { ok:false, why: label + (__radiusEn()?' must be a number from 0 to 200':' 需为 0–200 的数字') };
+  }
+  el.removeAttribute('aria-invalid'); el.style.borderColor = '';
+  return { ok:true, value:n };
+}
 function generate(){
   const unit = document.getElementById('unit').value;
-  const tl = document.getElementById('tl').value || 0;
-  const tr = document.getElementById('tr').value || 0;
-  const br = document.getElementById('br').value || 0;
-  const bl = document.getElementById('bl').value || 0;
+  const labels = {tl:'左上', tr:'右上', br:'右下', bl:'左下'};
+  const parsed = {};
+  let bad = '';
+  ['tl','tr','br','bl'].forEach(function(id){
+    const r = __radiusRead(id, labels[id]);
+    parsed[id] = r;
+    if(!r.ok && !bad) bad = r.why;
+  });
+  const err = document.getElementById('radiusError');
+  if(bad){
+    if(err){
+      err.style.display = 'block';
+      err.textContent = (__radiusEn() ? 'Cannot generate: ' : '无法生成：') + bad + (__radiusEn() ? '. Enter a value between 0 and 200 (0 is valid).' : '。请输入 0–200 之间的数值（0 合法）。');
+    }
+    const out = document.getElementById('cssOutput'); if(out) out.value = '';
+    const demo = document.getElementById('demoBox'); if(demo) demo.style.borderRadius = '0';
+    return false;
+  }
+  if(err){ err.style.display = 'none'; err.textContent = ''; }
+  const tl = parsed.tl.value, tr = parsed.tr.value, br = parsed.br.value, bl = parsed.bl.value;
   let css = '';
   if(tl === tr && tr === br && br === bl){
     css = `border-radius: ${tl}${unit};`;
@@ -290,6 +323,7 @@ function generate(){
   const radius = `${tl}${unit} ${tr}${unit} ${br}${unit} ${bl}${unit}`;
   document.getElementById('demoBox').style.borderRadius = radius;
   document.getElementById('cssOutput').value = css;
+  return true;
 }
 function copyResult(){
   const text = document.getElementById('cssOutput').value;

@@ -917,22 +917,35 @@ window.__svgFileBlocked=__svgFileBlocked;
         : ('已加载 ' + loaded + '/' + queued.length + ' 个文件' + (failed ? '，' + failed + ' 个失败' : ''));
       ToolBox.showToast(msg, failed ? 'warning' : 'info');
     }
-    queued.forEach(function(file) {
+    // 先按用户选择顺序占位，再逐张回填：异步解码完成顺序不再影响列表顺序，
+    // 读取期间计数与列表一致，失败的文件留在原位并标红，不再“提示已添加但列表没有”。
+    var slots = queued.map(function(file) {
+      var slot = { file: file, img: null, name: file.name, origSize: file.size, width: 0, height: 0, __loading: true };
+      state.files.push(slot);
+      return slot;
+    });
+    state.status.length = state.files.length;
+    var base = state.files.length - slots.length;
+    slots.forEach(function(slot, k) { state.status[base + k] = 'loading'; });
+    renderFileList();
+    updateUI();
+
+    function slotIndex(slot) { return state.files.indexOf(slot); }
+    slots.forEach(function(slot) {
       var reader = new FileReader();
       reader.onload = function(e) {
         if(state.loadGen !== loadGen) return;
+        if(slotIndex(slot) < 0) return;
         var img = new Image();
         img.onload = function() {
           if(state.loadGen !== loadGen) return;
-          state.files.push({
-            file: file,
-            img: img,
-            name: file.name,
-            origSize: file.size,
-            width: img.naturalWidth,
-            height: img.naturalHeight
-          });
-          state.status[state.files.length - 1] = 'ready';
+          var now = slotIndex(slot);
+          if(now < 0) return;
+          slot.img = img;
+          slot.width = img.naturalWidth;
+          slot.height = img.naturalHeight;
+          slot.__loading = false;
+          state.status[now] = 'ready';
           loaded++;
           renderFileList();
           updateUI();
@@ -940,18 +953,30 @@ window.__svgFileBlocked=__svgFileBlocked;
         };
         img.onerror = function() {
           if(state.loadGen !== loadGen) return;
+          var now = slotIndex(slot);
+          if(now < 0) return;
+          slot.__loading = false;
+          state.status[now] = 'error';
+          state.errors[now] = '图片解码失败';
           failed++;
-          ToolBox.showToast('图片加载失败: ' + file.name, 'error');
+          ToolBox.showToast('图片加载失败: ' + slot.file.name, 'error');
+          renderFileList();
           settle();
         };
         img.src = e.target.result;
       };
       reader.onerror = function() {
         if(state.loadGen !== loadGen) return;
+        var now = slotIndex(slot);
+        if(now < 0) return;
+        slot.__loading = false;
+        state.status[now] = 'error';
+        state.errors[now] = '文件读取失败';
         failed++;
+        renderFileList();
         settle();
       };
-      reader.readAsDataURL(file);
+      reader.readAsDataURL(slot.file);
     });
   }
 
@@ -964,30 +989,39 @@ window.__svgFileBlocked=__svgFileBlocked;
     }
     var html = '';
     state.files.forEach(function(item, idx) {
-      var st = state.status[idx] || (state.results[idx] ? 'done' : 'ready');
+      var st = item.__loading ? 'loading' : (state.status[idx] || (state.results[idx] ? 'done' : 'ready'));
       var statusCls = 'pending';
       var statusText = '等待转换';
-      var meta = formatSize(item.origSize) + ' · ' + item.width + 'x' + item.height;
-      if (st === 'error') {
+      var meta = formatSize(item.origSize);
+      if (st === 'loading') {
+        statusText = '读取中…';
+        meta += ' · 正在读取图片';
+      } else if (st === 'error') {
         statusCls = 'error';
         statusText = '失败';
         meta += ' · ' + escHtml(state.errors[idx] || '未知原因');
       } else if (st === 'pending') {
         statusCls = 'pending';
         statusText = '转换中…';
+        meta += ' · ' + item.width + 'x' + item.height;
       } else if (state.results[idx]) {
         statusCls = 'done';
         statusText = formatSize(state.results[idx].size);
-        meta += ' → ' + getFormatName(state.results[idx].format || state.targetFormat);
+        meta += ' · ' + item.width + 'x' + item.height + ' → ' + getFormatName(state.results[idx].format || state.targetFormat);
+      } else {
+        meta += ' · ' + item.width + 'x' + item.height;
       }
       var retryBtn = st === 'error' ? '<button class="btn" style="padding:2px 7px;font-size:11px;" onclick="event.stopPropagation();retryOne(' + idx + ')" title="重试这一张">重试</button>' : '';
+      var thumb = item.img ? '<img class="file-thumb" src="' + item.img.src + '" alt="' + escHtml(item.name) + '" onclick="showPreview(' + idx + ')">'
+                           : '<span class="file-thumb" aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;background:var(--result-bg);">⏳</span>';
+      var isReady = !item.__loading && item.img;
       html += '<div class="file-item">'
-        + '<img class="file-thumb" src="' + item.img.src + '" alt="' + escHtml(item.name) + '" onclick="showPreview(' + idx + ')">'
-        + '<div class="file-info" onclick="showPreview(' + idx + ')">'
+        + thumb
+        + '<div class="file-info"' + (isReady ? ' onclick="showPreview(' + idx + ')"' : '') + '>'
         + '<div class="file-name">' + escHtml(item.name) + '</div>'
         + '<div class="file-meta">' + meta + '</div>'
         + '</div>'
-        + '<button type="button" class="file-preview-btn" onclick="showPreview(' + idx + ')" aria-label="预览 ' + escHtml(item.name) + '">预览</button>'
+        + (isReady ? '<button type="button" class="file-preview-btn" onclick="showPreview(' + idx + ')" aria-label="预览 ' + escHtml(item.name) + '">预览</button>' : '<button type="button" class="file-preview-btn" disabled aria-label="预览 ' + escHtml(item.name) + '">预览</button>')
         + '<span class="file-status ' + statusCls + '">' + statusText + '</span>'
         + retryBtn
         + '<button type="button" class="file-remove" onclick="removeFile(' + idx + ')" title="移除" aria-label="移除">×</button>'
@@ -1102,8 +1136,8 @@ window.__svgFileBlocked=__svgFileBlocked;
 
   // ---- 移除文件 ----
   window.removeFile = function(idx) {
-    invalidateResults(); // 使在途任务失效、撤销所有结果 URL、清空下载 / 预览载体
-    state.loadGen++;      // 使仍在读取的旧文件回调失效，避免移除后又追加回来
+    invalidateResults(); // 使转换任务失效、撤销所有结果 URL、清空下载 / 预览载体
+    // 不提升 loadGen：其余仍在读取的占位必须继续完成；被移除项的读取回调会因 indexOf(slot)<0 自行丢弃。
     state.files.splice(idx, 1);
     renderFileList();
     updateUI();

@@ -159,6 +159,7 @@
     <div class="toolbar">
       <div id="png_to_svgPresets"></div><button type="button" class="btn primary" onclick="generate()">生成 SVG</button><button class="btn" type="button" onclick="__png_to_svgExport()">导出明细 CSV</button>
       <button type="button" class="btn success" onclick="copyResult()">复制 SVG</button>
+      <span id="pngProgress" role="status" aria-live="polite" style="font-size:12px;color:var(--text-muted);align-self:center;"></span>
     </div>
     <label>预览</label>
     <div class="result-box" id="output"><div class="preview-area" id="preview">请上传图片</div></div> <div id="png_to_svgTable"></div> <div id="png_to_svgDiff"></div> <div id="png_to_svgChart"></div> <div id="png_to_svgHist"></div>
@@ -254,6 +255,8 @@ function __pngInvalidate(){
   if(_c) _c.value = '';
   const _p = document.getElementById('preview');
   if(_p) _p.textContent = __pngEn() ? 'Upload an image' : '请上传图片';
+  const _pr = document.getElementById('pngProgress');
+  if(_pr) _pr.textContent = '';
 }
 function __pngBindReset(){
   try{ const f=document.getElementById('fileInput'); if(f&&f.addEventListener) f.addEventListener('change', __pngInvalidate); }catch(e){}
@@ -261,51 +264,130 @@ function __pngBindReset(){
   try{ const a=document.getElementById('alphaTh'); if(a&&a.addEventListener) a.addEventListener('change', __pngInvalidate); }catch(e){}
 }
 __pngBindReset();
+function __pngFail(msg){
+  __pngGen++;
+  lastSVG = '';
+  const code = document.getElementById('svgCode'); if(code) code.value = '';
+  const pr = document.getElementById('pngProgress'); if(pr) pr.textContent = '';
+  const preview = document.getElementById('preview');
+  if(preview) preview.innerHTML = '<p style="color:var(--danger)">⚠ ' + msg + '</p>';
+  if(window.ToolBox && ToolBox.showToast) ToolBox.showToast(msg, 'error');
+  else alert(msg);
+}
 function generate(){
   const file = document.getElementById('fileInput').files[0];
   const preview = document.getElementById('preview');
   if(!file){ __pngInvalidate(); return; }  // 清空输入同样使在途任务失效
   __pngInvalidate();                       // 重新生成：旧在途任务全部作废，清结果 / 面板
   const myGen = __pngGen;                  // 捕获本次代次
+  const en = __pngEn();
   const blockRaw = parseInt(document.getElementById('blockSize').value, 10);
   const block = Number.isNaN(blockRaw) ? 8 : Math.min(40, Math.max(1, blockRaw));
   const alphaRaw = parseInt(document.getElementById('alphaTh').value, 10);
   const alphaTh = Number.isNaN(alphaRaw) ? 128 : Math.min(255, Math.max(0, alphaRaw));
   if(blockRaw !== block){ const _b = document.getElementById('blockSize'); if(_b) _b.value = block; }
   if(alphaRaw !== alphaTh){ const _a = document.getElementById('alphaTh'); if(_a) _a.value = alphaTh; }
+
+  // 生成前先按网格估算矩形数：块大小 1 的 1000×1000 图就是 100 万矩形，直接拼串会长时间占满主线程。
+  // 读取图片头拿到尺寸后再精确判断，避免只靠文件大小误判。
+  const MAX_RECTS = 120000;
   const reader = new FileReader();
-  reader.onload = (e) => {
-    if(myGen !== __pngGen) return;         // 过期 FileReader 回调丢弃
+  reader.onerror = function(){
+    if(myGen !== __pngGen) return;
+    __pngFail(en ? 'Could not read this file. Choose another image.' : '文件读取失败，请换一张图片。');
+  };
+  reader.onload = function(e){
+    if(myGen !== __pngGen) return;
     const img = new Image();
-    img.onload = () => {
-      if(myGen !== __pngGen) return;       // 过期 Image 回调丢弃（换图 / 改参数 / 重新生成）
+    img.onerror = function(){
+      if(myGen !== __pngGen) return;
+      __pngFail(en ? 'Could not decode this image. Choose a valid PNG/JPEG/WebP file.' : '图片解码失败，请换一张有效的 PNG/JPEG/WebP 图片。');
+    };
+    img.onload = function(){
+      if(myGen !== __pngGen) return;
       const w = Math.max(1, Math.floor(img.width / block));
       const h = Math.max(1, Math.floor(img.height / block));
+      const total = w * h;
+      if(total > MAX_RECTS){
+        __pngInvalidate();
+        const hint = en
+          ? ('This would create about ' + total.toLocaleString() + ' rectangles (limit ' + MAX_RECTS.toLocaleString() + '). Increase the block size (for example ' + Math.ceil(Math.sqrt(total / MAX_RECTS) * block) + 'px) and try again.')
+          : ('本次约需生成 ' + total.toLocaleString() + ' 个矩形，超过上限 ' + MAX_RECTS.toLocaleString() + '。请调大像素块大小（例如 ' + Math.ceil(Math.sqrt(total / MAX_RECTS) * block) + 'px）后重试。');
+        __pngFail(hint);
+        return;
+      }
       const canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
       const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
-      const data = ctx.getImageData(0,0,w,h).data;
-      let rects = '';
-      for(let y=0;y<h;y++){
-        for(let x=0;x<w;x++){
-          const i = (y*w+x)*4;
-          const r=data[i],g=data[i+1],b=data[i+2],a=data[i+3];
-          if(a < alphaTh) continue;
-          rects += `<rect x="${x*block}" y="${y*block}" width="${block}" height="${block}" fill="rgb(${r},${g},${b})"/>`;
-        }
+      if(!ctx){
+        __pngInvalidate();
+        __pngFail(en ? 'Canvas 2D is unavailable in this browser.' : '当前浏览器无法创建 Canvas 2D 画布。');
+        return;
       }
-      lastSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="${w*block}" height="${h*block}" viewBox="0 0 ${w*block} ${h*block}">${rects}</svg>`;
-      document.getElementById('svgCode').value = lastSVG;
-      const __h0='<img src="'+e.target.result+'" alt="原图"><div style="width:'+w*block+'px;height:'+h*block+'px;max-width:200px;max-height:200px;background:#fff;">'+lastSVG+'</div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){preview.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}preview.innerHTML=__h0;
+      let data;
+      try{
+        ctx.drawImage(img, 0, 0, w, h);
+        data = ctx.getImageData(0, 0, w, h).data;
+      }catch(err){
+        __pngInvalidate();
+        __pngFail(en ? 'Could not read pixels from this image.' : '无法读取该图片的像素，请换一张图片。');
+        return;
+      }
+      const progress = document.getElementById('pngProgress');
+      if(progress) progress.textContent = en
+        ? ('Generating 0% · about ' + total.toLocaleString() + ' cells')
+        : ('生成中 0% · 约 ' + total.toLocaleString() + ' 个格子');
+      let rects = '';
+      let drawn = 0;
+      let y = 0;
+      const CHUNK_ROWS = 240;
+      function step(){
+        if(myGen !== __pngGen) return;   // 换图 / 改参数 / 重新生成后停止旧任务
+        const endY = Math.min(h, y + CHUNK_ROWS);
+        for(; y < endY; y++){
+          for(let x = 0; x < w; x++){
+            const i = (y * w + x) * 4;
+            const r = data[i], g = data[i+1], b = data[i+2], a = data[i+3];
+            if(a < alphaTh) continue;
+            rects += '<rect x="' + (x*block) + '" y="' + (y*block) + '" width="' + block + '" height="' + block + '" fill="rgb(' + r + ',' + g + ',' + b + ')"/>';
+            drawn++;
+          }
+        }
+        if(progress){
+          const pct = Math.min(100, Math.round(y / h * 100));
+          progress.textContent = en
+            ? ('Generating ' + pct + '% · ' + drawn.toLocaleString() + ' rectangles')
+            : ('生成中 ' + pct + '% · 已输出 ' + drawn.toLocaleString() + ' 个矩形');
+        }
+        if(y < h){ setTimeout(step, 0); return; }
+        lastSVG = '<svg xmlns="http://www.w3.org/2000/svg" width="' + (w*block) + '" height="' + (h*block) + '" viewBox="0 0 ' + (w*block) + ' ' + (h*block) + '">' + rects + '</svg>';
+        const code = document.getElementById('svgCode'); if(code) code.value = lastSVG;
+        const outW = w * block, outH = h * block;
+        preview.innerHTML = '<img src="' + e.target.result + '" alt="' + (en ? 'Source image' : '原图') + '"><div style="width:' + outW + 'px;height:' + outH + 'px;max-width:200px;max-height:200px;background:#fff;">' + lastSVG + '</div>';
+        if(progress) progress.textContent = en
+          ? ('Done · ' + drawn.toLocaleString() + ' rectangles · ' + outW + '×' + outH + 'px')
+          : ('完成 · ' + drawn.toLocaleString() + ' 个矩形 · ' + outW + '×' + outH + 'px');
+        if(drawn === 0) preview.innerHTML += '<p style="color:var(--text-muted);font-size:12px;">' + (en ? 'All cells are below the alpha threshold.' : '全部格子的 alpha 都低于阈值，未输出矩形。') + '</p>';
+      }
+      step();
     };
     img.src = e.target.result;
   };
   reader.readAsDataURL(file);
 }
 function copyResult(){
-  if(!lastSVG){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Nothing to copy":"无内容可复制")); return; }
-  navigator.clipboard.writeText(lastSVG).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied SVG":"已复制 SVG")));
+  const en = __pngEn();
+  if(!lastSVG){ alert(en ? 'Nothing to copy' : '无内容可复制'); return; }
+  if(!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function'){
+    alert(en ? 'Clipboard is unavailable. Select the SVG code and copy it manually.' : '当前浏览器不支持剪贴板，请手动选择 SVG 代码复制。');
+    return;
+  }
+  navigator.clipboard.writeText(lastSVG).then(function(){
+    if(window.ToolBox && ToolBox.showToast) ToolBox.showToast(en ? 'SVG copied' : '已复制 SVG', 'success');
+    else alert(en ? 'Copied SVG' : '已复制 SVG');
+  }).catch(function(){
+    alert(en ? 'Clipboard copy was blocked. Select the SVG code and copy it manually.' : '剪贴板复制被拒绝，请手动选择 SVG 代码复制。');
+  });
 }
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
