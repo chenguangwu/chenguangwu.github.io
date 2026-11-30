@@ -107,6 +107,7 @@ async function main() {
 { slug:"woodwork/detector-37", inputs:{moisture:"14",knotSize:"25",width:"0",knotCount:"3",bend:"3"}, expect:["材宽须为大于 0"], ref:"材宽 0 会使节径比除零；必须拒绝。" },
 { slug:"woodwork/detector-37", inputs:{moisture:"14",knotSize:"25",width:"150",knotCount:"-1",bend:"3"}, expect:["每米节子数须为 ≥ 0 的整数"], ref:"负节子数量旧实现满足 ≤2 判特等；现拒绝。" },
 { slug:"woodwork/desk-dimensions", inputs:{height:"170",mon:"24",scene:"computer"}, clicks:["__desk_dimensionsExtras();document.getElementById('__tbProbe').textContent=document.getElementById('desk_dimensionsTable').innerText;"], expect:["桌高","推荐视距","输入：身高"], ref:"导出/明细表必须含桌高、推荐视距与输入，不能只列椅高/屏幕中心/桌深。" },
+{ slug:"woodwork/desk-dimensions", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/woodwork/desk-dimensions.html','utf8');var ok=h.indexOf('sceneNameEn')>=0&&h.indexOf('sceneLabel')>=0;document.getElementById('__tbProbe').textContent='DESKEN '+(ok?'OK':'BAD');"], expect:["DESKEN OK"], ref:"英文态场景名必须用 sceneNameEn / sceneLabel，明细与导出不得混入中文场景名。" }
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });

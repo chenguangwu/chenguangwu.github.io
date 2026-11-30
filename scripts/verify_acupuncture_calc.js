@@ -206,6 +206,7 @@ const CASES = [
   ],
   "ref": "auto-restore"
 },
+{ slug:"acupuncture/recommender-acupoint", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/acupuncture/recommender-acupoint.html','utf8');var j=JSON.parse(fs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8'))['acupuncture/recommender-acupoint'];var ok=h.indexOf('按调理目标推荐配穴')<0&&h.indexOf('随机抽取示例：开四关条目')>=0&&j.examples[0].title==='随机抽取示例：开四关条目'&&j.examples[0].body.indexOf('不提供穴位定位')>=0;document.getElementById('__tbProbe').textContent='ACUEX '+(ok?'OK':'BAD');"], expect:["ACUEX OK"], ref:"深度示例必须与固定资料随机抽取一致，不能宣称按目标推荐或提供定位；页面与数据源同步。" },
 {
   "slug": "acupuncture/recommender-acupoint",
   "inputs": {

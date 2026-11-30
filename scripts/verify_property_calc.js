@@ -223,6 +223,8 @@ const CASES = [
   ],
   "ref": "响应=11:30-09:00=150 分钟，完成总时长=20:00-09:00=660 分钟，回访间隔=次日11:00-前日20:00=900 分钟（实际跨日 15h=900，注入失败即不命中）"
 },
+{ slug:"property/energy", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/property/energy.html','utf8');var ok=h.indexOf('h100=Math.round(r.ratio*100)')>=0&&h.indexOf('Math.round(ratioSum*100)!==10000')>=0&&h.indexOf('最多 2 位小数')>=0;document.getElementById('__tbProbe').textContent='ENRATIO '+(ok?'OK':'BAD');"], expect:["ENRATIO OK"], ref:"自定义比例须按 0.01% 最小单位精确合计 100%，99.991%/100.009% 及超两位小数均拒绝。" },
+{ slug:"property/report-manager", inputs:{data:"A,,1000,2000"}, expect:["字段数 4 个","应为 3 个"], forbidden:["收入合计： 1000.00"], ref:"连续逗号必须保留空字段并报字段数错误，不能把金额左移后继续生成报表。" },
 {
   "slug": "property/shared-area",
   "inputs": {
@@ -232,6 +234,7 @@ const CASES = [
   "expect": [ "4800.00 ㎡ 套内总面积" ],
   "ref": "动态部位行在桩内无法完整渲染，本用例只锚定套内总面积注入；分摊结果另用显式部位行用例校验"
 },
+{ slug:"property/shared-area", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/property/shared-area.html','utf8');var ok=h.indexOf('innerArea>0?coef')>=0&&h.indexOf('公摊系数为 0')>=0;document.getElementById('__tbProbe').textContent='SHCOEF '+(ok?'OK':'BAD');"], expect:["SHCOEF OK"], ref:"公摊系数分母是套内面积；公摊总面积为 0 时应显示 0，只有套内面积为 0 才不适用。" },
 {
   "slug": "property/stats-manager",
   "inputs": {

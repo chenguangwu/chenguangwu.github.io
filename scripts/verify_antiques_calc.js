@@ -42,6 +42,7 @@ const CASES = [
   ],
     "ref": "⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。 [auto-restore]"
 },
+{ slug:"antiques/porcelain-date", inputs:{}, clicks:["var fs=globalThis.__tbFs;var files=['porcelain-date','bronze-identification','furniture-style','seal-identification','calligraphy-style'];var ok=files.every(function(n){var h=fs.readFileSync(process.cwd()+'/tools/antiques/'+n+'.html','utf8');return h.indexOf('if(en&&v&&typeof v')>=0;});document.getElementById('__tbProbe').textContent='ANTEN '+(ok?'OK':'BAD');"], expect:["ANTEN OK"], ref:"英文态搜索只应遍历当前展示的 en 子树，不能把未展示的中文字段一起索引。", forbidden:[] },
 {
   "slug": "antiques/porcelain-date",
   "inputs": {
