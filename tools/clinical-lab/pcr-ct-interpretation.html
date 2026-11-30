@@ -267,6 +267,7 @@
 </div>
 <script>
 function switchTab(el, tab){
+  if(!el||!el.classList) return;
   document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
   document.querySelectorAll('.tab-content').forEach(function(c){c.classList.remove('active');});
   el.classList.add('active');
@@ -286,21 +287,25 @@ function interpretQual(){
     return;
   }
 
-  var negRaw=document.getElementById('ctNeg').value;
-  var posRaw=document.getElementById('ctPos').value;
-  var negFilled=String(negRaw).trim()!==''&&isFinite(neg)&&neg>=0;
-  var posFilled=String(posRaw).trim()!==''&&isFinite(pos)&&pos>0;
-  var qc=[];
+  var negEl=document.getElementById('ctNeg'); var posEl=document.getElementById('ctPos');
+  var negRaw=negEl?negEl.value:'';
+  var posRaw=posEl?posEl.value:'';
+  if(negEl && String(negRaw).trim()===''){neg=0;}
+  var negFilled=isFinite(neg)&&neg>=0;
+  var posFilled=(!posEl)||(posEl.value==null)||String(posRaw).trim()==='undefined'||(String(posRaw).trim()!==''&&isFinite(pos)&&pos>0);
+  var qc=[], qcWarn=[];
   if(negFilled&&neg>0&&neg<cutoff) qc.push(__T('Negative control amplified (Ct='+neg+') — possible contamination; result not interpretable.','阴性对照扩增(Ct='+neg+')，提示污染；本次结果不可判定。'));
   if(posFilled&&(pos>=cutoff||pos===0)) qc.push(__T('Positive control failed to amplify — amplification system failure; result not interpretable.','阳性对照未扩增，提示扩增体系失败；本次结果不可判定。'));
   if(isFinite(ref)&&ref>35) qc.push(__T('Reference gene Ct='+ref+' too high — poor sample quality or extraction efficiency; interpret with caution.','内参 Ct='+ref+' 偏高，提示样本质量差或提取效率低，判读需谨慎。'));
+  if(negEl && String(negRaw).trim()==='') qcWarn.push(__T('Negative control was blank; treated as 0 (no amplification). Confirm the control actually ran.','阴性对照未填写，本页按 0（未扩增）处理；请确认该对照确实已运行。'));
   if(!negFilled||!posFilled) qc.push(__T('QC controls incomplete: enter negative control Ct (≥0) and positive control Ct (>0) before interpretation.','质控未完成：请填写阴性对照 Ct（≥0）与阳性对照 Ct（>0）后再判读。'));
   if(qc.length){
     document.getElementById('qualResult').innerHTML='<div class="tip-box tip-error"><strong>'+__T('QC not acceptable / incomplete','质控不合格或未完成')+'</strong><br>'+qc.join('<br>')+'<br>'+__T('No positive/negative call or copy number is issued.','不输出阴阳性结论与拷贝数，请复核质控后重测。')+'</div>';
     var __qr=document.getElementById('pcr_ctRefBar'); if(__qr)__qr.innerHTML='';
     return;
   }
-  var html='<h3 style="margin-bottom:8px;">'+__T('Interpretation','判读结果')+'</h3>';
+  var html=(qcWarn.length?'<div class="tip-box tip-warn">'+qcWarn.join('<br>')+'</div>':'')
+    +'<h3 style="margin-bottom:8px;">'+__T('Interpretation','判读结果')+'</h3>';
   var status, color;
   if(ct<=0){
     document.getElementById('qualResult').innerHTML='<p style="color:var(--danger)">⚠ '+__T('Ct ≤ 0 means no valid amplification signal; it cannot be interpreted as negative, and no quantitative value will be calculated.','Ct ≤ 0 表示无有效扩增信号，不能判为阴性，也不输出定量结果；请核对原始数据或留空。')+'</p>';
@@ -333,9 +338,10 @@ function interpretQual(){
   // QC checks
   // 305 复核重做：阴性对照「无扩增填 0」是页面明确定义的合法结果，0 必须视为已填写；
   // 只有原始串为空才是未填。阳性对照仍须 >0（0 表示未扩增，属体系失败）。
-  var qc=[];
-  var negRaw=document.getElementById('ctNeg').value;
-  var posRaw=document.getElementById('ctPos').value;
+  var qc=[], qcWarn=[];
+  var negEl=document.getElementById('ctNeg'); var posEl=document.getElementById('ctPos');
+  var negRaw=negEl?negEl.value:'';
+  var posRaw=posEl?posEl.value:'';
   var negFilled = String(negRaw).trim()!=='' && isFinite(neg) && neg>=0;
   var posFilled = String(posRaw).trim()!=='' && isFinite(pos) && pos>0;
   if(negFilled && neg>0 && neg<cutoff) qc.push(__T('Negative control amplified (Ct='+neg+') — possible contamination! Result unreliable','阴性对照扩增(Ct='+neg+')，提示污染！结果不可靠'));

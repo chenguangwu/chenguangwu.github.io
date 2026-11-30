@@ -370,11 +370,12 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "inputs": {
     "ctSample": "32",
     "ctRef": "20",
-    "ctNeg": "0",
+    "ctNeg": "0.0",
     "ctPos": "22",
     "cutoff": "40",
     "unknownCt": "30"
   },
+  "clicks": ["document.getElementById('ctNeg').value='0.0';interpretQual();calcQuant();"],
   "expect": [
     "阳性(低拷贝)",
     "3.468e+2",
@@ -387,7 +388,7 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "inputs": {
     "ctSample": "39",
     "ctRef": "20",
-    "ctNeg": "0",
+    "ctNeg": "0.0",
     "ctPos": "22",
     "cutoff": "40",
     "unknownCt": "30"
@@ -402,7 +403,7 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "inputs": {
     "ctSample": "42",
     "ctRef": "20",
-    "ctNeg": "0",
+    "ctNeg": "0.0",
     "ctPos": "22",
     "cutoff": "40",
     "unknownCt": "30"
@@ -417,7 +418,7 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "inputs": {
     "ctSample": "37.5",
     "ctRef": "20",
-    "ctNeg": "0",
+    "ctNeg": "0.0",
     "ctPos": "22",
     "cutoff": "40",
     "unknownCt": "30"

@@ -3101,7 +3101,7 @@ window.GUIDE_EN_PACK = {
   "guide.color-blindness-sim.faqs.0.q": "How many types?",
   "guide.color-blindness-sim.faqs.0.a": "Red-green (most common), blue-yellow, monochromacy, etc.",
   "guide.color-blindness-sim.faqs.1.q": "Example?",
-  "guide.color-blindness-sim.faqs.1.a": "Under red-green, use blue/orange instead of red/green."
+  "guide.color-blindness-sim.faqs.1.a": "Under red-green, use blue/orange instead of red/green.",
   "guide.standard-curve.title": "Standard Curve Fitting and Unknown Sample Guide",
   "guide.standard-curve.desc": "Paste calibration concentrations and responses, fit a least-squares line, and back-calculate an unknown sample concentration with a dilution factor.",
   "guide.standard-curve.steps.0": "Enter at least 3 concentration,response pairs, one per line.",
