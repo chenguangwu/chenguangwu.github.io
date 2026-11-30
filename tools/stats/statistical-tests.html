@@ -399,9 +399,17 @@ function __betai(a,b,x){
  if(x<(a+1)/(a+b+2)) return bt*__betacf(a,b,x)/a;
  return 1-bt*__betacf(b,a,1-x)/b;
 }
+function __tTwoSided(t,df){
+ if(!isFinite(t)||!isFinite(df)||df<=0)return NaN;
+ const at=Math.abs(t);
+ if(at<=1e6) return __betai(df/2,0.5,df/(df+t*t));
+ const logK=__lgamma((df+1)/2)-0.5*Math.log(df*Math.PI)-__lgamma(df/2)+((df-1)/2)*Math.log(df);
+ const logP=Math.log(2)+logK-df*Math.log(at);
+ return logP>-745?Math.exp(logP):0;
+}
 function tToPValue(t, df, twoSided, direction){
  // 直接由 t 分布尾概率计算，不再按查表从最宽尾开始取第一个命中值。
- const p2=__betai(df/2,0.5,df/(df+t*t));
+ const p2=__tTwoSided(t,df);
  if(twoSided) return Math.min(1,p2);
  const right = t>=0 ? p2/2 : 1-p2/2;
  if(direction==='greater') return right;
@@ -425,22 +433,16 @@ function pFromZ(z){
 }
 
 function getTCrit(df, alpha, twoSided){
- const a = twoSided ? alpha/2 : alpha;
- if(df >= 120){
-  if(a === 0.025) return 1.96;
-  if(a === 0.05) return 1.645;
-  if(a === 0.005) return 2.576;
-  if(a === 0.01) return 2.326;
-  return 1.96;
+ // 由 t 分布尾概率二分求逆，覆盖任意 df 与 alpha，不再对 df≥120 硬回正态临界值。
+ const target=twoSided?alpha:Math.min(1,2*alpha);
+ if(!(df>0)||!(target>0)||target>=1)return NaN;
+ let lo=0, hi=1;
+ while(__tTwoSided(hi,df)>target && hi<1e9) hi*=2;
+ for(let i=0;i<90;i++){
+  const mid=(lo+hi)/2, p=__tTwoSided(mid,df);
+  if(p>target) lo=mid; else hi=mid;
  }
- let idx = 0;
- for(let i=0; i<T_TABLE_DF.length; i++){
-  if(T_TABLE_DF[i] <= df) idx = i;
- }
- const next = idx + 1 < T_TABLE_DF.length ? idx + 1 : idx;
- const ratio = next === idx ? 0 : (df - T_TABLE_DF[idx]) / (T_TABLE_DF[next] - T_TABLE_DF[idx]);
- const colIdx = {0.25:0, 0.20:1, 0.15:2, 0.10:3, 0.05:4, 0.025:5, 0.01:6, 0.005:7, 0.001:8, 0.0005:9}[a] || 5;
- return T_TABLE_VALUES[idx][colIdx] + (T_TABLE_VALUES[next][colIdx] - T_TABLE_VALUES[idx][colIdx]) * ratio;
+ return (lo+hi)/2;
 }
 
 function showResult(rows, sig, alpha, p){
@@ -644,6 +646,10 @@ function chiSquareP(chi2, df){
 </script><script>
 // tool-intro折叠交互
 document.addEventListener('DOMContentLoaded',function(){
+ document.querySelectorAll('input,select,textarea').forEach(function(el){
+  if(el.id==='one-mu') return; // μ₀ 已有即时重算，重算成功会重新置为有效
+  ['input','change'].forEach(function(ev){ el.addEventListener(ev,function(){ if(__statLastValid) clearResult('参数已修改，旧结果已失效；请重新点击“检验”。'); }); });
+ });
   var headers=document.querySelectorAll('.tool-intro-header');
   headers.forEach(function(h){
     h.addEventListener('click',function(){

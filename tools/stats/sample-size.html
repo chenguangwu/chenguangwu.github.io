@@ -334,14 +334,17 @@ function calc(){
  const nInvite = nEff / (RR / 100);
  const sampleSize = Math.ceil(nEff);
  const inviteSize = Math.ceil(nInvite);
+ const impossible = N > 0 && (nEff > N || nInvite > N);
+ const impossibleWhy = impossible ? (nEff > N ? (__ssEn()?'design-adjusted effective sample '+sampleSize+' exceeds population N='+N:'设计效应调整后有效样本 '+sampleSize+' 已超过总体 N='+N) : (__ssEn()?'required invitations '+inviteSize+' exceed population N='+N:'所需邀请人数 '+inviteSize+' 已超过总体 N='+N)) : '';
 
- document.getElementById('sample-size').textContent = sampleSize.toLocaleString();
+ document.getElementById('sample-size').textContent = sampleSize.toLocaleString() + (impossible ? (__ssEn()?' (not feasible)':'（不可实现）') : '');
  document.getElementById('sample-label').textContent = __ssEn() ? `${(conf*100)}% confidence · margin ±${(E*100).toFixed(2)}% · p=${p} · DEFF=${DEFF}${N>0?' · N='+N.toLocaleString():' · infinite population'}` : `${(conf*100)}% 置信 · 误差 ±${(E*100).toFixed(2)}% · p=${p} · DEFF=${DEFF}${N>0?' · N='+N.toLocaleString():' · 无限总体'}`;
- document.getElementById('invite-size').textContent = inviteSize.toLocaleString();
+ document.getElementById('invite-size').textContent = inviteSize.toLocaleString() + (impossible ? (__ssEn()?' (not feasible)':'（不可实现）') : '');
  document.getElementById('invite-label').textContent = __ssEn() ? `Planned invitations (response rate ${RR}%)` : `计划邀请人数（按预计应答率 ${RR}% 换算）`;
 
  const en = __ssEn();
- document.getElementById('calc-detail').innerHTML = en ? `
+ const __ssWarn = impossible ? `<p style="color:var(--danger);font-weight:600;">⚠ ${__ssEn()?'Not feasible: '+impossibleWhy+'. Re-evaluate margin of error, response rate, DEFF or the survey population; do not truncate to N and claim the original precision.':'无法实现：'+impossibleWhy+'。请重新评估误差界、应答率、设计效应或调查总体；不要简单截断为 N 并声称仍满足原精度。'}</p>` : '';
+ document.getElementById('calc-detail').innerHTML = __ssWarn + (en ? `
   Parameters:<br>
   &nbsp;&nbsp;z = ${z} (confidence ${(conf*100)}%)<br>
   &nbsp;&nbsp;E = ${(E*100).toFixed(2)}% (margin of error)<br>
@@ -375,7 +378,7 @@ function calc(){
   &nbsp;&nbsp;最终有效样本 = ⌈${nEff.toFixed(6)}⌉ = <strong>${sampleSize.toLocaleString()}</strong><br>
   &nbsp;&nbsp;计划邀请人数 = ⌈${nInvite.toFixed(6)}⌉ = <strong>${inviteSize.toLocaleString()}</strong><br>
   <span style="color:var(--text-muted);font-size:12px;">口径：单比例简单随机抽样 + 正态近似；有效样本不等于邀请人数，非应答偏差不会自动消除。</span>
- `;
+ `);
  return true;
 }
 

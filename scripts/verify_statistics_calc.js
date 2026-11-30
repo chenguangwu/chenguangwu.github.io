@@ -3449,6 +3449,11 @@ const CASES = [
     expect: ["RSCLAMP OK"],
     ref: "复核失败：20 个相同值不得把圆点堆到绘图区外；超过 6 个重复合并为 ×20，所有标记落在容器内。"
   },
+  { slug: "statistics/one-sample-t-test", inputs: { xbar: "7.071067811865475e199", mu0: "0", sd: "1", n: "2" }, expect: ["1.0000e+200", "6.37e-201"], ref: "复核失败：df=1、t≈1e200 时 t² 溢出曾误报 <1e-300；真实双侧 p≈2/(π t)=6.37e-201。" },
+  { slug: "stats/statistical-tests", inputs: {}, clicks: ["var c=getTCrit(120,0.05,true);document.getElementById('__tbProbe').textContent='TCRIT '+(Math.abs(c-1.9799)<0.001?'OK':'BAD:'+c.toFixed(4))"], expect: ["TCRIT OK"], ref: "复核失败：df=120、双侧 α=0.05 的 t 临界值应约 1.9799，不能硬回 1.96。" },
+  { slug: "stats/statistical-tests", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/stats/statistical-tests.html','utf8');var ok=h.indexOf('参数已修改，旧结果已失效')>=0&&h.indexOf('querySelectorAll(&quot;input,select,textarea&quot;)')<0&&h.indexOf('input,select,textarea')>=0&&h.indexOf('__statistical_testsExport')>=0;document.getElementById('__tbProbe').textContent='STALE '+((ok)?'OK':'BAD')"], expect: ["STALE OK"], ref: "复核失败：检验后修改 α 必须使旧结果失效并阻止导出，不能继续导出旧结论。" },
+  { slug: "statistics/sample-size-proportion", inputs: { p: "0.5", z: "1.96", e: "0.05", deff: "1", rr: "0.5" }, expect: ["769", "385", "2.5482", "不是邀请人数"], ref: "复核失败：应答率 50% 时邀请 769 人、有效答卷 385，标准误必须按 385 算（2.5482%），不能按 769。" },
+  { slug: "stats/sample-size", inputs: { conf: "0.95", e: "5", p: "0.5", n: "10", deff: "1", rr: "50" }, expect: ["不可实现", "超过总体 N=10", "不要简单截断"], ref: "复核失败：N=10 时计划邀请 20 人不可实现，必须标注原因而不是输出可执行人数。" },
 
 ];
 

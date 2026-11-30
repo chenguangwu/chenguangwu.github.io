@@ -119,7 +119,7 @@
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">基础 n₀=z²×p×(1−p)÷e²；有限总体校正 n₁=n₀÷(1+(n₀−1)/N)；设计效应 n₂=n₁×DEFF；最终发放 n=⌈n₂÷应答率⌉</div>
-      <div class="formula-desc">这是简单随机抽样下的正态近似精度规划：需检查 n₀·p 与 n₀·(1−p) 均不小于 5，罕见比例或极小样本应改用 Wilson/精确区间规划。N、DEFF、应答率均为可选：N 留空表示无限总体，DEFF 留空按 1（简单随机），应答率留空按 100%。基础估算不是任何复杂调查的最终人数。抽样标准误以向上取整后的最终 n 计算，不对应取整前的理论小数 n；p=0 或 1 会退化，本页直接拒绝而非给出 0 样本。</div>
+      <div class="formula-desc">这是简单随机抽样下的正态近似精度规划：需检查 n₀·p 与 n₀·(1−p) 均不小于 5，罕见比例或极小样本应改用 Wilson/精确区间规划。N、DEFF、应答率均为可选：N 留空表示无限总体，DEFF 留空按 1（简单随机），应答率留空按 100%。基础估算不是任何复杂调查的最终人数。抽样标准误按向上取整后的有效样本 n₂ 计算，不按邀请人数计算；p=0 或 1 会退化，本页直接拒绝而非给出 0 样本。</div>
       <p class="formula-desc">给定置信水平与误差界估计所需样本量。</p>
     </div>
 
@@ -317,8 +317,8 @@ __spClear();
             const n0=z*z*p*(1-p)/(e*e);
             const n1=N===null?n0:n0/(1+(n0-1)/N);
             const n2=n1*deff;
-            const nFinal=Math.ceil(n2/rr);
-            window.__spCurrent={p:p,e:e,z:z,n:nFinal,N:N,deff:deff,rr:rr};
+            const nFinal=Math.ceil(n2/rr), nEff=Math.ceil(n2);
+            window.__spCurrent={p:p,e:e,z:z,n:nFinal,nEff:nEff,N:N,deff:deff,rr:rr};
             const baseCeil=Math.ceil(n0);
             const adjN=N===null?baseCeil:Math.ceil(n1);
             const adjD=Math.ceil(n2);
@@ -333,7 +333,8 @@ __spClear();
                 [N===null?__spL('Infinite population','无限总体'):String(N), __spL('Population size N','总体规模 N')],
                 [String(deff),__spL('Design effect DEFF','设计效应 DEFF')],
                 [(rr*100).toFixed(0)+'%', __spL('Expected response rate','预计应答率')],
-                [(Math.sqrt(p*(1-p)/nFinal)*100).toFixed(4), __spL('Binomial SE (%) at integer final n='+nFinal,'最终取整 n='+nFinal+' 下二项标准误 (%)')]
+                [String(nEff), __spL('Planned effective responses (ceil n₂)','计划有效答卷数（ceil n₂）')],
+                [(Math.sqrt(p*(1-p)/nEff)*100).toFixed(4), __spL('Binomial SE (%) at effective n='+nEff+', not invited n='+nFinal,'有效样本 n='+nEff+' 下二项标准误 (%)，不是邀请人数 '+nFinal)]
             ])+note;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('p').value = '0.5';
@@ -362,14 +363,14 @@ function __spExtras(){
         var N=__spOpt('N',null), deff=__spOpt('deff',1), rr=__spOpt('rr',1);
         if(!(p>0&&p<1&&e>0&&z>0)||(N!==null&&(!isFinite(N)||Math.floor(N)!==N||N<=0))||!isFinite(deff)||deff<1||!isFinite(rr)||rr<=0||rr>1){__spClear();return;}
         var n=z*z*p*(1-p)/(e*e);
-        var n1=N===null?n:n/(1+(n-1)/N), n2=n1*deff, nFinal=Math.ceil(n2/rr);
-        var ceil=Math.ceil(n), cons=z*z*0.25/(e*e), se=Math.sqrt(p*(1-p)/nFinal)*100;
+        var n1=N===null?n:n/(1+(n-1)/N), n2=n1*deff, nFinal=Math.ceil(n2/rr), nEff=Math.ceil(n2);
+        var ceil=Math.ceil(n), cons=z*z*0.25/(e*e), se=Math.sqrt(p*(1-p)/nEff)*100;
         var zs=[1.645,1.96,2.576,3.291], lbl=__spL(['90%','95%','99%','99.9%'],['90%','95%','99%','99.9%']);
         var vals=zs.map(function(zz){return Math.ceil(zz*zz*p*(1-p)/(e*e));});
         TBKit.chart.bar('#spChart',{labels:lbl,series:[{name:__spL('n','所需 n'),data:vals}],height:230,title:__spL('Required n at different confidence levels','不同置信水平所需样本量 n')});
         var rows=__spL(
-            [['Final n (ceil)',String(nFinal)],['Base n0 (ceil)',ceil.toFixed(0)],['Finite-population n1',N===null?'N/An/a':String(Math.ceil(n1))],['Design-effect n2',String(Math.ceil(n2))],['DEFF',String(deff)],['Response rate',(rr*100).toFixed(0)+'%'],['conservative (p=0.5)',cons.toFixed(1)],['sampling SE (%) at integer final n',se.toFixed(4)]],
-            [['最终 n（向上取整）',String(nFinal)],['基础 n₀（向上取整）',ceil.toFixed(0)],['有限总体校正 n₁',N===null?'不适用':String(Math.ceil(n1))],['设计效应调整 n₂',String(Math.ceil(n2))],['设计效应 DEFF',String(deff)],['预计应答率',(rr*100).toFixed(0)+'%'],['最保守 (p=0.5)',cons.toFixed(1)],['抽样标准误 (%)（按取整后最终 n）',se.toFixed(4)]]);
+            [['Final invited n (ceil)',String(nFinal)],['Base n0 (ceil)',ceil.toFixed(0)],['Finite-population n1',N===null?'N/An/a':String(Math.ceil(n1))],['Design-effect n2',String(Math.ceil(n2))],['DEFF',String(deff)],['Response rate',(rr*100).toFixed(0)+'%'],['conservative (p=0.5)',cons.toFixed(1)],['sampling SE (%) at effective n',se.toFixed(4)]],
+            [['最终邀请人数（向上取整）',String(nFinal)],['基础 n₀（向上取整）',ceil.toFixed(0)],['有限总体校正 n₁',N===null?'不适用':String(Math.ceil(n1))],['设计效应调整 n₂',String(Math.ceil(n2))],['设计效应 DEFF',String(deff)],['预计应答率',(rr*100).toFixed(0)+'%'],['最保守 (p=0.5)',cons.toFixed(1)],['抽样标准误 (%)（按有效样本 ceil(n₂)，非邀请人数）',se.toFixed(4)]]);
         TBKit.matrix.table('#spTable',{head:__spL(['Metric','Value'],['指标','数值']),rows:rows});
         TBKit.history.record({p:p,e:e,z:z,n:nFinal,N:N,deff:deff,rr:rr});
         TBKit.util.diffBox('#spDiff',['n']);
