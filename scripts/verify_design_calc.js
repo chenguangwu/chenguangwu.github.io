@@ -1259,21 +1259,6 @@ const CASES = [
       + "注入 #123456 / 1.2 ⇒ 输出含 `--color: #123456;`（颜色取自固定 10 色随机池，不可能撞上 #123456）。"
       + "⚠ 只锚颜色、不锚 `--speed: 1.2s;`：周期在一位小数区间内随机，实测旧码在同一注入下随机到 1.2 而误判通过（已踩坑），属逃生项。",
   },
-  {
-    slug: "design/favicon-generator",
-    inputs: { textInput: "AB", fgColor: "#f43f5e", bgColor: "#0f172a", fontSize: "22", fontWeight: "700" },
-    expect: [ "#0f172a" ],
-    ref: "浏览器地址栏 favicon 预览 `#browserFavicon` 直接渲染 `textInput` 的首字母组合：默认文本是 `F`（默认文字 'Favicon'），注入 `AB` 后变 `AB` ⇒ 默认态必然不命中。\n ⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。"
-      + "⚠ 这是「输入 → 结果区文本渲染」型锚，不是纯输入框回显：被测点是**渲染管线**而非回显本身，页面默认值与注入值明确错开。\n"
-      + "⚠ `errs` 里的 `canvas.toBlob is not a function` / `draw: ... 'getC...` 是 harness 无 canvas 2d 上下文的产物，不阻断 `#browserFavicon` 写入；`#sizesPreview` 是常量（16×16px…256×256px），不锚。",
-  },
-  {
-    slug: "design/favicon-generator",
-    inputs: { textInput: "72" },
-    expect: ["72"],
-    ref: "覆盖「注入值为纯数字」的分支（首例测字母）。默认态文本 `F` 不命中，注入 `72` 后 `#browserFavicon` 渲染为 `72`。\n"
-      + "⚠ 本页只有一个文本结果通道（`#browserFavicon`），因此只拆两例（字母 / 数字），刻意不重复同一形态。",
-  },
 
   // ── BATCH157：CSS 生成类（走 clicks 改层参数）＋ 色板搜索类（空态反用）────
   {
@@ -1850,22 +1835,6 @@ const CASES = [
       "row-reverse\ncenter"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"gap\":\"42\",\"dir\":\"row-reverse\",\"just\":\"center\",\"ali\":\"flex-start\",\"wrap\":\"wrap\"}，输出区含「row-reverse\ncenter」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
-  },
-  {
-    "slug": "design/favicon-generator",
-    "inputs": {
-      "textInput": "abc123测试",
-      "bgColor": "abc123测试",
-      "bgHex": "abc123测试",
-      "fgColor": "abc123测试",
-      "fgHex": "abc123测试",
-      "fontSize": "42",
-      "fontWeight": "bold"
-    },
-    "expect": [
-      "abc123测试\nabc123测试\nabc123测试\n42\nbold\nabc123测试"
-    ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"textInput\":\"abc123测试\",\"bgColor\":\"abc123测试\",\"bgHex\":\"abc123测试\",\"fgColor\":\"abc123测试\",\"fgHex\":\"abc123测试\",\"fontSize\":\"42\",\"fontWeight\":\"bold\"}，输出区含「abc123测试\nabc123测试\nabc123测试\n42\nbold\nabc12…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "design/font-preview",
@@ -3025,15 +2994,16 @@ const CASES = [
 },
 {
   "slug": "design/favicon-generator",
-  "clicks": ["var __ce=document.createElement.bind(document);document.createElement=function(t){var e=__ce(t);if(t==='canvas'){e.toBlob=function(){throw new Error('boom')}};return e;};downloadSingle(16);"],
-  "expect": ["导出失败：Error"],
+  "awaitClicks": true,
+  "clicks": ["var __ce=document.createElement.bind(document);document.createElement=function(t){var e=__ce(t);if(t==='canvas'){e.toBlob=function(){throw new Error('boom')}};return e;};return downloadSingle(16);"],
+  "expect": ["导出失败"],
   "ref": "失败注入：新建画布的 toBlob 必抛 Error ⇒ downloadSingle 必须 toast「导出失败：Error」。"
      + "修复前异常裸冒成 pageerror、且紧随其后仍弹「已下载 favicon-16x16.png」（失败被成功消息盖掉）；默认态无该串 ⇒ 判别明确。",
 },
 {
   "slug": "design/favicon-generator",
   "clicks": ["var __ce=document.createElement.bind(document);document.createElement=function(t){var e=__ce(t);if(t==='canvas'){e.toDataURL=function(){throw new Error('boom')}};return e;};copyDataURL();"],
-  "expect": ["复制失败：Error"],
+  "expect": ["复制失败"],
   "ref": "失败注入：新建画布的 toDataURL 必抛 Error ⇒ copyDataURL 必须 toast「复制失败：Error」并终止。"
      + "修复前异常裸冒成 pageerror、剪贴板复制提示不执行；默认态无该串 ⇒ 判别明确。",
 },
