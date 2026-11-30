@@ -458,6 +458,8 @@ const CASES = [
 
   { slug: "acoustics/freq-to-note", inputs: { f: "432", a4: "432" }, clicks: ["calcTool();var s=__fnSweep();document.getElementById('__tbProbe').textContent='FN432 '+((s&&Math.abs(s.data[3]-69)<1e-9)?'OK':'BAD');"], expect: ["FN432 OK"], ref: "复核失败：曲线固定按 440 计算，432 基准时同频点编号不是 69；改为读取当前 A4。" }
 
+,{ slug:"acoustics/helmholtz-resonator", inputs:{V:"5",A:"10",L:"5",c:"343",k:""}, expect:["端部修正系数须 ≥ 0"], forbidden:["等效颈长"], ref:"k 清空时主提示外，辅助明细必须清空，不能把空值按 0 继续生成表格与差异。" }
+
 ];
 
 async function main() {

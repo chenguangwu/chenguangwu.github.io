@@ -65,7 +65,7 @@
     {
       "@type": "ListItem",
       "position": 3,
-      "name": "多参与人空闲时段",
+      "name": "多参与人空闲时段查找",
       "item": "https://chenguangwu.github.io/tools/admin/free-slot-finder.html"
     }
   ]
@@ -113,7 +113,17 @@
       "name": "为什么某个参与人没填忙碌也显示无空档？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "只要有一人被标记为忙碌，该时段就不是“共同空闲”；请检查是否把个人忙碌误填到其他人行。 结束时间等于开始时间算跨天吗？算跨天，会按结束 +24 小时处理；如果只是填错，请改成真实结束时间。"
+        "text": "只要有一人被标记为忙碌，该时段就不是“共同空闲”；请检查是否把个人忙碌误填到其他人行。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "结束时间等于开始时间算跨天吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "算跨天，会按结束 +24 小时处理；如果只是误填，请改成真实结束时间。跨午夜的忙碌区间请显式写成“次日01:00-02:00”，避免被误当作当天。"
+      }
+    }
       }
     },
     {
@@ -131,13 +141,11 @@
 <body>
 <h1 class="sr-only">多参与人空闲时段查找</h1>
 <div class="nav"><a href="../../index.html">← ToolBox</a><span>/ 多参与人空闲时段</span><button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题">🌙</button></div>
-<nav class="breadcrumb" aria-label="面包屑导航"><a href="../../index.html">首页</a><span class="bc-sep">‹</span><a href="index.html">🗂️ 行政管理</a><span class="bc-sep">‹</span><span class="bc-current" aria-current="page">多参与人空闲时段</span></nav>
 <div class="container" role="main">
 <div class="tool-guide-link" data-guide-link="1">
   <a href="../../guides/free-slot-finder-guide.html">📖 查看「多参与人空闲时段查找 使用指南」</a>
 </div>
 
-<div class="tool-guide-link"><a href="../../guides/free-slot-finder-guide.html">📖 查看「多参与人空闲时段查找」使用指南</a></div>
 
 <nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
   <a href="../../index.html">首页</a>
@@ -217,6 +225,8 @@
 var STATE_KEY='toolbox_free_slot_finder_v1';
 var participants=[{name:'参与人1',busy:''}];
 var lastSlots=[];
+var lastSnapshot=null;
+function invalidateSlots(){lastSlots=[];lastSnapshot=null;}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function toMin(t){var m=/^(\d{1,2}):(\d{2})$/.exec(String(t||'').trim());if(!m)return null;var h=+m[1],mi=+m[2];if(h>23||mi>59)return null;return h*60+mi;}
 function fmtT(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),mi=m%60;return (h<10?'0':'')+h+':'+(mi<10?'0':'')+mi;}
@@ -227,7 +237,7 @@ function renderParticipants(){
   participants.forEach(function(p,i){
     html+='<div class="input-row" style="align-items:flex-end;">'+
       '<div style="flex:1"><label>参与人 '+(i+1)+'</label><input type="text" value="'+esc(p.name)+'" oninput="participants['+i+'].name=this.value" aria-label="参与人姓名"></div>'+
-      '<div style="flex:2"><label>忙碌时段（如 09:30-10:30, 14:00-15:00；留空=全天可用）</label><input type="text" value="'+esc(p.busy)+'" oninput="participants['+i+'].busy=this.value" placeholder="09:30-10:30, 14:00-15:00" aria-label="忙碌时段"></div>'+
+      '<div style="flex:2"><label>忙碌时段（09:30-10:30；跨天用「次日01:00-02:00」；留空=全天可用）</label><input type="text" value="'+esc(p.busy)+'" oninput="participants['+i+'].busy=this.value" placeholder="09:30-10:30, 14:00-15:00" aria-label="忙碌时段"></div>'+
       '<div style="flex:0 0 auto"><button class="btn danger" type="button" onclick="removeParticipant('+i+')">删除</button></div></div>';
   });
   box.innerHTML=html;
@@ -237,9 +247,10 @@ function removeParticipant(i){participants.splice(i,1);if(!participants.length)p
 function parseBusy(text){
   var out=[],errs=[];
   String(text||'').split(/[,，;；\n]+/).map(function(s){return s.trim();}).filter(Boolean).forEach(function(tok){
-    var m=/^(\d{1,2}:\d{2})\s*[-~至]\s*(\d{1,2}:\d{2})$/.exec(tok);
-    if(!m){errs.push('无法识别「'+tok+'」，请写成 HH:MM-HH:MM');return;}
-    var s=toMin(m[1]),e=toMin(m[2]);
+    var m=/^(次日|D\+1|\+1)?\s*(\d{1,2}:\d{2})\s*[-~至]\s*(\d{1,2}:\d{2})$/.exec(tok);
+    if(!m){errs.push('无法识别「'+tok+'」，请写成 HH:MM-HH:MM；跨天请写「次日01:00-02:00」');return;}
+    var off=m[1]?1440:0;
+    var s=toMin(m[2])+off,e=toMin(m[3])+off;
     if(s===null||e===null){errs.push('时间「'+tok+'」不合法');return;}
     if(e<=s)e+=1440;
     out.push([s,e]);
@@ -277,7 +288,7 @@ function findSlots(){
     parsed.intervals.forEach(function(iv){busyAll.push([iv[0]-buf,iv[1]+buf]);});
   });
   if(errs.length){
-    lastSlots=[];document.getElementById('slotResult').innerHTML='<p style="color:var(--danger)">请先修正以下问题，暂不生成候选：<br>• '+errs.join('<br>• ')+'</p>';return;
+    lastSlots=[];document.getElementById('slotResult').innerHTML='<p style="color:var(--danger)">请先修正以下问题，暂不生成候选：<br>• '+errs.map(esc).join('<br>• ')+'</p>';lastSnapshot=null;return;
   }
   if(ws!==null&&we!==null){
     busyAll=busyAll.filter(function(iv){return iv[1]>ws&&iv[0]<we;}).map(function(iv){return [Math.max(ws,iv[0]),Math.min(we,iv[1])];});
@@ -289,8 +300,9 @@ function findSlots(){
   lastSlots=slots;
   var date=document.getElementById('meetingDate').value||'未填日期';
   var tz=document.getElementById('tz').value;
+  lastSnapshot={slots:slots.slice(),date:date,tz:tz,dur:dur,buf:buf};
   var head='<p>日期：<strong>'+esc(date)+'</strong> ｜ 时区：<strong>'+esc(tz)+'</strong> ｜ 工作窗口：<strong>'+fmtDay(ws)+'–'+fmtDay(we)+'</strong> ｜ 会议 '+dur+' 分钟，缓冲 '+buf+' 分钟</p>';
-  if(!slots.length){document.getElementById('slotResult').innerHTML=head+'<div class="tip-box tip-warn"><strong>没有满足条件的共同空闲。</strong>可缩短会议、减小缓冲、扩大工作窗口，或减少参与人的忙碌时段后重试。</div>';return;}
+  if(!slots.length){document.getElementById('slotResult').innerHTML=head+'<div class="tip-box tip-warn"><strong>没有满足条件的共同空闲。</strong>可先核对是否有录入错误，并与参与人协商调整真实日程；也可缩短会议、减小缓冲或扩大工作窗口。不要删除真实忙碌来制造空闲。</div>';return;}
   var html=head+'<div class="tip-box tip-success"><strong>找到 '+slots.length+' 个共同空闲候选：</strong></div><table><thead><tr><th>候选</th><th>开始</th><th>结束</th><th>可用时长</th></tr></thead><tbody>';
   slots.forEach(function(s,i){html+='<tr><td>'+(i+1)+'</td><td>'+fmtDay(s[0])+'</td><td>'+fmtDay(s[1])+'</td><td>'+(s[1]-s[0])+' 分钟</td></tr>';});
   html+='</tbody></table><p style="font-size:12px;color:var(--text-muted);">候选只经过区间合并，发起邀请前仍需确认参会人、会议室与临时变更。</p>';
@@ -298,23 +310,24 @@ function findSlots(){
   saveState();
 }
 function copySlots(){
-  if(!lastSlots.length){ToolBox.showToast('请先完成一次有效查找并得到候选。','warning');return;}
-  var date=document.getElementById('meetingDate').value||'未填日期',tz=document.getElementById('tz').value;
-  var txt='共同空闲（'+date+'，'+tz+'，会议'+document.getElementById('duration').value+'分钟）：\n';
-  lastSlots.forEach(function(s,i){txt+=(i+1)+'. '+fmtDay(s[0])+'-'+fmtDay(s[1])+'（'+(s[1]-s[0])+'分钟）\n';});
+  if(!lastSnapshot||!lastSnapshot.slots.length){ToolBox.showToast('请先完成一次有效查找并得到候选；输入变化后需重新查找。','warning');return;}
+  var snap=lastSnapshot;
+  var txt='共同空闲（'+snap.date+'，'+snap.tz+'，会议'+snap.dur+'分钟，缓冲'+snap.buf+'分钟）：\n';
+  snap.slots.forEach(function(s,i){txt+=(i+1)+'. '+fmtDay(s[0])+'-'+fmtDay(s[1])+'（'+(s[1]-s[0])+'分钟）\n';});
   ToolBox.copyText(txt,'已复制共同空闲候选');
 }
 function clearAll(){
-  participants=[{name:'参与人1',busy:''}];lastSlots=[];
-  document.getElementById('workStart').value='09:00';document.getElementById('workEnd').value='18:00';document.getElementById('duration').value='30';document.getElementById('buffer').value='0';document.getElementById('tz').value='UTC+8';
+  participants=[{name:'参与人1',busy:''}];lastSlots=[];lastSnapshot=null;
+  document.getElementById('workStart').value='09:00';document.getElementById('workEnd').value='18:00';document.getElementById('duration').value='30';document.getElementById('buffer').value='0';document.getElementById('tz').value='UTC+8';document.getElementById('meetingDate').value='';
   try{localStorage.removeItem(STATE_KEY);}catch(e){}
-  renderParticipants();document.getElementById('slotResult').innerHTML='<p style="color:var(--text-muted);font-size:13px;">已清空本地草稿。重新填写后可再次查找。</p>';
+  renderParticipants();document.getElementById('slotResult').innerHTML='<p style="color:var(--text-muted);font-size:13px;">已清空本地草稿与日期。重新填写后可再次查找。</p>';
 }
 function boot(){
   var d=document.getElementById('meetingDate');var now=new Date();d.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
   var loaded=loadState();if(!d.value)d.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
   renderParticipants();
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+function bindInvalidate(){document.addEventListener('input',function(e){if(e.target&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)){invalidateSlots();saveState();}},true);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){boot();bindInvalidate();});else{boot();bindInvalidate();}
 </script>
 </body></html>

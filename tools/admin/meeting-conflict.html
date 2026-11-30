@@ -250,7 +250,7 @@ function renderList(){
       '<input type="time" value="'+e.end+'" oninput="updateEvent('+i+',\'end\',this.value)">'+
       '<button class="del" onclick="removeEvent('+i+')" aria-label="删除">×</button>'+
     '</div>';
-  }).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h0;
+  }).join('');box.innerHTML=__h0;
 }
 
 function updateEvent(i,field,val){
@@ -318,7 +318,7 @@ function render(){
     tlHtml+='<div class="tl-track"><div class="tl-bar" style="left:'+left+'%;width:'+width+'%;background:'+color+';">'+ToolBox.escHtml(e.name)+'</div></div>';
   });
   if(!valid.length) tlHtml='<p style="color:var(--text-muted);font-size:13px;">暂无日程</p>';
-  const __h1=tlHtml;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('timeline').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('timeline').innerHTML=__h1;
+  document.getElementById('timeline').innerHTML=tlHtml;
 
   var resHtml='';
   if(invalid.length){
@@ -340,13 +340,13 @@ function render(){
       '</div>';
     });
   }
-  const __h2=resHtml;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('conflictResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('conflictResult').innerHTML=__h2;
+  document.getElementById('conflictResult').innerHTML=resHtml;
 
   var totalDur=valid.reduce(function(s,e){return s+(e.end-e.start);},0);
   const __h3='<div class="stat-card"><div class="val">'+valid.length+'</div><div class="lbl">有效日程</div></div>'+
     '<div class="stat-card"><div class="val" style="color:'+(conflicts.length?'var(--danger)':'var(--success)')+';">'+conflicts.length+'</div><div class="lbl">冲突数量</div></div>'+
     '<div class="stat-card"><div class="val">'+totalDur+'分钟</div><div class="lbl">总时长</div></div>'+
-    '<div class="stat-card"><div class="val">'+toTime(minStart)+'-'+toTime(maxEnd)+'</div><div class="lbl">时间范围</div></div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('stats').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('stats').innerHTML=__h3;
+    '<div class="stat-card"><div class="val">'+(valid.length?(toTime(minStart)+'-'+toTime(maxEnd)):'暂无')+'</div><div class="lbl">时间范围</div></div>';document.getElementById('stats').innerHTML=__h3;
 }
 
 renderList();
@@ -357,13 +357,12 @@ function __mcExtras(){
   var host=document.getElementById('mcChart'); if(!host) return;
   if(!events.length){host.innerHTML='';return;}
   var en=TBKit.util.isEn();
-  var labels=[],data=[];
-  events.forEach(function(e,i){
-    var s=toMin(e.start||'0:0'), en2=toMin(e.end||'0:0');
-    var dur=en2>s?en2-s:0;
-    labels.push(en?(('Event '+(i+1))):(e.name||'未命名'));
-    data.push(dur);
+  var labels=[],data=[],res=detect();
+  res.valid.forEach(function(e){
+    labels.push(en?(('Event '+(e.idx+1))):(e.name||'未命名'));
+    data.push(e.end-e.start);
   });
+  if(!res.valid.length){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;">'+(en?'No valid agenda to chart':'暂无有效日程可绘制')+'</p>';return;}
   TBKit.chart.bar('#mcChart',{
     labels:labels,
     series:[{name:en?'Duration (min)':'时长(分钟)',data:data}],
@@ -385,10 +384,13 @@ function __mcTable(){
   t3.textContent=en?'Duration (min)':'时长(分钟)';
   title.textContent=en?'Agenda details':'日程明细';
   if(!events.length){tb.innerHTML='<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">'+(en?'No agenda':'暂无日程')+'</td></tr>';return;}
+  var res=detect(), vmap={}, imap={};
+  res.valid.forEach(function(v){vmap[v.idx]=v;});
+  res.invalid.forEach(function(v){imap[v.idx]=v;});
   tb.innerHTML=events.map(function(e,i){
-    var s=toMin(e.start||'0:0'),e2=toMin(e.end||'0:0');
-    var dur=e2>s?e2-s:0;
-    return '<tr><td>'+(i+1)+'</td><td>'+ToolBox.escHtml(e.name||'未命名')+'</td><td>'+toTime(s)+' - '+toTime(e2)+'</td><td>'+dur+'</td></tr>';
+    var v=vmap[i], bad=imap[i];
+    if(!v){return '<tr><td>'+(i+1)+'</td><td>'+ToolBox.escHtml(e.name||'未命名')+'</td><td style="color:var(--danger);">'+(en?'Not checked: ':'未检测：')+ToolBox.escHtml(bad?bad.reason:'无效时间')+'</td><td>—</td></tr>';}
+    return '<tr><td>'+(i+1)+'</td><td>'+ToolBox.escHtml(e.name||'未命名')+'</td><td>'+toTime(v.start)+' - '+toTime(v.end)+'</td><td>'+(v.end-v.start)+'</td></tr>';
   }).join('');
 }
 
