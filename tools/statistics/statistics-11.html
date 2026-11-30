@@ -136,7 +136,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据数值与权重计算加权平均。">Enter values together with their weights to compute a weighted mean with automatic weight normalisation, for weighted scores and indicators.</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">三组加权平均（本页代码口径）：加权平均=(v₁w₁+v₂w₂+v₃w₃)÷(w₁+w₂+w₃)；联动量：权重和=w₁+w₂+w₃。校验：六字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，权重和为 0 时结果无定义。</div>
+      <div class="formula-eq">加权平均（本页代码口径）：加权平均=Σ(vᵢwᵢ)÷Σwᵢ；联动量：权重和=Σwᵢ、有效项数、归一化权重 wᵢ/Σw 与逐项贡献 vᵢwᵢ。支持 1 项起、可增删任意项，也可按「数值,权重」每行批量填充；第 3 项留空即按两项计算。校验：每项数值与权重须同时填写或同时留空，必须为有限数值；权重和为 0 无定义。判据：无固定分级；负权重数学上可算，但在成绩/预算/份额场景通常无意义，页面会提示说明口径。</div>
       <div class="formula-desc">加权平均数按各数值对应的权重求和后除以权重总和，权重自动归一化，无需手工换算为百分比。用于成绩加权、指标综合等场景：权重之和即使不等于 1 或 100，结果同样正确。</div>
     </div>
 <div class="input-row"><label for="v1">数值 A</label><input type="number" id="v1" value="80" step="any" oninput="calc()" placeholder="如 80"></div>
@@ -145,6 +145,16 @@
     <div class="input-row"><label for="w2">权重 B</label><input type="number" id="w2" value="0.3" step="any" oninput="calc()" placeholder="如 0.3"></div>
     <div class="input-row"><label for="v3">数值 C</label><input type="number" id="v3" value="70" step="any" oninput="calc()" placeholder="如 70"></div>
     <div class="input-row"><label for="w3">权重 C</label><input type="number" id="w3" value="0.2" step="any" oninput="calc()" placeholder="如 0.2"></div>
+    <div id="wmExtraRows"></div>
+    <div class="input-row" style="gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn" onclick="__wmAddRow()">+ 添加一项</button>
+      <button type="button" class="btn" onclick="__wmRemoveRow()">− 删除末项</button>
+    </div>
+    <div class="input-row" style="align-items:flex-start;">
+      <label for="wmBulk" style="min-width:0;">批量填充</label>
+      <textarea id="wmBulk" rows="3" placeholder="每行一项：数值,权重（也支持空格/制表符）" style="flex:1;min-width:180px;"></textarea>
+    </div>
+    <div class="input-row"><button type="button" class="btn" onclick="__wmBulkFill()">用批量数据替换</button></div>
     <div id="wmPresets"></div>
     <div class="toolbar">
       <button class="btn primary" onclick="calc()">计算</button>
@@ -159,7 +169,7 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">加权平均判读（与上式互补）：加权平均=Σ(xᵢ·wᵢ)÷Σwᵢ，权重越大的数值对结果拉动越强；本页固定三组数值/权重，等价于按权重比例分配话语权后加总。校验：与上方一致，六字段经输入守卫必填。判据：无固定分级，三组权重相等时退化为算术平均 (v₁+v₂+v₃)÷3。</div>
+    <div class="formula-eq">加权平均判读（与上式互补）：加权平均=Σ(xᵢ·wᵢ)÷Σwᵢ，权重越大的数值对结果拉动越强；数值/权重可增删至任意项，等价于按权重比例分配话语权后加总。校验：每项数值与权重须同时填写或同时留空，权重和为 0 无定义。判据：无固定分级，权重全相等时退化为算术平均。</div>
     <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">权重和不必等于 1，会自动归一化。</p>
   </div>
 </div>
@@ -290,23 +300,48 @@ function __tbInputGuardCore(_ids,_labels){
 }
 
 
-function calc(){
-    var __ig=__tbInputGuard(['v1', 'w1', 'v2', 'w2', 'v3', 'w3'],["数值 A", "权重 A", "数值 B", "权重 B", "数值 C", "权重 C"]);if(__ig){__wmClear();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const v1 = +document.getElementById('v1').value || 0;
-  const w1 = +document.getElementById('w1').value || 0;
-  const v2 = +document.getElementById('v2').value || 0;
-  const w2 = +document.getElementById('w2').value || 0;
-  const v3 = +document.getElementById('v3').value || 0;
-  const w3 = +document.getElementById('w3').value || 0;
-  const __wmSum = w1+w2+w3;
-  if(!isFinite(__wmSum)||__wmSum===0){__wmClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 权重和不能为 0（Σwᵢ=0 时加权平均无定义）。</p>');return;}
-  let html = '';
-  const __v0 = ((v1*w1+v2*w2+v3*w3)/(w1+w2+w3));
-  html += `<p>加权平均数：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(4)}</strong> </p>`;
-  const __v1 = (w1+w2+w3);
-  html += `<p>权重和：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(4)}</strong> </p>`;
-  const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+function __wmCollect(){
+  var rows=[];
+  var base=[['v1','w1','A'],['v2','w2','B'],['v3','w3','C']];
+  for(var i=0;i<base.length;i++){
+    var vRaw=String(document.getElementById(base[i][0]).value||'').trim();
+    var wRaw=String(document.getElementById(base[i][1]).value||'').trim();
+    if(vRaw===''&&wRaw==='') continue;
+    if(vRaw===''||wRaw==='') return {error:'第 '+base[i][2]+' 项的数值与权重必须同时填写，或同时留空'};
+    var v=Number(vRaw),w=Number(wRaw);
+    if(!isFinite(v)||!isFinite(w)) return {error:'第 '+base[i][2]+' 项不是有限数值'};
+    rows.push({v:v,w:w,label:base[i][2]});
+  }
+  var extras=document.querySelectorAll('#wmExtraRows .wm-extra');
+  for(var j=0;j<extras.length;j++){
+    var ev=extras[j].querySelector('.wm-v'), ew=extras[j].querySelector('.wm-w');
+    var vv=String(ev.value||'').trim(), ww=String(ew.value||'').trim();
+    if(vv===''&&ww==='') continue;
+    if(vv===''||ww==='') return {error:'第 '+(j+4)+' 项的数值与权重必须同时填写，或同时留空'};
+    var nv=Number(vv),nw=Number(ww);
+    if(!isFinite(nv)||!isFinite(nw)) return {error:'第 '+(j+4)+' 项不是有限数值'};
+    rows.push({v:nv,w:nw,label:String(j+4)});
+  }
+  if(!rows.length) return {error:'请至少填写 1 项完整的数值与权重'};
+  var ws=rows.reduce(function(a,r){return a+r.w;},0);
+  if(!isFinite(ws)||ws===0) return {error:'权重和不能为 0（Σwᵢ=0 时加权平均无定义）'};
+  return {rows:rows,ws:ws};
 }
+function __wmRender(){
+  var p=__wmCollect();
+  if(p.error){__wmClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+p.error+'</p>');return;}
+  var rows=p.rows, n=rows.length, sum=0;
+  for(var i=0;i<n;i++) sum+=rows[i].v*rows[i].w;
+  var wm=sum/p.ws;
+  var hasNeg=rows.some(function(r){return r.w<0;});
+  var html='<p>'+__wmL('Weighted mean','加权平均数')+'：<strong style="font-size:18px;color:var(--primary);">'+wm.toFixed(4)+'</strong></p>'
+    +'<p>'+__wmL('Sum of weights','权重和')+'：<strong style="font-size:18px;color:var(--primary);">'+p.ws.toFixed(4)+'</strong></p>'
+    +'<p>'+__wmL('Active items','有效项数')+'：<strong>'+n+'</strong></p>'
+    +(hasNeg?'<p style="font-size:12px;color:var(--danger)">⚠ '+__wmL('Negative weights are included mathematically; for scores, budgets or shares they often lack a meaningful interpretation. State the weighting convention.','含负权重：数学上可算，但在成绩、预算、份额等场景通常缺乏有意义解释；应明确权重口径。')+'</p>':'');
+  document.getElementById('result').innerHTML=html;
+  try{ __wmExtras(p); }catch(e){}
+}
+function calc(){ __wmRender(); }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
   if (!txt) return;
@@ -327,28 +362,71 @@ function __wmL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:
 
 
 function __wmExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#wmTable','weighted-mean.csv');}catch(e){} }
-function __wmExtras(){
+function __wmExtras(p){
     if(typeof TBKit==='undefined')return;
-    try{
-        var v=[__wmN('v1'),__wmN('v2'),__wmN('v3')], w=[__wmN('w1'),__wmN('w2'),__wmN('w3')];
-        if(v.some(function(x){return !isFinite(x);})||w.some(function(x){return !isFinite(x);})||w.reduce(function(a,b){return a+b;},0)===0){__wmClear();return;}
-        var ws=w.reduce(function(a,b){return a+b;},0);
-        var wm=v.reduce(function(acc,x,i){return acc+x*w[i];},0)/ws;
-        TBKit.chart.bar('#wmChart',{labels:['A','B','C'],series:[{name:__wmL('weight','权重'),data:w.slice()}],height:220,title:__wmL('Weights per item','各项权重')});
-        var rows=__wmL(
-            [['A','value '+v[0].toFixed(2),'weight '+w[0].toFixed(2),'contribution '+(v[0]*w[0]).toFixed(3)],
-             ['B','value '+v[1].toFixed(2),'weight '+w[1].toFixed(2),'contribution '+(v[1]*w[1]).toFixed(3)],
-             ['C','value '+v[2].toFixed(2),'weight '+w[2].toFixed(2),'contribution '+(v[2]*w[2]).toFixed(3)],
-             ['weighted mean',wm.toFixed(4),'Σ weight',ws.toFixed(2),'']],
-            [['A','数值 '+v[0].toFixed(2),'权重 '+w[0].toFixed(2),'贡献 '+(v[0]*w[0]).toFixed(3)],
-             ['B','数值 '+v[1].toFixed(2),'权重 '+w[1].toFixed(2),'贡献 '+(v[1]*w[1]).toFixed(3)],
-             ['C','数值 '+v[2].toFixed(2),'权重 '+w[2].toFixed(2),'贡献 '+(v[2]*w[2]).toFixed(3)],
-             ['加权平均',wm.toFixed(4),'权重和',ws.toFixed(2),'']]);
-        TBKit.matrix.table('#wmTable',{head:__wmL(['Item','Value','Weight','Contribution'],['项','数值','权重','贡献']),rows:rows});
-        TBKit.history.record({wm:Number(wm.toFixed(4)),ws:Number(ws.toFixed(2)),v1:v[0],v2:v[1],v3:v[2],w1:w[0],w2:w[1],w3:w[2]});
-        TBKit.util.diffBox('#wmDiff',['wm']);
-        TBKit.history.mount('#wmHist',function(v){ if(v.v1!=null){document.getElementById('v1').value=v.v1;document.getElementById('v2').value=v.v2;document.getElementById('v3').value=v.v3;document.getElementById('w1').value=v.w1;document.getElementById('w2').value=v.w2;document.getElementById('w3').value=v.w3;} calc(); });
-    }catch(e){}
+    p=p||__wmCollect(); if(p.error){__wmClear();return;}
+    var rows=p.rows, ws=p.ws;
+    var wm=rows.reduce(function(a,r){return a+r.v*r.w;},0)/ws;
+    var labels=rows.map(function(r){return r.label;});
+    TBKit.chart.bar('#wmChart',{labels:labels,series:[{name:__wmL('weight','权重'),data:rows.map(function(r){return r.w;})}],height:220,title:__wmL('Weights per item','各项权重')});
+    var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
+    var body=rows.map(function(r){
+      return [r.label, r.v.toFixed(4), r.w.toFixed(4), (r.w/ws).toFixed(4), (r.v*r.w).toFixed(4)];
+    });
+    body.push([en?'Weighted mean':'加权平均',wm.toFixed(4),en?'Σw='+ws.toFixed(4):'Σw='+ws.toFixed(4),'1.0000',en?'—':'—']);
+    TBKit.matrix.table('#wmTable',{head:en?['Item','Value','Weight','Normalized weight','Contribution']:['项','数值','权重','归一化权重','贡献'],rows:body});
+    TBKit.history.record({wm:Number(wm.toFixed(4)),ws:Number(ws.toFixed(4)),rows:JSON.stringify(rows)});
+    TBKit.util.diffBox('#wmDiff',['wm']);
+    TBKit.history.mount('#wmHist',function(v){
+      var rr=[];
+      if(v.rows){ try{rr=JSON.parse(v.rows)||[];}catch(e){rr=[];} }
+      if(rr.length) __wmSetRows(rr);
+      calc();
+    });
+}
+function __wmAddRow(){
+  var box=document.getElementById('wmExtraRows'); if(!box) return;
+  var idx=box.querySelectorAll('.wm-extra').length+4;
+  var d=document.createElement('div'); d.className='input-row wm-extra';
+  d.innerHTML='<label>'+(__wmL('Value','数值'))+' '+idx+'</label><input type="number" class="wm-v" step="any" placeholder="'+(__wmL('e.g. 85','如 85'))+'"><label style="min-width:0;">'+(__wmL('Weight','权重'))+' '+idx+'</label><input type="number" class="wm-w" step="any" placeholder="'+(__wmL('e.g. 1','如 1'))+'" oninput="calc()">';
+  d.querySelector('.wm-v').addEventListener('input',calc);
+  box.appendChild(d); calc();
+}
+function __wmRemoveRow(){
+  var box=document.getElementById('wmExtraRows'); if(!box) return;
+  var e=box.querySelectorAll('.wm-extra'); if(e.length){box.removeChild(e[e.length-1]);}
+  else {document.getElementById('v3').value='';document.getElementById('w3').value='';}
+  calc();
+}
+function __wmSetRows(rr){
+  var box=document.getElementById('wmExtraRows'); if(!box) return;
+  box.innerHTML='';
+  for(var i=0;i<3;i++){
+    var vv=rr[i]?rr[i].v:'', ww=rr[i]?rr[i].w:'';
+    document.getElementById('v'+(i+1)).value=vv;
+    document.getElementById('w'+(i+1)).value=ww;
+  }
+  for(var j=3;j<rr.length;j++){
+    var d=document.createElement('div'); d.className='input-row wm-extra';
+    d.innerHTML='<label>'+(__wmL('Value','数值'))+' '+(j+1)+'</label><input type="number" class="wm-v" step="any"><label style="min-width:0;">'+(__wmL('Weight','权重'))+' '+(j+1)+'</label><input type="number" class="wm-w" step="any" oninput="calc()">';
+    d.querySelector('.wm-v').value=rr[j].v; d.querySelector('.wm-w').value=rr[j].w;
+    d.querySelector('.wm-v').addEventListener('input',calc); box.appendChild(d);
+  }
+}
+function __wmBulkFill(){
+  var txt=String(document.getElementById('wmBulk').value||'').trim();
+  if(!txt){ calc(); return; }
+  var lines=txt.split(/\n+/), rows=[];
+  for(var i=0;i<lines.length;i++){
+    var line=lines[i].trim(); if(!line) continue;
+    var parts=line.split(/[,\t，、 ]+/).filter(function(x){return x!=='';});
+    if(parts.length<2||parts.length>2){ ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 第 '+(i+1)+' 行应为「数值,权重」两列</p>'); return; }
+    var v=Number(parts[0]),w=Number(parts[1]);
+    if(!isFinite(v)||!isFinite(w)){ ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 第 '+(i+1)+' 行不是有效数值</p>'); return; }
+    rows.push({v:v,w:w});
+  }
+  if(!rows.length){ calc(); return; }
+  __wmSetRows(rows); calc();
 }
 function __wmPresets(){
     if(typeof TBKit==='undefined')return;
@@ -361,7 +439,8 @@ function __wmPresets(){
     }catch(e){}
 }
 
-var __tb_wm0 = calc;
+var __tb_wmRender = calc;
+function __tb_wm0(){ __wmClear(); __tb_wmRender(); }
 calc = function(){ __tb_wm0(); try{ __wmExtras(); }catch(e){} };
 function __wmBoot(){ try{ __wmPresets(); }catch(e){} try{ calc(); }catch(e){} }
 // readyState 判定须防「桩环境无 readyState」：harness 的 document 桩不提供 readyState（undefined），

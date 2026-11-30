@@ -3203,7 +3203,21 @@ const CASES = [
     clicks: ["calcTool();"],
     expect: ["0.6667", "3"],
     ref: "第46批：全角逗号必须与半角一致解析；1，2，3 的均值 2、MAD=0.6667。旧主算只按英文逗号/空格会把整串误解析。"
-  }
+  },
+  {
+    slug: "statistics/poisson-pmf",
+    inputs: { lam: "800", k: "800" },
+    clicks: ["calcTool();"],
+    expect: ["0.0141033", "800 ★", "仅显示目标附近", "k=795–805"],
+    ref: "第47批：λ=800、k=800 时主概率 0.0141033，明细显示目标窗口 795–805 并带 800★，且明确说明主概率/历史用稳定对数递推；旧实现明细只到 40、目标概率在历史中为 0。"
+  },
+  {
+    slug: "statistics/normal-cdf",
+    inputs: { z: "1.96", mu: "0", sigma: "1" },
+    clicks: ["calcTool();"],
+    expect: ["0.9750"],
+    ref: "第47批：静态分位参考表由 __ncRefTable 独立构建，不再依赖初始 TBKit；__ncClear 不再清空 ncTable。σ=0 报错后参考表保留，恢复 σ=1 仍可见（真机 t0=t1=t2>0）。"
+  },
 ];
 
 

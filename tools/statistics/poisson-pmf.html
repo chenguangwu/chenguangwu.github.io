@@ -168,6 +168,7 @@
     <div id="psDiff"></div>
     <div id="psHist"></div>
     <div id="psTable"></div>
+    <p id="psNote" style="font-size:12px;color:var(--text-muted);margin:6px 0 0;"></p>
 
 
     <!-- Formula & Standard References -->
@@ -319,11 +320,12 @@ function __tbInputGuardCore(_ids,_labels){
 }
 
 
+function __psL(en,zh){var e=false;try{e=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(x){}if(!e)e=/[?&]lang=en/.test(location.search)||document.documentElement.lang==='en';return e?en:zh;}
 function readNum(id){var e=document.getElementById(id);var raw=String(e?e.value:'').trim();if(!raw)return NaN;if(!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw))return NaN;var v=Number(raw);return isFinite(v)?v:NaN;}
 function num(id){const v=readNum(id);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function __psFmtP(v){if(!isFinite(v))return '—';if(v===0)return '0';if(v===1)return '1';if(v<0.0001)return v.toExponential(5);return String(Number(v.toPrecision(6)));}
-function __psClear(){['psChart','psTable','psDiff','psHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});window.__psRows=[];}
+function __psClear(){['psChart','psTable','psDiff','psHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});var n=document.getElementById('psNote');if(n)n.textContent='';window.__psRows=[];}
 function __psPmf(lam,lim){
   // 对数域逐项 exp：从 ln P(X=0)=−λ 出发，避免 e^−λ 在 λ>745 下溢后整列为 0。
   var out=[], logp=-lam;
@@ -346,8 +348,8 @@ function calcTool(){
             if(__cdf>1)__cdf=1;
             const __g2=dataGrid([
                 [__psFmtP(P), 'P(X=' + k + ')'],
-                [__psFmtP(__cdf), 'P(X ≤ ' + k + ') 累积概率'],
-                [Math.sqrt(lam).toFixed(4), '标准差 √λ']
+                [__psFmtP(__cdf), __psL('P(X ≤ '+k+') cumulative','P(X ≤ '+k+') 累积概率')],
+                [Math.sqrt(lam).toFixed(4), __psL('Standard deviation √λ','标准差 √λ')]
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('lam').value = '4';
@@ -366,15 +368,19 @@ function __psExtras(){
     if(!isFinite(lam)||lam<0||!isFinite(kRaw)||kRaw<0||kRaw!==Math.floor(kRaw)||kRaw>1000){__psClear();return;}
     var k=kRaw;
     var en=TBKit.util.isEn();
-    var top=Math.min(Math.max(Math.ceil(lam*3)+5, k+3), 40);
+    var lo=0, top;
+    if(k>40){ lo=Math.max(0,k-5); top=Math.min(1000,k+5); }
+    else { top=Math.min(Math.max(Math.ceil(lam*3)+5, k+3), 40); }
     var arr=__psPmf(lam,top);
     var rows=[], cdf=0, pk=0;
     for(var i=0;i<=top;i++){
         cdf += arr[i];
         if(i===k) pk=arr[i];
-        rows.push([String(i)+(i===k?' ★':''), __psFmtP(arr[i]), __psFmtP(cdf)]);
+        if(i>=lo) rows.push([String(i)+(i===k?' ★':''), __psFmtP(arr[i]), __psFmtP(cdf)]);
     }
     if(k>top) pk=__psPmf(lam,k+1)[k];
+    var note=document.getElementById('psNote');
+    if(note) note.textContent = k>40 ? (en?'Showing the target window k='+lo+'–'+top+' only. The main probability and history use the stable log recurrence independently, not the first '+top+' terms.':'仅显示目标附近 k='+lo+'–'+top+'；主概率与历史由稳定对数递推独立计算，不依赖前 '+top+' 项。') : '';
     TBKit.matrix.table('#psTable',{
         head: en?['k','P(X=k)','P(X≤k)']:['k','P(X=k)','P(X≤k)'],
         rows: rows
@@ -451,10 +457,12 @@ function __psChart(){
   var lam=num('lam');
   if(!isFinite(lam)||lam<0){var ce=document.getElementById('psChart');if(ce)ce.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  var top=Math.min(Math.max(Math.ceil(lam*3)+5,8),40);
+  var kk=num('k'), lo=0, top;
+  if(isFinite(kk)&&kk>40&&kk<=1000){ lo=Math.max(0,kk-5); top=Math.min(1000,kk+5); }
+  else { top=Math.min(Math.max(Math.ceil(lam*3)+5,8),40); }
   var labels=[],data=[],arr=__psPmf(lam,top);
-  for(var i=0;i<=top;i++){labels.push(String(i));data.push(arr[i]);}
-  TBKit.chart.bar('#psChart',{title:en?'Poisson PMF P(X=k) (λ = '+lam+')':'泊松分布概率 P(X=k) (λ = '+lam+')',labels:labels,series:[{name:en?'P(X=k)':'P(X=k)',data:data}]});
+  for(var i=lo;i<=top;i++){labels.push(String(i));data.push(arr[i]);}
+  TBKit.chart.bar('#psChart',{title:(en?'Poisson PMF P(X=k) (λ = '+lam+')':'泊松分布概率 P(X=k) (λ = '+lam+')')+(lo>0?(en?' — window '+lo+'–'+top:' — 窗口 '+lo+'–'+top):''),labels:labels,series:[{name:en?'P(X=k)':'P(X=k)',data:data}]});
 }
 var __psFn=calcTool;calcTool=function(){try{__psFn();}catch(e){}try{__psChart();}catch(e){}};
 document.addEventListener('toolbox:langchange',function(){try{__psChart();}catch(e){}});
