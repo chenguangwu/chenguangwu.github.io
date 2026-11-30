@@ -385,6 +385,7 @@ function __applyPick(x, y){
   document.getElementById('hsl').textContent = `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
   __pickInfo(x, y);
   __pickZoom(x, y);
+  __ipcAddHistory(hex, r, g, b, hsl, x, y);
   return true;
 }
 function __pickAt(x, y){ return __applyPick(x, y); }
@@ -423,6 +424,112 @@ function copyResult(){
   const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
   if(!lastColor){ToolBox.showToast(en?'Pick a color first':'请先取色','warning');return;}
   ToolBox.copyText(lastColor,en?'Copied '+lastColor:'已复制 '+lastColor);
+}
+
+var IPC_HISTORY_KEY = 'image_color_picker_history_v1';
+var IPC_MAX_HISTORY = 30;
+function __ipcIsEn(){ return !!(typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()); }
+function __ipcLoadHistory(){
+  try{
+    var raw = localStorage.getItem(IPC_HISTORY_KEY);
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  }catch(e){ return []; }
+}
+function __ipcSaveHistory(arr){
+  try{ localStorage.setItem(IPC_HISTORY_KEY, JSON.stringify(arr.slice(0, IPC_MAX_HISTORY))); }catch(e){}
+}
+function __ipcTime(t){
+  var d = new Date(t);
+  function q(x){ return (x<10?'0':'')+x; }
+  return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes())+':'+q(d.getSeconds());
+}
+function __ipcAddHistory(hex, r, g, b, hsl, x, y){
+  try{
+    var arr = __ipcLoadHistory();
+    // 连续取到同一颜色不重复记（方向键在同一纯色区移动时尤其明显）
+    if(arr.length && arr[0].hex === hex) return;
+    arr.unshift({ hex: hex, r: r, g: g, b: b, h: hsl.h, s: hsl.s, l: hsl.l, x: x, y: y, t: Date.now() });
+    __ipcSaveHistory(arr);
+    __ipcRenderHistory();
+  }catch(e){}
+}
+function __ipcRenderHistory(){
+  var box = document.getElementById('image_color_pickerHist');
+  if(!box) return;
+  var en = __ipcIsEn();
+  var arr = __ipcLoadHistory();
+  var bar = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 10px;">'
+    + '<strong style="font-size:14px;">' + (en?'Colour history':'取色历史') + '</strong>'
+    + '<span style="font-size:12px;color:var(--text-muted);">' + arr.length + ' / ' + IPC_MAX_HISTORY + '</span>'
+    + '<button type="button" class="btn" onclick="__ipcExportHistory()" style="font-size:12px;padding:4px 10px;">' + (en?'Export CSV':'导出颜色 CSV') + '</button>'
+    + '<button type="button" class="btn" onclick="__ipcClearHistory()" style="font-size:12px;padding:4px 10px;">' + (en?'Clear':'清空历史') + '</button>'
+    + '</div>';
+  if(!arr.length){
+    box.innerHTML = bar + '<p style="font-size:13px;color:var(--text-muted);margin:4px 0;">'
+      + (en?'No saved colours yet — pick a pixel to start a history. Only colours, coordinates and time are stored locally; the image itself is never saved.'
+           :'还没有历史颜色——在图片上取色后会自动记录。仅在本机保存颜色值、取样坐标和时间，不保存原图或文件路径。')
+      + '</p>';
+    return;
+  }
+  var items = arr.map(function(it, i){
+    var hsl = 'hsl(' + it.h + ', ' + it.s + '%, ' + it.l + '%)';
+    return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">'
+      + '<span onclick="__ipcHistoryAction(' + i + ',&quot;copy&quot;)" title="' + it.hex + '" style="width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:' + it.hex + ';flex:0 0 auto;cursor:pointer;"></span>'
+      + '<div style="flex:1 1 220px;min-width:180px;font-size:13px;line-height:1.6;"><strong>' + it.hex + '</strong>'
+      + '<div style="font-size:11.5px;color:var(--text-muted);">rgb(' + it.r + ', ' + it.g + ', ' + it.b + ') · ' + hsl + ' · x=' + it.x + ', y=' + it.y + ' · ' + __ipcTime(it.t) + '</div></div>'
+      + '<button type="button" class="btn" style="font-size:12px;padding:3px 9px;" onclick="__ipcHistoryAction(' + i + ',&quot;restore&quot;)">' + (en?'Restore':'恢复') + '</button>'
+      + '<button type="button" class="btn" style="font-size:12px;padding:3px 9px;" onclick="__ipcHistoryAction(' + i + ',&quot;copy&quot;)">' + (en?'Copy':'复制') + '</button>'
+      + '<button type="button" class="btn" style="font-size:12px;padding:3px 9px;" onclick="__ipcHistoryAction(' + i + ',&quot;remove&quot;)">' + (en?'Delete':'删除') + '</button>'
+      + '</div>';
+  }).join('');
+  box.innerHTML = bar + items;
+}
+function __ipcHistoryAction(i, action){
+  var arr = __ipcLoadHistory();
+  var it = arr[i];
+  if(!it) return;
+  var en = __ipcIsEn();
+  if(action === 'remove'){
+    arr.splice(i, 1);
+    __ipcSaveHistory(arr);
+    __ipcRenderHistory();
+    return;
+  }
+  if(action === 'copy'){
+    ToolBox.copyText(it.hex, en?'Copied '+it.hex:'已复制 '+it.hex);
+    return;
+  }
+  if(action === 'restore'){
+    lastColor = it.hex;
+    var btn = document.getElementById('copyColorBtn'); if(btn) btn.disabled = false;
+    var sw = document.getElementById('swatch'); if(sw) sw.style.background = it.hex;
+    document.getElementById('hex').textContent = it.hex;
+    document.getElementById('rgb').textContent = 'rgb(' + it.r + ', ' + it.g + ', ' + it.b + ')';
+    document.getElementById('hsl').textContent = 'hsl(' + it.h + ', ' + it.s + '%, ' + it.l + '%)';
+    ToolBox.showToast(en?'Restored '+it.hex:'已恢复 '+it.hex, 'success');
+  }
+}
+function __ipcClearHistory(){
+  if(!confirm(__ipcIsEn()?'Clear all saved colour picks?':'确定清空全部取色历史？')) return;
+  __ipcSaveHistory([]);
+  __ipcRenderHistory();
+}
+function __ipcExportHistory(){
+  var arr = __ipcLoadHistory();
+  var en = __ipcIsEn();
+  if(!arr.length){ ToolBox.showToast(en?'No history to export':'暂无历史可导出','warning'); return; }
+  var lines = ['HEX,R,G,B,H,S,L,X,Y,Time'];
+  arr.forEach(function(it){
+    lines.push([it.hex, it.r, it.g, it.b, it.h, it.s, it.l, it.x, it.y, __ipcTime(it.t)].join(','));
+  });
+  var blob = new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = 'image-color-picker-history.csv';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ a.remove(); URL.revokeObjectURL(url); }, 1000);
+  ToolBox.showToast(en?'History exported':'已导出取色历史 ' + arr.length + ' 条', 'success');
 }
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
@@ -501,21 +608,7 @@ function __image_color_pickerRender(keys,rk,en){
         });
         TBKit.matrix.table('#image_color_pickerTable',{head:head,rows:rows});
         TBKit.util.diffBox('#image_color_pickerDiff');
-        TBKit.history.mount('#image_color_pickerHist',function(rec){
-            __image_color_picker_skip=true;
-            try{
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
-                    var e=document.getElementById(k);
-                    if(!e) continue;
-                    var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
-                }
-                copyResult();
-            }catch(e2){}
-            __image_color_picker_skip=false;
-        });
+        __ipcRenderHistory();
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){
             var v=parseFloat(arr[j].d.__tbScore);
@@ -576,7 +669,7 @@ var __image_color_picker_f0=(typeof copyResult==='function')?copyResult:null;
 if(__image_color_picker_f0){
     copyResult=function(){ var __r=__image_color_picker_f0.apply(null,arguments); try{ __image_color_pickerExtras(); }catch(e){} return __r; };
 }
-function __image_color_pickerBoot(){ try{ __image_color_pickerPresets(); }catch(e){} }
+function __image_color_pickerBoot(){ try{ __image_color_pickerPresets(); }catch(e){} try{ __ipcRenderHistory(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __image_color_pickerBoot();
 else document.addEventListener('DOMContentLoaded', __image_color_pickerBoot);
 </script>

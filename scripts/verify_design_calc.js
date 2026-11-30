@@ -800,6 +800,12 @@ const CASES = [
 
   // ── §7.4 覆盖缺口线 · design/detector-28
   {
+    slug: "design/photo-aspect-ratio-calculator",
+    inputs: { w: "1920.5", h: "1080" },
+    expect: ["Enter valid width and height as positive whole pixels."],
+    ref: "像素尺寸必须为整数：旧实现先 Math.round(1920.5)=1921 再求 gcd，却仍用 1920.5 算比例，最简比例与宽高比自相矛盾；现拒绝小数像素。",
+  },
+  {
     slug: "design/detector-28",
     inputs: { matType: "paint", formaldehyde: "0.12", voc: "120", benzeneContent: "90" },
     expect: ["材料类型： 内墙涂料 甲醛释放量：0.12 mg/m³ VOC含量：120 g/L"],
@@ -2791,8 +2797,8 @@ const CASES = [
   {
     slug: "design/photo-aspect-ratio-calculator",
     inputs: { w: "" },
-    expect: ["Enter valid width and height (both positive)."],
-    ref: "宽度清空后旧实现 +''||1 静默按 1px 计算比例；现显式要求正数。默认 1920×1080 ⇒ 不命中。",
+    expect: ["Enter valid width and height as positive whole pixels."],
+    ref: "宽度清空后旧实现 +''||1 静默按 1px 计算比例；现显式要求正整数像素。默认 1920×1080 ⇒ 不命中。",
   },
   {
     slug: "design/detector-28",

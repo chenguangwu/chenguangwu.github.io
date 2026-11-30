@@ -225,6 +225,7 @@
           <input class="native-color" type="color" id="nativeColor" value="#4151e1" oninput="onNativeColorInput()" aria-label="快速选择颜色">
           <span style="font-size:12px;color:var(--text-muted);">RGB、HEX、HSL 均可直接输入</span>
         </div>
+        <p id="colorInputStatus" role="status" aria-live="polite" style="font-size:12.5px;margin:8px 0 0;display:none;color:var(--danger);"></p>
       </div>
     </div>
 
@@ -232,7 +233,7 @@
 
     <div class="toolbar" style="margin-top:12px;">
       <button type="button" class="btn primary" onclick="randomColor()">🎲 随机颜色</button>
-      <button type="button" class="btn" onclick="copyAll()">复制全部格式</button>
+      <button type="button" class="btn" id="copyAllBtn" onclick="copyAll()">复制全部格式</button>
       <button type="button" class="btn danger" onclick="clearHistory()">清空历史</button>
     </div>
   </div>
@@ -546,6 +547,21 @@ function rgbToCmyk(r, g, b){
   return `cmyk(${Math.round(c*100)}%, ${Math.round(m*100)}%, ${Math.round(y*100)}%, ${Math.round(k*100)}%)`;
 }
 
+var __colorInputInvalid = false;
+function __setColorInputInvalid(invalid, message){
+  __colorInputInvalid = !!invalid;
+  var status = document.getElementById('colorInputStatus');
+  if(status){
+    status.style.display = invalid ? 'block' : 'none';
+    status.textContent = invalid ? message : '';
+  }
+  var all = document.getElementById('copyAllBtn');
+  if(all) all.disabled = !!invalid;
+  document.querySelectorAll('.format-row .copy').forEach(function(b){ b.disabled = !!invalid; });
+  var cc = document.getElementById('contrastForeground');
+  if(cc) cc.setAttribute('aria-disabled', invalid ? 'true' : 'false');
+}
+function __colorEditEn(){ return !!(typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()); }
 function onHexInput(){
   const el = document.getElementById('hexInput');
   const raw = String(el.value).trim();
@@ -557,10 +573,14 @@ function onHexInput(){
     const [h, s, l] = rgbToHsl(...rgb, true);
     state.h = h; state.s = s; state.l = l;
     el.removeAttribute('aria-invalid'); el.style.borderColor=''; el.title='';
+    __setColorInputInvalid(false, '');
     update();
   } else {
     el.setAttribute('aria-invalid','true'); el.style.borderColor='var(--danger)';
-    el.title='HEX 需为 3、6 或 8 位';
+    el.title = __colorEditEn() ? 'HEX must be 3, 6 or 8 digits' : 'HEX 需为 3、6 或 8 位';
+    __setColorInputInvalid(true, __colorEditEn()
+      ? 'Invalid HEX input. Results still show the last valid colour; fix the input before copying.'
+      : 'HEX 输入无效，下方结果仍是上一次有效颜色；请修正后再复制。');
   }
 }
 
@@ -571,7 +591,13 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   const h = clampInput('hInput', 0, 360);
   const s = clampInput('sInput', 0, 100);
   const l = clampInput('lInput', 0, 100);
-  if(h === null || s === null || l === null) return;
+  if(h === null || s === null || l === null){
+    __setColorInputInvalid(true, __colorEditEn()
+      ? 'H/S/L must be numbers within range. Results still show the last valid colour.'
+      : 'H/S/L 需为范围内的数字，下方结果仍是上一次有效颜色；请补全后再复制。');
+    return;
+  }
+  __setColorInputInvalid(false, '');
   state.h = h; state.s = s; state.l = l;
   update();
 }
@@ -592,7 +618,13 @@ function clampInput(id, min, max){
 
 function onRgbInput(){
   const rgb = ['rInput', 'gInput', 'bInput'].map(id => clampInput(id, 0, 255));
-  if(rgb.some(v => v === null)) return;
+  if(rgb.some(v => v === null)){
+    __setColorInputInvalid(true, __colorEditEn()
+      ? 'R/G/B must be numbers within 0–255. Results still show the last valid colour.'
+      : 'R/G/B 需为 0–255 的数字，下方结果仍是上一次有效颜色；请补全后再复制。');
+    return;
+  }
+  __setColorInputInvalid(false, '');
   const [h, s, l] = rgbToHsl(...rgb, true);
   state.h = h;
   state.s = s;
@@ -603,6 +635,7 @@ function onRgbInput(){
 function onNativeColorInput(){
   const rgb = hexToRgb(document.getElementById('nativeColor').value);
   if(!rgb) return;
+  __setColorInputInvalid(false, '');
   const [h, s, l] = rgbToHsl(...rgb, true);
   state.h = h;
   state.s = s;
@@ -767,6 +800,10 @@ function copySwatch(btn, text){
 }
 
 function copyAll(){
+  if(__colorInputInvalid){
+    ToolBox.showToast(__colorEditEn()?'Fix the invalid colour input before copying':'请先修正无效的颜色输入再复制','warning');
+    return;
+  }
   const text = Array.from(document.querySelectorAll('.format-row .value')).map(v => v.textContent).join('\n');
   ToolBox.copyText(text, i18nText('msg265'));
 }
@@ -827,7 +864,11 @@ function renderContrast(r, g, b, hex){
 }
 
 function copyContrastColor(){
-  ToolBox.copyText(document.getElementById('hexInput').value.toUpperCase(), '已复制当前颜色');
+  if(__colorInputInvalid){
+    ToolBox.showToast(__colorEditEn()?'Fix the invalid colour input before copying':'请先修正无效的颜色输入再复制','warning');
+    return;
+  }
+  ToolBox.copyText(document.getElementById('hexInput').value.toUpperCase(), __colorEditEn()?'Current colour copied':'已复制当前颜色');
 }
 
 // 渲染预设

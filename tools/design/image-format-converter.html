@@ -1413,11 +1413,22 @@ window.__svgFileBlocked=__svgFileBlocked;
       downloadBlob(valid[0]);
       return;
     }
-    // 逐个下载（有延迟避免浏览器拦截）
-    valid.forEach(function(r, i) {
-      setTimeout(function() { downloadBlob(r); }, i * 300);
+    // 批量下载先持有结果快照（Blob 不随参数变更 / 清空而失效），每次触发时再创建临时 URL。
+    // 这样下载途中修改格式、尺寸或清空文件，也不会撤销尚未触发的下载链接。
+    var snapshot = valid.map(function(r) { return { blob: r.blob, name: r.name }; });
+    snapshot.forEach(function(r, i) {
+      setTimeout(function() {
+        if(!r.blob) return;
+        var url = URL.createObjectURL(r.blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = r.name;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function() { a.remove(); URL.revokeObjectURL(url); }, 1000);
+      }, i * 300);
     });
-    ToolBox.showToast('正在下载 ' + valid.length + ' 个文件...', 'info');
+    ToolBox.showToast('正在下载 ' + snapshot.length + ' 个文件...', 'info');
   };
 
   function downloadBlob(result) {

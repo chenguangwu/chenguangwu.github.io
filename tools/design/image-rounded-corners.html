@@ -797,6 +797,7 @@
   var cornerType = 'radius';   // radius | circle | ellipse | custom
   var bgType = 'transparent';   // transparent | solid | gradient
   var imgFileName = '';
+  var __ircLoadGen = 0;   // 加载代次：仅最新选择的文件可更新预览 / 文件名 / 下载状态
 
   // DOM 引用
   var uploadZone = document.getElementById('uploadZone');
@@ -859,16 +860,31 @@
 window.__svgFileBlocked=__svgFileBlocked;
   function loadImage(file) {
     if (__svgFileBlocked(file)) { return; }
-    imgFileName = file.name.replace(/\.[^.]+$/, '') || 'image';
-    var sizeMB = (file.size / 1024 / 1024).toFixed(2);
-    imgName.textContent = file.name;
-    imgSize.textContent = formatSize(file.size) + ' (' + file.naturalWidth + ' x ' + file.naturalHeight + ')';
+    var loadGen = ++__ircLoadGen;
+    var fileName = file.name;
+    var baseName = fileName.replace(/\.[^.]+$/, '') || 'image';
+    var en = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn());
+    // 新选择进入加载态：先禁用下载，避免旧图配新文件名；文件名和尺寸等解码成功再落定。
+    downloadBtn.disabled = true;
+    imgName.textContent = fileName;
+    imgSize.textContent = en ? 'Loading…' : '正在读取…';
 
     var reader = new FileReader();
+    reader.onerror = function() {
+      if(loadGen !== __ircLoadGen) return;
+      uploadInfo.style.display = 'none';
+      uploadZone.classList.remove('has-image');
+      imgSize.textContent = '';
+      ToolBox.showToast(en ? 'Could not read this file. Choose another image.' : '文件读取失败，请换一张图片。', 'error');
+    };
     reader.onload = function(e) {
+      if(loadGen !== __ircLoadGen) return;
       var img = new Image();
       img.onload = function() {
+        if(loadGen !== __ircLoadGen) return;
         uploadedImage = img;
+        imgFileName = baseName;
+        imgName.textContent = fileName;
         imgSize.textContent = img.naturalWidth + ' x ' + img.naturalHeight + ' \u00b7 ' + formatSize(file.size);
         imgThumb.src = e.target.result;
         uploadInfo.style.display = 'block';
@@ -881,6 +897,16 @@ window.__svgFileBlocked=__svgFileBlocked;
         ToolBox.showToast(i18nText('tool.image_load_ok'));
       };
       img.onerror = function() {
+        if(loadGen !== __ircLoadGen) return;
+        uploadedImage = null;
+        imgFileName = '';
+        uploadInfo.style.display = 'none';
+        uploadZone.classList.remove('has-image');
+        paramsSection.style.opacity = '0.4';
+        paramsSection.style.pointerEvents = 'none';
+        previewCanvas.style.display = 'none';
+        previewEmpty.style.display = '';
+        downloadBtn.disabled = true;
         ToolBox.showToast(i18nText('tool.image_load_error'), 'error');
       };
       img.src = e.target.result;
@@ -1173,6 +1199,7 @@ window.__svgFileBlocked=__svgFileBlocked;
 
   // 重置
   window.resetAll = function() {
+    __ircLoadGen++;
     uploadedImage = null;
     imgFileName = '';
     cornerType = 'radius';
