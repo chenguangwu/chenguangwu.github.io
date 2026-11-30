@@ -146,7 +146,7 @@
     <h2 data-zh="🧮 复数计算器（数理）">Complex Number Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="复数加减乘除运算、极坐标（模与幅角）转换，并在复平面上可视化。">Complex Number</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">加减：(a.re ± b.re, a.im ± b.im)；乘法：(a.re·b.re − a.im·b.im, a.re·b.im + a.im·b.re)；除法：分母 d = b.re² + b.im²，d = 0 报除零错误，否则 ((a.re·b.re + a.im·b.im)/d, (a.im·b.re − a.re·b.im)/d)；模 |A| = √(re² + im²)，辐角 θ = atan2(im, re)</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">加减：(a.re ± b.re, a.im ± b.im)；乘法：(a.re·b.re − a.im·b.im, a.re·b.im + a.im·b.re)；除法：先判 b.re 与 b.im 是否都恰为 0（是则报除零），否则令 m=max(|b.re|,|b.im|)、br=b.re/m、bi=b.im/m、D=br²+bi²，结果 ((a.re/m·br + a.im/m·bi)/D, (a.im/m·br − a.re/m·bi)/D)，缩放后避免极小除数平方下溢、也避免极大除数平方上溢；模 |A|=√(re²+im²)，辐角 θ=atan2(im,re)。显示：仅精确 0 的分量省略，非零微小分量用科学计数法，不再把 |v|<10⁻¹² 当 0。</div>
       <div class="formula-desc tb-bi"><span class="t-zh">输入两个复数的实部与虚部，完成加、减、乘、除运算，并以 a+bi 形式给出结果与模长。</span><span class="t-en">Add, subtract, multiply, and divide complex numbers with polar conversion</span></div>
     </div>
 
@@ -284,20 +284,25 @@ function cx(re,im){return {re,im};}
 function cxAdd(a,b){return cx(a.re+b.re,a.im+b.im);}
 function cxSub(a,b){return cx(a.re-b.re,a.im-b.im);}
 function cxMul(a,b){return cx(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);}
-function cxDiv(a,b){const d=b.re*b.re+b.im*b.im;if(d===0)return null;return cx((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d);}
+function cxDiv(a,b){
+  if(b.re===0&&b.im===0)return null;
+  const m=Math.max(Math.abs(b.re),Math.abs(b.im));
+  const br=b.re/m,bi=b.im/m,ar=a.re/m,ai=a.im/m,d=br*br+bi*bi;
+  return cx((ar*br+ai*bi)/d,(ai*br-ar*bi)/d);
+}
 function cxConj(a){return cx(a.re,-a.im);}
 function cxAbs(a){return Math.sqrt(a.re*a.re+a.im*a.im);}
 function cxArg(a){return Math.atan2(a.im,a.re);}
 function fmtIm(v){
-  if(Math.abs(v)<1e-12)return '';
-  const r=Math.abs(v)<1e-6||Math.abs(v)>=1e6?v.toExponential(4):parseFloat(v.toFixed(6));
+  if(v===0)return '';
   if(v===1)return 'i';
   if(v===-1)return '−i';
-  return (v>0?'':'−')+Math.abs(r)+'i';
+  const mag=Math.abs(v)<1e-6||Math.abs(v)>=1e6?v.toExponential(4):parseFloat(v.toFixed(6)).toString();
+  return (v>0?'':'−')+mag+'i';
 }
 function fmtCx(z){
-  if(Math.abs(z.im)<1e-12)return fmt(z.re);
-  if(Math.abs(z.re)<1e-12)return fmtIm(z.im);
+  if(z.im===0)return fmt(z.re);
+  if(z.re===0)return fmtIm(z.im);
   return fmt(z.re)+(z.im>0?' + ':' − ')+fmtIm(Math.abs(z.im));
 }
 function fmt(v){
@@ -328,8 +333,9 @@ function doOp(op){
   else if(op==='conjA'){result=cxConj(a);label='共轭 Ā';}
   else if(op==='absA'){const __h3='<div class="cx-display">|A| = √('+fmt(a.re)+'² + '+fmt(a.im)+'²) = '+fmt(cxAbs(a))+'</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h3;return;}
   else if(op==='pow2A'){result=cxMul(a,a);label='A²';}
+  const __en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   const __h4='<div class="cx-display">'+label+' = '+fmtCx(result)+'</div>'+
-    '<div class="polar-display">极坐标：r = '+fmt(cxAbs(result))+'，θ = '+fmtAngle(cxArg(result))+'</div>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h4;
+    '<div class="polar-display">'+(__en?'Polar: ':'极坐标：')+'r = '+fmt(cxAbs(result))+(__en?', θ = ':'，θ = ')+fmtAngle(cxArg(result))+'</div>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h4;
 }
 function err(msg){return '<p style="color:var(--danger);">'+msg+'</p>';}
 function setupCanvas(){

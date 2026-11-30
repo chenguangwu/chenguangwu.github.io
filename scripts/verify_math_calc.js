@@ -56,6 +56,10 @@ const CASES = [
 
   { slug: "math/law-of-sines", inputs: { b: "12", A: "40", B: "60" }, expect: ["8.907"], ref: "a=b·sinA/sinB=12×sin40°/sin60°=12×0.642788/0.866025=8.907（默认 10,30°,45° 避开）" },
   { slug: "math/law-of-cosines", inputs: { a: "5", b: "7", C: "60" }, expect: ["6.245"], ref: "c=√(a²+b²−2ab·cosC)=√(25+49−70×0.5)=√39=6.245（默认 3,4,90° 避开）" },
+  { slug: "math/complex-number", inputs: { aRe: "1e-200", aIm: "0", bRe: "1e-200", bIm: "0" }, clicks: ["doOp('div')"], expect: ["A ÷ B = 1", "r = 1"], ref: "第65批：1e-200 ÷ 1e-200 = 1；旧 d=b.re²+b.im² 下溢为 0 误报除零。缩放除法 m=1e-200、br=1、D=1。" },
+  { slug: "math/complex-number", inputs: { aRe: "0", aIm: "1e-13", bRe: "0", bIm: "0" }, clicks: ["doOp('add')"], expect: ["1.0000e-13i"], ref: "第65批：微小非零虚部 1e-13 曾被 |v|<1e-12 省略显示为 0；现仅精确 0 省略，非零用科学计数。" },
+  { slug: "math/complex-number", inputs: { aRe: "1", aIm: "0", bRe: "0", bIm: "0" }, clicks: ["doOp('div')"], expect: ["除零错误：B = 0"], ref: "第65批：除数实虚部都恰为 0 才报除零，不再依赖平方和 d===0，避免极小非零误判。" },
+
   { slug: "math/dot-product", inputs: { ax: "2", ay: "3", az: "4", bx: "5", by: "6", bz: "7" }, expect: ["56.00"], ref: "A·B=2×5+3×6+4×7=10+18+28=56.00（默认 (1,2,3)·(4,5,6)=32.00 避开）" },
   { slug: "math/determinant-2x2", inputs: { a: "3", b: "1", c: "2", d: "5" }, expect: ["13.00"], ref: "|A|=ad−bc=3×5−1×2=13.00（默认 1,2,3,4→−2.00 避开）" },
   { slug: "math/geometric-series-sum", inputs: { a: "3", r: "2", n: "5" }, expect: ["93.0000"], ref: "Sₙ=a(1−rⁿ)/(1−r)=3×(1−32)/(1−2)=93.0000（默认 1,0.5,4 避开）" },
