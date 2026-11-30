@@ -865,6 +865,20 @@ const CASES = [
     ref: "第957批：首次生成后按条缓存双色与单元尺寸；只改图案类型再 gen()，颜色与尺寸不变。旧实现每次事件重抽全部纹理属性。"
   },
   {
+    slug: "design/generator-10",
+    inputs: {},
+    clicks: ["document.getElementById('cnt').value='2';document.getElementById('atype').value='fadeIn';gen(true);var a=__g10CssItems.slice();gen(true);var b=__g10CssItems.slice();var n=function(x){return x.join('').match(/@keyframes ([\w-]+)/g)||[];};var ov=n(a).filter(function(x){return n(b).indexOf(x)>=0;}).length;var pure=a.join('')+(b.join(''));document.getElementById('__tbProbe').textContent='G10CSS PURE='+(/生成结果|^\d+\./m.test(pure)?'N':'Y')+' OV='+ov+' N='+a.length;"],
+    expect: ["G10CSS PURE=Y OV=0 N=2"],
+    ref: "第44批：复制源改为 __g10CssItems 纯 CSS，不含标题/编号；每批动画名带 batch 序号，两批 keyframes 无交集。旧码 copyRes 读 #res.innerText（混入标题与编号），且重抽后名称可能重复。",
+  },
+  {
+    slug: "design/generator-11",
+    inputs: {},
+    clicks: ["document.getElementById('cnt').value='2';gen(true);var a=__g11CssItems.slice();gen(true);var b=__g11CssItems.slice();var n=function(x){return x.join('').match(/\.texture-[\w-]+/g)||[];};var ov=n(a).filter(function(x){return n(b).indexOf(x)>=0;}).length;document.getElementById('__tbProbe').textContent='G11CSS PURE='+(/生成结果|^\d+\./m.test(a.join('')+b.join(''))?'N':'Y')+' OV='+ov+' N='+a.length;"],
+    expect: ["G11CSS PURE=Y OV=0 N=2"],
+    ref: "第44批：复制源改为 __g11CssItems 纯 CSS，不含标题/编号；类名带 batch 序号，两批选择器无交集。旧码 copyRes 读 #res.innerText，类名固定 texture-1..n 会覆盖。",
+  },
+  {
     slug: "design/stripe-pattern",
     inputs: { angle: "135", width: "32", color1: "#12b886", color2: "#ff6b6b", stripeType: "multi" },
     expect: ["background: repeating-linear-gradient(135deg, #12b886, #12b886 32px, #ff6b6b 32px, #ff6b6b 64px, #12b886 64px, #12b886 96px);"],
@@ -1790,9 +1804,9 @@ const CASES = [
       "radius": "42"
     },
     "expect": [
-      "abc123测试\nabc123测试\n42\n42\nabc123测试 abc123测试 abc123测试"
+      "ab\nabc123测试\n42\n21\nab ab ab"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"emoji\":\"abc123测试\",\"bgColor\":\"abc123测试\",\"size\":\"42\",\"radius\":\"42\"}，输出区含「abc123测试\nabc123测试\n42\n42\nabc123测试 abc123测…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "口径更新（组合字符簇）：注入超长 emoji 文本 abc123测试，输入/生成均按用户感知字符簇截到前 2 个（ab），而非 UTF-16 前 4 单元；radius 由 42 钳到 size/2=21。旧实现 maxlength=4 会保留 abc1；空输入也不再静默回退 🚀。"
   },
   {
     "slug": "design/farnsworth-d15-test",
@@ -1817,9 +1831,9 @@ const CASES = [
       "radius": "42"
     },
     "expect": [
-      "abc123测试\nabc123测试\nabc123测试\n42\n42\nabc123测试 abc123测试 abc123测试"
+      "ab\nabc123测试\nabc123测试\n42\n21\nab ab ab"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"text\":\"abc123测试\",\"bgColor\":\"abc123测试\",\"textColor\":\"abc123测试\",\"size\":\"42\",\"radius\":\"42\"}，输出区含「abc123测试\nabc123测试\nabc123测试\n42\n42\nabc123测…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "口径更新（组合字符簇）：注入超长文本 abc123测试，输入/生成均按用户感知字符簇截到前 2 个（ab），而非 UTF-16 前 2 单元或 maxlength=2；radius 由 42 钳到 size/2=21。空输入也不再静默回退 T。"
   },
   {
     "slug": "design/flexbox-generator",
@@ -3417,7 +3431,7 @@ const CASES = [
 },
 {
   slug: "design/favicon-from-text",
-  inputs: { size: "9999", radius: "9999" },
+  inputs: { text: "AB", size: "9999", radius: "9999" },
   clicks: ["var s0=document.getElementById('size').value;generate();document.getElementById('__svg_probe').textContent='IN:'+s0+'|CLAMP:'+document.getElementById('size').value+'|'+document.getElementById('radius').value;"],
   expect: ["IN:9999|CLAMP:256|128"],
   ref: "D-N76：旧码 size 只夹下限、radius 只夹下限，注入 9999 直接建 9999px 画布且半径远超半边长导致贝塞尔路径自交；修复后 size 夹到 16–256、radius 夹到 ≤size/2 并回写输入框。探针回显注入原值 9999；旧码 CLAMP:9999|9999 ⇒ 强判别。",
@@ -3438,7 +3452,7 @@ const CASES = [
 },
 {
   slug: "design/favicon-from-emoji",
-  inputs: { size: "9999", radius: "9999" },
+  inputs: { emoji: "🚀", size: "9999", radius: "9999" },
   clicks: ["var s0=document.getElementById('size').value;generate();document.getElementById('__svg_probe').textContent='IN:'+s0+'|CLAMP:'+document.getElementById('size').value+'|'+document.getElementById('radius').value;"],
   expect: ["IN:9999|CLAMP:256|128"],
   ref: "D-N82：旧码 size 只夹下限、radius 只夹下限，HTML max=256/100 不参与脚本校验，默认 128 下 radius=100 即生成自交路径；修复后 size 夹到 16–256、radius 夹到 ≤size/2 并回写输入框。探针回显注入原值 9999；旧码 CLAMP:9999|9999 ⇒ 强判别。",

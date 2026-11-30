@@ -41,7 +41,8 @@
 .color-row input[type=color]{width:40px;height:32px;border:1px solid var(--border);border-radius:6px;cursor:pointer;padding:2px;}
 .color-row input[type=text]{flex:1;padding:8px 10px;font-size:13px;font-family:'SF Mono',monospace;border:1px solid var(--border);border-radius:6px;}
 .shape-tabs{display:flex;gap:6px;margin-bottom:16px;}
-.shape-tab{flex:1;padding:10px;text-align:center;border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:12px;background:var(--card-bg);color:var(--text-light);transition:all 0.15s;}
+.shape-tab{flex:1;padding:10px;text-align:center;border:1px solid var(--border);border-radius:8px;cursor:pointer;font:inherit;font-size:12px;background:var(--card-bg);color:var(--text-light);transition:all 0.15s;}
+.shape-tab:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .shape-tab.active{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;border-color:transparent;}
 .tabs-nav{display:flex;gap:0;margin-bottom:16px;border-bottom:1px solid var(--border);}
 .tab-btn{padding:10px 14px;border:none;background:none;cursor:pointer;font-size:13px;color:var(--text-light);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s;}
@@ -49,7 +50,10 @@
 .tab-content{display:none;}
 .tab-content.active{display:block;}
 .preset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;}
-.preset-item{border:1px solid var(--border);border-radius:8px;overflow:hidden;cursor:pointer;transition:all 0.15s;}
+.preset-item{position:relative;border:1px solid var(--border);border-radius:8px;overflow:hidden;cursor:pointer;transition:all 0.15s;background:var(--card-bg);color:inherit;font:inherit;text-align:left;padding:0;width:100%;}
+.preset-item:focus-visible,.preset-apply:focus-visible,.preset-del:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.preset-apply{border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:0;width:100%;cursor:pointer;display:block;}
+.preset-del{position:absolute;right:6px;bottom:5px;border:0;background:transparent;cursor:pointer;font-size:14px;line-height:1;padding:2px;border-radius:4px;}
 .preset-item:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.1);border-color:var(--primary);}
 .preset-item .preset-preview{height:80px;display:flex;align-items:center;justify-content:center;}
 .preset-item .preset-inner{width:50px;height:50px;border-radius:12px;}
@@ -181,10 +185,10 @@
       <button type="button" class="btn warning" onclick="toggleFavorite()" id="favBtn">⭐ 收藏</button>
     </div>
     
-    <div class="shape-tabs">
-      <div class="shape-tab active" onclick="setShape('box')" id="shapeBox">⬜ 方形</div>
-      <div class="shape-tab" onclick="setShape('circle')" id="shapeCircle">⭕ 圆形</div>
-      <div class="shape-tab" onclick="setShape('button')" id="shapeButton">🔘 按钮</div>
+    <div class="shape-tabs" role="group" aria-label="形状">
+      <button type="button" class="shape-tab active" aria-pressed="true" onclick="setShape('box')" id="shapeBox">⬜ 方形</button>
+      <button type="button" class="shape-tab" aria-pressed="false" onclick="setShape('circle')" id="shapeCircle">⭕ 圆形</button>
+      <button type="button" class="shape-tab" aria-pressed="false" onclick="setShape('button')" id="shapeButton">🔘 按钮</button>
     </div>
     
         <div class="formula-box">
@@ -378,7 +382,7 @@ function syncColor(){
 
 function setShape(shape){
   currentShape = shape;
-  document.querySelectorAll('.shape-tab').forEach(t => t.classList.toggle('active', t.id === 'shape' + shape.charAt(0).toUpperCase() + shape.slice(1)));
+  document.querySelectorAll('.shape-tab').forEach(t => { const on=t.id === 'shape' + shape.charAt(0).toUpperCase() + shape.slice(1); t.classList.toggle('active', on); t.setAttribute('aria-pressed', on?'true':'false'); });
   generate();
 }
 
@@ -526,12 +530,12 @@ function buildPresetGrid(){
     const shadow = `${p.distance/2}px ${p.distance/2}px ${p.blur/2}px ${darkColor}, -${p.distance/2}px -${p.distance/2}px ${p.blur/2}px ${lightColor}`;
     
     return `
-      <div class="preset-item" onclick='applyPreset(${JSON.stringify(p)})' title="${p.name}">
+      <button type="button" class="preset-item" onclick='applyPreset(${JSON.stringify(p)})' aria-label="${__glassColorT('应用预设','Apply preset')} ${p.name}">
         <div class="preset-preview" style="background:${p.bg};">
           <div class="preset-inner" style="background:${p.bg};border-radius:${p.radius/3}px;box-shadow:${shadow};"></div>
         </div>
         <div class="preset-name">${p.name}</div>
-      </div>
+      </button>
     `;
   }).join('');if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('presetGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('presetGrid').innerHTML=__h3;
 }
@@ -560,14 +564,14 @@ function renderFavorites(){
     const shadow = `${p.distance/2}px ${p.distance/2}px ${p.blur/2}px ${darkColor}, -${p.distance/2}px -${p.distance/2}px ${p.blur/2}px ${lightColor}`;
     
     return `
-      <div class="preset-item" onclick='applyPreset(${JSON.stringify(p)})' title="${f.name}">
-        <div class="preset-preview" style="background:${p.bg};">
-          <div class="preset-inner" style="background:${p.bg};border-radius:${p.radius/3}px;box-shadow:${shadow};"></div>
-        </div>
-        <div class="preset-name" style="display:flex;justify-content:space-between;align-items:center;">
-          <span>${f.name}</span>
-          <span style="cursor:pointer;" onclick="event.stopPropagation();removeFav(${i})">🗑️</span>
-        </div>
+      <div class="preset-item">
+        <button type="button" class="preset-apply" onclick='applyPreset(${JSON.stringify(p)})' aria-label="${__glassColorT('应用收藏','Apply favorite')} ${f.name}">
+          <div class="preset-preview" style="background:${p.bg};">
+            <div class="preset-inner" style="background:${p.bg};border-radius:${p.radius/3}px;box-shadow:${shadow};"></div>
+          </div>
+          <div class="preset-name">${f.name}</div>
+        </button>
+        <button type="button" class="preset-del" onclick="removeFav(${i})" aria-label="${__glassColorT('删除收藏','Delete favorite')} ${f.name}">🗑️</button>
       </div>
     `;
   }).join('');if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h5;

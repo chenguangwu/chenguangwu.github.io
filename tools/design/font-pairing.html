@@ -28,9 +28,13 @@
 <link rel="stylesheet" href="/vendor/fonts/font-pairing/font-pairing.css">
 <style>
 .category-tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
-.category-tab{padding:8px 16px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:13px;background:var(--card-bg);color:var(--text-light);transition:all 0.15s;}
+.category-tab{padding:8px 16px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font:inherit;font-size:13px;background:var(--card-bg);color:var(--text-light);transition:all 0.15s;}
+.category-tab:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .category-tab.active{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;border-color:transparent;}
-.font-card{background:var(--card-bg);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:16px;transition:all 0.15s;}
+.font-card{position:relative;background:var(--card-bg);border:1px solid var(--border);border-radius:12px;padding:0;margin-bottom:16px;transition:all 0.15s;}
+.pair-apply{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;font:inherit;padding:24px;cursor:pointer;border-radius:12px;}
+.pair-apply:focus-visible,.fav-toggle:focus-visible,.mini-pair-apply:focus-visible,.mini-del:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.fav-toggle{position:absolute;top:18px;right:18px;z-index:2;min-width:38px;}
 .font-card:hover{box-shadow:0 8px 25px rgba(0,0,0,0.08);border-color:var(--primary);}
 .font-card .font-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;}
 .font-card .font-names{flex:1;}
@@ -55,7 +59,9 @@
 .tab-content{display:none;}
 .tab-content.active{display:block;}
 .pair-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;}
-.mini-pair{border:1px solid var(--border);border-radius:8px;padding:16px;cursor:pointer;transition:all 0.15s;background:var(--card-bg);}
+.mini-pair{position:relative;border:1px solid var(--border);border-radius:8px;padding:0;cursor:default;transition:all 0.15s;background:var(--card-bg);}
+.mini-pair-apply{border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:16px;width:100%;cursor:pointer;display:block;border-radius:8px;}
+.mini-del{position:absolute;right:8px;bottom:8px;border:0;background:transparent;cursor:pointer;font-size:14px;padding:2px;border-radius:4px;}
 .mini-pair:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.08);}
 .mini-pair .mini-title{font-size:20px;font-weight:700;color:var(--heading);margin-bottom:6px;line-height:1.2;}
 .mini-pair .mini-body{font-size:12px;color:var(--text-light);line-height:1.5;margin-bottom:8px;}
@@ -194,12 +200,12 @@
 
   <div class="card">
     <div class="category-tabs" id="categoryTabs">
-      <div class="category-tab active" data-cat="modern" onclick="setCategory('modern')">现代简约</div>
-      <div class="category-tab" data-cat="classic" onclick="setCategory('classic')">经典衬线</div>
-      <div class="category-tab" data-cat="handwriting" onclick="setCategory('handwriting')">手写风格</div>
-      <div class="category-tab" data-cat="geometric" onclick="setCategory('geometric')">几何无衬线</div>
-      <div class="category-tab" data-cat="display" onclick="setCategory('display')">展示标题</div>
-      <div class="category-tab" data-cat="mono" onclick="setCategory('mono')">等宽代码</div>
+      <button type="button" class="category-tab active" aria-pressed="true" data-cat="modern" onclick="setCategory('modern')">现代简约</button>
+      <button type="button" class="category-tab" aria-pressed="false" data-cat="classic" onclick="setCategory('classic')">经典衬线</button>
+      <button type="button" class="category-tab" aria-pressed="false" data-cat="handwriting" onclick="setCategory('handwriting')">手写风格</button>
+      <button type="button" class="category-tab" aria-pressed="false" data-cat="geometric" onclick="setCategory('geometric')">几何无衬线</button>
+      <button type="button" class="category-tab" aria-pressed="false" data-cat="display" onclick="setCategory('display')">展示标题</button>
+      <button type="button" class="category-tab" aria-pressed="false" data-cat="mono" onclick="setCategory('mono')">等宽代码</button>
     </div>
     
     <div id="fontPairs"></div>
@@ -370,7 +376,7 @@ const FONT_PAIRS = {
 
 function setCategory(cat){
   currentCategory = cat;
-  document.querySelectorAll('.category-tab').forEach(t => t.classList.toggle('active', t.dataset.cat === cat));
+  document.querySelectorAll('.category-tab').forEach(t => { const on=t.dataset.cat === cat; t.classList.toggle('active', on); t.setAttribute('aria-pressed', on?'true':'false'); });
   renderFontPairs();
 }
 
@@ -383,24 +389,26 @@ function renderFontPairs(){
     const key = `${p.title}-${p.body}`;
     const isFav = favs.some(f => f.title === p.title && f.body === p.body);
     return `
-      <div class="font-card" onclick="selectPair(${i})">
-        <div class="font-header">
-          <div class="font-names">
-            <div class="font-title">${p.title} + ${p.body}</div>
-            <div class="font-sub">标题 ${p.titleWeight} / 正文 ${p.bodyWeight}</div>
+      <div class="font-card">
+        <button type="button" class="pair-apply" onclick="selectPair(${i})" aria-label="${__fontPairEn()?'Apply pair':'应用字体搭配'} ${p.title} + ${p.body}">
+          <div class="font-header">
+            <div class="font-names">
+              <div class="font-title">${p.title} + ${p.body}</div>
+              <div class="font-sub">标题 ${p.titleWeight} / 正文 ${p.bodyWeight}</div>
+            </div>
           </div>
-          <button type="button" class="btn ${isFav ? 'warning' : ''}" onclick="event.stopPropagation();toggleFav(${i})">${isFav ? '⭐' : '☆'}</button>
-        </div>
-        <div class="preview-title" style="font-family:${cjkStack(p.title)};font-weight:${p.titleWeight};" id="ptitle-${i}">The Quick Brown Fox</div>
-        <div class="preview-body" style="font-family:${cjkStack(p.body)};font-weight:${p.bodyWeight};" id="pbody-${i}">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</div>
-        <div class="font-tags">
-          ${p.tags.map(t => `<span class="font-tag">${t}</span>`).join('')}
-        </div>
-        <div class="font-load-status">
-          <span data-font="${p.title}" data-weight="${p.titleWeight}">标题字体：检测中…</span>
-          <span>·</span>
-          <span data-font="${p.body}" data-weight="${p.bodyWeight}">正文字体：检测中…</span>
-        </div>
+          <div class="preview-title" style="font-family:${cjkStack(p.title)};font-weight:${p.titleWeight};" id="ptitle-${i}">The Quick Brown Fox</div>
+          <div class="preview-body" style="font-family:${cjkStack(p.body)};font-weight:${p.bodyWeight};" id="pbody-${i}">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</div>
+          <div class="font-tags">
+            ${p.tags.map(t => `<span class="font-tag">${t}</span>`).join('')}
+          </div>
+          <div class="font-load-status">
+            <span data-font="${p.title}" data-weight="${p.titleWeight}">标题字体：检测中…</span>
+            <span>·</span>
+            <span data-font="${p.body}" data-weight="${p.bodyWeight}">正文字体：检测中…</span>
+          </div>
+        </button>
+        <button type="button" class="btn fav-toggle ${isFav ? 'warning' : ''}" aria-pressed="${isFav?'true':'false'}" aria-label="${__fontPairEn()?(isFav?'Remove from favorites':'Add to favorites'):(isFav?'取消收藏':'收藏')} ${p.title} + ${p.body}" onclick="toggleFav(${i})">${isFav ? '⭐' : '☆'}</button>
       </div>
     `;
   }).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){container.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}container.innerHTML=__h0;
@@ -540,15 +548,17 @@ function renderFavorites(){
   const __h2=`
     <div class="pair-grid">
       ${favs.map((f, i) => `
-        <div class="mini-pair" onclick="applyFav(${i})">
-          <div class="mini-title" style="font-family:'${f.title}',sans-serif;font-weight:${f.titleWeight};">Aa 标题</div>
-          <div class="mini-body" style="font-family:'${f.body}',sans-serif;font-weight:${f.bodyWeight};">正文文字示例</div>
-          <div class="mini-names">
-            <span>${f.title}</span>
-            <span>+</span>
-            <span>${f.body}</span>
-            <span style="margin-left:auto;cursor:pointer;" onclick="event.stopPropagation();removeFav(${i})">🗑️</span>
-          </div>
+        <div class="mini-pair">
+          <button type="button" class="mini-pair-apply" onclick="applyFav(${i})" aria-label="${__fontPairEn()?'Apply favorite':'应用收藏'} ${f.title} + ${f.body}">
+            <div class="mini-title" style="font-family:'${f.title}',sans-serif;font-weight:${f.titleWeight};">Aa 标题</div>
+            <div class="mini-body" style="font-family:'${f.body}',sans-serif;font-weight:${f.bodyWeight};">正文文字示例</div>
+            <div class="mini-names">
+              <span>${f.title}</span>
+              <span>+</span>
+              <span>${f.body}</span>
+            </div>
+          </button>
+          <button type="button" class="mini-del" onclick="removeFav(${i})" aria-label="${__fontPairEn()?'Delete favorite':'删除收藏'} ${f.title} + ${f.body}">🗑️</button>
         </div>
       `).join('')}
     </div>

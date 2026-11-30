@@ -146,7 +146,7 @@
 <div><label for="tBg">底色</label><input type="color" id="tBg" value="#0F172A"></div>
 <div><label for="tColorMode">配色方式</label><select id="tColorMode"><option value="rand">双色随机</option><option value="fix">使用主色 / 底色</option></select></div>
 <div><label for="tSize">单元尺寸（px，留空随机）</label><input type="number" id="tSize" min="8" max="64" step="1" placeholder="留空随机 8~64"></div></div>
-<div class="toolbar"><div id="generator_11Presets"></div><button type="button" class="btn primary" onclick="gen(true)" title="重新随机全部属性">生成（重新随机）</button><button class="btn" type="button" onclick="__generator_11Export()">导出明细 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
+<div class="toolbar"><div id="generator_11Presets"></div><button type="button" class="btn primary" onclick="gen(true)" title="重新随机全部属性">生成（重新随机）</button><button class="btn" type="button" onclick="__generator_11Export()">导出明细 CSV</button><button type="button" class="btn" onclick="copyRes()">复制全部 CSS</button></div>
 <div class="result-box" id="res"></div> <div id="generator_11Table"></div> <div id="generator_11Diff"></div> <div id="generator_11Chart"></div> <div id="generator_11Hist"></div>
   </div>
 
@@ -239,7 +239,12 @@ function randColor() {
   return randItem(colors);
 }
 var __g11RandCache=[];
+var __g11CssItems=[];
+var __g11BatchSeq=0;
 function gen(regenerate) {
+  __g11CssItems=[];
+  if(regenerate || !__g11BatchSeq) __g11BatchSeq++;
+  const batch=__g11BatchSeq;
   const n = Math.min(Math.max(parseInt(document.getElementById('cnt').value) || 5, 1), 50);
   if(regenerate) __g11RandCache.length=0;
   const elVal=function(id){var e=document.getElementById(id);return e?String(e.value).trim():'';};
@@ -282,18 +287,27 @@ function gen(regenerate) {
       css = `background-color: ${c2};\nbackground-image: radial-gradient(circle at 50% 0, ${c1} 20%, transparent 20%), radial-gradient(circle at 50% 100%, ${c1} 20%, transparent 20%);\nbackground-size: ${size}px ${size}px;`;
     }
     const preview = css.replace(/\n/g, ' ');
+    const cls = 'texture-' + batch + '-' + (i+1);
+    const cssItem = '.' + cls + ' {\n  ' + css.split('\n').join('\n  ') + '\n}';
+    __g11CssItems[i] = cssItem;
     html += `<div style="margin:8px 0;padding:10px;background:var(--bg-hover);border-radius:8px;">
       <strong>${i+1}. ${label}</strong>
-      <pre style="margin:6px 0 0;white-space:pre-wrap;word-break:break-all;font-size:12px;">.texture-${i+1} {
-  ${css}
-}</pre>
+      <pre id="g11css-${i}" style="margin:6px 0 0;white-space:pre-wrap;word-break:break-all;font-size:12px;">${cssItem}</pre>
+      <button type="button" class="btn" style="margin-top:6px;" onclick="__g11CopyItem(${i})">复制此项 CSS</button>
       <div style="margin-top:8px;height:60px;border-radius:6px;${preview}"></div>
     </div>`;
   }
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h0;
 }
+function __g11CopyItem(i){
+  const css=__g11CssItems[i];
+  if(!css){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Generate first':'请先生成')); return; }
+  ToolBox.copyText(css, ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Copied item CSS':'已复制此项 CSS'));
+}
 function copyRes() {
-  ToolBox.copyText(document.getElementById('res').innerText);
+  const css=__g11CssItems.filter(Boolean).join('\n\n');
+  if(!css){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Nothing to copy':'无内容可复制')); return; }
+  ToolBox.copyText(css, ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Copied all CSS':'已复制全部 CSS'));
 }
 function __bindG11(){
     var ids=['cnt','tPattern','tMain','tBg','tColorMode','tSize'];

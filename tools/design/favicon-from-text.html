@@ -150,7 +150,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入文字或字母，生成简洁的文字型网站图标（favicon），支持配色与字体调节，便于小站点快速获得品牌标识。">Type a letter or a short text to build a clean text-based favicon with adjustable colours and fonts for a quick brand mark.</p>
 
     <div class="input-row">
-      <div><label for="text">文字 (1-2字符)</label><input type="text" id="text" value="T" maxlength="2"></div>
+      <div><label for="text">文字 (1-2字符)</label><input type="text" id="text" value="T" maxlength="8" title="最多 2 个字符簇；组合 Emoji / 变音字母按一个字符计" oninput="__favTextClamp()"></div>
       <div><label for="bgColor">背景色</label><input type="color" id="bgColor" value="#4338CA"></div>
       <div><label for="textColor">文字颜色</label><input type="color" id="textColor" value="#ffffff"></div>
       <div><label for="size">大小 (px)</label><input type="number" id="size" value="64" min="16" max="256" placeholder="如 64（16–256）"></div>
@@ -253,12 +253,28 @@ function __favTextStale(){
   return '';
 }
 function __favEsc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function __favTextGraphemes(str){
+  try{ return Array.from(new Intl.Segmenter('zh',{granularity:'grapheme'}).segment(str), function(x){return x.segment;}); }
+  catch(e){ return Array.from(str); }
+}
+function __favTextClamp(){
+  const el=document.getElementById('text'); if(!el) return;
+  const gs=__favTextGraphemes(el.value);
+  if(gs.length>2){ const caret=el.selectionStart; el.value=gs.slice(0,2).join(''); el.setSelectionRange(Math.min(caret,el.value.length),Math.min(caret,el.value.length)); }
+}
+function __favTextEn(){try{return !!(TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return document.documentElement.lang==='en-US';}}
 function generate(){
-  const text = document.getElementById('text').value || 'T';
+  const text = __favTextGraphemes(document.getElementById('text').value).slice(0,2).join('');
   const bg = document.getElementById('bgColor').value;
   const tc = document.getElementById('textColor').value;
   const size = Math.min(256, Math.max(16, parseInt(document.getElementById('size').value) || 64));
   const radius = Math.min(size/2, Math.max(0, parseInt(document.getElementById('radius').value) || 0));
+  if(!text){
+    lastURL=''; __favTextLastSig='';
+    document.getElementById('preview').innerHTML='<p style="color:var(--danger);margin:0;">⚠ '+(__favTextEn()?'Enter 1–2 characters before generating.':'请先输入 1–2 个字符再生成。')+'</p>';
+    document.getElementById('size').value=String(size); document.getElementById('radius').value=String(radius);
+    return;
+  }
   document.getElementById('size').value = String(size);
   document.getElementById('radius').value = String(radius);
   const canvas = document.createElement('canvas');
