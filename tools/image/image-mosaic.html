@@ -452,7 +452,9 @@ window.__svgFileBlocked=__svgFileBlocked;
     var token = ++loadToken;
     imageLoading = true;
     var img = new Image();
-    var url = URL.createObjectURL(file);
+    var url;
+    try { url = URL.createObjectURL(file); }
+    catch(e) { imageLoading = false; document.getElementById('controls').style.display = 'none'; document.getElementById('drop-zone').style.display = ''; updateMeta(); __mosaicToast(__mosaicT('图片读取失败：无法创建本地预览。','Could not read the image: failed to create a local preview.'), 'error'); return; }
     img.onload = function(){
       if(token !== loadToken){
         URL.revokeObjectURL(url);
@@ -950,11 +952,20 @@ window.__svgFileBlocked=__svgFileBlocked;
           return;
         }
         var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'mosaic-' + Date.now() + '.' + ext;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
+        var url;
+        try {
+          url = URL.createObjectURL(blob);
+          a.href = url;
+          a.download = 'mosaic-' + Date.now() + '.' + ext;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function(){ try{URL.revokeObjectURL(url);}catch(e){} a.remove(); }, 800);
+        } catch(e) {
+          if(url){try{URL.revokeObjectURL(url);}catch(ignored){}}
+          if(a.parentNode)a.remove();
+          __mosaicToast(__mosaicT('导出失败：无法创建或触发下载链接。','Export failed: could not create or trigger the download link.'), 'error');
+          return;
+        }
         __mosaicToast(i18nText('toast.msg141'), 'success');
       }, type, 0.92);
     } catch (e) {

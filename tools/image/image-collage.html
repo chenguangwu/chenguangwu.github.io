@@ -954,11 +954,19 @@ function download(type){
   try { src.toBlob(function(blob){
     if(flattened) render();
     if(!blob){ ToolBox.showToast(i18nText('toast.msg511'), 'error'); return; }
-    var url = URL.createObjectURL(blob);
+    var url;
     var a = document.createElement('a');
-    a.href = url; a.download = 'collage-' + Date.now() + '.' + ext;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(url); }, 0);
+    try {
+      url = URL.createObjectURL(blob);
+      a.href = url; a.download = 'collage-' + Date.now() + '.' + ext;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ try{URL.revokeObjectURL(url);}catch(e){} }, 0);
+    } catch (e) {
+      if(url){try{URL.revokeObjectURL(url);}catch(ignored){}}
+      if(a.parentNode)a.remove();
+      ToolBox.showToast(tr('导出失败：无法创建或触发下载链接。','Export failed: could not create or trigger the download link.'), 'error');
+      return;
+    }
     ToolBox.showToast(tr('已下载 '+ext.toUpperCase()+' 图片','Downloaded '+ext.toUpperCase()+' image'));
   }, mime, 0.92); } catch (e) { if(flattened) render(); ToolBox.showToast(tr('导出失败：'+((e && (e.name || e.message)) || '未知错误'),'Export failed: '+((e && (e.name || e.message)) || 'Unknown error')), 'error'); }
 }

@@ -1271,14 +1271,22 @@ function downloadImg(format) {
       var actualFmt = actual.indexOf('webp') >= 0 ? 'webp' : (actual.indexOf('png') >= 0 ? 'png' : (actual.indexOf('jpeg') >= 0 ? 'jpeg' : ''));
       if(!actualFmt){ ToolBox.showToast(__wmT('无法确认导出图片的实际格式，已停止下载。','The actual export format could not be confirmed; download stopped.'), 'error'); return; }
       var ext = actualFmt === 'png' ? 'png' : (actualFmt === 'jpeg' ? 'jpg' : 'webp');
-      var url = URL.createObjectURL(blob);
+      var url;
       var a = document.createElement('a');
-      a.href = url;
-      a.download = baseName + '_watermark.' + ext;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function() { URL.revokeObjectURL(url); }, 0);
+      try {
+        url = URL.createObjectURL(blob);
+        a.href = url;
+        a.download = baseName + '_watermark.' + ext;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function() { try{URL.revokeObjectURL(url);}catch(e){} }, 0);
+      } catch (e) {
+        if(url){try{URL.revokeObjectURL(url);}catch(ignored){}}
+        if(a.parentNode)a.remove();
+        ToolBox.showToast(__wmT('导出失败：无法创建或触发下载链接。','Export failed: could not create or trigger the download link.'), 'error');
+        return;
+      }
       var suffix = '';
       if(actualFmt !== format) suffix = __wmT('（当前浏览器未返回所选格式，已按实际格式保存）',' (the browser returned a different format; saved as the actual format)');
       ToolBox.showToast(ext.toUpperCase() + __wmT(' 导出成功（',' export complete (') + formatSize(blob.size) + ')' + suffix, 'success');
