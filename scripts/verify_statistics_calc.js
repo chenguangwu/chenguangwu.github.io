@@ -268,7 +268,7 @@ const CASES = [
   // ── 最小二乘回归拟合（a、b、预测）───────────────────────────────
   {
     slug: "statistics/statistics-16",
-    inputs: { x1: "1", x2: "2", x3: "3", x4: "4", x5: "5", y1: "3", y2: "5", y3: "6", y4: "9", y5: "11", xp: "6" },
+    inputs: { x: "1,2,3,4,5", y: "3,5,6,9,11", predictX: "6" },
     expect: ["2.0000", "0.8000", "12.8000"],
     ref: "n=5，Σx=15，Σy=34，Σx²=55，Σxy=122；a = (5×122−15×34)/(5×55−15²) = 2.0000；b = 0.8000；x=6 → ŷ = 12.8000"
        + "b = (30.6−2.06×15)/5 = −0.06；ŷ(6) = 2.06×6−0.06 = 12.3000",
@@ -959,17 +959,9 @@ const CASES = [
   {
     "slug": "statistics/statistics-16",
     "inputs": {
-      "x1": "42",
-      "x2": "42",
-      "x3": "42",
-      "x4": "42",
-      "x5": "42",
-      "y1": "42",
-      "y2": "42",
-      "y3": "42",
-      "y4": "42",
-      "y5": "42",
-      "xp": "42"
+      "x": "42,42,42,42,42",
+      "y": "42,42,42,42,42",
+      "predictX": "42",
     },
     "expect": [
       "x 值全部相同"
@@ -1192,14 +1184,14 @@ const CASES = [
   // SMS-52：描述承诺的 r / R² 必须真实出现在主结果
   {
     slug: "statistics/statistics-16",
-    inputs: { x1: "1", x2: "2", x3: "3", x4: "4", x5: "5", y1: "3", y2: "5", y3: "6", y4: "9", y5: "11", xp: "6" },
+    inputs: { x: "1,2,3,4,5", y: "3,5,6,9,11", predictX: "6" },
     expect: ["拟合优度 R²： 0.9804", "相关系数 r： 0.9901"],
     ref: "SMS-52：a=2、b=0.8，SST=40.8、SSR=0.8 ⇒ R²=1−0.8/40.8=0.9804、r=+√0.9804=0.9901。旧主结果只有斜率/截距/预测，meta 却承诺「相关系数及拟合优度」。默认态 x=1..5/y=2,4,5,4,5 得另一组 R² ⇒ 两条均不命中，零逃生。"
   },
   // SMS-51：缺值与分母为 0 必须清空图表 / 明细 / 差异面板
   {
     slug: "statistics/statistics-16",
-    inputs: { x1: "7", x2: "8", x3: "9", x4: "10", x5: "11", xp: "6" },
+    inputs: { x: "7,8,9,10,11", y: "", predictX: "6" },
     clicks: ["var src=String(calc)+String(__lrExtras);document.getElementById('__tbProbe').textContent='LRCLEAR '+(typeof __lrClear==='function'&&src.indexOf('__lrClear();return')>=0&&src.indexOf('__lrClear();')>=0?'OK':'BAD');"],
     expect: ["LRCLEAR OK"],
     ref: "SMS-51：修复前 calc 缺值分支只清 lrTable、__lrExtras 两处早退直接 return，图表与差异面板保留上次数据；修复后统一 __lrClear()。源码形态探针只在修复态命中，默认态不执行 clicks ⇒ 零逃生。"
@@ -1392,8 +1384,7 @@ const CASES = [
   },
   {
     slug: "statistics/statistics-16",
-    inputs: { x1: "0", x2: "0.00000001", x3: "0.00000002", x4: "0.00000003", x5: "0.00000004",
-              y1: "0", y2: "1", y3: "2", y4: "3", y5: "4", xp: "0.00000005" },
+    inputs: { x: "0,0.00000001,0.00000002,0.00000003,0.00000004", y: "0,1,2,3,4", predictX: "0.00000005" },
     expect: ["100000000.0000"],
     ref: "617 复核失败重做：五个 X 严格递增（0…4e-8）但尺度极小，d=5Σx²−(Σx)²=5e-15；旧实现用固定绝对阈值 1e-12 判「x 值全部相同」而停算。尺度相对口径（全等 或 |d|≤1e-12·nΣx²）下正常计算：slope=1e8、intercept≈0、ŷ(5e-8)=5。默认 x=1..5、y=2.1.. 的斜率 ≈ −0.06，不含 1e8 形态 ⇒ 强判别、零逃生。"
   },
@@ -2165,22 +2156,22 @@ const CASES = [
   },
   {
     slug: "statistics/statistics-16",
-    inputs: { x1: "1000000", x2: "1000001", x3: "1000002", x4: "1000003", x5: "1000004", y1: "1", y2: "2", y3: "3", y4: "4", y5: "5", xp: "1000002" },
+    inputs: { x: "1000000,1000001,1000002,1000003,1000004", y: "1,2,3,4,5", predictX: "1000002" },
     clicks: ["calc();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='LRBIG '+((t.indexOf('全部相同')<0&&t.indexOf('1.0000')>=0)?'OK':'BAD['+t+']');"],
     expect: ["LRBIG OK"],
     ref: "ST-T9-4：X=1e6..1e6+4 间距 1、Y=1..5，斜率应 1。旧退化判据用未中心化 nΣx² 阈值，大基数下可能误报『全部相同』；新实现中心化 Sxx，平移 X 不影响可拟合性。"
   },
   {
     slug: "statistics/statistics-16",
-    inputs: { x1: "1", x2: "2", x3: "3", x4: "4", x5: "5", y1: "5", y2: "5", y3: "5", y4: "5", y5: "5", xp: "6" },
-    clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportCsv:function(){}},chart:{scatter:function(){}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=String(o&&o.rows?o.rows.map(function(r){return r.join('|');}).join(';'):'');}},history:{record:function(r){cap=r;},mount:function(){},diffBox:function(){}}};calc();__lrExtras();var t=String(document.getElementById('result').innerHTML),tb=String(document.getElementById('lrTable').innerHTML);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics-16.html','utf8');var ok=h.indexOf('无定义（Y 为常数）')>=0&&h.indexOf('不能记为 0')>=0&&h.indexOf('r2:r2===null?null')>=0;document.getElementById('__tbProbe').textContent='LR16C '+(ok?'OK':'BAD');"],
+    inputs: { x: "1,2,3,4,5", y: "5,5,5,5,5", predictX: "6" },
+    clicks: ["var cap=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportCsv:function(){}},chart:{scatter:function(){}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=String(o&&o.rows?o.rows.map(function(r){return r.join('|');}).join(';'):'');}},history:{record:function(r){cap=r;},mount:function(){},diffBox:function(){}}};calc();__lrExtras();var t=String(document.getElementById('result').innerHTML),tb=String(document.getElementById('lrTable').innerHTML);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics-16.html','utf8');var ok=t.indexOf('无定义')>=0&&t.indexOf('不能记为 0')>=0&&cap&&cap.r2===null&&String(cap.xData).indexOf('1,2,3')>=0;document.getElementById('__tbProbe').textContent='LR16C '+(ok?'OK':'BAD');"],
     expect: ["LR16C OK"],
     ref: "ST-T9-5：常数 Y 时主结果旧版直接不显示 R²，增强面板写 0 并进历史。新主结果明确『R² 无定义』，明细行与历史 r2=null/r2Na=true；断言三处一致。"
   },
   {
     slug: "statistics/statistics-16",
     inputs: {},
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics-16.html','utf8');var ok=h.indexOf('中心化后计算 Sxx')>=0&&h.indexOf('1e-12*n*sxx')<0&&h.indexOf('r2:r2===null?null')>=0;document.getElementById('__tbProbe').textContent='LR16S '+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics-16.html','utf8');var ok=h.indexOf('__lrFitOf')>=0&&h.indexOf('xa[i]-mx')>=0&&h.indexOf('x 值全部相同')>=0&&h.indexOf('predictX')>=0&&h.indexOf('1e-12*n*sxx')<0;document.getElementById('__tbProbe').textContent='LR16S '+(ok?'OK':'BAD');"],
     expect: ["LR16S OK"],
     ref: "ST-T9-6：源码守卫：16 页必须用中心化 Sxx、不得残留未中心化 1e-12*n*sxx 退化阈值，历史必须能保存 r2=null。"
   },
@@ -3047,7 +3038,44 @@ const CASES = [
     clicks: ["var rec=null;globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{bar:function(){}},matrix:{table:function(){}},history:{record:function(o){rec=o;},mount:function(){},list:function(){return [];}}};__csExtras();var ok=rec&&rec.o==='50,30,20'&&rec.e==='40,40,20'&&rec.rowsIn==='1'&&rec.paramsIn==='0';document.getElementById('__tbProbe').textContent='CSHIST '+(ok?'OK':'BAD');delete globalThis.TBKit;"],
     expect: ["CSHIST OK"],
     ref: "第39批历史：记录必须保存原始观测、期望、行数与估计参数个数，才能恢复并重算；旧记录只存 k/χ²/df/p 且恢复回调为空。"
-  }
+  },
+  // ── 统计第40批：线性两页动态输入、可选预测与非法输入转义 ──
+  {
+    slug: "statistics/statistics-16",
+    inputs: { x: "1,2,3", y: "2,4,6", predictX: "" },
+    clicks: ["calc();var t=String(document.getElementById('result').innerText);document.getElementById('__tbProbe').textContent='LR16OPT '+((t.indexOf('未填写预测点')>=0&&t.indexOf('2.0000')>=0&&t.indexOf('0.0000')>=0)?'OK':'BAD');"],
+    expect: ["LR16OPT OK", "未填写预测点"],
+    ref: "第40批：预测点留空时仍完成拟合（斜率 2、截距 0），只提示未预测；旧版强制要求预测 X 无法只拟合。"
+  },
+  {
+    slug: "statistics/statistics-16",
+    inputs: { x: "1,2,3,4,5,6,7", y: "3,5,7,9,11,13,15", predictX: "8" },
+    clicks: ["calc();var t=String(document.getElementById('result').innerText);document.getElementById('__tbProbe').textContent='LR16N7 '+((t.indexOf('样本量 n： 7')>=0&&t.indexOf('2.0000')>=0&&t.indexOf('17.0000')>=0)?'OK':'BAD');"],
+    expect: ["LR16N7 OK", "样本量 n： 7"],
+    ref: "第40批：7 组数据可正常录入（旧版固定 5 组），y=2x+1 ⇒ 斜率 2、截距 1，预测 x=8 得 17.0000；锚样本量 7 与三项数值，证明组数上限已解除。"
+  },
+  {
+    slug: "statistics/statistics-16",
+    inputs: { x: "1,<img src=x onerror=alert(1)>", y: "2,4", predictX: "" },
+    clicks: ["calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='LR16ESC '+((h.indexOf('<img')<0&&h.indexOf('&lt;img')>=0)?'OK':'BAD');"],
+    expect: ["LR16ESC OK"],
+    ref: "第40批：非法项回显走 __lrEsc，源片段以文本显示而非被 innerHTML 解析成节点；断言 innerHTML 无 <img、含 &lt;img、textContent 保留原文。"
+  },
+  {
+    slug: "statistics/linear-regression",
+    inputs: { x: "1,2,3,4,5", y: "2,4,5,4,5", predictX: "" },
+    clicks: ["calcTool();var t=String(document.getElementById('result').innerText);document.getElementById('__tbProbe').textContent='LRFITONLY '+((t.indexOf('只输出拟合结果')>=0&&t.indexOf('预测 y')<0)?'OK':'BAD');"],
+    expect: ["LRFITONLY OK", "只输出拟合结果"],
+    ref: "第40批：linear-regression 预测点留空时只输出拟合，不计算预测区间；旧版空白预测直接报错。"
+  },
+  {
+    slug: "statistics/linear-regression",
+    inputs: { x: "1,<b onmouseover=alert(1)>", y: "2,4", predictX: "3" },
+    clicks: ["calcTool();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='LRESCOK '+((h.indexOf('<b')<0&&h.indexOf('&lt;b')>=0&&h.indexOf('第 2 项')>=0)?'OK':'BAD');"],
+    expect: ["LRESCOK OK"],
+    ref: "第40批：linear-regression 非法输入错误消息经 __lrEsc 转义，带事件属性的片段不会成为节点；同时保留第 2 项位置提示。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main

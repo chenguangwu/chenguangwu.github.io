@@ -135,7 +135,7 @@
 
     <div class="input-row">
       <div>
-        <label for="predictX">预测点 x（可自选，超出样本范围即外推）</label>
+        <label for="predictX">预测点 x（可自选或留空；留空只拟合，超出样本范围即外推）</label>
         <input type="number" id="predictX" value="3" step="any">
       </div>
     </div>
@@ -294,12 +294,13 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __lrEsc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function parseListStrict(str){
   const toks=(str==null?'':String(str)).split(/[,\s]+/).map(s=>s.trim()).filter(s=>s);
   const vals=[];
   for(let i=0;i<toks.length;i++){
     const v=Number(toks[i]);
-    if(!isFinite(v)) return {error:'第 '+(i+1)+' 项「'+toks[i]+'」不是有效数值'};
+    if(!isFinite(v)) return {error:'第 '+(i+1)+' 项「'+__lrEsc(toks[i])+'」不是有效数值'};
     vals.push(v);
   }
   return {vals:vals};
@@ -352,23 +353,24 @@ const xp = parseListStrict(document.getElementById('x').value), yp = parseListSt
             for(let i=0;i<n;i++){num_+=(xa[i]-mx)*(ya[i]-my);den+=Math.pow(xa[i]-mx,2);}
             if(den === 0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ X 全部取值相同（方差为 0），回归斜率无定义</p>');return;}
             const pxRaw=document.getElementById('predictX').value;
-            const px=parseFloat(pxRaw);
-            if(String(pxRaw).trim()===''||!isFinite(px)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请填写有效的预测点 x（数值）。</p>');return;}
+            const px=String(pxRaw).trim()===''?null:Number(pxRaw);
+            if(px!==null&&!isFinite(px)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 预测点 x 必须是有效数值；若只想拟合，请留空。</p>');return;}
             const b = num_/den, a = my - b*mx;
             let ssRes=0, ssTot=0;
             for(let i=0;i<n;i++){const fit=a+b*xa[i], res=ya[i]-fit;ssRes+=res*res;ssTot+=(ya[i]-my)*(ya[i]-my);}
             const r2 = ssTot>0 ? 1-ssRes/ssTot : null;
-            const outOfRange = px<Math.min.apply(null,xa)||px>Math.max.apply(null,xa);
+            const outOfRange = px!==null&&(px<Math.min.apply(null,xa)||px>Math.max.apply(null,xa));
             const en=(typeof TBKit !== 'undefined' && TBKit.util.isEn())||/^en/.test(String(document.documentElement.lang||''))||/lang=en-US/.test(String(location.search||''));
-            const inf=__lrInfer(xa,ya,a,b,mx,den,n,px);
+            const inf=px===null?null:__lrInfer(xa,ya,a,b,mx,den,n,px);
             window.__lrLast={xa:xa.slice(),ya:ya.slice(),px:px,a:a,b:b,r2:r2,infer:inf};
-            const __g2=dataGrid([
+            const rows=[
                 [a.toFixed(4), en?'Intercept a':'截距 a'],
                 [b.toFixed(4), en?'Slope b':'斜率 b'],
-                [(a + b*px).toFixed(3), (en?'Predicted y at x=':'预测 x=')+px+(en?'': ' 的 y')+(outOfRange?(en?' (extrapolation)':'（外推）'):'')],
                 [r2===null?(en?'— (constant Y, R² undefined)':'—（Y 为常数，R² 无定义）'):r2.toFixed(4), en?'R² (with intercept)':'决定系数 R²（含截距模型）'],
                 [String(n), en?'Sample size n':'样本量 n']
-            ])+__lrInfHtml(inf,en,px);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            ];
+            if(px!==null) rows.splice(2,0,[(a+b*px).toFixed(3),(en?'Predicted y at x=':'预测 x=')+px+(en?'': ' 的 y')+(outOfRange?(en?' (extrapolation)':'（外推）'):'')]);
+            const __g2=dataGrid(rows)+(px===null?'<p style="font-size:12px;color:var(--text-muted);">'+(en?'No prediction point entered: showing the fit only. Enter x to compute ŷ and prediction intervals.':'未填写预测点，本次只输出拟合结果；填写预测点 x 可计算 ŷ 与预测区间。')+'</p>':__lrInfHtml(inf,en,px));ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('x').value = '1,2,3,4,5';
       document.getElementById('y').value = '2,4,5,4,5';
@@ -387,8 +389,8 @@ function __lrExport(){
                   [en?'Intercept a':'截距 a',d.a.toFixed(6)],
                   [en?'R-squared':'决定系数 R²',d.r2===null?(en?'Undefined (constant Y)':'无定义（Y 为常数）'):d.r2.toFixed(6)],
                   [en?'Sample size n':'样本量 n',String(d.xa.length)],
-                  [en?'Prediction x':'预测点 x',String(d.px)],
-                  [en?'Predicted y':'预测 y',(d.a+d.b*d.px).toFixed(6)],
+                  [en?'Prediction x':'预测点 x',d.px==null?(en?'(fit only)':'(仅拟合)'):String(d.px)],
+                  [en?'Predicted y':'预测 y',d.px==null?'—':(d.a+d.b*d.px).toFixed(6)],
                   [en?'Residual SE s':'残差标准误 s',d.infer&&isFinite(d.infer.s)?d.infer.s.toFixed(6):'not estimable'],
                   [en?'Slope 95% CI':'斜率 95% CI',d.infer&&d.infer.ciB?'['+d.infer.ciB[0].toFixed(6)+', '+d.infer.ciB[1].toFixed(6)+']':'not estimable'],
                   [en?'Intercept 95% CI':'截距 95% CI',d.infer&&d.infer.ciA?'['+d.infer.ciA[0].toFixed(6)+', '+d.infer.ciA[1].toFixed(6)+']':'not estimable'],
@@ -443,38 +445,39 @@ function __lrExtras(){
     var r2 = ssTot>0 ? 1-ssRes/ssTot : NaN;
     TBKit.chart.scatter('#lrChart',{points:pts,fit:{slope:b,intercept:a},xLabel:'X',height:260});
     TBKit.chart.scatter('#lrResidChart',{points:rpts,xLabel:en?'Fitted ŷ':'拟合值 ŷ',yLabel:en?'Residual':'残差',height:220,color:'#0d9488'});
-    var pxNow=parseFloat(document.getElementById('predictX').value); if(!isFinite(pxNow)) pxNow=0;
-    var inf2=__lrInfer(xa,ya,a,b,mx,sxx,n,pxNow);
+    var pxRaw2=document.getElementById('predictX').value;
+    var pxNow=String(pxRaw2).trim()===''?null:Number(pxRaw2);
+    if(pxNow!==null&&!isFinite(pxNow)){__lrClear();return;}
+    var inf2=__lrInfer(xa,ya,a,b,mx,sxx,n,pxNow===null?0:pxNow);
     var f2=function(v,d){return isFinite(v)?v.toFixed(d):'—';};
     var ci2=function(p){return p?'['+p[0].toFixed(3)+', '+p[1].toFixed(3)+']':(en?'Not estimable':'不可估计');};
-    TBKit.matrix.table('#lrInfer',{
-        head: en?['Item','Value','Note']:['项目','数值','说明'],
-        rows: [
-          [en?'Residual SE s':'残差标准误 s', f2(inf2.s,4), en?'sqrt(SSres/(n−2))':'√(SSres/(n−2))'],
-          [en?'df':'自由度 df', String(inf2.df), en?'n−2':'n−2'],
-          [en?'Slope SE':'斜率 SE', f2(inf2.seB,4), 's/√Sxx'],
-          [en?'Slope 95% CI':'斜率 95% CI', ci2(inf2.ciB), en?'t(0.975, n−2)':'t(0.975,n−2)'],
-          [en?'Intercept SE':'截距 SE', f2(inf2.seA,4), 's·√(1/n+x̄²/Sxx)'],
-          [en?'Intercept 95% CI':'截距 95% CI', ci2(inf2.ciA), en?'t(0.975, n−2)':'t(0.975,n−2)'],
-          [en?'Mean-response CI at x':'预测点均值响应 CI', ci2(inf2.ciMean), en?'uncertainty of the fitted mean':'拟合均值的抽样不确定性'],
-          [en?'Single-point PI at x':'预测点单点 PI', ci2(inf2.piPred), en?'includes new observation error':'含一个新观测的随机误差'],
-          [en?'Assumptions':'适用条件', en?'linear, independent, homoscedastic, normal residuals':'线性、独立、同方差、残差近似正态', en?'diagnostics, not proof':'诊断不等于证明；相关≠因果']
-        ]
-    });
+    var inferRows=[
+      [en?'Residual SE s':'残差标准误 s', f2(inf2.s,4), en?'sqrt(SSres/(n−2))':'√(SSres/(n−2))'],
+      [en?'df':'自由度 df', String(inf2.df), en?'n−2':'n−2'],
+      [en?'Slope SE':'斜率 SE', f2(inf2.seB,4), 's/√Sxx'],
+      [en?'Slope 95% CI':'斜率 95% CI', ci2(inf2.ciB), en?'t(0.975, n−2)':'t(0.975,n−2)'],
+      [en?'Intercept SE':'截距 SE', f2(inf2.seA,4), 's·√(1/n+x̄²/Sxx)'],
+      [en?'Intercept 95% CI':'截距 95% CI', ci2(inf2.ciA), en?'t(0.975, n−2)':'t(0.975,n−2)']
+    ];
+    if(pxNow!==null){
+      inferRows.push([en?'Mean-response CI at x':'预测点均值响应 CI', ci2(inf2.ciMean), en?'uncertainty of the fitted mean':'拟合均值的抽样不确定性']);
+      inferRows.push([en?'Single-point PI at x':'预测点单点 PI', ci2(inf2.piPred), en?'includes new observation error':'含一个新观测的随机误差']);
+    }
+    inferRows.push([en?'Assumptions':'适用条件', en?'linear, independent, homoscedastic, normal residuals':'线性、独立、同方差、残差近似正态', en?'diagnostics, not proof':'诊断不等于证明；相关≠因果']);
+    TBKit.matrix.table('#lrInfer',{head:en?['Item','Value','Note']:['项目','数值','说明'],rows:inferRows});
     TBKit.matrix.table('#lrTable',{
         head: en?['#','x','y','Predicted ŷ','Residual']:['#','x','y','预测 ŷ','残差'],
         rows: rows
     });
     window.__lrRows = rows;
-    var px2=parseFloat(document.getElementById('predictX').value);
     TBKit.history.record({n:n,slope:Number(b.toFixed(4)),r2:isFinite(r2)?Number(r2.toFixed(4)):null,
-        r2Na:!isFinite(r2),x:xa.slice(),y:ya.slice(),predictX:isFinite(px2)?px2:3});
+        r2Na:!isFinite(r2),x:xa.slice(),y:ya.slice(),predictX:pxNow});
     TBKit.util.diffBox('#lrDiff',['slope','r2']);
     TBKit.history.mount('#lrHist',function(v){
         if(v.x&&v.y&&v.x.length===v.y.length){
             document.getElementById('x').value=v.x.join(',');
             document.getElementById('y').value=v.y.join(',');
-            if(v.predictX!=null)document.getElementById('predictX').value=v.predictX;
+            document.getElementById('predictX').value=v.predictX==null?'':v.predictX;
             calcTool();
         }
     });
