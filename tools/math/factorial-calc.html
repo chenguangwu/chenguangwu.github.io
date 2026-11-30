@@ -140,7 +140,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="非负整数的阶乘，0! = 1。">Factorial Calculate</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">阶乘（本页代码口径）：n!=1×2×…×n 逐次累乘（n 经 Math.round 取整，负数按 0 处理即结果 1）；联动量：科学计数值、完整整数、ln(n!)、几何平均 (n!)^(1÷n)。校验：n&gt;170 提示「n 不能超过 170：171! 已超出双精度浮点上限（约 1.8×10³⁰⁸）」并终止。判据：无固定分级，n! 增长快于指数，约 70! 已超 10¹⁰⁰，170! 为双精度可表示上限。</div>
+      <div class="formula-eq">阶乘（本页代码口径）：n!=1×2×…×n 用 BigInt 精确累乘。联动量：科学计数值、完整精确整数（千分位）、ln(n!)、几何平均 (n!)^(1÷n)。校验：n 必须为非负整数，空值、小数、负数报错；为控制页面体量上限 1000，并用 BigInt 精确计算；n=0 时 0!=1，几何平均无定义显示「—」。判据：无固定分级，n! 增长快于指数；科学计数与完整整数分开展示，避免把浮点近似值冒充精确值。</div>
       <p class="formula-desc">非负整数的阶乘，0! = 1。</p>
     </div>
 
@@ -237,27 +237,30 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __factEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function __factGroup(x){return x.toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function __factSci(x){
+ const ds=x.toString();if(ds==='0')return '0.0000e+0';
+ const exp=ds.length-1, man=ds[0]+'.'+(ds.slice(1,5)+'0000').slice(0,4);
+ return man+'e+'+exp;
+}
+function __factState(){
+ const raw=String(document.getElementById('n').value||'').trim();
+ if(!/^\d+$/.test(raw))return {error:__factEn()?'n must be a non-negative integer (decimals, negatives and blanks are rejected).':'n 必须是非负整数（不支持小数、负数或空值）。'};
+ const n=Number(raw);
+ if(n>1000)return {error:__factEn()?'For performance, n is capped at 1000 and computed exactly with BigInt.':'为保证计算性能，n 上限为 1000，并用 BigInt 精确计算。'};
+ let f=1n;for(let i=2;i<=n;i++)f*=BigInt(i);
+ let ln=0;for(let i=2;i<=n;i++)ln+=Math.log(i);
+ return {n:n,f:f,ln:ln};
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const __rawN=String(document.getElementById('n').value||'').trim();
-            if(!/^\d+$/.test(__rawN)){
-                ToolBox.setResult('result','<p style="color:var(--danger);">n 必须是非负整数（不支持小数、负数或空值）。</p>');
-                return;
-            }
-            let n = Number(__rawN);
-            if (n > 170) {
-                ToolBox.setResult('result', '<p style="color:var(--danger);">n 不能超过 170：171! 已超出双精度浮点上限（≈1.8×10³⁰⁸），会溢出为无穷大。</p>');
-                return;
-            }
-            let f = 1; for (let i = 2; i <= n; i++) f *= i;
-            const __g0=dataGrid([
-                [f.toExponential(4), n + '! (科学计数)'],
-                [f.toLocaleString('en-US'), n + '!'],
-                [(Math.log(f||1)).toFixed(4), 'ln(n!)'],
-                // n=0 时几何平均 (0!)^(1/0) 未定义，显式标注为 —，不做 ||1 替换
-                [n > 0 ? (Math.pow(f, 1 / n)).toFixed(4) : '—', '几何平均 (n!)^(1/n)']
-            ]);ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
-        }
+ const st=__factState();
+ if(st.error){ToolBox.setResult('result','<p class="tip-error">'+st.error+'</p>');return;}
+ const en=__factEn();
+ const rows=[[__factSci(st.f),st.n+'! ('+(en?'scientific':'科学计数')+')'],[__factGroup(st.f),st.n+'! ('+(en?'exact integer':'精确整数')+')'],[st.ln.toFixed(4),'ln(n!)'],[st.n>0?Math.exp(st.ln/st.n).toFixed(4):'—',en?'Geometric mean (n!)^(1/n)':'几何平均 (n!)^(1/n)']];
+ ToolBox.setResult('result',String(dataGrid(rows)));
+}
 function resetForm(){document.getElementById('n').value = '10';
       calcTool();}
 calcTool();

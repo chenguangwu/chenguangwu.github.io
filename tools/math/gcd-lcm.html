@@ -140,7 +140,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="辗转相除法求最大公约数，再求最小公倍数。">Compute the greatest common divisor and least common multiple of a set of integers.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">最大公约数与最小公倍数（本页代码口径）：辗转相除 while(b){t=b; b=a mod b; a=t} 得 g=|a|；lcm=|a×b|÷g。校验：无强校验，a、b 自动四舍五入取整、空值按 0 兜底。判据：两数均为 0 时直接输出 gcd=0、lcm=0；否则恒满足 gcd×lcm=|a×b|。</div>
+      <div class="formula-eq">最大公约数与最小公倍数（本页代码口径）：用 BigInt 辗转相除 while(b){t=b; b=a mod b; a=t} 得 g=|a|；lcm=|a×b|÷g（a、b 均为 0 时 lcm=0）。校验：a、b 必须是整数，空值、小数、非数字报错，不再四舍五入或按 0 兜底；超过 2⁵³ 的整数同样精确。判据：两数均为 0 时 gcd=0、lcm=0；否则恒满足 gcd×lcm=|a×b|，并在结果中给出该乘积校验。</div>
       <p class="formula-desc">辗转相除法求最大公约数，再求最小公倍数。</p>
     </div>
 
@@ -240,24 +240,24 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __gcdEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function __gcdAbs(x){return x<0n?-x:x;}
+function __gcdBig(a,b){a=__gcdAbs(a);b=__gcdAbs(b);while(b){const t=a%b;a=b;b=t;}return a;}
+function __gcdState(){
+ const ra=String(document.getElementById('a').value||'').trim(),rb=String(document.getElementById('b').value||'').trim();
+ if(!/^-?\d+$/.test(ra)||!/^-?\d+$/.test(rb))return {error:__gcdEn()?'Enter integers a and b (blanks, decimals and non-numeric input cannot be computed).':'请输入整数 a 与 b（空值、小数或非数字无法计算）。'};
+ const a=BigInt(ra),b=BigInt(rb),g=__gcdBig(a,b);
+ const l=(a===0n&&b===0n)?0n:__gcdAbs(a*b)/g;
+ return {a:a,b:b,g:g,l:l};
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const rawA=String(document.getElementById('a').value||'').trim();
-            const rawB=String(document.getElementById('b').value||'').trim();
-            if(!/^-?\d+$/.test(rawA)||!/^-?\d+$/.test(rawB)){
-                ToolBox.setResult('result','<p style="color:var(--danger)">请输入整数 a 与 b（空值、小数或非数字无法计算）</p>');
-                return;
-            }
-            let a = Number(rawA), b = Number(rawB);
-            const prod = Math.abs(a * b);
-            while (b) { const t = b; b = a % b; a = t; }
-            const g = Math.abs(a);
-            if (g === 0) { const __g0=dataGrid([[0,'最大公约数 gcd'],[0,'最小公倍数 lcm']]);ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'))); return; }
-            const __g1=dataGrid([
-                [g, '最大公约数 gcd'],
-                [prod / g, '最小公倍数 lcm']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+ const st=__gcdState();
+ if(st.error){ToolBox.setResult('result','<p class="tip-error">'+st.error+'</p>');return;}
+ const en=__gcdEn();
+ const rows=[[st.g.toString(),en?'Greatest common divisor gcd':'最大公约数 gcd'],[st.l.toString(),en?'Least common multiple lcm':'最小公倍数 lcm'],[(st.g*st.l).toString(),en?'Check gcd·lcm (when both are nonzero)':'校验 gcd·lcm（a、b 均非零时）']];
+ ToolBox.setResult('result',String(dataGrid(rows)));
+}
 function resetForm(){document.getElementById('a').value = '48';
       document.getElementById('b').value = '36';
       calcTool();}

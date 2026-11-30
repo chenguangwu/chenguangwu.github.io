@@ -140,7 +140,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">斐波那契数列第 n 项（本页代码口径）：自 a=0、b=1 迭代 n 次 (t=a+b; a=b; b=t)，取 a 即 F(n)（F(0)=0、F(1)=1）；联动量：后继比值 F(n+1)÷F(n)=b÷a（a 为 0 时分母按 1 兜底）、ln F(n)（a 取 max(a,1)）。校验：n 四舍五入取整并钳制 0–1000，负数按 0。判据：无固定分级，后继比值随 n 增大收敛黄金分割比 ≈1.618034。</div>
+      <div class="formula-eq">斐波那契数列第 n 项（本页代码口径）：自 a=0、b=1 用 BigInt 精确迭代 n 次（t=a+b; a=b; b=t），取 a 即 F(n)（F(0)=0、F(1)=1）。联动量：后继比值 F(n+1)÷F(n)=b÷a（n=0 时 a=0，比值无定义）、ln F(n)（F(0)=0 时无定义）。校验：n 必须为非负整数，空值、小数、负数报错；为保证性能上限 1000，超限明确报错而非静默截断。判据：无固定分级，后继比值随 n 增大收敛黄金分割比 ≈1.618034；大整数完整展示，不再受双精度 2⁵³ 限制。</div>
       <p class="formula-desc">迭代计算斐波那契数列第 n 项。</p>
     </div>
 
@@ -237,26 +237,25 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __fibEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function __fibGroup(x){return x.toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function __fibState(){
+ const raw=String(document.getElementById('n').value||'').trim();
+ if(!/^\d+$/.test(raw))return {error:__fibEn()?'n must be a non-negative integer (decimals, negatives and blanks are rejected).':'n 必须是非负整数（不支持小数、负数或空值）。'};
+ const n=Number(raw);
+ if(n>1000)return {error:__fibEn()?'For performance, n is capped at 1000 (no silent truncation).':'为保证计算性能，n 上限为 1000（已不再静默截断）。'};
+ let a=0n,b=1n;
+ for(let i=0;i<n;i++){const t=a+b;a=b;b=t;}
+ return {n:n,a:a,b:b};
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const __rawN=String(document.getElementById('n').value||'').trim();
-            if(!/^\d+$/.test(__rawN)){
-                ToolBox.setResult('result','<p style="color:var(--danger);">n 必须是非负整数（不支持小数、负数或空值）。</p>');
-                return;
-            }
-            let n = Number(__rawN);
-            if (n > 1000) {
-                ToolBox.setResult('result','<p style="color:var(--danger);">为保证计算性能，n 上限为 1000（已不再静默截断）。</p>');
-                return;
-            }
-            let a = 0, b = 1;
-            for (let i = 0; i < n; i++) { const t = a + b; a = b; b = t; }
-            const __g1=dataGrid([
-                [a.toLocaleString('en-US'), 'F(' + n + ')'],
-                [(b/(a||1)).toFixed(6), '后继比值 F(n+1)/F(n)'],
-                [(Math.log(Math.max(a,1))).toFixed(4), 'ln F(n)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+ const st=__fibState();
+ if(st.error){ToolBox.setResult('result','<p class="tip-error">'+st.error+'</p>');return;}
+ const en=__fibEn();
+ const rows=[[__fibGroup(st.a),'F(' + st.n + ')'],[st.n===0?(en?'undefined (F(0)=0)':'无定义（F(0)=0）'):(Number(st.b)/Number(st.a)).toFixed(6),en?'Successor ratio F(n+1)/F(n)':'后继比值 F(n+1)/F(n)'],[st.a===0n?(en?'undefined (F(0)=0)':'无定义（F(0)=0）'):Math.log(Number(st.a)).toFixed(4),en?'ln F(n)':'ln F(n)']];
+ ToolBox.setResult('result',String(dataGrid(rows)));
+}
 function resetForm(){document.getElementById('n').value = '20';
       calcTool();}
 calcTool();
