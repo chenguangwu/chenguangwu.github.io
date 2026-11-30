@@ -454,7 +454,9 @@ const CASES = [
 
   { slug: "acoustics/critical-distance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/acoustics/critical-distance.html','utf8',)?'':'';var fs=globalThis.__tbFs;var p=fs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=p.indexOf('0.057·√400≈1.14 m')>=0&&p.indexOf('房间常数 R=50')<0;document.getElementById('__tbProbe').textContent='CDD '+(ok?'OK':'BAD');"], expect: ["CDD OK"], ref: "复核失败：深度解析用房间常数替代 V/RT60 且算例 1.0 m 不符；改为 V=120、RT60=0.6、Q=2 得 1.14 m。" },
 
-  { slug: "acoustics/string-fundamental", inputs: { L: "0.65", T: "80", mu: "0.01", ft: "0" }, clicks: ["calcTool();document.getElementById('__tbProbe').textContent='SFINV '+(document.getElementById('sfChart').innerHTML===''&&document.getElementById('sfTable').innerHTML===''&&window.__sfValid===false?'OK':'BAD');"], expect: ["SFINV OK"], ref: "复核失败：目标频率为 0 时主结果报错但图表仍重绘；改为统一有效状态，无效时清图表/表格。" }
+  { slug: "acoustics/string-fundamental", inputs: { L: "0.65", T: "80", mu: "0.01", ft: "0" }, clicks: ["calcTool();document.getElementById('__tbProbe').textContent='SFINV '+(document.getElementById('sfChart').innerHTML===''&&document.getElementById('sfTable').innerHTML===''&&window.__sfValid===false?'OK':'BAD');"], expect: ["SFINV OK"], ref: "复核失败：目标频率为 0 时主结果报错但图表仍重绘；改为统一有效状态，无效时清图表/表格。" },
+
+  { slug: "acoustics/freq-to-note", inputs: { f: "432", a4: "432" }, clicks: ["calcTool();var s=__fnSweep();document.getElementById('__tbProbe').textContent='FN432 '+((s&&Math.abs(s.data[3]-69)<1e-9)?'OK':'BAD');"], expect: ["FN432 OK"], ref: "复核失败：曲线固定按 440 计算，432 基准时同频点编号不是 69；改为读取当前 A4。" }
 
 ];
 

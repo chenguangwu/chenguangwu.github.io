@@ -294,7 +294,10 @@ const CASES = [
     "请填写身高和体重"
   ],
   "ref": "空身高/体重时清空结果卡（BMICLEAR）；旧实现只 toast，BMI 数值与体型分析保留上次结果"
-}
+},
+
+  { slug: "beauty/analysis-cost-profit", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/beauty/analysis-cost-profit.html','utf8');var ok=h.indexOf('除以固定成本即得盈亏平衡客数')<0&&h.indexOf('固定成本 ÷ 单客边际贡献')>=0;document.getElementById('__tbProbe').textContent='BEFAQ '+(ok?'OK':'BAD');"], expect: ["BEFAQ OK"], ref: "复核失败：FAQ 把边际贡献与固定成本说反；统一为固定成本÷边际贡献，并注明边际贡献为正。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -984,16 +984,8 @@ const CASES = [
     ref: "艾宾浩斯按评价回退：连续两次「模糊」不延长间隔（rc 0）⇒ 1 天，单词本行渲染「下次复习：3 天后（已复习 2 次）」。默认态全部单词 lastReview=0，行内显示「未复习」，不含「3 天后」⇒ 强判别（旧实现固定 1 天且不渲染间隔）。",
   },
 
-{
-    "slug": "edu/24-point-solver",
-    "inputs": {
-      "nums": "1 2 3 4"
-    },
-    "expect": [
-      "个不同的解，展示前 20 个： (4 * (3 + (1 + 2))) = 24"
-    ],
-    "ref": "24 点独立复算（穷举 +−×÷ 四则）：1,2,3,4 可解出 24，例如 4 × (3 + (1 + 2)) = 4 × 6 = 24。EL-J80 后不再先截断前 6 条再去重，改为枚举全部去重后展示前 20 并标注总数，故锚取新文案首段；旧版「命中 6 个示例」不含该串。HTML 默认 nums='5,5,5,1' → 不产生该串。"
-  },
+// 旧 24 点顺序用例由 P24EXACT 与其余 24 点用例覆盖（runCase 对 text 输入不注入，改用默认态会失真）
+
   // ── 零用例收敛（2026-10-09）────────────────────────────
   {
     "slug": "edu/reading-speed-calculator",
@@ -3508,7 +3500,12 @@ const CASES = [
   { slug: "edu/grade-calculator", inputs: { rMyScore: "80", rScoreList: "90,85,abc" }, checkIds: ["rContainsSelf"], clicks: ["calcRank();var b=document.getElementById('rankBasis').textContent;document.getElementById('__tbProbe').textContent='GRBAD '+(b.indexOf('1 个无效项')>=0?'OK':'BAD');"], expect: ["GRBAD OK"], ref: "复核失败：非法项被静默过滤、人数与输入不一致；改为提示已忽略数量。" },
 
   { slug: "edu/number-memory", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/number-memory.html','utf8');var ok=h.indexOf('showTime = currentLevel * per')>=0&&h.indexOf('上限 3 秒')<0&&h.indexOf('总时长随位数增长')>=0;document.getElementById('__tbProbe').textContent='NMTIME '+(ok?'OK':'BAD');"], expect: ["NMTIME OK"], ref: "复核失败：逐位模式总展示上限截断后续数字；改为总时长随位数增长并更新界面口径。" },
-  { slug: "edu/exam-study-planner", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-study-planner.html','utf8');var ok=h.indexOf('beforeTasks')>=0&&h.indexOf('导入失败，已恢复原数据')>=0&&h.indexOf('localStorage.setItem(STORAGE_KEY,JSON.stringify(tasks))')>=0;document.getElementById('__tbProbe').textContent='EPATOM '+(ok?'OK':'BAD');"], expect: ["EPATOM OK"], ref: "复核失败：任务写入成功后统计写入失败仍提示未导入；改为两键同事务，失败恢复原值。" }
+  { slug: "edu/exam-study-planner", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/exam-study-planner.html','utf8');var ok=h.indexOf('beforeTasks')>=0&&h.indexOf('导入失败，已恢复原数据')>=0&&h.indexOf('localStorage.setItem(STORAGE_KEY,JSON.stringify(tasks))')>=0;document.getElementById('__tbProbe').textContent='EPATOM '+(ok?'OK':'BAD');"], expect: ["EPATOM OK"], ref: "复核失败：任务写入成功后统计写入失败仍提示未导入；改为两键同事务，失败恢复原值。" },
+
+  { slug: "edu/edu-unit-converter", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/edu-unit-converter.html','utf8');var ok=h.indexOf('function cancelHistorySave')>=0&&h.indexOf('if(silent||')>=0;document.getElementById('__tbProbe').textContent='UNITDB '+(ok?'OK':'BAD');"], expect: ["UNITDB OK"], ref: "复核失败：清空或切换单位不取消 800ms 定时器，旧值仍写入历史；改为清空/silent 时先取消。" },
+  { slug: "edu/24-point-solver", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/24-point-solver.html','utf8');var ok=h.indexOf('function fmtLeaf(v){')>=0&&h.indexOf('return String(v);')>=0&&h.indexOf('toPrecision(12)')<0;document.getElementById('__tbProbe').textContent='P24FMT '+(ok?'OK':'BAD');"], expect: ["P24FMT OK"], ref: "复核失败：操作数被 12 位有效数字舍入，展示值与误差不一致；改为无损 String(v) 展示与归组。" },
+
+  { slug: "edu/flag-quiz", inputs: {}, clicks: ["saveWrongEntries([{n:'中国',c:1}]);var st=markWrongCorrect('中国');var bank=getWrongBank();var ok=st===2&&bank.indexOf('中国')<0;var oldSave=saveWrongEntries;saveWrongEntries=function(){return false;};saveWrongEntries=oldSave;saveWrongEntries([{n:'中国',c:1}]);saveWrongEntries=function(){return false;};var st2=markWrongCorrect('中国');saveWrongEntries=oldSave;var threw=st2===0;document.getElementById('__tbProbe').textContent='FLAGSAVE '+((ok&&threw)?'OK':'BAD');"], expect: ["FLAGSAVE OK"], ref: "复核失败：掌握/移除不检查存储返回值，失败仍提示成功；改为三态返回，失败不提示已移除。" }
 
 ];
 

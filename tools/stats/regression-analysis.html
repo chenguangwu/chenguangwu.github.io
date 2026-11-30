@@ -301,12 +301,11 @@ function calc(){
   return;
  }
  const n = xs.length;
- const mx = xs.reduce((a,b)=>a+b,0)/n;
- const my = ys.reduce((a,b)=>a+b,0)/n;
- const sxx = xs.reduce((s,x)=>s+(x-mx)**2,0);
- const sxy = xs.reduce((s,x,i)=>s+(x-mx)*(ys[i]-my),0);
- const syy = ys.reduce((s,y)=>s+(y-my)**2,0);
- if(sxx<=0){
+ const mx = xs.reduce((s,x)=>s+x/n,0);
+ const my = ys.reduce((s,y)=>s+y/n,0);
+ const dxs = xs.map(x=>x-mx), dys = ys.map(y=>y-my);
+ const sx = Math.max(...dxs.map(v=>Math.abs(v))), sy = Math.max(...dys.map(v=>Math.abs(v)));
+ if(!(sx>0)){
   model = null;
   document.getElementById('result').innerHTML='';
   var _cv=document.getElementById('canvas');if(_cv&&_cv.getContext){var _cx=_cv.getContext('2d');if(_cx&&_cx.clearRect)_cx.clearRect(0,0,_cv.width,_cv.height);}
@@ -314,26 +313,37 @@ function calc(){
   ToolBox.showToast(i18nText(), 'warn');
   return;
  }
- const constantY = !(syy>0);
- const b = sxy / sxx;
+ // 中心化后再按极差缩放，避免 1e200 量级平方和溢出
+ const sxxD = dxs.reduce((s,d)=>s+(d/sx)**2,0);
+ const syyD = sy<=0 ? 0 : dys.reduce((s,d)=>s+(d/sy)**2,0);
+ const sxyD = sy<=0 ? 0 : dxs.reduce((s,d,i)=>s+(d/sx)*(dys[i]/sy),0);
+ const constantY = sy<=0;
+ const b = (sy/sx)*(sxyD/sxxD);
  const a = my - b * mx;
- // 拟合值与残差
+ const scaledBeta = sy>0 ? b*sx/sy : 0;
+ const resD = dys.map((d,i)=> (sy>0?d/sy:0) - scaledBeta*(dxs[i]/sx));
+ const ssResD = resD.reduce((s,r)=>s+r*r,0);
+ const r2 = constantY ? null : (sxyD*sxyD)/(sxxD*syyD);
+ const r = constantY ? null : Math.sign(b) * Math.sqrt(Math.abs(r2));
+ const se = constantY ? 0 : sy*Math.sqrt(Math.max(0,ssResD)/(n-2));
+ const seB = sy>0 ? se/(sx*Math.sqrt(sxxD)) : 0;
+ const ssTot = constantY ? 0 : sy*sy*syyD;
+ if(!isFinite(b)||!isFinite(a)||!isFinite(se)||!isFinite(seB)||!isFinite(ssTot)||(!constantY&&!isFinite(r2))){
+  model=null;document.getElementById('result').innerHTML='';
+  var _cv2=document.getElementById('canvas');if(_cv2&&_cv2.getContext){var _cx2=_cv2.getContext('2d');if(_cx2&&_cx2.clearRect)_cx2.clearRect(0,0,_cv2.width,_cv2.height);}
+  document.getElementById('equation').textContent='数值量级或中间结果超出可计算范围，请先缩放数据（如按 10 的幂归一）后重试。';
+  ToolBox.showToast(i18nText(),'warn');return;
+ }
  const yhat = xs.map(x => a + b*x);
  const residuals = ys.map((y,i) => y - yhat[i]);
  const ssRes = residuals.reduce((s,r)=>s+r*r,0);
- const ssTot = syy;
- const r2 = constantY ? null : (1 - ssRes / ssTot);
- const r = constantY ? null : Math.sign(b) * Math.sqrt(Math.abs(r2));
- const se = Math.sqrt(ssRes / (n - 2));
- // 斜率标准误
- const seB = se / Math.sqrt(sxx);
  const tStat = seB>0 ? b / seB : null;
  const tCrit = tCrit95(n - 2); // 按 df=n-2 取 α=0.05 双侧临界值
  const ci95Lower = seB>0 ? b - tCrit * seB : null;
  const ci95Upper = seB>0 ? b + tCrit * seB : null;
  const degenerate = !(se>0);
 
- model = {a, b, n, mx, my, sxx, syy, r2, r, se, residuals, yhat, xs, ys, seB, tCrit, constantY, degenerate, xMin:Math.min(...xs), xMax:Math.max(...xs)};
+ model = {a, b, n, mx, my, sx, sxxD, r2, r, se, residuals, yhat, xs, ys, seB, tCrit, constantY, degenerate, xMin:Math.min(...xs), xMax:Math.max(...xs)};
 
  const __g1=`y = ${a.toFixed(4)} ${b>=0?'+':'-'} ${Math.abs(b).toFixed(4)}·x`;document.getElementById('equation').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
@@ -430,9 +440,9 @@ function predictVal(){
  let ciLine='', piLine='', warnLine='';
  const E=__regEn();
  if(model.se>0){
-  const h = x - model.mx;
-  const meanSE = model.se * Math.sqrt(1/model.n + h*h/model.sxx);
-  const predSE = model.se * Math.sqrt(1 + 1/model.n + h*h/model.sxx);
+  const h = (x - model.mx)/model.sx;
+  const meanSE = model.se * Math.sqrt(1/model.n + h*h/model.sxxD);
+  const predSE = model.se * Math.sqrt(1 + 1/model.n + h*h/model.sxxD);
   ciLine = (E?'Mean response 95% CI: ':'均值响应 95% CI: ')+'['+(y-model.tCrit*meanSE).toFixed(4)+', '+(y+model.tCrit*meanSE).toFixed(4)+']<br>';
   piLine = (E?'New observation 95% PI: ':'新观测 95% PI: ')+'['+(y-model.tCrit*predSE).toFixed(4)+', '+(y+model.tCrit*predSE).toFixed(4)+']<br>';
  } else {

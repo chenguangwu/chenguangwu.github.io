@@ -303,19 +303,19 @@ function addWrong(name){
   saveWrongEntries(list);
 }
 function removeWrong(name){
-  saveWrongEntries(getWrongEntries().filter(function(x){return x.n!==name;}));
+  return saveWrongEntries(getWrongEntries().filter(function(x){return x.n!==name;}));
 }
 function markWrongCorrect(name){
   const list=getWrongEntries();
   const hit=list.find(function(x){return x.n===name;});
-  if(!hit)return false;
+  if(!hit)return 1;
   hit.c=(parseInt(hit.c,10)||0)+1;
-  if(hit.c>=2){removeWrong(name);return true;}
-  saveWrongEntries(list);return false;
+  if(hit.c>=2){return removeWrong(name)?2:0;}
+  return saveWrongEntries(list)?1:0;
 }
 function removeCurrentWrong(){
   if(!cur||mode!=='wrong')return;
-  removeWrong(cur.name);
+  if(!removeWrong(cur.name))return;
   say('已移除：'+DN(cur),'Removed: '+DN(cur));
   document.getElementById('removeWrongBtn').style.display='none';
 }
@@ -484,12 +484,14 @@ function choose(o,el){
   stopTimer();
   const opts=document.querySelectorAll('.opt');
   opts.forEach(b=>{b.onclick=null;b.disabled=true;});
+  var finalMsg=null;
   if(o.name===cur.name){
     el.classList.add('correct');
     score++;
     if(mode==='wrong'){
-      var mastered=markWrongCorrect(cur.name);
-      if(mastered) say('✅ 已掌握并移出错题本：'+DN(cur),'✅ Mastered and removed from review bank: '+DN(cur));
+      var st=markWrongCorrect(cur.name);
+      if(st===2) finalMsg=L('✅ 已掌握并移出错题本：'+DN(cur),'✅ Mastered and removed from review bank: '+DN(cur));
+      else if(st===0) finalMsg=L('⚠ 保存失败，本次掌握未写入错题本','⚠ Save failed; mastery was not written to the review bank');
     }
   }else{
     el.classList.add('wrong');
@@ -497,7 +499,8 @@ function choose(o,el){
     addWrong(cur.name);
   }
   document.getElementById('score').textContent=score;
-  if(o.name===cur.name) say('✅ 正确：'+DN(cur),'✅ Correct: '+DN(cur));
+  if(finalMsg) say(finalMsg,finalMsg);
+  else if(o.name===cur.name) say('✅ 正确：'+DN(cur),'✅ Correct: '+DN(cur));
   else say('❌ 错误，正确答案：'+DN(cur),'❌ Wrong. Correct answer: '+DN(cur));
   scheduleNext();
 }

@@ -82,7 +82,10 @@ const CASES = [
   "clicks": ["var hh=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/stats/regression-analysis.html','utf8');var ci=hh.indexOf('function calc(){');var cs=ci>=0?hh.slice(ci,ci+500):'';var pi=hh.indexOf('function predictVal(){');var ps=pi>=0?hh.slice(pi,pi+320):'';var ok=cs.indexOf('__numReq')<0&&cs.indexOf('pred-result')>=0&&ps.indexOf('__raw===')>=0&&ps.indexOf('请先输入 X 值后再预测')>=0;document.getElementById('__tbProbe').textContent='REGROPT '+(ok?'OK':'BAD');"],
   "expect": ["REGROPT OK"],
   "ref": "第1345批·预测 X 空值早退残留修复：预测输入改为独立可选项，calc 不再用 pred-x 做必填早退，并在拟合时清空上轮预测；predictVal 空值时单独提示。旧版 calc 首部 pred-x 必填 ⇒ BAD。"
-}
+},
+
+  { slug: "stats/regression-analysis", inputs: { "x-data": "1e200,2e200,3e200", "y-data": "1e200,2e200,3e200", "pred-x": "4e200" }, expect: ["超出可计算范围"], ref: "复核失败：输入有限但平方和溢出仍生成模型；改用中心化缩放，仍溢出时清空并提示。" },
+  { slug: "stats/regression-analysis", inputs: { "x-data": "1,2,3,4", "y-data": "2,4,6,8", "pred-x": "5" }, expect: ["y = 0.0000 + 2.0000·x", "R² = 1.0000"], ref: "复核失败回归：正常数据缩放后斜率/截距/R² 不失真。" }
 
 ];
 async function main() {

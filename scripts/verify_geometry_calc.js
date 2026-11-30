@@ -656,7 +656,9 @@ const CASES = [
   "inputs": {"a": "2", "b": "-6", "c": "1"},
   "expect": ["1.5000", "x_v", "parabola_vertexPlot"],
   "ref": "合法抛物线应同时显示顶点值、代入步骤和坐标图画布；大数/退化不能把画布/步骤清空。"
-}
+},
+
+  { slug: "geometry/ellipse-area", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/geometry/ellipse-area.html','utf8');var ok=h.indexOf('max(b,10⁻⁹)')<0&&h.indexOf('max(a,b) ÷ min(a,b)')>=0;document.getElementById('__tbProbe').textContent='ELLTXT '+(ok?'OK':'BAD');"], expect: ["ELLTXT OK"], ref: "复核失败：轴比说明仍写 a÷max(b,1e-9)，极小短轴时与真实比例矛盾。" }
 
 ];
 

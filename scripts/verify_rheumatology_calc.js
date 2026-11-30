@@ -395,7 +395,10 @@ const CASES = [
   inputs: { screen: "42", confirm: "33", normal: "35", mixing: "uncorrected", aptt: "38", apttNormal: "32" },
   expect: ["狼疮抗凝物（LA）阳性"],
   ref: "同一输入改为 1:1 混合未纠正 ⇒ 提示抑制物、三步法全符合 ⇒ LA 阳性；与纠正态互斥，验证判读分支。"
-}
+},
+
+  { slug: "rheumatology/bvas", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/bvas.html','utf8');var ok=h.indexOf('1–14 轻中')<0&&h.indexOf('中等剂量激素+免疫抑制剂')<0&&h.indexOf('甲泼尼龙冲击')<0&&h.indexOf('随访提示')>=0;document.getElementById('__tbProbe').textContent='BVASTXT '+(ok?'OK':'BAD');"], expect: ["BVASTXT OK"], ref: "复核失败：FAQ 保留 1–14/≥15 旧分级，范围表和计算建议直接给激素/免疫抑制剂方案；统一为 0/1–5/6–15/>15 并移除以分数推药。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
