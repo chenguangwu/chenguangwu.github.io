@@ -428,7 +428,7 @@
   <div class="related-tools-grid">
     <a href="audio-recorder.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>
-      <span class="rt-info"><span class="rt-name">在线录音工具</span><span class="rt-desc">使用浏览器麦克风在本地录音，实时显示波形与音量，支持暂停/继续与多段录音管理；</span></span>
+      <span class="rt-info"><span class="rt-name">在线录音工具</span><span class="rt-desc">使用浏览器麦克风在本地录音，实时显示波形与音量，试听支持暂停/继续，支持多段录音管理；</span></span>
     </a>
     <a href="audio-volume.html" class="related-tool-card">
       <span class="rt-icon">🎧</span>
@@ -503,6 +503,7 @@ var overviewCache = null; // 静态概览的降采样缓存
 var __overviewState = 'idle'; // idle/loading/ok/fail
 var __overviewFile = null;
 var __overviewError = '';
+var __overviewReq = 0;
 
 var canvas = document.getElementById('vizCanvas');
 var ctx2d = canvas.getContext('2d');
@@ -520,7 +521,7 @@ resizeCanvas();
 window.addEventListener('resize', function(){
   resizeCanvas();
   if(mode === 'overview'){
-    if(audioBuffer) drawOverview(); else showOverviewState();
+    if(audioBuffer){ buildOverviewCache(); drawOverview(); } else showOverviewState();
   }else if(mode === 'oscilloscope'){
     if(audioEl){ if(isPlaying) startRender(); else drawOscilloscope(true); }
   }else if(mode === 'spectrum'){
@@ -638,6 +639,12 @@ function handleFile(file){
   });
   el.addEventListener('error', function(){
     if(__req !== __audioLoadSeq || audioEl !== el) return;
+    var name=audioEl===el?document.getElementById('fileName').textContent:'';
+    showOverviewState();
+    if(placeholder){
+      placeholder.innerHTML=(__awEn()?'Playback failed for ':'播放失败：')+(name?String(name).replace(/[<>&]/g,'')+' · ':'')+(__awEn()?'the media cannot be played by this browser; re-select the file or export from the decoded buffer.':'当前浏览器无法播放该媒体；可重新选择文件，或继续使用已解码缓冲区导出。');
+      placeholder.style.display='flex';
+    }
     ToolBox.showToast(i18nText('toast.msg988'), 'error');
   });
 
@@ -689,15 +696,17 @@ function showOverviewState(){
 }
 function decodeOverview(file, req){
   if(!file || !audioCtx) return;
+  var loadReq=(req===undefined)?__audioLoadSeq:req;
+  var ovReq=++__overviewReq;
   __overviewState = 'loading';
   if(mode === 'overview') showOverviewState();
   var reader = new FileReader();
   reader.onload = function(ev){
-    if(req !== __audioLoadSeq) return;
+    if(loadReq !== __audioLoadSeq || ovReq !== __overviewReq) return;
     var __dec = audioCtx.decodeAudioData(
       ev.target.result.slice(0),
       function(buf){
-        if(req !== __audioLoadSeq) return;
+        if(loadReq !== __audioLoadSeq || ovReq !== __overviewReq) return;
         audioBuffer = buf;
         __overviewState = 'ok';
         __overviewError = '';
@@ -706,7 +715,7 @@ function decodeOverview(file, req){
         ToolBox.showToast('tool.audio_load_ok', 'success');
       },
       function(err){
-        if(req !== __audioLoadSeq) return;
+        if(loadReq !== __audioLoadSeq || ovReq !== __overviewReq) return;
         __overviewState = 'fail';
         __overviewError = (err && err.message) ? String(err.message) : '';
         if(mode === 'overview') showOverviewState();
@@ -715,7 +724,7 @@ function decodeOverview(file, req){
     if(__dec && __dec.catch) __dec.catch(function(){});
   };
   reader.onerror = function(){
-    if(req !== __audioLoadSeq) return;
+    if(loadReq !== __audioLoadSeq || ovReq !== __overviewReq) return;
     __overviewState = 'fail';
     __overviewError = __awEn() ? 'File read failed' : '文件读取失败';
     if(mode === 'overview') showOverviewState();
@@ -727,9 +736,8 @@ function retryOverview(){
   audioBuffer = null;
   overviewCache = null;
   __overviewState = 'loading';
-  var req = ++__audioLoadSeq;
   showOverviewState();
-  decodeOverview(__overviewFile, req);
+  decodeOverview(__overviewFile, __audioLoadSeq);
 }
 function formatSize(bytes){
   if(bytes < 1024) return bytes + ' B';
@@ -800,7 +808,7 @@ function stopPlay(){
   stopRender();
   document.getElementById('progressFill').style.width = '0%';
   document.getElementById('progressTrack').setAttribute('aria-valuenow','0');
-  updateTimeDisplay(0,0);
+  updateTimeDisplay(0, (audioEl && isFinite(audioEl.duration)) ? audioEl.duration : 0);
 }
 
 /* ===== 进度条跳转 ===== */

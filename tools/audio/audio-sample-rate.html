@@ -354,15 +354,15 @@ function __asrFmtHz(v){
 function calc(){
   var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
   __asrValid=false; __asrResult=null; __asrCopyState();
-  const srcRate = parseInt(document.getElementById('srcRate').value);
-  const dstRate = parseInt(document.getElementById('dstRate').value);
-  const bitDepth = parseInt(document.getElementById('bitDepth').value);
-  const channels = parseFloat(document.getElementById('channels').value);
+  const srcRate = parseInt(document.getElementById('srcRate').value) || 44100;
+  const dstRate = parseInt(document.getElementById('dstRate').value) || 48000;
+  const bitDepth = parseInt(document.getElementById('bitDepth').value) || 16;
+  const channels = parseFloat(document.getElementById('channels').value) || 2;
   const duration = parseFloat(document.getElementById('duration').value);
 
-  if(!Number.isFinite(duration) || duration <= 0){
+  if(!Number.isFinite(duration) || duration <= 0 || duration > 86400){
     document.getElementById('mainResult').textContent = '--';
-    document.getElementById('subResult').textContent = en ? 'Enter a duration greater than 0' : '请输入大于 0 的有效时长（秒）';
+    document.getElementById('subResult').textContent = en ? 'Enter a duration greater than 0 and no more than 86400 seconds (24 h)' : '请输入大于 0 且不超过 86400 秒（24 小时）的有效时长';
     document.getElementById('audioStats').innerHTML='';
     var __asrChart0=document.getElementById('audio_sample_rateChart'); if(__asrChart0) __asrChart0.innerHTML='';
     return;
@@ -375,7 +375,13 @@ function calc(){
   // 未压缩 PCM 数据量（字节）= 比特率 × 时长 / 8；1 MiB = 1024² 字节
   const srcSizeMiB = (srcBitrate * duration) / 8 / 1024 / 1024;
   const dstSizeMiB = (dstBitrate * duration) / 8 / 1024 / 1024;
-
+  if(!Number.isFinite(srcBitrate)||!Number.isFinite(dstBitrate)||!Number.isFinite(srcSizeMiB)||!Number.isFinite(dstSizeMiB)){
+    document.getElementById('mainResult').textContent='--';
+    document.getElementById('subResult').textContent=en?'Values overflow the safe range; reduce duration or sample rate':'派生数值超出安全范围，请减小时长或采样率';
+    document.getElementById('audioStats').innerHTML='';
+    var __asrChart1=document.getElementById('audio_sample_rateChart'); if(__asrChart1) __asrChart1.innerHTML='';
+    return;
+  }
   // 理论频率上限（奈奎斯特频率），不代表实际设备频响
   const srcFreq = srcRate / 2;
   const dstFreq = dstRate / 2;
@@ -468,12 +474,12 @@ function __asrInvalidateConverted(){
 var __asrConvertedRate=0, __asrConvertedPeak=0, __asrConvertedOver=0, __asrConvertedScale=1;
 function __asrIsEn(){ try{ if(/[?&]lang=en/i.test(location.search)) return true; }catch(e){} return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }
 function __asrStatusIdle(){ return __asrIsEn()?'No audio file selected yet':'尚未选择音频文件'; }
-function __asrActualText(buffer, dst, scale){
+function __asrActualText(buffer, dst, scale, guardOn){
   var en=__asrIsEn();
   var peakDb=__asrConvertedPeak>0?(20*Math.log10(__asrConvertedPeak)).toFixed(1):'-∞';
   return en
-    ? 'Actual output: '+dst+' Hz / '+buffer.numberOfChannels+' channel(s) / 16-bit PCM · '+buffer.duration.toFixed(2)+' s · pre-encode peak '+peakDb+' dBFS, '+(__asrConvertedOver?__asrConvertedOver+' sample(s) over 0 dBFS':'no samples over 0 dBFS')+(scale<1?' · peak protection '+scale.toFixed(3)+'× applied':' · peak protection off')
-    : '实际输出：'+dst+' Hz / '+buffer.numberOfChannels+' 声道 / 16-bit PCM · '+buffer.duration.toFixed(2)+' 秒 · 编码前峰值 '+peakDb+' dBFS，'+(__asrConvertedOver?'超限样本 '+__asrConvertedOver+' 个':'无超限样本')+(scale<1?' · 已应用峰值保护 '+scale.toFixed(3)+' 倍':' · 峰值保护未启用');
+    ? 'Actual output: '+dst+' Hz / '+buffer.numberOfChannels+' channel(s) / 16-bit PCM · '+buffer.duration.toFixed(2)+' s · pre-encode peak '+peakDb+' dBFS, '+(__asrConvertedOver?__asrConvertedOver+' sample(s) over 0 dBFS':'no samples over 0 dBFS')+(guardOn ? (scale<1?' · peak protection enabled; scaled '+scale.toFixed(3)+'×':' · peak protection enabled; peak ≤ 0.99, no scaling needed') : ' · peak protection disabled')
+    : '实际输出：'+dst+' Hz / '+buffer.numberOfChannels+' 声道 / 16-bit PCM · '+buffer.duration.toFixed(2)+' 秒 · 编码前峰值 '+peakDb+' dBFS，'+(__asrConvertedOver?'超限样本 '+__asrConvertedOver+' 个':'无超限样本')+(guardOn ? (scale<1?' · 峰值保护已启用，已缩放 '+scale.toFixed(3)+' 倍':' · 峰值保护已启用（峰值未超 0.99，无需缩放）') : ' · 峰值保护已关闭');
 }
 function rebuildConvertedWav(){
   if(!__asrConverted) return;
@@ -492,7 +498,7 @@ function rebuildConvertedWav(){
   if(au){ au.src=__asrConvertedUrl; au.style.display=''; au.load(); }
   var btn=document.getElementById('exportResampledBtn'); if(btn) btn.disabled=false;
   var actual=document.getElementById('resampleActual');
-  if(actual) actual.textContent=__asrActualText(__asrConverted,__asrConvertedRate,scale);
+  if(actual) actual.textContent=__asrActualText(__asrConverted,__asrConvertedRate,scale,guardOn);
   var status=document.getElementById('resampleStatus');
   if(status && __asrFileName){
     status.textContent=(__asrIsEn()?'Converted: ':'已转换：')+__asrFileName+' → '+__asrConvertedRate+' Hz，'+__asrConverted.duration.toFixed(2)+'s，'+__asrConverted.numberOfChannels+'ch';
@@ -526,9 +532,9 @@ async function convertFile(){
     __asrConvertedRate=dst; __asrFileName=file.name;
     rebuildConvertedWav();
     if(seq!==__asrFileSeq) return;
-    status.textContent=en
-      ? 'Converted: '+file.name+' → '+dst+' Hz, '+rendered.duration.toFixed(2)+'s, '+rendered.numberOfChannels+'ch'
-      : '已转换：'+file.name+' → '+dst+' Hz，'+rendered.duration.toFixed(2)+'s，'+rendered.numberOfChannels+'ch';
+    var decodedRate=decoded.sampleRate;
+    var resampleNote=decodedRate===dst?'':(en?' Browser decoded at '+decodedRate+' Hz first, then resampled to '+dst+' Hz; high-frequency detail may already be lost during decode.':' 浏览器先以 '+decodedRate+' Hz 解码，再转换到 '+dst+' Hz；高频细节可能已在解码阶段损失。');
+    status.textContent=(en?'Converted: ':'已转换：')+file.name+' → '+dst+' Hz，'+rendered.duration.toFixed(2)+'s，'+rendered.numberOfChannels+'ch'+(en?' (decoded at '+decodedRate+' Hz)':'（解码采样率 '+decodedRate+' Hz）')+resampleNote;
   }catch(err){
     if(seq!==__asrFileSeq) return;
     __asrResetConverted('');

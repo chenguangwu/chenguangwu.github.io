@@ -159,7 +159,7 @@
 <button type="button" class="btn primary" id="exportWavBtn" onclick="exportWav()" disabled data-zh="导出剪辑 WAV">导出剪辑 WAV</button>
 <button type="button" class="btn" id="exportCsvBtn" onclick="exportCsv()" disabled data-zh="导出区间清单 CSV">导出区间清单 CSV</button>
 </div>
-<div class="hint"><b data-zh="使用口径">使用口径</b><br><span data-zh="检测结果只是候选。默认全部保留，只有你点击“排除此段”或“排除全部候选”后，导出时才会剪掉对应区间；导出前仍会按“保留边缘”缩短剪切范围，避免切掉语音首尾。">检测结果只是候选。默认全部保留，只有你点击“排除此段”或“排除全部候选”后，导出时才会剪掉对应区间；导出前仍会按“保留边缘”缩短剪切范围，避免切掉语音首尾。</span><br><span data-zh="阈值越低越容易把底噪判为静音，噪声环境、轻声和呼吸声都可能被误判；请在导出前逐段试听，必要时手动修正起止时间。">阈值越低越容易把底噪判为静音，噪声环境、轻声和呼吸声都可能被误判；请在导出前逐段试听，必要时手动修正起止时间。</span></div>
+<div class="hint"><b data-zh="使用口径">使用口径</b><br><span data-zh="检测结果只是候选。默认全部保留，只有你点击“排除此段”或“排除全部候选”后，导出时才会剪掉对应区间；导出前仍会按“保留边缘”缩短剪切范围，避免切掉语音首尾。">检测结果只是候选。默认全部保留，只有你点击“排除此段”或“排除全部候选”后，导出时才会剪掉对应区间；导出前仍会按“保留边缘”缩短剪切范围，避免切掉语音首尾。</span><br><span data-zh="阈值越高（越接近 0 dBFS）越容易把低电平声音判为静音；阈值越低（如 -50 dBFS）只标记更安静的部分。噪声环境、轻声和呼吸声仍可能被误判，请在导出前逐段试听并手动修正起止时间。">阈值越高（越接近 0 dBFS）越容易把低电平声音判为静音；阈值越低（如 -50 dBFS）只标记更安静的部分。噪声环境、轻声和呼吸声仍可能被误判，请在导出前逐段试听并手动修正起止时间。</span></div>
 <p style="margin-top:10px;"><a href="../../guides/audio-silence-guide.html" data-zh="📖 查看「音频静音区间检测与批量剪辑 使用指南」">📖 查看「音频静音区间检测与批量剪辑 使用指南」</a></p>
 </div>
 <div class="tbk-pane" data-pane="tbl" style="display:none"><div class="card"><h3>📋 区间明细</h3><p class="hint" id="tableHint" data-zh="检测后可在此核对并编辑区间；表格中的起止时间会同步到导出计算。">检测后可在此核对并编辑区间；表格中的起止时间会同步到导出计算。</p></div></div>
@@ -169,7 +169,7 @@
 <div class="related-tools" data-related-tools="1"><h3 class="related-tools-title">🔗 相关工具</h3><div class="related-tools-grid">
 <a href="audio-cut.html" class="related-tool-card"><span class="rt-icon">🎧</span><span class="rt-info"><span class="rt-name">音频剪切工具</span><span class="rt-desc">上传音频，在波形上拖选片段，试听后导出为 WAV。纯本地处理，文件不会上传</span></span></a>
 <a href="audio-waveform.html" class="related-tool-card"><span class="rt-icon">🏋️</span><span class="rt-info"><span class="rt-name">音频波形显示工具</span><span class="rt-desc">在线音频波形显示工具，基于 Web Audio API 实时绘制时域波形与频域频谱（FFT），支持本…</span></span></a>
-<a href="audio-recorder.html" class="related-tool-card"><span class="rt-icon">🎨</span><span class="rt-info"><span class="rt-name">在线录音工具</span><span class="rt-desc">使用浏览器麦克风在本地录音，实时显示波形与音量，支持暂停/继续与多段录音管理；</span></span></a>
+<a href="audio-recorder.html" class="related-tool-card"><span class="rt-icon">🎨</span><span class="rt-info"><span class="rt-name">在线录音工具</span><span class="rt-desc">使用浏览器麦克风在本地录音，实时显示波形与音量，试听支持暂停/继续，支持多段录音管理；</span></span></a>
 </div></div>
 <script>
 (function(){
@@ -212,10 +212,14 @@ function detectSilence(){
   var chans=[];for(var c=0;c<audioBuffer.numberOfChannels;c++)chans.push(audioBuffer.getChannelData(c));
   var runs=[],runStart=-1;
   for(var i=0;i<audioBuffer.length;i+=win){
-    var end=Math.min(audioBuffer.length,i+win),sum=0,n=0;
-    for(var j=i;j<end;j++){var x=0;for(var cc=0;cc<chans.length;cc++)x+=chans[cc][j];x/=chans.length;sum+=x*x;n++;}
-    var rms=Math.sqrt(sum/Math.max(1,n)), db=rms>0?20*Math.log10(rms):-Infinity;
-    if(db<=th){if(runStart<0)runStart=i;}
+    var end=Math.min(audioBuffer.length,i+win),quiet=true;
+    for(var cc=0;cc<chans.length;cc++){
+      var sum=0,n=0;
+      for(var j=i;j<end;j++){var x=chans[cc][j];sum+=x*x;n++;}
+      var rms=Math.sqrt(sum/Math.max(1,n)),db=rms>0?20*Math.log10(rms):-Infinity;
+      if(db>th){quiet=false;break;}
+    }
+    if(quiet){if(runStart<0)runStart=i;}
     else if(runStart>=0){if((i-runStart)/sr>=minSil)runs.push({start:runStart/sr,end:i/sr,excluded:false});runStart=-1;}
   }
   if(runStart>=0&&(audioBuffer.length-runStart)/sr>=minSil)runs.push({start:runStart/sr,end:audioBuffer.duration,excluded:false});
@@ -229,49 +233,61 @@ function updateInterval(i,field,val){
   v=clamp(v,0,audioBuffer?audioBuffer.duration:0);
   if(field==='start'){ if(v>=iv.end-0.01){setStatus(L('起点必须小于终点。','Start must be before end.'),true);renderTable();return;} iv.start=v; }
   else { if(v<=iv.start+0.01){setStatus(L('终点必须大于起点。','End must be after start.'),true);renderTable();return;} iv.end=v; }
-  renderAll(false);
+  renderAll();
 }
-function toggleExclude(i){if(!intervals[i])return;intervals[i].excluded=!intervals[i].excluded;renderAll(false);}
-function excludeAll(){intervals.forEach(function(x){x.excluded=true;});renderAll(false);setStatus(L('已排除全部候选；导出前请确认没有误删语音。','All candidates are excluded. Confirm no speech is removed before export.'),true);}
-function restoreAll(){intervals.forEach(function(x){x.excluded=false;});renderAll(false);setStatus(L('已恢复全部保留，导出不会剪切任何区间。','All intervals are kept; export will not cut anything.'));}
+function toggleExclude(i){if(!intervals[i])return;intervals[i].excluded=!intervals[i].excluded;renderAll();}
+function excludeAll(){intervals.forEach(function(x){x.excluded=true;});renderAll();setStatus(L('已排除全部候选；导出前请确认没有误删语音。','All candidates are excluded. Confirm no speech is removed before export.'),true);}
+function restoreAll(){intervals.forEach(function(x){x.excluded=false;});renderAll();setStatus(L('已恢复全部保留，导出不会剪切任何区间。','All intervals are kept; export will not cut anything.'));}
 function mergeAdjacent(){
   if(!intervals.length)return;
   var gap=parseFloat(document.getElementById('mergeGap').value);
   if(!isFinite(gap)||gap<0){setStatus(L('合并间隙必须为非负数。','Merge gap must be non-negative.'),true);return;}
-  var sorted=intervals.slice().sort(function(a,b){return a.start-b.start;}),out=[];
+  var sorted=intervals.slice().sort(function(a,b){return a.start-b.start;}),out=[],skipped=0;
   sorted.forEach(function(x){
     var last=out[out.length-1];
-    if(last && x.start-last.end<=gap){last.end=Math.max(last.end,x.end);last.excluded=last.excluded||x.excluded;}
-    else out.push({start:x.start,end:x.end,excluded:x.excluded});
+    if(last && x.start-last.end<=gap && last.excluded===x.excluded){last.end=Math.max(last.end,x.end);}
+    else { if(last && x.start-last.end<=gap) skipped++; out.push({start:x.start,end:x.end,excluded:x.excluded}); }
   });
-  intervals=out;renderAll();setStatus(L('已合并相邻候选区间。','Adjacent candidate intervals merged.'));
+  intervals=out;renderAll();setStatus(L('已合并相邻候选区间。'+(skipped?'另有 '+skipped+' 组因保留/排除状态不同未自动合并。':''),'Adjacent candidate intervals merged.'+(skipped?' '+skipped+' pair(s) left separate because their keep/exclude states differ.':'')));
 }
+var playCtx=null;
+function closePlayCtx(){if(playCtx){try{playCtx.close();}catch(e){}playCtx=null;}}
 function playInterval(i){
   if(!audioBuffer||!intervals[i])return;
   stopPlay();
-  var AC=window.AudioContext||window.webkitAudioContext;var ac=new AC();
+  var AC=window.AudioContext||window.webkitAudioContext;var ac=new AC();playCtx=ac;
   var src=ac.createBufferSource();src.buffer=audioBuffer;src.connect(ac.destination);
   source=src;
-  src.onended=function(){isPlaying=false;source=null;try{ac.close();}catch(e){}};
+  src.onended=function(){isPlaying=false;source=null;closePlayCtx();};
   src.start(0,Math.max(0,intervals[i].start),Math.max(0.01,intervals[i].end-intervals[i].start));
   isPlaying=true;
 }
-function stopPlay(){if(source){try{source.onended=null;source.stop();}catch(e){}source=null;}isPlaying=false;}
+function stopPlay(){if(source){try{source.onended=null;source.stop();}catch(e){}source=null;}isPlaying=false;closePlayCtx();}
 window.playInterval=playInterval;window.toggleExclude=toggleExclude;window.updateInterval=updateInterval;
 window.detectSilence=detectSilence;window.mergeAdjacent=mergeAdjacent;window.excludeAll=excludeAll;window.restoreAll=restoreAll;
-function keptRanges(){
+function cutRanges(){
   if(!audioBuffer)return [];
   var edge=parseFloat(document.getElementById('edge').value);if(!isFinite(edge)||edge<0)edge=0;
   var cuts=intervals.filter(function(x){return x.excluded;}).map(function(x){return {start:Math.max(0,x.start+edge),end:Math.min(audioBuffer.duration,x.end-edge)};}).filter(function(x){return x.end>x.start;}).sort(function(a,b){return a.start-b.start;});
+  var out=[];cuts.forEach(function(c){var last=out[out.length-1];if(last&&c.start<=last.end)last.end=Math.max(last.end,c.end);else out.push({start:c.start,end:c.end});});
+  return out;
+}
+function keptRanges(){
+  if(!audioBuffer)return [];
+  var cuts=cutRanges();
   if(!cuts.length)return [{start:0,end:audioBuffer.duration}];
   var out=[],pos=0;
   cuts.forEach(function(c){if(c.start>pos)out.push({start:pos,end:c.start});pos=Math.max(pos,c.end);});
   if(pos<audioBuffer.duration)out.push({start:pos,end:audioBuffer.duration});
-  return out.filter(function(r){return r.end-r.start>0.005;});
+  return out.filter(function(r){return r.end>r.start;});
+}
+function keptFrameRanges(){
+  var sr=audioBuffer?audioBuffer.sampleRate:1;
+  return keptRanges().map(function(r){return {s:Math.max(0,Math.floor(r.start*sr)),e:Math.min(audioBuffer.length,Math.floor(r.end*sr))};}).filter(function(r){return r.e>r.s;});
 }
 function stats(){
   var totalSil=intervals.reduce(function(a,b){return a+(b.end-b.start);},0);
-  var cut=intervals.filter(function(x){return x.excluded;}).reduce(function(a,b){return a+(b.end-b.start);},0);
+  var cut=cutRanges().reduce(function(a,b){return a+(b.end-b.start);},0);
   var kept=keptRanges().reduce(function(a,b){return a+(b.end-b.start);},0);
   document.getElementById('statCount').textContent=String(intervals.length);
   document.getElementById('statSil').textContent=totalSil.toFixed(2)+' s';
@@ -305,13 +321,13 @@ function drawWave(){
   var cssW=wrap.clientWidth||600,cssH=window.innerWidth<=640?150:190;
   canvas.width=Math.floor(cssW*dpr);canvas.height=Math.floor(cssH*dpr);canvas.style.height=cssH+'px';
   ctx.setTransform(1,0,0,1,0,0);ctx.scale(dpr,dpr);ctx.clearRect(0,0,cssW,cssH);
-  var ch0=audioBuffer.getChannelData(0),ch1=audioBuffer.numberOfChannels>1?audioBuffer.getChannelData(1):null;
+  var chans=[];for(var c=0;c<audioBuffer.numberOfChannels;c++)chans.push(audioBuffer.getChannelData(c));
   var step=Math.max(1,Math.ceil(audioBuffer.length/(cssW*2)));
   ctx.clearRect(0,0,cssW,cssH);ctx.fillStyle='#374151';ctx.fillRect(0,cssH/2,cssW,1);
   for(var x2=0;x2<cssW;x2++){
     var start=Math.floor(x2*audioBuffer.length/cssW),end=Math.min(audioBuffer.length,Math.floor((x2+1)*audioBuffer.length/cssW));
     var min=1,max=-1;
-    for(var j=start;j<end;j+=step){var v=ch1?(ch0[j]+ch1[j])/2:ch0[j];if(v<min)min=v;if(v>max)max=v;}
+    for(var j=start;j<end;j+=step){for(var cc=0;cc<chans.length;cc++){var v=chans[cc][j];if(v<min)min=v;if(v>max)max=v;}}
     var y1=cssH/2-max*cssH/2*0.9,y2=cssH/2-min*cssH/2*0.9;
     ctx.fillStyle='#60a5fa';ctx.fillRect(x2,Math.min(y1,y2),1,Math.max(1,Math.abs(y2-y1)));
   }
@@ -332,17 +348,21 @@ function audioBufferToWav(buffer){
 }
 function exportWav(){
   if(!audioBuffer)return;
-  var ranges=keptRanges();var total=Math.max(1,Math.round(ranges.reduce(function(a,b){return a+(b.end-b.start);},0)*audioBuffer.sampleRate));
-  var AC=window.AudioContext||window.webkitAudioContext;var ac=new AC();var out=ac.createBuffer(audioBuffer.numberOfChannels,total,audioBuffer.sampleRate);
-  for(var c=0;c<audioBuffer.numberOfChannels;c++){
-    var src=audioBuffer.getChannelData(c),dst=out.getChannelData(c),pos=0;
-    ranges.forEach(function(r){var s=Math.floor(r.start*audioBuffer.sampleRate),e=Math.min(audioBuffer.length,Math.floor(r.end*audioBuffer.sampleRate));if(e>s){dst.set(src.subarray(s,e),pos);pos+=e-s;}});
-  }
-  try{ac.close();}catch(e){}
-  var blob=new Blob([audioBufferToWav(out)],{type:'audio/wav'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=(fileName||'audio').replace(/\.[^.]+$/,'')+(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn()?'-silence-cut.wav':'-静音剪辑.wav');
-  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove();},0);
-  setStatus(L('已导出剪辑 WAV：'+ranges.length+' 个保留片段，预计 '+total/audioBuffer.sampleRate+' 秒。','WAV exported: '+ranges.length+' kept segment(s), about '+(total/audioBuffer.sampleRate)+' s.'));
+  try{
+    var ranges=keptFrameRanges();
+    var total=ranges.reduce(function(a,b){return a+(b.e-b.s);},0);
+    if(!ranges.length||!total){setStatus(L('没有可导出的保留片段，请恢复至少一段或减小保留边缘。','No kept sample frames to export; restore an interval or reduce the edge.'),true);return;}
+    var AC=window.AudioContext||window.webkitAudioContext;var ac=new AC();var out=ac.createBuffer(audioBuffer.numberOfChannels,total,audioBuffer.sampleRate);
+    for(var c=0;c<audioBuffer.numberOfChannels;c++){
+      var src=audioBuffer.getChannelData(c),dst=out.getChannelData(c),pos=0;
+      ranges.forEach(function(r){dst.set(src.subarray(r.s,r.e),pos);pos+=r.e-r.s;});
+    }
+    try{ac.close();}catch(e){}
+    var blob=new Blob([audioBufferToWav(out)],{type:'audio/wav'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=(fileName||'audio').replace(/\.[^.]+$/,'')+(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn()?'-silence-cut.wav':'-静音剪辑.wav');
+    document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove();},0);
+    setStatus(L('已导出剪辑 WAV：'+ranges.length+' 个保留片段，'+total+' 帧（约 '+(total/audioBuffer.sampleRate).toFixed(2)+' 秒）。','WAV exported: '+ranges.length+' kept segment(s), '+total+' frames (~'+(total/audioBuffer.sampleRate).toFixed(2)+' s).'));
+  }catch(err){setStatus(L('导出失败：','Export failed: ')+(err&&err.message?err.message:err),true);}
 }
 function exportCsv(){
   if(!audioBuffer||!intervals.length)return;
@@ -350,6 +370,13 @@ function exportCsv(){
   var rows=[[en?'Index':'序号',en?'Start (s)':'起点 (s)',en?'End (s)':'终点 (s)',en?'Duration (s)':'时长 (s)',en?'Status':'状态',en?'Actual cut start (s)':'实际剪切起点 (s)',en?'Actual cut end (s)':'实际剪切终点 (s)']];
   var edge=parseFloat(document.getElementById('edge').value);if(!isFinite(edge)||edge<0)edge=0;
   intervals.forEach(function(iv,i){var cs=Math.max(0,iv.start+edge),ce=Math.min(audioBuffer.duration,iv.end-edge);rows.push([String(i+1),iv.start.toFixed(3),iv.end.toFixed(3),(iv.end-iv.start).toFixed(3),iv.excluded?(en?'Excluded':'已排除'):(en?'Kept':'保留'),iv.excluded?cs.toFixed(3):'',iv.excluded?ce.toFixed(3):'']);});
+  var merged=cutRanges();
+  if(merged.length){
+    rows.push([]);
+    rows.push([en?'Merged actual cuts':'实际剪切合并区间',en?'Start (s)':'起点 (s)',en?'End (s)':'终点 (s)',en?'Duration (s)':'时长 (s)','','','']);
+    merged.forEach(function(c,i){rows.push([String(i+1),c.start.toFixed(3),c.end.toFixed(3),(c.end-c.start).toFixed(3),en?'Cut':'剪切','','','']);});
+    rows.push([en?'Total cut':'合计剪切',merged.reduce(function(a,c){return a+(c.end-c.start);},0).toFixed(3),'','','','','']);
+  }
   var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');
   var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='silence-intervals.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove();},0);
   setStatus(L('已导出 '+intervals.length+' 条区间清单。','CSV exported with '+intervals.length+' interval(s).'));
@@ -360,11 +387,12 @@ drop.addEventListener('click',function(e){if(e.target!==input)input.click();});
 drop.addEventListener('dragover',function(e){e.preventDefault();drop.classList.add('dragover');});
 drop.addEventListener('dragleave',function(){drop.classList.remove('dragover');});
 drop.addEventListener('drop',function(e){e.preventDefault();drop.classList.remove('dragover');if(e.dataTransfer.files&&e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0]);});
-input.addEventListener('change',function(){if(this.files[0])handleFile(this.files[0]);});
+input.addEventListener('change',function(){if(this.files[0])handleFile(this.files[0]);this.value='';});
+document.getElementById('edge').addEventListener('input',function(){if(audioBuffer)renderAll();});
 window.addEventListener('resize',function(){if(audioBuffer)drawWave();});
 var mo=new MutationObserver(function(){if(audioBuffer)drawWave();});
 mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-window.addEventListener('toolbox:langchange',function(){renderAll(false);});
+window.addEventListener('toolbox:langchange',function(){renderAll();});
 renderAll();
 })();
 </script>

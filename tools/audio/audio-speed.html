@@ -418,7 +418,7 @@
   <div class="related-tools-grid">
     <a href="audio-recorder.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>
-      <span class="rt-info"><span class="rt-name">在线录音工具</span><span class="rt-desc">使用浏览器麦克风在本地录音，实时显示波形与音量，支持暂停/继续与多段录音管理；</span></span>
+      <span class="rt-info"><span class="rt-name">在线录音工具</span><span class="rt-desc">使用浏览器麦克风在本地录音，实时显示波形与音量，试听支持暂停/继续，支持多段录音管理；</span></span>
     </a>
     <a href="audio-volume.html" class="related-tool-card">
       <span class="rt-icon">🎧</span>
@@ -607,7 +607,7 @@ function clearFile(){
   syncExportButton();
   setLoadStatus('已清除当前文件', 'Current file cleared', false);
   dropZone.classList.remove('dragover');
-  const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
+  document.getElementById('result').innerHTML='';
 }
 
 /* ---------- 播放控制 ---------- */
@@ -625,16 +625,24 @@ player.addEventListener('loadedmetadata', function(){
   ToolBox.showToast('tool.audio_load_ok', 'success');
 });
 player.addEventListener('error', function(){
-  if(!pendingFile) return;
-  var bad=pendingFile.name;
-  pendingFile=null; currentFile=null;
-  playerSection.style.display='none';
-  releasePlayerUrl();
-  player.removeAttribute('src');
-  player.load();
-  syncExportButton();
-  setLoadStatus('无法加载：'+bad+'（文件损坏或编码不受支持）', 'Cannot load: '+bad+' (corrupt or unsupported codec)', true);
-  ToolBox.showToast(speedIsEn()?'Cannot load audio: the file is corrupt or uses an unsupported codec':'无法加载音频：文件损坏或编码不受支持', 'error');
+  if(mediaSeq!==loadSeq) return;
+  if(pendingFile){
+    var bad=pendingFile.name;
+    pendingFile=null; currentFile=null;
+    playerSection.style.display='none';
+    releasePlayerUrl();
+    player.removeAttribute('src');
+    player.load();
+    syncExportButton();
+    setLoadStatus('无法加载：'+bad+'（文件损坏或编码不受支持）', 'Cannot load: '+bad+' (corrupt or unsupported codec)', true);
+    ToolBox.showToast(speedIsEn()?'Cannot load audio: the file is corrupt or uses an unsupported codec':'无法加载音频：文件损坏或编码不受支持', 'error');
+    return;
+  }
+  if(currentFile){
+    var cur=currentFile.name;
+    setLoadStatus('播放失败：'+cur+'（媒体无法播放，可重试试听或重新选择文件；导出仍会重新读取并尝试解码）', 'Playback failed: '+cur+' (media cannot play; retry preview or choose another file; export re-reads and tries decoding)', true);
+    ToolBox.showToast(speedIsEn()?'Playback failed; you can retry or choose another file':'播放失败；可重试或重新选择文件', 'error');
+  }
 });
 player.addEventListener('timeupdate', function(){
   var pct = player.duration ? (player.currentTime / player.duration) * 100 : 0;
@@ -863,8 +871,13 @@ async function exportWav(){
   } catch(err){
     console.error('Export error:', err);
     var failMsg = err.message || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误");
-    document.getElementById('result').textContent = (speedIsEn()?'Export failed: ':'导出失败：') + failMsg;
-    ToolBox.showToast((speedIsEn()?'Export failed: ':'导出失败：') + failMsg, 'error');
+    var staleFail=(resultSeq!==loadSeq) || currentFile!==resultFile;
+    if(!staleFail){
+      document.getElementById('result').textContent = (speedIsEn()?'Export failed: ':'导出失败：') + failMsg;
+      ToolBox.showToast((speedIsEn()?'Export failed: ':'导出失败：') + failMsg, 'error');
+    } else {
+      ToolBox.showToast(speedIsEn()?'The previous file export failed; the current view was left unchanged.':'旧文件导出失败；当前界面未受影响。', 'warning');
+    }
     if(task===exportTaskId){ prog.classList.remove('active'); progFill.style.width = '0%'; }
   } finally {
     if(audioCtx){ try{ await audioCtx.close(); }catch(e){} audioCtx=null; }

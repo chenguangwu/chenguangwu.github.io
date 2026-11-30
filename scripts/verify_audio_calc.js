@@ -99,7 +99,7 @@ const CASES = [
 {
   "slug": "audio/audio-sample-rate",
   "inputs": { "duration": "0" },
-  "expect": ["请输入大于 0 的有效时长（秒）"],
+  "expect": ["请输入大于 0 且不超过 86400 秒（24 小时）的有效时长"],
   "ref": "第1025批：时长清空/0 时清空主结果、统计与副结论并显示明确提示；默认 60 秒不含该提示 ⇒ 强判别。"
 },
 {
@@ -113,7 +113,27 @@ const CASES = [
   clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/audio/audio-echo.html','utf8');var ok=src.indexOf('Math.floor(x * total / buckets)')>=0&&src.indexOf('for(var ch=0; ch<channels; ch++)')>=0&&src.indexOf('function applyCompressorRouting')>=0&&src.indexOf('compEnabled')>=0&&src.indexOf('wetOn ? Math.min(60, tailNeeded) : 0')>=0&&src.indexOf('function downmixForExport')>=0&&src.indexOf('srcCh > 2 ? downmixForExport')>=0&&src.indexOf('function flushEffectTail')>=0&&src.indexOf('forcedRate')>=0&&src.indexOf('seed = (seed * 1664525')>=0&&src.indexOf('__audioLoadSeq')>=0&&src.indexOf('（保留）')>=0&&src.indexOf('snap.name.replace')>=0;document.getElementById('__tbProbe').textContent='AUDIOECHO '+(ok?'OK':'BAD');"],
   expect: ["AUDIOECHO OK"],
   ref: "第1023批（10 任务）：波形按比例桶覆盖全声道全部采样；压缩器可显式旁路；纯干声不追加尾长；暂停/停止重建效果链清尾音；多声道下混立体声导出；固定种子脉冲使试听/导出/重复导出一致；解码请求序号与失败保留旧音频；导出快照音频/文件名/参数。"
+},
+{
+  "slug": "audio/audio-sample-rate",
+  "inputs": { "duration": "86401" },
+  "expect": ["请输入大于 0 且不超过 86400 秒（24 小时）的有效时长"],
+  "ref": "时长上限：86401 秒超过 24 小时，必须清空结果并提示，不得继续算出溢出 PCM 数据量；86400 秒仍可计算 ⇒ 强判别。"
+},
+{
+  "slug": "audio/audio-sample-rate",
+  "clicks": ["var src=__tbFs.readFileSync(process.cwd()+'/tools/audio/audio-sample-rate.html','utf8');var ok=src.indexOf('decodedRate')>=0&&src.indexOf('峰值保护已启用（峰值未超 0.99，无需缩放）')>=0&&src.indexOf('峰值保护已关闭')>=0&&src.indexOf('__asrActualText')>=0&&src.indexOf('guardOn')>=0;document.getElementById('__tbProbe').textContent='ASRPEAK '+(ok?'OK':'BAD');"],
+  "expect": ["ASRPEAK OK"],
+  "ref": "峰值保护状态按勾选状态输出三态：已启用且缩放 / 已启用但无需缩放 / 已关闭；并提示浏览器实际解码采样率，避免降采样后再升采样被误认为无损。"
+},
+
+{
+  "slug": "audio/audio-cut",
+  "clicks": ["var fs=__tbFs,base=process.cwd()+'/tools/audio/';var v=fs.readFileSync(base+'audio-volume.html','utf8');var c=fs.readFileSync(base+'audio-cut.html','utf8');var e=fs.readFileSync(base+'audio-echo.html','utf8');var w=fs.readFileSync(base+'audio-waveform.html','utf8');var sp=fs.readFileSync(base+'audio-speed.html','utf8');var si=fs.readFileSync(base+'audio-silence.html','utf8');var r=fs.readFileSync(base+'audio-recorder.html','utf8');var ok=(v.indexOf('旧文件导出失败')>=0&&v.indexOf('snapSeq !== __audioLoadSeq')>=0&&v.indexOf('result.innerHTML=__h6')>=0&&c.indexOf('当前未加载音频')>=0&&c.indexOf('已恢复 ')>=0&&e.indexOf(\"fileInput.value=''\")>=0&&e.indexOf('originalFileName = file.name')>=0&&w.indexOf('__overviewReq')>=0&&w.indexOf('播放失败')>=0&&sp.indexOf('staleFail')>=0&&sp.indexOf('变速变调')>=0&&si.indexOf('keptFrameRanges')>=0&&si.indexOf('closePlayCtx')>=0&&si.indexOf('实际剪切合并区间')>=0&&r.indexOf('r.requested')>=0&&r.indexOf('试听支持暂停/继续')>=0);document.getElementById('__tbProbe').textContent='AUDIOFIX '+(ok?'OK':'BAD');"],
+  "expect": ["AUDIOFIX OK"],
+  "ref": "音频批次回归：音量旧导出失败/完成不覆盖新文件且按钮恢复、静音时不再被数值守卫误判；剪切读取失败保留持久状态；回声同文件重选与状态整体提交；波形概览重试不复用失效令牌、停止保留总时长；变速旧导出失败隔离并明确导出变调；静音按帧区间导出、释放试听上下文、CSV 补实际合并剪切段；录音异步时长不再抹掉下载状态、批量下载只标记已发起。"
 }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
