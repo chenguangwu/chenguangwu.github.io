@@ -299,9 +299,13 @@ function normCdf(x){ return 0.5*(1+erf(x/Math.SQRT2)); }
 // Cohen's U₃ = Φ(d)：观测均值所对应的总体百分位（约 U₃ 比例的个体值低于该均值）。
 function cohenU3(d){ return normCdf(d)*100; }
 // 点二列相关 r = d/√(d²+N²/(n₁n₂))，N=n₁+n₂；n₁=n₂ 时退化为经典式 r = d/√(d²+4)。
-function r2FromD(d,n1,n2){
+function rFromD(d,n1,n2){
   const N=n1+n2; const den=d*d+N*N/(n1*n2);
-  return den>0? d*d/den : 0;
+  return den>0? d/Math.sqrt(den) : 0;
+}
+function r2FromD(d,n1,n2){
+  const r=rFromD(d,n1,n2);
+  return r*r;
 }
 function calculate(){
   const out=document.getElementById('output');
@@ -345,7 +349,8 @@ function calculate(){
     d=(m1-m2)/sdPooled;
     if(!isFinite(d)){out.innerHTML='<p style="color:var(--danger)">⚠ 合并标准差无定义或为 0，无法计算 Cohen\'s d。</p>';return;}
     interpText=interp(d);
-    const r2=r2FromD(d,n1,n2);
+    const r=rFromD(d,n1,n2);
+    const r2=r*r;
     let html=`<div class="big-result">Cohen's d = ${fmt(d)}</div>`;
     html+=`<div class="stat-grid">
       <div class="stat-card"><div class="v">${fmt(m1)}</div><div class="l">M₁</div></div>
@@ -359,7 +364,7 @@ function calculate(){
     html+=`<div class="step-line"><strong>步骤 1：</strong>池化标准差 SD_pooled = √[((n₁−1)SD₁²+(n₂−1)SD₂²)/(n₁+n₂−2)] = √[(${n1-1})×${fmt(sd1*sd1)}+(${n2-1})×${fmt(sd2*sd2)})/${n1+n2-2}] = ${fmt(sdPooled)}</div>`;
     html+=`<div class="step-line"><strong>步骤 2：</strong>均值差 = M₁ − M₂ = ${fmt(m1)} − ${fmt(m2)} = ${fmt(m1-m2)}</div>`;
     html+=`<div class="step-line"><strong>步骤 3：</strong>d = 均值差 / SD_pooled = ${fmt(m1-m2)} / ${fmt(sdPooled)} = ${fmt(d)}</div>`;
-    html+=`<div class="step-line"><strong>步骤 4：</strong>点二列相关 r = d/√(d²+(n₁+n₂)²/(n₁n₂)) = ${fmt(Math.sqrt(r2))}，r² = ${fmt(r2)}（n₁=n₂ 时即经典式 d²/(d²+4)）</div>`;
+    html+=`<div class="step-line"><strong>步骤 4：</strong>点二列相关 r = d/√(d²+(n₁+n₂)²/(n₁n₂)) = ${fmt(r)}，r² = ${fmt(r2)}（n₁=n₂ 时即经典式 d²/(d²+4)）</div>`;
     html+=`<div class="step-line"><strong>解读：</strong>${interpText}（r² = ${fmt(r2)}，约 ${(r2*100).toFixed(2)}% 的组间方差可由分组变量解释）</div>`;
     const __h4=html;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h4;
   }

@@ -200,30 +200,40 @@
 <script>
 function parseCoord(v){
   v = String(v).trim();
-  var dms = v.match(/(-?\d+(?:\.\d+)?)\s*[°º]\s*(?:(\d+(?:\.\d+)?)\s*['’]\s*)?(?:(\d+(?:\.\d+)?)\s*["”]\s*)?([NSWE])?/i);
-  if(dms && (v.indexOf('°')>=0 || v.indexOf('º')>=0)){
-    var deg = parseFloat(dms[1])||0;
-    var min = parseFloat(dms[2])||0;
-    var sec = parseFloat(dms[3])||0;
+  if(v==='') return null;
+  var dmsRe = /^([+-]?\d+(?:\.\d+)?)\s*[°º]\s*(?:(\d+(?:\.\d+)?)\s*['’]\s*)?(?:(\d+(?:\.\d+)?)\s*["”]\s*)?([NSEW])?$/i;
+  if(v.indexOf('°')>=0 || v.indexOf('º')>=0 || v.indexOf("'")>=0 || v.indexOf('’')>=0 || v.indexOf('"')>=0 || v.indexOf('”')>=0){
+    var dms = v.match(dmsRe);
+    if(!dms) return null;
+    var deg = Number(dms[1]);
+    var min = dms[2]===undefined?0:Number(dms[2]);
+    var sec = dms[3]===undefined?0:Number(dms[3]);
     var hemi = (dms[4]||'').toUpperCase();
+    if(!isFinite(deg)||!isFinite(min)||!isFinite(sec)||min<0||min>=60||sec<0||sec>=60) return null;
+    var neg = deg<0 || /^-/.test(dms[1]);
+    if(hemi==='S'||hemi==='W'){
+      if(neg) return null; // 负号与南/西方向冲突
+      neg = true;
+    } else if(hemi==='N'||hemi==='E'){
+      if(neg) return null; // 负号与北/东方向冲突
+    }
     var val = Math.abs(deg) + min/60 + sec/3600;
-    // -0 在数值比较里不小于 0，但书写上仍代表负号；不足 1 度的西经/南纬不能翻成正值。
-    if(deg<0 || /^-/.test(dms[1])) val = -val;
-    if(hemi==='S'||hemi==='W') val = -Math.abs(val);
-    return val;
+    return neg ? -val : val;
   }
   var parts = v.split(/\s+/);
   if(parts.length===3){
-    var deg=parseFloat(parts[0]),min=parseFloat(parts[1]),sec=parseFloat(parts[2]);
-    if(!isNaN(deg)&&!isNaN(min)&&!isNaN(sec)){
-      var val=Math.abs(deg)+min/60+sec/3600;
-      if(deg<0 || /^-/.test(parts[0]))val=-val;
-      return val;
-    }
+    if(!/^[+-]?\d+(?:\.\d+)?$/.test(parts[0])||!/^\d+(?:\.\d+)?$/.test(parts[1])||!/^\d+(?:\.\d+)?$/.test(parts[2])) return null;
+    var deg=Number(parts[0]),min=Number(parts[1]),sec=Number(parts[2]);
+    if(!isFinite(deg)||!isFinite(min)||!isFinite(sec)||min<0||min>=60||sec<0||sec>=60) return null;
+    var val=Math.abs(deg)+min/60+sec/3600;
+    if(deg<0 || /^-/.test(parts[0]))val=-val;
+    return val;
   }
-  var n = parseFloat(v);
-  return isNaN(n)?null:n;
+  if(!/^[+-]?\d+(?:\.\d+)?$/.test(v)) return null;
+  var n = Number(v);
+  return isFinite(n)?n:null;
 }
+
 function setInvalid(el,invalid){
   if(!el)return;
   if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}
@@ -241,7 +251,10 @@ function toDeg(r){ return r*180/Math.PI; }
 function calc(){
   var lat1=getVal('lat1'),lon1=getVal('lon1'),lat2=getVal('lat2'),lon2=getVal('lon2');
   if(lat1===null||lon1===null||lat2===null||lon2===null){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">坐标格式无效，支持十进制度或度分秒</p>';return;
+    var badId=['lat1','lon1','lat2','lon2'].find(function(id){return getVal(id)===null;});
+    var badVal=badId?String(document.getElementById(badId).value):'';
+    if(!badVal) badVal='（空值或输入框中含浏览器已剥离的非数字字符）';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">坐标格式无效：'+badVal.replace(/[<>&]/g,'')+'。支持十进制度或度分秒（分、秒须在 0–59，方向不得与正负号冲突）</p>';return;
   }
   if(Math.abs(lat1)>90||Math.abs(lat2)>90){ document.getElementById('res').innerHTML='<p style="color:var(--danger);">纬度需在 −90~90 之间</p>';return; }
   if(Math.abs(lon1)>180||Math.abs(lon2)>180){ document.getElementById('res').innerHTML='<p style="color:var(--danger);">经度需在 −180~180 之间</p>';return; }
