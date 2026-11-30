@@ -3497,6 +3497,9 @@ const CASES = [
 
 
   { slug: "edu/reading-speed-calculator", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/reading-speed-calculator.html','utf8');var ok=h.indexOf('if(wpm<300){level='+String.fromCharCode(39)+'低于参考区间'+String.fromCharCode(39))>=0;document.getElementById('__tbProbe').textContent='READ '+(ok?'OK':'BAD');"], expect: ["READ OK"], ref: "复核失败：中文 300–500 区间却 200–299 判处于区间；阈值改为 <300 低于、300–500 处于。" },
+  { slug: "edu/study-planner", inputs: { dailyHours: "3", studyDays: "5" }, clicks: ["planWeek();var before=document.getElementById('weekDays').innerHTML;document.getElementById('dailyHours').value='25';planWeek();var after=document.getElementById('weekDays').innerHTML;var err=document.getElementById('weeklyPlan').textContent;document.getElementById('__tbProbe').textContent='WPLANERR '+(before.indexOf('3h')>=0&&after===''&&document.getElementById('dailyHours').value==='25'?'OK':'BAD');"], expect: ["WPLANERR OK"], ref: "复核失败：非法每日时长只替换周计划文字、旧周视图仍保留；无效时须清空 weekDays，并统一 1–16 小时口径。" },
+  { slug: "edu/study-planner", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/study-planner.html','utf8');var ok=h.indexOf('goal:Number.isFinite')>=0&&h.indexOf('progress:Number.isFinite')>=0&&h.indexOf(\"('t'+Number(h.timestamp))\")>=0&&h.indexOf('保存失败，导入已回滚')>=0;document.getElementById('__tbProbe').textContent='PLANIMP '+(ok?'OK':'BAD');"], expect: ["PLANIMP OK"], ref: "复核失败：完整备份导入丢 goal/progress，历史按 day 过滤掉 timestamp 记录，保存失败不提示；须保留业务字段、按真实历史结构合并并原子回滚。" },
+
 ];
 
 async function main() {

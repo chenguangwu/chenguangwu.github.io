@@ -448,7 +448,7 @@ function importBackup(input){
     d.subjects.forEach(function(s){
       if(!s||!Number.isFinite(Number(s.id))||typeof s.name!=='string'||!s.name.trim()){bad++;return;}
       var id=Number(s.id);subjIds[id]=true;
-      subjects.push({id:id,name:s.name.trim(),difficulty:Number.isInteger(s.difficulty)?Math.max(1,Math.min(5,s.difficulty)):3,color:typeof s.color==='string'?s.color:'#4A90D9'});
+      subjects.push({id:id,name:s.name.trim(),difficulty:Number.isInteger(s.difficulty)?Math.max(1,Math.min(5,s.difficulty)):3,color:typeof s.color==='string'?s.color:'#4A90D9',goal:Number.isFinite(Number(s.goal))?Math.max(0,Number(s.goal)):100,progress:Number.isFinite(Number(s.progress))?Math.max(0,Math.min(100,Number(s.progress))):0});
     });
     d.tasks.forEach(function(t){
       if(!t||!Number.isFinite(Number(t.id))||typeof t.name!=='string'||!t.name.trim()){bad++;return;}
@@ -467,15 +467,20 @@ function importBackup(input){
       var sm={};data.subjects.forEach(function(s){sm[s.id]=s;});subjects.forEach(function(s){sm[s.id]=s;});data.subjects=Object.values(sm);
       var tm={};data.tasks.forEach(function(t){tm[t.id]=t;});tasks.forEach(function(t){tm[t.id]=t;});data.tasks=Object.values(tm);
     }
-    try{ localStorage.setItem(DATA_KEY,JSON.stringify(data)); }catch(e){ data=JSON.parse(before.data); if(before.history===null)localStorage.removeItem(HISTORY_KEY);else localStorage.setItem(HISTORY_KEY,before.history); ToolBox.showToast('保存失败，导入已回滚：'+e.message,'error');input.value='';return; }
-    if(Array.isArray(obj.history)){
-      try{
+    try{
+      localStorage.setItem(DATA_KEY,JSON.stringify(data));
+      if(Array.isArray(obj.history)){
         var cur=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');if(!Array.isArray(cur))cur=[];
-        if(overwrite)cur=obj.history;else{
-          var hm={};cur.concat(obj.history).forEach(function(h){if(h&&h.day)hm[h.day+'|'+(h.week||'')]=h;});cur=Object.values(hm);
+        var clean=obj.history.filter(function(h){return h&&typeof h==='object'&&Number.isFinite(Number(h.timestamp));}).map(function(h){return {timestamp:Number(h.timestamp),minutes:Number.isFinite(Number(h.minutes))?Math.max(0,Number(h.minutes)):0,tasks:Number.isFinite(Number(h.tasks))?Math.max(0,Number(h.tasks)):0,day:h.day||null,week:h.week||null};});
+        if(overwrite)cur=clean;else{
+          var hm={};cur.concat(clean).forEach(function(h){if(!h)return;var k=Number.isFinite(Number(h.timestamp))?('t'+Number(h.timestamp)):(h.day?('d'+h.day+'|'+(h.week||'')):'');if(k)hm[k]=h;});cur=Object.values(hm);
         }
         localStorage.setItem(HISTORY_KEY,JSON.stringify(cur));
-      }catch(e){}
+      }
+    }catch(e){
+      data=JSON.parse(before.data);
+      try{ if(before.history===null)localStorage.removeItem(HISTORY_KEY);else localStorage.setItem(HISTORY_KEY,before.history); }catch(_e){}
+      ToolBox.showToast('保存失败，导入已回滚：'+e.message,'error');input.value='';return;
     }
     renderSubjects();renderSubjectOptions();renderTasks();renderStats();planWeek();renderHistory();
     ToolBox.showToast('备份已导入'+(overwrite?'（覆盖）':'（合并）'),'success');
@@ -745,10 +750,11 @@ function planWeek(){
   const studyDays = Number(rawDays);
   const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   let err='';
-  if(!rawDaily||!Number.isFinite(dailyH)||dailyH<=0||dailyH>24) err=en?'Daily hours must be greater than 0 and at most 24':'每日学习时长须大于 0 且不超过 24 小时';
+  if(!rawDaily||!Number.isFinite(dailyH)||dailyH<1||dailyH>16) err=en?'Daily hours must be from 1 to 16':'每日学习时长须为 1–16 小时';
   if(!rawDays||!Number.isInteger(studyDays)||studyDays<1||studyDays>7) err=en?'Study days must be an integer from 1 to 7':'每周学习天数须为 1–7 的整数';
   if(err){
     document.getElementById('weeklyPlan').innerHTML='<p style="color:var(--danger)">⚠ '+err+'，请修正后再生成计划。</p>';
+    document.getElementById('weekDays').innerHTML='';
     return;
   }
   renderWeekDays(dailyH, studyDays);

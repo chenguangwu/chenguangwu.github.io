@@ -554,7 +554,10 @@ const CASES = [
   { slug: "quantum/band-gap-photon", inputs: { Eg: "0" }, expect: ["0 带隙为金属"], ref: "第966批：0 带隙对应金属，无确定截止波长；必须拒绝而不是输出 Infinity。" },
   { slug: "quantum/band-gap-photon", inputs: { Eg: "-1.12" }, expect: ["大于 0 eV"], ref: "第966批：负带隙无物理意义，不得输出负波长。" },
   { slug: "quantum/energy-time-uncertainty", inputs: { dt: "0" }, expect: ["不能为 0 或负数"], ref: "第966批：Δt=0 时 ΔE 除零，必须拒绝；结果标签已明确为下界。" },
-  { slug: "quantum/heisenberg-uncertainty", inputs: { dx: "-1e-10" }, expect: ["不能为 0 或负数"], ref: "第966批：负位置不确定度会产生负动量下界，必须拒绝；结果标签已明确为下界并注明电子质量换算。" }
+  { slug: "quantum/heisenberg-uncertainty", inputs: { dx: "-1e-10" }, expect: ["不能为 0 或负数"], ref: "第966批：负位置不确定度会产生负动量下界，必须拒绝；结果标签已明确为下界并注明电子质量换算。" },
+  { slug: "quantum/cyclotron-frequency", inputs: { B: "0", q: "1", m: "9.109e-31" }, expect: ["无回旋（B=0 或 q=0，不定义方向）"], ref: "复核失败：B=0 时 q>0 仍显示负电荷反向；零磁场应统一显示无回旋、不定义方向。" },
+  { slug: "quantum/cyclotron-frequency", inputs: { B: "0", q: "-1", m: "9.109e-31" }, expect: ["无回旋（B=0 或 q=0，不定义方向）"], ref: "复核失败：B=0 时 q<0 仍按电荷符号标注方向；零磁场无回旋运动。" },
+
 ];
 
 "use strict";

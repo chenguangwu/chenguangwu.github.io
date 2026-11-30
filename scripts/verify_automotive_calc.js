@@ -1186,6 +1186,8 @@ const CASES = [
 { slug:"automotive/shipping-cost-compare", inputs:{}, clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/automotive/shipping-cost-compare.html','utf8');var t=src;document.getElementById('__tbProbe').textContent='SHIP '+((t.indexOf('不提供零担或整车报价')>=0&&t.indexOf('四档快递')>=0)?'OK':'BAD');"], expect:["SHIP OK"], ref:"第十三批：正文须与模拟报价能力一致，只承诺四档快递参考报价。" },
 { slug:"automotive/bus-arrival-estimator", inputs:{}, clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/automotive/bus-arrival-estimator.html','utf8');var t=src;document.getElementById('__tbProbe').textContent='BUS '+((t.indexOf('不支持录入不规则班次时刻表')>=0&&t.indexOf('固定间隔')>=0)?'OK':'BAD');"], expect:["BUS OK"], ref:"第十三批：页面须说明仅支持固定发车间隔近似，不支持不规则逐班时刻表。" },
 
+  { slug: "automotive/container-loading", inputs: { pl: "0.1", pw: "0.1", ph: "0.1", qty: "3", wt: "15600", loss: "0", ct: "67.7|26000|40 尺高柜 40HQ", mode: "both" }, expect: ["重量法", "取整 3 个"], ref: "复核失败：3 件各 15.6t，旧公式 ceil(46.8/26)=2 柜，但每柜只能装 1 件；按件不可拆分应为 3 柜。" },
+
 ];
 async function main() {
   const only = process.argv.slice(2);

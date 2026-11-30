@@ -246,7 +246,7 @@ function smLevels(units,rels){
   return lvl;
 }
 function smRender(){
-  var p=smParse();window.__smData=p;
+  var p=smParse();window.__smData=p;window.__smParseHasErrors=p.errors.length>0;
   var errBox=document.getElementById('smErrors'),warnBox=document.getElementById('smWarnings');
   errBox.style.display=p.errors.length?'block':'none';errBox.textContent=p.errors.join('\n');
   warnBox.style.display=p.warnings.length?'block':'none';warnBox.textContent=p.warnings.join('\n');
@@ -278,6 +278,7 @@ function smRenderMatrix(p,c){
   t.onclick=function(e){
     var td=e.target&&e.target.closest?e.target.closest('td[data-a]'):null;if(!td)return;
     var pair=[td.getAttribute('data-a'),td.getAttribute('data-b')];
+    if(window.__smParseHasErrors){alert(smT('关系输入中存在无法解析的行，请先修正错误再编辑矩阵。','Fix the unparsable relation lines before editing the matrix.'));return;}
     var direct=(window.__smData.rels||[]).some(function(r){return r[0]===pair[0]&&r[1]===pair[1];});
     if(direct){window.__smData.rels=window.__smData.rels.filter(function(r){return !(r[0]===pair[0]&&r[1]===pair[1]);});}
     else{window.__smData.rels.push([pair[0],pair[1]]);}
@@ -318,9 +319,9 @@ function smRenderList(p){
 function smWriteRels(){
   document.getElementById('smRels').value=(window.__smData.rels||[]).map(function(r){return r[0]+' > '+r[1];}).join('\n');
 }
-function smRemoveRel(i){window.__smData.rels.splice(i,1);smWriteRels();smRender();}
+function smRemoveRel(i){if(window.__smParseHasErrors){alert(smT('关系输入中存在无法解析的行，请先修正错误再删除关系。','Fix the unparsable relation lines before removing a relation.'));return;}window.__smData.rels.splice(i,1);smWriteRels();smRender();}
 function smSave(){try{localStorage.setItem(SM_KEY,JSON.stringify({u:document.getElementById('smUnits').value,r:document.getElementById('smRels').value}));}catch(e){}}
-function smLoad(){try{var d=JSON.parse(localStorage.getItem(SM_KEY)||'null');if(d&&d.u){document.getElementById('smUnits').value=d.u;document.getElementById('smRels').value=d.r||'';return true;}}catch(e){}return false;}
+function smLoad(){try{var d=JSON.parse(localStorage.getItem(SM_KEY)||'null');if(d&&typeof d==='object'&&(d.u!==undefined||d.r!==undefined)){document.getElementById('smUnits').value=String(d.u||'');document.getElementById('smRels').value=String(d.r||'');return true;}}catch(e){}return false;}
 function smSample(){
   document.getElementById('smUnits').value='H1 表土\nH2 灰土\nH3 红烧土\nH4 生土';
   document.getElementById('smRels').value='H1 表土 > H2 灰土\nH2 灰土 > H3 红烧土\nH3 红烧土 > H4 生土';

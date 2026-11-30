@@ -170,6 +170,9 @@ const CASES = [
 
   { slug: "archaeology/site-grid", inputs: { len: "0.3", wid: "0.3", side: "0.1", gap: "0", mode: "cover" }, expect: ["9"], ref: "复核失败：0.3/0.1 浮点 2.9999999996 被 ceil 成 2；加 1e-9 容差后正确布 3×3=9。" },
   { slug: "archaeology/site-grid", inputs: { len: "10", wid: "12", side: "5", gap: "1", mode: "fit" }, expect: ["65.0"], ref: "复核失败：边缘面积用 L×Wd−外接占地会互相抵消；改为遗址与外接矩形的交集差，边界内模式留 65 m²。" },
+  { slug: "archaeology/site-grid", inputs: { len: "0.000001", wid: "0.0000001", side: "0.0000001", gap: "0", mode: "cover" }, clicks: ["var rows=window._siteGridRows||[];var xs=rows.slice(1).map(function(r){return r[3];});var uniq=Array.from(new Set(xs));document.getElementById('__tbProbe').textContent='GRIDPREC '+((rows.length>=10&&uniq.length>=10)?'OK':'BAD');"], expect: ["GRIDPREC OK"], ref: "复核失败：边长 1e-7 时固定 6 位小数使坐标重复；改为按步长动态精度。" },
+  { slug: "archaeology/stratigraphic-matrix", inputs: {}, clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/archaeology/stratigraphic-matrix.html','utf8');var ok=h.indexOf('d.u!==undefined||d.r!==undefined')>=0&&h.indexOf('__smParseHasErrors')>=0&&h.indexOf('无法解析的行')>=0;document.getElementById('__tbProbe').textContent='SMDRAFT '+(ok?'OK':'BAD');"], expect: ["SMDRAFT OK"], ref: "复核失败：单位为空时草稿不恢复被示例覆盖；编辑矩阵会静默丢弃无效关系行。" },
+
 ];
 async function main() {
   const only = process.argv.slice(2);
