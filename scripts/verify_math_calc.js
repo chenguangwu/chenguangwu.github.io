@@ -50,6 +50,9 @@ const CASES = [
   { slug: "math/modulo-calc", inputs: { a: "0", b: "5" }, expect: ["无定义（a = 0）", "0.0000"], ref: "第60批：a=0 时 b/a 无定义，不再输出 max(0,1e-9) 造成的 5,000,000,000 级巨数。" },
   { slug: "math/exponent-solve", inputs: { a: "0.5", b: "8" }, expect: ["-3.0000", "4.3281", "0.5000"], ref: "第60批：x=ln8/ln0.5=-3；比值 x/ln(a)=(-3)/(-0.693147)=4.3281，不再把 0<a<1 的对数替换成 1e-12；反推底数 8^(-1/3)=0.5。" },
   { slug: "math/exponent-solve", inputs: { a: "3", b: "1" }, expect: ["0.0000", "不唯一（b=1"], ref: "第60批：b=1 ⇒ x=0，反推底数 b^(1/x) 不唯一（任意 a≠1 都成立），不再显示 1.0000 的伪唯一答案。" },
+  { slug: "math/exponent-solve", inputs: { a: "1.0000000000005", b: "2" }, expect: ["1386171129699.5825", "2.0000e+0"], ref: "第64批：a−1=5e-13 是合法近 1 底数，log1p=5.0004445e-13，x=ln2/分母=1,386,171,129,699.5825；旧阈值误判 a=1 拒绝。" },
+  { slug: "math/exponent-solve", inputs: { a: "1", b: "1.0000000000005" }, expect: ["a 不能恰好等于 1"], ref: "第64批：只有 a 恰等于 1 才拒绝，文案明确「恰好」；b 是否近 1 不再影响 a 的判定。" },
+
 
   { slug: "math/law-of-sines", inputs: { b: "12", A: "40", B: "60" }, expect: ["8.907"], ref: "a=b·sinA/sinB=12×sin40°/sin60°=12×0.642788/0.866025=8.907（默认 10,30°,45° 避开）" },
   { slug: "math/law-of-cosines", inputs: { a: "5", b: "7", C: "60" }, expect: ["6.245"], ref: "c=√(a²+b²−2ab·cosC)=√(25+49−70×0.5)=√39=6.245（默认 3,4,90° 避开）" },
@@ -117,7 +120,7 @@ const CASES = [
   {
     slug: "math/exponent-solve",
     inputs: { a: "1", b: "8" },
-    expect: ["底数 a 不能为 1"],
+    expect: ["底数 a 不能恰好等于 1"],
     ref: "x=ln b/ln a，a=1 时 ln a=0 ⇒ 原实现输出 Infinity。1 的任意次幂恒为 1，b=8 无解（默认 2,8→x=3 避开）",
   },
   {

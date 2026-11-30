@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入底数 a 与结果 b，求指数 x。">Solve for the exponent from a known base and result using logarithms.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">解指数方程 aˣ=b（本页代码口径）：x=ln(b)÷ln(a)；联动量：回代校验=aˣ、反推底数=b^(1÷x)（b=1 时 x=0，任意 a≠1 都成立，反推不唯一）、x 与 ln(a) 之比=x÷ln(a)（直接用实际分母，0&lt;a&lt;1 时比值为负）。校验：a、b 必填且有限；a≤0 或 b≤0 报错；|a−1|&lt;10⁻¹² 时 a 不能取 1（b=1 时 x 任意，否则无解）。判据：无固定分级，a&gt;1 时 x 随 b 单调增、0&lt;a&lt;1 时单调减。</div>
+      <div class="formula-eq">解指数方程 aˣ=b（本页代码口径）：x=ln(b)÷ln(a)，分母用 Math.log1p(a−1) 稳定计算接近 1 的底数；联动量：回代校验=aˣ、反推底数=b^(1÷x)（b=1 时 x=0，任意 a≠1 都成立，反推不唯一）、x 与 ln(a) 之比=x÷ln(a)（直接用实际分母，0&lt;a&lt;1 时比值为负）。校验：a、b 必填且有限；a≤0 或 b≤0 报错；只有 a 恰等于 1 才拒绝（a=1.0000000000005 等近 1 合法底数可正常求解，仅提示浮点精度限制；b=1 时 x 任意，否则无解）。判据：无固定分级，a&gt;1 时 x 随 b 单调增、0&lt;a&lt;1 时单调减。</div>
       <p class="formula-desc">输入底数 a 与结果 b，求指数 x。</p>
     </div>
 
@@ -246,8 +246,8 @@ function __exState(){
  const a=Number(String(ea.value).trim()),b=Number(String(eb.value).trim());
  if(!Number.isFinite(a)||!Number.isFinite(b))return {error:__exEn()?'Base a and result b must be finite numbers.':'底数 a 与结果 b 必须是有限数值。'};
  if(a<=0||b<=0)return {error:__exEn()?'Base a and result b must both be positive.':'底数 a 与结果 b 都必须大于 0（实数范围内负数的一般幂无定义）。'};
- if(Math.abs(a-1)<1e-12)return {error:__exEn()?'Base a cannot be 1: 1 to any power is 1, so x is arbitrary when b=1, otherwise no solution.':'底数 a 不能为 1：1 的任意次幂恒为 1（b=1 时 x 任意，否则无解）。'};
- const la=Math.log(a),lb=Math.log(b),x=lb/la;
+ if(a===1)return {error:__exEn()?'Base a cannot be exactly 1: 1 to any power is 1, so x is arbitrary when b=1, otherwise no solution.':'底数 a 不能恰好等于 1：1 的任意次幂恒为 1（b=1 时 x 任意，否则无解）。'};
+ const la=Math.log1p(a-1),lb=Math.log(b),x=lb/la;
  return {a:a,b:b,la:la,x:x,one:b===1,reb:(b===1?null:Math.pow(b,1/x)),ratio:x/la};
 }
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
@@ -346,8 +346,8 @@ else document.addEventListener('DOMContentLoaded', __exponent_solveBoot);
 <script>
 function __exsSweep(){
   var a=num('a');
-  if(!isFinite(a)||a<=0||Math.abs(a-1)<1e-12)return null;
-  var la=Math.log(a);
+  if(!isFinite(a)||a<=0||a===1)return null;
+  var la=Math.log1p(a-1);
   var labels=[], dX=[], dP=[];
   var bs=[0.25,0.5,1,2,4,8,16,64];
   for(var k=0;k<bs.length;k++){
