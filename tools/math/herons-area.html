@@ -133,7 +133,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入三角形三边长 a、b、c，求面积。">Compute a triangle area from its three side lengths using Heron's formula.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">海伦公式（本页代码口径）：半周长 s=(a+b+c)÷2；面积 A=√(s×(s−a)×(s−b)×(s−c))；联动量：外接圆半径 R=a×b×c÷(4×A)。校验：a、b、c 须均 &gt;0 且任意两边之和大于第三边（a+b&gt;c、a+c&gt;b、b+c&gt;a），否则提示这三条边不能构成三角形并中止。判据：无固定分级，三边确定后面积与外接圆半径唯一，A 与 R 分别保留 3、4 位小数。</div>
+      <div class="formula-eq">海伦公式（本页代码口径）：半周长 s=(a+b+c)÷2；面积 A=√(s(s−a)(s−b)(s−c))；外接圆半径 R=abc÷(4A)。校验：a、b、c 必填且为有限数值，均 >0，且任意两边之和严格大于第三边；无效时主结果报错、辅助表清空、历史与导出停止。判据：小尺寸合法三角形按比例在区间 (|a−b|,a+b) 内采样，面积用有效数字格式化，不再固定偏移 0.05 或把非零面积舍成 0。</div>
       <p class="formula-desc">输入三角形三边长 a、b、c，求面积。</p>
     </div>
 
@@ -243,25 +243,26 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __hraEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function __hraFmt(x,digits){if(!Number.isFinite(x))return '—';var a=Math.abs(x);if(a===0)return '0';if(a<1)return x.toPrecision(4);return x.toFixed(digits==null?3:digits);}
+function __hraState(){
+ const raw=id=>{const e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';};
+ for(const id of ['a','b','c']){if(raw(id)==='')return {error:__hraEn()?'Fill in all three sides; a blank is not 0.':'请填写三条边长；空值不等于 0。'};}
+ const v={};for(const id of ['a','b','c']){const x=Number(raw(id));if(!Number.isFinite(x))return {error:__hraEn()?'Side lengths must be finite numbers.':'边长必须是有限数值。'};v[id]=x;}
+ if(v.a<=0||v.b<=0||v.c<=0)return {error:__hraEn()?'Side lengths must all be greater than 0.':'三条边长都必须大于 0。'};
+ if(!(v.a+v.b>v.c&&v.a+v.c>v.b&&v.b+v.c>v.a))return {error:__hraEn()?('These sides cannot form a triangle: any two sides must sum to more than the third (currently '+v.a+', '+v.b+', '+v.c+').'):('这三条边不能构成三角形：需满足任意两边之和大于第三边（当前 '+v.a+'、'+v.b+'、'+v.c+'）。')};
+ var sp=(v.a+v.b+v.c)/2, area=Math.sqrt(sp*(sp-v.a)*(sp-v.b)*(sp-v.c));
+ return {a:v.a,b:v.b,c:v.c,s:sp,area:area,R:v.a*v.b*v.c/(4*area)};
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            if(['a','b','c'].every(function(id){var e=document.getElementById(id);return !e||String(e.value).trim()==='';})){ToolBox.setResult('result','<p class="tip-error">请输入必要参数后再计算。</p>');return;}
-            const a=num('a'),b=num('b'),c=num('c');
-            const s=(a+b+c)/2;
-            // 三角不等式不成立时 s(s−a)(s−b)(s−c) < 0，直接开方会得 NaN
-            const valid = a>0 && b>0 && c>0 && a+b>c && a+c>b && b+c>a;
-            if(!valid){
-                const __g1='<p style="color:var(--danger);">这三条边不能构成三角形：需满足任意两边之和大于第三边（当前 ' +
-                  a + '、' + b + '、' + c + '）。</p>';ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-                return;
-            }
-            const A=Math.sqrt(s*(s-a)*(s-b)*(s-c));
-            const __g2=dataGrid([
-                [A.toFixed(3),'三角形面积 A'],
-                [s.toFixed(3), '半周长 s'],
-                [(a*b*c/(4*A)).toFixed(4), '外接圆半径 R = abc/(4A)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
+ const st=__hraState();
+ if(st.error){document.getElementById('herons_areaTable').innerHTML='';__hraValid=false;ToolBox.setResult('result','<p class="tip-error">'+st.error+'</p>');return;}
+ __hraValid=true;
+ const g=dataGrid([[__hraFmt(st.area),'三角形面积 A'],[__hraFmt(st.s),'半周长 s'],[__hraFmt(st.R,4),'外接圆半径 R = abc/(4A)']]);
+ ToolBox.setResult('result',String(g).replace(/Infinity|NaN/g,'—'));
+}
+var __hraValid=false;
 function resetForm(){document.getElementById('a').value = '3';
       document.getElementById('b').value = '4';
       document.getElementById('c').value = '5';
@@ -272,27 +273,24 @@ function __herons_areaNum(id){var e=document.getElementById(id);var v=e?parseFlo
 function __herons_areaExtras(){
     function __herons_areaRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var a=num('a'),b=num('b'),c=num('c');
-    var s=(a+b+c)/2; // 三角不等式不成立时 s(s−a)(s−b)(s−c) < 0，直接开方会得 NaN
-    var valid = a>0 && b>0 && c>0 && a+b>c && a+c>b && b+c>a;
-    var A=Math.sqrt(s*(s-a)*(s-b)*(s-c));
-    if (!isFinite(__herons_areaNum('a')) || !isFinite(__herons_areaNum('b')) || !isFinite(__herons_areaNum('c'))) return;
+    var st=__hraState();
+    if(st.error){try{document.getElementById('herons_areaTable').innerHTML='';}catch(e){}return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#herons_areaTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['三角形面积 A', A.toFixed(3)],
-            ['半周长 s', s.toFixed(3)],
-            ['外接圆半径 R = abc/(4A)', (a*b*c/(4*A)).toFixed(4)],
+            [en?'Triangle area A':'三角形面积 A', __hraFmt(st.area)],
+            [en?'Semiperimeter s':'半周长 s', __hraFmt(st.s)],
+            [en?'Circumradius R = abc/(4A)':'外接圆半径 R = abc/(4A)', __hraFmt(st.R,4)],
         ]
     });
-    TBKit.history.record({a:__herons_areaRaw('a'), b:__herons_areaRaw('b'), c:__herons_areaRaw('c'), s:s});
+    TBKit.history.record({a:__herons_areaRaw('a'), b:__herons_areaRaw('b'), c:__herons_areaRaw('c'), s:st.s});
     function __herons_areaRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#herons_areaHist',function(rec){ __herons_areaRestore(rec); calcTool(); });
     TBKit.util.diffBox('#herons_areaDiff',['s']);
 }
 function __herons_areaExport(){
-    if (typeof TBKit === 'undefined') return;
+    if (typeof TBKit === 'undefined' || !__hraValid) return;
     try { TBKit.util.exportTable('#herons_areaTable','herons-area.csv'); } catch(e){}
 }
 function __herons_areaPresets(){
@@ -335,22 +333,17 @@ else document.addEventListener('DOMContentLoaded', __herons_areaBoot);
 </div>
 <script>
 function __hraSweep(){
-  var a=num('a'), b=num('b');
-  if(!isFinite(a)||!isFinite(b)||a<=0||b<=0)return null;
-  var labels=[], dA=[], dS=[];
-  var cs=[];
-  var lo=Math.abs(a-b)+0.05, hi=a+b-0.05;
+  var st=__hraState(); if(st.error)return null;
+  var a=st.a,b=st.b,labels=[],dA=[],dS=[];
+  var lo=Math.abs(a-b), hi=a+b;
   if(hi<=lo)return null;
   for(var k=0;k<8;k++){
-    cs.push(lo+(hi-lo)*k/7);
-  }
-  for(var j=0;j<cs.length;j++){
-    var cv=cs[j], sp=(a+b+cv)/2;
-    var val=sp*(sp-a)*(sp-b)*(sp-cv);
+    var cv=lo+(hi-lo)*(k+1)/9;
+    var sp=(a+b+cv)/2, val=sp*(sp-a)*(sp-b)*(sp-cv);
     var A=val>0?Math.sqrt(val):0;
-    labels.push((Math.round(cv*100)/100).toFixed(2));
-    dA.push(Math.round(A*1000)/1000);
-    dS.push(Math.round(sp*1000)/1000);
+    labels.push(__hraFmt(cv));
+    dA.push(A);
+    dS.push(sp);
   }
   return {labels:labels,dA:dA,dS:dS};
 }

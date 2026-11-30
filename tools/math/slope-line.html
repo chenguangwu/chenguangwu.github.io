@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="由两点坐标求直线斜率。">Compute a line slope, inclination angle and intercept from two points.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">两点连线斜率与倾角（本页代码口径）：斜率 k=(y₂−y₁)÷(x₂−x₁)；倾角=arctan(k)×180÷π（°）。校验：无输入守卫，非数值按 0 兜底；|x₂−x₁|&lt;10⁻¹² 时判「斜率不存在（竖直线）」仅输出提示。判据：无固定分级，k&gt;0 上行、k&lt;0 下行、k=0 水平，arctan 主值使倾角落在 −90°~90°。</div>
+      <div class="formula-eq">两点连线斜率与倾角（本页代码口径）：斜率 k=(y₂−y₁)÷(x₂−x₁)；标准倾角 θ=arctan(k)×180÷π，负值加 180°，落在 0°–180°。校验：四个坐标必须填写且为有限数值，非数字或无穷不按 0 兜底；只有 x₂ 与 x₁ 严格相等才分竖直线/重合点，不用 |dx| 阈值判竖直。判据：无固定分级；k>0 上行、k<0 下行、k=0 水平（0°），竖直线倾角 90°，两点重合则斜率与倾角不唯一。</div>
       <p class="formula-desc">由两点坐标求直线斜率。</p>
     </div>
 
@@ -250,20 +250,39 @@
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __sllEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function __sllState(){
+ const ids=['x1','y1','x2','y2'],v={};
+ for(const id of ids){
+  const e=document.getElementById(id);
+  if(!e||String(e.value==null?'':e.value).trim()==='') return {error:__sllEn()?'Fill in all four coordinates first; a blank is not 0.':'请填写全部四个坐标后再计算；空值不等于 0。'};
+  const t=String(e.value).trim(), x=Number(t);
+  if(!Number.isFinite(x)) return {error:__sllEn()?'Coordinates must be finite numbers; non-numeric or infinite input is not treated as 0.':'坐标必须是有限数值；非数字或无穷输入不会按 0 兜底。'};
+  v[id]=x;
+ }
+ const dx=v.x2-v.x1, dy=v.y2-v.y1;
+ if(dx===0&&dy===0) return {kind:'same',dx:0,dy:0,k:null,theta:null,near:false};
+ if(dx===0) return {kind:'vertical',dx:0,dy:dy,k:null,theta:90,near:false};
+ const k=dy/dx;
+ if(!Number.isFinite(k)) return {error:__sllEn()?'The slope exceeds the representable floating-point range; enlarge the x difference.':'斜率超出浮点可表示范围；请增大横坐标差。'};
+ let theta=Math.atan(k)*180/Math.PI;
+ if(theta<0) theta+=180;
+ return {kind:'normal',dx:dx,dy:dy,k:k,theta:theta,near:Math.abs(dx)<1e-9};
+}
+function __sllResultText(st){
+ const en=__sllEn();
+ if(st.kind==='same') return dataGrid([[en?'not unique (points coincide)':'不唯一（两点重合）',en?'slope k':'斜率 k'],[en?'not unique':'不唯一',en?'inclination θ':'倾角 θ']]);
+ if(st.kind==='vertical') return dataGrid([[en?'undefined (vertical line)':'不存在（竖直线）',en?'slope k':'斜率 k'],[en?'90.00° (vertical)':'90.00°（竖直线）',en?'inclination θ (0°–180°)':'倾角 θ（0°–180°）']]);
+ const rows=[[st.k.toFixed(4),en?'slope k':'斜率 k'],[st.theta.toFixed(st.near?8:4)+'°',en?'inclination θ (0°–180°)':'倾角 θ（0°–180°）']];
+ if(st.near) rows.push([en?'x difference is extremely small; the slope is highly sensitive to input error, but this is not a vertical line':'横坐标差极小，斜率对输入误差非常敏感；但这仍不是竖直线',en?'precision note':'精度提示']);
+ return dataGrid(rows);
+}
 function calcTool(){
-            if(['x1','y1','x2','y2'].some(function(id){var e=document.getElementById(id);return !e||String(e.value).trim()==='';})){ToolBox.setResult('result','<p class="tip-error">请填写全部必要参数后再计算；空值不等于 0。</p>');return;}
-            const x1 = num('x1'), y1 = num('y1'), x2 = num('x2'), y2 = num('y2');
-            const dx = x2 - x1;
-            if (Math.abs(dx) < 1e-12) {
-                const __g1=dataGrid([['斜率不存在（竖直线）', 'k']]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-            } else {
-                const k = (y2 - y1) / dx;
-                const __g2=dataGrid([
-                    [k.toFixed(4), '斜率 k'],
-                    [(Math.atan(k) * 180 / Math.PI).toFixed(2), '倾角 (°)']
-                ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-            }
-        }
+ const st=__sllState();
+ if(st.error){ToolBox.setResult('result','<p class="tip-error">'+st.error+'</p>');return;}
+ const out=__sllResultText(st);
+ ToolBox.setResult('result',String(out).replace(/Infinity|NaN/g,'—'));
+}
 function resetForm(){document.getElementById('x1').value = '1';
       document.getElementById('y1').value = '2';
       document.getElementById('x2').value = '4';
@@ -275,16 +294,21 @@ function __slope_lineNum(id){var e=document.getElementById(id);var v=e?parseFloa
 function __slope_lineExtras(){
     function __slope_lineRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var x1 = num('x1'), y1 = num('y1'), x2 = num('x2'), y2 = num('y2');
-    var dx = x2 - x1;
-    if (!isFinite(__slope_lineNum('x1')) || !isFinite(__slope_lineNum('y1')) || !isFinite(__slope_lineNum('x2')) || !isFinite(__slope_lineNum('y2'))) return;
+    var st=__sllState();
+    if(st.error){try{TBKit.matrix.table('#slope_lineTable',{head:TBKit.util.isEn()?['Item','Value']:['项目','数值'],rows:[[String(st.error),TBKit.util.isEn()?'status':'状态']]});}catch(e){}return;}
     var en=TBKit.util.isEn();
+    var rows;
+    if(st.kind==='same') rows=[[en?'not unique (points coincide)':'不唯一（两点重合）',en?'slope k':'斜率 k'],[en?'not unique':'不唯一',en?'inclination θ':'倾角 θ']];
+    else if(st.kind==='vertical') rows=[[en?'undefined (vertical line)':'不存在（竖直线）',en?'slope k':'斜率 k'],['90.00°',en?'inclination θ':'倾角 θ']];
+    else{
+        rows=[[st.k.toFixed(4),en?'slope k':'斜率 k'],[st.theta.toFixed(st.near?8:4)+'°',en?'inclination θ':'倾角 θ']];
+        if(st.near) rows.push([en?'x difference is extremely small; slope is sensitive to input error, not vertical':'横坐标差极小，斜率对输入误差敏感，但不是竖直线',en?'precision note':'精度提示']);
+    }
     TBKit.matrix.table('#slope_lineTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['k', '斜率不存在（竖直线）'],
-        ]
+        rows: rows
     });
+    var dx=st.dx;
     TBKit.history.record({x1:__slope_lineRaw('x1'), y1:__slope_lineRaw('y1'), x2:__slope_lineRaw('x2'), y2:__slope_lineRaw('y2'), dx:dx});
     function __slope_lineRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#slope_lineHist',function(rec){ __slope_lineRestore(rec); calcTool(); });
@@ -357,11 +381,14 @@ function __sllSweep(){
   for(var k=0;k<xs.length;k++){
     var xv=xs[k], dx=xv-x1;
     labels.push(xv.toFixed(0));
-    if(Math.abs(dx)<1e-9){ dK.push(null); dA.push(null); }
+    if(dx===0){ dK.push(null); dA.push(null); }
     else{
       var kv=(y2-y1)/dx;
+      if(!isFinite(kv)){dK.push(null);dA.push(null);continue;}
+      var av=Math.atan(kv)*180/Math.PI;
+      if(av<0) av+=180;
       dK.push(Math.round(kv*1000)/1000);
-      dA.push(Math.round(Math.atan(kv)*180/Math.PI*100)/100);
+      dA.push(Math.round(av*100)/100);
     }
   }
   return {labels:labels,dK:dK,dA:dA};
