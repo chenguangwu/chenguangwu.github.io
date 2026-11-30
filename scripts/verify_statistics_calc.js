@@ -3225,6 +3225,34 @@ const CASES = [
     expect: ["9.5238", "0.2182"],
     ref: "第48批：a=40,b=60,c=20,d=80 时 χ²=9.5238、V=0.2182；交换两列（60/40/80/20）后 V 仍 0.2182、有符号 φ 由 +0.2182 变为 −0.2182 的说明见公式/判读（真机验证）。"
   },
+  {
+    slug: "stats/sample-size",
+    inputs: {},
+    clicks: ["document.getElementById('conf').value='0.95';document.getElementById('e').value='5';document.getElementById('p').value='0.5';document.getElementById('n').value='0';document.getElementById('deff').value='1';document.getElementById('rr').value='100';calc();"],
+    expect: ["385", "计划邀请人数 = ⌈384.160000⌉ = 385"],
+    ref: "第49批：单比例调查默认参数（95%、±5%、p=.5、无限总体、DEFF=1、应答率 100%）有效样本 385、计划邀请 385；旧页面只给一个样本量且无设计效应/应答率换算。"
+  },
+  {
+    slug: "stats/sample-size",
+    inputs: {},
+    clicks: ["document.getElementById('e').value='5';document.getElementById('p').value='0.5';document.getElementById('n').value='500';document.getElementById('deff').value='1';document.getElementById('rr').value='100';calc();"],
+    expect: ["218", "217.49", "不能先用 385 再代入"],
+    ref: "第49批：N=500 时用未取整 n₀ 做有限总体校正得 217.49、向上取整 218；旧示例写 216 且程序用 384.16 得 217.49、最终 218，示例与实现不一致。"
+  },
+  {
+    slug: "stats/sample-size",
+    inputs: {},
+    clicks: ["document.getElementById('deff').value='2';document.getElementById('rr').value='50';document.getElementById('e').value='5';document.getElementById('p').value='0.5';document.getElementById('n').value='0';calc();"],
+    expect: ["769", "1,537", "768.320000"],
+    ref: "第49批：DEFF=2、应答率 50% 时有效样本 ⌈768.32⌉=769，计划邀请 ⌈1536.64⌉=1,537；旧页面无这两个参数，无法区分有效样本与招募规模。"
+  },
+  {
+    slug: "stats/sample-size",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/stats/sample-size.html','utf8');var g=globalThis.__tbFs.readFileSync(process.cwd()+'/guides/sample-size-guide.html','utf8');var ok=h.indexOf('参数无效，已阻止导出')>=0&&h.indexOf('计划邀请人数')>=0&&g.indexOf('217.49')>=0&&g.indexOf('≈216')<0;document.getElementById('__tbProbe').textContent='SSEXP '+(ok?'OK':'BAD');"],
+    expect: ["SSEXP OK"],
+    ref: "第49批：导出前必须检查 calc 有效状态，无效时阻止下载；指南/示例统一为未取整 n₀ 的 217.49→218，不再残留 216。"
+  },
 ];
 
 
