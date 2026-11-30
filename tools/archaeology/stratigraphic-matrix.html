@@ -129,6 +129,7 @@ textarea{width:100%;min-height:120px;resize:vertical;font-family:inherit;}
     <div class="toolbar" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
       <button type="button" class="btn primary" onclick="smRender()">生成矩阵</button>
       <button type="button" class="btn" onclick="smSample()">载入示例</button>
+      <button type="button" class="btn" id="smUndo" onclick="smUndoSample()" style="display:none">撤销载入</button>
       <button type="button" class="btn" onclick="smCopy()">复制摘要</button>
       <button type="button" class="btn" onclick="smExportJson()">导出 JSON</button>
       <label class="btn" style="cursor:pointer;">导入 JSON<input type="file" id="smFile" accept="application/json,.json" style="display:none" onchange="smImportJson(this)"></label>
@@ -186,15 +187,15 @@ function smT(zh,en){return PAGE_EN?en:zh;}
 function smEsc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function smParse(){
   var rawU=document.getElementById('smUnits').value||'', rawR=document.getElementById('smRels').value||'';
-  var units=[],seen={},errors=[],warnings=[];
+  var units=[],seen=Object.create(null),errors=[],warnings=[];
   rawU.split(/\n/).forEach(function(line,i){
     var u=line.trim();if(!u)return;
     if(seen[u]){warnings.push(smT('第 '+(i+1)+' 行单位“'+u+'”重复，已合并。','Duplicate unit "'+u+'" on line '+(i+1)+'; merged.'));return;}
     if(u.length>40){errors.push(smT('第 '+(i+1)+' 行单位名称超过 40 字符。','Unit name on line '+(i+1)+' exceeds 40 characters.'));return;}
     seen[u]=1;units.push(u);
   });
-  if(units.length>SM_MAX){errors.push(smT('单位超过 '+SM_MAX+' 个，请分批整理。','More than '+SM_MAX+' units; split the dataset.'));units=units.slice(0,SM_MAX);}
-  var rels=[],rs={};
+  if(units.length>SM_MAX){errors.push(smT('单位超过 '+SM_MAX+' 个，已停止生成矩阵与关系图；请分批整理，原文仍保留。','More than '+SM_MAX+' units; matrix and graph generation stopped. Split the dataset; your text is kept.'));return {units:units,rels:[],errors:errors,warnings:warnings,blocked:true};}
+  var rels=[],rs=Object.create(null);
   rawR.split(/\n/).forEach(function(line,i){
     var t=line.trim();if(!t)return;
     var m=t.split(/\s*(?:>|＞|→)\s*/);
@@ -206,28 +207,28 @@ function smParse(){
     if(rs[key]){warnings.push(smT('第 '+(i+1)+' 条关系重复：'+a+' > '+b+'。','Duplicate relationship on line '+(i+1)+': '+a+' > '+b+'.'));return;}
     rs[key]=1;rels.push([a,b]);
   });
-  return {units:units,rels:rels,errors:errors,warnings:warnings};
+  return {units:units,rels:rels,errors:errors,warnings:warnings,blocked:false};
 }
 function smAdj(units,rels){
-  var idx={},adj={};units.forEach(function(u,i){idx[u]=i;adj[u]=[];});
-  rels.forEach(function(r){adj[r[0]].push(r[1]);});
+  var idx=new Map(),adj=new Map();units.forEach(function(u,i){idx.set(u,i);adj.set(u,[]);});
+  rels.forEach(function(r){var ar=adj.get(r[0]);if(ar)ar.push(r[1]);});
   return {idx:idx,adj:adj};
 }
 function smClosure(units,rels){
-  var a=smAdj(units,rels),reach={};
+  var a=smAdj(units,rels),reach=new Map();
   units.forEach(function(u){
-    var vis={},stack=[u];
-    while(stack.length){var x=stack.pop();(a.adj[x]||[]).forEach(function(y){if(!vis[y]){vis[y]=1;stack.push(y);}});}
-    reach[u]=vis;
+    var vis=Object.create(null),stack=[u];
+    while(stack.length){var x=stack.pop();(a.adj.get(x)||[]).forEach(function(y){if(!vis[y]){vis[y]=1;stack.push(y);}});}
+    reach.set(u,vis);
   });
-  var direct={};rels.forEach(function(r){direct[r[0]+'\u0000'+r[1]]=1;});
+  var direct=new Map();rels.forEach(function(r){direct.set(r[0]+'\u0000'+r[1],1);});
   return {reach:reach,direct:direct,adj:a.adj};
 }
 function smCycles(units,rels){
-  var a=smAdj(units,rels),state={},stack=[],found=[];
+  var a=smAdj(units,rels),state=Object.create(null),stack=[],found=[];
   function dfs(u){
     state[u]=1;stack.push(u);
-    (a.adj[u]||[]).forEach(function(v){
+    (a.adj.get(u)||[]).forEach(function(v){
       if(state[v]===1){var i=stack.indexOf(v);if(i>=0)found.push(stack.slice(i).concat([v]));}
       else if(!state[v])dfs(v);
     });
@@ -237,12 +238,12 @@ function smCycles(units,rels){
   return found;
 }
 function smLevels(units,rels){
-  var a=smAdj(units,rels),indeg={};units.forEach(function(u){indeg[u]=0;});
-  rels.forEach(function(r){indeg[r[1]]++;});
-  var q=units.filter(function(u){return indeg[u]===0;}),lvl={};q.forEach(function(u){lvl[u]=0;});
+  var a=smAdj(units,rels),indeg=new Map();units.forEach(function(u){indeg.set(u,0);});
+  rels.forEach(function(r){indeg.set(r[1],(indeg.get(r[1])||0)+1);});
+  var q=units.filter(function(u){return indeg.get(u)===0;}),lvl=new Map();q.forEach(function(u){lvl.set(u,0);});
   var guard=0;
-  while(q.length&&guard++<SM_MAX*2){var u=q.shift();(a.adj[u]||[]).forEach(function(v){lvl[v]=Math.max(lvl[v]||0,lvl[u]+1);if(--indeg[v]===0)q.push(v);});}
-  units.forEach(function(u){if(lvl[u]==null)lvl[u]=0;});
+  while(q.length&&guard++<SM_MAX*2){var u=q.shift();(a.adj.get(u)||[]).forEach(function(v){lvl.set(v,Math.max(lvl.get(v)||0,(lvl.get(u)||0)+1));var d=(indeg.get(v)||0)-1;indeg.set(v,d);if(d===0)q.push(v);});}
+  units.forEach(function(u){if(lvl.get(u)==null)lvl.set(u,0);});
   return lvl;
 }
 function smRender(){
@@ -253,21 +254,22 @@ function smRender(){
   document.getElementById('smResult').style.display=p.units.length?'block':'none';
   document.getElementById('smSummary').innerHTML='<div class="item"><div class="val">'+p.units.length+'</div><div class="lbl">'+smT('地层单位','Units')+'</div></div>'+'<div class="item"><div class="val">'+p.rels.length+'</div><div class="lbl">'+smT('直接关系','Direct relations')+'</div></div>';
   if(!p.units.length){document.getElementById('smMatrix').innerHTML='';document.getElementById('smGraph').innerHTML='';document.getElementById('smRelList').innerHTML='';smSave();return;}
+  if(p.blocked){document.getElementById('smMatrix').innerHTML='';document.getElementById('smGraph').innerHTML='';document.getElementById('smRelList').innerHTML='';smSave();return;}
   var c=smClosure(p.units,p.rels),cyc=smCycles(p.units,p.rels);
-  if(cyc.length){errBox.style.display='block';errBox.textContent=(errBox.textContent?errBox.textContent+'\n':'')+smT('检测到循环关系：','Cycle detected: ')+cyc.map(function(x){return x.join(' → ');}).join('；');}
-  smRenderMatrix(p,c);
+  if(cyc.length){errBox.style.display='block';errBox.textContent=(errBox.textContent?errBox.textContent+'\n':'')+smT('检测到循环关系：','Cycle detected: ')+cyc.map(function(x){return x.join(' → ');}).join('；');c.reach=new Map();}
+  smRenderMatrix(p,c,cyc.length>0);
   smRenderGraph(p,cyc.length?null:smLevels(p.units,p.rels));
   smRenderList(p);
   smSave();
 }
-function smRenderMatrix(p,c){
-  var t=document.getElementById('smMatrix'),h='<thead><tr><th>'+smT('上层 ↓ / 下层 →','Upper ↓ / lower →')+'</th>';
+function smRenderMatrix(p,c,cyc){
+  var t=document.getElementById('smMatrix'),h=(cyc?'<caption style="caption-side:top;text-align:left;color:var(--danger);font-size:12px;padding:0 0 8px;">'+smT('存在循环：已暂停推导关系，下表只显示直接关系；请先修正循环。','Cycle detected: derived relations are paused; only direct relations are shown. Fix the cycle first.')+'</caption>':'')+'<thead><tr><th>'+smT('上层 ↓ / 下层 →','Upper ↓ / lower →')+'</th>';
   p.units.forEach(function(u){h+='<th>'+smEsc(u)+'</th>';});h+='</tr></thead><tbody>';
   p.units.forEach(function(a){
     h+='<tr><th>'+smEsc(a)+'</th>';
     p.units.forEach(function(b){
       if(a===b){h+='<td>—</td>';return;}
-      var d=c.direct[a+'\u0000'+b],r=c.reach[a]&&c.reach[a][b];
+      var d=c.direct.get(a+'\u0000'+b),rv=c.reach.get(a),r=rv&&rv[b];
       var cls=d?'cell-up':(r?'cell-derived':'');
       var mark=d?'↑':(r?'⇢':'');
       h+='<td data-a="'+smEsc(a)+'" data-b="'+smEsc(b)+'" class="'+cls+'" title="'+smEsc(d?smT('点击删除直接关系','Click to remove direct relation'):(r?smT('推导关系；点击添加直接关系','Derived; click to add direct relation'):smT('点击添加直接关系','Click to add direct relation')))+'">'+mark+'</td>';
@@ -290,21 +292,21 @@ function smRenderGraph(p,levels){
   while(svg.firstChild)svg.removeChild(svg.firstChild);
   if(!p.units.length)return;
   if(!levels){var tx=document.createElementNS(ns,'text');tx.setAttribute('x','12');tx.setAttribute('y','30');tx.setAttribute('fill','var(--danger)');tx.textContent=smT('存在循环，无法生成分层关系图；请先修正关系。','Cycle detected; fix relations before drawing a layered graph.');svg.appendChild(tx);return;}
-  var byLvl={},maxL=0;p.units.forEach(function(u){var l=levels[u]||0;byLvl[l]=byLvl[l]||[];byLvl[l].push(u);maxL=Math.max(maxL,l);});
-  var W=640,H=Math.max(180,(maxL+1)*90+50),bw=Math.min(140,560/Math.max(1,Math.max.apply(null,Object.keys(byLvl).map(function(k){return byLvl[k].length;}))));
+  var byLvl=new Map(),maxL=0;p.units.forEach(function(u){var l=levels.get(u)||0;var arr=byLvl.get(l)||[];arr.push(u);byLvl.set(l,arr);maxL=Math.max(maxL,l);});
+  var W=640,H=Math.max(180,(maxL+1)*90+50),bw=Math.min(140,560/Math.max(1,Math.max.apply(null,Array.from(byLvl.values()).map(function(v){return v.length;}))));
   svg.setAttribute('viewBox','0 0 '+W+' '+H);
-  var pos={};
-  Object.keys(byLvl).forEach(function(l){
-    var arr=byLvl[l],y=50+(+l)*90,gap=W/(arr.length+1);
-    arr.forEach(function(u,i){pos[u]={x:gap*(i+1),y:y};});
+  var pos=new Map();
+  byLvl.forEach(function(arr,l){
+    var y=50+(+l)*90,gap=W/(arr.length+1);
+    arr.forEach(function(u,i){pos.set(u,{x:gap*(i+1),y:y});});
   });
   p.rels.forEach(function(r){
-    var a=pos[r[0]],b=pos[r[1]];if(!a||!b)return;
+    var a=pos.get(r[0]),b=pos.get(r[1]);if(!a||!b)return;
     var line=document.createElementNS(ns,'line');line.setAttribute('x1',a.x);line.setAttribute('y1',a.y+16);line.setAttribute('x2',b.x);line.setAttribute('y2',b.y-16);line.setAttribute('stroke','var(--primary)');line.setAttribute('stroke-width','1.5');line.setAttribute('marker-end','url(#smArrow)');svg.appendChild(line);
   });
   var defs=document.createElementNS(ns,'defs');defs.innerHTML='<marker id="smArrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="currentColor"/></marker>';svg.appendChild(defs);
   p.units.forEach(function(u){
-    var cc=pos[u];var g=document.createElementNS(ns,'g');
+    var cc=pos.get(u);var g=document.createElementNS(ns,'g');
     var rect=document.createElementNS(ns,'rect');rect.setAttribute('x',cc.x-bw/2);rect.setAttribute('y',cc.y-18);rect.setAttribute('width',bw);rect.setAttribute('height',36);rect.setAttribute('rx','8');rect.setAttribute('fill','var(--card-bg, #fff)');rect.setAttribute('stroke','var(--border)');g.appendChild(rect);
     var tx=document.createElementNS(ns,'text');tx.setAttribute('x',cc.x);tx.setAttribute('y',cc.y+4);tx.setAttribute('text-anchor','middle');tx.setAttribute('font-size','12');tx.setAttribute('fill','var(--text)');tx.textContent=u;g.appendChild(tx);svg.appendChild(g);
   });
@@ -317,31 +319,72 @@ function smRenderList(p){
   box.innerHTML=h+'</div>';
 }
 function smWriteRels(){
-  document.getElementById('smRels').value=(window.__smData.rels||[]).map(function(r){return r[0]+' > '+r[1];}).join('\n');
+  if(window.__smParseHasErrors){alert(smT('关系输入中存在无法解析的行，不能重写原文；请先修正错误。','Unparsable relation lines exist; the source text will not be rewritten. Fix them first.'));return false;}
+  document.getElementById('smRels').value=(window.__smData.rels||[]).map(function(r){return r[0]+' > '+r[1];}).join('\n');return true;
 }
 function smRemoveRel(i){if(window.__smParseHasErrors){alert(smT('关系输入中存在无法解析的行，请先修正错误再删除关系。','Fix the unparsable relation lines before removing a relation.'));return;}window.__smData.rels.splice(i,1);smWriteRels();smRender();}
 function smSave(){try{localStorage.setItem(SM_KEY,JSON.stringify({u:document.getElementById('smUnits').value,r:document.getElementById('smRels').value}));}catch(e){}}
-function smLoad(){try{var d=JSON.parse(localStorage.getItem(SM_KEY)||'null');if(d&&typeof d==='object'&&(d.u!==undefined||d.r!==undefined)){document.getElementById('smUnits').value=String(d.u||'');document.getElementById('smRels').value=String(d.r||'');return true;}}catch(e){}return false;}
+function smLoad(){try{var uEl=document.getElementById('smUnits'),rEl=document.getElementById('smRels');if((uEl.value||'').trim()||(rEl.value||'').trim())return false;var d=JSON.parse(localStorage.getItem(SM_KEY)||'null');if(d&&typeof d==='object'&&(d.u!==undefined||d.r!==undefined)){uEl.value=String(d.u||'');rEl.value=String(d.r||'');return true;}}catch(e){}return false;}
+var SM_UNDO=null;
+function smUndoBtn(){var b=document.getElementById('smUndo');if(b)b.style.display=SM_UNDO?'inline-block':'none';}
 function smSample(){
-  document.getElementById('smUnits').value='H1 表土\nH2 灰土\nH3 红烧土\nH4 生土';
-  document.getElementById('smRels').value='H1 表土 > H2 灰土\nH2 灰土 > H3 红烧土\nH3 红烧土 > H4 生土';
-  smRender();
+  var u='H1 表土\nH2 灰土\nH3 红烧土\nH4 生土',r='H1 表土 > H2 灰土\nH2 灰土 > H3 红烧土\nH3 红烧土 > H4 生土';
+  var curU=document.getElementById('smUnits').value,curR=document.getElementById('smRels').value;
+  var same=(curU===u&&curR===r);
+  if(!same&&(curU.trim()||curR.trim())&&typeof confirm==='function'&&!confirm(smT('载入示例将替换当前单位与关系。原内容会暂存，可用“撤销载入”恢复。继续？','Loading the example replaces the current units and relations. Your content is kept in memory and can be restored with “Undo load”. Continue?')))return;
+  if(!same&&(curU.trim()||curR.trim()))SM_UNDO={u:curU,r:curR};
+  document.getElementById('smUnits').value=u;document.getElementById('smRels').value=r;
+  smUndoBtn();smRender();
 }
-function smClear(){if(!confirm(smT('确定清空本页输入和本地草稿？','Clear all inputs and the local draft?')))return;document.getElementById('smUnits').value='';document.getElementById('smRels').value='';try{localStorage.removeItem(SM_KEY);}catch(e){}smRender();}
+function smUndoSample(){if(!SM_UNDO){alert(smT('没有可撤销的载入。','Nothing to undo.'));return;}document.getElementById('smUnits').value=SM_UNDO.u;document.getElementById('smRels').value=SM_UNDO.r;SM_UNDO=null;smUndoBtn();smRender();}
+function smClear(){if(!confirm(smT('确定清空本页输入和本地草稿？','Clear all inputs and the local draft?')))return;document.getElementById('smUnits').value='';document.getElementById('smRels').value='';SM_UNDO=null;smUndoBtn();try{localStorage.removeItem(SM_KEY);}catch(e){}smRender();}
 function smPayload(){var p=window.__smData||{units:[],rels:[]};return {schema:'toolbox-stratigraphic-matrix/v1',units:p.units,relations:p.rels,exportedAt:new Date().toISOString()};}
-function smExportJson(){var data=JSON.stringify(smPayload(),null,2);var blob=new Blob([data],{type:'application/json;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stratigraphic-matrix.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);}
+function smExportJson(){if(window.__smParseHasErrors){alert(smT('关系输入存在未解析行，已停止导出，避免丢失原文；请先修正错误。','Unparsable relation lines exist; export stopped to avoid losing source text. Fix them first.'));return;}var data=JSON.stringify(smPayload(),null,2);var blob=new Blob([data],{type:'application/json;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stratigraphic-matrix.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);}
+function smValidateImport(d){
+  var errors=[],units=[],seen=Object.create(null),rels=[],rs=Object.create(null);
+  if(!d||!Array.isArray(d.units)||!Array.isArray(d.relations))return [smT('需包含 units 数组与 relations 数组。','Expected units and relations arrays.')];
+  if(d.units.length>SM_MAX)errors.push(smT('单位超过 '+SM_MAX+' 个，请拆分后导入。','More than '+SM_MAX+' units; split before importing.'));
+  d.units.forEach(function(u,i){
+    if(typeof u!=='string'){errors.push(smT('第 '+(i+1)+' 个单位不是字符串。','Unit '+(i+1)+' is not a string.'));return;}
+    var name=u.trim();
+    if(!name){errors.push(smT('第 '+(i+1)+' 个单位为空白。','Unit '+(i+1)+' is blank.'));return;}
+    if(name.length>40){errors.push(smT('第 '+(i+1)+' 个单位名称超过 40 字符：'+name.slice(0,20)+'…','Unit '+(i+1)+' exceeds 40 characters: '+name.slice(0,20)+'…'));return;}
+    if(seen[name]){errors.push(smT('单位重复：'+name+'。','Duplicate unit: '+name+'.'));return;}
+    seen[name]=1;units.push(name);
+  });
+  d.relations.forEach(function(x,i){
+    if(!Array.isArray(x)||x.length!==2||typeof x[0]!=='string'||typeof x[1]!=='string'){errors.push(smT('第 '+(i+1)+' 条关系应为两个字符串。','Relation '+(i+1)+' must be two strings.'));return;}
+    var a=x[0].trim(),b=x[1].trim();
+    if(!a||!b){errors.push(smT('第 '+(i+1)+' 条关系含空单位。','Relation '+(i+1)+' has an empty unit.'));return;}
+    if(a===b){errors.push(smT('第 '+(i+1)+' 条关系上下层相同：'+a+'。','Relation '+(i+1)+' relates a unit to itself: '+a+'.'));return;}
+    if(!seen[a]||!seen[b]){errors.push(smT('第 '+(i+1)+' 条关系引用未登记单位：'+(!seen[a]?a:b)+'。','Relation '+(i+1)+' references an unlisted unit: '+(!seen[a]?a:b)+'.'));return;}
+    var key=a+'\u0000'+b;if(rs[key]){errors.push(smT('关系重复：'+a+' > '+b+'。','Duplicate relation: '+a+' > '+b+'.'));return;}
+    rs[key]=1;rels.push([a,b]);
+  });
+  if(!errors.length&&smCycles(units,rels).length){var c=smCycles(units,rels)[0];errors.push(smT('导入数据含循环关系：'+c.join(' → ')+'。','Imported data contains a cycle: '+c.join(' → ')+'.'));}
+  return {errors:errors,units:units,rels:rels};
+}
 function smImportJson(input){
   var f=input.files&&input.files[0];if(!f)return;
   if(f.size>1024*1024){alert(smT('文件超过 1 MB，请精简后重试。','File exceeds 1 MB; reduce it and retry.'));input.value='';return;}
   var r=new FileReader();r.onload=function(){
-    try{var d=JSON.parse(String(r.result||''));if(!d||!Array.isArray(d.units)||!Array.isArray(d.relations))throw new Error('bad');if(d.units.length>SM_MAX)throw new Error('too many');if(d.units.some(function(u){return typeof u!=='string';})||d.relations.some(function(x){return !Array.isArray(x)||x.length!==2;}))throw new Error('bad');document.getElementById('smUnits').value=d.units.join('\n');document.getElementById('smRels').value=d.relations.map(function(x){return x[0]+' > '+x[1];}).join('\n');smRender();}
-    catch(e){alert(smT('JSON 格式无效：需包含 units 字符串数组与 relations 两元素数组，且不超过 200 个单位。','Invalid JSON: expected a units string array and relations pairs, at most 200 units.'));}
+    try{
+      var d=JSON.parse(String(r.result||''));
+      var v=smValidateImport(d);
+      if(v.errors&&v.errors.length){alert(smT('导入未执行，当前草稿保持不变：\n','Import cancelled; the current draft is unchanged:\n')+v.errors.slice(0,8).join('\n')+(v.errors.length>8?smT('\n…共 '+v.errors.length+' 项','\n…'+v.errors.length+' issues'):'')+'\n');input.value='';return;}
+      var curU=document.getElementById('smUnits').value,curR=document.getElementById('smRels').value;
+      if((curU.trim()||curR.trim())&&!confirm(smT('导入将替换当前单位与关系，原内容会暂存，可用“撤销载入”恢复。继续？','Importing replaces the current units and relations. Your content is kept in memory and can be restored with “Undo load”. Continue?'))){input.value='';return;}
+      if(curU.trim()||curR.trim())SM_UNDO={u:curU,r:curR};
+      document.getElementById('smUnits').value=v.units.join('\n');
+      document.getElementById('smRels').value=v.rels.map(function(x){return x[0]+' > '+x[1];}).join('\n');
+      smUndoBtn();smRender();
+    }catch(e){alert(smT('JSON 无法解析，导入未执行，当前草稿保持不变。','JSON could not be parsed; import cancelled and the current draft is unchanged.'));}
     input.value='';
   };r.readAsText(f);
 }
 function smCopy(){var p=window.__smData||smParse();var lines=[smT('地层单位：','Units: ')+p.units.join('、'),smT('直接关系：','Direct relations: ')+(p.rels.map(function(r){return r[0]+' > '+r[1];}).join('；')||smT('无','none'))];var t=lines.join('\n');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){if(ToolBox&&ToolBox.showToast)ToolBox.showToast(smT('已复制','Copied'),'success');});}else{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}}
 document.addEventListener('DOMContentLoaded',function(){
-  var restored=smLoad();if(!restored)smSample();
+  var had=(document.getElementById('smUnits').value||'').trim()||(document.getElementById('smRels').value||'').trim();var restored=smLoad();if(!restored&&!had)smSample();smUndoBtn();
   document.getElementById('smUnits').addEventListener('input',smRender);
   document.getElementById('smRels').addEventListener('input',smRender);
   smRender();
