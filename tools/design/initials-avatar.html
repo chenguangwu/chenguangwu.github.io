@@ -173,10 +173,10 @@
     <div class="toolbar" style="margin-top:12px;">
       <button type="button" class="btn primary" onclick="generate()">生成</button>
       <button type="button" class="btn success" onclick="copyResult()">复制 Base64</button>
-      <div id="initials_avatarPresets"></div><button type="button" class="btn" onclick="downloadImg()">下载</button><button class="btn" type="button" onclick="__initials_avatarExport()">导出明细 CSV</button>
+      <div id="initials_avatarPresets"></div><button type="button" class="btn" id="iaDownload" onclick="downloadImg()">下载</button><button class="btn" type="button" onclick="__initials_avatarExport()">导出明细 CSV</button>
     </div>
     <label>预览</label>
-    <div class="result-box" id="output"><div class="preview-area" id="preview"></div><div id="contrastInfo" style="margin-top:8px;font-size:13px;color:var(--text-muted);"></div></div> <div id="initials_avatarTable"></div> <div id="initials_avatarDiff"></div> <div id="initials_avatarChart"></div> <div id="initials_avatarHist"></div>
+    <div class="result-box" id="output"><p id="iaHint" style="display:none;margin:0 0 10px;color:var(--danger)" aria-live="polite"></p><div class="preview-area" id="preview"></div><div id="contrastInfo" style="margin-top:8px;font-size:13px;color:var(--text-muted);"></div></div> <div id="initials_avatarTable"></div> <div id="initials_avatarDiff"></div> <div id="initials_avatarChart"></div> <div id="initials_avatarHist"></div>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -260,9 +260,12 @@
 let lastURL = '';
 const palette = ['#4338CA','#764ba2','#f093fb','#4facfe','#43e97b','#fa709a','#30cfd0','#ff9a9e','#a8edea','#ff6b6b','#48dbfb','#1dd1a1','#feca57','#ee5253','#5f27cd'];
 function relLum(hex){
-  const r = parseInt(hex.slice(1,3),16)/255;
-  const g = parseInt(hex.slice(3,5),16)/255;
-  const b = parseInt(hex.slice(5,7),16)/255;
+  let h=String(hex||'').replace('#','');
+  if(/^[0-9a-f]{3}$/i.test(h)) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  if(!/^[0-9a-f]{6}$/i.test(h)) h='000000';
+  const r = parseInt(h.slice(0,2),16)/255;
+  const g = parseInt(h.slice(2,4),16)/255;
+  const b = parseInt(h.slice(4,6),16)/255;
   const f = v => v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4);
   return 0.2126*f(r) + 0.7152*f(g) + 0.0722*f(b);
 }
@@ -271,8 +274,10 @@ function contrastRatio(a,b){
   return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);
 }
 function mixHex(a,b,t){
-  const ar=parseInt(a.slice(1,3),16), ag=parseInt(a.slice(3,5),16), ab=parseInt(a.slice(5,7),16);
-  const br=parseInt(b.slice(1,3),16), bg=parseInt(b.slice(3,5),16), bb=parseInt(b.slice(5,7),16);
+  const norm=function(v){ let h=String(v||'').replace('#',''); if(/^[0-9a-f]{3}$/i.test(h)) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; return /^[0-9a-f]{6}$/i.test(h)?h:'000000'; };
+  a=norm(a); b=norm(b);
+  const ar=parseInt(a.slice(0,2),16), ag=parseInt(a.slice(2,4),16), ab=parseInt(a.slice(4,6),16);
+  const br=parseInt(b.slice(0,2),16), bg=parseInt(b.slice(2,4),16), bb=parseInt(b.slice(4,6),16);
   const to=v=>Math.round(v).toString(16).padStart(2,'0');
   return '#' + to(ar+(br-ar)*t) + to(ag+(bg-ag)*t) + to(ab+(bb-ab)*t);
 }
@@ -297,10 +302,26 @@ function computeInitials(name, count){
   if(count === 1) initials = cp(initials)[0] || '';
   return initials;
 }
+function setIAHint(msg){
+  var h=document.getElementById('iaHint');
+  if(h){ h.textContent=msg||''; h.style.display=msg?'block':'none'; }
+  var btn=document.getElementById('iaDownload');
+  if(btn) btn.disabled=!!msg;
+}
+function clearAvatarResult(){
+  lastURL='';
+  var pv=document.getElementById('preview'); if(pv) pv.innerHTML='';
+  var ci=document.getElementById('contrastInfo'); if(ci) ci.innerHTML='';
+}
 function generate(){
-// NUMCLR2：全部数值/日期输入为空时不输出 0 与结论
-var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number],input[type=date]'));
-if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+// NUMCLR2：大小/圆角/字号全部为空时保留预览容器，只在独立提示区说明，并清空旧图与导出
+var sizeEl=document.getElementById('size'), radiusEl=document.getElementById('radius'), fsEl=document.getElementById('fontSize');
+if([sizeEl,radiusEl,fsEl].every(function(e){return e && String(e.value).trim()==='';})){
+  setIAHint('⚠ 请填写大小、圆角与字号后再生成；旧头像与下载已清空。');
+  clearAvatarResult();
+  return;
+}
+setIAHint('');
   const name = document.getElementById('name').value.trim() || 'U';
   const size = Math.max(32, parseInt(document.getElementById('size').value) || 100);
   const radius = Math.max(0, parseInt(document.getElementById('radius').value) || 0);
@@ -310,6 +331,12 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   const bg1 = document.getElementById('bg1').value;
   const bg2 = document.getElementById('bg2').value;
   const count = parseInt(document.getElementById('letterCount').value) || 2;
+  const __iaHex=function(v){ return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(String(v||'')); };
+  if(style !== 'hash' && (!__iaHex(tc) || !__iaHex(bg1) || (style === 'gradient' && !__iaHex(bg2)))){
+    setIAHint('⚠ 颜色格式无效，请输入 #RGB 或 #RRGGBB；旧头像与下载已清空。');
+    clearAvatarResult();
+    return;
+  }
   const initials = computeInitials(name, count);
   let hash = 0;
   for(let i=0;i<name.length;i++){ hash = ((hash<<5) - hash + name.charCodeAt(i)) | 0; }
@@ -355,7 +382,8 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   ctx.fillText(initials, size/2, size/2 + size*0.04);
   ctx.restore();
   try { lastURL = canvas.toDataURL('image/png'); }
-  catch (e) { lastURL=''; ToolBox.showToast('导出失败：' + ((e && (e.name || e.message)) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误")), 'error'); return; }
+  catch (e) { lastURL=''; clearAvatarResult(); setIAHint('⚠ 浏览器无法导出该头像：' + ((e && (e.name || e.message)) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误"))); ToolBox.showToast('导出失败：' + ((e && (e.name || e.message)) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误")), 'error'); return; }
+  setIAHint('');
   const __h0='<img src="'+lastURL+'" alt="头像" style="width:'+size+'px;height:'+size+'px;border-radius:'+radius+'px;">';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('preview').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('preview').innerHTML=__h0;
   const ci = document.getElementById('contrastInfo');
   if(ci){

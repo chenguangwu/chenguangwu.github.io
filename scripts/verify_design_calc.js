@@ -106,7 +106,7 @@ function batch202StaticChecks(){
     const missing=needles.filter(n=>src.indexOf(n)<0);
     out.push({name:name+(missing.length?(' missing:'+missing.join('|')):''),ok:missing.length===0});
   }
-  chk('B202 svg pixel cap','tools/design/svg-to-png.html',['w * scale * h * scale > 100000000','"scale":"1"']);
+  chk('B202 svg pixel cap','tools/design/svg-to-png.html',['canvasExportError(outW,outH)','data:image','base64,','"scale":"1"']);
   chk('B202 px-to-rem multiply','tools/design/px-to-rem.html',['上表 rem 值直接乘以 1.6']);
   chk('B202 compress min 1px','tools/image/image-compress.html',['Math.max(1, Math.round(s.maxSize/ratio))','Math.max(1, Math.round(s.maxSize*ratio))']);
   chk('B202 resize area cap','tools/image/image-resize.html',['MAX_PIXELS = 16000000','w * h > MAX_PIXELS']);
@@ -638,9 +638,8 @@ const CASES = [
   {
     slug: "design/isometric-grid",
     inputs: { size: "24", lineWidth: "2", lineColor: "#22c55e", bgColor: "#0f172a" },
-    expect: ["background-size: 24px 13.8576"],
-    ref: "独立复算：该页按 `size × cos(30°) ≈ size × 0.866` 换算背景尺寸 ⇒ size=24 得 `background-size: 24px 13.857600000000001px`；同时 `#output` 拼 `linear-gradient(30deg, ${lineColor} ${lineWidth}px, transparent ${lineWidth}px)` 四条，注入 lineColor=#22c55e / lineWidth=2 ⇒ 该色值串出现。默认态 size 为页面默认值 ⇒ 不命中。"
-        + "⚠ 锚只取 `background-size` 的浮点前缀：完整串含 `13.857600000000001px` 这类浮点尾数，精确写全容易因浮点格式微调而假红，取前 11 字符即可锁定被测计算。",
+    expect: ["repeating-linear-gradient(30deg, #22c55e 0 2px, transparent 2px 12px)"],
+    ref: "独立复算（2026-12-01 口径更新）：改为两组无限 repeating-linear-gradient 保证斜线跨 tile 连续；垂直周期取 `max(lineWidth+1, size×0.5)` ⇒ size=24、lineWidth=2 得 12px，投影到 30° 后同向线水平间距为 24px。注入 lineColor=#22c55e 后整串出现；默认 size=40/线宽 1 不含 2px/12px ⇒ 强判别。",
   },
   {
     slug: "design/pattern-generator",
@@ -2108,9 +2107,11 @@ const CASES = [
       "letterCount": "2"
     },
     "expect": [
-      "abc123测试\n42\n42\n42\nabc123测试\ncustom\nabc123测试\nabc123测试\n2\n"
+      "abc123测试",
+      "⚠ 颜色格式无效",
+      "custom"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"name\":\"abc123测试\",\"size\":\"42\",\"radius\":\"42\",\"fontSize\":\"42\",\"textColor\":\"abc123测试\",\"bg1\":\"abc123测试\",\"bg2\":\"abc123测试\",\"bgStyle\":\"custom\",\"letterCount\":\"2\"}，输出区含「abc123测试\n42\n42\n42\nabc123测试\ncustom\nabc123…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例，2026-12-01 口径更新）：注入非默认 name/size/radius/fontSize 与非法 textColor/bg1/bg2（stub 不按 type=color 强制合法）。新实现先保留预览容器，在独立 #iaHint 提示「颜色格式无效」并清空旧图；页面仍保留注入的 name=abc123测试 与 bgStyle=custom，默认态不含这些串 ⇒ 强判别、零逃生，且不再抛出 relLum 空值异常。"
   },
   {
     "slug": "design/iso-noise-reference",
@@ -2715,8 +2716,8 @@ const CASES = [
     slug: "design/svg-to-png",
     inputs: { width: "0", height: "400" },
     clicks: ["generate()"],
-    expect: ["⚠ 宽度和高度必须为正整数"],
-    ref: "宽 0 时旧实现 parseInt||400 回退成 400，静默导出与输入不符的图；现直接提示。默认 400×400 不命中。",
+    expect: ["⚠ 宽度必须为有限正整数"],
+    ref: "宽 0 时旧实现 parseInt||400 回退成 400，静默导出与输入不符的图；现按完整数值校验有限正整数并逐项提示。默认 400×400 不命中。",
   },
   // ── SVG 转 PNG：外部资源净化（防 canvas 被污染）─────────────────
   {
@@ -3258,8 +3259,8 @@ const CASES = [
   slug: "design/isometric-grid",
   inputs: { size: "64", lineWidth: "3" },
   clicks: ["try{generate();}catch(e){};document.getElementById('__svg_probe').textContent='RES:'+__isometric_gridResText();"],
-  expect: ["RES:background-color: #1a1a2e; background-image: linear-gradient(30deg, #4338CA 3px"],
-  ref: "D-N193：旧 ResText 读只有预览 div 的 #output 恒返回 ''；修复后改读 #cssOutput.value ⇒ 探针得到含注入线宽 3px 的 CSS 摘要。旧实现只有 RES: ⇒ 强判别。锚长控制在 slice(0,80) 内。",
+  expect: ["RES:background-color: #1a1a2e; background-image: repeating"],
+  ref: "D-N193 口径更新：ResText 读 #cssOutput.value，现输出两组 repeating-linear-gradient（30°/150°）且含注入线宽 3px。锚取 slice(0,80) 内稳定的前缀；旧 linear-gradient 单次拼法不含 repeating ⇒ 红。",
 },
 {
   slug: "design/gradient-from-color",
@@ -3603,8 +3604,8 @@ const CASES = [
 {
   slug: "design/isometric-grid",
   inputs: { size: "40", lineWidth: "1" },
-  clicks: ["generate();var o=String(document.getElementById('cssOutput').value);var n=(o.match(/linear-gradient\\(/g)||[]).length;document.getElementById('size').value='999';generate();var o2=String(document.getElementById('cssOutput').value);var m=o2.match(/background-size: ([0-9.]+)px/);document.getElementById('__tbProbe').textContent='G194 n='+n+' clamp='+(m?m[1]:'N');"],
-  expect: ["G194 n=3 clamp=40"],
+  clicks: ["generate();var o=String(document.getElementById('cssOutput').value);var n=(o.match(/repeating-linear-gradient\\(/g)||[]).length;document.getElementById('size').value='999';generate();var o2=String(document.getElementById('cssOutput').value);var m=o2.match(/transparent [^ ]+ ([0-9.]+)px/);document.getElementById('__tbProbe').textContent='G194 n='+n+' gap='+(m?m[1]:'N');"],
+  expect: ["G194 n=2 gap=20"],
   ref: "D-N194 回归：旧码 background-image 写 4 层，其中第 1、4 层都是 linear-gradient(30deg …) 完全重复，实际只有 3 个方向；且 size 只在 HTML 上写 max=200、JS 未夹取。修复后删掉重复层（n=3）；越界输入由 `__patternInt` 提示并恢复上一合法值（默认 40 ⇒ background-size 宽 40px），不再静默钳到 200。旧码 n=4 clamp=999 ⇒ 红。"
 },
 

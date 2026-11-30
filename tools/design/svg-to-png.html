@@ -166,8 +166,8 @@
     </div>
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="generate()">转换</button>
-      <button type="button" class="btn success" onclick="copyResult()">复制 Base64</button>
-      <div id="svg_to_pngPresets"></div><button type="button" class="btn" onclick="downloadPNG()">下载 PNG</button><button class="btn" type="button" onclick="__svg_to_pngExport()">导出明细 CSV</button>
+      <button type="button" class="btn success" id="stpCopy" onclick="copyResult()" disabled>复制 Base64</button>
+      <div id="svg_to_pngPresets"></div><button type="button" class="btn" id="stpDownload" onclick="downloadPNG()" disabled>下载 PNG</button><button class="btn" type="button" onclick="__svg_to_pngExport()">导出明细 CSV</button>
     </div>
     <p id="exportMeta" class="export-meta" style="font-size:12px;color:var(--text-muted);margin-top:8px;"><span>输出像素：</span><span id="exportMetaVal"></span></p>
     <label>预览</label>
@@ -333,10 +333,21 @@ function __svgSanitize(raw){
   out = out.replace(/url\(\s*(['"]?)(?:https?:)?\/\/[^)]*\)/gi, 'none');
   return { ok: true, svg: out, report: report };
 }
+function setSTPActions(enabled){
+  ['stpDownload','stpCopy'].forEach(function(id){ var b=document.getElementById(id); if(b) b.disabled=!enabled; });
+}
+function parseSTPDim(id,labelZh,labelEn){
+  var raw=String(document.getElementById(id).value).trim();
+  var n=Number(raw);
+  var en=typeof TBKit!=='undefined'&&TBKit.util.isEn();
+  if(raw===''||!isFinite(n)||Math.floor(n)!==n||n<=0) return {error:'⚠ '+(en?labelEn+' must be a finite positive integer':labelZh+'必须为有限正整数')};
+  return {value:n};
+}
 ['svgInput','width','height','scale','bgMode','fitMode'].forEach(function(id){
   document.getElementById(id).addEventListener(id === 'scale' || id === 'bgMode' || id === 'fitMode' ? 'change' : 'input', function(){
     __genToken++;
     lastDataURL = '';
+    setSTPActions(false);
     document.getElementById('exportMetaVal').textContent = '';
     var en = typeof TBKit!=='undefined' && TBKit.util.isEn();
     document.getElementById('preview').textContent = document.getElementById('svgInput').value.trim() ? (en ? 'Convert again' : '请重新转换') : (en ? 'Enter SVG code' : '请输入 SVG 代码');
@@ -346,23 +357,26 @@ function generate(){
   __genToken++;
   const myToken = __genToken;
   const svg = document.getElementById('svgInput').value.trim();
-  const w = parseInt(document.getElementById('width').value);
-  const h = parseInt(document.getElementById('height').value);
-  const scale = parseInt(document.getElementById('scale').value) || 1;
+  const wRes = parseSTPDim('width','宽度','Width');
+  const hRes = parseSTPDim('height','高度','Height');
+  const scaleNum = Number(document.getElementById('scale').value);
+  const scaleRes = (isFinite(scaleNum)&&Math.floor(scaleNum)===scaleNum&&scaleNum>0) ? {value:scaleNum} : {error:'⚠ 导出倍率无效'};
   const bgMode = document.getElementById('bgMode').value;
   const fitMode = document.getElementById('fitMode').value;
   const preview = document.getElementById('preview');
-  if(!(w > 0) || !(h > 0)){
-    lastDataURL = '';
-    document.getElementById('exportMetaVal').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"⚠ Width and height must be positive integers":"⚠ 宽度和高度必须为正整数");
-    preview.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"⚠ Width and height must be positive integers":"⚠ 宽度和高度必须为正整数");
-    return;
-  }
-  // 画布像素上限：超过约 1 亿像素时 Chrome/Safari 会静默失败并返回 data:,（0 字节）。
-  if(w * scale * h * scale > 100000000){
-    lastDataURL = '';
-    document.getElementById('exportMetaVal').textContent = '⚠ 输出像素超过 1 亿上限';
-    preview.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"⚠ Output exceeds 100 megapixels; lower size or scale":"⚠ 输出超过 1 亿像素，请降低宽高或倍率");
+  const en = typeof TBKit!=='undefined'&&TBKit.util.isEn();
+  const fail = function(msg){
+    lastDataURL=''; setSTPActions(false);
+    document.getElementById('exportMetaVal').textContent='';
+    preview.textContent=msg;
+  };
+  if(wRes.error||hRes.error||scaleRes.error){ fail((wRes.error||hRes.error||scaleRes.error)); return; }
+  const w=wRes.value, h=hRes.value, scale=scaleRes.value;
+  const outW=w*scale, outH=h*scale;
+  // 按浏览器真实画布上限校验：单边 16384、总像素约 2.68 亿；极端细长尺寸也必须拦截。
+  const capErr=(typeof canvasExportError==='function')?canvasExportError(outW,outH):'';
+  if(capErr){
+    fail(en?('⚠ Output '+outW+'×'+outH+' exceeds the browser canvas limit (max side 16384 / total 268M pixels); lower size or scale'):('⚠ 输出 '+outW+'×'+outH+' 超出浏览器画布上限（单边 16384 / 总像素 2.68 亿），请降低宽高或倍率'));
     return;
   }
   if(!svg){ lastDataURL = ''; preview.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter SVG code":"请输入 SVG 代码"); return; }
@@ -391,6 +405,7 @@ function generate(){
         const canvas = document.createElement('canvas');
         canvas.width = w * scale; canvas.height = h * scale;
         const ctx = canvas.getContext('2d');
+        if(!ctx){ lastDataURL=''; setSTPActions(false); preview.textContent=(en?'⚠ Canvas 2D context unavailable in this browser':'⚠ 当前浏览器无法创建画布上下文，不能导出 PNG'); return; }
         // 默认保留透明背景；只有显式选择「白色」才铺底，避免透明 SVG 被刷成白底
         if(bgMode === 'white'){
           ctx.fillStyle = '#fff';
@@ -407,11 +422,18 @@ function generate(){
         }
         ctx.drawImage(img, drawX, drawY, drawW, drawH);
         lastDataURL = canvas.toDataURL('image/png');
+        if(!/^data:image\/png;base64,/.test(lastDataURL) || lastDataURL.length < 100){
+          lastDataURL=''; setSTPActions(false);
+          document.getElementById('exportMetaVal').textContent='';
+          preview.textContent=(en?'⚠ Canvas returned an empty image; lower the output size and try again':'⚠ 画布导出返回空数据，请降低输出尺寸后重试');
+          return;
+        }
+        setSTPActions(true);
         // 生成完成后补充实际绘制尺寸（contain 留白时帮助用户了解图形真实大小）
         document.getElementById('exportMetaVal').textContent += ` · 绘制${drawW}×${drawH}`;
         const __h0='<img src="'+lastDataURL+'" alt="PNG">';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){preview.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}preview.innerHTML=__h0;
       }catch(e){
-        lastDataURL = '';
+        lastDataURL = ''; setSTPActions(false);
         preview.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"⚠ This SVG contains external resources and cannot be exported as an image":"⚠ 该 SVG 含外部资源，无法导出为图片");
       }finally{
         URL.revokeObjectURL(url);
@@ -421,14 +443,14 @@ function generate(){
       // D-N21：与 onload 同理，无论令牌是否过期都要释放对象 URL；只有最新一次转换才改写结果区。
       try{
         if(myToken !== __genToken) return; // 已被新转换/清空取代，丢弃旧结果
-        lastDataURL = '';
+        lastDataURL = ''; setSTPActions(false);
         preview.textContent = '⚠ SVG 加载失败：可能含外部资源或语法错误，无法导出为图片';
       }finally{
         URL.revokeObjectURL(url);
       }
     };
     img.src = url;
-  }catch(e){ lastDataURL = ''; preview.textContent = '转换失败: '+e.message; }
+  }catch(e){ lastDataURL = ''; setSTPActions(false); preview.textContent = '转换失败: '+e.message; }
 }
 function downloadPNG(){
   if(!lastDataURL){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Convert first":"请先转换")); return; }

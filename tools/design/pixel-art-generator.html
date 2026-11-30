@@ -167,6 +167,7 @@
       <button class="btn primary" onclick="calcTool()">计算</button>
       <button class="btn" type="button" onclick="__pixel_art_generatorDownloadArt()">导出字符画 .txt</button>
       <button class="btn" type="button" onclick="__pixel_art_generatorDownloadCss()">导出 CSS 像素块</button>
+      <button class="btn" type="button" onclick="undoResize()">撤销尺寸变更</button>
       <button class="btn" onclick="resetForm()">重置</button>
     </div>
 
@@ -296,6 +297,18 @@ function calcTool(){const gs=Math.floor(num('gs')), col=document.getElementById(
    // 预置示例图案（8x8 笑脸），大网格留空
    let grid=[];
    if(typeof window!=='undefined' && window.__pxInited && window.__pxSize===gs && window.__pxGrid){ grid=window.__pxGrid; }
+   else if(typeof window!=='undefined' && window.__pxInited && window.__pxGrid){
+     const oldSize=window.__pxSize, oldGrid=window.__pxGrid;
+     const copy=function(g){return g.map(function(row){return row.slice();});};
+     window.__pxDrafts=window.__pxDrafts||{};
+     window.__pxDrafts[oldSize]=copy(oldGrid);
+     window.__pxPrevResize={size:oldSize,grid:copy(oldGrid)};
+     if(window.__pxDrafts[gs]){ grid=copy(window.__pxDrafts[gs]); }
+     else {
+       grid=[]; for(let r=0;r<gs;r++){ grid[r]=[]; for(let c=0;c<gs;c++){ grid[r][c]=(r<oldSize&&c<oldSize&&oldGrid[r]&&oldGrid[r][c])?oldGrid[r][c]:''; } }
+     }
+     window.__pxNotice='网格尺寸 '+oldSize+'×'+oldSize+' → '+gs+'×'+gs+'：已保留重叠区域，原图已按尺寸存为草稿；可用“撤销尺寸变更”恢复。';
+   }
    else if(gs===8){
      const smile=[
        [0,0,1,1,1,1,0,0],
@@ -328,7 +341,9 @@ function calcTool(){const gs=Math.floor(num('gs')), col=document.getElementById(
      for(let c=0;c<gs;c++){ line+=grid[r][c]?'■':'·'; }
      art+=line+'\n';
    }
-   let html=dataGrid([
+   let html='';
+   if(typeof window!=='undefined' && window.__pxNotice){ html+='<p class="tip-mini" id="pxResizeNote" style="margin:0 0 10px;color:var(--tool-accent);">'+escH(window.__pxNotice)+'</p>'; window.__pxNotice=''; }
+   html+=dataGrid([
      [gs+'×'+gs,'网格尺寸'],
      [col,'当前颜色'],
      [mode==='draw'?'绘制':'擦除','模式']
@@ -363,10 +378,21 @@ function calcTool(){const gs=Math.floor(num('gs')), col=document.getElementById(
    };
    // 浏览器中挂到 window 供 onclick 使用（verify stub 无 window 不报错）
    try{ window._px=_px; }catch(e){};}
+function undoResize(){
+  try{
+    const prev=window.__pxPrevResize;
+    if(!prev){ window.__pxNotice='没有可撤销的尺寸变更。'; calcTool(); return; }
+    window.__pxGrid=prev.grid.map(function(row){return row.slice();});
+    window.__pxSize=prev.size; window.__pxInited=true; window.__pxPrevResize=null;
+    document.getElementById('gs').value=prev.size;
+    window.__pxNotice='已撤销尺寸变更，恢复到 '+prev.size+'×'+prev.size+'。';
+    calcTool();
+  }catch(e){}
+}
 function resetForm(){document.getElementById('gs').value='8';
       document.getElementById('color').selectedIndex=0;
       document.getElementById('mode').selectedIndex=0;
-      try{ window.__pxGrid=null; window.__pxInited=false; }catch(e){}
+      try{ window.__pxGrid=null; window.__pxInited=false; window.__pxPrevResize=null; window.__pxDrafts={}; }catch(e){}
       calcTool();}
 function refreshArt(){
   try{
