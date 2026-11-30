@@ -795,9 +795,15 @@ function drawDistPlot(){
   let points = [];
   let isDiscrete = false;
   let xMin, xMax, yMax;
+  const pv = id => { const el=document.getElementById(id); if(!el) return NaN; const t=String(el.value).trim(); return t===''?NaN:parseFloat(t); };
+  function plotInvalid(msg){
+    ctx.clearRect(0,0,W,H);ctx.fillStyle=isDark?'#1e1e1e':'#fff';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#c0392b';ctx.font='14px sans-serif';ctx.textAlign='center';ctx.fillText(msg,W/2,H/2);
+  }
   if(currentDist === 'normal'){
-    const mu = parseFloat(document.getElementById('mu').value)||0;
-    const sigma = parseFloat(document.getElementById('sigma').value)||1;
+    const mu = pv('mu');
+    const sigma = pv('sigma');
+    if(!isFinite(mu)||!(sigma>0)) return plotInvalid('参数无效，未绘制旧图表');
     xMin = mu - 4*sigma;
     xMax = mu + 4*sigma;
     yMax = normalPDF(mu, mu, sigma) * 1.1;
@@ -806,8 +812,9 @@ function drawDistPlot(){
       points.push({x, y: normalPDF(x, mu, sigma)});
     }
   } else if(currentDist === 'uniform'){
-    const a = parseFloat(document.getElementById('a').value)||0;
-    const b = parseFloat(document.getElementById('b').value)||1;
+    const a = pv('a');
+    const b = pv('b');
+    if(!isFinite(a)||!isFinite(b)||!(a<b)) return plotInvalid('参数无效，未绘制旧图表');
     xMin = a - (b-a)*0.2;
     xMax = b + (b-a)*0.2;
     const h = 1/(b-a);
@@ -819,7 +826,8 @@ function drawDistPlot(){
     points.push({x:b, y:0});
     points.push({x:xMax, y:0});
   } else if(currentDist === 'exponential'){
-    const lambda = parseFloat(document.getElementById('lambda').value)||1;
+    const lambda = pv('lambda');
+    if(!(lambda>0)) return plotInvalid('参数无效，未绘制旧图表');
     xMin = 0;
     xMax = 5/lambda;
     yMax = lambda * 1.1;
@@ -828,8 +836,9 @@ function drawDistPlot(){
       points.push({x, y: exponentialPDF(x, lambda)});
     }
   } else if(currentDist === 'binomial'){
-    const n = parseInt(document.getElementById('n').value)||10;
-    const p = parseFloat(document.getElementById('p').value)||0.5;
+    const n = parseInt(document.getElementById('n').value);
+    const p = pv('p');
+    if(!(n>=1)||!(p>=0&&p<=1)) return plotInvalid('参数无效，未绘制旧图表');
     isDiscrete = true;
     xMin = -0.5;
     xMax = n + 0.5;
@@ -841,7 +850,8 @@ function drawDistPlot(){
     }
     yMax *= 1.1;
   } else if(currentDist === 'poisson'){
-    const lambda = parseFloat(document.getElementById('lambda').value)||5;
+    const lambda = pv('lambda');
+    if(!(lambda>=0)) return plotInvalid('参数无效，未绘制旧图表');
     isDiscrete = true;
     const n = Math.ceil(lambda + 4*Math.sqrt(lambda));
     xMin = -0.5;
