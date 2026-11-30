@@ -546,6 +546,7 @@ function onHexInput(){
   const rgb = hexToRgb(raw);
   if(rgb){
     if(eight) state.a = parseInt(raw.replace('#','').slice(6,8),16)/255;
+    else state.a = 1;
     const [h, s, l] = rgbToHsl(...rgb, true);
     state.h = h; state.s = s; state.l = l;
     el.removeAttribute('aria-invalid'); el.style.borderColor=''; el.title='';
@@ -678,11 +679,13 @@ function useEyeDropper(){
 }
 
 function saveHistory(){
-  const hex = document.getElementById('hexInput').value;
-  history = history.filter(c => c !== hex);
-  history.unshift(hex);
+  const [r,g,b]=hslToRgb(state.h,state.s,state.l);
+  const hex=rgbToHex(r,g,b);
+  const color=state.a<1?`rgba(${r}, ${g}, ${b}, ${state.a.toFixed(2)})`:hex;
+  history = history.filter(c => c !== color);
+  history.unshift(color);
   if(history.length > 24) history = history.slice(0, 24);
-  localStorage.setItem('colorHistory', JSON.stringify(history));
+  try{localStorage.setItem('colorHistory', JSON.stringify(history));}catch(e){}
   renderHistory();
 }
 
@@ -703,9 +706,19 @@ function renderHistory(){
   `).join('');
 }
 
-function loadHistoryColor(hex){
-  document.getElementById('hexInput').value = hex;
-  onHexInput();
+function loadHistoryColor(color){
+  const raw=String(color||'').trim();
+  const m=raw.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([0-9.]+))?\s*\)$/i);
+  if(m){
+    const r=+m[1],g=+m[2],b=+m[3];
+    const [h,s,l]=rgbToHsl(r,g,b,true);
+    state.h=h;state.s=s;state.l=l;state.a=m[4]==null?1:Math.max(0,Math.min(1,+m[4]));
+    document.getElementById('hexInput').value=rgbToHex(r,g,b);
+    update();
+  } else {
+    document.getElementById('hexInput').value=raw;
+    onHexInput();
+  }
 }
 
 function copySwatch(btn, text){
@@ -750,6 +763,8 @@ function renderContrast(r, g, b, hex){
   const foregroundLum = getLuminance(r, g, b);
   const backgroundLum = getLuminance(br, bg, bb);
   const ratio = (Math.max(foregroundLum, backgroundLum) + .05) / (Math.min(foregroundLum, backgroundLum) + .05);
+  const near = Math.abs(ratio-4.5)<0.02 || Math.abs(ratio-3)<0.02 || Math.abs(ratio-7)<0.02;
+  const shown = ratio.toFixed(near?3:2);
   const normal = ratio >= 4.5 ? '通过 AA 正常文字' : '未通过 AA 正常文字';
   const large = ratio >= 3 ? '通过 AA 大号文字' : '未通过 AA 大号文字';
   const foreground = document.getElementById('contrastForeground');
@@ -758,8 +773,8 @@ function renderContrast(r, g, b, hex){
   const fgPick = pickTextColor(r, g, b);
   foreground.style.color = fgPick.color === '#000' ? '#111' : '#fff';
   foreground.textContent = hex.toUpperCase();
-  document.getElementById('contrastScore').textContent = `${ratio.toFixed(2)}:1`;
-  document.getElementById('contrastResult').textContent = `${normal}；${large}。`;
+  document.getElementById('contrastScore').textContent = `${shown}:1`;
+  document.getElementById('contrastResult').textContent = `${normal}；${large}${near?'（阈值按未舍入值判定）':''}。`;
 }
 
 function copyContrastColor(){

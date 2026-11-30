@@ -326,8 +326,13 @@ function updatePos(i, pos){
 }
 
 function addColorStop(){
-  const lastPos = stops[stops.length-1].pos;
-  const newPos = Math.min(100, lastPos + 20);
+  const sorted=[...stops].sort((a,b)=>a.pos-b.pos);
+  let bestGap=-1,newPos=50;
+  for(let i=0;i<sorted.length-1;i++){
+    const gap=sorted[i+1].pos-sorted[i].pos;
+    if(gap>bestGap){bestGap=gap;newPos=Math.round((sorted[i].pos+sorted[i+1].pos)/2);}
+  }
+  if(bestGap<=0){const max=Math.max(...stops.map(s=>s.pos)),min=Math.min(...stops.map(s=>s.pos));newPos=min>0?min-1:(max<100?max+1:50);}
   stops.push({color:'#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0'), pos:newPos});
   renderStops();
   updateGradient();
@@ -358,7 +363,8 @@ function checkContrast(){
   const box=document.getElementById('cssCheckResult');
   if(!raw){box.textContent='';return;}
   const g=parseGradient(raw.indexOf('(')>=0?raw:('background:'+raw));
-  if(!g||g.stops.length<2){box.textContent=(typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Cannot parse: paste a linear-gradient / radial-gradient / conic-gradient with at least two #hex stops':'无法解析：请粘贴至少含两个 #hex 色标的 linear-gradient / radial-gradient / conic-gradient';return;}
+  if(g&&g.error){box.textContent='⚠ '+g.error;return;}
+  if(!g||!g.stops||g.stops.length<2){box.textContent=(typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Cannot parse: paste a linear-gradient / radial-gradient / conic-gradient with at least two #hex stops':'无法解析：请粘贴至少含两个 #hex 色标的 linear-gradient / radial-gradient / conic-gradient';return;}
   const list=[...g.stops].sort((a,b)=>a.pos-b.pos);
   const parts=[],ratios=[];
   for(let i=0;i<list.length-1;i++){
@@ -415,6 +421,11 @@ function updateGradient(){
 }
 
 function parseGradient(css){
+  const body0=css.slice(Math.max(0,css.indexOf('(')+1),css.lastIndexOf(')'));
+  if(/(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix|var)\s*\(|\b(?:red|blue|green|yellow|orange|purple|pink|gray|grey|black|white|transparent|currentcolor)\b/i.test(body0)){
+    const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+    return {error:en?'Non-#hex colors are not analyzed to avoid partial results. Convert named/rgb/hsl/transparent colors to #RRGGBB first.':'检测到非 #hex 色标，未做部分分析。请先把命名色、rgb/hsl 或透明色转换为 #RRGGBB。'};
+  }
   const type=/radial-gradient/.test(css)?'radial':(/conic-gradient/.test(css)?'conic':'linear');
   const angleMatch=css.match(/(?:from\s+|)(\d+)deg/);
   const angle=angleMatch?parseInt(angleMatch[1]):135;
@@ -430,7 +441,7 @@ function parseGradient(css){
 }
 function applyGradient(css){
   const g=parseGradient(css);
-  if(!g)return;
+  if(!g||g.error)return;
   document.getElementById('gradientType').value=g.type;
   document.getElementById('angle').value=g.angle;
   document.getElementById('angleDisplay').textContent=g.angle+'°';
@@ -541,6 +552,15 @@ function __gradientRender(keys,rk,en){
         TBKit.history.mount('#gradientHist',function(rec){
             __gradient_skip=true;
             try{
+                if(rec.__stops){
+                    var parsedStops=JSON.parse(rec.__stops);
+                    if(Array.isArray(parsedStops)&&parsedStops.length>=2){
+                        stops=parsedStops.map(function(x){return {color:String(x.color),pos:Math.max(0,Math.min(100,parseInt(x.pos,10)||0))};});
+                        if(rec.__type) document.getElementById('gradientType').value=rec.__type;
+                        if(rec.__angle!=null) document.getElementById('angle').value=rec.__angle;
+                        renderStops();
+                    }
+                }
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
@@ -590,6 +610,9 @@ function __gradientExtras(){
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__tbScore=__gradientScore(res);
+    rec.__stops=JSON.stringify(stops);
+    rec.__type=document.getElementById('gradientType').value;
+    rec.__angle=document.getElementById('angle').value;
     TBKit.history.record(rec);
     __gradientRender(keys,rk,en);
 }
