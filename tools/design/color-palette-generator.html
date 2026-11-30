@@ -355,6 +355,8 @@ const FAV_KEY = 'palette_favorites';
 let currentMode = 'monochromatic';
 let currentFormat = 'hex';
 let colors = [];
+function __paletteEn(){ try { return !!(typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()); } catch(e){ return false; } }
+function __paletteText(zh, en){ return __paletteEn() ? en : zh; }
 
 const PRESETS = [
   {name:'极光', colors:['#4338CA','#764ba2','#f093fb','#BE123C','#4facfe']},
@@ -579,16 +581,28 @@ function renderPalette(){
     const cText = useDark ? cDark : cWhite;
     const grade = useDark ? dGrade : wGrade;
     return `
-      <div class="color-swatch" style="background:${c};color:${textColor};" onclick="copyColor('${c}')">
-        <button type="button" class="copy-btn" onclick="event.stopPropagation();copyColor('${c}')">复制</button>
+      <div class="color-swatch" style="background:${c};color:${textColor};" onclick="copyColor('${c}')" role="button" tabindex="0" aria-label="${__paletteText('复制色值 ', 'Copy color ')}${colorToFormat(c, currentFormat)}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();copyColor('${c}');}">
+        <button type="button" class="copy-btn" onclick="event.stopPropagation();copyColor('${c}')">${__paletteText('复制', 'Copy')}</button>
         <div class="color-info" style="color:${textColor};text-shadow:${textShadow};">
           <div class="hex">${colorToFormat(c, currentFormat)}</div>
-          <div class="contrast" style="font-size:10px;margin-top:2px;">字色对比 ${cText.toFixed(2)}:1 ${grade}（白字 ${cWhite.toFixed(2)} / 黑字 ${cDark.toFixed(2)}）</div>
+          <div class="contrast" style="font-size:10px;margin-top:2px;">${__paletteText('字色对比', 'Text contrast')} ${cText.toFixed(2)}:1 ${grade}${__paletteText('（白字 ', ' (white ') }${cWhite.toFixed(2)}${__paletteText(' / 黑字 ', ' / black ') }${cDark.toFixed(2)}${__paletteText('）', ')')}</div>
         </div>
       </div>
     `;
   }).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){container.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}container.innerHTML=__h0;
 }
+
+document.addEventListener('toolbox:langchange', function(){
+  setTimeout(function(){
+    if(colors && colors.length) renderPalette();
+    var list = document.getElementById('extractedColors');
+    if(list && window.__paletteExtracted && window.__paletteExtracted.length){
+      list.innerHTML = window.__paletteExtracted.map(function(c){
+        return '<div class="extracted-color" style="background:'+c+';" role="button" tabindex="0" onclick="applyExtractedPalette()" title="'+__paletteText('点击应用此调色板','Apply this palette')+'" aria-label="'+__paletteText('应用提取配色','Apply extracted palette')+'"></div>';
+      }).join('');
+    }
+  }, 320);
+});
 
 function updateCSSOutput(){
   let css = '/* CSS 变量 */\n';
@@ -808,7 +822,7 @@ function extractColors(img){
     window.applyExtractedPalette = function(){ applyPreset(window.__paletteExtracted || []); };
   }
   const __h4=extracted.map(c => `
-    <div class="extracted-color" style="background:${c};" role="button" tabindex="0" onclick="applyExtractedPalette()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();applyExtractedPalette();}" title="点击应用此调色板"></div>
+    <div class="extracted-color" style="background:${c};" role="button" tabindex="0" onclick="applyExtractedPalette()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();applyExtractedPalette();}" title="${__paletteText('点击应用此调色板','Apply this palette')}" aria-label="${__paletteText('应用提取配色','Apply extracted palette')}"></div>
   `).join('');if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){container.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}container.innerHTML=__h4;
 }
 

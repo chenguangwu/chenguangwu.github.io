@@ -588,8 +588,8 @@ const CASES = [
   {
     slug: "design/blueprint-grid",
     inputs: { minorSize: "24", majorSize: "120", minorColor: "#e2e8f0", majorColor: "#94a3b8", bgColor: "#ffffff" },
-    expect: ["background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;"],
-    ref: "独立复算：`background-size` 四项按 `${minor}px ${minor}px` ×2 + `${major}px ${major}px` ×2 拼成 ⇒ minorSize=24 / majorSize=120 得该串。默认态分别为 20 / 100 ⇒ 不命中。"
+    expect: ["background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;"],
+    ref: "独立复算：`background-size` 四项按 `${major}px ${major}px` ×2 + `${minor}px ${minor}px` ×2 拼成（主格线在前、位于次格线之上） ⇒ minorSize=24 / majorSize=120 得该串。默认态分别为 20 / 100 ⇒ 不命中。"
        + "⚠ 首版注入 `20 / 100` 时默认态也 PASS（**默认值撞注入 ⇒ 逃生项**），改为 24 / 120 后才真正依赖被测点；同族 `checkerboard-generator` 的 `background-position: 0 0, Npx Npx;`（N = size）同理。",
   },
   {

@@ -215,12 +215,12 @@
           <div class="input-pair">
             <div>
               <label for="tl1">水平</label>
-              <input type="range" min="0" max="150" value="20" id="tl1" oninput="updateRadius()">
+              <input type="range" min="0" max="150" step="0.1" value="20" id="tl1" oninput="updateRadius()">
               <div class="val" id="tl1Val">20%</div>
             </div>
             <div>
               <label for="tl2">垂直</label>
-              <input type="range" min="0" max="150" value="20" id="tl2" oninput="updateRadius()">
+              <input type="range" min="0" max="150" step="0.1" value="20" id="tl2" oninput="updateRadius()">
               <div class="val" id="tl2Val">20%</div>
             </div>
           </div>
@@ -230,12 +230,12 @@
           <div class="input-pair">
             <div>
               <label for="tr1">水平</label>
-              <input type="range" min="0" max="150" value="20" id="tr1" oninput="updateRadius()">
+              <input type="range" min="0" max="150" step="0.1" value="20" id="tr1" oninput="updateRadius()">
               <div class="val" id="tr1Val">20%</div>
             </div>
             <div>
               <label for="tr2">垂直</label>
-              <input type="range" min="0" max="150" value="20" id="tr2" oninput="updateRadius()">
+              <input type="range" min="0" max="150" step="0.1" value="20" id="tr2" oninput="updateRadius()">
               <div class="val" id="tr2Val">20%</div>
             </div>
           </div>
@@ -245,12 +245,12 @@
           <div class="input-pair">
             <div>
               <label for="bl1">水平</label>
-              <input type="range" min="0" max="150" value="20" id="bl1" oninput="updateRadius()">
+              <input type="range" min="0" max="150" step="0.1" value="20" id="bl1" oninput="updateRadius()">
               <div class="val" id="bl1Val">20%</div>
             </div>
             <div>
               <label for="bl2">垂直</label>
-              <input type="range" min="0" max="150" value="20" id="bl2" oninput="updateRadius()">
+              <input type="range" min="0" max="150" step="0.1" value="20" id="bl2" oninput="updateRadius()">
               <div class="val" id="bl2Val">20%</div>
             </div>
           </div>
@@ -260,12 +260,12 @@
           <div class="input-pair">
             <div>
               <label for="br1">水平</label>
-              <input type="range" min="0" max="150" value="20" id="br1" oninput="updateRadius()">
+              <input type="range" min="0" max="150" step="0.1" value="20" id="br1" oninput="updateRadius()">
               <div class="val" id="br1Val">20%</div>
             </div>
             <div>
               <label for="br2">垂直</label>
-              <input type="range" min="0" max="150" value="20" id="br2" oninput="updateRadius()">
+              <input type="range" min="0" max="150" step="0.1" value="20" id="br2" oninput="updateRadius()">
               <div class="val" id="br2Val">20%</div>
             </div>
           </div>
@@ -395,10 +395,30 @@ const PRESETS = [
 ];
 
 function setMode(mode){
+  const prev = currentMode;
   currentMode = mode;
   document.querySelectorAll('.mode-tab').forEach((t,i) => t.classList.toggle('active', (i===0 && mode==='simple') || (i===1 && mode==='advanced')));
   document.getElementById('simpleMode').style.display = mode === 'simple' ? 'block' : 'none';
   document.getElementById('advancedMode').style.display = mode === 'advanced' ? 'block' : 'none';
+  if(prev === mode) return;
+
+  // 简单模式用 px，8 点模式用 %；切换时按预览框实际尺寸换算，避免只换单位造成视觉跳变。
+  const preview = document.getElementById('preview');
+  const box = preview ? preview.getBoundingClientRect() : null;
+  const side = Math.max(1, (box && box.width) || 220);
+  if(mode === 'advanced'){
+    const px = Math.min(150, Math.max(0, parseFloat(document.getElementById('allRadius').value) || 0));
+    const pct = Math.min(150, Math.max(0, Math.round(px / side * 1000) / 10));
+    ['tl1','tl2','tr1','tr2','bl1','bl2','br1','br2'].forEach(id => {
+      document.getElementById(id).value = pct;
+    });
+  }else{
+    const ids = ['tl1','tr1','br1','bl1'];
+    const avgPct = ids.reduce((sum,id) => sum + (parseFloat(document.getElementById(id).value) || 0), 0) / ids.length;
+    const px = Math.min(150, Math.max(0, Math.round(avgPct / 100 * side)));
+    document.getElementById('allRadius').value = px;
+  }
+  updateAll();
 }
 
 function updateAll(){
@@ -408,7 +428,7 @@ function updateAll(){
   // 简单模式只有这一个滑杆、没有分角控件 ⇒ 强制按统一值作用四角，避免滑杆变死控件
   const linkEl = document.getElementById('linkCorners');
   if(currentMode === 'simple') linkEl.checked = true;
-  if(linkEl.checked){
+  if(currentMode === 'simple' && linkEl.checked){
     document.getElementById('tl1').value = val;
     document.getElementById('tl2').value = val;
     document.getElementById('tr1').value = val;

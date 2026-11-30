@@ -338,9 +338,25 @@ function generate(){
   return true;
 }
 function copyResult(){
-  const text = document.getElementById('cssOutput').value;
+  const out = document.getElementById('cssOutput');
+  const text = out.value;
   if(!text){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Nothing to copy":"无内容可复制")); return; }
-  navigator.clipboard.writeText(text).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied CSS":"已复制 CSS")));
+  // 先选中代码：即使剪贴板被拒，用户也能直接 Ctrl/Cmd+C 手动复制。
+  try { out.focus(); out.select(); } catch(e){}
+  // 统一走 common.js 的复制能力：接口缺失/权限拒绝时回退 execCommand，仍失败则 toast + 手动复制弹窗。
+  if(window.ToolBox && typeof ToolBox.copyText === 'function'){
+    ToolBox.copyText(text, i18nText('msg024'));
+    return;
+  }
+  const done = () => alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied CSS":"已复制 CSS"));
+  const fail = () => {
+    const msg = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copy failed. Select the CSS below and copy it manually.":"复制失败，请手动选中下方 CSS 代码复制。");
+    if(window.ToolBox && ToolBox.showToast) ToolBox.showToast(msg,'error'); else alert(msg);
+    try { document.getElementById('cssOutput').select(); } catch(e){}
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(fail);
+  } else { fail(); }
 }
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
