@@ -1967,7 +1967,13 @@ const CASES = [
     clicks: ["document.getElementById('method').value='sample';document.getElementById('sampleArea').value='2';document.getElementById('sampleWeight').value='1.8';document.getElementById('dryFactor').value='0.85';document.getElementById('moisture').value='30';calc();"],
     expect: ["586.2", "水分含量”不参与样方法"],
     ref: "干物质/亩 = 1.8×0.85×666.67/2 = 510.0；÷(1−0.13)=586.2 kg/亩标准水分。实际水分 30% 不得再乘 70/87（旧实现会得 471.7）；且须明示水分不参与样方法。"
-  }
+  },
+
+  // ── 复核失败：农业深度解析/关于区口径 9 项 ──
+  { slug: "agriculture/continuous-cropping-index", inputs: { cropType: "tomato", years: "6", pathogen: "3", om: "1.8", ph: "5.8", resistance: "0", disinfection: "3" }, expect: ["76", "重度障碍"], clicks: ["onCropChange(); calc()"], ref: "复核失败：五因子完整算例 75.5≈76/100，重度障碍（不是三项 68）。" },
+  { slug: "agriculture/soil-organic-matter", inputs: { beforeWeight: "10", afterWeight: "9", temp: "550", factor: "1.724" }, expect: ["10.0", "极丰富"], ref: "复核失败：10 g 烧后 9 g、550℃ 得有机碳 5.8%、有机质 10.0%。" },
+  { slug: "agriculture/fertilizer-efficiency", inputs: { fertUptake: "12.5", fertInput: "15", ckUptake: "7", nutrientType: "N" }, expect: ["36.7"], ref: "复核失败：表观回收率 =（12.5−7）/15 = 36.7%，不是农学利用率。" },
+  { slug: "agriculture/continuous-cropping-index", inputs: {}, clicks: ["var fs=globalThis.__tbFs,bad='';function chk(p,a,b){var h=fs.readFileSync(process.cwd()+'/tools/agriculture/'+p,'utf8');return h.indexOf(a)>=0&&(b?h.indexOf(b)<0:true);}if(!chk('seed-germination-rate.html','GI × 平均苗长','活力指数 VI = 发芽率'))bad+='V';if(!chk('detector-nutrition.html','经验阈值','对照行业标准'))bad+='D';if(!chk('ratio-10.html','19.6 ≈ 5.61%','20/1.5 ≈ 13.3'))bad+='R';if(!chk('pesticide-interval.html','不代表残留一定合格','确保残留降解到限量以下'))bad+='P';if(!chk('analysis-21.html','可能为水体 / 云 / 雪 / 阴影','负值为水体'))bad+='N';if(!chk('calculator-calc-soil.html','不输出可直接照用的 kg 数','自动换算 CaCO₃、CaO'))bad+='S';document.getElementById('__tbProbe').textContent='AGC '+(bad?'BAD:'+bad:'OK')"], expect: ["AGC OK"], ref: "复核失败：六页旧深度解析/关于区/参考表文案必须全部同步，且旧口径不残留。" },
 
 ];
 
