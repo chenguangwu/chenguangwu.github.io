@@ -463,7 +463,7 @@ function getFavorites(){
 }
 
 function saveFavorites(favs){
-  try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch(e){}
+  try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); return true; } catch(e){ return false; }
 }
 
 function toggleFav(i){
@@ -471,16 +471,20 @@ function toggleFav(i){
   const pair = pairs[i];
   let favs = getFavorites();
   const idx = favs.findIndex(f => f.title === pair.title && f.body === pair.body);
-  
-  if(idx >= 0){
+  const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  const removing=idx>=0;
+
+  if(removing){
     favs.splice(idx, 1);
-    ToolBox.showToast(i18nText());
   } else {
     favs.unshift({...pair, category: currentCategory});
-    ToolBox.showToast(i18nText('toast.fav_added'));
   }
-  
-  saveFavorites(favs);
+
+  if(!saveFavorites(favs)){
+    ToolBox.showToast(en?'Could not save favorites: browser storage is unavailable or full. Nothing was changed.':'收藏未保存：浏览器存储不可用或空间不足，本次没有改动。请释放空间后重试。','error');
+    return;
+  }
+  ToolBox.showToast(removing?(en?'Removed from favorites':'已取消收藏'):i18nText('toast.fav_added'));
   renderFontPairs();
   renderFavorites();
 }
