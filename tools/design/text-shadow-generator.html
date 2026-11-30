@@ -28,6 +28,10 @@
 <style>
 .preview-area{min-height:200px;border-radius:8px;background:#1a1a2e;padding:30px;display:flex;align-items:center;justify-content:center;}
 .preview-text{font-size:48px;font-weight:bold;color:#4338CA;text-align:center;}
+.st-layer-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;margin-bottom:8px;background:var(--result-bg,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:8px;}
+.st-layer-row input[type="number"]{width:64px;padding:6px;font-size:12px;}
+.st-layer-row input[type="color"]{width:36px;height:32px;border:0;padding:0;background:none;cursor:pointer;}
+.st-layer-row .st-layer-tag{font-size:12px;color:var(--text-muted);min-width:38px;}
 </style>
 
 <meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
@@ -152,9 +156,9 @@
       <div><label for="shadowColor">阴影色</label><input type="color" id="shadowColor" value="#000000" onchange="generate()"></div>
       <div><label for="textColor">文字色</label><input type="color" id="textColor" value="#4338CA" onchange="generate()"></div>
       <div><label for="bgColor">背景色</label><input type="color" id="bgColor" value="#1a1a2e" onchange="generate()"></div>
-      <div><label for="x">X 偏移</label><input type="number" id="x" value="2" min="-50" max="50" onchange="document.getElementById('preset').value='';generate()" placeholder="如 2（-50–50）"></div>
-      <div><label for="y">Y 偏移</label><input type="number" id="y" value="2" min="-50" max="50" onchange="document.getElementById('preset').value='';generate()" placeholder="如 2（-50–50）"></div>
-      <div><label for="blur">模糊</label><input type="number" id="blur" value="4" min="0" max="50" onchange="document.getElementById('preset').value='';generate()" placeholder="如 4（0–50）"></div>
+      <div><label for="x">X 偏移</label><input type="number" id="x" value="2" min="-50" max="50" step="0.1" oninput="generate()" onchange="document.getElementById('preset').value='';generate()" placeholder="如 2（-50–50）"></div>
+      <div><label for="y">Y 偏移</label><input type="number" id="y" value="2" min="-50" max="50" step="0.1" oninput="generate()" onchange="document.getElementById('preset').value='';generate()" placeholder="如 2（-50–50）"></div>
+      <div><label for="blur">模糊</label><input type="number" id="blur" value="4" min="0" max="50" step="0.1" oninput="generate()" onchange="document.getElementById('preset').value='';generate()" placeholder="如 4（0–50）"></div>
     </div>
     <label for="preset">预设</label>
     <select id="preset" onchange="applyPreset(this.value)">
@@ -167,6 +171,12 @@
       <option value="outline">描边</option>
       <option value="glow">发光</option>
     </select>
+    <div style="margin-top:12px;">
+      <label>多层阴影（可增删、逐层编辑）</label>
+      <div id="stLayerEditor"></div>
+      <div class="toolbar" style="margin-top:6px;"><button type="button" class="btn" onclick="stAddLayer()">＋ 添加阴影层</button></div>
+      <p id="stHint" role="status" style="font-size:12px;margin:6px 0;color:var(--text-muted);"></p>
+    </div>
     <div class="toolbar" style="margin-top:12px;">
       <div id="text_shadow_generatorPresets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="__text_shadow_generatorExport()">导出明细 CSV</button>
       <button type="button" class="btn success" onclick="copyResult()">复制 CSS</button>
@@ -254,57 +264,138 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-function applyPreset(name){
-  const inputs = ['x','y','blur','shadowColor','textColor','bgColor'];
-  const presets = {
-    hard: {x:4, y:4, blur:0, shadowColor:'#000000', textColor:'#ffffff', bgColor:'#4338CA'},
-    soft: {x:0, y:2, blur:8, shadowColor:'#000000', textColor:'#4338CA', bgColor:'#f5f7fa'},
-    neon: {x:0, y:0, blur:10, shadowColor:'#ff00ff', textColor:'#00ffff', bgColor:'#0a0a0a'},
-    '3d': {x:3, y:3, blur:0, shadowColor:'#999999', textColor:'#ffffff', bgColor:'#4338CA'},
-    retro: {x:4, y:4, blur:0, shadowColor:'#ff6b6b', textColor:'#feca57', bgColor:'#2c2c54'},
-    outline: {x:0, y:0, blur:1, shadowColor:'#000000', textColor:'#ffffff', bgColor:'#4338CA'},
-    glow: {x:0, y:0, blur:20, shadowColor:'#4338CA', textColor:'#ffffff', bgColor:'#1a1a2e'}
-  };
-  const p = presets[name];
-  if(!p) return;
-  for(const k in p){
-    const el = document.getElementById(k);
-    if(el) el.value = p[k];
+let stLayers = [{x:2, y:2, blur:4, color:'#000000'}];
+
+function stNum(raw){
+  const t=String(raw==null?'':raw).trim();
+  if(t==='') return NaN;
+  const n=Number(t);
+  return Number.isFinite(n)?n:NaN;
+}
+function stHintShow(msg,isError){
+  const hint=document.getElementById('stHint');
+  if(!hint) return;
+  hint.textContent=msg||'';
+  hint.style.color=isError?'var(--danger)':'var(--text-muted)';
+}
+function stClearOutput(){
+  document.getElementById('cssOutput').value='';
+  document.getElementById('previewText').style.cssText='font-size:48px;font-weight:bold;text-align:center;';
+}
+function stRender(){
+  const box=document.getElementById('stLayerEditor');
+  if(!box) return;
+  box.innerHTML=stLayers.map((l,i)=>`
+    <div class="st-layer-row">
+      <span class="st-layer-tag">第 ${i+1} 层</span>
+      <input type="number" step="0.1" value="${l.x}" aria-label="第 ${i+1} 层 X 偏移" placeholder="X" oninput="stEdit(${i},'x',this.value)">
+      <input type="number" step="0.1" value="${l.y}" aria-label="第 ${i+1} 层 Y 偏移" placeholder="Y" oninput="stEdit(${i},'y',this.value)">
+      <input type="number" step="0.1" min="0" max="50" value="${l.blur}" aria-label="第 ${i+1} 层模糊" placeholder="模糊" oninput="stEdit(${i},'blur',this.value)">
+      <input type="color" value="${l.color}" aria-label="第 ${i+1} 层颜色" oninput="stEdit(${i},'color',this.value)">
+      <button type="button" class="btn danger" onclick="stRemoveLayer(${i})" ${stLayers.length<=1?'disabled':''} aria-label="删除第 ${i+1} 层">×</button>
+    </div>`).join('');
+}
+function stEdit(i,key,value){
+  if(!stLayers[i]) return;
+  stLayers[i][key] = key==='color' ? String(value) : stNum(value);
+  if(i===0 && key!=='color'){
+    const base=document.getElementById({x:'x',y:'y',blur:'blur'}[key]);
+    if(base && String(base.value)!==String(value)) base.value=value;
+    const p=document.getElementById('preset'); if(p) p.value='';
+  }
+  if(i===0 && key==='color'){
+    const sc=document.getElementById('shadowColor'); if(sc) sc.value=value;
+    const p=document.getElementById('preset'); if(p) p.value='';
   }
   generate();
+}
+function stAddLayer(){
+  const sc=document.getElementById('shadowColor').value||'#000000';
+  const b=stNum(document.getElementById('blur').value);
+  stLayers.push({x:0,y:4,blur:Number.isFinite(b)?b:8,color:sc});
+  stRender();
+  generate();
+}
+function stRemoveLayer(i){
+  if(stLayers.length<=1) return;
+  stLayers.splice(i,1);
+  stRender();
+  stSyncPrimaryFields();
+  generate();
+}
+function stSyncPrimaryFields(){
+  const l=stLayers[0]||{x:0,y:0,blur:0,color:'#000000'};
+  const map={x:'x',y:'y',blur:'blur',color:'shadowColor'};
+  Object.keys(map).forEach(k=>{ const el=document.getElementById(map[k]); if(!el) return; if(k==='color'){ el.value=l.color; } else if(Number.isFinite(l[k])){ el.value=l[k]; } });
+}
+function stPreset(name){
+  const sets={
+    hard:[{x:4,y:4,blur:0,color:'#000000'}],
+    soft:[{x:0,y:2,blur:8,color:'#000000'}],
+    neon:[{x:0,y:0,blur:10,color:'#ff00ff'},{x:0,y:0,blur:20,color:'#ff00ff'},{x:0,y:0,blur:30,color:'#ff00ff'}],
+    '3d':[{x:3,y:3,blur:0,color:'#999999'},{x:6,y:6,blur:0,color:'#999999'},{x:9,y:9,blur:0,color:'#999999'},{x:12,y:12,blur:0,color:'#999999'},{x:15,y:15,blur:0,color:'#999999'}],
+    retro:[{x:4,y:4,blur:0,color:'#ff6b6b'},{x:8,y:8,blur:0,color:'#ff6b6b'},{x:12,y:12,blur:0,color:'#ff6b6b'},{x:16,y:16,blur:0,color:'#ff6b6b'},{x:20,y:20,blur:0,color:'#ff6b6b'}],
+    outline:[{x:-1,y:-1,blur:1,color:'#000000'},{x:1,y:-1,blur:1,color:'#000000'},{x:-1,y:1,blur:1,color:'#000000'},{x:1,y:1,blur:1,color:'#000000'}],
+    glow:[{x:0,y:0,blur:20,color:'#4338CA'},{x:0,y:0,blur:40,color:'#4338CA'},{x:0,y:0,blur:60,color:'#4338CA'}]
+  };
+  const layers=sets[name];
+  if(!layers) return;
+  stLayers=layers.map(l=>({x:l.x,y:l.y,blur:l.blur,color:l.color}));
+  stSyncPrimaryFields();
+  stRender();
+  generate();
+}
+function applyPreset(name){
+  const colors={
+    hard:{textColor:'#ffffff',bgColor:'#4338CA'},
+    soft:{textColor:'#4338CA',bgColor:'#f5f7fa'},
+    neon:{textColor:'#00ffff',bgColor:'#0a0a0a'},
+    '3d':{textColor:'#ffffff',bgColor:'#4338CA'},
+    retro:{textColor:'#feca57',bgColor:'#2c2c54'},
+    outline:{textColor:'#ffffff',bgColor:'#4338CA'},
+    glow:{textColor:'#ffffff',bgColor:'#1a1a2e'}
+  };
+  const c=colors[name];
+  if(c){ document.getElementById('textColor').value=c.textColor; document.getElementById('bgColor').value=c.bgColor; }
+  stPreset(name);
 }
 function generate(){
   const sc = document.getElementById('shadowColor').value;
   const tc = document.getElementById('textColor').value;
   const bg = document.getElementById('bgColor').value;
-  const blurRaw = String(document.getElementById('blur').value).trim();
-  const blurNum = Number(blurRaw);
-  if(blurRaw==='' || !Number.isFinite(blurNum) || blurNum<0 || blurNum>50){
-    document.getElementById('cssOutput').value='';
-    document.getElementById('previewText').style.cssText='font-size:48px;font-weight:bold;text-align:center;';
-    return;
+  const xRaw=String(document.getElementById('x').value||'').trim();
+  const yRaw=String(document.getElementById('y').value||'').trim();
+  const blurRaw=String(document.getElementById('blur').value||'').trim();
+  const x=stNum(xRaw), y=stNum(yRaw), blur=Number(blurRaw);
+  if(xRaw===''||!Number.isFinite(x)||x<-50||x>50){
+    stClearOutput(); stHintShow('X 偏移须为 -50–50 之间的数字（可为小数），请检查输入。',true); return;
   }
-  const x = parseInt(document.getElementById('x').value) || 0;
-  const y = parseInt(document.getElementById('y').value) || 0;
-  const blur = blurNum;
-  let shadow = `${x}px ${y}px ${blur}px ${sc}`;
-  const preset = document.getElementById('preset').value;
-  if(preset === '3d' || preset === 'retro'){
-    let layers = [];
-    for(let i=1;i<=5;i++){
-      layers.push(`${x*i}px ${y*i}px ${blur}px ${sc}`);
-    }
-    shadow = layers.join(', ');
-  } else if(preset === 'neon' || preset === 'glow'){
-    shadow = `0 0 ${blur}px ${sc}, 0 0 ${blur*2}px ${sc}, 0 0 ${blur*3}px ${sc}`;
-  } else if(preset === 'outline'){
-    shadow = `${-1}px ${-1}px ${blur}px ${sc}, ${1}px ${-1}px ${blur}px ${sc}, ${-1}px ${1}px ${blur}px ${sc}, ${1}px ${1}px ${blur}px ${sc}`;
+  if(yRaw===''||!Number.isFinite(y)||y<-50||y>50){
+    stClearOutput(); stHintShow('Y 偏移须为 -50–50 之间的数字（可为小数），请检查输入。',true); return;
   }
+  if(blurRaw===''||!Number.isFinite(blur)||blur<0||blur>50){
+    stClearOutput(); stHintShow('模糊须为 0–50 之间的数字。',true); return;
+  }
+  // 主控件始终是第 1 层，用户在主控件修改后同步到层列表；其余层由各自输入维护。
+  if(!stLayers.length) stLayers.push({x:x,y:y,blur:blur,color:sc});
+  stLayers[0]={x:x,y:y,blur:blur,color:sc};
+  const invalid=stLayers.findIndex(l=>![l.x,l.y,l.blur].every(Number.isFinite)||l.blur<0||l.blur>50||!/^#[0-9a-fA-F]{6}$/.test(String(l.color)));
+  if(invalid>=0){ stClearOutput(); stHintShow('第 '+(invalid+1)+' 层参数无效：偏移须为数字，模糊 0–50，颜色须为六位十六进制。',true); return; }
+  stHintShow('共 '+stLayers.length+' 层；修改任意一层会实时更新预览与 CSS。',false);
+  if(!document.getElementById('stLayerEditor').innerHTML.trim()) stRender();
+  const shadow = stLayers.map(l=>`${l.x}px ${l.y}px ${l.blur}px ${l.color}`).join(', ');
   const css = `color: ${tc}; text-shadow: ${shadow};`;
   document.getElementById('preview').style.background = bg;
   document.getElementById('previewText').style.cssText = 'font-size:48px;font-weight:bold;text-align:center;'+css;
-  document.getElementById('cssOutput').value = `.text-shadow {\n  color: ${tc};\n  text-shadow: ${shadow};\n}`;
+  document.getElementById('cssOutput').value = `.text-shadow {
+  color: ${tc};
+  text-shadow: ${shadow};
+}`;
 }
+
+stRender();
+generate();
+
 function copyResult(){
   const text = document.getElementById('cssOutput').value;
   if(!text){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Nothing to copy":"无内容可复制")); return; }

@@ -444,15 +444,40 @@ function downloadPNG(){
   // CSS 的多个 background-image 是「第一层在最上」，而 canvas 是「后画的覆盖先画的」。
   // 必须按 colors 的逆序绘制，让 colors[0] 最后画、位于最上层，PNG 才与预览的层叠一致
   // （色点重合时预览中心是 colors[0]，导出也必须是 colors[0]）。
-  colors.map((c,i)=>({c:c,p:pos[i]||[50,50]})).reverse().forEach(({c,p})=>{
-    const x=p[0]/100*W, y=p[1]/100*H;
-    const r=Math.max(Math.hypot(x,y),Math.hypot(W-x,y),Math.hypot(x,H-y),Math.hypot(W-x,H-y));
-    const g=ctx.createRadialGradient(x,y,0,x,y,r);
-    g.addColorStop(0,c);
-    g.addColorStop(0.5,hexToRgba(c,0));
-    g.addColorStop(1,'rgba(0,0,0,0)');
-    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  });
+  // 按 CSS radial-gradient 规则逐像素合成：默认 farthest-corner 椭圆、长短轴与画布同比例，
+  // 颜色在 50% 处淡出；background-image 列表第一层在最上，因此从最后一层往前叠加。
+  const imgData=ctx.getImageData(0,0,W,H);
+  const data=imgData.data;
+  function hexRgb(h){
+    const m=/^#([0-9a-fA-F]{6})$/.exec(String(h||''));
+    if(!m) return [0,0,0];
+    const n=parseInt(m[1],16);return [(n>>16)&255,(n>>8)&255,n&255];
+  }
+  const layers=colors.map((c,i)=>({rgb:hexRgb(c),p:pos[i]||[50,50]}));
+  // CSS 先画 layers[last]，再依次向上；background-color 已铺底，逐层 alpha 合成到画布。
+  for(let li=layers.length-1;li>=0;li--){
+    const L=layers[li];
+    const cx=L.p[0]/100*W, cy=L.p[1]/100*H;
+    const dx=Math.max(cx, W-cx), dy=Math.max(cy, H-cy);
+    const k=Math.sqrt((dx/W)*(dx/W) + (dy/H)*(dy/H));
+    const ex=k*W, ey=k*H;
+    if(!(ex>0)||!(ey>0)) continue;
+    for(let y=0;y<H;y++){
+      const ny=(y-cy)/ey;
+      for(let x=0;x<W;x++){
+        const nx=(x-cx)/ex;
+        const t=Math.sqrt(nx*nx+ny*ny);
+        if(t>=0.5) continue;
+        const alpha=1-t/0.5;
+        const i=(y*W+x)*4;
+        data[i]  = Math.round(L.rgb[0]*alpha + data[i]*(1-alpha));
+        data[i+1]= Math.round(L.rgb[1]*alpha + data[i+1]*(1-alpha));
+        data[i+2]= Math.round(L.rgb[2]*alpha + data[i+2]*(1-alpha));
+        data[i+3]=255;
+      }
+    }
+  }
+  ctx.putImageData(imgData,0,0);
   const a=document.createElement('a');
   a.download='mesh-gradient.png';
   try { a.href=canvas.toDataURL('image/png'); }
@@ -461,13 +486,24 @@ function downloadPNG(){
 }
 function copyResult(){
   const text = document.getElementById('cssOutput').value;
-  if(!text){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Nothing to copy":"无内容可复制")); return; }
+  const en=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?TBKit.util.isEn():false);
+  if(!text){ alert(en?"Nothing to copy":"无内容可复制"); return; }
+  function ok(){ alert(en?"Copied CSS":"已复制 CSS"); }
+  function fallback(){
+    const out=document.getElementById('cssOutput');
+    let copied=false;
+    try { out.focus(); out.select(); copied=document.execCommand('copy'); } catch(e){ copied=false; }
+    if(copied){ ok(); return; }
+    try { out.focus(); out.select(); } catch(e){}
+    alert(en?"Copy failed; the CSS is selected below, press Ctrl/Cmd+C to copy manually.":"复制失败，下方 CSS 已选中，请按 Ctrl/Cmd+C 手动复制。");
+  }
   if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){
     let p=null;
     try{ p=navigator.clipboard.writeText(text); }catch(e){ p=null; }
-    if(p&&typeof p.then==='function'){ p.then(()=>alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied CSS":"已复制 CSS")),()=>alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copy failed, please select the text manually":"复制失败，请手动选择文本"))); return; }
+    if(p&&typeof p.then==='function'){ p.then(ok, fallback); return; }
   }
-  alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied CSS":"已复制 CSS"));
+  // 接口不存在、同步抛错或未返回 Promise：不再直接报“已复制”，改为实际回退或明确失败。
+  fallback();
 }
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
