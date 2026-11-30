@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入已知边 b、其对角 B 与待求边对角 A（度），求边长 a。">Solve for an unknown side or angle using the law of sines.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">正弦定理（本页代码口径，角度按度输入先化弧度）：边 a=已知边 b×sinA÷sinB；第三角 C=180°−A−B；边 c=b×sinC÷sinB。校验：三字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，对边与对角正弦之比恒等（a÷sinA=b÷sinB=c÷sinC），A+B≥180° 时 C 非正不构成三角形。</div>
+      <div class="formula-eq">正弦定理（本页代码口径，角度按度输入先化弧度）：边 a=b×sinA÷sinB；第三角 C=180°−A−B；边 c=b×sinC÷sinB。校验：b、A、B 必填且为有限数值；b>0；A、B 均在 0°–180° 开区间；A+B<180°，否则报错并清空辅助表/停止历史与导出。判据：无固定分级；a÷sinA=b÷sinB=c÷sinC；曲线只在 A∈(0°,180°−B) 内采样，不再包含无效三角形。</div>
       <p class="formula-desc">输入已知边 b、其对角 B 与待求边对角 A（度），求边长 a。</p>
     </div>
 
@@ -300,17 +300,28 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __losEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function __losState(){
+ const raw=id=>{const e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';};
+ for(const id of ['b','A','B']){if(raw(id)==='')return {error:__losEn()?'Fill in side b and angles A and B; a blank is not 0.':'请填写已知边 b 与角 A、B；空值不等于 0。'};}
+ const v={};for(const id of ['b','A','B']){const x=Number(raw(id));if(!Number.isFinite(x))return {error:__losEn()?'Inputs must be finite numbers.':'输入必须是有限数值。'};v[id]=x;}
+ if(v.b<=0)return {error:__losEn()?'Side b must be greater than 0.':'边长 b 必须大于 0。'};
+ if(!(v.A>0&&v.A<180))return {error:__losEn()?'Angle A must be between 0° and 180° (exclusive).':'角 A 必须在 0° 与 180° 之间（不含端点）。'};
+ if(!(v.B>0&&v.B<180))return {error:__losEn()?'Angle B must be between 0° and 180° (exclusive).':'角 B 必须在 0° 与 180° 之间（不含端点）。'};
+ if(v.A+v.B>=180)return {error:__losEn()?('A+B must be less than 180°; currently A+B='+(v.A+v.B)+'°, so no triangle exists.'):('两角之和必须小于 180°；当前 A+B='+(v.A+v.B)+'°，无法构成三角形。')};
+ const A=v.A*Math.PI/180,B=v.B*Math.PI/180,C=Math.PI-A-B;
+ const a=v.b*Math.sin(A)/Math.sin(B), c=v.b*Math.sin(C)/Math.sin(B);
+ return {b:v.b,A:v.A,B:v.B,Cdeg:180-v.A-v.B,a:a,c:c};
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['b', 'A', 'B'],["已知边 b", "角 A (度)", "角 B (度)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const b=num('b'),A=num('A')*Math.PI/180,B=num('B')*Math.PI/180;
-            const a=b*Math.sin(A)/Math.sin(B);
-            const __g2=dataGrid([
-                [a.toFixed(3),'边长 a'],
-                [(180-A*180/Math.PI-B*180/Math.PI).toFixed(2), '第三角 C (°)'],
-                [(b*Math.sin(Math.PI-A-B)/Math.sin(B)).toFixed(3), '边长 c']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
+ const st=__losState();
+ if(st.error){document.getElementById('law_of_sinesTable').innerHTML='';__losValid=false;ToolBox.setResult('result','<p class="tip-error">'+st.error+'</p>');return;}
+ __losValid=true;
+ const g=dataGrid([[st.a.toFixed(3),'边长 a'],[st.Cdeg.toFixed(2),'第三角 C (°)'],[st.c.toFixed(3),'边长 c']]);
+ ToolBox.setResult('result',String(g).replace(/Infinity|NaN/g,'—'));
+}
+var __losValid=false;
 function resetForm(){document.getElementById('b').value = '10';
       document.getElementById('A').value = '30';
       document.getElementById('B').value = '45';
@@ -321,25 +332,24 @@ function __law_of_sinesNum(id){var e=document.getElementById(id);var v=e?parseFl
 function __law_of_sinesExtras(){
     function __law_of_sinesRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var b=num('b'),A=num('A')*Math.PI/180,B=num('B')*Math.PI/180;
-    var a=b*Math.sin(A)/Math.sin(B);
-    if (!isFinite(__law_of_sinesNum('b')) || !isFinite(__law_of_sinesNum('A')) || !isFinite(__law_of_sinesNum('B'))) return;
+    var st=__losState();
+    if(st.error){try{document.getElementById('law_of_sinesTable').innerHTML='';}catch(e){}return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#law_of_sinesTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['边长 a', a.toFixed(3)],
-            ['第三角 C (°)', (180-A*180/Math.PI-B*180/Math.PI).toFixed(2)],
-            ['边长 c', (b*Math.sin(Math.PI-A-B)/Math.sin(B)).toFixed(3)],
+            [en?'Side a':'边长 a', st.a.toFixed(3)],
+            [en?'Third angle C (°)':'第三角 C (°)', st.Cdeg.toFixed(2)],
+            [en?'Side c':'边长 c', st.c.toFixed(3)],
         ]
     });
-    TBKit.history.record({b:__law_of_sinesRaw('b'), A:__law_of_sinesRaw('A'), B:__law_of_sinesRaw('B'), a:a});
+    TBKit.history.record({b:__law_of_sinesRaw('b'), A:__law_of_sinesRaw('A'), B:__law_of_sinesRaw('B'), a:st.a});
     function __law_of_sinesRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#law_of_sinesHist',function(rec){ __law_of_sinesRestore(rec); calcTool(); });
     TBKit.util.diffBox('#law_of_sinesDiff',['a']);
 }
 function __law_of_sinesExport(){
-    if (typeof TBKit === 'undefined') return;
+    if (typeof TBKit === 'undefined' || !__losValid) return;
     try { TBKit.util.exportTable('#law_of_sinesTable','law-of-sines.csv'); } catch(e){}
 }
 function __law_of_sinesPresets(){
@@ -382,18 +392,17 @@ else document.addEventListener('DOMContentLoaded', __law_of_sinesBoot);
 </div>
 <script>
 function __losSweep(){
-  var b=num('b'), B=num('B');
-  if(!isFinite(b)||!isFinite(B)||b<=0)return null;
-  var sb=Math.sin(B*Math.PI/180);
-  if(Math.abs(sb)<1e-9)return null;
+  var st=__losState(); if(st.error)return null;
+  var b=st.b, sb=Math.sin(st.B*Math.PI/180);
   var labels=[], dA=[], dR=[];
-  var As=[5,15,30,45,60,75,90,120];
-  for(var k=0;k<As.length;k++){
-    var av=As[k]*Math.PI/180;
-    var a=b*Math.sin(av)/sb;
-    labels.push(As[k].toFixed(0));
-    dA.push(Math.round(a*1000)/1000);
-    dR.push(Math.round(Math.sin(av)/sb*1000)/1000);
+  var hi=180-st.B;
+  if(hi<=1)return null;
+  for(var k=0;k<8;k++){
+    var Av=1+(hi-1)*(k+1)/9;
+    var av=Av*Math.PI/180;
+    labels.push(Av.toFixed(1));
+    dA.push(b*Math.sin(av)/sb);
+    dR.push(Math.sin(av)/sb);
   }
   return {labels:labels,dA:dA,dR:dR};
 }
@@ -401,7 +410,7 @@ function __losChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__losSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#losChart',{title:en?'Law of Sines: Side a vs Angle A (sine curve, peak at 90°)':'正弦定理：边 a 随角 A 正弦变化（90° 达峰）',labels:s.labels,series:[{name:en?'Side a':'边 a',data:s.dA},{name:en?'Ratio sin A / sin B':'比值 sin A / sin B',data:s.dR}]});
+  TBKit.chart.line('#losChart',{title:en?'Law of Sines: Side a vs Angle A (sampled within A∈(0°,180°−B), excluding impossible triangles)':'正弦定理：边 a 随角 A 变化（采样区间 A∈(0°,180°−B)，不含无效三角形）',labels:s.labels,series:[{name:en?'Side a':'边 a',data:s.dA},{name:en?'Ratio sin A / sin B':'比值 sin A / sin B',data:s.dR}]});
 }
 
 function __losShow(which){
