@@ -126,6 +126,7 @@
       <div><label for="cellSize">网格大小 (px)</label><input type="number" id="cellSize" value="30" min="5" max="200" onchange="generate()" placeholder="如 30（5–200）"></div>
       <div><label for="lineWidth">线条粗细 (px)</label><input type="number" id="lineWidth" value="1" min="1" max="10" onchange="generate()" placeholder="如 1（1–10）"></div>
     </div>
+    <p id="gridHint" style="font-size:12px;color:var(--danger);margin:4px 0 8px;display:none;"></p>
     <label for="gridType">网格类型</label>
     <select id="gridType" onchange="generate()">
       <option value="square">方形网格</option>
@@ -221,13 +222,33 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+function __gridEn(){try{return !!(TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return document.documentElement.lang==='en-US';}}
+function __gridHint(msg){const el=document.getElementById('gridHint');el.textContent=msg||'';el.style.display=msg?'block':'none';}
+function __gridClear(){document.getElementById('preview').style.cssText='min-height:200px;border-radius:8px;';document.getElementById('cssOutput').value='';}
 function generate(){
   const bg = document.getElementById('bgColor').value;
   const line = document.getElementById('lineColor').value;
-  const size = Math.min(200, Math.max(5, parseInt(document.getElementById('cellSize').value) || 30));
-  const lw = Math.min(10, Math.max(1, parseInt(document.getElementById('lineWidth').value) || 1));
-  document.getElementById('cellSize').value = String(size);
-  document.getElementById('lineWidth').value = String(lw);
+  const cellEl=document.getElementById('cellSize'), widthEl=document.getElementById('lineWidth');
+  const cellRaw=String(cellEl.value).trim(), widthRaw=String(widthEl.value).trim();
+  if(cellRaw===''||widthRaw===''){
+    __gridClear();
+    __gridHint(__gridEn()?'Enter an integer grid size (5–200 px) and line width (1–10 px); generation is paused.':'请输入整数网格大小（5–200px）与线条粗细（1–10px）；当前已暂停生成。');
+    return;
+  }
+  const cellNum=Number(cellRaw), widthNum=Number(widthRaw);
+  if(!isFinite(cellNum)||!Number.isInteger(cellNum)||!isFinite(widthNum)||!Number.isInteger(widthNum)){
+    __gridClear();
+    __gridHint(__gridEn()?'Grid size and line width must be integers; generation is paused.':'网格大小与线条粗细需为整数；当前已暂停生成。');
+    return;
+  }
+  const size = Math.min(200, Math.max(5, cellNum));
+  const lw = Math.min(10, Math.max(1, widthNum));
+  const notes=[];
+  if(size!==cellNum) cellEl.value=String(size);
+  if(lw!==widthNum) widthEl.value=String(lw);
+  if(size!==cellNum) notes.push(__gridEn()?('Grid size '+cellNum+' px was adjusted to '+size+' px (allowed range 5–200).'):('网格大小 '+cellNum+' px 已调整到 '+size+' px（允许范围 5–200）。'));
+  if(lw!==widthNum) notes.push(__gridEn()?('Line width '+widthNum+' px was adjusted to '+lw+' px (allowed range 1–10).'):('线条粗细 '+widthNum+' px 已调整到 '+lw+' px（允许范围 1–10）。'));
+  __gridHint(notes.join(__gridEn()?' ':'；'));
   const type = document.getElementById('gridType').value;
   let css = `background-color: ${bg};`;
   if(type === 'square'){

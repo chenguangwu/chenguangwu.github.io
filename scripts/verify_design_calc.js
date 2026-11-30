@@ -1165,8 +1165,8 @@ const CASES = [
   {
     slug: "design/spacing-scale",
     inputs: { baseSize: "12", ratio: "1.5", levels: "4" },
-    expect: ["--space-0: 12px; --space-1: 18px; --space-2: 27px; --space-3: 40.5px;"],
-    ref: "同一页的第二条路径：levels 降到 4 ⇒ 只输出 space-0 ~ space-3 四档，锚点整串覆盖四档推导值。默认态 10 档且首档为 4px ⇒ 强判别，专门覆盖 levels 输入。",
+    expect: ["请输入 5–15 之间的整数档位数。"],
+    ref: "档位数声明范围 5–15；levels=4 低于下限时不再静默按 4 档生成，而是提示并清空旧输出。默认 10 档不含该提示 ⇒ 强判别。",
   },
   {
     slug: "design/glassmorphism-generator",
@@ -2442,9 +2442,9 @@ const CASES = [
       "ratio": "1.25"
     },
     "expect": [
-      "--space-14: 955px; }"
+      "请输入 2–20px 之间的基础间距。"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"baseSize\":\"42\",\"levels\":\"42\",\"cssOutput\":\"1\\n2\\n3\",\"ratio\":\"1.25\"}，输出区含「--space-14: 955px; }」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入 baseSize=42（超出声明上限 20）、levels=42，旧实现会静默夹到 20/15 并生成 955px；现改为明确提示并清空旧输出。默认 4/1.25/10 不含该提示 ⇒ 判别明确。"
   },
   {
     "slug": "design/spinner-generator",
@@ -2834,7 +2834,7 @@ const CASES = [
   {
     slug: "design/spacing-scale",
     inputs: { ratio: "" },
-    expect: ["⚠ 请输入有效的基准间距（>0）、比例（>0 且 ≠1）与档位数（正整数）。"],
+    expect: ["请输入大于 0 且不等于 1 的比例。"],
     ref: "比例清空后旧实现 parseFloat('')||1.25 静默按 1.25 生成整组间距；现三处（基准/比例/档位数）"
        + "统一显式校验。默认 4/1.25/10 ⇒ 不命中。",
   },
@@ -3066,8 +3066,8 @@ const CASES = [
 {
   slug: "design/spacing-scale",
   inputs: { baseSize: "6", ratio: "1.4", levels: "20" },
-  expect: ["实际生成 15 档"],
-  ref: "D-N13：档位数越界旧实现静默夹到 15 且输入框仍显示 20，也没有任何档数标注；修复后在 CSS 首行标注实际档数并把夹取值回写输入框。默认 10 档不含「实际生成 15 档」⇒ 强判别。",
+  expect: ["请输入 5–15 之间的整数档位数。"],
+  ref: "档位数上限 15；levels=20 越界时不再静默夹到 15，而是明确提示并清空旧输出。默认 10 档不含该提示 ⇒ 强判别。",
 },
 {
   slug: "design/px-to-rem",
@@ -3200,6 +3200,18 @@ const CASES = [
   inputs: { size: "999" },
   expect: ["background-size: 200px 200px"],
   ref: "D-N62：size=999 旧实现原样输出 background-size: 999px 999px；修复后 clamp 到 5..200 并回写 ⇒ background-size: 200px 200px。默认 size=40 不含 ⇒ 强判别。",
+},
+{
+  slug: "design/pattern-generator",
+  inputs: { size: "" },
+  expect: ["请输入 5–200 之间的图案大小（px）；当前已暂停生成。"],
+  ref: "大小清空时旧实现 Number('')=0 → clamp 到 5 并覆盖输入、继续生成；现区分空值与数字，暂停生成并提示，同时清空预览与旧 CSS。默认 40 不含该提示 ⇒ 强判别。",
+},
+{
+  slug: "design/grid-pattern",
+  inputs: { cellSize: "12.5", lineWidth: "2" },
+  expect: ["网格大小与线条粗细需为整数；当前已暂停生成。"],
+  ref: "网格大小输入小数 12.5 时旧实现 parseInt 截成 12 并继续生成；现拒绝非整数并清空旧输出。默认 30/1 不含该提示 ⇒ 强判别。",
 },
 
 // ── 第318批：数值钳制 + 结果区读取 + 复制兜底强锁 ─────────────────

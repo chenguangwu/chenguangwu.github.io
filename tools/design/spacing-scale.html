@@ -172,6 +172,7 @@
       </div>
       <div><label for="levels">层级数</label><input type="number" id="levels" value="10" min="5" max="15" onchange="generate()" placeholder="如 10（5–15）"></div>
     </div>
+    <p id="spacingHint" style="font-size:12px;color:var(--danger);margin:4px 0 8px;display:none;"></p>
     <div class="toolbar">
       <div id="spacing_scalePresets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="__spacing_scaleExport()">导出明细 CSV</button>
       <button type="button" class="btn success" onclick="copyResult()">复制 CSS</button>
@@ -261,24 +262,35 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+function __spacingEn(){try{return !!(TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return document.documentElement.lang==='en-US';}}
+function __spacingFail(msg){
+  const hint=document.getElementById('spacingHint');hint.textContent=msg;hint.style.display='block';
+  document.getElementById('scaleList').innerHTML='';
+  document.getElementById('cssOutput').value='';
+}
 function generate(){
   const baseRaw = String(document.getElementById('baseSize').value).trim();
   const baseNum = Number(baseRaw);
   const ratioRaw = String(document.getElementById('ratio').value).trim();
   const ratio = Number(ratioRaw);
   const levelsRaw = String(document.getElementById('levels').value).trim();
-  const levels = parseInt(levelsRaw, 10);
-  if(baseRaw === '' || !isFinite(baseNum) || baseNum <= 0
-     || ratioRaw === '' || !isFinite(ratio) || ratio <= 0 || ratio === 1
-     || !isFinite(levels) || levels <= 0){
-    document.getElementById('scaleList').innerHTML = '<p style="color:var(--danger)">⚠ 请输入有效的基准间距（>0）、比例（>0 且 ≠1）与档位数（正整数）。</p>';
-    document.getElementById('cssOutput').value = '';
+  const levels = Number(levelsRaw);
+  const hint=document.getElementById('spacingHint');
+  if(baseRaw === '' || !isFinite(baseNum) || baseNum < 2 || baseNum > 20){
+    __spacingFail(__spacingEn()?'Enter a base spacing between 2 and 20 px.':'请输入 2–20px 之间的基础间距。');
     return;
   }
-  const base = Math.max(2, baseNum);
-  if(base !== baseNum){ document.getElementById('baseSize').value = String(base); }
-  const cappedLevels = Math.max(5, Math.min(15, levels));
-  if(cappedLevels !== levels){ document.getElementById('levels').value = String(cappedLevels); }
+  if(ratioRaw === '' || !isFinite(ratio) || ratio <= 0 || ratio === 1){
+    __spacingFail(__spacingEn()?'Enter a ratio greater than 0 and not equal to 1.':'请输入大于 0 且不等于 1 的比例。');
+    return;
+  }
+  if(levelsRaw === '' || !isFinite(levels) || !Number.isInteger(levels) || levels < 5 || levels > 15){
+    __spacingFail(__spacingEn()?'Enter a whole number of levels from 5 to 15.':'请输入 5–15 之间的整数档位数。');
+    return;
+  }
+  hint.textContent='';hint.style.display='none';
+  const base = baseNum;
+  const cappedLevels = levels;
   const sizes = [];
   for(let i=0;i<cappedLevels;i++){
     const size = Math.round(base * Math.pow(ratio, i) * 10) / 10;
