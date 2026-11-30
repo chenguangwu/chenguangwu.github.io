@@ -164,6 +164,20 @@
         <label for="containerW">容器宽度（px）</label>
         <input type="number" id="containerW" value="960" step="10" min='320' max='1920' placeholder="如 960">
       </div>
+      <div>
+        <label for="trackW">固定列宽（px，fixed 模式）</label>
+        <input type="number" id="trackW" value="120" step="1" min="40" max="400" placeholder="如 120">
+      </div>
+    </div>
+    <div class="input-row">
+      <div>
+        <label for="bp">移动端断点（px，0 不生成）</label>
+        <input type="number" id="bp" value="768" step="1" min="0" max="1920" placeholder="如 768">
+      </div>
+      <div>
+        <label for="bpCols">断点下列数</label>
+        <input type="number" id="bpCols" value="1" step="1" min="1" max="12" placeholder="如 1">
+      </div>
     </div>
 
     <div class="toolbar">
@@ -297,25 +311,38 @@ var __gridCss='', __gridHtml='';
 function __gridMsg(zh,en){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
 function copyGridCss(){ if(!__gridCss){ToolBox.showToast(__gridMsg('暂无可复制的 CSS，请先计算','Nothing to copy — calculate first'),'error');return;} ToolBox.copyText(__gridCss, __gridMsg('已复制 CSS','Copied CSS')); }
 function copyGridHtml(){ if(!__gridHtml){ToolBox.showToast(__gridMsg('暂无可复制的 HTML，请先计算','Nothing to copy — calculate first'),'error');return;} ToolBox.copyText(__gridHtml, __gridMsg('已复制 HTML','Copied HTML')); }
-function calcTool(){const cols=Math.floor(num('cols')), ct=document.getElementById('coltype').value||'fr', cw=num('containerW');
+function calcTool(){
+   const cols=Math.floor(num('cols')), ct=document.getElementById('coltype').value||'fr';
    const gapRawS=document.getElementById('gap').value.trim();
    const gRaw=Number(gapRawS);
    if(gapRawS===''||!Number.isFinite(gRaw)||gRaw<0){__gridCss='';__gridHtml='';ToolBox.setResult('result','<p class="tip-error">'+__gridMsg('间距需为 0 或更大的数字，请检查输入。','Gap must be a number of 0 or greater.')+'</p>');return;}
    const gap=gRaw;
    if(cols<1||cols>12){__gridCss='';__gridHtml='';ToolBox.setResult('result','<p class="tip-error">'+__gridMsg('列数需在 1-12 之间。','Columns must be between 1 and 12.')+'</p>');return;}
+   const cwS=document.getElementById('containerW').value.trim(), cw=Number(cwS);
+   if(cwS===''||!Number.isFinite(cw)||cw<320||cw>1920){__gridCss='';__gridHtml='';ToolBox.setResult('result','<p class="tip-error">'+__gridMsg('容器宽度需在 320-1920px 之间，请检查输入。','Container width must be between 320 and 1920 px.')+'</p>');return;}
+   const twS=document.getElementById('trackW').value.trim(), tw=Number(twS);
+   if(twS===''||!Number.isFinite(tw)||tw<40||tw>400){__gridCss='';__gridHtml='';ToolBox.setResult('result','<p class="tip-error">'+__gridMsg('固定列宽需在 40-400px 之间。','Fixed track width must be between 40 and 400 px.')+'</p>');return;}
+   const bpS=document.getElementById('bp').value.trim(), bp=Number(bpS);
+   if(bpS===''||!Number.isFinite(bp)||bp<0||bp>1920){__gridCss='';__gridHtml='';ToolBox.setResult('result','<p class="tip-error">'+__gridMsg('断点需在 0-1920px 之间，0 表示不生成。','Breakpoint must be between 0 and 1920 px; 0 disables it.')+'</p>');return;}
+   const bpc=Math.floor(num('bpCols'));
+   if(bp>0 && (bpc<1||bpc>12)){__gridCss='';__gridHtml='';ToolBox.setResult('result','<p class="tip-error">'+__gridMsg('断点下列数需在 1-12 之间。','Columns at the breakpoint must be between 1 and 12.')+'</p>');return;}
    let colTpl;
-   if(ct==='fixed') colTpl='repeat('+cols+', 120px)';
+   if(ct==='fixed') colTpl='repeat('+cols+', '+tw+'px)';
    else if(ct==='auto') colTpl='repeat('+cols+', auto)';
    else colTpl='repeat('+cols+', 1fr)';
-   const css='.grid {\n  display: grid;\n  grid-template-columns: '+colTpl+';\n  gap: '+gap+'px;\n  max-width: '+cw+'px;\n  margin: 0 auto;\n  padding: 0 '+(gap/2)+'px;\n}\n\n.grid > * {\n  min-width: 0;\n}';
+   const pad=gap/2;
+   let css='.grid {\n  display: grid;\n  grid-template-columns: '+colTpl+';\n  gap: '+gap+'px;\n  max-width: '+cw+'px;\n  margin: 0 auto;\n  padding: 0 '+pad+'px;\n  box-sizing: border-box;\n}\n\n.grid > * {\n  min-width: 0;\n}';
+   if(bp>0){
+     css+='\n\n@media (max-width: '+bp+'px) {\n  .grid {\n    grid-template-columns: repeat('+bpc+', 1fr);\n  }\n}';
+   }
    __gridCss=css;
    let htmlCode='<div class="grid">\n  <!-- 每列一个子元素 -->\n';
    for(let i=1;i<=cols;i++) htmlCode+='  <div>'+i+'</div>\n';
    htmlCode+='</div>';
    __gridHtml=htmlCode;
-   // 预览
+   // 预览：与导出共用 padding 与 border-box，避免内边距差异
    const colColor=function(i){return 'hsl('+((i*137)%360)+',70%,60%)';};
-   let preview='<div style="display:grid;grid-template-columns:'+colTpl+';gap:'+gap+'px;max-width:'+cw+'px;margin:0 auto;">';
+   let preview='<div style="display:grid;grid-template-columns:'+colTpl+';gap:'+gap+'px;max-width:'+cw+'px;margin:0 auto;padding:0 '+pad+'px;box-sizing:border-box;">';
    for(let i=1;i<=cols;i++){
      preview+='<div style="background:'+colColor(i)+';border-radius:8px;min-height:56px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:600;">'+i+'</div>';
    }
@@ -324,22 +351,41 @@ function calcTool(){const cols=Math.floor(num('cols')), ct=document.getElementBy
      [cols+' 列','列数'],
      [gap+' px','间距'],
      [colTpl,'grid-template-columns'],
-     [cw+' px','容器宽度']
+     [cw+' px','容器宽度'],
+     [tw+' px','固定列宽'],
+     [bp>0?bp+' px':'不生成','移动端断点'],
+     [bp>0?bpc+' 列':'-','断点下列数']
    ]);
    html += '<div style="margin-top:12px;font-size:13px;"><b>实时预览</b></div>'+
      '<div style="margin-top:6px;border:1px dashed #e2e8f0;border-radius:10px;padding:12px;background:#f8fafc;">'+preview+'</div>';
+   if(bp>0){
+     const mw=Math.min(cw,bp);
+     let mp='<div style="display:grid;grid-template-columns:repeat('+bpc+',1fr);gap:'+gap+'px;max-width:'+mw+'px;margin:0 auto;padding:0 '+pad+'px;box-sizing:border-box;">';
+     for(let i=1;i<=bpc;i++) mp+='<div style="background:'+colColor(i)+';border-radius:8px;min-height:40px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;">'+i+'</div>';
+     mp+='</div>';
+     html += '<div style="margin-top:12px;font-size:13px;"><b>断点预览（≤ '+bp+'px）</b></div>'+
+       '<div style="margin-top:6px;border:1px dashed #e2e8f0;border-radius:10px;padding:12px;background:#fff7ed;">'+mp+'</div>';
+   }
    html += '<div style="margin-top:12px;font-size:13px;"><b>CSS 代码</b> <button type="button" class="btn success" onclick="copyGridCss()">复制 CSS</button></div>'+
      '<pre style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;font-size:12px;overflow-x:auto;">'+css.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</pre>';
    html += '<div style="margin-top:8px;font-size:13px;"><b>HTML 结构</b> <button type="button" class="btn success" onclick="copyGridHtml()">复制 HTML</button></div>'+
      '<pre style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;font-size:12px;overflow-x:auto;">'+htmlCode.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</pre>';
    html += '<div class="tip-mini" style="margin-top:10px;font-size:13px;color:var(--text-muted);">'+
-     '配合响应式断点（如 @media max-width:768px 改 1 列）即可适配移动端。生成代码可直接使用。</div>';
+     __gridMsg('导出与预览均使用 box-sizing:border-box，左右内边距默认等于 gap/2；需要贴边布局时把 gap 设为 0。生成代码可直接使用。','Both export and preview use box-sizing: border-box with left/right padding equal to gap/2; set gap to 0 for an edge-to-edge layout.')+'</div>';
    const __g2=html;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));}
+
 function resetForm(){document.getElementById('cols').value='3';
       document.getElementById('gap').value='16';
       document.getElementById('coltype').selectedIndex=0;
       document.getElementById('containerW').value='960';
+      document.getElementById('trackW').value='120';
+      document.getElementById('bp').value='768';
+      document.getElementById('bpCols').value='1';
       calcTool();}
+['cols','gap','containerW','trackW','bp','bpCols'].forEach(function(id){
+  var el=document.getElementById(id);
+  if(el) el.addEventListener('input', function(){ calcTool(); });
+});
 calcTool();
 
 var __css_grid_generator_last=0,__css_grid_generator_skip=false;
