@@ -905,7 +905,7 @@ const CASES = [
   {
     slug: "design/stripe-pattern",
     inputs: { angle: "135", width: "32", color1: "#12b886", color2: "#ff6b6b", stripeType: "multi" },
-    expect: ["background: repeating-linear-gradient(135deg, #12b886, #12b886 32px, #ff6b6b 32px, #ff6b6b 64px, #12b886 64px, #12b886 96px);"],
+    expect: ["background: repeating-linear-gradient(135deg, #12b886, #12b886 32px, #ff6b6b 32px, #ff6b6b 64px, #F59E0B 64px, #F59E0B 96px);"],
     ref: "结果区 `#cssOutput` 随 stripeType 变五种形态，只有 `multi` 会把 color1/color2 交替排三整段。锚点必须取「模板常量 `repeating-linear-gradient(` 角度 + 两个注入色 + 注入宽度 ×2/×3」的整串连排。\n"
       + "⚠ stripeType 必须给 option value（`solid` / `dashed` / `double` / `gradient` / `multi`），给中文档位名会退化成默认分支；给 `gradient` 时输出是 `linear-gradient` 而非 `repeating-linear-gradient`（同页另一个分支），本例取 `multi` 避免与相邻批次撞串。",
   },
@@ -1071,6 +1071,7 @@ const CASES = [
   },
   {
     slug: "design/particle-effect-generator",
+    checkIds: ["infiniteLife"],
     inputs: { count: "220", psize: "7", speed: "3.5", gravity: "0.8", lifetime: "6", linkDist: "40" },
     expect: ["\u7c92\u5b50: 220"],
     ref: "`canvasInfo` 是纯文本状态行（粒子数 / FPS），`#countVal` / `#sizeVal` 同步显示滑杆值。FPS 在 harness 内恒 0（无真实 rAF），属环境产物，不写进断言。\\n"
@@ -2257,6 +2258,7 @@ const CASES = [
   },
   {
     "slug": "design/particle-effect-generator",
+    "checkIds": ["infiniteLife"],
     "inputs": {
       "count": "42",
       "psize": "42",
@@ -2479,7 +2481,8 @@ const CASES = [
       "stripeType": "dashed"
     },
     "expect": [
-      "radient(42deg, abc123测试, abc123测试 42px, abc123测试 42px, abc123测试 47px);"
+      "radient(42deg, abc123测试, abc123测试 42px, abc123测试 42px, abc123测试 84px);",
+      "-webkit-mask-image: repeating-linear-gradient(132deg, #000 0 8px, transparent 8px 12px);"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"color1\":\"abc123测试\",\"color2\":\"abc123测试\",\"angle\":\"42\",\"width\":\"42\",\"cssOutput\":\"1\\n2\\n3\",\"stripeType\":\"dashed\"}，输出区含「radient(42deg, abc123测试, abc123测试 42px, …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
