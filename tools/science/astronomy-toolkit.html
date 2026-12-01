@@ -160,7 +160,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="月相查询 / 星等亮度对比 / 陨石撞击坑估算 / 经纬度与UTM转换 / 极昼极夜判断 / 观测条件评估">Moon phase lookup, magnitude brightness comparison, impact crater estimation, lat/lon to UTM conversion, polar day/night check and observing-condition assessment.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">月龄 = 距基准朔的天数 mod 29.53（照明度按 8 段线性插值 0–100%）；亮度比 = 2.512^(m2 − m1)；撞击动能 E = ½mv²（m = (4/3)π(d/2)³ρ）；观测评分 = 月相分(0–40，月亮已落下按 40、未知按 20) + (10 − Bortle)÷9×60 + 云量修正(晴 0、少云 −12、阴 −30)，并显示不确定项警告与目标差异说明。校验：两星等须为有效数值；撞击坑 5 项输入（直径、速度、陨星密度、入射角、地面密度）任一为空或 ≤0 不计算。判据：坑径 &lt;1m 小型、&lt;1000m 中型、&lt;100km 大型、否则巨型；总分 ≥80 优秀、≥55 良好、≥30 一般、其余差。</div>
+      <div class="formula-eq">月龄 = 距基准朔的天数 mod 29.53（照明度按 8 段线性插值 0–100%）；亮度比 = 10^(0.4(m2 − m1))；撞击动能 E = ½mv²（m = (4/3)π(d/2)³ρ）；观测评分 = 月相分(0–40，月亮已落下按 40、未知按 20) + (10 − Bortle)÷9×60 + 云量修正(晴 0、少云 −12、阴 −30)，并显示不确定项警告与目标差异说明。校验：两星等须为有效数值；撞击坑 5 项输入（直径、速度、陨星密度、入射角、地面密度）任一为空或 ≤0 不计算。判据：坑径 &lt;1m 小型、&lt;1000m 中型、&lt;100km 大型、否则巨型；总分 ≥80 优秀、≥55 良好、≥30 一般、其余差。</div>
       <div class="formula-desc">月相查询 / 星等亮度对比 / 陨石撞击坑估算 / 经纬度与UTM转换 / 极昼极夜判断 / 观测条件评估</div>
     </div>
 
@@ -227,7 +227,7 @@
       </div>
       <div class="result-box" id="magResult">
         <p>请输入两个星等数值，计算它们的亮度比。</p>
-        <p style="font-size:12px;color:var(--text-muted);">公式：亮度比 = 2.512^(m2 - m1)，星等越小越亮。</p>
+        <p style="font-size:12px;color:var(--text-muted);">公式：亮度比 A/B = 10^(0.4(m2 − m1))，星等越小越亮；A/B&lt;1 表示 B 更亮。</p>
       </div> <div id="astronomy_toolkitTable"></div> <div id="astronomy_toolkitDiff"></div> <div id="astronomy_toolkitChart"></div> <div id="astronomy_toolkitHist"></div>
 
       <h3 style="margin-top:20px;">常见天体视星等参考表</h3>
@@ -805,17 +805,24 @@ function calcMagnitude() {
     const __h0=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p>Enter a valid magnitude value.</p>":"<p>请输入有效的星等数值。</p>");if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('magResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('magResult').innerHTML=__h0;
     return;
   }
-  var ratio = Math.pow(2.512, m2 - m1);
+  // A/B = 10^(0.4(m2−m1))。若 B 更亮，A/B<1；结论必须改用较亮/较暗的正比值，
+  // 不能把 A/B 的小数直接说成「B 比 A 亮 0.01 倍」。
+  var ratio = Math.pow(10, 0.4 * (m2 - m1));
   var ratioStr = ratio >= 1000000 ? ratio.toExponential(4) : ToolBox.formatNumber(ratio, 2);
+  var brightRatio = Math.pow(10, 0.4 * Math.abs(m2 - m1));
+  var brightStr = brightRatio >= 1000000 ? brightRatio.toExponential(4) : ToolBox.formatNumber(brightRatio, 2);
   var __enMag = (typeof TBKit!=='undefined' && TBKit.util.isEn());
   // 星等相等时 ratio=1、无「谁更亮」，旧版拼出「即天体 一样亮 比 A 亮 1.00 倍」自相矛盾（SMS-71）
   var concl = (m1 === m2)
     ? (__enMag ? '<p>Both objects have the same magnitude and equal brightness (ratio 1.00).</p>'
                : '<p>两天体星等相同，亮度相等（比值 1.00）。</p>')
-    : '<p>即天体 <strong>' + (m1 < m2 ? 'A' : 'B') + '</strong> 比' + (m1 < m2 ? ' B' : ' A') + ' 亮 <strong>' + ratioStr + '</strong> 倍</p>';
+    : (__enMag
+        ? '<p>Object <strong>' + (m1 < m2 ? 'A' : 'B') + '</strong> is about <strong>' + brightStr + '</strong>× brighter than object ' + (m1 < m2 ? 'B' : 'A') + '.</p>'
+        : '<p>即天体 <strong>' + (m1 < m2 ? 'A' : 'B') + '</strong> 比天体 ' + (m1 < m2 ? 'B' : 'A') + ' 亮约 <strong>' + brightStr + '</strong> 倍</p>');
 
   const __h1='<p>星等 A = <strong>' + m1.toFixed(2) + '</strong>，星等 B = <strong>' + m2.toFixed(2) + '</strong></p>' +
-    '<p>亮度比（A/B）= 2.512<sup>(' + m2.toFixed(2) + ' - ' + m1.toFixed(2) + ')</sup> = <strong>' + ratioStr + '</strong></p>' + concl;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('magResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('magResult').innerHTML=__h1;
+    '<p>亮度比（A/B）= 10<sup>(0.4×(' + m2.toFixed(2) + ' - ' + m1.toFixed(2) + '))</sup> = <strong>' + ratioStr + '</strong></p>' +
+    '<p style="font-size:12px;color:var(--text-secondary);">方向约定：A/B>1 表示 A 更亮；A/B<1 时用其倒数单独表述较亮天体，避免把「A 是 B 的 0.01 倍」误读成「B 只比 A 亮 0.01 倍」。</p>' + concl;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('magResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('magResult').innerHTML=__h1;
 }
 
 // ===== 3. Meteor Crater Estimation =====

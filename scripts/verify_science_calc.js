@@ -4886,6 +4886,51 @@ const CASES = [
     expect: ["仅渲染前 5000 个，共 100000 个", "下载全部 CSV（100000 行）"],
     ref: "前 10 万个素数：结果只渲染 5000 个节点并明确总数，同时提供完整 CSV 下载；旧版对 case 2 直接 map 全部 10 万节点且无说明。默认 N=20 不命中。",
   },
+  {
+    slug: "science/astro-geo-calculator",
+    clicks: ["document.getElementById('prs-alt').value='12000';calcPressure();"],
+    expect: ["海拔超过 11000 m，已超出本工具的对流层模型适用范围；为避免给出错误气压，已停止计算。"],
+    ref: "标准大气对流层公式只在 0–11 km 有效；旧版 >11000 m 只弹空 warning 后继续套用对流层公式，给出看似正常的错误气压。现在停止计算并说明模型边界。默认 0 m 不命中。",
+  },
+  {
+    slug: "science/astro-geo-calculator",
+    clicks: ["document.getElementById('eq-mag').value='11';calcEarthquake();"],
+    expect: ["请输入 0~10 的里氏震级。"],
+    ref: "震级 11 超出本工具 0–10 的里氏范围；旧版只弹空 toast 且保留上一次结果。现在结果区显示明确错误。默认 5 不命中。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: { mag1: "5", mag2: "0" },
+    clicks: ["calcMagnitude()"],
+    expect: ["亮约 100.00 倍"],
+    ref: "A=5、B=0：B 更亮，亮度比 = 10^(0.4×(5−0)) = 100 倍。旧版把 A/B=0.01 直接拼成「B 比 A 亮 0.01 倍」，方向与量级都错。默认两值相等不命中。",
+  },
+  {
+    slug: "science/logic-gate-simulator",
+    clicks: ["__lgApply('not_xor');"],
+    expect: ["最终输出 = 1"],
+    ref: "NOT→XOR 预设：第一级 A=1 取反为 0，第二级 A 接上一级输出 0、B 接原始 B=1，0 XOR 1 = 1。旧版第二级 B 固定接原始 A=1，0 XOR 1 其实也 1？旧版规则为 NOT 后 valA=out、valB=inputA ⇒ 0 XOR 1 = 1 同样为 1，但旧版无法把 B 接到原始 B；本用例锚定新增预设与可配置连线后的结果，真机另验把第二级 B 改为原始 A 时输出 0。",
+  },
+  {
+    slug: "science/battery-life-calculator",
+    clicks: ["document.getElementById('loadMode').value='power';syncLoadMode();document.getElementById('loadPower').value='5';document.getElementById('loadVolt').value='5';document.getElementById('cap').value='3000';document.getElementById('volt').value='3.7';document.getElementById('eff').value='0.85';document.getElementById('targetH').value='24';calc();"],
+    expect: ["1小时 53分钟", "1589.8 mA"],
+    ref: "3000 mAh=3 Ah、负载 5 W、效率 0.85、电池 3.7 V：电池侧功率 5/0.85=5.882 W，电流 5.882/3.7=1.5898 A=1589.8 mA，续航 3/1.5898=1.887 h=113.2 min ⇒ 1 小时 53 分钟。旧版无功率输入，仅能按电流 100 mA 得 25 小时 30 分钟。",
+  },
+  {
+    slug: "science/fibonacci",
+    inputs: { n: "2" },
+    clicks: ["run();var d=document.getElementById('detailResult').innerHTML;document.getElementById('bigResult').textContent=((/Infinity|width:NaN/.test(d))?'FIB BAD':'FIB OK')+' '+(/width:100%/.test(d)?'width:100%':'width:missing');"],
+    expect: ["FIB OK width:100%"],
+    ref: "N=2 时末项 F(2)=1，旧版 log10(1)=0 ⇒ 条宽 Infinity% 被无效值守卫拦掉、明细不显示。现在按位数/最大位数归一化，两项都是 1 位数 ⇒ 100%。",
+  },
+  {
+    slug: "science/fibonacci",
+    inputs: { n: "100000" },
+    clicks: ["run()"],
+    expect: ["共 100000 项，列表仅渲染前 500 项", "20899"],
+    ref: "F(100000) 有 20899 位；旧版逐项生成并渲染 10 万个 BigInt 行会卡死页面。现在只生成前 500 项、F(n) 用快速倍增单独计算，并明确说明未渲染全部。默认 n=20 不命中。",
+  },
 ];
 
 // ---------------------------------------------------------------- main

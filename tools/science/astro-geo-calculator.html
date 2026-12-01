@@ -518,6 +518,13 @@ function resetSunrise() {
   const __h0='<p style="color:var(--text-muted);">点击"计算日出日落"查看结果</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('sun-result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('sun-result').innerHTML=__h0;
 }
 
+function __agT(zh,en){ return (typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn()) ? en : zh; }
+function __agError(resultId, zh, en){
+  var msg=__agT(zh,en);
+  var el=document.getElementById(resultId);
+  if(el) el.innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';
+  if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast(msg,'error');
+}
 var lastSunResult=null;
 function calcSunriseSunset() {
   lastSunResult=null;
@@ -526,17 +533,18 @@ function calcSunriseSunset() {
   var lon = parseFloat(document.getElementById('sun-lon').value);
   var dateStr = document.getElementById('sun-date').value;
 
-  function fail(msg){
+  function fail(zh,en){
+    var msg=__agT(zh,en);
     document.getElementById('sun-result').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';
-    ToolBox.showToast(i18nText(), 'error');
+    ToolBox.showToast(msg, 'error');
     return;
   }
-  if (isNaN(lat) || isNaN(lon)) return fail('纬度或经度无效，请输入有效数字。');
-  if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return fail('纬度须在 -90~90、经度须在 -180~180 之间。');
-  if (!dateStr) return fail('请选择日期。');
+  if (isNaN(lat) || isNaN(lon)) return fail('纬度或经度无效，请输入有效数字。','Latitude or longitude is invalid; enter valid numbers.');
+  if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return fail('纬度须在 -90~90、经度须在 -180~180 之间。','Latitude must be -90–90 and longitude -180–180.');
+  if (!dateStr) return fail('请选择日期。','Select a date.');
   var parts = dateStr.split('-');
   var y = parseInt(parts[0], 10), mo = parseInt(parts[1], 10), da = parseInt(parts[2], 10);
-  if (!isFinite(y) || !isFinite(mo) || !isFinite(da)) return fail('日期格式无效，请重新选择。');
+  if (!isFinite(y) || !isFinite(mo) || !isFinite(da)) return fail('日期格式无效，请重新选择。','Invalid date format; choose the date again.');
 
   // 日历日序：用 UTC 日期差，避免本地夏令时 23/25 小时日造成少算/多算一天。
   var dayOfYear = Math.round((Date.UTC(y, mo - 1, da) - Date.UTC(y, 0, 1)) / 86400000) + 1;
@@ -623,7 +631,7 @@ function copySunResult() {
 // ===== 2. 地震能量 =====
 function calcEarthquake() {
   var mag = parseFloat(document.getElementById('eq-mag').value);
-  if (isNaN(mag) || mag < 0 || mag > 10) { ToolBox.showToast(i18nText(), 'error'); return; }
+  if (isNaN(mag) || mag < 0 || mag > 10) { __agError('eq-result','请输入 0~10 的里氏震级。','Enter a Richter magnitude between 0 and 10.'); return; }
 
   // 能量公式: log10(E) = 1.5 * M + 4.8
   var logE = 1.5 * mag + 4.8;
@@ -681,7 +689,7 @@ function copyEqResult() {
 // ===== 3. 地球曲率 =====
 function calcHorizon() {
   var h = parseFloat(document.getElementById('hz-height').value);
-  if (isNaN(h) || h < 0) { ToolBox.showToast(i18nText(), 'error'); return; }
+  if (isNaN(h) || h < 0) { __agError('hz-result','观察者高度须为非负有限数值（米）。','Observer height must be a finite, non-negative number in metres.'); return; }
 
   var sqrtH = Math.sqrt(h);
   var dStandard = 3.57 * sqrtH;
@@ -742,7 +750,7 @@ var beaufortData = [
 function calcWindLevel() {
   var speed = parseFloat(document.getElementById('wind-speed').value);
   var unit = document.getElementById('wind-unit').value;
-  if (isNaN(speed) || speed < 0) { ToolBox.showToast(i18nText(), 'error'); return; }
+  if (isNaN(speed) || speed < 0) { __agError('wind-result','风速须为非负有限数值。','Wind speed must be a finite, non-negative number.'); return; }
 
   // 转换为 m/s
   var speedMs = unit === 'kmh' ? speed / 3.6 : speed;
@@ -875,9 +883,9 @@ function copyHumResult() {
 // ===== 6. 大气压与海拔 =====
 function calcPressure() {
   var alt = parseFloat(document.getElementById('prs-alt').value);
-  if (isNaN(alt)) { ToolBox.showToast(i18nText(), 'error'); return; }
-  if (alt < 0) { ToolBox.showToast(i18nText(), 'error'); return; }
-  if (alt > 11000) { ToolBox.showToast(i18nText(), 'warning'); }
+  if (isNaN(alt)) { __agError('prs-result','海拔须为有效数值（米）。','Altitude must be a valid number in metres.'); return; }
+  if (alt < 0) { __agError('prs-result','本工具只对海平面及以上高度（≥0 m）使用对流层标准大气模型。','This tool applies the tropospheric standard-atmosphere model only at or above sea level (≥0 m).'); return; }
+  if (alt > 11000) { __agError('prs-result','海拔超过 11000 m，已超出本工具的对流层模型适用范围；为避免给出错误气压，已停止计算。','Altitude exceeds 11000 m, outside this tool\'s tropospheric model; calculation stopped to avoid a misleading pressure.'); return; }
 
   // P = 101325 * (1 - 2.25577e-5 * h)^5.25588
   var base = 1 - 2.25577e-5 * alt;
