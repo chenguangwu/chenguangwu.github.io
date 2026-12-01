@@ -219,6 +219,18 @@ const CASES = [
     expect: ["几何平均 (GM) 0.01"],
     ref: "SMS-110 清账（下溢）：200 个 0.01 连乘下溢为 0，旧版 GM=0；现对数域 exp(ln0.01)=0.01，GM 卡显示 0.01。判别锚「几何平均 (GM) 0.01」旧版不成立。与上一例共同钉住对数域改造两端；原不等式锚含独立词「AM」被时区门禁误判，改 GM 卡单锚。"
   },
+  {
+    slug: "science/mean-calculator",
+    inputs: { data: "1e-309" },
+    expect: ["1.000000e-309"],
+    ref: "极小正数 1e-309：1/x=1e309=Infinity，旧版调和平均 n/Infinity=0、GM 卡与 HM 卡均显示 0；现 HM 用最小值缩放 n·m/Σ(m/xᵢ) 得 1e-309，GM 对数域亦为 1e-309，两个卡都显示 1.000000e-309。默认 2,4,8 不含该串。"
+  },
+  {
+    slug: "science/mean-calculator",
+    inputs: { data: "1e-309, 1" },
+    expect: ["2.000000e-309", "调和平均 HM = n·m"],
+    ref: "1e-309 与 1：真值 HM=2/(1e309+1)=2e-309，可精确复算。旧版 1/1e-309 上溢成 Infinity ⇒ n/Infinity=0，且步骤行分母 Infinity；现缩放式 2×1e-309/1.000…=2e-309，步骤行改为 n·m/Σ(m/xᵢ) 并保留不等式结论。默认 2,4,8 不含 2.000000e-309。"
+  },
 
   {
     slug: "science/p-value-calculator",
@@ -392,6 +404,13 @@ const CASES = [
     expect: ["ASTROZONE_OK"],
     ref: "SMS-73 清账（经度边界）：经度 +180° 是 UTM 东半球合法边界，应归入第 60 带（60N）。旧版 ⌊(180+180)/6⌋+1=61 输出不存在的 61 带；现钳制到 60。探针断言正向结果含「60N」且非「61」，旧版 ⇒ ASTROZONE_BAD，零逃生。",
   },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: { meteorDiameter: "50", meteorSpeed: "13", meteorDensity: "7800", meteorAngle: "100", groundDensity: "2700" },
+    expect: ["撞击角 θ 须大于 0 且不超过 90°"],
+    ref: "撞击角定义域：θ 是相对地表夹角（90° 垂直），sinθ 只应取 0–90°，旧版只拦 θ<=0，100° 仍按 sin100° 计算并输出坑径。现拒绝 >90° 并在结果区说明定义；默认 45° 不命中该提示。"
+  },
+
   {
     slug: "science/astronomy-toolkit",
     inputs: { utmZone: "50", utmHemisphere: "N", utmEasting: "1500000", utmNorthing: "5000000" },
@@ -636,6 +655,12 @@ const CASES = [
     ref: "SMS-41 清账：主结果已拒 θ∉[0,90°]，但旧 __projectile_rangeExtras 只查有限性，越界仍生成负射程明细并写历史。现 Extras 与主计算共用角度范围 + v>0 + g>0 守卫，非法时清空明细/差异/历史并写入双语提示。自建 TBKit 桩注入 θ=100° 直接调 Extras，断言清空提示；旧版无此逻辑且生成 −13.95 m 负射程 ⇒ 变红，零逃生。合法态表格仍含「水平射程」且无提示。"
   },
   {
+    slug: "science/projectile-range",
+    inputs: { v: "-20", theta: "45", g: "9.81" },
+    expect: ["初速度 v 与重力加速度 g 必须大于 0"],
+    ref: "速度取大小：v=-20 平方后给正射程 40.77 m，旧版只校验非空/非数字与角度，负速度被当成 20 计算。现 v<=0 或 g<=0 直接拒绝并清空明细表/差异/历史/图表；默认 v=20 不命中。"
+  },
+  {
     slug: "science/pcb-trace-width",
     inputs: { current: "1", thickness: "1", temp: "10" },
     expect: ["11.8"],
@@ -664,6 +689,13 @@ const CASES = [
     inputs: { eqInput: "C + O2 = CO + CO2" },
     expect: ["存在无穷多组配平系数"],
     ref: "零空间维数 >1（C、O 两个守恒方程约束 4 个物种），原实现静默取网格搜索的一组、与页内「唯一解否则报错」自述矛盾；修复后明确提示多解。默认 H2+O2→H2O 有唯一解、不显示提示",
+  },
+  {
+    slug: "science/equation-balancer",
+    inputs: { eqInput: "H2 + <b>x</b> = H2O" },
+    clicks: ["balance();"],
+    expect: ["化学式 \" x \" 中含有无法识别的字符"],
+    ref: "错误回显注入：平衡器把原始物种串拼进 resultArea.innerHTML，<b>x</b> 会被浏览器解析成真实节点（旧版可挂 onerror/onload）。现 res.error 与 hidden plainEq 一律经 ToolBox.escHtml 转义，尖括号以字面文本显示、不生成节点。默认 H2+O2→H2O 不含该串。"
   },
 
   // ---- BATCH252：经典力学 / 电磁 / 周期族（8 例，全部「手算可复算」） ----
@@ -751,6 +783,13 @@ const CASES = [
     clicks: ["function __s(id){var e=document.getElementById(id);return (e&&e.textContent?e.textContent:'');}document.getElementById('vin').value='12';document.getElementById('r1').value='3';document.getElementById('r2').value='9';calc();var v1=__s('resVout');document.getElementById('vin').value='';calc();var v2=__s('resVout');document.getElementById('vin').value='VD_BEFORE_'+v1+'_AFTER_'+v2;"],
     expect: ["VD_BEFORE_9.000 V_AFTER_—"],
     ref: "SMS-36/37 残留清账：正向求 Vout 原用 parseFloat(... )||0，清空 Vin 被吞成 0 而输出「0.000 V」伪结果。现改严格 Number 解析 + 必填/正值校验，空 Vin 走 clearResults 把四结果清为「—」。探针先注入 12/3/9 得 9.000 V，再清空 Vin 重算得「—」；旧版清空后为 0.000 V ⇒ 锚变红，零逃生。探针串写到 vin 的 value（harness 采集纯文本），默认态无该串。"
+  },
+  {
+    slug: "science/voltage-divider-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/voltage-divider-calculator.html','utf8');var seg=h.slice(h.indexOf('id=\"dividerDiagram\"'),h.indexOf('Vout 为 R2'));var i1=seg.indexOf('Vin'),i2=seg.indexOf('[ R1 ]'),i3=seg.indexOf('Vout'),i4=seg.indexOf('[ R2 ]'),i5=seg.indexOf('GND');document.getElementById('voutDesired').value='VD_DIAG_'+((i1>=0&&i1<i2&&i2<i3&&i3<i4&&i4<i5&&seg.indexOf('┬── R1')<0)?'OK':'BAD');"],
+    expect: ["VD_DIAG_OK"],
+    ref: "示意图连接关系：正确拓扑是 Vin—R1—Vout—R2—GND 串联、Vout 取 R2 对 GND 电压；旧字符图把 Vin/Vout 画在 R2 两端且 Vout 直连 GND，与 Vout=Vin·R2/(R1+R2) 矛盾。探针按文本顺序断言 Vin→R1→Vout→R2→GND 且无旧并联双竖线；默认态无该标记。"
   },
   {
     slug: "science/led-resistor-calculator",
@@ -1988,7 +2027,7 @@ const CASES = [
       "data": "1\n2\n3"
     },
     "expect": [
-      "= 3 / (1/1 + 1/2 + 1/3) = 3 / 1.833 = 1.636"
+      "= 3 × 1 / 1.833 = 1.636"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"data\":\"1\\n2\\n3\"}，输出区含「= 3 / (1/1 + 1/2 + 1/3) = 3 / 1.833 = 1.…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },

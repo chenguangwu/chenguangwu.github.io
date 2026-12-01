@@ -273,21 +273,28 @@ function calculate(){
   const sum=data.reduce((s,x)=>s+x,0);
   const arith=__stableMean(data);
   const hasNonPos=data.some(x=>x<=0);
-  let geo, harm;
+  let geo, harm, harmInfo=null, harmBad=false, geoBad=false;
   if(!hasNonPos){
     // 对数域求几何平均：exp(Σln(x)/n)，避免连乘在 n 较大时溢出 Infinity 或下溢 0。
     const lnSum=data.reduce((s,x)=>s+Math.log(x),0);
     geo=Math.exp(lnSum/n);
-    const sumRecip=data.reduce((s,x)=>s+1/x,0);
-    harm=n/sumRecip;
+    if(!isFinite(geo)||geo===0) geoBad=true;
+    // 调和平均用最小值缩放：HM = n·m / Σ(m/xᵢ)，m=min(x)，每项 m/xᵢ≤1，避免 1/xᵢ 上溢。
+    let m=data[0];
+    for(let i=1;i<n;i++) if(data[i]<m) m=data[i];
+    let scaledSum=0;
+    for(let i=0;i<n;i++) scaledSum+=m/data[i];
+    harmInfo={m:m,sum:scaledSum};
+    harm=n*m/scaledSum;
+    if(!isFinite(harm)||harm===0) harmBad=true;
   }
   let html='<p><strong>数据（n='+n+'）：</strong>'+data.map(fmt).join(', ')+'</p>';
   html+='<div class="big-result">算术平均 x̄ = '+fmt(arith)+'</div>';
   html+='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="name">算术平均 (AM)</div><div class="val">'+fmt(arith)+'</div></div>';
   if(geo!==undefined){
-    html+='<div class="stat-card"><div class="name">几何平均 (GM)</div><div class="val">'+fmt(geo)+'</div></div>';
-    html+='<div class="stat-card"><div class="name">调和平均 (HM)</div><div class="val">'+fmt(harm)+'</div></div>';
+    html+='<div class="stat-card"><div class="name">几何平均 (GM)</div><div class="val">'+(geoBad?'超出表示范围':fmt(geo))+'</div></div>';
+    html+='<div class="stat-card"><div class="name">调和平均 (HM)</div><div class="val">'+(harmBad?'超出表示范围':fmt(harm))+'</div></div>';
   }
   html+='<div class="stat-card"><div class="name">总和 Σ</div><div class="val">'+(isFinite(sum)?fmt(sum):'超出 Number 表示范围')+'</div></div>';
   html+='<div class="stat-card"><div class="name">数据个数 n</div><div class="val">'+n+'</div></div>';
@@ -299,11 +306,14 @@ function calculate(){
   if(geo!==undefined){
     html+='<div class="step-line">几何平均 GM = exp( (ln x₁ + ln x₂ + ... + ln xₙ) / n )（对数域，避免连乘溢出）</div>';
     html+='<div class="step-line">= exp( ( '+data.map(x=>'ln '+fmt(x)).join(' + ')+' ) / '+n+' ) = '+fmt(geo)+'</div>';
-    html+='<div class="step-line">调和平均 HM = n / (1/x₁ + 1/x₂ + ... + 1/xₙ)</div>';
-    html+='<div class="step-line">= '+n+' / ('+data.map(x=>'1/'+fmt(x)).join(' + ')+') = '+n+' / '+fmt(data.reduce((s,x)=>s+1/x,0))+' = '+fmt(harm)+'</div>';
-    // 不等式
-    html+='<div class="step-line" style="margin-top:8px;color:var(--success);">不等式：HM ≤ GM ≤ AM</div>';
-    html+='<div class="step-line">'+fmt(harm)+' ≤ '+fmt(geo)+' ≤ '+fmt(arith)+' ✓</div>';
+    html+='<div class="step-line">调和平均 HM = n·m / Σ(m/xᵢ)，m=min(xᵢ)，先缩放避免 1/xᵢ 上溢</div>';
+    if(harmInfo) html+='<div class="step-line">= '+n+' × '+fmt(harmInfo.m)+' / '+fmt(harmInfo.sum)+' = '+(harmBad?'超出 Number 表示范围':fmt(harm))+'</div>';
+    if(harmBad||geoBad){
+      html+='<div class="step-line" style="color:var(--danger);">'+(harmBad?'调和平均':'几何平均')+'的中间或最终结果超出 Number 可表示范围，无法给出可靠值，因此不输出不等式勾选结论。</div>';
+    }else{
+      html+='<div class="step-line" style="margin-top:8px;color:var(--success);">不等式：HM ≤ GM ≤ AM</div>';
+      html+='<div class="step-line">'+fmt(harm)+' ≤ '+fmt(geo)+' ≤ '+fmt(arith)+' ✓</div>';
+    }
   } else {
     html+='<div class="step-line" style="color:var(--danger);">数据含 0 或负数，几何/调和平均未定义</div>';
   }
