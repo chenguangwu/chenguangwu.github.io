@@ -278,6 +278,7 @@ function choose(c,el){
       const __h3=`<p>🏁 游戏结束！最终得分：${score}/${round}</p>`;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h3;
       document.getElementById('colorDisplay').style.display='none';
       const __h4='';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('options').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('options').innerHTML=__h4;
+      __tbn(mySession); // 仅在有效对局真正结束、且未被重置/重开作废后记录一次
     }else{
       nextRound();
     }
@@ -372,7 +373,7 @@ document.addEventListener('DOMContentLoaded',function(){
 </div>
 <!-- /SEO 介绍区块 -->
 <script>
-var __tbn=function(){
+var __tbn=function(sid){
   if(typeof TBKit==='undefined')return;
   var acc=(function(){if(typeof round==='undefined'||round<10||typeof score==='undefined')return NaN;return score;})();
   if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
@@ -385,7 +386,8 @@ var __tbn=function(){
   var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
   if(!Array.isArray(hist))hist=[];
   var last=hist[hist.length-1];
-  if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
+  // 按局次去重：同一局只记一次；不同局即使同分也都保留（不再按分数/标签相邻去重）
+  if(!last||last.sid!==sid){hist.push({t:Date.now(),v:acc,l:lab||'',sid:sid});}
   if(hist.length>30)hist=hist.slice(-30);
   try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
   var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
@@ -403,7 +405,6 @@ var __tbn=function(){
   btn.onclick=function(){if(TBKit.export&&TBKit.export.csv)TBKit.export.csv(T.file,rows);};
   host.appendChild(btn);
 };
-var __f0=choose;choose=function(){var __r=__f0.apply(null,arguments);__tbn();return __r;};
 </script>
 </body>
 </html>
