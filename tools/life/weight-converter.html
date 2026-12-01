@@ -301,8 +301,13 @@ function convert(){
   const base = v * factors[from];
   const __targets = Object.keys(factors).filter(k => k !== from);
   const __overflow = !isFinite(base) || __targets.some(k => !isFinite(base / factors[k]));
-  if(__overflow){
-    const __ovMsg = (typeof TBKit!=='undefined'&&TBKit.util.isEn()) ? 'The value is outside the representable range; reduce it or use a smaller source unit.' : '输入的数值超出可表示范围，请减小数值或改用更小的源单位。';
+  // 非零输入经源系数折算后下溢为零：极小数量级已低于浏览器可表示的最小正数，不能当成真实零值展示。
+  const __underflow = v !== 0 && base === 0;
+  if(__overflow || __underflow){
+    const __isEn = typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn();
+    const __ovMsg = __underflow
+      ? (__isEn ? 'The value is below the smallest positive number this browser can represent; use a smaller source unit or a larger order of magnitude.' : '输入的数值过小，已低于浏览器可表示的最小正数；请改用更小的源单位或更大的数量级。')
+      : (__isEn ? 'The value is outside the representable range; reduce it or use a smaller source unit.' : '输入的数值超出可表示范围，请减小数值或改用更小的源单位。');
     document.getElementById('resultBox').innerHTML = '<p style="color:var(--danger);">⚠ ' + __ovMsg + '</p>';
     const __refBox = document.getElementById('__charRefBox'); if(__refBox) __refBox.innerHTML = '';
     return;
@@ -444,6 +449,10 @@ function __weight_converterExport(){
         return;
     }
     var base=v*factors[from];
+    if(v!==0&&base===0){
+        if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast(en?'The value is below the smallest representable positive number; refine the quantity before exporting.':'数值过小，已低于可表示的最小正数，请调整数量级后再导出。','warning');
+        return;
+    }
     var rows=[[en?'Unit':'单位',en?'Value in source unit':'源单位数值',en?'Base value (gram)':'基准值（克）']];
     Object.keys(factors).forEach(function(k){
         rows.push([en?((typeof namesEn!=='undefined'&&namesEn[k])?namesEn[k]:k):(names[k]||k),fmt(v*factors[from]/factors[k]),fmt(base)]);
@@ -576,7 +585,7 @@ else document.addEventListener('DOMContentLoaded', __weight_converterBoot);
     var from=sel.value;
     if(!isFinite(v)||!F[from]){ box.innerHTML=''; return; }
     var base=v*F[from];
-    if(!isFinite(base)){ box.innerHTML=''; return; }
+    if(!isFinite(base)||(v!==0&&base===0)){ box.innerHTML=''; return; }
     var best=null, bd=1e18;
     if(base>0){
       for(var i=0;i<REFS.length;i++){
