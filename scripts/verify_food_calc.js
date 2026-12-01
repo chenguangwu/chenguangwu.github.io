@@ -654,6 +654,60 @@ const CASES = [
   inputs: {"data": "黑豆,100\n苹果,150"},
   expect: ["8.70", "干重", "生重·可食部"],
   ref: "口径标注：黑豆(干重)100 g → 8.70 g；苹果(生重·可食部)150 g → 3.60 g；口径列分别标注干重/生重，避免无口径套用。默认 燕麦/苹果/西兰花 不含这两个口径串，注入失败不命中。"
+},
+{
+  slug: "food/calc-concentration",
+  clicks: [
+    "switchMode('percent', document.getElementById('tab-percent'));document.getElementById('v1').value='50';document.getElementById('v2').value='0';calc();var h0=document.getElementById('res').innerHTML;var bad0=h0.indexOf('百分比为 0')>=0;document.getElementById('v1').value='50';document.getElementById('v2').value='200';calc();var h1=document.getElementById('res').innerHTML;document.getElementById('v1').value='0';document.getElementById('v2').value='200';calc();var h2=document.getElementById('res').innerHTML;var ok=h0.indexOf('整体（分母）不能为 0')>=0&&!bad0&&h1.indexOf('25.00%')>=0&&h2.indexOf('0.00%')>=0;document.getElementById('__tbProbe').textContent='CONCZERO '+(ok?'OK':'BAD z='+h0.slice(0,60)+' v='+h1.slice(0,40)+' n='+h2.slice(0,40));"
+  ],
+  expect: ["CONCZERO OK"],
+  ref: "第6批·占比模式零分母：整体(v2)=0 时提示必须指向「整体（分母）不能为 0」，旧文案「百分比为 0，不能作为分母」指错字段须消失；合法 50/200=25.00%、合法零分子 0/200=0.00% 均正常出结果，零分子不被当零分母拦截。"
+},
+{
+  slug: "food/calc-concentration",
+  clicks: [
+    "switchMode('change', document.getElementById('tab-change'));document.getElementById('v1').value='0';document.getElementById('v2').value='10';calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('原值（分母）不能为 0')>=0&&h.indexOf('整体值为 0')<0;document.getElementById('__tbProbe').textContent='CHGZERO '+(ok?'OK':'BAD '+h.slice(0,80));"
+  ],
+  expect: ["CHGZERO OK"],
+  ref: "第6批·增长率模式零分母：原值(v1)=0 时提示指向「原值（分母）不能为 0」，旧文案「整体值为 0，无法计算增长率」字段名错误须消失。"
+},
+{
+  slug: "food/soup-ratio-optimizer",
+  clicks: [
+    "var snap0=__soup_ratio_optimizerSnap();selectTaste('rich',null);var snap1=__soup_ratio_optimizerSnap();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/soup-ratio-optimizer.html','utf8');var srcOk=h.indexOf('out.__tbTaste=currentTaste')>=0&&h.indexOf('rec.__tbTaste')>=0&&h.indexOf(\"k==='__tbTaste'\")>=0;var ok=srcOk&&snap0.__tbTaste==='light'&&snap1.__tbTaste==='rich'&&currentTaste==='rich';document.getElementById('__tbProbe').textContent='SOUPTASTE '+(ok?'OK':'BAD src='+srcOk+' s0='+snap0.__tbTaste+' s1='+snap1.__tbTaste);"
+  ],
+  expect: ["SOUPTASTE OK"],
+  ref: "第6批·口味纳入历史快照：快照除表单字段外必须带 __tbTaste（默认 light、切 rich 后 snap 为 rich）；源码断言回放分支读取 rec.__tbTaste 并跳过该键回填表单。历史行真实回放链（按钮选中态+重算）由 Puppeteer 真机覆盖。"
+},
+{
+  slug: "food/analysis-menu",
+  inputs: {"menu": "红烧肉,18abc,48,60\n蒜蓉西兰花,6,22,95"},
+  clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('已跳过 1 行无效数据')>=0&&h.indexOf('2,090.00')>=0&&h.indexOf('2,880.00')<0;document.getElementById('__tbProbe').textContent='MENUPARSE '+(ok?'OK':'BAD '+h.slice(0,120));"],
+  expect: ["MENUPARSE OK"],
+  ref: "第6批·整串严格数字校验：成本 18abc 带非数字后缀，旧 parseFloat 取前缀 18 算出营收 2,880.00；修复后该行判无效跳过并提示跳过 1 行，仅保留蒜蓉西兰花 22×95=2,090.00 营收，不出现 2,880.00。"
+},
+{
+  slug: "food/analysis-menu",
+  inputs: {"menu": "测试菜,10,25,0.4"},
+  clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('10.00')>=0&&h.indexOf('0.40')>=0;document.getElementById('__tbProbe').textContent='MENUQTY '+(ok?'OK':'BAD '+h.slice(0,120));"],
+  expect: ["MENUQTY OK"],
+  ref: "第6批·销量精度一致：销量 0.4、售价 25 ⇒ 营收 10.00；旧实现销量按整数显示成 0，与按 0.4 计算的营收矛盾。修复后小数销量保留两位显示 0.40，与计算口径一致；整数销量仍按整数显示（既有 60/95/40 用例覆盖）。"
+},
+{
+  slug: "food/food-pairing",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-pairing.html','utf8');var srcOk=/const enAliases/.test(h)&&/function __paMatch/.test(h)&&/没有匹配的食材/.test(h);var rtOk=typeof __paMatch==='function'&&__paMatch('番茄','tomato')&&__paMatch('番茄','TOMATO')&&__paMatch('鸡蛋','egg')&&__paMatch('豆腐','tofu')&&!__paMatch('番茄','zzz');document.getElementById('__tbProbe').textContent='PAIRALIAS '+(srcOk&&rtOk?'OK':'BAD src='+srcOk+' rt='+rtOk);"
+  ],
+  expect: ["PAIRALIAS OK"],
+  ref: "第6批·中英别名双向命中：__paMatch 对 tomato/TOMATO 命中番茄、egg 命中鸡蛋、tofu 命中豆腐，大小写不敏感；无匹配词 zzz 不命中。源码断言 enAliases 索引与无结果提示存在。英文态真机搜索 tomato 由 Puppeteer 覆盖。"
+},
+{
+  slug: "food/food-calculator",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var seg=h.slice(h.indexOf('var calorieData'),h.indexOf('function addCalorieRow'));var dataOk=/state:/.test(seg)&&calorieData.length===12&&calorieData.every(function(x){return x.state&&typeof x.kcal==='number';});var opt=buildCalorieOptions(0);var optOk=opt.indexOf('熟米饭')>=0&&opt.indexOf('自定义（包装营养表）')>=0&&(opt.match(/<option/g)||[]).length===13;var srcOk=h.indexOf('库值')>=0&&h.indexOf('自填')>=0&&h.indexOf('状态/口径')>=0&&h.indexOf('>来源<')>=0;document.getElementById('__tbProbe').textContent='CALSTATE '+(dataOk&&optOk&&srcOk?'OK':'BAD data='+dataOk+' opt='+optOk+' src='+srcOk);"
+  ],
+  expect: ["CALSTATE OK"],
+  ref: "第6批·食材状态/来源标注：calorieData 12 项库值每项带 state（生熟干湿口径）与数值；buildCalorieOptions 产出 12 库值 + 1 自定义共 13 个 option，首项标注熟米饭，末项为自定义（包装营养表）；源码断言结果表含「状态/口径」「来源」列并区分库值/自填。桩 DOM 不解析动态食材行，自定义行录入包装值的真实计算由 Puppeteer 真机覆盖。"
 }
 ];
 async function main() {

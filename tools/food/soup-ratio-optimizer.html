@@ -526,6 +526,8 @@ function __soup_ratio_optimizerSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    // 口味是独立变量（非表单控件），必须随快照一并保存，否则回放历史时仍按当前口味计算
+    out.__tbTaste=currentTaste;
     return out;
 }
 function __soup_ratio_optimizerResText(){
@@ -563,8 +565,15 @@ function __soup_ratio_optimizerRender(keys,rk,en){
         TBKit.history.mount('#soup_ratio_optimizerHist',function(rec){
             __soup_ratio_optimizer_skip=true;
             try{
+                // 先还原口味变量与按钮选中态，再恢复表单字段，最后统一重算
+                if(rec.__tbTaste&&tasteRules[rec.__tbTaste]){
+                    currentTaste=rec.__tbTaste;
+                    document.querySelectorAll('.taste-chip').forEach(function(c){
+                        c.classList.toggle('active',c.getAttribute('data-taste')===rec.__tbTaste);
+                    });
+                }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbTaste') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -613,7 +622,8 @@ function __soup_ratio_optimizerExtras(){
     rec[rk]=res;
     rec.__tbScore=__soup_ratio_optimizerScore(res);
     TBKit.history.record(rec);
-    __soup_ratio_optimizerRender(keys,rk,en);
+    var dispKeys=keys.filter(function(k){return k!=='__tbTaste';});
+    __soup_ratio_optimizerRender(dispKeys,rk,en);
 }
 function __soup_ratio_optimizerExport(){
     if (typeof TBKit === 'undefined') return;
@@ -622,8 +632,9 @@ function __soup_ratio_optimizerExport(){
         if(!box||!box.querySelector('tr')){
             var snap=__soup_ratio_optimizerSnap(); var keys=Object.keys(snap);
             if(keys.length>12) keys=keys.slice(0,12);
+            var dispKeys=keys.filter(function(k){return k!=='__tbTaste';});
             var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __soup_ratio_optimizerRender(keys,en?'Result':'结果',en);
+            __soup_ratio_optimizerRender(dispKeys,en?'Result':'结果',en);
         }
     }catch(e){}
     try { TBKit.util.exportTable('#soup_ratio_optimizerTable','soup-ratio-optimizer.csv'); } catch(e){}

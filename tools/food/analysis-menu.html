@@ -132,8 +132,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="菜单毛利率自动分析在线工具">Analysis Menu</p>
 <div class="formula-box">
   <div class="formula-title">📐 计算公式</div>
-  <div class="formula-eq">菜品分析：每菜营收 = 售价×销量，毛利 = (售价−成本)×销量，毛利率 = 毛利÷营收×100%；汇总总营收、总成本、总毛利与综合毛利率；按毛利率排序得出最高/最低毛利菜品。校验：每行「菜名,成本,售价[,销量]」，成本/售价/销量有效正数。</div>
-  <div class="formula-eq">菜品分析：每菜营收 = 售价×销量，毛利 = (售价−成本)×销量，毛利率 = 毛利÷营收×100%；汇总总营收、总成本、总毛利与综合毛利率；按毛利率排序得出最高/最低毛利菜品。校验：每行「菜名,成本,售价[,销量]」，成本/售价/销量有效正数。</div>
+  <div class="formula-eq">菜品分析：每菜营收 = 售价×销量，毛利 = (售价−成本)×销量，毛利率 = 毛利÷营收×100%；汇总总营收、总成本、总毛利与综合毛利率；按毛利率排序得出最高/最低毛利菜品。校验：每行「菜名,成本,售价[,销量]」，整串须为有效有限正数（不接受 10abc 这类带非数字后缀的写法）；销量可为小数，列表与汇总的显示精度和计算口径一致。</div>
+  <div class="formula-eq">菜品分析：每菜营收 = 售价×销量，毛利 = (售价−成本)×销量，毛利率 = 毛利÷营收×100%；汇总总营收、总成本、总毛利与综合毛利率；按毛利率排序得出最高/最低毛利菜品。校验：每行「菜名,成本,售价[,销量]」，整串须为有效有限正数（不接受 10abc 这类带非数字后缀的写法）；销量可为小数，列表与汇总的显示精度和计算口径一致。</div>
   <p class="formula-desc" data-zh="按菜品逐行录入成本、售价与销量，先算单品毛利额与毛利率，再按销售额加权求全店综合毛利率，并标出毛利最高与最低的菜品。数据仅在浏览器本地处理，不会上传。">计算每道菜的单品毛利额与毛利率，并按销售额加权得到全店综合毛利率，同时标出毛利最高与最低的菜品。所有数据仅在浏览器本地处理，不上传。</p>
 </div>
 
@@ -224,21 +224,35 @@
 </div>
 <script>
 function fmt(n,d){d=d==null?2:d;return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
+// 销量展示口径：整数销量按整数显示，带小数的销量保留两位小数，与参与计算的精度一致
+function fmtQty(q){return fmt(q, q%1===0?0:2);}
+// 整串严格校验：拒绝 "10abc"、"10%"、"10 元" 等带非法后缀/前缀的输入；仅接受整串为有限数字
+function __amStrictNum(raw){
+  var s=String(raw==null?'':raw).trim();
+  if(s==='') return NaN;
+  if(!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s)) return NaN;
+  var n=Number(s);
+  return isFinite(n)?n:NaN;
+}
 function calc(){
   const res=document.getElementById("res");
+  var en=false;
+  try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+  if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
   const rows=document.getElementById("menu").value.split("\n").map(s=>s.trim()).filter(Boolean);
   const items=[];
+  const invalid=[];
   for(const line of rows){
     const p=line.split(/[,，\t]+/);
-    if(p.length<3) continue;
+    if(p.length<3){ invalid.push(line); continue; }
     const name=p[0].trim()||"未命名";
-    const cost=parseFloat(p[1]),price=parseFloat(p[2]);
-    const qty=p.length>3?parseFloat(p[3]):1;
-    if(isNaN(cost)||isNaN(price)||isNaN(qty)||qty<=0) continue;
+    const cost=__amStrictNum(p[1]),price=__amStrictNum(p[2]);
+    const qty=p.length>3?__amStrictNum(p[3]):1;
+    if(!isFinite(cost)||!isFinite(price)||!isFinite(qty)||cost<=0||price<=0||qty<=0){ invalid.push(line); continue; }
     items.push({name:names(name),cost:cost,price:price,qty:qty});
   }
   function names(s){return s.replace(/</g,'&lt;');}
-  if(!items.length){res.innerHTML='<p>请按「菜名,成本价,售价,销量」每行一道录入菜单</p>';return;}
+  if(!items.length){res.innerHTML='<p>'+(en?'Please enter the menu as "name, cost, price, units sold" one dish per line; cost, price and units must be valid finite positive numbers.':'请按「菜名,成本价,售价,销量」每行一道录入菜单，成本/售价/销量须为有效有限正数。')+'</p>';return;}
   let rev=0,tcost=0,tqty=0;
   const list=items.map(it=>{
     const r=it.price*it.qty,c=it.cost*it.qty,gp=r-c;
@@ -250,17 +264,21 @@ function calc(){
   const sorted=[...list].sort((a,b)=>b.gm-a.gm);
   const best=sorted[0],worst=sorted[sorted.length-1];
   const per=rev>0&&tqty>0?rev/tqty:0;
-  let html='<p>菜品数：<strong>'+list.length+'</strong>　总份数：<strong>'+fmt(tqty,0)+'</strong></p>';
+  let html='<p>菜品数：<strong>'+list.length+'</strong>　总份数：<strong>'+fmtQty(tqty)+'</strong></p>';
   html+='<p>总营收：<strong>'+fmt(rev)+'</strong> 元　总成本：<strong>'+fmt(tcost)+'</strong> 元</p>';
   html+='<p>总毛利：<strong>'+fmt(tgp)+'</strong> 元　<span style="color:var(--primary);">综合毛利率：<strong>'+fmt(tgm)+'%</strong></span></p>';
   html+='<p>客单均价：<strong>'+fmt(per)+'</strong> 元/份</p><hr>';
   html+='<table style="width:100%;border-collapse:collapse;font-size:14px;"><tr><th style="text-align:left;">菜品</th><th style="text-align:right;">销量</th><th style="text-align:right;">毛利额</th><th style="text-align:right;">毛利率</th></tr>';
   for(const it of list){
-    html+='<tr><td>'+it.name+'</td><td style="text-align:right;">'+fmt(it.qty,0)+'</td><td style="text-align:right;">'+fmt(it.gp)+'</td><td style="text-align:right;">'+fmt(it.gm)+'%</td></tr>';
+    html+='<tr><td>'+it.name+'</td><td style="text-align:right;">'+fmtQty(it.qty)+'</td><td style="text-align:right;">'+fmt(it.gp)+'</td><td style="text-align:right;">'+fmt(it.gm)+'%</td></tr>';
   }
   html+='</table><hr>';
   html+='<p>毛利率最高：<strong>'+best.name+'</strong>（'+fmt(best.gm)+'%）</p>';
   html+='<p>毛利率最低：<strong>'+worst.name+'</strong>（'+fmt(worst.gm)+'%）</p>';
+  if(invalid.length){
+    const sample=invalid.slice(0,3).map(names).join('；');
+    html+='<p style="color:var(--danger);font-size:12px;margin-top:8px;">⚠️ '+(en?'Skipped '+invalid.length+' invalid row(s) (non-numeric suffix or non-positive number): ':'已跳过 '+invalid.length+' 行无效数据（含非数字后缀或非正数）：')+sample+'</p>';
+  }
   const __g2=html;res.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 calc();function copyResult(){ToolBox.copyText(document.getElementById("res").innerText);}
