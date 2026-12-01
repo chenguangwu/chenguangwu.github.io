@@ -125,7 +125,7 @@
 <script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "屏幕色准吗？", "acceptedAnswer": {"@type": "Answer", "text": "受显示器校色影响，仅作近似参考；印刷以专色为准。结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"}}, {"@type": "Question", "name": "两种色对比度不够会提示吗？", "acceptedAnswer": {"@type": "Answer", "text": "会以当前颜色与所选背景色按 WCAG 算出对比度与 AA/AAA 达标情况，可更换背景反复检查；结果在文字可读性面板显示。"}}, {"@type": "Question", "name": "会保存或上传我的内容吗？", "acceptedAnswer": {"@type": "Answer", "text": "结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"}}]}
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "屏幕色准吗？", "acceptedAnswer": {"@type": "Answer", "text": "受显示器校色影响，仅作近似参考；印刷以专色为准。结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"}}, {"@type": "Question", "name": "两种色对比度不够会提示吗？", "acceptedAnswer": {"@type": "Answer", "text": "会以当前颜色与所选背景色按 WCAG 分别判定 AA（正常文字 4.5:1、大号文字 3:1）与 AAA（正常文字 7:1、大号文字 4.5:1）达标情况，可更换背景反复检查；结果在文字可读性面板显示。"}}, {"@type": "Question", "name": "会保存或上传我的内容吗？", "acceptedAnswer": {"@type": "Answer", "text": "结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"}}]}
 </script>
 
 <script src="/js/tool-kit.js" defer></script>
@@ -919,8 +919,13 @@ function renderContrast(r, g, b, hex){
   const ratio = (Math.max(foregroundLum, backgroundLum) + .05) / (Math.min(foregroundLum, backgroundLum) + .05);
   const near = Math.abs(ratio-4.5)<0.02 || Math.abs(ratio-3)<0.02 || Math.abs(ratio-7)<0.02;
   const shown = ratio.toFixed(near?3:2);
-  const normal = ratio >= 4.5 ? '通过 AA 正常文字' : '未通过 AA 正常文字';
-  const large = ratio >= 3 ? '通过 AA 大号文字' : '未通过 AA 大号文字';
+  // WCAG 2.x 阈值：AA 正常文字 4.5:1、AA 大号文字 3:1；AAA 正常文字 7:1、AAA 大号文字 4.5:1。
+  const aaNormal = ratio >= 4.5, aaLarge = ratio >= 3, aaaNormal = ratio >= 7, aaaLarge = ratio >= 4.5;
+  const __cpEn = __colorEditEn();
+  const __v = (ok) => __cpEn ? (ok ? 'Pass' : 'Fail') : (ok ? '通过' : '未通过');
+  const verdict = __cpEn
+    ? `${__v(aaNormal)} AA normal text (4.5:1); ${__v(aaLarge)} AA large text (3:1); ${__v(aaaNormal)} AAA normal text (7:1); ${__v(aaaLarge)} AAA large text (4.5:1)`
+    : `${__v(aaNormal)} AA 正常文字（4.5:1）；${__v(aaLarge)} AA 大号文字（3:1）；${__v(aaaNormal)} AAA 正常文字（7:1）；${__v(aaaLarge)} AAA 大号文字（4.5:1）`;
   const foreground = document.getElementById('contrastForeground');
   foreground.style.background = `linear-gradient(rgba(${r},${g},${b},${a}),rgba(${r},${g},${b},${a})),${bgHex}`;
   // 演示块文字按合成后的实际颜色与黑/白对比取较大者。
@@ -930,7 +935,10 @@ function renderContrast(r, g, b, hex){
   foreground.textContent = hex.toUpperCase() + alphaText;
   foreground.title = `前景 ${hex.toUpperCase()} 以 ${Math.round(a*100)}% 不透明度合成在 ${bgHex} 背景上`;
   document.getElementById('contrastScore').textContent = `${shown}:1`;
-  document.getElementById('contrastResult').textContent = `${normal}；${large}${near?'（阈值按未舍入值判定）':''}。前景按 ${bgHex} 背景合成（不透明度 ${Math.round(a*100)}%）。`;
+  const suffix = __cpEn
+    ? `. Foreground composited over ${bgHex} at ${Math.round(a*100)}% opacity.`
+    : `。前景按 ${bgHex} 背景合成（不透明度 ${Math.round(a*100)}%）。`;
+  document.getElementById('contrastResult').textContent = `${verdict}${near ? (__cpEn ? ' (threshold judged on unrounded value)' : '（阈值按未舍入值判定）') : ''}${suffix}`;
 }
 
 function copyContrastColor(){
@@ -1150,7 +1158,7 @@ else document.addEventListener('DOMContentLoaded', __color_pickerBoot);
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>屏幕色准吗？</dt><dd>受显示器校色影响，仅作近似参考；印刷以专色为准。结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
-<dt>两种色对比度不够会提示吗？</dt><dd>会以当前颜色与所选背景色按 WCAG 算出对比度与 AA/AAA 达标情况，可更换背景反复检查；结果在文字可读性面板显示。</dd>
+<dt>两种色对比度不够会提示吗？</dt><dd>会以当前颜色与所选背景色按 WCAG 分别判定 AA（正常文字 4.5:1、大号文字 3:1）与 AAA（正常文字 7:1、大号文字 4.5:1）达标情况，可更换背景反复检查；结果在文字可读性面板显示。</dd>
 <dt>会保存或上传我的内容吗？</dt><dd>结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
 </dl>
 </div>

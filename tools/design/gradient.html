@@ -485,8 +485,13 @@ function parseGradient(css){
   // 中间连续缺省在相邻显式位置之间均匀插值，而不是按全局序号平均分配。
   if(out[0].pos==null) out[0].pos=0;
   if(out[n-1].pos==null) out[n-1].pos=100;
+  // 先按 CSS 色标规则修正显式位置：倒序项回退到此前最大已指定位置（缺省项不参与该比较），
+  // 再为连续缺省项在相邻已确定位置之间均匀插值，避免倒序位置与 null 比较导致回退失效。
+  let maxSpec=out[0].pos;
   for(let i=1;i<n;i++){
-    if(out[i].pos!=null&&out[i].pos<out[i-1].pos) out[i].pos=out[i-1].pos;
+    if(out[i].pos==null) continue;
+    if(out[i].pos<maxSpec) out[i].pos=maxSpec;
+    maxSpec=out[i].pos;
   }
   for(let i=1;i<n-1;i++){
     if(out[i].pos!=null) continue;
@@ -497,6 +502,8 @@ function parseGradient(css){
   }
   return {type:type,angle:angle,stops:out};
 }
+/* 仅测试钩子：供 verify 用例直接复核色标位置分配，不参与运行时分支 */
+window.__gradParseProbe = parseGradient;
 function applyGradient(css){
   const g=parseGradient(css);
   if(!g||g.error)return;
