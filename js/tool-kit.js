@@ -382,7 +382,7 @@
     if (!series.length) return null;
     var c = canvas(host, { height: cfg.height || 220, title: cfg.title, width: cfg.width });
     var all = [];
-    series.forEach(function (se) { (se.data || []).forEach(function (v) { all.push(num(v)); }); });
+    series.forEach(function (se) { (se.data || []).forEach(function (v) { var nv = numOrNull(v); if (nv != null) all.push(nv); }); });
     var max = cfg.max == null ? niceMax(Math.max.apply(null, all.concat([0])) * 1.1) : cfg.max;
     var min = cfg.min == null ? 0 : cfg.min;
     if (max === min) max = min + 1;
@@ -408,19 +408,29 @@
       var data = se.data || [];
       var color = se.color || PALETTE[si % PALETTE.length];
       var pts = data.map(function (v, i) {
-        return [xAt(i), c.pad.t + c.ih * (1 - (num(v) - min) / (max - min))];
+        var nv = numOrNull(v);
+        if (nv == null) return null;
+        return [xAt(i), c.pad.t + c.ih * (1 - (nv - min) / (max - min))];
       });
-      if (!pts.length) return;
-      var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
-      if (cfg.area !== false && series.length === 1) {
-        c.svg.appendChild(s('path', {
-          d: d + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + (c.pad.t + c.ih) +
-             ' L' + pts[0][0].toFixed(1) + ' ' + (c.pad.t + c.ih) + ' Z',
-          fill: color, 'fill-opacity': 0.12, stroke: 'none'
-        }));
-      }
-      c.svg.appendChild(s('path', { d: d, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+      var valid = pts.filter(Boolean);
+      if (!valid.length) return;
+      // 缺失值（null）断线：按 null 切分成若干连续段分别描线
+      var segs = [], cur = [];
+      pts.forEach(function (p) { if (p) { cur.push(p); } else { if (cur.length) segs.push(cur); cur = []; } });
+      if (cur.length) segs.push(cur);
+      segs.forEach(function (seg) {
+        var d = seg.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
+        if (cfg.area !== false && series.length === 1) {
+          c.svg.appendChild(s('path', {
+            d: d + ' L' + seg[seg.length - 1][0].toFixed(1) + ' ' + (c.pad.t + c.ih) +
+               ' L' + seg[0][0].toFixed(1) + ' ' + (c.pad.t + c.ih) + ' Z',
+            fill: color, 'fill-opacity': 0.12, stroke: 'none'
+          }));
+        }
+        c.svg.appendChild(s('path', { d: d, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+      });
       pts.forEach(function (p, i) {
+        if (!p) return;
         var dot = s('circle', { cx: p[0], cy: p[1], r: 3, fill: color });
         var tt = s('title', {});
         tt.appendChild(document.createTextNode((labels[i] != null ? labels[i] + '：' : '') + fmt(data[i])));

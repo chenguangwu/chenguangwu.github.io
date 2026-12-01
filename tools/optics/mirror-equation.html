@@ -295,6 +295,8 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __meqRaw(id){var e=document.getElementById(id);if(!e)return '';return e.value==null?'':String(e.value);}
+function __meqClear(){['mirror_equationTable','mirror_equationDiff','mirror_equationHist','meqChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});}
 function __optLabel(s){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()){var m={'像距 d_i (m)':'Image distance d_i (m)','放大率绝对值 |m|':'Absolute magnification |m|','物距减焦距 (m)':'d_o − f (m)','镜面曲率半径 R = 2f (m)':'Mirror radius R = 2f (m)','成像性质':'Image type','项目':'Item','数值':'Value'};if(m[s])return m[s];}}catch(e){}return s;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){r[1]=__optLabel(String(r[1]));h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
@@ -325,13 +327,13 @@ calcTool();
 
 function __mirror_equationNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __mirror_equationExtras(){
-    function __mirror_equationRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
+    function __mirror_equationRaw(id){return __meqRaw(id);}
     if (typeof TBKit === 'undefined') return;
-    if (__mirror_equationRaw('f').trim()==='' || __mirror_equationRaw('do').trim()==='') return;
-    var f = Number(__mirror_equationRaw('f')), do_ = Number(__mirror_equationRaw('do'));
-    if (!isFinite(f) || !isFinite(do_) || f===0 || do_<=0) return;
+    if (__meqRaw('f').trim()==='' || __meqRaw('do').trim()==='') { __meqClear(); return; }
+    var f = Number(__meqRaw('f')), do_ = Number(__meqRaw('do'));
+    if (!isFinite(f) || !isFinite(do_) || f===0 || do_<=0) { __meqClear(); return; }
     var en=TBKit.util.isEn();
-    var inv=1/f-1/do_; if(inv===0) return;
+    var inv=1/f-1/do_; if(inv===0) { __meqClear(); return; }
     var di = 1/inv;
     var nature=di>0?(en?'Real image (in front of mirror, can be caught on a screen)':'实像（镜前，可在屏上承接）'):(en?'Virtual image (behind the mirror, viewed by eye)':'虚像（镜后，需眼睛观察）');
     TBKit.matrix.table('#mirror_equationTable',{
@@ -351,6 +353,9 @@ function __mirror_equationExtras(){
 }
 function __mirror_equationExport(){
     if (typeof TBKit === 'undefined') return;
+    var f=Number(__meqRaw('f')), do_=Number(__meqRaw('do'));
+    if(!isFinite(f)||!isFinite(do_)||f===0||do_<=0)return;
+    if(Math.abs(1/f-1/do_)<1e-9)return;
     try { TBKit.util.exportTable('#mirror_equationTable','mirror-equation.csv'); } catch(e){}
 }
 function __mirror_equationPresets(){
@@ -409,24 +414,29 @@ else document.addEventListener('DOMContentLoaded', __mirror_equationBoot);
 </section>
 <script>
 function __meqSweep(){
-  var f=num('f');
-  if(!isFinite(f)||f<=0)return null;
+  var f=Number(__meqRaw('f'));
+  if(!isFinite(f)||f===0)return null;
   var labels=[], dI=[], dM=[];
   var dos=[0.25,0.3,0.4,0.5,0.75,1.0,1.5,3.0];
+  var poleInRange=false;
   for(var k=0;k<dos.length;k++){
     var ov=dos[k], den=1/f-1/ov;
-    var di=Math.abs(den)<1e-9?0:1/den;
+    var di=Math.abs(den)<1e-9?null:1/den;
+    if(di===null&&f>0)poleInRange=true;
     labels.push(ov.toFixed(2));
-    dI.push(Math.round(di*10000)/10000);
-    dM.push(Math.round(Math.abs(di/ov)*1000)/1000);
+    dI.push(di===null?null:Math.round(di*10000)/10000);
+    dM.push(di===null?null:Math.round(Math.abs(di/ov)*1000)/1000);
   }
-  return {labels:labels,dI:dI,dM:dM};
+  return {labels:labels,dI:dI,dM:dM,pole:poleInRange};
 }
 function __meqChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__meqSweep(); if(!s)return;
+  var s=__meqSweep();
+  if(!s){var _c=document.getElementById('meqChart');if(_c)_c.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#meqChart',{title:en?'Mirror Image Distance vs Object Distance (hyperbolic, pole at dₒ=f)':'球面镜像距随物距双曲变化（dₒ=f 处极点）',labels:s.labels,series:[{name:en?'Image distance dᵢ (m)':'像距 dᵢ (m)',data:s.dI},{name:en?'|Magnification|':'放大率绝对值 |M|',data:s.dM}]});
+  var base=en?'Mirror Image Distance vs Object Distance (hyperbolic, pole at dₒ=f)':'球面镜像距随物距双曲变化（dₒ=f 处极点渐近线）';
+  var title=base+(s.pole?(en?' · line breaks at asymptote':' · 极点处断线渐近'):'');
+  TBKit.chart.line('#meqChart',{title:title,labels:s.labels,series:[{name:en?'Image distance dᵢ (m)':'像距 dᵢ (m)',data:s.dI},{name:en?'|Magnification|':'放大率绝对值 |M|',data:s.dM}]});
 }
 
 function __meqShow(which){

@@ -461,7 +461,7 @@ const CASES = [
 
 ,
 { slug: "optics/focal-length-mirror", inputs: { R: "-20" }, expect: ["-10.00", "-10.0000"], ref: "凸面镜 R=-20cm ⇒ f=-10cm，光焦度=100/(-10)=-10 D；负号必须保留。" },
-{ slug: "optics/focal-length-mirror", inputs: { R: "0" }, expect: ["不能为 0"], ref: "R=0 是平面镜，焦距无有限值；不能除零后给伪光焦度。" },
+{ slug: "optics/focal-length-mirror", inputs: { R: "0" }, expect: ["退化输入"], ref: "R=0 是无物理意义的退化输入；平面镜对应 R→∞、f→∞，并不是 R=0。不能除零后给伪光焦度。" },
 { slug: "optics/focal-length-mirror", inputs: { R: "" }, expect: ["请填写曲率半径"], ref: "空白不等于 0；旧实现按 0 算会得到 f=0 与巨大光焦度。" },
 { slug: "optics/young-fringe", inputs: { lam: "600", L: "1.2", d: "0.4" }, expect: ["1.800", "0.5556", "条纹密度"], ref: "Δy=550e-9×1/(0.5e-3)=1.1e-3m=1.100mm；密度=1/1.1=0.9091 1/mm。" },
 { slug: "optics/mirror-equation", inputs: { f: "0.3", do: "0.8" }, expect: ["0.4800", "实像"], ref: "凹面镜 f=0.2、d_o=0.5 ⇒ d_i=0.3333m>0，本页约定为镜前实像。" },
@@ -490,6 +490,41 @@ const CASES = [
   { slug: "optics/thin-film-max", inputs: { n: "1.2", t: "300", m: "1", n1: "1", n2: "1.5", obs: "transmitted" }, expect: ["720.0", "透射光"], ref: "第967批：透射光无反射相位跃变，相长分母=m=1 ⇒ λ=720.0；旧页无观察光选项，无法区分反射/透射。" },
   { slug: "optics/thin-film-max", inputs: { n: "1.33", t: "500", m: "0", n1: "1", n2: "1.5" }, expect: ["须不小于 1"], ref: "第967批：两界面均 π 跃变 δ=0 时相长条件 2nt=mλ，m=0 无解，必须拒绝而不是除零。" },
   { slug: "optics/thin-film-min", inputs: { n: "1.33", t: "500", m: "1", n1: "0", n2: "1.5" }, expect: ["大于 0"], ref: "第967批：两侧介质折射率必须为有限正数，n1=0 无物理意义。" }
+
+,
+  // —— 2026-12-01 第1批：空值清旧值 / 双语 / 极点断线 / 退化输入 ——
+  {
+    slug: "optics/fresnel-reflectance",
+    clicks: ["var rec=0,chartLen=-1;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{record:function(){rec++;},mount:function(){}}};var e=function(id){return document.getElementById(id);};e('n1').value='';e('n2').value='1.5';__fresnel_reflectanceExtras();try{__frlChart();}catch(err){}chartLen=e('frlChart').innerHTML.length;var t=e('fresnel_reflectanceTable').innerHTML,h=e('fresnel_reflectanceHist').innerHTML,d=e('fresnel_reflectanceDiff').innerHTML;document.getElementById('__tbProbe').textContent='FRESHBAD '+((t===''&&h===''&&d===''&&rec===0&&chartLen===0)?'OK':'BAD t='+t.length+' h='+h.length+' d='+d.length+' rec='+rec+' chart='+chartLen);"],
+    expect: ["FRESHBAD OK"],
+    ref: "卡1 菲涅耳：清空 n₁ 后明细必须清空、不记历史、旧曲线清除；旧版 extras/chart 早退保留旧表旧曲线且可被导出。"
+  },
+  { slug: "optics/single-slit-diffraction", inputs: { a: "1e-4", lam: "500e-9", m: "-1" }, expect: ["-0.2865"], ref: "负级次 m=-1：sinθ=-0.005，θ=arcsin(-0.005)×180/π=-0.2865°，对称于 +1 级，负号必须保留。" },
+  { slug: "optics/single-slit-diffraction", inputs: { a: "1e-4", lam: "500e-9", m: "300" }, expect: ["不存在可观测暗纹"], ref: "|mλ/a|=1.5>1，sinθ 超出定义域，必须提示该级次不可观测，不得出伪角度。" },
+  {
+    slug: "optics/single-slit-diffraction",
+    clicks: ["var rec=0;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},matrix:{table:function(){}},history:{record:function(){rec++;},mount:function(){}}};var e=function(id){return document.getElementById(id);};e('m').value='0';__single_slit_diffractionExtras();var t=e('single_slit_diffractionTable').innerHTML,h=e('single_slit_diffractionHist').innerHTML,d=e('single_slit_diffractionDiff').innerHTML;document.getElementById('__tbProbe').textContent='SSDBAD '+((t===''&&h===''&&d===''&&rec===0)?'OK':'BAD t='+t.length+' h='+h.length+' d='+d.length+' rec='+rec);"],
+    expect: ["SSDBAD OK"],
+    ref: "卡3 单缝：m=0（中央亮纹）无效时明细清空、不记历史；旧版写空表但残留旧对比条。"
+  },
+  {
+    slug: "optics/mirror-equation",
+    clicks: ["var e=function(id){return document.getElementById(id);};e('f').value='-0.2';e('do').value='0.5';var s1=__meqSweep();var convex=!!(s1&&s1.dI.length===8&&s1.dI.every(function(x){return x!==null;}));e('f').value='0.3';var s2=__meqSweep();var pole=!!(s2&&s2.dI.indexOf(null)>=0);document.getElementById('__tbProbe').textContent='MEQSWEEP '+((convex&&pole)?'OK':'BAD convex='+convex+' pole='+pole);"],
+    expect: ["MEQSWEEP OK"],
+    ref: "卡4 球面镜方程：凸面镜 f<0 扫描不得早退（旧版 f<=0 直接返回、保留凹面镜旧曲线）；f=0.3 在 d_o=0.3 极点处断线为 null，不再绘成 0。"
+  },
+  {
+    slug: "optics/mirror-equation",
+    clicks: ["var rec=0;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},matrix:{table:function(){}},history:{record:function(){rec++;},mount:function(){}}};var e=function(id){return document.getElementById(id);};e('f').value='';e('do').value='0.5';__mirror_equationExtras();var t=e('mirror_equationTable').innerHTML,h=e('mirror_equationHist').innerHTML,d=e('mirror_equationDiff').innerHTML;document.getElementById('__tbProbe').textContent='MEQBAD '+((t===''&&h===''&&d===''&&rec===0)?'OK':'BAD t='+t.length+' h='+h.length+' d='+d.length+' rec='+rec);"],
+    expect: ["MEQBAD OK"],
+    ref: "卡4 球面镜方程：清空焦距后明细清空、不记历史；旧版静默早退保留旧表。"
+  },
+  {
+    slug: "optics/focal-length-mirror",
+    clicks: ["var rec=0;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},matrix:{table:function(){}},history:{record:function(){rec++;},mount:function(){}}};var e=function(id){return document.getElementById(id);};e('R').value='0';__focal_length_mirrorExtras();var t=e('focal_length_mirrorTable').innerHTML,h=e('focal_length_mirrorHist').innerHTML,d=e('focal_length_mirrorDiff').innerHTML;document.getElementById('__tbProbe').textContent='FLMBAD '+((t===''&&h===''&&d===''&&rec===0)?'OK':'BAD t='+t.length+' h='+h.length+' d='+d.length+' rec='+rec);"],
+    expect: ["FLMBAD OK"],
+    ref: "卡5 球面镜焦距：R=0 退化输入时明细清空、不记历史、不导出旧表；旧版早退保留旧明细。"
+  }
 ];
 
 async function main() {
