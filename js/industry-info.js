@@ -55,7 +55,7 @@ window.INDUSTRY_INFO = {
   'encode'               : { name: '编码转换', icon: '🔐', hot: 359431 },
   'banking'              : { name: '银行学', icon: '🏦', hot: 359404 },
   'dynamics'             : { name: '动力学', icon: '🌀', hot: 358044 },
-  'ai'                   : { name: '人工智能', icon: '🤖', hot: 351481 },
+  'ai'                   : { name: '人工智能', icon: '🤖', hot: 351486 },
   'securities'           : { name: '证券投资', icon: '📈', hot: 335377 },
   'optics'               : { name: '光学', icon: '🔭', hot: 333994 },
   'astronomy'            : { name: '天文观测', icon: '🔭', hot: 329926 },
