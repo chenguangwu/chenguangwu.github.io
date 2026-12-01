@@ -274,11 +274,13 @@
 
 <script>
 function calc(){
+  var __cpRb=document.getElementById('ca_p_productRefBar');if(__cpRb)__cpRb.innerHTML='';
   var caRaw=document.getElementById('calcium').value;
   var pRaw=document.getElementById('phosphorus').value;
   var calcium=parseFloat(caRaw)||0;
   var phosphorus=parseFloat(pRaw)||0;
-  var albumin=parseFloat(document.getElementById('albumin').value)||0;
+  var albRaw=String(document.getElementById('albumin').value==null?'':document.getElementById('albumin').value).trim();
+  var albumin=parseFloat(albRaw);
   var ckdStage=document.getElementById('ckdStage').value;
   var pth=parseFloat(document.getElementById('pth').value)||0;
 
@@ -287,9 +289,16 @@ function calc(){
     return;
   }
 
+  // 白蛋白：留空=未测定（不做校正钙校正）；已填写但 ≤0 / 非有限数 / 超出生理范围视为无效录入，拦截并提示，不得静默跳过校正
+  var albProvided=albRaw!=='';
+  if(albProvided&&(isNaN(albumin)||!isFinite(albumin)||albumin<=0||albumin>60)){
+    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">血清白蛋白输入无效：请填写大于 0 的有效数值（参考 20–55 g/L），或留空表示未测定、不做校正钙校正。</div>';
+    return;
+  }
+
   // 校正血钙 = 测得钙 + 0.02 × (40 - 白蛋白)
   var correctedCa=calcium;
-  if(albumin>0){
+  if(albProvided){
     correctedCa=calcium+0.02*(40-albumin);
   }
 
@@ -331,6 +340,15 @@ function calc(){
   html+='<div class="tip-box" style="border-color:'+color+';color:'+color+';background:'+color+'1a;">';
   html+='<strong>钙磷乘积：'+caP.toFixed(2)+' mmol²/L²（'+caPMg.toFixed(0)+' mg²/dL²）— '+caPGrade+'</strong><br>'+desc;
   html+='</div>';
+
+  // 校正依据：明确白蛋白是否参与校正及原始钙取值，避免用户误以为负值/缺项已用于校正
+  html+='<div class="ref-card" style="margin-top:12px;"><p>';
+  if(albProvided){
+    html+='<span>校正钙已按血清白蛋白</span> <span>'+albumin+'</span> <span>g/L 校正；测得钙</span> <span>'+calcium.toFixed(2)+'</span> <span>mmol/L。</span>';
+  }else{
+    html+='<span>白蛋白未填写：校正钙按测得钙计算，未做白蛋白校正。</span>（测得钙 '+calcium.toFixed(2)+' mmol/L）';
+  }
+  html+='</p></div>';
 
   // PTH评估
   if(pth>0){

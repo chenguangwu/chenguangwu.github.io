@@ -363,6 +363,52 @@ const CASES = [
     "ref": "12-N33/N34/N35/N36：风险矩阵按 A 分期区分 G3a+A3=很高风险、G3b+A1=高风险（与 KDIGO 热图一致），UACR 空值早退不落 A1；深解算例同步为 G3a+A2 高风险 2次/年、G4+A3 很高风险 ≥3次/年；分类 health/MedicalApplication，图标 🫘 不再被财务「分期→🏠」规则误伤。旧版任一旧串命中即红；默认态不产生该哨兵。"
   },
 { slug:"nephrology/hematuria-source", inputs:{"rbcCount":"","dysmorphic":"","g1":"","protein":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
+,
+{
+  "slug": "nephrology/dialysis-ktv",
+  "inputs": {
+    "preBUN": "30", "postBUN": "10", "duration": "240",
+    "frequency": "2", "weightLoss": "2", "postWeight": "65"
+  },
+  "expect": ["透析不充分", "目标spKt/V：1.8"],
+  "ref": "node 实跑：R=10/30=0.3333，t=4h，spKt/V=-ln(0.3333-0.032)+(4-3.5×0.3333)×2/65≈1.29；每周2次目标 1.8，1.29<1.6（目标−0.2）⇒ 透析不充分。标尺分带与主结论共用 1.8 目标。默认 freq=3、预填 25/8 ⇒ spKt/V 1.33 判「充分」，两态零交集。"
+},
+{
+  "slug": "nephrology/dialysis-ktv",
+  "clicks": ["document.getElementById('preBUN').value='20';document.getElementById('postBUN').value='25';calc();var rb=document.getElementById('ktvRefBar');var msg=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='KTVCLR '+((rb&&rb.innerHTML===''&&msg.indexOf('请输入有效的BUN数值')>=0)?'OK':'BAD');"],
+  "expect": ["KTVCLR OK"],
+  "ref": "BUN 前后倒置（post≥pre）走校验早退：旧标尺 #ktvRefBar 必须清空，不得与错误提示同屏。默认态标尺有内容，探针串仅注入态出现。"
+},
+{
+  "slug": "nephrology/ca-p-product",
+  "inputs": { "calcium": "2.2", "phosphorus": "1.8", "albumin": "-5", "ckdStage": "g3" },
+  "expect": ["血清白蛋白输入无效"],
+  "ref": "白蛋白 -5 g/L 属非法录入：旧逻辑 parseFloat||0 + albumin>0 静默跳过校正并出结论；修复后拦截提示、不出校正钙/乘积结论。默认白蛋白留空 ⇒ 走必填守卫，不命中该提示。"
+},
+{
+  "slug": "nephrology/ca-p-product",
+  "inputs": { "calcium": "2.3", "phosphorus": "1.2", "albumin": "", "ckdStage": "g3" },
+  "expect": ["白蛋白未填写：校正钙按测得钙"],
+  "ref": "白蛋白留空=未测定：按测得钙 2.30 计校正钙，Ca×P=2.76 达标；结果须明确标注未做白蛋白校正。默认态血钙留空先命中必填守卫，不产生该「未填写」句，零交集。"
+},
+{
+  "slug": "nephrology/nephrotic-syndrome",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/nephrotic-syndrome.html','utf8');var ok=h.indexOf('type=\"radio\" name=\"steroidStatus\"')>=0&&h.indexOf('id=\"steroidNone\"')>=0&&h.indexOf('type=\"checkbox\" id=\"steroidResponse\"')<0;document.getElementById('__tbProbe').textContent='NEPHRADIO '+(ok?'OK':'BAD');"],
+  "expect": ["NEPHRADIO OK"],
+  "ref": "激素敏感/依赖/抵抗为互斥状态，改为单选组（含「未评估」默认项），不再允许同时勾选敏感与抵抗；旧三复选框标记须消失。默认态无探针串。"
+},
+{
+  "slug": "nephrology/peritoneal-equilibrium",
+  "inputs": { "dialysateCr": "450", "plasmaCr": "800", "dialysateGlu": "25", "initialGlu": "75", "dpAlb": "-0.03" },
+  "expect": ["D/P 白蛋白输入无效"],
+  "ref": "D/P 白蛋白 -0.03 非法：旧逻辑 parseFloat||0 后 dpAlb>0 静默跳过；修复后该指标标注无效、不参与解读，D/P Cr=0.56（低平均转运）等其他指标照常输出。默认 0.03 提供值 ⇒ 不命中。"
+},
+{
+  "slug": "nephrology/peritoneal-equilibrium",
+  "inputs": { "dialysateCr": "450", "plasmaCr": "800", "dialysateGlu": "25", "initialGlu": "75", "dpAlb": "" },
+  "expect": ["D/P 白蛋白未填写：该指标未评估"],
+  "ref": "留空=未评估：明确标注该指标未评估且不影响 Cr/Glu 分型；0 作为合法零值单独走数值分支，不在本用例。默认 0.03 提供值 ⇒ 不命中。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
