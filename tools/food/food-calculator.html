@@ -655,11 +655,14 @@ function getArea(shape, size) {
 
 function calcBake() {
   var origShape = document.getElementById('bakeOriginalShape').value;
-  var origSize = parseFloat(document.getElementById('bakeOriginalSize').value) || 0;
+  var origSizeRaw = document.getElementById('bakeOriginalSize').value.trim();
   var targetShape = document.getElementById('bakeTargetShape').value;
-  var targetSize = parseFloat(document.getElementById('bakeTargetSize').value) || 0;
+  var targetSizeRaw = document.getElementById('bakeTargetSize').value.trim();
 
-  if (origSize <= 0 || targetSize <= 0) {
+  var origSize = parseFloat(origSizeRaw);
+  var targetSize = parseFloat(targetSizeRaw);
+
+  if (origSizeRaw === '' || targetSizeRaw === '' || isNaN(origSize) || isNaN(targetSize) || origSize <= 0 || targetSize <= 0) {
     document.getElementById('bakeResult').innerHTML = '<p>请输入有效的模具尺寸。</p>';
     return;
   }
@@ -669,15 +672,38 @@ function calcBake() {
   var ratio = targetArea / origArea;
 
   var rows = document.querySelectorAll('#bakeRecipeList .recipe-row');
+  var items = [];
+  var errors = [];
+
+  rows.forEach(function(row, idx) {
+    var inputs = row.querySelectorAll('input');
+    var name = inputs[0].value.trim() || ('第 ' + (idx + 1) + ' 项');
+    var raw = inputs[1].value.trim();
+    if (raw === '') {
+      errors.push('第 ' + (idx + 1) + ' 项「' + escHtml(name) + '」：重量未填写');
+      return;
+    }
+    var weight = parseFloat(raw);
+    if (isNaN(weight) || weight < 0) {
+      errors.push('第 ' + (idx + 1) + ' 项「' + escHtml(name) + '」：重量「' + escHtml(raw) + '」须为非负数字');
+      return;
+    }
+    items.push({ name: name, weight: weight });
+  });
+
+  if (errors.length) {
+    var errHtml = '<p style="color:var(--danger);">配方重量存在以下问题，请修正后再缩放：</p><ul>' +
+      errors.map(function(e) { return '<li>' + e + '</li>'; }).join('') + '</ul>';
+    document.getElementById('bakeResult').innerHTML = errHtml;
+    return;
+  }
+
   var resultHtml = '<p><strong>缩放比例：</strong>' + ratio.toFixed(3) + ' 倍（原始面积 ' + origArea.toFixed(1) + 'cm&sup2; &rarr; 目标面积 ' + targetArea.toFixed(1) + 'cm&sup2;）</p>';
   resultHtml += '<div style="margin-top:10px;font-size:13px;color:var(--text-muted);">';
 
-  rows.forEach(function(row) {
-    var inputs = row.querySelectorAll('input');
-    var name = inputs[0].value.trim() || '未命名';
-    var weight = parseFloat(inputs[1].value) || 0;
-    var scaled = (weight * ratio).toFixed(1);
-    resultHtml += '<div class="recipe-result-row"><span class="name">' + escHtml(name) + '</span><span>' + weight + 'g &rarr;</span><span class="val">' + scaled + 'g</span></div>';
+  items.forEach(function(it) {
+    var scaled = (it.weight * ratio).toFixed(1);
+    resultHtml += '<div class="recipe-result-row"><span class="name">' + escHtml(it.name) + '</span><span>' + it.weight + 'g &rarr;</span><span class="val">' + scaled + 'g</span></div>';
   });
 
   resultHtml += '</div>';

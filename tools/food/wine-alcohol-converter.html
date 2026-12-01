@@ -140,7 +140,7 @@
     <h2 data-zh="🔄 红酒酒精度换算">Wine Alcohol Converter</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="比重法计算酒精度，支持 SG/Brix/Plato 互转">Estimate wine alcohol by volume from original and final specific gravity, Brix or Plato using the Balling formula, and convert among the three concentration units.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">白利度/柏拉图度转比重：SG ≈ 1 + (度数 ÷ 258.6 − (度数 ÷ 258.2)²)；由比重反解度数用迭代，初值 (SG − 1) × 260，每轮按差值 × 200 修正且下限取 0，|差值| &lt; 0.00001 或 20 轮后停止。酒精度——Balling 公式 ABV = 76.08 × (OG − FG) ÷ (1.775 − OG) × (FG ÷ 0.794)；简化公式 ABV = (OG − FG) × 131.25。等级：&lt; 5% 低酒精度、&lt; 12% 中酒精度、&lt; 15% 标准红酒、&lt; 20% 加强酒、≥ 20% 高酒精度；OG 或 FG 非正时提示输入有效数值</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">白利度/柏拉图度转比重：SG ≈ 1 + (度数 ÷ 258.6 − (度数 ÷ 258.2)²)；由比重反解度数用迭代，初值 (SG − 1) × 260，每轮按差值 × 200 修正且下限取 0，|差值| &lt; 0.00001 或 20 轮后停止。比重 ≤ 1 的酒液已含酒精，密度受酒精影响，纯糖溶液模型不反推 Brix/Plato，记为不适用（—），残糖需折光仪读数并做酒精修正或化验测得。酒精度——Balling 公式 ABV = 76.08 × (OG − FG) ÷ (1.775 − OG) × (FG ÷ 0.794)；简化公式 ABV = (OG − FG) × 131.25。等级：&lt; 5% 低酒精度、&lt; 12% 中酒精度、&lt; 15% 标准红酒、&lt; 20% 加强酒、≥ 20% 高酒精度；OG 或 FG 非正时提示输入有效数值</div>
       <div class="formula-desc tb-bi"><span class="t-zh">输入发酵前后比重（SG）或 Brix、Plato 值，按 Balling 公式估算红酒酒精度，并支持三种浓度单位互相转换，用于家酿与酿造过程的糖醇监测</span><span class="t-en">Estimate wine ABV from original and final gravity, Brix or Plato values</span></div>
     </div>
 
@@ -294,7 +294,7 @@
 <li>糖醇监测</li>
 <li>Brix/Plato/SG 互转</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">公式</div><div class="dd-ex-body">简化 ABV = (OG − FG) × 131.25；Balling: ABV = (76.08×(OG−FG)/(1.775−OG)) × (FG/0.794)；Brix ≈ (SG−1)×259 − 2.5。</div></div>
+<div class="dd-example"><div class="dd-ex-title">公式</div><div class="dd-ex-body">简化 ABV = (OG − FG) × 131.25；Balling: ABV = (76.08×(OG−FG)/(1.775−OG)) × (FG/0.794)；Brix ≈ (SG−1)×259 − 2.5，仅适用于 SG &gt; 1 的糖溶液；SG ≤ 1 的含酒精发酵液不反推 Brix/Plato。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">OG=1.050、FG=1.010 → 简化 ABV = (0.050−0.010) × 131.25 = 5.25%；Brix ≈ (1.050−1)×259 − 2.5 = 10.45。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
@@ -363,9 +363,9 @@ function toSG(val, unit) {
   return 1 + (val / 258.6 - Math.pow(val / 258.2, 2));
 }
 
-// SG转Brix
+// SG转Brix；SG ≤ 1 的含酒精发酵液不适用纯糖溶液模型，返回 null
 function sgToBrix(sg) {
-  if (sg <= 1) return 0;
+  if (sg == null || !isFinite(sg) || sg <= 1) return null;
   var brix = (sg - 1) * 260;
   for (var i = 0; i < 20; i++) {
     var calcSG = 1 + (brix / 258.6 - Math.pow(brix / 258.2, 2));
@@ -375,6 +375,10 @@ function sgToBrix(sg) {
     if (Math.abs(diff) < 0.00001) break;
   }
   return brix;
+}
+
+function __brixText(v, digits) {
+  return v == null ? '—' : v.toFixed(digits == null ? 1 : digits);
 }
 
 function calcABV() {
@@ -408,9 +412,13 @@ function calcABV() {
 
   html += '<h3 style="margin-top:12px;">各单位对照</h3>';
   html += '<table><thead><tr><th>参数</th><th>比重(SG)</th><th>白利度(Brix)</th><th>柏拉图度(Plato)</th></tr></thead><tbody>';
-  html += '<tr><td>原汁(OG)</td><td>' + og.toFixed(4) + '</td><td>' + ogBrix.toFixed(1) + '</td><td>' + ogBrix.toFixed(1) + '</td></tr>';
-  html += '<tr><td>发酵后(FG)</td><td>' + fg.toFixed(4) + '</td><td>' + fgBrix.toFixed(1) + '</td><td>' + fgBrix.toFixed(1) + '</td></tr>';
+  html += '<tr><td>原汁(OG)</td><td>' + og.toFixed(4) + '</td><td>' + __brixText(ogBrix) + '</td><td>' + __brixText(ogBrix) + '</td></tr>';
+  html += '<tr><td>发酵后(FG)</td><td>' + fg.toFixed(4) + '</td><td>' + __brixText(fgBrix) + '</td><td>' + __brixText(fgBrix) + '</td></tr>';
   html += '</tbody></table>';
+
+  if (ogBrix == null || fgBrix == null) {
+    html += '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">比重 ≤ 1 的酒液已含酒精，密度受酒精影响，不能用纯糖溶液模型反推 Brix/Plato，上表以「—」表示不适用；残糖需用折光仪读数并做酒精修正，或直接化验测得。</p>';
+  }
 
   // 酒精度等级
   var grade = '';
@@ -438,9 +446,13 @@ function convertUnit() {
 
   var html = '<div class="stat-grid">';
   html += '<div class="stat-card"><div class="num">' + sg.toFixed(4) + '</div><div class="label">比重 SG</div></div>';
-  html += '<div class="stat-card"><div class="num">' + brix.toFixed(2) + '</div><div class="label">白利度 Brix</div></div>';
-  html += '<div class="stat-card"><div class="num">' + brix.toFixed(2) + '</div><div class="label">柏拉图 Plato</div></div>';
+  html += '<div class="stat-card"><div class="num">' + __brixText(brix, 2) + '</div><div class="label">白利度 Brix</div></div>';
+  html += '<div class="stat-card"><div class="num">' + __brixText(brix, 2) + '</div><div class="label">柏拉图 Plato</div></div>';
   html += '</div>';
+
+  if (brix == null) {
+    html += '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">比重 ≤ 1 的酒液已含酒精，纯糖溶液模型不适用，无法由该比重反推 Brix/Plato；残糖需折光仪读数并做酒精修正或化验测得。</p>';
+  }
 
   document.getElementById('conv-result').innerHTML = html;
 }

@@ -121,6 +121,26 @@ const CASES = [
   "ref": "新增回归：鸡蛋冷冻保质期 0 天曾被按「到期当天」算成剩余 0 天/已过期。现应提示不建议冷冻；默认苹果+冷藏不出现该提示"
 },
 {
+  "slug": "food/food-calculator",
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var seg=h.slice(h.indexOf('function calcBake()'),h.indexOf('function addBakeRow()'));var ok=seg.indexOf(\"raw === ''\")>=0&&seg.indexOf('重量未填写')>=0&&seg.indexOf('须为非负数字')>=0&&seg.indexOf('weight < 0')>=0&&!/parseFloat(inputs\\[1\\].value) \\|\\| 0/.test(seg);document.getElementById('__tbProbe').textContent='BAKEV '+(ok?'OK':'BAD');"
+  ],
+  "expect": [
+    "BAKEV OK"
+  ],
+  "ref": "烘焙配方重量校验桩级守卫：calcBake 逐行读原始串，空串单独拦截「重量未填写」，NaN/负数按「须为非负数字」拦截并暂停缩放；不再用 parseFloat(x)||0 把空值当 0。行内动态 input 在桩 DOM 不可注入（同 beer-gravity 麦芽行先例），真实空/负/0/正常四态由 Puppeteer 真机覆盖。"
+},
+{
+  "slug": "food/food-calculator",
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var seg=h.slice(h.indexOf('function calcBake()'),h.indexOf('function addBakeRow()'));var ok=/raw === ''/.test(seg)&&!/weight <= 0/.test(seg)&&!/weight\\s*\\|\\|\\s*0/.test(seg);document.getElementById('__tbProbe').textContent='BAKEZERO '+(ok?'OK':'BAD');"
+  ],
+  "expect": [
+    "BAKEZERO OK"
+  ],
+  "ref": "合法 0g 不被拦截：空态守卫判 raw 空串而非 weight<=0，源码无 weight||0 兜底、无 weight<=0 拒绝分支；0 是合法配方量。真实 0g 缩放结果由真机覆盖。"
+},
+{
   "slug": "food/food-calorie-counter",
   "clicks": [
     "addFood('主食类',0);addFood('蛋白质类',1);"
@@ -308,6 +328,41 @@ const CASES = [
   "ref": "口味分布：总100，咸55→55.00% 最高（独立复算；默认 甜40/咸25/辣20/酸15 最偏好甜，注入失败即不命中）"
 },
 {
+  "slug": "food/stats-simulator-flavor",
+  "inputs": {
+    "data": "甜,6\n甜,6\n咸,10"
+  },
+  "clicks": ["calc()"],
+  "expect": [
+    "最偏好： 甜",
+    "54.55%"
+  ],
+  "ref": "重复类别合并：两行甜 6+6=12 票，咸 10 票；合计 22，甜 12/22=54.55% 最高（旧实现按单行判咸 10 最高）。独立复算：12/22×100=54.55，咸 10/22=45.45。"
+},
+{
+  "slug": "food/stats-simulator-flavor",
+  "inputs": {
+    "data": "甜,10\n咸,-5\n辣,12abc\n酸,3.5"
+  },
+  "clicks": ["calc()"],
+  "expect": [
+    "输入存在以下问题",
+    "须为非负整数"
+  ],
+  "ref": "负数 -5、混合字符 12abc、小数 3.5 均须拦截并指出错误行；旧实现 parseFloat 吞掉后缀、负数纳入统计（10 与 -5 得 200% 与 -100% 占比）。合法非负整数以外一律不出结果表。"
+},
+{
+  "slug": "food/stats-simulator-flavor",
+  "inputs": {
+    "data": "甜,0\n咸,0"
+  },
+  "clicks": ["calc()"],
+  "expect": [
+    "总票数为 0，无法计算占比"
+  ],
+  "ref": "合法零票保留，但总票数 0 时不得出占比与最高项；旧实现 total=0 走通用空态提示，未区分全零票场景。"
+},
+{
   "slug": "food/syrup-brix-converter",
   "inputs": {
     "inp-brix": "30",
@@ -338,6 +393,31 @@ const CASES = [
   },
   "expect": [ "4.0900 原汁比重" ],
   "ref": "auto-restore"
+},
+{
+  "slug": "food/wine-alcohol-converter",
+  "inputs": {
+    "og-input": "1.090",
+    "fg-input": "0.995"
+  },
+  "clicks": ["calcABV()"],
+  "expect": [
+    "不适用",
+    "—"
+  ],
+  "ref": "FG=0.995<1 为含酒精发酵液，密度受酒精影响，纯糖溶液模型不反推 Brix/Plato，对照单元格显示 — 并给出不适用说明；旧实现 sgToBrix 对 SG≤1 一律返回 0，不同发酵后比重都显示 0.0 糖度，易误读为已无残糖。OG=1.090>1 仍正常换算。"
+},
+{
+  "slug": "food/wine-alcohol-converter",
+  "inputs": {
+    "conv-val": "0.995",
+    "conv-from": "sg"
+  },
+  "clicks": ["convertUnit()"],
+  "expect": [
+    "不适用"
+  ],
+  "ref": "互转面板输入 SG=0.995（含酒精）时 Brix/Plato 显示 — 并提示模型不适用，不得显示 0.00；旧实现 sgToBrix(0.995)=0。"
 },
   {
     slug: "food/convert-20",
