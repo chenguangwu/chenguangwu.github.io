@@ -68,7 +68,7 @@ window.INDUSTRY_INFO = {
   'geology'              : { name: '地质勘探', icon: '🪨', hot: 290156 },
   'photo'                : { name: '摄影参数', icon: '📷', hot: 268630 },
   'ophthalmology'        : { name: '眼科医学', icon: '👁️', hot: 261268 },
-  'eco'                  : { name: '生态环保', icon: '🌱', hot: 253782 },
+  'eco'                  : { name: '生态环保', icon: '🌱', hot: 253789 },
   'livestock'            : { name: '畜牧养殖', icon: '🐄', hot: 247135 },
   'accounting'           : { name: '会计审计', icon: '🧾', hot: 242215 },
   'data'                 : { name: '数据分析', icon: '📊', hot: 239301 },
