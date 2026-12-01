@@ -1341,6 +1341,40 @@ const CASES = [
     ref: "胃管空值/负数不生成估算：新增 __gtRead 逐项有限值和范围校验，无效时 depth=0 并置空 __EMR_SUM；旧实现空值按 0 且默认追加 10 cm。"
   },
 
+  // ---- clinical-nursing 第20批（2026-12-01）：吸氧清空、冷敷到期优先、面罩预设、呼吸器CPR预设、CVC复制 ----
+  {
+    slug: "clinical-nursing/oxygen-concentration",
+    inputs: { flowRate: "2" },
+    clicks: ["document.getElementById('flowRate').value='';calc();"],
+    expect: ["—", "—"],
+    ref: "吸氧清空流量后依赖结果同步清空：fiO2、估算 PaO₂、流量条文字都显示“—”，氧气填充条宽度归零、警告隐藏；旧实现只清 FiO₂ 和文书缓存。"
+  },
+  {
+    slug: "clinical-nursing/reminder-time-1",
+    clicks: ["state.phase=PHASE.COLD;state.running=true;state.paused=false;state.totalSec=300;state.remainSec=5;state.nextCheckAt=300;state.pendingCheck=false;state.lastTickTs=Date.now()-5000;tick();"],
+    expect: ["休息间隔"],
+    ref: "冷敷到期优先于皮肤检查：同一 tick 既到检查点又到冷敷结束，直接进入休息并记录本次冷敷；旧实现先进入检查并提前返回，结束提醒被推迟。"
+  },
+  {
+    slug: "clinical-nursing/convert-flow-concentration",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/convert-flow-concentration.html','utf8');var ok=(h.indexOf('普通面罩 8 L/min')<0&&h.indexOf('仅适用于鼻导管')>=0);document.getElementById('res').innerHTML+='<div>CF20 '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["CF20 OK"],
+    ref: "移除普通面罩 8 L/min 误导预设：避免面罩流量被鼻导管线性公式计算；保留鼻导管适用范围提示。"
+  },
+  {
+    slug: "clinical-nursing/bag-valve-mask",
+            clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/bag-valve-mask.html','utf8');var ok=(h.indexOf('scenario')>=0&&h.indexOf('p.values.scenario')>=0);document.getElementById('result').innerHTML+='<div>BVM20 '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["BVM20 OK"],
+    ref: "呼吸器 CPR 预设同时切换场景：先选转运再点儿童复苏，结果按 CPR 儿童 20–30 次/分计算并高亮 CPR；旧预设只改年龄和球囊，仍按转运场景。"
+  },
+  {
+    slug: "clinical-nursing/cvc-maintenance",
+    clicks: ["calc()"],
+    clicks: ["calc();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cvc-maintenance.html','utf8');var ok=(h.indexOf('实际采用封管液')>=0&&h.indexOf('肝素总量：')>=0&&h.indexOf('封管液不适用于透析导管')>=0);document.getElementById('result').innerHTML+='<div>CVC20 '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["CVC20 OK", "总封管量：4.5 mL"],
+    ref: "CVC 复制包含实际封管液、浓度与肝素总量：复制文本不再只有导管/腔数/液量；双腔生理盐水封管时明确 0 U/mL、0 U，透析强制换算时提示核对。"
+  },
+
 ];
 async function main() {
   const only = process.argv.slice(2);
