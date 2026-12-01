@@ -293,9 +293,15 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function __spFmt(x,dec){ if(!isFinite(x)) return '未定义'; const ax=Math.abs(x); if(ax>0 && (ax<0.001 || ax>=1e7)) return x.toExponential(3); return x.toFixed(dec); }
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['m', 'k'],["质量 m (kg)", "刚度系数 k (N/m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const m=num('m'), k=num('k');
-            const T = 2*Math.PI*Math.sqrt(m/k);
+  window.__springMainValid = false;
+  var __ig=__tbInputGuard(['m', 'k'],["质量 m (kg)", "刚度系数 k (N/m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+  const m=num('m'), k=num('k');
+  if(!isFinite(m)||!isFinite(k)||m<=0||k<=0){
+    ToolBox.setResult('result','<p style="color:var(--danger)">质量 m 与刚度系数 k 均须为大于 0 的有限数值；零或负值没有物理意义。</p>');
+    return;
+  }
+  window.__springMainValid = true;
+  const T = 2*Math.PI*Math.sqrt(m/k);
             const __g2=dataGrid([ [__spFmt(T,3)+' s', '周期 T = 2π√(m/k)'],
                 [__spFmt(1/T,4), '频率 f (Hz)'],
                 [__spFmt(T*1000,3), '周期 (ms)'],
@@ -312,8 +318,12 @@ function __spring_oscillation_periodExtras(){
     function __spring_oscillation_periodRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var m=num('m'), k=num('k');
+    if (!window.__springMainValid || !isFinite(m) || !isFinite(k) || !(m>0) || !(k>0)) {
+      var tbl=document.getElementById('spring_oscillation_periodTable'); if(tbl) tbl.innerHTML='';
+      var diff=document.getElementById('spring_oscillation_periodDiff'); if(diff) diff.innerHTML='';
+      return;
+    }
     var T = 2*Math.PI*Math.sqrt(m/k);
-    if (!isFinite(__spring_oscillation_periodNum('m')) || !isFinite(__spring_oscillation_periodNum('k'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#spring_oscillation_periodTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -331,6 +341,7 @@ function __spring_oscillation_periodExtras(){
 }
 function __spring_oscillation_periodExport(){
     if (typeof TBKit === 'undefined') return;
+    if (!window.__springMainValid) { if (typeof ToolBox!=='undefined'&&ToolBox.toast) ToolBox.toast('输入无效，无法导出'); return; }
     try { TBKit.util.exportTable('#spring_oscillation_periodTable','spring-oscillation-period.csv'); } catch(e){}
 }
 function __spring_oscillation_periodPresets(){

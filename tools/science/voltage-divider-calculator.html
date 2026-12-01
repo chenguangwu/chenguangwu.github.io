@@ -393,7 +393,10 @@ function clearResults(msg){
 function __setResistorInput(id, ohms, factor){
   var el=document.getElementById(id); if(!el) return;
   var val=ohms/factor;
-  el.value = factor===1 ? String(Math.round(val)) : String(Number(val.toPrecision(6)));
+  // 旧逻辑在 Ω 档一律 Math.round：0.4 Ω 会回填成 0 Ω，表单与反求结果自相矛盾。
+  // 现在小于 1 Ω 的值保留 6 位有效数字，较大值仍取整以维持可读性；kΩ/MΩ 档保留精度。
+  if(factor===1 && Math.abs(val)>=1) el.value=String(Math.round(val));
+  else el.value=String(Number(val.toPrecision(6)));
 }
 function calc(){
   // 严格解析：空值/非数不能再被 ||0 吞成 0 而给出「0.000 V」伪结果。
@@ -414,9 +417,19 @@ function calc(){
     }
     Vout=Vin*R2/(R1+R2);
   }else{
-    // 反推分支：Vin 必须有效且 > 0，参与计算的电阻必须是有效有限数（可为 0 时由下游分支专门拦截）。
-    if(!isFinite(Vin)||Vin<=0||!isFinite(R1)||!isFinite(R2)){
-      clearResults(__t('请输入有效的 Vin 及 R1、R2','Enter a valid Vin, R1 and R2'));return;
+    // 反推分支按模式只校验真正参与计算的已知量：待求字段允许为空，
+    // 避免“反求 R1 却要求先填 R1”的循环依赖。
+    if(!isFinite(Vin)||Vin<=0){
+      clearResults(__t('请输入大于 0 的有效 Vin','Enter a valid Vin greater than 0'));return;
+    }
+    if(calcVar==='r1' && (!isFinite(R2)||R2<=0)){
+      var m1=__t('R2 必须为大于 0 的有效电阻才能反推 R1','R2 must be a valid resistor greater than 0 to solve R1');clearResults(m1);document.getElementById('resVout').textContent=m1;return;
+    }
+    if(calcVar==='r2' && (!isFinite(R1)||R1<=0)){
+      var m2=__t('R1 必须为大于 0 的有效电阻才能反推 R2','R1 must be a valid resistor greater than 0 to solve R2');clearResults(m2);document.getElementById('resVout').textContent=m2;return;
+    }
+    if(calcVar==='vin' && (!isFinite(R1)||R1<=0||!isFinite(R2)||R2<=0)){
+      var m3=__t('R1 与 R2 均须为大于 0 的有效电阻才能反推 Vin','R1 and R2 must be valid resistors greater than 0 to solve Vin');clearResults(m3);document.getElementById('resVout').textContent=m3;return;
     }
     const raw=String(document.getElementById('voutDesired').value).trim();
     const desiredV=raw===''?NaN:Number(raw);

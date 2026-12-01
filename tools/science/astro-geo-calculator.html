@@ -291,11 +291,12 @@
     <!-- ====== 5. 相对湿度计算 ====== -->
     <div class="tab-content" id="tab-humidity">
       <div class="sub-label">&#128167; 相对湿度计算（干湿球温度）</div>
-      <p class="calc-desc">通过干球温度和湿球温度差，估算相对湿度。适用于标准大气压条件下的近似计算。</p>
+      <p class="calc-desc">通过干球温度和湿球温度差，估算相对湿度。默认标准大气压，可填当地气压；公式适用 -10~50 ℃、通风干湿球（风速约 3~5 m/s），冰面与水面模型未单独区分。</p>
 
       <div class="input-row">
         <div><label for="hum-dry">干球温度（&#8451;）</label><input type="number" id="hum-dry" value="25" step="0.1" placeholder="如 25"></div>
         <div><label for="hum-wet">湿球温度（&#8451;）</label><input type="number" id="hum-wet" value="20" step="0.1" placeholder="如 20"></div>
+        <div><label for="hum-pressure">当地气压（hPa）</label><input type="number" id="hum-pressure" value="1013.25" step="0.01" min="500" max="1100" placeholder="默认标准气压 1013.25"></div>
       </div>
 
       <div class="toolbar">
@@ -305,7 +306,8 @@
 
       <div class="formula-box">
         &#128209; 简化公式：RH &#8776; 100 - (T<sub>dry</sub> - T<sub>wet</sub>) &#215; 5（标准大气压近似值）<br>
-        该公式为经验近似，精度有限，精确计算需使用饱和水汽压公式
+        Magnus 近似：e_wet = 6.112·exp(17.62·T_wet/(243.12+T_wet))；e = e_wet − 0.000662·P·(T_dry−T_wet)；RH = e/e_s(T_dry)·100%。P 为当地气压（hPa）。<br>
+        该公式为经验近似，精度有限；干湿球温差过大导致实际水汽压为负时属于无效组合，不再显示 0%。
       </div>
 
       <div class="result-box" id="hum-result">
@@ -796,8 +798,20 @@ function calcWindLevel() {
 function calcHumidity() {
   var tDry = parseFloat(document.getElementById('hum-dry').value);
   var tWet = parseFloat(document.getElementById('hum-wet').value);
-  if (isNaN(tDry) || isNaN(tWet)) { ToolBox.showToast(i18nText(), 'error'); return; }
-  if (tWet > tDry) { ToolBox.showToast(i18nText(), 'error'); return; }
+  var pressureRaw = String((document.getElementById('hum-pressure')||{}).value||'').trim();
+  var pressure = pressureRaw === '' ? 1013.25 : Number(pressureRaw);
+  if (!isFinite(tDry) || !isFinite(tWet) || !isFinite(pressure)) {
+    document.getElementById('hum-result').innerHTML = '<p style="color:var(--danger)">请输入有效的干球温度、湿球温度与当地气压。</p>'; return;
+  }
+  if (tDry < -10 || tDry > 50 || tWet < -10 || tWet > 50) {
+    document.getElementById('hum-result').innerHTML = '<p style="color:var(--danger)">该经验公式适用范围为 -10~50 ℃；超出范围请改用专业湿度表或查表法。</p>'; return;
+  }
+  if (pressure < 500 || pressure > 1100) {
+    document.getElementById('hum-result').innerHTML = '<p style="color:var(--danger)">当地气压须在 500~1100 hPa 之间；超出该范围时干湿球系数不再适用。</p>'; return;
+  }
+  if (tWet > tDry) {
+    document.getElementById('hum-result').innerHTML = '<p style="color:var(--danger)">湿球温度不能高于干球温度；该组合不可能产生有效湿度读数。</p>'; return;
+  }
 
   // 简化公式：RH ≈ 100 - (干球-湿球) × 5
   var diff = tDry - tWet;
@@ -814,8 +828,11 @@ function calcHumidity() {
   // 实际水汽压的近似（考虑干湿球温差）
   var eActual = eWet - 0.00066 * (1 + 0.00115 * tWet) * (tDry - tWet) * 1013.25;
   // 对于通风干湿球：e = e_wet - A * P * (T_dry - T_wet), A ≈ 0.000662
-  var eActual2 = eWet - 0.000662 * 1013.25 * (tDry - tWet);
-  eActual2 = Math.max(0, eActual2);
+  var eActual2 = eWet - 0.000662 * pressure * (tDry - tWet);
+  if (eActual2 <= 0) {
+    document.getElementById('hum-result').innerHTML = '<p style="color:var(--danger)">无效干湿球组合：在 ' + pressure.toFixed(2) + ' hPa 下，湿球温度 ' + tWet.toFixed(1) + ' ℃ 与干球 ' + tDry.toFixed(1) + ' ℃ 的温差超过该公式的饱和极限，实际水汽压为负。请检查湿球读数、通风条件或改用专业湿度计，不能按 0% 处理。</p>';
+    return;
+  }
   var rhPrecise = (eActual2 / eDry) * 100;
   rhPrecise = Math.max(0, Math.min(100, rhPrecise));
 
@@ -845,7 +862,7 @@ function calcHumidity() {
   html += '<div class="data-card"><div class="num">' + eActual2.toFixed(2) + '</div><div class="label">实际水汽压（hPa）</div></div>';
   html += '</div>';
 
-  html += '<div class="tip-info" style="margin-top:12px;">&#9432; 简化公式结果约 ' + rhSimple.toFixed(0) + '%，Magnus 公式近似结果 ' + rhPrecise.toFixed(1) + '%。实际测量需使用通风干湿球温度计（Assmann 型），风速 3~5 m/s。</div>';
+  html += '<div class="tip-info" style="margin-top:12px;">&#9432; 当地气压 ' + pressure.toFixed(2) + ' hPa；简化公式结果约 ' + rhSimple.toFixed(0) + '%，Magnus 公式近似结果 ' + rhPrecise.toFixed(1) + '%。实际测量需使用通风干湿球温度计（Assmann 型），风速 3~5 m/s；本公式不区分冰面与水面，低温结冰时误差增大。</div>';
 
   const __h5=html;if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('hum-result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('hum-result').innerHTML=__h5;
 }

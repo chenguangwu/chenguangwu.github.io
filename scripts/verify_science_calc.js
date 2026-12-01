@@ -2309,9 +2309,9 @@ const CASES = [
       "g": "42"
     },
     "expect": [
-      "in(2θ)/g 9.40"
+      "9.40 m 相对发射点最大高度 H"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"v\":\"42\",\"theta\":\"42\",\"g\":\"42\"}，输出区含「in(2θ)/g 9.40」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例，第88批更新锚点）：v=θ=g=42 时相对发射点最大高度 H=v²sin²θ/(2g)=1764×sin²42°/(84)=9.40 m；第88批新增 h₀ 与飞行时间后水平射程标签改为 R=v·cosθ·t，旧锚「in(2θ)/g 9.40」失效，改锚仍由同一 H 公式算出的 9.40 m 与其新标签。"
   },
   {
     "slug": "finance/provident-fund",
@@ -4788,6 +4788,48 @@ const CASES = [
     clicks: ["document.getElementById('vin').value='12';document.getElementById('vinUnit').value='V';document.getElementById('r1Unit').value='kohm';document.getElementById('r2Unit').value='kohm';document.getElementById('rloadUnit').value='kohm';document.getElementById('r1').value='10';document.getElementById('r2').value='10';document.getElementById('rload').value='10';calc();"],
     expect: ["4.000 V", "比空载下降 2.000 V", "电源总功率"],
     ref: "第86批：RL=10 kΩ 与 R2 并联得 5 kΩ，Vout=12×5/(10+5)=4 V，比空载 6 V 下降 2 V；同时列出负载与电阻功耗。",
+  },
+  // ---- 第88批：星等口径、干湿球气压、弹簧无效明细、分压器反求精度、斜抛高度差 ----
+  {
+    slug: "science/star-magnitude-compare",
+    inputs: { magMode: "absolute", magBand: "J", mag1: "-1.46", mag2: "0" },
+    clicks: ["calcRatio()"],
+    expect: ["两者均为绝对星等", "J 波段、同一测光系统与零点", "10 pc 的本征亮度"],
+    ref: "绝对星等模式 + J 波段：结果必须明确两者同为绝对星等、同波段同零点，并说明比较的是 10 pc 本征亮度而非实际视亮度。旧版无口径控件 ⇒ 不命中。",
+  },
+  {
+    slug: "science/astro-geo-calculator",
+    inputs: { "hum-dry": "40", "hum-wet": "0", "hum-pressure": "500" },
+    clicks: ["calcHumidity()"],
+    expect: ["无效干湿球组合", "实际水汽压为负"],
+    ref: "干球 40℃、湿球 0℃、500 hPa：e=6.112−0.000662×500×40≈−7.13 hPa <0，属无效组合；旧版 Math.max(0,e) 后照常输出 0% 与舒适度。默认 25/20 不命中。",
+  },
+  {
+    slug: "science/astro-geo-calculator",
+    inputs: { "hum-dry": "25", "hum-wet": "20", "hum-pressure": "500" },
+    clicks: ["calcHumidity()"],
+    expect: ["当地气压 500.00 hPa", "68.6%"],
+    ref: "25/20℃ 在 500 hPa：e_wet≈23.37 hPa；通风项 0.000662×500×5=1.655；e≈21.72；e_s(25)≈31.67 ⇒ RH≈68.6%。旧版固定 1013.25 得约 63.2%。",
+  },
+  {
+    slug: "science/spring-oscillation-period",
+    inputs: { m: "0", k: "50" },
+    clicks: ["calcTool();var t=document.getElementById('spring_oscillation_periodTable').textContent||'';document.getElementById('__tbProbe').textContent='SPR '+((t.trim()===''&&t.indexOf('Infinity')<0)?'OK':'BAD '+t.slice(0,40));"],
+    expect: ["SPR OK"],
+    ref: "m=0：主计算拒绝，包装后的附加明细不得再按有限数生成 1/T=Infinity 表格；旧版 extras 只查 isFinite(0)=true ⇒ 表格含 Infinity/Inf，探针变 BAD。默认 0.5/50 合法 ⇒ 不命中。",
+  },
+  {
+    slug: "science/voltage-divider-calculator",
+    inputs: {},
+    clicks: ["setCalc('r1');document.getElementById('vin').value='10';document.getElementById('vinUnit').value='V';document.getElementById('r1Unit').value='ohm';document.getElementById('r2Unit').value='ohm';document.getElementById('r2').value='0.4';document.getElementById('r1').value='';document.getElementById('voutDesired').value='5';calc();document.getElementById('__tbProbe').textContent='VDP '+document.getElementById('r1').value+' '+document.getElementById('resVout').textContent;"],
+    expect: ["VDP 0.4 5.000 V"],
+    ref: "Vin=10V、R2=0.4Ω、目标 5V ⇒ R1=0.4Ω。旧 __setResistorInput 在 Ω 档 Math.round(0.4)=0，回填 0Ω 却仍显示 5V；现小于 1Ω 保留精度。默认 10k/10k 不命中。",
+  },
+  {
+    slug: "science/projectile-range",
+    inputs: { v: "20", theta: "45", g: "9.81", h0: "10" },
+    expect: ["49.08 m", "20.19 m", "39.3°", "3.471 s"],
+    ref: "v=20、45°、h0=10 m：t=(14.142+√(200+196.2))/9.81=3.4706 s，R=14.142×3.4706=49.08 m，相对地面最高 10+10.19=20.19 m；数值扫描最优角约 39.3°（等高公式仍会给 40.77 m/45°，判别失败）。",
   },
 // ---- 第87批：统计严格解析/末组闭区间、天文地平线与云量、分数 BigInt、素数步骤与分页 ----
   {
