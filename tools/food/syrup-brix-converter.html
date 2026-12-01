@@ -150,6 +150,7 @@
       <button class="conv-tab active" onclick="switchInput('brix')">Brix 输入</button>
       <button class="conv-tab" onclick="switchInput('sg')">比重(SG)输入</button>
       <button class="conv-tab" onclick="switchInput('baume')">波美度输入</button>
+      <button class="conv-tab" onclick="switchInput('ri')">折射率(RI)输入</button>
     </div>
 
     <div id="panel-brix">
@@ -170,6 +171,13 @@
       <div class="input-row">
         <label for="inp-baume">波美度 (°Bé)</label>
         <input type="number" id="inp-baume" min="0" max="80" step="0.1" value="11.1" oninput="fromBaume()" placeholder="如 11.1（0–80）">
+      </div>
+    </div>
+
+    <div id="panel-ri" style="display:none;">
+      <div class="input-row">
+        <label for="inp-ri">折射率 (RI, 20°C)</label>
+        <input type="number" id="inp-ri" min="1.3330" max="1.4790" step="0.0001" value="1.3622" oninput="fromRI()" placeholder="如 1.3622（1.3330–1.4790）">
       </div>
     </div>
 
@@ -318,15 +326,60 @@
 <script>
 var currentInput = 'brix';
 
+function currentBrixValue() {
+  if (currentInput === 'brix') {
+    var raw = document.getElementById('inp-brix').value.trim();
+    if (raw === '') return null;
+    var v = parseFloat(raw);
+    if (!isFinite(v)) return null;
+    return Math.max(0, Math.min(100, v));
+  }
+  if (currentInput === 'sg') {
+    var raw2 = document.getElementById('inp-sg').value.trim();
+    if (raw2 === '') return null;
+    var v2 = parseFloat(raw2);
+    if (!isFinite(v2) || v2 < 1) return null;
+    var maxSG = brixToSG(100);
+    if (v2 > maxSG + 1e-6) return null;
+    var b = sgToBrix(v2);
+    return b < 0 ? null : b;
+  }
+  if (currentInput === 'baume') {
+    var raw3 = document.getElementById('inp-baume').value.trim();
+    if (raw3 === '') return null;
+    var v3 = parseFloat(raw3);
+    if (!isFinite(v3)) return null;
+    return Math.max(0, Math.min(100, v3 * 1.8));
+  }
+  if (currentInput === 'ri') {
+    var raw4 = document.getElementById('inp-ri').value.trim();
+    if (raw4 === '') return null;
+    var v4 = parseFloat(raw4);
+    if (!isFinite(v4) || v4 < 1.3330) return null;
+    var b4 = riToBrix(v4);
+    return (b4 < 0 || b4 > 100) ? null : b4;
+  }
+  return null;
+}
+
 function switchInput(type) {
+  var brix = currentBrixValue();
   currentInput = type;
   document.querySelectorAll('.conv-tab').forEach(function(t, i) {
-    var types = ['brix','sg','baume'];
+    var types = ['brix','sg','baume','ri'];
     t.classList.toggle('active', types[i] === type);
   });
   document.getElementById('panel-brix').style.display = type === 'brix' ? 'block' : 'none';
   document.getElementById('panel-sg').style.display = type === 'sg' ? 'block' : 'none';
   document.getElementById('panel-baume').style.display = type === 'baume' ? 'block' : 'none';
+  document.getElementById('panel-ri').style.display = type === 'ri' ? 'block' : 'none';
+  // 当前模式读数有效时，把换算结果带到新模式输入框；无效或草稿为空时不覆盖目标草稿。
+  if (brix !== null) {
+    if (type === 'brix') document.getElementById('inp-brix').value = brix.toFixed(1);
+    else if (type === 'sg') document.getElementById('inp-sg').value = brixToSG(brix).toFixed(4);
+    else if (type === 'baume') document.getElementById('inp-baume').value = brixToBaume(brix).toFixed(1);
+    else if (type === 'ri') document.getElementById('inp-ri').value = brixToRI(brix).toFixed(4);
+  }
   calculate();
 }
 
@@ -368,6 +421,11 @@ function brixToRI(brix) {
   return 1.3330 + brix * 0.00146;
 }
 
+function riToBrix(ri) {
+  // 由近似折射率反解白利度
+  return (ri - 1.3330) / 0.00146;
+}
+
 function calculate() {
   var brix = 0;
   var sg = 0;
@@ -399,6 +457,23 @@ function calculate() {
     }
     baume = brixToBaume(brix);
     ri = brixToRI(brix);
+  } else if (currentInput === 'ri') {
+    var riRaw = document.getElementById('inp-ri').value.trim();
+    ri = parseFloat(riRaw);
+    if (riRaw === '' || !isFinite(ri) || ri < 1.3330) {
+      document.getElementById('result').innerHTML = '<p style="color:var(--danger)">请输入 ≥1.3330 的折射率（20°C 纯水 RI=1.3330）。</p>';
+      return;
+    }
+    var maxRI = brixToRI(100);
+    if (ri > maxRI + 1e-6) {
+      document.getElementById('result').innerHTML = '<p style="color:var(--danger)">RI ' + ri.toFixed(4) + ' 超出本页蔗糖近似模型范围（约 1.3330–' + maxRI.toFixed(4) + '，对应 0–100 °Brix），无法给出自洽结果。</p>';
+      return;
+    }
+    brix = riToBrix(ri);
+    if (brix < 0) brix = 0;
+    if (brix > 100) brix = 100;
+    sg = brixToSG(brix);
+    baume = brixToBaume(brix);
   } else {
     baume = parseFloat(document.getElementById('inp-baume').value) || 0;
     baume = Math.max(0, baume);
@@ -431,11 +506,13 @@ function calculate() {
 function fromBrix() { calculate(); }
 function fromSG() { calculate(); }
 function fromBaume() { calculate(); }
+function fromRI() { calculate(); }
 
 function resetAll() {
   document.getElementById('inp-brix').value = 20;
-  document.getElementById('inp-sg').value = 1.0833;
+  document.getElementById('inp-sg').value = 1.0713;
   document.getElementById('inp-baume').value = 11.1;
+  document.getElementById('inp-ri').value = 1.3622;
   switchInput('brix');
 }
 
