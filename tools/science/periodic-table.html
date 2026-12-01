@@ -173,7 +173,7 @@ button.element:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shado
 <div class="input-row">
         <div data-tb="preset" data-tb-presets='[{"label": "查金元素", "labelEn": "Gold", "values": {"search": "金", "catFilter": "transition"}}]'></div>
 <label for="search">搜索元素</label>
-        <input type="text" id="search" placeholder="名称 / 符号 / 原子序数" oninput="filterElements()">
+        <input type="text" id="search" placeholder="中文名 / 英文名 / 符号 / 原子序数" oninput="filterElements()">
       </div>
       <div class="input-row" style="flex:1;min-width:150px;">
         <label for="catFilter">分类筛选</label>
@@ -194,6 +194,7 @@ button.element:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shado
     </div>
     <div class="legend" id="legend"></div>
     <div class="periodic-table" id="periodicTable"></div>
+    <div id="noResult" style="display:none;margin:10px 0;padding:10px 12px;border-radius:8px;background:var(--bg-secondary,#f1f5f9);color:var(--text-muted);font-size:13px;" data-zh="没有匹配的元素：请尝试中文名、英文名、元素符号或原子序数，或清除分类筛选。" role="status" aria-live="polite">No matching element: try a Chinese name, English name, symbol, or atomic number, or clear the category filter.</div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__periodic_tableExport()">导出明细 CSV</button></div><div class="result-box" id="detail" role="status" aria-live="polite" aria-atomic="true"></div> <div id="periodic_tableTable"></div> <div id="periodic_tableDiff"></div> <div id="periodic_tableChart"></div> <div id="periodic_tableHist"></div>
   </div>
 
@@ -407,7 +408,7 @@ function buildTable(){
     for(let g=1;g<=18;g++){
       const el = ELEMENTS.find(e => e.period===p && e.group===g && e.cat!=='lanthanide' && e.cat!=='actinide');
       if(el){
-        html += `<button type="button" class="element cat-${el.cat}" onclick="showDetail(${el.n})" title="${el.name}" aria-label="${el.name} ${el.sym}，原子序数 ${el.n}">
+        html += `<button type="button" class="element cat-${el.cat}" onclick="showDetail(${el.n})" title="${el.name}" data-n="${el.n}" data-en="${el.nameEn}" aria-label="${el.name} ${el.sym}，原子序数 ${el.n}">
           <span class="num">${el.n}</span>
           <span class="sym">${el.sym}</span>
           <span class="name">${el.name}</span>
@@ -433,7 +434,7 @@ function buildTable(){
   for(let i=0;i<15;i++){
     const el = ELEMENTS.find(e => e.n===57+i);
     const firstCol = i===0 ? ' style="grid-column:1;"' : '';
-    html += `<button type="button" class="element cat-lanthanide"${firstCol} onclick="showDetail(${el.n})" title="${el.name}" aria-label="${el.name} ${el.sym}，原子序数 ${el.n}">
+    html += `<button type="button" class="element cat-lanthanide"${firstCol} onclick="showDetail(${el.n})" title="${el.name}" data-n="${el.n}" data-en="${el.nameEn}" aria-label="${el.name} ${el.sym}，原子序数 ${el.n}">
       <span class="num">${el.n}</span>
       <span class="sym">${el.sym}</span>
       <span class="name">${el.name}</span>
@@ -442,7 +443,7 @@ function buildTable(){
   for(let i=0;i<15;i++){
     const el = ELEMENTS.find(e => e.n===89+i);
     const firstCol = i===0 ? ' style="grid-column:1;"' : '';
-    html += `<button type="button" class="element cat-actinide"${firstCol} onclick="showDetail(${el.n})" title="${el.name}" aria-label="${el.name} ${el.sym}，原子序数 ${el.n}">
+    html += `<button type="button" class="element cat-actinide"${firstCol} onclick="showDetail(${el.n})" title="${el.name}" data-n="${el.n}" data-en="${el.nameEn}" aria-label="${el.name} ${el.sym}，原子序数 ${el.n}">
       <span class="num">${el.n}</span>
       <span class="sym">${el.sym}</span>
       <span class="name">${el.name}</span>
@@ -461,11 +462,13 @@ function showDetail(n){
   html += '<div class="detail-grid">';
   html += `<div class="detail-card"><div class="label">原子量</div><div class="value">${el.weight}</div></div>`;
   html += `<div class="detail-card"><div class="label">电子排布</div><div class="value" style="font-size:13px;">${el.electrons}</div></div>`;
-  html += `<div class="detail-card"><div class="label">密度</div><div class="value" style="font-size:13px;">${el.density}</div></div>`;
-  html += `<div class="detail-card"><div class="label">熔点</div><div class="value" style="font-size:13px;">${el.mp}</div></div>`;
-  html += `<div class="detail-card"><div class="label">沸点</div><div class="value" style="font-size:13px;">${el.bp}</div></div>`;
+  html += `<div class="detail-card"><div class="label" data-zh="密度（${/g\/L/.test(el.density)?'0 °C、101.3 kPa 标准状态':'20 °C、101.3 kPa'}）">Density (${/g\/L/.test(el.density)?'0 °C, 101.3 kPa standard':'20 °C, 101.3 kPa'})</div><div class="value" style="font-size:13px;">${el.density}</div></div>`;
+  html += `<div class="detail-card"><div class="label" data-zh="熔点（101.3 kPa 常压，常见晶型）">Melting point (101.3 kPa, common form)</div><div class="value" style="font-size:13px;">${el.mp}</div></div>`;
+  html += `<div class="detail-card"><div class="label" data-zh="沸点（101.3 kPa 常压，常见晶型）">Boiling point (101.3 kPa, common form)</div><div class="value" style="font-size:13px;">${el.bp}</div></div>`;
   html += `<div class="detail-card"><div class="label">发现年份</div><div class="value" style="font-size:13px;">${el.discover}</div></div>`;
   html += '</div>';
+  html += `<div class="detail-cond" data-zh="数据条件：密度按常见物相给出——气体为 0 °C、101.3 kPa 标准状态，液体/固体为 20 °C、101.3 kPa；熔点/沸点为 101.3 kPa 常压、常见晶型或同素异形体，部分放射性/人工元素为估算值或文献区间。不同条件的数据不宜直接比较。" style="margin-top:12px;font-size:12px;line-height:1.65;color:var(--text-muted);">Data conditions: density uses the common phase—gases at 0 °C and 101.3 kPa standard state, liquids/solids at 20 °C and 101.3 kPa; melting/boiling points are at 101.3 kPa and refer to the common crystal form or allotrope. Some radioactive or synthetic elements are estimates or literature ranges. Values under different conditions are not directly comparable.</div>`;
+  html += `<div class="detail-source" data-zh="来源：IUPAC 2021 原子量、CRC Handbook of Chemistry and Physics（第 97 版）、PubChem 元素数据；发现年份取公认首次分离/合成年份。数据为参考值，实验请以最新权威表为准。" style="margin-top:6px;font-size:12px;line-height:1.65;color:var(--text-muted);">Sources: IUPAC 2021 atomic weights, CRC Handbook of Chemistry and Physics (97th ed.), and PubChem element data; discovery years are the generally accepted first isolation/synthesis. Values are for reference; use the latest authoritative tables for experiments.</div>`;
   html += `<p style="margin-top:15px;line-height:1.6;"><strong>简介：</strong>${el.desc}</p>`;
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('detail').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('detail').innerHTML=__h2;
   document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -475,32 +478,41 @@ function filterElements(){
   const q = document.getElementById('search').value.trim().toLowerCase();
   const cat = document.getElementById('catFilter').value;
   const elements = document.querySelectorAll('.element');
+  let visible=0;
   elements.forEach(div => {
     const num = parseInt(div.querySelector('.num')?.textContent);
     const sym = div.querySelector('.sym')?.textContent?.toLowerCase();
     const name = div.querySelector('.name')?.textContent?.toLowerCase();
+    const nameEn = (div.dataset.en||'').toLowerCase();
     let show = true;
     if(cat !== 'all'){
       if(!div.classList.contains('cat-'+cat)) show = false;
     }
     if(q && show){
       const numStr = num ? num.toString() : '';
-      if(!numStr.includes(q) && !sym?.includes(q) && !name?.includes(q)) show = false;
+      if(!numStr.includes(q) && !sym?.includes(q) && !name?.includes(q) && !nameEn.includes(q)) show = false;
     }
     div.style.opacity = show ? '1' : '0.15';
     div.style.transform = show ? '' : 'scale(0.9)';
+    if(show && div.dataset.n) visible++;
   });
+  const nr=document.getElementById('noResult');
+  if(nr) nr.style.display = visible===0 ? 'block' : 'none';
 }
 
 function scrollToLanthanides(){
-  document.getElementById('search').value = '镧';
+  document.getElementById('search').value = '';
   document.getElementById('catFilter').value = 'lanthanide';
   filterElements();
+  const first=document.querySelector('button.element[data-n="57"]');
+  if(first) first.scrollIntoView({behavior:'smooth',block:'center'});
 }
 function scrollToActinides(){
-  document.getElementById('search').value = '锕';
+  document.getElementById('search').value = '';
   document.getElementById('catFilter').value = 'actinide';
   filterElements();
+  const first=document.querySelector('button.element[data-n="89"]');
+  if(first) first.scrollIntoView({behavior:'smooth',block:'center'});
 }
 
 buildLegend();

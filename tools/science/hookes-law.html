@@ -222,12 +222,18 @@
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __hookes_lawClearExtras(){
+            const t=document.getElementById('hookes_lawTable');if(t)t.innerHTML='';
+            const d=document.getElementById('hookes_lawDiff');if(d)d.innerHTML='';
+        }
 function calcTool(){
+            window.__hookes_lawValid=false;
             const __rangeEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
             const __rangeRaw=function(id){const e=document.getElementById(id);return e?String(e.value||'').trim():'';};
-            if(__rangeRaw('k')===''||__rangeRaw('x')===''){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'Enter stiffness and displacement before calculating.':'请填写劲度系数与形变量后再计算。')+'</p>');return;}
+            if(__rangeRaw('k')===''||__rangeRaw('x')===''){__hookes_lawClearExtras();ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'Enter stiffness and displacement before calculating.':'请填写劲度系数与形变量后再计算。')+'</p>');return;}
             const k=Number(__rangeRaw('k')),x=Number(__rangeRaw('x'));
-            if(!Number.isFinite(k)||!Number.isFinite(x)||k<0){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'Stiffness cannot be negative; displacement must be a valid number.':'劲度系数不得为负，形变量须为有效数值。')+'</p>');return;}
+            if(!Number.isFinite(k)||!Number.isFinite(x)||k<0){__hookes_lawClearExtras();ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'Stiffness cannot be negative; displacement must be a valid number.':'劲度系数不得为负，形变量须为有效数值。')+'</p>');return;}
+            window.__hookes_lawValid=true;
             const F = -k*x, Fm = Math.abs(k*x);
             const __g1=dataGrid([ [F.toFixed(2)+' N', '恢复力 F = −k·x（带符号）'],
                 [Fm.toFixed(2)+' N', '力的大小 |F| = k·|x|'],
@@ -245,9 +251,10 @@ function __hookes_lawNum(id){var e=document.getElementById(id);var v=e?parseFloa
 function __hookes_lawExtras(){
     function __hookes_lawRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var k=num('k'), x=num('x');
+    var rawK=__hookes_lawRaw('k'), rawX=__hookes_lawRaw('x');
+    var k=Number(rawK), x=Number(rawX);
+    if(rawK.trim()===''||rawX.trim()===''||!isFinite(k)||!isFinite(x)||k<0){__hookes_lawClearExtras();return;}
     var F = -k*x, Fm = Math.abs(k*x);
-    if (!isFinite(__hookes_lawNum('k')) || !isFinite(__hookes_lawNum('x'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#hookes_lawTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -266,6 +273,7 @@ function __hookes_lawExtras(){
 }
 function __hookes_lawExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!window.__hookes_lawValid){ if(window.ToolBox&&ToolBox.toast) ToolBox.toast('请先输入有效参数，再导出明细','warning'); return; }
     try { TBKit.util.exportTable('#hookes_lawTable','hookes-law.csv'); } catch(e){}
 }
 function __hookes_lawPresets(){
@@ -277,7 +285,7 @@ function __hookes_lawPresets(){
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
-calcTool = function(){ __tb_fn0(); try{ __hookes_lawExtras(); }catch(e){} };
+calcTool = function(){ __tb_fn0(); if(window.__hookes_lawValid){ try{ __hookes_lawExtras(); }catch(e){} } else { __hookes_lawClearExtras(); } };
 function __hookes_lawBoot(){ try{ __hookes_lawPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __hookes_lawBoot();
 else document.addEventListener('DOMContentLoaded', __hookes_lawBoot);

@@ -3112,6 +3112,51 @@ const CASES = [
     ref: "元素格原为 div+onclick，键盘/读屏不可达；现改为 button.element（原生 Enter/Space 激活、tabIndex=0），aria-label 含中文名、符号与原子序数，详情区 role=status aria-live=polite。真机 120 个元素格全部为可聚焦按钮，Enter/Space 均更新详情。",
   },
 
+
+  // ── 第59批：周期表英文搜索/空态/镧锕入口/物性条件 · 流量流体性质 · 胡克无效态 ──
+  {
+    slug: "science/periodic-table",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/periodic-table.html','utf8');var ok=h.indexOf('data-en=\"${el.nameEn}\"')>=0&&h.indexOf('const nameEn = (div.dataset.en')>=0&&h.indexOf('nameEn.includes(q)')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PTEN_'+(ok?'OK':'BAD');"],
+    expect: ["PTEN_OK"],
+    ref: "元素格补 data-en 后 filterElements 同时检索中文名、英文名、符号、原子序数：搜索 oxygen 仅氧（n=8）保持 opacity=1，无结果提示隐藏。旧实现只读 .name 中文，oxygen 零命中。",
+  },
+  {
+    slug: "science/periodic-table",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/periodic-table.html','utf8');var ok=h.indexOf('id=\"noResult\"')>=0&&h.indexOf('visible===0')>=0&&h.indexOf('没有匹配的元素')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PTEMPTY_'+(ok?'OK':'BAD');"],
+    expect: ["PTEMPTY_OK"],
+    ref: "无匹配时 #noResult 从 display:none 切为 block，提示可尝试中文名/英文名/符号/原子序数或清除分类筛选；旧版只把格子淡化、不说明为什么空白。",
+  },
+  {
+    slug: "science/periodic-table",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/periodic-table.html','utf8');var ok=h.indexOf(\"document.getElementById('search').value = '';\")>=0&&h.indexOf('data-n=\"57\"')>=0&&h.indexOf('scrollIntoView')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PTLAN_'+(ok?'OK':'BAD');"],
+    expect: ["PTLAN_OK"],
+    ref: "镧系入口原同时写入搜索词「镧」和分类 lanthanide，AND 过滤后只剩 La 高亮、其余同系被淡化；现清空搜索、只保留分类，15 个镧系（含 La）全部 opacity=1，并滚动到 La。锕系同理。",
+  },
+  {
+    slug: "science/periodic-table",
+    inputs: {},
+    clicks: ["showDetail(1);var d=String(document.getElementById('detail').innerHTML);var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PTMETA_'+(d.indexOf('数据条件：')>=0&&d.indexOf('来源：IUPAC 2021')>=0&&d.indexOf('0 °C、101.3 kPa 标准状态')>=0?'OK':'BAD');"],
+    expect: ["PTMETA_OK"],
+    ref: "氢详情需标注密度测量条件（气体 0 °C、101.3 kPa 标准状态）、熔点/沸点常压条件、全局来源（IUPAC 2021 原子量 / CRC Handbook 97 版 / PubChem）与估算值说明；旧版只给裸数值，用户无法判断适用条件。",
+  },
+  {
+    slug: "science/science-flow-rate",
+    inputs: { diam: "100", vel: "1", rho: "1000", nu: "1.004e-6" },
+    clicks: ["calc()"],
+    expect: ["ρ=1000", "7.854 kg/s", "按所填密度 1000 kg/m³"],
+    ref: "流量工具新增可选流体密度/运动黏度：diam=100mm、v=1m/s ⇒ Q=0.007854 m³/s；ρ=1000 ⇒ 质量流量 7.854 kg/s，明细写「按所填密度 1000 kg/m³」；体积流量仍 7.85 L/s 与流体性质无关。默认水 ρ=998.2 不出现 ρ=1000。",
+  },
+  {
+    slug: "science/hookes-law",
+    inputs: {},
+    clicks: ["document.getElementById('k').value='-1';calcTool();var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='HOOKEINV_'+(window.__hookes_lawValid===false&&document.getElementById('hookes_lawTable').innerHTML===''&&document.getElementById('hookes_lawDiff').innerHTML===''?'OK':'BAD');"],
+    expect: ["HOOKEINV_OK"],
+    ref: "负刚度时主计算早退，旧包装仍调 __hookes_lawExtras：k=-1 是有限数，明细继续算 +20N 并写历史；现主计算置 __hookes_lawValid=false、清空明细表与 diff，包装只在 valid 时生成并记录。空形变量同样清空旧表，恢复有效后才重建。",
+  },
+
 ];
 
 // ---------------------------------------------------------------- main

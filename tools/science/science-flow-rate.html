@@ -187,6 +187,18 @@
   </div>
 </div>
 
+<div class="input-row" style="margin-top:12px;">
+  <div>
+    <label data-zh="流体密度 ρ（kg/m³）" for="rho">Fluid density ρ (kg/m³)</label>
+    <input type="number" id="rho" value="998.2" min="0.001" step="any" style="width:100%;" oninput="calc()" aria-label="Fluid density">
+  </div>
+  <div>
+    <label data-zh="运动黏度 ν（m²/s）" for="nu">Kinematic viscosity ν (m²/s)</label>
+    <input type="number" id="nu" value="1.004e-6" min="0" step="any" style="width:100%;" oninput="calc()" aria-label="Kinematic viscosity">
+  </div>
+</div>
+<div id="fluidHint" style="font-size:12px;color:var(--text-muted);margin:6px 0 10px;" data-zh="默认水 20 °C：ρ=998.2 kg/m³、ν=1.004×10⁻⁶ m²/s；修改后质量流量与雷诺数同步，体积流量与流体性质无关。">Default water at 20 °C: ρ=998.2 kg/m³, ν=1.004×10⁻⁶ m²/s. Mass flow and Reynolds number update with these properties; volumetric flow does not depend on them.</div>
+
 <div id="mode-circle">
 <div class="input-row">
   <div>
@@ -576,8 +588,13 @@ function clearFlowResult(){
 
 function calc(){
   let Q=0,A=0,v=0,d=0,detail='',modeName='';
-  const rho=998.2;
-  const nu=1.004e-6;
+  const rhoRaw=document.getElementById('rho')?String(document.getElementById('rho').value).trim():'';
+  const nuRaw=document.getElementById('nu')?String(document.getElementById('nu').value).trim():'';
+  const rho=rhoRaw===''?NaN:Number(rhoRaw);
+  const nu=nuRaw===''?NaN:Number(nuRaw);
+  const rhoOk=isFinite(rho)&&rho>0;
+  const nuOk=isFinite(nu)&&nu>=0;
+  const nuPositive=nuOk&&nu>0;
   
   if(mode==='circle'){
     modeName='圆形管道';
@@ -637,8 +654,9 @@ function calc(){
   const Q_Lh=Q*3.6e6;
   const Q_gpm=Q*15850.32314;
   const Q_cfm=Q*2118.88;
-  const massFlow=Q*rho;
-  const Re=d>0&&v>0?v*d/nu:0;
+  const massFlow=rhoOk?Q*rho:null;
+  const Re=(d>0&&v>0&&nuPositive)?v*d/nu:((d>0&&v===0&&nuOk)?0:null);
+  const massStr=massFlow===null?'--':(massFlow===0?'0 g/s':(massFlow>=1?massFlow.toFixed(3)+' kg/s':fmtSig(massFlow*1000)+' g/s'));
   
   let flowUnitsHtml=`
     <div class="flow-unit"><div class="fu-val">${fmtCard(Q_m3h,2)}</div><div class="fu-name">m³/h</div></div>
@@ -653,24 +671,28 @@ function calc(){
   const __g5=fmtArea(A);document.getElementById('resArea').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   const __g6=fmtVel(v);document.getElementById('resVel').textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   
-  if(Re>0){
+  if(Re!==null&&Re>0){
     let reText=Re>=10000?Re.toFixed(0):Re.toFixed(1);
     let flowType=Re<2300?'层流':Re<4000?'过渡流':'湍流';
     const __g7=reText;document.getElementById('resRe').textContent=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
-    detail+=`<div><strong>雷诺数 Re：</strong>${reText} (${flowType})</div>`;
-  }else if(v===0&&d>0){
+    detail+=`<div><strong>雷诺数 Re：</strong>${reText} (${flowType}；按所填 ν=${fmtSig(nu)} m²/s)</div>`;
+  }else if(v===0&&d>0&&nuOk){
     document.getElementById('resRe').textContent='0';
     detail+=`<div><strong>雷诺数 Re：</strong>0（静止流体，无惯性流动）</div>`;
+  }else if(v>0&&!nuPositive){
+    document.getElementById('resRe').textContent='--';
+    detail+=`<div><strong>雷诺数 Re：</strong>未计算（运动黏度须为正数；ν=0 时 Re 无定义）</div>`;
   }else{
     document.getElementById('resRe').textContent='--';
   }
   
-  const __g9=massFlow===0?'0 g/s':(massFlow>=1?massFlow.toFixed(3)+' kg/s':fmtSig(massFlow*1000)+' g/s');document.getElementById('resMass').textContent=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
-  detail+=`<div><strong>质量流量：</strong>${massFlow===0?'0 g/s':(massFlow>=1?massFlow.toFixed(3)+' kg/s':fmtSig(massFlow*1000)+' g/s')} (水 ρ=998.2 kg/m³)</div>`;
+  const __g9=massStr;document.getElementById('resMass').textContent=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
+  detail+=`<div><strong>流体性质：</strong>ρ=${rhoOk?fmtSig(rho):'未填写有效密度'} kg/m³、ν=${nuOk?fmtSig(nu):'未填写有效黏度'} m²/s（默认水 20 °C；体积流量与流体性质无关）</div>`;
+  detail+=`<div><strong>质量流量：</strong>${massFlow===null?'未计算（请填写正密度 ρ）':massStr+'（按所填密度 '+fmtSig(rho)+' kg/m³）'}</div>`;
   
   const __g10=detail;document.getElementById('resultDetail').innerHTML=(typeof __g10==='number'?(isFinite(__g10)?__g10:'—'):String(__g10).replace(/Infinity|NaN/g,'—'));
   
-  lastResult={mode,modeName,Q,Q_m3h,Q_Lmin,A,v,massFlow,Re,detail};
+  lastResult={mode,modeName,Q,Q_m3h,Q_Lmin,A,v,massFlow,Re,rho,nu,rhoOk,nuOk,detail};
 }
 
 function copyResult(){
@@ -679,7 +701,8 @@ function copyResult(){
 体积流量: ${fmtFlow(lastResult.Q)}
 流速: ${fmtVel(lastResult.v)}
 截面积: ${fmtArea(lastResult.A)}
-质量流量: ${lastResult.massFlow===0?'0 g/s':(lastResult.massFlow>=1?lastResult.massFlow.toFixed(3)+' kg/s':fmtSig(lastResult.massFlow*1000)+' g/s')}`;
+流体性质: ρ=${lastResult.rhoOk?fmtSig(lastResult.rho):'无效'} kg/m³, ν=${lastResult.nuOk?fmtSig(lastResult.nu):'无效'} m²/s（默认水 20 °C；体积流量与流体性质无关）
+质量流量: ${lastResult.massFlow===null?'未计算（密度无效）':(lastResult.massFlow===0?'0 g/s':(lastResult.massFlow>=1?lastResult.massFlow.toFixed(3)+' kg/s':fmtSig(lastResult.massFlow*1000)+' g/s'))}`
   ToolBox.copyText(text);
   }
 
@@ -687,7 +710,7 @@ function saveHistory(){
   if(!lastResult)return;
   let history=(function(){try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]')}catch(e){try{localStorage.removeItem(HISTORY_KEY)}catch(_){}return []}})();
   // SMS-143：连同原始输入与单位一并保存，历史加载时才能真正还原而非用当前输入重算。
-  const inputIds=['diam','diamUnit','vel','velUnit','width','wUnit','height','hUnit','velRect','velUnitRect','volume','volUnit','timeFill','timeUnit'];
+  const inputIds=['diam','diamUnit','vel','velUnit','width','wUnit','height','hUnit','velRect','velUnitRect','volume','volUnit','timeFill','timeUnit','rho','nu'];
   const inputs={};
   inputIds.forEach(function(id){var el=document.getElementById(id);if(el)inputs[id]=el.value;});
   const item={
@@ -776,6 +799,8 @@ function resetInput(){
   document.getElementById('volUnit').value='1';
   document.getElementById('timeFill').value=60;
   document.getElementById('timeUnit').value='1';
+  document.getElementById('rho').value=998.2;
+  document.getElementById('nu').value=1.004e-6;
   calc();
 }
 
@@ -784,12 +809,12 @@ function __frExport(){
   if(typeof TBKit==='undefined')return;
   if(!lastResult){ ToolBox.showToast('请先计算','warning'); return; }
   var en=__frIsEn();
-  var Q=lastResult.Q||0, A=lastResult.A||0, v=lastResult.v||0, mF=lastResult.massFlow||0, Re=lastResult.Re||0;
+  var Q=lastResult.Q||0, A=lastResult.A||0, v=lastResult.v||0, mF=lastResult.massFlow, Re=lastResult.Re;
   var rows=[];
   if(en){
-    rows=[['Mode',lastResult.modeName],['Volumetric flow Q',fmtFlow(Q)],['Flow rate (m³/h)',(Q*3600).toFixed(2)],['Flow rate (L/s)',(Q*1000).toFixed(2)],['Flow rate (L/min)',(Q*60000).toFixed(1)],['Flow rate (GPM)',(Q*15850.32314).toFixed(2)],['Flow rate (CFM)',(Q*2118.88).toFixed(2)],['Cross-section A',fmtArea(A)],['Velocity v',fmtVel(v)],['Mass flow',mF>=1?mF.toFixed(3)+' kg/s':(mF*1000).toFixed(2)+' g/s'],['Reynolds number Re',Re>0?(Re>=10000?Re.toFixed(0):Re.toFixed(1)):'—']];
+    rows=[['Mode',lastResult.modeName],['Volumetric flow Q',fmtFlow(Q)],['Flow rate (m³/h)',(Q*3600).toFixed(2)],['Flow rate (L/s)',(Q*1000).toFixed(2)],['Flow rate (L/min)',(Q*60000).toFixed(1)],['Flow rate (GPM)',(Q*15850.32314).toFixed(2)],['Flow rate (CFM)',(Q*2118.88).toFixed(2)],['Cross-section A',fmtArea(A)],['Velocity v',fmtVel(v)],['Density ρ (kg/m³)',lastResult.rhoOk?fmtSig(lastResult.rho):'invalid'],['Kinematic viscosity ν (m²/s)',lastResult.nuOk?fmtSig(lastResult.nu):'invalid'],['Mass flow',mF===null?'—':(mF>=1?mF.toFixed(3)+' kg/s':fmtSig(mF*1000)+' g/s')],['Reynolds number Re',Re===null?'—':(Re>0?(Re>=10000?Re.toFixed(0):Re.toFixed(1)):'0')]];
   } else {
-    rows=[['计算模式',lastResult.modeName],['体积流量 Q',fmtFlow(Q)],['流量 (m³/h)',(Q*3600).toFixed(2)],['流量 (L/s)',(Q*1000).toFixed(2)],['流量 (L/min)',(Q*60000).toFixed(1)],['流量 (GPM)',(Q*15850.32314).toFixed(2)],['流量 (CFM)',(Q*2118.88).toFixed(2)],['截面积 A',fmtArea(A)],['流速 v',fmtVel(v)],['质量流量',mF>=1?mF.toFixed(3)+' kg/s':(mF*1000).toFixed(2)+' g/s'],['雷诺数 Re',Re>0?(Re>=10000?Re.toFixed(0):Re.toFixed(1)):'—']];
+    rows=[['计算模式',lastResult.modeName],['体积流量 Q',fmtFlow(Q)],['流量 (m³/h)',(Q*3600).toFixed(2)],['流量 (L/s)',(Q*1000).toFixed(2)],['流量 (L/min)',(Q*60000).toFixed(1)],['流量 (GPM)',(Q*15850.32314).toFixed(2)],['流量 (CFM)',(Q*2118.88).toFixed(2)],['截面积 A',fmtArea(A)],['流速 v',fmtVel(v)],['密度 ρ (kg/m³)',lastResult.rhoOk?fmtSig(lastResult.rho):'无效'],['运动黏度 ν (m²/s)',lastResult.nuOk?fmtSig(lastResult.nu):'无效'],['质量流量',mF===null?'—':(mF>=1?mF.toFixed(3)+' kg/s':fmtSig(mF*1000)+' g/s')],['雷诺数 Re',Re===null?'—':(Re>0?(Re>=10000?Re.toFixed(0):Re.toFixed(1)):'0')]];
   }
   var t=document.getElementById('frTable'); if(!t)return;
   var tb=t.querySelector('tbody'); tb.innerHTML='';
