@@ -256,8 +256,10 @@ const words=[
 const stages=['','O','O|','O/|','O/|\\','O/|\\<','O/|\\<\\'];
 let target,hint,guessed,wrong,maxWrong,over;
 let wins=0,losses=0,bestWrong=null;
+// 每局唯一序号与「本局是否已入账」：战绩与趋势历史都按局各记一次，不按内容去重。
+let roundSeq=0,recorded=false;
 try{wins=parseInt(localStorage.getItem('toolbox_hangman_wins')||'0',10)||0;losses=parseInt(localStorage.getItem('toolbox_hangman_losses')||'0',10)||0;bestWrong=parseInt(localStorage.getItem('toolbox_hangman_best')||'',10);if(isNaN(bestWrong))bestWrong=null;}catch(e){}
-function recordResult(win,wrongCount){if(win){wins++;if(bestWrong===null||wrongCount<bestWrong)bestWrong=wrongCount;}else{losses++;}try{localStorage.setItem('toolbox_hangman_wins',String(wins));localStorage.setItem('toolbox_hangman_losses',String(losses));if(bestWrong!==null)localStorage.setItem('toolbox_hangman_best',String(bestWrong));}catch(e){}}
+function recordResult(win,wrongCount){if(recorded)return;recorded=true;if(win){wins++;if(bestWrong===null||wrongCount<bestWrong)bestWrong=wrongCount;}else{losses++;}try{localStorage.setItem('toolbox_hangman_wins',String(wins));localStorage.setItem('toolbox_hangman_losses',String(losses));if(bestWrong!==null)localStorage.setItem('toolbox_hangman_best',String(bestWrong));}catch(e){}}
 function statsText(){var total=wins+losses;var rate=total?Math.round(wins*100/total):0;return '战绩：'+wins+' 胜 / '+losses+' 负（胜率 '+rate+'%）'+(bestWrong===null?'':' · 最少错误 '+bestWrong+' 次');}
 
 function start(){reset();newRound();}
@@ -276,6 +278,8 @@ function newRound(){
   wrong=0;
   maxWrong=6;
   over=false;
+  recorded=false;
+  roundSeq++;
   render();
   document.getElementById('output').textContent='猜出隐藏的单词！';
 }
@@ -294,6 +298,7 @@ function render(){
       b.disabled=true;
       b.classList.add(target.includes(l)?'correct':'wrong');
     }
+    if(over){b.disabled=true;}
     b.onclick=()=>guess(l);
     kb.appendChild(b);
   });
@@ -404,10 +409,14 @@ document.addEventListener('DOMContentLoaded',function(){
 </div>
 <!-- /SEO 介绍区块 -->
 <script>
+var __lastLoggedRound=-1;
 var __ehm=function(){
   if(typeof TBKit==='undefined')return;
-  var acc=(function(){if(typeof over==='undefined'||!over||typeof wrong==='undefined')return NaN;return wrong;})();
-  if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
+  if(typeof over==='undefined'||!over)return;
+  // 同一局只入账一次：终局后再点字母不重复写历史；相同结果的连续两局各记一条。
+  if(roundSeq===__lastLoggedRound)return;
+  __lastLoggedRound=roundSeq;
+  var acc=(function(){if(typeof wrong==='undefined')return NaN;return wrong;})();
   var lab=(function(){if(typeof over==='undefined'||!over)return '';return ((wrong>=maxWrong)?'失败':'胜利')+' · '+(typeof target!=='undefined'?String(target).toUpperCase():'')+' · 错'+wrong+'次';})();
   var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
   var LBL=EN?'Wrong Guesses':'记录错误次数(次)';
@@ -416,8 +425,7 @@ var __ehm=function(){
   var KEY='__tbn_hangman';
   var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
   if(!Array.isArray(hist))hist=[];
-  var last=hist[hist.length-1];
-  if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
+  hist.push({t:Date.now(),v:acc,l:lab||''});
   if(hist.length>30)hist=hist.slice(-30);
   try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
   var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
