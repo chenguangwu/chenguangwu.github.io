@@ -3157,6 +3157,50 @@ const CASES = [
     ref: "负刚度时主计算早退，旧包装仍调 __hookes_lawExtras：k=-1 是有限数，明细继续算 +20N 并写历史；现主计算置 __hookes_lawValid=false、清空明细表与 diff，包装只在 valid 时生成并记录。空形变量同样清空旧表，恢复有效后才重建。",
   },
 
+  // ── 第60批：摩尔质量首段系数 / 速度零时间 / 卡方列联期望 / 配平预算 / 逻辑门重置 ──
+  {
+    slug: "science/molar-mass-calculator",
+    inputs: { formula: "2H2O" },
+    expect: ["首段不能带化学计量系数"],
+    ref: "首段数字是整式化学计量系数（2H2O 表示两个 H2O 分子），不能当组成 H4O2 算；页面明确拒绝并解释。默认 H2O 不出现该提示。",
+  },
+  {
+    slug: "science/calc-5",
+    inputs: { speed: "5", distance: "", time: "0" },
+    expect: ["求解目标：<strong>距离 s</strong>", "时间换算：0.00 秒"],
+    ref: "t=0、v=5 ⇒ s=v×t=0（0 秒是合法输入）；时间换算为 0.00 秒，不再要求 t>0 而误报参数异常。",
+  },
+  {
+    slug: "science/calc-5",
+    clicks: ["document.getElementById('res').innerHTML='TF '+formatTime(59.96);"],
+    expect: ["TF 1 分 0.0 秒"],
+    ref: "formatTime 先按 0.1 秒舍入总秒数再拆分：59.96→60.0→1 分 0.0 秒，避免 59 分 60.0 秒。",
+  },
+  {
+    slug: "science/chi-square-calculator",
+    inputs: { obs: "10,20,20,40", rowsIn: "2", exp: "" },
+    expect: ["χ² = 0，p = 1"],
+    ref: "2×2 列联表 O=[10,20;20,40]，行合计 30/60、列合计 30/60、总数 90 ⇒ E=[10,20;20,40]，χ²=0。旧实现期望按 90/4=22.5 均匀分配，χ²≈8.89。",
+  },
+  {
+    slug: "science/chi-square-calculator",
+    inputs: { obs: "0,10,0,10", rowsIn: "2", exp: "" },
+    expect: ["边际"],
+    ref: "列联表第一列合计为 0，期望 E=0 会产生除零；页面提示边际为 0、无法生成正期望，不再输出 Infinity/NaN。",
+  },
+  {
+    slug: "science/equation-balancer",
+    clicks: ["var b=[];for(var i=0;i<8;i++){var v=[];for(var j=0;j<10;j++)v.push(new Fraction(j===i?1:0));b.push(v);}var t0=Date.now();var r=searchCombination(b);var ms=Date.now()-t0;document.getElementById('eqInput').value='EQBUDGET '+((r&&r.budgetExceeded&&ms<200)?'OK':'BAD '+ms);"],
+    expect: ["EQBUDGET OK"],
+    ref: "8 维零空间、每向量 10 列时组合数远超预算；searchCombination 立即返回 budgetExceeded（毫秒级），页面据此提示未完成而非冻死。",
+  },
+  {
+    slug: "science/logic-gate-simulator",
+    clicks: ["localStorage.removeItem('logicGateCombo');toggleInput('A');resetInputs();var raw=JSON.parse(localStorage.getItem('logicGateCombo')||'{}');var ta=document.querySelector('#switchA .switch-track');var va=document.getElementById('valA').textContent;document.getElementById('__tbProbe').textContent='LGRESET '+((raw.a===0&&raw.b===0&&!ta.classList.contains('on')&&va==='0')?'OK':'BAD '+JSON.stringify(raw));"],
+    expect: ["LGRESET OK"],
+    ref: "重置 A/B 后必须写回 localStorage；旧实现只改内存与 UI，刷新会恢复旧开关。断言存储 a/b 均为 0、A 开关关闭、显示 0，三条同时成立才 OK。",
+  },
+
 ];
 
 // ---------------------------------------------------------------- main

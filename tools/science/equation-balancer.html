@@ -478,8 +478,13 @@ function searchCombination(basis){
   var k=basis.length;
   var n=basis[0].length;
   var range=k<=2?8:(k<=3?5:3);
-  var best=null,bestMax=Infinity;
+  var maxCombos=200000;
+  if(k>7||Math.pow(2*range+1,k)>maxCombos)return {budgetExceeded:true};
+  var visited=0,best=null,bestMax=Infinity,budgetExceeded=false;
   function rec(idx,weights){
+    if(budgetExceeded)return;
+    visited++;
+    if(visited>maxCombos){budgetExceeded=true;return;}
     if(idx===k){
       if(weights.every(function(w){return w===0;}))return;
       var vec=[];
@@ -501,7 +506,7 @@ function searchCombination(basis){
     for(var w=-range;w<=range;w++){weights.push(w);rec(idx+1,weights);weights.pop();}
   }
   rec(0,[]);
-  return best;
+  return budgetExceeded?{budgetExceeded:true}:{coeffs:best};
 }
 
 /* ---------- 配平主流程 ---------- */
@@ -558,7 +563,11 @@ function balanceEquation(eqStr){
     if(allNeg)ints=ints.map(function(x){return -x;});
     if((allPos||allNeg)&&ints.every(function(x){return x!==0;}))coeffs=ints;
   }else{
-    coeffs=searchCombination(basis);
+    var sr=searchCombination(basis);
+    if(sr&&sr.budgetExceeded){
+      return {error:'该方程零空间维数较高，全正系数组合搜索已超过 200000 次预算并停止（未完成，不代表无解）。请减少独立物种或补充约束；也可用专业配平工具复核。'};
+    }
+    coeffs=sr?sr.coeffs:null;
   }
 
   if(!coeffs){

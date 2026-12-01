@@ -319,15 +319,31 @@ function calc() {
   let resultV = v, resultS = s, resultT = t;
   let solved = '';
 
-  if (isNaN(v) && !isNaN(s) && !isNaN(t) && t > 0) {
-    resultV = s / t;
-    solved = '速度 v';
-  } else if (isNaN(s) && !isNaN(v) && !isNaN(t) && t > 0) {
+  if (isNaN(v) && !isNaN(s) && !isNaN(t)) {
+    if (t > 0) {
+      resultV = s / t;
+      solved = '速度 v';
+    } else if (s === 0) {
+      resEl.innerHTML='<p style="color:var(--warning);">时间为 0 且距离为 0，速度不唯一（任意速度都满足 s = v × t），请再输入一个非零量。</p>';
+      return;
+    } else {
+      resEl.innerHTML='<p style="color:var(--danger);">时间为 0、距离非零，无法求出有限速度（s / 0 未定义）。</p>';
+      return;
+    }
+  } else if (isNaN(s) && !isNaN(v) && !isNaN(t)) {
     resultS = v * t;
     solved = '距离 s';
-  } else if (isNaN(t) && !isNaN(s) && !isNaN(v) && v > 0) {
-    resultT = s / v;
-    solved = '时间 t';
+  } else if (isNaN(t) && !isNaN(s) && !isNaN(v)) {
+    if (v > 0) {
+      resultT = s / v;
+      solved = '时间 t';
+    } else if (s === 0) {
+      resEl.innerHTML='<p style="color:var(--warning);">速度为 0 且距离为 0，时间不唯一（任意时间都满足 s = v × t），请再输入一个非零量。</p>';
+      return;
+    } else {
+      resEl.innerHTML='<p style="color:var(--danger);">速度为 0、距离非零，无法求出时间（s / 0 未定义）。</p>';
+      return;
+    }
   } else {
     // If all three provided, validate consistency
     if (!isNaN(v) && !isNaN(s) && !isNaN(t)) {
@@ -335,9 +351,9 @@ function calc() {
       const diff = Math.abs(expectedS - s);
       const __g2=`
         <p>已输入全部三个量，校验一致性：</p>
-        <p>按 v × t 计算距离应为 <strong>${expectedS.toFixed(4)}</strong> m</p>
-        <p>您输入的距离为 <strong>${s.toFixed(4)}</strong> m</p>
-        <p>偏差：<strong style="color:${diff < 0.001 ? 'var(--success)' : 'var(--warning)'};">${diff.toFixed(4)}</strong> m</p>
+        <p>按 v × t 计算距离应为 <strong>${fmtVal(expectedS)}</strong> m</p>
+        <p>您输入的距离为 <strong>${fmtVal(s)}</strong> m</p>
+        <p>偏差：<strong style="color:${diff < 1e-9 ? 'var(--success)' : 'var(--warning)'};">${fmtVal(diff)}</strong> m</p>
       `;resEl.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
       return;
     }
@@ -345,25 +361,36 @@ function calc() {
     return;
   }
 
-  const speedDisplay = unit === 'kmh' ? (resultV * 3.6).toFixed(4) + ' km/h' : resultV.toFixed(4) + ' m/s';
+  const speedDisplay = unit === 'kmh' ? fmtVal(resultV * 3.6) + ' km/h' : fmtVal(resultV) + ' m/s';
   const timeHms = formatTime(resultT);
 
   const __g4=`
     <p>求解目标：<strong>${solved}</strong></p>
     <div class="data-grid" style="margin-top:10px;">
       <div class="data-card"><div class="num">${speedDisplay}</div><div class="label">速度 v</div></div>
-      <div class="data-card"><div class="num">${resultS.toFixed(4)}</div><div class="label">距离 s（m）</div></div>
-      <div class="data-card"><div class="num">${resultT.toFixed(4)}</div><div class="label">时间 t（s）</div></div>
+      <div class="data-card"><div class="num">${fmtVal(resultS)}</div><div class="label">距离 s（m）</div></div>
+      <div class="data-card"><div class="num">${fmtVal(resultT)}</div><div class="label">时间 t（s）</div></div>
     </div>
     <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">时间换算：${timeHms}</p>
   `;resEl.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 
+function fmtVal(v) {
+  if (!isFinite(v)) return '—';
+  if (v === 0) return '0';
+  if (Math.abs(v) < 0.0001) return v.toExponential(4);
+  return v.toFixed(4);
+}
+
 function formatTime(seconds) {
-  if (seconds < 60) return seconds.toFixed(2) + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" s":" 秒");
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = (seconds % 60).toFixed(1);
+  if (!isFinite(seconds) || seconds < 0) return '—';
+  // 先按 0.1 秒舍入总秒数，再拆分时分秒；避免 59.96 s 被格式化为「59 分 60.0 秒」。
+  const total = Math.round(seconds * 10) / 10;
+  if (total < 60) return total.toFixed(2) + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" s":" 秒");
+  const h = Math.floor(total / 3600);
+  const rem = total - h * 3600;
+  const m = Math.floor(rem / 60);
+  const s = (rem - m * 60).toFixed(1);
   if (h > 0) return `${h} 小时 ${m} 分 ${s} 秒`;
   return `${m} 分 ${s} 秒`;
 }

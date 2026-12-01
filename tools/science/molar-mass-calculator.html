@@ -269,12 +269,14 @@ function parseFormula(s){
   const segments=s.split('·');
   if(segments.some(function(x){return x.length===0;})) return null; // 空水合段（如 H2O··NaCl）直接判错
   if(segments.length===0) return null;
-  for(const seg of segments){
+  for(let segIdx=0;segIdx<segments.length;segIdx++){
+    const seg=segments[segIdx];
     const m=seg.match(/^(\d+)([\s\S]*)$/);
     let coef=1;
     if(m){
       const cv=Number(m[1]);
       if(!Number.isSafeInteger(cv)||cv<1) return null; // 段前系数必须为正整数，0H2O 不再得到 0 g/mol
+      if(segIdx===0) return null; // 首段数字是整式化学计量系数（2H2O 表示两个 H2O 分子），不是式量组成，不能当作原子个数
       coef=cv;
     }
     const body=m?m[2]:seg;
@@ -297,6 +299,10 @@ function initElements(){
 function calc(){
   const f=document.getElementById('formula').value.trim();
   if(!f){document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--text-muted);padding:16px;">请输入化学式</p>';return;}
+  if(/^\d+/.test(f)){
+    document.getElementById('result').innerHTML='<p style="color:#ef5350;text-align:center;padding:16px;">⚠️ 首段不能带化学计量系数：2H2O 表示 2 个 H2O 分子，单个式量摩尔质量仍按 H2O 计算（约 18.015 g/mol）。请去掉首段系数，水合物后段（如 CuSO4·5H2O 的 5H2O）才保留系数。</p>';
+    return;
+  }
   const comp=parseFormula(f);
   if(!comp){document.getElementById('result').innerHTML='<p style="color:#ef5350;text-align:center;padding:16px;">⚠️ 化学式格式有误：括号不配对或含无法识别字符；空水合段、零/非正整数系数或空括号也会被拒绝</p>';return;}
   let total=0;let parts=[];let breakdown='';
