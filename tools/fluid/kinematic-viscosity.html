@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入动力黏度 μ 与密度 ρ，求运动黏度。">Compute kinematic viscosity ν = μ/ρ from dynamic viscosity μ and fluid density ρ, for rheological specification of oils and coatings and for viscosity input in Reynolds number calculations.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">运动黏度：ν = μ ÷ ρ（m²/s，μ 动力黏度 Pa·s、ρ 密度 kg/m³）；联动卡：mm²/s 口径 = ν × 10⁶，并回显 μ、ρ。校验：μ 与 ρ 两项非空守卫（无分母报错项）。判据：无固定分级，水 20℃ 约 1.0×10⁻⁶ m²/s（即 1 mm²/s）。</div>
+      <div class="formula-eq">运动黏度：ν = μ ÷ ρ（m²/s，μ 动力黏度 Pa·s、ρ 密度 kg/m³）；联动卡：mm²/s 口径 = ν × 10⁶，并回显 μ、ρ。校验：μ 与 ρ 必须为正（>0），负值或零值拦截并停止结果与历史。判据：无固定分级，水 20℃ 约 1.0×10⁻⁶ m²/s（即 1 mm²/s）。</div>
       <p class="formula-desc">输入动力黏度 μ 与密度 ρ，求运动黏度。</p>
     </div>
 
@@ -294,16 +294,17 @@ function __tbInputGuardCore(_ids,_labels){
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
     return __msg;
   }
-  // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"rho": "密度 ρ (kg/m³)"};
-  for(var _d=0;_d<_ids.length;_d++){
-    if(!(_ids[_d] in __D)) continue;
-    var _de=document.getElementById(_ids[_d]);
-    if(!_de) continue;
-    if(_de.classList&&_de.classList.remove)_de.classList.remove('input-error');
-    if(parseFloat(String(_de.value==null?'':_de.value).trim())===0){
-      if(_de.classList&&_de.classList.add)_de.classList.add('input-error');
-      return __TPL2.replace('%s',__D[_ids[_d]]);
+  // 正值受限项：动力黏度 μ 与密度 ρ 按普通流体模型必须为正（>0）
+  var __TPL4="<p style=\"color:var(--danger)\">⚠ 「%s」必须为正数（> 0）。</p>";
+  var __P={"mu": "动力黏度 μ (Pa·s)", "rho": "密度 ρ (kg/m³)"};
+  for(var _p=0;_p<_ids.length;_p++){
+    if(!(_ids[_p] in __P)) continue;
+    var _pe=document.getElementById(_ids[_p]);
+    if(!_pe) continue;
+    var _pv=parseFloat(String(_pe.value==null?'':_pe.value).trim());
+    if(!isNaN(_pv)&&_pv<=0){
+      if(_pe.classList&&_pe.classList.add)_pe.classList.add('input-error');
+      return __TPL4.replace('%s',__P[_ids[_p]]);
     }
   }
   // 全零：任何一项作分母都会得到 Infinity/NaN。页面公式本身没错，是输入无意义
@@ -348,6 +349,7 @@ function __kinematic_viscosityExtras(){
     var mu=num('mu'),rho=num('rho');
     var nu=mu/rho;
     if (!isFinite(__kinematic_viscosityNum('mu')) || !isFinite(__kinematic_viscosityNum('rho'))) return;
+    if (mu<=0 || rho<=0) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#kinematic_viscosityTable',{
         head: en?['Item','Value']:['项目','数值'],
