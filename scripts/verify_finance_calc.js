@@ -4616,8 +4616,8 @@ const CASES = [
   {
     slug: "finance/inflation-calculator",
     inputs: { amt: "0", rate: "3", years: "20" },
-    expect: ["「amt」是本计算的分母，不能为 0"],
-    ref: "边界例：当前金额 0 会使购买力变化率 (现值/0−1)×100 无定义，页面已有 __tbInputGuard 分母守卫并显式提示（已拦截，无需改算）。默认态 100,000 元不出现该串。",
+    expect: ["N/A（金额为 0，相对百分比无法计算）", "¥0"],
+    ref: "边界例：金额 0 不再被整体拒绝——购买力/所需金额算得 0 结果；只有需要用金额作分母的相对百分比（购买力变化/现值比例）单独标 N/A，不输出 NaN%。表格累计缩水列同样标 N/A。默认态 100,000 元不出现该 N/A 串。",
   },
   {
     slug: "finance/analysis-risk",
@@ -6699,6 +6699,49 @@ const CASES = [
     clicks: ["calc();var fv=document.getElementById('totalFV').textContent;var inv=document.getElementById('totalInvested').textContent;var bad=/NaN|Infinity/.test(fv+inv);document.getElementById('__tbProbe').textContent='CMPZERO '+((!bad&&fv==='0'&&inv==='0')?'OK':'BAD '+fv+'/'+inv);"],
     expect: ["CMPZERO OK"],
     ref: "第2批：本金 0、定投 0 仍是合法输入，drawChart 纵轴 range 在 maxVal=minVal=0 时兜底为 1，曲线退化为 0 基线，不得出现 NaN 坐标；总资产/累计投入均为 0（fmtShort 小于 1000 走 toFixed(0)，输出「0」而非「0.00」）。旧实现以 (maxVal−minVal) 作分母，全零时所有曲线坐标为 NaN。默认本金 10,000 ⇒ 不命中。"
+  },
+  // ===== 第3批新增 =====
+  {
+    slug: "finance/currency-converter",
+    inputs: { batchInput: "<img src=x onerror=alert(1)>" },
+    clicks: ["calcBatch();var h=String(document.getElementById('batchResult').innerHTML);document.getElementById('__tbProbe').textContent='CCESC '+(h.indexOf('&lt;img')>=0?'OK':'BAD')+' '+(h.indexOf('<img')>=0?'RAW':'ESC');"],
+    expect: ["CCESC OK ESC"],
+    ref: "第3批：批量非法行原文直接拼 innerHTML 会把 <img onerror> 解析成真实元素；修复后经 HTML 转义（&lt;img…&gt;）写入错误汇总与无效金额单元格。探针锁 innerHTML 含转义实体、且不含未转义 <img 标签。默认批量空 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/salary-calculator",
+    inputs: { salary: "-5000", threshold: "5000", monthsPerYear: "12" },
+    clicks: ["currentMode='monthly';var d=document.getElementById.bind(document);d('salary').value='-5000';calculate();var b=String(d('salaryBaseNote').innerHTML),a=d('afterTaxAmount').textContent;d('__tbProbe').textContent='SALNEG '+(b.indexOf('「工资」须为 ≥0')>=0&&a==='--'?'OK':'BAD');"],
+    expect: ["SALNEG OK"],
+    ref: "第3批：负工资金额旧实现 getNum()||0 静默按 0 或负值透传，负扣款抬高税后收入；修复后金额字段须 ≥0（合法 0 保留），负额点名字段并清空主结果/累计结果。探针锁拒绝提示与结果清空；默认月薪 20000 为正常结果 ⇒ BAD ⇒ 强判别。"
+  },
+  {
+    slug: "finance/salary-calculator",
+    inputs: { salary: "20000", pensionRate: "60", threshold: "5000", monthsPerYear: "12" },
+    clicks: ["currentMode='monthly';var d=document.getElementById.bind(document);d('pensionRate').value='60';calculate();var b=String(d('salaryBaseNote').innerHTML),a=d('afterTaxAmount').textContent;d('__tbProbe').textContent='SALRATE '+(b.indexOf('养老保险比例」须在 0–50%')>=0&&a==='--'?'OK':'BAD');"],
+    expect: ["SALRATE OK"],
+    ref: "第3批：养老保险比例 60% 属非法区间（社保个人缴费比例实务上限远低于此），旧实现直接 /100 参与计算；修复后六个比例字段限 0–50%，越界点名提示并清空结果。默认 8% ⇒ 不命中。"
+  },
+  {
+    slug: "finance/investment-roi",
+    inputs: { aCost: "1000", aRate: "10", aYears: "5", aAdd: "100", bCost: "1000", bRate: "10", bYears: "5", bAdd: "100" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};switchTab('compare');calcCompare();var h=String(document.getElementById('compareStats').innerHTML);document.getElementById('__tbProbe').textContent='ROIBASIS '+(h.indexOf('Total outlay = initial cost + yearly top-up')>=0&&h.indexOf('A: 5 times, B: 5 times')>=0?'OK':'BAD');"],
+    expect: ["ROIBASIS OK"],
+    ref: "第3批：对比模型累计投入 = 初始成本 + 每年追加 × 实际次数（5 次）；旧英文口径却写 Total outlay is cost only，与追加现金流冲突。修复后英文说明与中文一致，写明总投入含初始投资与实际追加次数金额。默认追加 0 ⇒ 英文句不含 top-up 次数表述 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/loan-amortization",
+    inputs: { loanAmount: "-1", annualRate: "4.9", loanYears: "30" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};document.getElementById('loanAmount').value='-1';calc();var h=String(document.getElementById('resultBox').innerHTML);document.getElementById('__tbProbe').textContent='AMORTEN '+(h.indexOf('Loan principal must be > 0')>=0&&h.indexOf('贷款金额须')<0?'OK':'BAD');"],
+    expect: ["AMORTEN OK"],
+    ref: "第3批：金额/利率/年限越界提示旧版硬编码中文，英文态残留；修复后经 __laTx 按当前语言生成完整英文句子。探针锁英文提示出现、中文模板串消失。默认合法 100 万 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/loan-amortization",
+    inputs: { loanAmount: "1000000", annualRate: "4.9", loanYears: "30", prepayMonth: "30.5", prepayAmount: "10000" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};document.getElementById('prepayCard').style.display='block';calc();document.getElementById('prepayMonth').value='30.5';calcPrepay();var h=String(document.getElementById('prepayResult').innerHTML);document.getElementById('__tbProbe').textContent='AMORTPP '+(h.indexOf('decimals are not accepted')>=0&&h.indexOf('不支持小数')<0?'OK':'BAD');"],
+    expect: ["AMORTPP OK"],
+    ref: "第3批：提前还款期数填小数时旧版提示为中文模板（当前「30.5」），英文态残留；修复后越界/空值提示按当前语言双语。探针锁英文小数提示出现、中文串消失。默认整数期数 ⇒ 不命中。"
   },
 
 ];

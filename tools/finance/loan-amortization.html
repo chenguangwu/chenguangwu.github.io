@@ -319,7 +319,11 @@ function __tbInputGuard(_ids,_labels){
 }
 function __tbInputGuardCore(_ids,_labels){
   _ids=_ids||[]; _labels=_labels||[];
-  var __TPL='请填写「%s」后再计算。';
+  var __isEnG=false;
+  try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) __isEnG=TBKit.util.isEn(); }catch(x){}
+  try{ if(!__isEnG && new URLSearchParams(location.search).get('lang')==='en-US') __isEnG=true; }catch(x){}
+  var __EN_LABELS={loanAmount:'Loan principal (CNY)', annualRate:'Annual rate (%)', loanYears:'Loan term', balloonMonths:'Balloon term (months)', balloonRatio:'Balloon ratio (%)', prepayMonth:'Prepayment period', prepayAmount:'Prepayment amount'};
+  var __TPL=__isEnG?'Enter "%s" before calculating.':'请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
   // F-N226：隐藏的尾款/提前还款字段不参与 calc()，不应强制非空
@@ -341,7 +345,7 @@ function __tbInputGuardCore(_ids,_labels){
   }
   if(_firstBad>=0){
     var _bad=_firstBad;
-    var _lbl=(_labels&&_labels[_bad])||_ids[_bad];
+    var _lbl=__isEnG ? (__EN_LABELS[_ids[_bad]]||_ids[_bad]) : ((_labels&&_labels[_bad])||_ids[_bad]);
     var __msg=__TPL.replace('%s',_lbl);
     var _fe=document.getElementById(_ids[_bad]);
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
@@ -366,7 +370,9 @@ function __tbInputGuardCore(_ids,_labels){
   if(_nums.length>0){
     var _allZero=true;
     for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
-    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
+    if(_allZero) return (__isEnG
+      ? "<p style=\"color:var(--danger)\">⚠ Inputs cannot all be 0: at least one non-zero number is required, otherwise the result is meaningless.</p>"
+      : "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>");
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -495,7 +501,7 @@ var amount = +loanAmountEl.value || 0;
   annualRateEl.classList.toggle('input-error', !(annualRate >= 0 && annualRate <= 100));
   loanYearsEl.classList.toggle('input-error', !yearsOk);
   if (!basicOk) {
-    document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">贷款金额须 > 0、年利率 0–100%，贷款年限须为正整数年（1–1000 年，最多 12000 期）</p>';
+    document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">' + __laTx('贷款金额须 > 0、年利率 0–100%，贷款年限须为正整数年（1–1000 年，最多 12000 期）', 'Loan principal must be > 0, annual rate 0–100%, and the term a positive integer year (1–1000 years, at most 12,000 installments).') + '</p>';
     return;
   }
   if (method === 'balloon') {
@@ -507,7 +513,7 @@ var amount = +loanAmountEl.value || 0;
     bmEl.classList.toggle('input-error', !bmOk);
     brEl.classList.toggle('input-error', !brOk);
     if (!bmOk || !brOk) {
-      document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">气球贷还款期数须为正整数月（不接受小数，如 30.5 请改为 30 或 31），期末尾款比例须为 0–100</p>';
+      document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">' + __laTx('气球贷还款期数须为正整数月（不接受小数，如 30.5 请改为 30 或 31），期末尾款比例须为 0–100', 'The balloon term must be a positive integer month (no decimals; e.g. 30.5 should be 30 or 31), and the balloon ratio must be 0–100.') + '</p>';
       return;
     }
     // F-N228：气球贷期数不能超出贷款年限对应的总月数，否则「年限」输入形同虚设
@@ -861,21 +867,21 @@ function calcPrepay() {
   var base = originalScheduleData.length ? originalScheduleData : scheduleData;
 
   if (!base.length) {
-    document.getElementById('prepayResult').innerHTML='<p style="color:var(--danger);">请先完成主贷款计算，再模拟提前还款。</p>';
+    document.getElementById('prepayResult').innerHTML='<p style="color:var(--danger);">' + __laTx('请先完成主贷款计算，再模拟提前还款。', 'Complete the main loan calculation first, then simulate prepayment.') + '</p>';
     return;
   }
   if (prepayRaw === '') {
-    document.getElementById('prepayResult').innerHTML='<p style="color:var(--danger);">请输入提前还款期数（第 N 期后），留空不会默认按第 1 期计算</p>';
+    document.getElementById('prepayResult').innerHTML='<p style="color:var(--danger);">' + __laTx('请输入提前还款期数（第 N 期后），留空不会默认按第 1 期计算', 'Enter the prepayment period (after the Nth installment); leaving it blank does not default to period 1.') + '</p>';
     __laRestoreOriginal();
     return;
   }
   if (!/^\d+$/.test(prepayRaw)) {
-    document.getElementById('prepayResult').innerHTML='<p style="color:var(--danger);">提前还款期数须为整数，不支持小数（当前「' + prepayRaw + '」）。</p>';
+    document.getElementById('prepayResult').innerHTML='<p style="color:var(--danger);">' + __laTx('提前还款期数须为整数，不支持小数（当前「' + prepayRaw + '」）。', 'The prepayment period must be an integer; decimals are not accepted (current "' + prepayRaw + '").') + '</p>';
     __laRestoreOriginal();
     return;
   }
   if (!isFinite(prepayMonth) || prepayMonth < 1 || prepayMonth >= base.length) {
-    document.getElementById('prepayResult').innerHTML='<p style="color:var(--danger);">提前还款期数须为 1 至最后一期之前的整数（当前共 ' + base.length + ' 期）</p>';
+    document.getElementById('prepayResult').innerHTML='<p style="color:var(--danger);">' + __laTx('提前还款期数须为 1 至最后一期之前的整数（当前共 ' + base.length + ' 期）', 'The prepayment period must be an integer from 1 up to the installment before the last (currently ' + base.length + ' installments).') + '</p>';
     __laRestoreOriginal();
     return;
   }
