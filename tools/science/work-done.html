@@ -128,7 +128,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="由力的大小、位移与夹角，按 W = F·d·cosθ 计算恒力所做的功。">Compute the work done by a constant force from its magnitude, displacement and included angle with W = F·d·cosθ.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq" data-zh="恒力做功（本页代码口径，θ 先化弧度）：W=F·d·cosθ（J，常规 1 位；小于 0.1 时按有效位/科学计数，避免 0.01 J 显示成 0.0 J）；沿位移分力=F·cosθ（N，常规 3 位）；垂直分力=F·sinθ（N，常规 3 位）。校验：无输入守卫，非数值按 0 兜底。判据：θ&lt;90° W&gt;0 正功、θ=90° W=0 不做功、θ&gt;90° W&lt;0 负功；扫描图按 0°~180° 每 15° 展示功的余弦衰减与垂直分力的正弦拱形。">Work by a constant force (per this page's code, θ converted to radians first): W=F·d·cosθ (J, 1 decimal normally; when below 0.1 use significant digits or scientific notation so 0.01 J never shows as 0.0 J); component along displacement=F·cosθ (N, 3 decimals normally); perpendicular component=F·sinθ (N, 3 decimals normally). Validation: no input guards; non-numeric values fall back to 0. Grading: θ<90° gives W>0 positive work, θ=90° gives W=0 no work, θ>90° gives W<0 negative work; the sweep chart shows the cosine falloff of work and the sine arch of the perpendicular component from 0° to 180° every 15°.</div>
+      <div class="formula-eq" data-zh="恒力做功（本页代码口径，θ 先化弧度）：W=F·d·cosθ（J，常规 1 位；小于 0.1 时按有效位/科学计数，避免 0.01 J 显示成 0.0 J）；沿位移分力=F·cosθ（N，常规 3 位）；垂直分力=F·sinθ（N，常规 3 位）。校验：F、d、θ 必须为非负有限值，θ 限定 0°–180°；空值提示填写，非法输入清空结果与图表。判据：θ&lt;90° W&gt;0 正功、θ=90° W=0 不做功、θ&gt;90° W&lt;0 负功；扫描图按 0°~180° 每 15° 展示功的余弦衰减与垂直分力的正弦拱形。">Work by a constant force (per this page's code, θ converted to radians first): W=F·d·cosθ (J, 1 decimal normally; when below 0.1 use significant digits or scientific notation so 0.01 J never shows as 0.0 J); component along displacement=F·cosθ (N, 3 decimals normally); perpendicular component=F·sinθ (N, 3 decimals normally). Validation: F, d and θ must be finite and non-negative, with θ limited to 0°–180°; empty fields prompt for input and invalid values clear the result and chart. Grading: θ<90° gives W>0 positive work, θ=90° gives W=0 no work, θ>90° gives W<0 negative work; the sweep chart shows the cosine falloff of work and the sine arch of the perpendicular component from 0° to 180° every 15°.</div>
       <div class="formula-desc">由力的大小、位移与夹角，按 W = F·d·cosθ 计算恒力所做的功。</div>
     </div>
 
@@ -260,7 +260,13 @@ function fmtComp(x){ if(!isFinite(x)) return '—'; if(x===0||Math.abs(x)<1e-12)
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
             var __ig=__tbInputGuard(['F','d','theta'],['力 F (N)','位移 d (m)','夹角 θ (°)']);if(__ig){__tbClear(['work_doneTable','wkdnChart']);const __g0='<p style="color:var(--danger)">⚠ '+__ig+'</p>';ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
-            const F=num('F'), d=num('d'), th=num('theta')*Math.PI/180;
+            const F=num('F'), d=num('d'), thDeg=num('theta'), th=thDeg*Math.PI/180;
+            if(!isFinite(F)||!isFinite(d)||!isFinite(thDeg)||F<0||d<0||thDeg<0||thDeg>180){
+              window.__work_doneValid=false; __tbClear(['work_doneTable','wkdnChart','work_doneDiff','work_doneHist']);
+              const __gw='<p style="color:var(--danger)">⚠ 力与位移按大小输入，必须为非负有限值；夹角限定 0°–180°（超过 180° 请换用两向量夹角的小角表示）。</p>';
+              ToolBox.setResult('result',__gw); return;
+            }
+            window.__work_doneValid=true;
             const W = F*d*Math.cos(th);
             const __g1=dataGrid([ [fmtWork(W)+' J', '功 W = F·d·cosθ'],
                 [fmtComp(F*Math.cos(th)), '沿位移分力 (N)'],
@@ -277,9 +283,9 @@ function __work_doneNum(id){var e=document.getElementById(id);var v=e?parseFloat
 function __work_doneExtras(){
     function __work_doneRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var F=num('F'), d=num('d'), th=num('theta')*Math.PI/180;
+    var F=num('F'), d=num('d'), thDeg=num('theta'), th=thDeg*Math.PI/180;
     var W = F*d*Math.cos(th);
-    if (!isFinite(__work_doneNum('F')) || !isFinite(__work_doneNum('d')) || !isFinite(__work_doneNum('theta'))) return;
+    if (!isFinite(__work_doneNum('F')) || !isFinite(__work_doneNum('d')) || !isFinite(__work_doneNum('theta')) || F<0 || d<0 || thDeg<0 || thDeg>180) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#work_doneTable',{
         head: en?['Item','Value']:['项目','数值'],

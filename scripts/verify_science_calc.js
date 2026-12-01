@@ -2502,7 +2502,8 @@ const CASES = [
       "voutDesired": "42"
     },
     "expect": [
-      "21000.00 mW"
+      "21.000 V",
+      "10.50 mW"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"vin\":\"42\",\"r1\":\"42\",\"r2\":\"42\",\"voutDesired\":\"42\"}，输出区含「 V\n50.0%\n500.00 mA\n21000.00 mW\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -3867,7 +3868,7 @@ const CASES = [
   {
     slug: "science/centripetal-force",
     inputs: { m: "2", v: "10", r: "-5" },
-    expect: ["请输入有效的质量、非负线速度与正半径"],
+    expect: ["请输入有效的非负质量与正半径"],
     ref: "第74批：半径必须为正、质量与速率大小非负，负数半径不得进入计算或曲线；旧版虽校验主结果，但图表 sweep 未校验会继续以负半径绘制。"
   },
   {
@@ -4608,7 +4609,7 @@ const CASES = [
     slug: "science/geo-distance-calculator",
     inputs: {},
     clicks: ["document.getElementById('lat1').value='';calculate();", "document.getElementById('lat1').value='31.2';document.getElementById('lon1').value='121.5';document.getElementById('lat2').value='39.9';document.getElementById('lon2').value='116.4';calculate();"],
-    expect: ["已绘制：路线与方位指针来自当前有效坐标"],
+    expect: ["大圆路径球面示意（跨日期变更线自动断开续画）"],
     ref: "第84批：无效→有效后必须重新绘制并恢复有效状态说明，不能停留在待输入提示。",
   },
   {
@@ -4688,6 +4689,105 @@ const CASES = [
     clicks: ["document.getElementById('m').value='10';document.getElementById('g').value='9.81';document.getElementById('h').value='5';document.getElementById('h2').value='2';calcTool();"],
     expect: ["-294.3 J", "势能变化 ΔE_p = mg(h₂−h₁)"],
     ref: "第85批：h₂<h₁ 时 ΔE_p=10×9.81×(2−5)=−294.3 J，负号表示势能减少，不能取绝对值。",
+  },
+
+  {
+    slug: "science/centripetal-force",
+    inputs: {},
+    clicks: ["document.getElementById('inputMode').value='rpm';document.getElementById('rpm').value='60';document.getElementById('r').value='5';document.getElementById('m').value='2';calcTool();"],
+    expect: ["394.8 N", "ω = 2π·n/60 = 6.2832 rad/s", "31.4159 m/s"],
+    ref: "第86批：60 r/min → ω=2π×60/60=6.2832 rad/s，r=5 m → v=31.4159 m/s，F=2×31.4159²/5=394.8 N；旧版只能输入线速度。",
+  },
+  {
+    slug: "science/centripetal-force",
+    inputs: {},
+    clicks: ["document.getElementById('inputMode').value='omega';document.getElementById('omega').value='2';document.getElementById('r').value='5';document.getElementById('m').value='2';calcTool();"],
+    expect: ["40.0 N", "v = ω·r = 2×5 = 10 m/s"],
+    ref: "第86批：ω=2 rad/s、r=5 m ⇒ v=10 m/s，F=2×100/5=40 N；与 rpm 60 输入等价。",
+  },
+  {
+    slug: "science/centripetal-force",
+    inputs: {},
+    clicks: ["document.getElementById('inputMode').value='period';document.getElementById('period').value='3.141592653589793';document.getElementById('r').value='5';document.getElementById('m').value='2';calcTool();"],
+    expect: ["40.0 N", "ω = 2π/T = 2 rad/s"],
+    ref: "第86批：T=π s ⇒ ω=2π/T=2 rad/s ⇒ v=10 m/s ⇒ F=40 N，与 ω=2 等价。",
+  },
+  {
+    slug: "science/centripetal-force",
+    inputs: {},
+    clicks: ["document.getElementById('inputMode').value='rpm';document.getElementById('rpm').value='0';document.getElementById('r').value='5';document.getElementById('m').value='2';calcTool();"],
+    expect: ["0.0 N", "未定义（v=0）"],
+    ref: "第86批：n=0 ⇒ v=0，向心力与加速度为 0，但周期不可用，必须标未定义而不是 0 或 Infinity。",
+  },
+  {
+    slug: "science/geo-distance-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('lat1').value='0';document.getElementById('lon1').value='179';document.getElementById('lat2').value='0';document.getElementById('lon2').value='-179';calculate();"],
+    expect: ["大圆路径球面示意（跨日期变更线自动断开续画）"],
+    ref: "第86批：旧版对经纬度分别线性插值，跨日期变更线时经度越界、线路不等于 haversine 依据的大圆；现改球面大圆插值并在画布边界续画。",
+  },
+  {
+    slug: "science/work-done",
+    inputs: {},
+    clicks: ["document.getElementById('F').value='-10';document.getElementById('d').value='1';document.getElementById('theta').value='0';calcTool();"],
+    expect: ["力与位移按大小输入，必须为非负有限值"],
+    ref: "第86批：旧版允许负力并输出负功，与「大小+夹角」口径冲突；现负力/负位移直接拒绝。",
+  },
+  {
+    slug: "science/work-done",
+    inputs: {},
+    clicks: ["document.getElementById('F').value='50';document.getElementById('d').value='10';document.getElementById('theta').value='181';calcTool();"],
+    expect: ["夹角限定 0°–180°"],
+    ref: "第86批：夹角超过 180° 旧版照算 cos 得错误符号；现限定 0°–180°。",
+  },
+  {
+    slug: "science/work-done",
+    inputs: {},
+    clicks: ["document.getElementById('F').value='50';document.getElementById('d').value='10';document.getElementById('theta').value='90';calcTool();"],
+    expect: ["0.0 J", "0.000"],
+    ref: "第86批：θ=90° 时 W=F·d·cos90°=0，沿位移分力为 0；用于守住合法边界不被新校验误杀。",
+  },
+  {
+    slug: "science/work-done",
+    inputs: {},
+    clicks: ["document.getElementById('F').value='50';document.getElementById('d').value='10';document.getElementById('theta').value='180';calcTool();"],
+    expect: ["-500.0 J"],
+    ref: "第86批：θ=180° 反向时 W=-500 J，负功仍合法；范围校验只拦 >180°，不拦 180°。",
+  },
+  {
+    slug: "science/nato-phonetic",
+    inputs: {},
+    clicks: ["document.getElementById('direction').value='decode';document.getElementById('input').value='HOTEL - ECHO - LIMA - LIMA - OSCAR / WHISKEY - OSCAR - ROMEO - LIMA - DELTA';convert();"],
+    expect: ["HELLO WORLD"],
+    ref: "第86批：反向解码 HOTEL/ECHO/LIMA/LIMA/OSCAR / WHISKEY… → HELLO WORLD；/ 表示单词边界，- 只分隔字母。",
+  },
+  {
+    slug: "science/nato-phonetic",
+    inputs: {},
+    clicks: ["document.getElementById('direction').value='decode';document.getElementById('input').value='ALFA ZZZ';convert();"],
+    expect: ["A[ZZZ]", "未识别词：ZZZ"],
+    ref: "第86批：未知词不能静默丢弃；解码结果保留 [ZZZ] 并单列未识别词。ALFA 是 Alpha 的 NATO 官方拼写变体。",
+  },
+  {
+    slug: "science/voltage-divider-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('vin').value='12';document.getElementById('r1Unit').value='kohm';document.getElementById('r2Unit').value='kohm';document.getElementById('r1').value='10';document.getElementById('r2').value='10';document.getElementById('rload').value='';calc();"],
+    expect: ["6.000 V", "0.60 mA"],
+    ref: "第86批：10 kΩ/10 kΩ 与旧版 10000 Ω 等价，Vout=6 V、I=12/20k=0.60 mA；单位选择必须无损换算。",
+  },
+  {
+    slug: "science/voltage-divider-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('vin').value='12000';document.getElementById('vinUnit').value='mV';document.getElementById('r1Unit').value='kohm';document.getElementById('r2Unit').value='kohm';document.getElementById('r1').value='10';document.getElementById('r2').value='10';document.getElementById('rload').value='';calc();"],
+    expect: ["6.000 V"],
+    ref: "第86批：12000 mV = 12 V，应与 12 V 输入得到同一 6 V，验证电压单位换算。",
+  },
+  {
+    slug: "science/voltage-divider-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('vin').value='12';document.getElementById('vinUnit').value='V';document.getElementById('r1Unit').value='kohm';document.getElementById('r2Unit').value='kohm';document.getElementById('rloadUnit').value='kohm';document.getElementById('r1').value='10';document.getElementById('r2').value='10';document.getElementById('rload').value='10';calc();"],
+    expect: ["4.000 V", "比空载下降 2.000 V", "电源总功率"],
+    ref: "第86批：RL=10 kΩ 与 R2 并联得 5 kΩ，Vout=12×5/(10+5)=4 V，比空载 6 V 下降 2 V；同时列出负载与电阻功耗。",
   },
 ];
 

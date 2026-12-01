@@ -118,7 +118,7 @@
   <div class="card tool-card-accent" style="--tool-accent:#06B6D4;">
      <h2 data-zh="📡 NATO 音标字母">📡 NATO Phonetic Alphabet Converter</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">输入转大写后逐字符处理：空格渲染为间隔，命中字母表则输出「字母 + 该字母在所选方案下的音标词」，未命中字符原样输出；支持多套音标方案按索引切换，输出长度与输入长度一致（空格展开为间隔）</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">正向编码逐字符转拼读词；反向解码按所选方案把拼读词还原为字母/数字，支持大小写、空格、连字符、逗号、分号、点号及 /、| 单词边界；X-RAY 作为整体词识别。未知词以 [原词] 保留并列出，避免静默丢弃。</div>
   <div class="formula-desc">NATO/ICAO 音标字母表：A–Z 各对应一个易辨识单词（Alfa、Bravo、Charlie…），0–9 读作 Zero…Nine（无线电惯例 9 读 Niner）；本页仅转换字母与数字，其余字符原样输出。</div>
 </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入任意文本，逐字母转换为 NATO 音标字母（Alpha、Bravo、Charlie……），避免电话、无线电和客服场景中 B 与 D、M 与 N 等发音混淆，附完整字母表对照。">Convert any text letter by letter into the NATO phonetic alphabet (Alpha, Bravo, Charlie…) to avoid mishearing on radio and calls.</p>
@@ -128,9 +128,15 @@
       <button class="btn" type="button" id="modeABC" data-mode="abc" aria-pressed="false" onclick="setMode('abc')">联航字母</button>
       <button class="btn" type="button" id="modeANSI" data-mode="ansi" aria-pressed="false" onclick="setMode('ansi')">ANSI</button>
     </div>
-    <label for="input">输入文本</label>
+    <label for="direction">转换方向</label>
+    <select id="direction" onchange="syncNatoDirection();convert()">
+      <option value="encode">正向编码：文字 → 拼读词</option>
+      <option value="decode">反向解码：拼读词 → 文字</option>
+    </select>
+    <label for="input" id="inputLabel">输入文本（字母用空格或 - 分隔，单词边界用 /）</label>
     <input type="text" id="input" value="HELLO WORLD" oninput="convert()" placeholder="输入英文">
-    <div class="output-card" id="output"></div> <div id="nato_phoneticTable"></div> <div id="nato_phoneticDiff"></div> <div id="nato_phoneticChart"></div> <div id="nato_phoneticHist"></div>
+    <div class="output-card" id="output"></div>
+    <pre id="natoPlain" style="margin-top:8px;padding:8px 10px;background:var(--bg,#f8f9fa);border:1px solid var(--border,#e5e7eb);border-radius:8px;white-space:pre-wrap;font-size:13px;"></pre> <div id="nato_phoneticTable"></div> <div id="nato_phoneticDiff"></div> <div id="nato_phoneticChart"></div> <div id="nato_phoneticHist"></div>
     <div class="toolbar" style="margin-top:12px;">
       <button type="button" class="btn success" onclick="copyOutput()">复制结果</button>
       <button type="button" class="btn" onclick="document.getElementById('input').value='';convert()">清空</button>
@@ -234,17 +240,67 @@ function setMode(m){
   });
   convert(); renderTable();
 }
-function convert(){
-  const input = document.getElementById('input').value.toUpperCase();
-  const out = document.getElementById('output');
-  if(!input){ const __h0='<span style="color:#6c7086;">结果将显示在此</span>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0; return; }
-  let html = '';
-  for(const c of input){
+function syncNatoDirection(){
+  var dir=(document.getElementById('direction')||{}).value||'encode';
+  var lab=document.getElementById('inputLabel');
+  if(lab) lab.textContent = dir==='decode'
+    ? '输入拼读词（单词用空格或 - 分隔；/ 或 | 表示原词的单词边界）'
+    : '输入文本（字母用空格或 - 分隔，单词边界用 /）';
+}
+function __natoPlainEncode(input){
+  var words=[], cur=[];
+  for(var i=0;i<input.length;i++){
+    var c=input[i].toUpperCase();
+    if(c===' '){ words.push(cur.join('-')); cur=[]; continue; }
+    cur.push((ALPHA[c]?ALPHA[c][modeIdx]:c).toUpperCase());
+  }
+  words.push(cur.join('-'));
+  return words.filter(function(w){return w;}).join(' / ');
+}
+function convertEncode(){
+  var input = document.getElementById('input').value.toUpperCase();
+  var out = document.getElementById('output');
+  var plain = document.getElementById('natoPlain');
+  if(!input){ out.innerHTML='<span style="color:#6c7086;">结果将显示在此</span>'; if(plain) plain.textContent=''; return; }
+  var html = '';
+  for(var c of input){
     if(c === ' ') html += ' &nbsp; ';
     else if(ALPHA[c]) html += `<span class="word"><span class="l">${c}</span> <span class="c">${ALPHA[c][modeIdx]}</span></span>`;
     else html += c;
   }
-  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;
+  out.innerHTML=html;
+  if(plain) plain.textContent=__natoPlainEncode(input);
+}
+function __natoReverseMap(){
+  var map={};
+  for(var k in ALPHA){ for(var j=0;j<ALPHA[k].length;j++) map[ALPHA[k][j].toUpperCase()]=k; }
+  return map;
+}
+function handleDecode(){
+  var raw=document.getElementById('input').value.toUpperCase();
+  var out=document.getElementById('output'), plain=document.getElementById('natoPlain');
+  if(!raw.trim()){ out.innerHTML='<span style="color:#6c7086;">解码结果将显示在此</span>'; if(plain) plain.textContent=''; return; }
+  var rev=__natoReverseMap(), unknown=[];
+  var text=raw.replace(/X-RAY/g,'XRAYTOKEN');
+  var decoded='';
+  var chunks=text.split(/[\/|\n]+/);
+  chunks.forEach(function(chunk,ci){
+    if(ci>0) decoded+=' ';
+    var toks=chunk.split(/[\s,;.\-]+/).filter(function(t){return t;});
+    toks.forEach(function(tok){
+      if(tok==='XRAYTOKEN'){ decoded+='X'; return; }
+      if(rev[tok]) decoded+=rev[tok];
+      else { decoded+='['+tok+']'; if(unknown.indexOf(tok)<0) unknown.push(tok); }
+    });
+  });
+  var note = unknown.length ? '<p style="font-size:12px;color:var(--warning,#b45309);margin-top:8px;">未识别词：'+unknown.join('、')+'（在原结果中用方括号保留）</p>' : '';
+  out.innerHTML='<div style="font-family:monospace;font-size:16px;letter-spacing:1px;">'+decoded.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>'+note;
+  if(plain) plain.textContent=decoded;
+}
+function convert(){
+  var dir=(document.getElementById('direction')||{}).value||'encode';
+  if(dir==='decode') return handleDecode();
+  return convertEncode();
 }
 function renderTable(){
   const tbl = document.getElementById('alphaTable');
@@ -257,9 +313,11 @@ function renderTable(){
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){tbl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}tbl.innerHTML=__h2;
 }
 function copyOutput(){
-  const text = document.getElementById('output').innerText;
+  var dir=(document.getElementById('direction')||{}).value||'encode';
+  var text = dir==='encode' ? (document.getElementById('natoPlain').textContent||'') : (document.getElementById('output').innerText||'');
   navigator.clipboard.writeText(text).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied":"已复制")));
 }
+syncNatoDirection();
 convert();
 renderTable();
 </script><script>
