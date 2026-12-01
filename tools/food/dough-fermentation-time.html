@@ -23,7 +23,7 @@
 .dough-chip:hover{border-color:var(--primary);color:var(--primary);}
 .dough-chip.active{background:var(--gradient-primary);color:#fff;border-color:transparent;}
 .temp-scale{display:flex;gap:2px;margin:8px 0;}
-.temp-scale .ts-bar{flex:1;height:6px;border-radius:3px;}
+.temp-scale .ts-bar{height:6px;border-radius:3px;}
 </style>
 
 <meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
@@ -300,6 +300,17 @@
 <script>
 var currentDough = 'bread';
 
+// 温度色段、刻度边界与指针共用同一 0–45°C 线性映射，避免色段等宽而指针按线性定位造成误读
+var TEMP_MIN = 0, TEMP_MAX = 45;
+var TEMP_SEGMENTS = [
+  { lo: 0,  hi: 10, color: '#1D4ED8', title: '0-10°C' },
+  { lo: 10, hi: 18, color: '#60A5FA', title: '10-18°C' },
+  { lo: 18, hi: 30, color: '#065F46', title: '18-30°C' },
+  { lo: 30, hi: 35, color: '#92400E', title: '30-35°C' },
+  { lo: 35, hi: 45, color: '#B91C1C', title: '35°C+' }
+];
+function __doughPct(t){ return Math.max(0, Math.min(100, (t - TEMP_MIN) / (TEMP_MAX - TEMP_MIN) * 100)); }
+
 var doughBase = {
   bread: { name: '面包', baseTime: 90, baseYeast: 1 },
   mantou: { name: '馒头', baseTime: 60, baseYeast: 1 },
@@ -370,21 +381,24 @@ function calc() {
   html += '<div class="stat-card"><div class="val"><span class="grade-tag ' + tempClass + '">' + tempStatus + '</span></div><div class="lbl">温度评价</div></div>';
   html += '</div>';
 
-  // 温度刻度可视化
+  // 温度刻度可视化：色段宽度、刻度边界、指针共用同一 0–45°C 线性映射
   html += '<div style="margin-top:16px;">';
   html += '<div style="font-size:13px;margin-bottom:6px;">温度区间</div>';
   html += '<div class="temp-scale">';
-  html += '<div class="ts-bar" style="background:#1D4ED8;" title="0-10°C"></div>';
-  html += '<div class="ts-bar" style="background:#60A5FA;" title="10-18°C"></div>';
-  html += '<div class="ts-bar" style="background:#065F46;" title="18-30°C"></div>';
-  html += '<div class="ts-bar" style="background:#92400E;" title="30-35°C"></div>';
-  html += '<div class="ts-bar" style="background:#B91C1C;" title="35°C+"></div>';
+  TEMP_SEGMENTS.forEach(function(seg){
+    var w = (seg.hi - seg.lo) / (TEMP_MAX - TEMP_MIN) * 100;
+    html += '<div class="ts-bar" style="width:' + w.toFixed(2) + '%;background:' + seg.color + ';" title="' + seg.title + '"></div>';
+  });
   html += '</div>';
-  html += '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);">';
-  html += '<span>0°</span><span>10°</span><span>18°</span><span>30°</span><span>35°</span><span>45°</span>';
+  html += '<div style="position:relative;height:16px;margin-top:4px;font-size:10px;color:var(--text-muted);">';
+  [0, 10, 18, 30, 35, 45].forEach(function(b){
+    var p = __doughPct(b);
+    var tx = b === 0 ? '0' : (b === 45 ? '-100%' : '-50%');
+    html += '<span style="position:absolute;left:' + p.toFixed(2) + '%;transform:translateX(' + tx + ');">' + b + '°</span>';
+  });
   html += '</div>';
   // 当前温度标记
-  var tempPct = Math.max(0, Math.min(100, temp / 45 * 100));
+  var tempPct = __doughPct(temp);
   html += '<div style="position:relative;height:20px;margin-top:4px;">';
   html += '<div style="position:absolute;left:' + tempPct + '%;transform:translateX(-50%);font-size:18px;">▲</div>';
   html += '<div style="position:absolute;left:' + tempPct + '%;transform:translateX(-50%);top:16px;font-size:11px;color:var(--primary);font-weight:600;">' + temp + '°C</div>';

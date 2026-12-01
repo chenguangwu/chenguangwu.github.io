@@ -891,6 +891,80 @@ const CASES = [
   clicks: ["var all=getAllRecipes('egg','any','any','any');var ok=all.length>=3;document.getElementById('__tbProbe').textContent='RECDIFFANY '+(ok?'OK':'BAD n='+all.length);"],
   expect: ["RECDIFFANY OK"],
   ref: "第9批·难度「不限」兜底：难度下拉新增 any，筛选不再按默认 medium 把 easy 菜谱滤空；鸡蛋类不限难度应返回全部 3 条。"
+},
+{
+  slug: "food/food-pairing",
+  clicks: ["toggle('番茄');analyze();toggle('番茄');var r=document.getElementById('results').innerHTML;document.getElementById('__tbProbe').textContent='PAIRCLEAR '+(r===''?'OK':'BAD len='+r.length);"],
+  expect: ["PAIRCLEAR OK"],
+  ref: "第10批·改选后清旧分析：先选番茄出搭配分析，再取消选择，#results 必须清空；旧搭配不得残留被误读为当前结论。"
+},
+{
+  slug: "food/dough-fermentation-time",
+  clicks: ["document.getElementById('temp').value='30';calc();var r=document.getElementById('result').innerHTML;var p=(30/45*100).toFixed(2);var rt=Math.abs(__doughPct(10)-10/45*100)<1e-6&&Math.abs(__doughPct(18)-18/45*100)<1e-6&&Math.abs(__doughPct(30)-30/45*100)<1e-6&&Math.abs(__doughPct(35)-35/45*100)<1e-6;var wM=(r.match(/width:([0-9.]+%)/g)||[]).map(function(s){return s.replace('width:','');});var exp=[10,8,12,5,10].map(function(x){return (x/45*100).toFixed(2)+'%';});var barsOk=wM.length===5&&wM.every(function(b,i){return b===exp[i];});var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/dough-fermentation-time.html','utf8');var srcOk=src.indexOf('TEMP_SEGMENTS.forEach')>=0&&src.indexOf('__doughPct(temp)')>=0&&src.indexOf('__doughPct(b)')>=0&&!/flex:1/.test(src);var hit=r.indexOf('left:'+p+'%')>=0;document.getElementById('__tbProbe').textContent='DOUGHTICK '+((rt&&srcOk&&barsOk&&hit)?'OK':'BAD rt='+rt+' src='+srcOk+' bars='+wM.join(',')+' hit='+hit);"],
+  expect: ["DOUGHTICK OK"],
+  ref: "第10批·温度刻度与指针同一线性映射：色段宽度按实际量程（10/8/12/5/10 °）占 0–45 线性比例，刻度边界与指针都走 __doughPct(t)；30°C 指针与 30°刻度同在 66.67% 位置，不再等宽分段。"
+},
+{
+  slug: "food/cooking-converter",
+  afterLoad: true,
+  inputs: { weightFromValue: "1", weightFromUnit: "kilogram", weightToUnit: "gram" },
+  clicks: ["convertWeight('from');var v=document.getElementById('weightToValue').value;var ok=v==='1000'&&v.indexOf(',')<0;document.getElementById('__tbProbe').textContent='CKRAW '+(ok?'OK':'BAD v='+v);"],
+  expect: ["CKRAW OK"],
+  ref: "第10批·数字框不接收千位逗号：1 kg→1000 g，对侧 number 框填无分组可解析串 1000（旧 fmt 写 '1,000' 被 number 框拒绝显示空白）；结果展示区仍保留本地化分组。"
+},
+{
+  slug: "food/cooking-converter",
+  afterLoad: true,
+  clicks: ["document.getElementById('volFromValue').value='1,000';convertVolume('from');var out=document.getElementById('volToValue').value;var fU=document.getElementById('volFromUnit').value,tU=document.getElementById('volToUnit').value;var exp=1000*VOLUME_UNITS[fU].factor/VOLUME_UNITS[tU].factor;var ok=out.indexOf(',')<0&&Math.abs(parseFloat(out)-exp)<0.01;document.getElementById('__tbProbe').textContent='CKCOMMA '+(ok?'OK':'BAD out='+out+' exp='+exp);"],
+  expect: ["CKCOMMA OK"],
+  ref: "第10批·逗号双向解析：输入 '1,000' 剥离千位逗号（含全角）后按 Number 解析为 1000，对侧框出无分组数值；非法输入给提示而非空串。"
+},
+{
+  slug: "food/food-calculator",
+  clicks: ["calcShelf();var d=document.getElementById('shelfDays').textContent,e=document.getElementById('shelfExpiry').textContent,s=document.getElementById('shelfStatus').textContent;var ok=d==='--'&&e==='--'&&s.indexOf('请选择生产/购买日期')>=0&&s.indexOf('已过期')<0&&s.indexOf('新鲜')<0;document.getElementById('__tbProbe').textContent='SHELFEMPTY '+(ok?'OK':'BAD d='+d+' e='+e+' s='+s);"],
+  expect: ["SHELFEMPTY OK"],
+  ref: "第10批·缺起始日期不出安全结论：日期留空时天数/到期日置 --，状态仅提示选择日期，不得出现已过期/新鲜等判断（空态守卫判空串，不判 0）。"
+},
+{
+  slug: "food/food-calculator",
+  clicks: ["document.getElementById('shelfDate').value='2027-01-01';document.getElementById('shelfTime').value='';calcShelf();var s=document.getElementById('shelfStatus').textContent;var ok=s.indexOf('未填起始时间')>=0&&s.indexOf('00:00 估算')>=0;document.getElementById('__tbProbe').textContent='SHELFTIME '+(ok?'OK':'BAD s='+s);"],
+  expect: ["SHELFTIME OK"],
+  ref: "第10批·缺具体时间标注估算口径：填日期未填时间时按当天 00:00 估算，状态追加「未填起始时间，按当天 00:00 估算，仅供参考」；填时间则按日期+时间起算。"
+},
+{
+  slug: "food/analysis-cost-6",
+  inputs: { price: "58", mainC: "", auxC: "5", seaC: "2", otherC: "4", target: "55" },
+  clicks: ["calc()"],
+  expect: ["请填写主料成本（无该项可填 0）。"],
+  ref: "第10批·空成本不按 0 计：主料留空提示填写，不输出总成本/建议售价；0 是合法值不在此例。"
+},
+{
+  slug: "food/analysis-cost-6",
+  inputs: { price: "58", mainC: "-5", auxC: "5", seaC: "2", otherC: "4", target: "55" },
+  clicks: ["calc()"],
+  expect: ["主料成本须为不小于 0 的数字。"],
+  ref: "第10批·负成本拦截：成本为负须报错，不得按 0 计入总成本。"
+},
+{
+  slug: "food/analysis-cost-6",
+  inputs: { price: "58", mainC: "15", auxC: "5", seaC: "2", otherC: "4", target: "100" },
+  clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('不存在有限建议售价')>=0&&!/建议售价：<strong>0/.test(h);document.getElementById('__tbProbe').textContent='COSTNOFIN '+(ok?'OK':'BAD');"],
+  expect: ["COSTNOFIN OK"],
+  ref: "第10批·无解毛利率：目标 100% 正成本下无有限解，提示不存在有限建议售价，不生成 0.00 元建议价。"
+},
+{
+  slug: "food/analysis-cost-6",
+  inputs: { price: "58", mainC: "15", auxC: "5", seaC: "2", otherC: "4", target: "99" },
+  clicks: ["calc()"],
+  expect: ["2,600.00"],
+  ref: "第10批·99% 临界可解：总成本 26，建议售价=26/(1-0.99)=2,600.00 元；100% 及以上才判无解。"
+},
+{
+  slug: "food/analysis-cost-6",
+  inputs: { price: "58", mainC: "0", auxC: "0", seaC: "0", otherC: "0", target: "55" },
+  clicks: ["calc()"],
+  expect: ["58.00", "100.00"],
+  ref: "第10批·合法 0 成本不被误拦：总成本 0、毛利 58.00、毛利率 100.00%；仅空串按未填写处理。"
 }
 ];
 async function main() {
