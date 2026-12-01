@@ -260,6 +260,10 @@ var allergens=[
   {n:'羊毛脂 Lanolin',cat:'乳化剂',src:'润肤霜、药膏、口红',avoid:'选无羊毛脂保湿剂；交叉注意羊毛醇'}
 ];
 var selections={};
+var readTime=null;
+function fmtTime(ts){
+  try{return new Date(ts).toLocaleString();}catch(e){return '';}
+}
 function renderGrid(){
   var g=document.getElementById('grid');
   const __h0=allergens.map(function(a,i){
@@ -271,16 +275,18 @@ function renderGrid(){
   }).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){g.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}g.innerHTML=__h0;
 }
 function setReact(e,i,r){
-  e.stopPropagation();
-  if(r==='-'){delete selections[i];}
-  else{selections[i]=r;}
-  // update buttons
+  if(e&&e.stopPropagation)e.stopPropagation();
+  // 阴性(-)同样显式记录，与「尚未检查」区分；仅「清除」按钮才清空整份记录
+  selections[i]=r;
+  if(!readTime)readTime=Date.now();
   var card=document.getElementById('ac'+i);
-  var btns=card.querySelectorAll('.react-btn');
-  btns.forEach(function(b){b.classList.remove('active');});
-  var idx=['-','?+','+','++','+++'].indexOf(r);
-  if(idx>=0)btns[idx].classList.add('active');
-  card.classList.toggle('sel', r!=='-' && !!r);
+  if(card&&card.querySelectorAll){
+    var btns=card.querySelectorAll('.react-btn');
+    btns.forEach(function(b){b.classList.remove('active');});
+    var idx=['-','?+','+','++','+++'].indexOf(r);
+    if(idx>=0&&btns[idx])btns[idx].classList.add('active');
+    card.classList.toggle('sel', r!=='-' && !!r);
+  }
   genAdvice();
 }
 function genAdvice(){
@@ -291,7 +297,9 @@ function genAdvice(){
   }
   var positives=keys.filter(function(k){return selections[k]==='+'||selections[k]==='++'||selections[k]==='+++';});
   var doubtful=keys.filter(function(k){return selections[k]==='?+';});
-  var html='<h3 style="font-size:14px;margin-bottom:10px;">斑贴试验判读：阳性 '+positives.length+' 项、可疑 '+doubtful.length+' 项</h3>';
+  var negatives=keys.filter(function(k){return selections[k]==='-';});
+  var timeLine=readTime?('<div class="d-desc" style="margin-bottom:6px;">判读时间：'+fmtTime(readTime)+'</div>'):'';
+  var html='<h3 style="font-size:14px;margin-bottom:10px;">斑贴试验判读：阳性 '+positives.length+' 项、可疑 '+doubtful.length+' 项、阴性 '+negatives.length+' 项</h3>'+timeLine;
   positives.forEach(function(k){
     var a=allergens[k];
     html+='<div class="detail-box"><div class="d-name"><strong style="color:var(--success)">阳性</strong> ｜ '+a.n+' ｜ '+selections[k]+' ｜ '+a.cat+'</div>'+
@@ -301,6 +309,11 @@ function genAdvice(){
     var a=allergens[k];
     html+='<div class="detail-box"><div class="d-name"><strong style="color:var(--warning)">可疑（非阳性）</strong> ｜ '+a.n+' ｜ ?+ ｜ '+a.cat+'</div>'+
       '<div class="d-desc">轻度红斑不足以判阳性，建议按规范时点复读或结合暴露史 / 重复开放试验，不据此单独判定致敏。</div></div>';
+  });
+  negatives.forEach(function(k){
+    var a=allergens[k];
+    html+='<div class="detail-box"><div class="d-name"><strong style="color:var(--text-muted)">阴性（已测）</strong> ｜ '+a.n+' ｜ - ｜ '+a.cat+'</div>'+
+      '<div class="d-desc">本次判读为阴性；若临床表现仍可疑，需在 72/96h 按规范复读后再定论。</div></div>';
   });
   var strong=positives.filter(function(k){return selections[k]==='++'||selections[k]==='+++';}).length;
   if(strong>0){
@@ -314,11 +327,16 @@ function copyResult(){
   if(!keys.length){ToolBox.showToast(i18nText('toast.msg708'),'warning');return;}
   var pos=keys.filter(function(k){return selections[k]==='+'||selections[k]==='++'||selections[k]==='+++';});
   var doubt=keys.filter(function(k){return selections[k]==='?+';});
-  var txt='阳性：'+(pos.length?pos.map(function(k){return allergens[k].n+':'+selections[k];}).join('；'):'无')+'；可疑（非阳性）：'+(doubt.length?doubt.map(function(k){return allergens[k].n+':?+';}).join('；'):'无');
+  var neg=keys.filter(function(k){return selections[k]==='-';});
+  var txt='阳性：'+(pos.length?pos.map(function(k){return allergens[k].n+':'+selections[k];}).join('；'):'无')
+    +'；可疑（非阳性）：'+(doubt.length?doubt.map(function(k){return allergens[k].n+':?+';}).join('；'):'无')
+    +'；阴性（已测）：'+(neg.length?neg.map(function(k){return allergens[k].n+':-';}).join('；'):'无');
+  if(readTime)txt+='；判读时间：'+fmtTime(readTime);
   ToolBox.copyText('斑贴试验判读：'+txt, i18nText());
 }
 function clearAll(){
   selections={};
+  readTime=null;
   document.querySelectorAll('.react-btn').forEach(function(b){b.classList.remove('active');});
   document.querySelectorAll('.allergen-card').forEach(function(c){c.classList.remove('sel');});
   const __h3='';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h3;

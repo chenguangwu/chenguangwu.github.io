@@ -140,8 +140,8 @@
 <div class="formula-eq">脂溢性皮炎评分 = 红斑 + 脱屑/头皮屑 + 瘙痒 + 受累面积（各 0 至 3）之和；不超过3 轻度、不超过7 中度、大于7 重度。</div></div>
 
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">脂溢性皮炎严重程度评分（红斑/脱屑/瘙痒/受累面积，每项0-3分）</p>
-<div class="input-row"><div><label for="d1">1. 红斑程度</label><select id="d1" onchange="calc()" style="font-size:16px;"><option value="0">无红斑 (0分)</option><option value="1">轻度泛红 (1分)</option><option value="2">明显红斑 (2分)</option><option value="3">重度深红 (3分)</option></select></div><div><label for="d2">2. 脱屑/头皮屑</label><select id="d2" onchange="calc()" style="font-size:16px;"><option value="0">无脱屑 (0分)</option><option value="1">少量细碎鳞屑 (1分)</option><option value="2">较多油腻鳞屑 (2分)</option><option value="3">厚层结痂 (3分)</option></select></div></div>
-<div class="input-row"><div><label for="d3">3. 瘙痒程度</label><select id="d3" onchange="calc()" style="font-size:16px;"><option value="0">无瘙痒 (0分)</option><option value="1">偶有轻微瘙痒 (1分)</option><option value="2">明显瘙痒影响生活 (2分)</option><option value="3">剧烈瘙痒难忍 (3分)</option></select></div><div><label for="d4">4. 受累面积</label><select id="d4" onchange="calc()" style="font-size:16px;"><option value="0">无 (0分)</option><option value="1">局限（小于10%头皮/面部） (1分)</option><option value="2">多发区域（10%-30%） (2分)</option><option value="3">广泛分布（大于30%） (3分)</option></select></div></div>
+<div class="input-row"><div><label for="d1">1. 红斑程度</label><select id="d1" onchange="calc()" style="font-size:16px;"><option value="" selected>未评估</option><option value="0">无红斑 (0分)</option><option value="1">轻度泛红 (1分)</option><option value="2">明显红斑 (2分)</option><option value="3">重度深红 (3分)</option></select></div><div><label for="d2">2. 脱屑/头皮屑</label><select id="d2" onchange="calc()" style="font-size:16px;"><option value="" selected>未评估</option><option value="0">无脱屑 (0分)</option><option value="1">少量细碎鳞屑 (1分)</option><option value="2">较多油腻鳞屑 (2分)</option><option value="3">厚层结痂 (3分)</option></select></div></div>
+<div class="input-row"><div><label for="d3">3. 瘙痒程度</label><select id="d3" onchange="calc()" style="font-size:16px;"><option value="" selected>未评估</option><option value="0">无瘙痒 (0分)</option><option value="1">偶有轻微瘙痒 (1分)</option><option value="2">明显瘙痒影响生活 (2分)</option><option value="3">剧烈瘙痒难忍 (3分)</option></select></div><div><label for="d4">4. 受累面积</label><select id="d4" onchange="calc()" style="font-size:16px;"><option value="" selected>未评估</option><option value="0">无 (0分)</option><option value="1">局限（小于10%头皮/面部） (1分)</option><option value="2">多发区域（10%-30%） (2分)</option><option value="3">广泛分布（大于30%） (3分)</option></select></div></div>
 <div class="toolbar"><div id="assessor_14Presets"></div><button type="button" class="btn primary" onclick="calc()">计算评分</button><button class="btn" type="button" onclick="__assessor_14Export()">导出明细 CSV</button><button type="button" class="btn" onclick="ToolBox.copyFromElement('res','tool.copy_ok')">复制结果</button></div>
 <div class="result-box" id="res"></div>
 <div id="resRefBar" style="margin-top:12px"></div> <div id="assessor_14Table"></div> <div id="assessor_14Diff"></div> <div id="assessor_14Chart"></div> <div id="assessor_14Hist"></div>
@@ -222,9 +222,20 @@
 <script>
 function calc(){
   var total=0;var items=['红斑','脱屑/头皮屑','瘙痒','受累面积'];
-  for(var i=1;i<=4;i++){total+=+document.getElementById('d'+i).value;}
+  var missing=[];
+  for(var i=1;i<=4;i++){
+    var el=document.getElementById('d'+i);
+    if(String(el.value==null?'':el.value).trim()===''){missing.push(items[i-1]);continue;}
+    total+=+el.value;
+  }
+  var res=document.getElementById('res');
+  if(missing.length){
+    res.innerHTML='<div class="info-box"><strong>尚有 '+missing.length+' 项未评估（'+missing.join('、')+'）：</strong>请逐项选择后再给出评分与分级；未评估项不计入总分，也不代表无症状。本结果仅供临床参考，不构成诊疗建议。</div>';
+    return;
+  }
   var status,color,tip,advice;
-  if(total<=3){status='轻度';color='var(--success)';tip='success';advice='轻度脂溢性皮炎。可使用含酮康唑/二硫化硒的洗发水，注意头皮清洁，避免辛辣油腻饮食。';}
+  if(total===0){status='未达评分标准';color='var(--success)';tip='success';advice='本次评估各项均为 0 分，量表未记录到明显脂溢性皮炎体征；这是评分结果，不等于面诊诊断。如仍有瘙痒、脱屑、红斑等不适，建议结合皮肤科面诊评估。本结果仅供临床参考，不构成诊疗建议。';}
+  else if(total<=3){status='轻度';color='var(--success)';tip='success';advice='轻度脂溢性皮炎。可使用含酮康唑/二硫化硒的洗发水，注意头皮清洁，避免辛辣油腻饮食。';}
   else if(total<=7){status='中度';color='var(--warning)';tip='warn';advice='中度脂溢性皮炎。建议外用抗真菌药（酮康唑洗剂）联合弱效糖皮质激素，如症状持续应就医。';}
   else{status='重度';color='var(--danger)';tip='error';advice='重度脂溢性皮炎。建议及时就诊皮肤科，可能需要口服抗真菌药或短期口服激素，排查免疫功能。';}
   var rows=[];for(var i=0;i<4;i++){rows.push([items[i],document.getElementById('d'+(i+1)).selectedOptions[0].text]);}
@@ -233,7 +244,7 @@ function calc(){
   h+=ToolBox.createTable(['症状','选项'],rows);
   h+='<div class="tip-box tip-'+tip+'">'+advice+'</div>';
   const __g1=h;try{ if(typeof total==='number'&&isFinite(total)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:total,unit:'',bands:[{"lo":0,"hi":4,"label":{"zh":"轻度脂溢性皮炎","en":"Mild seborrheic dermatitis"},"color":"var(--success)"},{"lo":4,"hi":8,"label":{"zh":"中度脂溢性皮炎","en":"Moderate seborrheic dermatitis"},"color":"var(--warning)"},{"lo":8,"hi":null,"label":{"zh":"重度脂溢性皮炎","en":"Severe seborrheic dermatitis"},"color":"var(--danger)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
-  document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  res.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 calc();
 </script>

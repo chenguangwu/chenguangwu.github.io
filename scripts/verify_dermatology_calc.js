@@ -157,13 +157,13 @@ const CASES = [
     "s4",
     "s6",
     "s7",
-    "s9"
+    "s9a"
   ],
   "expect": [
     "部位：足底、头面部",
     "符合原发性局灶性多汗症特征"
   ],
-  "ref": "勾选 s3(足底)+s4(头面部) → 输出「部位：足底、头面部」；勾选 s6+s7+s9 → primary=true → 输出分型提示「符合原发性局灶性多汗症特征（局灶、年轻发病、睡眠停止）」。回退默认（全未勾选）→ 无部位行、primary=false（且 !s9 → 显示继发性警示），两串均不命中。"
+  "ref": "勾选 s3(足底)+s4(头面部) → 输出「部位：足底、头面部」；勾选 s6+s7+s9a(睡眠停止) → primary=true → 输出分型提示「符合原发性局灶性多汗症特征（局灶、年轻发病、睡眠停止）」。回退默认（全未勾选、睡眠为不清楚/未评估）→ 无部位行、primary=false，也不触发夜间多汗警示，两串均不命中。"
 },
 {
   // 原为 no_inputs 弱用例：expect「局部冷敷15-20分钟」只在默认总分 ≤5（轻度）分支出现。
@@ -461,9 +461,9 @@ const CASES = [
 },
 {
   "slug": "dermatology/seborrheic-dermatitis",
-  "clicks": ["var __b=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,' ');var __ok=/脂溢性皮炎评分/.test(__b)&&/当前为默认评分/.test(__b)&&!/分级|建议|诊断|治疗|风险/.test(__b);document.getElementById('result').innerHTML=__ok?'__SD_DEF_OK__':'__SD_DEF_FAIL__ '+__b;"],
+  "clicks": ["var __b=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,' ');var __ok=/脂溢性皮炎评分/.test(__b)&&/未评估/.test(__b)&&!/分级|建议|诊断|治疗|风险/.test(__b);document.getElementById('result').innerHTML=__ok?'__SD_DEF_OK__':'__SD_DEF_FAIL__ '+__b;"],
   "expect": ["__SD_DEF_OK__"],
-  "ref": "批 4 默认态：只出评分，结果区不含 分级/建议/诊断/治疗/风险。"
+  "ref": "本批默认态：六项均为未评估，只出评分占位，结果区不含 分级/建议/诊断/治疗/风险。"
 },
 {
   "slug": "dermatology/seborrheic-dermatitis",
@@ -474,9 +474,9 @@ const CASES = [
 {
   "slug": "dermatology/seborrheic-dermatitis",
   "inputs": {"d1":"3","d2":"3","d3":"3","d4":"3","d5":"3","d6":"2"},
-  "clicks": ["resetAll();var __b=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,' ');var __ok=/脂溢性皮炎评分/.test(__b)&&/当前为默认评分/.test(__b)&&!/分级|建议|诊断|治疗|风险/.test(__b);document.getElementById('result').innerHTML=__ok?'__SD_RST_OK__':'__SD_RST_FAIL__ '+__b;"],
+  "clicks": ["resetAll();var __b=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,' ');var __ok=/脂溢性皮炎评分/.test(__b)&&/未评估/.test(__b)&&!/分级|建议|诊断|治疗|风险/.test(__b);document.getElementById('result').innerHTML=__ok?'__SD_RST_OK__':'__SD_RST_FAIL__ '+__b;"],
   "expect": ["__SD_RST_OK__"],
-  "ref": "批 4 重置态：resetAll() 恢复默认档位并清 dirty，决策文案消失。"
+  "ref": "本批重置态：resetAll() 把六项清回未评估，决策文案消失。"
 },
 {
   "slug": "dermatology/pasi-score",
@@ -525,6 +525,60 @@ const CASES = [
 { slug:"dermatology/gags-acne", inputs:{loc0:"3",loc1:"3",loc2:"3",loc3:"2",loc4:"1",loc5:"0"}, expect:["21 GAGS 总分 / 中度"], ref:"中度痤疮预设应为 3,3,3,2,1,0：6+6+6+2+1=21，落 19–30 中度；旧预设 2,2,2,1,1,0 只有 14 分、显示轻度。" },
 { slug:"dermatology/gags-acne", inputs:{loc0:"4",loc1:"4",loc2:"4",loc3:"3",loc4:"2",loc5:"1"}, expect:["32 GAGS 总分 / 重度"], ref:"重度痤疮预设应为 4,4,4,3,2,1：8+8+8+3+2+3=32，落 31–38 重度；旧预设 3,3,3,2,2,1 只有 25 分、显示中度。" },
 {"slug":"dermatology/easi-eczema","clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/dermatology/easi-eczema.html','utf8');var dd=h.slice(h.indexOf('data-deep-dive'));var ok=dd.indexOf('四项严重度（各 0–3）')>=0&&dd.indexOf('四项严重度（各 0–4）')<0;document.getElementById('__tbProbe').textContent='EASIRANGE '+(ok?'OK':'BAD');"],"expect":["EASIRANGE OK"],"ref":"第261批：深度解析把四项严重度写成各 0–4，而同页选项与公式为各 0–3、满分 72；修复后深度解析必须统一为 0–3，且不得残留 0–4 旧文案。"}
+
+,{
+  "slug": "dermatology/contact-dermatitis-patch",
+  "clicks": ["setReact({stopPropagation:function(){}},0,'-');setReact({stopPropagation:function(){}},1,'?+');setReact({stopPropagation:function(){}},2,'++');genAdvice();"],
+  "expect": ["阳性 1 项", "可疑 1 项", "阴性 1 项", "阴性（已测）"],
+  "ref": "本批：混合判读——0 已测阴性(-)、1 可疑(?+)、2 阳性(++)。结果区三类分列，阴性显式记录、不再与未检查混同；旧实现点阴性会 delete 该项，阴性条目丢失。"
+},
+{
+  "slug": "dermatology/contact-dermatitis-patch",
+  "clicks": ["setReact({stopPropagation:function(){}},0,'-');setReact({stopPropagation:function(){}},1,'-');genAdvice();"],
+  "expect": ["阴性 2 项", "阴性（已测）"],
+  "ref": "本批：纯阴性结果也应列出已测阴性项并给出口径提示，不再回退到「请点击选择阳性过敏原」的空态；旧实现 delete 后 selections 为空直接走空态分支。"
+},
+{
+  "slug": "dermatology/hdss-hyperhidrosis",
+  "expect": ["睡眠出汗情况尚未评估"],
+  "ref": "本批：睡眠为「不清楚/未评估」（默认态，未选停止或持续）时不得当作夜间多汗阳性，只出中性待评估提示；旧实现以 !s9 一律判为警示条件，首屏即弹继发性多汗警示。"
+},
+{
+  "slug": "dermatology/hdss-hyperhidrosis",
+  "checkIds": ["s9b"],
+  "expect": ["存在全身性/夜间多汗或非典型表现"],
+  "ref": "本批：仅当明确选择「睡眠时仍持续出汗」(s9b) 才触发夜间多汗警示；未评估态不触发。回退默认（s9c 未评估）→ 警示串不命中。"
+},
+{
+  "slug": "dermatology/calc-1",
+  "clicks": ["var __b=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,' ');var __ok=/请填写各部位实际烧伤面积/.test(__b)&&!/轻度烧伤|中度烧伤|重度烧伤|特重度烧伤/.test(__b);document.getElementById('__tbProbe').textContent='CALC1DEF '+(__ok?'OK':'BAD '+__b);"],
+  "expect": ["CALC1DEF OK"],
+  "ref": "本批空态：各部位烧伤面积留空时只出填写提示，不计算总面积、不出严重程度分级；未填写部位不计入总分。旧实现预填体表比例（合计 100%）首屏即判特重度。"
+},
+{
+  "slug": "dermatology/calc-1",
+  "inputs": {"head":"9","armR":"9","armL":"9","front":"0","back":"0","legR":"0","legL":"0","perineum":"0"},
+  "expect": ["27.0%", "中度烧伤"],
+  "ref": "本批算例：头颈 9 + 右上肢 9 + 左上肢 9 = 27.0%，落 10–29 中度烧伤区间；0 分部位为合法显式零分，不计入缺测。"
+},
+{
+  "slug": "dermatology/seborrheic-dermatitis",
+  "inputs": {"d1":"1"},
+  "clicks": ["var __b=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,' ');var __ok=/尚有 5 项体征未评估/.test(__b)&&!/轻度|中度|重度/.test(__b);document.getElementById('__tbProbe').textContent='SDPART '+(__ok?'OK':'BAD '+__b);"],
+  "expect": ["SDPART OK"],
+  "ref": "本批：仅评估 1 项、其余 5 项未选择时不得按默认值补全出分级；结果区只提示未评估项，不含轻/中/重度判断。"
+},
+{
+  "slug": "dermatology/assessor-14",
+  "expect": ["未评估"],
+  "ref": "本批默认态：四项均为未评估，只出未评估提示，不出 0/12 评分与疾病结论。"
+},
+{
+  "slug": "dermatology/assessor-14",
+  "inputs": {"d1":"0","d2":"0","d3":"0","d4":"0"},
+  "expect": ["未达评分标准"],
+  "ref": "本批：四项显式评 0 分属「未达评分标准」的中性表述，不再断定为「轻度脂溢性皮炎」并给用药建议；评分结果不等于面诊诊断。"
+}
 
 ];
 async function main() {

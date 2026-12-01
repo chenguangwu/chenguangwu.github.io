@@ -157,14 +157,14 @@
 
     <h3>各部位烧伤面积（%）</h3>
     <div class="part-grid">
-      <div class="part-item"><label for="head">头颈部</label><input type="number" id="head" value="9" min="0" oninput="calc()" placeholder="如 9"></div>
-      <div class="part-item"><label for="armR">右上肢</label><input type="number" id="armR" value="9" min="0" oninput="calc()" placeholder="如 9"></div>
-      <div class="part-item"><label for="armL">左上肢</label><input type="number" id="armL" value="9" min="0" oninput="calc()" placeholder="如 9"></div>
-      <div class="part-item"><label for="front">躯干前面</label><input type="number" id="front" value="13" min="0" oninput="calc()" placeholder="如 13"></div>
-      <div class="part-item"><label for="back">躯干后面</label><input type="number" id="back" value="13" min="0" oninput="calc()" placeholder="如 13"></div>
-      <div class="part-item"><label for="legR">右下肢</label><input type="number" id="legR" value="23" min="0" oninput="calc()" placeholder="如 23"></div>
-      <div class="part-item"><label for="legL">左下肢</label><input type="number" id="legL" value="23" min="0" oninput="calc()" placeholder="如 23"></div>
-      <div class="part-item"><label for="perineum">会阴</label><input type="number" id="perineum" value="1" min="0" oninput="calc()" placeholder="如 1"></div>
+      <div class="part-item"><label for="head">头颈部</label><input type="number" id="head" min="0" max="100" oninput="calc()" placeholder="实际烧伤，成人上限 9%"></div>
+      <div class="part-item"><label for="armR">右上肢</label><input type="number" id="armR" min="0" max="100" oninput="calc()" placeholder="实际烧伤，上限 9%"></div>
+      <div class="part-item"><label for="armL">左上肢</label><input type="number" id="armL" min="0" max="100" oninput="calc()" placeholder="实际烧伤，上限 9%"></div>
+      <div class="part-item"><label for="front">躯干前面</label><input type="number" id="front" min="0" max="100" oninput="calc()" placeholder="实际烧伤，上限 13%"></div>
+      <div class="part-item"><label for="back">躯干后面</label><input type="number" id="back" min="0" max="100" oninput="calc()" placeholder="实际烧伤，上限 13%"></div>
+      <div class="part-item"><label for="legR">右下肢</label><input type="number" id="legR" min="0" max="100" oninput="calc()" placeholder="实际烧伤，成人上限 23%"></div>
+      <div class="part-item"><label for="legL">左下肢</label><input type="number" id="legL" min="0" max="100" oninput="calc()" placeholder="实际烧伤，成人上限 23%"></div>
+      <div class="part-item"><label for="perineum">会阴</label><input type="number" id="perineum" min="0" max="100" oninput="calc()" placeholder="实际烧伤，上限 1%"></div>
     </div>
 
     <div class="toolbar">
@@ -256,29 +256,40 @@ function saveState(){
   } catch(e){}
 }
 
+function partBounds(age){
+  var a=parseInt(age,10);
+  var ped=!isNaN(a)&&a>=0&&a<12;
+  var head=ped?9+(12-a):9;
+  var leg=ped?(46-(12-a))/2:23;
+  return {head:head,armR:9,armL:9,front:13,back:13,legR:leg,legL:leg,perineum:1};
+}
 function applyDefaults(){
-  const age = parseInt(document.getElementById('age').value, 10);
-  if(isNaN(age) || age >= 12){
-    document.getElementById('head').value = 9;
-    document.getElementById('legR').value = 23;
-    document.getElementById('legL').value = 23;
-  } else {
-    // simplified pediatric adjustment
-    const headVal = 9 + (12 - age);
-    const legVal = 23 - (12 - age) / 2;
-    document.getElementById('head').value = headVal;
-    document.getElementById('legR').value = legVal;
-    document.getElementById('legL').value = legVal;
-  }
+  // 年龄只用于刷新各部位上限（体表占比），不覆盖用户已填写的实际烧伤面积
+  var bounds=partBounds(document.getElementById('age').value);
+  var place={head:'实际烧伤，上限 '+Math.round(bounds.head)+'%',armR:'实际烧伤，上限 9%',armL:'实际烧伤，上限 9%',front:'实际烧伤，上限 13%',back:'实际烧伤，上限 13%',legR:'实际烧伤，上限 '+Math.round(bounds.legR)+'%',legL:'实际烧伤，上限 '+Math.round(bounds.legL)+'%',perineum:'实际烧伤，上限 1%'};
+  Object.keys(place).forEach(function(id){var el=document.getElementById(id);if(el)el.placeholder=place[id];});
 }
 
 function calc(){
-  const ids = ['head','armR','armL','front','back','legR','legL','perineum'];
-  let total = 0;
-  ids.forEach(id => {
-    const v = parseFloat(document.getElementById(id).value);
-    total += isNaN(v) ? 0 : v;
+  var bounds=partBounds(document.getElementById('age').value);
+  var ids=['head','armR','armL','front','back','legR','legL','perineum'];
+  var entered=[];
+  var total=0;
+  ids.forEach(function(id){
+    var raw=document.getElementById(id).value;
+    if(raw==null||String(raw).trim()==='')return;
+    var v=parseFloat(raw);
+    if(isNaN(v)||v<0)return;
+    if(v>bounds[id])v=bounds[id];
+    total+=v; entered.push(id);
   });
+
+  var result=document.getElementById('result');
+  if(!entered.length){
+    result.innerHTML='<div class="tip-box tip-info">请填写各部位实际烧伤面积（%）后再计算；未填写的部位不计入总面积，体表占比仅作为该部位上限参考。</div>';
+    saveState();
+    return;
+  }
 
   let cls = 'grade-excellent', level = '轻度烧伤';
   if(total >= 50){ cls = 'grade-fail'; level = '特重度烧伤'; }
@@ -298,7 +309,7 @@ function calc(){
     <p>严重程度：<span class="grade-tag ${cls}">${level}</span></p>
     ${fluid}
     <div class="tip-box tip-info" style="margin-top:12px;">
-      提示：儿童头面、双下肢比例与成人不同，实际烧伤面积需结合烧伤图纸（Lund-Browder）精确评估；补液量需根据尿量、生命体征动态调整。
+      提示：儿童头面、双下肢比例与成人不同，实际烧伤面积需结合烧伤图纸（Lund-Browder）精确评估；补液量需根据尿量、生命体征动态调整。本工具结果仅供临床参考，不构成诊疗建议。
     </div>
   `;try{ if(typeof total==='number'&&isFinite(total)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:total,min:0,max:100,unit:'',bands:[{"lo":50,"hi":null,"label":{"zh":"特重度烧伤","en":"Very severe burn"},"color":"#065F46"},{"lo":30,"hi":50,"label":{"zh":"重度烧伤","en":"Severe burn"},"color":"#84CC16"},{"lo":null,"hi":30,"label":{"zh":"中度烧伤","en":"Moderate burn"},"color":"#92400E"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
@@ -307,17 +318,13 @@ function calc(){
 function resetForm(){
   document.getElementById('age').value = '30';
   document.getElementById('weight').value = '';
-  applyDefaults();
-  document.getElementById('armR').value = '9';
-  document.getElementById('armL').value = '9';
-  document.getElementById('front').value = '18';
-  document.getElementById('back').value = '18';
-  document.getElementById('perineum').value = '1';
+  ['head','armR','armL','front','back','legR','legL','perineum'].forEach(function(id){document.getElementById(id).value='';});
   document.getElementById('result').innerHTML='';
+  applyDefaults();
   saveState();
 }
 
-document.addEventListener('DOMContentLoaded', () => { loadState(); calc(); });
+document.addEventListener('DOMContentLoaded', () => { loadState(); applyDefaults(); calc(); });
 
 var __calc_1_last=0,__calc_1_skip=false;
 function __calc_1Snap(){
