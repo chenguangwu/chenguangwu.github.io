@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="费用 = 用量 × 单价。">Compute fuel cost from consumption, or from distance and fuel economy, and the unit fuel price, including cost per 100 km.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">燃料费用（本页代码口径）：燃料费=用量×单价（元）；联动量：单位里程费用=燃料费÷里程（元/km）、百公里油耗=用量÷里程×100（L/100km）、每升可行驶里程=里程÷用量（km/L）。校验：三字段经输入守卫必填且须为合法数值；用量与里程须 &gt;0、单价不得为负，否则提示并中止。判据：无固定分级，百公里油耗与每升可行驶里程在单位换算后互为倒数。</div>
+      <div class="formula-eq">燃料费用（本页代码口径）：燃料费=用量×单价（元）；联动量：单位里程费用=燃料费÷里程（元/km）、百公里油耗=用量÷里程×100（L/100km）、每升可行驶里程=里程÷用量（km/L）。里程扫描分两种假设：①固定总用量——油量不随里程变化，总费用为定值，单位里程费用随里程摊薄下降；②固定百公里油耗率——按当前输入折算 L/100km，油量随里程线性增加，总费用随里程线性增长，单位里程费用保持恒定。横轴按真实里程数值绘制。校验：三字段经输入守卫必填且须为合法数值；用量与里程须 &gt;0、单价不得为负，否则提示并中止。判据：无固定分级，百公里油耗与每升可行驶里程在单位换算后互为倒数。</div>
       <p class="formula-desc">费用 = 用量 × 单价。</p>
     </div>
 
@@ -149,6 +149,14 @@
         <label for="dist">行驶里程 (km)</label>
         <input type="number" id="dist" value="600" step="50" placeholder="如 600">
       </div>
+    </div>
+
+    <div class="input-row">
+      <label for="fmode">里程情景假设</label>
+      <select id="fmode" onchange="calcTool()">
+        <option value="fixed-q">固定总用量（油量不变，单位里程费用随里程摊薄）</option>
+        <option value="fixed-rate">固定百公里油耗率（油量随里程线性增加）</option>
+      </select>
     </div>
 
     <div id="fuel_costPresets"></div>
@@ -397,25 +405,36 @@ else document.addEventListener('DOMContentLoaded', __fuel_costBoot);
 </section>
 <script>
 function __fucSweep(){
-  var q=num('q'), p=num('price');
-  if(!isFinite(q)||!isFinite(p)||q<=0||p<=0)return null;
-  var cost=q*p;
+  var q=num('q'), p=num('price'), d0=num('dist');
+  if(!isFinite(q)||!isFinite(p)||!isFinite(d0)||q<=0||d0<=0||p<0)return null;
+  var modeEl=document.getElementById('fmode');
+  var mode=(modeEl&&modeEl.value==='fixed-rate')?'fixed-rate':'fixed-q';
+  var rate=q/d0*100; // L/100km, derived from current inputs
   var labels=[],dU=[],dT=[];
   var ds=[100,200,350,500,700,900,1000];
   for(var k=0;k<ds.length;k++){
     var dv=ds[k];
     labels.push(dv.toFixed(0));
-    dU.push(Math.round(cost/dv*1000)/1000);
-    dT.push(Math.round(cost*100)/100);
+    if(mode==='fixed-rate'){
+      var fuel=rate/100*dv;
+      var costR=fuel*p;
+      dT.push(Math.round(costR*100)/100);
+      dU.push(Math.round(costR/dv*1000)/1000);
+    }else{
+      var cost0=q*p;
+      dT.push(Math.round(cost0*100)/100);
+      dU.push(Math.round(cost0/dv*1000)/1000);
+    }
   }
-  return {labels:labels,dU:dU,dT:dT};
+  return {labels:labels,dU:dU,dT:dT,mode:mode};
 }
 function __fucChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__fucSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#fucChart',{title:en?'Unit Mileage Cost vs Distance':'单位里程成本随里程反比下降',labels:s.labels,series:[{name:en?'Unit cost (¥/km)':'单位里程 (元/km)',data:s.dU}]});
-  TBKit.chart.line('#fucTotalChart',{title:en?'Total Fuel Cost vs Distance':'燃料总费用随里程线性增长',labels:s.labels,series:[{name:en?'Total fuel cost (¥)':'燃料费 (元)',data:s.dT}]});
+  var rateMode=s.mode==='fixed-rate';
+  TBKit.chart.line('#fucChart',{xValues:s.labels.map(Number),title:en?(rateMode?'Unit mileage cost vs distance (fixed fuel rate)':'Unit mileage cost vs distance (fixed total fuel)'):(rateMode?'单位里程费用（固定油耗率，保持恒定）':'单位里程费用（固定总用量，随里程摊薄）'),labels:s.labels,series:[{name:en?'Unit cost (¥/km)':'单位里程 (元/km)',data:s.dU}]});
+  TBKit.chart.line('#fucTotalChart',{xValues:s.labels.map(Number),title:en?(rateMode?'Total fuel cost vs distance (fixed fuel rate, linear growth)':'Total fuel cost vs distance (fixed total fuel, constant)'):(rateMode?'总费用（固定油耗率，随里程线性增长）':'总费用（固定总用量，不随里程变化）'),labels:s.labels,series:[{name:en?'Total fuel cost (¥)':'燃料费 (元)',data:s.dT}]});
 }
 
 function __fucShow(which){
