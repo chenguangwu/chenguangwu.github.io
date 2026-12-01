@@ -52,6 +52,7 @@
 .battery-fill.low{background:linear-gradient(90deg,#f44336,#92400E);}
 .battery-fill.medium{background:linear-gradient(90deg,#92400E,#92400E);}
 .battery-text{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-weight:600;font-size:14px;}
+.battery-caption{font-size:12px;color:var(--text-muted);margin:-8px 0 14px;line-height:1.6;}
 @media(max-width:600px){
   .tab-btn{padding:8px 14px;font-size:13px;}
 }
@@ -155,7 +156,7 @@
 </nav>
 <div class="container" role="main">
 <div class="card tool-card-accent" style="--tool-accent:#06B6D4;">
- <h2 data-zh="⚡ 电池续航时间计算器">⚡ Battery Life Calculator</h2><div class="formula-box"> <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">续航时间(h) = 电池容量(Ah) ÷ 工作电流(A) × 放电效率；功率(W) = 电压 × 电流 ÷ 1000；电能(Wh) = 容量 × 电压 ÷ 1000</div></div>
+ <h2 data-zh="⚡ 电池续航时间计算器">⚡ Battery Life Calculator</h2><div class="formula-box"> <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">续航时间(h) = 电池容量(Ah) ÷ 工作电流(A) × 放电效率；功率(W) = 电压 × 电流 ÷ 1000；电能(Wh) = 容量 × 电压 ÷ 1000；电池图形填充与文字均表示「估算续航 ÷ 目标时长」，不是电路效率</div></div>
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据电池容量和负载电流估算使用时间">Estimate how long a device runs from battery capacity (mAh/Ah), load current or power and circuit efficiency, for power-budget and runtime planning.</p>
 
 <div class="tabs">
@@ -205,11 +206,19 @@
     </select>
   </div>
 </div>
+<div class="input-row">
+  <div>
+    <label for="targetH">目标时长 (h)</label>
+    <input type="number" id="targetH" value="24" min="0.01" step="0.1" oninput="calc()" placeholder="如 24">
+  </div>
+  <div></div>
+</div>
 
 <div class="battery-visual">
-  <div id="batteryFill" class="battery-fill" style="width:100%;"></div>
-  <div class="battery-text" id="batteryText">100%</div>
+  <div id="batteryFill" class="battery-fill" style="width:0%;"></div>
+  <div class="battery-text" id="batteryText">—</div>
 </div>
+<div class="battery-caption" id="batteryCaption">填充宽度与文字均表示「估算续航 ÷ 目标时长」；输入有效参数后显示，续航超过目标时图形封顶 100%，文字标为 ≥100%。</div>
 
 <div class="stat-grid-2">
   <div class="stat-card"><div class="val" id="resTime">--</div><div class="lbl">续航时间</div></div>
@@ -439,7 +448,11 @@ function clearResults(msg){
   const tbl=document.getElementById('timeTable');
   if(tbl) tbl.innerHTML='';
   const fill=document.getElementById('batteryFill');
-  if(fill) fill.style.width='0%';
+  if(fill){fill.style.width='0%';fill.className='battery-fill';}
+  const btext=document.getElementById('batteryText');
+  if(btext) btext.textContent='—';
+  const bcap=document.getElementById('batteryCaption');
+  if(bcap) bcap.textContent='输入无效，图形已清空；填充宽度与文字均表示「估算续航 ÷ 目标时长」，请修正参数后重新计算。';
   lastResult=null;
   if(msg&&typeof ToolBox!=='undefined'){
     if(typeof ToolBox.showToast==='function') ToolBox.showToast(msg);
@@ -452,8 +465,10 @@ function calc(){
   const curr=parseFloat(document.getElementById('curr').value)*parseFloat(document.getElementById('currUnit').value);
   const volt=parseFloat(document.getElementById('volt').value);
   const eff=parseFloat(document.getElementById('eff').value);
+  const targetH=parseFloat(document.getElementById('targetH').value);
   if(!(cap>0)||!(curr>0)||!(volt>0)){clearResults(__t('电池容量、放电电流与电压均须大于 0','Battery capacity, discharge current and voltage must all be > 0'));return;}
   if(!(eff>0)||eff>1){clearResults(__t('效率须在 0–100% 之间','Efficiency must be between 0 and 100%'));return;}
+  if(!(targetH>0)){clearResults(__t('目标时长须大于 0 小时','Target duration must be > 0 h'));return;}
   const hours=cap/curr*eff;
   const power=volt*curr/1000;
   const energy=cap*volt/1000;
@@ -463,12 +478,18 @@ function calc(){
   const __g3=fmtQty(energy,'Wh');document.getElementById('resEnergy').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   const __g4=fmtQty(effCap,'mAh');document.getElementById('resEff').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   const fill=document.getElementById('batteryFill');
-  const pct=Math.min(100,hours/24*100);
+  const pctRaw=hours/targetH*100;
+  const pct=Math.min(100,pctRaw);
   fill.style.width=pct+'%';
   fill.className='battery-fill';
   if(pct<20)fill.classList.add('low');
   else if(pct<50)fill.classList.add('medium');
-  const __g5=Math.round(eff*100)+'% 有效';document.getElementById('batteryText').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const pctText=pctRaw>=100?'≥100%':Math.round(pctRaw)+'%';
+  document.getElementById('batteryText').textContent=pctText;
+  document.getElementById('batteryCaption').textContent=
+    (pctRaw>=100?'续航 '+fmtTime(hours)+'，为目标 '+fmtTime(targetH)+'的 '+Math.round(pctRaw)+'%；图形按目标封顶显示为 100%。'
+      :'续航 '+fmtTime(hours)+'，占目标 '+fmtTime(targetH)+'的 '+Math.round(pctRaw)+'%。')+
+    ' 该比例是续航与目标时长的比较，不是电路效率；电路效率见「有效容量」。';
   let ttbl='<thead><tr><th>电量</th><th>使用时间</th><th>剩余时间</th></tr></thead><tbody>';
   const pcts=[100,90,75,50,25,10,5];
   pcts.forEach(p=>{
