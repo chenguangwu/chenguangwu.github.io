@@ -993,7 +993,7 @@ const CASES = [
     slug: "science/exp-calculator",
     inputs: { x: "5" },
     clicks: ["calculate()"],
-    expect: ["e^5 = 148.413", "e^(−5) = 1 / e^5 = 0.007"],
+    expect: ["148.413", "2^(1×5) = 32", "2^(−1×5) = 0.031"],
     ref: "自然指数（x=5）：e ≈ 2.718281828459045 ⇒ e^5 = **148.413**；e^(−5) = 1/148.413 = **0.007**；双曲函数 sinh = (eˣ−e⁻ˣ)/2 = (148.413−0.007)/2 = 74.203、cosh = 74.21、tanh = sinh/cosh = 1，与上行同源可交叉复算；10ˣ = 100,000、2ˣ = 32 亦自洽。默认参数不同 ⇒ 不命中。",
   },
   {
@@ -1856,9 +1856,10 @@ const CASES = [
       "r": "42"
     },
     "expect": [
-      "42\n42\n42\n0.0090"
+      "0.0090 N",
+      "相对介电常数 εr（1=真空）"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"q1\":\"42\",\"q2\":\"42\",\"r\":\"42\"}，输出区含「42\n42\n42\n0.0090」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "第85批适配：旧自动快照按三项输入拼接 42/42/42/0.0090；新增 εr 输入后快照多一行，且结果带 N 单位与 εr 明细。改断言 F=0.0090 N 与介质行，仍为注入 42 才命中的强判别。"
   },
   {
     "slug": "science/cycle",
@@ -1913,7 +1914,8 @@ const CASES = [
       "x": "42"
     },
     "expect": [
-      "42\nx = 42 e^42 = 1.739275e+18 eˣ 1.739275e+18 e^(−x) 5.749522e-19 10ˣ 1.000000e+42 2ˣ 4,398,046,511,104"
+      "2^(1×42) = 4,398,046,511,104",
+      "2^(−1×42)"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\"}，输出区含「42\nx = 42 e^42 = 1.739275e+18 …」。原 expect 里的「e^(−x) 0」是旧 fmt 把 |x|<1e-12 吞成 0 的缺陷产物，现小值走科学计数法 ⇒ e^(−42) = 5.749522e-19；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -4615,6 +4617,77 @@ const CASES = [
     clicks: ["document.getElementById('lat1').value='91';document.getElementById('lon1').value='121';document.getElementById('lat2').value='39';document.getElementById('lon2').value='116';calculate();"],
     expect: ["纬度范围应为 -90 ~ 90", "路线图与方位指针已清空"],
     ref: "第84批：纬度超界时同时给出字段错误并清空旧地图，避免错误提示与上次有效路线并列。",
+  },
+
+  {
+    slug: "science/exp-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('x').value='3';document.getElementById('base').value='4';document.getElementById('coefK').value='2';calculate();"],
+    expect: ["4^(2×3) = 4096", "4^(−2×3)"],
+    ref: "第85批：旧版只算 eˣ，宣称的 aˣ/e^(kx) 未实现。现 a^(kx)=4^(2×3)=4^6=4096（Math.pow 实算），并给 a^(−kx)=4^(−6)=1/4096。",
+  },
+  {
+    slug: "science/exp-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('base').value='0';calculate();"],
+    expect: ["底数 a 必须为正实数"],
+    ref: "第85批：底数 0 在实数指数函数中无定义（0 的零/负指数亦无定义），必须报定义域错误而不是返回 0 或 NaN。",
+  },
+  {
+    slug: "science/coulomb-force",
+    inputs: {},
+    clicks: ["document.getElementById('q1').value='1';document.getElementById('q2').value='1';document.getElementById('r').value='0.1';document.getElementById('epsr').value='2';calcTool();"],
+    expect: ["0.4494 N", "相对介电常数 εr（1=真空）"],
+    ref: "第85批：均匀介质 k=k₀/εr，F=8.988e9×1e-6×1e-6/(0.1²×2)=0.4494 N；旧版固定真空值 0.8988 N。",
+  },
+  {
+    slug: "science/coulomb-force",
+    inputs: {},
+    clicks: ["document.getElementById('epsr').value='0';calcTool();"],
+    expect: ["相对介电常数 εr 必须为有限正数"],
+    ref: "第85批：εr=0 会使 k 无穷大、F 变 Infinity，必须作为定义域错误拦截。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: {},
+    clicks: ["document.getElementById('polarLat').value='40';calcPolar();"],
+    expect: ["不会出现白夜", "-26.6°"],
+    ref: "第85批：40°N 夏至午夜太阳高度=40+23.44−90=−26.56°，低于 −6°，旧版无条件称有白夜，现明确不会出现。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: {},
+    clicks: ["document.getElementById('polarLat').value='61';calcPolar();"],
+    expect: ["可能出现白夜", "-5.6°"],
+    ref: "第85批：61°N 夏至午夜太阳高度=61+23.44−90=−5.56°，高于民用暮光 −6°，符合白夜口径；61° 不在极圈内，仍无极昼。",
+  },
+  {
+    slug: "science/statistics-calculator",
+    inputs: {},
+    clicks: ["var a=[];for(var i=1;i<=20;i++)a.push(i);localStorage.setItem('stats_history',JSON.stringify([{data:a.join(','),dataLen:20,type:'sample',stats:{mean:10.5,median:10.5,std:5.916,skewness:0,kurtosis:-1.2},time:'t'}]));showHistory();"],
+    expect: ["n=20", "样本：1, 2, 3, 4, 5, 6, 7, 8, 9, 10 …", "载入并复算"],
+    ref: "第85批：旧版只保存前 10 项，历史无法复查完整样本；现保存全部 20 项，列表显示前 10 项并加省略号，且提供载入按钮。",
+  },
+  {
+    slug: "science/statistics-calculator",
+    inputs: {},
+    clicks: ["var a=[];for(var i=1;i<=20;i++)a.push(i);localStorage.setItem('stats_history',JSON.stringify([{data:a.join(','),dataLen:20,type:'sample',stats:{mean:10.5,median:10.5,std:5.916,skewness:0,kurtosis:-1.2},time:'t'}]));showHistory();document.querySelectorAll('.history-item .toolbar button')[0].click();"],
+    expect: ["1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20", "10.5"],
+    ref: "第85批：载入完整样本后回填 #data 并复算；20 个数全部回填，均值 10.5。旧版仅 10 个数无法复算原始结果。",
+  },
+  {
+    slug: "science/gravitational-potential",
+    inputs: {},
+    clicks: ["document.getElementById('m').value='10';document.getElementById('g').value='9.81';document.getElementById('h').value='5';document.getElementById('h2').value='10';calcTool();"],
+    expect: ["490.5 J", "末势能 E_p2 = mgh₂"],
+    ref: "第85批：ΔE_p=mg(h₂−h₁)=10×9.81×(10−5)=490.5 J，h₂>h₁ 为正；旧版无高度差模式。",
+  },
+  {
+    slug: "science/gravitational-potential",
+    inputs: {},
+    clicks: ["document.getElementById('m').value='10';document.getElementById('g').value='9.81';document.getElementById('h').value='5';document.getElementById('h2').value='2';calcTool();"],
+    expect: ["-294.3 J", "势能变化 ΔE_p = mg(h₂−h₁)"],
+    ref: "第85批：h₂<h₁ 时 ΔE_p=10×9.81×(2−5)=−294.3 J，负号表示势能减少，不能取绝对值。",
   },
 ];
 

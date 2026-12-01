@@ -502,7 +502,7 @@ function saveHistory(data, type, stats){
   try{
   const history = (function(){try{return JSON.parse(localStorage.getItem('stats_history')||'[]')}catch(e){try{localStorage.removeItem('stats_history')}catch(_){}return []}})();
   const item = {
-    data: data.slice(0,10).join(','),
+    data: data.join(','),
     dataLen: data.length,
     type: type,
     stats: {
@@ -519,6 +519,26 @@ function saveHistory(data, type, stats){
   localStorage.setItem('stats_history', JSON.stringify(history));
   }catch(e){if(window.ToolBox&&ToolBox.toast)ToolBox.toast('历史未保存（存储不可用或空间不足），本次计算结果不受影响','error');}
 }
+function restoreHistory(i){
+  try{
+    const history = JSON.parse(localStorage.getItem('stats_history')||'[]');
+    const h = history[i]; if(!h) return;
+    const arr = String(h.data||'').split(',').map(x=>x.trim()).filter(x=>x!=='');
+    if(arr.length < Number(h.dataLen||0)){ ToolBox.toast('该记录仅存前 10 项，无法恢复完整样本','error'); return; }
+    document.getElementById('data').value = arr.join(', ');
+    document.getElementById('dtype').value = h.type==='sample' ? 'sample' : 'population';
+    calculate();
+    ToolBox.toast('已载入历史样本并复算','success');
+  }catch(e){ ToolBox.toast('载入失败：历史记录不可用','error'); }
+}
+function deleteHistory(i){
+  try{
+    const history = JSON.parse(localStorage.getItem('stats_history')||'[]');
+    history.splice(i,1);
+    localStorage.setItem('stats_history', JSON.stringify(history));
+    showHistory();
+  }catch(e){ ToolBox.toast('删除失败：存储不可用','error'); }
+}
 function showHistory(){
   const history = (function(){try{return JSON.parse(localStorage.getItem('stats_history')||'[]')}catch(e){try{localStorage.removeItem('stats_history')}catch(_){}return []}})();
   if(history.length===0){
@@ -526,13 +546,24 @@ function showHistory(){
     return;
   }
   let html = '<h3 style="margin-bottom:10px;">📜 历史记录</h3>';
-  for(const h of history){
-    const s = h.stats;
+  for(let i=0;i<history.length;i++){
+    const h = history[i], s = h.stats;
+    const arr = String(h.data||'').split(',').map(x=>x.trim()).filter(x=>x!=='');
+    const canRestore = arr.length >= Number(h.dataLen||0) && arr.length>0;
+    const preview = arr.slice(0,10).join(', ');
+    const more = arr.length>10 ? ' …' : '';
+    const legacy = !canRestore ? '<div class="history-detail" style="color:var(--warning,#b45309)">旧记录仅存前 10 项，无法恢复全部样本</div>' : '';
     html += `<div class="history-item">
       <div class="history-title">n=${h.dataLen}, ${h.type==='sample'?'样本':'总体'}</div>
+      <div class="history-detail">样本：${preview}${more}</div>
       <div class="history-detail">均值=${fmt(s.mean)}, 中位数=${fmt(s.median)}, 标准差=${fmt(s.std)}</div>
       <div class="history-detail">偏度=${fmt(s.skewness)}, 峰度=${fmt(s.kurtosis)}</div>
+      ${legacy}
       <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${h.time}</div>
+      <div class="toolbar" style="margin-top:6px;">
+        <button type="button" class="btn btn-sm" onclick="restoreHistory(${i})"${canRestore?'':' disabled title="旧记录样本不完整"'}>载入并复算</button>
+        <button type="button" class="btn btn-sm" onclick="deleteHistory(${i})">删除此条</button>
+      </div>
     </div>`;
   }
   html += '<div class="toolbar"><button type="button" class="btn" onclick="clearHistory()">清除历史</button></div>';

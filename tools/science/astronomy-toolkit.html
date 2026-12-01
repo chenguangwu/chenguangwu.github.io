@@ -409,6 +409,7 @@
       <div class="ref-card" style="margin-top:12px;">
         <h4>极昼极夜原理</h4>
         <p>极昼和极夜发生在纬度高于 66.5°（北极圈/南极圈）的区域。当太阳直射点到达北回归线（23.5°N，夏至）时，北极圈内出现极昼，南极圈内出现极夜。太阳赤纬 = 23.5° × sin(2π × (N-81)/365)，其中 N 为年内天数。</p>
+        <p>白夜与极昼不是同一现象：白夜是夏季夜间太阳落到地平线以下后，天空仍因民用暮光（太阳高度高于 −6°）而不完全变暗，太阳本身仍会落下；极昼则是太阳整日不落。按太阳中心几何高度估算，午夜太阳高度约为 |纬度| + 23.44° − 90°，因此白夜边界约在 60.6° 以上，赤道与中低纬不会出现白夜。大气折射与太阳视直径会使实际边界略有偏移。</p>
       </div>
     </div>
 
@@ -1042,9 +1043,29 @@ function calcPolar() {
 
   if (absLat < 66.5) {
     var distToCircle = (66.5 - absLat).toFixed(1);
-    const __h11='<p>纬度 <strong>' + lat.toFixed(1) + '°</strong>（' + hemisphere + '）距离' + pole + '（66.5°）<strong>' + distToCircle + '°</strong>，</p>' +
-      '<p>该纬度 <strong>不会</strong> 出现极昼和极夜现象。</p>' +
-      '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">但在夏至/冬至前后会有"白夜"现象（太阳不完全落下地平线，天空不完全变暗），纬度越高白夜持续时间越长。</p>';if((typeof __h11==='number'&&!isFinite(__h11))||/Infinity/.test(String(__h11))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h11)){document.getElementById('polarResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('polarResult').innerHTML=__h11;
+    var enPolar = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    var summerName = lat >= 0 ? '夏至' : '冬至';
+    var summerNameEn = lat >= 0 ? 'June solstice' : 'December solstice';
+    // 午夜太阳高度（太阳中心、几何口径）：h_mid = |lat| + 23.44° − 90°。
+    // 白夜采用民用暮光口径：午夜太阳仍高于 −6°，天空整夜不完全变暗。
+    var maxMidAlt = absLat + 23.44 - 90;
+    var whiteNight = maxMidAlt > -6;
+    var whiteText;
+    if (whiteNight) {
+      whiteText = enPolar
+        ? '<p><strong>White nights are possible</strong> around the '+summerNameEn+': the midnight solar altitude is about '+maxMidAlt.toFixed(1)+'°, above the civil-twilight threshold of −6°, so the sky never becomes fully dark. The Sun still sets; this is not polar day.</p>'
+        : '<p><strong>可能出现白夜</strong>：'+summerName+'前后午夜太阳中心高度约 '+maxMidAlt.toFixed(1)+'°，高于民用暮光阈值 −6°，天空整夜不完全变暗；太阳仍会落下，因此不等于极昼。</p>';
+    } else {
+      whiteText = enPolar
+        ? '<p><strong>White nights do not occur</strong> at this latitude: the highest midnight solar altitude around the '+summerNameEn+' is about '+maxMidAlt.toFixed(1)+'°, below −6°, so a full civil night still occurs.</p>'
+        : '<p><strong>不会出现白夜</strong>：'+summerName+'前后午夜太阳中心高度最高约 '+maxMidAlt.toFixed(1)+'°，低于 −6°，仍有完整的民用黑夜。</p>';
+    }
+    var whiteAssumption = enPolar
+      ? '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">Definition used: white night means civil twilight lasts all night (midnight solar altitude above −6°). Solar altitude is geometric, using the solar centre and ignoring atmospheric refraction and the solar disc; refraction shifts the real boundary slightly toward lower latitudes. Polar day/polar night use the conventional 66.5° circle; white night is a twilight phenomenon, not the Sun failing to set.</p>'
+      : '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">采用口径：白夜指民用暮光持续整夜（午夜太阳高度高于 −6°），太阳仍会落下；极昼才是太阳不落。太阳高度按太阳中心几何位置近似，忽略大气折射与太阳视直径，折射会使实际白夜边界略向低纬移动。极昼/极夜沿用常用 66.5° 极圈口径。</p>';
+    const __h11='<p>'+ (enPolar?'Latitude ':'纬度 ') + '<strong>' + lat.toFixed(1) + '°</strong>' + (enPolar?' ('+(lat>=0?'N':'S')+') is ':'（'+hemisphere+'）距离'+pole+'（66.5°）') + '<strong>' + distToCircle + '°</strong>' + (enPolar?' from the polar circle.':'。') +'</p>' +
+      '<p>'+ (enPolar?'This latitude has <strong>no polar day or polar night</strong>.':'该纬度 <strong>不会</strong> 出现极昼和极夜现象。') +'</p>' +
+      whiteText + whiteAssumption;if((typeof __h11==='number'&&!isFinite(__h11))||/Infinity/.test(String(__h11))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h11)){document.getElementById('polarResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('polarResult').innerHTML=__h11;
     return;
   }
 
