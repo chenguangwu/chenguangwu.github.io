@@ -1104,10 +1104,12 @@ function __image_resizeSnap(){
     for(var i=0;i<els.length;i++){
         var e=els[i];
         var t=(e.type||'').toLowerCase();
-        if(t==='button'||t==='submit'||t==='hidden') continue;
+        if(t==='button'||t==='submit'||t==='hidden'||t==='file') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out.__mode=currentMode;
+    out.__lock=lockAspect?'1':'0';
     return out;
 }
 function __image_resizeResText(){
@@ -1115,7 +1117,7 @@ function __image_resizeResText(){
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text|正在生成结果|Generating the result)/.test(t)) return '';
     return t.slice(0,80);
 }
 function __image_resizeScore(t){
@@ -1145,15 +1147,23 @@ function __image_resizeRender(keys,rk,en){
         TBKit.history.mount('#image_resizeHist',function(rec){
             __image_resize_skip=true;
             try{
+                var recMode=rec.__mode, recLock=rec.__lock;
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__mode'||k==='__lock') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
+                    if(t==='file') continue; // 本地文件无法由历史恢复，跳过避免安全异常
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                // 回填模式与锁定状态并同步界面；历史不恢复原图、不自动下载
+                if(recMode==='percent'||recMode==='size'){ currentMode=recMode; switchMode(recMode); }
+                if(recLock==='1'||recLock==='0'){ lockAspect=(recLock==='1'); syncLockUi(); }
+                onFormatChange();
+                var qEl=$('qualitySlider'); if(qEl&&$('qualityVal')) $('qualityVal').textContent=qEl.value+'%';
                 render();
+                ToolBox.showToast(tr('已从历史恢复参数；原图无法由历史恢复，如需处理请重新选择图片。','Settings restored from history; the source image cannot be restored, please re-select it.'),'info');
             }catch(e2){}
             __image_resize_skip=false;
         });
@@ -1170,6 +1180,8 @@ function __image_resizeRender(keys,rk,en){
 function __image_resizeExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__image_resize_skip) return;
+    // 仅在结果已就绪且有实际 blob 时记录历史；生成中、无效与失败态不记为通过
+    if(!resultReady || !resultBlob) return;
     var snap=__image_resizeSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -1216,7 +1228,7 @@ function __image_resizePresets(){
 }
 var __image_resize_f0=(typeof downloadImage==='function')?downloadImage:null;
 if(__image_resize_f0){
-    downloadImage=function(){ var __r=__image_resize_f0.apply(null,arguments); try{ __image_resizeExtras(); }catch(e){} return __r; };
+    downloadImage=function(){ var __r=__image_resize_f0.apply(null,arguments); try{ if(resultReady&&resultBlob) __image_resizeExtras(); }catch(e){} return __r; };
 }
 function localizeFitOptions(){
   var sel = $('fitMode');

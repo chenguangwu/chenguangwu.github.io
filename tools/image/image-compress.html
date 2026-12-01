@@ -932,6 +932,13 @@ function __triggerBlobDownload(blob,fname){
   setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 4000);
   return true;
 }
+function __compressOutName(baseName, ext, used){
+  var base = String(baseName||'image').replace(/\.[^.]+$/,'') || 'image';
+  var fname = base + '_compressed.' + ext;
+  if(!used[fname]){ used[fname]=1; return fname; }
+  used[fname]++;
+  return base + '_compressed-' + used[fname] + '.' + ext;
+}
 function downloadItem(id){
   var item = images.find(function(i){ return i.id===id; });
   if(!item || !item.blob){ ToolBox.showToast(__imgEn()?'No compressed image to download':'没有可下载的压缩图片','warning'); return; }
@@ -962,11 +969,12 @@ function downloadAll(){
     ? ('Downloading '+snaps.length+' ready image(s)'+(pending?('; skipped '+pending+' pending/stale'):'')+(failed?(' and '+failed+' failed'):'')+(notMet?('; '+notMet+' did not reach the target size'):'')+'...')
     : ('开始下载 '+snaps.length+' 张就绪图片'+(pending?('；跳过 '+pending+' 张处理中/设置已变更'):'')+(failed?('、'+failed+' 张失败'):'')+(notMet?('；'+notMet+' 张未达到目标体积'):'')+'...');
   ToolBox.showToast(msg, pending||failed||notMet?'warning':'info');
+  var usedNames = {};
   snaps.forEach(function(snap,idx){
     setTimeout(function(){
-      var baseName = String(snap.name||'image').replace(/\.[^.]+$/,'');
       var ext = extForMime(snap.type) || (snap.format?extFor(snap.format):'png');
-      __triggerBlobDownload(snap.blob, baseName+'_compressed.'+ext);
+      var fname = __compressOutName(snap.name, ext, usedNames);
+      __triggerBlobDownload(snap.blob, fname);
     }, idx*500);
   });
 }
@@ -1087,15 +1095,21 @@ function __image_compressRender(keys,rk,en){
         TBKit.history.mount('#image_compressHist',function(rec){
             __image_compress_skip=true;
             try{
+                var restored=[];
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
+                    if(t==='file') continue; // 本地文件无法由历史恢复，跳过避免赋值触发安全异常
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
+                    restored.push(k);
                 }
-                downloadItem();
+                if(restored.length){
+                    onSettingsChange(); // 同步界面状态、把旧结果标记过期并防抖触发重压缩；历史不恢复原图、不自动下载
+                    ToolBox.showToast(__imgEn()?'Settings restored from history; the source image cannot be restored, please re-select it.':'已从历史恢复参数；原图无法由历史恢复，如需处理请重新选择图片。','info');
+                }
             }catch(e2){}
             __image_compress_skip=false;
         });
