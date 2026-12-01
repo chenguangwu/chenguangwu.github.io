@@ -280,10 +280,21 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __densityClearExtra(){
+  ['density_physicsTable','density_physicsDiff','density_physicsHist','dnphChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function calcTool(){
-              var __ig=__tbInputGuard(['m', 'V'],["质量 m (kg)", "体积 V (m³)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const m=num('m'), V=num('V');
-            const rho = m/V;
+  window.__densityValid=false;
+  var __ig=__tbInputGuard(['m', 'V'],["质量 m (kg)", "体积 V (m³)"]);if(__ig){__densityClearExtra();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+  const m=num('m'), V=num('V');
+  const en=(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn());
+  if(!(m>=0)||!(V>0)){
+    __densityClearExtra();
+    ToolBox.setResult('result','<div class="info-box" style="color:var(--danger)">⚠ '+(en?'Mass m must be ≥ 0 and volume V must be > 0; negative inputs are not physical for ordinary matter.':'普通物质场景要求质量 m ≥ 0 且体积 V > 0；负质量或负体积不具物理意义。')+'</div>');
+    return;
+  }
+  window.__densityValid=true;
+  const rho = m/V;
             const __g2=dataGrid([ [(rho>=100?rho.toFixed(0):rho.toFixed(3))+' kg/m³', '密度 ρ = m/V'],
                 [rho>0 ? (1/rho).toFixed(6) : '未定义（ρ=0）', '比容 1/ρ (m³/kg)'],
                 [(rho/1000).toFixed(6), '密度 (g/cm³)'],
@@ -301,6 +312,7 @@ function __density_physicsExtras(){
     if (typeof TBKit === 'undefined') return;
     var m=num('m'), V=num('V');
     var rho = m/V;
+    if (window.__densityValid===false) return;
     if (!isFinite(__density_physicsNum('m')) || !isFinite(__density_physicsNum('V'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#density_physicsTable',{
@@ -408,7 +420,7 @@ function __dnphTabInit(){
   __dnphShow('chart');
   try{__dnphChart();}catch(e){}
 }
-var __dnphFn=calcTool;calcTool=function(){try{__dnphFn();}catch(e){}try{__dnphChart();}catch(e){}};
+var __dnphFn=calcTool;calcTool=function(){try{__dnphFn();}catch(e){}if(window.__densityValid!==false){try{__dnphChart();}catch(e){}}};
 document.addEventListener('toolbox:langchange',function(){try{__dnphChart();}catch(e){}});try{__dnphTabInit();}catch(e){}
 </script>
 </body>

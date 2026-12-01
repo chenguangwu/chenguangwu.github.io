@@ -282,11 +282,19 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __coulombClearExtra(){['coulomb_forceTable','coulomb_forceDiff','coulomb_forceHist','clfrChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});}
 function calcTool(){
-              var __ig=__tbInputGuard(['q1', 'q2', 'r'],["电荷 q₁ (µC)", "电荷 q₂ (µC)", "距离 r (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const k=8.988e9, q1=num('q1')*1e-6, q2=num('q2')*1e-6, r=num('r');
-            const F = Math.abs(k*q1*q2/(r*r));
-            const en=(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn());
+  window.__coulombValid=false;
+  var __ig=__tbInputGuard(['q1', 'q2', 'r'],["电荷 q₁ (µC)", "电荷 q₂ (µC)", "距离 r (m)"]);if(__ig){__coulombClearExtra();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+  const k=8.988e9, q1=num('q1')*1e-6, q2=num('q2')*1e-6, r=num('r');
+  const en=(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn());
+  if(!isFinite(r)||r<=0){
+    __coulombClearExtra();
+    ToolBox.setResult('result','<div class="info-box" style="color:var(--danger)">⚠ '+(en?'Distance r must be a finite positive number; r = 0 or negative is undefined.':'距离 r 必须为有限正数；r=0 或负距离无定义。')+'</div>');
+    return;
+  }
+  window.__coulombValid=true;
+  const F = Math.abs(k*q1*q2/(r*r));
             const dir = (q1*q2===0) ? (en?'Zero charge → no force':'含零电荷 → 无静电力') : (q1*q2>0 ? (en?'Like charges → repel':'同号电荷 → 相互排斥') : (en?'Opposite charges → attract':'异号电荷 → 相互吸引'));
             const __g2=dataGrid([ [F.toFixed(4)+' N', en?'Force magnitude F = k·|q₁q₂|/r²':'静电力大小 F = k·|q₁q₂|/r²'],
                 [Math.abs(k*q1/(r*r)).toFixed(4), en?'Field magnitude E at r (N/C)':'q1 在 r 处场强大小 E (N/C)'],
@@ -306,6 +314,7 @@ function __coulomb_forceExtras(){
     if (typeof TBKit === 'undefined') return;
     var k=8.988e9, q1=num('q1')*1e-6, q2=num('q2')*1e-6, r=num('r');
     var F = Math.abs(k*q1*q2/(r*r));
+    if (window.__coulombValid===false) return;
     if (!isFinite(__coulomb_forceNum('q1')) || !isFinite(__coulomb_forceNum('q2')) || !isFinite(__coulomb_forceNum('r'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#coulomb_forceTable',{
@@ -380,13 +389,13 @@ else document.addEventListener('DOMContentLoaded', __coulomb_forceBoot);
 <script>
 function __clfrSweep(){
   var kc=8.988e9, q1=num('q1')*1e-6, q2=num('q2')*1e-6, r0=num('r');
-  if(!isFinite(q1)||!isFinite(q2)||!isFinite(r0)||Math.abs(r0)<1e-12)return null;
+  if(!isFinite(q1)||!isFinite(q2)||!isFinite(r0)||r0<=0)return null;
   var c=kc*q1*q2;
   var labels=[], dF=[], dU=[];
   for(var k=0;k<=10;k++){
     var rk=r0*(0.5+0.25*k);
     labels.push((Math.round(rk*1000)/1000)+'');
-    dF.push(Math.round(c/(rk*rk)*10000)/10000);
+    dF.push(Math.round(Math.abs(c)/(rk*rk)*10000)/10000);
     dU.push(Math.round(c/rk*10000)/10000);
   }
   return {labels:labels,dF:dF,dU:dU};
@@ -395,7 +404,7 @@ function __clfrChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__clfrSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#clfrChart',{title:en?'Coulomb force decays as 1/r squared while potential energy decays only as 1/r':'静电力按距离平方反比衰减，电势能仅按距离反比衰减（衰减更慢）',labels:s.labels,series:[{name:en?'Force F (N)':'静电力 F (N)',data:s.dF},{name:en?'Potential energy U (J)':'电势能 U (J)',data:s.dU}]});
+  TBKit.chart.line('#clfrChart',{title:en?'Coulomb force decays as 1/r squared while potential energy decays only as 1/r':'静电力按距离平方反比衰减，电势能仅按距离反比衰减（衰减更慢）',labels:s.labels,series:[{name:en?'Force magnitude |F| (N)':'静电力大小 |F| (N)',data:s.dF},{name:en?'Potential energy U (J)':'电势能 U (J)',data:s.dU}]});
 }
 
 function __clfrShow(which){
@@ -413,7 +422,7 @@ function __clfrTabInit(){
   __clfrShow('chart');
   try{__clfrChart();}catch(e){}
 }
-var __clfrFn=calcTool;calcTool=function(){try{__clfrFn();}catch(e){}try{__clfrChart();}catch(e){}};
+var __clfrFn=calcTool;calcTool=function(){try{__clfrFn();}catch(e){}if(window.__coulombValid!==false){try{__clfrChart();}catch(e){}}};
 document.addEventListener('toolbox:langchange',function(){try{__clfrChart();}catch(e){}});try{__clfrTabInit();}catch(e){}
 </script>
 </body>

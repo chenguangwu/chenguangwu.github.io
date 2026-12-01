@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="由质量与速度，按 E_k = ½mv² 计算物体动能。">Compute translational kinetic energy from mass and speed with E_k = ½mv², with unit conversion.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">动能（本页代码口径）：E_k=½×质量 m×速度 v²（J）；联动量：速度平方 v² 直接取输入速度平方，不由 E_k/m 反推、千焦=E_k÷1000（kJ）、质量与动能之积=m×E_k。校验：质量 m 与速度 v 必填；m<0 报错，m=0 时动能为 0 且速度平方仍按输入速度独立计算。判据：无固定分级，动能与质量线性、与速度平方相关，速度翻倍动能增至四倍。</div>
+      <div class="formula-eq">动能（本页代码口径）：E_k=½×质量 m×速度 v²（J）；联动量：速度平方 v² 直接取输入速度平方，不由 E_k/m 反推、千焦=E_k÷1000（kJ）。为避免无物理意义的组合，不再输出 m×E_k 乘积卡。校验：质量 m 与速度 v 必填；m<0 报错，m=0 时动能为 0 且速度平方仍按输入速度独立计算。判据：无固定分级，动能与质量线性、与速度平方相关，速度翻倍动能增至四倍。</div>
       <div class="formula-desc">由质量与速度，按 E_k = ½mv² 计算物体动能。</div>
     </div>
 
@@ -252,15 +252,16 @@ function __tbClear(ids){for(var i=0;i<ids.length;i++){var e=document.getElementB
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
+  window.__ktenValid=false;
             var __ig=__tbInputGuard(['m','v'],['质量 m (kg)','速度 v (m/s)']);if(__ig){__tbClear(['kinetic_energyTable','ktenChart']);const __g0='<p style="color:var(--danger)">⚠ '+__ig+'</p>';ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
             const m=num('m'), v=num('v');
-            if(m<0){ToolBox.setResult('result','<div class="info-box" style="color:var(--danger)">⚠ 质量 m 不能为负。</div>');return;}
+            if(m<0){__tbClear(['kinetic_energyTable','ktenChart','kinetic_energyDiff','kinetic_energyHist']);ToolBox.setResult('result','<div class="info-box" style="color:var(--danger)">⚠ 质量 m 不能为负；动能 ½mv² 仅在 m ≥ 0 的常规质量模型中有意义。</div>');return;}
+  window.__ktenValid=true;
             const E = 0.5*m*v*v;
             var __massNote = m===0 ? '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">质量 m=0 时动能恒为 0；速度平方 v² 仍按输入的 v 直接计算，不由 E_k/m 反推。</p>' : '';
             const __g1=dataGrid([ [E.toFixed(1)+' J', '动能 E_k = ½mv²'],
                 [(v*v).toFixed(4), '速度平方 v² (m²/s²)'],
-                [(E/1000).toFixed(6), '动能 (kJ)'],
-                [(m*E).toFixed(3), '质量与动能之积']
+                [(E/1000).toFixed(6), '动能 (kJ)']
             ])+__massNote;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('m').value = 10;
@@ -283,7 +284,6 @@ function __kinetic_energyExtras(){
             ['动能 E_k = ½mv²', E.toFixed(1)+' J'],
             ['速度平方 v² (m²/s²)', (v*v).toFixed(4)],
             ['动能 (kJ)', (E/1000).toFixed(6)],
-            ['质量与动能之积', (m*E).toFixed(3)],
         ]
     });
     TBKit.history.record({m:__kinetic_energyRaw('m'), v:__kinetic_energyRaw('v'), E:E});
@@ -350,22 +350,21 @@ else document.addEventListener('DOMContentLoaded', __kinetic_energyBoot);
 <script>
 function __ktenSweep(){
   var m=num('m'), v0=num('v');
-  if(!isFinite(m)||!isFinite(v0))return null;
-  var labels=[], dE=[], dC=[];
+  if(!isFinite(m)||!isFinite(v0)||m<0)return null;
+  var labels=[], dE=[];
   for(var k=0;k<=10;k++){
     var vk=v0*(k/5);
     var E=0.5*m*vk*vk;
     labels.push((Math.round(vk*1000)/1000)+'');
     dE.push(Math.round(E*100)/100);
-    dC.push(Math.round(m*E*100)/100);
   }
-  return {labels:labels,dE:dE,dC:dC};
+  return {labels:labels,dE:dE};
 }
 function __ktenChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__ktenSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#ktenChart',{title:en?'Kinetic energy grows as the square of speed while the mass-energy product grows cubically':'动能随速度二次增长，质量与动能之积呈三次曲线',labels:s.labels,series:[{name:en?'Kinetic energy (J)':'动能 E_k (J)',data:s.dE},{name:en?'Mass x energy product':'质量与动能之积',data:s.dC}]});
+  TBKit.chart.line('#ktenChart',{title:en?'Kinetic energy grows with the square of speed (mass held fixed)':'固定质量时，动能随速度平方增长',labels:s.labels,series:[{name:en?'Kinetic energy (J)':'动能 E_k (J)',data:s.dE}]});
 }
 
 function __ktenShow(which){
@@ -383,7 +382,7 @@ function __ktenTabInit(){
   __ktenShow('chart');
   try{__ktenChart();}catch(e){}
 }
-var __ktenFn=calcTool;calcTool=function(){try{__ktenFn();}catch(e){}try{__ktenChart();}catch(e){}};
+var __ktenFn=calcTool;calcTool=function(){try{__ktenFn();}catch(e){}if(window.__ktenValid!==false){try{__ktenChart();}catch(e){}}};
 document.addEventListener('toolbox:langchange',function(){try{__ktenChart();}catch(e){}});try{__ktenTabInit();}catch(e){}
 </script>
 </body>

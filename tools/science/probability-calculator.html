@@ -148,7 +148,7 @@ label{margin-top:10px;}
      <h2 data-zh="🧮 概率计算器">🧮 Probability Calculator</h2>
     <p style="color:var(--text-muted);font-size:13px;margin-bottom:8px;" data-zh="常见概率分布计算与可视化">Compute event probabilities for common discrete and continuous distributions and visualise the distribution curve.</p>    <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">概率计算（本页代码口径，六模式）：正态 between P(a≤X≤b)=Φ((b−μ)÷σ)−Φ((a−μ)÷σ)（Φ 由 erf 实现，另支持 pdf/cdf/逆 cdf）；二项 pmf=C(n,k)·p^k·(1−p)^(n−k)、between=CDF(b)−(a&gt;0 时 CDF(a−1) 否则 0)；泊松 pmf=λ^k·e^(−λ)÷k!；均匀、指数 CDF 用 expm1 稳定计算、区间概率用 e^(−λa)·(1−e^(−λ(b−a))) 避免尾部相消、逆 CDF 支持 p=0→0 与 p=1→+∞（无有限分位数）；基本概率独立时 P(A∩B)=P(A)P(B)、P(A∪B)=P(A)+P(B)−P(A)P(B)，互斥时交为 0、并取 min(1, pa+pb)。校验：正态 σ&gt;0、逆 cdf 概率∈(0,1)、二项 n≥1 且 p∈[0,1]、泊松 λ≥0、均匀上界&gt;下界、指数 λ&gt;0、基本概率∈[0,1]，否则分项提示并中止；二项/泊松的 n、k 与区间端点按完整数值解析并校验为非负整数，小数或指数写法不会被 parseInt 截断，非法输入直接提示并停止。判据：无固定分级，各分布附 E(X)/Var(X) 卡片——正态 μ,σ²、二项 np,np(1−p)、泊松 λ,λ、均匀 (a+b)÷2,(b−a)²÷12、指数 1÷λ,1÷λ²。</div>
+      <div class="formula-eq">概率计算（本页代码口径，六模式）：正态 between P(a≤X≤b)=Φ((b−μ)÷σ)−Φ((a−μ)÷σ)（Φ 由 erf 实现，另支持 pdf/cdf/逆 cdf）；二项 pmf=C(n,k)·p^k·(1−p)^(n−k)、between=CDF(b)−(a&gt;0 时 CDF(a−1) 否则 0)；泊松 pmf=λ^k·e^(−λ)÷k!；均匀、指数 CDF 用 expm1 稳定计算、区间概率用 e^(−λa)·(1−e^(−λ(b−a))) 避免尾部相消、逆 CDF 支持 p=0→0 与 p=1→+∞（无有限分位数）；基本概率独立时 P(A∩B)=P(A)P(B)、P(A∪B)=P(A)+P(B)−P(A)P(B)；互斥时交为 0，但须先满足 P(A)+P(B)≤1，否则输入与互斥假设冲突并中止计算，并集直接取 P(A)+P(B)。校验：正态 σ&gt;0、逆 cdf 概率∈(0,1)、二项 n≥1 且 p∈[0,1]、泊松 λ≥0、均匀上界&gt;下界、指数 λ&gt;0、基本概率∈[0,1]，否则分项提示并中止；二项/泊松的 n、k 与区间端点按完整数值解析并校验为非负整数，小数或指数写法不会被 parseInt 截断，非法输入直接提示并停止。判据：无固定分级，各分布附 E(X)/Var(X) 卡片——正态 μ,σ²、二项 np,np(1−p)、泊松 λ,λ、均匀 (a+b)÷2,(b−a)²÷12、指数 1÷λ,1÷λ²。</div>
       <div class="formula-desc">正态分布概率按标准正态累积分布 Φ 求区间概率；二项/泊松等分布按各自概率质量函数累加，二项分布在 n 较大时可用正态近似。</div>
     </div>
 
@@ -763,6 +763,11 @@ function calcBasic(){
   const rel=document.getElementById('rel').value;
   if(isNaN(pa)||isNaN(pb)){ const __h8='<p style="color:var(--danger);">请输入概率值</p>';if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h8; return; }
   if(pa<0||pa>1||pb<0||pb>1){ const __h9='<p style="color:var(--danger);">⚠️ 概率必须在 0 ~ 1 之间</p>';if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h9; return; }
+  if(rel==='mutually'&&pa+pb>1+1e-12){
+    const __hm='<p style="color:var(--danger);">⚠️ 互斥事件要求 P(A)+P(B) ≤ 1；当前 P(A)+P(B)='+fmtD(pa+pb)+'，互斥假设与输入冲突，已清除结果。</p>';
+    document.getElementById('output').innerHTML=__hm;
+    return;
+  }
   let html='<p><strong>P(A) = '+fmtD(pa)+'，P(B) = '+fmtD(pb)+'</strong></p>';
   html+='<p style="margin-top:8px;">关系：'+(rel==='independent'?'独立事件':'互斥事件')+'</p>';
   if(rel==='independent'){
@@ -780,7 +785,7 @@ function calcBasic(){
     const pAorB=pa+pb;
     html+='<div class="func-grid">';
     html+='<div class="func-card"><div class="name">P(A ∩ B) 同时发生</div><div class="val">'+fmt(pAB)+'</div></div>';
-    html+='<div class="func-card"><div class="name">P(A ∪ B) 至少一个</div><div class="val">'+fmt(Math.min(1,pAorB))+'</div></div>';
+    html+='<div class="func-card"><div class="name">P(A ∪ B) 至少一个</div><div class="val">'+fmt(pAorB)+'</div></div>';
     html+='</div>';
   }
   saveHistory('基本概率', {pa, pb, rel, result: rel==='independent'?'独立':'互斥'});

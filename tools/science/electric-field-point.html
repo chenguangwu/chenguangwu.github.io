@@ -278,14 +278,28 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __efptClearExtra(){['electric_field_pointTable','electric_field_pointDiff','electric_field_pointHist','efptChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});}
 function calcTool(){
-              var __ig=__tbInputGuard(['q', 'r'],["电荷 q (µC)", "距离 r (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const k=8.988e9, q=num('q')*1e-6, r=num('r');
-            const E = k*q/(r*r);
+  window.__efptValid=false;
+  var __ig=__tbInputGuard(['q', 'r'],["电荷 q (µC)", "距离 r (m)"]);if(__ig){__efptClearExtra();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+  const k=8.988e9, q=num('q')*1e-6, r=num('r');
+  const en=(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn());
+  if(!isFinite(r)||r<=0){
+    __efptClearExtra();
+    ToolBox.setResult('result','<div class="info-box" style="color:var(--danger)">⚠ '+(en?'Distance r must be a finite positive number; r = 0 or negative is undefined.':'距离 r 必须为有限正数；r=0 或负距离无定义。')+'</div>');
+    return;
+  }
+  window.__efptValid=true;
+  const E = k*q/(r*r);
+  if(!isFinite(E)){
+    __efptClearExtra();
+    ToolBox.setResult('result','<div class="info-box" style="color:var(--danger)">⚠ '+(en?'E exceeds the representable Number range at this distance; use a larger r.':'该距离下 E 超出 Number 可表示范围，请增大 r。')+'</div>');
+    return;
+  }
             const __g2=dataGrid([ [E.toFixed(1)+' N/C', '电场强度 E = k·q/r²'],
                 [(8.988e9*q/r).toFixed(1), '电势 V (V)'],
                 [(8.988e9*q).toExponential(4), '库仑常数乘电荷'],
-                [(E*Math.max(r,1e-9)).toExponential(4), '电场强度与半径乘积']
+                [(E*r).toExponential(4), '电场强度与半径乘积 E·r']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('q').value = 1;
@@ -299,6 +313,7 @@ function __electric_field_pointExtras(){
     if (typeof TBKit === 'undefined') return;
     var k=8.988e9, q=num('q')*1e-6, r=num('r');
     var E = k*q/(r*r);
+    if (window.__efptValid===false) return;
     if (!isFinite(__electric_field_pointNum('q')) || !isFinite(__electric_field_pointNum('r'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#electric_field_pointTable',{
@@ -307,7 +322,7 @@ function __electric_field_pointExtras(){
             ['电场强度 E = k·q/r²', E.toFixed(1)+' N/C'],
             ['电势 V (V)', (8.988e9*q/r).toFixed(1)],
             ['库仑常数乘电荷', (8.988e9*q).toExponential(4)],
-            ['电场强度与半径乘积', (E*Math.max(r,1e-9)).toExponential(4)],
+            ['电场强度与半径乘积 E·r', (E*r).toExponential(4)],
         ]
     });
     TBKit.history.record({q:__electric_field_pointRaw('q'), r:__electric_field_pointRaw('r'), k:k, E:Number(E.toFixed(1))});
@@ -374,7 +389,7 @@ else document.addEventListener('DOMContentLoaded', __electric_field_pointBoot);
 <script>
 function __efptSweep(){
   var kc=8.988e9, q=num('q')*1e-6, r0=num('r');
-  if(!isFinite(q)||!isFinite(r0)||Math.abs(r0)<1e-12)return null;
+  if(!isFinite(q)||!isFinite(r0)||r0<=0)return null;
   var labels=[], dE=[];
   var mult=[0.5,0.75,1.0,1.25,1.5];
   for(var k=0;k<mult.length;k++){

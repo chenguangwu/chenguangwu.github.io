@@ -3459,6 +3459,57 @@ const CASES = [
     ref: "重合点复制结果：lastResult.bearing 旧版仍存 0，copyResult 输出「方位角：0.00°」；现 bearing 置 null，复制文本写「方位角：—（无唯一解）」，不再把无定义方向伪装成 0°。默认态无 COPY_OK。"
   },
 
+
+  {
+    slug: "science/density-physics",
+    inputs: { m: "-2", V: "1" },
+    expect: ["质量 m ≥ 0", "体积 V > 0"],
+    ref: "负质量：旧版只拦空值与 V=0，m=-2、V=1 输出 -2 kg/m³ 且比容被截成正的巨大有限值。现普通物质场景要求 m≥0、V>0，非法输入清空明细/差异/历史/图表并提示；默认 2/0.001 不命中。"
+  },
+  {
+    slug: "science/density-physics",
+    inputs: { m: "2", V: "-1" },
+    expect: ["质量 m ≥ 0", "体积 V > 0"],
+    ref: "负体积：V=-1 旧版输出负密度；现同样拒绝并清空面板。与负质量用例共同覆盖单负与双负，零质量仍允许（比容显示未定义）。"
+  },
+  {
+    slug: "science/coulomb-force",
+    inputs: { q1: "1", q2: "-1", r: "0.1" },
+    expect: ["0.8988 N", "异号电荷 → 相互吸引"],
+    ref: "异号电荷：F=k|q1q2|/r²=8.988e9×1e-12/0.01=0.8988 N，主结果取绝对值并标吸引；旧版图表 F 直接取带符号 q1q2，曲线为负。真机另断言 __clfrSweep 的 dF 全为正。默认同号不命中。"
+  },
+  {
+    slug: "science/coulomb-force",
+    inputs: { q1: "1", q2: "1", r: "-0.1" },
+    expect: ["距离 r 必须为有限正数"],
+    ref: "负距离：旧版只拦 r=0，r=-0.1 仍按 r² 计算并给正力；现要求有限正数，负值/0 均中止并清空表格、差异、历史、图表。"
+  },
+  {
+    slug: "science/electric-field-point",
+    inputs: { q: "1", r: "1e-12" },
+    expect: ["8.9880e+15"],
+    ref: "极小距离 E·r：E=kq/r²=8.988e27 N/C，E·r=8.988e15；旧版用 Math.max(r,1e-9) 把 r 换成 1e-9，得到 8.988e18，与输入不一致。现按实际 r 相乘并用科学计数法；负距离/零距离另行拒绝。"
+  },
+  {
+    slug: "science/probability-calculator",
+    inputs: { pa: "0.8", pb: "0.7", rel: "mutually" },
+    expect: ["互斥事件要求 P(A)+P(B) ≤ 1", "1.5", "已清除结果"],
+    ref: "互斥和>1：0.8+0.7=1.5 与互斥假设冲突，旧版仍给交 0、并 min(1,1.5)=100%；现先校验 ≤1（含 1e-12 浮点容差），超出直接提示并中止，不保存历史。默认 0.5/0.3 不命中。"
+  },
+  {
+    slug: "science/kinetic-energy",
+    inputs: { m: "-2", v: "3" },
+    expect: ["常规质量模型"],
+    ref: "负质量：旧版虽提示「质量 m 不能为负」但不清图表/表格，质量与动能之积仍按负值扫描。现提示补充常规质量模型说明、清空表格/图表/差异/历史，图表改只画动能-速度平方关系。"
+  },
+  {
+    slug: "science/kinetic-energy",
+    inputs: { m: "2", v: "3" },
+    clicks: ["var s=__ktenSweep();document.getElementById('output').textContent='KTEN_'+((s&&s.dE&&!('dC' in s)&&s.dE[10]===36)?'OK':'BAD_'+JSON.stringify(s));"],
+    expect: ["KTEN_OK"],
+    ref: "图表口径：质量固定 2 kg、速度 0→6 m/s，E_k=½mv² 末点=36 J；旧版同时输出 m×E_k（三次增长）并写成“三次曲线”标题。现扫描只保留 dE、标题改为“固定质量时动能随速度平方增长”，结果卡与表格删去无物理解释的乘积。默认 10/5 不命中标记。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
