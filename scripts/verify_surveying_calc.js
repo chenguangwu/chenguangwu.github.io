@@ -435,7 +435,7 @@ const CASES = [
     slug: "surveying/subtense-distance",
     inputs: { c: "3", th: "0.0866" },
     expect: ["1984.84 距离" ],
-    ref: "注入非默认(默认 c=2/th=0.0573)：视距 D = (c/2)/tan(θ/2)，θ=0.0866° ⇒ D = 1984.84 m = 1.9848 km。默认态 2001.39/2.0014 不命中；0.0866 为注入的视差角回显。"
+    ref: "注入非默认(默认 c=2/th=0.0573)：视距 D = c/[2·tan(θ/2)]，θ=0.0866° ⇒ D = 1.5/tan(0.0433°)=1984.84 m = 1.9848 km。默认态 1999.85/1.9999 不命中；0.0866 为注入的视差角回显。"
   },
   {
     slug: "surveying/calc-angle-2",
@@ -821,9 +821,11 @@ const CASES = [
       "th": "42"
     },
     "expect": [
-      "距离 D (米) 0.0466 距离 (km) 42.0000 视差角 (°) 4"
+      "54.71 距离 D (米)",
+      "0.0547 距离 (km)",
+      "42.0000 视差角 (°)"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"c\":\"42\",\"th\":\"42\"}，输出区含「距离 D (米) 0.0466 距离 (km) 42.0000 视差角 (°) …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "半角几何口径：D=c/[2·tan(θ/2)]，c=42 m、θ=42° ⇒ D=42/(2·tan21°)=54.71 m=0.0547 km，视差角回显 42.0000°；独立复算 21/tan21°=54.708。默认态 c=2/th=0.0573 输出 1999.85 m/1.9999 km，三条锚均不命中。"
   },
   {
     "slug": "surveying/tangent-length-curve",
@@ -1008,6 +1010,12 @@ const CASES = [
     expect: ["ANGFIX OK"],
     ref: "方向法有效结果后辅助表标记 dir；__caClearExtras 清空共享 caTable/caChart/caDiff 并把标记置 null（导出守卫据此拦截）；switchTab 切标签时须重建当前模式辅助表，不再沿用上一模式旧表。旧实现无模式标记、切标签不刷新辅助表。"
   },
+  { slug: "surveying/leveling-calc", inputs: { h0: "52.300", hn: "", tol: "30" }, expect: ["未填写终点已知高程 Hn，不计算闭合差与精度检核"], ref: "终点已知高程留空：旧版 !isNaN(hn) 跳过闭合判断且无说明；现明确提示不计算闭合差与检核，不出合格/超限结论。既有默认三站读数完整，仅 hn 留空。" },
+  { slug: "surveying/leveling-calc", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/leveling-calc.html','utf8');var ok=h.indexOf('function __lcStationValid')>=0&&h.indexOf('L<0')>=0&&h.indexOf('留空不按 0')>=0&&h.indexOf('__lcClearPanels')>=0&&h.indexOf('hnRaw!==')>=0;document.getElementById('__tbProbe').textContent='LCGUARD '+(ok?'OK':'BAD');"], expect: ["LCGUARD OK"], ref: "逐站校验：读数/距离留空不按 0 兜底、测段距离非负、hn 留空不做闭合判定、无效时清空 lcChart/lcTable/lcDiff；判空只看空串，0 读数合法。依据水准基本公式 h=a−b 与 GB 50026-2020 闭合差检核。" },
+  { slug: "surveying/slope-percent", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/slope-percent.html','utf8');var ok=h.indexOf('function __spClearPanels')>=0&&h.indexOf('hRaw')>=0&&h.indexOf('!(d>0)')>=0;document.getElementById('__tbProbe').textContent='SPGUARD '+(ok?'OK':'BAD');"], expect: ["SPGUARD OK"], ref: "坡度百分比：输入空串/非有限/水平距 d≤0 时清空 spChart/spTable/spDiff，不再沿用上一轮辅助表旧值。" },
+  { slug: "surveying/stadia-distance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/stadia-distance.html','utf8');var ok=h.indexOf('function __sdClearPanels')>=0&&h.indexOf('sRaw')>=0&&h.indexOf('aRaw')>=0&&h.indexOf('s<0')>=0;document.getElementById('__tbProbe').textContent='SDGUARD '+(ok?'OK':'BAD');"], expect: ["SDGUARD OK"], ref: "视距测量：尺间隔/竖直角留空或非有限、尺间隔为负时清空 sdChart/sdTable/sdDiff；s=0（水平距 0）为合法值，守卫用 s<0 拒绝而非 !(s>0)。" },
+  { slug: "surveying/bearing-from-coordinates", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/bearing-from-coordinates.html','utf8');var ok=h.indexOf('function __bfClearPanels')>=0&&h.indexOf('dNRaw')>=0&&h.indexOf('(dN===0&&dE===0)')>=0;document.getElementById('__tbProbe').textContent='BFGUARD '+(ok?'OK':'BAD');"], expect: ["BFGUARD OK"], ref: "坐标反算方位角：增量留空/非有限/重合点时清空 bfChart/bfTable/bfDiff，不再保留上一轮辅助结果；0 增量为合法轴线情形。" },
+  { slug: "surveying/subtense-distance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/subtense-distance.html','utf8');var ok=h.indexOf('c/(2*Math.tan(th/2))')>=0&&h.indexOf('横基尺全长')>=0&&h.indexOf('视差角 θ (两端视线张角')>=0&&h.indexOf('2·tan(θ÷2)')>=0;document.getElementById('__tbProbe').textContent='STFORM '+(ok?'OK':'BAD');"], expect: ["STFORM OK"], ref: "标准横基尺（视差角）几何口径：D=c/[2·tan(θ/2)]，c 为基尺全长、θ 为两端视线张角；与引据表 D=b/(2tan(φ/2))、深度解析一致，不再混用全角式 c/tanθ。依据 GB 50026-2020 视差测距。" },
 ];
 
 async function main() {
