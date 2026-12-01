@@ -3814,6 +3814,60 @@ const CASES = [
     expect: ["QUADFAST OK"],
     ref: "第73批：整数判别式 |Δ|>4e12 时跳过逐项平方因子扫描（最坏约 2e6 次），保留未化简根式与数值结果并提示；本例 Δ≈1e16，solve 毫秒级返回。旧版从 2 试到 √Δ，大判别式会长时间阻塞主线程。"
   },
+  {
+    slug: "science/trigonometry-calculator",
+    inputs: { x: "90", y: "0.5", mode: "deg", invfunc: "asin" },
+    clicks: ["calculate()"],
+    expect: ["cot = cos/sin 0"],
+    ref: "第74批：cot 独立按 cos/sin 计算，90° 时 sin=1、cos≈6e-17 ⇒ cot=0；旧版用 1/tan，tan 在 90° 被判未定义，cot 也误报未定义。"
+  },
+  {
+    slug: "science/trigonometry-calculator",
+    inputs: { x: "270", y: "0.5", mode: "deg", invfunc: "asin" },
+    clicks: ["calculate()"],
+    expect: ["cot = cos/sin 0"],
+    ref: "第74批：270° 时 sin=-1、cos≈-1.8e-16 ⇒ cot=0；旧版同样因 tan 未定义而误报 cot 未定义。"
+  },
+  {
+    slug: "science/trigonometry-calculator",
+    inputs: { x: "30", y: "0.5", mode: "deg", invfunc: "asin" },
+    clicks: ["calculate();document.getElementById('mode').value='rad';__trigModeChange();var h=String(document.getElementById('output').innerHTML);document.getElementById('output').innerHTML='TRGMODE_'+((h.indexOf('已切换为弧度制')>=0&&h.indexOf('tan')<0&&h.indexOf('sin')<0)?'OK':'BAD');"],
+    expect: ["TRGMODE_OK"],
+    ref: "第74批：切换角度/弧度时清空旧结果并提示输入按新单位重新解释，避免沿用旧单位数值；旧版无 change 监听，切到弧度后仍显示角度的 sin/tan 结果。"
+  },
+  {
+    slug: "science/gcd-calculator",
+    inputs: { nums: "-7" },
+    clicks: ["calculate()"],
+    expect: ["GCD = 7", "7 = 7"],
+    ref: "第74批：单值输入先取绝对值，gcd(-7)=7；旧版直接取 nums[0] 输出 GCD = -7，违反最大正公约数定义。默认 48,36,24 得 12 ⇒ 不命中。"
+  },
+  {
+    slug: "science/gcd-calculator",
+    inputs: { nums: "0, 12, 18" },
+    clicks: ["calculate()"],
+    expect: ["GCD = 6", "0 不参与质因数分解"],
+    ref: "第74批：gcd(0,12,18)=gcd(12,18)=6，0 与非零整数可组合；旧版拒绝任何含 0 的输入。默认 48,36,24 得 12 ⇒ 不命中。"
+  },
+  {
+    slug: "science/gcd-calculator",
+    inputs: { nums: "0, 0" },
+    clicks: ["calculate()"],
+    expect: ["所有输入均为 0，gcd(0,0) 无定义"],
+    ref: "第74批：仅全零时 gcd(0,0) 无定义并明确提示；旧版提示「不能包含 0」，未区分 gcd(0,12) 有定义与 gcd(0,0) 无定义。"
+  },
+  {
+    slug: "science/calc-5",
+    inputs: { speed: "-2", distance: "4", time: "2" },
+    expect: ["无效输入：速度 v 不能为负数"],
+    ref: "第74批：速度负数在进入一致性校验前即拦截；旧版 known 过滤负数后仍用原始 v=-2 计算 expectedS=-4，显示「距离应为 -4」而不是指出速度无效。"
+  },
+  {
+    slug: "science/centripetal-force",
+    inputs: { m: "2", v: "10", r: "-5" },
+    expect: ["请输入有效的质量、非负线速度与正半径"],
+    ref: "第74批：半径必须为正、质量与速率大小非负，负数半径不得进入计算或曲线；旧版虽校验主结果，但图表 sweep 未校验会继续以负半径绘制。"
+  },
 ];
 
 // ---------------------------------------------------------------- main
