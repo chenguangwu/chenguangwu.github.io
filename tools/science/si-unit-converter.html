@@ -213,6 +213,8 @@ label{margin-top:10px;}
 </div>
 <script>
 const SI_PREFIXES = [
+  {symbol:'Q', name:'quetta', factor:1e30, zh:'昆'},
+  {symbol:'R', name:'ronna', factor:1e27, zh:'容'},
   {symbol:'Y', name:'yotta', factor:1e24, zh:'尧'},
   {symbol:'Z', name:'zetta', factor:1e21, zh:'泽'},
   {symbol:'E', name:'exa', factor:1e18, zh:'艾'},
@@ -234,6 +236,8 @@ const SI_PREFIXES = [
   {symbol:'a', name:'atto', factor:1e-18, zh:'阿'},
   {symbol:'z', name:'zepto', factor:1e-21, zh:'仄'},
   {symbol:'y', name:'yocto', factor:1e-24, zh:'幺'},
+  {symbol:'r', name:'ronto', factor:1e-27, zh:'柔'},
+  {symbol:'q', name:'quecto', factor:1e-30, zh:'亏'},
 ];
 
 const QUANTITIES = {
@@ -443,9 +447,11 @@ let currentQuantity = 'length';
 
 function fmt(x){
   if(!isFinite(x)) return '未定义';
-  if(x!==0&&Math.abs(x)<1e-6) return x.toExponential(6);
+  if(x===0) return '0';
+  if(Math.abs(x)<1e-6) return x.toExponential(6);
   if(Math.abs(x)>=1e15) return x.toExponential(6);
-  return (Math.round(x*1e10)/1e10).toLocaleString();
+  var n=Number(x.toPrecision(12));
+  try{return n.toLocaleString(undefined,{maximumSignificantDigits:12});}catch(e){return String(n);}
 }
 
 function renderQuantityTabs(){
@@ -486,15 +492,19 @@ function renderConverter(){
   `;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){area.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}area.innerHTML=__h2;
 }
 
-function convertTemperature(value, fromIdx, toIdx){
+function toKelvin(value, fromIdx){
   const q = QUANTITIES.temperature;
   const fromType = q.units[fromIdx].type;
+  if(fromType === 'kelvin') return value;
+  if(fromType === 'celsius') return value + 273.15;
+  if(fromType === 'fahrenheit') return (value + 459.67) * 5/9;
+  if(fromType === 'rankine') return value * 5/9;
+  return NaN;
+}
+function convertTemperature(value, fromIdx, toIdx){
+  const q = QUANTITIES.temperature;
   const toType = q.units[toIdx].type;
-  let kelvin;
-  if(fromType === 'kelvin') kelvin = value;
-  else if(fromType === 'celsius') kelvin = value + 273.15;
-  else if(fromType === 'fahrenheit') kelvin = (value + 459.67) * 5/9;
-  else if(fromType === 'rankine') kelvin = value * 5/9;
+  const kelvin = toKelvin(value, fromIdx);
   let result;
   if(toType === 'kelvin') result = kelvin;
   else if(toType === 'celsius') result = kelvin - 273.15;
@@ -511,6 +521,7 @@ function convert(){
   if(!(fromIdx>=0&&fromIdx<q.units.length)) fromIdx=0;
   if(!(toIdx>=0&&toIdx<q.units.length)) toIdx=0;
   if(isNaN(value)){
+    document.getElementById('toValue').value='';
     const __h3='<p style="color:var(--danger);">请输入有效数值</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h3;
     return;
   }
@@ -535,6 +546,12 @@ function convert(){
   }
   if(!isFinite(result)){
     html += '<div class="step-line" style="color:var(--warning);">最终结果超出双精度浮点可表示范围，显示为「未定义」；请改用科学量级更小的单位组合。</div>';
+  }
+  if(q.special){
+    const kelvin=toKelvin(value,fromIdx);
+    if(isFinite(kelvin)&&kelvin<0){
+      html += '<div class="step-line" style="color:var(--warning);">⚠ 该输入对应 '+fmt(kelvin)+' K，低于热力学绝对零度（0 K）；当前结果只是温标公式的数学外推，不是常规物理温度。</div>';
+    }
   }
   saveHistory(q.name, value, fromUnit.symbol, result, toUnit.symbol);
   const __h4=html;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h4;
