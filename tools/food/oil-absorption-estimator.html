@@ -155,7 +155,7 @@
     </div>
 
     <h3>选择食材类型</h3>
-    <div class="food-chips" id="food-chips"></div>
+    <div class="food-chips" id="food-chips" role="radiogroup"></div>
 
     <div class="input-row">
       <label for="weight">食材重量 (g)</label>
@@ -343,12 +343,45 @@ var foods = [
 var selectedFood = 0;
 
 function renderChips() {
-  var html = '';
-  foods.forEach(function(f, i) {
-    html += '<button class="food-chip' + (i === selectedFood ? ' active' : '') + '" onclick="selectFood(' + i + ')">' + f.name + '</button>';
-  });
-  const __g1=html;document.getElementById('food-chips').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  var box = document.getElementById('food-chips');
+  // 按钮只构建一次；后续切换只原地更新选中态，避免重绘销毁焦点节点
+  if (!box.dataset.built) {
+    box.innerHTML = '';
+    foods.forEach(function(f, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'food-chip';
+      b.setAttribute('role', 'radio');
+      b.textContent = f.name;
+      b.addEventListener('click', function() { selectFood(i, b); });
+      box.appendChild(b);
+    });
+    box.dataset.built = '1';
+  }
+  updateChips();
   renderRec();
+}
+
+function updateChips() {
+  var box = document.getElementById('food-chips');
+  var btns = box.querySelectorAll('.food-chip');
+  for (var i = 0; i < btns.length; i++) {
+    var on = i === selectedFood;
+    btns[i].classList.toggle('active', on);
+    btns[i].setAttribute('aria-checked', on ? 'true' : 'false');
+  }
+}
+
+function selectFood(idx, btnEl) {
+  selectedFood = idx;
+  // 保留用户手动填写的油温；推荐温度仅作为提示，由「应用推荐温度」主动写入，重置时才恢复默认。
+  updateChips();
+  renderRec();
+  // 恢复焦点到被选中的按钮，键盘用户切换后可继续在按钮组内导航
+  var box = document.getElementById('food-chips');
+  var btn = btnEl || box.querySelectorAll('.food-chip')[idx];
+  if (btn) btn.focus();
+  calc();
 }
 
 function renderRec() {
@@ -356,13 +389,6 @@ function renderRec() {
   if (!box) return;
   var f = foods[selectedFood];
   box.innerHTML = '<span>该食材推荐油温：</span><span>' + f.bestTemp + '°C</span><span>（切换食材不会覆盖你手动填写的油温）</span><button type="button" class="btn" style="padding:4px 10px;font-size:12px;" onclick="applyRecommendedTemp()">应用推荐温度</button>';
-}
-
-function selectFood(idx) {
-  selectedFood = idx;
-  // 保留用户手动填写的油温；推荐温度仅作为提示，由「应用推荐温度」主动写入，重置时才恢复默认。
-  renderChips();
-  calc();
 }
 
 function applyRecommendedTemp() {

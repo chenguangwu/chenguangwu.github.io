@@ -230,35 +230,73 @@ var FIBER_LIB={"燕麦":10.0,"燕麦片":10.0,"苹果":2.4,"香蕉":2.6,"西兰�
 var FIBER_BASIS={"燕麦":"干重","燕麦片":"干重","糙米":"干重","黑豆":"干重","绿豆":"干重","杏仁":"干重","奇亚籽":"干重","全麦面包":"成品标签","苹果":"生重·可食部","香蕉":"生重·可食部","西兰花":"生重·可食部","胡萝卜":"生重·可食部","红薯":"生重·可食部","菠菜":"生重·可食部","梨":"生重·可食部","玉米":"生重·可食部","土豆":"生重·可食部","牛油果":"生重·可食部"};
 var FIBER_RDA=25;
 var FIBER_BASIS_EN={"干重":"Dry weight","生重·可食部":"Raw, edible portion","成品标签":"Packaged label","自定义标签值":"Custom label value"};
+// 中英文别名/俗称 → 库内规范名；英文与别名大小写不敏感
+var FIBER_ALIAS={
+  'oats':'燕麦','oatmeal':'燕麦片','oat':'燕麦',
+  'apple':'苹果','banana':'香蕉','broccoli':'西兰花','carrot':'胡萝卜',
+  'sweet potato':'红薯','brown rice':'糙米','black bean':'黑豆','black beans':'黑豆',
+  'spinach':'菠菜','whole wheat bread':'全麦面包','wholemeal bread':'全麦面包','whole-grain bread':'全麦面包',
+  'almond':'杏仁','almonds':'杏仁','pear':'梨','corn':'玉米','maize':'玉米',
+  'potato':'土豆','mung bean':'绿豆','mung beans':'绿豆','avocado':'牛油果','chia seed':'奇亚籽','chia seeds':'奇亚籽',
+  '马铃薯':'土豆','洋芋':'土豆','地瓜':'红薯','番薯':'红薯'
+};
+function resolveFiberName(name){
+  if(FIBER_LIB[name]!=null) return name;
+  var key=String(name).toLowerCase().replace(/\s+/g,' ').trim();
+  if(FIBER_ALIAS[key]!=null) return FIBER_ALIAS[key];
+  return null;
+}
+function __fibNum(raw){
+  if(raw==='') return {ok:false,empty:true};
+  if(!/^\d+(\.\d+)?$/.test(raw)) return {ok:false};
+  var v=parseFloat(raw);
+  if(!isFinite(v)) return {ok:false};
+  return {ok:true,v:v};
+}
 function __fibEn(){return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())||(document.documentElement.lang||'').toLowerCase().indexOf('en')===0;}
 function calc(){
+  var en=__fibEn();
   var lines=document.getElementById("data").value.split(/\n+/).map(function(s){return s.trim();}).filter(Boolean);
-  var rows=[],total=0,unknown=[];
+  var rows=[],total=0,unknown=[],invalid=[];
   for(var i=0;i<lines.length;i++){
     var p=lines[i].split(/[,，\t]/);
-    var name=(p[0]||"").trim(), g=parseFloat((p[1]||"").trim());
-    var customPer=parseFloat((p[2]||"").trim());
-    if(!name||isNaN(g))continue;
-    var per, basisZh;
-    if(!isNaN(customPer)&&customPer>=0){per=customPer;basisZh="自定义标签值";}
-    else{
-      per=FIBER_LIB[name];
-      if(per==null){unknown.push(name);continue;}
-      basisZh=FIBER_BASIS[name]||"生重·可食部";
+    var name=(p[0]||"").trim();
+    var gRaw=(p[1]||"").trim();
+    var perRaw=(p[2]||"").trim();
+    if(!name) continue;
+    var canonical=resolveFiberName(name);
+    var gchk=__fibNum(gRaw);
+    if(!gchk.ok){
+      invalid.push({name:name,reason:gchk.empty?(en?'amount missing':'用量未填写'):(en?'amount must be a non-negative number':'用量须为非负数字')});
+      continue;
     }
+    var g=gchk.v;
+    var per, basisZh;
+    var perChk=__fibNum(perRaw);
+    if(perRaw!==''&&perChk.ok){per=perChk.v;basisZh="自定义标签值";}
+    else if(canonical!=null){
+      per=FIBER_LIB[canonical];
+      basisZh=FIBER_BASIS[canonical]||"生重·可食部";
+    }
+    else{unknown.push(name);continue;}
     var basis=__fibEn()?(FIBER_BASIS_EN[basisZh]||basisZh):basisZh;
     var fib=g/100*per; total+=fib; rows.push({name:name,g:g,fib:fib,basis:basis});
   }
-  if(!rows.length){document.getElementById("res").innerHTML='<p>请输入「食材名,用量(g)」每行一条，如：燕麦,50</p>';return;}
+  function notesHtml(){
+    var h='';
+    if(unknown.length)h+='<p style="font-size:12px;color:var(--text-muted);">'+(en?'Not in library (skipped; add per-100g fiber in the third column for a custom entry): ':'未收录食材（已跳过；可在第三列补每百克纤维后自定义计算）：')+esc(unknown.join('、'))+'</p>';
+    if(invalid.length)h+='<p style="font-size:12px;color:var(--text-muted);">'+(en?'Invalid rows (skipped; amount must be a non-negative number of grams): ':'无效行（已跳过；用量须为非负数字）：')+invalid.map(function(x){return esc(x.name)+'（'+esc(x.reason)+'）';}).join('、')+'</p>';
+    return h;
+  }
+  if(!rows.length){document.getElementById("res").innerHTML='<p>请输入「食材名,用量(g)」每行一条，如：燕麦,50</p>'+notesHtml();return;}
   var pct=total/FIBER_RDA*100;
-  var en=__fibEn();
   var html='<table><thead><tr><th>'+(en?'Food':'食材')+'</th><th>'+(en?'Amount (g)':'用量(g)')+'</th><th>'+(en?'Fiber (g)':'纤维(g)')+'</th><th>'+(en?'Basis / Source':'口径/来源')+'</th></tr></thead><tbody>';
   rows.forEach(function(r){html+='<tr><td>'+esc(r.name)+'</td><td>'+r.g+'</td><td><strong>'+r.fib.toFixed(2)+'</strong></td><td style="font-size:12px;color:var(--text-muted);">'+esc(r.basis)+'</td></tr>';});
   html+='</tbody></table>';
   html+='<p>'+(en?'Total dietary fiber':'总膳食纤维')+'：<strong>'+total.toFixed(2)+' g</strong></p>';
   html+='<p>'+(en?'Share of adult recommendation (25 g/day)':'占成人推荐量(25 g/天)')+'：<strong>'+pct.toFixed(2)+'%</strong></p>';
   html+='<p style="font-size:12px;color:var(--text-muted);">'+(en?'Basis: library values are per 100 g edible portion (raw weight for fresh produce, dry weight for grains/legumes/seeds, packaged label for bread). Convert cooked or rehydrated foods to the same basis first, or enter a custom per-100g value in the third column; the share is comparable only within the same basis.':'口径说明：库值为每 100 g 可食部的生重/干重（面包为成品标签值）；熟重或吸水后食材请先换算到同口径，或用第三列按营养标签自定义，占比仅在同口径下可比。')+'</p>';
-  if(unknown.length)html+='<p style="font-size:12px;color:var(--text-muted);">'+(en?'Not in library (skipped; add per-100g fiber in the third column for a custom entry): ':'未收录食材（已跳过；可在第三列补每百克纤维后自定义计算）：')+esc(unknown.join('、'))+'</p>';
+  html+=notesHtml();
   const __g2=html;document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 calc();
