@@ -483,9 +483,79 @@ const CUISINE_TAGS = {
   thai: ['泰式', '东南亚', 'Thai']
 };
 const FOREIGN_TAGS = ['西餐', '日料', '日式', '韩餐', '韩式', '泰式', '东南亚', 'Western', 'Japanese', 'Korean', 'Thai'];
-function getAllRecipes(category, cuisine, difficulty, method) {
-  const recipes = recipeDB[category] || [];
-  return recipes.filter(r => {
+
+// 结构化主料：具体食材别名（中文 + 英文，小写归一），优先于大类匹配
+const SPEC_DB = [
+  { key: 'sea_bass',      cat: 'fish',     zh: '鲈鱼',     aliases: ['鲈鱼', 'sea bass', 'seabass', 'bass'] },
+  { key: 'salmon',        cat: 'fish',     zh: '三文鱼',   aliases: ['三文鱼', '鲑鱼', 'salmon'] },
+  { key: 'carp',          cat: 'fish',     zh: '鲤鱼',     aliases: ['鲤鱼', 'carp'] },
+  { key: 'shrimp',        cat: 'fish',     zh: '虾',       aliases: ['虾仁', '虾', 'shrimp', 'prawn', 'prawns'] },
+  { key: 'chicken_thigh', cat: 'chicken',  zh: '鸡腿肉',   aliases: ['鸡腿肉', '鸡腿', 'chicken thigh', 'thigh', 'drumstick'] },
+  { key: 'chicken_whole', cat: 'chicken',  zh: '整鸡',     aliases: ['三黄鸡', '整鸡', 'whole chicken'] },
+  { key: 'chicken_breast',cat: 'chicken',  zh: '鸡胸肉',   aliases: ['鸡胸肉', '鸡胸', 'chicken breast', 'breast'] },
+  { key: 'pork_belly',    cat: 'pork',     zh: '五花肉',   aliases: ['五花肉', '腩肉', 'pork belly', 'belly'] },
+  { key: 'pork_loin',     cat: 'pork',     zh: '猪里脊',   aliases: ['里脊', '猪里脊', 'pork loin', 'loin'] },
+  { key: 'beef_loin',     cat: 'beef',     zh: '牛里脊',   aliases: ['牛柳', '牛里脊', 'beef loin', 'beef tenderloin', 'tenderloin'] },
+  { key: 'beef_brisket',  cat: 'beef',     zh: '牛腩',     aliases: ['牛腩', 'brisket'] },
+  { key: 'soft_tofu',     cat: 'tofu',     zh: '嫩豆腐',   aliases: ['嫩豆腐', 'soft tofu'] },
+  { key: 'firm_tofu',     cat: 'tofu',     zh: '老豆腐',   aliases: ['老豆腐', 'firm tofu'] },
+  { key: 'egg',           cat: 'egg',      zh: '鸡蛋',     aliases: ['鸡蛋', '蛋', 'egg', 'eggs'] },
+  { key: 'tomato',        cat: 'vegetable',zh: '番茄',     aliases: ['番茄', '西红柿', 'tomato', 'tomatoes'] },
+  { key: 'broccoli',      cat: 'vegetable',zh: '西兰花',   aliases: ['西兰花', '绿花菜', 'broccoli'] },
+  { key: 'cucumber',      cat: 'vegetable',zh: '黄瓜',     aliases: ['黄瓜', 'cucumber'] },
+  { key: 'lettuce',       cat: 'vegetable',zh: '生菜',     aliases: ['生菜', 'lettuce'] },
+  { key: 'rice',          cat: 'rice',     zh: '米饭',     aliases: ['米饭', '大米', '白饭', 'rice'] },
+  { key: 'noodle',        cat: 'noodle',   zh: '面条',     aliases: ['面条', '面', 'noodle', 'noodles', 'pasta'] }
+];
+// 菜谱 → 具体主料键（按菜名挂接，避免改动菜谱库结构）
+const RECIPE_SPEC = {
+  '宫保鸡丁': ['chicken_thigh'],
+  '番茄炒蛋': ['egg', 'tomato'],
+  '黄焖鸡米饭': ['chicken_thigh'],
+  '口水鸡': ['chicken_whole'],
+  '红烧肉': ['pork_belly'],
+  '糖醋里脊': ['pork_loin'],
+  '回锅肉': ['pork_belly'],
+  '黑椒牛柳': ['beef_loin'],
+  '番茄牛腩': ['beef_brisket'],
+  '清蒸鲈鱼': ['sea_bass'],
+  '三文鱼刺身': ['salmon'],
+  '糖醋鲤鱼': ['carp'],
+  '麻婆豆腐': ['soft_tofu'],
+  '家常豆腐': ['firm_tofu'],
+  '蛋炒饭': ['egg', 'rice'],
+  '蒸蛋羹': ['egg'],
+  '蒜蓉西兰花': ['broccoli'],
+  '凉拌黄瓜': ['cucumber'],
+  '蚝油生菜': ['lettuce'],
+  '扬州炒饭': ['rice', 'shrimp'],
+  '葱油拌面': ['noodle'],
+  '担担面': ['noodle']
+};
+function detectSpec(text) {
+  if (!text) return [];
+  var hits = [];
+  SPEC_DB.forEach(function (s) {
+    var aliases = s.aliases.slice().sort(function (a, b) { return b.length - a.length; });
+    for (var i = 0; i < aliases.length; i++) {
+      if (text.indexOf(aliases[i]) >= 0) { hits.push(s.key); break; }
+    }
+  });
+  return hits;
+}
+function specZh(key) {
+  for (var i = 0; i < SPEC_DB.length; i++) if (SPEC_DB[i].key === key) return SPEC_DB[i].zh;
+  return key;
+}
+function recipeHasSpec(recipe, specs) {
+  if (!recipe || !specs) return false;
+  var rs = RECIPE_SPEC[recipe.name];
+  if (!rs) return false;
+  return rs.some(function (k) { return specs.indexOf(k) >= 0; });
+}
+function filterBy(list, cuisine, difficulty, method) {
+  if (!list) return [];
+  return list.filter(r => {
     if (difficulty !== 'any' && r.diff !== difficulty) return false;
     if (method !== 'any' && r.method !== method) return false;
     if (cuisine !== 'any') {
@@ -501,6 +571,10 @@ function getAllRecipes(category, cuisine, difficulty, method) {
     return true;
   });
 }
+function getAllRecipes(category, cuisine, difficulty, method) {
+  const recipes = recipeDB[category] || [];
+  return filterBy(recipes, cuisine, difficulty, method);
+}
 
 function generate() {
   const main = document.getElementById('mainIng').value.trim();
@@ -511,6 +585,7 @@ function generate() {
   const timeLimit = document.getElementById('time').value;
 
   const category = detectCategory(main);
+  const specs = detectSpec(main.toLowerCase().replace(/\s+/g, ' ').trim());
   const en0 = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
   if (main === '') {
     document.getElementById('recipeOutput').innerHTML =
@@ -523,7 +598,25 @@ function generate() {
       '<p style="font-size:13px;">' + (en0 ? 'Known categories: chicken, egg, pork, beef, fish, tofu, vegetable, rice, noodle. Please use one of these, or pick a matching known category manually.' : '常见类别：鸡肉、鸡蛋、猪肉、牛肉、鱼、豆腐、蔬菜、米饭、面条；请更换为上述已知食材，或按相近类别手动选择。未识别食材不会被静默归为蔬菜。') + '</p></div>';
     return;
   }
-  let recipes = getAllRecipes(category, cuisine, difficulty, method);
+
+  // 优先按具体主料匹配；无精确命中再回落到大类同类推荐
+  let exactPool = [];
+  if (specs.length) {
+    Object.keys(recipeDB).forEach(function (cat) {
+      recipeDB[cat].forEach(function (r) { if (recipeHasSpec(r, specs)) exactPool.push(r); });
+    });
+  }
+  let recipes = filterBy(exactPool, cuisine, difficulty, method);
+  let exactHit = recipes.length > 0;
+  let note = '';
+  if (!exactHit) {
+    recipes = getAllRecipes(category, cuisine, difficulty, method);
+    if (specs.length && recipes.length) {
+      note = en0
+        ? 'No recipe uses “' + ToolBox.escHtml(main) + '”. The suggestions below are same-category dishes with a different main ingredient; substitute as needed.'
+        : '未找到使用「' + ToolBox.escHtml(main) + '」的菜谱；以下为同类推荐，主料不同，可按需替代。';
+    }
+  }
 
   if (timeLimit !== 'any') {
     recipes = recipes.filter(r => r.time <= +timeLimit);
@@ -549,12 +642,14 @@ function generate() {
 
   const __h0=`
     <div class="recipe-card">
+      ${note ? `<p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">${note}</p>` : ''}
       <div class="recipe-header">
         <div class="recipe-icon">${recipe.icon}</div>
         <div class="recipe-title">
           <h3>${displayName}</h3>
           <div class="recipe-tags">
             ${displayTags.map(t => `<span class="recipe-tag">${t}</span>`).join('')}
+            ${exactHit ? `<span class="recipe-tag">✅ ${en ? 'Main ingredient matched' : '主料匹配：' + specZh(specs[0])}</span>` : ''}
             <span class="recipe-tag">👥 ${servings} ${en ? 'servings' : '人份'}</span>
             <span class="recipe-tag">⏱ ${recipe.time} ${en ? 'min' : '分钟'}</span>
             <span class="recipe-tag">🔥 ${en ? (recipe.diff === 'easy' ? 'Easy' : recipe.diff === 'medium' ? 'Medium' : 'Hard') : (recipe.diff === 'easy' ? '简单' : recipe.diff === 'medium' ? '中等' : '困难')}</span>

@@ -140,7 +140,7 @@
     <h2 data-zh="🔄 红酒酒精度换算">Wine Alcohol Converter</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="比重法计算酒精度，支持 SG/Brix/Plato 互转">Estimate wine alcohol by volume from original and final specific gravity, Brix or Plato using the Balling formula, and convert among the three concentration units.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">白利度/柏拉图度转比重：SG ≈ 1 + (度数 ÷ 258.6 − (度数 ÷ 258.2)²)；由比重反解度数用迭代，初值 (SG − 1) × 260，每轮按差值 × 200 修正且下限取 0，|差值| &lt; 0.00001 或 20 轮后停止。比重 ≤ 1 的酒液已含酒精，密度受酒精影响，纯糖溶液模型不反推 Brix/Plato，记为不适用（—），残糖需折光仪读数并做酒精修正或化验测得。酒精度——Balling 公式 ABV = 76.08 × (OG − FG) ÷ (1.775 − OG) × (FG ÷ 0.794)；简化公式 ABV = (OG − FG) × 131.25。等级：&lt; 5% 低酒精度、&lt; 12% 中酒精度、&lt; 15% 标准红酒、&lt; 20% 加强酒、≥ 20% 高酒精度；OG 或 FG 非正时提示输入有效数值</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">白利度/柏拉图度转比重：SG ≈ 1 + (度数 ÷ 258.6 − (度数 ÷ 258.2)²)；由比重反解度数用迭代，初值 (SG − 1) × 260，每轮按差值 × 200 修正且下限取 0，|差值| &lt; 0.00001 或 20 轮后停止。比重 ≤ 1 的酒液已含酒精，密度受酒精影响，纯糖溶液模型不反推 Brix/Plato，记为不适用（—），残糖需折光仪读数并做酒精修正或化验测得。酒精度——Balling 公式 ABV = 76.08 × (OG − FG) ÷ (1.775 − OG) × (FG ÷ 0.794)；简化公式 ABV = (OG − FG) × 131.25。等级：&lt; 5% 低酒精度、&lt; 12% 中酒精度、&lt; 15% 标准红酒、&lt; 20% 加强酒、≥ 20% 高酒精度；各单位按物理区间校验：SG 0.900–1.200、Brix/Plato 0–30，越界提示并清除旧结果，OG 不应低于 FG</div>
       <div class="formula-desc tb-bi"><span class="t-zh">输入发酵前后比重（SG）或 Brix、Plato 值，按 Balling 公式估算红酒酒精度，并支持三种浓度单位互相转换，用于家酿与酿造过程的糖醇监测</span><span class="t-en">Estimate wine ABV from original and final gravity, Brix or Plato values</span></div>
     </div>
 
@@ -381,17 +381,44 @@ function __brixText(v, digits) {
   return v == null ? '—' : v.toFixed(digits == null ? 1 : digits);
 }
 
+// 各单位物理有效区间：SG 为水溶液比重（0.900–1.200）；Brix/Plato 为糖质量分数（家酿葡萄汁 0–30）
+var WINE_RANGES = {
+  sg:    { lo: 0.9,  hi: 1.2,  zh: '比重 SG 0.900–1.200', en: 'SG 0.900–1.200' },
+  brix:  { lo: 0,    hi: 30,   zh: '白利度 Brix 0–30',  en: 'Brix 0–30' },
+  plato: { lo: 0,    hi: 30,   zh: '柏拉图度 Plato 0–30', en: 'Plato 0–30' }
+};
+function __wineEn(){ return (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0; }
+// 返回 null 表示通过；否则返回越界/无效提示（空串按未填写处理，不判数值 0）
+function __wineRangeErr(val, unit, roleZh, roleEn) {
+  var en = __wineEn();
+  if (val == null || isNaN(val)) return en ? 'Please enter a valid number' : '请输入有效数值';
+  var r = WINE_RANGES[unit];
+  if (val < r.lo || val > r.hi) {
+    return en
+      ? roleEn + ' is out of range: expected ' + r.en + '.'
+      : roleZh + ' 超出适用范围：应在 ' + r.zh + ' 之间。';
+  }
+  return null;
+}
+
 function calcABV() {
   var ogVal = parseFloat(document.getElementById('og-input').value);
   var ogUnit = document.getElementById('og-unit').value;
   var fgVal = parseFloat(document.getElementById('fg-input').value);
   var fgUnit = document.getElementById('fg-unit').value;
 
+  var err = __wineRangeErr(ogVal, ogUnit, '原汁比重 OG', 'OG');
+  if (!err) err = __wineRangeErr(fgVal, fgUnit, '发酵后比重 FG', 'FG');
+  if (err) {
+    document.getElementById('abv-result').innerHTML = '<p style="color:var(--danger);">' + err + '</p>';
+    return;
+  }
+
   var og = toSG(ogVal, ogUnit);
   var fg = toSG(fgVal, fgUnit);
 
-  if (isNaN(og) || isNaN(fg) || og <= 0 || fg <= 0) {
-    document.getElementById('abv-result').innerHTML = '<p style="color:var(--danger);">请输入有效数值</p>';
+  if (og < fg) {
+    document.getElementById('abv-result').innerHTML = '<p style="color:var(--danger);">' + (__wineEn() ? 'Original gravity should not be lower than final gravity; check OG/FG and their units.' : '发酵前比重不应低于发酵后比重，请检查 OG/FG 数值或所选单位。') + '</p>';
     return;
   }
 
@@ -436,8 +463,9 @@ function convertUnit() {
   var val = parseFloat(document.getElementById('conv-val').value);
   var from = document.getElementById('conv-from').value;
 
-  if (isNaN(val)) {
-    document.getElementById('conv-result').innerHTML = '<p style="color:var(--danger);">请输入有效数值</p>';
+  var err = __wineRangeErr(val, from, '输入值', 'Value');
+  if (err) {
+    document.getElementById('conv-result').innerHTML = '<p style="color:var(--danger);">' + err + '</p>';
     return;
   }
 

@@ -419,12 +419,12 @@ const CASES = [
 {
   "slug": "food/wine-alcohol-converter",
   "inputs": {
-    "og-input": "4.09",
-    "fg-input": "0.995",
+    "og-input": "1.050",
+    "fg-input": "1.010",
     "conv-val": "15"
   },
-  "expect": [ "4.0900 原汁比重" ],
-  "ref": "auto-restore"
+  "expect": [ "1.0500 原汁比重", "5.3%" ],
+  "ref": "第12批·合法 SG 区间内算例：OG=1.050、FG=1.010，简化 ABV=(0.040)×131.25=5.25→5.3%，Balling=76.08×0.040÷0.725×(1.010/0.794)=5.34→5.3%；默认 1.090/0.995 出 13.2%/12.5%，注入失败不命中。旧锚 4.09 SG 已越界（>1.2）被范围校验拦截，改为合法向量。"
 },
 {
   "slug": "food/wine-alcohol-converter",
@@ -1006,6 +1006,62 @@ const CASES = [
   ],
   expect: ["FCEMPTY OK"],
   ref: "第11批·空记录复制拦截：meals 为空时不再调无参 i18nText() 得到空串，改用中英双语「暂无记录可复制 / No records to copy yet.」提示，不产出空文件。"
+},
+{
+  slug: "food/wine-alcohol-converter",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/wine-alcohol-converter.html','utf8');var srcOk=h.indexOf('WINE_RANGES')>=0&&h.indexOf('__wineRangeErr')>=0&&h.indexOf('og < fg')>=0;document.getElementById('og-input').value='1.5';document.getElementById('og-unit').value='sg';document.getElementById('fg-input').value='0.995';document.getElementById('fg-unit').value='sg';calcABV();var t1=document.getElementById('abv-result').innerHTML;var r1=t1.indexOf('超出适用范围')>=0;document.getElementById('og-input').value='1.010';document.getElementById('fg-input').value='1.050';calcABV();var t2=document.getElementById('abv-result').innerHTML;var r2=t2.indexOf('发酵前比重不应低于')>=0;document.getElementById('__tbProbe').textContent='WIRANGE '+((srcOk&&r1&&r2)?'OK':'BAD src='+srcOk+' r1='+r1+' r2='+r2);"
+  ],
+  expect: ["WIRANGE OK"],
+  ref: "第12批·单位物理区间校验：SG 1.5 超出 0.900–1.200 须越界提示且不出结果；OG=1.010 低于 FG=1.050 须提示发酵前比重不应低于发酵后比重；源码含 WINE_RANGES/__wineRangeErr/og<fg 分支。合法向量由 1.050/1.010 用例覆盖。"
+},
+{
+  slug: "food/dough-fermentation-time",
+  clicks: [
+    "selectDough('mantou');var snap=__dough_fermentation_timeSnap();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/dough-fermentation-time.html','utf8');var srcOk=h.indexOf(\"out['__doughType']=currentDough\")>=0&&h.indexOf('selectDough(rec[k])')>=0;var ok=snap.__doughType==='mantou'&&srcOk;document.getElementById('__tbProbe').textContent='DOUGHTYPE '+(ok?'OK':'BAD snap='+snap.__doughType+' src='+srcOk);"
+  ],
+  expect: ["DOUGHTYPE OK"],
+  ref: "第12批·历史快照补面团类型：切到馒头后快照 __doughType=mantou，历史回放分支按该键调 selectDough 同步按钮态再计算；旧实现快照只存输入框，回放沿用当前类型导致面包/馒头/披萨时间错位。"
+},
+{
+  slug: "food/recipe-generator",
+  clicks: [
+    "document.getElementById('mainIng').value='鲈鱼';document.getElementById('cuisine').value='any';document.getElementById('difficulty').value='any';document.getElementById('method').value='any';document.getElementById('time').value='any';generate();var t=document.getElementById('recipeOutput').innerHTML;var ok=t.indexOf('清蒸鲈鱼')>=0&&t.indexOf('糖醋鲤鱼')<0&&t.indexOf('主料匹配')>=0;document.getElementById('__tbProbe').textContent='RECIPESC '+(ok?'OK':'BAD '+t.slice(0,80));"
+  ],
+  expect: ["RECIPESC OK"],
+  ref: "第12批·主料精确匹配：鲈鱼→清蒸鲈鱼（sea_bass），不得落到鲤鱼（carp）菜谱；输出带「主料匹配」标记。过滤器全部置不限以排除菜系/做法干扰。"
+},
+{
+  slug: "food/recipe-generator",
+  clicks: [
+    "document.getElementById('mainIng').value='鲤鱼';document.getElementById('cuisine').value='any';document.getElementById('difficulty').value='any';document.getElementById('method').value='any';document.getElementById('time').value='any';generate();var t=document.getElementById('recipeOutput').innerHTML;var ok=t.indexOf('糖醋鲤鱼')>=0&&t.indexOf('清蒸鲈鱼')<0;document.getElementById('__tbProbe').textContent='RECIPECARP '+(ok?'OK':'BAD '+t.slice(0,80));"
+  ],
+  expect: ["RECIPECARP OK"],
+  ref: "第12批·鲤鱼精确命中糖醋鲤鱼，不误出鲈鱼；与鲈鱼用例互验具体食材区分。"
+},
+{
+  slug: "food/recipe-generator",
+  clicks: [
+    "document.getElementById('mainIng').value='鸡胸肉';document.getElementById('cuisine').value='any';document.getElementById('difficulty').value='any';document.getElementById('method').value='any';document.getElementById('time').value='any';generate();var t=document.getElementById('recipeOutput').innerHTML;var ok=t.indexOf('未找到使用')>=0&&t.indexOf('主料匹配')<0;document.getElementById('__tbProbe').textContent='RECIPESUB '+(ok?'OK':'BAD '+t.slice(0,80));"
+  ],
+  expect: ["RECIPESUB OK"],
+  ref: "第12批·鸡胸肉无对应菜谱（库内鸡腿/整鸡）：不谎报主料匹配，回落到鸡肉同类推荐并标明主料不同、可按需替代；输出含「未找到使用」提示且无「主料匹配」标记。"
+},
+{
+  slug: "food/food-calorie-counter",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calorie-counter.html','utf8');var srcOk=h.indexOf('readback mismatch')>=0&&h.indexOf('__fcRestore')>=0&&h.indexOf('__fcSnapshot')>=0;var orig=localStorage.setItem;localStorage.setItem=function(){throw new Error('QuotaExceeded');};addFood('主食类',0);localStorage.setItem=orig;var ok=srcOk&&meals.length===0;document.getElementById('__tbProbe').textContent='FCSAVE '+(ok?'OK':'BAD n='+meals.length+' src='+srcOk);"
+  ],
+  expect: ["FCSAVE OK"],
+  ref: "第12批·本地保存失败不谎报成功：monkey-patch setItem 抛错后 addFood 回滚内存记录（meals 仍为空），saveMeals 回读校验并返回 false；源码含 readback mismatch/__fcSnapshot/__fcRestore。旧实现 catch 吞异常后仍提示添加成功，刷新即丢。"
+},
+{
+  slug: "food/convert-ratio-seasoning",
+  clicks: [
+    "document.getElementById('base').value='10';document.getElementById('mult').value='0.6';calc();var t=document.getElementById('res').innerHTML;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/convert-ratio-seasoning.html','utf8');var srcOk=h.indexOf('主料占比')<0&&h.indexOf('原配方用量')>=0&&h.indexOf('批量倍数')>=0;var ok=t.indexOf('6.0 g')>=0&&t.indexOf('主料')<0&&srcOk;document.getElementById('__tbProbe').textContent='SEASALE '+(ok?'OK':'BAD '+t.slice(0,80));"
+  ],
+  expect: ["SEASALE OK"],
+  ref: "第12批·缩放口径对齐：10g × 0.6 = 6.0g；结果与源码不再出现「主料/调味料/占比」混淆表述，输入改为原配方用量、批量倍数（目标批量÷原批量）。"
 }
 ];
 async function main() {
