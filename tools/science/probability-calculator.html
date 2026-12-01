@@ -148,7 +148,7 @@ label{margin-top:10px;}
      <h2 data-zh="🧮 概率计算器">🧮 Probability Calculator</h2>
     <p style="color:var(--text-muted);font-size:13px;margin-bottom:8px;" data-zh="常见概率分布计算与可视化">Compute event probabilities for common discrete and continuous distributions and visualise the distribution curve.</p>    <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">概率计算（本页代码口径，六模式）：正态 between P(a≤X≤b)=Φ((b−μ)÷σ)−Φ((a−μ)÷σ)（Φ 由 erf 实现，另支持 pdf/cdf/逆 cdf）；二项 pmf=C(n,k)·p^k·(1−p)^(n−k)、between=CDF(b)−(a&gt;0 时 CDF(a−1) 否则 0)；泊松 pmf=λ^k·e^(−λ)÷k!；均匀、指数按标准 pdf/cdf/逆 cdf；基本概率独立时 P(A∩B)=P(A)P(B)、P(A∪B)=P(A)+P(B)−P(A)P(B)，互斥时交为 0、并取 min(1, pa+pb)。校验：正态 σ&gt;0、逆 cdf 概率∈(0,1)、二项 n≥1 且 p∈[0,1]、泊松 λ≥0、均匀上界&gt;下界、指数 λ&gt;0、基本概率∈[0,1]，否则分项提示并中止；二项/泊松的 n、k 与区间端点按完整数值解析并校验为非负整数，小数或指数写法不会被 parseInt 截断，非法输入直接提示并停止。判据：无固定分级，各分布附 E(X)/Var(X) 卡片——正态 μ,σ²、二项 np,np(1−p)、泊松 λ,λ、均匀 (a+b)÷2,(b−a)²÷12、指数 1÷λ,1÷λ²。</div>
+      <div class="formula-eq">概率计算（本页代码口径，六模式）：正态 between P(a≤X≤b)=Φ((b−μ)÷σ)−Φ((a−μ)÷σ)（Φ 由 erf 实现，另支持 pdf/cdf/逆 cdf）；二项 pmf=C(n,k)·p^k·(1−p)^(n−k)、between=CDF(b)−(a&gt;0 时 CDF(a−1) 否则 0)；泊松 pmf=λ^k·e^(−λ)÷k!；均匀、指数 CDF 用 expm1 稳定计算、区间概率用 e^(−λa)·(1−e^(−λ(b−a))) 避免尾部相消、逆 CDF 支持 p=0→0 与 p=1→+∞（无有限分位数）；基本概率独立时 P(A∩B)=P(A)P(B)、P(A∪B)=P(A)+P(B)−P(A)P(B)，互斥时交为 0、并取 min(1, pa+pb)。校验：正态 σ&gt;0、逆 cdf 概率∈(0,1)、二项 n≥1 且 p∈[0,1]、泊松 λ≥0、均匀上界&gt;下界、指数 λ&gt;0、基本概率∈[0,1]，否则分项提示并中止；二项/泊松的 n、k 与区间端点按完整数值解析并校验为非负整数，小数或指数写法不会被 parseInt 截断，非法输入直接提示并停止。判据：无固定分级，各分布附 E(X)/Var(X) 卡片——正态 μ,σ²、二项 np,np(1−p)、泊松 λ,λ、均匀 (a+b)÷2,(b−a)²÷12、指数 1÷λ,1÷λ²。</div>
       <div class="formula-desc">正态分布概率按标准正态累积分布 Φ 求区间概率；二项/泊松等分布按各自概率质量函数累加，二项分布在 n 较大时可用正态近似。</div>
     </div>
 
@@ -388,11 +388,14 @@ function exponentialPDF(x, lambda){
 
 function exponentialCDF(x, lambda){
   if(x<0) return 0;
-  return 1 - Math.exp(-lambda*x);
+  // expm1 在 λx→0 时保留有效数字；1−exp(−λx) 会把 1e-17 直接相消为 0。
+  return -Math.expm1(-lambda*x);
 }
 
 function exponentialInv(p, lambda){
-  return -Math.log(1-p)/lambda;
+  if(p<=0) return 0; // p=0 的分位数是 0，不是非法输入
+  if(p>=1) return Infinity; // p=1 对应无穷分位数，没有有限上界
+  return -Math.log1p(-p)/lambda; // log1p 保留尾部小概率
 }
 
 function selectDist(dist){
@@ -678,8 +681,10 @@ function calculate(){
         html = renderDistResult('指数分布 Exp('+num(lambda)+')', 'P(X ≤ '+num(x)+') = '+fmt(cdf), cdf, 'cdf');
       } else if(type === 'inv'){
         const p = parseFloat(document.getElementById('x1').value);
-        if(p<=0||p>=1){ html = '<p style="color:var(--danger);">概率必须在 0 ~ 1 之间（不含端点）</p>'; }
-        else {
+        if(!isFinite(p)||p<0||p>1){ html = '<p style="color:var(--danger);">概率必须在 0 ~ 1 之间（含端点）</p>'; }
+        else if(p===1){
+          html = renderDistResult('指数分布 Exp('+num(lambda)+')', 'P(X ≤ +∞) = 100%（p=1，无有限分位数）', Infinity, 'inv');
+        } else {
           const x = exponentialInv(p, lambda);
           html = renderDistResult('指数分布 Exp('+num(lambda)+')', 'P(X ≤ '+num(x)+') = '+fmt(p), x, 'inv');
         }
@@ -689,9 +694,9 @@ function calculate(){
         if(!isFinite(xa)||!isFinite(xb)){ html = '<p style="color:var(--danger);">区间端点必须是有效数字</p>'; }
         else if(xa > xb){ html = '<p style="color:var(--danger);">区间下界不能大于上界（下界 '+num(xa)+' > 上界 '+num(xb)+'）</p>'; }
         else {
-          const pa = exponentialCDF(xa, lambda);
-          const pb = exponentialCDF(xb, lambda);
-          const prob = pb - pa;
+          // 稳定尾概率：P(a<X≤b)=e^(−λa)·(1−e^(−λ(b−a)))，避免两个接近 1 的 CDF 相减丢有效数字。
+          const lo=Math.max(0,xa), hi=Math.max(0,xb);
+          const prob=hi>lo ? Math.exp(-lambda*lo)*(-Math.expm1(-lambda*(hi-lo))) : 0;
           html = renderDistResult('指数分布 Exp('+num(lambda)+')', 'P('+num(xa)+' ≤ X ≤ '+num(xb)+') = '+fmt(prob), prob, 'between');
         }
       }

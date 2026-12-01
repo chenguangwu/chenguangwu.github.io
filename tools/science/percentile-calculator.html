@@ -138,13 +138,19 @@
      <h2 data-zh="📊 百分位数计算器">📊 Percentile Calculator</h2>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">百分位数（本页代码口径，线性插值法 R-7，与 Excel PERCENTILE.INC 一致）：位置 pos=(n−1)×p（p 为 0–1 小数）；pos 为整数取该序统计量，否则取相邻两值加权sorted[lo]×(hi−pos)+sorted[hi]×(pos−lo)；p≤0 取最小值、p≥1 取最大值；各数据点百分位排名=i÷(n−1)×100。校验：数据为空，或任一百分位不在 0–100 区间即提示并中止。判据：无固定分级，中位数即 P50，n=1 时排名项分母为 0 无定义。</div>
+      <div class="formula-eq">百分位数（本页代码口径，线性插值法 R-7，与 Excel PERCENTILE.INC 一致）：位置 pos=(n−1)×p（p 为 0–1 小数）；pos 为整数取该序统计量，否则取相邻两值加权sorted[lo]×(hi−pos)+sorted[hi]×(pos−lo)；p≤0 取最小值、p≥1 取最大值；可选最近秩 ceil(p·n) 与 R-6（Excel PERCENTILE.EXC，h=(n+1)p，超出 1/(n+1)~n/(n+1) 时无定义）；各数据点百分位排名=i÷(n−1)×100。校验：数据为空，或任一百分位不在 0–100 区间即提示并中止。判据：无固定分级，中位数即 P50，n=1 时排名项分母为 0 无定义。</div>
       <div class="formula-desc">按线性插值法（R-7，与 Excel PERCENTILE.INC 一致）求分位数：pos = (n−1)·p，取相邻两数按小数部分加权；另给出 p 分位对应排名。</div>
     </div>
     <label for="data">数据集（逗号、空格或换行分隔）</label>
     <textarea id="data" placeholder="例如：3, 5, 7, 8, 12, 13, 14, 18, 21, 25" rows="4">3, 5, 7, 8, 12, 13, 14, 18, 21, 25</textarea>
     <label style="margin-top:12px;" for="percentiles">要计算的百分位 P（0-100，可同时多个，逗号分隔）</label>
     <input type="text" id="percentiles" value="25, 50, 75, 90">
+    <label style="margin-top:12px;" for="method">分位数定义（结果默认 R-7，并在下方并列对照其他方法）</label>
+    <select id="method" onchange="calculate()">
+      <option value="r7" selected>R-7 线性插值（Excel PERCENTILE.INC，默认）</option>
+      <option value="nearest">最近秩 nearest-rank</option>
+      <option value="r6">R-6 线性插值（Excel PERCENTILE.EXC）</option>
+    </select>
     <div class="toolbar">
       <div id="percentile_calculatorPresets"></div><button type="button" class="btn primary" onclick="calculate()">计算</button><button class="btn" type="button" onclick="__percentile_calculatorExport()">导出明细 CSV</button>
       <button type="button" class="btn" onclick="document.getElementById('percentiles').value='10,20,30,40,50,60,70,80,90';calculate()">十分位</button>
@@ -269,6 +275,30 @@ function parseData(str){
   }
   return {vals:vals};
 }
+function quantileNearest(sorted,p){
+  const n=sorted.length;
+  if(n===0) return NaN;
+  if(p<=0) return sorted[0];
+  if(p>=1) return sorted[n-1];
+  const rank=Math.ceil(p*n);
+  return sorted[Math.min(n-1,Math.max(0,rank-1))];
+}
+function quantileR6(sorted,p){
+  const n=sorted.length;
+  if(n===0) return NaN;
+  if(p<=0) return sorted[0];
+  if(p>=1) return sorted[n-1];
+  const h=(n+1)*p;
+  if(h<1||h>n) return NaN; // Excel PERCENTILE.EXC 超出 1/(n+1)~n/(n+1) 返回 #NUM!
+  const lo=Math.floor(h),hi=Math.ceil(h);
+  if(lo===hi) return sorted[lo-1];
+  return sorted[lo-1]*(hi-h)+sorted[hi-1]*(h-lo);
+}
+function quantileByMethod(sorted,p,method){
+  if(method==='nearest') return quantileNearest(sorted,p);
+  if(method==='r6') return quantileR6(sorted,p);
+  return quantileLinear(sorted,p);
+}
 function quantileLinear(sorted, p){
   const n=sorted.length;
   if(n===0) return NaN;
@@ -294,6 +324,9 @@ function calculate(){
     pcts.push(v);
   }
   if(pcts.length===0){const __h1='<p style="color:var(--danger)">请输入 0-100 之间的百分位</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;return;}
+  const methodSel=document.getElementById('method');
+  const method=(methodSel&&methodSel.value)||'r7';
+  const methodLabel=method==='nearest'?'最近秩 nearest-rank':(method==='r6'?'R-6（Excel PERCENTILE.EXC）':'R-7 线性插值（Excel PERCENTILE.INC）');
   const sorted=[...data].sort((a,b)=>a-b);
   const n=sorted.length;
   let html=`<div class="stat-grid">
@@ -303,16 +336,33 @@ function calculate(){
     <div class="stat-card"><div class="v">${fmt(quantileLinear(sorted, 0.5))}</div><div class="l">中位数 P50</div></div>
   </div>`;
   html+='<div class="step-line" style="margin-top:14px;"><strong>排序后的数据：</strong><br>'+sorted.map(fmt).join(', ')+'</div>';
-  html+='<h3 style="margin-top:14px;">各百分位结果</h3>';
+  html+='<h3 style="margin-top:14px;">各百分位结果（'+methodLabel+'）</h3>';
   pcts.forEach(p=>{
-    const v=quantileLinear(sorted, p/100);
-    const pos=(n-1)*(p/100);
-    const lo=Math.floor(pos), hi=Math.ceil(pos);
+    const v=quantileByMethod(sorted, p/100, method);
     html+=`<div class="step-line"><strong>P<sub>${fmt(p)}</sub> = ${fmt(v)}</strong><br>`;
-    html+=`位置 pos = (${n}−1) × ${fmt(p/100)} = ${fmt(pos)}`;
-    if(lo!==hi) html+=`<br>插值：${fmt(sorted[lo])} × ${fmt(hi-pos)} + ${fmt(sorted[hi])} × ${fmt(pos-lo)} = ${fmt(v)}`;
+    if(method==='nearest'){
+      const rank=Math.ceil((p/100)*n);
+      html+=`最近秩 rank = ceil(${fmt(p/100)} × ${n}) = ${rank}（0 百分位取最小值，100 百分位取最大值）`;
+    } else if(method==='r6'){
+      const h=(n+1)*(p/100);
+      html+=`位置 h = (${n}+1) × ${fmt(p/100)} = ${fmt(h)}`;
+      if(!isFinite(v)||h<1||h>n) html+=`；超出 EXC 定义域 [${fmt(1/(n+1))}, ${fmt(n/(n+1))}]，该软件会返回 #NUM!`;
+      else { const lo=Math.floor(h),hi=Math.ceil(h); if(lo!==hi) html+=`；插值：${fmt(sorted[lo-1])} × ${fmt(hi-h)} + ${fmt(sorted[hi-1])} × ${fmt(h-lo)} = ${fmt(v)}`; }
+    } else {
+      const pos=(n-1)*(p/100);
+      const lo=Math.floor(pos), hi=Math.ceil(pos);
+      html+=`位置 pos = (${n}−1) × ${fmt(p/100)} = ${fmt(pos)}`;
+      if(lo!==hi) html+=`<br>插值：${fmt(sorted[lo])} × ${fmt(hi-pos)} + ${fmt(sorted[hi])} × ${fmt(pos-lo)} = ${fmt(v)}`;
+    }
     html+='</div>';
   });
+  html+='<h3 style="margin-top:14px;">方法对照</h3>';
+  html+='<table><thead><tr><th>百分位</th><th>R-7 INC（默认）</th><th>最近秩</th><th>R-6 EXC</th></tr></thead><tbody>';
+  pcts.forEach(p=>{
+    const r7=quantileLinear(sorted,p/100), nr=quantileNearest(sorted,p/100), r6=quantileR6(sorted,p/100);
+    html+='<tr><td>P'+fmt(p)+'</td><td>'+fmt(r7)+'</td><td>'+fmt(nr)+'</td><td>'+(isFinite(r6)?fmt(r6):'—（超出定义域）')+'</td></tr>';
+  });
+  html+='</tbody></table>';
   // 数据排名（每个数据点所在百分位）
   html+='<h3 style="margin-top:14px;">各数据点的百分位排名</h3>';
   html+='<div style="max-height:280px;overflow-y:auto;">';

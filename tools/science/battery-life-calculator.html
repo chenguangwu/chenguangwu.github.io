@@ -618,6 +618,11 @@ document.addEventListener('DOMContentLoaded',function(){
 </div>
 <!-- /SEO 介绍区块 -->
 <script>/*TBKIT-CHART-INJECT-BAT*/
+function __batClearChart(){
+  var host=document.getElementById('batChart');
+  if(!host) return;
+  host.innerHTML='<p style="color:var(--text-muted);font-size:13px;padding:12px;">'+__t('输入无效，暂无续航曲线','Invalid input; no runtime curve')+'</p>';
+}
 function __batChartDraw(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line) return;
   try{
@@ -626,7 +631,8 @@ function __batChartDraw(){
     var capV=parseFloat(document.getElementById('cap').value),capU=parseFloat(document.getElementById('capUnit').value);
     var curV=parseFloat(document.getElementById('curr').value),curU=parseFloat(document.getElementById('currUnit').value);
     var volt=parseFloat(document.getElementById('volt').value),eff=parseFloat(document.getElementById('eff').value);
-    if(!(capV>0)||!(curV>0)||!isFinite(capU)||!isFinite(curU)||!isFinite(volt)||!isFinite(eff)) return;
+    // 与主计算同口径：容量/电流/电压>0、效率 0–100%，单位可解析；无效时清掉旧曲线。
+    if(!(capV>0)||!(curV>0)||!(volt>0)||!(eff>0)||eff>1||!isFinite(capU)||!isFinite(curU)||!(capU>0)||!(curU>0)){__batClearChart();return;}
     var cap=capV*capU;
     var unitSel=document.getElementById('currUnit');
     var unitTxt=unitSel&&unitSel.selectedIndex>=0?unitSel.options[unitSel.selectedIndex].text:'mA';
@@ -639,10 +645,10 @@ function __batChartDraw(){
       labels.push((curU===1?Math.round(cur):cur.toFixed(2))+' '+unitTxt);
       vals.push(cap/curmA*eff);
     }
-    if(vals.length<2) return;
+    if(vals.length<2){__batClearChart();return;}
     var en=TBKit.util.isEn();
     TBKit.chart.line(host,{labels:labels,series:[{name:en?'Runtime (h)':'续航时间 (h)',data:vals}],title:en?'Runtime vs load current':'续航时间-负载电流曲线'});
-  }catch(e){}
+  }catch(e){__batClearChart();}
 }
 var __tb_fn0=calc;
 calc=function(){__tb_fn0();try{__batChartDraw();}catch(e){}};

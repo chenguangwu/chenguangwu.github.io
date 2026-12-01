@@ -3201,6 +3201,78 @@ const CASES = [
     ref: "重置 A/B 后必须写回 localStorage；旧实现只改内存与 UI，刷新会恢复旧开关。断言存储 a/b 均为 0、A 开关关闭、显示 0，三条同时成立才 OK。",
   },
 
+  // ── 第61批：指数尾概率 / 电池曲线清空 / LCM 说明 / 分子量显示 / 百分位方法 ──
+  {
+    slug: "science/probability-calculator",
+    clicks: ["selectDist('exponential');document.getElementById('lambda').value='1';document.getElementById('calcType').value='cdf';document.getElementById('x1').value='1e-17';calculate();"],
+    expect: ["1.000000e-15%"],
+    ref: "指数 CDF λ=1、x=1e-17：P=1−e^(−1e-17)≈1e-17；百分数显示 1e-15%。旧实现 1−exp(−x) 相消为 0，显示 0%。",
+  },
+  {
+    slug: "science/probability-calculator",
+    clicks: ["selectDist('exponential');document.getElementById('lambda').value='1';document.getElementById('calcType').value='inv';document.getElementById('x1').value='0';calculate();"],
+    expect: ["P(X ≤ 0) = 0"],
+    ref: "指数逆 CDF 的 0 分位数为 0；旧实现拒绝 p=0（要求不含端点）。",
+  },
+  {
+    slug: "science/probability-calculator",
+    clicks: ["selectDist('exponential');document.getElementById('lambda').value='1';document.getElementById('calcType').value='inv';document.getElementById('x1').value='1';calculate();"],
+    expect: ["无有限分位数", "+∞"],
+    ref: "p=1 对应无穷分位数；页面明确提示而不是报「概率必须在 0~1 之间」。",
+  },
+  {
+    slug: "science/probability-calculator",
+    clicks: ["selectDist('exponential');document.getElementById('lambda').value='1';document.getElementById('calcType').value='between';document.getElementById('x1').value='700';document.getElementById('x2').value='700.000001';calculate();"],
+    expect: ["e-309%"],
+    ref: "P(700<X≤700.000001)=e^(−700)×(1−e^(−1e-6))≈9.86e-311，百分数 9.86e-309%；旧 CDF 相减在长尾丢有效数字。",
+  },
+  {
+    slug: "science/battery-life-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/battery-life-calculator.html','utf8');var i=h.indexOf('function __batClearChart');var j=h.indexOf('var __tb_fn0=calc');var seg=i>=0&&j>i?h.slice(i,j):'';var ok=seg.indexOf('__batClearChart')>=0&&seg.indexOf('!(volt>0)')>=0&&seg.indexOf('eff>1')>=0&&seg.indexOf('}catch(e){__batClearChart();}')>=0;document.getElementById('__tbProbe').textContent='BATCHART '+((ok)?'OK':'BAD');"],
+    expect: ["BATCHART OK"],
+    ref: "电池曲线绘制与主计算共用有效输入判断：容量/电流/电压>0、效率 0–100%、单位可解析；无效时调用 __batClearChart 替换为空态，绘制异常也清空。旧实现只查 volt 有限、未查 eff 范围，且无效时直接 return 留下旧曲线。",
+  },
+  {
+    slug: "science/lcm-calculator",
+    inputs: { nums: "1.5,6" },
+    clicks: ["calculate()"],
+    expect: ["请输入整数"],
+    ref: "LCM 严格解析拒绝 1.5；旧说明称 parseInt 会截断为 1，与实际行为矛盾。",
+  },
+  {
+    slug: "science/lcm-calculator",
+    inputs: { nums: "1e2,150" },
+    clicks: ["calculate()"],
+    expect: ["LCM = 300"],
+    ref: "1e2 按实际整数 100 解析，LCM(100,150)=300；科学计数法不是一律拒绝。",
+  },
+  {
+    slug: "science/calc-cycle",
+    inputs: { formula: "CuSO4·5H2O" },
+    clicks: ["calc()"],
+    expect: ["·5H<sub>2</sub>O", "249.68"],
+    ref: "水合物段首 5 是五个结晶水，不应转下标；只有 H 后的 2 是下标。旧实现把全部数字都转 <sub>，5 显示成下标。分子量仍为 249.68。",
+  },
+  {
+    slug: "science/calc-cycle",
+    inputs: { formula: "2H2O" },
+    clicks: ["calc()"],
+    expect: ["首段不能带化学计量系数"],
+    ref: "首段系数与摩尔质量页对齐：2H2O 表示两个 H2O 分子，单个式量仍按 H2O 算，页面明确拒绝而不是算出 36.03。",
+  },
+  {
+    slug: "science/percentile-calculator",
+    clicks: ["document.getElementById('data').value='1,2,3,4';document.getElementById('percentiles').value='25,50,75';document.getElementById('method').value='nearest';calculate();"],
+    expect: ["方法对照", "最近秩 rank", "P25 = 1"],
+    ref: "n=4、P25：最近秩 rank=ceil(0.25×4)=1 ⇒ sorted[0]=1；R-7 为 1.75。对照表同时显示 R-7/最近秩/R-6。",
+  },
+  {
+    slug: "science/percentile-calculator",
+    clicks: ["document.getElementById('data').value='1,2,3,4,5,6,7,8,9,10';document.getElementById('percentiles').value='5,50,95';document.getElementById('method').value='r6';calculate();"],
+    expect: ["超出 EXC 定义域", "—（超出定义域）"],
+    ref: "n=10、P5/P95 超出 Excel PERCENTILE.EXC 的 1/(n+1)~n/(n+1) 定义域，页面标出 #NUM! 含义并在对照表用破折号，不强行返回插值。",
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
