@@ -62,6 +62,10 @@
 }
 .switch-track {
   width: 80px;
+  padding: 0;
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
   height: 40px;
   border-radius: 20px;
   cursor: pointer;
@@ -431,16 +435,12 @@
     <div class="switch-panel" id="switchPanel">
       <div class="input-switch" id="switchA">
         <span class="switch-label">输入 A</span>
-        <div class="switch-track" onclick="toggleInput('A')">
-          <div class="switch-thumb"></div>
-        </div>
+        <button type="button" class="switch-track" id="trackA" aria-pressed="false" aria-label="Input A: current 0. Press Space or Enter to toggle." onclick="toggleInput('A')"><span class="switch-thumb"></span></button>
         <span class="switch-value" id="valA">0</span>
       </div>
       <div class="input-switch" id="switchB">
         <span class="switch-label">输入 B</span>
-        <div class="switch-track" onclick="toggleInput('B')">
-          <div class="switch-thumb"></div>
-        </div>
+        <button type="button" class="switch-track" id="trackB" aria-pressed="false" aria-label="Input B: current 0. Press Space or Enter to toggle." onclick="toggleInput('B')"><span class="switch-thumb"></span></button>
         <span class="switch-value" id="valB">0</span>
       </div>
     </div>
@@ -862,14 +862,29 @@ function selectGate(type) {
 
   // 单输入门隐藏 B 开关
   const switchB = document.getElementById('switchB');
+  const trackB = document.getElementById('trackB');
   if (gate.inputs === 1) {
     switchB.style.visibility = 'hidden';
     switchB.style.opacity = '0.3';
     switchB.style.pointerEvents = 'none';
+    switchB.setAttribute('aria-hidden', 'true');
+    if(trackB){
+      trackB.disabled = true;
+      trackB.setAttribute('tabindex', '-1');
+      if(document.activeElement === trackB){
+        const trackA = document.getElementById('trackA');
+        if(trackA) trackA.focus();
+      }
+    }
   } else {
     switchB.style.visibility = 'visible';
     switchB.style.opacity = '1';
     switchB.style.pointerEvents = 'auto';
+    switchB.removeAttribute('aria-hidden');
+    if(trackB){
+      trackB.disabled = false;
+      trackB.removeAttribute('tabindex');
+    }
   }
 
   // 更新门信息高亮
@@ -884,20 +899,25 @@ function selectGate(type) {
 }
 
 // ===== 切换输入 =====
-function toggleInput(which) {
-  if (which === 'A') {
-    inputA = inputA ^ 1;
-    const track = document.querySelector('#switchA .switch-track');
-    const val = document.getElementById('valA');
-    track.classList.toggle('on', inputA === 1);
-    val.textContent = inputA;
-  } else {
-    inputB = inputB ^ 1;
-    const track = document.querySelector('#switchB .switch-track');
-    const val = document.getElementById('valB');
-    track.classList.toggle('on', inputB === 1);
-    val.textContent = inputB;
+function __lgSyncSwitch(which){
+  const val = which === 'A' ? inputA : inputB;
+  const track = document.getElementById('track' + which);
+  const out = document.getElementById('val' + which);
+  if(track){
+    track.classList.toggle('on', val === 1);
+    track.setAttribute('aria-pressed', val === 1 ? 'true' : 'false');
+    track.setAttribute('aria-label', (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()) ? ('Input ' + which + ': current ' + val + '. Press Space or Enter to toggle.') : ('输入 ' + which + '：当前 ' + val + '，按空格或回车切换'));
   }
+  if(out) out.textContent = String(val);
+}
+function toggleInput(which) {
+  if (which === 'A') inputA = inputA ^ 1;
+  else {
+    const btn = document.getElementById('trackB');
+    if(btn && btn.disabled) return; // 单输入门 B 不可用
+    inputB = inputB ^ 1;
+  }
+  __lgSyncSwitch(which);
   updateOutput();
   updateCombo();
 }
@@ -1013,10 +1033,8 @@ function renderGateInfo() {
 function resetInputs() {
   inputA = 0;
   inputB = 0;
-  document.querySelector('#switchA .switch-track').classList.remove('on');
-  document.querySelector('#switchB .switch-track').classList.remove('on');
-  document.getElementById('valA').textContent = '0';
-  document.getElementById('valB').textContent = '0';
+  __lgSyncSwitch('A');
+  __lgSyncSwitch('B');
   updateOutput();
   updateCombo();
   __lgSave(); // 重置也必须写回存储，否则刷新会从 localStorage 恢复旧开关
@@ -1231,6 +1249,8 @@ __lgRestore();
 window.addEventListener('toolbox:langchange', function () { try { __lgPresets(); } catch (e) {} });
 // 启动
 init();
+__lgSyncSwitch('A');
+__lgSyncSwitch('B');
 </script><script>
 // tool-intro折叠交互
 document.addEventListener('DOMContentLoaded',function(){

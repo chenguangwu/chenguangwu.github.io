@@ -176,6 +176,12 @@ label{margin-top:10px;}
     <p style="color:var(--text-muted);font-size:13px;margin-bottom:8px;">计算 Q1、Q2（中位数）、Q3、IQR（四分位距）</p>
     <label for="data">输入数据（逗号或空格分隔）</label>
     <textarea id="data" rows="3">1, 2, 5, 6, 7, 9, 12, 15, 18, 21</textarea>
+    <label for="qmethod" style="margin-top:10px;" data-zh="四分位数算法">Quartile method</label>
+    <select id="qmethod" onchange="calculate()">
+      <option value="linear" data-zh="线性插值（R type 7 / Excel QUARTILE.INC，默认）">Linear interpolation (R type 7 / Excel QUARTILE.INC, default)</option>
+      <option value="tukey" data-zh="Tukey 半组中位数（奇数样本排除整体中位数）">Tukey half-group medians (odd n excludes the overall median)</option>
+      <option value="exc" data-zh="Excel QUARTILE.EXC（位置 (n+1)p，排除端点）">Excel QUARTILE.EXC (position (n+1)p, endpoints excluded)</option>
+    </select>
     <div class="toolbar">
       <div id="quartile_calculatorPresets"></div><button type="button" class="btn primary" onclick="calculate()">计算</button><button class="btn" type="button" onclick="__quartile_calculatorExport()">导出明细 CSV</button>
     </div>
@@ -276,6 +282,36 @@ function quantileLinear(sorted, p){
   if(lo===hi) return sorted[lo];
   return sorted[lo]*(hi-pos)+sorted[hi]*(pos-lo);
 }
+function medianSorted(a){
+  const n=a.length;
+  if(!n) return NaN;
+  const mid=Math.floor(n/2);
+  return n%2 ? a[mid] : (a[mid-1]+a[mid])/2;
+}
+function quantileTukey(sorted,p){
+  const n=sorted.length;
+  if(!n) return NaN;
+  if(p===0.5) return medianSorted(sorted);
+  const lower=sorted.slice(0,Math.floor(n/2));
+  const upper=sorted.slice(Math.ceil(n/2));
+  return medianSorted(p<0.5?lower:upper);
+}
+function quantileExc(sorted,p){
+  const n=sorted.length;
+  if(!n) return NaN;
+  const pos=(n+1)*p; // 1-based
+  if(pos<=1) return sorted[0];
+  if(pos>=n) return sorted[n-1];
+  const base=Math.floor(pos), frac=pos-base;
+  const lo=base-1, hi=Math.ceil(pos)-1;
+  if(lo===hi) return sorted[lo];
+  return sorted[lo]*(1-frac)+sorted[hi]*frac;
+}
+function quantileByMethod(sorted,p,method){
+  if(method==='tukey') return quantileTukey(sorted,p);
+  if(method==='exc') return quantileExc(sorted,p);
+  return quantileLinear(sorted,p);
+}
 function calculate(){
   const tokens=parseData(document.getElementById('data').value);
   const badAt=tokens.findIndex(function(s){var v=Number(s);return s===''||!isFinite(v);});
@@ -284,10 +320,16 @@ function calculate(){
   if(data.length<3){ const __h0='<p style="color:var(--danger);">至少需要 3 个数据</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0; return; }
   const n=data.length;
   const sorted=data.slice().sort((a,b)=>a-b);
-  const q1=quantileLinear(sorted,0.25);
-  const q2=quantileLinear(sorted,0.5);
-  const q3=quantileLinear(sorted,0.75);
+  const method=(document.getElementById('qmethod')||{}).value||'linear';
+  const methName=method==='tukey'?'Tukey 半组中位数':method==='exc'?'Excel QUARTILE.EXC':(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Linear interpolation (R type 7)':'线性插值（R type 7）';
+  const q1=quantileByMethod(sorted,0.25,method);
+  const q2=quantileByMethod(sorted,0.5,method);
+  const q3=quantileByMethod(sorted,0.75,method);
   const iqr=q3-q1;
+  const cmp=[['linear','线性插值（R7 / INC）'],['tukey','Tukey 半组中位数'],['exc','Excel QUARTILE.EXC']].map(function(m){
+    const a=quantileByMethod(sorted,0.25,m[0]), b=quantileByMethod(sorted,0.5,m[0]), c=quantileByMethod(sorted,0.75,m[0]);
+    return {key:m[0],name:m[1],q1:a,q2:b,q3:c,iqr:c-a};
+  });
   const lowerFence=q1-1.5*iqr;
   const upperFence=q3+1.5*iqr;
   const outliers=sorted.filter(x=>x<lowerFence||x>upperFence);
@@ -300,12 +342,27 @@ function calculate(){
   html+='<div class="stat-card"><div class="name">Q3（第 75 百分位）</div><div class="val">'+fmt(q3)+'</div></div>';
   html+='<div class="stat-card"><div class="name">IQR = Q3 − Q1</div><div class="val">'+fmt(iqr)+'</div></div>';
   html+='</div>';
-  html+='<p style="margin-top:12px;"><strong>计算步骤（线性插值法）：</strong></p>';
-  html+='<div class="step-line">位置公式：pos = (n − 1) × p</div>';
-  html+='<div class="step-line">Q1 位置 = ('+(n-1)+') × 0.25 = '+((n-1)*0.25)+' → Q1 = '+fmt(q1)+'</div>';
-  html+='<div class="step-line">Q2 位置 = ('+(n-1)+') × 0.50 = '+((n-1)*0.5)+' → Q2 = '+fmt(q2)+'</div>';
-  html+='<div class="step-line">Q3 位置 = ('+(n-1)+') × 0.75 = '+((n-1)*0.75)+' → Q3 = '+fmt(q3)+'</div>';
+  html+='<p style="margin-top:12px;"><strong>计算步骤（'+methName+'）：</strong></p>';
+  if(method==='tukey'){
+    html+='<div class="step-line">奇数样本先排除整体中位数，再把剩余数据分成下半组与上半组，分别取中位数作为 Q1、Q3</div>';
+    html+='<div class="step-line">n='+n+'：下半组 '+Math.floor(n/2)+' 项、上半组 '+Math.ceil(n/2)+' 项 → Q1 = '+fmt(q1)+'，Q3 = '+fmt(q3)+'</div>';
+  } else if(method==='exc'){
+    html+='<div class="step-line">位置公式：pos = (n + 1) × p（1 起始，端点位置不插值）</div>';
+    html+='<div class="step-line">Q1 位置 = ('+(n+1)+') × 0.25 = '+((n+1)*0.25)+' → Q1 = '+fmt(q1)+'</div>';
+    html+='<div class="step-line">Q2 位置 = ('+(n+1)+') × 0.50 = '+((n+1)*0.5)+' → Q2 = '+fmt(q2)+'</div>';
+    html+='<div class="step-line">Q3 位置 = ('+(n+1)+') × 0.75 = '+((n+1)*0.75)+' → Q3 = '+fmt(q3)+'</div>';
+  } else {
+    html+='<div class="step-line">位置公式：pos = (n − 1) × p</div>';
+    html+='<div class="step-line">Q1 位置 = ('+(n-1)+') × 0.25 = '+((n-1)*0.25)+' → Q1 = '+fmt(q1)+'</div>';
+    html+='<div class="step-line">Q2 位置 = ('+(n-1)+') × 0.50 = '+((n-1)*0.5)+' → Q2 = '+fmt(q2)+'</div>';
+    html+='<div class="step-line">Q3 位置 = ('+(n-1)+') × 0.75 = '+((n-1)*0.75)+' → Q3 = '+fmt(q3)+'</div>';
+  }
   html+='<div class="step-line">IQR = Q3 − Q1 = '+fmt(q3)+' − '+fmt(q1)+' = '+fmt(iqr)+'</div>';
+  html+='<p style="margin-top:12px;"><strong>三种算法结果对照（同一组数据）：</strong></p>';
+  html+='<table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th scope="col" style="text-align:left;padding:6px;">算法</th><th scope="col">Q1</th><th scope="col">Q2</th><th scope="col">Q3</th><th scope="col">IQR</th></tr></thead><tbody>';
+  cmp.forEach(function(r){ html+='<tr'+(r.key===method?' style="font-weight:600;background:var(--result-bg,#f5f9ff);"':'')+'><td style="padding:6px;text-align:left;">'+r.name+(r.key===method?'（当前）':'')+'</td><td style="text-align:center;">'+fmt(r.q1)+'</td><td style="text-align:center;">'+fmt(r.q2)+'</td><td style="text-align:center;">'+fmt(r.q3)+'</td><td style="text-align:center;">'+fmt(r.iqr)+'</td></tr>'; });
+  html+='</tbody></table>';
+  html+='<div class="step-line" style="margin-top:8px;">注：下方异常值围栏随当前算法变化；不同教材/软件的 Q1/Q3 定义不同，结果略有差异属正常口径差异。</div>';
   html+='<p style="margin-top:12px;"><strong>异常值检测（1.5 × IQR 法则）：</strong></p>';
   html+='<div class="step-line">下界 = Q1 − 1.5×IQR = '+fmt(q1)+' − '+fmt(1.5*iqr)+' = '+fmt(lowerFence)+'</div>';
   html+='<div class="step-line">上界 = Q3 + 1.5×IQR = '+fmt(q3)+' + '+fmt(1.5*iqr)+' = '+fmt(upperFence)+'</div>';

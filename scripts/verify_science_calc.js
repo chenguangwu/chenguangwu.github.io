@@ -986,8 +986,8 @@ const CASES = [
     slug: "science/statistics-calculator",
     inputs: { data: "5, 5, 5", dtype: "population" },
     clicks: ["calculate()"],
-    expect: ["—/不适用（方差为 0，样本无偏度）"],
-    ref: "常数数据方差为0，偏度/峰度无定义；旧版 fmt(NaN)='未定义' 却按 skew>0/skew<0 判假落入'对称/正态'；新版 isFinite 门控显示不适用。默认数据不含此串，强判别"
+    expect: ["—/不适用：方差为 0（所有数据相同），偏度不适用"],
+    ref: "常数数据方差为 0，偏度/峰度无定义；现明确归因为「所有数据相同」而不是只写「样本无偏度」，与样本量不足的提示区分。默认数据不含此串，强判别。"
   },
   {
     slug: "science/exp-calculator",
@@ -4309,6 +4309,78 @@ const CASES = [
     inputs: { formula: "H0O" },
     expect: ["元素下标不能为 0"],
     ref: "第81批：元素下标 0 不是合法化学式；旧版 readNum 返回 0 并写入计数，H0O 被当作 H+O。",
+  },
+
+  // ── 第82批：分压器英文导出模式、四分位算法对照、偏度峰度解释、逻辑门键盘、自由落体阻力口径 ──
+  {
+    slug: "science/voltage-divider-calculator",
+    inputs: {},
+    clicks: ["var __oldTB=globalThis.TBKit;globalThis.TBKit={util:{isEn:function(){return true;}}};var r=[];['vout','r1','r2','vin'].forEach(function(v){lastResult.calcVar=v;r.push(__vdModeLabel());});globalThis.TBKit=__oldTB;var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='VDMODE_'+((r.join('|').indexOf('已知')<0&&r.join('|').indexOf('Given')>=0&&r.length===4)?'OK':'BAD_'+r.join('|'));"],
+    expect: ["VDMODE_OK"],
+    ref: "第82批：英文态四种计算模式值全部输出 Given…，不再混入「已知R1,R2求Vout」等中文；中英文模式名由 __vdModeLabel 统一生成，结果表与 CSV 共用。",
+  },
+  {
+    slug: "science/quartile-calculator",
+    inputs: { data: "1, 2, 5, 6, 7, 9, 12, 15, 18, 21", qmethod: "tukey" },
+    clicks: ["calculate()"],
+    expect: ["Q1 = 5，Q2 = 8，Q3 = 15", "Tukey 半组中位数"],
+    ref: "第82批：n=10 时 Tukey 半组中位数 Q1=(1,2,5,6,7) 中位=5、Q3=(9,12,15,18,21) 中位=15，Q2=8；旧版固定线性插值给 5.25/8/14.25。",
+  },
+  {
+    slug: "science/quartile-calculator",
+    inputs: { data: "1, 2, 5, 6, 7, 9, 12, 15, 18, 21", qmethod: "exc" },
+    clicks: ["calculate()"],
+    expect: ["Q1 = 4.25，Q2 = 8，Q3 = 15.75", "Excel QUARTILE.EXC"],
+    ref: "第82批：QUARTILE.EXC 位置 (n+1)p：Q1 pos=2.75 ⇒ 2×0.25+5×0.75=4.25、Q3 pos=8.25 ⇒ 15×0.75+18×0.25=15.75；与线性插值 5.25/14.25 形成差异对照。",
+  },
+  {
+    slug: "science/quartile-calculator",
+    inputs: { data: "1, 2, 3, 4, 5", qmethod: "tukey" },
+    clicks: ["calculate()"],
+    expect: ["Q1 = 1.5，Q2 = 3，Q3 = 4.5"],
+    ref: "第82批：奇数样本 n=5 排除整体中位数后，下半组 (1,2) 中位 1.5、上半组 (4,5) 中位 4.5；旧版线性插值给 2/3/4，体现奇数样本处理差异。",
+  },
+  {
+    slug: "science/statistics-calculator",
+    inputs: { data: "0, 0, 1, 2, 2", dtype: "sample" },
+    clicks: ["calculate()"],
+    expect: ["≈0：仅表示本样本三阶中心矩为零，不能断定分布对称或正态"],
+    ref: "第82批：[0,0,1,2,2] 样本偏度恰为 0 但数据并不左右对称；页面明确零偏度不能证明对称/正态，旧版直接显示「（对称）」。",
+  },
+  {
+    slug: "science/statistics-calculator",
+    inputs: { data: "0, 1, 4, 4, 8", dtype: "sample" },
+    clicks: ["calculate()"],
+    expect: ["接近 0：仅表示本样本超额峰度接近正态参照值，不能证明服从正态分布"],
+    ref: "第82批：[0,1,4,4,8] 样本超额峰度≈0.002 接近 0，但分布明显非正态；页面不再把零超额峰度写成「（正态）」。",
+  },
+  {
+    slug: "science/statistics-calculator",
+    inputs: { data: "1, 2, 3", dtype: "sample" },
+    clicks: ["calculate()"],
+    expect: ["样本超额峰度需要至少 4 个数据（当前 n=3）"],
+    ref: "第82批：n=3 样本超额峰度公式分母 (n−3)=0，应提示样本量不足；旧版统一归因「方差为 0」，与真实原因不符。",
+  },
+  {
+    slug: "science/logic-gate-simulator",
+    inputs: {},
+    clicks: ["var a=document.getElementById('trackA');var b=document.getElementById('trackB');var before=b.disabled;selectGate('NOT');var afterB=b.disabled;var __a11yCircle=document.getElementById('switchB');a.focus();toggleInput('A');var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='LGA11Y_'+((a.getAttribute('aria-pressed')==='true'&&afterB===true&&before===false&&__a11yCircle!=null)?'OK':'BAD_'+[a.getAttribute('aria-pressed'),before,afterB].join('|'));"],
+    expect: ["LGA11Y_OK"],
+    ref: "第82批：A/B 由仅点击 div 改为原生 button，键盘可聚焦、aria-pressed 随状态同步；切换 NOT 单输入门时 B disabled，不再只是 visibility:hidden 仍可 Tab 进入（aria-hidden 由真机脚本复核）。",
+  },
+  {
+    slug: "science/logic-gate-simulator",
+    inputs: {},
+    clicks: ["var b=document.getElementById('trackB');selectGate('NOT');var d1=b.disabled&&b.getAttribute('tabindex')==='-1';selectGate('AND');var d2=!b.disabled&&b.getAttribute('tabindex')===null;var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='LGFOCUS_'+((d1&&d2)?'OK':'BAD_'+d1+'|'+d2+'|'+b.disabled+'|'+b.getAttribute('tabindex'));"],
+    expect: ["LGFOCUS_OK"],
+    ref: "第82批：NOT 单输入门时 B 按钮 disabled 且 tabindex=-1，切回 AND 恢复可聚焦并移除 tabindex；旧版仅 visibility:hidden，键盘仍能 Tab 到不可见 B。",
+  },
+  {
+    slug: "science/calc-1",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/calc-1.html','utf8');var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='FALLIDEAL_'+((h.indexOf('开启空气阻力时按二次阻力模型')<0&&h.indexOf('本页只计算理想自由落体')>=0&&h.indexOf('airResist')<0)?'OK':'BAD');"],
+    expect: ["FALLIDEAL_OK"],
+    ref: "第82批：删除「忽略空气阻力」选择器与「含空气阻力」预设，说明统一为本页只算理想模型（无阻力），不再宣称二次阻力数值求解；旧版选择器不参与计算且文案与结果冲突。",
   },
 
 ];
