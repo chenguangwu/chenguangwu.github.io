@@ -411,6 +411,16 @@ function say(zh, en){
   return ((typeof TBKit!=='undefined'&&TBKit.util.isEn()) ? en : zh);
 }
 
+// 结果（或差值）非有限时统一回退占位 + 超范围提示，并清除上一次的着色/旧说明。
+function __pctOverflow(result, resultEl, descEl, fillEl){
+  if(isFinite(result)) return false;
+  resultEl.textContent='--';
+  resultEl.style.color='';
+  descEl.textContent=say('结果超出可表示范围，请缩小输入数值。','The result exceeds the representable range; reduce the inputs.');
+  if(fillEl) fillEl.style.width='0%';
+  return true;
+}
+
 function fmt(n){
   if(!isFinite(n)) return '--';
   if(n === 0) return '0';
@@ -466,6 +476,7 @@ function calcOfWhat(){
   }
   
   const result = (pct / 100) * y;
+  if(__pctOverflow(result, document.getElementById('ofWhatResult'), document.getElementById('ofWhatDesc'))) return;
   document.getElementById('ofWhatResult').textContent = fmt(result);
   document.getElementById('ofWhatDesc').textContent = `${fmt(pct)}% × ${fmt(y)} = ${fmt(result)}`;
 }
@@ -482,6 +493,7 @@ function calcIncrease(){
   
   const result = x * (1 + pct / 100);
   const diff = result - x;
+  if(__pctOverflow(result, document.getElementById('incResult'), document.getElementById('incDesc'))) return;
   document.getElementById('incResult').textContent = fmt(result);
   document.getElementById('incDesc').textContent = say(
     `${fmt(x)} 增加 ${fmt(pct)}% = ${fmt(result)}（增加 ${fmt(diff)}）`,
@@ -500,6 +512,7 @@ function calcDecrease(){
   
   const result = x * (1 - pct / 100);
   const diff = x - result;
+  if(__pctOverflow(result, document.getElementById('decResult'), document.getElementById('decDesc'))) return;
   document.getElementById('decResult').textContent = fmt(result);
   document.getElementById('decDesc').textContent = say(
     `${fmt(x)} 减少 ${fmt(pct)}% = ${fmt(result)}（减少 ${fmt(diff)}）`,
@@ -526,6 +539,7 @@ function calcChange(){
   
   const result = ((newVal - oldVal) / oldVal) * 100;
   const diff = newVal - oldVal;
+  if(__pctOverflow(result, document.getElementById('chgResult'), document.getElementById('chgDesc'))) return;
   const isNegBase = oldVal < 0;
   // 方向以绝对变化判断；负基数下比率符号会反转，不能直接用它说「增加/减少」。
   const upOrDown = diff > 0 ? '增加' : diff < 0 ? '减少' : '不变';
