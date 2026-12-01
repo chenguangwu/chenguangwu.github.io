@@ -138,13 +138,17 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按标价与折扣率测算实售价、优惠额与等效折数。">From cost and positioning set discount depth and concession space for promotions and channel pricing.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">价格折扣计算（本页代码口径，生效版直算）：实售价=标价×(1−折扣率÷100)；优惠额=标价−实售价；等效折数=(1−折扣率÷100)×10（折）；实售占标价比=实售价÷标价×100%。校验：两字段经输入守卫必填且为有限数值；另要求标价大于 0、折扣率在 0–100 之间，否则提示并中止。判据：无固定分级，折扣率 0 时实售价=标价、100 时为 0，等效折数随折扣率线性递减。</div>
+      <div class="formula-eq">价格折扣计算（本页代码口径）：实售价=标价×(1−折扣率÷100)；优惠额=标价−实售价；等效折数=(1−折扣率÷100)×10（折）；实售占标价比=实售价÷标价×100%。可选成本与渠道佣金：渠道佣金=实售价×佣金率；扣佣后净回款=实售价−佣金；单笔毛利=净回款−单位成本；毛利率=单笔毛利÷净回款×100%。校验：标价、折扣率必填且为有限数值；标价&gt;0、折扣率 0–100；单位成本≥0、佣金率 0–100（成本与佣金率留空则不参与测算）。判据：无固定分级；毛利为负表示净回款击穿成本底线。测算未含税费及其他期间费用，结果非定价建议。</div>
       <p class="formula-desc">输入两个参数，自动计算常用结果</p>
     </div>
     <div class="input-row">
       <div><label for="v0">标价（元）</label><input type="number" id="v0" value="8800" step="any" oninput="calc()" enterkeyhint="done" aria-label="策略" placeholder="如 8800"></div>
-      <div style="display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;"><button class="btn" type="button" onclick="swapValues()" title="互换 A/B" aria-label="互换 A/B" style="padding:10px 12px;">⇄</button></div>
+      <div style="display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;"><button class="btn" type="button" onclick="swapValues()" title="互换标价与折扣率" aria-label="互换标价与折扣率" style="padding:10px 12px;">⇄</button></div>
       <div><label for="v1">折扣率（%）</label><input type="number" id="v1" value="12" step="any" oninput="calc()" enterkeyhint="done" aria-label="优惠" placeholder="如 12"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="v2">单位成本（元，可选）</label><input type="number" id="v2" value="" step="any" oninput="calc()" enterkeyhint="done" aria-label="单位成本" placeholder="如 7000"></div>
+      <div><label for="v3">渠道佣金率（%，可选）</label><input type="number" id="v3" value="" step="any" oninput="calc()" enterkeyhint="done" aria-label="佣金率" placeholder="如 2"></div>
     </div>
     <div class="toolbar">
       <div id="price_discount_1Presets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__price_discount_1Export()">导出明细 CSV</button>
@@ -152,7 +156,7 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="result-box" id="res"></div> <div id="price_discount_1Table"></div> <div id="price_discount_1Diff"></div> <div id="price_discount_1Chart"></div> <div id="price_discount_1Hist"></div>
-    <div class="info-box">💡 实售价 = 标价 ×（1 − 折扣率）；优惠额 = 标价 × 折扣率；等效折数 =（1 − 折扣率）× 10。</div>
+    <div class="info-box">💡 实售价 = 标价 ×（1 − 折扣率）；优惠额 = 标价 × 折扣率；等效折数 =（1 − 折扣率）× 10。填写单位成本与渠道佣金率后，再扣减佣金、对比成本底线测算单笔毛利与毛利率；成本、佣金率均为可选，留空即跳过。口径未含契税/增值税等税费与其他期间费用。</div>
 <div class="tool-notes" style="--tool-accent:#B23A08;">
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -312,17 +316,21 @@ function __tbInputGuardCore(_ids,_labels){
 function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;}
 function getV0(){return parseFloat(document.getElementById('v0').value);}
 function getV1(){return parseFloat(document.getElementById('v1').value);}
+function getV2(){var e=document.getElementById('v2');return e&&String(e.value).trim()!==''?parseFloat(e.value):NaN;}
+function getV3(){var e=document.getElementById('v3');return e&&String(e.value).trim()!==''?parseFloat(e.value):NaN;}
 function setInvalid(el,invalid){
   if(!el)return;
   if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}
   else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}
 }
 function readInputs(){
-  var a=getV0(),b=getV1();
-  var elA=document.getElementById('v0'),elB=document.getElementById('v1');
+  var a=getV0(),b=getV1(),c=getV2(),d=getV3();
+  var elA=document.getElementById('v0'),elB=document.getElementById('v1'),elC=document.getElementById('v2'),elD=document.getElementById('v3');
   setInvalid(elA,isNaN(a));
   setInvalid(elB,isNaN(b));
-  return {a:isNaN(a)?0:a,b:isNaN(b)?0:b,valid:!isNaN(a)&&!isNaN(b)};
+  setInvalid(elC,isNaN(c)&&String(elC.value||'').trim()!=='');
+  setInvalid(elD,isNaN(d)&&String(elD.value||'').trim()!=='');
+  return {a:isNaN(a)?0:a,b:isNaN(b)?0:b,c:isNaN(c)?0:c,d:isNaN(d)?0:d,valid:!isNaN(a)&&!isNaN(b)};
 }
 function copyRes(){
   var text=document.getElementById('res').innerText;
@@ -332,8 +340,11 @@ function copyRes(){
 function resetAll(){
   document.getElementById('v0').value=8800;
   document.getElementById('v1').value=12;
+  var __c=document.getElementById('v2'),__d=document.getElementById('v3');
+  if(__c)__c.value=''; if(__d)__d.value='';
   setInvalid(document.getElementById('v0'),false);
   setInvalid(document.getElementById('v1'),false);
+  if(__c)setInvalid(__c,false); if(__d)setInvalid(__d,false);
   calc();
   ToolBox.showToast(i18nText(), 'info');
 }
@@ -347,12 +358,12 @@ function swapValues(){
 function historyKey(){
   try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}
 }
-function saveHistory(a,b){
+function saveHistory(a,b,c,d){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={a:a,b:b,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={a:a,b:b,c:(typeof c==='number'?c:''),d:(typeof d==='number'?d:''),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -367,17 +378,19 @@ function renderHistory(){
     if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
     var html='<div class="history-list">';
     list.forEach(function(h){
-      html+='<div class="history-item" onclick="restoreHistory('+h.a+','+h.b+')">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">A='+h.a+' &nbsp; B='+h.b+'</div></div>'+
+      html+='<div class="history-item" onclick="restoreHistory('+h.a+','+h.b+','+(h.c==null||h.c===''?'null':h.c)+','+(h.d==null||h.d===''?'null':h.d)+')">'+
+        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">标价='+h.a+' &nbsp; 折扣='+h.b+' &nbsp; 成本='+(h.c==null?'—':h.c)+' &nbsp; 佣金='+(h.d==null?'—':h.d)+'</div></div>'+
         '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
     });
     html+='</div>';
     const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
 }
-function restoreHistory(a,b){
+function restoreHistory(a,b,c,d){
   document.getElementById('v0').value=a;
   document.getElementById('v1').value=b;
+  var elC=document.getElementById('v2'),elD=document.getElementById('v3');
+  if(elC)elC.value=(c==null?'':c); if(elD)elD.value=(d==null?'':d);
   calc();
   ToolBox.showToast(i18nText(), 'info');
 }
@@ -394,37 +407,68 @@ document.addEventListener('DOMContentLoaded',function(){
     if(e.key==='Enter'){e.preventDefault();calc();}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();copyRes();}
   });
+  var __v2=document.getElementById('v2'),__v3=document.getElementById('v3');
+  if(__v2)__v2.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();calc();}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();copyRes();}
+  });
+  if(__v3)__v3.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();calc();}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();copyRes();}
+  });
 });
 </script>
 <script>
 /* 真实业务计算逻辑（页内独占，覆盖通用两参脚本） */
 function calc(){
     var __ig=__tbInputGuard(['v0', 'v1'],["标价（元）", "折扣率（%）"]);if(__ig){const __g6=__ig;ToolBox.setResult("res",(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—')));return;}
-var e0=document.getElementById('v0'),e1=document.getElementById('v1');
+var e0=document.getElementById('v0'),e1=document.getElementById('v1'),e2=document.getElementById('v2'),e3=document.getElementById('v3');
   var A=e0?parseFloat(e0.value):NaN,B=e1?parseFloat(e1.value):NaN;
+  var __raw2=e2?String(e2.value).trim():''; var C=__raw2===''?NaN:parseFloat(e2.value);
+  var __raw3=e3?String(e3.value).trim():''; var D=__raw3===''?NaN:parseFloat(e3.value);
   var box=document.getElementById('res');
   if(!box)return;
-  if(!isFinite(A)||!isFinite(B)){box.innerHTML='<div class="info-box">请输入两个有效数值后再计算。</div>';return;}
+  if(!isFinite(A)||!isFinite(B)){box.innerHTML='<div class="info-box">请输入标价与折扣率两个有效数值后再计算。</div>';return;}
+  var __pdEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   if(A<=0||B<0||B>100){
-    var __pdEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
     box.innerHTML='<div class="info-box">'+(__pdEn?'Total price must be >0 and the discount rate must be between 0 and 100.':'标价须大于 0，折扣率须在 0–100 之间。')+'</div>';
     return;
   }
+  var hasCost=!isNaN(C), hasComm=!isNaN(D);
+  if(hasCost&&!(C>=0)){box.innerHTML='<div class="info-box">'+(__pdEn?'Unit cost must be ≥ 0.':'单位成本须不小于 0。')+'</div>';return;}
+  if(hasComm&&(D<0||D>100)){box.innerHTML='<div class="info-box">'+(__pdEn?'Commission rate must be between 0 and 100.':'渠道佣金率须在 0–100 之间。')+'</div>';return;}
   var items=[];
   var sp=A*(1-B/100);
   items.push([sp.toFixed(2), "实售价（元）"]);
   items.push([(A-sp).toFixed(2), "优惠额（元）"]);
   items.push([((1-B/100)*10).toFixed(1)+" 折", "等效折数"]);
   items.push([((sp/A*100).toFixed(2)+"%"), "实售占标价比"]);
+  var net=sp, comm=NaN, gross=NaN, margin=NaN, note='';
+  if(hasComm){
+    comm=sp*D/100; net=sp-comm;
+    items.push([comm.toFixed(2), "渠道佣金（元）"]);
+    items.push([net.toFixed(2), "扣佣后净回款（元）"]);
+  }
+  if(hasCost){
+    gross=net-C;
+    if(net>0) margin=gross/net*100;
+    items.push([gross.toFixed(2), "单笔毛利（元）"]);
+    items.push([isFinite(margin)?margin.toFixed(2)+'%':'—', "毛利率"]);
+    if(gross<0) note='⚠ 净回款低于单位成本，单笔为亏损；折扣与渠道佣金后价格已击穿成本底线。';
+    else note='净回款可覆盖单位成本；本测算未含税费、营销与其他期间费用。';
+  }
 
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
-  html+='💡 实售价 = 标价 ×（1 − 折扣率）；优惠额 = 标价 × 折扣率；等效折数 =（1 − 折扣率）× 10。';
+  html+='💡 实售价 = 标价 ×（1 − 折扣率）；优惠额 = 标价 × 折扣率；等效折数 =（1 − 折扣率）× 10。'
+    +(hasComm?' 渠道佣金 = 实售价 × 佣金率；扣佣后净回款 = 实售价 − 佣金。':'')
+    +(hasCost?' 单笔毛利 = 扣佣后净回款 − 单位成本；毛利率 = 单笔毛利 ÷ 扣佣后净回款 ×100%。':'')
+    +(note?'<div class="info-box" style="margin-top:10px;">'+note+'</div>':'');
   const __g8=html;box.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
-  if(typeof saveHistory==='function'){try{saveHistory(A,B);}catch(e){}}
+  if(typeof saveHistory==='function'){try{saveHistory(A,B,C,D);}catch(e){}}
 }
 function resetAll(){
-  var a=document.getElementById('v0'),b=document.getElementById('v1');
-  if(a)a.value='8800';if(b)b.value='12';calc();
+  var a=document.getElementById('v0'),b=document.getElementById('v1'),c=document.getElementById('v2'),d=document.getElementById('v3');
+  if(a)a.value='8800';if(b)b.value='12';if(c)c.value='';if(d)d.value='';calc();
 }
 try{calc();}catch(e){}
 
@@ -543,10 +587,10 @@ function __price_discount_1Export(){
 }
 function __price_discount_1Presets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#price_discount_1Presets',[{label:'默认参数',labelEn:'Default',values:{'v0':'8800', 'v1':'12'}},
-  {"label":"新盘开盘 标价2.8万 折扣15%","labelEn":"New launch 28k, 15% off","values":{"v0":28000,"v1":15}},
-  {"label":"尾盘清仓 标价1.2万 折扣25%","labelEn":"Clearance 12k, 25% off","values":{"v0":12000,"v1":25}},
-  {"label":"商铺招商 标价4.5万 折扣8%","labelEn":"Retail leasing 45k, 8% off","values":{"v0":45000,"v1":8}}],function(){ calc(); });
+    TBKit.preset.bar('#price_discount_1Presets',[{label:'默认参数',labelEn:'Default',values:{'v0':'8800', 'v1':'12', 'v2':'', 'v3':''}},
+  {"label":"新盘开盘 标价2.8万 折扣15% 成本2.2万 佣2%","labelEn":"New launch 28k, 15% off, cost 22k, 2% comm","values":{"v0":28000,"v1":15,"v2":22000,"v3":2}},
+  {"label":"尾盘清仓 标价1.2万 折扣25% 成本1万 佣2%","labelEn":"Clearance 12k, 25% off, cost 10k, 2% comm","values":{"v0":12000,"v1":25,"v2":10000,"v3":2}},
+  {"label":"商铺招商 标价4.5万 折扣8% 成本3.8万 佣3%","labelEn":"Retail leasing 45k, 8% off, cost 38k, 3% comm","values":{"v0":45000,"v1":8,"v2":38000,"v3":3}}],function(){ calc(); });
 }
 var __price_discount_1_f0=(typeof calc==='function')?calc:null;
 if(__price_discount_1_f0){
@@ -590,7 +634,7 @@ else document.addEventListener('DOMContentLoaded', __price_discount_1Boot);
 <li>渠道佣金与折扣叠加后的净回款。</li>
 <li>对比不同折扣力度的去化效果。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">折扣实收</div><div class="dd-ex-body">原价 100 万、折扣系数 0.9 → 实收=100×0.9=90 万；本工具成本模式输出 总量=A×B。</div></div>
+<div class="dd-example"><div class="dd-ex-title">折扣、佣金与毛利</div><div class="dd-ex-body">标价 100 万、折扣 10% → 实收 90.00 万；渠道佣金率 2% → 佣金 1.80 万、扣佣后净回款 88.20 万；单位成本 85 万 → 单笔毛利 3.20 万、<a class="term-link" href="/tools/accounting/gross-margin.html">毛利率</a> 3.63%。</div></div>
 <div class="dd-example"><div class="dd-ex-title">叠加费用</div><div class="dd-ex-body">若再减渠道费 2 万、税费由买方承担，开发商净回款 88 万；折扣每降 1 个百分点约少收 1 万，需权衡去化提升。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">

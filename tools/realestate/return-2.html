@@ -117,7 +117,7 @@
       "name": "折现率必须大于增长率？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "是，否则 infinite growth 发散无估值；若 r≤g 工具会提示输入不合法。"
+        "text": "不必。本工具是有限持有期模型，逐年现金流折现后求和，即使 g 高于 r 也能在有限年限内收敛；r>g 只是无限永续增长模型的收敛条件。"
       }
     }
   ]
@@ -161,7 +161,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="依据年净收益 NOI、资本化率与增长率，采用直接资本化法与现金流折现法（DCF）估算物业价值，并输出持有期现金流测算。">Value by direct capitalization and DCF from annual NOI, cap rate and growth rate.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">收益法双模型（本页代码口径）：直接资本化 V=NOI÷资本化率；DCF 逐年现金流 CFₜ=NOI×(1+g)ᵗ、折现值=CFₜ÷(1+r)ᵗ、持有期现值合计=Σ折现值；期末转售价值=NOI×(1+g)ⁿ⁺¹÷退出资本化率、其现值再按 (1+r)ⁿ 折回，V(DCF)=Σ折现值+转售现值；隐含资本化率=NOI÷V(DCF)×100%。校验：NOI&gt;0、资本化率&gt;0、年限≥1（超出夹取 [1,30]），且折现率 r&gt;增长率 g，否则提示「估值发散」并中止。判据：无固定分级，两法差异=DCF−直接资本化（页面附差异额与百分比，源于增长与退出假设）。</div>
+      <div class="formula-eq">收益法双模型（本页代码口径）：直接资本化 V=NOI÷资本化率；DCF 逐年现金流 CFₜ=NOI×(1+g)ᵗ、折现值=CFₜ÷(1+r)ᵗ、持有期现值合计=Σ折现值；期末转售价值=NOI×(1+g)ⁿ⁺¹÷退出资本化率、其现值再按 (1+r)ⁿ 折回，V(DCF)=Σ折现值+转售现值；隐含资本化率=NOI÷V(DCF)×100%。校验：NOI&gt;0、资本化率&gt;0、折现率 r&gt;0、退出资本化率&gt;0、年限≥1（超出夹取 [1,30]），增长率 g 限 -50%–100%；本模型为有限持有期逐年折现，不要求 r&gt;g（r&gt;g 仅为无限永续模型的收敛条件）。判据：无固定分级，两法差异=DCF−直接资本化（页面附差异额与百分比，源于增长与退出假设）。</div>
       <p class="formula-desc">依据年净收益 NOI、资本化率与增长率，采用直接资本化法与现金流折现法（DCF）估算物业价值，并输出持有期现金流测算。</p>
     </div>
 
@@ -220,7 +220,7 @@
       <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
       <ul>
         <li>NOI 为扣除运营费用、税费后的净运营收益，不含贷款本息</li>
-        <li>折现率应高于长期增长率，否则 DCF 发散</li>
+        <li>本模型为有限持有期 DCF，逐年现金流折现，不要求折现率高于增长率；r&gt;g 仅是无限永续模型的收敛条件</li>
         <li>退出资本化率通常略高于进入资本化率（反映老化风险）</li>
         <li>结果为理论估值，实际交易受市场流动性、政策等影响</li>
       </ul>
@@ -234,8 +234,12 @@ function num(id){var v=parseFloat(document.getElementById(id).value);return isNa
 function fmt(n,d){if(!isFinite(n))return '-';d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function calc(){
   var noi=num('noi'),cap=num('capRate')/100,g=num('growth')/100,n=Math.round(num('hold')),r=num('discount')/100,exit=num('exitCap')/100;
-  if(noi<=0||cap<=0||n<1){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请检查输入：NOI>0、资本化率>0、年限≥1。</p>';return;}
-  if(r<=g){document.getElementById('res').innerHTML='<p style="color:var(--danger);">折现率 r 必须大于增长率 g，否则估值发散。</p>';return;}
+  var __r2En=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  if(!isFinite(noi)||!isFinite(cap)||!isFinite(g)||!isFinite(r)||!isFinite(exit)){document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(__r2En?'Please enter valid finite values.':'请输入有限数值后再计算。')+'</p>';return;}
+  if(noi<=0||cap<=0||n<1){document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(__r2En?'Check inputs: NOI>0, cap rate>0, holding years ≥1.':'请检查输入：NOI>0、资本化率>0、年限≥1。')+'</p>';return;}
+  if(cap>=1||r<=0||r>=1||exit<=0||exit>=1){document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(__r2En?'Cap rate, discount rate and exit cap rate must be between 0% and 100% (exclusive of 0).':'资本化率、折现率与退出资本化率须在 0–100% 之间且大于 0。')+'</p>';return;}
+  if(g<-0.5||g>1){document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(__r2En?'Growth rate g must be between -50% and 100%.':'年增长率 g 须在 -50% 至 100% 之间。')+'</p>';return;}
+  // 有限持有期模型：逐年现金流折现，不要求折现率 r 大于增长率 g（r>g 仅是无限永续模型的收敛条件）。
   n=Math.min(30,Math.max(1,n));
   var vDirect=noi/cap;
   var rows=[],dcf=0,cf=noi;
@@ -449,7 +453,7 @@ else document.addEventListener('DOMContentLoaded', __return_2Boot);
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>DCF 和直接资本化法哪个好？</dt><dd>稳定物业两者接近，增长明显或退出假设重要时 DCF 更贴合；直接法简单但忽略期限结构。</dd>
-<dt>折现率必须大于增长率？</dt><dd>是，否则 infinite growth 发散无估值；若 r≤g 工具会提示输入不合法。</dd>
+<dt>折现率必须大于增长率？</dt><dd>不必。本工具是有限持有期模型，逐年现金流折现后求和，即使 g 高于 r 也能在有限年限内收敛；r&gt;g 只是无限永续增长模型的收敛条件。</dd>
 </dl>
 </div>
 </section>
