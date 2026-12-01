@@ -276,12 +276,33 @@ const FORMULAS = {
       return null;
     },desc:'匀变速直线运动位移公式'},
     {id:'v2_v02ax',name:'速度位移',expr:'v² = v₀² + 2ax',vars:{v:'末速度 (m/s)',v0:'初速度 (m/s)',a:'加速度 (m/s²)',x:'位移 (m)'},calc:(v,v0,a,x)=>{
-      if(v.v===null&&v0.v!==null&&a.v!==null&&x.v!==null) return {v:Math.sqrt(v0.v*v0.v+2*a.v*x.v)};
-      if(v.v!==null&&v0.v===null&&a.v!==null&&x.v!==null) return {v0:Math.sqrt(v.v*v.v-2*a.v*x.v)};
-      if(v.v!==null&&v0.v!==null&&a.v===null&&x.v!==null) return {a:(v.v*v.v-v0.v*v0.v)/(2*x.v)};
-      if(v.v!==null&&v0.v!==null&&a.v!==null&&x.v===null) return {x:(v.v*v.v-v0.v*v0.v)/(2*a.v)};
+      const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn());
+      function rootNote(r){
+        if(r===0) return en?'The equation gives v² = 0, so the only root is v = 0.':'平方关系给出 v²=0，只有零根 v=0。';
+        return en?'The squared relation gives two velocity directions: v = '+fmt(r)+' m/s or v = -'+fmt(r)+' m/s. The equation alone cannot determine direction; choose based on motion direction or other conditions.':'平方关系给出两个速度方向候选：v = '+fmt(r)+' m/s 或 v = −'+fmt(r)+' m/s；仅凭本公式无法确定方向，需结合运动方向或其他条件筛选。';
+      }
+      if(v.v===null&&v0.v!==null&&a.v!==null&&x.v!==null){
+        const d=v0.v*v0.v+2*a.v*x.v;
+        if(d<0) return {_error:(en?'No real solution: v₀² + 2ax < 0, so no real final velocity satisfies this relation.':'无实数解：v₀² + 2ax < 0，任何实数末速度都不满足该关系。')};
+        const r=Math.sqrt(d);
+        return {v:r,_note:rootNote(r)};
+      }
+      if(v.v!==null&&v0.v===null&&a.v!==null&&x.v!==null){
+        const d=v.v*v.v-2*a.v*x.v;
+        if(d<0) return {_error:(en?'No real solution: v² - 2ax < 0, so no real initial velocity satisfies this relation.':'无实数解：v² − 2ax < 0，任何实数初速度都不满足该关系。')};
+        const r=Math.sqrt(d);
+        return {v0:r,_note:rootNote(r)};
+      }
+      if(v.v!==null&&v0.v!==null&&a.v===null&&x.v!==null){
+        if(x.v===0) return {_error:(en?'Displacement x cannot be 0 when solving acceleration from this relation.':'反求加速度时位移 x 不能为 0。')};
+        return {a:(v.v*v.v-v0.v*v0.v)/(2*x.v)};
+      }
+      if(v.v!==null&&v0.v!==null&&a.v!==null&&x.v===null){
+        if(a.v===0) return {_error:(en?'Acceleration a cannot be 0 when solving displacement from this relation.':'反求位移时加速度 a 不能为 0。')};
+        return {x:(v.v*v.v-v0.v*v0.v)/(2*a.v)};
+      }
       return null;
-    },desc:'匀变速直线运动速度位移关系'},
+    },desc:'匀变速直线运动速度位移关系；反解速度会给出正负方向候选'},
     {id:'f_ma',name:'牛顿第二定律',expr:'F = ma',vars:{F:'力 (N)',m:'质量 (kg)',a:'加速度 (m/s²)'},calc:(F,m,a)=>{
       if(F.v===null&&m.v!==null&&a.v!==null) return {F:m.v*a.v};
       if(F.v!==null&&m.v===null&&a.v!==null) return {m:F.v/a.v};
@@ -490,12 +511,35 @@ const FORMULAS = {
       return null;
     },desc:'爱因斯坦光电效应方程，h=6.62607015×10⁻³⁴ J·s'},
     {id:'halflife',name:'半衰期',expr:'N = N₀·(1/2)^(t/T)',vars:{N:'剩余数量',N0:'初始数量',t:'时间',T:'半衰期'},calc:(N,N0,t,T)=>{
-      if(N.v===null&&N0.v!==null&&t.v!==null&&T.v!==null) return {N:N0.v*Math.pow(0.5,t.v/T.v)};
-      if(N0.v===null&&N.v!==null&&t.v!==null&&T.v!==null) return {N0:N.v/Math.pow(0.5,t.v/T.v)};
-      if(t.v===null&&N.v!==null&&N0.v!==null&&T.v!==null) return {t:T.v*Math.log(N0.v/N.v)/Math.log(2)};
-      if(T.v===null&&N.v!==null&&N0.v!==null&&t.v!==null) return {T:t.v*Math.log(2)/Math.log(N0.v/N.v)};
+      const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn());
+      function bad(msg,enmsg){return {_error:(en?enmsg:msg)};}
+      if(N.v===null&&N0.v!==null&&t.v!==null&&T.v!==null){
+        if(N0.v<0) return bad('初始数量不能为负。','Initial quantity cannot be negative.');
+        if(t.v<0) return bad('时间不能为负。','Time cannot be negative.');
+        if(!(T.v>0)) return bad('半衰期必须大于 0。','Half-life must be greater than 0.');
+        return {N:N0.v*Math.pow(0.5,t.v/T.v)};
+      }
+      if(N0.v===null&&N.v!==null&&t.v!==null&&T.v!==null){
+        if(N.v<0) return bad('剩余数量不能为负。','Remaining quantity cannot be negative.');
+        if(t.v<0) return bad('时间不能为负。','Time cannot be negative.');
+        if(!(T.v>0)) return bad('半衰期必须大于 0。','Half-life must be greater than 0.');
+        return {N0:N.v/Math.pow(0.5,t.v/T.v)};
+      }
+      if(t.v===null&&N.v!==null&&N0.v!==null&&T.v!==null){
+        if(!(N.v>0)||!(N0.v>0)) return bad('反求时间时剩余数量与初始数量都必须大于 0。','Both remaining and initial quantities must be greater than 0 when solving for time.');
+        if(N.v>N0.v) return bad('剩余数量不能大于初始数量：t≥0 时该模型只能衰减，请检查输入。','Remaining quantity cannot exceed the initial quantity: with t≥0 this model only decays.');
+        if(!(T.v>0)) return bad('半衰期必须大于 0。','Half-life must be greater than 0.');
+        return {t:T.v*Math.log(N0.v/N.v)/Math.log(2)};
+      }
+      if(T.v===null&&N.v!==null&&N0.v!==null&&t.v!==null){
+        if(!(N.v>0)||!(N0.v>0)) return bad('反求半衰期时剩余数量与初始数量都必须大于 0。','Both remaining and initial quantities must be greater than 0 when solving for half-life.');
+        if(N.v>N0.v) return bad('剩余数量不能大于初始数量：t≥0 时该模型只能衰减。','Remaining quantity cannot exceed the initial quantity: with t≥0 this model only decays.');
+        if(!(t.v>0)) return bad('反求半衰期需要时间大于 0；t=0 或数量未变化时半衰期不唯一。','Solving for half-life requires t>0; with t=0 or unchanged quantity the half-life is not unique.');
+        if(N.v===N0.v) return bad('剩余数量等于初始数量时无法唯一反解半衰期。','When remaining equals initial quantity, the half-life is not uniquely determined.');
+        return {T:t.v*Math.log(2)/Math.log(N0.v/N.v)};
+      }
       return null;
-    },desc:'放射性衰变规律，指数衰减'},
+    },desc:'放射性衰变规律，指数衰减；要求 T>0、t≥0、数量非负'},
     {id:'bohr_r',name:'玻尔半径',expr:'rₙ = n²·a₀',vars:{rn:'轨道半径 (m)',n:'主量子数',a0:'玻尔半径 (m)'},calc:(rn,n,a0)=>{
       const a0val = a0.v || PHYS_CONST.A0;
       const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn());

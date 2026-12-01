@@ -145,7 +145,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;" data-zh="输入化学式自动解析元素并计算分子量，支持括号与嵌套，内置全部 118 种元素原子量。">Parse a chemical formula including brackets and nesting, and compute its molar mass using the atomic weights of all 118 elements.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">化学式分子量（查元素原子量表求和）：分子量 = Σ(元素原子量 × 个数)（g/mol）、原子总数 = Σ 个数；解析器支持括号嵌套、水合物点号分段（如 CuSO₄·5H₂O，`.` 与 `·` 等价）与省略下标 1；首段不得带整式系数（2H2O 会报错，水合物后段 5H2O 的 5 按段乘算）。校验：空式清空结果，未知元素、无法识别字符或括号不匹配时逐项报错返回。判据：无固定分级，逐元素明细与原子计数联动展示。</div>
+      <div class="formula-eq" data-zh="化学式分子量（查元素原子量表求和）：分子量 = Σ(元素原子量 × 个数)（g/mol）、原子总数 = Σ 个数；解析器支持括号嵌套、水合物点号分段（如 CuSO₄·5H₂O，`.` 与 `·` 等价）与省略下标 1，并拒绝零下标、零系数、空括号与空水合物段；首段不得带整式系数（2H2O 会报错，水合物后段 5H2O 的 5 按段乘算）。校验：空式清空结果，未知元素、无法识别字符或括号不匹配时逐项报错返回。判据：无固定分级，逐元素明细与原子计数联动展示。">Chemical formula molar mass (sum over the atomic-weight table): molar mass = Σ(atomic weight × count) in g/mol; total atoms = Σ counts. The parser supports nested brackets, hydrate dot segments (CuSO₄·5H₂O, where &quot;.&quot; and &quot;·&quot; are equivalent) and omitted subscript 1, and rejects zero subscripts, zero coefficients, empty brackets and empty hydrate segments. The first segment may not carry a formula coefficient (2H2O is rejected; in a later hydrate segment such as 5H2O the 5 multiplies that segment). Validation: an empty formula clears the result; unknown elements, unrecognized characters or mismatched brackets return a specific error. There is no fixed grading; the per-element detail and atom count are shown together.</div>
       <div class="formula-desc">输入化学式自动解析元素并计算分子量，支持括号与嵌套，内置全部 118 种元素原子量。</div>
     </div>
 
@@ -246,12 +246,13 @@ function parseFormula(formula){
   var segments=formula.split(/[.·]/);
   var total={};
   for(var si=0;si<segments.length;si++){
-    var seg=segments[si];
-    if(!seg)continue;
+    var seg=segments[si].trim();
+    if(!seg)return {counts:{},error:'水合物分段为空：点号前后都必须有完整化学式（如 CuSO4·5H2O），不能出现连续点号或首尾点号'};
     // 段首系数：水合物 2H2O / 5H2O 的系数应乘算，而非当作非法字符（SMS-76）
     var lead=seg.match(/^(\d+)([\s\S]*)$/);
     if(si===0&&lead)return {counts:{},error:'首段不能带化学计量系数：2H2O 表示两个 H2O 分子，单个式量仍按 H2O 计算；水合物后段（如 CuSO4·5H2O 的 5H2O）才保留系数'};
     var segCoef=lead?parseInt(lead[1],10):1;
+    if(lead&&segCoef===0)return {counts:{},error:'水合物分段系数不能为 0'};
     var body=lead?lead[2]:seg;
     if(!body)return {counts:{},error:'系数后缺少化学式'};
     var res=parseSegment(body);
@@ -273,7 +274,9 @@ function parseSegment(s){
       i++;
       var num=readNum(s,i);
       i=num.pos;
+      if(num.has&&num.val===0)return {counts:{},error:'下标不能为 0'};
       var top=stack.pop();
+      if(!Object.keys(top).length)return {counts:{},error:'空括号：括号内必须有元素，如 Ca(OH)2'};
       var mult=num.val;
       var cur=stack[stack.length-1];
       for(var k in top){cur[k]=(cur[k]||0)+top[k]*mult;}
@@ -284,6 +287,7 @@ function parseSegment(s){
       if(!E[sym])return {counts:{},error:'未知元素："'+sym+'"'};
       var num2=readNum(s,i);
       i=num2.pos;
+      if(num2.has&&num2.val===0)return {counts:{},error:'元素下标不能为 0："'+sym+'0" 不是有效化学式'};
       var cur2=stack[stack.length-1];
       cur2[sym]=(cur2[sym]||0)+num2.val;
     }else if(/\s/.test(ch)){
@@ -298,7 +302,7 @@ function parseSegment(s){
 function readNum(s,i){
   var j=i,num='';
   while(j<s.length&&/[0-9]/.test(s[j])){num+=s[j];j++;}
-  return {val:num?parseInt(num,10):1,pos:j};
+  return {val:num?parseInt(num,10):1,pos:j,has:!!num};
 }
 
 function calc(){

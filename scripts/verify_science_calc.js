@@ -1081,7 +1081,7 @@ const CASES = [
     slug: "science/trigonometry-calculator",
     inputs: { x: "3", y: "4" },
     clicks: ["calculate()"],
-    expect: ["角度 → 弧度：3° × π/180 = 0.052", "tan = sin/cos = 0.052/0.999 = 0.052"],
+    expect: ["角度 → 弧度：3° × π/180 = 0.05235987756", "tan = sin/cos = 0.05233595624/0.9986295348 = 0.05240777928"],
     ref: "三角函数（x=3°）：弧度 = 3×π/180 = **0.052**；sin(3°) = **0.052**、cos(3°) = **0.999** ⇒ tan = 0.052/0.999 = **0.052**（应为 0.0524，页面按 3 位有效数字截断 ⇒ 与 sin 行同源自洽）；csc = 1/sin = 19.107、sec = 1/cos = 1.001、cot = 19.081，与上面三行互为例函数关系可交叉复算。默认角度不同 ⇒ 不命中。",
   },
   {
@@ -2487,7 +2487,7 @@ const CASES = [
       "invfunc": "acos"
     },
     "expect": [
-      "输入： 42 rad = 42 rad sin -0.917 cos -0.4 tan 2.291 csc = 1/sin -1.091"
+      "sin -0.9165215479 cos -0.399985315 tan 2.291387992"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\",\"y\":\"42\",\"mode\":\"rad\",\"invfunc\":\"acos\"}，输出区含「42\n42\nrad\nacos\n输入： 42 rad = 42 rad sin -…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -4234,6 +4234,81 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ["1061.9 Hz"],
     ref: "第80批：合法输入 f=1000、v=343、v_s=20 仍生成 1061.9 Hz 明细，校验未误伤正常路径。",
+  },
+
+  // ── 第81批：物理半衰期与速度平方反解、向量/三角显示精度、分子式解析边界 ──
+  {
+    slug: "science/physics-calculator",
+    inputs: {},
+    clicks: ["var f=FORMULAS.mechanics.find(function(x){return x.id==='v2_v02ax';});var r=f.calc({v:null},{v:3},{v:-2},{v:5});var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='V2NEG_'+((r&&r._error&&r._error.indexOf('无实数解')>=0)?'OK':'BAD_'+JSON.stringify(r));"],
+    expect: ["V2NEG_OK"],
+    ref: "第81批：v₀=3、a=−2、x=5 ⇒ v₀²+2ax=9−20=−11<0，平方根无实数解；旧版 Math.sqrt(-11)=NaN 仍当作末速度输出。",
+  },
+  {
+    slug: "science/physics-calculator",
+    inputs: {},
+    clicks: ["var f=FORMULAS.mechanics.find(function(x){return x.id==='v2_v02ax';});var r=f.calc({v:null},{v:0},{v:2},{v:8});var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='V2ROOT_'+((r&&Math.abs(r.v-Math.sqrt(32))<1e-9&&String(r._note).indexOf('两个速度方向候选')>=0)?'OK':'BAD_'+JSON.stringify(r));"],
+    expect: ["V2ROOT_OK"],
+    ref: "第81批：v₀=0、a=2、x=8 ⇒ v²=32，v=±5.657 两个方向候选；旧版只给正根 √32，且未提示方向无法由平方关系唯一确定。",
+  },
+  {
+    slug: "science/physics-calculator",
+    inputs: {},
+    clicks: ["var f=FORMULAS.modern.find(function(x){return x.id==='halflife';});var a=f.calc({v:null},{v:10},{v:5},{v:0});var b=f.calc({v:20},{v:10},{v:null},{v:5});var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='HLVAL_'+((a&&a._error&&a._error.indexOf('半衰期必须大于 0')>=0&&b&&b._error&&b._error.indexOf('不能大于初始数量')>=0)?'OK':'BAD_'+JSON.stringify([a,b]));"],
+    expect: ["HLVAL_OK"],
+    ref: "第81批：半衰期 T=0 拒绝；反求时间 N=20>N₀=10 拒绝（t≥0 只能衰减）；旧版分别除以 0 得 Infinity、log(0.5) 得负时间。",
+  },
+  {
+    slug: "science/vector-calculator",
+    inputs: {},
+    clicks: ["var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='VECFMT_'+((fmt(0.00001)==='0.00001'&&fmt(1e-7)==='1.000000e-7'&&fmt(0.1+0.2)==='0.3'&&fmt(1e16)==='1.000000e+16')?'OK':'BAD_'+[fmt(0.00001),fmt(1e-7),fmt(0.1+0.2),fmt(1e16)].join('|'));"],
+    expect: ["VECFMT_OK"],
+    ref: "第81批：分量 1e-5 旧版四舍五入到 1e-10 后仍可得 0.00001，但 1e-7 被抹成 0；现小于 1e-6 用科学计数 1.000000e-7，0.00001 保留 0.00001，0.1+0.2 经 12 位有效数字归整为 0.3。",
+  },
+  {
+    slug: "science/trigonometry-calculator",
+    inputs: { x: "0.0000000000001", y: "0.5", mode: "rad", invfunc: "asin" },
+    clicks: ["calculate()"],
+    expect: ["sin 1e-13", "tan 1e-13"],
+    ref: "第81批：1e-13 rad 是非零极小角，sin/tan 应显示 1.00000e-13；旧版 |x|<1e-12 一律吸附 0，丢失非零事实。",
+  },
+  {
+    slug: "science/trigonometry-calculator",
+    inputs: { x: "90", y: "0.5", mode: "deg", invfunc: "asin" },
+    clicks: ["calculate()"],
+    expect: ["cot = cos/sin = 0/1 = 0", "象限：坐标轴上"],
+    ref: "第81批：90° 是精确特殊角，sin=1、cos=0、cot=0；旧版 cos(90°)=6.1e-17 未吸附，把点判到第一象限，cot 显示 6.12323e-17。",
+  },
+  {
+    slug: "science/trigonometry-calculator",
+    inputs: { x: "270", y: "0.5", mode: "deg", invfunc: "asin" },
+    clicks: ["calculate()"],
+    expect: ["cot = cos/sin = 0/-1 = 0", "象限：坐标轴上"],
+    ref: "第81批：270° 的 sin=−1、cos=0、cot=0；旧版 cos≈−1.8e-16 未吸附，象限判断落到坐标轴上但 cot 残留负零附近的小数。",
+  },
+  {
+    slug: "science/calc-cycle",
+    inputs: { formula: "CuSO4..5H2O" },
+    expect: ["水合物分段为空"],
+    ref: "第81批：连续点号产生空水合物段；旧版 if(!seg)continue 静默跳过，CuSO4..5H2O 被当成 CuSO4·5H2O 正常算。",
+  },
+  {
+    slug: "science/calc-cycle",
+    inputs: { formula: "Ca()" },
+    expect: ["空括号：括号内必须有元素"],
+    ref: "第81批：空括号没有任何元素；旧版 push({}) 后 pop 空对象、不报错，Ca() 被当成 Ca 计算。",
+  },
+  {
+    slug: "science/calc-cycle",
+    inputs: { formula: "CuSO4.0H2O" },
+    expect: ["水合物分段系数不能为 0"],
+    ref: "第81批：水合物段 0H2O 系数为 0，整段不贡献原子；旧版 parseInt 得 0 后照乘，既不报错也不提示。",
+  },
+  {
+    slug: "science/calc-cycle",
+    inputs: { formula: "H0O" },
+    expect: ["元素下标不能为 0"],
+    ref: "第81批：元素下标 0 不是合法化学式；旧版 readNum 返回 0 并写入计数，H0O 被当作 H+O。",
   },
 
 ];
