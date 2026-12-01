@@ -514,6 +514,15 @@ function __chest_compression_depthSnap(){
         if(v!==''&&v!=null) out[e.id]=v;
     }
     out.__tbState=currentAge;
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
+    var cfg=ageConfig[currentAge], rr=currentRatio();
+    out.cat=(en?cfg.nameEn:cfg.name)+' / '+(document.getElementById('bodyType').value==='obese'?(en?'obese':'肥胖'):(document.getElementById('bodyType').value==='thin'?(en?'thin':'瘦弱'):(en?'normal':'标准')))+' / '+(currentAge==='adult'?'30:2':(document.getElementById('rescuer').value==='two'?'15:2':'30:2'));
+    out.cDepth=fmtDepth(cfg.depthMin,cfg.depthMax);
+    out.cRate=cfg.rate;
+    out.cRatio=rr;
+    out.cRecoil=en?cfg.recoilEn:cfg.recoil;
+    out.cInter=cfg.interruption;
+    out.cDesc=(en?cfg.descEn:cfg.desc);
     return out;
 }
 function __chest_compression_depthResText(){
@@ -522,12 +531,7 @@ function __chest_compression_depthResText(){
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
-}
-function __chest_compression_depthScore(t){
-    var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
-    return 1;
+    return t;
 }
 function __chest_compression_depthTime(t){
     var d=new Date(t);
@@ -537,12 +541,10 @@ function __chest_compression_depthTime(t){
 function __chest_compression_depthRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys.map(function(k){return k==='__tbState'?(en?'Category':'类别'):k;})).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys.map(function(k){return k==='__tbState'?(en?'Category':'类别'):k;})).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__chest_compression_depthTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -572,11 +574,12 @@ function __chest_compression_depthRender(keys,rk,en){
         });
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__chest_compression_depthTime(arr[j].t));}
+            var v=arr[j].d.cDepth;
+            var mx=v?parseFloat(String(v).split('-').pop()):NaN;
+            if(isFinite(mx)){nums.push(mx);labels.push(__chest_compression_depthTime(arr[j].t));}
         }
         if(nums.length>=2){
-            TBKit.chart.line('#chest_compression_depthChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+            TBKit.chart.line('#chest_compression_depthChart',{labels:labels,series:[{name:en?'Max target depth (cm)':'目标深度上限（cm）',data:nums}]});
         }
     }catch(e3){}
 }
@@ -586,7 +589,7 @@ function __chest_compression_depthExtras(){
     var snap=__chest_compression_depthSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
-    if(keys.length>12) keys=keys.slice(0,12);
+    if(keys.length>20) keys=keys.slice(0,20);
     var res=__chest_compression_depthResText();
     if(!res) return;
     var en=TBKit.util.isEn();
@@ -606,7 +609,6 @@ function __chest_compression_depthExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__chest_compression_depthScore(res);
     TBKit.history.record(rec);
     __chest_compression_depthRender(keys,rk,en);
 }
@@ -616,7 +618,7 @@ function __chest_compression_depthExport(){
         var box=document.querySelector('#chest_compression_depthTable');
         if(!box||!box.querySelector('tr')){
             var snap=__chest_compression_depthSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
+            if(keys.length>20) keys=keys.slice(0,20);
             var en=(TBKit.util&&TBKit.util.isEn())?true:false;
             __chest_compression_depthRender(keys,en?'Result':'结果',en);
         }

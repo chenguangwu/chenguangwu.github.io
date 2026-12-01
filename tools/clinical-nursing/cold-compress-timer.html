@@ -173,7 +173,7 @@
       <div>
         <div data-tb="preset" data-tb-presets='[{"label":"敏感皮肤冷敷","labelEn":"Sensitive skin","values":{"sensitivity":"sensitive"}},{"label":"糖尿病末梢循环差","labelEn":"Diabetes, poor circulation","values":{"sensitivity":"diabetic"}},{"label":"正常皮肤冷敷","labelEn":"Normal skin","values":{"sensitivity":"normal"}}]'></div>
 <label for="sensitivity">患者皮肤敏感度</label>
-        <select id="sensitivity" onchange="calc()">
+        <select id="sensitivity" onchange="changeSensitivity(this)">
           <option value="normal">正常皮肤</option>
           <option value="sensitive">敏感皮肤</option>
           <option value="diabetic">糖尿病/末梢循环差</option>
@@ -317,7 +317,28 @@ var __coldPlan = null;
 var __coldPartEn = {joint:'Joint', muscle:'Muscle', face:'Face', limb:'Limb', postop:'Post-op'};
 var __coldSensEn = {normal:'Normal skin', sensitive:'Sensitive skin', diabetic:'Diabetes / poor circulation', elderly:'Older adult'};
 
+function __coldElapsedSeconds(){ return Math.max(0, Number(totalSeconds||0) - Number(remainingSeconds||0)); }
+function __coldIsPausedRun(){ return !isRunning && remainingSeconds > 0 && __coldElapsedSeconds() > 0; }
+function __coldConfirmReset(what){
+  if(!__coldIsPausedRun()) return true;
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var elapsed=__coldElapsedSeconds(), mins=Math.floor(elapsed/60), secs=elapsed%60;
+  var msg=en
+    ? ('The current timer is paused with '+mins+' min '+secs+' s already elapsed. Changing '+what+' will end this cold-compress session and reset the timer. Continue?')
+    : ('当前计时已暂停，已冷敷 '+mins+' 分 '+secs+' 秒。更改'+what+'将结束本次冷敷并重置计时，是否继续？');
+  try{ return window.confirm(msg); }catch(e){ return true; }
+}
+function changeSensitivity(sel){
+  var prev=__coldPlan?__coldPlan.sens:null;
+  if(!__coldConfirmReset('皮肤敏感度')){ if(prev) sel.value=prev; return; }
+  calc();
+}
 function selectPart(part, btn){
+  if(isRunning){
+    try{ ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Pause or reset the timer before changing the body site.':'计时运行中不能更换部位，请先暂停或重置。','warning'); }catch(e){}
+    return;
+  }
+  if(!__coldConfirmReset('冷敷部位')) return;
   currentPart = part;
   document.querySelectorAll('.body-part button').forEach(function(b){ b.classList.remove('active'); });
   btn.classList.add('active');
@@ -423,7 +444,11 @@ function stopTimer(){
   document.getElementById('startBtn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"▶ Resume":"▶ 继续");
   if(timerInterval){ clearInterval(timerInterval); timerInterval = null; }
   if(remainingSeconds > 0){
-    document.getElementById('timerStatus').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Paused":"已暂停");
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    var el=__coldElapsedSeconds(), m=Math.floor(el/60), s2=el%60, rm=Math.ceil(remainingSeconds/60);
+    document.getElementById('timerStatus').textContent = en
+      ? ('Paused — '+m+' min '+s2+' s done, '+rm+' min left. Changing body site or sensitivity will reset this session.')
+      : ('已暂停：已冷敷 '+m+' 分 '+s2+' 秒，剩余约 '+rm+' 分。更改部位或敏感度会重置本次计时。');
     document.getElementById('timerStatus').style.color = 'var(--text-muted)';
   }
 }

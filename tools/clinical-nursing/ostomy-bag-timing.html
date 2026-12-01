@@ -155,7 +155,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据造口类型、排泄物性状和底盘粘贴状态，计算造口袋更换间隔和渗漏预警时间。">Ostomy Bag Timing</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">更换间隔 = 底板基准天数 × 底盘状态系数（完好 1.0、边缘翘起 0.5、侵蚀 0.3、已渗漏 0）；基准天数：结肠造口成形便 7 天、半成形 5 天、稀便 4 天，回肠造口成形便 5 天、半成形 4 天、稀便 3 天，尿路造口尿液 7 天；渗漏预警时间 = 更换间隔 × 0.7，自上次更换时刻起算提前提醒。</div>
+      <div class="formula-eq">更换间隔 = 底板基准天数 × 底盘状态系数（完好 1.0、边缘翘起 0.5、侵蚀 0.3、已渗漏 0）；基准天数：结肠造口成形便 7 天、半成形 5 天、稀便 4 天，回肠造口成形便 5 天、半成形 4 天、稀便 3 天，尿路造口尿液 7 天；检查提醒节点 = 更换间隔 × 用户选择比例（默认 70%），自上次更换时刻起算；它只是可调整的检查提醒，不是渗漏预测，也不代表实际渗漏概率。</div>
   
 </div>
 
@@ -195,6 +195,15 @@
           <option value="slight">边缘轻微翘起</option>
           <option value="erosion">底盘被侵蚀变色</option>
           <option value="leak">已出现渗漏</option>
+        </select>
+      </div>
+      <div>
+        <label for="checkRatio">检查提醒节点（占更换间隔，非渗漏预测）</label>
+        <select id="checkRatio" onchange="calc()">
+          <option value="50">间隔 50%</option>
+          <option value="60">间隔 60%</option>
+          <option value="70" selected>间隔 70%（默认）</option>
+          <option value="80">间隔 80%</option>
         </select>
       </div>
     </div>
@@ -363,6 +372,7 @@ function calc(){
   var outputType = document.getElementById('outputType').value;
   var baseStatus = document.getElementById('baseStatus').value;
   var lastChangeStr = document.getElementById('lastChange').value;
+  var checkRatio = parseFloat(document.getElementById('checkRatio').value) || 70;
   window.__OSTOMY_TIME_INVALID=false;
 
   var baseInterval = baseIntervals[stomaType][outputType];
@@ -409,7 +419,7 @@ function calc(){
       warnInfo.style.color = 'var(--danger)';
     } else {
       var next = new Date(last.getTime() + interval * 86400000);
-      var warnAt = new Date(last.getTime() + interval * 0.7 * 86400000);
+      var warnAt = new Date(last.getTime() + interval * (checkRatio/100) * 86400000);
       var now = new Date();
       var diff = next - now;
       var warnDiff = warnAt - now;
@@ -425,12 +435,12 @@ function calc(){
       if(warnDiff > 0){
         var wHours = Math.max(1, Math.floor(warnDiff / 3600000));
         warnInfo.textContent = en
-          ? ('Expected leakage warning: ' + fmtDT(warnAt) + ' (70% of interval, about ' + wHours + ' h away)')
-          : ('预计渗漏预警：' + fmtDT(warnAt) + '（间隔的 70%，距预警约 ' + wHours + ' 小时）');
+          ? ('Planned check reminder (not a leakage prediction): ' + fmtDT(warnAt) + ' (' + checkRatio + '% of interval, about ' + wHours + ' h away)')
+          : ('计划检查提醒（非渗漏预测）：' + fmtDT(warnAt) + '（间隔的 ' + checkRatio + '%，距提醒约 ' + wHours + ' 小时）');
       } else {
         warnInfo.textContent = en
-          ? ('⚠ Leakage warning window entered (warning point ' + fmtDT(warnAt) + '); inspect baseplate edges and peristomal skin')
-          : ('⚠ 已进入渗漏预警期（预警点 ' + fmtDT(warnAt) + '），请检查底盘边缘与周围皮肤');
+          ? ('⚠ Planned check point reached (' + fmtDT(warnAt) + '); inspect baseplate edges and peristomal skin. This is not a leakage prediction')
+          : ('⚠ 已到计划检查节点（' + fmtDT(warnAt) + '），请检查底盘边缘与周围皮肤；这只是检查提醒，不是渗漏预测');
         warnInfo.style.color = 'var(--danger)';
       }
     }
@@ -478,6 +488,7 @@ function __ostomyEmr(){
   var ot=document.getElementById('outputType'); var out=ot?ot.value:'';
   var bs=document.getElementById('baseStatus'); var status=bs?bs.value:'';
   var ivEl=document.getElementById('interval'); var ivTxt=ivEl?ivEl.textContent:'';
+  var checkRatio=parseFloat(document.getElementById('checkRatio').value)||70;
   var stMap={colostomy:['结肠造口','Colostomy'],ileostomy:['回肠造口','Ileostomy'],urostomy:['尿路造口','Urostomy']};
   var otMap={formed:['成形便','Formed stool'],semi:['半成形便','Semi-formed stool'],liquid:['稀便','Liquid stool'],urine:['尿液','Urine']};
   var bsMap={intact:['完好','Intact'],slight:['底盘翘起','Baseplate lifting'],erosion:['底盘侵蚀','Baseplate eroded'],leak:['已渗漏','Leaking']};
@@ -488,8 +499,8 @@ function __ostomyEmr(){
     boxId:'result',
     name:'造口袋更换计划',
     nameEn:'Ostomy pouch change plan',
-    result:(en?('Stoma: '+stL[1]+' · Output: '+otL[1]+' · Status: '+bsL[1]+' · Recommended interval: '+ivTxt2+' · Alert: '+wlL[1]):('造口类型：'+stL[0]+' · 内容物：'+otL[0]+' · 当前状态：'+bsL[0]+' · 建议更换间隔：'+ivTxt2+' · 预警：'+wlL[0])),
-    resultEn:(en?('Stoma: '+stL[1]+' · Output: '+otL[1]+' · Status: '+bsL[1]+' · Recommended interval: '+ivTxt2+' · Alert: '+wlL[1]):('造口类型：'+stL[0]+' · 内容物：'+otL[0]+' · 当前状态：'+bsL[0]+' · 建议更换间隔：'+ivTxt2+' · 预警：'+wlL[0])),
+    result:(en?('Stoma: '+stL[1]+' · Output: '+otL[1]+' · Status: '+bsL[1]+' · Recommended interval: '+ivTxt2+' · Check reminder: '+checkRatio+'% of interval (not a leakage prediction) · Alert: '+wlL[1]):('造口类型：'+stL[0]+' · 内容物：'+otL[0]+' · 当前状态：'+bsL[0]+' · 建议更换间隔：'+ivTxt2+' · 检查提醒节点：间隔 '+checkRatio+'%（非渗漏预测） · 预警：'+wlL[0])),
+    resultEn:(en?('Stoma: '+stL[1]+' · Output: '+otL[1]+' · Status: '+bsL[1]+' · Recommended interval: '+ivTxt2+' · Check reminder: '+checkRatio+'% of interval (not a leakage prediction) · Alert: '+wlL[1]):('造口类型：'+stL[0]+' · 内容物：'+otL[0]+' · 当前状态：'+bsL[0]+' · 建议更换间隔：'+ivTxt2+' · 检查提醒节点：间隔 '+checkRatio+'%（非渗漏预测） · 预警：'+wlL[0])),
     noPos:true,
     hintZh:'造口袋更换计划依据造口类型、内容物性状与底盘状态估算，实际频次以造口专科护理评估为准；出现渗漏、异味或周围皮肤破损应立即更换。',
     hintEn:'Ostomy change interval is estimated from stoma type, output consistency and baseplate status; follow stoma-care specialist assessment. Change immediately on leakage, odour or peristomal skin breakdown.'
@@ -508,6 +519,7 @@ function copyResult(){
   var interval = document.getElementById('interval').textContent;
   var warn = document.getElementById('warnLevel').textContent;
   var lastStr = document.getElementById('lastChange').value;
+  var checkRatio = parseFloat(document.getElementById('checkRatio').value) || 70;
   var eta = (en ? 'not calculable (invalid last-change time)' : '无法计算（上次更换时间无效）');
   if(interval==='Now'||interval==='立即'){
     eta = en ? 'immediately' : '立即更换';
@@ -520,7 +532,7 @@ function copyResult(){
   }
   var text = en
     ? ('Ostomy pouch change recommendation\nStoma type: ' + stomaName + '\nOutput: ' + outputName + '\nBaseplate status: ' + baseName + '\nLast change: ' + (lastStr || 'not recorded') + '\nRecommended interval: ' + (interval==='Now'||interval==='立即'?'immediately':interval+' days') + '\nExpected next change: ' + eta + '\nAlert: ' + warn + '\nGenerated: ' + new Date().toLocaleString('en-US'))
-    : ('造口袋更换建议\n造口类型：' + stomaName + '\n排泄物：' + outputName + '\n底盘状态：' + baseName + '\n上次更换：' + (lastStr || '未记录') + '\n建议更换间隔：' + (interval==='立即'?'立即更换':interval+'天') + '\n预计下次更换：' + eta + '\n预警状态：' + warn + '\n生成时间：' + new Date().toLocaleString('zh-CN'));
+    : ('造口袋更换建议\n造口类型：' + stomaName + '\n排泄物：' + outputName + '\n底盘状态：' + baseName + '\n上次更换：' + (lastStr || '未记录') + '\n建议更换间隔：' + (interval==='立即'?'立即更换':interval+'天') + '\n预计下次更换：' + eta + '\n检查提醒节点：间隔 ' + checkRatio + '%（用户设置，非渗漏预测）' + '\n预警状态：' + warn + '\n生成时间：' + new Date().toLocaleString('zh-CN'));
   ToolBox.copyText(text, i18nText('msg438'));
 }
 

@@ -872,7 +872,7 @@ const CASES = [
     slug: "clinical-nursing/ostomy-bag-timing",
     inputs: { stomaType: "colostomy", outputType: "formed", baseStatus: "erosion" },
     clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};var d=new Date(Date.now()-86400000);document.getElementById('lastChange').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');calc();"],
-    expect: ["Change immediately (baseplate eroded)", "day(s)", "Leakage warning window entered"],
+    expect: ["Change immediately (baseplate eroded)", "day(s)", "Planned check point reached", "not a leakage prediction"],
     ref: "英文态动态预警：底盘侵蚀文案、倒计时天/小时单位与渗漏预警句全部按当前语言生成，不再固定中文。"
   },
   {
@@ -1222,6 +1222,32 @@ const CASES = [
     clicks: ["globalThis.location={search:'?lang=en-US'};document.getElementById('bodyType').value='obese';selectAge('child');var d=String(document.getElementById('depthDesc').textContent);document.getElementById('__tbProbe').textContent='CCEN ' +((d.indexOf('Compression depth')>=0&&d.indexOf('obese')>=0&&d.indexOf('按压')<0)?'OK':'BAD');"],
     expect: ["CCEN OK"],
     ref: "英文动态说明：切到 en-US 并选儿童+肥胖，depthDesc 走 descEn 与英文肥胖提示，不再拼中文；中文态仍走 desc。"
+  },
+  // ---- clinical-nursing 第16批（2026-12-01）：按压历史结构、造口检查节点、冷敷暂停确认、气切回放 ----
+  {
+    slug: "clinical-nursing/chest-compression-depth",
+    clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/chest-compression-depth.html','utf8'));document.getElementById('__tbProbe').textContent='CCH '+((h.indexOf('out.cDepth=')>=0&&h.indexOf('out.cRate=')>=0&&h.indexOf('rec.__tbScore=')<0&&h.indexOf('return t.slice(0,80)')<0)?'OK':'BAD');"],
+    expect: ["CCH OK"],
+    ref: "历史结构化：快照写年龄/体型/比例、目标深度、频率、回弹与中断，结果不截 80 字，记录不写 __tbScore 通过结论。"
+  },
+  {
+    slug: "clinical-nursing/ostomy-bag-timing",
+    inputs: { stomaType: "colostomy", outputType: "formed", baseStatus: "intact" },
+    clicks: ["document.getElementById('checkRatio').value='50';calc();var copied='';var old=ToolBox.copyText;ToolBox.copyText=function(t){copied=t;};copyResult();ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='OSTC '+((copied.indexOf('间隔 50%')>=0&&copied.indexOf('非渗漏预测')>=0)?'OK':'BAD');"],
+    expect: ["OSTC OK"],
+    ref: "检查节点用户可调：选 50% 后复制显示“间隔 50%（非渗漏预测）”，不再固定 70% 并被称为渗漏预警。"
+  },
+  {
+    slug: "clinical-nursing/cold-compress-timer",
+    clicks: ["currentPart='joint';totalSeconds=1200;remainingSeconds=600;isRunning=false;window.confirm=function(){return false;};selectPart('postop',{classList:{add:function(){}}});var keep=(currentPart==='joint'&&remainingSeconds===600);window.confirm=function(){return true;};selectPart('postop',{classList:{add:function(){}}});document.getElementById('__tbProbe').textContent='CCP '+((keep&&currentPart==='postop'&&remainingSeconds===1200)?'OK':'BAD');"],
+    expect: ["CCP OK"],
+    ref: "暂停后改参数先确认：取消时部位与剩余时间均保留；确认后才结束本次计时并按新部位重置。"
+  },
+  {
+    slug: "clinical-nursing/tracheostomy-dressing",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/tracheostomy-dressing.html','utf8');document.getElementById('__tbProbe').textContent='TDH '+((h.indexOf('out.__tbState=currentLevel')>=0&&h.indexOf('currentLevel=rec.__tbState')>=0&&h.indexOf('classList.toggle')>=0)?'OK':'BAD');"],
+    expect: ["TDH OK"],
+    ref: "气切分泌物等级回放：快照写 __tbState，回放恢复 currentLevel 并同步按钮高亮，再按原等级重算计划。"
   },
 ];
 async function main() {
