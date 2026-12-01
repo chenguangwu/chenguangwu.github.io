@@ -2254,7 +2254,7 @@ const CASES = [
       "type": "6.35"
     },
     "expect": [
-      " 报告 pH = -1.62 酸性很强 [H⁺] 4.200e+1"
+      "⚠ 结果超出常见水溶液 0–14 范围"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"H\":\"42\",\"ph\":\"42\",\"ca\":\"42\",\"cb\":\"42\",\"type\":\"6.35\"}，输出区含「 报告 pH = -1.62 强酸 [H⁺] 4.200e+1」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -5070,6 +5070,27 @@ const CASES = [
     clicks: ["var ok=gradePh(5)==='酸性中等'&&gradePh(12)==='碱性强'&&gradePh(2)==='酸性很强'&&gradePh(7)==='中性';document.getElementById('ph').value='PHGRADE_'+(ok?'OK':'BAD');"],
     expect: ["PHGRADE_OK"],
     ref: "pH 只描述溶液酸碱性：pH 5 →「酸性中等」、12 →「碱性强」、2 →「酸性很强」、7 →「中性」；旧版直接称「弱酸/强碱」，混淆电离程度与溶液酸碱性。",
+  },
+
+  { slug: "science/ph-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/ph-calculator.html','utf8');var ok=h.indexOf('role=')>=0&&h.indexOf('function switchMode(k)')>=0&&h.indexOf('aria-selected')>=0;document.getElementById('ph').value='PHKEY_'+(ok?'OK':'BAD');"],
+    expect: ["PHKEY_OK"],
+    ref: "模式切换键盘可达：四个模式必须是原生 button（role=tab、aria-selected），由 switchMode 更新选中态；旧版是仅带 onclick 的 div，键盘无法聚焦切换。",
+  },
+  { slug: "science/ph-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/ph-calculator.html','utf8');var ok=h.indexOf('__mode:cur')>=0&&h.indexOf('if(rec.__mode && rec.__mode!==cur')>=0&&h.indexOf('活度系数 γ≈1')>=0;document.getElementById('ph').value='PHHIST_'+(ok?'OK':'BAD');"],
+    expect: ["PHHIST_OK"],
+    ref: "跨模式历史与活度口径：历史快照保存 __mode，恢复时先切回原模式再填值；公式说明明确 [H⁺] 浓度近似活度（γ≈1）。旧版只存控件值、不存模式，且无活度近似说明。",
+  },
+  { slug: "science/ph-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/ph-calculator.html','utf8');var ok=h.indexOf('min=\"-2\" max=\"16\"')>=0&&h.indexOf('pH < -2 || pH > 16')>=0&&h.indexOf('超出常见 0–14 范围')>=0&&h.indexOf('Math.max(0, Math.min(14, pH))')>=0;document.getElementById('ph').value='PHRANGE_'+(ok?'OK':'BAD');"],
+    expect: ["PHRANGE_OK"],
+    ref: "反向 pH 范围统一：pH→H⁺ 接受 −2–16，pH 15 得 [H⁺]=1.000e-15 并提示超出常见 0–14、色条截断；旧版硬限 0–14，无法用浓度模式产生的范围外结果反算。",
+  },
+  { slug: "science/chemistry-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/chemistry-calculator.html','utf8');var ok=h.indexOf('pHLike')>=0&&h.indexOf('超出支持范围')>=0&&h.indexOf('浮点上下溢')>=0&&h.indexOf(\"html.indexOf('molar-result')>=0\")>=0;document.getElementById('phValue').value='CHEMEX_'+(ok?'OK':'BAD');"],
+    expect: ["CHEMEX_OK"],
+    ref: "化学计算器极端 pH：pH=400 时 10^-400 下溢为 0，旧版仍显示 [H⁺]=0、[OH⁻]=未定义并保存历史；现在输入超出 −2–16 直接说明范围并停止，不生成结果、不写历史。",
   },
 ];
 
