@@ -22,9 +22,9 @@ const CASES = [
   { slug: "eco/aqi-converter", inputs: { mode: "c2a", pollutant: "pm25", inputValue: "349" },
     expect: [ "379 严重污染" ],
     ref: "PM2.5 浓度→AQI：349∈[250,500]→((500−300)/(500−250))×(349−250)+300=379；浓度显示=349.0（默认 75→AQI 100 避开）" },
-  { slug: "eco/battery-storage", inputs: { ah: "200", v: "51.2", dod: "80" },
-    expect: ["8.19", "10.24"],
-    ref: "可用电量=200×51.2/1000×0.8=8.192→8.19 kWh；总能量=200×51.2/1000=10.24 kWh（默认 100/48/80→3.84/4.80 避开）" },
+  { slug: "eco/battery-storage", inputs: { ah: "200", v: "51.2", dod: "80", eta: "90", load: "1.5" },
+    expect: ["8.19", "10.24", "4.92"],
+    ref: "可用电量=200×51.2/1000×0.8=8.192→8.19 kWh；总能量=10.24 kWh；备电时长=8.192×0.9/1.5=4.915→4.92 h（默认 100/48/80/90/空→3.84/4.80 避开）" },
   { slug: "eco/carbon-forest", inputs: { co2: "3000", absorb: "22", treesPerHa: "800" },
     expect: ["137", "0.171"],
     ref: "需树木=⌈3000/22⌉=⌈136.36⌉=137 株（向上取整，旧四舍五入为 136 欠种）；需林地=137/800=0.17125→0.171 公顷，面积按取整后株数折算（默认 2000/18.3/1000→110/0.110 避开）" },
@@ -41,8 +41,8 @@ const CASES = [
     expect: ["3.917"],
     ref: "足迹=3×52×0.0018+150×52×0.00012+300×12×0.0005+3×0.3=0.2808+0.936+1.8+0.9=3.9168→3.917 gha（默认 2/100/200/2→2.611 避开）" },
   { slug: "eco/electricity-carbon", inputs: { kwh: "750", factor: "0.581", days: "30" },
-    expect: ["435.75", "23.8"],
-    ref: "排放=750×0.581=435.75 kg；等效树木吸收天数=435.75/18.3=23.81→23.8 天（默认 500→290.50/15.9 避开）" },
+    expect: ["435.75", "14.52", "23.8"],
+    ref: "周期排放=750×0.581=435.75 kg；日均排放=435.75/30=14.52 kg/日；等效植树=435.75/18.3=23.81→23.8 株（单株年吸收 18.3 kg；默认 500→290.50/15.9 避开）" },
   { slug: "eco/env-impact-score", inputs: { energy: "70", water: "50", waste: "60", emis: "80" },
     expect: ["65.0"],
     ref: "综合=(70+50+60+80)/4=65.0 分（默认 60/40/50/70→55.0 避开；最高项 80 与输入框 value 同串，不入 expect）" },
@@ -115,9 +115,9 @@ const CASES = [
   { slug: "eco/eco-14", inputs: { elec: "60000", area: "2500", occupants: "250" },
     expect: ["13.69"],
     ref: "平方米碳排=60000/2500×0.5703=13.69 kgCO₂/m²（默认 50000/2000/200→14.26 避开；单位面积 24.00 与人均 240.00 含子串风险且单位面积值可与默认混淆故只取碳排）" },
-  { slug: "eco/eco-15", inputs: { power: "4000", flow: "6000", lift: "12" },
-    expect: ["16.000", "9.600", "4.80"],
-    ref: "单位能耗=4000×24/6000=16.000 kWh/m³；吨水电费=16×0.6=9.600 元/m³；提升占比=0.004×12×100=4.80%（默认 3000/5000/8→14.400/8.640/3.20 避开）" },
+  { slug: "eco/eco-15", inputs: { power: "4000", flow: "6000", lift: "12", eta: "75" },
+    expect: ["0.667", "0.400", "6.54"],
+    ref: "单位能耗=4000/6000=0.667 kWh/m³（同周期，不再×24）；吨水电费=0.667×0.6=0.400 元/m³；提升电耗=9.81×6000×12/(3600×0.75)=261.60 kWh/日；占比=261.60/4000×100=6.54%（默认 3000/5000/8/75→0.600/0.360/4.84 避开）" },
   { slug: "eco/eco-16", inputs: { capacity: "80", cf: "40", factor: "0.5703" },
     expect: ["280320.00", "159866.50", "34754"],
     ref: "年发电=80×0.4×8760=280320.00 MWh；年减排=280320×1000×0.5703/1000=159866.50 吨；等效汽车=159866.50/4.6=34753.6→34754 辆（默认 50/35→153300.00/19006 避开）" },
@@ -162,12 +162,13 @@ const CASES = [
     "inputs": {
       "ah": "42",
       "v": "42",
-      "dod": "42"
+      "dod": "42",
+      "eta": "90"
     },
     "expect": [
-      "42\n42\n42\n可用电量： 0.7"
+      "42\n42\n42\n90\n可用电量： 0.7"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"ah\":\"42\",\"v\":\"42\",\"dod\":\"42\"}，输出区含「42\n42\n42\n可用电量： 0.7」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"ah\":\"42\",\"v\":\"42\",\"dod\":\"42\",\"eta\":\"90\"}，可用电量=42×42/1000×0.42=0.7409→0.74，含「0.7」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "eco/aqi-converter",
@@ -240,12 +241,13 @@ const CASES = [
     "inputs": {
       "power": "42",
       "flow": "42",
-      "lift": "42"
+      "lift": "42",
+      "eta": "75"
     },
     "expect": [
-      "42\n42\n42\n单位能耗： 24.0"
+      "42\n42\n42\n75\n单位能耗： 1.000"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"power\":\"42\",\"flow\":\"42\",\"lift\":\"42\"}，输出区含「42\n42\n42\n单位能耗： 24.0」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"power\":\"42\",\"flow\":\"42\",\"lift\":\"42\",\"eta\":\"75\"}，单位能耗=42/42=1.000 kWh/m³；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "eco/eco-16",
@@ -589,15 +591,15 @@ const CASES = [
   {
     "slug": "eco/wind-power",
     "inputs": {
-      "v": "42",
-      "d": "42",
-      "cp": "42",
-      "rho": "42"
+      "v": "15",
+      "d": "30",
+      "cp": "0.4",
+      "rho": "1.2"
     },
     "expect": [
-      "42\n42\n42\n42\n功率： 90532584.46 kW"
+      "15\n30\n0.4\n1.2\n功率： 572.56 kW"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"v\":\"42\",\"d\":\"42\",\"cp\":\"42\",\"rho\":\"42\"}，输出区含「42\n42\n42\n42\n功率： 90532584.46 kW」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入合法非默认输入 v=15,d=30,cp=0.4,rho=1.2；P=0.5×0.4×1.2×π×15²×15³/1000=572.56 kW（cp=0.4∈[0,0.593]）；默认态 8/40/0.4/1.225 不含该串 ⇒ 强判别、零逃生。旧 42 用例 cp=42 越界已被区间守卫拦截，故改为合法值重算。"
   },
   {
     "slug": "eco/noise-superposition",
@@ -656,6 +658,18 @@ async function main() {
 { slug:"eco/wastewater-calc", inputs:{"flow":"50","hours":"8","days":"300","cod":"","bod":"100"}, expect:["待填写"], ref:"废水：COD 浓度留空应标待填写且不计入负荷，区别于真实 0。" },
 { slug:"eco/noise-superposition", clicks:["sources=[{name:'A',level:'90'},{name:'B',level:''}];calcAll();"], expect:["未填写声级","90.0"], ref:"噪声：B 声级留空不计入叠加（不按 0 dB），结果仅基于 A=90.0 dB，并提示有待填写声源。" },
 { slug:"eco/noise-superposition", clicks:["var q=String.fromCharCode(34);var nm=q+String.fromCharCode(62,60)+'img src=x onerror=alert(1)'+String.fromCharCode(62);sources=[{name:nm,level:'80'}];renderSources();var h=String(document.getElementById('sourceList').innerHTML);var broken=h.indexOf(q+String.fromCharCode(62,60)+'img')>=0;document.getElementById('__tbProbe').textContent='NSINJ '+((!broken&&h.indexOf('&quot;')>=0)?'OK':'BAD');"], expect:["NSINJ OK"], ref:"噪声：声源名含双引号/尖括号须经转义，不得破坏 value 属性或注入事件属性（引号用 fromCharCode 构造以避开探针转义层）。" },
+{ slug:"eco/eco-15", inputs:{"power":"-5","flow":"6000","lift":"12","eta":"75"}, expect:["不能为负值"], ref:"污水能耗：电耗为负应被非负守卫拦截。" },
+{ slug:"eco/eco-15", inputs:{"power":"4000","flow":"0","lift":"12","eta":"75"}, expect:["必须为正数"], ref:"污水能耗：处理量为分母，0 或负值须拦截。" },
+{ slug:"eco/eco-15", inputs:{"power":"4000","flow":"6000","lift":"12","eta":"120"}, expect:["0–100%"], ref:"污水能耗：泵效率 120% 越上限，应被 0–100% 守卫拦截。" },
+{ slug:"eco/wind-power", inputs:{"v":"-1","d":"40","cp":"0.4","rho":"1.225"}, expect:["不能为负值"], ref:"风电：负风速应被非负守卫拦截，不得得到负功率。" },
+{ slug:"eco/wind-power", inputs:{"v":"8","d":"0","cp":"0.4","rho":"1.225"}, expect:["必须为正数"], ref:"风电：直径为 0 应被正数守卫拦截。" },
+{ slug:"eco/wind-power", inputs:{"v":"8","d":"40","cp":"0.4","rho":"0"}, expect:["必须为正数"], ref:"风电：空气密度为 0 应被正数守卫拦截。" },
+{ slug:"eco/wind-power", inputs:{"v":"8","d":"40","cp":"0.6","rho":"1.225"}, expect:["0–0.593"], ref:"风电：Cp=0.6 超过贝兹极限 0.593，应被区间守卫拦截。" },
+{ slug:"eco/electricity-carbon", inputs:{"kwh":"-5","factor":"0.581","days":"30"}, expect:["不能为负值"], ref:"电力碳排：用电量为负应被非负守卫拦截。" },
+{ slug:"eco/electricity-carbon", inputs:{"kwh":"500","factor":"0.581","days":"0"}, expect:["必须为正数"], ref:"电力碳排：周期天数为日均排放分母，0 须拦截。" },
+{ slug:"eco/battery-storage", inputs:{"ah":"-1","v":"48","dod":"80","eta":"90"}, expect:["不能为负值"], ref:"储能：容量为负应被非负守卫拦截。" },
+{ slug:"eco/battery-storage", inputs:{"ah":"100","v":"48","dod":"120","eta":"90"}, expect:["0–100%"], ref:"储能：DoD 120% 越上限，应被 0–100% 守卫拦截，不得使可用电量大于总能量。" },
+{ slug:"eco/battery-storage", inputs:{"ah":"100","v":"48","dod":"80","eta":"90","load":"0"}, expect:["必须为正数"], ref:"储能：负载功率为时长分母，0 须拦截，不得输出 Infinity 时长。" },
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });

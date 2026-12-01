@@ -154,8 +154,8 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">风功率估算（本页代码口径）：P=½×Cp×ρ×π×(风轮直径 d÷2)²×风速 v³÷1000（kW，Cp 风能利用系数、ρ 空气密度 kg/m³，扫掠面积 A=π(d÷2)²）。校验：无强校验，空值按 0 兜底。判据：无固定分级，P 与风速三次方成正比，风速翻倍功率增至 8 倍，结果保留 2 位小数。</div>
-    <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">实际受切入/切出风速与湍流限制。</p>
+    <div class="formula-eq">风功率稳态理论估算：P=½×Cp×ρ×π×(风轮直径 d÷2)²×风速 v³÷1000（kW，Cp 风能利用系数、ρ 空气密度 kg/m³，扫掠面积 A=π(d÷2)²）。模型边界：Cp 物理上限为贝兹极限约 0.593；本结果是给定风速下的稳态理想功率，未计机组效率、尾流损失与湍流，不等于按机组功率曲线折算的年发电量。校验：风速 v≥0；直径 d、空气密度 ρ 为正；功率系数 Cp 在 0–0.593。</div>
+    <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">实际出力受切入/切出风速、机组效率与尾流影响；本估算不等于年发电量。</p>
   </div>
 </div>
 
@@ -250,13 +250,19 @@ function calc(){
   var __req=['v','d','cp','rho'];
   if(__req.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写风速、叶轮直径、功率系数、空气密度</p>';return;}
 
-  const v = +document.getElementById('v').value || 0;
-  const d = +document.getElementById('d').value || 0;
-  const cp = +document.getElementById('cp').value || 0;
-  const rho = +document.getElementById('rho').value || 0;
+  const v = +document.getElementById('v').value;
+  const d = +document.getElementById('d').value;
+  const cp = +document.getElementById('cp').value;
+  const rho = +document.getElementById('rho').value;
+  if([v,d,cp,rho].some(function(x){return isNaN(x);})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请输入有效数值。</p>';return;}
+  if(v<0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 风速不能为负值。</p>';return;}
+  if(d<=0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 风轮直径必须为正数。</p>';return;}
+  if(rho<=0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 空气密度必须为正数。</p>';return;}
+  if(cp<0||cp>0.593){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 功率系数须在 0–0.593 之间（贝兹极限约 59.3%）。</p>';return;}
   let html = '';
   const __v = (0.5*cp*rho*Math.PI*Math.pow(d/2,2)*Math.pow(v,3)/1000);
   html += `<p>功率：<strong style="font-size:18px;color:var(--primary);">${__v.toFixed(2)}</strong> kW</p>`;
+  html += `<p style="font-size:13px;color:var(--text-muted);">稳态理论理想功率，未计机组效率、尾流损失与湍流，不等于年发电量。</p>`;
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {
