@@ -260,16 +260,33 @@ const tws=[
   {t:'打南边来了个喇嘛，手里提拉着五斤鳎麻。打北边来了个哑巴，腰里别着个喇叭。',d:'地狱'},
   {t:'山前有个严圆眼，山后有个严眼圆。二人山前来比眼，不知是严圆眼比严眼圆的眼圆，还是严眼圆比严圆眼的圆眼。',d:'地狱'}
 ];
+const twEn=[
+  {t:'How much wood would a woodchuck chuck, if a woodchuck could chuck wood?',de:'Easy'},
+  {t:'Fuzzy Wuzzy was a bear. Fuzzy Wuzzy had no hair. Fuzzy Wuzzy wasn\'t very fuzzy, was he?',de:'Easy'},
+  {t:'Red lorry, yellow lorry, red lorry, yellow lorry.',de:'Easy'},
+  {t:'She sells seashells by the seashore. The shells she sells are surely seashells.',de:'Medium'},
+  {t:'Six slippery snails slid slowly seaward on shiny silver sand.',de:'Medium'},
+  {t:'Betty Botter bought some butter, but she said the butter\'s bitter.',de:'Medium'},
+  {t:'Peter Piper picked a peck of pickled peppers; a peck of pickled peppers Peter Piper picked.',de:'Hard'},
+  {t:'A big black bug bit a big black bear, made the big black bear bleed blood.',de:'Hard'},
+  {t:'Unique New York, unique New York, you know you need unique New York.',de:'Hard'},
+  {t:'The sixth sick sheikh\'s sixth sheep\'s sick.',de:'Extreme'},
+  {t:'Three tree frogs free frogs; three free frogs flee from three tree frogs.',de:'Extreme'},
+  {t:'Fresh fried fish, fish fresh fried, fried fish fresh, fish fried fresh.',de:'Extreme'}
+];
 let lastIdx=-1;
 let twTimerRunning=false, twStartTs=0, twRAF=0;
-function twKey(){var t=document.getElementById('text');return t?t.textContent:'';}
-function twFmt(ms){return (ms/1000).toFixed(1)+' 秒';}
+function twIsEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}return document.documentElement.getAttribute('lang')==='en-US';}
+function twT(zh,en){return twIsEn()?en:zh;}
+function twPool(){return twIsEn()?twEn:tws;}
+function twKey(){var en=twIsEn();var t=document.getElementById('text');return (en?'en':'zh')+'|'+(t?t.textContent:'');}
+function twFmt(ms){return twIsEn()?(ms/1000).toFixed(1)+' s':(ms/1000).toFixed(1)+' 秒';}
 function twShowBest(){
   try{
     var key=twKey();var all=JSON.parse(localStorage.getItem('__tbn_tw_best')||'{}');
     var best=all&&typeof all==='object'?all[key]:undefined;
     var bw=document.getElementById('twBest');
-    if(bw)bw.textContent=(best&&isFinite(best))?('最佳：'+twFmt(best)):'';
+    if(bw)bw.textContent=(best&&isFinite(best))?(twT('最佳：','Best: ')+twFmt(best)):'';
   }catch(e){}
 }
 function twRender(){
@@ -279,10 +296,10 @@ function twStopTimer(record){
   if(!twTimerRunning)return;
   twTimerRunning=false;if(twRAF)cancelAnimationFrame(twRAF);
   var ms=performance.now()-twStartTs;
-  var btn=document.getElementById('twTimerBtn');if(btn)btn.textContent='⏱ 计时';
+  var btn=document.getElementById('twTimerBtn');if(btn)btn.textContent=twT('⏱ 计时','⏱ Timer');
   var st=document.getElementById('twTime');if(st)st.textContent=twFmt(ms);
   if(record){
-    document.getElementById('output').textContent='本次用时 '+twFmt(ms)+'，可再练对比';
+    document.getElementById('output').textContent=twT('本次用时 ','Time this round ')+twFmt(ms)+twT('，可再练对比',' — practice again to compare');
     try{
       var key=twKey();var all=JSON.parse(localStorage.getItem('__tbn_tw_best')||'{}');
       if(typeof all!=='object'||!all)all={};
@@ -297,9 +314,9 @@ function twToggleTimer(){
   if(!twTimerRunning){
     if(!twKey())return;
     twStartTs=performance.now();twTimerRunning=true;
-    if(btn)btn.textContent='⏹ 停止';
-    if(st)st.textContent='0.0 秒';
-    document.getElementById('output').textContent='计时中…念完点「停止」';
+    if(btn)btn.textContent=twT('⏹ 停止','⏹ Stop');
+    if(st)st.textContent=twIsEn()?'0.0 s':'0.0 秒';
+    document.getElementById('output').textContent=twT('计时中…念完点「停止」','Timing… tap "Stop" when done');
     twRAF=requestAnimationFrame(twRender);
   }else{
     twStopTimer(true);
@@ -309,23 +326,27 @@ function twToggleTimer(){
 function start(){next();}
 function next(){
   twStopTimer(false);
+  var en=twIsEn();
+  var pool=twPool();
   let idx;
-  do{idx=Math.floor(Math.random()*tws.length);}while(idx===lastIdx&&tws.length>1);
+  do{idx=Math.floor(Math.random()*pool.length);}while(idx===lastIdx&&pool.length>1);
   lastIdx=idx;
-  const t=tws[idx];
+  const t=pool[idx];
+  var diffLabel=en?('Difficulty: '+t.de):('难度：'+t.d);
   document.getElementById('text').textContent=t.t;
-  document.getElementById('diff').textContent='难度：'+t.d;
-  const __h0='<p>第 '+(idx+1)+' 条 / 难度：'+t.d+'</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0;
+  document.getElementById('diff').textContent=(en?'English · ':'中文 · ')+diffLabel;
+  const __h0=en?('<p>#'+(idx+1)+' · Difficulty: '+t.de+'</p>'):('<p>第 '+(idx+1)+' 条 / 难度：'+t.d+'</p>');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0;
   var __twTime=document.getElementById('twTime');
-  if(__twTime)__twTime.textContent='0.0 秒';
+  if(__twTime)__twTime.textContent=en?'0.0 s':'0.0 秒';
   twShowBest();
 }
 function reset(){
   twStopTimer(false);
-  document.getElementById('text').textContent='点击"开始"获取一条绕口令';
+  var en=twIsEn();
+  document.getElementById('text').textContent=en?'Tap "Start" for a tongue twister':'点击"开始"获取一条绕口令';
   document.getElementById('diff').textContent='';
-  document.getElementById('output').textContent='挑战快速念出声';
-  var st=document.getElementById('twTime');if(st)st.textContent='0.0 秒';
+  document.getElementById('output').textContent=en?'Try saying it fast':'挑战快速念出声';
+  var st=document.getElementById('twTime');if(st)st.textContent=en?'0.0 s':'0.0 秒';
   var bw=document.getElementById('twBest');if(bw)bw.textContent='';
   lastIdx=-1;
 }

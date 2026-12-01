@@ -262,6 +262,7 @@ function reset(){
   if(timer)clearInterval(timer);
   state='idle';
   clicks=0;
+  if(window.__csqReset)window.__csqReset();
   document.getElementById('counter').textContent='0';
   const a=document.getElementById('area');
   a.textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Click here to start":"点击此处开始");
@@ -382,23 +383,28 @@ document.addEventListener('DOMContentLoaded',function(){
 </div>
 <!-- /SEO 介绍区块 -->
 <script>
+window.__csqRecorded=false;
+window.__csqReset=function(){window.__csqRecorded=false;};
 var __tbn=function(){
-  if(typeof TBKit==='undefined')return;
   var acc=(function(){if(typeof state==='undefined'||state!=='done'||typeof clicks==='undefined')return NaN;return clicks;})();
   if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
   var lab=(function(){return (typeof duration!=='undefined'?duration:'')+'s 模式';})();
-  var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
+  var EN=false;try{EN=typeof TBKit!=='undefined'&&TBKit.util.isEn();}catch(e){}
   var LBL=EN?'Clicks':'记录点击次数(次)';
   var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
           :{hist:'历史记录',sc:'记录值',no:((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No.":"序号"),time:'时间',exp:((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Export CSV":"导出 CSV"),file:'history.csv',col:'备注'};
   var KEY='__tbn_click_speed';
   var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
   if(!Array.isArray(hist))hist=[];
-  var last=hist[hist.length-1];
-  if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
-  if(hist.length>30)hist=hist.slice(-30);
-  try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
-  var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
+  // 按局记录：同一局只落一条（防截止后重复触发 tick 重复结算）；不同局即使成绩相同也各自保留，不再按相邻 v/l 去重。
+  if(!window.__csqRecorded){
+    hist.push({t:Date.now(),v:acc,l:lab||''});
+    window.__csqRecorded=true;
+    if(hist.length>30)hist=hist.slice(-30);
+    try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
+    var __rec={};__rec[LBL]=acc;if(typeof TBKit!=='undefined'&&TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
+  }
+  if(typeof TBKit==='undefined')return;
   var host=document.getElementById('__tbnExtras');
   if(!host)return;
   if(hist.length<2){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'Records appear after 2+ sessions.':'评估 2 次以上后显示成绩趋势图。')+'</p>';return;}

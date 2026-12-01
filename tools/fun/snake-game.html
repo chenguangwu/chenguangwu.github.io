@@ -189,7 +189,7 @@
       </div>
 
       <div class="game-container">
-        <canvas id="gameCanvas" width="400" height="400" tabindex="0" aria-label="游戏画布，使用方向键或 WASD 控制"></canvas>
+        <canvas id="gameCanvas" width="400" height="400" tabindex="0" aria-label="游戏画布，使用方向键或 WASD 控制" data-i18n-aria="游戏画布，使用方向键或 WASD 控制"></canvas>
       </div>
 
       <div class="mobile-controls" id="mobileControls">
@@ -325,9 +325,9 @@
 
 <div id="gameOverOverlay" style="display:none;">
   <div class="game-over-modal">
-    <div class="big-emoji">💀</div>
-    <h2>游戏结束</h2>
-    <p style="color:var(--text-muted);margin-bottom:16px;">再接再厉！</p>
+    <div class="big-emoji" id="goEmoji">💀</div>
+    <h2 id="goTitle">游戏结束</h2>
+    <p id="goSub" style="color:var(--text-muted);margin-bottom:16px;">再接再厉！</p>
     <div style="display:flex;justify-content:space-around;margin:16px 0;">
       <div><div style="font-size:28px;font-weight:700;color:var(--primary);" id="finalScore">0</div><div style="font-size:12px;color:var(--text-muted);">得分</div></div>
       <div><div style="font-size:28px;font-weight:700;color:var(--primary);" id="finalLength">0</div><div style="font-size:12px;color:var(--text-muted);">长度</div></div>
@@ -411,6 +411,9 @@ function startGame(){
 }
 
 function placeFood(){
+  const total = TILE_COUNT * TILE_COUNT;
+  // 棋盘已被蛇占满：不存在空位，直接判胜利结束，避免随机找空位死循环冻结页面。
+  if(snake.length >= total){ gameOver(true); return; }
   let valid = false;
   while(!valid){
     food = {
@@ -567,12 +570,30 @@ function togglePause(){
   draw();
 }
 
-function gameOver(){
+function __snText(zh, en){
+  try { if (typeof window.__tbL === 'function') return window.__tbL(en, zh); } catch (e) {}
+  try { if (typeof __tbL === 'function') return __tbL(en, zh); } catch (e) {}
+  if (/[?&]lang=en/i.test(location.search)) return en;
+  var lang = (document.documentElement.lang || '').toLowerCase();
+  return lang.indexOf('en') === 0 ? en : zh;
+}
+
+function gameOver(win){
   gameRunning = false;
   clearInterval(gameLoop);
-  
+
   const isNewRecord = checkHighScore();
-  
+
+  if(win){
+    document.getElementById('goEmoji').textContent = '🏆';
+    document.getElementById('goTitle').textContent = __snText('棋盘填满，你赢了！', 'Board filled — you win!');
+    document.getElementById('goSub').textContent = __snText('恭喜通关！', 'Congratulations!');
+  }else{
+    document.getElementById('goEmoji').textContent = '💀';
+    document.getElementById('goTitle').textContent = __snText('游戏结束', 'Game Over');
+    document.getElementById('goSub').textContent = __snText('再接再厉！', 'Keep trying!');
+  }
+
   document.getElementById('finalScore').textContent = score;
   document.getElementById('finalLength').textContent = snake.length;
   document.getElementById('newRecord').style.display = isNewRecord ? 'block' : 'none';

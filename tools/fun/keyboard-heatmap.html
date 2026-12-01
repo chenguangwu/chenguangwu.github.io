@@ -143,7 +143,7 @@
 
     <div class="toolbar" style="margin-top:12px;">
       <div id="keyboard_heatmapPresets"></div>
-      <button type="button" class="btn" onclick="loadSample()">载入示例文本</button>
+      <button type="button" class="btn" onclick="loadSample()">预览示例文本</button>
       <button class="btn" type="button" onclick="__keyboard_heatmapExport()">导出明细 CSV</button>
       <button type="button" class="btn danger" onclick="resetHeat()">清空统计</button>
       <button type="button" class="btn" onclick="exportData()">导出数据</button>
@@ -372,26 +372,15 @@ function resetHeat(){
   ToolBox.showToast(i18nText('toast.msg546'));
 }
 function loadSample(){
-  var __before=total;
+  // 示例为独立预览：只填入输入框供查看，不计入累计按键统计、不写入本地存储；
+  // 只有用户在输入框中实际键入的按键才会被统计（修复「示例字符混入真实统计并持久化」缺陷）。
   document.getElementById('typeArea').value='The quick brown fox jumps over the lazy dog. 敏捷的棕色狐狸跃过懒狗。';
-  var txt=document.getElementById('typeArea').value;
-  for(var i=0;i<txt.length;i++){
-    var ch=txt[i];
-    if(ch===' '){counts[' ']=(counts[' ']||0)+1;total++;}
-    else if(ch.length===1&&/[\w`\-=[\];'\\,./]/.test(ch)){
-      var key=ch.toLowerCase();
-      counts[key]=(counts[key]||0)+1;total++;
-    }
-  }
-  updateKbd();saveData();
-  // FE-N61：示例是「累加」语义（不清零真实统计），必须显式告知，避免统计被无声污染
-  var __added=total-__before;
-  try{
-    var __note='<p style="color:var(--text-muted);font-size:.86em;">ℹ 示例文本已累加到当前统计：本次计入 '+__added+' 次按键，当前总计 '+total+' 次。如需从 0 开始，请点「清空统计」。</p>';
-    var __r=document.getElementById('result');
-    __r.innerHTML=String(__r.innerHTML)+__note;
-  }catch(e){}
-  ToolBox.showToast(i18nText('toast.msg318'));
+  var en=false;
+  try{ en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false; }catch(e){}
+  var note=en
+    ? '<p style="color:var(--text-muted);font-size:.86em;">ℹ The sample text is loaded into the box for preview only. It is NOT counted into your stats and not saved; keys are counted only as you actually type them. Use "Clear stats" to reset your real counts.</p>'
+    : '<p style="color:var(--text-muted);font-size:.86em;">ℹ 示例文本仅填入输入框供预览，不会计入按键统计，也不会保存到本地；只有你在输入框中实际键入的按键才会计数。如需重置真实统计，请点「清空统计」。</p>';
+  document.getElementById('result').innerHTML=note;
 }
 function exportData(){
   var arr=[];
@@ -597,10 +586,6 @@ function __keyboard_heatmapExport(){
 }
 function __keyboard_heatmapPresets(){
     if (typeof TBKit === 'undefined') return;
-}
-var __keyboard_heatmap_f0=(typeof loadSample==='function')?loadSample:null;
-if(__keyboard_heatmap_f0){
-    loadSample=function(){ var __r=__keyboard_heatmap_f0.apply(null,arguments); try{ __keyboard_heatmapExtras(); }catch(e){} return __r; };
 }
 function __keyboard_heatmapBoot(){ try{ __keyboard_heatmapPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __keyboard_heatmapBoot();

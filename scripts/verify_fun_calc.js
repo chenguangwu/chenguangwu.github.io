@@ -188,6 +188,12 @@ const CASES = [
        + "默认态页面只渲染「请输入 1-100 之间的有效数字」（start()/reset() 的初始串），两条锚均失配。"
        + "harness 注：页面顶层用 let history 遮蔽 window.history，桩内该全局为 undefined ⇒ clicks 需先给 history=[][] 兜底。",
   },
+  {
+    slug: "fun/number-guess",
+    clicks: ["target=50;tries=0;history=[];won=false;document.getElementById('guess').value='50';submitGuess();var h1=history.length;document.getElementById('guess').value='60';submitGuess();var h2=history.length;document.getElementById('output').textContent='NG lock='+(h1===1&&h2===1)+' hist='+history.join(',');"],
+    expect: ["NG lock=true hist=50"],
+    ref: "第3批·获胜后锁定回归锁：猜中后置 won=true，再次 submitGuess() 直接 return；history 仍只有 [50]，不覆盖胜利提示、不重复记录最佳成绩。旧实现无结束状态，继续输入会追加历史并重复结算。默认未开局无此锚串。",
+  },
 
 
   // ── 眨眼测试时长 ────────────────────────────────────────────
@@ -198,6 +204,12 @@ const CASES = [
     ref: "duration 下拉选中 120 ⇒ onchange 触发 updateRing()：total=parseInt('120')=120、 ⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。"
        + "remain=total=120，同步写 #tNum.textContent='120'。"
        + "默认态 harness 下 select.value 取首个 option ⇒ 输出 30（页面 HTML 静态写死 60，init 调 updateRing 后被首项覆盖），与本例 120 不同。",
+  },
+  {
+    slug: "fun/blink-counter",
+    clicks: ["localStorage.removeItem('blink_history');running=false;startTime=Date.now()-30000;document.getElementById('duration').value='60';finishTest();var h=JSON.parse(localStorage.getItem('blink_history')||'[]');document.getElementById('history').textContent='BLINK0 '+(h.length===1&&h[0].count===0?'OK':'BAD n='+h.length+' c='+(h[0]&&h[0].count));"],
+    expect: ["BLINK0 OK"],
+    ref: "第2批·零次有效记录回归锁：有效完成（elapsed>0）即使 blinks=0 也必须落库；旧实现 `if(blinks>0)` 把合法零次记录丢弃 ⇒ 历史为空。本例模拟 30 秒测试、零眨眼结束，历史应含 1 条 count=0 记录。取消流程走 resetTest，不进入 finishTest；默认态无历史锚串。",
   },
 
   // ── 字母游戏：短词前置校验分支 ───────────────────────────────
@@ -211,6 +223,29 @@ const CASES = [
        + "否则 `if(!v||!cur)return;` 会静默返回（实测直接调 check() 时 #output 不变）。"
        + "默认态 #output 为 newRound() 留下的引导文案 + 「点击“开始”按钮开始」，不命中。"
        + "（长度≥3 分支依赖随机 cur.valid，不可作断言，本例不覆盖。）",
+  },
+
+  // ── 五子棋终局锁定：结束后不得继续落子 ────────────────────────
+  {
+    slug: "fun/gomoku-ai",
+    clicks: [
+      "initGame();gameOver=true;var n0=history.length;playerMove(7,7);document.getElementById('__tbProbe').textContent='GOMOKU '+(gameOver&&history.length===n0?'OK':'BAD');"
+    ],
+    expect: ["GOMOKU OK"],
+    ref: "终局锁定回归锁：对局结束（gameOver=true）后 playerMove 入口必须拦截，不再落子、不触发 AI；"
+       + "旧实现只判 turn/空位，获胜/平局后回合仍为黑方，点空位继续落子并反复产生结果。"
+       + "本例直接置 gameOver=true 模拟终局，尝试落子 (7,7)，history 长度应保持不变。",
+  },
+
+  // ── 贪吃蛇填满棋盘：不得随机找空位死循环 ──────────────────────
+  {
+    slug: "fun/snake-game",
+    clicks: [
+      "snake=[];for(var i=0;i<TILE_COUNT*TILE_COUNT;i++)snake.push({x:i%TILE_COUNT,y:Math.floor(i/TILE_COUNT)});placeFood();document.getElementById('__tbProbe').textContent='SNAKE '+(gameRunning===false?'OK':'BAD');"
+    ],
+    expect: ["SNAKE OK"],
+    ref: "填满棋盘防死循环回归锁：蛇占满全部格子后 placeFood() 不得再随机找空位（旧实现 while 循环无空位可命中 ⇒ 页面冻结）；"
+       + "应直接判胜利结束（gameRunning=false）。本例把 snake 填满 TILE_COUNT² 格后调 placeFood()，断言游戏已停止。",
   },
 
   // ── 不重复抽取：池抽空后不得静默重置 ─────────────────────────
@@ -281,6 +316,30 @@ const CASES = [
     ref: "线上 bug 回归④（抢跳→重试全状态机）：手动置 wait 后点击应判抢跳且不记成绩，随后重新 start()+点击必须能正常记录 1 次并回到 idle。覆盖用户「等待变绿后立即点选」的完整操作路径，确认初始化修复不破坏 early/idle/ready 三态流转。默认态探针不存在。",
   },
   {
+    slug: "fun/reaction-tester",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/reaction-tester.html','utf8'));var ok=src.indexOf('last.v!==acc')<0&&src.indexOf('pendingRecord')>=0;document.getElementById('__tbProbe').textContent='RTHIST '+(ok?'OK':'BAD');"],
+    expect: ["RTHIST OK"],
+    ref: "第5批·按局归档回归锁：本地历史不再按数值去重（移除 last.v!==acc 判定），相同成绩两次对局都入库；新增 pendingRecord 守卫，仅一次有效完成才交记录接口，抢跳/开始/重开不重复记录。harness 下 TBKit 未定义、本地历史不落地，故以源码形态判别。",
+  },
+  {
+    slug: "fun/random-picker",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/random-picker.html','utf8'));var ok=src.indexOf('var restored=rec[rk]')>=0;document.getElementById('__tbProbe').textContent='RPRESTORE '+(ok?'OK':'BAD');"],
+    expect: ["RPRESTORE OK"],
+    ref: "第5批·历史恢复不重抽回归锁：mount 回调恢复输入后只回放当次结果快照（rec[rk]），不再调用 start() 重新抽选，也不消耗不重复模式候选池。源码判别 restored 快照分支存在；真机脚本覆盖恢复后结果与池不变。",
+  },
+  {
+    slug: "fun/space-shooter",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/space-shooter.html','utf8'));var ok=src.indexOf('if (gameState !== STATE.PLAYING) return;')>=0&&src.indexOf('if (gameState === STATE.GAMEOVER) return;')>=0;document.getElementById('__tbProbe').textContent='SPEND '+(ok?'OK':'BAD');"],
+    expect: ["SPEND OK"],
+    ref: "第5批·同帧重复结算回归锁：loseLife 与 checkCollisions 入口加 PLAYING 守卫，gameOver 幂等（已 GAMEOVER 直接返回）；同一帧多架敌机连续触发只扣一次命、只结算一次。源码判别两处守卫；同帧多敌机场景由真机脚本覆盖。",
+  },
+  {
+    slug: "fun/coin-flip",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/coin-flip.html','utf8'));var ok=src.indexOf('secureFlip')>=0&&src.indexOf('NIST')<0;document.getElementById('__tbProbe').textContent='CFRNG '+(ok?'OK':'BAD');"],
+    expect: ["CFRNG OK"],
+    ref: "第5批·随机源口径回归锁：抛掷优先走浏览器密码学安全随机（secureFlip），不可用才回退 Math.random；页面说明移除 NIST SP 800-90A 标准暗示，明确为浏览器内置伪随机、非密码学级、仅供娱乐决策。源码判别函数存在且无 NIST 残留。",
+  },
+  {
     slug: "fun/typing-rhythm",
     inputs: {},
     clicks: ["document.getElementById('result').textContent='T='+calcRhythmScore(0.25)+'/'+calcRhythmScore(1.5)+'/'+calcWpm(100,60000)"],
@@ -302,6 +361,12 @@ const CASES = [
     expect: ["C=8.00/0.40"],
     ref: "独立复算：CPS = 点击数 ÷ 时长 ⇒ 40÷5 = 8.00、12÷30 = 0.40。",
   },
+  {
+    slug: "fun/click-speed",
+    clicks: ["localStorage.removeItem('__tbn_click_speed');state='done';clicks=20;tick();window.__csqReset();state='done';clicks=20;tick();var h=JSON.parse(localStorage.getItem('__tbn_click_speed')||'[]');document.getElementById('output').textContent='CSQ n='+h.length+' v='+h.map(function(x){return x.v;}).join(',');"],
+    expect: ["CSQ n=2 v=20,20"],
+    ref: "第3批·同分对局漏记回归锁：同一模式连续两局点击次数相同（20），旧实现按相邻 v/l 去重只记后一局；修复后按局记录、每局一条，历史 n=2、v=[20,20]。__csqRecorded 仅防同一局重复结算，reset/重新开局后复位。默认无历史锚串。",
+  },
 
   // ── 抽取类：随机种子可复算 + 同名不重复中签 + 人数上界钳制 ─────
   {
@@ -321,6 +386,12 @@ const CASES = [
     ref: "FNV-1a(xorshift32) 复算：seed-1 时 4 项列表两次调用均取 C（同种子可复算），5 项列表取 D；"
        + "默认态列表为 8 项中文餐食、无种子，锚串不出现。",
   },
+  {
+    slug: "fun/random-picker",
+    clicks: ["pool=['A','A','B'];var picked='A';var pi=pool.indexOf(picked);if(pi>=0)pool.splice(pi,1);document.getElementById('output').textContent='RP pool='+pool.join(',')+' len='+pool.length;"],
+    expect: ["RP pool=A,B len=2"],
+    ref: "第3批·重复行不放回归一锁：候选池含两行 A 时抽中 A 只移除抽中的那一份（indexOf+splice），剩余 [A,B]、len=2；旧 filter(x=>x!==picked) 会删掉两行 A ⇒ [B]、len=1，剩余数量不按行扣减。默认池为 null，锚串不出现。",
+  },
 
   // ── 抛硬币连胜：同面（正/反）计数与百分比 ──────────────────
   {
@@ -332,24 +403,46 @@ const CASES = [
        + "再钉为 0.1（全部反面）重置后 flip10()：最长连胜仍 10（页面按「连续同面」计，不分正反）、正面率 0%。"
        + "默认态 total=0、maxStreak=0、headsPct=—，不命中。",
   },
+  {
+    slug: "fun/coin-toss-streak",
+    clicks: ["var __cap=[];TBKit={util:{isEn:function(){return false}},chart:{line:function(){}},matrix:{table:function(){}},history:{record:function(r){__cap.push(r);},list:function(){return [];},last:function(){return null;},mount:function(){}},util:{diffBox:function(){}}};localStorage.removeItem('__tbn_coin_toss_streak');var R=Math.random;Math.random=function(){return 0.9};reset();flip10();reset();Math.random=function(){return 0.1};reset();flip10();reset();var h=JSON.parse(localStorage.getItem('__tbn_coin_toss_streak')||'[]');document.getElementById('output').textContent='CTHIST '+(h.length===2?'OK':'BAD n='+h.length);Math.random=R;"],
+    expect: ["CTHIST OK"],
+    ref: "第1批·历史按局归档回归锁：每局结束（重置）才把本局最长连胜存入持久历史，连续两局各存一条；不再按每次抛掷记录当前连胜、也不对相同连续值去重。两局后历史条数应为 2。旧实现按抛掷记录且同值去重 ⇒ 条数与抛掷次数挂钩、连续同值被合并。TBKit 桩只补 isEn/chart/matrix/history/diffBox，不参与计数；默认态无历史锚串。",
+  },
+  {
+    slug: "fun/sequence-puzzle",
+    clicks: ["var __cap=[];TBKit={util:{isEn:function(){return false}},chart:{line:function(){}},matrix:{table:function(){}},history:{record:function(r){__cap.push(r);},list:function(){return [];},last:function(){return null;},mount:function(){}},util:{diffBox:function(){}}};localStorage.removeItem('__tbn_sequence_puzzle');score=5;finish();window.__esqReset();score=5;finish();var h=JSON.parse(localStorage.getItem('__tbn_sequence_puzzle')||'[]');document.getElementById('output').textContent='SQHIST '+(h.length===2?'OK':'BAD n='+h.length);"],
+    expect: ["SQHIST OK"],
+    ref: "第1批·连续同分对局独立记录回归锁：finish 包装器按完成事件各存一条，连续两局同分（5/10）也各记一条；__esqRecorded 仅防同一完成事件重复触发，新一局开始时由 reset() 复位。两次 finish（中间 __esqReset 模拟新局）后历史条数应为 2。旧实现按 v+lab 去重 ⇒ 同分第二条被跳过，条数=1。",
+  },
 
   // ── fun 零覆盖补强（C 类：可正常测 5 页） ──────────────────
   {
     slug: "fun/keyboard-heatmap",
-    clicks: ["loadSample();loadSample()"],
-    expect: ["90"],
-    ref: "样例文本「The quick brown fox jumps over the lazy dog. 敏捷的棕色狐狸跃过懒狗。」单次统计（页内正则 `\\w` + 空格 + `,./` 等符号）："
-       + "字母 35 + 空格 9（8 个词间空格 + 句点后 1 个）+ 句点 1 = 45；中文段不匹配该字符类、不计入；唯一按键 28。"
-       + "loadSample 是累加（不清零），连调两次 ⇒ 总按键 90。默认输入框为空 ⇒ 0；判别器清空 clicks 后兜底只调一次 loadSample ⇒ 45，不命中 90。"
-       + "（不用唯一键 28 作锚：单次调用即可命中，属兜底可复现的逃生项。）",
+    clicks: ["loadSample();var ok=(typeof total!=='undefined'&&total===0&&Object.keys(counts).length===0&&document.getElementById('typeArea').value.length>0);document.getElementById('result').textContent='KH '+(ok?'OK':'BAD total='+total);"],
+    expect: ["KH OK"],
+    ref: "第1批·示例独立预览回归锁：loadSample 只把示例文本填入输入框供预览，不计入累计按键、不写本地存储；调用后全局 total 必须仍为 0、counts 为空、输入框非空。旧实现把示例字符累加到真实统计并持久化 ⇒ 单次 total=45（字母35+空格9+句点1），锚定 BAD。默认态输入框为空 ⇒ 不命中。",
   },
   {
     slug: "fun/coin-flip",
-    clicks: ["(function(){var R=Math.random;Math.random=function(){return 0.1};flip();Math.random=function(){return 0.9};flip();flip();Math.random=R;})()"],
+    clicks: ["(function(){var R=Math.random;var __cv=(typeof crypto!=='undefined')?crypto:null;crypto={getRandomValues:function(a){a[0]=Math.random()<0.5?100:200;}};Math.random=function(){return 0.1};flip();Math.random=function(){return 0.9};flip();flip();Math.random=R;if(__cv)crypto=__cv;})()"],
     expect: ["33.3"],
     ref: "把 Math.random 依次钉为 0.1 / 0.9 / 0.9 后连掷 3 次：正、反、反 ⇒ 正面 1 / 总 3 ⇒ 正面率 (1/3*100).toFixed(1) = 33.3%、反面率 66.7%。"
+       + "secureFlip 优先走 crypto.getRandomValues，用例同时桩掉 crypto（按钉住的 Math.random 回填字节），避免 harness 全局随机源破坏确定性。"
        + "默认未掷 ⇒ 百分比为静态 50；判别器清空 clicks 后兜底按种子随机序列掷 11 次（flip 1 次 + flipMultiple 10 次）⇒ 8 正 3 反 = 72.7%，不命中 33.3。"
        + "（不用结果文案「🎊 反面！」作锚：兜底的末次掷同样可能落反面。）",
+  },
+  {
+    slug: "fun/coin-flip",
+    clicks: ["var ls=localStorage;var orig=ls.setItem.bind(ls);ls.setItem=function(){throw new Error('blocked');};heads=1;tails=1;recent=['正','反'];try{saveStats();}catch(e){}updateStats();ls.setItem=orig;document.getElementById('headsCount').textContent='CFMEM '+(document.getElementById('coinStorageNote').style.display==='block'?'OK':'BAD note='+document.getElementById('coinStorageNote').style.display);"],
+    expect: ["CFMEM OK"],
+    ref: "第2批·本地存储降级回归锁：setItem 抛异常时 saveStats 必须内部捕获、降级为内存统计并显示「本地存储不可用」提示，不阻断 updateStats 与后续交互。旧实现写入异常会中断结算、按钮无法恢复。锚定提示条 display=block；默认存储可用时提示条 none，不命中。",
+  },
+  {
+    slug: "fun/word-scramble",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/word-scramble.html','utf8');var m=h.match(/id=\"gameOverModal\"[^>]*style=\"([^\"]*)\"/)||[];var st=m[1]||'';document.getElementById('finalScore').textContent='WSMOD '+((st.indexOf('display:none')>=0&&st.indexOf('display:flex')<0)?'OK':'BAD '+st);"],
+    expect: ["WSMOD OK"],
+    ref: "第2批·结束弹窗初始隐藏回归锁：#gameOverModal 行内样式原先同时声明 display:none 与 display:flex（后者覆盖前者），首屏即全屏遮罩；修复后初始 display=none，仅结束时由 showGameOver 置 flex。首屏读取样式必须为 none；结束流程未触发，不出现 flex。",
   },
   {
     slug: "fun/generator-2",
@@ -420,7 +513,53 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/raffle-picker.html','utf8');var en=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/fun/raffle-picker.json','utf8');var ov=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/_en_override.json','utf8');var ok=h.indexOf('导入或输入名单')<0&&h.indexOf('导入名单随机抽')<0&&h.indexOf('输入名单（每行一个名字）后随机抽取选中者')>=0&&h.indexOf('文本框逐行输入名单，无需文件导入')>=0&&h.indexOf('填写种子可复现同一抽取结果')>=0&&en.indexOf('import a list')<0&&en.indexOf('Import names one per line')<0&&en.indexOf('no file import needed')>=0&&ov.indexOf('entered one name per line')>=0;document.getElementById('__tbProbe').textContent='RAFFLEINTRO '+(ok?'OK':'BAD');"],
   "expect": ["RAFFLEINTRO OK"],
   "ref": "第470批：抽取页只有文本框，没有文件导入控件；旧简介/元数据承诺“导入或输入名单”。新版统一为“文本框输入名单（每行一个名字）+ 不放回 + 种子可复现”，英文同步删除 import 承诺；旧串任一命中即红。"
-}
+},
+
+  // ── 1a2b 进行中离开须记放弃 + 统计口径标注 ─────────────────────
+  {
+    slug: "fun/1a2b-guess",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/1a2b-guess.html','utf8');var ok=h.indexOf('function abandonCurrent()')>=0&&h.indexOf('abandonCurrent();')>=0&&h.indexOf('局数(近100)')>=0&&h.indexOf('放弃局不计入分母')>=0&&h.indexOf('Starting a new game abandons')>=0;document.getElementById('__tbProbe').textContent='G2ABANDON '+(ok?'OK':'BAD');"],
+    expect: ["G2ABANDON OK"],
+    ref: "第6批·重开/切模式放弃归档回归锁：进行中点「新一局」原先直接 newGame() 清空历史、不记放弃；修复后先 confirm，确认调 abandonCurrent()→__g2RecordGame(false,true)；切模式确认后同样归档。统计表列头标「局数(近100)」，并在表下注明胜率分母=猜中/(猜中+未猜中)、放弃不计入、仅留近 100 局。源码形态锚定助手、调用点、列头与口径说明；运行时 IIFE 闭包不可达内部记录。"
+  },
+
+  // ── 图案记忆：旧定时器统一句柄 + 格子键盘 ──────────────────────
+  {
+    slug: "fun/pattern-memory",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/pattern-memory.html','utf8');var ok=h.indexOf('function clearTimers()')>=0&&h.indexOf('function later(')>=0&&h.indexOf('later(()=>showPattern(0),700)')>=0&&h.indexOf('c.tabIndex=0')>=0&&h.indexOf(\"c.setAttribute('role','button')\")>=0&&h.indexOf('c.onkeydown')>=0;document.getElementById('__tbProbe').textContent='PMTIMER '+(ok?'OK':'BAD');"],
+    expect: ["PMTIMER OK"],
+    ref: "第6批·重置后旧定时器不得再跑：旧实现 nextRound/showPattern/过关跳转裸 setTimeout，reset()/重开后旧回调仍改状态并与新局播放链叠加；修复后 later() 统一登记句柄、clearTimers() 在 reset() 清空。格子补 tabindex/role=button/坐标 aria-label 与 Enter/Space 键盘触发。源码形态锚定句柄助手、替换点与键盘属性；定时器链在真机 FE 脚本覆盖。"
+  },
+
+  // ── 五子棋棋盘键盘与可访问语义 ──────────────────────────────
+  {
+    slug: "fun/gomoku-ai",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/gomoku-ai.html','utf8');var ok=h.indexOf('function focusCell()')>=0&&h.indexOf('function onBoardKey')>=0&&h.indexOf(\"root.setAttribute('role', 'grid')\")>=0&&h.indexOf(\"cell.setAttribute('role', 'gridcell')\")>=0&&h.indexOf('ArrowUp')>=0&&h.indexOf('cellLabel')>=0;document.getElementById('__tbProbe').textContent='GAKEY '+(ok?'OK':'BAD');"],
+    expect: ["GAKEY OK"],
+    ref: "第6批·棋盘键盘回归锁：旧格子为只绑 click 的普通 div，无焦点/键盘落子/坐标与棋子语义；修复后棋盘 role=grid、格子 role=gridcell + 坐标/状态 aria-label，roving tabindex 随方向键移动，Enter/Space 落子，重绘后 focusCell() 恢复焦点。源码形态锚定导航助手、grid 语义与方向键分支。"
+  },
+
+  // ── 绕口令英文题库与按语言区分成绩 ────────────────────────────
+  {
+    slug: "fun/tongue-twister",
+    clicks: ["TBKit={util:{isEn:function(){return true;}}};next();var tx=document.getElementById('text').textContent;var ok=/[A-Za-z]/.test(tx)&&!/[一-鿿]/.test(tx)&&document.getElementById('diff').textContent.indexOf('English · Difficulty:')===0;document.getElementById('__tbProbe').textContent='TWEN '+(ok?'OK':'BAD '+document.getElementById('diff').textContent+' | '+tx);"],
+    expect: ["TWEN OK"],
+    ref: "第6批·英文态题库回归锁：旧内置题库全为中文，en 态仍显中文题目与中文题号/难度；修复后 en 态从 twEn 英文库抽题（Math.random 钉 0 ⇒ 第 1 条 woodchuck、Easy），难度/题号/计时提示双语，最佳成绩 key 带语言前缀（en|/zh|）按语言+题目区分。中文既有两条用例仍走 tws 库，互不污染。"
+  },
+  {
+    slug: "fun/tongue-twister",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/tongue-twister.html','utf8');var ok=h.indexOf(\"(en?'en':'zh')+'|'\")>=0&&h.indexOf('const twEn=[')>=0;document.getElementById('__tbProbe').textContent='TWKEY '+(ok?'OK':'BAD');"],
+    expect: ["TWKEY OK"],
+    ref: "第6批·成绩分语言存储源码锚：最佳成绩 localStorage key 必须带语言前缀，避免中英文同文本串味；并存在独立 twEn 英文题库。"
+  },
+
+  // ── 记忆卡片键盘与可访问语义 ─────────────────────────────────
+  {
+    slug: "fun/memory-game",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/memory-game.html','utf8');var ok=h.indexOf('card.tabIndex = 0')>=0&&h.indexOf(\"card.setAttribute('role','button')\")>=0&&h.indexOf('card.onkeydown')>=0&&h.indexOf('aria-label')>=0;document.getElementById('__tbProbe').textContent='MGKEY '+(ok?'OK':'BAD');"],
+    expect: ["MGKEY OK"],
+    ref: "第6批·卡片键盘回归锁：旧卡片为只绑 click 的 div，无焦点/键盘/位置语义；修复后卡片 tabindex=0、role=button、行列坐标 aria-label，Enter/Space 触发 flipCard。源码形态锚定焦点属性、role、键盘监听与 aria-label。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

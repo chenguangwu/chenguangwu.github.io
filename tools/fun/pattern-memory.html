@@ -212,6 +212,10 @@
 <script>
 const SIZE=16;
 let cells,pattern,userIdx,level,accepting;
+let timers=[];
+function later(fn,ms){ const id=setTimeout(fn,ms); timers.push(id); return id; }
+function clearTimers(){ timers.forEach(function(id){ clearTimeout(id); }); timers=[]; }
+function pmEn(){ try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) return TBKit.util.isEn(); }catch(e){} return document.documentElement.getAttribute('lang')==='en-US'; }
 
 function buildGrid(){
   const g=document.getElementById('grid');
@@ -221,7 +225,11 @@ function buildGrid(){
     const c=document.createElement('div');
     c.className='cell';
     c.dataset.i=i;
+    c.tabIndex=0;
+    c.setAttribute('role','button');
+    c.setAttribute('aria-label', pmEn()?('Row '+(Math.floor(i/4)+1)+' Column '+((i%4)+1)):('第 '+(Math.floor(i/4)+1)+' 行第 '+((i%4)+1)+' 列'));
     c.onclick=()=>userClick(i);
+    c.onkeydown=(e)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); userClick(i); } };
     g.appendChild(c);
     cells.push(c);
   }
@@ -232,6 +240,7 @@ function start(){
   nextRound();
 }
 function reset(){
+  clearTimers();
   pattern=[];
   userIdx=0;
   level=1;
@@ -252,7 +261,7 @@ function nextRound(){
   }
   document.getElementById('status').textContent=`第 ${level} 关：观察 ${count} 个格子`;
   const __h1=`<p>第 ${level} 关</p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
-  setTimeout(()=>showPattern(0),700);
+  later(()=>showPattern(0),700);
 }
 function showPattern(i){
   if(i>=pattern.length){
@@ -262,9 +271,9 @@ function showPattern(i){
   }
   const c=cells[pattern[i]];
   c.classList.add('lit');
-  setTimeout(()=>{
+  later(()=>{
     c.classList.remove('lit');
-    setTimeout(()=>showPattern(i+1),200);
+    later(()=>showPattern(i+1),200);
   },Math.max(300,500-level*20));
 }
 function userClick(i){
@@ -277,7 +286,7 @@ function userClick(i){
       accepting=false;
       level++;
       const __h2=`<p style="color:var(--success);">✅ 通关第 ${level-1} 关</p>`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h2;
-      setTimeout(()=>{buildGrid();nextRound();},1000);
+      later(()=>{buildGrid();nextRound();},1000);
     }
   }else{
     c.classList.add('wrong');
