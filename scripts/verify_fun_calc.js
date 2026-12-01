@@ -810,6 +810,103 @@ const CASES = [
     ],
     expect: ["SPDEMO OK"],
     ref: "第5批·拼图演示回调隔离回归锁：自动还原定时回调统一登记 solveTimer，局次令牌 solveToken 在重开/换模式/换尺寸时作废旧链路；旧演示步骤不得再移动新棋盘、不得把新局置为已结束。源码锚定句柄、令牌、cancelSolve 调用点；真机演示中途开新局序列由复核覆盖。"
+  },
+
+  // ── 第6批：绕口令难度筛选与指定题练习 ──────────────────────────
+  {
+    slug: "fun/tongue-twister",
+    clicks: [
+      "(function(){"
+      +"var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/tongue-twister.html','utf8'));"
+      +"var okSrc=src.indexOf('diffFilter')>=0&&src.indexOf('renderList')>=0&&src.indexOf('retryCurrent')>=0&&src.indexOf('filteredPool')>=0;"
+      +"document.getElementById('diffFilter').value='地狱';"
+      +"var rows=filteredPool();"
+      +"var okPool=rows.length===3&&rows.every(function(x){return x.item.d==='地狱';});"
+      +"loadByIndex(rows[0].orig);"
+      +"var okShow=document.getElementById('diff').textContent.indexOf('地狱')>=0;"
+      +"retryCurrent();"
+      +"var okRetry=document.getElementById('twRetryBtn').disabled===false;"
+      +"document.getElementById('__tbProbe').textContent='TWDIFF '+((okSrc&&okPool&&okShow&&okRetry)?'OK':'BAD src='+okSrc+' pool='+okPool+' show='+okShow+' retry='+okRetry);"
+      +"})()"
+    ],
+    expect: ["TWDIFF OK"],
+    ref: "第6批·难度筛选与指定题练习回归锁：筛选下拉按难度过滤题库（地狱 3 条），题目列表与 loadByIndex 可指定某条练习，重练本题按钮可用；源码锚定 diffFilter/renderList/filteredPool/retryCurrent。默认态筛选为全部、列表渲染全部 20 条，锚串不出现。"
+  },
+
+  // ── 第6批：眨眼计数后台切出中断 ────────────────────────────────
+  {
+    slug: "fun/blink-counter",
+    clicks: [
+      "(function(){"
+      +"var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/blink-counter.html','utf8'));"
+      +"var okSrc=src.indexOf('visibilitychange')>=0&&src.indexOf(\"addEventListener('blur'\")>=0&&src.indexOf('interrupted')>=0&&src.indexOf('Date.now()>=deadline')>=0;"
+      +"document.getElementById('duration').value='30';startTest();"
+      +"__blinkOnHidden();"
+      +"var okState=(!running&&interrupted===true&&document.getElementById('tapBtn').disabled===true);"
+      +"document.getElementById('__tbProbe').textContent='BLINKBG '+((okSrc&&okState)?'OK':'BAD src='+okSrc+' run='+running+' int='+interrupted);"
+      +"})()"
+    ],
+    expect: ["BLINKBG OK"],
+    ref: "第6批·后台切出中断回归锁：测试中标签隐藏/窗口失焦即作废本次测试（interrupted=true、running=false、计数按钮禁用），切回时已过截止立即结束；计时按单调截止时间计算，中断提示为中性、不出健康结论。源码锚定 visibilitychange/blur/interrupted/deadline 边界。"
+  },
+
+  // ── 第6批：数独粘贴求解与唯一解文案对齐 ───────────────────────
+  {
+    slug: "fun/generator-2",
+    clicks: [
+      "(function(){"
+      +"var sol=['5 3 4 6 7 8 9 1 2','6 7 2 1 9 5 3 4 8','1 9 8 3 4 2 5 6 7','8 5 9 7 6 1 4 2 3','4 2 6 8 5 3 7 9 1','7 1 3 9 2 4 8 5 6','9 6 1 5 3 7 2 8 4','2 8 7 4 1 9 6 3 5','3 4 5 2 8 6 1 7 9'].join('\\n');"
+      +"var parsed=parsePuzzle(sol);"
+      +"var okOk=!!(parsed.board&&parsed.board[0][0]===5&&parsed.board[8][8]===9);"
+      +"var b=parsed.board.map(function(r){return r.slice();});"
+      +"var okSolve=solve(b)===true&&b[0][0]===5&&b[8][8]===9;"
+      +"var conflict='5 3 4 6 7 8 9 1 5\\n'+sol.split('\\n').slice(1).join('\\n');"
+      +"var bad=parsePuzzle(conflict);"
+      +"var okBad=!!(bad.err&&bad.err.indexOf('冲突')>=0);"
+      +"var src=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/generator-2.html','utf8'));"
+      +"var okCopy=src.indexOf('校验唯一解，确保有且仅有')<0&&src.indexOf('solvePasted')>=0&&src.indexOf('parsePuzzle')>=0;"
+      +"document.getElementById('__tbProbe').textContent='G2SOLVE '+((okOk&&okSolve&&okBad&&okCopy)?'OK':'BAD ok='+okOk+' sol='+okSolve+' bad='+okBad+' copy='+okCopy);"
+      +"})()"
+    ],
+    expect: ["G2SOLVE OK"],
+    ref: "第6批·粘贴求解与文案对齐回归锁：合法题目 parsePuzzle 解析为 9×9 且回溯 solve 成功填出；同行重复已知数返回「冲突」中性错误；源码不再承诺校验唯一解（旧「校验唯一解，确保有且仅有」必须消失），含 solvePasted/parsePuzzle 求解入口。默认求解区为空，锚串不出现。"
+  },
+
+  // ── 第6批：CPS 准备回调局次隔离与键盘激活 ─────────────────────
+  {
+    slug: "fun/cps-test",
+    clicks: [
+      "(function(){"
+      +"start();reset();"
+      +"var okState=(state==='idle'&&clicks===0&&timer===null&&waitTimer===null);"
+      +"var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/cps-test.html','utf8'));"
+      +"var okSrc=src.indexOf('round')>=0&&src.indexOf('myRound!==round')>=0&&src.indexOf('onAreaKey')>=0&&src.indexOf('tabindex=\"0\"')>=0;"
+      +"document.getElementById('__tbProbe').textContent='CPSTOKEN '+((okState&&okSrc)?'OK':'BAD st='+state+' clk='+clicks+' src='+okSrc);"
+      +"})()"
+    ],
+    expect: ["CPSTOKEN OK"],
+    ref: "第6批·准备回调局次隔离回归锁：开局后立即重置，准备/计时定时器全部清除、局次令牌作废旧链路，旧 setTimeout 不得把新一轮自动带入计时；点击区 role=button + tabindex=0 + 回车/空格键盘激活。默认 idle、定时器句柄为 null，锚串不出现。"
+  },
+
+  // ── 第6批：俄罗斯方块自然下落不计软降分 ────────────────────────
+  {
+    slug: "fun/tetris",
+    clicks: [
+      "(function(){"
+      +"startGame();"
+      +"var s0=__tbTetris.score();"
+      +"__tbTetris.gravityStep();__tbTetris.gravityStep();"
+      +"var s1=__tbTetris.score();"
+      +"var dropped=__tbTetris.softDrop();"
+      +"var s2=__tbTetris.score();"
+      +"var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/tetris.html','utf8'));"
+      +"var okSrc=src.indexOf('function gravityStep')>=0&&src.indexOf('function softDrop')>=0&&src.indexOf('gravityStep(); // 自然下落')>=0;"
+      +"var ok=(s0===0&&s1===0&&dropped===true&&s2===1&&okSrc);"
+      +"document.getElementById('__tbProbe').textContent='TETRISSD '+(ok?'OK':'BAD s0='+s0+' s1='+s1+' s2='+s2+' dr='+dropped+' src='+okSrc);"
+      +"})()"
+    ],
+    expect: ["TETRISSD OK"],
+    ref: "第6批·软降仅主动操作计分回归锁：自然重力下落 gravityStep 不得加分，玩家主动软降 softDrop 每格 +1；开局初始分为 0，两次自然下落仍为 0，一次主动软降后为 1。源码锚定两函数拆分与 gameTick 调用 gravityStep；硬降 +2/消行 100/300/500/800×等级 规则不变。"
   }
 ];
 async function main() {
