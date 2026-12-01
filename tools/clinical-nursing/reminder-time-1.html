@@ -340,7 +340,7 @@
   <ul>
     <li>本工具纯前端运行，数据存储在浏览器本地，不会上传</li>
     <li>倒计时结束时会有声音提示，请确保浏览器未静音</li>
-    <li>本工具仅辅助计时，不能替代专业护理判断</li>
+    <li>本工具仅辅助计时，不能替代专业护理判断；页面切到后台、设备休眠或关闭页面时提醒可能延迟或失效，不得作为唯一计时依据</li>
     <li>冷敷过程中如出现异常，请立即停止并就医</li>
   </ul>
 </div>
@@ -360,6 +360,7 @@ var state = {
   remainSec: 0,
   startTime: 0,
   ticker: null,
+  lastTickTs: 0,
   checkInterval: 0,
   nextCheckAt: 0,
   pendingCheck: false
@@ -394,6 +395,23 @@ function __previewPlan(){
     : '输入方案：冷敷 ' + coldMin + ' 分钟 → 休息 ' + restMin + ' 分钟；每 ' + checkMin + ' 分钟检查皮肤';
 }
 
+function saveTimerState(){
+  try{
+    if(state.running) localStorage.setItem('tb_cold_timer_state', JSON.stringify({phase:state.phase,running:state.running,paused:state.paused,totalSec:state.totalSec,remainSec:state.remainSec,startTime:state.startTime,lastTickTs:state.lastTickTs,checkInterval:state.checkInterval,nextCheckAt:state.nextCheckAt,pendingCheck:state.pendingCheck}));
+    else localStorage.removeItem('tb_cold_timer_state');
+  }catch(e){}
+}
+function restoreTimerState(){
+  try{
+    var d=JSON.parse(localStorage.getItem('tb_cold_timer_state')||'null');
+    if(!d||!d.running) return;
+    state.phase=d.phase; state.running=true; state.paused=d.paused; state.totalSec=d.totalSec; state.remainSec=d.remainSec; state.startTime=d.startTime; state.checkInterval=d.checkInterval; state.nextCheckAt=d.nextCheckAt; state.pendingCheck=d.pendingCheck;
+    state.lastTickTs=d.lastTickTs||Date.now();
+    if(!state.paused){ var el=Math.floor((Date.now()-state.lastTickTs)/1000); if(el>0){ state.remainSec=Math.max(0,state.remainSec-el); state.lastTickTs+=el*1000; } }
+    showButtons(); updateTimerDisplay(); startTicker();
+    showAlert('tip-warn','⏱ 已恢复上次计时','检测到未结束的冷敷计时，已按真实时间恢复；后台/休眠期间的提醒可能已延迟，请核对实际经过时间。');
+  }catch(e){}
+}
 function init(){
   loadData();
   // 语音提示需用户交互后可用
@@ -401,7 +419,10 @@ function init(){
   renderStats();
   __previewPlan();
   try { __coldChart(); } catch(e) {}
+  restoreTimerState();
 }
+window.addEventListener('visibilitychange',function(){ if(!document.hidden) tick(); });
+window.addEventListener('beforeunload',function(){ saveTimerState(); });
 
 function selectArea(el){
   document.querySelectorAll('.area-chip').forEach(function(c){ c.classList.remove('active'); });
@@ -471,6 +492,8 @@ function startSession(){
   state.checkInterval = checkMin * 60;
   state.nextCheckAt = state.checkInterval;
   state.pendingCheck = false;
+  state.lastTickTs = Date.now();
+  saveTimerState();
 
   showButtons();
   hideAlert();
@@ -546,7 +569,12 @@ function startTicker(){
 
 function tick(){
   if(!state.running || state.paused) return;
-  state.remainSec--;
+  var now=Date.now();
+  var elapsed=Math.floor((now-(state.lastTickTs||now))/1000);
+  if(elapsed<=0) return;
+  state.lastTickTs += elapsed*1000;
+  state.remainSec -= elapsed;
+  if(state.remainSec < 0) state.remainSec = 0;
 
   // 皮肤检查提醒（仅在冷敷阶段）
   if(state.phase === PHASE.COLD){
@@ -603,6 +631,7 @@ function markSkinCheck(){
   state.pendingCheck = false;
   state.phase = PHASE.COLD;
   state.nextCheckAt = (state.totalSec - state.remainSec) + state.checkInterval;
+  saveTimerState();
   hideAlert();
   showButtons();
   updateTimerDisplay();
@@ -612,6 +641,8 @@ function markSkinCheck(){
 function togglePause(){
   if(!state.running) return;
   state.paused = !state.paused;
+  state.lastTickTs = Date.now();
+  saveTimerState();
   document.getElementById('pauseBtn').textContent = state.paused ? '▶ 继续' : '⏸ 暂停';
   if(state.paused){
     showAlert('tip-info', '⏸ 已暂停', '计时已暂停，点击"继续"恢复。');
@@ -645,6 +676,7 @@ function resetTimer(){
   state.totalSec = coldMin * 60;
   state.remainSec = coldMin * 60;
   state.pendingCheck = false;
+  try{ localStorage.removeItem('tb_cold_timer_state'); }catch(e){}
   hideAlert();
   updateTimerDisplay();
 }

@@ -951,6 +951,39 @@ const CASES = [
     ref: "运行中锁定敏感度：正常皮肤 20 分钟计时启动后，把敏感度改成糖尿病必须回退为 normal、选择器禁用、总时长不变，并展示“本次计时方案：正常皮肤 · 20 分钟”；旧实现只改建议、倒计时仍按旧方案结束。"
   },
 
+
+  {
+    slug: "clinical-nursing/cvc-maintenance",
+    clicks: ["document.getElementById('cathVol').value='';calc();var bad=document.getElementById('cvcInvalid');var a=(document.getElementById('perLumen').textContent==='—'&&bad&&bad.textContent.indexOf('不能留空')>=0&&!window.__EMR_SUM);document.getElementById('cathVol').value='1.5';calc();var e2=document.getElementById('cvcInvalid');var b=(document.getElementById('perLumen').textContent==='3.5'&&(!e2||e2.style.display==='none'||e2.textContent==='')&&!!window.__EMR_SUM);document.getElementById('result').innerHTML+='<div>CVC '+((a&&b)?'OK':'BAD '+a+'/'+b)+'</div>';"],
+    expect: ["CVC OK"],
+    ref: "空导管容积不得按 1 mL 默认：清空后结果全部为「—」、护理记录置空并提示补全；恢复 1.5 mL 后回 3.5 mL/管腔且错误消失。旧实现 `parseFloat||1` 把空值当 1。"
+  },
+  {
+    slug: "clinical-nursing/cycle-7",
+    clicks: ["var __csv='';var old=ToolBox.downloadText;ToolBox.downloadText=function(n,t){__csv=t;};active={patient:'P1',type:'约束带',startTs:Date.now()-60000,alarmed:false,warned:false};sessions=[];exportData();ToolBox.downloadText=old;var line=__csv.split('\\n').pop();document.getElementById('historyList').innerHTML+='<div>C7EXP '+((line.split(',')[4]==='1')?'OK':'BAD '+line)+'</div>';"],
+    expect: ["C7EXP OK"],
+    ref: "进行中记录导出时长统一毫秒→分钟：开始 60 秒后导出应为 1 分钟；旧实现把毫秒差直接除以 60，得到约 1000 分钟。"
+  },
+  {
+    slug: "clinical-nursing/cycle-7",
+    clicks: ["try{localStorage.setItem(KEY,JSON.stringify({sessions:[{patient:'OTHER',startTs:1,endTs:2,duration:1}],active:null,rev:5,writer:'other'}));}catch(e){};sessions=[{patient:'LOCAL',startTs:3,endTs:4,duration:1}];save();var st=JSON.parse(localStorage.getItem(KEY));document.getElementById('historyList').innerHTML+='<div>C7MERGE '+((st.sessions.length===2&&st.sessions.some(function(x){return x.patient==='OTHER'})&&st.sessions.some(function(x){return x.patient==='LOCAL'}))?'OK':'BAD '+JSON.stringify(st))+'</div>';"],
+    expect: ["C7MERGE OK"],
+    ref: "多标签保存合并：localStorage 已有 other 标签记录、本页内存只有 LOCAL，save 必须合并两条而不是覆盖；旧实现直接写本页 sessions，OTHER 被丢失。"
+  },
+  {
+    slug: "clinical-nursing/pressure-injury-description",
+    inputs: { woundL: "3", woundW: "2", woundD: "0" },
+    clicks: ["selectStage('2',{classList:{add:function(){}}});generate();document.getElementById('descOutput').innerHTML+='<div>PIQUAL '+((window.__EMR_NOTE&&window.__EMR_NOTE.indexOf('处置建议待伤口/造口专科评估')>=0&&window.__EMR_NOTE.indexOf('非个体医嘱')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["PIQUAL OK"],
+    ref: "处置建议限定：压力性损伤生成的护理记录必须标明建议待伤口/造口专科评估、非个体医嘱，并提示结合灌注/焦痂/感染；旧文案把清创、敷料、换药间隔直接写成处置指令。"
+  },
+  {
+    slug: "clinical-nursing/reminder-time-1",
+    clicks: ["state.running=true;state.paused=false;state.phase=PHASE.COLD;state.totalSec=1200;state.remainSec=1200;state.lastTickTs=Date.now()-5000;state.checkInterval=300;state.nextCheckAt=300;state.pendingCheck=false;tick();var d=1200-state.remainSec;document.getElementById('historyList').innerHTML+='<div>REMT '+((d>=4&&d<=6)?'OK':'BAD '+d)+'</div>';"],
+    expect: ["REMT OK"],
+    ref: "后台节流按真实时间结算：模拟 5 秒未触发、再次 tick 时应一次扣减约 5 秒，而不是只减 1 秒；旧实现每秒固定减 1，后台恢复后倒计时滞后。"
+  },
+
 ];
 async function main() {
   const only = process.argv.slice(2);

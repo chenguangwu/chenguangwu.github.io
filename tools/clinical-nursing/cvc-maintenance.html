@@ -330,11 +330,27 @@ function selectType(type, btn){
 }
 
 function calc(){
-  var lumens = parseInt(document.getElementById('lumens').value) || 1;
+  var lumens = parseInt(document.getElementById('lumens').value, 10);
   var flushType = document.getElementById('flushType').value;
-  var cathVol = parseFloat(document.getElementById('cathVol').value) || 1;
-  var extra = parseFloat(document.getElementById('extraFlush').value) || 0;
+  var volRaw = document.getElementById('cathVol').value;
+  var extraRaw = document.getElementById('extraFlush').value;
+  var cathVol = parseFloat(volRaw);
+  var extra = extraRaw === '' ? 0 : parseFloat(extraRaw);
   var cfg = typeConfig[currentType];
+  var bad = [];
+  if(!isFinite(lumens) || lumens < 1 || lumens > 4) bad.push('管腔数须为 1–4');
+  if(volRaw === '' || !isFinite(cathVol) || cathVol <= 0 || cathVol > 20) bad.push('导管标称容积须为 0–20 mL 的实测值，不能留空或用默认值');
+  if(!isFinite(extra) || extra < 0 || extra > 20) bad.push('附加冲管量须为 0–20 mL');
+  var oldErr=document.getElementById('cvcInvalid');
+  if(bad.length){
+    window.__EMR_SUM=null;
+    ['perLumen','totalFlush','totalLock','heparinAmt','flushTimes'].forEach(function(id){var e=document.getElementById(id);if(e)e.textContent='—';});
+    if(!oldErr){var d=document.createElement('div');d.id='cvcInvalid';d.className='tip-box tip-error tb-guard';d.style.marginTop='10px';document.getElementById('result').appendChild(d);oldErr=d;}
+    oldErr.style.display='block';
+    oldErr.textContent='⚠ '+bad.join('；')+'。请补全实测参数后再计算，结果与护理记录已清空。';
+    return;
+  }
+  if(oldErr){ oldErr.style.display='none'; oldErr.textContent=''; }
   
   var perLumen = cathVol + extra;
   var lockPerLumen = cathVol + (cathVol * 0.2);
@@ -355,6 +371,7 @@ function calc(){
 }
 
 function copyResult(){
+  if(!window.__EMR_SUM){ ToolBox.showToast('当前没有有效结果，请先补全导管容积与管腔数。','warning'); return; }
   var cfg = typeConfig[currentType];
   var text = '深静脉置管维护方案\n导管类型：' + cfg.name + '\n管腔数：' + document.getElementById('lumens').value + '\n每管腔冲管量：' + document.getElementById('perLumen').textContent + 'mL\n总冲管量：' + document.getElementById('totalFlush').textContent + 'mL\n总封管量：' + document.getElementById('totalLock').textContent + 'mL\n生成时间：' + new Date().toLocaleString('zh-CN');
   ToolBox.copyText(text, i18nText('msg558'));

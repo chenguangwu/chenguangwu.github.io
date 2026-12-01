@@ -295,6 +295,8 @@ var active = null;      // 当前进行中的约束
 var selectedType = '约束带';
 var selectedSkin = '正常';
 var pendingReleaseIdx = -1;
+var __c7TabId = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+var __c7Rev = 0;
 
 var ALARM_SEC = 2 * 60 * 60;       // 2小时
 var WARN_SEC = 1.5 * 60 * 60;      // 1.5小时预警
@@ -308,8 +310,28 @@ function loadData(){
   } catch(e){ sessions = []; active = null; }
 }
 function save(){
-  try { localStorage.setItem(KEY, JSON.stringify({ sessions:sessions, active:active })); } catch(e){}
+  try {
+    var stored = JSON.parse(localStorage.getItem(KEY) || '{}');
+    if(stored && stored.writer && stored.writer !== __c7TabId){
+      // 另一标签页已写入：按 startTs/endTs 合并历史，进行中状态取开始更晚的一条，避免旧内存覆盖
+      var map = {};
+      (stored.sessions || []).forEach(function(x){ map[String(x.startTs)+'|'+String(x.endTs)+'|'+(x.patient||'')] = x; });
+      sessions.forEach(function(x){ map[String(x.startTs)+'|'+String(x.endTs)+'|'+(x.patient||'')] = x; });
+      sessions = Object.keys(map).map(function(k){ return map[k]; }).sort(function(a,b){ return a.startTs - b.startTs; });
+      if(stored.active && (!active || (stored.active.startTs || 0) > (active.startTs || 0))) active = stored.active;
+      ToolBox.showToast(__emrEn()?'Another tab updated the log; records were merged. Review the active restraint.':'检测到其他标签页更新，已合并记录；请核对当前进行中的约束。','warning');
+    }
+    __c7Rev = Math.max(__c7Rev, Number(stored.rev) || 0) + 1;
+    localStorage.setItem(KEY, JSON.stringify({ sessions:sessions, active:active, rev:__c7Rev, writer:__c7TabId }));
+  } catch(e){}
 }
+window.addEventListener('storage', function(e){
+  if(e.key !== KEY) return;
+  try {
+    loadData(); renderActive(); renderHistory(); renderDaily(); __rstChart();
+    ToolBox.showToast(__emrEn()?'Log updated in another tab.':'其他标签页已更新记录，本页已同步。','info');
+  } catch(err){}
+});
 
 function nowStr(){
   var d = new Date();
@@ -851,7 +873,7 @@ function exportData(){
     lines.push([s.patient, s.type, new Date(s.startTs).toLocaleString(en?'en-US':'zh-CN'), new Date(s.endTs).toLocaleString(en?'en-US':'zh-CN'), mins, __c7Skin(s.skin), s.note || '', s.date].map(ToolBox.csvCell).join(','));
   });
   if(active){
-    var amins = Math.round((Date.now() - active.startTs) / 60);
+    var amins = Math.round((Date.now() - active.startTs) / 60000);
     lines.push([active.patient, active.type, new Date(active.startTs).toLocaleString(en?'en-US':'zh-CN'), en?'In progress':'进行中', amins, '-', '-', todayStr()].map(ToolBox.csvCell).join(','));
   }
   ToolBox.downloadText((en?'restraint-log_':'约束记录_') + todayStr() + '.csv', '\uFEFF'+lines.join('\n'), 'text/csv;charset=utf-8');
