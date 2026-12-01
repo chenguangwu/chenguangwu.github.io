@@ -972,6 +972,56 @@ const CASES = [
     ],
     expect: ["PONGSCOPE OK"],
     ref: "第7批·按键作用域回归锁：旧实现 document 级无条件拦截空格/上下方向键并 preventDefault，妨碍正文滚动、按钮空格激活与输入。修复后监听挂到画布：仅画布聚焦且目标非控件（INPUT/SELECT/TEXTAREA/BUTTON/可编辑）时响应，失焦清空按键；源码锚定 canvas 级 keydown/keyup/blur 与控件排除，document 上不再有按键监听。"
+  },
+
+  // ── 第8批·血型性格：复制取键改用稳定 data-key，不依赖翻译后文本 ──
+  {
+    slug: "fun/blood-type-personality",
+    clicks: [
+      "showBlood('A');showBlood('B');var k1=currentKey();showBlood('O');var k2=currentKey();showBlood('AB');var k3=currentKey();var ok=k1==='B'&&k2==='O'&&k3==='AB'&&!!bloods['AB']&&!!bloods['A']&&!!bloods['B']&&!!bloods['O'];document.getElementById('__tbProbe').textContent='BLOODKEY '+(ok?'OK':'BAD '+k1+k2+k3);"
+    ],
+    expect: ["BLOODKEY OK"],
+    ref: "第8批·复制取键回归锁：旧 currentKey() 从翻译后按钮可见文本去掉「型」推导血型键，英文态按钮译为 Type A 等后找不到 bloods 数据。修复后按钮带 data-key、内部 curKey 跟随 showBlood，取键不依赖可见文本；探针依次切到 B/O/AB，断言 currentKey 与 bloods 四型均可解析。"
+  },
+
+  // ── 第8批·反应测试：核心区改原生按钮，键盘可聚焦激活 ──
+  {
+    slug: "fun/reaction-tester",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/reaction-tester.html','utf8'));var ok=src.indexOf('id=\"target\"')>=0&&src.indexOf('<button type=\"button\" class=\"target idle\" id=\"target\"')>=0&&src.indexOf('aria-live=\"polite\"')>=0&&src.indexOf('div class=\"target idle\"')<0;document.getElementById('__tbProbe').textContent='RTKEY '+(ok?'OK':'BAD');"
+    ],
+    expect: ["RTKEY OK"],
+    ref: "第8批·键盘可达回归锁：旧核心反应区是仅绑 onclick 的 div，不可聚焦、键盘无法触发。修复后改为原生 button（可 Tab 聚焦、Enter/Space 激活）并带 aria-live 播报状态；源码锚定 #target 为 button 且不再是 div、含 aria-live。切出页面作废逻辑保持不动。桩环境不回读元素 tagName，故走源码锚，真机焦点/按键由复核覆盖。"
+  },
+
+  // ── 第8批·猜单词：历史按局各记一次，终局重复点击不重复入账 ──
+  {
+    slug: "fun/hangman",
+    clicks: [
+      "var __cap=[];TBKit={util:{isEn:function(){return false;}},history:{record:function(r){__cap.push(r);}},chart:{line:function(){}},matrix:{table:function(){}}};start();over=true;wrong=2;target='x';__ehm();__ehm();var once=__cap.length===1;recordResult(true,2);var a=wins;recordResult(true,2);var b=wins;document.getElementById('__tbProbe').textContent='HMROUND '+(once&&b===a?'OK':'BAD cap='+__cap.length+' w='+a+'/'+b);"
+    ],
+    expect: ["HMROUND OK"],
+    ref: "第8批·按局入账回归锁：旧历史按错误次数/胜负/单词内容去重，相同结果连续两局战绩+2 而趋势只加一条；终局后再点字母包装函数仍写历史。修复后每局唯一 roundSeq 只记一次（recorded 守卫 + __lastLoggedRound），终局禁用字母按钮；探针模拟终局后两次调 __ehm 断言历史仅 1 条，recordResult 重复调用不重复计胜。"
+  },
+
+  // ── 第8批·井字棋：悔棋取消待执行 AI 定时器并作废令牌 ──
+  {
+    slug: "fun/tic-tac-toe",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/tic-tac-toe.html','utf8'));var ok=src.indexOf('let aiToken = 0;')>=0&&src.indexOf('aiToken++')>=0&&src.indexOf('if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}')>=0&&src.indexOf('aiToken===token')>=0&&src.indexOf('id=\"undoBtn\"')>=0&&src.indexOf('function syncUndoBtn()')>=0;document.getElementById('__tbProbe').textContent='TTTUNDO '+(ok?'OK':'BAD');"
+    ],
+    expect: ["TTTUNDO OK"],
+    ref: "第8批·悔棋取消 AI 定时器回归锁：旧人机模式等待电脑落子时悔棋，未清定时器且回合被设回 X，旧定时器随后仍让 O 落子导致棋盘/回合不一致。修复后悔棋先 clearTimeout(aiTimer) 并作废 aiToken 令牌，按实际撤销步数恢复；AI 思考期禁用悔棋按钮（undoBtn + syncUndoBtn）。源码锚定令牌声明/递增、定时器清理、令牌回调校验与悔棋按钮锁；桩环境 minimax/querySelectorAll 不建模，真机等待中悔棋链路由复核覆盖。"
+  },
+
+  // ── 第8批·打砖块：键盘监听收窄到画布，放行输入控件 ──
+  {
+    slug: "fun/breakout",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/breakout.html','utf8'));var ok=src.indexOf(\"canvas.addEventListener('keydown'\")>=0&&src.indexOf(\"canvas.addEventListener('keyup'\")>=0&&src.indexOf(\"document.addEventListener('keydown'\")<0&&src.indexOf(\"document.addEventListener('keyup'\")<0&&src.indexOf('isControlTarget')>=0&&src.indexOf('tabindex=\"0\"')>=0;document.getElementById('__tbProbe').textContent='BRSCOPE '+(ok?'OK':'BAD');"
+    ],
+    expect: ["BRSCOPE OK"],
+    ref: "第8批·按键作用域回归锁：旧打砖块在 document 全局监听空格/方向键/A/D 并 preventDefault，焦点在搜索框或文本框时无法输入、方向键控制挡板而非移动光标。修复后按键监听挂到画布（tabindex=0 可聚焦），目标为 INPUT/SELECT/TEXTAREA/BUTTON/可编辑元素时放行；源码锚定 canvas 级 keydown/keyup 与控件排除，document 上不再有按键监听。"
   }
 ];
 async function main() {
