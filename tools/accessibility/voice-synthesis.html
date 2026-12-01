@@ -145,18 +145,18 @@
         </div>
         <div class="ctrl">
           <label for="rate">语速（<span id="rateVal">1.0</span>）</label>
-          <input type="range" id="rate" min="0.5" max="2" step="0.1" value="1" oninput="document.getElementById('rateVal').textContent=this.value">
+          <input type="range" id="rate" min="0.5" max="2" step="0.1" value="1" oninput="__vsSlider(this)">
         </div>
         <div class="ctrl">
           <label for="pitch">音调（<span id="pitchVal">1.0</span>）</label>
-          <input type="range" id="pitch" min="0" max="2" step="0.1" value="1" oninput="document.getElementById('pitchVal').textContent=this.value">
+          <input type="range" id="pitch" min="0" max="2" step="0.1" value="1" oninput="__vsSlider(this)">
         </div>
       </div>
 
       <div class="controls">
         <div class="ctrl">
           <label for="vol">音量（<span id="volVal">1.0</span>）</label>
-          <input type="range" id="vol" min="0" max="1" step="0.1" value="1" oninput="document.getElementById('volVal').textContent=this.value">
+          <input type="range" id="vol" min="0" max="1" step="0.1" value="1" oninput="__vsSlider(this)">
         </div>
         <div class="ctrl">
           <label for="langFilter">语言筛选</label>
@@ -492,6 +492,14 @@ function usePreset(el){
 }
 
 function __vsIsEn(){ var lang=(document.documentElement.lang||'').toLowerCase(); if(lang.indexOf('en')===0) return true; return (typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()); }
+// 滑块合法取值包含 0（音调 0、音量 0）：只有解析结果非有限（NaN/Infinity）时才回退默认值，不能用 || 默认值把 0 吞掉
+function __vsNum(raw, def){ var v=parseFloat(raw); return isFinite(v)?v:def; }
+function __vsSlider(el){
+  var label=document.getElementById(el.id+'Val');
+  if(label) label.textContent=el.value;
+  try{ __vsExtras(); }catch(e){}
+}
+var __vsSkip=false;
 function __vsStat(){
   var t=document.getElementById('text').value||'';
   var cn=0, letters=0, digits=0, other=0, enWords=0;
@@ -504,9 +512,9 @@ function __vsStat(){
   }
   var m=t.match(/[A-Za-z]+/g);
   enWords = m ? m.length : 0;
-  var rate=parseFloat(document.getElementById('rate').value)||1;
-  var pitch=parseFloat(document.getElementById('pitch').value)||1;
-  var vol=parseFloat(document.getElementById('vol').value)||1;
+  var rate=__vsNum(document.getElementById('rate').value,1);
+  var pitch=__vsNum(document.getElementById('pitch').value,1);
+  var vol=__vsNum(document.getElementById('vol').value,1);
   var secs = (cn/(260*rate) + enWords/(150*rate))*60 + other*0.05;
   if(!isFinite(secs)) secs=0;
   return {len:t.length, cn:cn, letters:letters, digits:digits, other:other, enWords:enWords, rate:rate, pitch:pitch, vol:vol, secs:secs};
@@ -525,6 +533,7 @@ function __vsRows(){
 }
 function __vsExtras(){
   if(typeof TBKit==='undefined')return;
+  if(__vsSkip) return;
   var en=__vsIsEn();
   var s=__vsStat();
   var t=document.getElementById('vsTable');
@@ -550,13 +559,17 @@ function __vsExtras(){
     var hh=document.getElementById('vsHistory');
     if(hh) TBKit.history.mount('#vsHistory', function(rec){
       if(!rec)return;
-      if(rec.rate!=null) document.getElementById('rate').value=String(rec.rate);
-      if(rec.pitch!=null) document.getElementById('pitch').value=String(rec.pitch);
-      if(rec.vol!=null) document.getElementById('vol').value=String(rec.vol);
-      document.getElementById('rateVal').textContent=String(rec.rate!=null?rec.rate:1);
-      document.getElementById('pitchVal').textContent=String(rec.pitch!=null?rec.pitch:1);
-      document.getElementById('volVal').textContent=String(rec.vol!=null?rec.vol:1);
-      __vsExtras();
+      __vsSkip=true;
+      try{
+        if(rec.rate!=null) document.getElementById('rate').value=String(rec.rate);
+        if(rec.pitch!=null) document.getElementById('pitch').value=String(rec.pitch);
+        if(rec.vol!=null) document.getElementById('vol').value=String(rec.vol);
+        // 历史回填的 0 是合法取值，标签不得再回退成 1
+        document.getElementById('rateVal').textContent=String(rec.rate!=null?rec.rate:1);
+        document.getElementById('pitchVal').textContent=String(rec.pitch!=null?rec.pitch:1);
+        document.getElementById('volVal').textContent=String(rec.vol!=null?rec.vol:1);
+        __vsExtras();
+      }finally{ __vsSkip=false; }
     });
   }
 }
