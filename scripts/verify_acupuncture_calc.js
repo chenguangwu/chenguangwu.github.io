@@ -282,7 +282,50 @@ const CASES = [
 },
 { slug:"acupuncture/acupoint-injection", inputs:{"points":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"acupuncture/bloodletting-therapy", inputs:{"points":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
-{ slug:"acupuncture/warm-needle-moxibustion", inputs:{ambTemp:"0"}, clicks:["simulate()"], expect:["环境：0℃","85 ℃ 穴位局部峰值温度"], ref:"环境温度 0℃ 合法：页面显示 0℃ 参与计算，峰值仍为 85℃；不得回落 25℃。" }
+{ slug:"acupuncture/warm-needle-moxibustion", inputs:{ambTemp:"0"}, clicks:["simulate()"], expect:["环境：0℃","85 ℃ 针柄处演示参考温度（非皮温实测）"], ref:"环境温度 0℃ 合法：页面显示 0℃ 参与计算，峰值仍为 85℃；不得回落 25℃。标签已由「穴位局部峰值温度」改为针柄处演示参考温度。" },
+{
+  slug:"acupuncture/warm-needle-moxibustion",
+  clicks:["selectSpec('large');var s=__warm_needle_moxibustionSnap();document.getElementById('result').innerHTML='WNHIST '+(s.specKey==='large'?'OK':'BAD '+s.specKey);"],
+  expect:["WNHIST OK"],
+  ref:"卡2：历史快照必须纳入艾段规格 specKey；旧版快照只收集有 ID 的表单控件，规格由按钮 JS 态维护、不入库，跨规格回填无法重现。切大段后快照 specKey=large ⇒ 旧版无该字段 BAD。"
+},
+{
+  slug:"acupuncture/warm-needle-moxibustion",
+  clicks:["document.getElementById('ambTemp').value='';simulate();"],
+  expect:["请填写环境温度；0℃ 请显式填 0"],
+  ref:"卡2：环境温度清空后走无效分支：清空旧曲线/旧结果并出明确提示，不出结论性判断。默认首屏结果区为空，不含该错误提示 ⇒ 强判别。空态守卫判空串而非数值 0（0℃ 合法）。"
+},
+{
+  slug:"acupuncture/warm-needle-moxibustion",
+  clicks:["document.getElementById('ambTemp').value='-5';simulate();"],
+  expect:["环境温度须在 0–40℃ 之间"],
+  ref:"卡2：超下限环境温度同样走无效清图分支并出范围提示，不得残留上一次温针灸曲线。默认态无此提示。"
+},
+{
+  slug:"acupuncture/warm-needle-moxibustion",
+  clicks:["var cap=null,cb=null;globalThis.TBKit={util:{isEn:function(){return false;}},preset:{bar:function(sel,items,c){cap=items;cb=c;}},history:{mount:function(){},list:function(){return [];},record:function(){},last:function(){return null}},matrix:{table:function(){}},chart:{line:function(){}},diffBox:function(){}};__warm_needle_moxibustionPresets();var ok=cap&&cap.length===4&&cap.every(function(p){return typeof p.values.specKey==='string'&&p.values.specKey!=='';});if(ok){var p0=cap[0].values;document.getElementById('specKey').value=p0.specKey;cb();ok=currentSpec===p0.specKey;}document.getElementById('result').innerHTML='WNPRE '+(ok?'OK':'BAD spec='+currentSpec);"],
+  expect:["WNPRE OK"],
+  ref:"卡2：预设必须显式携带 specKey 规格字段，回调经 syncSpecFromInput/renderSpecs 同步按钮态；旧版预设不重置规格，标签参数是否涵盖规格不明。"
+},
+{
+  slug:"acupuncture/warm-needle-moxibustion",
+  clicks:["var pick=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},history:{mount:function(h,f){pick=f;},list:function(){return [];},record:function(){},last:function(){return null}},matrix:{table:function(){}},chart:{line:function(){}}};__warm_needle_moxibustionRender(['numSeg'],'结果',false);pick({specKey:'large',numSeg:'2',tol:'normal',needleLen:'1.5',ambTemp:'25'});document.getElementById('result').innerHTML='WNREST '+(currentSpec==='large'&&document.getElementById('specKey').value==='large'?'OK':'BAD '+currentSpec);"],
+  expect:["WNREST OK"],
+  ref:"卡2：历史回填必须恢复艾段规格：回调先回填表单，再 syncSpecFromInput+renderSpecs 同步规格按钮后重算；旧版回填只恢复其他控件，simulate 仍按当前规格计算，不能重现历史结果。"
+},
+{
+  slug:"acupuncture/warm-needle-moxibustion",
+  clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/acupuncture/warm-needle-moxibustion.html','utf8');var ok=h.indexOf('基于权威医学标准')<0&&h.indexOf('穴位局部峰值温度')<0&&h.indexOf('理想范围')<0&&h.indexOf('Warm-Needle Moxibustion Operation Spec')<0&&h.indexOf('Acupuncture Clinical Operation Guideline')<0&&h.indexOf('TCM Warm-Needle Technique Guideline')<0&&h.indexOf('针柄处演示参考温度')>=0&&h.indexOf('演示参数，未引用特定标准编号')>=0;document.getElementById('result').innerHTML='WNREF '+(ok?'OK':'BAD');"],
+  expect:["WNREF OK"],
+  ref:"卡1：无依据的权威宣称/虚构标准出处/临床舒适区间判定必须移除；峰值口径改为针柄处演示参考温度，表格第三列为口径备注而非标准出处。FAQ 保留的「温热舒适」是患者主观感受准则，不在禁用范围。旧版含上述串 ⇒ BAD。"
+},
+{
+  slug:"acupuncture/warm-needle-moxibustion",
+  inputs:{needleLen:"2",tol:"high",ambTemp:"30"},
+  clicks:["selectSpec('large');simulate();"],
+  expect:["大段(2.5cm)","78 ℃ 针柄处演示参考温度（非皮温实测）"],
+  ref:"模型复算：大段基准 95 × 耐受好 1.10 × 针长衰减 1.5/2=0.75 ⇒ 78.375→78，下限环境+10=40 不生效；锚规格名与新标签峰值。默认中段/一般/1.5寸/25℃ 为 85，故 78 与大段名不命中默认态。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
