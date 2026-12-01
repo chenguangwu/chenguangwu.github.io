@@ -26,8 +26,11 @@ const CASES = [
     expect: ["8.19", "10.24"],
     ref: "可用电量=200×51.2/1000×0.8=8.192→8.19 kWh；总能量=200×51.2/1000=10.24 kWh（默认 100/48/80→3.84/4.80 避开）" },
   { slug: "eco/carbon-forest", inputs: { co2: "3000", absorb: "22", treesPerHa: "800" },
-    expect: ["136", "0.170"],
-    ref: "需树木=3000/22=136.36→136 株；需林地=3000/22/800=0.17045→0.170 公顷（默认 2000/18.3/1000→109/0.109 避开）" },
+    expect: ["137", "0.171"],
+    ref: "需树木=⌈3000/22⌉=⌈136.36⌉=137 株（向上取整，旧四舍五入为 136 欠种）；需林地=137/800=0.17125→0.171 公顷，面积按取整后株数折算（默认 2000/18.3/1000→110/0.110 避开）" },
+  { slug: "eco/carbon-forest", inputs: { co2: "19", absorb: "18.3", treesPerHa: "1000" },
+    expect: ["2 株", "0.002"],
+    ref: "卡例：19 kg 排放、每株年吸收 18.3 kg，19/18.3≈1.038，四舍五入得 1 株不足以抵消，向上取整为 2 株；林地=2/1000=0.002 公顷（默认态 110 株/0.110 避开）" },
   { slug: "eco/carbon-offset", inputs: { car: "600", bus: "100", flightS: "0", flightL: "0", electricity: "300", gas: "15", diet: "avg_meat", takeout: "12", shopping: "4", clothes: "10" },
     expect: ["4.99", "416"],
     ref: "交通=600×0.192+100×0.089=124.1；能源=300×0.583+15×2.04=205.5；饮食=330/12=27.5；外卖=12×1.5=18；购物=4×5=20；衣物=10×25/12=20.83；月合计=415.93→416 kg，年=4991.2 kg→4.99 吨（默认 500/200/200/20/low_meat/10/5/8→月 349 kg、年 4.18 吨 避开）" },
@@ -486,9 +489,27 @@ const CASES = [
       "searchInput": "abc123测试"
     },
     "expect": [
-      "品 ♻️ 旧衣服\nabc123测试\n🤔 没有找到结果 试试其他关键词或查看下方分类说明"
+      "🤔 没有找到结果",
+      "试试其他关键词，或清除分类筛选后再查。",
+      "清除筛选并查看全部"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"searchInput\":\"abc123测试\"}，输出区含「品 ♻️ 旧衣服\nabc123测试\n🤔 没有找到结果 试试其他关键词或查看下方…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "无结果提示须说明可清除当前筛选并给出重置入口（旧版仅「试试其他关键词或查看下方分类说明」，无重置动作）；默认态不含该提示串 ⇒ 强判别。"
+  },
+  {
+    "slug": "eco/recycling-guide",
+    "clicks": [
+      "filterCat('有害垃圾');pickQuick('塑料瓶');var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='RG '+(currentFilter===''&&r.indexOf('塑料瓶')>=0&&r.indexOf('有害垃圾')<0?'OK':'BAD');"
+    ],
+    "expect": ["RG OK"],
+    "ref": "卡片2：先选「有害垃圾」筛选，再点快捷物品「塑料瓶」必须先清除旧筛选再搜索；残留旧筛选时塑料瓶（可回收物）查不到 ⇒ BAD。"
+  },
+  {
+    "slug": "eco/recycling-guide",
+    "clicks": [
+      "search();var r=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='RG2 '+(r.indexOf('共 40 条匹配')>=0&&r.indexOf('展开全部 40 条')>=0?'OK':'BAD');"
+    ],
+    "expect": ["RG2 OK"],
+    "ref": "卡片2：全量 40 条 > 30 条上限时须展示匹配总数，并提供「展开全部 40 条」入口（旧版固定截断前 30 条、无总数与展开）。"
   },
   {
     "slug": "eco/solid-waste",
@@ -602,7 +623,8 @@ const CASES = [
 { slug:"eco/solar-output", inputs:{"area":"","eff":"","irr":"","days":"","factor":""}, expect:["请填写组件面积、效率、辐照度、天数与排放因子"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" },
 { slug:"eco/electricity-carbon", inputs:{"kwh":"","factor":"","days":""}, expect:["请填写用电量、排放因子、天数"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" },
 { slug:"eco/landfill-methane", inputs:{"organic":"","doc":"","mcf":"","frac":""}, expect:["请填写有机垃圾量、可降解比例"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" },
-{ slug:"eco/carbon-offset", inputs:{"car":"","bus":"","flightS":"","flightL":"","electricity":"","gas":"","takeout":"","packages":"","shopping":""}, expect:["请填写各项碳排放活动数据"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" },
+{ slug:"eco/carbon-offset", inputs:{"car":"","bus":"","flightS":"","flightL":"","electricity":"","gas":"","takeout":"","shopping":"","clothes":""}, expect:["请填写各项碳排放活动数据"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）；校验列表仅含实际参与计算字段（含 clothes、移除不存在的 packages）" },
+{ slug:"eco/carbon-offset", inputs:{"car":"","bus":"","flightS":"","flightL":"","electricity":"","gas":"","takeout":"","shopping":"","clothes":"10"}, expect:["0.50 吨"], ref:"仅填新衣 10 件/年、其余活动留空不得被误判为空：饮食默认少量肉食 250/12=20.83，衣物=10×25/12=20.83，月=41.67，年=500.0 kg→0.50 吨（默认态 4.18 吨避开）" },
 { slug:"eco/waste-calculator", inputs:{"people":""}, expect:["请填写家庭人口数量"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" }
 ];
 

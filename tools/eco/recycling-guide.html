@@ -305,14 +305,28 @@ const CAT_STYLES = {
 };
 
 let currentFilter = '';
+let showAll = false;
 
 function init() {
   const list = document.getElementById('commonList');
   const samples = ['塑料瓶', '剩菜剩饭', '电池', '烟头', '玻璃瓶', '果皮', '过期药品', '旧衣服'];
   const __h0=samples.map(s => {
     const item = GARBAGE.find(g => g.name === s);
-    return `<div class="common-item" onclick="document.getElementById('searchInput').value='${s}';search()">${item.icon} ${s}</div>`;
+    return `<div class="common-item" onclick="pickQuick('${s}')">${item.icon} ${s}</div>`;
   }).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h0;
+}
+
+// 点击常见物品快捷项：先清除类别筛选，避免旧筛选残留导致有词条却查不到
+function pickQuick(name) {
+  resetFilter();
+  document.getElementById('searchInput').value = name;
+  search();
+}
+
+function resetFilter() {
+  currentFilter = '';
+  showAll = false;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
 }
 
 function search() {
@@ -326,6 +340,7 @@ function search() {
 
 function filterCat(cat) {
   currentFilter = currentFilter === cat ? '' : cat;
+  showAll = false;
   document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
   if (currentFilter) {
     document.querySelectorAll('.cat-btn').forEach(b => {
@@ -336,18 +351,29 @@ function filterCat(cat) {
 }
 
 function renderResults(results, q) {
-  if (results.length === 0) {
-    const __h1=`<div class="result-card" style="border-color:#a855f7;"><h3>🤔 没有找到结果</h3><p>试试其他关键词或查看下方分类说明</p></div>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
+  const total = results.length;
+  if (total === 0) {
+    const filterNote = currentFilter
+      ? `<p><span>当前筛选：</span>${currentFilter}<span>；试试其他关键词，或清除分类筛选后再查。</span></p>`
+      : `<p>试试其他关键词，或清除分类筛选后再查。</p>`;
+    const __h1=`<div class="result-card" style="border-color:#a855f7;"><h3>🤔 没有找到结果</h3>${filterNote}<button class="btn" type="button" onclick="resetFilter();document.getElementById('searchInput').value='';search()">清除筛选并查看全部</button></div>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
     return;
   }
-  const html = results.slice(0, 30).map(item => {
+  const LIMIT = 30;
+  const shown = showAll ? results : results.slice(0, LIMIT);
+  const countNote = total > LIMIT
+    ? (showAll ? `<span>共</span> ${total} <span>条匹配，已展开全部</span>` : `<span>共</span> ${total} <span>条匹配，仅显示前 ${LIMIT} 条</span>`)
+    : `<span>共</span> ${total} <span>条匹配</span>`;
+  const html = shown.map(item => {
     const style = CAT_STYLES[item.cat];
     return `<div class="result-card" style="border-color:${style.color};">
       <h3>${item.icon} ${item.name} <span class="tag ${style.tag}">${item.cat}</span></h3>
       <div style="font-size:13px;color:var(--text-muted);">${item.desc}</div>
     </div>`;
   }).join('');
-  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
+  const expandBtn = (total > LIMIT && !showAll)
+    ? `<div style="margin:8px 0;"><button class="btn" type="button" onclick="showAll=true;search()"><span>展开全部</span> ${total} <span>条</span></button></div>` : '';
+  const __h2=`<div style="font-size:13px;color:var(--text-muted);margin:4px 0;">${countNote}</div>${html}${expandBtn}`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
 }
 
 init();
