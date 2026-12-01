@@ -180,6 +180,8 @@
     <div id="sleepInput" style="display:none;">
       <label for="sleepTime">入睡时间</label>
       <input type="time" id="sleepTime" oninput="calc()">
+      <button type="button" class="btn" style="margin-top:6px;" onclick="fillNowSleepTime()">🕐 填入现在时间</button>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">时间可手动修改；点击按钮才会刷新为当前时刻，不会覆盖你已编辑的时间。</p>
       <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">计算如果现在入睡，应该在什么时间起床最合适</p>
     </div>
 
@@ -458,6 +460,11 @@ function setMode(m){
   document.getElementById('tabSleep').classList.toggle('active', m==='sleep');
   document.getElementById('wakeInput').style.display = m==='wake'?'block':'none';
   document.getElementById('sleepInput').style.display = m==='sleep'?'block':'none';
+  // 切到入睡模式时仅在时间为空时补当前时刻；不覆盖用户已编辑的值
+  if(m==='sleep' && document.getElementById('sleepTime').value.trim()===''){
+    fillNowSleepTime();
+    return;
+  }
   calc();
 }
 
@@ -532,13 +539,14 @@ let html = '';
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
-function setCurrentSleepTime(){
+function fillNowSleepTime(){
   const now = new Date();
   const timeStr = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
   document.getElementById('sleepTime').value = timeStr;
+  calc();
 }
 
-setCurrentSleepTime();
+fillNowSleepTime();
 calc();
 </script><script>
 // tool-intro折叠交互
@@ -562,6 +570,7 @@ function __sleep_cycle_calculatorSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out.__tbMode=mode;
     return out;
 }
 function __sleep_cycle_calculatorResText(){
@@ -570,7 +579,7 @@ function __sleep_cycle_calculatorResText(){
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+    return t;
 }
 function __sleep_cycle_calculatorScore(t){
     var s=String(t||'');
@@ -599,8 +608,9 @@ function __sleep_cycle_calculatorRender(keys,rk,en){
         TBKit.history.mount('#sleep_cycle_calculatorHist',function(rec){
             __sleep_cycle_calculator_skip=true;
             try{
+                if(rec.__tbMode==='wake'||rec.__tbMode==='sleep'){ setMode(rec.__tbMode); }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbMode') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -625,7 +635,7 @@ function __sleep_cycle_calculatorExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__sleep_cycle_calculator_skip) return;
     var snap=__sleep_cycle_calculatorSnap();
-    var keys=Object.keys(snap);
+    var keys=Object.keys(snap).filter(function(k){return k!=='__tbMode';});
     if(!keys.length) return;
     if(keys.length>12) keys=keys.slice(0,12);
     var res=__sleep_cycle_calculatorResText();
@@ -656,7 +666,7 @@ function __sleep_cycle_calculatorExport(){
     try{
         var box=document.querySelector('#sleep_cycle_calculatorTable');
         if(!box||!box.querySelector('tr')){
-            var snap=__sleep_cycle_calculatorSnap(); var keys=Object.keys(snap);
+            var snap=__sleep_cycle_calculatorSnap(); var keys=Object.keys(snap).filter(function(k){return k!=='__tbMode';});
             if(keys.length>12) keys=keys.slice(0,12);
             var en=(TBKit.util&&TBKit.util.isEn())?true:false;
             __sleep_cycle_calculatorRender(keys,en?'Result':'结果',en);
