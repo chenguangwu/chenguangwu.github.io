@@ -137,7 +137,7 @@
       <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">焊接能耗与电费核算<br>电弧功率(kW) = 电压(V) × 电流(A) ÷ 1000<br>输入功率(kW) = 电弧功率 ÷ 焊机效率%<br>平均功率(kW) = 输入功率 × 负载持续率%<br>燃弧时间(min) = 总时间 × 负载持续率%<br>燃弧能耗(kWh) = 平均功率 × 总时间(min) ÷ 60<br>电费(元) = 燃弧能耗 × 电价(元/kWh)<br>空载损耗 ≈ 电弧功率 × 10%；总能耗 = 燃弧能耗 + 空载能耗</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：idleP×(t×(100-duty)÷100)÷60；Parc÷(eff÷100)；Pin×duty÷100">Key formulas: idleP×(t×(100-duty)÷100)÷60; Parc÷(eff÷100); Pin×duty÷100</p>
     </div>
-    <div class="input-row"><div><label for="current">焊接电流（A）</label><input type="number" id="current" class="calc-input" value="200" step="any" oninput="calc()" enterkeyhint="done" aria-label="焊接电流" placeholder="如 200"></div><div><label for="voltage">电弧电压（V）</label><input type="number" id="voltage" class="calc-input" value="24" step="any" oninput="calc()" enterkeyhint="done" aria-label="电弧电压" placeholder="如 24"></div><div><label for="time">焊接时间（min）</label><input type="number" id="time" class="calc-input" value="30" step="any" oninput="calc()" enterkeyhint="done" aria-label="焊接时间" placeholder="如 30"></div><div><label for="price">电价（元/kWh）</label><input type="number" id="price" class="calc-input" value="1.0" step="0.01" oninput="calc()" enterkeyhint="done" aria-label="电价" placeholder="如 1.0"></div><div><label for="duty">负载持续率（%）</label><input type="number" id="duty" class="calc-input" value="60" step="any" oninput="calc()" enterkeyhint="done" aria-label="负载持续率" placeholder="如 60"></div><div><label for="eff">焊机效率（%）</label><input type="number" id="eff" class="calc-input" value="85" step="any" oninput="calc()" enterkeyhint="done" aria-label="焊机效率" placeholder="如 85"></div></div>
+    <div class="input-row"><div><label for="current">焊接电流（A）</label><input type="number" id="current" class="calc-input" value="200" step="any" oninput="calc()" enterkeyhint="done" aria-label="焊接电流" placeholder="如 200"></div><div><label for="voltage">电弧电压（V）</label><input type="number" id="voltage" class="calc-input" value="24" step="any" oninput="calc()" enterkeyhint="done" aria-label="电弧电压" placeholder="如 24"></div><div><label for="time">时间（min）</label><input type="number" id="time" class="calc-input" value="30" step="any" oninput="calc()" enterkeyhint="done" aria-label="时间" placeholder="如 30"></div><div><label for="timeMode">时间口径</label><select id="timeMode" class="calc-input" onchange="calc()"><option value="total">总工作时间（含空载等待）</option><option value="arc">燃弧时间（已扣除空载）</option></select></div><div><label for="price">电价（元/kWh）</label><input type="number" id="price" class="calc-input" value="1.0" step="0.01" oninput="calc()" enterkeyhint="done" aria-label="电价" placeholder="如 1.0"></div><div><label for="duty">负载持续率（%）</label><input type="number" id="duty" class="calc-input" value="60" step="any" oninput="calc()" enterkeyhint="done" aria-label="负载持续率" placeholder="如 60"></div><div><label for="eff">焊机效率（%）</label><input type="number" id="eff" class="calc-input" value="85" step="any" oninput="calc()" enterkeyhint="done" aria-label="焊机效率" placeholder="如 85"></div><div><label for="idleP">空载功率（kW，选填）</label><input type="number" id="idleP" class="calc-input" step="any" oninput="calc()" enterkeyhint="done" aria-label="空载功率" placeholder="留空按电弧功率 10% 估算"></div></div>
     <div class="toolbar">
       <div id="energy_cost_1Presets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__energy_cost_1Export()">导出明细 CSV</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
@@ -246,25 +246,35 @@ function calc(){
     var __ig=__tbInputGuard(['current', 'voltage', 'time', 'price', 'duty', 'eff'],["焊接电流（A）", "电弧电压（V）", "焊接时间（min）", "电价（元/kWh）", "负载持续率（%）", "焊机效率（%）"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 if(!checkNum(['current','voltage','time','price','duty','eff'])){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">请输入有效的数值</div>';return;}
   var I=num('current'),U=num('voltage'),t=num('time'),price=num('price'),duty=num('duty'),eff=num('eff');
+  var timeMode=sel('timeMode')||'total';
+  var idleRaw=String(document.getElementById('idleP').value==null?'':document.getElementById('idleP').value).trim();
+  var idlePin=idleRaw===''?NaN:parseFloat(idleRaw);
+  if(idleRaw!==''&&(!isFinite(idlePin)||idlePin<0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">空载功率须为不小于 0 的数值；无实测数据请留空按电弧功率 10% 估算。</p>';return;}
   var Parc=U*I/1000;
   var Pin=Parc/(eff/100);
-  var Pavg=Pin*duty/100;
-  var arcTime=t*duty/100;
-  var E=Pavg*t/60;
+  var arcTime,idleTime;
+  if(timeMode==='arc'){arcTime=t;idleTime=0;}else{arcTime=t*duty/100;idleTime=t*(100-duty)/100;}
+  var PavgArc=Pin*duty/100;
+  var E=timeMode==='arc'?Pin*t/60:PavgArc*t/60;
   var cost=E*price;
-  var idleP=Parc*0.1;
-  var Eidle=idleP*(t*(100-duty)/100)/60;
+  var idleP=isNaN(idlePin)?Parc*0.1:idlePin;
+  var idleNote=isNaN(idlePin)?'空载功率按电弧功率 10% 估算':'空载功率按输入值计算';
+  var Eidle=idleP*idleTime/60;
   var Etot=E+Eidle;
   var costTot=Etot*price;
+  var PavgTot=Etot/(t/60);
   var cards=[
     {n:Parc.toFixed(2),l:'电弧功率 (kW)'},
     {n:Pin.toFixed(2),l:'焊机输入功率 (kW)'},
-    {n:Pavg.toFixed(2),l:'平均功率 (kW)'},
     {n:arcTime.toFixed(1),l:'燃弧时间 (min)'},
     {n:E.toFixed(3),l:'燃弧能耗 (kWh)'},
-    {n:cost.toFixed(2),l:'电费 (元)'}
+    {n:Eidle.toFixed(3),l:'空载能耗 (kWh)'},
+    {n:Etot.toFixed(3),l:'总能耗 (kWh)'},
+    {n:PavgTot.toFixed(2),l:'含空载平均功率 (kW)'},
+    {n:cost.toFixed(2),l:'燃弧电费 (元)'},
+    {n:costTot.toFixed(2),l:'总电费 (元)'}
   ];
-  var html=grid(cards)+'<div class="tip-box tip-info" style="margin-top:10px;">计入空载损耗后总能耗约 <strong>'+Etot.toFixed(3)+'</strong> kWh，总电费约 <strong>'+costTot.toFixed(2)+'</strong> 元。负载持续率反映燃弧时间占比，焊机效率影响输入功率；两者分别限 0–100% 与 (0,100]。</div>';
+  var html=grid(cards)+'<div class="tip-box tip-info" style="margin-top:10px;">'+idleNote+'；'+(timeMode==='arc'?'输入时间已按燃弧时间计，不再单独折减空载时间。':'输入为总工作时间，燃弧时间 = 总时间 × 负载持续率，其余为空载等待时间。')+'总能耗约 <strong>'+Etot.toFixed(3)+'</strong> kWh，总电费约 <strong>'+costTot.toFixed(2)+'</strong> 元。负载持续率限 0–100%、焊机效率限 (0,100]；实际能耗受焊机型号与工况影响，结果仅供成本估算参考。</div>';
   const __g3=html;document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   lastResult='电弧功率'+Parc.toFixed(2)+'kW 燃弧能耗'+E.toFixed(3)+'kWh 电费'+cost.toFixed(2)+'元';
   saveHistory('I='+I+'A U='+U+'V t='+t+'min 电费'+cost.toFixed(2)+'元');
@@ -278,7 +288,7 @@ function clearErr(){var n=document.querySelectorAll('.calc-input');for(var i=0;i
 function checkNum(ids){var ok=true;for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(!el)continue;var v=parseFloat(el.value);setInvalid(ids[i],isNaN(v));if(isNaN(v))ok=false;}return ok;}
 function grid(cards){var h='<div class="data-grid">';for(var i=0;i<cards.length;i++){h+='<div class="data-card"><div class="num">'+cards[i].n+'</div><div class="label">'+cards[i].l+'</div></div>';}return h+'</div>';}
 function copyRes(){var text=document.getElementById('res').innerText;if(!text||text.trim()===''){ToolBox.showToast(i18nText() ,'warning');return;}ToolBox.copyText(text);}
-function resetAll(){var defs={"current": 200, "voltage": 24, "time": 30, "price": 1.0, "duty": 60, "eff": 85};Object.keys(defs).forEach(function(id){var el=document.getElementById(id);if(el)el.value=defs[id];});clearErr();calc();ToolBox.showToast(i18nText() ,'info');}
+function resetAll(){var defs={"current": 200, "voltage": 24, "time": 30, "timeMode":"total", "price": 1.0, "duty": 60, "eff": 85, "idleP":""};Object.keys(defs).forEach(function(id){var el=document.getElementById(id);if(el)el.value=defs[id];});clearErr();calc();ToolBox.showToast(i18nText() ,'info');}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}}
 function snapshotInputs(){var s={};var n=document.querySelectorAll('.calc-input');for(var i=0;i<n.length;i++){s[n[i].id]=n[i].value;}return s;}
 function saveHistory(summary){if(window.__histRestoring)return;try{var key=historyKey();var list=JSON.parse(localStorage.getItem(key)||'[]');var cur=snapshotInputs();if(list[0]&&JSON.stringify(list[0].snap)===JSON.stringify(cur))return;var now=new Date();var item={snap:snapshotInputs(),summary:summary,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};list.unshift(item);if(list.length>8)list=list.slice(0,8);localStorage.setItem(key,JSON.stringify(list));renderHistory();}catch(e){}}
@@ -466,7 +476,7 @@ else document.addEventListener('DOMContentLoaded', __energy_cost_1Boot);
   <div class="related-tools-grid">
     <a href="temp-time-6.html" class="related-tool-card">
       <span class="rt-icon">🌡️</span>
-      <span class="rt-info"><span class="rt-name">预热温度与保温时间计算</span><span class="rt-desc">输入板厚与碳当量（可由 C、Mn、Cr、Mo 等按 IIW 公式估算），判断是否需要预热，并计算推荐…</span></span>
+      <span class="rt-info"><span class="rt-name">预热温度与保温时间计算</span><span class="rt-desc">输入板厚与碳当量，判断是否需要预热，计算推荐预热温度与保温时间，用于冷裂纹防控</span></span>
     </a>
     <a href="flow-ratio.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
