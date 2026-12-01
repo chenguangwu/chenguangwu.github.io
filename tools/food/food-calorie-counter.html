@@ -33,6 +33,10 @@
 .food-btn .cals { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 .food-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
 .food-btn.active .cals { color: rgba(255,255,255,.8); }
+.food-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.portion-ctl { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }
+.portion-ctl button { padding: 2px 8px; font-size: 13px; line-height: 1.2; }
+.portion-ctl input { width: 56px; padding: 3px 6px; font-size: 13px; text-align: center; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-body); color: var(--text); }
 .meal-section { margin: 16px 0; }
 .meal-title { font-size: 14px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
 .meal-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: var(--bg-hover); border-radius: 6px; margin: 4px 0; }
@@ -97,7 +101,7 @@
 <script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "热量数据来源？", "acceptedAnswer": {"@type": "Answer", "text": "采用内置营养数据库估算，精确值以《中国食物成分表》及实际称量为准。"}}, {"@type": "Question", "name": "份数怎么定？", "acceptedAnswer": {"@type": "Answer", "text": "按实际食用份量填写（如1个鸡蛋≈1份），称量越准结果越可靠。"}}]}
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "热量数据来源？", "acceptedAnswer": {"@type": "Answer", "text": "采用内置营养数据库估算，精确值以《中国食物成分表》及实际称量为准。"}}, {"@type": "Question", "name": "份数怎么定？", "acceptedAnswer": {"@type": "Answer", "text": "添加后在每条记录的份数框填入实际份量（半份填 0.5、多份填对应数字）；称量越准结果越可靠。"}}]}
 </script>
 
 <script src="/js/tool-kit.js" defer></script>
@@ -137,7 +141,7 @@
     <div class="totals" id="totals"></div>
 
     <h4 style="margin:12px 0 8px;font-size:14px;">🥗 食物选择</h4>
-    <p style="font-size:12px;color:var(--text-muted);margin:0 0 6px;" data-zh="表中热量为每份热量，份量见食物下方标注（如 1 碗 150 g）；按份数累加。">Calories are per portion; the portion size is shown under each food (e.g., 1 bowl = 150 g). Add by number of portions.</p>
+    <p style="font-size:12px;color:var(--text-muted);margin:0 0 6px;" data-zh="表中热量为每份热量，份量见食物下方标注（如 1 碗 150 g）；添加后可在记录中调整份数（半份、多份或小数份）。">Calories are per portion; the portion size is shown under each food (e.g., 1 bowl = 150 g). After adding, adjust servings in the record (half, multiple, or fractional servings).</p>
     <div id="foodSections"></div>
 
     <h4 style="margin:16px 0 8px;font-size:14px;">📋 今日饮食</h4>
@@ -188,7 +192,7 @@
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>热量数据来源？</dt><dd>采用内置营养数据库估算，精确值以《中国食物成分表》及实际称量为准。</dd>
-<dt>份数怎么定？</dt><dd>按实际食用份量填写（如1个鸡蛋≈1份），称量越准结果越可靠。</dd>
+<dt>份数怎么定？</dt><dd>添加后在每条记录的份数框填入实际份量（半份填 0.5、多份填对应数字）；称量越准结果越可靠。</dd>
 </dl>
 </div>
 </section>
@@ -348,7 +352,7 @@ function copyDay(d){
   if(!prev || !prev.length){ ToolBox.showToast(__fcEn()?'No record on that date':'该日没有可沿用的记录', 'error'); return; }
   if(meals.length && !confirm((__fcEn()?'Append ' + prev.length + ' items from ' + d + ' to today?':'确定追加 ' + d + ' 的 ' + prev.length + ' 条记录到今日？'))) return;
   const nowTime = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-  meals = meals.concat(prev.map(function(m){ return { name: m.name, cal: m.cal, unit: m.unit, emoji: m.emoji, time: nowTime }; }));
+  meals = meals.concat(prev.map(function(m){ return { name: m.name, base: m.base, portions: m.portions, cal: m.cal, unit: m.unit, emoji: m.emoji, time: nowTime }; }));
   saveMeals();
   render();
   ToolBox.showToast((__fcEn()?'Copied ':'已沿用 ') + prev.length + (__fcEn()?' items':' 条记录'), 'success');
@@ -421,12 +425,12 @@ function renderFoods() {
       <div class="meal-title">${cat}</div>
       <div class="food-grid">
         ${foods.map((f, i) => `
-          <div class="food-btn" onclick="addFood('${cat}', ${i})">
+          <button type="button" class="food-btn" onclick="addFood('${cat}', ${i})" aria-label="${f.name}，${f.unit}，每份 ${f.cal} 千卡">
             <span class="emoji">${f.emoji}</span>
             ${f.name}
             <div class="cals">${f.cal} 千卡</div>
             <div style="font-size:11px;color:var(--text-muted);">${f.unit}</div>
-          </div>
+          </button>
         `).join('')}
       </div>
     </div>`;
@@ -443,7 +447,7 @@ function copyYesterday() {
   if (!prev || !prev.length) { ToolBox.showToast('昨日没有可沿用的记录', 'error'); return; }
   if (meals.length && !confirm('今日已有记录，确定追加昨日 ' + prev.length + ' 条？')) return;
   const nowTime = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-  meals = meals.concat(prev.map(m => ({ name: m.name, cal: m.cal, unit: m.unit, emoji: m.emoji, time: nowTime })));
+  meals = meals.concat(prev.map(m => ({ name: m.name, base: m.base, portions: m.portions, cal: m.cal, unit: m.unit, emoji: m.emoji, time: nowTime })));
   saveMeals();
   render();
   ToolBox.showToast('已沿用昨日 ' + prev.length + ' 条记录', 'success');
@@ -453,6 +457,8 @@ function addFood(category, idx) {
   const food = FOODS[category][idx];
   meals.push({
     name: food.name,
+    base: food.cal,
+    portions: 1,
     cal: food.cal,
     unit: food.unit,
     emoji: food.emoji,
@@ -461,6 +467,34 @@ function addFood(category, idx) {
   saveMeals();
   render();
   ToolBox.showToast(`+ ${food.cal} 千卡`, 'success');
+}
+
+function setPortion(idx, raw) {
+  const m = meals[idx];
+  if (!m) return;
+  const s = String(raw == null ? '' : raw).trim();
+  if (s === '') { render(); return; } // 空串：不判空、不改原值，仅回显当前份量
+  const p = Number(s);
+  if (!isFinite(p) || p < 0) {
+    ToolBox.showToast(__fcEn() ? 'Portion must be a nonnegative number' : '份数须为非负数字', 'error');
+    render();
+    return;
+  }
+  const base = (typeof m.base === 'number' && isFinite(m.base)) ? m.base : m.cal;
+  m.base = base;
+  m.portions = p;
+  m.cal = Math.round(base * p);
+  saveMeals();
+  render();
+}
+
+function stepPortion(idx, delta) {
+  const m = meals[idx];
+  if (!m) return;
+  const cur = (typeof m.portions === 'number' && isFinite(m.portions)) ? m.portions : 1;
+  let p = cur + delta;
+  if (p < 0) p = 0;
+  setPortion(idx, p);
 }
 
 function removeMeal(idx) {
@@ -485,7 +519,7 @@ function copyRecord() {
   }
   const total = meals.reduce((s, m) => s + m.cal, 0);
   const text = `🍽️ 今日饮食记录\n${'='.repeat(20)}\n` +
-    meals.map(m => `${m.emoji} ${m.name} (${m.unit}) - ${m.cal}千卡 - ${m.time}`).join('\n') +
+    meals.map(m => { const p=(typeof m.portions==='number'&&isFinite(m.portions)&&m.portions!==1)?` ×${m.portions}`:''; return `${m.emoji} ${m.name} (${m.unit}${p}) - ${m.cal}千卡 - ${m.time}`; }).join('\n') +
     `\n${'='.repeat(20)}\n总热量: ${total} 千卡`;
   ToolBox.copyText(text);
 }
@@ -513,9 +547,18 @@ function render() {
   
   let html = '';
   meals.forEach((m, i) => {
+    const portions = (typeof m.portions === 'number' && isFinite(m.portions)) ? m.portions : 1;
+    const name = ToolBox.escHtml(m.name);
+    const unit = ToolBox.escHtml(m.unit || '');
+    const portionTag = portions !== 1 ? ` ×${portions}` : '';
     html += `<div class="meal-item">
       <div>
-        <div class="name">${m.emoji} ${m.name} <span class="info">${m.unit} · ${m.time}</span></div>
+        <div class="name">${m.emoji} ${name} <span class="info">${unit}${portionTag} · ${m.time}</span></div>
+        <div class="portion-ctl">
+          <button type="button" aria-label="减少份量" onclick="stepPortion(${i},-0.5)">−</button>
+          <input type="number" min="0" step="0.5" value="${portions}" aria-label="${name} 份数" onchange="setPortion(${i}, this.value)">
+          <button type="button" aria-label="增加份量" onclick="stepPortion(${i},0.5)">+</button>
+        </div>
       </div>
       <div class="cal">${m.cal} 千卡</div>
       <button type="button" class="btn" style="margin-left:8px;padding:4px 10px;font-size:11px;" onclick="removeMeal(${i})" aria-label="删除">×</button>
