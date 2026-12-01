@@ -318,7 +318,7 @@
     <!-- ===== 3. 咖啡萃取比例 ===== -->
     <div class="tab-content" id="tab-coffee">
       <h3>&#9749; 咖啡萃取比例计算</h3>
-      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">根据咖啡粉量和粉水比计算注水量、萃取时间和咖啡液量。</p>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">根据咖啡粉量与冲煮方式，计算萃取出液量、投水量（浸泡式）、萃取时间与热量估算。</p>
 
       <div class="input-row">
         <div>
@@ -880,12 +880,12 @@ function calcCoffee() {
   }
   if (msgEl) msgEl.textContent = '';
 
-  var water = powder * ratio;
+  var water, coffeeYield;
   var yieldRatio, brewTime, kcal;
 
   switch(method) {
     case 'espresso':
-      yieldRatio = 2; // 粉液比1:2
+      yieldRatio = 2; // 粉液比1:2（粉:出液）
       brewTime = 30; // 25-30秒
       kcal = 5; // 单杯约5kcal
       break;
@@ -910,12 +910,17 @@ function calcCoffee() {
       kcal = 2; // 黑咖啡约2kcal
   }
 
-  var coffeeYield;
   if (method === 'espresso') {
-    water = powder * 2; // 意式浓缩按粉液比 1:2 计注水量
+    // 意式 1:2 是粉液比（粉:出液），出液 = 粉 × 2；投水量受粉饼留水影响，本工具不臆造估算
+    water = null;
     coffeeYield = powder * yieldRatio;
   } else {
+    water = powder * ratio;
     coffeeYield = water * yieldRatio;
+  }
+
+  if (method === 'espresso' && msgEl) {
+    msgEl.textContent = en ? 'Espresso uses a dose:yield ratio of 1:2. The selected brew ratio applies to pour-over/immersion methods. Water dosed is not estimated (puck retention unknown); weigh your water when brewing.' : '意式浓缩按粉液比 1:2 计算出液量；所选粉水比仅适用于手冲/法压等浸泡式冲煮。投水量受粉饼留水影响，本工具不估算，实际冲煮请自行称量投水。';
   }
 
   var timeStr;
@@ -926,7 +931,7 @@ function calcCoffee() {
     timeStr = mins > 0 ? mins + ' min' + (secs > 0 ? ' ' + secs + ' s' : '') : secs + ' s';
   }
 
-  document.getElementById('coffeeWaterVal').textContent = water.toFixed(0);
+  document.getElementById('coffeeWaterVal').textContent = water == null ? '—' : water.toFixed(0);
   document.getElementById('coffeeYieldVal').textContent = '~' + coffeeYield.toFixed(0);
   document.getElementById('coffeeTimeVal').textContent = timeStr;
   document.getElementById('coffeeKcalVal').textContent = '~' + kcal;
@@ -934,14 +939,16 @@ function calcCoffee() {
 }
 
 function copyCoffeeResult() {
+  var en=false; try{ en=(TBKit.util&&TBKit.util.isEn())?true:false; }catch(e){}
   if (!__coffeeSnapshot) {
-    var en=false; try{ en=(TBKit.util&&TBKit.util.isEn())?true:false; }catch(e){}
     ToolBox.showToast(en ? 'Please enter valid powder amount and ratio first.' : '请先输入有效的粉量与粉水比，再复制结果。');
     return;
   }
   var s = __coffeeSnapshot;
-  var text = '咖啡萃取计算：粉量' + s.powder + 'g，粉水比1:' + s.ratio +
-    '，注水量' + s.water.toFixed(0) + 'ml，咖啡液量~' + s.yield.toFixed(0) + 'ml，萃取时间' + s.time + '，热量~' + s.kcal + 'kcal';
+  var waterTxt = s.water == null ? (en ? 'not estimated' : '未估算') : s.water.toFixed(0) + 'ml';
+  var ratioTxt = s.method === 'espresso' ? (en ? 'dose:yield 1:2' : '粉液比1:2') : (en ? 'brew ratio 1:' : '粉水比1:') + s.ratio;
+  var text = '咖啡萃取计算：粉量' + s.powder + 'g，' + ratioTxt +
+    '，投水量' + waterTxt + '，咖啡液量~' + s.yield.toFixed(0) + 'ml，萃取时间' + s.time + '，热量~' + s.kcal + 'kcal';
   ToolBox.copyText(text, i18nText('msg194'));
 }
 

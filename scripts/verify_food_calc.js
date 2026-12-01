@@ -965,6 +965,47 @@ const CASES = [
   clicks: ["calc()"],
   expect: ["58.00", "100.00"],
   ref: "第10批·合法 0 成本不被误拦：总成本 0、毛利 58.00、毛利率 100.00%；仅空串按未填写处理。"
+},
+{
+  slug: "food/food-calculator",
+  inputs: { coffeePowder: "18", coffeeMethod: "espresso" },
+  clicks: [
+    "calcCoffee();var w=document.getElementById('coffeeWaterVal').textContent;var y=document.getElementById('coffeeYieldVal').textContent;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var srcOk=h.indexOf('water = null')>=0&&h.indexOf('粉液比1:2')>=0;document.getElementById('__tbProbe').textContent='COFFEE '+(w==='—'&&y==='~36'&&srcOk?'OK':'BAD w='+w+' y='+y+' src='+srcOk);"
+  ],
+  expect: ["COFFEE OK"],
+  ref: "第11批·意式 1:2 是粉液比（粉:出液）：出液=18×2=36ml；投水量受粉饼留水影响不估算，显示 —，不再把出液同时当注水量；所选粉水比仅适用浸泡式。"
+},
+{
+  slug: "food/report-cost-profit",
+  inputs: { rev: "50000", food: "18000", labor: "9000", rent: "6000", util: "2000", other: "1500", varRate: "5" },
+  clicks: ["calc()"],
+  expect: ["固定费用合计： 18500.00", "贡献毛利率： 59.00%", "盈亏平衡营收： 31355.93"],
+  ref: "第11批·变动费用率 5%：变动费用 2500，贡献毛利率=1−36%−5%=59.00%，固定费用 18500，保本=18500÷0.59=31355.93；默认 varRate 空 → 0，原 28906.25 基线不变。"
+},
+{
+  slug: "food/nutrition-calculator",
+  inputs: { grams: "100", foodSel: "鸡蛋" },
+  clicks: [
+    "addFood();var raw=localStorage.getItem('tb_nutrition_items_v1');var arr=JSON.parse(raw);var ok=Array.isArray(arr)&&arr.length===1&&arr[0].name==='鸡蛋'&&arr[0].grams===100&&arr[0].cal===144;document.getElementById('__tbProbe').textContent='NUTRISAVE '+(ok?'OK':'BAD '+raw);"
+  ],
+  expect: ["NUTRISAVE OK"],
+  ref: "第11批·餐食清单 localStorage 持久化：添加鸡蛋 100g 后清单写入 tb_nutrition_items_v1（含名称/克数/三大营养素），刷新由 __nutriLoad 恢复；清空本餐删除该草稿。"
+},
+{
+  slug: "food/recipe-generator",
+  clicks: [
+    "var t=['chicken','egg','rice','tomato','salmon','pork','beef','tofu','noodle','carrot'];var exp=['chicken','egg','rice','vegetable','fish','pork','beef','tofu','noodle','vegetable'];var got=t.map(detectCategory);var ok=got.every(function(v,i){return v===exp[i];});document.getElementById('__tbProbe').textContent='RECIPEEN '+(ok?'OK':'BAD '+got.join(','));"
+  ],
+  expect: ["RECIPEEN OK"],
+  ref: "第11批·英文食材别名进映射表：chicken/egg/rice/tomato/salmon/pork/beef/tofu/noodle/carrot 归一小写后命中对应类别，复数与常见部位一并收录；未识别仍返回 null 提示，不静默归蔬菜。"
+},
+{
+  slug: "food/food-calorie-counter",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calorie-counter.html','utf8');var seg=h.slice(h.indexOf('function copyRecord()'),h.indexOf('function render()'));var ok=seg.indexOf('暂无记录可复制')>=0&&seg.indexOf('i18nText()')<0&&seg.indexOf('__fcEn()')>=0;document.getElementById('__tbProbe').textContent='FCEMPTY '+(ok?'OK':'BAD');"
+  ],
+  expect: ["FCEMPTY OK"],
+  ref: "第11批·空记录复制拦截：meals 为空时不再调无参 i18nText() 得到空串，改用中英双语「暂无记录可复制 / No records to copy yet.」提示，不产出空文件。"
 }
 ];
 async function main() {
