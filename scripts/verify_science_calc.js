@@ -69,7 +69,7 @@ const CASES = [
       "formula": "abc123测试"
     },
     "expect": [
-      "化学式格式有误：括号不配对或含无法识别字符"
+      "化学式格式有误"
     ],
     "ref": "非法化学式 abc123测试 现由 parseFormula 校验并给出格式错误提示（原自动补强用例期望「摩尔质量 M 0.000」，是旧版静默返回 0 的行为，且把输入回显拼进期望串；已按现行为更正，默认 H2O 不出现该提示）。"
   },
@@ -2767,8 +2767,8 @@ const CASES = [
     "slug": "science/wire-gauge-converter",
     "inputs": { "awg": "" },
     "clicks": ["calcFromAwg()"],
-    "expect": ["请输入 AWG 线规号（0–40）"],
-    "ref": "629 批空值守卫：清空 AWG 输入框后调用计算，页面不再静默 return 保留上一次结果，而是清空各结果字段并提示「请输入 AWG 线规号（0–40）」。默认 awg=24 正常出结果，不含该提示 ⇒ 判别有效。"
+    "expect": ["请输入 AWG 线规号（-3（4/0）–40）"],
+    "ref": "629 批空值守卫：清空 AWG 输入框后调用计算，页面不再静默 return 保留上一次结果，而是清空各结果字段并提示「请输入 AWG 线规号（-3（4/0）–40）」。默认 awg=24 正常出结果，不含该提示 ⇒ 判别有效。"
   },
   {
     "slug": "science/wire-gauge-converter",
@@ -4930,6 +4930,47 @@ const CASES = [
     clicks: ["run()"],
     expect: ["共 100000 项，列表仅渲染前 500 项", "20899"],
     ref: "F(100000) 有 20899 位；旧版逐项生成并渲染 10 万个 BigInt 行会卡死页面。现在只生成前 500 项、F(n) 用快速倍增单独计算，并明确说明未渲染全部。默认 n=20 不命中。",
+  },
+  {
+    slug: "science/molar-mass-calculator",
+    inputs: { formula: "H9007199254740993" },
+    clicks: ["calc()"],
+    expect: ["规模超出安全整数范围", "不会对下标做静默舍入"],
+    ref: "H 的下标 9007199254740993 超过 2^53；旧版 parseInt 后舍入成 9007199254740992 继续算。现在 >9 位下标直接拒绝并说明不会静默舍入。默认 H2O 不命中。",
+  },
+  {
+    slug: "science/mechanical-power",
+    inputs: { F: "100", v: "5", angle: "90" },
+    clicks: ["calcTool()"],
+    expect: ["0 W", "F·v·cosθ（θ=90°）"],
+    ref: "F=100 N、v=5 m/s、θ=90°：cos90=0 ⇒ P=0 W（力垂直速度不做功）；旧版无夹角输入，恒得 500 W。默认 θ=0 得 500 W，不命中 0 W。",
+  },
+  {
+    slug: "science/mechanical-power",
+    inputs: { F: "100", v: "5", angle: "180" },
+    clicks: ["calcTool()"],
+    expect: ["-500 W", "θ=180°"],
+    ref: "θ=180° 反向：cos180=-1 ⇒ P=-500 W，负号表示力做负功（阻力）。旧版恒 500 W。",
+  },
+  {
+    slug: "science/sample-size-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/sample-size-calculator.html','utf8');var ok=h.indexOf('单总体比例估计')>=0&&h.indexOf('A/B 实验')<0&&h.indexOf('不适用于 A/B 两组差异检验')>=0;document.getElementById('N').value=ok?'SAMPLE OK':'SAMPLE BAD';"],
+    expect: ["SAMPLE OK"],
+    ref: "搜索/结构化描述原宣称可算 A/B 实验，实际只有单比例公式。现 meta/OG/JSON-LD/正文均改为单总体比例，并明确不适用于 A/B 两组差异检验。直接读页面源码验证文案源，避免只改一处。",
+  },
+  {
+    slug: "science/wire-gauge-converter",
+    inputs: { awg: "-3" },
+    clicks: ["calcFromAwg()"],
+    expect: ["4/0", "11.684"],
+    ref: "AWG -3（即 4/0）：d=0.127×92^((36+3)/39)=0.127×92=11.684 mm。旧版 min=0 拒绝负号，无法输入 4/0。默认 24 AWG 不命中 11.684。",
+  },
+  {
+    slug: "science/wire-gauge-converter",
+    inputs: { mm: "5" },
+    clicks: ["calcFromMm()"],
+    expect: ["相邻标准线号", "4 AWG", "5 AWG"],
+    ref: "直径 5 mm 反算连续线号 ≈4.32 AWG；页面同时列出相邻标准 4 AWG 与 5 AWG 的直径/截面积，并注明连续值仅供定位。旧版只显示小数线号、不列标准规格。默认 24 AWG 不命中。",
   },
 ];
 

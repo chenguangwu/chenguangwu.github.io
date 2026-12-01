@@ -132,7 +132,7 @@
 </nav>
 <div class="container" role="main">
 <div class="card tool-card-accent" style="--tool-accent:#06B6D4;">
- <h2 data-zh="🔄 AWG线规转换器">🔄 AWG Wire Gauge Converter</h2><div class="formula-box"> <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">截面积 A = π × (直径 ÷ 2)²；直径 = 2 × √(A ÷ π)；换算 1 mm = 39.37 mil、1 mm² = 1973.5 circular mil</div></div>
+ <h2 data-zh="🔄 AWG线规转换器">🔄 AWG Wire Gauge Converter</h2><div class="formula-box"> <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">截面积 A = π × (直径 ÷ 2)²；直径 = 2 × √(A ÷ π)；换算 1 mm = 39.37 mil、1 mm² = 1973.5 circular mil<br><span style="font-size:12px;color:var(--text-muted);">载流量/经验电流仅按 5 A/mm² 演示，未考虑绝缘、温度、敷设与回路长度，不能作为安全额定值；压降为单根 100 m 导体，不含回流路径。</span></div></div>
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="美国线规(AWG)与公制线径、截面积、电阻转换">Convert AWG wire gauge to metric diameter, cross-sectional area and resistance per kilometre, or reverse-look up the gauge.</p>
 
 <div class="tabs">
@@ -150,7 +150,7 @@
   <label><input type="radio" name="mode" value="mm2" onchange="setMode('mm2')"> 从截面积(mm²)转换</label>
 </div>
 <div class="input-row">
-  <div id="awgInput"><label for="awg">AWG线规号</label><input type="number" id="awg" value="24" min="0" max="40" step="0.01" oninput="calcFromAwg()" placeholder="如 24（0–40）"></div>
+  <div id="awgInput"><label for="awg">AWG线规号</label><input type="number" id="awg" value="24" min="-3" max="40" step="0.01" oninput="calcFromAwg()" placeholder="如 24（-3(4/0)–40）"></div>
   <div id="mmInput" style="display:none;"><label for="mm">线径 (mm)</label><input type="number" id="mm" value="0.511" step="0.001" oninput="calcFromMm()" placeholder="如 0.511"></div>
   <div id="mm2Input" style="display:none;"><label for="mm2">截面积 (mm²)</label><input type="number" id="mm2" value="0.205" step="0.001" oninput="calcFromMm2()" placeholder="如 0.205"></div>
 </div>
@@ -185,8 +185,8 @@
   <div class="formula">d = 0.127 × 92^((36-AWG)/39) mm</div>
   <p style="font-size:13px;color:var(--text-light);">
     d：线径 (mm)<br>
-    AWG：美国线规编号（0-40，数字越小线越粗）<br>
-    基准：36AWG = 0.127mm，每3个号直径减半
+    AWG：美国线规编号（-3（4/0）到 40，数字越小线越粗；0/00/000/0000 记为 0/-1/-2/-3）<br>
+    基准：36AWG = 0.127mm；每 3 个号截面积约减半、直径约 ×0.707，每 6 个号直径才减半
   </p>
 </div>
 <div class="formula-box">
@@ -209,9 +209,9 @@
   <h4>💡 线规知识</h4>
   <p style="font-size:13px;color:var(--text-light);line-height:1.8;">
   • <strong>编号规律</strong>：AWG数越小，导线越粗<br>
-  • <strong>直径比例</strong>：每增加3个AWG号，直径减半<br>
-  • <strong>面积比例</strong>：每增加3个AWG号，截面积减半<br>
-  • <strong>载流量估算</strong>：一般铜线可按 4-6 A/mm² 估算<br>
+  • <strong>直径比例</strong>：每增加 6 个 AWG 号直径减半，每增加 3 个号直径约 ×0.707<br>
+  • <strong>面积比例</strong>：每增加 3 个 AWG 号截面积减半<br>
+  • <strong>经验电流</strong>：仅按 5 A/mm² 演示，不是安全额定载流量；绝缘、温度、穿管/捆扎、回路长度都会改变允许电流<br>
   • <strong>趋肤效应</strong>：高频时电流集中在导体表面
   </p>
 </div>
@@ -221,7 +221,7 @@
 <h3 style="margin-bottom:12px;">📋 AWG线规对照表 (铜导线)</h3>
 <div class="ref-table-wrap">
 <table>
-<thead><tr><th scope="col">AWG</th><th scope="col">直径(mm)</th><th scope="col">截面积(mm²)</th><th scope="col">电阻(Ω/km)</th><th scope="col">载流量(A)</th></tr></thead>
+<thead><tr><th scope="col">AWG</th><th scope="col">直径(mm)</th><th scope="col">截面积(mm²)</th><th scope="col">电阻(Ω/km)</th><th scope="col">经验电流(A)*</th></tr></thead>
 <tbody id="refTable"></tbody>
 </table>
 </div>
@@ -342,12 +342,21 @@ function setMode(m){
 
 function awgToMm(awg){return 0.127*Math.pow(92,(36-awg)/39);}
 function mmToAwg(d){return 36-39*Math.log(d/0.127)/Math.log(92);}
+function awgLabel(awg){
+  var n=Math.round(awg*100)/100;
+  if(n===0) return '0 AWG (1/0)';
+  if(n===-1) return '-1 AWG (2/0)';
+  if(n===-2) return '-2 AWG (3/0)';
+  if(n===-3) return '-3 AWG (4/0)';
+  return n+' AWG';
+}
+function awgBounds(){return {min:-3,max:40};}
 
 function __wgMsg(kind){
   var en=(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function')?TBKit.util.isEn():false;
-  if(kind==='awgEmpty')return en?'Enter an AWG gauge number (0-40)':'请输入 AWG 线规号（0–40）';
-  if(kind==='awgBad')return en?'AWG must be a number between 0 and 40':'AWG 必须是 0–40 之间的数值';
-  if(kind==='awgRange')return en?'The reverse-calculated AWG falls outside the 0-40 range supported here':'反算得到的线规超出本页支持的 0–40 范围';
+  if(kind==='awgEmpty')return en?'Enter an AWG gauge number (0-40)':'请输入 AWG 线规号（-3（4/0）–40）';
+  if(kind==='awgBad')return en?'AWG must be a number between -3 (4/0) and 40':'AWG 必须在 -3（4/0）–40 之间';
+  if(kind==='awgRange')return en?'The reverse-calculated AWG falls outside the -3 (4/0) to 40 range supported here':'反算得到的线规超出本页支持的 -3（4/0）–40 范围';
   if(kind==='mmBad')return en?'Enter a wire diameter greater than 0 (mm)':'请输入大于 0 的线径（mm）';
   if(kind==='mm2Bad')return en?'Enter a cross-sectional area greater than 0 (mm2)':'请输入大于 0 的截面积（mm²）';
   return en?'Invalid input':'输入无效';
@@ -364,7 +373,7 @@ function calcFromAwg(){
   if(raw===''){__wgClear(__wgMsg('awgEmpty'));return;}
   var awg=Number(raw);
   if(!isFinite(awg)){__wgClear(__wgMsg('awgBad'));return;}
-  if(awg<0||awg>40){__wgClear(__wgMsg('awgRange'));return;}
+  if(awg<-3||awg>40){__wgClear(__wgMsg('awgRange'));return;}
   calcAll(awg);
 }
 function calcFromMm(){
@@ -372,7 +381,7 @@ function calcFromMm(){
   var d=Number(raw);
   if(raw===''||!isFinite(d)||d<=0){__wgClear(__wgMsg('mmBad'));return;}
   var awg=mmToAwg(d);
-  if(!isFinite(awg)||awg<0||awg>40){__wgClear(__wgMsg('awgRange'));return;}
+  if(!isFinite(awg)||awg<-3||awg>40){__wgClear(__wgMsg('awgRange'));return;}
   calcAll(awg);
 }
 function calcFromMm2(){
@@ -381,26 +390,27 @@ function calcFromMm2(){
   if(raw===''||!isFinite(a)||a<=0){__wgClear(__wgMsg('mm2Bad'));return;}
   var d=Math.sqrt(a/Math.PI)*2;
   var awg=mmToAwg(d);
-  if(!isFinite(awg)||awg<0||awg>40){__wgClear(__wgMsg('awgRange'));return;}
+  if(!isFinite(awg)||awg<-3||awg>40){__wgClear(__wgMsg('awgRange'));return;}
   calcAll(awg);
 }
 
 function calcAll(awg){
-  if(!isFinite(awg)||awg<0||awg>40){__wgClear(__wgMsg('awgRange'));return;}
+  if(!isFinite(awg)||awg<-3||awg>40){__wgClear(__wgMsg('awgRange'));return;}
   const d_mm=awgToMm(awg);
   const d_mil=d_mm/0.0254;
   const area_mm2=Math.PI*(d_mm/2)**2;
   const rho=0.0172;
   const res_km=rho*1000/area_mm2;
   const ampacity=area_mm2*5;
-  document.getElementById('resAwg').textContent=awg.toFixed(1);
+  document.getElementById('resAwg').textContent=(Math.abs(awg-Math.round(awg))<1e-9)?awgLabel(awg):awg.toFixed(2);
   document.getElementById('resDmm').textContent=d_mm.toFixed(3);
   document.getElementById('resDmil').textContent=d_mil.toFixed(2);
   document.getElementById('resArea').textContent=area_mm2.toFixed(4);
   document.getElementById('resRes').textContent=res_km.toFixed(2);
   document.getElementById('resAmp').textContent=ampacity.toFixed(1);
   let dtbl=`<tbody>
-  <tr><td>AWG线规</td><td style="text-align:right;">${awg.toFixed(2)}</td></tr>
+  <tr><td>AWG线规（0/00/000/0000 分别记为 0/-1/-2/-3）</td><td style="text-align:right;">${awgLabel(awg)}</td></tr>
+  <tr><td>等效连续线号</td><td style="text-align:right;">${awg.toFixed(2)}</td></tr>
   <tr><td>线径 (mm)</td><td style="text-align:right;">${d_mm.toFixed(4)}</td></tr>
   <tr><td>线径 (mil)</td><td style="text-align:right;">${d_mil.toFixed(3)}</td></tr>
   <tr><td>线径 (inch)</td><td style="text-align:right;">${(d_mil/1000).toFixed(5)}</td></tr>
@@ -408,9 +418,19 @@ function calcAll(awg){
   <tr><td>截面积 (circular mil)</td><td style="text-align:right;">${(d_mil*d_mil).toFixed(1)}</td></tr>
   <tr><td>铜电阻 (Ω/km)</td><td style="text-align:right;">${res_km.toFixed(3)}</td></tr>
   <tr><td>铜电阻 (Ω/1000ft)</td><td style="text-align:right;">${(res_km*0.3048).toFixed(3)}</td></tr>
-  <tr><td>载流量估算 (5A/mm²)</td><td style="text-align:right;font-weight:600;color:var(--warning);">${ampacity.toFixed(2)} A</td></tr>
-  <tr><td>100m导线压降 (1A)</td><td style="text-align:right;">${(res_km/1000*100*1).toFixed(3)} V</td></tr>
+  <tr><td>经验电流 (5 A/mm²，非额定载流量)</td><td style="text-align:right;font-weight:600;color:var(--warning);">${ampacity.toFixed(2)} A</td></tr>
+  <tr><td>单根 100 m 导体压降 (1 A，不含回流)</td><td style="text-align:right;">${(res_km/1000*100*1).toFixed(3)} V</td></tr>
   </tbody>`;
+  var stand=[];
+  [Math.floor(awg),Math.ceil(awg)].forEach(function(g){ if(g>=-3&&g<=40&&stand.indexOf(g)<0) stand.push(g); });
+  if(stand.length){
+    dtbl+='<tbody><tr><td colspan="2" style="padding-top:10px;color:var(--text-muted);">相邻标准线号（连续反算值仅供定位，选型须按标准规格与敷设条件）</td></tr>';
+    stand.forEach(function(g){
+      var dd=awgToMm(g), aa=Math.PI*(dd/2)*(dd/2);
+      dtbl+='<tr><td>'+awgLabel(g)+'</td><td style="text-align:right;">'+dd.toFixed(3)+' mm / '+aa.toFixed(3)+' mm²</td></tr>';
+    });
+    dtbl+='</tbody>';
+  }
   const __h0=dtbl;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('detailTable').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('detailTable').innerHTML=__h0;
   lastResult={awg:awg.toFixed(2),d_mm:d_mm.toFixed(4),d_mil:d_mil.toFixed(2),area_mm2:area_mm2.toFixed(4),res_km:res_km.toFixed(2),ampacity:ampacity.toFixed(1)};
 }
@@ -419,12 +439,12 @@ function renderRefTable(){
   const tbody=document.getElementById('refTable');
   if(tbody.innerHTML)return;
   let html='';
-  for(let i=0;i<=40;i++){
+  for(let i=-3;i<=40;i++){
     const d=awgToMm(i);
     const a=Math.PI*(d/2)**2;
     const r=0.0172*1000/a;
     const amp=a*5;
-    html+=`<tr><td>${i} AWG</td><td style="text-align:right;">${d.toFixed(3)}</td><td style="text-align:right;">${a.toFixed(3)}</td><td style="text-align:right;">${r.toFixed(2)}</td><td style="text-align:right;">${amp.toFixed(1)}</td></tr>`;
+    html+=`<tr><td>${awgLabel(i)}</td><td style="text-align:right;">${d.toFixed(3)}</td><td style="text-align:right;">${a.toFixed(3)}</td><td style="text-align:right;">${r.toFixed(2)}</td><td style="text-align:right;">${amp.toFixed(1)}</td></tr>`;
   }
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){tbody.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}tbody.innerHTML=__h1;
 }
@@ -569,7 +589,7 @@ document.addEventListener('DOMContentLoaded',function(){
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p data-zh="输入 AWG 美国线规号，换算为公制线径、截面积与每千米电阻，或反向查询，用于线缆选型、载流量评估与电路布线对照">输入 AWG 美国线规号，换算为公制线径、截面积与每千米电阻，或反向查询，用于线缆选型、载流量评估与电路布线对照</p>
+    <p data-zh="输入 AWG 美国线规号，换算为公制线径、截面积与每千米电阻，或反向查询，用于线缆选型、线径/截面换算与电路布线对照（经验电流非额定载流量）">输入 AWG 美国线规号，换算为公制线径、截面积与每千米电阻，或反向查询，用于线缆选型、线径/截面换算与电路布线对照（经验电流非额定载流量）</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
       <li>采用标准科学计算公式</li>
