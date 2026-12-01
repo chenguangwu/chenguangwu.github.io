@@ -429,6 +429,9 @@ function applyPreset(i) {
   document.getElementById('tab-match').classList.add('active');
   document.getElementById('tab-presets').classList.remove('active');
   testRegex();
+  // 预设改了表达式/标志，替换通道的旧结果与可复制状态必须一并失效并重算，不能留在替换页被误认为新结果。
+  __rxInvalidate('replace');
+  doReplace();
   ToolBox.showToast('已应用预设: ' + p.name);
 }
 
@@ -667,6 +670,13 @@ function doReplace() {
     }
     countEl.textContent = res.count;
     newLenEl.textContent = res.result.length;
+    if (res.count === 0) {
+      // 零匹配不得判为成功：否则预设/表达式切换后旧结果与可复制状态不会失效，原文被当作替换产物回填。
+      setReplaceState('idle', '');
+      const __zeroEn = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn());
+      outputEl.innerHTML = '<span style="color:var(--text-muted);">' + escapeHtml(__zeroEn ? 'No match in the text' : '测试文本中没有可匹配的内容') + '</span>';
+      return;
+    }
     setReplaceState('success', res.result);
     const __h7=escapeHtml(res.result);outputEl.innerHTML=__h7;
   }, 'replace');
@@ -775,6 +785,7 @@ function downloadReplaceResult() {
 function clearAll(){
   __rxInvalidate('test');
   __rxInvalidate('replace');
+  __rxInvalidate('copy');
   setReplaceState('idle', '');
   document.getElementById('pattern').value = '';
   document.getElementById('testText').value = '';

@@ -70,6 +70,16 @@ if (typeof globalThis.mermaid === "undefined") {
   };
 }
 
+// screen 全局桩：device-info 等页面顶层 loadInfo() 直接读 screen.width/availWidth/colorDepth/orientation，
+// harness 的 Node 全局无 screen ⇒ 缺桩时整页初始化抛 ReferenceError。提供最小只读形状，不参与计算断言。
+if (typeof globalThis.screen === "undefined") {
+  globalThis.screen = {
+    width: 1280, height: 800, availWidth: 1280, availHeight: 760,
+    colorDepth: 24, pixelDepth: 24,
+    orientation: { type: "landscape-primary", angle: 0 },
+  };
+}
+
 const ROOT = path.join(__dirname, "..");
 
 // 共享条码库在页面里由 <script src> 加载，harness 不加载外部脚本。
@@ -1770,14 +1780,14 @@ const CASES = [
   {
     slug: "it/bitwise-calculator",
     inputs: { a: "12", b: "10", op: "AND" },
-    expect: ["结果： 8 = 0x8 = 0b1000"],
+    expect: ["8 = 0x8 = 0b1000"],
     ref: "12 & 10 = 8（二进制 1100 ∧ 1010 = 1000）；页面按 十进制/十六进制/二进制 三进制并排输出，锚完整连续串。默认 a=b=0 且 op=AND ⇒ 结果区为 0，不命中。",
   },
   {
     slug: "it/bitwise-calculator",
     inputs: { a: "5", b: "", op: "NOT" },
     clicks: ["calc()"],
-    expect: ["结果： -6 = 0xFFFFFFFA"],
+    expect: ["4294967290 （有符号 -6） = 0xFFFFFFFA"],
     ref: "复核失败重做·NOT 不依赖 B：NOT 只输入 A=5 时旧实现仍执行 `vbBig & 31n`，B 为空（null）触发 BigInt 类型异常、无结果。修复后 NOT 分支不读取 B，按 32 位无符号输出 ~5 = 4294967290；默认 a=b=0/AND 不命中。",
   },
   {
@@ -5370,7 +5380,7 @@ const CASES = [
     slug: "it/bitwise-calculator",
     inputs: { a: "12", b: "10", op: "AND" },
     clicks: ["calc()"],
-    expect: ["结果： 8"],
+    expect: ["8 = 0x8"],
     ref: "独立复算：12 = 0b1100、10 = 0b1010 ⇒ 按位与 = 0b1000 = 8。注意运算符 select 的 option value 是大写 `AND`（传 `&` 会被页面忽略，产出恒 0）。",
   },
   {
@@ -6498,7 +6508,7 @@ const CASES = [
     slug: "it/bitwise-calculator",
     inputs: { a: "12", op: "XOR", b: "10", bitsOut: "8" },
     clicks: ["calc()"],
-    expect: ["结果： 6 = 0x6 = 0b110"],
+    expect: ["6 = 0x6 = 0b110"],
     ref: "按位异或：12 ^ 10 = 0b1100 ^ 0b1010 = 0b0110 = 6，可手算逐位核对。运算符 select 的 option 真值是 `'AND'/'OR'/'XOR'/'NOT'/'SHL'/'SHR'`（不是序号）；默认 op 与默认 a/b 组合的结果与注入组不同。",
   },
   {
@@ -6705,7 +6715,7 @@ const CASES = [
     slug: "it/bitwise-calculator",
     inputs: { a: "12", op: "AND", b: "10", bitsOut: "8" },
     clicks: ["calc()"],
-    expect: ["结果： 8 = 0x8 = 0b1000"],
+    expect: ["8 = 0x8 = 0b1000"],
     ref: "按位与：12 = `1100`、10 = `1010` ⇒ `1000` = **8**，十六进制与二进制形式同串给出（**三种进制同源，可手算复算**）。默认 `op` 是异或 ⇒ 不命中。",
   },
   {
@@ -6864,7 +6874,7 @@ const CASES = [
     slug: "it/bitwise-calculator",
     inputs: { a: "12", op: "OR", b: "10", bitsOut: "8" },
     clicks: ["calc()"],
-    expect: ["结果： 14 = 0xE = 0b1110"],
+    expect: ["14 = 0xE = 0b1110"],
     ref: "按位或：12 = `1100`、10 = `1010` ⇒ `1110` = **14**，十六进制 `0xE` 与二进制 `0b1110` 同源（**三种进制可手算复算**）。默认 `op` 是异或 ⇒ 不命中。",
   },
   {
@@ -17600,7 +17610,7 @@ const CASES = [
     slug: "it/bitwise-calculator",
     inputs: { a: "0xff", b: "0", op: "AND" },
     clicks: ["calc()"],
-    expect: ["结果： 0 = 0x0 = 0b0"],
+    expect: ["0 = 0x0 = 0b0"],
     ref: "第734批护栏：完整合法的 0xff 仍按 255 参与运算。"
   },
   {
@@ -17782,14 +17792,14 @@ const CASES = [
     slug: "it/bitwise-calculator",
     inputs: { a: "9007199254740993", b: "0", op: "OR" },
     clicks: ["calc()"],
-    expect: ["结果： 1 = 0x1 = 0b1"],
+    expect: ["1 = 0x1 = 0b1"],
     ref: "第740批：2^53+1 超过 Number 安全整数，旧 parseInt 会舍入成 2^53 使低 32 位变 0；BigInt 精确解析后低 32 位为 1。"
   },
   {
     slug: "it/bitwise-calculator",
     inputs: { a: "-8", b: "1", op: "USHR" },
     clicks: ["calc()"],
-    expect: ["结果： 2147483644"],
+    expect: ["2147483644"],
     ref: "第740批：补上说明中承诺的 >>>；-8 按 32 位无符号为 4294967288，右移 1 位 = 2147483644。"
   },
   {
@@ -20038,6 +20048,41 @@ const CASES = [
     clicks: ["var t=samples.todo;var noBad=/__code_runnerExport/.test(t.html)===false&&/code_runnerChart|code_runnerHist|code_runnerDiff|code_runnerTable/.test(t.html)===false;var cssOk=/border-:/.test(t.css)===false&&/: var\\(--danger\\)/.test(t.css)===false;var delVisible=/\\.del\\s*\\{[^}]*opacity: 1/.test(t.css);document.getElementById('__tbProbe').textContent='CRSAMPLE '+(noBad&&cssOk&&delVisible?'OK':'BAD');"],
     expect: ["CRSAMPLE OK"],
     ref: "卡 22b：旧待办示例误注入调隔离 iframe 内未定义函数的导出按钮与历史/图表容器，CSS 含 border-: / : var(--danger) 无效声明，删除按钮默认透明仅 hover 显示；现清理。",
+  },
+  {
+    slug: "it/bitwise-calculator",
+    // 主结果按 32 位无符号十进制展示；最高位为 1、有符号为负时旁注有符号值，避免 -1 与 0xFFFFFFFF/4294967295 口径不一致。
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/bitwise-calculator.html','utf8');var a=src.indexOf('var resDec=String(unsigned)')>=0;var b=src.indexOf('（有符号 ')>=0;var c=src.indexOf('signed<0')>=0;document.getElementById('__tbProbe').textContent='BITSIGN '+((a&&b&&c)?'OK':'BAD');"],
+    expect: ["BITSIGN OK"],
+    ref: "卡 26：旧结果最高位为 1 时十进制用有符号数（0xffffffff OR 0 显示 -1），旁侧十六进制却是 0xFFFFFFFF（无符号 4294967295）；现主值取无符号十进制并旁注有符号值。",
+  },
+  {
+    slug: "it/text-diff",
+    // 真正空文件解析为零行，不再把 split('') 的 [''] 当作一条空白行进入 LCS/统计/补丁。
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/text-diff.html','utf8');var ok=src.indexOf(\"if (t === '') return { lines: []\")>=0;document.getElementById('__tbProbe').textContent='DIFFEMPTY '+(ok?'OK':'BAD');"],
+    expect: ["DIFFEMPTY OK"],
+    ref: "卡 27：旧 splitInputLines('') 得到 [''] 且 finalNewline=false，空文件被当成一条无换行空白行，LCS/新增删除统计与补丁多出虚构行；现空文本返回零行。",
+  },
+  {
+    slug: "it/qrcode",
+    // 记住正文从 localStorage 恢复后补跑一次生成，预览与下载对应当前输入，不残留初始示例码。
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/qrcode.html','utf8');var a=src.indexOf('__restoredText')>=0;var b=src.indexOf('if(__restoredText&&typeof generate')>=0;document.getElementById('__tbProbe').textContent='QRSAVE '+((a&&b)?'OK':'BAD');"],
+    expect: ["QRSAVE OK"],
+    ref: "卡 28：旧初始 generate() 早于正文恢复执行，恢复 textInput.value 后未触发生成，刷新后输入框是已存正文而预览/下载仍是初始示例；现恢复后统一补跑一次生成。",
+  },
+  {
+    slug: "it/regex",
+    // 应用预设改了表达式/标志后失效 replace 通道并重跑替换；清空同时失效 copy 通道，旧回调不能凭旧快照通过。
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/regex.html','utf8');var ap=src.indexOf('function applyPreset(i)')>=0;var seg=src.slice(src.indexOf('function applyPreset(i)'),src.indexOf('function toggleFlag'));var rep=seg.indexOf(\"__rxInvalidate('replace')\")>=0&&seg.indexOf('doReplace()')>=0;var clr=src.indexOf(\"__rxInvalidate('copy')\")>=0;document.getElementById('__tbProbe').textContent='RXPRESET '+((ap&&rep&&clr)?'OK':'BAD');"],
+    expect: ["RXPRESET OK"],
+    ref: "卡 29：旧 applyPreset 只调 testRegex()，替换页旧结果/可复制状态不失效；clearAll 只失效 test/replace，不失效 copy；现预设重算替换、清空补失效 copy。",
+  },
+  {
+    slug: "it/device-info",
+    // 在线状态标注为浏览器报告、网络指标标注为浏览器估算；注册 online/offline 与 connection change 即时刷新。
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/device-info.html','utf8');var rep=src.indexOf('浏览器报告')>=0;var est=src.indexOf('（估算）')>=0;var ls=src.indexOf(\"addEventListener('online'\")>=0&&src.indexOf(\"addEventListener('offline'\")>=0&&src.indexOf(\"connection.addEventListener('change'\")>=0;document.getElementById('__tbProbe').textContent='DEVNET '+((rep&&est&&ls)?'OK':'BAD');"],
+    expect: ["DEVNET OK"],
+    ref: "卡 30：旧把 navigator.onLine 直接标在线/离线、downlink/rtt 标下行带宽/往返延迟，未说明是浏览器估算；现标注口径并监听 online/offline 与 connection change 更新。",
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）

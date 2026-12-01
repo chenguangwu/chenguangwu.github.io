@@ -351,7 +351,8 @@ function loadInfo(){
   const isMobile = /Mobi|Android|iPhone|iPad/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   const cookies = navigator.cookieEnabled ? '启用' : '禁用';
-  const online = navigator.onLine ? '在线' : '离线';
+  // navigator.onLine 只反映浏览器报告的联网状态，不保证外网或目标服务可达；文案按“浏览器报告”标注。
+  const online = navigator.onLine ? '在线（浏览器报告）' : '离线（浏览器报告）';
   const cores = navigator.hardwareConcurrency || '未知';
   const memory = navigator.deviceMemory ? navigator.deviceMemory + ' GB' : '未知';
   
@@ -359,7 +360,7 @@ function loadInfo(){
     item('操作系统', os) +
     item('设备类型', isMobile ? '📱 移动设备' : '💻 桌面设备') +
     item('触摸支持', isTouch ? (navigator.maxTouchPoints ? `支持 (${navigator.maxTouchPoints} 点)` : '支持（触摸点数未暴露）') : '不支持') +
-    item('在线状态', `<span class="status-badge ${navigator.onLine ? 'ok' : 'err'}">${online}</span>`, false, true) +
+    item('浏览器网络状态', `<span class="status-badge ${navigator.onLine ? 'ok' : 'err'}">${online}</span>`, false, true) +
     item('Cookies', cookies) +
     item('CPU 核心', cores) +
     item('设备内存', memory);if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){browserEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}browserEl.innerHTML=__h1;
@@ -379,21 +380,22 @@ function loadInfo(){
     item('当前时间', now);if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){localeEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}localeEl.innerHTML=__h2;
   
   const statusEl = document.getElementById('deviceStatus');
-  const __h3=item('网络状态', `<span class="status-badge ${navigator.onLine ? 'ok' : 'err'}">${online}</span>`, false, true);if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){statusEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}statusEl.innerHTML=__h3;
-  
-  // 网络速度
+  const __h3=item('浏览器网络状态', `<span class="status-badge ${navigator.onLine ? 'ok' : 'err'}">${online}</span>`, false, true);if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){statusEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}statusEl.innerHTML=__h3;
+
+  // 网络速度：Network Information API 的 downlink/rtt 是浏览器估算值，不是当前链路实测测速。
   if(navigator.connection){
     const conn = navigator.connection;
     const effType = conn.effectiveType || 'unknown';
     const downlink = conn.downlink ? conn.downlink + ' Mbps' : '未知';
     const rtt = conn.rtt ? conn.rtt + ' ms' : '未知';
-    statusEl.innerHTML += 
+    statusEl.innerHTML +=
       item('网络类型', effType.toUpperCase()) +
-      item('下行带宽', downlink) +
-      item('往返延迟', rtt);
+      item('下行带宽（估算）', downlink) +
+      item('往返延迟（估算）', rtt);
   } else {
     statusEl.innerHTML += item('网络速度', '不支持 Network Information API');
   }
+  statusEl.innerHTML += `<div class="info-item"><div class="label">说明</div><div class="value" style="font-size:12px;color:var(--text-muted);">浏览器报告的联网状态不代表外网或目标服务可达；下行带宽与往返延迟为浏览器估算值，非当前链路实测测速，浏览器可能不支持该 API。</div></div>`;
   
   // 电池信息
   if(navigator.getBattery){
@@ -417,6 +419,12 @@ function loadInfo(){
 loadInfo();
 // 每分钟刷新一次时间显示
 setInterval(loadInfo, 60000);
+// 联网状态变化与网络类型变化时即时刷新，不必等下一轮定时读取。
+window.addEventListener('online', loadInfo);
+window.addEventListener('offline', loadInfo);
+if(navigator.connection && typeof navigator.connection.addEventListener === 'function'){
+  navigator.connection.addEventListener('change', loadInfo);
+}
 </script><script>
 // tool-intro折叠交互
 document.addEventListener('DOMContentLoaded',function(){
