@@ -286,7 +286,7 @@ function __tbInputGuardCore(_ids,_labels){
 
 function __lcoeIsEn(){return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()) || /(?:^|[?&])lang=en-US(?:&|$)/i.test(location.search);}
 function __lcoeClear(){
-  ['lcoeTable','lcoeDiff','lcoChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+  ['lcoeTable','lcoeDiff','lcoChart','lcoChartCrf'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
 }
 function __lcoeValid(){
   var ids=['capex','n','r','om','e'], values=[];
@@ -394,6 +394,8 @@ else document.addEventListener('DOMContentLoaded', __lcoeBoot);
 <button type="button" class="tab-btn" data-pane="table">📋 数据表</button>
 </div>
 <div id="lcoChart" style="margin-top:8px;"></div>
+<div id="lcoChartCrf" style="margin-top:8px;"></div>
+<p id="lcoChartNote" style="margin-top:6px;font-size:12px;color:var(--text-muted);">年限扫描范围 5–30 年；CAPEX、折现率、年运维与年发电量按当前输入保持不变。</p>
 <!-- TOOLBOX-DEEP-DIVE -->
 <style>
 .deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
@@ -445,16 +447,20 @@ function __lcoSweep(){
 }
 function __lcoChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__lcoSweep(); if(!s){var el=document.getElementById('lcoChart');if(el)el.innerHTML='';return;}
+  var s=__lcoSweep();
+  var c1=document.getElementById('lcoChart'), c2=document.getElementById('lcoChartCrf');
+  if(!s){if(c1)c1.innerHTML='';if(c2)c2.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#lcoChart',{title:en?'LCOE & CRF vs Project Life (hyperbolic decay)':'LCOE 与资本回收因子随年限双曲下降',labels:s.labels,series:[{name:en?'LCOE (¥/kWh)':'LCOE (元/kWh)',data:s.dL},{name:en?'CRF capital recovery factor':'资本回收因子 CRF',data:s.dF}]});
+  // 量纲分离：LCOE（元/kWh）与 CRF（无量纲）各自独立成图，避免混在同一纵轴上直接比较数值大小。
+  TBKit.chart.line('#lcoChart',{title:en?'LCOE vs project lifetime (other parameters held fixed)':'LCOE 随项目年限变化（其余参数保持不变）',labels:s.labels,series:[{name:en?'LCOE (CNY/kWh)':'LCOE (元/kWh)',data:s.dL}]});
+  TBKit.chart.line('#lcoChartCrf',{title:en?'CRF capital recovery factor vs project lifetime (discount rate held fixed)':'资本回收因子 CRF 随项目年限变化（折现率保持不变）',labels:s.labels,series:[{name:en?'CRF (dimensionless)':'资本回收因子 CRF（无量纲）',data:s.dF}]});
 }
 
 function __lcoShow(which){
-  var c=document.getElementById('lcoChart'), t=document.getElementById('lcoeTable');
+  var c=document.getElementById('lcoChart'), c2=document.getElementById('lcoChartCrf'), note=document.getElementById('lcoChartNote'), t=document.getElementById('lcoeTable');
   if(!c||!t)return;
-  if(which==='table'){c.style.display='none';t.style.display='';}
-  else{c.style.display='';t.style.display='none';}
+  if(which==='table'){c.style.display='none';if(c2)c2.style.display='none';if(note)note.style.display='none';t.style.display='';}
+  else{c.style.display='';if(c2)c2.style.display='';if(note)note.style.display='';t.style.display='none';}
 }
 function __lcoTabInit(){
   var btns=document.querySelectorAll('.lco-tabs .tab-btn');
