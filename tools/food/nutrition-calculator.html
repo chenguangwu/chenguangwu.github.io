@@ -175,16 +175,13 @@ input,select,textarea { width:100%;padding:8px 10px;border:1px solid var(--borde
         <button type="button" class="btn primary" style="padding:4px 10px;font-size:12px;" onclick="addFood()" aria-label="增加" data-i18n-aria="tool.aria.increase">+</button>
       </div>
       <div class="dish-input-list">
-        <input type="text" id="customName" placeholder="自定义食物名" style="grid-column:span 2;" aria-label="自定义食物名">
-        <button type="button" class="btn" style="padding:4px 8px;font-size:11px;" onclick="addCustom()">+自定义</button>
-      </div>
-      <div class="dish-input-list">
+        <input type="text" id="customName" placeholder="自定义食物名" aria-label="自定义食物名">
+        <input type="number" id="cGrams" placeholder="克数" min="0" step="10" aria-label="克数">
         <input type="number" id="cCal" placeholder="kcal/100g" min="0" step="0.1" aria-label="kcal/100g">
         <input type="number" id="cProtein" placeholder="蛋白/100g" min="0" step="0.1" aria-label="蛋白/100g">
         <input type="number" id="cFat" placeholder="脂肪/100g" min="0" step="0.1" aria-label="脂肪/100g">
         <input type="number" id="cCarb" placeholder="碳水/100g" min="0" step="0.1" aria-label="碳水/100g">
-        <input type="hidden" id="cName">
-        <button type="button" class="btn primary" style="grid-column:span 5;padding:4px 8px;font-size:12px;margin-top:4px;" onclick="confirmCustom()">确认添加</button>
+        <button type="button" class="btn primary" style="grid-column:span 6;padding:4px 8px;font-size:12px;margin-top:4px;" onclick="confirmCustom()">确认添加</button>
       </div>
       <div class="dish-input-list" style="margin-top:8px;">
         <span style="font-size:13px;color:var(--text-muted);">📌 示例餐食：</span><button type="button" class="btn" style="padding:4px 10px;font-size:12px;" onclick="applyNutritionPreset('loss')">减脂餐</button><button type="button" class="btn" style="padding:4px 10px;font-size:12px;" onclick="applyNutritionPreset('gain')">增肌餐</button><button type="button" class="btn" style="padding:4px 10px;font-size:12px;" onclick="applyNutritionPreset('breakfast')">中式早餐</button><label style="font-size:12px;color:var(--text-muted);display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="presetAppend"><span data-zh="追加而不覆盖">Append, do not replace</span></label><button type="button" class="btn" id="nutrition-undo-btn" onclick="undoNutritionPreset()" style="display:none;" data-zh="↩ 撤销示例">↩ Undo sample</button>
@@ -395,32 +392,24 @@ function addFood() {
   ToolBox.showToast('已添加 ' + name);
 }
 
-function addCustom() {
-  const name = document.getElementById('customName').value.trim();
-  if (!name) { ToolBox.showToast(i18nText('toast.msg781')); return; }
-  document.getElementById('cName').value = name;
-  document.getElementById('customName').value = '';
-  document.getElementById('cName').focus();
-}
-
 function confirmCustom() {
   const en=__nutriEn();
-  const name = document.getElementById('cName').value;
-  const ids=[['grams',en?'Weight (g)':'克数'],['cCal',en?'Calories (kcal/100g)':'热量'],['cProtein',en?'Protein (g/100g)':'蛋白质'],['cFat',en?'Fat (g/100g)':'脂肪'],['cCarb',en?'Carbs (g/100g)':'碳水']];
+  const name = document.getElementById('customName').value.trim();
+  const ids=[['cGrams',en?'Weight (g)':'克数'],['cCal',en?'Calories (kcal/100g)':'热量'],['cProtein',en?'Protein (g/100g)':'蛋白质'],['cFat',en?'Fat (g/100g)':'脂肪'],['cCarb',en?'Carbs (g/100g)':'碳水']];
+  if (!name) { ToolBox.showToast(i18nText('toast.msg616')); document.getElementById('customName').focus(); return; }
   const missing=ids.filter(function(p){ const el=document.getElementById(p[0]); return !el || String(el.value).trim()===''; });
-  if (!name) { ToolBox.showToast(i18nText('toast.msg616')); return; }
   if(missing.length){ ToolBox.showToast((en?'Please fill in ':'请填写 ')+missing.map(function(p){return p[1];}).join(en?', ':'、')+(en?'. Unknown values cannot be treated as 0.':'；未知值不能按 0 计算')); const el=document.getElementById(missing[0][0]); if(el) el.focus(); return; }
   const nums=ids.map(function(p){ return Number(String(document.getElementById(p[0]).value).trim()); });
   if(nums.some(function(n){ return !isFinite(n) || n<0; })){ ToolBox.showToast(en?'Weight and nutrients must be finite nonnegative numbers':'克数与营养素须为有限非负数'); return; }
   const grams = nums[0], cal = nums[1], protein = nums[2], fat = nums[3], carb = nums[4];
   items.push({ name, grams, cal, protein, fat, carb });
   __nutriInvalidateUndo();
-  document.getElementById('cName').value = '';
+  document.getElementById('customName').value = '';
+  document.getElementById('cGrams').value = '';
   document.getElementById('cCal').value = '';
   document.getElementById('cProtein').value = '';
   document.getElementById('cFat').value = '';
   document.getElementById('cCarb').value = '';
-  document.getElementById('grams').value = '';
   render();
   ToolBox.showToast('已添加自定义 ' + name);
 }
