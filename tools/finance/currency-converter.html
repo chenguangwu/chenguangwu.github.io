@@ -716,6 +716,12 @@ function parseMoneyStrict(raw){
   var num=Number((neg?'-':'')+body.replace(/,/g,''));
   return isFinite(num)?num:null;
 }
+// 用户原文（批量非法行、历史等）拼入 HTML 前统一转义，避免尖括号/引号被解析成元素。
+function __ccEsc(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
 function parseBatchInput(){
   var input=document.getElementById('batchInput').value.trim();
   var lines=input.split('\n').filter(function(l){return l.trim()!=='';});
@@ -981,13 +987,13 @@ function calcBatch(){
   var html = '<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">'+ (en?'Rate source: ':'汇率来源：') + sourceText + '</div>';
   html += '<table><thead><tr><th>' + (en?'No.':'序号') + '</th><th>' + snap.fromC.code + '</th><th>' + snap.toC.code + '</th></tr></thead><tbody>';
   if(snap.errors.length){
-    html += '<tr><td colspan="3" style="color:var(--danger)">' + (en?'Invalid amount on ':'发现 ') + snap.errors.length + (en?' line(s): ':' 行无效金额：') + snap.errors.map(function(e){return (en?'line ':'第 ')+e.line+(en?' "':' 行「')+e.raw+(en?'"':'"');}).join(en?', ':'、') + (en?'. Invalid rows are skipped.':'。无效行不参与换算。') + '</td></tr>';
+    html += '<tr><td colspan="3" style="color:var(--danger)">' + (en?'Invalid amount on ':'发现 ') + snap.errors.length + (en?' line(s): ':' 行无效金额：') + snap.errors.map(function(e){return (en?'line ':'第 ')+e.line+(en?' "':' 行「')+__ccEsc(e.raw)+(en?'"':'"');}).join(en?', ':'、') + (en?'. Invalid rows are skipped.':'。无效行不参与换算。') + '</td></tr>';
   }
   snap.lines.forEach(function(line, i){
     var row = snap.rows[i];
     html += '<tr><td>' + (i+1) + '</td>';
     if(row.amount===null){
-      html += '<td style="color:var(--danger)">' + line.trim() + '</td><td style="color:var(--danger)">' + (en?'Invalid amount':'不是有效金额') + '</td>';
+      html += '<td style="color:var(--danger)">' + __ccEsc(line.trim()) + '</td><td style="color:var(--danger)">' + (en?'Invalid amount':'不是有效金额') + '</td>';
     } else if(!isFinite(row.result)){
       html += '<td>' + ToolBox.formatNumber(row.amount, 2) + ' ' + snap.fromC.flag + '</td><td style="color:var(--danger)">' + (en?'Invalid rate':'汇率无效') + '</td>';
     } else {

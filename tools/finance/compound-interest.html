@@ -584,6 +584,8 @@ function drawChart() {
   
   const maxVal = Math.max(...yearData.map(d => Math.max(d.endBalance, d.totalInvested)));
   const minVal = 0;
+  // 全零投入时 maxVal=minVal=0，直接作分母会得到 NaN 坐标；range 兜底为 1，曲线退化为 0 基线。
+  const range = (maxVal - minVal) || 1;
   
   ctx.strokeStyle = resolveCanvasColor('var(--border-color)','#E5E7EB');
   ctx.lineWidth = 1;
@@ -594,7 +596,7 @@ function drawChart() {
   const ySteps = 5;
   for (let i = 0; i <= ySteps; i++) {
     const y = padding.top + chartH - (chartH * i / ySteps);
-    const val = minVal + (maxVal - minVal) * i / ySteps;
+    const val = minVal + range * i / ySteps;
     ctx.fillText(fmtShort(val), padding.left - 8, y + 4);
     ctx.beginPath();
     ctx.moveTo(padding.left, y);
@@ -622,7 +624,7 @@ function drawChart() {
     
     for (let i = 0; i < yearData.length; i++) {
       const x = padding.left + (chartW * i / (yearData.length - 1));
-      const y = padding.top + chartH - (chartH * (yearData[i][dataKey] - minVal) / (maxVal - minVal));
+      const y = padding.top + chartH - (chartH * (yearData[i][dataKey] - minVal) / range);
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
@@ -636,7 +638,7 @@ function drawChart() {
   }
   
   drawLine('totalInvested', '#92400E', 'rgba(255,152,0,0.1)');
-  drawLine('endBalance', 'var(--primary)', 'rgba(102,126,234,0.15)');
+  drawLine('endBalance', resolveCanvasColor('var(--primary)','#FF6B35'), 'rgba(102,126,234,0.15)');
   
   ctx.textAlign = 'left';
   ctx.font = '12px -apple-system, sans-serif';

@@ -711,6 +711,48 @@ function calculate(){
     __salaryClearResults();
     return;
   }
+  // F-N：金额字段须 ≥0（合法 0 保留），比例字段须在 0–50% 之间；负金额/负比例会把扣款算成负、抬高税后收入，越界比例同理。
+  var __enV = __salaryModeIsEn();
+  var __moneyFields = [
+    ['salary','工资','salary'], ['threshold','起征点','threshold'], ['bonus','年终奖','bonus'], ['baseSalary','缴费基数','baseSalary'],
+    ['housingBase','公积金基数','housingBase'], ['childrenEdu','子女教育','childrenEdu'],
+    ['continuingEdu','继续教育','continuingEdu'], ['housingLoan','住房贷款利息','housingLoan'],
+    ['housingRent','住房租金','housingRent'], ['elderly','赡养老人','elderly'], ['infant','婴幼儿照护','infant']
+  ];
+  for(var __mi=0; __mi<__moneyFields.length; __mi++){
+    var __mf=__moneyFields[__mi], __mel=document.getElementById(__mf[2]);
+    if(!__mel) continue;
+    var __mraw=String(__mel.value==null?'':__mel.value).trim();
+    if(__mraw==='') continue; // 留空走既有默认/兜底，不在此拒绝
+    var __mv=parseFloat(__mraw);
+    if(!isFinite(__mv) || __mv < 0){
+      var __bnV=document.getElementById('salaryBaseNote');
+      if(__bnV) __bnV.innerHTML='<div style="font-size:13px;color:var(--danger);padding:8px 0;">' + (__enV
+        ? '⚠ "' + __mf[1] + '" must be a non-negative amount (current ' + __mraw + '). A negative amount is not accepted.'
+        : '⚠ 「' + __mf[1] + '」须为 ≥0 的金额（当前 ' + __mraw + '），负金额不参与计算。') + '</div>';
+      __salaryClearResults();
+      return;
+    }
+  }
+  var __rateFields = [
+    ['pensionRate','养老保险比例'], ['medicalRate','医疗保险比例'], ['unemploymentRate','失业保险比例'],
+    ['injuryRate','工伤保险比例'], ['maternityRate','生育保险比例'], ['housingRate','住房公积金比例']
+  ];
+  for(var __ri=0; __ri<__rateFields.length; __ri++){
+    var __rf=__rateFields[__ri], __rel=document.getElementById(__rf[0]);
+    if(!__rel) continue;
+    var __rraw=String(__rel.value==null?'':__rel.value).trim();
+    var __rv=__rraw===''?0:parseFloat(__rraw);
+    if(!isFinite(__rv) || __rv < 0 || __rv > 50){
+      var __bnR=document.getElementById('salaryBaseNote');
+      if(__bnR) __bnR.innerHTML='<div style="font-size:13px;color:var(--danger);padding:8px 0;">' + (__enV
+        ? '⚠ "' + __rf[1] + '" must be between 0% and 50% (current ' + __rraw + '%).'
+        : '⚠ 「' + __rf[1] + '」须在 0–50% 之间（当前 ' + __rraw + '%），负比例或超过 50% 不参与计算。') + '</div>';
+      __salaryClearResults();
+      return;
+    }
+  }
+
   const salaryInput = __salaryNum('salary', 0);
   const bonus = __salaryNum('bonus', 0);
   const monthsPerYear = __salaryNum('monthsPerYear', 12);

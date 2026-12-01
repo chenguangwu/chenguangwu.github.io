@@ -359,6 +359,14 @@ function fmtPct(n){
   return (n*100).toFixed(2) + '%';
 }
 
+// 拒绝态清空对应画布：避免错误提示与上一次合法方案的旧曲线同屏残留。
+function __roiClearCanvas(id){
+  try{
+    var cv=document.getElementById(id);
+    if(cv&&cv.getContext){ var cx=cv.getContext('2d'); if(cx&&cx.clearRect) cx.clearRect(0,0,cv.width,cv.height); }
+  }catch(e){}
+}
+
 function switchTab(name, btn){
   document.querySelectorAll('.roi-tab').forEach((b,i)=>{
     const panels = ['simple','regular','compare','templates'];
@@ -418,6 +426,7 @@ function calcSimple(){
   const missing = costRaw === '' ? '成本' : retRaw === '' ? '期末价值/回报' : yearsRaw === '' ? '持有期' : discountRaw === '' ? '折现率' : '';
   if(missing){
     document.getElementById('simpleStats').innerHTML = '<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">请填写' + missing + '；留空不计算，数字 0 才表示真实的零值。</div></div>';
+    __roiClearCanvas('simpleChart');
     return;
   }
   const cost = Number(costRaw);
@@ -431,7 +440,8 @@ function calcSimple(){
     return;
   }
   if(!isFinite(cost) || !isFinite(ret) || !isFinite(v) || !isFinite(discount) || cost <= 0 || ret < 0 || v <= 0){
-    const __h1='<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">请输入合理的正数</div></div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('simpleStats').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('simpleStats').innerHTML=__h1;
+    const __h1='<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">请输入合理的正数</div></div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('simpleStats').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';__roiClearCanvas('simpleChart');return;}document.getElementById('simpleStats').innerHTML=__h1;
+    __roiClearCanvas('simpleChart');
     return;
   }
   let years;
@@ -451,6 +461,7 @@ function calcSimple(){
   const annualCash = annualCashRaw === '' ? null : Number(annualCashRaw);
   if(annualCash !== null && (!isFinite(annualCash) || annualCash < 0)){
     document.getElementById('simpleStats').innerHTML = '<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">年均现金回流须为 ≥0 的有效数字（当前 ' + annualCashRaw + '）。</div></div>';
+    __roiClearCanvas('simpleChart');
     return;
   }
   const payback = (annualCash !== null && annualCash > 0) ? cost / annualCash : null;
@@ -591,6 +602,7 @@ function calcRegular(){
   const missing = pmtRaw === '' ? '每期投入' : rateRaw === '' ? '年化收益率（无收益请显式填 0）' : periodRaw === '' ? '期限' : '';
   if(missing){
     document.getElementById('regularStats').innerHTML = '<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">请填写' + missing + '；留空不计算。</div></div>';
+    __roiClearCanvas('regularChart');
     return;
   }
   const pmt = Number(pmtRaw);
@@ -598,7 +610,8 @@ function calcRegular(){
   const annualRate = Number(rateRaw);
   const period = Number(periodRaw);
   if(!isFinite(pmt) || !isFinite(annualRate) || !isFinite(period) || pmt <= 0 || period <= 0){
-    const __h3='<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">请输入合理的正数</div></div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('regularStats').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('regularStats').innerHTML=__h3;
+    const __h3='<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">请输入合理的正数</div></div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('regularStats').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';__roiClearCanvas('regularChart');return;}document.getElementById('regularStats').innerHTML=__h3;
+    __roiClearCanvas('regularChart');
     return;
   }
   if(annualRate <= -100 || annualRate > 1000){
@@ -609,6 +622,7 @@ function calcRegular(){
   // 期限上限：50 年（周投最多 2,600 期），避免无界期数构造现金流数组 + IRR 多次遍历阻塞主线程。
   if(period > 50){
     document.getElementById('regularStats').innerHTML='<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">定投期限上限为 50 年（当前 ' + period + ' 年，约 ' + Math.round(period * (freq === 'weekly' ? 52 : freq === 'monthly' ? 12 : 1)) + ' 期）；请缩短期限后重试，页面未执行高期数 IRR 求解。</div></div>';
+    __roiClearCanvas('regularChart');
     return;
   }
   let n, ratePer, periodsPerYear;
@@ -864,7 +878,7 @@ function calcCompare(){
     <div class="stat-card"><div class="val">${bAnnualTxt}</div><div class="lbl">${__roiTx('B 资金加权年化（IRR）','Plan B money-weighted IRR')}</div></div>
     <div class="stat-card" style="grid-column:1/-1;text-align:left;"><div class="lbl" style="line-height:1.6;">${__roiTx(
       '口径：资金加权年化（IRR）按「初始投入 t=0、每年期初追加、期末收回终值」的真实离散现金流反解。每年期初追加只在完整年度起点发生：A 共 ' + aCount + ' 次、B 共 ' + bCount + ' 次，累计投入按实际次数计，不按小数年限按比例折半。A ' + aAnnualTxt + ' / B ' + bAnnualTxt + '。',
-      'Basis: the money-weighted annualized return (IRR) is solved from cash flows (initial outlay at t=0, yearly top-ups at the start of each year, final value at maturity), same basis as the DCA IRR. Total outlay is cost only; a larger final value does not mean a higher return. A ' + aAnnualTxt + ' / B ' + bAnnualTxt + '.'
+      'Basis: the money-weighted annualized return (IRR) is solved from cash flows (initial outlay at t=0, yearly top-ups at the start of each year, final value at maturity), same basis as the DCA IRR. Total outlay = initial cost + yearly top-up × the actual number of top-ups (A: ' + aCount + ' times, B: ' + bCount + ' times), not prorated for fractional years; a larger final value does not mean a higher return. A ' + aAnnualTxt + ' / B ' + bAnnualTxt + '.'
     )}</div></div>
   `;if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('compareStats').innerHTML='<p style="color:var(--danger)">⚠ ' + __roiTx('计算结果含无效值，请检查输入是否为有效正数。','The result contains invalid values. Check the inputs.') + '</p>';try{var __cv=document.getElementById('compareChart');if(__cv&&__cv.getContext){var __cx=__cv.getContext('2d');if(__cx&&__cx.clearRect)__cx.clearRect(0,0,__cv.width,__cv.height);}}catch(e){}return;}document.getElementById('compareStats').innerHTML=__h5;
   drawCompareChart();

@@ -290,8 +290,9 @@ function __tbInputGuardCore(_ids,_labels){
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
     return __msg;
   }
-  // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"amt": "amt"};
+  // 分母项：本页金额仅作乘数（购买力 = 金额/因子、所需金额 = 金额×因子），0 元可算得 0 结果；
+  // 只有「购买力变化百分比」需要用金额作分母，金额为 0 时该相对比例单独标 N/A，不再整体拒绝。
+  var __D={};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -442,9 +443,11 @@ var data = getYearData(years);
       : '横轴：从今天到该未来时点的年数；红线：固定输入的未来金额（水平基准，不随年份变化）；蓝线：同一笔未来金额按累计通胀折现到各时点的现价。基准日＝今天。';
   }
 
-  var changePct = mode === 'forward'
+  var amtZero = amt === 0;
+  var changePct = amtZero ? null : (mode === 'forward'
     ? ((last.purchasingPower / amt - 1) * 100)
-    : ((last.purchasingPower / amt - 1) * 100);
+    : ((last.purchasingPower / amt - 1) * 100));
+  var __amtEn = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) ? TBKit.util.isEn() : false;
 
   var statHtml = '';
   if(mode === 'forward'){
@@ -464,7 +467,9 @@ var data = getYearData(years);
     resHtml += '</p><p style="font-size:24px;color:var(--primary);margin:8px 0;">¥<strong>' + ToolBox.formatNumber(last.purchasingPower, 2) + '</strong></p>';
     resHtml += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
     resHtml += '<p>若要保持现在的购买力，' + years + '年后需要：<strong>¥' + ToolBox.formatNumber(last.neededAmount, 0) + '</strong> 元</p>';
-    if(changePct >= 0){
+    if(changePct === null){
+      resHtml += '<p>' + (__amtEn ? 'Purchasing-power change: N/A (amount is 0, a relative percentage cannot be computed).' : '购买力变化：N/A（金额为 0，相对百分比无法计算）。') + '</p>';
+    } else if(changePct >= 0){
       resHtml += '<p>购买力增加：<strong style="color:#16a34a;">' + changePct.toFixed(2) + '%</strong>（通缩使同样金额能买到更多）</p>';
     } else {
       resHtml += '<p>购买力缩水：<strong style="color:var(--danger);">' + Math.abs(changePct).toFixed(2) + '%</strong></p>';
@@ -474,12 +479,16 @@ var data = getYearData(years);
     resHtml += '按年通胀 <strong>' + (+document.getElementById('rate').value).toFixed(2) + '%</strong> 折现到现在，价值：';
     resHtml += '</p><p style="font-size:24px;color:var(--primary);margin:8px 0;">¥<strong>' + ToolBox.formatNumber(last.purchasingPower, 2) + '</strong></p>';
     resHtml += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-    var presentRatio = last.purchasingPower/amt;
-    resHtml += '<p>相当于现在的：<strong>' + (presentRatio*100).toFixed(2) + '%</strong></p>';
-    if(presentRatio > 1){
-      resHtml += '<p>增值幅度：<strong style="color:#16a34a;">' + ((presentRatio - 1)*100).toFixed(2) + '%</strong>（通缩下未来同额钱的现值更高）</p>';
+    var presentRatio = amtZero ? null : last.purchasingPower/amt;
+    if(presentRatio === null){
+      resHtml += '<p>' + (__amtEn ? 'Present-value ratio: N/A (amount is 0, a relative percentage cannot be computed).' : '相当于现在的：N/A（金额为 0，相对百分比无法计算）。') + '</p>';
     } else {
-      resHtml += '<p>贬值幅度：<strong style="color:var(--danger);">' + ((1 - presentRatio)*100).toFixed(2) + '%</strong></p>';
+      resHtml += '<p>相当于现在的：<strong>' + (presentRatio*100).toFixed(2) + '%</strong></p>';
+      if(presentRatio > 1){
+        resHtml += '<p>增值幅度：<strong style="color:#16a34a;">' + ((presentRatio - 1)*100).toFixed(2) + '%</strong>（通缩下未来同额钱的现值更高）</p>';
+      } else {
+        resHtml += '<p>贬值幅度：<strong style="color:var(--danger);">' + ((1 - presentRatio)*100).toFixed(2) + '%</strong></p>';
+      }
     }
   }
   const __g5=resHtml;document.getElementById('res').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
@@ -606,7 +615,8 @@ function renderTable(data){
     var rows = data.slice(1).map(function(d, i){
       var prev = data[i];
       var change = prev.purchasingPower - d.purchasingPower;
-      var totalPct = ((1 - d.purchasingPower / data[0].purchasingPower) * 100).toFixed(2) + '%';
+      var base0 = data[0].purchasingPower === 0;
+      var totalPct = base0 ? 'N/A' : ((1 - d.purchasingPower / data[0].purchasingPower) * 100).toFixed(2) + '%';
       return [
         '第' + d.year + '年',
         '¥' + ToolBox.formatNumber(prev.purchasingPower, 2),
@@ -621,7 +631,8 @@ function renderTable(data){
     var rows2 = data.slice(1).map(function(d, i){
       var prev = data[i];
       var shrink = prev.purchasingPower - d.purchasingPower;
-      var totalPct2 = ((1 - d.purchasingPower / data[0].purchasingPower) * 100).toFixed(2) + '%';
+      var base02 = data[0].purchasingPower === 0;
+      var totalPct2 = base02 ? 'N/A' : ((1 - d.purchasingPower / data[0].purchasingPower) * 100).toFixed(2) + '%';
       return [
         '第' + d.year + '年',
         '¥' + ToolBox.formatNumber(d.purchasingPower, 2),
