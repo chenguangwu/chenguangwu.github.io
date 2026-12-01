@@ -358,15 +358,33 @@ function __t(zh,en){
   return (typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())?en:zh;
 }
 
+function __bigAbs(x){ return x<0n ? -x : x; }
+function __bigGcd(a,b){ a=__bigAbs(a); b=__bigAbs(b); while(b){ var t=a%b; a=b; b=t; } return a||1n; }
+function __bigReduce(n,d){
+  if(d===0n) return null;
+  if(d<0n){ n=-n; d=-d; }
+  var g=__bigGcd(n,d);
+  return {n:n/g,d:d/g};
+}
+function __bigFracStr(n,d){
+  var r=__bigReduce(n,d); if(!r) return '∞';
+  return String(r.n)+(r.d===1n?'':'/'+String(r.d));
+}
+function __bigMixedStr(n,d){
+  var r=__bigReduce(n,d); if(!r) return '∞';
+  if(__bigAbs(r.n)<r.d) return __bigFracStr(r.n,r.d);
+  var whole=r.n/r.d, rem=__bigAbs(r.n%r.d);
+  return rem===0n ? String(whole) : String(whole)+' '+String(rem)+'/'+String(r.d);
+}
 function readFracInputs(){
   const raw=['n1','d1','n2','d2'].map(id=>{
     const el=document.getElementById(id);
     return el ? String(el.value).trim() : '';
   });
   if(raw.some(v=>v==='')) return {err:__t('请输入完整分数','Please enter all four values')};
-  const vals=raw.map(Number);
-  if(vals.some(v=>!isFinite(v))) return {err:__t('请输入有效数字','Please enter valid numbers')};
-  if(vals.some(v=>!Number.isInteger(v))) return {err:__t('分子/分母须为整数（不支持小数）','Numerators and denominators must be integers (decimals are not supported)')};
+  if(raw.some(v=>!/^[+-]?\d+$/.test(v))) return {err:__t('分子/分母须为完整整数（不支持小数、科学计数法或后缀）','Numerators and denominators must be whole integers (no decimals, scientific notation or suffixes)')};
+  const vals=raw.map(v=>BigInt(v));
+  if(raw.some(v=>v.replace(/^[+-]/,'').length>30)) return {err:__t('单个整数最多 30 位，超出精确计算范围；请缩小数值或改用小数转换模式','Each integer may have at most 30 digits; reduce the values or use the decimal conversion mode')};
   return {n1:vals[0],d1:vals[1],n2:vals[2],d2:vals[3]};
 }
 
@@ -384,14 +402,14 @@ function calc(){
   const {n1, d1, n2, d2} = f;
   const op = document.getElementById('op').value;
 
-  if(d1 === 0 || d2 === 0){
+  if(d1 === 0n || d2 === 0n){
     finalEl.textContent = __t('分母不能为 0','Denominator cannot be 0');
     stepsEl.innerHTML='';
     dispEl.innerHTML='<span>×</span><div class="bar"></div><span>0</span>';
     return;
   }
-  if(op === '/' && n2 === 0){
-    finalEl.textContent = __t('除数为 0（','Division by zero (') + n2 + '/' + d2 + __t(' = 0），该除法无意义',' = 0) is undefined');
+  if(op === '/' && n2 === 0n){
+    finalEl.textContent = __t('除数为 0（','Division by zero (') + String(n2) + '/' + String(d2) + __t(' = 0），该除法无意义',' = 0) is undefined');
     stepsEl.innerHTML='';
     dispEl.innerHTML='<span>×</span><div class="bar"></div><span>0</span>';
     return;
@@ -400,12 +418,14 @@ function calc(){
   let rn, rd, stepText;
   switch(op){
     case '+':
-      rn = n1*d2 + n2*d1; rd = d1*d2;
-      stepText = `通分：${n1}/${d1} = ${n1*d2}/${d1*d2}，${n2}/${d2} = ${n2*d1}/${d1*d2}<br>相加：${n1*d2}/${d1*d2} + ${n2*d1}/${d1*d2} = ${rn}/${rd}`;
+      var a=n1*d2, b=n2*d1, den=d1*d2;
+      rn = a + b; rd = den;
+      stepText = `通分：${n1}/${d1} = ${a}/${den}，${n2}/${d2} = ${b}/${den}<br>相加：${a}/${den} + ${b}/${den} = ${rn}/${rd}`;
       break;
     case '-':
-      rn = n1*d2 - n2*d1; rd = d1*d2;
-      stepText = `通分：${n1}/${d1} = ${n1*d2}/${d1*d2}，${n2}/${d2} = ${n2*d1}/${d1*d2}<br>相减：${n1*d2}/${d1*d2} − ${n2*d1}/${d1*d2} = ${rn}/${rd}`;
+      a=n1*d2; b=n2*d1; den=d1*d2;
+      rn = a - b; rd = den;
+      stepText = `通分：${n1}/${d1} = ${a}/${den}，${n2}/${d2} = ${b}/${den}<br>相减：${a}/${den} − ${b}/${den} = ${rn}/${rd}`;
       break;
     case '*':
       rn = n1*n2; rd = d1*d2;
@@ -413,26 +433,28 @@ function calc(){
       break;
     case '/':
       rn = n1*d2; rd = d1*n2;
-      if(rd < 0){ rn = -rn; rd = -rd; }
+      if(rd < 0n){ rn = -rn; rd = -rd; }
       stepText = `除以一个数等于乘以它的倒数：${n2}/${d2} → ${d2}/${n2}<br>相乘：${n1}/${d1} × ${d2}/${n2} = ${rn}/${rd}`;
       break;
   }
-  const r = reduce(rn, rd);
+  const r = __bigReduce(rn, rd);
   if(!r){
     finalEl.textContent = __t('结果无定义（分母为 0）','Result undefined (denominator is 0)');
     stepsEl.innerHTML='';
     dispEl.innerHTML='<span>--</span><div class="bar"></div><span>--</span>';
     return;
   }
-  const g = gcd(Math.abs(rn), Math.abs(rd));
-  let html = `<div class="step"><strong>步骤：</strong><br>${stepText}</div>`;
-  html += `<div class="step"><strong>约分：</strong>GCD(${Math.abs(rn)}, ${Math.abs(rd)}) = ${g}，${rn}/${rd} = ${r.n}/${r.d}</div>`;
-  html += `<div class="step"><strong>带分数：</strong>${mixedStr(rn, rd)}</div>`;
-  html += `<div class="step"><strong>小数：</strong>${(r.n/r.d).toFixed(6).replace(/\.?0+$/,'') || '0'}</div>`;
+  const g = __bigGcd(rn, rd);
+  let html = `<div class="step"><strong>步骤（BigInt 精确整数）：</strong><br>${stepText}</div>`;
+  html += `<div class="step"><strong>约分：</strong>GCD(${__bigAbs(rn)}, ${__bigAbs(rd)}) = ${g}，${rn}/${rd} = ${r.n}/${r.d}</div>`;
+  html += `<div class="step"><strong>精确分数：</strong>${__bigFracStr(r.n,r.d)}；<strong>带分数：</strong>${__bigMixedStr(r.n,r.d)}</div>`;
+  const decNum = Number(r.n)/Number(r.d);
+  const decText = isFinite(decNum) ? decNum.toFixed(10).replace(/\.?0+$/,'') || '0' : '数值超出浮点可显示范围';
+  html += `<div class="step"><strong>小数（近似）：</strong>≈ ${decText}；精确结果以上方分数为准</div>`;
   const __g7=html;stepsEl.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
 
   const __g8=`<span>${r.n}</span><div class="bar"></div><span>${r.d}</span>`;dispEl.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
-  const __g9=`= <span class="frac-display"><span>${r.n}</span><div class="bar"></div><span>${r.d}</span></span> <span style="font-size:16px;color:var(--text-muted);">（带分数：${mixedStr(rn, rd)}，小数：${(r.n/r.d).toFixed(6).replace(/\.?0+$/,'') || '0'}）</span>`;finalEl.innerHTML=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
+  const __g9=`= <span class="frac-display"><span>${r.n}</span><div class="bar"></div><span>${r.d}</span></span> <span style="font-size:16px;color:var(--text-muted);">（精确分数：${__bigFracStr(r.n,r.d)}；带分数：${__bigMixedStr(r.n,r.d)}；小数约 ${decText}）</span>`;finalEl.innerHTML=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
 }
 
 function convertF2D(){

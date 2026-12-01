@@ -257,7 +257,16 @@ function fmt(x){
   return x.toLocaleString(undefined,{maximumFractionDigits:3});
 }
 function parseData(str){
-  return str.split(/[,\s\n;]+/).map(s=>s.trim()).filter(s=>s).map(s=>parseFloat(s)).filter(n=>!isNaN(n));
+  var tokens=str.split(/[,\s\n;]+/).map(function(s){return s.trim();}).filter(function(s){return s;});
+  var data=[], bad=[];
+  var re=/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+  tokens.forEach(function(t,idx){
+    if(!re.test(t)){ bad.push('第 '+(idx+1)+' 项「'+t+'」'); return; }
+    var v=Number(t);
+    if(!isFinite(v)){ bad.push('第 '+(idx+1)+' 项「'+t+'」（非有限值）'); return; }
+    data.push(v);
+  });
+  return {data:data, bad:bad};
 }
 function mean(a){ return a.reduce((s,x)=>s+x,0)/a.length; }
 function median(a){
@@ -320,6 +329,7 @@ function calcHistogram(data, numBins){
   } else {
     bins = parseInt(numBins);
   }
+  if(!isFinite(bins) || bins<1) bins = Math.ceil(Math.log2(data.length)+1);
   if(bins<1) bins=1;
   if(bins>50) bins=50;
   const range = max-min;
@@ -338,8 +348,10 @@ function calcHistogram(data, numBins){
   return {bins, binWidth, min, max, freq, edges, sorted};
 }
 function calculate(){
-  const data=parseData(document.getElementById('data').value);
+  const parsed=parseData(document.getElementById('data').value);
+  const data=parsed.data;
   const type=document.getElementById('dtype').value;
+  if(parsed.bad.length){ document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 数据中有无法识别的项：'+parsed.bad.join('、')+'。请逐项输入完整数字（支持 1、-2.5、3e-4），修正后再计算。</p>'; return; }
   if(data.length<1){ const __h0='<p style="color:var(--danger);">请输入数据</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0; return; }
   if(type==='sample' && data.length<2){ const __h1='<p style="color:var(--danger);">样本方差需要至少 2 个数据</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1; return; }
   const n=data.length;
@@ -387,7 +399,8 @@ function calculate(){
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h2;
 }
 function showFreqTable(){
-  const data=parseData(document.getElementById('data').value);
+  const parsed=parseData(document.getElementById('data').value); const data=parsed.data;
+  if(parsed.bad.length){ document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 数据中有无法识别的项：'+parsed.bad.join('、')+'，已停止分组。</p>'; return; }
   const numBins=document.getElementById('bins').value;
   if(data.length<1){ const __h3='<p style="color:var(--danger);">请输入数据</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h3; return; }
   const hist = calcHistogram(data, numBins);
@@ -402,13 +415,16 @@ function showFreqTable(){
     const freq = hist.freq[i];
     const relFreq = (freq/total*100).toFixed(2);
     const cumRelFreq = (cumFreq/total*100).toFixed(2);
-    html += `<tr><td>${i+1}</td><td>[${fmt(hist.edges[i])}, ${fmt(hist.edges[i+1])})</td><td>${freq}</td><td>${relFreq}%</td><td>${cumFreq}</td><td>${cumRelFreq}%</td></tr>`;
+    const closing = (i===hist.bins-1) ? ']' : ')';
+    html += `<tr><td>${i+1}</td><td>[${fmt(hist.edges[i])}, ${fmt(hist.edges[i+1])}${closing}</td><td>${freq}</td><td>${relFreq}%</td><td>${cumFreq}</td><td>${cumRelFreq}%</td></tr>`;
   }
   html+='</tbody></table>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">区间口径：除末组外均为左闭右开 [a, b)；末组为闭区间 [a, b]，包含最大值 '+fmt(hist.max)+'。</p>';
   const __h4=html;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h4;
 }
 function showHistogram(){
-  const data=parseData(document.getElementById('data').value);
+  const parsed=parseData(document.getElementById('data').value); const data=parsed.data;
+  if(parsed.bad.length){ document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 数据中有无法识别的项：'+parsed.bad.join('、')+'，已停止绘图。</p>'; return; }
   const numBins=document.getElementById('bins').value;
   if(data.length<1){ const __h5='<p style="color:var(--danger);">请输入数据</p>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h5; return; }
   const hist = calcHistogram(data, numBins);

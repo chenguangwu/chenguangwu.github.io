@@ -651,7 +651,7 @@ const CASES = [
   {
     slug: "science/fraction-calculator",
     inputs: { op: "+", n1: "1.5", d1: "2", n2: "1", d2: "3" },
-    expect: ["分子/分母须为整数（不支持小数）"],
+    expect: ["分子/分母须为完整整数"],
     ref: "原实现 parseInt 把 1.5 静默截成 1（算成 1/2+1/3=5/6，历史记录也写 1），修复后拒绝小数并提示；默认输入均为整数 ⇒ 不命中",
   },
   {
@@ -4789,6 +4789,61 @@ const CASES = [
     expect: ["4.000 V", "比空载下降 2.000 V", "电源总功率"],
     ref: "第86批：RL=10 kΩ 与 R2 并联得 5 kΩ，Vout=12×5/(10+5)=4 V，比空载 6 V 下降 2 V；同时列出负载与电阻功耗。",
   },
+// ---- 第87批：统计严格解析/末组闭区间、天文地平线与云量、分数 BigInt、素数步骤与分页 ----
+  {
+    slug: "science/statistics-calculator",
+    inputs: { data: "2, x, 3", dtype: "population" },
+    clicks: ["calculate()"],
+    expect: ["数据中有无法识别的项", "第 2 项「x」"],
+    ref: "旧版 parseData 用 Number 解析，`x` 被静默跳过，只剩 2 和 3 继续计算；现逐项严格校验并列出第 2 项原文后停止。默认数据合法 ⇒ 不命中。",
+  },
+  {
+    slug: "science/statistics-calculator",
+    inputs: { data: "0, 10", bins: "5" },
+    clicks: ["showFreqTable()"],
+    expect: ["[8, 10]", "末组为闭区间 [a, b]"],
+    ref: "数据 0 和 10 分 5 组：组距 2，末组应为 [8, 10] 且闭合包含最大值 10；旧版末组用 `)` 标成 [8, 10)，把最大值排除在区间外。默认数据/组数不同 ⇒ 不命中。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: { obsMoonPhase: "full", obsBortle: "8", obsMoonAbove: "below", obsCloud: "clear", obsTarget: "deep" },
+    clicks: ["evaluateObservation()"],
+    expect: ["月亮已落下，按无月光计 40/40", "53/100", "深空目标对月光"],
+    ref: "满月但已落下：月相分按无月光 40；Bortle 8 ⇒ (10−8)/9×60=13.33；晴 0 ⇒ 总分 round(53.33)=53。旧版只看月相 full 给 0 分、且没有地平线/云量输入 ⇒ 不命中。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: { obsMoonPhase: "full", obsBortle: "8", obsMoonAbove: "unknown", obsCloud: "overcast", obsTarget: "planet" },
+    clicks: ["evaluateObservation()"],
+    expect: ["33/100，仅已知项", "不能据此得出确定性结论", "行星、月球和亮星受月光影响较小"],
+    ref: "地平线未知按 20 分、阴天 −30、Bortle 8 得 13.33 ⇒ clamp 后 33；同时标记仅已知项与不确定性警告，目标切到行星时给出目标差异说明。旧版无这些状态 ⇒ 不命中。",
+  },
+  {
+    slug: "science/fraction-calculator",
+    inputs: { op: "+", n1: "9007199254740993", d1: "1", n2: "1", d2: "1" },
+    expect: ["精确分数：9007199254740994", "小数（近似）"],
+    ref: "2^53+1=9007199254740993 超过 IEEE-754 安全整数，旧 Number 会舍成 …992，再加 1 仍得 …992；BigInt 精确得 9007199254740994。输出明确区分精确分数与近似小数。默认 1/2+1/3 不命中。",
+  },
+  {
+    slug: "science/fraction-calculator",
+    inputs: { op: "+", n1: "1000000000000000000000000000000", d1: "1", n2: "1", d2: "1" },
+    expect: ["单个整数最多 30 位"],
+    ref: "10^30 为 31 位，超过单值 30 位精确上限，应拒绝并提示可缩小数值或改用小数转换模式；旧版 Number 直接按 1e30 浮点计算且无提示。默认输入不命中。",
+  },
+  {
+    slug: "science/prime-number",
+    inputs: { n: "12" },
+    clicks: ["setMode(4);document.getElementById('num').value='12';run();"],
+    expect: ["12 ÷ 2 = 6", "6 ÷ 2 = 3", "3 ÷ 3 = 1"],
+    ref: "12 的质因数 2,2,3：逐步应显示当前被除数 12÷2=6、6÷2=3、3÷3=1；旧版每步都拿原始 n 作被除数，显示 12÷2=6、12÷2=3、12÷3=1（后两步错误）。默认模式 0 不命中。",
+  },
+  {
+    slug: "science/prime-number",
+    inputs: { n: "100000" },
+    clicks: ["setMode(2);document.getElementById('n').value='100000';run();"],
+    expect: ["仅渲染前 5000 个，共 100000 个", "下载全部 CSV（100000 行）"],
+    ref: "前 10 万个素数：结果只渲染 5000 个节点并明确总数，同时提供完整 CSV 下载；旧版对 case 2 直接 map 全部 10 万节点且无说明。默认 N=20 不命中。",
+  },
 ];
 
 // ---------------------------------------------------------------- main
@@ -4796,6 +4851,7 @@ async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   let pass = 0; const fails = [];
+  // cases inserted above in CASES
   for (const c of cases) {
     try {
       const r = await runCase(c);

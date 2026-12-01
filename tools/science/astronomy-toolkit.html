@@ -160,7 +160,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="月相查询 / 星等亮度对比 / 陨石撞击坑估算 / 经纬度与UTM转换 / 极昼极夜判断 / 观测条件评估">Moon phase lookup, magnitude brightness comparison, impact crater estimation, lat/lon to UTM conversion, polar day/night check and observing-condition assessment.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">月龄 = 距基准朔的天数 mod 29.53（照明度按 8 段线性插值 0–100%）；亮度比 = 2.512^(m2 − m1)；撞击动能 E = ½mv²（m = (4/3)π(d/2)³ρ）；观测评分 = 月相分(0–40) + (10 − Bortle)÷9×60。校验：两星等须为有效数值；撞击坑 5 项输入（直径、速度、陨星密度、入射角、地面密度）任一为空或 ≤0 不计算。判据：坑径 &lt;1m 小型、&lt;1000m 中型、&lt;100km 大型、否则巨型；总分 ≥80 优秀、≥55 良好、≥30 一般、其余差。</div>
+      <div class="formula-eq">月龄 = 距基准朔的天数 mod 29.53（照明度按 8 段线性插值 0–100%）；亮度比 = 2.512^(m2 − m1)；撞击动能 E = ½mv²（m = (4/3)π(d/2)³ρ）；观测评分 = 月相分(0–40，月亮已落下按 40、未知按 20) + (10 − Bortle)÷9×60 + 云量修正(晴 0、少云 −12、阴 −30)，并显示不确定项警告与目标差异说明。校验：两星等须为有效数值；撞击坑 5 项输入（直径、速度、陨星密度、入射角、地面密度）任一为空或 ≤0 不计算。判据：坑径 &lt;1m 小型、&lt;1000m 中型、&lt;100km 大型、否则巨型；总分 ≥80 优秀、≥55 良好、≥30 一般、其余差。</div>
       <div class="formula-desc">月相查询 / 星等亮度对比 / 陨石撞击坑估算 / 经纬度与UTM转换 / 极昼极夜判断 / 观测条件评估</div>
     </div>
 
@@ -424,6 +424,31 @@
             <option value="quarter">上弦月/下弦月</option>
             <option value="gibbous">盈凸月/亏凸月</option>
             <option value="full">满月（强月光）</option>
+          </select>
+        </div>
+        <div>
+          <label for="obsMoonAbove">月亮是否在地平线上</label>
+          <select id="obsMoonAbove" onchange="evaluateObservation()">
+            <option value="above">在地平线上（有月光）</option>
+            <option value="below">已落下（无月光）</option>
+            <option value="unknown">不确定</option>
+          </select>
+        </div>
+        <div>
+          <label for="obsCloud">云量 / 透明度</label>
+          <select id="obsCloud" onchange="evaluateObservation()">
+            <option value="clear">晴朗透明</option>
+            <option value="partly">少云/轻霾</option>
+            <option value="overcast">阴天/厚云</option>
+            <option value="unknown">不确定</option>
+          </select>
+        </div>
+        <div>
+          <label for="obsTarget">观测目标</label>
+          <select id="obsTarget" onchange="evaluateObservation()">
+            <option value="deep">深空天体（星云/星团/银河）</option>
+            <option value="planet">行星/月球/亮星</option>
+            <option value="wide">广域/流星雨</option>
           </select>
         </div>
         <div>
@@ -1157,6 +1182,9 @@ function calcPolar() {
 function evaluateObservation() {
   var moonPhase = document.getElementById('obsMoonPhase').value;
   var bortle = parseInt(document.getElementById('obsBortle').value);
+  var moonAbove = document.getElementById('obsMoonAbove').value;
+  var cloud = document.getElementById('obsCloud').value;
+  var target = document.getElementById('obsTarget').value;
 
   // Score system: 0-100
   // Moon score (0-40)
@@ -1170,25 +1198,27 @@ function evaluateObservation() {
     full: '月光最强，不适合天文观测和摄影'
   };
 
-  var moonScore = moonScores[moonPhase];
+  var uncertain = (moonAbove === 'unknown' || cloud === 'unknown');
+  var moonScore = moonAbove === 'below' ? 40 : (moonAbove === 'unknown' ? 20 : moonScores[moonPhase]);
+  var cloudAdj = cloud === 'clear' ? 0 : cloud === 'partly' ? -12 : cloud === 'overcast' ? -30 : 0;
   // Bortle score (0-60): invert - lower Bortle = higher score
   var bortleScore = Math.max(0, (10 - bortle) / 9 * 60);
 
-  var totalScore = Math.round(moonScore + bortleScore);
+  var totalScore = Math.max(0, Math.min(100, Math.round(moonScore + bortleScore + cloudAdj)));
 
   var grade, gradeClass, gradeDesc;
   if (totalScore >= 80) {
     grade = '优秀'; gradeClass = 'grade-excellent';
-    gradeDesc = '极佳的天文观测条件！适合所有类型的天文观测和深空摄影。';
+    gradeDesc = '在已知月相、月亮地平线状态与光污染下条件很好；仍需结合实际云量、透明度和视宁度确认。';
   } else if (totalScore >= 55) {
     grade = '良好'; gradeClass = 'grade-good';
-    gradeDesc = '良好的观测条件，适合大部分天文观测活动。';
+    gradeDesc = '在已知条件下条件良好；深空目标仍受月光方向与低空透明度影响。';
   } else if (totalScore >= 30) {
     grade = '一般'; gradeClass = 'grade-pass';
-    gradeDesc = '观测条件一般，可以观测明亮天体。';
+    gradeDesc = '已知条件一般，亮天体更可行；深空目标需更暗天空与无月时段。';
   } else {
     grade = '差'; gradeClass = 'grade-fail';
-    gradeDesc = '观测条件不佳，建议等待更好的时机。';
+    gradeDesc = '已知条件不佳，建议换时间、换目标或前往更暗地点。';
   }
 
   // Observation suggestions
@@ -1227,16 +1257,24 @@ function evaluateObservation() {
     scoreBars += '<div class="seg' + (filled ? ' filled' : '') + '"></div>';
   }
 
+  var targetNote = target === 'deep'
+    ? '深空目标对月光、云量和光污染最敏感；满月在地平线上时，暗弱星云/星系基本不可用。'
+    : target === 'planet'
+      ? '行星、月球和亮星受月光影响较小，主要受云量、透明度和视宁度限制。'
+      : '广域与流星雨更依赖无月黑暗天空和低云量，月光会显著降低可见流星数。';
+  var unknownNote = uncertain ? '<p style="color:var(--warning,#b45309);font-size:13px;">月亮地平线状态或云量标记为不确定，本评分仅按已知项估算，不能据此得出确定性结论。</p>' : '';
   var html =
     '<div class="obs-card" style="margin-bottom:16px;">' +
-    '<h4>观测条件评分：' +
-    '<span class="grade-tag ' + gradeClass + '">' + grade + ' (' + totalScore + '/100)</span></h4>' +
+    '<h4>简化参考评分：' +
+    '<span class="grade-tag ' + gradeClass + '">' + grade + ' (' + totalScore + '/100' + (uncertain?'，仅已知项':'') + ')</span></h4>' +
     '<div class="obs-score-bar">' + scoreBars + '</div>' +
-    '<p>' + gradeDesc + '</p></div>' +
+    '<p>' + gradeDesc + '</p>' + unknownNote +
+    '<p style="font-size:13px;color:var(--text-secondary);">口径：月相 + 月亮地平线状态 + Bortle 光污染 + 已知云量；不包含实时天气、透明度、视宁度与目标高度，不作为确定性观测结论。</p>' +
+    '<p style="font-size:13px;color:var(--text-secondary);"><strong>目标差异：</strong>' + targetNote + '</p></div>' +
 
     '<div class="obs-card">' +
     '<h4>月相影响</h4>' +
-    '<p>当前选择：<strong>' + moonLabels[moonPhase] + '</strong>（月相得分 ' + moonScore + '/40）</p>' +
+    '<p>当前选择：<strong>' + moonLabels[moonPhase] + '</strong>（' + (moonAbove==='below'?'月亮已落下，按无月光计 40/40':moonAbove==='unknown'?'地平线状态未知，暂按 20/40':'月相得分 ' + moonScore + '/40') + '）</p>' +
     '<p style="font-size:13px;color:var(--text-secondary);">' + moonTips[moonPhase] + '</p></div>' +
 
     '<div class="obs-card">' +
