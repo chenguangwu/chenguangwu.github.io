@@ -165,6 +165,50 @@ const CASES = [
     expect: ["6.00", "16.7"],
     ref: "回收期 = 45000/7500 = 6.00 年；年回报率 = 7500/45000×100 = 16.7%",
   },
+  {
+    slug: "energy/energy-payback",
+    inputs: { inv: "30000", save: "-6000" },
+    clicks: [
+      "var __cap=[],__tbl=0,__ch=0;TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(){__tbl++;}},chart:{line:function(){__ch++;}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};" +
+      "var __oq=document.querySelectorAll;document.querySelectorAll=function(s){return [];};" +
+      "calcTool();document.querySelectorAll=__oq;" +
+      "document.getElementById('__tbProbe').textContent='EPBNEG hist='+__cap.length+' tbl='+__tbl+' ch='+__ch;"
+    ],
+    expect: ["EPBNEG hist=0 tbl=0 ch=0"],
+    ref: "第11批负年节约：save=-6000 主结果报错；旧 extras 仅判 isFinite ⇒ 附表生成 -5.00 年/-20.0% 行并写历史。修复后主结果/附表/图表/历史/导出共用 __epbValid 守卫：无效时不调用附表/图表渲染、不记录历史。"
+  },
+  {
+    slug: "energy/energy-payback",
+    inputs: { inv: "-30000", save: "6000" },
+    clicks: [
+      "var __cap=[],__tbl=0;TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(){__tbl++;}},chart:{line:function(){}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};" +
+      "var __oq=document.querySelectorAll;document.querySelectorAll=function(s){return [];};" +
+      "calcTool();document.querySelectorAll=__oq;" +
+      "document.getElementById('__tbProbe').textContent='EPBNEGI hist='+__cap.length+' tbl='+__tbl;"
+    ],
+    expect: ["EPBNEGI hist=0 tbl=0"],
+    ref: "第11批负初投资：inv=-30000 同样拦截，不得生成负回收期附表或写历史。"
+  },
+  {
+    slug: "energy/energy-payback",
+    inputs: { inv: "", save: "6000" },
+    expect: ["请填写「初投资 (元)」后再计算。"],
+    ref: "第11批空值：初投资留空走守卫提示并中止；extras 同口径清空附表、不写历史。"
+  },
+  {
+    slug: "energy/energy-payback",
+    inputs: { inv: "30000", save: "-6000" },
+    clicks: [
+      "var __cap=[],__tbl=0;TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(){__tbl++;}},chart:{line:function(){}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};" +
+      "var __oq=document.querySelectorAll;document.querySelectorAll=function(s){return [];};" +
+      "calcTool();" +
+      "document.getElementById('inv').value='30000';document.getElementById('save').value='6000';calcTool();" +
+      "document.querySelectorAll=__oq;" +
+      "document.getElementById('__tbProbe').textContent='EPBRECV hist='+__cap.length+' tbl='+__tbl;"
+    ],
+    expect: ["EPBRECV hist=1 tbl=1"],
+    ref: "第11批恢复计算：先负节约被拦（无记录、无附表），改回 30000/6000 后须正常渲染附表并记 1 条历史；守卫在有效输入后不得误伤正常计算。"
+  },
 
   // ── 太阳能年发电量 = 面积×日照×365×组件效率×系统效率 ────────────────
   {
@@ -172,6 +216,12 @@ const CASES = [
     inputs: { area: "25", sunHours: "5", moduleEff: "21", sysEff: "75", price: "0.5" },
     expect: ["7186", "19.7"],
     ref: "年发电量 = 25×5×365×0.21×0.75 = 7186 kWh；日均 = 7186/365 = 19.7 kWh",
+  },
+  {
+    slug: "energy/estimate-area",
+    inputs: { area: "0", sunHours: "4", moduleEff: "20", sysEff: "80", price: "0.40" },
+    expect: ["0.00", "不适用"],
+    ref: "第11批零容量：面积 0 ⇒ 装机容量 0.00 kWp、年发电量 0 kWh 保留；利用小时数 = 年发电÷容量分母为 0，须标「不适用」，不得除零出 0 h 或 Infinity。默认 area=30 不命中。"
   },
 
   // ── 燃料费用 = 用量×单价；单位里程费用 = 总费/里程 ──────────────────
@@ -264,6 +314,19 @@ const CASES = [
     inputs: { capex: "5000000", n: "20", r: "1e-18", om: "100000", e: "1200000" },
     expect: ["0.292", "0.0500"],
     ref: "CE-N10 极小折现率：1e-18 下结果应趋近零折现极限，避免 (1+r) 四舍五入为 1 后分母消减为零。"
+  },
+  {
+    slug: "energy/lcoe",
+    inputs: { capex: "5000000", n: "20", r: "0.06", om: "100000", e: "1200000" },
+    clicks: [
+      "var __calls=[];TBKit={util:{isEn:function(){return false;}},chart:{line:function(host,cfg){__calls.push({host:host,title:cfg.title,names:cfg.series.map(function(s){return s.name;})});}},matrix:{table:function(){}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}},diffBox:function(){},exportTable:function(){}};" +
+      "__lcoChart();" +
+      "var c1=null,c2=null;__calls.forEach(function(x){if(x.host==='#lcoChart')c1=x;if(x.host==='#lcoChartCrf')c2=x;});" +
+      "var ok=c1&&c1.names.length===1&&/元\\/kWh/.test(c1.names[0])&&c2&&c2.names.length===1&&/无量纲/.test(c2.names[0])&&!/双曲|hyperbolic/i.test(c1.title+' '+c2.title);" +
+      "document.getElementById('__tbProbe').textContent='LCOESPLIT '+(ok?'OK':'BAD '+JSON.stringify(__calls));"
+    ],
+    expect: ["LCOESPLIT OK"],
+    ref: "第11批量纲分离：LCOE（元/kWh）与 CRF（无量纲）必须各自独立成图（#lcoChart / #lcoChartCrf，每图单系列），标题为中性描述，不得再混在同一纵轴，也不得出现「双曲下降/hyperbolic decay」措辞。"
   },
 
   // ── 功率因数 PF = P/S；相位角 φ = acos(PF) ──────────────────────
@@ -470,44 +533,62 @@ const CASES = [
   {
     slug: "energy/convert-emission",
     inputs: { val: "2", from: "28", to: "1" },
-    expect: ["2 CH₄（100年） = 56 CO₂"],
-    ref: 'CO₂e = val×GWP_from/GWP_to = 2×28/1 = 56（CH₄ 28 → CO₂ 1，val=2）。r 经 toPrecision(12) 仍为 56，输出行 \'2 28 = 56 1\'（harness 中 selectedOptions[0].text 取选项 value）。'
+    expect: ["2 kg CH₄（100年） = 56 kg CO₂", "IPCC AR5 (2013)，100 年时间尺度"],
+    ref: '第11批：CO₂e = val×GWP_from/GWP_to = 2×28/1 = 56（CH₄ 28 → CO₂ 1，val=2，默认 kg/kg）。结果行带质量单位，并展示系数口径 IPCC AR5 (2013)、100 年时间尺度与各 GWP 值。'
   },
   {
     slug: "energy/convert-emission",
     inputs: { val: "0.5", from: "1", to: "28" },
-    expect: ["0.5 CO₂ = 0.0178571428571 CH₄（100年）"],
-    ref: 'CO₂e = 0.5×1/28 = 0.0178571428571（CO₂ → CH₄，val=0.5）。0.5/28 = 0.0178571428571（toPrecision(12) 后 11 位小数），输出行 \'0.5 1 = 0.0178571428571 28\'。'
+    expect: ["0.5 kg CO₂ = 0.0178571428571 kg CH₄（100年）"],
+    ref: 'CO₂e = 0.5×1/28 = 0.0178571428571（CO₂ → CH₄，val=0.5，kg/kg）。0.5/28 = 0.0178571428571（toPrecision(12)）。'
   },
   {
     slug: "energy/convert-emission",
     inputs: { val: "3", from: "265", to: "1" },
-    expect: ["3 N₂O（100年） = 795 CO₂"],
-    ref: 'CO₂e = 3×265/1 = 795（N₂O 265 → CO₂ 1，val=3）。输出行 \'3 265 = 795 1\'。'
+    expect: ["3 kg N₂O（100年） = 795 kg CO₂"],
+    ref: 'CO₂e = 3×265/1 = 795（N₂O 265 → CO₂ 1，val=3，kg/kg）。'
   },
   {
     slug: "energy/convert-emission",
     inputs: { val: "10", from: "1", to: "265" },
-    expect: ["10 CO₂ = 0.0377358490566 N₂O（100年）"],
-    ref: 'CO₂e = 10×1/265 = 0.0377358490566（CO₂ → N₂O，val=10）。10/265 = 0.0377358490566（toPrecision(12) 后 13 位小数），输出行 \'10 1 = 0.0377358490566 265\'。'
+    expect: ["10 kg CO₂ = 0.0377358490566 kg N₂O（100年）"],
+    ref: 'CO₂e = 10×1/265 = 0.0377358490566（CO₂ → N₂O，val=10，kg/kg）。'
   },
   {
     slug: "energy/convert-emission",
     inputs: { val: "5", from: "28", to: "265" },
-    expect: ["5 CH₄（100年） = 0.528301886792 N₂O（100年）"],
-    ref: 'CO₂e = 5×28/265 = 0.528301886792（CH₄ 28 → N₂O 265，val=5）。140/265 = 0.528301886792（toPrecision(12) 后 12 位小数），输出行 \'5 28 = 0.528301886792 265\'。'
+    expect: ["5 kg CH₄（100年） = 0.528301886792 kg N₂O（100年）"],
+    ref: 'CO₂e = 5×28/265 = 0.528301886792（CH₄ 28 → N₂O 265，val=5，kg/kg）。140/265 = 0.528301886792（toPrecision(12)）。'
   },
   {
     slug: "energy/convert-emission",
     inputs: { val: "0.1", from: "22800", to: "1" },
-    expect: ["0.1 SF₆ = 2280 CO₂"],
-    ref: 'CO₂e = 0.1×22800/1 = 2280（SF₆ 22800 → CO₂ 1，val=0.1）。2280 经 toPrecision(12) 仍为 2280，输出行 \'0.1 22800 = 2280 1\'。'
+    expect: ["0.1 kg SF₆ = 2280 kg CO₂"],
+    ref: 'CO₂e = 0.1×22800/1 = 2280（SF₆ 22800 → CO₂ 1，val=0.1，kg/kg）。'
   },
   {
     slug: "energy/convert-emission",
     inputs: { val: "2", from: "28", to: "1" },
-    expect: ["逆运算校验：56 CO₂ 折回源单位 = 2 CH₄（100年）"],
-    ref: "正向 r=2×28/1=56 CO₂；逆运算把 r 折回源单位 r×t/f=56×1/28=2 CH₄，须完整展示数量与单位并标注为校验，不得再把原始输入当作目标单位另算一笔易被误认的反向结果。"
+    expect: ["逆运算校验：56 kg CO₂ 折回源单位 = 2 kg CH₄（100年）"],
+    ref: "正向 r=2×28/1=56 kg CO₂；逆运算把 r 折回源单位 r×t/f=56×1/28=2 kg CH₄，须完整展示数量与单位并标注为校验。"
+  },
+  {
+    slug: "energy/convert-emission",
+    inputs: { val: "1", from: "28", to: "1", fromUnit: "t", toUnit: "kg" },
+    expect: ["1 t CH₄（100年） = 28000 kg CO₂"],
+    ref: "第11批质量单位真换算：1 t = 1000 kg；1 t CH₄ = 1000 kg CH₄ ×28 = 28000 kg CO₂。t→kg 不得按同数值直写。"
+  },
+  {
+    slug: "energy/convert-emission",
+    inputs: { val: "1", from: "28", to: "1", fromUnit: "t", toUnit: "t" },
+    expect: ["1 t CH₄（100年） = 28 t CO₂"],
+    ref: "t→t 同单位：1 t CH₄ ×28 = 28 t CO₂，质量单位系数 1000 分子分母抵消。"
+  },
+  {
+    slug: "energy/convert-emission",
+    inputs: { val: "2000", from: "1", to: "1", fromUnit: "kg", toUnit: "t" },
+    expect: ["2000 kg CO₂ = 2 t CO₂"],
+    ref: "kg→t：2000 kg ÷1000 = 2 t CO₂；同气体 GWP=1 仅做质量单位换算。"
   },
   // ── §7.4 零用例加固：energy 确定性数值页（注入非默认 + harness 实测锚）──
   {
@@ -757,9 +838,10 @@ const CASES = [
       "to": "28"
     },
     "expect": [
-      "42\n28\n28\n42 42 CH₄（100年） = 42 CH₄（100年） 科学计数法：4.200000e+1 逆运算校验：42 CH₄（100年） 折回源单位 = 42 CH₄（100年）（应与输入一致）；系数比：1.000000e+0"
+      "42 kg CH₄（100年） = 42 kg CH₄（100年）",
+      "逆运算校验：42 kg CH₄（100年） 折回源单位 = 42 kg CH₄（100年）"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"val\":\"42\",\"from\":\"28\",\"to\":\"28\"}，输出区含「42\n28\n28\n42 42 CH₄（100年） = 42 CH₄（100年） …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。逆运算校验行把正向结果折回源单位（42 CH₄），不再把原始输入当目标单位另算。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"val\":\"42\",\"from\":\"28\",\"to\":\"28\"}，同气体互算结果 42 kg CH₄；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。第11批格式：结果带 kg/t 单位与系数口径行。"
   },
   {
     "slug": "energy/calculator-calc-power-usage",
