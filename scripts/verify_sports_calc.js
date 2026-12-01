@@ -1426,9 +1426,9 @@ const CASES = [
       "t50": "42"
     },
     "expect": [
-      "42\n42\n42\n请填写有效数据（目标VO2须大于安静VO2，时间须大于0）\n暂无计算记录"
+      "42\n42\n42\n输入超出标示范围"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"rest\":\"42\",\"target\":\"42\",\"t50\":\"42\"}，输出区含「42\n42\n42\n请填写有效数据（目标VO2须大于安静VO2，时间须大于0）\n暂…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入 rest=42/target=42/t50=42，rest 低于 50、target 低于 100 且不大于安静值，触发统一范围校验 ⇒ 输出「输入超出标示范围」提示；默认态不在范围外 ⇒ 不命中。第6批起三字段按标示范围校验，旧「目标VO2须大于安静VO2」通用文案仅在范围合规但关系不成立时出现。"
   },
   {
     "slug": "sports/shuimianhuifuzhiliang",
@@ -2420,6 +2420,36 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/pilaohuifuqushi.html','utf8');var bad=h.indexOf('oninput=\"calc()\"')>=0||h.indexOf('onchange=\"calc()\"')>=0||h.indexOf('function liveCalc')<0||h.indexOf('function deleteHistory')<0||h.indexOf('__compute(false)')<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='FATX '+(bad?'BAD':'OK');"],
     expect: ["FATX OK"],
     ref: "第5批：同睡眠页——实时预览与历史保存分离，恢复不重复入库，支持单条删除。旧实现输入/性别切换即写历史、无单删。源码守卫断言。"
+  },
+  {
+    slug: "sports/swimming-stroke-efficiency",
+    inputs: { "stroke-count": "20", "swim-time": "0.1", "body-weight": "50", "stroke-type": "freestyle" },
+    expect: ["<0.1", "固定 MET 粗略估算"],
+    ref: "第6批：短时单趟 0.1s、体重 50kg、自由泳 MET 8.0 ⇒ 单趟热量 = 8.0×50×(0.1/3600) ≈ 0.011 kcal，四舍五入到 1 位会显 0.0（易被误读为未消耗/精确测量）；现微小非零值显 <0.1，并在结果处标注固定 MET 为粗略假设、非个人实测。默认体重为空不出热量块，两串均不命中。"
+  },
+  {
+    slug: "sports/sheyangdonglixuebanshi",
+    inputs: { rest: "250", target: "2400", t50: "0.1" },
+    expect: ["输入超出标示范围"],
+    ref: "第6批：半时 t50 标示范围 1–300 s，0.1 s 越界；旧实现只校验正数/目标>安静，仍算 τ 并给「响应快速」。现三字段统一有限数 + 标示范围校验，范围外停止生成评级并提示范围。默认 t50=18 在范围内 ⇒ 不命中该提示。"
+  },
+  {
+    slug: "sports/sheyangdonglixuebanshi",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/sheyangdonglixuebanshi.html','utf8');var bad=h.indexOf('oninput=\"calc()\"')>=0||h.indexOf('function liveCalc')<0||h.indexOf('__compute(false)')<0||h.indexOf('__sheyangdonglixuebanshi_skip=true')<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='O2X '+(bad?'BAD':'OK');"],
+    expect: ["O2X OK"],
+    ref: "第6批：实时输入走 liveCalc 只预览不写历史；恢复旧记录置 skip 标志后 __compute(false) 不新建记录；与最近一条相同的输入去重。旧实现 oninput=calc 逐字修改即写最近 5 条、恢复再次入库挤掉有效记录。源码守卫断言，真机闭环由探针覆盖。"
+  },
+  {
+    slug: "sports/sports-stats",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/sports-stats.html','utf8');var bad=h.indexOf(')).slice(0, 10)')>=0||h.indexOf('function deleteRecord')<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STDL '+(bad?'BAD':'OK');"],
+    expect: ["STDL OK"],
+    ref: "第6批：旧实现记录列表只 slice(0,10) 渲染，十条以外的错误记录无法找到并单删，只能逐条删新记录或清空全部；现渲染全部记录并保留单条 deleteRecord，删除后汇总/分布/趋势/导出同步基于完整 records。源码守卫断言。"
+  },
+  {
+    slug: "sports/sports-stats",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/sports-stats.html','utf8');var bad=h.indexOf('hHr')<0||h.indexOf('r.hr==null')<0||h.indexOf(\"+hrEl.value : null\")<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STHR '+(bad?'BAD':'OK');"],
+    expect: ["STHR OK"],
+    ref: "第6批：导出 CSV 明细表补平均心率列与 bpm 单位；未填心率存 null、导出行留空，与真实 0 区分；表头按中英文切换。旧实现导出只有日期/类型/时长/距离/热量，已录入心率未进备份。源码守卫断言。"
   },
 
 ];
