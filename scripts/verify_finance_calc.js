@@ -1785,7 +1785,7 @@ const CASES = [
     inputs: { price: "200000", downPct: "20", rate: "4.5", years: "5" },
     clicks: ["calculate()"],
     expect: ["2,982.88", "18,972.98", "4.59%"],
-    ref: "车价 200,000 首付 20% ⇒ 贷款 160,000，4.5%/年 60 期 ⇒ 月供 2,982.88、利息合计 18,972.98、利息占比 10.6%，落地总价 224,569.12；有效年化 = (1+4.5%/12)^12−1 = **4.59%**，与名义 4.5% 并列。默认态不同 ⇒ 不命中。",
+    ref: "车价 200,000 首付 20% ⇒ 贷款 160,000，4.5%/年 60 期 ⇒ 月供 2,982.88、利息合计 18,972.98、利息占比 10.6%，含利息总支出 224,569.12；有效年化 = (1+4.5%/12)^12−1 = **4.59%**，与名义 4.5% 并列。默认态不同 ⇒ 不命中。",
   },
   {
     slug: "finance/analysis-risk",
@@ -5210,8 +5210,8 @@ const CASES = [
   {
     "slug": "finance/car-loan-calculator",
     "inputs": { "insYears": "3" },
-    "expect": ["保险合计（3年）", "落地总价（首付+税费+3年保险+车船税+上牌）"],
-    "ref": "保险年数口径：控件可选 1/2/3 年并按年数相乘，旧标题固定写「首年保险」；修复后标签随选择显示 3 年，落地总价说明同步补车船税。"
+    "expect": ["保险合计（3年）", "初期支付（首付+税费+3年保险+车船税+上牌"],
+    "ref": "保险年数口径：控件可选 1/2/3 年并按年数相乘，旧标题固定写「首年保险」；修复后标签随选择显示 3 年，初期支付说明同步补车船税。"
   },
   {
     "slug": "finance/loan-comparison",
@@ -5844,8 +5844,8 @@ const CASES = [
     slug: "finance/car-loan-calculator",
     inputs: { price: "150000", regFee: "", taxRate: "10", vehicleTax: "420", compInsurance: "950", commInsurance: "5000" },
     clicks: ["calculate()"],
-    expect: ["请填写有效的上牌费用（非负数字）；如确为 0 请明确输入 0，留空或负数不会按 0 计入落地总价。"],
-    ref: "第939批：费用字段空值不再 parseFloat||0 静默按 0 计入落地总价；点名字段并清空相关总额。默认上牌费 500 ⇒ 不命中。",
+    expect: ["请填写有效的上牌费用（非负数字）；如确为 0 请明确输入 0，留空或负数不会按 0 计入购车成本。"],
+    ref: "第939批：费用字段空值不再 parseFloat||0 静默按 0 计入购车成本；点名字段并清空相关总额。默认上牌费 500 ⇒ 不命中。",
   },
   {
     slug: "finance/car-loan-calculator",
@@ -6649,6 +6649,56 @@ const CASES = [
     clicks: ["assets=[{id:'OLD',name:'超龄设备',cat:'其他',date:'2025-01-01',cost:10000,salvage:0,life:101,method:'straight'},{id:'NEW',name:'正常设备',cat:'其他',date:'2025-01-01',cost:10000,salvage:0,life:5,method:'straight'}];renderSummary();renderList();document.getElementById('aName').value='新购资产';document.getElementById('aCost').value='2000';document.getElementById('aSalvage').value='0';document.getElementById('aLife').value='5';addAsset();var raw=JSON.parse(localStorage.getItem('tb_assets'));var listHtml=String(document.getElementById('assetList').innerHTML);var sumHtml=String(document.getElementById('summaryGrid').innerHTML);document.getElementById('__tbProbe').textContent='RD3 '+((raw.length===3&&raw.filter(function(a){return a.life===101;}).length===1&&listHtml.indexOf('待修正旧记录')>=0&&sumHtml.indexOf('待修正旧记录')>=0)?'OK':'BAD')+' '+raw.length;"],
     expect: ["RD3 OK 3"],
     ref: "第946批：加载含 101 年旧记录的台账后新增一条资产，save 必须保留全部 3 条（旧记录 1 条 life=101 不丢失），并在列表与汇总区展示「待修正旧记录」；旧实现加载即 filter，新增后 localStorage 只剩 2 条。"
+  },
+
+  {
+    slug: "finance/depreciation-calculator",
+    inputs: { cost: "10000", salvage: "", life: "5" },
+    clicks: ["calc()"],
+    expect: ["残值未填写：请填写残值；若预计无残值请填 0"],
+    ref: "第2批：残值留空与明确填 0 必须区分。旧实现 parseFloat('')||0 把留空当 0 参与折旧；现留空判未填写、提示并清空旧结果/图表。原值 10,000、年限 5；默认残值 5,000 不命中该提示。"
+  },
+  {
+    slug: "finance/depreciation-calculator",
+    inputs: { cost: "10000", salvage: "0", life: "5" },
+    clicks: ["calc()"],
+    expect: ["2,000 直线法首年折旧"],
+    ref: "第2批：明确填 0 是合法无残值输入，不得被留空守卫误拒。可折旧总额 10,000、5 年直线 ⇒ 年折旧 (10000−0)/5 = 2,000（fmt 最多两位小数，整数不补 .00）；旧口径留空/填 0 都按 0，无法区分；默认残值 1,000 时首年 1,800 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/investment-roi",
+    inputs: { cost: "", return: "13000", years: "2", unit: "year", discount: "5" },
+    clicks: ["calcSimple()"],
+    expect: ["请填写成本；留空不计算"],
+    ref: "第2批：简单 ROI 成本留空属无效输入，除替换数字结果外必须清空对应画布，避免旧曲线与错误提示同屏。旧分支只写提示即 return，未清 simpleChart；harness 断言提示出现，画布清空由真机复核。默认成本 10,000 不命中。"
+  },
+  {
+    slug: "finance/investment-roi",
+    inputs: { monthly: "1000", annualRate: "5", period: "" },
+    clicks: ["calcRegular()"],
+    expect: ["请填写期限；留空不计算"],
+    ref: "第2批：定投期限留空属无效输入，须清空 regularChart 旧曲线。旧分支只写提示即 return，未清画布；harness 断言提示出现，画布清空由真机复核。默认期限 10 年不命中。"
+  },
+  {
+    slug: "finance/car-loan-calculator",
+    inputs: { price: "150000", downPct: "30", rate: "5.5", years: "3", taxRate: "10", regFee: "500", vehicleTax: "420", compInsurance: "950", commInsurance: "5000", insYears: "2" },
+    clicks: ["calculate()"],
+    expect: ["保险合计（2 年）", "车船税（2 年）", "初期支付", "车辆全价+税费保险上牌（不含贷款利息）", "含利息总支出", "11,900.00", "840.00"],
+    ref: "第2批：多年保险/车船税按所选年数叠加并注明覆盖年数，不再笼统称「落地总价」。保险 (950+5000)×2=11,900.00、车船税 420×2=840.00；结果分初期支付 / 车辆全价+费用（不含利息）/ 含利息总支出三档。独立复算：购置税 150000/1.13×10%=13,274.34。默认 1 年保险 ⇒ 不命中「2 年」标签。"
+  },
+  {
+    slug: "finance/loan-amortization",
+    inputs: { loanAmount: "1200", annualRate: "0", loanYears: "1" },
+    clicks: ["calc();document.getElementById('prepayMonth').value='1';document.getElementById('prepayAmount').value='500';calcPrepay();document.getElementById('prepayAmount').value='0';calcPrepay();"],
+    expect: ["提前还款金额须大于 0", "1,100.00"],
+    ref: "第2批：先算一笔有效提前还款（1200 元、0%、12 期，第 1 期后还 500），再把提前还款金额改为 0，须拒绝并提示「大于 0」，同时把表格/图表/导出口径恢复为原始 12 期计划（首期后余额 1,100.00，而非残留提前还款后的 600.00）。旧实现无效分支直接 return，表格仍挂上次方案。无提前还款行、图表/导出一致性由真机复核。"
+  },
+  {
+    slug: "finance/compound-interest",
+    inputs: { principal: "0", rate: "5", years: "10", annual: "0" },
+    clicks: ["calc();var fv=document.getElementById('totalFV').textContent;var inv=document.getElementById('totalInvested').textContent;var bad=/NaN|Infinity/.test(fv+inv);document.getElementById('__tbProbe').textContent='CMPZERO '+((!bad&&fv==='0'&&inv==='0')?'OK':'BAD '+fv+'/'+inv);"],
+    expect: ["CMPZERO OK"],
+    ref: "第2批：本金 0、定投 0 仍是合法输入，drawChart 纵轴 range 在 maxVal=minVal=0 时兜底为 1，曲线退化为 0 基线，不得出现 NaN 坐标；总资产/累计投入均为 0（fmtShort 小于 1000 走 toFixed(0)，输出「0」而非「0.00」）。旧实现以 (maxVal−minVal) 作分母，全零时所有曲线坐标为 NaN。默认本金 10,000 ⇒ 不命中。"
   },
 
 ];

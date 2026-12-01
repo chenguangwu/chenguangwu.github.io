@@ -377,6 +377,8 @@ function __tbInputGuardCore(_ids,_labels){
 
 var scheduleData = [];
 var originalScheduleData = [];
+var __laOrigAmount = 0;
+var __laOrigInterest = 0;
 
 function fmt(n) {
   if (!isFinite(n)) return '--';
@@ -528,6 +530,8 @@ var amount = +loanAmountEl.value || 0;
   }
   scheduleData = result.schedule.map(function(r){ return {month:r.month,payment:r.payment,principal:r.principal,interest:r.interest,balance:r.balance}; });
   originalScheduleData = result.schedule.map(function(r){ return {month:r.month,payment:r.payment,principal:r.principal,interest:r.interest,balance:r.balance}; });
+  __laOrigAmount = amount;
+  __laOrigInterest = result.totalInterest;
 
   var totalMonths = scheduleData.length;
   var totalPayment = amount + result.totalInterest;
@@ -834,6 +838,15 @@ function __laFutureRows(method, prepayType, newBalance, monthlyRate, remainingMo
   return rows;
 }
 
+function __laRestoreOriginal(){
+  // 提前还款输入无效时，把明细/图表/导出口径统一恢复为主贷款原始计划，
+  // 避免错误提示与上一次提前还款方案同屏残留。
+  scheduleData = originalScheduleData.map(function(r){ return {month:r.month,payment:r.payment,principal:r.principal,interest:r.interest,balance:r.balance}; });
+  renderSchedule();
+  drawLineChart(scheduleData);
+  if(__laOrigAmount > 0) drawPieChart(__laOrigAmount, __laOrigInterest);
+}
+
 function calcPrepay() {
   var amount = +document.getElementById('loanAmount').value || 0;
   var annualRate = +document.getElementById('annualRate').value || 0;
@@ -853,18 +866,22 @@ function calcPrepay() {
   }
   if (prepayRaw === '') {
     document.getElementById('prepayResult').innerHTML='<p style="color:var(--danger);">请输入提前还款期数（第 N 期后），留空不会默认按第 1 期计算</p>';
+    __laRestoreOriginal();
     return;
   }
   if (!/^\d+$/.test(prepayRaw)) {
     document.getElementById('prepayResult').innerHTML='<p style="color:var(--danger);">提前还款期数须为整数，不支持小数（当前「' + prepayRaw + '」）。</p>';
+    __laRestoreOriginal();
     return;
   }
   if (!isFinite(prepayMonth) || prepayMonth < 1 || prepayMonth >= base.length) {
     document.getElementById('prepayResult').innerHTML='<p style="color:var(--danger);">提前还款期数须为 1 至最后一期之前的整数（当前共 ' + base.length + ' 期）</p>';
+    __laRestoreOriginal();
     return;
   }
   if (!(prepayAmount > 0)) {
     document.getElementById('prepayResult').innerHTML='<p style="color:var(--danger);">' + __laTx('提前还款金额须大于 0', 'Prepayment amount must be greater than 0') + '</p>';
+    __laRestoreOriginal();
     return;
   }
 
