@@ -1855,6 +1855,36 @@ const CASES = [
     expect: ["N34EN OK"],
     ref: "N34 英文模式复制与动态说明须全英文，分值不推断功能影响。"
   },
+  {
+    slug: "clinical-nursing/pain-nrs",
+    clicks: ["var __cap=[];globalThis.TBKit={util:{isEn:function(){return false;}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){},clear:function(){}}};selectPain(5);var before=__cap.length;__nrsReplay(5);var after=__cap.length;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8');var ok=(before===1&&after===1&&h.indexOf('function __nrsReplay')>=0&&h.indexOf('__nrsReplay(s)')>=0&&h.indexOf('function __nrsExtras')>=0);document.getElementById('result').innerHTML+='<div>N35REPLAY '+((ok)?'OK':'BAD b='+before+' a='+after)+'</div>';"],
+    expect: ["N35REPLAY OK"],
+    ref: "第10批·卡3：历史回放只恢复显示、不写新记录。真实评估 selectPain(5) 经 extras 链写 1 条；__nrsReplay(5) 走 __np0 直绘 + __emrData，不再 record，cap 仍为 1。源码守卫：回放回调绑定 __nrsReplay，独立于 __nrsExtras 的 record 链。"
+  },
+  {
+    slug: "clinical-nursing/pain-nrs",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8');var scale=document.getElementById('nrsScale');var html=scale.innerHTML;var t8={getAttribute:function(){return '8';}};var d1='?';try{__nrsScaleKeydown({key:'ArrowRight',target:t8,preventDefault:function(){}});d1=document.getElementById('bigNum').textContent;}catch(ex){d1='ERR:'+ex.message;}__nrsScaleKeydown({key:'5',target:{getAttribute:function(){return '5';}},preventDefault:function(){}});var d2=document.getElementById('bigNum').textContent;var btn=html.indexOf('type=\"button\"')>=0,radio=html.indexOf('role=\"radio\"')>=0,aria=html.indexOf('aria-checked=\"false\"')>=0,ds=html.indexOf('data-score=')>=0;var g=h.indexOf('role=\"radiogroup\"')>=0,k=h.indexOf('__nrsScaleKeydown')>=0,ar=h.indexOf('ArrowRight')>=0,ac=h.indexOf('aria-checked')>=0;var res=(g&&k&&ar&&ac&&btn&&radio&&aria&&ds&&(Number(d1)===9)&&(Number(d2)===5));var ok=res;document.getElementById('result').innerHTML+='<div>N35KEY '+((ok)?'OK':'BAD res='+res+' g='+g+' k='+k+' ar='+ar+' ac='+ac+' b='+btn+' ro='+radio+' a='+aria+' d='+ds+' d1=['+d1+'] d2=['+d2+']')+'</div>';"],
+    expect: ["N35KEY OK"],
+    ref: "第10批·卡5：刻度组 role=radiogroup（源码守卫）；评分点为原生 button、role=radio/aria-checked/data-score；探针直调全局 __nrsScaleKeydown 传伪造事件与伪造 target（harness stub 动态节点登记表取不到 data-score）：ArrowRight 由 8 → 9，数字键 5 → 5。"
+  },
+  {
+    slug: "clinical-nursing/pain-nrs",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8');var ok=h.indexOf('30–60 分钟后复评')<0&&h.indexOf('1 小时内复评')<0&&h.indexOf('re-assessing in 30-60 minutes')<0&&h.indexOf('re-assess within 1 hour')<0&&h.indexOf('待临床专业人员裁断')>=0&&h.indexOf('pending clinical review')>=0;document.getElementById('result').innerHTML+='<div>N35COND '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["N35COND OK"],
+    ref: "第10批·卡1：中度/重度不再给固定复评时限；复评时限须结合干预方式、给药途径、医嘱与机构流程确定，具体间隔标注待临床专业人员裁断（中英一致）。"
+  },
+  {
+    slug: "clinical-nursing/pain-nrs",
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};renderScale();var html=document.getElementById('nrsScale').innerHTML;var ok=html.indexOf('Moderate')>=0&&html.indexOf('No pain')>=0&&!/[一-鿿]/.test(html);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8');ok=ok&&h.indexOf('__nrsWord(i,en)')>=0&&h.indexOf('toolbox:langchange')>=0;document.getElementById('result').innerHTML+='<div>N35EN '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["N35EN OK"],
+    ref: "第10批·卡4：刻度标签按当前语言生成；英文态刻度 innerHTML 含 No pain/Moderate 且无汉字；renderScale 走 __nrsWord 双语表，并监听 toolbox:langchange 重绘。"
+  },
+  {
+    slug: "clinical-nursing/pain-nrs",
+    clicks: ["var h1=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8');var h2=globalThis.__tbFs.readFileSync(process.cwd()+'/guides/pain-nrs-guide.html','utf8');var ok=h1.indexOf('静息')<0&&h1.indexOf('双评')<0&&h2.indexOf('静息')<0&&h2.indexOf('双评')<0;document.getElementById('result').innerHTML+='<div>N35DUAL '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["N35DUAL OK"],
+    ref: "第10批·卡2：工具页正文/intro/SEO 与指南页均不再宣传静息/活动双评；页面只采集单项 0–10 分值，睡眠/活动影响作为可选记录字段另行记录。"
+  },
 ];async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
