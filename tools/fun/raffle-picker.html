@@ -263,6 +263,10 @@
 </div>
 <script>
 let spinning;
+let currentSnap=null; // 本次抽取冻结的不可变快照：名单/人数/种子，动画期间改表单不影响本次结果与历史记录
+function setFormLocked(lock){
+  ['entries','count','seed'].forEach(function(id){var e=document.getElementById(id);if(e)e.disabled=lock;});
+}
 
 function escH(s){var d=document.createElement('div');d.textContent=String(s);return d.innerHTML;}
 function uniqueNames(list){
@@ -326,7 +330,10 @@ function rafflePickIndexes(list,n,seed){
   }
   return out;
 }
-function pickAndShow(list,n,seed){
+function pickAndShow(a,b,c){
+  // 兼容直接传 (list,n,seed) 的旧调用；正常流程由 start() 传入冻结快照 snap
+  const snap=Array.isArray(a)?{list:a,n:b,seed:c==null?'':c}:a;
+  const list=snap.list, n=snap.n, seed=snap.seed;
   const userSeed=(seed==null||String(seed).trim()==='')?'':String(seed).trim();
   let winners;
   if(userSeed){
@@ -335,12 +342,12 @@ function pickAndShow(list,n,seed){
     if(!secureCrypto()){
       document.getElementById('winner').textContent='⚠ 当前浏览器不支持安全随机数';
       document.getElementById('output').innerHTML='<p style="color:var(--danger)">当前浏览器不支持 Web Crypto 安全随机数，无法进行不可预测的抽取（也不会静默回落 Math.random）；请升级浏览器后重试，或填写种子进入可复现模式。</p>';
-      spinning=false;
+      spinning=false; currentSnap=null; setFormLocked(false);
       return;
     }
     winners=rafflePickIndexesSecure(list,n);
   }
-  if(!winners){document.getElementById('winner').textContent='⚠ 安全随机不可用';spinning=false;return;}
+  if(!winners){document.getElementById('winner').textContent='⚠ 安全随机不可用';spinning=false;currentSnap=null;setFormLocked(false);return;}
   document.getElementById('winner').textContent=winners.join('  🎉  ');
   const safe=winners.map(escH).join('、');
   const modeText=userSeed?('用户种子模式：<code>'+escH(userSeed)+'</code>（可复现，因此结果可由种子预测；同名单 + 同人数 + 同种子复算一致）'):'随机方式：Web Crypto 安全随机（不生成可复算种子）';
@@ -348,8 +355,8 @@ function pickAndShow(list,n,seed){
     +`<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">${modeText}</p>`;
   const h=document.getElementById('history');
   const now=new Date().toLocaleTimeString();
-  h.innerHTML=`<div>[${now}] ${safe} · ${userSeed?'种子 '+escH(userSeed):'安全随机'}</div>`+h.innerHTML;
-  spinning=false;
+  h.innerHTML=`<div>[${now}] ${safe} · ${userSeed?'种子 '+escH(userSeed):'安全随机'} · ${list.length} 人/${n} 人</div>`+h.innerHTML;
+  spinning=false; currentSnap=snap; setFormLocked(false);
   __raffle_picker_skip=false;
   if(typeof __raffle_pickerExtras==='function'){try{__raffle_pickerExtras();}catch(e){}}
 }
@@ -361,21 +368,25 @@ function start(){
   const n=Math.max(1,Math.min(list.length,parseInt(document.getElementById('count').value)||1));
   const seedEl=document.getElementById('seed');
   const seed=seedEl?seedEl.value.trim():'';
+  // 冻结本次抽取的不可变快照：滚动动画与结束后的历史记录都基于这份快照，动画期间改表单不会污染本次结果
+  currentSnap={list:list,n:n,seed:seed};
+  setFormLocked(true);
   const w=document.getElementById('winner');
   w.textContent='🎲 抽取中...';
   spinning=true;
   let cycles=0;
   const interval=setInterval(()=>{
-    w.textContent=list[Math.floor(Math.random()*list.length)];
+    w.textContent=currentSnap.list[Math.floor(Math.random()*currentSnap.list.length)];
     cycles++;
     if(cycles>=20){
       clearInterval(interval);
-      pickAndShow(list,n,seed);
+      pickAndShow(currentSnap);
     }
   },80);
 }
 function reset(){
   if(spinning)return;
+  currentSnap=null; setFormLocked(false);
   document.getElementById('winner').textContent='—';
   document.getElementById('output').textContent='点击"开始"开始抽取';
   const __h2='';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('history').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('history').innerHTML=__h2;
@@ -415,6 +426,10 @@ document.addEventListener('DOMContentLoaded',function(){
 
 var __raffle_picker_last=0,__raffle_picker_skip=false;
 function __raffle_pickerSnap(){
+    // 本次抽取结束后，历史/趋势记录必须写冻结快照（名单/人数/种子），不得回读动画期间被改动的当前表单
+    if(currentSnap){
+      return {entries:currentSnap.list.join('\n'),count:String(currentSnap.n),seed:currentSnap.seed};
+    }
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
     for(var i=0;i<els.length;i++){

@@ -28,7 +28,7 @@
 <style>
 .coin-big{font-size:80px;text-align:center;margin:16px 0;}
 .streak-display{font-size:32px;text-align:center;font-weight:bold;color:var(--primary);margin:8px 0;}
-.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:12px;}
 .stat-box{padding:10px;border:1px solid var(--border);border-radius:8px;text-align:center;background:var(--result-bg);}
 .stat-box .num{font-size:20px;font-weight:bold;color:var(--primary);}
 .stat-box .lbl{font-size:11px;color:var(--text-muted);}
@@ -155,7 +155,8 @@
     <div class="history-row" id="history"></div>
     <div class="stats-grid">
       <div class="stat-box"><div class="num" id="total">0</div><div class="lbl">总数</div></div>
-      <div class="stat-box"><div class="num" id="maxStreak">0</div><div class="lbl">最长连胜</div></div>
+      <div class="stat-box"><div class="num" id="maxStreak">0</div><div class="lbl">本局最长</div></div>
+      <div class="stat-box"><div class="num" id="bestEver">0</div><div class="lbl">个人最佳</div></div>
       <div class="stat-box"><div class="num" id="headsPct">—</div><div class="lbl">正面率</div></div>
     </div>
     <div class="toolbar">
@@ -164,7 +165,7 @@
       <button type="button" class="btn" onclick="reset()">重置</button>
       <button type="button" class="btn" onclick="clearHistory()">清除历史记录</button>
     </div>
-    <p class="streak-note">说明：上方「当前连胜」是本次会话的实时值；历史记录按局保存每局最长连胜，点「重置」会把本局最长连胜归档到历史，点「清除历史记录」可清空持久历史。</p>
+    <p class="streak-note">说明：「当前连胜」是本次会话实时值，「本局最长」是本次会话出现过的最高连胜；「个人最佳」跨局保存在本地浏览器。点「重置」只归档本局最长、不清个人最佳；点「清除历史记录」会同时清空持久历史与个人最佳。若浏览器禁用本地存储，个人最佳仅保留在本次会话。</p>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -245,7 +246,15 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-let history,streak,maxStreak,curSide;
+let history,streak,maxStreak,curSide,bestEver;
+var __ctBestKey='coin_toss_best';
+function __ctLoadBest(){
+  try{var v=parseInt(localStorage.getItem(__ctBestKey)||'',10);return isNaN(v)?0:v;}catch(e){return 0;}
+}
+function __ctSaveBest(){
+  try{localStorage.setItem(__ctBestKey,String(bestEver));}catch(e){/* 存储不可用：个人最佳仅留会话内存，不阻断交互 */}
+}
+bestEver=__ctLoadBest();
 
 function start(){flip();}
 function reset(){
@@ -259,6 +268,7 @@ function reset(){
   document.getElementById('streak').textContent=en?'Streak: 0':'连胜：0';
   document.getElementById('total').textContent='0';
   document.getElementById('maxStreak').textContent='0';
+  document.getElementById('bestEver').textContent=bestEver;
   document.getElementById('headsPct').textContent='—';
   document.getElementById('output').textContent=en?'Click "Start" to toss the coin.':'点击"开始"开始抛掷';
   const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('history').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('history').innerHTML=__h0;
@@ -271,6 +281,7 @@ function flip(){
   else if((isHead?'H':'T')===curSide){streak++;}
   else{curSide=isHead?'H':'T';streak=1;}
   if(streak>maxStreak)maxStreak=streak;
+  if(streak>bestEver){bestEver=streak;__ctSaveBest();}
   document.getElementById('coin').textContent=isHead?'👑':'🦅';
   document.getElementById('streak').textContent=en?('Streak: '+streak+' '+(curSide==='H'?'Heads':'Tails')):('连胜：'+streak+' 次 '+(curSide==='H'?'正面':'反面'));
   updateStats();
@@ -284,6 +295,7 @@ function updateStats(){
   const heads=history.filter(x=>x==='H').length;
   document.getElementById('total').textContent=total;
   document.getElementById('maxStreak').textContent=maxStreak;
+  document.getElementById('bestEver').textContent=bestEver;
   document.getElementById('headsPct').textContent=total?Math.round(heads/total*100)+'%':'—';
   const __h1=en?`<p>${total} tosses / Heads ${heads} / Tails ${total-heads} / Current streak ${streak} (${curSide==='H'?'Heads':'Tails'})</p>`:`<p>共 ${total} 次 / 正面 ${heads} / 反面 ${total-heads} / 当前连胜 ${streak}（${curSide==='H'?'正面':'反面'}）</p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
   const h=document.getElementById('history');
@@ -394,7 +406,7 @@ function __ctPersistSession(){
   if(typeof TBKit!=='undefined'&&TBKit.history&&TBKit.history.record){var __rec={};__rec[__lbl]=maxStreak;TBKit.history.record(__rec);}
 }
 window.__ctPersistSession=__ctPersistSession;
-function clearHistory(){ __ctSaveHist([]); __ects(); }
+function clearHistory(){ __ctSaveHist([]); bestEver=0; try{localStorage.removeItem(__ctBestKey);}catch(e){} var __be=document.getElementById('bestEver'); if(__be)__be.textContent='0'; __ects(); }
 var __ects=function(){
   if(typeof TBKit==='undefined')return;
   var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
