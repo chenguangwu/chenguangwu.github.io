@@ -153,8 +153,8 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">燃油碳排放：CO₂ = 燃油量 × 排放因子（kg，排放因子按 kgCO₂/L 由用户输入，汽油典型约 2.31、柴油约 2.68）；联动量：等效行驶里程 = CO₂ ÷ 0.12（km，按 0.12kg/m 即 120g/km 折算）、百公里排放 = CO₂ ÷ 行驶距离 × 100（kg/100km）。校验：燃油量、排放因子、行驶距离三项必填守卫。判据：无固定分级，排放与燃油量线性相关，百公里排放随行驶距离归一化便于车际对比。</div>
-    <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">柴油因子约 2.68 kgCO₂/L。</p>
+    <div class="formula-eq">燃油碳排放：CO₂(kg) = 燃油量(L) × 排放因子(kgCO₂/L)（汽油典型约 2.31、柴油约 2.68，由用户输入）；联动量：等效行驶里程 = CO₂ ÷ 0.12（km，折算系数 0.12 kg CO₂/km，即 120 g CO₂/km）；百公里排放 = CO₂ ÷ 行驶距离 × 100（kg/100km）。</div>
+    <div class="formula-desc" style="font-size:13px;color:var(--text-muted);margin-top:12px;">等效里程折算系数 0.12 kg CO₂/km（120 g CO₂/km）为参考家用汽油乘用车（典型油耗约 7–8 L/100km）平均工况的示意值，实际随车型、油耗、载重与燃料类型变化；等效里程仅作直观对照，不代表具体车型油耗。柴油因子约 2.68 kgCO₂/L。排放为燃烧范围一估算，非官方核查结论。</div>
   </div>
 </div>
 
@@ -251,7 +251,7 @@
 function __tbInputGuardCore(_ids,_labels){
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
-  var _vals=[],_firstBad=-1;
+  var _vals=[],_firstBad=-1,_firstNeg=-1;
   var _REQ=['liters', 'factor', 'distance'];
   for(var _i=0;_i<_ids.length;_i++){
     var _e=document.getElementById(_ids[_i]);
@@ -262,6 +262,7 @@ function __tbInputGuardCore(_ids,_labels){
     if(_raw===''){ if(_need&&_firstBad<0)_firstBad=_i; _vals.push(NaN); continue; }
     if(_e.type==='number'||_e.tagName==='TEXTAREA'){
       if(_need&&isNaN(_num)){ if(_firstBad<0)_firstBad=_i; _vals.push(NaN); continue; }
+      if(isFinite(_num)&&_num<0&&_firstNeg<0){ _firstNeg=_i; }
       _vals.push(_num);
     } else _vals.push(_raw);
   }
@@ -272,6 +273,12 @@ function __tbInputGuardCore(_ids,_labels){
     var _fe=document.getElementById(_ids[_bad]);
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
     return __msg;
+  }
+  if(_firstNeg>=0){
+    var _nl=(_labels&&_labels[_firstNeg])||_ids[_firstNeg];
+    var _ne=document.getElementById(_ids[_firstNeg]);
+    if(_ne&&_ne.classList&&_ne.classList.add)_ne.classList.add('input-error');
+    return "<p style=\"color:var(--danger)\">⚠ 「"+_nl+"」不能为负值，请输入非负数值。</p>";
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
   var __D={"distance": "distance"};

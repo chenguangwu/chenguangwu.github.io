@@ -65,8 +65,8 @@ const CASES = [
     expect: [ "5000 吨" ],
     ref: "总产生=5000×250=1,250,000 kg→1250.00 吨；综合利用=1.25e6×0.7=875,000 kg→875.00 吨；处置=1.25e6×0.2=250,000 kg→250.00 吨（默认 10000/300/60/30→3000.00/1800.00/900.00 避开）" },
   { slug: "eco/waste-calculator", inputs: { people: "4", area: "city", cooking: "often", leftover: "little", takeout: "3", packages: "2", disposable: "mid", clothes: "some" },
-    expect: ["351.8", "2.89"],
-    ref: "基础=4×1.2=4.8；厨余=4×(1.5+0.3)×30=216；包装=3×4×0.4+2×4×0.15=6.0；一次性=4×1.0×30=120；衣物=5；月合计=351.8 kg；人均日=(351.8×12/4)/365=2.89 kg/日（默认 people=3→266.6 避开）" },
+    expect: ["486.4", "4.00"],
+    ref: "基础生活=4×1.2×30=144.0；厨余=4×(1.5+0.3)×30=216；包装=3×4×0.4+2×4×0.15=6.0；一次性=4×1.0×30=120；衣物=5/12=0.42；月合计=486.4 kg；人均日=(486.4×12/4)/365=4.00 kg/日（默认 people=3→366.4 避开）" },
   { slug: "eco/wastewater-calc", inputs: { flow: "85", hours: "11", days: "250", cod: "200", bod: "100", nh3n: "25", tp: "3", ss: "150", tn: "35" },
     expect: ["935.0", "233750"],
     ref: "日排放量=85×11=935.0 m³/天；年排放量=935×250=233750 m³/年（默认 50/8/300→400.0/120000 避开）" },
@@ -350,9 +350,9 @@ const CASES = [
       "flights": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n生态足迹： 17.045 gha"
+      "42\n42\n42\n42\n生态足迹（年）： 17.045 gha"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"meat\":\"42\",\"car\":\"42\",\"elec\":\"42\",\"flights\":\"42\"}，输出区含「42\n42\n42\n42\n生态足迹： 17.045 gha」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"meat\":\"42\",\"car\":\"42\",\"elec\":\"42\",\"flights\":\"42\"}，输出区含「42\n42\n42\n42\n生态足迹（年）： 17.045 gha」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "eco/eco-9",
@@ -470,14 +470,15 @@ const CASES = [
     "slug": "eco/solar-output",
     "inputs": {
       "area": "42",
-      "eff": "42",
-      "irr": "42",
-      "days": "42"
+      "eff": "0.21",
+      "irr": "4.5",
+      "days": "42",
+      "factor": "0.581"
     },
     "expect": [
-      "Wh 等效减排： 1807895.38 kgCO₂"
+      "1667.0", "968.52"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"area\":\"42\",\"eff\":\"42\",\"irr\":\"42\",\"days\":\"42\"}，输出区含「Wh 等效减排： 1807895.38 kgCO₂」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "B类非默认用例：发电=42×0.21×4.5×42=1666.98→1667.0 kWh；减排=1666.98×0.581=968.52 kgCO₂。效率 0.21 在 0–35% 合法区间；默认 20/0.2/4/30→480.0/278.88 不命中。"
   },
   {
     "slug": "eco/recycling-guide",
@@ -507,7 +508,7 @@ const CASES = [
   {
     "slug": "eco/waste-calculator",
     "inputs": {
-      "people": "42",
+      "people": "4",
       "takeout": "42",
       "packages": "42",
       "area": "suburb",
@@ -519,7 +520,7 @@ const CASES = [
     "expect": [
       " 💡 减量建议 🍱 减少外卖，每年可减少 60kg 包装垃圾 📦 合并订单，循环利用纸箱"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"people\":\"42\",\"takeout\":\"42\",\"packages\":\"42\",\"area\":\"suburb\",\"cooking\":\"often\",\"leftover\":\"little\",\"disposable\":\"mid\",\"clothes\":\"some\"}，输出区含「 💡 减量建议 🍱 减少外卖，每年可减少 60kg 包装垃圾 📦 合并订单…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"people\":\"4\",\"takeout\":\"42\",\"packages\":\"42\",\"area\":\"suburb\",\"cooking\":\"often\",\"leftover\":\"little\",\"disposable\":\"mid\",\"clothes\":\"some\"}，输出区含「 💡 减量建议 🍱 减少外卖，每年可减少 60kg 包装垃圾 📦 合并订单…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "eco/water-footprint",
@@ -598,7 +599,7 @@ const CASES = [
 { slug:"eco/rainwater-harvest", inputs:{"roof":"","rain":"","eff":""}, expect:["请填写屋顶面积、降雨量、收集效率"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" },
 { slug:"eco/water-saving", inputs:{"perCapita":"","people":"","days":"","reduce":""}, expect:["请填写人均用水、人数、天数、节水率"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" },
 { slug:"eco/wind-power", inputs:{"v":"","d":"","cp":"","rho":""}, expect:["请填写风速、叶轮直径、功率系数、空气密度"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" },
-{ slug:"eco/solar-output", inputs:{"area":"","eff":"","irr":"","days":""}, expect:["请填写组件面积、效率、辐照度、天数"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" },
+{ slug:"eco/solar-output", inputs:{"area":"","eff":"","irr":"","days":"","factor":""}, expect:["请填写组件面积、效率、辐照度、天数与排放因子"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" },
 { slug:"eco/electricity-carbon", inputs:{"kwh":"","factor":"","days":""}, expect:["请填写用电量、排放因子、天数"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" },
 { slug:"eco/landfill-methane", inputs:{"organic":"","doc":"","mcf":"","frac":""}, expect:["请填写有机垃圾量、可降解比例"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" },
 { slug:"eco/carbon-offset", inputs:{"car":"","bus":"","flightS":"","flightL":"","electricity":"","gas":"","takeout":"","packages":"","shopping":""}, expect:["请填写各项碳排放活动数据"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" },
@@ -609,6 +610,14 @@ async function main() {
   const only = process.argv.slice(2);
   let pass = 0; const extraCases = [{ slug:"eco/landfill-methane", inputs:{"organic":"1000","doc":"1.2","mcf":"0.8","frac":"0.5"}, expect:["比例超出范围不计算"], ref:"DOC>1 物理上不可能，旧实现照算虚增；新实现拒绝 0–1 外比例。默认 0.4 不出现提示。" },
 { slug:"eco/aqi-converter", inputs:{"mode":"a2c","pollutant":"pm25","inputValue":"150"}, expect:["不能仅凭整体 AQI 与该污染物唯一反推浓度"], ref:"反向模式必须声明整体 AQI 取最大、不能唯一反推；旧页面直接称整体 AQI 并给出浓度，误导。正查默认态不出现。" },
+{ slug:"eco/eco-3", inputs:{"flow":"8000","cod_in":"0","cod_out":"60"}, expect:["480.00","不适用"], ref:"进水 COD=0 时去除率无定义标不适用，进出水负荷仍可算：出水负荷=8000×60/1000=480.00 kg/d；旧版因分母为 0 阻断整页。" },
+{ slug:"eco/eco-3", inputs:{"flow":"5000","cod_in":"100","cod_out":"150"}, expect:["-250.00","出水浓度高于进水"], ref:"出水>进水：去除量=5000×(100−150)/1000=−250.00 kg/d，去除率−50.00%，须提示负去除/负荷增加并核查输入。" },
+{ slug:"eco/eco-3", inputs:{"flow":"-1","cod_in":"100","cod_out":"50"}, expect:["不能为负值"], ref:"流量为负应被非负守卫拦截，不生成负荷结果。" },
+{ slug:"eco/fuel-carbon", inputs:{"liters":"-5","factor":"2.31","distance":"1000"}, expect:["不能为负值"], ref:"燃油量为负应被非负守卫拦截。" },
+{ slug:"eco/ecological-footprint", inputs:{"meat":"-1","car":"100","elec":"200","flights":"2"}, expect:["不能为负值"], ref:"消费数据为负应被非负守卫拦截。" },
+{ slug:"eco/solar-output", inputs:{"area":"-5","eff":"0.2","irr":"4","days":"30","factor":"0.581"}, expect:["不能为负值"], ref:"面积为负应被非负守卫拦截。" },
+{ slug:"eco/solar-output", inputs:{"area":"20","eff":"0.5","irr":"4","days":"30","factor":"0.581"}, expect:["0–35%"], ref:"效率 0.5（50%）超出组件合理上限 35%，应被区间守卫拦截。" },
+{ slug:"eco/waste-calculator", inputs:{"people":"25"}, expect:["1–20"], ref:"人口 25 超出 1–20 区间应被拦截。" },
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });
