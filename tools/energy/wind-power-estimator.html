@@ -151,7 +151,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据风速、叶片参数估算风力发电机的理论功率与实际输出功率">Estimate wind turbine output from wind speed, blade radius, air density and power coefficient, with annual energy production.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">风功率估算（本页代码口径）：扫风面积 A=π×叶轮半径²；理论功率=0.5·ρ·A·v³（W）；实际功率=理论×Cp，Cp 取输入值并截断至 0.593 贝茨极限（默认 0.4，空气密度默认 1.225 kg/m³）；年发电量 MWh=实际功率 kW×24×365×30%容量系数÷1000。校验：无强校验，空值按默认/0 兜底；v≤0 时叶轮区提示「请输入有效风速」。判据：无固定分级，功率随 v³ 增长（风速翻倍功率增至 8 倍），年发电按 30% 容量系数假设（页面注明）。</div>
+      <div class="formula-eq">风功率估算（本页代码口径）：扫风面积 A=π×叶轮半径²；理论功率=0.5·ρ·A·v³（W）；实际功率=理论×Cp，Cp 取输入值并截断至 0.593 贝茨极限（默认 0.4，空气密度默认 1.225 kg/m³）；年发电量 MWh=实际功率 kW×24×365×30%容量系数÷1000。校验：空值/非数提示重填，风速与半径不能为负、空气密度须为正；风速 0（静风）是合法场景，按零瞬时功率与零年发电量计算。判据：无固定分级，功率随 v³ 增长（风速翻倍功率增至 8 倍），年发电按 30% 容量系数假设（页面注明）。</div>
       <p class="formula-desc">根据风速、叶片参数估算风力发电机的理论功率与实际输出功率</p>
     </div>
 
@@ -281,37 +281,60 @@
 </div>
 
 <script>
-function readVal(id, def){
+function readRaw(id, def){
   var raw = document.getElementById(id).value.trim();
-  if(raw === '') return def;
+  if(raw === '') return {raw:'', num:def};
   var x = parseFloat(raw);
-  return isFinite(x) ? x : def;
+  return {raw:raw, num:isFinite(x) ? x : NaN};
 }
 function calc() {
-  const v = readVal('windSpeed', 0);
-  const r = readVal('bladeRadius', 0);
-  const rho = readVal('airDensity', 1.225);
-  const cp = Math.min(Math.max(readVal('cpValue', 0.4), 0), 0.593);
+  const vR = readRaw('windSpeed', 0);
+  const rR = readRaw('bladeRadius', 0);
+  const rhoR = readRaw('airDensity', 1.225);
+  const cp = Math.min(Math.max(readRaw('cpValue', 0.4).num, 0), 0.593);
+  const rho = rhoR.num;
 
-  if(v <= 0 || r <= 0 || rho <= 0){
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">请输入有效参数：风速与叶轮半径须大于 0，空气密度须为正数。</p>';
-    document.getElementById('vizText').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid wind speed":"请输入有效风速");
-    document.getElementById('turbineIcon').style.animationDuration = '0s';
+  const vizText = document.getElementById('vizText');
+  const turbineIcon = document.getElementById('turbineIcon');
+  const __enWind = (typeof TBKit!=='undefined'&&TBKit.util.isEn())||false;
+
+  if(rR.raw === '' || !isFinite(rR.num) || rR.num <= 0){
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">请输入有效参数：叶轮半径须大于 0，空气密度须为正数。</p>';
+    vizText.textContent = __enWind?"Enter a valid rotor radius":"请输入有效参数";
+    turbineIcon.style.animationDuration = '0s';
     return;
   }
+  if(!isFinite(rho) || rho <= 0){
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">请输入有效参数：叶轮半径须大于 0，空气密度须为正数。</p>';
+    vizText.textContent = __enWind?"Enter a valid air density":"请输入有效参数";
+    turbineIcon.style.animationDuration = '0s';
+    return;
+  }
+  // 风速：空值/非数/负数判无效；零风速（静风）是合法场景，按零瞬时功率计算
+  if(vR.raw === '' || !isFinite(vR.num)){
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">请输入有效风速。</p>';
+    vizText.textContent = __enWind?"Enter a valid wind speed":"请输入有效风速";
+    turbineIcon.style.animationDuration = '0s';
+    return;
+  }
+  if(vR.num < 0){
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">风速不能为负；静风（0 m/s）按零瞬时功率计算。</p>';
+    vizText.textContent = __enWind?"Wind speed cannot be negative":"风速不能为负";
+    turbineIcon.style.animationDuration = '0s';
+    return;
+  }
+  const v = vR.num;
+  const r = rR.num;
   const A = Math.PI * r * r;
   const pTheory = 0.5 * rho * A * Math.pow(v, 3);
   const pActual = pTheory * cp;
   const pKW = pActual / 1000;
-  const pMW = pActual / 1000000;
   const sweepArea = A;
   const annualEnergy = pKW * 24 * 365 * 0.3; // assume 30% capacity factor
   const annualMWh = annualEnergy / 1000;
 
-  const vizText = document.getElementById('vizText');
-  const turbineIcon = document.getElementById('turbineIcon');
-  if (v <= 0) {
-    vizText.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid wind speed":"请输入有效风速");
+  if (v === 0) {
+    vizText.textContent = (__enWind?'Calm, 0.0 m/s wind speed | Actual power 0.0 W':'静风 0.0 m/s 风速 | 实际功率 0.0 W');
     turbineIcon.style.animationDuration = '0s';
   } else {
     const speed = Math.max(0.3, 6 - v * 0.3);
@@ -331,7 +354,11 @@ function calc() {
   html += '<p>扫风面积 A = π × r² = π × ' + r + '² = <strong>' + A.toFixed(1) + ' m²</strong></p>';
   html += '<p>风能功率 = 0.5 × ' + rho + ' × ' + A.toFixed(1) + ' × ' + v + '³ = <strong>' + formatPower(pTheory) + '</strong></p>';
   html += '<p>实际输出 = ' + formatPower(pTheory) + ' × ' + cp.toFixed(2) + ' = <strong>' + formatPower(pActual) + '</strong></p>';
-  html += '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">年发电量按 30% 容量系数估算（实际值取决于风场条件和运维水平）。</p>';
+  if (v === 0) {
+    html += '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">静风（0 m/s）：叶轮无来流，瞬时理论/实际功率均为 0；年发电量按 30% 容量系数计为 0，实际静风时段机组处于停机或待机状态。</p>';
+  } else {
+    html += '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">年发电量按 30% 容量系数估算（实际值取决于风场条件和运维水平）。</p>';
+  }
   html += '</div>';
 
   const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
