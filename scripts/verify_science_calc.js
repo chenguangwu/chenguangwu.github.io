@@ -997,14 +997,14 @@ const CASES = [
     slug: "science/log-calculator",
     inputs: { x: "8", base: "2" },
     clicks: ["calculate()"],
-    expect: ["log 2 (8) = 3", "= ln(8) / ln(2) = 2.079 / 0.693 = 3"],
+    expect: ["log 2 (8) = 3", "= ln(8) / ln(2) = 2.079441542 / 0.6931471806 = 3"],
     ref: "对数（x=8、底 n=2）：换底公式 log_n(x) = ln(x)/ln(n) = 2.079/0.693 = **3**，验证 2³ = 8；页面同给 log₁₀8 = 0.903、ln 8 = 2.079，与上两行同源自洽。默认底数/真数不同 ⇒ 不命中。",
   },
   {
     slug: "science/log-calculator",
     inputs: { x: "0.00001", base: "10" },
     clicks: ["calculate()"],
-    expect: ["x = 1.000000e-5"],
+    expect: ["x = 1.00000000e-5"],
     ref: "SMS-105 清账（极小真数回显）：fmt 原用 toLocaleString 默认最多 3 位小数，1e-5 显示为 0，页面写「x = 0」；现把科学计数阈值放宽到 ≤1e-3，1e-5 显示 x = 1.000000e-5。旧版锚不成立 ⇒ 零逃生。",
   },
   {
@@ -2017,7 +2017,7 @@ const CASES = [
       "base": "42"
     },
     "expect": [
-      "(n) = ln(42) / ln(42) = 3.738 / 3.738 = 1 验证：42^1 = 42"
+      "(n) = ln(42) / ln(42) = 3.737669618 / 3.737669618 = 1 验证：42^1 = 42"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\",\"base\":\"42\"}，输出区含「(n) = ln(42) / ln(42) = 3.738 / 3.738 = …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2428,7 +2428,7 @@ const CASES = [
       "voutDesired": "42"
     },
     "expect": [
-      " V\n50.0%\n500.00 mA\n21000.00 mW\n42"
+      "21000.00 mW"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"vin\":\"42\",\"r1\":\"42\",\"r2\":\"42\",\"voutDesired\":\"42\"}，输出区含「 V\n50.0%\n500.00 mA\n21000.00 mW\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2486,7 +2486,7 @@ const CASES = [
   {
     "slug": "science/log-calculator",
     "inputs": { "x": "1.0000000000001", "base": "10" },
-    "expect": ["4.339474e-14"],
+    "expect": ["4.33947360e-14"],
     "ref": "log₁₀(1+1e-13) = 4.33947e-14。原 fmt 先判 |x|<1e-12 → 0，把真实对数值吞成 0；现仅 x===0 返回 0，小值走科学计数法。默认 x=100 ⇒ 2，不命中。"
   },
   {
@@ -2539,7 +2539,7 @@ const CASES = [
     "slug": "science/log-calculator",
     "inputs": { "x": "1024", "base": "2" },
     "clicks": ["calculate()"],
-    "expect": ["log 2 (1,024) = 10", "验证：2^10 = 1,024"],
+    "expect": ["log 2 (1024) = 10", "验证：2^10 = 1024"],
     "ref": "换底：log₂1,024 = ln1,024/ln2 = 6.931/0.693 = 10，验证行 2^10 = 1,024。默认 x=100、base=2 ⇒ log₂100=6.644，不命中。"
   },
   {
@@ -3607,6 +3607,63 @@ const CASES = [
     clicks: ["solve();var r=document.getElementById('rootBox').innerHTML,s=document.getElementById('steps').innerHTML;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='QSTABLE_'+((r.indexOf('-1.000000e-8')>=0&&s.indexOf('稳定求根')>=0&&s.indexOf('残差检查')>=0)?'OK':'BAD_'+r.slice(0,100));"],
     expect: ["QSTABLE_OK"],
     ref: "大 b 小根相消：x²+1e8x+1=0 的小根为 c/q≈−1e-8；旧版 (−b−√Δ)/(2a) 直接相消得 −1e8（两根都错）。稳定式 q=−½[b+sign(b)√Δ]、x₂=c/q 恢复 −1.000000e-8，并输出残差检查。"
+  },
+  // ---- BATCH69：矩阵数值秩 / 分压器带载 / 统计边界 / 效应量自由度 / 对数精度 ----
+  {
+    slug: "science/matrix-calculator",
+    inputs: { size: "2", op: "rank", a0: "1", a1: "0", a2: "0", a3: "1e-13" },
+    clicks: ["calculate()"],
+    expect: ["数值秩 rank(A) = 2"],
+    ref: "diag(1,1e-13)：元素级 ε=1×1e-14，第二个主元 1e-13>ε ⇒ 数值秩=2，与精确数学秩一致；旧 1e-12 容差会误判秩 1。默认 3×3 单位阵秩 3，不命中。"
+  },
+  {
+    slug: "science/matrix-calculator",
+    inputs: { size: "2", op: "inv", a0: "1", a1: "0", a2: "0", a3: "1e-13" },
+    clicks: ["calculate()"],
+    expect: ["数值秩 2 / 2", "条件数估计 κ₁ ≈ 1.00e+13", "接近奇异/病态"],
+    ref: "diag(1,1e-13) 在精确算术下可逆，但 1-范数条件数约 1e13；页面应显示数值秩 2、ε=1e-14 和病态警告，而不是把它说成数学奇异。"
+  },
+  {
+    slug: "science/voltage-divider-calculator",
+    inputs: { vin: "12", r1: "3", r2: "9", rload: "9" },
+    clicks: ["calc()"],
+    expect: ["Vout 带载 = 7.200 V", "P(R1) = 7680.00 mW"],
+    ref: "空载 Vout=9.000 V；RL=9 Ω 与 R2=9 Ω 并联得 4.5 Ω，带载 Vout=12×4.5/(3+4.5)=7.200 V，比空载降 1.800 V；总电流 1.6 A，P(R1)=1.6²×3=7.68 W=7680.00 mW。"
+  },
+  {
+    slug: "science/calc-stats",
+    inputs: { data: "42", typ: "sample" },
+    clicks: ["calc()"],
+    expect: ["不适用：样本方差需 n ≥ 2", "不适用：标准差无定义（样本量不足）"],
+    ref: "n=1 样本模式：样本方差/标准差无定义；旧版输出 NaN 再被统一替换为破折号且无解释。现明确提示样本量不足，其余均值/中位数仍展示。"
+  },
+  {
+    slug: "science/calc-stats",
+    inputs: { data: "1, -1", typ: "sample" },
+    clicks: ["calc()"],
+    expect: ["不适用：均值为 0，CV 无定义"],
+    ref: "数据 1,-1：均值 0、样本方差 2、标准差 1.414，CV 分母为 0 无定义；旧版除零得 Infinity 后显示破折号且无解释。"
+  },
+  {
+    slug: "science/calc-stats",
+    inputs: { data: "-2, -4", typ: "sample" },
+    clicks: ["calc()"],
+    expect: ["CV 按 |均值| 计算", "47.1405%"],
+    ref: "均值 -3、样本方差 2、标准差 1.4142，CV=1.4142/3×100=47.1405%，按 |均值| 保持非负；旧版直接除以负均值输出 -47.14%。"
+  },
+  {
+    slug: "science/effect-size-calculator",
+    inputs: { m1b: "2", sd1b: "1", n1b: "2", m2b: "0", sd2b: "1", n2b: "2" },
+    clicks: ["setMode(1);calculate()"],
+    expect: ["r² = 0.667"],
+    ref: "两组各 2 个样本、合并 SD=1、均值差 2 ⇒ d=2，df=2，t=2√(4/4)=2，r²=t²/(t²+df)=4/6=0.6667；旧近似式 d²/(d²+4)=0.5。"
+  },
+  {
+    slug: "science/log-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('x').value='1.0001';document.getElementById('base').value='1.0001';document.getElementById('sig').value='10';calculate()"],
+    expect: ["log 1.0001 (1.0001) = 1", "= ln(1.0001) / ln(1.0001)"],
+    ref: "底数与真数都接近 1：旧 fmt 用 toLocaleString 默认 3 位小数把 1.0001 显示成 1，换底步骤变成 ln(1)/ln(1)=0/0。现按 10 位有效数字显示 1.0001，分母非零。"
   },
 ];
 

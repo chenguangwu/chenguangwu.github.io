@@ -177,6 +177,11 @@
   <div><label for="r1">R1 (Ω)</label><input type="number" id="r1" value="10000" oninput="calc()" placeholder="如 10000"></div>
   <div><label for="r2">R2 (Ω)</label><input type="number" id="r2" value="10000" oninput="calc()" placeholder="如 10000"></div>
 </div>
+<div class="input-group" style="margin-top:10px;">
+  <label for="rload">负载电阻 RL (Ω，可选，留空=空载)</label>
+  <input type="number" id="rload" value="" min="0.000001" step="any" oninput="calc()" placeholder="10000">
+  <div style="font-size:12px;color:var(--text-muted);margin-top:6px;" data-zh="负载 RL 与 R2 并联；带载后 Vout 会下降。">Optional load RL is in parallel with R2; Vout drops under load.</div>
+</div>
 <div id="voutInput" style="display:none;" class="input-group">
   <label for="voutDesired">期望输出电压 Vout (V)</label>
   <input type="number" id="voutDesired" value="5" step="0.1" oninput="calc()" placeholder="如 5">
@@ -200,6 +205,7 @@
   <div class="stat-card"><div class="val" id="resPow">--</div><div class="lbl">总功耗</div></div>
 </div>
 
+<div id="vdLoadDetail" style="margin-top:12px;font-size:13px;color:var(--text-muted);"></div>
 <div class="toolbar" style="margin-top:16px;">
   <button type="button" class="btn primary" onclick="saveHistory()">💾 保存到历史</button>
   <button type="button" class="btn" onclick="resetInput()">🔄 重置</button>
@@ -376,6 +382,7 @@ function clearResults(msg){
     const el=document.getElementById(id);
     if(el) el.textContent='—';
   });
+  const ld=document.getElementById('vdLoadDetail'); if(ld) ld.innerHTML='';
   lastResult=null;
   if(msg&&typeof ToolBox!=='undefined'&&typeof ToolBox.toast==='function') ToolBox.toast(msg);
 }
@@ -423,11 +430,35 @@ function calc(){
   const I=totalR>0?Vin/totalR:0;
   const P=Vin*I;
   const ratio=totalR>0?(Vout/Vin*100):0;
+  // 可选负载：RL 与 R2 并联后再与 R1 串联；空载结果保留在同一结果区供对照。
+  const rawLoad=String(document.getElementById('rload').value).trim();
+  const RL=rawLoad===''?NaN:Number(rawLoad);
+  let load=null;
+  if(rawLoad!==''){
+    if(!isFinite(RL)||RL<=0){ clearResults(__t('负载 RL 必须大于 0；留空按空载计算','Load RL must be > 0; leave blank for no-load')); return; }
+    const rp=R2*RL/(R2+RL);
+    const vLoad=Vin*rp/(R1+rp);
+    const iLoad=vLoad/RL;
+    const iTotal=Vin/(R1+rp);
+    const p1=iTotal*iTotal*R1;
+    const p2=vLoad*vLoad/R2;
+    const pLoad=vLoad*vLoad/RL;
+    load={rl:RL,vout:vLoad,iload:iLoad,itotal:iTotal,p1:p1,p2:p2,pload:pLoad,ptotal:Vin*iTotal,drop:Vout-vLoad};
+  }
   const __g1=Vout.toFixed(3)+' V';document.getElementById('resVout').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=ratio.toFixed(1)+'%';document.getElementById('resRatio').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const __g3=(I*1000).toFixed(2)+' mA';document.getElementById('resCur').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   const __g4=(P*1000).toFixed(2)+' mW';document.getElementById('resPow').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  lastResult={vin:Vin.toFixed(2),r1:Math.round(R1),r2:Math.round(R2),vout:Vout.toFixed(3),ratio:ratio.toFixed(1),current:(I*1000).toFixed(2),power:(P*1000).toFixed(2),calcVar};
+  lastResult={vin:Vin.toFixed(2),r1:Math.round(R1),r2:Math.round(R2),vout:Vout.toFixed(3),ratio:ratio.toFixed(1),current:(I*1000).toFixed(2),power:(P*1000).toFixed(2),calcVar,
+    load: load?{rl:load.rl.toFixed(2),vout:load.vout.toFixed(3),iload:(load.iload*1000).toFixed(2),itotal:(load.itotal*1000).toFixed(2),p1:(load.p1*1000).toFixed(2),p2:(load.p2*1000).toFixed(2),pload:(load.pload*1000).toFixed(2),ptotal:(load.ptotal*1000).toFixed(2),drop:load.drop.toFixed(3)}:null};
+  const ld=document.getElementById('vdLoadDetail');
+  if(ld){
+    if(load){
+      ld.innerHTML='<strong>'+__t('带载结果（RL = ','Loaded result (RL = ')+load.rl.toFixed(0)+' Ω）：</strong> '+__t('Vout 带载','Vout loaded')+' = '+load.vout.toFixed(3)+' V（'+__t('比空载下降','drop from no-load')+' '+load.drop.toFixed(3)+' V）；'+__t('负载电流','load current')+' = '+(load.iload*1000).toFixed(2)+' mA，'+__t('总电流','total current')+' = '+(load.itotal*1000).toFixed(2)+' mA；P(R1) = '+(load.p1*1000).toFixed(2)+' mW，P(R2) = '+(load.p2*1000).toFixed(2)+' mW，P(RL) = '+(load.pload*1000).toFixed(2)+' mW，'+__t('电源总功率','source power')+' = '+(load.ptotal*1000).toFixed(2)+' mW。'+__t('理想直流模型：忽略电阻公差、温升与电源内阻。','Ideal DC model: ignores resistor tolerance, temperature rise and source impedance.');
+    } else {
+      ld.innerHTML=__t('当前为空载结果；填写负载 RL 可比较带载电压与各电阻功耗。','No-load result shown; enter a load RL to compare loaded voltage and resistor power.');
+    }
+  }
 }
 
 function saveHistory(){
@@ -483,6 +514,7 @@ function resetInput(){
   document.getElementById('r1').value=10000;
   document.getElementById('r2').value=10000;
   document.getElementById('voutDesired').value=5;
+  document.getElementById('rload').value='';
   setCalc('vout');
 }
 
@@ -509,6 +541,16 @@ function __vdExtras(){
     [en?'Current':'回路电流', lastResult.current+' mA'],
     [en?'Power':'总功耗', lastResult.power+' mW']
   ];
+  if(lastResult.load){
+    rows.push([en?'Load RL':'负载 RL', lastResult.load.rl+' Ω']);
+    rows.push([en?'Vout (loaded)':'带载 Vout', lastResult.load.vout+' V']);
+    rows.push([en?'Load current':'负载电流', lastResult.load.iload+' mA']);
+    rows.push([en?'Total current (loaded)':'带载总电流', lastResult.load.itotal+' mA']);
+    rows.push([en?'P(R1)':'R1 功耗', lastResult.load.p1+' mW']);
+    rows.push([en?'P(R2)':'R2 功耗', lastResult.load.p2+' mW']);
+    rows.push([en?'P(RL)':'负载功耗', lastResult.load.pload+' mW']);
+    rows.push([en?'Source power':'电源总功率', lastResult.load.ptotal+' mW']);
+  }
   var tb=document.getElementById('vdTable');
   if(tb&&TBKit.matrix){ try{ tb.innerHTML=TBKit.matrix.table({head:[en?'Parameter':'参数',en?'Value':'数值'],rows:rows}); }catch(e){} }
 }
@@ -527,6 +569,16 @@ function __vdExport(){
     [en?'Current':'回路电流', lastResult.current+' mA'],
     [en?'Power':'总功耗', lastResult.power+' mW']
   ];
+  if(lastResult.load){
+    rows.push([en?'Load RL':'负载 RL', lastResult.load.rl+' Ω']);
+    rows.push([en?'Vout (loaded)':'带载 Vout', lastResult.load.vout+' V']);
+    rows.push([en?'Load current':'负载电流', lastResult.load.iload+' mA']);
+    rows.push([en?'Total current (loaded)':'带载总电流', lastResult.load.itotal+' mA']);
+    rows.push([en?'P(R1)':'R1 功耗', lastResult.load.p1+' mW']);
+    rows.push([en?'P(R2)':'R2 功耗', lastResult.load.p2+' mW']);
+    rows.push([en?'P(RL)':'负载功耗', lastResult.load.pload+' mW']);
+    rows.push([en?'Source power':'电源总功率', lastResult.load.ptotal+' mW']);
+  }
   t.querySelector('thead').innerHTML='<tr><th>'+(en?'Parameter':'参数')+'</th><th>'+(en?'Value':'数值')+'</th></tr>';
   t.querySelector('tbody').innerHTML=rows.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';}).join('');
   TBKit.util.exportTable('#vdHidden', en?'voltage-divider.csv':'电阻分压器.csv');

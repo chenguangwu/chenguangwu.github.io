@@ -358,7 +358,7 @@ function __matScale(m){
   for(let i=0;i<m.length;i++){for(let j=0;j<m[i].length;j++){const t=Math.abs(m[i][j]);if(t>mx)mx=t;}}
   return mx;
 }
-function __matEps(m){const s=__matScale(m);return s>0?s*1e-12:1e-12;}
+function __matEps(m){const s=__matScale(m);return s>0?s*1e-14:1e-14;}
 /* 奇异性判定必须与元素同量纲：行列式是元素的 n 次幂，直接拿 |det| 与元素级 ε 比较会
    在 1e-13·I₂ 这类小尺度可逆矩阵上误判（det=1e-26 < ε=1e-25）。改为部分主元消元：
    任一主元低于元素级 ε 即奇异；反例矩阵主元 1e-13 ≫ 1e-25 ⇒ 正常可逆。 */
@@ -467,6 +467,42 @@ function rank(a){
   }
   return r;
 }
+
+/* 数值秩信息：返回消元主元尺度与相对容差，用于区分「浮点数值不可靠」与「精确数学奇异」。 */
+function __matRankInfo(a){
+  const m=a.map(function(r){return r.slice();});
+  const rows=m.length, cols=m[0].length, eps=__matEps(a);
+  let r=0, minPivot=Infinity, maxPivot=0;
+  for(let col=0; col<cols && r<rows; col++){
+    let piv=r;
+    for(let i=r+1;i<rows;i++) if(Math.abs(m[i][col])>Math.abs(m[piv][col])) piv=i;
+    const pv=Math.abs(m[piv][col]);
+    if(pv<eps) continue;
+    if(pv<minPivot) minPivot=pv;
+    if(pv>maxPivot) maxPivot=pv;
+    const tmp=m[r]; m[r]=m[piv]; m[piv]=tmp;
+    const div=m[r][col];
+    for(let j=col;j<cols;j++) m[r][j]/=div;
+    for(let i=r+1;i<rows;i++){
+      const f=m[i][col];
+      for(let j=col;j<cols;j++) m[i][j]-=f*m[r][j];
+    }
+    r++;
+  }
+  return {r:r, eps:eps, minPivot:minPivot, maxPivot:maxPivot, near:maxPivot>0 && minPivot<maxPivot*1e6};
+}
+/* 1-范数条件数估计：||A||_1 * ||A⁻¹||_1；不可逆返回 Infinity。 */
+function __matCond1(a){
+  const n=a.length;
+  let norm=0;
+  for(let j=0;j<n;j++){let c=0;for(let i=0;i<n;i++)c+=Math.abs(a[i][j]);if(c>norm)norm=c;}
+  const inv=inverse(a);
+  if(!inv) return Infinity;
+  let invNorm=0;
+  for(let j=0;j<n;j++){let c=0;for(let i=0;i<n;i++)c+=Math.abs(inv[i][j]);if(c>invNorm)invNorm=c;}
+  return norm*invNorm;
+}
+
 function matrixPower(a, power){
   const n = a.length;
   let result = identity(n);
@@ -544,8 +580,15 @@ function calculate(){
     html += '<div class="big-result">|A| = '+fmt(d)+'</div>';
     steps = '<div class="step-line"><strong>'+(__mEn?'Determinant:':'行列式计算：')+'</strong>'+(__mEn?'cofactor expansion along the first row (Laplace)':'按第一行展开（拉普拉斯展开）')+'</div>';
     steps += '<div class="step-line">det(A) = Σ a₁ⱼ · (-1)^(1+j) · M₁ⱼ</div>';
-    const __singD=__matSingular(A);
-    if(__singD) steps += '<div class="step-line" style="color:var(--danger);">'+(__mEn?'Note: an elimination pivot falls below the relative tolerance, so the matrix is singular and not invertible (|A| = '+fmt(d)+')':'注意：消元主元低于相对容差，矩阵奇异、不可逆（|A| = '+fmt(d)+'）')+'</div>';
+    const __rki=__matRankInfo(A);
+    steps += '<div class="step-line"><strong>'+(__mEn?'Numerical check:':'数值判定：')+'</strong>'+(__mEn?'element-wise tolerance ε = ':'元素级容差 ε = ')+__rki.eps.toExponential(2)+(__mEn?', numeric rank = ':'，数值秩 = ')+__rki.r+' / '+Math.min(A.length,A[0].length)+'</div>';
+    if(__rki.r<Math.min(A.length,A[0].length)){
+      steps += '<div class="step-line" style="color:var(--danger);">'+(__mEn?'An elimination pivot is below ε: the matrix is numerically singular at this tolerance. This is a floating-point numerical judgment, not a claim that the exact mathematical determinant is zero.':'消元主元低于 ε，矩阵在该容差下数值奇异。这是浮点数值判定，不等同于断言精确数学行列式为零。')+'</div>';
+    } else {
+      const __cond=__matCond1(A);
+      steps += '<div class="step-line"><strong>'+(__mEn?'Condition estimate (1-norm):':'条件数估计（1-范数）：')+'</strong>κ₁ ≈ '+(isFinite(__cond)?__cond.toExponential(2):'∞')+'</div>';
+      if(__rki.near||__cond>1e12) steps += '<div class="step-line" style="color:var(--danger);">'+(__mEn?'The matrix is invertible in exact arithmetic, but its condition number is large (near-singular/ill-conditioned); small input or rounding errors can be amplified.':'矩阵在精确算术下可逆，但条件数很大（接近奇异/病态），输入的微小误差或舍入误差可能被放大。')+'</div>';
+    }
     saveHistory('det(A)', n, A, null, null, d);
   } else if(op==='inv'){
     const d = det(A);
@@ -555,7 +598,10 @@ function calculate(){
       html += '<p style="color:var(--danger);margin-top:10px;">'+(__mEn?'⚠️ Matrix is not invertible (determinant = '+fmt(d)+', singular)':'⚠️ 矩阵不可逆（行列式 = '+fmt(d)+'，奇异矩阵）')+'</p>';
     } else {
       const __enInv=__matIsEn();
+      const __rki=__matRankInfo(A), __cond=__matCond1(A);
       html += '<p style="margin-top:10px;"><strong>'+(__enInv?'Result A⁻¹ (inverse):':'结果 A⁻¹（逆矩阵）：')+'</strong></p>' + matrixToString(inv);
+      html += '<p style="font-size:12px;color:var(--text-muted);">'+(__enInv?'Numerical rank ':'数值秩 ')+__rki.r+' / '+n+'，'+(__enInv?'element-wise tolerance ε = ':'元素级容差 ε = ')+__rki.eps.toExponential(2)+'，'+(__enInv?'condition estimate κ₁ ≈ ':'条件数估计 κ₁ ≈ ')+(isFinite(__cond)?__cond.toExponential(2):'∞')+'</p>';
+      if(__rki.near||__cond>1e12) html += '<p style="color:var(--danger);">'+(__enInv?'⚠️ The matrix is invertible at this tolerance but near-singular/ill-conditioned. The displayed inverse is a floating-point numerical result, not an exact symbolic inverse.':'⚠️ 矩阵在当前容差下可逆，但接近奇异/病态；显示的逆矩阵是浮点数值结果，不是精确符号逆。')+'</p>';
       const check = mul(A, inv);
       let __maxDev=0;
       for(let __i=0;__i<n;__i++){
@@ -573,11 +619,14 @@ function calculate(){
       saveHistory('A⁻¹', n, A, null, inv, d);
     }
   } else if(op==='rank'){
-    const r = rank(A);
+    const __rki=__matRankInfo(A);
+    const r = __rki.r;
     const __enRk=__matIsEn();
     html = '<p><strong>'+(__enRk?'Matrix A:':'矩阵 A：')+'</strong></p>' + matrixToString(A);
-    html += '<div class="big-result">rank(A) = '+r+'</div>';
-    steps = '<div class="step-line"><strong>'+(__enRk?'Rank:':'秩：')+'</strong>'+(__enRk?'the number of vectors in a maximal linearly independent subset of the row (column) vectors':'矩阵的行（列）向量组的极大线性无关组的向量个数')+'</div>';
+    html += '<div class="big-result">'+(__enRk?'numerical rank(A) = ':'数值秩 rank(A) = ')+r+'</div>';
+    steps = '<div class="step-line"><strong>'+(__enRk?'Numerical rank:':'数值秩：')+'</strong>'+r+' / '+Math.min(A.length,A[0].length)+'，'+(__enRk?'element-wise tolerance ε = ':'元素级容差 ε = ')+__rki.eps.toExponential(2)+'</div>';
+    steps += '<div class="step-line"><strong>'+(__enRk?'Rank meaning:':'秩的含义：')+'</strong>'+(__enRk?'the number of vectors in a maximal linearly independent subset of the row (column) vectors':'矩阵的行（列）向量组的极大线性无关组的向量个数')+'</div>';
+    if(r<Math.min(A.length,A[0].length)) steps += '<div class="step-line" style="color:var(--danger);">'+(__enRk?'Numerical rank is tolerance-based: pivots below ε are treated as zero, so this result may differ from the exact mathematical rank (it is not a claim that the matrix is exactly rank-deficient).':'数值秩基于容差：低于 ε 的主元按零处理，因此该结果未必等于精确数学秩，不等同于断言矩阵在数学上降秩。')+'</div>';
     steps += '<div class="step-line"><strong>'+(__enRk?'Method:':'计算方法：')+'</strong>'+(__enRk?'Gaussian elimination; the count of non-zero rows in row echelon form':'高斯消元法，行阶梯形矩阵的非零行数')+'</div>';
     if(r === n) steps += '<div class="step-line">'+(__enRk?'Full-rank matrix (rank = '+n+')':'满秩矩阵（秩 = '+n+'）')+'</div>';
     saveHistory('rank(A)', n, A, null, null, r);
