@@ -249,6 +249,7 @@ function toRad(d){ return d*Math.PI/180; }
 function toDeg(r){ return r*180/Math.PI; }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   var lat1=getVal('lat1'),lon1=getVal('lon1'),lat2=getVal('lat2'),lon2=getVal('lon2');
   if(lat1===null||lon1===null||lat2===null||lon2===null){
     var badId=['lat1','lon1','lat2','lon2'].find(function(id){return getVal(id)===null;});
@@ -275,14 +276,17 @@ function calc(){
   var x=Math.cos(phi1)*Math.sin(phi2)-Math.sin(phi1)*Math.cos(phi2)*Math.cos(dLon);
   var bearing=(toDeg(Math.atan2(y,x))+360)%360;
   var bearingText=coincident?'—（两点重合）':antipodal?'—（对跖点无唯一方位）':bearing.toFixed(1)+'°';
-  var compassText=coincident?'重合':antipodal?'对跖点':compass(bearing)+'向';
+  var compassText=coincident?(en?'Coincident':'重合'):antipodal?(en?'Antipodal':'对跖点'):(en?compass(bearing):compass(bearing)+'向');
 
   var Bx=Math.cos(phi2)*Math.cos(dLon), By=Math.cos(phi2)*Math.sin(dLon);
   var midLat=Math.atan2(Math.sin(phi1)+Math.sin(phi2),Math.sqrt((Math.cos(phi1)+Bx)*(Math.cos(phi1)+Bx)+By*By));
   var midLon=lon1+toDeg(Math.atan2(By,Math.cos(phi1)+Bx));
+  // 归一化到 −180°~180°；±180° 表示同一经线，避免输出 190°/-190° 这类越界值。
+  while(midLon>180) midLon-=360;
+  while(midLon<-180) midLon+=360;
 
   function compass(b){
-    var dirs=['北','东北','东','东南','南','西南','西','西北'];
+    var dirs=en?['N','NE','E','SE','S','SW','W','NW']:['北','东北','东','东南','南','西南','西','西北'];
     return dirs[Math.round(b/45)%8];
   }
 
@@ -299,12 +303,13 @@ function calc(){
     '<div class="data-card"><div class="num">'+(dKm*1000).toFixed(1)+'</div><div class="label">距离 (米)</div></div>'+
     '</div>';
   if(coincident||antipodal){
-    html+='<p style="margin-top:10px;font-size:13px;color:var(--text-light);">'+(coincident?'两点重合：距离为 0，初始方位与中点方向无唯一解。':'两点互为对跖点：初始方位与中点均无唯一解，已用 — 表示；距离仍按球面大圆给出。')+'</p>';
+    html+='<p style="margin-top:10px;font-size:13px;color:var(--text-light);">'+(coincident?(en?'Coincident points: distance is 0; initial bearing and midpoint direction are undefined.':'两点重合：距离为 0，初始方位与中点方向无唯一解。'):(en?'Antipodal points: initial bearing and midpoint are not unique and are shown as —; the great-circle distance is still reported.':'两点互为对跖点：初始方位与中点均无唯一解，已用 — 表示；距离仍按球面大圆给出。'))+'</p>';
   }
+  html+='<p style="margin-top:10px;font-size:13px;color:var(--text-light);">'+(en?'Longitude convention: east positive, west negative, normalised to −180°~180°; ±180° denote the same meridian.':'经度约定：东经为正、西经为负，已归一化到 −180°～180°；±180° 表示同一条经线。')+'</p>';
   var flyHr=dKm/900;
   var hh=Math.floor(flyHr), mm=Math.round((flyHr-hh)*60);
   if(mm>=60){hh+=1;mm-=60;}  // 分钟四舍五入可能得 60，须进位为 1 小时
-  html+='<p style="margin-top:10px;font-size:13px;color:var(--text-light);">✈️ 按 900 km/h 巡航速度估算飞行时间约 <strong>'+hh+' 小时 '+mm+' 分</strong></p>';
+  html+='<p style="margin-top:10px;font-size:13px;color:var(--text-light);">✈️ '+(en?'Estimated flight time at 900 km/h: <strong>'+hh+' h '+mm+' min</strong>':'按 900 km/h 巡航速度估算飞行时间约 <strong>'+hh+' 小时 '+mm+' 分</strong>')+'</p>';
 
   const __g4=html;document.getElementById('res').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   saveHistory(lat1,lon1,lat2,lon2,dKm);

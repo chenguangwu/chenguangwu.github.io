@@ -194,7 +194,8 @@
       </div>
 
       <div class="toolbar">
-        <div id="astro_geo_calculatorPresets"></div><button type="button" class="btn primary" onclick="calcSunriseSunset()">&#9728;&#65039; 计算日出日落</button><button class="btn" type="button" onclick="__astro_geo_calculatorExport()">导出明细 CSV</button>
+        <div id="astro_geo_calculatorPresets"></div><button type="button" class="btn primary" onclick="calcSunriseSunset()">&#9728;&#65039; 计算日出日落</button><button class="btn" type="button" onclick="__astro_geo_calculatorExportCurrent()">导出当前明细 CSV</button>
+        <button class="btn" type="button" onclick="__astro_geo_calculatorExportHistory()">导出历史记录 CSV</button>
         <button type="button" class="btn" onclick="resetSunrise()">&#128260; 重置</button>
         <button type="button" class="btn" onclick="copySunResult()">&#128203; 复制结果</button>
       </div>
@@ -205,7 +206,9 @@
 
       <div class="result-box" id="sun-result">
         <p style="color:var(--text-muted);">点击"计算日出日落"查看结果</p>
-      </div> <div id="astro_geo_calculatorTable"></div> <div id="astro_geo_calculatorDiff"></div> <div id="astro_geo_calculatorChart"></div> <div id="astro_geo_calculatorHist"></div>
+      </div>
+      <table id="sunCurrentTable" style="display:none;"><thead></thead><tbody></tbody></table>
+      <div id="astro_geo_calculatorTable"></div> <div id="astro_geo_calculatorDiff"></div> <div id="astro_geo_calculatorChart"></div> <div id="astro_geo_calculatorHist"></div>
     </div>
 
     <!-- ====== 2. 地震震级与能量换算 ====== -->
@@ -513,7 +516,10 @@ function resetSunrise() {
   const __h0='<p style="color:var(--text-muted);">点击"计算日出日落"查看结果</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('sun-result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('sun-result').innerHTML=__h0;
 }
 
+var lastSunResult=null;
 function calcSunriseSunset() {
+  lastSunResult=null;
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   var lat = parseFloat(document.getElementById('sun-lat').value);
   var lon = parseFloat(document.getElementById('sun-lon').value);
   var dateStr = document.getElementById('sun-date').value;
@@ -554,8 +560,10 @@ function calcSunriseSunset() {
   html += '<p><strong>&#127774; 太阳赤纬：</strong>' + (declination * 180 / Math.PI).toFixed(2) + '&deg;　<strong>均时差：</strong>' + eotMin.toFixed(1) + ' 分钟</p>';
 
   if (cosHourAngle < -1) {
+    lastSunResult={kind:'polarDay',date:dateStr,lat:lat,lon:lon,tz:tz,tzLabel:tzLabel,dayOfYear:dayOfYear,declinationDeg:declination*180/Math.PI,eotMin:eotMin,sr:null,ss:null,sn:null,daylight:24,summary:en?(dateStr+' '+Math.abs(lat).toFixed(4)+'°'+(lat<0?'S':'N')+' polar day (geometric, sun does not set)'):(dateStr+' '+Math.abs(lat).toFixed(4)+'°'+(lat<0?'S':'N')+' 极昼（几何近似，太阳不落山）')};
     html += '<div class="tip-success" style="margin-top:12px;">&#9728;&#65039; <strong>极昼</strong>：该地点当日太阳不落山（几何近似）</div>';
   } else if (cosHourAngle > 1) {
+    lastSunResult={kind:'polarNight',date:dateStr,lat:lat,lon:lon,tz:tz,tzLabel:tzLabel,dayOfYear:dayOfYear,declinationDeg:declination*180/Math.PI,eotMin:eotMin,sr:null,ss:null,sn:null,daylight:0,summary:en?(dateStr+' '+Math.abs(lat).toFixed(4)+'°'+(lat<0?'S':'N')+' polar night (geometric, sun does not rise)'):(dateStr+' '+Math.abs(lat).toFixed(4)+'°'+(lat<0?'S':'N')+' 极夜（几何近似，太阳不升起）')};
     html += '<div class="tip-error" style="margin-top:12px;">&#127769; <strong>极夜</strong>：该地点当日太阳不升起（几何近似）</div>';
   } else {
     var hourAngle = Math.acos(cosHourAngle) * 180 / Math.PI;
@@ -571,7 +579,7 @@ function calcSunriseSunset() {
     function shiftDate(shift) {
       var t = new Date(Date.UTC(y, mo - 1, da));
       t.setUTCDate(t.getUTCDate() + shift);
-      return (t.getUTCMonth() + 1) + '月' + t.getUTCDate() + '日';
+      return en ? ((t.getUTCMonth() + 1) + '/' + t.getUTCDate()) : ((t.getUTCMonth() + 1) + '月' + t.getUTCDate() + '日');
     }
     function eventTime(raw) {
       var totalMin = Math.round(raw * 60);
@@ -586,6 +594,8 @@ function calcSunriseSunset() {
     }
     var sr = eventTime(sunriseRaw), ss = eventTime(sunsetRaw), sn = eventTime(noonRaw);
     var daylight = sunsetSolar - sunriseSolar;
+    lastSunResult={kind:'normal',date:dateStr,lat:lat,lon:lon,tz:tz,tzLabel:tzLabel,dayOfYear:dayOfYear,declinationDeg:declination*180/Math.PI,eotMin:eotMin,sr:sr,ss:ss,sn:sn,daylight:daylight,
+      summary:en?(dateStr+' '+Math.abs(lat).toFixed(4)+'°'+(lat<0?'S':'N')+', '+Math.abs(lon).toFixed(4)+'°'+(lon<0?'W':'E')+' sunrise '+sr.text+' sunset '+ss.text+' daylight '+daylight.toFixed(1)+'h ('+tzLabel+')'):(dateStr+' '+Math.abs(lat).toFixed(4)+'°'+(lat<0?'S':'N')+', '+Math.abs(lon).toFixed(4)+'°'+(lon<0?'W':'E')+' 日出 '+sr.text+' 日落 '+ss.text+' 日照 '+daylight.toFixed(1)+'h ('+tzLabel+')')};
 
     html += '<div style="margin-top:12px;">';
     html += '<div class="data-grid">';
@@ -935,6 +945,7 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 
 var __astro_geo_calculator_last=0,__astro_geo_calculator_skip=false;
+var SUN_KEYS=['sun-lat','sun-lon','sun-date','sun-tz'];
 function __astro_geo_calculatorSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -948,12 +959,13 @@ function __astro_geo_calculatorSnap(){
     return out;
 }
 function __astro_geo_calculatorResText(){
-    var r=document.querySelector('.result-box');
+    if(lastSunResult&&lastSunResult.summary) return lastSunResult.summary;
+    var r=document.getElementById('sun-result');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+    return t.slice(0,160);
 }
 function __astro_geo_calculatorScore(t){
     var s=String(t||'');
@@ -1007,10 +1019,10 @@ function __astro_geo_calculatorRender(keys,rk,en){
 function __astro_geo_calculatorExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__astro_geo_calculator_skip) return;
-    var snap=__astro_geo_calculatorSnap();
-    var keys=Object.keys(snap);
+    var snap={};
+    for(var si=0;si<SUN_KEYS.length;si++){var sk=SUN_KEYS[si];var se=document.getElementById(sk);if(se&&String(se.value)!=='') snap[sk]=se.value;}
+    var keys=SUN_KEYS.filter(function(k){return snap[k]!=null;});
     if(!keys.length) return;
-    if(keys.length>12) keys=keys.slice(0,12);
     var res=__astro_geo_calculatorResText();
     if(!res) return;
     var en=TBKit.util.isEn();
@@ -1034,18 +1046,45 @@ function __astro_geo_calculatorExtras(){
     TBKit.history.record(rec);
     __astro_geo_calculatorRender(keys,rk,en);
 }
-function __astro_geo_calculatorExport(){
+function __astro_geo_calculatorExportCurrent(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#astro_geo_calculatorTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__astro_geo_calculatorSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __astro_geo_calculatorRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#astro_geo_calculatorTable','astro-geo-calculator.csv'); } catch(e){}
+    var r=lastSunResult;
+    if(!r){
+        try{ ToolBox.showToast(TBKit.util.isEn()?'Calculate a valid result first':'请先计算有效的日出日落结果','warning'); }catch(e){}
+        return;
+    }
+    var t=document.getElementById('sunCurrentTable'); if(!t) return;
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    var T=function(zh,eng){return en?eng:zh;};
+    var kind=r.kind==='normal'?T('正常日出日落','Normal sunrise/sunset'):(r.kind==='polarDay'?T('极昼（几何近似）','Polar day (geometric)'):T('极夜（几何近似）','Polar night (geometric)'));
+    var sr=r.sr?(r.sr.date+' '+r.sr.text):'—';
+    var ss=r.ss?(r.ss.date+' '+r.ss.text):'—';
+    var sn=r.sn?(r.sn.date+' '+r.sn.text):'—';
+    var rows=[
+        [T('日期','Date'),r.date],
+        [T('纬度','Latitude'),Math.abs(r.lat).toFixed(4)+'°'+(r.lat<0?'S':'N')],
+        [T('经度','Longitude'),Math.abs(r.lon).toFixed(4)+'°'+(r.lon<0?'W':'E')],
+        [T('时区','UTC offset'),r.tzLabel],
+        [T('年内日序','Day of year'),String(r.dayOfYear)],
+        [T('太阳赤纬','Solar declination'),r.declinationDeg.toFixed(2)+'°'],
+        [T('均时差','Equation of time'),r.eotMin.toFixed(1)+T(' 分钟',' min')],
+        [T('事件类型','Event type'),kind],
+        [T('日出（当地民用时）','Sunrise (local civil time)'),sr],
+        [T('日落（当地民用时）','Sunset (local civil time)'),ss],
+        [T('日照时长','Daylight duration'),r.daylight.toFixed(1)+' h'],
+        [T('太阳正午','Solar noon'),sn],
+        [T('模型说明','Model note'),T('简化太阳位置算法，未计大气折射、海拔与地形遮挡；固定 UTC 偏移，不含夏令时。','Simplified solar-position algorithm; atmospheric refraction, altitude and terrain shading are not included; fixed UTC offset, no daylight saving time.')]
+    ];
+    t.querySelector('thead').innerHTML='<tr><th>'+T('字段','Field')+'</th><th>'+T('值','Value')+'</th></tr>';
+    var tb=t.querySelector('tbody'); tb.innerHTML='';
+    rows.forEach(function(row){var tr=document.createElement('tr');row.forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td);});tb.appendChild(tr);});
+    try{ TBKit.util.exportTable('#sunCurrentTable','sunrise-sunset-detail.csv'); }catch(e){}
+}
+function __astro_geo_calculatorExportHistory(){
+    if (typeof TBKit === 'undefined') return;
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    try{ __astro_geo_calculatorRender(SUN_KEYS,en?'Result':'结果',en); }catch(e){}
+    try{ TBKit.util.exportTable('#astro_geo_calculatorTable','astro-geo-history.csv'); }catch(e){}
 }
 function __astro_geo_calculatorPresets(){
     if (typeof TBKit === 'undefined') return;

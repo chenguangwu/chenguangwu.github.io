@@ -296,11 +296,14 @@ function calcTool(){
     ToolBox.setResult('result','<div class="info-box" style="color:var(--danger)">⚠ '+(en?'E exceeds the representable Number range at this distance; use a larger r.':'该距离下 E 超出 Number 可表示范围，请增大 r。')+'</div>');
     return;
   }
-            const __g2=dataGrid([ [E.toFixed(1)+' N/C', '电场强度 E = k·q/r²'],
-                [(8.988e9*q/r).toFixed(1), '电势 V (V)'],
-                [(8.988e9*q).toExponential(4), '库仑常数乘电荷'],
-                [(E*r).toExponential(4), '电场强度与半径乘积 E·r']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            const Emag=Math.abs(E);
+            const dirText=q===0?(en?'Charge is zero: the field is zero everywhere and has no direction.':'电荷为零，空间各点场强为零，无方向。'):(q>0?(en?'Positive charge: the field points radially outward.':'正电荷：电场沿径向向外。'):(en?'Negative charge: the field points radially inward.':'负电荷：电场沿径向向内。'));
+            const __g2=dataGrid([ [Emag.toFixed(1)+' N/C', en?'Field magnitude |E|':'场强大小 |E|'],
+                [E.toFixed(1)+' N/C', en?'Radial component E_r (outward positive)':'径向分量 E_r（向外为正）'],
+                [(8.988e9*q/r).toFixed(1)+' V', en?'Electric potential V (signed)':'电势 V（带符号）'],
+                [(8.988e9*q).toExponential(4), en?'Coulomb constant × charge':'库仑常数乘电荷'],
+                [(Emag*r).toExponential(4), en?'Magnitude × radius |E|·r':'场强大小与半径乘积 |E|·r']
+            ])+'<p class="'+(q===0?'tip-info':'tip-info')+'" style="margin-top:8px;">'+dirText+'</p>';ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('q').value = 1;
       document.getElementById('r').value = 0.1;
@@ -319,10 +322,12 @@ function __electric_field_pointExtras(){
     TBKit.matrix.table('#electric_field_pointTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['电场强度 E = k·q/r²', E.toFixed(1)+' N/C'],
-            ['电势 V (V)', (8.988e9*q/r).toFixed(1)],
-            ['库仑常数乘电荷', (8.988e9*q).toExponential(4)],
-            ['电场强度与半径乘积 E·r', (E*r).toExponential(4)],
+            [en?'Field magnitude |E| (N/C)':'场强大小 |E| (N/C)', Math.abs(E).toFixed(1)],
+            [en?'Radial component E_r (N/C, outward positive)':'径向分量 E_r (N/C，向外为正)', E.toFixed(1)],
+            [en?'Electric potential V (V, signed)':'电势 V (V，带符号)', (8.988e9*q/r).toFixed(1)],
+            [en?'Coulomb constant × charge':'库仑常数乘电荷', (8.988e9*q).toExponential(4)],
+            [en?'Magnitude × radius |E|·r':'场强大小与半径乘积 |E|·r', (Math.abs(E)*r).toExponential(4)],
+            [en?'Direction':'方向', q===0?(en?'Zero charge: no direction':'电荷为零，无方向'):(q>0?(en?'Radially outward':'沿径向向外'):(en?'Radially inward':'沿径向向内'))],
         ]
     });
     TBKit.history.record({q:__electric_field_pointRaw('q'), r:__electric_field_pointRaw('r'), k:k, E:Number(E.toFixed(1))});
@@ -395,7 +400,7 @@ function __efptSweep(){
   for(var k=0;k<mult.length;k++){
     var rk=r0*mult[k];
     labels.push((Math.round(rk*1000)/1000)+'');
-    dE.push(Math.round(kc*q/(rk*rk)*100)/100);
+    dE.push(Math.round(Math.abs(kc*q/(rk*rk))*100)/100);
   }
   return {labels:labels,dE:dE};
 }
@@ -403,7 +408,7 @@ function __efptChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.bar)return;
   var s=__efptSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.bar('#efptChart',{title:en?'Field strength across five distances from the point charge (inverse-square)':'点电荷五档距离处的电场强度对照（平方反比）',labels:s.labels,series:[{name:en?'Field strength E (N/C)':'电场强度 E (N/C)',data:s.dE}]});
+  TBKit.chart.bar('#efptChart',{title:en?'Field strength across five distances from the point charge (inverse-square)':'点电荷五档距离处的电场强度对照（平方反比）',labels:s.labels,series:[{name:en?'Field magnitude |E| (N/C)':'场强大小 |E| (N/C)',data:s.dE}]});
 }
 
 function __efptShow(which){

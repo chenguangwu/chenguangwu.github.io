@@ -1888,9 +1888,11 @@ const CASES = [
       "r": "42"
     },
     "expect": [
-      "电势 V (V) 3.7750e+5"
+      "场强大小 |E| (N/C)",
+      "电势 V (V，带符号)",
+      "8988.0"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"q\":\"42\",\"r\":\"42\"}，输出区含「电势 V (V) 3.7750e+5」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "第73批更新既有自动锚点：q=42 µC、r=42 m 时 |E|=kq/r²=214.0 N/C、电势 V=8988.0 V；旧标签「电势 V (V)」已拆成「场强大小 |E|」「径向分量 E_r」「电势 V（带符号）」，原锚点文字不再存在。默认 q=1、r=0.1 不出现 214.0。"
   },
   {
     "slug": "science/doppler-effect",
@@ -3776,6 +3778,41 @@ const CASES = [
     clicks: ["var p=CONSTANTS.find(function(c){return c.name==='普朗克长度'});var g=CONSTANTS.find(function(c){return c.name==='电子荷质比'});document.getElementById('__tbProbe').textContent='PCDEF '+((p&&p.desc.indexOf('特征尺度')>=0&&p.desc.indexOf('并非已证实')>=0&&g&&g.sym==='|e|/mₑ'&&g.desc.indexOf('绝对值')>=0)?'OK':'BAD');"],
     expect: ["PCDEF OK"],
     ref: "第72批：普朗克长度改为「由基本常数组合出的特征尺度，并非已证实的最小长度」；电子荷质比符号改为 |e|/mₑ 并说明是绝对值、方向由电荷符号决定。旧版称最小有意义长度、符号写成带符号的 e/mₑ。"
+  },
+  {
+    slug: "science/tide-height-estimator",
+    inputs: { inputDate: "2026-06-21", inputLat: "30" },
+    clicks: ["calc();"],
+    expect: ["使用说明与物理口径", "不是当地潮汐表预报的绝对潮位", "不能直接用于航行"],
+    ref: "第73批：结果区明确说明简化天文模型的用途与物理口径——高潮/低潮是相对平均海平面的理论振幅，不是当地潮汐表绝对潮位；未计调和常数、风暴增减水、河口径流与基准面，不能直接用于航行/防汛/养殖。旧版只给数值，不说明口径。"
+  },
+  {
+    slug: "science/astro-geo-calculator",
+    inputs: { "sun-lat": "39.9042", "sun-lon": "116.4074", "sun-date": "2026-06-21", "sun-tz": "8" },
+    clicks: ["calcSunriseSunset();__astro_geo_calculatorExportCurrent();"],
+    expect: ["日落（当地民用时）", "日照时长", "模型说明", "2026-06-21"],
+    ref: "第73批：导出当前明细改为结构化字段（日期、坐标、时区、赤纬、均时差、事件类型、日出/日落、日照、正午、模型说明），不再从结果区截取前 80 字；旧版导出历史表且历史快照混入其他标签页输入。默认空态不生成这些字段。"
+  },
+  {
+    slug: "science/electric-field-point",
+    inputs: { q: "-1", r: "0.1" },
+    clicks: ["calcTool();"],
+    expect: ["场强大小 |E|", "-898800.0 N/C", "沿径向向内"],
+    ref: "第73批：同时展示非负场强大小 |E| 与沿径向向外为正的分量 E_r；负电荷 E_r 为 -898800.0 N/C、方向沿径向向内。旧版只写「电场强度 E」，负值易被误解为负的场强大小。"
+  },
+  {
+    slug: "science/calc-distance",
+    inputs: { lat1: "0", lon1: "170", lat2: "0", lon2: "-170" },
+    clicks: ["calc();"],
+    expect: ["180.00000", "经度约定", "已归一化到 −180°～180°"],
+    ref: "第73批：中点经度归一化到 −180°~180°，跨日期变更线 170°E→170°W 中点为 180.00000；结果区明确东经正、西经负及 ±180° 同一经线。旧版直接输出未归一化经度，反向跨线可能越界。"
+  },
+  {
+    slug: "science/quadratic-equation",
+    inputs: { a: "1", b: "100000000", c: "-100000000" },
+    clicks: ["var t0=performance.now();solve();var ms=performance.now()-t0;var st=String(document.getElementById('steps').innerHTML||'');document.getElementById('rootBox').textContent='QUADFAST '+((ms<250&&st.indexOf('超过 4e12')>=0)?'OK':'BAD '+ms);"],
+    expect: ["QUADFAST OK"],
+    ref: "第73批：整数判别式 |Δ|>4e12 时跳过逐项平方因子扫描（最坏约 2e6 次），保留未化简根式与数值结果并提示；本例 Δ≈1e16，solve 毫秒级返回。旧版从 2 试到 √Δ，大判别式会长时间阻塞主线程。"
   },
 ];
 

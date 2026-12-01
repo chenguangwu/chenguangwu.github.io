@@ -289,14 +289,16 @@ function fmtQ(n){
   return r.toString();
 }
 
-// 化简 √D = p√q (D为正整数，返回 {p, q})
+// 化简 √D = p√q；D 超过 4e12 时跳过逐项扫描，保留未化简根式，避免主线程长时间阻塞。
+const MAX_SIMPLIFY_SQRT = 4e12;
 function simplifySqrt(D){
-  if(D <= 0) return {p: 0, q: D};
+  if(D <= 0) return {p: 0, q: D, limited: false};
+  if(!Number.isInteger(D) || D > MAX_SIMPLIFY_SQRT) return {p: 1, q: D, limited: Number.isInteger(D) && D > MAX_SIMPLIFY_SQRT};
   let p = 1, q = D;
   for(let i = 2; i*i <= q; i++){
     while(q % (i*i) === 0){ p *= i; q /= i*i; }
   }
-  return {p, q};
+  return {p, q, limited: false};
 }
 
 // 化简 √D 形式（D 可正可负），返回字符串
@@ -306,7 +308,8 @@ function sqrtStr(D){
     if(Number.isInteger(D)){
       const sq = Math.sqrt(D);
       if(Number.isInteger(sq)) return sq.toString();
-      const {p, q} = simplifySqrt(D);
+      const {p, q, limited} = simplifySqrt(D);
+      if(limited) return `√${D}`;
       if(p === 1) return `√${q}`;
       if(q === 1) return p.toString();
       return `${p}√${q}`;
@@ -317,7 +320,8 @@ function sqrtStr(D){
   if(Number.isInteger(absD)){
     const sq = Math.sqrt(absD);
     if(Number.isInteger(sq)) return `${sq}i`;
-    const {p, q} = simplifySqrt(absD);
+    const {p, q, limited} = simplifySqrt(absD);
+    if(limited) return `√${absD}i`;
     if(p === 1) return `√${q}i`;
     if(q === 1) return `${p}i`;
     return `${p}√${q}i`;
@@ -360,6 +364,7 @@ function solve(){
   // 判别式判据用相对量级：仅当 Δ 相对 b²/4ac 可忽略时才并根，避免把 1e-26 级的真实两根误判为重根
   const epsD = 1e-12 * Math.max(b*b, Math.abs(4*a*c), 1e-300);
   let steps = `<div class="step"><strong>步骤 1：</strong>计算判别式 Δ = b² − 4ac = (${fmtQ(b)})² − 4 × (${fmtQ(a)}) × (${fmtQ(c)}) = ${fmtQ(D)}</div>`;
+  const simplifyLimited = Number.isInteger(D) && Math.abs(D) > MAX_SIMPLIFY_SQRT;
 
   let type, typeClass, roots;
   const nearZero = Math.abs(D) <= epsD;
@@ -407,6 +412,7 @@ function solve(){
   const __h13=roots.map(r =>
     `<div class="root-card"><div class="label">${r.label}</div><div class="val">${r.val}</div>${r.exact ? `<div class="exact">精确：${r.exact}</div>` : ''}</div>`
   ).join('');if((typeof __h13==='number'&&!isFinite(__h13))||/Infinity/.test(String(__h13))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h13)){rootBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}rootBox.innerHTML=__h13;
+  if(simplifyLimited) steps += '<div class="step"><strong>根式化简：</strong>|Δ| 超过 4e12，已跳过逐项平方因子扫描，保留未化简根式与数值结果；这不影响实根/复根数值，只是精确根式的化简显示受限。</div>';
   const __h14=steps;if((typeof __h14==='number'&&!isFinite(__h14))||/Infinity/.test(String(__h14))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h14)){stepsEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}stepsEl.innerHTML=__h14;
 }
 
@@ -418,7 +424,8 @@ function exactForm(a, b, D, sign){
     return `x = ${num} / ${den}`;
   }
   if(!Number.isInteger(D) || !Number.isInteger(a) || !Number.isInteger(b)) return '';
-  const {p, q} = simplifySqrt(D);
+  const {p, q, limited} = simplifySqrt(D);
+  if(limited) return '';
   const negB = fmtQ(-b); // −b：先把 b 取反再渲染，避免出现「−-3」这类非标准写法
   let numStr;
   if(p === 1 && q !== 1) numStr = `${negB} ${sign} √${q}`;
@@ -430,7 +437,8 @@ function exactForm(a, b, D, sign){
 function exactFormComplex(a, b, D, sign){
   if(!Number.isInteger(D) || !Number.isInteger(a) || !Number.isInteger(b)) return '';
   const absD = -D;
-  const {p, q} = simplifySqrt(absD);
+  const {p, q, limited} = simplifySqrt(absD);
+  if(limited) return '';
   let imStr;
   if(p === 1 && q !== 1) imStr = `√${q}i`;
   else if(q === 1) imStr = `${p}i`;
