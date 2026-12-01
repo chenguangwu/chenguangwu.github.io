@@ -72,6 +72,17 @@
   box-shadow: 0 4px 20px rgba(0,0,0,0.12);
   touch-action: none;
 }
+#board:focus-visible {
+  outline: 3px solid var(--primary, #1D4ED8);
+  outline-offset: 2px;
+}
+.kb-cursor-outline {
+  position: absolute;
+  border: 2px solid var(--primary, #1D4ED8);
+  border-radius: 4px;
+  pointer-events: none;
+  display: none;
+}
 
 /* 状态栏 */
 .status-bar {
@@ -349,11 +360,13 @@
 
     <!-- 棋盘 -->
     <div class="board-wrap">
-      <canvas id="board" width="400" height="400"></canvas>
+      <canvas id="board" width="400" height="400" tabindex="0" role="grid" aria-label="黑白棋棋盘。用方向键移动光标，回车或空格落子。" aria-describedby="othello-kb-help"></canvas>
       <div class="game-over-overlay" id="game-over">
         <div class="game-over-text" id="game-over-text"></div>
         <div class="game-over-detail" id="game-over-detail"></div>
       </div>
+      <div id="othello-kb-help" class="sr-only">方向键移动选中格，Enter 或空格落子；黑棋先手。</div>
+      <div id="othello-announce" class="sr-only" aria-live="polite"></div>
     </div>
 
     <!-- 操作按钮 -->
@@ -538,6 +551,7 @@
   let aiThinking = false;
   let lastPlaced = null;     // 最后一手位置
   let lastFlipped = [];      // 最后翻转的位置
+  let kbR = 3, kbC = 3;       // 键盘光标（行列）
 
   // ==================== DOM ====================
   const canvas = document.getElementById('board');
@@ -550,6 +564,7 @@
   const gameOverDetailEl = document.getElementById('game-over-detail');
   const moveLogBox = document.getElementById('move-log-box');
   const moveLogEl = document.getElementById('move-log');
+  const announceEl = document.getElementById('othello-announce');
 
   // ==================== 棋盘尺寸自适应 ====================
   function resizeCanvas() {
@@ -567,6 +582,23 @@
     return canvas.width / SIZE;
   }
 
+  // ==================== 键盘可访问性 ====================
+  function posName(r, c) { return COLS[c] + (r + 1); }
+  function announce(msg) { if (announceEl) announceEl.textContent = msg; }
+  function cellStateLabel(r, c) {
+    if (board[r][c] === BLACK) return '黑棋';
+    if (board[r][c] === WHITE) return '白棋';
+    if (getFlips(r, c, currentPlayer).length > 0) return '空格，可落子';
+    return '空格，不可落子';
+  }
+  function syncBoardAria() {
+    if (gameOver) { canvas.setAttribute('aria-label', '游戏结束'); return; }
+    const legal = getValidMoves(currentPlayer);
+    const side = currentPlayer === BLACK ? '黑棋' : '白棋';
+    canvas.setAttribute('aria-label',
+      '黑白棋棋盘，' + side + '回合，' + legal.length + ' 个可落子位置。光标 ' + posName(kbR, kbC) + '，' + cellStateLabel(kbR, kbC) + '。方向键移动，回车或空格落子。');
+  }
+
   // ==================== 初始化棋盘 ====================
   function initBoard() {
     board = Array.from({ length: SIZE }, () => Array(SIZE).fill(EMPTY));
@@ -582,6 +614,7 @@
     lastPlaced = null;
     lastFlipped = [];
     aiThinking = false;
+    kbR = 3; kbC = 3;
     const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){moveLogEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}moveLogEl.innerHTML=__h0;
     moveLogBox.style.display = 'none';
     gameOverEl.classList.remove('show');
@@ -667,6 +700,7 @@
     const playerName = currentPlayer === BLACK ? '⚫黑棋' : '⚪白棋';
     const flipCount = flips.length;
     moveLogData.push(`${moveLogData.length + 1}. ${playerName} ${posName}（翻转${flipCount}子）`);
+    announce(`${playerName} 在 ${posName} 落子，翻转 ${flipCount} 子`);
 
     // 切换
     currentPlayer = currentPlayer === BLACK ? WHITE : BLACK;
@@ -759,6 +793,8 @@ function endGame() {
     gameOverTextEl.textContent = text;
     gameOverDetailEl.textContent = detail;
     gameOverEl.classList.add('show');
+    announce(text + '，' + detail);
+    syncBoardAria();
 
     // 更新落子记录
     moveLogData.push(`--- 游戏结束 ${detail} ---`);
@@ -843,6 +879,7 @@ function endGame() {
     } else {
       const __h4='<span class="turn-white">⚪ 白棋回合</span>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){statusEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}statusEl.innerHTML=__h4;
     }
+    syncBoardAria();
   }
 
   function renderMoveLog() {
@@ -910,6 +947,13 @@ function endGame() {
         ctx.arc(cx, cy, Math.max(4, cs * 0.12), 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+
+    // 键盘光标轮廓（仅棋盘聚焦时绘制）
+    if (document.activeElement === canvas) {
+      ctx.strokeStyle = 'rgba(29,78,216,0.9)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(kbC * cs + 2, kbR * cs + 2, cs - 4, cs - 4);
     }
 
     // 棋子
@@ -992,7 +1036,27 @@ function endGame() {
     const r = Math.floor(y / cs);
 
     if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return;
+    kbR = r; kbC = c;
     makeMove(r, c);
+  });
+
+  // 键盘：方向键移动光标，Enter / 空格落子（人机、双人对局均适用）
+  canvas.addEventListener('keydown', function(e) {
+    if (gameOver) return;
+    const D = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    if (D[e.key]) {
+      e.preventDefault();
+      kbR = Math.max(0, Math.min(SIZE - 1, kbR + D[e.key][0]));
+      kbC = Math.max(0, Math.min(SIZE - 1, kbC + D[e.key][1]));
+      syncBoardAria();
+      announce(posName(kbR, kbC) + '，' + cellStateLabel(kbR, kbC));
+      drawBoard();
+    } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      if (aiThinking) return;
+      const ok = makeMove(kbR, kbC);
+      if (!ok) announce(posName(kbR, kbC) + ' 不可落子');
+    }
   });
 
   // 触屏支持

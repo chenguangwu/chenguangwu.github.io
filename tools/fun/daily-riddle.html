@@ -168,7 +168,7 @@
 <div class="container dr-wrap" role="main">
   <div class="card tool-card-accent" style="--tool-accent:#0EA5E9;">
     <h2 data-zh="🧩 每日谜题挑战：日期种子 · 三级提示 · 连击积分">🧩 Daily Riddle Challenge</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;" data-zh="每天一道中文谜题或脑筋急转弯，用当天日期做种子，保证同一天所有人拿到同一道题、隔天自动换题。支持三级逐字揭示提示、积分、连击记录、难度选择，以及'超越 x% 玩家'的百分位估算；成绩与连击本地保存，刷新不丢失。">One shared riddle per day worldwide, with three difficulty levels, tiered hints, combo scoring and an answer calendar. The puzzle bank keeps growing.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;" data-zh="每天一道中文谜题或脑筋急转弯，用当天日期做种子，保证同一天所有人拿到同一道题、隔天自动换题。支持三级逐字揭示提示、积分、连击记录、难度选择；成绩与连击本地保存，刷新不丢失。">One shared riddle per day worldwide, with three difficulty levels, tiered hints, combo scoring and an answer calendar. The puzzle bank keeps growing.</p>
 
     <div class="dr-top">
       <span class="dr-date" id="drDate">—</span>
@@ -227,7 +227,7 @@
       </div>
     </div>
 
-    <div class="dr-note">说明：本工具的“超越 x% 玩家”百分位是基于难度基线与提示使用次数模拟的趣味估算，并非真实统计数据；谜题答案以中文为主，提交时会自动忽略空格与标点。</div>
+    <div class="dr-note">说明：本工具的评定仅依据本次作答结果与提示次数给出，属于本地趣味自评，不涉及其他玩家数据，也不代表任何真实排名；谜题答案以中文为主，提交时会自动忽略空格与标点。</div>
   </div>
 </div>
 
@@ -455,7 +455,7 @@
   }
 
   /* ============================================================
-   * 6. 评分与百分位
+   * 6. 评分与本地趣味评定
    * ========================================================== */
   function baseScore(d){ return d===1?100 : (d===2?180:300); }
   function computeScore(correct,hints,d){
@@ -466,13 +466,12 @@
     sc += bonus;
     return Math.max(20,sc);
   }
-  function computePercentile(correct,hints,d){
-    var base = d===1?72 : (d===2?55:38);
-    var p;
-    if(correct){ p = base - hints*7; }
-    else { p = Math.max(8, Math.round(base*0.45) - hints*3); }
-    p=Math.min(99,Math.max(3,p));
-    return p;
+  // 本地趣味评定：只依据本次作答与提示次数给出自评档位，不生成任何群体排名/百分位
+  function localGrade(correct,hints){
+    if(!correct) return {zh:'未通过',en:'Missed'};
+    if(hints===0) return {zh:'出色',en:'Sharp'};
+    if(hints===1) return {zh:'稳健',en:'Solid'};
+    return {zh:'继续努力',en:'Keep going'};
   }
 
   /* ============================================================
@@ -507,7 +506,7 @@
     }
 
     var gained=computeScore(correct,hintLevel,curDiff);
-    var pct=computePercentile(correct,hintLevel,curDiff);
+    var grade=localGrade(correct,hintLevel);
 
     if(correct && !answered){
       state.score += gained;
@@ -519,29 +518,27 @@
 
     // 历史记录（最多保留 30 条）
     state.history.unshift({
-      date: todayStr(), diff: curDiff, q: curRiddle.q, ok: correct, pct: pct, gained: gained
+      date: todayStr(), diff: curDiff, q: curRiddle.q, ok: correct, grade: grade, gained: gained
     });
     if(state.history.length>30) state.history.length=30;
     setState(state);
 
-    renderResult(correct,gained,pct);
+    renderResult(correct,gained,grade);
     renderStats();
     renderHistory();
   }
 
-  function renderResult(correct,gained,pct){
+  function renderResult(correct,gained,grade){
     var box=$('drResult');
     var cls = correct? 'ok':'no';
     var icon = correct? '✅':'❌';
     var title = correct? '回答正确！' : '很遗憾，答错了';
     var ansHtml = '<div class="ans">'+escapeHtml(curRiddle.a)+(curRiddle.a2? ' / '+escapeHtml(curRiddle.a2):'')+'</div>';
-    var pctHtml =
+    var g = grade || {zh:correct?'答对':'未过',en:correct?'Correct':'Missed'};
+    var gradeHtml =
       '<div class="dr-pct">'+
-        '<div class="big">'+pct+'%</div>'+
-        '<div style="flex:1">'+
-          '<div class="bar"><div class="fill" style="width:'+pct+'%"></div></div>'+
-          '<div style="font-size:12px;color:var(--text-muted);margin-top:4px">你超越了约 <b style="color:var(--secondary)">'+pct+'%</b> 的玩家（趣味估算）</div>'+
-        '</div>'+
+        '<div class="big">'+escapeHtml(drT(g.zh,g.en))+'</div>'+
+        '<div style="flex:1;font-size:12px;color:var(--text-muted);margin-top:4px">'+drT('本地趣味评定（仅依据本次作答与提示次数，不代表任何玩家排名）','Local self-assessment based only on this attempt and hints used; not a ranking among players.')+'</div>'+
       '</div>';
     box.className='dr-result '+cls;
     const __h2='<h4>'+icon+' '+title+'</h4>'+
@@ -550,7 +547,7 @@
       '<p style="margin:10px 0 4px;font-size:13px;color:var(--text-muted)">正确答案：</p>'+
       ansHtml+
       '<p style="margin-top:10px;font-size:13.5px;color:var(--text-secondary);line-height:1.8"><b style="color:var(--heading)">解析：</b>'+escapeHtml(curRiddle.e)+'</p>'+
-      pctHtml;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h2;
+      gradeHtml;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h2;
   }
 
   /* ============================================================
@@ -568,7 +565,7 @@
       $('drQsub').textContent='今天该难度已作答（得分 '+earnedToday+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"), switch difficulty to challenge new questions, or view the solution.":"），可切换难度挑战新题，或查看解析。");
       // 展示已保存结果
       var rec=state.history.filter(function(h){return h.date===todayStr()&&h.diff===curDiff;})[0];
-      if(rec){ renderResult(rec.ok,rec.gained,rec.pct); }
+      if(rec){ renderResult(rec.ok,rec.gained,rec.grade); }
     } else {
       $('drQsub').textContent='动动脑筋，下面可以要提示哦。';
     }
@@ -592,7 +589,7 @@
       html+='<div class="dr-histitem">'+
         '<span class="d">'+escapeHtml(h.date)+'</span>'+
         '<span class="q">['+diffLabel(h.diff)+'] '+escapeHtml(h.q)+'</span>'+
-        '<span class="st '+(h.ok?'ok':'no')+'">'+(h.ok?'+'+h.gained+' · 前'+h.pct+'%':'未过')+'</span>'+
+        '<span class="st '+(h.ok?'ok':'no')+'">'+(h.ok?('+'+h.gained+' · '+escapeHtml((h.grade?h.grade.zh:'答对'))):'未过')+'</span>'+
       '</div>';
     });
     const __h5=html;if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h5;
@@ -644,7 +641,7 @@
 
   function __drRenderAll(){
     var box=document.getElementById('__drListTable'); if(!box) return;
-    var head=[drT('日期','Date'),drT('难度','Difficulty'),drT('题目','Riddle'),drT('结果','Result'),drT('得分','Score'),drT('超越玩家','Beat %')];
+    var head=[drT('日期','Date'),drT('难度','Difficulty'),drT('题目','Riddle'),drT('结果','Result'),drT('得分','Score'),drT('评级','Grade')];
     if(!state.history.length){
       box.innerHTML='<p style="font-size:13px;color:var(--text-muted);padding:8px 0;">'+drT('暂无战绩，完成一次答题后自动统计','No records yet. Stats appear after your first answer.')+'</p>';
       document.getElementById('__drTrend').innerHTML='';
@@ -652,7 +649,7 @@
       var h='<div style="overflow-x:auto;"><table class="tbk-matrix"><thead><tr>'+head.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr></thead><tbody>';
       state.history.forEach(function(r){
         h+='<tr><td>'+escapeHtml(r.date)+'</td><td>'+drDiffLabel(r.diff)+'</td><td>'+escapeHtml(r.q)+'</td><td>'+
-          (r.ok?('<span style="color:var(--success)">'+drOkLabel(true)+'</span>'):('<span style="color:var(--text-muted)">'+drOkLabel(false)+'</span>'))+'</td><td>'+(r.ok?('+'+r.gained):'0')+'</td><td>'+(r.ok?(r.pct+'%'):'—')+'</td></tr>';
+          (r.ok?('<span style="color:var(--success)">'+drOkLabel(true)+'</span>'):('<span style="color:var(--text-muted)">'+drOkLabel(false)+'</span>'))+'</td><td>'+(r.ok?('+'+r.gained):'0')+'</td><td>'+(r.ok?drT(r.grade?r.grade.zh:'答对',r.grade?r.grade.en:'Correct'):'—')+'</td></tr>';
       });
       box.innerHTML=h+'</tbody></table></div>';
       var asc=state.history.slice().reverse();
@@ -693,9 +690,9 @@
       });
       fname=en?'riddle-difficulty-stats.csv':'灯谜难度对比.csv';
     } else {
-      head=[en?'Date':'日期',en?'Difficulty':'难度',en?'Riddle':((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Question":"题目"),en?'Result':'结果',en?'Score':'得分',en?'Beat %':'超越玩家'];
+      head=[en?'Date':'日期',en?'Difficulty':'难度',en?'Riddle':((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Question":"题目"),en?'Result':'结果',en?'Score':'得分',en?'Grade':'评级'];
       rows=[head];
-      state.history.forEach(function(r){ rows.push([r.date, drDiffLabel(r.diff), r.q, drOkLabel(r.ok), r.ok?r.gained:0, r.ok?r.pct+'%':'—']); });
+      state.history.forEach(function(r){ rows.push([r.date, drDiffLabel(r.diff), r.q, drOkLabel(r.ok), r.ok?r.gained:0, r.ok?drT(r.grade?r.grade.zh:'答对',r.grade?r.grade.en:'Correct'):'—']); });
       fname=en?'riddle-history.csv':'灯谜战绩明细.csv';
     }
     var t=document.getElementById('__drHidden');
