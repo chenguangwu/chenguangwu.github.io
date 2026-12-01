@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入低温热源温度 T_c 与高温热源温度 T_h（开尔文），求卡诺效率。">Compute the maximum theoretical efficiency of a heat engine from cold and hot reservoir temperatures using eta = 1 minus Tc over Th.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">卡诺效率：η = 1 − T_c ÷ T_h（热力学温标 K）；联动卡：温差 = T_h − T_c（K）、低温高温比 = T_c ÷ T_h（要求 T_c &lt; T_h）、热量排弃比 = 1 − η。校验：T_c 须 ≥0、T_h 须 >0，且 T_c 必须小于 T_h；否则提示错误并中止（防止输入摄氏温度或高低颠倒时输出负效率）。判据：无固定分级，η 为同温限可逆热机效率上限，T_c 越低、T_h 越高 η 越大。</div>
+      <div class="formula-eq">卡诺效率：η = 1 − T_c ÷ T_h（热力学温标 K）；联动卡：温差 = T_h − T_c（K）、低温高温比 = T_c ÷ T_h（要求 T_c &lt; T_h）、热量排弃比 = 1 − η。校验：T_c 须 >0（0 K 为绝对零度理论极限、实际不可达，按“不适用”处理）、T_h 须 >0，且 T_c 必须小于 T_h；否则提示错误并清空旧明细与曲线（防止输入摄氏温度或高低颠倒时输出负效率）。判据：无固定分级，η 为同温限可逆热机效率上限，T_c 越低、T_h 越高 η 越大。</div>
       <p class="formula-desc">输入低温热源温度 T_c 与高温热源温度 T_h（开尔文），求卡诺效率。</p>
     </div>
 
@@ -283,7 +283,9 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['Tc', 'Th'],["低温 T_c (K)", "高温 T_h (K)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const Tc=num('Tc'),Th=num('Th');
-            if(!(Tc>=0)||!(Th>0)||Tc>=Th){ToolBox.setResult('result','<p class="tip-error">低温 T_c 须 ≥0 且小于高温 T_h（单位 K）；请确认未误填摄氏温度或高低颠倒。</p>');return;}
+            function __carnotClearDetail(){var tb=document.getElementById('carnot_efficiencyTable');if(tb)tb.innerHTML='';var df=document.getElementById('carnot_efficiencyDiff');if(df)df.innerHTML='';}
+            if(!(Tc>=0)||!(Th>0)||Tc>=Th){ToolBox.setResult('result','<p class="tip-error">低温 T_c 须 ≥0 且小于高温 T_h（单位 K）；请确认未误填摄氏温度或高低颠倒。</p>');__carnotClearDetail();return;}
+            if(Tc===0){ToolBox.setResult('result','<p class="tip-error">低温热源 T_c = 0 K 为绝对零度理论极限、实际不可达，卡诺效率不适用；请输入大于 0 K 的低温温度。</p>');__carnotClearDetail();return;}
             const eta=1-Tc/Th;
             const __g2=dataGrid([
                 [(eta*100).toFixed(2),'卡诺效率 η (%)'],
@@ -303,7 +305,7 @@ function __carnot_efficiencyExtras(){
     if (typeof TBKit === 'undefined') return;
     var Tc=num('Tc'),Th=num('Th');
     var eta=1-Tc/Th;
-    if (!(Tc>=0)||!(Th>0)||Tc>=Th) return;
+    if (!(Tc>0)||!(Th>0)||Tc>=Th) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#carnot_efficiencyTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -392,7 +394,8 @@ function __cenSweep(){
 }
 function __cenChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__cenSweep(); if(!s)return;
+  var s=__cenSweep();
+  if(!s){var __cc=document.getElementById('cenChart');if(__cc)__cc.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#cenChart',{xValues:s.labels.map(Number),title:en?'Carnot Efficiency vs Hot Temp. (linear cross)':'卡诺效率随高温温度线性上升',labels:s.labels,series:[{name:en?'Carnot efficiency (%)':'卡诺效率 η (%)',data:s.dE},{name:en?'Heat rejection ratio (%)':'热量排弃比 (%)',data:s.dR}]});
 }
