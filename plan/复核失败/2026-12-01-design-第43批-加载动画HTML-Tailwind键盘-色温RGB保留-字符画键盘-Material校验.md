@@ -60,3 +60,9 @@
 - `i18n/tools/en/design/tailwind-colors.json`
 - `i18n/tools/en/design/image-to-ascii.json`
 - 构建产物 `json/*`、`sitemap*`、`sw.js` 等
+
+## 本次复核失败依据
+
+- `tools/design/image-to-ascii.html:169-173,507-516,551-568`：字符集 radio 无 id，历史快照只收集有 id 的输入；回放时清理循环却清除所有未记录 radio。先选「二进制」并回放已有历史后，所有 radio 均未选中，原 `.active` 与内部字符集仍保留，违反原卡「有选中状态的单选按钮组」及本卡 `checked` 与 `.active` 同步的承诺。
+- `tools/design/tailwind-colors.html:39-40,462-478`：弹层关闭只移至屏外，内部按钮未移出 Tab 顺序；Tab 圈闭只在弹层打开时运行，关闭后继续 Tab 仍可能聚焦屏外按钮，原卡要求的弹层焦点管理不完整。
+- 以上仅静态推导，未进行浏览器实测。
