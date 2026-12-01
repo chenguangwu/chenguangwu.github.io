@@ -160,7 +160,9 @@
 </div>
 
     <div class="sim-controls">
-      <button type="button" class="btn primary" onclick="startSim()">▶ 开始模拟</button>
+      <button type="button" class="btn primary" id="feStartBtn" onclick="startSim(false)">▶ 开始演练</button>
+      <button type="button" class="btn" id="fePauseBtn" onclick="pauseSim()">⏸ 暂停</button>
+      <button type="button" class="btn" onclick="startSim(true)">＋ 新演练</button>
       <button type="button" class="btn" onclick="resetSim()">↺ 重置</button>
       <button type="button" class="btn" onclick="prevStep()">← 上一步</button>
       <button type="button" class="btn" onclick="nextStep()">下一步 →</button>
@@ -298,13 +300,14 @@ var completedSteps = [];
 var startTime = null;
 var timerInterval = null;
 var replayElapsed = null;
+var pausedElapsed = 0;
 
 function renderSteps(){
   var html = '';
   steps.forEach(function(step, i){
     var cls = completedSteps.indexOf(i) >= 0 ? 'done' : '';
     if(i === currentStep) cls = 'current';
-    html += '<div class="flow-step ' + cls + '" onclick="toggleStep(' + i + ')">';
+    html += '<div class="flow-step ' + cls + '" role="checkbox" tabindex="0" aria-checked="' + (completedSteps.indexOf(i) >= 0 ? 'true' : 'false') + '" data-step="' + i + '"' + (i === currentStep ? ' aria-current="step"' : '') + ' onclick="toggleStep(' + i + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();toggleStep(' + i + ');}">';
     html += '<div class="step-num">' + (completedSteps.indexOf(i) >= 0 ? '✓' : (i+1)) + '</div>';
     html += '<div class="step-title">' + step.title + '</div>';
     html += '<div class="step-desc">' + step.desc + '</div>';
@@ -316,6 +319,7 @@ function renderSteps(){
 }
 
 function toggleStep(i){
+  var focusStep = (document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-step')) || null;
   var wasDone = completedSteps.indexOf(i) >= 0;
   if(wasDone){
     completedSteps.splice(completedSteps.indexOf(i), 1);
@@ -325,22 +329,41 @@ function toggleStep(i){
     currentStep = i < steps.length - 1 ? i + 1 : -1;
   }
   renderSteps();
+  if(focusStep!==null){ var fe=document.querySelector('.flow-step[data-step="'+focusStep+'"]'); if(fe) fe.focus(); }
   if(!wasDone && completedSteps.length === steps.length){
     stopTimer();
     ToolBox.showToast(i18nText('toast.msg067'), 'success');
   }
 }
 
-function startSim(){
+function startSim(newRun){
   if(timerInterval) return;
-  if(completedSteps.length === steps.length){ completedSteps = []; }
-  startTime = Date.now();
-  replayElapsed = null;
-  currentStep = 0;
-  document.getElementById('simTimer').textContent = '00:00';
+  if(newRun || completedSteps.length === 0){
+    completedSteps = [];
+    currentStep = 0;
+    pausedElapsed = 0;
+    replayElapsed = null;
+    document.getElementById('simTimer').textContent = '00:00';
+  } else {
+    if(replayElapsed !== null) pausedElapsed = replayElapsed;
+    replayElapsed = null;
+    if(currentStep < 0) currentStep = completedSteps.length < steps.length ? completedSteps.length : 0;
+  }
+  startTime = Date.now() - Math.max(0, pausedElapsed) * 1000;
+  var sb=document.getElementById('feStartBtn'); if(sb) sb.textContent='▶ 继续演练';
   renderSteps();
   timerInterval = setInterval(updateTimer, 1000);
+  updateTimer();
   ToolBox.showToast(i18nText('toast.msg453'), 'info');
+}
+function pauseSim(){
+  if(!timerInterval || !startTime) return;
+  pausedElapsed = Math.floor((Date.now() - startTime) / 1000);
+  document.getElementById('simTimer').textContent = __flowFmtElapsed(pausedElapsed);
+  stopTimer();
+  startTime = null;
+  var sb=document.getElementById('feStartBtn'); if(sb) sb.textContent='▶ 继续演练';
+  ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Paused; progress and elapsed time are kept.':'已暂停，进度与已用时间保留；点击“继续演练”接着计时。','info');
 }
 
 function updateTimer(){
@@ -380,8 +403,10 @@ function resetSim(){
   completedSteps = [];
   startTime = null;
   replayElapsed = null;
+  pausedElapsed = 0;
   stopTimer();
   document.getElementById('simTimer').textContent = '00:00';
+  var sb=document.getElementById('feStartBtn'); if(sb) sb.textContent='▶ 开始演练';
   renderSteps();
   ToolBox.showToast(i18nText('toast.msg329'));
 }
@@ -442,7 +467,7 @@ function __flowMountHist(){
       replayElapsed = null;
       var tEl=document.getElementById('simTimer');
       if(rec.elapsed!==undefined && rec.elapsed!==null && isFinite(Number(rec.elapsed))){
-        replayElapsed=Math.floor(Number(rec.elapsed));
+        replayElapsed=Math.floor(Number(rec.elapsed)); pausedElapsed=replayElapsed;
         if(tEl) tEl.textContent=__flowFmtElapsed(replayElapsed);
       }else{
         // 旧记录没有耗时：明确标为未记录，不借用当前或重新计时
