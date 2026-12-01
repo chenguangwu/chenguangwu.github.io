@@ -140,8 +140,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="漏斗/流失">Analysis Conversion Funnel</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-  <div class="formula-eq">相邻转化率 = 本层人数 ÷ 上层人数 × 100%（上层为 0 时记 0）；流失人数 = 上层 − 本层，流失率 = 流失人数 ÷ 上层 × 100%。校验：按行录入「阶段名,人数」，人数非法或为负的行计入无效并跳过，有效层 &lt;2 层时提示。判据：相邻转化率最小的层为最薄弱环节，流失人数最大的层为流失最多环节。</div>
-  <div class="formula-eq">整体转化率 = 末层人数 ÷ 首层人数 × 100%（等价于各层相邻转化率连乘 Π），首层为 0 时记 0。校验：整体口径仅统计有效层，至少 2 层才计算。判据：某层人数大于上一层时给出数据异常提示，整体转化率偏低时应优先优化最薄弱环节。</div>
+  <div class="formula-eq">相邻转化率 = 本层人数 ÷ 上层人数 × 100%（上层人数为 0 时标记「无法计算」，不记为 0，也不参与薄弱环节排名）；流失人数 = 上层 − 本层，流失率 = 流失人数 ÷ 上层 × 100%。校验：按行录入「阶段名,人数」，人数非法、为负或列数不足的行会逐行标出行号与原因，不静默跳过；有效层 &lt;2 层时提示。判据：可计算相邻转化率中最小的层为最薄弱环节。</div>
+  <div class="formula-eq">整体转化率 = 末层人数 ÷ 首层人数 × 100%（等价于各层相邻转化率连乘 Π），首层为 0 时标记「无法计算」，不记为 0。校验：整体口径仅统计有效层，至少 2 层才计算。判据：某层人数大于上一层时给出数据异常提示，该异常层不参与流失人数排名；整体转化率偏低时应优先优化最薄弱环节。</div>
   <p class="formula-desc" data-zh="按「阶段名,人数」自上而下录入漏斗各层，顺序即用户路径。相邻转化率衡量每一步的推进效率，各层相乘得到整体转化率，因此单点的小幅下滑会被逐级放大。流失人数与流失率直接指出每一步损失了多少用户，而流失人数最大的环节不一定是最该优化的——要看转化率最低的那一段。人数必须逐层不增（后一层不应大于前一层），否则会提示核对口径。数据仅在浏览器本地处理，不会上传。">Enter the funnel top-down as <code>stage,count</code>. Step conversion measures how each stage moves users forward; multiplying all steps gives the overall conversion, so a small drop early on is amplified downstream. Absolute drop counts show where you lose most users, but the weakest link is the stage with the lowest step conversion. Counts must be non-increasing down the funnel, otherwise the tool asks you to check the definitions. All data stays in your browser.</p>
 </div>
 
@@ -233,41 +233,69 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 function calc(){
   const box=document.getElementById("res");
   const lines=document.getElementById("steps").value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
-  const rows=[];let bad=0;
-  lines.forEach(function(ln){
+  const rows=[];const errors=[];
+  lines.forEach(function(ln, idx){
+    const lineNo=idx+1;
     const p=ln.split(/[,，、;；\t]+|\s+/).filter(Boolean);
-    if(p.length<2){bad++;return;}
+    if(p.length<2){errors.push('第 '+lineNo+' 行格式不正确：需「阶段名,人数」');return;}
     const c=parseFloat(p[1]);
-    if(!isFinite(c)||c<0){bad++;return;}
+    if(!isFinite(c)){errors.push('第 '+lineNo+' 行「'+esc(p[0])+'」人数不是有效数字：「'+esc(p[1])+'」');return;}
+    if(c<0){errors.push('第 '+lineNo+' 行「'+esc(p[0])+'」人数不能为负数：'+p[1]);return;}
     rows.push({name:p[0],c:c});
   });
+  if(errors.length){
+    box.innerHTML='<p style="color:var(--danger,#B91C1C)">⚠ 输入存在以下问题，请修正后再计算（非法行未参与计算）：</p><ul style="margin:4px 0 0 18px;font-size:13px;line-height:1.8;color:var(--danger,#B91C1C)">'+errors.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>';
+    return;
+  }
   if(rows.length<2){box.innerHTML='<p>请至少录入两层漏斗数据。</p>';return;}
-  let inc=rows.findIndex((r,i)=>i>0&&r.c>rows[i-1].c);
+  let inc=-1;
+  for(let i=1;i<rows.length;i++){if(rows[i].c>rows[i-1].c){inc=i;break;}}
   const base=rows[0].c,last=rows[rows.length-1].c;
   const list=rows.map(function(r,i){
-    if(i===0)return '<p>① <strong>'+esc(r.name)+'</strong>　'+fmt(r.c,0)+'　基准层（100.00%）</p>';
+    if(i===0){
+      if(base>0)return '<p>第 1 层 <strong>'+esc(r.name)+'</strong>　'+fmt(r.c,0)+'　基准层（100.00%）</p>';
+      return '<p>第 1 层 <strong>'+esc(r.name)+'</strong>　'+fmt(r.c,0)+'　基准层人数为 0，转化率无法计算</p>';
+    }
     const prev=rows[i-1].c;
-    const step=prev>0?r.c/prev*100:0;
-    const over=base>0?r.c/base*100:0;
-    const lost=prev-r.c, lostRate=prev>0?(prev-r.c)/prev*100:0;
-    return '<p>'+'①②③④⑤⑥⑦⑧⑨⑩'[i]+' <strong>'+esc(r.name)+'</strong>　'+fmt(r.c,0)+'　相邻转化 <strong>'+fmt(step,2)+'%</strong>　累计 '+fmt(over,2)+'%　流失 '+fmt(lost,0)+'（'+fmt(lostRate,2)+'%）</p>';
+    if(prev<=0){
+      return '<p>第 '+(i+1)+' 层 <strong>'+esc(r.name)+'</strong>　'+fmt(r.c,0)+'　上层人数为 0，相邻转化无法计算</p>';
+    }
+    const step=r.c/prev*100;
+    const over=base>0?r.c/base*100:null;
+    const lost=prev-r.c, lostRate=(prev-r.c)/prev*100;
+    return '<p>第 '+(i+1)+' 层 <strong>'+esc(r.name)+'</strong>　'+fmt(r.c,0)+'　相邻转化 <strong>'+fmt(step,2)+'%</strong>　累计 '+(over===null?'—':fmt(over,2)+'%')+'　流失 '+fmt(lost,0)+'（'+fmt(lostRate,2)+'%）</p>';
   }).join('');
   const steps=[];
-  for(let i=1;i<rows.length;i++){const prev=rows[i-1].c;steps.push({from:rows[i-1].name,to:rows[i].name,rate:prev>0?rows[i].c/prev*100:0,lost:prev-rows[i].c});}
-  let worst=steps[0];
-  steps.forEach(function(s){if(s.rate<worst.rate)worst=s;});
-  let biggest=steps[0];
-  steps.forEach(function(s){if(s.lost>biggest.lost)biggest=s;});
-  const overall=base>0?last/base*100:0;
+  for(let i=1;i<rows.length;i++){
+    const prev=rows[i-1].c;
+    if(prev>0) steps.push({from:rows[i-1].name,to:rows[i].name,rate:rows[i].c/prev*100,lost:prev-rows[i].c,computable:true});
+    else steps.push({from:rows[i-1].name,to:rows[i].name,rate:null,lost:null,computable:false});
+  }
+  const computable=steps.filter(s=>s.computable);
+  let worst=null,biggest=null;
+  if(computable.length){
+    worst=computable[0];computable.forEach(function(s){if(s.rate<worst.rate)worst=s;});
+    biggest=computable[0];computable.forEach(function(s){if(s.lost>biggest.lost)biggest=s;});
+  }
+  const overall=base>0?last/base*100:null;
   let extra='';
-  if(bad)extra+='<p class="muted">'+bad+' 行无法识别已跳过，请按「阶段名,人数」填写。</p>';
-  if(inc>0)extra+='<p class="muted">「'+esc(rows[inc].name)+'」的人数大于上一层，请核对统计口径后重新录入。</p>';
+  if(inc>=0)extra+='<p class="muted">「'+esc(rows[inc].name)+'」的人数大于上一层，请核对统计口径后重新录入；该异常层不参与流失人数排名。</p>';
+  let conclusion='';
+  if(overall===null){
+    conclusion+='<p>整体转化率：<strong style="color:var(--primary);">无法计算</strong>（首层人数为 0，缺少有效分母）</p>';
+  }else{
+    conclusion+='<p>整体转化率：<strong style="color:var(--primary);">'+fmt(overall,4)+'%</strong>（'+esc(rows[rows.length-1].name)+' ÷ '+esc(rows[0].name)+'）</p>';
+  }
+  if(worst){
+    conclusion+='<p>最薄弱环节：<strong>'+esc(worst.from)+' → '+esc(worst.to)+'</strong>，转化率仅 '+fmt(worst.rate,2)+'%</p>';
+  }else{
+    conclusion+='<p>最薄弱环节：无法评定（缺少可计算的相邻分母）。</p>';
+  }
+  if(biggest&&inc<0){
+    conclusion+='<p>流失人数最多：<strong>'+esc(biggest.from)+' → '+esc(biggest.to)+'</strong>，损失 '+fmt(biggest.lost,0)+'</p>';
+  }
   const __g2='<p>漏斗层数：<strong>'+rows.length+'</strong>　首层 '+esc(rows[0].name)+'：<strong>'+fmt(base,0)+'</strong></p>'
-   +list
-   +'<p>整体转化率：<strong style="color:var(--primary);">'+fmt(overall,4)+'%</strong>（'+esc(rows[rows.length-1].name)+' ÷ '+esc(rows[0].name)+'）</p>'
-   +'<p>最薄弱环节：<strong>'+esc(worst.from)+' → '+esc(worst.to)+'</strong>，转化率仅 '+fmt(worst.rate,2)+'%</p>'
-   +'<p>流失人数最多：<strong>'+esc(biggest.from)+' → '+esc(biggest.to)+'</strong>，损失 '+fmt(biggest.lost,0)+'</p>'
-   +extra;box.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+   +list+conclusion+extra;box.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){ToolBox.copyText(document.getElementById("res").innerText);}
 calc();
