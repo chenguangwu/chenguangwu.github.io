@@ -19,8 +19,9 @@
 <script src="../../js/common.js" defer></script>
 <style>
 .nrs-scale{display:flex;flex-wrap:wrap;gap:4px;margin:16px 0;}
-.nrs-point{flex:1 1 48px;min-width:0;text-align:center;cursor:pointer;padding:12px 4px;border-radius:10px;border:2px solid var(--border);transition:all 0.2s;background:var(--card-bg);}
+.nrs-point{flex:1 1 48px;min-width:0;text-align:center;cursor:pointer;padding:12px 4px;border-radius:10px;border:2px solid var(--border);transition:all 0.2s;background:var(--card-bg);font:inherit;color:var(--text);appearance:none;-webkit-appearance:none;}
 .nrs-point:hover{border-color:var(--primary);transform:translateY(-2px);}
+.nrs-point:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .nrs-point.active{border-color:var(--primary);background:rgba(255,107,53,0.1);transform:translateY(-2px);box-shadow:0 4px 12px rgba(255,107,53,0.15);}
 .nrs-point .face{font-size:28px;line-height:1.2;}
 .nrs-point .num{font-size:16px;font-weight:700;color:var(--text);}
@@ -129,7 +130,7 @@
 </nav>
 
 <div class="tool-guide-link" data-guide-link="1">
-  <a href="../../guides/pain-nrs-guide.html">📖 查看「疼痛数字评分 (NRS) 与表情对照器 使用指南」</a>
+  <a href="../../guides/pain-nrs-guide.html">📖 查看「疼痛数字评分 (NRS) 与表情辅助 使用指南」</a>
 </div>
 <div class="container" role="main">
   <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
@@ -140,7 +141,7 @@
   <p class="formula-desc">本工具依据疼痛评估规范整理 NRS 评分参考，供护理记录使用；表情符号仅作视觉辅助，用药以医嘱为准。</p>
 </div>
 
-    <div class="nrs-scale" id="nrsScale"></div>
+    <div class="nrs-scale" id="nrsScale" role="radiogroup" aria-label="NRS 0–10"></div>
     <div class="color-bar">
       <div style="background:#065F46;"></div>
       <div style="background:#1D4ED8;"></div>
@@ -315,16 +316,49 @@ function __nrsResetView(){
   var d=document.getElementById('painDesc'); if(d)d.remove();
   var eb=document.getElementById('emrBox'); if(eb&&eb.parentNode)eb.parentNode.removeChild(eb);
 }
+var __nrsLevelWords=[
+  {zh:'无痛',en:'No pain'},
+  {zh:'轻度',en:'Mild'},
+  {zh:'中度',en:'Moderate'},
+  {zh:'重度',en:'Severe'}
+];
+function __nrsWord(i,en){var w=i===0?__nrsLevelWords[0]:i<=3?__nrsLevelWords[1]:i<=6?__nrsLevelWords[2]:__nrsLevelWords[3];return en?w.en:w.zh;}
 function renderScale(){
-  var html = '';
+  var en=__emrEn();
+  var html='';
   for(var i=0;i<=10;i++){
-    html += '<div class="nrs-point" id="point_'+i+'" onclick="selectPain('+i+')">';
-    html += '<div class="face">'+faces[i]+'</div>';
-    html += '<div class="num">'+i+'</div>';
-    html += '<div class="lbl">'+(i===0?'无痛':i<=3?'轻度':i<=6?'中度':'重度')+'</div>';
-    html += '</div>';
+    var w=__nrsWord(i,en);
+    var aria=en?('Score '+i+' out of 10, '+w):('评分 '+i+' 分，'+w);
+    html += '<button type="button" class="nrs-point" id="point_'+i+'" role="radio" aria-checked="false" aria-label="'+aria+'" data-score="'+i+'" onclick="selectPain('+i+')">';
+    html += '<span class="face">'+faces[i]+'</span>';
+    html += '<span class="num">'+i+'</span>';
+    html += '<span class="lbl">'+w+'</span>';
+    html += '</button>';
   }
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('nrsScale').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('nrsScale').innerHTML=__h0;
+  var box=document.getElementById('nrsScale');
+  if(box){
+    box.innerHTML=html;
+    box.onkeydown=__nrsScaleKeydown;
+  }
+}
+function __nrsScaleKeydown(e){
+  var k=e.key;
+  var cur=parseInt((e.target&&e.target.getAttribute('data-score'))||'-1',10);
+  if(k==='ArrowRight'||k==='ArrowDown'||k==='ArrowLeft'||k==='ArrowUp'||k==='Home'||k==='End'){
+    e.preventDefault();
+    var n;
+    if(k==='Home'){n=0;}else if(k==='End'){n=10;}
+    else if(k==='ArrowRight'||k==='ArrowDown'){n=Math.min(10,cur+1);}
+    else{n=Math.max(0,cur-1);}
+    var nb=document.getElementById('point_'+n);
+    if(nb) nb.focus();
+    selectPain(n);
+    return;
+  }
+  if(/^[0-9]$/.test(k)){
+    e.preventDefault();
+    selectPain(parseInt(k,10));
+  }
 }
 
 function selectPain(score){
@@ -332,10 +366,10 @@ function selectPain(score){
   __nrsScore=score; __EMR_S={sc:score};
   for(var i=0;i<=10;i++){
     var el = document.getElementById('point_'+i);
-    if(el) el.classList.remove('active');
+    if(el){ el.classList.remove('active'); el.setAttribute('aria-checked','false'); }
   }
   var sel = document.getElementById('point_'+score);
-  if(sel) sel.classList.add('active');
+  if(sel){ sel.classList.add('active'); sel.setAttribute('aria-checked','true'); }
   var level = getLevel(score);
   var en=__emrEn();
   var info=__nrsLevelInfo(score);
@@ -415,12 +449,17 @@ function __nrsExtras(){
     __nrsMountHist();
   }catch(e){}
 }
+function __nrsReplay(score){
+  if(!__nrsValid(score)){ __nrsResetView(); return; }
+  __np0(score); // 历史回放仅恢复显示，不写入新的历史记录
+  try{ __emrData(); }catch(e){}
+}
 function __nrsMountHist(){
   if(typeof TBKit==='undefined') return;
   try{
     TBKit.history.mount('#nrsHistory', function(rec){
       var s=parseInt(rec.score);
-      if(isFinite(s)) selectPain(s);
+      if(isFinite(s)) __nrsReplay(s);
     }, 8);
   }catch(e){}
 }
@@ -428,6 +467,13 @@ renderScale();
 __np0(null); // 首屏默认未评估：不生成 0 分记录，也不允许复制/导出
 ['nrsSleep','nrsActivity','nrsSite'].forEach(function(id){var el=document.getElementById(id);if(el&&el.addEventListener){el.addEventListener('change',function(){try{__emrData();}catch(e){}});el.addEventListener('input',function(){try{__emrData();}catch(e){}});}});
 __nrsMountHist();
+window.addEventListener('toolbox:langchange', function(){
+  renderScale();
+  if(__nrsScore!==null){
+    __np0(__nrsScore);
+    try{ __emrData(); }catch(e){}
+  }
+});
 
 /* —— 门诊记录（EMR note）：把护理评估结果整理成可直接粘进护理记录/病历的文本 —— */
 function __emrEn(){try{if(/lang=en-US/i.test(location.search))return true;}catch(e){}try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}return false;}
@@ -468,10 +514,10 @@ var __emrData=function(){
   var lv=getLevel(s.sc);
   var enMap=['No pain','Mild pain','Mild pain','Mild pain','Moderate pain','Moderate pain','Moderate pain','Severe pain','Severe pain','Severe pain','Severe pain'];
   var hz,he;
-  if(s.sc>=7){ hz='NRS 7–10（重度）：立即报告医生并按医嘱给予镇痛，30–60 分钟后复评；同时评估镇痛相关不良反应（呼吸抑制、恶心、镇静过度）与疼痛性质、部位、诱因。';
-    he='NRS 7-10 (severe): report to the physician immediately and give analgesia as prescribed, re-assessing in 30-60 minutes; also review opioid adverse effects (respiratory depression, nausea, oversedation) and pain character, site and triggers.'; }
-  else if(s.sc>=4){ hz='NRS 4–6（中度）：按医嘱给予镇痛并 1 小时内复评；联合非药物措施（体位、冷热敷、分散注意力），记录干预前后评分变化。';
-    he='NRS 4-6 (moderate): give analgesia as prescribed and re-assess within 1 hour; combine with non-pharmacological measures (positioning, hot/cold compress, distraction) and record the score before and after.'; }
+  if(s.sc>=7){ hz='NRS 7–10（重度）：立即报告医生并遵医嘱处理；镇痛方式、给药途径与复评时限须按医嘱和机构流程确定，具体复评间隔待临床专业人员裁断；同时评估镇痛相关不良反应（呼吸抑制、恶心、镇静过度）与疼痛性质、部位、诱因。';
+    he='NRS 7-10 (severe): report to the physician immediately and manage per orders; the analgesic route and the reassessment interval must follow the order and institutional protocol, and the exact interval is pending clinical review; also review opioid adverse effects (respiratory depression, nausea, oversedation) and pain character, site and triggers.'; }
+  else if(s.sc>=4){ hz='NRS 4–6（中度）：是否镇痛、给药途径与复评时限须按医嘱和机构流程确定，具体复评间隔待临床专业人员裁断；可联合非药物措施（体位、冷热敷、分散注意力），记录干预前后评分变化。';
+    he='NRS 4-6 (moderate): whether and how to give analgesia, the route and the reassessment interval must follow the order and institutional protocol, and the exact interval is pending clinical review; non-pharmacological measures (positioning, hot/cold compress, distraction) may be combined; record the score before and after.'; }
   else if(s.sc>=1){ hz='NRS 1–3（轻度）：可先采用非药物干预并观察，疼痛加重或影响睡眠活动时按医嘱用药。';
     he='NRS 1-3 (mild): start with non-pharmacological measures and observe; use analgesics as prescribed if pain worsens or affects sleep and activity.'; }
   else { hz='NRS 0（无痛）：按常规评估频次复评，出现新发疼痛时随时评估。';
