@@ -157,6 +157,23 @@ const CASES = [
   "expect": ["请输入待统计文本后再统计。"],
   "ref": "空态回归：textarea 清空时旧实现输出「总字符数 0 / 不含空白 0 / 中文字符 0 … 非空行 0」七项伪结果；现要求提示且不输出统计值。默认示例文本非空（含 24/11 等数值），不含该提示 ⇒ 强判别。"
 },
+{
+  "slug": "text/stats-1",
+  "clicks": [
+    "var S=String.fromCharCode;var a=__stats_1Stats('e'+S(0x301));var b=__stats_1Stats('é');var c=__stats_1Stats(S(0x301));var d=__stats_1Stats(S(0xFE0F));var e=__stats_1Stats('بَ');var f=__stats_1Stats('Hello World don’t mother-in-law');var ok=(a.enWords===1&&b.enWords===1&&c.enWords===0&&d.enWords===0&&e.enWords===0&&f.enWords===4);document.getElementById('__tbProbe').textContent='NRS1 '+(ok?'OK':'BAD a='+a.enWords+' b='+b.enWords+' c='+c.enWords+' d='+d.enWords+' e='+e.enWords+' f='+f.enWords);"
+  ],
+  "expect": ["NRS1 OK"],
+  "ref": "卡1（组合音标计词）：NFC 归一后分解 e+U+0301 与预组 é 同为 1 词；独立组合音标 U+0301、变体选择符 U+FE0F、带组合标记的阿拉伯文均不计拉丁词；撇号/连字符缩写仍并入同词（Hello/World/don’t/mother-in-law=4）。旧正则把独立标记与非拉丁标记各计 1 词 ⇒ BAD。"
+},
+{
+  "slug": "text/stats-1",
+  "inputs": { "text": "Hello World 2026" },
+  "clicks": [
+    "var __cap=[];var __tb=globalThis.TBKit;globalThis.TBKit={util:{isEn:function(){return true;},exportCsv:function(f,rows){__cap=rows;}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){},clear:function(){}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}};document.getElementById('text').value='Hello World 2026';calc();var res=String(document.getElementById('res').innerHTML);__stats_1Export();globalThis.TBKit=__tb;var h=__cap[0].join('|');var ok=h==='Metric|Value'&&__cap[4][0]==='English / Latin words'&&__cap[8][0]==='Segmentation basis'&&res.indexOf('English / Latin words:')>=0&&res.indexOf('总字符数')<0;document.getElementById('__tbProbe').textContent='NRS2 '+(ok?'OK':'BAD '+h+' res='+res.slice(0,120));"
+  ],
+  "expect": ["NRS2 OK"],
+  "ref": "卡2（英文态标签与 CSV）：isEn=true 时结果区标签与 CSV 表头/字段名必须为英文（Metric/Value、English / Latin words、Segmentation basis），不得残留中文；导出经 exportCsv 捕获行断言。修复前结果与导出恒中文 ⇒ BAD。"
+},
 
   // 第883批
   {
