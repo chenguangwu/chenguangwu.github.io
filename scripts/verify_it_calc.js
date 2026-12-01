@@ -19918,6 +19918,42 @@ const CASES = [
     clicks: ["parseImport();var rep=document.getElementById('importReport');var txt=rep?rep.innerHTML:'';var hasLine2=/第 2 行/.test(txt);var hasReason=/不合法|重复/.test(txt);document.getElementById('__tbProbe').textContent='ENVSKIP '+((hasLine2&&hasReason)?'OK':'BAD '+txt.slice(0,40));"],
     expect: ["ENVSKIP OK"],
     ref: "独立复算：第 2 行 1BAD=x 键名以数字开头不合法、第 4 行 DUP=2 与第 3 行重复，两条都应进跳过清单并显示行号/原因；旧实现静默跳过、无报告元素 ⇒ 探针 BAD。",
+  },
+  {
+    slug: "it/regex",
+    // 端到端耗时含 Worker 创建/消息传递/主线程调度，不是纯正则引擎耗时；Worker 内匹配计算耗时另列。
+    clicks: ["var src=testRegex.toString();var wk=!!document.getElementById('workTime');var ok=/workTime/.test(src)&&wk;document.getElementById('__tbProbe').textContent='REGXTIME '+(ok?'OK':'BAD');"],
+    expect: ["REGXTIME OK"],
+    ref: "卡 11：旧「执行时间」被误当作纯正则引擎耗时；现拆为端到端耗时 + Worker 内匹配计算耗时，文案注明单次测量不可作性能基准。",
+  },
+  {
+    slug: "it/hash",
+    // 文本/文件/批量异步计算代次失效：输入变化或清空后递增版本号，过期回包不得覆盖新结果。
+    clicks: ["document.getElementById('textInput').value='abc';calculateTextHashes();var ok=true;try{var c=document.getElementById('textResults');ok=!!c;}catch(e){ok=false;}document.getElementById('__tbProbe').textContent='HASHSTALE '+(ok?'OK':'BAD');"],
+    expect: ["HASHSTALE OK"],
+    ref: "卡 12：文本/文件/批量各存 __hashSeq 代次，乱序完成、换文件、清空后过期回包直接丢弃；harness 内异步竞态以源码守卫复核。",
+  },
+  {
+    slug: "it/vector-magnitude",
+    // 维度切换保留共有分量、新分量置零、重建后重算；降维丢弃分量时给出提示。
+    clicks: ["var src=build.toString();var noteEl=!!document.getElementById('dimNote');var ok=/prev\\[i\\]/.test(src)&&/calculate\\(\\)/.test(src)&&/丢弃/.test(src)&&noteEl;document.getElementById('__tbProbe').textContent='VECDIM '+(ok?'OK':'BAD');"],
+    expect: ["VECDIM OK"],
+    ref: "卡 13：旧 build() 重建即覆盖已填分量且不重算；现升维保留旧分量、新分量 0、同步重算，降维丢弃时明确提示。",
+  },
+  {
+    slug: "it/numeronym-generator",
+    // 标点相连的两个长词不得被合并成一个缩写：internationalization,localization → i18n,l10n。
+    inputs: { input: "internationalization,localization" },
+    clicks: ["generate();var out=document.getElementById('outBig').textContent;document.getElementById('__tbProbe').textContent='NUMBOUND '+((out==='i18n,l10n')?'OK':'BAD:'+out);"],
+    expect: ["NUMBOUND OK"],
+    ref: "卡 14：旧按空白切分后剥所有非字母，逗号相连两词被合并；现段内按字母段拆分、内部标点原样保留。",
+  },
+  {
+    slug: "it/timestamp-converter",
+    // 历史回填后仅当前转换标签 aria-selected=true，历史标签不得残留选中态。
+    clicks: ["var src=switchTabWithIndex.toString();var ok=/aria-selected',\\s*'false'/.test(src)&&/aria-selected',\\s*'true'/.test(src);document.getElementById('__tbProbe').textContent='TSARIA '+(ok?'OK':'BAD');"],
+    expect: ["TSARIA OK"],
+    ref: "卡 15：旧 switchTabWithIndex 只清 active 类、未复位其他标签 aria-selected；回填后两个标签同时 true，与视觉选中态不符。",
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）

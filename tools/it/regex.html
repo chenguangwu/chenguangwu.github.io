@@ -161,7 +161,7 @@
   <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2>🔍 <span data-i18n="it.regex.title" data-i18n-fb="正则表达式测试工具">Regex Tester</span></h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">用 new RegExp(表达式, 修饰符) 编译后匹配：带 g 时循环调用 exec 收集全部结果，遇到零宽匹配（match.index 等于 lastIndex）时手动把 lastIndex 加一以防死循环，匹配数超过 1000 条提前终止；不带 g 时只取首个匹配。统计：匹配数即收集条数，捕获组数 = 首个匹配长度 − 1，耗时 = performance.now 结束值 − 起始值（毫秒，保留两位）；表达式为空时不执行匹配并清零统计</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">用 new RegExp(表达式, 修饰符) 编译后匹配：带 g 时循环调用 exec 收集全部结果，遇到零宽匹配（match.index 等于 lastIndex）时手动把 lastIndex 加一以防死循环，匹配数超过 1000 条提前终止；不带 g 时只取首个匹配。统计：匹配数即收集条数，捕获组数 = 首个匹配长度 − 1；端到端耗时 = 主线程 performance.now 起止差（含 Worker 创建、消息传递与主线程调度，不是纯正则引擎耗时），Worker 内的匹配计算耗时另列；单次测量受设备与线程调度影响，不能直接作为表达式性能基准；表达式为空时不执行匹配并清零统计</div>
   <div class="formula-desc">正则表达式测试工具：匹配、提取与替换。</div>
   <ul class="formula-list">
     <li><b>元字符</b>：<code>.</code> <code>*</code> <code>+</code> <code>?</code> <code>^</code> <code>$</code> <code>[]</code> <code>()</code> <code>|</code> <code>\d</code> <code>\w</code> <code>\s</code>。</li>
@@ -208,7 +208,8 @@ IP: 192.168.1.1, 10.0.0.255
       <div class="stats-bar" id="statsBar" style="margin-top:12px;">
         <span>匹配数: <strong id="matchCount">0</strong></span>
         <span>分组数: <strong id="groupCount">0</strong></span>
-        <span>执行时间: <strong id="execTime">0</strong>ms</span>
+        <span>端到端耗时: <strong id="execTime">0</strong>ms</span>
+        <span>匹配计算: <strong id="workTime">0</strong>ms（Worker 内）</span>
       </div>
 
       <div class="toolbar" style="margin-bottom:12px;">
@@ -537,6 +538,7 @@ function testRegex(){
     document.getElementById('matchCount').textContent = '0';
     document.getElementById('groupCount').textContent = '0';
     document.getElementById('execTime').textContent = '0';
+    document.getElementById('workTime').textContent = '0';
     return;
   }
   
@@ -550,6 +552,7 @@ function testRegex(){
       document.getElementById('matchCount').textContent = '0';
       document.getElementById('groupCount').textContent = '0';
       document.getElementById('execTime').textContent = (performance.now() - t0).toFixed(2);
+      document.getElementById('workTime').textContent = '—';
       return;
     }
     const matches = res.matches.map(function(x){
@@ -561,6 +564,7 @@ function testRegex(){
     
     const t1 = performance.now();
     document.getElementById('execTime').textContent = (t1 - t0).toFixed(2);
+    document.getElementById('workTime').textContent = (res.workMs != null) ? res.workMs : '—';
     
     if(matches.length === 0){
       const __h2='<span style="color:var(--text-muted);">未匹配到任何内容</span>';resultDiv.innerHTML=__h2;
@@ -943,6 +947,7 @@ else document.addEventListener('DOMContentLoaded', __regexBoot);
 <script type="text/js-worker" id="rx-worker-src">
 self.onmessage = function(e){
   var d = e.data, o;
+  var w0 = performance.now();
   try {
     var re = new RegExp(d.pattern, d.flags);
     if (d.mode === 'test') {
@@ -984,6 +989,7 @@ self.onmessage = function(e){
   } catch (err) {
     o = { ok: false, err: String((err && err.message) || err) };
   }
+  if (o && typeof o === 'object' && o.ok) { o.workMs = +(performance.now() - w0).toFixed(2); }
   postMessage(o);
 };
 </script>

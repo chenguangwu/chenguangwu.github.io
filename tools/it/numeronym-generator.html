@@ -312,17 +312,26 @@ function generate(){
   var text=document.getElementById('input').value;
   var out=document.getElementById('result');
   if(!text.trim()){document.getElementById('outBig').textContent='—';document.getElementById('output').value='';const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0;return;}
-  var words=text.split(/\s+/);
   var minEl=document.getElementById('minLen');
   var minVal=minEl?minEl.value:7;
-  var result=words.map(function(w){return numeronym(w,minVal);}).join(' ');
+  // 先按空白分段；段内再按字母段切分：逗号、连字符、邮箱/网址内部标点原样保留，
+  // 避免「internationalization,localization」这类标点相连的两个词被当成一个片段合并缩写。
+  var words=text.split(/\s+/);
+  function convertWord(w){
+    return w.split(/([A-Za-z]+)/).map(function(tok){
+      if(/^[A-Za-z]+$/.test(tok)) return numeronym(tok,minVal);
+      return tok; // 段内分隔符原样保留，不做缩写
+    }).join('');
+  }
+  var letterCount=words.length;
+  var result=words.map(convertWord).join(' ');
   document.getElementById('outBig').textContent=result;
   var mapping=words.map(function(w){
-    var n=numeronym(w,minVal);
-    return w!==n?w+' → '+n:w;
-  }).join('\n');
+    var conv=convertWord(w);
+    return w!==conv?w+' → '+conv:w;
+  }).filter(Boolean).join('\n');
   document.getElementById('output').value=mapping;
-  const __h1='<p>✅ 已转换 <strong>'+words.length+'</strong> 个单词</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;
+  const __h1='<p>✅ 已转换 <strong>'+letterCount+'</strong> 个单词</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;
 }
 
 var __numeronym_generator_last=0,__numeronym_generator_skip=false;
