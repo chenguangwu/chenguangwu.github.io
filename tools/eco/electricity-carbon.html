@@ -113,9 +113,9 @@
 <div class="card">
     <h2 data-zh="♻️ 电力碳排放计算">♻️ Electricity Carbon Emission Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据用电量与排放因子估算 CO₂ 排放。">Estimate CO2 emissions from electricity use with the emission factor (China grid average about 0.581) for carbon accounting.</p>
-    <div class="input-row"><label for="kwh">用电量 kWh</label><input type="number" id="kwh" value="500" step="any" oninput="calc()" placeholder="如 500"></div>
+    <div class="input-row"><label for="kwh">周期总用电量 kWh</label><input type="number" id="kwh" value="500" step="any" oninput="calc()" placeholder="如 500"></div>
     <div class="input-row"><label for="factor">排放因子 kgCO₂/kWh</label><input type="number" id="factor" value="0.581" step="any" oninput="calc()" placeholder="如 0.581"></div>
-    <div class="input-row"><label for="days">天数</label><input type="number" id="days" value="30" step="any" oninput="calc()" placeholder="如 30"></div>
+    <div class="input-row"><label for="days">周期天数</label><input type="number" id="days" value="30" step="any" oninput="calc()" placeholder="如 30"></div>
     <div class="toolbar">
       <div id="electricity_carbonPresets"></div><button class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__electricity_carbonExport()">导出明细 CSV</button>
       <button class="btn" onclick="copyResult()">复制结果</button>
@@ -124,8 +124,8 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">CO₂ = 用电量 × 排放因子<br>1 棵树约年吸收 18.3 kg CO₂</div>
-    <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">中国电网平均因子约 0.581，绿电可低至 0。</p>
+    <div class="formula-eq">周期 CO₂ 排放 = 周期总用电量 × 排放因子（kg）；日均排放 = 周期排放 ÷ 周期天数（kg/日）；等效植树数量 = 周期排放 ÷ 18.3（株，按 1 棵成年乔木年吸收约 18.3 kg CO₂ 折算，为年抵消所需株数）。</div>
+    <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">中国电网平均因子约 0.581，绿电可低至 0；树木吸收量为成年乔木年平均值，未计生长周期与区域差异。</p>
   </div>
 </div>
 
@@ -220,14 +220,19 @@ function calc(){
   var __req=['kwh','factor','days'];
   if(__req.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写用电量、排放因子、天数</p>';return;}
 
-  const kwh = +document.getElementById('kwh').value || 0;
-  const factor = +document.getElementById('factor').value || 0;
-  const days = +document.getElementById('days').value || 0;
+  const kwh = +document.getElementById('kwh').value;
+  const factor = +document.getElementById('factor').value;
+  const days = +document.getElementById('days').value;
+  if([kwh,factor,days].some(function(x){return isNaN(x);})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请输入有效数值。</p>';return;}
+  if(kwh<0||factor<0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 用电量与排放因子不能为负值。</p>';return;}
+  if(days<=0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 周期天数是日均排放的分母，必须为正数。</p>';return;}
   let html = '';
   const __v0 = (kwh*factor);
   html += `<p>CO₂ 排放：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(2)}</strong> kg</p>`;
-  const __v1 = (kwh*factor/18.3);
-  html += `<p>等效树木吸收天数：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(1)}</strong> 天</p>`;
+  const __vD = (__v0/days);
+  html += `<p>日均排放：<strong style="font-size:18px;color:var(--primary);">${__vD.toFixed(2)}</strong> kg/日</p>`;
+  const __v1 = (__v0/18.3);
+  html += `<p>等效植树数量：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(1)}</strong> 株</p>`;
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {
