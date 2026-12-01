@@ -223,14 +223,32 @@
 function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
 function calc(){
   var lines=document.getElementById("data").value.split(/\n+/).map(function(s){return s.trim();}).filter(Boolean);
-  var rows=[],total=0;
+  var errors=[];
+  var merged={}, order=[];
+  var rawCount=0;
   for(var i=0;i<lines.length;i++){
     var p=lines[i].split(/[,，\t]/);
-    var name=(p[0]||"").trim(), v=parseFloat((p[1]||"").trim());
-    if(!name||isNaN(v))continue;
-    rows.push({name:name,v:v}); total+=v;
+    var name=(p[0]||"").trim();
+    var rawVote=(p[1]||"").trim();
+    var lineNo=i+1;
+    if(!name){errors.push('第 '+lineNo+' 行：缺少口味名称');continue;}
+    if(p.length<2||rawVote===''){errors.push('第 '+lineNo+' 行（'+esc(name)+'）：缺少票数');continue;}
+    if(!/^\d+$/.test(rawVote)){errors.push('第 '+lineNo+' 行（'+esc(name)+'）：票数「'+esc(rawVote)+'」须为非负整数');continue;}
+    var v=parseInt(rawVote,10);
+    var key=name.replace(/\s+/g,'');
+    if(merged[key]==null){merged[key]={name:name,v:0};order.push(key);}
+    merged[key].v+=v;
+    rawCount++;
   }
-  if(!rows.length||!total){document.getElementById("res").innerHTML='<p>请输入「口味,票数」每行一条，如：甜,40</p>';return;}
+  var res=document.getElementById("res");
+  if(errors.length){
+    res.innerHTML='<p>输入存在以下问题，请修正后再统计：</p><ul>'+errors.map(function(e){return '<li>'+e+'</li>';}).join('')+'</ul>';
+    return;
+  }
+  var rows=order.map(function(k){return merged[k];});
+  var total=rows.reduce(function(a,r){return a+r.v;},0);
+  if(!rows.length){res.innerHTML='<p>请输入「口味,票数」每行一条，如：甜,40</p>';return;}
+  if(total===0){res.innerHTML='<p>各口味票数均为 0，总票数为 0，无法计算占比。</p>';return;}
   var maxV=Math.max.apply(null,rows.map(function(r){return r.v;}));
   var top=rows.filter(function(r){return r.v===maxV;}).map(function(r){return r.name;}).join('/');
   var html='<table><thead><tr><th>口味</th><th>票数</th><th>占比</th></tr></thead><tbody>';
@@ -239,6 +257,7 @@ function calc(){
   html+='<div style="margin-top:10px;">';
   rows.forEach(function(r){var p=r.v/total*100;html+='<div style="display:flex;align-items:center;margin:4px 0;"><span style="width:64px;font-size:12px;">'+esc(r.name)+'</span><div style="flex:1;background:var(--border);border-radius:6px;height:16px;overflow:hidden;"><div style="width:'+p.toFixed(1)+'%;background:var(--tool-accent,#B23A08);height:100%;"></div></div><span style="width:58px;text-align:right;font-size:12px;">'+p.toFixed(1)+'%</span></div>';});
   html+='</div>';
+  if(rawCount>rows.length){html+='<p style="font-size:12px;color:var(--text-muted);">已将 '+rawCount+' 行中同名口味合并为 '+rows.length+' 类，占比与最高项按合并后合计票数计算。</p>';}
   html+='<p>总样本：<strong>'+total+'</strong> ｜ 最偏好：<strong>'+top+'</strong></p>';
   const __g2=html;document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
