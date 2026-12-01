@@ -25,7 +25,7 @@ window.INDUSTRY_INFO = {
   'math'                 : { name: '数学计算', icon: '🧮', hot: 610382 },
   'hydraulic'            : { name: '水利工程', icon: '💧', hot: 605474 },
   'automotive'           : { name: '汽车交通', icon: '🚗', hot: 598407 },
-  'materials'            : { name: '材料科学', icon: '🧱', hot: 537632 },
+  'materials'            : { name: '材料科学', icon: '🧱', hot: 537630 },
   'general'              : { name: '通用工程', icon: '🛠️', hot: 520273 },
   'optical'              : { name: '视光科学', icon: '👓', hot: 512040 },
   'meteorology'          : { name: '气象天气', icon: '🌤️', hot: 497751 },
