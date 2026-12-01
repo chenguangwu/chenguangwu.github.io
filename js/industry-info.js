@@ -32,7 +32,7 @@ window.INDUSTRY_INFO = {
   'chemistry'            : { name: '化学', icon: '🧪', hot: 492852 },
   'realestate'           : { name: '房地产', icon: '🏘️', hot: 488601 },
   'robotics'             : { name: '机器人学', icon: '🤖', hot: 487669 },
-  'surveying'            : { name: '测绘工程', icon: '📐', hot: 484506 },
+  'surveying'            : { name: '测绘工程', icon: '📐', hot: 472495 },
   'geometry'             : { name: '几何', icon: '📐', hot: 465392 },
   'signal'               : { name: '信号系统', icon: '📡', hot: 462772 },
   'energy'               : { name: '能源电力', icon: '⚡', hot: 461899 },
