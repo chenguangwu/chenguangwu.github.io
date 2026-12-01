@@ -125,7 +125,7 @@
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">Td=243.04·ln(e/6.1094)/(17.625−ln(e/6.1094))；空气密度考虑水汽影响。</div>
-      <p class="formula-desc">由气温、相对湿度与气压计算饱和水汽压、实际水汽压、露点温度与空气密度</p>
+      <div class="formula-desc">由气温、相对湿度与气压计算饱和水汽压、实际水汽压、露点温度与空气密度</div>
     </div>
     <div class="field-grid">
       <div><label for="temp">气温 T (°C)</label><input type="number" id="temp" value="25" step="0.1" oninput="calc()" placeholder="如 25"></div>
@@ -212,26 +212,35 @@
 function v(id){return parseFloat(document.getElementById(id).value);}
 var Rd=287.058,Rv=461.495;
 function calc(){
+  var tEl=document.getElementById('temp'),rhEl=document.getElementById('rh'),pEl=document.getElementById('pres');
+  var rawT=String(tEl.value==null?'':tEl.value).trim(),rawRh=String(rhEl.value==null?'':rhEl.value).trim(),rawP=String(pEl.value==null?'':pEl.value).trim();
   var T=v('temp'),RH=v('rh'),P=v('pres');
   var grid=document.getElementById('grid'),det=document.getElementById('detail');
-  if(isNaN(T)||isNaN(RH)||isNaN(P)){grid.innerHTML='';det.innerHTML='';return;}
-  if(T<-273.15){grid.innerHTML='<p style="color:var(--danger)">⚠ 气温不能低于 −273.15 °C。</p>';det.innerHTML='';return;}
+  if(rawT===''||rawRh===''||rawP===''||isNaN(T)||isNaN(RH)||isNaN(P)){grid.innerHTML='';det.innerHTML='<p style="color:var(--danger)">⚠ 请完整填写气温、相对湿度与气压。</p>';return;}
+  if(T<=-273.15){grid.innerHTML='<p style="color:var(--danger)">⚠ 气温不能低于 −273.15 °C（绝对零度，绝对温度必须大于 0 K）。</p>';det.innerHTML='';return;}
   if(RH<0||RH>100){grid.innerHTML='<p style="color:var(--danger)">⚠ 相对湿度请输入 0–100% 之间的数值。</p>';det.innerHTML='';return;}
   if(!(P>0)){grid.innerHTML='<p style="color:var(--danger)">⚠ 气压必须大于 0 hPa。</p>';det.innerHTML='';return;}
+  var outOfRange=(T<-45||T>60);
   var es=6.1094*Math.exp(17.625*T/(T+243.04));
   var e=es*RH/100;
   if(P<=e){grid.innerHTML='<p style="color:var(--danger)">⚠ 气压必须大于实际水汽压，请检查湿度与气压输入。</p>';det.innerHTML='';return;}
-  var lne=Math.log(e/6.1094);
-  var Td=243.04*lne/(17.625-lne);
+  var Td=null;
+  if(e>0){var lne=Math.log(e/6.1094);Td=243.04*lne/(17.625-lne);}
   var Tk=T+273.15;
   var pd=P-e;
   var rho=pd*100/(Rd*Tk)+e*100/(Rv*Tk);
+  var tdVal=Td===null?'—':Td.toFixed(1)+'°';
   const __g3='<div class="result-item"><div class="val">'+es.toFixed(2)+'</div><div class="lbl">饱和水汽压 hPa</div></div>'+
     '<div class="result-item"><div class="val">'+e.toFixed(2)+'</div><div class="lbl">实际水汽压 hPa</div></div>'+
-    '<div class="result-item"><div class="val">'+Td.toFixed(1)+'°</div><div class="lbl">露点温度 °C</div></div>'+
+    '<div class="result-item"><div class="val">'+tdVal+'</div><div class="lbl">露点温度 °C</div></div>'+
     '<div class="result-item"><div class="val">'+rho.toFixed(3)+'</div><div class="lbl">空气密度 kg/m³</div></div>';grid.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  const __g4='<p>📊 当气温 <strong>'+T.toFixed(1)+'°C</strong>、相对湿度 <strong>'+RH.toFixed(0)+'%</strong>、气压 <strong>'+P.toFixed(1)+' hPa</strong> 时：</p>'+
-    '<p>空气中的水汽尚未饱和，露点为 <strong>'+Td.toFixed(1)+'°C</strong>（气温降至该值时开始结露）。</p>'+
+  var warnLine=outOfRange?'<p style="color:var(--warn)">⚠ Magnus-Tetens 饱和水汽压经验式的常用温区约为 −45～60 °C，当前气温在区间外，结果精度下降、仅供参考。</p>':'';
+  var stateLine;
+  if(RH<=0){stateLine='相对湿度为 0%（近于绝对干燥），空气中实际水汽压趋近于 0，露点温度在本模型下不可表示。';}
+  else if(RH>=100){stateLine='相对湿度已达 100%，空气中水汽饱和，露点等于气温（'+T.toFixed(1)+'°C）。';}
+  else{stateLine='空气中的水汽尚未饱和，露点为 <strong>'+Td.toFixed(1)+'°C</strong>（气温降至该值时开始结露）。';}
+  const __g4=warnLine+'<p>📊 当气温 <strong>'+T.toFixed(1)+'°C</strong>、相对湿度 <strong>'+RH.toFixed(0)+'%</strong>、气压 <strong>'+P.toFixed(1)+' hPa</strong> 时：</p>'+
+    '<p>'+stateLine+'</p>'+
     '<p>空气密度 <strong>'+rho.toFixed(3)+' kg/m³</strong>，干空气密度约 '+(pd*100/(Rd*Tk)).toFixed(3)+' kg/m³。</p>';det.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){

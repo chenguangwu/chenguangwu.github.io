@@ -93,7 +93,7 @@
       "name": "云底高度准吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "是近似，假设云由地面空气抬升凝结而成；层云较准，积云因对流会偏低。"
+        "text": "是近似，假设云由地面空气抬升凝结而成，基准为输入气团起始高度附近；层云较准，积云因对流会偏低，不能替代激光云高仪实测或航空天气资料。"
       }
     }
   ]
@@ -132,8 +132,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="由气温与露点差，按经验规则 H ≈ (T − Td) × 125（米/℃）估算云底高度。">Estimate cloud base height from surface temperature and dew point.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">云底高度：H = (T − T_d) × 125（m，气温露点差每 1℃ 按 125m 抬升）；联动卡：温度露点差 = T − T_d、英尺口径 = H ÷ 0.3048、露点华氏 = T_d × 1.8 + 32。校验：无强校验，空值按 0 兜底。判据：无固定分级，露点差越大云底越高、趋 0 时近地面凝结成雾。</div>
-      <p class="formula-desc">由气温与露点差，按经验规则 H ≈ (T − Td) × 125（米/℃）估算云底高度。</p>
+      <div class="formula-eq">抬升凝结高度近似：H = (T − T_d) × 125（m，气温露点差每 1℃ 按 125m 抬升）；H 为相对输入气团起始高度的云底估算，非海拔高度。联动卡：温度露点差 = T − T_d、英尺口径 = H ÷ 0.3048、露点华氏 = T_d × 1.8 + 32；选填站点海拔后，近似海拔高度 ≈ 站点海拔 + H。校验：气温/露点留空或非数值时提示补填；露点高于气温时无物理意义。判据：无固定分级，露点差越大云底越高、趋 0 时近地面凝结成雾。</div>
+      <div class="formula-desc">由气温与露点差，按经验规则 H ≈ (T − Td) × 125（米/℃）估算相对起始气团的抬升凝结高度。</div>
     </div>
 
     <div class="input-row">
@@ -144,6 +144,10 @@
       <div>
         <label for="Td">露点 Td (°C)</label>
         <input type="number" id="Td" value="15" step="0.5" placeholder="如 15">
+      </div>
+      <div>
+        <label for="elev">站点海拔 (m，选填)</label>
+        <input type="number" id="elev" step="1" placeholder="如 500，可留空">
       </div>
     </div>
 
@@ -185,6 +189,7 @@
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
         <li>经验规则（约 125 m/℃），与气压、抬升率有关，作近似。</li>
+        <li>结果为相对起始气团的抬升凝结高度（LCL）估算，非实测海拔；受气团混合、云型影响，不能替代激光云高仪或航空天气资料。</li>
       </ul>
     </div>
   </div>
@@ -226,15 +231,19 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
             const rawT=document.getElementById('T').value.trim(), rawTd=document.getElementById('Td').value.trim();
-            const T=parseFloat(rawT), Td=parseFloat(rawTd);
+            const rawEl=String(document.getElementById('elev').value==null?'':document.getElementById('elev').value).trim();
+            const T=parseFloat(rawT), Td=parseFloat(rawTd), El=rawEl===''?null:parseFloat(rawEl);
             if(rawT===''||rawTd===''||!isFinite(T)||!isFinite(Td)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 气温与露点都必须为有效数值（°C）</p>');const tb=document.getElementById('cloud_base_heightTable');if(tb)tb.innerHTML='';return;}
+            if(rawEl!==''&&!isFinite(El)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 站点海拔须为有效数值（m），或留空不填。</p>');const tb=document.getElementById('cloud_base_heightTable');if(tb)tb.innerHTML='';return;}
             if(Td>T){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 露点不得高于气温（Td='+Td+'°C &gt; T='+T+'°C；否则云底高度为负、无物理意义）</p>');const tb=document.getElementById('cloud_base_heightTable');if(tb)tb.innerHTML='';return;}
             const H = (T - Td) * 125;
-            const __g1=dataGrid([ [H.toFixed(0)+' m', '估算云底高度 H=(T−Td)×125'],
+            const rows=[ [H.toFixed(0)+' m', '估算云底高度 H（相对起始气团）'],
                 [(T-Td).toFixed(2), '温度露点差 (°C)'],
                 [(H/0.3048).toFixed(1), '云底高度 (ft 英尺)'],
-                [(Td*1.8+32).toFixed(2), '露点华氏温度 (°F)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+                [(Td*1.8+32).toFixed(2), '露点华氏温度 (°F)'] ];
+            if(El!==null) rows.push([(El+H).toFixed(0)+' m', '近似海拔高度（站点海拔 + H）']);
+            const __g1=dataGrid(rows)+'<div style="font-size:12px;color:var(--text-muted);margin-top:8px;">H 为地面气团抬升凝结高度（LCL）的经验近似，基准为输入气团起始高度附近；受气团混合、云型与抬升率影响，不能替代激光云高仪实测或航空天气资料。</div>';
+            ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('T').value = 25;
       document.getElementById('Td').value = 15;
@@ -245,24 +254,26 @@ function __cloud_base_heightNum(id){var e=document.getElementById(id);var v=e?pa
 function __cloud_base_heightExtras(){
     function __cloud_base_heightRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var rawT=__cloud_base_heightRaw('T'), rawTd=__cloud_base_heightRaw('Td');
-    var T=num('T'), Td=num('Td');
-    if(rawT===''||rawTd===''||!isFinite(parseFloat(rawT))||!isFinite(parseFloat(rawTd))||Td>T){
+    var rawT=__cloud_base_heightRaw('T'), rawTd=__cloud_base_heightRaw('Td'), rawEl=__cloud_base_heightRaw('elev');
+    var T=num('T'), Td=num('Td'), El=rawEl===''?null:parseFloat(rawEl);
+    if(rawT===''||rawTd===''||!isFinite(parseFloat(rawT))||!isFinite(parseFloat(rawTd))||Td>T||(rawEl!==''&&!isFinite(El))){
         var tb=document.getElementById('cloud_base_heightTable');if(tb)tb.innerHTML='';
         return;
     }
     var H = (T - Td) * 125;
     var en=TBKit.util.isEn();
-    TBKit.matrix.table('#cloud_base_heightTable',{
-        head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['估算云底高度 H=(T−Td)×125', H.toFixed(0)+' m'],
+    var rows=[
+            ['估算云底高度 H（相对起始气团）', H.toFixed(0)+' m'],
             ['温度露点差 (°C)', (T-Td).toFixed(2)],
             ['云底高度 (ft 英尺)', (H/0.3048).toFixed(1)],
-            ['露点华氏温度 (°F)', (Td*1.8+32).toFixed(2)],
-        ]
+            ['露点华氏温度 (°F)', (Td*1.8+32).toFixed(2)]
+        ];
+    if(El!==null) rows.push(['近似海拔高度（站点海拔 + H）', (El+H).toFixed(0)+' m']);
+    TBKit.matrix.table('#cloud_base_heightTable',{
+        head: en?['Item','Value']:['项目','数值'],
+        rows: rows
     });
-    TBKit.history.record({T:__cloud_base_heightRaw('T'), Td:__cloud_base_heightRaw('Td'), H:H});
+    TBKit.history.record({T:__cloud_base_heightRaw('T'), Td:__cloud_base_heightRaw('Td'), elev:rawEl, H:H});
     function __cloud_base_heightRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#cloud_base_heightHist',function(rec){ __cloud_base_heightRestore(rec); calcTool(); });
     TBKit.util.diffBox('#cloud_base_heightDiff',['H']);
@@ -316,12 +327,12 @@ else document.addEventListener('DOMContentLoaded', __cloud_base_heightBoot);
 <li>航空/通航判断云底是否够低影响起降。</li>
 <li>预报员用干湿球差快速估云高。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">温差估云高</div><div class="dd-ex-body">气温 20°C、露点 10°C，温差 10°C → <a class="term-link" href="/guides/cloud-base-height-guide.html">云底高度</a>=10/2.5×1000=4000 ft≈1220 m（经验率每温差 1°C 约 400 ft）。</div></div>
-<div class="dd-example"><div class="dd-ex-title">低云预警</div><div class="dd-ex-body">温差仅 2°C → 云底≈800 ft≈240 m，属低云，通航需谨慎。</div></div>
+<div class="dd-example"><div class="dd-ex-title">温差估云高</div><div class="dd-ex-body">气温 20°C、露点 10°C，温差 10°C → H≈10×125=1250 m（约 4100 ft），为相对地面气团起始高度的抬升凝结高度（LCL）近似。</div></div>
+<div class="dd-example"><div class="dd-ex-title">低云预警</div><div class="dd-ex-body">温差仅 2°C → H≈250 m（约 820 ft），属低云，通航需谨慎。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>2.5 这个系数是哪来的？</dt><dd>干绝热(9.8°C/km)与露点直减(约 2°C/km)之差约 8°C/km，换算成每 °C 温差≈125 m，经验取 122 m（400 ft）。</dd>
-<dt>云底高度准吗？</dt><dd>是近似，假设云由地面空气抬升凝结而成；层云较准，积云因对流会偏低。</dd>
+<dt><a class="term-link" href="/guides/cloud-base-height-guide.html">云底高度</a>准吗？</dt><dd>是近似，假设云由地面空气抬升凝结而成，基准为输入气团起始高度附近；层云较准，积云因对流会偏低，不能替代激光云高仪实测或航空天气资料。</dd>
 </dl>
 </div>
 </section>
