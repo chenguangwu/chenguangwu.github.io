@@ -217,6 +217,13 @@
       </div>
     </div>
     <div id="stageFieldHint" class="formula-desc" style="font-size:12.5px;color:var(--text-muted);margin:4px 0 10px;"></div>
+    <div class="input-row" style="margin-bottom:10px;">
+      <div style="flex:1;">
+        <label for="observedWound">本次实际创面所见（必填，按本次观察填写）</label>
+        <textarea id="observedWound" rows="3" oninput="generate()" placeholder="如：骶尾部 3×2 cm 浅表溃疡，基底红粉色，少量浆液性渗出，周围皮肤完整" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--border);border-radius:8px;font-family:inherit;"></textarea>
+      </div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:0 0 12px;"><input type="checkbox" id="confirmObserved" onchange="generate()" style="margin-top:2px;"> <span>我已核对：以上创面所见为本次实际观察，分期典型特征仅作参考，不冒充实际所见。</span></label>
     <div class="result-box" id="result">
       <div class="desc-output" id="descOutput"></div>
     </div>
@@ -406,12 +413,17 @@ function generate(){
   var d = dVal === '' ? 0 : parseFloat(dVal);
   var exudate = document.getElementById('exudate').value;
   var surrounding = document.getElementById('surrounding').value;
+  var observed = (document.getElementById('observedWound').value||'').trim();
+  var confirmed = !!(document.getElementById('confirmObserved')||{}).checked;
   
-  // D-N123：尺寸缺失/非正数时不生成记录，避免出现「0cm × 2cm」这类伪测量值
-  if(!isFinite(l) || !isFinite(w) || !isFinite(d) || l <= 0 || w <= 0 || d < 0){
+  // 尺寸缺失/非正数、未选部位、未填写并确认实际所见时不生成记录，避免模板冒充实际观察
+  if(!isFinite(l) || !isFinite(w) || !isFinite(d) || l <= 0 || w <= 0 || d < 0 || locations.length===0 || observed==='' || !confirmed){
     __EMR_S = null;
     __clearEmr();
-    document.getElementById('descOutput').innerHTML = '<p style="color:var(--danger)">⚠ 请填写有效的创面尺寸：长、宽须 &gt;0 cm，深度可留空或 ≥0 cm。尺寸无效时不生成护理记录，也不可复制。</p>';
+    var msg = (!isFinite(l) || !isFinite(w) || !isFinite(d) || l <= 0 || w <= 0 || d < 0)
+      ? '请填写有效的创面尺寸：长、宽须 >0 cm，深度可留空或 ≥0 cm。'
+      : (locations.length===0 ? '请至少选择一个创面部位。' : (observed==='' ? '请填写本次实际创面所见。' : '请勾选确认以上所见为本次实际观察。'));
+    document.getElementById('descOutput').innerHTML = '<p style="color:var(--danger)">⚠ '+msg+' 未完成前不生成护理记录，也不可复制。</p>';
     return;
   }
   
@@ -420,16 +432,16 @@ function generate(){
   if(dState === 'unmeasured') sizeStr += '（深度未测）';
   else if(dState === 'zero') sizeStr += '（深度 0 cm）';
   
-  __EMR_S={st:currentStage, nm:s.name, l:l, w:w, d:d, dState:dState, ex:exudate, su:surrounding, loc:locStr};
+  __EMR_S={st:currentStage, nm:s.name, l:l, w:w, d:d, dState:dState, ex:exudate, su:surrounding, loc:locStr, obs:observed};
   var html = '<h3>' + s.name + '</h3>';
   
   html += '<div class="desc-section"><div class="section-title">📍 部位</div><div class="section-content">' + locStr + '</div></div>';
   
   html += '<div class="desc-section"><div class="section-title">📐 创面大小</div><div class="section-content">' + sizeStr + '</div></div>';
   
-  html += '<div class="desc-section"><div class="section-title">👁️ 外观描述</div><div class="section-content">' + s.appearance + '。</div></div>';
+  html += '<div class="desc-section"><div class="section-title">👁️ 本次实际创面所见</div><div class="section-content">' + observed + '</div></div>';
   
-  html += '<div class="desc-section"><div class="section-title">🧬 组织情况</div><div class="section-content">' + s.tissue + '。</div></div>';
+  html += '<div class="desc-section"><div class="section-title">📖 分期典型参考（非本次实际所见）</div><div class="section-content">外观：' + s.appearance + '。组织：' + s.tissue + '。</div></div>';
   
   if(currentStage !== '1' && currentStage !== 'dti'){
     html += '<div class="desc-section"><div class="section-title">💧 渗出液</div><div class="section-content">' + exudate + '。</div></div>';
@@ -442,29 +454,15 @@ function generate(){
 }
 
 function copyDesc(){
-  var s = stages[currentStage];
-  var locations = [];
-  document.querySelectorAll('#locationCheck input:checked').forEach(function(cb){ locations.push(cb.value); });
-  var locStr = locations.length > 0 ? locations.join('、') : '未指定部位';
-  var l = parseFloat(document.getElementById('woundL').value);
-  var w = parseFloat(document.getElementById('woundW').value);
-  var dRaw = document.getElementById('woundD').value;
-  var d = dRaw === '' ? 0 : parseFloat(dRaw);
-  var dState = dRaw === '' ? 'unmeasured' : (d === 0 ? 'zero' : 'measured');
-  var exudate = document.getElementById('exudate').value;
-  var surrounding = document.getElementById('surrounding').value;
-  
-  if(!isFinite(l) || !isFinite(w) || !isFinite(d) || l <= 0 || w <= 0 || d < 0){
-    if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast('长、宽须 >0 cm 才能复制护理记录', 'warning');
-    return;
+  if(!__EMR_S){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast('请先选择部位、填写并确认本次实际创面所见后再复制','warning'); return; }
+  var s=stages[__EMR_S.st], x=__EMR_S;
+  var depthText = x.dState==='unmeasured' ? '未测量（未记录）' : (x.d + ' cm' + (x.dState==='zero' ? '（记录值）' : ''));
+  var text = '压力性损伤护理记录\n分期：' + s.name + '\n部位：' + x.loc + '\n大小：' + x.l + '×' + x.w + (x.d>0 ? '×' + x.d : '') + 'cm\n深度：' + depthText + '\n本次实际创面所见：' + x.obs;
+  if(x.st !== '1' && x.st !== 'dti'){
+    text += '\n渗出液：' + x.ex;
   }
-  
-  var depthText = dState==='unmeasured' ? '未测量（未记录）' : (d + ' cm' + (dState==='zero' ? '（记录值）' : ''));
-  var text = '压力性损伤护理记录\n分期：' + s.name + '\n部位：' + locStr + '\n大小：' + l + '×' + w + (d>0 ? '×' + d : '') + 'cm\n深度：' + depthText + '\n外观：' + s.appearance + '\n组织：' + s.tissue;
-  if(currentStage !== '1' && currentStage !== 'dti'){
-    text += '\n渗出液：' + exudate;
-  }
-  text += '\n周围皮肤：' + surrounding;
+  text += '\n周围皮肤：' + x.su;
+  text += '\n分期典型参考（非实际所见）：外观 ' + s.appearance + '；组织 ' + s.tissue + '；风险 ' + s.risk;
   text += '\n记录时间：' + new Date().toLocaleString('zh-CN');
   ToolBox.copyText(text, i18nText('msg404'));
 }

@@ -343,6 +343,21 @@ function todayStr(){
   function p(n){ return String(n).padStart(2,'0'); }
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
 }
+
+function __dayStartTs(){ var d=new Date(); d.setHours(0,0,0,0); return d.getTime(); }
+function __dayEndTs(){ return __dayStartTs()+86400000; }
+function __sessionDaySec(s){
+  var start=Number(s.startTs), end=Number(s.endTs); if(!isFinite(start)) return 0;
+  if(!isFinite(end)) end=Date.now();
+  var ds=__dayStartTs(), de=__dayEndTs();
+  return Math.max(0, (Math.min(end,de)-Math.max(start,ds))/1000);
+}
+function __todaySessions(){
+  var ds=__dayStartTs(), de=__dayEndTs();
+  var arr=sessions.filter(function(s){ var st=Number(s.startTs), en=isFinite(Number(s.endTs))?Number(s.endTs):Date.now(); return st<de && en>ds; });
+  if(active){ arr.push({patient:active.patient,type:active.type,startTs:active.startTs,endTs:Date.now(),duration:0,skin:'',note:'',active:true}); }
+  return arr;
+}
 function fmtDateTimeLocal(d){
   function p(n){ return String(n).padStart(2,'0'); }
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
@@ -751,10 +766,10 @@ function __rstChart(){
   var host=document.getElementById('rstChart'); if(!host) return;
   var en=(typeof TBKit.util!=='undefined'&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var today=todayStr();
-  var todaySessions=sessions.filter(function(s){ return s.date===today; });
+  var todaySessions=__todaySessions();
   if(todaySessions.length){
     var byPt={};
-    todaySessions.forEach(function(s){ byPt[s.patient]=(byPt[s.patient]||0)+(+s.duration||0); });
+    todaySessions.forEach(function(s){ byPt[s.patient]=(byPt[s.patient]||0)+__sessionDaySec(s); });
     var keys=Object.keys(byPt);
     var labels=[],data=[];
     keys.forEach(function(pt,i){
@@ -762,7 +777,7 @@ function __rstChart(){
       data.push(Math.round((byPt[pt]||0)/60));
     });
     TBKit.chart.bar('#rstChart',{
-      title:en?'Restraint duration today by patient (minutes)':'今日各患者约束时长 (分钟)',
+      title:en?'Restraint duration today by patient (minutes)':'今日各患者约束覆盖时长 (分钟)',
       labels:labels,series:[{name:en?'Minutes':'分钟',data:data}],height:260
     });
     return;
@@ -788,10 +803,10 @@ function __rstTable(){
   title.textContent=en?'Restraint schedule':'约束护理明细';
   var rows=[];
   var today=todayStr();
-  var todaySessions=sessions.filter(function(s){return s.date===today;});
+  var todaySessions=__todaySessions();
   if(todaySessions.length){
     var byPt={};
-    todaySessions.forEach(function(s){byPt[s.patient]=(byPt[s.patient]||0)+(+s.duration||0);});
+    todaySessions.forEach(function(s){byPt[s.patient]=(byPt[s.patient]||0)+__sessionDaySec(s);});
     Object.keys(byPt).forEach(function(pt,i){rows.push({name:en?('Patient '+(i+1)):pt,val:Math.round((byPt[pt]||0)/60)});});
   }else{
     var zh=['预警 (1.5小时)','必须松解 (2小时)','单次松解下限','单次松解上限'];
@@ -815,9 +830,9 @@ function renderDaily(){
   var grid = document.getElementById('dailyGrid');
   var detail = document.getElementById('dailyDetail');
   var today = todayStr();
-  var todaySessions = sessions.filter(function(s){ return s.date === today; });
+  var todaySessions = __todaySessions();
 
-  if(sessions.length === 0){
+  if(sessions.length === 0 && !active){
     grid.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:20px 0;grid-column:1/-1;">暂无数据</p>';
     detail.innerHTML = '';
     return;
@@ -827,7 +842,7 @@ function renderDaily(){
   var patientSet = {};
   var typeSet = {};
   todaySessions.forEach(function(s){
-    totalSec += s.duration;
+    totalSec += __sessionDaySec(s);
     patientSet[s.patient] = (patientSet[s.patient] || 0) + 1;
     typeSet[s.type] = (typeSet[s.type] || 0) + 1;
   });
@@ -835,8 +850,8 @@ function renderDaily(){
   var totalM = Math.floor((totalSec % 3600) / 60);
 
   grid.innerHTML =
-    statCard(todaySessions.length, '今日松解次数') +
-    statCard(totalH + '时' + totalM + '分', '今日约束总时长') +
+    statCard(todaySessions.filter(function(s){return !s.active;}).length, '今日松解次数') +
+    statCard(totalH + '时' + totalM + '分', '今日约束覆盖时长') +
     statCard(Object.keys(patientSet).length, '约束患者数') +
     statCard(Object.keys(typeSet).length, '约束类型数');
 
@@ -847,8 +862,8 @@ function renderDaily(){
     var ptSec = 0;
     var abnormal = 0;
     ptSessions.forEach(function(s){
-      ptSec += s.duration;
-      if(s.skin !== '正常') abnormal++;
+      ptSec += __sessionDaySec(s);
+      if(s.skin && s.skin !== '正常') abnormal++;
     });
     var ph = Math.floor(ptSec / 3600);
     var pm = Math.floor((ptSec % 3600) / 60);
@@ -859,7 +874,7 @@ function renderDaily(){
   });
 
   // 皮肤异常列表
-  var abnormalList = todaySessions.filter(function(s){ return s.skin !== '正常'; });
+  var abnormalList = todaySessions.filter(function(s){ return s.skin && s.skin !== '正常'; });
   if(abnormalList.length > 0){
     html += '<div class="tip-box tip-warn" style="margin-top:12px;"><strong>⚠️ 今日皮肤异常记录 (' + abnormalList.length + ')</strong><ul style="margin-top:6px;padding-left:18px;">';
     abnormalList.forEach(function(s){

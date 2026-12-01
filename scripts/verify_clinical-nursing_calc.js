@@ -448,8 +448,10 @@ const CASES = [
     "woundW": "2",
     "woundD": "0.5",
     "exudate": "中等量浆液性",
-    "surrounding": "红斑"
+    "surrounding": "红斑",
+    "observedWound": "骶尾部溃疡"
   },
+  "checkIds": ["confirmObserved"],
   "clicks": [
     "selectStage(\"3\",{classList:{add:function(){}}})"
   ],
@@ -467,7 +469,7 @@ const CASES = [
   },
   "clicks": ["generate()"],
   "expect": [
-    "尺寸无效时不生成护理记录，也不可复制"
+    "请填写有效的创面尺寸"
   ],
   "ref": "D-N123 尺寸守卫：长清空/填 0 时旧实现 `parseFloat||0` 仍输出「0cm × 2cm」并生成记录；修复后前置校验 l>0 && w>0 && d≥0，失败时只显示红字提示并清空 EMR。默认 3×2×0 不含该提示 ⇒ 强判别。"
 },
@@ -480,7 +482,7 @@ const CASES = [
   },
   "clicks": ["generate()"],
   "expect": [
-    "尺寸无效时不生成护理记录，也不可复制"
+    "请填写有效的创面尺寸"
   ],
   "ref": "D-N123 负深度：深度允许留空或 ≥0，输入 -1 属非法测量值，旧实现会拼出「3cm × 2cm × -1cm」并写入记录；修复后命中同一守卫。默认深度 0 合法，不触发提示。"
 },
@@ -830,13 +832,15 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/pressure-injury-description",
-    inputs: { woundL: "3", woundW: "2", woundD: "" },
+    inputs: { woundL: "3", woundW: "2", woundD: "", observedWound: "骶尾部浅表溃疡" },
+    checkIds: ["confirmObserved"],
     expect: ["深度未测"],
     ref: "未测深度：深度留空时不能当作 0，创面大小应标「深度未测」；旧实现 dRaw==='' 转 0 并省略深度，无法区分未测与实测 0。默认 0 走「深度 0 cm」分支，零交集。"
   },
   {
     slug: "clinical-nursing/pressure-injury-description",
-    inputs: { woundL: "6", woundW: "2", woundD: "0" },
+    inputs: { woundL: "6", woundW: "2", woundD: "0", observedWound: "骶尾部浅表溃疡" },
+    checkIds: ["confirmObserved"],
     clicks: ["selectStage('3',{classList:{add:function(){}}})"],
     expect: ["6×2cm（深度 0 cm）"],
     ref: "实测零深度：填 0 表示记录为 0，应显示「深度 0 cm」；默认 3×2cm 零交集。"
@@ -972,7 +976,8 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/pressure-injury-description",
-    inputs: { woundL: "3", woundW: "2", woundD: "0" },
+    inputs: { woundL: "3", woundW: "2", woundD: "0", observedWound: "骶尾部浅表溃疡" },
+    checkIds: ["confirmObserved"],
     clicks: ["selectStage('2',{classList:{add:function(){}}});generate();document.getElementById('descOutput').innerHTML+='<div>PIQUAL '+((window.__EMR_NOTE&&window.__EMR_NOTE.indexOf('处置建议待伤口/造口专科评估')>=0&&window.__EMR_NOTE.indexOf('非个体医嘱')>=0)?'OK':'BAD')+'</div>';"],
     expect: ["PIQUAL OK"],
     ref: "处置建议限定：压力性损伤生成的护理记录必须标明建议待伤口/造口专科评估、非个体医嘱，并提示结合灌注/焦痂/感染；旧文案把清创、敷料、换药间隔直接写成处置指令。"
@@ -1406,6 +1411,38 @@ const CASES = [
     clicks: ["completedSteps=steps.map(function(_,i){return i;});startTime=Date.now()-30000;freezeElapsed();document.getElementById('flowSteps').innerHTML+='<div>FALLT21 00:30</div>';"],
     expect: ["FALLT21 00:30"],
     ref: "跌倒完成后冻结用时：全部步骤完成时把当前用时写入 pausedElapsed/replayElapsed，导出与历史都读同一冻结值；旧实现只停显示定时器，导出仍按当前时间计算。"
+  },
+
+
+  {
+    slug: "clinical-nursing/pressure-injury-description",
+    clicks: ["document.getElementById('woundL').value='3';document.getElementById('woundW').value='2';document.getElementById('exudate').value='少量浆液性';document.querySelectorAll('#locationCheck input')[0].checked=true;document.getElementById('observedWound').value='骶尾部 3x2cm 浅表溃疡';document.getElementById('confirmObserved').checked=true;generate();document.getElementById('descOutput').innerHTML=document.getElementById('descOutput').innerHTML+'<div>PRESSURE '+!!window.__EMR_S+'</div>';"],
+    expect: ["本次实际创面所见", "分期典型参考（非本次实际所见）"],
+    ref: "压疮记录必须填写并确认本次实际创面所见后才生成；模板分期特征明确标注为非本次实际所见。"
+  },
+  {
+    slug: "clinical-nursing/pressure-injury-description",
+    clicks: ["document.getElementById('woundL').value='3';document.getElementById('woundW').value='2';document.querySelectorAll('#locationCheck input')[0].checked=true;document.getElementById('observedWound').value='';document.getElementById('confirmObserved').checked=false;generate();document.getElementById('descOutput').innerHTML+='<div>PRESSURE-EMPTY '+!!window.__EMR_S+'</div>';"],
+    expect: ["请填写本次实际创面所见"],
+    ref: "未填写或未确认实际所见时不得生成记录，__EMR_S 必须为空。"
+  },
+  {
+    slug: "clinical-nursing/cycle-7",
+    clicks: ["var ds=__dayStartTs();sessions=[{patient:'跨日患者',type:'约束',startTs:ds-7200000,endTs:ds+3600000,duration:10800,date:'x'}];active=null;renderDaily();document.getElementById('dailyGrid').innerHTML+='<div>CROSS '+__sessionDaySec(sessions[0])+'</div>';"],
+    expect: ["CROSS 3600", "今日约束覆盖时长"],
+    ref: "跨日约束只计今日日界内交集秒数，不再把昨日时长整段计入今日。"
+  },
+  {
+    slug: "clinical-nursing/restraint-duration",
+    clicks: ["document.getElementById('startTime').value='08:00';document.getElementById('totalHours').value='4';calc();var cap='';globalThis.ToolBox={copyText:function(t){cap=t;},showToast:function(){}};copyResult();document.getElementById('schedule').innerHTML+='<div>RPLAN '+window.__RESTRAINT_PLAN.schedule.length+' RC '+((cap.indexOf('排程（日期与时刻）')>=0&&cap.indexOf('→ 约')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["RPLAN 2", "RC OK"],
+    ref: "约束松解复制和导出必须带实际松解日期时刻与恢复时刻，不能只给规则摘要。"
+  },
+  {
+    slug: "clinical-nursing/tracheostomy-dressing",
+    clicks: ["document.getElementById('firstDressing').value='08:00';calc();var t=__tracheostomy_dressingResText();document.body.insertAdjacentHTML('beforeend','<div>TRCH '+t+'</div>');"],
+    expect: ["TRCH 分泌物", "首次", "24h 计划"],
+    ref: "气切换药历史存完整首次时间、级别/间隔与计划，不再截断 80 字，也不附通过结论。"
   },
 
 ];

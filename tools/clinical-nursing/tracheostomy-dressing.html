@@ -302,6 +302,7 @@ function calc(){
   if(!startStr || parts.length < 2 || !isFinite(hh) || !isFinite(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59){
     document.getElementById('schedule').innerHTML = '<p style="color:var(--danger);padding:12px;">⚠ '+(en?'Enter a valid first dressing time (HH:MM); no plan or clinic note generated.':'请填写有效的首次换药时间（HH:MM）；未生成计划与护理记录')+'</p>';
     window.__EMR_NOTE='';
+    window.__TRACHE_PLAN=null;
     var oldBox=document.getElementById('emrBox'); if(oldBox&&oldBox.parentNode) oldBox.parentNode.removeChild(oldBox);
     return;
   }
@@ -310,12 +311,14 @@ function calc(){
 
   var html = '';
   var total = Math.floor(24 / lv.interval);
+  var planItems=[];
   for(var i=0; i<total; i++){
     var t = new Date(start.getTime() + i * lv.interval * 3600000);
     var day=(t.getMonth()+1)+'-'+(t.getDate()<10?'0':'')+t.getDate();
-    html += '<div class="schedule-item"><span class="time">' + day + ' ' + formatTime(t) + '</span><span>'+(en?('Dressing '+(i+1)+(i===0?' (first)':'')+' - '+lv.nameEn):('第'+(i+1)+'次换药'+(i===0?'（首次）':'')+' - '+lv.name))+'</span></div>';
-    if(i >= 11) break;
+    planItems.push({i:i+1,t:t.getTime(),label:en?('Dressing '+(i+1)+(i===0?' (first)':'')):('第'+(i+1)+'次换药'+(i===0?'（首次）':''))});
+    if(i < 12){ html += '<div class="schedule-item"><span class="time">' + day + ' ' + formatTime(t) + '</span><span>'+planItems[i].label+' - '+(en?lv.nameEn:lv.name)+'</span></div>'; }
   }
+  window.__TRACHE_PLAN={level:currentLevel,levelName:en?lv.nameEn:lv.name,interval:lv.interval,startTs:start.getTime(),items:planItems};
   const __g3=html;document.getElementById('schedule').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   try { if (typeof __tracheEmr === 'function') { __tracheEmr(); } } catch (e) {}
 }
@@ -478,15 +481,14 @@ function __tracheostomy_dressingSnap(){
         if(v!==''&&v!=null) out[e.id]=v;
     }
     out.__tbState=currentLevel;
+    var p=window.__TRACHE_PLAN;
+    if(p){ out.__planFirst=new Date(p.startTs).toLocaleString('zh-CN'); out.__planInterval=p.interval+'h'; out.__planCount=p.items.length; out.__planJson=JSON.stringify(p.items); }
     return out;
 }
 function __tracheostomy_dressingResText(){
-    var r=document.getElementById('result');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
-    if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+    var p=window.__TRACHE_PLAN; if(!p||!p.items||!p.items.length) return '';
+    function fmt(ts){ var d=new Date(ts); function q(x){return (x<10?'0':'')+x;} return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes()); }
+    return '分泌物 '+p.levelName+'；间隔 '+p.interval+'h；首次 '+fmt(p.startTs)+'；24h 计划：'+p.items.map(function(x){return fmt(x.t)+' '+x.label;}).join('；');
 }
 function __tracheostomy_dressingScore(t){
     var s=String(t||'');
@@ -501,12 +503,10 @@ function __tracheostomy_dressingTime(t){
 function __tracheostomy_dressingRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys.map(function(k){return k==='__tbState'?(en?'Category':'类别'):k;})).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys.filter(function(k){return k!=='__tbScore'&&k!=='__planJson';}).map(function(k){return k==='__tbState'?(en?'Category':'类别'):k;})).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__tracheostomy_dressingTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -523,7 +523,7 @@ function __tracheostomy_dressingRender(keys,rk,en){
                     });
                 }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__planJson') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -534,14 +534,6 @@ function __tracheostomy_dressingRender(keys,rk,en){
             }catch(e2){}
             __tracheostomy_dressing_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__tracheostomy_dressingTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#tracheostomy_dressingChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
     }catch(e3){}
 }
 function __tracheostomy_dressingExtras(){
@@ -570,7 +562,6 @@ function __tracheostomy_dressingExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__tracheostomy_dressingScore(res);
     TBKit.history.record(rec);
     __tracheostomy_dressingRender(keys,rk,en);
 }
