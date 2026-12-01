@@ -244,6 +244,25 @@ let state='idle',times=[],startTime=0,timeoutId=null,best=null;
 // 每局有效完成才置位待入库；抢跳/开始/重开先清位，避免点击即重复记录。
 let pendingRecord=false;
 function calcReactionAvg(arr){return (Array.isArray(arr)&&arr.length)?Math.round(arr.reduce((a,b)=>a+b,0)/arr.length):NaN;}
+function rtEn(){ try{ return (typeof TBKit!=='undefined'&&TBKit.util.isEn()) || /[?&]lang=en/i.test(location.search); }catch(e){ return /[?&]lang=en/i.test(location.search); } }
+// 页面切出（标签隐藏 / 窗口失焦）时作废当前试次：后台停留时间不计入反应成绩，回到页面需重新开始。
+function invalidateTrial(){
+  if(state!=='wait'&&state!=='ready')return;
+  if(timeoutId){clearTimeout(timeoutId);}
+  timeoutId=null;
+  pendingRecord=false;
+  state='idle';
+  const t=document.getElementById('target');
+  t.className='target idle';
+  t.textContent=rtEn()?"Click 'Start' or here":"点击\"开始\"或此处";
+  document.getElementById('output').textContent=rtEn()?"This trial was canceled because the page was hidden. Please start again.":"页面已切出，本次测试作废，请重新开始。";
+}
+function onVisibilityChange(){ try{ if(document.hidden) invalidateTrial(); }catch(e){} }
+function onWindowBlur(){ invalidateTrial(); }
+try{
+  document.addEventListener('visibilitychange',onVisibilityChange);
+  window.addEventListener('blur',onWindowBlur);
+}catch(e){}
 
 function start(){
   if(!Array.isArray(times))times=[]; // 防御：任何绕过初始化/外部改写 times 的路径都不再崩

@@ -401,8 +401,12 @@ function play(playerChoice) {
     history = history.slice(0, 100);
     
     updateScore();
-    saveState();
-    
+    // 持久化失败（禁用/配额不足）不得阻断交互恢复：记录未落库仅提示，按钮与运行状态在任何情况下复位。
+    var saved = saveState();
+    if (!saved) {
+      try { ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Local record could not be saved; this round stays in session only":"本地记录保存失败，本局成绩仅保留在本次会话", 'warning'); } catch (e) {}
+    }
+
     document.querySelectorAll('.choice-btn').forEach(b => b.disabled = false);
     isPlaying = false;
   }, 800);
@@ -492,7 +496,12 @@ function clearHistory() {
 }
 
 function saveState() {
-  localStorage.setItem('rps-score', JSON.stringify({ score, streak, maxStreak, history }));
+  try {
+    localStorage.setItem('rps-score', JSON.stringify({ score, streak, maxStreak, history }));
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 document.addEventListener('keydown', e => {

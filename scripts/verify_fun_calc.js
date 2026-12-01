@@ -760,6 +760,56 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/bingo-generator.html','utf8');var ok=h.indexOf('function bT(')>=0&&h.indexOf(\"'Row '+(r+1)\")>=0&&h.indexOf(\"'Column '+(c+1)\")>=0&&h.indexOf('Main diagonal')>=0&&h.indexOf('Anti-diagonal')>=0&&h.indexOf('Marks have been reset')>=0;document.getElementById('__tbProbe').textContent='BINGOEN '+(ok?'OK':'BAD');"],
     expect: ["BINGOEN OK"],
     ref: "第4批·宾果动态提示双语回归锁：重置/继续/胜利串与行列、对角线标签按当前语言生成；英文片段缺失即红。真机语言切换走复核。"
+  },
+
+  // ── 第5批：反应测试切出页面作废当前试次 ────────────────────────
+  {
+    slug: "fun/reaction-tester",
+    clicks: [
+      "(function(){reset();start();var n0=times.length;invalidateTrial();var ok1=(state==='idle'&&times.length===n0&&timeoutId===null);state='wait';timeoutId=1;invalidateTrial();var ok2=(state==='idle'&&timeoutId===null);var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/reaction-tester.html','utf8'));var ok3=src.indexOf('function invalidateTrial')>=0&&src.indexOf('visibilitychange')>=0&&src.indexOf(\"addEventListener('blur'\")>=0;document.getElementById('__tbProbe').textContent='RTINT '+((ok1&&ok2&&ok3)?'OK':'BAD r1='+ok1+' r2='+ok2+' r3='+ok3);})()"
+    ],
+    expect: ["RTINT OK"],
+    ref: "第5批·切出页面作废试次回归锁：等待中/变绿后切出（标签隐藏或窗口失焦）必须取消待执行计时、作废当前试次回到 idle，不把后台停留计入反应成绩、不写入记录；源码锚定 invalidateTrial 与 visibilitychange/blur 绑定。harness 定时器桩立即执行，wait 分支手动置位模拟；默认态探针不存在。"
+  },
+
+  // ── 第5批：乱序单词本局锁定分类/难度 ──────────────────────────
+  {
+    slug: "fun/word-scramble",
+    clicks: [
+      "(function(){var ai=document.getElementById('answerInput');if(ai&&!ai.focus)ai.focus=function(){};startGame();var fb={classList:{add:function(){},remove:function(){}}};setCategory('fruits',fb);setDifficulty('hard',fb);var ok1=(gameActive&&sessionCategory==='animals'&&sessionDifficulty==='easy');endGame();var data=JSON.parse(localStorage.getItem('wordscramble_best')||'{}');var ok2=data.recent&&data.recent[0]&&data.recent[0].category==='animals'&&data.recent[0].difficulty==='easy';var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/word-scramble.html','utf8'));var ok3=src.indexOf('sessionCategory')>=0&&src.indexOf('sessionDifficulty')>=0&&src.indexOf('wordBanks[sessionCategory]')>=0;document.getElementById('__tbProbe').textContent='WSLOCK '+((ok1&&ok2&&ok3)?'OK':'BAD c1='+ok1+' c2='+ok2+' c3='+ok3);})()"
+    ],
+    expect: ["WSLOCK OK"],
+    ref: "第5批·本局锁定分类/难度回归锁：开局快照 sessionCategory/sessionDifficulty，进行中点分类/难度只作为下一局待选项，本轮抽题与战绩标注仍用本局快照；中途切换后结束的记录 category/difficulty 不得被最后选择覆盖。源码锚定会话快照变量与按快照取词；真机中途切换→结束→记录序列由复核覆盖。"
+  },
+
+  // ── 第5批：字母拼词正常对局入历史并可恢复题目 ──────────────────
+  {
+    slug: "fun/anagram-game",
+    clicks: [
+      "(function(){try{globalThis.__cap=[];globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{record:function(r){__cap.push(r);},list:function(){return [];},last:function(){return __cap.length?__cap[__cap.length-1]:null;},mount:function(){}}};var ans=document.getElementById('answer');if(ans&&!ans.focus)ans.focus=function(){};newRound();var pz=cur.letters;ans.value='zzz';check();var r=__cap[__cap.length-1];var ok1=__cap.length===1&&!!r&&r.puzzle===pz&&r.score===0;restoreRound(r.puzzle,r.found,r.score);var ok2=document.getElementById('baseWord').textContent===pz.toUpperCase();var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/anagram-game.html','utf8'));var ok3=src.indexOf('function restoreRound')>=0&&src.indexOf('rec.puzzle')>=0&&src.indexOf('rec.found')>=0&&src.indexOf('rec.score')>=0;document.getElementById('__tbProbe').textContent='AGHIST '+((ok1&&ok2&&ok3)?'OK':'BAD a1='+ok1+' a2='+ok2+' a3='+ok3);}catch(e){document.getElementById('__tbProbe').textContent='AGHIST ERR '+e.message.slice(0,40);}})()"
+    ],
+    expect: ["AGHIST OK"],
+    ref: "第5批·拼词正常对局入历史回归锁：提交（含错误提交）即落一条记录，含题目字母、已找词、得分；历史回填按记录恢复同一道题（baseWord=题目大写），不再随机开新题。桩内 TBKit.history 捕获 record；restoreRound 直达校验题目恢复。源码锚定 restoreRound 与记录字段；正确提交真机序列由复核覆盖。"
+  },
+
+  // ── 第5批：猜拳存储失败回滚按钮与运行状态 ──────────────────────
+  {
+    slug: "fun/rock-paper-scissors",
+    clicks: [
+      "(function(){var ls=localStorage;var orig=ls.setItem.bind(ls);ls.setItem=function(){throw new Error('blocked');};var sv=saveState();ls.setItem=orig;play('rock');var ok1=!isPlaying&&sv===false;var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/rock-paper-scissors.html','utf8'));var ok2=src.indexOf('var saved = saveState()')>=0&&src.indexOf('return false;')>=0&&src.indexOf('disabled = false')>=0;document.getElementById('__tbProbe').textContent='RPSMEM '+((ok1&&ok2)?'OK':'BAD p1='+ok1+' p2='+ok2);})()"
+    ],
+    expect: ["RPSMEM OK"],
+    ref: "第5批·猜拳存储失败回滚回归锁：localStorage 写入抛错（禁用/配额）时 saveState 内部捕获返回 false，结算流程继续复位按钮与 isPlaying，不得卡死；模拟 setItem 抛错后 saveState 返回 false，play 回合结束 isPlaying 必须为 false。源码锚定 saved 判定与按钮复位；真机写入失败→下一局→重进页面由复核覆盖。"
+  },
+
+  // ── 第5批：滑动拼图演示回调局次隔离 ────────────────────────────
+  {
+    slug: "fun/sliding-puzzle",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/sliding-puzzle.html','utf8'));var ok=src.indexOf('solveTimer')>=0&&src.indexOf('solveToken')>=0&&src.indexOf('function cancelSolve')>=0&&src.indexOf('myToken !== solveToken')>=0&&src.indexOf('cancelSolve();')>=0;document.getElementById('__tbProbe').textContent='SPDEMO '+(ok?'OK':'BAD');"
+    ],
+    expect: ["SPDEMO OK"],
+    ref: "第5批·拼图演示回调隔离回归锁：自动还原定时回调统一登记 solveTimer，局次令牌 solveToken 在重开/换模式/换尺寸时作废旧链路；旧演示步骤不得再移动新棋盘、不得把新局置为已结束。源码锚定句柄、令牌、cancelSolve 调用点；真机演示中途开新局序列由复核覆盖。"
   }
 ];
 async function main() {
