@@ -1820,9 +1820,9 @@ const CASES = [
       "obs": "1\n2\n3"
     },
     "expect": [
-      "期望频数：第 1 项「abc123测试」不是有效数值\n1 2 3\nabc123测试\n42\n42"
+      "期望值：第 1 项「abc123测试」不是有效数值\n1 2 3\nabc123测试\n42\n42"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"exp\":\"abc123测试\",\"chiIn\":\"42\",\"dfIn\":\"42\",\"obs\":\"1\\n2\\n3\"}，期望频数含非法项 ⇒ 输出区提示「期望频数：第 1 项「abc123测试」不是有效数值」；默认态（期望频数合法）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"exp\":\"abc123测试\",\"chiIn\":\"42\",\"dfIn\":\"42\",\"obs\":\"1\\n2\\n3\"}，期望频数含非法项 ⇒ 输出区提示「期望值：第 1 项「abc123测试」不是有效数值」；默认态（期望频数合法）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "science/convert-power",
@@ -4381,6 +4381,120 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/calc-1.html','utf8');var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='FALLIDEAL_'+((h.indexOf('开启空气阻力时按二次阻力模型')<0&&h.indexOf('本页只计算理想自由落体')>=0&&h.indexOf('airResist')<0)?'OK':'BAD');"],
     expect: ["FALLIDEAL_OK"],
     ref: "第82批：删除「忽略空气阻力」选择器与「含空气阻力」预设，说明统一为本页只算理想模型（无阻力），不再宣称二次阻力数值求解；旧版选择器不参与计算且文案与结果冲突。",
+  },
+
+  // ── 第83批：流量计时缺失参数、陨石场景/密度、卡方拟合优度模型、中位数频数加权 ──
+  {
+    slug: "science/science-flow-rate",
+    inputs: {},
+    clicks: ["mode='time';document.getElementById('mode-circle').style.display='none';document.getElementById('mode-rect').style.display='none';document.getElementById('mode-time').style.display='block';document.getElementById('volume').value='10';document.getElementById('volUnit').value='1';document.getElementById('timeFill').value='5';document.getElementById('timeUnit').value='1';calc();"],
+    expect: ["2.00 L/s", "未提供（计时模式只测总体体积流量"],
+    ref: "第83批：计时模式只输入体积 10 L 与时间 5 s，Q=2 L/s；截面积/流速无法确定，应显示未提供，旧版把 A、v 初始化为 0 并显示 0.00 mm² / 0.00 mm/s。",
+  },
+  {
+    slug: "science/science-flow-rate",
+    inputs: {},
+    clicks: ["mode='time';document.getElementById('mode-circle').style.display='none';document.getElementById('mode-rect').style.display='none';document.getElementById('mode-time').style.display='block';document.getElementById('volume').value='10';document.getElementById('volUnit').value='1';document.getElementById('timeFill').value='5';document.getElementById('timeUnit').value='1';calc();"],
+    expect: ["管道截面积/流速： 未提供"],
+    ref: "第83批：明细区同样声明计时模式无管道尺寸，避免结果卡片与明细口径不一致。",
+  },
+  {
+    slug: "science/chi-square-calculator",
+    inputs: { obs: "10, 10", exp: "1, 1", rowsIn: "1", estParams: "0" },
+    clicks: ["calculate()"],
+    expect: ["期望频数总和 2 与观察总数 20 不一致"],
+    ref: "第83批：观察总数 20、期望总数 2，旧版照算 χ² 并给 df=k−1=1 的 p 值；现拒绝并给出两种合法输入方式。",
+  },
+  {
+    slug: "science/chi-square-calculator",
+    inputs: { obs: "10, 10", exp: "0.5, 0.5", rowsIn: "1", estParams: "0" },
+    clicks: ["calculate()"],
+    expect: ["χ² = 0，p = 1"],
+    ref: "第83批：0.5/0.5 识别为类别概率，乘观察总数 20 得期望 10/10，χ²=0、p=1、df=1；旧版把 0.5 当期望频数会得到巨大 χ²。",
+  },
+  {
+    slug: "science/chi-square-calculator",
+    inputs: { obs: "30, 25, 20, 15, 10", exp: "", rowsIn: "1", estParams: "2" },
+    clicks: ["calculate()"],
+    expect: ["df = k−1−m = 5−1−2 = 2"],
+    ref: "第83批：拟合优度从样本估计 2 个参数时 df=k−1−m=2，旧版固定 k−1=4；结果卡自由度同步为 2。",
+  },
+  {
+    slug: "science/chi-square-calculator",
+    inputs: { obs: "30, 25, 20, 15, 10", exp: "", rowsIn: "1", estParams: "4" },
+    clicks: ["calculate()"],
+    expect: ["m 须为 0 到 k−2 的整数（k=5"],
+    ref: "第83批：k=5 时估计 4 个参数会使 df=0，旧版仍输出；现拒绝并提示参数个数上限。",
+  },
+  {
+    slug: "science/chi-square-calculator",
+    inputs: { obs: "10, 10", exp: "1, 19", rowsIn: "1", estParams: "0" },
+    clicks: ["calculate()"],
+    expect: ["有 1 个类别 E<5"],
+    ref: "第83批：期望 1/19 总和匹配但存在 E<5，卡方渐近近似不稳定；页面给出可靠性警告，旧版无提示。",
+  },
+  {
+    slug: "science/median-calculator",
+    inputs: { medianMode: "freq", pairData: "1, 2\n3, 2" },
+    clicks: ["calculate()"],
+    expect: ["频数中位数 = 2"],
+    ref: "第83批：频数 1×2、3×2 展开为 1,1,3,3，偶数总频数取中间两值 (1+3)/2=2；旧版无法输入频数。",
+  },
+  {
+    slug: "science/median-calculator",
+    inputs: { medianMode: "freq", pairData: "1, 1\n3, 1\n7, 2" },
+    clicks: ["calculate()"],
+    expect: ["频数中位数 = 5"],
+    ref: "第83批：展开 1,3,7,7，总频数 4，半位置 2 恰好落在值 3 累计处，按展开样本口径取 3 与 7 的中点 = 5，验证半位置正好落在不同值之间的定义。",
+  },
+  {
+    slug: "science/median-calculator",
+    inputs: { medianMode: "weighted", pairData: "1, 0.5\n3, 0.5" },
+    clicks: ["calculate()"],
+    expect: ["加权中位数 = 2"],
+    ref: "第83批：权重各 0.5，半权重 0.5 正好落在 1 与 3 之间，取中点 2；与逐个样本口径一致。",
+  },
+  {
+    slug: "science/median-calculator",
+    inputs: { medianMode: "weighted", pairData: "1, 0\n2, 0" },
+    clicks: ["calculate()"],
+    expect: ["频数/权重总和为 0"],
+    ref: "第83批：全零权重无法确定中位位置，应报错；旧版只支持逐个样本，不存在该输入路径。",
+  },
+  {
+    slug: "science/median-calculator",
+    inputs: { medianMode: "freq", pairData: "1, 2, 3" },
+    clicks: ["calculate()"],
+    expect: ["须为“值 + 频数/权重”两列"],
+    ref: "第83批：每行必须是两列，三列输入给出具体行号与格式提示。",
+  },
+  {
+    slug: "science/meteor-crater-estimator",
+    inputs: {},
+    clicks: ["__targetDensityAuto=true;document.getElementById('targetType').value='crystalline';calc();"],
+    expect: ["结晶岩 (3000 kg/m³)"],
+    ref: "第83批：默认沉积岩 2700 切到结晶岩时，自动推荐密度应更新为 3000；旧版仅在密度恰为水/冰值时更新，2700 被保留导致靶岩切换结果不变。",
+  },
+  {
+    slug: "science/meteor-crater-estimator",
+    inputs: {},
+    clicks: ["__targetDensityAuto=true;document.getElementById('targetType').value='water';calc();"],
+    expect: ["模型不适用：", "不输出坑径、火球半径、烧伤区或建筑破坏范围"],
+    ref: "第83批：水面/海洋目标不再套用地表固体靶体坑径公式，只保留动能当量；旧版仅改密度仍给坑径/破坏半径。",
+  },
+  {
+    slug: "science/meteor-crater-estimator",
+    inputs: {},
+    clicks: ["document.getElementById('meteorDiameter').value='100';document.getElementById('meteorVelocity').value='15';document.getElementById('meteorDensity').value='3000';document.getElementById('impactAngle').value='45';document.getElementById('targetType').value='sedimentary';document.getElementById('targetDensity').value='3200';__meteorMarkCustomDensity();calc();document.getElementById('targetType').value='crystalline';calc();"],
+    expect: ["自定义值 3200 kg/m³（切换地表类型时保留"],
+    ref: "第83批：用户手改 3200 后切结晶岩，自定义密度保留并明确标记，不再被自动推荐值覆盖；恢复按钮可见。",
+  },
+  {
+    slug: "science/meteor-crater-estimator",
+    inputs: {},
+    clicks: ["document.getElementById('targetType').value='crystalline';document.getElementById('targetDensity').value='3200';__meteorMarkCustomDensity();__meteorResetDensity();"],
+    expect: ["自动推荐：3000 kg/m³"],
+    ref: "第83批：点「恢复推荐密度」后结晶岩回到 3000，提示恢复自动推荐状态。",
   },
 
 ];

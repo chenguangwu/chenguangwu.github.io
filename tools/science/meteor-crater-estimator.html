@@ -180,7 +180,8 @@
       </div>
       <div>
         <label for="targetDensity">地表密度 (kg/m³)</label>
-        <input type="number" id="targetDensity" value="2700" min="500" max="4000" step="50" oninput="calc()" placeholder="如 2700（500–4000）">
+        <input type="number" id="targetDensity" value="2700" min="500" max="4000" step="50" oninput="__meteorMarkCustomDensity();calc()" placeholder="如 2700（500–4000）">
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px;"><span id="targetDensityHint" data-zh="自动推荐：2700 kg/m³">Auto recommendation: 2700 kg/m³</span> <button type="button" class="btn" id="targetDensityReset" style="display:none;padding:2px 8px;font-size:12px;margin-left:6px;" onclick="__meteorResetDensity()" data-zh="恢复推荐密度">Restore recommended density</button></div>
       </div>
     </div>
 
@@ -389,6 +390,35 @@ function __tbInputGuardCore(_ids,_labels){
 const TNT_PER_JOULE = 1 / 4.184e9; // 1吨TNT = 4.184e9 J
 const HIROSHIMA = 15e3; // 15千吨
 let lastTargetType = null;
+let __targetDensityAuto = true;
+function __meteorRecommendedDensity(type){
+  if(type === 'water') return 1000;
+  if(type === 'ice') return 917;
+  if(type === 'crystalline') return 3000;
+  return 2700;
+}
+function __meteorMarkCustomDensity(){ __targetDensityAuto = false; }
+function __meteorUpdateDensityHint(){
+  const type=document.getElementById('targetType').value;
+  const hint=document.getElementById('targetDensityHint');
+  const btn=document.getElementById('targetDensityReset');
+  if(!hint) return;
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  if(__targetDensityAuto){
+    hint.textContent=en?('Auto recommendation: '+__meteorRecommendedDensity(type)+' kg/m³ (updates when target type changes)'):('自动推荐：'+__meteorRecommendedDensity(type)+' kg/m³（切换地表类型会自动更新）');
+    if(btn){btn.style.display='none';btn.textContent=en?'Restore recommended density':'恢复推荐密度';}
+  }else{
+    hint.textContent=en?('Custom value '+document.getElementById('targetDensity').value+' kg/m³ (kept when target type changes; not auto-overwritten)'):('自定义值 '+document.getElementById('targetDensity').value+' kg/m³（切换地表类型时保留，不会自动覆盖）');
+    if(btn){btn.style.display='inline-block';btn.textContent=en?'Restore recommended density':'恢复推荐密度';}
+  }
+}
+function __meteorResetDensity(){
+  __targetDensityAuto = true;
+  const type=document.getElementById('targetType').value;
+  const d=__meteorRecommendedDensity(type);
+  document.getElementById('targetDensity').value = d;
+  calc();
+}
 
 function calc(){
     var __ig=__tbInputGuard(['meteorDiameter', 'meteorVelocity', 'impactAngle', 'targetDensity'],["陨石直径 (m)", "撞击速度 (km/s)", "撞击角度 (度)", "地表密度 (kg/m³)"]);if(__ig){const __g0=__ig;ToolBox.setResult("result",(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
@@ -409,25 +439,15 @@ const diameter = parseFloat(document.getElementById('meteorDiameter').value); //
   // oninput 触发 calc() 不得再把 1030 等自定义值覆盖成默认 1000/917。
   if(lastTargetType === null) lastTargetType = targetType;
   if(targetType !== lastTargetType){
-    if(targetType === 'water'){
-      document.getElementById('targetDensity').value = 1000;
-      targetDensity = 1000;
-    } else if(targetType === 'ice'){
-      document.getElementById('targetDensity').value = 917;
-      targetDensity = 917;
-    } else if(targetType === 'sedimentary'){
-      if(targetDensity === 1000 || targetDensity === 917){
-        document.getElementById('targetDensity').value = 2700;
-        targetDensity = 2700;
-      }
-    } else if(targetType === 'crystalline'){
-      if(targetDensity === 1000 || targetDensity === 917){
-        document.getElementById('targetDensity').value = 3000;
-        targetDensity = 3000;
-      }
+    // 仅自动推荐模式随岩层更新；用户手改过的自定义密度保留，并在提示区标明。
+    if(__targetDensityAuto){
+      const rec=__meteorRecommendedDensity(targetType);
+      document.getElementById('targetDensity').value = rec;
+      targetDensity = rec;
     }
     lastTargetType = targetType;
   }
+  __meteorUpdateDensityHint();
 
   const radius = diameter / 2; // m
   const velMs = velocity * 1000; // m/s
@@ -534,7 +554,24 @@ const diameter = parseFloat(document.getElementById('meteorDiameter').value); //
     dangerDesc = '局部区域影响';
   }
 
-  const __g1=`
+  const targetName = targetType === 'sedimentary' ? '沉积岩' : targetType === 'crystalline' ? '结晶岩' : targetType === 'water' ? '水面/海洋' : '冰川/冰盖';
+  const __oceanic = targetType === 'water' || targetType === 'ice';
+  const __oceanicResult = `
+    <div class="data-grid">
+      <div class="data-card"><div class="num">${fmtTNT(tntTons).split(' ')[0]}</div><div class="label">TNT当量 (${fmtTNT(tntTons).split(' ').slice(1).join(' ')})</div></div>
+      <div class="data-card"><div class="num">${targetName}</div><div class="label">目标类型（仅能量估算）</div></div>
+      <div class="data-card"><div class="num" style="color:#B45309;">不适用</div><div class="label">坑径/破坏范围</div></div>
+    </div>
+    <div style="margin-top:16px;"><h3>⚡ 能量参数</h3>
+      <p><strong>陨石质量：</strong>${formatMass(mass)}</p>
+      <p><strong>动能：</strong>${fmtEnergy(energy)}</p>
+      <p><strong>TNT当量：</strong>${fmtTNT(tntTons)}</p>
+      <p><strong>广岛原子弹当量：</strong>${hiroshimaRatio < 1 ? hiroshimaRatio.toFixed(3) + ' 倍' : hiroshimaRatio.toLocaleString('zh-CN', {maximumFractionDigits:0}) + ' 倍'}</p>
+    </div>
+    <div class="tip-box tip-warn" style="margin-top:12px;"><strong>模型不适用：</strong>当前目标是${targetName}。本页只有固体靶体的 CMM 坑径标度律与地表空爆经验半径，没有水下/冰盖撞击、水体空腔、海啸、冰层崩解、空爆高度、大气进入烧蚀与地形参数，因此不输出坑径、火球半径、烧伤区或建筑破坏范围，也不给伤亡/灾害等级结论；仅保留动能当量用于量级参考。</div>
+    <div class="tip-box tip-warn" style="margin-top:8px;"><strong>通用边界：</strong>能量按 ½mv² 估算，未计大气进入烧蚀、碎裂与能量耦合差异；任何结果都不构成实际灾害预测。</div>
+  `;
+  const __landResult=`
     <div class="data-grid">
       <div class="data-card">
         <div class="num">${fmtTNT(tntTons).split(' ')[0]}</div>
@@ -581,17 +618,24 @@ const diameter = parseFloat(document.getElementById('meteorDiameter').value); //
     <div class="tip-box tip-warn" style="margin-top:12px;">
       <strong>危险等级说明：</strong>${dangerDesc}
     </div>
-  `;if((typeof __g1==='number'&&!isFinite(__g1))||/Infinity|NaN/.test(String(__g1))){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>');}else{ToolBox.setResult('result',__g1);}
+    <div class="tip-box tip-warn" style="margin-top:8px;"><strong>模型边界：</strong>本页按地表撞击处理，假定靶体均匀、地形平坦、无大气进入烧蚀/碎裂/空爆高度参数；破坏半径为经验公式数量级示意，未考虑建筑脆弱性、地形遮挡与人员分布，不作灾害或伤亡预测。</div>
+  `;
+  const __g1=__oceanic?__oceanicResult:__landResult;
+  if((typeof __g1==='number'&&!isFinite(__g1))||/Infinity|NaN/.test(String(__g1))){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>');}else{ToolBox.setResult('result',__g1);}
 
-  // 绘制破坏范围图
-  drawDamageChart({
-    fireball: fireballRadius,
-    burn: burnRadius,
-    severe: severeRadius * 1000,
-    moderate: moderateRadius * 1000,
-    light: lightRadius * 1000,
-    crater: craterDiameter / 2
-  });
+  // 绘制破坏范围图：海洋/冰盖目标不适用本页固体靶体模型，不绘图
+  if(__oceanic){
+    document.getElementById('damageChart').innerHTML='<p style="color:var(--text-muted);font-size:13px;">当前目标为水面/海洋或冰盖：本页不提供水下/冰盖撞击坑、空腔、海啸或空爆模型，因此不绘制坑径与破坏范围；仅保留上方动能当量。</p>';
+  } else {
+    drawDamageChart({
+      fireball: fireballRadius,
+      burn: burnRadius,
+      severe: severeRadius * 1000,
+      moderate: moderateRadius * 1000,
+      light: lightRadius * 1000,
+      crater: craterDiameter / 2
+    });
+  }
 }
 
 function formatMass(m){
@@ -608,6 +652,7 @@ function x1e12Text(){
 }
 
 function presetChicxulub(){
+  __targetDensityAuto = true;
   document.getElementById('meteorDiameter').value = '10000';
   document.getElementById('meteorVelocity').value = '20';
   document.getElementById('meteorDensity').value = '3000';
@@ -618,6 +663,7 @@ function presetChicxulub(){
 }
 
 function presetTunguska(){
+  __targetDensityAuto = true;
   document.getElementById('meteorDiameter').value = '60';
   document.getElementById('meteorVelocity').value = '27';
   document.getElementById('meteorDensity').value = '3000';
@@ -628,6 +674,7 @@ function presetTunguska(){
 }
 
 function presetBarringer(){
+  __targetDensityAuto = true;
   document.getElementById('meteorDiameter').value = '50';
   document.getElementById('meteorVelocity').value = '13';
   document.getElementById('meteorDensity').value = '7800';
