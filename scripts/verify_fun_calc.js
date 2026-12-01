@@ -907,6 +907,71 @@ const CASES = [
     ],
     expect: ["TETRISSD OK"],
     ref: "第6批·软降仅主动操作计分回归锁：自然重力下落 gravityStep 不得加分，玩家主动软降 softDrop 每格 +1；开局初始分为 0，两次自然下落仍为 0，一次主动软降后为 1。源码锚定两函数拆分与 gameTick 调用 gravityStep；硬降 +2/消行 100/300/500/800×等级 规则不变。"
+  },
+
+  // ── 第7批·星座配对：等级阈值单一数据源（结果标签与参考标尺同源）──
+  {
+    slug: "fun/zodiac-match",
+    clicks: [
+      "var lv=[[95,'天作之合'],[86,'天作之合'],[84,'十分相配'],[70,'十分相配'],[60,'尚可磨合'],[55,'尚可磨合'],[54,'需要努力'],[42,'需要努力']];"+
+      "var ok=lv.every(function(c){return levelOf(c[0]).zh===c[1];});"+
+      "var s=score(0,3);var d=desc(0,3,s);"+
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/zodiac-match.html','utf8'));"+
+      "var bands=src.indexOf('LEVELS.map')>=0&&src.indexOf('lo:Lv.min===0?null:Lv.min')>=0;"+
+      "document.getElementById('__tbProbe').textContent='ZMLEVEL '+((ok&&s===42&&d.level.zh==='需要努力'&&bands)?'OK':'BAD lv='+ok+' s='+s+' lvl='+d.level.zh+' bands='+bands);"
+    ],
+    expect: ["ZMLEVEL OK"],
+    ref: "第7批·分数↔等级同源回归锁：白羊(火)×巨蟹(水)=42 应落「需要努力」(<55)，旧实现标尺把 <70 全标「尚可磨合」导致两处口径不一致。levelOf 边界 85/70/55 单点表；参考标尺 bands 由 LEVELS.map 生成，与结果标签同源。向量：95/86 天作之合、84/70 十分相配、60/55 尚可磨合、54/42 需要努力。"
+  },
+
+  // ── 第7批·星座配对：选项具备键盘可操作语义（radiogroup/radio + roving tabindex）──
+  {
+    slug: "fun/zodiac-match",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/zodiac-match.html','utf8'));"+
+      "var ok=src.indexOf(\"setAttribute('role','radiogroup')\")>=0&&src.indexOf('role=\"radio\"')>=0&&src.indexOf('aria-checked')>=0&&src.indexOf('onGridKey')>=0&&src.indexOf('ArrowRight')>=0&&src.indexOf('tabindex')>=0;"+
+      "document.getElementById('__tbProbe').textContent='ZMKEY '+(ok?'OK':'BAD');"
+    ],
+    expect: ["ZMKEY OK"],
+    ref: "第7批·键盘可达性回归锁：星座选项原为仅带 onclick 的 div，键盘/读屏不可用。修复后每组为 radiogroup，选项为 role=radio + aria-checked + roving tabindex，方向键 onGridKey 移动并选中；源码锚定上述语义与箭头键处理，真机用 Puppeteer 补焦点与读屏名称核验。"
+  },
+
+  // ── 第7批·星座配对：改选后旧结果/复制值失效并重算 ──
+  {
+    slug: "fun/zodiac-match",
+    clicks: [
+      "pickA=0;pickB=3;calc();var r=document.getElementById('result');var v0=r.dataset.copyValue;"+
+      "selectSign('a',1);var v1=r.dataset.copyValue;var s1=score(1,3);"+
+      "var ok=v0&&v0.indexOf('白羊座')>=0&&v1&&v1.indexOf('金牛座')>=0&&v1.indexOf('白羊座')<0&&v1.indexOf(String(s1))>=0;"+
+      "document.getElementById('__tbProbe').textContent='ZMSTALE '+((ok?'OK':'BAD v0='+v0+' v1='+v1+' s1='+s1));"
+    ],
+    expect: ["ZMSTALE OK"],
+    ref: "第7批·旧结果失效回归锁：先算 白羊×巨蟹(42)，再把左方改为金牛，旧实现只换选中样式、结果与复制值仍是旧组合。修复后 selectSign 先 invalidateResult 清结论/标尺/复制值，两项齐备自动重算；新复制值应为 金牛座×巨蟹座=82，不含旧「白羊座」。"
+  },
+
+  // ── 第7批·单词乱序：china 提示去除过时人口排名 ──
+  {
+    slug: "fun/word-scramble",
+    clicks: [
+      "var w=wordBanks.countries.find(function(x){return x.word==='china';});"+
+      "var bad=wordBanks.countries.some(function(x){return /人口最多|人口大国/.test(x.hint);});"+
+      "var ok=w&&!/人口|最多/.test(w.hint)&&!bad;"+
+      "document.getElementById('__tbProbe').textContent='WSCHINA '+((ok?'OK':'BAD hint='+(w&&w.hint)+' bad='+bad));"
+    ],
+    expect: ["WSCHINA OK"],
+    ref: "第7批·过时事实回归锁：china 旧提示「世界上人口最多的国家」排名已变化会误导猜词；改为不依赖年度排名的文化地理线索（长城与大熊猫的故乡），并全词库排查不再残留「人口最多/人口大国」类随时间变化的排名断言。"
+  },
+
+  // ── 第7批·乒乓：键盘监听限定画布焦点，不再 document 全局截获 ──
+  {
+    slug: "fun/pong",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/pong.html','utf8'));"+
+      "var ok=src.indexOf(\"canvas.addEventListener('keydown'\")>=0&&src.indexOf(\"canvas.addEventListener('keyup'\")>=0&&src.indexOf(\"document.addEventListener('keydown'\")<0&&src.indexOf(\"document.addEventListener('keyup'\")<0&&src.indexOf('isControlTarget')>=0&&src.indexOf(\"canvas.addEventListener('blur'\")>=0;"+
+      "document.getElementById('__tbProbe').textContent='PONGSCOPE '+(ok?'OK':'BAD');"
+    ],
+    expect: ["PONGSCOPE OK"],
+    ref: "第7批·按键作用域回归锁：旧实现 document 级无条件拦截空格/上下方向键并 preventDefault，妨碍正文滚动、按钮空格激活与输入。修复后监听挂到画布：仅画布聚焦且目标非控件（INPUT/SELECT/TEXTAREA/BUTTON/可编辑）时响应，失焦清空按键；源码锚定 canvas 级 keydown/keyup/blur 与控件排除，document 上不再有按键监听。"
   }
 ];
 async function main() {

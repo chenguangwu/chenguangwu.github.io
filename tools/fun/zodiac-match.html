@@ -27,8 +27,9 @@
 <style>
 .zpick-label{font-size:13px;color:var(--text-light);font-weight:600;margin:14px 0 8px;}
 .zgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;}
-.zsign{padding:12px 4px;text-align:center;border:1.5px solid var(--border);border-radius:12px;cursor:pointer;transition:all .2s;background:var(--card-bg);}
+.zsign{padding:12px 4px;text-align:center;border:1.5px solid var(--border);border-radius:12px;cursor:pointer;transition:all .2s;background:var(--card-bg);font:inherit;color:var(--text);-webkit-appearance:none;appearance:none;}
 .zsign:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:var(--shadow-sm);}
+.zsign:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .zsign.sel{border-color:var(--primary);background:var(--bg-active);box-shadow:0 4px 12px rgba(255,107,53,0.15);}
 .zsign .ic{font-size:22px;line-height:1;}
 .zsign .nm{font-size:11px;color:var(--text-light);margin-top:4px;}
@@ -274,25 +275,75 @@ var signs=[
 var elName={fire:'火',earth:'土',air:'风',water:'水'};
 var pickA=-1,pickB=-1;
 
+// 等级阈值单一数据源：结果标签、配色与参考标尺共用此表，避免两处口径不一致。
+var LEVELS=[
+  {min:85, zh:'天作之合', en:'Perfect match',  color:'var(--success)'},
+  {min:70, zh:'十分相配', en:'Great match',   color:'#84CC16'},
+  {min:55, zh:'尚可磨合', en:'Workable',      color:'#92400E'},
+  {min:0,  zh:'需要努力', en:'Needs effort',  color:'var(--danger)'}
+];
+function levelOf(s){
+  for(var i=0;i<LEVELS.length;i++){ if(s>=LEVELS[i].min){return LEVELS[i];} }
+  return LEVELS[LEVELS.length-1];
+}
+function isEn(){ try{ return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn()) || /[?&]lang=en/i.test(location.search); }catch(e){ return /[?&]lang=en/i.test(location.search); } }
+
 function buildGrid(id,prefix){
+  var g=document.getElementById(id);
+  g.setAttribute('role','radiogroup');
+  g.setAttribute('aria-label', prefix==='a' ? '你的星座' : 'TA 的星座');
   var h='';
   for(var i=0;i<signs.length;i++){
-    h+='<div class="zsign" id="'+prefix+i+'" onclick="pick(\''+prefix+'\','+i+')">'+
-       '<div class="ic">'+signs[i].ic+'</div><div class="nm">'+signs[i].n+'</div></div>';
+    h+='<button type="button" class="zsign" role="radio" aria-checked="false" tabindex="'+(i===0?'0':'-1')+'" id="'+prefix+i+'" data-p="'+prefix+'" data-i="'+i+'">'+
+       '<span class="ic">'+signs[i].ic+'</span><span class="nm">'+signs[i].n+'</span></button>';
   }
-  const __g1=h;document.getElementById(id).innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const __g1=h;g.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  var btns=g.querySelectorAll('button');
+  btns.forEach(function(btn){
+    btn.addEventListener('click',function(){ selectSign(prefix,parseInt(btn.dataset.i,10),btn); });
+    btn.addEventListener('keydown',function(e){ onGridKey(e,prefix,btn); });
+  });
 }
 buildGrid('gridA','a');
 buildGrid('gridB','b');
 
-function pick(prefix,i){
-  if(prefix==='a'){
-    pickA=i;
-    for(var k=0;k<12;k++){document.getElementById('a'+k).classList.toggle('sel',k===i);}
-  }else{
-    pickB=i;
-    for(var k=0;k<12;k++){document.getElementById('b'+k).classList.toggle('sel',k===i);}
+function syncSel(prefix,i){
+  for(var k=0;k<12;k++){
+    var el=document.getElementById(prefix+k);
+    var on=k===i;
+    el.classList.toggle('sel',on);
+    el.setAttribute('aria-checked',on?'true':'false');
   }
+}
+
+function onGridKey(e,prefix,btn){
+  var idx=parseInt(btn.dataset.i,10);
+  if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='ArrowLeft'||e.key==='ArrowUp'){
+    e.preventDefault();
+    var next=(e.key==='ArrowRight'||e.key==='ArrowDown') ? (idx+1)%12 : (idx+11)%12;
+    var g=btn.parentElement;
+    g.querySelectorAll('button').forEach(function(b){b.tabIndex=-1;});
+    var nb=document.getElementById(prefix+next);
+    nb.tabIndex=0;
+    nb.focus();
+    selectSign(prefix,next,nb);
+  }
+}
+
+// 旧结果失效：改选后清空上次的结论、标尺与复制值；两项都已选则自动重算。
+function invalidateResult(){
+  var r=document.getElementById('result');
+  r.innerHTML='<p style="color:var(--text-muted);">选择两个星座后点击「查看配对」</p>';
+  delete r.dataset.copyValue;
+  var rb=document.getElementById('resultRefBar');
+  if(rb){ rb.innerHTML=''; }
+}
+
+function selectSign(prefix,i,btnEl){
+  if(prefix==='a'){ pickA=i; syncSel('a',i); }
+  else{ pickB=i; syncSel('b',i); }
+  invalidateResult();
+  if(pickA>=0&&pickB>=0){ calc(); }
 }
 
 function score(a,b){
@@ -328,11 +379,7 @@ function desc(a,b,s){
     'air-earth':'风与土一动一静，思维方式不同，主动沟通、找到平衡点是相处的关键。',
     'air-water':'风与水理性与感性并存，理解对方的世界观能让关系更加深厚。'
   };
-  var level;
-  if(s>=85){level='天作之合';}
-  else if(s>=70){level='十分相配';}
-  else if(s>=55){level='尚可磨合';}
-  else{level='需要努力';}
+  var level=levelOf(s);
   return {tip:tips[key],level:level};
 }
 
@@ -341,32 +388,35 @@ function calc(){
   var s=score(pickA,pickB);
   var info=desc(pickA,pickB,s);
   var sa=signs[pickA],sb=signs[pickB];
-  var dash=565.48; // 2*pi*90
-  var offset=dash*(1-s/100);
-  var color=s>=70?'var(--success)':(s>=55?'var(--warning)':'var(--danger)');
+  var L=info.level;
+  var levelText=isEn()?L.en:L.zh;
+  var color=L.color;
   var html='<div class="match-vs"><span class="face">'+sa.ic+'</span><span class="heart">❤️</span><span class="face">'+sb.ic+'</span></div>'+
     '<div class="ring-wrap"><svg width="150" height="150"><defs><linearGradient id="zg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FF6B35"/><stop offset="100%" stop-color="#7C3AED"/></linearGradient></defs><circle class="ring-bg" cx="75" cy="75" r="60"/><circle class="ring-fg" id="ringFg" cx="75" cy="75" r="60" stroke-dasharray="376.99" stroke-dashoffset="376.99"/></svg><div class="ring-num"><div class="v">'+s+'</div><div class="t">配对指数</div></div></div>'+
-    '<div class="level-tag" style="color:'+color+';">'+info.level+'</div>'+
+    '<div class="level-tag" style="color:'+color+';">'+levelText+'</div>'+
     '<p style="margin-top:14px;font-size:14px;color:var(--text);line-height:1.7;">'+sa.n+' ('+elName[sa.el]+'象) × '+sb.n+' ('+elName[sb.el]+'象)</p>'+
     '<p style="margin-top:8px;font-size:13px;color:var(--text-light);line-height:1.8;">'+info.tip+'</p>'+
     '<p style="margin-top:10px;font-size:12px;color:var(--text-muted);">* 仅供娱乐参考，星座配对算法基于四象相性，真爱在于用心经营。</p>';
-  const __g2=html;try{ if(typeof s==='number'&&isFinite(s)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:s,unit:'%',bands:[{"lo":85,"hi":null,"label":{"zh":"天作之合","en":"Perfect match"},"color":"#065F46"},{"lo":70,"hi":85,"label":{"zh":"十分相配","en":"Great match"},"color":"#84CC16"},{"lo":null,"hi":70,"label":{"zh":"尚可磨合","en":"Workable"},"color":"#92400E"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+  // 参考标尺阈值与结果等级共用 LEVELS，避免两处口径不一致。
+  var bands=LEVELS.map(function(Lv,idx){
+    return {lo:Lv.min===0?null:Lv.min, hi:idx===0?null:LEVELS[idx-1].min, label:{zh:Lv.zh,en:Lv.en}, color:Lv.color};
+  });
+  const __g2=html;try{ if(typeof s==='number'&&isFinite(s)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:s,unit:'%',bands:bands,title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   // animate ring
   var ring=document.getElementById('ringFg');
   var circ=2*Math.PI*60;
   ring.setAttribute('stroke-dasharray',circ);
   requestAnimationFrame(function(){ring.style.strokeDashoffset=circ*(1-s/100);});
-  document.getElementById('result').dataset.copyValue=sa.n+' × '+sb.n+' 配对指数：'+s+'（'+info.level+'）';
+  document.getElementById('result').dataset.copyValue=sa.n+' × '+sb.n+' 配对指数：'+s+'（'+levelText+'）';
 }
 
 function randomPair(){
   pickA=Math.floor(Math.random()*12);
   do{pickB=Math.floor(Math.random()*12);}while(pickB===pickA&&Math.random()<0.5);
-  for(var k=0;k<12;k++){
-    document.getElementById('a'+k).classList.toggle('sel',k===pickA);
-    document.getElementById('b'+k).classList.toggle('sel',k===pickB);
-  }
+  syncSel('a',pickA);
+  syncSel('b',pickB);
+  invalidateResult();
   calc();
 }
 

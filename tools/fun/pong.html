@@ -929,10 +929,20 @@ function endGame() {
   }
 
   // ===== 键盘事件 =====
-  document.addEventListener('keydown', function(e) {
+  // 按键监听只挂在游戏画布上：画布获得焦点时才响应游戏按键，
+  // 不再在 document 上全局截获，避免妨碍正文方向键滚动、按钮空格激活与输入框输入。
+  function isControlTarget(t) {
+    return t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' ||
+                 t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON' ||
+                 t.isContentEditable);
+  }
+
+  canvas.addEventListener('keydown', function(e) {
+    if (isControlTarget(e.target)) return;
+
     keys[e.key] = true;
 
-    // 空格暂停/继续
+    // 空格暂停/继续（仅画布聚焦时）
     if (e.key === ' ' || e.code === 'Space') {
       e.preventDefault();
       if (gameOver) {
@@ -940,16 +950,22 @@ function endGame() {
       } else {
         togglePause();
       }
+      return;
     }
 
-    // 阻止方向键滚动页面
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    // 方向键仅在画布聚焦、双人模式下阻止页面滚动；AI 模式不占用方向键
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && mode === '2p') {
       e.preventDefault();
     }
   });
 
-  document.addEventListener('keyup', function(e) {
+  canvas.addEventListener('keyup', function(e) {
     keys[e.key] = false;
+  });
+
+  // 画布失焦时清空按键状态，避免挡板卡在移动方向
+  canvas.addEventListener('blur', function() {
+    for (var k in keys) { keys[k] = false; }
   });
 
   // ===== 触控支持 =====
