@@ -525,15 +525,25 @@ function renderBonus(taxableIncome){
   }
   var zoneTip = '';
   var zones = __bonusDeadZones();
+  var zhit = null;
   for (var zi = 0; zi < zones.length; zi++){
     var z = zones[zi];
-    if (bonus > z.low && bonus < z.high){
+    if (bonus > z.low && bonus < z.high){ zhit = z; break; }
+  }
+  // 雷区是「单独计税」档位跳变产生的：仅当当前采用/择优采用单独计税时才作为警示；
+  // 并入综合所得（或自动择优到并入）时单独计税雷区不等同所选方案结果，只作不适用说明。
+  if (zhit){
+    var zoneSep = (mode === 'separate') || (mode === 'auto' && better === 'separate');
+    if (zoneSep){
       zoneTip = '<div style="margin-top:8px;font-size:12px;color:var(--danger);">⚠️ ' +
-        (en ? ('Dead zone: a bonus of ' + z.low.toLocaleString('en-US') + '–' + Math.floor(z.high).toLocaleString('en-US') +
-               ' leaves LESS after tax than ' + z.low.toLocaleString('en-US') + '.')
-            : ('雷区：奖金落在 ' + z.low.toLocaleString('zh-CN') + '～' + Math.floor(z.high).toLocaleString('zh-CN') +
-               ' 元区间时，扣税到手反而少于 ' + z.low.toLocaleString('zh-CN') + ' 元。')) + '</div>';
-      break;
+        (en ? ('Dead zone (separate taxation): a bonus of ' + zhit.low.toLocaleString('en-US') + '–' + Math.floor(zhit.high).toLocaleString('en-US') +
+               ' leaves LESS after tax than ' + zhit.low.toLocaleString('en-US') + ' under the separate flat-rate method.')
+            : ('雷区（单独计税）：奖金落在 ' + zhit.low.toLocaleString('zh-CN') + '～' + Math.floor(zhit.high).toLocaleString('zh-CN') +
+               ' 元区间时，按单独计税扣税到手反而少于 ' + zhit.low.toLocaleString('zh-CN') + ' 元。')) + '</div>';
+    } else {
+      zoneTip = '<div style="margin-top:8px;font-size:12px;color:var(--text-muted);">' +
+        (en ? 'The separate-taxation dead zone does not apply to the current merged method.'
+            : '该雷区仅针对单独计税；当前为并入综合所得方案，不适用。') + '</div>';
     }
   }
   var html = '<div style="font-size:13px;font-weight:600;margin-bottom:6px;">' +

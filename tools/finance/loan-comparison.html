@@ -242,10 +242,11 @@ function pmt(p, annual, months) {
   const r = annual / 100 / 12;
   if (p <= 0 || months <= 0) return 0;
   if (r <= 1e-12) return p / months;
-  // 等价于 p*r*(1+r)^n/((1+r)^n−1)，但用 log1p/expm1 避免大期限时幂运算溢出。
+  // 等价于 p*r*(1+r)^n/((1+r)^n−1)，但用 log1p/expm1 避免大期限幂运算溢出；
+  // 分母用 -expm1(-x) 而非 1-exp(-x)，极低正利率下避免 1 与近 1 相减的浮点消减误差。
   const logPow = months * Math.log1p(r);
   if (!isFinite(logPow)) return Infinity;
-  return p * r / (1 - Math.exp(-logPow));
+  return p * r / (-Math.expm1(-logPow));
 }
 
 function calcScheme(id) {

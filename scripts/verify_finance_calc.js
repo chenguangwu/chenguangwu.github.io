@@ -6743,6 +6743,34 @@ const CASES = [
     expect: ["AMORTPP OK"],
     ref: "第3批：提前还款期数填小数时旧版提示为中文模板（当前「30.5」），英文态残留；修复后越界/空值提示按当前语言双语。探针锁英文小数提示出现、中文串消失。默认整数期数 ⇒ 不命中。"
   },
+  // ===== 第4批新增 =====
+  {
+    slug: "finance/loan-comparison",
+    clicks: ["var m=pmt(1000000000000,1.32e-9,1);document.getElementById('__tbProbe').textContent='LCSTAB '+(Math.abs(m-1000000000001.10)<1?'OK':'BAD');"],
+    expect: ["LCSTAB OK"],
+    ref: "第4批：1 万亿元、1 期、年利率 1.32e-9% 属极低正利率；旧分母 1-exp(-x) 浮点消减得月供 999,991,842,976.90（偏低约 81.5 亿），稳定式 -expm1(-x) 得 1,000,000,000,001.10。桩内直接调用全局 pmt() 锁稳定月供；默认 10 万/4.8%/36 期月供 2,988.09 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/break-even-calculator",
+    inputs: { fc: "100", price: "10", vc: "5", qty: "10" },
+    clicks: ["scenarios=[];addScenario();var t=String(document.getElementById('scenarioCompare').innerHTML);document.getElementById('__tbProbe').textContent='BESCEN '+(t.indexOf('-100.00%')>=0?'OK':'BAD');"],
+    expect: ["BESCEN OK"],
+    ref: "第4批：F=100、P=10、V=5 ⇒ 单位边际贡献 5、BEP=20 件；预计 10 件 ⇒ 安全边际率 (10−20)/10 = -100.00%。旧对比表把负比率截成 0%，与主结果 -100% 矛盾；修复后场景对比沿用带符号负值，不截断。默认 100000/50/30/8000 为正边际 ⇒ 不命中 -100%。"
+  },
+  {
+    slug: "finance/mortgage-calculator",
+    inputs: { loanAmount: "100", rate: "100", years: "30" },
+    clicks: ["calculate();var before=document.getElementById('scheduleBody').innerHTML;exportCSV();var after=document.getElementById('scheduleBody').innerHTML;document.getElementById('__tbProbe').textContent='MORTCSV '+(after.indexOf('无法形成有效还款计划')>=0&&after.indexOf('阻止导出')>=0?'OK':'BAD');"],
+    expect: ["MORTCSV OK"],
+    ref: "第4批：本金 100 万、年利率 100%、30 年等额本息，buildSchedule 按分舍入后无法形成有效分期返回 {error}；旧 exportCSV 未查 built.error 直接 built.schedule.forEach 抛异常。修复后导出前检查 error，写出明确提示并阻止下载、不抛错。默认 4.2% 为有效方案 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/tax-calculator",
+    inputs: { bonus: "36001", bonusMode: "merge" },
+    clicks: ["var z=__bonusDeadZones()[0];document.getElementById('bonus').value=Math.floor((z.low+z.high)/2);document.getElementById('bonusMode').value='merge';calculate();var h=document.getElementById('bonusBox').innerHTML;document.getElementById('__tbProbe').textContent='TAXZONE '+(h.indexOf('不适用')>=0&&h.indexOf('雷区（单独计税）')<0?'OK':'BAD');"],
+    expect: ["TAXZONE OK"],
+    ref: "第4批：奖金落在单独计税雷区时，旧版不论所选方案都红色提示「到手反而更少」；并入综合所得时该雷区不等同所选方案结果。修复后雷区警示仅在采用/择优到单独计税时红色展示；并入方案改为中性「不适用」说明。默认无奖金 ⇒ 不命中。"
+  },
 
 ];
 
