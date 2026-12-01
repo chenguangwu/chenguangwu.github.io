@@ -134,7 +134,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入纱线线密度、经纬密度与幅宽，计算面料每平方米克重（GSM）及总重量">From yarn linear density, warp and weft density and fabric width, computes grammage per square metre and total roll weight.</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">tex = 590.5 / Ne；面密度 = Σ(Tᵢ × nᵢ) / (1 − 织缩率) ÷ 100</div>
+      <div class="formula-eq">tex = 590.5 / Ne；面密度 = (经密×经纱tex + 纬密×纬纱tex) × (1 + 织缩率) ÷ 100（密度单位 根/10cm；织缩系数按线性近似 1+织缩率）</div>
       <div class="formula-desc">英制纱支 Ne 转国际标准线密度 tex：tex = 590.5/Ne；由经纬纱线密度、经纬密与织缩率、幅宽计算织物平方米克重。</div>
     </div>
 <div class="input-row">
@@ -157,7 +157,7 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__fabric_1Export()">导出明细 CSV</button></div><div class="result-box" id="res"></div> <div id="fabric_1Table"></div> <div id="fabric_1Diff"></div> <div id="fabric_1Chart"></div> <div id="fabric_1Hist"></div>
-    <div class="info-box">💡 克重 GSM = (经密×经纱tex + 纬密×纬纱tex) × (1+织缩率) / 10000 × 10；tex = g/1000m</div>
+    <div class="info-box">💡 克重 GSM = (经密×经纱tex + 纬密×纬纱tex) × (1+织缩率) ÷ 100（经纬密单位 根/10cm）；tex = g/1000m</div>
     <div class="tool-notes" style="--tool-accent:#B23A08;">
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -209,21 +209,24 @@
 var lastResult='';
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function setInvalid(el,inv){if(!el)return;if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
+function rawNum(id){var el=document.getElementById(id);var raw=String(el&&el.value!=null?el.value:'').trim();if(raw==='')return{empty:true,n:NaN};var n=parseFloat(raw);return{empty:false,n:Number.isFinite(n)?n:NaN};}
 function readInputs(){
-  var wt=num('vWarpTex'),wf=num('vWeftTex'),wd=num('vWarpDensity'),fd=num('vWeftDensity'),sh=num('vShrink'),w=num('vWidth'),l=num('vLength');
+  var wt=num('vWarpTex'),wf=num('vWeftTex'),wd=num('vWarpDensity'),fd=num('vWeftDensity'),shR=rawNum('vShrink'),w=num('vWidth'),l=num('vLength');
+  var sh=shR.empty?0:shR.n;
   setInvalid(document.getElementById('vWarpTex'),wt<=0);
   setInvalid(document.getElementById('vWeftTex'),wf<=0);
   setInvalid(document.getElementById('vWarpDensity'),wd<=0);
   setInvalid(document.getElementById('vWeftDensity'),fd<=0);
-  setInvalid(document.getElementById('vShrink'),sh<0||sh>30);
+  setInvalid(document.getElementById('vShrink'),shR.empty||sh<0||sh>30);
   setInvalid(document.getElementById('vWidth'),w<=0);
   setInvalid(document.getElementById('vLength'),l<=0);
-  return {wt:wt,wf:wf,wd:wd,fd:fd,sh:sh,w:w,l:l,valid:wt>0&&wf>0&&wd>0&&fd>0&&sh>=0&&sh<=30&&w>0&&l>0};
+  return {wt:wt,wf:wf,wd:wd,fd:fd,sh:sh,shrinkEmpty:shR.empty,w:w,l:l,valid:wt>0&&wf>0&&wd>0&&fd>0&&!shR.empty&&sh>=0&&sh<=30&&w>0&&l>0};
 }
 function calc(){
   var iv=readInputs();
   if(!iv.valid){
-    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（线密度>0, 密度>0, 0≤织缩率≤30%）</div>';
+    var __msg=iv.shrinkEmpty?'请填写织缩率；如按零织缩估算请填 0':'请输入有效参数（线密度>0, 密度>0, 0≤织缩率≤30%）';
+    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">⚠ '+__msg+'</div>';
     lastResult='';return;
   }
   var wt=iv.wt,wf=iv.wf,wd=iv.wd,fd=iv.fd,sh=iv.sh,w=iv.w,l=iv.l;
@@ -440,8 +443,8 @@ else document.addEventListener('DOMContentLoaded', __fabric_1Boot);
 <li>成本核算：克重关系原料消耗与单价</li>
 <li>工艺核查：克重是织物手感与用途的核心指标</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：织缩系数 = 1 + 织缩率/100；经向 GSM = 经密×经纱支/100×织缩系数；纬向 GSM 同理；总克重 = 经向+纬向（g/m²）；每米重 = 总克重×幅宽/100（g/m）；匹重 = 每米重×匹长/1000（kg）；面积 = 匹长×幅宽/10000（m²）。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：经纱 20tex/300 根·10cm、纬纱 20tex/250 根·10cm、织缩 5%、幅宽 150cm、匹长 40m → 总克重 115.5g/m²、每米 173.25g、匹重 6.93kg、面积 0.6m²，属中薄面料。若 30tex/400、30tex/300、缩 3%、幅 140、匹 50m → 总克重 216.3g/m²、匹重 15.14kg，属中厚面料。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：织缩系数 = 1 + 织缩率/100；经向 GSM = 经密×经纱支/100×织缩系数；纬向 GSM 同理；总克重 = 经向+纬向（g/m²）；每米重 = 总克重×幅宽/100（g/m）；匹重 = 每米重×匹长/1000（kg）；面积 = 匹长(m)×幅宽(cm)/100（m²）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：经纱 20tex/300 根·10cm、纬纱 20tex/250 根·10cm、织缩 5%、幅宽 150cm、匹长 40m → 总克重 115.5g/m²、每米 173.25g、匹重 6.93kg、面积 60.0m²，属中薄面料。若 30tex/400、30tex/300、缩 3%、幅 140、匹 50m → 总克重 216.3g/m²、匹重 15.14kg，属中厚面料。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>tex 与支数什么关系？</dt><dd>tex 是号数（g/1000m），支数 Ne 是 1 磅对应 840 码数；tex = 590.5/Ne。号数越小纱越细，克重随之降低。</dd>
