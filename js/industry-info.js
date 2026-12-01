@@ -34,7 +34,7 @@ window.INDUSTRY_INFO = {
   'robotics'             : { name: '机器人学', icon: '🤖', hot: 487669 },
   'surveying'            : { name: '测绘工程', icon: '📐', hot: 484506 },
   'geometry'             : { name: '几何', icon: '📐', hot: 465392 },
-  'signal'               : { name: '信号系统', icon: '📡', hot: 462773 },
+  'signal'               : { name: '信号系统', icon: '📡', hot: 462772 },
   'energy'               : { name: '能源电力', icon: '⚡', hot: 461899 },
   'quantum'              : { name: '量子物理', icon: '⚛️', hot: 461570 },
   'thermodynamics'       : { name: '热力学', icon: '🌡️', hot: 451584 },
