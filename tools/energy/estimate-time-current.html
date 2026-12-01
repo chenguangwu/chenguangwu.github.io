@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入电池容量、充电电流和充电效率，计算充电时间、电池能量和充电功率">Estimate charging time from battery capacity, charge current, voltage, efficiency and the starting state of charge.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">充电时间估算（本页代码口径）：需充入容量=电池容量×(1−当前电量%÷100)（mAh）；充电时间 t=需充入容量÷(充电电流×充电效率)（h，效率按百分数÷100）；联动量：分钟=t×60、电池能量=容量×电压÷1000（Wh）、充电功率=电流×电压÷1000（W）、C 倍率=电流÷容量。校验：各值非数字或 &lt;0、效率或电量 &gt;100 即提示请输入有效参数并中止；电池容量、充电电流、充电效率为 0 均作分母拦截（容量同时是 C 倍率分母），错误状态下清空旧的倍率标尺图表与复制结果，不残留上一次有效输出；历史记录仅保留此前已保存的有效计算。判据：按 C 倍率分级——≥2 超快充、≥1 快充、≥0.5 普通充电、否则慢充。</div>
+      <div class="formula-eq">充电时间估算（本页代码口径）：需充入容量=电池容量×(1−当前电量%÷100)（mAh）；充电时间 t=需充入容量÷(充电电流×充电效率)（h，效率按百分数÷100）；联动量：先将总分钟数=t×60 四舍五入取整，再拆分小时与分钟（如 59.6 min 进位为 1 小时 0 分，不出现 60 分钟）、电池能量=容量×电压÷1000（Wh）、充电功率=电流×电压÷1000（W）、C 倍率=电流÷容量。校验：各值非数字或 &lt;0、效率或电量 &gt;100 即提示请输入有效参数并中止；电池容量、充电电流、充电效率为 0 均作分母拦截（容量同时是 C 倍率分母），错误状态下清空旧的倍率标尺、数据表、图表与复制结果，不残留上一次有效输出；历史记录仅保留此前已保存的有效计算。判据：按 C 倍率分级——≥2 超快充、≥1 快充、≥0.5 普通充电、否则慢充。</div>
       <p class="formula-desc">输入电池容量、充电电流和充电效率，计算充电时间、电池能量和充电功率</p>
     </div>
     <div class="input-row">
@@ -269,7 +269,7 @@ var lastResult='';
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?NaN:v;}
 function setInvalid(el,invalid){if(!el)return;if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function calc(){
-    var __ig=__tbInputGuard(['capacity', 'current', 'voltage', 'efficiency', 'startPct'],["电池容量（mAh）", "充电电流（mA）", "电池电压（V）", "充电效率（%）", "当前电量（%）"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));var __rb=document.getElementById('resRefBar');if(__rb)__rb.innerHTML='';lastResult='';return;}
+    var __ig=__tbInputGuard(['capacity', 'current', 'voltage', 'efficiency', 'startPct'],["电池容量（mAh）", "充电电流（mA）", "电池电压（V）", "充电效率（%）", "当前电量（%）"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));var __rb=document.getElementById('resRefBar');if(__rb)__rb.innerHTML='';var __tb=document.getElementById('estimate_time_currentTable');if(__tb)__tb.innerHTML='';var __ch=document.getElementById('estimate_time_currentChart');if(__ch)__ch.innerHTML='';lastResult='';return;}
 var capacity=num('capacity'),current=num('current'),voltage=num('voltage'),eff=num('efficiency'),startPct=num('startPct');
   var ids=['capacity','current','voltage','efficiency','startPct'];
   var ok=true;
@@ -279,14 +279,17 @@ var capacity=num('capacity'),current=num('current'),voltage=num('voltage'),eff=n
   if(!ok){
     document.getElementById('res').innerHTML='<div class="tip-box tip-error">请输入有效参数（各值 ≥ 0，效率和电量不超过 100%）。</div>';
     var __rb2=document.getElementById('resRefBar');if(__rb2)__rb2.innerHTML='';
+    var __tb2=document.getElementById('estimate_time_currentTable');if(__tb2)__tb2.innerHTML='';
+    var __ch2=document.getElementById('estimate_time_currentChart');if(__ch2)__ch2.innerHTML='';
     lastResult='';return;
   }
   var effDec=eff/100;
   var needCharge=capacity*(1-startPct/100);
   var timeHours=needCharge/(current*effDec);
-  var timeMin=timeHours*60;
-  var h=Math.floor(timeHours);
-  var m=Math.round((timeHours-h)*60);
+  // 先把总分钟数四舍五入取整，再拆分小时与分钟，避免 59.6 min 显示成 0 小时 60 分
+  var totalMin=Math.round(timeHours*60);
+  var h=Math.floor(totalMin/60);
+  var m=totalMin%60;
   var wh=capacity*voltage/1000;
   var chargePower=current*voltage/1000;
   var cRate=current/capacity;
@@ -524,7 +527,7 @@ else document.addEventListener('DOMContentLoaded', __estimate_time_currentBoot);
     </a>
     <a href="calculator-calc-4.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并判断是否超出噪声…</span></span>
+      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并给出安静程度的主…</span></span>
     </a>
     <a href="solar-calculator.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
