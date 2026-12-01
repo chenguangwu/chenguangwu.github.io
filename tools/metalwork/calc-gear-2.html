@@ -172,7 +172,7 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="result-box" id="res"></div> <div id="calc_gear_2Table"></div> <div id="calc_gear_2Diff"></div> <div id="calc_gear_2Chart"></div> <div id="calc_gear_2Hist"></div>
-    <div class="info-box">💡 分度圆 d=mt×z；法向模数 mn=mt×cosβ；齿顶圆 da=d+2×mn、齿根圆 df=d−2.5×mn；基圆 db=d×cosαt（αt=atan(tan20°/cosβ)）；滚刀转速 n=1000×Vc/(π×d)。</div>
+    <div class="info-box">💡 分度圆 d=mt×z；法向模数 mn=mt×cosβ；齿顶圆 da=d+2×mn、齿根圆 df=d−2.5×mn；基圆 db=d×cosαt（αt=atan(tan20°/cosβ)）。转速：滚齿滚刀转速 n刀=1000×Vc/(π×滚刀外径)，插齿 n=1000×Vc/(π×分度圆 d)。</div>
     <!-- 标准/出处依据 -->
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 标准/出处依据">Standards & References</h3>
@@ -210,20 +210,24 @@ var lastResult = '';
 var VC_REF = { 'carbon': 40, 'alloy': 35, 'castiron': 50, 'bronze': 60, 'aluminum': 120 };
 var MAT_NAME = { 'carbon': '碳钢(45#)', 'alloy': '合金钢(40Cr)', 'castiron': '铸铁(HT200)', 'bronze': '青铜', 'aluminum': '铝合金' };
 function calc() {
-  var m = parseFloat(document.getElementById('module').value);
-  var z = parseInt(document.getElementById('teeth').value);
-  var beta = parseFloat(document.getElementById('helix').value) || 0;
+  var mRaw = String(document.getElementById('module').value == null ? '' : document.getElementById('module').value).trim();
+  var zRaw = String(document.getElementById('teeth').value == null ? '' : document.getElementById('teeth').value).trim();
+  var betaRaw = String(document.getElementById('helix').value == null ? '' : document.getElementById('helix').value).trim();
+  var m = parseFloat(mRaw);
+  var zNum = parseFloat(zRaw);
+  var beta = parseFloat(betaRaw);
   var toolDia = parseFloat(document.getElementById('toolDia').value);
   var method = document.getElementById('method').value;
   var vc = parseFloat(document.getElementById('vc').value);
   var f = parseFloat(document.getElementById('feed').value);
   var mat = document.getElementById('material').value;
-  if (isNaN(m) || m <= 0) { document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效模数</p>'; return; }
-  if (isNaN(z) || z < 4) { document.getElementById('res').innerHTML='<p style="color:var(--danger);">齿数至少为4</p>'; return; }
-  if (beta < 0 || beta > 45) { document.getElementById('res').innerHTML='<p style="color:var(--danger);">螺旋角须为 0–45°（0 表示直齿）</p>'; return; }
-  if (isNaN(vc) || vc <= 0) { document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效切削速度</p>'; return; }
-  if (isNaN(f) || f <= 0) { document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效进给量</p>'; return; }
-  if (method === 'hob' && (isNaN(toolDia) || toolDia <= 0)) { document.getElementById('res').innerHTML='<p style="color:var(--danger);">滚齿须填写有效的滚刀外径（>0）</p>'; return; }
+  if (mRaw === '' || isNaN(m) || m <= 0) { lastResult=''; document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效模数</p>'; return; }
+  if (zRaw === '' || isNaN(zNum) || !Number.isInteger(zNum) || zNum < 4) { lastResult=''; document.getElementById('res').innerHTML='<p style="color:var(--danger);">齿数须为 ≥4 的整数（不接受小数或留空）</p>'; return; }
+  var z = zNum;
+  if (betaRaw === '' || isNaN(beta) || beta < 0 || beta > 45) { lastResult=''; document.getElementById('res').innerHTML='<p style="color:var(--danger);">螺旋角须为 0–45°（留空无效，0 表示直齿）</p>'; return; }
+  if (isNaN(vc) || vc <= 0) { lastResult=''; document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效切削速度</p>'; return; }
+  if (isNaN(f) || f <= 0) { lastResult=''; document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效进给量</p>'; return; }
+  if (method === 'hob' && (isNaN(toolDia) || toolDia <= 0)) { lastResult=''; document.getElementById('res').innerHTML='<p style="color:var(--danger);">滚齿须填写有效的滚刀外径（>0）</p>'; return; }
   var betaRad = beta * Math.PI / 180;
   var cosB = Math.cos(betaRad);
   var mn = m * cosB;
@@ -510,7 +514,7 @@ else document.addEventListener('DOMContentLoaded', __calc_gear_2Boot);
 <li>核算转速与进给匹配滚齿/插齿。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">标准直齿轮</div><div class="dd-ex-body">m=2、z=24：分度圆 d = 2×24 = 48mm，齿顶圆 da = 2×(24+2) = 52mm，齿根圆 df = 2×(24−2.5) = 43mm，基圆 db = 48×cos20° ≈ 45.1mm，齿距 p = 2×π ≈ 6.283mm。</div></div>
-<div class="dd-example"><div class="dd-ex-title">滚齿转速</div><div class="dd-ex-body">vc=40m/min：n = 1000×40÷(π×48) ≈ 265.3 rpm，进给速度按走刀量设定，保证齿面粗糙度。</div></div>
+<div class="dd-example"><div class="dd-ex-title">滚齿转速</div><div class="dd-ex-body">vc=40m/min、滚刀外径 100mm：n刀 = 1000×40÷(π×100) ≈ 127.3 rpm，工件转速 n工 = n刀 ÷ z；进给速度按走刀量设定，保证齿面粗糙度。注意滚齿转速分母是滚刀外径，不是齿轮分度圆 d。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>模数是什么？</dt><dd>模数 m = 分度圆直径÷齿数，是齿轮尺寸与强度的核心参数，必须成对啮合相同，单位 mm。</dd>
