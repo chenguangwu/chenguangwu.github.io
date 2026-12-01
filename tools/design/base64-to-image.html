@@ -311,7 +311,7 @@ function sniffMime(b64){
     if(bin.startsWith('BM') && bin.length>=14) return 'image/bmp';
     if(bin.slice(4,8)==='ftyp' && /^(avif|avis)$/.test(bin.slice(8,12))) return 'image/avif';
     if(bin.startsWith('II*\x00') || bin.startsWith('MM\x00*')) return 'image/tiff';
-    var t=bin.replace(/^\uFEFF/,'').trim();
+    var t=bin.replace(/^\xEF\xBB\xBF/,'').replace(/^\uFEFF/,'').trim();
     if(/^<\?xml/i.test(t)){ var xe=t.indexOf('?>'); if(xe>=0) t=t.slice(xe+2).trim(); }
     while(/^<!--/.test(t)){ var ce=t.indexOf('-->'); if(ce<0) break; t=t.slice(ce+3).trim(); }
     if(/^<svg[\s>]/i.test(t)) return 'image/svg+xml';
@@ -423,8 +423,13 @@ function copyResult(){
   }catch(e){}
   __b64FallbackCopy(text);
 }
+function __b64Fingerprint(str){
+  var h=2166136261;
+  for(var i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=(h*16777619)>>>0; }
+  return ('000000'+h.toString(36)).slice(-6);
+}
 function __b64SanitizeLegacy(){
-  // 迁移旧记录：删除完整 Data URL 字段，并把旧的长 Base64 原文收束为摘要；同时清理 UX 草稿键。
+  // 迁移旧记录：删除完整 Data URL 字段，并把旧的 Base64 原文（含短纯 Base64）收束为摘要；同时清理 UX 草稿键。
   try{
     var histKey='tbk_hist_'+(location.pathname||'');
     var raw=localStorage.getItem(histKey);
@@ -435,10 +440,11 @@ function __b64SanitizeLegacy(){
           var d=it&&it.d;
           if(!d) return;
           if('dataUrlOut' in d) delete d.dataUrlOut;
-          if(typeof d.b64Input==='string' && (d.b64Input.length>120 || /^data:/i.test(d.b64Input))){
-            var mm=d.b64Input.match(/^data:([^;,]+)/i);
-            d.b64Input='[摘要] '+(mm?mm[1]:'图片')+' · '+d.b64Input.replace(/\s+/g,'').length+' 字符 · #'+__b64Fingerprint(d.b64Input);
-          }
+          var __v=d.b64Input;
+          if(typeof __v!=='string' || !__v) return;
+          if(/^\[摘要\]/.test(__v)) return;   // 已是摘要：反复加载不再二次摘要
+          var __mm=__v.match(/^data:([^;,]+)/i);
+          d.b64Input='[摘要] '+(__mm?__mm[1]:'图片')+' · '+__v.replace(/\s+/g,'').length+' 字符 · #'+__b64Fingerprint(__v);
         });
         localStorage.setItem(histKey, JSON.stringify(arr));
       }
@@ -509,11 +515,6 @@ function __base64_to_imageSnap(){
         if(v!==''&&v!=null) out[e.id]=v;
     }
     return out;
-}
-function __b64Fingerprint(str){
-    var h=2166136261;
-    for(var i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=(h*16777619)>>>0; }
-    return ('000000'+h.toString(36)).slice(-6);
 }
 function __base64_to_imageResText(){
     var e=document.getElementById('b64Input');

@@ -205,6 +205,44 @@ function designBatch51StaticChecks() {
   ];
 }
 
+function designBatch52StaticChecks() {
+  const b64 = fs.readFileSync(path.join(__dirname, "..", "tools", "design", "base64-to-image.html"), "utf8");
+  const fav = fs.readFileSync(path.join(__dirname, "..", "tools", "design", "favicon-generator.html"), "utf8");
+  return [
+    {
+      name: "B64 旧历史所有原文均脱敏，已有摘要不二次摘要",
+      ok: b64.includes("if(/^\\[摘要\\]/.test(__v)) return;")
+        && b64.includes("var __v=d.b64Input;")
+        && !b64.includes("d.b64Input.length>120")
+        && b64.includes("__v.replace(/\\s+/g,'').length"),
+    },
+    {
+      name: "B64 sniffMime 按 UTF-8 BOM 字节 EF BB BF 剥除后再判 SVG",
+      ok: b64.includes("bin.replace(/^\\xEF\\xBB\\xBF/,'')")
+        && b64.includes(".replace(/^\\uFEFF/,'')"),
+    },
+    {
+      name: "FAV 非法 hex 标无效并保留上次有效色，内联提示解除隐藏",
+      ok: fav.includes("const FV_HEX6 = /^#[0-9a-fA-F]{6}$/;")
+        && fav.includes("state.bgValid = valid; if(valid) state.bgColor = v;")
+        && fav.includes("state.fgValid = valid; if(valid) state.fgColor = v;")
+        && fav.includes('id="bgHexErr"') && fav.includes('id="fgHexErr"'),
+    },
+    {
+      name: "FAV 四个导出出口均先过 fvColorReady 守卫",
+      ok: (fav.match(/if\(!fvColorReady\(\)\)/g) || []).length === 4
+        && fav.includes("function fvColorReady()"),
+    },
+    {
+      name: "FAV 256px 可见勾选框默认勾选，初始 state.sizes 由勾选框重建",
+      ok: fav.includes('value="256" checked')
+        && fav.includes("state.sizes = [];")
+        && fav.includes("if(cb.checked) state.sizes.push(parseInt(cb.value, 10));")
+        && fav.includes("sizes: [16, 32, 48, 64, 180, 192, 256]"),
+    },
+  ];
+}
+
 function designRework648StaticChecks() {
   const src = fs.readFileSync(SVG_PATH, "utf8");
   const i = src.indexOf("function generate(");
@@ -3177,6 +3215,24 @@ const CASES = [
   "ref": "失败注入：新建画布的 toDataURL 必抛 Error ⇒ copyDataURL 必须 toast「复制失败：Error」并终止。"
      + "修复前异常裸冒成 pageerror、剪贴板复制提示不执行；默认态无该串 ⇒ 判别明确。",
 },
+{
+  slug: "design/favicon-generator",
+  clicks: ["syncBg('#123');var e=document.getElementById('bgHexErr');document.getElementById('__tbProbe').textContent='BGV:'+state.bgValid+'|'+state.bgColor+'|'+e.hidden;"],
+  expect: ["BGV:false|#4338CA|false"],
+  ref: "第52批·色值：三位短 hex '#123' 非法 ⇒ state.bgValid=false、state.bgColor 保留上次有效 #4338CA（不再静默沿用旧色导出），内联错误提示 hidden=false。默认态 bgValid=true、#4338CA、hidden=true ⇒ 不命中。",
+},
+{
+  slug: "design/favicon-generator",
+  clicks: ["syncBg('#ff0000');var e=document.getElementById('bgHexErr');document.getElementById('__tbProbe').textContent='BGR:'+state.bgValid+'|'+state.bgColor+'|'+e.hidden;"],
+  expect: ["BGR:true|#ff0000|true"],
+  ref: "第52批·色值：恢复六位合法 hex ⇒ bgValid=true、state.bgColor 更新 #ff0000、错误提示重新隐藏。",
+},
+{
+  slug: "design/favicon-generator",
+  clicks: ["syncFg('#zzzzzz');document.getElementById('__tbProbe').textContent='RDY:'+fvColorReady();"],
+  expect: ["RDY:false"],
+  ref: "第52批·色值：前景非法 ⇒ fvColorReady()=false，ZIP/ICO/单张/Data URL 四出口先被守卫拦下。默认两色合法 ⇒ RDY:true 不命中。",
+},
 // ── 零覆盖攻坚：font-pairing（成品 CSS 由 FONT_PAIRS 数据驱动，确定性可复算）──
 {
   "slug": "design/font-pairing",
@@ -4072,7 +4128,7 @@ async function main() {
     }
   }
 
-  const stat = designRework648StaticChecks().concat(batch202StaticChecks(), metronomeStaticChecks(), asciiHistoryGuardChecks(), dotPatternEventBindingChecks(), copyFeedbackStaticChecks(), favoriteAndLayerChecks(), colorDeepDiveContrastFaqChecks(), fontPairingCjkStackChecks(), fontPreviewPlatformChecks(), paletteSourceChecks(), imagePickerStaticChecks(), colorPickerBatch1StaticChecks(), designBatch51StaticChecks());
+  const stat = designRework648StaticChecks().concat(batch202StaticChecks(), metronomeStaticChecks(), asciiHistoryGuardChecks(), dotPatternEventBindingChecks(), copyFeedbackStaticChecks(), favoriteAndLayerChecks(), colorDeepDiveContrastFaqChecks(), fontPairingCjkStackChecks(), fontPreviewPlatformChecks(), paletteSourceChecks(), imagePickerStaticChecks(), colorPickerBatch1StaticChecks(), designBatch51StaticChecks(), designBatch52StaticChecks());
   const staticFails = stat.filter((s) => !s.ok);
   for (const s of staticFails) console.log("❌ [static] " + s.name);
 
