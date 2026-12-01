@@ -173,7 +173,7 @@
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
 <li>居家/办公选购：按身高与电脑、书写、站立三种场景，给出桌高、椅高、屏幕中心高与桌面深度的初始参考。</li>
-<li>个体校准：可填实测椅面高、肘高、眼高，优先采用实测值，减少仅按身高比例带来的偏差。</li>
+<li>个体校准：坐姿场景可填实测椅面高、肘高、眼高，优先采用实测值；站立场景按站姿比例估算，坐姿肘高/眼高不生效，需另测站姿肘高与眼高。</li>
 <li>显示器视距：电脑/站立场景按<a class="term-link" href="/tools/it/screen-size.html">屏幕尺寸</a>算推荐视距；书写场景可留空显示器，不输出视距。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">算例（身高 170 cm / 24 英寸 / 电脑办公）</div><div class="dd-ex-body">桌高 ≈ 170×0.46 = 78 cm，椅面 ≈ 44 cm，屏幕中心 ≈ 121 cm，桌面深 70 cm；视距按 24×2.54×1.5~2.0 ≈ 91~122 cm。若实测椅高 45、肘高 72、眼高 120，则对应行改用实测值。电脑/站立场景显示器尺寸留空或为负会提示；书写场景可留空显示器，且不显示推荐视距。</div></div>
@@ -248,7 +248,7 @@
     </a>
     <a href="detector-37.html" class="related-tool-card">
       <span class="rt-icon">⚖️</span>
-      <span class="rt-info"><span class="rt-name">质量（等级/含水率/标准）检测</span><span class="rt-desc">木材质量等级检测工具，输入含水率、节子尺寸、弯曲度等参数，按GB/T 153/GB/T 4817标准…</span></span>
+      <span class="rt-info"><span class="rt-name">质量（等级/含水率/标准）检测</span><span class="rt-desc">演示性锯材分级参考：输入含水率、节子尺寸、材宽、每米节子数与弯曲度，按演示阈值对照常见分级思路分档…</span></span>
     </a>
   </div>
 </div>
@@ -274,14 +274,17 @@ function calcTool(){
   if(scene!=='write'&&(monRaw===''||!isFinite(mon)||mon<=0||mon>100))return fail('电脑/站立办公需填写有效的显示器尺寸（0–100 英寸）。','Computer or standing work requires a valid monitor size (0–100 inches).');
   if(monRaw!==''&&(!isFinite(mon)||mon<=0||mon>100))return fail('显示器尺寸须在 0–100 英寸之间；书写场景可留空。','Monitor size must be between 0 and 100 inches; it may be blank for writing.');
   if(chairRaw!==''&&(!isFinite(chairM)||chairM<20||chairM>100))return fail('实测椅面高须在 20–100 cm 之间。','Measured seat height must be between 20 and 100 cm.');
-  if(elbowRaw!==''&&(!isFinite(elbowM)||elbowM<30||elbowM>180))return fail('坐姿肘高须在 30–180 cm 之间。','Seated elbow height must be between 30 and 180 cm.');
-  if(eyeRaw!==''&&(!isFinite(eyeM)||eyeM<60||eyeM>220))return fail('坐姿眼高须在 60–220 cm 之间。','Seated eye height must be between 60 and 220 cm.');
+  if(scene!=='standing'&&elbowRaw!==''&&(!isFinite(elbowM)||elbowM<30||elbowM>180))return fail('坐姿肘高须在 30–180 cm 之间。','Seated elbow height must be between 30 and 180 cm.');
+  if(scene!=='standing'&&eyeRaw!==''&&(!isFinite(eyeM)||eyeM<60||eyeM>220))return fail('坐姿眼高须在 60–220 cm 之间。','Seated eye height must be between 60 and 220 cm.');
   var deskH,chairH,screenH,depth;
+  var standingNote='';
   if(scene==='standing'){
-    deskH=elbowRaw!==''?elbowM:h*0.62;
+    // 坐姿肘高/眼高不适用于站立场景；站立按站姿比例估算，需用站姿实测值校准
+    deskH=h*0.62;
     chairH=0;
-    screenH=eyeRaw!==''?eyeM:h*0.95;
+    screenH=h*0.95;
     depth=60;
+    standingNote=en?'Standing work uses standing ratios (desk ≈ height×0.62, screen center ≈ height×0.95); the seated elbow/eye heights entered do not apply to standing. Verify with measured standing elbow and eye heights.':'站立办公按站姿比例估算（桌高≈身高×0.62、屏心≈身高×0.95）；已填的坐姿肘高/眼高不适用于站立场景，建议按实测站姿肘高与眼高校准。';
   }else{
     deskH=elbowRaw!==''?elbowM:h*0.46;
     chairH=chairRaw!==''?chairM:h*0.26;
@@ -308,6 +311,7 @@ function calcTool(){
     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">180 cm</td><td style="border:1px solid #d1d5db;padding:5px 8px;">83 cm</td><td style="border:1px solid #d1d5db;padding:5px 8px;">47 cm</td><td style="border:1px solid #d1d5db;padding:5px 8px;">128 cm</td></tr>'+
     '</table>';
   html+='<div class="tip-mini" style="margin-top:10px;font-size:13px;color:var(--text-muted);">'+chairNote+'。手肘自然下垂约 90°，眼睛平视屏幕上沿，腰部有支撑为舒适标准。</div>';
+  if(standingNote)html+='<div class="tip-mini" style="margin-top:6px;font-size:12.5px;color:var(--warning);">⚠ '+standingNote+'</div>';
   html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">结果为按身高比例的初始参考，不是确定规格；肢体长度、坐姿、椅垫软硬与可调范围会造成差异，优先用实测椅高/肘高/眼高校准，并以试坐调整。</p>';
   if(en){
     html='<div class="data-grid">';
@@ -318,6 +322,7 @@ function calcTool(){
     if(scene!=='write')html+='<div class="data-card"><div class="num">'+Math.round(viewDistMin)+'~'+Math.round(viewDistMax)+' cm</div><div class="label">Viewing distance ('+mon+' in screen)</div></div>';
     html+='</div>';
     html+='<p style="font-size:13px;margin-top:10px;">'+(chairH>0?'Seat height about '+chairH.toFixed(0)+' cm; choose an adjustable model.':'For standing work, use an anti-fatigue mat.')+' Keep elbows near 90°, eyes level with the top of the screen and the lower back supported.</p>';
+    if(standingNote)html+='<p style="font-size:12.5px;margin-top:6px;color:var(--warning);">⚠ '+standingNote+'</p>';
     html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">These are initial references from body-height ratios, not fixed specifications. Limb lengths, posture, cushion firmness and adjustment range vary; use measured seat/elbow/eye heights where possible and fine-tune by sitting.</p>';
   }
   ToolBox.setResult('result',html);
@@ -345,9 +350,9 @@ function __desk_dimensionsExtras(){
     if(scene!=='write'&&(!isFinite(mon)||mon<=0)) return;
     var deskH, chairH, screenH, depth;
     if(scene==='standing'){
-      deskH=elbowRaw!==''?elbow:h*0.62;
+      deskH=h*0.62;
       chairH=0;
-      screenH=eyeRaw!==''?eye:h*0.95;
+      screenH=h*0.95;
       depth=60;
     }else{
       deskH=elbowRaw!==''?elbow:h*0.46;
@@ -365,27 +370,29 @@ function __desk_dimensionsExtras(){
       rows.push(['Input: height','('+hRaw+' cm)']);
       rows.push(['Input: scene','('+sceneLabel+')']);
       if(scene!=='write')rows.push(['Input: monitor','('+monRaw+' in)']);
-      if(chairRaw!=='')rows.push(['Input: measured seat height','('+chairRaw+' cm)']);
-      if(elbowRaw!=='')rows.push(['Input: seated elbow height','('+elbowRaw+' cm)']);
-      if(eyeRaw!=='')rows.push(['Input: seated eye height','('+eyeRaw+' cm)']);
+      if(scene!=='standing'&&chairRaw!=='')rows.push(['Input: measured seat height','('+chairRaw+' cm)']);
+      if(scene!=='standing'&&elbowRaw!=='')rows.push(['Input: seated elbow height','('+elbowRaw+' cm)']);
+      if(scene!=='standing'&&eyeRaw!=='')rows.push(['Input: seated eye height','('+eyeRaw+' cm)']);
       rows.push(['Desk height ('+sceneLabel+')',deskH.toFixed(0)+' cm']);
       rows.push(['Seat height',chairH>0?chairH.toFixed(0)+' cm':'Not applicable (standing)']);
       rows.push(['Screen center height',screenH.toFixed(0)+' cm']);
       rows.push(['Suggested desk depth',depth+' cm']);
       rows.push(['Recommended viewing distance',scene!=='write'?(Math.round(viewDistMin)+'~'+Math.round(viewDistMax)+' cm ('+monRaw+' in screen)'):'Not applicable (writing/reading)']);
+      if(scene==='standing')rows.push(['Standing note','Standing ratios only; seated elbow/eye heights do not apply — verify with measured standing elbow and eye heights.']);
       rows.push(['Estimate note','Body-height ratio initial reference; verify by sitting and measured body dimensions']);
     }else{
       rows.push(['输入：身高',hRaw+' cm']);
       rows.push(['输入：使用场景',sceneName]);
       if(scene!=='write')rows.push(['输入：显示器尺寸',monRaw+' 英寸']);
-      if(chairRaw!=='')rows.push(['输入：实测椅面高',chairRaw+' cm']);
-      if(elbowRaw!=='')rows.push(['输入：坐姿肘高',elbowRaw+' cm']);
-      if(eyeRaw!=='')rows.push(['输入：坐姿眼高',eyeRaw+' cm']);
+      if(scene!=='standing'&&chairRaw!=='')rows.push(['输入：实测椅面高',chairRaw+' cm']);
+      if(scene!=='standing'&&elbowRaw!=='')rows.push(['输入：坐姿肘高',elbowRaw+' cm']);
+      if(scene!=='standing'&&eyeRaw!=='')rows.push(['输入：坐姿眼高',eyeRaw+' cm']);
       rows.push(['桌高（'+sceneName+'）',deskH.toFixed(0)+' cm']);
       rows.push(['椅面高度',chairH>0?chairH.toFixed(0)+' cm':'不适用（站立办公）']);
       rows.push(['屏幕中心高度',screenH.toFixed(0)+' cm']);
       rows.push(['建议桌面深度',depth+' cm']);
       rows.push(['推荐视距',scene!=='write'?(Math.round(viewDistMin)+'~'+Math.round(viewDistMax)+' cm（'+monRaw+' 英寸屏）'):'不适用（书写阅读）']);
+      if(scene==='standing')rows.push(['站立提示','按站姿比例估算；坐姿肘高/眼高不生效，建议实测站姿肘高/眼高。']);
       rows.push(['估算说明','按身高比例的初始参考；请用实测身体尺寸与试坐校准']);
     }
     TBKit.matrix.table('#desk_dimensionsTable',{
@@ -436,8 +443,10 @@ function __dsdChart(){
 function __dsdShow(which){
   var c=document.getElementById('dsdChart'), t=document.getElementById('result');
   if(!c||!t)return;
+  var btns=document.querySelectorAll('.dsd-tabs .tab-btn');
   if(which==='table'){c.style.display='none';t.style.display='';}
   else{c.style.display='';t.style.display='none';}
+  for(var i=0;i<btns.length;i++){btns[i].className='tab-btn'+(btns[i].getAttribute('data-pane')===which?' active':'');}
 }
 function __dsdTabInit(){
   var btns=document.querySelectorAll('.dsd-tabs .tab-btn');
@@ -445,7 +454,7 @@ function __dsdTabInit(){
   for(var i=0;i<btns.length;i++){
     (function(b){b.addEventListener('click',function(){__dsdShow(b.getAttribute('data-pane')||'chart');});})(btns[i]);
   }
-  __dsdShow('chart');
+  __dsdShow('table');
   try{__dsdChart();}catch(e){}
 }
 var ____dsdFn2=calcTool;calcTool=function(){
@@ -453,6 +462,7 @@ var ____dsdFn2=calcTool;calcTool=function(){
   function __draw(){try{__dsdChart();}catch(e){}}
   if(__p&&typeof __p.then==='function'){__p.then(function(){setTimeout(__draw,80);});}
   else{__draw();}
+  try{__dsdShow('table');}catch(e){}
   return __p;
 };
 document.addEventListener('toolbox:langchange',function(){try{__dsdChart();}catch(e){}});

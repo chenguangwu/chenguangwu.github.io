@@ -151,7 +151,7 @@
 <li>采购总成本测算：输入采购数量、计价单位与报价日期，把单价换算为可核对的采购总成本。</li>
 <li>阈值精度核对：预警按输入小数位显示并比较，偏离严格大于阈值才触发，避免 0.4% 被显示成 0% 后误判。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">算例（5 期价格，基准 3000，阈值 15%）</div><div class="dd-ex-body">价格序列（元/m³）：3200、3300、3100、3400、3500。均价 3300.00、中位数 3300.00、<a class="term-link" href="/tools/statistics/stddev-list.html">样本标准差</a> 132.29、波动系数 4.01%；最新价 3500.00，相对基准 3000 偏离 +16.67%，严格大于 15% 才触发预警。若采购数量 10 m³，采购总成本 = 3500 × 10 = 35000.00 元；若阈值改为 0.4%、序列 100/100.3、基准 100，偏离 0.3% 显示 0.4% 且不触发。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例（5 期价格，基准 3000，阈值 15%）</div><div class="dd-ex-body">价格序列（元/m³）：3200、3300、3100、3400、3500。均价 3300.00、中位数 3300.00、<a class="term-link" href="/tools/statistics/stddev-list.html">样本标准差</a> 132.29、波动系数 4.01%；最新价 3500.00，相对基准 3000 偏离 +16.67%，严格大于 15% 才触发预警。若采购数量 10 m³，采购总成本 = 3500 × 10 = 35000.00 元；若阈值改为 0.4%、序列 100/100.3、基准 100，偏离 0.3%，未严格大于 0.4%，不触发。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>阈值显示为什么不是整数？</dt><dd>预警按输入的小数位数显示，并明确“偏离绝对值严格大于阈值才触发”。0.4% 不会四舍五入成 0%，等于阈值也不触发，避免边界误报。</dd>
@@ -283,15 +283,31 @@ const __tokens=document.getElementById("data").value.split(/[,\n\s]+/).filter(s=
   const latest=raw[raw.length-1];
   const dev=(latest-ref)/ref*100;
   const trig=Math.abs(dev)>warn;
-  const warnDec=(function(v){const t=String(v);return t.indexOf('.')>=0?Math.min(4,t.split('.')[1].length):0;})(document.getElementById("warn").value);
-  const warnText=warn.toFixed(warnDec);
+  const warnRaw=String(document.getElementById("warn").value||'').trim();
+  const warnText=(function(v,raw){
+    if(!isFinite(v))return '—';
+    var t=String(raw==null?'':raw).trim();
+    if(t==='')return String(v);
+    if(/e/i.test(t))return v.toExponential(2);
+    var dot=t.indexOf('.');
+    var dec=dot>=0?Math.min(8,t.slice(dot+1).length):0;
+    var s=v.toFixed(dec);
+    if(v>0&&Number(s)===0)s=v.toExponential(2);
+    return s;
+  })(warn,warnRaw);
+  function fmtDev(v){
+    if(!isFinite(v))return '—';
+    if(v===0)return '0.00%';
+    if(Math.abs(v)>=0.005)return v.toFixed(2)+'%';
+    return v.toExponential(2)+'%';
+  }
   let h='<p>样本数 n：<strong>'+n+'</strong></p>';
   h+='<p>均价：<strong style="color:var(--primary);">'+mean.toFixed(2)+'</strong></p>';
   h+='<p>中位数：<strong>'+med.toFixed(2)+'</strong></p>';
   h+='<p>样本标准差 s：<strong>'+s.toFixed(2)+'</strong></p>';
   h+='<p>波动系数 CV：<strong>'+(cv===null?'不适用（均价为 0）':cv.toFixed(2)+'%')+'</strong></p>';
   h+='<p>最新价：<strong>'+latest.toFixed(2)+'</strong></p>';
-  h+='<p>最新价相对基准偏离：<strong>'+(dev>=0?'+':'')+dev.toFixed(2)+'%</strong></p>';
+  h+='<p>最新价相对基准偏离：<strong>'+(dev>=0?'+':'')+fmtDev(dev)+'</strong></p>';
   h+='<p>波动预警（阈值 '+warnText+'%）：<strong style="color:'+(trig?'var(--danger)':'var(--primary)')+'">'+(trig?'触发':'未触发')+'</strong></p>';
   h+='<p style="font-size:12px;color:var(--text-muted);">比较规则：|偏离| 严格大于阈值才触发，等于阈值不触发。所有样本按同一规格、同一计价单位比较，最后一项视为最新价。</p>';
   if(quoteDate)h+='<p>报价日期：<strong>'+ToolBox.escHtml(quoteDate)+'</strong></p>';
@@ -310,7 +326,7 @@ const __tokens=document.getElementById("data").value.split(/[,\n\s]+/).filter(s=
       '<p>Sample standard deviation s: <strong>'+s.toFixed(2)+'</strong></p>'+
       '<p>Coefficient of variation CV: <strong>'+(cv===null?'n/a (mean is 0)':cv.toFixed(2)+'%')+'</strong></p>'+
       '<p>Latest price: <strong>'+latest.toFixed(2)+'</strong></p>'+
-      '<p>Latest deviation from reference: <strong>'+(dev>=0?'+':'')+dev.toFixed(2)+'%</strong></p>'+
+      '<p>Latest deviation from reference: <strong>'+(dev>=0?'+':'')+fmtDev(dev)+'</strong></p>'+
       '<p>Volatility alert (threshold '+warnText+'%): <strong style="color:'+(trig?'var(--danger)':'var(--primary)')+'">'+(trig?'Triggered':'Not triggered')+'</strong></p>'+
       '<p style="font-size:12px;color:var(--text-muted);">Comparison rule: an alert triggers only when |deviation| is strictly greater than the threshold; equality does not trigger. All samples must share the same specification and pricing unit, and the last item is treated as the latest price.</p>';
     if(quoteDate)h+='<p>Quote date: <strong>'+ToolBox.escHtml(quoteDate)+'</strong></p>';
@@ -361,7 +377,7 @@ function copyResult(){ToolBox.copyText(document.getElementById("res").innerText)
     </a>
     <a href="detector-37.html" class="related-tool-card">
       <span class="rt-icon">⚖️</span>
-      <span class="rt-info"><span class="rt-name">质量（等级/含水率/标准）检测</span><span class="rt-desc">木材质量等级检测工具，输入含水率、节子尺寸、弯曲度等参数，按GB/T 153/GB/T 4817标准…</span></span>
+      <span class="rt-info"><span class="rt-name">质量（等级/含水率/标准）检测</span><span class="rt-desc">演示性锯材分级参考：输入含水率、节子尺寸、材宽、每米节子数与弯曲度，按演示阈值对照常见分级思路分档…</span></span>
     </a>
   </div>
 </div>
