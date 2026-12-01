@@ -483,8 +483,8 @@ var __emrData=function(){
   else { hz='存在未确认项：未完成全部检查前不得视为约束安全，需补做末梢循环与皮肤完整性评估；发现苍白、发绀、冰凉、麻木或破损立即松解并报告医生。';
     he='Some items are unverified: restraint safety cannot be confirmed until every check is complete; finish the distal circulation and skin integrity assessment. Release and report immediately if pallor, cyanosis, coldness, numbness or skin breakdown appears.'; }
   __emrNote({boxId:'result', name:'约束带安全检查（'+(en?enMap[site]:zhMap[site])+'）', nameEn:'Restraint Safety Check ('+(en?enMap[site]:zhMap[site])+')',
-    result:'约束部位 '+(en?enMap[site]:zhMap[site])+' · 已完成 '+ck+'/'+items.length+' 项检查 → '+(done?'全部通过，约束松紧合适':'未完成，不得视为安全'),
-    resultEn:'site '+(en?enMap[site]:zhMap[site])+'; '+ck+'/'+items.length+' checks completed; '+(done?'all passed, restraint fit acceptable':'incomplete, safety not established'),
+    result:'约束部位 '+(en?enMap[site]:zhMap[site])+' · 已完成 '+ck+'/'+items.length+' 项检查 → '+(done?'全部项目已检查（仍需临床判断，不作为自动通过结论）':'未完成，不得视为安全'),
+    resultEn:'site '+(en?enMap[site]:zhMap[site])+'; '+ck+'/'+items.length+' checks completed; '+(done?'all items checked (still requires clinical judgment; not an automatic pass)':'incomplete, safety not established'),
     pos:open,
     hintZh:hz, hintEn:he,
     extra:'配套要求：约束需有医嘱与知情同意，记录约束原因、部位、开始与松解时间、每次末梢循环观察结果；每 2 小时松解活动一次',
@@ -569,6 +569,7 @@ function __restraint_checkSnap(){
     }
     // 勾选状态不在表单控件内，单独序列化入历史快照，回放时恢复
     try{ out.__restraint_checks=JSON.stringify(checkedState); }catch(e0){}
+    try{ var __site=document.getElementById('restraintSite').value; var __items=checkItems[__site]||[]; var __st=checkedState[__site]||{}; var __ck=0; for(var __i=0;__i<__items.length;__i++){if(__st[__i])__ck++;} out.__checkState=(__ck===0?'none':(__ck>=__items.length?'complete':'partial')); }catch(e1){ out.__checkState='none'; }
     return out;
 }
 function __restraint_checkResText(){
@@ -592,12 +593,11 @@ function __restraint_checkTime(t){
 function __restraint_checkRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys.filter(function(k){return k!=='__checkState';})).concat([en?'Check status':'检查状态',rk]);
         var rows=arr.map(function(it){
             var row=[__restraint_checkTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            for(var i=0;i<keys.length;i++){var k=keys[i]; if(k==='__checkState') continue; var v=it.d[k];row.push(v==null?'':v);}
+            var st=it.d.__checkState; row.push(st?({none:(en?'Not checked':'未检查'),partial:(en?'Partially checked':'部分完成'),complete:(en?'All items checked':'全部已检查')}[st]||st):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -624,11 +624,11 @@ function __restraint_checkRender(keys,rk,en){
         });
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__restraint_checkTime(arr[j].t));}
+            var __n={'none':0,'partial':1,'complete':2}[arr[j].d.__checkState];
+            if(isFinite(__n)){nums.push(__n);labels.push(__restraint_checkTime(arr[j].t));}
         }
         if(nums.length>=2){
-            TBKit.chart.line('#restraint_checkChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+            TBKit.chart.line('#restraint_checkChart',{labels:labels,series:[{name:en?'Check completeness':'检查完成度',data:nums}]});
         }
     }catch(e3){}
 }

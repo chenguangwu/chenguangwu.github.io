@@ -1116,6 +1116,59 @@ const CASES = [
     expect: ["COLDST OK"],
     ref: "历史不再输出通过结论：表头改为计时状态，记录 __timerState，导出保留状态与时间，不再把建议文本当作安全通过。"
   },
+  // ---- clinical-nursing 第12批（2026-12-01）：压力默认空、吸氧预设装置、约束英文、输液完整历史、约束检查状态 ----
+  {
+    slug: "clinical-nursing/assessor-pressure-risk",
+    inputs: {},
+    clicks: ["['position','duration','bmi','age'].forEach(function(id){document.getElementById(id).value='';});calc();"],
+    expect: ["请选择有效手术体位", "手术时长须为 0–24 小时"],
+    ref: "默认不生成患者结论：体位、时长、BMI、年龄初始为空，未确认前只提示补全，不输出风险评分与病历。"
+  },
+  {
+    slug: "clinical-nursing/oxygen-concentration",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/oxygen-concentration.html','utf8');document.getElementById('result').innerHTML+='<div>OXPRESET '+((h.indexOf('\"presetDevice\":\"nasal\"')>=0&&h.indexOf('selectDevice(d)')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["OXPRESET OK"],
+    ref: "鼻导管预设先切换装置：预设携带 presetDevice=nasal，回调先 selectDevice 再计算，避免普通面罩模型残留。"
+  },
+  {
+    slug: "clinical-nursing/restraint-duration",
+    inputs: { startTime: "08:00", totalHours: "4" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};calc();"],
+    expect: ["Wrist restraint: release every 2 hours", "Release restraint for 15 min", "Restraint ends; assess whether to continue"],
+    ref: "英文计划与描述：普通排程、重新约束与结束提示均按当前语言生成，不再中英混排。"
+  },
+  {
+    slug: "clinical-nursing/iv-drip-rate",
+    inputs: { volume: "1000", hours: "23", minutes: "59", dropFactor: "20" },
+    clicks: ["calc();document.getElementById('result').innerHTML+='<div>IVFULL '+((__iv_drip_rateResText().indexOf('总滴数')>=0&&__iv_drip_rateResText().indexOf('每秒约')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["IVFULL OK"],
+    ref: "历史结果不截断：结果摘要按字段完整输出总量、时长、滴速、泵速、总滴数与每秒滴数，不再截前 80 字。"
+  },
+  {
+    slug: "clinical-nursing/restraint-check",
+    clicks: ["checkedState={wrist:{0:true}};var o=__restraint_checkSnap();document.getElementById('result').innerHTML+='<div>RCSTATE '+((o.__checkState==='partial')?'OK':'BAD')+'</div>';"],
+    expect: ["RCSTATE OK"],
+    ref: "约束检查状态按逐项完成度写入 none/partial/complete，历史与导出据此显示未检查/部分完成/全部已检查，不再用错误关键词判通过。"
+  },
+  {
+    slug: "clinical-nursing/restraint-check",
+    clicks: ["checkedState={wrist:{}};var o=__restraint_checkSnap();document.getElementById('result').innerHTML+='<div>RCSTATE0 '+((o.__checkState==='none')?'OK':'BAD')+'</div>';"],
+    expect: ["RCSTATE0 OK"],
+    ref: "约束检查零项状态：未勾选任何项目写 none，历史显示未检查，不得标通过。"
+  },
+  {
+    slug: "clinical-nursing/restraint-check",
+    clicks: ["checkedState={wrist:{0:true,1:true,2:true,3:true,4:true,5:true,6:true}};var o=__restraint_checkSnap();document.getElementById('result').innerHTML+='<div>RCSTATEALL '+((o.__checkState==='complete')?'OK':'BAD')+'</div>';"],
+    expect: ["RCSTATEALL OK"],
+    ref: "约束检查全部完成状态：逐项齐全写 complete，历史显示全部已检查，但仍不自动等同临床通过。"
+  },
+  {
+    slug: "clinical-nursing/iv-drip-rate",
+    inputs: { volume: "1000", hours: "23", minutes: "59", dropFactor: "20" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};calc();document.getElementById('result').innerHTML+='<div>IVEN '+((__iv_drip_rateResText().indexOf('Volume 1000 mL')>=0&&__iv_drip_rateResText().indexOf('total')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["IVEN OK"],
+    ref: "英文导出摘要：历史结果按当前语言输出完整字段，英文模式不写入中文结果。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -287,10 +287,10 @@
 </div>
 <script>
 var typeConfig = {
-  wrist: { interval:2, duration:15, name:'手腕约束', desc:'手腕约束每2小时松解一次，每次松解15分钟' },
-  chest: { interval:2, duration:15, name:'胸衣约束', desc:'胸衣约束每2小时松解一次，每次松解15分钟' },
-  mitten: { interval:2, duration:15, name:'约束手套', desc:'约束手套每2小时松解一次，松解时观察末梢血运' },
-  belt: { interval:2, duration:30, name:'肩部约束', desc:'肩部约束每2小时松解一次，每次松解15-30分钟' }
+  wrist: { interval:2, duration:15, name:'手腕约束', nameEn:'Wrist restraint', desc:'手腕约束每2小时松解一次，每次松解15分钟', descEn:'Wrist restraint: release every 2 hours for 15 minutes' },
+  chest: { interval:2, duration:15, name:'胸衣约束', nameEn:'Chest vest restraint', desc:'胸衣约束每2小时松解一次，每次松解15分钟', descEn:'Chest vest restraint: release every 2 hours for 15 minutes' },
+  mitten: { interval:2, duration:15, name:'约束手套', nameEn:'Mitten restraint', desc:'约束手套每2小时松解一次，松解时观察末梢血运', descEn:'Mitten restraint: release every 2 hours and assess distal perfusion' },
+  belt: { interval:2, duration:30, name:'肩部约束', nameEn:'Shoulder restraint', desc:'肩部约束每2小时松解一次，每次松解15-30分钟', descEn:'Shoulder restraint: release every 2 hours for 15–30 minutes' }
 };
 var currentType = 'wrist';
 
@@ -302,12 +302,13 @@ function selectType(type, btn){
 }
 
 function calc(){
+  var en=__emrEn();
   var cfg = typeConfig[currentType];
   var startStr = document.getElementById('startTime').value;
   var totalHours = parseFloat(document.getElementById('totalHours').value);
   
   const __g1=cfg.interval + 'h';document.getElementById('loosenInterval').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  const __g2=cfg.desc;document.getElementById('intervalDesc').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __g2=en?cfg.descEn:cfg.desc;document.getElementById('intervalDesc').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   
   if(!isFinite(totalHours) || totalHours < 1 || totalHours > 24){
     document.getElementById('schedule').innerHTML = '<div class="schedule-item" style="border-color:var(--danger);"><span class="time">!</span><span class="action">请输入 1–24 小时的约束总时长（可含小数，如 2.5）；超过 24 小时应复评约束必要性并按机构规范分日排程。</span></div>';
@@ -341,17 +342,19 @@ function calc(){
       var __enEnd = __emrEn();
       scheduleHtml += '<div class="schedule-item"><span class="time">' + formatTime(loosenTime) + '</span><span class="action">' + (__enEnd
         ? 'Start release and assess skin/perfusion; the ' + cfg.duration + '-minute release would pass the restraint end time ' + formatTime(endTime) + ', so it ends at the actual end time and is not re-applied.'
-        : '开始松解并评估皮肤及血运；本次松解 ' + cfg.duration + ' 分钟会越过约束结束时刻 ' + formatTime(endTime) + '，按实际结束时刻终止，不再重新约束。') + '</span></div>';
+        : (en?'Start release and assess skin/perfusion; the '+cfg.duration+'-minute release would pass the end time '+formatTime(endTime)+', so it ends at the actual end time without re-application.':'开始松解并评估皮肤及血运；本次松解 '+cfg.duration+' 分钟会越过约束结束时刻 '+formatTime(endTime)+'，按实际结束时刻终止，不再重新约束。')) + '</span></div>';
       count++;
       break;
     }
-    scheduleHtml += '<div class="schedule-item"><span class="time">' + formatTime(loosenTime) + '</span><span class="action">松解约束 ' + cfg.duration + '分钟，评估皮肤及血运（约 ' + formatTime(resumeTime) + ' 重新约束）</span></div>';
+    scheduleHtml += '<div class="schedule-item"><span class="time">' + formatTime(loosenTime) + '</span><span class="action">' + (en
+      ? 'Release restraint for ' + cfg.duration + ' min; assess skin/perfusion (re-apply about ' + formatTime(resumeTime) + ')'
+      : '松解约束 ' + cfg.duration + '分钟，评估皮肤及血运（约 ' + formatTime(resumeTime) + ' 重新约束）') + '</span></div>';
     count++;
   }
   if(count === 0){
-    scheduleHtml += '<div class="schedule-item"><span class="time">—</span><span class="action">总时长短于松解间隔，期间无需定时松解；结束前评估皮肤与末梢血运。</span></div>';
+    scheduleHtml += '<div class="schedule-item"><span class="time">—</span><span class="action">' + (en ? 'Total duration is shorter than the release interval; no scheduled release is needed, but assess skin and distal perfusion before the end.' : '总时长短于松解间隔，期间无需定时松解；结束前评估皮肤与末梢血运。') + '</span></div>';
   }
-  scheduleHtml += '<div class="schedule-item" style="border-color:var(--primary);"><span class="time">' + formatTime(endTime) + '</span><span class="action">约束结束，评估是否继续约束</span></div>';
+  scheduleHtml += '<div class="schedule-item" style="border-color:var(--primary);"><span class="time">' + formatTime(endTime) + '</span><span class="action">' + (en ? 'Restraint ends; assess whether to continue' : '约束结束，评估是否继续约束') + '</span></div>';
   
   const __g3=scheduleHtml;document.getElementById('schedule').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   try { if (typeof __restraintEmr === 'function') { __restraintEmr(); } } catch (e) {}
@@ -418,7 +421,10 @@ function formatTime(d){
 
 function copyResult(){
   var cfg = typeConfig[currentType];
-  var text = '约束松解计划\n约束类型：' + cfg.name + '\n松解间隔：每' + cfg.interval + '小时松解一次\n每次松解：' + cfg.duration + '分钟\n开始时间：' + document.getElementById('startTime').value + '\n约束总时长：' + document.getElementById('totalHours').value + '小时\n生成时间：' + new Date().toLocaleString('zh-CN');
+  var en=__emrEn();
+  var text = en
+    ? ('Restraint release plan\nType: '+cfg.nameEn+'\nRelease interval: every '+cfg.interval+' hours\nRelease duration: '+cfg.duration+' minutes\nStart time: '+document.getElementById('startTime').value+'\nTotal restraint duration: '+document.getElementById('totalHours').value+' hours\nGenerated: '+new Date().toLocaleString('en-US'))
+    : ('约束松解计划\n约束类型：'+cfg.name+'\n松解间隔：每'+cfg.interval+'小时松解一次\n每次松解：'+cfg.duration+'分钟\n开始时间：'+document.getElementById('startTime').value+'\n约束总时长：'+document.getElementById('totalHours').value+'小时\n生成时间：'+new Date().toLocaleString('zh-CN'));
   ToolBox.copyText(text, i18nText('msg444'));
 }
 
