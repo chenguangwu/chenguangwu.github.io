@@ -140,7 +140,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入各测段高差观测值及测站数（或距离），按测站数比例分配闭合差，计算平差后高差。">Adjust differential leveling observations.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">水准闭合差平差（按权分配口径）：闭合差 f_h = Σ观测高差 − (终点高程 − 起点高程)；逐段改正数 v_i = −f_h × (权 f_i ÷ Σ权)（权取测站数或距离，Σ权 &gt;0）；平差后高差 = 观测高差 + v_i，高程自起点逐段累加。容许闭合差：测站数口径 4×√总测站数、距离口径 12×√总里程(km)（mm）。校验：测段数为 0 提示「请至少添加一个测段」；逐段校验高差为有效数值，测站数须为正整数、距离须为有效正数，非法测段点名提示并停止平差与闭合判定；留空不按 0 兜底，高差 0 为合法值。判据：|f_h×1000| ≤ 容许闭合差 → 合格、否则超限。</div>
+      <div class="formula-eq">水准闭合差平差（按权分配口径）：闭合差 f_h = Σ观测高差 − (终点高程 − 起点高程)；逐段改正数 v_i = −f_h × (权 f_i ÷ Σ权)（权取测站数或距离，Σ权 &gt;0）；平差后高差 = 观测高差 + v_i，高程自起点逐段累加。容许闭合差按所选等级套用 GB 50026-2020 附合/闭合路线限差（往返测取中数后计算）：距离口径 K 为路线总长（km），测站口径 n 为总站数——三等 ±12√K mm / ±4√n mm、四等 ±20√K mm / ±6√n mm、图根 ±40√K mm / ±12√n mm；亦可输入项目自定义限差，或选「仅参考计算」不做正式合格判定。校验：测段数为 0 提示「请至少添加一个测段」；逐段校验高差为有效数值，测站数须为正整数、距离须为有效正数，非法测段点名提示并停止平差与闭合判定；留空不按 0 兜底，高差 0 为合法值。判据：|f_h×1000| ≤ 所选限差 → 合格、否则超限；未选等级时只展示闭合差与参考平差，不作合格判定。</div>
       <p class="formula-desc">输入各测段高差观测值及测站数（或距离），按测站数比例分配闭合差，计算平差后高差。</p>
     </div>
 
@@ -159,6 +159,20 @@
           <option value="station">按测站数</option>
           <option value="distance">按距离</option>
         </select>
+      </div>
+      <div>
+        <label for="grade">水准等级 / 限差标准</label>
+        <select id="grade" onchange="__c1ToggleCustom();calcLeveling()">
+          <option value="g3">三等水准（平地 ±12√K、山地 ±4√n）</option>
+          <option value="g4">四等水准（平地 ±20√K、山地 ±6√n）</option>
+          <option value="traf">图根水准（平地 ±40√K、山地 ±12√n）</option>
+          <option value="manual">项目自定义限差</option>
+          <option value="none">不做等级判定（仅参考计算）</option>
+        </select>
+      </div>
+      <div id="tolCustomRow" style="display:none;">
+        <label for="tolCustom">项目容许闭合差（mm）</label>
+        <input type="number" id="tolCustom" value="20" step="0.1" min="0.1" oninput="calcLeveling()" placeholder="如 20">
       </div>
     </div>
 
@@ -225,7 +239,7 @@
         <li>闭合差 f<sub>h</sub> = Σh<sub>观测</sub> − (H<sub>终</sub> − H<sub>始</sub>)</li>
         <li>改正数 v<sub>i</sub> = −f<sub>h</sub> × (n<sub>i</sub> / Σn) 或 −f<sub>h</sub> × (L<sub>i</sub> / ΣL)</li>
         <li>平差后高差 h′<sub>i</sub> = h<sub>i</sub> + v<sub>i</sub></li>
-        <li>容许闭合差：平地 ±12√K mm（K 为公里数），山地 ±4√n mm</li>
+        <li>容许闭合差按所选等级套用 GB 50026-2020：三等 ±12√K mm（平地）/ ±4√n mm（山地），四等 ±20√K / ±6√n，图根 ±40√K / ±12√n；K 为路线总长（km），n 为总站数，往返测取中数后计算；项目有专用限差时可选「自定义」录入</li>
       </ul>
     </div>
   </div>
@@ -286,6 +300,12 @@ function __c1ClearResult() {
   });
 }
 
+function __c1ToggleCustom() {
+  const g = document.getElementById('grade');
+  const row = document.getElementById('tolCustomRow');
+  if (row) row.style.display = (g && g.value === 'manual') ? '' : 'none';
+}
+
 function removeSection(id) {
   const el = document.getElementById('sec-' + id);
   if (el) el.remove();
@@ -305,6 +325,8 @@ function loadExample() {
   document.getElementById('bmStart').value = 100.000;
   document.getElementById('bmEnd').value = 105.632;
   document.getElementById('method').value = 'station';
+  if (document.getElementById('grade')) document.getElementById('grade').value = 'g3';
+  __c1ToggleCustom();
   addSection({ dh: 1.256, factor: 4 });
   addSection({ dh: 2.318, factor: 6 });
   addSection({ dh: -0.742, factor: 5 });
@@ -321,6 +343,8 @@ function calcLeveling() {
   const H0 = parseFloat(H0raw);
   const Hn = parseFloat(Hnraw);
   const method = document.getElementById('method').value;
+  const gradeEl = document.getElementById('grade');
+  const grade = gradeEl ? gradeEl.value : 'g3';
   const rows = document.querySelectorAll('#sections .input-row');
 
   const sections = [];
@@ -400,6 +424,25 @@ function calcLeveling() {
     ToolBox.setResult('result', __EN?'<p class="tip-error">Setups / distance must be greater than 0.</p>':'<p class="tip-error">测站数/距离须大于 0，请检查各测段。</p>');
     return;
   }
+  // 自定义限差：须为大于 0 的有效数值；「仅参考」模式不参与判定
+  var tolCustom = NaN;
+  if (grade === 'manual') {
+    const ce = document.getElementById('tolCustom');
+    const customRaw = ce ? String(ce.value).trim() : '';
+    tolCustom = parseFloat(customRaw);
+    if (customRaw === '') {
+      __c1Valid = false;
+      __c1ClearResult();
+      ToolBox.setResult('result', __EN?'<p class="tip-error">Enter the project allowable closure tolerance (mm).</p>':'<p class="tip-error">请填写项目容许闭合差（mm）。</p>');
+      return;
+    }
+    if (!isFinite(tolCustom) || tolCustom <= 0) {
+      __c1Valid = false;
+      __c1ClearResult();
+      ToolBox.setResult('result', __EN?'<p class="tip-error">Project tolerance must be a number greater than 0.</p>':'<p class="tip-error">项目容许闭合差须为大于 0 的有效数值。</p>');
+      return;
+    }
+  }
   __c1Valid = true;
 
   const fh = sumObs - (Hn - H0);
@@ -416,20 +459,34 @@ function calcLeveling() {
 
   const totalDistanceKm = method === 'distance' ? sumFactor / 1000 : 0;
   const totalStations = method === 'station' ? sumFactor : 0;
-  const tolerance = method === 'station'
-    ? 4 * Math.sqrt(totalStations)
-    : 12 * Math.sqrt(totalDistanceKm);
-  const tolUnit = method === 'station' ? 'mm' : 'mm';
-  const pass = Math.abs(fh * 1000) <= tolerance;
+  const GRADE = {g3:{k:12,n:4}, g4:{k:20,n:6}, traf:{k:40,n:12}};
+  var tolerance = null, tolBasis = '', pass = null;
+  if (grade === 'none') {
+    tolBasis = __EN?'Reference only: no level selected, no pass/fail judgment':'仅参考计算：未选等级，不作正式合格判定';
+  } else {
+    if (grade === 'manual') {
+      tolerance = tolCustom;
+      tolBasis = __EN?'Project custom tolerance (mm)':'项目自定义限差 (mm)';
+    } else {
+      const g = GRADE[grade] || GRADE.g3;
+      const coeff = method === 'station' ? g.n : g.k;
+      tolerance = method === 'station' ? coeff * Math.sqrt(totalStations) : coeff * Math.sqrt(totalDistanceKm);
+      const gZh = {g3:'三等',g4:'四等',traf:'图根'}[grade], gEn = {g3:'Grade III',g4:'Grade IV',traf:'Traverse'}[grade];
+      const refZh = method === 'station' ? gZh + ' ±' + g.n + '√n mm（n=总站数）' : gZh + ' ±' + g.k + '√K mm（K=总里程 km）';
+      const refEn = method === 'station' ? gEn + ' ±' + g.n + '√n mm (n=setups)' : 'Flat ' + gEn + ' ±' + g.k + '√K mm (K=km)';
+      tolBasis = __EN ? refEn : refZh;
+    }
+    pass = Math.abs(fh * 1000) <= tolerance;
+  }
 
   const html = `
     <div class="data-grid">
       <div class="data-card"><div class="num">${sumObs.toFixed(4)}</div><div class="label">${__EN?'Σh observed (m)':'Σh 观测（m）'}</div></div>
       <div class="data-card"><div class="num">${(Hn - H0).toFixed(4)}</div><div class="label">${__EN?'Theoretical diff (m)':'理论高差（m）'}</div></div>
       <div class="data-card"><div class="num">${(fh * 1000).toFixed(2)}</div><div class="label">${__EN?'Closing error f<sub>h</sub> (mm)':'闭合差 f<sub>h</sub>（mm）'}</div></div>
-      <div class="data-card"><div class="num">${tolerance.toFixed(1)}</div><div class="label">${__EN?'Allowable closing error (mm)':'容许闭合差（mm）'}</div></div>
+      <div class="data-card"><div class="num">${tolerance == null ? '—' : tolerance.toFixed(1)}</div><div class="label">${__EN?'Allowable error (mm)':'容许闭合差（mm）'}<br>${tolBasis}</div></div>
     </div>
-    <p style="margin-top:12px;font-size:14px;">${__EN?'Closing error check: ':'闭合差判定：'}${pass ? '<span class="grade-tag grade-excellent">'+(__EN?'Pass':'合格')+'</span>' : '<span class="grade-tag grade-fail">'+(__EN?'Out of limit':'超限')+'</span>'}</p>
+    <p style="margin-top:12px;font-size:14px;">${__EN?'Closing error check: ':'闭合差判定：'}${pass === null ? '<span class="grade-tag">'+(__EN?'Reference only':'仅参考')+'</span>' : (pass ? '<span class="grade-tag grade-excellent">'+(__EN?'Pass':'合格')+'</span>' : '<span class="grade-tag grade-fail">'+(__EN?'Out of limit':'超限')+'</span>')}</p>
     <div style="margin-top:16px;">${tableHtml}</div>
   `;
   const __g3=html;ToolBox.setResult('result',(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—')));
@@ -439,6 +496,8 @@ function resetForm() {
   document.getElementById('bmStart').value = 100.000;
   document.getElementById('bmEnd').value = 105.632;
   document.getElementById('method').value = 'station';
+  if (document.getElementById('grade')) document.getElementById('grade').value = 'g3';
+  __c1ToggleCustom();
   clearSections();
   // 重置后表单为空，旧结果与关联图表/导出一并清空，不残留上一组判定
   __c1ClearResult();
@@ -472,10 +531,12 @@ function __c1Extras(){
         });
         TBKit.chart.bar('#c1Chart',{labels:labs,series:[{name:__c1L('correction (mm)','改正数 (mm)'),data:corr}],height:220,title:__c1L('Corrections per section (fh='+(fh*1000).toFixed(2)+' mm)','各测段改正数（闭合差 '+(fh*1000).toFixed(2)+' mm）')});
         TBKit.matrix.table('#c1Table',{head:__c1L(['Section','Observed diff (m)',(method==='station'?'Setups':'Distance (m)'),'Correction (mm)','Adjusted diff (m)','Elevation (m)'],['测段','观测高差 (m)',(method==='station'?'测站数':'距离 (m)'),'改正数 (mm)','平差后高差 (m)','高程 (m)']),rows:rows});
-        TBKit.history.record({fh:Number((fh*1000).toFixed(2)),bmStart:H0,bmEnd:Hn,method:method,sections:JSON.stringify(secs)});
+        TBKit.history.record({fh:Number((fh*1000).toFixed(2)),bmStart:H0,bmEnd:Hn,method:method,grade:(document.getElementById('grade')||{}).value||'g3',sections:JSON.stringify(secs)});
         TBKit.util.diffBox('#c1Diff',['fh']);
         TBKit.history.mount('#c1Hist',function(v){ if(v.fh==null)return;
             document.getElementById('bmStart').value=v.bmStart;document.getElementById('bmEnd').value=v.bmEnd;document.getElementById('method').value=v.method;
+            if(v.grade&&document.getElementById('grade'))document.getElementById('grade').value=v.grade;
+            __c1ToggleCustom();
             try{ var arr=JSON.parse(v.sections); if(arr&&arr.length){ clearSections(); arr.forEach(function(s){ addSection({dh:s.dh,factor:s.f}); }); } }catch(e){}
             calcLeveling(); });
     }catch(e){}
