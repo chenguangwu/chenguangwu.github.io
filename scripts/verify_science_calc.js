@@ -3735,6 +3735,48 @@ const CASES = [
     expect: ["log 1.0001 (1.0001) = 1", "= ln(1.0001) / ln(1.0001)"],
     ref: "底数与真数都接近 1：旧 fmt 用 toLocaleString 默认 3 位小数把 1.0001 显示成 1，换底步骤变成 ln(1)/ln(1)=0/0。现按 10 位有效数字显示 1.0001，分母非零。"
   },
+  {
+    slug: "science/equation-balancer",
+    inputs: { eqInput: "Fe^3+ + e^- = Fe^2+" },
+    clicks: ["balance();"],
+    expect: ["电荷 (e)", "原子与电荷守恒"],
+    ref: "第72批：离子方程式 Fe^3+ + e^- = Fe^2+ 必须同时约束原子与电荷（反应物 3+(-1)=2，生成物 2），守恒表新增电荷行且徽章写明原子与电荷守恒。旧版无电荷行、只报原子守恒。"
+  },
+  {
+    slug: "science/equation-balancer",
+    inputs: { eqInput: "SO4^2- + Ba^2+ = BaSO4" },
+    clicks: ["balance();"],
+    expect: ["电荷 (e)", "原子与电荷守恒"],
+    ref: "第72批：SO4^2- + Ba^2+ 的电荷 2+2=0 与 BaSO4 中性一致；旧版把 ^2- 当非法字符、无法配平。默认 H2+O2=H2O 无电荷行 ⇒ 判别成立。"
+  },
+  {
+    slug: "science/equation-balancer",
+    inputs: { eqInput: "Fe^3+ = Fe^2+" },
+    clicks: ["balance();"],
+    expect: ["无法配平"],
+    ref: "第72批：缺少电子的 Fe^3+ = Fe^2+ 原子守恒但电荷不守恒（3≠2），必须拒绝配平而不是给出 1:1 的伪结果。"
+  },
+  {
+    slug: "science/physics-constants",
+    inputs: {},
+    clicks: ["document.getElementById('searchBox').value='speed of light';renderList();var n=document.querySelectorAll('#constList .const-card').length;var q=CONSTANTS.find(function(c){return c.name==='真空中光速'});document.getElementById('__tbProbe').textContent='PCSRCH '+((n>=1&&q&&q.aliases&&q.aliases.indexOf('speed of light')>=0)?'OK':'BAD '+n);"],
+    expect: ["PCSRCH OK"],
+    ref: "第72批：物理常数搜索支持英文名与别名，speed of light 命中真空中光速；旧版只匹配中文名/符号，英文搜索 0 条。"
+  },
+  {
+    slug: "science/physics-constants",
+    inputs: {},
+    clicks: ["var h=CONSTANTS.find(function(c){return c.name==='普朗克常数'});var r=CONSTANTS.find(function(c){return c.name==='摩尔气体常数'});document.getElementById('__tbProbe').textContent='PCEXPORT '+((h&&h.val==='6.62607015e-34'&&h.nameEn==='Planck constant'&&r&&r.val==='8.31446261815324')?'OK':'BAD');"],
+    expect: ["PCEXPORT OK"],
+    ref: "第72批：常数数据保留原始精度（h=6.62607015e-34、R=8.31446261815324），导出直接写 c.val 而不是先 Number 再 toPrecision；英文导出使用 nameEn。旧版 h 尾数丢失、R 只到 8.314。"
+  },
+  {
+    slug: "science/physics-constants",
+    inputs: {},
+    clicks: ["var p=CONSTANTS.find(function(c){return c.name==='普朗克长度'});var g=CONSTANTS.find(function(c){return c.name==='电子荷质比'});document.getElementById('__tbProbe').textContent='PCDEF '+((p&&p.desc.indexOf('特征尺度')>=0&&p.desc.indexOf('并非已证实')>=0&&g&&g.sym==='|e|/mₑ'&&g.desc.indexOf('绝对值')>=0)?'OK':'BAD');"],
+    expect: ["PCDEF OK"],
+    ref: "第72批：普朗克长度改为「由基本常数组合出的特征尺度，并非已证实的最小长度」；电子荷质比符号改为 |e|/mₑ 并说明是绝对值、方向由电荷符号决定。旧版称最小有意义长度、符号写成带符号的 e/mₑ。"
+  },
 ];
 
 // ---------------------------------------------------------------- main

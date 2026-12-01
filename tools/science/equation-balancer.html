@@ -386,6 +386,23 @@ function parseFormula(formula){
   return result;
 }
 
+// 解析物种末尾的电荷标记：Fe^3+、SO4^2-、e^-。电荷只允许写在末尾，避免与下标歧义。
+function parseChargeSuffix(seg){
+  var m=seg.match(/^(.*)\^([0-9]*)([+-])$/);
+  if(!m) return {base:seg,charge:0};
+  if(!m[1]) throw new Error('电荷符号前缺少化学式，例如 Fe^3+、SO4^2-、e^-');
+  var mag=m[2]?parseInt(m[2],10):1;
+  if(!(mag>0)) throw new Error('电荷数必须为正整数，例如 Fe^3+、SO4^2-；零电荷不必标注');
+  return {base:m[1],charge:mag*(m[3]==='+'?1:-1)};
+}
+function parseSpecies(formula){
+  var t=String(formula||'').replace(/\s+/g,'');
+  var cs=parseChargeSuffix(t);
+  if(cs.base==='e') return {comp:{},charge:cs.charge||-1,isElectron:true};
+  if(cs.base.indexOf('^')>=0) throw new Error('电荷符号只支持写在物种末尾，如 Fe^3+、SO4^2-、e^-');
+  return {comp:parseFormula(cs.base),charge:cs.charge,isElectron:false};
+}
+
 // 校验化学式中所有元素是否已知
 function validateElements(comp){
   for(var e in comp){
@@ -405,11 +422,14 @@ function stripLeadingCoeff(list){
 }
 function parseEquation(eq){
   eq=eq.replace(/→|⟶|->|➡/g,'=').replace(/[（［]/g,'(').replace(/[）］]/g,')').replace(/\s+/g,'');
-  var sides=eq.split('=');
+  // 电荷末尾的 +（Fe^3+、e^+）不是物种分隔符：先替换为哨兵，分割后再还原。
+  function protectCharges(x){return x.replace(/\^([0-9]*)\+/g,'^$1§');}
+  function restoreCharges(x){return x.replace(/§/g,'+');}
+  var sides=eq.split('=').map(protectCharges);
   if(sides.length!==2)return {error:'方程式必须包含且仅包含一个等号 = 或箭头 →'};
   if(!sides[0])return {error:'反应物不能为空'};
   if(!sides[1])return {error:'生成物不能为空'};
-  var rawR=sides[0].split('+'), rawP=sides[1].split('+');
+  var rawR=sides[0].split('+').map(restoreCharges), rawP=sides[1].split('+').map(restoreCharges);
   if(rawR.some(function(s){return !s;})||rawP.some(function(s){return !s;})){
     return {error:'物质之间只能用一个加号分隔，不能出现连续加号或首尾加号'};
   }
@@ -531,16 +551,18 @@ function balanceEquation(eqStr){
   var nR=reactants.length,n=species.length;
 
   // 解析每个化学式并校验元素
-  var comps;
+  var parts,comps,charges;
   try{
-    comps=species.map(parseFormula);
+    parts=species.map(parseSpecies);
+    comps=parts.map(function(p){return p.comp;});
+    charges=parts.map(function(p){return p.charge;});
     comps.forEach(validateElements);
   }catch(e){return {error:e.message};}
 
-  // 检查是否有空化学式（解析后无元素）
+  // 检查是否有空化学式（电子 e^- 允许无原子，仅参与电荷守恒）
   for(var ci=0;ci<comps.length;ci++){
     var keys=Object.keys(comps[ci]);
-    if(keys.length===0)return {error:'化学式 "'+species[ci]+'" 解析失败，请检查拼写'};
+    if(keys.length===0 && !parts[ci].isElectron)return {error:'化学式 "'+species[ci]+'" 解析失败，请检查拼写'};
   }
 
   // 收集所有元素
@@ -559,6 +581,16 @@ function balanceEquation(eqStr){
       row.push(new Fraction(cnt*sign));
     }
     mat.push(row);
+  }
+
+  var hasCharge=charges.some(function(x){return x!==0;});
+  if(hasCharge){
+    var crow=[];
+    for(var cc=0;cc<n;cc++){
+      var csign=(cc<nR)?1:-1;
+      crow.push(new Fraction(charges[cc]*csign));
+    }
+    mat.push(crow);
   }
 
   var basis=findNullSpace(mat);
@@ -587,7 +619,7 @@ function balanceEquation(eqStr){
     return {error:'有限搜索范围内未找到全正系数：这不等于方程式无解，也不保证不存在更优解。请改写为唯一解形式或人工求解；同时可检查反应物与生成物是否放反、化学式是否有误。'};
   }
 
-  return {coeffs:coeffs,species:species,nR:nR,elements:elements,comps:comps,
+  return {coeffs:coeffs,species:species,nR:nR,elements:elements,comps:comps,charges:charges,hasCharge:hasCharge,
     strippedLeading:!!parsed.strippedLeading,underdetermined:basis.length>1};
 }
 
@@ -597,6 +629,11 @@ function esc(ch){
 }
 // 化学式转带下标的HTML（系数/水合物点号前的数字保持常规）
 function formatFormulaDisplay(formula){
+  var _cm=String(formula).match(/^(.*)\^([0-9]*)([+-])$/);
+  if(_cm){
+    return formatFormulaDisplay(_cm[1])+'<sup>'+((_cm[2]||'1')+_cm[3])+'</sup>';
+  }
+  formula=String(formula);
   var out='';
   for(var i=0;i<formula.length;i++){
     var ch=formula[i];
@@ -650,7 +687,8 @@ var EXAMPLES=[
   'Al + HCl = AlCl3 + H2',
   'Ca(OH)2 + H3PO4 = Ca3(PO4)2 + H2O',
   'Fe2(SO4)3 + NaOH = Fe(OH)3 + Na2SO4',
-  'CuSO4·5H2O = CuSO4 + H2O'
+  'CuSO4·5H2O = CuSO4 + H2O',
+  'Fe^3+ + e^- = Fe^2+'
 ];
 
 function initExamples(){
@@ -681,12 +719,13 @@ function onInput(){
 
 /* ---------- 原子守恒对照图 ---------- */
 var lastBalanceRes=null;
-function __eqChart(){
+function __eqChart(forceSample){
   if(typeof TBKit==='undefined'||!TBKit.chart)return;
   var host=document.getElementById('eqChart'); if(!host)return;
   var res=lastBalanceRes;
   if(!res){
-    // 降级：用内置示例方程式 H2 + O2 = H2O 展示守恒对照
+    // 仅在首次加载显式要求时用示例展示；清空后切语言不得重绘旧图。
+    if(!forceSample)return;
     try{ res=balanceEquation('H2 + O2 = H2O'); }catch(e){ res=null; }
   }
   if(!res||res.error||!res.elements||!res.elements.length){host.innerHTML='';return;}
@@ -720,6 +759,8 @@ function balance(){
   const __h2='<p style="color:var(--text-muted);font-size:13px;padding:8px 0;">配平后将在此显示原子守恒对照。</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){verifyTable.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}verifyTable.innerHTML=__h2;
   const __h3='';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){detailArea.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detailArea.innerHTML=__h3;
   if(!eqStr){
+    lastBalanceRes=null;
+    var __eqc0=document.getElementById('eqChart'); if(__eqc0)__eqc0.innerHTML='<p style="color:var(--text-muted);font-size:13px;padding:8px 0;">输入方程式并配平后显示原子与电荷守恒图。</p>';
     const __h4='';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){resultArea.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultArea.innerHTML=__h4;
     return;
   }
@@ -731,18 +772,20 @@ function balance(){
     return;
   }
   lastBalanceRes=res;
-  var coeffs=res.coeffs,species=res.species,nR=res.nR,elements=res.elements,comps=res.comps;
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var T=function(zh,eng){return en?eng:zh;};
+  var coeffs=res.coeffs,species=res.species,nR=res.nR,elements=res.elements,comps=res.comps,charges=res.charges||[];
   try{ __eqChart(); }catch(e){}
   var disp=buildDisplayEquation(species,coeffs,nR);
   var plain=buildPlainEquation(species,coeffs,nR);
   var notices='';
-  if(res.strippedLeading) notices+='<div class="step-line" style="color:var(--text-muted)">已忽略输入中的前导系数，按化学式本身重新配平</div>';
-  if(res.underdetermined) notices+='<div class="step-line" style="color:var(--danger)">该方程存在无穷多组配平系数（约束不足），以下为其中一组，非唯一解</div>';
+  if(res.strippedLeading) notices+='<div class="step-line" style="color:var(--text-muted)">'+T('已忽略输入中的前导系数，按化学式本身重新配平','Leading coefficients in the input were ignored; balanced from the formulas themselves')+'</div>';
+  if(res.underdetermined) notices+='<div class="step-line" style="color:var(--danger)">'+T('该方程存在无穷多组配平系数（约束不足），以下为其中一组，非唯一解','This equation has infinitely many balancing coefficient sets (underdetermined); the set below is one of them, not unique')+'</div>';
   resultArea.innerHTML=
     '<div class="eq-result" id="eqResult">'+
-      '<div class="label">配平结果</div>'+
+      '<div class="label">'+T('配平结果','Balancing result')+'</div>'+
       '<div class="formula">'+disp+'</div>'+
-      '<div class="badge">✓ 已配平 · 原子守恒</div>'+
+      '<div class="badge">✓ '+T('已配平 · ','Balanced · ')+(res.hasCharge?T('原子与电荷守恒','atoms and charge conserved'):T('原子守恒','atoms conserved'))+'</div>'+
     '</div>'+
     notices+
     '<input id="plainEq" type="hidden" value="'+ToolBox.escHtml(plain)+'">';
@@ -759,17 +802,24 @@ function balance(){
     var ok=reactTotal===prodTotal;
     if(!ok)allOk=false;
     var name=ELEMENTS[e]?ELEMENTS[e][0]:'';
-    rows+='<tr><td>'+e+(name?' ('+name+')':'')+'</td><td>'+reactTotal+'</td><td>'+prodTotal+'</td><td class="'+(ok?'ok':'bad')+'">'+(ok?'✓ 相等':'✗ 不等')+'</td></tr>';
+    rows+='<tr><td>'+e+((!en&&name)?' ('+name+')':'')+'</td><td>'+reactTotal+'</td><td>'+prodTotal+'</td><td class="'+(ok?'ok':'bad')+'">'+(ok?'✓ 相等':'✗ 不等')+'</td></tr>';
   });
-  const __h7='<table class="verify-table"><thead><tr><th>元素</th><th>反应物总数</th><th>生成物总数</th><th>守恒</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-    (allOk?'<div class="tip-box tip-success" style="margin-top:10px;">所有元素原子数反应前后相等，方程式配平正确。</div>':'<div class="tip-box tip-error" style="margin-top:10px;">存在元素不守恒，请检查化学式或反应方向。</div>');if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){verifyTable.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}verifyTable.innerHTML=__h7;
+  if(res.hasCharge){
+    var rq=0,pq=0;
+    for(var kq=0;kq<species.length;kq++){var cq=coeffs[kq]*charges[kq];if(kq<nR)rq+=cq;else pq+=cq;}
+    var qok=(rq===pq);if(!qok)allOk=false;
+    rows+='<tr><td>'+T('电荷 (e)','Charge (e)')+'</td><td>'+rq+'</td><td>'+pq+'</td><td class="'+(qok?'ok':'bad')+'">'+T(qok?'✓ 相等':'✗ 不等',qok?'✓ Equal':'✗ Not equal')+'</td></tr>';
+  }
+  const __h7='<table class="verify-table"><thead><tr><th>'+T('项目','Item')+'</th><th>'+T('反应物总数','Total reactants')+'</th><th>'+T('生成物总数','Total products')+'</th><th>'+T('守恒','Conserved')+'</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    (allOk?'<div class="tip-box tip-success" style="margin-top:10px;">'+T('所有元素原子数与电荷反应前后相等，方程式配平正确。','All element atom counts and charge are equal before and after the reaction; the equation is balanced correctly.')+'</div>':'<div class="tip-box tip-error" style="margin-top:10px;">'+T('存在元素或电荷不守恒，请检查化学式、离子电荷或反应方向。','Some element or charge is not conserved; check the formulas, ion charges, or reaction direction.')+'</div>');if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){verifyTable.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}verifyTable.innerHTML=__h7;
 
   // 解析详情
   var detailItems=species.map(function(sp,idx){
     var comp=comps[idx];
-    var parts=Object.keys(comp).sort().map(function(e){return e+'<sub>'+comp[e]+'</sub>';}).join(' · ');
-    var side=idx<nR?'反应物':'生成物';
-    return '<div class="sp-item"><div class="sp-name">'+formatFormulaDisplay(sp)+' <span style="font-size:11px;color:var(--text-muted);font-weight:400;">['+side+']</span></div><div class="sp-counts">计量数: <b style="color:var(--primary)">'+coeffs[idx]+'</b><br>组成: '+parts+'</div></div>';
+    var partsIsElectron=species[idx]==='e'||species[idx]==='e^-';
+    var parts=Object.keys(comp).sort().map(function(e){return e+'<sub>'+comp[e]+'</sub>';}).join(' · ')||(partsIsElectron?T('电子（仅参与电荷守恒）','Electron (charge conservation only)'):'');
+    var side=idx<nR?T('反应物','Reactant'):T('生成物','Product');
+    return '<div class="sp-item"><div class="sp-name">'+formatFormulaDisplay(sp)+' <span style="font-size:11px;color:var(--text-muted);font-weight:400;">['+side+']</span></div><div class="sp-counts">'+T('计量数','Stoich. coeff')+': <b style="color:var(--primary)">'+coeffs[idx]+'</b><br>'+T('组成','Composition')+': '+parts+'</div></div>';
   }).join('');
   const __h8='<div class="section-title">🔍 各物质解析详情</div><div class="species-detail">'+detailItems+'</div>';if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){detailArea.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detailArea.innerHTML=__h8;
 }
@@ -781,6 +831,8 @@ function copyResult(){
 }
 function clearAll(){
   document.getElementById('eqInput').value='';
+  lastBalanceRes=null;
+  var __eqc1=document.getElementById('eqChart'); if(__eqc1)__eqc1.innerHTML='<p style="color:var(--text-muted);font-size:13px;padding:8px 0;">输入方程式并配平后显示原子与电荷守恒图。</p>';
   const __h9='';if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){document.getElementById('resultArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultArea').innerHTML=__h9;
   const __h10='<p style="color:var(--text-muted);font-size:13px;padding:8px 0;">配平后将在此显示原子守恒对照。</p>';if((typeof __h10==='number'&&!isFinite(__h10))||/Infinity/.test(String(__h10))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h10)){document.getElementById('verifyTable').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('verifyTable').innerHTML=__h10;
   const __h11='';if((typeof __h11==='number'&&!isFinite(__h11))||/Infinity/.test(String(__h11))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h11)){document.getElementById('detailArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('detailArea').innerHTML=__h11;
@@ -798,8 +850,8 @@ document.addEventListener('DOMContentLoaded',function(){
 initExamples();
 initElements();
 balance();
-if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){try{__eqChart();}catch(e){}});}else{try{__eqChart();}catch(e){}}
-window.addEventListener('toolbox:langchange',function(){try{__eqChart();}catch(e){}});
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){try{__eqChart(true);}catch(e){}});}else{try{__eqChart(true);}catch(e){}}
+window.addEventListener('toolbox:langchange',function(){try{if(document.getElementById('eqInput').value.trim())balance();else __eqChart();}catch(e){}});
 </script>
 
 <!-- SEO 介绍区块 -->
@@ -885,7 +937,9 @@ function ebExportCsv(){
   if(!eqStr)return;
   var res=balanceEquation(eqStr);
   if(res.error||!res.elements)return;
-  var coeffs=res.coeffs,species=res.species,nR=res.nR,elements=res.elements,comps=res.comps;
+  var thead=document.querySelector('#ebHidden thead tr');
+  if(thead) thead.innerHTML=en?'<th scope="col">Element</th><th scope="col">Reactant Total</th><th scope="col">Product Total</th><th scope="col">Balanced</th>':'<th scope="col">元素</th><th scope="col">反应物总数</th><th scope="col">生成物总数</th><th scope="col">守恒</th>';
+  var coeffs=res.coeffs,species=res.species,nR=res.nR,elements=res.elements,comps=res.comps,charges=res.charges||[];
   elements.forEach(function(e){
     var reactTotal=0,prodTotal=0;
     for(var k=0;k<species.length;k++){
@@ -897,6 +951,13 @@ function ebExportCsv(){
     tr.innerHTML='<td>'+e+'</td><td>'+reactTotal+'</td><td>'+prodTotal+'</td><td>'+(en?(ok?'Yes':'No'):(ok?((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Yes":"是"):'否'))+'</td>';
     tbody.appendChild(tr);
   });
+  if(res.hasCharge){
+    var rq=0,pq=0;
+    for(var kq=0;kq<species.length;kq++){var cq=coeffs[kq]*charges[kq];if(kq<nR)rq+=cq;else pq+=cq;}
+    var qtr=document.createElement('tr');
+    qtr.innerHTML='<td>'+(en?'Charge (e)':'电荷 (e)')+'</td><td>'+rq+'</td><td>'+pq+'</td><td>'+(rq===pq?(en?'Yes':'是'):(en?'No':'否'))+'</td>';
+    tbody.appendChild(qtr);
+  }
   TBKit.util.exportTable('#ebHidden', en?'balancing-result.csv':'配平结果.csv');
 }
 </script>
