@@ -151,7 +151,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="估算个人/家庭年度碳排放 (kgCO₂e)">Estimate annual personal or household carbon emissions in kgCO2e from electricity, gas, driving, flights and public transport.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">年度碳足迹 = Σ(活动量 × 排放因子)（kgCO₂e）：汽油车 0.192/km、电动车 0.053/km、飞行 0.255/km、公交 0.089/km、用电 0.581/kWh、燃气 2.04/m³、用水 0.344/m³、肉类 27/kg、乳制品 3.2/kg。校验：必填项为空按 0 兜底；家庭模式须填写 ≥1 的家庭人数。口径：个人模式直接以本人年度用量与人均基准比较；家庭模式先把全家年度合计 ÷ 人数分摊为人均，再与人均基准比较，不在总量口径下直接对比人均值。人均基准为公开统计概数——中国居民人均约 8000 kg/人·年、全球人均约 4800 kg/人·年，来源年份与核算边界不同有差异，仅作量级参考。判据：按交通/居家/饮食三组汇总占比，低于人均基准显绿；抵消需种树 = ⌈总量 ÷ 21⌉ 棵（一棵树年吸 21kg CO₂，示意值，不等同核证抵消）。</div>
+      <div class="formula-eq">年度碳足迹 = Σ(活动量 × 排放因子)（kgCO₂e）：汽油车 0.192/km、电动车 0.053/km、飞行 0.255/km、公交 0.089/km、用电 0.581/kWh、燃气 2.04/m³、用水 0.344/m³、肉类 27/kg、乳制品 3.2/kg。校验：必填项为空按 0 兜底；家庭模式须填写 ≥1 的家庭人数。口径：个人模式直接以本人年度用量与人均基准比较；家庭模式先把全家年度合计 ÷ 人数分摊为人均，再与人均基准比较，不在总量口径下直接对比人均值。人均基准为公开统计概数——中国居民人均约 8000 kg/人·年、全球人均约 4800 kg/人·年，来源年份与核算边界不同有差异，仅作量级参考。判据：按交通/居家/饮食三组汇总占比，低于人均基准显绿；种树株数 = ⌈总量 ÷ 每棵树年吸收量⌉ 棵，吸收量默认可调（21 kgCO₂e/棵·年，示意值，随树种、树龄、立地条件与存活年限变化，未计入生长周期与核证流程，仅为类比估算，不等同于经核证的林业碳汇或碳信用抵消，减排优先于抵消）。</div>
       <p class="formula-desc">估算个人/家庭年度碳排放 (kgCO₂e)</p>
     </div>
 
@@ -218,6 +218,14 @@
       <div class="input-row">
         <label for="dairy">乳制品 (kg/年)</label>
         <input type="number" id="dairy" value="30" step="5" placeholder="如 30">
+      </div>
+    </div>
+
+    <div class="category-section">
+      <div class="category-title">🌳 抵消假设（仅类比估算）</div>
+      <div class="input-row">
+        <label for="treeAbs">每棵树年吸收 (kgCO₂e/棵·年)</label>
+        <input type="number" id="treeAbs" value="21" min="1" step="1" placeholder="如 21">
       </div>
     </div>
 
@@ -400,8 +408,11 @@ function calc() {
   const homePct = (home / total * 100) || 0;
   const foodPct = (food / total * 100) || 0;
 
-  // 需种树
-  const trees = Math.ceil(total / 21); // 一棵树年吸21kg CO2
+  // 种树抵消（仅类比估算）：吸收量可编辑；空值/非数/≤0 不给株数结论
+  const absEl = document.getElementById('treeAbs');
+  const absRaw = absEl ? String(absEl.value == null ? '' : absEl.value).trim() : '';
+  const treeAbs = absRaw === '' ? NaN : parseFloat(absRaw);
+  const trees = (isFinite(treeAbs) && treeAbs > 0) ? Math.ceil(total / treeAbs) : null;
 
   const __g2=`
     <h3 style="text-align:center;margin-bottom:12px;">♻️ 碳足迹结果</h3>
@@ -445,10 +456,16 @@ function calc() {
       <div class="bar"><div class="bar-fill" style="width:${(food/max*100).toFixed(0)}%;background:#B91C1C;">${food.toFixed(0)} kg</div></div>
     </div>
 
+    ${trees===null?`
     <div class="result-block" style="margin-top:12px;background:rgba(16,185,129,0.1);">
-      <div class="result-label">🌳 抵消需种树</div>
+      <div class="result-label">🌳 种树抵消（仅类比估算）</div>
+      <div class="result-value" style="font-size:14px;color:#B91C1C;">未给出有效的年吸收参数，不提供株数结论</div>
+    </div>`:`
+    <div class="result-block" style="margin-top:12px;background:rgba(16,185,129,0.1);">
+      <div class="result-label">🌳 种树抵消（仅类比估算）</div>
       <div class="result-value" style="color:#16a34a;">${trees} 棵 / 年</div>
-    </div>
+      <div style="font-size:11px;color:var(--text-muted);line-height:1.7;margin-top:4px;">按每棵树年吸收 ${treeAbs} kg CO₂e 估算；该因子随树种、树龄、立地条件与存活年限变化，未计入生长周期与核证流程，株数仅为类比参考，不等同于经核证的林业碳汇或碳信用抵消；减排优先于抵消。</div>
+    </div>`}
   `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
