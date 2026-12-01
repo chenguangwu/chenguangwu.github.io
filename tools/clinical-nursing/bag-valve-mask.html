@@ -420,7 +420,8 @@ function copyResult(){
   var age = document.getElementById('ageGroup').value;
   var ageName = {adult:'成人',child:'儿童',infant:'婴儿'}[age];
   var cfg = scenarioConfig[currentScenario][age];
-  var text = '简易呼吸器参数\n患者：' + ageName + '\n场景：' + currentScenario.toUpperCase() + '\n通气频率：' + cfg.rate + '次/分\n潮气量：' + cfg.tidal + 'mL\n每次挤压：' + cfg.squeeze + '秒\n间隔：' + cfg.interval + '秒\n生成时间：' + new Date().toLocaleString('zh-CN');
+  var sceneName = {cpr:'CPR心肺复苏（按高级气道建立后口径）',rescue:'急救通气',transport:'转运通气',apnea:'呼吸暂停'}[currentScenario] || currentScenario;
+  var text = '简易呼吸器参数\n患者：' + ageName + '\n场景：' + sceneName + '\n通气频率：' + cfg.rate + '次/分\n潮气量：' + cfg.tidal + 'mL\n每次挤压：' + cfg.squeeze + '秒\n间隔：' + cfg.interval + '秒\n说明：参数为工具按年龄与场景给出的换算值，须结合现场气道状态、是否心搏骤停及本院流程核对；不作为独立医嘱。\n生成时间：' + new Date().toLocaleString('zh-CN');
   ToolBox.copyText(text, i18nText('msg628'));
 }
 
@@ -460,19 +461,21 @@ function __emrData(){
   var el=document.getElementById('result'); if(!el) return;
   var s=window.__EMR_SUM; if(!s) return;
   var en=__emrEn();
-  var scz={cpr:'心肺复苏（CPR）',rescue:'急救通气',transport:'转运通气'};
-  var sce={cpr:'cardiac arrest (CPR)',rescue:'rescue ventilation',transport:'transport ventilation'};
+  var scz={cpr:'心肺复苏（CPR，按高级气道建立后口径）',rescue:'急救通气',transport:'转运通气',apnea:'呼吸暂停'};
+  var sce={cpr:'cardiac arrest (CPR, assumes an advanced airway)',rescue:'rescue ventilation',transport:'transport ventilation',apnea:'apnoea'};
   var agz={adult:'成人',child:'儿童',infant:'婴儿'};
   var bagz=BAG_LABEL[s.bag]||s.bag;
   var bagEn={adult:'1500 mL adult bag',child:'800 mL child bag',infant:'240 mL infant bag'}[s.bag]||s.bag;
   var age=s.age==='adult'?'成人':(s.age==='child'?'儿童':'婴儿');
   var hz,he;
-  if(s.sc==='cpr'){ hz='CPR 通气要点：高级气道（气管插管/喉罩）建立后**不再中断按压**，改为 10 次/分（每 6 秒 1 次）并与按压同步进行；潮气量以可见胸廓起伏为准，避免过度通气（过度通气降低胸内压、减少回心血量）。';
-    he='CPR ventilation: once an advanced airway is in place, do not pause compressions - deliver 10 breaths/min (one every 6 s) asynchronously. Titrate to visible chest rise and avoid hyperventilation.'; }
-  else if(s.sc==='rescue'){ hz='急救通气：无高级气道时按 30:2 按压通气，每 2 分钟轮换；注意球囊面罩密闭（E-C 手法）、每次送气 1 秒、见胸廓抬起即止。';
-    he='Rescue ventilation: without an advanced airway use 30:2 and rotate every 2 minutes; ensure a tight mask seal (EC clamp), 1-second breaths until chest rise.'; }
-  else { hz='转运通气：固定球囊与面罩、持续 SpO₂/EtCO₂ 监测，交接时核对通气频率与潮气量并记录。';
-    he='Transport ventilation: secure bag and mask, monitor SpO2/EtCO2 continuously, and hand over rate and tidal volume at each transition.'; }
+  if(s.sc==='cpr'){ hz='CPR 通气（本工具按高级气道建立后口径）：所选'+age+'为 '+s.rate+' 次/分、潮气量 '+s.tidal+' mL；若尚未建立高级气道，按压-通气比与通气时机须按现场流程核对，不能直接套用本摘要。以可见胸廓起伏为度，避免过度通气。';
+    he='CPR ventilation (this tool assumes an advanced airway): for '+s.age+', '+s.rate+' breaths/min and tidal volume '+s.tidal+' mL. If no advanced airway is in place, verify the compression-ventilation ratio and timing against the local protocol; do not apply this summary directly. Titrate to visible chest rise and avoid hyperventilation.'; }
+  else if(s.sc==='rescue'){ hz='急救通气：所选'+age+'为 '+s.rate+' 次/分、潮气量 '+s.tidal+' mL；该摘要只复述工具参数，是否心搏骤停、气道状态与按压通气比须按现场流程和医嘱核对。注意面罩密闭，每次送气 1 秒，见胸廓抬起即止。';
+    he='Rescue ventilation: for '+s.age+', '+s.rate+' breaths/min and tidal volume '+s.tidal+' mL. This summary restates tool parameters only; verify arrest status, airway status and compression-ventilation ratio against the local protocol and orders. Ensure a tight mask seal, 1-second breaths until chest rise.'; }
+  else if(s.sc==='transport'){ hz='转运通气：所选'+age+'为 '+s.rate+' 次/分、潮气量 '+s.tidal+' mL；固定球囊与面罩，持续监测 SpO₂/EtCO₂，交接时核对频率、潮气量与球囊型号并记录。';
+    he='Transport ventilation: for '+s.age+', '+s.rate+' breaths/min and tidal volume '+s.tidal+' mL. Secure the bag and mask, monitor SpO2/EtCO2 continuously, and hand over rate, tidal volume and bag size at each transition.'; }
+  else { hz='呼吸暂停通气：所选'+age+'为 '+s.rate+' 次/分、潮气量 '+s.tidal+' mL；先确认无自主呼吸并开放气道，通气频率与球囊型号须结合现场评估和医嘱核对，该摘要不作为独立指令。';
+    he='Apnoea ventilation: for '+s.age+', '+s.rate+' breaths/min and tidal volume '+s.tidal+' mL. Confirm apnoea and open the airway first; verify rate and bag size against the on-scene assessment and orders. This summary is not a standalone instruction.'; }
   __emrNote({name:'简易呼吸器（球囊-面罩）通气参数', nameEn:'Bag-Valve-Mask Ventilation Parameters',
     result:(scz[s.sc]||s.sc)+' · '+age+' → 通气频率 '+s.rate+' 次/分、潮气量 '+s.tidal+' mL、送气时间 '+s.squeeze+' 秒、送气间隔 '+s.inter+' 秒、按压通气比 '+s.ratio+'、球囊 '+bagz,
     resultEn:(sce[s.sc]||s.sc)+', '+s.age+' -> rate '+s.rate+'/min, tidal volume '+s.tidal+' mL, squeeze '+s.squeeze+' s, interval '+s.inter+' s, compression-ventilation ratio '+s.ratio+', bag '+bagEn,

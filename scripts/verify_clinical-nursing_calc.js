@@ -66,9 +66,9 @@ const CASES = [
     "ageGroup": "infant"
   },
   "expect": [
-    "【简易呼吸器（球囊-面罩）通气参数】 结果：心肺复苏（CPR） · 婴儿 → 通气频率 20-30 次/分、潮气量 100-150 mL、送气时间 1 秒、送气间隔 2 秒、按压通气比 30:2、球囊 成人型 1500 mL"
+    "【简易呼吸器（球囊-面罩）通气参数】 结果：心肺复苏（CPR，按高级气道建立后口径） · 婴儿 → 通气频率 20-30 次/分、潮气量 100-150 mL、送气时间 1 秒、送气间隔 2 秒、按压通气比 30:2、球囊 成人型 1500 mL"
       ],
-  "ref": "门诊记录：场景默认 CPR、年龄组切婴儿 ⇒ 20-30 次/分（每 2-3 秒 1 次）、潮气量 100-150 mL、间隔 2 秒、按压通气比 30:2，记录附带所选框定球囊容量。默认态为成人 ⇒ 10 次/分、400-600 mL、间隔 6 秒，与本用例零交集。"
+  "ref": "门诊记录：场景默认 CPR、年龄组切婴儿 ⇒ 20-30 次/分（每 2-3 秒 1 次）、潮气量 100-150 mL、间隔 2 秒、按压通气比 30:2，记录附带所选框定球囊容量，并明确 CPR 摘要按高级气道建立后口径。默认态为成人 ⇒ 10 次/分、400-600 mL、间隔 6 秒，与本用例零交集。"
 },
 {
   "slug": "clinical-nursing/bag-valve-mask",
@@ -349,8 +349,8 @@ const CASES = [
     "minutes": "",
     "dropFactor": "20"
   },
-  "expect": ["【静脉输液滴速推算】 结果：参数不完整"],
-  "ref": "D-N11 清空时间：totalMinutes = 0×60+0 = 0 ⇒ 旧实现结果区置 --，但 window.__EMR_SUM 未清空，EMR 记录继续沿用上一次「125.0 mL/h / 10,000 滴」；修复后置空并写入「参数不完整」新记录，旧滴速不再沿用。默认 hours=4/minutes=0 有效，不含该串 ⇒ 判别力成立。"
+  "expect": ["请输入输液时间：小时或分钟至少填写一项。"],
+  "ref": "D-N11 清空时间：小时与分钟都为空时不再按 0 分钟静默计算，也不沿用上一次记录；现提示必须至少填写一项时间，并清空结果与 EMR 记录。默认 hours=4/minutes=0 有效，不含该提示 ⇒ 判别力成立。"
 },
 {
   "slug": "clinical-nursing/iv-drip-rate",
@@ -730,6 +730,63 @@ const CASES = [
 },
 
   { slug: "clinical-nursing/assessor-rater-risk", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/assessor-rater-risk.html','utf8')+globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/calc-rater-risk.html','utf8')+globalThis.__tbFs.readFileSync(process.cwd()+'/tools/machinery/calc-strength.html','utf8');var ok=h.split('if(txt==null){var tag=r&&r.querySelector').length-1===3;document.getElementById('__tbProbe').textContent='OUT3 '+(ok?'OK':'BAD');"], expect: ["OUT3 OK"], ref: "复核失败：rater-risk 与强度旧历史仍读当前标签；三页改为有 txt 时只解析快照。" },
+  // ---- clinical-nursing 第1批（2026-12-01）：输液输入/滴系数、约束恢复、呼吸器摘要、吸氧方向 ----
+  {
+    slug: "clinical-nursing/iv-drip-rate",
+    inputs: { volume: "", hours: "", minutes: "", dropFactor: "20" },
+    clicks: ["calc()"],
+    expect: ["请输入输液总量（mL），不能留空。"],
+    ref: "空液量：volume 留空时不再按 0 计算，结果全部置 --，提示「请输入输液总量（mL），不能留空」，并清空 EMR_SUM/记录。默认 500 mL 有效，不含该提示。"
+  },
+  {
+    slug: "clinical-nursing/iv-drip-rate",
+    inputs: { volume: "420", hours: "1", minutes: "0", dropFactor: "custom" },
+    clicks: ["calc();document.getElementById('dropFactorCustom').value='42';calc()"],
+    expect: ["294", "420.0"],
+    ref: "自定义滴系数：420 mL/1 h、滴系数 42 滴/mL ⇒ 420×42/60=294 滴/分、泵速 420 mL/h。旧版只能从固定选项取值，无法录入包装标称的非标准滴系数。"
+  },
+  {
+    slug: "clinical-nursing/iv-drip-rate",
+    inputs: { volume: "500", hours: "-1", minutes: "0", dropFactor: "20" },
+    clicks: ["calc()"],
+    expect: ["输液时间不能为负数。"],
+    ref: "负时间：hours=-1 不再与正分钟相加生成结果；现拒绝并提示「输液时间不能为负数」，结果置 --。默认 4 h 不含该提示。"
+  },
+  {
+    slug: "clinical-nursing/bag-valve-mask",
+    inputs: { ageGroup: "child" },
+    clicks: ["selectScenario('cpr',{classList:{add:function(){},remove:function(){}}});calc()"],
+    expect: ["所选儿童为 20-30 次/分"],
+    ref: "CPR 摘要年龄一致：儿童 CPR 结果 20-30 次/分，摘要不得再写成人 10 次/分；现引用所选年龄的实际 rate，并注明 CPR 摘要按高级气道建立后口径。旧版固定 10 次/分 ⇒ BAD。"
+  },
+  {
+    slug: "clinical-nursing/bag-valve-mask",
+    inputs: { ageGroup: "infant" },
+    clicks: ["selectScenario('apnea',{classList:{add:function(){},remove:function(){}}});calc()"],
+    expect: ["呼吸暂停通气：所选婴儿为 20-30 次/分"],
+    ref: "呼吸暂停场景：旧版落入转运通气分支且场景名回退为 apnea；现单独生成「呼吸暂停通气」摘要，使用婴儿 20-30 次/分并提示先确认无自主呼吸、核对现场评估与医嘱。"
+  },
+  {
+    slug: "clinical-nursing/cycle-7",
+    inputs: {},
+    clicks: ["active={patient:'测试患者',type:'约束带',startTs:Date.now()-3*3600*1000,alarmed:true,warned:true};renderActive();updateLiveTimer();var b=document.getElementById('activeCard').querySelector('.alarm-banner');document.getElementById('startInput').value='CYCLEALERT_'+(b?'OK':'BAD');"],
+    expect: ["CYCLEALERT_OK"],
+    ref: "恢复超时：active.alarmed 已为 true（页面重开场景）时，旧版只依赖 !alarmed 分支，不会重建红色横幅；现每次超时都调用 showAlertBanner，横幅存在 ⇒ OK。3 小时前开始、alarmed=true 锁定复现。"
+  },
+  {
+    slug: "clinical-nursing/convert-flow-concentration",
+    inputs: { mode: "o2f", val: "37" },
+    clicks: ["onModeChange()"],
+    expect: ["目标 FiO2 (%)", "请输入当前方向对应的数值"],
+    ref: "切换方向：旧版保留原数字并悄悄按另一种单位解释；现切到 FiO2→流量时清空数值、标签改为「目标 FiO2 (%)」、提示范围 21–100。"
+  },
+  {
+    slug: "clinical-nursing/convert-flow-concentration",
+    inputs: { mode: "f2o", val: "2" },
+    clicks: ["onModeChange();document.getElementById('val').value='2';calc()"],
+    expect: ["FiO2 ≈ 29.0%"],
+    ref: "鼻导管 2 L/min：FiO2≈21+4×2=29.0%，与既有公式一致；方向切换后重新输入才计算，避免把旧数字当新单位。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

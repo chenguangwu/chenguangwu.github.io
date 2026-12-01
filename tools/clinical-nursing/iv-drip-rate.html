@@ -151,13 +151,17 @@
       <div>
         <label for="dropFactor">滴系数 (滴/mL)</label>
         <select id="dropFactor" onchange="calc()">
-          <option value="20">20 滴/mL（普通输液器）</option>
-          <option value="15">15 滴/mL（精密输液器）</option>
-          <option value="10">10 滴/mL（儿科输液器）</option>
-          <option value="60">60 滴/mL（微滴管）</option>
+          <option value="20">20 滴/mL（常见重力输液器，须核对包装）</option>
+          <option value="15">15 滴/mL（部分精密输液器，须核对包装）</option>
+          <option value="10">10 滴/mL（部分儿科输液器，须核对包装）</option>
+          <option value="60">60 滴/mL（微滴管，须核对包装）</option>
+          <option value="custom">其他（按实际包装标称填写）</option>
         </select>
+        <input type="number" id="dropFactorCustom" min="1" max="100" step="1" placeholder="包装标称滴系数（1–100 滴/mL）" style="display:none;margin-top:6px;" oninput="calc()" aria-label="包装标称滴系数（1–100 滴/mL）">
+        <p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">滴系数以实际输液器包装标称值为准；同类名称的不同产品可能不同，不能仅凭类别推断。</p>
       </div>
     </div>
+    <p id="dripError" style="display:none;color:var(--danger);font-size:13px;margin:8px 0;"></p>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__iv_drip_rateExport()">导出明细 CSV</button></div>
     <div class="result-box" id="result">
       <div class="calc-result">
@@ -272,28 +276,45 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-function calc(){
-  var volume = parseFloat(document.getElementById('volume').value) || 0;
-  var hours = parseFloat(document.getElementById('hours').value) || 0;
-  var minutes = parseFloat(document.getElementById('minutes').value) || 0;
-  var dropFactor = parseFloat(document.getElementById('dropFactor').value) || 20;
-  
-  var totalMinutes = hours * 60 + minutes;
-  if(totalMinutes <= 0){
-    window.__EMR_SUM=null;
-    document.getElementById('dripRate').textContent = '--';
-    document.getElementById('pumpRate').textContent = '--';
-    document.getElementById('totalMin').textContent = '--';
-    document.getElementById('totalDrops').textContent = '--';
-    document.getElementById('perSecond').textContent = '--';
-    return;
+function __dripInvalid(msg){
+  window.__EMR_SUM=null;
+  ['dripRate','pumpRate','totalMin','totalDrops','perSecond'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='--';});
+  var err=document.getElementById('dripError');
+  if(err){err.textContent=msg;err.style.display='';}
+  var box=document.getElementById('emrBox');if(box)box.remove();
+  window.__EMR_NOTE=null;
+}
+function __dripDropFactor(){
+  var sel=document.getElementById('dropFactor');
+  if(sel.value==='custom'){
+    var raw=(document.getElementById('dropFactorCustom').value||'').trim();
+    var df=parseFloat(raw);
+    if(raw===''||!isFinite(df)||df<1||df>100) return null;
+    return df;
   }
-  
-  var dripRate = (volume * dropFactor) / totalMinutes;
-  var pumpRate = (volume / totalMinutes) * 60;
-  var totalDrops = volume * dropFactor;
-  var perSecond = dripRate / 60;
-  
+  var v=parseFloat(sel.value);
+  return (isFinite(v)&&v>=1&&v<=100)?v:null;
+}
+function calc(){
+  var volRaw=(document.getElementById('volume').value||'').trim();
+  var hRaw=(document.getElementById('hours').value||'').trim();
+  var mRaw=(document.getElementById('minutes').value||'').trim();
+  var err=document.getElementById('dripError');
+  if(err){err.style.display='none';err.textContent='';}
+  var custom=document.getElementById('dropFactorCustom');
+  if(custom) custom.style.display=(document.getElementById('dropFactor').value==='custom')?'':'none';
+  var volume=parseFloat(volRaw), hours=hRaw===''?0:parseFloat(hRaw), minutes=mRaw===''?0:parseFloat(mRaw);
+  if(volRaw===''){__dripInvalid('请输入输液总量（mL），不能留空。');return;}
+  if(!isFinite(volume)||volume<=0){__dripInvalid('输液总量须大于 0 mL。');return;}
+  if(hRaw===''&&mRaw===''){__dripInvalid('请输入输液时间：小时或分钟至少填写一项。');return;}
+  if((hRaw!==''&&(!isFinite(hours)||hours<0))||(mRaw!==''&&(!isFinite(minutes)||minutes<0))){__dripInvalid('输液时间不能为负数。');return;}
+  if(minutes>59){__dripInvalid('分钟请填 0–59；更长时间请换算到小时。');return;}
+  var dropFactor=__dripDropFactor();
+  if(dropFactor===null){__dripInvalid('请选择或填写 1–100 之间的滴系数（以包装标称为准）。');return;}
+  var totalMinutes=hours*60+minutes;
+  if(totalMinutes<=0){__dripInvalid('总输液时间须大于 0 分钟。');return;}
+  var dripRate=(volume*dropFactor)/totalMinutes, pumpRate=(volume/totalMinutes)*60;
+  var totalDrops=volume*dropFactor, perSecond=dripRate/60;
   window.__EMR_SUM={vol:volume,h:hours,m:minutes,df:dropFactor,tm:totalMinutes,dr:dripRate,pr:pumpRate,td:totalDrops,ps:perSecond};
   const __g5=Math.round(dripRate);document.getElementById('dripRate').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   const __g6=pumpRate.toFixed(1);document.getElementById('pumpRate').textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
@@ -303,6 +324,7 @@ function calc(){
 }
 
 function copyResult(){
+  if(!window.__EMR_SUM){alert(__emrEn()?'Please complete valid volume, time and drop factor first.':'请先填写有效的输液总量、时间与滴系数。');return;}
   var dripRate = document.getElementById('dripRate').textContent;
   var pumpRate = document.getElementById('pumpRate').textContent;
   var dropFactor = document.getElementById('dropFactor').value;
@@ -347,14 +369,8 @@ function __emrData(){
   var el=document.getElementById('result'); if(!el) return;
   var s=window.__EMR_SUM;
   if(!s){
-    __emrNote({name:'静脉输液滴速推算', nameEn:'IV Infusion Drop Rate Calculation',
-      result:'参数不完整：液体总量与输注时间（小时或分钟）未填写完整，本次未生成滴速结果，也不沿用上一次记录。',
-      resultEn:'Incomplete parameters: the volume and infusion time (hours or minutes) are not fully entered, so no drip rate was generated and the previous result was not reused.',
-      noPos:true,
-      hintZh:'参数不完整时不沿用上一次滴速；补全输液总量与时间后再核对滴速与泵速。',
-      hintEn:'No previous drip rate is reused while parameters are incomplete; complete the volume and time, then re-check the drip rate and pump rate.',
-      extra:'滴速 = 总量×滴系数 / 分钟数；偏快/偏慢按泵速 mL/h 判定（>180 mL/h 偏快、<60 mL/h 偏慢），不随滴系数变化',
-      extraEn:'drop rate = volume x drop factor / minutes; fast/slow is judged by pump rate in mL/h (>180 fast, <60 slow), independent of the drop factor'});
+    window.__EMR_NOTE=null;
+    var oldBox=document.getElementById('emrBox'); if(oldBox) oldBox.remove();
     return;
   }
   var en=__emrEn();
@@ -541,6 +557,7 @@ function __iv_drip_rateExtras(){
 }
 function __iv_drip_rateExport(){
     if (typeof TBKit === 'undefined') return;
+    if (!window.__EMR_SUM){ alert(__emrEn()?'No valid result to export.':'当前没有可导出的有效结果，请先补全参数。'); return; }
     try{
         var box=document.querySelector('#iv_drip_rateTable');
         if(!box||!box.querySelector('tr')){
