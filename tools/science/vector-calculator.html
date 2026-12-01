@@ -423,8 +423,10 @@ function calculate(){
 
 function showPlot(){
   const d=+document.getElementById('dim').value;
-  const A=getV('a',d), B=getV('b',d);
-  if(!A||!B){ document.getElementById('output').innerHTML='<p style="color:var(--danger)">请填写全部向量分量后再绘图；空值不等于 0。</p>'; return; }
+  const op0=document.getElementById('op').value;
+  const needB=['add','sub','cross','proj'].indexOf(op0)>=0;
+  const A=getV('a',d), B=needB?getV('b',d):null;
+  if(!A||(needB&&!B)){ document.getElementById('output').innerHTML='<p style="color:var(--danger)">请填写本次运算所需的向量分量后再绘图；空值不等于 0。</p>'; return; }
   let html = '<h3 style="margin-bottom:10px;">📈 向量可视化</h3>';
   html += '<canvas id="vecCanvas" class="vec-canvas" width="500" height="500"></canvas>';
   html += '<p style="text-align:center;font-size:12px;color:var(--text-muted);">' + (d===2?'二维向量图':'三维向量示意图（投影到xy平面）') + '</p>';
@@ -437,7 +439,7 @@ function drawVectorPlot(A, B, dim){
   const canvas = document.getElementById('vecCanvas');
   if(!canvas) return;
   const ctx = canvas.getContext('2d');
-  const W = canvas.width, H = canvas.height;
+  const W = canvas.width || 500, H = canvas.height || 500;
   const cx = W/2, cy = H/2;
   const isDark = document.documentElement.getAttribute('data-theme')==='dark';
   const textColor = isDark ? '#ccc' : '#333';
@@ -445,7 +447,28 @@ function drawVectorPlot(A, B, dim){
   ctx.clearRect(0,0,W,H);
   ctx.fillStyle = isDark ? '#1e1e1e' : '#fff';
   ctx.fillRect(0,0,W,H);
-  const allVecs = [A, B];
+  // 结果向量可能远大于输入（A=(10,0)+B=(10,0) ⇒ C=(20,0)），必须在确定坐标范围前先算出来，
+  // 否则画布只按 A/B 定标，C 的箭头会落到画布外。
+  const op=document.getElementById('op').value;
+  let previewResult=null;
+  if(op==='add') previewResult=A.map((x,i)=>x+B[i]);
+  else if(op==='sub') previewResult=A.map((x,i)=>x-B[i]);
+  else if(op==='cross' && dim===3) previewResult=cross(A,B);
+  else if(op==='proj'){
+    const mB=mag(B);
+    if(!__isZeroVec(B)){ const uB=B.map(x=>x/mB), coef=dot(A,uB); previewResult=uB.map(x=>x*coef); }
+  } else if(op==='scaleA'){
+    const __rawScalar=document.getElementById('scalar').value.trim();
+    const __scalarVal=parseFloat(__rawScalar);
+    if(__rawScalar===''||!isFinite(__scalarVal)){ document.getElementById('output').innerHTML='<p style="color:var(--danger)">请填写有效标量 k 后再做数乘；空值不按 1 处理。</p>'; return; }
+    previewResult=A.map(x=>x*__scalarVal);
+  } else if(op==='unitA'){
+    const mA=mag(A);
+    if(!__isZeroVec(A)) previewResult=A.map(x=>x/mA);
+  }
+  const allVecs = [A];
+  if(B) allVecs.push(B);
+  if(previewResult) allVecs.push(previewResult);
   let maxVal = 1;
   for(const v of allVecs){
     for(const x of v){
@@ -456,6 +479,7 @@ function drawVectorPlot(A, B, dim){
   maxVal = Math.max(1, maxVal * 1.12);
   if(!isFinite(maxVal)) maxVal = Number.MAX_VALUE;
   const scale = Math.min(cx, cy) / maxVal;
+  window.__vecPlotMeta={maxVal:maxVal,scale:scale,vecs:allVecs.map(function(v){return v.slice();}),w:W,h:H};
   // 自适应刻度：按 1/2/5×10^k 选步长，只画有限条，不再从 -maxVal 逐 1 递增
   function niceStep(span, target){
     const raw = span / target;
@@ -532,29 +556,8 @@ function drawVectorPlot(A, B, dim){
     ctx.fillText(label, x+5, y-2);
   }
   drawArrow(A, '#4285f4', 'A');
-  drawArrow(B, '#ea4335', 'B');
-  const op = document.getElementById('op').value;
-  let resultVec = null;
-  if(op==='add') resultVec = A.map((x,i)=>x+B[i]);
-  else if(op==='sub') resultVec = A.map((x,i)=>x-B[i]);
-  else if(op==='cross' && dim===3) resultVec = cross(A,B);
-  else if(op==='proj'){
-    const mB=mag(B);
-    if(!__isZeroVec(B)){
-      const uB=B.map(x=>x/mB);
-      const coef=dot(A,uB);
-      resultVec = uB.map(x=>x*coef);
-    }
-  } else if(op==='scaleA'){
-    const __rawScalar = document.getElementById('scalar').value.trim();
-    const __scalarVal = parseFloat(__rawScalar);
-    if(__rawScalar === '' || !isFinite(__scalarVal)){ document.getElementById('output').innerHTML='<p style="color:var(--danger)">请填写有效标量 k 后再做数乘；空值不按 1 处理。</p>'; return; }
-    const k = __scalarVal;
-    resultVec = A.map(x=>x*k);
-  } else if(op==='unitA'){
-    const mA = mag(A);
-    if(!__isZeroVec(A)) resultVec = A.map(x=>x/mA);
-  }
+  if(B) drawArrow(B, '#ea4335', 'B');
+  const resultVec = previewResult;
   if(resultVec){
     drawArrow(resultVec, '#34a853', 'C');
   }
@@ -567,11 +570,13 @@ function drawVectorPlot(A, B, dim){
   ctx.fillRect(10, ly, 12, 12);
   ctx.fillStyle = textColor;
   ctx.fillText((en ? ' Vector A = ' : ' 向量 A = ') + vecStr(A), 25, ly-1);
-  ly += 20;
-  ctx.fillStyle = '#ea4335';
-  ctx.fillRect(10, ly, 12, 12);
-  ctx.fillStyle = textColor;
-  ctx.fillText((en ? ' Vector B = ' : ' 向量 B = ') + vecStr(B), 25, ly-1);
+  if(B){
+    ly += 20;
+    ctx.fillStyle = '#ea4335';
+    ctx.fillRect(10, ly, 12, 12);
+    ctx.fillStyle = textColor;
+    ctx.fillText((en ? ' Vector B = ' : ' 向量 B = ') + vecStr(B), 25, ly-1);
+  }
   if(resultVec){
     ly += 20;
     ctx.fillStyle = '#34a853';

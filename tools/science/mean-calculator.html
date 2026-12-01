@@ -272,21 +272,26 @@ function calculate(){
   const n=data.length;
   const sum=data.reduce((s,x)=>s+x,0);
   const arith=__stableMean(data);
-  const hasNonPos=data.some(x=>x<=0);
+  const hasNeg=data.some(x=>x<0), hasZero=data.some(x=>x===0);
   let geo, harm, harmInfo=null, harmBad=false, geoBad=false;
-  if(!hasNonPos){
-    // 对数域求几何平均：exp(Σln(x)/n)，避免连乘在 n 较大时溢出 Infinity 或下溢 0。
-    const lnSum=data.reduce((s,x)=>s+Math.log(x),0);
-    geo=Math.exp(lnSum/n);
-    if(!isFinite(geo)||geo===0) geoBad=true;
-    // 调和平均用最小值缩放：HM = n·m / Σ(m/xᵢ)，m=min(x)，每项 m/xᵢ≤1，避免 1/xᵢ 上溢。
-    let m=data[0];
-    for(let i=1;i<n;i++) if(data[i]<m) m=data[i];
-    let scaledSum=0;
-    for(let i=0;i<n;i++) scaledSum+=m/data[i];
-    harmInfo={m:m,sum:scaledSum};
-    harm=n*m/scaledSum;
-    if(!isFinite(harm)||harm===0) harmBad=true;
+  if(!hasNeg){
+    if(hasZero){
+      // 非负样本含 0：几何平均按乘积定义直接为 0；调和平均取极限约定 HM=0。
+      geo=0; harm=0; harmInfo={zero:true};
+    }else{
+      // 对数域求几何平均：exp(Σln(x)/n)，避免连乘在 n 较大时溢出 Infinity 或下溢 0。
+      const lnSum=data.reduce((s,x)=>s+Math.log(x),0);
+      geo=Math.exp(lnSum/n);
+      if(!isFinite(geo)||geo===0) geoBad=true;
+      // 调和平均用最小值缩放：HM = n·m / Σ(m/xᵢ)，m=min(x)，每项 m/xᵢ≤1，避免 1/xᵢ 上溢。
+      let m=data[0];
+      for(let i=1;i<n;i++) if(data[i]<m) m=data[i];
+      let scaledSum=0;
+      for(let i=0;i<n;i++) scaledSum+=m/data[i];
+      harmInfo={m:m,sum:scaledSum};
+      harm=n*m/scaledSum;
+      if(!isFinite(harm)||harm===0) harmBad=true;
+    }
   }
   let html='<p><strong>数据（n='+n+'）：</strong>'+data.map(fmt).join(', ')+'</p>';
   html+='<div class="big-result">算术平均 x̄ = '+fmt(arith)+'</div>';
@@ -304,10 +309,15 @@ function calculate(){
   html+='<div class="step-line">= ('+data.map(fmt).join(' + ')+') / '+n+' = <strong style="color:var(--primary);">'+fmt(arith)+'</strong></div>';
   if(!isFinite(sum)) html+='<div class="step-line" style="color:var(--danger);">直接求和会超出 Number 表示范围；平均值改用缩放求和（各值先除以最大值 M，求和后再乘回 M）计算。</div>';
   if(geo!==undefined){
-    html+='<div class="step-line">几何平均 GM = exp( (ln x₁ + ln x₂ + ... + ln xₙ) / n )（对数域，避免连乘溢出）</div>';
-    html+='<div class="step-line">= exp( ( '+data.map(x=>'ln '+fmt(x)).join(' + ')+' ) / '+n+' ) = '+fmt(geo)+'</div>';
-    html+='<div class="step-line">调和平均 HM = n·m / Σ(m/xᵢ)，m=min(xᵢ)，先缩放避免 1/xᵢ 上溢</div>';
-    if(harmInfo) html+='<div class="step-line">= '+n+' × '+fmt(harmInfo.m)+' / '+fmt(harmInfo.sum)+' = '+(harmBad?'超出 Number 表示范围':fmt(harm))+'</div>';
+    if(harmInfo&&harmInfo.zero){
+      html+='<div class="step-line">几何平均 GM = (x₁·x₂·…·xₙ)^(1/n) = 0（含 0 时乘积为 0）</div>';
+      html+='<div class="step-line">调和平均 HM 采用极限约定：含 0 的非负样本记 HM = 0</div>';
+    }else{
+      html+='<div class="step-line">几何平均 GM = exp( (ln x₁ + ln x₂ + ... + ln xₙ) / n )（对数域，避免连乘溢出）</div>';
+      html+='<div class="step-line">= exp( ( '+data.map(x=>'ln '+fmt(x)).join(' + ')+' ) / '+n+' ) = '+fmt(geo)+'</div>';
+      html+='<div class="step-line">调和平均 HM = n·m / Σ(m/xᵢ)，m=min(xᵢ)，先缩放避免 1/xᵢ 上溢</div>';
+      if(harmInfo) html+='<div class="step-line">= '+n+' × '+fmt(harmInfo.m)+' / '+fmt(harmInfo.sum)+' = '+(harmBad?'超出 Number 表示范围':fmt(harm))+'</div>';
+    }
     if(harmBad||geoBad){
       html+='<div class="step-line" style="color:var(--danger);">'+(harmBad?'调和平均':'几何平均')+'的中间或最终结果超出 Number 可表示范围，无法给出可靠值，因此不输出不等式勾选结论。</div>';
     }else{
@@ -315,7 +325,7 @@ function calculate(){
       html+='<div class="step-line">'+fmt(harm)+' ≤ '+fmt(geo)+' ≤ '+fmt(arith)+' ✓</div>';
     }
   } else {
-    html+='<div class="step-line" style="color:var(--danger);">数据含 0 或负数，几何/调和平均未定义</div>';
+    html+='<div class="step-line" style="color:var(--danger);">数据含负数，几何/调和平均在实数范围内未定义（非负样本含 0 时 GM=HM=0）</div>';
   }
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
 }

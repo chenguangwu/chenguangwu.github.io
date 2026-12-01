@@ -3416,6 +3416,49 @@ const CASES = [
     ref: "模长 |B| 只需 B 分量，A 留空可正常计算。",
   },
 
+
+  {
+    slug: "science/battery-life-calculator",
+    inputs: { cap: "5000", curr: "200" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/battery-life-calculator.html','utf8');var ok=h.indexOf('(100-p)+\\'% 已用\\'')>=0&&h.indexOf('hours*(100-p)/100')>=0&&h.indexOf('hours*p/100')>=0;document.getElementById('batteryText').textContent='BATT_'+((ok)?'OK':'BAD');"],
+    expect: ["BATT_OK"],
+    ref: "导出时间表口径：p 是剩余电量百分比，剩余时间=hours*p/100，已用时间=hours*(100−p)/100。旧版把已用行标成 p% Used（90% Used 只有总续航 10%）且标签全英文；现中文态输出 (100−p)% 已用、p% 剩余。真机 5000 mAh/200 mA 已核 10% 已用=2小时8分钟、90% 剩余=19小时8分钟、0% 已用=0 秒。"
+  },
+  {
+    slug: "science/vector-calculator",
+    inputs: { dim: "2", op: "add", a0: "10", a1: "0", b0: "10", b1: "0" },
+    clicks: ["document.getElementById('output').innerHTML='<canvas id=\"vecCanvas\" width=\"500\" height=\"500\"></canvas>';drawVectorPlot([10,0],[10,0],2);var m=window.__vecPlotMeta;document.getElementById('output').textContent='VEC_'+((m&&m.vecs.length===3&&m.vecs[2][0]===20&&m.maxVal>=20&&Math.abs(m.vecs[2][0]*m.scale)<=m.w/2)?'OK':'BAD_'+JSON.stringify(m));"],
+    expect: ["VEC_OK"],
+    ref: "绘图范围须含结果：A=(10,0)、B=(10,0) 相加得 C=(20,0)，旧版只按 A/B 定 maxVal≈11.2，C 箭头落在画布外；现先算 previewResult 再与输入一起定标，20×scale≤半宽且 maxVal≥20。默认 3D 参数不命中。"
+  },
+  {
+    slug: "science/science-pressure-converter",
+    inputs: { val: "1", from: "atm" },
+    clicks: ["setUnit('Pa');document.getElementById('val').value='PRESSURE_'+(document.getElementById('val').value==='101325'?'OK':'BAD_'+document.getElementById('val').value);"],
+    expect: ["PRESSURE_OK"],
+    ref: "单位卡片必须回填原始数值：1 atm=101325 Pa，旧版把格式化值 101.3250 k 去掉前缀后写回 101.325，下一次换算缩小 1000 倍；现直接使用 lastResult.results.Pa 的原始值（10 位有效数字），输入框为 101325。默认 kPa 不命中。"
+  },
+  {
+    slug: "science/mean-calculator",
+    inputs: { data: "0, 4" },
+    expect: ["几何平均 (GM)", "含 0 时乘积为 0", "极限约定"],
+    ref: "非负样本含 0：GM=(0×4)^(1/2)=0，不是未定义；旧版 hasNonPos(x<=0) 把 0 与负数一并判未定义并隐藏 GM/HM 卡。现负数仍判实数范围未定义，含 0 显示 GM=0、HM 按极限约定为 0，并输出 0≤0≤2 不等式。默认 2,4,8 不含该说明。"
+  },
+  {
+    slug: "science/geo-distance-calculator",
+    inputs: { lat1: "0", lon1: "0", lat2: "0", lon2: "179.99999" },
+    clicks: ["calculate();"],
+    expect: ["20015.09", "近对跖点：方位角数值不稳定"],
+    ref: "近对跖点：距对跖点约 1.1 m 时初始方位角条件数发散。旧版只在精确对跖（1e-9°）才置 —，其余给看似精确的方向；现距对跖 <0.5 km 保留可计算距离 20015.09 km，方位角显示 — 并提示数值不稳定。默认北京→上海不命中。"
+  },
+  {
+    slug: "science/geo-distance-calculator",
+    inputs: { lat1: "42", lon1: "42", lat2: "42", lon2: "42" },
+    clicks: ["var got='';ToolBox.copyText=function(t){got=String(t)};copyResult();document.getElementById('bearing-dir').textContent='COPY_'+((got.indexOf('方位角：—')>=0&&got.indexOf('0.00°')<0)?'OK':'BAD_'+got);"],
+    expect: ["COPY_OK"],
+    ref: "重合点复制结果：lastResult.bearing 旧版仍存 0，copyResult 输出「方位角：0.00°」；现 bearing 置 null，复制文本写「方位角：—（无唯一解）」，不再把无定义方向伪装成 0°。默认态无 COPY_OK。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main

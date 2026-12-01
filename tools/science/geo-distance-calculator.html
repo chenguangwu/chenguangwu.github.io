@@ -742,22 +742,26 @@ function calculate() {
   var coincident = Math.abs(lat1-lat2) < 1e-12 && Math.abs((((lon2-lon1)%360)+360)%360) < 1e-12;
   var dLonAbs = Math.abs((((lon2-lon1)%360)+360)%360);
   var antipodal = Math.abs(lat1+lat2) < 1e-9 && Math.abs(dLonAbs-180) < 1e-9;
-  var brngText = (coincident || antipodal) ? '—' : brng.toFixed(2) + '°';
-  var dir = coincident ? '两点重合：方位无唯一解' : antipodal ? '对跖点：方位无唯一解' : bearingDirection(brng);
+  // 距对跖点 0.5 km 内时，初始方位角对经纬度扰动极度敏感（条件数发散）；
+  // 距离仍照常计算，但方位角按“数值不稳定、无唯一可信值”处理，避免给出看似精确的错误方向。
+  var nearAntipodal = !antipodal && Math.abs(distKm - Math.PI * EARTH_RADIUS_KM) < 0.5;
+  var bearingUndefined = coincident || antipodal || nearAntipodal;
+  var brngText = bearingUndefined ? '—' : brng.toFixed(2) + '°';
+  var dir = coincident ? '两点重合：方位无唯一解' : antipodal ? '对跖点：方位无唯一解' : nearAntipodal ? '近对跖点：方位角数值不稳定，无唯一可信值' : bearingDirection(brng);
 
   document.getElementById('result-km').textContent = distKm.toFixed(2);
   document.getElementById('result-mile').textContent = distMile.toFixed(2);
   document.getElementById('result-nm').textContent = distNm.toFixed(2);
   document.getElementById('bearing-val').textContent = brngText;
   document.getElementById('bearing-dir').textContent = dir;
-  document.getElementById('bearing-needle').style.transform = 'rotate(' + ((coincident||antipodal)?0:brng) + 'deg)';
+  document.getElementById('bearing-needle').style.transform = 'rotate(' + (bearingUndefined?0:brng) + 'deg)';
 
   // 计算详情
   var detailHtml = '<p style="font-weight:600;margin-bottom:6px;">📊 计算详情</p>' +
     '<p>📍 地点 A：(' + lat1.toFixed(4) + '°, ' + lon1.toFixed(4) + '°)</p>' +
     '<p>📍 地点 B：(' + lat2.toFixed(4) + '°, ' + lon2.toFixed(4) + '°)</p>' +
     '<p>📏 大圆距离：<strong>' + distKm.toFixed(4) + ' km</strong></p>' +
-    '<p>🧭 初始方位角：<strong>' + ((coincident||antipodal)?'—':brng.toFixed(4) + '°') + '</strong> (' + dir + ')</p>' +
+    '<p>🧭 初始方位角：<strong>' + (bearingUndefined?'—':brng.toFixed(4) + '°') + '</strong> (' + dir + ')</p>' +
     '<p>🌐 地球半径：6,371 km</p>' +
     '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">公式：Haversine 大圆距离公式 | 海里换算系数：1 km ≈ 0.539957 NM | 英里换算系数：1 km ≈ 0.621371 mi</p>';
   const __h2=detailHtml;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('detail-box').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('detail-box').innerHTML=__h2;
@@ -769,7 +773,7 @@ function calculate() {
     distKm: distKm,
     distMile: distMile,
     distNm: distNm,
-    bearing: brng,
+    bearing: bearingUndefined ? null : brng,
     direction: dir
   };
 
@@ -787,7 +791,7 @@ function copyResult() {
     '地点A：(' + r.lat1.toFixed(4) + ', ' + r.lon1.toFixed(4) + ')\n' +
     '地点B：(' + r.lat2.toFixed(4) + ', ' + r.lon2.toFixed(4) + ')\n' +
     '距离：' + r.distKm.toFixed(2) + ' km / ' + r.distMile.toFixed(2) + ' mi / ' + r.distNm.toFixed(2) + ' NM\n' +
-    '方位角：' + r.bearing.toFixed(2) + '° (' + r.direction + ')';
+    '方位角：' + (r.bearing==null?'—（无唯一解）':r.bearing.toFixed(2) + '°') + ' (' + r.direction + ')';
   ToolBox.copyText(text, i18nText());
 }
 
