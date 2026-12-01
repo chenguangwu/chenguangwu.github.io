@@ -11,3 +11,9 @@
 ## 受影响的工具路径
 
 - `tools/design/iso-noise-reference.html`
+
+## 复核失败（静态审查）
+
+`iso-noise-reference.html` 第 694–705 行回放共享历史时仅赋值 `isoRange`，未更新 `currentISOIndex`，而计算读取旧索引，可能造成滑块和结果不一致。
+
+以上为静态推导，未进行浏览器验证。
