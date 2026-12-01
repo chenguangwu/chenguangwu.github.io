@@ -1540,7 +1540,41 @@ const CASES = [
     clicks: ["var a=String(__pressure_injury_descriptionRender),b=String(__pressure_injury_descriptionExtras),c=String(__pressure_injury_descriptionResText);var ok=(a.indexOf(\"Stage':'分期'\")>=0&&a.indexOf('__stage')>=0&&b.indexOf('__stage=currentStage')>=0&&c.indexOf('slice(0,80)')<0);document.getElementById('result').innerHTML+='<div>PIH '+((ok)?'OK':'BAD')+'</div>';"],
     expect: ["PIH OK"],
     ref: "压疮历史表格单列分期、保存当前 __stage 且结果不再截 80 字；旧实现只有输入控件列、结果截断，修改尺寸后可能不刷新。"
-  }
+  },
+  {
+    slug: "clinical-nursing/convert-flow-concentration",
+    inputs: { mode: "f2o", val: "-1" },
+    clicks: ["calc();var s=window.__EMR_SUM,n=window.__EMR_NOTE;var cap='';var t='';var old=ToolBox.copyText,oldt=ToolBox.showToast;ToolBox.copyText=function(x){cap=x;};ToolBox.showToast=function(x){t=x;};copyRes();ToolBox.copyText=old;ToolBox.showToast=oldt;document.getElementById('res').innerHTML+='<div>CVINV '+((!s&&!n&&cap===''&&t!=='')?'OK':'BAD')+'</div>';"],
+    expect: ["CVINV OK"],
+    ref: "流量 -1 属无效输入：必须清空计算摘要/病历并禁止复制旧结果；旧实现 showError 后仍保留病历文本且 copyRes 直接复制警告。"
+  },
+  {
+    slug: "clinical-nursing/bag-valve-mask",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/bag-valve-mask.html','utf8');var ok=(h.indexOf('id=\"weightNote\"')>=0&&h.indexOf('理想体重 6–7 mL/kg')>=0&&h.indexOf('儿童按 6–8 mL/kg')>=0&&h.indexOf('本页未收集体重')>=0&&h.indexOf('individualized by qualified clinicians')>=0);document.getElementById('result').innerHTML+='<div>BVMW '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["BVMW OK"],
+    ref: "固定潮气量仅为年龄组起始参考：须写明成人理想体重 6–7 mL/kg、儿童 6–8 mL/kg、婴儿以胸廓抬起为度，且本页未收集体重/顺应性，必须个体化。旧实现只给固定 mL。"
+  },
+  {
+    slug: "clinical-nursing/suction-pressure",
+    inputs: { currentPressure: "60" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};currentAge='adult';evaluate(60);var n=String(window.__EMR_NOTE||'');document.getElementById('result').innerHTML+='<div>SUEN '+((/below the reference range/.test(n)&&!/低于参考范围/.test(n))?'OK':'BAD')+'</div>';"],
+    expect: ["SUEN OK"],
+    ref: "英文病历状态必须英文：60 mmHg 成人应输出 below the reference range，不得拼接中文 st；旧实现 resultEn 直接拼中文状态。"
+  },
+  {
+    slug: "clinical-nursing/cold-compress-timer",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cold-compress-timer.html','utf8');var ok=(h.indexOf('浏览器提醒限制')>=0&&h.indexOf('不能作为唯一计时依据')>=0&&h.indexOf('通知权限')>=0&&h.indexOf('Browser reminder limits')>=0);document.getElementById('result').innerHTML+='<div>COLDL '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["COLDL OK"],
+    ref: "后台/锁屏/关闭页面提醒限制必须在使用说明中明示，并说明回前台按结束时间戳结算、需第二计时与通知权限；旧实现无任何限制说明。"
+  },
+  {
+    slug: "clinical-nursing/iv-drip-rate",
+    inputs: { volume: "500", hours: "4", minutes: "0", dropFactor: "20" },
+    clicks: ["calc();var n=String(window.__EMR_NOTE||'');document.getElementById('result').innerHTML+='<div>IVRED '+((n.indexOf('20–30%')<0&&n.indexOf('20-30%')<0&&n.indexOf('不提供统一减速比例')>=0&&n.indexOf('个体化评估')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["IVRED OK"],
+    ref: "删除未经核实的 20–30% 统一减速比例，改为按处方、药液与患者状况由临床人员个体化评估；中英文摘要一致。"
+  },
+
 ];
 async function main() {
   const only = process.argv.slice(2);
