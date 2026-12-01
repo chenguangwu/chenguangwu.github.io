@@ -259,14 +259,30 @@
 </div>
 <script>
 function calc(){
-// NUMCLR：全部输入留空时不得输出 0/0.00 的假评估结果
-var __numReq=['duration','stdDuration','corrosionArea'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+// NUMCLR：逐项区分留空 / 无效值 / 合法 0；必需项缺失时按待评估处理，不按 0 计、不出合规结论
+function __numReq(id){
+  var e=document.getElementById(id);
+  var raw=String(e&&e.value!=null?e.value:'').trim();
+  if(raw==='') return {blank:true};
+  var v=parseFloat(raw);
+  if(!isFinite(v)) return {invalid:true};
+  return {v:v};
+}
+var dR=__numReq('duration'), sR=__numReq('stdDuration'), cR=__numReq('corrosionArea');
+var bad=[];
+if(dR.blank||dR.invalid) bad.push('试验时长');
+if(sR.blank||sR.invalid) bad.push('标准要求时长');
+if(cR.blank||cR.invalid) bad.push('腐蚀面积');
+if(!bad.length && (dR.v<0||sR.v<0||cR.v<0||cR.v>100)) bad.push('数值范围（时长≥0、腐蚀面积 0–100%）');
+if(bad.length){
+  document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算：'+bad.join('、')+' 留空或无效时按待评估处理，不按 0 计；合法 0 可正常参与评级。</p>';
+  return;
+}
   var testType=document.getElementById('testType').value;
-  var duration=parseFloat(document.getElementById('duration').value)||0;
+  var duration=dR.v;
   var coating=document.getElementById('coating').value;
-  var stdDuration=parseFloat(document.getElementById('stdDuration').value)||0;
-  var corrosionArea=parseFloat(document.getElementById('corrosionArea').value)||0;
+  var stdDuration=sR.v;
+  var corrosionArea=cR.v;
   var blister=parseInt(document.getElementById('blister').value);
   var rust=parseInt(document.getElementById('rust').value);
   var cracking=parseInt(document.getElementById('cracking').value);
@@ -357,7 +373,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
     if(!durationPass){html+='• 试验时长不足，建议延长试验至'+stdDuration+'h以上再评估<br>';}
     html+='</div>';
   }
-  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">参考标准：GB/T 6461-2002, ISO 4628, ASTM B117, ISO 9227</p>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">参考标准：GB/T 6461-2002, ISO 4628, ASTM B117, ISO 9227。其中生锈/起泡/开裂扣分为本页工程经验取值，并非标准强制规定；Rp 分级与最终验收须以产品标准和专业评定为准。</p>';
   const __g1=html;try{ if(typeof finalRp==='number'&&isFinite(finalRp)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:finalRp,unit:'',bands:[{"lo":9,"hi":null,"label":{"zh":"耐蚀性极优","en":"Excellent corrosion resistance"},"color":"var(--success)"},{"lo":8,"hi":9,"label":{"zh":"耐蚀性优秀","en":"Very good corrosion resistance"},"color":"var(--success)"},{"lo":7,"hi":8,"label":{"zh":"耐蚀性良好","en":"Good corrosion resistance"},"color":"#1D4ED8"},{"lo":6,"hi":7,"label":{"zh":"耐蚀性合格","en":"Acceptable corrosion resistance"},"color":"var(--warning)"},{"lo":5,"hi":6,"label":{"zh":"耐蚀性一般","en":"Fair corrosion resistance"},"color":"var(--warning)"},{"lo":null,"hi":5,"label":{"zh":"耐蚀性不合格","en":"Unqualified corrosion resistance"},"color":"var(--danger)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
