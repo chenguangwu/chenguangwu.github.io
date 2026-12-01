@@ -1763,9 +1763,9 @@ const CASES = [
       "err": "42"
     },
     "expect": [
-      "请填写有效数据：杀球总次数、得分、失误均须为非负整数"
+      "得分与失误均不能超过总次数且得分+失误≤总次数"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"speed\":\"42\",\"total\":\"42\",\"win\":\"42\",\"err\":\"42\"}，输出区含「42\n42\n42\n42\n请填写有效数据（得分、失误均不能超过总次数，且得分+失误≤总次数；杀球总次数需 ≥5 才有评定意义）\n暂无计算记录」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"speed\":\"42\",\"total\":\"42\",\"win\":\"42\",\"err\":\"42\"}，速度低于 50 km/h 且得分+失误 84>总次数 42，输出区为无效输入提示；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "sports/calc-angle-slope",
@@ -2251,6 +2251,56 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/rouren-qianqu-cequ-jinbu.html','utf8');var ok=h.indexOf('aria-label=\"前测前屈 (cm)\"')>=0&&h.indexOf('aria-label=\"后测前屈 (cm)\"')>=0&&h.indexOf('aria-label=\"侧屈\"')<0&&h.indexOf('aria-label=\"前屈\"')<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='ARIA '+(ok?'OK':'BAD');"],
     expect: ["ARIA OK"],
     ref: "2026-12-01 第1批：后测输入 aria-label 旧写「侧屈」、前测写「前屈」，覆盖可见标签导致读屏把两次前屈误认成不同动作。现无障碍名称与可见标签一致：前测前屈 (cm) / 后测前屈 (cm)。harness 桩不建模 aria-label 属性（getAttribute 恒 null），故用源码探针断言两处新名称在位、旧「侧屈/前屈」名称已移除；运行期读屏效果由真机探针覆盖。"
+  },
+
+  // ── 2026-12-01 sports 第2批：范围一致性 / 探索性参考 / 去竞技身份评级 / 全零守卫 ──
+  {
+    slug: "sports/shuimianhuifuzhiliang",
+    inputs: { dur: "15", deep: "20", latency: "15", awake: "1" },
+    expect: ["时长 0–14 h"],
+    ref: "2026-12-01 第2批：输入框标示时长 0–14 h，旧校验放到 24。15 h 越界 ⇒ 无效输入并提示时长范围；修复前 15 h 可照常出指数。默认 7.5 h 不命中该串，零逃生。"
+  },
+  {
+    slug: "sports/shuimianhuifuzhiliang",
+    inputs: { dur: "7.5", deep: "80", latency: "15", awake: "1" },
+    expect: ["深睡比例 0–60%"],
+    ref: "2026-12-01 第2批：深睡比例标示 0–60%，旧校验放到 100。80% 越界 ⇒ 提示深睡比例范围；修复前 80% 仍参与评分。默认 20% 不命中，零逃生。"
+  },
+  {
+    slug: "sports/shuimianhuifuzhiliang",
+    inputs: { dur: "7.5", deep: "20", latency: "200", awake: "1" },
+    expect: ["入睡潜伏期 0–120 min"],
+    ref: "2026-12-01 第2批：潜伏期标示 0–120 min，旧校验放到 300。200 min 越界 ⇒ 提示潜伏期范围；修复前 200 min 照常出分。默认 15 min 不命中，零逃生。"
+  },
+  {
+    slug: "sports/shuimianhuifuzhiliang",
+    inputs: { dur: "8.5", deep: "26", latency: "8", awake: "0" },
+    expect: ["单晚分数不构成高强度训练或比赛许可"],
+    ref: "2026-12-01 第2批：旧 ≥85 分断言「身体状态佳，可进行高强度训练或比赛」，单晚得分被当成训练/比赛许可。现该档建议明确为探索性参考：指数处于较好参考区间，是否上强度需结合个人基线、身体症状与近期负荷。8.5h/26%/8min/0 醒 ⇒ 指数约 95 落入 ≥85 档；默认 7.5/20/15/1 不命中新提示串。"
+  },
+  {
+    slug: "sports/shejiansanbubanjing",
+    inputs: { data: "1,0\n3,0\n5,0" },
+    expect: ["散布评级：散布较集中"],
+    ref: "2026-12-01 第2批：旧 CEP 评级直接给「精度极高/优秀」并下「顶尖竞技水平/比赛级要求」结论，未输入射距、靶面与项目。现只做中性散布描述（三点 CEP=2.0 ⇒ 散布较集中），竞技水平推断移除；旧「精度极高/顶尖竞技水平」串不再出现。默认坐标集不命中该评级串。"
+  },
+  {
+    slug: "sports/yumaoqiushaqiuxiaolv",
+    inputs: { speed: "600", total: "40", win: "12", err: "5" },
+    expect: ["平均杀球速度 50–500 km/h"],
+    ref: "2026-12-01 第2批：速度框标示 50–500 km/h，旧校验只要求 >0，600 仍出评级。现越界 ⇒ 无效输入并提示速度范围；默认 280 不命中，零逃生。"
+  },
+  {
+    slug: "sports/yumaoqiushaqiuxiaolv",
+    inputs: { speed: "320", total: "50", win: "18", err: "7" },
+    expect: ["速度分档：中高速档"],
+    ref: "2026-12-01 第2批：旧速度阈值直接给「顶尖职业/职业级/业余高手」等职业身份标签，无参考来源与测量口径说明。现改为中性速度分档（320 km/h ⇒ 中高速档），不代表职业/业余身份；旧身份标签串移除。默认 280 为中速档，不命中本串。"
+  },
+  {
+    slug: "sports/triathlon-transition",
+    inputs: { "swim-time": "0:00", "t1-time": "0:00", "bike-time": "0:00:00", "t2-time": "0:00", "run-time": "0:00:00" },
+    expect: ["总时长为 0"],
+    ref: "2026-12-01 第2批：五个分段全填 0 时旧实现仍渲染饼图、隐藏零时段行且合计行固定 100%，总时长为零时占比无定义。现总时长 0 停算，提示无可分析成绩、不出占比与图表；合规默认值（26:00 等）不命中该提示。"
   },
 
 ];
