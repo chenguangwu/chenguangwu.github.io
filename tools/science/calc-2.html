@@ -442,17 +442,29 @@ function calc() {
     case 'T': result = vals.P * vals.V / (vals.n * R); break;
   }
 
-  if (result < 0) {
-    resEl.innerHTML='<p style="color:var(--danger);">计算结果为负值，请检查输入参数是否合理。</p>';
+  if (!isFinite(result)) {
+    resEl.innerHTML='<p style="color:var(--danger);">计算结果不是有限数：请检查已知量是否过大、过小或分母是否接近 0。</p>';
+    return;
+  }
+  if (result <= 0) {
+    resEl.innerHTML='<p style="color:var(--danger);">计算结果必须为正数；当前结果 ≤ 0，请检查输入的压强、体积、物质的量与温度是否符合物理范围。</p>';
     return;
   }
 
   const knownList = Object.keys(vals).map(k => `${fields[k]} = ${vals[k]} ${units[k]}`).join('，');
+  const warnings=[];
+  const Tknown=vals.T, Pknown=vals.P, Vknown=vals.V, nknown=vals.n;
+  if(Tknown!==undefined && (Tknown<50||Tknown>2000)) warnings.push('温度远离常温区（50–2000 K），理想气体近似可能明显偏差');
+  if(Pknown!==undefined && (Pknown>1e7||Pknown<1000)) warnings.push('压强超出约 1 kPa–10 MPa 的常用范围，理想气体近似可能失效');
+  if(Vknown!==undefined && Vknown>1000) warnings.push('体积很大，请确认单位与容器条件');
+  if(nknown!==undefined && nknown>100) warnings.push('物质的量很大，请确认是否仍满足理想气体假设');
+  const warnHtml=warnings.length?'<p style="color:var(--danger);font-size:12px;margin-top:8px;">适用性提示：'+warnings.join('；')+'。理想气体模型忽略分子体积与分子间作用力。</p>':'';
   const __g4=`
     <p>求解目标：<strong>${fields[solve]}</strong></p>
     <p>计算结果：<strong>${result.toExponential(4)}</strong> ${units[solve]}</p>
     <p>常规表示：<strong>${formatResult(result, units[solve])}</strong></p>
     <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">已知：${knownList}</p>
+    ${warnHtml}
   `;resEl.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 

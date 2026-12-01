@@ -226,7 +226,27 @@
         <label for="cvFracOut">结果（约分）</label>
         <input type="text" id="cvFracOut" readonly value="3/8">
       </div>
+    </div>    <div class="convert-row" style="margin-top:12px;">
+      <div>
+        <label for="cvRep">循环小数 → 分数（括号内为循环节）</label>
+        <input type="text" id="cvRep" placeholder="如 0.(3) 或 0.1(6)" value="0.(3)" oninput="convertRepeat()">
+      </div>
+      <div>
+        <label for="cvRepOut">精确分数与推导</label>
+        <input type="text" id="cvRepOut" readonly value="1/3">
+      </div>
     </div>
+    <div class="convert-row" style="margin-top:12px;">
+      <div>
+        <label for="cvMaxDen">近似分数最大分母（1–100000）</label>
+        <input type="number" id="cvMaxDen" value="1000" min="1" max="100000" step="1" oninput="convertD2F()">
+      </div>
+      <div>
+        <label for="cvApproxOut">近似分数（标注误差）</label>
+        <input type="text" id="cvApproxOut" readonly value="3/8">
+      </div>
+    </div>
+    <div id="cvRepDetail" style="margin-top:8px;font-size:12px;color:var(--text-muted);"></div>
   </div>
 
   <div class="card">
@@ -435,12 +455,65 @@ function decimalToFraction(dec){
   return reduce(sign*n, d);
 }
 
+function parseRepeating(str){
+  const raw=String(str||'').trim();
+  if(!raw)return {error:__t('请输入循环小数，如 0.(3)','Enter a repeating decimal such as 0.(3)')};
+  const m=raw.match(/^([+-]?)(\d*)(?:\.(\d*)(?:\((\d*)\))?)?$/);
+  if(!m)return {error:__t('格式无效：请用 0.(3) 或 0.1(6) 表示循环节','Invalid format: use 0.(3) or 0.1(6) for the repetend')};
+  const sign=m[1]==='-'?-1:1, ip=m[2]||'0', non=m[3]||'', rep=m[4];
+  if(!m[2]&&!m[3]&&!rep)return {error:__t('请输入数字','Enter a number')};
+  if(rep===undefined){
+    const dec=sign*(parseInt(ip,10)+ (non?parseInt(non,10)/Math.pow(10,non.length):0));
+    return {finite:true,dec:dec,frac:decimalToFraction(dec)};
+  }
+  if(rep===''||/^0+$/.test(rep)&&false)return {error:__t('循环节不能为空','The repetend cannot be empty')};
+  const k=non.length, r=rep.length, powK=Math.pow(10,k), powR=Math.pow(10,r)-1;
+  const numerator=sign*((parseInt(ip,10)*powK+ (non?parseInt(non,10):0))*powR + parseInt(rep,10));
+  const denominator=powK*powR;
+  const f=reduce(numerator,denominator);
+  return {frac:f,non:non,rep:rep,dec:numerator/denominator};
+}
+function convertRepeat(){
+  const out=document.getElementById('cvRepOut'), detail=document.getElementById('cvRepDetail');
+  const p=parseRepeating(document.getElementById('cvRep').value);
+  if(p.error){ out.value=''; detail.textContent=p.error; return; }
+  const f=p.frac;
+  out.value=f.n+(f.d===1?'':'/'+f.d);
+  if(p.finite){ detail.textContent=__t('有限小数：'+out.value,'Finite decimal: '+out.value); return; }
+  detail.textContent=__t('循环节 ('+p.rep+')，非循环部分 '+p.non+'；精确值 = '+f.n+'/'+f.d+' ≈ '+p.dec.toPrecision(10),
+    'Repetend ('+p.rep+'), non-repeating part '+p.non+'; exact value = '+f.n+'/'+f.d+' ≈ '+p.dec.toPrecision(10));
+}
+function approxFraction(dec,maxDen){
+  if(!isFinite(dec)||maxDen<1)return null;
+  const sign=dec<0?-1:1; let x=Math.abs(dec); let bestN=0,bestD=1,bestErr=Infinity;
+  let h0=0,h1=1,k0=1,k1=0,b=x;
+  for(let i=0;i<64;i++){
+    const a=Math.floor(b);
+    const h2=a*h1+h0, k2=a*k1+k0;
+    if(k2>maxDen)break;
+    const err=Math.abs(x-h2/k2);
+    if(err<bestErr){bestErr=err;bestN=h2;bestD=k2;}
+    h0=h1;h1=h2;k0=k1;k1=k2;
+    const frac=b-a; if(frac<1e-15)break; b=1/frac;
+  }
+  // 边界：用最大分母做一次四舍五入
+  const n2=Math.round(x*maxDen), d2=maxDen, g=gcd(Math.abs(n2),d2);
+  const candN=n2/g, candD=d2/g, candErr=Math.abs(x-candN/candD);
+  if(candErr<bestErr){bestN=candN;bestD=candD;bestErr=candErr;}
+  return {n:sign*bestN,d:bestD,err:Math.abs(x-bestN/bestD)};
+}
 function convertD2F(){
   const dec = parseFloat(document.getElementById('cvDec').value);
   if(isNaN(dec)){ document.getElementById('cvFracOut').value = ''; return; }
   const r = decimalToFraction(dec);
   if(!r){ document.getElementById('cvFracOut').value = ''; return; }
   document.getElementById('cvFracOut').value = r.n + (r.d === 1 ? '' : '/' + r.d);
+  const rawMax=String(document.getElementById('cvMaxDen').value).trim();
+  const maxDen=rawMax===''?NaN:Number(rawMax);
+  const ao=document.getElementById('cvApproxOut');
+  if(!Number.isInteger(maxDen)||maxDen<1||maxDen>100000){ ao.value=__t('最大分母须为 1–100000 的整数','Max denominator must be an integer 1–100000'); return; }
+  const a=approxFraction(dec,maxDen);
+  ao.value=a? (a.n+(a.d===1?'':'/'+a.d)+__t('（误差 '+a.err.toExponential(2)+'）',' (error '+a.err.toExponential(2)+')')) : '';
 }
 
 function currentExpr(){
@@ -631,7 +704,7 @@ var __fraction_calculator_f0=(typeof calc==='function')?calc:null;
 if(__fraction_calculator_f0){
     calc=function(){ var __r=__fraction_calculator_f0.apply(null,arguments); try{ __fraction_calculatorExtras(); }catch(e){} return __r; };
 }
-function __fraction_calculatorBoot(){ try{ __fraction_calculatorPresets(); }catch(e){} }
+function __fraction_calculatorBoot(){ try{ __fraction_calculatorPresets(); }catch(e){} try{convertRepeat();convertD2F();}catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __fraction_calculatorBoot();
 else document.addEventListener('DOMContentLoaded', __fraction_calculatorBoot);
 </script>

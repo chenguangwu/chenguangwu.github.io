@@ -697,6 +697,48 @@ const CASES = [
     expect: ["化学式 \" x \" 中含有无法识别的字符"],
     ref: "错误回显注入：平衡器把原始物种串拼进 resultArea.innerHTML，<b>x</b> 会被浏览器解析成真实节点（旧版可挂 onerror/onload）。现 res.error 与 hidden plainEq 一律经 ToolBox.escHtml 转义，尖括号以字面文本显示、不生成节点。默认 H2+O2→H2O 不含该串。"
   },
+  {
+    slug: "science/equation-balancer",
+    inputs: { eqInput: "H2O) = H2O" },
+    clicks: ["balance();"],
+    expect: ["存在多余的右括号或未消费字符"],
+    ref: "第70批：旧 parseGroupString 遇右括号即 break，未消费尾部字符仍按 H2O 配平并声称守恒；现严格检查括号配对与完整消费，H2O) 明确报错。默认 H2 + O2 = H2O 合法不命中。"
+  },
+  {
+    slug: "science/equation-balancer",
+    inputs: { eqInput: "H2++O2 = H2O" },
+    clicks: ["balance();"],
+    expect: ["物质之间只能用一个加号分隔"],
+    ref: "第70批：旧实现 split('+') 后 filter 空 token，连续加号被静默忽略；现任何空 token 直接报错。默认单加号合法不命中。"
+  },
+  {
+    slug: "science/fraction-calculator",
+    inputs: { cvRep: "0.1(6)" },
+    clicks: ["convertRepeat();"],
+    expect: ["循环节 (6)，非循环部分 1", "精确值 = 1/6"],
+    ref: "第70批：0.1(6) 循环节 6，非循环部分 1；精确分数 = (1×9+6)/(9×10)=15/90=1/6。默认 0.(3)=1/3 不命中。"
+  },
+  {
+    slug: "science/significant-figures",
+    inputs: { num: "0", digits: "3" },
+    clicks: ["calc();"],
+    expect: ["保留 3 位有效数字： 0.00", "科学计数法： 0.00e+0"],
+    ref: "第70批：零值按显示规则保留 3 位（0.00 / 0.00e+0），并提示零的测量精度不能由数值推断；旧版固定显示 0。默认 1234.5678 不命中。"
+  },
+  {
+    slug: "science/torque-converter",
+    inputs: { val: "1e308", from: "kNm" },
+    clicks: ["convert();"],
+    expect: ["数值超出可转换范围"],
+    ref: "第70批：1e308 kN·m 的 baseNm 溢出为 Infinity；旧版网格提示后直接 return，lastResult 仍保留上一次可导出结果。现统一清空 lastResult 并提示超出范围。默认 1 kN·m 不命中。"
+  },
+  {
+    slug: "science/calc-2",
+    inputs: { solveFor: "P", V: "0.0224", n: "-1", T: "-100" },
+    clicks: ["calc();"],
+    expect: ["「物质的量 n（mol）」必须大于 0。"],
+    ref: "第70批：求压强时负 n 与负 T 相乘可得正压强；现逐项校验 n/V/T/P 必须为正（T 另要求开尔文绝对温度），负值组合在进入乘法前即拒绝。默认标准条件不命中。"
+  },
 
   // ---- BATCH252：经典力学 / 电磁 / 周期族（8 例，全部「手算可复算」） ----
   // 【判据】这一族几乎全是「公式 + 单位量」直算，且页面默认参数各不相同 ⇒ 首轮 8 例里 7 例直接过，

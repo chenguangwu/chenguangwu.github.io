@@ -337,7 +337,10 @@ function parseGroupString(s){
         var close=ch==='('?')':']';
         i++;
         var sub=parse();
-        if(i<s.length && s[i]===close)i++;
+        if(i>=s.length || s[i]!==close){
+          throw new Error('化学式 "'+s+'" 的括号不匹配：缺少 "'+close+'"');
+        }
+        i++;
         var num=readNumber();
         for(var e in sub)local[e]=(local[e]||0)+sub[e]*num;
       }else if(ch===')'||ch===']'){
@@ -348,29 +351,35 @@ function parseGroupString(s){
         var num=readNumber();
         local[elem]=(local[elem]||0)+num;
       }else if(ch>='0'&&ch<='9'){
-        // 数字出现在非预期位置（如开头），作为该段系数外层已处理，这里跳过
-        i++;
+        throw new Error('化学式 "'+s+'" 中数字出现在非预期位置（仅支持元素或括号后的正整数下标）');
       }else{
         throw new Error('化学式 "'+s+'" 中含有无法识别的字符: "'+ch+'"');
       }
     }
     return local;
   }
-  return parse();
+  var res=parse();
+  if(i<s.length){
+    throw new Error('化学式 "'+s+'" 存在多余的右括号或未消费字符: "'+s.slice(i)+'"');
+  }
+  return res;
 }
 
 // 解析完整化学式（支持水合物点号 · 和前导系数）
 function parseFormula(formula){
   var result={};
   formula=formula.replace(/[·•・.]/g,'·').replace(/\s+/g,'');
-  if(!formula)return result;
+  if(!formula)throw new Error('化学式不能为空');
   var segments=formula.split('·');
+  if(segments.some(function(seg){return !seg;})){
+    throw new Error('化学式 "'+formula+'" 的水合物分段不能为空（检查连续点号或首尾点号）');
+  }
   segments.forEach(function(seg){
-    if(!seg)return;
     var mult=1;
     var m=seg.match(/^(\d+)/);
     if(m){mult=parseInt(m[1],10);seg=seg.slice(m[1].length);}
-    if(!seg)return;
+    if(!seg)throw new Error('化学式 "'+formula+'" 的分段缺少化学式主体');
+    if(!(mult>0))throw new Error('化学式 "'+formula+'" 的水合物系数必须为正整数');
     var sub=parseGroupString(seg);
     for(var e in sub)result[e]=(result[e]||0)+sub[e]*mult;
   });
@@ -397,11 +406,15 @@ function stripLeadingCoeff(list){
 function parseEquation(eq){
   eq=eq.replace(/→|⟶|->|➡/g,'=').replace(/[（［]/g,'(').replace(/[）］]/g,')').replace(/\s+/g,'');
   var sides=eq.split('=');
-  if(sides.length!==2)return {error:'方程式必须包含一个等号 = 或箭头 →'};
-  var reactants=sides[0].split('+').map(function(s){return s.trim();}).filter(function(s){return s;});
-  var products=sides[1].split('+').map(function(s){return s.trim();}).filter(function(s){return s;});
-  if(!reactants.length)return {error:'反应物不能为空'};
-  if(!products.length)return {error:'生成物不能为空'};
+  if(sides.length!==2)return {error:'方程式必须包含且仅包含一个等号 = 或箭头 →'};
+  if(!sides[0])return {error:'反应物不能为空'};
+  if(!sides[1])return {error:'生成物不能为空'};
+  var rawR=sides[0].split('+'), rawP=sides[1].split('+');
+  if(rawR.some(function(s){return !s;})||rawP.some(function(s){return !s;})){
+    return {error:'物质之间只能用一个加号分隔，不能出现连续加号或首尾加号'};
+  }
+  var reactants=rawR.map(function(s){return s.trim();});
+  var products=rawP.map(function(s){return s.trim();});
   var rr=stripLeadingCoeff(reactants),pp=stripLeadingCoeff(products);
   return {reactants:rr.list,products:pp.list,strippedLeading:rr.stripped||pp.stripped};
 }
