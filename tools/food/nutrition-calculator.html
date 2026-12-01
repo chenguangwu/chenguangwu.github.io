@@ -156,8 +156,8 @@ input,select,textarea { width:100%;padding:8px 10px;border:1px solid var(--borde
 <!-- TOOLBOX-POLISH -->
 
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">食物营养合计与三大供能占比<br>单项营养素 = 每 100g 参考值 × (实耗克数 ÷ 100)<br>热量合计 = Σ(热量×factor) kcal<br>蛋白/脂肪/碳水合计同法累计<br>供能换算：蛋白 4 kcal/g｜脂肪 9 kcal/g｜碳水 4 kcal/g<br>占比 = 该营养素供能 ÷ 三大总供能 × 100%<br>　碳水占比 = 100 − 蛋白% − 脂肪%<br>配比判据：蛋白&lt;15% 偏低｜脂肪>50% 过高｜碳水>65% 偏高<br>　均不满足 → 仅表示所录食物宏量供能比例落在阈值内，不代表整餐或全天营养均衡<br>参考值基于每 100g 可食部</div>
-  <p class="formula-desc">按食材质量与营养成分表估算摄入：<b>某营养素 = 食材质量 ×（每 100g 含量 ÷ 100）</b>。能量按阿特沃特系数 <b>kcal = 4×蛋白 + 4×碳水 + 9×脂肪</b>（膳食纤维常计 2 kcal/g）。</p>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">食物营养合计与三大供能占比<br>单项营养素 = 每 100g 参考值 × (实耗克数 ÷ 100)<br>热量合计 = Σ(热量×factor) kcal<br>蛋白/脂肪/碳水合计同法累计<br>供能换算：蛋白 4 kcal/g｜脂肪 9 kcal/g｜碳水 4 kcal/g<br>占比 = 该营养素供能 ÷ 三大总供能 × 100%<br>　三项占比按最大余数法分摊（先向下取整，余量补给小数部分最大者），合计 100%，不会出现负占比<br>配比判据：蛋白&lt;15% 偏低｜脂肪>50% 过高｜碳水>65% 偏高<br>　均不满足 → 仅表示所录食物宏量供能比例落在阈值内，不代表整餐或全天营养均衡<br>参考值基于每 100g 可食部</div>
+  <div class="formula-desc">按食材质量与营养成分表估算摄入：<b>某营养素 = 食材质量 ×（每 100g 含量 ÷ 100）</b>。能量按阿特沃特系数 <b>kcal = 4×蛋白 + 4×碳水 + 9×脂肪</b>（膳食纤维常计 2 kcal/g）。</div>
   <ul class="formula-list">
     <li>参考中国居民膳食营养素参考摄入量（DRIs）做对比。</li>
     <li>结果为估算，实际以食物成分表与称量精度为准。</li>
@@ -493,9 +493,15 @@ function render() {
     document.getElementById('balanceTip').textContent = en?'ℹ️ No calculable macros; check food weight or nutrition data.':'ℹ️ 暂无可计算的宏量营养素，请检查食物克数或营养数据';
     return;
   }
-  const pPct = Math.round(pCal / total * 100);
-  const fPct = Math.round(fCal / total * 100);
-  const cPct = 100 - pPct - fPct;
+  // 最大余数法分摊占比：三项先向下取整，剩余百分点补给小数部分最大者，
+  // 保证每项 ≥0 且合计 100%；旧实现三项各自四舍五入后用 100 减前两项，会把碳水算成负占比。
+  var rawShares = [pCal, fCal, cCal].map(function(v){ return v / total * 100; });
+  var floors = rawShares.map(function(v){ return Math.floor(v + 1e-9); });
+  var remainder = 100 - floors.reduce(function(a,b){ return a + b; }, 0);
+  var order = [0,1,2].sort(function(a,b){ return (rawShares[b]-floors[b]) - (rawShares[a]-floors[a]); });
+  var alloc = floors.slice();
+  for (var ri = 0; ri < remainder; ri++) { alloc[order[ri % order.length]]++; }
+  const pPct = alloc[0], fPct = alloc[1], cPct = alloc[2];
   const __h2=`
     <div class="protein" style="width:${pPct}%">${pPct}%</div>
     <div class="fat" style="width:${fPct}%">${fPct}%</div>

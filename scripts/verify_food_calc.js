@@ -131,6 +131,16 @@ const CASES = [
   "ref": "去默认化（原 expect「116」＝主食类米饭卡片恒显的卡路里标签，注入失败仍命中 → 逃生项）：clicks 调 addFood 加米饭(174)+鸡胸肉(165)，totals 渲染「339 总热量 (千卡) 17g 蛋白质 (估) 11g 脂肪 (估) 42g 碳水 (估)」；默认 totals 为「0 总热量 (千卡)」不含 339，注入失败即不命中。（口径修正：米饭由每 100g 的 116 折算到 1 碗 150g = 174；addFood 内 localStorage.setItem 在 harness 下可用，渲染先于写入，totals 已正确生成。）"
 },
 {
+  "slug": "food/food-calorie-counter",
+  "clicks": [
+    "mealsByDate={};for(var i=1;i<=8;i++){var d='2026-11-'+(i<10?'0'+i:''+i);mealsByDate[d]=[{name:'x',cal:100,unit:'',emoji:'',time:'12:00'}];}saveMeals();var n=Object.keys(mealsByDate).length;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calorie-counter.html','utf8');var srcOk=h.indexOf('slice(0, 7)')<0&&h.indexOf('exportBackup')>=0&&h.indexOf('onBackupFile')>=0&&h.indexOf('renderHistory')>=0;document.getElementById('__tbProbe').textContent='FCHIST '+(n>=8&&srcOk?'OK '+n:'BAD n='+n+' src='+srcOk);"
+  ],
+  "expect": [
+    "FCHIST OK"
+  ],
+  "ref": "历史保留回归：种子 8 个历史日期后 saveMeals() 不再 slice(0,7) 截断，日期桶全部保留（n≥8）；源码探针断言 7 天截断已移除、导出备份 exportBackup / 导入 onBackupFile / 历史面板 renderHistory 均存在。旧实现加载与保存各截断最近 7 天，第 8 天起旧记录被静默覆盖删除；harness 下若截断仍在 n=7，srcOk=false，探针 BAD。"
+},
+{
   "slug": "food/food-pairing",
   "inputs": {
     "searchInput": "番"
@@ -159,6 +169,16 @@ const CASES = [
     "碳水 56.0g"
   ],
   "ref": "inputs 注入静态控件（grams / foodSel）+ clicks 触发 addFood()：白米饭每 100g 为 kcal 130 / 蛋白 2.6 / 脂肪 0.3 / 碳水 28，200g 即 factor=2 ⇒ 独立复算 kcal 260、蛋白 5.2g、脂肪 0.6g、碳水 56.0g。旧锚是 select 里全部食物名的静态拼接（默认态即渲染）⇒ 判别力 0；新锚取「碳水 56.0g」——碳水值由 grams 驱动且默认态列表为空（`summary` 隐藏、dishList 空串）不产出该串 ⇒ 零逃生项。注意 addFood 会清空 grams，写值必须在触发前完成（inputs 阶段天然先于 clicks）。"
+},
+{
+  "slug": "food/nutrition-calculator",
+  "clicks": [
+    "function __run(p,f,c){items=[{name:'t',grams:100,cal:0,protein:p,fat:f,carb:c}];render();return document.getElementById('macroBar').innerHTML.replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ').trim();}var h1=__run(1.01,0.44,0),h2=__run(10,10,10);var neg=/-\\d+%/.test(h1)||/-\\d+%/.test(h2);var ok=!neg&&h1.indexOf('0%')>=0;document.getElementById('__tbProbe').textContent='NEGSH '+(ok?'OK':'BAD '+h1+' | '+h2);"
+  ],
+  "expect": [
+    "NEGSH OK"
+  ],
+  "ref": "负占比回归：卡片算例 蛋白1.01g/脂肪0.44g/碳水0g ⇒ 供能 4.04/3.96/0 kcal，占比 50.50%/49.50%/0%；旧实现各自四舍五入 51%/50% 后碳水=100−51−50=−1%。现最大余数法分摊为 51%/49%/0%，非负且合计 100%。第二组 10/10/10g（供能 40/90/40）校验无负宽度。默认态 items 为空、macroBar 不渲染百分比 ⇒ 注入失败不命中。"
 },
 {
   "slug": "food/oil-absorption-estimator",
@@ -218,6 +238,52 @@ const CASES = [
     "1500ml"
   ],
   "ref": "auto-restore"
+},
+{
+  "slug": "food/soup-ratio-optimizer",
+  "clicks": [
+    "var ok=false;try{selectTaste('medium',null);ok=currentTaste==='medium';}catch(e){ok=false;}var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/soup-ratio-optimizer.html','utf8');var srcOk=h.indexOf('event.target')<0&&h.indexOf('function selectTaste(taste, btn)')>=0;document.getElementById('__tbProbe').textContent='SOUPT '+(ok&&srcOk?'OK':'BAD cur='+currentTaste+' src='+srcOk);"
+  ],
+  "expect": [
+    "SOUPT OK"
+  ],
+  "ref": "口味切换显式传参回归：selectTaste(taste, btn) 签名显式收按钮、源码不再引用全局 event.target；无按钮兜底按 data-taste 匹配。桩环境未定义全局 event，旧实现 event.target 直接抛 ReferenceError 且选中态/结果不同步；现 null 入参可正常切到 medium。"
+},
+{
+  "slug": "food/soup-ratio-optimizer",
+  "clicks": [
+    "document.getElementById('useSalt').checked=true;document.getElementById('useUmami').checked=false;document.getElementById('useSour').checked=false;calc();var h=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');var ok=h.indexOf('未加味精')>=0&&h.indexOf('未加醋')>=0&&h.indexOf('1.0g')<0&&h.indexOf('10ml')<0&&h.indexOf('8.0g')>=0;document.getElementById('__tbProbe').textContent='SOUPOFF '+(ok?'OK':'BAD '+h.slice(0,100));"
+  ],
+  "expect": [
+    "SOUPOFF OK"
+  ],
+  "ref": "调料开关回归：关闭味精、醋后结果不再推荐新增味精/醋（清淡 1000ml 默认味精 1.0g、醋 10ml 均不出现），对应行显示「未加」；盐保持推荐 8.0g。旧实现三种调料恒按固定百分比计算，无法表达不加味精/醋。"
+},
+{
+  "slug": "food/soup-ratio-optimizer",
+  "checkIds": ["useSalt", "useUmami", "useSour"],
+  "inputs": {
+    "soupVol": "2000",
+    "servings": "2"
+  },
+  "clicks": [
+    "selectTaste('medium',null);calc();var h=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');var ok=h.indexOf('10.0 g')>=0&&h.indexOf('份均分')>=0&&h.indexOf('未填份数')<0;document.getElementById('__tbProbe').textContent='SOUPSALT '+(ok?'OK':'BAD '+h.slice(0,140));"
+  ],
+  "expect": [
+    "SOUPSALT OK"
+  ],
+  "ref": "人均盐量回归：适中口味 2000ml ⇒ 新增盐 2000×1.0%=20.0g；填 2 份 ⇒ 整锅 20.0g（已有 0.0 + 新增 20.0），人均 10.0g > 6g 才给出超量提示，并注明其他食物盐未计入。旧实现拿整锅盐量直接对比成人每日 <6g 个人上限。"
+},
+{
+  "slug": "food/soup-ratio-optimizer",
+  "checkIds": ["useSalt", "useUmami", "useSour"],
+  "clicks": [
+    "calc();var h=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');var ok=h.indexOf('整锅口径')>=0&&h.indexOf('个人每日摄盐上限')>=0&&h.indexOf('超过成人每日')<0;document.getElementById('__tbProbe').textContent='SOUPPOT '+(ok?'OK':'BAD '+h.slice(0,140));"
+  ],
+  "expect": [
+    "SOUPPOT OK"
+  ],
+  "ref": "整锅口径回归：不填份数时只报告整锅建议新增盐量（清淡 1000ml=8.0g），明确提示整锅可多人分享、不能直接与个人每日摄盐上限比较，不输出个人摄入结论。旧实现 salt>6g 即直接引用成人每日 <6g 建议。"
 },
 {
   "slug": "food/stats-ingredient",
