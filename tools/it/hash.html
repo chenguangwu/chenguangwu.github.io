@@ -399,6 +399,8 @@
   var MAX_HISTORY = 10;
   var batchResults = [];
   var currentFileData = null;
+  // 异步计算代次：文本/文件/批量各一个版本号；输入变化或清空时递增，过期回包直接丢弃，避免旧结果覆盖新结果。
+  var __hashSeq = { text: 0, file: 0, batch: 0 };
 
   var ALGO_NAMES = {
     md5: 'MD5', sha1: 'SHA-1', sha256: 'SHA-256',
@@ -611,12 +613,15 @@
         (en ? 'Enter text to hash' : '请输入要计算哈希的文本') + '</p>';
       return;
     }
+    var seq = ++__hashSeq.text;
     var results = await calculateHashes(text);
+    if (seq !== __hashSeq.text) return; // 期间文本已改或已清空，丢弃过期结果
     renderResults('textResults', results);
     addHistory(text.substring(0, 100), results);
   }
 
   function clearText(){
+    __hashSeq.text++;
     document.getElementById('textInput').value = '';
     const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('textResults').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('textResults').innerHTML=__h1;
   }
@@ -658,16 +663,18 @@
   }
 
   async function handleFile(file){
+    var seq = ++__hashSeq.file;
     document.getElementById('fileName').textContent = file.name;
     document.getElementById('fileSize').textContent = formatSize(file.size);
     document.getElementById('fileType').textContent = file.type || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown":"未知");
-    
+
     var reader = new FileReader();
     reader.onload = async function(e){
       currentFileData = new Uint8Array(e.target.result);
       document.getElementById('fileResult').style.display = 'block';
       const __h2='<p style="text-align:center;color:var(--text-muted);padding:20px;">计算中...</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('fileResults').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('fileResults').innerHTML=__h2;
       var results = await calculateHashes(currentFileData);
+      if (seq !== __hashSeq.file) return; // 期间已切换文件或清空，丢弃过期结果
       renderResults('fileResults', results);
     };
     reader.readAsArrayBuffer(file);
@@ -685,6 +692,7 @@
   }
 
   function clearFile(){
+    __hashSeq.file++;
     document.getElementById('fileResult').style.display = 'none';
     document.getElementById('fileInput').value = '';
     currentFileData = null;
@@ -695,10 +703,12 @@
     var lines = text.split('\n').filter(function(l){ return l.trim(); });
     if(lines.length === 0) return ToolBox.showToast(i18nText('toast.msg806'), 'warning');
     
+    var seq = ++__hashSeq.batch;
     batchResults = [];
     for(var i=0;i<lines.length;i++){
       var line = lines[i];
       var results = await calculateHashes(line);
+      if (seq !== __hashSeq.batch) return; // 期间触发了新的批量计算，丢弃上一批结果
       batchResults.push({src: line, hashes: results});
     }
     renderBatchResult();

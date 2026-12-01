@@ -456,6 +456,7 @@ function swapText(){
 }
 
 function clearAll(){
+  __caesarCancelHistoryTimer();
   document.getElementById('input').value = '';
   document.getElementById('output').value = '';
   const __h2='';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('bruteResults').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('bruteResults').innerHTML=__h2;
@@ -477,8 +478,7 @@ function __cipherHistoryEnabled(){
 }
 function onHistoryOptInChange(){
   if(__cipherHistoryEnabled()) return;
-  if(typeof cancelHistory==='function'){ cancelHistory(); return; }
-  if(__caesarHistoryTimer){ clearTimeout(__caesarHistoryTimer); __caesarHistoryTimer=null; }
+  __caesarCancelHistoryTimer();
 }
 function renderHistoryPrivacyLabels(){
   var en=__cipherHistoryIsEn();
@@ -489,14 +489,23 @@ function renderHistoryPrivacyLabels(){
 }
 document.addEventListener('DOMContentLoaded',renderHistoryPrivacyLabels);
 var __caesarHistoryTimer = null;
+function __caesarCancelHistoryTimer(){
+  if(__caesarHistoryTimer){ clearTimeout(__caesarHistoryTimer); __caesarHistoryTimer=null; }
+}
 function __caesar_cipherScheduleHistory(input, output, shift, mode){
   if(!__cipherHistoryEnabled()){
-    if(__caesarHistoryTimer){ clearTimeout(__caesarHistoryTimer); __caesarHistoryTimer=null; }
+    __caesarCancelHistoryTimer();
     return;
   }
-  if(__caesarHistoryTimer){ clearTimeout(__caesarHistoryTimer); __caesarHistoryTimer=null; }
+  __caesarCancelHistoryTimer();
   __caesarHistoryTimer = setTimeout(function(){
     __caesarHistoryTimer=null;
+    // 写入前复核：历史仍开启，且当前输入/输出未被清空；清空输入/清空历史路径已在触发时取消待执行定时器。
+    if(!__cipherHistoryEnabled()) return;
+    var curInput=document.getElementById('input').value;
+    var curOutput=document.getElementById('output').value;
+    if(curInput==='' || curOutput==='') return;
+    if(!input || !output) return;
     saveHistory(input, output, shift, mode);
   }, 500);
 }
@@ -588,6 +597,7 @@ function deleteHistory(idx){
 
 function clearHistory(){
   if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all history?":"确定清空所有历史记录吗？"))) return;
+  __caesarCancelHistoryTimer();
   localStorage.removeItem(HISTORY_KEY);
   renderHistory();
 }
