@@ -837,11 +837,14 @@ function renderBatch(){
     var dimSame = (item.origW===item.compW && item.origH===item.compH);
     var dimText = dimSame ? item.origW+'×'+item.origH : item.origW+'×'+item.origH+'→'+item.compW+'×'+item.compH;
     var stale = item.stale ? '<div class="batch-meta" style="color:var(--danger,#B91C1C);">'+(en?'Settings changed; recompressing...':'设置已变更，等待重新压缩')+'</div>' : '';
+    var actualFmt = fmtLabelByMime(item.compType) + (item.compType ? ' ('+item.compType+')' : '');
+    var targetNote = (item.targetKB && item.metTarget===false) ? '<div class="batch-meta" style="color:var(--danger,#B91C1C);">'+(en?'Target size not reached; lower the max dimension or raise the target.':'未达到目标体积；可降低最大尺寸或放宽目标体积。')+'</div>' : '';
+    var fallbackNote = item.fallbackFrom ? '<div class="batch-meta" style="color:var(--danger,#B91C1C);">'+(en?'Browser could not encode WebP; PNG was used.':'浏览器无法编码 WebP，已回落 PNG。')+'</div>' : '';
     return '<div class="batch-item">' +
       '<img class="batch-thumb" src="'+item.compUrl+'" alt="'+ToolBox.escHtml(item.name)+'">' +
       '<div class="batch-info">' +
         '<div class="batch-name">'+ToolBox.escHtml(item.name)+'</div>' +
-        '<div class="batch-meta">'+dimText+' · '+formatSize(item.origSize)+' → '+formatSize(item.compSize)+'</div>'+stale+
+        '<div class="batch-meta">'+dimText+' · '+actualFmt+' · '+formatSize(item.origSize)+' → '+formatSize(item.compSize)+'</div>'+stale+targetNote+fallbackNote+
       '</div>' +
       '<div class="batch-saved '+sClass+'">'+sText+'</div>' +
       '<div class="batch-actions">' +
@@ -950,14 +953,15 @@ function downloadAll(){
   var failed = images.filter(function(i){ return i.status==='error'; }).length;
   var pending = images.filter(function(i){ return i.status!=='error' && (i.status==='loading' || (i.status==='ready' && !i.blob) || i.stale); }).length;
   if(!ready.length){ ToolBox.showToast(__imgEn()?'No ready images to download':'没有已就绪、可下载的图片','warning'); return; }
+  var notMet = ready.filter(function(i){ return i.metTarget===false; }).length;
   // 快照：定时器触发期间改参数、删除或清空都不会改变本次要下载的内容和文件名
   var snaps = ready.map(function(item){
     return {blob:item.blob,name:item.name,type:item.compType||'',format:item.compFormat||''};
   });
   var msg = __imgEn()
-    ? ('Downloading '+snaps.length+' ready image(s)'+(pending?('; skipped '+pending+' pending/stale'):'')+(failed?(' and '+failed+' failed'):'')+'...')
-    : ('开始下载 '+snaps.length+' 张就绪图片'+(pending?('；跳过 '+pending+' 张处理中/设置已变更'):'')+(failed?('、'+failed+' 张失败'):'')+'...');
-  ToolBox.showToast(msg, pending||failed?'warning':'info');
+    ? ('Downloading '+snaps.length+' ready image(s)'+(pending?('; skipped '+pending+' pending/stale'):'')+(failed?(' and '+failed+' failed'):'')+(notMet?('; '+notMet+' did not reach the target size'):'')+'...')
+    : ('开始下载 '+snaps.length+' 张就绪图片'+(pending?('；跳过 '+pending+' 张处理中/设置已变更'):'')+(failed?('、'+failed+' 张失败'):'')+(notMet?('；'+notMet+' 张未达到目标体积'):'')+'...');
+  ToolBox.showToast(msg, pending||failed||notMet?'warning':'info');
   snaps.forEach(function(snap,idx){
     setTimeout(function(){
       var baseName = String(snap.name||'image').replace(/\.[^.]+$/,'');

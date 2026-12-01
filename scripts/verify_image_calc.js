@@ -454,6 +454,11 @@ function batch204StaticChecks(){
   out.push({name:"B986 converter JPEG background",ok:cvr.indexOf('id="convBg"')>=0&&cvr.indexOf('ctx.fillStyle = jpegBg')>=0&&cvr.indexOf('JPEG 背景 ')>=0});
   out.push({name:"B986 compress JPEG background",ok:cmp.indexOf('id="bg-row"')>=0&&cmp.indexOf('id="bgColor"')>=0&&cmp.indexOf('bg:s.bg')>=0&&cmp.indexOf('ctx.fillStyle=(s.bg||')>=0&&cmp.indexOf("(__imgEn()?'JPEG background: '")>=0});
   out.push({name:"B986 resize JPEG background",ok:src.indexOf('id="bgRow"')>=0&&src.indexOf('id="bgColor"')>=0&&src.indexOf('ctx.fillStyle = jpegBg')>=0&&src.indexOf("(__imgEn()?'JPEG background: '")>=0});
+  // 2026-12-01 image 第1批：历史明细/回填/同文件重选、批量回退达标提示、拼图参数恢复联动
+  out.push({name:"IMG-B1 converter history after success only",ok:cvr.indexOf('__convLastResult')>=0&&cvr.indexOf('__convGenComplete')>=0&&cvr.indexOf('__convGenOutputs')>=0&&cvr.indexOf('if(t===\'file\') continue')>=0&&cvr.indexOf('convFmt-')>=0&&cvr.indexOf('convRestoreNotice')>=0&&cvr.indexOf("this.value=''")>=0});
+  out.push({name:"IMG-B1 converter restore does not call handleFile",ok:(function(){var i=cvr.indexOf("TBKit.history.mount");var j=cvr.indexOf('handleFile();',i);return j<0;})()});
+  out.push({name:"IMG-B1 compress batch format/fallback/target",ok:cmp.indexOf('fmtLabelByMime(item.compType)')>=0&&cmp.indexOf('未达到目标体积')>=0&&cmp.indexOf('浏览器无法编码 WebP，已回落 PNG')>=0&&cmp.indexOf('notMet')>=0&&cmp.indexOf('未达到目标体积')>=0});
+  out.push({name:"IMG-B1 collage preset/history updateUI",ok:col.indexOf('function(){ updateUI(); render(); }')>=0&&col.indexOf('updateUI();\n                render();')>=0&&col.indexOf('历史仅恢复参数')>=0});
   return out;
 }
 

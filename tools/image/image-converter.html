@@ -154,9 +154,10 @@
     <div class="drop-zone" id="drop-zone" role="button" tabindex="0" aria-label="选择图片文件，或拖拽图片到此" aria-describedby="convUploadHint" onclick="document.getElementById('file-input').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('file-input').click();}">
       📁 点击或拖拽图片到这里
       <span id="convUploadHint" class="sr-only">支持 PNG、JPEG、WebP、GIF；也可用键盘 Enter 或空格打开文件选择器。</span>
-      <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;" onchange="handleFile(this.files[0])" aria-label="选择图片文件">
+      <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;" onchange="handleFile(this.files[0]); this.value=''" aria-label="选择图片文件">
     </div>
     <div class="conv-anim-note" id="convAnimNotice" role="status" aria-live="polite"></div>
+    <div class="conv-anim-note" id="convRestoreNotice" role="status" aria-live="polite"></div>
 
     <div class="input-row" style="margin-top:12px;">
       <div><label for="convQuality">输出质量（JPEG/WebP）</label><input type="range" id="convQuality" min="1" max="100" value="85" oninput="document.getElementById('convQualityVal').textContent=this.value+'%';reconvert()"><span id="convQualityVal" style="font-size:13px;color:var(--text-muted);">85%</span></div>
@@ -267,6 +268,9 @@ let originalFile = null;
 let __convertToken = 0;
 let originalUrl = '';
 let cardUrls = [];
+/* 仅在当前代次真正产出成功结果后才落历史；失败/取消/过期代次不得写入成功明细 */
+let __convLastResult = null;
+let __convGenOutputs = [];
 
 function __convIsEn(){
   return !!(typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn());
@@ -369,6 +373,8 @@ function __convFailImage(token, myUrl, prevUrl){
   originalUrl = '';
   originalImg = null;
   originalFile = null;
+  __convLastResult = null;
+  __convGenOutputs = [];
   var result = document.getElementById('result'); if(result) result.style.display = 'none';
   __convClearCards();
   var out = document.getElementById('convOutSize'); if(out){ out.textContent = ''; out.style.display = 'none'; }
@@ -397,6 +403,9 @@ function handleFile(file) {
   const prevUrl = originalUrl;
   originalUrl = myUrl;
   __convClearCards();
+  __convLastResult = null;
+  __convGenOutputs = [];
+  var rn = document.getElementById('convRestoreNotice'); if(rn){ rn.textContent=''; rn.style.display='none'; }
   __convShowAnimNotice(file);
   document.getElementById('result').style.display = 'none';
   var out = document.getElementById('convOutSize'); if(out){ out.textContent = ''; out.style.display = 'none'; }
@@ -436,6 +445,8 @@ function convertAll(__token) {
   if (__token !== __convertToken || imageLoading) return;
   if(!originalImg || !originalImg.naturalWidth) return;
   __convClearCards();
+  __convGenOutputs = [];
+  __convLastResult = null;
   var maxSideInfo = resolveMaxSide((document.getElementById('convMaxSide')||{}).value);
   var sideErrEl = document.getElementById('convMaxSideError');
   if(sideErrEl){ sideErrEl.textContent = maxSideInfo.error; sideErrEl.style.display = maxSideInfo.error ? '' : 'none'; }
@@ -488,7 +499,7 @@ function convertAll(__token) {
   var index = 0;
   function nextFormat(){
     if(__token !== __convertToken) return;
-    if(index >= formats.length) return;
+    if(index >= formats.length){ __convGenComplete(__token); return; }
     var f = formats[index++];
     var canvas = null;
     try {
@@ -515,6 +526,7 @@ function convertAll(__token) {
           const actualType = blob.type || f.type;
           const actualExt = actualType === 'image/webp' ? 'webp' : actualType === 'image/jpeg' ? 'jpg' : 'png';
           const fallback = actualType !== f.type;
+          __convGenOutputs.push({label:f.label, ext:actualExt, type:actualType, size:blob.size, fallback:fallback});
           const card = document.createElement('div');
           card.className = 'preview-card';
           var origSize = originalFile ? Number(originalFile.size) : 0;
@@ -545,6 +557,23 @@ function convertAll(__token) {
     }
   }
   nextFormat();
+}
+
+/* 代次完成：至少一个格式成功编码才建立成功明细；全部失败/过期代次留空，不写入历史 */
+function __convGenComplete(token){
+  if(token !== __convertToken) return;
+  var outputs = __convGenOutputs.slice();
+  if(!outputs.length){ __convLastResult = null; return; }
+  var origSize = originalFile ? Number(originalFile.size) : 0;
+  var nw = originalImg ? originalImg.naturalWidth : 0;
+  var nh = originalImg ? originalImg.naturalHeight : 0;
+  __convLastResult = {
+    name: originalFile ? originalFile.name : '',
+    type: originalFile ? (originalFile.type || '') : '',
+    w: nw, h: nh, size: origSize,
+    outputs: outputs
+  };
+  try { __image_converterExtras(); } catch(e){}
 }
 
 function formatSize(b) {
@@ -582,18 +611,27 @@ function __image_converterSnap(){
         var e=els[i];
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
+        if(t==='file') continue; /* 文件对象无法从保存路径恢复，不采集文件控件 */
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    /* 输出格式复选框没有 id，按 convFmt-<value> 单独记录，便于回填 */
+    document.querySelectorAll('.convFmt').forEach(function(cb){
+        out['convFmt-'+cb.value] = cb.checked ? '1' : '0';
+    });
     return out;
 }
 function __image_converterResText(){
-    var r=document.getElementById('result');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
-    if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+    var r=__convLastResult;
+    if(!r || !r.outputs || !r.outputs.length) return '';
+    var en=__convIsEn();
+    var parts=r.outputs.map(function(o){
+        var fb=o.fallback ? (en?' (fallback '+o.ext.toUpperCase()+')':'（回退 '+o.ext.toUpperCase()+'）') : '';
+        return o.label+fb+' '+formatSize(o.size);
+    });
+    var head=(r.name||(en?'image':'图片'))+' · '+(r.type||'')+' · '+r.w+'×'+r.h+'px · '+formatSize(r.size);
+    var t=head+' → '+parts.join(' / ');
+    return t.slice(0,120);
 }
 function __image_converterScore(t){
     var s=String(t||'');
@@ -624,13 +662,35 @@ function __image_converterRender(keys,rk,en){
             try{
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
+                    if(k.indexOf('convFmt-')===0){
+                        var fv=k.slice('convFmt-'.length);
+                        var cb=document.querySelector('.convFmt[value="'+fv+'"]');
+                        if(cb) cb.checked=(String(rec[k])==='1'||rec[k]===true);
+                        continue;
+                    }
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
+                    if(t==='file') continue; /* 不回填文件路径，浏览器也拒绝给文件控件赋值 */
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                handleFile();
+                /* 同步质量滑杆显示 */
+                var qEl=document.getElementById('convQuality');
+                var qVal=document.getElementById('convQualityVal');
+                if(qEl&&qVal) qVal.textContent=qEl.value+'%';
+                /* 清理旧输出：历史只恢复参数，不保存图片本身 */
+                __convClearCards();
+                __convLastResult=null;
+                __convGenOutputs=[];
+                var res=document.getElementById('result'); if(res) res.style.display='none';
+                var out=document.getElementById('convOutSize'); if(out){out.textContent='';out.style.display='none';}
+                var anim=document.getElementById('convAnimNotice'); if(anim){anim.textContent='';anim.style.display='none';}
+                var notice=document.getElementById('convRestoreNotice');
+                if(notice){
+                    notice.textContent=__convT('已恢复上次参数；原图为本地文件，历史不保存图片，请重新选择原图后生成转换结果。','Settings restored; the original image is a local file and history does not store it. Please choose the image again to convert.');
+                    notice.style.display='block';
+                }
             }catch(e2){}
             __image_converter_skip=false;
         });
@@ -690,10 +750,8 @@ function __image_converterExport(){
 function __image_converterPresets(){
     if (typeof TBKit === 'undefined') return;
 }
-var __image_converter_f0=(typeof handleFile==='function')?handleFile:null;
-if(__image_converter_f0){
-    handleFile=function(){ var __r=__image_converter_f0.apply(null,arguments); try{ __image_converterExtras(); }catch(e){} return __r; };
-}
+/* 历史明细只在当前代次成功完成后由 __convGenComplete 写入；
+   选图瞬间不记录，失败/取消/过期代次也不写入成功记录，故不再包装 handleFile 立即调用 extras。 */
 function __image_converterBoot(){ try{ __image_converterPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __image_converterBoot();
 else document.addEventListener('DOMContentLoaded', __image_converterBoot);
@@ -750,7 +808,7 @@ else document.addEventListener('DOMContentLoaded', __image_converterBoot);
     <ul class="intro-scenes">
       <li>快速图片编辑与格式转换</li>
       <li>图片压缩与优化</li>
-      <li>批量图片处理</li>
+      <li>单张图片一次输出多种格式</li>
       <li>隐私敏感的图片处理需求</li>
     </ul>
     </div>
