@@ -845,7 +845,43 @@ const CASES = [
     slug: "clinical-nursing/fall-emergency-flow",
     expect: ["不把某一组数值当作通用安全线"],
     ref: "生命体征阈值：删除固定 BP/HR/SpO2 通用阈值，改为按年龄、基础状态、伤情和本院流程判定，并提示异常升级；默认页 detail 即含该限定。"
-  }
+  },
+  {
+    slug: "clinical-nursing/cycle-7",
+    inputs: {},
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};sessions=[{patient:'Bed 01 A',type:'约束带',startTs:Date.now()-3900000,endTs:Date.now(),duration:3900,skin:'轻微发红',note:'',date:'2026-12-01'}];active={patient:'Bed 02 B',type:'约束手套',startTs:Date.now()-3600000,alarmed:false,warned:false,date:'2026-12-01'};renderHistory();openReleaseModal();"],
+    expect: ["Patient: Bed 02 B", "Restraint mitt", "Started:", "Duration: 1 h", "Bed 01 A", "Restraint strap", "Slight erythema", "Release"],
+    ref: "英文态动态记录：历史与松解弹窗的标签、约束类型、皮肤评估和时长全部按当前语言生成；不再由脚本固定写中文、zh-CN 日期。"
+  },
+  {
+    slug: "clinical-nursing/suction-pressure",
+    inputs: { currentPressure: "150" },
+    clicks: ["location.search='?lang=en-US';globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};currentAge='child';evaluate(150);selectAge('child');"],
+    expect: ["Child safe range", "Current vacuum 150 mmHg", "exceeds the safe maximum of 100 mmHg"],
+    copyCheck: { fn: "copyResult", expect: "Child safe range: 80-100 mmHg" },
+    ref: "英文态安全判定与复制：年龄组范围、高低判断和剪贴板文本均按当前语言输出；默认中文态不出现这些英文串。"
+  },
+  {
+    slug: "clinical-nursing/suction-pressure",
+    inputs: { currentPressure: "150" },
+    clicks: ["var __recs=[];globalThis.TBKit={util:{isEn:function(){return false},diffBox:function(){}},history:{list:function(){return __recs},last:function(){return null},record:function(r){__recs.unshift({d:r});var ok=(r.__tbState==='child'&&String(r['结果']).indexOf('超过安全上限')>=0);document.getElementById('result').innerHTML+='<div>SUHIST '+(ok?'OK':('BAD '+String(r.__tbState)+' '+String(r.currentPressure)))+'</div>';},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};currentAge='adult';selectAge('child');__suction_pressure_last=0;evaluate(150);"],
+    expect: ["SUHIST OK"],
+    ref: "历史完整快照：直接改压力后必须记录年龄组、压力值与对应判定；旧实现只在选年龄时记录，压力变化不落历史。"
+  },
+  {
+    slug: "clinical-nursing/ostomy-bag-timing",
+    inputs: { stomaType: "colostomy", outputType: "formed", baseStatus: "erosion" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};var d=new Date(Date.now()-86400000);document.getElementById('lastChange').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');calc();"],
+    expect: ["Change immediately (baseplate eroded)", "day(s)", "Leakage warning window entered"],
+    ref: "英文态动态预警：底盘侵蚀文案、倒计时天/小时单位与渗漏预警句全部按当前语言生成，不再固定中文。"
+  },
+  {
+    slug: "clinical-nursing/iv-drip-rate",
+    inputs: {},
+    clicks: ["globalThis.TBKit={preset:{bar:function(sel,list,cb){globalThis.__ivp=list;globalThis.__ivcb=cb;}}};__iv_drip_ratePresets();var p=__ivp[1].values;document.getElementById('__tbProbe').textContent='IVP '+((p.volume==='250'&&p.hours==='2'&&p.minutes==='0'&&p.dropFactor==='20'&&__ivp[1].label.indexOf('示例')>=0)?'OK':'BAD '+JSON.stringify(p));"],
+    expect: ["IVP OK"],
+    ref: "预设必须同时给液量、时间与滴系数：小规模/大规模/极端工况不再只改液量、沿用上次时间与滴系数，并在标签中说明为示例。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -296,10 +296,10 @@
 </div>
 <script>
 var ranges = {
-  adult: { min:80, max:120, label:'成人', desc:'成人吸痰负压推荐范围：80-120 mmHg (10.6-16.0 kPa)' },
-  child: { min:80, max:100, label:'儿童', desc:'儿童吸痰负压推荐范围：80-100 mmHg (10.6-13.3 kPa)' },
-  infant: { min:60, max:80, label:'婴幼儿', desc:'婴幼儿吸痰负压推荐范围：60-80 mmHg (8.0-10.6 kPa)' },
-  newborn: { min:40, max:60, label:'新生儿', desc:'新生儿吸痰负压推荐范围：40-60 mmHg (5.3-8.0 kPa)' }
+  adult: { min:80, max:120, label:'成人', labelEn:'Adult', desc:'成人吸痰负压推荐范围：80-120 mmHg (10.6-16.0 kPa)', descEn:'Recommended adult suction vacuum: 80–120 mmHg (10.6–16.0 kPa)' },
+  child: { min:80, max:100, label:'儿童', labelEn:'Child', desc:'儿童吸痰负压推荐范围：80-100 mmHg (10.6-13.3 kPa)', descEn:'Recommended pediatric suction vacuum: 80–100 mmHg (10.6–13.3 kPa)' },
+  infant: { min:60, max:80, label:'婴幼儿', labelEn:'Infant', desc:'婴幼儿吸痰负压推荐范围：60-80 mmHg (8.0-10.6 kPa)', descEn:'Recommended infant suction vacuum: 60–80 mmHg (8.0–10.6 kPa)' },
+  newborn: { min:40, max:60, label:'新生儿', labelEn:'Neonate', desc:'新生儿吸痰负压推荐范围：40-60 mmHg (5.3-8.0 kPa)', descEn:'Recommended neonatal suction vacuum: 40–60 mmHg (5.3–8.0 kPa)' }
 };
 var currentAge = 'adult';
 
@@ -311,8 +311,9 @@ function selectAge(age, btn){
   if(target && target.classList) target.classList.add('active');
   var r = ranges[age];
   document.getElementById('rangeText').textContent = r.min + '-' + r.max + ' mmHg';
-  document.getElementById('rangeLabel').textContent = r.label + '安全范围';
-  document.getElementById('rangeDesc').textContent = r.desc;
+  var en=__emrEn();
+  document.getElementById('rangeLabel').textContent = en ? (r.labelEn + ' safe range') : (r.label + '安全范围');
+  document.getElementById('rangeDesc').textContent = en ? r.descEn : r.desc;
   checkPressure();
 }
 
@@ -334,6 +335,7 @@ function checkPressureKpa(){
 }
 
 function evaluate(p){
+  var en=__emrEn();
   if(typeof p==='number'&&isFinite(p)) __EMR_S={p:p,ag:currentAge};
   var r = ranges[currentAge];
   var box = document.querySelector('.range-box');
@@ -346,22 +348,31 @@ function evaluate(p){
   var kpa = (p * 0.1333).toFixed(1);
   if(p < r.min){
     box.className = 'range-box range-warn';
-    result.textContent = '当前压力 ' + p + ' mmHg（≈' + kpa + ' kPa）偏低（低于推荐下限 ' + r.min + ' mmHg），吸引效果可能不足';
+    result.textContent = en
+      ? ('Current vacuum ' + p + ' mmHg (about ' + kpa + ' kPa) is below the recommended minimum of ' + r.min + ' mmHg; suction may be ineffective')
+      : ('当前压力 ' + p + ' mmHg（≈' + kpa + ' kPa）偏低（低于推荐下限 ' + r.min + ' mmHg），吸引效果可能不足');
     result.style.color = 'var(--warning)';
   } else if(p > r.max){
     box.className = 'range-box range-danger';
-    result.textContent = '当前压力 ' + p + ' mmHg（≈' + kpa + ' kPa）过高（超过安全上限 ' + r.max + ' mmHg），有黏膜损伤风险！';
+    result.textContent = en
+      ? ('Current vacuum ' + p + ' mmHg (about ' + kpa + ' kPa) exceeds the safe maximum of ' + r.max + ' mmHg; risk of mucosal injury!')
+      : ('当前压力 ' + p + ' mmHg（≈' + kpa + ' kPa）过高（超过安全上限 ' + r.max + ' mmHg），有黏膜损伤风险！');
     result.style.color = 'var(--danger)';
   } else {
     box.className = 'range-box range-safe';
-    result.textContent = '当前压力 ' + p + ' mmHg（≈' + kpa + ' kPa）在安全范围内 ✓（' + r.min + '-' + r.max + ' mmHg）';
+    result.textContent = en
+      ? ('Current vacuum ' + p + ' mmHg (about ' + kpa + ' kPa) is within the safe range ✓ (' + r.min + '–' + r.max + ' mmHg)')
+      : ('当前压力 ' + p + ' mmHg（≈' + kpa + ' kPa）在安全范围内 ✓（' + r.min + '-' + r.max + ' mmHg）');
     result.style.color = 'var(--success)';
   }
 }
 
 function copyResult(){
   var r = ranges[currentAge];
-  var text = '吸痰压力参考\n' + r.label + '安全范围：' + r.min + '-' + r.max + ' mmHg\n当前压力：' + document.getElementById('currentPressure').value + ' mmHg';
+  var en=__emrEn();
+  var text = en
+    ? ('Suction pressure reference\n' + r.labelEn + ' safe range: ' + r.min + '-' + r.max + ' mmHg\nCurrent vacuum: ' + document.getElementById('currentPressure').value + ' mmHg')
+    : ('吸痰压力参考\n' + r.label + '安全范围：' + r.min + '-' + r.max + ' mmHg\n当前压力：' + document.getElementById('currentPressure').value + ' mmHg');
   ToolBox.copyText(text, i18nText('msg182'));
 }
 
@@ -425,8 +436,9 @@ var __emrData=function(){
     extraEn:'conversion: 1 mmHg is about 0.133 kPa; reference ranges: adult 80-120, child 80-100, infant 60-80, neonate 40-60 mmHg'});
 };
 var __emrW0=(typeof evaluate==='function')?evaluate:null;
-if(__emrW0){ evaluate=function(){ try{ return __emrW0.apply(null,arguments); } finally { try{__emrData();}catch(e){} } }; }
+if(__emrW0){ evaluate=function(){ try{ return __emrW0.apply(null,arguments); } finally { try{__emrData();}catch(e){} try{__suction_pressureExtras();}catch(e){} } }; }
 try{ __emrData(); }catch(e){}
+window.addEventListener('toolbox:langchange',function(){try{selectAge(currentAge);}catch(e){}});
 </script>
 
 <!-- SEO 介绍区块 -->
@@ -490,7 +502,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __suction_pressure_last=0,__suction_pressure_skip=false;
+var __suction_pressure_last=0,__suction_pressure_skip=false,__suction_pressure_timer=null;
 function __suction_pressureSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -505,7 +517,7 @@ function __suction_pressureSnap(){
     return out;
 }
 function __suction_pressureResText(){
-    var r=document.getElementById('result');
+    var r=document.getElementById('checkResult') || document.getElementById('result');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
@@ -570,6 +582,7 @@ function __suction_pressureRender(keys,rk,en){
 function __suction_pressureExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__suction_pressure_skip) return;
+    if (!__EMR_S || !isFinite(__EMR_S.p)) return;
     var snap=__suction_pressureSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -579,7 +592,12 @@ function __suction_pressureExtras(){
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__suction_pressure_last<1000) return;
+    if(now-__suction_pressure_last<500){
+        if(__suction_pressure_timer) clearTimeout(__suction_pressure_timer);
+        __suction_pressure_timer=setTimeout(function(){__suction_pressure_timer=null;__suction_pressure_last=0;try{__suction_pressureExtras();}catch(e){}},550);
+        return;
+    }
+    if(__suction_pressure_timer){ clearTimeout(__suction_pressure_timer); __suction_pressure_timer=null; }
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){

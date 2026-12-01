@@ -403,6 +403,12 @@ function startRestraint(){
 
 /* ===== 门诊记录通用模板（每页独立副本） ===== */
 function __emrEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en-US/i.test(location.search);}catch(e){}return false;}
+function __c7En(){try{return __emrEn();}catch(e){return false;}}
+function __c7T(zh,en){return __c7En()?en:zh;}
+var __c7TypeEn={'约束带':'Restraint strap','约束手套':'Restraint mitt','约束衣':'Restraint jacket','腕部约束':'Wrist restraint','踝部约束':'Ankle restraint','肩部约束':'Shoulder restraint','保护性约束':'Protective restraint','其他':'Other'};
+var __c7SkinEn={'正常':'Intact','轻微发红':'Slight erythema','压痕':'Indentation','破损':'Skin breakdown','肿胀':'Swelling','发绀':'Cyanosis'};
+function __c7Type(v){return __c7En()?(__c7TypeEn[v]||v):v;}
+function __c7Skin(v){return __c7En()?(__c7SkinEn[v]||v):v;}
 function __emrEsc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function __emrNote(cfg){
   if(!cfg) return;
@@ -513,20 +519,20 @@ function updateLiveTimer(){
     if(elapsed >= ALARM_SEC){
       card.classList.add('alert');
       if(fill) fill.classList.add('alert');
-      if(hint) hint.innerHTML = '<span class="skin-bad">🚨 已超过 2 小时，请立即松解！</span>';
+      if(hint) hint.innerHTML = '<span class="skin-bad">'+__c7T('🚨 已超过 2 小时，请立即松解！','🚨 Over 2 hours — release the restraint now!')+'</span>';
       showAlertBanner();
       if(!active.alarmed){
         active.alarmed = true;
         save();
         beep(5);
-        speakAlert('约束已满两小时，请立即松解');
+        speakAlert(__c7T('约束已满两小时，请立即松解','The restraint has reached two hours. Release it now.'));
       }
     } else if(elapsed >= WARN_SEC){
       card.classList.add('warn');
       if(fill) fill.classList.add('warn');
       var remain = ALARM_SEC - elapsed;
       var rm = Math.floor(remain / 60);
-      if(hint) hint.innerHTML = '<span class="skin-warn">⏰ 距松解还有 ' + rm + ' 分钟</span>';
+      if(hint) hint.innerHTML = '<span class="skin-warn">'+__c7T('⏰ 距松解还有 ','⏰ Release in ')+rm+__c7T(' 分钟',' min')+'</span>';
       if(!active.warned){
         active.warned = true;
         save();
@@ -535,7 +541,7 @@ function updateLiveTimer(){
     } else {
       var remain2 = ALARM_SEC - elapsed;
       var rm2 = Math.floor(remain2 / 60);
-      if(hint) hint.innerHTML = '距松解还有 ' + rm2 + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" min":" 分钟");
+      if(hint) hint.innerHTML = __c7T('距松解还有 ','Release in ') + rm2 + __c7T(' 分钟',' min');
     }
   }
 }
@@ -546,7 +552,7 @@ function showAlertBanner(){
     var banner = document.createElement('div');
     banner.className = 'tip-box tip-error alarm-banner';
     banner.style.marginTop = '8px';
-    banner.innerHTML = '<strong>🚨 松解提醒</strong><br>约束已满 2 小时，请立即松解并进行皮肤评估！';
+    banner.innerHTML = '<strong>'+__c7T('🚨 松解提醒','🚨 Release reminder')+'</strong><br>'+__c7T('约束已满 2 小时，请立即松解并进行皮肤评估！','The restraint has reached 2 hours. Release it now and assess the skin.')+'<br>';
     card.insertBefore(banner, card.querySelector('.release-btn'));
   }
 }
@@ -577,7 +583,7 @@ function speakAlert(msg){
   try {
     if('speechSynthesis' in window){
       var u = new SpeechSynthesisUtterance(msg);
-      u.lang = 'zh-CN';
+      u.lang = __c7En() ? 'en-US' : 'zh-CN';
       u.rate = 1;
       speechSynthesis.speak(u);
     }
@@ -599,9 +605,9 @@ function openReleaseModal(){
   var h = Math.floor(elapsed / 3600);
   var m = Math.floor((elapsed % 3600) / 60);
   document.getElementById('releaseInfo').innerHTML =
-    '患者：<strong>' + ToolBox.escHtml(active.patient) + '</strong> · ' + ToolBox.escHtml(active.type) +
-    '<br>开始时间：' + new Date(active.startTs).toLocaleString('zh-CN') +
-    '<br>约束时长：<strong style="color:var(--primary);">' + h + '小时' + m + '分钟</strong>';
+    __c7T('患者：','Patient: ') + '<strong>' + ToolBox.escHtml(active.patient) + '</strong> · ' + ToolBox.escHtml(__c7Type(active.type)) +
+    '<br>' + __c7T('开始时间：','Started: ') + new Date(active.startTs).toLocaleString(__c7En()?'en-US':'zh-CN') +
+    '<br>' + __c7T('约束时长：','Duration: ') + '<strong style="color:var(--primary);">' + h + __c7T('小时',' h ') + m + __c7T('分钟',' min') + '</strong>';
   document.getElementById('releaseNote').value = '';
   selectedSkin = '正常';
   document.querySelectorAll('#skinOptions .skin-opt').forEach(function(c){
@@ -660,7 +666,7 @@ function confirmRelease(){
 function renderHistory(){
   var list = document.getElementById('historyList');
   if(sessions.length === 0){
-    list.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:30px 0;">暂无松解记录</p>';
+    list.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:30px 0;">'+__c7T('暂无松解记录','No release records yet')+'</p>';
     return;
   }
   var html = '';
@@ -668,20 +674,20 @@ function renderHistory(){
     var s = sessions[i];
     var h = Math.floor(s.duration / 3600);
     var m = Math.floor((s.duration % 3600) / 60);
-    var durStr = (h > 0 ? h + '时' : '') + m + '分';
+    var durStr = (h > 0 ? h + __c7T('时',' h ') : '') + m + __c7T('分',' min');
     var skinCls = 'skin-ok';
     if(s.skin === '轻微发红' || s.skin === '压痕') skinCls = 'skin-warn';
     else if(s.skin === '破损' || s.skin === '发绀' || s.skin === '肿胀') skinCls = 'skin-bad';
 
     html += '<div class="session-item">'
       + '<div class="top">'
-      + '<div><span class="pt-name">' + ToolBox.escHtml(s.patient) + '</span> <span style="font-size:12px;color:var(--text-muted);">' + ToolBox.escHtml(s.type) + '</span></div>'
+      + '<div><span class="pt-name">' + ToolBox.escHtml(s.patient) + '</span> <span style="font-size:12px;color:var(--text-muted);">' + ToolBox.escHtml(__c7Type(s.type)) + '</span></div>'
       + '<span class="dur">' + durStr + '</span>'
       + '</div>'
-      + '<div class="meta">开始：' + new Date(s.startTs).toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})
-      + ' · 松解：' + new Date(s.endTs).toLocaleString('zh-CN', {hour:'2-digit',minute:'2-digit'}) + '</div>'
-      + '<div class="meta">皮肤评估：<span class="' + skinCls + '">' + ToolBox.escHtml(s.skin) + '</span>' + (s.note ? ' · ' + ToolBox.escHtml(s.note) : '') + '</div>'
-      + '<div style="text-align:right;margin-top:4px;"><button class="del-btn" onclick="delSession(' + i + ')">删除</button></div>'
+      + '<div class="meta">' + __c7T('开始：','Started: ') + new Date(s.startTs).toLocaleString(__c7En()?'en-US':'zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})
+      + __c7T(' · 松解：',' · Released: ') + new Date(s.endTs).toLocaleString(__c7En()?'en-US':'zh-CN', {hour:'2-digit',minute:'2-digit'}) + '</div>'
+      + '<div class="meta">' + __c7T('皮肤评估：','Skin: ') + '<span class="' + skinCls + '">' + ToolBox.escHtml(__c7Skin(s.skin)) + '</span>' + (s.note ? ' · ' + ToolBox.escHtml(s.note) : '') + '</div>'
+      + '<div style="text-align:right;margin-top:4px;"><button class="del-btn" onclick="delSession(' + i + ')">'+__c7T('删除','Delete')+'</button></div>'
       + '</div>';
   }
   list.innerHTML = html;
@@ -838,16 +844,17 @@ function statCard(val, lbl){
 
 function exportData(){
   if(sessions.length === 0 && !active){ ToolBox.showToast(i18nText('toast.empty_export'),'warning'); return; }
-  var lines = ['患者,约束类型,开始时间,松解时间,时长(分钟),皮肤评估,备注,日期'];
+  var en=__c7En();
+  var lines = [en?'Patient,Restraint type,Started,Released,Duration (min),Skin assessment,Note,Date':'患者,约束类型,开始时间,松解时间,时长(分钟),皮肤评估,备注,日期'];
   sessions.forEach(function(s){
     var mins = Math.round(s.duration / 60);
-    lines.push([s.patient, s.type, new Date(s.startTs).toLocaleString('zh-CN'), new Date(s.endTs).toLocaleString('zh-CN'), mins, s.skin, s.note || '', s.date].map(ToolBox.csvCell).join(','));
+    lines.push([s.patient, s.type, new Date(s.startTs).toLocaleString(en?'en-US':'zh-CN'), new Date(s.endTs).toLocaleString(en?'en-US':'zh-CN'), mins, __c7Skin(s.skin), s.note || '', s.date].map(ToolBox.csvCell).join(','));
   });
   if(active){
     var amins = Math.round((Date.now() - active.startTs) / 60);
-    lines.push([active.patient, active.type, new Date(active.startTs).toLocaleString('zh-CN'), '进行中', amins, '-', '-', todayStr()].map(ToolBox.csvCell).join(','));
+    lines.push([active.patient, active.type, new Date(active.startTs).toLocaleString(en?'en-US':'zh-CN'), en?'In progress':'进行中', amins, '-', '-', todayStr()].map(ToolBox.csvCell).join(','));
   }
-  ToolBox.downloadText('约束记录_' + todayStr() + '.csv', '\uFEFF'+lines.join('\n'), 'text/csv;charset=utf-8');
+  ToolBox.downloadText((en?'restraint-log_':'约束记录_') + todayStr() + '.csv', '\uFEFF'+lines.join('\n'), 'text/csv;charset=utf-8');
 }
 
 window.addEventListener('beforeunload', function(){
@@ -856,7 +863,7 @@ window.addEventListener('beforeunload', function(){
 
 init();
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){try{__rstChart();}catch(e){}});}else{try{__rstChart();}catch(e){}}
-window.addEventListener('toolbox:langchange',function(){try{__rstChart();}catch(e){}});
+window.addEventListener('toolbox:langchange',function(){try{renderActive();renderHistory();renderDaily();__rstChart();}catch(e){}});
 </script>
 <!-- TOOLBOX-DEEP-DIVE -->
 <style>

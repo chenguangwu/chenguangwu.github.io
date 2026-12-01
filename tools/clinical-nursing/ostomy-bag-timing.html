@@ -320,10 +320,10 @@ var baseIntervals = {
 };
 
 var baseStatusAdjust = {
-  intact: { mult:1.0, msg:'正常更换周期' },
-  slight: { mult:0.5, msg:'建议尽快更换（底盘已翘起）' },
-  erosion: { mult:0.3, msg:'建议立即更换（底盘已侵蚀）' },
-  leak: { mult:0, msg:'必须立即更换（已渗漏）' }
+  intact: { mult:1.0, msg:'正常更换周期', msgEn:'Routine change cycle' },
+  slight: { mult:0.5, msg:'建议尽快更换（底盘已翘起）', msgEn:'Change soon (baseplate lifting)' },
+  erosion: { mult:0.3, msg:'建议立即更换（底盘已侵蚀）', msgEn:'Change immediately (baseplate eroded)' },
+  leak: { mult:0, msg:'必须立即更换（已渗漏）', msgEn:'Must change immediately (leaking)' }
 };
 
 var allowedOutputs = {
@@ -356,6 +356,7 @@ function fmtDT(d){
 
 function calc(){
   syncOutputOptions();
+  var en=__emrEn();
   var stomaType = document.getElementById('stomaType').value;
   var outputType = document.getElementById('outputType').value;
   var baseStatus = document.getElementById('baseStatus').value;
@@ -365,22 +366,22 @@ function calc(){
   var adjust = baseStatusAdjust[baseStatus];
   var interval = Math.max(0, Math.round(baseInterval * adjust.mult));
   
-  const __g1=interval === 0 ? '立即' : interval;document.getElementById('interval').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  const __g2=interval === 0 ? '' : '天';document.querySelector('.calc-result .big-unit').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __g1=interval === 0 ? (en?'Now':'立即') : interval;document.getElementById('interval').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const __g2=interval === 0 ? '' : (en?(interval===1?'day':'days'):'天');document.querySelector('.calc-result .big-unit').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   
   var warnEl = document.getElementById('warnLevel');
   if(baseStatus === 'leak'){
     warnEl.className = 'warn-level warn-high';
-    warnEl.textContent = '必须立即更换！';
+    warnEl.textContent = en ? 'Must change immediately!' : '必须立即更换！';
   } else if(baseStatus === 'erosion'){
     warnEl.className = 'warn-level warn-high';
-    const __g4=adjust.msg;warnEl.textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+    const __g4=en?adjust.msgEn:adjust.msg;warnEl.textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   } else if(baseStatus === 'slight'){
     warnEl.className = 'warn-level warn-medium';
-    const __g5=adjust.msg;warnEl.textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+    const __g5=en?adjust.msgEn:adjust.msg;warnEl.textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   } else {
     warnEl.className = 'warn-level warn-low';
-    const __g6=adjust.msg;warnEl.textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+    const __g6=en?adjust.msgEn:adjust.msg;warnEl.textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   }
   
   var cdBox = document.getElementById('countdownBox');
@@ -395,7 +396,7 @@ function calc(){
     if(isNaN(last.getTime())){
       cdBox.style.display = 'block';
       cdText.textContent = '—';
-      warnInfo.textContent = '⚠ 上次更换时间无效，请重新选择';
+      warnInfo.textContent = en ? '⚠ Invalid last-change time; please choose it again' : '⚠ 上次更换时间无效，请重新选择';
       warnInfo.style.color = 'var(--danger)';
     } else {
       var next = new Date(last.getTime() + interval * 86400000);
@@ -407,16 +408,20 @@ function calc(){
       if(diff > 0){
         var days = Math.floor(diff / 86400000);
         var hours = Math.floor((diff % 86400000) / 3600000);
-        const __g7=days + '天 ' + hours + '小时';cdText.textContent=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+        const __g7=days + (en?' day(s) ':'天 ') + hours + (en?' hour(s)':'小时');cdText.textContent=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
       } else {
-        cdText.textContent = '已超期，请立即更换';
+        cdText.textContent = en ? 'Overdue — change now' : '已超期，请立即更换';
         cdText.style.color = 'var(--danger)';
       }
       if(warnDiff > 0){
         var wHours = Math.max(1, Math.floor(warnDiff / 3600000));
-        warnInfo.textContent = '预计渗漏预警：' + fmtDT(warnAt) + '（间隔的 70%，距预警约 ' + wHours + ' 小时）';
+        warnInfo.textContent = en
+          ? ('Expected leakage warning: ' + fmtDT(warnAt) + ' (70% of interval, about ' + wHours + ' h away)')
+          : ('预计渗漏预警：' + fmtDT(warnAt) + '（间隔的 70%，距预警约 ' + wHours + ' 小时）');
       } else {
-        warnInfo.textContent = '⚠ 已进入渗漏预警期（预警点 ' + fmtDT(warnAt) + '），请检查底盘边缘与周围皮肤';
+        warnInfo.textContent = en
+          ? ('⚠ Leakage warning window entered (warning point ' + fmtDT(warnAt) + '); inspect baseplate edges and peristomal skin')
+          : ('⚠ 已进入渗漏预警期（预警点 ' + fmtDT(warnAt) + '），请检查底盘边缘与周围皮肤');
         warnInfo.style.color = 'var(--danger)';
       }
     }
@@ -483,11 +488,14 @@ function __ostomyEmr(){
 }
 
 function copyResult(){
+  var en=__emrEn();
   var stomaType = document.getElementById('stomaType');
   var stomaName = stomaType.options[stomaType.selectedIndex].text;
   var interval = document.getElementById('interval').textContent;
   var warn = document.getElementById('warnLevel').textContent;
-  var text = '造口袋更换建议\n造口类型：' + stomaName + '\n建议更换间隔：' + (interval==='立即'?'立即更换':interval+'天') + '\n预警状态：' + warn + '\n生成时间：' + new Date().toLocaleString('zh-CN');
+  var text = en
+    ? ('Ostomy pouch change recommendation\nStoma type: ' + stomaName + '\nRecommended interval: ' + (interval==='Now'||interval==='立即'?'immediately':interval+' days') + '\nAlert: ' + warn + '\nGenerated: ' + new Date().toLocaleString('en-US'))
+    : ('造口袋更换建议\n造口类型：' + stomaName + '\n建议更换间隔：' + (interval==='立即'?'立即更换':interval+'天') + '\n预警状态：' + warn + '\n生成时间：' + new Date().toLocaleString('zh-CN'));
   ToolBox.copyText(text, i18nText('msg438'));
 }
 
@@ -495,6 +503,7 @@ var now = new Date();
 now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
 document.getElementById('lastChange').value = now.toISOString().slice(0,16);
 calc();
+window.addEventListener('toolbox:langchange',function(){try{calc();}catch(e){}});
 </script>
 
 <!-- SEO 介绍区块 -->
