@@ -268,6 +268,13 @@ const CASES = [
     ref: "第24期提前还10万缩期：calcPrepay 必须重建 scheduleData（<360期）并重绘逐年表；旧实现只写 prepayResult、表仍360期 ⇒ BAD。calc 本身会重算并应用提前还款，故只看最终 scheduleData<360，避免把 297 期误判为失败。",
   },
   {
+    slug: "finance/loan-amortization",
+    inputs: { loanAmount: "120000", annualRate: "6", loanYears: "10", repayMethod: "equal" },
+    clicks: ["var pick=null;globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(h,f){pick=f;}},preset:{bar:function(){}}};var fakeBox={textContent:'月供 1,332.25 元'};var oqs=document.querySelector;document.querySelector=function(sel){ if(sel==='.result-box') return fakeBox; return oqs.call(document,sel); };__loan_amortizationSnap=function(){return {loanAmount:'120000'};};__loan_amortizationExtras(true);document.querySelector=oqs;var rec={loanAmount:'120000',annualRate:'6',loanYears:'10',repayMethod:'balloon',balloonMonths:'60',balloonRatio:'50',prepayMonth:'24',prepayAmount:'100000',__tbScore:1,结果:'x'};if(pick)pick(rec);var bb=document.getElementById('balloonBox');var ok1=bb.style.display==='block';var rec2=Object.assign({},rec,{prepayTypeReducePayment:'1',prepayTypeReduceTerm:'0'});if(pick)pick(rec2);var rb=document.getElementById('prepayTypeReduceTerm'),rp=document.getElementById('prepayTypeReducePayment');var ok2=!rb.checked&&rp.checked;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/loan-amortization.html','utf8');var ok3=h.indexOf('id=\"prepayTypeReduceTerm\"')>=0&&h.indexOf('id=\"prepayTypeReducePayment\"')>=0;document.getElementById('__tbProbe').textContent='LAHIST '+(ok1&&ok2&&ok3?'OK':'BAD '+ok1+'/'+ok2+'/'+ok3);"],
+    expect: ["LAHIST OK"],
+    ref: "第1批：历史快照只收集有 id 的控件，旧版两个提前还款方式单选无 id ⇒ 恢复时被清空，calcPrepay 读 `:checked` 为 null 抛错被回调吞掉，提前还款结果不重算；且回填 repayMethod 后未同步气球贷区域。修复后单选带 id 入快照、恢复时兜底选中缩短期限、按还款方式同步 balloonBox 显隐；第二条记录显式存 reducePayment='1' 时恢复为减少月供。探针锁：balloon 记录恢复后气球贷区域展开（ok1）、reducePayment 记录恢复后减少月供选中（ok2）；两个单选 id 存在于静态 HTML（ok3 源码守卫）。harness 的 querySelector(':checked') 读 checkedByName、与元素 checked 未联动，兜底「无选中项时回退缩短期限」由真机复核；快照内是否落新 id 亦由真机覆盖。默认态不执行 clicks ⇒ 零逃生。"
+  },
+  {
     slug: "finance/housing-fund-loan",
     inputs: { balance: "-8", housePrice: "300" },
     expect: ["⚠ 输入不能为负数：账户余额 -8 万元。请更正后再计算，无效输入不展示额度依据与还款明细。"],
@@ -293,6 +300,13 @@ const CASES = [
     ref: "第121批 F-N95 饼图残留：先按合法参数写入 conic-gradient，再把首付改成 120 触发非法分支，探针读取 #pieChart.style.background。旧版 resetDisplay() 不清饼图 ⇒ KEPT，修复后清空回退 CSS 全灰 ⇒ EMPTY。默认态不执行 clicks、无探针串 ⇒ 零逃生。"
   },
   {
+    slug: "finance/mortgage-calculator",
+    inputs: { loanAmount: "100.1234", rate: "4.2", downPayment: "30" },
+    clicks: ["document.getElementById('calcMode').value='principal';setCalcMode();var v1=document.getElementById('loanAmount').value;document.getElementById('calcMode').value='price';setCalcMode();var v2=document.getElementById('loanAmount').value;document.getElementById('__tbProbe').textContent='MCPREC '+(v1==='70.08638'&&v2==='100.1234'?'OK':'BAD '+v1+'/'+v2);"],
+    expect: ["MCPREC OK"],
+    ref: "第1批：房价 100.1234 万、首付 30% ⇒ 本金 = 100.1234×0.7 = 70.08638 万（700,863.80 元）。旧切换口径万元只保留 4 位（精确到元）⇒ 70.0864 万 = 700,864 元，改动 0.2 元且无提示；修复后保留 6 位小数（1 分 = 1e-6 万元），切回房价仍为 100.1234 万。独立复算：70.08638/0.7 = 100.1234。默认房价 100 ⇒ 不命中。"
+  },
+  {
     slug: "finance/mortgage-prepayment",
     clicks: ["var __cap=null;TBKit={util:{isEn:function(){return false;},exportTable:function(s,n){__cap={sel:s,name:n};},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}},export:{csv:function(n,r){__cap={name:n,rows:r};}}};var __og=document.getElementById;document.getElementById=function(id){if(id==='result')return {querySelectorAll:function(){return [{tagName:'P',textContent:'对照方案（不提前还款）'},{tagName:'TR',querySelectorAll:function(){return [{textContent:'对比项'},{textContent:'① 缩短期限（月供不变）'},{textContent:'② 降低月供（期限不变）'}];}}];}};return __og(id);};__mortgage_prepaymentExport();document.getElementById=__og;document.getElementById('__tbProbe').textContent='MPEX '+(__cap&&__cap.name?__cap.name:'NA')+' rows='+(__cap&&__cap.rows?__cap.rows.length:0);"],
     expect: ["MPEX mortgage-prepayment-detail.csv rows=3"],
@@ -316,6 +330,20 @@ const CASES = [
     inputs: { sd2: "2000", special: "0" },
     expect: ["明细合计 ¥2,000.00/月尚未应用"],
     ref: "第123批 F-N109 个税页扣除明细未应用：填了子女教育 2000、上方 special 仍为 0 时，旧版结果区只显示「明细合计 ¥2,000.00」却按 0 扣税，两个口径并排无说明。修复后明确写出「尚未应用」及当前真正生效的 ¥0.00/月。默认 7 项全 0 时按设计不提示（避免首屏误报）⇒ 该串不出现，强判别。"
+  },
+  {
+    slug: "finance/tax-calculator",
+    inputs: { sd2: "2000" },
+    clicks: ["__sdApply();document.getElementById('sd2').value='0';__sdSum();calculate();var bb=String(document.getElementById('bonusBox').innerHTML);var sp=String(document.getElementById('special').value);document.getElementById('__tbProbe').textContent='TAXSTALE '+(bb.indexOf('明细已修改但未重新填入')>=0&&bb.indexOf('¥2,000.00')>=0&&bb.indexOf('¥0.00/月')>=0&&sp==='2000'?'OK':'BAD');"],
+    expect: ["TAXSTALE OK"],
+    ref: "第1批：先把子女教育 2000 点「填入上方」写入 special 并记录 __sdAppliedSum=2000，再把明细改回 0。旧实现仅当明细非空才比对，全 0 时 __sdAny=false 抑制提示，主表仍按 2000 扣税且无状态反馈；修复后只要上次填入值与当前明细合计不一致即提示「明细已修改但未重新填入」，并列明上次填入 ¥2,000.00/月与当前合计 ¥0.00/月，special 仍为 2000（不自动改主表）。默认七项全 0 不触发 ⇒ 强判别。"
+  },
+  {
+    slug: "finance/tax-calculator",
+    inputs: { sd2: "2000" },
+    clicks: ["__sdApply();document.getElementById('sd2').value='0';__sdSum();calculate();__sdApply();calculate();var bb=String(document.getElementById('bonusBox').innerHTML);var sp=String(document.getElementById('special').value);document.getElementById('__tbProbe').textContent='TAXREAPP '+(bb.indexOf('明细已修改但未重新填入')<0&&sp==='0'?'OK':'BAD');"],
+    expect: ["TAXREAPP OK"],
+    ref: "第1批：stale 后再次点「填入上方」，special 与记录同步为明细合计 0，未应用提示消失。旧实现无「上次填入值」记录概念，重复填入只写主表；探针锁提示消失且 special=0。默认态无探针串 ⇒ 零逃生。"
   },
   {
     slug: "finance/tax-calculator",
@@ -2206,6 +2234,13 @@ const CASES = [
     ref: "F-N63 折价率下界：−10% ⇒ 旧实现输出负回收价 ¥−649.94 并进入复制/导出/历史。修复后字段级拒绝。默认 95% ⇒ 不命中。",
   },
   {
+    slug: "finance/gold-price-calculator",
+    inputs: { goldPrice: "1e308", weightInput: "1e308", discountRate: "100", usdRate: "" },
+    clicks: ["calcAll();var h=String(document.getElementById('priceResult').innerHTML);document.getElementById('__tbProbe').textContent='GOLDOFL '+(h.indexOf('超出可表示范围')>=0&&h.indexOf('¥ 0.00')<0?'OK':'BAD');"],
+    expect: ["GOLDOFL OK"],
+    ref: "第1批：金价与重量均 1e308，纯金当量×基准单价溢出为 Infinity。旧 fmt() 把非有限值静默格式化成 0，下游字符串扫描只查 Infinity/NaN 文本、发现不了 ⇒ 总价显示 ¥0.00；修复后组 HTML 前逐项检查中间量（克重/纯金当量/总价/美元价/回收价），溢出即停止展示并提示缩小输入，结果区不出现 ¥0.00。常规默认金价 600、重量 8 ⇒ 不命中。"
+  },
+  {
     slug: "finance/break-even-calculator",
     inputs: { fc: "150000", price: "60", vc: "35", taxRate: "25" },
     clicks: ["calc()"],
@@ -2218,6 +2253,25 @@ const CASES = [
     clicks: ["discounts=[0.7];calc()"],
     expect: ["¥ 175.00", "7.00 折"],
     ref: "叠加折扣链（原价 250 元；折扣链是页面私有数组 `discounts`，经 clicks 直接置为 [0.7] 再调 calc()）：折后价 = 250×0.7 = **¥ 175.00**，综合折扣率 30.0%，相当于 **7.00 折**。该页折扣输入框是 `renderDiscountChain()` 运行期生成的**无 id 输入框**（oninput 指向 `updateDiscount(i, this.value)`）⇒ `inputs` 注入不到，必须用 clicks 改写页面级数组。首轮试过 `discounts=[0.8]`，恰好等于该页默认折扣 ⇒ 默认态也命中（逃生项），改 0.7 后才有判别力。默认组不命中。",
+  },
+  {
+    slug: "finance/discount-calculator",
+    inputs: { price: "100" },
+    clicks: ["var pick=null;globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(h,f){pick=f;}},preset:{bar:function(){}}};var fakeBox={textContent:'税前 ¥ 80.00 → 税后 ¥ 90.40'};var oqs=document.querySelector;document.querySelector=function(sel){ if(sel==='.result-box') return fakeBox; return oqs.call(document,sel); };__discount_calculatorExtras(true);document.querySelector=oqs;setMode(1);discounts=[0.5];modeState[0]={price:'100',discounts:[0.5]};var rec={__tbMode:'0',__tbDiscounts:'0.8',__tbTaxDir:'add',price:'100'};if(pick)pick(rec);var pr=document.getElementById('price');document.getElementById('__tbProbe').textContent='DISHIST '+(currentMode===0&&discounts.length===1&&Math.abs(discounts[0]-0.8)<1e-9&&pr&&pr.value==='100'?'OK':'BAD m='+currentMode+' d='+discounts.join(',')+' p='+(pr&&pr.value));"],
+    expect: ["DISHIST OK"],
+    ref: "第1批：先在正向存 8 折记录，改成 5 折后切到反向模式（内存缓存 modeState[0] 为 5 折），再恢复 8 折历史。旧回调先把记录折扣链写入 discounts，随后 setMode(0)→restoreModeState(0) 又用内存缓存的 5 折链覆盖，折扣输入无 id 无法二次回填 ⇒ 价格恢复但折扣仍是 5 折。修复后在重建模式与缓存回填之后再应用历史折扣链。harness 桩出非空结果文本使 Extras→Render 注册 history.mount；链输入是运行期 innerHTML 生成、桩内不建真实节点，故断言 discounts 数组与原价，链输入 DOM 由真机覆盖。独立复算：记录 0.8；旧实现残留 0.5。"
+  },
+  {
+    slug: "finance/discount-calculator",
+    clicks: ["var cb=null;globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(sel,list,after){cb=after;}}};__discount_calculatorPresets();setMode(1);if(cb)cb({values:{price:'99'}});var pr=document.getElementById('price');document.getElementById('__tbProbe').textContent='DISPRE '+(currentMode===0&&pr&&pr.value==='99'?'OK':'BAD m='+currentMode+' p='+(pr&&pr.value));"],
+    expect: ["DISPRE OK"],
+    ref: "第1批：三个商品价格预设只赋 price，反向/税务模式输入区无该 id，旧赋值器静默跳过却仍标选中并 calc，实际输入与结果不变。修复后场景预设回调先切回正向模式再填入原价并同步模式缓存。探针锁当前模式回 0 且原价 = 99；旧实现停在反向、price 元素不存在 ⇒ BAD。"
+  },
+  {
+    slug: "finance/discount-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/discount-calculator.html','utf8');var ok=h.indexOf('9 折再 8 折 = 7.2 折')>=0&&h.indexOf('(1-折1)(1-折2)')<0&&h.indexOf('用连乘 (1-r1)(1-r2)')<0;document.getElementById('__tbProbe').textContent='DISFORM '+(ok?'OK':'BAD');"],
+    expect: ["DISFORM OK"],
+    ref: "第1批口径核对：9 折 × 8 折 = 0.9×0.8 = 0.72 = 7.2 折，节省 28.0%。旧 FAQ/示例把连乘写成 (1-折1)(1-折2)，在本页「折扣率=实付比例（折/10）」口径下公式错位；修复后区分实付比例连乘与减免比例 (1-r1)(1-r2)。FAQ 正文是无 id 的静态 <dd>，harness collectStrings 不采集静态文本，按既定教训走源码守卫断言：新口径串存在、两条旧错位公式串消失；可见 FAQ 与 FAQPage 结构化数据同口径由真机复核。"
   },
   {
     slug: "finance/mortgage-calculator",

@@ -215,8 +215,8 @@
       </div>
     </div>
     <div class="checkbox-row">
-      <label><input type="radio" name="prepayType" value="reduceTerm" checked onchange="calcPrepay()"> 缩短期限</label>
-      <label><input type="radio" name="prepayType" value="reducePayment" onchange="calcPrepay()"> 减少月供</label>
+      <label><input type="radio" id="prepayTypeReduceTerm" name="prepayType" value="reduceTerm" checked onchange="calcPrepay()"> 缩短期限</label>
+      <label><input type="radio" id="prepayTypeReducePayment" name="prepayType" value="reducePayment" onchange="calcPrepay()"> 减少月供</label>
     </div>
     <div class="result-box" id="prepayResult"></div>
   </div>
@@ -842,7 +842,8 @@ function calcPrepay() {
   var prepayRaw = String(document.getElementById('prepayMonth').value || '').trim();
   var prepayMonth = /^\d+$/.test(prepayRaw) ? parseInt(prepayRaw, 10) : NaN;
   var prepayAmount = +document.getElementById('prepayAmount').value || 0;
-  var prepayType = document.querySelector('input[name="prepayType"]:checked').value;
+  var __ppChecked = document.querySelector('input[name="prepayType"]:checked');
+  var prepayType = __ppChecked ? __ppChecked.value : 'reduceTerm';
   // 始终从主计算的不可变原始计划重算，避免第二次提前还款叠加在已改写的计划上
   var base = originalScheduleData.length ? originalScheduleData : scheduleData;
 
@@ -1052,6 +1053,15 @@ function __loan_amortizationRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                // 提前还款方式单选组：旧记录未存该组时兜底选中「缩短期限」，避免无选中项导致 calcPrepay 读空抛错。
+                if(!document.querySelector('input[name="prepayType"]:checked')){
+                    var __ppDef=document.getElementById('prepayTypeReduceTerm');
+                    if(__ppDef) __ppDef.checked=true;
+                }
+                // 按恢复后的还款方式同步气球贷区域显隐（此处不重算，随后统一 calc()）。
+                var __rm=document.getElementById('repayMethod');
+                var __bb=document.getElementById('balloonBox');
+                if(__rm&&__bb) __bb.style.display=(__rm.value==='balloon')?'block':'none';
                 calc();
             }catch(e2){}
             __loan_amortization_skip=false;

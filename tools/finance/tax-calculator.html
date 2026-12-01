@@ -183,7 +183,7 @@
     <div class="input-row">
       <div>
         <label for="special">专项附加扣除（元）</label>
-        <input type="number" id="special" value="2000" min="0" oninput="calculate()" placeholder="如 2000">
+        <input type="number" id="special" value="2000" min="0" oninput="__sdAppliedSum=null;calculate()" placeholder="如 2000">
       </div>
       <div>
         <label for="threshold">起征点（元）</label>
@@ -400,6 +400,7 @@ function __bonusDeadZones(){
 // 专项附加扣除 7 项明细：合计（大病医疗按年填、80000 元/年封顶后摊到月；房贷利息与租金互斥）
 // F-N19：旧实现 sd4 直接 v/12 无年度上限，sd5/sd6 直加，导致专项附加多扣、税负偏乐观。
 var __SD_ILLNESS_CAP = 80000;   // 大病医疗年度扣除限额（元/年）
+var __sdAppliedSum = null;      // 上次点「填入上方」时记录的明细合计（元/月）；手动改主表后清空
 function __sdIds(){ return ['sd1','sd2','sd3','sd4','sd5','sd6','sd7']; }
 function __sdFmt(n){ return '¥' + (Math.round(n * 100) / 100).toLocaleString('zh-CN', {maximumFractionDigits: 2, minimumFractionDigits: 2}); }
 function __sdAudit(){
@@ -437,6 +438,7 @@ function __sdApply(){
   var s = __sdSum();
   var el = document.getElementById('special');
   if (el){ el.value = Math.round(s * 100) / 100; }
+  __sdAppliedSum = Math.round(s * 100) / 100;
   if (typeof calculate === 'function') calculate();
 }
 
@@ -478,11 +480,20 @@ function renderBonus(taxableIncome){
   var __sdApplied = __sdAppliedEl ? (parseFloat(__sdAppliedEl.value) || 0) : 0;
   var __sdAny = false;
   if (sdA && sdA.v){ for (var __sdk in sdA.v){ if (sdA.v[__sdk] > 0){ __sdAny = true; break; } } }
-  if (__sdAny && Math.abs(sdSum - __sdApplied) > 0.005){
-    sdLine += '<div style="font-size:12px;color:var(--danger);margin-top:4px;">' +
-      (en ? '⚠ Itemized total ' + __sdFmt(sdSum) + '/mo is NOT applied: the tax above still uses ' + __sdFmt(__sdApplied) + '/mo from the deduction field. Click "Apply to deduction" to use the itemized total.'
-          : '⚠ 明细合计 ' + __sdFmt(sdSum) + '/月尚未应用：上方税额仍按「专项附加扣除」' + __sdFmt(__sdApplied) + '/月计算。如需按明细扣除，请点「填入上方」。') +
-      '</div>';
+  // 上次点「填入」后明细被改动（含改回全 0）且未重新填入 ⇒ stale；未填过则沿用 F-N109 的「明细非空且与主表不一致」提示。
+  var __sdStale = false;
+  if (__sdAppliedSum != null){
+    __sdStale = Math.abs(sdSum - __sdAppliedSum) > 0.005;
+  } else if (__sdAny){
+    __sdStale = Math.abs(sdSum - __sdApplied) > 0.005;
+  }
+  if (__sdStale){
+    var __sdMsg = __sdAppliedSum != null
+      ? (en ? '⚠ Itemized details changed but NOT re-applied: the tax above still uses the last applied ' + __sdFmt(__sdAppliedSum) + '/mo (current itemized total ' + __sdFmt(sdSum) + '/mo). Click "Apply to deduction" to refresh.'
+            : '⚠ 明细已修改但未重新填入：上方税额仍按上次填入的 ' + __sdFmt(__sdAppliedSum) + '/月计算（当前明细合计 ' + __sdFmt(sdSum) + '/月）。如需按明细扣除，请点「填入上方」。')
+      : (en ? '⚠ Itemized total ' + __sdFmt(sdSum) + '/mo is NOT applied: the tax above still uses ' + __sdFmt(__sdApplied) + '/mo from the deduction field. Click "Apply to deduction" to use the itemized total.'
+            : '⚠ 明细合计 ' + __sdFmt(sdSum) + '/月尚未应用：上方税额仍按「专项附加扣除」' + __sdFmt(__sdApplied) + '/月计算。如需按明细扣除，请点「填入上方」。');
+    sdLine += '<div style="font-size:12px;color:var(--danger);margin-top:4px;">' + __sdMsg + '</div>';
   }
 
   if (bonus <= 0){
