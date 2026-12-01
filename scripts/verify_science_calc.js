@@ -1014,8 +1014,8 @@ const CASES = [
     slug: "science/power-calculator",
     inputs: { base: "2", exp: "-10" },
     clicks: ["calculate()"],
-    expect: ["2^-10 = 9.7656250000e-4"],
-    ref: "SMS-132 清账：2^-10=1/1024=0.0009765625，旧版普通分支 toLocaleString 三位小数显示 0.001（丢失 2.4% 精度），现阈值 <1e-3 走 toExponential(10) 得 9.7656250000e-4。默认 2^10=1024 不含此串，零逃生。",
+    expect: ["2^-10 ≈ 9.7656250000e-4"],
+    ref: "SMS-132 清账：2^-10=1/1024=0.0009765625，旧版普通分支 toLocaleString 三位小数显示 0.001（丢失 2.4% 精度），现阈值 <1e-3 走 toExponential(10) 得 9.7656250000e-4，并在结果前标注 ≈ 表示浮点近似。默认 2^10=1024 不含此串，零逃生。",
   },
   {
     slug: "science/quadratic-equation",
@@ -1137,8 +1137,8 @@ const CASES = [
     slug: "science/pi-digits",
     inputs: { n: "10" },
     clicks: ["run()"],
-    expect: ["10 位数 3.1415926535…"],
-    ref: "π 前 N 位（n=10）：π = **3.1415926535…**。**关键在锚「位数」行而不是数字串** —— 默认 n 更大时页面输出的 π 串含 `3.1415926535` 作前缀，只锚该数字串会被默认态子串命中（逃生），锚 `10 位数 …` 才随 n 变。默认位数不同 ⇒ 不命中。",
+    expect: ["10 位数 3.1415926535 前 10 位"],
+    ref: "π 前 N 位（n=10）：π = **3.1415926535**。第78批把统计卡标签由固定「前 15 位」改为「前 min(N,15) 位」，n=10 时不再加省略号也不虚标 15 位。锚「10 位数 3.1415926535 前 10 位」随 n 变，默认态不含。",
   },
   {
     slug: "science/nato-phonetic",
@@ -2295,9 +2295,9 @@ const CASES = [
       "exp": "42"
     },
     "expect": [
-      "42\n42\n42 ^ 42 42^42 = 1.5013093755e+68"
+      "42\n42\n42 ^ 42 42^42 ≈ 1.5013093755e+68"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"base\":\"42\",\"exp\":\"42\"}，输出区含「42\n42\n42 ^ 42 42^42 = 1.5013093755e+68」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"base\":\"42\",\"exp\":\"42\"}，输出区含「42\n42\n42 ^ 42 42^42 ≈ 1.5013093755e+68」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "science/projectile-range",
@@ -4147,6 +4147,93 @@ const CASES = [
     clicks: ["calculate()"],
     expect: ["/ 1.0000e-6 ="],
     ref: "第79批：E=0.1% → Ep=0.001、E²=1e-6，旧版 toFixed(4) 显示分母 0.0000；现小于 1e-4 用科学计数 1.0000e-6，可复算。",
+  },
+
+
+  // ── 第80批：圆周率标签与重叠搜索、幂精度与负底数、质量分数边界、多普勒明细校验 ──
+  {
+    slug: "science/pi-digits",
+    inputs: { n: "1" },
+    clicks: ["run()"],
+    expect: ["1 位数 3.1 前 1 位"],
+    ref: "第80批：N=1 时统计卡显示「前 1 位」和 3.1，不再虚标「前 15 位」；旧版标签固定 15 位。",
+  },
+  {
+    slug: "science/pi-digits",
+    inputs: { n: "14" },
+    clicks: ["run()"],
+    expect: ["前 14 位"],
+    ref: "第80批：N=14 时标签为「前 14 位」；N=15 及以上才标「前 15 位」。",
+  },
+  {
+    slug: "science/pi-digits",
+    inputs: { n: "1000" },
+    clicks: ["run()"],
+    expect: ["前 15 位"],
+    ref: "第80批：N≥15 时预览固定 15 位并保留原「前 15 位」标签。",
+  },
+  {
+    slug: "science/pi-digits",
+    inputs: {},
+    clicks: ["setMode(2);document.getElementById('pattern').value='11';run();var h=String(document.getElementById('detailResult').innerHTML);document.getElementById('__tbProbe').textContent='PIHITS_'+((h.indexOf('含重叠匹配')>=0&&h.indexOf('全部命中位置')>=0&&h.indexOf('命中次数')>=0)?'OK':'BAD');"],
+    expect: ["PIHITS_OK"],
+    ref: "第80批：搜索页明确标注范围「小数点后第 1–1000 位」与「含重叠匹配」，并列出全部起始位置；旧版文案未说明重叠与范围。",
+  },
+  {
+    slug: "science/power-calculator",
+    inputs: { base: "1.0004", exp: "1" },
+    clicks: ["calculate()"],
+    expect: ["≈ 1.0004", "≈ 表示按浮点计算并保留 10 位有效数字的近似值"],
+    ref: "第80批：1.0004^1 旧版 toLocaleString 最多 3 位小数显示 1，现显示 ≈ 1.0004 并标注近似值；同时 1024 仍保留千分位（见旧用例 1 / 1,024）。",
+  },
+  {
+    slug: "science/power-calculator",
+    inputs: { base: "-8", exp: "0.3333333333333333" },
+    clicks: ["calculate()"],
+    expect: ["本页用浮点指数 Math.pow", "(-8)^(1/3)=−2"],
+    ref: "第80批：错误文案不再宣称负底数非整数次幂在实数域一律无定义，改为说明浮点实现限制并给出 (-8)^(1/3)=−2 反例；旧版文案与数学事实冲突。",
+  },
+  {
+    slug: "science/power-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/power-calculator.html','utf8');document.getElementById('__tbProbe').textContent='POWDOC_'+((h.indexOf('< 1e-3')>=0&&h.indexOf('10 位有效数字')>=0&&h.indexOf('< 1e-6')<0)?'OK':'BAD');"],
+    expect: ["POWDOC_OK"],
+    ref: "第80批：深度说明的阈值由误写的 10⁻⁶ 改为实现的 10⁻³，并把「最多 3 位小数」改为「10 位有效数字」，与 fmt 一致。",
+  },
+  {
+    slug: "science/chemistry-calculator",
+    inputs: { concSolute: "15", concSolution: "10" },
+    clicks: ["currentCategory='concentration';document.getElementById('concType').value='mass_percent';calculate()"],
+    expect: ["溶质质量须在 0 到溶液质量之间"],
+    ref: "第80批：溶质 15 g、溶液 10 g 旧版算出 150%；现拒绝并说明物理含义，不写历史。",
+  },
+  {
+    slug: "science/chemistry-calculator",
+    inputs: { concSolute: "-2", concSolution: "10" },
+    clicks: ["currentCategory='concentration';document.getElementById('concType').value='mass_percent';calculate()"],
+    expect: ["溶质质量须在 0 到溶液质量之间"],
+    ref: "第80批：负溶质质量旧版给出负百分比；现与超量统一拒绝。",
+  },
+  {
+    slug: "science/chemistry-calculator",
+    inputs: { concSolute: "10", concSolution: "10" },
+    clicks: ["currentCategory='concentration';document.getElementById('concType').value='mass_percent';calculate()"],
+    expect: ["w = 100 %"],
+    ref: "第80批：溶质=溶液=10 g 是合法边界，质量分数 100% 仍正常输出。",
+  },
+  {
+    slug: "science/doppler-effect",
+    inputs: { f: "0", v: "343", vo: "0", vs: "0" },
+    clicks: ["calcTool();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/doppler-effect.html','utf8');document.getElementById('__tbProbe').textContent='DOPSRC_'+((h.indexOf('function __dopplerValid')>=0&&h.indexOf('if (!__dopplerValid()) { TBKit.matrix.table')>=0&&h.indexOf('if (!__dopplerValid()) return;')>=0)?'OK':'BAD');"],
+    expect: ["DOPSRC_OK"],
+    ref: "第80批：源频率 0 时主结果报错，外层明细包装必须用统一 __dopplerValid 阻断（含 f>0 与 |v_o|、|v_s|<v），导出前同样校验；旧版明细只查波速与有限性，仍生成 0 Hz 并写历史。",
+  },
+  {
+    slug: "science/doppler-effect",
+    inputs: { f: "1000", v: "343", vo: "0", vs: "20" },
+    clicks: ["calcTool()"],
+    expect: ["1061.9 Hz"],
+    ref: "第80批：合法输入 f=1000、v=343、v_s=20 仍生成 1061.9 Hz 明细，校验未误伤正常路径。",
   },
 
 ];
