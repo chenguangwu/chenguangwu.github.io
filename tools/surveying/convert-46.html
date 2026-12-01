@@ -231,7 +231,9 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-function toDMS(dd){var sign=dd<0?"-":"";var a=Math.abs(dd);var D=Math.floor(a);var mf=(a-D)*60;var M=Math.floor(mf);var S=(mf-M)*60;if(S>=59.9995){S=0;M+=1;if(M>=60){M=0;D+=1;}}return {d:sign+D,m:M,s:S};}
+// 先按显示精度把总秒四舍五入，再统一做 60″→1′、60′→1° 进位；
+// 避免「秒先保留 3 位、顶部按 2 位 toFixed(2) 出现 60.00″」这类进位不一致。
+function __c4DMS(dd,secDigits){var sign=dd<0?"-":"";var a=Math.abs(dd);var q=Math.pow(10,secDigits);var tot=Math.round(a*3600*q)/q;var D=Math.floor(tot/3600);var rem=tot-D*3600;var M=Math.floor(rem/60);var S=rem-M*60;if(S>=60){S-=60;M+=1;}if(M>=60){M-=60;D+=1;}return {d:sign+D,m:M,s:S};}
 function toDD(d,m,s){var sign=(String(d).charAt(0)==="-"||d<0)?-1:1;return sign*(Math.abs(d)+m/60+s/3600);}
 function calc(){
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
@@ -244,7 +246,7 @@ var M=+document.getElementById("m").value||0;
 var S=+document.getElementById("s").value||0;
 var ctypeEl=document.getElementById("ctype");
 var ctype=ctypeEl?ctypeEl.value:'lat';
-var r=toDMS(dd), dd2=toDD(D,M,S), r2=toDMS(dd2);
+var r=__c4DMS(dd,2), r3=__c4DMS(dd,3), dd2=toDD(D,M,S), r2=__c4DMS(dd2,3);
 var fmt=function(x){return x.toFixed(5);};
 // 弧长仅对纬度作平均半径粗略估算；经度方向弧长随纬度变化，本工具未提供纬度参数，不估算
 var rangeOk=ctype==='lat'?(Math.abs(dd)<=90):(Math.abs(dd)<=180);
@@ -259,7 +261,7 @@ if(ctype==='lon'){
 }
 var arcNote=__EN?'Mean Earth radius R≈6371 km spherical approximation; 1°≈111.32 km. Not a rigorous CGCS2000 meridian arc; use ellipsoidal formulas or survey software for formal lengths.':'按地球平均半径 R≈6371 km 球面近似，1°≈111.32 km；未按 CGCS2000 椭球子午线弧长严密解算，仅粗略估算，正式长度请用椭球公式或专业软件。';
 var arcTr='<tr><td>'+arcRow[0]+'</td><td><strong>'+arcRow[1]+'</strong></td></tr>';
-var h=__EN?("<p style='font-size:22px;color:var(--primary);'><strong>"+Math.abs(r.d)+"° "+r.m+"′ "+r.s.toFixed(2)+"″</strong></p><table style='width:100%;font-size:13px;margin-top:8px'><tr><th align=left>Direction</th><th align=left>Result</th></tr><tr><td>DD to DMS</td><td><strong>"+Math.abs(r.d)+"° "+r.m+"′ "+r.s.toFixed(3)+"″</strong></td></tr><tr><td>DMS to DD</td><td><strong>"+fmt(dd2)+"°</strong></td></tr><tr><td>DMS to DD to DMS (round-trip)</td><td><strong>"+Math.abs(r2.d)+"° "+r2.m+"′ "+r2.s.toFixed(3)+"″</strong></td></tr>"+arcTr+"</table><p style='font-size:12px;color:var(--text-muted);margin-top:8px'>"+arcNote+"</p>"):("<p style='font-size:22px;color:var(--primary);'><strong>"+Math.abs(r.d)+"° "+r.m+"′ "+r.s.toFixed(2)+"″</strong></p><table style='width:100%;font-size:13px;margin-top:8px'><tr><th align=left>方向</th><th align=left>结果</th></tr><tr><td>DD → DMS</td><td><strong>"+Math.abs(r.d)+"° "+r.m+"′ "+r.s.toFixed(3)+"″</strong></td></tr><tr><td>DMS → DD</td><td><strong>"+fmt(dd2)+"°</strong></td></tr><tr><td>DMS → DD → DMS（回代校验）</td><td><strong>"+Math.abs(r2.d)+"° "+r2.m+"′ "+r2.s.toFixed(3)+"″</strong></td></tr>"+arcTr+"</table><p style='font-size:12px;color:var(--text-muted);margin-top:8px'>"+arcNote+"</p>");
+var h=__EN?("<p style='font-size:22px;color:var(--primary);'><strong>"+Math.abs(r.d)+"° "+r.m+"′ "+r.s.toFixed(2)+"″</strong></p><table style='width:100%;font-size:13px;margin-top:8px'><tr><th align=left>Direction</th><th align=left>Result</th></tr><tr><td>DD to DMS</td><td><strong>"+Math.abs(r3.d)+"° "+r3.m+"′ "+r3.s.toFixed(3)+"″</strong></td></tr><tr><td>DMS to DD</td><td><strong>"+fmt(dd2)+"°</strong></td></tr><tr><td>DMS to DD to DMS (round-trip)</td><td><strong>"+Math.abs(r2.d)+"° "+r2.m+"′ "+r2.s.toFixed(3)+"″</strong></td></tr>"+arcTr+"</table><p style='font-size:12px;color:var(--text-muted);margin-top:8px'>"+arcNote+"</p>"):("<p style='font-size:22px;color:var(--primary);'><strong>"+Math.abs(r.d)+"° "+r.m+"′ "+r.s.toFixed(2)+"″</strong></p><table style='width:100%;font-size:13px;margin-top:8px'><tr><th align=left>方向</th><th align=left>结果</th></tr><tr><td>DD → DMS</td><td><strong>"+Math.abs(r3.d)+"° "+r3.m+"′ "+r3.s.toFixed(3)+"″</strong></td></tr><tr><td>DMS → DD</td><td><strong>"+fmt(dd2)+"°</strong></td></tr><tr><td>DMS → DD → DMS（回代校验）</td><td><strong>"+Math.abs(r2.d)+"° "+r2.m+"′ "+r2.s.toFixed(3)+"″</strong></td></tr>"+arcTr+"</table><p style='font-size:12px;color:var(--text-muted);margin-top:8px'>"+arcNote+"</p>");
 document.getElementById("res").innerHTML=h;}
 function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
 
@@ -277,16 +279,15 @@ function __c4Extras(){
         var ctype=ctypeEl?ctypeEl.value:'lat';
         var dd2=D+M/60+S/3600;
         var sign=D<0?-1:1;
-        var a=Math.abs(dd), Di=Math.floor(a), mf=(a-Di)*60, Mi=Math.floor(mf), Si=(mf-Mi)*60;
-        if(Si>=59.9995){Si=0;Mi+=1;if(Mi>=60){Mi=0;Di+=1;}}
+        var __c=__c4DMS(dd,3), Di=Math.abs(Number(__c.d)), Mi=__c.m, Si=__c.s;
         TBKit.chart.bar('#c4Chart',{labels:[__c4L('degrees','度'),__c4L('minutes','分'),__c4L('seconds','秒')],series:[{name:__c4L('value in degrees','折算为度'),data:[Di,Number((Mi/60).toFixed(6)),Number((Si/3600).toFixed(6))]}],height:220,title:__c4L('DMS components converted to degrees (DD='+dd.toFixed(5)+')','度分秒各分量折算为度（DD='+dd.toFixed(5)+'）')});
         var arcEn, arcZh;
         if(ctype==='lon'){ arcEn=['longitude arc length','not estimated (depends on latitude)']; arcZh=['经度方向弧长','不估算（随纬度变化）']; }
         else if(!isFinite(dd)||Math.abs(dd)>90){ arcEn=['meridian arc to equator','out of latitude range']; arcZh=['纬度距赤道弧长','超出纬度范围']; }
         else{ var km=Math.abs(dd)*111.32; arcEn=['meridian arc to equator (km)',km.toFixed(2)]; arcZh=['纬度距赤道弧长 (km)',km.toFixed(2)]; }
         var rows=__c4L(
-            [['decimal degrees DD',dd.toFixed(5)],['DMS',Di+'° '+Mi+'′ '+Si.toFixed(3)+'″'],['DMS back to DD',dd2.toFixed(5)],['round-trip DMS',(function(){var a2=Math.abs(dd2),d2=Math.floor(a2),m2=(a2-d2)*60,mi2=Math.floor(m2),s2=(m2-mi2)*60;return d2+'° '+mi2+'′ '+s2.toFixed(3)+'″';})()],arcEn],
-            [['十进制度 DD',dd.toFixed(5)],['度分秒 DMS',Di+'° '+Mi+'′ '+Si.toFixed(3)+'″'],['度分秒 → 十进制度',dd2.toFixed(5)],['回代校验 DMS',(function(){var a2=Math.abs(dd2),d2=Math.floor(a2),m2=(a2-d2)*60,mi2=Math.floor(m2),s2=(m2-mi2)*60;return d2+'° '+mi2+'′ '+s2.toFixed(3)+'″';})()],arcZh]);
+            [['decimal degrees DD',dd.toFixed(5)],['DMS',Di+'° '+Mi+'′ '+Si.toFixed(3)+'″'],['DMS back to DD',dd2.toFixed(5)],['round-trip DMS',(function(){var c2=__c4DMS(dd2,3);return Math.abs(Number(c2.d))+'° '+c2.m+'′ '+c2.s.toFixed(3)+'″';})()],arcEn],
+            [['十进制度 DD',dd.toFixed(5)],['度分秒 DMS',Di+'° '+Mi+'′ '+Si.toFixed(3)+'″'],['度分秒 → 十进制度',dd2.toFixed(5)],['回代校验 DMS',(function(){var c2=__c4DMS(dd2,3);return Math.abs(Number(c2.d))+'° '+c2.m+'′ '+c2.s.toFixed(3)+'″';})()],arcZh]);
         TBKit.matrix.table('#c4Table',{head:__c4L(['Metric','Value'],['指标','数值']),rows:rows});
         TBKit.history.record({dd:Number(dd.toFixed(5)),d:D,m:M,s:S});
         TBKit.util.diffBox('#c4Diff',['dd']);

@@ -177,7 +177,7 @@
     <div id="dcTable"></div>
     <div id="dcDiff"></div>
     <div id="dcHist"></div>
-    <div class="info-box">方位角从正北顺时针计，0—360°。反算公式：S=√(Δx²+Δy²)，α=atan2(Δx,Δy)；正算：x₂=x₁+S·sinα，y₂=y₁+S·cosα。</div>
+    <div class="info-box">方位角从正北顺时针计，0—360°。反算公式：S=√(Δx²+Δy²)，α=atan2(Δx,Δy)；正算：x₂=x₁+S·sinα，y₂=y₁+S·cosα。两点重合（S=0）时方位角未定义，不输出确定方向；正算距离 S 须 ≥ 0，距离为 0 时终点即起点、方向未定义。</div>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -284,23 +284,31 @@ function calc(){
     if([x1,y1,x2,y2].some(isNaN)){grid.innerHTML='';det.innerHTML='';return;}
     var dx=x2-x1,dy=y2-y1;
     var S=Math.sqrt(dx*dx+dy*dy);
-    var az=Math.atan2(dx,dy)*180/Math.PI;
-    if(az<0)az+=360;
+    var coincident=S<1e-9;
+    var az=coincident?NaN:Math.atan2(dx,dy)*180/Math.PI;
+    if(!coincident&&az<0)az+=360;
+    var azTxt=coincident?(__EN?'Undefined (coincident)':'未定义（两点重合）'):az.toFixed(4)+'°';
+    var dirTxt=coincident?(__EN?'Coincident':'重合点'):azName(az);
     const __g3='<div class="result-item"><div class="val">'+S.toFixed(3)+'</div><div class="lbl">'+(__EN?'Horizontal distance (m)':'水平距离 m')+'</div></div>'+
-      '<div class="result-item"><div class="val">'+az.toFixed(4)+'°</div><div class="lbl">'+(__EN?'Azimuth':'方位角')+'</div></div>'+
-      '<div class="result-item"><div class="val">'+azName(az)+'</div><div class="lbl">'+(__EN?'Direction':'方向')+'</div></div>';grid.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+      '<div class="result-item"><div class="val">'+azTxt+'</div><div class="lbl">'+(__EN?'Azimuth':'方位角')+'</div></div>'+
+      '<div class="result-item"><div class="val">'+dirTxt+'</div><div class="lbl">'+(__EN?'Direction':'方向')+'</div></div>';grid.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
     const __g4='<p>📊 A('+x1.toFixed(3)+', '+y1.toFixed(3)+') → B('+x2.toFixed(3)+', '+y2.toFixed(3)+')</p>'+
       (__EN?'<p>Δx = ':'<p>Δx = ')+dx.toFixed(3)+(__EN?', Δy = ':'，Δy = ')+dy.toFixed(3)+'</p>'+
       (__EN?'<p>Horizontal distance S = <strong>':'<p>水平距离 S = <strong>')+S.toFixed(3)+' m</strong></p>'+
-      (__EN?'<p>Azimuth α = <strong>':'<p>方位角 α = <strong>')+az.toFixed(4)+(__EN?'°</strong> ('+azName(az)+')</p>':'°</strong>（'+azName(az)+'）</p>');det.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+      (coincident
+        ?(__EN?'<p>Azimuth α: <strong>undefined</strong> (A and B coincide; atan2(0,0) has no definite direction)':'<p>方位角 α：<strong>未定义</strong>（A、B 两点重合，atan2(0,0) 无确定方向）</p>')
+        :(__EN?'<p>Azimuth α = <strong>':'<p>方位角 α = <strong>')+az.toFixed(4)+(__EN?'°</strong> ('+azName(az)+')</p>':'°</strong>（'+azName(az)+'）</p>'));det.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   }else{
     var x1=v('fx1'),y1=v('fy1'),S=v('fs'),a=v('fa');
     if([x1,y1,S,a].some(isNaN)){grid.innerHTML='';det.innerHTML='';return;}
+    if(S<0){var __neg=__EN?'Horizontal distance cannot be negative; please check S.':'水平距离不能为负，请检查水平距离 S 输入。';grid.innerHTML='';det.innerHTML='<p style="color:var(--danger)">⚠ '+__neg+'</p>';return;}
     var ar=a*Math.PI/180;
+    var fwdZero=S<1e-9;
     var x2=x1+S*Math.sin(ar),y2=y1+S*Math.cos(ar);
+    var fwdDir=fwdZero?(__EN?'Undefined (zero distance)':'未定义（距离为 0）'):azName(((a%360)+360)%360);
     const __g7='<div class="result-item"><div class="val">'+x2.toFixed(3)+'</div><div class="lbl">'+(__EN?'End x (m)':'终点 x (m)')+'</div></div>'+
       '<div class="result-item"><div class="val">'+y2.toFixed(3)+'</div><div class="lbl">'+(__EN?'End y (m)':'终点 y (m)')+'</div></div>'+
-      '<div class="result-item"><div class="val">'+azName(((a%360)+360)%360)+'</div><div class="lbl">'+(__EN?'Direction':'方向')+'</div></div>';grid.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+      '<div class="result-item"><div class="val">'+fwdDir+'</div><div class="lbl">'+(__EN?'Direction':'方向')+'</div></div>';grid.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
     const __g8=(__EN?'<p>📊 Start (':'<p>📊 起点(')+x1.toFixed(3)+', '+y1.toFixed(3)+(__EN?'), distance ':'，距离 ')+S.toFixed(3)+' m'+(__EN?', azimuth ':'，方位角 ')+a.toFixed(4)+'°</p>'+
       (__EN?'<p>End coordinates: <strong>(':'<p>终点坐标：<strong>(')+x2.toFixed(3)+', '+y2.toFixed(3)+')</strong></p>'+
       '<p>x₂ = x₁ + S·sinα = '+x1.toFixed(3)+' + '+S.toFixed(3)+'×sin('+a.toFixed(4)+'°)</p>'+
@@ -329,6 +337,7 @@ function __dcExtras(){
             var x1=__dcN('x1'),y1=__dcN('y1'),x2=__dcN('x2'),y2=__dcN('y2');
             if([x1,y1,x2,y2].some(function(n){return isNaN(n);}))return;
             var dx=x2-x1,dy=y2-y1,S=Math.sqrt(dx*dx+dy*dy);
+            if(S<1e-9)return;
             var az=Math.atan2(dx,dy)*180/Math.PI; if(az<0)az+=360;
             pts=[[x1,y1],[x2,y2]];
             title=__dcL('Inverse: A to B (S='+S.toFixed(2)+' m)','坐标反算：A→B（距离 '+S.toFixed(2)+' m）');
@@ -339,6 +348,7 @@ function __dcExtras(){
         }else{
             var fx1=__dcN('fx1'),fy1=__dcN('fy1'),fs=__dcN('fs'),fa=__dcN('fa');
             if([fx1,fy1,fs,fa].some(function(n){return isNaN(n);}))return;
+            if(fs<0)return;
             var ar=fa*Math.PI/180, ex=fx1+fs*Math.sin(ar), ey=fy1+fs*Math.cos(ar);
             pts=[[fx1,fy1],[ex,ey]];
             title=__dcL('Forward: start to end (S='+fs.toFixed(2)+' m)','坐标正算：起点→终点（距离 '+fs.toFixed(2)+' m）');

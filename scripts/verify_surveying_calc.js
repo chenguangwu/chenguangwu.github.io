@@ -177,6 +177,13 @@ const CASES = [
   },
   {
     slug: "surveying/end-area-volume",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/end-area-volume.html','utf8');var ok=h.indexOf('Am:hasAm?Am:null,hasAm:hasAm')>=0&&h.indexOf('v.hasAm===true')>=0&&h.indexOf('__amEl.value=\\'\\'')>=0;document.getElementById('__tbProbe').textContent='EVHIST '+(ok?'OK':'BAD');"],
+    expect: ["EVHIST OK"],
+    ref: "第10批：历史记录须保存中间断面 A_m 数值与留空状态（hasAm）；恢复时填过的回填 A_m，旧记录/未填记录清空 A_m，不得沿用当前表单中断面导致棱柱法体积与历史输入无关。"
+  },
+  {
+    slug: "surveying/end-area-volume",
     inputs: { A1: "20", A2: "40", L: "60" },
     expect: ["1800.00"],
     ref: "平均断面法 V=(A1+A2)/2·L=(20+40)/2×60=1800.00 m³（默认 10/20/50 避开）",
@@ -592,6 +599,19 @@ const CASES = [
 },
 {
   "slug": "surveying/convert-46",
+  "inputs": { "dd": "10.349998888888889", "ctype": "lat" },
+  "expect": [ "10° 21′ 0.00″" ],
+  "ref": "第10批：DD=10.34999889° ≈ 10°20′59.996″，顶部按 2 位秒四舍五入后须进位为 10°21′00.00″；旧实现秒阈值 59.9995 不进位、顶部 toFixed(2) 出现 60.00″。不得出现 60″/60′。"
+},
+{
+  "slug": "surveying/convert-46",
+  "inputs": {},
+  "clicks": ["var c=__c4DMS(89.9999999,2),c2=__c4DMS(0.999999,2),bad=(c.s>=60||c.m>=60||c2.s>=60||c2.m>=60);document.getElementById('__tbProbe').textContent='C46CARRY '+(!bad?'OK':'BAD '+JSON.stringify(c)+'/'+JSON.stringify(c2));"],
+  "expect": [ "C46CARRY OK" ],
+  "ref": "第10批：源码复核进位辅助函数 __c4DMS：89.9999999° 进位到 90°00′00″、0.999999° 进位到 1°00′00″，任何档位不得输出 60″ 或 60′。"
+},
+{
+  "slug": "surveying/convert-46",
   "inputs": { "dd": "116.4074", "d": "116", "m": "24", "s": "26.64", "ctype": "lon" },
   "expect": [ "经度方向弧长", "随纬度 φ 变化" ],
   "ref": "经度（经度 116.4074°）方向每度弧长 ≈ 111.32·cosφ km，随纬度 φ 变化，本工具未提供纬度参数，不估算弧长；旧实现对任意角度直接 ×111.32 标「距赤道弧长」，输入经度时无依据。"
@@ -681,20 +701,16 @@ const CASES = [
   },
   {
     "slug": "surveying/distance-calc",
-    "inputs": {
-      "x1": "42",
-      "y1": "42",
-      "x2": "42",
-      "y2": "42",
-      "fx1": "42",
-      "fy1": "42",
-      "fs": "42",
-      "fa": "42"
-    },
-    "expect": [
-      " 方位角 α = 0.0000° （正北）\n42\n42\n42\n42\n42\n42\n42\n42"
-    ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"x1\":\"42\",\"y1\":\"42\",\"x2\":\"42\",\"y2\":\"42\",\"fx1\":\"42\",\"fy1\":\"42\",\"fs\":\"42\",\"fa\":\"42\"}，输出区含「 方位角 α = 0.0000° （正北）\n42\n42\n42\n42\n42\n42\n…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "inputs": { "x1": "42", "y1": "42", "x2": "42", "y2": "42" },
+    "expect": [ "未定义（两点重合）", "重合点" ],
+    "ref": "第10批：反算两点重合（Δx=Δy=0，S=0），atan2(0,0) 无确定方位角；旧版显示 0.0000°（正北）。现方位角标「未定义（两点重合）」、方向标「重合点」，不出确定方向。默认态 1000/2000→1500/2600 不命中。"
+  },
+  {
+    "slug": "surveying/distance-calc",
+    "inputs": {},
+    "clicks": ["setMode('fwd');document.getElementById('fx1').value='1000';document.getElementById('fy1').value='2000';document.getElementById('fs').value='-50';document.getElementById('fa').value='30';calc();"],
+    "expect": [ "水平距离不能为负" ],
+    "ref": "第10批：正算水平距离 S=−50 为负，旧版隐式按反方向仍输出终点坐标；现拒绝负距离并提示「水平距离不能为负」，不输出终点。默认正算 S=781.025 不命中。"
   },
   {
     "slug": "surveying/elevation-diff",
@@ -995,6 +1011,7 @@ const CASES = [
 
   { slug: "surveying/grade-intersection-elev", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/grade-intersection-elev.html','utf8');var ok=h.indexOf('Math.abs(Number((step).toFixed(__d))-step)')>=0&&h.indexOf('Math.ceil(-Math.log10(step))')<0;document.getElementById('__tbProbe').textContent='GID '+(ok?'OK':'BAD');"], expect: ["GID OK"], ref: "复核失败：L=5 步长 0.25 只留 1 位、L=30 步长 1.5 留 0 位；改为按步长能否精确表示循环选小数位。" },
   { slug: "surveying/grade-intersection-elev", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/grade-intersection-elev.html','utf8');var ok=h.indexOf('竖曲线上任一点高程')>=0&&h.indexOf('高程是相对哪里的？')>=0&&h.indexOf('1.2500 m')>=0&&h.indexOf('−0.5625 m')>=0&&h.indexOf('107.6')<0&&h.indexOf('x=380')<0&&h.indexOf('两坡度线求交点')<0;document.getElementById('__tbProbe').textContent='GIDELEV '+(ok?'OK':'BAD');"], expect: ["GIDELEV OK"], ref: "第7批：深度解析须围绕实际竖曲线计算（g1/g2/L/x → y），凸/凹两算例 1.2500 m 与 −0.5625 m；旧纵坡交点算例（起点 100 m、300 m 处 110 m、交点 x=380、高程 107.6 m，页面无此输入）已删除。" },
+  { slug: "surveying/grade-intersection-elev", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/grade-intersection-elev.html','utf8');var ok=h.indexOf('相对起点（PVC）高程变化')>=0&&h.indexOf('零基准为曲线起点')>=0&&h.indexOf('elevation change relative to PVC')>=0&&h.indexOf('zero = curve start')>=0;document.getElementById('__tbProbe').textContent='GIPVC '+(ok?'OK':'BAD');"], expect: ["GIPVC OK"], ref: "第10批：辅助折线图标题与系列名须标明高程为相对曲线起点（PVC）的变化量、零基准为起点，中英文同步；旧文案仅称「竖曲线高程剖面/曲线高程」，易被误读为绝对高程。" },
   { slug: "surveying/chord-length-curve", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/chord-length-curve.html','utf8');var ok=h.indexOf('0&lt;Δ&lt;360')<0&&h.indexOf('0&lt;Δ&lt;180')>=0&&h.indexOf('主算无强校验')<0;document.getElementById('__tbProbe').textContent='CURVETXT '+(ok?'OK':'BAD');"], expect: ["CURVETXT OK"], ref: "复核失败：圆曲线公式说明仍称无强校验/0<Δ<360，与实际 0<Δ<180 校验不一致。" },
   { slug: "surveying/tangent-length-curve", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/tangent-length-curve.html','utf8');var ok=h.indexOf('0&lt;Δ&lt;180')>=0&&h.indexOf('空值按 0 兜底')<0;document.getElementById('__tbProbe').textContent='TANTXT '+(ok?'OK':'BAD');"], expect: ["TANTXT OK"], ref: "复核失败：切线长页仍称空值按 0 兜底，实际已强校验半径与圆心角。" },
   { slug: "surveying/middle-ordinate-curve", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/middle-ordinate-curve.html','utf8');var ok=h.indexOf('0&lt;Δ&lt;180')>=0&&h.indexOf('无强校验')<0;document.getElementById('__tbProbe').textContent='MIDTXT '+(ok?'OK':'BAD');"], expect: ["MIDTXT OK"], ref: "复核失败：中点垂距页仍称无强校验，实际已强校验。" },
@@ -1108,6 +1125,8 @@ const CASES = [
   { slug: "surveying/area-coordinates", inputs: { xs: "0,2,0,2", ys: "0,2,2,0" }, expect: ["边界可能自交"], ref: "第8批：蝴蝶结序列 (0,0)(2,2)(0,2)(2,0) 非相邻边相交于 (1,1)，鞋带有向面积抵消为 0；旧版直接输出 0 m² 会被误读为有效宗地。现识别自交并提示检查顶点顺序，不出面积结论。" },
   { slug: "surveying/area-coordinates", inputs: { xs: "0,100,100,0", ys: "0,0,100,0" }, expect: ["重复顶点"], ref: "第8批：第 1 点 (0,0) 与第 4 点 (0,0) 重合，旧版不查重复点直接算鞋带面积 5000.00 m²；现点名重复顶点序号并中止。" },
   { slug: "surveying/area-coordinates", inputs: { xs: "0,50,100", ys: "0,10,20" }, expect: ["退化边界"], ref: "第8批：三点共线 (0,0)(50,10)(100,20)，鞋带面积为 0；旧版输出 0.00 m² 无退化提示。现标注退化边界不可用。" },
+  { slug: "surveying/area-coordinates", inputs: { xs: "0,100,100,50,0", ys: "0,0,50,25,50" }, expect: ["3750.00"], ref: "第10批：凹多边形 (0,0)(100,0)(100,50)(50,25)(0,50) 非自交，鞋带和 Σxᵢyᵢ₊₁=10000、Σyᵢxᵢ₊₁=2500，面积=|7500|/2=3750.00 m²；验证自交守卫不误伤合法凹多边形。默认 100×100 正方形 10000.00 不命中。" },
+  { slug: "surveying/area-coordinates", inputs: { xs: "0,0,60,60", ys: "0,80,80,0" }, expect: ["4800.00"], ref: "第10批：顺时针序列 (0,0)(0,80)(60,80)(60,0) 鞋带和为负，取绝对值后面积仍为 60×80=4800.00 m²；验证顺/逆时针方向不影响有效多边形面积。默认 100×100 正方形 10000.00 不命中。" },
   { slug: "surveying/bearing-from-coordinates", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/bearing-from-coordinates.html','utf8');var ok=h.indexOf('第一象限 NE')>=0&&h.indexOf('第二象限 SE')>=0&&h.indexOf('第三象限 SW')>=0&&h.indexOf('第四象限 NW')>=0&&h.indexOf('坐标增量方位/象限')>=0&&h.indexOf('重合点（方向未定义）')>=0&&h.indexOf('正北轴线（ΔE=0）')>=0&&h.indexOf('坐标增量象限')<0;document.getElementById('__tbProbe').textContent='BFMAP '+(ok?'OK':'BAD');"], expect: ["BFMAP OK"], ref: "第8批：英文映射键须与实际输出全串一致（象限带 NE/SE/SW/NW 后缀、轴线/重合点/增量方位象限标签）；旧映射用裸「第一象限」「坐标增量象限」键，运行态匹配不上残留中文。" },
   // ── 第9批：变形监测负向变化/阈值校验、断面体积千m³单位、水准限差等级依据、比例尺表单保留与零负数 ──
   { slug: "surveying/analysis-cycle", inputs: { data: "W1,0\nW2,-3.5", thr: "5", vr: "2" }, expect: ["最大单期变化（按绝对值）： -3.50", "减小/下沉", "存在单期速率达到/超标段"], ref: "第9批：持续下沉（负向）变形 −3.5 mm/期，旧版 maxS 从 0 起只取正向、速率判定 d≥vr 会漏报；现按 |Δ|≥vr 判超速率，最大变化按绝对值取并标注方向。累计 −3.50 mm，|3.5|<5 不报累计超限。默认态 2.1/4.5/7.2/8.0 不命中。" },
