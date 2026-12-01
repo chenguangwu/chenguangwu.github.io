@@ -140,6 +140,34 @@ const CASES = [
     expect: ["NEGPROBE_Y"],
     ref: "SMS-123 清账（负值档）：五个 fmt* 函数原用裸 v>=阈值 判档，负值全落最小单位档（-5 V→-5000000.00 μV、-0.0002 A→-200000.00 nA）。现改用 Math.abs(v) 选档并保留原值符号。探针断言 fmtVolt(-5)=-5.00 V 且 fmtCurrent(-0.0002)=-200.00 μA；旧版 ⇒ NEGPROBE_N，零逃生。能耗单位 Wh/h→Wh 的修正由已有自动补强用例锚住。"
   },
+  {
+    slug: "science/ohms-law-calculator",
+    inputs: { pMode: "v", pPower: "60", pRef: "120" },
+    clicks: ["solveFromPower();"],
+    expect: ["由功率反求： 120.00 V，500.00 mA，240.00 Ω", "I = P ÷ V；R = V² ÷ P"],
+    ref: "第71批：已知 P=60 W、V=120 V，I=P/V=0.5 A=500 mA，R=V²/P=14400/60=240 Ω；页面同时回填 V/I/R 并刷新主结果。默认无功率反求结果 ⇒ 不命中。"
+  },
+  {
+    slug: "science/ohms-law-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/ohms-law-calculator.html','utf8');var a=h.indexOf(\"tbody.innerHTML=''\")>=0;var b=h.indexOf(\"_row(en?'Power (P)':'功率 P', lastResult.P, 'W')\")>=0;var c=h.indexOf(\"tq\")<0;document.getElementById('v').value='OHMEXP_'+(a&&b?'OK':'BAD');"],
+    expect: ["OHMEXP_OK"],
+    ref: "第71批：导出前清空隐藏表（tbody.innerHTML=''），功率行写数值 lastResult.P 与独立单位列 W，不再拼格式化后的单位。默认页无此探针文本 ⇒ 不命中。"
+  },
+  {
+    slug: "science/chemistry-calculator",
+    inputs: {},
+    clicks: ["selectCategory('concentration');document.getElementById('concType').value='molarity';renderConcInputs();document.getElementById('concMass').value='-1';document.getElementById('concMolar').value='58.5';document.getElementById('concVol').value='1';calcConcentration();"],
+    expect: ["质量须为非负有限数，摩尔质量与体积须为大于 0 的有限数"],
+    ref: "第71批：摩尔浓度分支旧版只校验体积，负质量照算并写历史；现质量须非负、摩尔质量与体积须大于 0，非法即停算。默认 58.5/58.5/1 合法不命中。"
+  },
+  {
+    slug: "science/chemistry-calculator",
+    inputs: {},
+    clicks: ["selectCategory('concentration');document.getElementById('concType').value='dilution';renderConcInputs();document.getElementById('concC1').value='1';document.getElementById('concV1').value='1';document.getElementById('concC2').value='2';document.getElementById('concV2').value='';calcConcentration();"],
+    expect: ["这需要浓缩而不是加水稀释。加水稀释应满足 C₂ ≤ C₁"],
+    ref: "第71批：C₁=1、V₁=1、目标 C₂=2 时旧版反算 V₂=0.5 L 并显示「需加水 −0.5 L」，实为浓缩；现目标浓度高于初始即拒绝并说明需要浓缩。默认 C₁=1/C₂=0.1 合法不命中。"
+  },
 
   // ── 化学（摩尔质量 / pH）────────────────────────────────────
   {

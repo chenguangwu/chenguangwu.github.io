@@ -211,6 +211,30 @@
 
 <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:12px;">💡 点击上方按钮选择要求解的量，输入另外两个已知量</p>
 
+<div class="card" style="padding:12px;margin-bottom:12px;background:var(--result-bg);border:1px solid var(--border);border-radius:10px;">
+  <div style="font-size:13px;font-weight:700;margin-bottom:8px;">⚡ 已知功率反求（纯电阻直流）</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;">
+    <div style="flex:2;min-width:180px;">
+      <label for="pMode" style="font-size:12px;">已知组合</label>
+      <select id="pMode" style="width:100%;">
+        <option value="v">已知 P 与 V → 求 I、R</option>
+        <option value="i">已知 P 与 I → 求 V、R</option>
+        <option value="r">已知 P 与 R → 求 V、I</option>
+      </select>
+    </div>
+    <div style="flex:1;min-width:110px;">
+      <label for="pPower" style="font-size:12px;">功率 P (W)</label>
+      <input type="number" id="pPower" step="any" placeholder="如 60" style="width:100%;">
+    </div>
+    <div style="flex:1;min-width:110px;">
+      <label for="pRef" style="font-size:12px;">另一个已知量</label>
+      <input type="number" id="pRef" step="any" placeholder="V / I / R 的数值" style="width:100%;">
+    </div>
+    <button type="button" class="btn primary" onclick="solveFromPower()">反求</button>
+  </div>
+  <div id="powerSolveResult" style="margin-top:10px;font-size:13px;line-height:1.8;"></div>
+</div>
+
 <div class="stat-grid-2">
   <div class="stat-card"><div class="val" id="resP">--</div><div class="lbl">功率 P</div></div>
   <div class="stat-card"><div class="val" id="resE">--</div><div class="lbl">1小时能耗</div></div>
@@ -540,7 +564,7 @@ function calc(){
     <div><strong>每秒电荷量：</strong>${Q>=1?Q.toFixed(3)+' 库仑':(Q*1000).toFixed(2)+' mC'} (Q = I×t)</div>
   `;document.getElementById('resultDetail').innerHTML=(typeof __g12==='number'?(isFinite(__g12)?__g12:'—'):String(__g12).replace(/Infinity|NaN/g,'—'));
   
-  lastResult={V:calcV,I:calcI,R:calcR,P:fmtPower(P),G:G,calcVar,V_str:fmtVolt(calcV),I_str:fmtCurrent(calcI),R_str:fmtResistance(calcR)};
+  lastResult={V:calcV,I:calcI,R:calcR,P:P,P_str:fmtPower(P),G:G,calcVar,V_str:fmtVolt(calcV),I_str:fmtCurrent(calcI),R_str:fmtResistance(calcR)};
 }
 
 function copyResult(){
@@ -549,7 +573,7 @@ function copyResult(){
 电压 V: ${lastResult.V_str}
 电流 I: ${lastResult.I_str}
 电阻 R: ${lastResult.R_str}
-功率 P: ${lastResult.P}
+功率 P: ${lastResult.P_str || lastResult.P}
 电导 G: ${lastResult.G>=1?lastResult.G.toFixed(4)+' S':(lastResult.G*1000).toFixed(2)+' mS'}`;
   ToolBox.copyText(text);
   }
@@ -615,18 +639,44 @@ document.getElementById('v').addEventListener('input',()=>{calc();});
 document.getElementById('i').addEventListener('input',()=>{calc();});
 document.getElementById('r').addEventListener('input',()=>{calc();});
 
+function solveFromPower(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
+  var out=document.getElementById('powerSolveResult');
+  var mode=document.getElementById('pMode').value;
+  var p=parseFloat(document.getElementById('pPower').value);
+  var ref=parseFloat(document.getElementById('pRef').value);
+  var err='';
+  if(!isFinite(p)||p<=0) err=en?'Power P must be a finite value greater than 0. Zero power cannot uniquely determine V/I; negative power means the element supplies energy, which is outside this passive DC model.':'功率 P 必须为大于 0 的有限值。P=0 不能唯一反求电压/电流；负功率表示对外供电，超出本页无源直流模型。';
+  else if(!isFinite(ref)||ref<=0) err=en?'The paired known value must be a finite positive number.':'配套已知量必须为大于 0 的有限数。';
+  if(err){out.innerHTML='<span style="color:var(--danger);">'+err+'</span>';return;}
+  var V,I,R,formula='';
+  if(mode==='v'){ V=ref; I=p/ref; R=ref*ref/p; formula=en?'I = P / V; R = V² / P':'I = P ÷ V；R = V² ÷ P'; }
+  else if(mode==='i'){ I=ref; V=p/ref; R=p/(ref*ref); formula=en?'V = P / I; R = P / I²':'V = P ÷ I；R = P ÷ I²'; }
+  else { R=ref; V=Math.sqrt(p*ref); I=Math.sqrt(p/ref); formula=en?'V = √(P·R); I = √(P / R)':'V = √(P·R)；I = √(P ÷ R)'; }
+  if(![V,I,R].every(function(x){return isFinite(x)&&x>0;})){
+    out.innerHTML='<span style="color:var(--danger);">'+(en?'The result is not a finite positive value; check the inputs.':'结果不是有限正数，请检查输入。')+'</span>';return;
+  }
+  document.getElementById('v').value=V;
+  document.getElementById('i').value=I;
+  document.getElementById('r').value=R;
+  calc();
+  out.innerHTML='<strong>'+(en?'Solved from power:':'由功率反求：')+'</strong> '+fmtVolt(V)+'，'+fmtCurrent(I)+'，'+fmtResistance(R)+
+    '<br><span style="color:var(--text-muted);">'+formula+(en?'. Passive DC convention: P≥0, V/I/R positive; the positive square root is used.':'。采用无源直流符号约定：P≥0，V/I/R 取正值；平方根取正根，负根对应相反方向。')+'</span>';
+}
+
 function __ohmsExport(){
   if(typeof TBKit==='undefined')return;
   var en=TBKit.util.isEn();
   var tbody=document.querySelector('#ohmsHidden tbody');
   if(!tbody)return;
-  if(!lastResult){ToolBox.toast(en?'请先计算':'请先计算');return;}
-  var _row=function(p,v,u){var tr=document.createElement('tr');tr.innerHTML='<td>'+p+'</td><td>'+v+'</td><td>'+u+'</td>';tbody.appendChild(tr);};
-  _row(en?'Voltage (V)':'电压 V', lastResult.V_str, 'V');
-  _row(en?'Current (I)':'电流 I', lastResult.I_str, 'A');
-  _row(en?'Resistance (R)':'电阻 R', lastResult.R_str, 'Ω');
+  if(!lastResult){ToolBox.toast(en?'Calculate first':'请先计算');return;}
+  tbody.innerHTML='';
+  var _row=function(p,v,u){var tr=document.createElement('tr');tr.innerHTML='<td>'+p+'</td><td>'+String(v)+'</td><td>'+u+'</td>';tbody.appendChild(tr);};
+  _row(en?'Voltage (V)':'电压 V', lastResult.V, 'V');
+  _row(en?'Current (I)':'电流 I', lastResult.I, 'A');
+  _row(en?'Resistance (R)':'电阻 R', lastResult.R, 'Ω');
   _row(en?'Power (P)':'功率 P', lastResult.P, 'W');
-  _row(en?'Conductance (G)':'电导 G', (lastResult.G>=1?lastResult.G.toFixed(4)+' S':(lastResult.G*1000).toFixed(2)+' mS'), 'S');
+  _row(en?'Conductance (G)':'电导 G', lastResult.G, 'S');
   var cv={v:en?'Solve: Voltage':'求解量: 电压',i:en?'Solve: Current':'求解量: 电流',r:en?'Solve: Resistance':'求解量: 电阻'}[lastResult.calcVar]||'';
   _row(cv, '', '');
   TBKit.util.exportTable('#ohmsHidden', en?'ohms-law-result.csv':'欧姆定律计算结果.csv');
@@ -709,9 +759,11 @@ function __ohmChartDraw(){
   try{
     var host=document.getElementById('ohmChart');
     if(!host) return;
-    if(typeof lastResult==='undefined'||!lastResult) return;
+    var en=TBKit.util.isEn?TBKit.util.isEn():false;
+    function clear(msg){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;padding:10px;">'+msg+'</p>';}
+    if(typeof lastResult==='undefined'||!lastResult){clear(en?'No valid result to plot.':'暂无可绘制的有效结果。');return;}
     var R=parseFloat(lastResult.R),V0=parseFloat(lastResult.V);
-    if(!(R>0)||!(V0>0)) return;
+    if(!(R>0)||!isFinite(V0)||V0<=0){clear(en?'The power-voltage curve uses a positive voltage range; current V ≤ 0 or has no valid R.':'功率-电压曲线按正电压范围绘制；当前电压 ≤ 0 或电阻无效。');return;}
     var labels=[],vals=[];
     for(var i=0;i<10;i++){
       var vi=V0*(0.2+1.8*i/9);

@@ -603,8 +603,8 @@ function calcConcentration(){
     const mass = parseFloat(document.getElementById('concMass').value);
     const molar = parseFloat(document.getElementById('concMolar').value);
     const vol = parseFloat(document.getElementById('concVol').value);
-    if(isNaN(mass)||isNaN(molar)||isNaN(vol)||vol<=0){
-      html = '<p style="color:var(--danger);">请输入有效值</p>';
+    if(!Number.isFinite(mass)||!Number.isFinite(molar)||!Number.isFinite(vol)||mass<0||molar<=0||vol<=0){
+      html = '<p style="color:var(--danger);">请输入有效值：质量须为非负有限数，摩尔质量与体积须为大于 0 的有限数</p>';
     } else {
       const n = mass / molar;
       const c = n / vol;
@@ -618,8 +618,8 @@ function calcConcentration(){
   } else if(type === 'mass_conc'){
     const mass = parseFloat(document.getElementById('concMass').value);
     const vol = parseFloat(document.getElementById('concVol').value);
-    if(isNaN(mass)||isNaN(vol)||vol<=0){
-      html = '<p style="color:var(--danger);">请输入有效值</p>';
+    if(!Number.isFinite(mass)||!Number.isFinite(vol)||mass<0||vol<=0){
+      html = '<p style="color:var(--danger);">请输入有效值：质量须为非负有限数，体积须为大于 0 的有限数</p>';
     } else {
       const rho = mass / vol;
       html = '<div class="molar-result">';
@@ -642,6 +642,9 @@ function calcConcentration(){
     } else if(emptyCount!==1 || c1Empty || v1Empty){
       html = '<p style="color:var(--danger);">请留空 C₂ 或 V₂ 其中一个，C₁ 与 V₁ 必须填写</p>';
     } else if(c2Empty){
+      if(v2 < v1){
+        html = '<p style="color:var(--danger);">当前 V₂ 小于 V₁：这需要浓缩而不是加水稀释。加水稀释应满足 V₂ ≥ V₁。</p>';
+      } else {
       const c = c1 * v1 / v2;
       result = 'C₂ = '+fmt(c)+' mol/L';
       html = '<div class="molar-result">';
@@ -649,8 +652,13 @@ function calcConcentration(){
       html += `<div class="molar-detail">稀释后浓度</div></div>`;
       html += '<div class="step-line">稀释公式：C₁V₁ = C₂V₂</div>';
       html += '<div class="step-line">C₂ = C₁V₁ / V₂ = '+fmt(c1)+' × '+fmt(v1)+' / '+fmt(v2)+' = '+fmt(c)+' mol/L</div>';
+      html += '<div class="step-line">体积近似可加：需加水 ΔV = V₂ − V₁ = '+fmt(v2-v1)+' L</div>';
       saveHistory('稀释计算', {C2:c, unit:'mol/L'});
+      }
     } else if(v2Empty){
+      if(c2 > c1){
+        html = '<p style="color:var(--danger);">当前 C₂ 高于 C₁：这需要浓缩而不是加水稀释。加水稀释应满足 C₂ ≤ C₁。</p>';
+      } else {
       const v = c1 * v1 / c2;
       result = 'V₂ = '+fmt(v)+' L';
       html = '<div class="molar-result">';
@@ -658,8 +666,9 @@ function calcConcentration(){
       html += `<div class="molar-detail">稀释后体积</div></div>`;
       html += '<div class="step-line">稀释公式：C₁V₁ = C₂V₂</div>';
       html += '<div class="step-line">V₂ = C₁V₁ / C₂ = '+fmt(c1)+' × '+fmt(v1)+' / '+fmt(c2)+' = '+fmt(v)+' L</div>';
-      html += '<div class="step-line">需加水：ΔV = '+fmt(v-v1)+' L</div>';
+      html += '<div class="step-line">'+(v-v1>0?'需加水：ΔV = '+fmt(v-v1)+' L':'无需加水（C₂ = C₁，目标体积不变）')+'；假设体积近似可加</div>';
       saveHistory('稀释计算', {V2:v, unit:'L'});
+      }
     }
   } else if(type === 'mass_percent'){
     const solute = parseFloat(document.getElementById('concSolute').value);
