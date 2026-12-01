@@ -36,6 +36,7 @@
 .h-dot{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:bold;}
 .h-dot.H{background:#f44336;}
 .h-dot.T{background:#2196f3;}
+.streak-note{font-size:12px;color:var(--text-muted);line-height:1.8;margin:10px 0 0;}
 </style>
 
 <meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
@@ -161,7 +162,9 @@
       <button type="button" class="btn primary" onclick="start()">抛一次</button>
       <button type="button" class="btn" onclick="flip10()">连抛 10 次</button>
       <button type="button" class="btn" onclick="reset()">重置</button>
+      <button type="button" class="btn" onclick="clearHistory()">清除历史记录</button>
     </div>
+    <p class="streak-note">说明：上方「当前连胜」是本次会话的实时值；历史记录按局保存每局最长连胜，点「重置」会把本局最长连胜归档到历史，点「清除历史记录」可清空持久历史。</p>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -246,6 +249,7 @@ let history,streak,maxStreak,curSide;
 
 function start(){flip();}
 function reset(){
+  try{ if(typeof window!=='undefined'&&window.__ctPersistSession)window.__ctPersistSession(); }catch(e){}
   var en=/^en/i.test(document.documentElement.lang||'')||/[?&]lang=en/i.test(location.search);
   history=[];
   streak=0;
@@ -375,26 +379,32 @@ document.addEventListener('DOMContentLoaded',function(){
 </div>
 <!-- /SEO 介绍区块 -->
 <script>
+var __ctKEY='__tbn_coin_toss_streak';
+function __ctLoadHist(){ var h=[]; try{h=JSON.parse(localStorage.getItem(__ctKEY)||'[]');}catch(e){h=[];} return Array.isArray(h)?h:[]; }
+function __ctSaveHist(h){ try{localStorage.setItem(__ctKEY,JSON.stringify(h));}catch(e){} }
+// 按局归档：一局（会话）结束/重置时，把本局最长连胜存入持久历史；不在每次抛掷时记录。
+function __ctPersistSession(){
+  if(typeof history==='undefined'||!history||!history.length)return;
+  var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
+  var h=__ctLoadHist();
+  h.push({t:Date.now(),v:maxStreak,l:EN?'Best streak':'本局最长连胜'});
+  if(h.length>30)h=h.slice(-30);
+  __ctSaveHist(h);
+  var __lbl=EN?'Session best streak':'记录本局最长连胜(次)';
+  if(typeof TBKit!=='undefined'&&TBKit.history&&TBKit.history.record){var __rec={};__rec[__lbl]=maxStreak;TBKit.history.record(__rec);}
+}
+window.__ctPersistSession=__ctPersistSession;
+function clearHistory(){ __ctSaveHist([]); __ects(); }
 var __ects=function(){
   if(typeof TBKit==='undefined')return;
-  var acc=(function(){return (typeof streak!=='undefined'&&streak>0)?streak:NaN;})();
-  if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
-  var lab=(function(){return (typeof streak!=='undefined'&&streak>0)?streak+' 连胜':'';})();
   var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
-  var LBL=EN?'Win Streak':'记录连胜长度(次)';
+  var LBL=EN?'Session best streak':'记录本局最长连胜(次)';
   var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
           :{hist:'历史记录',sc:'记录值',no:'序号',time:'时间',exp:'导出 CSV',file:'history.csv',col:'备注'};
-  var KEY='__tbn_coin_toss_streak';
-  var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
-  if(!Array.isArray(hist))hist=[];
-  var last=hist[hist.length-1];
-  if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
-  if(hist.length>30)hist=hist.slice(-30);
-  try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
-  var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
+  var hist=__ctLoadHist();
   var host=document.getElementById('__tbnExtras');
   if(!host)return;
-  if(hist.length<2){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'Records appear after 2+ sessions.':'游戏 2 局以上后显示成绩趋势图。')+'</p>';return;}
+  if(hist.length<2){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'Records appear after 2+ sessions; each reset archives that session\'s best streak.':'完成 2 局后显示最长连胜趋势图；点「重置」会把本局最长连胜存入历史。')+'</p>';return;}
   host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'（'+LBL+'）</h3><div id="__tbnChart"></div><div id="__tbnTable"></div><div id="__tbnDiff"></div>';
   var labels=hist.map(function(h,i){return '#'+(i+1);});
   if(TBKit.chart&&TBKit.chart.line){try{TBKit.chart.line('#__tbnChart',{labels:labels,series:[{name:LBL,data:hist.map(function(h){return h.v;})}]});}catch(e){}}

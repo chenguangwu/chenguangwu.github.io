@@ -39,6 +39,10 @@
 .jm-note{font-size:12px;color:var(--text-muted);line-height:1.8;margin:12px 0 0;}
 .jm-copyright{background:var(--bg-hover,#f8fafc);border-left:4px solid #8d9aa3;border-radius:8px;padding:14px 16px;font-size:13px;line-height:1.9;color:var(--text-muted);}
 .jm-copyright b{color:var(--text,#111);}
+.jm-route-alt{margin:10px 0 0;border-collapse:collapse;width:100%;font-size:13px;}
+.jm-route-alt caption{text-align:left;color:var(--text-muted);font-size:12px;margin-bottom:6px;}
+.jm-route-alt td{padding:6px 10px;border-bottom:1px solid var(--border,#e5e7eb);}
+.jm-route-alt td:first-child{width:36px;color:var(--text-muted);font-family:ui-monospace,monospace;}
 </style>
 
 <script type="application/ld+json">
@@ -164,6 +168,7 @@
       <a class="jm-cta" href="/games/%E5%87%A0%E7%8C%AB%E5%9B%BD%E4%BA%A73A%E5%A4%A7%E4%BD%9C_V1.html" target="_blank" rel="noopener noreferrer">▶ 开始试玩（新窗口打开）</a>
     </p>
     <p class="jm-note">点击后将在浏览器新标签页中打开游戏，本介绍页不会被替换。若浏览器拦截了弹窗，请允许本站弹出窗口后重试。</p>
+    <p class="jm-note">注意：游戏本体目前仅提供简体中文界面（菜单、操作提示与场景标牌），暂无英文或繁体模式；下方按键说明为中英对照。</p>
   </div>
 
 
@@ -221,6 +226,10 @@
     <h3>🧭 试玩路线示意图</h3>
     <p>下面把建议路线画成一张简图：从出生点出发，先到集装箱堆场熟悉移动，再沿泊位前往冷链仓储，最后到多式联运区域。实际可通行路线以游戏内为准，遇到封路或障碍时按现场指示绕行。</p>
     <canvas id="jmRouteMap" width="880" height="260" aria-label="Suggested play route map" style="width:100%;height:auto;display:block;border-radius:12px;background:#0f172a;"></canvas>
+    <table class="jm-route-alt" id="jmRouteAlt">
+      <caption>路线节点（画布文字替代说明）</caption>
+      <tbody></tbody>
+    </table>
   </div>
 
   <div class="jm-card">
@@ -278,12 +287,20 @@
   cv.width=W*dpr; cv.height=H*dpr;
   var ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
   var nodes=[
-    {x:90,y:190,t:'Start',c:'#38bdf8'},
-    {x:280,y:110,t:'Container Yard',c:'#fbbf24'},
-    {x:470,y:170,t:'Berth',c:'#34d399'},
-    {x:650,y:95,t:'Cold Chain',c:'#a78bfa'},
-    {x:810,y:165,t:'Intermodal',c:'#f472b6'}
+    {x:90,y:190,c:'#38bdf8',zh:'出生点',en:'Spawn'},
+    {x:280,y:110,c:'#fbbf24',zh:'集装箱堆场',en:'Container Yard'},
+    {x:470,y:170,c:'#34d399',zh:'泊位',en:'Berth'},
+    {x:650,y:95,c:'#a78bfa',zh:'冷链仓储',en:'Cold Chain'},
+    {x:810,y:165,c:'#f472b6',zh:'多式联运',en:'Intermodal'}
   ];
+  var TIP={zh:'建议路线 — 对照游戏内标牌行进',en:'Suggested route - follow in-game signage'};
+  function lang(){
+    try{ if(window.I18n&&I18n.isEnglish&&I18n.isEnglish())return 'en'; }catch(e){}
+    var h=(document.documentElement&&document.documentElement.lang)||'';
+    if(/^en/i.test(h))return 'en';
+    return 'zh';
+  }
+  function label(n){ return lang()==='en'?n.en:n.zh; }
   function draw(){
     ctx.clearRect(0,0,W,H);
     ctx.fillStyle='#0f172a'; ctx.fillRect(0,0,W,H);
@@ -301,13 +318,23 @@
       ctx.fillStyle='#0f172a'; ctx.font='bold 17px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText(String(i+1),n.x,n.y);
       ctx.fillStyle='#e2e8f0'; ctx.font='13px system-ui,sans-serif';
-      ctx.fillText(n.t,n.x,n.y+42);
+      ctx.fillText(label(n),n.x,n.y+42);
     });
     ctx.fillStyle='#94a3b8'; ctx.font='13px system-ui,sans-serif'; ctx.textAlign='left';
-    ctx.fillText('Suggested route - follow in-game signage',28,32);
+    ctx.fillText(TIP[lang()],28,32);
+    var names=nodes.map(label);
+    cv.setAttribute('aria-label', lang()==='en'
+      ? 'Suggested play route map with nodes: '+names.join(', ')
+      : '建议试玩路线示意图，节点：'+names.join('、'));
+    var alt=document.getElementById('jmRouteAlt');
+    if(alt){
+      var tb=alt.querySelector('tbody');
+      if(tb){ tb.innerHTML=nodes.map(function(n,i){return '<tr><td>'+(i+1)+'</td><td>'+label(n)+'</td></tr>';}).join(''); }
+    }
   }
   draw();
   window.addEventListener('resize',draw);
+  document.addEventListener('toolbox:langchange',draw);
 })();
 </script>
 </body>

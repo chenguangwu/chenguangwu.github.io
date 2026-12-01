@@ -332,16 +332,25 @@ const CASES = [
        + "再钉为 0.1（全部反面）重置后 flip10()：最长连胜仍 10（页面按「连续同面」计，不分正反）、正面率 0%。"
        + "默认态 total=0、maxStreak=0、headsPct=—，不命中。",
   },
+  {
+    slug: "fun/coin-toss-streak",
+    clicks: ["var __cap=[];TBKit={util:{isEn:function(){return false}},chart:{line:function(){}},matrix:{table:function(){}},history:{record:function(r){__cap.push(r);},list:function(){return [];},last:function(){return null;},mount:function(){}},util:{diffBox:function(){}}};localStorage.removeItem('__tbn_coin_toss_streak');var R=Math.random;Math.random=function(){return 0.9};reset();flip10();reset();Math.random=function(){return 0.1};reset();flip10();reset();var h=JSON.parse(localStorage.getItem('__tbn_coin_toss_streak')||'[]');document.getElementById('output').textContent='CTHIST '+(h.length===2?'OK':'BAD n='+h.length);Math.random=R;"],
+    expect: ["CTHIST OK"],
+    ref: "第1批·历史按局归档回归锁：每局结束（重置）才把本局最长连胜存入持久历史，连续两局各存一条；不再按每次抛掷记录当前连胜、也不对相同连续值去重。两局后历史条数应为 2。旧实现按抛掷记录且同值去重 ⇒ 条数与抛掷次数挂钩、连续同值被合并。TBKit 桩只补 isEn/chart/matrix/history/diffBox，不参与计数；默认态无历史锚串。",
+  },
+  {
+    slug: "fun/sequence-puzzle",
+    clicks: ["var __cap=[];TBKit={util:{isEn:function(){return false}},chart:{line:function(){}},matrix:{table:function(){}},history:{record:function(r){__cap.push(r);},list:function(){return [];},last:function(){return null;},mount:function(){}},util:{diffBox:function(){}}};localStorage.removeItem('__tbn_sequence_puzzle');score=5;finish();window.__esqReset();score=5;finish();var h=JSON.parse(localStorage.getItem('__tbn_sequence_puzzle')||'[]');document.getElementById('output').textContent='SQHIST '+(h.length===2?'OK':'BAD n='+h.length);"],
+    expect: ["SQHIST OK"],
+    ref: "第1批·连续同分对局独立记录回归锁：finish 包装器按完成事件各存一条，连续两局同分（5/10）也各记一条；__esqRecorded 仅防同一完成事件重复触发，新一局开始时由 reset() 复位。两次 finish（中间 __esqReset 模拟新局）后历史条数应为 2。旧实现按 v+lab 去重 ⇒ 同分第二条被跳过，条数=1。",
+  },
 
   // ── fun 零覆盖补强（C 类：可正常测 5 页） ──────────────────
   {
     slug: "fun/keyboard-heatmap",
-    clicks: ["loadSample();loadSample()"],
-    expect: ["90"],
-    ref: "样例文本「The quick brown fox jumps over the lazy dog. 敏捷的棕色狐狸跃过懒狗。」单次统计（页内正则 `\\w` + 空格 + `,./` 等符号）："
-       + "字母 35 + 空格 9（8 个词间空格 + 句点后 1 个）+ 句点 1 = 45；中文段不匹配该字符类、不计入；唯一按键 28。"
-       + "loadSample 是累加（不清零），连调两次 ⇒ 总按键 90。默认输入框为空 ⇒ 0；判别器清空 clicks 后兜底只调一次 loadSample ⇒ 45，不命中 90。"
-       + "（不用唯一键 28 作锚：单次调用即可命中，属兜底可复现的逃生项。）",
+    clicks: ["loadSample();var ok=(typeof total!=='undefined'&&total===0&&Object.keys(counts).length===0&&document.getElementById('typeArea').value.length>0);document.getElementById('result').textContent='KH '+(ok?'OK':'BAD total='+total);"],
+    expect: ["KH OK"],
+    ref: "第1批·示例独立预览回归锁：loadSample 只把示例文本填入输入框供预览，不计入累计按键、不写本地存储；调用后全局 total 必须仍为 0、counts 为空、输入框非空。旧实现把示例字符累加到真实统计并持久化 ⇒ 单次 total=45（字母35+空格9+句点1），锚定 BAD。默认态输入框为空 ⇒ 不命中。",
   },
   {
     slug: "fun/coin-flip",
