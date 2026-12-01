@@ -54,8 +54,8 @@ const CASES = [
   {
     slug: "energy/energy-cost",
     inputs: { P: "2500", h: "0", rate: "0.75" },
-    expect: ["用电时长须大于 0，功率与电价不能为负。"],
-    ref: "h=0：旧代码用 (cost/(h||1)) 兜底成 0.000 元/h；新增 h>0 守卫后须提示。默认 h=24 不命中。"
+    expect: ["0.00", "0.000", "不适用"],
+    ref: "第9批零时长：h=0 是合法零值，耗电量与电费均为 0（2500/1000×0×0.75=0），单位时间成本因时长为 0 标「不适用」，不得除零出无穷值；默认 h=24 不命中。"
   },
 
   // ── 电能 E = P×t（kWh） ─────────────────────────────────────────
@@ -1242,6 +1242,44 @@ const CASES = [
     expect:["0.00", "0"], ref:"零面积是合法非负输入：P=0×1000×0.2=0 W，输出 0.00 kW / 0 W，不得按负值拦截。" },
   { slug:"energy/heat-energy-q", inputs:{m:"2", c:"4186", dT:"80"},
     expect:["669760.00"], ref:"烧水示例（与页面 J/(kg·K) 单位一致）：Q=2×4186×80=669760.00 J≈669.8 kJ≈0.186 kWh；比热须填 4186 而非 4.186。" }
+  ,
+  // ── 第9批：电池容量换算·零负载 ──────────────────────────────────
+  { slug: "energy/battery-capacity-wh", inputs: { ah: "60", v: "24", load: "0" },
+    expect: ["1440", "不适用"],
+    ref: "第9批零负载：Wh=60×24=1440 照常给出；负载为 0 时续航除零，须标「不适用」（h/min 均不适用），明细/历史/导出不得写入或展示无穷值；默认 load=100 不命中。" },
+  { slug: "energy/battery-capacity-wh", inputs: { ah: "60", v: "24", load: "-5" },
+    expect: ["不能为负"],
+    ref: "第9批：负载（及容量、电压）为负须拦截并清空明细表，不得按负负载出负续航。" },
+
+  // ── 第9批：充电时间·倍率档位适用条件 ──────────────────────────
+  { slug: "energy/estimate-time-current",
+    inputs: { capacity: "3000", current: "3020", voltage: "3.7", efficiency: "100", startPct: "0", maxC: "0.5" },
+    expect: ["超出所填规格上限", "示例档位："],
+    ref: "第9批：C 倍率=3020/3000=1.01C，超过所填规格上限 0.5C 须单独危险提示；档位标签前缀「示例档位：」，仅为参考示例、非安全/适用性评级。" },
+  { slug: "energy/estimate-time-current",
+    inputs: { capacity: "3000", current: "1000", voltage: "3.7", efficiency: "85", startPct: "0" },
+    expect: ["示例档位："],
+    ref: "第9批：默认 0.33C 慢充，档位须带「示例档位：」前缀，不得再把倍率档位当作安全评级展示。" },
+
+  // ── 第9批：光伏历史快照留存输出功率 ────────────────────────────
+  { slug: "energy/solar-panel-power", inputs: { a: "15", g: "900", eta: "0.18" },
+    clicks: ["var __cap=null;globalThis.TBKit={util:{isEn:function(){return false},diffBox:function(){}},matrix:{table:function(){}},history:{record:function(r){__cap=r},mount:function(){}}};__solar_panel_powerExtras();document.getElementById('__tbProbe').textContent='SPPP P='+(__cap&&typeof __cap.P==='number'?Math.round(__cap.P):'NA')+' g='+__cap.g+' eta='+__cap.eta+' a='+__cap.a;"],
+    expect: ["SPPP P=2430 g=900 eta=0.18 a=15"],
+    ref: "第9批：历史快照须同时留存面积/辐照/效率全部输入与输出功率 P（15×900×0.18=2430 W），同面积下改变辐照或效率可按功率对比；旧记录缺 P 字段按空兼容。" },
+
+  // ── 第9批：节能方案·非法参数与投资模型 ────────────────────────
+  { slug: "energy/jienengfanganjisuan",
+    inputs: { power: "55", hours: "12", days: "300", saveRate: "120", elecPrice: "0.75", invest: "80000" },
+    expect: ["超出允许范围"],
+    ref: "第9批：节能率 120% 越界（允许 0–100）须拦截并提示，不出节能结论；明细/图表一并清空。" },
+  { slug: "energy/jienengfanganjisuan",
+    inputs: { power: "55", hours: "12", days: "300", saveRate: "0", elecPrice: "0.75", invest: "80000" },
+    expect: ["不适用"],
+    ref: "第9批：节能率 0 ⇒ 年节费 0，回收期与 ROI 分母无意义，须标「不适用」，不得编造回收期/回报率数值。" },
+  { slug: "energy/jienengfanganjisuan",
+    inputs: { power: "55", hours: "12", days: "300", saveRate: "25", elecPrice: "0.75", invest: "-1" },
+    expect: ["超出允许范围"],
+    ref: "第9批：负投资须拦截；投资为负或为 0 时不得出回收期/ROI 结论。" }
 ];
 
 async function main() {
