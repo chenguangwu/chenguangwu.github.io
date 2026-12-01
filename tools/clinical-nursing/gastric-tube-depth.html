@@ -330,6 +330,7 @@ function switchMethod(method, btn){
 }
 
 function calc(){
+  var en=__emrEn();
   var depth = 0, height = 0, noseXiphoid = 0;
   if(currentMethod === 'measure'){
     var noseEar = parseFloat(document.getElementById('noseEar').value) || 0;
@@ -354,15 +355,23 @@ function calc(){
   // 空值/越界提示：置入过深可进入十二指肠，过浅可停在食管下段
   var warn=document.getElementById('depthWarn');
   if(!warn){ warn=document.createElement('div'); warn.id='depthWarn'; warn.style.cssText='margin-top:6px;font-size:12.5px;'; depthEl.parentNode.appendChild(warn); }
-  if(depth<=0){ warn.style.color='var(--danger)'; warn.textContent='请填写所需测量值（测量法：鼻尖→耳垂、耳垂→剑突；公式法：身高或鼻尖→剑突），空值不给出深度。'; }
-  else if(depth<45||depth>55){ warn.style.color='#92400E'; warn.textContent='⚠ 预计深度 '+depth+' cm 超出成人常规 45–55 cm，请复核测量/估算值并用 X 线或抽吸确认位置。'; }
-  else { warn.style.color='var(--text-muted)'; warn.textContent='位于成人常规 45–55 cm，置管后仍须按刻度双人核对并确认位置。'; }
+  if(depth<=0){ warn.style.color='var(--danger)'; warn.textContent=en?'Enter the required measurements (NEX: tip of nose to earlobe, earlobe to xiphoid; formula: height or nose to xiphoid). No depth is given for blank values.':'请填写所需测量值（测量法：鼻尖→耳垂、耳垂→剑突；公式法：身高或鼻尖→剑突），空值不给出深度。'; }
+  else if(depth<45||depth>55){ warn.style.color='#92400E'; warn.textContent=en?('⚠ Estimated depth '+depth+' cm is outside the usual adult 45–55 cm range; recheck measurements and confirm position by X-ray or aspiration.'):('⚠ 预计深度 '+depth+' cm 超出成人常规 45–55 cm，请复核测量/估算值并用 X 线或抽吸确认位置。'); }
+  else { warn.style.color='var(--text-muted)'; warn.textContent=en?'Within the usual adult 45–55 cm range; after insertion still verify the marking with two staff and confirm position.':'位于成人常规 45–55 cm，置管后仍须按刻度双人核对并确认位置。'; }
 }
 
 function copyResult(){
+  var en=__emrEn();
   var depth = document.getElementById('depth').textContent;
-  var method = currentMethod==='measure' ? 'NEX测量法' : '身高公式法';
-  var text = '胃管置入深度计算\n方法：' + method + '\n置入深度：' + depth + 'cm\n计算时间：' + new Date().toLocaleString('zh-CN');
+  if(depth==='—'||!window.__EMR_SUM){ToolBox.showToast(en?'Enter valid measurements before copying.':'请先填写有效测量值再复制。','warning');return;}
+  var method = currentMethod==='measure' ? (en?'NEX measurement':'NEX测量法') : (en?'Height formula':'身高公式法');
+  var s=window.__EMR_SUM;
+  var detail = currentMethod==='measure'
+    ? (en?('Nose–earlobe '+s.ne+' cm, earlobe–xiphoid '+s.ex+' cm, plus '+s.et+' cm'):('鼻尖→耳垂 '+s.ne+' cm，耳垂→剑突 '+s.ex+' cm，加 '+s.et+' cm'))
+    : (s.nx>0 ? (en?('Nose–xiphoid '+s.nx+' cm, plus 10 cm'):('鼻尖→剑突 '+s.nx+' cm，加 10 cm')) : (en?('Height '+s.hp+' cm × 0.25 + 10 cm'):('身高 '+s.hp+' cm × 0.25 + 10 cm')));
+  var text = en
+    ? ('Gastric tube insertion depth\nMethod: '+method+'\nInputs: '+detail+'\nEstimated depth: '+depth+' cm\nConfirm position by X-ray or aspiration after insertion.\nGenerated: '+new Date().toLocaleString('en-US'))
+    : ('胃管置入深度计算\n方法：'+method+'\n依据：'+detail+'\n预计深度：'+depth+' cm\n置管后须按刻度双人核对并用 X 线或抽吸确认位置。\n计算时间：'+new Date().toLocaleString('zh-CN'));
   ToolBox.copyText(text, i18nText('toast.msg544'));
 }
 

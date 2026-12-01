@@ -1076,6 +1076,46 @@ const CASES = [
     expect: ["COLDE OK"],
     ref: "英文计时状态完整：运行按钮为下一步动作 Pause，进行中/即将完成/完成/就绪状态均有英文，不再混入中文或 Paused 误标。"
   },
+  {
+    slug: "clinical-nursing/oxygen-concentration",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/oxygen-concentration.html','utf8');document.getElementById('result').innerHTML+='<div>OXYCLAIM '+((h.indexOf('目标 SpO2 回推')<0&&h.indexOf('不提供目标 SpO₂ 回推')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["OXYCLAIM OK"],
+    ref: "删除目标血氧回推宣传：页面无目标 SpO2 输入与反推，简介和功能特点必须改成仅估算 FiO₂ 并声明个体化给氧需专业人员判断。"
+  },
+  {
+    slug: "clinical-nursing/bag-valve-mask",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/bag-valve-mask.html','utf8');document.getElementById('bagSize').value='BVMRHY '+(h.indexOf('通气节拍引导')>=0&&h.indexOf('非胸外按压节拍')>=0?'OK':'BAD');"],
+    expect: ["BVMRHY OK"],
+    ref: "节拍对象明确：标题与提示均写明通气/挤压节拍、非胸外按压节拍，避免与按压通气比混淆。"
+  },
+  {
+    slug: "clinical-nursing/convert-flow-concentration",
+    inputs: { mode: "f2o", val: "8" },
+    clicks: ["calc()"],
+    expect: ["已超出普通鼻导管 0–6 L/min 的可靠估算范围", "不能给出可执行 FiO₂ 数值", "按装置标称、SpO₂ 与血气评估"],
+    ref: "超范围停止外推：8 L/min 不再输出 53%，只提示超出可靠范围并转入装置/血气评估。"
+  },
+  {
+    slug: "clinical-nursing/convert-flow-concentration",
+    inputs: { mode: "o2f", val: "80" },
+    clicks: ["calc()"],
+    expect: ["对应鼻导管流量约 14.75 L/min", "不能作为可执行流量"],
+    ref: "反算超范围停止给流量：FiO₂ 80% 对应 14.75 L/min >6，不能作为鼻导管执行参数输出。"
+  },
+  {
+    slug: "clinical-nursing/gastric-tube-depth",
+    inputs: { noseEar: "40", earXiphoid: "20", extraDepth: "10" },
+    clicks: ["location.search='?lang=en-US';globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};currentMethod='measure';calc();"],
+    expect: ["Estimated depth 70 cm is outside the usual adult 45–55 cm range", "recheck measurements and confirm position"],
+    copyCheck: { fn: "copyResult", expect: "Gastric tube insertion depth" },
+    ref: "英文动态告警与复制：超出 45–55 cm 时英文提示复核并用 X 线/抽吸确认；复制摘要全英文含方法与输入。"
+  },
+  {
+    slug: "clinical-nursing/cold-compress-timer",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cold-compress-timer.html','utf8');document.getElementById('result').innerHTML+='<div>COLDST '+((h.indexOf('Timer status')>=0&&h.indexOf('Pass')<0&&h.indexOf('__timerState')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["COLDST OK"],
+    ref: "历史不再输出通过结论：表头改为计时状态，记录 __timerState，导出保留状态与时间，不再把建议文本当作安全通过。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);

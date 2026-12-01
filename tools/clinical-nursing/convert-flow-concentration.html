@@ -141,13 +141,13 @@
 <div class="formula-box">
  <div class="formula-eq">鼻导管：FiO₂ ≈ 21 + 4 × 流量(L/min)，上限 100%；反算 流量 ≈ (FiO₂ − 21) / 4。FiO₂&gt;60% 持续&gt;24h 有氧气中毒风险；鼻导管流量建议 ≤6 L/min，更高需面罩湿化给氧。</div>  <div class="formula-title">📐 工作原理与说明</div>
   <p style="font-size:13px;line-height:1.7;color:var(--text-muted);" data-zh="鼻导管吸氧浓度经验公式：
-  FiO2(%) = 21 + 4 × 流量(L/min)（流量上限约 15 L/min）
+  FiO2(%) = 21 + 4 × 流量(L/min)（仅 0–6 L/min 可靠估算；更高流量不输出数值）
   反推：流量(L/min) = (FiO2 − 21) ÷ 4。">Convert oxygen flow to FiO2 by delivery device to help nurses set appropriate oxygenation parameters.</p>
 </div>
 
 <div class="input-row"><div><label for="mode">换算方向</label><select id="mode" onchange="onModeChange()"><option value="f2o">氧流量 → FiO2</option><option value="o2f">FiO2 → 氧流量</option></select></div>
 <div><label for="val" id="valLabel">氧流量 (L/min)</label><input type="number" id="val" value="2" step="any" min="0" max="15" oninput="calc()" placeholder="如 2（0–15 L/min，鼻导管）"></div></div>
-<p id="modeHint" style="font-size:12.5px;color:var(--text-muted);margin:4px 0 0;">当前按鼻导管低流量口径：输入氧流量（L/min），范围 0–15；输出为经验估算 FiO2。</p>
+<p id="modeHint" style="font-size:12.5px;color:var(--text-muted);margin:4px 0 0;" data-zh="当前按普通鼻导管口径：输入 0–6 L/min 才输出经验 FiO₂；6–15 L/min 仅提示超出可靠范围，不给出可执行数值。">Standard nasal cannula only: an empirical FiO₂ is shown for 0–6 L/min; 6–15 L/min only warns that the reliable range is exceeded and gives no actionable value.</p>
 <div class="toolbar"><div id="convert_flow_concentrationPresets"></div><button type="button" class="btn primary" onclick="calc()">换算</button><button class="btn" type="button" onclick="__convert_flow_concentrationExport()">导出明细 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
 <div class="result-box" id="res"></div> <div id="convert_flow_concentrationTable"></div> <div id="convert_flow_concentrationDiff"></div> <div id="convert_flow_concentrationChart"></div> <div id="convert_flow_concentrationHist"></div>
   </div>
@@ -248,6 +248,7 @@ function syncModeUI(clearValue){
 }
 function onModeChange(){ syncModeUI(true); calc(); }
 function calc(){
+  var en=__oxyEn();
   syncModeUI(false);
   const mode=document.getElementById("mode").value;
   const raw=(document.getElementById("val").value||'').trim();
@@ -259,19 +260,19 @@ function calc(){
   const v=Number(raw);
   if(!isFinite(v)){el.innerHTML='<p style="font-size:16px;color:var(--danger)">⚠ '+(__oxyEn()?'Enter a valid number.':'请输入有效数值。')+'</p>';window.__EMR_SUM=null;return;}
   if(mode==="f2o"){
-    if(!(v>=0)||v>15){el.innerHTML='<p style="font-size:16px;color:var(--danger)">⚠ 鼻导管流量须在 0–15 L/min 之间；更高流量请改用面罩湿化给氧。</p>';window.__EMR_SUM=null;var b=document.getElementById('emrBox');if(b)b.remove();return;}
-    var _f=Math.min(21+4*v,100);
+    if(!(v>=0)||v>15){el.innerHTML='<p style="font-size:16px;color:var(--danger)">⚠ '+(en?'Input range is 0–15 L/min; for values outside nasal-cannula use, assess the device and clinical context.':'鼻导管输入范围为 0–15 L/min；超出鼻导管适用范围请按装置与临床情境评估。')+'</p>';window.__EMR_SUM=null;var b=document.getElementById('emrBox');if(b)b.remove();return;}
+    if(v>6){el.innerHTML='<p style="font-size:16px;color:var(--danger)">⚠ '+(en?('Flow '+v+' L/min is outside the reliable 0–6 L/min range for a standard nasal cannula; no actionable FiO₂ value is given. Use a mask/high-flow device and assess against device specifications, SpO₂ and blood gases.'):('流量 '+v+' L/min 已超出普通鼻导管 0–6 L/min 的可靠估算范围，不能给出可执行 FiO₂ 数值；请改用面罩/高流量装置，并按装置标称、SpO₂ 与血气评估。'))+'</p>';window.__EMR_SUM=null;var b3=document.getElementById('emrBox');if(b3)b3.remove();return;}
+    var _f=21+4*v;
     out="FiO2 ≈ "+_f.toFixed(1)+"%（流量 "+v+" L/min）";
-    if(_f>60){_d="\n警示：FiO₂ 超过 60% 持续吸氧超过 24 小时有氧中毒风险，应尽早下调浓度";}
     _d+="\n较空气（21%）增氧 = "+(_f-21).toFixed(1)+" 个百分点";
-    _d+="\n提示：普通鼻导管建议流量不超过 6 L/min，更高流量需改用面罩湿化给氧";
+    _d+="\n提示：本估算仅适用于 0–6 L/min 普通鼻导管且呼吸稳定、无明显漏气；更高流量需按面罩等装置评估";
   }else{
     if(!(v>=21)||v>100){el.innerHTML='<p style="font-size:16px;color:var(--danger)">⚠ FiO₂ 须在 21%–100% 之间（空气为 21%）。</p>';window.__EMR_SUM=null;var b2=document.getElementById('emrBox');if(b2)b2.remove();return;}
     var _flow=(v-21)/4;
+    if(_flow>6){el.innerHTML='<p style="font-size:16px;color:var(--danger)">⚠ '+(en?('Target FiO₂ '+v+'% corresponds to about '+_flow.toFixed(2)+' L/min by nasal cannula, outside the reliable 0–6 L/min range; this is not an actionable flow. Assess a mask/high-flow device, SpO₂ and blood gases.'):('目标 FiO₂ '+v+'% 对应鼻导管流量约 '+_flow.toFixed(2)+' L/min，已超出 0–6 L/min 可靠范围，不能作为可执行流量；请按面罩/高流量装置、SpO₂ 与血气评估。'))+'</p>';window.__EMR_SUM=null;var b4=document.getElementById('emrBox');if(b4)b4.remove();return;}
     out="氧流量 ≈ "+_flow.toFixed(2)+" L/min（FiO2 "+v+"%）";
     _d+="\n较空气（21%）增氧 = "+(v-21).toFixed(1)+" 个百分点";
-    if(_flow>15){_d+="\n警示：所需流量 >15 L/min，鼻导管无法提供，请改用面罩/储氧面罩。";}
-    else if(_flow>6){_d+="\n提示：流量 >6 L/min 已超鼻导管舒适范围，建议改面罩湿化给氧。";}
+    _d+="\n提示：仅适用于 0–6 L/min 普通鼻导管；更高浓度需按装置标称与血气评估";
   }
   window.__EMR_SUM={mode:mode,v:v,out:out,extra:_d};
   el.innerHTML='<p style="font-size:18px;color:var(--primary);white-space:pre-line;">'+(out+_d).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</p>';
