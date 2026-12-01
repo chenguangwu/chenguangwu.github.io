@@ -465,6 +465,7 @@
   let playing = false;
   let won = false;
   let shuffleHistory = [];
+  let playerHistory = [];
   let customImage = null;
   let defaultImageLoaded = false;
   let defaultImgSrc = null;
@@ -618,6 +619,7 @@
     board = createSolvedBoard();
     emptyIdx = board.indexOf(0);
     shuffleHistory = [];
+    playerHistory = [];
     let lastMove = -1;
 
     for (let s = 0; s < steps; s++) {
@@ -769,7 +771,8 @@
     const neighbors = getNeighbors(emptyIdx);
     if (neighbors.indexOf(idx) === -1) return;
 
-    // 执行移动
+    // 执行移动（记录手动步骤，供自动还原先撤销回打乱后的状态）
+    playerHistory.push({ prevEmpty: emptyIdx, tile: idx });
     board[emptyIdx] = board[idx];
     board[idx] = 0;
     emptyIdx = idx;
@@ -877,17 +880,34 @@
     playing = false;
     stopTimer();
 
+    // 1. 先逆序撤销玩家已做的手动移动，回到打乱后的棋盘状态，
+    //    否则打乱逆序路径与当前棋盘不匹配，部分步骤会因不相邻被跳过。
+    for (let k = playerHistory.length - 1; k >= 0; k--) {
+      const m = playerHistory[k];
+      board[emptyIdx] = board[m.prevEmpty];
+      board[m.prevEmpty] = 0;
+      emptyIdx = m.prevEmpty;
+    }
+    playerHistory = [];
+
+    // 2. 回放打乱过程的逆序，逐步还原到初始有序棋盘。
     const reverseSteps = shuffleHistory.slice().reverse();
     let step = 0;
     const delay = Math.max(30, Math.min(200, 3000 / reverseSteps.length));
 
     function doStep() {
       if (step >= reverseSteps.length) {
-        // 自动还原仅演示解法，不记为胜利：不写最佳、不计入完成局数
-        won = true;
-        playing = false;
-        stopTimer();
-        ToolBox.showToast(spT('演示完成，不计入对局成绩', 'Demo finished — not counted as a win'), 'info');
+        // 仅在确认棋盘已还原后提示演示完成；否则提示未能还原并保持可继续操作。
+        if (isSolved()) {
+          // 自动还原仅演示解法，不记为胜利：不写最佳、不计入完成局数
+          won = true;
+          playing = false;
+          stopTimer();
+          ToolBox.showToast(spT('演示完成，不计入对局成绩', 'Demo finished — not counted as a win'), 'info');
+        } else {
+          playing = true;
+          ToolBox.showToast(spT('未能完全还原，请手动继续', 'Could not fully restore — please continue manually'), 'warning');
+        }
         return;
       }
       const targetIdx = reverseSteps[step];

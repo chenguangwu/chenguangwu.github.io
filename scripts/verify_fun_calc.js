@@ -225,6 +225,29 @@ const CASES = [
        + "（长度≥3 分支依赖随机 cur.valid，不可作断言，本例不覆盖。）",
   },
 
+  // ── 五子棋终局锁定：结束后不得继续落子 ────────────────────────
+  {
+    slug: "fun/gomoku-ai",
+    clicks: [
+      "initGame();gameOver=true;var n0=history.length;playerMove(7,7);document.getElementById('__tbProbe').textContent='GOMOKU '+(gameOver&&history.length===n0?'OK':'BAD');"
+    ],
+    expect: ["GOMOKU OK"],
+    ref: "终局锁定回归锁：对局结束（gameOver=true）后 playerMove 入口必须拦截，不再落子、不触发 AI；"
+       + "旧实现只判 turn/空位，获胜/平局后回合仍为黑方，点空位继续落子并反复产生结果。"
+       + "本例直接置 gameOver=true 模拟终局，尝试落子 (7,7)，history 长度应保持不变。",
+  },
+
+  // ── 贪吃蛇填满棋盘：不得随机找空位死循环 ──────────────────────
+  {
+    slug: "fun/snake-game",
+    clicks: [
+      "snake=[];for(var i=0;i<TILE_COUNT*TILE_COUNT;i++)snake.push({x:i%TILE_COUNT,y:Math.floor(i/TILE_COUNT)});placeFood();document.getElementById('__tbProbe').textContent='SNAKE '+(gameRunning===false?'OK':'BAD');"
+    ],
+    expect: ["SNAKE OK"],
+    ref: "填满棋盘防死循环回归锁：蛇占满全部格子后 placeFood() 不得再随机找空位（旧实现 while 循环无空位可命中 ⇒ 页面冻结）；"
+       + "应直接判胜利结束（gameRunning=false）。本例把 snake 填满 TILE_COUNT² 格后调 placeFood()，断言游戏已停止。",
+  },
+
   // ── 不重复抽取：池抽空后不得静默重置 ─────────────────────────
   {
     slug: "fun/random-picker",
