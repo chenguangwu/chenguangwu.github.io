@@ -60,3 +60,9 @@
 - `i18n/tools/en/design/avatar-generator.json`
 - `i18n/tools/en/design/material-color.json`
 - 构建产物
+
+## 复核失败（静态复核）
+
+- 头像导出格式：`tools/design/avatar-generator.html:68` 的英文 `desc-en` 仍声称可下载 PNG 或 SVG，而 `:388-399` 仅生成 PNG Data URL、下载 PNG 和复制 Base64；`js/i18n.js:1053-1067、1089-1101` 在英文状态将该描述同步到 SEO 的 `description` 及 OG、Twitter 描述，与本卡第 3 节的统一口径记录不符。
+- Material 键盘：`tools/design/material-color.html:39-40、277-281、422-426` 显示关闭面板只是移出屏幕并移除 `show`，内部按钮仍可被 Tab 聚焦；`:442-450` 将复制回退 textarea 插入 `body` 并聚焦，而 `:429-439` 的 Tab 圈闭仅处理面板打开时内部首尾焦点，关闭态不处理，焦点位于面板外时也不会拉回。因此键盘焦点可能落在不可见面板或脱离打开的模态面板，与本卡第 4 节的焦点圈闭记录不完全相符。
+- 本次仅针对上述两项进行静态复核，未实测；本卡其余事项未在此次复核中判定。

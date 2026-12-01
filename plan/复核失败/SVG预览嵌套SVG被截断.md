@@ -8,3 +8,8 @@
 
 ## 受影响工具路径
 - `tools/design/svg-viewer.html`
+
+## 复核失败（静态核对，未实测）
+
+- `tools/design/svg-viewer.html:303-329`：提取器用正则扫描 SVG 标签并按深度截取，不区分 XML 注释。合法输入 `<svg xmlns="http://www.w3.org/2000/svg"><!-- </svg> --><rect width="10" height="10"/></svg>` 会在注释内的假结束标签处截断，随后 XML 解析失败。
+- 同处以 `/<svg\b/i` 查找根，无法匹配合法的命名空间前缀根，例如 `<s:svg xmlns:s="http://www.w3.org/2000/svg"/>`；后续也将根节点 `nodeName` 限定为 `svg`。这不满足原卡对 XML 解析及命名空间的要求。
