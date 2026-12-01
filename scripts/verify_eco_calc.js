@@ -581,8 +581,8 @@ const CASES = [
   {
     "slug": "eco/noise-superposition",
     "clicks": ["sources=[{name:'A',level:90},{name:'B',level:70}];calcAll()"],
-    "expect": ["100.0", "超过职业暴露限值（85dB/8h）"],
-    "ref": "能量叠加独立复算：10^(90/10)+10^(70/10)=1e9+1e7=1.01e9 ⇒ 总声压级 10·lg(1.01e9)=100.043 ⇒ 100.0 dB ≥85 ⇒「超过职业暴露限值（85dB/8h）」；默认 80/75 dB ⇒ 81.2 dB「较高，需采取降噪措施」，两锚均不命中（判别时清空 clicks 即回默认声源）。"
+    "expect": ["90.0", "超过职业暴露限值（85dB/8h）"],
+    "ref": "能量叠加独立复算：10^(90/10)+10^(70/10)=1e9+1e7=1.01e9 ⇒ 总声压级 10·lg(1.01e9)=90.04 ⇒ 90.0 dB ≥85 ⇒「超过职业暴露限值（85dB/8h）」；默认 80/75 dB ⇒ 81.2 dB「较高，需采取降噪措施」，两锚均不命中（判别时清空 clicks 即回默认声源）。"
   },
 { slug:"eco/battery-storage", inputs:{"ah":"","v":"","dod":""}, expect:["请填写电池容量"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" },
 { slug:"eco/convert-air-aqi", inputs:{"c":""}, expect:["请填写PM2.5 浓度"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" },
@@ -618,6 +618,11 @@ async function main() {
 { slug:"eco/solar-output", inputs:{"area":"-5","eff":"0.2","irr":"4","days":"30","factor":"0.581"}, expect:["不能为负值"], ref:"面积为负应被非负守卫拦截。" },
 { slug:"eco/solar-output", inputs:{"area":"20","eff":"0.5","irr":"4","days":"30","factor":"0.581"}, expect:["0–35%"], ref:"效率 0.5（50%）超出组件合理上限 35%，应被区间守卫拦截。" },
 { slug:"eco/waste-calculator", inputs:{"people":"25"}, expect:["1–20"], ref:"人口 25 超出 1–20 区间应被拦截。" },
+{ slug:"eco/eco-6", inputs:{"green":"30000","total":"20000","tree":"1000"}, expect:["不能大于区域总面积"], ref:"绿化：绿地面积 30000 > 总用地 20000，面积守恒校验拦截，不输出覆盖率与负未绿化比例。" },
+{ slug:"eco/eco-6", inputs:{"green":"15000","total":"20000","tree":"12000"}, expect:["重叠部分不应重复计入"], ref:"绿化：绿地 15000 + 投影 12000 已超用地 20000，提示投影重叠/重复计入，覆盖率按投影并集复核。" },
+{ slug:"eco/solid-waste", inputs:{"output":"1000","coefficient":"300","recyclePct":"80","disposePct":"50"}, expect:["已超过 100%"], ref:"固废：综合利用 80% + 处置 50% = 130% > 100%，质量守恒校验停止计算，不再把负贮存归零后出量。" },
+{ slug:"eco/solid-waste", inputs:{"output":"1000","coefficient":"300","recyclePct":"120","disposePct":"10"}, expect:["0–100%"], ref:"固废：单项比例 120% 越界，应被 0–100% 区间守卫拦截。" },
+{ slug:"eco/methane-equivalent", inputs:{"ch4":"100","gwp":"28","years":""}, expect:["未填写有效覆盖周期"], ref:"甲烷：周期留空时仅显示累计 CO₂e，不做年均化，不出现除以 0 的年均值。" },
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });

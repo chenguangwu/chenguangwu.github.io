@@ -150,8 +150,8 @@
 
     <div class="card formula-box">
   <h3>📐 计算公式</h3>
-  <div class="formula-eq">固废产生量 = 产品产量 × 产污系数；回收量 = 总量 × 回收比例；处置量 = 总量 × 处置比例；贮存量 = 总量 − 回收量 − 处置量（负值归零）</div>
-  <p class="formula-desc">产污系数取行业典型值（kg/单位）：煤炭采选 300、金属矿采选 1000、钢铁冶炼 400、火力发电 250、化工 150、建筑材料 50、造纸 200、纺织 60、食品加工 100，可切「自定义」手工填写。总量以 kg 计，≥1000 kg 时换算显示为吨；回收与处置按百分比拆分流向，剩余部分为贮存/排放，用于工业企业固废台账与合规核算参考。</p>
+  <div class="formula-eq">固废产生量 = 产品产量 × 产污系数；综合利用量 = 总量 × 综合利用比例；处置量 = 总量 × 处置比例；贮存/排放量 = 总量 − 综合利用量 − 处置量（质量守恒：三项流向之和等于总量）。比例校验：综合利用与处置比例均须在 0–100% 之间，且合计 ≤100%，超限即停止计算并提示，不得把负贮存归零后假装守恒。</div>
+  <div class="formula-desc">产污系数取行业典型值（kg/单位）：煤炭采选 300、金属矿采选 1000、钢铁冶炼 400、火力发电 250、化工 150、建筑材料 50、造纸 200、纺织 60、食品加工 100，可切「自定义」手工填写。总量以 kg 计，≥1000 kg 时换算显示为吨；综合利用与处置按百分比拆分流向，剩余部分为贮存/排放。两类比例合计超过 100% 时，各流向质量之和将大于固废总量、不满足质量守恒，页面不予计算；结果用于工业企业固废台账与合规核算参考。</div>
 </div>
 <div class="input-row">
       <label for="industry">行业类型</label>
@@ -323,17 +323,30 @@ function calc() {
   var output = parseFloat(document.getElementById('output').value) || 0;
   var unit = document.getElementById('unit').value || '单位';
   var coef = parseFloat(document.getElementById('coefficient').value) || 0;
-  var recyclePct = parseFloat(document.getElementById('recyclePct').value) || 0;
-  var disposePct = parseFloat(document.getElementById('disposePct').value) || 0;
+  var recyclePct = parseFloat(document.getElementById('recyclePct').value);
+  var disposePct = parseFloat(document.getElementById('disposePct').value);
+
+  if (output < 0 || coef < 0) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ 产量与产污系数不能为负值，请输入非负实测值。</p>';
+    return;
+  }
+  var pctMsg = '';
+  if (isNaN(recyclePct) || isNaN(disposePct) || recyclePct < 0 || disposePct < 0 || recyclePct > 100 || disposePct > 100) {
+    pctMsg = '⚠ 综合利用比例与处置比例均须在 0–100% 之间，请检查输入。';
+  } else if (recyclePct + disposePct > 100) {
+    pctMsg = '⚠ 综合利用比例 + 处置比例合计 ' + (recyclePct + disposePct).toFixed(0) + '%，已超过 100%：质量守恒下两类流向之和不得超过固废总量，请核减后再计算。';
+  }
+  if (pctMsg) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">' + pctMsg + '</p>';
+    return;
+  }
 
   var totalWaste = output * coef; // kg
   var totalWasteT = totalWaste / 1000; // 吨
 
   var recycled = totalWaste * recyclePct / 100;
   var disposed = totalWaste * disposePct / 100;
-  var stored = totalWaste - recycled - disposed; // 贮存
-
-  if (stored < 0) stored = 0;
+  var stored = totalWaste - recycled - disposed; // 贮存（比例合计 ≤100%，非负）
 
   var recycledT = recycled / 1000;
   var disposedT = disposed / 1000;
@@ -378,7 +391,6 @@ function calc() {
   html += '</div>';
 
   var storePct = 100 - recyclePct - disposePct;
-  if (storePct < 0) storePct = 0;
   html += '<div style="text-align:center;padding:14px;background:rgba(245,158,11,0.10);border-radius:10px;">';
   html += '<div style="font-size:12px;color:var(--text-muted);">贮存/排放</div>';
   html += '<div style="font-size:20px;font-weight:bold;color:var(--warning);">' + (storedT >= 1 ? storedT.toFixed(2) + ' t' : stored.toFixed(0) + ' kg') + '</div>';
@@ -404,12 +416,6 @@ function calc() {
   html += '<div style="width:' + recyclePct + '%;height:100%;background:' + levelColor + ';border-radius:4px;transition:width 0.3s;"></div>';
   html += '</div>';
   html += '</div>';
-
-  if (recyclePct + disposePct > 100) {
-    html += '<div style="margin-top:12px;padding:10px;background:rgba(239,68,68,0.10);border-radius:10px;font-size:13px;color:var(--danger);">';
-    html += '⚠️ 综合利用比例 + 处置比例超过100%，请检查输入！';
-    html += '</div>';
-  }
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
