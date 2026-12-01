@@ -1713,6 +1713,38 @@ const CASES = [
     ref: "英文病历必须列出每项实际选项与分值，使用英文选项文本；旧实现只给英文项目名或混入中文。"
   },
 
+  {
+    slug: "clinical-nursing/calc-rater-risk",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/calc-rater-risk.html','utf8');var ok=(h.indexOf(\"'评价'\")<0&&h.indexOf('__tbVerdict')<0&&h.indexOf(\"en?'Total':'总分'\")>=0&&h.indexOf(\"en?'Risk level':'风险等级'\")>=0);document.getElementById('result').innerHTML+='<div>BRHIST '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["BRHIST OK"],
+    ref: "历史表不再用“通过/未通过”关键词列，改为总分与实际风险等级；旧实现 __tbVerdict 关键词判定与风险评估无关。"
+  },
+  {
+    slug: "clinical-nursing/calc-rater-risk",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/calc-rater-risk.html','utf8');var ok=(h.indexOf('批量录入')<0&&h.indexOf('批量建档')<0&&h.indexOf('高危名单')<0&&h.indexOf('单人六维度输入')>=0);document.getElementById('result').innerHTML+='<div>BRBATCH '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["BRBATCH OK"],
+    ref: "页面只支持单人六维评估，介绍不得承诺批量录入/建档/高危名单；改为单人床旁评估与本地历史。"
+  },
+  {
+    slug: "clinical-nursing/calc-rater-risk",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/calc-rater-risk.html','utf8');var ok=(h.indexOf('不得仅凭总分作为医嘱')>=0&&h.indexOf('1.2–1.5 g/kg')<0&&h.indexOf('具体措施与间隔须结合个体状态')>=0);document.getElementById('result').innerHTML+='<div>BRADV '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["BRADV OK"],
+    ref: "翻身/敷料/蛋白建议不得作为仅凭总分的固定医嘱：改为结合耐受性、禁忌、营养与机构规程，删除固定蛋白剂量。"
+  },
+  {
+    slug: "clinical-nursing/calc-rater-risk",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/calc-rater-risk.html','utf8');var ok=(h.indexOf('__scaleDirty=true;')>=0&&h.indexOf('__scaleDirty=true;\\n                calc()')>=0);document.getElementById('result').innerHTML+='<div>BRREPLAY '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["BRREPLAY OK"],
+    ref: "历史回放必须恢复评估完成状态（__scaleDirty=true）再 calc，否则重置后回放只显示默认评分；评估状态随记录保存。"
+  },
+  {
+    slug: "clinical-nursing/calc-rater-risk",
+    inputs: { b1: "1", b2: "1", b3: "1", b4: "1", b5: "1", b6: "1" },
+    clicks: ["__scaleDirty=true;calc();var n=String(window.__EMR_NOTE||'');var ok=(n.indexOf('Q1 感觉')>=0&&n.indexOf('Q6 摩擦/剪切')>=0&&n.indexOf('6/23')>=0);document.getElementById('result').innerHTML+='<div>BREMIR '+((ok)?'OK':'BAD '+n.slice(0,80))+'</div>';"],
+    expect: ["BREMIR OK"],
+    ref: "护理摘要必须含六个维度实际选项与分值，而不只总分/等级；同一总分来自不同维度时接收者可核对依据。"
+  },
+
 ];
 async function main() {
   const only = process.argv.slice(2);
