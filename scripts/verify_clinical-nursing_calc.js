@@ -40,6 +40,7 @@ const CASES = [
     "m1": "25",
     "m4": "20"
   },
+  "clicks": ["__morseConfirmAll()"],
   "expect": [
     "【Morse 跌倒风险评估（6 项 · 满分 125）】 结果：Morse 总分 45/125 → 分级：高风险"
   ],
@@ -120,6 +121,7 @@ const CASES = [
     "b5": "1",
     "b6": "1"
   },
+  "clicks": ["document.getElementById('b1').value='1';document.getElementById('b2').value='1';document.getElementById('b3').value='1';document.getElementById('b4').value='1';document.getElementById('b5').value='1';document.getElementById('b6').value='1';__bradenConfirmAll();"],
   "expect": [
     "【Braden 压疮风险评估（6 维度 · 满分 23）】 结果：Braden 总分 6/23 → 分级：极高风险"
       ],
@@ -135,6 +137,7 @@ const CASES = [
     "b5": "4",
     "b6": "3"
   },
+  "clicks": ["document.getElementById('b1').value='4';document.getElementById('b2').value='4';document.getElementById('b3').value='4';document.getElementById('b4').value='4';document.getElementById('b5').value='4';document.getElementById('b6').value='3';__bradenConfirmAll();"],
   "expect": [
     "【Braden 压疮风险评估（6 维度 · 满分 23）】 结果：Braden 总分 23/23 → 分级：风险较低"
       ],
@@ -1742,7 +1745,7 @@ const CASES = [
   {
     slug: "clinical-nursing/calc-rater-risk",
     inputs: { b1: "1", b2: "1", b3: "1", b4: "1", b5: "1", b6: "1" },
-    clicks: ["__bradenConfirmAll();var n=String(window.__EMR_NOTE||'');var ok=(n.indexOf('Q1 感觉')>=0&&n.indexOf('Q6 摩擦/剪切')>=0&&n.indexOf('6/23')>=0);document.getElementById('result').innerHTML+='<div>BREMIR '+((ok)?'OK':'BAD '+n.slice(0,80))+'</div>';"],
+    clicks: ["document.getElementById('b1').value='1';document.getElementById('b2').value='1';document.getElementById('b3').value='1';document.getElementById('b4').value='1';document.getElementById('b5').value='1';document.getElementById('b6').value='1';__bradenConfirmAll();var n=String(window.__EMR_NOTE||'');var ok=(n.indexOf('Q1 感觉')>=0&&n.indexOf('Q6 摩擦/剪切')>=0&&n.indexOf('6/23')>=0);document.getElementById('result').innerHTML+='<div>BREMIR '+((ok)?'OK':'BAD '+n.slice(0,80))+'</div>';"],
     expect: ["BREMIR OK"],
     ref: "护理摘要必须含六个维度实际选项与分值，而不只总分/等级；同一总分来自不同维度时接收者可核对依据。"
   },
@@ -1783,6 +1786,37 @@ const CASES = [
     clicks: ["document.getElementById('m1').value='25';document.getElementById('m4').value='20';calc();startNewAssessment();var __ok=(__morseDirty===false&&window.__EMR_SUM===null&&window.__EMR_NOTE===''&&document.getElementById('m1').value==='0'&&document.getElementById('m4').value==='0');document.getElementById('res').innerHTML=__ok?'MNEW OK':'MNEW BAD dirty='+__morseDirty+' sum='+(window.__EMR_SUM===null)+' note='+String(window.__EMR_NOTE).slice(0,20);"],
     expect: ["MNEW OK"],
     ref: "开始新评估必须回到未确认默认态：不保留上一患者总分、风险等级与护理记录，避免连续评估串数据。"
+  },
+  {
+    slug: "clinical-nursing/assessor-rater-risk",
+    inputs: {m1:"25",m2:"15",m3:"30",m4:"20",m5:"20",m6:"15"},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/assessor-rater-risk.html','utf8');var ok=(h.indexOf('pos:(window.__MORSE_ROWS')>=0&&h.indexOf('__morseItemsZh')>=0&&h.indexOf('__morseItemsEn')>=0);document.getElementById('res').innerHTML+='<div>M33EMR '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["M33EMR OK"],
+    ref: "Morse 护理记录须含六项选项与分值，而不只总分/等级；仅复制记录也能核对跌倒史、步态等分项。"
+  },
+  {
+    slug: "clinical-nursing/assessor-rater-risk",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/assessor-rater-risk.html','utf8');var ok=(h.indexOf('24小时陪同')<0&&h.indexOf('1 周内复评')<0&&h.indexOf('床栏/约束须评估指征与禁忌')>=0&&h.indexOf('复评时机结合')>=0);document.getElementById('res').innerHTML+='<div>M33ADV '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["M33ADV OK"],
+    ref: "高风险措施与复评时机不得写成脱离个体条件和机构流程的固定医嘱；页面与病历统一为需评估指征、禁忌并按流程安排。"
+  },
+  {
+    slug: "clinical-nursing/assessor-rater-risk",
+    clicks: ["startNewAssessment();var __r=document.getElementById('res').innerHTML.replace(/<[^>]+>/g,' ');var __ok=(/当前为默认评分/.test(__r)&&window.__EMR_SUM===null&&window.__EMR_NOTE==='');document.getElementById('res').innerHTML=__ok?'M33DEF OK':'M33DEF BAD '+__r.slice(0,80);"],
+    expect: ["M33DEF OK"],
+    ref: "六项全为默认零分时不得生成低风险分级、护理建议或记录；须逐项确认后才计算。"
+  },
+  {
+    slug: "clinical-nursing/assessor-rater-risk",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/assessor-rater-risk.html','utf8');var ok=(h.indexOf('极高位')<0&&h.indexOf('六项量表与低中高风险')>=0&&h.indexOf('6 项计分')>=0&&h.indexOf('Morse Fall Risk Assessment')>=0);document.getElementById('res').innerHTML+='<div>M33SEO '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["M33SEO OK"],
+    ref: "标题/描述/结构化数据不得宣称不存在的“极高位”；统一为六项量表、总分 125 与低/中/高 3 级。"
+  },
+  {
+    slug: "clinical-nursing/assessor-rater-risk",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/assessor-rater-risk.html','utf8');document.getElementById('m1').value='25';document.getElementById('m2').value='15';document.getElementById('m3').value='30';document.getElementById('m4').value='20';document.getElementById('m5').value='20';document.getElementById('m6').value='15';__morseConfirmAll();var ok=(h.indexOf('assessor-rater-risk-current.csv')>=0&&h.indexOf('exportTable')<0&&(window.__MORSE_ROWS||[]).length===6&&window.__EMR_SUM&&window.__EMR_SUM.total===125);document.getElementById('res').innerHTML+='<div>M33EXP '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["M33EXP OK"],
+    ref: "导出明细必须直接使用当前六项输入与当前等级，不依赖可能滞后一秒的历史表；文件名为 current。"
   },
 
 ];
