@@ -882,6 +882,41 @@ const CASES = [
     expect: ["IVP OK"],
     ref: "预设必须同时给液量、时间与滴系数：小规模/大规模/极端工况不再只改液量、沿用上次时间与滴系数，并在标签中说明为示例。"
   },
+
+  {
+    slug: "clinical-nursing/fall-emergency-flow",
+    clicks: ["currentStep=-1;completedSteps=[];toggleStep(0);toggleStep(0);document.getElementById('progressText').textContent='FUNDO '+(currentStep===0?'OK':'BAD '+currentStep)"],
+    expect: ["FUNDO OK"],
+    ref: "撤销已完成步骤后焦点回到被撤销步骤：旧实现无论勾选还是撤销都跳到下一步，撤销末步还会变成 -1；现区分标记与撤销。"
+  },
+  {
+    slug: "clinical-nursing/bag-valve-mask",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/bag-valve-mask.html','utf8');document.getElementById('bagSize').value='BVMNOTE '+(h.indexOf('不得作为唯一临床计时依据')>=0?'OK':'BAD');"],
+    expect: ["BVMNOTE OK"],
+    ref: "节拍可靠性提示：明确后台节流、锁屏、无振动设备可能延迟或无反馈，不得作为唯一临床计时依据。"
+  },
+  {
+    slug: "clinical-nursing/restraint-check",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/restraint-check.html','utf8');document.getElementById('restraintSite').value='RDEB '+((h.indexOf('__restraint_check_timer=setTimeout')>=0&&h.indexOf(',550)')>=0)?'OK':'BAD');"],
+    expect: ["RDEB OK"],
+    ref: "快速连续勾选补写最终状态：1 秒节流改为 500ms 防抖 + 550ms 尾随，连续勾选停止后最终快照必须进入历史；旧实现直接 return 且无补写，末次状态丢失。"
+  },
+  {
+    slug: "clinical-nursing/ostomy-bag-timing",
+    inputs: { stomaType: "colostomy", outputType: "formed", baseStatus: "intact" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};var d=new Date(Date.now()-86400000);document.getElementById('lastChange').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');calc();"],
+    expect: ["Output:", "Baseplate status:", "Last change:", "Expected next change:"],
+    copyCheck: { fn: "copyResult", expect: "Expected next change:" },
+    ref: "复制建议补全评估条件：必须包含排泄物、底盘状态、上次更换和预计下次更换时间；旧版只有造口类型/间隔/预警/生成时间。"
+  },
+  {
+    slug: "clinical-nursing/assessor-pressure-risk",
+    inputs: { position: "1", duration: "2", bmi: "22", age: "50" },
+    clicks: ["globalThis.TBKit={chart:{refBar:function(sel){document.querySelector(sel).innerHTML='OLDBAR';}},util:{isEn:function(){return false},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}}};calc();document.getElementById('bmi').value='0';calc();var b=document.getElementById('resRefBar');document.getElementById('res').innerHTML+='<div>BARCLEAR '+((b&&b.innerHTML==='')?'OK':'BAD')+'</div>';"],
+    expect: ["BARCLEAR OK", "BMI 须在 10–60 之间"],
+    ref: "无效输入清除旧标尺：有效评估先画风险刻度，改成 BMI 0 再评估时必须清空标尺，避免旧患者刻度与错误提示并存。"
+  },
+
 ];
 async function main() {
   const only = process.argv.slice(2);
