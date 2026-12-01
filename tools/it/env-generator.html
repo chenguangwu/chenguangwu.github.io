@@ -741,6 +741,31 @@ function tomlValue(v) {
   return JSON.stringify(val);
 }
 
+// Docker Compose：走 YAML mapping（KEY: VALUE），不能复用 .env 的 KEY=VALUE 列表序列化——
+// `- MESSAGE="hello world"` 整项是普通标量，引号会成为值的一部分，容器拿到带引号的串。
+// Compose 插值规则：字面 $ 须写成 $$，否则会被当作变量引用展开。
+function dockerQuote(s) {
+  // 注意：replace 替换串中 $$ 只表示一个字面 $，要产出两个 $ 须写 $$$$。
+  const esc = String(s)
+    .replace(/\$/g, '$$$$')
+    .replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+    .replace(/\r/g, '\\r').replace(/\n/g, '\\n').replace(/\t/g, '\\t');
+  return '"' + esc + '"';
+}
+
+function dockerValue(v) {
+  const val = effectiveValue(v);
+  if (v.type === 'boolean') return (val === 'true') ? 'true' : 'false';
+  if (v.type === 'number') {
+    const n = Number(val);
+    return (val !== '' && isFinite(n)) ? String(n) : dockerQuote(val);
+  }
+  if (v.type === 'json') {
+    try { return JSON.stringify(JSON.parse(val)); } catch (e) { /* keep as string */ }
+  }
+  return dockerQuote(val);
+}
+
 // Generate output by format
 function generateOutput(format, vars) {
   const comment = getOptComment();
@@ -764,7 +789,7 @@ function generateOutput(format, vars) {
       lines.push('environment:');
       vars.forEach(v => {
         if (comment) lines.push('  # ' + v.key + ' (' + typeLabels[v.type] + ')');
-        lines.push('  - ' + v.key + '=' + envValue(v));
+        lines.push('  ' + v.key + ': ' + dockerValue(v));
       });
       break;
 
@@ -849,7 +874,7 @@ function highlightOutput(format, text) {
   if (format === 'shell') {
     html = html.replace(/^(export\s+)(\w+)(=)/gm, '$1<span class="hl-key">$2</span><span class="hl-eq">$3</span>');
   } else if (format === 'docker') {
-    html = html.replace(/^(\s*-\s*)(\w+)(=)/gm, '$1<span class="hl-key">$2</span><span class="hl-eq">$3</span>');
+    html = html.replace(/^(\s*)(\w+)(:)/gm, '$1<span class="hl-key">$2</span><span class="hl-eq">$3</span>');
   } else if (format === 'toml') {
     html = html.replace(/^(\[\w+\])/gm, '<span class="hl-comment">$1</span>');
     html = html.replace(/^(\w+)(\s*=\s*)/gm, '<span class="hl-key">$1</span><span class="hl-eq">$2</span>');
