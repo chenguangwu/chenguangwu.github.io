@@ -240,10 +240,33 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __readCost(id){
+  var el=document.getElementById(id);
+  var raw=(el?el.value:'').trim();
+  if(raw==='') return { v:0, err:null };            // 未填写：该项费用按 0 计（非非法值）
+  var n=Number(raw);
+  if(!isFinite(n)) return { v:NaN, err:'须为有效数字' };
+  if(n<0) return { v:n, err:'不能为负数' };
+  return { v:n, err:null };
+}
 function calc(){
-var rev=num("rev"),food=num("food"),labor=num("labor"),rent=num("rent"),util=num("util"),other=num("other");
-if(rev<=0){document.getElementById("res").innerHTML='<p>请输入营业额</p>';return;}
+var rev=NaN, food=0, labor=0, rent=0, util=0, other=0;
+var revEl=document.getElementById('rev');
+var rraw=(revEl?revEl.value:'').trim();
+var errMsg='';
+if(rraw===''){ errMsg='请填写营业额'; }
+else { rev=Number(rraw); if(!isFinite(rev)||rev<=0){ errMsg='营业额须为有效正数'; } }
+if(!errMsg){
+  var costDefs=[['food','食材成本'],['labor','人工成本'],['rent','房租'],['util','水电燃气'],['other','其他费用']];
+  var bad=[];
+  costDefs.forEach(function(c){
+    var r=__readCost(c[0]);
+    if(c[0]==='food') food=r.v; else if(c[0]==='labor') labor=r.v; else if(c[0]==='rent') rent=r.v; else if(c[0]==='util') util=r.v; else other=r.v;
+    if(r.err) bad.push(c[1]+'（'+r.err+'）');
+  });
+  if(bad.length){ errMsg='以下费用无效：'+bad.join('、')+'；各项费用须为非负数字，未填写按 0 计。'; }
+}
+if(errMsg){ document.getElementById("res").innerHTML='<p style="color:var(--danger);">'+errMsg+'</p>'; return; }
 var gross=rev-food, gm=gross/rev*100, foodRate=food/rev*100;
 var exp=labor+rent+util+other, expRate=exp/rev*100;
 var profit=gross-exp, nm=profit/rev*100;

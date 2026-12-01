@@ -361,6 +361,8 @@ var NUTRITION_PRESETS = {
 };
 function __nutriEn(){ try{ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){ return false; } }
 function __nutriUndoBtn(show){ var b=document.getElementById('nutrition-undo-btn'); if(b) b.style.display=show?'inline-flex':'none'; }
+// 示例载入后的任何手动增/删/清空都会使旧快照失效：不再用「示例前快照」覆盖后续编辑
+function __nutriInvalidateUndo(){ if(nutritionUndo){ nutritionUndo=null; __nutriUndoBtn(false); } }
 function undoNutritionPreset(){
   if(!nutritionUndo){ ToolBox.showToast(__nutriEn()?'No preset to undo':'没有可撤销的示例'); return; }
   items=nutritionUndo; nutritionUndo=null; __nutriUndoBtn(false); render();
@@ -387,6 +389,7 @@ function addFood() {
   if (!name) { ToolBox.showToast(i18nText('toast.msg955')); return; }
   if (!grams || grams <= 0) { ToolBox.showToast(i18nText('toast.msg766')); return; }
   items.push({ name, grams, ...foods[name] });
+  __nutriInvalidateUndo();
   document.getElementById('grams').value = '';
   render();
   ToolBox.showToast('已添加 ' + name);
@@ -411,6 +414,7 @@ function confirmCustom() {
   if(nums.some(function(n){ return !isFinite(n) || n<0; })){ ToolBox.showToast(en?'Weight and nutrients must be finite nonnegative numbers':'克数与营养素须为有限非负数'); return; }
   const grams = nums[0], cal = nums[1], protein = nums[2], fat = nums[3], carb = nums[4];
   items.push({ name, grams, cal, protein, fat, carb });
+  __nutriInvalidateUndo();
   document.getElementById('cName').value = '';
   document.getElementById('cCal').value = '';
   document.getElementById('cProtein').value = '';
@@ -423,6 +427,7 @@ function confirmCustom() {
 
 function removeItem(i) {
   items.splice(i, 1);
+  __nutriInvalidateUndo();
   render();
 }
 
@@ -430,6 +435,7 @@ function clearAll() {
   if (items.length === 0) return;
   if (confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all foods in this meal?":"清空本餐所有食物?"))) {
     items = [];
+    __nutriInvalidateUndo();
     render();
   }
 }

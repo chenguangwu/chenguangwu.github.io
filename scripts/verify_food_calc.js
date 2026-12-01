@@ -523,6 +523,47 @@ const CASES = [
   clicks: ["var s1=__tbFs.readFileSync(process.cwd()+'/tools/food/syrup-brix-converter.html','utf8');var s2=__tbFs.readFileSync(process.cwd()+'/tools/food/wine-alcohol-converter.html','utf8');var s3=__tbFs.readFileSync(process.cwd()+'/tools/food/convert-ratio-seasoning.html','utf8');var all=s1+s2+s3;document.getElementById('__tbProbe').textContent='FOODEN '+((all.indexOf('Convert syrup concentration')>=0&&all.indexOf('Estimate wine alcohol')>=0&&all.indexOf('Scale seasoning ratios')>=0&&all.indexOf('convert values in-browser instantly')<0)?'OK':'BAD');"],
   expect: ["FOODEN OK"],
   ref: "第883批：糖浆/红酒工具英文简介仍是通用占位句；现改为说明 Brix/SG/波美度/折射率互转与 Balling 公式估算酒精度的具体简介，并同步 food-body.json。"
+},
+
+  // food 第3批 2026-12-02
+{
+  "slug": "food/cooking-converter",
+  "afterLoad": true,
+  "clicks": ["var src=__tbFs.readFileSync(process.cwd()+'/tools/food/cooking-converter.html','utf8');var seg=src.slice(src.indexOf('function calcPortion'),src.indexOf('function fmt('));var guard=/ToolBox\\.escHtml\\(name\\)/.test(seg);var raw=/\\$\\{unit\\}\\$\\{name\\}/.test(seg);document.getElementById('__tbProbe').textContent='PORTXSS '+((guard&&!raw)?'OK':'BAD guard='+guard+' raw='+raw);"],
+  "expect": ["PORTXSS OK"],
+  "ref": "食谱缩放匹配分支食材名必须转义：源码探针断言 calcPortion 匹配分支用 ToolBox.escHtml(name) 包裹名称、不存在未转义的 ${unit}${name} 拼接。桩 DOM 会剥离标签无法忠实还原实体转义，注入 `<img src=x onerror=...>` 后结果区是否作为纯文本显示、是否不生成 img 元素，由 Puppeteer 真机覆盖。"
+},
+{
+  "slug": "food/food-calorie-counter",
+  "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/food-calorie-counter.html','utf8');var seg=h.slice(h.indexOf('function renderFoods'));var ok=/<button type=\"button\" class=\"food-btn\"/.test(seg)&&/aria-label=\"\\${f\\.name}/.test(seg)&&!/<div class=\"food-btn\"/.test(seg);document.getElementById('__tbProbe').textContent='FCKEY '+((ok)?'OK':'BAD');"],
+  "expect": ["FCKEY OK"],
+  "ref": "食物添加入口键盘可达：食物卡片由仅绑 click 的 div 改为原生 button（Tab 可达、回车/空格触发），aria-label 含名称/份量/每份热量；源码探针断言 button 标签与 aria-label 存在、div 假按钮已移除。真机覆盖焦点与按键。"
+},
+{
+  "slug": "food/food-calorie-counter",
+  "clicks": ["addFood('主食类',0);setPortion(0,'0.5');var m1=meals[0];var ok1=m1.portions===0.5&&m1.cal===87;setPortion(0,'2');var m2=meals[0];var ok2=m2.portions===2&&m2.cal===348;setPortion(0,'-5');var ok3=meals[0].cal===348;setPortion(0,'');var ok4=meals[0].portions===2;document.getElementById('__tbProbe').textContent='FCPORTION '+((ok1&&ok2&&ok3&&ok4)?'OK':'BAD '+JSON.stringify(meals[0]));"],
+  "expect": ["FCPORTION OK"],
+  "ref": "部分份量记录：米饭每份 174 kcal，0.5 份→87 kcal、2 份→348 kcal（Math.round）；负数 -5 被拒绝、份数保持 348；空串不改原值。默认态 meals 为空，注入失败不命中。真机覆盖步进按钮与份数输入框。"
+},
+{
+  "slug": "food/report-cost-profit",
+  "inputs": { "rev": "100", "food": "-10", "labor": "0", "rent": "0", "util": "0", "other": "0" },
+  "clicks": ["calc()"],
+  "expect": ["不能为负数"],
+  "ref": "费用负值守卫：营业额 100、食材成本 -10 时旧实现毛利=110；现负数被拦截并提示「不能为负数」，不输出利润结论。默认食材 4000 为非负，不含该提示，注入失败不命中。"
+},
+{
+  "slug": "food/report-cost-profit",
+  "inputs": { "rev": "100", "food": "0", "labor": "0", "rent": "0", "util": "0", "other": "0" },
+  "clicks": ["calc()"],
+  "expect": ["毛利： 100.00"],
+  "ref": "合法 0 成本不被误拦：食材成本填 0（合法值）时毛利=100−0=100.00；空串才按未填写处理，0 不被判空。"
+},
+{
+  "slug": "food/nutrition-calculator",
+  "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/nutrition-calculator.html','utf8');var callSites=(h.match(/__nutriInvalidateUndo\\(\\)/g)||[]).length;var inMutators=/function addFood[\\s\\S]*__nutriInvalidateUndo\\(\\)/.test(h)&&/function removeItem[\\s\\S]*__nutriInvalidateUndo\\(\\)/.test(h)&&/function confirmCustom[\\s\\S]*__nutriInvalidateUndo\\(\\)/.test(h)&&/function clearAll[\\s\\S]*__nutriInvalidateUndo\\(\\)/.test(h);nutritionUndo=[{name:'old'}];items=[{name:'sample'}];__nutriInvalidateUndo();var ok=callSites>=4&&inMutators&&!nutritionUndo;document.getElementById('__tbProbe').textContent='NUTUNDO '+((ok)?'OK':'BAD sites='+callSites+' mut='+inMutators);"],
+  "expect": ["NUTUNDO OK"],
+  "ref": "撤销示例不丢后续编辑：示例载入后的增/删/清空/自定义添加都会使旧快照失效（nutritionUndo 置空、隐藏撤销按钮），不再用示例前快照覆盖后续编辑；源码探针断言四个改动入口均调用失效函数，行为探针验证快照被清空。"
 }
 ];
 async function main() {
