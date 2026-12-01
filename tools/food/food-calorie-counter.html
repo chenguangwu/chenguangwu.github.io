@@ -313,12 +313,24 @@ let meals = mealsByDate[__fcState.today] || [];
 function saveMeals(){
   const today = __fcToday();
   mealsByDate[today] = meals;
+  const payload = JSON.stringify(mealsByDate);
   try {
-    localStorage.setItem('toolbox_meals_by_date', JSON.stringify(mealsByDate));
+    localStorage.setItem('toolbox_meals_by_date', payload);
+    // 回读校验：配额已满 / 隐私模式下 setItem 可能静默不落盘，必须读回比对，避免谎报成功
+    const back = JSON.parse(localStorage.getItem('toolbox_meals_by_date') || 'null');
+    if (!back || JSON.stringify(back) !== payload) throw new Error('readback mismatch');
+    return true;
   } catch(e){
-    // 存储空间不足：旧记录保留在内存，提示先导出备份并清理，不再静默截断覆盖
-    ToolBox.showToast(__fcEn()?'Storage is full; old records are kept in memory. Export a backup and remove some old entries to free space.':'本机存储空间已满，旧记录已保留在内存中；请先导出备份并删除部分旧记录释放空间。', 'error');
+    ToolBox.showToast(__fcEn()?'Storage unavailable; changes are kept in memory only. Export a backup and free space, then retry.':'本机存储不可用，改动仅保留在内存中；请先导出备份、清理空间后重试。', 'error');
+    return false;
   }
+}
+function __fcSnapshot(){
+  return { meals: meals.slice(), byDate: JSON.parse(JSON.stringify(mealsByDate)) };
+}
+function __fcRestore(snap){
+  meals = snap.meals.slice();
+  mealsByDate = JSON.parse(JSON.stringify(snap.byDate));
 }
 
 function renderHistory(){
@@ -351,17 +363,19 @@ function copyDay(d){
   const prev = mealsByDate[d];
   if(!prev || !prev.length){ ToolBox.showToast(__fcEn()?'No record on that date':'该日没有可沿用的记录', 'error'); return; }
   if(meals.length && !confirm((__fcEn()?'Append ' + prev.length + ' items from ' + d + ' to today?':'确定追加 ' + d + ' 的 ' + prev.length + ' 条记录到今日？'))) return;
+  const snap = __fcSnapshot();
   const nowTime = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
   meals = meals.concat(prev.map(function(m){ return { name: m.name, base: m.base, portions: m.portions, cal: m.cal, unit: m.unit, emoji: m.emoji, time: nowTime }; }));
-  saveMeals();
+  if(!saveMeals()){ __fcRestore(snap); render(); return; }
   render();
   ToolBox.showToast((__fcEn()?'Copied ':'已沿用 ') + prev.length + (__fcEn()?' items':' 条记录'), 'success');
 }
 
 function deleteDay(d){
   if(!confirm(__fcEn()?'Delete all records on ' + d + '? This cannot be undone locally.':'确定删除 ' + d + ' 的全部记录？本机操作，不可撤销。')) return;
+  const snap = __fcSnapshot();
   delete mealsByDate[d];
-  saveMeals();
+  if(!saveMeals()){ __fcRestore(snap); render(); renderHistory(); return; }
   render();
   renderHistory();
 }
@@ -403,9 +417,10 @@ function onBackupFile(input){
       });
       if(added === 0){ ToolBox.showToast(__fcEn()?'Backup contains no valid records':'备份中没有可导入的有效记录', 'error'); return; }
       if(!confirm((__fcEn()?'Import ' + added + ' backup items? Same-day existing records are kept and merged.':'导入备份 ' + added + ' 条记录？同日已有记录将合并保留。'))) return;
+      const snap = __fcSnapshot();
       mealsByDate = merged;
       meals = mealsByDate[__fcToday()] || [];
-      saveMeals();
+      if(!saveMeals()){ __fcRestore(snap); render(); renderHistory(); return; }
       render();
       renderHistory();
       ToolBox.showToast((__fcEn()?'Imported ':'已导入 ') + added + (__fcEn()?' items':' 条记录'), 'success');
@@ -446,15 +461,17 @@ function copyYesterday() {
   const prev = mealsByDate[key];
   if (!prev || !prev.length) { ToolBox.showToast(__fcEn() ? 'No record yesterday to carry over' : '昨日没有可沿用的记录', 'error'); return; }
   if (meals.length && !confirm(__fcEn() ? 'Today already has records. Append ' + prev.length + ' records from yesterday?' : '今日已有记录，确定追加昨日 ' + prev.length + ' 条？')) return;
+  const snap = __fcSnapshot();
   const nowTime = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
   meals = meals.concat(prev.map(m => ({ name: m.name, base: m.base, portions: m.portions, cal: m.cal, unit: m.unit, emoji: m.emoji, time: nowTime })));
-  saveMeals();
+  if(!saveMeals()){ __fcRestore(snap); render(); return; }
   render();
   ToolBox.showToast('已沿用昨日 ' + prev.length + ' 条记录', 'success');
 }
 
 function addFood(category, idx) {
   const food = FOODS[category][idx];
+  const snap = __fcSnapshot();
   meals.push({
     name: food.name,
     base: food.cal,
@@ -464,7 +481,7 @@ function addFood(category, idx) {
     emoji: food.emoji,
     time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
   });
-  saveMeals();
+  if(!saveMeals()){ __fcRestore(snap); render(); return; }
   render();
   ToolBox.showToast(`+ ${food.cal} 千卡`, 'success');
 }
@@ -480,11 +497,12 @@ function setPortion(idx, raw) {
     render();
     return;
   }
+  const snap = __fcSnapshot();
   const base = (typeof m.base === 'number' && isFinite(m.base)) ? m.base : m.cal;
   m.base = base;
   m.portions = p;
   m.cal = Math.round(base * p);
-  saveMeals();
+  if(!saveMeals()){ __fcRestore(snap); render(); return; }
   render();
 }
 
@@ -498,16 +516,18 @@ function stepPortion(idx, delta) {
 }
 
 function removeMeal(idx) {
+  const snap = __fcSnapshot();
   meals.splice(idx, 1);
-  saveMeals();
+  if(!saveMeals()){ __fcRestore(snap); render(); return; }
   render();
 }
 
 function clearMeals() {
   if (meals.length === 0) return;
   if (confirm('确定清空今日记录？')) {
+    const snap = __fcSnapshot();
     meals = [];
-    saveMeals();
+    if(!saveMeals()){ __fcRestore(snap); render(); return; }
     render();
   }
 }
