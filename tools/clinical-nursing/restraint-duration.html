@@ -368,23 +368,23 @@ function calc(){
     var resumeTime = new Date(loosenTime.getTime() + cfg.duration * 60000);
     if(resumeTime >= endTime){
       var __enEnd = __emrEn();
-      scheduleHtml += '<div class="schedule-item"><span class="time">' + formatTime(loosenTime) + '</span><span class="action">' + (__enEnd
-        ? 'Start release and assess skin/perfusion; the ' + cfg.duration + '-minute release would pass the restraint end time ' + formatTime(endTime) + ', so it ends at the actual end time and is not re-applied.'
-        : (en?'Start release and assess skin/perfusion; the '+cfg.duration+'-minute release would pass the end time '+formatTime(endTime)+', so it ends at the actual end time without re-application.':'开始松解并评估皮肤及血运；本次松解 '+cfg.duration+' 分钟会越过约束结束时刻 '+formatTime(endTime)+'，按实际结束时刻终止，不再重新约束。')) + '</span></div>';
+      scheduleHtml += '<div class="schedule-item"><span class="time">' + formatScheduleTime(loosenTime,start) + '</span><span class="action">' + (__enEnd
+        ? 'Start release and assess skin/perfusion; the ' + cfg.duration + '-minute release would pass the restraint end time ' + formatScheduleTime(endTime,start) + ', so it ends at the actual end time and is not re-applied.'
+        : (en?'Start release and assess skin/perfusion; the '+cfg.duration+'-minute release would pass the end time '+formatScheduleTime(endTime,start)+', so it ends at the actual end time without re-application.':'开始松解并评估皮肤及血运；本次松解 '+cfg.duration+' 分钟会越过约束结束时刻 '+formatScheduleTime(endTime,start)+'，按实际结束时刻终止，不再重新约束。')) + '</span></div>';
       scheduleRows.push({t:loosenTime.getTime(), r:endTime.getTime(), note:en?'Release; ends at the restraint end time without re-application':'松解；到约束结束时刻终止，不再重新约束'});
       count++;
       break;
     }
-    scheduleRows.push({t:loosenTime.getTime(), r:resumeTime.getTime(), note:en?'Release and assess skin/perfusion; re-apply about '+formatTime(resumeTime):'松解并评估皮肤/血运；约 '+formatTime(resumeTime)+' 重新约束'});
-    scheduleHtml += '<div class="schedule-item"><span class="time">' + formatTime(loosenTime) + '</span><span class="action">' + (en
-      ? 'Release restraint for ' + cfg.duration + ' min; assess skin/perfusion (re-apply about ' + formatTime(resumeTime) + ')'
-      : '松解约束 ' + cfg.duration + '分钟，评估皮肤及血运（约 ' + formatTime(resumeTime) + ' 重新约束）') + '</span></div>';
+    scheduleRows.push({t:loosenTime.getTime(), r:resumeTime.getTime(), note:en?'Release and assess skin/perfusion; re-apply about '+formatScheduleTime(resumeTime,start):'松解并评估皮肤/血运；约 '+formatScheduleTime(resumeTime,start)+' 重新约束'});
+    scheduleHtml += '<div class="schedule-item"><span class="time">' + formatScheduleTime(loosenTime,start) + '</span><span class="action">' + (en
+      ? 'Release restraint for ' + cfg.duration + ' min; assess skin/perfusion (re-apply about ' + formatScheduleTime(resumeTime,start) + ')'
+      : '松解约束 ' + cfg.duration + '分钟，评估皮肤及血运（约 ' + formatScheduleTime(resumeTime,start) + ' 重新约束）') + '</span></div>';
     count++;
   }
   if(count === 0){
     scheduleHtml += '<div class="schedule-item"><span class="time">—</span><span class="action">' + (en ? 'Total duration is shorter than the release interval; no scheduled release is needed, but assess skin and distal perfusion before the end.' : '总时长短于松解间隔，期间无需定时松解；结束前评估皮肤与末梢血运。') + '</span></div>';
   }
-  scheduleHtml += '<div class="schedule-item" style="border-color:var(--primary);"><span class="time">' + formatTime(endTime) + '</span><span class="action">' + (en ? 'Restraint ends; assess whether to continue' : '约束结束，评估是否继续约束') + '</span></div>';
+  scheduleHtml += '<div class="schedule-item" style="border-color:var(--primary);"><span class="time">' + formatScheduleTime(endTime,start) + '</span><span class="action">' + (en ? 'Restraint ends; assess whether to continue' : '约束结束，评估是否继续约束') + '</span></div>';
   scheduleRows.push({t:endTime.getTime(), r:null, note:en?'Restraint ends; assess whether to continue':'约束结束，评估是否继续约束'});
   
   const __g3=scheduleHtml;document.getElementById('schedule').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
@@ -451,6 +451,17 @@ function formatTime(d){
   var m = d.getMinutes().toString().padStart(2,'0');
   return h + ':' + m;
 }
+function formatScheduleTime(d,start){
+  var day0=new Date(start.getFullYear(),start.getMonth(),start.getDate()).getTime();
+  var day1=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
+  var diff=Math.round((day1-day0)/86400000);
+  var prefix='';
+  var en=__emrEn();
+  if(diff===1) prefix=en?'next day ':'次日 ';
+  else if(diff>1) prefix=(en?('day '+(diff+1)+' '):('第'+(diff+1)+'天 '));
+  var q=function(x){return (x<10?'0':'')+x;};
+  return prefix+(d.getMonth()+1)+'-'+q(d.getDate())+' '+formatTime(d);
+}
 
 function copyResult(){
   var cfg = typeConfig[currentType];
@@ -462,7 +473,7 @@ function copyResult(){
   }
   var plan=window.__RESTRAINT_PLAN;
   var rows=(plan&&plan.schedule)||[];
-  function fmt(ts){ var d=new Date(ts); function q(x){return (x<10?'0':'')+x;} return (d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes()); }
+  function fmt(ts){ var d=new Date(ts); var st=new Date(plan?plan.start:Date.now()); function q(x){return (x<10?'0':'')+x;} var d0=new Date(st.getFullYear(),st.getMonth(),st.getDate()).getTime();var d1=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();var dd=Math.round((d1-d0)/86400000);var pre=dd===1?(en?'next day ':'次日 '):(dd>1?(en?('day '+(dd+1)+' '):('第'+(dd+1)+'天 ')):'');return pre+(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes()); }
   var text = en
     ? ('Restraint release plan\nType: '+cfg.nameEn+'\nRelease interval: every '+cfg.interval+' hours\nRelease duration: '+cfg.duration+' minutes\nTotal restraint duration: '+document.getElementById('totalHours').value+' hours\nPlan (dates and times):\n'+rows.map(function(x,i){return (i+1)+'. '+fmt(x.t)+(x.r?' -> '+fmt(x.r):'')+'  '+x.note;}).join('\n')+'\nGenerated: '+new Date().toLocaleString('en-US'))
     : ('约束松解计划\n约束类型：'+cfg.name+'\n松解间隔：每'+cfg.interval+'小时松解一次\n每次松解：'+cfg.duration+'分钟\n约束总时长：'+document.getElementById('totalHours').value+'小时\n排程（日期与时刻）：\n'+rows.map(function(x,i){return (i+1)+'. '+fmt(x.t)+(x.r?' → 约 '+fmt(x.r):'')+'　'+x.note;}).join('\n')+'\n生成时间：'+new Date().toLocaleString('zh-CN'));

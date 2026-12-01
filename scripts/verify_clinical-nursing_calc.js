@@ -241,10 +241,10 @@ const CASES = [
     "currentType='dialysis';calc()"
   ],
   "expect": [
-    "封管液 高浓度肝素盐水 1000 U/mL",
-    "肝素总量 4,800 U"
+    "生理盐水（不含肝素）",
+    "当前所选封管液浓度偏低"
   ],
-  "ref": "B3 回归：透析导管 + 注入生理盐水封管液（旧实现按 saline 算 ⇒ 肝素 0，错误）。修正后导管类型强制高浓度肝素 1000 U/mL：每腔冲管 2+1=3.0 mL、总冲管 6.0 mL；封管每腔 2×1.2=2.4 ⇒ 总封管 4.8 mL；肝素 4.8×1000=4800 U。默认态 CVC+生理盐水 ⇒ 无肝素，零交集。"
+  "ref": "透析导管不再静默改写：用户选生理盐水时保留所选浓度、肝素 0，并在病历提示浓度偏低/未自动改写；旧实现强制 1000 U/mL 得 4800 U，与下拉不一致。"
 },
 {
   "slug": "clinical-nursing/cycle-7",
@@ -549,8 +549,8 @@ const CASES = [
   },
   "clicks": ["calc()"],
   "expect": [
-    "（约 12:15 重新约束）",
-    "（约 16:15 重新约束）"
+    "（约 6-15 12:15 重新约束）",
+    "（约 6-15 16:15 重新约束）"
   ],
   "ref": "D-N39 松解点单一来源：08:00 起 8 小时、每 2 小时松解 15 分钟 ⇒ 松解点 10:00 / 12:00 / 14:00 / 16:00（旧实现把 15 分钟松解并入推进，得到 10:00 / 12:15 / 14:30 / 16:00）。新增「约 HH:15 重新约束」为旧实现完全不存在的文案，且 12:15/16:15 只在正确排程下出现。"
 },
@@ -587,7 +587,7 @@ const CASES = [
   },
   "clicks": ["calc()"],
   "expect": [
-    "会越过约束结束时刻 10:06",
+    "会越过约束结束时刻 6-15 10:06",
     "按实际结束时刻终止，不再重新约束"
   ],
   "ref": "结束边界：2.1h 从 08:00 起，10:00 开始松解 15 分钟会到 10:15，晚于结束 10:06；修复后按实际结束终止、不生成 10:15 重新约束。默认 4h 无该文案 ⇒ 强判别。"
@@ -1373,7 +1373,7 @@ const CASES = [
   {
     slug: "clinical-nursing/cvc-maintenance",
     clicks: ["calc()"],
-    clicks: ["calc();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cvc-maintenance.html','utf8');var ok=(h.indexOf('实际采用封管液')>=0&&h.indexOf('肝素总量：')>=0&&h.indexOf('封管液不适用于透析导管')>=0);document.getElementById('result').innerHTML+='<div>CVC20 '+(ok?'OK':'BAD')+'</div>';"],
+    clicks: ["calc();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cvc-maintenance.html','utf8');var ok=(h.indexOf('实际采用封管液')>=0&&h.indexOf('肝素总量：')>=0&&h.indexOf('未自动改写')>=0&&h.indexOf('高浓度肝素或枸橼酸')>=0);document.getElementById('result').innerHTML+='<div>CVC20 '+(ok?'OK':'BAD')+'</div>';"],
     expect: ["CVC20 OK", "总封管量：4.5 mL"],
     ref: "CVC 复制包含实际封管液、浓度与肝素总量：复制文本不再只有导管/腔数/液量；双腔生理盐水封管时明确 0 U/mL、0 U，透析强制换算时提示核对。"
   },
@@ -1573,6 +1573,41 @@ const CASES = [
     clicks: ["calc();var n=String(window.__EMR_NOTE||'');document.getElementById('result').innerHTML+='<div>IVRED '+((n.indexOf('20–30%')<0&&n.indexOf('20-30%')<0&&n.indexOf('不提供统一减速比例')>=0&&n.indexOf('个体化评估')>=0)?'OK':'BAD')+'</div>';"],
     expect: ["IVRED OK"],
     ref: "删除未经核实的 20–30% 统一减速比例，改为按处方、药液与患者状况由临床人员个体化评估；中英文摘要一致。"
+  },
+
+  {
+    slug: "clinical-nursing/assessor-pressure-risk",
+    inputs: { position: "2", duration: "6", bmi: "30", age: "75" },
+    clicks: ["calc();var n=String(window.__EMR_NOTE||'');document.getElementById('res').innerHTML+='<div>APOS '+((n.indexOf('胸部')>=0&&n.indexOf('髂前上棘')>=0&&n.indexOf('骶尾')<0&&n.indexOf('手术护理人员确认')>=0)?'OK':'BAD '+n.slice(0,80))+'</div>';"],
+    expect: ["APOS OK"],
+    ref: "俯卧位高风险摘要必须引用本次实际受压部位（胸部/髂前上棘/膝部/足背），不得固定写骶尾/足跟/枕部；并标明需手术护理人员结合术式确认。"
+  },
+  {
+    slug: "clinical-nursing/cvc-maintenance",
+    inputs: { lumens: "2", flushType: "heparin5000", cathVol: "2", extraFlush: "1" },
+    clicks: ["currentType='dialysis';calc();var s=window.__EMR_SUM;document.getElementById('result').innerHTML+='<div>CVCD '+((s&&s.ft==='heparin5000'&&s.lockConc===5000&&s.forced===false)?'OK':'BAD '+JSON.stringify({ft:s&&s.ft,c:s&&s.lockConc,f:s&&s.forced}))+'</div>';"],
+    expect: ["CVCD OK"],
+    ref: "透析导管尊重所选 5000 U/mL 封管液，不再静默覆盖为 1000；输入、结果、病历浓度保持一致。旧实现 lockKey 恒为 heparin1000。"
+  },
+  {
+    slug: "clinical-nursing/restraint-duration",
+    inputs: { startTime: "23:00", totalHours: "4" },
+    clicks: ["calc();var sh=document.getElementById('schedule').innerHTML;var cap='';var old=ToolBox.copyText;ToolBox.copyText=function(t){cap=t;};copyResult();ToolBox.copyText=old;document.getElementById('result').innerHTML+='<div>RDATE '+((/次日 6-16 01:00/.test(sh)&&/次日 6-16 03:00/.test(sh)&&/次日 6-16 01:00/.test(cap))?'OK':'BAD '+sh.slice(0,80))+'</div>';"],
+    expect: ["RDATE OK"],
+    ref: "23:00 起 4 小时跨日：01:00 与结束 03:00 必须标次日并带日期，复制同步；旧显示仅 HH:MM，无法辨认跨日。"
+  },
+  {
+    slug: "clinical-nursing/oxygen-concentration",
+    inputs: { flowRate: "" },
+    clicks: ["calc();var s=window.__EMR_SUM,n=window.__EMR_NOTE;var cap='',t='';var oc=ToolBox.copyText,ot=ToolBox.showToast;ToolBox.copyText=function(x){cap=x;};ToolBox.showToast=function(x){t=x;};copyResult();ToolBox.copyText=oc;ToolBox.showToast=ot;document.getElementById('result').innerHTML+='<div>OXYCP '+((!s&&!n&&cap===''&&t!=='')?'OK':'BAD')+'</div>';"],
+    expect: ["OXYCP OK"],
+    ref: "清空流量后无有效结果时必须禁止复制，只提示补填；旧实现 copyResult 仍按空流量拼接 —% 记录。"
+  },
+  {
+    slug: "clinical-nursing/tracheostomy-dressing",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/tracheostomy-dressing.html','utf8');var ok=(h.indexOf('__tracheostomy_dressing_timer')>=0&&h.indexOf('1050-(now-__tracheostomy_dressing_last)')>=0&&h.indexOf('setTimeout(function(){ __tracheostomy_dressing_timer=null')>=0);document.getElementById('result').innerHTML+='<div>TRDEB '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["TRDEB OK"],
+    ref: "1 秒节流内再次变化必须安排尾随保存，输入稳定后写入最终计划；旧实现直接 return，最终计划不落历史/CSV。"
   },
 
 ];
