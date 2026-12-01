@@ -2097,6 +2097,34 @@ const CASES = [
     ref: "Unix 秒 1600000000 = 2020-09-13T12:26:40.000Z（UTC）。踩坑：默认 1700000000，注入值撞默认会逃生。",
   },
   {
+    slug: "it/time-format-converter",
+    inputs: { inTime: "1000", tsUnit: "ms" },
+    clicks: ["convertTime()"],
+    expect: ["1970-01-01T00:00:01.000Z"],
+    ref: "第7批：显式选择毫秒单位，短时间戳 1000 按毫秒换算 = 1970-01-01 00:00:01；旧逻辑纯按位数推断，10 位被当秒 ⇒ 00:16:40。",
+  },
+  {
+    slug: "it/time-format-converter",
+    inputs: { inTime: "1000", tsUnit: "sec" },
+    clicks: ["convertTime()"],
+    expect: ["1970-01-01T00:16:40.000Z"],
+    ref: "第7批：显式选择秒单位，1000 秒 = 1970-01-01 00:16:40；与上一条同一输入不同单位对照，证明单位选择生效。",
+  },
+  {
+    slug: "it/time-format-converter",
+    inputs: { inTime: "0001-01-01T00:00:00Z" },
+    clicks: ["convertTime()"],
+    expect: ["0001-01-01T00:00:00.000Z"],
+    ref: "第7批：早期年份 0001 的 ISO 时间必须保留年份；旧探测用 Date.UTC(1,…) 被映射到 1901 年而误拒。",
+  },
+  {
+    slug: "it/time-format-converter",
+    inputs: { inTime: "0099-12-31T23:59:59Z" },
+    clicks: ["convertTime()"],
+    expect: ["0099-12-31T23:59:59.000Z"],
+    ref: "第7批：0099 年边界（0–99 映射陷阱区间）必须原样解析，不得映射到 1999。",
+  },
+  {
     slug: "it/bayes-theorem",
     inputs: {"prior":"0","likelihood":"0.9","falsePositive":"0.05"},
     clicks: ["calculate();var s=document.getElementById('output').innerHTML;var p=s.indexOf('边界说明');document.getElementById('__tbProbe').textContent='BAYES0 '+s.slice(p,p+160).replace(/<[^>]*>/g,'');"],
@@ -5398,6 +5426,24 @@ const CASES = [
   },
   {
     slug: "it/caesar-cipher",
+    clicks: ["document.getElementById('onlyAlpha').checked=false;setMode('brute');var n=Object.keys(window._bruteResults||{}).length;document.getElementById('__tbProbe').textContent='CABRF94 '+(n===94?'OK':'BAD '+n);"],
+    expect: ["CABRF94 OK"],
+    ref: "第7批：全 ASCII 模式暴力破解必须枚举 1..94（MOD 95）；旧实现无论字符集都只遍历 1..25，ASCII 移位 26–94 全部漏解。",
+  },
+  {
+    slug: "it/caesar-cipher",
+    clicks: ["document.getElementById('onlyAlpha').checked=true;setMode('brute');var n=Object.keys(window._bruteResults||{}).length;document.getElementById('__tbProbe').textContent='CABRF25 '+(n===25?'OK':'BAD '+n);"],
+    expect: ["CABRF25 OK"],
+    ref: "第7批：字母模式仍为 1..25 种移位，与 ASCII 94 种形成对照；切换模式后破解条数与移位滑块上限同步适配。",
+  },
+  {
+    slug: "it/caesar-cipher",
+    clicks: ["var e=caesarShift('Hi! 2024',50,false,true,true);var d=caesarShift(e,50,false,true,false);document.getElementById('__tbProbe').textContent='CAR50 '+(d==='Hi! 2024'?'OK':'BAD');"],
+    expect: ["CAR50 OK"],
+    ref: "第7批：ASCII 模式移位 50（>25）加密→解密往返还原，证明 mod 95 边界内任意移位可用。",
+  },
+  {
+    slug: "it/caesar-cipher",
     clicks: ["document.getElementById('__tbProbe').textContent='CADEDUP '+(/history\\.findIndex\\(function/.test(String(saveHistory))?'D':'N');"],
     expect: ["CADEDUP D"],
     ref: "IT-N141：saveHistory 必须按「完整输入+参数」对全部历史 findIndex 去重（不只看最新一条），否则前缀逐字写入刷满 20 条。旧实现仅比对 history[0] ⇒ CADEDUP N。真实防抖写入与去重条数由 JSDOM 真机脚本覆盖。",
@@ -6290,6 +6336,16 @@ const CASES = [
       "COPYINV OK"
     ],
     "ref": "第1059批：输入变化触发的 testRegex 必须同时递增 copy 通道版本，使旧复制 Worker 回包失效；旧实现只失效 test，旧 copy 仍可写入剪贴板 ⇒ 不递增。"
+  },
+  {
+    "slug": "it/regex",
+    "clicks": [
+      "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/regex.html','utf8');var cell=__regexCsvCell('a\"b');document.getElementById('__tbProbe').textContent='RXCSV '+((h.indexOf('__rxLastMatches')>=0&&h.indexOf('regex-matches.csv')>=0&&cell==='\"a\"\"b\"')?'OK':'BAD cell='+cell);"
+    ],
+    "expect": [
+      "RXCSV OK"
+    ],
+    "ref": "第7批：导出 CSV 从当前匹配快照逐项生成（# / Match / Group n / Index），CSV 双引号按 \"\" 转义；旧导出是历史摘要表 exportTable('#regexTable')，不含匹配项。真机端到端快照由 Puppeteer 覆盖。"
   },
   {
     "slug": "it/regex",
@@ -7830,8 +7886,15 @@ const CASES = [
     inputs: {},
     clicks: ["document.getElementById('formatSelect').value='docker';document.getElementById('optBase64').checked=true;document.getElementById('optQuote').checked=true;document.getElementById('keyInput').value='DB_PASSWORD';document.getElementById('valInput').value='s3cr3t';document.getElementById('typeInput').value='secret';addVariable();"],
     dumpIds: ["previewSize", "varCount"],
-    expect: ["78 B", "1 个变量"],
-    ref: "同时打开 Base64 与引号开关：secret 型经 b64Encode('s3cr3t')=czNjcjN0，再被 quote 开关包上双引号 ⇒ 输出行以「  - DB_PASSWORD=」开头、值为带双引号的 czNjcjN0。docker 分支每个变量后不补空行。产出 = 38+1 + 12+1 + 26 = 78 B。python 复算该串 .encode() 长度 = 78。",
+    expect: ["77 B", "1 个变量"],
+    ref: "第7批：Compose 分支改用 YAML mapping。secret 型经 b64Encode('s3cr3t')=czNjcjN0，dockerValue 以双引号安全引用 ⇒ 输出行为「  DB_PASSWORD: \"czNjcjN0\"」，不再是旧的列表项 `- DB_PASSWORD=...`。产出 = 注释头 38+1 + environment: 12+1 + 映射行 25 = 77 B（node Buffer.byteLength 复算）。",
+  },
+  {
+    slug: "it/env-generator",
+    inputs: {},
+    clicks: ["document.getElementById('formatSelect').value='docker';document.getElementById('keyInput').value='MESSAGE';document.getElementById('valInput').value='hello world';document.getElementById('typeInput').value='string';addVariable();document.getElementById('keyInput').value='PRICE';document.getElementById('valInput').value='price $5';document.getElementById('typeInput').value='string';addVariable();document.getElementById('keyInput').value='HASH';document.getElementById('valInput').value='a#b c';document.getElementById('typeInput').value='string';addVariable();var raw=document.getElementById('previewCode').dataset.raw||'';document.getElementById('__tbProbe').textContent='ENVDKR '+((raw.indexOf('MESSAGE: \"hello world\"')>=0&&raw.indexOf('PRICE: \"price $$5\"')>=0&&raw.indexOf('HASH: \"a#b c\"')>=0)?'OK':'BAD');"],
+    expect: ["ENVDKR OK"],
+    ref: "第7批：Compose mapping 下字符串值统一按 YAML 双引号安全引用：空格/# 保留在引号串内不改变解析；Compose 插值规则把字面 $ 写成 $$（price $5 ⇒ price $$5）。旧 `- KEY=\"...\"` 列表形态整项是普通标量，引号会成为值的一部分。探针读 previewCode.dataset.raw。",
   },
   {
     slug: "it/env-generator",
@@ -14295,9 +14358,10 @@ const CASES = [
       "inTime": "abc123测试"
     },
     "expect": [
-      "abc123测试\n无法解析时间，请输入合法值"
+      "abc123测试",
+      "无法解析时间，请输入合法值"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"inTime\":\"abc123测试\"}，输出区含「abc123测试\n无法解析时间，请输入合法值」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"inTime\":\"abc123测试\"}，输出区含输入回显与「无法解析时间，请输入合法值」；第7批新增单位 select 后两元素不再相邻，锚点拆为两条独立子串。默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "it/tmux-cheatsheet",
