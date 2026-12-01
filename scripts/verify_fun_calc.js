@@ -424,6 +424,36 @@ const CASES = [
     ref: "第1批·示例独立预览回归锁：loadSample 只把示例文本填入输入框供预览，不计入累计按键、不写本地存储；调用后全局 total 必须仍为 0、counts 为空、输入框非空。旧实现把示例字符累加到真实统计并持久化 ⇒ 单次 total=45（字母35+空格9+句点1），锚定 BAD。默认态输入框为空 ⇒ 不命中。",
   },
   {
+    slug: "fun/keyboard-heatmap",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/keyboard-heatmap.html','utf8'));var h=String((document.getElementById('kbd')||{}).innerHTML||'');var okSrc=src.indexOf('Array.isArray(entry)')>=0&&src.indexOf(\"key==='wide'\")>=0;var okDom=h.indexOf('data-key=\"wide\"')<0&&h.indexOf('data-key=\"space\"')<0;document.getElementById('__tbProbe').textContent='KHKEY '+(okSrc&&okDom?'OK':'BAD src='+okSrc+' dom='+okDom);"],
+    expect: ["KHKEY OK"],
+    ref: "第1批·宽/空格标记回归锁：LAYOUT 元组第二元素 wide/space 是宽度属性而非键位，渲染必须按 Array.isArray 区分键值与标记，不得生成 data-key=wide/space 的多余按键；空格本身仍作为真实键位 data-key=\" \" 保留。旧实现 grp.forEach 把 'wide'/'space' 当独立键遍历 ⇒ 特殊键旁多出 WIDE/SPACE 假键。",
+  },
+  {
+    slug: "fun/daily-riddle",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/daily-riddle.html','utf8'));var ok=src.indexOf('computePercentile')<0&&src.indexOf('超越了约')<0&&src.indexOf('Beat %')<0&&src.indexOf('localGrade')>=0&&src.indexOf('grade: grade')>=0;document.getElementById('__tbProbe').textContent='DRANK '+(ok?'OK':'BAD');"],
+    expect: ["DRANK OK"],
+    ref: "第1批·虚构超越率回归锁：删除固定公式生成的群体百分位（computePercentile / “你超越了约 x% 玩家” / Beat % 列），改为只依据本次作答与提示次数的本地趣味评级 localGrade，历史记录存 grade 而非 pct；结果区、历史列表、统计表与 CSV 同步。旧实现按难度基线减提示次数编造伪精确百分位，无真实玩家分布。",
+  },
+  {
+    slug: "fun/whack-a-mole",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/whack-a-mole.html','utf8'));var okSrc=src.indexOf('function isExpired')>=0&&src.indexOf('function endGame')>=0&&src.indexOf('Date.now()>=deadline')>=0;state='go';deadline=Date.now()-1;hits=0;miss=0;blanks=0;score=0;hit(0);var okDom=(state==='done'&&hits===0&&blanks===0&&score===0);document.getElementById('__tbProbe').textContent='WMBOUND '+(okSrc&&okDom?'OK':'BAD src='+okSrc+' dom='+okDom+' state='+state+' hits='+hits);"],
+    expect: ["WMBOUND OK"],
+    ref: "第1批·到期边界回归锁：点击/生成前按实际截止时间 Date.now()>=deadline 判定，统一走幂等 endGame() 只结算一次；把 deadline 置为过去后 hit(0) 必须立即进入 done 且不再加分/扣分（hits=0、blanks=0、score=0）。旧实现仅在 100ms 计时回调里判结束，到期后到下次回调前的点击仍可计分，后台调度延迟会扩大漏网窗口。",
+  },
+  {
+    slug: "fun/othello",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/othello.html','utf8'));var ok=src.indexOf('role=\"grid\"')>=0&&src.indexOf('ArrowUp')>=0&&src.indexOf(\"e.key === 'Enter'\")>=0&&src.indexOf('syncBoardAria')>=0&&src.indexOf('othello-announce')>=0;document.getElementById('__tbProbe').textContent='OTKEY '+(ok?'OK':'BAD');"],
+    expect: ["OTKEY OK"],
+    ref: "第1批·黑白棋键盘回归锁：棋盘可聚焦（tabindex/role=grid），方向键移动键盘光标、Enter/空格落子，syncBoardAria 同步回合与可落子数到 aria-label，aria-live 播报落子与终局；人机与双人对局共用同一落子入口。旧实现仅绑定鼠标/触摸，无棋格焦点与键盘入口。",
+  },
+  {
+    slug: "fun/minesweeper",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/minesweeper.html','utf8'));var ok=src.indexOf('focusCell')>=0&&src.indexOf('ArrowUp')>=0&&src.indexOf(\"role', 'button'\")>=0&&src.indexOf(\"e.key === 'f'\")>=0&&src.indexOf('ms-announce')>=0;document.getElementById('__tbProbe').textContent='MSKEY '+(ok?'OK':'BAD');"],
+    expect: ["MSKEY OK"],
+    ref: "第1批·扫雷键盘回归锁：每格 role=button + 漫游 tabindex，focusCell 方向键移动焦点，回车揭开、F 键标旗，aria-label 同步格子状态，aria-live 播报标旗与胜负。旧实现格子仅绑定鼠标按下与触摸长按，键盘无法翻开或标旗。",
+  },
+  {
     slug: "fun/coin-flip",
     clicks: ["(function(){var R=Math.random;var __cv=(typeof crypto!=='undefined')?crypto:null;crypto={getRandomValues:function(a){a[0]=Math.random()<0.5?100:200;}};Math.random=function(){return 0.1};flip();Math.random=function(){return 0.9};flip();flip();Math.random=R;if(__cv)crypto=__cv;})()"],
     expect: ["33.3"],

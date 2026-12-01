@@ -238,8 +238,20 @@
 </div>
 <script>
 const DURATION=30,HIT=10,PENALTY=5,BEST_KEY='toolbox_whack_best';
-let holes,score,miss,state,startTime,timer,spawnTimer,best=0,hits=0,blanks=0;
+let holes,score,miss,state,startTime,deadline,timer,spawnTimer,best=0,hits=0,blanks=0;
 function calcWhackScore(hits,misses,blanks){return hits*HIT-misses*PENALTY-blanks*PENALTY;}
+// 按实际截止时间判定是否已结束；倒计时回调有延迟时，点击/生成入口先据此拦截
+function isExpired(){ return state==='done' || (typeof deadline==='number' && Date.now()>=deadline); }
+// 统一结算流程：幂等，只执行一次；覆盖到期点击、回调延迟、后台返回等路径
+function endGame(){
+  if(state==='done')return;
+  if(timer)clearInterval(timer);
+  if(spawnTimer)clearInterval(spawnTimer);
+  state='done';
+  if(holes)holes.forEach(h=>h.classList.remove('up'));
+  if(score>best){best=score;try{localStorage.setItem(BEST_KEY,String(best));}catch(e){}document.getElementById('best').textContent=best;}
+  const __h2=`<p>时间到！得分 ${score} / 错过 ${miss} / 最高分 ${best}</p>`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h2;
+}
 
 function buildGrid(){
   const g=document.getElementById('grid');
@@ -260,6 +272,7 @@ function start(){
   score=0;miss=0;hits=0;blanks=0;
   state='go';
   startTime=Date.now();
+  deadline=startTime+DURATION*1000;
   timer=setInterval(tick,100);
   spawnTimer=setInterval(spawn,800);
 }
@@ -267,6 +280,7 @@ function reset(){
   if(timer)clearInterval(timer);
   if(spawnTimer)clearInterval(spawnTimer);
   state='idle';
+  deadline=null;
   score=0;miss=0;hits=0;blanks=0;
   document.getElementById('score').textContent='0';
   document.getElementById('miss').textContent='0';
@@ -275,19 +289,13 @@ function reset(){
   buildGrid();
 }
 function tick(){
+  if(state!=='go')return;
   const left=Math.max(0,DURATION-(Date.now()-startTime)/1000);
   document.getElementById('time').textContent=left.toFixed(1)+'s';
-  if(left<=0){
-    clearInterval(timer);
-    clearInterval(spawnTimer);
-    state='done';
-    holes.forEach(h=>h.classList.remove('up'));
-    if(score>best){best=score;try{localStorage.setItem(BEST_KEY,String(best));}catch(e){}document.getElementById('best').textContent=best;}
-    const __h2=`<p>时间到！得分 ${score} / 错过 ${miss} / 最高分 ${best}</p>`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h2;
-  }
+  if(left<=0||Date.now()>=deadline){ endGame(); }
 }
 function spawn(){
-  if(state!=='go')return;
+  if(isExpired()){ endGame(); return; }
   holes.forEach(h=>{if(h.classList.contains('up')&&!h.classList.contains('hit')){
     h.classList.remove('up');
     miss++;
@@ -300,7 +308,7 @@ function spawn(){
   holes[i].classList.add('up');
 }
 function hit(i){
-  if(state!=='go')return;
+  if(isExpired()){ endGame(); return; }
   const h=holes[i];
   if(h.classList.contains('up')&&!h.classList.contains('hit')){
     h.classList.add('hit');
