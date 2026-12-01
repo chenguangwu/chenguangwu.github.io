@@ -589,6 +589,63 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/memory-game.html','utf8');var ok=h.indexOf('card.tabIndex = 0')>=0&&h.indexOf(\"card.setAttribute('role','button')\")>=0&&h.indexOf('card.onkeydown')>=0&&h.indexOf('aria-label')>=0;document.getElementById('__tbProbe').textContent='MGKEY '+(ok?'OK':'BAD');"],
     expect: ["MGKEY OK"],
     ref: "第6批·卡片键盘回归锁：旧卡片为只绑 click 的 div，无焦点/键盘/位置语义；修复后卡片 tabindex=0、role=button、行列坐标 aria-label，Enter/Space 触发 flipCard。源码形态锚定焦点属性、role、键盘监听与 aria-label。"
+  },
+
+  // ── 纸牌接龙：胜利后撤销拦截 + 计时不回退 + 局次回调隔离 ──────────
+  {
+    slug: "fun/solitaire",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/solitaire.html','utf8'));"
+      +"var ci=src.indexOf('function cloneState()');var cseg=src.slice(ci,ci+400);"
+      +"var ri=src.indexOf('function restoreState()');var rseg=src.slice(ri,ri+300);"
+      +"var cloneNoSec=cseg.indexOf('seconds')<0;"
+      +"var restoreNoSec=rseg.indexOf('seconds = state.seconds')<0;"
+      +"var undoGuard=src.indexOf('if (gameWon)')>=0;"
+      +"var seqTok=src.indexOf('gameSeq')>=0&&src.indexOf('gameSeq !== seq')>=0;"
+      +"document.getElementById('__tbProbe').textContent='SOLSM '+(cloneNoSec&&restoreNoSec&&undoGuard&&seqTok?'OK':'BAD c='+cloneNoSec+' r='+restoreNoSec+' g='+undoGuard+' s='+seqTok);"],
+    expect: ["SOLSM OK"],
+    ref: "第2批·接龙状态机回归锁：① 胜利后撤销必须拦截（undo 先判 gameWon），不得恢复出可操作但被结束标志阻止的残局；② 撤销快照不含秒数、restoreState 不回写 seconds，计时独立累计不倒退；③ newGame 递增 gameSeq，胜利弹窗 setTimeout 回调比对局次标识，旧局回调不得在新局弹胜利窗。源码形态锚定四处；桩内闭包状态与延迟回调由真机序列覆盖。"
+  },
+
+  // ── 猜颜色：终局按局次记录，同分不漏记、取消局不留痕 ──────────
+  {
+    slug: "fun/color-guess",
+    clicks: ["localStorage.removeItem('__tbn_color_guess');"
+      +"TBKit={util:{isEn:function(){return false;}},history:{record:function(){}},chart:{line:function(){}},matrix:{table:function(){}},export:{csv:function(){}}};"
+      +"round=10;score=7;__tbn('s1');__tbn('s1');__tbn('s2');"
+      +"var h=JSON.parse(localStorage.getItem('__tbn_color_guess')||'[]');"
+      +"var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/color-guess.html','utf8'));"
+      +"var srcOk=src.indexOf('__tbn(mySession)')>=0&&src.indexOf('__f0=choose')<0&&src.indexOf('last.sid!==sid')>=0;"
+      +"var ok=h.length===2&&h[0].v===7&&h[1].v===7&&h[0].sid==='s1'&&h[1].sid==='s2'&&srcOk;"
+      +"document.getElementById('__tbProbe').textContent='CGHIST '+(ok?'OK':'BAD n='+h.length+' src='+srcOk);"],
+    expect: ["CGHIST OK"],
+    ref: "第2批·猜色历史口径回归锁：同一局次重复记录被 sid 去重（s1 两次只留 1 条），不同局次即使同分（7/10、7/10）也都保留（共 2 条）；记录只在终局回调内经局次校验后调 __tbn(mySession)，choose 外层不再包记录器（旧包装 __f0=choose 已移除），重置/重开作废的局次回调直接丢弃、不留痕。桩内直达 __tbn 注入 round=10/score=7；1s 定时器链与取消局真机序列由复核覆盖。"
+  },
+
+  // ── 黑白棋：悔棋按落子方回退并重建回合调度 ────────────────────
+  {
+    slug: "fun/othello",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/othello.html','utf8'));"
+      +"var ui=src.indexOf('window.undoMove');var seg=src.slice(ui,ui+1200);"
+      +"var bySide=seg.indexOf('state.currentPlayer === WHITE')>=0;"
+      +"var resync=seg.indexOf('checkTurnState();')>=0;"
+      +"var noFixedTwo=seg.indexOf('history.pop(); // 撤销AI的步')<0;"
+      +"document.getElementById('__tbProbe').textContent='OTUNDO '+(bySide&&resync&&noFixedTwo?'OK':'BAD s='+bySide+' r='+resync+' f='+noFixedTwo);"],
+    expect: ["OTUNDO OK"],
+    ref: "第2批·黑白棋悔棋回归锁：AI 模式悔棋不再固定撤两步，而是按实际落子方循环弹出尾部 AI(白棋) 状态、退到人类(黑棋) 回合，兼容玩家被跳过、AI 连续落子；恢复棋盘/回合/落子记录后统一走 checkTurnState() 重查合法步、跳过与 AI 调度，避免停在 AI 回合无人调度卡死。源码形态锚定按侧回退、恢复后重查、旧固定两步注释已移除；跳过/AI 连走/终局悔棋真机序列由复核覆盖。"
+  },
+
+  // ── 宾果卡：描述不得承诺下载/打印/点名/分组 ────────────────────
+  {
+    slug: "fun/bingo-generator",
+    clicks: ["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/bingo-generator.html','utf8'));"
+      +"var en=String(__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/fun/bingo-generator.json','utf8'));"
+      +"var body=String(__tbFs.readFileSync(process.cwd()+'/i18n/tools/fun-body.json','utf8'));"
+      +"var ok=h.indexOf('可打印')<0&&h.indexOf('可下载')<0&&h.indexOf('课堂点名')<0&&h.indexOf('活动分组')<0"
+      +"&&h.indexOf('printable')<0&&h.indexOf('downloadable')<0&&h.indexOf('roll call')<0&&h.indexOf('event grouping')<0"
+      +"&&body.indexOf('printable random number cards')<0;"
+      +"document.getElementById('__tbProbe').textContent='BINGOCOPY '+(ok?'OK':'BAD');"],
+    expect: ["BINGOCOPY OK"],
+    ref: "第2批·宾果卡宣传口径回归锁：页面实际仅生成一张 5×5 数字宾果卡并在线标记，无卡片下载/专用打印/分组点名入口；旧 meta/OG/title/简介/深解/英文描述里的「可打印/可下载/课堂点名/活动分组」及英文 printable/downloadable/roll call/event grouping 任一残留即红。related-tools 笑声音效卡自身的 download 文案不属于本工具，不在断言范围。"
   }
 ];
 async function main() {

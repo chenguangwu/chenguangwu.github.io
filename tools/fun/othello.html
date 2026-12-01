@@ -1115,29 +1115,29 @@ function endGame() {
     }
     if (aiThinking) return;
 
-    // AI模式下需要撤两步（玩家+AI）
-    if (gameMode === 'ai' && history.length >= 2) {
-      history.pop(); // 撤销AI的步
-      const state = history.pop(); // 撤销玩家的步
-      board = state.board;
-      currentPlayer = state.currentPlayer;
-      lastPlaced = state.lastPlaced;
-      lastFlipped = state.lastFlipped;
-      // 移除落子记录
-      moveLogData.splice(state.moveLogLen);
-    } else {
-      const state = history.pop();
-      board = state.board;
-      currentPlayer = state.currentPlayer;
-      lastPlaced = state.lastPlaced;
-      lastFlipped = state.lastFlipped;
-      moveLogData.splice(state.moveLogLen);
+    let state = history.pop();
+    if (gameMode === 'ai') {
+      // 按实际落子方回退：先撤掉尾部 AI(白棋) 的步，再撤人类(黑棋) 最后一手，
+      // 回到轮到人类落子的局面；兼容玩家被跳过、AI 连续落子等非交替情形，
+      // 避免固定撤两步把局面退到 AI 回合而无人调度导致卡死。
+      while (history.length > 0 && state.currentPlayer === WHITE) {
+        state = history.pop();
+      }
     }
+
+    board = state.board;
+    currentPlayer = state.currentPlayer;
+    lastPlaced = state.lastPlaced;
+    lastFlipped = state.lastFlipped;
+    moveLogData.splice(state.moveLogLen);
 
     gameOver = false;
     gameOverEl.classList.remove('show');
     updateUI();
     drawBoard();
+
+    // 恢复后统一重查合法步与跳过状态，并按需调度 AI，避免停在 AI 回合卡死
+    checkTurnState();
   };
 
   window.toggleHints = function() {
