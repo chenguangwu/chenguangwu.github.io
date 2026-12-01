@@ -133,7 +133,7 @@
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
   <div class="formula-eq">第 i 阶段转化率 rᵢ = 人数ᵢ / 人数ᵢ₋₁ × 100%；整体转化率 = 成交 / 曝光 × 100%。</div>
-  <div class="formula-desc">营销漏斗把客户旅程拆为曝光→点击→到访→留资→成交等阶段，逐级转化率揭示各环节流失；整体转化率反映从流量到成交的最终效率，最小逐级转化率对应的环节即为最薄弱瓶颈。结果仅供渠道优化参考。</div>
+  <div class="formula-desc">营销漏斗把客户旅程拆为曝光→点击→到访→留资→成交等阶段，逐级转化率揭示各环节流失；整体转化率反映从流量到成交的最终效率，最小逐级转化率对应的环节即为最薄弱瓶颈。各阶段人数须为非负整数且后一阶段不超过前一阶段；前一阶段为 0 时该环节转化率标「不可计算」并排除排名。结果仅供渠道优化参考。</div>
 </div>
 
 <label for="s1">曝光人数 s1</label>
@@ -228,22 +228,35 @@
 function calc(){
   const ids=['s1','s2','s3','s4','s5'];
   const names=['曝光','点击','到访','留资','成交'];
-  const v=ids.map(id=>parseFloat(document.getElementById(id).value));
-  if(v.some(x=>isNaN(x))){document.getElementById("res").innerHTML=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p>Enter headcount per stage</p>":"<p>请输入各阶段人数</p>");return;}
-  if(v[0]<=0){document.getElementById("res").innerHTML=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p>Initial exposure must be > 0</p>":"<p>起始曝光量需大于 0</p>");return;}
+  const raw=ids.map(id=>String(document.getElementById(id).value.trim()));
+  const __en=(typeof TBKit!=='undefined'&&TBKit.util.isEn())?true:false;
+  function __err(msg){document.getElementById("res").innerHTML='<p>'+msg+'</p>';}
+  if(raw.some(x=>x==='')){__err(__en?'Enter headcount for every stage.':'请输入各阶段人数');return;}
+  const v=raw.map(x=>parseFloat(x));
+  if(v.some(x=>!isFinite(x)||x<0||!Number.isInteger(x))){__err(__en?'Stage headcount must be non-negative integers.':'各阶段人数须为非负整数');return;}
+  if(v[0]<=0){__err(__en?'Initial exposure must be > 0.':'起始曝光量需大于 0');return;}
+  for(let i=1;i<v.length;i++){
+    if(v[i]>v[i-1]){__err(__en?'Stage '+names[i]+' headcount cannot exceed the previous stage.':'「'+names[i]+'」人数不能多于前一阶段');return;}
+  }
   let h='<p>各阶段人数：</p><table><thead><tr><th>阶段</th><th>人数</th></tr></thead><tbody>';
   ids.forEach((id,i)=>{h+='<tr><td>'+names[i]+'</td><td>'+v[i]+'</td></tr>';});
   h+='</tbody></table>';
   h+='<p>逐级转化率：</p><table><thead><tr><th>环节</th><th>转化率</th></tr></thead><tbody>';
   let minRate=Infinity,weak='';
   for(let i=1;i<v.length;i++){
-    const r=v[i-1]>0?v[i]/v[i-1]*100:0;
-    h+='<tr><td>'+names[i-1]+'→'+names[i]+'</td><td>'+r.toFixed(2)+'%</td></tr>';
-    if(r<minRate){minRate=r;weak=names[i-1]+'→'+names[i];}
+    let rTxt;
+    if(v[i-1]<=0){rTxt='不可计算';}
+    else{
+      const r=v[i]/v[i-1]*100;
+      rTxt=r.toFixed(2)+'%';
+      if(r<minRate){minRate=r;weak=names[i-1]+'→'+names[i];}
+    }
+    h+='<tr><td>'+names[i-1]+'→'+names[i]+'</td><td>'+rTxt+'</td></tr>';
   }
   h+='</tbody></table>';
-  h+='<p>整体转化率（成交/曝光）：<strong style="color:var(--primary);">'+(v[4]/v[0]*100).toFixed(2)+'%</strong></p>';
-  h+='<p>最薄弱环节：<strong>'+(weak||'—')+'</strong>（'+(isFinite(minRate)?minRate.toFixed(2):'0.00')+'%）</p>';
+  const overall=v[0]>0?(v[4]/v[0]*100).toFixed(2)+'%':'不可计算';
+  h+='<p>整体转化率（成交/曝光）：<strong style="color:var(--primary);">'+overall+'</strong></p>';
+  h+='<p>最薄弱环节：<strong>'+(weak||'—')+'</strong>（'+(isFinite(minRate)?minRate.toFixed(2):'—')+'）</p>';
   const __g3=h;document.getElementById("res").innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 calc();

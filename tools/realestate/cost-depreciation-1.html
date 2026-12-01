@@ -138,7 +138,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按重置成本与累计折旧计算建筑物净值、折旧率与含地价总价值。">Synthesize replacement cost, depreciation and land value into a property value when no active comparable market exists.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">成本法估值（本页代码口径，生效为后段覆盖版）：建筑物净值=重置成本 A−累计折旧 B（元）；累计折旧率=B÷A×100（%）；含地价合计=净值×1.3（地价按净值的 30% 估算，并非独立输入项）；联动量：重置成本÷累计折旧=A÷B。校验：两输入经输入守卫并须为有限数值，否则提示请输入两个有效数值后再计算。判据：无固定分级，折旧率越大净值越低，含地价合计恒为净值的 1.3 倍。</div>
+      <div class="formula-eq">成本法估值（本页代码口径）：建筑物净值=重置成本 A−累计折旧 B（元）；累计折旧率=B÷A×100（%）；土地价值可显式输入，留空则按净值 30% 示例估算；含地价合计=净值+土地价值；联动量：重置成本÷累计折旧=A÷B（折旧为 0 时标不可计算）。校验：A 须大于 0、B 不小于 0 且不超过 A，土地价值不小于 0；土地实际价值应按基准地价或市场比较法单独评估，30% 仅为示例假设。判据：折旧率越大净值越低。</div>
       <p class="formula-desc">输入两个参数，自动计算常用结果</p>
     </div>
     <div class="input-row">
@@ -146,13 +146,16 @@
       <div style="display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;"><button class="btn" type="button" onclick="swapValues()" title="互换 A/B" aria-label="互换 A/B" style="padding:10px 12px;">⇄</button></div>
       <div><label for="v1">累计折旧（元）</label><input type="number" id="v1" value="420000" step="any" oninput="calc()" enterkeyhint="done" aria-label="折旧" placeholder="如 420000"></div>
     </div>
+    <div class="input-row">
+      <div><label for="v2">土地价值（元，可留空）</label><input type="number" id="v2" step="any" oninput="calc()" aria-label="土地" placeholder="留空则按净值 30% 示例估算"></div>
+    </div>
     <div class="toolbar">
       <div id="cost_depreciation_1Presets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__cost_depreciation_1Export()">导出明细 CSV</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="result-box" id="res"></div> <div id="cost_depreciation_1Table"></div> <div id="cost_depreciation_1Diff"></div> <div id="cost_depreciation_1Chart"></div> <div id="cost_depreciation_1Hist"></div>
-    <div class="info-box">💡 建筑物净值 = 重置成本 − 累计折旧；折旧率 = 累计折旧 ÷ 重置成本；含地价合计 = 净值 + 土地价值（按净值 30% 估）。</div>
+    <div class="info-box">💡 建筑物净值 = 重置成本 − 累计折旧；折旧率 = 累计折旧 ÷ 重置成本；含地价合计 = 净值 + 土地价值。未填写土地价值时按净值 30% 示例估算；土地实际价值应按基准地价或市场比较法单独评估，该比例假设仅供参考。</div>
 <div class="tool-notes" style="--tool-accent:#B23A08;">
   <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
   <ul>
@@ -371,26 +374,39 @@ document.addEventListener('DOMContentLoaded',function(){
 /* 真实业务计算逻辑（页内独占，覆盖通用两参脚本） */
 function calc(){
     var __ig=__tbInputGuard(['v0', 'v1'],["重置成本（元）", "累计折旧（元）"]);if(__ig){const __g6=__ig;ToolBox.setResult("res",(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—')));return;}
-var e0=document.getElementById('v0'),e1=document.getElementById('v1');
+var e0=document.getElementById('v0'),e1=document.getElementById('v1'),e2=document.getElementById('v2');
   var A=e0?parseFloat(e0.value):NaN,B=e1?parseFloat(e1.value):NaN;
   var box=document.getElementById('res');
   if(!box)return;
-  if(!isFinite(A)||!isFinite(B)){box.innerHTML='<div class="info-box">请输入两个有效数值后再计算。</div>';return;}
+  function __err(msg){box.innerHTML='<div class="info-box">'+msg+'</div>';return;}
+  if(!isFinite(A)||A<=0)return __err('重置成本须为大于 0 的有效数值');
+  if(!isFinite(B)||B<0)return __err('累计折旧须为不小于 0 的有效数值');
+  if(B>A)return __err('累计折旧不能超过重置成本，否则建筑净值为负');
+  var lRaw=e2?String(e2.value).trim():'';
+  var land=null;
+  if(lRaw!==''){
+    land=parseFloat(lRaw);
+    if(!isFinite(land)||land<0)return __err('土地价值须为不小于 0 的有效数值');
+  }
   var items=[];
   var nv=A-B;
+  var deprRate=B/A*100;
+  var landVal=land===null?nv*0.30:land;
+  var total=nv+landVal;
   items.push([nv.toFixed(2), "建筑物净值（元）"]);
-  items.push([(B/A*100).toFixed(2)+"%", "累计折旧率"]);
-  items.push([(nv*1.3).toFixed(2), "含地价合计（元，地价按 30%）"]);
-  items.push([((A/B).toFixed(4)), "重置成本 ÷ 累计折旧"]);
+  items.push([deprRate.toFixed(2)+"%", "累计折旧率"]);
+  items.push([landVal.toFixed(2), land===null?"土地价值（按净值 30% 示例估算，元）":"土地价值（元，显式输入）"]);
+  items.push([total.toFixed(2), "含地价合计（元）"]);
+  items.push([B>0?(A/B).toFixed(4):"不可计算", "重置成本 ÷ 累计折旧"]);
 
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
-  html+='💡 建筑物净值 = 重置成本 − 累计折旧；折旧率 = 累计折旧 ÷ 重置成本；含地价合计 = 净值 + 土地价值（按净值 30% 估）。';
+  html+='💡 建筑物净值 = 重置成本 − 累计折旧；折旧率 = 累计折旧 ÷ 重置成本；含地价合计 = 净值 + 土地价值。未填写土地价值时按净值 30% 示例估算；土地实际价值应按基准地价或市场比较法单独评估，该比例假设仅供参考。';
   const __g8=html;box.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
   if(typeof saveHistory==='function'){try{saveHistory(A,B);}catch(e){}}
 }
 function resetAll(){
-  var a=document.getElementById('v0'),b=document.getElementById('v1');
-  if(a)a.value='1500000';if(b)b.value='420000';calc();
+  var a=document.getElementById('v0'),b=document.getElementById('v1'),c=document.getElementById('v2');
+  if(a)a.value='1500000';if(b)b.value='420000';if(c)c.value='';calc();
 }
 try{calc();}catch(e){}
 
