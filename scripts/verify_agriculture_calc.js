@@ -132,6 +132,20 @@ const CASES = [
     ref: "当前密度 = 1000 × 1.2⁵ = 2488.32；指数 = 2488.32 ÷ 5000 × 100 = 49.8；"
        + "30 ≤ 49.8 ≤ 60 → 预警",
   },
+  {
+    slug: "agriculture/estimate-soil",
+    inputs: { years: "5000", init: "500", rate: "20", threshold: "5000" },
+    clicks: ["calc();var h=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='SOILOVF '+((h.indexOf('超出数值可表示范围')>=0&&h.indexOf('严重')<0&&h.indexOf('预警')<0&&h.indexOf('安全')<0)?'OK':'BAD:'+h.slice(0,60));"],
+    expect: ["SOILOVF OK"],
+    ref: "溢出守卫：500×1.2^5000 = Infinity，旧实现把数字替换为「—」仍显示「严重」等级与建议，复制文本/历史摘要可含 Infinity；修复后在计算入口拦截非有限值，清空旧结果，不出风险等级、不保存历史（持久化守卫由真机复核）。默认 5/500/20/5000 ⇒ 指数 24.9 安全，探针不命中。"
+  },
+  {
+    slug: "agriculture/estimate-soil",
+    inputs: { years: "200", init: "100", rate: "-99.9", threshold: "1000" },
+    clicks: ["calc();var h=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='SOILUFL '+((h.indexOf('下溢至接近 0')>=0&&h.indexOf('安全')<0)?'OK':'BAD:'+h.slice(0,60));"],
+    expect: ["SOILUFL OK"],
+    ref: "下溢守卫：100×0.001^200 下溢为 0，旧实现按指数 0 判「安全」，把数值下溢误当作绝对无风险；修复后区分真实零与数值下溢，提示不代表绝对无风险且不出安全等级。默认态不含该提示。"
+  },
   // ── 收获损失评估（BATCH55：理论产量 0 时损失率 NaN，无守卫）──
   {
     slug: "agriculture/assessor-1",
