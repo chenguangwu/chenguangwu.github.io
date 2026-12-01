@@ -434,28 +434,31 @@ function generate() {
     totalSec += p.actualHold;
   });
   __yogaLastSeq=sequence;
+  __yogaLastMeta={difficulty:difficulty,duration:duration,focus:focus,focusApplied:focusApplied,matchedCount:matchedCount,widened:widened,allowRelax:allowRelax,totalSec:totalSec};
+  renderSequence(sequence,__yogaLastMeta);
+}
 
-  // Build HTML
+var __yogaLastMeta={};
+function renderSequence(sequence, meta) {
+  meta=meta||{};
   var html = '';
 
   // Summary
   var poseCount = sequence.length;
-  var totalMin = Math.round(totalSec / 60);
+  var totalMin = Math.round((meta.totalSec||0) / 60);
   html += '<div class="seq-summary">';
   html += '<div class="seq-stat"><div class="val">' + poseCount + '</div><div class="lbl">体式数量</div></div>';
   html += '<div class="seq-stat"><div class="val">' + totalMin + ' min</div><div class="lbl">总时长</div></div>';
-  html += '<div class="seq-stat"><div class="val"><span class="diff-badge">' + LEVEL_NAMES[difficulty] + '</span></div><div class="lbl">难度</div></div>';
-  html += '<div class="seq-stat"><div class="val">' + FOCUS_NAMES[focusApplied] + '</div><div class="lbl">实际练习重点</div></div>';
+  html += '<div class="seq-stat"><div class="val"><span class="diff-badge">' + (LEVEL_NAMES[meta.difficulty]||meta.difficulty||'') + '</span></div><div class="lbl">难度</div></div>';
+  html += '<div class="seq-stat"><div class="val">' + (FOCUS_NAMES[meta.focusApplied]||meta.focusApplied||'') + '</div><div class="lbl">实际练习重点</div></div>';
   html += '</div>';
-  if (matchedCount < 5) {
-    html += '<div class="info-box" style="margin-bottom:10px;color:' + (widened?'var(--text-muted)':'var(--warning)') + '">' + (widened
-      ? '⚠ 「'+FOCUS_NAMES[focus]+'」仅匹配 '+matchedCount+' 个体式（不足 5 个），已按你的勾选放宽为「'+LEVEL_NAMES[difficulty]+'难度 + 全部重点」；实际筛选条件见上方。'
-      : '⚠ 「'+FOCUS_NAMES[focus]+'」仅匹配 '+matchedCount+' 个体式（不足 5 个）。本次未自动放宽，仍按原重点生成；如接受放宽，请勾选「允许放宽重点」。') + '</div>';
+  if (meta.matchedCount!=null && meta.matchedCount < 5) {
+    html += '<div class="info-box" style="margin-bottom:10px;color:' + (meta.widened?'var(--text-muted)':'var(--warning)') + '">' + (meta.widened
+      ? '⚠ 「'+FOCUS_NAMES[meta.focus]+'」仅匹配 '+meta.matchedCount+' 个体式（不足 5 个），已按你的勾选放宽为「'+LEVEL_NAMES[meta.difficulty]+'难度 + 全部重点」；实际筛选条件见上方。'
+      : '⚠ 「'+FOCUS_NAMES[meta.focus]+'」仅匹配 '+meta.matchedCount+' 个体式（不足 5 个）。本次未自动放宽，仍按原重点生成；如接受放宽，请勾选「允许放宽重点」。') + '</div>';
   }
 
   // Pose cards
-  var phaseOrder = ['热身', '主体', '放松'];
-  var phaseColors = { '热身': '#065F46', '主体': '#FF6B35', '放松': '#7C3AED' };
   var num = 0;
   sequence.forEach(function(pose) {
     num++;
@@ -481,6 +484,7 @@ function generate() {
   html += '</div>';
 
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
+  __yogaLastSeq=sequence;
 }
 
 function shuffle(arr) {
@@ -628,14 +632,20 @@ function __yoga_pose_generatorRender(keys,rk,en){
             __yoga_pose_generator_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__yogaSeq') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                generate();
+                var saved=null;
+                try{ saved=rec.__yogaSeq?JSON.parse(rec.__yogaSeq):null; }catch(e4){ saved=null; }
+                if(saved&&Array.isArray(saved.sequence)&&saved.sequence.length&&typeof renderSequence==='function'){
+                    renderSequence(saved.sequence, saved.meta||{});
+                }else{
+                    generate();
+                }
             }catch(e2){}
             __yoga_pose_generator_skip=false;
         });
@@ -676,6 +686,9 @@ function __yoga_pose_generatorExtras(){
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__tbScore=__yoga_pose_generatorScore(res);
+    if(__yogaLastSeq&&__yogaLastSeq.length){
+      try{ rec['__yogaSeq']=JSON.stringify({sequence:__yogaLastSeq,meta:__yogaLastMeta||{}}); }catch(e){}
+    }
     TBKit.history.record(rec);
     __yoga_pose_generatorRender(keys,rk,en);
 }

@@ -335,8 +335,8 @@ const CASES = [
   {
     "slug": "sports/dianjiezhi-diushi-buchong",
     "inputs": { "v0": "2.0", "v1": "50" },
-    "expect": ["2300 mg", "5.85 g", "3.00 L"],
-    "ref": "钠丢失=2.0×50×23=2300mg；食盐=2300/393=5.85g；补液=2.0×1.5=3.00L（默认1.5/40→1380mg/3.51g/2.25L，注入失败即不命中）"
+    "expect": ["2300 mg", "5.85 g", "2.00 L", "出汗量（本次输入）"],
+    "ref": "第7批：钠丢失=2.0×50×23=2300mg；食盐=2300/393=5.85g；出汗量 2.00 L 仅作本次输入回显，不再按 1.5 倍折算补液量、也不再标「补液参考上限」。默认 1.5/40 ⇒ 1380mg/3.51g/1.50L，注入失败即不命中。"
   },
   {
     "slug": "sports/hongxibao-xieyang-shiyingxing",
@@ -488,6 +488,18 @@ const CASES = [
        + "一传加权分 = 80×0.3 = 24.0。默认态为 14/20、9/15、3/10、2/5 ⇒ 70/60/30/40 ⇒ 综合 53（一般）。"
        + "注意：expect 不得写「综合评分/100 70」——「综合评分/100」是页面参数说明区的静态文案，"
        + "与其拼数字会与默认态渲染结果产生歧义（已实测该锚在默认态命中 ⇒ 逃生项）。",
+  },
+  {
+    slug: "sports/rater-34",
+    inputs: { receive: "20", receiveOk: "20", spike: "15", spikeOk: "9", serve: "10", serveOk: "1", block: "5", blockOk: "2" },
+    expect: ["发球直接得分率不足，需加强发球攻击性"],
+    ref: "第7批：发球直接得分 1/10 = 10% < 20% ⇒ 触发偏弱建议，文案按直接得分口径表述。默认态 3/10 = 30% 不触发 ⇒ 零逃生。"
+  },
+  {
+    slug: "sports/rater-34",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/rater-34.html','utf8');var bad=src.indexOf('发球得分/有效次数')>=0;var ok=!bad&&src.indexOf('发球直接得分次数')>=0&&src.indexOf('ace')>=0;document.getElementById('res').innerHTML+='<div>R34G '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["R34G OK"],
+    ref: "第7批：旧标签「发球得分/有效次数」混用直接得分与有效发球两种口径。现源码统一为发球直接得分次数（ace、对手无法接起的失分），有效发球另作统计不混入本项；旧混口径标签不得残留。"
   },
 
   // ── 马术评分（四维均分 − 罚分×0.5） ──────────────────────────
@@ -785,8 +797,20 @@ const CASES = [
   {
     slug: "sports/convert-29",
     inputs: { kick: "-120", height: "170" },
-    expect: ["踢腿高度必须大于 0 后再计算"],
-    ref: "SF-N88：踢腿高度填 -120。原实现只守身高，负数踢腿直出「柔韧指数 = -70.59」与「踢腿点距头顶 = 290.0 cm」。现 kick<=0 停算提示。默认 120/170 不命中 ⇒ 零逃生。"
+    expect: ["踢腿高度不能为负数"],
+    ref: "SF-N88 / 第7批：踢腿高度填 -120。旧实现只守身高，负数踢腿直出「柔韧指数 = -70.59」与「踢腿点距头顶 = 290.0 cm」。现负数踢腿停算提示；0（腿贴地）按有效初始值记录，不再被 >0 守卫拒绝。默认 120/170 不命中 ⇒ 零逃生。"
+  },
+  {
+    slug: "sports/convert-29",
+    inputs: { kick: "0", height: "170" },
+    expect: ["柔韧指数 = 0.00"],
+    ref: "第7批：踢腿高度 0 是合法初始值（腿贴近地面），旧实现 `!(kick>0)` 把 0 一并拒绝。现空串才判未填写，0 正常出比值 0/170×100 = 0.00；默认 120/170 ⇒ 70.59，不含 0.00 ⇒ 零逃生。"
+  },
+  {
+    slug: "sports/convert-29",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/convert-29.html','utf8');var bad=src.indexOf('偏硬')>=0||src.indexOf('普通成人多在')>=0||src.indexOf('训练建议：')>=0||src.indexOf('柔韧等级：')>=0;document.getElementById('res').innerHTML+='<div>C29G '+(bad?'BAD':'OK')+'</div>';"],
+    expect: ["C29G OK"],
+    ref: "第7批：单次比值缺乏可靠分级来源与适用人群依据，旧页面按 <60/<80/<100 分档给「偏硬/一般/良好/优秀」、每周拉伸频率处方与「普通成人多在 60–80」参考。现源码不再残留等级档、训练频率处方与人群参考；比值只做记录并提示不能单独评估柔韧性。"
   },
   {
     slug: "sports/convert-time",
@@ -2037,6 +2061,27 @@ const CASES = [
     ref: "关键分得分 10 > 总数 5 不可能成立；旧 rate(10,5)=200%。现不计算关键分并提示。默认 2/5 不出现。"
   },
   {
+    slug: "sports/pingpangqiu-xiangchi-faqiu-defen",
+    inputs: { v0: "8", v1: "7", v2: "5", v3: "4", v4: "", v5: "", v6: "14", v7: "11" },
+    dumpIds: ["res"],
+    expect: ["与全场记录 14 得 / 11 失不一致", "有无重复计入或遗漏"],
+    ref: "第7批：默认相持 8/7、发球 5/4 ⇒ 合计 13 得 / 11 失；全场核对填 14 得 / 11 失，得分差 1 提示两环节可能未按互斥回合归类或有重复/遗漏。默认态 v6/v7 留空 ⇒ 不出现核对提示串，零逃生。"
+  },
+  {
+    slug: "sports/pingpangqiu-xiangchi-faqiu-defen",
+    inputs: { v0: "8", v1: "7", v2: "5", v3: "4", v4: "", v5: "", v6: "13", v7: "11" },
+    dumpIds: ["res"],
+    expect: ["全场核对一致：两环节合计与全场记录相符"],
+    ref: "第7批：全场 13 得 / 11 失与两环节合计 13/11 相符 ⇒ 核对一致。默认态不填全场 ⇒ 不含该串，零逃生。"
+  },
+  {
+    slug: "sports/pingpangqiu-xiangchi-faqiu-defen",
+    inputs: { v0: "8", v1: "7", v2: "5", v3: "4", v4: "", v5: "", v6: "13" },
+    dumpIds: ["res"],
+    expect: ["全场核对仅填写一项"],
+    ref: "第7批：全场核对只填得分未填失分 ⇒ 提示补全，不做核对。默认态 v7 留空且 v6 亦空 ⇒ 不命中，零逃生。"
+  },
+  {
     slug: "sports/jixianwei-kuai-man-leixingtuice",
     inputs: { v0: "-10", v1: "5" },
     dumpIds: ["res"],
@@ -2372,6 +2417,12 @@ const CASES = [
     ref: "2026-12-01 第4批：旧「导出明细 CSV」读历史表/快照摘要，当前生成序列未入历史时导不出体式明细。现导出直接取自当前有效序列 __yogaLastSeq，逐项编号、阶段、体式、英文名、保持秒数与要点；__yogaLastSeq 在生成成功后落库、空池分支清空。"
   },
   {
+    slug: "sports/yoga-pose-generator",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/yoga-pose-generator.html','utf8');var ok=src.indexOf(\"rec['__yogaSeq']\")>=0&&src.indexOf('renderSequence(saved.sequence')>=0&&src.indexOf('__yogaLastMeta')>=0;document.getElementById('result').innerHTML+='<div>Y3G '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["Y3G OK"],
+    ref: "第7批：历史记录必须保存完整体式序列（标识/顺序/保持时间/筛选条件），恢复时按原序列渲染；旧记录无序列快照时才回退按条件重新生成。源码须含 __yogaSeq 快照写入、saved.sequence 还原渲染与 __yogaLastMeta 元数据三处。"
+  },
+  {
     slug: "sports/training-planner",
     clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/training-planner.html','utf8');var bad=src.indexOf('渐进安排')>=0||src.indexOf('progressive loading')>=0;document.getElementById('result')?document.getElementById('result').innerHTML+='<div>TP '+(bad?'BAD':'OK')+'</div>':null;"],
     expect: ["TP OK"],
@@ -2396,6 +2447,12 @@ const CASES = [
     inputs: { v0: "2.0", v1: "60" },
     expect: ["2760 mg", "7.02 g", "钠丢失量"],
     ref: "第5批：仅按出汗量与汗钠浓度估算钠损失与食盐当量。钠丢失 = 2.0 L × 60 mmol/L × 23 = 2760 mg；折算食盐 = 2760 ÷ 393 = 7.02 g。默认 1.5/40 ⇒ 1380 mg / 3.51 g，两条均不命中。"
+  },
+  {
+    slug: "sports/dianjiezhi-diushi-buchong",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/dianjiezhi-diushi-buchong.html','utf8');var bad=src.indexOf('补液参考上限')>=0||src.indexOf('不宜超过出汗量')>=0||src.indexOf('补水上限')>=0||src.indexOf('出汗量×1.5')>=0||src.indexOf('出汗量 × 1.5')>=0;document.getElementById('res').innerHTML+='<div>D4G '+(bad?'BAD':'OK')+'</div>';"],
+    expect: ["D4G OK"],
+    ref: "第7批：旧页面公式按「补液≈出汗量×1.5」给固定补液处方，结果卡又把出汗量标为「补液参考上限」、参考表称「补液不宜超过出汗量」，三处互相矛盾。现源码不再残留 1.5 倍补液折算、参考上限/上限行与「不宜超过出汗量」表述；出汗量仅作输入回显，不给出固定补液处方。"
   },
   {
     slug: "sports/training-planner",
