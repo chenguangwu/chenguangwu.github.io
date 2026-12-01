@@ -66,7 +66,7 @@ const CASES = [
     "ageGroup": "infant"
   },
   "expect": [
-    "【简易呼吸器（球囊-面罩）通气参数】 结果：心肺复苏（CPR，按高级气道建立后口径） · 婴儿 → 通气频率 20-30 次/分、潮气量 100-150 mL、送气时间 1 秒、送气间隔 2 秒、按压通气比 30:2、球囊 成人型 1500 mL"
+    "【简易呼吸器（球囊-面罩）通气参数】 结果：心肺复苏（CPR，按高级气道建立后口径） · 婴儿 → 通气频率 20-30 次/分、潮气量 100-150 mL、送气时间 1 秒、送气间隔 2 秒、按压通气比 30:2（未建高级气道）、球囊 成人型 1500 mL"
       ],
   "ref": "门诊记录：场景默认 CPR、年龄组切婴儿 ⇒ 20-30 次/分（每 2-3 秒 1 次）、潮气量 100-150 mL、间隔 2 秒、按压通气比 30:2，记录附带所选框定球囊容量，并明确 CPR 摘要按高级气道建立后口径。默认态为成人 ⇒ 10 次/分、400-600 mL、间隔 6 秒，与本用例零交集。"
 },
@@ -293,7 +293,7 @@ const CASES = [
     "currentMethod='formula';calc()"
   ],
   "expect": [
-    "鼻尖→剑突实测 37 cm + 10 cm",
+    "鼻尖→剑突直测距离 37 cm + 10 cm（非 NEX）",
     "预计置入深度 47 cm"
   ],
   "ref": "B2 回归：身高公式法有实测 NEX 时应按 NEX+10 计算。旧实现 182×0.2+37=73.4 → 73 cm；修正后 37+10=47 cm。默认态（NEX 测量法）18+25+10=53 cm，零交集。"
@@ -1608,6 +1608,41 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/tracheostomy-dressing.html','utf8');var ok=(h.indexOf('__tracheostomy_dressing_timer')>=0&&h.indexOf('1050-(now-__tracheostomy_dressing_last)')>=0&&h.indexOf('setTimeout(function(){ __tracheostomy_dressing_timer=null')>=0);document.getElementById('result').innerHTML+='<div>TRDEB '+((ok)?'OK':'BAD')+'</div>';"],
     expect: ["TRDEB OK"],
     ref: "1 秒节流内再次变化必须安排尾随保存，输入稳定后写入最终计划；旧实现直接 return，最终计划不落历史/CSV。"
+  },
+
+  {
+    slug: "clinical-nursing/assessor-pressure-risk",
+    inputs: { position: "1", duration: "1", bmi: "28", age: "18" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/assessor-pressure-risk.html','utf8');var ok=(h.indexOf('≥28:+2')>=0&&h.indexOf('bmi>=28')>=0&&h.indexOf('不对应某一注册量表')>=0);document.getElementById('result').innerHTML+='<div>ABMI '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["ABMI OK"],
+    ref: "BMI 28 边界：代码按 ≥28 加 2 分，公式说明同步写 ≥28；并声明非注册量表、阈值须机构核实。旧说明写 >28，边界与实现不一致。"
+  },
+  {
+    slug: "clinical-nursing/bag-valve-mask",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/bag-valve-mask.html','utf8');var ok=(h.indexOf('30:2（未建高级气道）')>=0&&h.indexOf('已建立高级气道：')>=0&&h.indexOf('两种模式互斥')>=0);document.getElementById('result').innerHTML+='<div>BVMODE '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["BVMODE OK"],
+    ref: "CPR 必须区分两种互斥模式：未建立高级气道按 30:2（不单独计通气节拍）；已建立高级气道按连续通气频率。旧页面把两者并列显示。"
+  },
+  {
+    slug: "clinical-nursing/suction-pressure",
+    inputs: { currentKpa: "10.65" },
+    clicks: ["checkPressureKpa();var v=__SUCTION_VERDICT;document.getElementById('result').innerHTML+='<div>SKPA '+((v&&v.pRaw<80&&v.pRaw>79.8&&/偏低/.test(v.text))?'OK':'BAD '+JSON.stringify(v))+'</div>';"],
+    expect: ["SKPA OK"],
+    ref: "10.65 kPa = 79.875 mmHg，必须按未取整值判定为低于成人下限 80，而不是先四舍五入到 80 判合格；显示可另取整。"
+  },
+  {
+    slug: "clinical-nursing/gastric-tube-depth",
+    inputs: { height: "182", noseXiphoid: "37" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/gastric-tube-depth.html','utf8');var ok=(h.indexOf('非 NEX')>=0&&h.indexOf('鼻尖至剑突实测距离 (cm，可选，非 NEX)')>=0&&h.indexOf('NEX 时 = NEX + 10 cm')<0);document.getElementById('result').innerHTML+='<div>GNEX '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["GNEX OK"],
+    ref: "身高公式法使用直测鼻尖→剑突距离时不得称作 NEX；NEX 仅指鼻尖→耳垂→剑突两段测量。"
+  },
+  {
+    slug: "clinical-nursing/oxygen-concentration",
+    inputs: { flowRate: "2" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/oxygen-concentration.html','utf8');var ok=(h.indexOf('PaO₂ 需血气实测')>=0&&h.indexOf('pao2:Math.round')<0&&h.indexOf('不提供 PaO₂ 估算')>=0&&h.indexOf('估算 PaO₂ 约')<0);document.getElementById('result').innerHTML+='<div>OPAO '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["OPAO OK"],
+    ref: "仅凭 FiO2 不输出个体 PaO2 数值，结果卡明确需动脉血气实测；病历与复制不得写估算 PaO2。旧实现按 FiO2×5 写入病历。"
   },
 
 ];

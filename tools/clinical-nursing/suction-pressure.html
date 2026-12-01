@@ -330,14 +330,15 @@ function checkPressureKpa(){
   var raw=String(document.getElementById('currentKpa').value||'').trim();
   if(raw===''){document.getElementById('currentPressure').value='';evaluate(NaN);return;}
   var k = parseFloat(raw);
-  var p = isFinite(k) ? Math.round(k * 7.5) : NaN;
-  document.getElementById('currentPressure').value = isFinite(p) ? p : '';
+  var p = isFinite(k) ? k * 7.5 : NaN;
+  document.getElementById('currentPressure').value = isFinite(p) ? p.toFixed(1) : '';
   evaluate(p);
 }
 
 var __SUCTION_VERDICT=null;
 function evaluate(p){
   var en=__emrEn();
+  var pRaw=p; p=Math.round(pRaw*10)/10;
   if(typeof p==='number'&&isFinite(p)) __EMR_S={p:p,ag:currentAge};
   var r = ranges[currentAge];
   var box = document.querySelector('.range-box');
@@ -349,14 +350,14 @@ function evaluate(p){
     result.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid negative pressure (0–600 mmHg); blank is excluded from the reference comparison":"请输入有效负压（0–600 mmHg），空值不参与参考比较");
     return;
   }
-  var kpa = (p * 0.1333).toFixed(1);
-  if(p < r.min){
+  var kpa = (pRaw * 0.1333).toFixed(1);
+  if(pRaw < r.min){
     box.className = 'range-box range-warn';
     result.textContent = en
       ? ('Current vacuum ' + p + ' mmHg (about ' + kpa + ' kPa) is below the recommended minimum of ' + r.min + ' mmHg; suction may be ineffective')
       : ('当前压力 ' + p + ' mmHg（≈' + kpa + ' kPa）偏低（低于推荐下限 ' + r.min + ' mmHg），吸引效果可能不足');
     result.style.color = 'var(--warning)';
-  } else if(p > r.max){
+  } else if(pRaw > r.max){
     box.className = 'range-box range-danger';
     result.textContent = en
       ? ('Current vacuum ' + p + ' mmHg (about ' + kpa + ' kPa) exceeds the reference maximum of ' + r.max + ' mmHg; risk of mucosal injury!')
@@ -369,7 +370,7 @@ function evaluate(p){
       : ('当前压力 ' + p + ' mmHg（≈' + kpa + ' kPa）在参考范围内（' + r.min + '-' + r.max + ' mmHg）；不等同个体安全保证，请结合设备、医嘱与机构规程');
     result.style.color = 'var(--success)';
   }
-  __SUCTION_VERDICT={p:p,kpa:kpa,text:result.textContent};
+  __SUCTION_VERDICT={p:p,kpa:kpa,pRaw:pRaw,text:result.textContent};
 }
 
 function copyResult(){
