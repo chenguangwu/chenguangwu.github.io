@@ -138,7 +138,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入年租金收入、空置率、运营费用率、贷款本息及租金年增长率，预测未来多年 NOI、税前现金流与累计净现金流。">Forecast multi-year NOI from rent income, vacancy, operating expense ratio, debt service and rent growth.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">现金流预测（本页代码口径，逐年 t=1…n）：潜在毛租金=首年 GPR×(1+g)^(t−1)；有效毛收入 EGI=毛租金×(1−空置率)；运营费用=EGI×运营费用率；NOI=EGI−运营费用；税前现金流 CFBT=NOI−贷款本息；累计值=各年加总；另计首年 NOI 率=首年 NOI÷GPR×100%。校验：首年租金&gt;0 且年限≥1，否则提示「请输入有效的首年租金与持有年限」并中止；年限夹取 [1,30]。判据：无固定分级，累计税前现金流用于初步判断持有期现金回收能力。</div>
+      <div class="formula-eq">现金流预测（本页代码口径，逐年 t=1…n）：潜在毛租金=首年 GPR×(1+g)^(t−1)；有效毛收入 EGI=毛租金×(1−空置率)；运营费用=EGI×运营费用率；NOI=EGI−运营费用；税前现金流 CFBT=NOI−贷款本息；累计值=各年加总；另计首年 NOI 率=首年 NOI÷GPR×100%。校验：首年租金&gt;0；空置率、运营费用率均在 0–100%；增长率在 −100%–100%；年贷款本息≥0（选填留空按 0）；持有年限为 1–30 的整数年，超范围或非整数即提示并中止，不静默取整或截断；本工具最大支持 30 年。判据：无固定分级，累计税前现金流用于初步判断持有期现金回收能力，结果不构成投资建议。</div>
       <p class="formula-desc">输入年租金收入、空置率、运营费用率、贷款本息及租金年增长率，预测未来多年 NOI、税前现金流与累计净现金流。</p>
     </div>
 
@@ -148,10 +148,10 @@
     </div>
     <div class="input-row">
       <div><label for="opexRate">运营费用率（%）</label><input type="number" id="opexRate" value="25" min="0" max="100" step="0.1" oninput="calc()" enterkeyhint="done" placeholder="如 25（0–100）"></div>
-      <div><label for="rentGrowth">租金年增长率（%）</label><input type="number" id="rentGrowth" value="2" step="0.1" oninput="calc()" enterkeyhint="done" placeholder="如 2"></div>
+      <div><label for="rentGrowth">租金年增长率（%）</label><input type="number" id="rentGrowth" value="2" min="-100" max="100" step="0.1" oninput="calc()" enterkeyhint="done" placeholder="如 2（−100 至 100）"></div>
     </div>
     <div class="input-row">
-      <div><label for="debtService">年贷款本息（万元，选填）</label><input type="number" id="debtService" value="30" min="0" step="any" oninput="calc()" enterkeyhint="done" placeholder="如 30"></div>
+      <div><label for="debtService">年贷款本息（万元，选填）</label><input type="number" id="debtService" value="30" min="0" step="any" oninput="calc()" enterkeyhint="done" placeholder="如 30（≥0，留空按 0）"></div>
       <div><label for="hold">持有年限（年）</label><input type="number" id="hold" value="10" min="1" max="30" step="1" oninput="calc()" enterkeyhint="done" placeholder="如 10（1–30）"></div>
     </div>
 
@@ -207,12 +207,21 @@
 
 <script>
 var HKEY='tb_cashflow_forecast_history';
-function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function raw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+function parseNum(id){var s=raw(id);if(s==='')return null;var x=parseFloat(s);return isNaN(x)?null:x;}
 function fmt(n,d){if(!isFinite(n))return '-';d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function calc(){
-  var gpr=num('gpr'),vac=num('vacancy')/100,opex=num('opexRate')/100,g=num('rentGrowth')/100,ds=num('debtService'),n=Math.round(num('hold'));
-  if(gpr<=0||n<1){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的首年租金与持有年限。</p>';return;}
-  n=Math.min(30,Math.max(1,n));
+  var gpr=parseNum('gpr'),vac=parseNum('vacancy'),opex=parseNum('opexRate'),g=parseNum('rentGrowth'),ds=parseNum('debtService'),holdRaw=raw('hold'),n=parseNum('hold');
+  var err='';
+  if(gpr===null||gpr<=0){err='请输入有效的首年租金（需大于 0）。';}
+  else if(vac===null||vac<0||vac>100){err='空置及损失率需在 0–100% 之间。';}
+  else if(opex===null||opex<0||opex>100){err='运营费用率需在 0–100% 之间。';}
+  else if(g===null||g<-100||g>100){err='租金年增长率需在 −100% 至 100% 之间。';}
+  else if(ds!==null&&ds<0){err='年贷款本息不能为负数（选填可留空，按 0 计）。';}
+  else if(holdRaw===''||n===null||!Number.isInteger(n)||n<1||n>30){err='持有年限需为 1–30 之间的整数年，本工具不支持更长周期。';}
+  if(err){document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+err+'</p>';return;}
+  if(ds===null)ds=0;
+  vac=vac/100;opex=opex/100;g=g/100;
   var rows=[],cum=0,cumNoi=0;
   for(var t=1;t<=n;t++){
     var gross=gpr*Math.pow(1+g,t-1);
