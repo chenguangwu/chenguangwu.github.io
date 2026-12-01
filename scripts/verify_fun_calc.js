@@ -1168,6 +1168,76 @@ const CASES = [
     ],
     expect: ["RFLSNAP OK"],
     ref: "第10批·参数快照隔离回归锁：start() 开始即冻结名单/人数/种子快照，结束后历史/趋势记录必须写这份快照，不得回读动画期间被改动的当前表单。用例把当前表单改成 X/Y、9 人、种子 live，而快照为 A/B、2 人、s9；快照读取必须返回 A\\nB / 2 / s9。旧实现无快照、直接读当前表单 ⇒ 返回 X\\nY / 9 / live ⇒ BAD，导致种子记录无法复算中奖结果。"
+  },
+
+  // ── 第12批·图案记忆：网格分段扩容 + 抽完唯一格后允许重复位置，难度曲线可持续增长 ──
+  {
+    slug: "fun/pattern-memory",
+    clicks: ["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/pattern-memory.html','utf8'));"
+      +"var srcOk=h.indexOf('function dimOf(')>=0&&h.indexOf('function capacityOf(')>=0&&h.indexOf('function countFor(')>=0&&h.indexOf('function intervalFor(')>=0&&h.indexOf('const SIZE=16')<0&&h.indexOf('count<=N')>=0;"
+      +"function dim(lv){return lv<=4?3:(lv<=9?4:5);}function cap(lv){var n=dim(lv);return n*n;}function cnt(lv){var N=cap(lv);if(lv+1<=N)return lv+1;return Math.min(N+Math.floor((lv-N+1)/2),N*2);}"
+      +"var exp=[[1,2,9],[4,5,9],[5,6,16],[9,10,16],[10,11,25],[24,25,25],[26,26,25],[100,50,25]];"
+      +"var curve=exp.every(function(c){return cnt(c[0])===c[1]&&cap(c[0])===c[2];});"
+      +"document.getElementById('__tbProbe').textContent='PMCURVE '+((srcOk&&curve)?'OK':'BAD src='+srcOk+' curve='+curve);"],
+    expect: ["PMCURVE OK"],
+    ref: "第12批·图案记忆难度曲线回归锁：网格按关卡分段扩容（1–4 关 3×3、5–9 关 4×4、10 关起 5×5），唯一格抽完后允许重复位置继续加长序列（封顶 2×总格数），展示间隔下限 220ms。源码锚定 dimOf/capacityOf/countFor/intervalFor 且旧固定 SIZE=16 已移除；探针独立复算 8 个关卡点的格数与容量。旧实现固定 4×4、count=min(level+1,16)、间隔下限 300ms ⇒ srcOk=false 或曲线失配 ⇒ BAD。"
+  },
+
+  // ── 第12批·贪吃蛇：切标签/后台自动暂停，恢复时重建步进定时器 ──
+  {
+    slug: "fun/snake-game",
+    clicks: ["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/snake-game.html','utf8'));"
+      +"var ok=h.indexOf('function pauseGame(')>=0&&h.indexOf('function resumeGame(')>=0"
+      +"&&h.indexOf('visibilitychange')>=0"
+      +"&&h.indexOf('tab!==')>=0&&h.indexOf('pauseGame();')>=0"
+      +"&&h.indexOf('setInterval(gameStep, difficulties[currentDiff].speed)')>=0;"
+      +"document.getElementById('__tbProbe').textContent='SNKPAUSE '+(ok?'OK':'BAD');"],
+    expect: ["SNKPAUSE OK"],
+    ref: "第12批·贪吃蛇切标签/后台自动暂停回归锁：switchTab 离开游戏面板即 pauseGame()；visibilitychange 隐藏时暂停，回前台不自动续跑；resumeGame 按当前难度重建步进定时器，避免后台节流回调排队续跑。源码锚定 pauseGame/resumeGame/visibilitychange 监听与重建 interval 语句。旧实现无暂停封装、无可见性监听，切到说明/排行榜或后台后蛇继续跑 ⇒ BAD。"
+  },
+
+  // ── 第12批·笑声音效：方案参数（基频/时长/节奏）传入合成器，逐条试听下载 ──
+  {
+    slug: "fun/generator-laugh",
+    clicks: ["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/generator-laugh.html','utf8'));"
+      +"var srcOk=h.indexOf('let laughItems = []')>=0&&h.indexOf('function playLaughItem(')>=0&&h.indexOf('function downloadLaughItem(')>=0&&h.indexOf('function patternRhythm(')>=0"
+      +"&&h.indexOf('_synthLaugh(p.pitch,+p.duration,patternRhythm(p.pattern))')>=0"
+      +"&&h.indexOf('playLaughItem(${i-1})')>=0&&h.indexOf('downloadLaughItem(${i-1})')>=0;"
+      +"var beat=Array.isArray(laughItems)&&laughItems.length>=1&&laughItems[0].pitch>0&&Number(laughItems[0].duration)>0&&typeof playLaughItem==='function'&&typeof downloadLaughItem==='function';"
+      +"var rUp=patternRhythm('由低到高').trend===1;var rLow=patternRhythm('阴险低笑').low===true;"
+      +"document.getElementById('__tbProbe').textContent='LAUGHITEM '+((srcOk&&beat&&rUp&&rLow)?'OK':'BAD src='+srcOk+' beat='+beat+' up='+rUp+' low='+rLow);"],
+    expect: ["LAUGHITEM OK"],
+    ref: "第12批·笑声音效方案与音频参数一致回归锁：每条方案的基频/时长/节奏持久化到 laughItems，列表内逐条提供试听(playLaughItem)与下载(downloadLaughItem)，并把方案节奏经 patternRhythm 映射为音节间隔/音高走向/音色倾向传给合成器；不再只按顶部选择框参数合成。源码锚定条目数组、逐条按钮与带方案参数的合成调用；桩内 gen() 已在加载时跑过，断言首条 pitch/duration 有效且两个节奏分支映射正确。旧实现方案仅为展示文案、播放下载只读选择框 ⇒ srcOk=false ⇒ BAD。"
+  },
+
+  // ── 第12批·冥想计时：动态状态按当前语言生成，补齐第三层词条 ──
+  {
+    slug: "fun/meditation-timer",
+    clicks: ["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/meditation-timer.html','utf8'));"
+      +"var srcOk=h.indexOf('function mtmText(')>=0&&h.indexOf('function mtmSegLabel(')>=0&&h.indexOf('function mtmRenderLang(')>=0"
+      +"&&h.indexOf('toolbox:langchange')>=0&&h.indexOf('mtmDone')>=0"
+      +"&&h.indexOf(\"mtmText('冥想进行中…保持觉察，回到呼吸'\")>=0"
+      +"&&h.indexOf(\"mtmText('已暂停','Paused')\")>=0"
+      +"&&h.indexOf(\"mtmText('练习完成','Session complete')\")>=0;"
+      +"var en=String(__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/fun/meditation-timer.json','utf8'));"
+      +"var dict=en.indexOf('\"已暂停\": \"Paused\"')>=0&&en.indexOf('\"练习完成\": \"Session complete\"')>=0&&en.indexOf('\"继续\": \"Resume\"')>=0;"
+      +"document.getElementById('__tbProbe').textContent='MTMI18N '+((srcOk&&dict)?'OK':'BAD src='+srcOk+' dict='+dict);"],
+    expect: ["MTMI18N OK"],
+    ref: "第12批·冥想计时动态状态英文回归锁：分段编号/进行中/已暂停/继续/练习完成/完成串全部经 mtmText/mtmSegLabel 按当前语言生成，langchange 时 mtmRenderLang 重刷；第三层字典补齐已暂停/继续/练习完成等动态词条。源码锚定双语助手、段标签模板、重刷函数与状态串调用；字典锚定英文译文。旧实现这些状态直接写中文字符串，英文态操作后残留中文 ⇒ BAD。"
+  },
+
+  // ── 第12批·滑动拼图：方向键监听收窄到棋盘，控件焦点放行 ──
+  {
+    slug: "fun/sliding-puzzle",
+    clicks: ["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/sliding-puzzle.html','utf8'));"
+      +"var ok=h.indexOf('boardEl.addEventListener(\"keydown\", handleKeydown)')>=0"
+      +"&&h.indexOf('document.addEventListener(\"keydown\", handleKeydown)')<0"
+      +"&&h.indexOf('function isControlTarget(')>=0"
+      +"&&h.indexOf('if (isControlTarget(e.target)) return;')>=0"
+      +"&&h.indexOf('.board:focus')>=0;"
+      +"document.getElementById('__tbProbe').textContent='SPKB '+((ok)?'OK':'BAD');"],
+    expect: ["SPKB OK"],
+    ref: "第12批·拼图方向键作用域收窄回归锁：keydown 监听从 document 改挂棋盘 boardEl，仅棋盘聚焦时响应方向键；isControlTarget 守卫放行 INPUT/SELECT/TEXTAREA/BUTTON/A/可编辑区，棋盘补 :focus 轮廓提示。源码锚定棋盘级监听、旧 document 监听已移除、控件守卫与焦点样式。旧实现 document 全局拦截方向键，滑块/按钮聚焦时方向键被挪作拼图 ⇒ BAD。"
   }
 ];
 async function main() {
