@@ -314,11 +314,25 @@ function calcTool(){
               var __ig=__tbInputGuard(['a', 'A', 'B'],["已知边 a (m)", "已知边对角 A (°)", "待求边对角 B (°)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const a=num('a'),A=num('A')*Math.PI/180,B=num('B')*Math.PI/180;
             const b=a*Math.sin(B)/Math.sin(A);
+            const Adeg=A*180/Math.PI, Bdeg=B*180/Math.PI, Cdeg=180-Adeg-Bdeg;
+            const __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+            // 形状敏感度：正弦定理 b=a·sinB/sinA。交会角过窄或近共线时，|cot A|、|cot B| 很大，
+            // 测角误差经余切放大为边长误差；给出量化的 1″ 相对影响，并提示显示位数≠观测精度。
+            let __tsWarn='';
+            if(Adeg<20||Bdeg<20||Cdeg<20||Adeg>160||Bdeg>160||Cdeg>160){
+              const cotA=Math.abs(Math.cos(A)/Math.sin(A)), cotB=Math.abs(Math.cos(B)/Math.sin(B));
+              const d1=Math.PI/180/3600; // 1″ 弧度
+              const rel=Math.max(cotA,cotB)*d1*1e5;
+              const narrow = Cdeg<20||Cdeg>160;
+              __tsWarn=__EN
+                ? '<div style="margin-top:12px;padding:10px 12px;border:1px solid var(--danger,#e53935);border-radius:10px;background:rgba(229,57,53,.08);font-size:13px;line-height:1.8;color:var(--text,#333)"><strong>⚠ Shape note:</strong> this triangle has a '+ (narrow?'slender/near-collinear':'narrow-intersection') +' figure (A='+Adeg.toFixed(2)+'°, B='+Bdeg.toFixed(2)+'°, C='+Cdeg.toFixed(2)+'°); the side length is highly sensitive to observation angle errors. For a 1″ angle error, |cot A|≈'+cotA.toFixed(2)+', |cot B|≈'+cotB.toFixed(2)+', and the relative effect on b ≈ '+rel.toFixed(2)+'×10⁻⁵. Slender or near-collinear triangles should not be used for intersection resection; the displayed decimals do not represent actual observation accuracy.</div>'
+                : '<div style="margin-top:12px;padding:10px 12px;border:1px solid var(--danger,#e53935);border-radius:10px;background:rgba(229,57,53,.08);font-size:13px;line-height:1.8;color:var(--text,#333)"><strong>⚠ 形状提示：</strong>本三角形'+ (narrow?'狭长／近共线':'交会角偏窄') +'（A='+Adeg.toFixed(2)+'°，B='+Bdeg.toFixed(2)+'°，C='+Cdeg.toFixed(2)+'°），边长对观测角误差高度敏感。按 1″ 测角误差估算，|cot A|≈'+cotA.toFixed(2)+'、|cot B|≈'+cotB.toFixed(2)+'，对 b 的相对影响 ≈ '+rel.toFixed(2)+'×10⁻⁵；狭长或近共线三角形不宜用于边长交会定位，页面显示的小数位数不代表实际观测精度。</div>';
+            }
             const __g2=dataGrid([
                 [b.toFixed(3),'待求边长 b (m)'],
-                [(180-A*180/Math.PI-B*180/Math.PI).toFixed(2), '第三内角 C (°)'],
+                [Cdeg.toFixed(2), '第三内角 C (°)'],
                 [(a*Math.sin(Math.PI-A-B)/Math.sin(A)).toFixed(3), '边长 c (m)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            ]);ToolBox.setResult('result',(typeof (__g2+__tsWarn)==='number'?(isFinite(__g2+__tsWarn)?__g2+__tsWarn:'—'):String(__g2+__tsWarn).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('a').value = '100';
       document.getElementById('A').value = '45';
