@@ -974,7 +974,41 @@ const CASES = [
 { slug:"energy/air-purifier-area", inputs:{"cadrInput":"","factorInput":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"energy/assessor-water-quality", inputs:{"tds":"","temp":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"energy/fridge-power-estimator", inputs:{"volume":"","envTemp":"","elecPrice":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
-{ slug:"energy/fridge-power-estimator", inputs:{volume:"450",envTemp:"25",elecPrice:"0"}, expect:["¥0 年电费","¥0 月均电费"], ref:"零电价合法：450L/25℃/0 元 ⇒ 年耗 342 kWh，年电费与月均均为 ¥0，不得回落 0.58 元/kWh。" }
+{ slug:"energy/fridge-power-estimator", inputs:{volume:"450",envTemp:"25",elecPrice:"0"}, expect:["¥0 年电费","¥0 月均电费"], ref:"零电价合法：450L/25℃/0 元 ⇒ 年耗 342 kWh，年电费与月均均为 ¥0，不得回落 0.58 元/kWh。" },
+
+  // ── energy 第1批（2026-12-01）：静风零功率 / 分项与序列校验 / 体积密度 / 一次性与零时长 / 冷却符号 ──
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"0", bladeRadius:"40", airDensity:"1.225", cpValue:"0.40"},
+    expect:["静风", "0.0 W"], ref:"静风 0 m/s 是合法场景：P=0.5·ρ·A·0³=0，理论/实际功率均为 0.0 W，年发电量 0.0 MWh；旧实现 v<=0 一律判无效 ⇒ 不命中。" },
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"-5", bladeRadius:"40", airDensity:"1.225", cpValue:"0.40"},
+    expect:["风速不能为负"], ref:"负风速仍须判无效；提示语区分于静风零功率分支。" },
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"", bladeRadius:"40", airDensity:"1.225", cpValue:"0.40"},
+    expect:["请输入有效风速"], ref:"风速留空须提示重填，不得按默认/0 兜底计算。" },
+
+  { slug:"energy/stats-energy", inputs:{items:"照明,120\n空调,abc"},
+    expect:["以下分项行格式不完整"], ref:"第 2 行数值为非数值 abc，旧实现 parseFloat 截取前缀后静默丢弃；现须列出行号要求修正，不输出总量。" },
+  { slug:"energy/stats-energy", inputs:{items:"照明,-120"},
+    expect:["用量为负"], ref:"负用量不得进入总量/占比/图表，须按错误行拦截。" },
+  { slug:"energy/stats-energy", inputs:{series:"100\n70\n40\n10"},
+    expect:["模型不适用"], ref:"线性外推 next=130−30×5=−20.00 为负：用量不可能为负，须判定模型不适用，不把负值作为下期预测展示。" },
+  { slug:"energy/stats-energy", inputs:{series:"820\n880\n930\n1010\n1080"},
+    expect:["1139.00"], ref:"默认五期最小二乘：b=65/期、a=749，下期=749+65×6=1139.00 kWh。" },
+
+  { slug:"energy/energy-density", inputs:{e:"5000000", m:"20", vol:""},
+    expect:["69.44", "0.0694"], ref:"Wh/kg=E/3600/m=5000000÷3600÷20=69.44；kWh/kg=0.0694（1 kWh=3.6 MJ）。" },
+  { slug:"energy/energy-density", inputs:{e:"3600000", m:"10", vol:"2"},
+    expect:["500.00", "1.8000"], ref:"体积 V=2 L：Wh/L=3600000÷3600÷2=500.00；MJ/L=3.6÷2=1.8000。" },
+  { slug:"energy/energy-density", inputs:{e:"3600000", m:"10", vol:"-1"},
+    expect:["体积须大于 0"], ref:"体积填写时须 >0；留空才跳过体积密度计算。" },
+
+  { slug:"energy/energy-consumption", inputs:{mode:"once", p:"1000", t:"2", price:"0.5"},
+    expect:["2.00", "1.00", "1.000"], ref:"一次性使用：E=1000×2/1000=2.00 kWh，电费=1.00 元，平均=2/2=1.000 kWh/h；不折算月度费用。" },
+  { slug:"energy/energy-consumption", inputs:{mode:"daily", p:"1000", t:"0", price:"0.5", days:"30"},
+    expect:["不适用"], ref:"零时长下平均每小时耗电不可由总量除以时长得到，须显示不适用，不得兜底成 0。" },
+  { slug:"energy/energy-consumption", inputs:{mode:"daily", p:"2000", t:"5", price:"0.8", days:"20"},
+    expect:["160.00", "按 20 天估算电费"], ref:"每日重复：日电费=10.00×0.8=8.00 元，按 20 天估算=160.00 元；天数由输入决定，不再硬编码 30。" },
+
+  { slug:"energy/heat-energy-q", inputs:{m:"2", c:"4186", dT:"-15"},
+    expect:["-125580.00", "放热", "125580.00"], ref:"冷却 ΔT=末温−初温=−15 K：Q=2×4186×(−15)=−125580.00 J（放热），需移除热量 |Q|=125580.00 J。" }
 ];
 
 async function main() {
