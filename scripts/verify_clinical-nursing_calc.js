@@ -1476,6 +1476,39 @@ const CASES = [
     ref: "约束检查逐项可选正常/异常/无法评估：出现异常时结论不得视为通过，复制逐项保留异常状态；旧实现勾选即等同正常。"
   },
 
+  {
+    slug: "clinical-nursing/cold-compress-timer",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cold-compress-timer.html','utf8');var ok=(h.indexOf('var __wasRunning=isRunning')>=0&&h.indexOf('if(__wasRunning) stopTimer()')>=0&&h.indexOf('resetTimer(); calc();')>=0&&h.indexOf('已暂停原计时')>=0);document.getElementById('result').innerHTML+='<div>COLDR '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["COLDR OK"],
+    ref: "历史回放前若计时进行中，先暂停并重置为新方案，提示点击开始重新计时；旧实现只改显示字段，计时仍按旧方案结束。"
+  },
+  {
+    slug: "clinical-nursing/gastric-tube-depth",
+    inputs: { noseEar: "20", earXiphoid: "25", extraDepth: "10" },
+    clicks: ["calc();var cap='';var old=ToolBox.copyText;ToolBox.copyText=function(t){cap=t;};copyResult();ToolBox.copyText=old;document.getElementById('result').innerHTML+='<div>GTCP '+((cap.indexOf('依据：鼻尖→耳垂 20')>=0&&cap.indexOf('范围提示：')>=0&&cap.indexOf('双人核对')>=0)?'OK':'BAD '+cap.slice(0,160))+'</div>';"],
+    expect: ["GTCP OK"],
+    ref: "复制必须带实际测量值、公式/依据、范围提示和置管后确认要求；旧实现只有方法名与深度，脱离页面无法追溯输入与警告。"
+  },
+  {
+    slug: "clinical-nursing/ostomy-bag-timing",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/ostomy-bag-timing.html','utf8');var ok=(h.indexOf(\"(baseStatus === 'erosion' || baseStatus === 'leak') ? 0\")>=0&&h.indexOf(\"cdText.textContent = en ? 'Change now' : '立即更换'\")>=0&&h.indexOf('no future countdown or next-change estimate')>=0);document.getElementById('result').innerHTML+='<div>OSTI2 '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["OSTI2 OK"],
+    ref: "底盘侵蚀/渗漏一律立即更换：主间隔归零、倒计时只写立即更换、不再给未来时间；旧实现按 0.3 系数仍算出 2 天。"
+  },
+  {
+    slug: "clinical-nursing/ostomy-bag-timing",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/ostomy-bag-timing.html','utf8');var ok=(h.indexOf(\"'Verdict'\")<0&&h.indexOf('return t.slice(0,80)')<0&&h.indexOf('rec.__tbScore=__ostomy_bag_timingScore')<0&&h.indexOf(\"en?'Pass':'通过'\")<0);document.getElementById('result').innerHTML+='<div>OSTH2 '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["OSTH2 OK"],
+    ref: "造口历史保存完整结果文本并去掉通过/未通过与有效性趋势结论；旧实现截前 80 字并按错误关键词打通过标签，导出缺预警。"
+  },
+  {
+    slug: "clinical-nursing/cvc-maintenance",
+    inputs: { lumens: "2", flushType: "saline", cathVol: "5", extraFlush: "-1" },
+    clicks: ["calc();var neg=window.__EMR_SUM;var ntxt=document.getElementById('cvcInvalid').textContent;document.getElementById('extraFlush').value='0';calc();var zero=window.__EMR_SUM;document.getElementById('cathVol').value='25';calc();var over=window.__EMR_SUM;var otxt=document.getElementById('cvcInvalid').textContent;document.getElementById('cathVol').value='5';calc();var good=window.__EMR_SUM;document.getElementById('result').innerHTML+='<div>CVCV '+((!neg&&/附加冲管量/.test(ntxt)&&zero&&zero.ex===0&&!over&&/导管标称容积/.test(otxt)&&good)?'OK':'BAD '+JSON.stringify({n:!!neg,z:!!zero,o:!!over,g:!!good}))+'</div>';"],
+    expect: ["CVCV OK"],
+    ref: "导管容积 -1/25 mL 越界不生成结果并清空记录；附加冲管 0 合法保留；恢复 5/0 后重新出方案。旧实现 parseFloat 后仍按负值/越界计算。"
+  },
+
 ];
 async function main() {
   const only = process.argv.slice(2);

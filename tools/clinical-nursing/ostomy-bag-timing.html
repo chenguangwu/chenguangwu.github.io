@@ -377,7 +377,7 @@ function calc(){
 
   var baseInterval = baseIntervals[stomaType][outputType];
   var adjust = baseStatusAdjust[baseStatus];
-  var interval = Math.max(0, Math.round(baseInterval * adjust.mult));
+  var interval = (baseStatus === 'erosion' || baseStatus === 'leak') ? 0 : Math.max(1, Math.round(baseInterval * adjust.mult));
   
   const __g1=interval === 0 ? (en?'Now':'立即') : interval;document.getElementById('interval').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=interval === 0 ? '' : (en?(interval===1?'day':'days'):'天');document.querySelector('.calc-result .big-unit').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -404,7 +404,13 @@ function calc(){
   cdText.style.color = '';
   warnInfo.textContent = '';
   warnInfo.style.color = 'var(--text-light)';
-  if(lastChangeStr && interval > 0){
+  if(interval === 0){
+    cdBox.style.display = 'block';
+    cdText.textContent = en ? 'Change now' : '立即更换';
+    cdText.style.color = 'var(--danger)';
+    warnInfo.textContent = en ? 'Baseplate eroded or leaking: change the pouch now; no future countdown or next-change estimate.' : '底盘已侵蚀或已渗漏：现在立即更换，不再给出未来倒计时或预计下次更换时间。';
+    warnInfo.style.color = 'var(--danger)';
+  } else if(lastChangeStr && interval > 0){
     var last = new Date(lastChangeStr);
     if(isNaN(last.getTime())){
       cdBox.style.display = 'block';
@@ -620,7 +626,7 @@ function __ostomy_bag_timingResText(){
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+    return t;
 }
 function __ostomy_bag_timingScore(t){
     var s=String(t||'');
@@ -635,12 +641,10 @@ function __ostomy_bag_timingTime(t){
 function __ostomy_bag_timingRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__ostomy_bag_timingTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -661,14 +665,6 @@ function __ostomy_bag_timingRender(keys,rk,en){
             }catch(e2){}
             __ostomy_bag_timing_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__ostomy_bag_timingTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#ostomy_bag_timingChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
     }catch(e3){}
 }
 function __ostomy_bag_timingCommit(snap,keys,res,en,rk){
@@ -684,7 +680,6 @@ function __ostomy_bag_timingCommit(snap,keys,res,en,rk){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__ostomy_bag_timingScore(res);
     TBKit.history.record(rec);
     __ostomy_bag_timingRender(keys,rk,en);
 }
