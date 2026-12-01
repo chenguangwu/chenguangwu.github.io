@@ -328,19 +328,25 @@ function calc(){
   else if(score>=2){diagnosis='疑诊白塞病(需随访)';diagColor='#92400E';}
   else{diagnosis='暂不符合诊断标准';diagColor='#1D4ED8';}
 
-  // 严重程度评估
+  // 严重程度评估：仅在达到疑诊标准（ICBD≥2分）时才分型并给出治疗方案；信息不足时不予评估
+  var suspected=score>=2;
   var severity=0;
   var severityFactors=[];
-  if(eye){severity+=3;severityFactors.push('眼部受累(+3, 致盲风险)');}
-  if(vascular){severity+=3;severityFactors.push('血管受累(+3, 致命风险)');}
-  if(neuro){severity+=3;severityFactors.push('神经受累(+3, 致残风险)');}
-  if(gi){severity+=2;severityFactors.push('胃肠道受累(+2)');}
-  if(sex==='m'){severity+=1;severityFactors.push('男性(+1, 预后较差)');}
-  if(age==='young'){severity+=1;severityFactors.push('早发(＜25岁)(+1)');}
-  if(hla){severity+=1;severityFactors.push('HLA-B51阳性(+1)');}
+  if(suspected){
+    if(eye){severity+=3;severityFactors.push('眼部受累(+3, 致盲风险)');}
+    if(vascular){severity+=3;severityFactors.push('血管受累(+3, 致命风险)');}
+    if(neuro){severity+=3;severityFactors.push('神经受累(+3, 致残风险)');}
+    if(gi){severity+=2;severityFactors.push('胃肠道受累(+2)');}
+    if(sex==='m'){severity+=1;severityFactors.push('男性(+1, 预后较差)');}
+    if(age==='young'){severity+=1;severityFactors.push('早发(＜25岁)(+1)');}
+    if(hla){severity+=1;severityFactors.push('HLA-B51阳性(+1)');}
+  }
 
   var sevLevel,sevColor,sevAdvice;
-  if(severity>=6){sevLevel='重型';sevColor='#B91C1C';sevAdvice='重型白塞病，存在严重脏器受累。需积极免疫抑制治疗：大剂量糖皮质激素联合环磷酰胺/硫唑嘌呤。难治性病例考虑抗TNF生物制剂(英夫利西单抗/阿达木单抗)或干扰素α。眼部受累需紧急眼科联合治疗。';}
+  if(!suspected){
+    sevLevel='暂不评估';sevColor='#6B7280';
+    sevAdvice='ICBD 评分未达疑诊标准（<2 分），信息不足，暂不输出疾病分型与治疗方案；请由临床医生结合完整病史与临床表现评估。';
+  }else if(severity>=6){sevLevel='重型';sevColor='#B91C1C';sevAdvice='重型白塞病，存在严重脏器受累。需积极免疫抑制治疗：大剂量糖皮质激素联合环磷酰胺/硫唑嘌呤。难治性病例考虑抗TNF生物制剂(英夫利西单抗/阿达木单抗)或干扰素α。眼部受累需紧急眼科联合治疗。';}
   else if(severity>=3){sevLevel='中型';sevColor='#92400E';sevAdvice='中型白塞病，有多系统受累。中等剂量糖皮质激素联合免疫抑制剂(硫唑嘌呤/环孢素)。皮肤黏膜病变加用秋水仙碱。定期监测脏器功能。';}
   else{sevLevel='轻型';sevColor='#065F46';sevAdvice='轻型白塞病，以皮肤黏膜表现为主。秋水仙碱(0.5-1.5mg/d)为一线治疗。口腔溃疡可局部用激素。反复发作可加用沙利度胺/氨苯砜。';}
 
@@ -358,12 +364,16 @@ function calc(){
   html+='</ul></div>';
 
   html+='<div class="ref-card"><h4>严重程度评估</h4><ul>';
-  if(severityFactors.length>0){
-    severityFactors.forEach(function(s){html+='<li>'+s+'</li>';});
+  if(!suspected){
+    html+='<li>信息不足：ICBD 未达疑诊标准（&lt;2 分），严重程度不予评估，不输出分型与治疗方案。</li>';
   }else{
-    html+='<li>无高危因素</li>';
+    if(severityFactors.length>0){
+      severityFactors.forEach(function(s){html+='<li>'+s+'</li>';});
+    }else{
+      html+='<li>无高危因素</li>';
+    }
+    html+='<li><strong>严重程度评分 = '+severity+'</strong></li>';
   }
-  html+='<li><strong>严重程度评分 = '+severity+'</strong></li>';
   html+='</ul></div>';
 
   html+='<div class="tip-box" style="border-color:'+sevColor+';color:'+sevColor+';background:'+sevColor+'1a;"><strong>'+sevLevel+'</strong><br>'+sevAdvice+'</div>';
