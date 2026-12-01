@@ -336,15 +336,27 @@ function selectDough(type, btn) {
 }
 
 function calc() {
-  // 仅空串/NaN 回退默认值；0°C 是页面允许的冷藏温度（input min=0），原样进算，不再被静默改成 25°C
   var rawTemp = document.getElementById('temp').value.trim();
   var rawYeast = document.getElementById('yeast').value.trim();
-  var temp = rawTemp === '' || isNaN(parseFloat(rawTemp)) ? 25 : parseFloat(rawTemp);
-  var yeast = rawYeast === '' || isNaN(parseFloat(rawYeast)) ? 1 : parseFloat(rawYeast);
+  // 空串/未选择单独拦截，不静默回填默认 25°C / 1%；0°C 是合法冷藏温度（input min=0），原样进算
+  if (rawTemp === '' || isNaN(parseFloat(rawTemp))) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请填写环境温度（°C）。</p>';
+    return;
+  }
+  if (rawYeast === '' || isNaN(parseFloat(rawYeast))) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请填写酵母用量（%）。</p>';
+    return;
+  }
+  var temp = parseFloat(rawTemp);
+  var yeast = parseFloat(rawYeast);
 
-  // 酵母为 0 时公式除零，属定义域外，显式提示；温度负值同样无效
-  if (temp < 0 || yeast <= 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效数值</p>';
+  // 模型适用范围：温度 0–45°C、酵母 0.1–5%；定义域外显式提示，不出结论
+  if (temp < 0 || temp > 45) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">环境温度须在 0–45°C 之间；超出该范围时 Q10 经验模型不适用。</p>';
+    return;
+  }
+  if (yeast <= 0 || yeast < 0.1 || yeast > 5) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">酵母用量须在 0.1–5% 之间；酵母为 0 时公式除零，属定义域外。</p>';
     return;
   }
 
@@ -356,14 +368,17 @@ function calc() {
   var yeastFactor = d.baseYeast / yeast;
   var fermentTime = d.baseTime * tempFactor * yeastFactor;
 
-  // 限制合理范围
-  fermentTime = Math.max(15, Math.min(fermentTime, 720));
+  // 模型常用范围 15–720 分钟；超出不静默截断成精确预测，标注为外推估算并说明模型局限
+  var outOfRange = fermentTime < 15 || fermentTime > 720;
 
-  var hours = Math.floor(fermentTime / 60);
-  var mins = Math.round(fermentTime % 60);
+  // 先对总分钟数取整，再拆小时/分钟，避免余数进位后出现「1小时60分钟」
+  var totalMin = Math.round(fermentTime);
+  var hours = Math.floor(totalMin / 60);
+  var mins = totalMin % 60;
   var timeStr = '';
   if (hours > 0) timeStr = hours + '小时' + mins + '分钟';
   else timeStr = mins + '分钟';
+  if (outOfRange) timeStr += '（约，外推值）';
 
   // 温度状态
   var tempStatus = '';
@@ -380,6 +395,9 @@ function calc() {
   html += '<div class="stat-card"><div class="val">' + yeast + '%</div><div class="lbl">酵母用量</div></div>';
   html += '<div class="stat-card"><div class="val"><span class="grade-tag ' + tempClass + '">' + tempStatus + '</span></div><div class="lbl">温度评价</div></div>';
   html += '</div>';
+  if (outOfRange) {
+    html += '<div class="tip-box tip-warn" style="margin-top:12px;">当前输入估算时间已超出本模型 15–720 分钟的常用范围，以上为 Q10 经验式外推值，仅供参考；实际发酵状态请以面团体积、组织与手感为准。</div>';
+  }
 
   // 温度刻度可视化：色段宽度、刻度边界、指针共用同一 0–45°C 线性映射
   html += '<div style="margin-top:16px;">';

@@ -363,8 +363,8 @@ function currentBrixValue() {
   return null;
 }
 
-function switchInput(type) {
-  var brix = currentBrixValue();
+// 仅切换当前模式与面板/按钮态，不做读数换算；历史回放先切模式再回填字段时复用
+function __syrupSetMode(type) {
   currentInput = type;
   document.querySelectorAll('.conv-tab').forEach(function(t, i) {
     var types = ['brix','sg','baume','ri'];
@@ -374,6 +374,11 @@ function switchInput(type) {
   document.getElementById('panel-sg').style.display = type === 'sg' ? 'block' : 'none';
   document.getElementById('panel-baume').style.display = type === 'baume' ? 'block' : 'none';
   document.getElementById('panel-ri').style.display = type === 'ri' ? 'block' : 'none';
+}
+
+function switchInput(type) {
+  var brix = currentBrixValue();
+  __syrupSetMode(type);
   // 当前模式读数有效时，把换算结果带到新模式输入框；无效或草稿为空时不覆盖目标草稿。
   if (brix !== null) {
     if (type === 'brix') document.getElementById('inp-brix').value = brix.toFixed(1);
@@ -585,6 +590,8 @@ function __syrup_brix_converterSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    // 输入模式只存在于变量中，快照必须一并记录，否则历史回放会沿用当前模式读错输入框
+    out.__tbMode=currentInput;
     return out;
 }
 function __syrup_brix_converterResText(){
@@ -607,6 +614,7 @@ function __syrup_brix_converterTime(t){
 }
 function __syrup_brix_converterRender(keys,rk,en){
     try{
+        keys=keys.filter(function(k){return k!=='__tbMode';});
         var arr=TBKit.history.list().slice(0,10);
         var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
@@ -622,8 +630,11 @@ function __syrup_brix_converterRender(keys,rk,en){
         TBKit.history.mount('#syrup_brix_converterHist',function(rec){
             __syrup_brix_converter_skip=true;
             try{
+                // 先切回保存时的输入模式，再回填对应输入框并计算；否则会沿用当前模式读错框
+                var savedMode=rec.__tbMode||'brix';
+                if(['brix','sg','baume','ri'].indexOf(savedMode)>=0) __syrupSetMode(savedMode);
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbMode') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
