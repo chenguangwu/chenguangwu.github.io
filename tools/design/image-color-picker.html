@@ -393,9 +393,24 @@ function __pickZoom(x, y){
   if(!zctx) return;
   zctx.imageSmoothingEnabled = false;
   zctx.clearRect(0, 0, z.width, z.height);
-  const sx = Math.max(0, Math.min(canvas.width - 5, x - 2));
-  const sy = Math.max(0, Math.min(canvas.height - 5, y - 2));
-  zctx.drawImage(canvas, sx, sy, 5, 5, 0, 0, z.width, z.height);
+  // 以选中像素为中心取 5×5 邻域；越界位置留透明底，保证中心框始终对准所选像素，
+  // 而不是把裁到画布内的那块 5×5 直接拉伸铺满（左上角/右下角边缘会偏移 2 像素）。
+  const SIZE = 5, HALF = 2;
+  const tmp = document.createElement('canvas'); tmp.width = SIZE; tmp.height = SIZE;
+  const tctx = tmp.getContext('2d');
+  if(!tctx) return;
+  tctx.imageSmoothingEnabled = false;
+  for(let dy = 0; dy < SIZE; dy++){
+    for(let dx = 0; dx < SIZE; dx++){
+      const sx = x - HALF + dx, sy = y - HALF + dy;
+      if(sx < 0 || sy < 0 || sx >= canvas.width || sy >= canvas.height) continue;
+      let d;
+      try{ d = ctx.getImageData(sx, sy, 1, 1).data; }catch(e){ continue; }
+      tctx.fillStyle = 'rgba(' + d[0] + ',' + d[1] + ',' + d[2] + ',' + (d[3] / 255) + ')';
+      tctx.fillRect(dx, dy, 1, 1);
+    }
+  }
+  zctx.drawImage(tmp, 0, 0, SIZE, SIZE, 0, 0, z.width, z.height);
   zctx.strokeStyle = 'rgba(255,255,255,.9)';
   zctx.lineWidth = 1;
   zctx.strokeRect(z.width/2 - 9.5, z.height/2 - 9.5, 19, 19);
@@ -540,6 +555,20 @@ function __ipcRenderHistory(){
   }).join('');
   box.innerHTML = bar + items;
 }
+function __ipcClearPickPosition(){
+  // 历史记录只是颜色快照，其坐标属于当初那张图片；恢复后不能沿用旧坐标，
+  // 否则切换合成背景时会按旧坐标在当前图片上重新采样，覆盖恢复的颜色。
+  __pickPos = null;
+  const px = document.getElementById('pickX'), py = document.getElementById('pickY');
+  if(px) px.value = '';
+  if(py) py.value = '';
+  const info = document.getElementById('pickCoordInfo');
+  if(info) info.textContent = __ipcIsEn()
+    ? 'Restored a saved colour snapshot; click the image to pick a pixel on the current image.'
+    : '已恢复历史颜色快照；当前图片上尚未定位像素，点击图片可重新取色。';
+  const z = document.getElementById('pickZoom');
+  if(z){ const zc = z.getContext('2d'); if(zc) zc.clearRect(0, 0, z.width, z.height); }
+}
 function __ipcHistoryAction(i, action){
   var arr = __ipcLoadHistory();
   var it = arr[i];
@@ -557,6 +586,7 @@ function __ipcHistoryAction(i, action){
   }
   if(action === 'restore'){
     lastColor = it.hex;
+    __ipcClearPickPosition();
     var btn = document.getElementById('copyColorBtn'); if(btn) btn.disabled = false;
     var sw = document.getElementById('swatch'); if(sw) sw.style.background = it.hex;
     document.getElementById('hex').textContent = it.hex;
@@ -621,11 +651,15 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 
 var __image_color_picker_last=0,__image_color_picker_skip=false;
+// 通用历史表只记录取色结果（颜色值），不收录文件选择框、取样坐标与合成背景等过程控件，
+// 避免把文件输入值/坐标当成取色明细写入数据表与导出 CSV。
+var __image_color_pickerSnapSkip={fileInput:1,pickBgMode:1,pickCustomBg:1,pickX:1,pickY:1};
 function __image_color_pickerSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
     for(var i=0;i<els.length;i++){
         var e=els[i];
+        if(__image_color_pickerSnapSkip[e.id]) continue;
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
@@ -634,11 +668,13 @@ function __image_color_pickerSnap(){
     return out;
 }
 function __image_color_pickerResText(){
-    var r=document.getElementById('output');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
-    if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    // 结果文本取实际取出色（HEX/RGB/HSL），而不是预览区 #output 的图片或缩小提示文字。
+    var h=document.getElementById('hex');
+    var t=h?String(h.textContent||'').trim():'';
+    if(!t||t==='—') return '';
+    var rgb=document.getElementById('rgb'); if(rgb) t+=' '+(rgb.textContent||'');
+    var hsl=document.getElementById('hsl'); if(hsl) t+=' '+(hsl.textContent||'');
+    t=t.replace(/\s+/g,' ').trim();
     return t.slice(0,80);
 }
 function __image_color_pickerScore(t){
