@@ -79,7 +79,7 @@ window.INDUSTRY_INFO = {
   'food-processing'      : { name: '食品加工', icon: '🏭', hot: 226757 },
   'tcm-chemistry'        : { name: '中药化学', icon: '🌿', hot: 220739 },
   'rehabilitation'       : { name: '康复医学', icon: '🦾', hot: 219034 },
-  'clinical-nursing'     : { name: '临床护理', icon: '💉', hot: 217455 },
+  'clinical-nursing'     : { name: '临床护理', icon: '💉', hot: 217456 },
   'ecommerce'            : { name: '电子商务', icon: '🛍️', hot: 201647 },
   'forestry'             : { name: '林业资源', icon: '🌲', hot: 200041 },
   'metallurgy'           : { name: '冶金材料', icon: '🔩', hot: 196562 },

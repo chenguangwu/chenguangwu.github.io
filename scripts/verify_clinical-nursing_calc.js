@@ -1645,6 +1645,43 @@ const CASES = [
     ref: "仅凭 FiO2 不输出个体 PaO2 数值，结果卡明确需动脉血气实测；病历与复制不得写估算 PaO2。旧实现按 FiO2×5 写入病历。"
   },
 
+  {
+    slug: "clinical-nursing/barthel-index",
+    clicks: ["calc();var cap='',t='';globalThis.ToolBox={copyText:function(x){cap=x;},showToast:function(x){t=x;}};copyResult();var lab=document.getElementById('totalLabel').textContent,desc=document.getElementById('totalDesc').textContent;document.getElementById('result').innerHTML+='<div>BIINIT '+((cap===''&&/未评估/.test(lab)&&document.getElementById('totalNum').textContent==='—'&&window.__EMR_SUM===null)?'OK':'BAD '+JSON.stringify({cap:cap,lab:lab}))+'</div>';"],
+    expect: ["BIINIT OK"],
+    ref: "初始十项未选择：不得默认满分，总分显示—、等级未评估、无门诊记录、复制被阻止；旧实现初始 100 分并可复制。"
+  },
+  {
+    slug: "clinical-nursing/barthel-index",
+    clicks: ["__biExampleFill();var lab=document.getElementById('totalLabel').textContent,desc=document.getElementById('totalDesc').textContent;document.getElementById('result').innerHTML+='<div>BIEX '+((/示例：完全自理/.test(lab)&&/试算示例，非真实评估/.test(desc)&&__EMR_SUM.example===true)?'OK':'BAD')+'</div>';"],
+    expect: ["BIEX OK"],
+    ref: "示例试算必须单独标注：满分示例显示“示例：完全自理”且说明“试算示例，非真实评估”，不得与真实评估混淆。"
+  },
+  {
+    slug: "clinical-nursing/barthel-index",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/barthel-index.html','utf8');var ok=(h.indexOf('function copyBrief')>=0&&h.indexOf('十项依据')>=0);document.getElementById('result').innerHTML+='<div>BIFMT '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["BIFMT OK"],
+    ref: "复制提供完整与简洁两版：完整版含十项选项及分值，简洁版只含总分/等级/时间；旧复制只有总分。"
+  },
+  {
+    slug: "clinical-nursing/barthel-index",
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},exportTable:function(){}},chart:{}};renderItems();var h=document.getElementById('items').innerHTML;selectScore('eating',0);h=document.getElementById('items').innerHTML;document.getElementById('result').innerHTML+='<div>BIEN '+((/Feeding/.test(h)&&/Fully dependent/.test(h)&&/0 pts/.test(h)&&!/未选|完全依赖|进食/.test(h))?'OK':'BAD')+'</div>';"],
+    expect: ["BIEN OK"],
+    ref: "英文态十项名称、选项与未选占位均按当前语言重绘；旧实现固定中文数据与按钮文案。"
+  },
+  {
+    slug: "clinical-nursing/barthel-index",
+    clicks: ["scores={eating:0,bathing:0,grooming:0,dressing:0,bowels:0,bladder:0,toilet:0,transfer:0,walking:0,stairs:0};calc();var d=document.getElementById('totalDesc').textContent;document.getElementById('result').innerHTML+='<div>BILOW '+((/并非每一项都完全依赖/.test(d)&&!/所有ADL完全依赖/.test(d))?'OK':'BAD')+'</div>';"],
+    expect: ["BILOW OK"],
+    ref: "0–20 分描述不得断言所有 ADL 完全依赖：总分落该区间不代表每项均为 0，改为提示核对条目明细。"
+  },
+  {
+    slug: "clinical-nursing/gastric-tube-depth",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/gastric-tube-depth.html','utf8');var ok=(h.indexOf('提升置管一次到位率与安全性')<0&&h.indexOf('不保证置管成功率或临床安全性')>=0&&h.indexOf('Estimate adult gastric tube insertion depth')>=0);document.getElementById('result').innerHTML+='<div>GSEO '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["GSEO OK"],
+    ref: "SEO 描述不得承诺提升置管成功率/安全性；改为说明估算方法、位置确认与局限，中英文元数据同步。"
+  },
+
 ];
 async function main() {
   const only = process.argv.slice(2);
