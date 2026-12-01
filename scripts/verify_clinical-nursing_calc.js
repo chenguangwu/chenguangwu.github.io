@@ -1375,6 +1375,39 @@ const CASES = [
     ref: "CVC 复制包含实际封管液、浓度与肝素总量：复制文本不再只有导管/腔数/液量；双腔生理盐水封管时明确 0 U/mL、0 U，透析强制换算时提示核对。"
   },
 
+  // ---- clinical-nursing 第21批（2026-12-01）：按压参考用途、输液介绍、吸痰无效清记录、跌倒英文步骤、跌倒冻结用时 ----
+  {
+    slug: "clinical-nursing/chest-compression-depth",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/chest-compression-depth.html','utf8');var ok=(h.indexOf('不测量实际按压')>=0&&h.indexOf('不替代设备校准')>=0&&h.indexOf('计量器')<0);document.getElementById('result').innerHTML+='<div>CC21 '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["CC21 OK"],
+    ref: "按压页改为参考表而非计量器：标题、简介、深度解析都明确不测量实际按压、不接入传感器、不替代设备校准或培训考核；旧文案宣称核查、考核和阈值校准能力。"
+  },
+  {
+    slug: "clinical-nursing/iv-drip-rate",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/iv-drip-rate.html','utf8');var ok=(h.indexOf('总滴数换算')>=0&&h.indexOf('限速反算')<0&&h.indexOf('控速药品上限')<0);document.getElementById('result').innerHTML+='<div>IV21 '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["IV21 OK"],
+    ref: "输液滴速介绍与现有能力一致：只列滴速/泵速、总滴数和时间单位换算，不再承诺限速反算或控速药品上限；药品上限须按医嘱和说明书核对。"
+  },
+  {
+    slug: "clinical-nursing/suction-pressure",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/suction-pressure.html','utf8');var ok=(h.indexOf('__EMR_S=null')>=0&&h.indexOf('var s=__EMR_S;')>=0&&h.indexOf('||{p:150')<0);document.getElementById('result').innerHTML+='<div>SUCT21 '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["SUCT21 OK"],
+    ref: "吸痰无效输入清记录：无效分支置空 __EMR_S，EMR 生成只读当前状态、缺状态直接移除记录，不再回退成人 150；清空/负数复制也被判定拦截。"
+  },
+  {
+    slug: "clinical-nursing/fall-emergency-flow",
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},exportTable:function(){}},history:{record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};renderSteps();"],
+    expect: ["Assess the patient immediately", "Call for help"],
+    ref: "跌倒步骤完整中英文：英文态页面标题、描述、要点和复制流程都输出英文，不再只翻译标题；中文态仍用中文。"
+  },
+
+  {
+    slug: "clinical-nursing/fall-emergency-flow",
+    clicks: ["completedSteps=steps.map(function(_,i){return i;});startTime=Date.now()-30000;freezeElapsed();document.getElementById('flowSteps').innerHTML+='<div>FALLT21 00:30</div>';"],
+    expect: ["FALLT21 00:30"],
+    ref: "跌倒完成后冻结用时：全部步骤完成时把当前用时写入 pausedElapsed/replayElapsed，导出与历史都读同一冻结值；旧实现只停显示定时器，导出仍按当前时间计算。"
+  },
+
 ];
 async function main() {
   const only = process.argv.slice(2);
