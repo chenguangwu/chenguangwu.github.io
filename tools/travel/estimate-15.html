@@ -134,17 +134,17 @@
         <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">退税 = 金额 × 退税率；手续费 = 退税 × 费率；到手 = 退税 − 手续费</div>
-      <div class="formula-desc">按购物金额与退税率计算应退税额，扣除手续费后为实际到手；未达起退点不予退税，外币按给定汇率折算。</div>
+      <div class="formula-desc">按购物金额与退税率估算应退税额，扣除手续费后为实际到手；起退点留空时资格记为未校核，填写后再比较，未达起退点不予退税；外币按给定汇率折算。</div>
     </div>
 <div class="input-row">
-      <div><div data-tb="preset" data-tb-presets='[{"label":"购物金额（外币）500·退税率（%）10·手续费率（%）3…","labelEn":"v0=500 · v1=10 · v2=3 · v3=7.8 · v4=0","values":{"v0":"500","v1":"10","v2":"3","v3":"7.8","v4":"0"}}]'></div>
+      <div><div data-tb="preset" data-tb-presets='[{"label":"购物金额（外币）500·退税率（%）10·手续费率（%）3…","labelEn":"v0=500 · v1=10 · v2=3 · v3=7.8 · v4=0","values":{"v0":"500","v1":"10","v2":"3","v3":"7.8","v4":""}}]'></div>
 <label for="v0">购物金额（外币）</label><input type="number" id="v0" value="500" min="0" step="any" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="购物金额" placeholder="如 500"></div>
       <div><label for="v1">退税率（%）</label><input type="number" id="v1" value="10" min="0" max="100" step="any" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="退税率" placeholder="如 10（0–100）"></div>
       <div><label for="v2">手续费率（%）</label><input type="number" id="v2" value="3" min="0" max="100" step="any" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="手续费率" placeholder="如 3（0–100）"></div>
     </div>
     <div class="input-row">
       <div><label for="v3">汇率（外币→人民币）</label><input type="number" id="v3" value="7.8" min="0" step="any" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="汇率" placeholder="如 7.8"></div>
-      <div><label for="v4">退税起退点（外币，可留空）</label><input type="number" id="v4" value="0" min="0" step="any" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="退税起退点" placeholder="如 0"></div>
+      <div><label for="v4">退税起退点（外币，可留空）</label><input type="number" id="v4" value="" min="0" step="any" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="退税起退点" placeholder="留空表示未校核"></div>
     </div>
     <div class="toolbar">
       <button class="btn primary" type="button" onclick="calc();saveHistory()">🧮 计算</button>
@@ -152,7 +152,7 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__estimate_15Export()">导出明细 CSV</button></div><div class="result-box" id="res"></div> <div id="estimate_15Table"></div> <div id="estimate_15Diff"></div> <div id="estimate_15Chart"></div> <div id="estimate_15Hist"></div>
-    <div class="info-box">💡 公式：应退税额 = 购物金额 × 退税率；手续费 = 应退税额 × 手续费率；实际到手 = 应退税额 − 手续费。购物金额未达起退点时不予退税。</div>
+    <div class="info-box">💡 公式：应退税额（估算）= 购物金额 × 退税率；手续费 = 应退税额 × 手续费率；实际到手 = 应退税额 − 手续费。起退点留空表示未校核，不判定达标；填写后购物金额未达起退点不予退税。退税资格、所需票据与商品限制请以商家或退税代理规定为准。</div>
 <div class="tool-notes" style="--tool-accent:#00796B;">
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -202,46 +202,58 @@
 function fmt(n,d){d=d==null?2:d;return (isNaN(n)?'-':n.toLocaleString('zh-CN',{maximumFractionDigits:d,minimumFractionDigits:d}));}
 function getV(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function setIv(el,iv){if(iv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
+function rawVal(id){return String(document.getElementById(id).value ?? '').trim();}
+function parseNum(s){var v=parseFloat(s);return {v:v,ok:s!==''&&isFinite(v)};}
 function calc(){
-  var amt=getV('v0'),rate=getV('v1')/100,feeRate=getV('v2')/100,fx=getV('v3'),threshold=getV('v4');
   ['v0','v1','v2','v3','v4'].forEach(function(id){
     var el=document.getElementById(id);
     setIv(el,el.value!==''&&isNaN(parseFloat(el.value)));
   });
   var res=document.getElementById('res');
-  if(amt<=0){const __h0='<p style="color:var(--danger);">购物金额必须大于0</p>';res.innerHTML='<p style="color:var(--danger);">购物金额必须大于0</p>';return;}
-  var eligible=threshold>0?amt>=threshold:true;
-  var taxRefund=eligible?amt*rate:0;
+  var amtP=parseNum(rawVal('v0')),rateP=parseNum(rawVal('v1')),feeP=parseNum(rawVal('v2')),fxP=parseNum(rawVal('v3')),thRaw=rawVal('v4');
+  if(!amtP.ok){res.innerHTML='<p style="color:var(--danger);">请填写有效的购物金额（大于 0 的数字）。</p>';return;}
+  if(amtP.v<=0){res.innerHTML='<p style="color:var(--danger);">购物金额必须大于 0。</p>';return;}
+  if(!rateP.ok||rateP.v<0||rateP.v>100){res.innerHTML='<p style="color:var(--danger);">退税率需为 0–100 之间的数字。</p>';return;}
+  if(!feeP.ok||feeP.v<0||feeP.v>100){res.innerHTML='<p style="color:var(--danger);">手续费率需为 0–100 之间的数字。</p>';return;}
+  if(!fxP.ok||fxP.v<0){res.innerHTML='<p style="color:var(--danger);">汇率需为大于等于 0 的数字。</p>';return;}
+  var threshold=null;
+  if(thRaw!==''){
+    var thP=parseNum(thRaw);
+    if(!thP.ok||thP.v<0){res.innerHTML='<p style="color:var(--danger);">起退点需为大于等于 0 的数字，或留空表示未校核。</p>';return;}
+    threshold=thP.v;
+  }
+  var amt=amtP.v,rate=rateP.v/100,feeRate=feeP.v/100,fx=fxP.v;
+  var eligible=threshold===null?null:(amt>=threshold);
+  // 退税额始终按输入比例估算；仅在明确未达起退点时记为 0 退税。
+  var taxRefund=eligible===false?0:amt*rate;
   var fee=taxRefund*feeRate;
   var actual=taxRefund-fee;
   var netCost=amt-actual;
   var actualCny=actual*fx;
   var amtCny=amt*fx;
-  const __h1='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+fmt(taxRefund)+'</div><div class="label">应退税额（外币）</div></div>'+
+  var eligibleLabel=eligible===null?'未校核':(eligible?'达标':'未达标');
+  var note;
+  if(eligible===null){
+    note='未填写起退点，无法校核退税资格；以下金额按输入退税率与手续费率估算，是否可退税、所需票据及商品限制请自行向商家或退税代理核对。';
+  }else if(eligible){
+    note='购物 '+fmt(amt)+' 达到起退点，按比例估算可退税 <strong>'+fmt(taxRefund)+'</strong>，扣除手续费后实际到手 <strong>'+fmt(actual)+'</strong>（约 ¥'+fmt(actualCny)+'）。';
+  }else{
+    note='购物金额未达起退点 '+fmt(threshold)+'，不予退税。';
+  }
+  var html='<div class="data-grid">'+
+    '<div class="data-card"><div class="num">'+fmt(taxRefund)+'</div><div class="label">应退税额（外币，估算）</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(fee)+'</div><div class="label">手续费（外币）</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(actual)+'</div><div class="label">实际到手（外币）</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(actualCny)+'</div><div class="label">实际到手（人民币）</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(actual)+'</div><div class="label">实际到手（外币，估算）</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(actualCny)+'</div><div class="label">实际到手（人民币，估算）</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+fmt(amtCny)+'</div><div class="label">购物金额（人民币）</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(netCost)+'</div><div class="label">退税后净支出（外币）</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt((actual/amt)*100,2)+'%</div><div class="label">实际退税比例</div></div>'+
-    '<div class="data-card"><div class="num">'+(eligible?'达标':'未达标')+'</div><div class="label">起退点校核</div></div>'+
+    '<div class="data-card"><div class="num">'+(amt>0?fmt((actual/amt)*100,2)+'%':'-')+'</div><div class="label">实际退税比例</div></div>'+
+    '<div class="data-card"><div class="num">'+eligibleLabel+'</div><div class="label">起退点校核</div></div>'+
     '</div>'+
-    '<p style="margin-top:8px;font-size:13px;">'+(eligible?('购物 '+fmt(amt)+' 可退税 <strong>'+fmt(taxRefund)+'</strong>，扣除手续费后实际到手 <strong>'+fmt(actual)+'</strong>（约 ¥'+fmt(actualCny)+'）。'):'购物金额未达起退点 '+fmt(threshold)+'，不予退税。')+'</p>';const __g1='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+fmt(taxRefund)+'</div><div class="label">应退税额（外币）</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(fee)+'</div><div class="label">手续费（外币）</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(actual)+'</div><div class="label">实际到手（外币）</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(actualCny)+'</div><div class="label">实际到手（人民币）</div></div>'+
-    '</div>'+
-    '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+fmt(amtCny)+'</div><div class="label">购物金额（人民币）</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(netCost)+'</div><div class="label">退税后净支出（外币）</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt((actual/amt)*100,2)+'%</div><div class="label">实际退税比例</div></div>'+
-    '<div class="data-card"><div class="num">'+(eligible?'达标':'未达标')+'</div><div class="label">起退点校核</div></div>'+
-    '</div>'+
-    '<p style="margin-top:8px;font-size:13px;">'+(eligible?('购物 '+fmt(amt)+' 可退税 <strong>'+fmt(taxRefund)+'</strong>，扣除手续费后实际到手 <strong>'+fmt(actual)+'</strong>（约 ¥'+fmt(actualCny)+'）。'):'购物金额未达起退点 '+fmt(threshold)+'，不予退税。')+'</p>';res.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    '<p style="margin-top:8px;font-size:13px;">'+note+'</p>';
+  res.innerHTML=(typeof html==='number'?(isFinite(html)?html:'—'):String(html).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){
   var text=document.getElementById('res').innerText;
@@ -250,17 +262,19 @@ function copyRes(){
 }
 function resetAll(){
   document.getElementById('v0').value=500;document.getElementById('v1').value=10;
-  document.getElementById('v2').value=3;document.getElementById('v3').value=7.8;document.getElementById('v4').value=0;
+  document.getElementById('v2').value=3;document.getElementById('v3').value=7.8;document.getElementById('v4').value='';
   calc();
   ToolBox.showToast(i18nText(),'info');
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_estimate15';}}
 function saveHistory(){
   try{
+    var amtP=parseNum(rawVal('v0')),rateP=parseNum(rawVal('v1')),feeP=parseNum(rawVal('v2')),fxP=parseNum(rawVal('v3'));
+    if(!amtP.ok||amtP.v<=0||!rateP.ok||rateP.v<0||rateP.v>100||!feeP.ok||feeP.v<0||feeP.v>100||!fxP.ok||fxP.v<0) return;
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    list.unshift({amt:getV('v0'),rate:getV('v1'),feeRate:getV('v2'),fx:getV('v3'),threshold:getV('v4'),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});
+    list.unshift({amt:getV('v0'),rate:getV('v1'),feeRate:getV('v2'),fx:getV('v3'),threshold:rawVal('v4'),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
     renderHistory();
@@ -410,7 +424,7 @@ function __estimate_15Export(){
 }
 function __estimate_15Presets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#estimate_15Presets',[{label:'默认参数',labelEn:'Default',values:{'v0':'500', 'v1':'10', 'v2':'3', 'v3':'7.8', 'v4':'0'}},
+    TBKit.preset.bar('#estimate_15Presets',[{label:'默认参数',labelEn:'Default',values:{'v0':'500', 'v1':'10', 'v2':'3', 'v3':'7.8', 'v4':''}},
   {"label":"日本 10% 退税 5 万日元","labelEn":"Japan 10% refund, ¥50k","values":{"v0":50000,"v1":10,"v2":1.5,"v3":0.048,"v4":5000}},
   {"label":"欧洲 12% 退税 1200 欧元","labelEn":"Europe 12% refund, €1200","values":{"v0":1200,"v1":12,"v2":3,"v3":7.8,"v4":0}},
   {"label":"韩国 8% 退税 80 万韩元","labelEn":"Korea 8% refund, ₩800k","values":{"v0":800000,"v1":8,"v2":2,"v3":0.0053,"v4":30000}}],function(){ calc(); });
@@ -455,9 +469,9 @@ else document.addEventListener('DOMContentLoaded', __estimate_15Boot);
 <ul class="dd-list">
 <li>出境购物预算：输入金额、退税率与手续费率，估到手退税与净支出</li>
 <li>币种换算：按汇率折算人民币到手额</li>
-<li>门槛判断：低于起退额则不退税</li>
+<li>门槛判断：填写起退额后再比较，低于则不退税；留空记为未校核</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：应退税额 = 金额 × 退税率；手续费 = 应退税额 × 手续费率；实际到手 = 应退税额 − 手续费；净支出 = 金额 − 实际到手；人民币到手 = 实际到手 × 汇率；起退额&gt;0 时金额须≥起退额才退。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：应退税额（估算）= 金额 × 退税率；手续费 = 应退税额 × 手续费率；实际到手 = 应退税额 − 手续费；净支出 = 金额 − 实际到手；人民币到手 = 实际到手 × 汇率；起退额留空记为未校核，填写后金额须≥起退额才退。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：购物 500、退税 10%、手续费 3%、汇率 7.8 → 退税 50、手续费 1.5、到手 48.5、净支出 451.5、人民币到手 378.3、实际退税比例 9.7%。购物 1000、退税 12%、手续费 0 → 退税 120、到手 120、人民币 900、比例 12%。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
