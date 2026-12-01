@@ -227,14 +227,22 @@ function calc(){
   var oblaNote=oblaHR!==null?('OBLA（无氧阈值）约 '+oblaHR.toFixed(0)+' bpm，血乳酸 4.0mmol/L'):'数据未达 4mmol/L，OBLA 未确定';
   // SF-N31：基线乳酸偏高（如 ≥3.0）时 ltTarget=基线+1.0 可能 >4.0，使 LT 交点晚于 OBLA，区间上下界倒挂，须停算提示
   if(ltHR!==null&&oblaHR!==null&&oblaHR<=ltHR){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 检测到 OBLA 心率（'+oblaHR.toFixed(0)+' bpm）不高于 LT 心率（'+ltHR.toFixed(0)+' bpm）：基线乳酸偏高，数据可能未热身或仅截取高强度段，无法划分训练区间，请补充低强度基线测试点。</p>';return;}
-  // 训练区间
-  var z2Max=ltHR!==null?ltHR.toFixed(0):'—';
-  var z3Max=oblaHR!==null?oblaHR.toFixed(0):'—';
+  // 训练区间：仅在所需阈值均已确定且顺序合理时划分完整 Z1–Z4-Z5；缺失阈值的区间不给出占位心率
   var zoneHtml='<div style="margin-top:10px;max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;padding:10px;">';
-  zoneHtml+='<div class="step-line" style="border-left-:var(--success);"><strong>Z1 恢复</strong> · 心率 ≤ '+z2Max+' bpm · 恢复与热身</div>';
-  zoneHtml+='<div class="step-line" style="border-left-:var(--info);"><strong>Z2 有氧</strong> · '+z2Max+' ~ '+z3Max+' bpm · 有氧基础</div>';
-  zoneHtml+='<div class="step-line" style="border-left-:var(--warning);"><strong>Z3 节奏</strong> · 接近 '+z3Max+' bpm · 阈值耐力</div>';
-  zoneHtml+='<div class="step-line" style="border-left-color:#B91C1C;"><strong>Z4-Z5 阈值以上</strong> · 高于 '+z3Max+' bpm · 无氧/VO2max</div>';
+  if(ltHR!==null&&oblaHR!==null){
+    var z2Max=ltHR.toFixed(0), z3Max=oblaHR.toFixed(0);
+    zoneHtml+='<div class="step-line" style="border-left-color:var(--success);"><strong>Z1 恢复</strong> · 心率 ≤ '+z2Max+' bpm · 恢复与热身</div>';
+    zoneHtml+='<div class="step-line" style="border-left-color:var(--info);"><strong>Z2 有氧</strong> · '+z2Max+' ~ '+z3Max+' bpm · 有氧基础</div>';
+    zoneHtml+='<div class="step-line" style="border-left-color:var(--warning);"><strong>Z3 节奏</strong> · 接近 '+z3Max+' bpm · 阈值耐力</div>';
+    zoneHtml+='<div class="step-line" style="border-left-color:#B91C1C;"><strong>Z4-Z5 阈值以上</strong> · 高于 '+z3Max+' bpm · 无氧/VO2max</div>';
+  }else{
+    var missing=[];
+    if(ltHR===null)missing.push('LT（有氧阈值）');
+    if(oblaHR===null)missing.push('OBLA（4mmol/L）');
+    zoneHtml+='<div class="step-line" style="border-left-color:var(--warning);"><strong>训练区间暂不完整</strong> · '+missing.join('、')+' 未确定，缺失阈值对应的区间上下界无法划分；请补充相应强度段的测试点后再计算，暂不给出占位心率区间。</div>';
+    if(ltHR!==null){zoneHtml+='<div class="step-line" style="border-left-color:var(--success);"><strong>Z1 恢复</strong> · 心率 ≤ '+ltHR.toFixed(0)+' bpm · 其余区间阈值待定</div>';}
+    if(oblaHR!==null){zoneHtml+='<div class="step-line" style="border-left-color:#B91C1C;"><strong>Z4-Z5 阈值以上</strong> · 高于 '+oblaHR.toFixed(0)+' bpm · 其余区间阈值待定</div>';}
+  }
   zoneHtml+='</div>';
   var maxLa=pts[0].la,nonMono=false;
   for(var j=1;j<pts.length;j++){
@@ -242,7 +250,8 @@ function calc(){
     if(pts[j].la+1e-9<pts[j-1].la)nonMono=true;
   }
   var advise;
-  if(oblaHR===null){advise='当前数据最高血乳酸 '+maxLa.toFixed(1)+'mmol/L，未达 OBLA，建议补充更高强度测试点以确定无氧阈值。';}
+  if(oblaHR===null){advise='当前数据最高血乳酸 '+maxLa.toFixed(1)+'mmol/L，未达 OBLA，建议补充更高强度测试点以确定无氧阈值；OBLA 未确定前不划分 Z2 上限及以上强度区间。';}
+  else if(ltHR===null){advise='OBLA 已估算约 '+oblaHR.toFixed(0)+' bpm，但 LT 未确定；仅可参考阈值以上区间，Z1/Z2 有氧区间暂不划分。';}
   else{advise='建议阈值训练控制在 '+oblaHR.toFixed(0)+' bpm 附近，节奏跑低于此值 5~10 bpm，间歇高于此值。';}
   var monoNote=nonMono?'<div class="info-box" style="margin-top:8px;color:var(--warning)">⚠ 按心率升序排列后血乳酸并非单调上升（存在下降点），可能为采样误差或恢复段混入；插值结果与训练区间仅作参考，建议复核测试流程。</div>':'';
   const __g2='<div class="data-grid">'+

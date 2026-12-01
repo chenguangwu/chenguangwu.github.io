@@ -310,6 +310,8 @@ function generate() {
   var dailyRaw = String(document.getElementById('daily-gain').value==null?'':document.getElementById('daily-gain').value).trim();
   var dailyGain = dailyRaw===''?NaN:Number(dailyRaw);
   if(!isFinite(dailyGain)||dailyGain<=0){document.getElementById('result').innerHTML='<p style="color:var(--danger);">每日上升幅度须为大于0的有限数；留空不会自动按 500m 计算。</p>';return;}
+  if(dailyGain<10){document.getElementById('result').innerHTML='<div class="result-box"><p style="color:var(--danger);">每日上升幅度至少 10 m；增量过小无法在有限天数内推进到目标海拔，请增大每日上升高度。</p></div>';return;}
+  var MAX_DAYS=365;
 
   if (startAlt < 0 || targetAlt <= startAlt) {
     const __h0='<div class="result-box"><p style="color:var(--danger);">请输入有效的起始和目标海拔（目标海拔需大于起始海拔）</p></div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
@@ -322,13 +324,16 @@ function generate() {
   var diff = targetAlt - startAlt;
 
   while (currentAlt < targetAlt) {
+    if(dayNum>=MAX_DAYS){document.getElementById('result').innerHTML='<div class="result-box"><p style="color:var(--danger);">每日上升幅度过小，无法在 '+MAX_DAYS+' 天内抵达目标海拔；未生成完整计划，请增大每日上升高度或检查起止海拔。</p></div>';return;}
     dayNum++;
     var prevAlt = currentAlt;
 
     // 按当天起点所在区间起算，跨 3000/5500 当日分段限额
     var gain = dailyGainFor(currentAlt, dailyGain);
 
-    currentAlt = Math.min(currentAlt + gain, targetAlt);
+    var nextAlt=Math.min(currentAlt + gain, targetAlt);
+    if(!(nextAlt>prevAlt)){document.getElementById('result').innerHTML='<div class="result-box"><p style="color:var(--danger);">当前增量无法使海拔严格上升（浮点停滞），未生成完整计划；请增大每日上升高度。</p></div>';return;}
+    currentAlt = nextAlt;
     var isRest = false;
 
     // Insert rest days every ~1000m above 3000m

@@ -21,7 +21,7 @@ window.INDUSTRY_INFO = {
   'agriculture'          : { name: '农业种植', icon: '🌾', hot: 732002 },
   'statistics'           : { name: '统计学', icon: '📊', hot: 713149 },
   'machinery'            : { name: '机械制造', icon: '⚙️', hot: 706571 },
-  'sports'               : { name: '体育竞技', icon: '⚽', hot: 685230 },
+  'sports'               : { name: '体育竞技', icon: '⚽', hot: 685229 },
   'math'                 : { name: '数学计算', icon: '🧮', hot: 610382 },
   'hydraulic'            : { name: '水利工程', icon: '💧', hot: 605474 },
   'automotive'           : { name: '汽车交通', icon: '🚗', hot: 598407 },

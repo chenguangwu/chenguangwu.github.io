@@ -2303,6 +2303,53 @@ const CASES = [
     ref: "2026-12-01 第2批：五个分段全填 0 时旧实现仍渲染饼图、隐藏零时段行且合计行固定 100%，总时长为零时占比无定义。现总时长 0 停算，提示无可分析成绩、不出占比与图表；合规默认值（26:00 等）不命中该提示。"
   },
 
+  // ── 2026-12-01 第3批 ──────────────────────────────────────
+  {
+    slug: "sports/yangmaiboxiaolv",
+    inputs: { vo2: "2880", hr: "160", weight: "" },
+    clicks: ["var w=document.getElementById('weight');w.value='';document.getElementById('vo2').value='2880';document.getElementById('hr').value='160';calc();w.value='72';restoreHistory(0);var cleared=w.value==='';var noRel=document.getElementById('res').innerHTML.indexOf('相对氧脉搏')<0;document.getElementById('res').innerHTML+='<div>YMAIW '+(cleared&&noRel?'OK':'BAD w='+w.value+' rel='+noRel)+'</div>';"],
+    expect: ["YMAIW OK"],
+    ref: "2026-12-01 第3批：空体重记录保存后再填体重并恢复，旧实现跳过清空、沿用当前体重 72，重算多出原记录没有的相对氧脉搏，不能还原当时输入与结果。现空体重显式存 null、恢复时显式清空；旧记录 null/'-' 同样清空。"
+  },
+  {
+    slug: "sports/altitude-acclimatization",
+    inputs: { "start-alt": "3000", "target-alt": "3001", "daily-gain": "1e-20" },
+    expect: ["每日上升幅度至少 10 m"],
+    ref: "2026-12-01 第3批：旧校验只要求增量 >0，1e-20 时 3000 加该值浮点仍为 3000，循环条件恒成立可能卡死页面；即使能推进也会生成极多天数。现增量 <10 m 直接拦截，循环另设 365 天上限与严格前进检查，无法推进即停算不出部分计划。默认 0/5000/500 不命中。"
+  },
+  {
+    slug: "sports/altitude-acclimatization",
+    inputs: { "start-alt": "3000", "target-alt": "3010", "daily-gain": "10" },
+    expect: ["3010m"],
+    ref: "2026-12-01 第3批：下限 10 m 为有效增量，3000→3010 单日抵达目标，正常出计划；默认 0/5000 不命中 3010。"
+  },
+  {
+    slug: "sports/time-31",
+    inputs: { total: "6", rounds: "3", rest: "30" },
+    clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('示例节奏档')>=0&&h.indexOf('建议强度')<0&&h.indexOf('不构成经专业验证的强度处方')>=0;document.getElementById('res').innerHTML+='<div>T31 '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["T31 OK"],
+    ref: "2026-12-01 第3批：旧页面未采集能力/状态就给 95%→105%「建议强度」，百分比基准与测量方法无依据，105% 是否可实现取决于基准。现改为可参考的示例节奏档，明示基准为本人回合配速、非经专业验证的强度处方、105% 不代表生理上限，可忽略强度只看时长；旧「建议强度」标签移除。"
+  },
+  {
+    slug: "sports/convert-29",
+    inputs: { kick: "120", height: "170" },
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/convert-29.html','utf8');var bad=src.indexOf('按固定系数换算')>=0||src.indexOf('0.3937')>=0||src.indexOf('2.54')>=0;document.getElementById('res').innerHTML+='<div>C29 '+(bad?'BAD':'OK')+'</div>';"],
+    expect: ["C29 OK"],
+    ref: "2026-12-01 第3批：表单只有踢腿高度与身高、计算二者比值，无系数或单位换算入口；旧 meta/FAQ/算例却承诺按固定系数换算厘米与英寸。现搜索摘要、正文、FAQ、结构化数据与深潜数据源全部改为比值口径，源码不再残留系数 0.3937/2.54 与「按固定系数换算」承诺。"
+  },
+  {
+    slug: "sports/xuerusuanyuzhiceding",
+    inputs: { data: "120,0.5\n140,0.8\n160,1.1" },
+    expect: ["训练区间暂不完整", "LT（有氧阈值）、OBLA（4mmol/L）未确定"],
+    ref: "2026-12-01 第3批：两点阈值均未跨越时旧页面仍输出「心率 ≤ — bpm」「— ~ — bpm」「高于 — bpm」占位区间，看似完整结果。现两阈值均缺失时只提示区间不完整与缺失条件，不渲染占位心率区间；默认示例数据两阈值均确定，不命中本串。"
+  },
+  {
+    slug: "sports/xuerusuanyuzhiceding",
+    inputs: { data: "120,0.5\n140,1.6\n160,2.2" },
+    expect: ["Z1 恢复", "其余区间阈值待定"],
+    ref: "2026-12-01 第3批：仅 LT 可插值、OBLA 未达 4mmol/L 时，旧实现仍用占位 — 拼 Z2/Z3/Z4-Z5 区间。现只输出可确定的 Z1 恢复档，其余区间标注阈值待定，不给占位心率。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
