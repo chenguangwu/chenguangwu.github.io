@@ -1249,6 +1249,32 @@ const CASES = [
     expect: ["TDH OK"],
     ref: "气切分泌物等级回放：快照写 __tbState，回放恢复 currentLevel 并同步按钮高亮，再按原等级重算计划。"
   },
+  // ---- clinical-nursing 第17批（2026-12-01）：按压年龄手法/边界、压力风险英文摘要、分期字段、约束无效输入 ----
+  {
+    slug: "clinical-nursing/chest-compression-depth",
+    clicks: ["selectAge('adult');var ah=String(document.getElementById('hand').textContent);document.getElementById('rescuer').value='two';selectAge('infant');var ih=String(document.getElementById('hand').textContent);var copied='';var old=ToolBox.copyText;ToolBox.copyText=function(t){copied=t;};copyResult();ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='CC17 '+((ah.indexOf('双掌根')>=0&&ah.indexOf('双拇指')<0&&ih.indexOf('双拇指')>=0&&copied.indexOf('新生儿')>=0)?'OK':'BAD');"],
+    expect: ["CC17 OK"],
+    ref: "按年龄与人数限定手法：成人双掌根、婴儿双人双拇指/单人两指，不再把儿童婴儿手法并列；复制含年龄边界与特殊情境转介。"
+  },
+  {
+    slug: "clinical-nursing/assessor-pressure-risk",
+    inputs: { position: "2", duration: "5", bmi: "29", age: "75" },
+    clicks: ["globalThis.location={search:'?lang=en-US'};document.getElementById('diabetes').checked=true;calc();var n=String(window.__EMR_NOTE||'');document.getElementById('__tbProbe').textContent='AP17 '+((n.indexOf('position Prone')>=0&&n.indexOf('diabetes')>=0&&n.indexOf('chest')>=0&&!/[\\u4e00-\\u9fa5]/.test(n))?'OK':'BAD');"],
+    expect: ["AP17 OK"],
+    ref: "英文护理摘要全程英文：体位、受压部位与风险因素使用映射，俯卧位+糖尿病时不再混入中文。"
+  },
+  {
+    slug: "clinical-nursing/pressure-injury-description",
+    clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pressure-injury-description.html','utf8'));var i=h.indexOf(\"if(currentStage !== '1' && currentStage !== 'dti'){\");var seg=i>=0?h.slice(i,i+140):'';document.getElementById('__tbProbe').textContent='PI17 '+((h.indexOf('ex.disabled=!applies')>=0&&h.indexOf('1 期皮肤完整')>=0&&seg.indexOf('💧')>=0&&seg.indexOf('🩹')<0&&h.indexOf('html += \\'<div class=\"desc-section\"><div class=\"section-title\">🩹 周围皮肤')>=0)?'OK':'BAD');"],
+    expect: ["PI17 OK"],
+    ref: "分期字段适用性：1 期/DTI 分支只渲染渗出液并禁用该字段，周围皮肤移出分支始终记录；切回其他分期保留原值。"
+  },
+  {
+    slug: "clinical-nursing/restraint-duration",
+    clicks: ["document.getElementById('startTime').value='';document.getElementById('totalHours').value='25';calc();var emptyNote=window.__EMR_NOTE;var copied='';var old=ToolBox.copyText;ToolBox.copyText=function(t){copied=t;};copyResult();ToolBox.copyText=old;var blocked=(copied===''&&emptyNote==null);document.getElementById('startTime').value='08:00';document.getElementById('totalHours').value='4';calc();var validNote=window.__EMR_NOTE;var copied2='';ToolBox.copyText=function(t){copied2=t;};copyResult();ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='RST17 '+((blocked&&validNote&&copied2.indexOf('约束松解计划')>=0)?'OK':'BAD');"],
+    expect: ["RST17 OK"],
+    ref: "无效入参禁止复制：空开始时间或总时长超范围时清除摘要且复制被拦截；恢复有效值后可正常生成并复制。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);

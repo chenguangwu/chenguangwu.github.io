@@ -301,6 +301,27 @@ function selectType(type, btn){
   calc();
 }
 
+function __restraintInputCheck(){
+  var en=__emrEn();
+  var totalEl=document.getElementById('totalHours');
+  var totalHours=parseFloat(totalEl?totalEl.value:'');
+  var startStr=document.getElementById('startTime').value;
+  var bad=[];
+  if(!isFinite(totalHours)||totalHours<1||totalHours>24)bad.push(en?'total restraint duration must be 1-24 hours':'约束总时长须为 1–24 小时');
+  var parts=String(startStr||'').trim().split(':');
+  if(parts.length!==2||!/^\d{1,2}$/.test(parts[0])||!/^\d{1,2}$/.test(parts[1])||+parts[0]<0||+parts[0]>23||+parts[1]<0||+parts[1]>59){
+    bad.push(en?'start time must be a valid HH:MM':'约束开始时间须为有效的 HH:MM');
+  }
+  return {ok:bad.length===0,bad:bad,totalHours:totalHours,startStr:startStr};
+}
+function __restraintClearEmr(){
+  window.__EMR_NOTE=null;
+  var el=document.getElementById('result');
+  if(el&&el.__emrBox&&el.__emrBox.parentNode){try{el.__emrBox.parentNode.removeChild(el.__emrBox);}catch(e){}}
+  if(el)el.__emrBox=null;
+  var pre=document.getElementById('emrPre'); if(pre)pre.textContent='';
+}
+
 function calc(){
   var en=__emrEn();
   var cfg = typeConfig[currentType];
@@ -311,8 +332,9 @@ function calc(){
   const __g2=en?cfg.descEn:cfg.desc;document.getElementById('intervalDesc').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   
   if(!isFinite(totalHours) || totalHours < 1 || totalHours > 24){
-    document.getElementById('schedule').innerHTML = '<div class="schedule-item" style="border-color:var(--danger);"><span class="time">!</span><span class="action">请输入 1–24 小时的约束总时长（可含小数，如 2.5）；超过 24 小时应复评约束必要性并按机构规范分日排程。</span></div>';
-    try { if (typeof __restraintEmr === 'function') { __restraintEmr(); } } catch (e) {}
+    document.getElementById('schedule').innerHTML = '<div class="schedule-item" style="border-color:var(--danger);"><span class="time">!</span><span class="action">'+(en?'Enter a total restraint duration of 1-24 hours (decimals such as 2.5 allowed); over 24 hours requires reassessment and a per-institution multi-day plan.':'请输入 1–24 小时的约束总时长（可含小数，如 2.5）；超过 24 小时应复评约束必要性并按机构规范分日排程。')+'</span></div>';
+    ['restraint_durationTable','restraint_durationChart','restraint_durationDiff','restraint_durationHist'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+    __restraintClearEmr();
     return;
   }
   
@@ -324,6 +346,7 @@ function calc(){
       ? 'Enter a valid restraint start time (HH:MM, e.g. 08:00). No release schedule is generated when the time is empty or invalid.'
       : '请填写有效的约束开始时间（格式 HH:MM，例如 08:00），未填写或时间无效时不生成松解计划。') + '</span></div>';
     ['restraint_durationTable','restraint_durationChart','restraint_durationDiff','restraint_durationHist'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+    __restraintClearEmr();
     return;
   }
   var start = new Date();
@@ -393,6 +416,8 @@ function __copyEmrNote(){ try{ if(typeof ToolBox!=='undefined'&&ToolBox.copyText
 
 /* 门诊记录：抓稳定计算结果（约束类型/间隔/时长/计划松解次数），不抓 new Date() 动态时刻 */
 function __restraintEmr(){
+  var __chk=__restraintInputCheck();
+  if(!__chk.ok){ __restraintClearEmr(); return; }
   var en=__emrEn();
   var cfg=typeConfig[currentType];
   var tpMap={wrist:['手腕约束','Wrist restraint'],chest:['胸衣约束','Vest restraint'],mitten:['约束手套','Mitten restraint'],belt:['肩部约束','Shoulder restraint']};
@@ -422,6 +447,11 @@ function formatTime(d){
 function copyResult(){
   var cfg = typeConfig[currentType];
   var en=__emrEn();
+  var __chk=__restraintInputCheck();
+  if(!__chk.ok){
+    if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(en?'Fix invalid fields before copying the release plan':'请先修正无效的开始时间或总时长，再复制松解计划','warning');
+    return;
+  }
   var text = en
     ? ('Restraint release plan\nType: '+cfg.nameEn+'\nRelease interval: every '+cfg.interval+' hours\nRelease duration: '+cfg.duration+' minutes\nStart time: '+document.getElementById('startTime').value+'\nTotal restraint duration: '+document.getElementById('totalHours').value+' hours\nGenerated: '+new Date().toLocaleString('en-US'))
     : ('约束松解计划\n约束类型：'+cfg.name+'\n松解间隔：每'+cfg.interval+'小时松解一次\n每次松解：'+cfg.duration+'分钟\n开始时间：'+document.getElementById('startTime').value+'\n约束总时长：'+document.getElementById('totalHours').value+'小时\n生成时间：'+new Date().toLocaleString('zh-CN'));

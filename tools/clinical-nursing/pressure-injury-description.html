@@ -153,7 +153,7 @@
     <h2 data-zh="🎚️ 压力性损伤(各期)描述生成器">Pressure Injury Description</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="选择压力性损伤分期和部位，自动生成标准化护理记录描述，支持一键复制。">Pressure Injury Description</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">描述生成：按分期取名称 / 外观 / 组织 / 风险模板文案；创面大小 = 长cm × 宽cm，有深度时追加 × 深cm；部位为多选汇总；1 期与深部组织损伤（DTI）不输出渗出液与周围皮肤两项</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">描述生成：按分期取名称 / 外观 / 组织 / 风险模板文案；创面大小 = 长cm × 宽cm，有深度时追加 × 深cm；部位为多选汇总（每条记录只描述一个部位）；1 期与深部组织损伤（DTI）不输出渗出液，周围皮肤仍按实际记录</div>
       <div class="formula-desc tb-bi"><span class="t-zh">选择压力性损伤分期与部位，自动生成标准化护理记录描述文本，支持一键复制归档。1–2 期描述皮肤完整性与缺损深度。</span><span class="t-en">Generate standard nursing description text for a pressure injury stage and site</span></div>
     </div>
     <h3 style="margin-bottom:8px;">选择分期</h3>
@@ -216,6 +216,7 @@
         </select>
       </div>
     </div>
+    <div id="stageFieldHint" class="formula-desc" style="font-size:12.5px;color:var(--text-muted);margin:4px 0 10px;"></div>
     <div class="result-box" id="result">
       <div class="desc-output" id="descOutput"></div>
     </div>
@@ -355,6 +356,26 @@ var stages = {
 };
 var currentStage = '1';
 
+function __syncStageFields(){
+  var ex=document.getElementById('exudate');
+  var hint=document.getElementById('stageFieldHint');
+  if(!ex) return;
+  var en=__emrEn();
+  var applies=!(currentStage==='1'||currentStage==='dti');
+  ex.disabled=!applies;
+  ex.setAttribute('aria-disabled',applies?'false':'true');
+  if(!hint) return;
+  if(currentStage==='1'){
+    hint.textContent=en?'Stage 1 has intact skin, so exudate does not apply. The previous selection is retained and will be used again if you switch to a stage that records exudate. Periwound skin is still recorded.':'1 期皮肤完整，渗出液不适用；原选择已保留，切换回可记录渗出液的分期会恢复使用。周围皮肤仍按实际记录。';
+  }else if(currentStage==='dti'){
+    hint.textContent=en?'Deep tissue injury is assessed mainly by colour, temperature and induration. Exudate is recorded only when the skin is denuded; this tool does not split that subtype, so exudate is not output. The previous selection is retained. Periwound skin is still recorded.':'深部组织损伤（DTI）以颜色、温度、硬度为主；只有表皮破损时才记录渗出液，本工具未细分该亚型，故不输出渗出液。原选择已保留；周围皮肤仍按实际记录。';
+  }else{
+    hint.textContent=en?'Exudate and periwound skin are recorded for this stage.':'当前分期可记录渗出液与周围皮肤，选项均可用。';
+  }
+}
+
+__syncStageFields();
+
 function __clearEmr(){
   var el=document.getElementById('descOutput');
   if(el&&el.__emrBox&&el.__emrBox.parentNode){ try{ el.__emrBox.parentNode.removeChild(el.__emrBox); }catch(e){} }
@@ -364,6 +385,7 @@ function __clearEmr(){
 
 function selectStage(stage, btn){
   currentStage = stage;
+  __syncStageFields();
   document.querySelectorAll('#stageTab button').forEach(function(b){ b.classList.remove('active'); });
   // D-N124：回放调用可能无 btn，容错；有 btn 时用 data-stage 精确匹配高亮
   var target = btn || (stage ? document.querySelector('#stageTab button[data-stage="'+stage+'"]') : null);
@@ -411,8 +433,8 @@ function generate(){
   
   if(currentStage !== '1' && currentStage !== 'dti'){
     html += '<div class="desc-section"><div class="section-title">💧 渗出液</div><div class="section-content">' + exudate + '。</div></div>';
-    html += '<div class="desc-section"><div class="section-title">🩹 周围皮肤</div><div class="section-content">' + surrounding + '。</div></div>';
   }
+  html += '<div class="desc-section"><div class="section-title">🩹 周围皮肤</div><div class="section-content">' + surrounding + '。</div></div>';
   
   html += '<div class="desc-section"><div class="section-title">⚠️ 风险提示</div><div class="section-content">' + s.risk + '。</div></div>';
   
@@ -440,8 +462,9 @@ function copyDesc(){
   var depthText = dState==='unmeasured' ? '未测量（未记录）' : (d + ' cm' + (dState==='zero' ? '（记录值）' : ''));
   var text = '压力性损伤护理记录\n分期：' + s.name + '\n部位：' + locStr + '\n大小：' + l + '×' + w + (d>0 ? '×' + d : '') + 'cm\n深度：' + depthText + '\n外观：' + s.appearance + '\n组织：' + s.tissue;
   if(currentStage !== '1' && currentStage !== 'dti'){
-    text += '\n渗出液：' + exudate + '\n周围皮肤：' + surrounding;
+    text += '\n渗出液：' + exudate;
   }
+  text += '\n周围皮肤：' + surrounding;
   text += '\n记录时间：' + new Date().toLocaleString('zh-CN');
   ToolBox.copyText(text, i18nText('msg404'));
 }
@@ -504,11 +527,11 @@ var __emrData=function(){
   hz='【处置建议待伤口/造口专科评估，非个体医嘱；须结合灌注、焦痂、感染与患者整体情况】'+hz;
   he='[Treatment suggestions pending wound/ostomy specialist review; not individual orders. Confirm perfusion, eschar, infection and overall patient status] '+he;
   __emrNote({boxId:'descOutput', name:'压力性损伤创面描述', nameEn:'Pressure Injury Wound Description',
-    result:'部位：'+siteZh+' · '+s.nm+' · 创面 '+sizeZh+(showEx?(' · 渗出液 '+s.ex+' · 周围皮肤 '+s.su):''),
-    resultEn:'Site: '+siteEn+'; '+(stEn[s.st]||'Pressure injury')+'; wound '+sizeEn+(showEx?('; exudate '+(exEn[s.ex]||s.ex)+'; surrounding skin '+(suEn[s.su]||s.su)):''),
+    result:'部位：'+siteZh+' · '+s.nm+' · 创面 '+sizeZh+(showEx?(' · 渗出液 '+s.ex):'')+' · 周围皮肤 '+s.su,
+    resultEn:'Site: '+siteEn+'; '+(stEn[s.st]||'Pressure injury')+'; wound '+sizeEn+(showEx?('; exudate '+(exEn[s.ex]||s.ex)):'')+'; surrounding skin '+(suEn[s.su]||s.su),
     noPos:true, hintZh:hz, hintEn:he,
-    extra:'损伤部位：'+siteZh+'。描述口径：分期按 NPUAP/EPUAP 2016 标准；创面尺寸按最长 × 最宽 × 最深记录；深度留空表示未测量，填 0 表示记录为 0（两者不可混同），1 期与 DTI 等不以深度判断时注明；每次换药重测并注明测量体位与方法。',
-    extraEn:'Injury site: '+siteEn+'. Description rules: staging follows NPUAP/EPUAP 2016; record the longest x widest x deepest dimensions; a blank depth means not measured, 0 means recorded as 0 (these are not interchangeable), and note when depth does not apply (e.g. Stage 1 or DTI); re-measure at each dressing change and note the position and method used.'});
+    extra:'损伤部位：'+siteZh+'。描述口径：分期按 NPUAP/EPUAP 2016 标准；创面尺寸按最长 × 最宽 × 最深记录；深度留空表示未测量，填 0 表示记录为 0（两者不可混同），1 期与 DTI 等不以深度判断时注明；1 期与 DTI 不输出渗出液，周围皮肤仍按实际记录；每次换药重测并注明测量体位与方法。',
+    extraEn:'Injury site: '+siteEn+'. Description rules: staging follows NPUAP/EPUAP 2016; record the longest x widest x deepest dimensions; a blank depth means not measured, 0 means recorded as 0 (these are not interchangeable), and note when depth does not apply (e.g. Stage 1 or DTI); exudate is not output for Stage 1 or DTI while periwound skin is still recorded; re-measure at each dressing change and note the position and method used.'});
 };
 var __emrW0=(typeof generate==='function')?generate:null;
 if(__emrW0){ generate=function(){ try{ return __emrW0.apply(null,arguments); } finally { try{__emrData();}catch(e){} } }; }
