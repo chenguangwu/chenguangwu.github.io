@@ -2209,6 +2209,50 @@ const CASES = [
     ref: "第826批：2026-01-01 为周四，所在周周一为 2025-12-29（跨年）。现按本地年月日构造日期，正负时区均不偏移；旧 valueAsDate（UTC 午夜）在负时区会退到 12/28 所在周。"
   },
 
+  // ── 2026-12-01 sports 第1批：样本覆盖 / 零均值 CV / 时间格式 / 整数校验 / 无障碍名称 ──
+  {
+    slug: "sports/rater-34",
+    inputs: { receive: "0", receiveOk: "0", spike: "0", spikeOk: "0", serve: "1", serveOk: "1", block: "0", blockOk: "0" },
+    expect: ["样本覆盖 1/4 项（未记录：一传到位、扣球、拦网）", "样本不全，不计综合评分"],
+    ref: "2026-12-01 第1批：仅发球 1 次成功 1 次、其余三项总次数为 0。旧实现按有效项权重归一仍出综合评分与「优秀」技术水平；现样本不全时只展示已记录项目统计，不出综合评分、技术水平与改进建议。默认态四项均有样本 ⇒ 不含该覆盖提示串，零逃生。"
+  },
+  {
+    slug: "sports/analysis-20",
+    inputs: { shots: "0,0", sys: "10" },
+    expect: ["平均环： 0.00", "样本标准差 SD： 0.000", "未定义（平均环为 0，CV 分母为 0）"],
+    ref: "2026-12-01 第1批：两发均 0 环，均值为 0，CV=SD/均值 分母为 0。旧实现 cv 兜底输出 0.00%，把未定义值误当可比较稳定性指标；现显示「未定义（平均环为 0，CV 分母为 0）」，均值与 SD 仍正常给出。默认 10,9,… 均值非零 ⇒ 不含未定义串，零逃生。"
+  },
+  {
+    slug: "sports/triathlon-transition",
+    inputs: { "swim-time": "30" },
+    expect: ["不接受单个数字或小数"],
+    ref: "2026-12-01 第1批：游泳框标签为「分:秒」，旧解析器把单数字 30 按 30 秒处理，与格式提示歧义。现 ms 段严格要求 m:ss、hms 段严格要求 h:mm:ss，单数字判格式错误并停算。默认示例均为合规分秒 ⇒ 不含该错误串，零逃生。"
+  },
+  {
+    slug: "sports/triathlon-transition",
+    inputs: { "swim-time": "1.5:30" },
+    expect: ["不接受单个数字或小数"],
+    ref: "2026-12-01 第1批：1.5:30 旧解析按 1.5×60+30=120 秒折成 2:00，小数分钟含义不清。现正则只接受整数分:秒，带小数判格式错误。默认态不产生该串，零逃生。"
+  },
+  {
+    slug: "sports/rehab-motion",
+    inputs: { v0: "70", v1: "12", v2: "3", v3: "2.5", v4: "0" },
+    expect: ["每组次数、组数、每周训练天数须为整数"],
+    ref: "2026-12-01 第1批：每周训练天数填 2.5，离散频次旧实现仅查范围即放行并参与周负荷估算。现 v1/v2/v3 须 Number.isInteger，小数走无效输入分支并提示。默认 70/12/3/3/0 均为整数 ⇒ 不含该提示串，零逃生。"
+  },
+  {
+    slug: "sports/rehab-motion",
+    inputs: { v0: "70", v1: "12", v2: "1.5", v3: "3", v4: "0" },
+    expect: ["每组次数、组数、每周训练天数须为整数"],
+    ref: "2026-12-01 第1批：组数填 1.5 同理被拒；组数为离散计数，不支持平均组数。默认整数态不命中该串，零逃生。"
+  },
+  {
+    slug: "sports/rouren-qianqu-cequ-jinbu",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/rouren-qianqu-cequ-jinbu.html','utf8');var ok=h.indexOf('aria-label=\"前测前屈 (cm)\"')>=0&&h.indexOf('aria-label=\"后测前屈 (cm)\"')>=0&&h.indexOf('aria-label=\"侧屈\"')<0&&h.indexOf('aria-label=\"前屈\"')<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='ARIA '+(ok?'OK':'BAD');"],
+    expect: ["ARIA OK"],
+    ref: "2026-12-01 第1批：后测输入 aria-label 旧写「侧屈」、前测写「前屈」，覆盖可见标签导致读屏把两次前屈误认成不同动作。现无障碍名称与可见标签一致：前测前屈 (cm) / 后测前屈 (cm)。harness 桩不建模 aria-label 属性（getAttribute 恒 null），故用源码探针断言两处新名称在位、旧「侧屈/前屈」名称已移除；运行期读屏效果由真机探针覆盖。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
