@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入密度 ρ、流速 v、特征长度 L、表面张力 σ，求韦伯数。">Compute the Weber number from density ρ, velocity v, characteristic length L and surface tension σ to assess droplet breakup, atomisation and bubble behaviour in sprays and multiphase flow.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">韦伯数 We = 密度 ρ × 速度² × 特征长度 L ÷ 表面张力 σ（ρ 单位 kg/m³，σ 单位 N/m）。校验：ρ、σ（分母）不得为 0。判据：We 表征惯性力与表面张力之比，&gt;1 惯性主导（易破碎），&lt;1 表面张力主导。</div>
+      <div class="formula-eq">韦伯数 We = 密度 ρ × 速度² × 特征长度 L ÷ 表面张力 σ（ρ 单位 kg/m³，σ 单位 N/m）。校验：ρ、L、σ 必须为正（>0），速度 v 允许 0 与方向符号；无效输入拦截并停止结果、历史与图表。判据：We 表征惯性力与表面张力之比，&gt;1 惯性主导（易破碎），&lt;1 表面张力主导。</div>
       <p class="formula-desc">输入密度 ρ、流速 v、特征长度 L、表面张力 σ，求韦伯数。</p>
     </div>
 
@@ -231,7 +231,7 @@
 </div>
 <script>function __tbInputGuard(_ids,_labels){
   var __r=__tbInputGuardCore(_ids,_labels);
-  if(__r){var __t=document.getElementById('weber_numberTable');if(__t)__t.innerHTML='';}
+  if(__r){var __t=document.getElementById('weber_numberTable');if(__t)__t.innerHTML='';var __c=document.getElementById('webChart');if(__c)__c.innerHTML='';}
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
@@ -259,16 +259,17 @@ function __tbInputGuardCore(_ids,_labels){
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
     return __msg;
   }
-  // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"rho": "密度 ρ (kg/m³)", "sig": "表面张力 σ (N/m)"};
-  for(var _d=0;_d<_ids.length;_d++){
-    if(!(_ids[_d] in __D)) continue;
-    var _de=document.getElementById(_ids[_d]);
-    if(!_de) continue;
-    if(_de.classList&&_de.classList.remove)_de.classList.remove('input-error');
-    if(parseFloat(String(_de.value==null?'':_de.value).trim())===0){
-      if(_de.classList&&_de.classList.add)_de.classList.add('input-error');
-      return __TPL2.replace('%s',__D[_ids[_d]]);
+  // 正值受限项：密度 ρ、特征长度 L、表面张力 σ 必须为正（>0）；速度 v 允许 0 与方向符号
+  var __TPL4="<p style=\"color:var(--danger)\">⚠ 「%s」必须为正数（> 0）。</p>";
+  var __P={"rho": "密度 ρ (kg/m³)", "L": "特征长度 L (m)", "sig": "表面张力 σ (N/m)"};
+  for(var _p=0;_p<_ids.length;_p++){
+    if(!(_ids[_p] in __P)) continue;
+    var _pe=document.getElementById(_ids[_p]);
+    if(!_pe) continue;
+    var _pv=parseFloat(String(_pe.value==null?'':_pe.value).trim());
+    if(!isNaN(_pv)&&_pv<=0){
+      if(_pe.classList&&_pe.classList.add)_pe.classList.add('input-error');
+      return __TPL4.replace('%s',__P[_ids[_p]]);
     }
   }
   // 全零：任何一项作分母都会得到 Infinity/NaN。页面公式本身没错，是输入无意义
@@ -314,6 +315,7 @@ function __weber_numberExtras(){
     var rho=num('rho'),v=num('v'),L=num('L'),sig=num('sig');
     var We=rho*v*v*L/sig;
     if (!isFinite(__weber_numberNum('rho')) || !isFinite(__weber_numberNum('v')) || !isFinite(__weber_numberNum('L')) || !isFinite(__weber_numberNum('sig'))) return;
+    if (rho<=0 || L<=0 || sig<=0) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#weber_numberTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -401,7 +403,7 @@ function __webSweep(){
 }
 function __webChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__webSweep(); if(!s)return;
+  var s=__webSweep(); if(!s){var __cc=document.getElementById('webChart');if(__cc)__cc.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#webChart',{title:en?'Weber Number vs Velocity (quadratic, We=1 critical)':'韦伯数随流速平方上升（We=1 临界）',labels:s.labels,series:[{name:en?'Weber number We':'韦伯数 We',data:s.dW},{name:en?'Critical velocity √(σ/ρL) (m/s)':'临界流速 √(σ/ρL) (m/s)',data:s.dV}]});
 }
