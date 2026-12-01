@@ -260,8 +260,26 @@ const CASES = [
   {
     "slug": "surveying/horizontal-from-slope",
     "inputs": { "S": "200", "v": "90" },
-    "expect": [["斜距须大于 0，竖直角须在 0° 与 90° 之间（不含 90°）。"]],
-    "ref": "v=90° 时 cos≈6e-17，旧代码用 (S/Math.max(H,1e-9)) 兜底输出 2e11 量级伪「斜距水平比」；新增 0≤v<90 守卫后须提示。默认 10° 得 1.0154，不命中。"
+    "expect": [["竖直角 v 须在 −90° 与 90° 之间"]],
+    "ref": "v=±90° 时 cos≈0，平距退化；守卫范围改为 (−90°, 90°)，拒绝 ±90° 并提示边界与正负方向约定。默认 10° 得 1.0154，不命中。"
+  },
+  {
+    "slug": "surveying/horizontal-from-slope",
+    "inputs": { "S": "200", "v": "" },
+    "expect": [["请填写竖直角 v（度）。"]],
+    "ref": "清空竖直角：旧 num() 把空串 parseFloat 成 0，平距=斜距、高差 0 静默错值；现先判原始空串再验数值范围，须点名缺失角度。默认 100/10° 不命中。"
+  },
+  {
+    "slug": "surveying/horizontal-from-slope",
+    "inputs": { "S": "200", "v": "-30" },
+    "expect": [["173.205"], ["−100.000"]],
+    "ref": "俯角（下坡）负竖直角：H=200·cos(−30°)=200×0.866025=173.205 m；高差 Δh=200·sin(−30°)=−100.000 m，符号向下为负。独立复算，默认 100/10° 不命中。"
+  },
+  {
+    "slug": "surveying/horizontal-from-slope",
+    "inputs": { "S": "100", "v": "0" },
+    "expect": [["100.000 水平距离 H (米)"], ["0.000 高差 Δh (米)"]],
+    "ref": "明确输入 0° 为水平测线，合法参与计算：H=100·cos0°=100.000 m，Δh=100·sin0°=0.000 m；证明判空只看空字符串、不把数值 0 当缺失。"
   },
   {
     "slug": "surveying/circular-curve",
@@ -913,6 +931,9 @@ const CASES = [
     "ref": "测量格式与度分秒先舍入再分解：12.999999° 的 59.999964″ 会四舍五入成整秒/十分秒，旧版直接 toFixed 可能得 60.0″ 却不进位；现得 13°00'00.0″、13.0000，负零保留 -0°00'00.0″。"
   },
   { slug: "surveying/area-calc", inputs: {}, clicks: ["PTS=[{x:0,y:0},{x:1,y:0},{x:2,y:0}];renderPts();calc();"], expect: ["不可计算", "面积为 0"], ref: "复核失败：零面积共线三点旧实现把首点 (0,0) 当重心；改为重心不可计算并说明退化。" },
+  { slug: "surveying/area-calc", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/area-calc.html','utf8');var ok=h.indexOf('var __acaValid=false')>=0&&h.indexOf('if(!__acaValid)')>=0&&h.indexOf('当前结果无效')>=0&&h.indexOf(\"indexOf('至少')\")<0;document.getElementById('__tbProbe').textContent='ACOPY '+(ok?'OK':'BAD');"], expect: ["ACOPY OK"], ref: "复制守卫按结果有效性（__acaValid）判断，不再依赖提示文案前缀「至少」；坐标不全/退化时复制被拦截并弹中英文原因。源码断言，真实剪贴板交互由真机覆盖。" },
+  { slug: "surveying/coordinate-distance-2d", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/coordinate-distance-2d.html','utf8');var ok=h.indexOf('假东距')>=0&&h.indexOf('高程归算')>=0&&h.indexOf('本工具仅计算坐标平面距离')>=0&&h.indexOf('近似式')>=0;document.getElementById('__tbProbe').textContent='D2DRED '+(ok?'OK':'BAD');"], expect: ["D2DRED OK"], ref: "投影比例改正行须标明：近似式、ym 相对中央子午线（减假东距 500 km、去带号）、单位一致、不含高程归算；本工具只算坐标平面距离，不执行改化。依据 GB 50026-2020 投影变形控制与控制网归算通则。" },
+  { slug: "surveying/area-25", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/area-25.html','utf8');var ok=h.indexOf('户型尺寸')<0&&h.indexOf('分户界址')<0&&h.indexOf('套内公摊面积计算器')>=0&&h.indexOf('不替代正式房产测绘与产权登记')>=0;document.getElementById('__tbProbe').textContent='A25SEO '+(ok?'OK':'BAD');"], expect: ["A25SEO OK"], ref: "SEO 口径收口：页面不再承诺按户型尺寸/分户界址测绘或辅助产权产籍；标题/简介/摘要/结构化数据改为套内+公摊面积核算，并注明结果依赖用户提供面积、不替代正式测绘与登记。" },
 
   { slug: "surveying/grade-intersection-elev", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/grade-intersection-elev.html','utf8');var ok=h.indexOf('Math.abs(Number((step).toFixed(__d))-step)')>=0&&h.indexOf('Math.ceil(-Math.log10(step))')<0;document.getElementById('__tbProbe').textContent='GID '+(ok?'OK':'BAD');"], expect: ["GID OK"], ref: "复核失败：L=5 步长 0.25 只留 1 位、L=30 步长 1.5 留 0 位；改为按步长能否精确表示循环选小数位。" },
   { slug: "surveying/chord-length-curve", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/chord-length-curve.html','utf8');var ok=h.indexOf('0&lt;Δ&lt;360')<0&&h.indexOf('0&lt;Δ&lt;180')>=0&&h.indexOf('主算无强校验')<0;document.getElementById('__tbProbe').textContent='CURVETXT '+(ok?'OK':'BAD');"], expect: ["CURVETXT OK"], ref: "复核失败：圆曲线公式说明仍称无强校验/0<Δ<360，与实际 0<Δ<180 校验不一致。" },
