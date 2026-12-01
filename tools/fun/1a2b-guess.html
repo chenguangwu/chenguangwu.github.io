@@ -234,6 +234,7 @@
       </div>
       <div id="__g2Trend" style="margin:8px 0;"></div>
       <div id="__g2StatsTable"></div>
+      <p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;" data-zh="胜率 = 猜中 ÷ (猜中+未猜中)，放弃局不计入分母；仅保留最近 100 局记录。">Win rate = Won ÷ (Won + Lost); gave-up rounds are excluded from the denominator. Only the last 100 games are kept.</p>
       <h4 style="font-size:13px;margin:14px 0 6px;color:var(--text-secondary);">当局猜测明细</h4>
       <div id="__g2GameTable"></div>
     </div>
@@ -585,6 +586,10 @@
     setInput('');
     toast(g2T('新一局已生成：'+cfg.len+' 位（'+(cfg.unique?'不重复':'可重复')+'）','New game: '+cfg.len+' digits ('+(cfg.unique?'no repeats':'repeats allowed')+')'));
   }
+  // 进行中离开当前局（新一局 / 切模式）前，按放弃归档本局；取消确认则保留进度。
+  function abandonCurrent(){
+    if(!finished && history.length){ __g2RecordGame(false,true); }
+  }
   function giveUp(){
     if(finished){ toast(g2T('本局已经结束','This round is already over')); return; }
     finished=true;
@@ -602,6 +607,7 @@
     btn.addEventListener('click',function(){
       if(!finished && history.length){
         if(!confirm(g2T('切换模式会放弃当前这局，确定吗？','Switching mode will abandon the current game. Continue?'))) return;
+        abandonCurrent();
       }
       Array.prototype.forEach.call(document.querySelectorAll('.g2-modes button'),function(b){ b.classList.remove('on'); });
       btn.classList.add('on');
@@ -614,7 +620,13 @@
   $('g2Guess').addEventListener('input',function(){ this.value=this.value.replace(/[^0-9]/g,'').slice(0,cfg.len); paintGuessToSecret(); });
   $('g2Guess').addEventListener('keydown',function(e){ if(e.key==='Enter'){ submitGuess(); } });
   $('g2KpOn').addEventListener('change',toggleKeypad);
-  $('g2New').addEventListener('click',newGame);
+  $('g2New').addEventListener('click',function(){
+    if(!finished && history.length){
+      if(!confirm(g2T('新一局会放弃当前这局，确定吗？','Starting a new game abandons the current one. Continue?'))) return;
+      abandonCurrent();
+    }
+    newGame();
+  });
   $('g2Giveup').addEventListener('click',function(){ giveUp(); });
   $('g2Clear').addEventListener('click',function(){ setInput(''); });
 
@@ -653,7 +665,7 @@
       s.n++;
       if(r.gave) s.gave++; else if(r.win){ s.win++; s.stepsSum+=r.steps; if(s.best==null||r.steps<s.best) s.best=r.steps; } else s.lose++;
     });
-    var head=[g2T('模式','Mode'),g2T('总局数','Games'),g2T('猜中','Won'),g2T('未猜中','Lost'),g2T('放弃','Gave up'),g2T('胜率','Win rate'),g2T('最佳步数','Best steps'),g2T('平均步数','Avg steps')];
+    var head=[g2T('模式','Mode'),g2T('局数(近100)','Games (last 100)'),g2T('猜中','Won'),g2T('未猜中','Lost'),g2T('放弃','Gave up'),g2T('胜率','Win rate'),g2T('最佳步数','Best steps'),g2T('平均步数','Avg steps')];
     var h='<div style="overflow-x:auto;"><table class="tbk-matrix"><thead><tr>'+head.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr></thead><tbody>';
     ['4n','4d','5n'].forEach(function(k){
       var s=byMode[k];

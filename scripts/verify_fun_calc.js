@@ -513,7 +513,53 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/raffle-picker.html','utf8');var en=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/fun/raffle-picker.json','utf8');var ov=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/_en_override.json','utf8');var ok=h.indexOf('导入或输入名单')<0&&h.indexOf('导入名单随机抽')<0&&h.indexOf('输入名单（每行一个名字）后随机抽取选中者')>=0&&h.indexOf('文本框逐行输入名单，无需文件导入')>=0&&h.indexOf('填写种子可复现同一抽取结果')>=0&&en.indexOf('import a list')<0&&en.indexOf('Import names one per line')<0&&en.indexOf('no file import needed')>=0&&ov.indexOf('entered one name per line')>=0;document.getElementById('__tbProbe').textContent='RAFFLEINTRO '+(ok?'OK':'BAD');"],
   "expect": ["RAFFLEINTRO OK"],
   "ref": "第470批：抽取页只有文本框，没有文件导入控件；旧简介/元数据承诺“导入或输入名单”。新版统一为“文本框输入名单（每行一个名字）+ 不放回 + 种子可复现”，英文同步删除 import 承诺；旧串任一命中即红。"
-}
+},
+
+  // ── 1a2b 进行中离开须记放弃 + 统计口径标注 ─────────────────────
+  {
+    slug: "fun/1a2b-guess",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/1a2b-guess.html','utf8');var ok=h.indexOf('function abandonCurrent()')>=0&&h.indexOf('abandonCurrent();')>=0&&h.indexOf('局数(近100)')>=0&&h.indexOf('放弃局不计入分母')>=0&&h.indexOf('Starting a new game abandons')>=0;document.getElementById('__tbProbe').textContent='G2ABANDON '+(ok?'OK':'BAD');"],
+    expect: ["G2ABANDON OK"],
+    ref: "第6批·重开/切模式放弃归档回归锁：进行中点「新一局」原先直接 newGame() 清空历史、不记放弃；修复后先 confirm，确认调 abandonCurrent()→__g2RecordGame(false,true)；切模式确认后同样归档。统计表列头标「局数(近100)」，并在表下注明胜率分母=猜中/(猜中+未猜中)、放弃不计入、仅留近 100 局。源码形态锚定助手、调用点、列头与口径说明；运行时 IIFE 闭包不可达内部记录。"
+  },
+
+  // ── 图案记忆：旧定时器统一句柄 + 格子键盘 ──────────────────────
+  {
+    slug: "fun/pattern-memory",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/pattern-memory.html','utf8');var ok=h.indexOf('function clearTimers()')>=0&&h.indexOf('function later(')>=0&&h.indexOf('later(()=>showPattern(0),700)')>=0&&h.indexOf('c.tabIndex=0')>=0&&h.indexOf(\"c.setAttribute('role','button')\")>=0&&h.indexOf('c.onkeydown')>=0;document.getElementById('__tbProbe').textContent='PMTIMER '+(ok?'OK':'BAD');"],
+    expect: ["PMTIMER OK"],
+    ref: "第6批·重置后旧定时器不得再跑：旧实现 nextRound/showPattern/过关跳转裸 setTimeout，reset()/重开后旧回调仍改状态并与新局播放链叠加；修复后 later() 统一登记句柄、clearTimers() 在 reset() 清空。格子补 tabindex/role=button/坐标 aria-label 与 Enter/Space 键盘触发。源码形态锚定句柄助手、替换点与键盘属性；定时器链在真机 FE 脚本覆盖。"
+  },
+
+  // ── 五子棋棋盘键盘与可访问语义 ──────────────────────────────
+  {
+    slug: "fun/gomoku-ai",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/gomoku-ai.html','utf8');var ok=h.indexOf('function focusCell()')>=0&&h.indexOf('function onBoardKey')>=0&&h.indexOf(\"root.setAttribute('role', 'grid')\")>=0&&h.indexOf(\"cell.setAttribute('role', 'gridcell')\")>=0&&h.indexOf('ArrowUp')>=0&&h.indexOf('cellLabel')>=0;document.getElementById('__tbProbe').textContent='GAKEY '+(ok?'OK':'BAD');"],
+    expect: ["GAKEY OK"],
+    ref: "第6批·棋盘键盘回归锁：旧格子为只绑 click 的普通 div，无焦点/键盘落子/坐标与棋子语义；修复后棋盘 role=grid、格子 role=gridcell + 坐标/状态 aria-label，roving tabindex 随方向键移动，Enter/Space 落子，重绘后 focusCell() 恢复焦点。源码形态锚定导航助手、grid 语义与方向键分支。"
+  },
+
+  // ── 绕口令英文题库与按语言区分成绩 ────────────────────────────
+  {
+    slug: "fun/tongue-twister",
+    clicks: ["TBKit={util:{isEn:function(){return true;}}};next();var tx=document.getElementById('text').textContent;var ok=/[A-Za-z]/.test(tx)&&!/[一-鿿]/.test(tx)&&document.getElementById('diff').textContent.indexOf('English · Difficulty:')===0;document.getElementById('__tbProbe').textContent='TWEN '+(ok?'OK':'BAD '+document.getElementById('diff').textContent+' | '+tx);"],
+    expect: ["TWEN OK"],
+    ref: "第6批·英文态题库回归锁：旧内置题库全为中文，en 态仍显中文题目与中文题号/难度；修复后 en 态从 twEn 英文库抽题（Math.random 钉 0 ⇒ 第 1 条 woodchuck、Easy），难度/题号/计时提示双语，最佳成绩 key 带语言前缀（en|/zh|）按语言+题目区分。中文既有两条用例仍走 tws 库，互不污染。"
+  },
+  {
+    slug: "fun/tongue-twister",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/tongue-twister.html','utf8');var ok=h.indexOf(\"(en?'en':'zh')+'|'\")>=0&&h.indexOf('const twEn=[')>=0;document.getElementById('__tbProbe').textContent='TWKEY '+(ok?'OK':'BAD');"],
+    expect: ["TWKEY OK"],
+    ref: "第6批·成绩分语言存储源码锚：最佳成绩 localStorage key 必须带语言前缀，避免中英文同文本串味；并存在独立 twEn 英文题库。"
+  },
+
+  // ── 记忆卡片键盘与可访问语义 ─────────────────────────────────
+  {
+    slug: "fun/memory-game",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/memory-game.html','utf8');var ok=h.indexOf('card.tabIndex = 0')>=0&&h.indexOf(\"card.setAttribute('role','button')\")>=0&&h.indexOf('card.onkeydown')>=0&&h.indexOf('aria-label')>=0;document.getElementById('__tbProbe').textContent='MGKEY '+(ok?'OK':'BAD');"],
+    expect: ["MGKEY OK"],
+    ref: "第6批·卡片键盘回归锁：旧卡片为只绑 click 的 div，无焦点/键盘/位置语义；修复后卡片 tabindex=0、role=button、行列坐标 aria-label，Enter/Space 触发 flipCard。源码形态锚定焦点属性、role、键盘监听与 aria-label。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -227,6 +227,8 @@ let turn = 1;
 let history = [];
 let aiTimer = null;
 let gameOver = false;
+let focusR = Math.floor(SIZE / 2);
+let focusC = Math.floor(SIZE / 2);
 const EMPTY = 0;
 const BLACK = 1;
 const WHITE = -1;
@@ -274,19 +276,55 @@ function showResult(kind) {
   if (bd) bd.classList.add('is-over');
 }
 
+function cellLabel(r, c) {
+  const s = board[r][c];
+  const state = s === BLACK ? __gaText('黑子', 'Black') : s === WHITE ? __gaText('白子', 'White') : __gaText('空位', 'Empty');
+  return __gaText('第 ' + (r + 1) + ' 行第 ' + (c + 1) + ' 列，' + state, 'Row ' + (r + 1) + ' Column ' + (c + 1) + ', ' + state);
+}
+
+function focusCell() {
+  const root = document.getElementById('board');
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const el = root.children[r * SIZE + c];
+      if (el) el.tabIndex = (r === focusR && c === focusC) ? 0 : -1;
+    }
+  }
+  const cur = root.children[focusR * SIZE + focusC];
+  if (cur) cur.focus();
+}
+
+function onBoardKey(e, r, c) {
+  let handled = true;
+  if (e.key === 'ArrowUp') { focusR = Math.max(0, r - 1); }
+  else if (e.key === 'ArrowDown') { focusR = Math.min(SIZE - 1, r + 1); }
+  else if (e.key === 'ArrowLeft') { focusC = Math.max(0, c - 1); }
+  else if (e.key === 'ArrowRight') { focusC = Math.min(SIZE - 1, c + 1); }
+  else if (e.key === 'Enter' || e.key === ' ') { playerMove(r, c); }
+  else { handled = false; }
+  if (handled) { e.preventDefault(); focusCell(); }
+}
+
 function renderBoard() {
   const root = document.getElementById('board');
   const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){root.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}root.innerHTML=__h0;
+  root.setAttribute('role', 'grid');
+  root.setAttribute('aria-label', __gaText('五子棋棋盘', 'Gomoku board'));
   for (let r = 0; r < SIZE; r++) {
     for (let c = 0; c < SIZE; c++) {
       const cell = document.createElement('div');
       cell.className = 'cell';
+      cell.setAttribute('role', 'gridcell');
+      cell.tabIndex = (r === focusR && c === focusC) ? 0 : -1;
+      cell.setAttribute('aria-label', cellLabel(r, c));
       if (board[r][c] === BLACK) cell.textContent = '●';
       if (board[r][c] === WHITE) cell.textContent = '○';
-      cell.addEventListener('click', () => playerMove(r, c));
+      cell.addEventListener('click', () => { focusR = r; focusC = c; playerMove(r, c); });
+      cell.addEventListener('keydown', (e) => onBoardKey(e, r, c));
       root.appendChild(cell);
     }
   }
+  focusCell();
 }
 
 function playerMove(r, c) {
