@@ -1014,8 +1014,8 @@ const CASES = [
     slug: "science/power-calculator",
     inputs: { base: "2", exp: "-10" },
     clicks: ["calculate()"],
-    expect: ["2^-10 = 9.7656250000e-4"],
-    ref: "SMS-132 清账：2^-10=1/1024=0.0009765625，旧版普通分支 toLocaleString 三位小数显示 0.001（丢失 2.4% 精度），现阈值 <1e-3 走 toExponential(10) 得 9.7656250000e-4。默认 2^10=1024 不含此串，零逃生。",
+    expect: ["2^-10 ≈ 9.7656250000e-4"],
+    ref: "SMS-132 清账：2^-10=1/1024=0.0009765625，旧版普通分支 toLocaleString 三位小数显示 0.001（丢失 2.4% 精度），现阈值 <1e-3 走 toExponential(10) 得 9.7656250000e-4，并在结果前标注 ≈ 表示浮点近似。默认 2^10=1024 不含此串，零逃生。",
   },
   {
     slug: "science/quadratic-equation",
@@ -1081,7 +1081,7 @@ const CASES = [
     slug: "science/trigonometry-calculator",
     inputs: { x: "3", y: "4" },
     clicks: ["calculate()"],
-    expect: ["角度 → 弧度：3° × π/180 = 0.052", "tan = sin/cos = 0.052/0.999 = 0.052"],
+    expect: ["角度 → 弧度：3° × π/180 = 0.05235987756", "tan = sin/cos = 0.05233595624/0.9986295348 = 0.05240777928"],
     ref: "三角函数（x=3°）：弧度 = 3×π/180 = **0.052**；sin(3°) = **0.052**、cos(3°) = **0.999** ⇒ tan = 0.052/0.999 = **0.052**（应为 0.0524，页面按 3 位有效数字截断 ⇒ 与 sin 行同源自洽）；csc = 1/sin = 19.107、sec = 1/cos = 1.001、cot = 19.081，与上面三行互为例函数关系可交叉复算。默认角度不同 ⇒ 不命中。",
   },
   {
@@ -1137,8 +1137,8 @@ const CASES = [
     slug: "science/pi-digits",
     inputs: { n: "10" },
     clicks: ["run()"],
-    expect: ["10 位数 3.1415926535…"],
-    ref: "π 前 N 位（n=10）：π = **3.1415926535…**。**关键在锚「位数」行而不是数字串** —— 默认 n 更大时页面输出的 π 串含 `3.1415926535` 作前缀，只锚该数字串会被默认态子串命中（逃生），锚 `10 位数 …` 才随 n 变。默认位数不同 ⇒ 不命中。",
+    expect: ["10 位数 3.1415926535 前 10 位"],
+    ref: "π 前 N 位（n=10）：π = **3.1415926535**。第78批把统计卡标签由固定「前 15 位」改为「前 min(N,15) 位」，n=10 时不再加省略号也不虚标 15 位。锚「10 位数 3.1415926535 前 10 位」随 n 变，默认态不含。",
   },
   {
     slug: "science/nato-phonetic",
@@ -2295,9 +2295,9 @@ const CASES = [
       "exp": "42"
     },
     "expect": [
-      "42\n42\n42 ^ 42 42^42 = 1.5013093755e+68"
+      "42\n42\n42 ^ 42 42^42 ≈ 1.5013093755e+68"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"base\":\"42\",\"exp\":\"42\"}，输出区含「42\n42\n42 ^ 42 42^42 = 1.5013093755e+68」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"base\":\"42\",\"exp\":\"42\"}，输出区含「42\n42\n42 ^ 42 42^42 ≈ 1.5013093755e+68」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "science/projectile-range",
@@ -2487,7 +2487,7 @@ const CASES = [
       "invfunc": "acos"
     },
     "expect": [
-      "输入： 42 rad = 42 rad sin -0.917 cos -0.4 tan 2.291 csc = 1/sin -1.091"
+      "sin -0.9165215479 cos -0.399985315 tan 2.291387992"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\",\"y\":\"42\",\"mode\":\"rad\",\"invfunc\":\"acos\"}，输出区含「42\n42\nrad\nacos\n输入： 42 rad = 42 rad sin -…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -4081,6 +4081,234 @@ const CASES = [
     clicks: ["reverseMode();calcReverse();"],
     expect: ["色环：棕 · 黑 · 黑 · 棕（对应 10 Ω）"],
     ref: "第78批：9.9 Ω 最近 E24 值为 10 Ω（差 0.1），旧版只在当前数量级比较 base=9.9 与 E24/10，错选 9.1 Ω。现对每个 E24 同时展开相邻乘数取绝对差最小。",
+  },
+
+
+  // ── 第79批：微小做功、微小动能、斐波那契残留表、玻尔正整数、样本量分母 ──
+  {
+    slug: "science/work-done",
+    inputs: { F: "0.01", d: "1", theta: "0" },
+    clicks: ["calcTool()"],
+    expect: ["0.01 J 功 W"],
+    ref: "第79批：W=0.01×1×cos0=0.01 J，旧版 toFixed(1) 显示 0.0 J；现小于 0.1 按有效位输出 0.01。",
+  },
+  {
+    slug: "science/work-done",
+    inputs: { F: "0.02", d: "1", theta: "180" },
+    clicks: ["calcTool()"],
+    expect: ["-0.02 J 功 W"],
+    ref: "第79批：θ=180° 时 cosθ=−1，W=−0.02 J；旧版显示 −0.0 J，正负号保留但幅值丢失。",
+  },
+  {
+    slug: "science/work-done",
+    inputs: { F: "0.01", d: "1", theta: "90" },
+    clicks: ["calcTool()"],
+    expect: ["0.0 J 功 W"],
+    ref: "第79批：θ=90° 理论做功为 0；cos(90°)=6.1e-17 的浮点残差被 1e-12 阈值吸附为 0.0 J，不显示 6.1230e-17 J。",
+  },
+  {
+    slug: "science/kinetic-energy",
+    inputs: { m: "0.01", v: "1" },
+    clicks: ["calcTool()"],
+    expect: ["0.005 J 动能", "0.000005 动能 (kJ)"],
+    ref: "第79批：E=½×0.01×1=0.005 J、kJ=0.000005；旧版分别显示 0.0 J、0.000000，容易被误判为零动能。",
+  },
+  {
+    slug: "science/kinetic-energy",
+    inputs: { m: "0", v: "2" },
+    clicks: ["calcTool()"],
+    expect: ["0.0 J 动能", "0.000000 动能 (kJ)"],
+    ref: "第79批：m=0 时动能真为 0，仍显示 0.0 J / 0.000000 kJ，与微小非零动能区分。",
+  },
+  {
+    slug: "science/fibonacci",
+    inputs: {},
+    clicks: ["document.getElementById('n').value='10';run();document.getElementById('n').value='';run();var t=String(document.getElementById('ratioTable').innerHTML);document.getElementById('__tbProbe').textContent='FIBRESID_'+((t.indexOf('上一次相邻项比值表已清除')>=0&&t.indexOf('<table')<0)?'OK':'BAD');"],
+    expect: ["FIBRESID_OK"],
+    ref: "第79批：先以 n=10 生成比值表，再清空 N 触发无效分支；现同步清空 ratioTable 并提示「上一次相邻项比值表已清除」，旧版保留上一次表格。",
+  },
+  {
+    slug: "science/physics-calculator",
+    inputs: {},
+    clicks: ["var f=FORMULAS.modern.find(function(x){return x.id==='bohr_r';});var r=f.calc({v:null},{v:1.5},{v:null});var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='BOHRN_'+(r&&r._error&&r._error.indexOf('正整数')>=0?'OK':'BAD_'+JSON.stringify(r));"],
+    expect: ["BOHRN_OK"],
+    ref: "第79批：n=1.5 不是允许的玻尔轨道，calc 返回错误「主量子数必须为正整数」；旧版直接给 r=2.25a₀。",
+  },
+  {
+    slug: "science/physics-calculator",
+    inputs: {},
+    clicks: ["var f=FORMULAS.modern.find(function(x){return x.id==='bohr_r';});var r=f.calc({v:2.5*5.29177210903e-11},{v:null},{v:null});var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='BOHRREV_'+(r&&r.n&&Math.abs(r.n-1.58113883)<1e-6&&String(r._note).indexOf('最近允许轨道为 n=2')>=0?'OK':'BAD_'+JSON.stringify(r));"],
+    expect: ["BOHRREV_OK"],
+    ref: "第79批：r=2.5a₀=1.3229430273e-10 m 连续反解 n=√2.5≈1.58114，不是整数；现保留连续值并提示最近允许轨道 n=2 及误差，旧版直接显示 1.5811388 当主量子数。",
+  },
+  {
+    slug: "science/sample-size-calculator",
+    inputs: { conf: "0.95", e: "0.1", p: "0.5" },
+    clicks: ["calculate()"],
+    expect: ["/ 1.0000e-6 ="],
+    ref: "第79批：E=0.1% → Ep=0.001、E²=1e-6，旧版 toFixed(4) 显示分母 0.0000；现小于 1e-4 用科学计数 1.0000e-6，可复算。",
+  },
+
+
+  // ── 第80批：圆周率标签与重叠搜索、幂精度与负底数、质量分数边界、多普勒明细校验 ──
+  {
+    slug: "science/pi-digits",
+    inputs: { n: "1" },
+    clicks: ["run()"],
+    expect: ["1 位数 3.1 前 1 位"],
+    ref: "第80批：N=1 时统计卡显示「前 1 位」和 3.1，不再虚标「前 15 位」；旧版标签固定 15 位。",
+  },
+  {
+    slug: "science/pi-digits",
+    inputs: { n: "14" },
+    clicks: ["run()"],
+    expect: ["前 14 位"],
+    ref: "第80批：N=14 时标签为「前 14 位」；N=15 及以上才标「前 15 位」。",
+  },
+  {
+    slug: "science/pi-digits",
+    inputs: { n: "1000" },
+    clicks: ["run()"],
+    expect: ["前 15 位"],
+    ref: "第80批：N≥15 时预览固定 15 位并保留原「前 15 位」标签。",
+  },
+  {
+    slug: "science/pi-digits",
+    inputs: {},
+    clicks: ["setMode(2);document.getElementById('pattern').value='11';run();var h=String(document.getElementById('detailResult').innerHTML);document.getElementById('__tbProbe').textContent='PIHITS_'+((h.indexOf('含重叠匹配')>=0&&h.indexOf('全部命中位置')>=0&&h.indexOf('命中次数')>=0)?'OK':'BAD');"],
+    expect: ["PIHITS_OK"],
+    ref: "第80批：搜索页明确标注范围「小数点后第 1–1000 位」与「含重叠匹配」，并列出全部起始位置；旧版文案未说明重叠与范围。",
+  },
+  {
+    slug: "science/power-calculator",
+    inputs: { base: "1.0004", exp: "1" },
+    clicks: ["calculate()"],
+    expect: ["≈ 1.0004", "≈ 表示按浮点计算并保留 10 位有效数字的近似值"],
+    ref: "第80批：1.0004^1 旧版 toLocaleString 最多 3 位小数显示 1，现显示 ≈ 1.0004 并标注近似值；同时 1024 仍保留千分位（见旧用例 1 / 1,024）。",
+  },
+  {
+    slug: "science/power-calculator",
+    inputs: { base: "-8", exp: "0.3333333333333333" },
+    clicks: ["calculate()"],
+    expect: ["本页用浮点指数 Math.pow", "(-8)^(1/3)=−2"],
+    ref: "第80批：错误文案不再宣称负底数非整数次幂在实数域一律无定义，改为说明浮点实现限制并给出 (-8)^(1/3)=−2 反例；旧版文案与数学事实冲突。",
+  },
+  {
+    slug: "science/power-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/power-calculator.html','utf8');document.getElementById('__tbProbe').textContent='POWDOC_'+((h.indexOf('< 1e-3')>=0&&h.indexOf('10 位有效数字')>=0&&h.indexOf('< 1e-6')<0)?'OK':'BAD');"],
+    expect: ["POWDOC_OK"],
+    ref: "第80批：深度说明的阈值由误写的 10⁻⁶ 改为实现的 10⁻³，并把「最多 3 位小数」改为「10 位有效数字」，与 fmt 一致。",
+  },
+  {
+    slug: "science/chemistry-calculator",
+    inputs: { concSolute: "15", concSolution: "10" },
+    clicks: ["currentCategory='concentration';document.getElementById('concType').value='mass_percent';calculate()"],
+    expect: ["溶质质量须在 0 到溶液质量之间"],
+    ref: "第80批：溶质 15 g、溶液 10 g 旧版算出 150%；现拒绝并说明物理含义，不写历史。",
+  },
+  {
+    slug: "science/chemistry-calculator",
+    inputs: { concSolute: "-2", concSolution: "10" },
+    clicks: ["currentCategory='concentration';document.getElementById('concType').value='mass_percent';calculate()"],
+    expect: ["溶质质量须在 0 到溶液质量之间"],
+    ref: "第80批：负溶质质量旧版给出负百分比；现与超量统一拒绝。",
+  },
+  {
+    slug: "science/chemistry-calculator",
+    inputs: { concSolute: "10", concSolution: "10" },
+    clicks: ["currentCategory='concentration';document.getElementById('concType').value='mass_percent';calculate()"],
+    expect: ["w = 100 %"],
+    ref: "第80批：溶质=溶液=10 g 是合法边界，质量分数 100% 仍正常输出。",
+  },
+  {
+    slug: "science/doppler-effect",
+    inputs: { f: "0", v: "343", vo: "0", vs: "0" },
+    clicks: ["calcTool();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/doppler-effect.html','utf8');document.getElementById('__tbProbe').textContent='DOPSRC_'+((h.indexOf('function __dopplerValid')>=0&&h.indexOf('if (!__dopplerValid()) { TBKit.matrix.table')>=0&&h.indexOf('if (!__dopplerValid()) return;')>=0)?'OK':'BAD');"],
+    expect: ["DOPSRC_OK"],
+    ref: "第80批：源频率 0 时主结果报错，外层明细包装必须用统一 __dopplerValid 阻断（含 f>0 与 |v_o|、|v_s|<v），导出前同样校验；旧版明细只查波速与有限性，仍生成 0 Hz 并写历史。",
+  },
+  {
+    slug: "science/doppler-effect",
+    inputs: { f: "1000", v: "343", vo: "0", vs: "20" },
+    clicks: ["calcTool()"],
+    expect: ["1061.9 Hz"],
+    ref: "第80批：合法输入 f=1000、v=343、v_s=20 仍生成 1061.9 Hz 明细，校验未误伤正常路径。",
+  },
+
+  // ── 第81批：物理半衰期与速度平方反解、向量/三角显示精度、分子式解析边界 ──
+  {
+    slug: "science/physics-calculator",
+    inputs: {},
+    clicks: ["var f=FORMULAS.mechanics.find(function(x){return x.id==='v2_v02ax';});var r=f.calc({v:null},{v:3},{v:-2},{v:5});var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='V2NEG_'+((r&&r._error&&r._error.indexOf('无实数解')>=0)?'OK':'BAD_'+JSON.stringify(r));"],
+    expect: ["V2NEG_OK"],
+    ref: "第81批：v₀=3、a=−2、x=5 ⇒ v₀²+2ax=9−20=−11<0，平方根无实数解；旧版 Math.sqrt(-11)=NaN 仍当作末速度输出。",
+  },
+  {
+    slug: "science/physics-calculator",
+    inputs: {},
+    clicks: ["var f=FORMULAS.mechanics.find(function(x){return x.id==='v2_v02ax';});var r=f.calc({v:null},{v:0},{v:2},{v:8});var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='V2ROOT_'+((r&&Math.abs(r.v-Math.sqrt(32))<1e-9&&String(r._note).indexOf('两个速度方向候选')>=0)?'OK':'BAD_'+JSON.stringify(r));"],
+    expect: ["V2ROOT_OK"],
+    ref: "第81批：v₀=0、a=2、x=8 ⇒ v²=32，v=±5.657 两个方向候选；旧版只给正根 √32，且未提示方向无法由平方关系唯一确定。",
+  },
+  {
+    slug: "science/physics-calculator",
+    inputs: {},
+    clicks: ["var f=FORMULAS.modern.find(function(x){return x.id==='halflife';});var a=f.calc({v:null},{v:10},{v:5},{v:0});var b=f.calc({v:20},{v:10},{v:null},{v:5});var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='HLVAL_'+((a&&a._error&&a._error.indexOf('半衰期必须大于 0')>=0&&b&&b._error&&b._error.indexOf('不能大于初始数量')>=0)?'OK':'BAD_'+JSON.stringify([a,b]));"],
+    expect: ["HLVAL_OK"],
+    ref: "第81批：半衰期 T=0 拒绝；反求时间 N=20>N₀=10 拒绝（t≥0 只能衰减）；旧版分别除以 0 得 Infinity、log(0.5) 得负时间。",
+  },
+  {
+    slug: "science/vector-calculator",
+    inputs: {},
+    clicks: ["var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='VECFMT_'+((fmt(0.00001)==='0.00001'&&fmt(1e-7)==='1.000000e-7'&&fmt(0.1+0.2)==='0.3'&&fmt(1e16)==='1.000000e+16')?'OK':'BAD_'+[fmt(0.00001),fmt(1e-7),fmt(0.1+0.2),fmt(1e16)].join('|'));"],
+    expect: ["VECFMT_OK"],
+    ref: "第81批：分量 1e-5 旧版四舍五入到 1e-10 后仍可得 0.00001，但 1e-7 被抹成 0；现小于 1e-6 用科学计数 1.000000e-7，0.00001 保留 0.00001，0.1+0.2 经 12 位有效数字归整为 0.3。",
+  },
+  {
+    slug: "science/trigonometry-calculator",
+    inputs: { x: "0.0000000000001", y: "0.5", mode: "rad", invfunc: "asin" },
+    clicks: ["calculate()"],
+    expect: ["sin 1e-13", "tan 1e-13"],
+    ref: "第81批：1e-13 rad 是非零极小角，sin/tan 应显示 1.00000e-13；旧版 |x|<1e-12 一律吸附 0，丢失非零事实。",
+  },
+  {
+    slug: "science/trigonometry-calculator",
+    inputs: { x: "90", y: "0.5", mode: "deg", invfunc: "asin" },
+    clicks: ["calculate()"],
+    expect: ["cot = cos/sin = 0/1 = 0", "象限：坐标轴上"],
+    ref: "第81批：90° 是精确特殊角，sin=1、cos=0、cot=0；旧版 cos(90°)=6.1e-17 未吸附，把点判到第一象限，cot 显示 6.12323e-17。",
+  },
+  {
+    slug: "science/trigonometry-calculator",
+    inputs: { x: "270", y: "0.5", mode: "deg", invfunc: "asin" },
+    clicks: ["calculate()"],
+    expect: ["cot = cos/sin = 0/-1 = 0", "象限：坐标轴上"],
+    ref: "第81批：270° 的 sin=−1、cos=0、cot=0；旧版 cos≈−1.8e-16 未吸附，象限判断落到坐标轴上但 cot 残留负零附近的小数。",
+  },
+  {
+    slug: "science/calc-cycle",
+    inputs: { formula: "CuSO4..5H2O" },
+    expect: ["水合物分段为空"],
+    ref: "第81批：连续点号产生空水合物段；旧版 if(!seg)continue 静默跳过，CuSO4..5H2O 被当成 CuSO4·5H2O 正常算。",
+  },
+  {
+    slug: "science/calc-cycle",
+    inputs: { formula: "Ca()" },
+    expect: ["空括号：括号内必须有元素"],
+    ref: "第81批：空括号没有任何元素；旧版 push({}) 后 pop 空对象、不报错，Ca() 被当成 Ca 计算。",
+  },
+  {
+    slug: "science/calc-cycle",
+    inputs: { formula: "CuSO4.0H2O" },
+    expect: ["水合物分段系数不能为 0"],
+    ref: "第81批：水合物段 0H2O 系数为 0，整段不贡献原子；旧版 parseInt 得 0 后照乘，既不报错也不提示。",
+  },
+  {
+    slug: "science/calc-cycle",
+    inputs: { formula: "H0O" },
+    expect: ["元素下标不能为 0"],
+    ref: "第81批：元素下标 0 不是合法化学式；旧版 readNum 返回 0 并写入计数，H0O 被当作 H+O。",
   },
 
 ];

@@ -152,7 +152,7 @@
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">三角函数计算（本页代码口径，角度制先乘 π÷180 化弧度）：sin/cos 直接求值；|cos|&lt;10⁻¹² 时 tan 判未定义，否则 tan=sin÷cos；cot=cos/sin（仅 sin=0 未定义）、sec=1/cos、csc=1/sin；角度制另按 sin/cos 符号判象限（含「坐标轴上」）。反函数：arcsin/arccos 定义域 [−1,1]（越界提示超出定义域），值域分别为 [−π/2,π/2] 与 [0,π]；arctan 定义域为全体实数、值域 (−π/2,π/2)，结果可换算回角度。校验：输入非数值提示「请输入数值」并中止。判据：无固定分级，反函数一律返回主值区间。</div>
       <div class="formula-desc">直角三角形边角关系与单位圆定义；支持 sin/cos/tan、倒数三角函数及其反函数，角度与弧度可切换，反函数结果给出主值。</div>
-      <div class="formula-desc">三角函数值按 1e-12 精度显示；绝对值小于 1e-12 的结果按 0 显示。</div>
+      <div class="formula-desc" data-zh="三角函数值按 10 位有效数字显示；特殊角 sin/cos 精确为 0 时显示 0，其他极小值用科学计数；接近 tan/csc/sec/cot 奇点时保留数值并标注未定义仅限精确零。">Trigonometric values are shown to 10 significant digits. At exact special angles sin/cos are snapped to 0 or ±1; other very small values use scientific notation. Near tan/csc/sec/cot singularities the value is kept, and &quot;undefined&quot; is reported only for an exact zero.</div>
     </div>
 
     <label for="invfunc">函数</label>
@@ -242,8 +242,11 @@
 <script>
 function fmt(x){
   if(!isFinite(x)) return '未定义';
-  if(Math.abs(x)<1e-12) return '0';
-  return (Math.round(x*1e12)/1e12).toLocaleString();
+  if(x===0) return '0';
+  var ax=Math.abs(x);
+  if(ax<1e-3) return String(Number(x.toPrecision(6)));
+  if(ax>=1e12) return x.toExponential(6);
+  return String(Number(x.toPrecision(10)));
 }
 function toRad(x,mode){ return mode==='deg'? x*Math.PI/180 : x; }
 function fromRad(r,mode){ return mode==='deg'? r*180/Math.PI : r; }
@@ -252,16 +255,23 @@ function calculate(){
   const xv=parseFloat(document.getElementById('x').value);
   if(isNaN(xv)){ const __h0='<p style="color:var(--danger);">请输入数值</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0; return; }
   const rad=toRad(xv,mode);
-  const sinV=Math.sin(rad), cosV=Math.cos(rad);
+  let sinV=Math.sin(rad), cosV=Math.cos(rad);
+  // 角度制 90° 的整数倍是精确特殊角：把浮点残差吸附到精确 0/±1，避免 cos(90°)=6.1e-17 被当成象限内正值
+  if(mode==='deg' && Math.abs(xv%90)<1e-12){
+    const k=((Math.round(xv/90)%4)+4)%4;
+    sinV=[0,1,0,-1][k]; cosV=[1,0,-1,0][k];
+  }
+  function zeroSin(){ if(mode==='deg') return Math.abs(xv%180)<1e-12; return xv===0; }
+  function zeroCos(){ if(mode==='deg') return Math.abs(Math.abs(xv%180)-90)<1e-12; return false; }
   let html='<p><strong>输入：</strong>'+fmt(xv)+(mode==='deg'?'°':' rad')+' = '+fmt(rad)+' rad</p>';
   html+='<div class="func-grid">';
   html+='<div class="func-card"><div class="name">sin</div><div class="val">'+fmt(sinV)+'</div></div>';
   html+='<div class="func-card"><div class="name">cos</div><div class="val">'+fmt(cosV)+'</div></div>';
-  const tanV=Math.abs(cosV)<1e-12?NaN:Math.tan(rad);
+  const tanV=zeroCos()?NaN:Math.tan(rad);
   html+='<div class="func-card"><div class="name">tan</div><div class="val">'+fmt(tanV)+'</div></div>';
-  html+='<div class="func-card"><div class="name">csc = 1/sin</div><div class="val">'+fmt(Math.abs(sinV)<1e-12?NaN:1/sinV)+'</div></div>';
-  html+='<div class="func-card"><div class="name">sec = 1/cos</div><div class="val">'+fmt(Math.abs(cosV)<1e-12?NaN:1/cosV)+'</div></div>';
-  html+='<div class="func-card"><div class="name">cot = cos/sin</div><div class="val">'+fmt(Math.abs(sinV)<1e-12?NaN:cosV/sinV)+'</div></div>';
+  html+='<div class="func-card"><div class="name">csc = 1/sin</div><div class="val">'+fmt(zeroSin()?NaN:1/sinV)+'</div></div>';
+  html+='<div class="func-card"><div class="name">sec = 1/cos</div><div class="val">'+fmt(zeroCos()?NaN:1/cosV)+'</div></div>';
+  html+='<div class="func-card"><div class="name">cot = cos/sin</div><div class="val">'+fmt(zeroSin()?NaN:cosV/sinV)+'</div></div>';
   html+='</div>';
   html+='<p style="margin-top:12px;"><strong>步骤：</strong></p>';
   html+='<div class="step-line">角度 → 弧度：'+(mode==='deg'?fmt(xv)+'° × π/180 = '+fmt(rad):fmt(xv)+' rad')+'</div>';
@@ -269,10 +279,10 @@ function calculate(){
   html+='<div class="step-line">cos('+fmt(rad)+' rad) = '+fmt(cosV)+'</div>';
   if(isNaN(tanV)) html+='<div class="step-line">tan = sin/cos：cos = 0，未定义</div>';
   else html+='<div class="step-line">tan = sin/cos = '+fmt(sinV)+'/'+fmt(cosV)+' = '+fmt(tanV)+'</div>';
-  if(Math.abs(sinV)<1e-12) html+='<div class="step-line">cot = cos/sin：sin = 0，未定义</div>';
+  if(zeroSin()) html+='<div class="step-line">cot = cos/sin：sin = 0，未定义</div>';
   else html+='<div class="step-line">cot = cos/sin = '+fmt(cosV)+'/'+fmt(sinV)+' = '+fmt(cosV/sinV)+'</div>';
   if(mode==='deg'){
-    const quad = sinV>1e-12 && cosV>1e-12 ? '第一象限' : sinV>1e-12 && cosV<-1e-12 ? '第二象限' : sinV<-1e-12 && cosV<-1e-12 ? '第三象限' : sinV<-1e-12 && cosV>1e-12 ? '第四象限' : '坐标轴上';
+    const quad = sinV>0 && cosV>0 ? '第一象限' : sinV>0 && cosV<0 ? '第二象限' : sinV<0 && cosV<0 ? '第三象限' : sinV<0 && cosV>0 ? '第四象限' : '坐标轴上';
     html+='<div class="step-line">象限：'+quad+'</div>';
   }
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
