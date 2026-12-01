@@ -720,6 +720,46 @@ const CASES = [
       +"})()"],
     expect: ["MTMLOCK OK"],
     ref: "第3批·冥想计时参数锁定回归锁：开局后时长/间隔/方式输入即锁定，暂停期间仍锁定，重置后解锁；暂停中即便程序化改间隔，继续时沿用本局已捕获段长 mtmSegMs、不重读新间隔，避免段数沿用旧值又立即补响。桩内直达状态机；真机暂停→改间隔→继续→结束完整序列由复核覆盖。"
+  },
+
+  // ── 第4批：五子棋键盘可访问性 ──────────────────────────────────
+  {
+    slug: "fun/gomoku",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/gomoku.html','utf8');var ok=h.indexOf('tabindex=\"0\"')>=0&&h.indexOf('role=\"grid\"')>=0&&h.indexOf('onCanvasKeyDown')>=0&&h.indexOf('ArrowUp')>=0&&h.indexOf('gomoku-announce')>=0&&h.indexOf('syncBoardAria')>=0&&h.indexOf('Enter')>=0;document.getElementById('__tbProbe').textContent='GOMOKUKB '+(ok?'OK':'BAD');"],
+    expect: ["GOMOKUKB OK"],
+    ref: "第4批·五子棋键盘可访问性回归锁：画布可聚焦（tabindex/role=grid）、方向键光标导航、Enter/空格落子、aria-live 播报与 aria 状态同步齐备；缺一即红。真机按键走复核。"
+  },
+
+  // ── 第4批：眨眼计数去除健康分级结论 ───────────────────────────
+  {
+    slug: "fun/blink-counter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/blink-counter.html','utf8');var ok=h.indexOf('眼部状态良好')<0&&h.indexOf('眨眼偏少')<0&&h.indexOf('眨眼偏多')<0&&h.indexOf('tip-success')<0&&h.indexOf('不构成健康判断')>=0&&h.indexOf('tip-info')>=0;document.getElementById('__tbProbe').textContent='BLINKVERDICT '+(ok?'OK':'BAD');"],
+    expect: ["BLINKVERDICT OK"],
+    ref: "第4批·眨眼计数去健康分级回归锁：结果区不再出现偏少/偏多/良好等分档结论与 success 配色，只保留人工记录估算频率与方法局限说明；旧诊断串任一残留即红。"
+  },
+
+  // ── 第4批：打字节奏统计与真实输入同源 ─────────────────────────
+  {
+    slug: "fun/typing-rhythm",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/typing-rhythm.html','utf8');var ok=h.indexOf('NAV_KEYS')>=0&&h.indexOf('syncTimesToValue')>=0&&h.indexOf('refreshAnalysis')>=0&&h.indexOf('k.length!==1')>=0&&h.indexOf('ArrowLeft')>=0;document.getElementById('__tbProbe').textContent='TYPINGSYNC '+(ok?'OK':'BAD');"],
+    expect: ["TYPINGSYNC OK"],
+    ref: "第4批·打字节奏与输入同源回归锁：方向/导航/编辑键排除出节奏样本，时间戳按当前文本长度裁剪，分析推迟到 input 事件（value 已更新）后触发；缺一环即红。真机输入序列由复核覆盖。"
+  },
+
+  // ── 第4批：乱序单词换题防跳题 ─────────────────────────────────
+  {
+    slug: "fun/word-scramble",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/word-scramble.html','utf8');var ok=h.indexOf('pendingTimer')>=0&&h.indexOf('turnToken')>=0&&h.indexOf('scheduleNext')>=0&&h.indexOf('token !== turnToken')>=0&&h.indexOf('if(submitLocked) return;')>=0;document.getElementById('__tbProbe').textContent='SCRAMBLELOCK '+(ok?'OK':'BAD');"],
+    expect: ["SCRAMBLELOCK OK"],
+    ref: "第4批·乱序换题防跳题回归锁：提交/跳过共用可取消的待执行计时器，回调校验局次令牌，换题窗口内跳过被统一锁定；旧裸 setTimeout(nextWord) 模式任一残留即红。"
+  },
+
+  // ── 第4批：宾果动态胜利提示双语 ──────────────────────────────
+  {
+    slug: "fun/bingo-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/bingo-generator.html','utf8');var ok=h.indexOf('function bT(')>=0&&h.indexOf(\"'Row '+(r+1)\")>=0&&h.indexOf(\"'Column '+(c+1)\")>=0&&h.indexOf('Main diagonal')>=0&&h.indexOf('Anti-diagonal')>=0&&h.indexOf('Marks have been reset')>=0;document.getElementById('__tbProbe').textContent='BINGOEN '+(ok?'OK':'BAD');"],
+    expect: ["BINGOEN OK"],
+    ref: "第4批·宾果动态提示双语回归锁：重置/继续/胜利串与行列、对角线标签按当前语言生成；英文片段缺失即红。真机语言切换走复核。"
   }
 ];
 async function main() {

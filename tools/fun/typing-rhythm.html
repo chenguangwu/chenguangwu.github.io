@@ -272,25 +272,40 @@ function newSample(){
   document.getElementById('sample').textContent=samples[Math.floor(Math.random()*samples.length)];
   clearAll();
 }
+var NAV_KEYS=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End','PageUp','PageDown','Delete','Escape','Enter','Insert','NumLock','ScrollLock','Pause'];
 function onKeyDn(e){
   // ignore modifier keys
   var k=e.key;
   if(k==='Shift'||k==='Control'||k==='Alt'||k==='Meta'||k==='CapsLock'||k==='Tab')return;
+  // 方向键/导航键/编辑键不计入打字节奏
+  if(NAV_KEYS.indexOf(k)>=0)return;
   if(k==='Backspace'){
-    times.pop();
-    // G10：删到不足 3 次按键就不再有有效样本 ⇒ 旧评分必须作废，
-    // 否则用户删光重打时看到的还是删除前的成绩（保留已输入的文字，只清成绩）。
-    if(times.length<3){ resetScore(); return; }
-    drawChart(); return;
+    if(times.length>0)times.pop();
+    syncTimesToValue();
+    refreshAnalysis();
+    return;
   }
+  // 只记录可打印字符（单字符按键），功能键不进节奏样本
+  if(k.length!==1)return;
   times.push(performance.now());
-  if(times.length>=3){analyze();}
+  // 分析推迟到 onInput：此时输入框 value 已更新，WPM 用真实当前文本长度
 }
 function onInput(){
   var v=document.getElementById('typeInput').value;
   lastVal=v;
   // G10：清空输入框 ⇒ 旧评分/旧结果一律作废
-  if(!v){ times=[]; resetScore(); }
+  if(!v){ times=[]; resetScore(); return; }
+  syncTimesToValue();
+  refreshAnalysis();
+}
+// 删除/粘贴导致文本长度与按键记录数不一致时，按当前字符数裁剪时间戳尾部
+function syncTimesToValue(){
+  var n=lastVal.length;
+  if(times.length>n)times=times.slice(0,n);
+}
+function refreshAnalysis(){
+  if(times.length<3){ resetScore(); return; }
+  analyze();
 }
 // 只重置「成绩展示」，不动用户已输入的文字（区别于 newSample 用的 clearAll）
 function resetScore(){
