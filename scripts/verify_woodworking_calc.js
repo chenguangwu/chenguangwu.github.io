@@ -152,9 +152,37 @@ const CASES = [
 {
   "slug": "woodworking/wood-screws",
   "inputs": {"totalThick":"45","topThick":"15"},
-  "clicks": ["document.getElementById('jointType').value='pocket';recommend();var t=String(document.getElementById('result').innerHTML||'');var ok=t.indexOf('口袋孔选型起点')>=0&&t.indexOf('本页不计算')>=0&&t.indexOf('穿透下层约')<0;document.getElementById('__tbProbe').textContent='WSPOCKET '+(ok?'OK':'BAD');"],
+  "clicks": ["document.getElementById('jointType').value='pocket';recommend();var t=String(document.getElementById('result').innerHTML||'').replace(/<[^>]+>/g,' ');var ok=t.indexOf('口袋孔选型起点')>=0&&t.indexOf('本页不计算')>=0&&t.indexOf('穿透下层约')<0;document.getElementById('__tbProbe').textContent='WSPOCKET '+(ok?'OK':'BAD');"],
   "expect": ["WSPOCKET OK"],
   "ref": "口袋孔：不得再按垂直连接输出“穿透下层约X%”；只给沿斜孔轴线的长度起点，并明示垂直穿透需按夹具/孔角试钻，页面不计算。"
+},
+{
+  slug:"woodworking/mortise-size",
+  inputs:{thickness:"20",width:"80"},
+  clicks:["document.getElementById('jointType').value='mortise';document.getElementById('ratio').value='1';document.getElementById('hardness').value='medium';calc();var t=String(document.getElementById('result').innerHTML||'').replace(/<[^>]+>/g,' ');var ok=t.indexOf('榫厚： 7 mm')>=0&&t.indexOf('榫宽： 40 mm')>=0&&t.indexOf('两侧肩宽： 20.0 mm')>=0&&t.indexOf('上下颊高： 6.5 mm')>=0;document.getElementById('__tbProbe').textContent='MSCLOSE '+(ok?'OK':'BAD')+'|'+t;"],
+  expect:["MSCLOSE OK"],
+  ref:"明榫 t20/w80：榫厚 round(20×0.33)=7，剩余13 两侧各6.5；榫宽 round(80×0.5)=40，剩余40 两侧各20；闭合 7+6.5+6.5=20、40+20+20=80。旧独立 round 得颊高7→合计21 不闭合。"
+},
+{
+  slug:"woodworking/moisture-content",
+  inputs:{wetWeight:"108",dryWeight:"100",targetMc:"8"},
+  clicks:["calc();var t=String(document.getElementById('result').innerHTML||'').replace(/<[^>]+>/g,' ');var ok=t.indexOf('当前含水率已达到目标')>=0&&t.indexOf('吸湿方向')<0;document.getElementById('__tbProbe').textContent='MCREACH '+(ok?'OK':'BAD')+'|'+t;"],
+  expect:["MCREACH OK"],
+  ref:"目标=当前（108/100 → mc 8.00%，目标8%）：应判已达到，不提示吸湿；旧代码 target<mc 二元分支把相等归入吸湿。"
+},
+{
+  slug:"woodworking/moisture-content",
+  inputs:{wetWeight:"120",dryWeight:"100",fsp:"40",woodType:"pine"},
+  clicks:["calc();var t=String(document.getElementById('result').innerHTML||'').replace(/<[^>]+>/g,' ');var ok=t.indexOf('径向收缩： 1.50%')>=0;document.getElementById('__tbProbe').textContent='MCFSP '+(ok?'OK':'BAD')+'|'+t;"],
+  expect:["MCFSP OK"],
+  ref:"FSP=40、松木径向3.0、mc=20：径向=3.0÷40×20=1.50%；旧固定30%说明会推 1.00%。"
+},
+{
+  slug:"woodworking/wood-screws",
+  inputs:{totalThick:"30",topThick:"15"},
+  clicks:["recommend();var t=String(document.getElementById('result').innerHTML||'').replace(/<[^>]+>/g,' ');var ok=t.indexOf('#10 × 24mm')>=0&&t.indexOf('约60%')>=0;document.getElementById('__tbProbe').textContent='WS30 '+(ok?'OK':'BAD')+'|'+t;"],
+  expect:["WS30 OK"],
+  ref:"总厚30/上15/中硬/面板：候选枚举 5mm 长度档，#10×24 咬入9.0mm（约60%）；与指南算例一致，旧规则会向上取整到30mm 并报穿透约100%。"
 }
 
 ];
