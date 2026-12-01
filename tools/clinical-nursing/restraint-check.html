@@ -344,20 +344,66 @@ var checkItems = {
   ]
 };
 var checkedState = {};
+var checkItemsEn = {
+  wrist: [
+    ['One-finger rule','The strap should admit 1-2 fingers (about 1.5 cm). Too loose is ineffective; too tight impairs circulation.'],
+    ['Radial pulse','Radial pulse is strong and equal to the opposite side. Weak or absent pulse suggests the restraint is too tight.'],
+    ['Finger color','Finger skin color is normal (no pallor, cyanosis or flushing) and equal to the opposite side.'],
+    ['Finger temperature','Fingers are warm, not cold. Coolness suggests impaired circulation.'],
+    ['Capillary refill','Nail-bed color returns within 3 seconds after release. Over 3 seconds suggests poor distal circulation.'],
+    ['Finger movement','The patient can mildly flex and extend the fingers without severe swelling; the strap has not slipped.'],
+    ['Skin integrity','No redness, breakdown or blisters at the restraint site; bony prominences are padded.']
+  ],
+  ankle: [
+    ['One-finger rule','The strap should admit 1-2 fingers so it is not too tight.'],
+    ['Dorsalis pedis pulse','Dorsalis pedis pulse is strong and equal to the opposite side.'],
+    ['Toe color','Toe skin color is normal, without pallor or cyanosis.'],
+    ['Toe temperature','Toes are warm, not cold.'],
+    ['Capillary refill','Toe nail-bed color returns within 3 seconds after release.'],
+    ['Toe movement','Toes can move mildly without severe swelling.'],
+    ['Skin integrity','Ankle skin has no redness or breakdown; the medial and lateral malleoli are padded.']
+  ],
+  chest: [
+    ['Breathing','Breathing is calm with normal chest excursion and no distress.'],
+    ['Strap tightness','The strap admits 1-2 fingers and does not restrict breathing.'],
+    ['Skin check','No redness or deep pressure marks on the chest skin.'],
+    ['Position','Follow the ordered or prescribed head-of-bed angle; without a specific limit use institutional routine and record the actual angle and tolerance.'],
+    ['Oxygen saturation','Compare SpO2 with the patient target/baseline; document the ordered target. A single threshold is not an individual pass criterion.']
+  ],
+  shoulder: [
+    ['One-finger rule','The strap should admit 1-2 fingers.'],
+    ['Upper-limb circulation','Check color, temperature and pulses in both hands; compare sides.'],
+    ['Brachial plexus','No numbness or sensory change in the upper limb; exclude brachial plexus compression.'],
+    ['Skin integrity','Shoulder skin has no redness or breakdown; the axilla is padded.'],
+    ['Upper-limb movement','The arm can move mildly without severe swelling.']
+  ],
+  mitten: [
+    ['Mitten tightness','The mitten is not too tight and leaves room for hand movement.'],
+    ['Finger color','Finger color is normal without pallor or cyanosis.'],
+    ['Finger temperature','Fingers are warm, not cold.'],
+    ['Capillary refill','Nail-bed color returns within 3 seconds after release.'],
+    ['Hand skin','No breakdown, eczema or swelling of the hand.'],
+    ['Dry and clean','Inside of the mitten is dry; check and clean regularly.']
+  ]
+};
+
 
 function updateChecks(focusFirst){
   var site = document.getElementById('restraintSite').value;
   var cp=document.getElementById('chestPanel'); if(cp) cp.style.display=(site==='chest'?'block':'none');
   var items = checkItems[site];
+  var en=__emrEn();
+  var tr=en&&checkItemsEn[site]?checkItemsEn[site]:null;
   if(!checkedState[site]) checkedState[site] = {};
   
   var html = '';
   items.forEach(function(item, i){
     var checked = checkedState[site][i];
     var cid = 'chk_' + site + '_' + i, did = 'desc_' + site + '_' + i;
+    var t=tr?tr[i][0]:item.title, d=tr?tr[i][1]:item.desc;
     html += '<label class="check-item' + (checked?' checked':'') + '" for="' + cid + '">';
-    html += '<div class="check-header"><input type="checkbox" class="check-input" id="' + cid + '"' + (checked?' checked':'') + ' onchange="toggleCheck(' + i + ', this.checked)" aria-describedby="' + did + '"><div class="check-title">' + (i+1) + '. ' + item.title + '</div></div>';
-    html += '<div class="check-desc" id="' + did + '">' + item.desc + '</div>';
+    html += '<div class="check-header"><input type="checkbox" class="check-input" id="' + cid + '"' + (checked?' checked':'') + ' onchange="toggleCheck(' + i + ', this.checked)" aria-describedby="' + did + '"><div class="check-title">' + (i+1) + '. ' + t + '</div></div>';
+    html += '<div class="check-desc" id="' + did + '">' + d + '</div>';
     html += '</label>';
   });
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('checkList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('checkList').innerHTML=__h0;
@@ -397,18 +443,19 @@ function updateResult(){
   var icon = document.getElementById('passIcon');
   var text = document.getElementById('passText');
   
+  var en=__emrEn();
   if(checkedCount === items.length){
     box.className = 'pass-box pass-yes';
     icon.textContent = '✅';
-    text.textContent = '全部检查通过！约束带松紧度合适';
+    text.textContent = en?'All items checked. Confirm tightness against the one-finger rule and ongoing circulation.':'全部检查项已确认！约束带松紧度合适';
   } else if(checkedCount > 0){
     box.className = 'pass-box pass-no';
     icon.textContent = '⏳';
-    text.textContent = '已完成 ' + checkedCount + '/' + items.length + ' 项，请继续检查';
+    text.textContent = en?'Completed '+checkedCount+'/'+items.length+' items; continue checking':'已完成 ' + checkedCount + '/' + items.length + ' 项，请继续检查';
   } else {
     box.className = 'pass-box pass-no';
     icon.textContent = '⏳';
-    text.textContent = '请完成所有检查项（' + items.length + ' 项）';
+    text.textContent = en?'Complete all '+items.length+' checks before drawing a conclusion':'请完成所有检查项（' + items.length + ' 项）';
   }
 }
 
@@ -420,18 +467,22 @@ function resetChecks(){
 }
 
 function copyResult(){
+  var en=__emrEn();
   var site = document.getElementById('restraintSite');
-  var siteName = site.options[site.selectedIndex].text;
+  var siteName = en?{wrist:'wrist restraint',ankle:'ankle restraint',chest:'chest vest restraint',shoulder:'shoulder restraint',mitten:'mitten restraint'}[site.value]:site.options[site.selectedIndex].text;
   var items = checkItems[site.value];
   if(!checkedState[site.value]) checkedState[site.value] = {};
-  
-  var checkedCount = 0;
+  var tr=en&&checkItemsEn[site.value]?checkItemsEn[site.value]:null;
+  var checkedCount = 0, lines=[];
   items.forEach(function(item, i){
-    if(checkedState[site.value][i]) checkedCount++;
+    var done=!!checkedState[site.value][i];
+    if(done) checkedCount++;
+    lines.push((i+1)+'. '+(tr?tr[i][0]:item.title)+' — '+(done?(en?'checked':'已检查'):(en?'not checked':'未检查')));
   });
-  
-  var status = checkedCount === items.length ? '全部通过' : checkedCount + '/' + items.length + '项完成';
-  var text = '约束带松紧度检查记录\n约束部位：' + siteName + '\n检查状态：' + status + '\n检查时间：' + new Date().toLocaleString('zh-CN');
+  var status = checkedCount === items.length ? (en?'all items checked (clinical judgment still required)':'全部项已检查（仍需临床判断）') : (en?checkedCount+'/'+items.length+' checked; incomplete':'已完成 '+checkedCount+'/'+items.length+' 项，未完成');
+  var text = en
+    ? ('Restraint tightness check record\nSite: '+siteName+'\nStatus: '+status+'\nItems:\n'+lines.join('\n')+'\nChecked at: '+new Date().toLocaleString('en-US')+'\nNote: completion of checks is not an automatic safety conclusion.')
+    : ('约束带松紧度检查记录\n约束部位：'+siteName+'\n检查状态：'+status+'\n逐项：\n'+lines.join('\n')+'\n检查时间：'+new Date().toLocaleString('zh-CN')+'\n说明：完成检查不等于自动安全结论，仍需临床判断。');
   ToolBox.copyText(text, i18nText('toast.copy_success'));
 }
 

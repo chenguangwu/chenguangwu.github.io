@@ -329,33 +329,43 @@ function switchMethod(method, btn){
   calc();
 }
 
+function __gtRead(id){
+  var el=document.getElementById(id); if(!el) return null;
+  var raw=String(el.value||'').trim(); if(raw==='') return null;
+  var v=parseFloat(raw); return isFinite(v)?v:NaN;
+}
 function calc(){
   var en=__emrEn();
-  var depth = 0, height = 0, noseXiphoid = 0;
+  var depth = 0, height = 0, noseXiphoid = 0, valid = true;
   if(currentMethod === 'measure'){
-    var noseEar = parseFloat(document.getElementById('noseEar').value) || 0;
-    var earXiphoid = parseFloat(document.getElementById('earXiphoid').value) || 0;
-    var extra = parseFloat(document.getElementById('extraDepth').value) || 10;
-    depth = noseEar + earXiphoid + extra;
-  } else {
-    height = parseFloat(document.getElementById('height').value) || 0;
-    noseXiphoid = parseFloat(document.getElementById('noseXiphoid').value) || 0;
-    // 优先用实测 NEX（鼻尖→剑突）+ 10 cm；无实测时才按身高×0.25 + 10 cm 估算
-    if(noseXiphoid > 0){
-      depth = Math.round(noseXiphoid + 10);
-    } else if(height > 0){
-      depth = Math.round(height * 0.25 + 10);
-    } else {
-      depth = 0;
+    var noseEar = __gtRead('noseEar');
+    var earXiphoid = __gtRead('earXiphoid');
+    var extra = __gtRead('extraDepth');
+    if(noseEar===null||earXiphoid===null||!isFinite(noseEar)||!isFinite(earXiphoid)||noseEar<5||noseEar>30||earXiphoid<10||earXiphoid>40){ valid=false; }
+    else {
+      var et=extra===null?10:extra;
+      if(!isFinite(et)||et<0||et>20){ valid=false; }
+      else { depth = Math.round((noseEar + earXiphoid + et)*10)/10; }
     }
+  } else {
+    height = __gtRead('height');
+    noseXiphoid = __gtRead('noseXiphoid');
+    if(noseXiphoid!==null){
+      if(!isFinite(noseXiphoid)||noseXiphoid<20||noseXiphoid>70){ valid=false; }
+      else { depth = Math.round(noseXiphoid + 10); }
+    } else if(height!==null){
+      if(!isFinite(height)||height<100||height>220){ valid=false; }
+      else { depth = Math.round(height * 0.25 + 10); }
+    } else { depth = 0; }
   }
-  window.__EMR_SUM={meth:currentMethod,depth:depth,ne:(typeof noseEar!=='undefined'?noseEar:0),ex:(typeof earXiphoid!=='undefined'?earXiphoid:0),et:(typeof extra!=='undefined'?extra:10),hp:(typeof height!=='undefined'?height:0),nx:(typeof noseXiphoid!=='undefined'?noseXiphoid:0),confirm:(document.getElementById('confirmNote')?document.getElementById('confirmNote').value.trim():'')};
+  if(!valid) depth=0;
+  window.__EMR_SUM={meth:currentMethod,depth:depth,ne:(noseEar==null?0:noseEar),ex:(earXiphoid==null?0:earXiphoid),et:(extra==null?10:extra),hp:(height==null?0:height),nx:(noseXiphoid==null?0:noseXiphoid),confirm:(document.getElementById('confirmNote')?document.getElementById('confirmNote').value.trim():'')};
   var depthEl=document.getElementById('depth');
   depthEl.textContent = depth>0 ? depth : '—';
   // 空值/越界提示：置入过深可进入十二指肠，过浅可停在食管下段
   var warn=document.getElementById('depthWarn');
   if(!warn){ warn=document.createElement('div'); warn.id='depthWarn'; warn.style.cssText='margin-top:6px;font-size:12.5px;'; depthEl.parentNode.appendChild(warn); }
-  if(depth<=0){ warn.style.color='var(--danger)'; warn.textContent=en?'Enter the required measurements (NEX: tip of nose to earlobe, earlobe to xiphoid; formula: height or nose to xiphoid). No depth is given for blank values.':'请填写所需测量值（测量法：鼻尖→耳垂、耳垂→剑突；公式法：身高或鼻尖→剑突），空值不给出深度。'; }
+  if(depth<=0){ window.__EMR_SUM=null; warn.style.color='var(--danger)'; warn.textContent=en?'Enter valid measurements (NEX: nose to earlobe 5-30 cm, earlobe to xiphoid 10-40 cm, optional extra 0-20 cm; formula: height 100-220 cm or nose to xiphoid 20-70 cm). Blank, negative or out-of-range values produce no estimate or record.':'请填写有效测量值（测量法：鼻尖→耳垂 5–30 cm、耳垂→剑突 10–40 cm、追加长度 0–20 cm 可留空；公式法：身高 100–220 cm 或鼻尖→剑突 20–70 cm）。空值、负数或超范围值不给出估算，也不生成护理记录。'; }
   else if(depth<45||depth>55){ warn.style.color='#92400E'; warn.textContent=en?('⚠ Estimated depth '+depth+' cm is outside the usual adult 45–55 cm range; recheck measurements and confirm position by X-ray or aspiration.'):('⚠ 预计深度 '+depth+' cm 超出成人常规 45–55 cm，请复核测量/估算值并用 X 线或抽吸确认位置。'); }
   else { warn.style.color='var(--text-muted)'; warn.textContent=en?'Within the usual adult 45–55 cm range; after insertion still verify the marking with two staff and confirm position.':'位于成人常规 45–55 cm，置管后仍须按刻度双人核对并确认位置。'; }
 }

@@ -418,11 +418,17 @@ function stopRhythm(){
 }
 
 function copyResult(){
+  var en=__emrEn();
   var age = document.getElementById('ageGroup').value;
-  var ageName = {adult:'成人',child:'儿童',infant:'婴儿'}[age];
+  var bag = document.getElementById('bagSize').value;
+  var ageName = en?{adult:'adult',child:'child',infant:'infant'}[age]:{adult:'成人',child:'儿童',infant:'婴儿'}[age];
+  var bagName = en?{adult:'1500 mL adult bag',child:'800 mL child bag',infant:'240 mL infant bag'}[bag]:BAG_LABEL[bag];
   var cfg = scenarioConfig[currentScenario][age];
-  var sceneName = {cpr:'CPR心肺复苏（按高级气道建立后口径）',rescue:'急救通气',transport:'转运通气',apnea:'呼吸暂停'}[currentScenario] || currentScenario;
-  var text = '简易呼吸器参数\n患者：' + ageName + '\n场景：' + sceneName + '\n通气频率：' + cfg.rate + '次/分\n潮气量：' + cfg.tidal + 'mL\n每次挤压：' + cfg.squeeze + '秒\n间隔：' + cfg.interval + '秒\n说明：参数为工具按年龄与场景给出的换算值，须结合现场气道状态、是否心搏骤停及本院流程核对；不作为独立医嘱。\n生成时间：' + new Date().toLocaleString('zh-CN');
+  var sceneName = en?{cpr:'CPR (assumes an advanced airway)',rescue:'rescue ventilation',transport:'transport ventilation',apnea:'apnoea'}[currentScenario]:({cpr:'CPR心肺复苏（按高级气道建立后口径）',rescue:'急救通气',transport:'转运通气',apnea:'呼吸暂停'}[currentScenario] || currentScenario);
+  var warn=bagWarnText(age,bag);
+  var text = en
+    ? ('Bag-valve-mask parameters\nPatient: '+ageName+'\nScene: '+sceneName+'\nSelected bag: '+bagName+'\nVentilation rate: '+cfg.rate+' breaths/min\nTidal volume: '+cfg.tidal+' mL\nSqueeze time: '+cfg.squeeze+' s\nInterval: '+cfg.interval+' s\nBag/age: '+(warn?'MISMATCH - '+warn:'matches' )+'\nNote: these are calculated reference values; verify against airway status, arrest status and local protocol. Not a standalone order.\nGenerated: '+new Date().toLocaleString('en-US'))
+    : ('简易呼吸器参数\n患者：'+ageName+'\n场景：'+sceneName+'\n所选球囊：'+bagName+'\n通气频率：'+cfg.rate+'次/分\n潮气量：'+cfg.tidal+'mL\n每次挤压：'+cfg.squeeze+'秒\n间隔：'+cfg.interval+'秒\n球囊匹配：'+(warn?'不匹配——'+warn:'与年龄匹配')+'\n说明：参数为工具按年龄与场景给出的换算值，须结合现场气道状态、是否心搏骤停及本院流程核对；不作为独立医嘱。\n生成时间：'+new Date().toLocaleString('zh-CN'));
   ToolBox.copyText(text, i18nText('msg628'));
 }
 
@@ -565,12 +571,17 @@ function __bag_valve_maskSnap(){
     return out;
 }
 function __bag_valve_maskResText(){
-    var r=document.getElementById('result');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
-    if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+    var ageEl=document.getElementById('ageGroup'), bagEl=document.getElementById('bagSize');
+    if(!ageEl||!bagEl) return '';
+    var age=ageEl.value, bag=bagEl.value, cfg=scenarioConfig[currentScenario]&&scenarioConfig[currentScenario][age];
+    if(!cfg) return '';
+    var en=false; try{ en=TBKit.util.isEn(); }catch(e){}
+    var warn=bagWarnText(age,bag);
+    var ageT=en?age:{adult:'成人',child:'儿童',infant:'婴儿'}[age];
+    var bagT=en?{adult:'1500 mL adult bag',child:'800 mL child bag',infant:'240 mL infant bag'}[bag]:BAG_LABEL[bag];
+    var sceneT=en?{cpr:'CPR',rescue:'rescue ventilation',transport:'transport ventilation',apnea:'apnoea'}[currentScenario]:({cpr:'CPR',rescue:'急救通气',transport:'转运通气',apnea:'呼吸暂停'}[currentScenario]||currentScenario);
+    return (en?'age '+ageT+'; scene '+sceneT+'; bag '+bagT+'; rate '+cfg.rate+'/min; tidal '+cfg.tidal+' mL; squeeze '+cfg.squeeze+' s; interval '+cfg.interval+' s; bag/age '+(warn?'MISMATCH: '+warn:'matches')
+      :'年龄 '+ageT+'；场景 '+sceneT+'；球囊 '+bagT+'；频率 '+cfg.rate+' 次/分；潮气量 '+cfg.tidal+' mL；挤压 '+cfg.squeeze+' 秒；间隔 '+cfg.interval+' 秒；球囊匹配 '+(warn?'不匹配：'+warn:'与年龄匹配'));
 }
 function __bag_valve_maskScore(t){
     var s=String(t||'');
@@ -585,12 +596,10 @@ function __bag_valve_maskTime(t){
 function __bag_valve_maskRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__bag_valve_maskTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -619,14 +628,6 @@ function __bag_valve_maskRender(keys,rk,en){
             }catch(e2){}
             __bag_valve_mask_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__bag_valve_maskTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#bag_valve_maskChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
     }catch(e3){}
 }
 function __bag_valve_maskExtras(){
@@ -655,7 +656,6 @@ function __bag_valve_maskExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__bag_valve_maskScore(res);
     TBKit.history.record(rec);
     __bag_valve_maskRender(keys,rk,en);
 }

@@ -1104,9 +1104,9 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/gastric-tube-depth",
-    inputs: { noseEar: "40", earXiphoid: "20", extraDepth: "10" },
+    inputs: { noseEar: "30", earXiphoid: "25", extraDepth: "10" },
     clicks: ["location.search='?lang=en-US';globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};currentMethod='measure';calc();"],
-    expect: ["Estimated depth 70 cm is outside the usual adult 45–55 cm range", "recheck measurements and confirm position"],
+    expect: ["Estimated depth 65 cm is outside the usual adult 45–55 cm range", "recheck measurements and confirm position"],
     copyCheck: { fn: "copyResult", expect: "Gastric tube insertion depth" },
     ref: "英文动态告警与复制：超出 45–55 cm 时英文提示复核并用 X 线/抽吸确认；复制摘要全英文含方法与输入。"
   },
@@ -1305,6 +1305,40 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/restraint-duration.html','utf8');var ok=(h.indexOf('window.__RESTRAINT_PLAN={count:count')>=0&&h.indexOf('var cnt=(plan.count!=null)?plan.count')>=0&&h.indexOf('__restraintClearEmr')>=0);document.getElementById('intervalDesc').textContent='RD18 '+(ok?'OK':'BAD');"],
     expect: ["RD18 OK"],
     ref: "病历次数按实际计划：08:00 起约束 2.25 小时、每 2 小时松解，唯一一次松解越过 10:15 结束时刻只计 1 次；旧实现按“松解约束”字样正则计数，会把越界提示也计入。"
+  },
+
+  // ---- clinical-nursing 第19批（2026-12-01）：呼吸器复制/历史、约束检查英文、跌倒预设、胃管校验 ----
+  {
+    slug: "clinical-nursing/bag-valve-mask",
+    inputs: { ageGroup: "adult", bagSize: "infant" },
+    clicks: ["calc()"],
+    expect: ["球囊过小：成人潮气量需 400-600 mL", "球囊 婴儿型 240 mL"],
+    copyCheck: { fn: "copyResult", expect: "球囊过小" },
+    ref: "呼吸器复制含球囊与不匹配警告：成人选婴儿型时结果和复制都必须保留所选球囊及“球囊过小”警告；旧复制只有年龄/场景/参数。"
+  },
+  {
+    slug: "clinical-nursing/bag-valve-mask",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/bag-valve-mask.html','utf8');var ok=(h.indexOf('不匹配：')>=0&&h.indexOf('slice(0,80)')<0&&h.indexOf('Verdict')<0&&h.indexOf('__tbScore')<0);document.getElementById('result').innerHTML+='<div>BVMH19 '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["BVMH19 OK"],
+    ref: "呼吸器历史不再截断或给通过结论：历史结果由结构化字段拼全，去掉 80 字符截断、Verdict 列和 __tbScore 有效性判断。"
+  },
+  {
+    slug: "clinical-nursing/restraint-check",
+    clicks: ["location.search='?lang=en-US';globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};document.getElementById('restraintSite').value='wrist';updateChecks();toggleCheck(0,true);toggleCheck(1,true);"],
+    expect: ["1. One-finger rule", "2. Radial pulse"],
+    ref: "约束检查英文动态项：英文态切换部位后逐项标题为英文并保留已检查态；旧实现标题和说明固定中文。"
+  },
+  {
+    slug: "clinical-nursing/fall-emergency-flow",
+    clicks: ["completedSteps=[];currentStep=-1;scenarioSteps=[];document.getElementById('feSceneSel').value='bathroom';__feApplyScene();var first=(completedSteps.length===0&&scenarioSteps.length===5);toggleStep(0);window.confirm=function(){return false;};document.getElementById('feSceneSel').value='corridor';__feApplyScene();var kept=(completedSteps.length===1&&document.getElementById('feSceneSel').value==='bathroom');window.confirm=function(){return true;};__feApplyScene();var replaced=(completedSteps.length===0&&scenarioSteps.length===5);document.getElementById('progressText').textContent='FALL19 '+((first&&kept&&replaced)?'OK':'BAD '+first+'/'+kept+'/'+replaced);"],
+    expect: ["FALL19 OK"],
+    ref: "跌倒场景只给建议不计完成：载入夜间跌倒后完成数为 0、建议 5 项；切换场景取消保留 1 项并回退选择，确认后清空重载。旧实现直接把预设写入 completedSteps。"
+  },
+  {
+    slug: "clinical-nursing/gastric-tube-depth",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/gastric-tube-depth.html','utf8');var ok=(h.indexOf('function __gtRead')>=0&&h.indexOf('valid=false')>=0&&h.indexOf('__EMR_SUM=null')>=0);document.getElementById('confirmNote').value='GT19 '+(ok?'OK':'BAD');"],
+    expect: ["GT19 OK"],
+    ref: "胃管空值/负数不生成估算：新增 __gtRead 逐项有限值和范围校验，无效时 depth=0 并置空 __EMR_SUM；旧实现空值按 0 且默认追加 10 cm。"
   },
 
 ];

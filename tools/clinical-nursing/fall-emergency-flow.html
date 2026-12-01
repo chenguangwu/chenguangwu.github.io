@@ -297,6 +297,8 @@ var steps = [
 ];
 var currentStep = -1;
 var completedSteps = [];
+var scenarioSteps = [];
+var currentSceneKey = '';
 var startTime = null;
 var timerInterval = null;
 var replayElapsed = null;
@@ -304,12 +306,15 @@ var pausedElapsed = 0;
 
 function renderSteps(){
   var html = '';
+  var en=false; try{ en=TBKit.util.isEn(); }catch(e){}
   steps.forEach(function(step, i){
     var cls = completedSteps.indexOf(i) >= 0 ? 'done' : '';
     if(i === currentStep) cls = 'current';
+    if(scenarioSteps.indexOf(i) >= 0) cls += ' scene';
+    var badge = scenarioSteps.indexOf(i) >= 0 ? ' <span style="display:inline-block;margin-left:6px;padding:2px 6px;border-radius:6px;background:#fff7ed;color:#b45309;font-size:11px;font-weight:600;">'+(en?'Suggested':'场景建议')+'</span>' : '';
     html += '<div class="flow-step ' + cls + '" role="checkbox" tabindex="0" aria-checked="' + (completedSteps.indexOf(i) >= 0 ? 'true' : 'false') + '" data-step="' + i + '"' + (i === currentStep ? ' aria-current="step"' : '') + ' onclick="toggleStep(' + i + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();toggleStep(' + i + ');}">';
     html += '<div class="step-num">' + (completedSteps.indexOf(i) >= 0 ? '✓' : (i+1)) + '</div>';
-    html += '<div class="step-title">' + step.title + '</div>';
+    html += '<div class="step-title">' + step.title + badge + '</div>';
     html += '<div class="step-desc">' + step.desc + '</div>';
     html += '<div class="detail-box">' + step.detail + '</div>';
     html += '</div>';
@@ -422,15 +427,18 @@ function __flowExport(){
     var rows=[];
     steps.forEach(function(step,i){
       var done=completedSteps.indexOf(i)>=0;
-      rows.push([en?('Step '+(i+1)):('第'+(i+1)+'步'), step.title, done?(en?'Done':'已完成'):(en?'Pending':'未完成'), step.desc]);
+      var rec=scenarioSteps.indexOf(i)>=0;
+      rows.push([en?('Step '+(i+1)):('第'+(i+1)+'步'), step.title, done?(en?'Done':'已完成'):(en?'Pending':'未完成'), step.desc, rec?(en?'Suggested':'场景建议'):'-']);
     });
-    rows.push([en?'Progress':'完成进度', completedSteps.length+'/'+steps.length, '', '']);
-    rows.push([en?'Elapsed time':'模拟用时', mm+':'+ss, '', '']);
-    rows.push([en?'Status':'状态', completedSteps.length===steps.length?(en?'All steps completed':'全部步骤已完成'):(en?'In progress':'进行中'), '', '']);
+    rows.push([en?'Progress':'完成进度', completedSteps.length+'/'+steps.length, '', '', '']);
+    rows.push([en?'Elapsed time':'模拟用时', mm+':'+ss, '', '', '']);
+    rows.push([en?'Status':'状态', completedSteps.length===steps.length?(en?'All steps completed':'全部步骤已完成'):(en?'In progress':'进行中'), '', '', '']);
     var tb=document.querySelector('#flowTable tbody');
     if(!tb) return;
+    var th=document.querySelector('#flowTable thead');
+    if(th) th.innerHTML='<tr><th>'+(en?'Step':'步骤')+'</th><th>'+(en?'Title':'标题')+'</th><th>'+(en?'Completion':'完成状态')+'</th><th>'+(en?'Key points':'处置要点')+'</th><th>'+(en?'Scene suggestion':'场景建议')+'</th></tr>';
     var h='';
-    rows.forEach(function(r){ h+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>'; });
+    rows.forEach(function(r){ h+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td><td>'+r[4]+'</td></tr>'; });
     tb.innerHTML=h;
     TBKit.util.exportTable('#flowTable','fall-emergency-flow.csv');
   }catch(e){}
@@ -513,12 +521,17 @@ function __feScene(key) { for (var i = 0; i < FE_SCENES.length; i++) { if (FE_SC
 function __feApplyScene() {
   var sel = document.getElementById('feSceneSel'); if (!sel) return;
   var sc = __feScene(sel.value); if (!sc) return;
-  completedSteps = sc.steps.slice();
+  if (completedSteps.length && !window.confirm(__feT('切换场景会清空当前已完成标记，是否继续？', 'Switching scenes will clear the current completed marks. Continue?'))) {
+    sel.value = currentSceneKey; return;
+  }
+  currentSceneKey = sc.key;
+  scenarioSteps = sc.steps.slice();
+  completedSteps = [];
   currentStep = -1;
   renderSteps();
   __feChart();
   if (typeof ToolBox !== 'undefined' && ToolBox.showToast) {
-    ToolBox.showToast(__feT('已载入场景「' + sc.zh + '」，可按实际情况增删步骤', 'Scene "' + sc.en + '" loaded — adjust steps as needed'), 'info');
+    ToolBox.showToast(__feT('已载入场景「' + sc.zh + '」的建议步骤，请逐项确认实际完成情况', 'Suggested steps for "' + sc.en + '" loaded — confirm each step as actually completed'), 'info');
   }
 }
 function __fePresets() {
