@@ -316,6 +316,7 @@ function __restraintInputCheck(){
 }
 function __restraintClearEmr(){
   window.__EMR_NOTE=null;
+  window.__RESTRAINT_PLAN=null;
   var el=document.getElementById('result');
   if(el&&el.__emrBox&&el.__emrBox.parentNode){try{el.__emrBox.parentNode.removeChild(el.__emrBox);}catch(e){}}
   if(el)el.__emrBox=null;
@@ -334,6 +335,7 @@ function calc(){
   if(!isFinite(totalHours) || totalHours < 1 || totalHours > 24){
     document.getElementById('schedule').innerHTML = '<div class="schedule-item" style="border-color:var(--danger);"><span class="time">!</span><span class="action">'+(en?'Enter a total restraint duration of 1-24 hours (decimals such as 2.5 allowed); over 24 hours requires reassessment and a per-institution multi-day plan.':'请输入 1–24 小时的约束总时长（可含小数，如 2.5）；超过 24 小时应复评约束必要性并按机构规范分日排程。')+'</span></div>';
     ['restraint_durationTable','restraint_durationChart','restraint_durationDiff','restraint_durationHist'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+    window.__RESTRAINT_PLAN=null;
     __restraintClearEmr();
     return;
   }
@@ -346,6 +348,7 @@ function calc(){
       ? 'Enter a valid restraint start time (HH:MM, e.g. 08:00). No release schedule is generated when the time is empty or invalid.'
       : '请填写有效的约束开始时间（格式 HH:MM，例如 08:00），未填写或时间无效时不生成松解计划。') + '</span></div>';
     ['restraint_durationTable','restraint_durationChart','restraint_durationDiff','restraint_durationHist'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+    window.__RESTRAINT_PLAN=null;
     __restraintClearEmr();
     return;
   }
@@ -380,6 +383,7 @@ function calc(){
   scheduleHtml += '<div class="schedule-item" style="border-color:var(--primary);"><span class="time">' + formatTime(endTime) + '</span><span class="action">' + (en ? 'Restraint ends; assess whether to continue' : '约束结束，评估是否继续约束') + '</span></div>';
   
   const __g3=scheduleHtml;document.getElementById('schedule').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  window.__RESTRAINT_PLAN={count:count,totalHours:totalHours,startStr:startStr,start:start.getTime(),end:endTime.getTime(),type:currentType};
   try { if (typeof __restraintEmr === 'function') { __restraintEmr(); } } catch (e) {}
 }
 
@@ -422,10 +426,9 @@ function __restraintEmr(){
   var cfg=typeConfig[currentType];
   var tpMap={wrist:['手腕约束','Wrist restraint'],chest:['胸衣约束','Vest restraint'],mitten:['约束手套','Mitten restraint'],belt:['肩部约束','Shoulder restraint']};
   var tpL=tpMap[currentType]||[cfg.name,cfg.name];
-  var totalEl=document.getElementById('totalHours'); var totalRaw=totalEl?totalEl.value:''; var total=parseFloat(totalRaw);
-  var totalTxt=isFinite(total)?String(total):'未填写';
-  var sch=document.getElementById('schedule'); var html=sch?sch.innerHTML:'';
-  var cnt=(html.match(/松解约束/g)||[]).length;
+  var plan=window.__RESTRAINT_PLAN||{};
+  var totalTxt=(plan.totalHours!=null&&isFinite(plan.totalHours))?String(plan.totalHours):'未填写';
+  var cnt=(plan.count!=null)?plan.count:0;
   __emrNote({
     boxId:'result',
     name:'约束松解计划',

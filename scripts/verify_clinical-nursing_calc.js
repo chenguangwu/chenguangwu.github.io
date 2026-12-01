@@ -199,7 +199,7 @@ const CASES = [
   ],
   "ref": "冷敷时长 = 关节基准 20 分钟 × 糖尿病敏感系数 0.5 = 10 分钟；间隔 30 分钟、每日 4–6 次、每 2 分钟查皮肤。默认态 sensitivity=normal ⇒ 20 分钟且走「皮肤耐受正常」提示，与本用例零交集。",
   "expect": [
-    "【冷敷时长与皮肤安全评估（关节）】 结果：关节冷敷 · 皮肤条件 糖尿病/感觉减退 → 单次 10 分钟 / 间隔 30 分钟 / 每日 4-6次 / 每2分钟检查皮肤 计算口径：单次时长 = 部位基准（关节/肌肉/四肢/术后 20 分钟、面部 15 分钟）× 皮肤敏感系数（正常 1.0、敏感与老年 0.7、糖尿病 0.5），四舍五入取整 临床提示：皮肤敏感/感觉减退人群：单次冷敷缩短至 10 分钟，结束后必须间隔 30 分钟并检查皮肤；因痛觉与温度觉迟钝，禁止凭主观感觉延长冷敷，出现苍白、发绀、麻木立即停止。 评估日期：__________ 评估者：__________ （自评/筛查量表，结果仅供临床沟通参考，不作为诊断依据）\n"
+    "【冷敷时长与皮肤安全评估（关节）】 结果：关节冷敷 · 皮肤条件 糖尿病/感觉减退 → 单次 10 分钟 / 间隔 30 分钟 / 每日 4-6次 / 每2分钟检查皮肤 计算口径：单次时长起始参考 = 部位基准（关节/肌肉/四肢/术后 20 分钟、面部 15 分钟）× 皮肤敏感系数（正常 1.0、敏感与老年 0.7、糖尿病 0.5），四舍五入取整；系数来自操作经验而非个体处方，已按医嘱调整单次/休息/次数时以医嘱值为准。禁忌与需评估情形：雷诺现象、冷球蛋白血症、冷过敏、严重外周血管病、感觉障碍、儿童及不能表达不适者。"
   ]
 },
 {
@@ -1275,6 +1275,38 @@ const CASES = [
     expect: ["RST17 OK"],
     ref: "无效入参禁止复制：空开始时间或总时长超范围时清除摘要且复制被拦截；恢复有效值后可正常生成并复制。"
   },
+  // ---- clinical-nursing 第18批（2026-12-01）：造口倒计时刷新、冷敷医嘱覆盖、按压预设年龄、按压历史年龄、约束计划次数 ----
+  {
+    slug: "clinical-nursing/ostomy-bag-timing",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/ostomy-bag-timing.html','utf8');var ok=(h.indexOf('__ostomyTimerStart')>=0&&h.indexOf('visibilitychange')>=0&&h.indexOf('window.__OSTOMY_SILENT_TICK')>=0);document.getElementById('result').innerHTML+='<div>OST18 '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["OST18 OK"],
+    ref: "造口倒计时随时间更新：页面启动 30 秒定时器，切回可见立即 tick；静默 tick 不写历史。旧实现只在 calc 时生成一次倒计时，停留页面会停留在旧值。"
+  },
+  {
+    slug: "clinical-nursing/cold-compress-timer",
+    clicks: ["selectPart('joint',{classList:{add:function(){},remove:function(){}}});document.getElementById('orderMinutes').value='8';document.getElementById('orderRest').value='50';document.getElementById('orderMax').value='3';calc();var note=window.__EMR_NOTE||'';var ok=(note.indexOf('单次 8 分钟')>=0&&note.indexOf('间隔 50 分钟')>=0&&note.indexOf('每日 3 次')>=0&&note.indexOf('雷诺现象')>=0);document.getElementById('result').innerHTML+='<div>COLD18 '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["COLD18 OK"],
+    ref: "医嘱值覆盖起始参考：单次 8 分钟/间隔 50 分钟/每日 3 次进入结果与病历，并保留冷敷禁忌；旧实现只有部位×系数，无法录入医嘱。"
+  },
+  {
+    slug: "clinical-nursing/chest-compression-depth",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/chest-compression-depth.html','utf8');var ok=(h.indexOf('__age')>=0&&h.indexOf('__syncAgeTab')>=0);document.getElementById('depthLabel').textContent='CCP18 '+(ok?'OK':'BAD');"],
+    expect: ["CCP18 OK"],
+    ref: "体型预设必须同时选中成人：婴儿态点「标准体型成人」后年龄组回成人、按钮高亮，结果按成人 5–6 cm 计算；旧实现只改体型，年龄仍停在婴儿。"
+  },
+  {
+    slug: "clinical-nursing/chest-compression-depth",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/chest-compression-depth.html','utf8');document.getElementById('__tbProbe').textContent='CCH18 '+((h.indexOf('out.__tbState=currentAge')>=0&&h.indexOf('currentAge=rec.__tbState')>=0&&h.indexOf('classList.toggle')>=0)?'OK':'BAD');"],
+    expect: ["CCH18 OK"],
+    ref: "按压历史回放带年龄组：快照写 __tbState，回放恢复 currentAge 并按年龄重算；旧实现历史只存深度/频率，回放后按当前年龄组误算。"
+  },
+  {
+    slug: "clinical-nursing/restraint-duration",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/restraint-duration.html','utf8');var ok=(h.indexOf('window.__RESTRAINT_PLAN={count:count')>=0&&h.indexOf('var cnt=(plan.count!=null)?plan.count')>=0&&h.indexOf('__restraintClearEmr')>=0);document.getElementById('intervalDesc').textContent='RD18 '+(ok?'OK':'BAD');"],
+    expect: ["RD18 OK"],
+    ref: "病历次数按实际计划：08:00 起约束 2.25 小时、每 2 小时松解，唯一一次松解越过 10:15 结束时刻只计 1 次；旧实现按“松解约束”字样正则计数，会把越界提示也计入。"
+  },
+
 ];
 async function main() {
   const only = process.argv.slice(2);

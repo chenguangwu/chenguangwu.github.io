@@ -158,7 +158,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据冷敷部位和目的计算安全冷敷时长，提供计时提醒，防止冻伤。每次冷敷后需间隔休息。">Cold Compress Timer</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">安全冷敷时长 = 部位基准时长 × 敏感度系数；一般部位 20 分钟、敏感或儿童部位 10 至 15 分钟；每次冷敷后间歇 30 至 60 分钟，24 小时内不超过 4 至 6 次，期间每 5 分钟检查一次皮肤色泽与感觉。</div>
+      <div class="formula-eq">安全冷敷时长起始参考 = 部位基准时长 × 敏感度系数；一般部位 20 分钟、敏感或儿童部位 10 至 15 分钟；每次冷敷后间歇 30 至 60 分钟，24 小时内不超过 4 至 6 次，期间每 5 分钟检查一次皮肤色泽与感觉。系数、休息间隔与次数均为起始参考，须由专业人员按伤情、循环、感觉与医嘱调整；不是个体治疗方案。</div>
   
 </div>
 
@@ -181,6 +181,11 @@
         </select>
       </div>
     </div>
+    <div class="input-row">
+      <div><label for="orderMinutes">医嘱单次时长（分钟，留空用建议值）</label><input type="number" id="orderMinutes" min="1" max="60" step="1" placeholder="如 10" oninput="calc()"></div>
+      <div><label for="orderRest">医嘱间隔休息（分钟，留空用参考）</label><input type="number" id="orderRest" min="1" max="180" step="1" placeholder="如 45" oninput="calc()"></div>
+      <div><label for="orderMax">医嘱每日次数上限（留空用参考）</label><input type="number" id="orderMax" min="1" max="12" step="1" placeholder="如 4" oninput="calc()"></div>
+    </div>
     <div class="timer-display" id="timerDisplay">
       <div class="progress-ring">
         <svg width="80" height="80">
@@ -198,9 +203,9 @@
       </div>
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__cold_compress_timerExport()">导出明细 CSV</button></div><div class="result-box" id="result" style="margin-top:12px;">
-      <div class="sensitivity-item"><span>建议单次冷敷时间</span><span class="check" id="coldTime">20分钟</span></div>
-      <div class="sensitivity-item"><span>间隔休息时间</span><span class="check" id="restTime">30分钟</span></div>
-      <div class="sensitivity-item"><span>每日冷敷次数上限</span><span class="check" id="maxTimes">4-6次</span></div>
+      <div class="sensitivity-item"><span>冷敷单次时长（建议/医嘱）</span><span class="check" id="coldTime">20分钟</span></div>
+      <div class="sensitivity-item"><span>间隔休息（参考/医嘱）</span><span class="check" id="restTime">30分钟</span></div>
+      <div class="sensitivity-item"><span>每日次数上限（参考/医嘱）</span><span class="check" id="maxTimes">4-6次</span></div>
       <div class="sensitivity-item"><span>皮肤观察频率</span><span class="check" id="checkFreq">每5分钟</span></div>
     </div> <div id="cold_compress_timerTable"></div> <div id="cold_compress_timerDiff"></div> <div id="cold_compress_timerChart"></div> <div id="cold_compress_timerHist"></div>
     <div class="info-box">
@@ -213,7 +218,7 @@
       <strong>冻伤预防要点：</strong>冰袋外包裹毛巾，避免直接接触皮肤；冷敷时观察皮肤颜色变化（苍白、发紫应立即停止）。
     </div>
     <div class="tip-box tip-warn" style="margin-top:12px;">
-      警告：糖尿病、末梢循环障碍、感觉障碍患者冷敷时间应减半，并增加观察频率。如出现皮肤苍白、麻木、刺痛应立即停止。
+      警告：糖尿病、末梢循环障碍、感觉障碍患者冷敷时间应减半，并增加观察频率；具体时长、间隔与次数须由专业人员按伤情和医嘱调整。雷诺现象、冷球蛋白血症、冷过敏、严重外周血管病等应避免冷敷。如出现皮肤苍白、麻木、刺痛应立即停止。
     </div>
   </div>
 
@@ -346,6 +351,12 @@ function selectPart(part, btn){
   calc();
 }
 
+function clampNum(id,min,max){
+  var el=document.getElementById(id); if(!el) return null;
+  var raw=String(el.value||'').trim(); if(raw==='') return null;
+  var v=parseFloat(raw); if(!isFinite(v)||v<=0) return null;
+  return Math.max(min,Math.min(max,v));
+}
 function calc(){
   var sensSel = document.getElementById('sensitivity');
   if(isRunning && __coldPlan && sensSel.value !== __coldPlan.sens){
@@ -355,11 +366,18 @@ function calc(){
   var cfg = partConfig[currentPart];
   var sens = sensAdjust[sensSel.value];
   
-  var coldTime = Math.round(cfg.time * sens.mult);
-  __EMR_S={pt:currentPart,sv:document.getElementById('sensitivity').value,ct:coldTime};
+  var baseTime = Math.round(cfg.time * sens.mult);
+  var orderMinutes=clampNum('orderMinutes',1,60);
+  var orderRest=clampNum('orderRest',1,180);
+  var orderMax=clampNum('orderMax',1,12);
+  var coldTime = orderMinutes==null ? baseTime : Math.round(orderMinutes);
+  var restTime = orderRest==null ? cfg.rest : Math.round(orderRest);
+  var maxTimes = orderMax==null ? cfg.max : Math.round(orderMax);
+  __EMR_S={pt:currentPart,sv:document.getElementById('sensitivity').value,ct:coldTime,rt:restTime,mx:maxTimes,check:sens.check,orderMin:orderMinutes!=null,orderRest:orderRest!=null,orderMax:orderMax!=null};
   const __g1=coldTime + '分钟';document.getElementById('coldTime').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  const __g2=cfg.rest + '分钟';document.getElementById('restTime').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  const __g3=cfg.max;document.getElementById('maxTimes').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  const __g2=restTime + '分钟';document.getElementById('restTime').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  var maxDisplay=String(maxTimes).indexOf('次')>=0?String(maxTimes):String(maxTimes)+'次';
+  const __g3=maxDisplay;document.getElementById('maxTimes').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   const __g4=sens.check;document.getElementById('checkFreq').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   
   if(!isRunning){
@@ -515,7 +533,7 @@ function __emrNote(cfg){
 function __copyEmrNote(){ try{ if(typeof ToolBox!=='undefined'&&ToolBox.copyText&&window.__EMR_NOTE) ToolBox.copyText(window.__EMR_NOTE,'tool.copy_ok'); }catch(e){} }
 function __emrData(){
   var el=document.getElementById('result'); if(!el) return;
-  var s=__EMR_S||{pt:'joint',sv:'normal',ct:20};
+  var s=__EMR_S||{pt:'joint',sv:'normal',ct:20,rt:30,mx:'4-6次',check:'每5分钟'};
   var cfg=partConfig[s.pt]||partConfig.joint;
   var sens=sensAdjust[s.sv]||sensAdjust.normal;
   var en=__emrEn();
@@ -523,16 +541,16 @@ function __emrData(){
   var sensZh={normal:'皮肤正常',sensitive:'皮肤敏感',diabetic:'糖尿病/感觉减退',elderly:'老年人'}[s.sv]||s.sv;
   var sensEn={normal:'normal skin',sensitive:'sensitive skin',diabetic:'diabetes or reduced sensation',elderly:'older adult'}[s.sv]||s.sv;
   var hz,he;
-  if(s.sv==='diabetic'||s.sv==='sensitive'||s.sv==='elderly'){ hz='皮肤敏感/感觉减退人群：单次冷敷缩短至 '+s.ct+' 分钟，结束后必须间隔 '+cfg.rest+' 分钟并检查皮肤；因痛觉与温度觉迟钝，禁止凭主观感觉延长冷敷，出现苍白、发绀、麻木立即停止。';
-    he='Reduced skin tolerance: limit each cold application to '+s.ct+' minutes, rest '+cfg.rest+' minutes afterwards and inspect the skin. Because pain and temperature sensation may be blunted, never extend the application on subjective comfort; stop at once if pallor, cyanosis or numbness appears.'; }
-  else { hz='皮肤耐受正常：单次冷敷 '+s.ct+' 分钟、间隔 '+cfg.rest+' 分钟，24 小时内不超过 '+cfg.max+'，每次结束后检查皮肤颜色与感觉。';
-    he='Normal skin tolerance: apply cold for '+s.ct+' minutes with a '+cfg.rest+'-minute rest, no more than '+cfg.max+' in 24 hours, checking skin colour and sensation after each application.'; }
+  if(s.sv==='diabetic'||s.sv==='sensitive'||s.sv==='elderly'){ hz='皮肤敏感/感觉减退人群：单次冷敷缩短至 '+s.ct+' 分钟，结束后必须间隔 '+s.rt+' 分钟并检查皮肤；因痛觉与温度觉迟钝，禁止凭主观感觉延长冷敷，出现苍白、发绀、麻木立即停止。数值为起始参考，须由专业人员按伤情和医嘱调整。';
+    he='Reduced skin tolerance: limit each cold application to '+s.ct+' minutes, rest '+s.rt+' minutes afterwards and inspect the skin. Because pain and temperature sensation may be blunted, never extend the application on subjective comfort; stop at once if pallor, cyanosis or numbness appears. These values are starting references and must be adjusted by a professional according to injury and orders.'; }
+  else { hz='皮肤耐受正常：单次冷敷 '+s.ct+' 分钟、间隔 '+s.rt+' 分钟，24 小时内不超过 '+(String(s.mx).indexOf('次')>=0?s.mx:s.mx+' 次')+'，每次结束后检查皮肤颜色与感觉；数值为起始参考，可按医嘱调整。';
+    he='Normal skin tolerance: apply cold for '+s.ct+' minutes with a '+s.rt+'-minute rest, no more than '+String(s.mx).replace('次','')+' times in 24 hours, checking skin colour and sensation after each application; these are starting references and may be adjusted by order.'; }
   __emrNote({boxId:'result', name:'冷敷时长与皮肤安全评估（'+partZh+'）', nameEn:'Cold Application Duration and Skin Safety ('+partEn+')',
-    result:partZh+'冷敷 · 皮肤条件 '+(en?sensEn:sensZh)+' → 单次 '+s.ct+' 分钟 / 间隔 '+cfg.rest+' 分钟 / 每日 '+cfg.max+' / '+sens.check+'检查皮肤',
-    resultEn:partEn+' cold application; skin condition '+sensEn+'; '+s.ct+' minutes per application, '+cfg.rest+' minutes rest, '+cfg.max+' per day, skin check '+sens.check,
+    result:partZh+'冷敷 · 皮肤条件 '+(en?sensEn:sensZh)+' → 单次 '+s.ct+' 分钟 / 间隔 '+s.rt+' 分钟 / 每日 '+(String(s.mx).indexOf('次')>=0?s.mx:s.mx+' 次')+' / '+s.check+'检查皮肤',
+    resultEn:partEn+' cold application; skin condition '+sensEn+'; '+s.ct+' minutes per application, '+s.rt+' minutes rest, '+String(s.mx).replace('次','')+' times per day, skin check '+s.check,
     noPos:true, hintZh:hz, hintEn:he,
-    extra:'计算口径：单次时长 = 部位基准（关节/肌肉/四肢/术后 20 分钟、面部 15 分钟）× 皮肤敏感系数（正常 1.0、敏感与老年 0.7、糖尿病 0.5），四舍五入取整',
-    extraEn:'calculation: base duration by site (20 minutes for joint, muscle, limb and post-operative; 15 minutes for face) times a sensitivity factor (1.0 normal, 0.7 sensitive or older adult, 0.5 diabetes), rounded'});
+    extra:'计算口径：单次时长起始参考 = 部位基准（关节/肌肉/四肢/术后 20 分钟、面部 15 分钟）× 皮肤敏感系数（正常 1.0、敏感与老年 0.7、糖尿病 0.5），四舍五入取整；系数来自操作经验而非个体处方，已按医嘱调整单次/休息/次数时以医嘱值为准。禁忌与需评估情形：雷诺现象、冷球蛋白血症、冷过敏、严重外周血管病、感觉障碍、儿童及不能表达不适者。',
+    extraEn:'calculation: starting reference = site base (20 minutes for joint, muscle, limb and post-operative; 15 for face) times a sensitivity factor (1.0 normal, 0.7 sensitive or older adult, 0.5 diabetes), rounded. The factors are operational references, not an individual prescription; when ordered values for duration, rest or daily limit are entered, they take precedence. Contraindications and cases needing assessment: Raynaud phenomenon, cryoglobulinemia, cold allergy, severe peripheral vascular disease, sensory impairment, children and those unable to report discomfort.'});
 }
 var __EMR_S;
 var __emrW0=(typeof calc==='function')?calc:null;
