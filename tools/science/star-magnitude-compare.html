@@ -137,7 +137,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入两个星等值计算亮度比，或从内置恒星表中选择对比">Compare the brightness of two stars from their magnitudes, or pick objects from a built-in star table, using the 100× per 5-magnitude rule.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">星等-亮度换算（本页代码口径）：星等差 Δm=m₂−m₁；亮度比（星等1÷星等2）=2.512^Δm；反向比=2.512^(−Δm)；较暗者相对亮度=100÷max(两向比)%。校验：两星等任一非数值提示「请输入有效的星等值」并中止。判据：Δm&gt;0 星等 1 更亮、&lt;0 星等 2 更亮、=0 亮度相等；Δm=1 亮度差 2.512 倍、Δm=5 差 100 倍（星等越小越亮），比值≥100 或&lt;0.01 时改按科学计数法显示。</div>
+      <div class="formula-eq">星等-亮度换算（本页代码口径）：星等差 Δm=m₂−m₁；亮度比（星等1÷星等2）=10^(0.4Δm)；反向比=10^(−0.4Δm)；较暗者相对亮度=100÷max(两向比)%。校验：两星等任一非数值提示「请输入有效的星等值」并中止。判据：Δm&gt;0 星等 1 更亮、&lt;0 星等 2 更亮、=0 亮度相等；Δm=1 亮度差约 2.512 倍、Δm=5 精确 100 倍（星等越小越亮），比值≥100 或&lt;0.01 时改按科学计数法显示。</div>
       <div class="formula-desc">输入两个星等值计算亮度比，或从内置恒星表中选择对比</div>
     </div>
 
@@ -203,8 +203,8 @@
     </div>
     <div class="ref-card">
       <h4>亮度比公式</h4>
-      <p>亮度比 = 2.512^(m2 - m1)</p>
-      <p>即每相差1个星等，亮度相差约2.512倍</p>
+      <p>亮度比 = 10^(0.4·(m2 − m1))</p>
+      <p>即每相差 1 个星等，亮度相差约 2.512 倍</p>
       <p>相差5个星等，亮度相差正好100倍</p>
       <p>公式来源：诺曼·波格森 (Pogson) 1856年提出的星等标度</p>
     </div>
@@ -330,18 +330,28 @@ function calcRatio(){
     return;
   }
 
-  // 亮度比 = 2.512^(m2 - m1)
+  // 精确关系：5 等差 = 100 倍 ⇒ 每等差为 10^(0.4Δm)，约 2.512 倍。
   const deltaM = m2 - m1;
-  const ratio = Math.pow(2.512, deltaM);
-  const ratioInverse = Math.pow(2.512, -deltaM);
+  const log10Ratio = 0.4 * deltaM;
+  const ratio = Math.pow(10, log10Ratio);
+  const ratioInverse = Math.pow(10, -log10Ratio);
+  function fmtRatio(x,lg){
+    if(isFinite(x)&&x!==0){
+      if(x>=1e6||x<1e-4)return x.toExponential(2);
+      if(x>=1)return x.toFixed(2);
+      return x.toFixed(4);
+    }
+    return '10^'+lg.toFixed(2);
+  }
+  const ratioText=fmtRatio(ratio,log10Ratio);
+  const inverseText=fmtRatio(ratioInverse,-log10Ratio);
 
-  // 判断哪个更亮：星等越小越亮，F₁/F₂ = 2.512^(m₂−m₁)
-  // Δm > 0 ⇒ F₁/F₂ = ratio > 1 ⇒ 星等1 更亮（原实现两分支方向写反）
+  // 判断哪个更亮：星等越小越亮，F₁/F₂ = 10^(0.4(m₂−m₁))
   let comparison;
   if(deltaM > 0){
-    comparison = `星等1 (${m1}) 的天体更亮，亮度是星等2的 ${ratio.toFixed(2)} 倍`;
+    comparison = `星等1 (${m1}) 的天体更亮，亮度是星等2的 ${ratioText} 倍`;
   } else if(deltaM < 0){
-    comparison = `星等2 (${m2}) 的天体更亮，亮度是星等1的 ${ratioInverse.toFixed(2)} 倍`;
+    comparison = `星等2 (${m2}) 的天体更亮，亮度是星等1的 ${inverseText} 倍`;
   } else {
     comparison = '两者星等相同，亮度相等';
   }
@@ -352,13 +362,12 @@ function calcRatio(){
   const star1Names = star1Matches.map(s => s.name);
   const star2Names = star2Matches.map(s => s.name);
 
-  // 可视化条形图
-  const maxRatio = Math.max(ratio, ratioInverse);
-  // 条形长度代表相对亮度：较亮者固定 100%，较暗者按 1/亮度比 缩短
-  const barWidth1 = deltaM >= 0 ? '100' : (100 / ratioInverse).toFixed(1);
-  const barWidth2 = deltaM <= 0 ? '100' : (100 / ratio).toFixed(1);
-
-  const fmtRatio = (x) => (x >= 100 || x < 0.01) ? x.toExponential(2) : (x >= 1 ? x.toFixed(2) : x.toFixed(3));
+  // 条形长度代表相对亮度：较亮者固定 100%，较暗者按 1/亮度比缩短。
+  const dimRatio = deltaM >= 0 ? ratioInverse : ratio;
+  const dimPct = isFinite(dimRatio) ? (dimRatio*100) : 0;
+  const dimText = (dimPct>0) ? dimPct.toFixed(dimPct<1?4:1)+'%' : '≈0%（下溢，实际仍 >0）';
+  const barWidth1 = deltaM >= 0 ? '100' : (isFinite(dimPct)&&dimPct>0?dimPct.toFixed(3):'0');
+  const barWidth2 = deltaM <= 0 ? '100' : (isFinite(dimPct)&&dimPct>0?dimPct.toFixed(3):'0');
 
   const __g1=`
     <div class="data-grid">
@@ -367,11 +376,11 @@ function calcRatio(){
         <div class="label">星等差 (Δm = m2 - m1)</div>
       </div>
       <div class="data-card">
-        <div class="num">${fmtRatio(ratio)}x</div>
+        <div class="num">${ratioText}x</div>
         <div class="label">亮度比（星等1 ÷ 星等2）</div>
       </div>
       <div class="data-card">
-        <div class="num">${(100 / maxRatio).toFixed(1)}%</div>
+        <div class="num">${dimText}</div>
         <div class="label">较暗者相对亮度</div>
       </div>
     </div>
@@ -393,8 +402,8 @@ function calcRatio(){
       <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">条形长度代表相对亮度（较亮者设为100%）</p>
     </div>
     <div class="tip-box tip-info" style="margin-top:12px;">
-      <strong>公式：</strong>亮度比 = 2.512^(m2 - m1)<br>
-      当 Δm = 1 时，亮度相差 2.512 倍；当 Δm = 5 时，亮度相差 100 倍。
+      <strong>公式：</strong>亮度比 = 10^(0.4·(m2 − m1))<br>
+      当 Δm = 1 时，亮度相差约 2.512 倍；当 Δm = 5 时，精确相差 100 倍。
     </div>
   `;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }

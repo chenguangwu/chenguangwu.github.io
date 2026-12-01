@@ -325,7 +325,7 @@ function __tbInputGuardCore(_ids,_labels){
     return __msg;
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"height": "下落高度 h（米）"};
+  var __D={};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -366,14 +366,23 @@ const h = parseFloat(document.getElementById('height').value);
   }
 
   const discriminant = v0 * v0 + 2 * g * h;
-  const t = (Math.sqrt(discriminant) - v0) / g;
+  // v0≥0 时 sqrt(v0²+2gh)−v0 会发生大数相消，改用有理化等价式 2h/(sqrt+v0)。
+  let t;
+  if (h === 0) {
+    t = v0 < 0 ? (-2 * v0 / g) : 0;
+  } else if (v0 >= 0) {
+    t = (2 * h) / (Math.sqrt(discriminant) + v0);
+  } else {
+    t = (Math.sqrt(discriminant) - v0) / g;
+  }
   const v = v0 + g * t;
-  const avgV = h / t;
+  const fmtT = function(x){ if(!isFinite(x)) return '—'; if(x===0) return '0.0000'; const ax=Math.abs(x); if(ax<1e-4||ax>=1e8) return x.toExponential(4); return x.toFixed(4); };
+  const avgV = t === 0 ? null : h / t;
 
   const __g3=`
-    <p>落地时间 t：<strong>${t.toFixed(4)}</strong> 秒</p>
-    <p>落地速度 v：<strong>${v.toFixed(4)}</strong> 米/秒</p>
-    <p>平均速度：<strong>${avgV.toFixed(4)}</strong> 米/秒</p>
+    <p>落地时间 t：<strong>${fmtT(t)}</strong> 秒</p>
+    <p>落地速度 v：<strong>${fmtT(v)}</strong> 米/秒</p>
+    <p>平均速度：<strong>${avgV===null?'—（t=0，平均速度不适用）':fmtT(avgV)+' 米/秒'}</strong></p>
     <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">由 h = v₀t + ½gt² 推导，假设忽略空气阻力。</p>
   `;resEl.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }

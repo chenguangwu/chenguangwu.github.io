@@ -297,6 +297,29 @@ function gammp(a,x){
   }
   if(!ok) return NaN;
   return sum*Math.exp(-x+a*Math.log(x)-logGamma(a));
+}  
+// 正则化不完全 Gamma Q(a,x) 直接算右尾，避免 1−P 在大 χ² 下相消为 0。
+function gammq(a,x){
+  if(x<0||a<=0) return NaN;
+  if(x===0) return 1;
+  if(x<a+1) return 1-gammp(a,x);
+  const FPMIN=1e-300, EPS=1e-15;
+  let b=x+1-a, c=1/FPMIN, d=1/b, h=d, ok=false;
+  for(let i=1;i<500;i++){
+    const an=-i*(i-a);
+    b+=2; d=an*d+b; if(Math.abs(d)<FPMIN) d=FPMIN;
+    c=b+an/c; if(Math.abs(c)<FPMIN) c=FPMIN;
+    d=1/d; const del=d*c; h*=del;
+    if(Math.abs(del-1)<EPS){ ok=true; break; }
+  }
+  if(!ok) return NaN;
+  return Math.exp(-x+a*Math.log(x)-logGamma(a))*h;
+}
+function chiSquareUpper(x,df){
+  if(x<=0) return 1;
+  if(df<=0) return NaN;
+  if(df>=200) return 1-chiSquareNormalCDF(x,df);
+  return gammq(df/2,x/2);
 }
 function chiSquareNormalCDF(x,df){
   const h=2/(9*df);
@@ -390,9 +413,9 @@ function calculate(){
     }
     let chi=0;
     obs.forEach((o,i)=>{chi+=(o-exps[i])**2/exps[i];});
-    const cdf=chiSquareCDF(chi,df);
-    if(!isFinite(cdf)){out.innerHTML='<p style="color:var(--danger)">'+__t('⚠ 数值计算未收敛或结果无效，请降低自由度后重试，或改用统计软件复核。','⚠ The numerical calculation did not converge or produced an invalid result. Try a smaller df or verify with statistical software.')+'</p>';return;}
-    const p=Math.min(1,Math.max(0,1-cdf));
+    const p=Math.min(1,Math.max(0,chiSquareUpper(chi,df)));
+    if(!isFinite(p)){out.innerHTML='<p style="color:var(--danger)">'+__t('⚠ 数值计算未收敛或结果无效，请降低自由度后重试，或改用统计软件复核。','⚠ The numerical calculation did not converge or produced an invalid result. Try a smaller df or verify with statistical software.')+'</p>';return;}
+    const cdf=1-p;
     let html=`<div class="big-result">χ² = ${fmt(chi)}，p = ${fmt(p)}</div>`;
     html+=`<div class="stat-grid">
       <div class="stat-card"><div class="v">${fmt(chi)}</div><div class="l">卡方值</div></div>
@@ -425,12 +448,13 @@ function calculate(){
     const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
   } else {
     const chi=parseFloat(document.getElementById('chiIn').value);
-    const df=parseInt(document.getElementById('dfIn').value);
+    const dfRaw=String(document.getElementById('dfIn').value||'').trim();
+    const df=Number(dfRaw);
     if(isNaN(chi)||chi<0){const __h3='<p style="color:var(--danger)">χ² 必须 ≥ 0</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h3;return;}
-    if(isNaN(df)||df<1){const __h4='<p style="color:var(--danger)">df 必须 ≥ 1</p>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h4;return;}
-    const cdf=chiSquareCDF(chi,df);
-    if(!isFinite(cdf)){out.innerHTML='<p style="color:var(--danger)">'+__t('⚠ 数值计算未收敛或结果无效，请降低自由度后重试，或改用统计软件复核。','⚠ The numerical calculation did not converge or produced an invalid result. Try a smaller df or verify with statistical software.')+'</p>';return;}
-    const p=Math.min(1,Math.max(0,1-cdf));
+    if(!Number.isInteger(df)||df<1){out.innerHTML='<p style="color:var(--danger)">df 必须为 ≥1 的整数（不支持 2.5 等小数，避免静默截断）</p>';return;}
+    const p=Math.min(1,Math.max(0,chiSquareUpper(chi,df)));
+    if(!isFinite(p)){out.innerHTML='<p style="color:var(--danger)">'+__t('⚠ 数值计算未收敛或结果无效，请降低自由度后重试，或改用统计软件复核。','⚠ The numerical calculation did not converge or produced an invalid result. Try a smaller df or verify with statistical software.')+'</p>';return;}
+    const cdf=1-p;
     const mean=df, variance=2*df, sd=Math.sqrt(2*df);
     let html=`<div class="big-result">p = P(χ² ≥ ${fmt(chi)} | df=${df}) = ${fmt(p)}</div>`;
     html+=`<div class="stat-grid">

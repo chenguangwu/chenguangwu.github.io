@@ -328,8 +328,8 @@ const CASES = [
   {
     slug: "science/star-magnitude-compare",
     inputs: { mag1: "6.0", mag2: "1.0" },
-    expect: ["星等2 (1) 的天体更亮，亮度是星等1的 100.02 倍"],
-    ref: "Δm=m2−m1=−5，F₁/F₂=2.512^(−5)=1/100.02 ⇒ 星等2 更亮 100.02 倍（星等越小越亮）。原实现两分支方向写反，此处会答成「星等1 更亮」",
+    expect: ["星等2 (1) 的天体更亮，亮度是星等1的 100.00 倍"],
+    ref: "Δm=m2−m1=−5，F₁/F₂=10^(0.4×5)=100.00 ⇒ 星等2 更亮 100.00 倍（第78批改用 10^(0.4Δm) 精确底数，旧 2.512 近似得 100.02）（星等越小越亮）。原实现两分支方向写反，此处会答成「星等1 更亮」",
   },
   {
     slug: "science/star-magnitude-compare",
@@ -4024,6 +4024,65 @@ const CASES = [
     expect: ["x = 2", "y = 3", "代入验证通过"],
     ref: "第77批：系数行列式按 a1·b2−b1·a2 计算（1×(−1)−1×3=−4），解 x=2、y=3，并代回两式显示残差通过；防止再次把 c1 当系数。"
   },
+
+  // ── 第78批：零高度、星等大差值、卡方右尾、并列百分位、跨数量级反查 ──
+  {
+    slug: "science/calc-1",
+    inputs: { height: "0", v0: "0", gravity: "10" },
+    clicks: ["calc()"],
+    expect: ["落地时间 t： 0.0000 秒", "平均速度： —（t=0，平均速度不适用）"],
+    ref: "第78批：h=0 且 v₀=0 时落地时间应为 0，不再被输入守卫当成非法；平均速度 h/t 无定义，显示「—（t=0，平均速度不适用）」而不是 0 或 NaN。旧版 __D 把 height 列为必填正数，直接提示请输入有效参数。",
+  },
+  {
+    slug: "science/calc-1",
+    inputs: { height: "1e-8", v0: "0", gravity: "10" },
+    clicks: ["calc()"],
+    expect: ["落地时间 t： 4.4721e-5 秒"],
+    ref: "第78批：t=√(2h/g)，2×1e-8/10=2e-9，√=4.4721e-5。极小时间用 fmtT 科学计数（4 位），避免 toFixed(4) 显示 0.0000；旧版 t=0.0000。",
+  },
+  {
+    slug: "science/star-magnitude-compare",
+    inputs: { mag1: "30", mag2: "-30" },
+    clicks: ["calcRatio()"],
+    expect: ["亮度是星等1的 1.00e+24 倍"],
+    ref: "第78批：Δm=m2−m1=−60，F₁/F₂=10^(0.4×(−60))=1e-24，星等2 更亮 1e24 倍。旧版 2.512^60 溢出为 Infinity，显示无效值。",
+  },
+  {
+    slug: "science/chi-square-calculator",
+    inputs: {},
+    clicks: ["setMode(1);document.getElementById('chiIn').value='100';document.getElementById('dfIn').value='2';calculate();"],
+    expect: ["p = P(χ² ≥ 100 | df=2) = 1.92874985e-22"],
+    ref: "第78批：df=2 时 χ²=100 的右尾 = exp(−50) = 1.92874985e-22。旧版用 1−CDF，双精度在 CDF≈1 处相消为 0，p 显示 0。",
+  },
+  {
+    slug: "science/chi-square-calculator",
+    inputs: {},
+    clicks: ["setMode(1);document.getElementById('chiIn').value='9.49';document.getElementById('dfIn').value='2.5';calculate();"],
+    expect: ["df 必须为 ≥1 的整数（不支持 2.5 等小数，避免静默截断）"],
+    ref: "第78批：df 曾用 parseInt 把 2.5 静默截成 2 后继续算；现用 Number + Number.isInteger 明确拒绝非整数自由度。",
+  },
+  {
+    slug: "science/percentile-calculator",
+    inputs: { data: "1,2,2,3", percentiles: "50" },
+    clicks: ["calculate()"],
+    expect: ["P12.5", "P87.5"],
+    ref: "第78批：数据点排名改中点秩 (低于+0.5×等于)/n×100：1→P12.5、3→P87.5，两个 2 都是 P50。旧版按 i/(n−1) 得 P0/P33.3/P66.7/P100，并列值被拆到不同百分位。",
+  },
+  {
+    slug: "science/percentile-calculator",
+    inputs: { data: "7", percentiles: "50" },
+    clicks: ["calculate()"],
+    expect: ["1 | 数据个数 n", "单样本固定记为 P50"],
+    ref: "第78批：单样本时旧 i/(n−1)=0/0 触发 NaN 守卫整页报错；现固定 P50，排名行显示「7 | P50」而不出现 NaN。",
+  },
+  {
+    slug: "science/resistor-color-code",
+    inputs: { revValue: "9.9", revTol: "1" },
+    clicks: ["reverseMode();calcReverse();"],
+    expect: ["色环：棕 · 黑 · 黑 · 棕（对应 10 Ω）"],
+    ref: "第78批：9.9 Ω 最近 E24 值为 10 Ω（差 0.1），旧版只在当前数量级比较 base=9.9 与 E24/10，错选 9.1 Ω。现对每个 E24 同时展开相邻乘数取绝对差最小。",
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
