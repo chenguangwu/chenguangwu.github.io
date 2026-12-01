@@ -91,8 +91,8 @@ const CASES = [
   {
     slug: "energy/battery-life",
     inputs: { capacity: "5000", voltage: "3.6", power: "2", efficiency: "90" },
-    expect: ["18.00 Wh", "16.20 Wh", "486 分钟", "中度使用 (100%) 8时 6分", "重度使用 (200%) 4时 3分"],
-    ref: "Wh = 5000×3.6/1000 = 18.00；可用 = 18.00×90% = 16.20；续航 = 16.20/2 = 8.10 h = 486 分钟；中度使用 = usable/p = 8.10 h → 8时 6分（原实现多除以 60，显示成「8分钟」）；重度使用 = 16.20/4 = 4.05 h → 4时 3分",
+    expect: ["18.00 Wh", "16.20 Wh", "486 分钟", "中度使用 (100% · 1.0× 平均功耗)", "2.0 W · 8时 6分", "4.0 W · 4时 3分"],
+    ref: "Wh = 5000×3.6/1000 = 18.00；可用 = 18.00×90% = 16.20；续航 = 16.20/2 = 8.10 h = 486 分钟；中载功率 = 2×1.0 = 2.0 W，时长 8.10 h → 8时 6分；重载功率 = 2×2.0 = 4.0 W，时长 16.20/4 = 4.05 h → 4时 3分；三档按输入平均功耗倍率 0.3/1.0/2.0。",
   },
 
   // ── 卡诺效率 η = 1 − Tc/Th ──────────────────────────────────────
@@ -1123,7 +1123,21 @@ const CASES = [
     expect:["请填写大于 0 的电池/充电电压"], ref:"Wh 容量 + mA 电流：电流侧仍需电压换算功率，电压留空须报错，不得静默按 3.7 V 兜底。" },
   { slug:"energy/energy-calculator",
     inputs:{ch_capacity:"3000",ch_cap_unit:"mAh",ch_current:"5",ch_cur_unit:"W",ch_voltage:""},
-    expect:["请填写大于 0 的电池/充电电压"], ref:"mAh 容量 + W 功率：容量侧仍需电压换算 Wh，电压留空须报错。" }
+    expect:["请填写大于 0 的电池/充电电压"], ref:"mAh 容量 + W 功率：容量侧仍需电压换算 Wh，电压留空须报错。" },
+
+  // ── energy 第6批（2026-12-02）：电池续航错误态清图示 / 负载场景功率与基准 / 净化器系数精度同源 / 光伏负值拦截附表历史导出 / 比热示例单位一致 ──
+  { slug:"energy/battery-life",
+    clicks:["calc();document.getElementById('power').value='0';calc();var f=document.getElementById('batteryFill');document.getElementById('__tbProbe').textContent='BLCLR '+((f.style.width==='0%'&&f.textContent==='—')?'OK':'BAD w='+f.style.width+' t='+f.textContent);"],
+    expect:["BLCLR OK"], ref:"有效计算后置零功耗触发错误守卫：旧电量图示填充宽度须重置为 0%、百分比文字回到 —，不得残留上一次结果的图示与百分比。" },
+  { slug:"energy/air-purifier-area", inputs:{cadrInput:"1000", factorInput:"0.123"},
+    expect:["123.0", "0.123"], ref:"推荐面积 = 1000×0.123 = 123.0 m²；系数按输入全精度参与计算，算式展示的系数须为 0.123（不得四舍五入成 0.12 后凑 123）；最小 = 1000×0.093 = 93.0，最大 = 1000×0.143 = 143.0。" },
+  { slug:"energy/solar-panel-power",
+    clicks:["document.getElementById('a').value='20';document.getElementById('g').value='1000';document.getElementById('eta').value='0.2';calcTool();document.getElementById('a').value='-5';calcTool();var h=document.getElementById('result').innerHTML;var t=document.getElementById('solar_panel_powerTable').innerHTML;var clean=t.indexOf('输出功率')<0&&t.indexOf('kW')<0;document.getElementById('__tbProbe').textContent='SPNEG '+((clean&&h.indexOf('不小于 0')>=0)?'OK':'BAD h='+String(h).slice(0,30)+' t='+String(t).slice(0,20));"],
+    expect:["SPNEG OK"], ref:"负面积：主结果报错，旧附表须清空，不得写入历史或允许导出；附表/历史/导出与主计算共用同一套非负校验。" },
+  { slug:"energy/solar-panel-power", inputs:{a:"0", g:"1000", eta:"0.2"},
+    expect:["0.00", "0"], ref:"零面积是合法非负输入：P=0×1000×0.2=0 W，输出 0.00 kW / 0 W，不得按负值拦截。" },
+  { slug:"energy/heat-energy-q", inputs:{m:"2", c:"4186", dT:"80"},
+    expect:["669760.00"], ref:"烧水示例（与页面 J/(kg·K) 单位一致）：Q=2×4186×80=669760.00 J≈669.8 kJ≈0.186 kWh；比热须填 4186 而非 4.186。" }
 ];
 
 async function main() {
