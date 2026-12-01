@@ -447,7 +447,7 @@ function renderContent(){
       </select>
       <div id="concInputs" style="margin-top:10px;"></div>
     `;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){area.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}area.innerHTML=__h2;
-    setTimeout(renderConcInputs, 0);
+    renderConcInputs();
   } else if(currentCategory === 'ph'){
     const __h3=`
       <label for="phType">计算类型</label>
@@ -460,7 +460,7 @@ function renderContent(){
       </select>
       <div id="phInputs" style="margin-top:10px;"></div>
     `;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){area.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}area.innerHTML=__h3;
-    setTimeout(renderPhInputs, 0);
+    renderPhInputs();
   } else if(currentCategory === 'gas'){
     const __h4=`
       <label for="gasFind">求解量</label>
@@ -811,33 +811,49 @@ function showCommonCompounds(){
   const __h21=html;if((typeof __h21==='number'&&!isFinite(__h21))||/Infinity/.test(String(__h21))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h21)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h21;
 }
 
-function saveHistory(calcType, result){
+function __chemistryHistorySafe(){
   try{
-  const history = (function(){try{return JSON.parse(localStorage.getItem('chemistry_history')||'[]')}catch(e){try{localStorage.removeItem('chemistry_history')}catch(_){}return []}})();
-  const item = {
-    type: calcType,
-    result: JSON.stringify(result),
-    time: new Date().toLocaleString()
-  };
-  history.unshift(item);
-  if(history.length>20) history.pop();
-  localStorage.setItem('chemistry_history', JSON.stringify(history));
-  }catch(e){if(window.ToolBox&&ToolBox.toast)ToolBox.toast('历史未保存（存储不可用或空间不足），本次计算结果不受影响','error');}
+    const raw=localStorage.getItem('chemistry_history');
+    if(!raw) return [];
+    const arr=JSON.parse(raw);
+    return Array.isArray(arr)?arr:[];
+  }catch(e){
+    try{localStorage.removeItem('chemistry_history')}catch(_){}
+    return [];
+  }
+}
+function saveHistory(calcType, result){
+  // 历史只是附加能力：先尝试保存，任何异常都吞掉，绝不阻断本次结果展示。
+  try{
+    const history=__chemistryHistorySafe();
+    const item={type:calcType,result:JSON.stringify(result),time:new Date().toLocaleString()};
+    history.unshift(item);
+    if(history.length>20) history.pop();
+    localStorage.setItem('chemistry_history', JSON.stringify(history));
+  }catch(e){
+    try{if(window.ToolBox&&ToolBox.toast)ToolBox.toast('历史未保存（存储不可用或空间不足），本次计算结果不受影响','error');}catch(_){}
+  }
 }
 
 function showHistory(){
-  const history = (function(){try{return JSON.parse(localStorage.getItem('chemistry_history')||'[]')}catch(e){try{localStorage.removeItem('chemistry_history')}catch(_){}return []}})();
+  const history=__chemistryHistorySafe();
   if(history.length===0){
     const __h22=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p>No history yet</p>":"<p>暂无历史记录</p>");if((typeof __h22==='number'&&!isFinite(__h22))||/Infinity/.test(String(__h22))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h22)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h22;
     return;
   }
   let html = '<h3 style="margin-bottom:10px;">📜 历史记录</h3>';
   for(const h of history){
-    const res = JSON.parse(h.result);
-    let resStr = '';
-    for(const k in res) resStr += k+'='+fmt(res[k])+', ';
-    resStr = resStr.slice(0,-2);
-    html += `<div class="history-item"><div class="history-formula">${ToolBox.escHtml(h.type)}</div><div class="history-result">${ToolBox.escHtml(resStr)}</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${ToolBox.escHtml(h.time)}</div></div>`;
+    if(!h||typeof h!=='object') continue;
+    let res=null;
+    try{res=JSON.parse(h.result);}catch(e){res=null;}
+    let resStr='';
+    if(res&&typeof res==='object'){
+      for(const k in res) resStr += k+'='+fmt(res[k])+', ';
+      resStr=resStr.slice(0,-2);
+    }else{
+      resStr='（记录已损坏，无法解析结果）';
+    }
+    html += `<div class="history-item"><div class="history-formula">${ToolBox.escHtml(String(h.type||'历史记录'))}</div><div class="history-result">${ToolBox.escHtml(resStr)}</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${ToolBox.escHtml(String(h.time||''))}</div></div>`;
   }
   html += '<div class="toolbar"><button type="button" class="btn" onclick="clearHistory()">清除历史</button></div>';
   const __h23=html;if((typeof __h23==='number'&&!isFinite(__h23))||/Infinity/.test(String(__h23))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h23)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h23;
@@ -913,17 +929,7 @@ function __chemistry_calculatorRender(keys,rk,en){
         TBKit.util.diffBox('#chemistry_calculatorDiff');
         TBKit.history.mount('#chemistry_calculatorHist',function(rec){
             __chemistry_calculator_skip=true;
-            try{
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
-                    var e=document.getElementById(k);
-                    if(!e) continue;
-                    var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
-                }
-                calculate();
-            }catch(e2){}
+            try{ __chemistry_calculatorRestore(rec,rk); }catch(e2){}
             __chemistry_calculator_skip=false;
         });
         var nums=[],labels=[];
@@ -935,6 +941,41 @@ function __chemistry_calculatorRender(keys,rk,en){
             TBKit.chart.line('#chemistry_calculatorChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
         }
     }catch(e3){}
+}
+function __chemistry_calculatorRestore(rec,rk){
+    // 恢复顺序：分类 → 子类型 → 重建子表单 → 回填字段 → 计算。缺分类的旧记录按当前分类尽力恢复并提示。
+    var missing=[];
+    var cat=rec.__category;
+    if(cat && CATEGORIES.some(function(c){return c.id===cat;}) && cat!==currentCategory){
+        selectCategory(cat);
+    }else if(!cat){
+        missing.push('分类');
+    }
+    if(cat==='concentration' && rec.concType){
+        var ct=document.getElementById('concType');
+        if(ct){ct.value=rec.concType;renderConcInputs();}
+    }
+    if(cat==='ph' && rec.phType){
+        var pt=document.getElementById('phType');
+        if(pt){pt.value=rec.phType;renderPhInputs();}
+    }
+    if(cat==='gas' && rec.gasFind){
+        var gf=document.getElementById('gasFind');
+        if(gf){gf.value=rec.gasFind;}
+    }
+    for(var k in rec){
+        if(k===rk||k==='__tbScore'||k==='__category') continue;
+        if(k==='concType'||k==='phType'||k==='gasFind') continue;
+        var e=document.getElementById(k);
+        if(!e){missing.push(k);continue;}
+        var t=(e.type||'').toLowerCase();
+        if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+        else{e.value=rec[k];}
+    }
+    if(missing.length){
+        try{if(window.ToolBox&&ToolBox.toast)ToolBox.toast('该历史记录缺少部分字段（'+missing.join('、')+'），已按当前表单可恢复部分回填','warn');}catch(_e){}
+    }
+    calculate();
 }
 function __chemistry_calculatorExtras(){
     if (typeof TBKit === 'undefined') return;
@@ -963,6 +1004,7 @@ function __chemistry_calculatorExtras(){
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__tbScore=__chemistry_calculatorScore(res);
+    rec.__category=currentCategory;
     TBKit.history.record(rec);
     __chemistry_calculatorRender(keys,rk,en);
 }

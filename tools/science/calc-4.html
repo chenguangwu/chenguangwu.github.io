@@ -327,11 +327,21 @@ function applyPreset() {
   }
 }
 
+function fmtVal(v,digits) {
+  if(!isFinite(v)) return '—';
+  if(v===0) return '0';
+  if(Math.abs(v)<Math.pow(10,-digits)) return v.toExponential(4);
+  return v.toFixed(digits);
+}
 function calc() {
   const rho = parseFloat(document.getElementById('density').value);
   const m = parseFloat(document.getElementById('mass').value);
   const V = parseFloat(document.getElementById('volume').value);
   const resEl = document.getElementById('res');
+  if((!isNaN(rho)&&rho<0)||(!isNaN(m)&&m<0)||(!isNaN(V)&&V<0)){
+    resEl.innerHTML='<p style="color:var(--danger);">密度、质量、体积都不能为负数。</p>';
+    return;
+  }
 
   const known = [
     { name: '密度 ρ', val: rho, unit: 'kg/m³' },
@@ -347,28 +357,39 @@ function calc() {
   let resultRho = rho, resultM = m, resultV = V;
   let solved = '';
 
-  if (isNaN(rho) && !isNaN(m) && !isNaN(V) && V > 0) {
-    resultRho = m / V;
-    solved = '密度 ρ';
-  } else if (isNaN(m) && !isNaN(rho) && !isNaN(V) && V > 0) {
-    resultM = rho * V;
-    solved = '质量 m';
-  } else if (isNaN(V) && !isNaN(rho) && rho > 0 && !isNaN(m)) {
-    resultV = m / rho;
-    solved = '体积 V';
+  if (isNaN(rho) && !isNaN(m) && !isNaN(V)) {
+    if(V > 0){ resultRho = m / V; solved = '密度 ρ'; }
+    else if(m === 0){ resEl.innerHTML='<p style="color:var(--warning);">体积为 0 且质量也为 0，密度不唯一（任意密度都满足 m = ρV），请再输入一个非零量。</p>'; return; }
+    else { resEl.innerHTML='<p style="color:var(--danger);">体积为 0、质量非零，无法求出有限密度（m / 0 未定义）。</p>'; return; }
+  } else if (isNaN(m) && !isNaN(rho) && !isNaN(V)) {
+    resultM = rho * V; solved = '质量 m';
+  } else if (isNaN(V) && !isNaN(rho) && !isNaN(m)) {
+    if(rho > 0){ resultV = m / rho; solved = '体积 V'; }
+    else if(m === 0){ resEl.innerHTML='<p style="color:var(--warning);">密度为 0 且质量也为 0，体积不唯一（任意体积都满足 m = ρV），请再输入一个非零量。</p>'; return; }
+    else { resEl.innerHTML='<p style="color:var(--danger);">密度为 0、质量非零，无法求出有限体积（m / 0 未定义）。</p>'; return; }
+  } else if (!isNaN(rho) && !isNaN(m) && !isNaN(V)) {
+    const expectedM=rho*V;
+    const diff=Math.abs(expectedM-m);
+    const rel=V>0?diff/Math.max(1e-300,Math.abs(expectedM)):0;
+    const tol=Math.max(1e-12,Math.abs(m)*1e-9);
+    resEl.innerHTML=`<p>三个量均已填写，按 ρ = m/V 校验一致性：</p>
+      <p>由 ρ×V 计算质量应为 <strong>${fmtVal(expectedM,4)}</strong> kg，您输入的质量为 <strong>${fmtVal(m,4)}</strong> kg。</p>
+      <p>偏差：<strong style="color:${diff<=tol?'var(--success)':'var(--warning)'};">${fmtVal(diff,4)}</strong> kg（相对 ${(rel*100).toFixed(3)}%）</p>
+      <p style="font-size:12px;color:var(--text-muted);">如需按某一项反算，请清空该项后重新计算；偏差在 ${fmtVal(tol,4)} kg 内视为一致。</p>`;
+    return;
   } else {
-    resEl.innerHTML='<p style="color:var(--text-muted);">请至少留空一个未知量以便计算。</p>';
+    resEl.innerHTML='<p style="color:var(--text-muted);">请至少输入两个有效数值并留空一个未知量。</p>';
     return;
   }
 
   const __g3=`
     <p>求解目标：<strong>${solved}</strong></p>
     <div class="data-grid" style="margin-top:10px;">
-      <div class="data-card"><div class="num">${resultRho.toFixed(4)}</div><div class="label">密度 ρ（kg/m³）</div></div>
-      <div class="data-card"><div class="num">${resultM.toFixed(4)}</div><div class="label">质量 m（kg）</div></div>
-      <div class="data-card"><div class="num">${resultV.toFixed(6)}</div><div class="label">体积 V（m³）</div></div>
+      <div class="data-card"><div class="num">${fmtVal(resultRho,4)}</div><div class="label">密度 ρ（kg/m³）</div></div>
+      <div class="data-card"><div class="num">${fmtVal(resultM,4)}</div><div class="label">质量 m（kg）</div></div>
+      <div class="data-card"><div class="num">${fmtVal(resultV,6)}</div><div class="label">体积 V（m³）</div></div>
     </div>
-    <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">换算：${resultRho.toFixed(2)} kg/m³ = ${(resultRho / 1000).toFixed(4)} g/cm³；体积 ${(resultV * 1000).toFixed(4)} L</p>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">换算：${fmtVal(resultRho,2)} kg/m³ = ${fmtVal(resultRho / 1000,4)} g/cm³；体积 ${fmtVal(resultV * 1000,4)} L</p>
   `;resEl.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 
