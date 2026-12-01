@@ -564,6 +564,38 @@ const CASES = [
   "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/nutrition-calculator.html','utf8');var callSites=(h.match(/__nutriInvalidateUndo\\(\\)/g)||[]).length;var inMutators=/function addFood[\\s\\S]*__nutriInvalidateUndo\\(\\)/.test(h)&&/function removeItem[\\s\\S]*__nutriInvalidateUndo\\(\\)/.test(h)&&/function confirmCustom[\\s\\S]*__nutriInvalidateUndo\\(\\)/.test(h)&&/function clearAll[\\s\\S]*__nutriInvalidateUndo\\(\\)/.test(h);nutritionUndo=[{name:'old'}];items=[{name:'sample'}];__nutriInvalidateUndo();var ok=callSites>=4&&inMutators&&!nutritionUndo;document.getElementById('__tbProbe').textContent='NUTUNDO '+((ok)?'OK':'BAD sites='+callSites+' mut='+inMutators);"],
   "expect": ["NUTUNDO OK"],
   "ref": "撤销示例不丢后续编辑：示例载入后的增/删/清空/自定义添加都会使旧快照失效（nutritionUndo 置空、隐藏撤销按钮），不再用示例前快照覆盖后续编辑；源码探针断言四个改动入口均调用失效函数，行为探针验证快照被清空。"
+},
+
+// food 第4批 2026-12-02
+{
+  slug: "food/syrup-brix-converter",
+  clicks: ["switchInput('ri');document.getElementById('inp-ri').value='1.4279';fromRI();var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='SYRRI '+((r.indexOf('65.0')>=0&&r.indexOf('36.1')>=0)?'OK':'BAD '+r.slice(0,80));"],
+  expect: ["SYRRI OK"],
+  ref: "RI 反算输入：RI 1.4279 → Brix=(1.4279−1.3330)/0.00146=65.0；Bé=65/1.8=36.1；SG≈1.1880。默认态 RI=1.3622 ⇒ Brix 20.0/Bé 11.1，注入失败不命中。"
+},
+{
+  slug: "food/syrup-brix-converter",
+  clicks: ["document.getElementById('inp-brix').value='30';switchInput('sg');var sg=document.getElementById('inp-sg').value;document.getElementById('__tbProbe').textContent='SYRSW '+((Math.abs(parseFloat(sg)-1.1025)<0.0001)?'OK':'BAD '+sg);"],
+  expect: ["SYRSW OK"],
+  ref: "切换模式带当前换算值：Brix 改为 30 后切到 SG，输入框应填 30 °Brix 对应比重 1.1025；旧实现沿用面板旧值 1.0833（≈21.5 °Brix），结果跳变。"
+},
+{
+  slug: "food/dough-fermentation-time",
+  clicks: ["selectDough('pizza');var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='DOUGH '+((currentDough==='pizza'&&r.indexOf('披萨发酵时间')>=0)?'OK':'BAD cur='+currentDough);"],
+  expect: ["DOUGH OK"],
+  ref: "类型切换显式传参：程序直接调用 selectDough('pizza') 不传事件对象，currentDough 应切到 pizza 且结果更新为披萨基准时间，不再依赖非标准全局 event.target；旧实现缺环境时抛错、选中态与结果不更新。选中按钮高亮由真机覆盖（桩 querySelector 不建模 classList）。"
+},
+{
+  slug: "food/convert-ratio-seasoning",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/convert-ratio-seasoning.html','utf8');var seg=h.slice(h.indexOf('function calc'));var guard=/ToolBox\\.escHtml/.test(seg)&&/esc\\(mm\\[1\\]\\)/.test(seg)&&/esc\\(line\\.trim\\(\\)\\)/.test(seg);document.getElementById('__tbProbe').textContent='SEASXSS '+((guard)?'OK':'BAD');"],
+  expect: ["SEASXSS OK"],
+  ref: "调料名与未解析行必须转义：源码探针断言清单分支用 esc()（ToolBox.escHtml）包裹调料名 mm[1] 与原始行 line.trim()。桩 DOM 会剥离标签无法忠实还原实体转义，注入 `<img src=x onerror=...>` 后是否作为纯文本展示、是否不生成 img 元素，由 Puppeteer 真机覆盖。"
+},
+{
+  slug: "food/oil-absorption-estimator",
+  clicks: ["document.getElementById('temp').value='165';selectFood(1);var t=document.getElementById('temp').value;var f=foods[1];document.getElementById('__tbProbe').textContent='OILKEEP '+((t==='165'&&f.bestTemp===175)?'OK':'BAD temp='+t);"],
+  expect: ["OILKEEP OK"],
+  ref: "切换食材保留手动油温：手动填 165°C 后切到鸡肉（推荐 175°C），油温框应保持 165，不被预设覆盖；推荐温度仅提示，需点「应用推荐温度」才写入。旧实现 selectFood 无条件把 temp 改成 bestTemp。"
 }
 ];
 async function main() {
