@@ -231,13 +231,20 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function rawNum(id){const el=document.getElementById(id);const raw=el?el.value.trim():'';if(raw==='')return {v:NaN,empty:true};const v=parseFloat(raw);return {v:v,empty:!isFinite(v)};}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const T=num('T')*1000, d=num('d')/1000, G=num('G')*1e9, L=num('L');
-            if(d<=0||G<=0||L<=0){ToolBox.setResult('result','<p class="tip-error">请输入有效的轴参数。</p>');return;}
-            const J=Math.PI*Math.pow(d,4)/32;
-            const tau=T*d/2/J/1e6;     // Pa -> MPa
-            const theta=T*L/(G*J);     // rad
+            const rt=rawNum('T'),rd=rawNum('d'),rg=rawNum('G'),rl=rawNum('L');
+            const T=rt.v,d=rd.v,G=rg.v,L=rl.v;
+            const Tbad=rt.empty||!isFinite(T);
+            const dBad=rd.empty||!(d>0);
+            const gBad=rg.empty||!(G>0);
+            const lBad=rl.empty||!(L>0);
+            if(Tbad||dBad||gBad||lBad){ToolBox.setResult('result','<p class="tip-error">请检查参数：扭矩可填 0 表示空载，轴径、剪切模量、轴长须大于 0；未填写的参数请补全。</p>');return;}
+            const Tn=T*1000, dn=d/1000, Gn=G*1e9;
+            const J=Math.PI*Math.pow(dn,4)/32;
+            const tau=Tn*dn/2/J/1e6;     // Pa -> MPa
+            const theta=Tn*L/(Gn*J);     // rad
             const html=dataGrid([
                 [(J*1e12).toFixed(3),'极惯性矩 J (mm⁴)'],
                 [tau.toFixed(2),'最大剪应力 τ_max (MPa)'],
