@@ -259,24 +259,35 @@ function switchTab(btn,id){
   // 否则导出会拿到上一模式的旧数据；当前模式无有效结果时清空辅助表并禁止导出。
   try{ __caExtras(); }catch(e){}
 }
-// 解析角度为十进制度
+// 归一化负零：−0 与 0 等值，避免输出 "-0" / "-0.0000"
+function __normZero(v){ return v===0?0:v; }
+// 解析角度为十进制度；无法解析（空、非数值、分秒越界、尾随无效字符）返回 null
 function parseAngle(raw, fmt){
   raw=String(raw).trim();
   if(raw==='')return null;
-  if(fmt==='dec'){ var v=parseFloat(raw); return isNaN(v)?null:v; }
+  if(fmt==='dec'){
+    if(!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(raw))return null;
+    var v=parseFloat(raw); return isNaN(v)?null:__normZero(v);
+  }
   if(fmt==='dms'){
-    var m=/(-?\d+(?:\.\d+)?)\s*°\s*(?:(\d+(?:\.\d+)?)\s*['’])?\s*(?:(\d+(?:\.\d+)?)\s*["”])?/i.exec(raw);
+    // 锚定整串：拒绝分秒越界与尾随无效字符；符号以原始串开头为准（避免 -0°30′ 被当正角）
+    var m=/^([+-]?)\s*(\d+(?:\.\d+)?)\s*°\s*(?:(\d+(?:\.\d+)?)\s*['’′])?\s*(?:(\d+(?:\.\d+)?)\s*["”″])?\s*$/.exec(raw);
     if(!m)return null;
-    var d=parseFloat(m[1])||0, mi=parseFloat(m[2])||0, s=parseFloat(m[3])||0;
-    var sign=d<0?-1:1;
-    return sign*(Math.abs(d)+mi/60+s/3600);
+    var d=parseFloat(m[2]), mi=parseFloat(m[3]||'0'), se=parseFloat(m[4]||'0');
+    if(!isFinite(d)||!isFinite(mi)||!isFinite(se))return null;
+    if(mi<0||mi>=60||se<0||se>=60)return null;
+    var mag=d+mi/60+se/3600;
+    return __normZero((m[1]==='-'?-1:1)*mag);
   }
   // srv 测量格式 度.分秒
   var neg=raw.charAt(0)==='-';
-  if(neg)raw=raw.slice(1);
-  var parts=raw.split('.');
+  var body=neg?raw.slice(1):(raw.charAt(0)==='+'?raw.slice(1):raw);
+  var parts=body.split('.');
+  if(parts.length>2)return null;
+  if(!/^\d+$/.test(parts[0]))return null;
   var deg=parseInt(parts[0],10);
   var frac=parts[1]||'';
+  if(frac!==''&&!/^\d+$/.test(frac))return null;
   while(frac.length<4) frac+='0';
   var mi=parseInt(frac.slice(0,2),10);
   var se=parseInt(frac.slice(2,4),10);
@@ -284,21 +295,23 @@ function parseAngle(raw, fmt){
   if(frac.length>4){
     se=parseFloat(frac.slice(0,2)+'.'+frac.slice(2));
   }
+  if(!isFinite(deg)||!isFinite(mi)||!isFinite(se))return null;
+  if(mi>=60||se>=60)return null;
   var val=deg+mi/60+se/3600;
-  return neg?-val:val;
+  return __normZero(neg?-val:val);
 }
-// 十进制度转测量格式字符串
+// 十进制度转测量格式字符串：先按整秒统一取整，再向分、度逐级进位；归零后不带负号
 function toSrv(deg){
-  var sign=deg<0?'-':'';
-  var total=Math.round(Math.abs(deg)*3600); // 整秒，先舍入再分解
+  var total=Math.round(Math.abs(deg)*3600);
+  var sign=deg<0&&total>0?'-':'';
   var d=Math.floor(total/3600), rem=total-d*3600;
   var m=Math.floor(rem/60), s=rem-m*60;
   return sign+d+'.'+String(m).padStart(2,'0')+String(s).padStart(2,'0');
 }
 
 function toDMS(deg){
-  var sign=deg<0?'-':'';
   var total=Math.round(Math.abs(deg)*36000); // 十分秒整数
+  var sign=deg<0&&total>0?'-':'';
   var d=Math.floor(total/36000), rem=total-d*36000;
   var m=Math.floor(rem/600), secTicks=rem-m*600;
   return sign+d+'°'+String(m).padStart(2,'0')+"'"+String(Math.floor(secTicks/10)).padStart(2,'0')+'.'+String(secTicks%10)+'"';

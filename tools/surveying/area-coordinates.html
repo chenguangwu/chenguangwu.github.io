@@ -203,7 +203,7 @@
     <div class="tool-notes">
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
-        <li>鞋带公式自动闭合多边形。</li>
+        <li>鞋带公式自动闭合多边形；X、Y 列表须等长、一一对应，至少 3 个有效顶点，空项或非数值会被拦截并指出序号。</li>
         <li>1 亩 ≈ 666.67 m²。</li>
         <li>大坐标（如高斯投影坐标）配小宗地时，先平移到首点局部原点再求和。实测：四点 (1000000000,1000000000)、(1000000001,1000000000)、(1000000001,1000000001)、(1000000000,1000000001) 围成 1 m² 正方形，直接对绝对坐标求和得 0 m²，平移后得 1.00 m²。</li>
       </ul>
@@ -263,14 +263,29 @@ function __acSegInt(a,b,c,d){
   var neg=function(v){return v<-1e-9;},pos=function(v){return v>1e-9;};
   return ((neg(o1)&&pos(o2))||(pos(o1)&&neg(o2)))&&((neg(o3)&&pos(o4))||(pos(o3)&&neg(o4)));
 }
+function __acParseList(raw){
+  var items=String(raw==null?'':raw).split(',');
+  var vals=[];
+  for(var i=0;i<items.length;i++){
+    var t=items[i].trim();
+    if(t==='')return {ok:false, idx:i+1};
+    var v=Number(t);
+    if(!isFinite(v))return {ok:false, idx:i+1};
+    vals.push(v);
+  }
+  return {ok:true, vals:vals};
+}
 function __acValidate(){
   var en=__acEn();
-  var xsRaw=document.getElementById('xs').value.split(',').map(Number);
-  var ysRaw=document.getElementById('ys').value.split(',').map(Number);
-  var n=Math.min(xsRaw.length,ysRaw.length);
+  var xp=__acParseList(document.getElementById('xs').value);
+  var yp=__acParseList(document.getElementById('ys').value);
   var issues=[];
+  if(!xp.ok){issues.push(en?'X coordinate list: item '+xp.idx+' is empty or not a number.':'X 坐标第 '+xp.idx+' 项为空或非数值，请检查。');return {n:0,pts:[],issues:issues,s:0,area:0};}
+  if(!yp.ok){issues.push(en?'Y coordinate list: item '+yp.idx+' is empty or not a number.':'Y 坐标第 '+yp.idx+' 项为空或非数值，请检查。');return {n:0,pts:[],issues:issues,s:0,area:0};}
+  if(xp.vals.length!==yp.vals.length){issues.push(en?'X list has '+xp.vals.length+' item(s) but Y list has '+yp.vals.length+'; every vertex must have one X and one Y.':'X 坐标 '+xp.vals.length+' 项、Y 坐标 '+yp.vals.length+' 项，每个顶点须有一一对应的 X、Y 坐标。');return {n:0,pts:[],issues:issues,s:0,area:0};}
+  var n=xp.vals.length;
   if(n<3){issues.push(en?'Enter at least 3 valid coordinate pairs.':'请至少输入 3 组有效坐标。');return {n:n,pts:[],issues:issues,s:0,area:0};}
-  for(var k=0;k<n;k++){if(!isFinite(xsRaw[k])||!isFinite(ysRaw[k])){issues.push(en?'The coordinate sequence contains a non-numeric value; check the X and Y lists.':'坐标序列含非数值，请检查 X、Y 坐标。');return {n:n,pts:[],issues:issues,s:0,area:0};}}
+  var xsRaw=xp.vals, ysRaw=yp.vals;
   var pts=[];for(var i=0;i<n;i++)pts.push([xsRaw[i],ysRaw[i]]);
   // 重复顶点（含首尾重复录入）
   for(var a=0;a<n;a++){for(var b=a+1;b<n;b++){
@@ -295,9 +310,10 @@ function __acValidate(){
   }
   return {n:n,pts:pts,issues:issues,s:s,area:area};
 }
+function __acRawEmpty(id){var e=document.getElementById(id);return String(e&&e.value==null?'':e.value).trim()==='';}
 function calcTool(){
-            var __bad=__svReq('xs','X 坐标 (逗号分隔)',3)||__svReq('ys','Y 坐标 (逗号分隔)',3);
-            if(__bad){ToolBox.setResult('result',__bad);return;}
+            var __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+            if(__acRawEmpty('xs')||__acRawEmpty('ys')){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__EN?'Please enter the X and Y coordinate lists.':'请填写 X、Y 坐标列表后再计算。')+'</p>');return;}
             var v=__acValidate();
             if(v.issues.length){
               var __msg=v.issues.map(function(t){return '<p style="color:var(--danger);margin:4px 0;">⚠ '+t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</p>';}).join('');
