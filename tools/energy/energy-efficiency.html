@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算设备能效比 (COP/EER/SEER)">Compute efficiency ratios such as COP, EER and SEER from output and input energy, and translate them into running cost.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">能效比与节电测算（本页代码口径）：COP=有用输出÷输入能耗（倍），效率=COP×100（%）；联动量：总能耗=输入×运行小时（kWh）、总费用=总能耗×电价、节电=max(0,输出×小时−总能耗)、节碳=节电×0.581（kgCO₂）。校验：输出或输入 ≤0 报错中止（小时、电价允许 0）。判据（COP 八级）：≥5 A+++ / ≥4 A++ / ≥3.5 A+ / ≥3 A / ≥2.5 B / ≥2 C / ≥1.5 D / 其余 E。</div>
+      <div class="formula-eq">能效比与节电测算（本页代码口径）：COP=有用输出÷输入能耗（倍），效率=COP×100（%）；联动量：总能耗=输入×运行小时（kWh）、总费用=总能耗×电价；相对 100% 效率基准的差值=输出×小时−总能耗（正为节电、负为多耗，不截断为 0），节费/多费=差值绝对值×电价，节碳/多排=差值绝对值×0.581（kgCO₂，排放系数 0.581 kg CO₂/kWh，电网平均口径估算）。校验：输出或输入 ≤0 报错中止（小时、电价允许 0）。判据（COP 八级）：≥5 A+++ / ≥4 A++ / ≥3.5 A+ / ≥3 A / ≥2.5 B / ≥2 C / ≥1.5 D / 其余 E。</div>
       <p class="formula-desc">计算设备能效比 (COP/EER/SEER)</p>
     </div>
 
@@ -279,11 +279,13 @@ function calc() {
   // 能耗成本
   const totalEnergy = inp * hours;
   const totalCost = totalEnergy * price;
-  // 节能量
+  // 相对 100% 效率基准的有符号差值：>0 为节电，<0 为多耗，不截断为 0
   const baseline = out * hours; // 100% 效率基准
-  const saved = Math.max(0, baseline - totalEnergy);
-  const savedCost = saved * price;
-  const savedCo2 = saved * 0.581; // kg
+  const saved = baseline - totalEnergy;
+  const saving = saved >= 0;
+  const savedAbs = Math.abs(saved);
+  const savedCost = savedAbs * price;
+  const savedCo2 = savedAbs * 0.581; // kg，排放系数 0.581 kg CO₂/kWh（电网平均口径，估算用）
 
   // SVG环形图
   const radius = 60;
@@ -323,13 +325,14 @@ function calc() {
       <div class="result-value" style="font-size:14px;">${totalEnergy.toFixed(1)} kWh · ¥${totalCost.toFixed(2)}</div>
     </div>
     <div class="result-block">
-      <div class="result-label">相比100%效率节电</div>
-      <div class="result-value" style="font-size:14px;color:var(--success);">${saved.toFixed(1)} kWh · ¥${savedCost.toFixed(2)}</div>
+      <div class="result-label">${saving ? '相比100%效率节电' : '相比100%效率多耗'}</div>
+      <div class="result-value" style="font-size:14px;color:${saving ? 'var(--success)' : 'var(--danger)'};">${savedAbs.toFixed(1)} kWh · ¥${savedCost.toFixed(2)}</div>
     </div>
     <div class="result-block">
-      <div class="result-label">节碳</div>
-      <div class="result-value" style="font-size:14px;color:var(--success);">${savedCo2.toFixed(1)} kg CO₂</div>
+      <div class="result-label">${saving ? '节碳' : '多排'}</div>
+      <div class="result-value" style="font-size:14px;color:${saving ? 'var(--success)' : 'var(--danger)'};">${savedCo2.toFixed(1)} kg CO₂</div>
     </div>
+    <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">排放系数 0.581 kg CO₂/kWh（电网平均口径，估算用）；差值为负表示相对 100% 效率基准多耗能。</p>
   `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 

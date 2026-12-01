@@ -252,7 +252,7 @@
       </div>
       <div class="input-row">
         <div>
-          <label for="ch_voltage">电池电压 (V，仅 mAh 模式需要)</label>
+          <label for="ch_voltage">电池/充电电压 (V，mAh 或 mA 模式需要)</label>
           <input type="number" id="ch_voltage" value="3.7" min="0" step="0.1" placeholder="如 3.7">
         </div>
         <div>
@@ -262,7 +262,8 @@
       </div>
       <div class="formula-box">
         时间 = 电池能量(Wh) / 充电功率(W) / 效率<br>
-        Wh = mAh &times; V / 1000
+        mAh &times; V &divide; 1000 = Wh；mA &times; V &divide; 1000 = W（仅 mAh/mA 模式需要电压；Wh/W 模式不参与电压换算）<br>
+        <span style="font-size:12px;color:var(--text-muted);">注：按恒流近似估算，充电后期会降流，实际耗时可能略长；电池侧标称电压与充电器输出电压未单独区分。</span>
       </div>
       <div class="toolbar">
         <button type="button" class="btn primary" onclick="calcCharging()">计算充电时间</button>
@@ -652,7 +653,14 @@ function calcCharging() {
   var capUnit = document.getElementById('ch_cap_unit').value;
   var current = parseFloat(document.getElementById('ch_current').value) || 0;
   var curUnit = document.getElementById('ch_cur_unit').value;
-  var voltage = parseFloat(document.getElementById('ch_voltage').value) || 3.7;
+  var needVoltage = (capUnit === 'mAh') || (curUnit === 'mA');
+  var __vRaw = String(document.getElementById('ch_voltage').value==null?'':document.getElementById('ch_voltage').value).trim();
+  var voltage = parseFloat(__vRaw);
+  if (needVoltage && (__vRaw === '' || !Number.isFinite(voltage) || voltage <= 0)) {
+    document.getElementById('charging-result').innerHTML='<p style="color:var(--danger)">⚠ 当前使用 mAh 容量或 mA 电流，请填写大于 0 的电池/充电电压 (V)。</p>';
+    chargingResultText=''; return;
+  }
+  if (!needVoltage) voltage = 0;
   var efficiency = (parseFloat(document.getElementById('ch_efficiency').value) || 90) / 100;
 
   if (capacity <= 0 || current <= 0 || efficiency <= 0) {
@@ -692,6 +700,7 @@ function calcCharging() {
   html += '</div>';
   html += '<p style="margin-top:12px;font-size:13px;color:var(--text-secondary);">';
   html += '电池容量 <strong>' + ToolBox.formatNumber(capacity, 0) + ' ' + capUnit + '</strong>，';
+  if (needVoltage) html += '电压 <strong>' + ToolBox.formatNumber(voltage, 1) + ' V</strong>，';
   html += '充电功率 <strong>' + ToolBox.formatNumber(powerW, 1) + ' W</strong>，';
   html += '充电效率 <strong>' + ToolBox.formatNumber(efficiency * 100, 0) + '%</strong>，';
   html += '预计充满约 <strong>' + hoursInt + ' 小时 ' + minutes + ' 分钟</strong>。';
