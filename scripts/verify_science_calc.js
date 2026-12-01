@@ -816,7 +816,7 @@ const CASES = [
   {
     slug: "science/rc-time-constant",
     inputs: { rUnit: "1000000", cUnit: "1", resistance: "10000", capacitance: "0.000001", voltage: "5" },
-    expect: ["10000.000 s", "5τ ≈ 50000.000 s（充满）"],
+    expect: ["10000.000 s", "5τ ≈ 50000.000 s（约 99.3%，非精确充满）"],
     ref: "RC 时间常数（R=10000 Ω、C=1 µF 档 ⇒ 1F 口径换算后 τ = R×C = **10000 s**）：τ 行与 `5τ ≈ 50000.000 s` 严格 5 倍自洽，充电/放电电压表（1τ 63.2% / 2τ 86.5% / 3τ 95% / 5τ 99.3%）又与 τ 同源自洽 ⇒ **多重行间自洽**。默认 R/C 不同 ⇒ 不命中。",
   },
   {
@@ -2362,7 +2362,7 @@ const CASES = [
       "cUnit": "0.000000001"
     },
     "expect": [
-      "C · 5τ ≈ 8.820 ms（充满）\n1.764 ms τ（1倍） 3.528 m"
+      "C · 5τ ≈ 8.820 ms（约 99.3%，非精确充满）\n1.764 ms τ（1倍） 3.528 m"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"resistance\":\"42\",\"capacitance\":\"42\",\"voltage\":\"42\",\"rUnit\":\"1000\",\"cUnit\":\"0.000000001\"}，输出区含「C · 5τ ≈ 8.820 ms（充满）\n1.764 ms τ（1倍） 3.5…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2514,8 +2514,8 @@ const CASES = [
       "wlNum": "42"
     },
     "clicks": ["calc()"],
-    "expect": ["波长须为 380–780 之间的整数（nm）"],
-    "ref": "628 批超范围守卫：注入 wl=42（低于可见光下限 380）后计算，页面不再静默算出一组无意义 RGB，而是停算并提示「波长须为 380–780 之间的整数（nm）」，各结果字段清为 —。默认 550 nm 输出不含该提示 ⇒ 判别有效。"
+    "expect": ["波长须在 380–780 nm 之间（可含小数）"],
+    "ref": "628/96 批超范围守卫：注入 wl=42（低于可见光下限 380）后计算，页面不再静默算出一组无意义 RGB，而是停算并提示「波长须在 380–780 nm 之间（可含小数）」，各结果字段清为 —。默认 550 nm 输出不含该提示 ⇒ 判别有效。"
   },
   {
     "slug": "science/variance-calculator",
@@ -2746,15 +2746,15 @@ const CASES = [
     "slug": "science/wavelength-to-rgb",
     "inputs": { "wl": "550", "wlNum": "520.5" },
     "clicks": ["syncWl('num')"],
-    "expect": ["不接受小数或超范围值"],
-    "ref": "628 批小数守卫：数字框输入 520.5（非整数波长）后同步，页面不再用 parseFloat 静默截断成 520，而是停算并提示「波长须为 380–780 之间的整数（nm），不接受小数或超范围值」。默认 550 整数输入不出现该提示 ⇒ 判别有效。"
+    "expect": ["#38FF00", "575.97", "绿色"],
+    "ref": "96 批小数波长：数字框输入 520.5 nm 后按真实波长计算，不再截断成 520/521；R=round(255·0.15^0.8)=56、G=255 ⇒ #38FF00；f=2.99792458e8/(520.5e-9)/1e12=575.97 THz；520.5 nm 已越过 520 nm，按 520–570 nm 绿色约定。默认 550 nm 不含该组 ⇒ 判别有效。"
   },
   {
     "slug": "science/wavelength-to-rgb",
     "inputs": { "wl": "720", "wlNum": "720" },
     "clicks": ["calc()"],
-    "expect": ["#DB0000", "416.67", "1.72"],
-    "ref": "628 批衰减区一致：λ=720 nm 时亮度因子 f=0.3+0.7·(780−720)/80=0.825，R=round(255·0.825^0.8)=219 ⇒ HEX #DB0000；频率 3e8/720e-9=416.67 THz、光子能量 1240/720=1.72 eV。三项独立可手算复算，参考表新增的 720 nm 行与本算法同源；默认 550 nm 输出 #A3FF00/545.45/2.25 不含这些串 ⇒ 判别有效。"
+    "expect": ["#DB0000", "416.38", "1.72"],
+    "ref": "628 批衰减区一致：λ=720 nm 时亮度因子 f=0.3+0.7·(780−720)/80=0.825，R=round(255·0.825^0.8)=219 ⇒ HEX #DB0000；频率 2.99792458e8/720e-9=416.38 THz、光子能量 1239.841984/720=1.72 eV。三项独立可手算复算，参考表新增的 720 nm 行与本算法同源；默认 550 nm 输出 #A3FF00/545.45/2.25 不含这些串 ⇒ 判别有效。"
   },
   {
     "slug": "science/wire-gauge-converter",
@@ -5111,6 +5111,26 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/barcode-pharmacode.html','utf8');var ok=h.indexOf('下载条码 PNG')>=0&&h.indexOf('下载条码 SVG')>=0&&h.indexOf('function __pharmaDownload')>=0&&h.indexOf('image/svg+xml')>=0&&h.indexOf('单轨宽窄条')>=0&&h.indexOf('3 到 131070')>=0&&h.indexOf('1 到 131070')<0;document.getElementById('data').value='PHARMAEX_'+(ok?'OK':'BAD');"],
     expect: ["PHARMAEX_OK"],
     ref: "Pharmacode 导出与范围统一：新增 PNG/SVG 条码下载与模块宽度/安静区设置，复制按钮明确只复制文字说明；输入、简介、SEO 与规格表统一为实际单轨 3–131070（最多 16 条、无校验位），删除 2 起与 3a/3a+1 双轨矛盾说法。",
+  },
+  { slug: "science/rc-time-constant",
+    clicks: ["document.getElementById('resistance').value='1';document.getElementById('rUnit').value='1000';document.getElementById('capacitance').value='1';document.getElementById('cUnit').value='0.000001';document.getElementById('voltage').value='0';calc();"],
+    expect: ["0.001 s","0 V (63.2%)"],
+    ref: "0 V 是合法电源电压：R=1 kΩ、C=1 µF ⇒ τ=1 ms，显示 0.001 s；所有充放电电压均为 0 V，不再被 `|| 5` 静默替换成 5 V。旧版 0 V 会算出 3.160 V，现断言 0 V (63.2%)。",
+  },
+  { slug: "science/rc-time-constant",
+    clicks: ["document.getElementById('resistance').value='1';document.getElementById('rUnit').value='1000';document.getElementById('capacitance').value='1';document.getElementById('cUnit').value='0.000001';document.getElementById('voltage').value='5';calc();var a=document.getElementById('dataGrid').innerHTML;var b=document.getElementById('timeTable').innerHTML;document.getElementById('resistance').value='';calc();var ok=document.getElementById('dataGrid').innerHTML===''&&document.getElementById('timeTable').innerHTML===''&&document.getElementById('tauVal').textContent==='—'&&document.getElementById('rcExportBtn').disabled===true;document.getElementById('targetPct').value='RCCLR_'+(ok?'OK':'BAD');"],
+    expect: ["RCCLR_OK"],
+    ref: "无效输入清空全部派生结果：先算出 τ=1 ms 的表与图，再清空 R ⇒ dataGrid/timeTable 清空、τ 显示 —、导出按钮禁用；旧版只清 τ 就 return，旧表和旧曲线仍留在页面上。",
+  },
+  { slug: "science/rc-time-constant",
+    clicks: ["document.getElementById('resistance').value='1';document.getElementById('rUnit').value='1';document.getElementById('capacitance').value='0.001';document.getElementById('cUnit').value='0.000000000001';document.getElementById('voltage').value='1';calc();"],
+    expect: ["0.000001 ns"],
+    ref: "极小时间不显示为零：R=1 Ω、C=0.001 pF ⇒ τ=1e-15 s=1e-6 ns，显示 0.000001 ns；旧版 toFixed(3) 显示 0.000 ns，把非零时间当成零。",
+  },
+  { slug: "science/rc-time-constant",
+    clicks: ["document.getElementById('resistance').value='1';document.getElementById('rUnit').value='1000';document.getElementById('capacitance').value='1';document.getElementById('cUnit').value='0.000001';document.getElementById('voltage').value='5';document.getElementById('rcMode').value='charge';document.getElementById('targetPct').value='50';calc();"],
+    expect: ["充电 至 50%","t = 693.147 μs"],
+    ref: "自选目标时间：τ=1 ms、充电到 50% ⇒ t=−τ ln(1−0.5)=0.693147 ms=693.147 μs（页面对 <1 ms 自动用 µs，保留三位小数）；5τ 文案同步改为「约 99.3%，非精确充满」。旧版只有固定 1τ–5τ、无目标百分比输入。",
   },
 ];
 
