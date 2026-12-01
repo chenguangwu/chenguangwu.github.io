@@ -205,7 +205,13 @@
 
 <script>
 var lastResult='';
-function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function rawNum(id){
+  var el=document.getElementById(id);
+  var raw=el?el.value.trim():'';
+  if(raw==='')return {v:NaN,empty:true,el:el};
+  var v=parseFloat(raw);
+  return {v:v,empty:!isFinite(v),el:el};
+}
 function setInvalid(el,invalid){
   if(!el)return;
   if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}
@@ -217,20 +223,30 @@ function onMat(){
   if(sel.value!=='custom'){kEl.value=sel.value;}
 }
 function readInputs(){
-  var t=num('v_t'),ang=num('v_ang'),R=num('v_r'),K=num('v_k'),a=num('v_a'),b=num('v_b');
-  setInvalid(document.getElementById('v_t'),t<=0);
-  setInvalid(document.getElementById('v_ang'),ang<=0||ang>=180);
-  setInvalid(document.getElementById('v_r'),R<0);
-  setInvalid(document.getElementById('v_k'),K<0||K>1);
-  setInvalid(document.getElementById('v_a'),a<0);
-  setInvalid(document.getElementById('v_b'),b<0);
-  var valid=t>0&&ang>0&&ang<180&&R>=0&&K>=0&&K<=1&&a>=0&&b>=0;
-  return {t:t,ang:ang,R:R,K:K,a:a,b:b,valid:valid};
+  var rt=rawNum('v_t'),ra=rawNum('v_ang'),rr=rawNum('v_r'),rk=rawNum('v_k'),raa=rawNum('v_a'),rbb=rawNum('v_b');
+  var t=rt.v,ang=ra.v,R=rr.v,K=rk.v,a=raa.v,b=rbb.v;
+  var tBad=rt.empty||!(t>0);
+  var angBad=ra.empty||!(ang>0&&ang<180);
+  var rBad=rr.empty||!(R>=0);
+  var kBad=rk.empty||!(K>=0&&K<=1);
+  var aBad=raa.empty||!(a>=0);
+  var bBad=rbb.empty||!(b>=0);
+  setInvalid(rt.el,tBad);setInvalid(ra.el,angBad);setInvalid(rr.el,rBad);setInvalid(rk.el,kBad);setInvalid(raa.el,aBad);setInvalid(rbb.el,bBad);
+  var valid=!tBad&&!angBad&&!rBad&&!kBad&&!aBad&&!bBad;
+  var parts=[];
+  if(tBad)parts.push('板厚');
+  if(angBad)parts.push('折弯角度');
+  if(rBad)parts.push('内圆角半径');
+  if(kBad)parts.push('K因子');
+  if(aBad)parts.push('翼缘 A');
+  if(bBad)parts.push('翼缘 B');
+  var msg='请检查参数：'+parts.join('、')+' 未填写或超出适用范围（板厚>0，角度 0°–180° 不含端点，R≥0，K 因子 0~1，两翼缘≥0）';
+  return {t:t,ang:ang,R:R,K:K,a:a,b:b,valid:valid,msg:msg};
 }
 function calc(){
   var iv=readInputs();
   if(!iv.valid){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效参数（板厚须大于 0，角度须在 0°–180° 之间且不含端点，K 因子 0~1）</p>';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+iv.msg+'</p>';
     lastResult='';return;
   }
   var t=iv.t,ang=iv.ang,R=iv.R,K=iv.K,a=iv.a,b=iv.b;

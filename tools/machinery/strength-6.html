@@ -137,7 +137,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入轴径、键尺寸、扭矩及材料许用应力，校核普通平键的挤压与剪切强度">Compute key shear and crushing strength from transmitted torque and key dimensions.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">平键连接强度校核（本页代码口径）：扭矩按 N·m×1000 转 N·mm；工作长度=圆头键取 键长−键宽、方头键取键长；挤压应力 σp=4T÷(轴径×键高×工作长度)、剪切应力 τ=2T÷(轴径×键宽×工作长度)（MPa）。校验：轴径、键宽、键高、键长、扭矩、两项许用应力均须大于 0，否则提示「所有值须大于0」并中止。判据：σp≤许用挤压且 τ≤许用剪切判「强度满足」，任一超出判「强度不足」；另输出 σp÷许用挤压比值（页面标注为挤压安全系数，&gt;1 即超限）。</div>
+      <div class="formula-eq">平键连接强度校核（本页代码口径）：扭矩按 N·m×1000 转 N·mm；工作长度=圆头键取 键长−键宽、方头键取键长；挤压应力 σp=4T÷(轴径×键高×工作长度)、剪切应力 τ=2T÷(轴径×键宽×工作长度)（MPa）。校验：轴径、键宽、键高、键长、扭矩、两项许用应力均须大于 0；圆头键还须工作长度 l=L−b&gt;0（键长 L 大于键宽 b），不满足则提示并中止。判据：σp≤许用挤压且 τ≤许用剪切判「强度满足」，任一超出判「强度不足」；另输出挤压利用率 σp÷许用挤压（&gt;1 即超限，安全系数为其倒数 许用挤压÷σp）。</div>
       <p class="formula-desc">输入轴径、键尺寸、扭矩及材料许用应力，校核普通平键的挤压与剪切强度</p>
     </div>
     <div class="input-row">
@@ -217,17 +217,24 @@ function readInputs(){
   setInvalid(document.getElementById('v_T'),T<=0);
   setInvalid(document.getElementById('v_sp'),sp<=0);
   setInvalid(document.getElementById('v_tau'),tau<=0);
-  var valid=d>0&&b>0&&h>0&&L>0&&T>0&&sp>0&&tau>0;
-  return {d:d,b:b,h:h,L:L,T:T,sp:sp,tau:tau,type:type,valid:valid};
+  var l=type==='round'?L-b:L;
+  var lBad=!(l>0);
+  if(lBad)setInvalid(document.getElementById('v_L'),true);
+  var baseOk=d>0&&b>0&&h>0&&L>0&&T>0&&sp>0&&tau>0;
+  var valid=baseOk&&!lBad;
+  var msg=lBad&&type==='round'
+    ?'请检查输入：圆头键工作长度 l=L−b 须为正，键长 L 须大于键宽 b'
+    :'请检查输入：所有值须大于0';
+  return {d:d,b:b,h:h,L:L,T:T,sp:sp,tau:tau,type:type,l:l,valid:valid,msg:msg};
 }
 function calc(){
   var iv=readInputs();
   if(!iv.valid){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请检查输入：所有值须大于0</p>';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+iv.msg+'</p>';
     lastResult='';return;
   }
   var d=iv.d,b=iv.b,h=iv.h,L=iv.L,T=iv.T*1000;  // T转为 N·mm
-  var l=iv.type==='round'?L-b:L;                   // 工作长度 mm
+  var l=iv.l;                                      // 工作长度 mm
   var sigmaP=4*T/(d*h*l);                          // 挤压应力 MPa
   var tau=2*T/(d*b*l);                              // 剪切应力 MPa
   var checkP=sigmaP<=iv.sp?'<span style="color:var(--success);">合格</span>':'<span style="color:var(--danger);">不合格</span>';
@@ -241,7 +248,7 @@ function calc(){
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+iv.sp+'</div><div class="label">许用挤压 [σp] (MPa)</div></div>'+
     '<div class="data-card"><div class="num">'+iv.tau+'</div><div class="label">许用剪切 [τ] (MPa)</div></div>'+
-    '<div class="data-card"><div class="num">'+(sigmaP/iv.sp).toFixed(3)+'</div><div class="label">挤压安全系数</div></div>'+
+    '<div class="data-card"><div class="num">'+(sigmaP/iv.sp).toFixed(3)+'</div><div class="label">挤压利用率 σp/[σp]</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+checkP+'</div><div class="label">挤压校核</div></div>'+
