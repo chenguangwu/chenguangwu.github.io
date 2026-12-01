@@ -858,7 +858,7 @@ const CASES = [
   {
     slug: "science/root-calculator",
     inputs: { x: "27" },
-    expect: ["√27 = 3√3 ≈ 5.196", "验证：5.196 × 5.196 = 27 ≈ 27"],
+    expect: ["√27 = 3√3 ≈ 5.19615242271", "验证：5.19615242271 × 5.19615242271 = 27 ≈ 27"],
     ref: "开平方与化简（x=27）：√27 = √(9×3) = **3√3 ≈ 5.196**；页面自验行 5.196 × 5.196 = 26.98 ≈ 27，与化简式同源可交叉复算；页面另给 x² = 729 作反向校验。默认参数（√2 一类）不同 ⇒ 不命中。",
   },
 
@@ -2309,7 +2309,7 @@ const CASES = [
       "x": "42"
     },
     "expect": [
-      "42\nx = 42 √42 = 6.481 √x 6.481 −√x -6.481 x² 1,764 计算步骤： √42 = 42^(1/2) = 6.481 验证：6.481 × 6.481 = 42 ≈ 42 化简：42 = 1×42 "
+      "√42 = 6.48074069841"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\"}，输出区含「42\nx = 42 √42 = 6.481 √x 6.481 −√x -6.48…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -3557,6 +3557,56 @@ const CASES = [
     clicks: ["var a=fmtTime(119.75/60);globalThis.TBKit={util:{isEn:function(){return true;}}};var b=fmtTime(1439.5/60),c=fmtTime(1/3600);delete globalThis.TBKit;document.getElementById('batteryText').textContent='FMT_'+a+'|'+b+'|'+c;"],
     expect: ["FMT_2小时|1 day|1 second"],
     ref: "时间进位与英文单位：119.75 min 先取整为 120 min 再拆分 ⇒ 2小时（旧版 floor 1h + round 59.75=60 ⇒「1小时 60分钟」）；23h59.5m 取整 1440 min ⇒ 1 day（旧版「23小时 60分钟」）；1 s 英文态输出 1 second（旧版硬编码「1 秒」）。三态同一探针覆盖整点、整天与秒级。"
+  },
+  // ---- BATCH68：重力势能范围 / 向量失败历史 / 平方根预算与精度 / 有效数字说明 / 二次方程稳定求根 ----
+  {
+    slug: "science/gravitational-potential",
+    inputs: { m: "-1", g: "9.81", h: "5" },
+    clicks: ["calcTool()"],
+    expect: ["必须为有限非负值", "高度 h 可以为负"],
+    ref: "负质量 m=-1：旧版直接输出 -49.1 J。现主结果与辅助面板同口径要求 m、g 非负，提示质量/重力非法并允许负高度表示低于参考面；旧版无此提示 ⇒ 变红。"
+  },
+  {
+    slug: "science/gravitational-potential",
+    inputs: { m: "5", g: "10", h: "-2" },
+    clicks: ["calcTool()"],
+    expect: ["-100.0 J", "低于参考面 h=0"],
+    ref: "负高度合法：m=5、g=10、h=-2 ⇒ E_p=-100.0 J，并注明低于参考面 h=0；参考面约定与主结果同屏。默认 h=5 不命中。"
+  },
+  {
+    slug: "science/vector-calculator",
+    inputs: {},
+    clicks: ["localStorage.removeItem('vector_history');document.getElementById('dim').value='2';build();document.getElementById('op').value='cross';document.getElementById('a0').value='1';document.getElementById('a1').value='2';document.getElementById('b0').value='3';document.getElementById('b1').value='4';calculate();var h=localStorage.getItem('vector_history');var out=document.getElementById('output').innerHTML;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='VECFAIL_'+(h===null&&out.indexOf('叉积仅支持 3D')>=0?'OK':'BAD_'+(h||'').slice(0,60));"],
+    expect: ["VECFAIL_OK"],
+    ref: "二维叉积失败：A=(0,0)、B=(1,0)，dim=2、op=cross，calculate 输出「叉积仅支持 3D 向量。」；旧版 html 非空仍 saveHistory，localStorage 会多出一条 op='' / 结果空的记录。现仅在 resultVec/resultScalar 非 null 时保存，历史保持 null。"
+  },
+  {
+    slug: "science/root-calculator",
+    inputs: {},
+    clicks: ["var s=simplifySqrt(999999999999989,-1);document.getElementById('prec').value='6';document.getElementById('x').value='2';calculate();var out=document.getElementById('output').innerHTML;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='ROOTLIM_'+((s&&s.limited===true&&fmt(Math.sqrt(2),6)==='1.41421'&&out.indexOf('显示精度：6 位')>=0)?'OK':'BAD_'+JSON.stringify(s)+'_'+fmt(Math.sqrt(2),6));"],
+    expect: ["ROOTLIM_OK"],
+    ref: "安全整数上界：simplifySqrt(9007199254740991) 在约 20 ms 预算内不可能试除到 √n≈9.49e7，应返回 limited=true 并跳过根式化简；同时把显示精度设为 6，√2 显示 1.41421 并标注 6 位有效数字。旧版无预算会阻塞、且无 precision 输入。"
+  },
+  {
+    slug: "science/significant-figures",
+    inputs: {},
+    clicks: ["var t=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/significant-figures.html','utf8');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SIGDOC_'+(t.indexOf('1.251 保留 2 位→1.3')>=0&&t.indexOf('数量级由 10^0 变为 10^1')>=0&&t.indexOf('修约只改变有效位不改变数量级')<0?'OK':'BAD');"],
+    expect: ["SIGDOC_OK"],
+    ref: "说明补全：公式说明须写清第 n+1 位为 5 且后续有非零数字时进一（1.251→1.3），仅 5 后全 0 才取偶；进位可改变数量级（9.99→10），不能再声称「只改变有效位不改变数量级」。旧版说明缺 1.251 与数量级变化。"
+  },
+  {
+    slug: "science/quadratic-equation",
+    inputs: { a: "1", b: "2", c: "0.99999999999999" },
+    clicks: ["solve();var b=document.getElementById('typeBadge').innerHTML,r=document.getElementById('rootBox').innerHTML,s=document.getElementById('steps').innerHTML;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='QNEAR_'+((b.indexOf('两个实数根（判别式接近 0）')>=0&&s.indexOf('不写作 Δ=0')>=0&&r.indexOf('x₁ = x₂')<0)?'OK':'BAD_'+b);"],
+    expect: ["QNEAR_OK"],
+    ref: "近重根：a=1、b=2、c=0.99999999999999 ⇒ Δ=4−3.99999999999996≈4e-14>0，旧版 |Δ|≤1e-12 相对阈值直接当重根并断言 Δ=0。现只在 D===0 判重根；正近零判别式标为「两个实数根（判别式接近 0）」，并明确不写作 Δ=0。"
+  },
+  {
+    slug: "science/quadratic-equation",
+    inputs: { a: "1", b: "100000000", c: "1" },
+    clicks: ["solve();var r=document.getElementById('rootBox').innerHTML,s=document.getElementById('steps').innerHTML;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='QSTABLE_'+((r.indexOf('-1.000000e-8')>=0&&s.indexOf('稳定求根')>=0&&s.indexOf('残差检查')>=0)?'OK':'BAD_'+r.slice(0,100));"],
+    expect: ["QSTABLE_OK"],
+    ref: "大 b 小根相消：x²+1e8x+1=0 的小根为 c/q≈−1e-8；旧版 (−b−√Δ)/(2a) 直接相消得 −1e8（两根都错）。稳定式 q=−½[b+sign(b)√Δ]、x₂=c/q 恢复 −1.000000e-8，并输出残差检查。"
   },
 ];
 

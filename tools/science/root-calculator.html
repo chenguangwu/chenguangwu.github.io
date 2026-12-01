@@ -167,7 +167,7 @@ label{margin-top:10px;}
   <div class="card tool-card-accent" style="--tool-accent:#06B6D4;">
      <h2 data-zh="√ 平方根计算器">√ Square Root Calculator</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">平方根计算（本页代码口径）：x≥0 时 √x=x^(1÷2)，联动输出 ±√x 与 x²；x&lt;0 时按虚数处理 √x=i·√|x|；整数 x 另做根式化简 x=a²·b ⇒ √x=a√b（b=1 判完全平方数），并附「验证 r×r≈x」步骤。校验：x 非数值时提示「请输入数值」并中止。判据：无固定分级，负数输出纯虚根，根式化简仅对整数输入生效。</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">平方根计算（本页代码口径）：x≥0 时 √x=x^(1÷2)，联动输出 ±√x 与 x²；x&lt;0 时按虚数处理 √x=i·√|x|；整数 x 另做根式化简 x=a²·b ⇒ √x=a√b（b=1 判完全平方数），并附「验证 r×r≈x」步骤。校验：x 非数值时提示「请输入数值」并中止；根式化简仅对 ≤ Number.MAX_SAFE_INTEGER 的整数生效，并设约 20 ms 时间预算，超大数或预算耗尽时跳过化简、只保留浮点平方根并提示。显示精度可调 6–15 位有效数字；非完全平方根标记为近似值。</div>
   <div class="formula-desc">平方根 √x（x≥0）是 x^(1/2) 的非负主值，本页同时给出 ±√x 与 x²；x&lt;0 时按虚数 i·√|x| 处理，整数输入另做根式化简 a√b（x=a²·b）。</div>
 </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="平方根计算器：计算 √x 主平方根，并对负数返回虚数结果，支持实数与复数根式运算，用于数学计算。">Compute the principal square root of a number and return an imaginary result for negative inputs.</p>
@@ -175,6 +175,8 @@ label{margin-top:10px;}
     <p style="color:var(--text-muted);font-size:13px;margin-bottom:8px;">计算 √x，支持负数（虚数结果）</p>
     <label for="x">输入数值 x</label>
     <input type="number" id="x" value="16" step="any" placeholder="如 16">
+    <label for="prec" style="margin-top:8px;">显示有效数字（6–15）</label>
+    <input type="number" id="prec" value="12" min="6" max="15" step="1" placeholder="12">
     <div class="toolbar">
       <div id="root_calculatorPresets"></div><button type="button" class="btn primary" onclick="calculate()">计算</button><button class="btn" type="button" onclick="__root_calculatorExport()">导出明细 CSV</button>
     </div>
@@ -258,59 +260,81 @@ label{margin-top:10px;}
 <!-- /注意事项区块 -->
 </div>
 <script>
-function fmt(x){
+function fmt(x,sig){
   if(isNaN(x)) return '未定义';
   if(!isFinite(x)) return (x>0?'∞':'-∞');
   if(x===0) return '0';
-  if(Math.abs(x)>1e15||Math.abs(x)<1e-6) return x.toExponential(10);
-  return (Math.round(x*1e12)/1e12).toLocaleString();
+  const p=Math.max(6,Math.min(15,Math.round(Number(sig)||12)));
+  if(Math.abs(x)>1e15||Math.abs(x)<1e-6) return x.toExponential(p-1);
+  return Number(x.toPrecision(p)).toString();
+}
+function displayPrec(){
+  const raw=document.getElementById('prec')?document.getElementById('prec').value.trim():'';
+  const n=Number(raw);
+  return Number.isInteger(n)&&n>=6&&n<=15?n:12;
 }
 // 化简 √n 为 a√b
-function simplifySqrt(n){
+function simplifySqrt(n,budgetMs){
   n=Math.abs(n);
   if(!Number.isInteger(n)) return null;
+  // 超出安全整数范围：运算已不能保证精确，跳过化简。
+  if(n>Number.MAX_SAFE_INTEGER) return {a:1,b:n,limited:true};
   let a=1, b=n;
+  const deadline=Date.now()+(budgetMs==null?20:budgetMs);
+  let checked=0;
   for(let i=2;i*i<=b;i++){
+    checked++;
     while(b%(i*i)===0){ a*=i; b/=(i*i); }
+    if((++checked & 2047)===0 && Date.now()>deadline) return {a:1,b:n,limited:true};
   }
   return {a,b};
 }
 function calculate(){
+  const prec=displayPrec();
   const x=parseFloat(document.getElementById('x').value);
   if(isNaN(x)){ const __h0='<p style="color:var(--danger);">请输入数值</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0; return; }
   let html='<p><strong>x = </strong>'+fmt(x)+'</p>';
+  html+='<p style="font-size:12px;color:var(--text-muted);">显示精度：'+prec+' 位有效数字（可调 6–15）；非完全平方根为近似值。</p>';
   if(x>=0){
     const r=Math.sqrt(x);
-    html+='<div class="big-result">√'+fmt(x)+' = '+fmt(r)+'</div>';
+    html+='<div class="big-result">√'+fmt(x)+' = '+fmt(r,prec)+'</div>';
     html+='<div class="func-grid">';
-    html+='<div class="func-card"><div class="name">√x</div><div class="val">'+fmt(r)+'</div></div>';
-    html+='<div class="func-card"><div class="name">−√x</div><div class="val">'+fmt(-r)+'</div></div>';
+    html+='<div class="func-card"><div class="name">√x</div><div class="val">'+fmt(r,prec)+'</div></div>';
+    html+='<div class="func-card"><div class="name">−√x</div><div class="val">'+fmt(-r,prec)+'</div></div>';
     html+='<div class="func-card"><div class="name">x²</div><div class="val">'+fmt(x*x)+'</div></div>';
     html+='</div>';
     html+='<p style="margin-top:12px;"><strong>计算步骤：</strong></p>';
-    html+='<div class="step-line">√'+fmt(x)+' = '+fmt(x)+'^(1/2) = '+fmt(r)+'</div>';
-    html+='<div class="step-line">验证：'+fmt(r)+' × '+fmt(r)+' = '+fmt(r*r)+' ≈ '+fmt(x)+'</div>';
+    html+='<div class="step-line">√'+fmt(x)+' = '+fmt(x)+'^(1/2) = '+fmt(r,prec)+'</div>';
+    html+='<div class="step-line">验证：'+fmt(r,prec)+' × '+fmt(r,prec)+' = '+fmt(r*r,prec)+' ≈ '+fmt(x)+'</div>';
     // 化简根式
     const simp=simplifySqrt(x);
-    if(simp && simp.b!==1){
+    if(simp && simp.limited){
+      html+='<div class="step-line">⚠ 整数超过安全范围或根式化简超出约 20 ms 时间预算，已跳过精确化简；上方为浮点平方根近似值。</div>';
+    } else if(simp && simp.b!==1){
       html+='<div class="step-line">化简：'+fmt(x)+' = '+simp.a*simp.a+'×'+simp.b+' = '+simp.a+'²×'+simp.b+'</div>';
-      html+='<div class="step-line">∴ √'+fmt(x)+' = '+simp.a+'√'+simp.b+' ≈ '+fmt(r)+'</div>';
+      html+='<div class="step-line">∴ √'+fmt(x)+' = '+simp.a+'√'+simp.b+' ≈ '+fmt(r,prec)+'</div>';
     } else if(simp && simp.b===1 && simp.a!==1){
       html+='<div class="step-line">'+fmt(x)+' 是完全平方数：'+simp.a+'² = '+fmt(x)+'</div>';
+    } else if(!Number.isInteger(x)){
+      html+='<div class="step-line">x 不是整数，不做根式化简；当前结果按 '+prec+' 位有效数字显示为近似值。</div>';
     }
   } else {
     // 负数 → 虚数
     const ax=-x;
     const r=Math.sqrt(ax);
-    html+='<div class="big-result">√'+fmt(x)+' = '+fmt(r)+'i</div>';
+    html+='<div class="big-result">√'+fmt(x)+' = '+fmt(r,prec)+'i</div>';
     html+='<p style="margin-top:10px;"><strong>计算步骤：</strong></p>';
     html+='<div class="step-line">x &lt; 0，结果为虚数</div>';
-    html+='<div class="step-line">√'+fmt(x)+' = √(−1 × '+fmt(ax)+') = √(−1) × √'+fmt(ax)+' = i × '+fmt(r)+'</div>';
-    html+='<div class="step-line">= <strong style="color:var(--primary);">'+fmt(r)+'i</strong></div>';
+    html+='<div class="step-line">√'+fmt(x)+' = √(−1 × '+fmt(ax)+') = √(−1) × √'+fmt(ax)+' = i × '+fmt(r,prec)+'</div>';
+    html+='<div class="step-line">= <strong style="color:var(--primary);">'+fmt(r,prec)+'i</strong></div>';
     const simp=simplifySqrt(ax);
-    if(simp && simp.b!==1){
+    if(simp && simp.limited){
+      html+='<div class="step-line">⚠ 整数超过安全范围或根式化简超出约 20 ms 时间预算，已跳过精确化简；上方为浮点平方根近似值。</div>';
+    } else if(simp && simp.b!==1){
       html+='<div class="step-line">化简：'+fmt(ax)+' = '+simp.a*simp.a+'×'+simp.b+'</div>';
       html+='<div class="step-line">∴ √'+fmt(x)+' = '+simp.a+'√'+simp.b+'i</div>';
+    } else if(!Number.isInteger(ax)){
+      html+='<div class="step-line">|x| 不是整数，不做根式化简；当前结果按 '+prec+' 位有效数字显示为近似值。</div>';
     }
   }
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;

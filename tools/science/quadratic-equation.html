@@ -362,24 +362,31 @@ function solve(){
   let steps = `<div class="step"><strong>步骤 1：</strong>计算判别式 Δ = b² − 4ac = (${fmtQ(b)})² − 4 × (${fmtQ(a)}) × (${fmtQ(c)}) = ${fmtQ(D)}</div>`;
 
   let type, typeClass, roots;
-  if(D > epsD){
-    type = '两个不相等的实数根'; typeClass = 'type-real';
+  const nearZero = Math.abs(D) <= epsD;
+  if(D === 0){
+    type = '两个相等的实数根（重根）'; typeClass = 'type-repeat';
+    const x = -b / (2*a);
+    roots = [{label: 'x₁ = x₂', val: fmtQ(x), exact: exactForm(a, b, 0, '')}];
+    steps += `<div class="step"><strong>步骤 2：</strong>Δ 精确为 0，方程有两个相等的实数根</div>`;
+    steps += `<div class="step"><strong>步骤 3：</strong>x = −b / (2a) = ${fmtQ(-b)} / (2 × ${fmtQ(a)}) = ${fmtQ(x)}</div>`;
+  } else if(D > 0){
+    type = nearZero ? '两个实数根（判别式接近 0）' : '两个不相等的实数根';
+    typeClass = 'type-real';
     const sq = Math.sqrt(D);
-    const x1 = (-b + sq) / (2*a);
-    const x2 = (-b - sq) / (2*a);
+    // 数值稳定求根：q = −½[b + sign(b)√Δ]，两根为 q/a 与 c/q，避免 −b+√Δ 的相近数相消。
+    const q = -0.5 * (b + (b >= 0 ? 1 : -1) * sq);
+    let x1, x2;
+    if(q === 0){ x1 = x2 = -b / (2*a); }
+    else { x1 = q / a; x2 = c / q; }
     roots = [
       {label: 'x₁', val: fmtQ(x1), exact: exactForm(a, b, D, '+')},
       {label: 'x₂', val: fmtQ(x2), exact: exactForm(a, b, D, '-')}
     ];
-    steps += `<div class="step"><strong>步骤 2：</strong>Δ &gt; 0，方程有两个不相等的实数根</div>`;
+    steps += `<div class="step"><strong>步骤 2：</strong>Δ &gt; 0（${fmtQ(D)}），方程有两个实数根</div>`;
     steps += `<div class="step"><strong>步骤 3：</strong>√Δ = √${fmtQ(D)} = ${fmtQ(sq)}</div>`;
-    steps += `<div class="step"><strong>步骤 4：</strong>x = (−b ± √Δ) / (2a) = (${fmtQ(-b)} ± ${fmtQ(sq)}) / (2 × ${fmtQ(a)})</div>`;
-  } else if(Math.abs(D) <= epsD){
-    type = '两个相等的实数根（重根）'; typeClass = 'type-repeat';
-    const x = -b / (2*a);
-    roots = [{label: 'x₁ = x₂', val: fmtQ(x), exact: exactForm(a, b, 0, '')}];
-    steps += `<div class="step"><strong>步骤 2：</strong>Δ = 0，方程有两个相等的实数根</div>`;
-    steps += `<div class="step"><strong>步骤 3：</strong>x = −b / (2a) = ${fmtQ(-b)} / (2 × ${fmtQ(a)}) = ${fmtQ(x)}</div>`;
+    steps += `<div class="step"><strong>步骤 4（稳定求根）：</strong>q = −½[b + sign(b)√Δ] = ${fmtQ(q)}；x₁ = q/a = ${fmtQ(x1)}，x₂ = c/q = ${fmtQ(x2)}，避免 −b+√Δ 相消</div>`;
+    steps += `<div class="step"><strong>残差检查：</strong>|a·x₁²+b·x₁+c| = ${fmtQ(Math.abs(a*x1*x1+b*x1+c))}，|a·x₂²+b·x₂+c| = ${fmtQ(Math.abs(a*x2*x2+b*x2+c))}</div>`;
+    if(nearZero) steps += `<div class="step"><strong>注意：</strong>Δ &gt; 0 但相对 b²/4ac 很小，判别式受浮点舍入影响；本例按两个实根计算，不写作 Δ=0 或重根。</div>`;
   } else {
     type = '两个共轭复数根'; typeClass = 'type-complex';
     const sq = Math.sqrt(-D);
@@ -389,9 +396,10 @@ function solve(){
       {label: 'x₁', val: `${fmtQ(re)} + ${fmtQ(im)}i`, exact: exactFormComplex(a, b, D, '+')},
       {label: 'x₂', val: `${fmtQ(re)} − ${fmtQ(Math.abs(im))}i`, exact: exactFormComplex(a, b, D, '-')}
     ];
-    steps += `<div class="step"><strong>步骤 2：</strong>Δ &lt; 0，方程有两个共轭复数根</div>`;
+    steps += `<div class="step"><strong>步骤 2：</strong>Δ &lt; 0（${fmtQ(D)}），方程有两个共轭复数根</div>`;
     steps += `<div class="step"><strong>步骤 3：</strong>√Δ = √${fmtQ(D)} = ${fmtQ(sq)}i</div>`;
     steps += `<div class="step"><strong>步骤 4：</strong>x = (−b ± √Δi) / (2a) = (${fmtQ(-b)} ± ${fmtQ(sq)}i) / (2 × ${fmtQ(a)})</div>`;
+    if(nearZero) steps += `<div class="step"><strong>注意：</strong>Δ &lt; 0 且接近 0，虚部很小并受浮点舍入影响；本例仍按复根计算，不写作重根。</div>`;
   }
 
   const __h11=`<span class="type-badge ${typeClass}">${type}</span>`;if((typeof __h11==='number'&&!isFinite(__h11))||/Infinity/.test(String(__h11))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h11)){badge.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}badge.innerHTML=__h11;
