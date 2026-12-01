@@ -4083,6 +4083,72 @@ const CASES = [
     ref: "第78批：9.9 Ω 最近 E24 值为 10 Ω（差 0.1），旧版只在当前数量级比较 base=9.9 与 E24/10，错选 9.1 Ω。现对每个 E24 同时展开相邻乘数取绝对差最小。",
   },
 
+
+  // ── 第79批：微小做功、微小动能、斐波那契残留表、玻尔正整数、样本量分母 ──
+  {
+    slug: "science/work-done",
+    inputs: { F: "0.01", d: "1", theta: "0" },
+    clicks: ["calcTool()"],
+    expect: ["0.01 J 功 W"],
+    ref: "第79批：W=0.01×1×cos0=0.01 J，旧版 toFixed(1) 显示 0.0 J；现小于 0.1 按有效位输出 0.01。",
+  },
+  {
+    slug: "science/work-done",
+    inputs: { F: "0.02", d: "1", theta: "180" },
+    clicks: ["calcTool()"],
+    expect: ["-0.02 J 功 W"],
+    ref: "第79批：θ=180° 时 cosθ=−1，W=−0.02 J；旧版显示 −0.0 J，正负号保留但幅值丢失。",
+  },
+  {
+    slug: "science/work-done",
+    inputs: { F: "0.01", d: "1", theta: "90" },
+    clicks: ["calcTool()"],
+    expect: ["0.0 J 功 W"],
+    ref: "第79批：θ=90° 理论做功为 0；cos(90°)=6.1e-17 的浮点残差被 1e-12 阈值吸附为 0.0 J，不显示 6.1230e-17 J。",
+  },
+  {
+    slug: "science/kinetic-energy",
+    inputs: { m: "0.01", v: "1" },
+    clicks: ["calcTool()"],
+    expect: ["0.005 J 动能", "0.000005 动能 (kJ)"],
+    ref: "第79批：E=½×0.01×1=0.005 J、kJ=0.000005；旧版分别显示 0.0 J、0.000000，容易被误判为零动能。",
+  },
+  {
+    slug: "science/kinetic-energy",
+    inputs: { m: "0", v: "2" },
+    clicks: ["calcTool()"],
+    expect: ["0.0 J 动能", "0.000000 动能 (kJ)"],
+    ref: "第79批：m=0 时动能真为 0，仍显示 0.0 J / 0.000000 kJ，与微小非零动能区分。",
+  },
+  {
+    slug: "science/fibonacci",
+    inputs: {},
+    clicks: ["document.getElementById('n').value='10';run();document.getElementById('n').value='';run();var t=String(document.getElementById('ratioTable').innerHTML);document.getElementById('__tbProbe').textContent='FIBRESID_'+((t.indexOf('上一次相邻项比值表已清除')>=0&&t.indexOf('<table')<0)?'OK':'BAD');"],
+    expect: ["FIBRESID_OK"],
+    ref: "第79批：先以 n=10 生成比值表，再清空 N 触发无效分支；现同步清空 ratioTable 并提示「上一次相邻项比值表已清除」，旧版保留上一次表格。",
+  },
+  {
+    slug: "science/physics-calculator",
+    inputs: {},
+    clicks: ["var f=FORMULAS.modern.find(function(x){return x.id==='bohr_r';});var r=f.calc({v:null},{v:1.5},{v:null});var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='BOHRN_'+(r&&r._error&&r._error.indexOf('正整数')>=0?'OK':'BAD_'+JSON.stringify(r));"],
+    expect: ["BOHRN_OK"],
+    ref: "第79批：n=1.5 不是允许的玻尔轨道，calc 返回错误「主量子数必须为正整数」；旧版直接给 r=2.25a₀。",
+  },
+  {
+    slug: "science/physics-calculator",
+    inputs: {},
+    clicks: ["var f=FORMULAS.modern.find(function(x){return x.id==='bohr_r';});var r=f.calc({v:2.5*5.29177210903e-11},{v:null},{v:null});var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='BOHRREV_'+(r&&r.n&&Math.abs(r.n-1.58113883)<1e-6&&String(r._note).indexOf('最近允许轨道为 n=2')>=0?'OK':'BAD_'+JSON.stringify(r));"],
+    expect: ["BOHRREV_OK"],
+    ref: "第79批：r=2.5a₀=1.3229430273e-10 m 连续反解 n=√2.5≈1.58114，不是整数；现保留连续值并提示最近允许轨道 n=2 及误差，旧版直接显示 1.5811388 当主量子数。",
+  },
+  {
+    slug: "science/sample-size-calculator",
+    inputs: { conf: "0.95", e: "0.1", p: "0.5" },
+    clicks: ["calculate()"],
+    expect: ["/ 1.0000e-6 ="],
+    ref: "第79批：E=0.1% → Ep=0.001、E²=1e-6，旧版 toFixed(4) 显示分母 0.0000；现小于 1e-4 用科学计数 1.0000e-6，可复算。",
+  },
+
 ];
 
 // ---------------------------------------------------------------- main

@@ -498,10 +498,24 @@ const FORMULAS = {
     },desc:'放射性衰变规律，指数衰减'},
     {id:'bohr_r',name:'玻尔半径',expr:'rₙ = n²·a₀',vars:{rn:'轨道半径 (m)',n:'主量子数',a0:'玻尔半径 (m)'},calc:(rn,n,a0)=>{
       const a0val = a0.v || PHYS_CONST.A0;
-      if(rn.v===null&&n.v!==null) return {rn:n.v*n.v*a0val};
-      if(n.v===null&&rn.v!==null) return {n:Math.sqrt(rn.v/a0val)};
+      const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn());
+      if(rn.v===null&&n.v!==null){
+        if(!Number.isInteger(n.v)||n.v<1) return {_error:(en?'Bohr model bound states require a positive integer principal quantum number n; n='+n.v+' is not allowed.':'玻尔模型的束缚态要求主量子数为正整数；n='+n.v+' 不是允许的轨道，请输入 1、2、3… 这类整数。')};
+        return {rn:n.v*n.v*a0val};
+      }
+      if(n.v===null&&rn.v!==null){
+        if(rn.v<=0) return {_error:(en?'Orbital radius must be positive.':'轨道半径必须为正数。')};
+        const raw=Math.sqrt(rn.v/a0val);
+        const near=Math.round(raw);
+        if(near>=1&&Math.abs(raw-near)<1e-6){
+          return {n:near,_note:(en?'The continuous inverse is n≈'+raw.toFixed(6)+', matching the allowed integer orbit n='+near+' within 1e-6.':'连续反解 n≈'+raw.toFixed(6)+'，在 1e-6 内命中允许的整数轨道 n='+near+'。')};
+        }
+        const cand=near>=1?near:1;
+        const err=(raw-cand)/cand*100;
+        return {n:raw,_note:(en?'The continuous inverse is n≈'+raw.toFixed(6)+', not an integer; the nearest allowed orbit is n='+cand+' (relative error '+err.toFixed(2)+'%). Bohr states exist only at positive integer n, so this radius does not correspond to an allowed orbit.':'连续反解 n≈'+raw.toFixed(6)+'，不是整数；最近允许轨道为 n='+cand+'（相对误差 '+err.toFixed(2)+'%）。玻尔模型只允许正整数 n，因此该半径不对应任何允许能级。')};
+      }
       return null;
-    },desc:'氢原子玻尔模型轨道半径，a₀=5.29177210903×10⁻¹¹ m'},
+    },desc:'氢原子玻尔模型轨道半径，a₀=5.29177210903×10⁻¹¹ m，主量子数 n 只取正整数'},
   ],
 };
 
