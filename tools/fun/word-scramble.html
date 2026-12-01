@@ -446,7 +446,23 @@ let gameDeadline = 0;
 let timerInterval = null;
 let gameActive = false;
 let submitLocked = false; // 答对后到 nextWord 的 800ms 窗口内锁定提交，防重复计分（FE-N68）
+let pendingTimer = null;  // 待执行的换词计时器（提交/跳过共用）
+let turnToken = 0;        // 局次/题次令牌，旧回调据此作废，避免干扰新题或新局
 let usedWords = [];
+
+function clearPending(){
+  if(pendingTimer){ clearTimeout(pendingTimer); pendingTimer = null; }
+}
+function scheduleNext(delay){
+  clearPending();
+  const token = turnToken;
+  pendingTimer = setTimeout(()=>{
+    pendingTimer = null;
+    if(!gameActive) return;          // 已结束/未开局，旧回调不换词
+    if(token !== turnToken) return;  // 令牌已变（新题/新局），旧回调作废
+    nextWord();
+  }, delay);
+}
 
 function switchTab(tab, btn){
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
@@ -480,6 +496,8 @@ function startGame(){
   gameDeadline = Date.now() + 60000;
   gameActive = true;
   usedWords = [];
+  clearPending();
+  turnToken++;
   
   updateStats();
   document.getElementById('hintsUsed').textContent = 0;
@@ -503,6 +521,7 @@ function startGame(){
 function endGame(){
   if(!gameActive) return; // 未开局/已结束不可重复结算，避免写入 0 分空局战绩（FE-N69）
   gameActive = false;
+  clearPending();
   timeLeft = 0;
   document.getElementById('timer').textContent = '0';
   document.getElementById('timeBar').style.width = '0%';
@@ -539,6 +558,8 @@ function getFilteredWords(){
 }
 
 function nextWord(){
+  clearPending();
+  turnToken++;
   submitLocked = false; // 换词后解除提交锁定（FE-N68）
   const available = getFilteredWords();
   if(available.length === 0){
@@ -604,10 +625,8 @@ function submitAnswer(){
     const tiles = document.querySelectorAll('.letter-tile');
     tiles.forEach(t=>t.classList.add('correct-anim'));
     
-    submitLocked = true; // 进入换词窗口，先锁住
-    setTimeout(()=>{
-      nextWord();
-    }, 800);
+    submitLocked = true; // 进入换词窗口，先锁住（提交/跳过统一锁定）
+    scheduleNext(800);
   }else{
     streak = 0;
     document.getElementById('answerInput').classList.add('wrong-anim');
@@ -645,9 +664,11 @@ function showHint(){
 
 function skipWord(){
   if(!gameActive) return;
+  if(submitLocked) return; // 换题过程中统一锁定，连续点击跳过不会排入多个延时换词
   streak = 0;
+  submitLocked = true;
   ToolBox.showToast(`答案是：${currentWord.word}`, 'info');
-  setTimeout(nextWord, 1000);
+  scheduleNext(1000);
 }
 
 function updateStats(){
