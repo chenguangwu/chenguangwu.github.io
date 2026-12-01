@@ -151,12 +151,27 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="估算个人/家庭年度碳排放 (kgCO₂e)">Estimate annual personal or household carbon emissions in kgCO2e from electricity, gas, driving, flights and public transport.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">个人年度碳足迹 = Σ(活动量 × 排放因子)（kgCO₂e）：汽油车 0.192/km、电动车 0.053/km、飞行 0.255/km、公交 0.089/km、用电 0.581/kWh、燃气 2.04/m³、用水 0.344/m³、肉类 27/kg、乳制品 3.2/kg。校验：无强校验，空值按 0 兜底。判据：按交通/居家/饮食三组汇总占比，对比中国人均 8000kg 与全球 4800kg（低于人均显绿），抵消需种树 = ⌈总量 ÷ 21⌉ 棵（一棵树年吸 21kg CO₂）。</div>
+      <div class="formula-eq">年度碳足迹 = Σ(活动量 × 排放因子)（kgCO₂e）：汽油车 0.192/km、电动车 0.053/km、飞行 0.255/km、公交 0.089/km、用电 0.581/kWh、燃气 2.04/m³、用水 0.344/m³、肉类 27/kg、乳制品 3.2/kg。校验：必填项为空按 0 兜底；家庭模式须填写 ≥1 的家庭人数。口径：个人模式直接以本人年度用量与人均基准比较；家庭模式先把全家年度合计 ÷ 人数分摊为人均，再与人均基准比较，不在总量口径下直接对比人均值。人均基准为公开统计概数——中国居民人均约 8000 kg/人·年、全球人均约 4800 kg/人·年，来源年份与核算边界不同有差异，仅作量级参考。判据：按交通/居家/饮食三组汇总占比，低于人均基准显绿；抵消需种树 = ⌈总量 ÷ 21⌉ 棵（一棵树年吸 21kg CO₂，示意值，不等同核证抵消）。</div>
       <p class="formula-desc">估算个人/家庭年度碳排放 (kgCO₂e)</p>
     </div>
 
     <p style="font-size:13px;margin-bottom:8px;">场景模板</p>
     <div class="preset-grid" id="presetGrid"></div>
+
+    <div class="category-section">
+      <div class="category-title">👤 统计口径</div>
+      <div class="input-row">
+        <label for="mode">核算对象</label>
+        <select id="mode" onchange="__cfModeChange()">
+          <option value="personal">个人（下列数据为本人年度用量）</option>
+          <option value="household">家庭（下列数据为全家年度合计，按人数分摊到人均后再与人均基准比较）</option>
+        </select>
+      </div>
+      <div class="input-row" id="membersRow" style="display:none;">
+        <label for="members">家庭人数</label>
+        <input type="number" id="members" value="3" min="1" step="1" placeholder="如 3">
+      </div>
+    </div>
 
     <div class="category-section">
       <div class="category-title">🚗 交通出行</div>
@@ -332,12 +347,30 @@ function loadPreset(i) {
 
 function reset() {
   document.querySelectorAll('input[type=number]').forEach(el => el.value = 0);
+  var ms=document.getElementById('members'); if(ms) ms.value=3;
+  var sel=document.getElementById('mode'); if(sel) sel.value='personal';
+  var row=document.getElementById('membersRow'); if(row) row.style.display='none';
+  calc();
+}
+
+function __cfModeChange(){
+  var row=document.getElementById('membersRow');
+  var sel=document.getElementById('mode');
+  if(row) row.style.display=(sel&&sel.value==='household')?'':'none';
   calc();
 }
 
 function calc() {
   const __keys0 = Object.keys(FACTORS);
   const __any0 = __keys0.some(function(k){var e=document.getElementById(k);return e && String(e.value==null?'':e.value).trim()!=='';});
+  const modeSel=document.getElementById('mode');
+  const mode=modeSel?modeSel.value:'personal';
+  const membersEl=document.getElementById('members');
+  const membersRaw=membersEl?String(membersEl.value==null?'':membersEl.value).trim():'';
+  const members=membersRaw===''?NaN:parseFloat(membersRaw);
+  if(mode==='household'&&(!isFinite(members)||members<1)){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 家庭模式请填写不少于 1 人的家庭人数；人均比较按家庭合计 ÷ 人数分摊。</p>';return;
+  }
   if(!__any0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写至少一项年度活动数据后再计算。</p>';return;}
   const data = {};
   let total = 0;
@@ -350,10 +383,12 @@ function calc() {
     breakdown.push({ k, v, e });
   }
 
-  // 中国人均 ~8吨/年
-  const chinaAvg = 8000;
-  const worldAvg = 4800;
+  // 人均基准（公开统计概数，近年口径；不同来源年份与覆盖范围有差异，仅作量级参考，非法定核算基准）
+  const chinaAvg = 8000; // kg/人·年，中国居民人均概数
+  const worldAvg = 4800; // kg/人·年，全球人均概数
   const target = 2000; // 2030目标
+
+  const perCapita = mode==='household' ? total/members : total;
 
   // 分类
   const traffic = data.car_gasoline + data.car_electric + data.flight + data.transit;
@@ -372,20 +407,28 @@ function calc() {
     <h3 style="text-align:center;margin-bottom:12px;">♻️ 碳足迹结果</h3>
 
     <div class="result-block">
-      <div class="result-label">年度总排放</div>
+      <div class="result-label">${mode==='household'?'家庭年度总排放':'年度总排放'}</div>
       <div class="result-value">${total.toFixed(0)} kg CO₂e</div>
     </div>
     <div class="result-block">
       <div class="result-label">约合</div>
       <div class="result-value" style="font-size:14px;">${(total/1000).toFixed(2)} 吨</div>
     </div>
+    ${mode==='household'?`
     <div class="result-block">
-      <div class="result-label">对比中国人均</div>
-      <div class="result-value" style="font-size:14px;color:${total < chinaAvg ? '#065F46' : '#B91C1C'};">${(total/chinaAvg*100).toFixed(0)}%</div>
+      <div class="result-label">人均排放</div>
+      <div class="result-value" style="font-size:14px;">${perCapita.toFixed(0)} kg CO₂e/人（÷ ${members.toFixed(0)} 人）</div>
+    </div>`:''}
+    <div class="result-block">
+      <div class="result-label">对比中国人均${mode==='household'?'（人均口径）':''}</div>
+      <div class="result-value" style="font-size:14px;color:${perCapita < chinaAvg ? '#065F46' : '#B91C1C'};">${(perCapita/chinaAvg*100).toFixed(0)}%</div>
     </div>
     <div class="result-block">
-      <div class="result-label">对比全球人均</div>
-      <div class="result-value" style="font-size:14px;color:${total < worldAvg ? '#065F46' : '#B91C1C'};">${(total/worldAvg*100).toFixed(0)}%</div>
+      <div class="result-label">对比全球人均${mode==='household'?'（人均口径）':''}</div>
+      <div class="result-value" style="font-size:14px;color:${perCapita < worldAvg ? '#065F46' : '#B91C1C'};">${(perCapita/worldAvg*100).toFixed(0)}%</div>
+    </div>
+    <div style="font-size:11px;color:var(--text-muted);line-height:1.7;margin-top:4px;">
+      基准为公开统计概数：中国居民人均约 8000 kg CO₂e/年、全球人均约 4800 kg CO₂e/年；不同来源的年份、核算边界与覆盖范围有差异，仅作量级参考，不等同于法定排放基准。家庭模式下先按家庭人数分摊到人均，再与上述人均基准比较；本工具仅覆盖交通、居家能源与饮食所列项目，未计入食品供应链、建筑隐含碳、公共服务分摊等其他排放。
     </div>
 
     <h4 style="margin:12px 0 6px;">📊 分类占比</h4>

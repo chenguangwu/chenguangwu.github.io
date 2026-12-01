@@ -202,6 +202,18 @@ const CASES = [
     expect: ["90000.0", "25000.000", "45000", "3070.5270"],
     ref: "Q = 2000 kg × 45000 kJ/kg = 9×10⁷ kJ = 90000.0 MJ = 25000.000 kWh；热值复算 45000 kJ/kg；折标煤 = 9×10⁷/29307 = 3070.5270 kg",
   },
+  {
+    slug: "energy/fuel-heat-value",
+    inputs: { m: "0", h: "42000" },
+    expect: ["0.0 能量 (MJ)", "0.000 能量 (kWh)", "不适用 热值复算 (kJ/kg)", "0.0000 折标准煤 (kg)"],
+    ref: "第7批零质量：Q=0，MJ/kWh/标煤均为 0；热值复算 Q÷m 分母为 0，须标「不适用」，不得除零出 Infinity/NaN，明细/历史/导出同口径。",
+  },
+  {
+    slug: "energy/fuel-heat-value",
+    inputs: { m: "", h: "42000" },
+    expect: ["燃料质量不能为空"],
+    ref: "第7批空值区分：质量留空须提示不能为空并清空旧明细，不得兜底成 0 出零能量结果；零质量（填 0）走合法零能量分支。",
+  },
 
   // ── 热量 Q = m·c·ΔT ───────────────────────────────────────────
   {
@@ -217,6 +229,12 @@ const CASES = [
     inputs: { heatOutput: "15", copInput: "4" },
     expect: ["3.75"],
     ref: "COP = 15/4 = 3.75",
+  },
+  {
+    slug: "energy/heat-pump-cop",
+    inputs: { heatOutput: "15", copInput: "20", runHours: "1800", elecPrice: "0.58" },
+    expect: ["0.75", "每年多付"],
+    ref: "第7批成本更高：COP=15/20=0.75 低于电锅炉 0.95；热泵年电费 20,880 高于电锅炉 16,484、燃气 16,581，差额为负时须显示「每年多付」并着危险色，不得再以绿色「每年节省」展示负数。",
   },
 
   // ── 焦耳热 P = I²·R ───────────────────────────────────────────
@@ -297,6 +315,12 @@ const CASES = [
     expect: ["有效输出不能大于能量输入（热效率不可能超过 100%）。"],
     ref: "out>in 时旧代码输出 125.00% 热效率与 -25.00% 损失率；新增物理上限守卫后须提示。默认 300/1000 得 30.00%，不命中。"
   },
+  {
+    slug: "energy/thermal-efficiency",
+    inputs: { out: "0.3", in: "1" },
+    expect: ["30.00 热效率 (%)"],
+    ref: "第7批小输入：η=0.3/1×100=30.00%；图表横轴标签按量程动态取 2 位小数（0.10/0.25/0.40…），避免采样点被 toFixed(0) 压成重复 0/1，刻度区分度由真机复核。",
+  },
 
   // ── 三相功率 P = √3·U·I·cosφ ──────────────────────────────────
   {
@@ -350,6 +374,12 @@ const CASES = [
     inputs: { car_gasoline: "8000", car_electric: "2000", flight: "1500", transit: "2000", electricity: "3000", gas: "150", water: "80", meat: "40", dairy: "25" },
     expect: ["5439"],
     ref: "Σ(用量×因子) = 8000×0.192 + 2000×0.053 + 1500×0.255 + 2000×0.089 + 3000×0.581 + 150×2.04 + 80×0.344 + 40×27 + 25×3.2 = 5439 kg CO₂e",
+  },
+  {
+    slug: "energy/carbon-footprint",
+    inputs: { mode: "household", members: "2", car_gasoline: "8000", car_electric: "2000", flight: "1500", transit: "2000", electricity: "3000", gas: "150", water: "80", meat: "40", dairy: "25" },
+    expect: ["5439", "2720", "人均排放"],
+    ref: "第7批家庭模式：全家合计 5,439 kg ÷ 2 人 = 人均 2,720 kg CO₂e/人，再与 8000/4800 人均基准比较；不得用家庭总量直接对比人均值。",
   },
 
   // ── 水质 TDS 分级（阈值分段判定，非算术） ────────────────────────
@@ -469,6 +499,18 @@ const CASES = [
     ref: "算例口径：5.5 kW×4.0 h×80%×365 = 6,424 kWh；初投 5,500×8 = 44,000 元，年收益 6,424×0.4 = ¥2,570 ⇒ 回本 17.1 年"
   },
   {
+    slug: "energy/solar-calculator",
+    inputs: { power: "5000", area: "25", efficiency: "80", price: "0.4", subsidy: "0.05", factor: "0.3" },
+    expect: ["43800 kg CO₂"],
+    ref: "第7批可输入因子：日发电 16 kWh、年 5,840 kWh、25 年 146,000 kWh；按因子 0.3 kg CO₂/kWh ⇒ 43,800 kg 避免排放（默认 0.581 时 84,826 kg）。",
+  },
+  {
+    slug: "energy/solar-calculator",
+    inputs: { power: "5000", factor: "-1" },
+    expect: ["排放因子须为不小于 0"],
+    ref: "第7批负排放因子拦截；因子留空按默认 0.581 计，不得为负进入减排估算。",
+  },
+  {
     slug: "energy/energy-efficiency",
     inputs: { output: "15", input: "4", hours: "150", price: "0.8" },
     expect: ["3.75 COP / 能效比", "600.0 kWh", "958.6 kg CO₂"],
@@ -562,9 +604,9 @@ const CASES = [
       "dairy": "42"
     },
     "expect": [
-      " 学生 家庭主妇\n42\n42\n42\n42\n42\n42\n42\n42\n42"
+      " 学生 家庭主妇\n42\npersonal\n3\n42"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"car_gasoline\":\"42\",\"car_electric\":\"42\",\"flight\":\"42\",\"transit\":\"42\",\"electricity\":\"42\",\"gas\":\"42\",\"water\":\"42\",\"meat\":\"42\",\"dairy\":\"42\"}，输出区含「 学生 家庭主妇\n42\n42\n42\n42\n42\n42\n42\n42\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"car_gasoline\":\"42\",…9 项均 42}，快照含模式 personal、家庭人数 3 与各 42 用量；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。第7批新增 mode/members 两控件进入快照。"
   },
   {
     "slug": "energy/carnot-efficiency",
