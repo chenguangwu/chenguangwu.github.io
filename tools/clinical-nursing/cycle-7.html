@@ -324,7 +324,13 @@ function save(){
     }
     __c7Rev = Math.max(__c7Rev, Number(stored.rev) || 0) + 1;
     localStorage.setItem(KEY, JSON.stringify({ sessions:sessions, active:active, rev:__c7Rev, writer:__c7TabId }));
-  } catch(e){}
+  } catch(e){
+    window.__c7PersistFailed=true;
+    try{ ToolBox.showToast(__emrEn()?'Local save failed. Records exist only on this page; export or copy them before closing or refreshing.':'本地保存失败，记录仅保留在当前页面；请先导出或复制，避免刷新/关闭后丢失。','error'); }catch(e2){}
+    return false;
+  }
+  window.__c7PersistFailed=false;
+  return true;
 }
 window.addEventListener('storage', function(e){
   if(e.key !== KEY) return;
@@ -433,12 +439,12 @@ function startRestraint(){
     alarmed: false,
     warned: false
   };
-  save();
+  var __saved=save();
   try { if (typeof __cycleEmr === 'function') { __cycleEmr(); } } catch (e) {}
   document.getElementById('ptInput').value = '';
   document.getElementById('startInput').value = fmtDateTimeLocal(new Date());
   renderActive();
-  ToolBox.showToast(i18nText('toast.msg538'));
+  if(__saved) ToolBox.showToast(i18nText('toast.msg538'));
 }
 
 /* ===== 门诊记录通用模板（每页独立副本） ===== */
@@ -697,15 +703,15 @@ function confirmRelease(){
     date: todayStr()
   });
   sessions.sort(function(a,b){ return a.startTs - b.startTs; });
-  save();
+  var __saved=save();
 
   active = null;
-  save();
+  __saved=save()&&__saved;
   closeReleaseModal();
   renderActive();
   renderHistory();
   renderDaily();
-  ToolBox.showToast(i18nText('toast.msg301'));
+  if(__saved) ToolBox.showToast(i18nText('toast.msg301'));
 
   // 皮肤异常提示
   if(selectedSkin === '破损' || selectedSkin === '发绀' || selectedSkin === '肿胀'){

@@ -381,18 +381,38 @@ function nowStr(){
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
 }
 
+function __readPlan(){
+  var en=__emrEn();
+  var fields=[['coldDur','冷敷时长',5,20,'5–20 分钟'],['restDur','休息时长',30,120,'30–120 分钟'],['checkDur','皮肤观察间隔',2,15,'2–15 分钟']];
+  var out={ok:true,msg:'',cold:0,rest:0,check:0};
+  for(var i=0;i<fields.length;i++){
+    var f=fields[i], raw=String(document.getElementById(f[0]).value||'').trim();
+    var n=Number(raw);
+    if(raw===''||!isFinite(n)){ out.ok=false; out.msg=en?('Please enter '+f[0]+' ('+f[4]+').'):('请填写'+f[1]+'（'+f[4]+'）。'); return out; }
+    if(Math.floor(n)!==n){ out.ok=false; out.msg=en?('Use whole minutes; decimals are not accepted.'):('请使用整数分钟，不接受小数。'); return out; }
+    if(n<f[2]||n>f[3]){ out.ok=false; out.msg=en?('Value out of range; enter a value without auto-correction.'):('参数超出范围，请直接修改为允许值，不会自动截断。'); return out; }
+    if(i===0) out.cold=n; else if(i===1) out.rest=n; else out.check=n;
+  }
+  return out;
+}
 function __previewPlan(){
-  var coldMin = clampInt(document.getElementById('coldDur').value, 5, 20, 20);
-  var restMin = clampInt(document.getElementById('restDur').value, 30, 120, 30);
-  var checkMin = clampInt(document.getElementById('checkDur').value, 2, 15, 5);
+  var p=__readPlan();
+  var el=document.getElementById('planPreview');
+  if(!p.ok){
+    if(el){ el.textContent=(__emrEn()?'⚠ ':'⚠ ')+p.msg; el.style.color='var(--danger)'; }
+    window.__planValid=false;
+    return;
+  }
+  window.__planValid=true;
+  if(el) el.style.color='';
   if(!state.running && state.phase === PHASE.IDLE){
-    state.totalSec = coldMin * 60;
+    state.totalSec = p.cold * 60;
     state.remainSec = state.totalSec;
     updateTimerDisplay();
   }
-  document.getElementById('planPreview').textContent = __emrEn()
-    ? 'Input settings: cold ' + coldMin + ' min → rest ' + restMin + ' min; skin check every ' + checkMin + ' min'
-    : '输入方案：冷敷 ' + coldMin + ' 分钟 → 休息 ' + restMin + ' 分钟；每 ' + checkMin + ' 分钟检查皮肤';
+  if(el) el.textContent = __emrEn()
+    ? 'Input settings: cold ' + p.cold + ' min → rest ' + p.rest + ' min; skin check every ' + p.check + ' min'
+    : '输入方案：冷敷 ' + p.cold + ' 分钟 → 休息 ' + p.rest + ' 分钟；每 ' + p.check + ' 分钟检查皮肤';
 }
 
 function saveTimerState(){
@@ -476,12 +496,9 @@ function startSession(){
     ToolBox.showToast(i18nText('toast.msg342'), 'warning');
     return;
   }
-  var coldMin = clampInt(document.getElementById('coldDur').value, 5, 20, 20);
-  var restMin = clampInt(document.getElementById('restDur').value, 30, 120, 30);
-  var checkMin = clampInt(document.getElementById('checkDur').value, 2, 15, 5);
-  document.getElementById('coldDur').value = coldMin;
-  document.getElementById('restDur').value = restMin;
-  document.getElementById('checkDur').value = checkMin;
+  var p=__readPlan();
+  if(!p.ok){ __previewPlan(); ToolBox.showToast(p.msg,'error'); return; }
+  var coldMin=p.cold, restMin=p.rest, checkMin=p.check;
 
   state.phase = PHASE.COLD;
   state.running = true;

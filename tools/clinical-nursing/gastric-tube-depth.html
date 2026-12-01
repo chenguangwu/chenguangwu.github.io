@@ -202,7 +202,7 @@
       <div class="input-row">
         <div>
           <label for="noseXiphoid">鼻尖至剑突实测值 (cm，可选)</label>
-          <input type="number" id="noseXiphoid" value="43" min="20" max="70" step="0.5" oninput="calc()" placeholder="如 43（直测法）">
+          <input type="number" id="noseXiphoid" value="" min="20" max="70" step="0.5" oninput="calc()" placeholder="如 43（直测法）">
         </div>
       </div>
     </div>
@@ -336,7 +336,7 @@ function __gtRead(id){
 }
 function calc(){
   var en=__emrEn();
-  var depth = 0, height = 0, noseXiphoid = 0, valid = true;
+  var depth = 0, height = 0, noseXiphoid = 0, valid = true, used = '';
   if(currentMethod === 'measure'){
     var noseEar = __gtRead('noseEar');
     var earXiphoid = __gtRead('earXiphoid');
@@ -350,16 +350,17 @@ function calc(){
   } else {
     height = __gtRead('height');
     noseXiphoid = __gtRead('noseXiphoid');
-    if(noseXiphoid!==null){
-      if(!isFinite(noseXiphoid)||noseXiphoid<20||noseXiphoid>70){ valid=false; }
-      else { depth = Math.round(noseXiphoid + 10); }
-    } else if(height!==null){
+    // 身高公式法：优先用身高；仅当身高留空时才用可选 NEX 实测值。避免旧默认 43 cm 冒充公式结果。
+    if(height!==null){
       if(!isFinite(height)||height<100||height>220){ valid=false; }
-      else { depth = Math.round(height * 0.25 + 10); }
+      else { depth = Math.round(height * 0.25 + 10); used='height'; }
+    } else if(noseXiphoid!==null){
+      if(!isFinite(noseXiphoid)||noseXiphoid<20||noseXiphoid>70){ valid=false; }
+      else { depth = Math.round(noseXiphoid + 10); used='nx'; }
     } else { depth = 0; }
   }
   if(!valid) depth=0;
-  window.__EMR_SUM={meth:currentMethod,depth:depth,ne:(noseEar==null?0:noseEar),ex:(earXiphoid==null?0:earXiphoid),et:(extra==null?10:extra),hp:(height==null?0:height),nx:(noseXiphoid==null?0:noseXiphoid),confirm:(document.getElementById('confirmNote')?document.getElementById('confirmNote').value.trim():'')};
+  window.__EMR_SUM={meth:currentMethod,used:used,depth:depth,ne:(noseEar==null?0:noseEar),ex:(earXiphoid==null?0:earXiphoid),et:(extra==null?10:extra),hp:(height==null?0:height),nx:(noseXiphoid==null?0:noseXiphoid),confirm:(document.getElementById('confirmNote')?document.getElementById('confirmNote').value.trim():'')};
   var depthEl=document.getElementById('depth');
   depthEl.textContent = depth>0 ? depth : '—';
   // 空值/越界提示：置入过深可进入十二指肠，过浅可停在食管下段
@@ -378,7 +379,7 @@ function copyResult(){
   var s=window.__EMR_SUM;
   var detail = currentMethod==='measure'
     ? (en?('Nose–earlobe '+s.ne+' cm, earlobe–xiphoid '+s.ex+' cm, plus '+s.et+' cm'):('鼻尖→耳垂 '+s.ne+' cm，耳垂→剑突 '+s.ex+' cm，加 '+s.et+' cm'))
-    : (s.nx>0 ? (en?('Nose–xiphoid '+s.nx+' cm, plus 10 cm'):('鼻尖→剑突 '+s.nx+' cm，加 10 cm')) : (en?('Height '+s.hp+' cm × 0.25 + 10 cm'):('身高 '+s.hp+' cm × 0.25 + 10 cm')));
+    : (s.used==='nx' ? (en?('Nose–xiphoid '+s.nx+' cm, plus 10 cm'):('鼻尖→剑突 '+s.nx+' cm，加 10 cm')) : (en?('Height '+s.hp+' cm × 0.25 + 10 cm'):('身高 '+s.hp+' cm × 0.25 + 10 cm')));
   var warnText=(document.getElementById('depthWarn')||{}).textContent||'';
   var text = en
     ? ('Gastric tube insertion depth\nMethod: '+method+'\nInputs: '+detail+'\nEstimated depth: '+depth+' cm\nRange note: '+warnText+'\nConfirm position by X-ray or aspiration after insertion.\nGenerated: '+new Date().toLocaleString('en-US'))

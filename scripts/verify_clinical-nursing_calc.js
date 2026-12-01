@@ -1509,6 +1509,38 @@ const CASES = [
     ref: "导管容积 -1/25 mL 越界不生成结果并清空记录；附加冲管 0 合法保留；恢复 5/0 后重新出方案。旧实现 parseFloat 后仍按负值/越界计算。"
   },
 
+  {
+    slug: "clinical-nursing/gastric-tube-depth",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/gastric-tube-depth.html','utf8');var ok=(h.indexOf(\"if(height!==null){\")>=0&&h.indexOf(\"used='height'\")>=0&&h.indexOf(\"s.used==='nx'\")>=0&&h.indexOf('id=\"noseXiphoid\" value=\"\"')>=0);document.getElementById('result').innerHTML+='<div>GTFM '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["GTFM OK"],
+    ref: "身高公式法优先用身高：180×0.25+10=55 cm，可选 NEX 43 cm 不得覆盖；旧实现优先 NEX 得 53 cm 却标公式法。"
+  },
+  {
+    slug: "clinical-nursing/reminder-time-1",
+    inputs: { coldDur: "", restDur: "30", checkDur: "5" },
+    clicks: ["var t='';var old=ToolBox.showToast;ToolBox.showToast=function(m){t=m;};__previewPlan();startSession();ToolBox.showToast=old;var pv=document.getElementById('planPreview').textContent;document.getElementById('result').innerHTML+='<div>RMVAL '+((!state.running&&/请填写冷敷时长/.test(pv)&&/请填写冷敷时长/.test(t))?'OK':'BAD')+'</div>';"],
+    expect: ["RMVAL OK"],
+    ref: "冷敷时长留空必须提示并阻止开始，不再静默按 20 分钟启动；旧实现 clampInt 默认 20 并直接开始。"
+  },
+  {
+    slug: "clinical-nursing/cycle-7",
+    clicks: ["var a=String(save),b=String(startRestraint),c=String(confirmRelease);var ok=(a.indexOf('__c7PersistFailed=true')>=0&&a.indexOf('本地保存失败')>=0&&b.indexOf('if(__saved)')>=0&&c.indexOf('if(__saved)')>=0);document.getElementById('result').innerHTML+='<div>CFAIL '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["CFAIL OK"],
+    ref: "本地存储写入失败必须报错并说明记录仅在本页，不再提示开始成功；旧实现 catch 静默忽略后仍显示成功。"
+  },
+  {
+    slug: "clinical-nursing/oxygen-concentration",
+    inputs: { flowRate: "9" },
+    clicks: ["selectDevice('venturi',null);calc();var a=document.getElementById('flowRate').value;onVenturiChange();var b=document.getElementById('flowRate').value;var d=document.getElementById('fio2Desc').textContent;document.getElementById('result').innerHTML+='<div>OXYV '+((a==='9'&&b==='9'&&d.indexOf('2 L/min')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["OXYV OK"],
+    ref: "文丘里实际流量由用户输入：选装置/换阀值都不得把 9 L/min 静默覆盖成推荐值，只在描述中提示与阀值表推荐流量不同。"
+  },
+  {
+    slug: "clinical-nursing/pressure-injury-description",
+    clicks: ["var a=String(__pressure_injury_descriptionRender),b=String(__pressure_injury_descriptionExtras),c=String(__pressure_injury_descriptionResText);var ok=(a.indexOf(\"Stage':'分期'\")>=0&&a.indexOf('__stage')>=0&&b.indexOf('__stage=currentStage')>=0&&c.indexOf('slice(0,80)')<0);document.getElementById('result').innerHTML+='<div>PIH '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["PIH OK"],
+    ref: "压疮历史表格单列分期、保存当前 __stage 且结果不再截 80 字；旧实现只有输入控件列、结果截断，修改尺寸后可能不刷新。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

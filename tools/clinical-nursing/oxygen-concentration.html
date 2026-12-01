@@ -323,17 +323,24 @@ function selectDevice(device, btn){
   venturiSelect.disabled = device !== 'venturi';
   var vNote=document.getElementById('venturiNote'); if(vNote) vNote.style.display=(device==='venturi')?'block':'none';
   if(device === 'venturi'){
-    // 阀值决定所需流量，切到文丘里时按当前阀值同步流量，避免文书流量与阀值不符
-    document.getElementById('flowRate').value = VENTURI_FLOW[parseInt(venturiSelect.value)] || 4;
+    // 阀值只决定 FiO2；实际设备流量由用户手动输入，不用推荐值静默覆盖
+    var __vf=VENTURI_FLOW[parseInt(venturiSelect.value)] || 4;
+    var __fi=document.getElementById('flowRate'); if(__fi) __fi.placeholder='推荐流量 '+__vf+' L/min（可手动修改）';
+    __oxyVenturiHint();
   }
   calc();
 }
 
+function __oxyVenturiHint(){
+  if(currentDevice!=='venturi') return;
+  var note=document.getElementById('venturiNote'); if(!note) return;
+  var valve=parseInt(document.getElementById('venturiValve').value);
+  var rec=VENTURI_FLOW[valve]||4;
+  var cur=String(document.getElementById('flowRate').value||'').trim()||'—';
+  note.textContent=__oxyEn()?(valve+'% valve: table-recommended flow '+rec+' L/min; current input '+cur+' L/min. Enter the nominal flow of your actual device; it will not be overwritten.'):('当前 '+valve+'% 阀：阀值表推荐流量 '+rec+' L/min，当前输入 '+cur+' L/min。请按实际设备标称流量手动填写，不会被自动覆盖。');
+}
 function onVenturiChange(){
-  if(currentDevice === 'venturi'){
-    var valve = parseInt(document.getElementById('venturiValve').value);
-    document.getElementById('flowRate').value = VENTURI_FLOW[valve] || 4;
-  }
+  __oxyVenturiHint();
   calc();
 }
 
