@@ -200,11 +200,12 @@
 
 <div class="stat-grid-2">
   <div class="stat-card"><div class="val" id="resVout">--</div><div class="lbl">输出电压 Vout</div></div>
-  <div class="stat-card"><div class="val" id="resRatio">--</div><div class="lbl">分压比</div></div>
+  <div class="stat-card"><div class="val" id="resRatio">--</div><div class="lbl">分压比 R2/(R1+R2)</div></div>
   <div class="stat-card"><div class="val" id="resCur">--</div><div class="lbl">回路电流</div></div>
   <div class="stat-card"><div class="val" id="resPow">--</div><div class="lbl">总功耗</div></div>
 </div>
 
+<div id="vdRatioNote" style="margin-top:8px;font-size:13px;color:var(--text-muted);"></div>
 <div id="vdLoadDetail" style="margin-top:12px;font-size:13px;color:var(--text-muted);"></div>
 <div class="toolbar" style="margin-top:16px;">
   <button type="button" class="btn primary" onclick="saveHistory()">💾 保存到历史</button>
@@ -383,6 +384,7 @@ function clearResults(msg){
     if(el) el.textContent='—';
   });
   const ld=document.getElementById('vdLoadDetail'); if(ld) ld.innerHTML='';
+  const rn=document.getElementById('vdRatioNote'); if(rn) rn.textContent='';
   lastResult=null;
   if(msg&&typeof ToolBox!=='undefined'&&typeof ToolBox.toast==='function') ToolBox.toast(msg);
 }
@@ -429,7 +431,8 @@ function calc(){
   const totalR=R1+R2;
   const I=totalR>0?Vin/totalR:0;
   const P=Vin*I;
-  const ratio=totalR>0?(Vout/Vin*100):0;
+  // 分压比只由电阻决定，Vin=0 时仍为 R2/(R1+R2)，不能写成 Vout/Vin（0/0 会变成 NaN）。
+  const ratio=totalR>0?(R2/totalR*100):0;
   // 可选负载：RL 与 R2 并联后再与 R1 串联；空载结果保留在同一结果区供对照。
   const rawLoad=String(document.getElementById('rload').value).trim();
   const RL=rawLoad===''?NaN:Number(rawLoad);
@@ -447,6 +450,8 @@ function calc(){
   }
   const __g1=Vout.toFixed(3)+' V';document.getElementById('resVout').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=ratio.toFixed(1)+'%';document.getElementById('resRatio').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const rn=document.getElementById('vdRatioNote');
+  if(rn) rn.textContent=Vin===0?__t('Vin=0 时实际输出电压 Vout=0；上方分压比是电阻决定的理想比例 R2/(R1+R2)，不代表实际输出电压。','With Vin=0 the actual Vout is 0; the ratio above is the ideal resistor ratio R2/(R1+R2), not the actual output voltage.'):'';
   const __g3=(I*1000).toFixed(2)+' mA';document.getElementById('resCur').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   const __g4=(P*1000).toFixed(2)+' mW';document.getElementById('resPow').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   lastResult={vin:Vin.toFixed(2),r1:Math.round(R1),r2:Math.round(R2),vout:Vout.toFixed(3),ratio:ratio.toFixed(1),current:(I*1000).toFixed(2),power:(P*1000).toFixed(2),calcVar,

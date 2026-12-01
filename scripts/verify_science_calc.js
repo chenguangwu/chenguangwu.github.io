@@ -3868,6 +3868,40 @@ const CASES = [
     expect: ["请输入有效的质量、非负线速度与正半径"],
     ref: "第74批：半径必须为正、质量与速率大小非负，负数半径不得进入计算或曲线；旧版虽校验主结果，但图表 sweep 未校验会继续以负半径绘制。"
   },
+  {
+    slug: "science/voltage-divider-calculator",
+    inputs: { vin: "0", r1: "10000", r2: "20000" },
+    clicks: ["calc()"],
+    expect: ["66.7%", "Vin=0 时实际输出电压 Vout=0"],
+    ref: "第75批：分压比改为 R2/(R1+R2)，Vin=0 时仍显示 20000/30000=66.7%，并说明实际 Vout=0；旧版用 Vout/Vin 得 0/0，界面显示破折号。"
+  },
+  {
+    slug: "science/battery-life-calculator",
+    inputs: { cap: "0.5", capUnit: "1", curr: "1", currUnit: "1", volt: "3", eff: "0.5" },
+    expect: ["0.00300 W", "0.00150 Wh", "0.25 mAh"],
+    ref: "第75批：小功率/小容量不再固定两位小数或四舍五入为整数。3 V×1 mA=0.003 W → 0.00300 W；0.5 mAh×3 V/1000=0.0015 Wh → 0.00150 Wh；有效容量 0.5×50%=0.25 mAh → 0.25 mAh。旧版分别显示 0.00 W、0.00 Wh、0 mAh。"
+  },
+  {
+    slug: "science/resistor-color-code",
+    inputs: {},
+    clicks: ["reverseMode();document.getElementById('revValue').value='1000000000';calcReverse();var h1=String(document.getElementById('resultBox').innerHTML);document.getElementById('revValue').value='10000000000';calcReverse();var h2=String(document.getElementById('resultBox').innerHTML);document.getElementById('revValue').value='RESBW_'+((h1.indexOf('灰')>=0&&h2.indexOf('白')>=0)?'OK':'BAD');"],
+    expect: ["RESBW_OK"],
+    ref: "第75批：灰 ×10⁸、白 ×10⁹ 恢复为可用倍率，反查上限从 10⁷ 放宽到 10⁹；1 GΩ 反查含灰环、10 GΩ 含白环。旧版两者均判超出常见色环范围。"
+  },
+  {
+    slug: "science/nato-phonetic",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/nato-phonetic.html','utf8');document.getElementById('input').value='NATOHL_'+((h.indexOf('id=\"modeNATO\"')>=0&&h.indexOf('aria-pressed')>=0&&h.indexOf(\"classList.toggle('active', on)\")>=0&&h.indexOf(\"setAttribute('aria-pressed'\")>=0)?'OK':'BAD');"],
+    expect: ["NATOHL_OK"],
+    ref: "第75批：setMode 同步按钮 active 与 aria-pressed，三个方案切换后始终保持唯一高亮；旧版只改内部索引和结果，NATO 按钮永久高亮。"
+  },
+  {
+    slug: "science/trigonometry-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/trigonometry-calculator.html','utf8');document.getElementById('x').value='TRIGHYP_'+((h.indexOf('双曲')<0&&h.indexOf('sinh')<0&&h.indexOf('cosh')<0)?'OK':'BAD');"],
+    expect: ["TRIGHYP_OK"],
+    ref: "第75批：页面未实现 sinh/cosh/tanh，说明改为只描述已有的 sin/cos/tan、倒数函数与反函数；旧版文案宣称支持双曲函数，与实际能力不符。"
+  },
 ];
 
 // ---------------------------------------------------------------- main

@@ -404,6 +404,15 @@ function switchTab(tab,btn){
 
 function __t(zh,en){try{return (typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())?en:zh;}catch(e){return zh;}}
 
+function fmtQty(v,unit){
+  if(!isFinite(v)) return '—';
+  if(v===0) return '0 '+unit;
+  var a=Math.abs(v);
+  if(a<1e-4 || a>=1e7) return v.toExponential(3)+' '+unit;
+  if(a<0.01) return v.toPrecision(3)+' '+unit;
+  if(a<1000) return v.toFixed(2)+' '+unit;
+  return v.toFixed(1)+' '+unit;
+}
 function fmtTime(h){
   if(!isFinite(h)||h<0)return '—';
   const en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
@@ -450,9 +459,9 @@ function calc(){
   const energy=cap*volt/1000;
   const effCap=cap*eff;
   const __g1=fmtTime(hours);document.getElementById('resTime').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  const __g2=power.toFixed(2)+' W';document.getElementById('resPower').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  const __g3=energy.toFixed(2)+' Wh';document.getElementById('resEnergy').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  const __g4=Math.round(effCap)+' mAh';document.getElementById('resEff').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  const __g2=fmtQty(power,'W');document.getElementById('resPower').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __g3=fmtQty(energy,'Wh');document.getElementById('resEnergy').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  const __g4=fmtQty(effCap,'mAh');document.getElementById('resEff').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   const fill=document.getElementById('batteryFill');
   const pct=Math.min(100,hours/24*100);
   fill.style.width=pct+'%';
@@ -469,7 +478,7 @@ function calc(){
   });
   ttbl+='</tbody>';
   const __g6=ttbl;document.getElementById('timeTable').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
-  lastResult={cap:document.getElementById('cap').value,capUnit:document.getElementById('capUnit').value,curr:document.getElementById('curr').value,currUnit:document.getElementById('currUnit').value,volt:document.getElementById('volt').value,eff:document.getElementById('eff').value,hours,timeStr:fmtTime(hours),power:power.toFixed(2),energy:energy.toFixed(2)};
+  lastResult={cap:document.getElementById('cap').value,capUnit:document.getElementById('capUnit').value,curr:document.getElementById('curr').value,currUnit:document.getElementById('currUnit').value,volt:document.getElementById('volt').value,eff:document.getElementById('eff').value,hours,timeStr:fmtTime(hours),power:fmtQty(power,'W'),energy:fmtQty(energy,'Wh')};
 }
 
 function saveHistory(){
@@ -499,7 +508,7 @@ function renderHistory(){
     return `<div class="history-item" onclick="loadHistory(${i})">
       <div class="h-time">${time}</div>
       <div class="h-value">${item.timeStr}</div>
-      <div class="h-detail">${item.cap}${capLabel} × ${item.curr}${currLabel} × ${Math.round(item.eff*100)}%效率 | ${item.energy} Wh</div>
+      <div class="h-detail">${item.cap}${capLabel} × ${item.curr}${currLabel} × ${Math.round(item.eff*100)}%效率 | ${item.energy}</div>
     </div>`;
   }).join('');list.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
 }
@@ -549,7 +558,7 @@ function __batteryExport(){
   const capLbl=capU==='1'?'mAh':'Ah',currLbl=currU==='1'?'mA':'A';
   // 导出显示值与用户选择的单位标签必须一致：换算值 cap/curr 仅用于内部计算与有效容量。
   const capShown=capV+' '+capLbl,currShown=currV+' '+currLbl;
-  const rows=[['Capacity',capShown],['Load Current',currShown],['Voltage',volt+' V'],['Efficiency',Math.round(eff*100)+' %'],['Runtime',fmtTime(hours)],['Power',power.toFixed(2)+' W'],['Energy',energy.toFixed(2)+' Wh'],['Effective Capacity',Math.round(cap*eff)+' mAh']];
+  const rows=[['Capacity',capShown],['Load Current',currShown],['Voltage',volt+' V'],['Efficiency',Math.round(eff*100)+' %'],['Runtime',fmtTime(hours)],['Power',fmtQty(power,'W')],['Energy',fmtQty(energy,'Wh')],['Effective Capacity',fmtQty(cap*eff,'mAh')]];
   const pcts=[100,90,75,50,25,10,5];
   pcts.forEach(p=>{rows.push([(en?p+'% Used':(100-p)+'% 已用'),fmtTime(hours*(100-p)/100)]);rows.push([(en?p+'% Remaining':p+'% 剩余'),fmtTime(hours*p/100)]);});
   document.querySelector('#battHidden tbody').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
