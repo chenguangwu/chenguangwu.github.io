@@ -136,7 +136,7 @@
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="📻 摩斯电码增强版">📻 Morse Code Enhanced</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">输入转大写后按空白切分为单词，每个单词再逐字符查莫尔斯码表：命中则取对应编码并按样式包装，空格与查不到的字符一律跳过；单词内部的编码以单个空格连接，单词之间按开关选择以两侧带空格的斜杠或两个空格连接。最终拼接为完整莫尔斯电码输出</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">输入转大写后按空白切分为单词，每个单词再逐字符查莫尔斯码表：命中则取对应编码并按样式包装；查不到的字符记录字符与位置并在告警区列出，可勾选「未支持字符用 ? 占位」保留位置，默认跳过。单词内部的编码以单个空格连接，单词之间按开关选择以两侧带空格的斜杠或两个空格连接。最终拼接为完整莫尔斯电码输出</div>
   <div class="formula-desc">按空白切词、逐字符查 ITU 码表；表外字符跳过。解码按「/」或 2 个以上空格切词、按空白切码，未命中的码记「?」。支持三种符号样式（. - / · — / DIT DAH）与 CSV 明细导出；不做时长推断、不读音频/图片、不做噪声容错。Prosigns 支持整体记号编码，与标点同码时解码按 ITU 标点优先。</div>
   <ul class="formula-list">
     <li><b>能力</b>：编码/解码按 ITU 码表查表，覆盖 A–Z、0–9 与常用标点，另可解码 9 个 Prosigns。</li>
@@ -164,13 +164,18 @@
       <label style="margin:0;display:flex;align-items:center;gap:6px;font-size:13px;">
         <input type="checkbox" id="slashSep"> 用 / 分隔单词
       </label>
+      <label style="margin:0;display:flex;align-items:center;gap:6px;font-size:13px;">
+        <input type="checkbox" id="morsePlaceholder"> 未支持字符用 ? 占位
+      </label>
     </div>
 
     <label for="input">输入</label>
     <textarea id="input" placeholder="输入要编码的文本或要解码的摩斯电码...">SOS HELLO</textarea>
 
     <label style="margin-top:16px;" for="output">输出结果</label>
-    <textarea id="output" placeholder="结果将显示在这里..." readonly></textarea> <div id="morse_decode_advancedTable"></div> <div id="morse_decode_advancedDiff"></div> <div id="morse_decode_advancedChart"></div> <div id="morse_decode_advancedHist"></div>
+    <textarea id="output" placeholder="结果将显示在这里..." readonly></textarea>
+    <div id="morseWarn" style="display:none;margin-top:6px;font-size:12px;color:var(--warning,#b45309);"></div>
+    <div id="morse_decode_advancedTable"></div> <div id="morse_decode_advancedDiff"></div> <div id="morse_decode_advancedChart"></div> <div id="morse_decode_advancedHist"></div>
   </div>
 
   <div class="card">
@@ -246,7 +251,7 @@
 
   <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
   <ul>
-      <li>编码覆盖 A–Z、0–9 与常用标点；表外字符（含中文、emoji）会被直接跳过</li>
+      <li>编码覆盖 A–Z、0–9 与常用标点；表外字符（含中文、emoji）会在告警区列出字符与位置，可选 ? 占位，默认跳过</li>
       <li>解码要求「码之间空格、词之间 / 或 2 个以上空格」；Prosigns 支持整体记号编码，与标点同码时解码按 ITU 标点优先</li>
       <li>纯前端处理、输入不上传；不做时序推断、不读音频/图片、不做噪声容错</li>
   </ul>
@@ -285,7 +290,7 @@ function styleCode(s){
   return s;
 }
 
-function encodeWord(word){
+function encodeWord(word, baseOffset, missing, placeholder){
   // IT-N443：先整体匹配 <AR>/<SK> 等 Prosigns 记号，再逐字符查表，避免被拆成 A R。
   var parts=[], i=0;
   while(i<word.length){
@@ -293,19 +298,49 @@ function encodeWord(word){
     var key=m?('<'+m[1]+'>'):'';
     if(key && PROSIGNS[key]){ parts.push(styleCode(PROSIGNS[key])); i+=m[0].length; continue; }
     var ch=word.charAt(i);
-    if(MORSE[ch]) parts.push(styleCode(MORSE[ch]));
+    if(MORSE[ch]){ parts.push(styleCode(MORSE[ch])); }
+    else {
+      // 表外字符记录字符与全局位置；勾选占位则用 ? 保留位置，否则跳过并在告警中列出。
+      missing.push({ch:ch, pos:baseOffset+i+1});
+      if(placeholder) parts.push('?');
+    }
     i++;
   }
   return parts.join(' ');
 }
 
 function enc(){
-  const text = document.getElementById('input').value.toUpperCase();
+  const raw = document.getElementById('input').value;
+  const text = raw.toUpperCase();
   if(!text) return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter text to encode":"请输入要编码的文本"));
+  const placeholder = document.getElementById('morsePlaceholder').checked;
   const wordSep = document.getElementById('slashSep').checked ? ' / ' : '  ';
-  const words = text.split(/\s+/);
-  const result = words.map(word => encodeWord(word)).filter(s => s.length > 0).join(wordSep);
-  document.getElementById('output').value = result;
+  const missing=[];
+  let global=0;
+  const resultParts=[];
+  const tokens=text.split(/(\s+)/); // 保留空白以计算全局字符位置
+  for(const tok of tokens){
+    if(/^\s+$/.test(tok)){ global+=tok.length; continue; }
+    const code=encodeWord(tok, global, missing, placeholder);
+    if(code) resultParts.push(code);
+    global+=tok.length;
+  }
+  const result=resultParts.join(wordSep);
+  document.getElementById('output').value=result;
+  const warn=document.getElementById('morseWarn');
+  if(warn){
+    if(missing.length){
+      const detail=missing.map(x=>`${x.ch}#${x.pos}`).join('、');
+      const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+      warn.style.display='block';
+      warn.textContent=en
+        ? `Unsupported ${missing.length} character(s) (${detail}) were ${placeholder?'kept as ?':'omitted'}; only A–Z, 0–9 and common punctuation are supported.`
+        : `有 ${missing.length} 个字符不在码表内（${detail}），已${placeholder?'用 ? 占位':'跳过'}；仅支持 A–Z、0–9 与常用标点。`;
+    } else {
+      warn.style.display='none';
+      warn.textContent='';
+    }
+  }
 }
 
 function dec(){

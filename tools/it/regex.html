@@ -831,6 +831,21 @@ function __regexClearHistory(){
 }
 function __regexResText(){
     var r=document.getElementById('matchResult');
+    var saveText=false;
+    var opt=document.getElementById('regexSaveText');
+    if(opt) saveText=!!opt.checked;
+    // 未勾选「历史记录保存测试文本」时，结果摘要只存不含原文/捕获组的结构化统计，
+    // 不从匹配明细里取命中片段（明细含被命中的原文与分组，可能含日志或凭据）。
+    if(!saveText){
+        var mc=document.getElementById('matchCount');
+        var gc=document.getElementById('groupCount');
+        var cnt=mc?(mc.textContent||'').trim():'';
+        var grp=gc?(gc.textContent||'').trim():'';
+        var body=r?(r.textContent||''):'';
+        if(/❌|失败|错误|Invalid|Failed|error/i.test(body)) return 'match failed';
+        if(cnt===''||cnt==='0') return 'no match';
+        return 'matches='+cnt+', groups='+grp;
+    }
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
@@ -872,7 +887,10 @@ function __regexRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                applyPreset();
+                // 回填后直接同步标志按钮并按回填值重跑匹配/替换；不再走需要预设索引的预设入口，
+                // 否则取预设项为空抛错且被空 catch 吞掉，按钮状态与当前结果停留在回填前。
+                syncFlagButtons();
+                onPatternChange();
             }catch(e2){}
             __regex_skip=false;
         });

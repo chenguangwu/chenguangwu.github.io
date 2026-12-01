@@ -19954,6 +19954,48 @@ const CASES = [
     clicks: ["var src=switchTabWithIndex.toString();var ok=/aria-selected',\\s*'false'/.test(src)&&/aria-selected',\\s*'true'/.test(src);document.getElementById('__tbProbe').textContent='TSARIA '+(ok?'OK':'BAD');"],
     expect: ["TSARIA OK"],
     ref: "卡 15：旧 switchTabWithIndex 只清 active 类、未复位其他标签 aria-selected；回填后两个标签同时 true，与视觉选中态不符。",
+  },
+  {
+    slug: "it/regex",
+    // 未勾选保存测试文本时，历史结果摘要只存结构化统计（匹配数/分组数），不从匹配明细取命中原文。
+    clicks: ["var src=__regexResText.toString();var mc=!!document.getElementById('matchCount');var ok=/regexSaveText/.test(src)&&/matches=/.test(src)&&mc;document.getElementById('__tbProbe').textContent='RXHIST '+(ok?'OK':'BAD');"],
+    expect: ["RXHIST OK"],
+    ref: "卡 16：旧 __regexResText 取 #matchResult 前 80 字，命中原文/捕获组随摘要进入历史；未勾选时改为只存匹配数与分组数。",
+  },
+  {
+    slug: "it/regex",
+    // 历史回填后同步标志按钮并重跑匹配/替换，不再调用需要预设索引的 applyPreset()。
+    clicks: ["var src=__regexRender.toString();var ok=/syncFlagButtons\\(\\)/.test(src)&&/onPatternChange\\(\\)/.test(src)&&!/applyPreset\\(\\)/.test(src);document.getElementById('__tbProbe').textContent='RXRESTORE '+(ok?'OK':'BAD');"],
+    expect: ["RXRESTORE OK"],
+    ref: "卡 20：旧回填循环无参调用 applyPreset()，p 未定义抛错被空 catch 吞掉；改为 syncFlagButtons() + onPatternChange() 重跑。",
+  },
+  {
+    slug: "it/morse-decode-advanced",
+    // 表外字符记录字符与全局位置并在告警区列出，可选 ? 占位；纯不支持字符不再静默变空。
+    clicks: ["var f=typeof __morse_decode_advanced_f0==='function'?__morse_decode_advanced_f0:enc;var src=f.toString();var warn=!!document.getElementById('morseWarn');var ph=!!document.getElementById('morsePlaceholder');var ok=/missing/.test(src)&&/morseWarn/.test(src)&&warn&&ph;document.getElementById('__tbProbe').textContent='MORSEMISS '+(ok?'OK':'BAD');"],
+    expect: ["MORSEMISS OK"],
+    ref: "卡 17：旧编码对不在码表的字符直接跳过，混合文本相当于删字符、纯中文可能得到空结果；现记录位置、告警并支持占位。",
+  },
+  {
+    slug: "it/unit-converter-advanced",
+    // 温度换算不再固定 toFixed(2)，复用通用 6 位去尾零 + 科学计数法格式化，避免小温差被舍成 0。
+    clicks: ["var f=typeof __unit_converter_advanced_f0==='function'?__unit_converter_advanced_f0:calcTool;var src=f.toString();var ok=/ucFmtNum\\(tempTo/.test(src)&&!/tempTo\\([^)]*\\)\\.toFixed\\(2\\)/.test(src);document.getElementById('__tbProbe').textContent='UNITTEMP '+(ok?'OK':'BAD');"],
+    expect: ["UNITTEMP OK"],
+    ref: "卡 18：旧温度分支对所有值 toFixed(2)，0.001℃→273.151K 显示 273.15、273.151K→0.00℃ 把非零温差变零；改用 ucFmtNum 保留有效数字。",
+  },
+  {
+    slug: "it/random",
+    // 历史只记录完整抽样结果数组（不截 80 字、不含说明文字）；回填恢复当时样本展示，不重新抽样。
+    clicks: ["var rs=__randomResText.toString();var rr=__randomRender.toString();var ok=/__randomLastResults/.test(rs)&&!/slice\\(0,80\\)/.test(rs)&&/displayResults\\(vals\\)/.test(rr);document.getElementById('__tbProbe').textContent='RANDHIST '+(ok?'OK':'BAD');"],
+    expect: ["RANDHIST OK"],
+    ref: "卡 19：旧历史取结果区整段文本截 80 字，回填调 generateNumbers() 重新抽样且不告知；现存完整结果数组，回填展示已存样本。",
+  },
+  {
+    slug: "it/random",
+    // 复制处理 Clipboard API 不可用/拒绝：execCommand 兜底 + 手动复制提示，单值反馈本地化。
+    clicks: ["var helper=typeof __randomCopy==='function';var hs=helper?__randomCopy.toString():'';var ok=helper&&/execCommand/.test(hs)&&/writeText/.test(hs);document.getElementById('__tbProbe').textContent='RANDCLIP '+(ok?'OK':'BAD');"],
+    expect: ["RANDCLIP OK"],
+    ref: "卡 19：旧 copyResult/copySingle 只处理成功 Promise，API 不可用或被拒绝无失败提示，单值成功提示固定中文；现加兜底与本地化反馈。",
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
