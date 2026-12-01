@@ -137,7 +137,7 @@
     <h2 data-zh="✅ 卫生（标准/检查/整改）制度">✅ Sanitation (Standard / Inspection / Rectification) System</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="对照 GB 14881-2013 检查食品生产卫生，从六个维度评分并生成整改建议。">Check food production sanitation against GB 14881-2013, score six dimensions and generate rectification advice.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">食品卫生检查综合评级（GB 14881-2013）<br>六维评分：每维 0-10 分，单项 ≥8 判达标，合计满分 60<br>综合得分率 = 总分 ÷ 60 × 100%<br>菌落总数 TVC ≤ 10000 CFU/g 合格；大肠菌群 不得检出<br>卫生等级：得分率 ≥90% 且 TVC/大肠菌群均合格 → A 优秀<br>　≥80% 且大肠菌群合格 → B 良好｜≥70% → C 合格<br>　≥60% → D 基本合格｜其他 → E 不合格<br>整改项统计：六维中 <8 分项 + TVC 超标 + 大肠菌群检出<br>存在整改项时要求 48 小时内完成整改并复查<br>标准依据：GB 14881-2013 食品生产通用卫生规范、GB 29921 致病菌限量</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">食品卫生检查综合评级（GB 14881-2013）<br>六维评分：每维 1–10 分（整数），单项 ≥8 判达标，合计满分 60；评分越界（&lt;1、&gt;10、非整数或留空）时逐项提示并暂停综合评级<br>综合得分率 = 总分 ÷ 60 × 100%<br>菌落总数 TVC ≤ 10000 CFU/g 合格；大肠菌群 不得检出<br>卫生等级：得分率 ≥90% 且 TVC/大肠菌群均合格 → A 优秀<br>　≥80% 且大肠菌群合格 → B 良好｜≥70% → C 合格<br>　≥60% → D 基本合格｜其他 → E 不合格<br>整改项统计：六维中 <8 分项 + TVC 超标 + 大肠菌群检出<br>存在整改项时要求 48 小时内完成整改并复查<br>标准依据：GB 14881-2013 食品生产通用卫生规范、GB 29921 致病菌限量</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：total÷maxScore×100">Key formulas: total÷maxScore×100</p>
     </div>
 
@@ -248,7 +248,7 @@
 <li>迎检与整改准备</li>
 <li>检查报告与整改追踪</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">公式</div><div class="dd-ex-body">六维度各0–10分，总分=Σ；合格率 = 总分 / 60 × 100%；TVC≤10000 CFU/g 且大肠菌群=0 为微生物合格。</div></div>
+<div class="dd-example"><div class="dd-ex-title">公式</div><div class="dd-ex-body">六维度各1–10分（整数），总分=Σ；合格率 = 总分 / 60 × 100%；TVC≤10000 CFU/g 且大肠菌群=0 为微生物合格。评分越界或留空时不出综合评级。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">六维评分[9,8,9,10,8,7]=总分51 → 合格率 = 51/60 = 85%；TVC=5000 ≤ 10000 合格。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
@@ -347,10 +347,32 @@ var dims=[
   {name:'检验与记录管理',desc:'检验计划执行、记录完整性、追溯体系运行'}
 ];
 function calc(){
-  var scores=[];
-  for(var i=0;i<6;i++)scores.push(+document.getElementById('s'+i).value||0);
-  var tvc=+document.getElementById('tvc').value||0;
+  var scores=[], invalid=[];
+  for(var i=0;i<6;i++){
+    var raw=String(document.getElementById('s'+i).value).trim();
+    if(raw===''){invalid.push(dims[i].name+'：未填写');scores.push(null);continue;}
+    var v=parseFloat(raw);
+    if(!isFinite(v)){invalid.push(dims[i].name+'：不是有效数字');scores.push(null);continue;}
+    if(v<1||v>10){invalid.push(dims[i].name+'：评分须在 1–10 分之间');scores.push(null);continue;}
+    if(!Number.isInteger(v)){invalid.push(dims[i].name+'：评分须为整数');scores.push(null);continue;}
+    scores.push(v);
+  }
+  var tvcRaw=String(document.getElementById('tvc').value).trim();
+  var tvc=tvcRaw===''?NaN:parseFloat(tvcRaw);
   var coliform=+document.getElementById('coliform').value;
+  var resEl=document.getElementById('res');
+  if(invalid.length>0){
+    var eh='<h3 style="margin-bottom:12px;">⚠ 输入待修正</h3>';
+    eh+='<div class="tip-box tip-warn" style="margin-top:8px;"><strong>以下评分项未通过校验，暂不出具综合评级：</strong><br>';
+    invalid.forEach(function(x,idx){eh+=(idx+1)+'. '+x+'<br>';});
+    eh+='</div><div class="tip-box tip-info" style="margin-top:8px;">各维度评分范围为 1–10 分（整数），请逐项核对后再计算。</div>';
+    resEl.innerHTML=eh;
+    return;
+  }
+  if(!isFinite(tvc)||tvc<0){
+    resEl.innerHTML='<div class="tip-box tip-warn" style="margin-top:8px;">菌落总数结果无效，请填写非负数值后再计算，暂不出具综合评级。</div>';
+    return;
+  }
   var total=scores.reduce(function(a,b){return a+b;},0);
   var maxScore=60;
   var pct=total/maxScore*100;

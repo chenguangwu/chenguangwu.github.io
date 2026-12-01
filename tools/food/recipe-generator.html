@@ -437,15 +437,23 @@ const EN_RECIPE = {
 };
 
 const ingMap = {
-  '鸡': 'chicken', '鸡蛋': 'egg', '蛋': 'egg', '牛': 'beef', '猪': 'pork', '鱼': 'fish', '豆腐': 'tofu', '蔬菜': 'vegetable', '菜': 'vegetable', '饭': 'rice', '米': 'rice', '面': 'noodle',
+  '鸡蛋': 'egg', '豆腐': 'tofu', '蔬菜': 'vegetable', '米饭': 'rice', '大米': 'rice',
+  '鸡肉': 'chicken', '鸡腿': 'chicken', '鸡': 'chicken',
+  '牛肉': 'beef', '牛': 'beef', '猪肉': 'pork', '猪': 'pork', '鱼': 'fish',
+  '菜': 'vegetable', '饭': 'rice', '米': 'rice', '面': 'noodle', '蛋': 'egg',
+  'egg': 'egg', 'chicken': 'chicken', 'beef': 'beef', 'pork': 'pork', 'fish': 'fish',
+  'tofu': 'tofu', 'vegetable': 'vegetable', 'rice': 'rice', 'noodle': 'noodle'
 };
+// 按关键词长度从长到短匹配，避免「鸡蛋」先命中「鸡」而归到鸡肉
+const ingKeys = Object.keys(ingMap).sort(function (a, b) { return b.length - a.length; });
 
 function detectCategory(main) {
-  if (!main) return 'vegetable';
-  for (const key in ingMap) {
-    if (main.includes(key)) return ingMap[key];
+  if (!main) return null;
+  var text = String(main).toLowerCase();
+  for (var i = 0; i < ingKeys.length; i++) {
+    if (text.indexOf(ingKeys[i].toLowerCase()) >= 0) return ingMap[ingKeys[i]];
   }
-  return 'vegetable';
+  return null;
 }
 
 const CUISINE_TAGS = {
@@ -479,6 +487,18 @@ function generate() {
   const timeLimit = document.getElementById('time').value;
 
   const category = detectCategory(main);
+  const en0 = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+  if (main === '') {
+    document.getElementById('recipeOutput').innerHTML =
+      '<div class="recipe-card"><p style="color:var(--danger);font-weight:600;">' + (en0 ? 'Please enter an ingredient' : '请先输入主要食材') + '</p></div>';
+    return;
+  }
+  if (category === null) {
+    document.getElementById('recipeOutput').innerHTML =
+      '<div class="recipe-card"><p style="color:var(--danger);font-weight:600;">' + (en0 ? 'Could not recognize the ingredient category for “' + ToolBox.escHtml(main) + '”' : '未能识别「' + ToolBox.escHtml(main) + '」所属的食材类别') + '</p>' +
+      '<p style="font-size:13px;">' + (en0 ? 'Known categories: chicken, egg, pork, beef, fish, tofu, vegetable, rice, noodle. Please use one of these, or pick a matching known category manually.' : '常见类别：鸡肉、鸡蛋、猪肉、牛肉、鱼、豆腐、蔬菜、米饭、面条；请更换为上述已知食材，或按相近类别手动选择。未识别食材不会被静默归为蔬菜。') + '</p></div>';
+    return;
+  }
   let recipes = getAllRecipes(category, cuisine, difficulty, method);
 
   if (timeLimit !== 'any') {
