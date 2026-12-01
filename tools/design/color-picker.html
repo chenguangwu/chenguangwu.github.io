@@ -533,14 +533,30 @@ function update(){
   `).join('');
 
   // 颜色分析
+  // 白/黑底对比度必须按当前透明度把前景合成到对应背景后再算（与下方文字可读性面板口径一致），
+  // 否则全透明色仍会按不透明原色给出 21:1 这类与实际观感不符的结果。
+  const aF = Math.max(0, Math.min(1, Number(state.a)));
+  const ow = [Math.round(r*aF+255*(1-aF)), Math.round(g*aF+255*(1-aF)), Math.round(b*aF+255*(1-aF))];
+  const ob = [Math.round(r*aF), Math.round(g*aF), Math.round(b*aF)];
+  const lumW = getLuminance(ow[0], ow[1], ow[2]);
+  const lumB = getLuminance(ob[0], ob[1], ob[2]);
+  const crWhiteW = 1.05 / (lumW + 0.05);
+  const crBlackB = (lumB + 0.05) / 0.05;
+  const __analysisEn = __colorEditEn();
+  const __alphaNote = aF < 0.999
+    ? `<div style="grid-column:1/-1;font-size:12px;color:var(--text-muted);padding:2px 2px 0;">${__analysisEn
+        ? 'Opacity below 100%: white/black-background contrast is computed after compositing the colour over that background at the current opacity; brightness is the opaque primary relative luminance.'
+        : '当前不透明度低于 100%：白/黑底对比度已按该透明度把颜色合成到对应背景后计算；亮度为不透明原色的相对亮度。'}</div>`
+    : '';
   document.getElementById('analysis').innerHTML = `
     <div class="data-grid">
       <div class="data-card"><div class="num" style="font-size:16px;">${colorName}</div><div class="label">颜色名称</div></div>
       <div class="data-card"><div class="num">${(luminance * 100).toFixed(1)}%</div><div class="label">亮度</div></div>
-      <div class="data-card"><div class="num">${(1.05 / (luminance + 0.05)).toFixed(2)}:1</div><div class="label">白底对比度</div></div>
-      <div class="data-card"><div class="num">${((luminance + 0.05) / 0.05).toFixed(2)}:1</div><div class="label">黑底对比度</div></div>
+      <div class="data-card"><div class="num">${crWhiteW.toFixed(2)}:1</div><div class="label">白底对比度</div></div>
+      <div class="data-card"><div class="num">${crBlackB.toFixed(2)}:1</div><div class="label">黑底对比度</div></div>
       <div class="data-card"><div class="num" style="font-size:12px;color:${isLight ? '#000' : '#fff'};background:${isLight ? '#fff' : '#000'};padding:2px 8px;border-radius:4px;">${isLight ? '#000000' : '#FFFFFF'}（${Math.max(pick.crBlack, pick.crWhite).toFixed(2)}:1）</div><div class="label">推荐文字色</div></div>
       <div class="data-card"><div class="num" style="display:flex;align-items:center;justify-content:center;gap:6px;"><span style="display:inline-block;width:14px;height:14px;background:${rgbToHex(255-r, 255-g, 255-b)};border-radius:3px;border:1px solid var(--border);"></span>${rgbToHex(255-r, 255-g, 255-b)}</div><div class="label">RGB 反相色</div></div>
+      ${__alphaNote}
     </div>
   `;
 
@@ -648,14 +664,17 @@ function onRgbInput(){
 function onAlphaInput(){
   const el = document.getElementById('alphaInput');
   const raw = String(el.value).trim();
-  if(raw === ''){ el.setAttribute('aria-invalid', 'true'); el.style.borderColor = 'var(--danger)'; return; }
-  const n = Number(raw);
-  if(!Number.isFinite(n) || n < 0 || n > 100){
+  const badMsg = __colorEditEn()
+    ? 'Opacity must be 0–100. Results still show the last valid colour; fix the input before copying.'
+    : '透明度需为 0–100 的数字，下方结果仍是上一次有效颜色；请修正后再复制。';
+  if(raw === '' || !Number.isFinite(Number(raw)) || Number(raw) < 0 || Number(raw) > 100){
     el.setAttribute('aria-invalid', 'true'); el.style.borderColor = 'var(--danger)';
+    __setColorInputInvalid(true, badMsg);
     return;
   }
   el.removeAttribute('aria-invalid'); el.style.borderColor = '';
-  state.a = n / 100;
+  __setColorInputInvalid(false, '');
+  state.a = Number(raw) / 100;
   update();
 }
 function onNativeColorInput(){
@@ -977,6 +996,31 @@ function __color_pickerTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+// 扩展历史回填：不能只把值写回输入框再 update()——update() 从不变化的 state 重绘会覆盖输入。
+// 需先从记录重建统一的 state（HSL + 透明度），再同步各格式。
+function __colorPickerRestoreState(rec){
+  function num(v){ var n=Number(v); return Number.isFinite(n)?n:NaN; }
+  var rr=num(rec.rInput), gg=num(rec.gInput), bb=num(rec.bInput);
+  if([rr,gg,bb].every(function(x){return x>=0&&x<=255;})){
+    var hs=rgbToHsl(rr,gg,bb,true);
+    state.h=hs[0]; state.s=hs[1]; state.l=hs[2];
+  } else {
+    var hx=hexToRgb(rec.hexInput);
+    if(hx){
+      var hs2=rgbToHsl(hx[0],hx[1],hx[2],true);
+      state.h=hs2[0]; state.s=hs2[1]; state.l=hs2[2];
+    } else {
+      var h=num(rec.hInput), s=num(rec.sInput), l=num(rec.lInput);
+      if([h,s,l].every(Number.isFinite)){
+        state.h=Math.min(360,Math.max(0,h));
+        state.s=Math.min(100,Math.max(0,s));
+        state.l=Math.min(100,Math.max(0,l));
+      }
+    }
+  }
+  var av=num(rec.alphaInput);
+  if(Number.isFinite(av)) state.a=Math.max(0,Math.min(1,av/100));
+}
 function __color_pickerRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
@@ -1002,6 +1046,7 @@ function __color_pickerRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                __colorPickerRestoreState(rec);
                 update();
             }catch(e2){}
             __color_picker_skip=false;

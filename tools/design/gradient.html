@@ -389,7 +389,10 @@ function checkContrast(){
   const parts=[],ratios=[];
   for(let i=0;i<list.length-1;i++){
     const r=contrastRatio(list[i].color,list[i+1].color);
-    if(r==null)continue;
+    if(r==null){
+      box.textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"A stop colour cannot be parsed to #RRGGBB; no partial contrast result is shown.":"存在无法解析为 #RRGGBB 的色标，不输出部分对比度结果。");
+      return;
+    }
     ratios.push(r);
     parts.push(list[i].color+' ↔ '+list[i+1].color+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?': ':'：')+r.toFixed(2)+':1');
   }
@@ -455,6 +458,27 @@ function parseGradient(css){
   let m;
   while((m=re.exec(body))!==null){found.push({color:m[1],pos:m[2]?parseInt(m[2]):null});}
   if(!found.length)return null;
+  const __gEn=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  // 四/八位 hex 带 alpha：本工具不做透明合成，直接拒绝分析，避免按不透明三通道误算。
+  for(const f of found){
+    if(f.color.length===5||f.color.length===9){
+      return {error:__gEn
+        ? 'Four/eight-digit #hex carries alpha; transparent compositing is not analyzed. Convert it to #RRGGBB on a solid background first.'
+        : '四位/八位 hex 含透明度，未做透明合成分析；请先在实底背景上转成 #RRGGBB。'};
+    }
+  }
+  // 残留色标识别：去掉已识别的 3/6 位 hex、位置/角度数字与渐变布局关键词后，
+  // 若仍留有字母/函数残留（未列入黑名单的命名色、rgb/hsl 等），判为无法识别并拒绝部分分析。
+  let leftover=body
+    .replace(/#[0-9a-fA-F]{6}\b/g,' ').replace(/#[0-9a-fA-F]{3}\b/g,' ')
+    .replace(/\d+(\.\d+)?%/g,' ').replace(/\d+deg/g,' ').replace(/\d+/g,' ')
+    .replace(/\b(linear|radial|conic|gradient|circle|ellipse|closest-side|closest-corner|farthest-side|farthest-corner|to|top|bottom|left|right|center|at|from|side|corner|extent|shape|position)\b/gi,' ')
+    .replace(/[,()]/g,' ').trim();
+  if(leftover){
+    return {error:__gEn
+      ? 'Unrecognised colour stop: only 3/6-digit #hex stops are analyzed. Convert named/rgb/hsl/transparent colours to #RRGGBB first.'
+      : '存在未识别的色标：仅分析 3/6 位 #hex 色标，请先把命名色、rgb/hsl 或透明色转成 #RRGGBB。'};
+  }
   const n=found.length;
   const out=found.map(f=>({color:f.color,pos:f.pos}));
   // CSS 色标位置规则：首尾缺省分别为 0/100；显式位置按前一个位置做单调回退；

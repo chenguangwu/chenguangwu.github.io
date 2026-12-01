@@ -98,6 +98,53 @@ function metronomeStaticChecks() {
   ];
 }
 
+// 第1批：图片取色器放大镜居中、历史恢复清坐标、通用快照口径三项静态回归。
+function imagePickerStaticChecks() {
+  const src = fs.readFileSync(path.join(__dirname, "..", "tools", "design", "image-color-picker.html"), "utf8");
+  return [
+    {
+      name: "IPC 放大镜以选中像素为中心，边缘补透明而非裁剪拉伸",
+      ok: /const SIZE = 5, HALF = 2;/.test(src)
+        && !/canvas\.width - 5/.test(src)
+        && /getImageData\(sx, sy, 1, 1\)/.test(src),
+    },
+    {
+      name: "IPC 恢复历史颜色快照时清理残留取样坐标与放大镜",
+      ok: /function __ipcClearPickPosition\(\)/.test(src)
+        && /__pickPos = null;/.test(src)
+        && /__ipcClearPickPosition\(\);/.test(src),
+    },
+    {
+      name: "IPC 通用快照排除文件/坐标/背景过程控件",
+      ok: /__image_color_pickerSnapSkip=\{fileInput:1,pickBgMode:1,pickCustomBg:1,pickX:1,pickY:1\}/.test(src),
+    },
+  ];
+}
+
+// 第1批：颜色选择器透明度守卫、透明合成分析卡、扩展历史回填重建状态三项静态回归。
+function colorPickerBatch1StaticChecks() {
+  const src = fs.readFileSync(path.join(__dirname, "..", "tools", "design", "color-picker.html"), "utf8");
+  return [
+    {
+      name: "CP 透明度无效/越界纳入统一无效状态并锁复制",
+      ok: /__setColorInputInvalid\(true, badMsg\)/.test(src) && /__setColorInputInvalid\(false, ''\)/.test(src),
+    },
+    {
+      name: "CP 分析卡白/黑底对比度按当前透明度合成到对应背景",
+      ok: /const ow = \[Math\.round\(r\*aF\+255\*\(1-aF\)\)/.test(src)
+        && /const ob = \[Math\.round\(r\*aF\)/.test(src)
+        && /crWhiteW/.test(src) && /crBlackB/.test(src)
+        && !/1\.05 \/ \(luminance \+ 0\.05\)/.test(src)
+        && !/\(luminance \+ 0\.05\) \/ 0\.05/.test(src),
+    },
+    {
+      name: "CP 扩展历史回填从记录重建统一 state 后再 update",
+      ok: /function __colorPickerRestoreState\(rec\)/.test(src)
+        && /__colorPickerRestoreState\(rec\);/.test(src),
+    },
+  ];
+}
+
 // 648 复核失败：DTD 内部子集被整段抽出的约定未覆盖空白压缩；CSV 的 ok 算了却没写进导出。
 function batch202StaticChecks(){
   const out=[];
@@ -2011,6 +2058,22 @@ const CASES = [
     "ref": "WCAG 相邻色标对比度：粘贴纯黑(#000000)→纯白(#ffffff)渐变，相对亮度 0 与 1，对比度=(1+0.05)/(0+0.05)=21.00:1。默认 667eea/764ba2 约 1.35:1，输入为空或注入失败即不命中。"
   },
   {
+    // 第1批：未列入黑名单的命名色必须整段拒绝分析，不能忽略该色标只按黑白出对比度。
+    "slug": "design/gradient",
+    "inputs": { "cssCheck": "linear-gradient(#000000, rebeccapurple, #ffffff)" },
+    "clicks": ["checkContrast();document.getElementById('__tbProbe').textContent='GNAM='+document.getElementById('cssCheckResult').textContent;"],
+    "expect": ["存在未识别的色标"],
+    "ref": "第1批：rebeccapurple 不在旧黑名单内，旧正则只提取 #hex、把该命名色忽略并按黑白计算。修复后去除已识别 hex/数字/布局关键词仍残留字母 ⇒ 判未识别并拒绝部分分析。旧实现报告黑白 21.00:1，不含该拒绝提示 ⇒ 强判别。"
+  },
+  {
+    // 第1批：四/八位带 alpha 的 hex 不做透明合成，拒绝部分分析。
+    "slug": "design/gradient",
+    "inputs": { "cssCheck": "linear-gradient(#000000, #0000, #ffffff)" },
+    "clicks": ["checkContrast();document.getElementById('__tbProbe').textContent='GALPHA='+document.getElementById('cssCheckResult').textContent;"],
+    "expect": ["四位/八位 hex 含透明度"],
+    "ref": "第1批：#0000 为四位带 alpha hex，relLum 无法计算；旧实现跳过该对、至少一对成功仍报告黑白 21.00:1。修复后直接拒绝并说明。默认态不含 ⇒ 强判别。"
+  },
+  {
     "slug": "design/grid-pattern",
     "inputs": {
       "bgColor": "abc123测试",
@@ -2961,6 +3024,13 @@ const CASES = [
   "expect": ["ALPHA hex=#FF7F7F rgb=rgb(255, 127, 127)"],
   "ref": "D-N46 回归锁：预览区为白底（.preview-area background:#fff），50% 透明纯红像素在画面上呈现 rgb(255,127,127)，取色必须与之一致。注入 data=[255,0,0,128] 后按白底合成得 #FF7F7F；旧实现直取 RGB 三通道得 #FF0000（且全透明像素得 #000000）⇒ 强判别。探针仅由 clicks 生成，默认态无该串 ⇒ 零逃生。"
 },
+{
+  // 第1批：通用历史结果文本取实际取出色，不再读预览区图片/缩小提示。
+  slug: "design/image-color-picker",
+  clicks: ["canvas={width:10,height:10};ctx={getImageData:function(){return {data:[255,0,0,128]};}};var __el={getBoundingClientRect:function(){return {left:0,top:0,width:10,height:10};}};pickColor({clientX:1,clientY:1},__el);document.getElementById('__tbProbe').textContent='RES='+__image_color_pickerResText();"],
+  expect: ["RES=#FF7F7F rgb(255, 127, 127) hsl(0, 100%, 75%)"],
+  ref: "第1批：50% 透明纯红按白底合成 #FF7F7F，独立复算 HSL=(0,100%,75%)。ResText 改读 #hex/#rgb/#hsl 实际颜色；旧实现读 #output 预览区文本（图片/缩小提示）⇒ 不含该色值串。",
+},
 // ── B 类：导出失败必须可见（toDataURL/toBlob 抛异常或返回 null 时不得静默）──
 ...[
   {
@@ -3139,6 +3209,29 @@ const CASES = [
   clicks: ["onHexInput();"],
   expect: ["rgb(17, 34, 51)"],
   ref: "D-N32：旧实现 hexToRgb 只接受 3/6 位，8 位 #RRGGBBAA 被判非法、颜色停留默认 #4151e1；修复后支持 8 位并解析 alpha ⇒ rgb(17, 34, 51)。默认态不含 ⇒ 强判别。",
+},
+{
+  // 第1批：透明度输入为空须纳入统一无效状态并锁复制，不能沿用旧 state.a 复制 RGBA/HSLA。
+  slug: "design/color-picker",
+  inputs: { alphaInput: "" },
+  clicks: ["onAlphaInput();document.getElementById('__tbProbe').textContent='ALPHAINV invalid='+__colorInputInvalid+' copyDisabled='+document.getElementById('copyAllBtn').disabled;"],
+  expect: ["ALPHAINV invalid=true copyDisabled=true"],
+  ref: "第1批：透明度为空时 onAlphaInput 必须调 __setColorInputInvalid(true)（__colorInputInvalid=true、复制全部按钮 disabled）。旧实现仅标红返回，RGBA/HSLA 与复制仍用旧 state.a ⇒ invalid=false、copyDisabled=false，不命中。默认透明度 100 合法 ⇒ 不含哨兵。",
+},
+{
+  // 第1批：透明度越界同样置无效。
+  slug: "design/color-picker",
+  inputs: { alphaInput: "150" },
+  clicks: ["onAlphaInput();document.getElementById('__tbProbe').textContent='ALPHAOUT invalid='+__colorInputInvalid;"],
+  expect: ["ALPHAOUT invalid=true"],
+  ref: "第1批：透明度 150% 越界须置无效并锁复制；旧实现标红但不置无效。默认 100 合法 ⇒ 不含。",
+},
+{
+  // 第1批：扩展历史回填须从记录重建统一 state，而不是写回输入后从不变化的 state 重绘。
+  slug: "design/color-picker",
+  clicks: ["state.h=10;state.s=20;state.l=30;state.a=1;__colorPickerRestoreState({rInput:'255',gInput:'0',bInput:'0',alphaInput:'50'});document.getElementById('__tbProbe').textContent='REST h='+Math.round(state.h)+' s='+Math.round(state.s)+' l='+Math.round(state.l)+' a='+state.a;"],
+  expect: ["REST h=0 s=100 l=50 a=0.5"],
+  ref: "第1批：rgb(255,0,0) 独立复算 HSL=(0,100%,50%)，透明度 50% ⇒ a=0.5。旧实现回填输入后直接 update()，从不变化的 state 重绘覆盖输入 ⇒ 仍为旧 10/20/30/1；桩内旧版无该辅助函数 ⇒ 抛错不命中。",
 },
 {
   slug: "design/shadow-generator-advanced",
@@ -3922,7 +4015,7 @@ async function main() {
     }
   }
 
-  const stat = designRework648StaticChecks().concat(batch202StaticChecks(), metronomeStaticChecks(), asciiHistoryGuardChecks(), dotPatternEventBindingChecks(), copyFeedbackStaticChecks(), favoriteAndLayerChecks(), colorDeepDiveContrastFaqChecks(), fontPairingCjkStackChecks(), fontPreviewPlatformChecks(), paletteSourceChecks());
+  const stat = designRework648StaticChecks().concat(batch202StaticChecks(), metronomeStaticChecks(), asciiHistoryGuardChecks(), dotPatternEventBindingChecks(), copyFeedbackStaticChecks(), favoriteAndLayerChecks(), colorDeepDiveContrastFaqChecks(), fontPairingCjkStackChecks(), fontPreviewPlatformChecks(), paletteSourceChecks(), imagePickerStaticChecks(), colorPickerBatch1StaticChecks());
   const staticFails = stat.filter((s) => !s.ok);
   for (const s of staticFails) console.log("❌ [static] " + s.name);
 
