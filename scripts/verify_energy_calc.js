@@ -359,6 +359,30 @@ const CASES = [
     expect: ["63.01"],
     ref: "Σ10^(Li/10) = 10^6+10^6 = 2×10^6；L = 10×log₁₀(2×10^6) = 63.01 dB（两个相同声源叠加 +3.01 dB）",
   },
+  {
+    slug: "energy/calculator-calc-4",
+    inputs: { data: "50" },
+    expect: ["50.00", "较安静（主观参考）"],
+    ref: "中间区间 [45,60)：旧代码在该分支先访问未赋值的 grade['cls'] 抛 TypeError；单输入 50 不得报错，总声级 50.00 dB，等级为「较安静（主观参考）」。"
+  },
+  {
+    slug: "energy/calculator-calc-4",
+    inputs: { data: "60,abc" },
+    expect: ["不是数字"],
+    ref: "逐 token 校验：abc 为非法项须逐项提示并中止，不得静默只用 60 出结果。"
+  },
+  {
+    slug: "energy/calculator-calc-4",
+    inputs: { data: "60abc" },
+    expect: ["不是数字"],
+    ref: "60abc 不得被 parseFloat 截前缀成 60，须判非法并阻止计算。"
+  },
+  {
+    slug: "energy/calculator-calc-4",
+    inputs: { data: "60\n60\n60\n60\n60\n60\n60\n60\n60\n60\n60" },
+    expect: ["70.41", "9.09%", "其余 1 项"],
+    ref: "11 个 60 dB：L=10·log₁₀(11×10^6)=70.41 dB；每项真实能量占比 1/11=9.09%，超过 10 项时其余合并为一行，不再把前 10 项占比硬编码为 0%。"
+  },
 
   // ── 阶梯电费 = Σ 各档电量 × 档位电价 ────────────────────────────
   {
@@ -429,7 +453,19 @@ const CASES = [
     // 注意：expect 的每一项都必须依赖 recArea（被测点）。不得混入 minArea/maxArea 等
     // 只依赖 factor 本身的项 ——「任一命中即通过」下，那类项会成为逃生通道（已实测）。
     expect: ["66.0", "3.5 次"],
-    ref: "推荐面积 = CADR×factor = 550×0.12 = 66.0 m²；最小 = (0.12−0.03)×550 = 49.5 m²；最大 = (0.12+0.02)×550 = 77.0 m²；换气次数 = 550/(66.0×2.4) = 3.5 次/h",
+    ref: "推荐面积 = CADR×factor = 550×0.12 = 66.0 m²；最小 = (0.12−0.03)×550 = 49.5 m²；最大 = (0.12+0.02)×550 = 77.0 m²；等效循环次数 = 550/(66.0×2.4) = 3.5 次/h",
+  },
+  {
+    slug: "energy/air-purifier-area",
+    "clicks": ["calc();document.getElementById('cadrInput').value='';document.getElementById('factorInput').value='';calc();var vt=document.getElementById('vizText').textContent;var bars=['minBar','recBar','maxBar'].map(function(id){return document.getElementById(id).textContent;}).join('|');document.getElementById('__tbProbe').textContent='APCLR '+((vt==='输入CADR值开始计算'&&bars==='0 m²|0 m²|0 m²')?'OK':'BAD vt='+vt+' bars='+bars);"],
+    "expect": ["APCLR OK"],
+    "ref": "有效计算后清空两项输入：vizText 回占位文案、三条面积 bar 回 0 m²，不得残留上次面积图示与结果。"
+  },
+  {
+    slug: "energy/air-purifier-area",
+    inputs: { cadrInput: "280", roomArea: "20", roomHeight: "2.8", targetAch: "5" },
+    expect: ["建议 CADR ≈ 280", "基本匹配"],
+    ref: "实际空间 20 m²×2.8 m×5 次/h ⇒ 需 CADR=280 m³/h，本机 280（100%）判基本匹配；该比较基于真实房间参数，区别于按反推面积估算的等效循环次数。"
   },
   {
     slug: "energy/convert-emission",
@@ -514,7 +550,13 @@ const CASES = [
     slug: "energy/energy-efficiency",
     inputs: { output: "15", input: "4", hours: "150", price: "0.8" },
     expect: ["3.75 COP / 能效比", "600.0 kWh", "958.6 kg CO₂"],
-    ref: "注入非默认(默认 output=10/input=3/hours=100/price=0.6)：能效比 COP = 15/4 = 3.75（效率 375%）；150 小时能耗 = 4×150 = 600.0 kWh ⇒ ¥480.00；相比 100% 效率（15 kWh×150 = 2,250 kWh）节电 1,650.0 kWh ⇒ 折合节碳 958.6 kg CO₂。默认态 3.33/300.0/… 均不命中。"
+    ref: "注入非默认(默认 output=10/input=3/hours=100/price=0.6)：输入为功率 kW，COP = 15/4 = 3.75（效率 375%）；总能耗 = 输入功率 4 kW×150 h = 600.0 kWh ⇒ ¥480.00；相比 100% 效率基准（15 kW×150 h = 2,250 kWh）节电 1,650.0 kWh ⇒ 折合节碳 958.6 kg CO₂。默认态 3.33/300.0/… 均不命中。"
+  },
+  {
+    slug: "energy/energy-efficiency",
+    inputs: { output: "10", input: "3", hours: "0", price: "0.6" },
+    expect: ["0.0 kWh", "¥0.00"],
+    ref: "零运行时间合法（守卫不拦 0）：总能耗 = 输入功率 3 kW×0 h = 0.0 kWh，费用 ¥0.00，基准差值为 0；COP 比值本身仍为 3.33。"
   },
   {
     slug: "energy/energy-calculator",
@@ -542,15 +584,35 @@ const CASES = [
     "ref": "第5批：有效计算后置零容量触发错误守卫，旧倍率标尺图表(resRefBar)与复制结果(lastResult)必须清空，不残留上一次有效输出；历史仅保留已保存记录。"
   },
   {
+    "slug": "energy/estimate-time-current",
+    "inputs": { "capacity": "3000", "current": "3020", "voltage": "3.7", "efficiency": "100", "startPct": "0" },
+    "expect": ["1h0m", "11.1 电池能量（Wh）", "1.01C 充电倍率"],
+    "ref": "分钟进位：需充入 3000 mAh，t=3000/(3020×1)=0.9934 h=59.6 min，总分钟四舍五入=60 ⇒ 卡片 1h0m（复制缓存 1 小时 0 分钟），不得出现 0 小时 60 分；Wh=3000×3.7/1000=11.1（卡片 toFixed(1)）；C 倍率=3020/3000=1.01C。"
+  },
+  {
+    "slug": "energy/estimate-time-current",
+    "inputs": { "capacity": "3000", "current": "0", "voltage": "3.7", "efficiency": "85", "startPct": "0" },
+    "expect": ["「充电电流（mA）」是本计算的分母，不能为 0。"],
+    "ref": "零电流作分母拦截，C 倍率不得出现 Infinity；错误态不记录历史。"
+  },
+  {
+    "slug": "energy/estimate-time-current",
+    "clicks": ["calc();document.getElementById('capacity').value='';calc();var tb=document.getElementById('estimate_time_currentTable').innerHTML;var ch=document.getElementById('estimate_time_currentChart').innerHTML;document.getElementById('__tbProbe').textContent='ETCCLR '+((lastResult===''&&tb===''&&ch==='')?'OK':'BAD');"],
+    "expect": ["ETCCLR OK"],
+    "ref": "必填项清空后错误守卫须清旧数据表、趋势图表与复制缓存，不残留上一次有效输出。"
+  },
+  {
     "slug": "energy/air-purifier-area",
     "inputs": {
       "cadrInput": "42",
       "factorInput": "42"
     },
     "expect": [
-      "大空间/办公区\n42\n42\n推荐适用 13 m² 房间\n11 m²\n推荐 13 m²\n13 m²\n11 最小面积 m² 13 推荐面积 m² 13 最大面积 m² 1.4"
+      "推荐适用 13 m² 房间",
+      "13 推荐面积 m²",
+      "1.4 等效循环"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"cadrInput\":\"42\",\"factorInput\":\"42\"}，输出区含「大空间/办公区\n42\n42\n推荐适用 13 m² 房间\n11 m²\n推荐 13 …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"cadrInput\":\"42\",\"factorInput\":\"42\"}，系数夹取 0.30 ⇒ 推荐面积 42×0.30=12.6→13 m²；等效循环=42/(12.6×2.4)=1.4 次/h；默认态不含 13 m² 推荐值 ⇒ 强判别。"
   },
   {
     "slug": "energy/assessor-water-quality",
