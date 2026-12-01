@@ -117,7 +117,13 @@ async function main() {
 { slug:"woodwork/detector-37", inputs:{moisture:"22",knotSize:"75",width:"150",knotCount:"8",bend:"7"}, expect:["三等品"], ref:"边界 mc=22%、节径比50%、每米8个、弯曲7：在三等演示档（mc 6–22%、节径比≤60%、节子≤10、弯曲≤8）内，判三等品。" },
 { slug:"woodwork/detector-37", inputs:{moisture:"22.1",knotSize:"0",width:"150",knotCount:"0",bend:"0"}, expect:["不合格品"], ref:"mc=22.1% 刚超22%上限：即便缺陷全为0也不进三等档，判不合格。" },
 { slug:"woodwork/detector-37", inputs:{moisture:"6",knotSize:"0",width:"150",knotCount:"0",bend:"0"}, expect:["二等品"], ref:"边界 mc=6%：在演示档6–22%内，缺陷为0落入二等品演示档。" },
-{ slug:"woodwork/detector-37", inputs:{moisture:"18",knotSize:"0",width:"150",knotCount:"0",bend:"0"}, expect:["特等品"], ref:"边界 mc=18%：在8–18%达标区间内，缺陷为0落入特等品演示档。" }
+{ slug:"woodwork/detector-37", inputs:{moisture:"18",knotSize:"0",width:"150",knotCount:"0",bend:"0"}, expect:["特等品"], ref:"边界 mc=18%：在8–18%达标区间内，缺陷为0落入特等品演示档。" },
+{ slug:"woodwork/calculator-calc-15", inputs:{v0:"18",v1:"60",v2:"0.333",v3:"double",v4:"60",v5:"6"}, expect:["21.00","(W−2×端肩−中间榫肩)÷2"], ref:"双榫 T18/W60/比例0.333/端肩6：tt=5.994，单枚 tw=(60−12−5.994)/2=21.00 mm；结果表公式须含除以2。" },
+{ slug:"woodwork/desk-dimensions", inputs:{height:"170",scene:"standing",mon:"24",elbowM:"72",eyeM:"120"}, expect:["105 cm","162 cm","坐姿肘高/眼高不适用于站立场景"], ref:"站立场景忽略坐姿肘高72/眼高120，按站姿比例：桌高170×0.62=105、屏心170×0.95=162；结果须出现站姿提示，不得沿用72/120。" },
+{ slug:"woodwork/desk-dimensions", inputs:{height:"170",mon:"24"}, clicks:["var r=document.getElementById('result'),c=document.getElementById('dsdChart');document.getElementById('__tbProbe').textContent='DSDVIS '+(c.style.display==='none'&&r.style.display!=='none'?'OK':'BAD');"], expect:["DSDVIS OK"], ref:"默认优先展示计算结果区，趋势图作为辅助视图默认隐藏；计算后结果/错误可见。" },
+{ slug:"woodwork/analysis-cost-price", inputs:{data:"100,100.05",ref:"100",warn:"0.00001"}, expect:["0.00001","0.05%","触发"], ref:"阈值 0.00001% 按输入精度回显 0.00001（不得四舍五入成 0.0000%）；偏离 0.05%，严格大于阈值触发。" },
+{ slug:"woodwork/analysis-cost-price", inputs:{data:"100,101",ref:"100",warn:"1e-5"}, expect:["1.00e-5"], ref:"科学计数法阈值 1e-5 不得显示为整数 0；按科学计数法回显。" },
+{ slug:"woodwork/analysis-cost-price", inputs:{data:"100,102.5",ref:"100",warn:"2.5"}, expect:["2.50%","未触发"], ref:"偏离 2.5% 等于阈值 2.5%，严格大于不成立，不触发。" }
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });
