@@ -5183,6 +5183,49 @@ const CASES = [
     expect: ["EFF98_OK"],
     ref: "效应量配对与 U₃ 口径：单样本/配对输入分别标注 M/Md、SD/SDd、μ₀ 假设差值；U₃ 明说正态模型近似、不能由样本直接确定总体真实百分比。旧版把 μ₀ 混称「总体均值或配对差均值」并称 Φ(d) 为总体个体比例。",
   },
+  // ---- 第99批：UTM 反算投影域 / 跨带提示 / 度分秒方向标注 ----
+  {
+    slug: "science/latlon-utm-converter",
+    inputs: { utmZone: "50", utmHemisphere: "N", utmEasting: "500000", utmNorthing: "9350000" },
+    clicks: ["document.getElementById('utmZone').value='50';document.getElementById('utmHemisphere').value='N';document.getElementById('utmEasting').value='500000';document.getElementById('utmNorthing').value='9350000';convertUTM2LL();document.getElementById('utmNorthing').value='LLUBND_'+(String(document.getElementById('result-utm2ll').textContent||document.getElementById('result-utm2ll').innerHTML).indexOf('超出 UTM 标准投影范围')>=0?'OK':'BAD');"],
+    expect: ["LLUBND_OK"],
+    ref: "UTM 反算投影域：北移 9350000 m 反算纬度约 84.2°，已超出 UTM 标准投影 −80°~84°。旧版只校验 ±90°，会输出极区伪坐标；现拦截并提示改用 UPS。探针断言结果区出现「超出 UTM 标准投影范围」，旧版 ⇒ LLUBND_BAD。",
+  },
+  {
+    slug: "science/latlon-utm-converter",
+    inputs: { utmZone: "50", utmHemisphere: "N", utmEasting: "100000", utmNorthing: "4418504" },
+    clicks: ["document.getElementById('utmZone').value='50';document.getElementById('utmHemisphere').value='N';document.getElementById('utmEasting').value='100000';document.getElementById('utmNorthing').value='4418504';convertUTM2LL();document.getElementById('utmNorthing').value='LLUZONE_'+(String(document.getElementById('result-utm2ll').textContent||document.getElementById('result-utm2ll').innerHTML).indexOf('常规 UTM 分带为第 49 带')>=0?'OK':'BAD');"],
+    expect: ["LLUZONE_OK"],
+    ref: "跨带反算提示：第 50 带中央经线 117°E，东移 100000 m（中央经线以西 400 km）反算经度约 113.5°E，该点常规分带为第 49 带。现按输入带号继续计算但明确提示跨带、变形随距中央经线增大，不再静默给出跨带结果。旧版无此提示 ⇒ LLUZONE_BAD。",
+  },
+  {
+    slug: "science/latlon-utm-converter",
+    inputs: { lat: "31", lon: "121" },
+    clicks: ["convertLL2UTM()"],
+    expect: ["纬度（度分秒，+北/−南）", "经度（度分秒，+东/−西）"],
+    ref: "度分秒方向标注：输出改用「+北/−南、+东/−西」标签说明符号约定（度分秒先按总角秒四舍五入再拆分，59′60″ 会进位）。默认经纬度 39.9042/116.4074 也含同样标签，故配合北纬 31/东经 121 的带号 51 口径锁定本用例。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: { utmZone: "50", utmHemisphere: "N", utmEasting: "449345.061", utmNorthing: "4417292.495" },
+    clicks: ["document.getElementById('utmZone').value='50';document.getElementById('utmHemisphere').value='N';document.getElementById('utmEasting').value='449345.061';document.getElementById('utmNorthing').value='4417292.495';convertUTMToLatLon();document.getElementById('utmEasting').value='ASTRLL_'+(String(document.getElementById('utmReverseResult').textContent||document.getElementById('utmReverseResult').innerHTML).indexOf('116.4074')>=0?'OK':'BAD');"],
+    expect: ["ASTRLL_OK"],
+    ref: "天文工具箱反算单位修复：39.9042°N/116.4074°E 的正算结果 50N 449345.061E 4417292.495N 反算回应为 116.4074°E。旧版 lon0 用角度值直接与弧度级数相加，经度被放大 57.3 倍成 6700° 而触发「不匹配」误报；现 lon0 转弧度，恢复正确反算。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: { utmZone: "50", utmHemisphere: "N", utmEasting: "500000", utmNorthing: "9350000" },
+    clicks: ["document.getElementById('utmZone').value='50';document.getElementById('utmHemisphere').value='N';document.getElementById('utmEasting').value='500000';document.getElementById('utmNorthing').value='9350000';convertUTMToLatLon();document.getElementById('utmNorthing').value='ASTRBND_'+(String(document.getElementById('utmReverseResult').textContent||document.getElementById('utmReverseResult').innerHTML).indexOf('超出 UTM 标准投影范围')>=0?'OK':'BAD');"],
+    expect: ["ASTRBND_OK"],
+    ref: "天文工具箱 UTM 反算投影域：与 latlon 页统一为 −80°~84°，北移 9350000 m 反算约 84.2°N 时拦截并提示极区应使用 UPS。旧版仅查 ±90° ⇒ ASTRBND_BAD。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: { utmZone: "50", utmHemisphere: "N", utmEasting: "100000", utmNorthing: "4418504" },
+    clicks: ["document.getElementById('utmZone').value='50';document.getElementById('utmHemisphere').value='N';document.getElementById('utmEasting').value='100000';document.getElementById('utmNorthing').value='4418504';convertUTMToLatLon();document.getElementById('utmNorthing').value='ASTRZONE_'+(String(document.getElementById('utmReverseResult').textContent||document.getElementById('utmReverseResult').innerHTML).indexOf('常规 UTM 分带为第 49 带')>=0?'OK':'BAD');"],
+    expect: ["ASTRZONE_OK"],
+    ref: "天文工具箱跨带提示：第 50 带东移 100000 m 反算约 113.5°E，常规分带第 49 带；现提示跨带变形而非静默输出。旧版无提示 ⇒ ASTRZONE_BAD。",
+  }
 ];
 
 // ---------------------------------------------------------------- main

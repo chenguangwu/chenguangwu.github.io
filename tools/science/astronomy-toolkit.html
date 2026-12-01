@@ -956,7 +956,7 @@ function latLonToUTM(lat, lon) {
 }
 
 function utmToLatLon(zone, easting, northing, isNorth) {
-  var lon0 = (zone - 1) * 6 - 180 + 3;
+  var lon0 = degToRad((zone - 1) * 6 - 180 + 3); // 中央经线须用弧度参与级数，否则反算经度会放大 57.3 倍
   var x = easting - 500000;
   var y = isNorth ? northing : (northing - 10000000);
 
@@ -1051,10 +1051,13 @@ function convertUTMToLatLon() {
 
   var latDir = result.lat >= 0 ? 'N' : 'S';
   var lonDir = result.lon >= 0 ? 'E' : 'W';
+  var standardZone=__utmZoneFor(result.lat,result.lon);
+  var enZone=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var zoneNote=standardZone!==zone?(enZone?'<p style="color:var(--warning);">The standard UTM zone for this point is '+standardZone+', but zone '+zone+' was used: this is a cross-zone projection, and distortion grows with distance from the central meridian. Prefer the standard zone unless you have a specific reason.</p>':'<p style="color:var(--warning);">该点常规 UTM 分带为第 '+standardZone+' 带，当前按第 '+zone+' 带反算：属于跨带投影，离中央经线越远变形越大；无特殊要求时建议改用常规分带。</p>'):'';
 
   const __h9='<p><strong>纬度</strong>：' + Math.abs(result.lat).toFixed(6) + '° ' + latDir + '</p>' +
     '<p><strong>经度</strong>：' + Math.abs(result.lon).toFixed(6) + '° ' + lonDir + '</p>' +
-    '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">十进制：' + result.lat.toFixed(6) + ', ' + result.lon.toFixed(6) + '</p>';if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){document.getElementById('utmReverseResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('utmReverseResult').innerHTML=__h9;
+    '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">十进制：' + result.lat.toFixed(6) + ', ' + result.lon.toFixed(6) + '</p>' + zoneNote;if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){document.getElementById('utmReverseResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('utmReverseResult').innerHTML=__h9;
 
   // Auto-fill forward conversion fields
   document.getElementById('latInput').value = result.lat.toFixed(6);
