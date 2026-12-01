@@ -598,9 +598,10 @@ const CASES = [
       "caseType": "divorce"
     },
     "expect": [
-      "divorce\n42\n案件类型：离婚案件（50-300元，财产超20万部分0.5%） 标的金额： 42"
+      "未主张财产分割",
+      "200.00"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"amount\":\"42\",\"caseType\":\"divorce\"}，输出区含「divorce\n42\n案件类型：离婚案件（50-300元，财产超20万部分0.5…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "L-第1批：离婚未勾选财产分割 ⇒ 只收基础估算 200 元，不加收 0.5%；标的 42 元不触发超 20 万加收。默认态（财产 10 万）不含该未主张分割串 ⇒ 强判别。"
   },
   {
     "slug": "legal/double-wage-no-contract",
@@ -1000,7 +1001,22 @@ const CASES = [
 { slug:"legal/severance-pay", inputs:{"workYears":"3","monthlySalary":"10000","salaryCap":"0","terminationType":"legal_plus"}, clicks:["calculate();"], expect:["N+1","40,000"], ref:"L-N9：合法解除未提前通知应出 N+1，3 年×10000=30000，加代通知金 10000=40000。" },
 { slug:"legal/court-fee", inputs:{"caseType":"property","amount":"-1"}, clicks:["calculate();"], expect:["请输入大于 0"], ref:"L-N11：财产案件标的为负不得按 50 元收费。" },
 
-{ slug:"legal/divorce-property", inputs:{houseValue:"100000",splitRatio:"custom",customRatio:"0"}, expect:["分割比例：我方 0% / 对方 100%","我方应得：0 元","对方应得：100,000 元"], ref:"自定义比例 0% 合法（全归对方）：10 万净资产 ⇒ 我方 0、对方 10 万，不得回落 50% 各 5 万。" }
+{ slug:"legal/divorce-property", inputs:{houseValue:"100000",splitRatio:"custom",customRatio:"0"}, expect:["分割比例：我方 0% / 对方 100%","我方应得：0 元","对方应得：100,000 元"], ref:"自定义比例 0% 合法（全归对方）：10 万净资产 ⇒ 我方 0、对方 10 万，不得回落 50% 各 5 万。" },
+
+// ---- legal 第1批（2026-12-01）：诉讼费勾选生效 / 空态负数分流 / 行政子类 ----
+{ slug:"legal/court-fee", inputs:{caseType:"divorce", amount:"500000"}, checkIds:["hasPropertySplit"], expect:["1,700.00","财产超 20 万部分 0.5%"], ref:"L-第1批：离婚勾选财产分割、标的 50 万 ⇒ 基础 200 + (50万−20万)×0.5%=1,500 ⇒ 1,700.00；未勾选不得加收。" },
+{ slug:"legal/court-fee", inputs:{caseType:"divorce", amount:"500000"}, expect:["200.00","未主张财产分割"], ref:"L-第1批：离婚未勾选财产分割 ⇒ 即使标的 50 万也只收基础 200 元，0.5% 加收不生效（卡片：勾选不影响计算）。" },
+{ slug:"legal/court-fee", inputs:{caseType:"divorce", amount:"1000000"}, checkIds:["hasPropertySplit"], expect:["4,200.00"], ref:"L-第1批：离婚勾选、标的 100 万 ⇒ 200 + (100万−20万)×0.5%=4,000 ⇒ 4,200.00。" },
+{ slug:"legal/court-fee", inputs:{caseType:"administrative", adminSub:"tm_patent"}, expect:["100.00","商标/专利/海事"], ref:"L-第1批：商标/专利/海事行政案件每件 100 元。" },
+{ slug:"legal/court-fee", inputs:{caseType:"administrative"}, expect:["50.00","其他行政案件"], ref:"L-第1批：其他行政案件每件 50 元（默认子类）。" },
+{ slug:"legal/court-fee", inputs:{caseType:"ipr", amount:""}, expect:["500.00","无争议金额"], ref:"L-第1批：知识产权案件不填争议金额 ⇒ 按无争议金额每件 500 元估算，不应被空态守卫拦住。" },
+{ slug:"legal/court-fee", inputs:{caseType:"ipr", amount:"-5"}, expect:["知识产权争议金额不能为负"], ref:"L-第1批：IPR 负标的属无效输入，须停止出结果，不得按无争议金额 500 元收费。" },
+{ slug:"legal/court-fee", inputs:{caseType:"property", amount:"250000"}, expect:["5,050.00"], ref:"L-第1批：财产案件 25 万落在 20–50 万档：250,000×1.5%+1,300=5,050.00。" },
+
+// ---- legal 第1批：离婚财产自定义比例越界拦截（卡片复核：现状已带 0–100 校验，补判别用例）----
+{ slug:"legal/divorce-property", inputs:{houseValue:"100000", splitRatio:"custom", customRatio:"120"}, expect:["自定义比例必须在 0–100 之间"], ref:"L-第1批：自定义我方比例 120% 越界须拒绝，不得算出我方 120,000 / 对方 −20,000。" },
+{ slug:"legal/divorce-property", inputs:{houseValue:"100000", splitRatio:"custom", customRatio:"-5"}, expect:["自定义比例必须在 0–100 之间"], ref:"L-第1批：自定义比例 −5% 越界须拒绝。" },
+{ slug:"legal/divorce-property", inputs:{houseValue:"100000", splitRatio:"custom", customRatio:"100"}, expect:["分割比例：我方 100% / 对方 0%","我方应得：100,000 元","对方应得：0 元"], ref:"L-第1批：自定义 100% 合法（全归我方）：10 万净资产 ⇒ 我方 100,000、对方 0。" }
 ];
 
 // ---------------------------------------------------------------- main

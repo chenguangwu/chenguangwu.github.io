@@ -149,7 +149,7 @@
     <div class="input-row">
       <div>
         <label for="caseType">案件类型</label>
-        <select id="caseType" onchange="calculate()">
+        <select id="caseType" onchange="onCaseTypeChange()">
           <option value="property">财产案件</option>
           <option value="divorce">离婚案件</option>
           <option value="labor">劳动争议</option>
@@ -162,14 +162,22 @@
         <input type="number" id="amount" value="100000" oninput="calculate()" placeholder="如 100000">
       </div>
     </div>
-    
+
+    <div id="adminSubRow" style="display:none;margin-top:8px;">
+      <label for="adminSub">行政案件子类</label>
+      <select id="adminSub" onchange="calculate()">
+        <option value="general">其他行政案件（50 元/件）</option>
+        <option value="tm_patent">商标/专利/海事行政案件（100 元/件）</option>
+      </select>
+    </div>
+
     <div class="checkbox-row">
-      <label><input type="checkbox" id="hasPropertySplit" onchange="toggleDivorce()"> 离婚涉及财产分割</label>
+      <label id="divorceSplitRow" style="display:none;"><input type="checkbox" id="hasPropertySplit" onchange="toggleDivorce()"> 离婚涉及财产分割</label>
       <label><input type="checkbox" id="simplified" onchange="calculate()"> 简易程序/调解/撤诉（减半）</label>
     </div>
-    
+
     <div id="divorceProperty" style="display:none;margin-top:8px;">
-      <p style="font-size:13px;color:var(--text-muted);">离婚案件每件50-300元，财产超过20万部分按0.5%交纳</p>
+      <p style="font-size:13px;color:var(--text-muted);">离婚案件每件 50–300 元（本工具按 200 元估算，各地法院略有差异）；勾选「涉及财产分割」且财产总额超过 20 万元的，超过部分按 0.5% 加收。</p>
     </div>
     
     <div class="toolbar">
@@ -231,8 +239,8 @@
 <li>离婚案件涉及财产分割的，超出 20 万元部分按 0.5% 加收。</li>
 <li>适用简易程序、调解结案或撤诉的，诉讼费可减半收取。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">财产案件标的 50 万元</div><div class="dd-ex-body">分段累计：≤1 万收 50；1–10 万部分 2.5%−200；10–20 万部分 2%+300；20–50 万部分 1.5%+1300。50 万 = 500000×1.5% + 1300 = 7500 + 1300 = 8800 元。</div></div>
-<div class="dd-example"><div class="dd-ex-title">离婚含 50 万财产分割</div><div class="dd-ex-body">离婚基础受理费 50–300 元，另对超过 20 万元部分按 0.5% 加收：(50万−20万)×0.5% = 1500 元，合计约 1550 元（不含基础浮动）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">财产案件标的 50 万元</div><div class="dd-ex-body">分段累计：1 万元以下部分收 50 元；1 万–10 万元部分 (10万−1万)×2.5% = 2,250 元；10 万–20 万元部分 (20万−10万)×2% = 2,000 元；20 万–50 万元部分 (50万−20万)×1.5% = 4,500 元；合计 50+2,250+2,000+4,500 = 8,800 元。右侧速算表中的「费率+速算增加数」是对应总标的额所在区间的整体速算公式（如 50 万落在 20–50 万档：500,000×1.5%+1,300 = 8,800 元），并非对各段金额分别套用的公式。</div></div>
+<div class="dd-example"><div class="dd-ex-title">离婚含 50 万财产分割</div><div class="dd-ex-body">离婚基础受理费按 200 元估算（法定区间 50–300 元，各地法院略有差异）；勾选「涉及财产分割」且财产总额超过 20 万元的，超过部分按 0.5% 加收：(50万−20万)×0.5% = 1,500 元，合计约 1,700 元（未减半；最终以受理法院核定为准，本估算不构成法律意见）。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>诉讼费谁先交、最终谁承担？</dt><dd>由原告预交，案件审结后由败诉方负担；部分胜诉部分败诉的按比例分担；调解、撤诉的减半。</dd>
@@ -271,6 +279,17 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+function syncCaseTypeUI(){
+  var t = document.getElementById('caseType').value;
+  document.getElementById('divorceSplitRow').style.display = t==='divorce' ? '' : 'none';
+  document.getElementById('adminSubRow').style.display = t==='administrative' ? '' : 'none';
+  if(t!=='divorce'){ document.getElementById('hasPropertySplit').checked = false; }
+  document.getElementById('divorceProperty').style.display = document.getElementById('hasPropertySplit').checked ? 'block' : 'none';
+}
+function onCaseTypeChange(){
+  syncCaseTypeUI();
+  calculate();
+}
 function toggleDivorce(){
   document.getElementById('divorceProperty').style.display = document.getElementById('hasPropertySplit').checked ? 'block' : 'none';
   calculate();
@@ -278,73 +297,103 @@ function toggleDivorce(){
 
 function cfL(zh, en){ try{ if(typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn()) return en; }catch(e){} return zh; }
 var __cfD = null;
+// 注意：失败提示必须用「var 赋值的函数表达式」，不能写成顶层 function 声明——
+// verify 兜底循环会把顶层 function 当作计算函数无参调用，导致 __cfFail() 无参写出 ⚠ undefined。
+var __cfFail = function(zh, en){
+  __cfD = null;
+  document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ '+cfL(zh,en)+'</p>';
+};
+function propertyFee(a){
+  if(a <= 10000) return 50;
+  if(a <= 100000) return a * 0.025 - 200;
+  if(a <= 200000) return a * 0.02 + 300;
+  if(a <= 500000) return a * 0.015 + 1300;
+  if(a <= 1000000) return a * 0.01 + 3800;
+  if(a <= 2000000) return a * 0.009 + 4800;
+  if(a <= 5000000) return a * 0.008 + 6800;
+  if(a <= 10000000) return a * 0.007 + 11800;
+  if(a <= 20000000) return a * 0.006 + 21800;
+  return a * 0.005 + 41800;
+}
 function calculate(){
-// NUMCLR2：全部数值/日期输入为空时不输出 0 与结论
-var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number],input[type=date]'));
-if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
-  const type = document.getElementById('caseType').value;
-  const amount = parseFloat(document.getElementById('amount').value) || 0;
-  const simplified = document.getElementById('simplified').checked;
-  
+  var type = document.getElementById('caseType').value;
+  var rawAmt = String(document.getElementById('amount').value).trim();
+  var amtEmpty = rawAmt === '';
+  var amtNum = amtEmpty ? NaN : Number(rawAmt);
+  var amtBad = !amtEmpty && !Number.isFinite(amtNum);
+  var amtNeg = !amtEmpty && Number.isFinite(amtNum) && amtNum < 0;
+  var simplified = document.getElementById('simplified').checked;
+
+  if(amtBad){ __cfFail('标的金额须为有效数字，请检查输入。','The claim amount must be a valid number.'); return; }
+
   let fee = 0;
   let detail = '';
-  
-  function propertyFee(a){
-    if(a <= 10000) return 50;
-    if(a <= 100000) return a * 0.025 - 200;
-    if(a <= 200000) return a * 0.02 + 300;
-    if(a <= 500000) return a * 0.015 + 1300;
-    if(a <= 1000000) return a * 0.01 + 3800;
-    if(a <= 2000000) return a * 0.009 + 4800;
-    if(a <= 5000000) return a * 0.008 + 6800;
-    if(a <= 10000000) return a * 0.007 + 11800;
-    if(a <= 20000000) return a * 0.006 + 21800;
-    return a * 0.005 + 41800;
-  }
 
   switch(type){
     case 'property':
-      if(amount <= 0){ fee = 0; detail = cfL('请输入大于 0 的标的金额','Enter a claim amount above 0'); break; }
-      fee = propertyFee(amount);
+      if(amtEmpty || amtNum <= 0){ __cfFail('请输入大于 0 的标的金额。','Enter a claim amount above 0.'); return; }
+      fee = propertyFee(amtNum);
       detail = cfL('财产案件受理费','Property case acceptance fee');
       break;
-    case 'divorce':
-      fee = 200;
-      if(amount > 200000) fee += (amount - 200000) * 0.005;
-      detail = cfL('离婚案件（50-300元，财产超20万部分0.5%）','Divorce case (50-300 CNY; 0.5% on amount over 200k)');
+    case 'divorce': {
+      var split = document.getElementById('hasPropertySplit').checked;
+      if(amtNeg){ __cfFail('离婚财产金额不能为负，请检查标的金额。','The divorce property amount cannot be negative.'); return; }
+      var base = 200;
+      var surcharge = (split && Number.isFinite(amtNum) && amtNum > 200000) ? (amtNum - 200000) * 0.005 : 0;
+      fee = base + surcharge;
+      detail = split
+        ? cfL('离婚案件（基础 200 元估算，财产超 20 万部分 0.5%）','Divorce case (base ¥200 estimate; 0.5% on property above ¥200k)')
+        : cfL('离婚案件（基础 200 元估算，未主张财产分割）','Divorce case (base ¥200 estimate; no property division claimed)');
       break;
+    }
     case 'labor':
       fee = 10;
-      detail = cfL('劳动争议案件每件10元','Labor dispute 10 CNY per case');
+      detail = cfL('劳动争议案件每件 10 元','Labor dispute ¥10 per case');
       break;
     case 'ipr':
-      if(amount <= 0){ fee = 500; detail = cfL('知识产权案件（无争议金额，每件500元）','IP case (no disputed amount; 500 CNY per case)'); }
-      else { fee = propertyFee(amount); detail = cfL('知识产权案件（有争议金额，按财产案件标准计费）','IP case (disputed amount; charged under property-case rules)'); }
+      if(amtNeg){ __cfFail('知识产权争议金额不能为负，请检查输入。','The disputed IP amount cannot be negative.'); return; }
+      if(amtEmpty || amtNum === 0){
+        fee = 500;
+        detail = cfL('知识产权案件（无争议金额，每件 500 元估算）','IP case (no disputed amount; ¥500 per case estimate)');
+      } else {
+        fee = propertyFee(amtNum);
+        detail = cfL('知识产权案件（有争议金额，按财产案件标准计费）','IP case (disputed amount; charged under property-case rules)');
+      }
       break;
-    case 'administrative':
-      fee = 50;
-      detail = cfL('行政案件每件50元（商标/专利行政案件100元）','Administrative case 50 CNY (100 for trademark/patent)');
+    case 'administrative': {
+      var sub = document.getElementById('adminSub').value;
+      if(sub === 'tm_patent'){
+        fee = 100;
+        detail = cfL('商标/专利/海事行政案件每件 100 元','Trademark/patent/maritime administrative case ¥100 per case');
+      } else {
+        fee = 50;
+        detail = cfL('其他行政案件每件 50 元','Other administrative case ¥50 per case');
+      }
       break;
+    }
   }
-  
+
   let finalFee = fee;
   let reduction = '';
   if(simplified){
     finalFee = fee / 2;
     reduction = '<p>'+cfL('减半收取（简易程序/调解/撤诉）：','Reduced by half (summary procedure / mediation / withdrawal):')+'<strong>'+ToolBox.formatNumber(finalFee, 2)+'</strong> '+cfL('元','CNY')+'</p>';
   }
-  
-  __cfD = {type:type, detail:detail, amount:amount, fee:fee, finalFee:finalFee, simplified:simplified};
+
+  var __amtRowTypes = {property:1, divorce:1, ipr:1};
+  __cfD = {type:type, detail:detail, amount:(__amtRowTypes[type] && Number.isFinite(amtNum)) ? amtNum : null, fee:fee, finalFee:finalFee, simplified:simplified};
   let html = `<p>${cfL('案件类型：','Case type:')}${detail}</p>`;
-  html += `<p>${cfL('标的金额：','Subject amount:')}<strong>${ToolBox.formatNumber(amount)}</strong> ${cfL('元','CNY')}</p>`;
+  if(Number.isFinite(amtNum) && __amtRowTypes[type]) html += `<p>${cfL('标的金额：','Subject amount:')}<strong>${ToolBox.formatNumber(amtNum)}</strong> ${cfL('元','CNY')}</p>`;
   html += `<p>${cfL('全额受理费：','Full acceptance fee:')}<strong>${ToolBox.formatNumber(fee, 2)}</strong> ${cfL('元','CNY')}</p>`;
   if(reduction) html += reduction;
   html += `<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">`;
   html += `<p>${cfL('应预交诉讼费：','Court fee payable:')}<strong style="color:var(--primary);font-size:18px;">${ToolBox.formatNumber(finalFee, 2)}</strong> ${cfL('元','CNY')}</p>`;
-  html += `<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">${cfL('注：诉讼费由原告预交，最终由败诉方承担；适用简易程序、调解、撤诉可减半；申请执行、保全等另行收费','Note: the plaintiff advances the fee and the losing party ultimately bears it; summary procedure, mediation, or withdrawal halves it; execution and preservation fees are charged separately')}</p>`;
-  
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+cfL('⚠ 计算结果含无效值，请检查输入是否为有效正数。','⚠ Invalid input: please enter valid positive numbers.')+'</p>';return;}document.getElementById('result').innerHTML=__h0;
+  html += `<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">${cfL('注：诉讼费由原告预交，最终由败诉方承担；适用简易程序、调解、撤诉可减半；申请执行、保全等另行收费。本结果为理论估算，非法律意见，具体以受理法院核定为准。','Note: the plaintiff advances the fee and the losing party ultimately bears it; summary procedure, mediation, or withdrawal halves it; execution and preservation fees are charged separately. This estimate is not legal advice; the fee is subject to the court ruling.')}</p>`;
+
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){__cfFail('计算结果含无效值，请检查输入是否为有效正数。','Invalid input: please enter valid positive numbers.');return;}
+  document.getElementById('result').innerHTML=__h0;
 }
+syncCaseTypeUI();
 calculate();
 
 var __tb_cf0 = calculate;
@@ -358,27 +407,29 @@ function __cfExtras(){
     var series = [{name: cfL('金额','Amount'), data: data}];
     TBKit.chart.bar('#cfChart', { labels: labels, series: series, height:240, title: cfL('诉讼费构成','Court fee breakdown') });
     var mhead = [cfL('项目','Item'), cfL('金额(元)','Amount (CNY)')];
+    var amtLabel = D.amount == null ? '—' : ToolBox.formatNumber(D.amount);
     var mrows = [
       [cfL('案件类型','Case type'), D.detail],
-      [cfL('标的金额','Subject amount'), ToolBox.formatNumber(D.amount)],
+      [cfL('标的金额','Subject amount'), amtLabel],
       [cfL('全额受理费','Full acceptance fee'), ToolBox.formatNumber(D.fee,2)],
       [cfL('减半收取','Half reduction'), D.simplified? cfL('是','Yes'):cfL('否','No')],
       [cfL('应预交诉讼费','Court fee payable'), ToolBox.formatNumber(D.finalFee,2)]
     ];
     TBKit.matrix.table('#cfTable', { head: mhead, rows: mrows });
-    TBKit.history.record({ [cfL('类型','Type')]: D.detail, [cfL('标的','Amount')]: D.amount, [cfL('应预交','Payable')]: D.finalFee });
+    TBKit.history.record({ [cfL('类型','Type')]: D.detail, [cfL('标的','Amount')]: amtLabel, [cfL('应预交','Payable')]: D.finalFee });
     try{ TBKit.history.mount('#cfHist', function(d){ if(d){} }); }catch(e){}
   }catch(e){}
 }
-function __cfExport(){ if(typeof TBKit==='undefined') return; try{ TBKit.util.exportTable('#cfTable','court-fee.csv'); }catch(e){} }
+function __cfExport(){ if(typeof TBKit==='undefined') return; if(!__cfD) return; try{ TBKit.util.exportTable('#cfTable','court-fee.csv'); }catch(e){} }
 function __cfPresets(){
   try{
     TBKit.preset.bar('#cfPresets', [
-      { label:'财产·50万', labelEn:'Property · 500K', values:{ caseType:'property', amount:500000, simplified:false } },
-      { label:'离婚·100万', labelEn:'Divorce · 1M', values:{ caseType:'divorce', amount:1000000, simplified:false } },
-      { label:'劳动', labelEn:'Labor', values:{ caseType:'labor', amount:0, simplified:false } },
-      { label:'财产·简易', labelEn:'Property · Summary', values:{ caseType:'property', amount:800000, simplified:true } }
-    ], function(){ try{ calculate(); }catch(e){} });
+      { label:'财产·50万', labelEn:'Property · 500K', values:{ caseType:'property', amount:500000, hasPropertySplit:false, adminSub:'general', simplified:false } },
+      { label:'离婚·100万', labelEn:'Divorce · 1M', values:{ caseType:'divorce', amount:1000000, hasPropertySplit:true, adminSub:'general', simplified:false } },
+      { label:'劳动', labelEn:'Labor', values:{ caseType:'labor', amount:'', hasPropertySplit:false, adminSub:'general', simplified:false } },
+      { label:'行政·商标专利', labelEn:'Admin · TM/Patent', values:{ caseType:'administrative', amount:'', hasPropertySplit:false, adminSub:'tm_patent', simplified:false } },
+      { label:'财产·简易', labelEn:'Property · Summary', values:{ caseType:'property', amount:800000, hasPropertySplit:false, adminSub:'general', simplified:true } }
+    ], function(){ try{ syncCaseTypeUI(); calculate(); }catch(e){} });
   }catch(e){}
 }
 function __cfBoot(){ try{ __cfPresets(); }catch(e){} try{ calculate(); }catch(e){} }
