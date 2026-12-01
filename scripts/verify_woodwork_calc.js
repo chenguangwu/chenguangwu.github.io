@@ -88,7 +88,7 @@ const CASES = [
   ],
   "ref": "auto-restore"
 },
-{ slug:"woodwork/detector-32", inputs:{"hcho":"","loadForce":"","stability":"","cycles":""}, expect:["请填写甲醛释放量与力学耐久指标"], ref:"核心检测值留空不得给出合格/优秀评级（DETCLR）" }
+{ slug:"woodwork/detector-32", inputs:{"hcho":"","loadForce":"","stability":"","cycles":""}, expect:["请填写：甲醛释放量","耐久次数"], ref:"核心检测值留空不得给出合格/优秀评级（DETCLR）；缺项提示按字段逐项列出缺失项，中英文分支。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
@@ -107,7 +107,17 @@ async function main() {
 { slug:"woodwork/detector-37", inputs:{moisture:"14",knotSize:"25",width:"0",knotCount:"3",bend:"3"}, expect:["材宽须为大于 0"], ref:"材宽 0 会使节径比除零；必须拒绝。" },
 { slug:"woodwork/detector-37", inputs:{moisture:"14",knotSize:"25",width:"150",knotCount:"-1",bend:"3"}, expect:["每米节子数须为 ≥ 0 的整数"], ref:"负节子数量旧实现满足 ≤2 判特等；现拒绝。" },
 { slug:"woodwork/desk-dimensions", inputs:{height:"170",mon:"24",scene:"computer"}, clicks:["__desk_dimensionsExtras();document.getElementById('__tbProbe').textContent=document.getElementById('desk_dimensionsTable').innerText;"], expect:["桌高","推荐视距","输入：身高"], ref:"导出/明细表必须含桌高、推荐视距与输入，不能只列椅高/屏幕中心/桌深。" },
-{ slug:"woodwork/desk-dimensions", inputs:{height:"175"}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/woodwork/desk-dimensions.html','utf8');var ok=h.indexOf('sceneNameEn')>=0&&h.indexOf('sceneLabel')>=0;document.getElementById('__tbProbe').textContent='DESKEN '+(ok?'OK':'BAD');"], expect:["DESKEN OK"], ref:"英文态场景名必须用 sceneNameEn / sceneLabel，明细与导出不得混入中文场景名。" }
+{ slug:"woodwork/desk-dimensions", inputs:{height:"175"}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/woodwork/desk-dimensions.html','utf8');var ok=h.indexOf('sceneNameEn')>=0&&h.indexOf('sceneLabel')>=0;document.getElementById('__tbProbe').textContent='DESKEN '+(ok?'OK':'BAD');"], expect:["DESKEN OK"], ref:"英文态场景名必须用 sceneNameEn / sceneLabel，明细与导出不得混入中文场景名。" },
+{ slug:"woodwork/analysis-cost-price", inputs:{data:"3200,3300,3100,3400,3500",ref:"3000",warn:"15"}, expect:["3300.00","3500.00","+16.67%","触发"], ref:"默认连贯演示样本：均价3300.00、最新价3500.00、偏离基准3000为+16.67%，严格大于15%阈值触发预警；样本与基准价同口径同量级。" },
+{ slug:"woodwork/convert-30", inputs:{mci:"8",mcf:"8",k:"0.26",orig:"100"}, expect:["0.00 %","100.00 cm","无变化","尺寸不变"], ref:"初始/终了含水率相等（8→8）：有效差为0，收缩率0、尺寸不变，三态应显示“无变化/尺寸不变”，不得再写“尺寸减小”。" },
+{ slug:"woodwork/convert-30", inputs:{mci:"35",mcf:"40",k:"0.26",orig:"100"}, expect:["0.00 %","100.00 cm","无变化"], ref:"两者均高于纤维饱和点（35→40）：min 后有效含水率均为30，差为0，尺寸不变，不输出收缩/膨胀。" },
+{ slug:"woodwork/convert-30", inputs:{mci:"30",mcf:"12",k:"0.26",orig:"100"}, expect:["正方形截面面积估算"], ref:"截面面积按等边（正方形）假设标注：两方向同取原尺寸；结果行不得再出现“矩形截面面积估算”。" },
+{ slug:"woodwork/detector-32", inputs:{hcho:"0.8",loadForce:"",stability:"",cycles:""}, expect:["请填写：加载力","稳定性系数"], ref:"部分缺项：仅填甲醛时，缺项提示只列出未填的加载力/稳定性/耐久次数，不把已填字段列入。" },
+{ slug:"woodwork/detector-37", inputs:{moisture:"100",knotSize:"0",width:"150",knotCount:"0",bend:"0"}, expect:["不合格品","演示档范围"], ref:"含水率100%、其余缺陷为0：超出演示档6–22%上限，旧实现仅判 mc≥6 即落入三等品；新实现判不合格并提示超出演示档范围，不给出等级。" },
+{ slug:"woodwork/detector-37", inputs:{moisture:"22",knotSize:"75",width:"150",knotCount:"8",bend:"7"}, expect:["三等品"], ref:"边界 mc=22%、节径比50%、每米8个、弯曲7：在三等演示档（mc 6–22%、节径比≤60%、节子≤10、弯曲≤8）内，判三等品。" },
+{ slug:"woodwork/detector-37", inputs:{moisture:"22.1",knotSize:"0",width:"150",knotCount:"0",bend:"0"}, expect:["不合格品"], ref:"mc=22.1% 刚超22%上限：即便缺陷全为0也不进三等档，判不合格。" },
+{ slug:"woodwork/detector-37", inputs:{moisture:"6",knotSize:"0",width:"150",knotCount:"0",bend:"0"}, expect:["二等品"], ref:"边界 mc=6%：在演示档6–22%内，缺陷为0落入二等品演示档。" },
+{ slug:"woodwork/detector-37", inputs:{moisture:"18",knotSize:"0",width:"150",knotCount:"0",bend:"0"}, expect:["特等品"], ref:"边界 mc=18%：在8–18%达标区间内，缺陷为0落入特等品演示档。" }
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });
