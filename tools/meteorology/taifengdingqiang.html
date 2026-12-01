@@ -138,8 +138,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入台风中心最低海平面气压，用 Atkinson-Holliday 经验公式估算近中心最大风速，并判定台风强度等级。">Estimate tropical cyclone intensity category from flight-level and satellite wind data.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">台风定强经验公式（本页代码口径，Atkinson-Holliday）：ΔP=1010−中心气压 P_c（hPa）；最大风速 V=10.35×ΔP^0.615（节），换算 m/s=V×0.5144、km/h=m/s 值×3.6；蒲福风级按 [0.3,1.6,…,32.7] 阈值表取最大满足档（≥32.7 为 12 级）。校验：ΔP≤0 时风速按 0 处理，无强校验。判据：按 V(m/s) 分级（GB/T 19201）——&lt;10.8 热带扰动（未达 TD）、&lt;17.2 热带低压 TD、&lt;24.5 热带风暴 TS、&lt;32.7 强热带风暴 STS、&lt;41.5 台风 TY、&lt;51.0 强台风 STY、≥51.0 超强台风 SuperTY；≥41.5 建议紧急防台、≥32.7 启动应急响应。</div>
-      <p class="formula-desc">输入台风中心最低海平面气压，用 Atkinson-Holliday 经验公式估算近中心最大风速，并判定台风强度等级。</p>
+      <div class="formula-eq">台风定强经验公式（本页代码口径，Atkinson-Holliday）：ΔP=1010−中心气压 P_c（hPa）；最大风速 V=10.35×ΔP^0.615（节），换算 m/s=V×0.5144、km/h=m/s 值×3.6；蒲福风级按阈值表 [0.3,1.6,3.4,5.5,8.0,10.8,13.9,17.2,20.8,24.5,28.5,32.7] m/s 取最大满足档，满足第 i 档对应 i+1 级（&lt;0.3 为 0 级，≥32.7 为 12 级）。校验：中心气压留空时提示补填，不按 0 兜底；ΔP≤0（Pc≥1010 hPa）按本式不构成热带低压。判据：按 V(m/s) 分级（GB/T 19201）——&lt;10.8 热带扰动（未达 TD）、&lt;17.2 热带低压 TD、&lt;24.5 热带风暴 TS、&lt;32.7 强热带风暴 STS、&lt;41.5 台风 TY、&lt;51.0 强台风 STY、≥51.0 超强台风 SuperTY。本结果为经验估算，不替代官方定强与应急指令。</div>
+      <div class="formula-desc">输入台风中心最低海平面气压，用 Atkinson-Holliday 经验公式估算近中心最大风速，并判定台风强度等级。</div>
     </div>
     <div class="input-row">
       <div><div data-tb="preset" data-tb-presets='[{"label":"中心最低气压Pc(hPa)950","labelEn":"pc=950","values":{"pc":"950"}}]'></div>
@@ -180,6 +180,7 @@
         <li>Atkinson-Holliday 公式为西北太平洋热带气旋统计经验关系</li>
         <li>环境气压取 1010 hPa，对较弱系统估算偏高，仅供强度参考</li>
         <li>台风等级按中国《热带气旋等级》GB/T 19201 标准（2分钟平均风）</li>
+        <li>估算仅基于单一中心气压，未考虑风速平均时长、海域与观测方式，不替代官方定强与应急指令</li>
         <li>本工具纯前端运行，数据不会上传到服务器</li>
       </ul>
     </div>
@@ -194,18 +195,28 @@
 var lastResult='';
 function getNum(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function calc(){
-  var Pc=getNum('pc');
+  var pcEl=document.getElementById('pc');
+  var raw=String(pcEl.value==null?'':pcEl.value).trim();
+  var resBox=document.getElementById('res');
+  if(raw===''||isNaN(parseFloat(raw))){
+    lastResult='';
+    resBox.innerHTML='<p style="color:var(--danger)">⚠ 请填写中心最低气压 Pc (hPa) 后再计算。</p>';
+    return;
+  }
+  var Pc=parseFloat(raw);
   var dP=1010-Pc;
   var Vms=0,Vkn=0;
+  var belowCyclone=false;
   if(dP>0){Vkn=10.35*Math.pow(dP,0.615);Vms=Vkn*0.5144;}
-  // 蒲福风级
+  else{belowCyclone=true;}
+  // 蒲福风级（阈值 m/s 对应 1–12 级，满足第 i 档记 i+1 级）
   var beaufort=0;
   var bf=[0.3,1.6,3.4,5.5,8.0,10.8,13.9,17.2,20.8,24.5,28.5,32.7];
-  for(var i=0;i<bf.length;i++){if(Vms>=bf[i])beaufort=i;}
-  if(Vms>=32.7)beaufort=12;
+  for(var i=0;i<bf.length;i++){if(Vms>=bf[i])beaufort=i+1;}
   // 台风等级（中国 GB/T 19201）
   var level,cls,desc;
-  if(Vms<10.8){level='热带扰动(未达TD)';cls='grade-excellent';desc='风力未达热带低压标准。';}
+  if(belowCyclone){level='未达热带低压';cls='grade-excellent';desc='中心气压不低于环境参考气压 1010 hPa，按本经验式不构成热带低压。';}
+  else if(Vms<10.8){level='热带扰动(未达TD)';cls='grade-excellent';desc='风力未达热带低压标准。';}
   else if(Vms<17.2){level='热带低压 TD';cls='grade-good';desc='6-7级，中心附近最大风力较弱。';}
   else if(Vms<24.5){level='热带风暴 TS';cls='grade-good';desc='8-9级，已达命名标准。';}
   else if(Vms<32.7){level='强热带风暴 STS';cls='grade-pass';desc='10-11级，影响逐渐增强。';}
@@ -225,8 +236,9 @@ function calc(){
   html+='<div style="margin-top:12px;"><div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">强度参考（中心气压越低越强）</div>'+
     '<div class="progress-bar"><div class="progress-fill" style="width:'+Math.max(0,Math.min(100,(1000-Pc)/100*100)).toFixed(0)+'%;background:linear-gradient(90deg,#065F46,#FBBF24,#B91C1C,#7C3AED);"></div></div></div>';
   var tipClass=Vms>=41.5?'tip-error':Vms>=32.7?'tip-warn':Vms>=24.5?'tip-info':'tip-success';
-  var tip=Vms>=41.5?'超强/强台风，破坏力极大，需紧急防台避险。':Vms>=32.7?'台风级，破坏力较强，启动防台应急响应。':Vms>=24.5?'强热带风暴，注意大风和暴雨影响。':Vms>=17.2?'热带风暴，关注风雨变化。':'风力较弱，影响有限。';
+  var tip=Vms>=41.5?'估算为强/超强台风级别，破坏力极大；请以气象部门官方预警为准，提前做好避险准备。':Vms>=32.7?'估算达台风级别，破坏力较强；请关注官方防台通知，做好防风准备。':Vms>=24.5?'强热带风暴量级，注意大风和暴雨影响。':Vms>=17.2?'热带风暴量级，关注风雨变化。':'风力较弱，影响有限。';
   html+='<div class="tip-box '+tipClass+'" style="margin-top:12px;">'+tip+'</div>';
+  html+='<div style="font-size:12px;color:var(--text-muted);margin-top:8px;max-width:480px;margin-left:auto;margin-right:auto;">本结果为 Atkinson-Holliday 经验式估算，仅作强度参考，不替代气象部门官方定强与应急指令；实际风力以官方发布为准。</div>';
   const __g1=html;try{ if(typeof Vms==='number'&&isFinite(Vms)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:Vms,unit:'',bands:[{"lo":0,"hi":10.8,"label":{"zh":"热带扰动(未达TD)","en":"Tropical disturbance"},"color":"#065F46"},{"lo":10.8,"hi":17.2,"label":{"zh":"热带低压 TD","en":"TD"},"color":"#84CC16"},{"lo":17.2,"hi":24.5,"label":{"zh":"热带风暴 TS","en":"TS"},"color":"#92400E"},{"lo":24.5,"hi":32.7,"label":{"zh":"强热带风暴 STS","en":"STS"},"color":"#F97316"},{"lo":32.7,"hi":41.5,"label":{"zh":"台风 TY","en":"TY"},"color":"#B91C1C"},{"lo":41.5,"hi":51,"label":{"zh":"强台风 STY","en":"STY"},"color":"#8B5CF6"},{"lo":51,"hi":null,"label":{"zh":"超强台风 SuperTY","en":"Super TY"},"color":"#1D4ED8"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   lastResult='台风定强\n中心气压:'+Pc+'hPa (气压差'+dP.toFixed(0)+'hPa)\n最大风速:'+Vms.toFixed(1)+'m/s ('+Vkn.toFixed(1)+'节, '+(Vms*3.6).toFixed(1)+'km/h)\n蒲福风级:'+beaufort+'\n台风等级:'+level+'\n'+desc+'\n'+tip;
@@ -483,7 +495,7 @@ else document.addEventListener('DOMContentLoaded', __taifengdingqiangBoot);
       <li>Atkinson-Holliday 风速估算</li>
       <li>多单位风速换算</li>
       <li>蒲福风级与台风等级</li>
-      <li>防台应急建议</li>
+      <li>防台风险参考（非官方指令）</li>
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes">

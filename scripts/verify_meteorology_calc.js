@@ -14,7 +14,13 @@ const CASES = [
     slug: "meteorology/calc-55",
     inputs: { mode: "age", ageIn: "12" },
     expect: ["盈凸月 Waxing Gibbous", "15:45", "03:45", "2.8 距下次满月（天）"],
-    ref: "独立复算：注入非默认 mode=age/ageIn=12（默认走 date 模式）。illum=(1-cos(2π·12/29.530588853))/2=0.916→91.6%；phaseName: floor(12/29.53·8)%8=3→盈凸月/Waxing Gibbous；moonRiseSet rise=6+12/29.53·24=15.75→fmtTime 15:45，set=27.75→03:45；nextFull=|12-14.7653|=2.77→toFixed(1)=2.8。默认 date 模式按运行日，不含上述月龄/时刻串。"
+    ref: "独立复算：注入非默认 mode=age/ageIn=12（默认走 date 模式）。illum=(1-cos(2π·12/29.530588853))/2=0.916→91.6%；phaseName: floor(12/29.53·8)%8=3→盈凸月/Waxing Gibbous；moonRiseSet rise=6+12/29.53·24=15.75→fmtTime 15:45，set=27.75→03:45；nextFull 向前差=(14.7653−12+29.5306)%29.5306=2.77→toFixed(1)=2.8。默认 date 模式按运行日，不含上述月龄/时刻串。"
+  },
+  {
+    slug: "meteorology/calc-55",
+    inputs: { mode: "age", ageIn: "20" },
+    expect: ["24.3 距下次满月（天）"],
+    ref: "独立复算：月龄 20 天（已过满月 14.77）。旧代码取最短绝对距离 |20−14.7653|=5.2 天（误报成距上次满月）；向前差值=(14.7653−20+29.5306)%29.5306=24.30→24.3 天。默认 date 模式不含 24.3。"
   },
   {
     slug: "meteorology/calc-84",
@@ -63,6 +69,18 @@ const CASES = [
     inputs: { vis: "120", rt: "-5", v: "8" },
     expect: ["红色预警", "浓雾(红色)", "路面严重结冰(红色)"],
     ref: "独立复算：vis120/rt-5/v8。vis<200→visLv3/浓雾(红色)；rt<-3→iceLv3/路面严重结冰(红色)；v8<10→windLv0；maxLv=3→红色预警。默认态各档不同。"
+  },
+  {
+    slug: "meteorology/jiaotongqixianganquantishi",
+    inputs: { vis: "-5", rt: "5", v: "5" },
+    expect: ["能见度不能为负数（≥0 m）。"],
+    ref: "非法域：负能见度无物理意义，旧代码 Math.max(0,… ) 静默截为 0 后按良好能见度出结果；新守卫直接提示。默认 vis=300 不含该提示。"
+  },
+  {
+    slug: "meteorology/jiaotongqixianganquantishi",
+    inputs: { vis: "300", rt: "5", v: "-3" },
+    expect: ["风速不能为负数（≥0 m/s）。"],
+    ref: "非法域：负风速无物理意义，旧代码静默截为 0；新守卫直接提示。默认 v=12 不含该提示。"
   },
   {
     slug: "meteorology/lvyouqixiangzhishu",
@@ -179,6 +197,12 @@ const CASES = [
     ref: "独立复算：ΔT=30−15=15℃；H=15×125=1875m（默认 T25/Td15→ΔT10→1250m，须用 Td=15 使 ΔT 偏离默认）。默认态不出现 1875 m。"
   },
   {
+    slug: "meteorology/cloud-base-height",
+    inputs: {"T": "30", "Td": "15", "elev": "500"},
+    expect: ["2375 m 近似海拔高度（站点海拔 + H）"],
+    ref: "独立复算：H=1875m；选填站点海拔 500m → 近似海拔=500+1875=2375m。默认不留海拔、无海拔卡，不含 2375。"
+  },
+  {
     slug: "meteorology/dew-point",
     inputs: {"T": "30", "RH": "50"},
     expect: ["18.45 °C 露点温度 Td"],
@@ -249,10 +273,40 @@ const CASES = [
     ref: "独立复算：pc=920hPa。页面经验式得 84.7m/s（实际输出顺序为『84.7 最大风速 (m/s)』）。默认 pc=950→风速更低，不出现 84.7 最大风速。"
   },
   {
+    slug: "meteorology/taifengdingqiang",
+    inputs: {"pc": ""},
+    expect: ["请填写中心最低气压 Pc (hPa) 后再计算。"],
+    ref: "空值守卫：中心气压留空不得按 0 兜底出风级/等级；旧 getNum 回退 0 → dP=1010 出超强风。默认 pc=950 不含该提示。"
+  },
+  {
+    slug: "meteorology/taifengdingqiang",
+    inputs: {"pc": "1006"},
+    expect: ["12.5 最大风速 (m/s)", "6 蒲福风级"],
+    ref: "独立复算：pc=1006 → dP=4；Vkn=10.35·4^0.615=24.8 节，Vms=12.5 m/s。蒲福阈值 10.8≤12.5<13.9 应为 6 级；旧代码取下标 i=5 误显示 5 级。默认 pc=950→66.0 m/s/12 级，不含 12.5 与 6 级。"
+  },
+  {
     slug: "meteorology/temp-pressure",
     inputs: {"temp": "30", "rh": "50", "pres": "1000"},
     expect: ["1.140 空气密度 kg/m³"],
-    ref: "独立复算：temp30/rh50/pres1000hPa。es(30)=42.46；e=21.23；Tv≈304.1K；ρ=100000/(287·304.1)=1.140kg/m³。默认 temp25/rh60/pres1013.25→ρ≈1.18，不出现 1.140 空气密度。"
+    ref: "独立复算：temp30/rh50/pres1000hPa。es(30)=42.37；e=21.18；ρ≈1.140kg/m³。默认 temp25/rh60/pres1013.25→ρ≈1.17，不出现 1.140 空气密度。"
+  },
+  {
+    slug: "meteorology/temp-pressure",
+    inputs: {"temp": "25", "rh": "100", "pres": "1013.25"},
+    expect: ["已达饱和", "露点等于气温"],
+    ref: "独立复算：RH=100% 时 e=es，Td=T=25.0°C；旧详情恒写「尚未饱和」。默认 RH60 未饱和，不含「已达饱和」。"
+  },
+  {
+    slug: "meteorology/temp-pressure",
+    inputs: {"temp": "25", "rh": "0", "pres": "1013.25"},
+    expect: ["露点温度在本模型下不可表示"],
+    ref: "RH=0% → e=0，ln(0)=−∞ 露点不可表示；旧代码输出 −∞ 被替换为破折号且无解释。默认 RH60 不含该提示。"
+  },
+  {
+    slug: "meteorology/temp-pressure",
+    inputs: {"temp": "", "rh": "60", "pres": "1013.25"},
+    expect: ["请完整填写气温、相对湿度与气压。"],
+    ref: "空值守卫：气温留空不得静默清屏出 0 值；旧 isNaN 分支直接清空结果无提示。默认 25/60/1013.25 不含该提示。"
   },
   {
     slug: "meteorology/wet-bulb-temperature",
@@ -550,9 +604,11 @@ const CASES = [
       "v": "42"
     },
     "expect": [
-      "级 说明 能见度 42 m 特级预警 强浓雾(特级)，能见度极低，严禁通行。 路面结冰 42.0°C 无预警 路面无结冰风险。 侧风影响 42.0 m/s 红色预警 强侧风(红色)，严重影响操控，禁行高车"
+      "强浓雾(特级)，能见度极低，不具备安全通行条件",
+      "强横风(红色)，显著影响操控，高车身车辆应谨慎通行",
+      "横风(总风速估算)"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"vis\":\"42\",\"rt\":\"42\",\"v\":\"42\"}，输出区含「级 说明 能见度 42 m 特级预警 强浓雾(特级)，能见度极低，严禁通行。 路…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"vis\":\"42\",\"rt\":\"42\",\"v\":\"42\"}，输出区含「强浓雾(特级)，能见度极低，不具备安全通行条件」「强横风(红色)，显著影响操控，高车身车辆应谨慎通行」「横风(总风速估算)」；旧版『严禁通行/禁行高车/侧风影响』官方管制口径已按本批改为经验参考。默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "meteorology/lvyouqixiangzhishu",
@@ -781,7 +837,7 @@ const CASES = [
 {
   "slug": "meteorology/temp-pressure",
   "inputs": {"temp": "-280", "rh": "60", "pres": "1013.25"},
-  "expect": ["⚠ 气温不能低于 −273.15 °C。"],
+  "expect": ["⚠ 气温不能低于 −273.15 °C"],
   "ref": "绝对零度以下无物理意义，且 T→−243.04 会使 Magnus 分母归零；新守卫应拒绝。默认 25/60/1013.25 不含该提示。"
 },
 {
