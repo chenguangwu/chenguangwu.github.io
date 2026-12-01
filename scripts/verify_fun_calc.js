@@ -316,6 +316,30 @@ const CASES = [
     ref: "线上 bug 回归④（抢跳→重试全状态机）：手动置 wait 后点击应判抢跳且不记成绩，随后重新 start()+点击必须能正常记录 1 次并回到 idle。覆盖用户「等待变绿后立即点选」的完整操作路径，确认初始化修复不破坏 early/idle/ready 三态流转。默认态探针不存在。",
   },
   {
+    slug: "fun/reaction-tester",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/reaction-tester.html','utf8'));var ok=src.indexOf('last.v!==acc')<0&&src.indexOf('pendingRecord')>=0;document.getElementById('__tbProbe').textContent='RTHIST '+(ok?'OK':'BAD');"],
+    expect: ["RTHIST OK"],
+    ref: "第5批·按局归档回归锁：本地历史不再按数值去重（移除 last.v!==acc 判定），相同成绩两次对局都入库；新增 pendingRecord 守卫，仅一次有效完成才交记录接口，抢跳/开始/重开不重复记录。harness 下 TBKit 未定义、本地历史不落地，故以源码形态判别。",
+  },
+  {
+    slug: "fun/random-picker",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/random-picker.html','utf8'));var ok=src.indexOf('var restored=rec[rk]')>=0;document.getElementById('__tbProbe').textContent='RPRESTORE '+(ok?'OK':'BAD');"],
+    expect: ["RPRESTORE OK"],
+    ref: "第5批·历史恢复不重抽回归锁：mount 回调恢复输入后只回放当次结果快照（rec[rk]），不再调用 start() 重新抽选，也不消耗不重复模式候选池。源码判别 restored 快照分支存在；真机脚本覆盖恢复后结果与池不变。",
+  },
+  {
+    slug: "fun/space-shooter",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/space-shooter.html','utf8'));var ok=src.indexOf('if (gameState !== STATE.PLAYING) return;')>=0&&src.indexOf('if (gameState === STATE.GAMEOVER) return;')>=0;document.getElementById('__tbProbe').textContent='SPEND '+(ok?'OK':'BAD');"],
+    expect: ["SPEND OK"],
+    ref: "第5批·同帧重复结算回归锁：loseLife 与 checkCollisions 入口加 PLAYING 守卫，gameOver 幂等（已 GAMEOVER 直接返回）；同一帧多架敌机连续触发只扣一次命、只结算一次。源码判别两处守卫；同帧多敌机场景由真机脚本覆盖。",
+  },
+  {
+    slug: "fun/coin-flip",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/coin-flip.html','utf8'));var ok=src.indexOf('secureFlip')>=0&&src.indexOf('NIST')<0;document.getElementById('__tbProbe').textContent='CFRNG '+(ok?'OK':'BAD');"],
+    expect: ["CFRNG OK"],
+    ref: "第5批·随机源口径回归锁：抛掷优先走浏览器密码学安全随机（secureFlip），不可用才回退 Math.random；页面说明移除 NIST SP 800-90A 标准暗示，明确为浏览器内置伪随机、非密码学级、仅供娱乐决策。源码判别函数存在且无 NIST 残留。",
+  },
+  {
     slug: "fun/typing-rhythm",
     inputs: {},
     clicks: ["document.getElementById('result').textContent='T='+calcRhythmScore(0.25)+'/'+calcRhythmScore(1.5)+'/'+calcWpm(100,60000)"],
@@ -401,9 +425,10 @@ const CASES = [
   },
   {
     slug: "fun/coin-flip",
-    clicks: ["(function(){var R=Math.random;Math.random=function(){return 0.1};flip();Math.random=function(){return 0.9};flip();flip();Math.random=R;})()"],
+    clicks: ["(function(){var R=Math.random;var __cv=(typeof crypto!=='undefined')?crypto:null;crypto={getRandomValues:function(a){a[0]=Math.random()<0.5?100:200;}};Math.random=function(){return 0.1};flip();Math.random=function(){return 0.9};flip();flip();Math.random=R;if(__cv)crypto=__cv;})()"],
     expect: ["33.3"],
     ref: "把 Math.random 依次钉为 0.1 / 0.9 / 0.9 后连掷 3 次：正、反、反 ⇒ 正面 1 / 总 3 ⇒ 正面率 (1/3*100).toFixed(1) = 33.3%、反面率 66.7%。"
+       + "secureFlip 优先走 crypto.getRandomValues，用例同时桩掉 crypto（按钉住的 Math.random 回填字节），避免 harness 全局随机源破坏确定性。"
        + "默认未掷 ⇒ 百分比为静态 50；判别器清空 clicks 后兜底按种子随机序列掷 11 次（flip 1 次 + flipMultiple 10 次）⇒ 8 正 3 反 = 72.7%，不命中 33.3。"
        + "（不用结果文案「🎊 反面！」作锚：兜底的末次掷同样可能落反面。）",
   },

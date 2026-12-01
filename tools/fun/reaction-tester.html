@@ -241,11 +241,14 @@
 // 用户点「开始」→ 变绿 → 点「立即点击！」会走到 times.push(rt) 抛
 // "Cannot read properties of undefined (reading 'push')"，异常又使 state='idle' 永不执行 ⇒ 连续点击持续报错。
 let state='idle',times=[],startTime=0,timeoutId=null,best=null;
+// 每局有效完成才置位待入库；抢跳/开始/重开先清位，避免点击即重复记录。
+let pendingRecord=false;
 function calcReactionAvg(arr){return (Array.isArray(arr)&&arr.length)?Math.round(arr.reduce((a,b)=>a+b,0)/arr.length):NaN;}
 
 function start(){
   if(!Array.isArray(times))times=[]; // 防御：任何绕过初始化/外部改写 times 的路径都不再崩
   if(timeoutId)clearTimeout(timeoutId);
+  pendingRecord=false;
   state='wait';
   const t=document.getElementById('target');
   t.className='target wait';
@@ -263,6 +266,7 @@ function reset(){
   state='idle';
   times=[];
   best=null;
+  pendingRecord=false;
   const t=document.getElementById('target');
   t.className='target idle';
   t.textContent='点击"开始"或此处';
@@ -280,6 +284,7 @@ function onClick(){
   }
   if(state==='wait'){
     if(timeoutId)clearTimeout(timeoutId);
+    pendingRecord=false;
     state='early';
     t.className='target early';
     t.textContent='点击太早！点击重试';
@@ -296,6 +301,7 @@ function onClick(){
     document.getElementById('avg').textContent=avg;
     const __h1=`<p>反应时间：<strong>${rt} ms</strong>（${rt<250?'神速 ⚡':rt<350?'不错 👍':rt<500?'一般 🙂':'偏慢 🐢'}）</p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
     document.getElementById('history').textContent='历史：'+times.join(', ')+' ms';
+    pendingRecord=true;
     state='idle';
     t.className='target idle';
     t.textContent='点击此处再来一次';
@@ -402,8 +408,8 @@ var __tbn=function(){
   var KEY='__tbn_reaction_tester';
   var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
   if(!Array.isArray(hist))hist=[];
-  var last=hist[hist.length-1];
-  if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
+  // 按局归档：相同成绩也是两次独立对局，不再按数值去重。
+  hist.push({t:Date.now(),v:acc,l:lab||''});
   if(hist.length>30)hist=hist.slice(-30);
   try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
   var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
@@ -422,7 +428,7 @@ var __tbn=function(){
   host.appendChild(btn);
 };
 // 统计/练习历史属次要能力，异常不得反噬点击主流程；主流程自身异常照常向上抛出、不掩盖。
-var __f0=onClick;onClick=function(){var __r=__f0.apply(null,arguments);try{__tbn();}catch(e){}return __r;};
+var __f0=onClick;onClick=function(){var __r=__f0.apply(null,arguments);if(pendingRecord){pendingRecord=false;try{__tbn();}catch(e){}}return __r;};
 </script>
 </body>
 </html>
