@@ -38,6 +38,7 @@
 .saved-actions button{padding:4px 10px;font-size:11px;}
 .cn-bar{height:24px;border-radius:6px;background:linear-gradient(90deg,var(--danger) 0%,var(--warning) 25%,var(--success) 35%,var(--success) 65%,var(--warning) 75%,var(--danger) 100%);position:relative;margin:8px 0;}
 .cn-marker{position:absolute;top:-4px;width:4px;height:32px;background:var(--heading);border-radius:2px;}
+.stale-notice{margin-bottom:10px;padding:8px 12px;border:1px solid var(--warning);background:rgba(245,158,11,0.12);color:#92400E;border-radius:8px;font-size:13px;}
 </style>
 
 <meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
@@ -259,6 +260,7 @@ const MATERIALS = [
 ];
 
 let materials = []; // [{idx, weight}]
+let resultValid = false; // 当前 #result 是否对应最新原料配方
 
 function escapeHtml(s){return ToolBox.escHtml(s);}
 
@@ -296,26 +298,40 @@ function renderMaterialList(){
   }).join('');list.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
+function markStale(){
+  resultValid = false;
+  const box=document.getElementById('result');
+  if(box && box.innerHTML && !box.querySelector('.stale-notice')){
+    const en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    const msg=en?'⚠ Ingredients changed; the result below is from the old recipe. Recalculate before copying.':'⚠ 原料已变更，下方结果基于旧配方，请重新计算碳氮比后再复制。';
+    box.insertAdjacentHTML('afterbegin','<div class="stale-notice">'+msg+'</div>');
+  }
+}
+
 function updateMaterial(i, key, val){
   if(key==='idx'){
     materials[i].idx = +val;
   } else {
     materials[i].weight = Math.max(0, +val || 0);
   }
+  markStale();
 }
 
 function addMaterial(){
   materials.push({idx:0, weight:1});
   renderMaterialList();
+  markStale();
 }
 
 function removeMaterial(i){
   materials.splice(i,1);
   renderMaterialList();
+  markStale();
 }
 
 function clearAll(){
   materials = [];
+  resultValid = false;
   renderMaterialList();
   document.getElementById('result').innerHTML='';
 }
@@ -345,6 +361,7 @@ function calc(){
   const mixCN = totalN > 0 ? totalW / totalN : 0;
   const ideal = 30;
   const ratio = mixCN / ideal;
+  resultValid = false;
 
   // 状态判断
   let status, statusColor, advice;
@@ -460,9 +477,15 @@ function calc(){
     </div>
   `;try{ if(typeof mixCN==='number'&&isFinite(mixCN)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:mixCN,unit:'',bands:[{"lo":null,"hi":25,"label":{"zh":"碳氮比略低","en":"C/N low"},"color":"#1D4ED8"},{"lo":25,"hi":35,"label":{"zh":"理想","en":"Ideal"},"color":"#065F46"},{"lo":35,"hi":40,"label":{"zh":"略高","en":"Slightly high"},"color":"#92400E"},{"lo":40,"hi":null,"label":{"zh":"偏高","en":"High"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  resultValid = true;
 }
 
 function copyResult(){
+  if(!resultValid){
+    const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    ToolBox.showToast(en?'Ingredients changed; recalculate before copying the result':'原料已变更，请先重新计算再复制结果', 'error');
+    return;
+  }
   const txt = document.getElementById('result').innerText;
   ToolBox.copyText(txt,i18nText());
 }

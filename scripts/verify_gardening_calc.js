@@ -216,6 +216,42 @@ const CASES = [
     "clicks": ["var d=parseLocalDate('2026-11-06');var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/reminder-cycle-succulent.html','utf8');var ok=!!d&&d.getFullYear()===2026&&d.getMonth()===10&&d.getDate()===6&&h.indexOf('new Date(plant.lastWater)')<0&&h.indexOf('new Date(todayStr())')<0&&h.indexOf('parseLocalDate(plant.lastWater)')>=0&&h.indexOf('parseLocalDate(todayStr())')>=0;document.getElementById('__tbProbe').textContent='LOCALDATE '+(ok?'OK':'BAD');"],
     "expect": ["LOCALDATE OK"],
     "ref": "YYYY-MM-DD 原先用 new Date(字符串) 按 UTC 午夜解析，西半球本地显示前一天；现 parseLocalDate 按本地年月日构造，上次浇水与今天/剩余天数不再整体偏一天。旧版无该函数且两处仍是裸 new Date ⇒ 哨兵红；默认态不产生该哨兵。"
+  },
+  {
+    "slug": "gardening/reminder-cycle-succulent",
+    "clicks": ["plants.push({id:1001,name:'桃蛋',variety:'crassulaceae',lastWater:'2026-11-06',createdAt:Date.now()});plants.push({id:1002,name:'金琥',variety:'cactaceae',lastWater:'2026-11-20',createdAt:Date.now()});var rows=buildQueueRows();var ids=rows.slice(1).map(function(r){return r[0];}).sort().join('|');var hdr=rows[0].join(',');var ok=rows.length===3&&ids==='1001|1002'&&hdr.indexOf('计算口径')>=0&&hdr.indexOf('上次浇水日期')>=0&&hdr.indexOf('下次浇水日期')>=0;document.getElementById('__tbProbe').textContent='QUEUE '+(ok?'OK':'BAD '+rows.length+' '+ids)"],
+    "expect": ["QUEUE OK"],
+    "ref": "队列结构化导出（本批 N-reminder）：buildQueueRows 从当前 plants 取稳定 id、品种、上次/下次日期、紧急度与计算口径，两行植物 + 一行表头；旧实现导出历史表且结果仅截前 80 字，无 buildQueueRows ⇒ 旧版探针红。"
+  },
+  {
+    "slug": "gardening/reminder-cycle-succulent",
+    "clicks": ["plants.length=0;var rows=buildQueueRows();document.getElementById('__tbProbe').textContent='QUEUEEMPTY '+(rows.length===1?'OK':'BAD '+rows.length)"],
+    "expect": ["QUEUEEMPTY OK"],
+    "ref": "空列表：buildQueueRows 仅返回表头一行，exportQueueCsv 弹空态提示而非下载空表；默认加载后 plants 为空即此态。"
+  },
+  {
+    "slug": "gardening/garden-calendar",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/garden-calendar.html','utf8');var zoneBtn=(h.match(/<button[^>]*zone-tab[^>]*>/g)||[]).length===2;var zoneAria=h.indexOf('aria-pressed=\"true\"')>=0&&h.indexOf('aria-pressed=\"false\"')>=0&&h.indexOf('role=\"group\"')>=0;var monthBtns=document.querySelectorAll('.month-btn');var ok=zoneBtn&&zoneAria&&monthBtns.length===12&&monthBtns[0].tagName==='BUTTON'&&monthBtns[0].getAttribute('aria-pressed')!==null;setMonth(6);var m6=document.querySelectorAll('.month-btn')[5].getAttribute('aria-pressed')==='true';document.getElementById('__tbProbe').textContent='CALKEY '+(ok&&m6?'OK':'BAD')"],
+    "expect": ["CALKEY OK"],
+    "ref": "地区/月份由 div+onclick 改为原生 button + aria-pressed + role=group：源码 2 个 zone-tab 按钮且含 pressed 真/假，注入的 12 个月份按钮为 BUTTON 且带 aria-pressed；setMonth(6) 同步 pressed。键盘 Tab 聚焦、Enter 触发。旧版为 div、无 aria-pressed ⇒ 探针红。（setZone 切南方沿用既有先例不在桩内触发，避免南方分区桩路径误报。）"
+  },
+  {
+    "slug": "gardening/compost-calculator",
+    "clicks": ["calc();materials[0].weight=99;updateMaterial(0,'weight','99');var box=document.getElementById('result');var stale=box.querySelector('.stale-notice')!=null;var copied='';var origCopy=ToolBox.copyText;ToolBox.copyText=function(t){copied=t;};copyResult();ToolBox.copyText=origCopy;document.getElementById('__tbProbe').textContent='STALE '+(stale&&copied===''?'OK':'BAD copied='+copied.slice(0,30))"],
+    "expect": ["STALE OK"],
+    "ref": "原料变更后旧结果标记过期：updateMaterial 置 resultValid=false 并在结果顶部插 stale-notice 横幅；过期态 copyResult 拒绝复制（copyText 未被调用）。旧版改材料后结果仍可复制旧配方 ⇒ copied 非空、探针红。"
+  },
+  {
+    "slug": "gardening/watering-schedule",
+    "clicks": ["var origSet=localStorage.setItem;localStorage.setItem=function(){throw new Error('QuotaExceededError');};var toasts=[];var origToast=ToolBox.showToast;ToolBox.showToast=function(m,t){toasts.push(t+':'+String(m));};var copied='';var origCopy=ToolBox.copyText;ToolBox.copyText=function(t){copied=t;};savePlan();localStorage.setItem=origSet;ToolBox.showToast=origToast;ToolBox.copyText=origCopy;var ok=toasts.some(function(x){return x.indexOf('error')===0;})&&copied!=='';document.getElementById('__tbProbe').textContent='SAVEFAIL '+(ok?'OK':'BAD '+JSON.stringify(toasts)+' copy='+(copied?'Y':'N'))"],
+    "expect": ["SAVEFAIL OK"],
+    "ref": "存储异常如实上报：savePlans 捕获 setItem 异常并返回 {ok:false}，savePlan 弹 error（含原因）并把计划文本复制备用；旧实现 catch 后静默继续弹保存成功 success ⇒ 无 error toast、探针红。"
+  },
+  {
+    "slug": "gardening/lawn-mowing",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/lawn-mowing.html','utf8');var labels=document.querySelectorAll('.grass-card').length;var radio=h.indexOf('type=\"radio\" class=\"sr-only\" name=\"grass\"')>=0&&h.indexOf('role=\"radiogroup\"')>=0;selectGrass('kentucky');var detail=String(document.getElementById('detailBox').innerHTML);var ok=labels===8&&radio&&detail.indexOf('高羊茅')>=0;document.getElementById('__tbProbe').textContent='LAWNRAD '+(ok?'OK':'BAD labels='+labels)"],
+    "expect": ["LAWNRAD OK"],
+    "ref": "草种卡片改为 label 包裹原生 radio 的单选组（role=radiogroup、同 name=grass）：源码 8 个 label.grass-card、radio 控件就位；selectGrass('kentucky') 后详情区显示高羊茅。键盘 Tab 聚焦、方向键切换。旧版为 div+onclick、无 input radio ⇒ labels=0 探针红。"
   }
 ];
 async function main() {

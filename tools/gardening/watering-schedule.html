@@ -457,7 +457,12 @@ function getPlans(){
   try{return JSON.parse(localStorage.getItem(PLAN_KEY)||'[]');}catch(e){return [];}
 }
 function savePlans(arr){
-  try{localStorage.setItem(PLAN_KEY,JSON.stringify(arr));}catch(e){}
+  try{
+    localStorage.setItem(PLAN_KEY,JSON.stringify(arr));
+    return {ok:true};
+  }catch(e){
+    return {ok:false,error:(e&&e.message)?e.message:String(e)};
+  }
 }
 
 function savePlan(){
@@ -477,7 +482,13 @@ function savePlan(){
     freq,amount,principle:plant.principle,tip:plant.tip,
     time:new Date().toLocaleString('zh-CN')
   });
-  savePlans(plans);
+  const res=savePlans(plans);
+  if(!res.ok){
+    const en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    ToolBox.showToast(en?'Save failed (storage disabled or full): '+res.error:'保存失败（存储被禁用或容量不足）：'+res.error,'error');
+    ToolBox.copyText(buildPlanText(), en?'Plan copied as a backup':'计划内容已复制备用');
+    return;
+  }
   ToolBox.showToast(i18nText('toast.msg494'),'success');
   renderSaved();
 }
@@ -485,7 +496,12 @@ function savePlan(){
 function deletePlan(i){
   const plans=getPlans();
   plans.splice(i,1);
-  savePlans(plans);
+  const res=savePlans(plans);
+  if(!res.ok){
+    const en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    ToolBox.showToast(en?'Delete failed (storage disabled or full): '+res.error:'删除失败（存储被禁用或容量不足）：'+res.error,'error');
+    return;
+  }
   renderSaved();
   ToolBox.showToast(i18nText('toast.msg167'),'success');
 }
