@@ -27,7 +27,7 @@
 <script src="../../js/common.js" defer></script>
 <style>
 .month-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:16px;}
-.month-btn{padding:10px 4px;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;cursor:pointer;text-align:center;font-size:13px;color:var(--text);transition:all .15s;}
+.month-btn{appearance:none;-webkit-appearance:none;padding:10px 4px;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;cursor:pointer;text-align:center;font-size:13px;font:inherit;color:var(--text);transition:all .15s;}
 .month-btn:hover{border-color:var(--primary);}
 .month-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
 .task-card{background:var(--result-bg);padding:10px 12px;border-radius:8px;margin-bottom:8px;border-left:3px solid var(--primary);}
@@ -41,8 +41,9 @@
 .tag-pest{background:var(--danger);}
 .tag-harv{background:var(--warning);}
 .zone-tabs{display:flex;gap:6px;margin-bottom:16px;}
-.zone-tab{flex:1;padding:10px;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;cursor:pointer;text-align:center;font-size:13px;color:var(--text);}
+.zone-tab{appearance:none;-webkit-appearance:none;flex:1;padding:10px;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;cursor:pointer;text-align:center;font-size:13px;font:inherit;color:var(--text);}
 .zone-tab.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.month-btn:focus-visible,.zone-tab:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 </style>
 
 <meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
@@ -150,12 +151,12 @@
     <h2 data-zh="🌷 园艺月历">Monthly Gardening Calendar</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="12 个月园艺工作指引，按气候带显示播种/移栽/修剪/施肥/防虫/采收要点">Gardening Calendar</p>
 
-    <div class="zone-tabs">
-      <div class="zone-tab active" data-zone="north" onclick="setZone('north')">❄️ 北方（华北/东北/西北）</div>
-      <div class="zone-tab" data-zone="south" onclick="setZone('south')">🌤️ 南方（华南/华东/华中）</div>
+    <div class="zone-tabs" role="group">
+      <button type="button" class="zone-tab active" data-zone="north" aria-pressed="true" onclick="setZone('north')">❄️ 北方（华北/东北/西北）</button>
+      <button type="button" class="zone-tab" data-zone="south" aria-pressed="false" onclick="setZone('south')">🌤️ 南方（华南/华东/华中）</button>
     </div>
 
-    <div class="month-grid" id="monthGrid"></div>
+    <div class="month-grid" id="monthGrid" role="group"></div>
 
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="exportMonth()">📄 导出本月为 TXT</button>
@@ -410,16 +411,20 @@ function escapeHtml(s){return ToolBox.escHtml(s);}
 
 function setZone(z){
   currentZone = z;
-  document.querySelectorAll('.zone-tab').forEach(t=>t.classList.remove('active'));
-  document.querySelector('[data-zone="'+z+'"]').classList.add('active');
+  document.querySelectorAll('.zone-tab').forEach(t=>{
+    const on=t.getAttribute('data-zone')===z;
+    t.classList.toggle('active',on);
+    t.setAttribute('aria-pressed',on?'true':'false');
+  });
   renderGrid();
   render();
 }
 
 function renderGrid(){
-  const __h0=MONTHS.map((m,i)=>
-    `<div class="month-btn ${i+1===currentMonth?'active':''}" onclick="setMonth(${i+1})">${m}</div>`
-  ).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('monthGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('monthGrid').innerHTML=__h0;
+  const __h0=MONTHS.map((m,i)=>{
+    const on=i+1===currentMonth;
+    return `<button type="button" class="month-btn ${on?'active':''}" aria-pressed="${on?'true':'false'}" onclick="setMonth(${i+1})">${m}</button>`;
+  }).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('monthGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('monthGrid').innerHTML=__h0;
 }
 
 function setMonth(m){
@@ -434,6 +439,7 @@ function getCalendar(){
 
 function render(){
   const tasks = getCalendar()[currentMonth];
+  if(!tasks) return;
   const zoneName = currentZone==='north'?'北方':'南方';
   const __h1=`
     <h3 style="text-align:center;margin-bottom:6px;">${MONTHS[currentMonth-1]} 园艺工作 · ${zoneName}</h3>
