@@ -374,8 +374,8 @@ const CASES = [
   {
     slug: "surveying/coordinate-convert",
     inputs: { zone: "6" },
-    expect: ["带号前置完整横坐标： 20449325"],
-    ref: 'L=116.4074 B=39.9042 改 6度带：n=floor(116.4074/6)+1=20，L0=117°，与默认 3度带（带号 39）仅带号与完整横坐标不同，独立复算带号前置完整横坐标=20449325，默认=39449325，zone 非默认'
+    expect: ["带号前置完整横坐标： 20449324.791 m"],
+    ref: 'L=116.4074 B=39.9042 改 6度带：n=floor(116.4074/6)+1=20，L0=117°；完整横坐标=20×10⁶+yEast，yEast=449324.791 m，独立复算 20449324.791 m；旧锚按整数米取整为 20449325，现与横坐标同口径保留三位小数。'
   },
   {
     slug: "surveying/coordinate-convert",
@@ -573,16 +573,15 @@ const CASES = [
   },
   {
   "slug": "surveying/convert-46",
-  "inputs": {
-    "dd": "116.4074",
-    "d": "116",
-    "m": "24",
-    "s": "26.64"
-  },
-  "expect": [
-    "12958.47 km"
-  ],
-  "ref": "复算：116.4074° × 111.32 km/° = 12958.47 km（DD→DMS 得 116° 24′ 26.640″，回代 116.40740° 自洽）；默认 39.9042° 得 4442.53 km ⇒ 不命中"
+  "inputs": { "dd": "31.2304", "d": "31", "m": "13", "s": "49.44", "ctype": "lat" },
+  "expect": [ "3476.57 km" ],
+  "ref": "纬度方向按平均半径 R≈6371 km 球面近似：31.2304° × 111.32 km/° = 3476.57 km（DD→DMS 31°13′49.440″ 自洽）；默认 39.9042° 得 4442.14 km ⇒ 不命中。弧长为粗略估算，非椭球子午线严密解算。"
+},
+{
+  "slug": "surveying/convert-46",
+  "inputs": { "dd": "116.4074", "d": "116", "m": "24", "s": "26.64", "ctype": "lon" },
+  "expect": [ "经度方向弧长", "随纬度 φ 变化" ],
+  "ref": "经度（经度 116.4074°）方向每度弧长 ≈ 111.32·cosφ km，随纬度 φ 变化，本工具未提供纬度参数，不估算弧长；旧实现对任意角度直接 ×111.32 标「距赤道弧长」，输入经度时无依据。"
 },
   {
     "slug": "surveying/coordinate-convert",
@@ -1030,6 +1029,16 @@ const CASES = [
   { slug: "surveying/calc-angle-2", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/calc-angle-2.html','utf8');var ok=h.indexOf('参考合格')>=0&&h.indexOf('参考超限')>=0&&h.indexOf('经验参考限差')>=0&&h.indexOf('非规范验收限差')>=0;document.getElementById('__tbProbe').textContent='ANGREF '+(ok?'OK':'BAD');"], expect: ["ANGREF OK"], ref: "方向法/复测法限差为按仪器精度推算的经验参考值，页面结论标「参考合格/参考超限」，不等于正式验收；正式限差按 GB 50026-2020 与项目等级/方案取值。" },
   { slug: "surveying/calc-1", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/calc-1.html','utf8');var ok=h.indexOf('function __c1ClearResult')>=0&&h.indexOf('__c1ClearResult();')>=0&&h.indexOf('loadExample')>=0&&h.indexOf('calcLeveling(); }catch(e){}')>=0;document.getElementById('__tbProbe').textContent='C1STALE '+(ok?'OK':'BAD');"], expect: ["C1STALE OK"], ref: "重置/清空/删除测段后清空旧结果与关联图表；载入示例后按当前测段重算，避免上一组测段的合格判定与高程表残留。" },
   { slug: "surveying/external-distance-curve", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/external-distance-curve.html','utf8');var ok=h.indexOf('Number(__r)<=0')>=0&&h.indexOf('Number(__d)>=180')>=0&&h.indexOf('Number(__d)<=0')>=0;document.getElementById('__tbProbe').textContent='EDGUARD '+(ok?'OK':'BAD');"], expect: ["EDGUARD OK"], ref: "外距页主算与辅助图表同口径：R>0、0<Δ<180（不含端点），负半径/≥180° 拒绝并清空 edChart/edTable/edDiff，不输出无意义外距与切线值。" },
+  // ── §7.6 批6：宗地/圆曲线范围守卫、曲线采样精度、子午线与完整横坐标精度、换带能力边界、经纬度弧长类型 ──
+  { slug: "surveying/area-24", inputs: { v0: "-10", v1: "5" }, expect: ["请输入两个非负数值后再计算。"], ref: "宗地边长为负不符合几何语义：长 −10、宽 5 拒绝输出面积/周长；旧实现仅判有限数值，负边长仍出面积。0 边长为退化情形另行按非负口径处理，负数必须拦截。" },
+  { slug: "surveying/area-24", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/area-24.html','utf8');var ok=h.indexOf(\"['arChart','arTable','arDiff']\")>=0&&h.indexOf('A<0||B<0')>=0;document.getElementById('__tbProbe').textContent='A24GUARD '+(ok?'OK':'BAD');"], expect: ["A24GUARD OK"], ref: "主算非法（非有限/负边长）时同步清空 arChart/arTable/arDiff 辅助区，不留上一轮面积敏感性图表与导出表；与辅助区既有守卫同口径。" },
+  { slug: "surveying/calc-86", inputs: { v0: "-10", v1: "60" }, expect: ["半径须大于 0，圆心角须在 0° 至 180° 之间（不含端点）。"], ref: "圆曲线负半径 R=−10、α=60° 拒绝：主算守卫 R>0、0<α<180（不含端点），不输出切线/外距/弧长/弦长；独立复算负半径无工程意义。" },
+  { slug: "surveying/calc-86", inputs: { v0: "200", v1: "180" }, expect: ["半径须大于 0，圆心角须在 0° 至 180° 之间（不含端点）。"], ref: "转角 α=180° 为端点退化（切线/外距发散），守卫 B<180 拒绝；主算与辅助 Extras 同口径 R>0、0<α<180。" },
+  { slug: "surveying/calc-86", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/calc-86.html','utf8');var ok=h.indexOf('!(A>0)||!(B>0&&B<180)')>=0&&h.indexOf('!(R>0&&a>0&&a<180)')>=0;document.getElementById('__tbProbe').textContent='C86GUARD '+(ok?'OK':'BAD');"], expect: ["C86GUARD OK"], ref: "源码复核：calc-86 主算与辅助 Extras 均守卫 R>0、0<α<180（不含端点），卡片所称「只查有限数值、负半径/超范围转角仍参与计算」不成立，守卫为既有实现。" },
+  { slug: "surveying/circular-curve", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/circular-curve.html','utf8');var ok=h.indexOf('Math.round(R*i/2)')<0&&h.indexOf('mult.map(function(m){return R*m;})')>=0&&h.indexOf('__ccFmt')>=0&&h.indexOf('m=1 即当前半径本身')>=0;document.getElementById('__tbProbe').textContent='CCSAMPLE '+(ok?'OK':'BAD');"], expect: ["CCSAMPLE OK"], ref: "辅助曲线采样不再 Math.round 取整：倍率 [0.5,0.75,1,1.25,1.5,2,2.5,3,4] 围绕当前 R 展开（含当前半径本身），半径保留原始精度，标签仅按量级自适应格式化；小半径（<1 m）不再出现重复采样或 0。" },
+  { slug: "surveying/coordinate-convert", inputs: { lon: "110", lat: "30", zone: "custom", cm: "108.94" }, expect: ["L0 = 108.94°"], ref: "自定义中央子午线 108.94° 按输入精度显示，旧代码固定 toFixed(1) 会显示 108.9°，与实际计算参数不一致；独立复算自定义模式 L0 取输入原值。" },
+  { slug: "surveying/coordinate-convert", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/coordinate-convert.html','utf8');var ok=h.indexOf('yFull.toFixed(3)')>=0&&h.indexOf('yFull.toFixed(0)')<0&&h.indexOf('1 mm 量级')<0&&h.indexOf('~1 mm')<0&&h.indexOf('未实现')>=0;document.getElementById('__tbProbe').textContent='CCPREC '+(ok?'OK':'BAD');"], expect: ["CCPREC OK"], ref: "完整横坐标 yFull 与横坐标一致保留三位小数并标注单位 m，自定义模式注明无前缀；删除未经验证的「~1 mm 换带精度」固定保证，引据表改为工具能力边界说明：本工具仅正算，反算与换带未实现。" },
+  { slug: "surveying/convert-46", inputs: { dd: "116", ctype: "lat" }, expect: ["超出纬度范围（−90°～90°）"], ref: "纬度 116° 超出 (−90°,90°)，不输出距赤道弧长；经度方向已由 ctype=lon 用例覆盖为不估算。旧实现对任意角度直接 ×111.32 出弧长。" },
 ];
 
 async function main() {
