@@ -377,6 +377,8 @@ function calc() {
     if (ca<=0||cb<=0) { ToolBox.showToast(i18nText('toast.invalid_input'),'error'); return; }
     // Henderson-Hasselbalch: pH = pKa + log([盐]/[酸])
     const pH = pKa + Math.log10(cb / ca);
+    const Ct=ca+cb, Ka=Math.pow(10,-pKa), H=Math.pow(10,-pH);
+    const beta=2.303*Ct*Ka*H/Math.pow(Ka+H,2);
     const __g8=`
       <h3 style="text-align:center;margin-bottom:8px;">🧬 缓冲液 pH</h3>
       <div class="ph-bar"><div class="ph-marker" style="left:${Math.max(0, Math.min(14, pH))/14*100}%;"></div></div>
@@ -386,9 +388,9 @@ function calc() {
         <div class="result-value">${pKa}</div>
       </div>
       <div class="result-block">
-        <div class="result-label">缓冲能力</div>
-        <div class="result-value" style="font-size:14px;">${Math.abs(pH - pKa) < 1 ? '✅ 最佳' : '⚠️ 偏离 pKa'}</div>
-        <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">pKa±1 范围内缓冲最佳</p>
+        <div class="result-label">缓冲容量估算 β</div>
+        <div class="result-value" style="font-size:14px;">${beta.toPrecision(3)} mol/(L·pH)</div>
+        <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">β≈2.303·C·Ka[H⁺]/(Ka+[H⁺])²，C=${(ca+cb).toPrecision(3)} mol/L；pKa±1 仅为有效缓冲范围的常用参考，实际容量随总浓度降低而减小；25℃、理想溶液近似。</p>
       </div>
     `;document.getElementById('result').innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
   } else if (cur === 'indicator') {
@@ -403,17 +405,17 @@ function calc() {
       { name: '溴百里酚蓝', range: [6.0, 7.6], color1: '黄', color2: '蓝' },
     ];
     const items = indicators.map(ind => {
-      let color = ind.color1;
-      if (pH > ind.range[0] && pH < ind.range[1]) {
-        const mid = (ind.range[0] + ind.range[1]) / 2;
-        color = pH > mid ? ind.color2 : ind.color1;
-      } else if (pH >= ind.range[1]) color = ind.color2;
+      let color;
+      if (pH < ind.range[0]) color = ind.color1;
+      else if (pH > ind.range[1]) color = ind.color2;
+      else color = '过渡区（'+ind.color1+'→'+ind.color2+'，混合色需实测）';
       return `<div class="result-block"><div class="result-label">${ind.name} (${ind.range[0]}-${ind.range[1]})</div><div class="result-value" style="font-size:14px;">${color}</div></div>`;
     }).join('');
     const __g9=`
       <h3 style="text-align:center;margin-bottom:8px;">🧬 指示剂颜色</h3>
       <p style="text-align:center;font-size:14px;color:var(--primary);margin-bottom:12px;">pH = ${pH}</p>
       ${items}
+      <p style="font-size:11px;color:var(--text-muted);margin-top:8px;">区间内为变色过渡区，实际显色受指示剂浓度、溶剂、观察光路与背景影响，不能仅凭本表判读；变色区间为常用近似值。</p>
     `;document.getElementById('result').innerHTML=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
   }
 }
