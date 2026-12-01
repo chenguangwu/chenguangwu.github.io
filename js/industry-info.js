@@ -146,7 +146,7 @@ window.INDUSTRY_INFO = {
   'pr'                   : { name: '公关传播', icon: '📢', hot: 81735 },
   'urban'                : { name: '城市规划', icon: '🏙️', hot: 80279 },
   'video'                : { name: '视频处理', icon: '🎬', hot: 79159 },
-  'woodwork'             : { name: '木工制作', icon: '🪚', hot: 76880 },
+  'woodwork'             : { name: '木工制作', icon: '🪚', hot: 76882 },
   'elderly'              : { name: '养老护理', icon: '👴', hot: 76805 },
   'futures'              : { name: '期货交易', icon: '📉', hot: 75746 },
   'admin'                : { name: '行政管理', icon: '🗂️', hot: 69976 },
