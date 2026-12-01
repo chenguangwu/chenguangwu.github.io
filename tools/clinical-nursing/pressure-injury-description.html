@@ -571,7 +571,8 @@ function __pressure_injury_descriptionSnap(){
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+        // 空字符串也是有效快照值：保存空深度后回放必须能清空当前输入
+        out[e.id]=(v==null?'':String(v));
     }
     return out;
 }
@@ -612,18 +613,33 @@ function __pressure_injury_descriptionRender(keys,rk,en){
             try{
                 // 恢复前先清空未记录的勾选：旧记录是稀疏的（只存勾选中的项），
                 // 不清理会把当前多勾的权限带过来（600→777→恢复 600 仍显示 777）。
-                var __cbs=document.querySelectorAll('input[type=checkbox],input[type=radio]');
-                for(var __ci=0;__ci<__cbs.length;__ci++){
-                    if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id)) __cbs[__ci].checked=false;
+                // 回放前把表单恢复为记录态：记录里没有的字段一律清空，避免沿用当前输入
+                var __els=document.querySelectorAll('input[id],select[id],textarea[id]');
+                for(var __ei=0;__ei<__els.length;__ei++){
+                    var __el=__els[__ei], __ty=(__el.type||'').toLowerCase();
+                    if(__ty==='button'||__ty==='submit'||__ty==='hidden') continue;
+                    if(Object.prototype.hasOwnProperty.call(rec,__el.id)) continue;
+                    if(__ty==='checkbox'||__ty==='radio') __el.checked=false; else __el.value='';
                 }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore'||k==='__stage') continue;
+                    if(k===rk||k==='__tbScore'||k==='__stage'||k==='__full') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                var __note=document.getElementById('pressure_injury_descriptionReplayNote');
+                if(!rec.__full){
+                    if(!__note){
+                        __note=document.createElement('div');
+                        __note.id='pressure_injury_descriptionReplayNote';
+                        __note.style.cssText='margin-top:6px;font-size:12.5px;color:var(--text-muted);';
+                        var __host=document.getElementById('pressure_injury_descriptionHist');
+                        if(__host&&__host.parentNode) __host.parentNode.insertBefore(__note,__host.nextSibling);
+                    }
+                    __note.textContent='旧记录未保存完整字段：未出现的字段已清空，表示未记录，不代表原始值为 0。';
+                }else if(__note){ __note.remove(); }
                 selectStage(rec.__stage || currentStage); // D-N124：还原记录时的分期，避免无参抛 TypeError 且部位不还原
             }catch(e2){}
             __pressure_injury_description_skip=false;
@@ -666,6 +682,7 @@ function __pressure_injury_descriptionExtras(){
     rec[rk]=res;
     rec.__tbScore=__pressure_injury_descriptionScore(res);
     rec.__stage=currentStage; // D-N124：分期单独入记录（不进 keys/CSV 业务列），供回放还原
+    rec.__full=1; // 新记录完整保存空值，回放时不再提示“旧记录”
     TBKit.history.record(rec);
     __pressure_injury_descriptionRender(keys,rk,en);
 }

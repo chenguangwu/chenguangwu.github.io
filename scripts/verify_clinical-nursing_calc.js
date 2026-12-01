@@ -786,6 +786,36 @@ const CASES = [
     clicks: ["onModeChange();document.getElementById('val').value='2';calc()"],
     expect: ["FiO2 ≈ 29.0%"],
     ref: "鼻导管 2 L/min：FiO2≈21+4×2=29.0%，与既有公式一致；方向切换后重新输入才计算，避免把旧数字当新单位。"
+  },
+  {
+    slug: "clinical-nursing/tracheostomy-dressing",
+    inputs: { firstDressing: "08:00" },
+    clicks: ["__emrEn=function(){return true};currentLevel='purulent';calc()"],
+    expect: ["Dressing 1 (first) - Purulent/infected secretions", "Purulent secretion suggesting infection; change every 2 hours"],
+    ref: "英文态动态计划：levels 补 descEn/nameEn 后，calc 的排班与 intervalDesc 必须随 __emrEn 切英文；旧实现固定中文「第1次换药」「脓性分泌物…」⇒ 不命中。默认中文态零交集。"
+  },
+  {
+    slug: "clinical-nursing/fall-emergency-flow",
+    clicks: ["TBKit.history.mount=function(sel,fn){window.__fh=fn};__flowMountHist();window.__fh({steps:'0,2',elapsed:125})"],
+    expect: ["02:05", "2/8"],
+    ref: "历史回放：记录 elapsed=125 秒应显示 02:05 并恢复步骤 0,2（2/8）；旧实现只恢复步骤、不动计时器，也不会显示回放耗时。默认 00:00 + 0/8 零交集。"
+  },
+  {
+    slug: "clinical-nursing/gastric-tube-depth",
+    inputs: { noseEar: "14", earXiphoid: "28", extraDepth: "10", confirmNote: "抽吸液 pH 4.0" },
+    expect: ["位置确认：抽吸液 pH 4.0"],
+    ref: "护理记录确认步骤：新增 confirmNote 后，EMR 必须写明实际执行的确认步骤；旧实现固定并列「气过水声/pH/超声/X 线」，不区分是否执行。默认空值输出「未记录实际确认步骤」零交集。"
+  },
+  {
+    slug: "clinical-nursing/gastric-tube-depth",
+    expect: ["未记录实际确认步骤（不得视为已确认）"],
+    ref: "空确认步骤：未填写 confirmNote 时护理记录明确标为未记录，不得当作已确认；默认态即命中，用于锁住文案不被改成暗示已确认。"
+  },
+  {
+    slug: "clinical-nursing/pressure-injury-description",
+    clicks: ["globalThis.TBKit={history:{mount:function(sel,fn){window.__ph=fn},list:function(){return[]},last:function(){return null}},matrix:{table:function(){}},util:{diffBox:function(){},isEn:function(){return false}},chart:{line:function(){}}};__pressure_injury_descriptionRender(['woundL','woundW','woundD','exudate','surrounding'],'r',false);window.__ph({__full:1,__stage:'2',woundL:'3',woundW:'2',woundD:'',exudate:'无',surrounding:'完好'});document.getElementById('descOutput').innerHTML='PIEMPTY '+(document.getElementById('woundD').value===''?'OK':'BAD')"],
+    expect: ["PIEMPTY OK"],
+    ref: "空深度回放：快照必须保存空字符串，回放时 woundD 被清空而不是保留当前值。旧实现 `if(v!==''&&v!=null)` 丢弃空值，回放后仍显示当前深度 ⇒ BAD。"
   }
 ];
 async function main() {

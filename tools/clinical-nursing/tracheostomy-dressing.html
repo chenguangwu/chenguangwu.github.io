@@ -275,10 +275,10 @@
 </div>
 <script>
 var levels = {
-  minimal: { interval:8, name:'微量分泌物', desc:'分泌物量少，敷料干燥，每8小时换药一次（每日3次）' },
-  moderate: { interval:6, name:'中等量分泌物', desc:'分泌物中等量，敷料潮湿，每6小时换药一次（每日4次）' },
-  heavy: { interval:4, name:'大量分泌物', desc:'分泌物量大，敷料浸透，每4小时换药一次（每日6次）' },
-  purulent: { interval:2, name:'脓性/感染分泌物', desc:'脓性分泌物，疑似感染，每2小时换药一次（每日12次），使用抗菌敷料' }
+  minimal: { interval:8, name:'微量分泌物', nameEn:'Minimal secretions', desc:'分泌物量少，敷料干燥，每8小时换药一次（每日3次）', descEn:'Small amount of secretion with a dry dressing; change every 8 hours (3 times/day).' },
+  moderate: { interval:6, name:'中等量分泌物', nameEn:'Moderate secretions', desc:'分泌物中等量，敷料潮湿，每6小时换药一次（每日4次）', descEn:'Moderate secretion with a damp dressing; change every 6 hours (4 times/day).' },
+  heavy: { interval:4, name:'大量分泌物', nameEn:'Heavy secretions', desc:'分泌物量大，敷料浸透，每4小时换药一次（每日6次）', descEn:'Large amount of secretion soaking the dressing; change every 4 hours (6 times/day).' },
+  purulent: { interval:2, name:'脓性/感染分泌物', nameEn:'Purulent/infected secretions', desc:'脓性分泌物，疑似感染，每2小时换药一次（每日12次），使用抗菌敷料', descEn:'Purulent secretion suggesting infection; change every 2 hours (12 times/day) with an antimicrobial dressing.' }
 };
 var currentLevel = 'minimal';
 
@@ -291,14 +291,15 @@ function selectLevel(level, btn){
 
 function calc(){
   var lv = levels[currentLevel];
+  var en = __emrEn();
   const __g1=lv.interval + 'h';document.getElementById('interval').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  const __g2=lv.desc;document.getElementById('intervalDesc').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __g2=(en?lv.descEn:lv.desc);document.getElementById('intervalDesc').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   
   var startStr = document.getElementById('firstDressing').value;
   var parts = startStr ? startStr.split(':') : [];
   var hh = parseInt(parts[0], 10), mm = parseInt(parts[1], 10);
   if(!startStr || parts.length < 2 || !isFinite(hh) || !isFinite(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59){
-    document.getElementById('schedule').innerHTML = '<p style="color:var(--danger);padding:12px;">⚠ 请填写有效的首次换药时间（HH:MM）</p>';
+    document.getElementById('schedule').innerHTML = '<p style="color:var(--danger);padding:12px;">⚠ '+(en?'Enter a valid first dressing time (HH:MM).':'请填写有效的首次换药时间（HH:MM）')+'</p>';
     try { if (typeof __tracheEmr === 'function') { __tracheEmr(); } } catch (e) {}
     return;
   }
@@ -309,7 +310,7 @@ function calc(){
   var total = Math.floor(24 / lv.interval);
   for(var i=0; i<total; i++){
     var t = new Date(start.getTime() + i * lv.interval * 3600000);
-    html += '<div class="schedule-item"><span class="time">' + formatTime(t) + '</span><span>第' + (i+1) + '次换药' + (i === 0 ? '（首次）' : '') + ' - ' + lv.name + '</span></div>';
+    html += '<div class="schedule-item"><span class="time">' + formatTime(t) + '</span><span>'+(en?('Dressing '+(i+1)+(i===0?' (first)':'')+' - '+lv.nameEn):('第'+(i+1)+'次换药'+(i===0?'（首次）':'')+' - '+lv.name))+'</span></div>';
     if(i >= 11) break;
   }
   const __g3=html;document.getElementById('schedule').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
@@ -375,7 +376,10 @@ function formatTime(d){
 
 function copyResult(){
   var lv = levels[currentLevel];
-  var text = '气管切开换药计划\n分泌物评估：' + lv.name + '\n换药间隔：每' + lv.interval + '小时一次\n首次换药：' + document.getElementById('firstDressing').value + '\n生成时间：' + new Date().toLocaleString('zh-CN');
+  var en = __emrEn();
+  var text = en
+    ? ('Tracheostomy dressing plan\nSecretion: ' + lv.nameEn + '\nDressing interval: every ' + lv.interval + ' hours\nFirst dressing: ' + document.getElementById('firstDressing').value + '\nGenerated: ' + new Date().toLocaleString('en-US') + '\nDressing frequency is based on secretion volume; verify with the local protocol and document any earlier change for redness or purulent discharge.')
+    : ('气管切开换药计划\n分泌物评估：' + lv.name + '\n换药间隔：每' + lv.interval + '小时一次\n首次换药：' + document.getElementById('firstDressing').value + '\n生成时间：' + new Date().toLocaleString('zh-CN') + '\n换药频次依据分泌物量调整；如红肿或脓性分泌物提前更换并报告，具体按本院规范执行。');
   ToolBox.copyText(text, i18nText('msg414'));
 }
 

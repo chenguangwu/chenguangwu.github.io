@@ -297,6 +297,7 @@ var currentStep = -1;
 var completedSteps = [];
 var startTime = null;
 var timerInterval = null;
+var replayElapsed = null;
 
 function renderSteps(){
   var html = '';
@@ -332,6 +333,7 @@ function startSim(){
   if(timerInterval) return;
   if(completedSteps.length === steps.length){ completedSteps = []; }
   startTime = Date.now();
+  replayElapsed = null;
   currentStep = 0;
   document.getElementById('simTimer').textContent = '00:00';
   renderSteps();
@@ -367,10 +369,15 @@ function prevStep(){
   renderSteps();
 }
 
+function __flowFmtElapsed(sec){
+  sec = Math.max(0, Math.floor(Number(sec)||0));
+  return Math.floor(sec/60).toString().padStart(2,'0') + ':' + (sec%60).toString().padStart(2,'0');
+}
 function resetSim(){
   currentStep = -1;
   completedSteps = [];
   startTime = null;
+  replayElapsed = null;
   stopTimer();
   document.getElementById('simTimer').textContent = '00:00';
   renderSteps();
@@ -382,7 +389,7 @@ function __flowExport(){
   if(typeof steps==='undefined'||typeof completedSteps==='undefined') return;
   try{
     var en=TBKit.util.isEn();
-    var elapsed=startTime?Math.floor((Date.now()-startTime)/1000):0;
+    var elapsed=startTime?Math.floor((Date.now()-startTime)/1000):(replayElapsed!=null?replayElapsed:0);
     var mm=Math.floor(elapsed/60).toString().padStart(2,'0');
     var ss=(elapsed%60).toString().padStart(2,'0');
     var rows=[];
@@ -418,7 +425,7 @@ function clearFlowMarks(){
 function __flowExtras(){
   if(typeof TBKit==='undefined') return;
   try{
-    TBKit.history.record({progress:completedSteps.length+'/'+steps.length, done:completedSteps.length===steps.length, steps:completedSteps.join(',')}, 3000);
+    TBKit.history.record({progress:completedSteps.length+'/'+steps.length, done:completedSteps.length===steps.length, steps:completedSteps.join(','), elapsed:(startTime?Math.floor((Date.now()-startTime)/1000):null)}, 3000);
     __flowMountHist();
   }catch(e){}
 }
@@ -426,6 +433,19 @@ function __flowMountHist(){
   if(typeof TBKit==='undefined') return;
   try{
     TBKit.history.mount('#flowHistory', function(rec){
+      var en=false; try{ en=TBKit.util.isEn(); }catch(e){}
+      // 回放是只读快照：先停掉当前计时，避免把回放记录与当前会话的 startTime 混用
+      stopTimer();
+      startTime = null;
+      replayElapsed = null;
+      var tEl=document.getElementById('simTimer');
+      if(rec.elapsed!==undefined && rec.elapsed!==null && isFinite(Number(rec.elapsed))){
+        replayElapsed=Math.floor(Number(rec.elapsed));
+        if(tEl) tEl.textContent=__flowFmtElapsed(replayElapsed);
+      }else{
+        // 旧记录没有耗时：明确标为未记录，不借用当前或重新计时
+        if(tEl) tEl.textContent=(en?'Not recorded':'未记录');
+      }
       // 优先用完整步骤索引回放；旧记录无 steps 时按进度数兜底
       if(rec.steps!==undefined){
         completedSteps=String(rec.steps).split(',').filter(function(x){return x!=='';}).map(function(x){return parseInt(x,10);}).filter(function(x){return isFinite(x)&&x>=0&&x<steps.length;});
