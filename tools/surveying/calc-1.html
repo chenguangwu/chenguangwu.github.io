@@ -140,7 +140,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入各测段高差观测值及测站数（或距离），按测站数比例分配闭合差，计算平差后高差。">Adjust differential leveling observations.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">水准闭合差平差（按权分配口径）：闭合差 f_h = Σ观测高差 − (终点高程 − 起点高程)；逐段改正数 v_i = −f_h × (权 f_i ÷ Σ权)（权取测站数或距离，Σ权 &gt;0，否则 v_i 记 0）；平差后高差 = 观测高差 + v_i，高程自起点逐段累加。容许闭合差：测站数口径 4×√总测站数、距离口径 12×√总里程(km)（mm）。校验：测段数为 0 提示「请至少添加一个测段」，非数输入按 0 兜底。判据：|f_h×1000| ≤ 容许闭合差 → 合格、否则超限。</div>
+      <div class="formula-eq">水准闭合差平差（按权分配口径）：闭合差 f_h = Σ观测高差 − (终点高程 − 起点高程)；逐段改正数 v_i = −f_h × (权 f_i ÷ Σ权)（权取测站数或距离，Σ权 &gt;0）；平差后高差 = 观测高差 + v_i，高程自起点逐段累加。容许闭合差：测站数口径 4×√总测站数、距离口径 12×√总里程(km)（mm）。校验：测段数为 0 提示「请至少添加一个测段」；逐段校验高差为有效数值，测站数须为正整数、距离须为有效正数，非法测段点名提示并停止平差与闭合判定；留空不按 0 兜底，高差 0 为合法值。判据：|f_h×1000| ≤ 容许闭合差 → 合格、否则超限。</div>
       <p class="formula-desc">输入各测段高差观测值及测站数（或距离），按测站数比例分配闭合差，计算平差后高差。</p>
     </div>
 
@@ -313,61 +313,94 @@ function loadExample() {
   calcLeveling();
 }
 
+var __c1Valid = false;
 function calcLeveling() {
   var __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
-  const H0 = parseFloat(document.getElementById('bmStart').value) || 0;
-  const Hn = parseFloat(document.getElementById('bmEnd').value) || 0;
+  const H0raw = String(document.getElementById('bmStart').value).trim();
+  const Hnraw = String(document.getElementById('bmEnd').value).trim();
+  const H0 = parseFloat(H0raw);
+  const Hn = parseFloat(Hnraw);
   const method = document.getElementById('method').value;
   const rows = document.querySelectorAll('#sections .input-row');
 
   const sections = [];
   const __miss = [];
+  const __bad = [];
   let sumObs = 0;
   let sumFactor = 0;
 
-  if (String(document.getElementById('bmStart').value).trim() === '') __miss.push(__EN?'start elevation':'起点高程');
-  if (String(document.getElementById('bmEnd').value).trim() === '') __miss.push(__EN?'end elevation':'终点高程');
+  if (H0raw === '') __miss.push(__EN?'start elevation':'起点高程');
+  else if (!isFinite(H0)) __bad.push(__EN?'start elevation must be a valid number':'起点高程须为有效数值');
+  if (Hnraw === '') __miss.push(__EN?'end elevation':'终点高程');
+  else if (!isFinite(Hn)) __bad.push(__EN?'end elevation must be a valid number':'终点高程须为有效数值');
 
   // 优先按 id 直读（addSection 模板为每个测段生成 dh-<n>/fc-<n>；已删除测段的 getElementById 返 null 即跳过）
   for (let si = 1; si <= sectionCount; si++) {
     const de = document.getElementById('dh-' + si), fe = document.getElementById('fc-' + si);
     if (de && fe) {
-      if (String(de.value).trim() === '') __miss.push((__EN?'section ':'测段 ') + si + (__EN?' diff h':' 高差 h'));
-      if (String(fe.value).trim() === '') __miss.push((__EN?'section ':'测段 ') + si + (__EN?' setups/distance':' 测站数/距离'));
-      const dh = parseFloat(de.value) || 0, f = parseFloat(fe.value) || 0;
-      sections.push({ dh, f });
-      sumObs += dh;
-      sumFactor += f;
+      const dhRaw = String(de.value).trim(), fRaw = String(fe.value).trim();
+      if (dhRaw === '') __miss.push((__EN?'section ':'测段 ') + si + (__EN?' diff h':' 高差 h'));
+      if (fRaw === '') __miss.push((__EN?'section ':'测段 ') + si + (__EN?' setups/distance':' 测站数/距离'));
+      const dh = parseFloat(dhRaw), f = parseFloat(fRaw);
+      sections.push({ dh, f, idx: si });
+      if (dhRaw !== '' && !isFinite(dh)) __bad.push((__EN?'section ':'测段 ') + si + (__EN?' observed diff must be a valid number':' 高差须为有效数值'));
+      if (fRaw !== '') {
+        if (!isFinite(f)) __bad.push((__EN?'section ':'测段 ') + si + (__EN?' setup/distance must be a valid number':' 测站数/距离须为有效数值'));
+        else if (method === 'station' && !(f > 0 && Number.isInteger(f))) __bad.push((__EN?'section ':'测段 ') + si + (__EN?' setup count must be a positive integer':' 测站数须为正整数'));
+        else if (method === 'distance' && !(f > 0)) __bad.push((__EN?'section ':'测段 ') + si + (__EN?' distance must be greater than 0':' 距离须大于 0'));
+      }
+      sumObs += isFinite(dh) ? dh : 0;
+      sumFactor += isFinite(f) ? f : 0;
     }
   }
   if (!sections.length) {
     rows.forEach((row, idx) => {
       const dhEl = row.querySelector('.dh'), fEl = row.querySelector('.factor');
-      if (String(dhEl.value).trim() === '') __miss.push((__EN?'section ':'测段 ') + (idx + 1) + (__EN?' diff h':' 高差 h'));
-      if (String(fEl.value).trim() === '') __miss.push((__EN?'section ':'测段 ') + (idx + 1) + (__EN?' setups/distance':' 测站数/距离'));
-      const dh = parseFloat(dhEl.value) || 0;
-      const f = parseFloat(fEl.value) || 0;
-      sections.push({ dh, f });
-      sumObs += dh;
-      sumFactor += f;
+      const dhRaw = String(dhEl.value).trim(), fRaw = String(fEl.value).trim();
+      if (dhRaw === '') __miss.push((__EN?'section ':'测段 ') + (idx + 1) + (__EN?' diff h':' 高差 h'));
+      if (fRaw === '') __miss.push((__EN?'section ':'测段 ') + (idx + 1) + (__EN?' setups/distance':' 测站数/距离'));
+      const dh = parseFloat(dhRaw), f = parseFloat(fRaw);
+      sections.push({ dh, f, idx: idx + 1 });
+      if (dhRaw !== '' && !isFinite(dh)) __bad.push((__EN?'section ':'测段 ') + (idx + 1) + (__EN?' observed diff must be a valid number':' 高差须为有效数值'));
+      if (fRaw !== '') {
+        if (!isFinite(f)) __bad.push((__EN?'section ':'测段 ') + (idx + 1) + (__EN?' setup/distance must be a valid number':' 测站数/距离须为有效数值'));
+        else if (method === 'station' && !(f > 0 && Number.isInteger(f))) __bad.push((__EN?'section ':'测段 ') + (idx + 1) + (__EN?' setup count must be a positive integer':' 测站数须为正整数'));
+        else if (method === 'distance' && !(f > 0)) __bad.push((__EN?'section ':'测段 ') + (idx + 1) + (__EN?' distance must be greater than 0':' 距离须大于 0'));
+      }
+      sumObs += isFinite(dh) ? dh : 0;
+      sumFactor += isFinite(f) ? f : 0;
     });
   }
 
   if (sections.length === 0) {
+    __c1Valid = false;
+    __c1ClearResult();
     ToolBox.setResult('result', __EN?'<p class="tip-error">Add at least one section.</p>':'<p class="tip-error">请至少添加一个测段。</p>');
     return;
   }
 
   // 空值不能按 0 参与平差：dt/fc 留空时若静默取 0 会得到 fh=0、容许闭合差=0 而误判「合格」
   if (__miss.length) {
+    __c1Valid = false;
+    __c1ClearResult();
     ToolBox.setResult('result', __EN?'<p class="tip-error">Please fill in: '+__miss.join(', ')+'.</p>':'<p class="tip-error">请填写：'+__miss.join('、')+'。</p>');
+    return;
+  }
+  // 逐段校验：测站数须为正整数、距离须为有效正数；负值/零值/小数权重会被其他段抵消后仍参与改正数分配，属非法输入
+  if (__bad.length) {
+    __c1Valid = false;
+    __c1ClearResult();
+    ToolBox.setResult('result', __EN?'<p class="tip-error">Invalid input: '+__bad.join(', ')+'. Adjustment and closure check stopped.</p>':'<p class="tip-error">输入无效：'+__bad.join('、')+'。已停止平差与闭合差判定。</p>');
     return;
   }
   // 测站数/距离合计为 0 时容许闭合差恒为 0（任何闭合差都判超限，0 闭合差则误判合格），属非法输入
   if (!(sumFactor > 0)) {
+    __c1Valid = false;
+    __c1ClearResult();
     ToolBox.setResult('result', __EN?'<p class="tip-error">Setups / distance must be greater than 0.</p>':'<p class="tip-error">测站数/距离须大于 0，请检查各测段。</p>');
     return;
   }
+  __c1Valid = true;
 
   const fh = sumObs - (Hn - H0);
   let tableHtml = '<table><thead><tr><th>'+(__EN?'Section':'测段')+'</th><th>'+(__EN?'Observed diff (m)':'观测高差（m）')+'</th><th>' + (method === 'station' ? (__EN?'Setups':'测站数') : (__EN?'Distance (m)':'距离（m）')) + '</th><th>'+(__EN?'Correction (mm)':'改正数（mm）')+'</th><th>'+(__EN?'Adjusted diff (m)':'平差后高差（m）')+'</th><th>'+(__EN?'Elevation (m)':'高程（m）')+'</th></tr></thead><tbody>';
@@ -420,6 +453,7 @@ function __c1Export(){ if(typeof TBKit==='undefined')return; try{TBKit.util.expo
 function __c1Extras(){
     if(typeof TBKit==='undefined')return;
     try{
+        if(!__c1Valid){['c1Chart','c1Table','c1Diff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});return;}
         var H0=__c1N('bmStart'),Hn=__c1N('bmEnd'),method=document.getElementById('method').value;
         var secs=[],sumObs=0,sumFactor=0,si;
         for(si=1;si<=sectionCount;si++){
