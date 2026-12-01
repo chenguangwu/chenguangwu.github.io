@@ -11,3 +11,7 @@
 ## 受影响工具路径
 
 - `tools/design/svg-minifier.html`
+
+## 复核失败（静态核对，未实测）
+
+`tools/design/svg-minifier.html:300-303,318-323` 不保护命名空间前缀文本，启用空白压缩时合法输入 `<s:svg xmlns:s="http://www.w3.org/2000/svg"><s:text><s:tspan>Hello</s:tspan> <s:tspan>world</s:tspan></s:text></s:svg>` 的词间空格被删除。

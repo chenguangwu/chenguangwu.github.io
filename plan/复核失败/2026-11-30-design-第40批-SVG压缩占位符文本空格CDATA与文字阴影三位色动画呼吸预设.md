@@ -52,3 +52,8 @@
 
 - SVG 压缩为保护文本语义，不再压缩 `<text>` / `<style>` 内部空白，整体压缩率会略低于纯全局折叠，但不会改变显示内容。
 - 仍按用户偏好只做本地提交，不执行 `git push`，不跑全量 `run_gates.py`。
+
+## 复核失败（静态核对，未实测）
+
+- 文本空格：`tools/design/svg-minifier.html:300-303,318-323` 不保护命名空间前缀文本，启用空白压缩时合法输入 `<s:svg xmlns:s="http://www.w3.org/2000/svg"><s:text><s:tspan>Hello</s:tspan> <s:tspan>world</s:tspan></s:text></s:svg>` 的词间空格被删除。
+- CDATA：`tools/design/svg-minifier.html:300-306,325-328` 对输入 `<svg xmlns="http://www.w3.org/2000/svg" xmlns:s="http://www.w3.org/2000/svg"><s:text><![CDATA[a<!--b--><text>]]></s:text><text>X</text></svg>` 先将 CDATA 内字面 `<text>` 跨越后续节点保护，导致完整 CDATA 无法匹配保护；启用移除注释时随后删除其中的 `<!--b-->`。
