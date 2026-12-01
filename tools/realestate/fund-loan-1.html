@@ -138,7 +138,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按账户余额与缴存基数测算余额法、缴存能力法可贷额度并取低值。">Compute the maximum provident-fund loan from account balance and contribution base before applying.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">公积金贷款额度测算（本页代码口径）：余额法额度=账户余额 A×15（元）；月缴存额=缴存基数 B×12%；缴存能力法额度=月缴存额×360（元）；可取可贷额度=两法取较低值，并标注限制因素（余额法更低即受余额限制、否则受缴存额限制）。校验：A、B 须为有限数值，否则提示「请输入两个有效数值后再计算」并中止。判据：无固定分级，两法恰相等时满足 余额=缴存基数×2.88，结果保留 2 位小数。</div>
+      <div class="formula-eq">公积金贷款额度测算（本页代码口径，政策参数可调整）：余额法额度=账户余额 A×余额倍数；月缴存额=缴存基数 B×缴存比例；缴存能力法额度=月缴存额×测算月数；可取可贷额度=两法取较低值，并标注限制因素（余额法更低即受余额限制、否则受缴存额限制）。校验：A、B 须为不小于 0 的有效数值；倍数为 1–30 整数、缴存比例 0–100%、月数为 1–480 整数；上述倍数、比例与月数为示例假设，各地政策不同，以当地公积金管理机构规则为准。判据：两法恰相等时满足 A×倍数 = B×比例×月数，结果保留 2 位小数。</div>
       <p class="formula-desc">输入两个参数，自动计算常用结果</p>
     </div>
     <div class="input-row">
@@ -146,13 +146,18 @@
       <div style="display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;"><button class="btn" type="button" onclick="swapValues()" title="互换 A/B" aria-label="互换 A/B" style="padding:10px 12px;">⇄</button></div>
       <div><label for="v1">月缴存基数（元）</label><input type="number" id="v1" value="9500" step="any" oninput="calc()" enterkeyhint="done" aria-label="缴存" placeholder="如 9500"></div>
     </div>
+    <div class="input-row">
+      <div><label for="mult">余额倍数（倍）</label><input type="number" id="mult" value="15" step="1" min="1" max="30" oninput="calc()" placeholder="如 15"></div>
+      <div><label for="ratio">缴存比例（%）</label><input type="number" id="ratio" value="12" step="0.1" min="0" max="100" oninput="calc()" placeholder="如 12"></div>
+      <div><label for="months">测算月数（月）</label><input type="number" id="months" value="360" step="1" min="1" max="480" oninput="calc()" placeholder="如 360"></div>
+    </div>
     <div class="toolbar">
       <div id="fund_loan_1Presets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__fund_loan_1Export()">导出明细 CSV</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="result-box" id="res"></div> <div id="fund_loan_1Table"></div> <div id="fund_loan_1Diff"></div> <div id="fund_loan_1Chart"></div> <div id="fund_loan_1Hist"></div>
-    <div class="info-box">💡 余额法额度 = 账户余额 × 15；月缴存额 = 缴存基数 × 12%；缴存能力法额度 = 月缴存额 × 360；实际可贷取两者较低值。</div>
+    <div class="info-box">💡 余额法额度 = 账户余额 × 余额倍数；月缴存额 = 缴存基数 × 缴存比例；缴存能力法额度 = 月缴存额 × 测算月数；实际可贷取两者较低值。上述倍数、比例与月数为示例假设，各地政策不同，请以当地公积金管理机构规则为准。</div>
 <div class="tool-notes" style="--tool-accent:#B23A08;">
   <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
   <ul>
@@ -260,27 +265,43 @@ document.addEventListener('DOMContentLoaded',function(){
 /* 真实业务计算逻辑（页内独占，覆盖通用两参脚本） */
 function calc(){
   var e0=document.getElementById('v0'),e1=document.getElementById('v1');
-  var A=e0?parseFloat(e0.value):NaN,B=e1?parseFloat(e1.value):NaN;
+  var eM=document.getElementById('mult'),eR=document.getElementById('ratio'),eN=document.getElementById('months');
   var box=document.getElementById('res');
   if(!box)return;
-  if(!isFinite(A)||!isFinite(B)){box.innerHTML='<div class="info-box">请输入两个有效数值后再计算。</div>';return;}
+  function __err(msg){box.innerHTML='<div class="info-box">'+msg+'</div>';return;}
+  var aRaw=e0?String(e0.value).trim():'';
+  var bRaw=e1?String(e1.value).trim():'';
+  if(aRaw==='')return __err('请填写公积金账户余额');
+  if(bRaw==='')return __err('请填写月缴存基数');
+  var A=parseFloat(aRaw),B=parseFloat(bRaw);
+  if(!isFinite(A)||A<0)return __err('账户余额须为不小于 0 的有效数值');
+  if(!isFinite(B)||B<0)return __err('缴存基数须为不小于 0 的有效数值');
+  var mRaw=eM?String(eM.value).trim():'',rRaw=eR?String(eR.value).trim():'',nRaw=eN?String(eN.value).trim():'';
+  if(mRaw===''||rRaw===''||nRaw==='')return __err('请填写余额倍数、缴存比例与测算月数');
+  var mult=parseFloat(mRaw),ratio=parseFloat(rRaw),months=parseInt(nRaw,10);
+  if(!isFinite(mult)||!Number.isInteger(mult)||mult<1||mult>30)return __err('余额倍数须为 1–30 的整数');
+  if(!isFinite(ratio)||ratio<0||ratio>100)return __err('缴存比例须在 0–100% 之间');
+  if(!isFinite(months)||!Number.isInteger(months)||months<1||months>480)return __err('测算月数须为 1–480 的整数');
   var items=[];
-  var byA=A*15;
-  var mpay=B*0.12;
-  var byB=mpay*360;
+  var byA=A*mult;
+  var mpay=B*ratio/100;
+  var byB=mpay*months;
   items.push([byA.toFixed(2), "余额法可贷额度（元）"]);
   items.push([byB.toFixed(2), "缴存能力法可贷额度（元）"]);
   items.push([Math.min(byA,byB).toFixed(2), "可取可贷额度（元，就低）"]);
   items.push([((byA<byB?"受余额限制":"受缴存额限制")), "额度限制因素"]);
 
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
-  html+='💡 余额法额度 = 账户余额 × 15；月缴存额 = 缴存基数 × 12%；缴存能力法额度 = 月缴存额 × 360；实际可贷取两者较低值。';
+  html+='💡 余额法额度 = 账户余额 × '+mult+'；月缴存额 = 缴存基数 × '+ratio+'%；缴存能力法额度 = 月缴存额 × '+months+'；实际可贷取两者较低值。上述倍数、比例与月数为示例假设，各地政策不同，请以当地公积金管理机构规则为准。';
   const __g6=html;box.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   if(typeof saveHistory==='function'){try{saveHistory(A,B);}catch(e){}}
 }
 function resetAll(){
   var a=document.getElementById('v0'),b=document.getElementById('v1');
-  if(a)a.value='56000';if(b)b.value='9500';calc();
+  if(a)a.value='56000';if(b)b.value='9500';
+  var m=document.getElementById('mult'),r=document.getElementById('ratio'),n=document.getElementById('months');
+  if(m)m.value='15';if(r)r.value='12';if(n)n.value='360';
+  calc();
 }
 try{calc();}catch(e){}
 

@@ -43,7 +43,19 @@ const CASES = [
     ref: "de-default：等额本金总利息=P×i×(n+1)/2=800,000×(0.05/12)×241/2=401,666.67（低于等额本息，符合省利息的结论）",
   },
 
-  // ── 首付与月供：首付=总价×比例；贷款=总价−首付 ────────────────────────
+  {
+    slug: "realestate/assessor-38",
+    inputs: { val: "200", ltv: "70", rate: "0.00", years: "30", type: "0", guarantee: "0.5" },
+    expect: ["0.3889", "总利息 0.00"],
+    ref: "零利率合法边界：loan=140 万、months=360，等额本息退化为本金均摊月供=140/360=0.3889 万，总利息=0.00（旧实现 0/0 出 NaN/Infinity）。默认 rate=3.10 总利息非 0 ⇒ 判别。"
+  },
+  {
+    slug: "realestate/calc-1",
+    inputs: { amount: "800000", rate: "0", years: "20" },
+    expect: ["3,333.33", "总利息 0.00 元"],
+    ref: "零利率合法：P=800,000、n=240，等额本息月供=P/n=3,333.33 元，总利息=0.00 元（旧实现 mRate===0 已有分支，本次补守卫后回归锁定）。默认 rate=4.2 总利息非 0 ⇒ 判别。"
+  },
+
   {
     slug: "realestate/down-payment",
     inputs: { totalPrice: "2500000", downPct: "35", years: "25", rate: "4.8" },
@@ -311,16 +323,29 @@ const CASES = [
   {
     slug: "realestate/convert-area-shared",
     inputs: { inner: "0", ratio: "20" },
-    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='AREAGUARD0 '+(h.indexOf('请输入有效的套内面积')>=0&&h.indexOf('NaN')<0?'OK':'BAD '+h.slice(0,80));"],
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='AREAGUARD0 '+(h.indexOf('套内面积须大于 0')>=0&&h.indexOf('NaN')<0?'OK':'BAD '+h.slice(0,80));"],
     expect: ["AREAGUARD0 OK"],
     ref: "RE-N1-a：套内面积 0、系数 20% 旧版 gross=0 使 rate=0/0=NaN，仍渲染「得房率 = NaN %」。守卫要求 inner>0 且 0<=ratio<=100，非法时只显示提示并 return；默认 100/20 合法 ⇒ 零逃生。",
   },
   {
     slug: "realestate/convert-area-shared",
     inputs: { inner: "100", ratio: "-50" },
-    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='AREARATIO '+(h.indexOf('请输入有效的套内面积')>=0&&h.indexOf('-50.00')<0&&h.indexOf('优秀')<0?'OK':'BAD '+h.slice(0,80));"],
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='AREARATIO '+(h.indexOf('公摊系数须在 0–100 之间')>=0&&h.indexOf('-50.00')<0&&h.indexOf('优秀')<0?'OK':'BAD '+h.slice(0,80));"],
     expect: ["AREARATIO OK"],
     ref: "RE-N1-b：系数 -50% 旧版 shared=-50㎡、gross=50㎡、rate=200% 且判「优秀」。同一守卫拦截负系数；默认 20% ⇒ 零逃生。",
+  },
+  {
+    slug: "realestate/convert-area-shared",
+    inputs: { inner: "100", ratio: "" },
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='AREAEMPTY '+(h.indexOf('请填写公摊系数')>=0&&h.indexOf('120.00')<0?'OK':'BAD '+h.slice(0,80));"],
+    expect: ["AREAEMPTY OK"],
+    ref: "RE-N1-c：清空公摊系数旧版被 ||0 转为 0，仍输出无公摊建面与评价；新守卫区分空值与合法零值，空值提示并清除结果；显式填 0 才按无公摊计算。默认 20% 不命中。",
+  },
+  {
+    slug: "realestate/convert-area-shared",
+    inputs: { inner: "100", ratio: "0" },
+    expect: ["公摊面积 = 0.00 ㎡", "建筑面积 = 100.00 ㎡", "得房率 = 100.00 %"],
+    ref: "合法零值：显式填 0 表示无公摊，shared=0、gross=100、rate=100.00%；与清空（守卫拦截）口径区分。",
   },
 {
   "slug": "realestate/analysis-risk-1",
@@ -880,8 +905,8 @@ const CASES = [
   {
     slug: "realestate/assessor-43",
     inputs: { assets: "3000", liab: "3600", intang: "300", equity: "100", premium: "10" },
-    expect: ["-660.00", "资产负债率偏高(120.0%)"],
-    ref: 'assets=3000 liab=3600 intang=300 equity=100% premium=10；净资产=-600（资不抵债）整体价值=-600×1.1=-660.00 资产负债率120.0%>70 ⇒ 触发提示。覆盖负净资产形态（锚 -660.00 带负号，非默认子串）'
+    expect: ["总负债不能大于总资产"],
+    ref: 'liab=3600 > assets=3000 ⇒ 新守卫拦截并提示，不再输出负净资产 -660.00 / 120.0% 假结论（旧实现按零缺失代入并算出资不抵债负值）。默认态 liab=2000 ≤ assets=5000 不命中。'
   },
   {
     slug: "realestate/assessor-44",
@@ -1210,21 +1235,21 @@ const CASES = [
   },
   {
     slug: "realestate/analysis-conversion",
-    inputs: { s1: "1000", s2: "0", s3: "500", s4: "100", s5: "50" },
-    expect: ["点击→到访 0.00%", "整体转化率（成交/曝光）： 5.00%", "留资→成交 50.00%"],
-    ref: '除零兜底：中间阶段为 0 ⇒ r 走 `v[i-1]>0?…:0` 兜底（否则 Infinity/NaN）；后段仍正常换算'
+    inputs: { s1: "1000", s2: "0", s3: "0", s4: "0", s5: "0" },
+    expect: ["点击→到访 不可计算", "整体转化率（成交/曝光）： 0.00%"],
+    ref: '零分母：前一阶段为 0 时逐级转化率标「不可计算」并排除薄弱环节排名，不再兜底 0.00%；整体 0/1000=0.00%。序列非递增（0≤0≤0≤0）通过阶段关系校验。'
   },
   {
     slug: "realestate/analysis-conversion",
     inputs: { s1: "100", s2: "200", s3: "300", s4: "400", s5: "500" },
-    expect: ["曝光→点击 200.00%", "整体转化率（成交/曝光）： 500.00%", "最薄弱环节： 留资→成交 （125.00%）"],
-    ref: '递增漏斗：各环节转化率均 >100%，验证无上限钳制；整体 500.00%'
+    expect: ["「点击」人数不能多于前一阶段"],
+    ref: '阶段关系守卫：s2=200 > s1=100 违反漏斗非递增，拦截并提示，不再输出 >100% 的递增转化率。默认 5000/1100/300/90/30 不命中。'
   },
   {
     slug: "realestate/analysis-conversion",
-    inputs: { s1: "10", s2: "9", s3: "8", s4: "7", s5: "1000" },
-    expect: ["整体转化率（成交/曝光）： 10000.00%", "留资→成交 14285.71%", "曝光→点击 90.00%"],
-    ref: '末段暴增：留资→成交 14285.71%、整体 10000.00%，验证大数值与 toFixed 无千分位'
+    inputs: { s1: "5000", s2: "1100.5", s3: "300", s4: "90", s5: "30" },
+    expect: ["各阶段人数须为非负整数"],
+    ref: '非整数守卫：s2=1100.5 为小数，拦截并提示非负整数口径；旧版 parseFloat 直接参与换算。默认态人数均为整数不命中。'
   },
   {
     slug: "realestate/calc-93",
@@ -1317,8 +1342,8 @@ const CASES = [
   {
     slug: "realestate/cost-depreciation-1",
     inputs: {"v0": "2500000", "v1": "300000"},
-    expect: ["-2200000.00 建筑物净值（元）"],
-    ref: "独立复算：重置成本 v0=2500000，累计折旧 v1=300000。净值=2500000−300000=2200000；折旧率=300000/2500000=12%。默认 v0=1500000/v1=420000→净值1080000，不出现 -2200000.00。"
+    expect: ["2200000.00 建筑物净值（元）", "2860000.00 含地价合计（元）"],
+    ref: "独立复算：重置成本 v0=2,500,000，累计折旧 v1=300,000。净值=2,500,000−300,000=2,200,000.00；折旧率=300,000/2,500,000=12.00%；未填地价按净值 30% 估=660,000.00；含地价合计=2,860,000.00。默认 v0=1,500,000/v1=420,000→净值1,080,000、合计1,404,000，不命中。"
   },
   {
     slug: "realestate/cost-return",
@@ -1557,15 +1582,15 @@ const CASES = [
     "inputs": {
       "val": "42",
       "years": "42",
-      "guarantee": "42",
+      "guarantee": "2",
       "ltv": "60",
       "rate": "3.50",
       "type": "1"
     },
     "expect": [
-      " 贷款年利率 3.50% 贷款年限 42年(504期) 可贷额度 25.20万元 等额本金首月 0.0500万元 等额本金末月 0.0501万元 总利息 18.56万元 还款总额 43.76万元 担保费 10.58"
+      " 贷款年利率 3.50% 贷款年限 42年(504期) 可贷额度 25.20万元 等额本金首月 0.0500万元 等额本金末月 0.0501万元 总利息 18.56万元 还款总额 43.76万元 担保费 0.50"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"val\":\"42\",\"years\":\"42\",\"guarantee\":\"42\",\"ltv\":\"60\",\"rate\":\"3.50\",\"type\":\"1\"}，输出区含「 贷款年利率 3.50% 贷款年限 42年(504期) 可贷额度 25.20万元…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"val\":\"42\",\"years\":\"42\",\"guarantee\":\"2\",\"ltv\":\"60\",\"rate\":\"3.50\",\"type\":\"1\"}，输出区含「 贷款年利率 3.50% 贷款年限 42年(504期) 可贷额度 25.20万元…担保费 0.50」；担保费率 2% 在 0–5% 合法区间，年限 42 在 1–50 整数范围内；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "realestate/assessor-39",
@@ -1772,12 +1797,12 @@ const CASES = [
     "inputs": {
       "amount": "42",
       "rate": "42",
-      "years": "42"
+      "years": "20"
     },
     "expect": [
-      "00 元 ，期限 42 年 ，年利率 42.0"
+      "00 元 ，期限 20 年 ，年利率 42.0"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"amount\":\"42\",\"rate\":\"42\",\"years\":\"42\"}，输出区含「00 元 ，期限 42 年 ，年利率 42.0」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"amount\":\"42\",\"rate\":\"42\",\"years\":\"20\"}，输出区含「00 元 ，期限 20 年 ，年利率 42.0」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。年限 20 在 1–30 整数范围内。"
   },
   {
     "slug": "realestate/calc-70",

@@ -138,7 +138,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="企业价值评估工具，采用资产基础法计算企业整体价值，输入总资产和总负债得出净资产价值，支持股权价值比例计算。">Value a business by the asset-based approach: net asset value from total assets minus total liabilities.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">企业价值评估（资产基础法，代码无收益法分支）：净资产 = 总资产 − 总负债；企业整体价值 = 净资产 × (1 + 溢价/折价率%)；股权价值 = 整体价值 × 股权比例%；另出有形资产 = 总资产 − 无形资产、无形资产占比与资产负债率。校验：无强校验，空值按 0 兜底（比例非法时股权价值落 «—»）。判据：资产负债率 &lt;40% 绿、&lt;60% 信息、&lt;80% 警告、否则危险；无形占比 &gt;30% 建议结合收益法、负债率 &gt;70% 提示财务风险较大。</div>
+      <div class="formula-eq">企业价值评估（资产基础法，代码无收益法分支）：净资产 = 总资产 − 总负债；企业整体价值 = 净资产 × (1 + 溢价/折价率%)；股权价值 = 整体价值 × 股权比例%；另出有形资产 = 总资产 − 无形资产、无形资产占比与资产负债率。校验：总资产/总负债/无形资产/溢价折价均须显式填写，且负债、无形资产不超过总资产，股权比例 0–100%；总资产为 0 时占比标「不可计算」，不报告 0%。判据：资产负债率 &lt;40% 绿、&lt;60% 信息、&lt;80% 警告、否则危险；无形占比 &gt;30% 建议结合收益法、负债率 &gt;70% 提示财务风险较大。</div>
       <p class="formula-desc">企业价值评估工具，采用资产基础法计算企业整体价值，输入总资产和总负债得出净资产价值，支持股权价值比例计算。</p>
     </div>
 <div class="input-row"><div><label for="assets">总资产(万元)</label><input type="number" id="assets" style="font-size:16px;" value="5000" min="0" max="99999999" step="0.01" oninput="calc()" placeholder="如 5000（0–99999999）"></div></div><div class="input-row"><div><label for="liab">总负债(万元)</label><input type="number" id="liab" style="font-size:16px;" value="2000" min="0" max="99999999" step="0.01" oninput="calc()" placeholder="如 2000（0–99999999）"></div></div><div class="input-row"><div><label for="intang">无形资产(万元)</label><input type="number" id="intang" style="font-size:16px;" value="500" min="0" max="99999999" step="0.01" oninput="calc()" placeholder="如 500（0–99999999）"></div></div><div class="input-row"><div><label for="equity">评估股权比例(%)</label><select id="equity" style="font-size:16px;" onchange="calc()"><option value="100">100%-全部股权</option><option value="67">67%-绝对控股</option><option value="51">51%-相对控股</option><option value="34">34%-否决权</option><option value="10">10%</option></select></div></div><div class="input-row"><div><label for="premium">溢价/折价(%)</label><input type="number" id="premium" style="font-size:16px;" value="0" min="-50" max="50" step="0.1" oninput="calc()" placeholder="如 0（-50–50）"></div></div>
@@ -190,31 +190,45 @@
 </div>
 <script>
 function calc(){
-// RESTCLR：核心估值参数缺失时不得输出 0 元/0% 的假结论
-var __reReq=['assets'];
-if(__reReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写总资产</p>';return;}
-var assets=+document.getElementById('assets').value||0;
-var liab=+document.getElementById('liab').value||0;
-var intang=+document.getElementById('intang').value||0;
+var box=document.getElementById('res');
+function __err(msg){box.innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';return;}
+function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+var aRaw=raw('assets'),lRaw=raw('liab'),iRaw=raw('intang'),pRaw=raw('premium');
+if(aRaw==='')return __err('请填写总资产');
+if(lRaw==='')return __err('请填写总负债');
+if(iRaw==='')return __err('请填写无形资产');
+var assets=+aRaw,liab=+lRaw,intang=+iRaw;
+if(!isFinite(assets)||assets<0)return __err('总资产须为不小于 0 的有效数值');
+if(!isFinite(liab)||liab<0)return __err('总负债须为不小于 0 的有效数值');
+if(!isFinite(intang)||intang<0)return __err('无形资产须为不小于 0 的有效数值');
+if(liab>assets)return __err('总负债不能大于总资产');
+if(intang>assets)return __err('无形资产不能大于总资产');
 var eqPct=+document.getElementById('equity').value;
-var premium=+document.getElementById('premium').value||0;
+if(!isFinite(eqPct)||eqPct<0||eqPct>100)return __err('股权比例须在 0–100% 之间');
+if(pRaw==='')return __err('请填写溢价/折价比例');
+var premium=+pRaw;
+if(!isFinite(premium)||premium<-50||premium>50)return __err('溢价/折价须在 −50–50% 之间');
 var netAssets=assets-liab;
 var totalValue=netAssets*(1+premium/100);
 var equityValue=totalValue*eqPct/100;
 var tangibleAssets=assets-intang;
-var intangRatio=assets>0?(intang/assets*100):0;
-var debtRatio=assets>0?(liab/assets*100):0;
-var c;
+// 零分母：占比标「不可计算」，不得报告为 0%
+var intangRatio=assets>0?(intang/assets*100):null;
+var debtRatio=assets>0?(liab/assets*100):null;
+function __ratio(x){return x===null?'不可计算':x.toFixed(1)+'%';}
+var c='var(--info)';
+if(debtRatio!==null){
 if(debtRatio<40)c='var(--success)';
 else if(debtRatio<60)c='var(--info)';
 else if(debtRatio<80)c='var(--warning)';
 else c='var(--danger)';
-var h='<div class="stat-grid"><div class="stat-card"><div class="val" style="color:var(--primary)">'+totalValue.toFixed(2)+'</div><div class="lbl">企业整体价值(万元)</div></div><div class="stat-card"><div class="val">'+equityValue.toFixed(2)+'</div><div class="lbl">股权价值(万元)</div></div><div class="stat-card"><div class="val">'+netAssets.toFixed(2)+'</div><div class="lbl">净资产(万元)</div></div><div class="stat-card"><div class="val" style="color:'+c+';">'+debtRatio.toFixed(1)+'%</div><div class="lbl">资产负债率</div></div></div>';
+}
+var h='<div class="stat-grid"><div class="stat-card"><div class="val" style="color:var(--primary)">'+totalValue.toFixed(2)+'</div><div class="lbl">企业整体价值(万元)</div></div><div class="stat-card"><div class="val">'+equityValue.toFixed(2)+'</div><div class="lbl">股权价值(万元)</div></div><div class="stat-card"><div class="val">'+netAssets.toFixed(2)+'</div><div class="lbl">净资产(万元)</div></div><div class="stat-card"><div class="val" style="color:'+c+';">'+__ratio(debtRatio)+'</div><div class="lbl">资产负债率</div></div></div>';
 h+='<table><thead><tr><th>评估项目</th><th>金额(万元)</th></tr></thead><tbody>';
 h+='<tr><td>总资产</td><td>'+assets.toFixed(2)+'</td></tr>';
 h+='<tr><td>其中：有形资产</td><td>'+tangibleAssets.toFixed(2)+'</td></tr>';
 h+='<tr><td>其中：无形资产</td><td>'+intang.toFixed(2)+'</td></tr>';
-h+='<tr><td>无形资产占比</td><td>'+intangRatio.toFixed(1)+'%</td></tr>';
+h+='<tr><td>无形资产占比</td><td>'+__ratio(intangRatio)+'</td></tr>';
 h+='<tr><td>总负债</td><td>'+liab.toFixed(2)+'</td></tr>';
 h+='<tr style="font-weight:600"><td>净资产(账面价值)</td><td>'+netAssets.toFixed(2)+'</td></tr>';
 h+='<tr><td>溢价/折价</td><td>'+premium+'%</td></tr>';
@@ -222,11 +236,11 @@ h+='<tr style="font-weight:600"><td>企业整体价值</td><td>'+totalValue.toFi
 h+='<tr style="font-weight:600"><td>'+eqPct+'%股权价值</td><td>'+equityValue.toFixed(2)+'</td></tr>';
 h+='</tbody></table>';
 var it='资产基础法以企业净资产为基础，加减溢价/折价后得出企业整体价值。';
-if(intangRatio>30)it+='无形资产占比较高('+intangRatio.toFixed(1)+'%)，建议结合收益法评估。';
-if(debtRatio>70)it+='资产负债率偏高('+debtRatio.toFixed(1)+'%)，财务风险较大。';
+if(intangRatio!==null&&intangRatio>30)it+='无形资产占比较高('+intangRatio.toFixed(1)+'%)，建议结合收益法评估。';
+if(debtRatio!==null&&debtRatio>70)it+='资产负债率偏高('+debtRatio.toFixed(1)+'%)，财务风险较大。';
 h+='<div class="info-box"><strong>评估说明：</strong>'+it+'</div>';
 const __g1=h;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-document.getElementById('res').dataset.copyValue='企业价值评估\n企业整体价值：'+totalValue.toFixed(2)+'万元\n'+eqPct+'%股权价值：'+equityValue.toFixed(2)+'万元\n净资产：'+netAssets.toFixed(2)+'万元\n资产负债率：'+debtRatio.toFixed(1)+'%';}
+document.getElementById('res').dataset.copyValue='企业价值评估\n企业整体价值：'+totalValue.toFixed(2)+'万元\n'+eqPct+'%股权价值：'+equityValue.toFixed(2)+'万元\n净资产：'+netAssets.toFixed(2)+'万元\n资产负债率：'+__ratio(debtRatio);}
 function copyResult(){var e=document.getElementById('res');ToolBox.copyText(e.dataset.copyValue||e.textContent, i18nText('msg405'));}calc();
 </script>
 
