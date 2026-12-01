@@ -255,6 +255,7 @@ const words=[
 ];
 const stages=['','O','O|','O/|','O/|\\','O/|\\<','O/|\\<\\'];
 let target,hint,guessed,wrong,maxWrong,over;
+let focusLetter=null;
 let wins=0,losses=0,bestWrong=null;
 // 每局唯一序号与「本局是否已入账」：战绩与趋势历史都按局各记一次，不按内容去重。
 let roundSeq=0,recorded=false;
@@ -289,10 +290,15 @@ function render(){
   document.getElementById('hint').textContent='提示：'+hint;
   document.getElementById('figure').textContent=stages[wrong]||stages[stages.length-1];
   const kb=document.getElementById('keyboard');
+  // 重绘前记录当前焦点所在字母：整盘按钮会被重建，失焦后需把焦点交回合理的可用键
+  const prevLetter=(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.letter)||focusLetter;
   const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){kb.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}kb.innerHTML=__h1;
+  const btns=[];
   'abcdefghijklmnopqrstuvwxyz'.split('').forEach(l=>{
     const b=document.createElement('button');
+    b.type='button';
     b.className='key';
+    b.dataset.letter=l;
     b.textContent=l.toUpperCase();
     if(guessed.has(l)){
       b.disabled=true;
@@ -301,7 +307,16 @@ function render(){
     if(over){b.disabled=true;}
     b.onclick=()=>guess(l);
     kb.appendChild(b);
+    btns.push(b);
   });
+  // 焦点恢复：原字母仍可用则回到它；否则移到下一个可用字母；终局无可用键时回到工具栏「开始」按钮
+  let restore=null;
+  if(prevLetter){
+    restore=btns.find(b=>b.dataset.letter===prevLetter&&!b.disabled)||null;
+  }
+  if(!restore)restore=btns.find(b=>!b.disabled)||null;
+  if(restore){restore.focus();focusLetter=restore.dataset.letter;}
+  else{focusLetter=null;const start=document.querySelector('.toolbar .btn.primary');if(start)start.focus();}
 }
 function guess(l){
   if(over||guessed.has(l))return;

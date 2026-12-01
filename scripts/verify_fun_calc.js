@@ -1082,6 +1082,56 @@ const CASES = [
     ],
     expect: ["SPSIZE OK"],
     ref: "第9批·拼图换尺寸错位回归锁：旧默认图 dataURL 跨尺寸复用，3→4 阶时旧 3 阶数字图被切成 4 阶网格导致错位；修复后默认图按 gridSize 缓存（defaultImgCache），usingDefault 标记当前是否默认图，setSize 在图片模式且为默认图时按新尺寸重建/取缓存，用户上传图（usingDefault=false）换尺寸保留。源码锚定缓存表、尺寸键、标记与重建分支。"
+  },
+
+  // ── 第10批·猜拳：文案不得暗示存在读规律对手，CPU 为独立等概率随机 ──
+  {
+    slug: "fun/rock-paper-scissors",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/rock-paper-scissors.html','utf8'));var bad=src.indexOf('读规律')>=0||src.indexOf('跟打')>=0;var rand=src.indexOf(\"Math.floor(Math.random()*3)\")>=0;document.getElementById('__tbProbe').textContent='RPSCOPY '+((!bad&&rand)?'OK':'BAD bad='+bad+' rand='+rand);"
+    ],
+    expect: ["RPSCOPY OK"],
+    ref: "第10批·读规律文案回归锁：深度解析/FAQ 曾声称存在「读规律/跟打玩家上把」的 AI，但 CPU 每轮只从三种手势独立随机选（Math.random()*3），并无模式识别或策略切换；修复后页面源码不得再出现「读规律/跟打」字样，且仍保留纯随机出拳。旧文案残留 ⇒ bad=true ⇒ BAD。"
+  },
+
+  // ── 第10批·抛币：跨局个人最佳持久化、可清除，重置不清最佳 ──
+  {
+    slug: "fun/coin-toss-streak",
+    clicks: [
+      "localStorage.removeItem('coin_toss_best');var R=Math.random;Math.random=function(){return 0.9};reset();flip10();var b1=String(document.getElementById('bestEver').textContent);var v1=localStorage.getItem('coin_toss_best');Math.random=R;clearHistory();var b2=String(document.getElementById('bestEver').textContent);var v2=localStorage.getItem('coin_toss_best');document.getElementById('output').textContent='CTBEST '+(b1==='10'&&v1==='10'&&b2==='0'&&(v2===null||v2==='0')?'OK':'BAD b1='+b1+' v1='+v1+' b2='+b2+' v2='+v2);"
+    ],
+    expect: ["CTBEST OK"],
+    ref: "第10批·个人最佳持久化回归锁：钉 Math.random=0.9 连抛 10 次全正面，跨局个人最佳 bestEver 应为 10 并写入 localStorage(coin_toss_best)；clearHistory 同时清空持久历史与个人最佳（bestEver 归 0、键移除）。旧实现最长连胜仅存会话变量、刷新归零 ⇒ bestEver 元素不存在/不落库 ⇒ BAD。注意 reset() 只归档本局最长，不清个人最佳。"
+  },
+
+  // ── 第10批·热力图：按物理 code 映射，Shift+1 点亮数字 1，不可映射字符入未映射桶 ──
+  {
+    slug: "fun/keyboard-heatmap",
+    clicks: [
+      "var m1=mapKey({code:'Digit1',key:'!',repeat:false});var m2=mapKey({code:'ShiftLeft',key:'Shift',repeat:false});var m3=mapKey({code:'NumpadDecimal',key:'．',repeat:false});var m4=mapKey({code:'Process',key:'Process',isComposing:true});var ok=m1&&m1.key==='1'&&m2&&m2.key==='Shift'&&m3&&m3.unmapped==='．'&&m4&&m4.skip===true;document.getElementById('result').textContent='KHPHY '+(ok?'OK':'BAD '+JSON.stringify([m1,m2,m3,m4]));"
+    ],
+    expect: ["KHPHY OK"],
+    ref: "第10批·物理键位口径回归锁：统计口径为物理键（event.code）。Shift+1 时 code=Digit1 必须点亮数字 1 的物理键，而不是把字符 ! 挂到某个键；ShiftLeft 单独计修饰键；数字小键盘句号等无法映射到 US QWERTY 图上的字符归入 unmapped 桶；输入法组词（isComposing/Process）跳过不计数。旧实现按 e.key 字符映射 ⇒ Digit1 得到 '!'、无物理键可挂 ⇒ BAD。"
+  },
+
+  // ── 第10批·猜单词：重绘字母盘后焦点交回可用字母键 ──
+  {
+    slug: "fun/hangman",
+    clicks: [
+      "newRound();guess('z');var fl=(typeof focusLetter!=='undefined')?focusLetter:'undef';var ok=fl&&!guessed.has(fl)&&!over;var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/hangman.html','utf8'));var srcOk=src.indexOf('dataset.letter')>=0&&src.indexOf('focusLetter')>=0&&src.indexOf('restore.focus()')>=0;document.getElementById('__tbProbe').textContent='HMFOCUS '+(ok&&srcOk?'OK':'BAD fl='+fl+' guessed='+[...guessed].join('')+' over='+over+' src='+srcOk);"
+    ],
+    expect: ["HMFOCUS OK"],
+    ref: "第10批·键盘焦点恢复回归锁：每次猜测整盘按钮重建后，须把焦点交回合理的可用字母键（原字母已禁用则移到下一个可用键）。修复前按钮被直接销毁、焦点落到 body，键盘用户需重新 Tab 导航；旧实现按钮无 dataset.letter、无焦点恢复变量 ⇒ tagged=false 或 flBtn 禁用 ⇒ BAD。"
+  },
+
+  // ── 第10批·抽奖：历史记录写冻结快照，不回读动画期间被改动的表单 ──
+  {
+    slug: "fun/raffle-picker",
+    clicks: [
+      "document.getElementById('entries').value='X\\nY';document.getElementById('count').value='9';document.getElementById('seed').value='live';currentSnap={list:['A','B'],n:2,seed:'s9'};var s=__raffle_pickerSnap();var ok=s.entries==='A\\nB'&&s.count==='2'&&s.seed==='s9';document.getElementById('output').textContent='RFLSNAP '+(ok?'OK':'BAD '+JSON.stringify(s));"
+    ],
+    expect: ["RFLSNAP OK"],
+    ref: "第10批·参数快照隔离回归锁：start() 开始即冻结名单/人数/种子快照，结束后历史/趋势记录必须写这份快照，不得回读动画期间被改动的当前表单。用例把当前表单改成 X/Y、9 人、种子 live，而快照为 A/B、2 人、s9；快照读取必须返回 A\\nB / 2 / s9。旧实现无快照、直接读当前表单 ⇒ 返回 X\\nY / 9 / live ⇒ BAD，导致种子记录无法复算中奖结果。"
   }
 ];
 async function main() {

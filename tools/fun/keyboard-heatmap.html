@@ -134,7 +134,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="在下方输入框打字，实时记录按键分布并生成热力图。数据仅存于本地，不上传任何信息。">Type in the box below and see a live heatmap of your key distribution. The data stays in your browser and nothing is uploaded.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">键盘热力图按按键频次着色：单键次数 = 该键被按下的累计次数；总击键数 = Σ 各键次数；占比 = 单键次数 ÷ 总击键数 × 100%；颜色深浅按次数线性或对数映射（色深 = 次数 ÷ 最大次数 × 100%），据此分析高频键位以优化键位布局或评估打字习惯。</div>
+      <div class="formula-eq">统计口径为物理键位：按按键代码（code）映射到图上 US QWERTY 键位，单键次数 = 该物理键被按下的累计次数；Shift 等修饰键单独计数，Shift+1 仍点亮数字 1 的物理键而不是符号 !；输入法上屏或其他布局无法映射的字符归入「未映射」单独列出、不强挂键位；长按自动重复不重复累加；总击键数 = Σ 各键次数，颜色深浅按次数线性映射（色深 = 次数 ÷ 最大次数 × 100%）。</div>
   
 </div>
 
@@ -193,7 +193,7 @@
 <li>习惯观察：看自己常用键分布，发现输入偏好。</li>
 <li>本地隐私：数据仅存浏览器，不上传。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法（统计与渲染）</div><div class="dd-ex-body">在下方输入框正常打字，工具实时累加每个物理键的按下次数，按频次上色（越热越深）生成热力图；数据仅本地、不上传任何信息。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法（统计与渲染）</div><div class="dd-ex-body">在下方输入框正常打字，工具按物理键代码累加每个物理键的按下次数（键位标注按 US QWERTY 布局），按频次上色（越热越深）生成热力图；Shift 与字母/数字组合共用同一物理键，输入法上屏等无法映射的字符单独列出；数据仅本地、不上传任何信息。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例（演示）</div><div class="dd-ex-body">输入「the quick brown fox」(覆盖全部字母) → 26 字母键各 +1，空格键 +5；热力图上空格与元音(e/a/o)最热、生僻字母(q/z/x/j)较冷。可清空重测不同文本。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
@@ -254,8 +254,22 @@ var LAYOUT=[
   [['Ctrl','wide'],['Alt','wide'],[' ','space'],['Alt','wide'],['Ctrl','wide']]
 ];
 var counts={};
+var unmapped={};
 var HKEY='kbd_heatmap';
 var total=0;
+// 物理键代码 → 键盘图 data-key（按 US QWERTY 布局标注；统计口径为物理键位，不随 Shift/输入法改变字符而换键）
+var CODE_MAP={
+  Backquote:'`',
+  Digit1:'1',Digit2:'2',Digit3:'3',Digit4:'4',Digit5:'5',Digit6:'6',Digit7:'7',Digit8:'8',Digit9:'9',Digit0:'0',
+  Minus:'-',Equal:'=',Backspace:'Backspace',
+  Tab:'Tab',KeyQ:'q',KeyW:'w',KeyE:'e',KeyR:'r',KeyT:'t',KeyY:'y',KeyU:'u',KeyI:'i',KeyO:'o',KeyP:'p',
+  BracketLeft:'[',BracketRight:']',Backslash:'\\',
+  CapsLock:'Caps',KeyA:'a',KeyS:'s',KeyD:'d',KeyF:'f',KeyG:'g',KeyH:'h',KeyJ:'j',KeyK:'k',KeyL:'l',
+  Semicolon:';',Quote:"'",Enter:'Enter',
+  ShiftLeft:'Shift',ShiftRight:'Shift',KeyZ:'z',KeyX:'x',KeyC:'c',KeyV:'v',KeyB:'b',KeyN:'n',KeyM:'m',
+  Comma:',',Period:'.',Slash:'/',
+  ControlLeft:'Ctrl',ControlRight:'Ctrl',AltLeft:'Alt',AltRight:'Alt',Space:' '
+};
 
 function buildKbd(){
   var h='';
@@ -284,9 +298,10 @@ buildKbd();
 
 function onKey(e){
   if(e.repeat)return; // 长按自动重复产生的 keydown 不重复计数（FE-N60，对齐公式表「长按不应重复累加」）
-  var key=mapKey(e);
-  if(!key)return;
-  counts[key]=(counts[key]||0)+1;
+  var m=mapKey(e);
+  if(!m||m.skip)return;
+  if(m.unmapped){unmapped[m.unmapped]=(unmapped[m.unmapped]||0)+1;}
+  else{counts[m.key]=(counts[m.key]||0)+1;}
   total++;
   updateKbd();
   saveData();
@@ -302,18 +317,14 @@ function __khScheduleRecord(){
   },500);
 }
 function mapKey(e){
-  var k=e.key;
-  if(k===' '||k==='Spacebar')return ' ';
-  if(k==='Backspace')return 'Backspace';
-  if(k==='Enter')return 'Enter';
-  if(k==='Tab')return 'Tab';
-  if(k==='Shift')return 'Shift';
-  if(k==='Control')return 'Ctrl';
-  if(k==='Alt')return 'Alt';
-  if(k==='CapsLock')return 'Caps';
-  if(k==='\\')return '\\';
-  if(k.length===1)return k.toLowerCase();
-  return null;
+  // 组合键上屏过程（输入法组词、Compose 死键）不计数，避免把编辑态字符误记为按键
+  if(e.isComposing||e.key==='Process'||e.code==='Compose')return {skip:true};
+  var k=CODE_MAP[e.code];
+  if(k!==undefined)return {key:k};
+  // 无法映射到图上物理键位的字符（输入法上屏中文/符号、其他布局特有字符）：单独归入未映射桶展示，不丢弃也不强挂到某个物理键
+  var ch=(e.key==null?'':String(e.key));
+  if(ch.length===1)return {unmapped:ch};
+  return {skip:true};
 }
 function heatColor(frac){
   // frac 0..1
@@ -344,11 +355,13 @@ function updateKbd(){
     }
   });
   document.getElementById('totalKeys').textContent=total;
-  var uniq=Object.keys(counts).filter(function(k){return counts[k]>0;}).length;
+  var uniq=Object.keys(counts).filter(function(k){return counts[k]>0;}).length
+    +Object.keys(unmapped).filter(function(k){return unmapped[k]>0;}).length;
   document.getElementById('uniqueKeys').textContent=uniq;
-  // top keys
+  // top keys（物理键位 + 未映射字符合并排行）
   var arr=[];
-  for(var k in counts){arr.push([k,counts[k]]);}
+  for(var k in counts){arr.push([k,counts[k],false]);}
+  for(var u in unmapped){arr.push([u,unmapped[u],true]);}
   arr.sort(function(a,b){return b[1]-a[1];});
   if(arr.length){
     var top=arr[0][0]===' '?'Space':arr[0][0];
@@ -356,24 +369,29 @@ function updateKbd(){
     var top5=arr.slice(0,8);
     var chips=top5.map(function(it){
       var disp=it[0]===' '?'Space':(it[0].length===1?it[0].toUpperCase():it[0]);
+      if(it[2])disp='·'+disp; // 未映射到图上物理键位的字符加圆点标记
       return '<span class="top-chip">'+disp+' <b>'+it[1]+'</b></span>';
     }).join('');
-    const __h1='<p style="margin-bottom:8px;">按键频次排行：</p><div class="top-keys">'+chips+'</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
+    var unmappedChars=Object.keys(unmapped).filter(function(k){return unmapped[k]>0;});
+    var unmappedNote=unmappedChars.length
+      ? '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">未映射到图上键位的字符（输入法上屏/其他布局）：'+unmappedChars.map(function(c){return '·'+c+' ×'+unmapped[c];}).join('，')+'</p>'
+      : '';
+    const __h1='<p style="margin-bottom:8px;">按键频次排行：</p><div class="top-keys">'+chips+'</div>'+unmappedNote;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
   }
 }
 function saveData(){
-  try{localStorage.setItem(HKEY,JSON.stringify({counts:counts,total:total}));}catch(e){}
+  try{localStorage.setItem(HKEY,JSON.stringify({counts:counts,unmapped:unmapped,total:total}));}catch(e){}
 }
 function loadData(){
   try{
     var d=JSON.parse(localStorage.getItem(HKEY)||'null');
-    if(d){counts=d.counts||{};total=d.total||0;updateKbd();}
+    if(d){counts=d.counts||{};unmapped=d.unmapped||{};total=d.total||0;updateKbd();}
   }catch(e){}
 }
 function resetHeat(){
   clearTimeout(__khRecTimer); __khRecTimer=null;
   clearTimeout(__keyboard_heatmap_tail); __keyboard_heatmap_tail=null;
-  counts={};total=0;
+  counts={};unmapped={};total=0;
   saveData();updateKbd();
   document.getElementById('typeArea').value='';
   const __h2='<p style="color:var(--text-muted);">统计已清空，开始打字吧。</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
@@ -393,6 +411,7 @@ function loadSample(){
 function exportData(){
   var arr=[];
   for(var k in counts){arr.push(k+'\t'+counts[k]);}
+  for(var u in unmapped){arr.push('(未映射) '+u+'\t'+unmapped[u]);}
   ToolBox.downloadText('keyboard-heatmap.txt','按键\t次数\n'+arr.join('\n')+'\n总计\t'+total);
 }
 loadData();
