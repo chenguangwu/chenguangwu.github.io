@@ -132,8 +132,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按营业额、食材成本与各项费用测算毛利、净利与盈亏平衡营收">Enter turnover, food cost and each expense item to derive gross margin, net profit and break-even revenue.</p>
 <div class="formula-box">
   <div class="formula-title">📐 计算公式</div>
-  <div class="formula-eq">毛利 = 营业额 − 食材成本；毛利率 = 毛利 ÷ 营业额 × 100%；营业利润 = 毛利 − 期间费用；盈亏平衡营收 = 期间费用 ÷ 毛利率</div>
-  <p class="formula-desc" data-zh="餐饮门店的利润表可以拆成两层看：第一层是「毛利」，只扣掉随营业额同步变化的食材成本，反映菜品定价与出品管控；第二层是「期间费用」（人工、房租、水电燃气、其他），这部分短期内不随营业额变化，是门店的固定负担。营业利润 = 毛利 − 期间费用，净利率 = 营业利润 ÷ 营业额。把期间费用除以毛利率即得「盈亏平衡营收」——营业额低于这个数就亏本，高于它的部分即为安全边际。所有计算在浏览器本地完成，数据不上传。"></p>
+  <div class="formula-eq">毛利 = 营业额 − 食材成本；毛利率 = 毛利 ÷ 营业额 × 100%；营业利润 = 毛利 − 固定费用 − 变动费用；贡献毛利率 = 1 − 食材成本率 − 变动费用率；盈亏平衡营收 = 固定费用 ÷ 贡献毛利率</div>
+  <div class="formula-desc">模型假设：测算期内人工、房租、水电燃气、其他费用均视为固定成本（不随营业额同比变化），只有食材成本随营业额等比变动；这是短期、单店、费用结构稳定下的保本口径，不等同于实际经营分摊。若水电燃气、耗材等部分随业务量变化，请在下方填入随营业额变动的费用率，改按贡献毛利计算保本点。营业利润 = 毛利 − 固定费用 − 变动费用，盈亏平衡营收 = 固定费用 ÷ 贡献毛利率。所有计算在浏览器本地完成，数据不上传。</div>
 </div>
 
 <div class="input-row">
@@ -159,6 +159,10 @@
 <div class="input-row">
   <label for="other">其他费用（元）</label>
   <input type="number" id="other" value="500" step="50" min="0" oninput="calc()" placeholder="如 500">
+</div>
+<div class="input-row">
+  <label for="varRate">随营业额变动的其他费用率（%，可选）</label>
+  <input type="number" id="varRate" value="" step="0.5" min="0" max="100" oninput="calc()" placeholder="如 5，不填按 0 计">
 </div>
 <div class="toolbar"><div id="report_cost_profitPresets"></div><button type="button" class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__report_cost_profitExport()">导出明细 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
 <div class="result-box" id="res"></div> <div id="report_cost_profitTable"></div> <div id="report_cost_profitDiff"></div> <div id="report_cost_profitChart"></div> <div id="report_cost_profitHist"></div>
@@ -250,7 +254,7 @@ function __readCost(id){
   return { v:n, err:null };
 }
 function calc(){
-var rev=NaN, food=0, labor=0, rent=0, util=0, other=0;
+var rev=NaN, food=0, labor=0, rent=0, util=0, other=0, varRate=0;
 var revEl=document.getElementById('rev');
 var rraw=(revEl?revEl.value:'').trim();
 var errMsg='';
@@ -264,22 +268,33 @@ if(!errMsg){
     if(c[0]==='food') food=r.v; else if(c[0]==='labor') labor=r.v; else if(c[0]==='rent') rent=r.v; else if(c[0]==='util') util=r.v; else other=r.v;
     if(r.err) bad.push(c[1]+'（'+r.err+'）');
   });
+  var vrEl=document.getElementById('varRate');
+  var vrRaw=vrEl?String(vrEl.value).trim():'';
+  if(vrRaw!==''){
+    var vr=Number(vrRaw);
+    if(!isFinite(vr)||vr<0||vr>100){ bad.push('变动费用率（须为 0–100 的非负数字）'); }
+    else { varRate=vr; }
+  }
   if(bad.length){ errMsg='以下费用无效：'+bad.join('、')+'；各项费用须为非负数字，未填写按 0 计。'; }
 }
 if(errMsg){ document.getElementById("res").innerHTML='<p style="color:var(--danger);">'+errMsg+'</p>'; return; }
 var gross=rev-food, gm=gross/rev*100, foodRate=food/rev*100;
 var exp=labor+rent+util+other, expRate=exp/rev*100;
-var profit=gross-exp, nm=profit/rev*100;
-var be=gm>0?exp/(gm/100):0;
+var varExp=rev*varRate/100;
+var cmRatio=1-food/rev-varRate/100;
+var profit=gross-exp-varExp, nm=profit/rev*100;
+var be=cmRatio>0?exp/cmRatio:0;
 var mos=rev-be, mosRate=rev>0?mos/rev*100:0;
-var items=[["食材成本",food,"随营业额变动"],["人工成本",labor,"期间费用"],["房租",rent,"期间费用"],["水电燃气",util,"期间费用"],["其他费用",other,"期间费用"]];
+var items=[["食材成本",food,"随营业额变动"],["人工成本",labor,"固定费用"],["房租",rent,"固定费用"],["水电燃气",util,"固定费用"],["其他费用",other,"固定费用"]];
+if(varRate>0) items.push(["变动费用（随营业额）",varExp,"随营业额变动"]);
 var rows='';
 items.forEach(function(it){rows+='<tr><td>'+it[0]+'</td><td>'+it[1].toFixed(2)+'</td><td>'+(it[1]/rev*100).toFixed(2)+'%</td><td>'+it[2]+'</td></tr>';});
-var tip=profit>0?'当前营业额高于盈亏平衡点，处于盈利区间。':'当前营业额低于盈亏平衡点，处于亏损区间，需提升营业额或压降期间费用。';
+var tip=profit>0?'当前营业额高于盈亏平衡点，处于盈利区间。':'当前营业额低于盈亏平衡点，处于亏损区间，需提升营业额或压降固定费用。';
 const __g2='<p>营业额：<strong>'+rev.toFixed(2)+'</strong> 元</p>'+
 '<p>食材成本率：<strong>'+foodRate.toFixed(2)+'%</strong></p>'+
 '<p>毛利：<strong>'+gross.toFixed(2)+'</strong> 元（毛利率 '+gm.toFixed(2)+'%）</p>'+
-'<p>期间费用合计：<strong>'+exp.toFixed(2)+'</strong> 元（费用率 '+expRate.toFixed(2)+'%）</p>'+
+'<p>固定费用合计：<strong>'+exp.toFixed(2)+'</strong> 元（费用率 '+expRate.toFixed(2)+'%）</p>'+
+(varRate>0?'<p>变动费用（随营业额）：<strong>'+varExp.toFixed(2)+'</strong> 元（变动费用率 '+varRate.toFixed(2)+'%）</p>'+'<p>贡献毛利率：<strong>'+(cmRatio*100).toFixed(2)+'%</strong></p>':'')+
 '<p>营业利润：<strong style="color:var(--primary);">'+profit.toFixed(2)+'</strong> 元（净利率 '+nm.toFixed(2)+'%）</p>'+
 '<p>盈亏平衡营收：<strong>'+be.toFixed(2)+'</strong> 元</p>'+
 '<p>安全边际：<strong>'+mos.toFixed(2)+'</strong> 元（'+mosRate.toFixed(2)+'%）</p>'+

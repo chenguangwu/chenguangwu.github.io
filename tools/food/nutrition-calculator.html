@@ -162,6 +162,7 @@ input,select,textarea { width:100%;padding:8px 10px;border:1px solid var(--borde
     <li>参考中国居民膳食营养素参考摄入量（DRIs）做对比。</li>
     <li>结果为估算，实际以食物成分表与称量精度为准。</li>
     <li>纯前端计算，数据不上传，不替代膳食建议。</li>
+    <li>餐食清单自动保存在本机浏览器草稿，刷新或重开后恢复；「清空本餐」会一并删除该草稿。</li>
   </ul>
 </div>
 
@@ -351,6 +352,23 @@ Object.keys(foods).sort().forEach(name => {
 let items = [];
 let nutritionUndo = null;
 
+// 餐食清单本地草稿持久化（localStorage；不使用 Cookie/IndexedDB）
+const __NUTRI_KEY = 'tb_nutrition_items_v1';
+function __nutriSave(){
+  try { localStorage.setItem(__NUTRI_KEY, JSON.stringify(items)); } catch(e){}
+}
+function __nutriLoad(){
+  try {
+    var raw = JSON.parse(localStorage.getItem(__NUTRI_KEY) || 'null');
+    if(!Array.isArray(raw)) return [];
+    return raw.filter(function(it){
+      return it && typeof it.name === 'string' && isFinite(+it.grams) && +it.grams >= 0
+        && isFinite(+it.cal) && isFinite(+it.protein) && isFinite(+it.fat) && isFinite(+it.carb);
+    }).map(function(it){ return { name: it.name, grams: +it.grams, cal: +it.cal, protein: +it.protein, fat: +it.fat, carb: +it.carb }; });
+  } catch(e){ return []; }
+}
+items = __nutriLoad();
+
 var NUTRITION_PRESETS = {
   loss:      [['鸡胸肉',150],['西兰花',100],['红薯',100],['鸡蛋',100]],
   gain:      [['燕麦片',80],['鸡胸肉',200],['鸡蛋',100],['牛奶',250]],
@@ -362,7 +380,7 @@ function __nutriUndoBtn(show){ var b=document.getElementById('nutrition-undo-btn
 function __nutriInvalidateUndo(){ if(nutritionUndo){ nutritionUndo=null; __nutriUndoBtn(false); } }
 function undoNutritionPreset(){
   if(!nutritionUndo){ ToolBox.showToast(__nutriEn()?'No preset to undo':'没有可撤销的示例'); return; }
-  items=nutritionUndo; nutritionUndo=null; __nutriUndoBtn(false); render();
+  items=nutritionUndo; nutritionUndo=null; __nutriUndoBtn(false); __nutriSave(); render();
   ToolBox.showToast(__nutriEn()?'Preset undone':'已撤销示例，恢复原食物清单');
 }
 function applyNutritionPreset(kind){
@@ -376,6 +394,7 @@ function applyNutritionPreset(kind){
     return Object.assign({name:pair[0], grams:pair[1]}, f || {cal:0,protein:0,fat:0,carb:0});
   });
   items = append ? items.concat(sample) : sample;
+  __nutriSave();
   render(); __nutriUndoBtn(true);
   ToolBox.showToast(__nutriEn()?(append?'Sample appended':'Sample loaded'):(append?'已追加示例餐':'已载入示例餐'));
 }
@@ -387,6 +406,7 @@ function addFood() {
   if (!grams || grams <= 0) { ToolBox.showToast(i18nText('toast.msg766')); return; }
   items.push({ name, grams, ...foods[name] });
   __nutriInvalidateUndo();
+  __nutriSave();
   document.getElementById('grams').value = '';
   render();
   ToolBox.showToast('已添加 ' + name);
@@ -404,6 +424,7 @@ function confirmCustom() {
   const grams = nums[0], cal = nums[1], protein = nums[2], fat = nums[3], carb = nums[4];
   items.push({ name, grams, cal, protein, fat, carb });
   __nutriInvalidateUndo();
+  __nutriSave();
   document.getElementById('customName').value = '';
   document.getElementById('cGrams').value = '';
   document.getElementById('cCal').value = '';
@@ -417,6 +438,7 @@ function confirmCustom() {
 function removeItem(i) {
   items.splice(i, 1);
   __nutriInvalidateUndo();
+  __nutriSave();
   render();
 }
 
@@ -425,6 +447,7 @@ function clearAll() {
   if (confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all foods in this meal?":"清空本餐所有食物?"))) {
     items = [];
     __nutriInvalidateUndo();
+    try { localStorage.removeItem(__NUTRI_KEY); } catch(e){}
     render();
   }
 }
