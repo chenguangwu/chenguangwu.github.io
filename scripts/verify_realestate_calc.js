@@ -566,6 +566,12 @@ const CASES = [
     ref: 'S=800 D=800 I=9600 p0=16000 p1=16800；供需比=1.00、去化周期=12.00 月、价格环比=5.0%；else 分支供需基本均衡：sr=1、chg>0 ⇒ 四个条件全不满足'
   },
   {
+    slug: "realestate/analysis-41",
+    inputs: { supply: "900", demand: "700", stock: "6000", p0: "0", p1: "20500" },
+    expect: ["上期成交均价（元/㎡）」是本计算的分母，不能为 0"],
+    ref: 'RE-2批卡5：上期均价 p0=0 作分母，守卫拦截、不输出供需比/去化周期/价格态势结论；提示用中文标签而非原始 id。默认 p0=19000 不命中。'
+  },
+  {
     slug: "realestate/estimate-analysis-2",
     inputs: { inv: "2000", cf: "400", rv: "300", disc: "10", yrs: "8" },
     expect: ["净现值 NPV： 273.92 万元", "现值指数 PI： 1.137", "静态回收期： 5.00 年"],
@@ -600,6 +606,30 @@ const CASES = [
     inputs: { inv: "1000", cf: "200", rv: "100", disc: "0", yrs: "5" },
     expect: ["净现值 NPV： 100.00 万元", "现值指数 PI： 1.100", "静态回收期： 5.00 年"],
     ref: 'inv=1000 cf=200 rv=100 disc=0 yrs=5；折现率 0 分支：r=0 ⇒ pv=cf×yrs=1000、pvRv=rv=100 ⇒ NPV=100.00、PI=1.100、动态=5.00 年。刻意不锚 IRR（3.07%，200 次二分浮点边界）'
+  },
+  {
+    slug: "realestate/estimate-analysis-2",
+    inputs: { inv: "500", cf: "100", rv: "600", disc: "8", yrs: "5" },
+    expect: ["动态回收期： 4.35 年"],
+    ref: 'RE-2批卡3：残值按终期现值纳入动态回收累计。独立复算：折现年金 100×(1−1.08^-5)/0.08=399.27，残值现值 600/1.08^5=408.35，第 5 年累计 807.62≥500 ⇒ 动态回收 4.35 年；旧版忽略残值仅 399.27<500 ⇒ 判超期。'
+  },
+  {
+    slug: "realestate/estimate-analysis-2",
+    inputs: { inv: "1000", cf: "150", rv: "120", disc: "-5", yrs: "10" },
+    expect: ["折现率需为不小于 0"],
+    ref: 'RE-2批卡3：折现率 −5% 旧版静默按 0 折现；新守卫拦截负数（0 仍合法不拦）。默认 8% 不命中。'
+  },
+  {
+    slug: "realestate/estimate-analysis-2",
+    inputs: { inv: "1000", cf: "150", rv: "120", disc: "8", yrs: "2.5" },
+    expect: ["项目期需为 1–50 之间的整数年"],
+    ref: 'RE-2批卡3：年限 2.5 旧版 parseInt 截断为 2；新守卫要求 1–50 整数年，不静默截断。'
+  },
+  {
+    slug: "realestate/estimate-analysis-2",
+    inputs: { inv: "1062.095428411379", cf: "150", rv: "120", disc: "8", yrs: "10" },
+    expect: ["净现值恰为 0", "盈亏平衡"],
+    ref: 'RE-2批卡3：NPV=0 边界。inv=折现流入合计（年金现值 1006.51 + 残值现值 55.58）=1062.0954；旧版 npv>0 否则一律称负，新口径单独判盈亏平衡、不计为负。'
   },
   {
     slug: "realestate/assessor-return",
@@ -1077,6 +1107,18 @@ const CASES = [
     ref: 't=5 高风险档 + invest=0 ⇒ roi 走兜底字面量『0』（非 0.0）+ 高风险项全五项'
   },
   {
+    slug: "realestate/assessor-risk-10",
+    inputs: { a1: "4", a2: "4", a3: "4", a4: "4", a5: "4", invest: "3000", revenue: "600", cost: "100" },
+    expect: ["6.0 回本年限", "16.7% 投资回报率", "年净现金流（营收−成本） 500万元"],
+    ref: 'RE-2批卡4：年成本 100 ⇒ 净现金流=600−100=500；ROI=500/3000×100=16.7%，回本=3000/500=6.0 年。旧版按营收 600 口径 ⇒ 20.0%/5.0 年，不撞。'
+  },
+  {
+    slug: "realestate/assessor-risk-10",
+    inputs: { a1: "4", a2: "4", a3: "4", a4: "4", a5: "4", invest: "3000", revenue: "600", cost: "-10" },
+    expect: ["年运营成本/费用需为不小于 0"],
+    ref: 'RE-2批卡4：年成本为负守卫拦截，不出负净现金流与负回本年限。默认成本留空按 0，不命中。'
+  },
+  {
     slug: "realestate/analysis-risk-1",
     inputs: { inv: "5000000", rate: "8", data: "Y1,1200000\nY2,1500000\nY3,1800000\nY4,1600000\nY5,1200000" },
     expect: ["现金流期数： 5", "NPV： 818764.98", "IRR： 13.94%", "静态回收期： 3.31 年", "动态回收期： 4.00 年", "可行（NPV 为正）"],
@@ -1297,6 +1339,32 @@ const CASES = [
     ref: "独立复算：年净现金流 v1=3000000，总份额 v0=5000000。单位净现金流=3000000/5000000=0.6000；按5%资本化率估值=3000000/0.05/5000000=12.0000。默认 v0=3600000/v1=2000000→0.5556，不出现 0.6000。"
   },
   {
+    slug: "realestate/fangdichan-xintuo-jijinguzhi",
+    inputs: {"v0": "5000000", "v1": "3000000", "cap": "8"},
+    expect: ["0.6000 单位份额净现金流（元/份）", "7.5000 按 8.0% 资本化率的单位估值（元/份）"],
+    ref: "RE-2批卡2：资本化率可调=8%。独立复算 dps=3M/5M=0.6000，单位估值=0.6000/0.08=7.5000（harness A/B 互换注入，实测一致）。默认 cap=5 ⇒ 估值 12.0000，不撞。"
+  },
+  {
+    slug: "realestate/fangdichan-xintuo-jijinguzhi",
+    inputs: {"v0": "3600000", "v1": "2000000", "cap": "0"},
+    expect: ["资本化率需为 0.1–100% 之间且大于 0"],
+    ref: "RE-2批卡2：资本化率=0 旧版固定 5% 不可调；新守卫要求 cap>0，不输出 Infinity 估值。默认 5% 不命中。"
+  },
+  {
+    slug: "realestate/fangdichan-xintuo-jijinguzhi",
+    inputs: {"v0": "3600000", "v1": "2000000", "cap": "5"},
+    clicks: ["document.getElementById('v1').value='0';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='XTZ0 '+((h.indexOf('总份额')>=0&&h.indexOf('不能为 0')>=0)?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["XTZ0 OK"],
+    ref: "RE-2批卡2：总份额=0 作分母，守卫拦截不输出 Infinity/0.0000 假结果。"
+  },
+  {
+    slug: "realestate/fangdichan-xintuo-jijinguzhi",
+    inputs: {"v0": "3600000", "v1": "2000000", "cap": "5"},
+    clicks: ["document.getElementById('v1').value='-1000';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='XTZNEG '+((h.indexOf('总份额必须大于 0')>=0)?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["XTZNEG OK"],
+    ref: "RE-2批卡2：总份额为负旧版仍参与除法得负单位估值；新守卫要求份额>0，不出负值估值。"
+  },
+  {
     slug: "realestate/fund-loan-1",
     inputs: {"v0": "80000", "v1": "12000"},
     expect: ["180000.00 余额法可贷额度（元）"],
@@ -1351,6 +1419,36 @@ const CASES = [
     inputs: {"gpr": "200", "vacancy": "10", "opexRate": "30", "rentGrowth": "3", "debtService": "40", "hold": "12"},
     expect: ["126.00 首年 NOI（万元）"],
     ref: "独立复算：GPR=200，空置10%→EGI=180，运营费用30%→NOI=126；税前现金流=126−40=86。默认 GPR=120/vacancy=8/opexRate=25→首年NOI≈82.8，不出现 126.00 首年 NOI。"
+  },
+  {
+    slug: "realestate/xianjinliuyuce",
+    inputs: {"gpr": "120", "vacancy": "120", "opexRate": "25", "rentGrowth": "2", "debtService": "30", "hold": "10"},
+    expect: ["空置及损失率需在 0–100% 之间。"],
+    ref: "RE-2批卡1：空置率 120% 超范围，旧版照常折算 EGI；新守卫拦截 0–100%。"
+  },
+  {
+    slug: "realestate/xianjinliuyuce",
+    inputs: {"gpr": "120", "vacancy": "8", "opexRate": "25", "rentGrowth": "-150", "debtService": "30", "hold": "10"},
+    expect: ["租金年增长率需在 −100% 至 100% 之间。"],
+    ref: "RE-2批卡1：增长率 −150% 使 1+g<0，旧版 Math.pow 负底数；新守卫拦截 −100%–100%。"
+  },
+  {
+    slug: "realestate/xianjinliuyuce",
+    inputs: {"gpr": "120", "vacancy": "8", "opexRate": "25", "rentGrowth": "2", "debtService": "-10", "hold": "10"},
+    expect: ["年贷款本息不能为负数"],
+    ref: "RE-2批卡1：债务偿还为负旧版照常扣减；新守卫要求 ≥0（选填留空按 0）。"
+  },
+  {
+    slug: "realestate/xianjinliuyuce",
+    inputs: {"gpr": "120", "vacancy": "8", "opexRate": "25", "rentGrowth": "2", "debtService": "30", "hold": "3.5"},
+    expect: ["持有年限需为 1–30 之间的整数年"],
+    ref: "RE-2批卡1：年限 3.5 旧版 Math.round/parseInt 静默取整；新守卫要求 1–30 整数。"
+  },
+  {
+    slug: "realestate/xianjinliuyuce",
+    inputs: {"gpr": "120", "vacancy": "8", "opexRate": "25", "rentGrowth": "2", "debtService": "30", "hold": "31"},
+    expect: ["持有年限需为 1–30 之间的整数年"],
+    ref: "RE-2批卡1：年限 31 旧版静默夹取到 30；新守卫超范围即中止，不截断、不改变输入。"
   },
   {
     slug: "realestate/yanglao-dichan-touzi-tuichu-jihui",
@@ -2100,12 +2198,12 @@ const CASES = [
       "opexRate": "42",
       "rentGrowth": "42",
       "debtService": "42",
-      "hold": "42"
+      "hold": "12"
     },
     "expect": [
-      " 累计现金流 1 42.00 24.36 10.23 14.13 42.00 -27.87 -27.87 2 59.64 34.59 14.53 20.06 42.00 -21.94 -49.81 3 84.69 49.12 20.63 2"
+      "14.13 首年 NOI（万元）", "1 42.00 24.36 10.23 14.13 42.00 -27.87 -27.87"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"gpr\":\"42\",\"vacancy\":\"42\",\"opexRate\":\"42\",\"rentGrowth\":\"42\",\"debtService\":\"42\",\"hold\":\"42\"}，输出区含「 累计现金流 1 42.00 24.36 10.23 14.13 42.00 -…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"gpr\":\"42\",\"vacancy\":\"42\",\"opexRate\":\"42\",\"rentGrowth\":\"42\",\"debtService\":\"42\",\"hold\":\"12\"}；首年 NOI=42×(1−0.42)×(1−0.42)=14.13，首年 CFBT=14.13−42=−27.87。默认态 GPR=120/vacancy=8/opex=25→首年 NOI≈82.8，不出现 14.13 ⇒ 强判别。hold=42 超出 1–30 整数年限已被新守卫拦截，故取 12。"
   },
   { slug: "realestate/assessor-second-hand", inputs: { p1: "", p2: "", p3: "", area: "" }, expect: ["请填写 3 个可比案例的成交单价（万/平米）与待估面积（平米）后再计算。"], ref: "空态守卫：3 个案例单价与面积清空后不再输出 0.0000 / ¥0 / 总调整幅度，只给填写提示（旧实现 ⇒ 案例均价 0.0000、评估总价 ¥0，且仍给颜色结论）。默认态 3 个案例有值 ⇒ 提示串不出现；注入态四条计算值另有用例覆盖。" },
 { slug:"realestate/assessor-23", inputs:{"cv":""}, expect:["请填写建筑原值"], ref:"核心估值参数留空不得输出 0 元/0% 假结论（RESTCLR）" },
