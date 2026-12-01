@@ -225,11 +225,30 @@ function parseShutter(s){
   var n=parseFloat(s);
   return isNaN(n)?null:n;
 }
-function fmtShutter(t){
-  if(t>=1) return t.toFixed(t%1===0?0:1)+' s';
-  var best=STD_T[0],bd=Math.abs(Math.log2(t)-Math.log2(best));
+function fmtShutterExact(t){
+  if(t>=1) return t.toFixed(1)+' s';
+  return '1/'+Math.round(1/t)+' s';
+}
+function nearestStopShutter(t){
+  var best=STD_T[0],bd=Infinity;
   STD_T.forEach(function(st){var d=Math.abs(Math.log2(t)-Math.log2(st));if(d<bd){bd=d;best=st;}});
-  return '1/'+Math.round(1/best)+' s';
+  return best;
+}
+function fmtStopShutter(st){
+  if(st>=1) return st.toFixed(st%1===0?0:1)+' s';
+  return '1/'+Math.round(1/st)+' s';
+}
+function stopRange(t){
+  var lo=null,hi=null;
+  for(var i=0;i<STD_T.length;i++){
+    if(STD_T[i]<=t) lo=STD_T[i];
+    if(STD_T[i]>=t&&hi===null) hi=STD_T[i];
+  }
+  function f(x){return x>=1?x.toFixed(x%1===0?0:1)+' s':'1/'+Math.round(1/x);}
+  if(lo===null) return '≤ '+f(hi);
+  if(hi===null) return '≥ '+f(lo);
+  if(lo===hi) return f(lo);
+  return f(lo)+' – '+f(hi);
 }
 function nearestN(N){
   var best=STD_N[0],bd=Math.abs(Math.log2(N)-Math.log2(best));
@@ -257,7 +276,7 @@ function calcEV(){
   var rows=[];
   STD_N.forEach(function(n){
     var tt=100*n*n/(S*Math.pow(2,ev100));
-    rows.push(['f/'+n, fmtShutter(tt), tt.toFixed(5)+' s']);
+    rows.push(['f/'+n, fmtStopShutter(nearestStopShutter(tt)), tt.toFixed(5)+' s']);
   });
   var scene='';
   if(ev100>=16)scene='极亮（雪地/沙滩正午）';
@@ -274,7 +293,8 @@ function calcEV(){
     '<div class="data-card"><div class="num">'+ev100.toFixed(2)+'</div><div class="label">EV₁₀₀（场景亮度）</div></div>'+
     '<div class="data-card"><div class="num">'+evIso.toFixed(2)+'</div><div class="label">当前 EV（ISO '+S+'）</div></div>'+
     '<div class="data-card"><div class="num">f/'+nearestN(N)+'</div><div class="label">最近标准光圈</div></div>'+
-    '<div class="data-card"><div class="num">'+fmtShutter(t)+'</div><div class="label">最近标准快门</div></div>'+
+    '<div class="data-card"><div class="num">'+fmtStopShutter(nearestStopShutter(t))+'</div><div class="label">最近标准快门（档位 '+stopRange(t)+'）</div></div>'+
+    '<div class="data-card"><div class="num">'+fmtShutterExact(t)+'</div><div class="label">快门精确值</div></div>'+
     '</div>'+
     '<p style="margin-top:10px;font-size:13px;color:var(--text-light);">🌤️ 场景参考：<strong>'+scene+'</strong></p>'+
     '<h3 style="margin-top:14px;">⚖️ 等效曝光互易律表（ISO '+S+'，EV₁₀₀='+ev100.toFixed(1)+'）</h3>'+
@@ -298,23 +318,24 @@ function solveReciprocity(){
   if(T===null){
     if(N2===null||S===null||isNaN(N2)||isNaN(S)){const __h5='<p style="color:var(--danger);">求快门需提供光圈与 ISO</p>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('recRes').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('recRes').innerHTML=__h5;return;}
     var tt=100*N2*N2/(S*Math.pow(2,tev));
-    html='<div class="data-grid"><div class="data-card"><div class="num">'+fmtShutter(tt)+'</div><div class="label">快门（标准档）</div></div>'+
+    var ttStop=nearestStopShutter(tt);
+    html='<div class="data-grid"><div class="data-card"><div class="num">'+fmtStopShutter(ttStop)+'</div><div class="label">快门（最近标准档，档位 '+stopRange(tt)+'）</div></div>'+
       '<div class="data-card"><div class="num">'+tt.toFixed(5)+' s</div><div class="label">快门（精确）</div></div></div>'+
-      '<p style="margin-top:8px;font-size:13px;">在 EV₁₀₀='+tev+'、光圈 f/'+N2+'、ISO '+S+' 下，快门应为 <strong>'+fmtShutter(tt)+'</strong>（'+tt.toFixed(5)+' 秒）</p>';
+      '<p style="margin-top:8px;font-size:13px;">在 EV₁₀₀='+tev+'、光圈 f/'+N2+'、ISO '+S+' 下，快门精确为 <strong>'+tt.toFixed(5)+' 秒</strong>，最近标准档 <strong>'+fmtStopShutter(ttStop)+'</strong>（档位 '+stopRange(tt)+'）</p>';
   }
   else if(N2===null){
     if(S===null||isNaN(S)){const __h6='<p style="color:var(--danger);">求光圈需提供快门与 ISO</p>';if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){document.getElementById('recRes').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('recRes').innerHTML=__h6;return;}
     var Nc=Math.sqrt(T*S*Math.pow(2,tev)/100);
     html='<div class="data-grid"><div class="data-card"><div class="num">f/'+Nc.toFixed(2)+'</div><div class="label">光圈（精确）</div></div>'+
       '<div class="data-card"><div class="num">f/'+nearestN(Nc)+'</div><div class="label">最近标准档</div></div></div>'+
-      '<p style="margin-top:8px;font-size:13px;">在 EV₁₀₀='+tev+'、快门 '+fmtShutter(T)+'、ISO '+S+' 下，光圈应为 <strong>f/'+Nc.toFixed(2)+'</strong>（最近标准档 f/'+nearestN(Nc)+'）</p>';
+      '<p style="margin-top:8px;font-size:13px;">在 EV₁₀₀='+tev+'、快门 '+fmtShutterExact(T)+'、ISO '+S+' 下，光圈应为 <strong>f/'+Nc.toFixed(2)+'</strong>（最近标准档 f/'+nearestN(Nc)+'）</p>';
   }
   else {
     if(N2===null||isNaN(N2)){const __h7='<p style="color:var(--danger);">求 ISO 需提供光圈与快门</p>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){document.getElementById('recRes').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('recRes').innerHTML=__h7;return;}
     var Sc=100*N2*N2/(T*Math.pow(2,tev));
     html='<div class="data-grid"><div class="data-card"><div class="num">'+Sc.toFixed(0)+'</div><div class="label">ISO（精确）</div></div>'+
       '<div class="data-card"><div class="num">'+(Math.pow(2,Math.round(Math.log2(Sc/100)))*100)+'</div><div class="label">最近标准 ISO</div></div></div>'+
-      '<p style="margin-top:8px;font-size:13px;">在 EV₁₀₀='+tev+'、光圈 f/'+N2+'、快门 '+fmtShutter(T)+' 下，ISO 应为 <strong>'+Sc.toFixed(0)+'</strong></p>';
+      '<p style="margin-top:8px;font-size:13px;">在 EV₁₀₀='+tev+'、光圈 f/'+N2+'、快门 '+fmtShutterExact(T)+' 下，ISO 应为 <strong>'+Sc.toFixed(0)+'</strong></p>';
   }
   const __h8=html;if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){document.getElementById('recRes').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('recRes').innerHTML=__h8;
 }
