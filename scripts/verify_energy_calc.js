@@ -488,6 +488,18 @@ const CASES = [
     "ref": "注入非默认(默认 3000/1000/3.7/85/0)：需充入 = 2000×(1−0.2)=1600 mAh；timeHours = 1600/(500×0.9)=3.56 h(3h33m)；电池能量 = 2000×5/1000=10.0 Wh；充电功率 = 500×5/1000=2.5 W；倍率 = 500/2000=0.25C。默认态 11.1 Wh/0.33C/3000 mAh 三项均不命中。"
   },
   {
+    "slug": "energy/estimate-time-current",
+    "inputs": { "capacity": "0", "current": "1000", "voltage": "3.7", "efficiency": "85", "startPct": "0" },
+    "expect": ["「电池容量（mAh）」是本计算的分母，不能为 0。"],
+    "ref": "第5批复核：容量 0 是 C 倍率分母（倍率=电流/容量），旧实现未拦截会出 Infinity 倍率与伪分级；现与零电流、零效率一并按分母拦截。"
+  },
+  {
+    "slug": "energy/estimate-time-current",
+    "clicks": ["calc();document.getElementById('capacity').value='0';calc();var rb=document.getElementById('resRefBar').innerHTML;document.getElementById('__tbProbe').textContent='ETCLEAN '+(rb===''&&lastResult===''?'OK':'BAD');"],
+    "expect": ["ETCLEAN OK"],
+    "ref": "第5批：有效计算后置零容量触发错误守卫，旧倍率标尺图表(resRefBar)与复制结果(lastResult)必须清空，不残留上一次有效输出；历史仅保留已保存记录。"
+  },
+  {
     "slug": "energy/air-purifier-area",
     "inputs": {
       "cadrInput": "42",
@@ -597,6 +609,18 @@ const CASES = [
       "请输入有效的峰值辐照度（>0，W/m²）与等效日照时数（≥0，h）。"
     ],
     "ref": "新增校验分支：g=0 时辐照度倒数无意义，直接报错而非输出 Infinity。"
+  },
+  {
+    "slug": "energy/daily-irradiation",
+    "inputs": {
+      "g": "500",
+      "t": "2.25"
+    },
+    "expect": [
+      "1.13",
+      "标准峰值日照时数 PSH"
+    ],
+    "ref": "第5批 PSH 口径：H=500×2.25/1000=1.125→1.13 kWh/m²；标准 PSH（基准 1000 W/m²）=1.13 h，与输入峰值下等效时数 2.25 h 数值不同，二者分列展示，不得混用；仅当 g=1000 时 PSH 与 t 数值相等。"
   },
   {
     "slug": "energy/calculator-calc-4",
@@ -820,6 +844,12 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"heatOutput\":\"42\",\"copInput\":\"42\",\"coolOutput\":\"42\",\"eerInput\":\"42\",\"runHours\":\"42\",\"elecPrice\":\"42\"}，输出区含「\udd04 热泵 COP=1.00 耗电 1764 kWh | ¥74088 ¥7408…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "energy/heat-pump-cop",
+    "clicks": ["calc();switchMode('eer');var sb=document.getElementById('savingsBox').innerHTML;var cl=document.getElementById('compareList').innerHTML;document.getElementById('__tbProbe').textContent='HPCLEAR '+(sb===''&&cl.indexOf('制冷')>=0?'OK':'BAD');"],
+    "expect": ["HPCLEAR OK"],
+    "ref": "第5批：制热算出节省结论后切制冷模式，savingsBox 必须清空（旧实现 buildCompare 提前 return 未清 savingsBox，制热节省残留在制冷结果旁）；compareList 显示制冷不适用锅炉对比。无效输入分支同样清空对比区与节能结论。"
+  },
+  {
     "slug": "energy/estimate-area",
     "inputs": {
       "area": "42",
@@ -958,13 +988,35 @@ const CASES = [
   {
     "slug": "energy/standby-power-calculator",
     "inputs": {
-      "elecPrice": "42",
+      "elecPrice": "-1",
       "standbyHours": "20"
     },
     "expect": [
-      "电价须在 0–2 元/kWh 之间"
+      "电价须为不小于 0 的有限数值"
     ],
-    "ref": "非法电价 42 元/kWh 超出 0–2 上限：须显式提示，不得像旧实现那样静默按 0.58 兜底计算；电价 0 合法且正常出结果（真机验证）。"
+    "ref": "第5批：旧实现把电价硬截在 0–2 元/kWh 且无地区依据；现仅要求非负有限值，负电价拦截并提示核对单位/币种。42 元/kWh 不再被硬上限拒绝（真机核对 0/2/2.5 均可算）。"
+  },
+  {
+    "slug": "energy/standby-power-calculator",
+    "inputs": {
+      "elecPrice": "0.58",
+      "standbyHours": "25"
+    },
+    "expect": [
+      "每日待机时长须在 0–24 小时之间"
+    ],
+    "ref": "第5批：时长旧实现 parseFloat(...)||20 兜底，清空/0/负数/>24 均不拦截；现区分空值与零值，0 合法（无待机），越界报错并清空旧结果。"
+  },
+  {
+    "slug": "energy/standby-power-calculator",
+    "inputs": {
+      "elecPrice": "0.58",
+      "standbyHours": "-3"
+    },
+    "expect": [
+      "每日待机时长须在 0–24 小时之间"
+    ],
+    "ref": "第5批：负时长拦截，不得静默按 20 小时计算。"
   },
   {
     "slug": "energy/wind-power-physics",
