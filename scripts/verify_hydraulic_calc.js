@@ -145,9 +145,22 @@ const CASES = [
   {
     slug: "hydraulic/flow-power",
     inputs: { h: "80", q: "15", et1: "85", et2: "95", hours: "3000" },
-    expect: ["9,505.89", "28,517,670", "80.75%"],
+    expect: ["9,505.89", "28,517,670", "80.75%", "28,517.670", "12,924.4"],
     ref: "η = 0.85×0.95 = 0.8075；P = 9.81×15×80×0.8075 = 9505.89 kW；"
-       + "年发电量 = 9505.89×3000 = 28,517,670 kWh；综合效率 = 80.75%（避开默认 100/10/90/97/4000）",
+       + "年发电量 = 9505.89×3000 = 28,517,670 kWh；综合效率 = 80.75%；MWh = E÷1000 = 28,517.670 MWh；"
+       + "公制马力 PS = P÷0.7355 = 9505.89÷0.7355 = 12,924.4 PS（1 PS = 0.7355 kW；避开默认 100/10/90/97/4000）。",
+  },
+  {
+    slug: "hydraulic/flow-power",
+    inputs: { h: "100", q: "10", et1: "120", et2: "97", hours: "4000" },
+    expect: ["单项效率不得超过 100%"],
+    ref: "η₁=120% 超过单项效率 100% 上限 ⇒ calc 中止，res 改写为效率超界提示，不再生成发电功率。默认态 et1=90 合法，提示串仅异常路径产生；其余字段取默认合法值不参与判定。",
+  },
+  {
+    slug: "hydraulic/flow-power",
+    inputs: { h: "100", q: "10", et1: "90", et2: "97", hours: "9000" },
+    expect: ["年利用小时须在 0~8784"],
+    ref: "hours=9000 超过闰年全年 366×24=8784 h 上限 ⇒ calc 中止，res 改写为利用小时超界提示，不再给出不合理年发电量。默认态 4000 h 合法，提示串仅异常路径产生。",
   },
   // ── 泵站效率（Pe = ρgQH，η = Pe/P轴）─────────────────────────────
   {
@@ -309,6 +322,13 @@ const CASES = [
     ref: "注入非默认(默认 R=0.8/n=0.014/J=0.0005/D=0.5/ν=1.004)：曼宁式 v = (1/n)·R^(2/3)·J^(1/2) = (1/0.016)×1×0.028284 = 1.7678 m/s；Re = vD/ν = 1.7678×0.6/1.1e-6 = 964,237 ⇒ 湍流；Fr = v/√(gD) = 0.729 ⇒ 缓流。默认态 1.2772/635,864/0.577 均不命中。"
   },
   {
+    slug: "hydraulic/flow-velocity",
+    inputs: { inD: "-1" },
+    clicks: ["calc();var v=String(document.getElementById('resV').textContent);var re=String(document.getElementById('resRe').textContent);var fr=String(document.getElementById('resFr').textContent);var rt=(typeof _lastResult!=='undefined')?_lastResult:window._lastResult;var tip=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='FV1 '+((v==='--'&&re==='--'&&fr==='--'&&rt===null&&tip.indexOf('特征长度 d')>=0)?'OK':'BAD v='+v+' Re='+re+' Fr='+fr+' last='+rt);"],
+    expect: ["FV1 OK"],
+    ref: "注入 inD=-1（其余默认合法）触发特征长度非正校验 ⇒ 结果卡 resV/resRe/resFr 清空为 '--'、复制缓存 _lastResult 置 null、结果区改写为指明特征长度 d 的错误提示；探针四项同时断言，旧流速/流态不再残留可复制。",
+  },
+  {
     slug: "hydraulic/flow-rate",
     inputs: { pipeD: "400", pipeV: "2.0", chB: "3", chH: "1.5", chM: "2", chN: "0.016", chI: "0.0008" },
     expect: ["251.33 L/s", "0.1257 m²", "904.78 m³/h"],
@@ -346,6 +366,12 @@ const CASES = [
       "0.707 标准管径流速 (m/s)"
     ],
     "ref": "按设计流速反算理论管径 D = √(4Q/(πv)) = √(4×0.05/(π×1)) = √0.063662 = 0.25228 m = 252.3 mm；向上取标准管径 300 mm 后实际流速 v = Q/A = 0.05/(π×0.3²/4) = 0.05/0.070686 = 0.7074 m/s。页面输出 252.3 mm、300 mm、0.707 m/s 与独立复算吻合。HTML 默认 (Q=2.0, v=1.5, L=1000) → 管径与流速均不同，默认态不产生该组值。"
+  },
+  {
+    "slug": "hydraulic/flow-pipeline",
+    "inputs": { "q": "0.05", "v": "1", "L": "100", "n": "0.015", "local": "-100" },
+    "expect": ["局部损失占比不得为负"],
+    "ref": "局部损失占比 local=-100 触发非负校验 ⇒ res 改写为「局部损失占比不得为负（填 0 表示不计局部损失）」，局部损失不再抵消沿程损失使总损失归零；默认态 local=10 合法，提示串仅异常路径产生。"
   },
 
 {
@@ -477,6 +503,13 @@ const CASES = [
   clicks: ["calc()"],
   expect: ["3,840"],
   ref: "注入压力/温度/速度。估算寿命 3,840 h 为值相关结果。默认态 p=21 ⇒ 寿命不同，不出现 3,840。",
+},
+{
+  slug: "hydraulic/lifespan",
+  inputs: { p: "21", t: "60", v: "-1", medium: "oil", pos: "piston" },
+  clicks: ["calc()"],
+  expect: ["运动速度为速度大小，不得为负"],
+  ref: "v=-1 触发速度非负校验 ⇒ res 改写为速度非负提示，不再按低速工况输出寿命与材料推荐；默认态 v=0.5 合法，提示串仅异常路径产生。",
 },
 {
   slug: "hydraulic/mianbanduishibachenjiangyuce",
