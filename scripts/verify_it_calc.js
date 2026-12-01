@@ -16422,6 +16422,12 @@ const CASES = [
   },
   {
     slug: "it/random-string",
+    clicks: ["var r=escH('NaN Infinity NaN');document.getElementById('__tbProbe').textContent='RSLIT '+((r.indexOf('NaN')>=0&&r.indexOf('Infinity')>=0&&r.indexOf('—')<0)?'OK':'BAD '+r);"],
+    expect: ["RSLIT OK"],
+    ref: "转义只做 HTML 安全处理，不得把结果字面量 NaN/Infinity 改写为破折号；旧 escH 与结果区二次 replace 会抹掉这些子串。",
+  },
+  {
+    slug: "it/random-string",
     inputs: { len: "8", cnt: "2" },
     checkIds: ["top_upper", "top_digit"],
     clicks: ["calcTool()"],
@@ -16436,6 +16442,23 @@ const CASES = [
     ],
     expect: ["PWD-FMT-OK-12-ALNUM"],
     ref: "长度 12、只启用小写+大写+数字 ⇒ 每位必落在 62 字符集内（未选符号），串长恒为 12。默认长度 16、默认四项全选（含符号）⇒ 不命中。生成路径已移除 Math.random 回退。",
+  },
+  {
+    slug: "it/password-generator",
+    inputs: { length: "12" },
+    clicks: [
+      'document.getElementById("lowercase").checked=true;document.getElementById("uppercase").checked=true;document.getElementById("numbers").checked=true;document.getElementById("symbols").checked=false;generatePassword();var snap=__pwdGenSnapshot;var p=currentPasswords[0];var e1=calculateStrength(p,"random",snap).entropy;document.getElementById("symbols").checked=true;var e2=calculateStrength(p,"random",snap).entropy;var eNoSnap=calculateStrength(p,"random").entropy;document.getElementById("__tbProbe").textContent="PWDSNAP "+((snap&&snap.length===12&&e1===e2&&eNoSnap!==e1)?"OK":"BAD "+e1+"/"+e2+"/"+eNoSnap);'
+    ],
+    expect: ["PWDSNAP OK"],
+    ref: "强度/图表必须按生成时快照的字符池估算：生成后再改字符集，旧密码熵上界不被新池改写；不传快照时才会按当前勾选重算（eNoSnap 与快照值不同）。",
+  },
+  {
+    slug: "it/password-generator",
+    clicks: [
+      'document.getElementById("lowercase").checked=true;document.getElementById("uppercase").checked=true;document.getElementById("numbers").checked=true;var ok=typeof __pwdRegenAfterRestore==="function";var regen=false;try{__pwdRegenAfterRestore();regen=currentPasswords.length>0;}catch(e){regen=false;}document.getElementById("__tbProbe").textContent="PWDRESTORE "+((ok&&regen)?"OK":"BAD "+ok+"/"+regen);'
+    ],
+    expect: ["PWDRESTORE OK"],
+    ref: "本地参数恢复完成后必须重新生成，使顶部密码与恢复后的长度/字符集一致；恢复脚本末尾调用 __pwdRegenAfterRestore 钩子。",
   },
   {
     slug: "it/matrix-determinant",
@@ -16523,9 +16546,15 @@ const CASES = [
   {
     slug: "it/phone-screen-sizes",
     inputs: { diag: "5", resw: "1080", resh: "1920" },
-    clicks: ["calcTool();var h=pssPhoneTable();document.getElementById('__tbProbe').textContent='PSS229 '+(/1920/.test(document.getElementById('result').innerHTML)&&/DPR（典型）/.test(h)&&/CSS 视口（宽×高）/.test(h)&&/1179×2556/.test(h)&&/393×852/.test(h)?'OK':'BAD');"],
+    clicks: ["calcTool();var h=pssPhoneTable();document.getElementById('__tbProbe').textContent='PSS229 '+(/1920/.test(document.getElementById('result').innerHTML)&&/DPR（典型）/.test(h)&&/逻辑尺寸（宽×高，÷DPR）/.test(h)&&/1179×2556/.test(h)&&/393×852/.test(h)?'OK':'BAD');"],
     expect: ["PSS229 OK"],
-    ref: "IT-N223 强锁：注入 1080×1920 → 结果区含输入派生分辨率，同时机型表必须给出 DPR/CSS 视口列、宽×高顺序与 iPhone 393×852。修复前机型表只有四列且写 2556×1179，探针命中 BAD。",
+    ref: "IT-N223 强锁：注入 1080×1920 → 结果区含输入派生分辨率，同时机型表必须给出 DPR/逻辑尺寸列、宽×高顺序与 iPhone 393×852。修复前机型表只有四列且写 2556×1179，探针命中 BAD。",
+  },
+  {
+    slug: "it/phone-screen-sizes",
+    clicks: ["window.innerWidth=393;window.innerHeight=852;window.devicePixelRatio=3;pssRenderLive();var t=document.getElementById('pssLive').textContent;document.getElementById('__tbProbe').textContent='PSSLIVE '+((t.indexOf('393')>=0&&t.indexOf('852')>=0)?'OK':'BAD '+t);"],
+    expect: ["PSSLIVE OK"],
+    ref: "机型表逻辑尺寸是 ÷假设 DPR 的估算；页面另提供本机实时视口/DPR 检测，读 window.innerWidth/innerHeight/devicePixelRatio 写入 #pssLive，与表格估算口径区分开。",
   },
   {
     slug: "it/rabbit",

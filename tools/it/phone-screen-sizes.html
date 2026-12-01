@@ -158,6 +158,7 @@
     </div>
 
     <div class="result-box" id="result"></div>
+    <div id="pssLive" style="margin-top:8px;font-size:13px;color:var(--text-muted);"></div>
     <div id="phone_screen_sizesTable"></div>
     <div id="phone_screen_sizesDiff"></div>
     <div id="phone_screen_sizesHist"></div>
@@ -289,12 +290,24 @@ var PSS_PHONES=[
   ['一加 12','6.82 英寸',1440,3168,510,3,'OnePlus 12']
 ];
 function pssEn(){return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
+// 读取本机真实浏览器视口与 DPR；机型表的「逻辑尺寸」是 ÷假设 DPR 的估算，与此处实时视口不是同一口径。
+function pssRenderLive(){
+  var el=document.getElementById('pssLive'); if(!el) return;
+  var w=(typeof window!=='undefined'?window.innerWidth:undefined);
+  var h=(typeof window!=='undefined'?window.innerHeight:undefined);
+  var dpr=(typeof window!=='undefined'?window.devicePixelRatio:undefined);
+  if(w==null||h==null){ el.textContent=''; return; }
+  var en=pssEn();
+  el.textContent=en
+    ? ('This device viewport: '+w+'×'+h+' CSS px · DPR '+(dpr||'—')+' (changes with toolbar, orientation and zoom).')
+    : ('本机实时视口：'+w+'×'+h+' CSS px · DPR '+(dpr||'—')+'（随工具栏、横竖屏与缩放变化）。');
+}
 function pssTh(label,enLabel){return '<th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">'+(pssEn()?enLabel:label)+'</th>';}
 function pssPhoneTable(){
   var h='<div style="margin-top:12px;font-size:13px;"><b>'+(pssEn()?'Popular phone screen specs':'主流机型屏幕参数速查')+'</b></div>'+
     '<table class="csv-prev" style="margin-top:6px;border-collapse:collapse;width:100%;font-size:12.5px;"><tr>'+
     pssTh('机型','Model')+pssTh('尺寸','Inches')+pssTh('分辨率（宽×高）','Resolution (W×H)')+
-    pssTh('PPI','PPI')+pssTh('DPR（典型）','DPR (typical)')+pssTh('CSS 视口（宽×高）','CSS viewport (W×H)')+'</tr>';
+    pssTh('PPI','PPI')+pssTh('DPR（典型）','DPR (typical)')+pssTh('逻辑尺寸（宽×高，÷DPR）','Logical size (W×H, ÷DPR)')+'</tr>';
   for(var i=0;i<PSS_PHONES.length;i++){
     var p=PSS_PHONES[i], en=pssEn();
     h+='<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">'+(en?p[6]:p[0])+'</td>'+
@@ -306,7 +319,7 @@ function pssPhoneTable(){
   }
   h+='</table>';
   h+='<div class="tip-mini" style="margin-top:10px;font-size:13px;color:var(--text-muted);">'+
-    (pssEn()?'DPR and CSS viewports are typical defaults (iPhones use official logical resolutions; Android assumes 480 dpi / 3x); browser zoom and system font settings change the actual viewport. PPI = √(width²+height²) ÷ inches.':'DPR 与 CSS 视口为典型默认值（iPhone 取官方逻辑分辨率，Android 按 480dpi/3x 估算）；浏览器缩放与系统字号会改变实际视口。PPI = √(宽²+高²) ÷ 英寸。')+'</div>';
+    (pssEn()?'The table logical size = physical resolution ÷ assumed DPR, an estimate — it is not the actual browser viewport (window.innerWidth/innerHeight). Address bars, toolbars, orientation and font/zoom settings change the available viewport; Android DPR is a uniform estimate, while iPhone values use official logical resolutions. PPI = √(width²+height²) ÷ inches.':'表中「逻辑尺寸」= 物理分辨率 ÷ 假设 DPR 的估算值，不代表浏览器实际视口（window.innerWidth/innerHeight）；移动浏览器地址栏、工具栏、横竖屏与字号缩放都会改变可用视口，Android 的 DPR 本身也是统一估算，iPhone 取官方逻辑分辨率。PPI = √(宽²+高²) ÷ 英寸。')+'</div>';
   return h;
 }
 function escH(s){var d=document.createElement('div');const __g0=s==null?'':String(s);d.textContent=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));return d.innerHTML;}
@@ -378,7 +391,8 @@ function __phone_screen_sizesPresets(){
 }
 var __tb_fn0 = calcTool;
 calcTool = function(){ __tb_fn0(); try{ __phone_screen_sizesExtras(); }catch(e){} };
-function __phone_screen_sizesBoot(){ try{ __phone_screen_sizesPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
+function __phone_screen_sizesBoot(){ try{ __phone_screen_sizesPresets(); }catch(e){} try{ calcTool(); }catch(e){} try{ pssRenderLive(); }catch(e){} }
+if (typeof window!=='undefined' && window.addEventListener){ window.addEventListener('resize', pssRenderLive); }
 if (document.readyState && document.readyState !== 'loading') __phone_screen_sizesBoot();
 else document.addEventListener('DOMContentLoaded', __phone_screen_sizesBoot);
 </script>
