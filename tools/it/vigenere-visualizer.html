@@ -635,6 +635,7 @@ function swapText(){
 }
 
 function clearAll(){
+  __vigenereCancelHistoryTimer();
   document.getElementById('input').value = '';
   document.getElementById('output').value = '';
   steps = [];
@@ -651,18 +652,27 @@ function escapeHtml(text){
 
 // IT-N150: 500ms 防抖
 var __vigenereHistoryTimer = null;
-function __vigenere_visualizerScheduleHistory(input, output, key, mode){
+// 本地历史容量上限：明文/密文 2000 字符、密钥 200 字符；超出部分截断并标记 full=false，
+// 恢复时明确提示记录不完整，不再把截断数据当作完整结果静默回填。
+const HISTORY_TEXT_CAP = 2000;
+const HISTORY_KEY_CAP = 200;
+function __vigenereCancelHistoryTimer(){
   if(__vigenereHistoryTimer){ clearTimeout(__vigenereHistoryTimer); __vigenereHistoryTimer=null; }
+}
+function __vigenere_visualizerScheduleHistory(input, output, key, mode){
+  __vigenereCancelHistoryTimer();
   __vigenereHistoryTimer = setTimeout(function(){ __vigenereHistoryTimer=null; saveHistory(input, output, key, mode); }, 500);
 }
 function saveHistory(input, output, key, mode){
   if(!input || !output) return;
   let history = getHistory();
+  var full = input.length <= HISTORY_TEXT_CAP && output.length <= HISTORY_TEXT_CAP && key.length <= HISTORY_KEY_CAP;
   const item = {
-    input: input.substring(0, 200),
-    output: output.substring(0, 200),
-    key: key.substring(0, 50),
+    input: input.substring(0, HISTORY_TEXT_CAP),
+    output: output.substring(0, HISTORY_TEXT_CAP),
+    key: key.substring(0, HISTORY_KEY_CAP),
     mode,
+    full: full,
     time: Date.now()
   };
   var dup = history.findIndex(function(h){ return h.input === item.input && h.key === key && h.mode === mode; });
@@ -670,7 +680,16 @@ function saveHistory(input, output, key, mode){
   if(dup > 0) history.splice(dup, 1);
   history.unshift(item);
   if(history.length > MAX_HISTORY) history = history.slice(0, MAX_HISTORY);
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  try{
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  }catch(e){
+    // 本地配额不足：该条历史未能持久化，明确提示而非静默丢弃。
+    var __qMsg = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())
+      ? 'Local storage is full; this history entry was not saved.'
+      : '本地存储空间不足，该条历史未保存。');
+    if(typeof ToolBox!=='undefined' && ToolBox.showToast) ToolBox.showToast(__qMsg, 'warning');
+    return;
+  }
   renderHistory();
 }
 
@@ -692,10 +711,11 @@ function renderHistory(){
   const __h5=history.map((item, idx) => {
     const modeText = item.mode === 'encrypt' ? '加密' : '解密';
     const time = new Date(item.time).toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const incomplete = item.full === false ? ' · 记录不完整' : '';
     return `
       <div class="history-item" onclick="loadHistory(${idx})">
         <div class="info">
-          <div class="meta">密钥: ${escapeHtml(item.key)} · ${modeText} · ${time}</div>
+          <div class="meta">密钥: ${escapeHtml(item.key)} · ${modeText} · ${time}${incomplete}</div>
           <div class="text">${escapeHtml(item.input.substring(0, 50))}</div>
         </div>
         <button type="button" class="del-btn" onclick="event.stopPropagation();deleteHistory(${idx})">删除</button>
@@ -707,9 +727,18 @@ function renderHistory(){
 function loadHistory(idx){
   const history = getHistory();
   if(history[idx]){
-    document.getElementById('input').value = history[idx].input;
-    document.getElementById('key').value = history[idx].key;
-    setMode(history[idx].mode);
+    const item = history[idx];
+    document.getElementById('input').value = item.input;
+    document.getElementById('key').value = item.key;
+    setMode(item.mode);
+    // 截断记录（或缺少 full 标记的旧记录）恢复时明确提示内容可能不完整，
+    // 避免用户把截断后的明文/密钥当作完整输入重新计算。
+    if(item.full === false || (item.input.length >= 200 && item.full === undefined)){
+      var __wMsg = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())
+        ? 'This history entry was truncated; the restored content may be incomplete.'
+        : '该历史记录被截断，恢复内容可能不完整。');
+      if(typeof ToolBox!=='undefined' && ToolBox.showToast) ToolBox.showToast(__wMsg, 'warning');
+    }
   }
 }
 
@@ -722,6 +751,7 @@ function deleteHistory(idx){
 
 function clearHistory(){
   if(!confirm('确定清空所有历史记录吗？')) return;
+  __vigenereCancelHistoryTimer();
   localStorage.removeItem(HISTORY_KEY);
   renderHistory();
 }

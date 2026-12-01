@@ -19842,6 +19842,53 @@ const CASES = [
     clicks: ["var c=document.getElementById('preserveBom');c.checked=true;convert();var a=document.getElementById('output').value.codePointAt(0)===0xFEFF;c.checked=false;convert();var b=document.getElementById('output').value==='A';var n=document.getElementById('hexStatus').textContent;document.getElementById('__tbProbe').textContent='BOM1061 '+((a&&b&&n.indexOf('已去除起始 BOM')>=0)?'OK':'BAD '+a+' '+b+' '+n);"],
     expect: ["BOM1061 OK"],
     ref: "第1061批：EF BB BF 41 默认保留 U+FEFF 以支持字节还原；取消勾选后输出 A 并明确提示已去除 BOM。",
+  },
+
+  // ── 2026-12-01 it 第1批回归 ──
+  {
+    slug: "it/caesar-cipher",
+    // 清空输入/清空历史/关闭保存都必须取消待执行定时器；定时器回调写入前复核当前输入/输出已空则跳过。
+    // （harness 的定时器桩同步执行，无法建模 500ms 延迟窗口，故对取消接线与实时复核做函数体断言。）
+    clicks: ["var src=[clearAll,clearHistory,onHistoryOptInChange].map(function(f){return f.toString();}).join('\\n');var sched=__caesar_cipherScheduleHistory.toString();var cancelWired=/__caesarCancelHistoryTimer\\(\\)/.test(src);var liveRecheck=/getElementById\\('input'\\)[\\s\\S]*getElementById\\('output'\\)[\\s\\S]*==\\s*''/.test(sched);document.getElementById('__tbProbe').textContent='CAESARCLR '+((cancelWired&&liveRecheck)?'OK':'BAD c='+cancelWired+' r='+liveRecheck);"],
+    expect: ["CAESARCLR OK"],
+    ref: "独立复现卡片场景：排程后立即点「清空」，旧实现不取消 500ms 定时器，延迟结束后旧明文/密文被回写进历史；修复后 clearAll/clearHistory/关闭保存均取消定时器，且回调内核对当前输入/输出为空则跳过保存。",
+  },
+  {
+    slug: "it/vigenere-visualizer",
+    // 超长明文/密钥截断后必须标记 full=false；恢复时按截断数据回填并提示不完整，不得静默当作完整记录。
+    clicks: ["saveHistory('A'.repeat(2001),'B'.repeat(2001),'LEMON','encrypt');var h=getHistory();var it=h[0];var trunc=(it.full===false&&it.input.length===2000);loadHistory(0);var restored=document.getElementById('input').value.length===2000;document.getElementById('__tbProbe').textContent='VIGTRUNC '+((trunc&&restored)?'OK':'BAD '+trunc+'/'+restored);"],
+    expect: ["VIGTRUNC OK"],
+    ref: "独立复算：2001 字符明文超出 2000 上限 ⇒ 存储截断到 2000 且 full=false；旧实现保存即 substring(0,200)/key substring(0,50) 且无 full 字段 ⇒ it.full===false 不成立、探针 BAD。恢复路径回填的是截断后的 2000 字符。",
+  },
+  {
+    slug: "it/timestamp-converter",
+    // 语言切换只重绘快捷结果面板，不得把快捷时间回填秒/毫秒/日期三框或覆盖当前主结果。
+    clicks: ["quickTs('todayStart');document.getElementById('timestampSec').value='1700000000';document.getElementById('timestampMs').value='1700000000000';document.getElementById('dateInput').value='2023-11-14 22:13:20';__renderQuickResult(window.__lastQuickType,new Date(window.__lastQuickMs));var sec=document.getElementById('timestampSec').value;var ms=document.getElementById('timestampMs').value;var di=document.getElementById('dateInput').value;document.getElementById('__tbProbe').textContent='TSLANG '+((sec==='1700000000'&&ms==='1700000000000'&&di==='2023-11-14 22:13:20')?'OK':'BAD '+sec+'/'+ms+'/'+di);"],
+    expect: ["TSLANG OK"],
+    ref: "卡片场景：先点快捷项再改输入，切语言后旧实现回调直接 quickTs(q)，会按快捷时间回填三框并重绘主结果；修复后 __renderQuickResult 只写 #quickResult，三框与主结果保持用户当前值。独立锚：三框回填值与注入哨兵一致。",
+  },
+  {
+    slug: "it/timestamp-converter",
+    // 扩展历史采集 #calcResult1（日期加减真实结果），不得取首个 .result-box（#quickResult）。
+    clicks: ["quickTs('todayStart');document.getElementById('calcStartDate').value='2024-01-15';document.getElementById('calcOp').value='add';document.getElementById('calcAmount').value='7';document.getElementById('calcUnit').value='day';calculateDate();var res=__timestamp_converterResText();document.getElementById('__tbProbe').textContent='TSEXTHIST '+(res.indexOf('2024-01-22')>=0?'OK':'BAD '+res.slice(0,40));"],
+    expect: ["TSEXTHIST OK"],
+    ref: "独立复算：2024-01-15 加 7 天 = 2024-01-22（本地日历日推进）。旧 ResText 选首个 .result-box 即 #quickResult ⇒ 采集到快捷时间，不含 2024-01-22 ⇒ 探针 BAD；修复后取 #calcResult1 的真实日期加减结果。",
+  },
+  {
+    slug: "it/env-generator",
+    // 导入保留键名原始大小写；双引号值按转义解码（\" → "），不再残留反斜杠。
+    inputs: { importText: "apiKey=\"a\\\"b\"\nMESSAGE=hello world" },
+    clicks: ["parseImport();var wrap=document.getElementById('tableWrap');var html=wrap?wrap.innerHTML:'';var keyKept=html.indexOf('apiKey')>=0;var valDecoded=html.indexOf('a\"b')>=0;var upperLost=html.indexOf('APIKEY')<0;document.getElementById('__tbProbe').textContent='ENVCASE '+((keyKept&&valDecoded&&upperLost)?'OK':'BAD '+keyKept+'/'+valDecoded+'/'+upperLost);"],
+    expect: ["ENVCASE OK"],
+    ref: "独立复算：.env 行 apiKey=\"a\\\"b\" ⇒ 键名保留 apiKey（环境变量名区分大小写），值解码为 a\"b；旧实现键名强制 toUpperCase 成 APIKEY、引号只剥首尾不解析转义 ⇒ 值残留反斜杠、txt 不含 a\"b ⇒ 探针 BAD。",
+  },
+  {
+    slug: "it/env-generator",
+    // 不合法键与重复键必须列入跳过清单（行号 + 原因），不能静默丢弃只报导入数量。
+    inputs: { importText: "GOOD=ok\n1BAD=x\nDUP=1\nDUP=2" },
+    clicks: ["parseImport();var rep=document.getElementById('importReport');var txt=rep?rep.innerHTML:'';var hasLine2=/第 2 行/.test(txt);var hasReason=/不合法|重复/.test(txt);document.getElementById('__tbProbe').textContent='ENVSKIP '+((hasLine2&&hasReason)?'OK':'BAD '+txt.slice(0,40));"],
+    expect: ["ENVSKIP OK"],
+    ref: "独立复算：第 2 行 1BAD=x 键名以数字开头不合法、第 4 行 DUP=2 与第 3 行重复，两条都应进跳过清单并显示行号/原因；旧实现静默跳过、无报告元素 ⇒ 探针 BAD。",
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
