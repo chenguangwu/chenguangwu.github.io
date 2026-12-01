@@ -1819,8 +1819,43 @@ const CASES = [
     ref: "导出明细必须直接使用当前六项输入与当前等级，不依赖可能滞后一秒的历史表；文件名为 current。"
   },
 
-];
-async function main() {
+  {
+    slug: "clinical-nursing/pain-nrs",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8');var ok=(h.indexOf('__np0(null)')>=0&&h.indexOf(\"if(__nrsScore===null)\")>=0&&h.indexOf(\"id=\\\"bigNum\\\">—\")>=0);document.getElementById('result').innerHTML+='<div>N34INIT '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["N34INIT OK"],
+    ref: "N34 初始必须未评估：不得显示 0 分无痛、生成护理记录或允许复制导出。"
+  },
+  {
+    slug: "clinical-nursing/pain-nrs",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8');var ok=(h.indexOf('__nrsFuncValues')>=0&&h.indexOf(\"睡眠影响：'+f.sleep\")>=0&&h.indexOf(\"不影响睡眠活动\")<0);document.getElementById('result').innerHTML+='<div>N34FUNC '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["N34FUNC OK"],
+    ref: "N34 护理记录必须写入实际睡眠/活动影响与部位，不能由 NRS 分值推断功能影响。"
+  },
+  {
+    slug: "clinical-nursing/pain-nrs",
+    clicks: ["selectPain(0);var __t='';var __o=ToolBox.copyText;ToolBox.copyText=function(x){__t=x;};copyResult();ToolBox.copyText=__o;var __ok=(__t.indexOf('NRS评分：0分')>=0&&__t.indexOf('睡眠影响：未记录')>=0&&__t.indexOf('不影响睡眠')<0);document.getElementById('result').innerHTML+='<div>N34COPY '+((__ok)?'OK':'BAD '+__t.slice(0,60))+'</div>';"],
+    expect: ["N34COPY OK"],
+    ref: "N34 明确选择 0 分后才可复制；复制内容含评分与未记录的功能影响，不写“不影响睡眠”。"
+  },
+  {
+    slug: "clinical-nursing/pain-nrs",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8');var ok=(h.indexOf('面部表情量表对照（Wong-Baker Faces）')<0&&h.indexOf('不是 Wong-Baker 或其他经验证面部量表的标准图示')>=0&&h.indexOf('通用表情符号（视觉辅助，非标准量表）')>=0);document.getElementById('result').innerHTML+='<div>N34EMOJI '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["N34EMOJI OK"],
+    ref: "N34 通用 emoji 必须明确为视觉辅助、非标准量表，不得表述为 Wong-Baker 标准图示。"
+  },
+  {
+    slug: "clinical-nursing/pain-nrs",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8');var ok=(h.indexOf('if(!isFinite(score))score=0')<0&&h.indexOf('if(__nrsScore===null)')>=0&&h.indexOf('睡眠影响')>=0&&h.indexOf('Activity impact')>=0);document.getElementById('result').innerHTML+='<div>N34EXP '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["N34EXP OK"],
+    ref: "N34 未评估不得回退为 0 分导出；导出须使用当前评分并包含功能影响字段。"
+  },
+  {
+    slug: "clinical-nursing/pain-nrs",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8');var ok=(h.indexOf('if(/lang=en-US/i.test(location.search))return true')>=0&&h.indexOf('sleep and activity impact must be recorded separately, not inferred')>=0&&h.indexOf('Sleep impact:')>=0);document.getElementById('result').innerHTML+='<div>N34EN '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["N34EN OK"],
+    ref: "N34 英文模式复制与动态说明须全英文，分值不推断功能影响。"
+  },
+];async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   let pass = 0; const fails = [];
