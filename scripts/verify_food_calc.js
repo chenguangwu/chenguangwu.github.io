@@ -464,25 +464,25 @@ const CASES = [
   {
     slug: "food/convert-20",
     inputs: { variety: "4" },
-    expect: ["1600 菜品辣度（SHU）", "品种：卡宴，公开参考区间 30000 至 50000 SHU（中值 40000）"],
+    expect: ["1600 菜品辣度（SHU）", "品种：卡宴，公开参考区间 30000 至 50000 SHU（取区间中值 40000 估算"],
     ref: '注入 variety=4（卡宴，区间30000–50000，中值40000）：base=40000；dish=40000×20÷500=1600；ppm=40000÷15=2666.7；mg=2666.7×20÷1000=53.33；maxG=5000×500÷40000=62.5。默认态 variety=0（甜椒,base=0）→菜品辣度0、辣度等级「不辣」、品种为甜椒，注入失败即三项均不命中（已 dump 实测确认）。'
   },
   {
     slug: "food/convert-20",
     inputs: { variety: "7" },
-    expect: ["37929 菜品辣度（SHU）", "品种：鬼椒 Bhut Jolokia，公开参考区间 855000 至 1041427 SHU（中值 948214）"],
+    expect: ["37929 菜品辣度（SHU）", "品种：鬼椒 Bhut Jolokia，公开参考区间 855000 至 1041427 SHU（取区间中值 948214 估算"],
     ref: '注入 variety=7（鬼椒 Bhut Jolokia，区间855000–1041427，中值948214）：base=(855000+1041427)/2=948213.5→948214；dish=948213.5×20÷500=37928.54→37929；ppm=948213.5÷15=63214.2；mg=63214.2×20÷1000=1264.28；maxG=5000×500÷948213.5=2.6。默认甜椒 base=0→菜品辣度0、等级不辣，注入失败不命中（已 dump 实测确认）。'
   },
   {
     slug: "food/convert-20",
     inputs: { mode: "shu", shuIn: "120000" },
-    expect: ["4800 菜品辣度（SHU）", "品种：自定义输入，公开参考区间 120000 至 120000 SHU（中值 120000）"],
-    ref: '注入 mode=shu & shuIn=120000：base=120000；dish=120000×20÷500=4800；ppm=120000÷15=8000.0；mg=8000.0×20÷1000=160.00；maxG=5000×500÷120000=20.8。默认 mode=dish&variety=0→base=0、菜品辣度0，注入失败不命中（已 dump 实测确认）。'
+    expect: ["4800 菜品辣度（SHU）", "自定义输入：120000 SHU（用户直接输入，非公开参考值，未经外部品种区间校验）"],
+    ref: '注入 mode=shu & shuIn=120000：base=120000；dish=120000×20÷500=4800；ppm=120000÷15=8000.0；mg=8000.0×20÷1000=160.00；maxG=5000×500÷120000=20.8。自定义模式标为用户输入，不再展示「公开参考区间」。默认 mode=dish&variety=0→base=0、菜品辣度0，注入失败不命中（已 dump 实测确认）。'
   },
   {
     slug: "food/convert-20",
     inputs: { variety: "8", amount: "10", totalW: "1000" },
-    expect: ["18500 菜品辣度（SHU）", "品种：卡罗莱纳死神，公开参考区间 1500000 至 2200000 SHU（中值 1850000）"],
+    expect: ["18500 菜品辣度（SHU）", "品种：卡罗莱纳死神，公开参考区间 1500000 至 2200000 SHU（取区间中值 1850000 估算"],
     ref: '注入 variety=8（卡罗莱纳死神，区间1500000–2200000，中值1850000）& amount=10 & totalW=1000：base=1850000；dish=1850000×10÷1000=18500；ppm=1850000÷15=123333.3；mg=123333.3×10÷1000=1233.33；maxG=5000×1000÷1850000=2.7。默认甜椒 base=0→菜品辣度0，注入失败不命中（已 dump 实测确认）。'
   },
   {
@@ -494,7 +494,7 @@ const CASES = [
   {
     slug: "food/convert-20",
     inputs: { variety: "2", amount: "100", totalW: "800", target: "3000" },
-    expect: ["656 菜品辣度（SHU）", "品种：墨西哥椒 Jalapeño，公开参考区间 2500 至 8000 SHU（中值 5250）"],
+    expect: ["656 菜品辣度（SHU）", "品种：墨西哥椒 Jalapeño，公开参考区间 2500 至 8000 SHU（取区间中值 5250 估算"],
     ref: '注入 variety=2（墨西哥椒 Jalapeño，区间2500–8000，中值5250）& amount=100 & totalW=800 & target=3000：base=5250；dish=5250×100÷800=656.25→656；ppm=5250÷15=350.0；mg=350.0×100÷1000=35.00；maxG=3000×800÷5250=457.1；dil=656.25÷3000=0.22。默认甜椒base=0→菜品辣度0、等级不辣，注入失败不命中（已 dump 实测确认）。'
   },
   {
@@ -508,9 +508,9 @@ const CASES = [
       "variety": "1"
     },
     "expect": [
-      "辣度判定） 品种：自定义输入，公开参考区间 42 至 42 SHU（中值 42） 不超过目标 42"
+      "辣度判定） 自定义输入：42 SHU（用户直接输入，非公开参考值，未经外部品种区间校验） 不超过目标 42"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"amount\":\"42\",\"totalW\":\"42\",\"shuIn\":\"42\",\"target\":\"42\",\"mode\":\"shu\",\"variety\":\"1\"}，输出区含「辣度判定） 品种：自定义输入，公开参考区间 42 至 42 SHU（中值 42）…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"amount\":\"42\",\"totalW\":\"42\",\"shuIn\":\"42\",\"target\":\"42\",\"mode\":\"shu\",\"variety\":\"1\"}，输出区含「辣度判定） 自定义输入：42 SHU（用户直接输入…）…」；自定义模式不出现「公开参考区间」。默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   }
 
 ,
@@ -750,6 +750,53 @@ const CASES = [
   ],
   expect: ["CALSTATE OK"],
   ref: "第6批·食材状态/来源标注：calorieData 12 项库值每项带 state（生熟干湿口径）与数值；buildCalorieOptions 产出 12 库值 + 1 自定义共 13 个 option，首项标注熟米饭，末项为自定义（包装营养表）；源码断言结果表含「状态/口径」「来源」列并区分库值/自填。桩 DOM 不解析动态食材行，自定义行录入包装值的真实计算由 Puppeteer 真机覆盖。"
+},
+{
+  slug: "food/nutrition-calculator",
+  inputs: { "customName": "测试自定义", "cGrams": "100", "cCal": "100", "cProtein": "10", "cFat": "5", "cCarb": "15" },
+  clicks: ["confirmCustom();"],
+  expect: ["测试自定义", "蛋白 10.0g"],
+  ref: "第8批·自定义食物可见可编辑：名称/克数/营养素在同一可见表单直接读取校验，确认后列表回显自填名称与折算值（100g ⇒ 蛋白10.0g、脂肪5.0g、碳水15.0g）；旧实现先把名称转入隐藏 cName 并清空可见框，用户看不到待添加名称。默认态列表为空，注入失败不命中。"
+},
+{
+  slug: "food/nutrition-calculator",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/nutrition-calculator.html','utf8');var ok=h.indexOf('type=\"hidden\" id=\"cName\"')<0&&h.indexOf('function addCustom')<0&&h.indexOf('id=\"cGrams\"')>=0&&h.indexOf('getElementById(\"cName\")')<0;document.getElementById('__tbProbe').textContent='NUTCUSTOM '+(ok?'OK':'BAD');"
+  ],
+  expect: ["NUTCUSTOM OK"],
+  ref: "第8批·源码锚：隐藏 cName 字段与两步 addCustom() 已移除，自定义克数走可见 cGrams；confirmCustom 直接读 customName/cGrams 校验，失败保留已填数据并聚焦首个错误字段。"
+},
+{
+  slug: "food/soup-ratio-optimizer",
+  clicks: [
+    "calc();var h=document.getElementById('result').innerHTML;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/soup-ratio-optimizer.html','utf8');var srcOk=src.indexOf('saltPct * 50')<0&&src.indexOf('umamiPct * 100')<0&&src.indexOf('sourPct * 20')<0&&src.indexOf('saltMax=1.5')>=0&&src.indexOf('umamiMax=0.5')>=0&&src.indexOf('sourMax=3.5')>=0;var ok=srcOk&&h.indexOf('量程0–1.5%')>=0&&h.indexOf('量程0–0.5%')>=0&&h.indexOf('量程0–3.5%')>=0&&h.indexOf('不能横向直接比较')>=0;document.getElementById('__tbProbe').textContent='SOUPSCALE '+(ok?'OK':'BAD src='+srcOk);"
+  ],
+  expect: ["SOUPSCALE OK"],
+  ref: "第8批·配比详情条形图：三条各按本调料配方量程归一（盐0–1.5%、味精0–0.5%、醋0–3.5%），标签标注量程，并注明盐/味精按 g、醋按 ml 量纲不同不可横向比较；旧实现宽度分别 ×50/×100/×20 且无量程标注，清淡口味下盐0.8% 条比醋1% 更长造成误导。"
+},
+{
+  slug: "food/food-calculator",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var segC=h.slice(h.indexOf('function calcCoffee()'),h.indexOf('function copyCoffeeResult()'));var segCopy=h.slice(h.indexOf('function copyCoffeeResult()'),h.indexOf('// ===== 4.'));var srcOk=/powderRaw === ''/.test(segC)&&/ratioRaw === ''/.test(segC)&&segC.indexOf('|| 15')<0&&segC.indexOf('__coffeeSnapshot')>=0&&segC.indexOf('coffeeMsg')>=0&&segCopy.indexOf('!__coffeeSnapshot')>=0&&segCopy.indexOf('请先输入有效的粉量')>=0;document.getElementById('__tbProbe').textContent='COFFEEV '+(srcOk?'OK':'BAD src='+srcOk);"
+  ],
+  expect: ["COFFEEV OK"],
+  ref: "第8批·咖啡萃取空态与复制口径：源码断言 calcCoffee 对粉量/比例按空串与有限正数校验（移除 `|| 15` 静默回退），无效态置空 __coffeeSnapshot；copyCoffeeResult 在快照为空时拦截并提示，复制走已校验快照而非输入框原值。桩 DOM 不解析动态结果区，空态提示与真实复制文本由 Puppeteer 真机覆盖。"
+},
+{
+  slug: "food/recipe-generator",
+  clicks: [
+    "var ch=getAllRecipes('beef','chinese','any','any').map(function(r){return r.name;});var we=getAllRecipes('beef','western','any','any').map(function(r){return r.name;});var an=getAllRecipes('beef','any','any','any').map(function(r){return r.name;});var ok=ch.indexOf('黑椒牛柳')<0&&ch.indexOf('番茄牛腩')>=0&&we.indexOf('黑椒牛柳')>=0&&an.indexOf('黑椒牛柳')>=0&&an.indexOf('番茄牛腩')>=0;document.getElementById('__tbProbe').textContent='CUISINEFILT '+(ok?'OK':'BAD ch='+ch.join('/')+' we='+we.join('/'));"
+  ],
+  expect: ["CUISINEFILT OK"],
+  ref: "第8批·菜系真过滤：中餐排除显式标注西餐/日料/韩餐/泰式等外国菜系的菜谱（牛肉类黑椒牛柳不得出现在中餐结果），西餐仅命中西餐标签，不限保留全部；旧实现 chinese 分支跳过过滤，选中餐仍保留所有菜系。"
+},
+{
+  slug: "food/convert-20",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/convert-20.html','utf8');var i=h.lastIndexOf(\"if(mode==='shu')\");var seg=h.slice(i,h.indexOf('}else{',i));var ok=seg.indexOf('公开参考区间')<0&&seg.indexOf('用户直接输入')>=0;document.getElementById('__tbProbe').textContent='SHUSRC '+(ok?'OK':'BAD');"
+  ],
+  expect: ["SHUSRC OK"],
+  ref: "第8批·自定义 SHU 模式不标公开区间：源码断言 shu 分支文案为「用户直接输入…」且不含「公开参考区间」；品种模式（else 分支）仍展示区间与中值估算假设。运行时输出由同页 479/511 正面锚覆盖。"
 }
 ];
 async function main() {

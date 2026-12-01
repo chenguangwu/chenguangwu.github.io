@@ -376,6 +376,7 @@
           <div class="unit">kcal</div>
         </div>
       </div>
+      <p id="coffeeMsg" style="font-size:13px;color:var(--text-muted);margin-top:8px;"></p>
 
       <div class="tip-box tip-info" style="margin-top:12px;">
         <strong>萃取参考：</strong>手冲建议1:15~1:17，萃取时间2-4分钟；意式建议1:2粉液比，25-30秒；法压建议4分钟浸泡；冷萃建议12-24小时冷藏浸泡。
@@ -847,18 +848,33 @@ function copyCalorieResult() {
 }
 
 // ===== 3. 咖啡萃取比例 =====
+var __coffeeSnapshot = null;
 function calcCoffee() {
-  var powder = parseFloat(document.getElementById('coffeePowder').value) || 0;
-  var ratio = parseFloat(document.getElementById('coffeeRatio').value) || 15;
+  var powderRaw = String(document.getElementById('coffeePowder').value).trim();
+  var ratioRaw = String(document.getElementById('coffeeRatio').value).trim();
   var method = document.getElementById('coffeeMethod').value;
+  var msgEl = document.getElementById('coffeeMsg');
+  var en=false; try{ en=(TBKit.util&&TBKit.util.isEn())?true:false; }catch(e){}
+  var powder = parseFloat(powderRaw);
+  var ratio = parseFloat(ratioRaw);
 
-  if (powder <= 0) {
-    document.getElementById('coffeeWaterVal').textContent = '0';
-    document.getElementById('coffeeYieldVal').textContent = '~0';
-    document.getElementById('coffeeTimeVal').textContent = '0:00';
-    document.getElementById('coffeeKcalVal').textContent = '~0';
+  function invalid(msg) {
+    __coffeeSnapshot = null;
+    ['coffeeWaterVal','coffeeYieldVal','coffeeTimeVal','coffeeKcalVal'].forEach(function(id){
+      document.getElementById(id).textContent = '—';
+    });
+    if (msgEl) msgEl.textContent = msg;
+  }
+
+  if (powderRaw === '' || !isFinite(powder) || powder <= 0) {
+    invalid(en ? 'Please enter a valid powder amount (greater than 0 g).' : '请输入有效的咖啡粉量（大于 0 g）。');
     return;
   }
+  if (ratioRaw === '' || !isFinite(ratio) || ratio <= 0) {
+    invalid(en ? 'Please select a valid powder-to-water ratio.' : '请选择有效的粉水比（有限正数）。');
+    return;
+  }
+  if (msgEl) msgEl.textContent = '';
 
   var water = powder * ratio;
   var yieldRatio, brewTime, kcal;
@@ -910,17 +926,18 @@ function calcCoffee() {
   document.getElementById('coffeeYieldVal').textContent = '~' + coffeeYield.toFixed(0);
   document.getElementById('coffeeTimeVal').textContent = timeStr;
   document.getElementById('coffeeKcalVal').textContent = '~' + kcal;
+  __coffeeSnapshot = { powder: powder, ratio: ratio, method: method, water: water, yield: coffeeYield, time: timeStr, kcal: kcal };
 }
 
 function copyCoffeeResult() {
-  var powder = document.getElementById('coffeePowder').value;
-  var ratio = document.getElementById('coffeeRatio').value;
-  var water = document.getElementById('coffeeWaterVal').textContent;
-  var yieldVal = document.getElementById('coffeeYieldVal').textContent;
-  var timeVal = document.getElementById('coffeeTimeVal').textContent;
-  var kcalVal = document.getElementById('coffeeKcalVal').textContent;
-  var text = '咖啡萃取计算：粉量' + powder + 'g，粉水比1:' + ratio +
-    '，注水量' + water + 'ml，咖啡液量' + yieldVal + 'ml，萃取时间' + timeVal + '，热量' + kcalVal + 'kcal';
+  if (!__coffeeSnapshot) {
+    var en=false; try{ en=(TBKit.util&&TBKit.util.isEn())?true:false; }catch(e){}
+    ToolBox.showToast(en ? 'Please enter valid powder amount and ratio first.' : '请先输入有效的粉量与粉水比，再复制结果。');
+    return;
+  }
+  var s = __coffeeSnapshot;
+  var text = '咖啡萃取计算：粉量' + s.powder + 'g，粉水比1:' + s.ratio +
+    '，注水量' + s.water.toFixed(0) + 'ml，咖啡液量~' + s.yield.toFixed(0) + 'ml，萃取时间' + s.time + '，热量~' + s.kcal + 'kcal';
   ToolBox.copyText(text, i18nText('msg194'));
 }
 
