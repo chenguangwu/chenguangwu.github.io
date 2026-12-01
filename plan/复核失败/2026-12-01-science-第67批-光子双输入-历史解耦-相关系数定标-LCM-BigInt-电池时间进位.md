@@ -64,3 +64,10 @@
 - `i18n/tools/en/science/lcm-calculator.json`
 - `scripts/verify_science_calc.js`
 - `sw.js`（构建产物）
+
+## 本次复核失败依据
+
+- `tools/science/physics-calculator.html:606-621,634-646` 的存储失败提示说可导出当前结果，但 `:149,747-758` 的导出按钮只导出物理常数表；存储失败时这一补救提示不准确。
+- `tools/science/correlation-calculator.html:240-250,263-282` 先直接求和再计算偏差；X=Y=`1e308,1.5e308` 均为有限数、理论 r=1，但求和上溢，归一化不能得到正确结果。
+- `tools/science/lcm-calculator.html:269-277,295-310` 先以 Number 判整数、后转 BigInt；`1.0000000000000001` 舍入为 1 后被接受，计算的是舍入值而非准确输入。该问题也已记于第61批。
+- 仅静态推导，未运行项目或浏览器；光子双输入与电池时间仅静态部分复核，交互待运行，不视为通过。
