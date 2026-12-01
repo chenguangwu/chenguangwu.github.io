@@ -174,7 +174,7 @@
         <input type="number" id="voltage" value="24" step="0.5" min="10" placeholder="如 24">
       </div>
       <div>
-        <label for="speed">焊接速度 v（mm/s）</label>
+        <label for="speed">焊接速度 v（mm/min）</label>
         <input type="number" id="speed" value="3" step="0.1" min="0.1" placeholder="如 3">
       </div>
     </div>
@@ -231,7 +231,7 @@
   <div class="related-tools-grid">
     <a href="temp-time-6.html" class="related-tool-card">
       <span class="rt-icon">🌡️</span>
-      <span class="rt-info"><span class="rt-name">预热温度与保温时间计算</span><span class="rt-desc">输入板厚与碳当量（可由 C、Mn、Cr、Mo 等按 IIW 公式估算），判断是否需要预热，并计算推荐…</span></span>
+      <span class="rt-info"><span class="rt-name">预热温度与保温时间计算</span><span class="rt-desc">输入板厚与碳当量，判断是否需要预热，计算推荐预热温度与保温时间，用于冷裂纹防控</span></span>
     </a>
     <a href="pressure-weld.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
@@ -257,15 +257,23 @@
 </div>
 <script>
 function calcWeldingCurrent() {
-  const d = parseFloat(document.getElementById('diameter').value) || 0;
-  const t = parseFloat(document.getElementById('thickness').value) || 0;
+  const dRaw = String(document.getElementById('diameter').value == null ? '' : document.getElementById('diameter').value).trim();
+  const tRaw = String(document.getElementById('thickness').value == null ? '' : document.getElementById('thickness').value).trim();
   const position = document.getElementById('position').value;
   const type = document.getElementById('type').value;
-  const U = parseFloat(document.getElementById('voltage').value) || 0;
-  const v = parseFloat(document.getElementById('speed').value) || 0;
+  const URaw = String(document.getElementById('voltage').value == null ? '' : document.getElementById('voltage').value).trim();
+  const vRaw = String(document.getElementById('speed').value == null ? '' : document.getElementById('speed').value).trim();
+  const d = parseFloat(dRaw);
+  const t = parseFloat(tRaw);
+  const U = parseFloat(URaw);
+  const v = parseFloat(vRaw);
 
-  if (d <= 0) {
-    ToolBox.setResult('result', '<p class="tip-error">请输入有效的焊条直径。</p>');
+  if (!isFinite(d) || d <= 0) {
+    ToolBox.setResult('result', '<p class="tip-error">请输入有效的焊条直径（有限正值）。</p>');
+    return;
+  }
+  if (!isFinite(t) || t <= 0) {
+    ToolBox.setResult('result', '<p class="tip-error">板厚须为有限正值；板厚用于薄板/厚板电流修正，不可留空或填 0、负数。</p>');
     return;
   }
 
@@ -290,7 +298,14 @@ function calcWeldingCurrent() {
   if (t > 20) { low *= 1.05; high *= 1.1; }
 
   const rec = Math.round((low + high) / 2);
-  const heatInput = v > 0 && U > 0 ? 60 * U * rec / v / 1000 : null;
+  let heatInput = null, hiReason = '';
+  if (URaw === '' || vRaw === '') {
+    hiReason = '电压或焊接速度未填写，热输入不可计算。';
+  } else if (!(U > 0) || !(v > 0)) {
+    hiReason = '电压与焊接速度须为正值，热输入不可计算。';
+  } else {
+    heatInput = 60 * U * rec / v / 1000;
+  }
 
   const html = `
     <div class="data-grid">
@@ -302,6 +317,8 @@ function calcWeldingCurrent() {
     <p style="margin-top:10px;font-size:13px;color:var(--text-muted);">
       焊接位置：${position === 'flat' ? '平焊' : position === 'horizontal' ? '横焊' : position === 'vertical' ? '立焊' : '仰焊'}，焊条类型：${type === 'basic' ? '低氢型' : type === 'cellulose' ? '纤维素型' : type === 'rutile' ? '钛型' : '铁粉型'}
     </p>
+    ${hiReason ? '<p style="margin-top:6px;font-size:13px;color:var(--danger);">⚠ ' + hiReason + '</p>' : ''}
+    <p style="margin-top:6px;font-size:13px;color:var(--text-muted);">经验系数 k 随焊条类型、直径、焊接位置与母材变化；推荐区间仅为试焊调参的参考起点，最终电流应以焊条说明书、合格工艺规程（WPS/PQR）及试焊结果为准，本工具结果不构成工艺评定结论。</p>
   `;
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }
