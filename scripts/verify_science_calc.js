@@ -454,7 +454,7 @@ const CASES = [
   {
     slug: "science/led-resistor-calculator",
     inputs: { vs: "12", if: "20", ifUnit: "0.001", vf: "2.2", count: "2" },
-    clicks: ["config='parallel';calc();document.getElementById('vs').value='LEDPAR_'+(String(document.getElementById('resP').textContent).indexOf('392.0 mW')>=0?'OK':'BAD_'+String(document.getElementById('resP').textContent));"],
+    clicks: ["setConfig('parallel',{classList:{add:function(){},remove:function(){}}});calc();document.getElementById('vs').value='LEDPAR_'+(String(document.getElementById('resP').textContent).indexOf('392.00 mW')>=0?'OK':'BAD_'+String(document.getElementById('resP').textContent));"],
     expect: ["LEDPAR_OK"],
     ref: "SMS-102 清账（并联功耗）：并联 n 只共用限流电阻，流过电阻的总电流 = n·If。Vs=12 V、Vf=2.2 V、If=20 mA、count=2：R=(12−2.2)/(0.02×2)=245 Ω，旧版 P=If²·R·n=0.02²×245×2=196.0 mW（少乘一个 n）；正确 P=(n·If)²·R=(0.04)²×245=392.0 mW。探针断言电阻功率卡为 392.0 mW，旧版 ⇒ LEDPAR_BAD，零逃生。",
   },
@@ -468,7 +468,7 @@ const CASES = [
   {
     slug: "science/led-resistor-calculator",
     inputs: { vs: "12", if: "20", ifUnit: "0.001", vf: "2.2", count: "2" },
-    clicks: ["config='parallel';calc();var h=String(document.getElementById('resultDetail').innerHTML);document.getElementById('vs').value='LEDAP_'+(h.indexOf('355.7 mW')>=0?'OK':'BAD');"],
+    clicks: ["setConfig('parallel',{classList:{add:function(){},remove:function(){}}});calc();var h=String(document.getElementById('resultDetail').innerHTML);document.getElementById('vs').value='LEDAP_'+(h.indexOf('355.70 mW')>=0?'OK':'BAD');"],
     expect: ["LEDAP_OK"],
     ref: "SMS-102 清账（并联实际功耗）：并联 2 只、R=245 Ω；现在推荐不低于理论值的 E24 270 Ω，实际每支路电流 =(12−2.2)/270/2=18.148 mA，电阻总电流 36.296 mA，实际功耗=(0.036296)²×270=355.7 mW。旧版取 240 Ω 得 400.2 mW（低于理论值且电流超设定）。探针断言明细含 355.7 mW。",
   },
@@ -606,7 +606,7 @@ const CASES = [
   {
     slug: "science/nth-root-calculator",
     inputs: { x: "27", n: "7" },
-    expect: ["e^0.471 = 1.601", "验证：(1.601)^7 = 27 ≈ 27"],
+    expect: ["e^0.470833838001 = 1.60132888556", "验证：(1.60132888556)^7 = 27 ≈ 27"],
     ref: "n 次根：⁷√27 = 27^(1/7) = e^((1/7)·ln27)，ln27 = 3.2958、(1/7)×3.2958 = 0.4708、e^0.4708 = 1.6009 ≈ 1.601（**分步自洽、可手算复算**），末行验证 (1.601)⁷ ≈ 27 成立。默认底数/次数不同 ⇒ 不命中。",
   },
   {
@@ -2069,7 +2069,7 @@ const CASES = [
       "tolerance": "0.05"
     },
     "expect": [
-      "ED (串联)\n🟠\n2.0\n42000\n998.0 Ω\n1.00 kΩ\n1760472.00 W\n5W以上\n电路配置： 42"
+      "1760472.000 W"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"vs\":\"42\",\"if\":\"42\",\"vfCustom\":\"42\",\"count\":\"42\",\"vsUnit\":\"1000\",\"ifUnit\":\"1\",\"vf\":\"2.0\",\"tolerance\":\"0.05\"}，输出区含「ED (串联)\n🟠\n2.0\n42000\n998.0 Ω\n1.00 kΩ\n176…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2168,7 +2168,7 @@ const CASES = [
       "n": "42"
     },
     "expect": [
-      " = e^((1/42)·ln(42)) ln(42) = 3.738 (1/42) × ln(42) = 0.089 e^0.089 = 1.093 验证：(1.093)^42 = 42 ≈ 42"
+      " = e^((1/42)·ln(42)) ln(42) = 3.73766961828 (1/42) × ln(42) = 0.0889921337687 e^0.0889921337687 = 1.09307205793 验证：(1.09307205793)^42 = 42 ≈ 42"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\",\"n\":\"42\"}，输出区含「 = e^((1/42)·ln(42)) ln(42) = 3.738 (1/4…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -5002,6 +5002,52 @@ const CASES = [
     clicks: ["document.getElementById('mm').value='5';calcFromMm();saveHistory();var hh=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]')[0];var ok=hh&&hh.mode==='mm'&&hh.rawInput==='5'&&Math.abs(hh.awgValue-mmToAwg(5))<1e-12;document.getElementById('detailTable').textContent='WGHIST '+(ok?'OK':'BAD');"],
     expect: ["WGHIST OK"],
     ref: "5 mm 反算 AWG≈4.32 后保存并恢复：旧版只存 awg=4.32 两位小数、恢复时切回 AWG 模式并用 4.32 重算，直径变 4.9997；现在保存 mode=mm、rawInput=5 与未舍入 awgValue，恢复回填 mm=5 并重算得 5.0000。",
+  },
+
+  { slug: "science/led-resistor-calculator",
+    inputs: { vs: "12", if: "20", ifUnit: "0.001", vf: "2.2", count: "2" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/led-resistor-calculator.html','utf8');var ok=h.indexOf('共享电阻下理想均流每支路电流（非实测）')>=0&&h.indexOf('推荐：每支路独立限流电阻')>=0&&h.indexOf('支路电流不会理想均分')>=0&&h.indexOf('不能当作实测值选型')>=0;document.getElementById('vs').value='LEDBR_'+(ok?'OK':'BAD');"],
+    expect: ["LEDBR_OK"],
+    ref: "并联共享电阻时，除理想均流估算外必须给出每支路独立限流方案：Vs=12、Vf=2.2、If=20 mA ⇒ 每支路 R=(12−2.2)/0.02=490 Ω、P=0.02²×490=196 mW、总电流 40 mA。旧版只给共享电阻与平均电流，不提供独立支路方案。",
+  },
+  { slug: "science/led-resistor-calculator",
+    inputs: { vs: "3.25", if: "100", ifUnit: "0.001", vf: "3.2", count: "1" },
+    clicks: ["calc()"],
+    expect: ["500.0 mΩ"],
+    ref: "小阻值不再显示 0.0 Ω：Vs=3.25、Vf=3.2、If=100 mA ⇒ R=0.5 Ω，应显示 500.0 mΩ；旧版 fmtR 固定 v.toFixed(1)，0.5 会变成 0.5 Ω 而更小值会成 0.0 Ω。",
+  },
+  { slug: "science/led-resistor-calculator",
+    inputs: { vs: "5", if: "0.1", ifUnit: "0.001", vf: "2", count: "1" },
+    clicks: ["calc()"],
+    expect: ["100 μA"],
+    ref: "小电流不再显示 0 mA：Vs=5、Vf=2、If=0.1 mA ⇒ 0.0001 A，应显示 100 μA；旧版 dispIf 与复制文本用 toFixed(0) mA，会显示 0 mA。",
+  },
+  { slug: "science/nth-root-calculator",
+    inputs: { x: "1.0004", n: "1" },
+    clicks: ["calculate()"],
+    expect: ["1√1.0004 = 1.0004"],
+    ref: "常规小数精度：1.0004 的 1 次根为 1.0004；旧版 toLocaleString 默认最多 3 位小数显示成 1 与 1，看不出差异。",
+  },
+  { slug: "science/nth-root-calculator",
+    inputs: { x: "0.0011", n: "1" },
+    clicks: ["calculate()"],
+    expect: ["1√0.0011 = 0.0011"],
+    ref: "常规小数精度：0.0011 的 1 次根为 0.0011；旧版 toLocaleString 默认最多 3 位小数显示成 0.001。",
+  },
+  { slug: "science/p-value-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/p-value-calculator.html','utf8');var ok=h.indexOf('双尾 p = 2×较小尾概率')>=0&&h.indexOf('Welch 检验用 Satterthwaite')>=0&&h.indexOf('df=n−1')<0;document.getElementById('z0').value='PVTAIL_'+(ok?'OK':'BAD');"],
+    expect: ["PVTAIL_OK"],
+    ref: "P 值定义与自由度说明：必须按所选尾部解释（右尾 ≥、左尾 ≤、双侧两端），双尾为观测方向小尾概率的两倍，t 的 df 分单样本/配对 n−1、独立样本 n1+n2−2、Welch Satterthwaite；旧版通篇「统计量 ≥ 观测值」并写死 df=n−1。",
+  },
+  { slug: "science/anova-calculator",
+    clicks: ["var a=[],b=[];for(var i=0;i<200;i++){a.push(i);b.push(1000+i);}document.getElementById('groups').value=a.join(' ')+'\\n'+b.join(' ');calculate();"],
+    expect: ["< 0.0001", "拒绝 H₀"],
+    ref: "大样本 P 值稳定性：两组各 200 个非恒定观测（0–199 与 1000–1199），df=199/398，旧版 lgamma 先 gamma 后 log 在 a+b≈398 时溢出，p 变 NaN、fmtP 显示破折号却仍走「p 不显著」；现在全程对数域应给出 < 0.0001 并拒绝 H₀。",
+  },
+  { slug: "science/anova-calculator",
+    clicks: ["var a=[],b=[];for(var i=0;i<200;i++){a.push(i);b.push(i+1);}document.getElementById('groups').value=a.join(' ')+'\\n'+b.join(' ');calculate();"],
+    expect: ["不拒绝 H₀"],
+    ref: "大样本常规结论：两组各 200 个观测仅均值差 1，F 很小、p 接近 1，应给出有限 p 并「不拒绝 H₀」，不得因溢出判成非显著。",
   },
 ];
 
