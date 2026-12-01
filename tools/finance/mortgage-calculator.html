@@ -378,13 +378,16 @@ function setCalcMode(){
 }
 function buildSchedule(amount, annualRate, years, method){
   var months=years*12, monthlyRate=annualRate/12;
-  var payRate=monthlyRate<1e-9?0:monthlyRate;
+  // 保留可表示的正利率（仅精确零利率才走零息分支）；不再用阈值把极小正利率截成零，避免页面利息与逐期/导出明细不一致。
+  var payRate=monthlyRate;
   var schedule=[], totalInterest=0, monthlyPayment=0;
   var balance=__mcRound(amount);
   if(method==='equal-payment'){
-    var mp=payRate===0?amount/months:amount*payRate*Math.pow(1+payRate,months)/(Math.pow(1+payRate,months)-1);
+    var mp;
+    if(payRate===0){ mp=amount/months; }
+    else { var __logPow=months*Math.log1p(payRate); mp=amount*payRate/(-Math.expm1(-__logPow)); }
     mp=__mcRound(mp);
-    if(mp<=0 || (payRate>0 && mp<=__mcRound(balance*payRate))){
+    if(!Number.isFinite(mp) || mp<=0 || (payRate>0 && mp<=__mcRound(balance*payRate))){
       return {error:{method:'equal-payment',payment:mp,base:mp}};
     }
     for(var i=1;i<=months;i++){
