@@ -28,7 +28,7 @@ const CASES = [
     "bmi": "0",
     "age": "50"
   },
-  "clicks": ["calc()"],
+  "clicks": ["__bradenConfirmAll()"],
   "expect": [
     "BMI 须在 10–60 之间"
   ],
@@ -107,6 +107,7 @@ const CASES = [
   "expect": [
     "【Braden 压疮风险评估（6 维度 · 满分 23）】 结果：Braden 总分 17/23 → 分级：低度风险"
   ],
+  "clicks": ["document.getElementById('b1').value='4';document.getElementById('b2').value='3';document.getElementById('b3').value='2';document.getElementById('b4').value='3';document.getElementById('b5').value='3';document.getElementById('b6').value='2';__bradenConfirmAll();"],
   "ref": "D-N120 分层回归：4+3+2+3+3+2 = 17 落「15–18 低度风险」；同页深解示例曾称 17 分判高危，已同步为低度。默认 21/23 走「当前为默认评分」提示、不输出分级，零交集。"
 },
 {
@@ -135,9 +136,9 @@ const CASES = [
     "b6": "3"
   },
   "expect": [
-    "【Braden 压疮风险评估（6 维度 · 满分 23）】 结果：Braden 总分 23/23 → 分级：无风险"
+    "【Braden 压疮风险评估（6 维度 · 满分 23）】 结果：Braden 总分 23/23 → 分级：风险较低"
       ],
-  "ref": "方向敏感（最好态）：前五项各 4 分、摩擦剪切 3 分 ⇒ 总分 4*5+3=23 ⇒「无风险」，与最差态 6 分/极高风险互斥。只锚总分结论串，不锚单项选项文案；页面首屏默认 21/23，兜底回填（首个选项值）也只得 20/23，均不会命中 23/23。"
+  "ref": "方向敏感（最好态）：前五项各 4 分、摩擦剪切 3 分 ⇒ 总分 4*5+3=23 ⇒「风险较低」，与最差态 6 分/极高风险互斥。只锚总分结论串，不锚单项选项文案；页面首屏默认 21/23，兜底回填（首个选项值）也只得 20/23，均不会命中 23/23。"
 },
 {
   "slug": "clinical-nursing/chest-compression-depth",
@@ -381,7 +382,7 @@ const CASES = [
     "outputType": "liquid",
     "baseStatus": "leak"
   },
-  "clicks": ["calc()"],
+  "clicks": ["__bradenConfirmAll()"],
   "expect": [
     "造口类型：回肠造口 · 内容物：稀便 · 当前状态：已渗漏 · 建议更换间隔：立即"
   ],
@@ -394,7 +395,7 @@ const CASES = [
     "outputType": "semi",
     "baseStatus": "intact"
   },
-  "clicks": ["calc()"],
+  "clicks": ["__bradenConfirmAll()"],
   "expect": [
     "造口类型：回肠造口 · 内容物：半成形便 · 当前状态：完好 · 建议更换间隔：4 天"
   ],
@@ -547,7 +548,7 @@ const CASES = [
     "startTime": "08:00",
     "totalHours": "8"
   },
-  "clicks": ["calc()"],
+  "clicks": ["__bradenConfirmAll()"],
   "expect": [
     "（约 6-15 12:15 重新约束）",
     "（约 6-15 16:15 重新约束）"
@@ -560,7 +561,7 @@ const CASES = [
     "startTime": "08:00",
     "totalHours": "2.5"
   },
-  "clicks": ["calc()"],
+  "clicks": ["__bradenConfirmAll()"],
   "expect": [
     "约束总时长：2.5 小时"
   ],
@@ -572,7 +573,7 @@ const CASES = [
     "startTime": "08:00",
     "totalHours": ""
   },
-  "clicks": ["calc()"],
+  "clicks": ["__bradenConfirmAll()"],
   "expect": [
     "约束总时长：未填写",
     "请输入 1–24 小时的约束总时长"
@@ -585,7 +586,7 @@ const CASES = [
     "startTime": "08:00",
     "totalHours": "2.1"
   },
-  "clicks": ["calc()"],
+  "clicks": ["__bradenConfirmAll()"],
   "expect": [
     "会越过约束结束时刻 6-15 10:06",
     "按实际结束时刻终止，不再重新约束"
@@ -598,7 +599,7 @@ const CASES = [
     "startTime": "",
     "totalHours": "4"
   },
-  "clicks": ["calc()"],
+  "clicks": ["__bradenConfirmAll()"],
   "expect": [
     "请填写有效的约束开始时间",
     "不生成松解计划"
@@ -687,19 +688,20 @@ const CASES = [
   }
   ,{
     "slug": "clinical-nursing/calc-rater-risk",
-    "clicks": ["var __b=document.getElementById('res').innerHTML.replace(/<[^>]+>/g,' ');var __ok=/Braden/.test(__b)&&/当前为默认评分/.test(__b)&&!/分级|建议|诊断|治疗|风险/.test(__b);document.getElementById('res').innerHTML=__ok?'__BRADEN_DEF_OK__':'__BRADEN_DEF_FAIL__ '+__b;"],
+    "clicks": ["resetAll();__bradenTouched={};__scaleDirty=false;calc();var __b=document.getElementById('res').innerHTML.replace(/<[^>]+>/g,' ');var __ok=/Braden/.test(__b)&&/当前为默认评分/.test(__b)&&!/分级|建议|诊断|治疗|风险/.test(__b);document.getElementById('res').innerHTML=__ok?'__BRADEN_DEF_OK__':'__BRADEN_DEF_FAIL__ '+__b;"],
     "expect": ["__BRADEN_DEF_OK__"],
     "ref": "默认态（原页面预设 3/4/4/4/4/2=21 分）：只渲染分数 + 提示，结果区不含 分级/建议/诊断/治疗/风险 任一词。"
   }
   ,{
     "slug": "clinical-nursing/calc-rater-risk",
-    "clicks": ["var __e=document.getElementById('b1');__e.value='1';__e.fire('change');var __f=document.getElementById('b2');__f.value='1';__f.fire('change');var __b=document.getElementById('res').innerHTML.replace(/<[^>]+>/g,' ');var __ok=/低度风险/.test(__b)&&/风险/.test(__b);document.getElementById('res').innerHTML=__ok?'__BRADEN_MOD_OK__':'__BRADEN_MOD_FAIL__ '+__b;"],
+    "inputs": {"b1":"1","b2":"1","b3":"4","b4":"4","b5":"4","b6":"2"},
+    "clicks": ["__bradenConfirmAll();var __b=document.getElementById('res').innerHTML.replace(/<[^>]+>/g,' ');var __ok=/低度风险/.test(__b)&&/风险/.test(__b);document.getElementById('res').innerHTML=__ok?'__BRADEN_MOD_OK__':'__BRADEN_MOD_FAIL__ '+__b;"],
     "expect": ["__BRADEN_MOD_OK__"],
-    "ref": "改动态：感觉 3→1、潮湿 4→1 ⇒ 总分 16 落「低度风险(15-18)」，恢复分级 + 护理建议文案。"
+    "ref": "改动态：六项均 fire change 确认，1+1+4+4+4+2=16 落「低度风险(15-18)」，生成分级与护理建议。"
   }
   ,{
     "slug": "clinical-nursing/calc-rater-risk",
-    "clicks": ["resetAll();var __b=document.getElementById('res').innerHTML.replace(/<[^>]+>/g,' ');var __ok=/Braden/.test(__b)&&/当前为默认评分/.test(__b)&&!/分级|建议|诊断|治疗|风险/.test(__b);document.getElementById('res').innerHTML=__ok?'__BRADEN_RST_OK__':'__BRADEN_RST_FAIL__ '+__b;"],
+    "clicks": ["resetAll();__bradenTouched={};__scaleDirty=false;calc();var __b=document.getElementById('res').innerHTML.replace(/<[^>]+>/g,' ');var __ok=/Braden/.test(__b)&&/当前为默认评分/.test(__b)&&!/分级|建议|诊断|治疗|风险/.test(__b);document.getElementById('res').innerHTML=__ok?'__BRADEN_RST_OK__':'__BRADEN_RST_FAIL__ '+__b;"],
     "expect": ["__BRADEN_RST_OK__"],
     "ref": "重置态：新增「重置评分」按钮调 resetAll() ⇒ 6 维回页面默认档（21/23）、dirty 复位，决策文案消失。"
   },
@@ -1740,9 +1742,47 @@ const CASES = [
   {
     slug: "clinical-nursing/calc-rater-risk",
     inputs: { b1: "1", b2: "1", b3: "1", b4: "1", b5: "1", b6: "1" },
-    clicks: ["__scaleDirty=true;calc();var n=String(window.__EMR_NOTE||'');var ok=(n.indexOf('Q1 感觉')>=0&&n.indexOf('Q6 摩擦/剪切')>=0&&n.indexOf('6/23')>=0);document.getElementById('result').innerHTML+='<div>BREMIR '+((ok)?'OK':'BAD '+n.slice(0,80))+'</div>';"],
+    clicks: ["__bradenConfirmAll();var n=String(window.__EMR_NOTE||'');var ok=(n.indexOf('Q1 感觉')>=0&&n.indexOf('Q6 摩擦/剪切')>=0&&n.indexOf('6/23')>=0);document.getElementById('result').innerHTML+='<div>BREMIR '+((ok)?'OK':'BAD '+n.slice(0,80))+'</div>';"],
     expect: ["BREMIR OK"],
     ref: "护理摘要必须含六个维度实际选项与分值，而不只总分/等级；同一总分来自不同维度时接收者可核对依据。"
+  },
+  {
+    slug: "clinical-nursing/calc-rater-risk",
+    clicks: ["var __t=document.getElementById('b1');__bradenMark(__t);calc();var __b=document.getElementById('res').innerHTML.replace(/<[^>]+>/g,' ');var __ok=new RegExp('已确认 1 / 6').test(__b)&&!/风险等级/.test(__b);document.getElementById('res').innerHTML=__ok?'BRPART OK':'BRPART BAD '+__b;"],
+    expect: ["BRPART OK"],
+    ref: "只确认一项时不得把其余五项默认值当作已评估；显示已确认 1/6，暂不生成风险等级与护理记录。"
+  },
+  {
+    slug: "clinical-nursing/calc-rater-risk",
+    inputs: {b1:"1",b2:"1",b3:"4",b4:"4",b5:"4",b6:"2"},
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},exportTable:function(){}},chart:{}};calc();var __b=document.getElementById('res').innerHTML.replace(/<[^>]+>/g,' ');var __ok=/Braden total/.test(__b)&&/Low risk/.test(__b)&&!/风险等级|低度风险/.test(__b);document.getElementById('res').innerHTML=__ok?'BREN OK':'BREN BAD '+__b.slice(0,120);"],
+    expect: ["BREN OK"],
+    ref: "英文态重算必须输出英文总分、风险等级、维度表头与建议，不再拼接中文动态文案。"
+  },
+  {
+    slug: "clinical-nursing/calc-rater-risk",
+    inputs: {b1:"1",b2:"1",b3:"4",b4:"4",b5:"4",b6:"2"},
+    clicks: ["document.getElementById('b1').value='1';document.getElementById('b2').value='1';document.getElementById('b3').value='4';document.getElementById('b4').value='4';document.getElementById('b5').value='4';document.getElementById('b6').value='2';__bradenConfirmAll();document.getElementById('resRefBar').innerHTML='OLD-BAR';resetAll();var __b=document.getElementById('resRefBar').innerHTML.trim();var __r=document.getElementById('res').innerHTML.replace(/<[^>]+>/g,' ');var __ok=(__b===''&&/当前为默认评分/.test(__r));document.getElementById('res').innerHTML=__ok?'BRRB OK':'BRRB BAD bar='+__b+' res='+__r.slice(0,80);"],
+    expect: ["BRRB OK"],
+    ref: "重置必须清空上一次风险标尺与旧摘要；默认分支不得保留旧标尺造成结果归属混淆。"
+  },
+  {
+    slug: "clinical-nursing/calc-rater-risk",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/calc-rater-risk.html','utf8');var ok=(h.indexOf('无风险')<0&&h.indexOf('no risk')<0&&h.indexOf('风险较低')>=0&&h.indexOf('not an exclusion')>=0);document.getElementById('res').innerHTML+=ok?'<div>BRNOEX OK</div>':'<div>BRNOEX BAD</div>';"],
+    expect: ["BRNOEX OK"],
+    ref: "高分不得直接表述为无风险/no risk：改为风险较低并明确不等于排除风险，页面、标尺、病历与英文同步。"
+  },
+  {
+    slug: "clinical-nursing/assessor-rater-risk",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/assessor-rater-risk.html','utf8');var ok=(h.indexOf('开始新评估')>=0&&h.indexOf('function startNewAssessment()')>=0&&h.indexOf('__morseDirty=false')>=0);document.getElementById('res').innerHTML+='<div>MNEWBTN '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["MNEWBTN OK"],
+    ref: "连续评估不同患者必须有明确的“开始新评估”入口，同时清空六项状态、结果与护理记录；旧实现只能逐项手改。"
+  },
+  {
+    slug: "clinical-nursing/assessor-rater-risk",
+    clicks: ["document.getElementById('m1').value='25';document.getElementById('m4').value='20';calc();startNewAssessment();var __ok=(__morseDirty===false&&window.__EMR_SUM===null&&window.__EMR_NOTE===''&&document.getElementById('m1').value==='0'&&document.getElementById('m4').value==='0');document.getElementById('res').innerHTML=__ok?'MNEW OK':'MNEW BAD dirty='+__morseDirty+' sum='+(window.__EMR_SUM===null)+' note='+String(window.__EMR_NOTE).slice(0,20);"],
+    expect: ["MNEW OK"],
+    ref: "开始新评估必须回到未确认默认态：不保留上一患者总分、风险等级与护理记录，避免连续评估串数据。"
   },
 
 ];
