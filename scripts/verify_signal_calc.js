@@ -352,6 +352,18 @@ const CASES = [
   { slug: "signal/db-power-ratio", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/signal/db-power-ratio.html','utf8');var ok=h.indexOf('10 lg(P₁/P₂)')>=0&&h.indexOf('10 lg(P₂/P₁)')<0;document.getElementById('__tbProbe').textContent='DBP '+(ok?'OK':'BAD');"], expect: ["DBP OK"], ref: "复核失败：公式表写 P₂/P₁ 与计算 P₁/P₂ 符号相反；统一为 P₁/P₂。" },
 
   { slug: "signal/mod-index-fm", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/signal/mod-index-fm.html','utf8');var ok=h.indexOf('页面校验会直接拒绝负频偏')>=0&&h.indexOf('β=−5.000')<0;document.getElementById('__tbProbe').textContent='FM '+(ok?'OK':'BAD');"], expect: ["FM OK"], ref: "复核失败：误用说明仍称负频偏会直算 −5；改为明确拒绝且不输出。" },
+
+  // ---- 2026-12-02 signal 第1批：零值/负值守卫、负无穷增益、微小噪声边界 ----
+  { slug: "signal/mod-index-am", inputs: { am: "0", ac: "5" }, clicks: ["calcTool()"], expect: ["0.000 调制指数 m", "不适用", "0.00%"], ref: "m=0 边界：m=0/5=0.000，倒数 1/m 不适用（不得替换成巨大有限数），边带占比 0²/(2+0)=0.00%。" },
+  { slug: "signal/snr-db", inputs: { ps: "100", pn: "1e-9" }, clicks: ["calcTool()"], expect: ["110.000 信噪比 SNR (dB)", "12.6642 SNR (Np", "316227.7660 幅值比"], ref: "微小正噪声：功率比 1e11，SNR=10·log10(1e11)=110.000 dB；幅值比 √1e11=316227.7660；Np=0.5·ln(1e11)=12.6642（按同阻抗幅度比定义）。" },
+  { slug: "signal/snr-db", inputs: { ps: "10", pn: "0" }, clicks: ["calcTool()"], expect: ["噪声功率 Pn", "不能为 0"], ref: "零噪声边界：Pn=0 作分母被守卫拦截，不输出有限伪值（等价于无穷大 SNR，不在本页展开有限结果）。" },
+  { slug: "signal/snr-db", inputs: { ps: "-5", pn: "1" }, clicks: ["calcTool()"], expect: ["不能为负值"], ref: "负信号功率守卫：功率须为正，负值被拒绝。" },
+  { slug: "signal/nyquist-rate", inputs: { fmax: "0" }, clicks: ["calcTool()"], expect: ["最高频率必须为大于 0 的有限值"], ref: "零频率守卫：fmax=0 不产生无穷采样间隔占位，明确提示须为大于 0 的有限值。" },
+  { slug: "signal/nyquist-rate", inputs: { fmax: "-100" }, clicks: ["calcTool()"], expect: ["最高频率必须为大于 0 的有限值"], ref: "负频率守卫：fmax 为负时拒绝，不产生负采样率/负采样间隔。" },
+  { slug: "signal/gain-db", inputs: { vout: "0", vin: "1" }, clicks: ["calcTool()"], expect: ["−∞", "0.0000 功率比（等阻抗假设）"], ref: "零输出：V_out=0 时 G=20·log10(0)=−∞（输出被完全抑制），电压比/功率比按等阻抗假设为 0；不再把输出幅度误判为分母拦截。" },
+  { slug: "signal/gain-db", inputs: { vout: "-2", vin: "1" }, clicks: ["calcTool()"], expect: ["输入幅度必须大于 0，输出幅度应为非负值"], ref: "负输出守卫：幅度量不使用负值，负 V_out 被拒绝；vin>0、vout≥0。" },
+  { slug: "signal/sine-rms", inputs: { Vpk: "0" }, clicks: ["calcTool()"], expect: ["0.0000 有效值", "未定义（0/0）", "0.0000 峰峰值"], ref: "零幅度合法：V_rms=0、V_pp=0、半波平均=0；平方比 0/0 标为未定义（不再当分母拦截）。" },
+  { slug: "signal/sine-rms", inputs: { Vpk: "-5" }, clicks: ["calcTool()"], expect: ["峰值幅度应为非负值"], ref: "负峰值守卫：幅度非负，负峰应取绝对值输入；不得输出负有效值/负峰峰值。" },
 ];
 
 async function main() {
