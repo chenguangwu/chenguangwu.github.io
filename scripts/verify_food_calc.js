@@ -238,8 +238,8 @@ const CASES = [
   "slug": "food/recipe-generator",
   "inputs": { "mainIng": "三文鱼", "cuisine": "japanese", "difficulty": "any", "method": "any", "servings": "2", "time": "any" },
   "clicks": ["generate()"],
-  "expect": ["没有符合当前条件的菜谱"],
-  "ref": "菜系显式映射：日料无对应标签菜谱时必须提示无结果，不得静默放宽成任意菜谱。旧实现 substring(0,2)=日料 永不命中中文标签，筛选等同失效。"
+  "expect": ["三文鱼刺身"],
+  "ref": "第9批·日料三文鱼可命中：内置三文鱼刺身（日料/日式、easy、cold、10 分钟），三文鱼/salmon→fish 分类、japanese 标签命中；不再因缺日料菜谱提示无结果。"
 },
 {
   "slug": "food/recipe-generator",
@@ -797,6 +797,100 @@ const CASES = [
   ],
   expect: ["SHUSRC OK"],
   ref: "第8批·自定义 SHU 模式不标公开区间：源码断言 shu 分支文案为「用户直接输入…」且不含「公开参考区间」；品种模式（else 分支）仍展示区间与中值估算假设。运行时输出由同页 479/511 正面锚覆盖。"
+},
+
+// food 第9批 2026-12-02
+{
+  slug: "food/syrup-brix-converter",
+  clicks: ["document.getElementById('inp-brix').value='';calculate();var r=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');document.getElementById('__tbProbe').textContent='SYRBEMPTY '+(r.indexOf('请输入 0–100')>=0?'OK':'BAD '+r.slice(0,60));"],
+  expect: ["SYRBEMPTY OK"],
+  ref: "第9批·Brix 空值拦截：白利度留空不再按 0 计算，明确提示输入 0–100；默认 20 注入失败不命中。"
+},
+{
+  slug: "food/syrup-brix-converter",
+  clicks: ["document.getElementById('inp-brix').value='120';calculate();var r=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');document.getElementById('__tbProbe').textContent='SYRBRANGE '+(r.indexOf('超出本页蔗糖模型范围')>=0&&r.indexOf('0–100')>=0?'OK':'BAD '+r.slice(0,60));"],
+  expect: ["SYRBRANGE OK"],
+  ref: "第9批·Brix 越界拦截：120 °Brix 超出 0–100 模型范围须提示，不再静默钳到 100 出不一致结果。"
+},
+{
+  slug: "food/syrup-brix-converter",
+  clicks: ["switchInput('baume');document.getElementById('inp-baume').value='80';fromBaume();var r=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');document.getElementById('__tbProbe').textContent='SYRBARANGE '+(r.indexOf('超出本页蔗糖模型范围')>=0&&r.indexOf('55.6')>=0?'OK':'BAD '+r.slice(0,60));"],
+  expect: ["SYRBARANGE OK"],
+  ref: "第9批·波美度越界拦截：80 °Bé 对应 144 °Brix 超出 0–100，模型上限 100/1.8≈55.6 °Bé，须提示而非钳制 Brix=100。"
+},
+{
+  slug: "food/syrup-brix-converter",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/syrup-brix-converter.html','utf8');var seg=h.slice(h.indexOf('function calculate()'));var ok=seg.indexOf(\"brixRaw === ''\")>=0&&seg.indexOf(\"baumeRaw === ''\")>=0&&seg.indexOf('maxBaume = 100 / 1.8')>=0&&seg.indexOf('|| 0')<0;document.getElementById('__tbProbe').textContent='SYRSRC '+(ok?'OK':'BAD');"],
+  expect: ["SYRSRC OK"],
+  ref: "第9批·源码锚：Brix/波美分支按空串与有限值校验并给出模型范围，移除 parseFloat(...)||0 静默回退与越界钳制；SG/RI 既有校验保留。"
+},
+{
+  slug: "food/stats-ingredient",
+  inputs: { "data": "oats,50" },
+  clicks: ["calc()"],
+  expect: ["5.00"],
+  ref: "第9批·英文别名命中：oats→燕麦（10.0 g/100 g），50 g ⇒ 纤维 5.00 g；旧实现仅中文精确匹配，oats 会被列入未收录跳过。"
+},
+{
+  slug: "food/stats-ingredient",
+  inputs: { "data": "燕麦,-5\n西兰花,12abc" },
+  clicks: ["calc()"],
+  expect: ["用量须为非负数字"],
+  ref: "第9批·克数严格校验：负数 -5 与混合字符 12abc 均判无效并列出行，不参与汇总、不出总纤维结论；合法 0 不受影响。"
+},
+{
+  slug: "food/stats-ingredient",
+  clicks: ["var ok=typeof resolveFiberName==='function'&&resolveFiberName('oats')==='燕麦'&&resolveFiberName('OATS')==='燕麦'&&resolveFiberName('马铃薯')==='土豆'&&resolveFiberName('zzz')===null;document.getElementById('__tbProbe').textContent='FIBALIAS '+(ok?'OK':'BAD');"],
+  expect: ["FIBALIAS OK"],
+  ref: "第9批·别名检索：resolveFiberName 对英文/别名大小写不敏感命中规范名，未收录返回 null 不静默归库；unknown 与 invalid 行均保留列示。"
+},
+{
+  slug: "food/oil-absorption-estimator",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/oil-absorption-estimator.html','utf8');var ok=h.indexOf('dataset.built')>=0&&h.indexOf(\"setAttribute('aria-checked'\")>=0&&h.indexOf('btn.focus()')>=0&&h.indexOf('function updateChips')>=0&&h.indexOf('onclick=\"selectFood(')<0;document.getElementById('__tbProbe').textContent='OILARIA '+(ok?'OK':'BAD');"],
+  expect: ["OILARIA OK"],
+  ref: "第9批·食材按钮可访问性：按钮只构建一次，切换原地更新 active/aria-checked（radio 语义）并恢复焦点；旧 innerHTML 整组重建销毁焦点节点、旧 onclick 内联已移除。真实焦点环与读屏播报由 Puppeteer 真机覆盖。"
+},
+{
+  slug: "food/beer-gravity-estimator",
+  clicks: ["document.getElementById('efficiency').value='';calc();var r=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');document.getElementById('__tbProbe').textContent='BEEREFF '+(r.indexOf('请填写糖化效率')>=0?'OK':'BAD '+r.slice(0,60));"],
+  expect: ["BEEREFF OK"],
+  ref: "第9批·效率空值拦截：糖化效率留空不再按 0 参与计算，明确提示填写；默认 75 注入失败不命中。"
+},
+{
+  slug: "food/beer-gravity-estimator",
+  clicks: ["document.getElementById('efficiency').value='120';calc();var r=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');document.getElementById('__tbProbe').textContent='BEEREFFRANGE '+(r.indexOf('30–100%')>=0?'OK':'BAD '+r.slice(0,60));"],
+  expect: ["BEEREFFRANGE OK"],
+  ref: "第9批·效率越界拦截：120% 超出 30–100% 范围须提示并暂停预测，不再静默纳入计算。"
+},
+{
+  slug: "food/beer-gravity-estimator",
+  clicks: ["document.getElementById('attenuation').value='-5';calc();var r=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');document.getElementById('__tbProbe').textContent='BEERATTRANGE '+(r.indexOf('50–95%')>=0?'OK':'BAD '+r.slice(0,60));"],
+  expect: ["BEERATTRANGE OK"],
+  ref: "第9批·发酵度越界拦截：-5% 超出 50–95% 范围须提示；旧实现 ||0 把空值/负数静默转为 0。"
+},
+{
+  slug: "food/beer-gravity-estimator",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/beer-gravity-estimator.html','utf8');var seg=h.slice(h.indexOf('function calc()'));var ok=seg.indexOf(\"effRaw === ''\")>=0&&seg.indexOf(\"attRaw === ''\")>=0&&seg.indexOf('wtRaw')>=0&&seg.indexOf('ppgRaw')>=0&&h.indexOf(\"parseFloat(document.getElementById('efficiency').value) || 0\")<0;document.getElementById('__tbProbe').textContent='BEERSRC '+(ok?'OK':'BAD');"],
+  expect: ["BEERSRC OK"],
+  ref: "第9批·源码锚：效率/发酵度按空串与 30–100 / 50–95 范围校验；麦芽重量与自定义 PPG 存原始串并校验非负有限，移除 ||0 静默归零；ASBC 多项式公式本体不动。"
+},
+{
+  slug: "food/recipe-generator",
+  clicks: ["var c1=getAllRecipes('chicken','sichuan','medium','stir-fry').filter(function(r){return r.time<=30;});var c2=getAllRecipes('fish','cantonese','easy','steam').filter(function(r){return r.time<=30;});var c3=getAllRecipes('fish','japanese','easy','cold').filter(function(r){return r.time<=15;});var ok=c1.some(function(r){return r.name==='宫保鸡丁';})&&c2.some(function(r){return r.name==='清蒸鲈鱼';})&&c3.some(function(r){return r.name==='三文鱼刺身';});document.getElementById('__tbProbe').textContent='RECPRESET '+(ok?'OK':'BAD c1='+c1.map(function(r){return r.name;}).join('/')+' c2='+c2.map(function(r){return r.name;}).join('/')+' c3='+c3.map(function(r){return r.name;}).join('/'));"],
+  expect: ["RECPRESET OK"],
+  ref: "第9批·三个场景预设各命中至少一条：川菜鸡胸肉→宫保鸡丁（川菜/medium/炒/25min）；粤菜鲈鱼→清蒸鲈鱼（粤菜/easy/蒸/20min）；日料三文鱼→三文鱼刺身（日料/easy/凉拌/10min）。旧预设难度/做法/时间与菜谱标签不一致导致全部无结果。"
+},
+{
+  slug: "food/recipe-generator",
+  clicks: ["var ok=detectCategory('三文鱼')==='fish'&&detectCategory('salmon')==='fish'&&detectCategory('鲈鱼')==='fish';document.getElementById('__tbProbe').textContent='RECPROTEIN '+(ok?'OK':'BAD');"],
+  expect: ["RECPROTEIN OK"],
+  ref: "第9批·食材分类补全：三文鱼/salmon/鲈鱼显式归 fish；最长词优先匹配规则不变。"
+},
+{
+  slug: "food/recipe-generator",
+  clicks: ["var all=getAllRecipes('egg','any','any','any');var ok=all.length>=3;document.getElementById('__tbProbe').textContent='RECDIFFANY '+(ok?'OK':'BAD n='+all.length);"],
+  expect: ["RECDIFFANY OK"],
+  ref: "第9批·难度「不限」兜底：难度下拉新增 any，筛选不再按默认 medium 把 easy 菜谱滤空；鸡蛋类不限难度应返回全部 3 条。"
 }
 ];
 async function main() {

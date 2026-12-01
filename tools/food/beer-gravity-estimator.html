@@ -407,42 +407,84 @@ function updateMaltType(idx) {
 
 function updateMaltWeight(idx) {
   var inp = document.getElementById('malt-wt-' + idx);
-  malts[idx].weight = parseFloat(inp.value) || 0;
+  var raw = inp.value.trim();
+  malts[idx].wtRaw = raw;
+  malts[idx].weight = parseFloat(raw);
   calc();
 }
 
 function updateCustomPPG(idx) {
   var inp = document.getElementById('malt-ppg-' + idx);
-  malts[idx].ppg = parseFloat(inp.value) || 0;
+  var raw = inp.value.trim();
+  malts[idx].ppgRaw = raw;
+  malts[idx].ppg = parseFloat(raw);
   calc();
 }
 
 function calc() {
-  var water = parseFloat(document.getElementById('water').value) || 0;
-  var eff = (parseFloat(document.getElementById('efficiency').value) || 0) / 100;
-  var atten = (parseFloat(document.getElementById('attenuation').value) || 0) / 100;
-
-  if (water <= 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的水量</p>';
+  var waterRaw = document.getElementById('water').value.trim();
+  var water = parseFloat(waterRaw);
+  if (waterRaw === '' || !isFinite(water) || water <= 0) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的水量（L）</p>';
     return;
   }
 
+  var effRaw = document.getElementById('efficiency').value.trim();
+  var eff = parseFloat(effRaw);
+  if (effRaw === '' || !isFinite(eff)) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请填写糖化效率（%）</p>';
+    return;
+  }
+  if (eff < 30 || eff > 100) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">糖化效率须在 30–100% 之间</p>';
+    return;
+  }
+  eff = eff / 100;
+
+  var attRaw = document.getElementById('attenuation').value.trim();
+  var atten = parseFloat(attRaw);
+  if (attRaw === '' || !isFinite(atten)) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请填写预计发酵度（%）</p>';
+    return;
+  }
+  if (atten < 50 || atten > 95) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">预计发酵度须在 50–95% 之间</p>';
+    return;
+  }
+  atten = atten / 100;
+
   var totalPoints = 0;
   var details = [];
-  malts.forEach(function(m, idx) {
+  for (var idx = 0; idx < malts.length; idx++) {
+    var m = malts[idx];
+    var wtRaw = (m.wtRaw != null) ? m.wtRaw : String(m.weight);
+    var wt = parseFloat(wtRaw);
+    if (wtRaw === '' || !isFinite(wt) || wt < 0) {
+      document.getElementById('result').innerHTML = '<p style="color:var(--danger);">第 ' + (idx + 1) + ' 行麦芽用量须为非负数字（kg）</p>';
+      return;
+    }
     var ppg = maltTypes[m.type].ppg;
-    if (ppg === 0) ppg = (m.ppg || 0);
-    var pts = ppg * m.weight * 2.20462; // PPG 为 per(lb·gal)，kg→lb
+    if (ppg === 0) {
+      var pr = (m.ppgRaw != null) ? m.ppgRaw : String(m.ppg == null ? '' : m.ppg);
+      var cp = parseFloat(pr);
+      if (pr === '' || !isFinite(cp) || cp < 0) {
+        document.getElementById('result').innerHTML = '<p style="color:var(--danger);">第 ' + (idx + 1) + ' 行自定义 PPG 须为非负数字</p>';
+        return;
+      }
+      m.ppg = cp;
+      ppg = cp;
+    }
+    var pts = ppg * wt * 2.20462; // PPG 为 per(lb·gal)，kg→lb
     totalPoints += pts;
-    if (m.weight > 0) {
+    if (wt > 0) {
       details.push({
         name: maltTypes[m.type].name,
-        weight: m.weight,
+        weight: wt,
         ppg: ppg,
         points: pts
       });
     }
-  });
+  }
 
   // OG = 1 + (totalPoints * eff / water) * 0.0038
   // PPG system: GU = weight * PPG, then GU / volume(gal) = gravity points
