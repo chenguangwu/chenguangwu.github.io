@@ -159,6 +159,13 @@
       <div class="stat-box"><div class="num" id="bestEver">0</div><div class="lbl">个人最佳</div></div>
       <div class="stat-box"><div class="num" id="headsPct">—</div><div class="lbl">正面率</div></div>
     </div>
+    <div class="prob-compare" style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <label for="probK" style="font-size:13px;color:var(--text-muted);">连胜长度 k</label>
+      <select id="probK" onchange="renderProbCompare()" style="padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg,#fff);color:var(--text,#333);">
+        <option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
+      </select>
+    </div>
+    <div id="probResult" class="streak-note"></div>
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="start()">抛一次</button>
       <button type="button" class="btn" onclick="flip10()">连抛 10 次</button>
@@ -272,6 +279,7 @@ function reset(){
   document.getElementById('headsPct').textContent='—';
   document.getElementById('output').textContent=en?'Click "Start" to toss the coin.':'点击"开始"开始抛掷';
   const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('history').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('history').innerHTML=__h0;
+  renderProbCompare();
 }
 function flip(){
   const en=/^en/i.test(document.documentElement.lang||'')||/[?&]lang=en/i.test(location.search);
@@ -300,6 +308,40 @@ function updateStats(){
   const __h1=en?`<p>${total} tosses / Heads ${heads} / Tails ${total-heads} / Current streak ${streak} (${curSide==='H'?'Heads':'Tails'})</p>`:`<p>共 ${total} 次 / 正面 ${heads} / 反面 ${total-heads} / 当前连胜 ${streak}（${curSide==='H'?'正面':'反面'}）</p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
   const h=document.getElementById('history');
   const __h2=history.slice(-50).map(x=>`<div class="h-dot ${x}">${x}</div>`).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){h.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}h.innerHTML=__h2;
+  renderProbCompare();
+}
+// 概率对比：选 k，展示「指定一段连续 k 次全正面」的理论概率 (1/2)^k，
+// 以及当前序列中同口径观测（长度 k 的全正面窗口数 / 窗口总数）；
+// 注意区分它与「整段多次抛掷中至少出现一次 k 连正」的概率。
+function renderProbCompare(){
+  const box=document.getElementById('probResult');
+  if(!box) return;
+  const en=/^en/i.test(document.documentElement.lang||'')||/[?&]lang=en/i.test(location.search);
+  const k=parseInt(document.getElementById('probK').value,10)||2;
+  const total=history?history.length:0;
+  const denom=Math.max(0,total-k+1);
+  let headsWindows=0;
+  for(let i=0;i<denom;i++){
+    let all=true;
+    for(let j=0;j<k;j++){ if(history[i+j]!=='H'){all=false;break;} }
+    if(all) headsWindows++;
+  }
+  const theo=Math.pow(0.5,k);
+  const theoPct=(theo*100).toFixed(2);
+  const obsPct=denom>0?(headsWindows/denom*100).toFixed(1)+'%':'—';
+  let html;
+  if(en){
+    html=`<p><strong>Probability comparison (k = ${k})</strong></p>`+
+      `<p>Event: a specified run of ${k} tosses all land heads. Theoretical: (1/2)^${k} = 1/${Math.pow(2,k)} ≈ ${theoPct}%.</p>`+
+      `<p>Observed: all-heads windows ${headsWindows} / ${denom}${denom>0?' ('+obsPct+')':''}.</p>`+
+      `<p>Note: this is the probability of a specified run being all heads; it is NOT the probability of seeing at least one ${k}-heads streak across the whole sequence (the latter grows with more tosses). With few tosses the observed share fluctuates a lot; for a fun demo only.</p>`;
+  } else {
+    html=`<p><strong>概率对比（k = ${k}）</strong></p>`+
+      `<p>事件定义：指定的某一段连续 ${k} 次抛掷全部为正面。理论概率：(1/2)^${k} = 1/${Math.pow(2,k)} ≈ ${theoPct}%。</p>`+
+      `<p>观测：全正面窗口 ${headsWindows} / ${denom}${denom>0?'，占比 '+obsPct:''}。</p>`+
+      `<p>口径提示：该理论概率是「指定一段」全正面的概率；不等于整段多次抛掷中「至少出现一次 ${k} 连正」的概率（后者随总次数增大）。样本很少时观测频率波动很大，仅供趣味演示。</p>`;
+  }
+  box.innerHTML=(typeof html==='number'?(isFinite(html)?html:'—'):String(html).replace(/Infinity|NaN/g,'—'));
 }
 function toggleToolTheme(){
   const cur=document.documentElement.getAttribute('data-theme');
