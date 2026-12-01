@@ -1682,6 +1682,37 @@ const CASES = [
     ref: "SEO 描述不得承诺提升置管成功率/安全性；改为说明估算方法、位置确认与局限，中英文元数据同步。"
   },
 
+  {
+    slug: "clinical-nursing/barthel-index",
+    clicks: ["try{localStorage.removeItem('__tbn_barthel');}catch(e){};var vals={eating:10,bathing:5,grooming:5,dressing:10,bowels:10,bladder:10,toilet:10,transfer:15,walking:15,stairs:10};for(var k in vals)selectScore(k,vals[k]);var before=__tbnHist().length;saveAssessment();var after=__tbnHist().length;document.getElementById('result').innerHTML+='<div>BISAVE '+((before===0&&after===1)?'OK':'BAD '+before+'/'+after)+'</div>';"],
+    expect: ["BISAVE OK"],
+    ref: "逐项选择只形成草稿，不写趋势；仅点击“保存本次评估到趋势”后追加一条完整记录。旧实现每次 calc 都写历史。"
+  },
+  {
+    slug: "clinical-nursing/barthel-index",
+    clicks: ["var vals={eating:0,bathing:5,grooming:0,dressing:0,bowels:0,bladder:0,toilet:0,transfer:0,walking:0,stairs:0};for(var k in vals)selectScore(k,vals[k]);saveAssessment();vals={eating:5,bathing:0,grooming:0,dressing:0,bowels:0,bladder:0,toilet:0,transfer:0,walking:0,stairs:0};for(var k2 in vals)selectScore(k2,vals[k2]);saveAssessment();var h=__tbnHist();document.getElementById('result').innerHTML+='<div>BIEQ '+((h.length>=2&&h[h.length-1].v===h[h.length-2].v&&h[h.length-1].s.eating!==h[h.length-2].s.eating)?'OK':'BAD '+JSON.stringify(h.slice(-2)))+'</div>';"],
+    expect: ["BIEQ OK"],
+    ref: "相同总分的两次复评也必须各占一条记录，并保存分项快照；旧实现仅在总分/等级变化时追加，相同总分被吞。"
+  },
+  {
+    slug: "clinical-nursing/barthel-index",
+    clicks: ["var vals={eating:10,bathing:5,grooming:5,dressing:10,bowels:10,bladder:10,toilet:10,transfer:15,walking:15,stairs:10};for(var k in vals)selectScore(k,vals[k]);saveAssessment();var n=__tbnHist().length;clearTrend();var m=__tbnHist().length;document.getElementById('result').innerHTML+='<div>BICLEAR '+((n>=1&&m===0)?'OK':'BAD '+n+'/'+m)+'</div>';"],
+    expect: ["BICLEAR OK"],
+    ref: "清除本地趋势必须删除 __tbn_barthel 并反馈；刷新/重渲染后不再出现记录。旧实现无清除入口。"
+  },
+  {
+    slug: "clinical-nursing/barthel-index",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/barthel-index.html','utf8');var ok=(h.indexOf('role=\"radiogroup\"')>=0&&h.indexOf('aria-checked')>=0&&h.indexOf('data-key=\"')>=0&&h.indexOf('nb.focus()')>=0);document.getElementById('result').innerHTML+='<div>BIA11Y '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["BIA11Y OK"],
+    ref: "选项重绘后恢复原按钮焦点，并提供 radiogroup/radio/aria-checked 语义；旧实现整块 innerHTML 后焦点丢失、仅 active 类。"
+  },
+  {
+    slug: "clinical-nursing/barthel-index",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/barthel-index.html','utf8');var ok=(h.indexOf('optEnTxt')>=0&&h.indexOf('optEn:emap')>=0&&h.indexOf('(en?opt.textEn:opt.text)')>=0);document.getElementById('result').innerHTML+='<div>BIEEMR '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["BIEEMR OK"],
+    ref: "英文病历必须列出每项实际选项与分值，使用英文选项文本；旧实现只给英文项目名或混入中文。"
+  },
+
 ];
 async function main() {
   const only = process.argv.slice(2);

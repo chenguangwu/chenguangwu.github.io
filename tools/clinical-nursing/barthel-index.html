@@ -178,6 +178,8 @@
       <button type="button" class="btn" onclick="copyResult()">复制完整评估</button>
       <button type="button" class="btn" onclick="copyBrief()">复制简洁版</button>
       <button type="button" class="btn" onclick="__biExampleFill()">示例试算（满分）</button>
+      <button type="button" class="btn primary" onclick="saveAssessment()">保存本次评估到趋势</button>
+      <button type="button" class="btn" onclick="clearTrend()">清除本地趋势</button>
       <button type="button" class="btn" onclick="window.__biExport()">⬇️ 导出评分明细 CSV</button>
     </div>
     <table id="biHidden" style="display:none"><thead><tr><th data-zh="项目" scope="col">Item</th><th data-zh="选项" scope="col">Option</th><th data-zh="得分" scope="col">Score</th><th scope="col">Max Score</th></tr></thead><tbody></tbody></table>
@@ -328,18 +330,20 @@ function __biEn(){try{return __emrEn();}catch(e){return false;}}
 function __biAllSelected(){for(var i=0;i<items.length;i++){if(scores[items[i].key]===null||typeof scores[items[i].key]!=='number')return false;}return true;}
 function renderItems(){
   var en=__biEn(), html = '';
+  var ae=document.activeElement, fk=(ae&&ae.getAttribute)?ae.getAttribute('data-key'):null, fv=(ae&&ae.getAttribute)?ae.getAttribute('data-val'):null;
   items.forEach(function(dim){
     var cur=scores[dim.key];
     var shown=(cur===null||typeof cur!=='number')?(en?'Not set':'未选'):String(cur);
     html += '<div class="score-item"><h3>' + (en?dim.nameEn:dim.name) + ' <span class="item-score" id="score_' + dim.key + '">' + shown + '</span></h3>';
-    html += '<div class="option-row">';
+    html += '<div class="option-row" role="radiogroup" aria-label="'+(en?dim.nameEn:dim.name)+'">';
     dim.options.forEach(function(opt){
       var active = cur === opt.val ? ' active' : '';
-      html += '<button type="button" class="option-btn' + active + '" onclick="selectScore(\'' + dim.key + '\',' + opt.val + ')"><span class="opt-val">' + opt.val + (en?' pts':'分') + '</span>' + (en?opt.textEn:opt.text) + '</button>';
+      html += '<button type="button" class="option-btn' + active + '" role="radio" aria-checked="'+(cur===opt.val?'true':'false')+'" data-key="'+dim.key+'" data-val="'+opt.val+'" onclick="selectScore(\'' + dim.key + '\',' + opt.val + ')"><span class="opt-val">' + opt.val + (en?' pts':'分') + '</span>' + (en?opt.textEn:opt.text) + '</button>';
     });
     html += '</div></div>';
   });
   document.getElementById('items').innerHTML=html;
+  if(fk&&fv!==null&&fv!==undefined){var nb=document.querySelector('.option-btn[data-key="'+fk+'"][data-val="'+fv+'"]');if(nb&&nb.focus)nb.focus();}
 }
 
 function selectScore(key, val){
@@ -362,7 +366,7 @@ function __biExport(){
     var maxOpt=it.options.reduce(function(m,o){return Math.max(m,o.val);},0);
     total+=val; maxTotal+=maxOpt;
     var tr=document.createElement('tr');
-    [it.name, opt.text, val, maxOpt].forEach(function(v){
+    [(en?it.nameEn:it.name), (en?opt.textEn:opt.text), val, maxOpt].forEach(function(v){
       var td=document.createElement('td'); td.textContent=v; tr.appendChild(td);
     });
     tbody.appendChild(tr);
@@ -578,38 +582,49 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>
 
 <script>
-var __tbn=function(){
-  if(typeof TBKit==='undefined')return;
-  var acc=(function(){if(typeof scores==='undefined')return NaN;var t=0;for(var k in scores)t+=scores[k];return t;})();
-  if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
-  var lab=(function(){if(typeof scores==='undefined')return '';var t=0;for(var k in scores)t+=scores[k];return t>=100?'完全自理':t>=75?'轻度功能缺陷':t>=50?'中度功能缺陷':t>=25?'重度功能缺陷':'完全依赖';})();
-  var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
+var __TBNKEY='__tbn_barthel';
+function __tbnHist(){var h=[];try{h=JSON.parse(localStorage.getItem(__TBNKEY)||'[]');}catch(e){h=[];}if(!Array.isArray(h))h=[];return h;}
+function __tbnIsEn(){try{return TBKit.util.isEn();}catch(e){return false;}}
+function __tbnRender(){
+  var host=document.getElementById('__tbnExtras'); if(!host)return;
+  var EN=__tbnIsEn(), hist=__tbnHist();
   var LBL=EN?'Barthel Index Score':'记录Barthel总分(分)';
-  var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
-          :{hist:'历史记录',sc:'记录值',no:'序号',time:'时间',exp:'导出 CSV',file:'history.csv',col:'备注'};
-  var KEY='__tbn_barthel';
-  var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
-  if(!Array.isArray(hist))hist=[];
-  var last=hist[hist.length-1];
-  if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
-  if(hist.length>30)hist=hist.slice(-30);
-  try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
-  var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
-  var host=document.getElementById('__tbnExtras');
-  if(!host)return;
-  if(hist.length<2){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'Records appear after 2+ sessions.':'评估 2 次以上后显示成绩趋势图。')+'</p>';return;}
+  var T=EN?{hist:'Saved assessments',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'barthel-history.csv',col:'Band'}
+          :{hist:'已保存评估',sc:'记录值',no:'序号',time:'时间',exp:'导出 CSV',file:'barthel-history.csv',col:'等级'};
+  if(!hist.length){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'No saved assessments. Select all 10 items and use “Save assessment to trend”. Editing alone does not create a record.':'暂无已保存评估。完成 10 项后点“保存本次评估到趋势”；逐项编辑不会自动生成记录。')+'</p>';return;}
   host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'（'+LBL+'）</h3><div id="__tbnChart"></div><div id="__tbnTable"></div><div id="__tbnDiff"></div>';
   var labels=hist.map(function(h,i){return '#'+(i+1);});
-  if(TBKit.chart&&TBKit.chart.line){try{TBKit.chart.line('#__tbnChart',{labels:labels,series:[{name:LBL,data:hist.map(function(h){return h.v;})}]});}catch(e){}}
+  if(typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.line){try{TBKit.chart.line('#__tbnChart',{labels:labels,series:[{name:LBL,data:hist.map(function(h){return h.v;})}]});}catch(e){}}
   var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.v,h.l||''];});
-  if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbnTable',{head:[T.no,T.time,T.sc,T.col],rows:rows,search:false});}catch(e){}}
-  if(TBKit.util&&TBKit.util.diffBox)TBKit.util.diffBox('#__tbnDiff',[LBL]);
-  var btn=document.createElement('button');
-  btn.type='button';btn.className='btn';btn.textContent=T.exp;
-  btn.onclick=function(){if(TBKit.export&&TBKit.export.csv)TBKit.export.csv(T.file,rows);};
+  if(typeof TBKit!=='undefined'&&TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbnTable',{head:[T.no,T.time,T.sc,T.col],rows:rows,search:false});}catch(e){}}
+  if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.diffBox)TBKit.util.diffBox('#__tbnDiff',[LBL]);
+  var btn=document.createElement('button');btn.type='button';btn.className='btn';btn.textContent=T.exp;
+  btn.onclick=function(){if(typeof TBKit!=='undefined'&&TBKit.export&&TBKit.export.csv)TBKit.export.csv(T.file,rows);};
   host.appendChild(btn);
-};
+}
+function saveAssessment(){
+  var en=__tbnIsEn();
+  if(!__biAllSelected()){if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(en?'Select all 10 items before saving':'请先完成 10 项评分再保存');return;}
+  if(__biExample){if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(en?'Trial example is not saved; complete a real assessment first':'示例试算不会保存，请完成真实评估后再保存');return;}
+  var total=0,k,snap={};for(k in scores){total+=scores[k];snap[k]=scores[k];}
+  var label=document.getElementById('totalLabel').textContent;
+  var hist=__tbnHist();
+  hist.push({t:Date.now(),v:total,l:label,s:snap});
+  if(hist.length>30)hist=hist.slice(-30);
+  try{localStorage.setItem(__TBNKEY,JSON.stringify(hist));}catch(e){}
+  __tbnRender();
+  if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(en?'Assessment saved to local trend':'已保存本次评估到本地趋势');
+}
+function clearTrend(){
+  var en=__tbnIsEn();
+  try{localStorage.removeItem(__TBNKEY);}catch(e){}
+  try{if(typeof TBKit!=='undefined'&&TBKit.history&&typeof TBKit.history.clear==='function')TBKit.history.clear();}catch(e){}
+  __tbnRender();
+  if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(en?'Local Barthel trend cleared':'已清除本地 Barthel 趋势记录');
+}
+function __tbn(){__tbnRender();}
 var __f0=calc;calc=function(){var __r=__f0.apply(null,arguments);__tbn();return __r;};
+try{__tbnRender();}catch(e){}
 </script>
 </body>
 </html>
