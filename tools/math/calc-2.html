@@ -138,7 +138,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据比例式 A : B = C : D，输入任意三项求解第四项。">Solve for an unknown term in a proportion.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">比例式 a : b = c : d 两种用法：① 四项全填时做校验——比较 a×d 与 b×c，差的绝对值 &lt;10⁻⁹ 判「成立」（绿）否则「不成立」（红）；② 恰好留空一项时自动求解：缺 a 得 a = b×c ÷ d、缺 b 得 b = a×d ÷ c、缺 c 得 c = a×d ÷ b、缺 d 得 d = b×c ÷ a，除数为 0 报错。校验：缺项多于一项提示补全，非数按 0 参与计算。判据：求解值保留 6 位小数，比例恒等 a×d = b×c 是两种用法的共同依据。</div>
+      <div class="formula-eq">比例式 a : b = c : d 两种用法：① 四项全填时做校验——先确认分母 B、D 非零，再比较 a×d 与 b×c，差的绝对值 &lt;10⁻⁹ 判「成立」（绿）否则「不成立」（红）；② 恰好留空一项时自动求解：缺 a 得 a = b×c ÷ d、缺 b 得 b = a×d ÷ c、缺 c 得 c = a×d ÷ b、缺 d 得 d = b×c ÷ a；除数为 0 报错，求出的分母为 0 判无解，两边同为 0 判不定解。缺项多于一项提示补全。判据：求解值保留 6 位小数，比例恒等 a×d = b×c 是两种用法的共同依据。</div>
       <p class="formula-desc">根据比例式 A : B = C : D，输入任意三项求解第四项。</p>
     </div>
 
@@ -215,7 +215,7 @@
     <ul>
       <li>本工具纯前端运行，数据不会上传到服务器。</li>
       <li>请至少输入三项有效数值，留空一项作为求解目标。</li>
-      <li>作为除数的项不能为 0。</li>
+      <li>比例分母 B、D 不能为 0；求出的分母为 0 时判无解。</li>
     </ul>
   </div>
 
@@ -317,16 +317,28 @@
 
 <script>
 function calc() {
-  const a = parseFloat(document.getElementById('a').value);
-  const b = parseFloat(document.getElementById('b').value);
-  const c = parseFloat(document.getElementById('c').value);
-  const d = parseFloat(document.getElementById('d').value);
+  const raw = {
+    a: document.getElementById('a').value.trim(),
+    b: document.getElementById('b').value.trim(),
+    c: document.getElementById('c').value.trim(),
+    d: document.getElementById('d').value.trim()
+  };
   const resEl = document.getElementById('res');
-
-  const vals = { a, b, c, d };
-  const missing = Object.keys(vals).filter(k => isNaN(vals[k]));
+  const vals = {};
+  const missing = [];
+  ['a', 'b', 'c', 'd'].forEach(k => {
+    if (raw[k] === '') { missing.push(k); vals[k] = NaN; return; }
+    const v = parseFloat(raw[k]);
+    if (isNaN(v)) { missing.push(k); vals[k] = NaN; return; }
+    vals[k] = v;
+  });
+  const { a, b, c, d } = vals;
 
   if (missing.length === 0) {
+    if (b === 0 || d === 0) {
+      resEl.innerHTML='<p style="color:var(--danger);">比例无意义：分母 B、D 不能为 0。</p>';
+      return;
+    }
     const left = a * d;
     const right = b * c;
     const isEqual = Math.abs(left - right) < 1e-9;
@@ -343,23 +355,36 @@ function calc() {
     return;
   }
 
+  const m = missing[0];
+  if (m !== 'b' && b === 0) { resEl.innerHTML='<p style="color:var(--danger);">分母 B 不能为 0。</p>'; return; }
+  if (m !== 'd' && d === 0) { resEl.innerHTML='<p style="color:var(--danger);">分母 D 不能为 0。</p>'; return; }
+
   let result, label;
-  switch (missing[0]) {
+  switch (m) {
     case 'a':
-      if (d === 0) { resEl.innerHTML='<p style="color:var(--danger);">D 不能为 0。</p>'; return; }
+      if (d === 0) { resEl.innerHTML='<p style="color:var(--danger);">除数 D 不能为 0。</p>'; return; }
       result = b * c / d; label = 'A'; break;
     case 'b':
-      if (c === 0) { resEl.innerHTML='<p style="color:var(--danger);">C 不能为 0。</p>'; return; }
-      result = a * d / c; label = 'B'; break;
+      if (a === 0 && c === 0) { resEl.innerHTML='<p style="color:var(--danger);">不定解：等式两边同为 0，B 可取任意非零值。</p>'; return; }
+      if (c === 0) { resEl.innerHTML='<p style="color:var(--danger);">除数 C 不能为 0。</p>'; return; }
+      result = a * d / c; label = 'B';
+      if (Math.abs(result) < 1e-12) { resEl.innerHTML='<p style="color:var(--danger);">无解：求出的分母 B 不能为 0。</p>'; return; }
+      break;
     case 'c':
-      if (b === 0) { resEl.innerHTML='<p style="color:var(--danger);">B 不能为 0。</p>'; return; }
+      if (b === 0) { resEl.innerHTML='<p style="color:var(--danger);">除数 B 不能为 0。</p>'; return; }
       result = a * d / b; label = 'C'; break;
     case 'd':
-      if (a === 0) { resEl.innerHTML='<p style="color:var(--danger);">A 不能为 0。</p>'; return; }
-      result = b * c / a; label = 'D'; break;
+      if (a === 0 && b === 0) { resEl.innerHTML='<p style="color:var(--danger);">不定解：等式两边同为 0，D 可取任意非零值。</p>'; return; }
+      if (a === 0) { resEl.innerHTML='<p style="color:var(--danger);">除数 A 不能为 0。</p>'; return; }
+      result = b * c / a; label = 'D';
+      if (Math.abs(result) < 1e-12) { resEl.innerHTML='<p style="color:var(--danger);">无解：求出的分母 D 不能为 0。</p>'; return; }
+      break;
   }
 
-  const __g7=`<p>求解 ${label}：<strong>${result.toFixed(6)}</strong></p><p style="font-size:12px;color:var(--text-muted);margin-top:8px;">${a || result.toFixed(6)} : ${b || result.toFixed(6)} = ${c || result.toFixed(6)} : ${d || result.toFixed(6)}</p>`;resEl.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+  const show = { a, b, c, d };
+  show[m] = result;
+  const fmtv = (k, v) => (k === m ? result.toFixed(6) : String(v));
+  const __g7=`<p>求解 ${label}：<strong>${result.toFixed(6)}</strong></p><p style="font-size:12px;color:var(--text-muted);margin-top:8px;">${fmtv('a', show.a)} : ${fmtv('b', show.b)} = ${fmtv('c', show.c)} : ${fmtv('d', show.d)}</p>`;resEl.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyRes() {
