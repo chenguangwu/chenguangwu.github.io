@@ -347,6 +347,7 @@ var FOCUS_NAMES = {
   relax: '放松修复'
 };
 
+var __yogaLastSeq=[];
 function generate() {
   var difficulty = document.getElementById('difficulty').value;
   var duration = parseInt(document.getElementById('duration').value);
@@ -368,6 +369,7 @@ function generate() {
     focusApplied = 'all';
   }
   if (!pool.length) {
+    __yogaLastSeq=[];
     document.getElementById('result').innerHTML = '<div class="info-box" style="color:var(--danger)">⚠ 当前难度下没有符合「'+FOCUS_NAMES[focus]+'」的体式。请更换练习重点、切换难度，或勾选「允许放宽重点」后重新生成。</div>';
     return;
   }
@@ -431,6 +433,7 @@ function generate() {
     sequence.push(Object.assign({}, p, { actualHold: p.actualHold, phase: '放松' }));
     totalSec += p.actualHold;
   });
+  __yogaLastSeq=sequence;
 
   // Build HTML
   var html = '';
@@ -677,17 +680,16 @@ function __yoga_pose_generatorExtras(){
     __yoga_pose_generatorRender(keys,rk,en);
 }
 function __yoga_pose_generatorExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#yoga_pose_generatorTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__yoga_pose_generatorSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __yoga_pose_generatorRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#yoga_pose_generatorTable','yoga-pose-generator.csv'); } catch(e){}
+    if (typeof TBKit === 'undefined' || !TBKit.util || !TBKit.util.exportCsv) return;
+    if(!__yogaLastSeq||!__yogaLastSeq.length){
+      ToolBox.showToast(typeof ToolBox!=='undefined'&&ToolBox.showToast?'当前没有已生成的序列，请先生成序列':'No sequence generated yet','warning');
+      return;
+    }
+    var rows=[['序号','阶段','体式','英文体式','保持时间(秒)','要点']];
+    __yogaLastSeq.forEach(function(p,i){
+      rows.push([i+1,p.phase,p.name,p.en||'',p.actualHold,p.benefit||'']);
+    });
+    TBKit.util.exportCsv('yoga-pose-sequence.csv',rows);
 }
 function __yoga_pose_generatorPresets(){
     if (typeof TBKit === 'undefined') return;
