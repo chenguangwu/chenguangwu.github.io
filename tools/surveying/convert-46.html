@@ -133,11 +133,12 @@
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
   <div class="formula-eq">DD = D + M ÷ 60 + S ÷ 3600　｜　D = int(DD)，M = int((|DD| − |D|) × 60)，S = ((|DD| − |D|) × 60 − M) × 60</div>
-  <div class="formula-note">符号随 D 保留；赤道 1° ≈ 111.32 km，1′ ≈ 1.855 km，1″ ≈ 30.9 m。</div>
+  <div class="formula-note">符号随 D 保留；仅纬度方向按地球平均半径 R≈6371 km 球面近似：1° ≈ 111.32 km，1′ ≈ 1.855 km，1″ ≈ 30.9 m；经度方向每度弧长随纬度变化，本工具不估算。</div>
 </div>
 
-<div class="input-row"><div><label for="dd">十进制度 DD</label><input type="number" id="dd" value="39.9042" step="any" oninput="calc()" placeholder="如 39.9042"></div><div><label for="d">度 D</label><input type="number" id="d" value="39" step="any" oninput="calc()" placeholder="如 39"></div></div>
-<div class="input-row"><div><label for="m">分 M</label><input type="number" id="m" value="54" step="any" oninput="calc()" placeholder="如 54"></div><div><label for="s">秒 S</label><input type="number" id="s" value="15.12" step="any" oninput="calc()" placeholder="如 15.12"></div></div>
+<div class="input-row"><div><label for="dd">十进制度 DD</label><input type="number" id="dd" value="39.9042" step="any" oninput="calc()" placeholder="如 39.9042"></div><div><label for="ctype">坐标类型</label><select id="ctype" onchange="calc()"><option value="lat">纬度</option><option value="lon">经度</option></select></div></div>
+<div class="input-row"><div><label for="d">度 D</label><input type="number" id="d" value="39" step="any" oninput="calc()" placeholder="如 39"></div><div><label for="m">分 M</label><input type="number" id="m" value="54" step="any" oninput="calc()" placeholder="如 54"></div></div>
+<div class="input-row"><div><label for="s">秒 S</label><input type="number" id="s" value="15.12" step="any" oninput="calc()" placeholder="如 15.12"></div></div>
 <div id="c4Presets"></div>
 <div class="toolbar"><button type="button" class="btn primary" onclick="calc()">换算</button><button type="button" class="btn" onclick="__c4Export()">导出 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
 <div class="result-box" id="res"></div>
@@ -236,7 +237,30 @@ function calc(){
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
 var __numReq=['dd','d','m','s'];
 if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
-var __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());var dd=+document.getElementById("dd").value||0;var D=+document.getElementById("d").value||0;var M=+document.getElementById("m").value||0;var S=+document.getElementById("s").value||0;var r=toDMS(dd);var dd2=toDD(D,M,S);var r2=toDMS(dd2);var km=Math.abs(dd)*111.32;var fmt=function(x){return x.toFixed(5);};var h=__EN?("<p style='font-size:22px;color:var(--primary);'><strong>"+Math.abs(r.d)+"° "+r.m+"′ "+r.s.toFixed(2)+"″</strong></p><table style='width:100%;font-size:13px;margin-top:8px'><tr><th align=left>Direction</th><th align=left>Result</th></tr><tr><td>DD to DMS</td><td><strong>"+Math.abs(r.d)+"° "+r.m+"′ "+r.s.toFixed(3)+"″</strong></td></tr><tr><td>DMS to DD</td><td><strong>"+fmt(dd2)+"°</strong></td></tr><tr><td>DMS to DD to DMS (round-trip)</td><td><strong>"+Math.abs(r2.d)+"° "+r2.m+"′ "+r2.s.toFixed(3)+"″</strong></td></tr><tr><td>Arc length to equator</td><td><strong>"+km.toFixed(2)+" km</strong></td></tr></table><p style='font-size:12px;color:var(--text-muted);margin-top:8px'>1° ≈ 111.32 km | 1′ ≈ 1.855 km | 1″ ≈ 30.9 m</p>"):("<p style='font-size:22px;color:var(--primary);'><strong>"+Math.abs(r.d)+"° "+r.m+"′ "+r.s.toFixed(2)+"″</strong></p><table style='width:100%;font-size:13px;margin-top:8px'><tr><th align=left>方向</th><th align=left>结果</th></tr><tr><td>DD → DMS</td><td><strong>"+Math.abs(r.d)+"° "+r.m+"′ "+r.s.toFixed(3)+"″</strong></td></tr><tr><td>DMS → DD</td><td><strong>"+fmt(dd2)+"°</strong></td></tr><tr><td>DMS → DD → DMS（回代校验）</td><td><strong>"+Math.abs(r2.d)+"° "+r2.m+"′ "+r2.s.toFixed(3)+"″</strong></td></tr><tr><td>该纬度距赤道弧长</td><td><strong>"+km.toFixed(2)+" km</strong></td></tr></table><p style='font-size:12px;color:var(--text-muted);margin-top:8px'>1° ≈ 111.32 km ｜ 1′ ≈ 1.855 km ｜ 1″ ≈ 30.9 m</p>");document.getElementById("res").innerHTML=h;}
+var __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+var dd=+document.getElementById("dd").value||0;
+var D=+document.getElementById("d").value||0;
+var M=+document.getElementById("m").value||0;
+var S=+document.getElementById("s").value||0;
+var ctypeEl=document.getElementById("ctype");
+var ctype=ctypeEl?ctypeEl.value:'lat';
+var r=toDMS(dd), dd2=toDD(D,M,S), r2=toDMS(dd2);
+var fmt=function(x){return x.toFixed(5);};
+// 弧长仅对纬度作平均半径粗略估算；经度方向弧长随纬度变化，本工具未提供纬度参数，不估算
+var rangeOk=ctype==='lat'?(Math.abs(dd)<=90):(Math.abs(dd)<=180);
+var arcRow;
+if(ctype==='lon'){
+  arcRow=__EN?['Longitude arc length','Not estimated: a parallel degree ≈ 111.32·cosφ km, depends on latitude φ (not provided)']:['经度方向弧长','不估算：经度每度弧长 ≈ 111.32·cosφ km，随纬度 φ 变化，本工具未提供纬度参数'];
+}else if(!rangeOk){
+  arcRow=__EN?['Meridian arc to equator','Out of latitude range (−90° to 90°)']:['纬度距赤道弧长','超出纬度范围（−90°～90°）'];
+}else{
+  var km=Math.abs(dd)*111.32;
+  arcRow=__EN?['Meridian arc to equator (mean-radius approx.)',km.toFixed(2)+' km']:['纬度距赤道子午线弧长（平均半径近似）',km.toFixed(2)+' km'];
+}
+var arcNote=__EN?'Mean Earth radius R≈6371 km spherical approximation; 1°≈111.32 km. Not a rigorous CGCS2000 meridian arc; use ellipsoidal formulas or survey software for formal lengths.':'按地球平均半径 R≈6371 km 球面近似，1°≈111.32 km；未按 CGCS2000 椭球子午线弧长严密解算，仅粗略估算，正式长度请用椭球公式或专业软件。';
+var arcTr='<tr><td>'+arcRow[0]+'</td><td><strong>'+arcRow[1]+'</strong></td></tr>';
+var h=__EN?("<p style='font-size:22px;color:var(--primary);'><strong>"+Math.abs(r.d)+"° "+r.m+"′ "+r.s.toFixed(2)+"″</strong></p><table style='width:100%;font-size:13px;margin-top:8px'><tr><th align=left>Direction</th><th align=left>Result</th></tr><tr><td>DD to DMS</td><td><strong>"+Math.abs(r.d)+"° "+r.m+"′ "+r.s.toFixed(3)+"″</strong></td></tr><tr><td>DMS to DD</td><td><strong>"+fmt(dd2)+"°</strong></td></tr><tr><td>DMS to DD to DMS (round-trip)</td><td><strong>"+Math.abs(r2.d)+"° "+r2.m+"′ "+r2.s.toFixed(3)+"″</strong></td></tr>"+arcTr+"</table><p style='font-size:12px;color:var(--text-muted);margin-top:8px'>"+arcNote+"</p>"):("<p style='font-size:22px;color:var(--primary);'><strong>"+Math.abs(r.d)+"° "+r.m+"′ "+r.s.toFixed(2)+"″</strong></p><table style='width:100%;font-size:13px;margin-top:8px'><tr><th align=left>方向</th><th align=left>结果</th></tr><tr><td>DD → DMS</td><td><strong>"+Math.abs(r.d)+"° "+r.m+"′ "+r.s.toFixed(3)+"″</strong></td></tr><tr><td>DMS → DD</td><td><strong>"+fmt(dd2)+"°</strong></td></tr><tr><td>DMS → DD → DMS（回代校验）</td><td><strong>"+Math.abs(r2.d)+"° "+r2.m+"′ "+r2.s.toFixed(3)+"″</strong></td></tr>"+arcTr+"</table><p style='font-size:12px;color:var(--text-muted);margin-top:8px'>"+arcNote+"</p>");
+document.getElementById("res").innerHTML=h;}
 function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
 
 function __c4N(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
@@ -249,14 +273,20 @@ function __c4Extras(){
     if(typeof TBKit==='undefined')return;
     try{
         var dd=__c4N('dd'), D=__c4N('d'), M=__c4N('m'), S=__c4N('s');
+        var ctypeEl=document.getElementById('ctype');
+        var ctype=ctypeEl?ctypeEl.value:'lat';
         var dd2=D+M/60+S/3600;
         var sign=D<0?-1:1;
         var a=Math.abs(dd), Di=Math.floor(a), mf=(a-Di)*60, Mi=Math.floor(mf), Si=(mf-Mi)*60;
         if(Si>=59.9995){Si=0;Mi+=1;if(Mi>=60){Mi=0;Di+=1;}}
         TBKit.chart.bar('#c4Chart',{labels:[__c4L('degrees','度'),__c4L('minutes','分'),__c4L('seconds','秒')],series:[{name:__c4L('value in degrees','折算为度'),data:[Di,Number((Mi/60).toFixed(6)),Number((Si/3600).toFixed(6))]}],height:220,title:__c4L('DMS components converted to degrees (DD='+dd.toFixed(5)+')','度分秒各分量折算为度（DD='+dd.toFixed(5)+'）')});
+        var arcEn, arcZh;
+        if(ctype==='lon'){ arcEn=['longitude arc length','not estimated (depends on latitude)']; arcZh=['经度方向弧长','不估算（随纬度变化）']; }
+        else if(!isFinite(dd)||Math.abs(dd)>90){ arcEn=['meridian arc to equator','out of latitude range']; arcZh=['纬度距赤道弧长','超出纬度范围']; }
+        else{ var km=Math.abs(dd)*111.32; arcEn=['meridian arc to equator (km)',km.toFixed(2)]; arcZh=['纬度距赤道弧长 (km)',km.toFixed(2)]; }
         var rows=__c4L(
-            [['decimal degrees DD',dd.toFixed(5)],['DMS',Di+'° '+Mi+'′ '+Si.toFixed(3)+'″'],['DMS back to DD',dd2.toFixed(5)],['round-trip DMS',(function(){var a2=Math.abs(dd2),d2=Math.floor(a2),m2=(a2-d2)*60,mi2=Math.floor(m2),s2=(m2-mi2)*60;return d2+'° '+mi2+'′ '+s2.toFixed(3)+'″';})()],['arc length to equator (km)',(Math.abs(dd)*111.32).toFixed(2)]],
-            [['十进制度 DD',dd.toFixed(5)],['度分秒 DMS',Di+'° '+Mi+'′ '+Si.toFixed(3)+'″'],['度分秒 → 十进制度',dd2.toFixed(5)],['回代校验 DMS',(function(){var a2=Math.abs(dd2),d2=Math.floor(a2),m2=(a2-d2)*60,mi2=Math.floor(m2),s2=(m2-mi2)*60;return d2+'° '+mi2+'′ '+s2.toFixed(3)+'″';})()],['距赤道弧长 (km)',(Math.abs(dd)*111.32).toFixed(2)]]);
+            [['decimal degrees DD',dd.toFixed(5)],['DMS',Di+'° '+Mi+'′ '+Si.toFixed(3)+'″'],['DMS back to DD',dd2.toFixed(5)],['round-trip DMS',(function(){var a2=Math.abs(dd2),d2=Math.floor(a2),m2=(a2-d2)*60,mi2=Math.floor(m2),s2=(m2-mi2)*60;return d2+'° '+mi2+'′ '+s2.toFixed(3)+'″';})()],arcEn],
+            [['十进制度 DD',dd.toFixed(5)],['度分秒 DMS',Di+'° '+Mi+'′ '+Si.toFixed(3)+'″'],['度分秒 → 十进制度',dd2.toFixed(5)],['回代校验 DMS',(function(){var a2=Math.abs(dd2),d2=Math.floor(a2),m2=(a2-d2)*60,mi2=Math.floor(m2),s2=(m2-mi2)*60;return d2+'° '+mi2+'′ '+s2.toFixed(3)+'″';})()],arcZh]);
         TBKit.matrix.table('#c4Table',{head:__c4L(['Metric','Value'],['指标','数值']),rows:rows});
         TBKit.history.record({dd:Number(dd.toFixed(5)),d:D,m:M,s:S});
         TBKit.util.diffBox('#c4Diff',['dd']);

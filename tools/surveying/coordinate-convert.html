@@ -187,7 +187,7 @@
       </tr></thead>
       <tbody>
         <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="高斯-克吕格投影">Gauss-Krüger projection</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="6°带 L0=6n−3、3°带 L0=3n；中央子午线无变形">6° zones L0=6n−3, 3° zones L0=3n; no distortion on the central meridian</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="GB/T 35017 或国家大地测量规范">National geodetic specifications</span></td></tr>
-        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="换带计算">Zone conversion</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="跨带作业通过反算经纬度再正算新带坐标，保持精度 1 mm 量级">Convert via inverse to lat/lon then forward into the new zone at ~1 mm</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="投影换带标准流程">Standard zone-conversion procedure</span></td></tr>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="换带计算（本工具未实现）">Zone conversion (not implemented)</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="本工具仅实现经纬度到平面坐标的正算，未实现反算与换带；跨带须另行严密计算并经控制点校核，本工具不对换带精度作保证">This tool performs forward projection only; inverse computation and zone conversion are not implemented, and no zone-conversion accuracy is guaranteed</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="工具能力边界说明">Tool capability scope</span></td></tr>
         <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="CGCS2000">CGCS2000 datum</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="2000 国家大地坐标系为现行法定坐标系，1980 西安坐标系逐步停用">CGCS2000 is the current national datum; Xi'an 1980 being phased out</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="国家测绘局 2008 公告">SBSM 2008 announcement</span></td></tr>
         <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="度分秒换算">DMS conversion</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="十进制度 = 度 + 分/60 + 秒/3600，测量作业多用度.分秒记录">Decimal degrees = deg + min/60 + sec/3600; field books use DMS</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="角度记录惯例">Angle-recording convention</span></td></tr>
       </tbody>
@@ -275,14 +275,18 @@ function calc(){
   var y=N*cosB*l*(1+(1-t*t+eta2)/6*c2*l2+(5-18*t*t+Math.pow(t,4)+14*eta2-58*t*t*eta2)/120*c4*l4);
   var gamma=r2d(sinB*l*(1+(1+3*eta2+2*eta2*eta2)/3*c2*l2+(2-t*t)/15*c4*l4));
   var yEast=y+500000;
-  var yFull=(typeof n==='number')?(n*1000000+yEast):yEast;
+  var hasPrefix=(typeof n==='number');
+  var yFull=hasPrefix?(n*1000000+yEast):yEast;
+  // 自定义中央子午线按原始输入精度显示；分带模式 L0 为整数/半整数，保留一位
+  var L0disp=(zm==='custom')?(function(){var c=v('cm');return isFinite(c)?String(c):'—';})():L0.toFixed(1);
+  var yFullLabel=hasPrefix?(__EN?'Full easting with zone prefix':'带号前置完整横坐标'):(__EN?'Easting without zone prefix (custom meridian)':'完整横坐标（自定义子午线，无前缀）');
   const __g3='<div class="result-item"><div class="val">'+x.toFixed(3)+'</div><div class="lbl">'+(__EN?'Northing x (m)':'纵坐标 x（北）m')+'</div></div>'+
     '<div class="result-item"><div class="val">'+yEast.toFixed(3)+'</div><div class="lbl">'+(__EN?'Easting y (m, +500km)':'横坐标 y（东，含偏移）m')+'</div></div>'+
     '<div class="result-item"><div class="val">'+gamma.toFixed(4)+'°</div><div class="lbl">'+(__EN?'Meridian convergence':'子午线收敛角')+'</div></div>';grid.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   const __g4=(__EN?'<p>📊 Geodetic (L, B) = (':'<p>📊 大地坐标 (L, B) = (')+L.toFixed(6)+'°, '+B.toFixed(6)+'°)</p>'+
-    (__EN?'<p>Zone: <strong>':'<p>带号：<strong>')+(typeof n==='number'?n:(__EN?'custom':'自定义'))+'</strong>'+(__EN?', central meridian L0 = <strong>':'，中央子午线 L0 = <strong>')+L0.toFixed(1)+'°</strong></p>'+
+    (__EN?'<p>Zone: <strong>':'<p>带号：<strong>')+(typeof n==='number'?n:(__EN?'custom':'自定义'))+'</strong>'+(__EN?', central meridian L0 = <strong>':'，中央子午线 L0 = <strong>')+L0disp+'°</strong></p>'+
     (__EN?'<p>Gauss plane: x = <strong>':'<p>高斯平面坐标：x = <strong>')+x.toFixed(3)+' m</strong>'+(__EN?', y = <strong>':'，y = <strong>')+yEast.toFixed(3)+' m</strong>'+(__EN?' (+500km offset)':'（含500km偏移）')+'</p>'+
-    (__EN?'<p>Full easting with zone prefix: <strong>':'<p>带号前置完整横坐标：<strong>')+yFull.toFixed(0)+'</strong></p>'+
+    (__EN?'<p>':'<p>')+yFullLabel+(__EN?': <strong>':'：<strong>')+yFull.toFixed(3)+' m</strong></p>'+
     (__EN?'<p>Meridian convergence gamma = <strong>':'<p>子午线收敛角 γ = <strong>')+gamma.toFixed(4)+'°</strong>'+(__EN?' (positive = east)':'（正值表示偏东）')+'</p>';det.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){
@@ -306,7 +310,7 @@ function __ccExtras(){
         var L0,n;
         if(zm==='3'){n=Math.round(L/3);L0=3*n;}
         else if(zm==='6'){n=Math.floor(L/6)+1;L0=6*n-3;}
-        else{L0=__ccN('cm')||0;n=null;}
+        else{var __cmv=__ccN('cm');L0=isFinite(__cmv)?__cmv:0;n=null;}
         var Br=d2r(B),l=d2r(L-L0);
         var sinB=Math.sin(Br),cosB=Math.cos(Br),t=Math.tan(Br);
         var N=a/Math.sqrt(1-e2*sinB*sinB);
@@ -320,6 +324,8 @@ function __ccExtras(){
         var gamma=r2d(sinB*l*(1+(1+3*eta2+2*eta2*eta2)/3*c2*l2+(2-t*t)/15*c4*l4));
         var yEast=y+500000;
         var yFull=(n!=null)?(n*1000000+yEast):yEast;
+        var L0disp=(zm==='custom')?(function(){var c=__ccN('cm');return isFinite(c)?String(c):'—';})():L0.toFixed(1);
+        var yFullLabelRow=n!=null?__ccL('full easting with zone prefix','带号前置完整横坐标'):__ccL('easting without prefix (custom)','完整横坐标（自定义，无前缀）');
         var ls=[],ppm=[],i;
         for(i=-6;i<=6;i++){ var ld=i*0.25, lr=d2r(ld), ym=N*cosB*lr; ls.push(ld.toFixed(2)); ppm.push(Number((ym*ym/(2*R*R)*1e6).toFixed(2))); }
         var edgePpm=Number((Math.pow(N*cosB*d2r(1.5),2)/(2*R*R)*1e6).toFixed(2));
@@ -327,8 +333,8 @@ function __ccExtras(){
             {name:__ccL('length deformation (ppm)','长度变形 (ppm)'),data:ppm}
         ],height:230,title:__ccL('Length deformation vs longitude difference (B='+B.toFixed(4)+' deg)','长度变形随经差变化（B='+B.toFixed(4)+'°）')});
         var rows=__ccL(
-            [['zoning',(zm==='3'?'3-degree band':zm==='6'?'6-degree band':'custom central meridian')],['zone number n',(n!=null?n:'—')],['central meridian L0 (deg)',L0.toFixed(1)],['longitude difference l (deg)',(L-L0).toFixed(4)],['northing x (m)',x.toFixed(3)],['easting y +500km (m)',yEast.toFixed(3)],['full easting with zone prefix',yFull.toFixed(0)],['meridian convergence (deg)',gamma.toFixed(4)],['prime vertical radius N (m)',N.toFixed(1)],['meridian arc X (m)',X.toFixed(1)],['edge length deformation at 1.5 deg (ppm)',edgePpm]],
-            [['分带方式',(zm==='3'?'3 度带':zm==='6'?'6 度带':'自定义中央子午线')],['带号 n',(n!=null?n:'—')],['中央子午线 L0 (°)',L0.toFixed(1)],['经差 l (°)',(L-L0).toFixed(4)],['纵坐标 x (m)',x.toFixed(3)],['横坐标 y（含500km偏移）(m)',yEast.toFixed(3)],['带号前置完整横坐标',yFull.toFixed(0)],['子午线收敛角 (°)',gamma.toFixed(4)],['卯酉圈曲率半径 N (m)',N.toFixed(1)],['子午线弧长 X (m)',X.toFixed(1)],['边缘（经差1.5°）长度变形 (ppm)',edgePpm]]);
+            [['zoning',(zm==='3'?'3-degree band':zm==='6'?'6-degree band':'custom central meridian')],['zone number n',(n!=null?n:'—')],['central meridian L0 (deg)',L0disp],['longitude difference l (deg)',(L-L0).toFixed(4)],['northing x (m)',x.toFixed(3)],['easting y +500km (m)',yEast.toFixed(3)],[yFullLabelRow,yFull.toFixed(3)+' m'],['meridian convergence (deg)',gamma.toFixed(4)],['prime vertical radius N (m)',N.toFixed(1)],['meridian arc X (m)',X.toFixed(1)],['edge length deformation at 1.5 deg (ppm)',edgePpm]],
+            [['分带方式',(zm==='3'?'3 度带':zm==='6'?'6 度带':'自定义中央子午线')],['带号 n',(n!=null?n:'—')],['中央子午线 L0 (°)',L0disp],['经差 l (°)',(L-L0).toFixed(4)],['纵坐标 x (m)',x.toFixed(3)],['横坐标 y（含500km偏移）(m)',yEast.toFixed(3)],[yFullLabelRow,yFull.toFixed(3)+' m'],['子午线收敛角 (°)',gamma.toFixed(4)],['卯酉圈曲率半径 N (m)',N.toFixed(1)],['子午线弧长 X (m)',X.toFixed(1)],['边缘（经差1.5°）长度变形 (ppm)',edgePpm]]);
         TBKit.matrix.table('#ccTable',{head:__ccL(['Element','Value'],['要素','数值']),rows:rows});
         TBKit.history.record({x:Number(x.toFixed(3)),lon:L,lat:B,zone:zm,cm:(zm==='custom'?(__ccN('cm')||0):0)});
         TBKit.util.diffBox('#ccDiff',['x']);

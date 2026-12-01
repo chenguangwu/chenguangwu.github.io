@@ -260,8 +260,26 @@ const CASES = [
   {
     "slug": "surveying/horizontal-from-slope",
     "inputs": { "S": "200", "v": "90" },
-    "expect": [["斜距须大于 0，竖直角须在 0° 与 90° 之间（不含 90°）。"]],
-    "ref": "v=90° 时 cos≈6e-17，旧代码用 (S/Math.max(H,1e-9)) 兜底输出 2e11 量级伪「斜距水平比」；新增 0≤v<90 守卫后须提示。默认 10° 得 1.0154，不命中。"
+    "expect": [["竖直角 v 须在 −90° 与 90° 之间"]],
+    "ref": "v=±90° 时 cos≈0，平距退化；守卫范围改为 (−90°, 90°)，拒绝 ±90° 并提示边界与正负方向约定。默认 10° 得 1.0154，不命中。"
+  },
+  {
+    "slug": "surveying/horizontal-from-slope",
+    "inputs": { "S": "200", "v": "" },
+    "expect": [["请填写竖直角 v（度）。"]],
+    "ref": "清空竖直角：旧 num() 把空串 parseFloat 成 0，平距=斜距、高差 0 静默错值；现先判原始空串再验数值范围，须点名缺失角度。默认 100/10° 不命中。"
+  },
+  {
+    "slug": "surveying/horizontal-from-slope",
+    "inputs": { "S": "200", "v": "-30" },
+    "expect": [["173.205"], ["−100.000"]],
+    "ref": "俯角（下坡）负竖直角：H=200·cos(−30°)=200×0.866025=173.205 m；高差 Δh=200·sin(−30°)=−100.000 m，符号向下为负。独立复算，默认 100/10° 不命中。"
+  },
+  {
+    "slug": "surveying/horizontal-from-slope",
+    "inputs": { "S": "100", "v": "0" },
+    "expect": [["100.000 水平距离 H (米)"], ["0.000 高差 Δh (米)"]],
+    "ref": "明确输入 0° 为水平测线，合法参与计算：H=100·cos0°=100.000 m，Δh=100·sin0°=0.000 m；证明判空只看空字符串、不把数值 0 当缺失。"
   },
   {
     "slug": "surveying/circular-curve",
@@ -356,8 +374,8 @@ const CASES = [
   {
     slug: "surveying/coordinate-convert",
     inputs: { zone: "6" },
-    expect: ["带号前置完整横坐标： 20449325"],
-    ref: 'L=116.4074 B=39.9042 改 6度带：n=floor(116.4074/6)+1=20，L0=117°，与默认 3度带（带号 39）仅带号与完整横坐标不同，独立复算带号前置完整横坐标=20449325，默认=39449325，zone 非默认'
+    expect: ["带号前置完整横坐标： 20449324.791 m"],
+    ref: 'L=116.4074 B=39.9042 改 6度带：n=floor(116.4074/6)+1=20，L0=117°；完整横坐标=20×10⁶+yEast，yEast=449324.791 m，独立复算 20449324.791 m；旧锚按整数米取整为 20449325，现与横坐标同口径保留三位小数。'
   },
   {
     slug: "surveying/coordinate-convert",
@@ -417,7 +435,7 @@ const CASES = [
     slug: "surveying/subtense-distance",
     inputs: { c: "3", th: "0.0866" },
     expect: ["1984.84 距离" ],
-    ref: "注入非默认(默认 c=2/th=0.0573)：视距 D = (c/2)/tan(θ/2)，θ=0.0866° ⇒ D = 1984.84 m = 1.9848 km。默认态 2001.39/2.0014 不命中；0.0866 为注入的视差角回显。"
+    ref: "注入非默认(默认 c=2/th=0.0573)：视距 D = c/[2·tan(θ/2)]，θ=0.0866° ⇒ D = 1.5/tan(0.0433°)=1984.84 m = 1.9848 km。默认态 1999.85/1.9999 不命中；0.0866 为注入的视差角回显。"
   },
   {
     slug: "surveying/calc-angle-2",
@@ -555,16 +573,15 @@ const CASES = [
   },
   {
   "slug": "surveying/convert-46",
-  "inputs": {
-    "dd": "116.4074",
-    "d": "116",
-    "m": "24",
-    "s": "26.64"
-  },
-  "expect": [
-    "12958.47 km"
-  ],
-  "ref": "复算：116.4074° × 111.32 km/° = 12958.47 km（DD→DMS 得 116° 24′ 26.640″，回代 116.40740° 自洽）；默认 39.9042° 得 4442.53 km ⇒ 不命中"
+  "inputs": { "dd": "31.2304", "d": "31", "m": "13", "s": "49.44", "ctype": "lat" },
+  "expect": [ "3476.57 km" ],
+  "ref": "纬度方向按平均半径 R≈6371 km 球面近似：31.2304° × 111.32 km/° = 3476.57 km（DD→DMS 31°13′49.440″ 自洽）；默认 39.9042° 得 4442.14 km ⇒ 不命中。弧长为粗略估算，非椭球子午线严密解算。"
+},
+{
+  "slug": "surveying/convert-46",
+  "inputs": { "dd": "116.4074", "d": "116", "m": "24", "s": "26.64", "ctype": "lon" },
+  "expect": [ "经度方向弧长", "随纬度 φ 变化" ],
+  "ref": "经度（经度 116.4074°）方向每度弧长 ≈ 111.32·cosφ km，随纬度 φ 变化，本工具未提供纬度参数，不估算弧长；旧实现对任意角度直接 ×111.32 标「距赤道弧长」，输入经度时无依据。"
 },
   {
     "slug": "surveying/coordinate-convert",
@@ -803,9 +820,11 @@ const CASES = [
       "th": "42"
     },
     "expect": [
-      "距离 D (米) 0.0466 距离 (km) 42.0000 视差角 (°) 4"
+      "54.71 距离 D (米)",
+      "0.0547 距离 (km)",
+      "42.0000 视差角 (°)"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"c\":\"42\",\"th\":\"42\"}，输出区含「距离 D (米) 0.0466 距离 (km) 42.0000 视差角 (°) …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "半角几何口径：D=c/[2·tan(θ/2)]，c=42 m、θ=42° ⇒ D=42/(2·tan21°)=54.71 m=0.0547 km，视差角回显 42.0000°；独立复算 21/tan21°=54.708。默认态 c=2/th=0.0573 输出 1999.85 m/1.9999 km，三条锚均不命中。"
   },
   {
     "slug": "surveying/tangent-length-curve",
@@ -913,12 +932,113 @@ const CASES = [
     "ref": "测量格式与度分秒先舍入再分解：12.999999° 的 59.999964″ 会四舍五入成整秒/十分秒，旧版直接 toFixed 可能得 60.0″ 却不进位；现得 13°00'00.0″、13.0000，负零保留 -0°00'00.0″。"
   },
   { slug: "surveying/area-calc", inputs: {}, clicks: ["PTS=[{x:0,y:0},{x:1,y:0},{x:2,y:0}];renderPts();calc();"], expect: ["不可计算", "面积为 0"], ref: "复核失败：零面积共线三点旧实现把首点 (0,0) 当重心；改为重心不可计算并说明退化。" },
+  { slug: "surveying/area-calc", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/area-calc.html','utf8');var ok=h.indexOf('var __acaValid=false')>=0&&h.indexOf('if(!__acaValid)')>=0&&h.indexOf('当前结果无效')>=0&&h.indexOf(\"indexOf('至少')\")<0;document.getElementById('__tbProbe').textContent='ACOPY '+(ok?'OK':'BAD');"], expect: ["ACOPY OK"], ref: "复制守卫按结果有效性（__acaValid）判断，不再依赖提示文案前缀「至少」；坐标不全/退化时复制被拦截并弹中英文原因。源码断言，真实剪贴板交互由真机覆盖。" },
+  { slug: "surveying/coordinate-distance-2d", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/coordinate-distance-2d.html','utf8');var ok=h.indexOf('假东距')>=0&&h.indexOf('高程归算')>=0&&h.indexOf('本工具仅计算坐标平面距离')>=0&&h.indexOf('近似式')>=0;document.getElementById('__tbProbe').textContent='D2DRED '+(ok?'OK':'BAD');"], expect: ["D2DRED OK"], ref: "投影比例改正行须标明：近似式、ym 相对中央子午线（减假东距 500 km、去带号）、单位一致、不含高程归算；本工具只算坐标平面距离，不执行改化。依据 GB 50026-2020 投影变形控制与控制网归算通则。" },
+  { slug: "surveying/area-25", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/area-25.html','utf8');var ok=h.indexOf('户型尺寸')<0&&h.indexOf('分户界址')<0&&h.indexOf('套内公摊面积计算器')>=0&&h.indexOf('不替代正式房产测绘与产权登记')>=0;document.getElementById('__tbProbe').textContent='A25SEO '+(ok?'OK':'BAD');"], expect: ["A25SEO OK"], ref: "SEO 口径收口：页面不再承诺按户型尺寸/分户界址测绘或辅助产权产籍；标题/简介/摘要/结构化数据改为套内+公摊面积核算，并注明结果依赖用户提供面积、不替代正式测绘与登记。" },
 
   { slug: "surveying/grade-intersection-elev", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/grade-intersection-elev.html','utf8');var ok=h.indexOf('Math.abs(Number((step).toFixed(__d))-step)')>=0&&h.indexOf('Math.ceil(-Math.log10(step))')<0;document.getElementById('__tbProbe').textContent='GID '+(ok?'OK':'BAD');"], expect: ["GID OK"], ref: "复核失败：L=5 步长 0.25 只留 1 位、L=30 步长 1.5 留 0 位；改为按步长能否精确表示循环选小数位。" },
   { slug: "surveying/chord-length-curve", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/chord-length-curve.html','utf8');var ok=h.indexOf('0&lt;Δ&lt;360')<0&&h.indexOf('0&lt;Δ&lt;180')>=0&&h.indexOf('主算无强校验')<0;document.getElementById('__tbProbe').textContent='CURVETXT '+(ok?'OK':'BAD');"], expect: ["CURVETXT OK"], ref: "复核失败：圆曲线公式说明仍称无强校验/0<Δ<360，与实际 0<Δ<180 校验不一致。" },
   { slug: "surveying/tangent-length-curve", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/tangent-length-curve.html','utf8');var ok=h.indexOf('0&lt;Δ&lt;180')>=0&&h.indexOf('空值按 0 兜底')<0;document.getElementById('__tbProbe').textContent='TANTXT '+(ok?'OK':'BAD');"], expect: ["TANTXT OK"], ref: "复核失败：切线长页仍称空值按 0 兜底，实际已强校验半径与圆心角。" },
   { slug: "surveying/middle-ordinate-curve", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/middle-ordinate-curve.html','utf8');var ok=h.indexOf('0&lt;Δ&lt;180')>=0&&h.indexOf('无强校验')<0;document.getElementById('__tbProbe').textContent='MIDTXT '+(ok?'OK':'BAD');"], expect: ["MIDTXT OK"], ref: "复核失败：中点垂距页仍称无强校验，实际已强校验。" },
 
+  // ── 第1批：斜距平距转换 逐字段空值/范围校验与坡度方向分级 ──
+  {
+    slug: "surveying/convert-33",
+    inputs: { slope: "", angle: "30" },
+    expect: ["请填写斜距 S"],
+    ref: "单清空斜距：旧版仅两字段同空才提示，单独清空按 S=0 出 0 平距/高差；现逐字段必填，留空即停。角度 30° 合法但斜距缺失不得计算。"
+  },
+  {
+    slug: "surveying/convert-33",
+    inputs: { slope: "100", angle: "" },
+    expect: ["请填写竖直角 α"],
+    ref: "单清空竖直角：旧版 parseFloat('')→0 按水平角算；现逐字段必填，空串不等于 0。"
+  },
+  {
+    slug: "surveying/convert-33",
+    inputs: { slope: "-5", angle: "30" },
+    expect: ["斜距 S 必须大于 0"],
+    ref: "负斜距：旧版未限制，按 −5 参与三角运算出负平距；现要求 S>0。独立口径：距离长度非负。"
+  },
+  {
+    slug: "surveying/convert-33",
+    inputs: { slope: "100", angle: "100" },
+    expect: ["竖直角 α 须在 −90° 与 90° 之间"],
+    ref: "越界竖直角：旧版未限范围；竖直角（仰角正/俯角负）约定 ∈ [−90°,90°]，100° 非法须提示。"
+  },
+  {
+    slug: "surveying/convert-33",
+    inputs: { slope: "20", angle: "-45" },
+    expect: ["方向：下坡", "极陡，须措施防护"],
+    ref: "俯角 45°：H=20·sin(−45°)=−14.1421 m，D=14.1421 m，坡度 g=−100%。旧版带符号比较 −100<3 误标「平缓，可安全通行」；现方向（下坡）与陡缓分级分列，按绝对值 100% 判极陡。"
+  },
+  // ── 第1批：空间距离 附表/CSV 保留原始坐标精度 ──
+  {
+    slug: "surveying/coordinate-distance-3d",
+    inputs: { x1: "0", y1: "0", z1: "0", x2: "0.004", y2: "0", z2: "0" },
+    clicks: ["var rows=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},chart:{bar:function(){}},matrix:{table:function(sel,cfg){rows=cfg.rows;}},history:{record:function(){},list:function(){return[];},mount:function(){}},preset:{bar:function(){}}};__c3Extras();var p1=rows&&rows[0][1],p2=rows&&rows[1][1];document.getElementById('__tbProbe').textContent='D3PREC '+((p1==='0, 0, 0'&&p2==='0.004, 0, 0')?'OK':'BAD '+p1+' / '+p2);"],
+    expect: ["D3PREC OK"],
+    ref: "P1=(0,0,0)、P2=(0.004,0,0)：旧版坐标格固定 toFixed(2)，两点都显示 (0.00,0.00,0.00) 而 Δx/距离 显示 0.004，导出无法还原；现坐标格保留原始输入串，P2 须含 0.004。独立复算 d=√(0.004²)=0.004 m。"
+  },
+  // ── 第1批：竖曲线高程 凸/凹算例数值复核 ──
+  {
+    slug: "surveying/grade-intersection-elev",
+    inputs: { g1: "0.02", g2: "-0.01", L: "200", x: "100" },
+    expect: ["1.2500"],
+    ref: "凸曲线：切线高程 z_t=g₁·x=0.02×100=2.0000 m，改正量 c=(g₂−g₁)·x²/(2L)=(−0.03)×10000/400=−0.7500 m，曲线高程 y=z_t+c=1.2500 m（独立复算；默认 0.02/−0.01/200/100 即同组，注入值与默认一致，另由下条凹曲线区分）"
+  },
+  {
+    slug: "surveying/grade-intersection-elev",
+    inputs: { g1: "-0.02", g2: "0.03", L: "150", x: "75" },
+    expect: ["-0.5625"],
+    ref: "凹曲线：z_t=−0.02×75=−1.5000 m，c=0.05×75²/(2×150)=281.25/300=+0.9375 m，y=−1.5000+0.9375=−0.5625 m（独立复算；默认态 0.02/−0.01/200/100 得 1.2500，注入失败即不命中）"
+  },
+  // ── 第1批：比例尺换算 历史记录规范化数值结果 ──
+  {
+    slug: "surveying/scale-converter",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/scale-converter.html','utf8');var rec=h.indexOf('out:__scCur'),unit=h.indexOf('outUnit:__scCur'),same=h.indexOf('cur.mode!==prev.mode||cur.outUnit!==prev.outUnit')>=0;document.getElementById('__tbProbe').textContent='SCOUT '+(rec>=0&&unit>=0&&same?'OK':'BAD '+rec+'/'+unit+'/'+same);"],
+    expect: ["SCOUT OK"],
+    ref: "图上→实地默认 1:5000、图上 5 cm：实地长=5×5000=25000 cm=250 m。旧版历史只记 mode 字符串（ra/ar/scale），diffBox parseFloat 后恒为 0 无对比；现 record 携带规范化数值 out 与单位 outUnit，对比仅在同模式同单位口径下进行，跨模式只提示切换。页面表单由 renderPanel 动态生成，harness 桩读不到注入值，按既定教训用源码守卫断言，真实数值对比由真机覆盖。"
+  },
+  // ── 第1批：角度测量 双模式辅助表模式标记与空态清空 ──
+  {
+    slug: "surveying/calc-angle-2",
+    inputs: {},
+    clicks: ["var m1='ERR',m2='ERR',srcOk=false;globalThis.TBKit={util:{isEn:function(){return false;}},chart:{bar:function(){}},matrix:{table:function(sel,cfg){}},history:{record:function(){},list:function(){return[];},mount:function(){}},preset:{bar:function(){}}};try{calcDir();m1=__caExtrasMode;}catch(e){m1='E1:'+e.message;}try{__caClearExtras();m2=__caExtrasMode;}catch(e){m2='E2:'+e.message;}try{srcOk=String(switchTab).indexOf('__caExtras')>=0;}catch(e){}document.getElementById('__tbProbe').textContent='ANGFIX '+(m1==='dir'&&m2===null&&srcOk?'OK':'BAD '+m1+'/'+m2+'/'+srcOk);"],
+    expect: ["ANGFIX OK"],
+    ref: "方向法有效结果后辅助表标记 dir；__caClearExtras 清空共享 caTable/caChart/caDiff 并把标记置 null（导出守卫据此拦截）；switchTab 切标签时须重建当前模式辅助表，不再沿用上一模式旧表。旧实现无模式标记、切标签不刷新辅助表。"
+  },
+  { slug: "surveying/leveling-calc", inputs: { h0: "52.300", hn: "", tol: "30" }, expect: ["未填写终点已知高程 Hn，不计算闭合差与精度检核"], ref: "终点已知高程留空：旧版 !isNaN(hn) 跳过闭合判断且无说明；现明确提示不计算闭合差与检核，不出合格/超限结论。既有默认三站读数完整，仅 hn 留空。" },
+  { slug: "surveying/leveling-calc", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/leveling-calc.html','utf8');var ok=h.indexOf('function __lcStationValid')>=0&&h.indexOf('L<0')>=0&&h.indexOf('留空不按 0')>=0&&h.indexOf('__lcClearPanels')>=0&&h.indexOf('hnRaw!==')>=0;document.getElementById('__tbProbe').textContent='LCGUARD '+(ok?'OK':'BAD');"], expect: ["LCGUARD OK"], ref: "逐站校验：读数/距离留空不按 0 兜底、测段距离非负、hn 留空不做闭合判定、无效时清空 lcChart/lcTable/lcDiff；判空只看空串，0 读数合法。依据水准基本公式 h=a−b 与 GB 50026-2020 闭合差检核。" },
+  { slug: "surveying/slope-percent", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/slope-percent.html','utf8');var ok=h.indexOf('function __spClearPanels')>=0&&h.indexOf('hRaw')>=0&&h.indexOf('!(d>0)')>=0;document.getElementById('__tbProbe').textContent='SPGUARD '+(ok?'OK':'BAD');"], expect: ["SPGUARD OK"], ref: "坡度百分比：输入空串/非有限/水平距 d≤0 时清空 spChart/spTable/spDiff，不再沿用上一轮辅助表旧值。" },
+  { slug: "surveying/stadia-distance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/stadia-distance.html','utf8');var ok=h.indexOf('function __sdClearPanels')>=0&&h.indexOf('sRaw')>=0&&h.indexOf('aRaw')>=0&&h.indexOf('s<0')>=0;document.getElementById('__tbProbe').textContent='SDGUARD '+(ok?'OK':'BAD');"], expect: ["SDGUARD OK"], ref: "视距测量：尺间隔/竖直角留空或非有限、尺间隔为负时清空 sdChart/sdTable/sdDiff；s=0（水平距 0）为合法值，守卫用 s<0 拒绝而非 !(s>0)。" },
+  { slug: "surveying/bearing-from-coordinates", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/bearing-from-coordinates.html','utf8');var ok=h.indexOf('function __bfClearPanels')>=0&&h.indexOf('dNRaw')>=0&&h.indexOf('(dN===0&&dE===0)')>=0;document.getElementById('__tbProbe').textContent='BFGUARD '+(ok?'OK':'BAD');"], expect: ["BFGUARD OK"], ref: "坐标反算方位角：增量留空/非有限/重合点时清空 bfChart/bfTable/bfDiff，不再保留上一轮辅助结果；0 增量为合法轴线情形。" },
+  { slug: "surveying/subtense-distance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/subtense-distance.html','utf8');var ok=h.indexOf('c/(2*Math.tan(th/2))')>=0&&h.indexOf('横基尺全长')>=0&&h.indexOf('视差角 θ (两端视线张角')>=0&&h.indexOf('2·tan(θ÷2)')>=0;document.getElementById('__tbProbe').textContent='STFORM '+(ok?'OK':'BAD');"], expect: ["STFORM OK"], ref: "标准横基尺（视差角）几何口径：D=c/[2·tan(θ/2)]，c 为基尺全长、θ 为两端视线张角；与引据表 D=b/(2tan(φ/2))、深度解析一致，不再混用全角式 c/tanθ。依据 GB 50026-2020 视差测距。" },
+  { slug: "surveying/chord-length-curve", inputs: { R: "100", D: "240" }, expect: ["圆心角须在 0° 至 180° 之间"], ref: "Δ=240° 超过 180°：外矢距 E=R(sec(Δ/2)−1) 在 Δ→180° 趋无穷、超过 180° 后取负值，几何上不适用；主算按 R>0 且 0<Δ<180 拒绝并清空辅助图表/表格。R=100 合法，仅转角越界。" },
+  { slug: "surveying/chord-length-curve", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/chord-length-curve.html','utf8');var ok=h.indexOf('function __clClearAux')>=0&&h.indexOf('{__clClearAux();return;}')>=0;document.getElementById('__tbProbe').textContent='CLGUARD '+(ok?'OK':'BAD');"], expect: ["CLGUARD OK"], ref: "辅助区域与主算同口径校验 R>0、0<Δ<180；无效输入时清空 clChart/clTable/clDiff，不留上一轮旧图表与导出表。" },
+  { slug: "surveying/scale-converter", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/scale-converter.html','utf8');var ok=h.indexOf('mode==='+\"'scale'\")>=0&&h.indexOf('<button type=\"button\" class=\"scale-tag\"')>=0&&h.indexOf('renderPresets();renderPanel();calc()')>=0;document.getElementById('__tbProbe').textContent='SCPRESET '+(ok?'OK':'BAD');"], expect: ["SCPRESET OK"], ref: "求比例尺模式无比例尺分母输入框，分母快捷项须隐藏；快捷项用语义 button 支持键盘操作。setMode 切换后重渲染色预设。" },
+  { slug: "surveying/triangulation-side", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/triangulation-side.html','utf8');var ok=h.indexOf('c:Number(c.toFixed(3))')>=0&&h.indexOf(\"diffBox('#tsDiff',['b','c'])\")>=0&&h.indexOf('function __tsClearAux')>=0;document.getElementById('__tbProbe').textContent='TSHIST '+(ok?'OK':'BAD');"], expect: ["TSHIST OK"], ref: "历史记录保存有效第三边 c，历史对比按 b、c 两项比较；无效三角形（A+B≥180°）清空 tsChart/tsTable/tsDiff。正弦定理 b=a·sinB/sinA、c=a·sinC/sinA。" },
+  { slug: "surveying/reduced-level-bsfs", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/reduced-level-bsfs.html','utf8');var ok=h.indexOf('推算 RL = HI−FS')>=0&&h.indexOf('共同系统性误差')>=0&&h.indexOf('检核 HI−FS')<0;document.getElementById('__tbProbe').textContent='RLCHECK '+(ok?'OK':'BAD');"], expect: ["RLCHECK OK"], ref: "HI−FS 与 RL=BM+BS−FS 由同一组读数恒等，不是独立检核；改称推算 RL=HI−FS，并注明发现读数错误/闭合差需已知终点高程、往返观测或逐站独立记录，共同系统性误差本页无法校核。" },
+  { slug: "surveying/earthwork-pyramid-volume", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/earthwork-pyramid-volume.html','utf8');var ok=h.indexOf('收敛到单一顶点')>=0&&h.indexOf('平底基坑')>=0&&h.indexOf('拟柱体公式')>=0&&h.indexOf('基坑 A100')<0;document.getElementById('__tbProbe').textContent='EPGEO '+(ok?'OK':'BAD');"], expect: ["EPGEO OK"], ref: "V=Ah/3 仅适用于截面收敛到单一顶点的棱锥/圆锥；平底基坑、截顶棱台、长条路堤不适用，应走拟柱体公式或棱柱/渠道断面模型；预设去掉基坑/大坑称呼。" },
+  // 第5批
+  { slug: "surveying/analysis-cycle", inputs: { data: "W1,10", thr: "10", vr: "2" }, expect: ["累计变形： 10.00", "累计变形已达到/超过控制阈值"], ref: "累计变形恰等于阈值 10 mm：按「达到控制值即预警」口径须用 ≥ 比较，相等即判达到阈值；旧严格 > 会漏报。首期变化=10−0=10 mm。" },
+  { slug: "surveying/analysis-cycle", inputs: { data: "W1,2", thr: "10", vr: "2" }, expect: ["最大单期变化： 2.00", "存在单期速率达到/超标段"], ref: "单期变化恰等于速率阈值 2 mm/期：≥ 比较下相等即判达到速率阈值；旧严格 > 显示正常。首期变化=2−0=2 mm。" },
+  { slug: "surveying/analysis-cycle", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/analysis-cycle.html','utf8');var ok=h.indexOf('total>=thr')>=0&&h.indexOf('d>=vr')>=0&&h.indexOf('maxS>=vr')>=0&&h.indexOf('total>thr')<0;document.getElementById('__tbProbe').textContent='ACGE '+(ok?'OK':'BAD');"], expect: ["ACGE OK"], ref: "累计与单期速率判定均改为包含等号的 ≥（达到即报警），主表与辅助表同口径；不再保留严格 > 比较。" },
+  { slug: "surveying/horizontal-from-slope", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/horizontal-from-slope.html','utf8');var ok=h.indexOf('5.71%')<0&&h.indexOf('84.29')<0&&h.indexOf('差达 15%')<0&&h.indexOf('16.70°')>=0&&h.indexOf('4.4%')>=0;document.getElementById('__tbProbe').textContent='HFSLOPE '+(ok?'OK':'BAD');"], expect: ["HFSLOPE OK"], ref: "示例不再把坡度百分比与角度混用：30% 坡对应 arctan0.3≈16.70°，斜距相对平距增长 √(1+0.3²)−1≈4.4%（非 15%）；5.71° 角度算例与天顶距 95.71° 分列。" },
+  { slug: "surveying/calc-angle-2", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/calc-angle-2.html','utf8');var ok=h.indexOf('参考合格')>=0&&h.indexOf('参考超限')>=0&&h.indexOf('经验参考限差')>=0&&h.indexOf('非规范验收限差')>=0;document.getElementById('__tbProbe').textContent='ANGREF '+(ok?'OK':'BAD');"], expect: ["ANGREF OK"], ref: "方向法/复测法限差为按仪器精度推算的经验参考值，页面结论标「参考合格/参考超限」，不等于正式验收；正式限差按 GB 50026-2020 与项目等级/方案取值。" },
+  { slug: "surveying/calc-1", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/calc-1.html','utf8');var ok=h.indexOf('function __c1ClearResult')>=0&&h.indexOf('__c1ClearResult();')>=0&&h.indexOf('loadExample')>=0&&h.indexOf('calcLeveling(); }catch(e){}')>=0;document.getElementById('__tbProbe').textContent='C1STALE '+(ok?'OK':'BAD');"], expect: ["C1STALE OK"], ref: "重置/清空/删除测段后清空旧结果与关联图表；载入示例后按当前测段重算，避免上一组测段的合格判定与高程表残留。" },
+  { slug: "surveying/external-distance-curve", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/external-distance-curve.html','utf8');var ok=h.indexOf('Number(__r)<=0')>=0&&h.indexOf('Number(__d)>=180')>=0&&h.indexOf('Number(__d)<=0')>=0;document.getElementById('__tbProbe').textContent='EDGUARD '+(ok?'OK':'BAD');"], expect: ["EDGUARD OK"], ref: "外距页主算与辅助图表同口径：R>0、0<Δ<180（不含端点），负半径/≥180° 拒绝并清空 edChart/edTable/edDiff，不输出无意义外距与切线值。" },
+  // ── §7.6 批6：宗地/圆曲线范围守卫、曲线采样精度、子午线与完整横坐标精度、换带能力边界、经纬度弧长类型 ──
+  { slug: "surveying/area-24", inputs: { v0: "-10", v1: "5" }, expect: ["请输入两个非负数值后再计算。"], ref: "宗地边长为负不符合几何语义：长 −10、宽 5 拒绝输出面积/周长；旧实现仅判有限数值，负边长仍出面积。0 边长为退化情形另行按非负口径处理，负数必须拦截。" },
+  { slug: "surveying/area-24", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/area-24.html','utf8');var ok=h.indexOf(\"['arChart','arTable','arDiff']\")>=0&&h.indexOf('A<0||B<0')>=0;document.getElementById('__tbProbe').textContent='A24GUARD '+(ok?'OK':'BAD');"], expect: ["A24GUARD OK"], ref: "主算非法（非有限/负边长）时同步清空 arChart/arTable/arDiff 辅助区，不留上一轮面积敏感性图表与导出表；与辅助区既有守卫同口径。" },
+  { slug: "surveying/calc-86", inputs: { v0: "-10", v1: "60" }, expect: ["半径须大于 0，圆心角须在 0° 至 180° 之间（不含端点）。"], ref: "圆曲线负半径 R=−10、α=60° 拒绝：主算守卫 R>0、0<α<180（不含端点），不输出切线/外距/弧长/弦长；独立复算负半径无工程意义。" },
+  { slug: "surveying/calc-86", inputs: { v0: "200", v1: "180" }, expect: ["半径须大于 0，圆心角须在 0° 至 180° 之间（不含端点）。"], ref: "转角 α=180° 为端点退化（切线/外距发散），守卫 B<180 拒绝；主算与辅助 Extras 同口径 R>0、0<α<180。" },
+  { slug: "surveying/calc-86", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/calc-86.html','utf8');var ok=h.indexOf('!(A>0)||!(B>0&&B<180)')>=0&&h.indexOf('!(R>0&&a>0&&a<180)')>=0;document.getElementById('__tbProbe').textContent='C86GUARD '+(ok?'OK':'BAD');"], expect: ["C86GUARD OK"], ref: "源码复核：calc-86 主算与辅助 Extras 均守卫 R>0、0<α<180（不含端点），卡片所称「只查有限数值、负半径/超范围转角仍参与计算」不成立，守卫为既有实现。" },
+  { slug: "surveying/circular-curve", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/circular-curve.html','utf8');var ok=h.indexOf('Math.round(R*i/2)')<0&&h.indexOf('mult.map(function(m){return R*m;})')>=0&&h.indexOf('__ccFmt')>=0&&h.indexOf('m=1 即当前半径本身')>=0;document.getElementById('__tbProbe').textContent='CCSAMPLE '+(ok?'OK':'BAD');"], expect: ["CCSAMPLE OK"], ref: "辅助曲线采样不再 Math.round 取整：倍率 [0.5,0.75,1,1.25,1.5,2,2.5,3,4] 围绕当前 R 展开（含当前半径本身），半径保留原始精度，标签仅按量级自适应格式化；小半径（<1 m）不再出现重复采样或 0。" },
+  { slug: "surveying/coordinate-convert", inputs: { lon: "110", lat: "30", zone: "custom", cm: "108.94" }, expect: ["L0 = 108.94°"], ref: "自定义中央子午线 108.94° 按输入精度显示，旧代码固定 toFixed(1) 会显示 108.9°，与实际计算参数不一致；独立复算自定义模式 L0 取输入原值。" },
+  { slug: "surveying/coordinate-convert", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/coordinate-convert.html','utf8');var ok=h.indexOf('yFull.toFixed(3)')>=0&&h.indexOf('yFull.toFixed(0)')<0&&h.indexOf('1 mm 量级')<0&&h.indexOf('~1 mm')<0&&h.indexOf('未实现')>=0;document.getElementById('__tbProbe').textContent='CCPREC '+(ok?'OK':'BAD');"], expect: ["CCPREC OK"], ref: "完整横坐标 yFull 与横坐标一致保留三位小数并标注单位 m，自定义模式注明无前缀；删除未经验证的「~1 mm 换带精度」固定保证，引据表改为工具能力边界说明：本工具仅正算，反算与换带未实现。" },
+  { slug: "surveying/convert-46", inputs: { dd: "116", ctype: "lat" }, expect: ["超出纬度范围（−90°～90°）"], ref: "纬度 116° 超出 (−90°,90°)，不输出距赤道弧长；经度方向已由 ctype=lon 用例覆盖为不估算。旧实现对任意角度直接 ×111.32 出弧长。" },
 ];
 
 async function main() {
