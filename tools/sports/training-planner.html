@@ -396,6 +396,7 @@ const goalTips = {
   endurance: '🫀 耐力训练:中等重量 15-20 次,组间休息 30-45 秒,提升心肺能力。',
 };
 
+var __tbPlannerPlan = null;
 function generate() {
   const level = document.getElementById('level').value;
   const bodyPart = document.getElementById('bodyPart').value;
@@ -422,6 +423,7 @@ function generate() {
   });
   const totalSets = dayPlans.reduce((sum, d) =>
     sum + d.exList.reduce((s, ex) => s + (parseInt(ex.spec, 10) || 0), 0), 0);
+  __tbPlannerPlan = { level: level, bodyPart: bodyPart, days: days, goal: goal, sessionTime: sessionTime, totalSets: totalSets, dayPlans: dayPlans };
 
   let html = `<div class="plan-section">
     <h3>📋 你的训练计划</h3>
@@ -572,17 +574,28 @@ function __training_plannerExtras(){
     __training_plannerRender(keys,rk,en);
 }
 function __training_plannerExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#training_plannerTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__training_plannerSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __training_plannerRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#training_plannerTable','training-planner.csv'); } catch(e){}
+    if (typeof TBKit === 'undefined' || !TBKit.util || !TBKit.util.exportCsv) return;
+    if (!__tbPlannerPlan || !__tbPlannerPlan.dayPlans || !__tbPlannerPlan.dayPlans.length) {
+        if (typeof ToolBox !== 'undefined' && ToolBox.showToast) ToolBox.showToast('当前没有已生成的计划，请先生成计划', 'warning');
+        return;
+    }
+    var p = __tbPlannerPlan;
+    var LV = { beginner: '初学者', intermediate: '中级', advanced: '高级' };
+    var GL = { strength: '最大力量', muscle: '增肌', tone: '塑形', endurance: '耐力' };
+    var rows = [
+        ['训练部位', p.bodyPart],
+        ['水平', LV[p.level] || p.level],
+        ['训练目标', GL[p.goal] || p.goal],
+        ['每周天数', p.days],
+        ['单次时长(分钟)', p.sessionTime],
+        ['全周总组数', p.totalSets],
+        [],
+        ['日期', '训练重点', '动作', '组次']
+    ];
+    p.dayPlans.forEach(function(d){
+        d.exList.forEach(function(ex){ rows.push([d.day, d.focus, ex.name, ex.spec]); });
+    });
+    try { TBKit.util.exportCsv('training-plan.csv', rows); } catch(e){}
 }
 function __training_plannerPresets(){
     if (typeof TBKit === 'undefined') return;

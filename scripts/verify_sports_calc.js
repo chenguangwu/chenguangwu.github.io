@@ -2390,6 +2390,38 @@ const CASES = [
     ref: "2026-12-01 第4批：1000 cm 超出 120 cm 上限，旧实现照常出贴布方案。现越界拦截并提示 3–120 cm 范围。"
   },
 
+  // ── 2026-12-01 第5批：电解质口径 / 计划导出 / 周计划双语 / 睡眠疲劳历史分离 ──
+  {
+    slug: "sports/dianjiezhi-diushi-buchong",
+    inputs: { v0: "2.0", v1: "60" },
+    expect: ["2760 mg", "7.02 g", "钠丢失量"],
+    ref: "第5批：仅按出汗量与汗钠浓度估算钠损失与食盐当量。钠丢失 = 2.0 L × 60 mmol/L × 23 = 2760 mg；折算食盐 = 2760 ÷ 393 = 7.02 g。默认 1.5/40 ⇒ 1380 mg / 3.51 g，两条均不命中。"
+  },
+  {
+    slug: "sports/training-planner",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/training-planner.html','utf8');var bad=h.indexOf('exportTable')>=0||h.indexOf('__tbPlannerPlan')<0||h.indexOf('p.dayPlans.forEach')<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='TPX '+(bad?'BAD':'OK');"],
+    expect: ["TPX OK"],
+    ref: "第5批：导出必须从当前有效计划 __tbPlannerPlan.dayPlans 按日期/训练重点/动作/组次逐行生成，并附目标与适用条件；旧实现用 exportTable 导出历史摘要表（被截断、可能是此前历史）。源码守卫断言，真机导出由探针覆盖。"
+  },
+  {
+    slug: "sports/sports-schedule",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/sports-schedule.html','utf8');var bad=h.indexOf('templatesEn')<0||h.indexOf('dayNamesEn')<0||h.indexOf('toolbox:langchange')<0||h.indexOf('避免连日大强度')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SCHX '+(bad?'BAD':'OK');"],
+    expect: ["SCHX OK"],
+    ref: "第5批：动态课表需结构化中英文案（templatesEn/dayNamesEn），切语言后监听 toolbox:langchange 重渲染；旧文案承诺「避免连日大强度导致恢复不足」等未经验证的恢复保证，现收回为可调整通用示例。源码守卫断言。"
+  },
+  {
+    slug: "sports/shuimianhuifuzhiliang",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/shuimianhuifuzhiliang.html','utf8');var bad=h.indexOf('oninput=\"calc()\"')>=0||h.indexOf('function liveCalc')<0||h.indexOf('function deleteHistory')<0||h.indexOf('__compute(false)')<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SLEEPX '+(bad?'BAD':'OK');"],
+    expect: ["SLEEPX OK"],
+    ref: "第5批：实时预览 liveCalc 不写历史，评估按钮 calc 才保存；恢复旧记录走 __compute(false) 不重复入库；每条记录可单独 deleteHistory。旧实现 oninput=calc 即写最近 5 条、逐字修改挤掉有效记录、无单条删除。源码守卫断言。"
+  },
+  {
+    slug: "sports/pilaohuifuqushi",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/pilaohuifuqushi.html','utf8');var bad=h.indexOf('oninput=\"calc()\"')>=0||h.indexOf('onchange=\"calc()\"')>=0||h.indexOf('function liveCalc')<0||h.indexOf('function deleteHistory')<0||h.indexOf('__compute(false)')<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='FATX '+(bad?'BAD':'OK');"],
+    expect: ["FATX OK"],
+    ref: "第5批：同睡眠页——实时预览与历史保存分离，恢复不重复入库，支持单条删除。旧实现输入/性别切换即写历史、无单删。源码守卫断言。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main

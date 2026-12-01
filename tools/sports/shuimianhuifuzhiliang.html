@@ -140,10 +140,10 @@
       <div class="info-box" style="margin-top:10px;">⚠️ 本指数为探索性参考：基于单晚睡眠数据按固定权重估算，未纳入个人基线、身体症状与近期训练负荷；建议结合连续记录与主观状态观察，不能作为训练或比赛许可。</div>
     </div>
     <div class="input-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;align-items:end;">
-      <div><label for="dur">睡眠时长 (h)</label><input type="number" id="dur" value="7.5" min="0" max="14" step="0.1" oninput="calc()" enterkeyhint="done" aria-label="睡眠时长" placeholder="e.g. 7.5 (0–14)"></div>
-      <div><label for="deep">深睡比例 (%)</label><input type="number" id="deep" value="20" min="0" max="60" step="1" oninput="calc()" enterkeyhint="done" aria-label="深睡比例" placeholder="e.g. 20 (0–60)"></div>
-      <div><label for="latency">入睡潜伏期 (min)</label><input type="number" id="latency" value="15" min="0" max="120" step="1" oninput="calc()" enterkeyhint="done" aria-label="入睡潜伏期" placeholder="e.g. 15 (0–120)"></div>
-      <div><label for="awake">夜间醒来次数</label><input type="number" id="awake" value="1" min="0" max="20" step="1" oninput="calc()" enterkeyhint="done" aria-label="夜间醒来次数" placeholder="e.g. 1 (0–20)"></div>
+      <div><label for="dur">睡眠时长 (h)</label><input type="number" id="dur" value="7.5" min="0" max="14" step="0.1" oninput="liveCalc()" enterkeyhint="done" aria-label="睡眠时长" placeholder="e.g. 7.5 (0–14)"></div>
+      <div><label for="deep">深睡比例 (%)</label><input type="number" id="deep" value="20" min="0" max="60" step="1" oninput="liveCalc()" enterkeyhint="done" aria-label="深睡比例" placeholder="e.g. 20 (0–60)"></div>
+      <div><label for="latency">入睡潜伏期 (min)</label><input type="number" id="latency" value="15" min="0" max="120" step="1" oninput="liveCalc()" enterkeyhint="done" aria-label="入睡潜伏期" placeholder="e.g. 15 (0–120)"></div>
+      <div><label for="awake">夜间醒来次数</label><input type="number" id="awake" value="1" min="0" max="20" step="1" oninput="liveCalc()" enterkeyhint="done" aria-label="夜间醒来次数" placeholder="e.g. 1 (0–20)"></div>
     </div>
     <div class="toolbar">
       <div id="shuimianhuifuzhiliangPresets"></div>
@@ -244,7 +244,7 @@ function latScore(l){
   if(l<60)return 58;
   return 35;
 }
-function calc(){
+function __compute(shouldSave){
   var __rb=document.getElementById('resRefBar');if(__rb)__rb.innerHTML='';
   var iv=readInputs();
   if(!iv.valid){
@@ -282,8 +282,10 @@ function calc(){
     '<div class="info-box" style="margin-top:8px;">📌 '+advise+'</div>';try{ if(typeof idx==='number'&&isFinite(idx)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:idx,unit:'',bands:[{"lo":85,"hi":null,"label":{"zh":"恢复充分","en":"Well recovered"},"color":"#065F46"},{"lo":70,"hi":85,"label":{"zh":"恢复良好","en":"Good recovery"},"color":"#84CC16"},{"lo":null,"hi":70,"label":{"zh":"恢复一般","en":"Fair recovery"},"color":"#92400E"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   lastResult='睡眠恢复质量\n睡眠时长: '+iv.d.toFixed(1)+' h (评分'+ds.toFixed(0)+')\n深睡比例: '+iv.dp.toFixed(0)+'% (评分'+dps.toFixed(0)+')\n入睡潜伏期: '+iv.l.toFixed(0)+' min (评分'+ls.toFixed(0)+')\n夜间醒来: '+iv.a+'次 (扣'+penalty.toFixed(0)+'分)\n睡眠恢复指数: '+idx.toFixed(0)+' · '+grade;
-  saveHistory(iv,idx,ds,dps,ls,penalty,grade);
+  if(shouldSave){ saveHistory(iv,idx,ds,dps,ls,penalty,grade); }
 }
+function calc(){ __compute(true); }
+function liveCalc(){ __compute(false); }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(), 'warning');return;}
   ToolBox.copyText(lastResult);
@@ -294,7 +296,7 @@ function resetAll(){
   document.getElementById('latency').value=15;
   document.getElementById('awake').value=1;
   ['dur','deep','latency','awake'].forEach(function(id){setInvalid(document.getElementById(id),false);});
-  calc();
+  liveCalc();
   ToolBox.showToast(i18nText(), 'info');
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_calc';}}
@@ -302,6 +304,10 @@ function saveHistory(iv,idx,ds,dps,ls,penalty,grade){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
+    if(list.length){
+      var last=list[0];
+      if(String(last.d)===String(iv.d)&&String(last.dp)===String(iv.dp)&&String(last.l)===String(iv.l)&&String(last.a)===String(iv.a)){ renderHistory(); return; }
+    }
     var now=new Date();
     var item={d:iv.d,dp:iv.dp,l:iv.l,a:iv.a,idx:idx.toFixed(0),ds:ds.toFixed(0),dps:dps.toFixed(0),ls:ls.toFixed(0),p:penalty.toFixed(0),g:grade,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
@@ -322,7 +328,7 @@ function renderHistory(){
         '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div>'+
         '<div class="summary">'+h.d+'h · 深睡'+h.dp+'% · 入睡'+h.l+'min · 醒'+h.a+'次</div>'+
         '<div class="summary" style="color:var(--primary);">恢复指数 '+h.idx+' · '+h.g+'</div></div>'+
-        '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
+        '<button type="button" data-del="'+idx+'" style="font-size:12px;color:var(--danger);background:none;border:none;cursor:pointer;text-decoration:underline;">删除</button></div>';
     });
     const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
@@ -335,16 +341,30 @@ function restoreHistory(idx){
     document.getElementById('deep').value=h.dp;
     document.getElementById('latency').value=h.l;
     document.getElementById('awake').value=h.a;
-    calc();
+    __shuimianhuifuzhiliang_skip=true;
+    __compute(false);
+    __shuimianhuifuzhiliang_skip=false;
     ToolBox.showToast(i18nText(), 'info');
+  }catch(e){}
+}
+function deleteHistory(idx){
+  try{
+    var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
+    if(idx>=0&&idx<list.length){ list.splice(idx,1); localStorage.setItem(historyKey(),JSON.stringify(list)); }
+    renderHistory();
   }catch(e){}
 }
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(), 'info');}catch(e){}}
 document.addEventListener('DOMContentLoaded',function(){
   renderHistory();
-  document.getElementById('historyBox').addEventListener('click',function(e){var item=e.target.closest('[data-idx]');if(item)restoreHistory(parseInt(item.getAttribute('data-idx'),10));});
+  document.getElementById('historyBox').addEventListener('click',function(e){
+    var del=e.target.closest('[data-del]');
+    if(del){e.stopPropagation();deleteHistory(parseInt(del.getAttribute('data-del'),10));return;}
+    var item=e.target.closest('[data-idx]');
+    if(item)restoreHistory(parseInt(item.getAttribute('data-idx'),10));
+  });
 });
-calc();
+liveCalc();
 
 var __shuimianhuifuzhiliang_last=0,__shuimianhuifuzhiliang_skip=false;
 function __shuimianhuifuzhiliangSnap(){
@@ -464,7 +484,7 @@ function __shuimianhuifuzhiliangPresets(){
     TBKit.preset.bar('#shuimianhuifuzhiliangPresets',[{label:'默认参数',labelEn:'Default',values:{'dur':'7.5', 'deep':'20', 'latency':'15', 'awake':'1'}},
   {"label":"运动员充足恢复","labelEn":"Athlete full recovery","values":{"dur":8.5,"deep":26,"latency":8,"awake":0}},
   {"label":"赛前焦虑睡眠不足","labelEn":"Pre-race poor sleep","values":{"dur":5.5,"deep":14,"latency":35,"awake":3}},
-  {"label":"普通上班族","labelEn":"Office worker","values":{"dur":7,"deep":18,"latency":22,"awake":2}}],function(){ calc(); });
+  {"label":"普通上班族","labelEn":"Office worker","values":{"dur":7,"deep":18,"latency":22,"awake":2}}],function(){ liveCalc(); });
 }
 var __shuimianhuifuzhiliang_f0=(typeof calc==='function')?calc:null;
 if(__shuimianhuifuzhiliang_f0){

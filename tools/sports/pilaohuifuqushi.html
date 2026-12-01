@@ -139,10 +139,10 @@
     </div>
 
     <div class="input-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;align-items:end;">
-      <div><label for="ck">肌酸激酶 CK (U/L)</label><input type="number" id="ck" value="320" min="0" max="20000" step="1" oninput="calc()" enterkeyhint="done" aria-label="肌酸激酶" placeholder="e.g. 320 (0–20000)"></div>
-      <div><label for="bun">血尿素氮 BUN (mmol/L)</label><input type="number" id="bun" value="6.5" min="0" max="50" step="0.1" oninput="calc()" enterkeyhint="done" aria-label="血尿素氮" placeholder="e.g. 6.5 (0–50)"></div>
-      <div><label for="gender">性别</label><select id="gender" onchange="calc()" aria-label="性别"><option value="male">男</option><option value="female">女</option></select></div>
-      <div><label for="hours">运动后时长 (h)</label><input type="number" id="hours" value="12" min="0" max="120" step="0.5" oninput="calc()" enterkeyhint="done" aria-label="运动后时长" placeholder="e.g. 12 (0–120)"></div>
+      <div><label for="ck">肌酸激酶 CK (U/L)</label><input type="number" id="ck" value="320" min="0" max="20000" step="1" oninput="liveCalc()" enterkeyhint="done" aria-label="肌酸激酶" placeholder="e.g. 320 (0–20000)"></div>
+      <div><label for="bun">血尿素氮 BUN (mmol/L)</label><input type="number" id="bun" value="6.5" min="0" max="50" step="0.1" oninput="liveCalc()" enterkeyhint="done" aria-label="血尿素氮" placeholder="e.g. 6.5 (0–50)"></div>
+      <div><label for="gender">性别</label><select id="gender" onchange="liveCalc()" aria-label="性别"><option value="male">男</option><option value="female">女</option></select></div>
+      <div><label for="hours">运动后时长 (h)</label><input type="number" id="hours" value="12" min="0" max="120" step="0.5" oninput="liveCalc()" enterkeyhint="done" aria-label="运动后时长" placeholder="e.g. 12 (0–120)"></div>
     </div>
     <div class="toolbar">
       <div id="pilaohuifuqushiPresets"></div>
@@ -232,7 +232,7 @@ function bunGrade(bun){
   if(bun<=10)return {g:'中度疲劳',c:'grade-pass',t:'减少训练量'};
   return {g:'重度疲劳',c:'grade-fail',t:'停训恢复'};
 }
-function calc(){
+function __compute(shouldSave){
   var iv=readInputs();
   if(!iv.valid){
     document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">请填写有效的 CK、BUN 与运动后时长</div>';
@@ -265,8 +265,10 @@ function calc(){
     '<div class="tip-box '+trendCls+'" style="margin-top:10px;">📊 '+trend+'</div>'+
     '<div class="info-box" style="margin-top:8px;">📌 '+advise+'</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   lastResult='疲劳恢复趋势\nCK: '+iv.ck.toFixed(0)+' U/L ('+ckg.g+', 恢复'+ckg.t+')\nBUN: '+iv.bun.toFixed(1)+' mmol/L ('+bung.g+')\n综合疲劳指数: '+fatigue.toFixed(0)+'\n整体评估: '+overallGrade+'\n趋势: '+trend;
-  saveHistory(iv,fatigue,ckg,bung,overallGrade,trend);
+  if(shouldSave){ saveHistory(iv,fatigue,ckg,bung,overallGrade,trend); }
 }
+function calc(){ __compute(true); }
+function liveCalc(){ __compute(false); }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(), 'warning');return;}
   ToolBox.copyText(lastResult);
@@ -277,7 +279,7 @@ function resetAll(){
   document.getElementById('gender').value='male';
   document.getElementById('hours').value=12;
   ['ck','bun','hours'].forEach(function(id){setInvalid(document.getElementById(id),false);});
-  calc();
+  liveCalc();
   ToolBox.showToast(i18nText(), 'info');
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_calc';}}
@@ -285,6 +287,10 @@ function saveHistory(iv,fatigue,ckg,bung,overallGrade,trend){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
+    if(list.length){
+      var last=list[0];
+      if(String(last.ck)===String(iv.ck)&&String(last.bun)===String(iv.bun)&&String(last.h)===String(iv.h)&&String(last.g)===String(iv.gender)){ renderHistory(); return; }
+    }
     var now=new Date();
     var item={ck:iv.ck,bun:iv.bun,h:iv.h,g:iv.gender,f:fatigue.toFixed(0),ckg:ckg.g,bung:bung.g,og:overallGrade,tr:trend,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
@@ -305,7 +311,7 @@ function renderHistory(){
         '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div>'+
         '<div class="summary">CK '+h.ck+'U/L · BUN '+h.bun+'mmol/L · 运动后'+h.h+'h · '+(h.g==='male'?'男':'女')+'</div>'+
         '<div class="summary" style="color:var(--primary);">疲劳指数 '+h.f+' · '+h.og+'</div></div>'+
-        '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
+        '<button type="button" data-del="'+idx+'" style="font-size:12px;color:var(--danger);background:none;border:none;cursor:pointer;text-decoration:underline;">删除</button></div>';
     });
     const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
@@ -318,16 +324,30 @@ function restoreHistory(idx){
     document.getElementById('bun').value=h.bun;
     document.getElementById('hours').value=h.h;
     document.getElementById('gender').value=h.g;
-    calc();
+    __pilaohuifuqushi_skip=true;
+    __compute(false);
+    __pilaohuifuqushi_skip=false;
     ToolBox.showToast(i18nText(), 'info');
+  }catch(e){}
+}
+function deleteHistory(idx){
+  try{
+    var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
+    if(idx>=0&&idx<list.length){ list.splice(idx,1); localStorage.setItem(historyKey(),JSON.stringify(list)); }
+    renderHistory();
   }catch(e){}
 }
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(), 'info');}catch(e){}}
 document.addEventListener('DOMContentLoaded',function(){
   renderHistory();
-  document.getElementById('historyBox').addEventListener('click',function(e){var item=e.target.closest('[data-idx]');if(item)restoreHistory(parseInt(item.getAttribute('data-idx'),10));});
+  document.getElementById('historyBox').addEventListener('click',function(e){
+    var del=e.target.closest('[data-del]');
+    if(del){e.stopPropagation();deleteHistory(parseInt(del.getAttribute('data-del'),10));return;}
+    var item=e.target.closest('[data-idx]');
+    if(item)restoreHistory(parseInt(item.getAttribute('data-idx'),10));
+  });
 });
-calc();
+liveCalc();
 
 var __pilaohuifuqushi_last=0,__pilaohuifuqushi_skip=false;
 function __pilaohuifuqushiSnap(){
@@ -447,7 +467,7 @@ function __pilaohuifuqushiPresets(){
     TBKit.preset.bar('#pilaohuifuqushiPresets',[{label:'默认参数',labelEn:'Default',values:{'ck':'320', 'bun':'6.5', 'gender':'male', 'hours':'12'}},
   {"label":"马拉松赛后 24 小时","labelEn":"24h post-marathon","values":{"ck":980,"bun":8.2,"gender":"male","hours":24}},
   {"label":"大强度间歇后 6 小时","labelEn":"6h post-HIIT","values":{"ck":210,"bun":5.4,"gender":"female","hours":6}},
-  {"label":"耐力赛后 48 小时","labelEn":"48h post-endurance","values":{"ck":760,"bun":7.6,"gender":"female","hours":48}}],function(){ calc(); });
+  {"label":"耐力赛后 48 小时","labelEn":"48h post-endurance","values":{"ck":760,"bun":7.6,"gender":"female","hours":48}}],function(){ liveCalc(); });
 }
 var __pilaohuifuqushi_f0=(typeof calc==='function')?calc:null;
 if(__pilaohuifuqushi_f0){
