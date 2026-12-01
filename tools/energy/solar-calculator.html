@@ -150,7 +150,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="估算光伏系统发电量和收益">Estimate annual photovoltaic generation and payback from installed power, area, efficiency, electricity tariff and subsidy.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">光伏发电与收益估算（本页代码口径，按峰值日照小时）：日发电量=装机功率 P(W)×峰值日照小时×系统效率÷1000（kWh），峰值日照小时按城市选择、缺省 4.0h——面积输入仅作记录展示、不参与发电计算；月/年发电=日发电×30/×365；年收益=年发电×(电价+补贴)；安装成本=P×8（按 8 元/W）；回本年限=成本÷年收益；25 年总发电减排按 0.581kg CO₂/kWh 折算，月度分布乘季节因子再×0.85。校验：功率≤0 提示「请先输入功率」并中止。判据：无固定分级，收益随电价与补贴线性增加。</div>
+      <div class="formula-eq">光伏发电与收益估算（本页代码口径，按峰值日照小时）：日发电量=装机功率 P(W)×峰值日照小时×系统效率÷1000（kWh），峰值日照小时按城市选择、缺省 4.0h——面积输入仅作记录展示、不参与发电计算；月/年发电=日发电×30/×365；年收益=年发电×(电价+补贴)；安装成本=P×8（按 8 元/W）；回本年限=成本÷年收益；25 年总发电减排按 0.581kg CO₂/kWh 折算，月度分布乘季节因子再×0.85。校验：功率≤0、电价≤0、补贴为负或超出 0–2 元/kWh、效率超出 50–100% 均提示并中止；年收益≤0 时不展示负回本年限，标注「计算期内未回本」。判据：无固定分级，收益随电价与补贴线性增加。</div>
       <p class="formula-desc">估算光伏系统发电量和收益</p>
     </div>
 
@@ -298,15 +298,32 @@ function loadCity(i) {
 }
 
 function calc() {
-  const p = +document.getElementById('power').value || 0;
-  const a = +document.getElementById('area').value || 0;
-  const eff = (+document.getElementById('efficiency').value || 80) / 100;
-  const price = +document.getElementById('price').value || 0;
-  const subsidy = +document.getElementById('subsidy').value || 0;
+  const powerRaw = String(document.getElementById('power').value==null?'':document.getElementById('power').value).trim();
+  const areaRaw = String(document.getElementById('area').value==null?'':document.getElementById('area').value).trim();
+  const effRaw = String(document.getElementById('efficiency').value==null?'':document.getElementById('efficiency').value).trim();
+  const priceRaw = String(document.getElementById('price').value==null?'':document.getElementById('price').value).trim();
+  const subsidyRaw = String(document.getElementById('subsidy').value==null?'':document.getElementById('subsidy').value).trim();
+
+  const p = parseFloat(powerRaw);
+  const a = areaRaw === '' ? 0 : parseFloat(areaRaw);
+  const effNum = effRaw === '' ? 80 : parseFloat(effRaw);
+  const price = parseFloat(priceRaw);
+  const subsidy = subsidyRaw === '' ? 0 : parseFloat(subsidyRaw);
 
   // 默认峰值日照小时数
   const sunHours = window._selectedSunHours || 4.0;
-  if (p <= 0) { document.getElementById('solarViz').innerHTML=''; document.getElementById('result').innerHTML=''; ToolBox.showToast(i18nText('toast.msg813'), 'error'); return; }
+
+  function solarInvalid(msg){
+    document.getElementById('solarViz').innerHTML='';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';
+  }
+
+  if (powerRaw==='' || !isFinite(p) || p <= 0) { solarInvalid(i18nText('toast.msg813')); return; }
+  if (priceRaw==='' || !isFinite(price) || price <= 0) { solarInvalid('电价须为大于 0 的数值（元/kWh），请检查后再计算'); return; }
+  if (!isFinite(subsidy) || subsidy < 0 || subsidy > 2) { solarInvalid('补贴须为 0–2 元/kWh 之间的数值（留空按 0 元/kWh 计）'); return; }
+  if (!isFinite(effNum) || effNum < 50 || effNum > 100) { solarInvalid('系统效率须在 50–100% 之间'); return; }
+  if (!isFinite(a) || a < 0) { solarInvalid('面积不能为负数'); return; }
+  const eff = effNum / 100;
 
   // 日发电量
   const dailyKwh = p * sunHours * eff / 1000;
@@ -319,7 +336,7 @@ function calc() {
 
   // 回本周期 (假设 8 元/W 安装成本)
   const installCost = p * 8;
-  const paybackYears = installCost / yearlyIncome;
+  const paybackYears = yearlyIncome > 0 ? installCost / yearlyIncome : NaN;
 
   // 25年总收益
   const lifetimeKwh = yearlyKwh * 25;
@@ -374,11 +391,11 @@ function calc() {
     </div>
     <div class="result-block">
       <div class="result-label">回本周期</div>
-      <div class="result-value" style="font-size:14px;color:var(--success);">${paybackYears.toFixed(1)} 年</div>
+      <div class="result-value" style="font-size:14px;color:${isFinite(paybackYears)?'var(--success)':'var(--text-muted)'};">${isFinite(paybackYears)?paybackYears.toFixed(1)+' 年':'计算期内未回本'}</div>
     </div>
     <div class="result-block">
       <div class="result-label">25年总收益</div>
-      <div class="result-value" style="font-size:14px;color:var(--success);">¥ ${totalProfit.toFixed(0)}</div>
+      <div class="result-value" style="font-size:14px;color:${totalProfit>=0?'var(--success)':'var(--danger)'};">¥ ${totalProfit.toFixed(0)}</div>
     </div>
     <div class="result-block">
       <div class="result-label">25年减排</div>

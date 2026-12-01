@@ -306,8 +306,8 @@ const CASES = [
   {
     slug: "energy/wind-power-estimator",
     inputs: { windSpeed: "10", bladeRadius: "30", airDensity: "1.225", cpValue: "0.35" },
-    expect: ["2827.4", "606.1 kW"],
-    ref: "A = π×30² = 2827.4 m²；P = 0.5×1.225×2827.4334×10³×0.35 = 606131.0 W = 606.1 kW",
+    expect: ["2827.43", "606.1 kW"],
+    ref: "A = π×30² = 2827.43 m²（明细保留两位小数）；P = 0.5×1.225×2827.4334×10³×0.35 = 606131.0 W = 606.1 kW",
   },
 
   // ── 噪声分贝叠加 L = 10·log₁₀(Σ10^(Li/10)) ─────────────────────
@@ -364,14 +364,14 @@ const CASES = [
   {
     slug: "energy/assessor-water-quality",
     inputs: { tds: "1000", temp: "25", purpose: "industrial" },
-    expect: ["高 TDS", "≤1000 mg/L"],
-    ref: "TDS 1000 落在 (500,1000] → 高 TDS；限值参考写明 GB 5749 ≤1000 mg/L。"
+    expect: ["高 TDS", "不输出工业用水合格或超限结论"],
+    ref: "TDS 1000 落在 (500,1000] → 高 TDS（溶解性固体参考）；工业用途不套用 GB 5749 饮用限值，不输出合格/超限结论，限值行替换为非饮用用途说明。"
   },
   {
     slug: "energy/assessor-water-quality",
     inputs: { tds: "1001", temp: "25", purpose: "industrial" },
-    expect: ["超过 TDS 限值"],
-    ref: "TDS 1001 >1000 → 超过限值，不再声称可饮用。"
+    expect: ["很高 TDS", "不输出工业用水合格或超限结论"],
+    ref: "TDS 1001 >1000：工业用途不套用饮用「超过限值」结论，分层标为很高 TDS（溶解性固体参考），并提示须专项检测由专业人员核验。"
   },
   {
     slug: "energy/air-purifier-area",
@@ -885,14 +885,15 @@ const CASES = [
     "inputs": {
       "power": "42",
       "area": "42",
-      "efficiency": "42",
-      "price": "42",
-      "subsidy": "42"
+      "efficiency": "80",
+      "price": "0.6",
+      "subsidy": "0.1"
     },
     "expect": [
-      "度发电分布 1月 1 kWh 2月 1 kWh 3月 2 kWh 4月 2 kWh 5月 2 kWh 6月 2 kWh 7月 2 kWh 8月 2 kWh 9月 2 kWh 10月 2 kWh 11 1 kWh 12月 1 kWh"
+      "49 kWh",
+      "9.8 年"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"power\":\"42\",\"area\":\"42\",\"efficiency\":\"42\",\"price\":\"42\",\"subsidy\":\"42\"}，输出区含「度发电分布 1月 1 kWh 2月 1 kWh 3月 2 kWh 4月 2 kW…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"power\":\"42\",\"area\":\"42\",\"efficiency\":\"80\",\"price\":\"0.6\",\"subsidy\":\"0.1\"}：日发电=42×4.0×0.8/1000=0.1344 kWh，年发电≈49 kWh；年收益=49.056×0.7≈34.34 元，初投 42×8=336 元 ⇒ 回本≈9.8 年。默认态 5840 kWh/15.2 年均不命中。电价/补贴超范围（42）已被守卫拦截，不再进入计算。"
   },
   {
     "slug": "energy/thermal-efficiency",
@@ -956,9 +957,9 @@ const CASES = [
 ,
 {
   "slug": "energy/solar-calculator",
-  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/' +'tools/energy/solar-calculator.html','utf8');var i=h.indexOf('if (p <= 0)');var s=i>=0?h.slice(i,i+200):'';var ok=s.indexOf(\"getElementById('solarViz').innerHTML=''\")>=0&&s.indexOf(\"getElementById('result').innerHTML=''\")>=0;document.getElementById('__tbProbe').textContent='SOLCLR '+(ok?'OK':'BAD');})();"],
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/' +'tools/energy/solar-calculator.html','utf8');var i=h.indexOf('function solarInvalid');var s=i>=0?h.slice(i,i+260):'';var ok=s.indexOf(\"getElementById('solarViz').innerHTML=''\")>=0&&s.indexOf(\"getElementById('result').innerHTML=\")>=0;document.getElementById('__tbProbe').textContent='SOLCLR '+(ok?'OK':'BAD');})();"],
   "expect": ["SOLCLR OK"],
-  "ref": "第1345批 solar-calculator p<=0 早退原只 showToast，不清 #solarViz/#result(收益卡+月度分布)。"
+  "ref": "第2批 solar-calculator：电价/补贴/效率/面积守卫统一走 solarInvalid()，早退须同时清空 #solarViz 与 #result（收益卡+月度分布），不得残留旧结果。"
 }
 ,
 {
@@ -1008,7 +1009,22 @@ const CASES = [
     expect:["160.00", "按 20 天估算电费"], ref:"每日重复：日电费=10.00×0.8=8.00 元，按 20 天估算=160.00 元；天数由输入决定，不再硬编码 30。" },
 
   { slug:"energy/heat-energy-q", inputs:{m:"2", c:"4186", dT:"-15"},
-    expect:["-125580.00", "放热", "125580.00"], ref:"冷却 ΔT=末温−初温=−15 K：Q=2×4186×(−15)=−125580.00 J（放热），需移除热量 |Q|=125580.00 J。" }
+    expect:["-125580.00", "放热", "125580.00"], ref:"冷却 ΔT=末温−初温=−15 K：Q=2×4186×(−15)=−125580.00 J（放热），需移除热量 |Q|=125580.00 J。" },
+
+  // ── 第2批 energy：电价/补贴范围校验、错误态清快照、零用电均价、非饮用用途分级 ──
+  { slug:"energy/solar-calculator",
+    clicks:["document.getElementById('power').value='5000';document.getElementById('price').value='-0.2';document.getElementById('subsidy').value='0';calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SOLPRICE '+(h.indexOf('电价须为大于 0')>=0?'OK':'BAD');"],
+    expect:["SOLPRICE OK"], ref:"电价 ≤0 须提示并中止，不得输出收益/回本结论。" },
+  { slug:"energy/solar-calculator",
+    clicks:["document.getElementById('power').value='5000';document.getElementById('price').value='0.5';document.getElementById('subsidy').value='-0.05';calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SOLSUB '+(h.indexOf('补贴须为 0–2')>=0?'OK':'BAD');"],
+    expect:["SOLSUB OK"], ref:"补贴为负须提示并中止；补贴留空按 0 计属合法。" },
+  { slug:"energy/energy-calculator",
+    clicks:["var ids=['cf_electric','cf_gas','cf_km','cf_fuel'];document.getElementById('cf_electric').value='100';calcCarbon();var before=String(carbonResultText||'');ids.forEach(function(id){document.getElementById(id).value='';});calcCarbon();var after=String(carbonResultText||'');document.getElementById('__tbProbe').textContent='ECLEAN '+((before!==''&&after==='')?'OK':'BAD b='+before.slice(0,20)+' a='+after);"],
+    expect:["ECLEAN OK"], ref:"碳足迹子计算器：有效计算后清空全部输入再算，复制快照 carbonResultText 须清空，错误态不得复制上一次结果。" },
+  { slug:"energy/calculator-calc-power-usage", inputs:{usage:"0",tier1:"240",tier2:"400",p1:"0.5",p2:"0.6",p3:"0.8"},
+    expect:["不适用"], ref:"零用电：平均单价分母为 0，标「不适用」，不兜底成 0.0000；档位标签仅描述阶梯，不作能效判断。" },
+  { slug:"energy/assessor-water-quality", inputs:{tds:"1500",temp:"25",purpose:"agriculture"},
+    expect:["很高 TDS", "不输出灌溉用水合格或超限结论"], ref:"灌溉用途 TDS>1000：不套用饮用水超限结论，分层为很高 TDS（溶解性固体参考），并提示须专项检测核验。" }
 ];
 
 async function main() {
