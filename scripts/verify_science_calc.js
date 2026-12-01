@@ -3902,6 +3902,46 @@ const CASES = [
     expect: ["TRIGHYP_OK"],
     ref: "第75批：页面未实现 sinh/cosh/tanh，说明改为只描述已有的 sin/cos/tan、倒数函数与反函数；旧版文案宣称支持双曲函数，与实际能力不符。"
   },
+  {
+    slug: "science/polar-day-night",
+    inputs: { inputLat: "70", hemisphere: "S" },
+    clicks: ["setPreset(70,'N')"],
+    expect: ["极昼天数", "极夜天数", "70°N"],
+    ref: "第76批：北半球预设同时把半球选择器设为 N，南半球状态下点击 70°N 后纬度=70、半球=N 并输出极昼/极夜天数；旧版只写纬度数值，半球仍为 S，季节与按钮名称相反。"
+  },
+  {
+    slug: "science/science-pressure-converter",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/science-pressure-converter.html','utf8');document.getElementById('val').value='PRESSDAT_'+((h.indexOf('压力基准：表压与绝压')>=0&&h.indexOf('不会自动加上或减去大气压')>=0&&h.indexOf('101.325 kPa')>=0)?'OK':'BAD');"],
+    expect: ["PRESSDAT_OK"],
+    ref: "第76批：页面明确所有换算保持输入基准，表压/绝压不会自动互换，并给出表压=绝压−参考大气压与 1 atm 下 0 表压=101.325 kPa 绝压的口径；旧版只做单位比例换算，无基准说明。"
+  },
+  {
+    slug: "science/matrix-calculator",
+    inputs: {},
+    clicks: ["var o=matrixPower([[-1,0],[0,-1]],9007199254740993n),e=matrixPower([[-1,0],[0,-1]],9007199254740992n);document.getElementById('output').innerHTML='MATBIG_'+((o[0][0]===-1&&o[1][1]===-1&&e[0][0]===1&&e[1][1]===1)?'OK':'BAD');"],
+    expect: ["MATBIG_OK"],
+    ref: "第76批：幂次用 BigInt 精确解析并折半；以 -I 为底，奇数 9007199254740993 得 -I，偶数 9007199254740992 得 I。旧版 Number 把奇数舍入成偶数，结果错为 I。"
+  },
+  {
+    slug: "science/ohms-law-calculator",
+    inputs: { v: "1", i: "0.000001" },
+    clicks: ["setCalcVar('r');document.getElementById('v').value='1';document.getElementById('i').value='0.000001';calc()"],
+    expect: ["1.00 μS", "1.00 μC"],
+    ref: "第76批：电导 1 μS、1 秒电荷 1 μC 按量级选择 μS/μC，不再显示 0.00 mS / 0.00 mC；主结果、详情、复制与导出共用 fmtConductance / fmtCharge。"
+  },
+  {
+    slug: "science/exp-calculator",
+    inputs: { x: "710" },
+    expect: ["e^(−710)", "4.476286e-309", "溢出（超出"],
+    ref: "第76批：e^710 溢出时主结果显示明确的溢出说明，步骤中的 e^(-710) 直接用 exp(-710)=4.476e-309，与结果卡片一致；旧版步骤用 1/e^710 得 0，与卡片非零值矛盾。"
+  },
+  {
+    slug: "science/exp-calculator",
+    inputs: { x: "800" },
+    expect: ["下溢提示"],
+    ref: "第76批：x=800 时 e^(-800) 下溢为 0，页面提示该值小于最小非零双精度数、数学上仍为正，避免把 0 当成精确结果。"
+  },
 ];
 
 // ---------------------------------------------------------------- main

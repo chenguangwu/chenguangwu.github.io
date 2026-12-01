@@ -441,7 +441,7 @@ function switchTab(tab,btn){
   document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('tab-'+tab).classList.add('active');
-  btn.classList.add('active');
+  if(btn)btn.classList.add('active');
   if(tab==='history')renderHistory();
 }
 
@@ -489,6 +489,24 @@ function fmtResistance(v){
   return (v*1e6).toFixed(2)+' μΩ';
 }
 
+function fmtConductance(g){
+  var a=Math.abs(g);
+  if(!isFinite(g)) return '—';
+  if(a>=1) return g.toFixed(3)+' S';
+  if(a>=0.001) return (g*1000).toFixed(2)+' mS';
+  if(a>=1e-6) return (g*1e6).toFixed(2)+' μS';
+  if(a>=1e-9) return (g*1e9).toFixed(2)+' nS';
+  return g.toExponential(3)+' S';
+}
+function fmtCharge(q){
+  var a=Math.abs(q);
+  if(!isFinite(q)) return '—';
+  if(a>=1) return q.toFixed(2)+' C';
+  if(a>=0.001) return (q*1000).toFixed(2)+' mC';
+  if(a>=1e-6) return (q*1e6).toFixed(2)+' μC';
+  if(a>=1e-9) return (q*1e9).toFixed(2)+' nC';
+  return q.toExponential(3)+' C';
+}
 function fmtPower(v){
   const a=Math.abs(v);
   if(a>=1e6)return (v/1e6).toFixed(2)+' MW';
@@ -548,8 +566,8 @@ function calc(){
   const __g8=fmtPower(P);document.getElementById('resP').textContent=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
   // 标签为「1小时能耗」：E=P(W)×1h=P(Wh)，直接以能量单位显示，不再拼 '/h'（量纲错误）。
   const __g9=fmtEnergy(E);document.getElementById('resE').textContent=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
-  const __g10=G>=1?G.toFixed(3)+' S':(G*1000).toFixed(2)+' mS';document.getElementById('resG').textContent=(typeof __g10==='number'?(isFinite(__g10)?__g10:'—'):String(__g10).replace(/Infinity|NaN/g,'—'));
-  const __g11=Q>=1?Q.toFixed(2)+' C':(Q*1000).toFixed(2)+' mC';document.getElementById('resQ').textContent=(typeof __g11==='number'?(isFinite(__g11)?__g11:'—'):String(__g11).replace(/Infinity|NaN/g,'—'));
+  const __g10=fmtConductance(G);document.getElementById('resG').textContent=(typeof __g10==='number'?(isFinite(__g10)?__g10:'—'):String(__g10).replace(/Infinity|NaN/g,'—'));
+  const __g11=fmtCharge(Q);document.getElementById('resQ').textContent=(typeof __g11==='number'?(isFinite(__g11)?__g11:'—'):String(__g11).replace(/Infinity|NaN/g,'—'));
   
   const varNames={v:'电压',i:'电流',r:'电阻'};
   const varUnits={v:fmtVolt(calcV),i:fmtCurrent(calcI),r:fmtResistance(calcR)};
@@ -559,12 +577,12 @@ function calc(){
     <div><strong>电流 I：</strong>${fmtCurrent(calcI)}</div>
     <div><strong>电阻 R：</strong>${fmtResistance(calcR)}</div>
     <div><strong>功率 P：</strong>${fmtPower(P)} (P = V×I)</div>
-    <div><strong>电导 G：</strong>${G>=1?G.toFixed(4)+' S':(G*1000).toFixed(2)+' mS'} (G = 1/R)</div>
+    <div><strong>电导 G：</strong>${fmtConductance(G)} (G = 1/R)</div>
     <div><strong>每小时能耗：</strong>${fmtEnergy(E)} (${E>=0.001?(E/1000).toFixed(6):'~0'} 度电)</div>
-    <div><strong>每秒电荷量：</strong>${Q>=1?Q.toFixed(3)+' 库仑':(Q*1000).toFixed(2)+' mC'} (Q = I×t)</div>
+    <div><strong>每秒电荷量：</strong>${fmtCharge(Q)} (Q = I×t)</div>
   `;document.getElementById('resultDetail').innerHTML=(typeof __g12==='number'?(isFinite(__g12)?__g12:'—'):String(__g12).replace(/Infinity|NaN/g,'—'));
   
-  lastResult={V:calcV,I:calcI,R:calcR,P:P,P_str:fmtPower(P),G:G,calcVar,V_str:fmtVolt(calcV),I_str:fmtCurrent(calcI),R_str:fmtResistance(calcR)};
+  lastResult={V:calcV,I:calcI,R:calcR,P:P,P_str:fmtPower(P),G:G,G_str:fmtConductance(G),Q:Q,Q_str:fmtCharge(Q),calcVar,V_str:fmtVolt(calcV),I_str:fmtCurrent(calcI),R_str:fmtResistance(calcR)};
 }
 
 function copyResult(){
@@ -574,7 +592,8 @@ function copyResult(){
 电流 I: ${lastResult.I_str}
 电阻 R: ${lastResult.R_str}
 功率 P: ${lastResult.P_str || lastResult.P}
-电导 G: ${lastResult.G>=1?lastResult.G.toFixed(4)+' S':(lastResult.G*1000).toFixed(2)+' mS'}`;
+电导 G: ${lastResult.G_str}
+1秒电荷量: ${lastResult.Q_str}`;
   ToolBox.copyText(text);
   }
 
@@ -676,7 +695,8 @@ function __ohmsExport(){
   _row(en?'Current (I)':'电流 I', lastResult.I, 'A');
   _row(en?'Resistance (R)':'电阻 R', lastResult.R, 'Ω');
   _row(en?'Power (P)':'功率 P', lastResult.P, 'W');
-  _row(en?'Conductance (G)':'电导 G', lastResult.G, 'S');
+  _row(en?'Conductance (G)':'电导 G', lastResult.G_str, '');
+  _row(en?'Charge in 1 s (Q)':'1秒电荷量 Q', lastResult.Q_str, '');
   var cv={v:en?'Solve: Voltage':'求解量: 电压',i:en?'Solve: Current':'求解量: 电流',r:en?'Solve: Resistance':'求解量: 电阻'}[lastResult.calcVar]||'';
   _row(cv, '', '');
   TBKit.util.exportTable('#ohmsHidden', en?'ohms-law-result.csv':'欧姆定律计算结果.csv');
