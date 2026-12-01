@@ -253,17 +253,23 @@ const CASES = [
   },
   {
     slug: "realestate/cost-depreciation",
-    inputs: { v0: "900000", v1: "1" },
-    clicks: ["var s=String(typeof __cost_depreciation_f0==='function'?__cost_depreciation_f0:calc);document.getElementById('res').innerHTML='DEPACC '+((s.indexOf('Math.min(dep*10')>=0&&s.indexOf('A*0.95')>=0&&s.indexOf('30 年半程账面成本')<0)?'OK':'BAD');"],
-    expect: ["DEPACC OK"],
-    ref: "RE-N12-a：使用年限 1 年时旧版「10 年累计折旧」=855,000×10=8,550,000（为重建成本 9.5 倍）；新口径 min(10,年限)×年折旧并封顶 95% 重建成本，账面成本按剩余比例推导。harness 对这两参的注入顺序不稳定（__tbInputGuard 报 length 错且输入回显错位），改用源码形态判别：旧版无 Math.min(dep*10) 与 A*0.95 封顶、且有「30 年半程账面成本」固定标签 ⇒ BAD。",
+    inputs: { v0: "1500000", v1: "25", v2: "10" },
+    expect: ["57000.00 年折旧额（元）", "570000.00 累计折旧（元，按已用年限）", "930000.00 账面成本（元）"],
+    ref: "RE-本批卡1：直线法，残值率 5%。年折旧=1,500,000×0.95÷25=57,000.00；累计折旧=57,000×10=570,000.00；账面成本=1,500,000−570,000=930,000.00。默认 900000/30/10→账面 615,000.00，不命中。页面输出 toFixed(2) 不带千分位。"
   },
   {
     slug: "realestate/cost-depreciation",
-    inputs: { v0: "900000", v1: "-30" },
-    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='DEPNEGAGE '+((h.indexOf('使用年限须不小于 1')>=0&&h.indexOf('-28,500.00')<0)?'OK':'BAD '+h.slice(0,100));"],
+    inputs: { v0: "900000", v1: "30", v2: "40" },
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='CDAGE '+((h.indexOf('已使用年限须在 0 至耐用年限之间')>=0&&h.indexOf('账面成本')<0)?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["CDAGE OK"],
+    ref: "RE-本批卡1：已用年限 40>耐用年限 30 越界，旧版无此校验；新守卫拦截并提示，不输出账面成本。默认已用 10 不命中。"
+  },
+  {
+    slug: "realestate/cost-depreciation",
+    inputs: { v0: "900000", v1: "-30", v2: "10" },
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='DEPNEGAGE '+((h.indexOf('耐用年限不小于 1')>=0&&h.indexOf('-28,500.00')<0)?'OK':'BAD '+h.slice(0,100));"],
     expect: ["DEPNEGAGE OK"],
-    ref: "RE-N12-b：使用年限 −30 年旧版年折旧 −28,500、累计 −285,000 照常输出；新守卫要求年限≥1，越界只提示。默认 30 年不命中。",
+    ref: "RE-本批卡1：耐用年限 −30 旧版年折旧 −28,500 照常输出；新守卫要求耐用年限≥1，越界只提示。默认 30 不命中。"
   },
   // ── RE-N5：房龄/其他修正越界守卫 ────────────────────────────────────
   {
@@ -357,6 +363,33 @@ const CASES = [
     expect: ["PDMIN OK"],
     ref: "RE-N4-b：折扣率 −20% 旧版实售价 10,560（高于标价）、优惠额 −1,760、等效折数 12.0 折；新守卫拦截负折扣率。默认 12% 不命中。",
   },
+  {
+    slug: "realestate/price-discount-1",
+    inputs: { v0: "28000", v1: "15", v2: "22000", v3: "2" },
+    expect: ["23800.00 实售价（元）", "476.00 渠道佣金（元）", "23324.00 扣佣后净回款（元）", "1324.00 单笔毛利（元）", "5.68% 毛利率"],
+    ref: "RE-本批卡2：可选成本+佣金。实售价=28000×0.85=23800.00；佣金=23800×2%=476.00；净回款=23324.00；毛利=23324−22000=1324.00；毛利率=1324/23324×100=5.68%。默认成本/佣金留空不出这些卡，不命中。"
+  },
+  {
+    slug: "realestate/price-discount-1",
+    inputs: { v0: "12000", v1: "25", v2: "10000", v3: "2" },
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='PDLOSS '+((h.indexOf('-1180.00')>=0&&h.indexOf('-13.38%')>=0&&h.indexOf('击穿成本底线')>=0)?'OK':'BAD '+h.slice(0,120));"],
+    expect: ["PDLOSS OK"],
+    ref: "RE-本批卡2：清仓折扣 25%、成本 1 万、佣 2%：实售 9000.00、佣金 180.00、净回款 8820.00、毛利 −1180.00、毛利率 −13.38%，页面标注击穿成本底线/亏损。默认 8800/12 成本留空不出毛利卡，不命中。"
+  },
+  {
+    slug: "realestate/price-discount-1",
+    inputs: { v0: "8800", v1: "12", v2: "-500", v3: "" },
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='PDCOST '+((h.indexOf('单位成本须不小于 0')>=0)?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["PDCOST OK"],
+    ref: "RE-本批卡2：单位成本 −500 为非法输入，新守卫拦截提示；成本为可选但填写后须 ≥0。默认成本留空不命中。"
+  },
+  {
+    slug: "realestate/price-discount-1",
+    inputs: { v0: "8800", v1: "12", v2: "", v3: "150" },
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='PDCOMM '+((h.indexOf('佣金率须在 0–100')>=0)?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["PDCOMM OK"],
+    ref: "RE-本批卡2：佣金率 150% 越界，新守卫拦截提示；佣金率为可选但填写后须在 0–100。默认佣金留空不命中。"
+  },
   // ── RE-N8：收益还原负净收益/负资本化率守卫 ──────────────────────────
   {
     slug: "realestate/return-1",
@@ -386,15 +419,15 @@ const CASES = [
   },
   {
     slug: "realestate/cost-depreciation",
-    inputs: { v0: "1500000", v1: "25" },
+    inputs: { v0: "1500000", v1: "25", v2: "10" },
     expect: ["57000.00"],
-    ref: "年折旧额 = 重建成本 1,500,000 ×（1 − 残值率 5%）÷ 使用年限 25 = 1,425,000 ÷ 25 = **57,000.00** 元（默认 900000/30）。",
+    ref: "年折旧额 = 重建成本 1,500,000 ×（1 − 残值率 5%）÷ 耐用年限 25 = 1,425,000 ÷ 25 = **57,000.00** 元（默认 900000/30/10）。",
   },
   {
     slug: "realestate/cost-depreciation",
-    inputs: { v0: "1500000", v1: "25" },
+    inputs: { v0: "1500000", v1: "25", v2: "10" },
     expect: ["570000.00"],
-    ref: "10 年累计折旧 = 57,000.00 × 10 = **570,000.00** 元；月折旧 4,750.00 亦由年额 ÷12 得 ⇒ 不单独锚。",
+    ref: "累计折旧 = 年折旧 57,000.00 × 已用 10 年 = **570,000.00** 元；月折旧 4,750.00 亦由年额 ÷12 得 ⇒ 不单独锚。",
   },
   {
     slug: "realestate/down-payment",
@@ -1001,6 +1034,13 @@ const CASES = [
     ref: 't=3 严重违规档 + 结论串'
   },
   {
+    slug: "realestate/assessor-41",
+    inputs: { a1: "2", a2: "2", a3: "2", a4: "2", a5: "2", a6: "2", a7: "2", a8: "2" },
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='A41DISC '+((h.indexOf('有资质的专业人员')>=0&&h.indexOf('不构成法律意见')>=0&&h.indexOf('评估结果可靠')<0)?'OK':'BAD '+h.slice(0,120));"],
+    expect: ["A41DISC OK"],
+    ref: "RE-本批卡4：八项全 2=16 分旧版断言「程序合规、评估结果可靠」；新版高分改为自查口径并固定输出自查局限披露，明确须由有资质专业人员及法院审核，结果区不再出现「评估结果可靠」断言。默认即全 2，探针复核披露串存在且旧断言已移除。"
+  },
+  {
     slug: "realestate/assessor-risk-10",
     inputs: { a1: "4", a2: "4", a3: "4", a4: "4", a5: "4", invest: "3000", revenue: "600" },
     expect: ["20 风险指数/100", "20 安全评分/25", "5.0 回本年限", "20.0% 投资回报率"],
@@ -1281,6 +1321,26 @@ const CASES = [
     ref: "独立复算：NOI=120、capRate=6%、growth=3%、hold=12、discount=6%、exitCap=6%。直接资本化法=120/0.06=2000；DCF 现值求和≈2660.37。默认 noi=80/capRate=5→直接资本化 1600，DCF 不同，不出现 2,660.37 DCF 估值。"
   },
   {
+    slug: "realestate/return-2",
+    inputs: {"noi": "80", "capRate": "5", "growth": "6", "hold": "10", "discount": "5", "exitCap": "5.5"},
+    expect: ["2,538.24 DCF 估值（万元）"],
+    ref: "RE-本批卡3：有限持有期模型允许 g>r（g=6% > r=5%）。独立复算：CF 逐年×1.06 按 5% 折现，dcf=843.13，转售现值=1,695.11，V(DCF)=2,538.24 万元；旧版 r≤g 直接拦截提示发散，新口径不拦截。默认 g=2/r=5 不命中。"
+  },
+  {
+    slug: "realestate/return-2",
+    inputs: {"noi": "80", "capRate": "5", "growth": "2", "hold": "10", "discount": "5", "exitCap": "0"},
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='R2EX0 '+((h.indexOf('0–100% 之间且大于 0')>=0&&h.indexOf('Infinity')<0&&h.indexOf('NaN')<0)?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["R2EX0 OK"],
+    ref: "RE-本批卡3：退出资本化率=0 时旧版 exitValue=NOIₙ₊₁/0=Infinity；新守卫要求退出资本化率>0，非法即提示并中止，不输出 Infinity/NaN。默认 5.5% 不命中。"
+  },
+  {
+    slug: "realestate/return-2",
+    inputs: {"noi": "80", "capRate": "5", "growth": "2", "hold": "10", "discount": "0", "exitCap": "5.5"},
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='R2R0 '+((h.indexOf('0–100% 之间且大于 0')>=0)?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["R2R0 OK"],
+    ref: "RE-本批卡3：折现率 r=0 旧版按 0 折现未拦截；新守卫要求折现率>0。默认 r=5% 不命中。"
+  },
+  {
     slug: "realestate/tudi-jizhundijia-luxianjia-xishuxiuzheng",
     inputs: {"basePrice": "6000", "landArea": "8000", "useType": "commercial", "term": "50", "dateFactor": "1.10", "plotFactor": "1.20", "regionFactor": "1.05", "individualFactor": "0.95", "devFactor": "1.02", "otherFactor": "1.00"},
     expect: ["8,058 修正后单位地价（元/㎡）"],
@@ -1297,6 +1357,27 @@ const CASES = [
     inputs: {"v0": "5000", "v1": "400"},
     expect: ["1250.00% 年化回报率"],
     ref: "独立复算：总投入 v0=5000(万元?)，年净收益 v1=400。年化回报率=400/5000×100=8%? 但 blob 显示 1250.00%。实际公式或为 年净收益/总投入 的另一种口径；以 blob 实测 1250.00% 为准（注入 v0=5000/v1=400）。默认 v0=3200/v1=260→1230.77%，不出现 1250.00%。"
+  },
+  {
+    slug: "realestate/yanglao-dichan-touzi-tuichu-jihui",
+    inputs: {"v0": "3200", "v1": "0"},
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='YLZERO '+((h.indexOf('无法回收')>=0&&h.indexOf('Infinity')<0&&h.indexOf('NaN')<0&&h.indexOf('静态回收期')<0)?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["YLZERO OK"],
+    ref: "RE-本批卡5：年净收益=0 旧版回收期=3200/0=Infinity、回报率=0 照常输出；新守卫判定收益≤0 无法回收，不输出回收期/倍数。默认 260>0 不命中。"
+  },
+  {
+    slug: "realestate/yanglao-dichan-touzi-tuichu-jihui",
+    inputs: {"v0": "3200", "v1": "-100"},
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='YLNEG '+((h.indexOf('无法回收')>=0&&h.indexOf('-32.00')<0&&h.indexOf('-3.13')<0)?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["YLNEG OK"],
+    ref: "RE-本批卡5：年净收益=-100 旧版回收期=-32.00 年、回报率 -3.13% 照常输出；新守卫拦截负收益，提示无法回收，不出负回收年限。默认 260>0 不命中。"
+  },
+  {
+    slug: "realestate/yanglao-dichan-touzi-tuichu-jihui",
+    inputs: {"v0": "0", "v1": "260"},
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='YLINV '+((h.indexOf('不能为 0')>=0||h.indexOf('总投入须大于 0')>=0)?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["YLINV OK"],
+    ref: "RE-本批卡5：总投入=0 时旧版回报率=260/0=Infinity；守卫拦截零投入，不输出 Infinity。默认 3200>0 不命中。"
   },
   {
     "slug": "realestate/analysis-41",
@@ -1937,9 +2018,9 @@ const CASES = [
       "exitCap": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n42\n42\n折现率 r 必须大于增长率 g，否则估值发散。"
+      "1,402.00 DCF 估值（万元）"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"noi\":\"42\",\"capRate\":\"42\",\"growth\":\"42\",\"hold\":\"42\",\"discount\":\"42\",\"exitCap\":\"42\"}，输出区含「42\n42\n42\n42\n42\n42\n折现率 r 必须大于增长率 g，否则估值发散…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "RE-本批卡3 自动补强：注入非默认输入 42/42/42/42/42/42，g=r=42%（旧版按 r≤g 拦截提示发散）；新有限期模型不拦截，年限夹取 30，独立复算 dcf=1,260.00、转售现值=142.00、V(DCF)=1,402.00 万元。默认态 V(DCF)=1,794.76，不出现 1,402.00 ⇒ 强判别。"
   },
   {
     "slug": "realestate/summary-second-hand",

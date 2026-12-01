@@ -135,16 +135,19 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;--tool-accent-dark:#FF6B35;">
     <h2 data-zh="💰 成本（重建成本/折旧）法">💰 Cost Approach with Depreciation</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按重建成本与使用年限以年限法计提年折旧与累计折旧。">Value property by the cost approach: replacement cost minus depreciation; for insurance and asset accounting.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按重建成本、耐用年限与已使用年限以直线法计提年折旧、累计折旧与账面成本。">Value property by the cost approach: replacement cost minus straight-line depreciation over the used age; for insurance and asset accounting.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">重建成本折旧（本页代码口径，生效为后段覆盖版，残值率固定 5% 并非独立输入）：年折旧额=重建成本×(1−5%)÷使用年限；月折旧额=年折旧÷12；10 年累计折旧=min(10, 使用年限)×年折旧并封顶 95% 重建成本；账面成本=重建成本×(1−95%×min(30, 使用年限)÷使用年限)，年限≥30 时剩残值 5%。校验：重建成本大于 0、使用年限不小于 1，否则提示并中止。判据：无固定分级，年限越长年折旧越小，四项结果均保留 2 位小数。</div>
-      <p class="formula-desc">输入两个参数，自动计算常用结果</p>
+      <div class="formula-eq">重建成本折旧（直线折旧法，残值率固定 5%，并非独立输入）：年折旧额=重建成本×(1−5%)÷经济耐用年限；月折旧额=年折旧÷12；累计折旧=min(年折旧×已使用年限, 重建成本×95%)；账面成本=重建成本−累计折旧。校验：重建成本&gt;0、耐用年限≥1、已使用年限在 0 至耐用年限之间，否则提示并中止。判据：无固定分级，年限越长年折旧越小，四项结果均保留 2 位小数。</div>
+      <p class="formula-desc">输入重建成本、耐用年限与已使用年限，自动计提年折旧、累计折旧与账面成本</p>
     </div>
     <div class="input-row">
       <div><label for="v0">重建成本（元）</label><input type="number" id="v0" value="900000" step="any" oninput="calc()" enterkeyhint="done" aria-label="重建成本" placeholder="如 900000"></div>
-      <div style="display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;"><button class="btn" type="button" onclick="swapValues()" title="互换 A/B" aria-label="互换 A/B" style="padding:10px 12px;">⇄</button></div>
-      <div><label for="v1">使用年限（年）</label><input type="number" id="v1" value="30" step="any" oninput="calc()" enterkeyhint="done" aria-label="折旧" placeholder="如 30"></div>
+      <div style="display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;"><button class="btn" type="button" onclick="swapValues()" title="互换重建成本与年限" aria-label="互换重建成本与年限" style="padding:10px 12px;">⇄</button></div>
+      <div><label for="v1">经济耐用年限（年）</label><input type="number" id="v1" value="30" step="any" oninput="calc()" enterkeyhint="done" aria-label="耐用年限" placeholder="如 30"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="v2">已使用年限（年）</label><input type="number" id="v2" value="10" step="any" oninput="calc()" enterkeyhint="done" aria-label="已使用年限" placeholder="如 10"></div>
     </div>
     <div class="toolbar">
       <div id="cost_depreciationPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__cost_depreciationExport()">导出明细 CSV</button>
@@ -152,7 +155,7 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="result-box" id="res"></div> <div id="cost_depreciationTable"></div> <div id="cost_depreciationDiff"></div> <div id="cost_depreciationChart"></div> <div id="cost_depreciationHist"></div>
-    <div class="info-box">💡 年折旧 = 重建成本 ×（1 − 残值率 5%）÷ 使用年限；月折旧 = 年折旧 ÷ 12；10 年累计折旧 = 年折旧 × 10。</div>
+    <div class="info-box">💡 直线折旧法（残值率固定 5%）：年折旧 = 重建成本 ×（1 − 5%）÷ 耐用年限；累计折旧 = 年折旧 × 已使用年限（封顶折旧总额 95%）；账面成本 = 重建成本 − 累计折旧。折旧年限、残值率为模型假设，未含装修改良、功能性贬值与功能性损耗。</div>
 <div class="tool-notes" style="--tool-accent:#B23A08;">
   <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
   <ul>
@@ -172,7 +175,7 @@
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
-  var _REQ=['v0', 'v1'];
+  var _REQ=['v0', 'v1', 'v2'];
   for(var _i=0;_i<_ids.length;_i++){
     var _e=document.getElementById(_ids[_i]);
     if(!_e) continue;
@@ -230,7 +233,7 @@ function __tbInputGuardCore(_ids,_labels){
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
-  var _REQ=['v0', 'v1'];
+  var _REQ=['v0', 'v1', 'v2'];
   for(var _i=0;_i<_ids.length;_i++){
     var _e=document.getElementById(_ids[_i]);
     if(!_e) continue;
@@ -283,17 +286,19 @@ function __tbInputGuardCore(_ids,_labels){
 function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;}
 function getV0(){return parseFloat(document.getElementById('v0').value);}
 function getV1(){return parseFloat(document.getElementById('v1').value);}
+function getV2(){var e=document.getElementById('v2');return e?parseFloat(e.value):NaN;}
 function setInvalid(el,invalid){
   if(!el)return;
   if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}
   else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}
 }
 function readInputs(){
-  var a=getV0(),b=getV1();
-  var elA=document.getElementById('v0'),elB=document.getElementById('v1');
+  var a=getV0(),b=getV1(),c=getV2();
+  var elA=document.getElementById('v0'),elB=document.getElementById('v1'),elC=document.getElementById('v2');
   setInvalid(elA,isNaN(a));
   setInvalid(elB,isNaN(b));
-  return {a:isNaN(a)?0:a,b:isNaN(b)?0:b,valid:!isNaN(a)&&!isNaN(b)};
+  setInvalid(elC,isNaN(c));
+  return {a:isNaN(a)?0:a,b:isNaN(b)?0:b,c:isNaN(c)?0:c,valid:!isNaN(a)&&!isNaN(b)&&!isNaN(c)};
 }
 function copyRes(){
   var text=document.getElementById('res').innerText;
@@ -303,8 +308,10 @@ function copyRes(){
 function resetAll(){
   document.getElementById('v0').value=900000;
   document.getElementById('v1').value=30;
+  document.getElementById('v2').value=10;
   setInvalid(document.getElementById('v0'),false);
   setInvalid(document.getElementById('v1'),false);
+  setInvalid(document.getElementById('v2'),false);
   calc();
   ToolBox.showToast(i18nText(), 'info');
 }
@@ -318,12 +325,12 @@ function swapValues(){
 function historyKey(){
   try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}
 }
-function saveHistory(a,b){
+function saveHistory(a,b,c){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={a:a,b:b,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={a:a,b:b,c:(typeof c==='number'?c:''),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -338,17 +345,18 @@ function renderHistory(){
     if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
     var html='<div class="history-list">';
     list.forEach(function(h){
-      html+='<div class="history-item" onclick="restoreHistory('+h.a+','+h.b+')">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">A='+h.a+' &nbsp; B='+h.b+'</div></div>'+
+      html+='<div class="history-item" onclick="restoreHistory('+h.a+','+h.b+','+(h.c==null?'10':h.c)+')">'+
+        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">重建='+h.a+' &nbsp; 年限='+h.b+' &nbsp; 已用='+(h.c==null?'—':h.c)+'</div></div>'+
         '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
     });
     html+='</div>';
     const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
 }
-function restoreHistory(a,b){
+function restoreHistory(a,b,c){
   document.getElementById('v0').value=a;
   document.getElementById('v1').value=b;
+  var elC=document.getElementById('v2'); if(elC)elC.value=(c==null?'10':c);
   calc();
   ToolBox.showToast(i18nText(), 'info');
 }
@@ -365,39 +373,45 @@ document.addEventListener('DOMContentLoaded',function(){
     if(e.key==='Enter'){e.preventDefault();calc();}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();copyRes();}
   });
+  var __v2=document.getElementById('v2');
+  if(__v2)__v2.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();calc();}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();copyRes();}
+  });
 });
 </script>
 <script>
 /* 真实业务计算逻辑（页内独占，覆盖通用两参脚本） */
 function calc(){
-    var __ig=__tbInputGuard(['v0', 'v1'],["重建成本（元）", "使用年限（年）"]);if(__ig){const __g6=__ig;ToolBox.setResult("res",(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—')));return;}
-var e0=document.getElementById('v0'),e1=document.getElementById('v1');
-  var A=e0?parseFloat(e0.value):NaN,B=e1?parseFloat(e1.value):NaN;
+    var __ig=__tbInputGuard(['v0', 'v1', 'v2'],["重建成本（元）", "经济耐用年限（年）", "已使用年限（年）"]);if(__ig){const __g6=__ig;ToolBox.setResult("res",(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—')));return;}
+var e0=document.getElementById('v0'),e1=document.getElementById('v1'),e2=document.getElementById('v2');
+  var A=e0?parseFloat(e0.value):NaN,B=e1?parseFloat(e1.value):NaN,C=e2?parseFloat(e2.value):NaN;
   var box=document.getElementById('res');
   if(!box)return;
-  if(!isFinite(A)||!isFinite(B)){box.innerHTML='<div class="info-box">请输入两个有效数值后再计算。</div>';return;}
-  if(!(A>0)||!(B>=1)){
+  if(!isFinite(A)||!isFinite(B)||!isFinite(C)){box.innerHTML='<div class="info-box">请输入三个有效数值后再计算。</div>';return;}
+  if(!(A>0)||!(B>=1)||!(C>=0)||C>B){
     var __cdEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
-    box.innerHTML='<div class="info-box">'+(__cdEn?'Replacement cost must be >0 and useful life at least 1 year.':'重建成本须大于 0，使用年限须不小于 1 年。')+'</div>';
+    box.innerHTML='<div class="info-box">'+(__cdEn?'Replacement cost must be >0, useful life ≥1 year, and used age between 0 and the useful life.':'重建成本须大于 0，耐用年限不小于 1，已使用年限须在 0 至耐用年限之间。')+'</div>';
     return;
   }
   var items=[];
-  var dep=A*(1-0.05)/B;
+  var salvage=0.05; // 残值率固定 5%（直线折旧法口径），折旧总额不超过重建成本的 95%
+  var dep=A*(1-salvage)/B;
+  var acc=Math.min(dep*C, A*(1-salvage));
+  var book=A-acc;
   items.push([dep.toFixed(2), "年折旧额（元）"]);
   items.push([(dep/12).toFixed(2), "月折旧额（元）"]);
-  // 累计折旧不能超过应折旧总额 95%；年限不足 10 年时只计实际年限。
-  items.push([(Math.min(dep*10, A*0.95).toFixed(2)), "10 年累计折旧（元）"]);
-  // 账面成本按已提折旧比例推导；年限 ≥30 时剩残值 5%，不再固定为重建成本的一半。
-  items.push([((A*(1-0.95*Math.min(30,B)/B)).toFixed(2)), "账面成本（元）"]);
+  items.push([acc.toFixed(2), "累计折旧（元，按已用年限）"]);
+  items.push([book.toFixed(2), "账面成本（元）"]);
 
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
-  html+='💡 年折旧 = 重建成本 ×（1 − 残值率 5%）÷ 使用年限；月折旧 = 年折旧 ÷ 12；10 年累计折旧 = 年折旧 × 10。';
+  html+='💡 直线折旧法：残值率固定 5%；年折旧 = 重建成本 ×（1 − 5%）÷ 耐用年限；累计折旧 = 年折旧 × 已使用年限（不超过折旧总额 95%）；账面成本 = 重建成本 − 累计折旧。结果为成本法测算参考，非评估结论。';
   const __g8=html;box.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
-  if(typeof saveHistory==='function'){try{saveHistory(A,B);}catch(e){}}
+  if(typeof saveHistory==='function'){try{saveHistory(A,B,C);}catch(e){}}
 }
 function resetAll(){
-  var a=document.getElementById('v0'),b=document.getElementById('v1');
-  if(a)a.value='900000';if(b)b.value='30';calc();
+  var a=document.getElementById('v0'),b=document.getElementById('v1'),c=document.getElementById('v2');
+  if(a)a.value='900000';if(b)b.value='30';if(c)c.value='10';calc();
 }
 try{calc();}catch(e){}
 
@@ -516,10 +530,10 @@ function __cost_depreciationExport(){
 }
 function __cost_depreciationPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#cost_depreciationPresets',[{label:'默认参数',labelEn:'Default',values:{'v0':'900000', 'v1':'30'}},
-  {"label":"钢混住宅 重置120万 20年","labelEn":"RC home 1.2M, 20 years","values":{"v0":1200000,"v1":20}},
-  {"label":"砖混老房 重置60万 40年","labelEn":"Brick home 600k, 40 years","values":{"v0":600000,"v1":40}},
-  {"label":"工业厂房 重置1500万 15年","labelEn":"Factory 15M, 15 years","values":{"v0":15000000,"v1":15}}],function(){ calc(); });
+    TBKit.preset.bar('#cost_depreciationPresets',[{label:'默认参数',labelEn:'Default',values:{'v0':'900000', 'v1':'30', 'v2':'10'}},
+  {"label":"钢混住宅 重置120万 20年 已用12年","labelEn":"RC home 1.2M, life 20y, used 12y","values":{"v0":1200000,"v1":20,"v2":12}},
+  {"label":"砖混老房 重置60万 40年 已用30年","labelEn":"Brick home 600k, life 40y, used 30y","values":{"v0":600000,"v1":40,"v2":30}},
+  {"label":"工业厂房 重置1500万 15年 已用8年","labelEn":"Factory 15M, life 15y, used 8y","values":{"v0":15000000,"v1":15,"v2":8}}],function(){ calc(); });
 }
 var __cost_depreciation_f0=(typeof calc==='function')?calc:null;
 if(__cost_depreciation_f0){
@@ -580,10 +594,10 @@ else document.addEventListener('DOMContentLoaded', __cost_depreciationBoot);
 <ul class="dd-list">
 <li>房屋现值按重建成本扣除折旧估算。</li>
 <li>资产重估时量化折旧后的可保价值。</li>
-<li>对比不同折旧年限对现值的影响。</li>
+<li>对比不同已使用年限对账面成本的影响。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">重建成本现值</div><div class="dd-ex-body">重建成本 600 万、现值系数 0.8（折旧 20%） → 现值=600×0.8=480 万；本工具成本模式输出 总量=A×B。</div></div>
-<div class="dd-example"><div class="dd-ex-title">折旧敏感度</div><div class="dd-ex-body">若现值系数由 0.8 降到 0.7，现值由 480 万降到 420 万，差 60 万，说明折旧假设对结果影响明显。</div></div>
+<div class="dd-example"><div class="dd-ex-title"><a class="term-link" href="/tools/accounting/depreciation-straight.html">直线折旧</a>算例</div><div class="dd-ex-body">重建成本 600 万、耐用年限 30 年、已用 10 年、残值率 5%：年折旧=600×(1−5%)÷30=19.00 万；累计折旧=19×10=190.00 万；账面成本=600−190=410.00 万。</div></div>
+<div class="dd-example"><div class="dd-ex-title">折旧敏感度</div><div class="dd-ex-body">若已用年限由 10 年增至 20 年，累计折旧由 190 万增至 380 万，账面成本由 410 万降到 220 万，说明已用年限假设对账面成本影响明显。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>重建成本和重置成本区别？</dt><dd>重建是按原样原标准，重置是按现行技术功能等价，后者常更低，评估多用重置成本。</dd>
