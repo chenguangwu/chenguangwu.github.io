@@ -388,9 +388,40 @@ function updateDisabled() {
   });
 }
 
+function __gasValidate(solve) {
+  const labels={gasR:'气体常数 R',P:'压强 P（Pa）',V:'体积 V（m³）',n:'物质的量 n（mol）',T:'热力学温度 T（K）'};
+  const ids=['gasR'].concat(['P','V','n','T'].filter(k=>k!==solve));
+  ids.forEach(id=>{const e=document.getElementById(id);if(e&&e.classList)e.classList.remove('input-error');});
+  function fail(id,msg){
+    const e=document.getElementById(id);
+    if(e&&e.classList)e.classList.add('input-error');
+    const t=document.getElementById('calc_2Table'); if(t)t.innerHTML='';
+    return '<p style="color:var(--danger)">⚠ '+msg+'</p>';
+  }
+  const Rraw=document.getElementById('gasR').value.trim();
+  const R=parseFloat(Rraw);
+  if(Rraw==='') return fail('gasR','请填写「气体常数 R」后再计算。');
+  if(!isFinite(R)||R<=0) return fail('gasR','气体常数 R 必须大于 0。');
+  const vals={};
+  for(const id of ids){
+    if(id==='gasR') continue;
+    const raw=document.getElementById(id).value.trim();
+    const v=parseFloat(raw);
+    if(raw==='') return fail(id,'请填写「'+labels[id]+'」后再计算。');
+    if(!isFinite(v)) return fail(id,'「'+labels[id]+'」请输入有效数字。');
+    if(id==='T'&&v<=0) return fail(id,'热力学温度 T 必须大于 0 K（0 K 为绝对零度）。');
+    if((id==='P'||id==='V'||id==='n')&&v<=0) return fail(id,'「'+labels[id]+'」必须大于 0。');
+    vals[id]=v;
+  }
+  const denom={P:'V',V:'P',n:'T',T:'n'}[solve];
+  if(vals[denom]===0) return fail(denom,'「'+labels[denom]+'」是本次计算的分母，不能为 0。');
+  return '';
+}
+
 function calc() {
-    var __ig=__tbInputGuard(['gasR', 'P', 'V', 'n', 'T'],["气体常数 R", "压强 P（Pa）", "体积 V（m³）", "物质的量 n（mol）", "热力学温度 T（K）"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const solve = document.getElementById('solveFor').value;
+  const solve = document.getElementById('solveFor').value;
+  const __ig=__gasValidate(solve);
+  if(__ig){ToolBox.setResult('res',__ig);return;}
   const R = parseFloat(document.getElementById('gasR').value);
   const vals = {};
   ['P', 'V', 'n', 'T'].forEach(k => {

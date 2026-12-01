@@ -1521,9 +1521,9 @@ const CASES = [
       "wind-unit": "kmh"
     },
     "expect": [
-      "abc123测试\n42\n42\n42\n42\n42\n42\n42\n42\nkmh\n⚠ 计算结果含无效值，请检查输入是否为有效正数。\n42.0"
+      "日期格式无效，请重新选择。"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"sun-lat\":\"42\",\"sun-lon\":\"42\",\"sun-date\":\"abc123测试\",\"eq-mag\":\"42\",\"hz-height\":\"42\",\"wind-speed\":\"42\",\"hum-dry\":\"42\",\"hum-wet\":\"42\",\"prs-alt\":\"42\",\"wind-unit\":\"kmh\"}，输出区含「abc123测试\n42\n42\n42\n42\n42\n42\n42\n42\nkmh\n⚠ 计…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"sun-lat\":\"42\",\"sun-lon\":\"42\",\"sun-date\":\"abc123测试\",\"eq-mag\":\"42\",\"hz-height\":\"42\",\"wind-speed\":\"42\",\"hum-dry\":\"42\",\"hum-wet\":\"42\",\"prs-alt\":\"42\",\"wind-unit\":\"kmh\"}，无效日期输出「日期格式无效，请重新选择」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "science/anova-calculator",
@@ -1723,9 +1723,9 @@ const CASES = [
       "to": "kgf"
     },
     "expect": [
-      "42\nkgf\nkgf\n42 42 kgf = 42 kgf"
+      "42 42 kgf = 42 kgf（力）"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"val\":\"42\",\"from\":\"kgf\",\"to\":\"kgf\"}，输出区含「42\nkgf\nkgf\n42 42 kgf = 42 kgf」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"val\":\"42\",\"from\":\"kgf\",\"to\":\"kgf\"}，输出区含「42 42 kgf = 42 kgf（力）」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "science/correlation-calculator",
@@ -2722,8 +2722,8 @@ const CASES = [
     "slug": "science/astro-geo-calculator",
     "inputs": { "sun-lat": "-33.86", "sun-lon": "151.21", "sun-date": "2026-06-21" },
     "clicks": ["calcSunriseSunset()"],
-    "expect": ["33.8600°S, 151.2100°E", "05:03", "14:47"],
-    "ref": "SMS-65/67：hourAngle 算地方太阳时，转北京时间应 +8−lon/15（东八区中央经线120°E），旧版写反为 +lon/15−8。悉尼 2026-06-21（南半球冬季，dayOfYear=172、赤纬23.4498°）：cosH=−tan(−33.86°)tan(23.4498°)=0.2898⇒H=73.0796°⇒太阳时日出 12−73.0796/15=7.128h；修正 7.128+8−151.21/15=5.047h⇒05:03、日落 14:47。位置行旧版固定 °N/°E 对负值显示 −33.8600°N；修复后按符号输出 33.8600°S, 151.2100°E。默认 lat/lon/date 不同且需 clicks 触发 ⇒ 三条均不命中（默认态 sun-date 空，不产生该位置/时刻串）。"
+    "expect": ["33.8600°S, 151.2100°E", "05:04", "14:49"],
+    "ref": "SMS-65/67：hourAngle 算地方太阳时，转北京时间应 +8−lon/15（东八区中央经线120°E），旧版写反为 +lon/15−8。悉尼 2026-06-21（南半球冬季，dayOfYear=172、赤纬23.4498°）：cosH=−tan(−33.86°)tan(23.4498°)=0.2898⇒H=73.0796°⇒太阳时日出 12−73.0796/15=7.128h；修正 7.128+8−151.21/15=5.047h⇒05:04、日落 14:49（计入均时差约 -1.5 分钟）。位置行旧版固定 °N/°E 对负值显示 −33.8600°N；修复后按符号输出 33.8600°S, 151.2100°E。默认 lat/lon/date 不同且需 clicks 触发 ⇒ 三条均不命中（默认态 sun-date 空，不产生该位置/时刻串）。"
   },
   {
     "slug": "science/astro-geo-calculator",
@@ -3320,6 +3320,61 @@ const CASES = [
     inputs: { F: "0", v: "5" },
     expect: ["0 W"],
     ref: "零功率主结果应明确显示 0 W，而不是空白或 NaN。",
+  },
+
+  {
+    slug: "science/astro-geo-calculator",
+    inputs: { "sun-lat": "0", "sun-lon": "0", "sun-date": "2026-03-20", "sun-tz": "0" },
+    expect: ["第 79 天", "UTC±0 伦敦", "06:07"],
+    ref: "日出日落按日历日序（春分第79天）与所选 UTC 偏移输出；赤道春分 UTC 日出约 06:07（已计均时差近似）。",
+  },
+  {
+    slug: "science/convert-power",
+    inputs: { cat: "pressure", val: "1", from: "atm", to: "kPa" },
+    expect: ["101.325", "压力"],
+    ref: "压力类别：1 atm = 101.325 kPa，选择器按类别联动筛选，不再只报同量纲错误。",
+  },
+  {
+    slug: "science/convert-power",
+    inputs: { cat: "power", val: "1", from: "erg/s", to: "W" },
+    expect: ["1.0000e-7"],
+    ref: "CGS 功率单位 erg/s：1 erg/s = 10⁻⁷ W，补齐公式说明中承诺提供的单位。",
+  },
+  {
+    slug: "science/calc-2",
+    inputs: { solveFor: "T", gasR: "8.314", P: "101325", V: "0.0224", n: "1", T: "" },
+    expect: ["求解目标：热力学温度 T", "272.99"],
+    ref: "求 T 时未知量 T 留空不再被统一守卫拦截，按 P、V、n、R 求解。",
+  },
+  {
+    slug: "science/calc-2",
+    inputs: { solveFor: "P", gasR: "8.314", P: "", V: "0.0224", n: "1", T: "273.15" },
+    expect: ["求解目标：压强 P", "1.0138e+5"],
+    ref: "求 P 时只校验 R、V、n、T；P 留空可正常求解。",
+  },
+  {
+    slug: "science/vector-calculator",
+    inputs: { dim: "3", op: "dot", a0: "0", a1: "0", a2: "0", b0: "1", b1: "0", b2: "0" },
+    expect: ["A · B = 0", "未定义"],
+    ref: "点积含零向量时点积仍为 0，但 cos θ 与夹角明确标未定义，不再输出 cos θ = 0。",
+  },
+  {
+    slug: "science/vector-calculator",
+    inputs: { dim: "3", op: "magA", a0: "3", a1: "4", a2: "0", b0: "", b1: "", b2: "" },
+    expect: ["|A| = 5"],
+    ref: "模长 |A| 只需 A 分量，B 留空不再触发“填写全部向量分量”拦截。",
+  },
+  {
+    slug: "science/vector-calculator",
+    inputs: { dim: "3", op: "scaleA", a0: "1", a1: "2", a2: "3", b0: "", b1: "", b2: "", scalar: "2" },
+    expect: ["2·A = (2, 4, 6)"],
+    ref: "数乘 k·A 只需 A 与标量，B 留空可正常计算。",
+  },
+  {
+    slug: "science/vector-calculator",
+    inputs: { dim: "3", op: "magB", a0: "", a1: "", a2: "", b0: "3", b1: "4", b2: "0" },
+    expect: ["|B| = 5"],
+    ref: "模长 |B| 只需 B 分量，A 留空可正常计算。",
   },
 
 ];

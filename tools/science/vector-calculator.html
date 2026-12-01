@@ -260,17 +260,29 @@ label{margin-top:10px;}
 function build(){
   const d=+document.getElementById('dim').value;
   const labels=['x','y','z','w'];
-  let html='<div class="vec-input"><span class="vec-label">A:</span>';
+  let html='<div class="vec-input vec-a"><span class="vec-label">A:</span>';
   for(let i=0;i<d;i++) html+='<input type="number" id="a'+i+'" value="'+(i===0?1:0)+'" step="any" placeholder="如 '+(i===0?1:0)+'"><span style="color:var(--text-muted);">'+labels[i]+'</span>';
-  html+='</div><div class="vec-input"><span class="vec-label">B:</span>';
+  html+='</div><div class="vec-input vec-b"><span class="vec-label">B:</span>';
   for(let i=0;i<d;i++) html+='<input type="number" id="b'+i+'" value="'+(i===0?0:i===1?1:0)+'" step="any" placeholder="如 '+(i===0?0:i===1?1:0)+'"><span style="color:var(--text-muted);">'+labels[i]+'</span>';
   html+='</div>';
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('inputArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('inputArea').innerHTML=__h0;
+  syncOpUI();
 }
 
+function __vecNeeds(){
+  const op=document.getElementById('op').value;
+  return {A:op!=='magB', B:['add','sub','dot','cross','angle','proj','magB'].indexOf(op)>=0};
+}
+function syncOpUI(){
+  const need=__vecNeeds();
+  document.querySelectorAll('.vec-a').forEach(el=>{el.style.display=need.A?'':'none';});
+  document.querySelectorAll('.vec-b').forEach(el=>{el.style.display=need.B?'':'none';});
+  document.getElementById('scalarArea').style.display=document.getElementById('op').value==='scaleA'?'block':'none';
+}
 document.getElementById('op').addEventListener('change', ()=>{
-  const op = document.getElementById('op').value;
-  document.getElementById('scalarArea').style.display = op === 'scaleA' ? 'block' : 'none';
+  const out=document.getElementById('output');
+  if(out) out.innerHTML='<p style="color:var(--text-muted);">运算已切换，请点击“计算”查看新结果。</p>';
+  syncOpUI();
 });
 
 function getV(prefix,d){
@@ -305,9 +317,15 @@ function vecStr(v){ return '('+v.map(fmt).join(', ')+')'; }
 function calculate(){
   const d=+document.getElementById('dim').value;
   const op=document.getElementById('op').value;
-  const A=getV('a',d), B=getV('b',d);
-  if(!A||!B){ document.getElementById('output').innerHTML='<p style="color:var(--danger)">请填写全部向量分量后再计算；空值不等于 0。</p>'; return; }
-  let html='<p><strong>A = </strong>'+vecStr(A)+'</p><p><strong>B = </strong>'+vecStr(B)+'</p>';
+  const need=__vecNeeds();
+  const A=need.A?getV('a',d):null, B=need.B?getV('b',d):null;
+  if((need.A&&!A)||(need.B&&!B)){
+    const which=!A&&!B?'A 和 B':(!A?'A':'B');
+    document.getElementById('output').innerHTML='<p style="color:var(--danger)">请填写向量 '+which+' 的全部分量后再计算；空值不等于 0。</p>'; return;
+  }
+  let html='';
+  if(need.A) html+='<p><strong>A = </strong>'+vecStr(A)+'</p>';
+  if(need.B) html+='<p><strong>B = </strong>'+vecStr(B)+'</p>';
   let resultVec = null;
   let resultScalar = null;
   let opName = '';
@@ -326,8 +344,13 @@ function calculate(){
     html+='<div class="big-result">A · B = '+fmt(dp)+'</div>';
     html+='<div class="step-line">点积 = Σ aᵢ·bᵢ = '+A.map((x,i)=>'('+fmt(x)+'×'+fmt(B[i])+')').join(' + ')+' = '+fmt(dp)+'</div>';
     html+='<div class="step-line">|A| = '+fmt(mag(A))+', |B| = '+fmt(mag(B))+'</div>';
-    const cosT = mag(A)*mag(B) > 0 ? dp/(mag(A)*mag(B)) : 0;
-    html+='<div class="step-line">cos θ = (A·B)/(|A||B|) = '+fmt(cosT)+'</div>';
+    if(__isZeroVec(A)||__isZeroVec(B)){
+      html+='<div class="step-line">cos θ：未定义（含零向量，方向不确定）</div>';
+      html+='<div class="step-line">夹角 θ：未定义（零向量没有方向）</div>';
+    }else{
+      const cosT = Math.max(-1,Math.min(1,dp/(mag(A)*mag(B))));
+      html+='<div class="step-line">cos θ = (A·B)/(|A||B|) = '+fmt(cosT)+'</div>';
+    }
     resultScalar = dp; opName = 'A·B';
   } else if(op==='cross'){
     if(d!==3){ html+='<p style="color:var(--danger);">叉积仅支持 3D 向量。</p>'; }
@@ -605,8 +628,8 @@ function showHistory(){
     const resStr = h.resultVec ? vecStr(h.resultVec) : (h.resultScalar !== null ? fmt(h.resultScalar) : '');
     html += `<div class="history-item">
       <div class="history-title">${h.op}</div>
-      <div class="history-detail">A = ${vecStr(h.A)}</div>
-      <div class="history-detail">B = ${vecStr(h.B)}</div>
+      <div class="history-detail">A = ${h.A?vecStr(h.A):'—（本次未使用）'}</div>
+      <div class="history-detail">B = ${h.B?vecStr(h.B):'—（本次未使用）'}</div>
       <div class="history-detail">结果: ${resStr}</div>
       <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${h.time}</div>
     </div>`;

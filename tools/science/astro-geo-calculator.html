@@ -178,6 +178,19 @@
       </div>
       <div class="input-row">
         <div><label for="sun-date">日期</label><input type="date" id="sun-date"></div>
+        <div><label for="sun-tz">目标时区（固定 UTC 偏移，不含夏令时）</label>
+          <select id="sun-tz">
+            <option value="-12">UTC−12</option><option value="-11">UTC−11</option><option value="-10">UTC−10 檀香山</option>
+            <option value="-9">UTC−9</option><option value="-8">UTC−8 洛杉矶</option><option value="-7">UTC−7</option>
+            <option value="-6">UTC−6</option><option value="-5">UTC−5 纽约</option><option value="-4">UTC−4</option>
+            <option value="-3">UTC−3 圣保罗</option><option value="0">UTC±0 伦敦</option><option value="1">UTC+1 巴黎</option>
+            <option value="2">UTC+2</option><option value="3">UTC+3 莫斯科</option><option value="4">UTC+4</option>
+            <option value="5">UTC+5</option><option value="5.5">UTC+5:30 印度</option><option value="6">UTC+6</option>
+            <option value="7">UTC+7</option><option value="8" selected>UTC+8 北京</option><option value="9">UTC+9 东京</option>
+            <option value="10">UTC+10 悉尼</option><option value="11">UTC+11</option><option value="12">UTC+12 奥克兰</option>
+            <option value="13">UTC+13</option><option value="14">UTC+14</option>
+          </select>
+        </div>
       </div>
 
       <div class="toolbar">
@@ -187,7 +200,7 @@
       </div>
 
       <div class="formula-box">
-        &#128209; 简化算法：基于年积日计算太阳赤纬和时角，公式：cos(&#969;<sub>0</sub>) = -tan(&#966;)&#183;tan(&#948;)，&#969;<sub>0</sub> 为日出时角，&#966; 为纬度，&#948; 为太阳赤纬
+        &#128209; 简化算法：按日历日序计算太阳赤纬、均时差与日出时角，公式 cos(&#969;<sub>0</sub>) = -tan(&#966;)&#183;tan(&#948;)；再按所选 UTC 偏移与经度换算为当地民用时，跨日会标出具体日期
       </div>
 
       <div class="result-box" id="sun-result">
@@ -495,7 +508,8 @@ function resetSunrise() {
   document.getElementById('sun-lat').value = '39.9042';
   document.getElementById('sun-lon').value = '116.4074';
   var today = new Date();
-  document.getElementById('sun-date').value = today.toISOString().split('T')[0];
+  function q(n){return (n<10?'0':'')+n;}
+  document.getElementById('sun-date').value = today.getFullYear()+'-'+q(today.getMonth()+1)+'-'+q(today.getDate());
   const __h0='<p style="color:var(--text-muted);">点击"计算日出日落"查看结果</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('sun-result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('sun-result').innerHTML=__h0;
 }
 
@@ -504,67 +518,86 @@ function calcSunriseSunset() {
   var lon = parseFloat(document.getElementById('sun-lon').value);
   var dateStr = document.getElementById('sun-date').value;
 
-  if (isNaN(lat) || isNaN(lon)) { ToolBox.showToast(i18nText(), 'error'); return; }
-  if (lat < -90 || lat > 90 || lon < -180 || lon > 180) { ToolBox.showToast(i18nText(), 'error'); return; }
-  if (!dateStr) { ToolBox.showToast(i18nText(), 'error'); return; }
+  function fail(msg){
+    document.getElementById('sun-result').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';
+    ToolBox.showToast(i18nText(), 'error');
+    return;
+  }
+  if (isNaN(lat) || isNaN(lon)) return fail('纬度或经度无效，请输入有效数字。');
+  if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return fail('纬度须在 -90~90、经度须在 -180~180 之间。');
+  if (!dateStr) return fail('请选择日期。');
+  var parts = dateStr.split('-');
+  var y = parseInt(parts[0], 10), mo = parseInt(parts[1], 10), da = parseInt(parts[2], 10);
+  if (!isFinite(y) || !isFinite(mo) || !isFinite(da)) return fail('日期格式无效，请重新选择。');
 
-  var date = new Date(dateStr + 'T12:00:00');
-  var start = new Date(date.getFullYear(), 0, 0);
-  var diff = date - start;
-  var oneDay = 1000 * 60 * 60 * 24;
-  var dayOfYear = Math.floor(diff / oneDay);
+  // 日历日序：用 UTC 日期差，避免本地夏令时 23/25 小时日造成少算/多算一天。
+  var dayOfYear = Math.round((Date.UTC(y, mo - 1, da) - Date.UTC(y, 0, 1)) / 86400000) + 1;
 
-  // 太阳赤纬 (简化公式)
+  // 太阳赤纬（简化公式）
   var B = (360 / 365) * (dayOfYear - 81) * Math.PI / 180;
   var declination = 23.45 * Math.sin(B) * Math.PI / 180;
 
-  // 日出时角
+  // 均时差近似（分钟）：补偿真太阳时与平太阳时之差，把误差从十余分钟降到约 ±3 分钟。
+  var bEot = 2 * Math.PI * (dayOfYear - 81) / 364;
+  var eotMin = 9.87 * Math.sin(2 * bEot) - 7.53 * Math.cos(bEot) - 1.5 * Math.sin(bEot);
+
   var latRad = lat * Math.PI / 180;
   var cosHourAngle = -Math.tan(latRad) * Math.tan(declination);
 
+  var tzSel = document.getElementById('sun-tz');
+  var tz = parseFloat(tzSel.value); if (!isFinite(tz)) tz = 8;
+  var tzLabel = (tzSel.options[tzSel.selectedIndex] || {}).text || ('UTC' + (tz >= 0 ? '+' : '') + tz);
+
   var latHemi = lat < 0 ? 'S' : 'N', lonHemi = lon < 0 ? 'W' : 'E';
   var html = '<p><strong>&#128205; 位置：</strong>' + Math.abs(lat).toFixed(4) + '&deg;' + latHemi + ', ' + Math.abs(lon).toFixed(4) + '&deg;' + lonHemi + '</p>';
-  html += '<p><strong>&#128197; 日期：</strong>' + dateStr + '（第 ' + dayOfYear + ' 天）</p>';
-  html += '<p><strong>&#127774; 太阳赤纬：</strong>' + (declination * 180 / Math.PI).toFixed(2) + '&deg;</p>';
+  html += '<p><strong>&#128197; 日期：</strong>' + dateStr + '（第 ' + dayOfYear + ' 天）　<strong>时区：</strong>' + tzLabel + '</p>';
+  html += '<p><strong>&#127774; 太阳赤纬：</strong>' + (declination * 180 / Math.PI).toFixed(2) + '&deg;　<strong>均时差：</strong>' + eotMin.toFixed(1) + ' 分钟</p>';
 
   if (cosHourAngle < -1) {
-    // 极昼
-    html += '<div class="tip-success" style="margin-top:12px;">&#9728;&#65039; <strong>极昼</strong>：该地点当日太阳不落山</div>';
+    html += '<div class="tip-success" style="margin-top:12px;">&#9728;&#65039; <strong>极昼</strong>：该地点当日太阳不落山（几何近似）</div>';
   } else if (cosHourAngle > 1) {
-    // 极夜
-    html += '<div class="tip-error" style="margin-top:12px;">&#127769; <strong>极夜</strong>：该地点当日太阳不升起</div>';
+    html += '<div class="tip-error" style="margin-top:12px;">&#127769; <strong>极夜</strong>：该地点当日太阳不升起（几何近似）</div>';
   } else {
     var hourAngle = Math.acos(cosHourAngle) * 180 / Math.PI;
-    var sunriseHour = 12 - hourAngle / 15;
-    var sunsetHour = 12 + hourAngle / 15;
+    var sunriseSolar = 12 - hourAngle / 15 - eotMin / 60;
+    var sunsetSolar = 12 + hourAngle / 15 - eotMin / 60;
+    var solarNoon = 12 - eotMin / 60;
 
-    // 经度修正：hourAngle 算出的是地方太阳时，转北京时间 = 太阳时 + (时区中央经线120° − 当地经度)/15
-    var timezoneOffset = 8; // 默认东八区（中央经线 120°E）
-    var localSunrise = sunriseHour + timezoneOffset - (lon / 15);
-    var localSunset = sunsetHour + timezoneOffset - (lon / 15);
+    // 地方太阳时 → 目标时区民用时：加上时区偏移、减去经度时差；跨日由 eventTime 给出具体日期。
+    var sunriseRaw = sunriseSolar + tz - (lon / 15);
+    var sunsetRaw = sunsetSolar + tz - (lon / 15);
+    var noonRaw = solarNoon + tz - (lon / 15);
 
-    // 归一化到 0~24
-    function normalizeHour(h) { h = h % 24; if (h < 0) h += 24; return h; }
-    localSunrise = normalizeHour(localSunrise);
-    localSunset = normalizeHour(localSunset);
-
-    function hourToStr(h) {
-      var hours = Math.floor(h);
-      var mins = Math.round((h - hours) * 60);
-      if (mins === 60) { hours++; mins = 0; }
-      return (hours < 10 ? '0' : '') + hours + ':' + (mins < 10 ? '0' : '') + mins;
+    function shiftDate(shift) {
+      var t = new Date(Date.UTC(y, mo - 1, da));
+      t.setUTCDate(t.getUTCDate() + shift);
+      return (t.getUTCMonth() + 1) + '月' + t.getUTCDate() + '日';
     }
-
-    var daylight = sunsetHour - sunriseHour;
+    function eventTime(raw) {
+      var totalMin = Math.round(raw * 60);
+      var shift = Math.floor(totalMin / 1440);
+      totalMin = ((totalMin % 1440) + 1440) % 1440;
+      var hours = Math.floor(totalMin / 60), mins = totalMin % 60;
+      return {
+        text: (hours < 10 ? '0' : '') + hours + ':' + (mins < 10 ? '0' : '') + mins,
+        date: shiftDate(shift),
+        shift: shift
+      };
+    }
+    var sr = eventTime(sunriseRaw), ss = eventTime(sunsetRaw), sn = eventTime(noonRaw);
+    var daylight = sunsetSolar - sunriseSolar;
 
     html += '<div style="margin-top:12px;">';
     html += '<div class="data-grid">';
-    html += '<div class="data-card"><div class="num" style="color:var(--warning);">&#9728;&#65039; ' + hourToStr(localSunrise) + '</div><div class="label">日出时间（估算）</div></div>';
-    html += '<div class="data-card"><div class="num" style="color:#7C3AED;">&#127769; ' + hourToStr(localSunset) + '</div><div class="label">日落时间（估算）</div></div>';
+    html += '<div class="data-card"><div class="num" style="color:var(--warning);">&#9728;&#65039; ' + sr.text + '</div><div class="label">日出时间（' + sr.date + '，' + tzLabel + '）</div></div>';
+    html += '<div class="data-card"><div class="num" style="color:#7C3AED;">&#127769; ' + ss.text + '</div><div class="label">日落时间（' + ss.date + '，' + tzLabel + '）</div></div>';
     html += '<div class="data-card"><div class="num">' + daylight.toFixed(1) + 'h</div><div class="label">日照时长</div></div>';
-    html += '<div class="data-card"><div class="num">' + hourAngle.toFixed(1) + '&deg;</div><div class="label">日出时角</div></div>';
+    html += '<div class="data-card"><div class="num">' + sn.text + '</div><div class="label">太阳正午（' + sn.date + '）</div></div>';
     html += '</div></div>';
-    html += '<div class="tip-info" style="margin-top:8px;">&#9432; 估算基于简化算法，默认东八区（UTC+8），实际日出日落时间可能偏差数分钟，受大气折射和地形影响。</div>';
+    if (sr.shift !== 0 || ss.shift !== 0) {
+      html += '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">跨日提示：日出' + (sr.shift === 0 ? '在当日' : (sr.shift > 0 ? '在次日' : '在前一日')) + '，日落' + (ss.shift === 0 ? '在当日' : (ss.shift > 0 ? '在次日' : '在前一日')) + '（相对输入日期）。</p>';
+    }
+    html += '<div class="tip-info" style="margin-top:8px;">&#9432; 已按所选固定 UTC 偏移输出，并计入均时差近似；未计大气折射、海拔和地形遮挡，几何估算误差约 ±3 分钟。所选偏移不含夏令时，跨夏令时请手动切换。</div>';
   }
 
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('sun-result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('sun-result').innerHTML=__h1;
@@ -887,7 +920,8 @@ function copyPrsResult() {
 document.addEventListener('DOMContentLoaded', function() {
   // 设置默认日期为今天
   var today = new Date();
-  document.getElementById('sun-date').value = today.toISOString().split('T')[0];
+  function q(n){return (n<10?'0':'')+n;}
+  document.getElementById('sun-date').value = today.getFullYear()+'-'+q(today.getMonth()+1)+'-'+q(today.getDate());
 });
 </script><script>
 // tool-intro折叠交互
