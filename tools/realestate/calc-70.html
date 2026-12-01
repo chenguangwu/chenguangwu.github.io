@@ -138,7 +138,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入土地面积、成交价、容积率与建筑密度，计算单位地价、楼面地价，并与基准地价对比评估溢价。">Compute unit land price and floor area price from area, transaction price, FAR and building density versus the base land price.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">土地成交对比测算（本页代码口径）：单位地价=成交价(万元)×10⁴÷土地面积（元/㎡）；总建筑面积=面积×容积率（㎡）、楼面地价=成交价(元)÷总建面（元/㎡）；基底面积=面积×建筑密度÷100（㎡）、平均层数=总建面÷基底面积。校验：面积与成交价须 &gt;0、容积率≥0、建筑密度 0–100%，违者报「面积与成交价须大于 0，建筑密度 0–100%」。判据：溢价率=(单位地价−基准地价)÷基准地价×100（基准&gt;0 时）——&gt;20% 显著溢价、&gt;0 小幅溢价、否则低于基准；另按用途参考价对比（住宅 6000 / 商业 12000 / 工业 800 / 办公 8000 元/㎡）。</div>
+      <div class="formula-eq">土地成交对比测算（本页代码口径）：单位地价=成交价(万元)×10⁴÷土地面积（元/㎡）；总建筑面积=面积×容积率（㎡）、楼面地价=成交价(元)÷总建面（元/㎡）；基底面积=面积×建筑密度÷100（㎡）、平均层数=总建面÷基底面积。校验：面积与成交价须 &gt;0、容积率≥0、建筑密度 0–100%，违者报错中止。容积率为 0 时总建面为 0，楼面地价标「不适用（不可计算）」而非 0；建筑密度为 0 时基底面积为 0，平均层数同样标「不适用」；真实零值（如总建面 0 ㎡）如实保留并说明口径。判据：溢价率=(单位地价−基准地价)÷基准地价×100（基准&gt;0 时）——&gt;20% 显著溢价、&gt;0 小幅溢价、否则低于基准；另按用途参考价对比（住宅 6000 / 商业 12000 / 工业 800 / 办公 8000 元/㎡）。</div>
       <p class="formula-desc">输入土地面积、成交价、容积率与建筑密度，计算单位地价、楼面地价，并与基准地价对比评估溢价。</p>
     </div>
 
@@ -185,33 +185,37 @@
 
 <script>
 var HKEY='tb_landprice_history';
-function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
-function fmt(n,d){if(!isFinite(n))return '-';d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
+function num(id){var v=parseFloat(document.getElementById(id).value);return v;}
+function fmt(n,d){if(n===null||n===undefined||!isFinite(n))return '-';d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function calc(){
   var la=num('landArea'), tp=num('totalPrice'), pr=num('plotRatio'), de=num('density'), bm=num('benchmark');
-  var valid=la>0&&tp>0&&pr>=0&&de>=0&&de<=100;
+  var valid=isFinite(la)&&la>0&&isFinite(tp)&&tp>0&&isFinite(pr)&&pr>=0&&isFinite(de)&&de>=0&&de<=100;
   if(!valid){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请检查输入：面积与成交价须大于 0，建筑密度 0–100%。</p>';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请检查输入：面积与成交价须大于 0，容积率不小于 0，建筑密度 0–100%。</p>';
     return;
   }
   var totalPriceYuan=tp*10000;
-  var unitPrice=la>0?totalPriceYuan/la:0;
+  var unitPrice=totalPriceYuan/la;
   var totalBuildingArea=la*pr;
-  var floorPrice=totalBuildingArea>0?totalPriceYuan/totalBuildingArea:0;
+  var floorPrice=totalBuildingArea>0?totalPriceYuan/totalBuildingArea:null;
   var baseArea=la*de/100;
-  var avgFloors=baseArea>0?totalBuildingArea/baseArea:0;
+  var avgFloors=baseArea>0?totalBuildingArea/baseArea:null;
   var premium=bm>0?(unitPrice-bm)/bm*100:null;
   var refTable={residential:6000,commercial:12000,industrial:800,office:8000};
   var ref=refTable[document.getElementById('useType').value];
   var vsRef=ref>0?(unitPrice-ref)/ref*100:null;
+  var floorTxt=floorPrice===null?'不适用（容积率为 0）':fmt(floorPrice,0);
+  var floorLbl=floorPrice===null?'楼面地价（容积率为 0，不可计算）':'楼面地价（元/㎡）';
+  var floorsTxt=avgFloors===null?'不适用（建筑密度为 0）':fmt(avgFloors,1);
+  var floorsLbl=avgFloors===null?'折算平均层数（基底面积为 0，不可计算）':'折算平均层数';
 
   var cards='<div class="stat-grid">'+
     '<div class="stat-card"><div class="val">'+fmt(unitPrice,0)+'</div><div class="lbl">单位地价（元/㎡）</div></div>'+
-    '<div class="stat-card"><div class="val">'+fmt(floorPrice,0)+'</div><div class="lbl">楼面地价（元/㎡）</div></div>'+
+    '<div class="stat-card"><div class="val">'+floorTxt+'</div><div class="lbl">'+floorLbl+'</div></div>'+
     '<div class="stat-card"><div class="val">'+fmt(totalBuildingArea,0)+'</div><div class="lbl">总建筑面积（㎡）</div></div>'+
     '<div class="stat-card"><div class="val">'+fmt(baseArea,0)+'</div><div class="lbl">建筑基底面积（㎡）</div></div>'+
     '<div class="stat-card"><div class="val">'+fmt(tp,2)+'</div><div class="lbl">成交价（万元）</div></div>'+
-    '<div class="stat-card"><div class="val">'+fmt(avgFloors,1)+'</div><div class="lbl">折算平均层数</div></div>'+
+    '<div class="stat-card"><div class="val">'+floorsTxt+'</div><div class="lbl">'+floorsLbl+'</div></div>'+
     '</div>';
 
   var comp='';

@@ -2024,12 +2024,13 @@ const CASES = [
     "slug": "realestate/paimai-baoliujia-qipaijia-sheding",
     "inputs": {
       "v0": "42",
-      "v1": "42"
+      "v1": "42",
+      "v2": "80"
     },
     "expect": [
-      "42\n42\n17.64 起拍价（元） 33.6"
+      "42\n42\n80\n17.64 起拍价（元） 33.6"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"v0\":\"42\",\"v1\":\"42\"}，输出区含「42\n42\n17.64 起拍价（元） 33.6」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"v0\":\"42\",\"v1\":\"42\",\"v2\":\"80\"}，输出区含「42\n42\n80\n17.64 起拍价（元） 33.6」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "realestate/market-valuation",
@@ -2218,6 +2219,121 @@ const CASES = [
   { slug: "realestate/pv", inputs: { v0: "100", v1: "-100" }, expect: ["⚠ 折现率必须高于 −100%。"], ref: "r=−100% 时 1+r=0，现值除零发散；新守卫应拒绝。默认折现率不含该提示。" },
   { slug: "realestate/assessor-44", inputs: { revenue: "1000", margin: "5", years: "10", rate: "", tax: "25" }, expect: ["⚠ 请填写折现率与所得税率。"], ref: "折现率留空曾被 ||0.1 静默替换成 10%，结果看似有效；新守卫应要求显式填写。默认 rate=10/tax=25 不含该提示。" },
   { slug: "realestate/down-payment", inputs: { totalPrice: "1000000", downPct: "30", years: "30", rate: "-5" }, expect: ["年利率不能为负"], ref: "负年利率会算出低于本金的月供；新守卫应拒绝。默认 rate=4.9 不含该提示。" },
+
+  // ── realestate 第3批：拍卖保留价（可配置比例 / 距保留价差额 / 三态判读） ──
+  {
+    slug: "realestate/paimai-baoliujia-qipaijia-sheding",
+    inputs: { v0: "1000000", v1: "80", v2: "80" },
+    clicks: ["calc();"],
+    expect: ["800000.00 起拍价（元）", "800000.00 保留价（元，评估价 × 保留价比例）", "0.00 距保留价差额（元）", "起拍价等于保留价（起拍即触达保留价）"],
+    ref: "保留价比例可配置：评估价 100 万、起拍折扣 80%、保留价比例 80% ⇒ 起拍价=800,000.00、保留价=800,000.00，两者相等走独立「等于」判读（旧实现相等落入「高于保留价（需复核）」分支）。默认 v0=150 万/v1=70/v2=80 ⇒ 1,050,000 / 1,200,000，四条锚全不命中。"
+  },
+  {
+    slug: "realestate/paimai-baoliujia-qipaijia-sheding",
+    inputs: { v0: "2000000", v1: "70", v2: "90" },
+    clicks: ["calc();"],
+    expect: ["1400000.00 起拍价（元）", "1800000.00 保留价（元，评估价 × 保留价比例）", "400000.00 距保留价差额（元）", "起拍价低于保留价（正常）"],
+    ref: "独立复算：起拍价=2,000,000×70%=1,400,000.00；保留价=2,000,000×90%=1,800,000.00；距保留价差额=400,000.00。保留价按可配置的 90% 比例折算（旧版固定 80% ⇒ 保留价 1,600,000）。"
+  },
+  {
+    slug: "realestate/paimai-baoliujia-qipaijia-sheding",
+    inputs: { v0: "1000000", v1: "120", v2: "80" },
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='PAIMAI120 '+((h.indexOf('起拍折扣率与保留价比例须在 0–100% 之间')>=0&&h.indexOf('1200000.00')<0)?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["PAIMAI120 OK"],
+    ref: "起拍折扣率 120% 越界 ⇒ 守卫拦截并提示区间，不输出起拍价/保留价。默认 70% 合法不命中。"
+  },
+  {
+    slug: "realestate/paimai-baoliujia-qipaijia-sheding",
+    inputs: { v0: "1000000", v1: "70", v2: "-5" },
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='PAIMAINEG '+((h.indexOf('起拍折扣率与保留价比例须在 0–100% 之间')>=0&&h.indexOf('-50000.00')<0)?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["PAIMAINEG OK"],
+    ref: "保留价比例 -5% ⇒ 守卫拦截（旧版保留价固定 80% 无比例校验）。默认 80% 合法不命中。"
+  },
+
+  // ── realestate 第3批：复利分析缺项/年限/年化率范围守卫 ──
+  {
+    slug: "realestate/analysis-24",
+    inputs: { price: "500", rate: "", years: "5" },
+    clicks: ["calc();"],
+    expect: ["请填写预期年涨跌幅。"],
+    ref: "年涨跌幅留空：旧实现 r=NaN→按 0 兜底仍出结果；新守卫要求显式填写并中止。默认 rate=3 合法不命中。"
+  },
+  {
+    slug: "realestate/analysis-24",
+    inputs: { price: "500", rate: "3", years: "" },
+    clicks: ["calc();"],
+    expect: ["请填写持有年数。"],
+    ref: "持有年数留空：旧实现 y=NaN→按 0 兜底；新守卫要求显式填写。默认 years=5 合法不命中。"
+  },
+  {
+    slug: "realestate/analysis-24",
+    inputs: { price: "500", rate: "3", years: "-2" },
+    clicks: ["calc();"],
+    expect: ["持有年数不能为负。"],
+    ref: "负年限 -2：旧实现参与幂运算；新守卫拦截。默认 5 年合法不命中。"
+  },
+  {
+    slug: "realestate/analysis-24",
+    inputs: { price: "500", rate: "-150", years: "3" },
+    clicks: ["calc();"],
+    expect: ["年涨跌幅不得低于 -100%"],
+    ref: "年化率 -150% ⇒ 复利底数 1+r/100=-0.5 为负，新守卫拦截；旧版仍参与计算。默认 3% 合法不命中。"
+  },
+
+  // ── realestate 第3批：二手房比较法真实案例权重 ──
+  {
+    slug: "realestate/assessor-second-hand",
+    inputs: { p1: "3.0", p2: "4.0", p3: "5.0", w1: "2", w2: "1", w3: "1", loc: "0", floor: "0", decor: "0", orient: "0", age: "0", area: "100" },
+    clicks: ["calc();"],
+    expect: ["3.7500", "375.00", "50.0%", "25.0%", "加权案例均价"],
+    ref: "真加权：权重 2/1/1、案例单价 3/4/5 ⇒ 加权均价=(3×2+4×1+5×1)÷4=15/4=3.7500；总调整 0 ⇒ 评估单价 3.7500、评估总价 375.00 万元；权重占比 50.0%/25.0%/25.0%。等权算术平均为 (3+4+5)/3=4.0000，旧实现会得 400.00 万元 ⇒ 两条路径数值不同，强判别。"
+  },
+  {
+    slug: "realestate/assessor-second-hand",
+    inputs: { p1: "3.5", p2: "3.8", p3: "3.2", w1: "0", w2: "0", w3: "0", area: "90" },
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='ASSW0 '+((h.indexOf('案例权重不能为负')>=0&&h.indexOf('3.5000')<0)?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["ASSW0 OK"],
+    ref: "三项权重全 0 ⇒ 权重合计为 0，守卫拦截提示，不输出加权均价。默认权重 1/1/1 合法不命中。"
+  },
+
+  // ── realestate 第3批：楼面价/平均层数除零标不适用 ──
+  {
+    slug: "realestate/calc-70",
+    inputs: { landArea: "10000", totalPrice: "5000", plotRatio: "0", density: "30", benchmark: "4000" },
+    clicks: ["calc();"],
+    expect: ["不适用（容积率为 0）", "楼面地价（容积率为 0，不可计算）"],
+    ref: "容积率=0 ⇒ 总建面=0，楼面地价除数为 0；新口径标「不适用（容积率为 0）」而非 0（旧版显示 0 元/㎡，易误解为免费）。默认容积率 2.5 合法不命中。"
+  },
+  {
+    slug: "realestate/calc-70",
+    inputs: { landArea: "10000", totalPrice: "5000", plotRatio: "2.5", density: "0", benchmark: "4000" },
+    clicks: ["calc();"],
+    expect: ["不适用（建筑密度为 0）", "折算平均层数（基底面积为 0，不可计算）"],
+    ref: "建筑密度=0 ⇒ 基底面积=0，平均层数除数为 0；新口径标「不适用（建筑密度为 0）」而非 0.0 层（旧版显示 0.0 层，易误解为零层）。默认密度 30 合法不命中。"
+  },
+
+  // ── realestate 第3批：商业租赁百分比/非负金额守卫 ──
+  {
+    slug: "realestate/analysis-45",
+    inputs: { gla: "45000", flow: "32000", bag: "120", ticket: "120", rentm: "60", occ: "92" },
+    clicks: ["calc();"],
+    expect: ["提袋率与出租率须在 0–100% 之间"],
+    ref: "提袋率 120% 越界 ⇒ 守卫拦截（旧版只查有限数，负数/超 100% 仍参与计算）。默认 18% 合法不命中。"
+  },
+  {
+    slug: "realestate/analysis-45",
+    inputs: { gla: "45000", flow: "32000", bag: "18", ticket: "-5", rentm: "60", occ: "92" },
+    clicks: ["calc();"],
+    expect: ["客流、客单价、月租金不得为负"],
+    ref: "客单价 -5 元 ⇒ 守卫拦截（旧版客单价允许负数）。默认 120 元合法不命中。"
+  },
+  {
+    slug: "realestate/analysis-45",
+    inputs: { gla: "45000", flow: "32000", bag: "18", ticket: "120", rentm: "60", occ: "-1" },
+    clicks: ["calc();"],
+    expect: ["提袋率与出租率须在 0–100% 之间"],
+    ref: "出租率 -1% ⇒ 守卫拦截。默认 92% 合法不命中。"
+  },
 
 ];
 
