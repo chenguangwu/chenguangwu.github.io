@@ -559,8 +559,8 @@ const CASES = [
     "slug": "eco/wastewater-calc",
     "inputs": {
       "flow": "42",
-      "hours": "42",
-      "days": "42",
+      "hours": "12",
+      "days": "200",
       "cod": "42",
       "bod": "42",
       "nh3n": "42",
@@ -569,9 +569,9 @@ const CASES = [
       "tn": "42"
     },
     "expect": [
-      "t/年 BOD5 42.0 mg/L 74.09 kg/天 3.11 t/年 氨氮 42.0 mg/L 74.09 kg/天 3.11 t/年 总磷 42.0 mg/L 74.09 kg/天 3.11 t/年 悬浮物 42.0 mg/L 7"
+      "21.17 kg/天", "4.23 t/年"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"flow\":\"42\",\"hours\":\"42\",\"days\":\"42\",\"cod\":\"42\",\"bod\":\"42\",\"nh3n\":\"42\",\"tp\":\"42\",\"ss\":\"42\",\"tn\":\"42\"}，输出区含「t/年 BOD5 42.0 mg/L 74.09 kg/天 3.11 t/年 氨…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "B类非默认用例：日排水=42×12=504 m³/天；单项日负荷=42×504/1000=21.168→21.17 kg/天；年负荷=42×504×200/1000=4233.6 kg→4.23 t/年。hours=12∈[0,24]、days=200∈[0,365] 合法（旧版 hours=42 越界，新守卫拦截，已同步改例重算）。"
   },
   {
     "slug": "eco/water-saving",
@@ -645,6 +645,17 @@ async function main() {
 { slug:"eco/solid-waste", inputs:{"output":"1000","coefficient":"300","recyclePct":"80","disposePct":"50"}, expect:["已超过 100%"], ref:"固废：综合利用 80% + 处置 50% = 130% > 100%，质量守恒校验停止计算，不再把负贮存归零后出量。" },
 { slug:"eco/solid-waste", inputs:{"output":"1000","coefficient":"300","recyclePct":"120","disposePct":"10"}, expect:["0–100%"], ref:"固废：单项比例 120% 越界，应被 0–100% 区间守卫拦截。" },
 { slug:"eco/methane-equivalent", inputs:{"ch4":"100","gwp":"28","years":""}, expect:["未填写有效覆盖周期"], ref:"甲烷：周期留空时仅显示累计 CO₂e，不做年均化，不出现除以 0 的年均值。" },
+{ slug:"eco/env-impact-score", inputs:{"energy":"120","water":"50","waste":"60","emis":"80"}, expect:["0–100"], ref:"环境评分：单项 120 超过 100 上限，应被区间守卫拦截，不输出综合分。" },
+{ slug:"eco/env-impact-score", inputs:{"energy":"-5","water":"50","waste":"60","emis":"80"}, expect:["0–100"], ref:"环境评分：负分应被非负/区间守卫拦截。" },
+{ slug:"eco/rainwater-harvest", inputs:{"roof":"150","rain":"60","eff":"120"}, expect:["0–100%"], ref:"雨水：收集效率 120% 越上限，应被 0–100% 守卫拦截，不得产生大于总降雨量的结果。" },
+{ slug:"eco/water-saving", inputs:{"perCapita":"180","people":"5","days":"60","reduce":"120"}, expect:["0–100%"], ref:"节水：节水比例 120% 越上限，应被守卫拦截。" },
+{ slug:"eco/water-saving", inputs:{"perCapita":"180","people":"2.5","days":"60","reduce":"25"}, expect:["整数"], ref:"节水：人数为小数应被整数守卫拦截。" },
+{ slug:"eco/recycle-rate", inputs:{"recycled":"150","total":"120","days":"30"}, expect:["不能超过总量"], ref:"回收率：回收量 150 > 总量 120，质量守恒守卫拦截，不输出 >100% 回收率或负未回收量。" },
+{ slug:"eco/eco-4", inputs:{"pop":"20000","per_capita":"1.5","days":"400"}, expect:["1–365"], ref:"固废：周期天数 400 越界，应被 1–365 守卫拦截；天数非 365 时第二项标周期累计而非年产生量。" },
+{ slug:"eco/wastewater-calc", inputs:{"flow":"50","hours":"30","days":"300","cod":"200"}, expect:["0–24"], ref:"废水：日运行时间 30 h 越界，应被 0–24 守卫拦截。" },
+{ slug:"eco/wastewater-calc", inputs:{"flow":"50","hours":"8","days":"300","cod":"","bod":"100"}, expect:["待填写"], ref:"废水：COD 浓度留空应标待填写且不计入负荷，区别于真实 0。" },
+{ slug:"eco/noise-superposition", clicks:["sources=[{name:'A',level:'90'},{name:'B',level:''}];calcAll();"], expect:["未填写声级","90.0"], ref:"噪声：B 声级留空不计入叠加（不按 0 dB），结果仅基于 A=90.0 dB，并提示有待填写声源。" },
+{ slug:"eco/noise-superposition", clicks:["var q=String.fromCharCode(34);var nm=q+String.fromCharCode(62,60)+'img src=x onerror=alert(1)'+String.fromCharCode(62);sources=[{name:nm,level:'80'}];renderSources();var h=String(document.getElementById('sourceList').innerHTML);var broken=h.indexOf(q+String.fromCharCode(62,60)+'img')>=0;document.getElementById('__tbProbe').textContent='NSINJ '+((!broken&&h.indexOf('&quot;')>=0)?'OK':'BAD');"], expect:["NSINJ OK"], ref:"噪声：声源名含双引号/尖括号须经转义，不得破坏 value 属性或注入事件属性（引号用 fromCharCode 构造以避开探针转义层）。" },
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });

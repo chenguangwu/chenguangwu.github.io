@@ -288,17 +288,31 @@
 </div>
 
 <script>
+function __wwNum(id) {
+  var e = document.getElementById(id);
+  var v = String(e.value).trim();
+  if (v === '') return null;
+  var n = parseFloat(v);
+  return isFinite(n) ? n : null;
+}
 function calc() {
-  var flow = parseFloat(document.getElementById('flow').value) || 0;
-  var hours = parseFloat(document.getElementById('hours').value) || 0;
-  var days = parseFloat(document.getElementById('days').value) || 0;
+  var flow = __wwNum('flow');
+  var hours = __wwNum('hours');
+  var days = __wwNum('days');
 
-  var cod = parseFloat(document.getElementById('cod').value) || 0;
-  var bod = parseFloat(document.getElementById('bod').value) || 0;
-  var nh3n = parseFloat(document.getElementById('nh3n').value) || 0;
-  var tp = parseFloat(document.getElementById('tp').value) || 0;
-  var ss = parseFloat(document.getElementById('ss').value) || 0;
-  var tn = parseFloat(document.getElementById('tn').value) || 0;
+  if (flow === null || hours === null || days === null) {
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写排水流量、日运行时间与年运行天数（浓度留空表示待填写，0 为合法值）</p>'; return;
+  }
+  if (flow < 0) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 排水流量不能为负值</p>'; return; }
+  if (hours < 0 || hours > 24) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 日运行时间须在 0–24 小时之间</p>'; return; }
+  if (days < 0 || days > 365) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 年运行天数须在 0–365 天之间</p>'; return; }
+
+  var cod = __wwNum('cod');
+  var bod = __wwNum('bod');
+  var nh3n = __wwNum('nh3n');
+  var tp = __wwNum('tp');
+  var ss = __wwNum('ss');
+  var tn = __wwNum('tn');
 
   // 排放量计算
   var dailyVol = flow * hours; // m³/day
@@ -307,6 +321,7 @@ function calc() {
   // 污染物排放量 (kg) = 浓度(mg/L) × 体积(m³) / 1000
   // 1 m³ = 1000 L, 1 mg/L × 1000 L = 1000 mg = 1 g = 0.001 kg
   // 所以 kg = mg/L × m³ × 1000 / 1000000 = mg/L × m³ / 1000
+  // conc === null 表示该项浓度待填写，不参与负荷折算；输入 0 为真实零排放
   var pollutants = [
     { name: 'COD', conc: cod, unit: 'mg/L', color: '#FF6B35' },
     { name: 'BOD5', conc: bod, unit: 'mg/L', color: '#7C3AED' },
@@ -348,11 +363,18 @@ function calc() {
   html += '</tr></thead><tbody>';
 
   pollutants.forEach(function(p) {
+    html += '<tr style="border-bottom:1px solid var(--border);">';
+    html += '<td style="padding:10px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + p.color + ';margin-right:8px;"></span>' + p.name + '</td>';
+    if (p.conc === null) {
+      html += '<td style="padding:10px;text-align:right;color:var(--text-muted);">待填写</td>';
+      html += '<td style="padding:10px;text-align:right;color:var(--text-muted);">—</td>';
+      html += '<td style="padding:10px;text-align:right;color:var(--text-muted);">—</td>';
+      html += '</tr>';
+      return;
+    }
     var dailyEmission = p.conc * dailyVol / 1000; // kg/day
     var annualEmission = p.conc * annualVol / 1000; // kg/year
 
-    html += '<tr style="border-bottom:1px solid var(--border);">';
-    html += '<td style="padding:10px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + p.color + ';margin-right:8px;"></span>' + p.name + '</td>';
     html += '<td style="padding:10px;text-align:right;">' + p.conc.toFixed(p.conc < 10 ? 2 : 1) + ' ' + p.unit + '</td>';
     if (dailyEmission >= 1) {
       html += '<td style="padding:10px;text-align:right;font-weight:600;">' + dailyEmission.toFixed(2) + ' kg/天</td>';
@@ -370,19 +392,21 @@ function calc() {
   html += '</tbody></table>';
   html += '</div>';
 
-  // 排放强度评估
-  var totalDailyPollutant = 0;
+  // 排放强度评估（待填写浓度不计入总量）
+  var totalDailyPollutant = 0, _hasConc = false;
   pollutants.forEach(function(p) {
+    if (p.conc === null) return;
+    _hasConc = true;
     totalDailyPollutant += p.conc * dailyVol / 1000;
   });
   html += '<div style="margin-top:16px;padding:14px;background:var(--result-bg);border-radius:10px;">';
   html += '<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;">';
-  html += '<span style="color:var(--text-muted);">污染物日排放总量</span>';
-  html += '<span style="font-weight:600;">' + totalDailyPollutant.toFixed(2) + ' kg/天</span>';
+  html += '<span style="color:var(--text-muted);">污染物日排放总量（已填浓度项）</span>';
+  html += '<span style="font-weight:600;">' + (_hasConc ? totalDailyPollutant.toFixed(2) + ' kg/天' : '待填写') + '</span>';
   html += '</div>';
   html += '<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;">';
-  html += '<span style="color:var(--text-muted);">污染物年排放总量</span>';
-  html += '<span style="font-weight:600;">' + (totalDailyPollutant * days).toFixed(1) + ' kg/年</span>';
+  html += '<span style="color:var(--text-muted);">污染物年排放总量（已填浓度项）</span>';
+  html += '<span style="font-weight:600;">' + (_hasConc ? (totalDailyPollutant * days).toFixed(1) + ' kg/年' : '待填写') + '</span>';
   html += '</div>';
   html += '<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;">';
   html += '<span style="color:var(--text-muted);">单位产品排水量</span>';
