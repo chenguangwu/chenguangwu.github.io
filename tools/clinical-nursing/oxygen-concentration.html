@@ -182,6 +182,7 @@
           <option value="40">40% (10 L/min)</option>
           <option value="50">50% (12 L/min)</option>
         </select>
+        <p id="venturiNote" style="display:none;font-size:12px;color:var(--text-muted);margin:6px 0 0;" data-zh="表中流量为常用阀值推荐值，仅作起点；实际须按所用文丘里装置的标称流量与医嘱核对，手动修改流量后以输入值为准。">Table flows are common valve recommendations and only a starting point; confirm the nominal flow of the actual Venturi device and orders. Once you edit the flow, the entered value is used.</p>
       </div>
     </div>
     <div class="oxygen-bar">
@@ -304,10 +305,10 @@
 </div>
 <script>
 var deviceConfig = {
-  nasal: { name:'鼻导管', minFlow:1, maxFlow:6, maxFiO2:44, formula:'nasal', humidity:'≤4L不需，＞4L需湿化' },
-  simple: { name:'普通面罩', minFlow:5, maxFlow:8, maxFiO2:60, formula:'simple', humidity:'需湿化' },
-  partial: { name:'储氧面罩', minFlow:6, maxFlow:10, maxFiO2:90, formula:'partial', humidity:'需湿化' },
-  venturi: { name:'文丘里面罩', minFlow:2, maxFlow:12, maxFiO2:50, formula:'venturi', humidity:'需湿化' }
+  nasal: { name:'鼻导管', nameEn:'Nasal cannula', minFlow:1, maxFlow:6, maxFiO2:44, formula:'nasal', humidity:'≤4L不需，＞4L需湿化', humidityEn:'Not needed ≤4 L/min; humidify above 4 L/min' },
+  simple: { name:'普通面罩', nameEn:'Simple face mask', minFlow:5, maxFlow:8, maxFiO2:60, formula:'simple', humidity:'需湿化', humidityEn:'Humidification required' },
+  partial: { name:'储氧面罩', nameEn:'Partial rebreathing mask', minFlow:6, maxFlow:10, maxFiO2:90, formula:'partial', humidity:'需湿化', humidityEn:'Humidification required' },
+  venturi: { name:'文丘里面罩', nameEn:'Venturi mask', minFlow:2, maxFlow:12, maxFiO2:50, formula:'venturi', humidity:'需湿化', humidityEn:'Humidification required' }
 };
 var currentDevice = 'nasal';
 
@@ -316,9 +317,10 @@ var VENTURI_FLOW = {24:2,28:4,31:6,35:8,40:10,50:12};
 function selectDevice(device, btn){
   currentDevice = device;
   document.querySelectorAll('.device-tab button').forEach(function(b){ b.classList.remove('active'); });
-  btn.classList.add('active');
+  if(btn&&btn.classList) btn.classList.add('active');
   var venturiSelect = document.getElementById('venturiValve');
   venturiSelect.disabled = device !== 'venturi';
+  var vNote=document.getElementById('venturiNote'); if(vNote) vNote.style.display=(device==='venturi')?'block':'none';
   if(device === 'venturi'){
     // 阀值决定所需流量，切到文丘里时按当前阀值同步流量，避免文书流量与阀值不符
     document.getElementById('flowRate').value = VENTURI_FLOW[parseInt(venturiSelect.value)] || 4;
@@ -334,7 +336,9 @@ function onVenturiChange(){
   calc();
 }
 
+function __oxyEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en-US/i.test(location.search);}catch(e){}return false;}
 function calc(){
+  var en=__oxyEn();
   var flowRaw = String(document.getElementById('flowRate').value||'').trim();
   if(flowRaw==='' || !isFinite(parseFloat(flowRaw))){
     window.__EMR_SUM=null;
@@ -351,27 +355,26 @@ function calc(){
   if(cfg.formula === 'nasal'){
     // 按经验公式如实估算，不做 44% 静默封顶；流量＞6 L/min 时提示已超出鼻导管可靠范围。
     fio2 = 21 + 4 * flow;
-    desc = '鼻导管' + flow + 'L/min对应FiO2约' + Math.round(fio2) + '%';
+    desc = en ? ('Nasal cannula ' + flow + ' L/min: estimated FiO2 ~' + Math.round(fio2) + '%') : ('鼻导管' + flow + 'L/min对应FiO2约' + Math.round(fio2) + '%');
     if(flow > 6){
-      desc += '（＞6L/min 超出鼻导管可靠范围）';
-      warn = '⚠️ 鼻导管流量＞6 L/min 已超出可靠范围，按经验公式估算的浓度仅作参考、实际吸入浓度不可靠；建议改用普通面罩或高流量鼻导管。';
+      desc += en ? ' (above 6 L/min, outside the reliable nasal-cannula range)' : '（＞6L/min 超出鼻导管可靠范围）';
+      warn = en ? '⚠️ Nasal cannula flow >6 L/min is outside the reliable range; the formula estimate is for reference only and actual inhaled concentration is unreliable. Consider a simple mask or high-flow nasal cannula.' : '⚠️ 鼻导管流量＞6 L/min 已超出可靠范围，按经验公式估算的浓度仅作参考、实际吸入浓度不可靠；建议改用普通面罩或高流量鼻导管。';
     }
   } else if(cfg.formula === 'simple'){
-    if(flow < 5){ fio2 = 35; desc = '普通面罩建议流量≥5L/min，当前流量偏低'; }
-    else { fio2 = 35 + (flow - 5) * 5; fio2 = Math.min(fio2, 60); desc = '普通面罩' + flow + 'L/min对应FiO2约' + Math.round(fio2) + '%'; }
+    if(flow < 5){ fio2 = 35; desc = en ? 'Simple face mask requires at least 5 L/min; current flow is low' : '普通面罩建议流量≥5L/min，当前流量偏低'; }
+    else { fio2 = 35 + (flow - 5) * 5; fio2 = Math.min(fio2, 60); desc = en ? ('Simple face mask ' + flow + ' L/min: estimated FiO2 ~' + Math.round(fio2) + '%') : ('普通面罩' + flow + 'L/min对应FiO2约' + Math.round(fio2) + '%'); }
   } else if(cfg.formula === 'partial'){
-    if(flow < 6){ fio2 = 60; desc = '储氧面罩需≥6L/min维持储氧袋充盈，当前流量不足'; }
-    else { fio2 = 60 + (flow - 6) * 8; fio2 = Math.min(fio2, 90); desc = '储氧面罩' + flow + 'L/min对应FiO2约' + Math.round(fio2) + '%'; }
+    if(flow < 6){ fio2 = 60; desc = en ? 'Partial rebreathing mask needs at least 6 L/min to keep the reservoir bag filled; current flow is insufficient' : '储氧面罩需≥6L/min维持储氧袋充盈，当前流量不足'; }
+    else { fio2 = 60 + (flow - 6) * 8; fio2 = Math.min(fio2, 90); desc = en ? ('Partial rebreathing mask ' + flow + ' L/min: estimated FiO2 ~' + Math.round(fio2) + '%') : ('储氧面罩' + flow + 'L/min对应FiO2约' + Math.round(fio2) + '%'); }
   } else if(cfg.formula === 'venturi'){
     var valve = parseInt(document.getElementById('venturiValve').value);
-    // 文丘里由阀值确定 FiO₂，同时把该阀对应的推荐流量同步到输入与病历，避免记录里出现「24%阀 + 4 L/min」的错配
     var vf = VENTURI_FLOW[valve];
-    if(vf){ flow = vf; document.getElementById('flowRate').value = vf; }
     fio2 = valve;
-    desc = '文丘里面罩（' + valve + '%阀，' + flow + ' L/min）对应FiO2为' + fio2 + '%';
+    desc = en ? ('Venturi mask (' + valve + '% valve, ' + flow + ' L/min); confirm the device nominal flow') : ('文丘里面罩（' + valve + '%阀，' + flow + ' L/min；请按设备标称流量核对）对应FiO2为' + fio2 + '%');
+    if(vf && Math.abs(flow-vf)>0.5){ desc += en ? (' — differs from the common table value ' + vf + ' L/min') : ('；与常用阀值表推荐 ' + vf + ' L/min 不同'); }
   }
   
-  window.__EMR_SUM={dev:currentDevice,dn:cfg.name,flow:flow,fio2:fio2,desc:desc,pao2:Math.round(fio2*5),minf:cfg.minFlow,maxf:cfg.maxFlow,maxfio2:cfg.maxFiO2,hum:cfg.humidity};
+  window.__EMR_SUM={dev:currentDevice,dn:en?cfg.nameEn:cfg.name,flow:flow,fio2:fio2,desc:desc,pao2:Math.round(fio2*5),minf:cfg.minFlow,maxf:cfg.maxFlow,maxfio2:cfg.maxFiO2,hum:en?cfg.humidityEn:cfg.humidity};
   const __g1=Math.round(fio2);document.getElementById('fio2').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=desc;document.getElementById('fio2Desc').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
@@ -385,7 +388,7 @@ function calc(){
   const __g3=pao2;document.getElementById('o2Content').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   const __g4=cfg.minFlow + '-' + cfg.maxFlow;document.getElementById('flowRange').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   const __g5=cfg.maxFiO2;document.getElementById('maxFiO2').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  const __g6=cfg.humidity;document.getElementById('humidity').textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  const __g6=en?cfg.humidityEn:cfg.humidity;document.getElementById('humidity').textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   
   var fillPercent = Math.min((fio2 / 100) * 100, 100);
   var fill = document.getElementById('oxygenFill');
@@ -395,9 +398,13 @@ function calc(){
 
 function copyResult(){
   var cfg = deviceConfig[currentDevice];
+  var en=__oxyEn();
+  if(!window.__EMR_SUM){ ToolBox.showToast(en?'Enter a valid oxygen flow (0.5–15 L/min) before copying.':'请先填写有效氧流量（0.5–15 L/min）再复制。','warning'); return; }
   var fio2 = document.getElementById('fio2').textContent;
   var flow = document.getElementById('flowRate').value;
-  var text = '吸氧浓度换算\n装置：' + cfg.name + '\n氧流量：' + flow + ' L/min\nFiO2：' + fio2 + '%\n推荐流量范围：' + cfg.minFlow + '-' + cfg.maxFlow + 'L/min\n生成时间：' + new Date().toLocaleString('zh-CN');
+  var text = en
+    ? ('Oxygen concentration conversion\nDevice: ' + cfg.nameEn + '\nOxygen flow: ' + flow + ' L/min\nFiO2: ' + fio2 + '%\nRecommended flow range: ' + cfg.minFlow + '-' + cfg.maxFlow + ' L/min\nHumidification: ' + cfg.humidityEn + '\nGenerated: ' + new Date().toLocaleString('en-US'))
+    : ('吸氧浓度换算\n装置：' + cfg.name + '\n氧流量：' + flow + ' L/min\nFiO2：' + fio2 + '%\n推荐流量范围：' + cfg.minFlow + '-' + cfg.maxFlow + 'L/min\n湿化：' + cfg.humidity + '\n生成时间：' + new Date().toLocaleString('zh-CN'));
   ToolBox.copyText(text, i18nText('msg413'));
 }
 

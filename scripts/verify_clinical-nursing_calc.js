@@ -428,7 +428,7 @@ const CASES = [
   "clicks": [
     "selectDevice('venturi');document.getElementById('venturiValve').value='24';selectDevice('venturi');calc();"
   ],
-  "expect": ["文丘里面罩（24%阀，2 L/min）"],
+  "expect": ["文丘里面罩（24%阀，2 L/min；请按设备标称流量核对）"],
   "ref": "D-N20（2026-11-16）：文丘里模式只用阀值，旧实现固定写 flowRate=4，24% 阀的病历/结果写「流量 4 L/min → FiO₂ 24%」（页面标注 24% 对应 2 L/min）。现按 VENTURI_FLOW 同步该阀推荐流量，结果描述为「文丘里面罩（24%阀，2 L/min）」。默认鼻导管不出现该串。"
 },
 {
@@ -858,7 +858,7 @@ const CASES = [
     inputs: { currentPressure: "150" },
     clicks: ["location.search='?lang=en-US';globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};currentAge='child';evaluate(150);selectAge('child');"],
     expect: ["Child safe range", "Current vacuum 150 mmHg", "exceeds the safe maximum of 100 mmHg"],
-    copyCheck: { fn: "copyResult", expect: "Child safe range: 80-100 mmHg" },
+    copyCheck: { fn: "copyResult", expect: "Judgment: Current vacuum 150 mmHg" },
     ref: "英文态安全判定与复制：年龄组范围、高低判断和剪贴板文本均按当前语言输出；默认中文态不出现这些英文串。"
   },
   {
@@ -1008,6 +1008,40 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pressure-injury-description.html','utf8');document.getElementById('descOutput').innerHTML+='<div>PPRESET '+((h.indexOf('presetStage')>=0&&h.indexOf('cb.value===loc')>=0&&h.indexOf('selectStage(st,btn)')>=0)?'OK':'BAD')+'</div>';"],
     expect: ["PPRESET OK"],
     ref: "预设与分期部位一致：应用足跟 3 期预设时必须同步选 3 期、只勾足跟，再统一生成记录，不能沿用上次分期或部位。"
+  },
+  {
+    slug: "clinical-nursing/suction-pressure",
+    inputs: { currentPressure: "" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};globalThis.__copied='';globalThis.__toast='';ToolBox.copyText=function(t){globalThis.__copied=t};ToolBox.showToast=function(t){globalThis.__toast=t};checkPressure();copyResult();document.getElementById('result').innerHTML+='<div>SUCOPY '+((__copied===''&&__toast.indexOf('有效负压')>=0)?'OK':'BAD '+__toast)+'</div>';"],
+    expect: ["SUCOPY OK"],
+    ref: "空值阻止复制：未填有效负压时复制必须提示先补全，不得输出只有年龄组和空压力的半条记录。"
+  },
+  {
+    slug: "clinical-nursing/tracheostomy-dressing",
+    inputs: { firstDressing: "" },
+    clicks: ["currentLevel='moderate';calc();document.getElementById('result').innerHTML+='<div>TDINV '+((window.__EMR_NOTE===''&&!document.getElementById('emrBox'))?'OK':'BAD')+'</div>';"],
+    expect: ["TDINV OK", "未生成计划与护理记录"],
+    ref: "缺失首次时间不得生成零次记录：计划区只显示补全提示，EMR 文本清空且不生成记录框。"
+  },
+  {
+    slug: "clinical-nursing/ostomy-bag-timing",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/ostomy-bag-timing.html','utf8');document.getElementById('result').innerHTML+='<div>OSTDEF '+((h.indexOf('toISOString().slice(0,16)')<0&&h.indexOf('fillLastChangeNow')>=0&&h.indexOf('实际更换时间不明时请先核实')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["OSTDEF OK"],
+    ref: "上次更换时间默认留空：页面加载不得自动填当前时间；另设明确标注示例的快捷填充，并提示时间不明先核实。"
+  },
+  {
+    slug: "clinical-nursing/oxygen-concentration",
+    inputs: { flowRate: "5" },
+    clicks: ["location.search='?lang=en-US';globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};calc();"],
+    expect: ["Nasal cannula 5 L/min: estimated FiO2 ~41%", "Not needed ≤4 L/min; humidify above 4 L/min"],
+    ref: "英文动态结果：装置名、描述与湿化要求按当前语言生成，不再写入中文字符串。"
+  },
+  {
+    slug: "clinical-nursing/oxygen-concentration",
+    inputs: { flowRate: "4" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};selectDevice('venturi',{classList:{add:function(){},remove:function(){}}});document.getElementById('flowRate').value='4';calc();"],
+    expect: ["24%阀，4 L/min", "与常用阀值表推荐 2 L/min 不同"],
+    ref: "文丘里手动流量不被覆盖：选定阀值后手动改为 4 L/min，结果与记录必须采用 4 L/min 并标出与常用表值不同。"
   },
 ];
 async function main() {

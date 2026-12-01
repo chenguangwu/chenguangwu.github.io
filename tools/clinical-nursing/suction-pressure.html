@@ -334,6 +334,7 @@ function checkPressureKpa(){
   evaluate(p);
 }
 
+var __SUCTION_VERDICT=null;
 function evaluate(p){
   var en=__emrEn();
   if(typeof p==='number'&&isFinite(p)) __EMR_S={p:p,ag:currentAge};
@@ -341,6 +342,7 @@ function evaluate(p){
   var box = document.querySelector('.range-box');
   var result = document.getElementById('checkResult');
   if(typeof p!=='number'||!isFinite(p)||p<=0||p>600){
+    __SUCTION_VERDICT=null;
     box.className = 'range-box range-warn';
     result.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid negative pressure (0–600 mmHg); blank is excluded from safety check":"请输入有效负压（0–600 mmHg），空值不参与安全判定");
     return;
@@ -365,14 +367,17 @@ function evaluate(p){
       : ('当前压力 ' + p + ' mmHg（≈' + kpa + ' kPa）在安全范围内 ✓（' + r.min + '-' + r.max + ' mmHg）');
     result.style.color = 'var(--success)';
   }
+  __SUCTION_VERDICT={p:p,kpa:kpa,text:result.textContent};
 }
 
 function copyResult(){
   var r = ranges[currentAge];
   var en=__emrEn();
+  if(!__SUCTION_VERDICT){ ToolBox.showToast(en?'Enter a valid vacuum (0–600 mmHg) before copying; blank is not a result.':'请先填写有效负压（0–600 mmHg）再复制，空值不作为结果。','warning'); return; }
+  var v=__SUCTION_VERDICT;
   var text = en
-    ? ('Suction pressure reference\n' + r.labelEn + ' safe range: ' + r.min + '-' + r.max + ' mmHg\nCurrent vacuum: ' + document.getElementById('currentPressure').value + ' mmHg')
-    : ('吸痰压力参考\n' + r.label + '安全范围：' + r.min + '-' + r.max + ' mmHg\n当前压力：' + document.getElementById('currentPressure').value + ' mmHg');
+    ? ('Suction pressure reference\nAge group: ' + r.labelEn + '\nSafe range: ' + r.min + '-' + r.max + ' mmHg (' + (r.min*0.1333).toFixed(1) + '-' + (r.max*0.1333).toFixed(1) + ' kPa)\nMeasured: ' + v.p + ' mmHg (' + v.kpa + ' kPa)\nJudgment: ' + v.text)
+    : ('吸痰压力参考\n年龄组：' + r.label + '\n安全范围：' + r.min + '-' + r.max + ' mmHg（' + (r.min*0.1333).toFixed(1) + '-' + (r.max*0.1333).toFixed(1) + ' kPa）\n实测压力：' + v.p + ' mmHg（' + v.kpa + ' kPa）\n判定：' + v.text);
   ToolBox.copyText(text, i18nText('msg182'));
 }
 
