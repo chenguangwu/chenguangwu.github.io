@@ -338,7 +338,7 @@ var rhythmPos = 0;
 function selectScenario(scenario, btn){
   currentScenario = scenario;
   document.querySelectorAll('.scenario-tab button').forEach(function(b){ b.classList.remove('active'); });
-  btn.classList.add('active');
+  if(btn&&btn.classList) btn.classList.add('active');
   calc();
 }
 
@@ -561,6 +561,7 @@ function __bag_valve_maskSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out.__scenario=currentScenario;
     return out;
 }
 function __bag_valve_maskResText(){
@@ -596,15 +597,23 @@ function __bag_valve_maskRender(keys,rk,en){
         TBKit.matrix.table('#bag_valve_maskTable',{head:head,rows:rows});
         TBKit.util.diffBox('#bag_valve_maskDiff');
         TBKit.history.mount('#bag_valve_maskHist',function(rec){
+            var d=(rec&&rec.d)?rec.d:rec;
             __bag_valve_mask_skip=true;
             try{
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                if(d.__scenario){
+                    currentScenario=d.__scenario;
+                    document.querySelectorAll('.scenario-tab button').forEach(function(b){
+                        var oc=(b.getAttribute('onclick')||'');
+                        b.classList.toggle('active',oc.indexOf("'"+d.__scenario+"'")>=0);
+                    });
+                }
+                for(var k in d){
+                    if(k==='__scenario'||k==='__tbEmpty') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(d[k])||d[k]==='1'||d[k]===true);}
+                    else{e.value=d[k];}
                 }
                 calc();
             }catch(e2){}

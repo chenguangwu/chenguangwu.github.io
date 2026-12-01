@@ -1043,6 +1043,39 @@ const CASES = [
     expect: ["24%阀，4 L/min", "与常用阀值表推荐 2 L/min 不同"],
     ref: "文丘里手动流量不被覆盖：选定阀值后手动改为 4 L/min，结果与记录必须采用 4 L/min 并标出与常用表值不同。"
   },
+  {
+    slug: "clinical-nursing/suction-pressure",
+    inputs: { currentPressure: "120", currentKpa: "16" },
+    clicks: ["globalThis.TBKit={preset:{bar:function(sel,list,cb){globalThis.__sp=list;globalThis.__spcb=cb;}},util:{isEn:function(){return false},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};__suction_pressurePresets();document.getElementById('presetAge').value='child';document.getElementById('currentPressure').value='120';document.getElementById('currentKpa').value='16';__spcb();document.getElementById('result').innerHTML+='<div>SAGE '+((currentAge==='child'&&(document.getElementById('checkResult').textContent.indexOf('超过安全上限 100')>=0))?'OK':'BAD '+currentAge+' '+document.getElementById('checkResult').textContent)+'</div>';"],
+    expect: ["SAGE OK"],
+    ref: "预设同步年龄：儿童误设成人负压预设必须切到儿童并使 120 mmHg 按 80–100 上限判过高，不能沿用当前成人范围。"
+  },
+  {
+    slug: "clinical-nursing/iv-drip-rate",
+    inputs: { volume: "250", hours: "2", minutes: "0", dropFactor: "20" },
+    clicks: ["calc()"],
+    expect: ["250", "500.0"],
+    copyCheck: { fn: "copyResult", expect: "输注时间：2 小时 0 分（共 120 分钟）" },
+    ref: "复制补全输注时间：复制文本必须包含 2 小时/120 分钟、总量与结果，接收者可复核完整条件；无效结果时阻止复制。"
+  },
+  {
+    slug: "clinical-nursing/oxygen-concentration",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/oxygen-concentration.html','utf8');document.getElementById('result').innerHTML+='<div>OXYHIST '+((h.indexOf(\"__dv.disabled=(currentDevice!=='venturi')\" )>=0&&h.indexOf('out.__tbState=currentDevice')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["OXYHIST OK"],
+    ref: "历史回放恢复设备：快照写入 __tbState，回放时更新设备按钮、文丘里阀值启用状态、提示与计算，避免用当前设备重算原记录。"
+  },
+  {
+    slug: "clinical-nursing/bag-valve-mask",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/bag-valve-mask.html','utf8');document.getElementById('result').innerHTML+='<div>BVMHIST '+((h.indexOf('out.__scenario=currentScenario')>=0&&h.indexOf(\"k==='__scenario'\")>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["BVMHIST OK"],
+    ref: "历史保存通气场景：快照写入 __scenario，回放先恢复场景与按钮再计算，跨 CPR/转运场景不得沿用当前场景。"
+  },
+  {
+    slug: "clinical-nursing/cold-compress-timer",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cold-compress-timer.html','utf8');document.getElementById('result').innerHTML+='<div>COLDE '+((h.indexOf('\"⏸ Pause\"')>=0&&h.indexOf('Cooling in progress')>=0&&h.indexOf('Cooling finished — remove the pack')>=0&&h.indexOf('\"⏸ Paused\"')<0)?'OK':'BAD')+'</div>';"],
+    expect: ["COLDE OK"],
+    ref: "英文计时状态完整：运行按钮为下一步动作 Pause，进行中/即将完成/完成/就绪状态均有英文，不再混入中文或 Paused 误标。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);
