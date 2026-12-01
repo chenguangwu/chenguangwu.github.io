@@ -220,9 +220,12 @@
     </a>
   </div>
 </div>
-<script>function __tbInputGuard(_ids,_labels){
+<script>function __fresnelClear(){
+  ['fresnel_reflectanceTable','fresnel_reflectanceDiff','fresnel_reflectanceHist','frlChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
+function __tbInputGuard(_ids,_labels){
   var __r=__tbInputGuardCore(_ids,_labels);
-  if(__r){var __t=document.getElementById('fresnel_reflectanceTable');if(__t)__t.innerHTML='';}
+  if(__r){__fresnelClear();}
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
@@ -280,11 +283,13 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
-function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __frlEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return (document.documentElement.lang||'').indexOf('en')>=0;}}
+function __frlLabel(s){var m={'反射率 R (%)':'Reflectance R (%)','透射率 (%)':'Transmittance (%)','振幅反射系数 |r|':'Amplitude reflection coefficient |r|','折射率比 n₂/n₁':'Refractive index ratio n₂/n₁'};return __frlEn()&&m[s]?m[s]:s;}
+function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+__frlLabel(String(r[1]))+'</div></div>';}return h+'</div>';}
 function calcTool(){
               var __ig=__tbInputGuard(['n1', 'n2'],["折射率 n₁", "折射率 n₂"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const n1 = num('n1'), n2 = num('n2');
-            if(!isFinite(n1)||n1<=0||!isFinite(n2)||n2<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 两侧折射率 n₁、n₂ 均必须 &gt; 0（本页为正入射、无吸收介质模型）</p>');return;}
+            if(!isFinite(n1)||n1<=0||!isFinite(n2)||n2<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__frlEn()?'Both refractive indices n₁ and n₂ must be &gt; 0 (normal incidence, lossless medium model).':'两侧折射率 n₁、n₂ 均必须 &gt; 0（本页为正入射、无吸收介质模型）')+'</p>');return;}
             const R = Math.pow((n1 - n2) / (n1 + n2), 2);
             const __g2=dataGrid([
                 [(R * 100).toFixed(2), '反射率 R (%)'],
@@ -302,18 +307,18 @@ function __fresnel_reflectanceNum(id){var e=document.getElementById(id);var v=e?
 function __fresnel_reflectanceExtras(){
     function __fresnel_reflectanceRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var n1 = num('n1'), n2 = num('n2');
+    var __fn1=__fresnel_reflectanceNum('n1'), __fn2=__fresnel_reflectanceNum('n2');
+    if(!isFinite(__fn1)||!isFinite(__fn2)||__fn1<=0||__fn2<=0){__fresnelClear();return;}
+    var n1 = __fn1, n2 = __fn2;
     var R = Math.pow((n1 - n2) / (n1 + n2), 2);
-    if (!isFinite(__fresnel_reflectanceNum('n1')) || !isFinite(__fresnel_reflectanceNum('n2'))) return;
-    var __fn1=__fresnel_reflectanceNum('n1'), __fn2=__fresnel_reflectanceNum('n2'); if(__fn1<=0||__fn2<=0){TBKit.matrix.table('#fresnel_reflectanceTable',{head:TBKit.util.isEn()?['Item','Value']:['项目','数值'],rows:[]});return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#fresnel_reflectanceTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['反射率 R (%)', (R * 100).toFixed(2)],
-            ['透射率 (%)', ((1 - R) * 100).toFixed(2)],
-            ['振幅反射系数 |r|', (Math.abs(n1-n2)/(n1+n2)).toFixed(5)],
-            ['折射率比 n₂/n₁', (n2/n1).toFixed(4)],
+            [__frlLabel('反射率 R (%)'), (R * 100).toFixed(2)],
+            [__frlLabel('透射率 (%)'), ((1 - R) * 100).toFixed(2)],
+            [__frlLabel('振幅反射系数 |r|'), (Math.abs(n1-n2)/(n1+n2)).toFixed(5)],
+            [__frlLabel('折射率比 n₂/n₁'), (n2/n1).toFixed(4)],
         ]
     });
     TBKit.history.record({n1:__fresnel_reflectanceRaw('n1'), n2:__fresnel_reflectanceRaw('n2'), R:R});
@@ -323,6 +328,8 @@ function __fresnel_reflectanceExtras(){
 }
 function __fresnel_reflectanceExport(){
     if (typeof TBKit === 'undefined') return;
+    var __fn1=__fresnel_reflectanceNum('n1'), __fn2=__fresnel_reflectanceNum('n2');
+    if(!isFinite(__fn1)||!isFinite(__fn2)||__fn1<=0||__fn2<=0)return;
     try { TBKit.util.exportTable('#fresnel_reflectanceTable','fresnel-reflectance.csv'); } catch(e){}
 }
 function __fresnel_reflectancePresets(){
@@ -381,8 +388,8 @@ else document.addEventListener('DOMContentLoaded', __fresnel_reflectanceBoot);
 </section>
 <script>
 function __frlSweep(){
-  var n1=num('n1');
-  if(!isFinite(n1)||n1<=0)return null;
+  var n1=__fresnel_reflectanceNum('n1'), n2=__fresnel_reflectanceNum('n2');
+  if(!isFinite(n1)||n1<=0||!isFinite(n2)||n2<=0)return null;
   var labels=[], dR=[], dT=[];
   var n2s=[1.0,1.2,1.33,1.5,1.7,2.0,2.5,3.5];
   for(var k=0;k<n2s.length;k++){
@@ -395,7 +402,8 @@ function __frlSweep(){
 }
 function __frlChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__frlSweep(); if(!s)return;
+  var s=__frlSweep();
+  if(!s){var _c=document.getElementById('frlChart');if(_c)_c.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#frlChart',{title:en?'Fresnel Reflectance vs Refractive Index (squared ratio)':'菲涅尔反射率随折射率比平方上升',labels:s.labels,series:[{name:en?'Reflectance R (%)':'反射率 R (%)',data:s.dR},{name:en?'Transmittance T (%)':'透射率 T (%)',data:s.dT}]});
 }
