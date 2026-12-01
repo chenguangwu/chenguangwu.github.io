@@ -213,16 +213,34 @@
 let target,score,round;
 // FE-N64 修复：保存 1s 换题定时器句柄 + 局次令牌，重置/重开时取消旧回调
 let roundTimer=null,sessionId=0;
-function __uniformShuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+// Fisher–Yates 均匀洗牌；rng 可注入（默认 Math.random），保证四个位置概率均等，
+// 不再使用不满足一致性的 sort(()=>Math.random()-0.5) 比较器。
+function __cgShuffle(a,rng){
+  rng=rng||Math.random;
+  for(var i=a.length-1;i>0;i--){var j=Math.floor(rng()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+  return a;
+}
 function clearRoundTimer(){
   if(roundTimer!==null){clearTimeout(roundTimer);roundTimer=null;}
 }
 
-function rndColor(){
-  const r=Math.floor(Math.random()*256);
-  const g=Math.floor(Math.random()*256);
-  const b=Math.floor(Math.random()*256);
+function rndColorRng(rng){
+  rng=rng||Math.random;
+  const r=Math.floor(rng()*256);
+  const g=Math.floor(rng()*256);
+  const b=Math.floor(rng()*256);
   return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function rndColor(){return rndColorRng(Math.random);}
+// 构建 4 个互不相同的选项并均匀洗牌；target 恒在其中，干扰色与目标色互斥去重。
+function __cgBuildOptions(target,rng){
+  rng=rng||Math.random;
+  const opts=[target];
+  while(opts.length<4){
+    const c=rndColorRng(rng);
+    if(opts.indexOf(c)<0)opts.push(c);
+  }
+  return __cgShuffle(opts,rng);
 }
 function start(){
   clearRoundTimer();
@@ -243,9 +261,7 @@ function reset(){
 function nextRound(){
   round++;
   target=rndColor();
-  const opts=[target];
-  while(opts.length<4)opts.push(rndColor());
-  __uniformShuffle(opts);
+  const opts=__cgBuildOptions(target);
   document.getElementById('colorDisplay').style.display='block';
   document.getElementById('colorDisplay').style.background=target;
   const opEl=document.getElementById('options');

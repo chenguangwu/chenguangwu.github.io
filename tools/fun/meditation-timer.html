@@ -435,15 +435,19 @@ function mtmTick(){
   }
   if(rem<=0){ mtmFinish(); }
 }
+function mtmSetInputsLocked(lock){
+  ['dur','seg','style'].forEach(function(id){var e=document.getElementById(id);if(e)e.disabled=!!lock;});
+}
 function mtmStart(){
   if(mtmRunning)return;
   if(mtmRemainMs<=0){
     mtmTotalMs=mtmParseDur()*60000;
     mtmSegCount=Math.max(1,Math.ceil(mtmParseDur()/mtmParseSeg()));
+    mtmSegMs=mtmParseSeg()*60000;   // 段长只在全新一局开局时读取设定；暂停后继续沿用本局段长
     mtmRemainMs=mtmTotalMs;
     mtmLastBell=0;   // 仅全新一局重置响铃进度；暂停后继续须保留，避免错过原段末
+    mtmSetInputsLocked(true);       // 计时进行中/暂停期间锁定时长与间隔，避免中途改参数导致段数与提醒进度不一致
   }
-  mtmSegMs=mtmParseSeg()*60000;   // 用设定段长，不再按 总时长/段数 均分
   mtmEndTs=Date.now()+mtmRemainMs;
   mtmRunning=true;
   var sb=document.getElementById('mtmStartBtn'), pb=document.getElementById('mtmPauseBtn'), st=document.getElementById('mtmStatus');
@@ -462,6 +466,7 @@ function mtmPause(){
 function mtmReset(){
   mtmRunning=false; if(mtmTimerId){clearInterval(mtmTimerId);mtmTimerId=null;}
   mtmRemainMs=0; mtmLastBell=0;
+  mtmSetInputsLocked(false);
   var d=mtmParseDur(), sg=mtmParseSeg();
   var sb=document.getElementById('mtmStartBtn'), pb=document.getElementById('mtmPauseBtn'), st=document.getElementById('mtmStatus'),
       clk=document.getElementById('mtmClock'), lbl=document.getElementById('mtmSegLabel');
@@ -472,6 +477,7 @@ function mtmReset(){
 }
 function mtmFinish(){
   mtmRunning=false; if(mtmTimerId){clearInterval(mtmTimerId);mtmTimerId=null;}
+  mtmSetInputsLocked(false);
   var clk=document.getElementById('mtmClock'), lbl=document.getElementById('mtmSegLabel'),
       sb=document.getElementById('mtmStartBtn'), pb=document.getElementById('mtmPauseBtn'), st=document.getElementById('mtmStatus');
   if(clk)clk.textContent='00:00';
