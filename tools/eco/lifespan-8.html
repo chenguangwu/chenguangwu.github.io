@@ -133,7 +133,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入材料类型、回收率与能耗，计算可回收指数、碳减排与环境效益">From material type, recycling rate and process energy, computes a recyclability index together with carbon reduction and overall environmental benefit.</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">材料回收价值评估（本页代码口径）：回收质量=质量×回收率÷100（kg）；节能=回收质量×(原生能耗−再生能耗)（kWh）；碳减排=节能×0.5（kgCO₂，电网均值因子）；可回收指数=回收率÷100×(1−再生能耗÷原生能耗)×100；环境评分=指数×0.6+节能÷(质量×原生能耗)×0.4×100（封顶 100）；等效种树=碳减排÷18（棵，1 棵树年吸约 18kg）、等效汽车里程=碳减排÷0.12（km，1km 约 0.12kg）。校验：质量&gt;0、0≤回收率≤100、原生能耗&gt;0、0≤再生能耗≤原生能耗，违者提示；材料表回填默认参数（铝 14/2/80、钢 6/1.8/90、铜 8/2.5/85 等，按 原生/再生能耗kWh/kg 与回收率%）。判据：可回收指数 ≥70 A 优秀、≥50 B 良好、≥30 C 一般、否则 D 差。</div>
+      <div class="formula-eq">材料回收价值评估（本页代码口径）：回收质量=质量×回收率÷100（kg）；节能=回收质量×(原生能耗−再生能耗)（kWh）；碳减排=节能×0.5（kgCO₂，电网均值因子）；可回收指数=回收率÷100×(1−再生能耗÷原生能耗)×100；环境评分=指数×0.6+节能÷(质量×原生能耗)×0.4×100（封顶 100）；等效种树=碳减排÷18（棵，1 棵树年吸约 18kg）、等效汽车里程=碳减排÷0.12（km，1km 约 0.12kg）。校验：质量&gt;0、0≤回收率≤100、原生能耗&gt;0、0≤再生能耗≤原生能耗，违者提示；留空视为未填写（不按 0 计算），0 为合法输入；材料表回填默认参数（铝 14/2/80、钢 6/1.8/90、铜 8/2.5/85 等，按 原生/再生能耗kWh/kg 与回收率%）。判据：可回收指数 ≥70 A 优秀、≥50 B 良好、≥30 C 一般、否则 D 差。</div>
       <div class="formula-desc">基于可回收性评估：以材料质量、回收率与再生能耗相对原生能耗的节约量，量化回收环境收益，用于循环经济评价。</div>
     </div>
 <div class="input-row">
@@ -208,22 +208,35 @@
 
 <script>
 var lastResult='';
-function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+// 空串/非法值返回 null（未填写）；真实 0 保留为 0，二者不得混淆
+function numRaw(id){var el=document.getElementById(id);var v=String(el.value==null?'':el.value).trim();if(v==='')return null;var n=parseFloat(v);return isFinite(n)?n:null;}
 function setInvalid(el,inv){if(!el)return;if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 var matDefaults={'aluminum':{name:'铝合金',primE:14,recE:2,rate:80},'steel':{name:'钢材',primE:6,recE:1.8,rate:90},'copper':{name:'铜',primE:8,recE:2.5,rate:85},'plastic':{name:'塑料',primE:5,recE:1,rate:60},'glass':{name:'玻璃',primE:3.5,recE:1.2,rate:70},'paper':{name:'纸张',primE:4,recE:1.5,rate:75},'composite':{name:'复合材料',primE:10,recE:6,rate:25}};
 function onMatChange(){var m=matDefaults[document.getElementById('vMat').value];if(m){document.getElementById('vRate').value=m.rate;document.getElementById('vPrimE').value=m.primE;document.getElementById('vRecE').value=m.recE;calc();}}
 function readInputs(){
-  var mass=num('vMass'),rate=num('vRate'),primE=num('vPrimE'),recE=num('vRecE');
-  setInvalid(document.getElementById('vMass'),mass<=0);
-  setInvalid(document.getElementById('vRate'),rate<0||rate>100);
-  setInvalid(document.getElementById('vPrimE'),primE<=0);
-  setInvalid(document.getElementById('vRecE'),recE<0||recE>primE);
-  return {mass:mass,rate:rate,primE:primE,recE:recE,mat:document.getElementById('vMat').value,valid:mass>0&&rate>=0&&rate<=100&&primE>0&&recE>=0&&recE<=primE};
+  var mass=numRaw('vMass'),rate=numRaw('vRate'),primE=numRaw('vPrimE'),recE=numRaw('vRecE');
+  var missing=[],rangeBad=[];
+  if(mass===null)missing.push('材料质量');
+  if(rate===null)missing.push('回收率');
+  if(primE===null)missing.push('原生能耗');
+  if(recE===null)missing.push('再生能耗');
+  if(mass!==null&&mass<=0)rangeBad.push('材料质量须大于 0');
+  if(rate!==null&&(rate<0||rate>100))rangeBad.push('回收率须在 0–100% 之间');
+  if(primE!==null&&primE<=0)rangeBad.push('原生能耗须大于 0');
+  if(recE!==null&&(recE<0||(primE!==null&&recE>primE)))rangeBad.push('再生能耗须在 0–原生能耗 之间');
+  setInvalid(document.getElementById('vMass'),mass===null||mass<=0);
+  setInvalid(document.getElementById('vRate'),rate===null||rate<0||rate>100);
+  setInvalid(document.getElementById('vPrimE'),primE===null||primE<=0);
+  setInvalid(document.getElementById('vRecE'),recE===null||recE<0||(primE!==null&&recE>primE));
+  return {mass:mass||0,rate:rate||0,primE:primE||0,recE:recE||0,mat:document.getElementById('vMat').value,valid:missing.length===0&&rangeBad.length===0,missing:missing,rangeBad:rangeBad};
 }
 function calc(){
   var iv=readInputs();
   if(!iv.valid){
-    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（质量>0, 0≤回收率≤100, 0≤再生能耗≤原生能耗）</div>';
+    var __msg='';
+    if(iv.missing.length)__msg='请先填写：'+iv.missing.join('、');
+    if(iv.rangeBad.length)__msg+=(__msg?'；':'')+iv.rangeBad.join('；');
+    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">⚠ '+__msg+'（留空表示未填写，0 为合法输入）</div>';
     lastResult='';return;
   }
   var mass=iv.mass,rate=iv.rate,primE=iv.primE,recE=iv.recE;
@@ -273,7 +286,7 @@ function resetAll(){
   calc();ToolBox.showToast(i18nText(),'info');
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_recycle';}}
-function saveHistory(){try{var k=historyKey();var l=JSON.parse(localStorage.getItem(k)||'[]');var n=new Date();l.unshift({mass:num('vMass'),rate:num('vRate'),primE:num('vPrimE'),recE:num('vRecE'),mat:document.getElementById('vMat').value,time:n.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});if(l.length>8)l=l.slice(0,8);localStorage.setItem(k,JSON.stringify(l));renderHistory();}catch(e){}}
+function saveHistory(){try{var iv=readInputs();if(!iv.valid)return;var k=historyKey();var l=JSON.parse(localStorage.getItem(k)||'[]');var n=new Date();l.unshift({mass:iv.mass,rate:iv.rate,primE:iv.primE,recE:iv.recE,mat:iv.mat,time:n.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});if(l.length>8)l=l.slice(0,8);localStorage.setItem(k,JSON.stringify(l));renderHistory();}catch(e){}}
 function renderHistory(){var b=document.getElementById('historyBox');if(!b)return;try{var l=JSON.parse(localStorage.getItem(historyKey())||'[]');if(!l.length){b.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}var h='';l.forEach(function(it,i){var mn=matDefaults[it.mat]?matDefaults[it.mat].name:it.mat;h+='<div class="history-item" onclick="restoreHistory('+i+')"><div><div class="time">'+ToolBox.escHtml(it.time)+'</div><div class="summary">'+mn+', '+it.mass+'kg, 回收率'+it.rate+'%</div></div><span style="font-size:12px;color:var(--primary);">恢复</span></div>';});const __g4=h;b.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));}catch(e){b.innerHTML='<div class="history-empty">读取记录失败</div>';}}
 function restoreHistory(i){try{var l=JSON.parse(localStorage.getItem(historyKey())||'[]');var h=l[i];if(!h)return;document.getElementById('vMat').value=h.mat;document.getElementById('vMass').value=h.mass;document.getElementById('vRate').value=h.rate;document.getElementById('vPrimE').value=h.primE;document.getElementById('vRecE').value=h.recE;calc();ToolBox.showToast(i18nText(),'info');}catch(e){}}
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(),'info');}catch(e){}}
