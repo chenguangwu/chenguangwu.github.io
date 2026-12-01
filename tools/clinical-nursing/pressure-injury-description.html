@@ -378,6 +378,7 @@ function generate(){
   var l = parseFloat(document.getElementById('woundL').value);
   var w = parseFloat(document.getElementById('woundW').value);
   var dVal = document.getElementById('woundD').value;
+  var dState = dVal === '' ? 'unmeasured' : (parseFloat(dVal) === 0 ? 'zero' : 'measured');
   var d = dVal === '' ? 0 : parseFloat(dVal);
   var exudate = document.getElementById('exudate').value;
   var surrounding = document.getElementById('surrounding').value;
@@ -392,8 +393,10 @@ function generate(){
   
   var sizeStr = l + 'cm × ' + w + 'cm';
   if(d > 0) sizeStr += ' × ' + d + 'cm';
+  if(dState === 'unmeasured') sizeStr += '（深度未测）';
+  else if(dState === 'zero') sizeStr += '（深度 0 cm）';
   
-  __EMR_S={st:currentStage, nm:s.name, l:l, w:w, d:d, ex:exudate, su:surrounding, loc:locStr};
+  __EMR_S={st:currentStage, nm:s.name, l:l, w:w, d:d, dState:dState, ex:exudate, su:surrounding, loc:locStr};
   var html = '<h3>' + s.name + '</h3>';
   
   html += '<div class="desc-section"><div class="section-title">📍 部位</div><div class="section-content">' + locStr + '</div></div>';
@@ -423,6 +426,7 @@ function copyDesc(){
   var w = parseFloat(document.getElementById('woundW').value);
   var dRaw = document.getElementById('woundD').value;
   var d = dRaw === '' ? 0 : parseFloat(dRaw);
+  var dState = dRaw === '' ? 'unmeasured' : (d === 0 ? 'zero' : 'measured');
   var exudate = document.getElementById('exudate').value;
   var surrounding = document.getElementById('surrounding').value;
   
@@ -431,7 +435,8 @@ function copyDesc(){
     return;
   }
   
-  var text = '压力性损伤护理记录\n分期：' + s.name + '\n部位：' + locStr + '\n大小：' + l + '×' + w + (d>0 ? '×' + d : '') + 'cm\n外观：' + s.appearance + '\n组织：' + s.tissue;
+  var depthText = dState==='unmeasured' ? '未测量（未记录）' : (d + ' cm' + (dState==='zero' ? '（记录值）' : ''));
+  var text = '压力性损伤护理记录\n分期：' + s.name + '\n部位：' + locStr + '\n大小：' + l + '×' + w + (d>0 ? '×' + d : '') + 'cm\n深度：' + depthText + '\n外观：' + s.appearance + '\n组织：' + s.tissue;
   if(currentStage !== '1' && currentStage !== 'dti'){
     text += '\n渗出液：' + exudate + '\n周围皮肤：' + surrounding;
   }
@@ -477,7 +482,8 @@ var __emrData=function(){
   var stEn={'1':'Stage 1 pressure injury','2':'Stage 2 pressure injury','3':'Stage 3 pressure injury','4':'Stage 4 pressure injury','unstageable':'Unstageable pressure injury','dti':'Deep tissue pressure injury'};
   var exEn={'无':'none','少量浆液性':'small amount, serous','中等量浆液性':'moderate amount, serous','大量浆液性':'large amount, serous','脓性':'purulent','血性':'bloody'};
   var suEn={'完好':'intact','红斑':'erythema','浸渍':'maceration','破损':'breakdown'};
-  var sizeZh=s.l+'×'+s.w+(s.d>0?('×'+s.d):'')+'cm', sizeEn=s.l+' x '+s.w+(s.d>0?(' x '+s.d):'')+' cm';
+  var depthZh=s.dState==='unmeasured'?'（深度未测）':(s.dState==='zero'?'（深度 0 cm）':''), depthEn=s.dState==='unmeasured'?' (depth not measured)':(s.dState==='zero'?' (depth recorded as 0 cm)':'');
+  var sizeZh=s.l+'×'+s.w+(s.d>0?('×'+s.d):'')+'cm'+depthZh, sizeEn=s.l+' x '+s.w+(s.d>0?(' x '+s.d):'')+' cm'+depthEn;
   var showEx=(s.st!=='1'&&s.st!=='dti');
   var hz,he;
   if(s.st==='dti'){ hz='深部组织损伤（DTI）表现为皮肤完整或表皮分离、局部持续深红/栗色/紫色：严禁按摩与热敷，立即解除压力并改用高吸收减压敷料；每班观察颜色、温度、硬度与范围变化，若出现破损或水疱按相应分期重新记录，48–72 小时未改善需报创面专科。';
@@ -494,8 +500,8 @@ var __emrData=function(){
     result:s.nm+' · 创面 '+sizeZh+(showEx?(' · 渗出液 '+s.ex+' · 周围皮肤 '+s.su):''),
     resultEn:(stEn[s.st]||'Pressure injury')+'; wound '+sizeEn+(showEx?('; exudate '+(exEn[s.ex]||s.ex)+'; surrounding skin '+(suEn[s.su]||s.su)):''),
     noPos:true, hintZh:hz, hintEn:he,
-    extra:'损伤部位：__________。描述口径：分期按 NPUAP/EPUAP 2016 标准；创面尺寸按最长 × 最宽 × 最深记录；1 期与 DTI 不计渗出与周围皮肤（皮肤完整或仅表皮分离）；每次换药重测并注明测量体位与方法。',
-    extraEn:'Injury site: __________. Description rules: staging follows NPUAP/EPUAP 2016; record the longest x widest x deepest dimensions; Stages 1 and DTI do not require exudate or surrounding-skin entries (skin intact or only epidermal separation); re-measure at each dressing change and note the position and method used.'});
+    extra:'损伤部位：__________。描述口径：分期按 NPUAP/EPUAP 2016 标准；创面尺寸按最长 × 最宽 × 最深记录；深度留空表示未测量，填 0 表示记录为 0（两者不可混同），1 期与 DTI 等不以深度判断时注明；每次换药重测并注明测量体位与方法。',
+    extraEn:'Injury site: __________. Description rules: staging follows NPUAP/EPUAP 2016; record the longest x widest x deepest dimensions; a blank depth means not measured, 0 means recorded as 0 (these are not interchangeable), and note when depth does not apply (e.g. Stage 1 or DTI); re-measure at each dressing change and note the position and method used.'});
 };
 var __emrW0=(typeof generate==='function')?generate:null;
 if(__emrW0){ generate=function(){ try{ return __emrW0.apply(null,arguments); } finally { try{__emrData();}catch(e){} } }; }

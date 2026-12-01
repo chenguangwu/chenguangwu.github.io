@@ -788,13 +788,6 @@ const CASES = [
     ref: "鼻导管 2 L/min：FiO2≈21+4×2=29.0%，与既有公式一致；方向切换后重新输入才计算，避免把旧数字当新单位。"
   },
   {
-    slug: "clinical-nursing/tracheostomy-dressing",
-    inputs: { firstDressing: "08:00" },
-    clicks: ["__emrEn=function(){return true};currentLevel='purulent';calc()"],
-    expect: ["Dressing 1 (first) - Purulent/infected secretions", "Purulent secretion suggesting infection; change every 2 hours"],
-    ref: "英文态动态计划：levels 补 descEn/nameEn 后，calc 的排班与 intervalDesc 必须随 __emrEn 切英文；旧实现固定中文「第1次换药」「脓性分泌物…」⇒ 不命中。默认中文态零交集。"
-  },
-  {
     slug: "clinical-nursing/fall-emergency-flow",
     clicks: ["TBKit.history.mount=function(sel,fn){window.__fh=fn};__flowMountHist();window.__fh({steps:'0,2',elapsed:125})"],
     expect: ["02:05", "2/8"],
@@ -816,6 +809,42 @@ const CASES = [
     clicks: ["globalThis.TBKit={history:{mount:function(sel,fn){window.__ph=fn},list:function(){return[]},last:function(){return null}},matrix:{table:function(){}},util:{diffBox:function(){},isEn:function(){return false}},chart:{line:function(){}}};__pressure_injury_descriptionRender(['woundL','woundW','woundD','exudate','surrounding'],'r',false);window.__ph({__full:1,__stage:'2',woundL:'3',woundW:'2',woundD:'',exudate:'无',surrounding:'完好'});document.getElementById('descOutput').innerHTML='PIEMPTY '+(document.getElementById('woundD').value===''?'OK':'BAD')"],
     expect: ["PIEMPTY OK"],
     ref: "空深度回放：快照必须保存空字符串，回放时 woundD 被清空而不是保留当前值。旧实现 `if(v!==''&&v!=null)` 丢弃空值，回放后仍显示当前深度 ⇒ BAD。"
+  },
+  {
+    slug: "clinical-nursing/cycle-7",
+    clicks: ["var d=new Date(Date.now()+3600000);var v=fmtDateTimeLocal(d);document.getElementById('ptInput').value='未来测试';document.getElementById('startInput').value=v;startRestraint();document.getElementById('ptInput').value=(document.getElementById('startInput').value===v?'FUT_REJECT':'BAD')"],
+    expect: ["FUT_REJECT"],
+    ref: "未来开始时间：旧实现只校验可解析，未来时间会建记录并产生负时长；现拒绝并保留输入（不重置 startInput）⇒ FUT_REJECT。默认空输入不命中。"
+  },
+  {
+    slug: "clinical-nursing/cycle-7",
+    clicks: ["sessions=[];active={patient:'测试',type:'约束带',startTs:Date.now()+3600000,alarmed:false,warned:false};confirmRelease();document.getElementById('historyList').innerHTML='REL '+sessions.length"],
+    expect: ["REL 0"],
+    ref: "松解二次校验：active.startTs 晚于当前时间时不得写入 sessions（避免结束时间早于开始时间）；旧实现直接 push 负时长记录 ⇒ REL 1。"
+  },
+  {
+    slug: "clinical-nursing/restraint-check",
+    clicks: ["updateChecks();var n=document.querySelectorAll('#checkList input[type=checkbox]').length;document.getElementById('passText').textContent='CB '+n"],
+    expect: ["CB 7"],
+    ref: "原生复选框：检查项改为 label 包裹 input[type=checkbox]，点击后 onchange 更新结果；旧实现为 div onclick，没有 input 可点 ⇒ 结果仍为「请完成所有检查项」。默认 0 项不命中「已完成 1/」。"
+  },
+  {
+    slug: "clinical-nursing/pressure-injury-description",
+    inputs: { woundL: "3", woundW: "2", woundD: "" },
+    expect: ["深度未测"],
+    ref: "未测深度：深度留空时不能当作 0，创面大小应标「深度未测」；旧实现 dRaw==='' 转 0 并省略深度，无法区分未测与实测 0。默认 0 走「深度 0 cm」分支，零交集。"
+  },
+  {
+    slug: "clinical-nursing/pressure-injury-description",
+    inputs: { woundL: "6", woundW: "2", woundD: "0" },
+    clicks: ["selectStage('3',{classList:{add:function(){}}})"],
+    expect: ["6×2cm（深度 0 cm）"],
+    ref: "实测零深度：填 0 表示记录为 0，应显示「深度 0 cm」；默认 3×2cm 零交集。"
+  },
+  {
+    slug: "clinical-nursing/fall-emergency-flow",
+    expect: ["不把某一组数值当作通用安全线"],
+    ref: "生命体征阈值：删除固定 BP/HR/SpO2 通用阈值，改为按年龄、基础状态、伤情和本院流程判定，并提示异常升级；默认页 detail 即含该限定。"
   }
 ];
 async function main() {

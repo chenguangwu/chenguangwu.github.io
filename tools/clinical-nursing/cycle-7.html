@@ -381,6 +381,10 @@ function startRestraint(){
   var startVal = document.getElementById('startInput').value;
   var startTs = startVal ? new Date(startVal).getTime() : Date.now();
   if(isNaN(startTs)){ ToolBox.showToast(i18nText('toast.msg339'), 'error'); return; }
+  if(startTs > Date.now() + 1000){
+    ToolBox.showToast(__emrEn()?'Start time cannot be later than the current time.':'开始时间不能晚于当前时间，请改为实际开始时间。','error');
+    return;
+  }
 
   active = {
     patient: pt,
@@ -612,14 +616,19 @@ function closeReleaseModal(){
 
 function confirmRelease(){
   if(!active) return;
-  var elapsed = Math.floor((Date.now() - active.startTs) / 1000);
+  var endTs = Date.now();
+  var elapsed = Math.floor((endTs - active.startTs) / 1000);
   var note = document.getElementById('releaseNote').value.trim();
+  if(!isFinite(active.startTs) || !isFinite(endTs) || elapsed < 0){
+    ToolBox.showToast(__emrEn()?'The start time is later than the release time; record not saved. Correct the start time first.':'开始时间晚于松解时间，无法生成记录；请先修正开始时间。','error');
+    return;
+  }
 
   sessions.push({
     patient: active.patient,
     type: active.type,
     startTs: active.startTs,
-    endTs: Date.now(),
+    endTs: endTs,
     duration: elapsed,
     skin: selectedSkin,
     note: note,

@@ -18,10 +18,12 @@
 <script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
-.check-item{padding:16px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;background:var(--card-bg);transition:all 0.2s;cursor:pointer;}
+.check-item{display:block;padding:16px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;background:var(--card-bg);transition:all 0.2s;cursor:pointer;}
 .check-item:hover{border-color:var(--primary);}
 .check-item.checked{border-color:var(--success);background:rgba(16,185,129,0.04);}
 .check-item .check-header{display:flex;align-items:center;gap:10px;}
+.check-input{width:24px;height:24px;margin:0;flex-shrink:0;cursor:pointer;accent-color:var(--success);}
+.check-input:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .check-item .check-box{width:24px;height:24px;border-radius:6px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.2s;}
 .check-item.checked .check-box{background:var(--success);border-color:var(--success);}
 .check-item .check-box .check-icon{color:#fff;font-size:14px;display:none;}
@@ -173,7 +175,7 @@
       <div>
         <div data-tb="preset" data-tb-presets='[{"label":"手腕约束带","labelEn":"Wrist restraint","values":{"restraintSite":"wrist"}},{"label":"胸衣约束","labelEn":"Chest restraint","values":{"restraintSite":"chest"}},{"label":"约束手套","labelEn":"Mitten restraint","values":{"restraintSite":"mitten"}}]'></div>
 <label for="restraintSite">约束部位</label>
-        <select id="restraintSite" onchange="updateChecks()">
+        <select id="restraintSite" onchange="switchSite()">
           <option value="wrist">手腕约束带</option>
           <option value="ankle">踝部约束带</option>
           <option value="chest">胸衣约束</option>
@@ -339,7 +341,7 @@ var checkItems = {
 };
 var checkedState = {};
 
-function updateChecks(){
+function updateChecks(focusFirst){
   var site = document.getElementById('restraintSite').value;
   var items = checkItems[site];
   if(!checkedState[site]) checkedState[site] = {};
@@ -347,20 +349,28 @@ function updateChecks(){
   var html = '';
   items.forEach(function(item, i){
     var checked = checkedState[site][i];
-    html += '<div class="check-item' + (checked?' checked':'') + '" onclick="toggleCheck(' + i + ')">';
-    html += '<div class="check-header"><div class="check-box"><span class="check-icon">✓</span></div><div class="check-title">' + (i+1) + '. ' + item.title + '</div></div>';
-    html += '<div class="check-desc">' + item.desc + '</div>';
-    html += '</div>';
+    var cid = 'chk_' + site + '_' + i, did = 'desc_' + site + '_' + i;
+    html += '<label class="check-item' + (checked?' checked':'') + '" for="' + cid + '">';
+    html += '<div class="check-header"><input type="checkbox" class="check-input" id="' + cid + '"' + (checked?' checked':'') + ' onchange="toggleCheck(' + i + ', this.checked)" aria-describedby="' + did + '"><div class="check-title">' + (i+1) + '. ' + item.title + '</div></div>';
+    html += '<div class="check-desc" id="' + did + '">' + item.desc + '</div>';
+    html += '</label>';
   });
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('checkList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('checkList').innerHTML=__h0;
+  if(focusFirst){ var __first=document.querySelector('#checkList .check-input'); if(__first) __first.focus(); }
   updateResult();
 }
 
-function toggleCheck(idx){
+function switchSite(){ updateChecks(true); }
+
+function toggleCheck(idx, val){
   var site = document.getElementById('restraintSite').value;
   if(!checkedState[site]) checkedState[site] = {};
-  checkedState[site][idx] = !checkedState[site][idx];
-  updateChecks();
+  checkedState[site][idx] = (typeof val==='boolean') ? val : !checkedState[site][idx];
+  var input=document.getElementById('chk_'+site+'_'+idx);
+  if(input) input.checked = !!checkedState[site][idx];
+  var label=input&&input.closest?input.closest('.check-item'):null;
+  if(label) label.classList.toggle('checked', checkedState[site][idx]);
+  updateResult();
 }
 
 function updateResult(){
