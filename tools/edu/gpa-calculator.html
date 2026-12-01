@@ -406,8 +406,7 @@ function init(){
   renderConvertTable();
 }
 
-function changeSystem(){
-  currentSystem = document.getElementById('gpaSystem').value;
+function remapAllCourses(){
   const sys=gradeSystems[currentSystem];
   semesters.forEach(function(sem){
     sem.courses.forEach(function(c){
@@ -421,7 +420,12 @@ function changeSystem(){
       }
     });
   });
-  document.getElementById('gpaSystemLabel').textContent=sys.name;
+}
+
+function changeSystem(){
+  currentSystem = document.getElementById('gpaSystem').value;
+  remapAllCourses();
+  document.getElementById('gpaSystemLabel').textContent=gradeSystems[currentSystem].name;
   renderCourses();
   renderConvertTable();
   calc();
@@ -709,11 +713,14 @@ function writeHistory(list){
 function saveSemester(){
   const sys = gradeSystems[currentSystem];
   const sem = semesters[currentSemester];
+  const valid = sem.courses.filter(courseValid);
   let totalCredits = 0, totalPoints = 0;
-  sem.courses.forEach(c=>{
+  valid.forEach(c=>{
     const gpa = Object.prototype.hasOwnProperty.call(sys.grades,c.grade) ? sys.grades[c.grade] : 0;
-    if(c.credit > 0){ totalCredits += c.credit; totalPoints += c.credit * gpa; }
+    totalCredits += Number(c.credit);
+    totalPoints += Number(c.credit) * gpa;
   });
+  const draftCount = sem.courses.length - valid.length;
   const gpa = totalCredits > 0 ? (totalPoints/totalCredits).toFixed(2) : '--';
   const data = {
     name: semesterLabel(sem),
@@ -721,14 +728,18 @@ function saveSemester(){
     credits: totalCredits.toFixed(1),
     system: currentSystem,
     inputMode: inputMode,
-    courseCount: sem.courses.length,
+    courseCount: valid.length,
+    draftCount: draftCount,
     courses: sem.courses.map(c=>({name:c.name,credit:c.credit,grade:c.grade,score:c.score,gradeMissing:!!c.gradeMissing})),
     timestamp: Date.now()
   };
   const list=[data].concat(readHistory()).slice(0,20);
   if(!writeHistory(list)) return;
   renderHistory();
-  historyToast(langEn()?'Saved this term (local browser only, last 20 records).':'已保存本学期（仅保存在本机浏览器，最多 20 条）。','success');
+  const en=langEn();
+  let msg=en?'Saved this term (local browser only, last 20 records).':'已保存本学期（仅保存在本机浏览器，最多 20 条）。';
+  if(draftCount>0) msg += en ? (' '+draftCount+' incomplete course(s) kept as a draft and not counted in the GPA.') : (' 有 '+draftCount+' 门未填完整的课程作为草稿保留，不计入 GPA。');
+  historyToast(msg,'success');
 }
 
 function clearCurrent(){
@@ -756,7 +767,7 @@ function renderHistory(){
       <div class="history-item">
         <div class="history-main">
           <div class="history-title">${ToolBox.escHtml(item.name)} · GPA ${item.gpa}</div>
-          <div class="history-desc">${ToolBox.escHtml(String(item.system))}${en?' scale':'分制'} · ${item.courseCount}${en?' courses':'门课'} · ${item.credits}${en?' credits':'学分'}${dateStr?' · '+dateStr:''}</div>
+          <div class="history-desc">${ToolBox.escHtml(String(item.system))}${en?' scale':'分制'} · ${item.courseCount}${en?' courses':'门课'} · ${item.credits}${en?' credits':'学分'}${item.draftCount>0?' · '+item.draftCount+(en?' draft(s)':' 门草稿'):''}${dateStr?' · '+dateStr:''}</div>
           ${preview?'<div class="history-courses">'+preview+'</div>':''}
         </div>
         <div class="history-actions">
@@ -781,12 +792,15 @@ function restoreHistory(i){
   currentSystem=sys;
   document.getElementById('gpaSystem').value=sys;
   document.getElementById('gpaSystemLabel').textContent=gradeSystems[sys].name;
-  inputMode=item.inputMode==='score'?'score':'grade';
   const validGrades=gradeSystems[sys].grades;
   const courses=item.courses.map(c=>({name:String(c.name||''),credit:Number(c.credit),grade:Object.prototype.hasOwnProperty.call(validGrades,c.grade)?c.grade:null,score:(c.score!=null&&Number.isFinite(Number(c.score)))?Number(c.score):null,gradeMissing:!Object.prototype.hasOwnProperty.call(validGrades,c.grade)}));
   semesters[currentSemester]={name:item.name||semesterLabel(semesters[currentSemester]),autoName:false,courses:courses};
+  remapAllCourses();
+  const mode=item.inputMode==='score'?'score':'grade';
+  const modeBtns=document.querySelectorAll('.mode-btn');
+  const modeTarget=mode==='score'?modeBtns[1]:modeBtns[0];
+  setInputMode(mode,modeTarget);
   renderSemesterTabs();
-  renderCourses();
   renderConvertTable();
   calc();
   historyToast(en?'Record restored; the current term was overwritten.':'已恢复该记录，当前学期已被覆盖。','success');
