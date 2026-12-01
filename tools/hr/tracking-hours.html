@@ -151,7 +151,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="年度学时累计与缺口，统计完成率与未达标名单">Tracking Hours</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">培训学时追踪：完成率 = 个人学时 ÷ 要求学时 × 100（%）、缺口 = max(要求学时 − 已完成学时, 0)；汇总另出总学时/总缺口/平均完成率，补训计划每周补 = ceil(总缺口 ÷ 剩余周数)（周数 = 剩余天数÷7，至少 1）。校验：要求学时 ≤0 直接返回。判据：完成率 ≥100 已达标、≥75 接近达标、≥50 待补训、&lt;50 严重不足。</div>
+      <div class="formula-eq">培训学时追踪：完成率 = 个人学时 ÷ 要求学时 × 100（%）、缺口 = max(要求学时 − 已完成学时, 0)；汇总另出总学时/总缺口/平均完成率。补训计划：剩余 ≤7 天按日均 = ceil(总缺口 ÷ 剩余天数)，超过 7 天按周均 = ceil(总缺口 ÷ (剩余天数÷7))；并区分今日截止、未来截止与已逾期。缺口为未达标人员合计，年度要求学时为每人标准。校验：要求学时 ≤0 直接返回。判据：完成率 ≥100 已达标、≥75 接近达标、≥50 待补训、&lt;50 严重不足。</div>
       <p class="formula-desc">年度学时累计与缺口，统计完成率与未达标名单</p>
     </div>
 
@@ -328,7 +328,7 @@ function calc(){
     sCard('平均完成率', avgRate.toFixed(0)+'%')+
     sCard('已达标人数', doneCount+' / '+emps.length)+
     sCard('待补训人数', (emps.length-doneCount))+
-    sCard('距截止', daysLeft===null?'未设置':(daysLeft>0?daysLeft+' 天':(-daysLeft)+' 天前'));document.getElementById('summary').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    sCard('距截止', daysLeft===null?'未设置':(daysLeft>0?daysLeft+' 天':(daysLeft===0?'今日截止':'已逾期 '+(-daysLeft)+' 天')));document.getElementById('summary').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   const __g4=ToolBox.createTable(
     ['姓名',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Completed":"已完成"),'缺口','完成率','状态'], rows);document.getElementById('resultTable').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
@@ -337,16 +337,25 @@ function calc(){
   var tip = document.getElementById('catchupTip');
   if(tip){
     var scope = dept? (dept+'，') : '';
+    var gapNote = '（缺口为未达标人员合计，年度要求学时为每人标准）';
     var plan;
     if(gapList.length>0){
       if(daysLeft!==null && daysLeft>0){
-        var weeks = Math.max(daysLeft/7, 1);
-        var perWeek = Math.ceil(totalGap/weeks);
-        plan = scope+'距截止 '+daysLeft+' 天（约 '+weeks.toFixed(1)+' 周），'+gapList.length+' 人共缺 '+totalGap+' 学时，建议每周补训 ≥ '+perWeek+' 学时。';
-      } else if(daysLeft!==null && daysLeft<=0){
-        plan = scope+'截止日已到（'+(-daysLeft)+' 天前），'+gapList.length+' 人共缺 '+totalGap+' 学时，请尽快安排补训。';
+        if(daysLeft<=7){
+          var perDay = Math.ceil(totalGap/daysLeft);
+          plan = scope+'距截止 '+daysLeft+' 天（本周内），'+gapList.length+' 人共缺 '+totalGap+' 学时'+gapNote+'，需每天补训 ≥ '+perDay+' 学时，截止前合计完成 '+totalGap+' 学时。';
+        } else {
+          var weeks = daysLeft/7;
+          var perWeek = Math.ceil(totalGap/weeks);
+          var perDayAvg = Math.ceil(totalGap/daysLeft);
+          plan = scope+'距截止 '+daysLeft+' 天（约 '+weeks.toFixed(1)+' 周），'+gapList.length+' 人共缺 '+totalGap+' 学时'+gapNote+'，建议每周补训 ≥ '+perWeek+' 学时（日均约 '+perDayAvg+' 学时）。';
+        }
+      } else if(daysLeft!==null && daysLeft===0){
+        plan = scope+'今日截止，'+gapList.length+' 人共缺 '+totalGap+' 学时'+gapNote+'，请于今日内完成补训。';
+      } else if(daysLeft!==null){
+        plan = scope+'已逾期 '+(-daysLeft)+' 天，'+gapList.length+' 人共缺 '+totalGap+' 学时'+gapNote+'，请尽快安排补训。';
       } else {
-        plan = scope+gapList.length+' 人共缺 '+totalGap+' 学时，请尽快安排补训。';
+        plan = scope+gapList.length+' 人共缺 '+totalGap+' 学时'+gapNote+'，请尽快安排补训。';
       }
     } else {
       plan = scope+'全员达标 🎉';
