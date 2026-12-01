@@ -129,7 +129,11 @@
   
 </div>
 
-<div class="tabs"><div class="tab active" onclick="switchMode('part',this)">求部分值</div><div class="tab" onclick="switchMode('percent',this)">求百分比</div><div class="tab" onclick="switchMode('change',this)">增长率</div></div>
+<div class="tabs" role="tablist" aria-label="计算模式">
+  <button type="button" class="tab-btn active" role="tab" id="tab-part" aria-selected="true" aria-controls="row1" data-mode="part" onclick="switchMode('part',this)">求部分值</button>
+  <button type="button" class="tab-btn" role="tab" id="tab-percent" aria-selected="false" aria-controls="row1" data-mode="percent" onclick="switchMode('percent',this)">求百分比</button>
+  <button type="button" class="tab-btn" role="tab" id="tab-change" aria-selected="false" aria-controls="row1" data-mode="change" onclick="switchMode('change',this)">增长率</button>
+</div>
 <div class="input-row" id="row1"><div><label id="l1" for="v1">整体</label><input type="number" id="v1" value="100" step="any" oninput="calc()" placeholder="如 100"></div><div><label id="l2" for="v2">百分比 (%)</label><input type="number" id="v2" value="20" step="any" oninput="calc()" placeholder="如 20"></div></div>
 <div class="toolbar"><div id="calc_concentrationPresets"></div><button type="button" class="btn primary" onclick="calc()">🐟 计算</button><button class="btn" type="button" onclick="__calc_concentrationExport()">导出明细 CSV</button></div>
 <div class="result-box" id="res"></div> <div id="calc_concentrationTable"></div> <div id="calc_concentrationDiff"></div> <div id="calc_concentrationChart"></div> <div id="calc_concentrationHist"></div>
@@ -249,7 +253,26 @@
 
 <script>
 let m='part';
-function switchMode(mode,el){m=mode;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');const labels={part:['整体','百分比 (%)'],percent:['部分','整体'],change:['原值','新值']};const __g1=labels[mode][0];document.getElementById('l1').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));const __g2=labels[mode][1];document.getElementById('l2').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));calc();}
+const MODE_LABELS={
+  part:{zh:['整体','百分比 (%)'],en:['Whole','Percentage (%)']},
+  percent:{zh:['部分','整体'],en:['Part','Whole']},
+  change:{zh:['原值','新值'],en:['Original','New']}
+};
+function __modeEn(){return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())||(document.documentElement.lang||'').toLowerCase().indexOf('en')===0;}
+function switchMode(mode,el){
+  m=mode;
+  document.querySelectorAll('.tabs .tab-btn').forEach(function(t){t.classList.remove('active');t.setAttribute('aria-selected','false');});
+  el.classList.add('active');
+  el.setAttribute('aria-selected','true');
+  const labels=__modeEn()?MODE_LABELS[mode].en:MODE_LABELS[mode].zh;
+  const __g1=labels[0];
+  document.getElementById('l1').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const __g2=labels[1];
+  document.getElementById('l2').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  calc();
+}
+// 模式页签的方向键/Home/End 键盘导航、aria-selected 同步与 roving tabindex 由 js/tool-ux.js enhanceTabs 统一提供，
+// 本页只保留原生 button + role=tab + aria-selected 语义，避免重复绑定造成双跳。
 function calc(){const v1=document.getElementById('v1').value.trim(),v2=document.getElementById('v2').value.trim(),r=document.getElementById('res');if(v1===''||v2===''){r.innerHTML='<p>请填写两项数值后再计算。</p>';return;}const a=+v1,b=+v2;if(!isFinite(a)||!isFinite(b)){r.innerHTML=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p>Enter a valid number.</p>":"<p>请输入有效数值。</p>");return;}let html='';if(m==='part'){html='<p>'+b+'% of '+a+' = <strong>'+(a*b/100).toFixed(2)+'</strong></p>';}else if(m==='percent'){if(b===0){r.innerHTML='<p>百分比为 0，不能作为分母。</p>';return;}html='<p>'+a+' / '+b+' = <strong>'+(a/b*100).toFixed(2)+'%</strong></p>';}else{if(a===0){r.innerHTML='<p>整体值为 0，无法计算增长率。</p>';return;}html='<p>变化量：'+(b-a).toFixed(2)+'</p><p>增长率：<strong>'+(((b-a)/a*100).toFixed(2))+'%</strong></p>';}const __g3=html;r.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));}
 calc();
 
