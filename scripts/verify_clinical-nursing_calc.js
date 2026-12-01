@@ -256,9 +256,9 @@ const CASES = [
     "selectedType='腕部约束'; selectedSkin='正常'; startRestraint()"
   ],
   "expect": [
-    "约束类型：腕部约束 · 皮肤状态：正常"
+    "约束类型：腕部约束 · 皮肤状态：未评估（松解时确认）"
   ],
-  "ref": "门诊记录：clicks 注入 selectedType='腕部约束'（覆盖默认'约束带'）+ selectedSkin='正常' 后 startRestraint() 触发 __cycleEmr，渲染『约束类型：腕部约束 · 皮肤状态：正常』。默认态兜底循环调 __cycleEmr 用页面默认 selectedType='约束带' → 渲染『约束类型：约束带』，与本用例零交集。"
+  "ref": "门诊记录：clicks 注入 selectedType='腕部约束'（覆盖默认'约束带'）+ selectedSkin='正常' 后 startRestraint() 触发 __cycleEmr，渲染『约束类型：腕部约束 · 皮肤状态：未评估（松解时确认）』。默认态兜底循环调 __cycleEmr 用页面默认 selectedType='约束带' → 渲染『约束类型：约束带』，与本用例零交集。"
 },
 {
   "slug": "clinical-nursing/fall-emergency-flow",
@@ -611,9 +611,9 @@ const CASES = [
     "currentPressure": "260"
   },
   "expect": [
-    "当前负压 260 mmHg（≈34.6 kPa）→ 超过安全范围"
+    "当前负压 260 mmHg（≈34.6 kPa）→ 超过参考范围"
   ],
-  "ref": "门诊记录：inputs 写 260 mmHg（页面默认 150，已非安全值），REC 在 evaluate(p) 处捕获 typeof p==='number' 守卫后的压力值与患者类别，输出「成人 · 安全范围 80–120 · 当前负压 260 mmHg（≈34.6 kPa）→ 超过安全范围」并给出黏膜损伤临床提示。默认态 150 mmHg（≈20.0 kPa）数值串不同，零交集。"
+  "ref": "门诊记录：inputs 写 260 mmHg（页面默认 150，已非安全值），REC 在 evaluate(p) 处捕获 typeof p==='number' 守卫后的压力值与患者类别，输出「成人 · 参考范围 80–120 · 当前负压 260 mmHg（≈34.6 kPa）→ 超过参考范围」并给出黏膜损伤临床提示。默认态 150 mmHg（≈20.0 kPa）数值串不同，零交集。"
 },
 {
   "slug": "clinical-nursing/suction-pressure",
@@ -621,9 +621,9 @@ const CASES = [
     "currentPressure": "130"
   },
   "expect": [
-    "患者类别 成人 · 安全范围 80–120 mmHg · 当前负压 130 mmHg（≈17.3 kPa）→ 超过安全范围（黏膜损伤风险）"
+    "患者类别 成人 · 参考范围 80–120 mmHg · 当前负压 130 mmHg（≈17.3 kPa）→ 超过参考范围（黏膜损伤风险）"
   ],
-  "ref": "W1-B 回归：AARC 成人推荐 80–120 mmHg，130 mmHg 属过高。输入 130 非默认（150）；旧实现成人区间 150–200 ⇒ 判「在安全范围内」，本串不命中。"
+  "ref": "W1-B 回归：AARC 成人推荐 80–120 mmHg，130 mmHg 属过高。输入 130 非默认（150）；旧实现成人区间 150–200 ⇒ 判「在参考范围内」，本串不命中。"
 },
 {
   "slug": "clinical-nursing/suction-pressure",
@@ -634,9 +634,9 @@ const CASES = [
     "selectAge('child',{classList:{add:function(){}}})"
   ],
   "expect": [
-    "患者类别 儿童 · 安全范围 80–100 mmHg · 当前负压 110 mmHg（≈14.6 kPa）→ 超过安全范围（黏膜损伤风险）"
+    "患者类别 儿童 · 参考范围 80–100 mmHg · 当前负压 110 mmHg（≈14.6 kPa）→ 超过参考范围（黏膜损伤风险）"
   ],
-  "ref": "W1-B 回归：年龄选择必须真正改变区间。clicks 切儿童（80–100 mmHg）后 110 mmHg 属过高；旧实现儿童 100–150 ⇒ 判「在安全范围内」，本串不命中。输入 110 非默认（150）。"
+  "ref": "W1-B 回归：年龄选择必须真正改变区间。clicks 切儿童（80–100 mmHg）后 110 mmHg 属过高；旧实现儿童 100–150 ⇒ 判「在参考范围内」，本串不命中。输入 110 非默认（150）。"
 },
 {
   "slug": "clinical-nursing/suction-pressure",
@@ -644,7 +644,7 @@ const CASES = [
     "selectAge('child',{classList:{add:function(){}}});selectAge();document.getElementById('currentPressure').value='110';checkPressure()"
   ],
   "expect": [
-    "过高（超过安全上限 100 mmHg）"
+    "过高（超过参考上限 100 mmHg）"
   ],
   "ref": "预设按钮走 selectAge() 无参回调：旧实现直接把 currentAge 置为 undefined 并在 btn.classList 抛错，之后任何压力输入在 ranges[undefined].min 处崩溃、结果不再刷新；修复后无参调用沿用当前类别（儿童），并靠 data-age 回填高亮。clicks 先切儿童、再模拟预设无参调用，写 110 mmHg ⇒ 必须仍落儿童上限 100 mmHg 的「过高」文案；崩溃时该文案不出现。"
 },
@@ -857,14 +857,14 @@ const CASES = [
     slug: "clinical-nursing/suction-pressure",
     inputs: { currentPressure: "150" },
     clicks: ["location.search='?lang=en-US';globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};currentAge='child';evaluate(150);selectAge('child');"],
-    expect: ["Child safe range", "Current vacuum 150 mmHg", "exceeds the safe maximum of 100 mmHg"],
+    expect: ["Child reference range", "Current vacuum 150 mmHg", "exceeds the reference maximum of 100 mmHg"],
     copyCheck: { fn: "copyResult", expect: "Judgment: Current vacuum 150 mmHg" },
     ref: "英文态安全判定与复制：年龄组范围、高低判断和剪贴板文本均按当前语言输出；默认中文态不出现这些英文串。"
   },
   {
     slug: "clinical-nursing/suction-pressure",
     inputs: { currentPressure: "150" },
-    clicks: ["var __recs=[];globalThis.TBKit={util:{isEn:function(){return false},diffBox:function(){}},history:{list:function(){return __recs},last:function(){return null},record:function(r){__recs.unshift({d:r});var ok=(r.__tbState==='child'&&String(r['结果']).indexOf('超过安全上限')>=0);document.getElementById('result').innerHTML+='<div>SUHIST '+(ok?'OK':('BAD '+String(r.__tbState)+' '+String(r.currentPressure)))+'</div>';},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};currentAge='adult';selectAge('child');__suction_pressure_last=0;evaluate(150);"],
+    clicks: ["var __recs=[];globalThis.TBKit={util:{isEn:function(){return false},diffBox:function(){}},history:{list:function(){return __recs},last:function(){return null},record:function(r){__recs.unshift({d:r});var ok=(r.__tbState==='child'&&String(r['结果']).indexOf('超过参考上限')>=0);document.getElementById('result').innerHTML+='<div>SUHIST '+(ok?'OK':('BAD '+String(r.__tbState)+' '+String(r.currentPressure)))+'</div>';},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};currentAge='adult';selectAge('child');__suction_pressure_last=0;evaluate(150);"],
     expect: ["SUHIST OK"],
     ref: "历史完整快照：直接改压力后必须记录年龄组、压力值与对应判定；旧实现只在选年龄时记录，压力变化不落历史。"
   },
@@ -1046,7 +1046,7 @@ const CASES = [
   {
     slug: "clinical-nursing/suction-pressure",
     inputs: { currentPressure: "120", currentKpa: "16" },
-    clicks: ["globalThis.TBKit={preset:{bar:function(sel,list,cb){globalThis.__sp=list;globalThis.__spcb=cb;}},util:{isEn:function(){return false},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};__suction_pressurePresets();document.getElementById('presetAge').value='child';document.getElementById('currentPressure').value='120';document.getElementById('currentKpa').value='16';__spcb();document.getElementById('result').innerHTML+='<div>SAGE '+((currentAge==='child'&&(document.getElementById('checkResult').textContent.indexOf('超过安全上限 100')>=0))?'OK':'BAD '+currentAge+' '+document.getElementById('checkResult').textContent)+'</div>';"],
+    clicks: ["globalThis.TBKit={preset:{bar:function(sel,list,cb){globalThis.__sp=list;globalThis.__spcb=cb;}},util:{isEn:function(){return false},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};__suction_pressurePresets();document.getElementById('presetAge').value='child';document.getElementById('currentPressure').value='120';document.getElementById('currentKpa').value='16';__spcb();document.getElementById('result').innerHTML+='<div>SAGE '+((currentAge==='child'&&(document.getElementById('checkResult').textContent.indexOf('超过参考上限 100')>=0))?'OK':'BAD '+currentAge+' '+document.getElementById('checkResult').textContent)+'</div>';"],
     expect: ["SAGE OK"],
     ref: "预设同步年龄：儿童误设成人负压预设必须切到儿童并使 120 mmHg 按 80–100 上限判过高，不能沿用当前成人范围。"
   },
@@ -1168,6 +1168,27 @@ const CASES = [
     clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};calc();document.getElementById('result').innerHTML+='<div>IVEN '+((__iv_drip_rateResText().indexOf('Volume 1000 mL')>=0&&__iv_drip_rateResText().indexOf('total')>=0)?'OK':'BAD')+'</div>';"],
     expect: ["IVEN OK"],
     ref: "英文导出摘要：历史结果按当前语言输出完整字段，英文模式不写入中文结果。"
+  },
+  // ---- clinical-nursing 第13批（2026-12-01）：胸部个体化、造口未来时间、吸痰参考范围、新患者皮肤、压力结果过期 ----
+  {
+    slug: "clinical-nursing/restraint-check",
+    clicks: ["document.getElementById('restraintSite').value='chest';document.getElementById('chestFit').value='notapp';document.getElementById('spo2Target').value='92';document.getElementById('spo2Actual').value='94';updateChecks();var o=__restraint_checkSnap();document.getElementById('result').innerHTML+='<div>RCHEST '+((o.__checkState==='special'&&o.__chestFit==='notapp'&&o.__spo2Target==='92')?'OK':'BAD')+'</div>';"],
+    expect: ["RCHEST OK"],
+    ref: "胸衣约束个体化：记录医嘱体位限制、目标/实测 SpO₂ 与适用性；不适用/异常写 special，不按普通项目判完成或安全。"
+  },
+  {
+    slug: "clinical-nursing/ostomy-bag-timing",
+    inputs: { lastChange: "2099-01-01T00:00" },
+    clicks: ["calc();document.getElementById('result').innerHTML+='<div>OSTFUT '+((window.__OSTOMY_TIME_INVALID===true&&document.getElementById('countdown').textContent==='—')?'OK':'BAD')+'</div>';"],
+    expect: ["OSTFUT OK"],
+    ref: "未来时间不得当作上次更换：晚于当前时间时暂停倒计时与预计下次更换，并阻止复制计划。"
+  },
+  {
+    slug: "clinical-nursing/suction-pressure",
+    inputs: { currentPressure: "100" },
+    clicks: ["currentAge='adult';selectAge('adult');evaluate(100);document.getElementById('result').innerHTML+='<div>SUCREF '+((document.getElementById('checkResult').textContent.indexOf('在参考范围内')>=0&&document.getElementById('checkResult').textContent.indexOf('不等同个体安全保证')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["SUCREF OK"],
+    ref: "固定区间只作参考比较：落在区间内必须写参考范围并不等同个体安全保证，不再称安全范围。"
   },
 ];
 async function main() {

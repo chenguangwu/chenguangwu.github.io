@@ -152,7 +152,7 @@
 <div class="input-row"><div><label for="position">手术体位</label><select id="position" style="font-size:16px;"><option value="">请选择手术体位</option><option value="1">仰卧位</option><option value="2">俯卧位</option><option value="3">侧卧位</option><option value="4">截石位</option><option value="5">头低脚高位</option></select></div><div><label for="duration">预计手术时长（小时）</label><input type="number" id="duration" value="" step="0.5" style="font-size:16px;" placeholder="如 3（卧床/约束时长）"></div></div>
 <div class="input-row"><div><label for="bmi">患者 BMI</label><input type="number" id="bmi" value="" step="0.1" style="font-size:16px;" placeholder="如 22（14–40）"></div><div><label for="age">年龄</label><input type="number" id="age" value="" style="font-size:16px;" placeholder="如 55（18–100）"></div></div>
 <div class="checkbox-row"><label><input type="checkbox" id="diabetes"> 糖尿病</label><label><input type="checkbox" id="edema"> 水肿</label><label><input type="checkbox" id="incontinence"> 大小便失禁</label><label><input type="checkbox" id="anesthesia"> 全身麻醉</label><label><input type="checkbox" id="lowbp"> 低血压</label></div>
-<div class="toolbar"><div id="assessor_pressure_riskPresets"></div><button type="button" class="btn primary" onclick="calc()">评估压力点风险</button><button class="btn" type="button" onclick="__assessor_pressure_riskExport()">导出明细 CSV</button><button type="button" class="btn" onclick="ToolBox.copyFromElement('res','tool.copy_ok')">复制结果</button></div>
+<div class="toolbar"><div id="assessor_pressure_riskPresets"></div><button type="button" class="btn primary" onclick="calc()">评估压力点风险</button><button class="btn" type="button" id="apExportBtn" onclick="__assessor_pressure_riskExport()">导出明细 CSV</button><button type="button" class="btn" id="apCopyBtn" disabled onclick="ToolBox.copyFromElement('res','tool.copy_ok')">复制结果</button></div>
 <div class="result-box" id="res"></div>
 <div id="resRefBar" style="margin-top:12px"></div> <div id="assessor_pressure_riskTable"></div> <div id="assessor_pressure_riskDiff"></div> <div id="assessor_pressure_riskChart"></div> <div id="assessor_pressure_riskHist"></div>
   </div>
@@ -235,8 +235,12 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+function __apSetButtons(on){['apCopyBtn','apExportBtn'].forEach(function(id){var b=document.getElementById(id);if(b)b.disabled=!on;});}
+function __apInvalidate(){ window.__EMR_SUM=null; var r=document.getElementById('res'); if(r) r.innerHTML='<div class="tip-box tip-warn tb-guard">⚠ 输入已更改，旧结果已失效；请重新点击“评估压力点风险”。</div>'; var rb=document.getElementById('resRefBar'); if(rb) rb.innerHTML=''; __apSetButtons(false); }
+function __apBind(){ ['position','duration','bmi','age','diabetes','edema','incontinence','anesthesia','lowbp'].forEach(function(id){var e=document.getElementById(id);if(!e)return;e.addEventListener('input',__apInvalidate);e.addEventListener('change',__apInvalidate);}); __apSetButtons(false); }
 function posScoreReady(p){return p>=1&&p<=5;}
 function calc(){
+  __apSetButtons(false);
   var pos=+document.getElementById('position').value;
   var durEl=document.getElementById('duration');
   var bmiEl=document.getElementById('bmi');
@@ -281,6 +285,7 @@ function calc(){
   if(factors.length)h+='<p><strong>风险因素：</strong>'+factors.join('、')+'</p>';
   h+='<div class="tip-box tip-'+tip+'">'+advice+'</div>';
   const __g1=h;try{ if(typeof score==='number'&&isFinite(score)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:score,unit:'',bands:[{"lo":0,"hi":6,"label":{"zh":"低风险","en":"Low risk"},"color":"#065F46"},{"lo":6,"hi":10,"label":{"zh":"中风险","en":"Moderate risk"},"color":"#92400E"},{"lo":10,"hi":null,"label":{"zh":"高风险","en":"High risk"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+  __apSetButtons(true);
   document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -528,8 +533,8 @@ if(__assessor_pressure_risk_f0){
     calc=function(){ var __r=__assessor_pressure_risk_f0.apply(null,arguments); try{ __assessor_pressure_riskExtras(); }catch(e){} return __r; };
 }
 function __assessor_pressure_riskBoot(){ try{ __assessor_pressure_riskPresets(); }catch(e){} }
-if (document.readyState && document.readyState !== 'loading') __assessor_pressure_riskBoot();
-else document.addEventListener('DOMContentLoaded', __assessor_pressure_riskBoot);
+if (document.readyState && document.readyState !== 'loading'){ __assessor_pressure_riskBoot(); __apBind(); }
+else document.addEventListener('DOMContentLoaded', function(){ __assessor_pressure_riskBoot(); __apBind(); });
 </script>
 
 
