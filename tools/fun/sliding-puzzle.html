@@ -472,6 +472,8 @@
   let customImage = null;
   let defaultImageLoaded = false;
   let defaultImgSrc = null;
+  let defaultImgCache = {};   // 按网格尺寸缓存默认图 dataURL：切换尺寸时默认图须按新尺寸重切，旧尺寸数字图不得复用
+  let usingDefault = false;   // 当前图片是否来自默认图（用户上传后置 false，换尺寸时保留自定义图）
   let canvas = null;
 
   // ===== DOM =====
@@ -507,11 +509,16 @@
   };
 
   window.setSize = function(s) {
+    cancelSolve();
     gridSize = s;
     document.querySelectorAll(".size-tab").forEach(function(t) {
       t.classList.toggle("active", +t.dataset.size === s);
     });
     updateBestDisplay();
+    // 图片模式下：用户上传的自定义图保留；默认图按新尺寸重建/取对应尺寸缓存，避免旧尺寸数字图被切到新网格错位。
+    if (mode === "image" && usingDefault) {
+      useDefaultImage();
+    }
     startGame();
   };
 
@@ -531,6 +538,7 @@
     }
     const reader = new FileReader();
     reader.onload = function(ev) {
+      usingDefault = false;
       loadImage(ev.target.result);
       imgPreview.src = ev.target.result;
       imgPreview.style.display = "block";
@@ -555,12 +563,15 @@
   }
 
   window.useDefaultImage = function() {
-    if (defaultImgSrc) {
-      loadImage(defaultImgSrc);
+    const cached = defaultImgCache[gridSize];
+    if (cached) {
+      defaultImgSrc = cached;
+      usingDefault = true;
+      loadImage(cached);
       imgPreview.style.display = "none";
       return;
     }
-    // 生成默认渐变图片
+    // 生成默认渐变图片（按当前 gridSize 排布数字网格）
     canvas = document.createElement("canvas");
     canvas.width = 400;
     canvas.height = 400;
@@ -593,7 +604,9 @@
       __spExportFail("导出失败：" + ((e && (e.name || e.message)) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误")));
       return;
     }
+    defaultImgCache[gridSize] = defaultImgSrc;
     defaultImageLoaded = true;
+    usingDefault = true;
     loadImage(defaultImgSrc);
     imgPreview.style.display = "none";
   };

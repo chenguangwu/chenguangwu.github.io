@@ -321,6 +321,8 @@ let maxStreak = 0;
 let history = [];
 let isPlaying = false;
 
+function rpsEn(){ try{ return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn()) || /[?&]lang=en/i.test(location.search); }catch(e){ return /[?&]lang=en/i.test(location.search); } }
+
 function init() {
   const saved = (function(){try{return JSON.parse(localStorage.getItem('rps-score') || 'null')}catch(e){try{localStorage.removeItem('rps-score')}catch(_){}return null}})();
   if (saved) {
@@ -384,20 +386,20 @@ function play(playerChoice) {
       (playerChoice === 'paper' && cpuChoice === 'rock')
     ) {
       result = 'win';
-      resultEl.textContent = '🎉 你赢了！';
+      resultEl.textContent = rpsEn() ? '🎉 You win!' : '🎉 你赢了！';
       resultEl.className = 'result-big result-win';
       score.win++;
       streak++;
       maxStreak = Math.max(maxStreak, streak);
     } else {
       result = 'lose';
-      resultEl.textContent = '😢 你输了！';
+      resultEl.textContent = rpsEn() ? '😢 You lose!' : '😢 你输了！';
       resultEl.className = 'result-big result-lose';
       score.lose++;
       streak = 0;
     }
     
-    history.unshift({ player: playerChoice, cpu: cpuChoice, result, time: new Date().toLocaleString('zh-CN') });
+    history.unshift({ player: playerChoice, cpu: cpuChoice, result, time: new Date().toLocaleString(rpsEn() ? 'en-US' : 'zh-CN') });
     history = history.slice(0, 100);
     
     updateScore();
@@ -419,10 +421,10 @@ function updateScore() {
   
   const streakEl = document.getElementById('streakInfo');
   if (streak >= 3) {
-    streakEl.textContent = `🔥 ${streak}连胜！最高${maxStreak}连胜`;
+    streakEl.textContent = rpsEn() ? `🔥 ${streak} win streak! Best ${maxStreak}` : `🔥 ${streak}连胜！最高${maxStreak}连胜`;
     streakEl.className = 'streak hot';
   } else if (streak > 0) {
-    streakEl.textContent = `连胜：${streak}`;
+    streakEl.textContent = rpsEn() ? `Win streak: ${streak}` : `连胜：${streak}`;
     streakEl.className = 'streak';
   } else {
     streakEl.textContent = '';
@@ -444,6 +446,7 @@ function resetScore() {
 }
 
 function renderStats() {
+  const __en = rpsEn();
   const total = score.win + score.lose + score.draw;
   const winRate = total > 0 ? (score.win / total * 100).toFixed(1) : 0;
   
@@ -451,26 +454,26 @@ function renderStats() {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-bottom:20px;">
       <div style="text-align:center;padding:16px;background:var(--bg-card);border-radius:12px;">
         <div style="font-size:28px;font-weight:700;">${total}</div>
-        <div style="font-size:12px;color:var(--text-muted);">总场次</div>
+        <div style="font-size:12px;color:var(--text-muted);">${__en?'Total games':'总场次'}</div>
       </div>
       <div style="text-align:center;padding:16px;background:var(--bg-card);border-radius:12px;">
         <div style="font-size:28px;font-weight:700;color:var(--success);">${winRate}%</div>
-        <div style="font-size:12px;color:var(--text-muted);">胜率</div>
+        <div style="font-size:12px;color:var(--text-muted);">${__en?'Win rate':'胜率'}</div>
       </div>
       <div style="text-align:center;padding:16px;background:var(--bg-card);border-radius:12px;">
         <div style="font-size:28px;font-weight:700;color:var(--warning);">${maxStreak}</div>
-        <div style="font-size:12px;color:var(--text-muted);">最高连胜</div>
+        <div style="font-size:12px;color:var(--text-muted);">${__en?'Best streak':'最高连胜'}</div>
       </div>
     </div>
-    <h4>最近记录</h4>
+    <h4>${__en?'Recent records':'最近记录'}</h4>
   `;
   
   if (history.length === 0) {
-    html += '<p style="color:var(--text-muted);text-align:center;padding:20px;">暂无记录</p>';
+    html += `<p style="color:var(--text-muted);text-align:center;padding:20px;">${__en?'No records yet':'暂无记录'}</p>`;
   } else {
     html += '<div style="max-height:300px;overflow-y:auto;">';
     history.slice(0, 30).forEach(h => {
-      const resultText = h.result === 'win' ? '胜' : h.result === 'lose' ? '负' : '平';
+      const resultText = h.result === 'win' ? (__en?'Win':'胜') : h.result === 'lose' ? (__en?'Lose':'负') : (__en?'Draw':'平');
       const resultColor = h.result === 'win' ? '#065F46' : h.result === 'lose' ? '#B91C1C' : '#92400E';
       html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
         <span>${hands[h.player]} vs ${hands[h.cpu]}</span>
@@ -585,8 +588,8 @@ var __tbn=function(){
   if(typeof TBKit==='undefined')return;
   var acc=(function(){if(typeof score==='undefined')return NaN;var t=score.win+score.lose+score.draw;if(t<=0)return NaN;return Math.round(score.win/t*1000)/10;})();
   if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
-  var lab=(function(){if(typeof score==='undefined')return '';var t=score.win+score.lose+score.draw;return score.win+'胜/'+score.lose+'负/'+score.draw+'平 · 共'+t+'局';})();
   var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
+  var lab=(function(){if(typeof score==='undefined')return '';var t=score.win+score.lose+score.draw;return EN?score.win+'W / '+score.lose+'L / '+score.draw+'D · '+t+' games':score.win+'胜/'+score.lose+'负/'+score.draw+'平 · 共'+t+'局';})();
   var LBL=EN?'Win Rate (%)':'记录累计胜率(%)';
   var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
           :{hist:'历史记录',sc:'记录值',no:((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No.":"序号"),time:'时间',exp:((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Export CSV":"导出 CSV"),file:'history.csv',col:'备注'};

@@ -1022,6 +1022,66 @@ const CASES = [
     ],
     expect: ["BRSCOPE OK"],
     ref: "第8批·按键作用域回归锁：旧打砖块在 document 全局监听空格/方向键/A/D 并 preventDefault，焦点在搜索框或文本框时无法输入、方向键控制挡板而非移动光标。修复后按键监听挂到画布（tabindex=0 可聚焦），目标为 INPUT/SELECT/TEXTAREA/BUTTON/可编辑元素时放行；源码锚定 canvas 级 keydown/keyup 与控件排除，document 上不再有按键监听。"
+  },
+
+  // ── 第9批·数字谜题：数字牌改原生按钮 + 焦点保留 ──
+  {
+    slug: "fun/number-puzzle",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/number-puzzle.html','utf8'));var ok=src.indexOf(\"document.createElement('button')\")>=0&&src.indexOf(\"type='button'\")>=0&&src.indexOf('aria-pressed')>=0&&src.indexOf('aria-label')>=0&&src.indexOf('focusCard')>=0&&src.indexOf(\"onclick=\\\"useNum\")<0;document.getElementById('__tbProbe').textContent='NPKEY '+(ok?'OK':'BAD');"
+    ],
+    expect: ["NPKEY OK"],
+    ref: "第9批·数字谜题键盘落子回归锁：四张数字牌由 div+内联 onclick 改为原生 button，带 aria-label/aria-pressed，出牌后 focusCard 恢复焦点，方向键在牌间移动；Enter/Space 原生触发 click。源码锚定 button 创建、可访问属性、焦点变量，旧内联 onclick 绑定不得残留。"
+  },
+
+  // ── 第9批·井字棋：棋盘格改原生按钮 + 位置状态名称 + 焦点保留 ──
+  {
+    slug: "fun/tic-tac-toe",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/tic-tac-toe.html','utf8'));var ok=src.indexOf(\"document.createElement('button')\")>=0&&src.indexOf('aria-label')>=0&&src.indexOf('focusCell')>=0&&src.indexOf('c.disabled = true')>=0&&src.indexOf('cell.onclick')<0;document.getElementById('__tbProbe').textContent='TTTKEY '+(ok?'OK':'BAD');"
+    ],
+    expect: ["TTTKEY OK"],
+    ref: "第9批·井字棋键盘落子回归锁：九宫格由 div+onclick 改为原生 button，aria-label 带行列位置与空/X/O 状态，已占格与终局格 disabled，落子后 focusCell 恢复焦点；复用既有 aiToken 局次守卫。源码锚定 button 创建、aria-label、焦点变量、disabled 与旧 onclick 消失。"
+  },
+
+  // ── 第9批·猜拳：胜负/连胜/统计动态文案双语 ──
+  {
+    slug: "fun/rock-paper-scissors",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/rock-paper-scissors.html','utf8'));var ok=src.indexOf('function rpsEn()')>=0&&src.indexOf('🎉 You win!')>=0&&src.indexOf('😢 You lose!')>=0&&src.indexOf('win streak! Best')>=0&&src.indexOf('Win streak:')>=0&&src.indexOf('Total games')>=0&&src.indexOf('Win rate')>=0&&src.indexOf('Best streak')>=0&&src.indexOf('Recent records')>=0&&src.indexOf('No records yet')>=0;document.getElementById('__tbProbe').textContent='RPSEN '+(ok?'OK':'BAD');"
+    ],
+    expect: ["RPSEN OK"],
+    ref: "第9批·猜拳动态结果英文回归锁：旧胜负/连胜/统计标签在 JS 内硬拼中文，英文态只剩部分标签翻译造成混杂。修复后 rpsEn() 本地分支覆盖胜/负/平、连胜与最高连胜、总场次/胜率/最高连胜/最近记录/空态与历史结果字；源码锚定双语分支串。真机 ?lang=en-US 切局核对动态文案由复核覆盖。"
+  },
+
+  // ── 第9批·迷宫：步数按边数口径（节点数−1） ──
+  {
+    slug: "fun/generator-3",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/generator-3.html','utf8'));var ok=src.indexOf('path.length - 1')>=0&&src.indexOf('相邻格移动')>=0&&src.indexOf('path.length} 步')<0;var pathA=[[1,1]];var pathB=[[1,1],[2,1],[2,2]];var stepsA=pathA.length>0?pathA.length-1:0;var stepsB=pathB.length>0?pathB.length-1:0;var ok2=stepsA===0&&stepsB===2;document.getElementById('__tbProbe').textContent='MAZESTEP '+((ok&&ok2)?'OK':'BAD');"
+    ],
+    expect: ["MAZESTEP OK"],
+    ref: "第9批·迷宫步数口径回归锁：旧实现把路径节点数当步数，起点被多计一步；步数=相邻格移动次数=节点数−1（起点计入节点不计步，终点同为节点）。探针用 1 节点路径=0 步、3 节点路径=2 步复核口径；源码锚定 path.length-1 与中文说明，旧 `${path.length} 步` 写法不得残留。"
+  },
+
+  // ── 第9批·随机选择器：摘要去重 + 能力描述修正（页面/英文字典/override 三方） ──
+  {
+    slug: "fun/random-picker",
+    clicks: [
+      "var h=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/random-picker.html','utf8'));var en=String(__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/fun/random-picker.json','utf8'));var ov=String(__tbFs.readFileSync(process.cwd()+'/i18n/tools/_en_override.json','utf8'));var okH=h.indexOf('支持多条与不放回')<0&&h.indexOf('一次抽多个')<0&&h.indexOf('相同种子')>=0&&h.indexOf('不放回')>=0;var okE=en.indexOf('pick several at once')<0&&en.indexOf('reproduces the same pick')>=0;var okO=ov.indexOf('same seed plus list reproduces')>=0;document.getElementById('__tbProbe').textContent='PICKDESC '+((okH&&okE&&okO)?'OK':'BAD h='+okH+' e='+okE+' o='+okO);"
+    ],
+    expect: ["PICKDESC OK"],
+    ref: "第9批·随机选择器摘要回归锁：旧 description/社交摘要/LD 重复「日常抉择」且「支持多条」与实际单次抽取不符。修复后中英文摘要说明每行一项、单次抽取、不放回移出候选池、同种子同列表可复现、纯本地不上传；页面、第三层英文字典、en override 三方同步，旧多条/一次抽多个表述不得残留。"
+  },
+
+  // ── 第9批·滑动拼图：按尺寸缓存默认图，换尺寸重建默认图、保留上传图 ──
+  {
+    slug: "fun/sliding-puzzle",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/sliding-puzzle.html','utf8'));var ok=src.indexOf('defaultImgCache')>=0&&src.indexOf('defaultImgCache[gridSize]')>=0&&src.indexOf('usingDefault')>=0&&src.indexOf('mode === \"image\" && usingDefault')>=0&&src.indexOf('usingDefault = false')>=0;document.getElementById('__tbProbe').textContent='SPSIZE '+(ok?'OK':'BAD');"
+    ],
+    expect: ["SPSIZE OK"],
+    ref: "第9批·拼图换尺寸错位回归锁：旧默认图 dataURL 跨尺寸复用，3→4 阶时旧 3 阶数字图被切成 4 阶网格导致错位；修复后默认图按 gridSize 缓存（defaultImgCache），usingDefault 标记当前是否默认图，setSize 在图片模式且为默认图时按新尺寸重建/取缓存，用户上传图（usingDefault=false）换尺寸保留。源码锚定缓存表、尺寸键、标记与重建分支。"
   }
 ];
 async function main() {

@@ -31,8 +31,9 @@
 .mode-btn:hover,.diff-btn:hover{border-color:var(--primary);}
 .mode-btn.active,.diff-btn.active{border-color:var(--primary);background:var(--primary);color:#fff;}
 .board{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:320px;margin:16px auto;position:relative;}
-.cell{aspect-ratio:1/1;border:2px solid var(--border);border-radius:12px;font-size:48px;font-weight:bold;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--card-bg);color:var(--primary);transition:all 0.15s;user-select:none;position:relative;}
+.cell{aspect-ratio:1/1;border:2px solid var(--border);border-radius:12px;font-size:48px;font-weight:bold;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--card-bg);color:var(--primary);transition:all 0.15s;user-select:none;position:relative;padding:0;font-family:inherit;}
 .cell:hover:not(.taken):not(.game-over){background:var(--result-bg);transform:scale(1.02);}
+.cell:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .cell.taken{cursor:not-allowed;}
 .cell.x{color:var(--danger);}
 .cell.o{color:var(--success);}
@@ -338,6 +339,7 @@ let scores = { x:0, o:0, d:0 };
 let moveHistory = [];
 let gameHistory = [];
 let boardHistory = [];
+let focusCell = -1;
 
 function switchTab(tab, btn){
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
@@ -387,20 +389,31 @@ function newGame(){
 
 function render(){
   const el = document.getElementById('board');
-  const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h0;
+  el.innerHTML='';
   board.forEach((v,i)=>{
-    const c = document.createElement('div');
+    const c = document.createElement('button');
+    c.type='button';
     c.className = 'cell' + (v ? ' taken ' + v.toLowerCase() : '') + (gameOver ? ' game-over' : '');
+    const row=Math.floor(i/3)+1, col=(i%3)+1;
+    const state=v ? v : (__tttEn()?'Empty':'空');
+    c.setAttribute('aria-label', '第'+row+'行第'+col+'列：'+state);
+    if (v || gameOver) c.disabled = true;
     c.textContent = v;
-    c.onclick = ()=>makeMove(i);
+    c.addEventListener('click', ()=>makeMove(i));
     el.appendChild(c);
   });
+  if(focusCell>=0){
+    const t=el.children[focusCell];
+    if(t&&!t.disabled)t.focus();
+    focusCell=-1;
+  }
 }
 
 function makeMove(i){
   if(gameOver || board[i]) return;
   if(gameMode === 'ai' && currentPlayer === 'O') return;
   
+  focusCell = i;
   board[i] = currentPlayer;
   moveHistory.push(i);
   boardHistory.push([...board]);
