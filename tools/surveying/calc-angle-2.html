@@ -254,6 +254,9 @@ function switchTab(btn,id){
   document.querySelectorAll('.tab-content').forEach(function(c){c.classList.remove('active');});
   btn.classList.add('active');
   document.getElementById(id).classList.add('active');
+  // 两个模式共用页面外的 caTable/caChart/caDiff：切标签后必须按当前模式重建辅助表，
+  // 否则导出会拿到上一模式的旧数据；当前模式无有效结果时清空辅助表并禁止导出。
+  try{ __caExtras(); }catch(e){}
 }
 // 解析角度为十进制度
 function parseAngle(raw, fmt){
@@ -421,7 +424,20 @@ function __caList(s){return (s||'').split(/[\s,]+/).map(parseFloat).filter(funct
 function __caL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
 
 
-function __caExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#caTable','angle-measurement.csv');}catch(e){} }
+var __caExtrasMode=null;
+function __caClearExtras(){
+  __caExtrasMode=null;
+  ['caChart','caTable','caDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
+function __caExport(){
+  if(typeof TBKit==='undefined')return;
+  if(__caExtrasMode===null){
+    var __en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+    ToolBox.showToast(__en?'No valid result for the current mode to export.':'当前模式无有效结果，无法导出。','warning');
+    return;
+  }
+  try{TBKit.util.exportTable('#caTable','angle-measurement.csv');}catch(e){}
+}
 function __caActive(){
     var act='dir';
     try{
@@ -440,7 +456,7 @@ function __caExtras(){
             var lines=document.getElementById('repData').value.split(/\n/).map(function(s){return s.trim();}).filter(Boolean);
             var vals=[];
             lines.forEach(function(ln){ var v=parseAngle(ln,fmt); if(v!==null)vals.push(v); });
-            if(!vals.length)return;
+            if(!vals.length){ __caClearExtras(); return; }
             var m=mean(vals), sd=stdDev(vals)*3600;
             var labs=[],res=[];
             rows=[];
@@ -465,7 +481,7 @@ function __caExtras(){
                 c2.push(c2v); means.push(mv);
                 rows.push(__caL([(i+1)+'',toSrv(L),toSrv(R),toDMS(mv),c2v.toFixed(1)+'″'],[(i+1)+'',toSrv(L),toSrv(R),toDMS(mv),c2v.toFixed(1)+'″']));
             });
-            if(!c2.length)return;
+            if(!c2.length){ __caClearExtras(); return; }
             var mF=mean(means), sdD=stdDev(means)*3600;
             var labs2=c2.map(function(_,i){return (i+1)+'';});
             title=__caL('2C discrepancy per set (s='+sdD.toFixed(2)+'″)','方向法各测回 2C 互差（s='+sdD.toFixed(2)+'″）');
@@ -473,6 +489,7 @@ function __caExtras(){
             TBKit.history.record({m:key,md:'dir',dirData:document.getElementById('dirData').value,fmtDir:fmtd,precDir:document.getElementById('precDir').value,repData:document.getElementById('repData').value,fmtRep:document.getElementById('fmtRep').value,precRep:document.getElementById('precRep').value,repN:document.getElementById('repN').value});
             TBKit.chart.bar('#caChart',{labels:labs2,series:[{name:__caL('2C (″)','2C (″)'),data:c2.map(function(x){return Number(x.toFixed(1));})}],height:220,title:title});
             TBKit.matrix.table('#caTable',{head:__caL(['Set','Face left','Face right','Mean direction','2C'],['测回','盘左','盘右','方向均值','2C']),rows:rows});
+            __caExtrasMode='dir';
             TBKit.util.diffBox('#caDiff',['m']);
             TBKit.history.mount('#caHist',function(v){ if(v.m==null)return;
                 document.getElementById('dirData').value=v.dirData;document.getElementById('fmtDir').value=v.fmtDir;document.getElementById('precDir').value=v.precDir;
@@ -484,6 +501,7 @@ function __caExtras(){
         }
         TBKit.chart.bar('#caChart',{labels:labs,series:[{name:__caL('residual (″)','残差 (″)'),data:res}],height:220,title:title});
         TBKit.matrix.table('#caTable',{head:__caL(['No.','Angle','Survey format','Residual'],['次序','角度','测量格式','残差']),rows:rows});
+        __caExtrasMode='rep';
         TBKit.util.diffBox('#caDiff',['m']);
         TBKit.history.mount('#caHist',function(v){ if(v.m==null)return;
             document.getElementById('dirData').value=v.dirData;document.getElementById('fmtDir').value=v.fmtDir;document.getElementById('precDir').value=v.precDir;

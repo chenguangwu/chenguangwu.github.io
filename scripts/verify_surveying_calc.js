@@ -919,6 +919,74 @@ const CASES = [
   { slug: "surveying/tangent-length-curve", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/tangent-length-curve.html','utf8');var ok=h.indexOf('0&lt;Δ&lt;180')>=0&&h.indexOf('空值按 0 兜底')<0;document.getElementById('__tbProbe').textContent='TANTXT '+(ok?'OK':'BAD');"], expect: ["TANTXT OK"], ref: "复核失败：切线长页仍称空值按 0 兜底，实际已强校验半径与圆心角。" },
   { slug: "surveying/middle-ordinate-curve", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/middle-ordinate-curve.html','utf8');var ok=h.indexOf('0&lt;Δ&lt;180')>=0&&h.indexOf('无强校验')<0;document.getElementById('__tbProbe').textContent='MIDTXT '+(ok?'OK':'BAD');"], expect: ["MIDTXT OK"], ref: "复核失败：中点垂距页仍称无强校验，实际已强校验。" },
 
+  // ── 第1批：斜距平距转换 逐字段空值/范围校验与坡度方向分级 ──
+  {
+    slug: "surveying/convert-33",
+    inputs: { slope: "", angle: "30" },
+    expect: ["请填写斜距 S"],
+    ref: "单清空斜距：旧版仅两字段同空才提示，单独清空按 S=0 出 0 平距/高差；现逐字段必填，留空即停。角度 30° 合法但斜距缺失不得计算。"
+  },
+  {
+    slug: "surveying/convert-33",
+    inputs: { slope: "100", angle: "" },
+    expect: ["请填写竖直角 α"],
+    ref: "单清空竖直角：旧版 parseFloat('')→0 按水平角算；现逐字段必填，空串不等于 0。"
+  },
+  {
+    slug: "surveying/convert-33",
+    inputs: { slope: "-5", angle: "30" },
+    expect: ["斜距 S 必须大于 0"],
+    ref: "负斜距：旧版未限制，按 −5 参与三角运算出负平距；现要求 S>0。独立口径：距离长度非负。"
+  },
+  {
+    slug: "surveying/convert-33",
+    inputs: { slope: "100", angle: "100" },
+    expect: ["竖直角 α 须在 −90° 与 90° 之间"],
+    ref: "越界竖直角：旧版未限范围；竖直角（仰角正/俯角负）约定 ∈ [−90°,90°]，100° 非法须提示。"
+  },
+  {
+    slug: "surveying/convert-33",
+    inputs: { slope: "20", angle: "-45" },
+    expect: ["方向：下坡", "极陡，须措施防护"],
+    ref: "俯角 45°：H=20·sin(−45°)=−14.1421 m，D=14.1421 m，坡度 g=−100%。旧版带符号比较 −100<3 误标「平缓，可安全通行」；现方向（下坡）与陡缓分级分列，按绝对值 100% 判极陡。"
+  },
+  // ── 第1批：空间距离 附表/CSV 保留原始坐标精度 ──
+  {
+    slug: "surveying/coordinate-distance-3d",
+    inputs: { x1: "0", y1: "0", z1: "0", x2: "0.004", y2: "0", z2: "0" },
+    clicks: ["var rows=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},chart:{bar:function(){}},matrix:{table:function(sel,cfg){rows=cfg.rows;}},history:{record:function(){},list:function(){return[];},mount:function(){}},preset:{bar:function(){}}};__c3Extras();var p1=rows&&rows[0][1],p2=rows&&rows[1][1];document.getElementById('__tbProbe').textContent='D3PREC '+((p1==='0, 0, 0'&&p2==='0.004, 0, 0')?'OK':'BAD '+p1+' / '+p2);"],
+    expect: ["D3PREC OK"],
+    ref: "P1=(0,0,0)、P2=(0.004,0,0)：旧版坐标格固定 toFixed(2)，两点都显示 (0.00,0.00,0.00) 而 Δx/距离 显示 0.004，导出无法还原；现坐标格保留原始输入串，P2 须含 0.004。独立复算 d=√(0.004²)=0.004 m。"
+  },
+  // ── 第1批：竖曲线高程 凸/凹算例数值复核 ──
+  {
+    slug: "surveying/grade-intersection-elev",
+    inputs: { g1: "0.02", g2: "-0.01", L: "200", x: "100" },
+    expect: ["1.2500"],
+    ref: "凸曲线：切线高程 z_t=g₁·x=0.02×100=2.0000 m，改正量 c=(g₂−g₁)·x²/(2L)=(−0.03)×10000/400=−0.7500 m，曲线高程 y=z_t+c=1.2500 m（独立复算；默认 0.02/−0.01/200/100 即同组，注入值与默认一致，另由下条凹曲线区分）"
+  },
+  {
+    slug: "surveying/grade-intersection-elev",
+    inputs: { g1: "-0.02", g2: "0.03", L: "150", x: "75" },
+    expect: ["-0.5625"],
+    ref: "凹曲线：z_t=−0.02×75=−1.5000 m，c=0.05×75²/(2×150)=281.25/300=+0.9375 m，y=−1.5000+0.9375=−0.5625 m（独立复算；默认态 0.02/−0.01/200/100 得 1.2500，注入失败即不命中）"
+  },
+  // ── 第1批：比例尺换算 历史记录规范化数值结果 ──
+  {
+    slug: "surveying/scale-converter",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/scale-converter.html','utf8');var rec=h.indexOf('out:__scCur'),unit=h.indexOf('outUnit:__scCur'),same=h.indexOf('cur.mode!==prev.mode||cur.outUnit!==prev.outUnit')>=0;document.getElementById('__tbProbe').textContent='SCOUT '+(rec>=0&&unit>=0&&same?'OK':'BAD '+rec+'/'+unit+'/'+same);"],
+    expect: ["SCOUT OK"],
+    ref: "图上→实地默认 1:5000、图上 5 cm：实地长=5×5000=25000 cm=250 m。旧版历史只记 mode 字符串（ra/ar/scale），diffBox parseFloat 后恒为 0 无对比；现 record 携带规范化数值 out 与单位 outUnit，对比仅在同模式同单位口径下进行，跨模式只提示切换。页面表单由 renderPanel 动态生成，harness 桩读不到注入值，按既定教训用源码守卫断言，真实数值对比由真机覆盖。"
+  },
+  // ── 第1批：角度测量 双模式辅助表模式标记与空态清空 ──
+  {
+    slug: "surveying/calc-angle-2",
+    inputs: {},
+    clicks: ["var m1='ERR',m2='ERR',srcOk=false;globalThis.TBKit={util:{isEn:function(){return false;}},chart:{bar:function(){}},matrix:{table:function(sel,cfg){}},history:{record:function(){},list:function(){return[];},mount:function(){}},preset:{bar:function(){}}};try{calcDir();m1=__caExtrasMode;}catch(e){m1='E1:'+e.message;}try{__caClearExtras();m2=__caExtrasMode;}catch(e){m2='E2:'+e.message;}try{srcOk=String(switchTab).indexOf('__caExtras')>=0;}catch(e){}document.getElementById('__tbProbe').textContent='ANGFIX '+(m1==='dir'&&m2===null&&srcOk?'OK':'BAD '+m1+'/'+m2+'/'+srcOk);"],
+    expect: ["ANGFIX OK"],
+    ref: "方向法有效结果后辅助表标记 dir；__caClearExtras 清空共享 caTable/caChart/caDiff 并把标记置 null（导出守卫据此拦截）；switchTab 切标签时须重建当前模式辅助表，不再沿用上一模式旧表。旧实现无模式标记、切标签不刷新辅助表。"
+  },
 ];
 
 async function main() {
