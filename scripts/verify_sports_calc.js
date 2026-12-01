@@ -1414,9 +1414,9 @@ const CASES = [
       "prob": "42"
     },
     "expect": [
-      "42\n42\n模拟次数： 42 成功： 19 失败： 23 实际频率： 45.24% 理论概率：42"
+      "42\n42\n模拟次数： 42 成功： 22 失败： 20 实际频率： 52.38% 理论概率：42"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"trials\":\"42\",\"prob\":\"42\"}，输出区含「42\n42\n模拟次数： 42 成功： 19 失败： 23 实际频率： 45.24…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"trials\":\"42\",\"prob\":\"42\"}，输出区含「42\n42\n模拟次数： 42 成功： 22 失败： 20 实际频率： 52.38…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。注：第4批起参数编辑不再 oninput 自动重抽，RNG 抽取次数变化，成功数由旧 19 更新为 22（固定种子可重现）。"
   },
   {
     "slug": "sports/sheyangdonglixuebanshi",
@@ -1689,9 +1689,9 @@ const CASES = [
       "goal": "muscle"
     },
     "expect": [
-      "铃飞鸟 3×12 引体向上 4×8-10 杠铃划船 4×8-10 高位下拉 4×10-12 卷腹 4×20 平板支撑 3×60s 俄罗斯转体 4×30 训练建议: 🏔 增肌训练:中等重量 8-12 次,组间休息 60-90 秒,保证训练容"
+      "每周 4 天 · upper 训练 · 中级", "🎯 增肌", "哑铃飞鸟 3×12", "引体向上 4×8-10", "杠铃划船 4×8-10"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"level\":\"intermediate\",\"bodyPart\":\"upper\",\"days\":\"4\",\"goal\":\"muscle\"}，输出区含「铃飞鸟 3×12 引体向上 4×8-10 杠铃划船 4×8-10 高位下拉 4×…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"level\":\"intermediate\",\"bodyPart\":\"upper\",\"days\":\"4\",\"goal\":\"muscle\"}，输出区含「每周 4 天 · upper 训练 · 中级 / 🎯 增肌 / 哑铃飞鸟 3×12 / 引体向上 4×8-10 / 杠铃划船 4×8-10」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。快照锚点已按当前静态动作表刷新。"
   },
   {
     "slug": "sports/tongqibizhifenxi",
@@ -2348,6 +2348,46 @@ const CASES = [
     inputs: { data: "120,0.5\n140,1.6\n160,2.2" },
     expect: ["Z1 恢复", "其余区间阈值待定"],
     ref: "2026-12-01 第3批：仅 LT 可插值、OBLA 未达 4mmol/L 时，旧实现仍用占位 — 拼 Z2/Z3/Z4-Z5 区间。现只输出可确定的 Z1 恢复档，其余区间标注阈值待定，不给占位心率。"
+  },
+
+  // ── 2026-12-01 第4批 ──────────────────────────────────────────
+  {
+    slug: "sports/tongqibizhifenxi",
+    inputs: { data: "30,1\n20,1\n40,1\n22,1" },
+    clicks: ["var h=document.getElementById('res').innerHTML;var ok=h.indexOf('最高 VE/VO2（全程）')>=0&&h.indexOf('末级 VE/VO2')>=0&&h.indexOf('40.0')>=0&&h.indexOf('22.0')>=0&&h.indexOf('100.0%')>=0;document.getElementById('res').innerHTML+='<div>TQ '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["TQ OK"],
+    ref: "2026-12-01 第4批：比率 30/20/40/22，旧实现把末级 22 当最高值、回升按 10% 算，漏掉中间峰值 40。现区分全程最高(40.0)、末级(22.0)与最低点后峰值，回升幅度=(40−20)/20=100.0%，并标注口径；回升幅度为描述性指标，不单独构成阈值可靠性结论。"
+  },
+  {
+    slug: "sports/simulator-18",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/simulator-18.html','utf8');var bad=src.indexOf('oninput=\"calc()\"')>=0||src.indexOf('function markStale')<0||src.indexOf('oninput=\"markStale()\"')<0;document.getElementById('res').innerHTML+='<div>SIM '+(bad?'BAD':'OK')+'</div>';"],
+    expect: ["SIM OK"],
+    ref: "2026-12-01 第4批：旧实现每次输入 oninput 即重抽随机模拟，逐位编辑多次覆盖前一结果且无法复查。现参数编辑与「模拟」按钮分离：输入框 oninput 只调 markStale() 把旧结果标为待重跑，点击模拟按钮才重新抽样并清除 stale 提示；源码守卫断言（桩内不触发 oninput 事件，真机闭环由探针覆盖）。"
+  },
+  {
+    slug: "sports/yoga-pose-generator",
+    inputs: { difficulty: "beginner", duration: "15", focus: "all" },
+    clicks: ["generate();var ok=Array.isArray(__yogaLastSeq)&&__yogaLastSeq.length>0&&!!__yogaLastSeq[0].phase&&('actualHold' in __yogaLastSeq[0])&&!!__yogaLastSeq[0].name;document.getElementById('result').innerHTML+='<div>YOGA '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["YOGA OK"],
+    ref: "2026-12-01 第4批：旧「导出明细 CSV」读历史表/快照摘要，当前生成序列未入历史时导不出体式明细。现导出直接取自当前有效序列 __yogaLastSeq，逐项编号、阶段、体式、英文名、保持秒数与要点；__yogaLastSeq 在生成成功后落库、空池分支清空。"
+  },
+  {
+    slug: "sports/training-planner",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/training-planner.html','utf8');var bad=src.indexOf('渐进安排')>=0||src.indexOf('progressive loading')>=0;document.getElementById('result')?document.getElementById('result').innerHTML+='<div>TP '+(bad?'BAD':'OK')+'</div>':null;"],
+    expect: ["TP OK"],
+    ref: "2026-12-01 第4批：生成器只从固定动作与分化模板排单周计划，不做多周周期化与减量周，旧搜索摘要/社交/LD 却承诺「渐进安排/progressive loading」。现各语言搜索、分享与结构化文案改为单周动作与组次口径，源码不再残留渐进承诺；sports-body.json intro 同步去除 progressive loading。"
+  },
+  {
+    slug: "sports/calc-length-cutting",
+    inputs: { measured: "1" },
+    expect: ["测量长度须为 3–120 cm"],
+    ref: "2026-12-01 第4批：标示范围 3–120 cm，旧校验只查 >0，1 cm 仍生成贴布长度/锚点/指引。现空值、非有限或越界即停止生成裁剪与贴扎建议并告知允许范围；默认 25 cm 合法不命中本提示。"
+  },
+  {
+    slug: "sports/calc-length-cutting",
+    inputs: { measured: "1000" },
+    expect: ["测量长度须为 3–120 cm"],
+    ref: "2026-12-01 第4批：1000 cm 超出 120 cm 上限，旧实现照常出贴布方案。现越界拦截并提示 3–120 cm 范围。"
   },
 
 ];
