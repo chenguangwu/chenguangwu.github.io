@@ -199,6 +199,12 @@ const CASES = [
        + "remain=total=120，同步写 #tNum.textContent='120'。"
        + "默认态 harness 下 select.value 取首个 option ⇒ 输出 30（页面 HTML 静态写死 60，init 调 updateRing 后被首项覆盖），与本例 120 不同。",
   },
+  {
+    slug: "fun/blink-counter",
+    clicks: ["localStorage.removeItem('blink_history');running=false;startTime=Date.now()-30000;document.getElementById('duration').value='60';finishTest();var h=JSON.parse(localStorage.getItem('blink_history')||'[]');document.getElementById('history').textContent='BLINK0 '+(h.length===1&&h[0].count===0?'OK':'BAD n='+h.length+' c='+(h[0]&&h[0].count));"],
+    expect: ["BLINK0 OK"],
+    ref: "第2批·零次有效记录回归锁：有效完成（elapsed>0）即使 blinks=0 也必须落库；旧实现 `if(blinks>0)` 把合法零次记录丢弃 ⇒ 历史为空。本例模拟 30 秒测试、零眨眼结束，历史应含 1 条 count=0 记录。取消流程走 resetTest，不进入 finishTest；默认态无历史锚串。",
+  },
 
   // ── 字母游戏：短词前置校验分支 ───────────────────────────────
   {
@@ -359,6 +365,18 @@ const CASES = [
     ref: "把 Math.random 依次钉为 0.1 / 0.9 / 0.9 后连掷 3 次：正、反、反 ⇒ 正面 1 / 总 3 ⇒ 正面率 (1/3*100).toFixed(1) = 33.3%、反面率 66.7%。"
        + "默认未掷 ⇒ 百分比为静态 50；判别器清空 clicks 后兜底按种子随机序列掷 11 次（flip 1 次 + flipMultiple 10 次）⇒ 8 正 3 反 = 72.7%，不命中 33.3。"
        + "（不用结果文案「🎊 反面！」作锚：兜底的末次掷同样可能落反面。）",
+  },
+  {
+    slug: "fun/coin-flip",
+    clicks: ["var ls=localStorage;var orig=ls.setItem.bind(ls);ls.setItem=function(){throw new Error('blocked');};heads=1;tails=1;recent=['正','反'];try{saveStats();}catch(e){}updateStats();ls.setItem=orig;document.getElementById('headsCount').textContent='CFMEM '+(document.getElementById('coinStorageNote').style.display==='block'?'OK':'BAD note='+document.getElementById('coinStorageNote').style.display);"],
+    expect: ["CFMEM OK"],
+    ref: "第2批·本地存储降级回归锁：setItem 抛异常时 saveStats 必须内部捕获、降级为内存统计并显示「本地存储不可用」提示，不阻断 updateStats 与后续交互。旧实现写入异常会中断结算、按钮无法恢复。锚定提示条 display=block；默认存储可用时提示条 none，不命中。",
+  },
+  {
+    slug: "fun/word-scramble",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/word-scramble.html','utf8');var m=h.match(/id=\"gameOverModal\"[^>]*style=\"([^\"]*)\"/)||[];var st=m[1]||'';document.getElementById('finalScore').textContent='WSMOD '+((st.indexOf('display:none')>=0&&st.indexOf('display:flex')<0)?'OK':'BAD '+st);"],
+    expect: ["WSMOD OK"],
+    ref: "第2批·结束弹窗初始隐藏回归锁：#gameOverModal 行内样式原先同时声明 display:none 与 display:flex（后者覆盖前者），首屏即全屏遮罩；修复后初始 display=none，仅结束时由 showGameOver 置 flex。首屏读取样式必须为 none；结束流程未触发，不出现 flex。",
   },
   {
     slug: "fun/generator-2",
