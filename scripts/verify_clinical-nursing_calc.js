@@ -1190,6 +1190,39 @@ const CASES = [
     expect: ["SUCREF OK"],
     ref: "固定区间只作参考比较：落在区间内必须写参考范围并不等同个体安全保证，不再称安全范围。"
   },
+  // ---- clinical-nursing 第15批（2026-12-01）：超范围复制、部位单选同步、逾期横幅重播、胸外按压英文 ----
+  {
+    slug: "clinical-nursing/oxygen-concentration",
+    inputs: {flowRate: "10", presetDevice: "nasal"},
+    clicks: ["calc();var copied='';var old=ToolBox.copyText;ToolBox.copyText=function(t){copied=t;};copyResult();ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='O2W ' +((window.__EMR_SUM&&window.__EMR_SUM.warn&&copied.indexOf('风险提示')>=0&&copied.indexOf('超出可靠范围')>=0)?'OK':'BAD');"],
+    expect: ["O2W OK"],
+    ref: "超范围复制：鼻导管 10 L/min 超出 6 L/min 可靠范围，页面警告与复制文本共享同一 warn；复制含风险提示，不再只给外推 FiO₂。"
+  },
+  {
+    slug: "clinical-nursing/oxygen-concentration",
+    inputs: {flowRate: "2", presetDevice: "nasal"},
+    clicks: ["calc();var copied='';var old=ToolBox.copyText;ToolBox.copyText=function(t){copied=t;};copyResult();ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='O2N '+((!window.__EMR_SUM.warn&&copied.indexOf('风险提示')<0)?'OK':'BAD');"],
+    expect: ["O2N OK"],
+    ref: "有效范围复制：2 L/min 不触发警告，复制不含风险提示，与超范围态互斥。"
+  },
+  {
+    slug: "clinical-nursing/pressure-injury-description",
+    clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pressure-injury-description.html','utf8'));document.getElementById('__tbProbe').textContent='PIR '+((h.indexOf('type=\"radio\" name=\"pILocation\" onchange=\"generate()\"')>=0&&h.indexOf('每条记录只描述一个部位')>=0)?'OK':'BAD');"],
+    expect: ["PIR OK"],
+    ref: "多部位共用一组创面数据：部位改为同名 radio 单选，每条记录只描述一个部位；多部位需分别生成，避免合并成一条错误交接记录。"
+  },
+  {
+    slug: "clinical-nursing/cycle-7",
+    clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cycle-7.html','utf8'));document.getElementById('__tbProbe').textContent='C7R '+((h.indexOf('function replayAlarm()')>=0&&h.indexOf('重新播放提醒')>=0&&h.indexOf('showAlertBanner();')>=0)?'OK':'BAD');"],
+    expect: ["C7R OK"],
+    ref: "逾期重开：保留持续横幅，并提供“重新播放提醒”按钮；浏览器限制自动播放时由用户交互重播，避免刷新后只剩静态超时提示。"
+  },
+  {
+    slug: "clinical-nursing/chest-compression-depth",
+    clicks: ["globalThis.location={search:'?lang=en-US'};document.getElementById('bodyType').value='obese';selectAge('child');var d=String(document.getElementById('depthDesc').textContent);document.getElementById('__tbProbe').textContent='CCEN ' +((d.indexOf('Compression depth')>=0&&d.indexOf('obese')>=0&&d.indexOf('按压')<0)?'OK':'BAD');"],
+    expect: ["CCEN OK"],
+    ref: "英文动态说明：切到 en-US 并选儿童+肥胖，depthDesc 走 descEn 与英文肥胖提示，不再拼中文；中文态仍走 desc。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);
