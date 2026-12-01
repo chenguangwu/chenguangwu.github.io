@@ -123,6 +123,12 @@ const CASES = [
   },
   {
     slug: "fun/stats-3",
+    inputs: { px: "16,18,20", py: "155,158,172" },
+    expect: ["样本量仅 3 组", "不能代表总体相关或显著性"],
+    ref: "第11批·n=3 同样落入小样本门槛（n<4）：三点也极易得到逼近 ±1 的 r，必须给出样本过少、不代表总体相关或显著性的提示；默认 5 组样本不出现该提示。"
+  },
+  {
+    slug: "fun/stats-3",
     inputs: { px: "16,18,17,19,22", py: "155,158,161,164,172" },
     expect: ["皮尔逊相关系数 r： 0.9495", "决定系数 R²： 0.9015", "回归方程：身高 = 112.53 + 2.69 × 掌长"],
     ref: "n=5、mx=18.40、my=162.00；sxy=82.20、sxx=30.60、syy=226.80 ⇒ r=sxy/√(sxx·syy)=82.20/√6934.8=0.949473"
@@ -332,6 +338,12 @@ const CASES = [
     clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/space-shooter.html','utf8'));var ok=src.indexOf('if (gameState !== STATE.PLAYING) return;')>=0&&src.indexOf('if (gameState === STATE.GAMEOVER) return;')>=0;document.getElementById('__tbProbe').textContent='SPEND '+(ok?'OK':'BAD');"],
     expect: ["SPEND OK"],
     ref: "第5批·同帧重复结算回归锁：loseLife 与 checkCollisions 入口加 PLAYING 守卫，gameOver 幂等（已 GAMEOVER 直接返回）；同一帧多架敌机连续触发只扣一次命、只结算一次。源码判别两处守卫；同帧多敌机场景由真机脚本覆盖。",
+  },
+  {
+    slug: "fun/space-shooter",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/space-shooter.html','utf8'));var ok=src.indexOf('e.x += Math.sin(e.wobble) * 0.8 * dt * 60;')>=0&&src.indexOf('e.x += Math.sin(e.wobble) * 0.8;')<0&&src.indexOf('if (e.x < e.size) e.x = e.size;')>=0;document.getElementById('__tbProbe').textContent='SPWOBBLE '+(ok?'OK':'BAD');"],
+    expect: ["SPWOBBLE OK"],
+    ref: "第11批·敌机横向轨迹刷新率无关回归锁：旧实现横向位移每帧固定累加 0.8px，144Hz 屏幕摆动累计位移大于 60Hz；修复后横向速度同样按 dt×60 时间步积分，并把敌机约束在画布内。源码锚定 dt 缩放算式存在、旧的裸帧累加已移除、边界钳制在位。",
   },
   {
     slug: "fun/coin-flip",
@@ -685,6 +697,14 @@ const CASES = [
     expect: ["NAMEPOOL OK"],
     ref: "第3批·随机姓名抽样口径回归锁：页面不得再宣称姓氏按真实人口频率加权（旧「按真实频率加权 / weight sampling by real frequency / top 100 most common」任一残留即红）；说明改为内置 100 个常见姓氏均匀抽取，源码姓氏池实测 100 个。真机批量生成与性别/字数组合由复核覆盖。"
   },
+  {
+    slug: "fun/random-name-gen",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/random-name-gen.html','utf8'));"
+      +"var ok=src.indexOf('pickSecond')>=0&&src.indexOf('pool.filter(c=>c!==first)')>=0&&src.indexOf('given[0]+pick(neutralChars)')<0;"
+      +"document.getElementById('__tbProbe').textContent='NAMEDEDUP '+((ok)?'OK':'BAD');"],
+    expect: ["NAMEDEDUP OK"],
+    ref: "第11批·三字名避叠字真去重回归锁：旧实现叠字时只重抽一次且改从中性字池取字，可能仍与首字相同或引入非所选性别字。修复后第二字从当前所选性别字池排除首字后再抽（过滤为空才回退允许重复），源码锚定 pickSecond 与池内排除 filter，旧的中性池兜底分支已移除。"
+  },
 
   // ── 黑白棋：历史按局次令牌去重，连续同分也各记一条 ────────────────
   {
@@ -973,6 +993,16 @@ const CASES = [
     expect: ["PONGSCOPE OK"],
     ref: "第7批·按键作用域回归锁：旧实现 document 级无条件拦截空格/上下方向键并 preventDefault，妨碍正文滚动、按钮空格激活与输入。修复后监听挂到画布：仅画布聚焦且目标非控件（INPUT/SELECT/TEXTAREA/BUTTON/可编辑）时响应，失焦清空按键；源码锚定 canvas 级 keydown/keyup/blur 与控件排除，document 上不再有按键监听。"
   },
+  {
+    slug: "fun/pong",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/pong.html','utf8'));"+
+      "var ok=src.indexOf('FIXED_STEP')>=0&&src.indexOf('PADDLE_SPEED_PS')>=0&&src.indexOf('acc >= FIXED_STEP')>=0&&src.indexOf('update(FIXED_STEP)')>=0&&src.indexOf('ball.x += ball.vx * h')>=0&&src.indexOf('ball.x += ball.vx;')<0&&src.indexOf('MAX_FRAME')>=0;"+
+      "document.getElementById('__tbProbe').textContent='PONGDT '+(ok?'OK':'BAD');"
+    ],
+    expect: ["PONGDT OK"],
+    ref: "第11批·固定时间步长回归锁：旧实现每帧固定数值移动球与挡板，高刷屏回调更频繁 ⇒ 球速/AI 加快。修复后速度换算 px/秒、按 1/60 秒固定子步积分（acc 累加、长帧截断 MAX_FRAME），update(h) 按步长时长推进；源码锚定 FIXED_STEP/PS 速度量纲/累加器循环与 ball.vx*h，旧的裸帧位移 ball.x += ball.vx 已移除。"
+  },
 
   // ── 第8批·血型性格：复制取键改用稳定 data-key，不依赖翻译后文本 ──
   {
@@ -1102,6 +1132,12 @@ const CASES = [
     ],
     expect: ["CTBEST OK"],
     ref: "第10批·个人最佳持久化回归锁：钉 Math.random=0.9 连抛 10 次全正面，跨局个人最佳 bestEver 应为 10 并写入 localStorage(coin_toss_best)；clearHistory 同时清空持久历史与个人最佳（bestEver 归 0、键移除）。旧实现最长连胜仅存会话变量、刷新归零 ⇒ bestEver 元素不存在/不落库 ⇒ BAD。注意 reset() 只归档本局最长，不清个人最佳。"
+  },
+  {
+    slug: "fun/coin-toss-streak",
+    clicks: ["var R=Math.random;Math.random=function(){return 0.9};reset();flip10();var n0=history.length;document.getElementById('probK').value='3';renderProbCompare();var t3=document.getElementById('probResult').innerHTML;document.getElementById('probK').value='8';renderProbCompare();var t8=document.getElementById('probResult').innerHTML;Math.random=R;var ok=n0===10&&t3.indexOf('8 / 8')>=0&&t3.indexOf('1/8')>=0&&t3.indexOf('12.50%')>=0&&t8.indexOf('3 / 3')>=0&&t8.indexOf('1/256')>=0&&t8.indexOf('0.39%')>=0;document.getElementById('__tbProbe').textContent='CTPROB '+(ok?'OK':'BAD n='+n0+' t3='+t3+' t8='+t8);"],
+    expect: ["CTPROB OK"],
+    ref: "第11批·概率对比回归锁：钉 Math.random=0.9 连抛 10 次全正面。k=3 时全正面窗口 = 10−3+1 = 8/8，理论 (1/2)^3=1/8≈12.50%；k=8 时窗口 3/3，理论 1/256≈0.39%。观测口径为长度 k 的全正面窗口数/窗口总数，与「整段至少出现一次 k 连正」的概率区分。默认 total=0 时观测为 —，不命中锚串。"
   },
 
   // ── 第10批·热力图：按物理 code 映射，Shift+1 点亮数字 1，不可映射字符入未映射桶 ──
