@@ -268,12 +268,13 @@
     <div id="releaseInfo" style="font-size:13px;color:var(--text-muted);margin-bottom:12px;"></div>
     <h4 style="margin-bottom:6px;">皮肤评估</h4>
     <div class="skin-options" id="skinOptions">
-      <div class="skin-opt active" onclick="selectSkin(this)" data-skin="正常">✅ 皮肤完整正常</div>
+      <div class="skin-opt" onclick="selectSkin(this)" data-skin="正常">✅ 皮肤完整正常</div>
       <div class="skin-opt" onclick="selectSkin(this)" data-skin="轻微发红">🟡 轻微发红</div>
       <div class="skin-opt" onclick="selectSkin(this)" data-skin="压痕">🟠 皮肤压痕</div>
       <div class="skin-opt" onclick="selectSkin(this)" data-skin="破损">🔴 皮肤破损</div>
       <div class="skin-opt" onclick="selectSkin(this)" data-skin="肿胀">🟣 肢体肿胀</div>
       <div class="skin-opt" onclick="selectSkin(this)" data-skin="发绀">🔵 皮肤发绀</div>
+      <div class="skin-opt" onclick="selectSkin(this)" data-skin="未检查">⚪ 未检查（需在备注写明原因）</div>
     </div>
     <div class="input-row" style="margin-top:8px;">
       <div style="flex:1;">
@@ -293,7 +294,7 @@ var KEY = 'tb_restraint_log';
 var sessions = [];      // 已松解的历史记录
 var active = null;      // 当前进行中的约束
 var selectedType = '约束带';
-var selectedSkin = '正常';
+var selectedSkin = '';
 var pendingReleaseIdx = -1;
 var __c7TabId = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
 var __c7Rev = 0;
@@ -656,9 +657,9 @@ function openReleaseModal(){
     '<br>' + __c7T('开始时间：','Started: ') + new Date(active.startTs).toLocaleString(__c7En()?'en-US':'zh-CN') +
     '<br>' + __c7T('约束时长：','Duration: ') + '<strong style="color:var(--primary);">' + h + __c7T('小时',' h ') + m + __c7T('分钟',' min') + '</strong>';
   document.getElementById('releaseNote').value = '';
-  selectedSkin = '正常';
+  selectedSkin = '';
   document.querySelectorAll('#skinOptions .skin-opt').forEach(function(c){
-    c.classList.toggle('active', c.dataset.skin === '正常');
+    c.classList.remove('active');
   });
   document.getElementById('releaseModal').classList.add('show');
 }
@@ -672,6 +673,14 @@ function confirmRelease(){
   var endTs = Date.now();
   var elapsed = Math.floor((endTs - active.startTs) / 1000);
   var note = document.getElementById('releaseNote').value.trim();
+  if(!selectedSkin){
+    ToolBox.showToast(__emrEn()?'Select the skin assessment result before confirming release; choose Not assessed and document the reason if not examined.':'请先选择皮肤评估结果；未检查请选“未检查”并在备注写明原因。','warning');
+    return;
+  }
+  if(selectedSkin==='未检查' && note===''){
+    ToolBox.showToast(__emrEn()?'Not-assessed skin requires a documented reason in the note.':'选择“未检查”时必须在备注写明未检查原因。','warning');
+    return;
+  }
   if(!isFinite(active.startTs) || !isFinite(endTs) || elapsed < 0){
     ToolBox.showToast(__emrEn()?'The start time is later than the release time; record not saved. Correct the start time first.':'开始时间晚于松解时间，无法生成记录；请先修正开始时间。','error');
     return;

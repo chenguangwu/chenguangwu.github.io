@@ -336,8 +336,8 @@ const CASES = [
     "dropFactor": "20"
   },
   "expect": [
-    "【静脉输液滴速推算】 结果：总量 250 mL / 滴系数 20 滴/mL，输注时间 3 小时 45 分（共 225 分钟）→ 滴速 22 滴/分、输液泵 66.7 mL/h、总滴数 5,000 滴（每秒约 0.4 滴）",
-    "总滴数 5,000 滴（每秒约 0.4 滴）"
+    "【静脉输液滴速推算】 结果：总量 250 mL / 滴系数 20 滴/mL，输注时间 3 小时 45 分（共 225 分钟）→ 滴速 22 滴/分、输液泵 66.7 mL/h、总滴数 5,000 滴（每秒约 0.37 滴）",
+    "总滴数 5,000 滴（每秒约 0.37 滴）"
   ],
   "ref": "门诊记录：250 mL × 20 滴/mL ÷ 225 分钟 = 22.2 → 22 滴/分；泵速 250/225×60 = 66.7 mL/h；总滴数 5000。默认态 500 mL / 4 h / 20 滴/mL ⇒ 42 滴/分、125.0 mL/h、10,000 滴，与本用例零交集。"
 },
@@ -417,11 +417,9 @@ const CASES = [
     "flowRate": "12"
   },
   "expect": [
-    "鼻导管12L/min对应FiO2约69%",
-    "＞6L/min 超出鼻导管可靠范围",
-    "建议改用普通面罩或高流量鼻导管"
+    "该装置适用流量为 1–6 L/min，当前 12 L/min 超出范围，不给出确定 FiO₂"
   ],
-  "ref": "鼻导管不再静默封顶 44%：FiO₂ = 21 + 4×12 = 69%（原实现显示 44%）；流量＞6 L/min 触发警示并建议改面罩。默认态 flowRate=2 ⇒ 28% 且无警示，三串均不命中。"
+  "ref": "第23批口径调整：鼻导管 12 L/min 超出 1–6 L/min 适用范围，不再外推 69% 或给 44%，只提示更换装置/核对医嘱；旧实现仍输出确定浓度。"
 },
 {
   "slug": "clinical-nursing/oxygen-concentration",
@@ -826,7 +824,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/restraint-check",
-    clicks: ["updateChecks();var n=document.querySelectorAll('#checkList input[type=checkbox]').length;document.getElementById('passText').textContent='CB '+n"],
+    clicks: ["updateChecks();var n=document.querySelectorAll('#checkList select.check-state').length;document.getElementById('passText').textContent='CB '+n"],
     expect: ["CB 7"],
     ref: "原生复选框：检查项改为 label 包裹 input[type=checkbox]，点击后 onchange 更新结果；旧实现为 div onclick，没有 input 可点 ⇒ 结果仍为「请完成所有检查项」。默认 0 项不命中「已完成 1/」。"
   },
@@ -1199,9 +1197,9 @@ const CASES = [
   {
     slug: "clinical-nursing/oxygen-concentration",
     inputs: {flowRate: "10", presetDevice: "nasal"},
-    clicks: ["calc();var copied='';var old=ToolBox.copyText;ToolBox.copyText=function(t){copied=t;};copyResult();ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='O2W ' +((window.__EMR_SUM&&window.__EMR_SUM.warn&&copied.indexOf('风险提示')>=0&&copied.indexOf('超出可靠范围')>=0)?'OK':'BAD');"],
+    clicks: ["calc();var copied='';var toast='';var old=ToolBox.copyText;ToolBox.copyText=function(t){copied=t;};var oldT=ToolBox.showToast;ToolBox.showToast=function(t){toast=t;};copyResult();ToolBox.copyText=old;ToolBox.showToast=oldT;document.getElementById('__tbProbe').textContent='O2W ' +((document.getElementById('fio2').textContent==='—'&&window.__EMR_NOTE===''&&copied===''&&toast!=='')?'OK':'BAD');"],
     expect: ["O2W OK"],
-    ref: "超范围复制：鼻导管 10 L/min 超出 6 L/min 可靠范围，页面警告与复制文本共享同一 warn；复制含风险提示，不再只给外推 FiO₂。"
+    ref: "第23批口径调整：鼻导管 10 L/min 超出适用范围，不再输出外推 FiO₂，也不得复制；旧实现给 69% 并允许复制风险提示。"
   },
   {
     slug: "clinical-nursing/oxygen-concentration",
@@ -1443,6 +1441,39 @@ const CASES = [
     clicks: ["document.getElementById('firstDressing').value='08:00';calc();var t=__tracheostomy_dressingResText();document.body.insertAdjacentHTML('beforeend','<div>TRCH '+t+'</div>');"],
     expect: ["TRCH 分泌物", "首次", "24h 计划"],
     ref: "气切换药历史存完整首次时间、级别/间隔与计划，不再截断 80 字，也不附通过结论。"
+  },
+
+
+  {
+    slug: "clinical-nursing/iv-drip-rate",
+    inputs: { volume: "1", hours: "1", minutes: "", dropFactor: "10" },
+    clicks: ["calc();var dr=__ivFmtRate(__EMR_SUM.dr);var ps=__ivFmtPerSec(__EMR_SUM.ps);var low=document.getElementById('lowRateNote').textContent;var src=String(copyResult);document.getElementById('dripRate').textContent='IVLOW '+dr+'/'+ps+'/'+(low.indexOf('输液泵')>=0?'NOTE':'BAD')+'/'+(src.indexOf('dripRate')>=0?'COPY':'BAD');"],
+    expect: ["IVLOW 0.17/0.003/NOTE/COPY"],
+    ref: "低滴速 1mL/1h/10滴每mL=0.1667滴每分，显示 0.17 而非 0；每秒 0.003；提示重力滴注不可精确实现；复制带 0.17。旧实现 Math.round 显示 0、每秒 0.0、复制 0。"
+  },
+  {
+    slug: "clinical-nursing/pressure-injury-description",
+    clicks: ["var first=document.getElementById('descOutput').textContent;var s=window.__EMR_S;var copied='';globalThis.ToolBox={copyText:function(t){copied=t;},showToast:function(){}};copyDesc();document.getElementById('descOutput').innerHTML+='<div>PIOPEN '+((!s&&/请/.test(first)&&copied==='')?'OK':'BAD')+'</div>';"],
+    expect: ["PIOPEN OK", "请"],
+    ref: "首次打开默认为 1 期 3×2×0，但未选部位/未填实际所见/未核对，不得生成正式记录或复制；旧实现直接生成可复制记录。"
+  },
+  {
+    slug: "clinical-nursing/cycle-7",
+    clicks: ["sessions=[];active={patient:'皮肤测试',type:'约束带',startTs:Date.now()-60000,skin:null,skinConfirmed:false};selectedSkin='';document.getElementById('releaseNote').value='';confirmRelease();var a=sessions.length;selectedSkin='未检查';document.getElementById('releaseNote').value='';confirmRelease();var b=sessions.length;document.getElementById('releaseNote').value='患者拒绝检查';confirmRelease();var c=sessions.length;document.getElementById('historyList').innerHTML='SKIN '+a+'/'+b+'/'+c;"],
+    expect: ["SKIN 0/0/1"],
+    ref: "松解弹窗初始未评估：未选皮肤不得保存；选“未检查”但无原因不得保存；填写原因后才记录真实状态。旧实现默认正常并直接保存。"
+  },
+  {
+    slug: "clinical-nursing/oxygen-concentration",
+    clicks: ["calc();var empty=window.__EMR_SUM;document.getElementById('flowRate').value='20';calc();var high=window.__EMR_SUM;var highTxt=document.getElementById('fio2').textContent;currentDevice='simple';document.getElementById('flowRate').value='3';calc();var low=window.__EMR_SUM;var lowTxt=document.getElementById('fio2').textContent;document.getElementById('result').innerHTML+='<div>OXY '+((empty&&empty.flow===2&&!high&&highTxt==='—'&&!low&&lowTxt==='—'&&window.__EMR_NOTE==='')?'OK':'BAD '+JSON.stringify({e:!!empty,h:!!high,l:!!low,ht:highTxt,lt:lowTxt,note:window.__EMR_NOTE}))+'</div>';"],
+    expect: ["OXY OK"],
+    ref: "氧流量 20 超出 0.5–15 总范围、普通面罩 3L 低于 5–8 适用范围时均不输出 FiO₂ 并清除记录；旧实现仍给固定 60%/35% 并写入记录。"
+  },
+  {
+    slug: "clinical-nursing/restraint-check",
+    clicks: ["document.getElementById('restraintSite').value='wrist';checkedState={wrist:{}};updateChecks();setCheckState(0,'normal');setCheckState(1,'abnormal');var txt=document.getElementById('passText').textContent;let cap='';globalThis.ToolBox={copyText:function(t){cap=t;},showToast:function(){}};copyResult();var src=String(copyResult);document.getElementById('restraintSite').value='RCSTAT '+((/异常/.test(txt)&&/不得视为通过/.test(txt)&&src.indexOf('__checkLabel')>=0&&src.indexOf('issueCount')>=0)?'OK':'BAD '+txt.slice(0,20));"],
+    expect: ["RCSTAT OK"],
+    ref: "约束检查逐项可选正常/异常/无法评估：出现异常时结论不得视为通过，复制逐项保留异常状态；旧实现勾选即等同正常。"
   },
 
 ];

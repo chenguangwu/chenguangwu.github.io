@@ -338,22 +338,31 @@ function onVenturiChange(){
 }
 
 function __oxyEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en-US/i.test(location.search);}catch(e){}return false;}
+function __oxyClearEmr(){
+  window.__EMR_SUM=null;
+  window.__EMR_NOTE='';
+  var box=document.getElementById('emrBox'); if(box&&box.parentNode) box.parentNode.removeChild(box);
+}
 function calc(){
   var en=__oxyEn();
   var flowRaw = String(document.getElementById('flowRate').value||'').trim();
-  if(flowRaw==='' || !isFinite(parseFloat(flowRaw))){
-    window.__EMR_SUM=null;
+  var cfg = deviceConfig[currentDevice];
+  var flow = parseFloat(flowRaw);
+  var badMsg='';
+  if(flowRaw==='' || !isFinite(flow)) badMsg=(en?'Enter an oxygen flow within 0.5–15 L/min; no FiO2 is estimated for an empty or invalid value.':'请填写 0.5–15 L/min 的氧流量；空值或无效值不估算 FiO₂。');
+  else if(flow<0.5 || flow>15) badMsg=(en?'Oxygen flow must be 0.5–15 L/min. Values outside this range are not converted.':'氧流量须在 0.5–15 L/min 之间；超出范围不换算。');
+  else if(flow<cfg.minFlow || flow>cfg.maxFlow) badMsg=(en?'This device is reliable at '+cfg.minFlow+'–'+cfg.maxFlow+' L/min; '+flow+' L/min is outside that range, so no definite FiO2 is given. Switch device or verify the order.':'该装置适用流量为 '+cfg.minFlow+'–'+cfg.maxFlow+' L/min，当前 '+flow+' L/min 超出范围，不给出确定 FiO₂；请更换装置或核对医嘱。');
+  if(badMsg){
+    __oxyClearEmr();
     document.getElementById('fio2').textContent='—';
-    document.getElementById('fio2Desc').textContent='请填写氧流量（0.5–15 L/min）后再换算，空值不给出 FiO₂。';
+    document.getElementById('fio2Desc').textContent=badMsg;
     document.getElementById('o2Content').textContent='—';
     var __clearFill=document.getElementById('oxygenFill');
     if(__clearFill){ __clearFill.style.width='0%'; __clearFill.textContent='—'; }
     var __clearWarn=document.getElementById('o2Warn');
-    if(__clearWarn){ __clearWarn.textContent=''; __clearWarn.style.display='none'; }
+    if(__clearWarn){ __clearWarn.textContent=badMsg; __clearWarn.style.display='block'; }
     return;
   }
-  var flow = parseFloat(flowRaw);
-  var cfg = deviceConfig[currentDevice];
   var fio2 = 21;
   var desc = '';
   var warn = '';

@@ -175,6 +175,7 @@
         <div class="result-card"><div class="num" id="totalDrops">10000</div><div class="lbl">总滴数</div></div>
         <div class="result-card"><div class="num" id="perSecond">0.7</div><div class="lbl">每秒滴数</div></div>
       </div>
+      <p id="lowRateNote" style="display:none;font-size:12.5px;color:var(--danger);margin:10px 0 0;line-height:1.7;"></p>
     </div>
     <div id="iv_drip_rateTable"></div>
     <div id="iv_drip_rateDiff"></div>
@@ -295,7 +296,21 @@ function __dripDropFactor(){
   var v=parseFloat(sel.value);
   return (isFinite(v)&&v>=1&&v<=100)?v:null;
 }
+
+function __ivFmtRate(v){
+  if(!isFinite(v)) return '—';
+  if(v>0 && v<1) return v.toFixed(2);
+  if(v<10) return v.toFixed(1);
+  return String(Math.round(v));
+}
+function __ivFmtPerSec(v){
+  if(!isFinite(v)) return '—';
+  if(v>0 && v<0.1) return v.toFixed(3);
+  return v.toFixed(2);
+}
+
 function calc(){
+  var en=__emrEn();
   var volRaw=(document.getElementById('volume').value||'').trim();
   var hRaw=(document.getElementById('hours').value||'').trim();
   var mRaw=(document.getElementById('minutes').value||'').trim();
@@ -316,11 +331,13 @@ function calc(){
   var dripRate=(volume*dropFactor)/totalMinutes, pumpRate=(volume/totalMinutes)*60;
   var totalDrops=volume*dropFactor, perSecond=dripRate/60;
   window.__EMR_SUM={vol:volume,h:hours,m:minutes,df:dropFactor,tm:totalMinutes,dr:dripRate,pr:pumpRate,td:totalDrops,ps:perSecond};
-  const __g5=Math.round(dripRate);document.getElementById('dripRate').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const __g5=__ivFmtRate(dripRate);document.getElementById('dripRate').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   const __g6=pumpRate.toFixed(1);document.getElementById('pumpRate').textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   const __g7=Math.round(totalMinutes);document.getElementById('totalMin').textContent=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   const __g8=Math.round(totalDrops).toLocaleString('zh-CN');document.getElementById('totalDrops').textContent=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
-  const __g9=perSecond.toFixed(1);document.getElementById('perSecond').textContent=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
+  const __g9=__ivFmtPerSec(perSecond);document.getElementById('perSecond').textContent=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
+  var low=document.getElementById('lowRateNote');
+  if(low){ if(dripRate>0 && dripRate<1){ low.style.display='block'; low.textContent=(en?'Estimated average drip rate is below 1 drop/min; gravity infusion cannot deliver this precisely. Use a volumetric or syringe pump per order and verify against the device/manufacturer instructions.':'估算平均滴速低于 1 滴/分；重力滴注无法精确实现该流速，应按医嘱改用输液泵/微量泵，并核对设备与说明书要求。'); } else { low.style.display='none'; low.textContent=''; } }
 }
 
 function copyResult(){
@@ -385,11 +402,11 @@ function __emrData(){
     he='Pump rate above 180 mL/h: a fixed rate alone does not establish an abnormality or mandate slowing. Compare with the prescribed rate, drug concentration, age and cardiac/renal function; if prescribed, follow the order and watch for volume-overload signs.'; }
   else if(s.pr<60){ hz='泵速较低（<60 mL/h）：不能仅凭速度判定堵塞或异常；请先核对处方速度，再检查管路折叠、穿刺处渗漏、回血、泵报警与通路通畅，按机构流程处理。';
     he='Pump rate below 60 mL/h: a fixed rate alone does not establish occlusion. Compare with the prescribed rate, then check tubing, leakage, blood return, pump alarms and patency per institutional policy.'; }
-  else { hz='当前计算值为 '+s.dr+' 滴/分、泵速 '+s.pr.toFixed(0)+' mL/h；固定 60–180 mL/h 不能作为正常/异常判定线，请与处方速度核对，并按机构要求巡视滴速、穿刺点与剩余量。';
-    he='Calculated values are '+s.dr+' drops/min and '+s.pr.toFixed(0)+' mL/h; a fixed 60-180 mL/h band is not a normal/abnormal threshold. Compare with the prescribed rate and perform checks per institutional policy.'; }
+  else { hz='当前计算值为 '+s.dr+' 滴/分、泵速 '+s.pr.toFixed(1)+' mL/h；固定 60–180 mL/h 不能作为正常/异常判定线，请与处方速度核对，并按机构要求巡视滴速、穿刺点与剩余量。';
+    he='Calculated values are '+s.dr+' drops/min and '+s.pr.toFixed(1)+' mL/h; a fixed 60-180 mL/h band is not a normal/abnormal threshold. Compare with the prescribed rate and perform checks per institutional policy.'; }
   __emrNote({name:'静脉输液滴速推算', nameEn:'IV Infusion Drop Rate Calculation',
-    result:'总量 '+s.vol+' mL / 滴系数 '+s.df+' 滴/mL，输注时间 '+Math.floor(s.tm/60)+' 小时 '+(s.tm%60)+' 分（共 '+Math.round(s.tm)+' 分钟）→ 滴速 '+Math.round(s.dr)+' 滴/分、输液泵 '+s.pr.toFixed(1)+' mL/h、总滴数 '+Math.round(s.td).toLocaleString('zh-CN')+' 滴（每秒约 '+s.ps.toFixed(1)+' 滴）',
-    resultEn:'volume '+s.vol+' mL, drop factor '+s.df+' drops/mL, over '+Math.round(s.tm)+' minutes -> '+Math.round(s.dr)+' drops/min, pump '+s.pr.toFixed(1)+' mL/h, total '+Math.round(s.td)+' drops',
+    result:'总量 '+s.vol+' mL / 滴系数 '+s.df+' 滴/mL，输注时间 '+Math.floor(s.tm/60)+' 小时 '+(s.tm%60)+' 分（共 '+Math.round(s.tm)+' 分钟）→ 滴速 '+__ivFmtRate(s.dr)+' 滴/分、输液泵 '+s.pr.toFixed(1)+' mL/h、总滴数 '+Math.round(s.td).toLocaleString('zh-CN')+' 滴（每秒约 '+__ivFmtPerSec(s.ps)+' 滴）',
+    resultEn:'volume '+s.vol+' mL, drop factor '+s.df+' drops/mL, over '+Math.round(s.tm)+' minutes -> '+__ivFmtRate(s.dr)+' drops/min, pump '+s.pr.toFixed(1)+' mL/h, total '+Math.round(s.td)+' drops',
     noPos:true, hintZh:hz, hintEn:he,
     extra:'泵速与滴速换算按「滴速 = 总量×滴系数 / 分钟数」；儿童、老年、心肺功能不全者建议按医嘱减速 20–30%',
     extraEn:'drop rate = volume x drop factor / minutes; consider a 20-30% reduction in children, older adults and cardiopulmonary impairment'});
@@ -480,8 +497,8 @@ function __iv_drip_rateResText(){
         var mins=Math.round(s.tm), hh=Math.floor(mins/60), mm=mins%60;
         var en=false; try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)en=TBKit.util.isEn();}catch(e0){}; if(!en){try{en=/lang=en-US/i.test(location.search);}catch(e1){}}
         return en
-          ? ('Volume '+s.vol+' mL; infusion '+hh+' h '+mm+' min ('+mins+' min); drop factor '+s.df+' drops/mL; '+Math.round(s.dr)+' drops/min; pump '+s.pr.toFixed(1)+' mL/h; total '+Math.round(s.td)+' drops; about '+s.ps.toFixed(1)+' drops/s')
-          : ('总量 '+s.vol+' mL；输注时间 '+hh+' 小时 '+mm+' 分（'+mins+' 分钟）；滴系数 '+s.df+' 滴/mL；滴速 '+Math.round(s.dr)+' 滴/分；泵速 '+s.pr.toFixed(1)+' mL/h；总滴数 '+Math.round(s.td)+' 滴；每秒约 '+s.ps.toFixed(1)+' 滴');
+          ? ('Volume '+s.vol+' mL; infusion '+hh+' h '+mm+' min ('+mins+' min); drop factor '+s.df+' drops/mL; '+__ivFmtRate(s.dr)+' drops/min; pump '+s.pr.toFixed(1)+' mL/h; total '+Math.round(s.td)+' drops; about '+__ivFmtPerSec(s.ps)+' drops/s')
+          : ('总量 '+s.vol+' mL；输注时间 '+hh+' 小时 '+mm+' 分（'+mins+' 分钟）；滴系数 '+s.df+' 滴/mL；滴速 '+__ivFmtRate(s.dr)+' 滴/分；泵速 '+s.pr.toFixed(1)+' mL/h；总滴数 '+Math.round(s.td)+' 滴；每秒约 '+__ivFmtPerSec(s.ps)+' 滴');
     }
     var r=document.getElementById('result');
     if(!r) return '';
