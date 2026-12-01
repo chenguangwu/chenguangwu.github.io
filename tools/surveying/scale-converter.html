@@ -144,7 +144,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="地形图比例尺与图上/实际距离的相互换算">Convert between map distance and ground distance using a scale ratio such as 1:1000.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">比例尺双向换算（本页代码口径，N 为比例尺分母）：图上→实地：先把图上长按 cm×1、mm×0.1、m×100 折算成厘米，再 ×N 得实地厘米，另换算输出 m 与 km；实地→图上：实地长按 m×100、km×100000、cm×1 折算成厘米后 ÷N，另输出 mm；求比例尺：N = 实地厘米 ÷ 图上厘米，同时给出精确比值与取整后的近似整数比例尺。校验：N 与两段长度须为有效数值且均大于 0（负值、0 距离或分母不参与计算），否则清空结果区；切换模式时各模式已录入的数值与单位分别保留、切回恢复。判据：无固定分级，两方向互为逆运算，推导行逐步展示单位折算过程。</div>
+      <div class="formula-eq">比例尺双向换算（本页代码口径，N 为比例尺分母）：图上→实地：先把图上长按 cm×1、mm×0.1、m×100 折算成厘米，再 ×N 得实地厘米，另换算输出 m 与 km；实地→图上：实地长按 m×100、km×100000、cm×1 折算成厘米后 ÷N，另输出 mm；求比例尺：N = 实地厘米 ÷ 图上厘米，精确比值保留四位小数不取整，另给出四舍五入后的近似整数比例尺。校验：N 与两段长度须为有效数值且均大于 0（负值、0 距离或分母不参与计算），否则提示原因并清空结果区；切换模式时各模式已录入的数值与单位分别保留、切回恢复。判据：无固定分级，两方向互为逆运算，推导行逐步展示单位折算过程。</div>
       <p class="formula-desc">地形图比例尺与图上/实际距离的相互换算</p>
     </div>
     <input type="hidden" id="scMode" value="ra">
@@ -349,16 +349,20 @@ function calc(){
       (__EN?'<p>Map distance = '+realCm.toFixed(2)+' cm ÷ '+fmt(N)+' = <strong>'+fmt(mapCm)+' cm</strong> ('+fmt(mapCm*10)+' mm)</p>':'<p>图上距离 = '+realCm.toFixed(2)+' cm ÷ '+fmt(N)+' = <strong>'+fmt(mapCm)+' cm</strong>（'+fmt(mapCm*10)+' mm）</p>');det.innerHTML=(typeof __g10==='number'?(isFinite(__g10)?__g10:'—'):String(__g10).replace(/Infinity|NaN/g,'—'));
   }else{
     var map=v('map'),mu=document.getElementById('mu').value,real=v('real'),ru=document.getElementById('ru').value;
-    if(isNaN(map)||isNaN(real)||map<=0||real<=0){__scCur=null;grid.innerHTML='';det.innerHTML='';return;}
+    if(isNaN(map)||isNaN(real)||map<=0||real<=0){
+      __scCur=null;grid.innerHTML='';
+      det.innerHTML=__EN?'<p>⚠ Both map distance and ground distance must be greater than 0; a zero or negative length cannot form a scale.</p>':'<p>⚠ 图上距离与实际距离均须大于 0；0 或负值无法构成比例尺。</p>';
+      return;
+    }
     var mapCm=unitToCm(map,mu),realCm=unitToCm(real,ru);
     var N=realCm/mapCm;
     var Nint=Math.max(1,Math.round(N));
     __scCur={mode:'scale',out:N,outUnit:'ratio'};
-    const __g13='<div class="result-item"><div class="val">1:'+fmt(N.toFixed(2))+'</div><div class="lbl">'+(__EN?'Exact ratio':'精确比值')+'</div></div>'+
-      '<div class="result-item"><div class="val">1:'+fmt(Nint)+'</div><div class="lbl">'+(__EN?'Approximate integer scale':'近似整数比例尺')+'</div></div>';grid.innerHTML=(typeof __g13==='number'?(isFinite(__g13)?__g13:'—'):String(__g13).replace(/Infinity|NaN/g,'—'));
+    const __g13='<div class="result-item"><div class="val">1:'+N.toFixed(4)+'</div><div class="lbl">'+(__EN?'Exact ratio (unrounded)':'精确比值（未取整）')+'</div></div>'+
+      '<div class="result-item"><div class="val">1:'+fmt(Nint)+'</div><div class="lbl">'+(__EN?'Approximate integer scale (rounded)':'近似整数比例尺（四舍五入）')+'</div></div>';grid.innerHTML=(typeof __g13==='number'?(isFinite(__g13)?__g13:'—'):String(__g13).replace(/Infinity|NaN/g,'—'));
     const __g14=(__EN?'<p>Map '+map+' '+mu+' = ground '+real+' '+ru+'</p>':'<p>图上 '+map+' '+mu+' = 实际 '+real+' '+ru+'</p>')+
       (__EN?'<p>In cm: '+mapCm.toFixed(2)+' cm vs '+realCm.toFixed(2)+' cm</p>':'<p>统一折算厘米：图上 '+mapCm.toFixed(2)+' cm，实际 '+realCm.toFixed(2)+' cm</p>')+
-      (__EN?'<p>Denominator N = '+realCm.toFixed(2)+' ÷ '+mapCm.toFixed(2)+' = <strong>'+fmt(N.toFixed(2))+'</strong> ≈ 1:'+fmt(Nint)+' (rounded)</p>':'<p>比例尺分母 N = '+realCm.toFixed(2)+' ÷ '+mapCm.toFixed(2)+' = <strong>'+fmt(N.toFixed(2))+'</strong>，取整约 1:'+fmt(Nint)+'（近似值）</p>');det.innerHTML=(typeof __g14==='number'?(isFinite(__g14)?__g14:'—'):String(__g14).replace(/Infinity|NaN/g,'—'));
+      (__EN?'<p>Denominator N = '+realCm.toFixed(2)+' ÷ '+mapCm.toFixed(2)+' = <strong>'+N.toFixed(4)+'</strong> (unrounded); ≈ 1:'+fmt(Nint)+' (rounded to the nearest integer)</p>':'<p>比例尺分母 N = '+realCm.toFixed(2)+' ÷ '+mapCm.toFixed(2)+' = <strong>'+N.toFixed(4)+'</strong>（未取整），四舍五入约 1:'+fmt(Nint)+'（近似整数）</p>');det.innerHTML=(typeof __g14==='number'?(isFinite(__g14)?__g14:'—'):String(__g14).replace(/Infinity|NaN/g,'—'));
   }
 }
 function copyResult(){
