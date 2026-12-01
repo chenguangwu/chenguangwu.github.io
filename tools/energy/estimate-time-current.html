@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入电池容量、充电电流和充电效率，计算充电时间、电池能量和充电功率">Estimate charging time from battery capacity, charge current, voltage, efficiency and the starting state of charge.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">充电时间估算（本页代码口径）：需充入容量=电池容量×(1−当前电量%÷100)（mAh）；充电时间 t=需充入容量÷(充电电流×充电效率)（h，效率按百分数÷100）；联动量：先将总分钟数=t×60 四舍五入取整，再拆分小时与分钟（如 59.6 min 进位为 1 小时 0 分，不出现 60 分钟）、电池能量=容量×电压÷1000（Wh）、充电功率=电流×电压÷1000（W）、C 倍率=电流÷容量。校验：各值非数字或 &lt;0、效率或电量 &gt;100 即提示请输入有效参数并中止；电池容量、充电电流、充电效率为 0 均作分母拦截（容量同时是 C 倍率分母），错误状态下清空旧的倍率标尺、数据表、图表与复制结果，不残留上一次有效输出；历史记录仅保留此前已保存的有效计算。判据：按 C 倍率分级——≥2 超快充、≥1 快充、≥0.5 普通充电、否则慢充。</div>
+      <div class="formula-eq">充电时间估算（本页代码口径）：需充入容量=电池容量×(1−当前电量%÷100)（mAh）；充电时间 t=需充入容量÷(充电电流×充电效率)（h，效率按百分数÷100）；联动量：先将总分钟数=t×60 四舍五入取整，再拆分小时与分钟（如 59.6 min 进位为 1 小时 0 分，不出现 60 分钟）、电池能量=容量×电压÷1000（Wh）、充电功率=电流×电压÷1000（W）、C 倍率=电流÷容量。校验：各值非数字或 &lt;0、效率或电量 &gt;100 即提示请输入有效参数并中止；电池容量、充电电流、充电效率为 0 均作分母拦截（容量同时是 C 倍率分母），错误状态下清空旧的倍率标尺、数据表、图表与复制结果，不残留上一次有效输出；历史记录仅保留此前已保存的有效计算。判据：按 C 倍率给出示例档位——≥2 超快充、≥1 快充、≥0.5 普通充电、否则慢充；档位只是按倍率划分的参考示例，不是安全或适用性评级，能否采用该充电条件须以电池化学体系、健康状态与充电器规格为准；填写规格允许最大倍率后，超出上限会单独提示。</div>
       <p class="formula-desc">输入电池容量、充电电流和充电效率，计算充电时间、电池能量和充电功率</p>
     </div>
     <div class="input-row">
@@ -150,6 +150,10 @@
     <div class="input-row">
       <div><label for="efficiency">充电效率（%）</label><input type="number" id="efficiency" value="85" min="0" max="100" step="any" oninput="calc()" enterkeyhint="done" aria-label="充电效率" placeholder="如 85（0–100）"></div>
       <div><label for="startPct">当前电量（%）</label><input type="number" id="startPct" value="0" min="0" max="100" step="any" oninput="calc()" enterkeyhint="done" aria-label="当前电量百分比" placeholder="如 0（0–100）"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="chem">电池化学体系（参考）</label><select id="chem" oninput="calc()" aria-label="电池化学体系"><option value="unspecified">未指定</option><option value="li-ion">锂离子</option><option value="lead-acid">铅酸</option><option value="ni-mh">镍氢</option></select></div>
+      <div><label for="maxC">规格允许最大倍率 C（可留空）</label><input type="number" id="maxC" value="" min="0" step="any" oninput="calc()" enterkeyhint="done" aria-label="电池规格允许最大倍率" placeholder="如 1（以电池手册为准）"></div>
     </div>
     <div class="toolbar">
       <div id="estimate_time_currentPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__estimate_time_currentExport()">导出明细 CSV</button>
@@ -196,6 +200,7 @@
         <li>充电效率参考：锂电池约 80~90%，镍氢电池约 65~70%，铅酸电池约 75~80%</li>
         <li>快充阶段（0~80%）速度快，涓流阶段（80~100%）速度慢，实际时间会更长</li>
         <li>充电电流不应超过电池容量的 1C（如 3000mAh 电池不超过 3000mA）</li>
+        <li>倍率档位（慢充/普通/快充/超快充）仅为示例参考，不是安全或适用性评级；能否采用该充电条件以电池手册与充电器规格为准</li>
         <li>本工具纯前端运行，数据不会上传到服务器</li>
       </ul>
     </div>
@@ -293,12 +298,22 @@ var capacity=num('capacity'),current=num('current'),voltage=num('voltage'),eff=n
   var wh=capacity*voltage/1000;
   var chargePower=current*voltage/1000;
   var cRate=current/capacity;
+  var maxCRaw=String(document.getElementById('maxC').value||'').trim();
+  var maxC=parseFloat(maxCRaw);
+  var overSpec=maxCRaw!==''&&isFinite(maxC)&&maxC>0&&cRate>maxC;
+  var chemEl=document.getElementById('chem');
+  var chem=chemEl?chemEl.value:'unspecified';
   var grade,cls;
   if(cRate>=2){grade='超快充';cls='grade-excellent';}
   else if(cRate>=1){grade='快充';cls='grade-good';}
   else if(cRate>=0.5){grade='普通充电';cls='grade-pass';}
   else{grade='慢充';cls='grade-pass';}
-  lastResult='电池容量：'+capacity+' mAh\n充电电流：'+current+' mA\n充电时间：'+h+'小时'+m+'分钟（'+timeHours.toFixed(2)+' h）\n电池能量：'+wh.toFixed(2)+' Wh\n充电功率：'+chargePower.toFixed(2)+' W\n充电倍率：'+cRate.toFixed(2)+'C\n模式：'+grade;
+  if(overSpec) cls='grade-fail';
+  var gradeLabel='示例档位：'+grade;
+  lastResult='电池容量：'+capacity+' mAh\n充电电流：'+current+' mA\n充电时间：'+h+'小时'+m+'分钟（'+timeHours.toFixed(2)+' h）\n电池能量：'+wh.toFixed(2)+' Wh\n充电功率：'+chargePower.toFixed(2)+' W\n充电倍率：'+cRate.toFixed(2)+'C\n示例档位：'+grade+(overSpec?'（超出规格上限）':'');
+  var specNote=overSpec
+    ? '<p style="margin-top:8px;font-size:13px;color:var(--danger);">⚠ 当前倍率 '+cRate.toFixed(2)+'C 超出所填规格上限 '+maxC.toFixed(2)+'C；倍率档位仅为参考示例，不是安全性或适用性评级，能否采用该充电条件须以电池手册与充电器规格为准。</p>'
+    : '<p style="margin-top:8px;font-size:13px;color:var(--text-secondary);">提示：倍率档位（慢充/普通/快充/超快充）只是按 C 倍率划分的参考示例，不是安全或适用性评级；单凭倍率无法判断某块电池能否采用该充电条件，须以电池化学体系、健康状态与充电器规格为准。</p>';
   const __g3='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+h+'h'+m+'m</div><div class="label">充电时间</div></div>'+
     '<div class="data-card"><div class="num">'+timeHours.toFixed(2)+'</div><div class="label">充电时间（h）</div></div>'+
@@ -309,14 +324,14 @@ var capacity=num('capacity'),current=num('current'),voltage=num('voltage'),eff=n
     '<div class="data-card"><div class="num">'+cRate.toFixed(2)+'C</div><div class="label">充电倍率</div></div>'+
     '<div class="data-card"><div class="num">'+needCharge.toFixed(0)+'</div><div class="label">需充入（mAh）</div></div>'+
     '</div>'+
-    '<div style="margin-top:12px;text-align:center;"><span class="grade-tag '+cls+'" style="font-size:14px;padding:8px 20px;">'+grade+'</span></div>'+
-    '<p style="margin-top:8px;font-size:13px;color:var(--text-secondary);">提示：充电倍率 '+cRate.toFixed(2)+'C 表示以 '+current+' mA 充电。从 '+startPct+'% 充到 100% 约需 '+h+' 小时 '+m+' 分钟。实际涓流阶段会更长。</p>';try{ if(typeof cRate==='number'&&isFinite(cRate)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:cRate,unit:'C',bands:[{"lo":2,"hi":null,"label":{"zh":"超快充","en":"Ultra-fast charge"},"color":"#065F46"},{"lo":1,"hi":2,"label":{"zh":"快充","en":"Fast charge"},"color":"#84CC16"},{"lo":0.5,"hi":1,"label":{"zh":"普通充电","en":"Standard charge"},"color":"#92400E"},{"lo":null,"hi":0.5,"label":{"zh":"慢充","en":"Slow charge"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+    '<div style="margin-top:12px;text-align:center;"><span class="grade-tag '+cls+'" style="font-size:14px;padding:8px 20px;">'+gradeLabel+'</span></div>'+
+    specNote;try{ if(typeof cRate==='number'&&isFinite(cRate)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:cRate,unit:'C',bands:[{"lo":2,"hi":null,"label":{"zh":"超快充","en":"Ultra-fast charge"},"color":"#065F46"},{"lo":1,"hi":2,"label":{"zh":"快充","en":"Fast charge"},"color":"#84CC16"},{"lo":0.5,"hi":1,"label":{"zh":"普通充电","en":"Standard charge"},"color":"#92400E"},{"lo":null,"hi":0.5,"label":{"zh":"慢充","en":"Slow charge"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range (example, not a safety rating)':'示例参考区间（非安全评级）')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  saveHistory('充电 '+h+'h'+m+'m（'+grade+'）', {capacity:capacity,current:current,voltage:voltage,efficiency:eff,startPct:startPct});
+  saveHistory('充电 '+h+'h'+m+'m（'+grade+'）', {capacity:capacity,current:current,voltage:voltage,efficiency:eff,startPct:startPct,chem:chem,maxC:maxCRaw});
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){
-  document.getElementById('capacity').value=3000;document.getElementById('current').value=1000;document.getElementById('voltage').value=3.7;document.getElementById('efficiency').value=85;document.getElementById('startPct').value=0;
+  document.getElementById('capacity').value=3000;document.getElementById('current').value=1000;document.getElementById('voltage').value=3.7;document.getElementById('efficiency').value=85;document.getElementById('startPct').value=0;document.getElementById('maxC').value='';var __ch=document.getElementById('chem');if(__ch)__ch.value='unspecified';
   ['capacity','current','voltage','efficiency','startPct'].forEach(function(id){setInvalid(document.getElementById(id),false);});
   calc();ToolBox.showToast(i18nText(),'info');
 }

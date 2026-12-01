@@ -133,8 +133,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入设备功率、运行时间与节能率，计算年节电量、节约电费、碳减排及节能改造投资回收期。">Estimate annual energy savings from power, runtime and saving rate.</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">W = P×t×d；ΔW = W×η/100；节费 = ΔW×c；碳减排 = ΔW×0.785；回收期 = I/节费</div>
-      <div class="formula-desc">年用电量 W 由功率 P、日均运行 t 与年运行天数 d 计算；按节能率 η 得年节电量 ΔW，乘以电价 c 得年节约电费，乘以 0.785 kgCO₂/kWh 得碳减排，回收期 = 改造投资 I / 年节约电费。</div>
+      <div class="formula-eq">W = P×t×d；ΔW = W×η/100；节费 = ΔW×c；碳减排 = ΔW×f（排放因子，默认 0.785 kgCO₂/kWh，可按本地区最新因子修改）；回收期 = I/年节费（仅在投资 I&gt;0 且年节费&gt;0 时可算，否则标不适用）</div>
+      <div class="formula-desc">年用电量 W 由功率 P、日均运行 t 与年运行天数 d 计算；按节能率 η 得年节电量 ΔW，乘以电价 c 得年节约电费，乘以所填排放因子 f 得碳减排；静态简单回收期 = 改造投资 I / 年节约电费，未计资金时间价值。</div>
     </div>
 <div class="input-row">
       <div><div data-tb="preset" data-tb-presets='[{"label":"当前功率P(kW)55·日均运行时间t(h)12·年运行天…","labelEn":"power=55 · hours=12 · days=300 · saveRa…","values":{"power":"55","hours":"12","days":"300","saveRate":"25","elecPrice":"0.75","invest":"80000"}},{"label":"小规模","labelEn":"Small scale","values":{"power":"27.5"}},{"label":"大规模","labelEn":"Large scale","values":{"power":"82.5"}},{"label":"极端工况","labelEn":"Extreme case","values":{"power":"110"}}]'></div>
@@ -147,13 +147,16 @@
       <div><label for="elecPrice">电价 c (元/kWh)</label><input type="number" id="elecPrice" value="0.75" min="0" step="0.01" oninput="calc()" style="font-size:16px;" placeholder="如 0.75"></div>
       <div><label for="invest">改造投资 I (元)</label><input type="number" id="invest" value="80000" min="0" step="any" oninput="calc()" style="font-size:16px;" placeholder="如 80000"></div>
     </div>
+    <div class="input-row">
+      <div><label for="factor">排放因子 f (kgCO₂/kWh)</label><input type="number" id="factor" value="0.785" min="0" step="0.001" oninput="calc()" style="font-size:16px;" placeholder="如 0.785（可按本地区最新因子修改）"></div>
+    </div>
     <div class="toolbar">
       <button class="btn primary" type="button" onclick="calc();saveHistory()">🧮 计算</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__jienengfanganjisuanExport()">导出明细 CSV</button></div><div class="result-box" id="res"></div> <div id="jienengfanganjisuanTable"></div> <div id="jienengfanganjisuanDiff"></div> <div id="jienengfanganjisuanChart"></div> <div id="jienengfanganjisuanHist"></div>
-    <div class="info-box">💡 公式：年用电量 W = P×t×d (kWh)；年节电量 ΔW = W×η/100；年节约电费 = ΔW×c；碳减排 = ΔW×0.785 (kgCO₂)；回收期 = I / 年节约电费 (年)。</div>
+    <div class="info-box">💡 公式：年用电量 W = P×t×d (kWh)；年节电量 ΔW = W×η/100；年节约电费 = ΔW×c；碳减排 = ΔW×f（f 为所填排放因子，默认 0.785 kgCO₂/kWh）；静态回收期 = I / 年节约电费 (年)，年节费或投资为 0 时不适用。</div>
     <div class="tool-notes" style="--tool-accent:#065F46;">
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -189,7 +192,7 @@
       <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
       <ul>
         <li>按 <kbd>Enter</kbd> 快速计算，<kbd>Ctrl/Cmd + Enter</kbd> 复制结果</li>
-        <li>碳减排系数取 0.785 kgCO₂/kWh（中国电网平均值）</li>
+        <li>碳减排排放因子默认 0.785 kgCO₂/kWh（中国电网平均值），可按本地区最新公布因子修改</li>
         <li>节能率参考：变频改造 20%~40%，LED替换 50%~70%，余热回收 10%~25%</li>
         <li>回收期为静态回收期，未考虑资金时间价值</li>
         <li>纯前端运行，数据不会上传到服务器</li>
@@ -205,33 +208,58 @@
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function setInvalid(el,invalid){if(!el)return;if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function readInputs(){
-  var ids=['power','hours','days','saveRate','elecPrice','invest'];
-  var o={},valid=true;
-  ids.forEach(function(id){var v=parseFloat(document.getElementById(id).value);var bad=isNaN(v);setInvalid(document.getElementById(id),bad);if(bad)valid=false;o[id]=bad?0:v;});
-  o.valid=valid;
+  var ids=['power','hours','days','saveRate','elecPrice','invest','factor'];
+  var labels={power:'功率',hours:'运行时间',days:'运行天数',saveRate:'节能率',elecPrice:'电价',invest:'投资',factor:'排放因子'};
+  var bounds={power:[0,Infinity],hours:[0,24],days:[0,366],saveRate:[0,100],elecPrice:[0,Infinity],invest:[0,Infinity],factor:[0,Infinity]};
+  var o={},valid=true,reason='';
+  ids.forEach(function(id){
+    var raw=String(document.getElementById(id).value==null?'':document.getElementById(id).value).trim();
+    var v=parseFloat(raw);
+    var bad=raw===''||isNaN(v);
+    setInvalid(document.getElementById(id),bad);
+    if(bad){valid=false;if(!reason)reason='请填写完整参数后再计算。';o[id]=0;return;}
+    var b=bounds[id];
+    if(v<b[0]||v>b[1]){valid=false;setInvalid(document.getElementById(id),true);if(!reason)reason='「'+labels[id]+'」取值超出允许范围（'+b[0]+'–'+(b[1]===Infinity?'∞':b[1])+'）。';}
+    o[id]=v;
+  });
+  o.valid=valid;o.reason=reason;
   return o;
+}
+function __jienClearOutputs(){
+  var tb=document.getElementById('jienengfanganjisuanTable');if(tb)tb.innerHTML='';
+  var ch=document.getElementById('jienengfanganjisuanChart');if(ch)ch.innerHTML='';
+  var df=document.getElementById('jienengfanganjisuanDiff');if(df)df.innerHTML='';
 }
 function calc(){
   var iv=readInputs();
-  var P=iv.power,t=iv.hours,d=iv.days,eta=iv.saveRate,c=iv.elecPrice,I=iv.invest;
-  if(P<=0||t<=0||d<=0){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入大于 0 的功率、运行时间与运行天数。</p>';
+  var resEl=document.getElementById('res');
+  if(!iv.valid){
+    resEl.innerHTML='<p style="color:var(--danger);">'+iv.reason+'</p>';
+    __jienClearOutputs();
     return;
   }
+  var P=iv.power,t=iv.hours,d=iv.days,eta=iv.saveRate,c=iv.elecPrice,I=iv.invest,factor=iv.factor;
   var yearKwh=P*t*d; // 年用电量 kWh
   var saveKwh=yearKwh*eta/100; // 年节电量 kWh
   var saveMoney=saveKwh*c; // 年节约电费 元
-  var carbon=saveKwh*0.785; // 碳减排 kgCO2
+  var carbon=saveKwh*factor; // 碳减排 kgCO2
   var carbonTon=carbon/1000; // 碳减排 吨
-  var payback=saveMoney>0?I/saveMoney:Infinity; // 回收期 年
-  var monthPayback=payback*12; // 回收期 月
-  var year10Save=saveMoney*10; // 10年节约
-  var roi=I>0?((saveMoney*10-I)/I*100):0; // 10年ROI
-  var newPower=P*(1-eta/100); // 改造后功率
-  var grade=payback<1?'极佳':(payback<2?'优秀':(payback<3?'良好':(payback<5?'一般':'偏长')));
-  var gradeCls=payback<1?'grade-excellent':(payback<2?'grade-excellent':(payback<3?'grade-good':(payback<5?'grade-pass':'grade-fail')));
-  var paybackStr=isFinite(payback)?payback.toFixed(2)+' 年':'无法回收';
+  var hasSaving=saveMoney>0;
+  var payback=(I>0&&hasSaving)?I/saveMoney:NaN; // 回收期 年
+  var paybackStr=isFinite(payback)?payback.toFixed(2)+' 年':'不适用';
+  var monthPayback=isFinite(payback)?payback*12:NaN;
   var monthStr=isFinite(monthPayback)?monthPayback.toFixed(0)+' 月':'—';
+  var year10Save=saveMoney*10; // 10年节约
+  var roi=(I>0&&hasSaving)?((saveMoney*10-I)/I*100):NaN;
+  var roiStr=isFinite(roi)?roi.toFixed(1)+'%':'不适用';
+  var newPower=P*(1-eta/100); // 改造后功率
+  var grade,gradeCls;
+  if(isFinite(payback)){
+    grade=payback<1?'极佳':(payback<2?'优秀':(payback<3?'良好':(payback<5?'一般':'偏长')));
+    gradeCls=payback<1?'grade-excellent':(payback<2?'grade-excellent':(payback<3?'grade-good':(payback<5?'grade-pass':'grade-fail')));
+  }else{
+    grade='不适用';gradeCls='grade-pass';
+  }
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+saveKwh.toFixed(0)+'</div><div class="label">年节电量 (kWh)</div></div>'+
     '<div class="data-card"><div class="num">¥'+saveMoney.toFixed(0)+'</div><div class="label">年节约电费 (元)</div></div>'+
@@ -246,10 +274,12 @@ function calc(){
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+monthStr+'</div><div class="label">回收期 (月)</div></div>'+
-    '<div class="data-card"><div class="num">'+roi.toFixed(1)+'%</div><div class="label">10年投资回报率</div></div>'+
+    '<div class="data-card"><div class="num">'+roiStr+'</div><div class="label">10年投资回报率</div></div>'+
     '<div class="data-card"><div class="num">'+(saveKwh/1000).toFixed(1)+'</div><div class="label">年节电量 (MWh)</div></div>'+
     '<div class="data-card"><div class="num">'+(P-newPower).toFixed(1)+'</div><div class="label">功率下降量 (kW)</div></div>'+
-    '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    '</div>'+
+    '<p style="margin-top:8px;font-size:12px;color:var(--text-muted);">回收期为静态简单回收期，未考虑资金时间价值、电价波动与维护成本；排放因子取所填 '+factor+' kgCO₂/kWh。碳核算与经济口径请由专业人员核验。</p>';
+  resEl.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){
   var text=document.getElementById('res').innerText;
@@ -263,7 +293,8 @@ function resetAll(){
   document.getElementById('saveRate').value=25;
   document.getElementById('elecPrice').value=0.75;
   document.getElementById('invest').value=80000;
-  ['power','hours','days','saveRate','elecPrice','invest'].forEach(function(id){setInvalid(document.getElementById(id),false);});
+  document.getElementById('factor').value=0.785;
+  ['power','hours','days','saveRate','elecPrice','invest','factor'].forEach(function(id){setInvalid(document.getElementById(id),false);});
   calc();
   ToolBox.showToast(i18nText(),'info');
 }
@@ -274,7 +305,7 @@ function saveHistory(){
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={power:num('power'),hours:num('hours'),days:num('days'),saveRate:num('saveRate'),elecPrice:num('elecPrice'),invest:num('invest'),
+    var item={power:num('power'),hours:num('hours'),days:num('days'),saveRate:num('saveRate'),elecPrice:num('elecPrice'),invest:num('invest'),factor:num('factor'),
       time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>8)list=list.slice(0,8);
@@ -309,6 +340,7 @@ function restoreHistory(idx){
     document.getElementById('saveRate').value=h.saveRate;
     document.getElementById('elecPrice').value=h.elecPrice;
     document.getElementById('invest').value=h.invest;
+    document.getElementById('factor').value=(h.factor==null?0.785:h.factor);
     calc();
     ToolBox.showToast(i18nText(),'info');
   }catch(e){}
@@ -485,7 +517,7 @@ else document.addEventListener('DOMContentLoaded', __jienengfanganjisuanBoot);
 <li><a class="term-link" href="/tools/finance/investment-calculator.html">投资回报</a>论证：算 10 年净收益与 <a class="term-link" href="/tools/marketing/marketing-roi.html">ROI</a>，支撑方案比选</li>
 <li>碳排核算：按节电量折算 CO₂ 减排量，用于 ESG 报表</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：年用电量 = 功率×日运行小时×年运行天数；年节电量 = 年用电量×节能率/100；年节约电费 = 年节电量×电价；碳减排 = 年节电量×0.785（kgCO₂）；回收期 = 投资/年节约电费（年），月数 = 回收期×12；10 年净省 = 年节约电费×10；10 年 ROI =（年节约电费×10 − 投资）/投资×100；改造后功率 = 功率×(1−节能率/100)；回收期 &lt;1 极佳、&lt;2 优秀、&lt;3 良好、&lt;5 一般、否则偏长。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：年用电量 = 功率×日运行小时×年运行天数；年节电量 = 年用电量×节能率/100；年节约电费 = 年节电量×电价；碳减排 = 年节电量×排放因子 f（默认 0.785 kgCO₂/kWh，可按地区修改）；静态回收期 = 投资/年节约电费（年），月数 = 回收期×12；10 年净省 = 年节约电费×10；10 年 ROI =（年节约电费×10 − 投资）/投资×100；改造后功率 = 功率×(1−节能率/100)。投资为 0、年节费为 0 或节能率/电价为 0 时，回收期与 ROI 标「不适用」，不编造数值；回收期 &lt;1 极佳、&lt;2 优秀、&lt;3 良好、&lt;5 一般、否则偏长（仅在可回收时评级）。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：55kW 设备、日运行 12h、年运行 300 天、节能率 25%、电价 0.75 元、投资 80000 元 → 年用电 198000kWh、年节电 49500kWh、年省 37125 元、碳减排 38857.5kg（38.86 吨）、回收期 2.15 年（25.9 个月）、10 年净省 371250 元、ROI 364.06%、改造后功率 41.25kW，评级「良好」。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
