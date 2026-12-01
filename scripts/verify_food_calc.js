@@ -1062,6 +1062,77 @@ const CASES = [
   ],
   expect: ["SEASALE OK"],
   ref: "第12批·缩放口径对齐：10g × 0.6 = 6.0g；结果与源码不再出现「主料/调味料/占比」混淆表述，输入改为原配方用量、批量倍数（目标批量÷原批量）。"
+},
+
+// food 第13批 2026-12-02
+{
+  slug: "food/recipe-generator",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/recipe-generator.html','utf8');var stale=h.indexOf('营养标注')<0&&h.indexOf('Nutrition labeling')<0&&h.indexOf('构成餐盘平衡')<0&&h.indexOf('Recipes are balanced across staple')<0&&h.indexOf('Nutrition is summed from ingredients')<0;var fresh=h.indexOf('适用范围')>=0&&h.indexOf('不计算餐盘比例、热量或营养素')>=0;var exp=h.indexOf('__recipeLast')>=0&&h.indexOf(\"exportCsv('recipe-generator.csv'\")>=0&&h.indexOf('exportTable')<0;document.getElementById('__tbProbe').textContent='RECIPEREF '+((stale&&fresh&&exp)?'OK':'BAD stale='+stale+' fresh='+fresh+' exp='+exp);"
+  ],
+  expect: ["RECIPEREF OK"],
+  ref: "第13批·引据对齐：引据表删除未实现的营养标注/餐盘平衡宣称，改为规则匹配、份量折算与适用范围（本工具不算餐盘比例/热量/营养素）；导出改为本次菜谱结构化明细（__recipeLast + exportCsv），不再导历史汇总表。"
+},
+{
+  slug: "food/recipe-generator",
+  inputs: { "mainIng": "三文鱼", "cuisine": "japanese", "difficulty": "any", "method": "any", "servings": "2", "time": "any" },
+  clicks: ["generate();var ok=__recipeLast&&__recipeLast.name==='三文鱼刺身'&&__recipeLast.ing.length>0&&__recipeLast.steps.length>0&&__recipeLast.servings==2;document.getElementById('__tbProbe').textContent='RECIPELAST '+(ok?'OK':'BAD '+(__recipeLast?__recipeLast.name:'null'));"],
+  expect: ["RECIPELAST OK"],
+  ref: "第13批·导出数据留存：生成三文鱼刺身后 __recipeLast 保存菜名/份数/食材/步骤结构化结果；旧实现不缓存本次菜谱，导出只能取历史表截断行。"
+},
+{
+  slug: "food/syrup-brix-converter",
+  clicks: [
+    "switchInput('sg');var snap=__syrup_brix_converterSnap();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/syrup-brix-converter.html','utf8');var srcOk=h.indexOf('out.__tbMode=currentInput')>=0&&h.indexOf('__syrupSetMode')>=0&&h.indexOf('rec.__tbMode')>=0;document.getElementById('__tbProbe').textContent='SYRMODE '+((snap.__tbMode==='sg'&&srcOk)?'OK':'BAD snap='+snap.__tbMode+' src='+srcOk);"
+  ],
+  expect: ["SYRMODE OK"],
+  ref: "第13批·历史快照补输入模式：切到 SG 后快照 __tbMode=sg；历史回放先 __syrupSetMode 切回保存模式再回填字段计算。旧实现快照只存输入框，回放沿用当前模式读错框，Brix/Baumé/SG/RI 结果错位。"
+},
+{
+  slug: "food/food-pairing",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-pairing.html','utf8');var stale=h.indexOf('共有风味化合物')<0&&h.indexOf('shared flavor compounds')<0&&h.indexOf('Ahn YY')<0&&h.indexOf('搭配评分')<0&&h.indexOf('互补营养素种类')<0;var fresh=h.indexOf('规则表来源')>=0&&h.indexOf('未接入风味化合物数据库')>=0&&h.indexOf('不计算风味化合物重叠度')>=0;document.getElementById('__tbProbe').textContent='PAIRREF '+((stale&&fresh)?'OK':'BAD stale='+stale+' fresh='+fresh);"
+  ],
+  expect: ["PAIRREF OK"],
+  ref: "第13批·引据与固定规则表对齐：删除未实现的风味化合物重叠/味觉平衡/质地对比与互补营养素评分宣称，改为内置整理规则表来源、避免同食口径（影响吸收或需处理，非中毒）与适用边界；引据来源与页面固定关系表实际内容对应。"
+},
+{
+  slug: "food/analysis-menu",
+  inputs: {"menu": "测试菜,10,25,0.4"},
+  clicks: ["calc();var ok=__amLast&&__amLast.list.length===1&&__amLast.list[0].name==='测试菜'&&Math.abs(__amLast.rev-10)<1e-6&&Math.abs(__amLast.tgp-6)<1e-6&&Math.abs(__amLast.tcost-4)<1e-6;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/analysis-menu.html','utf8');var exp=h.indexOf('__amLast')>=0&&h.indexOf(\"exportCsv('analysis-menu.csv'\")>=0&&h.indexOf('exportTable')<0;document.getElementById('__tbProbe').textContent='MENULAST '+((ok&&exp)?'OK':'BAD ok='+ok+' exp='+exp);"],
+  expect: ["MENULAST OK"],
+  ref: "第13批·导出本次完整明细：测试菜 成本10/售价25/销量0.4 ⇒ 营收10.00、成本4.00、毛利6.00；__amLast 留存本次菜品行与合计，导出走 exportCsv 明细表，不再导历史汇总表（旧实现导出的是最多 10 行历史矩阵且结果文本截断 80 字）。"
+},
+{
+  slug: "food/beer-gravity-estimator",
+  clicks: ["malts=[{type:0,weight:8}];calc();var ok=__beerLast&&__beerLast.details.length===1&&Math.abs(__beerLast.og-1.093)<0.001&&Math.abs(__beerLast.fg-1.023)<0.001;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/beer-gravity-estimator.html','utf8');var exp=h.indexOf('__beerLast')>=0&&h.indexOf(\"exportCsv('beer-gravity-estimator.csv'\")>=0&&h.indexOf('exportTable')<0;document.getElementById('__tbProbe').textContent='BEERLAST '+((ok&&exp)?'OK':'BAD ok='+ok+' exp='+exp);"],
+  expect: ["BEERLAST OK"],
+  ref: "第13批·导出本次麦芽贡献明细：8kg 淡色 ⇒ OG 1.093 / FG 1.023；__beerLast 留存麦芽行（用量/PPG/贡献点数/占比）与 OG/FG/ABV/°P 汇总，导出走 exportCsv，不再导历史汇总表。"
+},
+{
+  slug: "food/dough-fermentation-time",
+  clicks: ["document.getElementById('temp').value='';calc();var r=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');document.getElementById('__tbProbe').textContent='DOUGHEMPTY '+(r.indexOf('请填写环境温度')>=0?'OK':'BAD '+r.slice(0,60));"],
+  expect: ["DOUGHEMPTY OK"],
+  ref: "第13批·温度空值拦截：温度留空不静默回填 25°C，明确提示填写环境温度；默认 25 注入失败不命中。"
+},
+{
+  slug: "food/dough-fermentation-time",
+  clicks: ["document.getElementById('yeast').value='';calc();var r=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');document.getElementById('__tbProbe').textContent='DOUGHYEASTEMPTY '+(r.indexOf('请填写酵母用量')>=0?'OK':'BAD '+r.slice(0,60));"],
+  expect: ["DOUGHYEASTEMPTY OK"],
+  ref: "第13批·酵母空值拦截：酵母留空不静默回填 1%，明确提示填写酵母用量；默认 1% 注入失败不命中。"
+},
+{
+  slug: "food/dough-fermentation-time",
+  inputs: { "temp": "0", "yeast": "0.1" },
+  clicks: ["calc();var r=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');document.getElementById('__tbProbe').textContent='DOUGHRANGE '+((r.indexOf('外推值')>=0&&r.indexOf('15–720')>=0)?'OK':'BAD '+r.slice(0,80));"],
+  expect: ["DOUGHRANGE OK"],
+  ref: "第13批·超范围不静默截断：0°C、酵母 0.1% ⇒ 90×2^2.5×10≈5091 分钟，超出 15–720 常用范围，结果标「约，外推值」并附模型局限提示，不再把截断后的 12 小时当精确预测。"
+},
+{
+  slug: "food/dough-fermentation-time",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/dough-fermentation-time.html','utf8');var seg=h.slice(h.indexOf('function calc()'));var noDefault=/temp\\s*\\?\\s*25\\s*:/.test(seg)||/yeast\\s*\\?\\s*1\\s*:/.test(seg);var noClamp=seg.indexOf('Math.max(15')<0&&seg.indexOf('Math.min(fermentTime')<0;var guards=seg.indexOf(\"rawTemp === ''\")>=0&&seg.indexOf(\"rawYeast === ''\")>=0&&seg.indexOf('totalMin')>=0&&seg.indexOf('outOfRange')>=0;document.getElementById('__tbProbe').textContent='DOUGHSRC '+((!noDefault&&noClamp&&guards)?'OK':'BAD def='+noDefault+' clamp='+noClamp+' guards='+guards);"],
+  expect: ["DOUGHSRC OK"],
+  ref: "第13批·源码锚：移除 temp||25 / yeast||1 静默默认与 15–720 静默钳制；空串单独拦截，超范围标外推；先对总分钟数取整再拆小时/分钟，消除「1小时60分钟」。"
 }
 ];
 async function main() {

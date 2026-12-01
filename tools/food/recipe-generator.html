@@ -270,19 +270,19 @@ body.dark .recipe-card { background:linear-gradient(135deg,#7f1d1d33,#991b1b33);
       </tr></thead>
       <tbody>
         <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="配方平衡">Recipe balance</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="配方按主食、蛋白与蔬果比例构成餐盘平衡">Recipes are balanced across staple, protein and produce portions</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Institute of Medicine. Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein and Amino Acids, National Academies Press, 2005</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="规则匹配">Rule matching</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="按内置食材—菜谱映射，依所选食材类别、菜系、难度、做法与时间筛选菜谱">Recipes are picked from a built-in ingredient-to-recipe map by ingredient category, cuisine, difficulty, method and time</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="页面内置菜谱库（本地整理的家常菜谱，非营养评估数据库）">Built-in local recipe collection (home-style recipes, not a nutrition database)</td>
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="份量折算">Portion scaling</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="配料按份数等比缩放并保持比例一致">Ingredients scale proportionally with servings</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">USDA Agricultural Research Service. FoodData Central, 2019</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="带明确数量的配料按所选份数等比缩放；未标数量的配料保持适量">Ingredients with explicit quantities scale proportionally with servings; unquantified seasonings stay to taste</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="页面内置份数换算规则；本工具不计算热量或营养素">Built-in serving scaling rules; this tool does not calculate calories or nutrients</td>
         </tr>
         <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="营养标注">Nutrition labeling</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="成品营养按配料累加并按每份标注">Nutrition is summed from ingredients and labelled per serving</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Codex Alimentarius. Guidelines on Nutrition Labelling, CXG 2-1985, Rev. 2021</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="适用范围">Scope</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="本工具仅提供菜谱灵感与步骤参考，不计算餐盘比例、热量或营养素，也不构成营养评估">This tool only suggests recipes and steps; it does not compute plate balance, calories or nutrients, and is not a nutrition assessment</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">—</td>
         </tr>
       </tbody>
     </table>
@@ -576,7 +576,9 @@ function getAllRecipes(category, cuisine, difficulty, method) {
   return filterBy(recipes, cuisine, difficulty, method);
 }
 
+var __recipeLast = null;
 function generate() {
+  __recipeLast = null;
   const main = document.getElementById('mainIng').value.trim();
   const cuisine = document.getElementById('cuisine').value;
   const difficulty = document.getElementById('difficulty').value;
@@ -637,6 +639,11 @@ function generate() {
   const displayTags = tr ? tr.tags : recipe.tags;
   const displayIng = tr ? tr.ing : recipe.ing;
   const displaySteps = tr ? tr.steps : recipe.steps;
+  // 保存当前菜谱的结构化结果，供「导出明细 CSV」导出本次完整配料与步骤（不导历史汇总表）
+  __recipeLast = {
+    name: displayName, servings: servings, time: recipe.time,
+    tags: displayTags.slice(), ing: displayIng.slice(), steps: displaySteps.slice()
+  };
   const factor = servings / 2;
   const out = document.getElementById('recipeOutput');
 
@@ -814,16 +821,21 @@ function __recipe_generatorExtras(){
 }
 function __recipe_generatorExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#recipe_generatorTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__recipe_generatorSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __recipe_generatorRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#recipe_generatorTable','recipe-generator.csv'); } catch(e){}
+    var en=false;
+    try{ en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){}
+    if(!__recipeLast){
+        try{ ToolBox.showToast(en?'Generate a recipe first, then export the details.':'请先生成菜谱，再导出本次明细。'); }catch(e){}
+        return;
+    }
+    var rows=[];
+    rows.push([en?'Field':'项目', en?'Content':'内容']);
+    rows.push([en?'Recipe':'菜名', __recipeLast.name]);
+    rows.push([en?'Servings':'份数', __recipeLast.servings + (en?' servings':' 人份')]);
+    rows.push([en?'Time':'耗时', __recipeLast.time + (en?' min':' 分钟')]);
+    if(__recipeLast.tags&&__recipeLast.tags.length) rows.push([en?'Tags':'标签', __recipeLast.tags.join(' / ')]);
+    __recipeLast.ing.forEach(function(i){ rows.push([en?'Ingredient':'食材', i]); });
+    __recipeLast.steps.forEach(function(s,idx){ rows.push([(en?'Step ':'步骤 ')+(idx+1), s]); });
+    try { TBKit.util.exportCsv('recipe-generator.csv', rows); } catch(e){}
 }
 function __recipe_generatorPresets(){
     if (typeof TBKit === 'undefined') return;
@@ -893,10 +905,10 @@ else document.addEventListener('DOMContentLoaded', __recipe_generatorBoot);
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes">
-      <li>日常烹饪的食材换算</li>
-      <li>烘焙配方的精确计算</li>
-      <li>营养成分估算</li>
-      <li>食谱调整与 scaling</li>
+      <li>日常吃什么的菜谱灵感</li>
+      <li>边角料与现有食材利用</li>
+      <li>按菜系、难度与做法筛选</li>
+      <li>多人份配料用量缩放</li>
     </ul>
     </div>
 </div>
