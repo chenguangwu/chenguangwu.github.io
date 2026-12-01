@@ -146,7 +146,7 @@
     <p><strong>和定积最大</strong>：当 a + b = S 为定值时，ab ≤ (S/2)²，当且仅当 a = b = S/2 时取等号，最大积 = S²/4。</p>
     <p><strong>积定和最小</strong>：当 ab = P（P &gt; 0）为定值时，a + b ≥ 2√(ab) = 2√P，当且仅当 a = b = √P 时取等号，最小和 = 2√P。</p>
     <p><strong>整数解</strong>：限定 a、b 为整数时取不到 S/2 的等号点，改取最接近的两数——和为 S 时取 ⌊S/2⌋ 与 ⌈S/2⌉（最大积 = ⌊S/2⌋×⌈S/2⌉）；积为 P 时取最接近 √P 的因数对（即从 ⌊√P⌋ 向下搜索第一个能整除 P 的数）。</p>
-    <p><strong>符号与边界</strong>：S &lt; 0 时 (S/2)² 仍为最大积，最优拆分为两个负的相等数；P &lt; 0 时两数一正一负，和可以无限小（无下界），故「积定和最小」只在 P &gt; 0 时有解。</p>
+    <p><strong>符号与边界</strong>：S &lt; 0 时 (S/2)² 仍为最大积，最优拆分为两个负的相等数。积定和最小按数域分别判断：<strong>正整数解</strong>只取正因数对；<strong>整数解（含负整数）</strong>下 P &gt; 0 时最小和出现在最分散的负因数对（如 P=4 取 −4 与 −1，和为 −5），P &lt; 0 时有限个整数因数对中存在最小和；<strong>实数解</strong>下 P &lt; 0 时两数一正一负，和可趋于负无穷、无下界，P=0 时另一数任意取、和也无最小值。2√P 仅是正数范围内的下确界，允许负数实数时和仍无下界。</p>
   </div>
 </div>
 
@@ -286,6 +286,7 @@ function mmFmt(n){
 }
 function mmIsInt(n){return isFinite(n)&&Math.abs(n-Math.round(n))<1e-9;}
 function mmTable(head,rows){
+  if(!head||!rows)return '';
   var h='<div class="mm-scroll"><table><thead><tr>';
   for(var i=0;i<head.length;i++)h+='<th>'+head[i]+'</th>';
   h+='</tr></thead><tbody>';
@@ -304,16 +305,39 @@ function mmMaxSumProd(S,mode){
   return {a:a,b:b,p:a*b,warn:''};
 }
 function mmMinSumProd(P,mode){
-  if(P>0){
-    if(mode==='real')return {a:Math.sqrt(P),b:Math.sqrt(P),s:2*Math.sqrt(P),warn:''};
-    if(!mmIsInt(P))return {a:NaN,b:NaN,s:NaN,warn:'积为 '+P+'，无法拆成两个整数因数（整数解要求 P 为整数）'};
-    for(var d=Math.floor(Math.sqrt(P));d>=1;d--){
-      if(P%d===0){var e=P/d;return {a:d,b:e,s:d+e,warn:''};}
-    }
-    return {a:NaN,b:NaN,s:NaN,warn:'未找到因数对'};
-  }
+  if(!isFinite(P))return {a:NaN,b:NaN,s:NaN,warn:'积输入无效，请填写有限数值'};
   if(P===0)return {a:NaN,b:NaN,s:NaN,warn:'P=0 时其中一个数为 0，另一个数可任意取值，和没有最小值'};
-  return {a:NaN,b:NaN,s:NaN,warn:'P='+P+' < 0 时两数一正一负，和可趋于负无穷，不存在最小值'};
+  if(P<0){
+    if(mode==='posint')return {a:NaN,b:NaN,s:NaN,warn:'P 为负数时两数一正一负，正整数范围内无解'};
+    if(mode==='real')return {a:NaN,b:NaN,s:NaN,warn:'P 为负数时两数一正一负，实数和可趋于负无穷，不存在最小值'};
+    if(!mmIsInt(P)||Math.abs(P)>1e9)return {a:NaN,b:NaN,s:NaN,warn:'积为非整数或超出整数因数搜索范围（|P| 大于 10⁹），请使用实数公式解'};
+    var Q=Math.abs(P),best=null;
+    for(var d=1;d*d<=Q;d++){
+      if(Q%d===0){
+        var e=Q/d,pairs=[[d,-e],[-d,e],[e,-d],[-e,d]];
+        for(var k=0;k<pairs.length;k++){
+          var sm=pairs[k][0]+pairs[k][1];
+          if(best===null||sm<best.s)best={a:pairs[k][0],b:pairs[k][1],s:sm};
+        }
+      }
+    }
+    if(!best)return {a:NaN,b:NaN,s:NaN,warn:'未找到整数因数对'};
+    best.warn='负积整数解：一正一负的有限整数因数对中，最小和出现在 '+best.a+' 与 '+best.b;
+    return best;
+  }
+  // P > 0
+  if(mode==='real')return {a:Math.sqrt(P),b:Math.sqrt(P),s:2*Math.sqrt(P),warn:'2√P 是正数范围内的下确界；若允许负数实数，和仍无下界'};
+  if(!mmIsInt(P))return {a:NaN,b:NaN,s:NaN,warn:'积为 '+P+'，无法拆成两个整数因数（整数解要求 P 为整数）'};
+  if(P>1e9)return {a:NaN,b:NaN,s:NaN,warn:'P 超出整数因数搜索范围（大于 10⁹），请使用实数公式解'};
+  var pairs=[];
+  for(var d=1;d*d<=P;d++){ if(P%d===0)pairs.push([d,P/d]); }
+  if(!pairs.length)return {a:NaN,b:NaN,s:NaN,warn:'未找到因数对'};
+  var closest=pairs[0],minPos=Infinity;
+  for(var i=0;i<pairs.length;i++){var ps=pairs[i][0]+pairs[i][1]; if(ps<minPos){minPos=ps;closest=pairs[i];}}
+  if(mode==='posint')return {a:closest[0],b:closest[1],s:minPos,warn:''};
+  var spread=pairs[0],maxSum=-Infinity;
+  for(var j=0;j<pairs.length;j++){var psj=pairs[j][0]+pairs[j][1]; if(psj>maxSum){maxSum=psj;spread=pairs[j];}}
+  return {a:-spread[0],b:-spread[1],s:-maxSum,warn:'整数解允许负整数：最小和取最分散的负因数对 '+(-spread[0])+' 与 '+(-spread[1])+'；最接近 √P 的正因数对和为 '+minPos};
 }
 function mmEnumSum(S){
   if(!mmIsInt(S)||S<2||S>200)return '';
@@ -340,7 +364,7 @@ function mmEnumProd(P){
   return mmTable(['因数对（正整数）','a','b','和 a+b'],rows);
 }
 function calc(){
-  var S=mmNum('sum'),P=Math.min(mmNum('prod'),1e9),a=mmNum('a'),b=mmNum('b');
+  var S=mmNum('sum'),P=mmNum('prod'),a=mmNum('a'),b=mmNum('b');
   var mode=document.getElementById('intmode').value;
   MM_DEC=parseInt(document.getElementById('dec').value,10)||2;
   var modeName=mode==='real'?'实数解':(mode==='int'?'整数解':'正整数解');
