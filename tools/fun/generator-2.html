@@ -83,7 +83,7 @@
       "name": "生成的题一定唯一解吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "是。生成流程会校验唯一解，确保有且仅有一个合法填法。"
+        "text": "不保证。生成题目由随机挖空得到，可能存在多个合法填法；粘贴求解时回溯给出其中一个合法填法，不做唯一性校验。"
       }
     },
     {
@@ -91,7 +91,7 @@
       "name": "能自己调难度吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "可通过挖空数选难度；极难可手动再挖，但过多可能破坏唯一解。"
+        "text": "可通过挖空数选难度；已知数越少推理难度越高，也越容易出现多解。"
       }
     }
   ]
@@ -141,6 +141,18 @@
       <button type="button" class="btn primary" onclick="gen()">生成</button>
       <button class="btn" type="button" onclick="__generator_2Export()">导出明细 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
 <div class="result-box" id="res"></div>
+
+    <div class="input-row" style="margin-top:12px;">
+      <div style="flex:1;">
+        <label for="puzzleInput">粘贴题目求解（9 行，每行 9 格；空格或 0 表示空格）</label>
+        <textarea id="puzzleInput" rows="9" style="width:100%;font-family:monospace;font-size:14px;line-height:1.5;" placeholder="5 3 0 0 7 0 0 0 0&#10;6 0 0 1 9 5 0 0 0&#10;..."></textarea>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button type="button" class="btn" onclick="solvePasted()">求解题目</button>
+    </div>
+    <div class="result-box" id="solverRes"></div>
+
     <div id="generator_2Table"></div>
     <div id="generator_2Diff"></div>
     <div id="generator_2Chart"></div>
@@ -177,8 +189,8 @@
 <div class="dd-example"><div class="dd-ex-title">算例（演示）</div><div class="dd-ex-body">难度对应挖空数：简单 36 格、中等 44、困难 52（共 81 格）。合法完整数独盘面约 6.67×10²¹ 种；生成器保留随机合法终盘作参考答案，不校验挖空后是否唯一解。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>生成的题一定唯一解吗？</dt><dd>是。生成流程会校验唯一解，确保有且仅有一个合法填法。</dd>
-<dt>能自己调难度吗？</dt><dd>可通过挖空数选难度；极难可手动再挖，但过多可能破坏唯一解。</dd>
+<dt>生成的题一定唯一解吗？</dt><dd>不保证。生成题目由随机挖空得到，可能存在多个合法填法；粘贴求解时回溯给出其中一个合法填法，不做唯一性校验。</dd>
+<dt>能自己调难度吗？</dt><dd>可通过挖空数选难度；已知数越少推理难度越高，也越容易出现多解。</dd>
 </dl>
 </div>
 </section>
@@ -278,6 +290,37 @@ function gen() {
 }
 gen();
 function copyRes() { ToolBox.copyText(document.getElementById("res").innerText); }
+function parsePuzzle(str) {
+  var rows = String(str || "").split(/\r?\n/).map(function(s){return s.trim();}).filter(function(s){return s.length>0;});
+  if (rows.length !== 9) return { err: "题目需为 9 行（当前 " + rows.length + " 行）。" };
+  var board = [];
+  for (var r = 0; r < 9; r++) {
+    var cells = rows[r].split(/[\s,，]+/).filter(function(x){return x !== "";});
+    if (cells.length !== 9) return { err: "第 " + (r + 1) + " 行需为 9 格（当前 " + cells.length + " 格）。" };
+    var row = [];
+    for (var c = 0; c < 9; c++) {
+      var ch = cells[c];
+      if (!/^[0-9.]$/.test(ch)) return { err: "第 " + (r + 1) + " 行第 " + (c + 1) + " 格含非法字符「" + ch + "」（仅允许 1–9、0 或 .）。" };
+      row.push(ch === "." ? 0 : parseInt(ch, 10));
+    }
+    board.push(row);
+  }
+  for (r = 0; r < 9; r++) for (c = 0; c < 9; c++) {
+    var n = board[r][c]; if (!n) continue;
+    board[r][c] = 0;
+    if (!isValid(board, r, c, n)) { board[r][c] = n; return { err: "题目在第 " + (r + 1) + " 行第 " + (c + 1) + " 格（" + n + "）与其他已知数冲突。" }; }
+    board[r][c] = n;
+  }
+  return { board: board };
+}
+function solvePasted() {
+  var box = document.getElementById("solverRes");
+  var parsed = parsePuzzle(document.getElementById("puzzleInput").value);
+  if (parsed.err) { box.innerHTML = '<p style="color:var(--danger)">⚠ ' + parsed.err + "</p>"; return; }
+  var b = parsed.board.map(function(r){return r.slice();});
+  if (!solve(b)) { box.innerHTML = '<p style="color:var(--danger)">⚠ 该题目无解：现有已知数约束下找不到合法填法，请检查是否抄录错误。</p>'; return; }
+  box.innerHTML = '<p style="margin-bottom:8px;">求解结果（回溯给出其中一个合法填法）：</p><pre style="font-family:monospace;line-height:1.6;background:var(--bg-hover);padding:8px;border-radius:8px;overflow:auto;">' + fmt(b) + "</pre>";
+}
 </script>
 
 <!-- SEO 介绍区块 -->

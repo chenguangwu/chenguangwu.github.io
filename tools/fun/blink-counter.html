@@ -295,7 +295,7 @@
 </div>
 
 <script>
-var blinks=0,timer=null,remain=60,total=60,running=false,startTime=null,deadline=0;
+var blinks=0,timer=null,remain=60,total=60,running=false,startTime=null,deadline=0,interrupted=false;
 var HKEY='blink_history';
 function bEn(){ try{ return typeof TBKit!=='undefined' && TBKit.util.isEn(); }catch(e){ return false; } }
 function bT(zh,en){ return bEn()?en:zh; }
@@ -327,7 +327,7 @@ function setRing(frac){
 function startTest(){
   if(running)return;
   total=parseInt(document.getElementById('duration').value);
-  remain=total;blinks=0;
+  remain=total;blinks=0;interrupted=false;
   document.getElementById('countBig').textContent='0';
   document.getElementById('tapBtn').disabled=false;
   document.getElementById('startBtn').disabled=true;
@@ -352,6 +352,14 @@ function stopTest(auto){
   document.getElementById('startBtn').disabled=false;
   finishTest();
 }
+// 页面切出（标签隐藏 / 窗口失焦）时本次测试作废：后台调度被节流或挂起，
+// 不能把后台停留时间计入测试窗口；切回时若已到截止时间则立即结束。
+function __blinkOnHidden(){ if(!running)return; interrupted=true; stopTest(true); }
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){ __blinkOnHidden(); }
+  else if(running&&Date.now()>=deadline){ stopTest(true); }
+});
+window.addEventListener('blur',__blinkOnHidden);
 function recordBlink(){
   if(!running)return;
   blinks++;
@@ -368,6 +376,9 @@ function finishTest(){
   // 仅呈现本次人工点按记录的估算频率，不做健康分级或诊断：
   // 手动记录可能漏点/误点，短时测试频率不稳定，单一频率不足以判断眼部健康。
   var status=bT('本次为人工点按记录的估算频率；短时测试可能漏点或误点，结果仅供个人趋势参考，不构成健康判断。','This is an estimated rate from your manual taps; a short test may miss or double-count blinks. Use it only as a personal trend reference, not a health judgment.');
+  if(interrupted){
+    status=bT('测试期间页面被切出，本次计时已中断，频率仅供参考，不构成任何健康判断；建议回到页面后重新开始一次完整测试。','The page was switched away during this test, so the timing was interrupted. The rate below is for reference only and is not a health judgment; restart a complete test when you return to the page.');
+  }
   var cls='tip-info';
   var html='<p>'+bT('测试时长：','Test duration: ')+'<strong>'+elapsed+bT(' 秒',' s')+'</strong></p>'+
     '<p>'+bT('眨眼次数：','Blinks: ')+'<strong>'+blinks+bT(' 次',' times')+'</strong></p>'+
@@ -378,7 +389,7 @@ function finishTest(){
   if(elapsed>0){saveHistory({t:new Date().toLocaleString('zh-CN'),dur:elapsed,count:blinks,rate:perMinStr});}
 }
 function resetTest(){
-  clearInterval(timer);running=false;
+  clearInterval(timer);running=false;interrupted=false;
   document.getElementById('duration').disabled=false;
   blinks=0;remain=total;
   document.getElementById('countBig').textContent='0';
