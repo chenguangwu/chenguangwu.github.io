@@ -144,11 +144,17 @@
     <div class="result-box" id="meals"></div>
 <div id="__tbnExtras" style="margin-top:12px"></div>
 
+    <div id="fcHistory" style="margin-top:12px;"></div>
+
     <div class="toolbar">
       <button type="button" class="btn" onclick="clearMeals()">清空</button>
       <button type="button" class="btn" onclick="copyYesterday()">沿用昨日记录</button>
       <button type="button" class="btn" onclick="copyRecord()">复制今日记录</button>
+      <button type="button" class="btn" onclick="exportBackup()">导出备份</button>
+      <button type="button" class="btn" onclick="document.getElementById('backupFile').click()">导入备份</button>
+      <input type="file" id="backupFile" accept="application/json,.json" style="display:none;" onchange="onBackupFile(this)" aria-label="选择文件">
     </div>
+    <p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;" data-zh="记录仅保存在本机浏览器，不会按天数自动清除；清除浏览器数据前请先导出 JSON 备份。">Records are kept only in this browser and are not purged by age; export a JSON backup before clearing browser data.</p>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -282,6 +288,7 @@ function __fcToday(){
   const p = n => String(n).padStart(2, '0');
   return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate());
 }
+function __fcEn(){ try{ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){ return false; } }
 function __fcLoad(){
   const today = __fcToday();
   let raw = null;
@@ -293,11 +300,8 @@ function __fcLoad(){
     if(!Array.isArray(raw[k])){ delete raw[k]; return; }
     raw[k] = raw[k].filter(function(m){ return m && typeof m.name === 'string' && isFinite(m.cal); });
   });
-  // 只保留最近 7 个有记录的日期，避免无限增长
-  const keys = Object.keys(raw).sort().reverse().slice(0, 7);
-  const keep = {};
-  keys.forEach(function(k){ keep[k] = raw[k]; });
-  return { byDate: keep, today: today };
+  // 保留全部有记录的日期，不再按 7 天截断；旧记录只由用户手动删除或导入备份时合并
+  return { byDate: raw, today: today };
 }
 const __fcState = __fcLoad();
 let mealsByDate = __fcState.byDate;
@@ -305,11 +309,108 @@ let meals = mealsByDate[__fcState.today] || [];
 function saveMeals(){
   const today = __fcToday();
   mealsByDate[today] = meals;
-  const keys = Object.keys(mealsByDate).sort().reverse().slice(0, 7);
-  const keep = {};
-  keys.forEach(function(k){ keep[k] = mealsByDate[k]; });
-  mealsByDate = keep;
-  try { localStorage.setItem('toolbox_meals_by_date', JSON.stringify(mealsByDate)); } catch(e){}
+  try {
+    localStorage.setItem('toolbox_meals_by_date', JSON.stringify(mealsByDate));
+  } catch(e){
+    // 存储空间不足：旧记录保留在内存，提示先导出备份并清理，不再静默截断覆盖
+    ToolBox.showToast(__fcEn()?'Storage is full; old records are kept in memory. Export a backup and remove some old entries to free space.':'本机存储空间已满，旧记录已保留在内存中；请先导出备份并删除部分旧记录释放空间。', 'error');
+  }
+}
+
+function renderHistory(){
+  const host = document.getElementById('fcHistory');
+  if(!host) return;
+  const en = __fcEn();
+  const days = Object.keys(mealsByDate).sort().reverse();
+  if(days.length === 0){ host.innerHTML = ''; return; }
+  const today = __fcToday();
+  let html = '<h4 style="margin:12px 0 8px;font-size:14px;">' + (en?'History (all dates kept locally)':'历史记录（全部日期保留在本机）') + '</h4>';
+  days.forEach(function(d){
+    const list = mealsByDate[d] || [];
+    const total = list.reduce(function(s,m){ return s + (m.cal||0); }, 0);
+    const isToday = d === today;
+    html += '<div class="meal-item">'
+      + '<div><div class="name">' + ToolBox.escHtml(d) + (isToday ? ' · ' + (en?'today':'今日') : '')
+      + ' <span class="info">' + list.length + (en?' items':' 条') + ' · ' + total + ' ' + (en?'kcal':'千卡') + '</span></div></div>';
+    if(!isToday){
+      html += '<div style="display:flex;gap:6px;margin-left:8px;">'
+        + '<button type="button" class="btn" style="padding:4px 8px;font-size:11px;" onclick="copyDay(\'' + d + '\')">' + (en?'Copy to today':'沿用') + '</button>'
+        + '<button type="button" class="btn" style="padding:4px 8px;font-size:11px;" onclick="deleteDay(\'' + d + '\')">' + (en?'Delete':'删除') + '</button>'
+        + '</div>';
+    }
+    html += '</div>';
+  });
+  host.innerHTML = html;
+}
+
+function copyDay(d){
+  const prev = mealsByDate[d];
+  if(!prev || !prev.length){ ToolBox.showToast(__fcEn()?'No record on that date':'该日没有可沿用的记录', 'error'); return; }
+  if(meals.length && !confirm((__fcEn()?'Append ' + prev.length + ' items from ' + d + ' to today?':'确定追加 ' + d + ' 的 ' + prev.length + ' 条记录到今日？'))) return;
+  const nowTime = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  meals = meals.concat(prev.map(function(m){ return { name: m.name, cal: m.cal, unit: m.unit, emoji: m.emoji, time: nowTime }; }));
+  saveMeals();
+  render();
+  ToolBox.showToast((__fcEn()?'Copied ':'已沿用 ') + prev.length + (__fcEn()?' items':' 条记录'), 'success');
+}
+
+function deleteDay(d){
+  if(!confirm(__fcEn()?'Delete all records on ' + d + '? This cannot be undone locally.':'确定删除 ' + d + ' 的全部记录？本机操作，不可撤销。')) return;
+  delete mealsByDate[d];
+  saveMeals();
+  render();
+  renderHistory();
+}
+
+function exportBackup(){
+  const data = JSON.stringify(mealsByDate, null, 2);
+  try {
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'meals-backup-' + __fcToday() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch(e){
+    ToolBox.showToast(__fcEn()?'Export failed':'导出失败', 'error');
+  }
+}
+
+function onBackupFile(input){
+  const file = input.files && input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(){
+    try {
+      const incoming = JSON.parse(String(reader.result || ''));
+      if(!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) throw new Error('bad shape');
+      const merged = {};
+      Object.keys(mealsByDate).forEach(function(k){ merged[k] = mealsByDate[k]; });
+      let added = 0;
+      Object.keys(incoming).forEach(function(k){
+        if(!Array.isArray(incoming[k])) return;
+        const cleaned = incoming[k].filter(function(m){ return m && typeof m.name === 'string' && isFinite(m.cal); });
+        if(!cleaned.length) return;
+        merged[k] = (merged[k] || []).concat(cleaned);
+        added += cleaned.length;
+      });
+      if(added === 0){ ToolBox.showToast(__fcEn()?'Backup contains no valid records':'备份中没有可导入的有效记录', 'error'); return; }
+      if(!confirm((__fcEn()?'Import ' + added + ' backup items? Same-day existing records are kept and merged.':'导入备份 ' + added + ' 条记录？同日已有记录将合并保留。'))) return;
+      mealsByDate = merged;
+      meals = mealsByDate[__fcToday()] || [];
+      saveMeals();
+      render();
+      renderHistory();
+      ToolBox.showToast((__fcEn()?'Imported ':'已导入 ') + added + (__fcEn()?' items':' 条记录'), 'success');
+    } catch(err){
+      ToolBox.showToast(__fcEn()?'Backup file is not a valid record JSON':'备份文件不是有效的记录 JSON', 'error');
+    }
+    input.value = '';
+  };
+  reader.readAsText(file);
 }
 
 function renderFoods() {
@@ -402,7 +503,8 @@ function render() {
     <div class="totals-card"><div class="n">${fat}g</div><div class="l">脂肪 (估)</div></div>
     <div class="totals-card"><div class="n">${carbs}g</div><div class="l">碳水 (估)</div></div>
   `;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('totals').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('totals').innerHTML=__h1;
-  
+  renderHistory();
+
   // 餐食列表
   if (meals.length === 0) {
     document.getElementById('meals').innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:20px;">点击上方食物开始记录</div>';
