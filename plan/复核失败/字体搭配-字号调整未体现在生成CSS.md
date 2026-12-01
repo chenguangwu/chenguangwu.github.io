@@ -11,3 +11,7 @@
 ## 受影响工具路径
 
 - `tools/design/font-pairing.html`
+
+## 本次复核：未通过（静态）
+
+设置标题 40px、正文 18px，再从收藏入口应用搭配；`applyFav()` 独立生成的 CSS 不含字号，而推荐入口调用的 `buildPairCSS()` 包含字号（`tools/design/font-pairing.html:443-468,480-488,536-587`）。再次拖滑块会重建，但刚应用收藏时复制结果仍不匹配预览。未运行浏览器。
