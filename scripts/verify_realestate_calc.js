@@ -1259,8 +1259,14 @@ const CASES = [
   {
     slug: "realestate/calc-93",
     inputs: { v0: "-5000", v1: "1.1" },
-    expect: ["-5500.00 评估单价（元/㎡）", "-550000.00", "-500.00 修正额（元/㎡）"],
-    ref: '负数单价：页面只校验 isFinite 不校验正数 ⇒ 单价/总值/修正额均为负，且方向仍按 B>1 判为『向上』'
+    expect: ["可比案例单价需为大于 0 的有效数值。"],
+    ref: 'RE-4批卡3：负案例单价 -5000 旧版照常输出负估值；新守卫拦截，不输出负单价/总值/修正额。默认单价 18500 合法不命中。'
+  },
+  {
+    slug: "realestate/calc-93",
+    inputs: { v0: "18500", v1: "-0.05" },
+    expect: ["综合修正系数需为不小于 0 的有效数值。"],
+    ref: 'RE-4批卡3：负修正系数 -0.05 旧版参与连乘；新守卫拦截。默认系数 0.96 合法不命中。'
   },
 
   // ── 零用例加固（2026-10-06）──────────────────────────
@@ -1410,9 +1416,9 @@ const CASES = [
   },
   {
     slug: "realestate/tudi-jizhundijia-luxianjia-xishuxiuzheng",
-    inputs: {"basePrice": "6000", "landArea": "8000", "useType": "commercial", "term": "50", "dateFactor": "1.10", "plotFactor": "1.20", "regionFactor": "1.05", "individualFactor": "0.95", "devFactor": "1.02", "otherFactor": "1.00"},
+    inputs: {"basePrice": "6000", "landArea": "8000", "useType": "commercial", "term": "40", "dateFactor": "1.10", "plotFactor": "1.20", "regionFactor": "1.05", "individualFactor": "0.95", "devFactor": "1.02", "otherFactor": "1.00"},
     expect: ["8,058 修正后单位地价（元/㎡）"],
-    ref: "独立复算：基准地价6000×期日1.10×容积1.20×区域1.05×个别0.95×开发1.02×其他1.00=6000×1.3430=8058(元/㎡)；总地价=8058×8000=64,465,632≈6446.56万元；年期修正 v0? term=50/法定40→1.0000。默认 basePrice=4000/landArea=5000→修正后约4030，不出现 8,058。"
+    ref: "独立复算：基准地价6000×期日1.10×容积1.20×区域1.05×个别0.95×开发1.02×其他1.00=6000×1.3430=8058(元/㎡)；总地价=8058×8000=64,465,632≈6446.56万元；年期修正 term=40/法定40→1.0000。默认 basePrice=4000/landArea=5000→修正后约4030，不出现 8,058。"
   },
   {
     slug: "realestate/xianjinliuyuce",
@@ -2177,7 +2183,7 @@ const CASES = [
     "inputs": {
       "basePrice": "42",
       "landArea": "42",
-      "term": "42",
+      "term": "40",
       "dateFactor": "42",
       "plotFactor": "42",
       "regionFactor": "42",
@@ -2333,6 +2339,107 @@ const CASES = [
     clicks: ["calc();"],
     expect: ["提袋率与出租率须在 0–100% 之间"],
     ref: "出租率 -1% ⇒ 守卫拦截。默认 92% 合法不命中。"
+  },
+
+  // ── realestate 第4批：土地修正系数缺项/年限上限守卫 ──
+  {
+    slug: "realestate/tudi-jizhundijia-luxianjia-xishuxiuzheng",
+    inputs: { basePrice: "4000", landArea: "5000", useType: "commercial", term: "50", dateFactor: "1.05", plotFactor: "1.10", regionFactor: "1.00", individualFactor: "0.98", devFactor: "1.00", otherFactor: "1.00" },
+    expect: ["剩余使用年限不能超过该用途法定最高 40 年。"],
+    ref: "RE-4批卡1：商业法定上限 40 年，term=50 旧版 Math.min 静默截到 40；新守卫提示超上限并中止。默认住宅 70 年合法不命中。"
+  },
+  {
+    slug: "realestate/tudi-jizhundijia-luxianjia-xishuxiuzheng",
+    inputs: { basePrice: "4000", landArea: "5000", useType: "residential", term: "2.5", dateFactor: "1.05", plotFactor: "1.10", regionFactor: "1.00", individualFactor: "0.98", devFactor: "1.00", otherFactor: "1.00" },
+    expect: ["请输入 1 至 70 之间的整数使用年限。"],
+    ref: "RE-4批卡1：年限 2.5 旧版 Math.round 静默取整；新守卫要求 1–70 整数年。默认 70 年合法不命中。"
+  },
+  {
+    slug: "realestate/tudi-jizhundijia-luxianjia-xishuxiuzheng",
+    inputs: { basePrice: "4000", landArea: "5000", useType: "residential", term: "70", dateFactor: "", plotFactor: "1.10", regionFactor: "1.00", individualFactor: "0.98", devFactor: "1.00", otherFactor: "1.00" },
+    expect: ["请填写有效的「期日修正系数」（不小于 0）。"],
+    ref: "RE-4批卡1：期日系数留空旧版 num() 按 0 代入使单价归零；新守卫提示该项目并中止。默认 1.05 合法不命中。"
+  },
+  {
+    slug: "realestate/tudi-jizhundijia-luxianjia-xishuxiuzheng",
+    inputs: { basePrice: "4000", landArea: "5000", useType: "residential", term: "70", dateFactor: "1.05", plotFactor: "1.10", regionFactor: "-1", individualFactor: "0.98", devFactor: "1.00", otherFactor: "1.00" },
+    expect: ["请填写有效的「区域因素修正系数」（不小于 0）。"],
+    ref: "RE-4批卡1：区域系数 -1 旧版参与连乘得出负地价；新守卫拦截负数。默认 1.00 合法不命中。"
+  },
+
+  // ── realestate 第4批：收益法资本化率/费率/土地价值守卫 ──
+  {
+    slug: "realestate/assessor-return",
+    inputs: { rent: "30", vacancy: "8", opex: "30", capRate: "0", method: "0", landVal: "0" },
+    expect: ["请选择有效的资本化率（0.5%–20%）。"],
+    ref: "RE-4批卡2：capRate=0 旧版 `||0.05` 静默兜底 5%；新守卫要求有效正资本化率。默认 5% 合法不命中。"
+  },
+  {
+    slug: "realestate/assessor-return",
+    inputs: { rent: "30", vacancy: "120", opex: "30", capRate: "6", method: "0", landVal: "0" },
+    expect: ["空置率需在 0–100% 之间。"],
+    ref: "RE-4批卡2：空置率 120% 越界旧版照常折算 EGI；新守卫拦截 0–100%。默认 5% 合法不命中。"
+  },
+  {
+    slug: "realestate/assessor-return",
+    inputs: { rent: "36", vacancy: "10", opex: "25", capRate: "6", method: "1", landVal: "" },
+    expect: ["剩余法请填写土地价值（不小于 0）。"],
+    ref: "RE-4批卡2：剩余法土地价值留空旧版按 0 代入；新守卫仅在剩余法下要求土地价值。直接资本化法不强制该项。"
+  },
+
+  // ── realestate 第4批：补偿计算非负与范围守卫 ──
+  {
+    slug: "realestate/calc-assessor",
+    inputs: { area: "-120", price: "25000", type: "0", method: "0", temp: "18", tempRate: "40", move: "3500", bonus: "1" },
+    expect: ["请填写有效的建筑面积（大于 0）。"],
+    ref: "RE-4批卡3：负面积 -120 旧版只查非空仍参与计算；新守卫拦截。默认 80㎡ 合法不命中。"
+  },
+  {
+    slug: "realestate/calc-assessor",
+    inputs: { area: "120", price: "25000", type: "0", method: "0", temp: "18", tempRate: "40", move: "-100", bonus: "1" },
+    expect: ["搬迁费不能为负。"],
+    ref: "RE-4批卡3：负搬迁费 -100 旧版计入补偿总额；新守卫拦截。默认 2000 元合法不命中。"
+  },
+  {
+    slug: "realestate/calc-assessor",
+    inputs: { area: "120", price: "25000", type: "0", method: "0", temp: "72", tempRate: "40", move: "3500", bonus: "1" },
+    expect: ["临时安置月数需为 0–60 的整数。"],
+    ref: "RE-4批卡3：过渡月数 72 超 0–60 范围；新守卫拦截。默认 12 个月合法不命中。"
+  },
+
+  // ── realestate 第4批：涉税评估相等分支与负金额守卫 ──
+  {
+    slug: "realestate/assessor-45",
+    inputs: { val: "-1", market: "180", tax: "0", stage: "0" },
+    expect: ["评估价值与市场成交价均需为大于 0 的有效金额。"],
+    ref: "RE-4批卡4：负评估价值旧版参与差额计算；新守卫拦截。默认 200 万合法不命中。"
+  },
+  {
+    slug: "realestate/assessor-45",
+    inputs: { val: "200", market: "200", tax: "0", stage: "0" },
+    expect: ["评估一致", "评估价值与市场价值一致，无争议"],
+    ref: "RE-4批卡4：评估价=市场价时差额方向旧版落入「评估偏低」；新口径三分支，相等显示「评估一致」并走无争议说明。默认 200/180 差额为正不命中。"
+  },
+
+  // ── realestate 第4批：现金流连续有序/折现率守卫与输出转义 ──
+  {
+    slug: "realestate/analysis-risk-1",
+    inputs: { inv: "1000000", rate: "", data: "Y1,500000\nY2,600000" },
+    expect: ["请输入不小于 0 的有效折现率。"],
+    ref: "RE-4批卡5：折现率留空旧版静默按 8% 兜底；新守卫要求显式填写。默认 8% 合法不命中。"
+  },
+  {
+    slug: "realestate/analysis-risk-1",
+    inputs: { inv: "1000000", rate: "8", data: "Y1,500000\nY3,600000" },
+    expect: ["年度须从 1 开始连续递增（不得跳年、重复或乱序）。"],
+    ref: "RE-4批卡5：跳年 Y3 旧版按行号 2 折现；新守卫要求年度连续有序。默认 Y1–Y5 连续不命中。"
+  },
+  {
+    slug: "realestate/analysis-risk-1",
+    inputs: { inv: "1000000", rate: "8", data: "<b>Y1</b>,500000" },
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='RISKXSS '+((h.indexOf('&lt;b&gt;Y1&lt;/b&gt;')>=0&&h.indexOf('<b>')<0)?'OK':'BAD '+h.slice(0,120));"],
+    expect: ["RISKXSS OK"],
+    ref: "RE-4批卡5：年度标识含 HTML 标签，旧版直接拼入结果表；新口径转义为文本，不生成可执行标签。"
   },
 
 ];
