@@ -6771,6 +6771,41 @@ const CASES = [
     expect: ["TAXZONE OK"],
     ref: "第4批：奖金落在单独计税雷区时，旧版不论所选方案都红色提示「到手反而更少」；并入综合所得时该雷区不等同所选方案结果。修复后雷区警示仅在采用/择优到单独计税时红色展示；并入方案改为中性「不适用」说明。默认无奖金 ⇒ 不命中。"
   },
+  {
+    slug: "finance/car-loan-calculator",
+    inputs: { price: "100000", downPct: "0", rate: "1e-15", years: "3" },
+    clicks: ["calculate();var mp=document.getElementById('monthlyPay').textContent;document.getElementById('__tbProbe').textContent='CARPMT '+((mp!=='--'&&/2,777\.78/.test(mp))?'OK '+mp:'BAD '+mp);"],
+    expect: ["CARPMT OK 2,777.78"],
+    ref: "第5批：本金 100,000、年利率 1e-15%、36 期，旧等额本息 factor=(1+r)^36≈1、factor−1 浮点舍入为 0 ⇒ 月供除零成 Infinity，被有限性守卫拦成 '--'。修复后用 log1p/expm1 稳定式，极小正利率极限即本金/期数 ≈ 2,777.78（四舍五入到分）。默认 4.5% 月供不同 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/car-loan-calculator",
+    inputs: { price: "150000", downPct: "30", rate: "5.5", years: "3", compInsurance: "1e308", commInsurance: "1e308" },
+    clicks: ["calculate();var v=__car_loan_calculator_valid;var b=document.getElementById('scheduleBody').innerHTML;document.getElementById('__tbProbe').textContent='CAROVF '+((v===false&&b.indexOf('溢出')>=0)?'OK':'BAD v='+v+'/'+b.indexOf('溢出'));"],
+    expect: ["CAROVF OK"],
+    ref: "第5批：交强险、商业保险各 1e308 均为有限非负输入，但相加×年数溢出为 Infinity；旧版只校验输入本身，合计格式化 '--' 仍把结果标记有效、可导出。修复后对税费/保险合计/初期支付/全价/总支出逐项校验有限性，溢出时清空展示、写出溢出提示并保持 valid=false 阻止导出。默认保险 950/5000 合法 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/mortgage-calculator",
+    inputs: { loanAmount: "10000", rate: "0.000001", years: "30", downPayment: "0" },
+    clicks: ["setMethod('equal-principal');var b=buildSchedule(1e8,1e-8,30,'equal-principal');var ti=Math.round(b.totalInterest*100)/100;document.getElementById('__tbProbe').textContent='MCLOWRATE '+(Math.abs(ti-15.01)<0.01?'OK '+ti:'BAD '+ti);"],
+    expect: ["MCLOWRATE OK 15.01"],
+    ref: "第5批：1 亿元、年利率 0.000001%（年率 1e-8）、30 年等额本金。旧实现月利率 <1e-9 阈值截成 0 ⇒ 页面利息 0；保留可表示正利率后逐期利息合计 ≈15.01 元（四舍五入到分）。本息分支同时改 log1p/expm1 稳定式。默认 4.2% 利息量级不同 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/loan-amortization",
+    inputs: { loanAmount: "1200", annualRate: "0", loanYears: "1", prepayMonth: "1", prepayAmount: "2000" },
+    clicks: ["originalScheduleData=[];for(var k=1;k<=12;k++){originalScheduleData.push({month:k,payment:100,principal:100,interest:0,balance:Math.max(0,1200-100*k)});}scheduleData=originalScheduleData.map(function(r){return Object.assign({},r);});calcPrepay();var h=document.getElementById('prepayResult').innerHTML;var ok=h.indexOf('实际偿还本金')>=0&&h.indexOf('1,100.00')>=0&&h.indexOf('超额部分 900.00')>=0;document.getElementById('__tbProbe').textContent='LAOVER '+(ok?'OK':'BAD');"],
+    expect: ["LAOVER OK"],
+    ref: "第5批：1200 元零利率 1 年，第 1 期后余额 1100 元，输入提前还款 2000 元；明细行实际只记 1100 元，旧结果文案却显示输入 2000 元并标全部结清。修复后结果区分列「输入金额 2000」「实际偿还本金 1100（结清）」，并提示超额 900 元不计入还款。默认 100000 提前还款 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/dca-calculator",
+    inputs: { monthly: "0", initial: "0", years: "10", rate: "8" },
+    clicks: ["calc();var ch=document.getElementById('dca_calculatorChart');var r=document.getElementById('res').innerHTML;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/dca-calculator.html','utf8');var z=h.indexOf('Number(__mRaw)===0&&Number(__iRaw)===0');var seg=h.slice(z,z+900);var ok=r.indexOf('均为 0')>=0&&(!ch||!ch.innerHTML)&&seg.indexOf('clearRect')>=0;document.getElementById('__tbProbe').textContent='DCACHART '+(ok?'OK':'BAD');"],
+    expect: ["DCACHART OK"],
+    ref: "第5批：初始本金与每月定投双零时，旧版清空统计卡/明细表/容器 innerHTML 后返回，却未清空 #chart 画布，上一次有效曲线像素残留。修复后双零分支与拒绝分支一致调用 clearRect 清空画布。注入双零命中提示与空容器；默认月投 1000 合法 ⇒ 不命中。"
+  },
 
 ];
 

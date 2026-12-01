@@ -444,8 +444,10 @@ function getSchedule(principal, monthlyRate, months){
     if(monthlyRate === 0){
       monthlyPayment = principal / months;
     } else {
-      const factor = Math.pow(1 + monthlyRate, months);
-      monthlyPayment = principal * monthlyRate * factor / (factor - 1);
+      // 用 log1p/expm1 稳定式，避免极小正利率下 (1+r)^n−1 浮点舍入为 0 导致除零/无穷大月供。
+      const __x = months * Math.log1p(monthlyRate);
+      const __denom = -Math.expm1(-__x);
+      monthlyPayment = __denom > 0 ? principal * monthlyRate / __denom : principal / months;
     }
     for(let i = 1; i <= months; i++){
       const interest = balance * monthlyRate;
@@ -568,7 +570,9 @@ function calculate(){
     </tr>
   `).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){tbody.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}tbody.innerHTML=__h0;
 
-  calculateCosts(price, downPayment, totalPayment);
+  if(!calculateCosts(price, downPayment, totalPayment)){
+    return;
+  }
   __car_loan_calculator_valid=true;
 }
 
@@ -587,6 +591,14 @@ function calculateCosts(price, downPayment, totalLoanPayment){
   const landingCost = downPayment + purchaseTax + totalInsurance + totalVehTax + regFee;
   const grandTotal = price + purchaseTax + totalInsurance + totalVehTax + regFee;
   const totalCost = downPayment + totalLoanPayment + purchaseTax + totalInsurance + totalVehTax + regFee;
+
+  // 费用输入本身有限非负，但合计（保险×年数、税费、总支出）可能溢出为 Infinity；必须在运算后再校验有限性。
+  const __agg = [purchaseTax, totalInsurance, totalVehTax, landingCost, grandTotal, totalCost];
+  if(!__agg.every(Number.isFinite)){
+    resetDisplay();
+    document.getElementById('scheduleBody').innerHTML = '<p style="color:var(--danger);">⚠ 费用合计超出可表示范围（溢出），请降低保险、车船税、上牌费或车价后重试；本次结果未计入有效状态，已阻止导出。</p>';
+    return false;
+  }
 
   const __en = typeof TBKit!=='undefined' && TBKit.util.isEn && TBKit.util.isEn();
   const __period = insYears === 1 ? (__en?'first year':'首年') : (insYears + (__en?' years':'年'));
@@ -608,6 +620,7 @@ function calculateCosts(price, downPayment, totalLoanPayment){
   document.getElementById('landingCost').textContent = '¥' + fmt(landingCost);
   document.getElementById('grandTotal').textContent = fmt(grandTotal);
   document.getElementById('totalCost').textContent = fmt(totalCost);
+  return true;
 }
 
 function resetDisplay(){
