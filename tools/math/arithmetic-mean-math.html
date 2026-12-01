@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入多个数值（逗号或空格分隔），求算术平均数。">Compute the arithmetic mean of a sequence of numbers.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">算术平均数 x̄ = Σxᵢ ÷ N（全部数值之和 ÷ 个数）。校验：按空格/逗号/换行/制表符分隔解析并滤除无效项，至少须 1 个有效数值，否则提示。输出：x̄（4 位小数）、样本数 N、极差 = 最大值 − 最小值。判据：均值对极端值敏感，结合极差可粗判数据离散程度。</div>
+      <div class="formula-eq">算术平均数 x̄ = Σxᵢ ÷ N（全部数值之和 ÷ 个数）。校验：按空格/逗号/换行/制表符逐项严格解析，任一项不是完整有效数字即定位报错并停止计算，不悄悄丢弃或截断数据；至少须 1 个有效数值，否则提示。输出：x̄（4 位小数）、样本数 N、极差 = 最大值 − 最小值。判据：均值对极端值敏感，结合极差可粗判数据离散程度。</div>
       <p class="formula-desc">输入多个数值（逗号或空格分隔），求算术平均数。</p>
     </div>
 
@@ -234,11 +234,27 @@
   </div>
 </div>
 <script>
-function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __ammParse(){
+  var raw=(document.getElementById('xs').value||'').split(/[ ,\n\t]+/).filter(Boolean);
+  var re=/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+  var nums=[], bad=[];
+  for(var i=0;i<raw.length;i++){
+    var t=raw[i];
+    if(re.test(t)){ nums.push(parseFloat(t)); }
+    else{ bad.push({index:i+1, token:t}); }
+  }
+  return {tokens:raw, nums:nums, bad:bad};
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const raw=document.getElementById('xs').value.split(/[ ,\n\t]+/).filter(Boolean).map(parseFloat).filter(v=>!isNaN(v));
-            if(!raw.length){ ToolBox.setResult('result','<p style="color:var(--text-muted);">请输入至少一个用逗号或空格分隔的数值。</p>'); return; }
+            var p=__ammParse();
+            if(!p.tokens.length){ ToolBox.setResult('result','<p style="color:var(--text-muted);">请输入至少一个用逗号或空格分隔的数值。</p>'); return; }
+            if(p.bad.length){
+              var msg=p.bad.map(function(x){return '第 '+x.index+' 项「'+x.token+'」';}).join('、');
+              ToolBox.setResult('result','<p style="color:var(--text-muted);">'+msg+' 不是有效数字，已停止计算：请逐项检查，本工具不会悄悄丢弃或截断数据。</p>');
+              return;
+            }
+            const raw=p.nums;
             const mean=raw.reduce((a,b)=>a+b,0)/raw.length;
             const __g1=dataGrid([
                 [mean.toFixed(4),'算术平均数 x̄'],
@@ -254,7 +270,10 @@ function __arithmetic_mean_mathNum(id){var e=document.getElementById(id);var v=e
 function __arithmetic_mean_mathExtras(){
     function __arithmetic_mean_mathRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var raw=document.getElementById('xs').value.split(/[ ,\n\t]+/).filter(Boolean).map(parseFloat).filter(v=>!isNaN(v));
+    var p=__ammParse();
+    if(p.bad.length) return;
+    var raw=p.nums;
+    if(!raw.length) return;
     var mean=raw.reduce((a,b)=>a+b,0)/raw.length;
     if (!__arithmetic_mean_mathRaw('xs')) return;
     var en=TBKit.util.isEn();
@@ -334,8 +353,9 @@ else document.addEventListener('DOMContentLoaded', __arithmetic_mean_mathBoot);
 function __ammSweep(){
   var el=document.getElementById('xs');
   if(!el)return null;
-  var raw=(el.value||'').split(/[ ,\n\t]+/).filter(Boolean).map(parseFloat).filter(function(v){return !isNaN(v);});
-  if(!raw.length)return null;
+  var p=__ammParse();
+  if(p.bad.length||!p.nums.length)return null;
+  var raw=p.nums;
   var sum=0;
   for(var i=0;i<raw.length;i++)sum+=raw[i];
   var mean=sum/raw.length;

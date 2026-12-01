@@ -89,6 +89,9 @@ const CASES = [
   { slug: "math/prime-check", inputs: { n: "9007199254740993" }, expect: ["必须 ≤ 2⁵³−1"], ref: "第62批：2⁵³+1 超出安全整数范围，直接拒绝而不是按舍入后的 Number 试除。" },
 
   { slug: "math/arithmetic-mean-math", inputs: { xs: "10, 20, 30, 40" }, expect: ["25.0000"], ref: "算术平均=(10+20+30+40)/4=25.0000（默认 1,2,3,4,5→3.0000 避开）" },
+  { slug: "math/arithmetic-mean-math", inputs: { xs: "1abc, 3" }, expect: ["第 1 项「1abc」", "不是有效数字"], ref: "第1批：1abc 带字母后缀，旧 parseFloat 截断成 1 静默忽略；现严格正则定位第 1 项报错，不输出统计结果。" },
+  { slug: "math/arithmetic-mean-math", inputs: { xs: "1,错误,3" }, expect: ["第 2 项「错误」", "不是有效数字"], ref: "第1批：错误项位于第 2 位；旧实现滤除后只按 1、3 算均值 2，现定位报错并停止计算。" },
+  { slug: "math/arithmetic-mean-math", inputs: { xs: "-3, 0, 5, -8, 12, 7, -1" }, expect: ["1.7143", "20.0000"], ref: "第1批：负数是合法输入；和=12、N=7，均值=12/7=1.7143，极差=12−(−8)=20.0000，不得把负值当非法项丢弃。" },
   { slug: "math/multinomial-coefficient", inputs: { n: "8", k1: "4", k2: "2", k3: "2" }, expect: ["420"], ref: "多项式系数=8!/(4!2!2!)=40320/96=420（默认 6,3,2,1→60 避开）" },
   { slug: "math/multinomial-coefficient", inputs: { n: "60", k1: "30", k2: "30", k3: "0" }, expect: ["118,264,581,564,861,424"], ref: "第66批：60!/(30!30!0!)=118264581564861424，精确 BigInt；旧 Number 得 …861472，末位误差。允许 k3=0。" },
   { slug: "math/multinomial-coefficient", inputs: { n: "3.5", k1: "1.5", k2: "1", k3: "1" }, expect: ["必须是非负整数"], ref: "第66批：多项式系数要求计数整数；旧实现只查和与负数，3.5/1.5 也照算。" },
@@ -96,6 +99,14 @@ const CASES = [
 
   { slug: "math/calc-3", inputs: { a: "6", b: "8", c: "" }, expect: ["10.00"], ref: "勾股定理求斜边：c=√(6²+8²)=10.00（默认 3,4→5.00 避开）" },
   { slug: "math/calc-4", inputs: { radius: "7" }, expect: ["153.9380"],     ref: "圆面积=πr²=π×49=153.9380（周长=43.9823；默认 r=5 避开）" },
+  { slug: "math/calc-4", inputs: { diameter: "30" }, expect: ["15.0000", "706.8583", "94.2478"], ref: "第1批：只填直径 d=30 ⇒ r=15，S=π·225=706.8583，C=π·30=94.2478。旧半径默认 5 会吞掉直径输入。" },
+  { slug: "math/calc-4", inputs: { circumference: "100" }, expect: ["15.9155", "795.7747", "100.0000"], ref: "第1批：只填周长 C=100 ⇒ r=100/(2π)=15.9155，d=31.8310，S=πr²=795.7747。" },
+  { slug: "math/calc-4", inputs: { radius: "7", circumference: "100" }, expect: ["43.9823", "被忽略"], ref: "第1批：半径与周长冲突，按优先级采用半径 r=7 ⇒ C=43.9823（不是 100），并提示周长 C 被忽略。" },
+  { slug: "math/calc-4", inputs: { radius: "-3" }, expect: ["输入无效"], ref: "第1批：负值不是有效几何量，提示输入无效，不按 r=3 或 0 计算。" },
+  { slug: "math/liangshuzhihe-chengjizuida-zuixiao-shuxueti", inputs: { prod: "4", intmode: "int" }, expect: ["-5", "-4"], ref: "第1批：整数解含负整数，P=4 的最分散负因数对为 -4 与 -1，和 -5；旧实现只取正因数对 (2,2) 报 4。" },
+  { slug: "math/liangshuzhihe-chengjizuida-zuixiao-shuxueti", inputs: { prod: "6", intmode: "posint" }, expect: ["5"], ref: "第1批：正整数因数对 (1,6) 和 7、(2,3) 和 5，最接近 √6 的 (2,3) 最小和=5。" },
+  { slug: "math/liangshuzhihe-chengjizuida-zuixiao-shuxueti", inputs: { prod: "-4", intmode: "real" }, expect: ["不存在最小值"], ref: "第1批：P<0 实数解两数一正一负，和可趋于负无穷，无下界；不得给出正数最小和。" },
+  { slug: "math/liangshuzhihe-chengjizuida-zuixiao-shuxueti", inputs: { prod: "2000000000", intmode: "int" }, expect: ["超出整数因数搜索范围"], ref: "第1批：P>10⁹ 不再静默截断为 10 亿；整数因数搜索越界时提示并交实数公式解，避免长循环卡死。" },
   {
     slug: "math/law-of-cosines",
     inputs: { a: "7", b: "8", C: "45" },
@@ -445,6 +456,12 @@ const CASES = [
       "000 指数 x 4.2000e+1"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"a\":\"42\",\"b\":\"42\"}，输出区含「000 指数 x 4.2000e+1」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    "slug": "math/formula-calculator",
+    "clicks": ["searchQuery='geometry';var l=__fcFiltered();var n=0;l.forEach(function(f){if(FC_NAME_EN[f.name])n++;});document.getElementById('__tbProbe').textContent='FCEN '+(l.length>=3&&n===l.length?'OK':'BAD '+l.length+'/'+n);"],
+    "expect": ["FCEN OK"],
+    "ref": "第1批：英文关键词 Geometry 须能命中几何分类（旧只匹配中文名/分类/表达式，英文搜不到）；命中项均有英文名映射，供英文态导出与展示。"
   },
   {
     "slug": "math/formula-calculator",
