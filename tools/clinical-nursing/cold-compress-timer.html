@@ -191,6 +191,7 @@
       </div>
       <div class="time" id="timerTime">20:00</div>
       <div class="status" id="timerStatus">就绪</div>
+      <div id="runningPlan" style="font-size:13px;color:var(--text-muted);margin-top:6px;"></div>
       <div class="timer-controls">
         <button type="button" class="btn primary" id="startBtn" onclick="toggleTimer()">▶ 开始冷敷</button>
         <button type="button" class="btn" onclick="resetTimer()">↺ 重置</button>
@@ -312,6 +313,9 @@ var timerInterval = null;
 var totalSeconds = 0;
 var remainingSeconds = 0;
 var isRunning = false;
+var __coldPlan = null;
+var __coldPartEn = {joint:'Joint', muscle:'Muscle', face:'Face', limb:'Limb', postop:'Post-op'};
+var __coldSensEn = {normal:'Normal skin', sensitive:'Sensitive skin', diabetic:'Diabetes / poor circulation', elderly:'Older adult'};
 
 function selectPart(part, btn){
   currentPart = part;
@@ -322,8 +326,13 @@ function selectPart(part, btn){
 }
 
 function calc(){
+  var sensSel = document.getElementById('sensitivity');
+  if(isRunning && __coldPlan && sensSel.value !== __coldPlan.sens){
+    sensSel.value = __coldPlan.sens;
+    try{ ToolBox.showToast(__coldPlan.en?'Sensitivity is locked while the timer runs.':'计时运行中已锁定皮肤敏感度。','warning'); }catch(e){}
+  }
   var cfg = partConfig[currentPart];
-  var sens = sensAdjust[document.getElementById('sensitivity').value];
+  var sens = sensAdjust[sensSel.value];
   
   var coldTime = Math.round(cfg.time * sens.mult);
   __EMR_S={pt:currentPart,sv:document.getElementById('sensitivity').value,ct:coldTime};
@@ -339,6 +348,12 @@ function calc(){
   }
 }
 
+function __coldPlanText(){
+  var el=document.getElementById('runningPlan'); if(!el) return;
+  if(!__coldPlan){ el.textContent=''; return; }
+  var en=__coldPlan.en;
+  el.textContent=(en?'Current timer plan: ':'本次计时方案：')+(en?(__coldPartEn[__coldPlan.part]||__coldPlan.part):(partConfig[__coldPlan.part]||{}).name||__coldPlan.part)+' · '+(en?(__coldSensEn[__coldPlan.sens]||__coldPlan.sens):({normal:'正常皮肤',sensitive:'敏感皮肤',diabetic:'糖尿病/末梢循环差',elderly:'老年人'}[__coldPlan.sens]||__coldPlan.sens))+' · '+__coldPlan.minutes+(en?' min (sensitivity locked while running)':' 分钟（运行期间锁定敏感度）');
+}
 function toggleTimer(){
   if(isRunning){
     stopTimer();
@@ -351,6 +366,10 @@ var timerEndAt = 0;
 
 function startTimer(){
   if(remainingSeconds <= 0) resetTimer();
+  var sensSel=document.getElementById('sensitivity');
+  __coldPlan={part:currentPart,sens:sensSel.value,minutes:Math.round(totalSeconds/60),en:(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())};
+  sensSel.disabled=true;
+  __coldPlanText();
   isRunning = true;
   // 以结束时间戳为准：后台标签页/锁屏被节流后回来仍按真实经过时间结算
   timerEndAt = Date.now() + remainingSeconds * 1000;
@@ -397,6 +416,8 @@ function tickTimer(){
 
 function stopTimer(){
   isRunning = false;
+  var sensSel=document.getElementById('sensitivity'); if(sensSel) sensSel.disabled=false;
+  __coldPlanText();
   if(timerEndAt > 0){ syncRemaining(); timerEndAt = 0; }
   document.getElementById('startBtn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"▶ Continue":"▶ 继续");
   if(timerInterval){ clearInterval(timerInterval); timerInterval = null; }
@@ -408,6 +429,7 @@ function stopTimer(){
 
 function resetTimer(){
   stopTimer();
+  __coldPlan=null; __coldPlanText();
   timerEndAt = 0;
   var cfg = partConfig[currentPart];
   var sens = sensAdjust[document.getElementById('sensitivity').value];

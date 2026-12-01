@@ -581,7 +581,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __ostomy_bag_timing_last=0,__ostomy_bag_timing_skip=false;
+var __ostomy_bag_timing_last=0,__ostomy_bag_timing_skip=false,__ostomy_bag_timing_timer=null,__ostomy_bag_timing_pending=null;
 function __ostomy_bag_timingSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -651,6 +651,23 @@ function __ostomy_bag_timingRender(keys,rk,en){
         }
     }catch(e3){}
 }
+function __ostomy_bag_timingCommit(snap,keys,res,en,rk){
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__ostomy_bag_timingScore(res);
+    TBKit.history.record(rec);
+    __ostomy_bag_timingRender(keys,rk,en);
+}
 function __ostomy_bag_timingExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__ostomy_bag_timing_skip) return;
@@ -662,25 +679,15 @@ function __ostomy_bag_timingExtras(){
     if(!res) return;
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__ostomy_bag_timing_last<1000) return;
-    var last=null;
-    try{ last=TBKit.history.last(); }catch(e){}
-    if(last){
-        var same=true;
-        for(var i=0;i<keys.length;i++){
-            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
-        }
-        if(same&&String(last[rk])===String(res)) return;
-    }
-    __ostomy_bag_timing_last=now;
-    var rec={};
-    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
-    rec.__tbScore=__ostomy_bag_timingScore(res);
-    TBKit.history.record(rec);
-    __ostomy_bag_timingRender(keys,rk,en);
+    __ostomy_bag_timing_pending={snap:snap,keys:keys,res:res,en:en,rk:rk};
+    if(__ostomy_bag_timing_timer) clearTimeout(__ostomy_bag_timing_timer);
+    __ostomy_bag_timing_timer=setTimeout(function(){
+        __ostomy_bag_timing_timer=null;
+        var p=__ostomy_bag_timing_pending; __ostomy_bag_timing_pending=null;
+        if(p){ try{ __ostomy_bag_timingCommit(p.snap,p.keys,p.res,p.en,p.rk); }catch(e){} }
+    },550);
 }
+
 function __ostomy_bag_timingExport(){
     if (typeof TBKit === 'undefined') return;
     try{

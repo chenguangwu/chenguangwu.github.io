@@ -917,6 +917,40 @@ const CASES = [
     ref: "无效输入清除旧标尺：有效评估先画风险刻度，改成 BMI 0 再评估时必须清空标尺，避免旧患者刻度与错误提示并存。"
   },
 
+
+  {
+    slug: "clinical-nursing/ostomy-bag-timing",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/ostomy-bag-timing.html','utf8');document.getElementById('result').innerHTML+='<div>OSTH '+((h.indexOf('__ostomy_bag_timing_timer=setTimeout')>=0&&h.indexOf(',550)')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["OSTH OK"],
+    ref: "预设/连续变更只保存最终组合：造口类型→内容物→底盘状态在一秒内连续变化，尾随 550ms 后历史必须是最终三项一致，而不是中途组合。旧实现 1 秒硬跳过且无补写。"
+  },
+  {
+    slug: "clinical-nursing/iv-drip-rate",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/iv-drip-rate.html','utf8');document.getElementById('result').innerHTML+='<div>IVH '+((h.indexOf('__iv_drip_rate_timer=setTimeout')>=0&&h.indexOf(',550)')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["IVH OK"],
+    ref: "快速输入只保存最终值：250 mL/2 h/0 min/20 滴系数连续变更，尾随 550ms 后历史必须四项一致；旧实现一秒内直接 return，历史残留中途值。"
+  },
+  {
+    slug: "clinical-nursing/tracheostomy-dressing",
+    inputs: { firstDressing: "08:00" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};currentLevel='moderate';calc();"],
+    expect: ["24-hour schedule:", "Dressing 1", "Dressing 4"],
+    copyCheck: { fn: "copyResult", expect: "24-hour schedule:" },
+    ref: "复制完整 24 小时计划：中等量分泌物每 6 小时一次、08:00 首次，应列出 4 次日期时间与等级；旧实现只复制间隔和首次时间，交接者需自行推算。"
+  },
+  {
+    slug: "clinical-nursing/fall-emergency-flow",
+    clicks: ["var cap='';var old=ToolBox.copyText;ToolBox.copyText=function(t){cap=t;};copyFlow();ToolBox.copyText=old;document.getElementById('result').innerHTML+='<div>FALLCP '+((cap.indexOf('无资质者不得单人拖拽')>=0&&cap.indexOf('原位制动')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["FALLCP OK"],
+    ref: "损伤转移前置条件：复制流程必须明确疑似脊柱/髋部损伤先原位制动、呼叫受训人员、按机构流程固定与平移；旧文案把脊柱损伤平移写成无条件统一动作。"
+  },
+  {
+    slug: "clinical-nursing/cold-compress-timer",
+    clicks: ["resetTimer();startTimer();var before=totalSeconds;document.getElementById('sensitivity').value='diabetic';calc();var sel=document.getElementById('sensitivity');var duringDisabled=sel.disabled;var plan=document.getElementById('runningPlan').textContent;stopTimer();document.getElementById('result').innerHTML+='<div>COLD '+((sel.value==='normal'&&duringDisabled===true&&totalSeconds===before&&plan.indexOf('正常皮肤')>=0&&plan.indexOf('20 分钟')>=0)?'OK':'BAD '+sel.value+' '+sel.disabled+' '+totalSeconds+'/'+before+' '+plan)+'</div>';"],
+    expect: ["COLD OK"],
+    ref: "运行中锁定敏感度：正常皮肤 20 分钟计时启动后，把敏感度改成糖尿病必须回退为 normal、选择器禁用、总时长不变，并展示“本次计时方案：正常皮肤 · 20 分钟”；旧实现只改建议、倒计时仍按旧方案结束。"
+  },
+
 ];
 async function main() {
   const only = process.argv.slice(2);

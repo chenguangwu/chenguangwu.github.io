@@ -378,9 +378,26 @@ function formatTime(d){
 function copyResult(){
   var lv = levels[currentLevel];
   var en = __emrEn();
+  var startStr = document.getElementById('firstDressing').value;
+  var parts = startStr ? startStr.split(':') : [];
+  var hh = parseInt(parts[0], 10), mm = parseInt(parts[1], 10);
+  if(!startStr || parts.length < 2 || !isFinite(hh) || !isFinite(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59){
+    ToolBox.showToast(en?'Enter a valid first dressing time (HH:MM) before copying.':'请先填写有效的首次换药时间（HH:MM）再复制。','warning');
+    return;
+  }
+  var start = new Date(); start.setHours(hh, mm, 0, 0);
+  var total = Math.floor(24 / lv.interval);
+  var fmt = function(d){var q=function(x){return (x<10?'0':'')+x;};return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());};
+  var plan = [];
+  for(var i=0;i<total;i++){
+    var t = new Date(start.getTime() + i * lv.interval * 3600000);
+    plan.push(en
+      ? ((i+1)+'. '+fmt(t)+(i===0?' (first)':'')+' - Dressing '+(i+1)+' - '+lv.nameEn)
+      : ((i+1)+'. '+fmt(t)+(i===0?'（首次）':'')+' - 第'+(i+1)+'次换药 - '+lv.name));
+  }
   var text = en
-    ? ('Tracheostomy dressing plan\nSecretion: ' + lv.nameEn + '\nDressing interval: every ' + lv.interval + ' hours\nFirst dressing: ' + document.getElementById('firstDressing').value + '\nGenerated: ' + new Date().toLocaleString('en-US') + '\nDressing frequency is based on secretion volume; verify with the local protocol and document any earlier change for redness or purulent discharge.')
-    : ('气管切开换药计划\n分泌物评估：' + lv.name + '\n换药间隔：每' + lv.interval + '小时一次\n首次换药：' + document.getElementById('firstDressing').value + '\n生成时间：' + new Date().toLocaleString('zh-CN') + '\n换药频次依据分泌物量调整；如红肿或脓性分泌物提前更换并报告，具体按本院规范执行。');
+    ? ('Tracheostomy dressing plan\nSecretion: ' + lv.nameEn + '\nDressing interval: every ' + lv.interval + ' hours\nFirst dressing: ' + fmt(start) + '\n24-hour schedule:\n' + plan.join('\n') + '\nGenerated: ' + new Date().toLocaleString('en-US') + '\nDressing frequency is based on secretion volume; verify with the local protocol and document any earlier change for redness or purulent discharge.')
+    : ('气管切开换药计划\n分泌物评估：' + lv.name + '\n换药间隔：每' + lv.interval + '小时一次\n首次换药：' + fmt(start) + '\n24 小时计划：\n' + plan.join('\n') + '\n生成时间：' + new Date().toLocaleString('zh-CN') + '\n换药频次依据分泌物量调整；如红肿或脓性分泌物提前更换并报告，具体按本院规范执行。');
   ToolBox.copyText(text, i18nText('msg414'));
 }
 

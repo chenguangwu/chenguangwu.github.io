@@ -455,7 +455,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __iv_drip_rate_last=0,__iv_drip_rate_skip=false;
+var __iv_drip_rate_last=0,__iv_drip_rate_skip=false,__iv_drip_rate_timer=null,__iv_drip_rate_pending=null;
 function __iv_drip_rateSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -525,6 +525,23 @@ function __iv_drip_rateRender(keys,rk,en){
         }
     }catch(e3){}
 }
+function __iv_drip_rateCommit(snap,keys,res,en,rk){
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__iv_drip_rateScore(res);
+    TBKit.history.record(rec);
+    __iv_drip_rateRender(keys,rk,en);
+}
 function __iv_drip_rateExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__iv_drip_rate_skip) return;
@@ -536,25 +553,15 @@ function __iv_drip_rateExtras(){
     if(!res) return;
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__iv_drip_rate_last<1000) return;
-    var last=null;
-    try{ last=TBKit.history.last(); }catch(e){}
-    if(last){
-        var same=true;
-        for(var i=0;i<keys.length;i++){
-            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
-        }
-        if(same&&String(last[rk])===String(res)) return;
-    }
-    __iv_drip_rate_last=now;
-    var rec={};
-    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
-    rec.__tbScore=__iv_drip_rateScore(res);
-    TBKit.history.record(rec);
-    __iv_drip_rateRender(keys,rk,en);
+    __iv_drip_rate_pending={snap:snap,keys:keys,res:res,en:en,rk:rk};
+    if(__iv_drip_rate_timer) clearTimeout(__iv_drip_rate_timer);
+    __iv_drip_rate_timer=setTimeout(function(){
+        __iv_drip_rate_timer=null;
+        var p=__iv_drip_rate_pending; __iv_drip_rate_pending=null;
+        if(p){ try{ __iv_drip_rateCommit(p.snap,p.keys,p.res,p.en,p.rk); }catch(e){} }
+    },550);
 }
+
 function __iv_drip_rateExport(){
     if (typeof TBKit === 'undefined') return;
     if (!window.__EMR_SUM){ alert(__emrEn()?'No valid result to export.':'当前没有可导出的有效结果，请先补全参数。'); return; }
