@@ -19996,6 +19996,48 @@ const CASES = [
     clicks: ["var helper=typeof __randomCopy==='function';var hs=helper?__randomCopy.toString():'';var ok=helper&&/execCommand/.test(hs)&&/writeText/.test(hs);document.getElementById('__tbProbe').textContent='RANDCLIP '+(ok?'OK':'BAD');"],
     expect: ["RANDCLIP OK"],
     ref: "卡 19：旧 copyResult/copySingle 只处理成功 Promise，API 不可用或被拒绝无失败提示，单值成功提示固定中文；现加兜底与本地化反馈。",
+  },
+  {
+    slug: "it/env-generator",
+    // 表格/预览渲染守卫只对“结果被算成非有限数值”兜底，不再对子串扫描字面量 Infinity/NaN，避免合法配置值被无效数值提示替代。
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/env-generator.html','utf8');var m1=src.match(/const __h1=[\\s\\S]{0,300}/)||[''];var m2=src.match(/const __h2=[\\s\\S]{0,300}/)||[''];var h1=m1[0],h2=m2[0];var bad=h1.indexOf('/Infinity/.test')>=0||h1.indexOf('/NaN([^A-Za-z]')>=0||h2.indexOf('/Infinity/.test')>=0||h2.indexOf('/NaN([^A-Za-z]')>=0;document.getElementById('__tbProbe').textContent='ENVTEXT '+(bad?'BAD':'OK');"],
+    expect: ["ENVTEXT OK"],
+    ref: "卡 21：旧守卫对整段渲染 HTML 做字面量 Infinity/NaN 子串扫描，合法配置值 Infinity/NaN 被无效数值提示覆盖；现仅保留 typeof number && !isFinite 兜底。",
+  },
+  {
+    slug: "it/regex",
+    // 空测试文本可提交替换：只拦截缺失正则表达式，不再把空串当缺失；提示为“请输入正则表达式 / Enter a regex”。
+    clicks: ["var src=doReplace.toString();var onlyPattern=/if \\(!pattern\\)/.test(src)&&!/if \\(!pattern\\|\\|!text\\)/.test(src)&&!/!pattern && !text/.test(src);var msg=/请输入正则表达式/.test(src)&&/Enter a regex/.test(src);document.getElementById('__tbProbe').textContent='RXEMPTY '+(onlyPattern&&msg?'OK':'BAD');"],
+    expect: ["RXEMPTY OK"],
+    ref: "卡 23：旧 doReplace 守卫 if(!pattern||!text) 把空测试文本当缺失；JS 正则可在空串上匹配 ^/$/零宽断言，现只拦 !pattern。",
+  },
+  {
+    slug: "it/qrcode",
+    // 批量状态在解析入口顶部重置；切回单条模式时隐藏批量上限提示，不残留上一批的超限文案。
+    clicks: ["var pe=__qrPayloadEntries.toString(),bn=__qrRenderBatchNote.toString();var reset=/__qrBatchTotal = 0/.test(pe)&&/__qrBatchOverflow = 0/.test(pe);var hide=/mode!==['\"]batch['\"]/.test(bn)&&/display=['\"]none['\"]/.test(bn);document.getElementById('__tbProbe').textContent='QRRESET '+(reset&&hide?'OK':'BAD');"],
+    expect: ["QRRESET OK"],
+    ref: "卡 24：旧单条/清空分支提前 return 不重置 __qrBatchTotal/__qrBatchOverflow，批量超限后切单条仍残留旧超限提示；现入口重置状态、单条隐藏提示。",
+  },
+  {
+    slug: "it/timestamp-converter",
+    // 智能识别失败或清空输入时，清掉上一次成功转换回填的秒/毫秒/日期与主结果，避免误复制旧值。
+    clicks: ["var fn=smartConvert.toString();var helper=typeof __smartClearSynced==='function';var called=helper&&fn.indexOf('__smartClearSynced()')>=0;var empty=/if \\(!raw\\)/.test(fn);document.getElementById('__tbProbe').textContent='TSSTALE '+(helper&&called&&empty?'OK':'BAD');"],
+    expect: ["TSSTALE OK"],
+    ref: "卡 25：旧 smartConvert 失败/空值分支只更新提示就 return，保留先前同步填充的秒/毫秒/日期与旧结果；现复用清理辅助函数清空关联结果。",
+  },
+  {
+    slug: "it/code-runner",
+    // 实时预览关闭后取消排队定时器；回调执行前复查开关；手动运行/载入示例取消待执行回调，避免重复跑旧代码。
+    clicks: ["var ta=toggleAutoRun.toString(),rc=runCode.toString(),sl=setupAutoRunListeners.toString();var ok=/__crCancelAutoTimer\\(\\)/.test(ta)&&/if \\(!autoRunEnabled\\)/.test(ta)&&/__crCancelAutoTimer\\(\\)/.test(rc)&&/if \\(autoRunEnabled\\) runCode\\(\\)/.test(sl);document.getElementById('__tbProbe').textContent='CRTIMER '+(ok?'OK':'BAD');"],
+    expect: ["CRTIMER OK"],
+    ref: "卡 22a：旧 300ms 防抖定时器在取消勾选实时预览后未取消、回调也不复查开关，排队代码仍执行；关闭时清定时器、回调复查开关、手动运行/示例取消排队。",
+  },
+  {
+    slug: "it/code-runner",
+    // 待办示例不再注入导出 CSV 按钮与历史/图表容器；CSS 无无效声明；删除按钮触屏可见。
+    clicks: ["var t=samples.todo;var noBad=/__code_runnerExport/.test(t.html)===false&&/code_runnerChart|code_runnerHist|code_runnerDiff|code_runnerTable/.test(t.html)===false;var cssOk=/border-:/.test(t.css)===false&&/: var\\(--danger\\)/.test(t.css)===false;var delVisible=/\\.del\\s*\\{[^}]*opacity: 1/.test(t.css);document.getElementById('__tbProbe').textContent='CRSAMPLE '+(noBad&&cssOk&&delVisible?'OK':'BAD');"],
+    expect: ["CRSAMPLE OK"],
+    ref: "卡 22b：旧待办示例误注入调隔离 iframe 内未定义函数的导出按钮与历史/图表容器，CSS 含 border-: / : var(--danger) 无效声明，删除按钮默认透明仅 hover 显示；现清理。",
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）

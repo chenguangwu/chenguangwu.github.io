@@ -604,10 +604,17 @@ function getDayOfYear(date) {
   return Math.round((cur - start) / 86400000) + 1;
 }
 
+function __smartClearSynced() {
+  // 识别失败或清空智能输入时，清掉上一次成功转换回填的秒/毫秒/日期与主结果，避免误复制旧值。
+  document.getElementById('timestampSec').value = '';
+  document.getElementById('timestampMs').value = '';
+  document.getElementById('dateInput').value = '';
+  tsClearConverted('', false);
+}
 function smartConvert() {
   const raw = document.getElementById('smartInput').value.trim();
   const hint = document.getElementById('smartHint');
-  if (!raw) { hint.innerHTML = ''; return; }
+  if (!raw) { hint.innerHTML = ''; __smartClearSynced(); return; }
 
   const tm = raw.match(/^([+-]?)(\d+)$/);
   if (tm) {
@@ -624,10 +631,11 @@ function smartConvert() {
       else if (digits <= 19) { unit = '纳秒'; unitEn='nanoseconds'; ms = Number(big / 1000000n); }
       else {
         hint.innerHTML = '<span style="color:var(--danger);">❌ '+tsT('位数过多（'+digits+' 位）：最多支持 19 位纳秒时间戳','Too many digits ('+digits+'): up to 19-digit nanosecond timestamps are supported')+'</span>';
+        __smartClearSynced();
         return;
       }
     }else{
-      if(digits>19){hint.innerHTML='<span style="color:var(--danger);">❌ '+tsT('位数过多（'+digits+' 位）：显式单位也最多支持 19 位','Too many digits ('+digits+'): even an explicit unit supports at most 19 digits')+'</span>';return;}
+      if(digits>19){hint.innerHTML='<span style="color:var(--danger);">❌ '+tsT('位数过多（'+digits+' 位）：显式单位也最多支持 19 位','Too many digits ('+digits+'): even an explicit unit supports at most 19 digits')+'</span>';__smartClearSynced();return;}
       if(selectedUnit==='sec'){unit='秒';unitEn='seconds';ms=Number(big*1000n);}
       else if(selectedUnit==='ms'){unit='毫秒';unitEn='milliseconds';ms=Number(big);}
       else if(selectedUnit==='us'){unit='微秒';unitEn='microseconds';ms=Number(big/1000n);}
@@ -636,6 +644,7 @@ function smartConvert() {
     const date = new Date(ms);
     if (isNaN(date.getTime())) {
       hint.innerHTML = '<span style="color:var(--danger);">❌ '+tsT('数值超出可表示的时间范围','Timestamp is outside the supported date range')+'</span>';
+      __smartClearSynced();
       return;
     }
     document.getElementById('timestampMs').value = String(ms);
@@ -656,6 +665,7 @@ function smartConvert() {
   }
 
   hint.innerHTML = '<span style="color:var(--danger);">❌ '+tsT('无法识别：请输入纯数字时间戳（秒/毫秒）或 YYYY-MM-DD 格式日期','Unrecognized input: enter a numeric timestamp (seconds/milliseconds) or a YYYY-MM-DD date')+'</span>';
+  __smartClearSynced();
 }
 
 // 只重绘快捷结果面板（语言切换时复用，不触碰转换面板输入与主结果）。
