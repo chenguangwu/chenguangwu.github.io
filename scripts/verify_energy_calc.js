@@ -957,9 +957,9 @@ const CASES = [
 ,
 {
   "slug": "energy/solar-calculator",
-  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/' +'tools/energy/solar-calculator.html','utf8');var i=h.indexOf('function solarInvalid');var s=i>=0?h.slice(i,i+260):'';var ok=s.indexOf(\"getElementById('solarViz').innerHTML=''\")>=0&&s.indexOf(\"getElementById('result').innerHTML=\")>=0;document.getElementById('__tbProbe').textContent='SOLCLR '+(ok?'OK':'BAD');})();"],
-  "expect": ["SOLCLR OK"],
-  "ref": "第2批 solar-calculator：电价/补贴/效率/面积守卫统一走 solarInvalid()，早退须同时清空 #solarViz 与 #result（收益卡+月度分布），不得残留旧结果。"
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/' +'tools/energy/solar-calculator.html','utf8');var ok=h.indexOf('window._selectedCity')>=0&&h.indexOf('cityLabel()')>=0&&h.indexOf(\"' active'\")>=0&&h.indexOf('aria-pressed')>=0;document.getElementById('__tbProbe').textContent='SOLCITY '+(ok?'OK':'BAD');})();"],
+  "expect": ["SOLCITY OK"],
+  "ref": "第3批 solar-calculator：须记录选中城市索引并持续回显城市名，按钮带 active 选中态与 aria-pressed；错误态保留城市选择，不得清空所选城市。"
 }
 ,
 {
@@ -1024,7 +1024,30 @@ const CASES = [
   { slug:"energy/calculator-calc-power-usage", inputs:{usage:"0",tier1:"240",tier2:"400",p1:"0.5",p2:"0.6",p3:"0.8"},
     expect:["不适用"], ref:"零用电：平均单价分母为 0，标「不适用」，不兜底成 0.0000；档位标签仅描述阶梯，不作能效判断。" },
   { slug:"energy/assessor-water-quality", inputs:{tds:"1500",temp:"25",purpose:"agriculture"},
-    expect:["很高 TDS", "不输出灌溉用水合格或超限结论"], ref:"灌溉用途 TDS>1000：不套用饮用水超限结论，分层为很高 TDS（溶解性固体参考），并提示须专项检测核验。" }
+    expect:["很高 TDS", "不输出灌溉用水合格或超限结论"], ref:"灌溉用途 TDS>1000：不套用饮用水超限结论，分层为很高 TDS（溶解性固体参考），并提示须专项检测核验。" },
+
+  // ── energy 第3批（2026-12-02）：城市名回显与选中态 / 电器名转义与空列表清结果 / 冰箱错误态清图示 / 能效负差值不截断 / 充电电压按模式必填 ──
+  { slug:"energy/solar-calculator",
+    clicks:["loadCity(2);var v=String(document.getElementById('solarViz').innerHTML);document.getElementById('__tbProbe').textContent='SOLNAME '+(v.indexOf('广州')>=0?'OK':'BAD');"],
+    expect:["SOLNAME OK"], ref:"选择广州后 viz 须持续回显所选城市名，不得被年发电行覆盖；按钮选中态同步。" },
+  { slug:"energy/power-consumption",
+    clicks:["appliances=[{name:'<img src=x onerror=alert(1)>',w:100,h:1}];calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='PCEscape '+(h.indexOf('&lt;img')>=0&&h.indexOf('<img')<0?'OK':'BAD');"],
+    expect:["PCEscape OK"], ref:"电器名含标签/引号须转义后渲染：结果 innerHTML 中标签应为 &lt; 转义态，不得出现真实 <img 标签。" },
+  { slug:"energy/power-consumption",
+    clicks:["appliances=[];calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='PCCLR '+(h.indexOf('先添加电器')>=0?'OK':'BAD');"],
+    expect:["PCCLR OK"], ref:"删完全部电器再计算：旧耗电量/电费须清空，仅留添加提示。" },
+  { slug:"energy/fridge-power-estimator",
+    clicks:["document.getElementById('volume').value='450';document.getElementById('envTemp').value='25';document.getElementById('elecPrice').value='0.58';calc();document.getElementById('volume').value='';calc();var vt=document.getElementById('vizText').textContent;var d=document.getElementById('dayBar').textContent;document.getElementById('__tbProbe').textContent='FRGCLR '+(vt.indexOf('输入参数')>=0&&d.indexOf('0 kWh')===0?'OK':'BAD');"],
+    expect:["FRGCLR OK"], ref:"有效计算后清空容积再算：vizText 回到占位提示，三条 meter 回到 0，不得残留上一次数值图示。" },
+  { slug:"energy/energy-efficiency", inputs:{output:"5",input:"10",hours:"100",price:"0.6"},
+    expect:["相比100%效率多耗","500.0 kWh","¥300.00","290.5 kg CO₂"],
+    ref:"COP=0.5<1：基准 5×100=500 kWh，实际能耗 10×100=1000 kWh，差值 −500 kWh 不得截断为 0；多耗 500.0 kWh、多费 ¥300.00、多排 290.5 kg CO₂（500×0.581）。" },
+  { slug:"energy/energy-calculator",
+    inputs:{ch_capacity:"20",ch_cap_unit:"Wh",ch_current:"500",ch_cur_unit:"mA",ch_voltage:""},
+    expect:["请填写大于 0 的电池/充电电压"], ref:"Wh 容量 + mA 电流：电流侧仍需电压换算功率，电压留空须报错，不得静默按 3.7 V 兜底。" },
+  { slug:"energy/energy-calculator",
+    inputs:{ch_capacity:"3000",ch_cap_unit:"mAh",ch_current:"5",ch_cur_unit:"W",ch_voltage:""},
+    expect:["请填写大于 0 的电池/充电电压"], ref:"mAh 容量 + W 功率：容量侧仍需电压换算 Wh，电压留空须报错。" }
 ];
 
 async function main() {

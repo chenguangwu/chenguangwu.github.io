@@ -30,6 +30,7 @@
 .city-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px; }
 .city-btn { padding:8px 4px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:6px; cursor:pointer; text-align:center; font-size:12px; }
 .city-btn:hover { background:var(--bg-hover); }
+.city-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
 .result-block { background:var(--bg-card); padding:12px; border-radius:8px; margin-bottom:8px; }
 .result-label { font-size:11px; color:var(--text-muted); }
 .result-value { font-size:18px; color:var(--primary); font-weight:bold; }
@@ -281,19 +282,33 @@ const CITIES = [
   { name: '昆明', h: 4.8 },
 ];
 
+window._selectedCity = -1;
+window._selectedSunHours = 4.0;
+
+function cityLabel() {
+  if (window._selectedCity >= 0) {
+    const c = CITIES[window._selectedCity];
+    return c.name + '（' + c.h + ' 小时峰值日照）';
+  }
+  return '未选择城市（按默认 4.0 h 估算）';
+}
+
 function renderCities() {
-  const __g1=CITIES.map((c, i) =>
-    `<div class="city-btn" onclick="loadCity(${i})">${c.name}<br><span style="font-size:10px;color:var(--text-muted);">${c.h}h</span></div>`
-  ).join('');document.getElementById('cityGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const html = CITIES.map((c, i) => {
+    const active = i === window._selectedCity ? ' active' : '';
+    const pressed = i === window._selectedCity ? 'true' : 'false';
+    return '<div class="city-btn' + active + '" role="button" aria-pressed="' + pressed + '" onclick="loadCity(' + i + ')">' + c.name + '<br><span style="font-size:10px;color:var(--text-muted);">' + c.h + 'h</span></div>';
+  }).join('');
+  document.getElementById('cityGrid').innerHTML = html;
 }
 
 function loadCity(i) {
-  // 存储到 data 属性以便读取
+  window._selectedCity = i;
   window._selectedSunHours = CITIES[i].h;
-  const __g2=`
-    <div style="font-size:48px;">☀️</div>
-    <div style="font-size:11px;color:#92400e;">已选: ${CITIES[i].name} (${CITIES[i].h} 小时峰值日照)</div>
-  `;document.getElementById('solarViz').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  renderCities();
+  document.getElementById('solarViz').innerHTML =
+    '<div style="font-size:48px;">☀️</div>' +
+    '<div style="font-size:11px;color:#92400e;">已选: ' + cityLabel() + '</div>';
   calc();
 }
 
@@ -314,7 +329,9 @@ function calc() {
   const sunHours = window._selectedSunHours || 4.0;
 
   function solarInvalid(msg){
-    document.getElementById('solarViz').innerHTML='';
+    document.getElementById('solarViz').innerHTML =
+      '<div style="font-size:48px;">☀️</div>' +
+      '<div style="font-size:11px;color:#92400e;">' + cityLabel() + '</div>';
     document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';
   }
 
@@ -357,6 +374,7 @@ function calc() {
 
   const __g3=`
     <div style="font-size:48px;">☀️</div>
+    <div style="font-size:11px;color:#92400e;">${cityLabel()}</div>
     <div style="font-size:11px;color:#92400e;">年发电 ${yearlyKwh.toFixed(0)} kWh · 峰值 ${sunHours}h</div>
   `;document.getElementById('solarViz').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
