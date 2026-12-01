@@ -9,3 +9,11 @@
 ## 建议修复
 
 按现有计算与单卡批次、吞吐单位重写各公式框和示例，并同步深度解析数据源、英文翻译及指南；加入基于多卡、不可整除尾批和缺项的页面文案回归核验。
+
+## 本次复核失败依据
+
+- `tools/ai/steps-per-epoch.html:115-116,263-267`、`guides/steps-per-epoch-guide.html:83`：50000 条、单卡批次 64、4 卡时实际 196 步，但描述仍称每卡步数不变，指南仍称 782 步。
+- `tools/ai/epoch-time.html:115-116,271-272`：公式描述仍称步数除以样本/秒吞吐，漏乘每步批次，与实际尾批补齐估算不一致。
+- `tools/ai/augmentation-multiplier.html:115,264-269`、`tools/ai/best-epoch.html:115,265-269`、`tools/ai/attention-head-dim.html:116,264-271`：公式仍声称空值按 0 或无强校验，实际要求必填并校验。
+- `tools/ai/attention-flops.html:163-167,269-273` 及 `i18n/tools/content_deepdive.json:12342-12349`：深度算例仍用 2S²d 加投影项，而实际只算 4S²d；S=d=1024 时单层分别约 6.4×10⁹ 与 4.295×10⁹ FLOPs。
+- 仅静态核对，未运行页面。
