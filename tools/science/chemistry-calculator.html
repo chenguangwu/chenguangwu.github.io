@@ -384,14 +384,20 @@ function parseFormula(formula){
       }else{bad=true;return;}
     }
   }
-  for(const seg of segments){
+  let firstCoef=1;
+  for(let idx=0;idx<segments.length;idx++){
+    const seg=segments[idx];
     const m=seg.match(/^([0-9]+)([\s\S]*)$/);
     const coef=m?parseInt(m[1],10):1;
     const body=m?m[2]:seg;
     if(!body||!(coef>=1)){bad=true;break;}
-    addComp(body,coef);
+    // 首段前导数字是化学计量系数（表示几个该物质单元），不改变单个单元的摩尔质量；
+    // 结晶水等后续分段的系数才参与组成倍数。
+    if(idx===0) firstCoef=coef;
+    addComp(body,idx===0?1:coef);
     if(bad)break;
   }
+  result.coefficient=firstCoef;
   return bad?null:result;
 }
 
@@ -412,7 +418,7 @@ function calcMolarMass(formula){
       total: mass
     });
   }
-  return {totalMass, detail};
+  return {totalMass, detail, coefficient:parts.coefficient||1};
 }
 
 function renderCategories(){
@@ -585,6 +591,9 @@ function calcMolar(){
   let html = '<div class="molar-result">';
   html += `<div class="molar-mass">M = ${fmt(result.totalMass)} g/mol</div>`;
   html += `<div class="molar-detail">${ToolBox.escHtml(formula)} 的摩尔质量</div></div>`;
+  if(result.coefficient && result.coefficient!==1){
+    html += `<div class="formula-desc" style="margin:8px 0;">化学计量系数 ${result.coefficient} 只表示 ${result.coefficient} 个该物质单元，不参与单个单元的摩尔质量计算。</div>`;
+  }
   html += '<p><strong>组成详情：</strong></p>';
   html += '<table class="table-small"><thead><tr><th>元素</th><th>符号</th><th>个数</th><th>原子量</th><th>质量</th><th>质量分数</th></tr></thead><tbody>';
   for(const d of result.detail){

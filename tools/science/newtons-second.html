@@ -117,16 +117,29 @@
     </div>
 
 
+    <div class="field">
+      <label for="solveFor">求解目标</label>
+      <select id="solveFor" onchange="setNewtonMode()">
+        <option value="F">已知质量与加速度，求合外力 F</option>
+        <option value="m">已知合外力与加速度，求质量 m</option>
+        <option value="a">已知合外力与质量，求加速度 a</option>
+      </select>
+    </div>
     <div class="input-row">
-      <div>
+      <div id="rowM">
         <label for="m">质量 m (kg)</label>
         <input type="number" id="m" value="10" step="0.5" min="0" placeholder="如 10">
       </div>
-      <div>
+      <div id="rowA">
         <label for="a">加速度 a (m/s²)</label>
         <input type="number" id="a" value="3" step="0.1" placeholder="如 3">
       </div>
+      <div id="rowF" style="display:none">
+        <label for="f">合外力 F (N)</label>
+        <input type="number" id="f" value="30" step="0.5" placeholder="如 30">
+      </div>
     </div>
+    <div class="formula-desc" id="newtonModeFormula">当前口径：F = m·a；质量不得为负，加速度可带符号。</div>
 
     <div id="newtons_secondPresets"></div>
 
@@ -219,6 +232,12 @@ function fmtForceMain(v){
   if(a>=1e-4)return Number(v.toPrecision(6))+' N';
   return fmtExp4(v)+' N';
 }
+function fmtFour(v){
+  if(!isFinite(v))return '—';
+  if(Math.abs(v)===0)return '0.0000';
+  if(Math.abs(v)>=1e-4)return v.toFixed(4);
+  return fmtExp4(v);
+}
 function fmtKiloMain(v){
   if(!isFinite(v))return '—';
   const a=Math.abs(v);
@@ -226,44 +245,93 @@ function fmtKiloMain(v){
   if(a>=1e-6)return v.toFixed(6);
   return fmtExp4(v);
 }
+function fmtUnit(v,unit){
+  if(!isFinite(v))return '— '+unit;
+  const a=Math.abs(v);
+  if(a===0)return '0 '+unit;
+  if(a>=1e-4)return Number(v.toPrecision(6))+' '+unit;
+  return v.toExponential(4)+' '+unit;
+}
+let lastNewton={mode:'F',F:0,m:0,a:0};
+function setNewtonMode(){
+  const mode=document.getElementById('solveFor').value;
+  document.getElementById('rowM').style.display=mode==='m'?'none':'';
+  document.getElementById('rowA').style.display=mode==='a'?'none':'';
+  document.getElementById('rowF').style.display=mode==='F'?'none':'';
+  const tips={F:'当前口径：F = m·a；质量不得为负，加速度可带符号。',m:'当前口径：m = F / a；加速度必须大于 0，求出的质量不得为负。',a:'当前口径：a = F / m；质量必须大于 0，加速度可带符号。'};
+  document.getElementById('newtonModeFormula').textContent=tips[mode];
+  calcTool();
+}
 function calcTool(){
-            const __rangeEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
-            const __rangeRaw=function(id){const e=document.getElementById(id);return e?String(e.value||'').trim():'';};
-            if(__rangeRaw('m')===''||__rangeRaw('a')===''){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'Enter mass and acceleration before calculating.':'请填写质量与加速度后再计算。')+'</p>');return;}
-            const m=Number(__rangeRaw('m')),a=Number(__rangeRaw('a'));
-            if(!Number.isFinite(m)||!Number.isFinite(a)||m<0){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'Mass cannot be negative; acceleration must be a valid number.':'质量不得为负，加速度须为有效数值。')+'</p>');return;}
-            const F = m*a;
-            const __g1=dataGrid([ [fmtForceMain(F), '合外力 F = m·a'],
-                [fmtKiloMain(F/1000), '合外力 (kN)'],
-                [(a*3.6).toFixed(4), '加速度换算 (km/h/s)'],
-                [(m*a/9.80665).toFixed(4), '合外力 (kgf 千克力)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('m').value = 10;
+  const __rangeEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  const raw=function(id){const e=document.getElementById(id);return e?String(e.value||'').trim():'';};
+  const mode=document.getElementById('solveFor')?document.getElementById('solveFor').value:'F';
+  const need=mode==='F'?['m','a']:mode==='m'?['f','a']:['f','m'];
+  if(need.some(function(id){return raw(id)==='';})){
+    const msg=mode==='F'?(__rangeEn?'Fill in mass and acceleration before calculating.':'请填写质量与加速度后再计算。'):(__rangeEn?'Fill in the two known quantities before calculating.':'请填写两个已知量后再计算。');
+    ToolBox.setResult('result','<p style="color:var(--danger);">'+msg+'</p>');return;
+  }
+  const m=mode==='a'?Number(raw('m')):mode==='F'?Number(raw('m')):Number(raw('m'));
+  const a=Number(raw('a')),F=Number(raw('f'));
+  if(__rangeEn?false:false){}
+  if(mode==='F'&&(!Number.isFinite(m)||!Number.isFinite(a)||m<0)){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'Mass cannot be negative; acceleration must be a valid number.':'质量不得为负，加速度须为有效数值。')+'</p>');return;}
+  if(mode==='m'&&(!Number.isFinite(F)||!Number.isFinite(a)||a<=0)){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'Force must be valid and acceleration must be greater than 0.':'合外力须为有效数值，加速度必须大于 0。')+'</p>');return;}
+  if(mode==='a'&&(!Number.isFinite(F)||!Number.isFinite(m)||m<=0)){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'Force must be valid and mass must be greater than 0.':'合外力须为有效数值，质量必须大于 0。')+'</p>');return;}
+  let rf,rm,ra;
+  if(mode==='F'){rm=m;ra=a;rf=m*a;}
+  else if(mode==='m'){rf=F;ra=a;rm=F/a;if(rm<0){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'The calculated mass is negative; check the signs of force and acceleration.':'求出的质量为负，请检查力与加速度的方向符号。')+'</p>');return;}}
+  else {rf=F;rm=m;ra=F/m;}
+  if(!Number.isFinite(rf)||!Number.isFinite(rm)||!Number.isFinite(ra)){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'The result exceeds the representable range; check the input magnitude.':'结果超出可表示范围，请检查输入量级。')+'</p>');return;}
+  lastNewton={mode:mode,F:rf,m:rm,a:ra};
+  const labels={F:__rangeEn?'Force F = m·a':'合外力 F = m·a',m:__rangeEn?'Mass m = F / a':'质量 m = F / a',a:__rangeEn?'Acceleration a = F / m':'加速度 a = F / m'};
+  let rows;
+  if(mode==='F'){
+    rows=[
+      [fmtForceMain(rf),labels.F],
+      [fmtKiloMain(rf/1000),__rangeEn?'Force (kN)':'合外力 (kN)'],
+      [fmtFour(ra*3.6),__rangeEn?'a in km/h/s':'加速度换算 (km/h/s)'],
+      [fmtFour(rf/9.80665),__rangeEn?'Force (kgf)':'合外力 (kgf 千克力)'],
+      [fmtUnit(rm,'kg'),__rangeEn?'Mass m':'质量 m'],
+      [fmtUnit(ra,'m/s²'),__rangeEn?'Acceleration a':'加速度 a']
+    ];
+  }else{
+    rows=[
+      [mode==='m'?fmtUnit(rm,'kg'):fmtUnit(ra,'m/s²'),labels[mode]],
+      [fmtUnit(rf,'N'),__rangeEn?'Force F':'合外力 F'],
+      [fmtUnit(rm,'kg'),__rangeEn?'Mass m':'质量 m'],
+      [fmtUnit(ra,'m/s²'),__rangeEn?'Acceleration a':'加速度 a'],
+      [fmtFour(ra*3.6),__rangeEn?'a in km/h/s':'加速度换算 (km/h/s)'],
+      [fmtFour(rf/9.80665),__rangeEn?'Force (kgf)':'合外力 (kgf 千克力)']
+    ];
+  }
+  ToolBox.setResult('result',dataGrid(rows));
+}
+function resetForm(){document.getElementById('solveFor').value='F';
+      document.getElementById('m').value = 10;
       document.getElementById('a').value = 3;
-      calcTool();}
+      document.getElementById('f').value = 30;
+      setNewtonMode();}
 calcTool();
 
 function __newtons_secondNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __newtons_secondExtras(){
     function __newtons_secondRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
-    if (typeof TBKit === 'undefined') return;
-    var m=num('m'), a=num('a');
-    var F = m*a;
-    if (!isFinite(__newtons_secondNum('m')) || !isFinite(__newtons_secondNum('a'))) return;
+    if (typeof TBKit === 'undefined' || !isFinite(lastNewton.F)) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#newtons_secondTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['合外力 F = m·a', fmtForceMain(F)],
-            ['合外力 (kN)', fmtKiloMain(F/1000)],
-            ['加速度换算 (km/h/s)', (a*3.6).toFixed(4)],
-            ['合外力 (kgf 千克力)', (m*a/9.80665).toFixed(4)],
+            [en?'Known pair':'求解模式', lastNewton.mode==='F'?(en?'m and a':'质量与加速度'):lastNewton.mode==='m'?(en?'F and a':'力与加速度'):(en?'F and m':'力与质量')],
+            [en?'Force F':'合外力 F', fmtUnit(lastNewton.F,'N')],
+            [en?'Mass m':'质量 m', fmtUnit(lastNewton.m,'kg')],
+            [en?'Acceleration a':'加速度 a', fmtUnit(lastNewton.a,'m/s²')],
+            [en?'a in km/h/s':'加速度换算 (km/h/s)', fmtUnit(lastNewton.a*3.6,'km/h/s')],
+            [en?'Force (kgf)':'合外力 (kgf 千克力)', fmtUnit(lastNewton.F/9.80665,'kgf')]
         ]
     });
-    TBKit.history.record({m:__newtons_secondRaw('m'), a:__newtons_secondRaw('a'), F:F});
-    function __newtons_secondRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
-    TBKit.history.mount('#newtons_secondHist',function(rec){ __newtons_secondRestore(rec); calcTool(); });
+    TBKit.history.record({mode:lastNewton.mode,m:__newtons_secondRaw('m'), a:__newtons_secondRaw('a'), f:__newtons_secondRaw('f'), F:lastNewton.F});
+    function __newtons_secondRestore(rec){if(rec.mode&&document.getElementById('solveFor'))document.getElementById('solveFor').value=rec.mode;for(var k in rec){if(k==='mode')continue;var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}setNewtonMode();}
+    TBKit.history.mount('#newtons_secondHist',function(rec){ __newtons_secondRestore(rec); });
     TBKit.util.diffBox('#newtons_secondDiff',['F']);
 }
 function __newtons_secondExport(){
@@ -273,9 +341,9 @@ function __newtons_secondExport(){
 function __newtons_secondPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#newtons_secondPresets',[
-        {label:'默认',labelEn:'Default',values:{m:'10', a:'3'}},
-        {label:'示例 2×',labelEn:'Example 2×',values:{m:'20', a:'6'}},
-        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{m:'5', a:'1.5'}},
+        {label:'默认',labelEn:'Default',values:{solveFor:'F',m:'10', a:'3', f:'30'}},
+        {label:'示例 2×',labelEn:'Example 2×',values:{solveFor:'F',m:'20', a:'6', f:'120'}},
+        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{solveFor:'F',m:'5', a:'1.5', f:'7.5'}},
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;

@@ -442,17 +442,30 @@ function convertF2D(){
   document.getElementById('cvOut').value = (n/d);
 }
 
-function decimalToFraction(dec){
-  if(isNaN(dec)) return null;
-  const sign = dec < 0 ? -1 : 1;
-  dec = Math.abs(dec);
-  const str = dec.toString();
-  const dotIdx = str.indexOf('.');
-  if(dotIdx === -1) return {n: sign*dec, d: 1};
-  const decPlaces = str.length - dotIdx - 1;
-  let n = Math.round(dec * Math.pow(10, decPlaces));
-  let d = Math.pow(10, decPlaces);
-  return reduce(sign*n, d);
+function bigGcd(a,b){a=a<0n?-a:a;b=b<0n?-b:b;while(b){const t=a%b;a=b;b=t;}return a||1n;}
+function decimalToFraction(input){
+  // 按十进制字符串解析，而不是先转 Number 再 toString：后者会把 1e-7 变成 "1e-7"，
+  // 小数点后字符数被指数部分污染，无法构造精确分母。
+  const raw=String(input==null?'':input).trim();
+  if(!raw||!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)) return null;
+  const m=raw.match(/^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/);
+  const sign=m[1]==='-'?-1n:1n;
+  const ip=m[2]||'';
+  const frac=m[3]||'';
+  const exp=Number(m[4]||0);
+  if(!Number.isInteger(exp)||Math.abs(exp)>400) return null;
+  let digits=(ip+frac).replace(/^0+/,'')||'0';
+  if(digits.length>30) return null;
+  let bn=BigInt(digits)*sign;
+  let power=frac.length-exp;
+  let bd=1n;
+  if(power>=0){ bd=10n**BigInt(power); }
+  else { bn*=10n**BigInt(-power); }
+  const g=bigGcd(bn,bd);
+  bn/=g; bd/=g;
+  const MAX=9007199254740991n;
+  if((bn<0n?-bn:bn)>MAX||bd>MAX) return null;
+  return {n:Number(bn),d:Number(bd)};
 }
 
 function parseRepeating(str){
@@ -478,6 +491,7 @@ function convertRepeat(){
   const p=parseRepeating(document.getElementById('cvRep').value);
   if(p.error){ out.value=''; detail.textContent=p.error; return; }
   const f=p.frac;
+  if(!f){ out.value=''; detail.textContent=__t('小数位数过多，无法精确转为分数','Too many decimal places for an exact fraction'); return; }
   out.value=f.n+(f.d===1?'':'/'+f.d);
   if(p.finite){ detail.textContent=__t('有限小数：'+out.value,'Finite decimal: '+out.value); return; }
   detail.textContent=__t('循环节 ('+p.rep+')，非循环部分 '+p.non+'；精确值 = '+f.n+'/'+f.d+' ≈ '+p.dec.toPrecision(10),
@@ -503,10 +517,11 @@ function approxFraction(dec,maxDen){
   return {n:sign*bestN,d:bestD,err:Math.abs(x-bestN/bestD)};
 }
 function convertD2F(){
-  const dec = parseFloat(document.getElementById('cvDec').value);
-  if(isNaN(dec)){ document.getElementById('cvFracOut').value = ''; return; }
-  const r = decimalToFraction(dec);
-  if(!r){ document.getElementById('cvFracOut').value = ''; return; }
+  const raw=String(document.getElementById('cvDec').value||'').trim();
+  const dec = parseFloat(raw);
+  if(!raw||isNaN(dec)){ document.getElementById('cvFracOut').value = ''; return; }
+  const r = decimalToFraction(raw);
+  if(!r){ document.getElementById('cvFracOut').value = __t('小数位数过多，无法精确转为分数（请减少有效位数）','Too many decimal places for an exact fraction'); return; }
   document.getElementById('cvFracOut').value = r.n + (r.d === 1 ? '' : '/' + r.d);
   const rawMax=String(document.getElementById('cvMaxDen').value).trim();
   const maxDen=rawMax===''?NaN:Number(rawMax);

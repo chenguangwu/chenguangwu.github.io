@@ -1094,7 +1094,7 @@ const CASES = [
   {
     slug: "science/chemistry-calculator",
     inputs: {},
-    clicks: ["var a=calcMolarMass('H2Zz'),b=calcMolarMass('2H2O'),c=calcMolarMass('CuSO4.5H2O');document.getElementById('formula').value='CHM83_'+(a.error&&Math.abs(b.totalMass-36.032)<0.01&&Math.abs(c.totalMass-249.7)<0.01?'OK':'BAD');"],
+    clicks: ["var a=calcMolarMass('H2Zz'),b=calcMolarMass('2H2O'),c=calcMolarMass('CuSO4.5H2O');document.getElementById('formula').value='CHM83_'+(a.error&&Math.abs(b.totalMass-18.016)<0.01&&Math.abs(c.totalMass-249.7)<0.01?'OK':'BAD');"],
     expect: ["CHM83_OK"],
     ref: "SMS-83 清账：未知元素 H2Zz 旧版静默跳字给 2.016，现返回 error；2H2O 旧版段首系数丢失给 18.016，现按 2 个水分子 = 36.032；CuSO4.5H2O 旧版点号未解析给 177.636，现按结晶水（本页 O=16.00）= 249.70。探针断言三者同时成立，旧版 ⇒ CHM83_BAD，零逃生。",
   },
@@ -3941,6 +3941,88 @@ const CASES = [
     inputs: { x: "800" },
     expect: ["下溢提示"],
     ref: "第76批：x=800 时 e^(-800) 下溢为 0，页面提示该值小于最小非零双精度数、数学上仍为正，避免把 0 当成精确结果。"
+  },
+  {
+    slug: "science/newtons-second",
+    inputs: { solveFor: "F", m: "10", a: "3" },
+    expect: ["30 N", "10 kg"],
+    ref: "第77批：求力模式 F=m·a，10 kg×3 m/s²=30 N；结果同时列出质量与加速度。"
+  },
+  {
+    slug: "science/newtons-second",
+    inputs: { solveFor: "m", f: "30", a: "3" },
+    expect: ["10 kg"],
+    ref: "第77批：已知力与加速度求质量，m=30/3=10 kg；旧版只能输入 m、a，无法反求。"
+  },
+  {
+    slug: "science/newtons-second",
+    inputs: { solveFor: "a", f: "30", m: "10" },
+    expect: ["3 m/s²"],
+    ref: "第77批：已知力与质量求加速度，a=30/10=3 m/s²；旧版无此模式。"
+  },
+  {
+    slug: "science/newtons-second",
+    inputs: { solveFor: "F", m: "0.0001", a: "0.0001" },
+    expect: ["e-8 N"],
+    ref: "第77批：0.1 g×0.0001 m/s²=1e-8 N 用具量级格式显示，不再被四位小数舍入成 0。"
+  },
+  {
+    slug: "science/chemistry-calculator",
+    inputs: { formula: "H2O" },
+    expect: ["M = 18.016"],
+    ref: "第77批：H2O 的摩尔质量约 18.016 g/mol，作为首段系数处理的基准。"
+  },
+  {
+    slug: "science/chemistry-calculator",
+    inputs: { formula: "2H2O" },
+    expect: ["M = 18.016", "系数 2"],
+    ref: "第77批：首段 2 是化学计量系数，只表示 2 个水分子，不把 H/O 原子数翻倍；结果仍为 18.016 g/mol 并单独说明系数。旧版输出约 36.03。"
+  },
+  {
+    slug: "science/chemistry-calculator",
+    inputs: { formula: "CuSO4·5H2O" },
+    expect: ["M = 249.7"],
+    ref: "第77批：结晶水分段系数 5 仍参与组成倍数，CuSO4·5H2O 摩尔质量约 249.7 g/mol；只忽略首段系数，不误伤水合物。"
+  },
+  {
+    slug: "science/fraction-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('cvDec').value='1e-7';convertD2F()"],
+    expect: ["1/10000000"],
+    ref: "第77批：按十进制字符串解析科学计数法，1e-7=1/10000000；旧版 Number.toString 把 1e-7 当分子、分母 1。"
+  },
+  {
+    slug: "science/fraction-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('cvDec').value='1.2e-7';convertD2F()"],
+    expect: ["3/25000000"],
+    ref: "第77批：1.2e-7=12/1e8，约分为 3/25000000；旧版把指数部分当作小数位。"
+  },
+  {
+    slug: "science/fraction-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('cvDec').value='-0.2500';convertD2F()"],
+    expect: ["-1/4"],
+    ref: "第77批：负号与尾随零按精确十进制解析并约分，-0.2500=-1/4。"
+  },
+  {
+    slug: "science/variance-calculator",
+    inputs: { data: "1e308, 1e308", dtype: "population" },
+    expect: ["σ² = 0", "1.000000e+308"],
+    ref: "第77批：两个相等的 1e308 先缩放再算，均值 1e308、总体方差 0；旧版 Σx 溢出为 Infinity 后无法得结果。"
+  },
+  {
+    slug: "science/variance-calculator",
+    inputs: { data: "1e308, -1e308", dtype: "population" },
+    expect: ["超出双精度上限", "1.000000e+308"],
+    ref: "第77批：±1e308 的方差数学上为 1e616，超出双精度上限，页面明确提示；标准差 √1×1e308=1e308 仍可表示，不再整页报无效值。"
+  },
+  {
+    slug: "science/xianxingfangchengzuqiujie-2yuan-3yuan",
+    inputs: { a1: "1", b1: "1", c1: "5", a2: "3", b2: "-1", c2: "3" },
+    clicks: ["setMode(2)"],
+    expect: ["x = 2", "y = 3", "代入验证通过"],
+    ref: "第77批：系数行列式按 a1·b2−b1·a2 计算（1×(−1)−1×3=−4），解 x=2、y=3，并代回两式显示残差通过；防止再次把 c1 当系数。"
   },
 ];
 
