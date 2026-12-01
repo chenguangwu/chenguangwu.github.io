@@ -182,7 +182,7 @@
     <h2 data-zh="🍳 食品烹饪计算器">Food Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="烘焙缩放 / 热量计算 / 咖啡萃取 / 盐度计算 / 辣度换算 / 保质期推算">Food Calculator</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">保质期天数按储藏条件取值：常温取 room、冷藏取 cold、冷冻取 freeze；到期日 = 起始日期 + 天数 × 24 × 60 × 60 × 1000 毫秒（蜂蜜且天数为 0 时判为永不过期）。剩余天数 = ⌈(到期时间 − 当前时间) ÷ 86400000⌉；状态判定：剩余 &gt; 3 天为新鲜、&gt; 0 天为即将到期、否则为已过期（取绝对值显示天数）。天数 ≥ 30 时按「天 ÷ 30」保留一位小数以月为单位展示；冷冻天数为 0 的食物（鸡蛋、酱油/醋等）提示「不建议冷冻」，不按「到期当天」计算</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">保质期天数按储藏条件取值：常温取 room、冷藏取 cold、冷冻取 freeze；到期日 = 起始日历日 + 天数（直接在年/月/日上加天，不按毫秒累加，避免跨夏令时时钟回拨导致到期日提前一天；蜂蜜且天数为 0 时判为永不过期）。剩余天数 = ⌈(到期日历日 0 点 − 当前日历日 0 点) ÷ 86400000⌉；状态判定：剩余 &gt; 3 天为新鲜、&gt; 0 天为即将到期、否则为已过期（取绝对值显示天数）。天数 ≥ 30 时按「天 ÷ 30」保留一位小数以月为单位展示；冷冻天数为 0 的食物（鸡蛋、酱油/醋等）提示「不建议冷冻」，不按「到期当天」计算</div>
       <div class="formula-desc tb-bi"><span class="t-zh">烘焙缩放 / 热量计算 / 咖啡萃取 / 盐度计算 / 辣度换算 / 保质期推算。烤模尺寸缩放配方量。</span><span class="t-en">Compute cooking time and temperature adjustments for food preparation</span></div>
     </div>
 
@@ -1124,7 +1124,9 @@ function calcShelf() {
   if (days === 0 && foodType === 'honey') {
     expiryDate = null; // 永不过期
   } else {
-    expiryDate = new Date(startDate.getTime() + days * 24 * 60 * 60 * 1000);
+    // 按日历天推算到期日（直接在年/月/日上加天数），避免跨夏令时时钟回拨时按毫秒相加导致到期日提前一天
+    expiryDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+    expiryDate.setDate(expiryDate.getDate() + days);
   }
 
   var now = new Date();
@@ -1141,7 +1143,9 @@ function calcShelf() {
   }
 
   if (expiryDate) {
-    daysLeft = Math.ceil((expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    // 剩余天数按当地日历日（当日 00:00 口径）取整，避免夏令时小时差影响天数判定
+    var __tbDayMs = function (d) { return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+    daysLeft = Math.ceil((__tbDayMs(expiryDate) - __tbDayMs(now)) / 86400000);
 
     if (daysLeft > 3) {
       statusText = '新鲜（剩余' + daysLeft + '天）';

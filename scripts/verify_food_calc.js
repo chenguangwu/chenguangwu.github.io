@@ -46,19 +46,21 @@ const CASES = [
 },
 {
   "slug": "food/checker-13",
-  "inputs": {
-    "s0": "14",
-    "s1": "8",
-    "s2": "9",
-    "s3": "10",
-    "s4": "8",
-    "s5": "7",
-    "tvc": "5000"
-  },
+  "clicks": ["document.getElementById('s0').value='14';calc();var h=document.getElementById('res').innerHTML.replace(/<[^>]+>/g,'');var ok=h.indexOf('评分须在 1–10 分之间')>=0&&h.indexOf('综合评分')<0;document.getElementById('__tbProbe').textContent='CHECKOOR '+(ok?'OK':'BAD');"],
   "expect": [
-    "14/10"
+    "CHECKOOR OK"
   ],
-  "ref": "auto-restore"
+  "ref": "食品卫生：单项 14 越界（>10）须逐项提示并暂停综合评级，不得计入总分得出等级；留空/非整数校验由 CHECKSCOPE 源码锚点覆盖（桩无法注入空串）"
+},
+{
+  "slug": "food/checker-13",
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/checker-13.html','utf8');var seg=h.slice(h.indexOf('function calc()'),h.indexOf('function copyReport()'));var ok=/raw\s*===\s*''/.test(seg)&&/v<1\\|\\|v>10/.test(seg)&&/Number\\.isInteger\\(v\\)/.test(seg)&&/invalid\\.push/.test(seg)&&!/\\|\\|0\\)/.test(seg);document.getElementById('__tbProbe').textContent='CHECKSCOPE '+(ok?'OK':'BAD');"
+  ],
+  "expect": [
+    "CHECKSCOPE OK"
+  ],
+  "ref": "食品卫生：六维评分做空值/范围(1–10)/整数校验，越界逐项提示并暂停综合评级；空值不再 ||0 计入"
 },
 {
   "slug": "food/convert-ratio-seasoning",
@@ -119,6 +121,16 @@ const CASES = [
     "该食物不建议冷冻保存"
   ],
   "ref": "新增回归：鸡蛋冷冻保质期 0 天曾被按「到期当天」算成剩余 0 天/已过期。现应提示不建议冷冻；默认苹果+冷藏不出现该提示"
+},
+{
+  "slug": "food/food-calculator",
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var seg=h.slice(h.indexOf('function calcShelf()'),h.indexOf('function copyShelfResult()'));var ok=/setDate\\(expiryDate\\.getDate\\(\\) \\+ days\\)/.test(seg)&&!/days \\* 24 \\* 60 \\* 60 \\* 1000/.test(seg)&&/__tbDayMs/.test(seg);document.getElementById('__tbProbe').textContent='SHELFDAY '+(ok?'OK':'BAD');"
+  ],
+  "expect": [
+    "SHELFDAY OK"
+  ],
+  "ref": "保质期：到期日按日历天 setDate 加天，不再用毫秒累加（跨夏令时回拨不提前一天）；剩余天数按当日 0 点 UTC 口径取整"
 },
 {
   "slug": "food/food-calculator",
@@ -230,6 +242,16 @@ const CASES = [
   "ref": "菜系显式映射：日料无对应标签菜谱时必须提示无结果，不得静默放宽成任意菜谱。旧实现 substring(0,2)=日料 永不命中中文标签，筛选等同失效。"
 },
 {
+  "slug": "food/recipe-generator",
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/recipe-generator.html','utf8');var seg=h.slice(h.indexOf('const ingMap'),h.indexOf('const CUISINE_TAGS'));var ok=/sort\\(function \\(a, b\\) \\{ return b\\.length - a\\.length; \\}\\)/.test(seg)&&/return null;/.test(seg)&&seg.indexOf(\"'鸡蛋': 'egg'\")>=0&&seg.indexOf(\"'鸡': 'chicken'\")>=0;var det=detectCategory('鸡蛋');var det2=detectCategory('鸡肉');var det3=detectCategory('奶酪');document.getElementById('__tbProbe').textContent='RECIPECAT '+(ok&&det==='egg'&&det2==='chicken'&&det3===null?'OK':'BAD src='+ok+' eg='+det+' ck='+det2+' un='+det3);"
+  ],
+  "expect": [
+    "RECIPECAT OK"
+  ],
+  "ref": "菜谱食材分类：最长词优先匹配，鸡蛋→egg 不得误判 chicken；未知食材返回 null 并提示，不静默归为蔬菜"
+},
+{
   "slug": "food/report-cost-profit",
   "inputs": {
     "rev": "50000",
@@ -304,6 +326,16 @@ const CASES = [
     "SOUPPOT OK"
   ],
   "ref": "整锅口径回归：不填份数时只报告整锅建议新增盐量（清淡 1000ml=8.0g），明确提示整锅可多人分享、不能直接与个人每日摄盐上限比较，不输出个人摄入结论。旧实现 salt>6g 即直接引用成人每日 <6g 建议。"
+},
+{
+  "slug": "food/soup-ratio-optimizer",
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/soup-ratio-optimizer.html','utf8');var bad=/USDA|AOAC|FoodData Central|Official Methods/.test(h);var ok=!bad&&h.indexOf('本工具未实现')>=0&&h.indexOf('烹饪经验示例')>=0;document.getElementById('__tbProbe').textContent='SOUPREF '+(ok?'OK':'BAD bad='+bad);"
+  ],
+  "expect": [
+    "SOUPREF OK"
+  ],
+  "ref": "汤底配比：引据表收窄到实际实现，移除未落地的 USDA/AOAC 标准与固液比/浓缩倍数，经验值标注为可调整示例"
 },
 {
   "slug": "food/stats-ingredient",
@@ -418,6 +450,16 @@ const CASES = [
     "不适用"
   ],
   "ref": "互转面板输入 SG=0.995（含酒精）时 Brix/Plato 显示 — 并提示模型不适用，不得显示 0.00；旧实现 sgToBrix(0.995)=0。"
+},
+{
+  "slug": "food/wine-alcohol-converter",
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/wine-alcohol-converter.html','utf8');var bad=/OIML|Analytica-EBC|EBC, 9th|International Alcoholometric Tables, 1975/.test(h);var ok=!bad&&h.indexOf('本工具未实现')>=0&&h.indexOf('Balling 经验式')>=0;document.getElementById('__tbProbe').textContent='WINEREF '+(ok?'OK':'BAD bad='+bad);"
+  ],
+  "expect": [
+    "WINEREF OK"
+  ],
+  "ref": "酒精度：引据改为实际 Balling 经验比重法，未实现的酒精表查表/残糖换算标注未提供，移除 OIML/EBC 标准引用"
 },
   {
     slug: "food/convert-20",
