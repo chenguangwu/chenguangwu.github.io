@@ -153,8 +153,8 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">负荷 = 流量 × 浓度 / 1000<br>去除率 = (进水 − 出水) / 进水 × 100%</div>
-    <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">COD 为化学需氧量。</p>
+    <div class="formula-eq">负荷(kg/d) = 流量(m³/d) × 浓度(mg/L) / 1000<br>去除率 = (进水 − 出水) / 进水 × 100%</div>
+    <div class="formula-desc" style="font-size:13px;color:var(--text-muted);margin-top:12px;">COD 为化学需氧量。进水浓度为 0 时去除率无定义，标为「不适用」，进水/出水负荷仍可按流量×浓度分别计算；出水浓度高于进水时为负去除（负荷增加），应核查输入是否录反或存在额外污染源。负荷与去除量仅为按输入浓度的物料衡算示意，不代表达标判定。</div>
   </div>
 </div>
 
@@ -287,7 +287,7 @@
 function __tbInputGuardCore(_ids,_labels){
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
-  var _vals=[],_firstBad=-1;
+  var _vals=[],_firstBad=-1,_firstNeg=-1;
   var _REQ=['flow', 'cod_in', 'cod_out'];
   for(var _i=0;_i<_ids.length;_i++){
     var _e=document.getElementById(_ids[_i]);
@@ -298,6 +298,7 @@ function __tbInputGuardCore(_ids,_labels){
     if(_raw===''){ if(_need&&_firstBad<0)_firstBad=_i; _vals.push(NaN); continue; }
     if(_e.type==='number'||_e.tagName==='TEXTAREA'){
       if(_need&&isNaN(_num)){ if(_firstBad<0)_firstBad=_i; _vals.push(NaN); continue; }
+      if(isFinite(_num)&&_num<0&&_firstNeg<0){ _firstNeg=_i; }
       _vals.push(_num);
     } else _vals.push(_raw);
   }
@@ -309,18 +310,14 @@ function __tbInputGuardCore(_ids,_labels){
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
     return __msg;
   }
-  // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"cod_in": "cod_in"};
-  for(var _d=0;_d<_ids.length;_d++){
-    if(!(_ids[_d] in __D)) continue;
-    var _de=document.getElementById(_ids[_d]);
-    if(!_de) continue;
-    if(_de.classList&&_de.classList.remove)_de.classList.remove('input-error');
-    if(parseFloat(String(_de.value==null?'':_de.value).trim())===0){
-      if(_de.classList&&_de.classList.add)_de.classList.add('input-error');
-      return __TPL2.replace('%s',__D[_ids[_d]]);
-    }
+  if(_firstNeg>=0){
+    var _nl=(_labels&&_labels[_firstNeg])||_ids[_firstNeg];
+    var _ne=document.getElementById(_ids[_firstNeg]);
+    if(_ne&&_ne.classList&&_ne.classList.add)_ne.classList.add('input-error');
+    return "<p style=\"color:var(--danger)\">⚠ 「"+_nl+"」不能为负值，请输入非负实测值。</p>";
   }
+  // 本页进水浓度仅在去除率公式中作分母；进水为 0 时去除率标不适用，进出水负荷仍可计算，故不再按分母阻断。
+  var __D={};
   // 全零：任何一项作分母都会得到 Infinity/NaN。页面公式本身没错，是输入无意义
   var _nums=[];
   for(var _z=0;_z<_vals.length;_z++){ if(typeof _vals[_z]==='number'&&!isNaN(_vals[_z])) _nums.push(_vals[_z]); }
@@ -349,9 +346,17 @@ const flow = +document.getElementById('flow').value || 0;
   const __v1 = (flow*cod_out/1000);
   html += `<p>出水 COD 负荷：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(2)}</strong> kg/d</p>`;
   const __v2 = (flow*(cod_in-cod_out)/1000);
-  html += `<p>去除量：<strong style="font-size:18px;color:var(--primary);">${__v2.toFixed(2)}</strong> kg/d</p>`;
-  const __v3 = ((cod_in-cod_out)/cod_in*100);
-  html += `<p>去除率：<strong style="font-size:18px;color:var(--primary);">${__v3.toFixed(2)}</strong> %</p>`;
+  const __negRemoval = __v2 < 0;
+  html += `<p>${__negRemoval ? '负荷增加（负去除）' : '去除量'}：<strong style="font-size:18px;color:var(--primary);">${__v2.toFixed(2)}</strong> kg/d</p>`;
+  if(cod_in === 0){
+    html += `<p>去除率：<strong style="font-size:18px;color:var(--primary);">不适用</strong>（进水浓度为 0，去除率无定义）</p>`;
+  } else {
+    const __v3 = ((cod_in-cod_out)/cod_in*100);
+    html += `<p>去除率：<strong style="font-size:18px;color:var(--primary);">${__v3.toFixed(2)}</strong> %</p>`;
+  }
+  if(cod_out > cod_in){
+    html += `<p style="color:var(--danger)">⚠ 出水浓度高于进水：出现负去除（负荷增加），请核查进出水浓度是否录反，或是否存在额外污染源、稀释/计量误差。</p>`;
+  }
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {

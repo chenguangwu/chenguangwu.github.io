@@ -146,6 +146,7 @@
     <div class="input-row"><label for="eff">转换效率</label><input type="number" id="eff" value="0.2" step="any" oninput="calc()" placeholder="如 0.2"></div>
     <div class="input-row"><label for="irr">日均辐照 kWh/m²</label><input type="number" id="irr" value="4" step="any" oninput="calc()" placeholder="如 4"></div>
     <div class="input-row"><label for="days">天数</label><input type="number" id="days" value="30" step="any" oninput="calc()" placeholder="如 30"></div>
+    <div class="input-row"><label for="factor">电网排放因子 kgCO₂/kWh</label><input type="number" id="factor" value="0.581" step="any" oninput="calc()" placeholder="如 0.581"></div>
     <div class="toolbar">
       <div id="solar_outputPresets"></div><button class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__solar_outputExport()">导出明细 CSV</button>
       <button class="btn" onclick="copyResult()">复制结果</button>
@@ -154,8 +155,8 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">太阳能发电量（本页代码口径，简化式）：E=面板面积×转换效率×日均辐照×天数（kWh，效率按小数、辐照 kWh/m²）；联动量：等效减排=E×0.581（kgCO₂，按折算系数）。校验：无强校验，空值按 0 兜底。判据：无固定分级，发电量与面积、辐照均线性相关，效率衰减与积灰会拉低实发值。</div>
-    <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">实际受倾角、遮挡、温度影响。</p>
+    <div class="formula-eq">E(kWh) = 面板面积(m²) × 转换效率(小数) × 日均辐照(kWh/m²) × 天数；等效减排(kgCO₂) = E × 电网排放因子(kgCO₂/kWh)。</div>
+    <div class="formula-desc" style="font-size:13px;color:var(--text-muted);margin-top:12px;">电网排放因子默认 0.581 kgCO₂/kWh，为参考全国电网平均排放因子的简化取值，可按当地最新公布的区域电网因子调整；因子随地区与年份变化。转换效率常见组件为 15%–23%（小数 0.15–0.23），合理上限约 35%。本式为简化估算，未单独计入倾角、遮挡、温度、线损与逆变等系统损失，结果非官方核查或认证结论。</div>
   </div>
 </div>
 
@@ -247,18 +248,22 @@
 <script>
 function calc(){
   // ECOEMPTY：输入全空时不得输出 0/0.00 的假结果
-  var __req=['area','eff','irr','days'];
-  if(__req.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写组件面积、效率、辐照度、天数</p>';return;}
+  var __req=['area','eff','irr','days','factor'];
+  if(__req.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写组件面积、效率、辐照度、天数与排放因子</p>';return;}
 
   const area = +document.getElementById('area').value || 0;
   const eff = +document.getElementById('eff').value || 0;
   const irr = +document.getElementById('irr').value || 0;
   const days = +document.getElementById('days').value || 0;
+  const factor = +document.getElementById('factor').value || 0;
+  if(area < 0 || irr < 0 || days < 0 || factor < 0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 面积、辐照、天数与排放因子不能为负值。</p>';return;}
+  if(!(eff > 0 && eff <= 0.35)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 转换效率应在 0–35% 之间（小数，常见组件 15%–23%）。</p>';return;}
   let html = '';
   const __v0 = (area*eff*irr*days);
   html += `<p>发电量：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(1)}</strong> kWh</p>`;
-  const __v1 = (area*eff*irr*days*0.581);
+  const __v1 = (__v0*factor);
   html += `<p>等效减排：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(2)}</strong> kgCO₂</p>`;
+  html += `<p style="font-size:12px;color:var(--text-muted);">减排按电网排放因子 ${factor.toFixed(3)} kgCO₂/kWh 估算，因子随地区与年份变化。</p>`;
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {
