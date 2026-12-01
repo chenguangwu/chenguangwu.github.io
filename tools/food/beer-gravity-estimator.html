@@ -146,8 +146,8 @@
     <h2 data-zh="🔮 啤酒原麦汁浓度估算">Beer Gravity Estimator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据麦芽用量、水量和糖化效率，估算原麦汁浓度(OG)、最终浓度(FG)和酒精度(ABV)">Beer Gravity Estimator</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">家酿啤酒 OG/FG/酒精度估算（PPG 制）<br>总 gravity points = Σ(麦芽 PPGG × 重量)；GU = 总points × 糖化效率 / 水量(加仑，1L=0.264172gal)<br>原麦汁浓度 OG = 1 + GU/1000<br>最终浓度 FG = OG − (OG−1) × 表观发酵度（表观发酵度 = (OG − FG)/(OG − 1)）<br>酒精度 ABV = (OG − FG) × 131.25；柏拉图度 ≈ (OG−1) × 259 °P</div>
-      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：(-1 × 616.868 + 1111.14 × og - 630.272 × og × og + 135.997 × og × og × og) ÷ (1)；((og - 1) × 259) ÷ (og × 259 + 0) × 100；1 + (totalPoints × eff ÷ water) × 0.0038">Key formulas: (-1 × 616.868 + 1111.14 × og - 630.272 × og × og + 135.997 × og × og × og) ÷ (1); ((og - 1) × 259) ÷ (og × 259 + 0) × 100; 1 + (totalPoints × eff ÷ water) × 0.0038</p>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">家酿啤酒 OG/FG/酒精度估算（PPG 制）<br>总 gravity points = Σ(麦芽 PPGG × 重量)；GU = 总points × 糖化效率 / 水量(加仑，1L=0.264172gal)<br>原麦汁浓度 OG = 1 + GU/1000<br>最终浓度 FG = OG − (OG−1) × 表观发酵度（表观发酵度 = (OG − FG)/(OG − 1)）<br>酒精度 ABV = (OG − FG) × 131.25；柏拉图度 °P = −616.868 + 1111.14·OG − 630.272·OG² + 135.997·OG³（ASBC 三次多项式，1.020–1.100 区间与标准表误差约 ±0.1°P；(OG−1)×259 仅为低比重粗估，本工具不采用）</div>
+      <p class="formula-desc" data-zh="核心计算公式：GU = Σ(麦芽 PPG × 重量 kg × 2.20462) × 糖化效率 ÷ 水量(加仑)；OG = 1 + GU/1000；FG = OG − (OG−1) × 表观发酵度；ABV = (OG−FG) × 131.25；柏拉图度 °P = −616.868 + 1111.14·OG − 630.272·OG² + 135.997·OG³（ASBC 三次多项式，1.020–1.100 区间误差约 ±0.1°P）。">Key formulas: GU = Σ(malt PPG × weight kg × 2.20462) × mash efficiency ÷ water (gallons); OG = 1 + GU/1000; FG = OG − (OG−1) × apparent attenuation; ABV = (OG−FG) × 131.25; degrees Plato °P = −616.868 + 1111.14·OG − 630.272·OG² + 135.997·OG³ (ASBC cubic polynomial, error about ±0.1°P in the 1.020–1.100 range).</p>
     </div>
 
     <h3>基础参数</h3>
@@ -454,13 +454,9 @@ function calc() {
   var fg = og - (og - 1) * atten;
   var abv = (og - fg) * 131.25;
 
-  // Plato (approximate): Plato ≈ (OG - 1) × 259 / (OG × 259) × 100
-  var plato = ((og - 1) * 259) / (og * 259 + 0) * 100;
-  // Better approximation
-  plato = (-1 * 616.868 + 1111.14 * og - 630.272 * og * og + 135.997 * og * og * og) / (1);
-
-  // 简化: Plato ≈ (OG-1) * 259
-  plato = (og - 1) * 259;
+  // 柏拉图度 °P：ASBC 三次多项式 SG → °P（-616.868 + 1111.14·SG - 630.272·SG² + 135.997·SG³），
+  // 1.020–1.100 区间与 ASBC 标准表误差约 ±0.1°P；(OG−1)×259 仅为低比重粗估，本工具不采用。
+  var plato = -616.868 + 1111.14 * og - 630.272 * og * og + 135.997 * og * og * og;
 
   var html = '<div class="stat-grid">';
   html += '<div class="stat-card"><div class="val">' + og.toFixed(3) + '</div><div class="lbl">原麦汁浓度 (OG)</div></div>';

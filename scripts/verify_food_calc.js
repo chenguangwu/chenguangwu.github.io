@@ -484,7 +484,7 @@ const CASES = [
   "slug": "food/beer-gravity-estimator",
   "clicks": ["malts=[{type:0,weight:8}];calc()"],
   "expect": ["1.023"],
-  "ref": "934公式纠偏：麦芽 8 kg 淡色（PPG 37）、20 L 水、效率 75% ⇒ OG=1.093；表观发酵度 75% ⇒ FG=OG−(OG−1)×0.75=1.023。仅锚 FG——旧错误式 1−(OG−1)×0.75=0.931 不含 1.023；OG=1.093/Plato=24.0°P 不受 FG 公式影响，故不可作为判别锚。默认态 FG=1.013 亦不命中。"
+  "ref": "934公式纠偏：麦芽 8 kg 淡色（PPG 37）、20 L 水、效率 75% ⇒ OG=1.093；表观发酵度 75% ⇒ FG=OG−(OG−1)×0.75=1.023。仅锚 FG——旧错误式 1−(OG−1)×0.75=0.931 不含 1.023；OG=1.093 两版相同不可锚；Plato 走 ASBC 多项式（该配方 ≈22.2°P），另有专项用例锚定。默认态 FG=1.013 亦不命中。"
 },
 {
   "slug": "food/beer-gravity-estimator",
@@ -596,6 +596,64 @@ const CASES = [
   clicks: ["document.getElementById('temp').value='165';selectFood(1);var t=document.getElementById('temp').value;var f=foods[1];document.getElementById('__tbProbe').textContent='OILKEEP '+((t==='165'&&f.bestTemp===175)?'OK':'BAD temp='+t);"],
   expect: ["OILKEEP OK"],
   ref: "切换食材保留手动油温：手动填 165°C 后切到鸡肉（推荐 175°C），油温框应保持 165，不被预设覆盖；推荐温度仅提示，需点「应用推荐温度」才写入。旧实现 selectFood 无条件把 temp 改成 bestTemp。"
+},
+
+// food 第5批 2026-12-02
+{
+  slug: "food/beer-gravity-estimator",
+  clicks: ["malts=[{type:0,weight:8}];calc();var h=document.getElementById('result').innerHTML;var m=h.match(/([0-9.]+)°P/);document.getElementById('__tbProbe').textContent='BEERPLATO '+((m&&Math.abs(parseFloat(m[1])-22.2)<0.05&&h.indexOf('24.0')<0&&h.indexOf('23.9')<0)?'OK':'BAD '+h.slice(0,120));"],
+  expect: ["BEERPLATO OK"],
+  ref: "柏拉图度 ASBC 三次多项式：8kg 淡色 20L 效率75% ⇒ OG 1.093 ⇒ °P=22.2（多项式实跑）；旧线性近似 (OG−1)×259≈24.0，覆盖分支已删除，结果区不得出现 23.9/24.0。"
+},
+{
+  slug: "food/beer-gravity-estimator",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/beer-gravity-estimator.html','utf8');var seg=h.slice(h.indexOf('function calc()'));var ok=/var plato = -616\\.868/.test(seg)&&!/plato = \\(og - 1\\) \\* 259/.test(seg)&&!/plato = \\(\\(og - 1\\) \\* 259\\)/.test(seg);document.getElementById('__tbProbe').textContent='BEERPOLY '+((ok)?'OK':'BAD');"],
+  expect: ["BEERPOLY OK"],
+  ref: "源码探针：柏拉图度只保留 ASBC 三次多项式赋值，两条线性/旧近似覆盖分支已删除；公式说明、代码与结果口径一致。"
+},
+{
+  slug: "food/cooking-converter",
+  afterLoad: true,
+  clicks: ["document.getElementById('tempC').value='';convertTemp('C');var f=document.getElementById('tempF').value;var main=document.getElementById('tempMain').textContent;var sub=document.getElementById('tempSub').textContent;document.getElementById('__tbProbe').textContent='TEMPCLR '+((f===''&&main==='--'&&sub==='--')?'OK':'BAD f='+f+' main='+main+' sub='+sub);"],
+  expect: ["TEMPCLR OK"],
+  ref: "清空摄氏输入：对侧华氏框清空，温度主/副显示复位 --，不留旧结果与烹饪建议；默认 180°C ⇒ 356°F 显示，注入失败不命中。"
+},
+{
+  slug: "food/cooking-converter",
+  afterLoad: true,
+  clicks: ["document.getElementById('tempF').value='';convertTemp('F');var c=document.getElementById('tempC').value;var main=document.getElementById('tempMain').textContent;document.getElementById('__tbProbe').textContent='TEMPCLR2 '+((c===''&&main==='--')?'OK':'BAD c='+c+' main='+main);"],
+  expect: ["TEMPCLR2 OK"],
+  ref: "反向清空华氏：摄氏框与温度显示一并复位 --，旧建议不残留。"
+},
+{
+  slug: "food/calc-concentration",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/calc-concentration.html','utf8');var tabs=h.match(/<button[^>]*role=\"tab\"[^>]*>/g)||[];var oldDiv=/<div class=\"tab[ \"]/.test(h);var ok=tabs.length===3&&!oldDiv&&/aria-selected=\"true\"/.test(h)&&/data-mode=/.test(h);document.getElementById('__tbProbe').textContent='MODETAB '+((ok)?'OK':'BAD tabs='+tabs.length+' oldDiv='+oldDiv);"],
+  expect: ["MODETAB OK"],
+  ref: "模式切换可访问性：三个模式为原生 button + role=tab + aria-selected + data-mode，旧的无语义 div 假按钮移除；方向键/Home/End 切换由 initModeTabs 绑定，焦点环与按键由真机覆盖。"
+},
+{
+  slug: "food/calc-concentration",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/calc-concentration.html','utf8');var ux=__tbFs.readFileSync(process.cwd()+'/js/tool-ux.js','utf8');var seg=h.slice(h.indexOf('function switchMode'));var ok=/setAttribute\\('aria-selected','true'\\)/.test(seg)&&/setAttribute\\('aria-selected','false'\\)/.test(seg)&&/MODE_LABELS\\[mode\\]\\.zh/.test(seg)&&/ArrowRight/.test(ux)&&/tabs\\[next\\]\\.click\\(\\)/.test(ux);document.getElementById('__tbProbe').textContent='MODEACT '+((ok)?'OK':'BAD');"],
+  expect: ["MODEACT OK"],
+  ref: "源码探针：switchMode 同步 aria-selected true/false 与双语标签；ArrowLeft/Right/Home/End 导航与 focus+click 由 js/tool-ux.js enhanceTabs 统一提供（页面不重复绑定，避免双跳）。桩环境不支持属性选择器与动态 DOM，真实选中态/标签切换/焦点由 Puppeteer 真机覆盖。"
+},
+{
+  slug: "food/food-calculator",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var segA=h.slice(h.indexOf('function addCalorieRow()'),h.indexOf('function removeCalorieRow'));var segB=h.slice(h.indexOf('function addBakeRow()'),h.indexOf('function removeLastBakeRow'));var ok=/calcCalorie\\(\\)/.test(segA)&&/calcBake\\(\\)/.test(segB);document.getElementById('__tbProbe').textContent='ROWRECALC '+((ok)?'OK':'BAD');"],
+  expect: ["ROWRECALC OK"],
+  ref: "新增行后立即重算：addCalorieRow 追加食材行后调 calcCalorie()，addBakeRow 追加材料行后调 calcBake()；旧实现只插行不刷新，热量/总量停留旧值。增删行后的真实汇总数值由 Puppeteer 真机覆盖。"
+},
+{
+  slug: "food/stats-ingredient",
+  inputs: {"data": "黑麦面包,80,6.5"},
+  expect: ["5.20", "20.80", "自定义标签值"],
+  ref: "第三列自定义每百克纤维：80 g × 6.5/100 = 5.20 g；占 25 g 推荐 = 20.80%；口径列标「自定义标签值」。库值不含黑麦面包，旧实现会跳过并列未收录。"
+},
+{
+  slug: "food/stats-ingredient",
+  inputs: {"data": "黑豆,100\n苹果,150"},
+  expect: ["8.70", "干重", "生重·可食部"],
+  ref: "口径标注：黑豆(干重)100 g → 8.70 g；苹果(生重·可食部)150 g → 3.60 g；口径列分别标注干重/生重，避免无口径套用。默认 燕麦/苹果/西兰花 不含这两个口径串，注入失败不命中。"
 }
 ];
 async function main() {
