@@ -162,6 +162,49 @@ function batch202StaticChecks(){
   return out;
 }
 
+// 第51批：design 五卡静态回归（预设等比 / 占位生命周期 / 汇总导出 / WCAG AAA / 渐变倒序）。
+function designBatch51StaticChecks() {
+  const ifc = fs.readFileSync(path.join(__dirname, "..", "tools", "design", "image-format-converter.html"), "utf8");
+  const grad = fs.readFileSync(path.join(__dirname, "..", "tools", "design", "gradient.html"), "utf8");
+  const cp = fs.readFileSync(path.join(__dirname, "..", "tools", "design", "color-picker.html"), "utf8");
+  return [
+    {
+      name: "IFC 缩略图/头像预设锁定时按原图比例以长边等比缩放",
+      ok: /thumb:\s*\{[^}]*max:300/.test(ifc) && /avatar:\s*\{[^}]*max:200/.test(ifc)
+        && /first\.width \/ first\.height/.test(ifc)
+        && /ratio >= 1\) \{ nw = p\.max; nh = Math\.max\(1, Math\.round\(p\.max \/ ratio\)\)/.test(ifc)
+        && /缩略图 长边300px/.test(ifc) && /头像 长边200px/.test(ifc),
+    },
+    {
+      name: "IFC 追加文件不再用全局代次作废旧占位，按 slot 存活标记取消",
+      ok: /__alive: true/.test(ifc)
+        && (ifc.match(/!slot\.__alive/g) || []).length >= 4
+        && /dead\.__alive = false/.test(ifc)
+        && /state\.files\.forEach\(function\(slot\) \{ slot\.__alive = false; \}\)/.test(ifc)
+        && !/state\.loadGen !== loadGen/.test(ifc),
+    },
+    {
+      name: "IFC 汇总导出选择器带 # 且成功行展示实际编码与回退、未完成行注明待转换",
+      ok: /exportTable\('#__ifcTable'/.test(ifc)
+        && /fmt: r \? \(r\.format \|\| state\.targetFormat\)/.test(ifc)
+        && /r\.fallback/.test(ifc) && /回退自/.test(ifc) && /待转换/.test(ifc),
+    },
+    {
+      name: "GRAD 显式位置按此前最大已指定位置钳制，并导出解析探针",
+      ok: /let maxSpec=out\[0\]\.pos;/.test(grad)
+        && /if\(out\[i\]\.pos<maxSpec\) out\[i\]\.pos=maxSpec;/.test(grad)
+        && /window\.__gradParseProbe = parseGradient;/.test(grad),
+    },
+    {
+      name: "CP 对比度输出 AA/AAA 四档阈值且 FAQ 与结构化数据口径一致",
+      ok: /const aaNormal = ratio >= 4\.5, aaLarge = ratio >= 3, aaaNormal = ratio >= 7, aaaLarge = ratio >= 4\.5;/.test(cp)
+        && /AAA 正常文字（7:1）/.test(cp) && /AAA 大号文字（4.5:1）/.test(cp)
+        && (cp.match(/7:1/g) || []).length >= 2
+        && /AA（正常文字 4\.5:1、大号文字 3:1）与 AAA（正常文字 7:1、大号文字 4\.5:1）/.test(cp),
+    },
+  ];
+}
+
 function designRework648StaticChecks() {
   const src = fs.readFileSync(SVG_PATH, "utf8");
   const i = src.indexOf("function generate(");
@@ -726,6 +769,20 @@ const CASES = [
     expect: ["conic-gradient(from 45deg, #0f172a 0deg 90deg, transparent 90deg 180deg, #0f172a 180deg 270deg, transparent 270deg 360deg)"],
     ref: "菱形图案：修复前 `diamonds` 与 `triangles` 共用同一条 45° 双层 linear-gradient 串（输出完全相同）；"
       + "修复后 `diamonds` 走 conic-gradient 四象限交替（from 45deg 形成菱形平铺）。默认 triangles 不含 `conic-gradient` ⇒ 判别明确。",
+  },
+  {
+    // 第51批：倒序显式位置之前紧邻缺省时，须回退到此前最大已指定位置，不能与 null 比较。
+    slug: "design/gradient",
+    clicks: ["var g=__gradParseProbe('linear-gradient(#000 80%, #aaa, #fff 20%)');var p=(g&&g.stops||[]).map(function(s){return s.pos;}).join(',');document.getElementById('__tbProbe').textContent='GDESC='+p;"],
+    expect: ["GDESC=80,80,80"],
+    ref: "第51批：旧实现先做单调回退时与前一缺省项 null 比较，20% 未回退到 80%，中间项被插值成 50%（80,50,20）。修复后显式位置按此前最大已指定位置 80 钳制，缺省中间项在 80–80 间插值 ⇒ 80,80,80。"
+  },
+  {
+    // 第51批：多个连续缺省项在相邻显式位置间均匀插值（回归正常升序路径）。
+    slug: "design/gradient",
+    clicks: ["var g=__gradParseProbe('linear-gradient(#000, #aaa, #bbb, #fff 100%)');var p=(g&&g.stops||[]).map(function(s){return s.pos;}).join(',');document.getElementById('__tbProbe').textContent='GMID='+p;"],
+    expect: ["GMID=0,33,67,100"],
+    ref: "第51批：首尾缺省分别落 0/100，中间两个缺省项在 0–100 间三等分 ⇒ round(100/3)=33、round(200/3)=67。node 独立复算一致。"
   },
   {
     slug: "design/grid-pattern",
@@ -4015,7 +4072,7 @@ async function main() {
     }
   }
 
-  const stat = designRework648StaticChecks().concat(batch202StaticChecks(), metronomeStaticChecks(), asciiHistoryGuardChecks(), dotPatternEventBindingChecks(), copyFeedbackStaticChecks(), favoriteAndLayerChecks(), colorDeepDiveContrastFaqChecks(), fontPairingCjkStackChecks(), fontPreviewPlatformChecks(), paletteSourceChecks(), imagePickerStaticChecks(), colorPickerBatch1StaticChecks());
+  const stat = designRework648StaticChecks().concat(batch202StaticChecks(), metronomeStaticChecks(), asciiHistoryGuardChecks(), dotPatternEventBindingChecks(), copyFeedbackStaticChecks(), favoriteAndLayerChecks(), colorDeepDiveContrastFaqChecks(), fontPairingCjkStackChecks(), fontPreviewPlatformChecks(), paletteSourceChecks(), imagePickerStaticChecks(), colorPickerBatch1StaticChecks(), designBatch51StaticChecks());
   const staticFails = stat.filter((s) => !s.ok);
   for (const s of staticFails) console.log("❌ [static] " + s.name);
 
