@@ -103,7 +103,7 @@ for (const t of targets) {
   const resultCapturer = { innerHTML: "" };
   const inputs = {};
   for (const k in defaults) {
-    inputs[k] = { value: defaults[k] };
+    inputs[k] = { value: defaults[k], addEventListener() {}, appendChild() {}, querySelectorAll: () => [] };
   }
   const elements = Object.assign({}, inputs, { result: resultCapturer });
   const document = {

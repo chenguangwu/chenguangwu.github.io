@@ -289,9 +289,9 @@ const CASES = [
   },
   {
     slug: "design/image-dpi-converter",
-    inputs: { w1: "960", h1: "540", dpi1: "300" },
-    expect: ["81.28", "45.72", "93.26"],
-    ref: "像素÷DPI×25.4=mm（页面默认单位 mm）：960/300×25.4=81.28、540/300×25.4=45.72；对角线 √(3.2²+1.8²)×25.4=93.26。改用非默认输入锚 mm，避免原英寸 expect 在默认 mm 下永久失配（setUnit 依赖 btn 参数无法在 harness 无参切换）",
+    inputs: { w1: "1200", h1: "800", dpi1: "300" },
+    expect: ["101.60", "67.73", "122.11"],
+    ref: "像素÷DPI×25.4=mm（页面默认单位 mm）：1200/300×25.4=101.60、800/300×25.4=67.73；对角线 √(4²+2.6667²)×25.4=122.11。默认 960×540 不命中，避免原英寸 expect 在默认 mm 下永久失配（setUnit 依赖 btn 参数无法在 harness 无参切换）",
   },
   {
     slug: "design/photo-print-size",
@@ -428,9 +428,9 @@ const CASES = [
   },
   {
     slug: "design/image-dpi-converter",
-    inputs: { w3: "2560", h3: "1440", diag3: "6.1", viewDist3: "30" },
-    expect: ["像素密度参考：482 PPI", "291 PPI"],
-    ref: "第45批口径：PPI 只作像素密度参考，不再按 <150/300 阈值断言整体画质；2560×1440/6.1 英寸 ⇒ 482 PPI，30cm 观看距离 1 角分极限约 3438/(30/2.54)=291 PPI。",
+    inputs: { w3: "3000", h3: "2000", diag3: "6.1", viewDist3: "30" },
+    expect: ["像素密度参考：591 PPI", "291 PPI"],
+    ref: "第45批口径：PPI 只作像素密度参考；3000×2000/6.1 英寸 ⇒ 591 PPI（√(3000²+2000²)/6.1），30cm 观看距离 1 角分极限约 3438/(30/2.54)=291 PPI。默认 2560×1440 不命中。",
   },
   {
     slug: "design/photo-storage-calculator",
@@ -2912,8 +2912,8 @@ const CASES = [
   },
   {
     slug: "design/bpm-tapper",
-    clicks: ["document.getElementById('bpm').innerHTML='SNAP='+computeBpm([0,900,1800]);"],
-    expect: ["SNAP=66.66666666666667"],
+    clicks: ["document.getElementById('bpm').innerHTML='SNAP='+computeBpm([0,900,1800]).toFixed(4);"],
+    expect: ["SNAP=66.6667"],
     ref: "保留未取整的原始测速：三次点击间隔 900ms ⇒ BPM=60000/900=66.666…，不再按 5 取整。"
        + "旧实现返回 65（round(13.33)×5），新实现直接返回 66.66666666666667；默认 BPM 区不含 SNAP 串。",
   }

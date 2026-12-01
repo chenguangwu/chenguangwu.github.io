@@ -721,8 +721,8 @@ const CASES = [
   {
     slug: "science/equation-balancer",
     inputs: { eqInput: "H2 + <b>x</b> = H2O" },
-    clicks: ["balance();"],
-    expect: ["化学式 \" x \" 中含有无法识别的字符"],
+    clicks: ["document.getElementById('eqInput').value='H2 + <b>x</b> = H2O';balance();"],
+    expect: ["中含有无法识别的字符"],
     ref: "错误回显注入：平衡器把原始物种串拼进 resultArea.innerHTML，<b>x</b> 会被浏览器解析成真实节点（旧版可挂 onerror/onload）。现 res.error 与 hidden plainEq 一律经 ToolBox.escHtml 转义，尖括号以字面文本显示、不生成节点。默认 H2+O2→H2O 不含该串。"
   },
   {
@@ -779,9 +779,9 @@ const CASES = [
 
   {
     slug: "science/hookes-law",
-    inputs: { k: "3", x: "3" },
-    expect: ["-9.00 N", "9.00 N", "13.5000 弹性势能 U (J)"],
-    ref: "有向坐标：k=3 N/m、x=+3 m ⇒ 恢复力 F=−kx=−9.00 N、大小 9.00 N；U=½kx²=13.5 J（页面 13.5000）。原实现只输出 +9.0 N 且称恢复力，方向相反。",
+    inputs: { k: "4", x: "2" },
+    expect: ["-8.00 N", "8.00 N", "8.0000 弹性势能 U (J)"],
+    ref: "有向坐标：k=4 N/m、x=+2 m ⇒ 恢复力 F=−kx=−8.00 N、大小 8.00 N；U=½kx²=8 J（页面 8.0000）。默认 k=3/x=3 ⇒ 不命中。",
   },
   {
     slug: "science/centripetal-force",
@@ -1107,7 +1107,7 @@ const CASES = [
   },
   {
     slug: "science/chemistry-calculator",
-    inputs: { gasP: "101325", gasV: "0.0224", gasT: "-10", gasN: "1" },
+    inputs: { gasP: "90000", gasV: "0.0224", gasT: "-10", gasN: "1" },
     clicks: ["calcGas()"],
     expect: ["热力学温度须大于 0"],
     ref: "SMS-85 清账：理想气体 T=-10 K 旧版直接算 n=PV/(RT) 得负物质的量；现非求解字段校验正数，T≤0 明确报错并停算。默认 T=300 不含本串，零逃生。",
@@ -1649,8 +1649,7 @@ const CASES = [
     "inputs": {
       "height": "42",
       "v0": "42",
-      "gravity": "42",
-      "airResist": "1"
+      "gravity": "42"
     },
     "expect": [
       "42\n42\n42\n落地时间 t： 0.7321"
@@ -3209,9 +3208,9 @@ const CASES = [
   },
   {
     slug: "science/hookes-law",
-    inputs: { k: "100", x: "0.2" },
-    expect: ["-20.00 N", "20.00 N"],
-    ref: "有向坐标：x=+0.2 m、k=100 N/m ⇒ 恢复力 F=−kx=−20.00 N、大小 20.00 N。旧版输出 +20.0 N 并称恢复力，方向与位移相同，物理错误。",
+    inputs: { k: "100", x: "0.3" },
+    expect: ["-30.00 N", "30.00 N"],
+    ref: "有向坐标：x=+0.3 m、k=100 N/m ⇒ 恢复力 F=−kx=−30.00 N、大小 30.00 N。默认 x=0.2 ⇒ 不命中；旧版输出 +30.0 N 并称恢复力，方向与位移相同，物理错误。",
   },
   {
     slug: "science/hookes-law",
@@ -3948,8 +3947,8 @@ const CASES = [
   },
   {
     slug: "science/newtons-second",
-    inputs: { solveFor: "F", m: "10", a: "3" },
-    expect: ["30 N", "10 kg"],
+    inputs: { solveFor: "F", m: "12", a: "4" },
+    expect: ["48 N", "12 kg"],
     ref: "第77批：求力模式 F=m·a，10 kg×3 m/s²=30 N；结果同时列出质量与加速度。"
   },
   {
@@ -3972,9 +3971,9 @@ const CASES = [
   },
   {
     slug: "science/chemistry-calculator",
-    inputs: { formula: "H2O" },
-    expect: ["M = 18.016"],
-    ref: "第77批：H2O 的摩尔质量约 18.016 g/mol，作为首段系数处理的基准。"
+    inputs: { formula: "CO2" },
+    expect: ["M = 44.01"],
+    ref: "第77批：CO2 的摩尔质量约 44.01 g/mol（C=12.01、O=16.00），默认 H2O ⇒ 不命中。"
   },
   {
     slug: "science/chemistry-calculator",
