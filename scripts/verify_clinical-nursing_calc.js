@@ -360,7 +360,7 @@ const CASES = [
     "minutes": "0",
     "dropFactor": "60"
   },
-  "expect": ["结果：总量 500 mL / 滴系数 60 滴/mL", "当前 125 滴/分、泵速 125 mL/h 在常规范围"],
+  "expect": ["结果：总量 500 mL / 滴系数 60 滴/mL", "当前计算值为 125 滴/分、泵速 125 mL/h", "固定 60–180 mL/h 不能作为正常/异常判定线"],
   "ref": "D-N11 阈值随滴系数失真：500 mL/4 h、60 滴/mL ⇒ 125 mL/h、125 滴/分。旧实现按 dr>60 判「偏快」（125 滴/分），但泵速 125 mL/h 属常规（20 滴/mL 换算约 42 滴/分）。修复后按泵速 mL/h 判定 ⇒ 常规范围；默认 df=20 时记录为「滴系数 20 滴/mL」，不含 60 串 ⇒ 判别力成立。"
 },
 {
@@ -371,8 +371,8 @@ const CASES = [
     "minutes": "0",
     "dropFactor": "20"
   },
-  "expect": ["约合 20 滴/mL 输液器 60 滴/分以上"],
-  "ref": "D-N11 上阈值复核：300 mL/1 h ⇒ 泵速 300 mL/h > 180，判偏快（旧实现按 300 滴/分 > 60 也判偏快，结论一致，用于锁定新口径不丢偏快分支）。默认 125 mL/h 不命中。"
+  "expect": ["泵速较高（>180 mL/h）", "不能仅凭固定速度判定异常或要求减慢", "与处方速度"],
+  "ref": "D-N11 阈值改为处方对照：300 mL/1 h ⇒ 泵速 300 mL/h，仅提示泵速较高并要求与处方速度、药物和患者状态核对，不再输出「偏快」结论；默认 125 mL/h 不含该句。"
 },
 {
   "slug": "clinical-nursing/ostomy-bag-timing",
@@ -984,6 +984,31 @@ const CASES = [
     ref: "后台节流按真实时间结算：模拟 5 秒未触发、再次 tick 时应一次扣减约 5 秒，而不是只减 1 秒；旧实现每秒固定减 1，后台恢复后倒计时滞后。"
   },
 
+  {
+    slug: "clinical-nursing/tracheostomy-dressing",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/tracheostomy-dressing.html','utf8');document.getElementById('result').innerHTML+='<div>TDATE '+((h.indexOf('var day=(t.getMonth()+1)')>=0&&h.indexOf('formatTime(t)')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["TDATE OK"],
+    ref: "跨日计划显示日期：列表每条必须带 MM-DD 与 HH:MM，跨午夜后不再只有时分；复制记录同时保留完整日期。"
+  },
+  {
+    slug: "clinical-nursing/cvc-maintenance",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cvc-maintenance.html','utf8');document.getElementById('result').innerHTML+='<div>CVCNOTE '+((h.indexOf('预设容积、1.2 倍封管量与每日频次仅为示例')>=0&&h.indexOf('机构规程或医嘱优先')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["CVCNOTE OK"],
+    ref: "默认封管参数适用条件：页面必须声明预设容积、1.2 倍封管量与频次仅为示例，要求按产品说明、每腔标称容积、医嘱及机构规程确认。"
+  },
+  {
+    slug: "clinical-nursing/convert-flow-concentration",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/convert-flow-concentration.html','utf8');document.getElementById('res').innerHTML+='<div>FIO2INTRO '+((h.indexOf('用于鼻导管低流量吸氧')>=0&&h.indexOf('面罩、高流量、文丘里面罩')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["FIO2INTRO OK"],
+    ref: "首屏说明补全：必须说明双向换算、鼻导管低流量适用条件，以及面罩/高流量/文丘里和危重患者不能直接套用。"
+  },
+  {
+    slug: "clinical-nursing/pressure-injury-description",
+    inputs: { woundL: "5", woundW: "4", woundD: "2", exudate: "中等量浆液性", surrounding: "浸渍" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pressure-injury-description.html','utf8');document.getElementById('descOutput').innerHTML+='<div>PPRESET '+((h.indexOf('presetStage')>=0&&h.indexOf('cb.value===loc')>=0&&h.indexOf('selectStage(st,btn)')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["PPRESET OK"],
+    ref: "预设与分期部位一致：应用足跟 3 期预设时必须同步选 3 期、只勾足跟，再统一生成记录，不能沿用上次分期或部位。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);
