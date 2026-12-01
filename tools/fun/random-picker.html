@@ -143,7 +143,7 @@
 <div class="card tool-card-accent" style="--tool-accent:#EC4899;">
     <h2 data-zh="🎲 随机选择器">🎲 Random Picker</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">选项按换行分割并去首尾空白、滤空行；不放回模式维护候选池，抽中即从池中移除；15 轮 × 80ms 快速滚动仅为视觉动画。种子留空时用 Web Crypto 安全随机直接抽取，不生成可复算种子；填写种子时进入可复现模式（结果可由种子预测），同种子 + 同列表复算一致；历史记录保留最近 20 条</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">选项按换行分割并去首尾空白、滤空行，每行一条；不放回模式维护按行候选池，抽中即移除该条（重复行只删抽中的一份，剩余数量逐条扣减）；15 轮 × 80ms 快速滚动仅为视觉动画。种子留空时用 Web Crypto 安全随机直接抽取，不生成可复算种子；填写种子时进入可复现模式（结果可由种子预测），同种子 + 同列表复算一致；历史记录保留最近 20 条</div>
   <p class="formula-desc" data-zh="本工具为纯前端在线工具，数据在浏览器本地处理、不上传服务器，依据对应领域标准与规范进行计算或处理，结果仅供参考。 工具名称：随机选择器 - 娱乐游戏领域的在线工具。">Pick one item at random from your options, with multiple draws and a no-repeat mode — for deciding where to eat or who speaks first.</p>
 </div>
 
@@ -157,6 +157,7 @@
 吃沙拉
 不吃</textarea>
     <label style="margin-top:8px;"><input type="checkbox" id="unique" style="width:auto;display:inline-block;vertical-align:middle;"> 不重复抽取</label>
+    <p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">选项按每行一条参与抽取：同一行重复出现即视为重复条目，被选中的概率按重复份数加权；勾选「不重复抽取」后每次只移除抽中的那一条，剩余数量按行逐条扣减，而不是一次性删除所有相同文字。</p>
     <div class="input-row" style="max-width:260px;margin-top:6px;">
       <label for="seed">随机种子（可选，留空用安全随机）：</label>
       <input type="text" id="seed" placeholder="留空=安全随机、不可复算；填写=可复现（同种子可预测）">
@@ -320,7 +321,9 @@ function start(){
       if(picked==null){clearInterval(drawTimer);drawTimer=null;document.getElementById('output').innerHTML='<p style="color:var(--danger)">安全随机不可用，未执行抽取。</p>';return;}
       r.textContent=picked;
       if(unique){
-        pool=pool.filter(x=>x!==picked);
+        // 按行移除一条：重复行只删抽中的那一份，剩余数量随每次抽取 -1，与行模型一致。
+        var pi=pool.indexOf(picked);
+        if(pi>=0)pool.splice(pi,1);
       }
       history=history||[];
       history.unshift(picked);

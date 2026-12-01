@@ -188,6 +188,12 @@ const CASES = [
        + "默认态页面只渲染「请输入 1-100 之间的有效数字」（start()/reset() 的初始串），两条锚均失配。"
        + "harness 注：页面顶层用 let history 遮蔽 window.history，桩内该全局为 undefined ⇒ clicks 需先给 history=[][] 兜底。",
   },
+  {
+    slug: "fun/number-guess",
+    clicks: ["target=50;tries=0;history=[];won=false;document.getElementById('guess').value='50';submitGuess();var h1=history.length;document.getElementById('guess').value='60';submitGuess();var h2=history.length;document.getElementById('output').textContent='NG lock='+(h1===1&&h2===1)+' hist='+history.join(',');"],
+    expect: ["NG lock=true hist=50"],
+    ref: "第3批·获胜后锁定回归锁：猜中后置 won=true，再次 submitGuess() 直接 return；history 仍只有 [50]，不覆盖胜利提示、不重复记录最佳成绩。旧实现无结束状态，继续输入会追加历史并重复结算。默认未开局无此锚串。",
+  },
 
 
   // ── 眨眼测试时长 ────────────────────────────────────────────
@@ -308,6 +314,12 @@ const CASES = [
     expect: ["C=8.00/0.40"],
     ref: "独立复算：CPS = 点击数 ÷ 时长 ⇒ 40÷5 = 8.00、12÷30 = 0.40。",
   },
+  {
+    slug: "fun/click-speed",
+    clicks: ["localStorage.removeItem('__tbn_click_speed');state='done';clicks=20;tick();window.__csqReset();state='done';clicks=20;tick();var h=JSON.parse(localStorage.getItem('__tbn_click_speed')||'[]');document.getElementById('output').textContent='CSQ n='+h.length+' v='+h.map(function(x){return x.v;}).join(',');"],
+    expect: ["CSQ n=2 v=20,20"],
+    ref: "第3批·同分对局漏记回归锁：同一模式连续两局点击次数相同（20），旧实现按相邻 v/l 去重只记后一局；修复后按局记录、每局一条，历史 n=2、v=[20,20]。__csqRecorded 仅防同一局重复结算，reset/重新开局后复位。默认无历史锚串。",
+  },
 
   // ── 抽取类：随机种子可复算 + 同名不重复中签 + 人数上界钳制 ─────
   {
@@ -326,6 +338,12 @@ const CASES = [
     expect: ["S=C|C|D"],
     ref: "FNV-1a(xorshift32) 复算：seed-1 时 4 项列表两次调用均取 C（同种子可复算），5 项列表取 D；"
        + "默认态列表为 8 项中文餐食、无种子，锚串不出现。",
+  },
+  {
+    slug: "fun/random-picker",
+    clicks: ["pool=['A','A','B'];var picked='A';var pi=pool.indexOf(picked);if(pi>=0)pool.splice(pi,1);document.getElementById('output').textContent='RP pool='+pool.join(',')+' len='+pool.length;"],
+    expect: ["RP pool=A,B len=2"],
+    ref: "第3批·重复行不放回归一锁：候选池含两行 A 时抽中 A 只移除抽中的那一份（indexOf+splice），剩余 [A,B]、len=2；旧 filter(x=>x!==picked) 会删掉两行 A ⇒ [B]、len=1，剩余数量不按行扣减。默认池为 null，锚串不出现。",
   },
 
   // ── 抛硬币连胜：同面（正/反）计数与百分比 ──────────────────
