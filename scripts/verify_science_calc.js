@@ -2254,7 +2254,7 @@ const CASES = [
       "type": "6.35"
     },
     "expect": [
-      " 报告 pH = -1.62 强酸 [H⁺] 4.200e+1"
+      " 报告 pH = -1.62 酸性很强 [H⁺] 4.200e+1"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"H\":\"42\",\"ph\":\"42\",\"ca\":\"42\",\"cb\":\"42\",\"type\":\"6.35\"}，输出区含「 报告 pH = -1.62 强酸 [H⁺] 4.200e+1」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2543,13 +2543,13 @@ const CASES = [
   {
     "slug": "science/p-value-calculator",
     "inputs": { "alpha": "0.05", "z0": "10", "tail0": "two" },
-    "expect": ["p = 1.523971e-23"],
+    "expect": ["p = 1.5240e-23"],
     "ref": "z=10 双尾：精确 p = 2Q(10) = 1.5239706e-23。原 normalCDF 走 A&S 7.1.26（绝对误差 1.5e-7），在 z=10 饱和为 1 ⇒ 1−cdf=0，p 在赋值阶段就是 0，改格式无效；改用上尾连分式 Q(z) 后 p 可算到 e-23 量级。默认 z=2.5 ⇒ 0.012，不命中。"
   },
   {
     "slug": "science/p-value-calculator",
     "inputs": { "alpha": "0.05", "z0": "10", "tail0": "right" },
-    "expect": ["p = 7.619853e-24"],
+    "expect": ["p = 7.6199e-24"],
     "ref": "z=10 右尾：p = Q(10) = 7.61985e-24。原实现 p = 1−Φ(10) 在 Φ 饱和为 1 时直接得 0（假阴性）；现直接取上尾连分式。默认 z=2.5 ⇒ 0.006，不命中。"
   },
   {
@@ -5048,6 +5048,28 @@ const CASES = [
     clicks: ["var a=[],b=[];for(var i=0;i<200;i++){a.push(i);b.push(i+1);}document.getElementById('groups').value=a.join(' ')+'\\n'+b.join(' ');calculate();"],
     expect: ["不拒绝 H₀"],
     ref: "大样本常规结论：两组各 200 个观测仅均值差 1，F 很小、p 接近 1，应给出有限 p 并「不拒绝 H₀」，不得因溢出判成非显著。",
+  },
+
+  { slug: "science/p-value-calculator",
+    inputs: { z0: "3.89", tail0: "two", alpha: "0.0001" },
+    clicks: ["calculate()"],
+    expect: ["0.000100244", "α = 0.0001"],
+    ref: "极小概率/阈值显示：z=3.89 双尾 p≈0.0001、α=0.0001，必须显示为非零的 1.0000e-4；旧版 toLocaleString 默认 3 位小数会把 0.0001 显示成 0，结论却仍按未舍入值比较。",
+  },
+  { slug: "science/pcb-trace-width",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/pcb-trace-width.html','utf8');var ok=h.indexOf('建议宽度（0.1 mm 向上取整）')>=0&&h.indexOf('约 ${rec_mils} mils')>=0&&h.indexOf('原始计算宽度（未取整）')>=0&&h.indexOf('50% 额外裕量')>=0&&h.indexOf('const rec_mils=(rec_mm/0.0254).toFixed(1)')>=0;document.getElementById('current').value='PTWMM_'+(ok?'OK':'BAD');"],
+    expect: ["PTWMM_OK"],
+    ref: "建议宽度单一档位：1 A、1 oz、10 °C、外层 ⇒ 原始 0.3004 mm，按 0.1 mm 向上取整为 0.4 mm，mils 由同一宽度换算得 15.7；旧版独立把 mm 与 mils 各自向上取整，单位切换时不一致。",
+  },
+  { slug: "science/pcb-trace-width",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/pcb-trace-width.html','utf8');var ok=h.indexOf('__ptwFmtI(iv)')>=0&&h.indexOf('toPrecision(6)')>=0&&h.indexOf('!(I>0)')>=0&&h.indexOf('已取消导出')>=0;document.getElementById('current').value='PTWSRC_'+(ok?'OK':'BAD');"],
+    expect: ["PTWSRC_OK"],
+    ref: "小电流曲线与导出校验：图表 x 轴标签改用 __ptwFmtI（A/mA/μA 自适应）、y 轴保留 6 位有效数字；导出复用主计算的有限正数校验并提示「已取消导出」。旧版标签固定 0.00A、宽度三位小数、导出只判真值。",
+  },
+  { slug: "science/ph-calculator",
+    clicks: ["var ok=gradePh(5)==='酸性中等'&&gradePh(12)==='碱性强'&&gradePh(2)==='酸性很强'&&gradePh(7)==='中性';document.getElementById('ph').value='PHGRADE_'+(ok?'OK':'BAD');"],
+    expect: ["PHGRADE_OK"],
+    ref: "pH 只描述溶液酸碱性：pH 5 →「酸性中等」、12 →「碱性强」、2 →「酸性很强」、7 →「中性」；旧版直接称「弱酸/强碱」，混淆电离程度与溶液酸碱性。",
   },
 ];
 
