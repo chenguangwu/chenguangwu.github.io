@@ -329,18 +329,37 @@ var HP_TABLE = [
 ];
 
 function calcAC() {
-  var area = parseFloat(document.getElementById('area').value) || 0;
-  var height = parseFloat(document.getElementById('height').value) || 2.8;
+  var areaRaw = document.getElementById('area').value.trim();
+  var area = parseFloat(areaRaw);
+  var heightRaw = document.getElementById('height').value.trim();
+  var height = parseFloat(heightRaw);
+  var heightDefault = false;
+  if (heightRaw === '' || isNaN(height)) { height = 2.8; heightDefault = true; }
   var dir = document.getElementById('direction').value;
   var floorPos = document.getElementById('floor').value;
-  var winCount = parseInt(document.getElementById('windows').value) || 0;
+  var winRaw = document.getElementById('windows').value.trim();
+  var winCount = parseInt(winRaw, 10);
+  if (isNaN(winCount)) winCount = 0;
   var usage = document.getElementById('usage').value;
   var insul = document.getElementById('insulation').value;
 
-  if (area <= 0) {
-    // ACCLR：面积为空/非法时清掉上一次的匹数/制冷需求/计算依据
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ 请填写大于 0 的房间面积</p>';
+  function failAC(msg) {
+    lastResultText = '';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ ' + msg + '</p>';
     ToolBox.showToast(i18nText('toast.msg852'), 'warning');
+  }
+
+  if (!isFinite(area) || area <= 0) {
+    // ACCLR：面积为空/非法时清掉上一次的匹数/制冷需求/计算依据
+    failAC('请填写大于 0 的房间面积');
+    return;
+  }
+  if (!isFinite(height) || height <= 0) {
+    failAC('层高须为大于 0 的正数（标准层高 2.8 m，留空时按默认 2.8 m 计）');
+    return;
+  }
+  if (winCount < 0) {
+    failAC('窗户数量不能为负数，请检查输入');
     return;
   }
 
@@ -360,15 +379,18 @@ function calcAC() {
   var totalW = base * heightFactor * dirF * floorF * winFactor * insulF;
   var wPerSqm = totalW / area;
 
-  /* 推荐匹数 (向上取整到合适匹数) */
+  /* 推荐匹数 (向上取整到合适匹数)；超出表内最大容量时不再兜底选最大机型 */
+  var maxW = HP_TABLE[HP_TABLE.length - 1].w;
+  var overRange = totalW > maxW;
   var recHP = null;
-  for (var i = 0; i < HP_TABLE.length; i++) {
-    if (HP_TABLE[i].w >= totalW * 0.95) {
-      recHP = HP_TABLE[i];
-      break;
+  if (!overRange) {
+    for (var i = 0; i < HP_TABLE.length; i++) {
+      if (HP_TABLE[i].w >= totalW * 0.95) {
+        recHP = HP_TABLE[i];
+        break;
+      }
     }
   }
-  if (!recHP) recHP = HP_TABLE[HP_TABLE.length - 1];
 
   /* 备选方案 */
   var altHP = null;
@@ -386,23 +408,30 @@ function calcAC() {
   var floorLabel = {top:'顶楼', middle:'中间楼层', ground:'一楼'};
   var insulLabel = {good:'好', normal:'一般', poor:'差'};
 
+  var heightNote = heightDefault ? '（默认 2.8 m）' : '';
   lastResultText = '空调匹数推荐\n'
-    + '房间面积: ' + area + 'm², 层高: ' + height + 'm\n'
+    + '房间面积: ' + area + 'm², 层高: ' + height + 'm' + heightNote + '\n'
     + '朝向: ' + dirLabel[dir] + ', 楼层: ' + floorLabel[floorPos] + '\n'
     + '窗户: ' + winCount + '扇, 用途: ' + usageLabel[usage] + '\n'
     + '保温: ' + insulLabel[insul] + '\n'
-    + '计算制冷量需求: ' + Math.round(totalW) + 'W (' + wPerSqm.toFixed(0) + 'W/m²)\n'
-    + '推荐匹数: ' + recHP.label + ' (' + recHP.w + 'W, ' + recHP.type + ')';
+    + '计算制冷量需求: ' + Math.round(totalW) + 'W (' + wPerSqm.toFixed(0) + 'W/m²)\n';
+  if (overRange) {
+    lastResultText += '提示: 估算制冷量已超出本表最大机型（5 匹 / 12000 W）覆盖范围，建议多台组合或做专业负荷计算。';
+  } else {
+    lastResultText += '推荐匹数: ' + recHP.label + ' (' + recHP.w + 'W, ' + recHP.type + ')';
+  }
 
+  var recLabel = overRange ? '超范围' : recHP.label;
+  var recType = overRange ? '建议多台组合' : recHP.type;
   var html = '<div class="stat-grid">'
-    + '<div class="stat-card"><div class="val" style="color:var(--primary);">' + recHP.label + '</div><div class="lbl">推荐匹数</div></div>'
+    + '<div class="stat-card"><div class="val" style="color:var(--primary);">' + recLabel + '</div><div class="lbl">推荐匹数</div></div>'
     + '<div class="stat-card"><div class="val">' + Math.round(totalW) + '</div><div class="lbl">制冷需求 (W)</div></div>'
     + '<div class="stat-card"><div class="val">' + wPerSqm.toFixed(0) + '</div><div class="lbl">单位面积 (W/m²)</div></div>'
-    + '<div class="stat-card"><div class="val">' + recHP.type + '</div><div class="lbl">推荐类型</div></div>'
+    + '<div class="stat-card"><div class="val">' + recType + '</div><div class="lbl">推荐类型</div></div>'
     + '</div>';
 
   html += '<div class="ref-card"><h4>计算依据</h4>';
-  html += '<p>基础负荷: ' + BASE_W[usage] + 'W/m² × ' + area + 'm² = ' + Math.round(base) + 'W</p>';
+  html += '<p>基础负荷: ' + BASE_W[usage] + 'W/m² × ' + area + 'm² = ' + Math.round(base) + 'W' + heightNote + '</p>';
   html += '<div class="factor-bar"><span>层高修正</span><div class="bar"><div class="fill" style="width:' + (heightFactor * 80) + '%;"></div></div><span>×' + heightFactor.toFixed(2) + '</span></div>';
   html += '<div class="factor-bar"><span>朝向修正</span><div class="bar"><div class="fill" style="width:' + (dirF * 80) + '%;"></div></div><span>×' + dirF.toFixed(2) + '</span></div>';
   html += '<div class="factor-bar"><span>楼层修正</span><div class="bar"><div class="fill" style="width:' + (floorF * 80) + '%;"></div></div><span>×' + floorF.toFixed(2) + '</span></div>';
@@ -410,11 +439,15 @@ function calcAC() {
   html += '<div class="factor-bar"><span>保温修正</span><div class="bar"><div class="fill" style="width:' + (insulF * 80) + '%;"></div></div><span>×' + insulF.toFixed(2) + '</span></div>';
   html += '</div>';
 
-  html += '<p>推荐: <strong>' + recHP.label + '</strong> (制冷量 ' + recHP.w + 'W, ' + recHP.type + ')</p>';
+  if (overRange) {
+    html += '<p style="color:var(--danger);">⚠ 估算制冷量约 ' + Math.round(totalW) + ' W，已超出本表最大机型（5 匹 / ' + maxW + ' W）覆盖范围，本表不再给出兜底机型；建议采用多台机组组合，或由专业人员按围护结构传热、人员设备发热与新风量做正式负荷计算。</p>';
+  } else {
+    html += '<p>推荐: <strong>' + recHP.label + '</strong> (制冷量 ' + recHP.w + 'W, ' + recHP.type + ')</p>';
+  }
   if (altHP) {
     html += '<p>备选: <strong>' + altHP.label + '</strong> (制冷量 ' + altHP.w + 'W，适合预算有限或制冷需求稍低的情况)</p>';
   }
-  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">注：以上为估算值，实际选型请咨询专业空调销售人员。</p>';
+  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">注：朝向、楼层、窗数与保温均为经验修正系数，未逐项计入围护结构传热、人员设备发热与新风负荷；以上仅为初估，实际选型请结合现场勘测、设备工况与专业销售人员意见确定。</p>';
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
 }
 
