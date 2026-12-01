@@ -434,6 +434,10 @@ const wordBanks = {
 
 let currentCategory = 'animals';
 let currentDifficulty = 'easy';
+// 本局锁定的分类/难度：开局快照，进行中切换只更新「下一局」待选项，不污染本轮题目与战绩标注。
+let sessionCategory = 'animals';
+let sessionDifficulty = 'easy';
+function wsEn(){ try{ return (typeof TBKit!=='undefined'&&TBKit.util.isEn()) || /[?&]lang=en/i.test(location.search); }catch(e){ return /[?&]lang=en/i.test(location.search); } }
 let currentWord = null;
 let score = 0;
 let round = 0;
@@ -474,12 +478,18 @@ function switchTab(tab, btn){
 }
 
 function setCategory(cat, btn){
+  if(gameActive){
+    ToolBox.showToast(wsEn()?'This category applies to the next game':'本局进行中，分类将在新局生效', 'warning');
+  }
   currentCategory = cat;
   document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
 }
 
 function setDifficulty(diff, btn){
+  if(gameActive){
+    ToolBox.showToast(wsEn()?'This difficulty applies to the next game':'本局进行中，难度将在新局生效', 'warning');
+  }
   currentDifficulty = diff;
   document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
@@ -495,6 +505,8 @@ function startGame(){
   timeLeft = 60;
   gameDeadline = Date.now() + 60000;
   gameActive = true;
+  sessionCategory = currentCategory;
+  sessionDifficulty = currentDifficulty;
   usedWords = [];
   clearPending();
   turnToken++;
@@ -544,11 +556,11 @@ function closeGameOver(){
 }
 
 function getFilteredWords(){
-  const words = wordBanks[currentCategory];
+  const words = wordBanks[sessionCategory];
   let filtered;
-  if(currentDifficulty === 'easy'){
+  if(sessionDifficulty === 'easy'){
     filtered = words.filter(w=>w.word.length >= 3 && w.word.length <= 5);
-  }else if(currentDifficulty === 'medium'){
+  }else if(sessionDifficulty === 'medium'){
     filtered = words.filter(w=>w.word.length >= 5 && w.word.length <= 7);
   }else{
     filtered = words.filter(w=>w.word.length >= 7 && w.word.length <= 10);
@@ -700,8 +712,8 @@ function saveScore(){
       date: new Date().toLocaleDateString(),
       score,
       correct: correctCount,
-      category: currentCategory,
-      difficulty: currentDifficulty
+      category: sessionCategory,
+      difficulty: sessionDifficulty
     });
     if(data.recent.length > 10) data.recent.pop();
     

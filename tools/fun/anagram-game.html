@@ -309,6 +309,17 @@ function newRound(){
   const __h0=`<p>${anT('用这些字母造出英文单词（至少 3 个字母，来自内置常用词库）','Make English words from these letters (at least 3 letters, from the built-in list)')}</p>`;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0;
   document.getElementById('answer').focus();
 }
+// 历史回填：按记录恢复同一道字母题、已找到单词与得分，不再随机开新题。
+function restoreRound(letters, foundCsv, scoreVal){
+  cur={letters:String(letters||'').toLowerCase()};
+  curValid=[...new Set(DICT.filter(w=>w.length>=3&&canSpell(w,cur.letters)))];
+  found=new Set(String(foundCsv||'').split(',').filter(Boolean));
+  score=Number(scoreVal)||0;
+  document.getElementById('baseWord').textContent=cur.letters.toUpperCase();
+  document.getElementById('foundList').textContent=anT('已找：','Found: ')+[...found].map(w=>w.toUpperCase()).join(', ');
+  document.getElementById('answer').value='';
+  document.getElementById('answer').focus();
+}
 function check(){
   const v=document.getElementById('answer').value.trim().toLowerCase();
   if(!v||!cur)return;
@@ -424,14 +435,15 @@ function __anagram_gameRender(keys,rk,en){
             __anagram_game_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='puzzle'||k==='found'||k==='score') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                start();
+                if(rec.puzzle){ restoreRound(rec.puzzle, rec.found||'', rec.score||0); }
+                else{ start(); }
             }catch(e2){}
             __anagram_game_skip=false;
         });
@@ -450,10 +462,13 @@ function __anagram_gameExtras(){
     if (__anagram_game_skip) return;
     var snap=__anagram_gameSnap();
     var keys=Object.keys(snap);
-    if(!keys.length) return;
     if(keys.length>12) keys=keys.slice(0,12);
     var res=__anagram_gameResText();
-    if(!res) return;
+    var puzzle='';try{ puzzle=(typeof cur!=='undefined'&&cur&&cur.letters)?cur.letters:''; }catch(e){}
+    var foundCsv='';try{ foundCsv=(typeof found!=='undefined'&&found&&found.size)?[...found].join(','):''; }catch(e){}
+    var scoreVal=0;try{ scoreVal=(typeof score!=='undefined'&&score)?score:0; }catch(e){}
+    // 正常对局提交后输入框已清空（快照为空），此时以题目/已找词/得分为准仍须落一条历史。
+    if(!res&&!puzzle) return;
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
@@ -465,11 +480,14 @@ function __anagram_gameExtras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
-        if(same&&String(last[rk])===String(res)) return;
+        if(same&&String(last[rk])===String(res)&&String(last.puzzle)===String(puzzle)&&String(last.found)===String(foundCsv)) return;
     }
     __anagram_game_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec.puzzle=puzzle;
+    rec.found=foundCsv;
+    rec.score=scoreVal;
     rec[rk]=res;
     rec.__tbScore=__anagram_gameScore(res);
     TBKit.history.record(rec);
@@ -494,6 +512,10 @@ function __anagram_gamePresets(){
 var __anagram_game_f0=(typeof start==='function')?start:null;
 if(__anagram_game_f0){
     start=function(){ var __r=__anagram_game_f0.apply(null,arguments); try{ __anagram_gameExtras(); }catch(e){} return __r; };
+}
+var __anagram_game_c0=(typeof check==='function')?check:null;
+if(__anagram_game_c0){
+    check=function(){ var __r=__anagram_game_c0.apply(null,arguments); try{ __anagram_gameExtras(); }catch(e){} return __r; };
 }
 function __anagram_gameBoot(){ try{ __anagram_gamePresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __anagram_gameBoot();

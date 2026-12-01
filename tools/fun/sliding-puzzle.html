@@ -461,6 +461,8 @@
   let moves = 0;
   let timer = null;
   let winTimer = null;
+  let solveTimer = null;   // 自动还原演示的待执行回调句柄
+  let solveToken = 0;      // 局次/题次令牌：新局或换尺寸/模式后旧演示回调据此作废
   let startTime = 0;
   let elapsed = 0;
   let playing = false;
@@ -492,6 +494,7 @@
 
   // ===== 模式与大小切换 =====
   window.setMode = function(m) {
+    cancelSolve();
     mode = m;
     document.querySelectorAll(".mode-tab").forEach(function(t) {
       t.classList.toggle("active", t.dataset.mode === m);
@@ -659,6 +662,12 @@
 
   function stopTimer() {
     if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  // 终止尚未播完的自动还原演示：清空待执行回调并递增令牌，旧链路后续步骤不得再改新棋盘。
+  function cancelSolve() {
+    if (solveTimer) { clearTimeout(solveTimer); solveTimer = null; }
+    solveToken++;
   }
 
   function resetTimer() {
@@ -884,6 +893,8 @@
       ToolBox.showToast(i18nText('toast.msg343'), "warning");
       return;
     }
+    cancelSolve();
+    const myToken = solveToken;
     playing = false;
     stopTimer();
 
@@ -903,6 +914,9 @@
     const delay = Math.max(30, Math.min(200, 3000 / reverseSteps.length));
 
     function doStep() {
+      // 令牌已变（新局/换尺寸/换模式）⇒ 旧演示链路整体作废，不再触碰新棋盘。
+      if (myToken !== solveToken) return;
+      solveTimer = null;
       if (step >= reverseSteps.length) {
         // 仅在确认棋盘已还原后提示演示完成；否则提示未能还原并保持可继续操作。
         if (isSolved()) {
@@ -926,7 +940,7 @@
         renderBoard();
       }
       step++;
-      setTimeout(doStep, delay);
+      solveTimer = setTimeout(doStep, delay);
     }
 
     doStep();
@@ -936,6 +950,8 @@
   window.startGame = function() {
     // 取消等待中的胜利弹窗回调，避免旧局弹窗出现在新棋盘。
     if (winTimer) { clearTimeout(winTimer); winTimer = null; }
+    // 终止上一局尚未播完的自动还原演示，旧回调不得移动新棋盘。
+    cancelSolve();
     // 移除可能存在的胜利弹窗
     const overlay = document.querySelector(".win-overlay");
     if (overlay) overlay.remove();
