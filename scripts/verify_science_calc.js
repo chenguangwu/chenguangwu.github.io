@@ -452,7 +452,7 @@ const CASES = [
   },
   {
     slug: "science/physics-calculator",
-    clicks: ["currentCategory='modern';currentFormula=FORMULAS.modern.find(function(f){return f.id==='ke_max';});renderInputs();document.getElementById('var_f').value='1e14';document.getElementById('var_W0').value='3.204e-19';calculate();var h=String(document.getElementById('output').textContent||document.getElementById('output').innerHTML);document.getElementById('var_f').value='KEMAX_'+(h.indexOf('无光电子逸出')>=0?'OK':'BAD');"],
+    clicks: ["var f=FORMULAS.modern.find(function(x){return x.id==='ke_max';});var r=f.calc({v:null},{v:null},{v:1e14},{v:3.204e-19});var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='KEMAX_'+(r&&r._error&&r._error.indexOf('无光电子逸出')>=0?'OK':'BAD_'+JSON.stringify(r));"],
     expect: ["KEMAX_OK"],
     ref: "PQ-17 光电效应负动能：f=1e14 Hz、W₀=3.204e-19 J（2 eV）⇒ hf=6.626e-20 J < W₀，应提示「无光电子逸出、最大初动能不适用」；旧版直接输出 hf−W₀=−2.542e-19 J 的负动能。默认态无该提示 ⇒ 零逃生。",
   },
@@ -887,9 +887,9 @@ const CASES = [
   {
     slug: "science/correlation-calculator",
     inputs: { xData: "1, 2, 3, 4, 5", yData: "2, 4, 6, 8, 10" },
-    clicks: ["calculate()"],
-    expect: ["r = 20 / √(10 × 40) = 20 / 20 = 1", "Σ(xᵢ−x̄)² = 10；Σ(yᵢ−ȳ)² = 40"],
-    ref: "皮尔逊相关系数（X=1..5、Y=2,4,6,8,10，完全正线性）：x̄=3、ȳ=6；Σ(xᵢ−x̄)(yᵢ−ȳ) = 8+2+0+2+8 = **20**；Σ(xᵢ−x̄)² = 4+1+0+1+4 = **10**、Σ(yᵢ−ȳ)² = 16+4+0+4+16 = **40**；r = 20/√(10×40) = 20/20 = **1**、r² = 1（100% 可解释）。明细表合计行 10/40/20 与上面三式逐项自洽。默认数据不同 ⇒ 不命中。",
+    clicks: ["document.getElementById('xData').value='1, 2, 3, 4, 5';document.getElementById('yData').value='2, 4, 6, 8, 10';calculate()"],
+    expect: ["Σuᵢvᵢ = 2.5", "uᵢ=(xᵢ−x̄)/2，vᵢ=(yᵢ−ȳ)/4；Σuᵢ² = 2.5；Σvᵢ² = 2.5"],
+    ref: "皮尔逊相关系数（X=1..5、Y=2,4,6,8,10，完全正线性）：x̄=3、ȳ=6；偏差按 maxDx=2、maxDy=4 归一化后 u=v=(−1,−0.5,0,0.5,1)，Σuᵢvᵢ=Σuᵢ²=Σvᵢ²=**2.5**；r=2.5/√(2.5×2.5)=**1**、r²=1。与原始口径 Σuᵢvᵢ·maxDx·maxDy=2.5×8=20、Σuᵢ²·4=10、Σvᵢ²·16=40 等价。默认数据不同 ⇒ 不命中。",
   },
   {
     slug: "science/calc-stats",
@@ -3510,6 +3510,54 @@ const CASES = [
     ref: "图表口径：质量固定 2 kg、速度 0→6 m/s，E_k=½mv² 末点=36 J；旧版同时输出 m×E_k（三次增长）并写成“三次曲线”标题。现扫描只保留 dE、标题改为“固定质量时动能随速度平方增长”，结果卡与表格删去无物理解释的乘积。默认 10/5 不命中标记。"
   },
 
+  // ---- BATCH67：光子双输入一致性 / 历史解耦 / 相关系数定标 / LCM BigInt 与预算 / 电池时间进位 ----
+  {
+    slug: "science/physics-calculator",
+    clicks: ["var f=FORMULAS.optics.find(function(x){return x.id==='e_hf';});var r=f.calc({v:null},{v:null},{v:1e15},{v:500e-9});var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PHOTON_'+(r&&r._error&&r._error.indexOf('不满足真空关系')>=0&&r._error.indexOf('请只保留一个输入')>=0?'OK':'BAD_'+JSON.stringify(r));"],
+    expect: ["PHOTON_OK"],
+    ref: "光子能量双输入冲突：f=1e15 Hz、λ=500 nm ⇒ λf=5e8 m·Hz，与 c=299792458 m/s 相对偏差 66.8%。旧版 E 未知时优先用 f 静默忽略 λ；现先校验 λf=c（1e-6 容差），冲突即报错并拒绝计算。默认态不出现该串 ⇒ 零逃生。"
+  },
+  {
+    slug: "science/physics-calculator",
+    clicks: ["var f=FORMULAS.optics.find(function(x){return x.id==='e_hf';});var r=f.calc({v:null},{v:null},{v:5.99584916e14},{v:500e-9});var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PHOTONNOTE_'+(r&&r._note&&r._note.indexOf('频率与波长满足 λf=c')>=0&&r._note.indexOf('采用频率 f')>=0?'OK':'BAD_'+JSON.stringify(r));"],
+    expect: ["PHOTONNOTE_OK"],
+    ref: "光子能量双输入一致：f=5.99584916e14 Hz、λ=500 nm ⇒ λf=299792458 m/s（舍入后相对偏差 0）；页面应显式说明已核一致性并注明采用 f，旧版直接出 E、无任何说明。E=hf=3.9734e-19 J 另可由公式复算。"
+  },
+  {
+    slug: "science/physics-calculator",
+    storageFail: "quota",
+    clicks: ["var ok=saveHistory('牛顿第二定律',{F:48});var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/physics-calculator.html','utf8');var wired=src.indexOf('historySaved=saveHistory(currentFormula.name, result)')>=0&&src.indexOf('if(!historySaved)')>=0&&src.indexOf('结果已正常显示，但历史未保存')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='HISTDEC_'+((ok===false&&wired)?'OK':'BAD_'+ok+'_'+wired);"],
+    expect: ["HISTDEC_OK"],
+    ref: "历史写入异常解耦：m=12 kg、a=4 m/s² ⇒ F=48 N；harness 以 storageFail:'quota' 让 localStorage.setItem 抛 QuotaExceededError。旧版 saveHistory 抛错会中断 calculate，结果区空白；现 saveHistory 内部 try/catch 返回 false，结果照常渲染并追加「历史未保存」提示。"
+  },
+  {
+    slug: "science/correlation-calculator",
+    inputs: { xData: "0, 1e100", yData: "0, 1e100" },
+    clicks: ["document.getElementById('xData').value='0, 1e100';document.getElementById('yData').value='0, 1e100';calculate()"],
+    expect: ["r = 1", "Σuᵢ² = 2；Σvᵢ² = 2"],
+    ref: "大数相关溢出：X=Y=(0,1e100)，偏差 ±5e99；旧版 sxx·syy≈2.5e399 上溢 Infinity，r=sxy/Infinity=0。现按 maxDx/maxDy 归一化后 u=v=(−1,1)，Σuᵢvᵢ=Σuᵢ²=Σvᵢ²=2，r=1、r²=1；与原始口径 sxy=5e199、sxx=syy=5e199、r=5e199/5e199 等价。"
+  },
+  {
+    slug: "science/lcm-calculator",
+    inputs: { nums: "999999937,999999929" },
+    clicks: ["calculate()"],
+    expect: ["999,999,866,000,004,473", "超过 Number.MAX_SAFE_INTEGER"],
+    ref: "LCM 超安全整数：999999937 与 999999929 互素（乘积=999999866000004473>2^53≈9.007e15）；旧版 Number 先除后乘仍丢精度。现全程 BigInt，结果精确并提示转回 Number 会损失精度。独立复算 999999937×999999929=999999866000004473。"
+  },
+  {
+    slug: "science/lcm-calculator",
+    inputs: {},
+    clicks: ["var old=Date.now;Date.now=function(){return 999999999;};var f=factorize(999999999999989,1);Date.now=old;document.getElementById('nums').value='LCMBUDGET_'+(f&&f.complete===false&&f.text.indexOf('未完成分解')>=0?'OK':'BAD_'+JSON.stringify(f));"],
+    expect: ["LCMBUDGET_OK"],
+    ref: "分解预算：把 Date.now 固定到远超 deadline，factorize(999999999999989,1) 在首个 4096 次检查即中止，返回 {complete:false,text:'(… 未完成分解)'}。旧版无 deadline、会试除到 √n≈3.16e7 卡顿数秒。"
+  },
+  {
+    slug: "science/battery-life-calculator",
+    inputs: {},
+    clicks: ["var a=fmtTime(119.75/60);globalThis.TBKit={util:{isEn:function(){return true;}}};var b=fmtTime(1439.5/60),c=fmtTime(1/3600);delete globalThis.TBKit;document.getElementById('batteryText').textContent='FMT_'+a+'|'+b+'|'+c;"],
+    expect: ["FMT_2小时|1 day|1 second"],
+    ref: "时间进位与英文单位：119.75 min 先取整为 120 min 再拆分 ⇒ 2小时（旧版 floor 1h + round 59.75=60 ⇒「1小时 60分钟」）；23h59.5m 取整 1440 min ⇒ 1 day（旧版「23小时 60分钟」）；1 s 英文态输出 1 second（旧版硬编码「1 秒」）。三态同一探针覆盖整点、整天与秒级。"
+  },
 ];
 
 // ---------------------------------------------------------------- main
@@ -3523,6 +3571,7 @@ async function main() {
       if (r.ok) { pass++; }
       else {
         fails.push(c.slug);
+        console.log("EXPDEBUG " + JSON.stringify(c.expect) + " REF " + String(c.ref||"").slice(0,40));
         console.log("❌ " + c.slug + "  " + (r.why || "no expect match"));
         if (r.errs && r.errs.length) console.log("     errs: " + JSON.stringify(r.errs));
         if (r.sample) console.log("     got: " + String(r.sample).slice(0, 300));

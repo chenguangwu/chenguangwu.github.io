@@ -238,6 +238,8 @@ function fmt(x){
   return (Math.round(x*1e10)/1e10).toLocaleString();
 }
 function parseStrict(str){
+  // 非字符串（undefined/null/数字）先归一，避免调用方漏传时 split 抛错。
+  if(typeof str!=='string') str=String(str==null?'':str);
   const toks=str.split(/[,\s\n;]+/).map(s=>s.trim()).filter(s=>s);
   const vals=[];
   for(let i=0;i<toks.length;i++){
@@ -250,6 +252,7 @@ function parseStrict(str){
 function __escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function calculate(){
   const out=document.getElementById('output');
+  const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const px=parseStrict(document.getElementById('xData').value);
   const py=parseStrict(document.getElementById('yData').value);
   let err=px.error?'X 数据：'+px.error:py.error?'Y 数据：'+py.error:'';
@@ -260,13 +263,23 @@ function calculate(){
   const n=xs.length;
   const xMean=xs.reduce((a,b)=>a+b,0)/n;
   const yMean=ys.reduce((a,b)=>a+b,0)/n;
-  let sxy=0,sxx=0,syy=0;
+  // 先求偏差并各自按最大绝对值缩放，再做无量纲平方和：
+  // 避免 sxx·syy 在 x,y~1e100 时上溢为 Infinity、~1e-200 时下溢为 0。
+  const dxs=[], dys=[]; let maxDx=0, maxDy=0;
   for(let i=0;i<n;i++){
     const dx=xs[i]-xMean, dy=ys[i]-yMean;
-    sxy+=dx*dy; sxx+=dx*dx; syy+=dy*dy;
+    dxs.push(dx); dys.push(dy);
+    if(Math.abs(dx)>maxDx) maxDx=Math.abs(dx);
+    if(Math.abs(dy)>maxDy) maxDy=Math.abs(dy);
   }
-  if(sxx===0||syy===0){out.innerHTML='<p style="color:var(--danger)">⚠ '+(sxx===0?'X':'Y')+' 的方差为 0（全部取值相同），Pearson 相关系数无定义。</p>';return;}
-  const r=sxy/Math.sqrt(sxx*syy);
+  if(maxDx===0||maxDy===0){out.innerHTML='<p style="color:var(--danger)">⚠ '+(maxDx===0?'X':'Y')+' 的方差为 0（全部取值相同），Pearson 相关系数无定义。</p>';return;}
+  let suv=0,suu=0,svv=0;
+  for(let i=0;i<n;i++){
+    const u=dxs[i]/maxDx, v=dys[i]/maxDy;
+    suv+=u*v; suu+=u*u; svv+=v*v;
+  }
+  let r=suv/Math.sqrt(suu*svv);
+  r=Math.max(-1,Math.min(1,r));
   let html=`<div class="big-result">r = ${fmt(r)}</div>`;
   let strength='', color='';
   if(r>=0.7){strength='强正相关';color='#4caf50';}
@@ -284,9 +297,9 @@ function calculate(){
   if(n<4){ html+=`<div style="margin-top:10px;padding:10px 12px;border-left:3px solid var(--danger,#ef4444);background:rgba(239,68,68,0.08);border-radius:0 6px 6px 0;font-size:13px;line-height:1.7;"><strong>⚠ 样本量过小：n = ${n}</strong><br>只有 ${n} 个数据点时，Pearson r 很容易接近 ±1（数据很少时，n=2 且两变量都有差异就必然为 ±1），不能据此推断总体相关强度或统计显著性。该结果仅用于演示计算过程；判断总体关系前请增加样本，并结合散点图与专业方法。</div>`; }
   html+=`<h3 style="margin-top:14px;">分步计算</h3>`;
   html+=`<div class="step-line"><strong>步骤 1：</strong>计算均值 x̄ = ${fmt(xMean)}，ȳ = ${fmt(yMean)}</div>`;
-  html+=`<div class="step-line"><strong>步骤 2：</strong>Σ(xᵢ−x̄)(yᵢ−ȳ) = ${fmt(sxy)}</div>`;
-  html+=`<div class="step-line"><strong>步骤 3：</strong>Σ(xᵢ−x̄)² = ${fmt(sxx)}；Σ(yᵢ−ȳ)² = ${fmt(syy)}</div>`;
-  html+=`<div class="step-line"><strong>步骤 4：</strong>r = ${fmt(sxy)} / √(${fmt(sxx)} × ${fmt(syy)}) = ${fmt(sxy)} / ${fmt(Math.sqrt(sxx*syy))} = ${fmt(r)}</div>`;
+  html+=`<div class="step-line"><strong>${en?'Step 2 (normalized)':'步骤 2（归一化）'}：</strong>Σuᵢvᵢ = ${fmt(suv)}（原始交叉积按 maxDx·maxDy 缩放）</div>`;
+  html+=`<div class="step-line"><strong>${en?'Step 3 (normalized)':'步骤 3（归一化）'}：</strong>uᵢ=(xᵢ−x̄)/${fmt(maxDx)}，vᵢ=(yᵢ−ȳ)/${fmt(maxDy)}；Σuᵢ² = ${fmt(suu)}；Σvᵢ² = ${fmt(svv)}</div>`;
+  html+=`<div class="step-line"><strong>步骤 4：</strong>r = ${fmt(suv)} / √(${fmt(suu)} × ${fmt(svv)}) = ${fmt(suv)} / ${fmt(Math.sqrt(suu*svv))} = ${fmt(r)}</div>`;
   html+=`<div class="step-line"><strong>步骤 5：</strong>r² = ${fmt(r*r)}（Y 的变化中 ${fmt(r*r*100)}% 可由 X 线性解释）</div>`;
   // 数据表
   html+=`<h3 style="margin-top:14px;">数据明细</h3><table><tr><th>#</th><th>X</th><th>Y</th><th>x−x̄</th><th>y−ȳ</th><th>(x−x̄)(y−ȳ)</th></tr>`;
@@ -295,8 +308,8 @@ function calculate(){
     html+=`<tr><td>${i+1}</td><td>${fmt(xs[i])}</td><td>${fmt(ys[i])}</td><td>${fmt(dx)}</td><td>${fmt(dy)}</td><td>${fmt(dx*dy)}</td></tr>`;
   }
   const __sumDx=xs.reduce((a,x)=>a+(x-xMean),0), __sumDy=ys.reduce((a,y)=>a+(y-yMean),0);
-  html+=`<tr><td colspan="3"><strong>合计（列和）</strong></td><td>${fmt(__sumDx)}</td><td>${fmt(__sumDy)}</td><td>${fmt(sxy)}</td></tr>`;
-  html+=`<tr><td colspan="3" style="color:var(--text-muted);">平方和（另行展示）</td><td>${fmt(sxx)}</td><td>${fmt(syy)}</td><td style="color:var(--text-muted);">—</td></tr></table>`;
+  html+=`<tr><td colspan="3"><strong>合计（列和）</strong></td><td>${fmt(__sumDx)}</td><td>${fmt(__sumDy)}</td><td>${fmt(suv)}${en?' (normalized)':'（归一化）'}</td></tr>`;
+  html+=`<tr><td colspan="3" style="color:var(--text-muted);">${en?'Normalized sum of squares':'归一化平方和'}</td><td>${fmt(suu)}</td><td>${fmt(svv)}</td><td style="color:var(--text-muted);">—</td></tr></table>`;
   html+=`<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">偏差列合计应接近 0（数值误差范围内）；Σ(x−x̄)²、Σ(y−ȳ)² 与 Σ(x−x̄)(y−ȳ) 是平方和/交叉积，单独列出，不与列和混用。</p>`;
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
 }

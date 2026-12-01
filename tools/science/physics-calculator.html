@@ -442,6 +442,15 @@ const FORMULAS = {
     {id:'e_hf',name:'光子能量',expr:'E = hf = hc/λ',vars:{E:'能量 (J)',h:'普朗克常数',f:'频率 (Hz)',lambda:'波长 (m)'},calc:(E,h,f,lambda)=>{
       const hval = h.v || PHYS_CONST.H;
       const c = 299792458;
+      const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+      if(E.v===null&&f.v!==null&&lambda.v!==null){
+        // 真空条件 λf=c；两者同时填写时先核一致性，避免静默忽略波长。
+        const rel=Math.abs(lambda.v*f.v-c)/c;
+        if(!isFinite(rel)||rel>1e-6){
+          return {_error:en?('Frequency f and wavelength λ do not satisfy λf=c: λf='+fmt(lambda.v*f.v)+' m·Hz versus c='+c+' m/s (relative deviation '+fmt(rel*100)+'%). Keep only one input, or correct both to be consistent.'):('频率 f 与波长 λ 不满足真空关系 λf=c：λf='+fmt(lambda.v*f.v)+' m·Hz，而 c='+c+' m/s（相对偏差 '+fmt(rel*100)+'%）。请只保留一个输入，或修正到相互一致后重算。')};
+        }
+        return {E:hval*f.v,_note:en?('Frequency and wavelength satisfy λf=c (relative deviation '+fmt(rel*100)+'%); this calculation uses f. Clear f if you want wavelength to drive the result.'):('频率与波长满足 λf=c（相对偏差 '+fmt(rel*100)+'%），本次采用频率 f 计算；如需以波长为主，请清空频率。')};
+      }
       if(E.v===null&&f.v!==null) return {E:hval*f.v};
       if(E.v===null&&lambda.v!==null) return {E:hval*c/lambda.v};
       if(f.v===null&&E.v!==null) return {f:E.v/hval};
@@ -504,6 +513,8 @@ const CATEGORIES = [
   {id:'modern',name:'近代物理',icon:'⚛️'},
 ];
 
+// 显式挂到 window：页面内联 onclick 与 DOMContentLoaded 回调在不同执行作用域下也能取到分类/公式表。
+try{window.FORMULAS=FORMULAS;window.CATEGORIES=CATEGORIES;}catch(e){}
 let currentCategory = 'mechanics';
 let currentFormula = null;
 
@@ -597,9 +608,13 @@ function calculate(){
   } else if(result){
     html += '<p style="margin-top:10px;"><strong>计算结果：</strong></p>';
     for(const key in result){
+      if(key.charAt(0)==='_') continue;
       html += `<div class="step-line"><strong>${currentFormula.vars[key]||key} = ${fmt(result[key])}</strong></div>`;
     }
-    saveHistory(currentFormula.name, result);
+    if(result._note) html += '<p style="margin-top:8px;font-size:12px;color:var(--text-muted);">ℹ️ '+result._note+'</p>';
+    let historySaved=true;
+    try{ historySaved=saveHistory(currentFormula.name, result); }catch(e){ historySaved=false; }
+    if(!historySaved) html += '<p style="margin-top:8px;font-size:12px;color:var(--danger);">'+(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn()?'⚠ Result shown normally, but history was not saved: browser storage is unavailable or the quota is full. Copy or export this result.':'⚠ 结果已正常显示，但历史未保存：浏览器存储不可用或配额不足。可复制/导出当前结果。')+'</p>';
   } else {
     html += '<p style="color:var(--danger);margin-top:10px;">请输入足够的已知量（保留一个未知量）</p>';
   }
@@ -617,15 +632,18 @@ function showConstants(){
 }
 
 function saveHistory(formulaName, result){
-  const history = (function(){try{return JSON.parse(localStorage.getItem('physics_history')||'[]')}catch(e){try{localStorage.removeItem('physics_history')}catch(_){}return []}})();
-  const item = {
-    formula: formulaName,
-    result: JSON.stringify(result),
-    time: new Date().toLocaleString()
-  };
-  history.unshift(item);
-  if(history.length>20) history.pop();
-  localStorage.setItem('physics_history', JSON.stringify(history));
+  try{
+    const history = (function(){try{return JSON.parse(localStorage.getItem('physics_history')||'[]')}catch(e){try{localStorage.removeItem('physics_history')}catch(_){}return []}})();
+    const item = {
+      formula: formulaName,
+      result: JSON.stringify(result),
+      time: new Date().toLocaleString()
+    };
+    history.unshift(item);
+    if(history.length>20) history.pop();
+    localStorage.setItem('physics_history', JSON.stringify(history));
+    return true;
+  }catch(e){ return false; }
 }
 
 function showHistory(){

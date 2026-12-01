@@ -208,7 +208,7 @@ label{margin-top:10px;}
 </ul>
 <div class="dd-example"><div class="dd-ex-title">计算</div><div class="dd-ex-body">lcm(4,6)=12；lcm(4,6,8)=24。</div></div>
 <div class="dd-example"><div class="dd-ex-title">📖 定义与公式</div><div class="dd-ex-body">最小公倍数 lcm(a,b) 是同时能被 a 和 b 整除的最小正整数。计算口径：lcm(a,b)=|a·b| / gcd(a,b)；三个及以上数值用递推 lcm(a,b,c)=lcm(lcm(a,b),c)。等价做法是质因数分解后取每个质因数的最高次幂。本页按递推式逐步展示；输入用 Number 严格解析，小数、非有限数和超出安全整数范围的值一律报错拒绝（不截断），并拒绝 0。</div></div>
-<div class="dd-example"><div class="dd-ex-title">⚠️ 适用条件与常见误用</div><div class="dd-ex-body">0 没有最小公倍数（任何正整数都不是 0 的倍数意义上的最小正公倍数），页面直接拒绝含 0 的输入。 负数按绝对值处理；小数不会被截断，而是直接报错拒绝（例如 1.5 会提示「请输入整数」）；科学计数法按实际整数值解析（1e2 = 100 可用，1.5e0 仍拒绝）。 误用一：直接把 a×b 当 lcm——只有两数互质（gcd=1）时才成立，否则结果偏大。 误用二：把 lcm 与 gcd 弄反：lcm 求「同时被整除的最小正数」，gcd 求「同时整除它们的最大数」。 数值很大时乘积可能超出安全整数范围，页面按 JS number 显示，工程上应改用 BigInt。</div></div>
+<div class="dd-example"><div class="dd-ex-title">⚠️ 适用条件与常见误用</div><div class="dd-ex-body">0 没有最小公倍数（任何正整数都不是 0 的倍数意义上的最小正公倍数），页面直接拒绝含 0 的输入。 负数按绝对值处理；小数不会被截断，而是直接报错拒绝（例如 1.5 会提示「请输入整数」）；科学计数法按实际整数值解析（1e2 = 100 可用，1.5e0 仍拒绝）。 误用一：直接把 a×b 当 lcm——只有两数互质（gcd=1）时才成立，否则结果偏大。 误用二：把 lcm 与 gcd 弄反：lcm 求「同时被整除的最小正数」，gcd 求「同时整除它们的最大数」。 数值很大时乘积可能超出安全整数范围，页面已全程用 BigInt 精确计算并提示；把结果转回普通 Number 再参与后续运算才会损失精度。质因数分解设有约 60 ms 时间预算：超大合数未分解完时，分解区显示「剩余部分未完成分解」，但 LCM 仍由 BigInt 精确给出，不受影响。</div></div>
 <div class="dd-example"><div class="dd-ex-title">📊 多组输入对照（实跑）</div><div class="dd-ex-body">4, 6：gcd = 2 ⇒ lcm = (4×6)/2 = 12，步骤行完整可复算。 8, 9：互质（gcd = 1）⇒ lcm = 72 = 8×9，验证「互质时乘积即 lcm」。 8, 9, 15：先 lcm(8,9) = 72，再 lcm(72,15) = (1,080)/3 = 360；质因数口径 2³×3²×5 同为 360。 12, 18, 24：先 lcm(12,18) = 216/6 = 36，再 lcm(36,24) = 864/12 = 72；质因数 2³×3² 同为 72。 21, 6：gcd = 3 ⇒ lcm = 126/3 = 42，用来说明「乘积不等于 lcm」。 0, 5：页面直接拒绝「不能包含 0」——0 没有正的最小公倍数。</div></div>
 <div class="dd-example"><div class="dd-ex-title">🧭 使用场景与取值建议</div><div class="dd-ex-body">lcm 的典型用法是「让若干周期第一次重新对齐」：分数 1/4 与 1/6 通分，分母取 lcm(4,6) = 12；两个齿轮 24 齿与 36 齿啮合，转过 lcm(24,36) = 72 齿后回到初始啮合位置；A 每 8 天、B 每 9 天、C 每 15 天巡检一次，三者同日巡检要等 360 天。取多值输入时直接逗号分隔即可，页面对顺序不敏感，因为递推式满足结合律。</div></div>
 <div class="dd-example"><div class="dd-ex-title">lcm(12, 18, 24)</div><div class="dd-ex-body">页面先算 lcm(12,18)：gcd=6 ⇒ (12×18)/6=36；再算 lcm(36,24)：gcd=12 ⇒ (36×24)/12=72。质因数口径：12=2²×3、18=2×3²、24=2³×3 ⇒ 取最高次幂 2³×3²=72。</div></div>
@@ -258,10 +258,14 @@ label{margin-top:10px;}
 <!-- /注意事项区块 -->
 </div>
 <script>
-function fmt(x){ return x.toLocaleString(); }
-function gcd2(a,b){ a=Math.abs(a); b=Math.abs(b); if(!isFinite(a)||!isFinite(b)) return NaN; /* 非有限输入（含 undefined/NaN）直接返回，避免 while(b!==0) 因 b=NaN 恒真而死循环 */ while(b!==0){ const r=a%b; a=b; b=r; } return a; }
-// 先除后乘，避免 a*b 中间积溢出（SMS-96）。
-function lcm2(a,b){ const g=gcd2(a,b); return g===0?NaN:Math.abs(a/g*b); }
+function fmt(x){ return (typeof x==='bigint'?x:x).toLocaleString(); }
+function gcdBig(a,b){
+  a=a<0n?-a:a; b=b<0n?-b:b;
+  while(b!==0n){ const r=a%b; a=b; b=r; }
+  return a;
+}
+// 先除后乘，且全程 BigInt：多值乘积超过 MAX_SAFE_INTEGER 时仍精确。
+function lcmBig(a,b){ const g=gcdBig(a,b); return g===0n?0n:(a<0n?-a:a)/g*b; }
 // 严格整数解析：拒绝小数/非有限/超出安全整数范围，不再 parseInt 静默截断。
 function parseNums(str){
   const toks=str.split(/[,\s;]+/).map(s=>s.trim()).filter(s=>s);
@@ -274,30 +278,40 @@ function parseNums(str){
   }
   return {nums:nums,error:''};
 }
-function factorize(n){
-  n=Math.abs(n); if(n===1) return '1';
-  const f={}; let x=n;
-  for(let i=2;i*i<=x;i++){ while(x%i===0){ f[i]=(f[i]||0)+1; x/=i; } }
+function factorize(n,deadline){
+  const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  n=Math.abs(n); if(n===1) return {text:'1',complete:true};
+  const f={}; let x=n; let checked=0;
+  for(let i=2;i*i<=x;i++){
+    while(x%i===0){ f[i]=(f[i]||0)+1; x/=i; }
+    if((++checked & 4095)===0 && Date.now()>deadline){
+      const known=Object.entries(f).map(([p,e])=>e>1?p+'^'+e:p).join(' × ');
+      return {text:(known?known+' × ':'')+'('+fmt(x)+(en?' remaining part not fully factored':' 未完成分解')+')',complete:false};
+    }
+  }
   if(x>1) f[x]=(f[x]||0)+1;
-  return Object.entries(f).map(([p,e])=>e>1?p+'^'+e:p).join(' × ');
+  return {text:Object.entries(f).map(([p,e])=>e>1?p+'^'+e:p).join(' × '),complete:true};
 }
 function calculate(){
+  const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const __pn=parseNums(document.getElementById('nums').value);
   if(__pn.error){ document.getElementById('output').innerHTML='<p style="color:var(--danger);">⚠ '+__pn.error+'</p>'; return; }
   const nums=__pn.nums;
   if(nums.length<1){ const __h0='<p style="color:var(--danger);">请输入至少一个整数</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0; return; }
   if(nums.some(n=>n===0)){ const __h1='<p style="color:var(--danger);">⚠️ 不能包含 0</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1; return; }
   let html='<p><strong>输入：</strong>'+nums.map(fmt).join(', ')+'</p>';
-  let cur=Math.abs(nums[0]);
+  let cur=BigInt(Math.abs(nums[0]));
   const steps=[];
   for(let i=1;i<nums.length;i++){
-    const a=cur, b=Math.abs(nums[i]);
-    const g=gcd2(a,b);
-    const l=lcm2(a,b);
+    const a=cur, b=BigInt(Math.abs(nums[i]));
+    const g=gcdBig(a,b);
+    const l=lcmBig(a,b);
     steps.push({a,b,gcd:g,lcm:l});
     cur=l;
   }
+  const bigLcm=cur>BigInt(Number.MAX_SAFE_INTEGER);
   html+='<div class="big-result">LCM = '+fmt(cur)+'</div>';
+  if(bigLcm) html+='<p style="font-size:12px;color:var(--danger);">'+(en?'⚠ Result exceeds Number.MAX_SAFE_INTEGER; the page computed it exactly with BigInt. Converting it back to a regular Number for further arithmetic will lose precision.':'⚠ 结果超过 Number.MAX_SAFE_INTEGER，页面已用 BigInt 精确计算；若把该值转回普通 Number 参与后续运算会损失精度。')+'</p>';
   html+='<p style="margin-top:10px;"><strong>逐步计算：</strong></p>';
   for(const s of steps){
     html+='<div class="step-line" style="margin-top:6px;color:var(--text);">LCM('+fmt(s.a)+', '+fmt(s.b)+')：</div>';
@@ -306,8 +320,10 @@ function calculate(){
   }
   html+='<div class="step-line" style="margin-top:8px;color:var(--success);"><strong>最终 LCM('+nums.map(fmt).join(', ')+') = '+fmt(cur)+'</strong></div>';
   html+='<p style="margin-top:12px;"><strong>质因数分解：</strong></p>';
-  for(const n of nums) html+='<div class="step-line">'+fmt(n)+' = '+factorize(n)+'</div>';
+  const deadline=Date.now()+60; let partial=false;
+  for(const n of nums){ const fo=factorize(n,deadline); if(!fo.complete) partial=true; html+='<div class="step-line">'+fmt(n)+' = '+fo.text+'</div>'; }
   html+='<div class="step-line" style="margin-top:6px;color:var(--text-muted);">LCM 取各质因数的最高次幂相乘</div>';
+  if(partial) html+='<p style="font-size:12px;color:var(--danger);">'+(en?'⚠ Prime factorization did not finish within the 60 ms budget; the LCM is still exact via BigInt, and the factorization shows only the completed part.':'⚠ 质因数分解在 60 ms 预算内未完成；LCM 已用 BigInt 精确算出，分解仅展示已完成部分。')+'</p>';
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h2;
 }
 function toggleToolTheme(){
