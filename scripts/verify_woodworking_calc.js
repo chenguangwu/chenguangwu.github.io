@@ -183,6 +183,40 @@ const CASES = [
   clicks:["recommend();var t=String(document.getElementById('result').innerHTML||'').replace(/<[^>]+>/g,' ');var ok=t.indexOf('#10 × 24mm')>=0&&t.indexOf('约60%')>=0;document.getElementById('__tbProbe').textContent='WS30 '+(ok?'OK':'BAD')+'|'+t;"],
   expect:["WS30 OK"],
   ref:"总厚30/上15/中硬/面板：候选枚举 5mm 长度档，#10×24 咬入9.0mm（约60%）；与指南算例一致，旧规则会向上取整到30mm 并报穿透约100%。"
+},
+{
+  slug:"woodworking/board-feet",
+  clicks:["switchMode('convert',document.querySelector('.unit-tab:nth-child(2)'));document.getElementById('convertValue').value='';calcConvert();var calls=[];globalThis.TBKit={util:{isEn:function(){return false;},toast:function(){calls.push('toast');}},export:{csv:function(n){calls.push('csv:'+n);}}};exportCurrent();copyResult();var ok=calls.length===2&&calls[0]==='toast'&&calls[1]==='toast';document.getElementById('__tbProbe').textContent='BFEXP '+(ok?'OK':'BAD '+calls.join('|'));"],
+  expect:["BFEXP OK"],
+  ref:"换算空值：旧 exportCurrent 在 __lastConvert 为空时回退 __board_feetExport() 导出板英尺模式历史；现换算模式无有效结果时导出与复制均拒绝并提示，不产生 CSV。"
+},
+{
+  slug:"woodworking/board-feet",
+  inputs:{convertValue:"100",fromUnit:"bf"},
+  clicks:["switchMode('convert',document.querySelector('.unit-tab:nth-child(2)'));calcConvert();var rows=null,name='';globalThis.TBKit={util:{isEn:function(){return false;}},export:{csv:function(n,r){name=n;rows=r;}}};exportCurrent();var ok=name==='board-feet-convert.csv'&&rows&&rows[1][1].indexOf('100.0000')>=0;document.getElementById('__tbProbe').textContent='BFEXPC '+(ok?'OK':'BAD '+name+'|'+(rows?JSON.stringify(rows):'norows'));"],
+  expect:["BFEXPC OK"],
+  ref:"换算有效：100 BF 导出换算 CSV（板英尺 100.0000），不回退板英尺模式历史表。"
+},
+{
+  slug:"woodworking/board-feet",
+  inputs:{thicknessIn:"0",widthIn:"6",lengthFt:"8",quantity:"10",price:"5"},
+  clicks:["calcBF();var calls=[];globalThis.TBKit={util:{isEn:function(){return false;},toast:function(){calls.push('toast');},exportTable:function(){calls.push('table');}},history:{list:function(){return [];},last:function(){return null;}},matrix:{table:function(){}}};__board_feetExport();var ok=__lastBF===null&&calls.length===1&&calls[0]==='toast';document.getElementById('__tbProbe').textContent='BFBADEXP '+(ok?'OK':'BAD '+calls.join('|')+' lastBF='+__lastBF);"],
+  expect:["BFBADEXP OK"],
+  ref:"板英尺模式无效尺寸：旧 __board_feetExport 直接渲染并导出历史表；现 __lastBF 为 null 时拒绝导出，不调 exportTable。"
+},
+{
+  slug:"woodworking/mortise-size",
+  inputs:{thickness:"30",width:"80"},
+  clicks:["document.getElementById('jointType').value='through';document.getElementById('ratio').value='0.33';document.getElementById('hardness').value='medium';calc();var t=String(document.getElementById('result').innerHTML||'').replace(/<[^>]+>/g,' ');var ok=t.indexOf('榫厚： 4 mm')>=0&&t.indexOf('贯通榫基准 40% × 0.33 倍率')>=0&&t.indexOf('1/3')<0;document.getElementById('__tbProbe').textContent='MSRATIO '+(ok?'OK':'BAD '+t.slice(0,180));"],
+  expect:["MSRATIO OK"],
+  ref:"0.33× 基准：贯通榫板厚30/中硬，标准榫厚12mm，×0.33 → round(30×0.4×0.33×1.0)=4mm；是基准倍率而非板厚1/3（10mm）。"
+},
+{
+  slug:"woodworking/mortise-size",
+  inputs:{},
+  clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/woodworking/mortise-size.html','utf8');var opt=h.match(/<option value=\"0\\.33\">([^<]+)<\\/option>/)[1];var ok=opt.indexOf('基准')>=0&&opt.indexOf('三分之一')<0&&h.indexOf('0.33× 基准后约 4mm')>=0;document.getElementById('__tbProbe').textContent='MSLABEL '+(ok?'OK':'BAD '+opt);"],
+  expect:["MSLABEL OK"],
+  ref:"选项守卫：0.33 选项必须标注为基准倍率、不含“三分之一”措辞，且表单说明给出 30mm→12mm→4mm 算例。"
 }
 
 ];
