@@ -146,7 +146,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="个人/单位缴纳明细计算，比例可自定义（参考值，以当地政策为准）">Social Insurance</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">社保五险一金：每险种 单位月缴 = 缴费基数 × 单位比例%、个人月缴 = 缴费基数 × 个人比例%；合计 = 单位Σ + 个人Σ，另示「扣除个人社保后（税前）≈ 工资 − 个人合计，未计个税」与合计占基数比。默认比例：养老 16/8、医疗 8/2、失业 0.5/0.5、工伤 0.3/0、生育 0.8/0、公积金 12/12（%，北京/上海/广州/深圳预设不同）。校验：基数 ≤0 时合计显示 «—» 并返回。判据：无固定分级，比例可逐项编辑联动重算。</div>
+      <div class="formula-eq">社保五险一金：每险种 单位月缴 = 缴费基数 × 单位比例%、个人月缴 = 缴费基数 × 个人比例%；合计 = 单位Σ + 个人Σ，另示「扣除个人五险一金后 ≈ 工资 − 个人合计，未计个税」与合计占基数比；页面、复制与导出金额统一保留两位小数。默认比例：养老 16/8、医疗 8/2、失业 0.5/0.5、工伤 0.3/0、生育 0.8/0、公积金 12/12（%，北京/上海/广州/深圳预设不同）。校验：基数 ≤0 时合计显示 «—» 并返回。判据：无固定分级，比例可逐项编辑联动重算。</div>
       <p class="formula-desc">个人/单位缴纳明细计算，比例可自定义（参考值，以当地政策为准）</p>
     </div>
 
@@ -337,14 +337,14 @@ function calc(){
   const __g5='单位 '+fmt(erTotal)+' ('+erPct+'%) + 个人 '+fmt(eeTotal)+' ('+eePct+'%)　·　基数 '+fmt(base)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元");document.getElementById('totalLbl').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 
   const __g6='<div class="split-card"><h4>🏢 单位缴纳</h4><div style="font-size:24px;font-weight:700;color:#7C3AED;">'+fmt(erTotal)+' 元</div><div style="font-size:12px;color:var(--text-muted);">占基数 '+erPct+'%</div></div>'+
-    '<div class="split-card"><h4>👤 个人缴纳</h4><div style="font-size:24px;font-weight:700;color:#FF6B35;">'+fmt(eeTotal)+' 元</div><div style="font-size:12px;color:var(--text-muted);">占基数 '+eePct+'%，扣除个人社保后（税前）约 '+fmt((+document.getElementById('salary').value||0)-eeTotal)+' 元</div></div>';document.getElementById('splitBox').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+    '<div class="split-card"><h4>👤 个人缴纳</h4><div style="font-size:24px;font-weight:700;color:#FF6B35;">'+fmt(eeTotal)+' 元</div><div style="font-size:12px;color:var(--text-muted);">占基数 '+eePct+'%，扣除个人五险一金后（未计个税）约 '+fmt((+document.getElementById('salary').value||0)-eeTotal)+' 元</div></div>';document.getElementById('splitBox').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 
   rows.push([__tbSt('合计','Total'),'—',fmt(erTotal)+__tbSt(' 元',' CNY'),'—',fmt(eeTotal)+__tbSt(' 元',' CNY'),fmt(grand)+__tbSt(' 元',' CNY')]);
   const __g7=ToolBox.createTable(
     ['险种','单位比例','单位金额','个人比例','个人金额','小计'], rows);document.getElementById('detailTable').innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
 }
 
-function fmt(n){ return Math.round(n).toLocaleString('zh-CN'); }
+function fmt(n){ return Number(Number(n).toFixed(2)).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 
 function copyResult(){
   ToolBox.copyText('五险一金：单位'+document.getElementById('splitBox').querySelector('.split-card .v,div[style*="24px"]')?.textContent+'，'+document.getElementById('totalLbl').textContent);
@@ -360,6 +360,9 @@ function __siExport(){
   if(base<=0){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid contribution base first":"请先输入有效的缴费基数")); return; }
   var en=TBKit.util.isEn();
   var enMap={'养老保险':'Pension','医疗保险':'Medical','失业保险':'Unemployment','工伤保险':'Work Injury','生育保险':'Maternity','住房公积金':'Housing Fund'};
+  var thLabels=en?['Item','Employer Rate (%)','Employer Amount','Employee Rate (%)','Employee Amount','Subtotal']:['险种','单位比例','单位金额','个人比例','个人金额','小计'];
+  var ths=document.querySelectorAll('#siHidden thead th');
+  ths.forEach(function(th,i){ if(thLabels[i]!==undefined) th.textContent=thLabels[i]; });
   var tbody=document.querySelector('#siHidden tbody');
   tbody.innerHTML='';
   var erTotal=0,eeTotal=0;
@@ -378,7 +381,8 @@ function __siExport(){
   });
   tbody.appendChild(tr1);
   var tr2=document.createElement('tr');
-  ['Net Salary','—',(salary-eeTotal).toFixed(2),'—','—',(salary-eeTotal).toFixed(2)].forEach(function(v){
+  var netLabel=en?'After employee contributions (before tax)':'扣除个人五险一金后（未计个税）';
+  [netLabel,'—',(salary-eeTotal).toFixed(2),'—','—',(salary-eeTotal).toFixed(2)].forEach(function(v){
     var td=document.createElement('td'); td.textContent=v; tr2.appendChild(td);
   });
   tbody.appendChild(tr2);
