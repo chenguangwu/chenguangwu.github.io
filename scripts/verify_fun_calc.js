@@ -646,6 +646,80 @@ const CASES = [
       +"document.getElementById('__tbProbe').textContent='BINGOCOPY '+(ok?'OK':'BAD');"],
     expect: ["BINGOCOPY OK"],
     ref: "第2批·宾果卡宣传口径回归锁：页面实际仅生成一张 5×5 数字宾果卡并在线标记，无卡片下载/专用打印/分组点名入口；旧 meta/OG/title/简介/深解/英文描述里的「可打印/可下载/课堂点名/活动分组」及英文 printable/downloadable/roll call/event grouping 任一残留即红。related-tools 笑声音效卡自身的 download 文案不属于本工具，不在断言范围。"
+  },
+
+  // ── 数列谜题：规律解释双语模板 + 手动下一题，不再自动切题 ──────────
+  {
+    slug: "fun/sequence-puzzle",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/sequence-puzzle.html','utf8'));"
+      +"var p=genPuzzle();"
+      +"var enOk=p.why&&typeof p.why.en==='string'&&p.why.en.length>0&&!/[一-龥]/.test(p.why.en);"
+      +"var zhOk=p.why&&typeof p.why.zh==='string'&&p.why.zh.length>0&&/[一-龥]/.test(p.why.zh);"
+      +"var srcOk=src.indexOf('__sqIsEn')>=0&&src.indexOf('Next question')>=0&&src.indexOf('function advance')>=0&&src.indexOf('setTimeout(next')<0;"
+      +"document.getElementById('__tbProbe').textContent='SQEN '+(enOk&&zhOk&&srcOk?'OK':'BAD en='+enOk+' zh='+zhOk+' src='+srcOk);"],
+    expect: ["SQEN OK"],
+    ref: "第3批·数列谜题英文模板与停留时长回归锁：genPuzzle 每条规律返回 {zh,en} 双模板，英文解释不含汉字；源码锚定 __sqIsEn 语言探测、Next question 手动下一题按钮、advance 推进函数，旧的固定 1s/2.2s 自动切题定时器 setTimeout(next 已移除，解释由用户读完再推进。桩内直达 genPuzzle 校验双模板；真机完整作答序列由复核覆盖。"
+  },
+
+  // ── 猜颜色：Fisher–Yates 均匀洗牌 + 选项去重，答案可落任意位置 ──────
+  {
+    slug: "fun/color-guess",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/color-guess.html','utf8'));"
+      +"var seen={};var uniqueAll=true;var target='#3cb371';"
+      +"for(var k=0;k<60;k++){var opts=__cgBuildOptions(target);if(opts.length!==4||new Set(opts).size!==4)uniqueAll=false;var idx=opts.indexOf(target);seen[idx]=(seen[idx]||0)+1;}"
+      +"var allPos=[0,1,2,3].every(function(i){return seen[i]>0;});"
+      +"var srcOk=src.indexOf('__cgShuffle')>=0&&src.indexOf('__cgBuildOptions')>=0&&src.indexOf('.sort(')<0;"
+      +"document.getElementById('__tbProbe').textContent='CGSHUF '+(allPos&&uniqueAll&&srcOk?'OK':'BAD pos='+JSON.stringify(seen)+' u='+uniqueAll+' src='+srcOk);"],
+    expect: ["CGSHUF OK"],
+    ref: "第3批·猜色均匀洗牌回归锁：Fisher–Yates（__cgShuffle，rng 可注入）+ 去重选项构建（__cgBuildOptions），60 局固定种子下正确答案落到全部 4 个位置、每局 4 个选项互不相同；源码不得残留 sort(()=>Math.random() 一致性比较器。桩内直达纯函数；真机配色与点击链路由复核覆盖。"
+  },
+
+  // ── 随机姓名：说明口径对齐均匀抽样，不再宣称按真实频率加权 ────────
+  {
+    slug: "fun/random-name-gen",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/random-name-gen.html','utf8'));"
+      +"var oldClaim=src.indexOf('按真实频率加权')>=0||src.indexOf('weight sampling by real frequency')>=0||src.indexOf('top 100 most common')>=0;"
+      +"var uniform=src.indexOf('均匀')>=0&&src.indexOf('uniformly')>=0;"
+      +"var a0=src.indexOf('const surnames=[');var a1=src.indexOf(']',a0);var cnt=a0>=0?src.slice(a0,a1).split(',').length:0;"
+      +"document.getElementById('__tbProbe').textContent='NAMEPOOL '+((!oldClaim&&uniform&&cnt===100)?'OK':'BAD old='+oldClaim+' u='+uniform+' n='+cnt);"],
+    expect: ["NAMEPOOL OK"],
+    ref: "第3批·随机姓名抽样口径回归锁：页面不得再宣称姓氏按真实人口频率加权（旧「按真实频率加权 / weight sampling by real frequency / top 100 most common」任一残留即红）；说明改为内置 100 个常见姓氏均匀抽取，源码姓氏池实测 100 个。真机批量生成与性别/字数组合由复核覆盖。"
+  },
+
+  // ── 黑白棋：历史按局次令牌去重，连续同分也各记一条 ────────────────
+  {
+    slug: "fun/othello",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/othello.html','utf8'));"
+      +"var seq=src.indexOf('gameSeq++')>=0;"
+      +"var passSid=src.indexOf('__eot(gameSeq)')>=0;"
+      +"var dedupe=src.indexOf('last.sid!==sid')>=0;"
+      +"var entry=src.indexOf('sid:sid')>=0;"
+      +"var oldDedupe=src.indexOf('last.v!==acc')>=0;"
+      +"document.getElementById('__tbProbe').textContent='OTHIST '+((seq&&passSid&&dedupe&&entry&&!oldDedupe)?'OK':'BAD s='+seq+' p='+passSid+' d='+dedupe+' e='+entry+' old='+oldDedupe);"],
+    expect: ["OTHIST OK"],
+    ref: "第3批·黑白棋历史按局次记录回归锁：每开新一局 gameSeq++，终局 __eot(gameSeq) 带局次令牌，历史按 last.sid!==sid 去重、条目存 sid；同一局重复回调只记 1 条，连续两局同比分（32:32）也各留一条；旧的按分数/标签相邻去重 last.v!==acc 已移除。桩内闭包不可达 __eot，真机连续同分对局序列由复核覆盖。"
+  },
+
+  // ── 冥想计时：开局锁定参数，恢复沿用本局段长不重读新间隔 ──────────
+  {
+    slug: "fun/meditation-timer",
+    clicks: ["(function(){"
+      +"document.getElementById('dur').value='10';document.getElementById('seg').value='2';"
+      +"mtmReset();"
+      +"var unlocked0=!document.getElementById('seg').disabled&&!document.getElementById('dur').disabled;"
+      +"mtmStart();"
+      +"var locked=document.getElementById('seg').disabled&&document.getElementById('dur').disabled&&document.getElementById('style').disabled;"
+      +"var segMs0=mtmSegMs;"
+      +"mtmPause();"
+      +"document.getElementById('seg').value='1';"
+      +"mtmStart();"
+      +"var kept=mtmSegMs===segMs0;"
+      +"mtmReset();"
+      +"var unlocked1=!document.getElementById('seg').disabled;"
+      +"document.getElementById('__tbProbe').textContent='MTMLOCK '+((unlocked0&&locked&&kept&&unlocked1)?'OK':'BAD u0='+unlocked0+' l='+locked+' k='+kept+' u1='+unlocked1);"
+      +"})()"],
+    expect: ["MTMLOCK OK"],
+    ref: "第3批·冥想计时参数锁定回归锁：开局后时长/间隔/方式输入即锁定，暂停期间仍锁定，重置后解锁；暂停中即便程序化改间隔，继续时沿用本局已捕获段长 mtmSegMs、不重读新间隔，避免段数沿用旧值又立即补响。桩内直达状态机；真机暂停→改间隔→继续→结束完整序列由复核覆盖。"
   }
 ];
 async function main() {
