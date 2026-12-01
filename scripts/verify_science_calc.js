@@ -448,7 +448,7 @@ const CASES = [
   },
   { slug: "science/led-resistor-calculator",
     inputs: { vs: "5", if: "20", count: "" },
-    expect: ["请填写有效的电源电压、正向电流与 LED 数量（1–50）后再计算。"],
+    expect: ["1–50 的整数 LED 数量"],
     ref: "LED 数量留空：旧代码 parseInt||1 按 1 颗计算；新增守卫后须提示且四个结果卡回到 --。" },
 
   {
@@ -461,16 +461,16 @@ const CASES = [
   {
     slug: "science/led-resistor-calculator",
     inputs: { vs: "12", if: "20", ifUnit: "0.001", vf: "2", count: "1" },
-    clicks: ["document.getElementById('tolerance').value='0.01';calc();var a=String(document.getElementById('resStd').textContent);document.getElementById('tolerance').value='0.05';calc();var b=String(document.getElementById('resStd').textContent);document.getElementById('tolerance').value='0.2';calc();var c=String(document.getElementById('resStd').textContent);document.getElementById('vs').value='LEDTOL_'+(a.indexOf('499.0')>=0&&b.indexOf('510.0')>=0&&c.indexOf('470.0')>=0?'OK':'BAD_'+a+'_'+b+'_'+c);"],
+    clicks: ["document.getElementById('tolerance').value='0.01';calc();var a=String(document.getElementById('resStd').textContent);document.getElementById('tolerance').value='0.05';calc();var b=String(document.getElementById('resStd').textContent);document.getElementById('tolerance').value='0.2';calc();var c=String(document.getElementById('resStd').textContent);document.getElementById('vs').value='LEDTOL_'+(a.indexOf('511.0')>=0&&b.indexOf('510.0')>=0&&c.indexOf('680.0')>=0?'OK':'BAD_'+a+'_'+b+'_'+c);"],
     expect: ["LEDTOL_OK"],
-    ref: "SMS-103 清账（电阻精度档生效）：R=(12−2)/0.02=500 Ω，旧版 nearestStdR 写死 E24，四档精度对结果零影响；现按 tol 选系列：E96→499 Ω、E24→510 Ω、E6→470 Ω（IEC 60062 标准数列）。探针断言三档标准电阻各为 499/510/470，旧版三档同为 510 ⇒ LEDTOL_BAD，零逃生。",
+    ref: "SMS-103 清账（电阻精度档生效）：R=(12−2)/0.02=500 Ω，旧版 nearestStdR 写死 E24，四档精度对结果零影响；现按 tol 选系列：理论 R=500 Ω；推荐值不得低于理论值：E96→511 Ω、E24→510 Ω、E6→680 Ω（IEC 60062 标准数列）。探针断言三档标准电阻各为 511/510/680。",
   },
   {
     slug: "science/led-resistor-calculator",
     inputs: { vs: "12", if: "20", ifUnit: "0.001", vf: "2.2", count: "2" },
-    clicks: ["config='parallel';calc();var h=String(document.getElementById('resultDetail').innerHTML);document.getElementById('vs').value='LEDAP_'+(h.indexOf('400.2 mW')>=0?'OK':'BAD');"],
+    clicks: ["config='parallel';calc();var h=String(document.getElementById('resultDetail').innerHTML);document.getElementById('vs').value='LEDAP_'+(h.indexOf('355.7 mW')>=0?'OK':'BAD');"],
     expect: ["LEDAP_OK"],
-    ref: "SMS-102 清账（并联实际功耗）：并联 2 只、R=245 Ω、E24 标准值 240 Ω，实际每支路电流 =(12−2.2)/240/2=20.4167 mA，电阻总电流 40.833 mA，实际功耗=(0.040833)²×240=400.17 mW≈400.2 mW；旧版按单支路电流平方×R×n≈200 mW（少乘一个 n）。探针断言明细含 400.2 mW，旧版 ⇒ LEDAP_BAD，零逃生。",
+    ref: "SMS-102 清账（并联实际功耗）：并联 2 只、R=245 Ω；现在推荐不低于理论值的 E24 270 Ω，实际每支路电流 =(12−2.2)/270/2=18.148 mA，电阻总电流 36.296 mA，实际功耗=(0.036296)²×270=355.7 mW。旧版取 240 Ω 得 400.2 mW（低于理论值且电流超设定）。探针断言明细含 355.7 mW。",
   },
   {
     slug: "science/physics-calculator",
@@ -4971,6 +4971,37 @@ const CASES = [
     clicks: ["calcFromMm()"],
     expect: ["相邻标准线号", "4 AWG", "5 AWG"],
     ref: "直径 5 mm 反算连续线号 ≈4.32 AWG；页面同时列出相邻标准 4 AWG 与 5 AWG 的直径/截面积，并注明连续值仅供定位。旧版只显示小数线号、不列标准规格。默认 24 AWG 不命中。",
+  },
+  {
+    slug: "science/led-resistor-calculator",
+    clicks: ["calc();document.getElementById('vs').value='';calc();document.getElementById('resultDetail').textContent+=' LEDNULL '+(lastResult===null?'OK':'BAD');"],
+    expect: ["LEDNULL OK"],
+    ref: "先算有效结果再清空电源电压：旧版只清可见结果、不清 lastResult，复制/保存/导出仍用旧值；现在无效分支置 lastResult=null。",
+  },
+  {
+    slug: "science/led-resistor-calculator",
+    clicks: ["document.getElementById('vf').value='custom';document.getElementById('vfCustomWrap').style.display='block';document.getElementById('vfCustom').value='';calc();"],
+    expect: ["正向压降"],
+    ref: "自定义正向压降清空：旧版 getVf 用 `||2.2` 静默替换成 2.2V 继续计算；现在返回 NaN 并明确提示正向压降须大于 0。默认绿色 2.2V 不出现该错误。",
+  },
+  {
+    slug: "science/led-resistor-calculator",
+    clicks: ["document.getElementById('vf').value='2.2';document.getElementById('count').value='1.9';calc();"],
+    expect: ["整数 LED 数量"],
+    ref: "LED 数量 1.9：旧版 parseInt 截断为 1 只继续算；现在要求 1–50 的整数并明确提示。默认 1 只不命中。",
+  },
+  {
+    slug: "science/led-resistor-calculator",
+    inputs: { vs: "12", vf: "2.0", if: "90", ifUnit: "0.001", count: "1", tolerance: "0.1" },
+    clicks: ["calc()"],
+    expect: ["120.0 Ω", "2W", "833.3 mW"],
+    ref: "Vs=12、Vf=2、If=90 mA ⇒ R=111.11 Ω；E12 档最近值为 100 Ω（低于理论值）与 120 Ω，旧版选 100 Ω使电流 100 mA、功耗 1.00 W、额定 1W；现在推荐不低于理论值的 120 Ω，实际电流 83.33 mA、实际功耗 833.3 mW、额定 2W。旧版取 100 Ω 时电流 100 mA、功耗 1.00 W、额定 1W。",
+  },
+  {
+    slug: "science/wire-gauge-converter",
+    clicks: ["document.getElementById('mm').value='5';calcFromMm();saveHistory();var hh=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]')[0];var ok=hh&&hh.mode==='mm'&&hh.rawInput==='5'&&Math.abs(hh.awgValue-mmToAwg(5))<1e-12;document.getElementById('detailTable').textContent='WGHIST '+(ok?'OK':'BAD');"],
+    expect: ["WGHIST OK"],
+    ref: "5 mm 反算 AWG≈4.32 后保存并恢复：旧版只存 awg=4.32 两位小数、恢复时切回 AWG 模式并用 4.32 重算，直径变 4.9997；现在保存 mode=mm、rawInput=5 与未舍入 awgValue，恢复回填 mm=5 并重算得 5.0000。",
   },
 ];
 
