@@ -500,10 +500,31 @@ function calc(wlOverride){
   try{ __wlChart(); }catch(e){}
 }
 
+function wlEn(){try{return typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn();}catch(e){return false;}}
 function copyHex(){
-  if(!lastResult)return;
-  navigator.clipboard.writeText(lastResult.hex);
-  ToolBox.toast('已复制: '+lastResult.hex);
+  if(!lastResult){ToolBox.toast(wlEn()?'No result to copy':'暂无结果可复制','error');return;}
+  const text=lastResult.hex;
+  const done=function(){ToolBox.toast((wlEn()?'Copied: ':'已复制: ')+text);};
+  const fail=function(){
+    try{
+      const el=document.getElementById('resHex');
+      const range=document.createRange();range.selectNodeContents(el);
+      const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+    }catch(e){}
+    ToolBox.toast(wlEn()?'Copy failed; HEX is selected, press Ctrl/Cmd+C to copy manually':'复制失败，已选中 HEX 值，请按 Ctrl/Cmd+C 手动复制','error');
+  };
+  const fallback=function(){
+    try{
+      const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.left='-9999px';
+      document.body.appendChild(ta);ta.select();
+      const ok=document.execCommand&&document.execCommand('copy');
+      document.body.removeChild(ta);
+      if(ok) done(); else fail();
+    }catch(e){fail();}
+  };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
+  }else fallback();
 }
 
 function saveHistory(){
@@ -515,22 +536,22 @@ function saveHistory(){
   const payload=JSON.stringify(history);
   let saved=false;
   try{localStorage.setItem(HISTORY_KEY,payload);if(localStorage.getItem(HISTORY_KEY)===payload)saved=true;else saved=false;}catch(e){saved=false;}
-  if(saved)ToolBox.toast('已保存到历史记录');
-  else ToolBox.toast('未保存（本次计算不受影响）','error');
+  if(saved)ToolBox.toast(wlEn()?'Saved to history':'已保存到历史记录');
+  else ToolBox.toast(wlEn()?'Could not save (storage unavailable or full); current result is kept':'未保存（存储不可用或已满；本次结果保留）','error');
 }
 
 function renderHistory(){
   const history=(function(){try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]')}catch(e){try{localStorage.removeItem(HISTORY_KEY)}catch(_){}return []}})();
   const list=document.getElementById('historyList');
   if(history.length===0){
-    list.innerHTML='<div class="history-empty">暂无历史记录<br><span style="font-size:12px;">转换后点击"保存到历史"按钮保存</span></div>';
+    list.innerHTML=wlEn()?'<div class="history-empty">No history yet<br><span style="font-size:12px;">Click "Save to history" after converting</span></div>':'<div class="history-empty">暂无历史记录<br><span style="font-size:12px;">转换后点击"保存到历史"按钮保存</span></div>';
     return;
   }
   const __g9=history.map((item,i)=>{
-    const time=new Date(item.time).toLocaleString('zh-CN');
+    const time=new Date(item.time).toLocaleString(wlEn()?'en-US':'zh-CN');
     return `<button type="button" class="history-item" onclick="loadHistory(${i})">
       <span class="h-time">${time}</span>
-      <span class="h-value" style="color:${item.hex};">${item.wl} nm - ${item.colorName} (${item.hex})</span>
+      <span class="h-value" style="color:${item.hex};">${item.wl} nm - ${wlEn()?(item.colorNameEn||item.colorName):item.colorName} (${item.hex})</span>
       <span class="h-detail">RGB(${item.r}, ${item.g}, ${item.b}) | ${item.freq} THz | ${item.ev} eV</span>
     </button>`;
   }).join('');list.innerHTML=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));

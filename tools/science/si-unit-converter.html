@@ -330,7 +330,7 @@ const QUANTITIES = {
       {name:'小时', symbol:'h', factor:3600},
       {name:'天', symbol:'d', factor:86400},
       {name:'周', symbol:'wk', factor:604800},
-      {name:'年', symbol:'yr', factor:31557600},
+      {name:'年（365.25 天，儒略年）', symbol:'yr', factor:31557600},
     ]
   },
   current: {
@@ -460,6 +460,7 @@ function selectQuantity(q){
   currentQuantity = q;
   renderQuantityTabs();
   renderConverter();
+  if(typeof renderSiPresets==='function') renderSiPresets();
   const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
 }
 
@@ -505,8 +506,10 @@ function convertTemperature(value, fromIdx, toIdx){
 function convert(){
   const q = QUANTITIES[currentQuantity];
   const value = parseFloat(document.getElementById('fromValue').value);
-  const fromIdx = parseInt(document.getElementById('fromUnit').value);
-  const toIdx = parseInt(document.getElementById('toUnit').value);
+  let fromIdx = parseInt(document.getElementById('fromUnit').value);
+  let toIdx = parseInt(document.getElementById('toUnit').value);
+  if(!(fromIdx>=0&&fromIdx<q.units.length)) fromIdx=0;
+  if(!(toIdx>=0&&toIdx<q.units.length)) toIdx=0;
   if(isNaN(value)){
     const __h3='<p style="color:var(--danger);">请输入有效数值</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h3;
     return;
@@ -517,7 +520,8 @@ function convert(){
   } else {
     const fromFactor = q.units[fromIdx].factor;
     const toFactor = q.units[toIdx].factor;
-    result = value * fromFactor / toFactor;
+    // 先算比值再乘，避免 value*fromFactor 的中间上/下溢（同单位时比值恒为 1）
+    result = value * (fromFactor / toFactor);
   }
   document.getElementById('toValue').value = fmt(result);
   const fromUnit = q.units[fromIdx];
@@ -526,8 +530,11 @@ function convert(){
   html += '<div class="step-line">'+value+' '+fromUnit.name+' = '+fmt(result)+' '+toUnit.name+'</div>';
   if(!q.special){
     const baseVal = value * q.units[fromIdx].factor;
-    html += '<div class="step-line">基本单位值：'+fmt(baseVal)+' '+q.baseUnit+'</div>';
+    html += '<div class="step-line">'+(isFinite(baseVal)?'基本单位值：'+fmt(baseVal)+' '+q.baseUnit:'基本单位值超出 JavaScript 可表示范围（最终换算结果仍可能有效）')+'</div>';
     html += '<div class="step-line">换算系数：1 '+fromUnit.symbol+' = '+fmt(q.units[fromIdx].factor/q.units[toIdx].factor)+' '+toUnit.symbol+'</div>';
+  }
+  if(!isFinite(result)){
+    html += '<div class="step-line" style="color:var(--warning);">最终结果超出双精度浮点可表示范围，显示为「未定义」；请改用科学量级更小的单位组合。</div>';
   }
   saveHistory(q.name, value, fromUnit.symbol, result, toUnit.symbol);
   const __h4=html;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h4;
@@ -733,18 +740,42 @@ function __si_unit_converterExport(){
     }catch(e){}
     try { TBKit.util.exportTable('#si_unit_converterTable','si-unit-converter.csv'); } catch(e){}
 }
+function siEn(){try{return typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn();}catch(e){return false;}}
+function applySiPreset(qKey, fromSym, toSym, val){
+  if(!QUANTITIES[qKey]) return;
+  currentQuantity=qKey; renderQuantityTabs(); renderConverter(); renderSiPresets();
+  var q=QUANTITIES[qKey];
+  var fi=q.units.findIndex(function(u){return u.symbol===fromSym;});
+  var ti=q.units.findIndex(function(u){return u.symbol===toSym;});
+  if(fi<0||ti<0){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast(siEn()?'Preset units are unavailable in this category':'预设单位在当前分类中不存在','error'); return; }
+  document.getElementById('fromValue').value=val;
+  document.getElementById('fromUnit').value=fi;
+  document.getElementById('toUnit').value=ti;
+  convert();
+}
+function renderSiPresets(){
+  var bar=document.getElementById('si_unit_converterPresets'); if(!bar) return;
+  var en=siEn(); var q=QUANTITIES[currentQuantity]; if(!q) return;
+  var items=[];
+  if(currentQuantity==='length'){
+    items=[['m','cm',1,en?'1 m to cm':'1 米 → 厘米'],['nm','\u03bcm',7,en?'7 nm to um':'芯片 7 纳米 → 微米'],['mi','km',26.2,en?'26.2 mi to km':'马拉松 26.2 英里 → 千米']];
+  } else {
+    var u0=q.units[0], u1=q.units[Math.min(1,q.units.length-1)], u2=q.units[Math.min(12,q.units.length-1)];
+    if(q.special){ u0=q.units[1]||q.units[0]; u1=q.units[2]||q.units[0]; }
+    items=[[u0.symbol,u2.symbol,1,'1 '+u0.name+' → '+u2.name],[u1.symbol,u2.symbol,7,'7 '+u1.name+' → '+u2.name]];
+  }
+  bar.innerHTML=items.map(function(it){
+    return '<button type="button" class="btn" onclick="applySiPreset(\''+currentQuantity+'\',\''+it[0]+'\',\''+it[1]+'\','+it[2]+')">'+it[3]+'</button>';
+  }).join(' ');
+}
 function __si_unit_converterPresets(){
-    if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#si_unit_converterPresets',[{label:'默认参数',labelEn:'Default',values:{'fromValue':'1'}},
-  {"label":"1 米 → 厘米","labelEn":"1 m to cm","values":{"fromUnit":"10","toUnit":"12","fromValue":1}},
-  {"label":"芯片 7 纳米 → 微米","labelEn":"7 nm to um","values":{"fromUnit":"15","toUnit":"14","fromValue":7}},
-  {"label":"马拉松 26.2 英里 → 千米","labelEn":"26.2 mi to km","values":{"fromUnit":"24","toUnit":"7","fromValue":26.2}}],function(){ convert(); });
+  renderSiPresets();
 }
 var __si_unit_converter_f0=(typeof convert==='function')?convert:null;
 if(__si_unit_converter_f0){
     convert=function(){ var __r=__si_unit_converter_f0.apply(null,arguments); try{ __si_unit_converterExtras(); }catch(e){} return __r; };
 }
-function __si_unit_converterBoot(){ try{ __si_unit_converterPresets(); }catch(e){} try{ if(typeof convert==='function') convert(); }catch(e){} }
+function __si_unit_converterBoot(){ try{ renderSiPresets(); }catch(e){} try{ if(typeof convert==='function') convert(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __si_unit_converterBoot();
 else document.addEventListener('DOMContentLoaded', __si_unit_converterBoot);
 </script>

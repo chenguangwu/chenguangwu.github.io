@@ -2424,13 +2424,14 @@ const CASES = [
   {
     "slug": "science/si-unit-converter",
     "inputs": {
-      "fromValue": "42",
-      "toValue": "abc123测试"
+      "fromValue": "1e300",
+      "fromUnit": "0",
+      "toUnit": "0"
     },
     "expect": [
-      "{i}\n${i}\nabc123测试"
+      "1.000000e+300 Ym = 1.000000e+300 Ym"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"fromValue\":\"42\",\"toValue\":\"abc123测试\"}，输出区含「{i}\n${i}\nabc123测试」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "96/97 批中间溢出：长度分类 Ym→Ym、输入 1e300 时先算比值 1 再乘，最终仍为 1e300（fmt 用指数形式 1.000000e+300）；旧版先乘 1e24 溢出成 Infinity/未定义。"
   },
   {
     "slug": "science/spring-oscillation-period",
@@ -5131,6 +5132,26 @@ const CASES = [
     clicks: ["document.getElementById('resistance').value='1';document.getElementById('rUnit').value='1000';document.getElementById('capacitance').value='1';document.getElementById('cUnit').value='0.000001';document.getElementById('voltage').value='5';document.getElementById('rcMode').value='charge';document.getElementById('targetPct').value='50';calc();"],
     expect: ["充电 至 50%","t = 693.147 μs"],
     ref: "自选目标时间：τ=1 ms、充电到 50% ⇒ t=−τ ln(1−0.5)=0.693147 ms=693.147 μs（页面对 <1 ms 自动用 µs，保留三位小数）；5τ 文案同步改为「约 99.3%，非精确充满」。旧版只有固定 1τ–5τ、无目标百分比输入。",
+  },
+  { slug: "science/si-unit-converter",
+    clicks: ["selectQuantity('time');document.getElementById('fromValue').value='1';document.getElementById('fromUnit').value='23';document.getElementById('toUnit').value='21';convert();"],
+    expect: ["365.25 d","365.25 天"],
+    ref: "儒略年固定 365.25 天：1 yr（factor 31557600 s）→ d（86400 s）=365.25 d；选项名同步为「年（365.25 天，儒略年）」。旧版只写「年」，易被当成日历年 365/366 天。",
+  },
+  { slug: "science/si-unit-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/si-unit-converter.html','utf8');var ok=h.indexOf('年（365.25 天，儒略年）')>=0&&h.indexOf('value * (fromFactor / toFactor)')>=0&&h.indexOf('基本单位值超出 JavaScript 可表示范围')>=0&&h.indexOf('最终结果超出双精度浮点可表示范围')>=0;document.getElementById('fromValue').value='SI97_'+(ok?'OK':'BAD');"],
+    expect: ["SI97_OK"],
+    ref: "SI 精度与溢出：年份选项明确固定 365.25 天；普通换算先算单位比值再乘，避免 value×fromFactor 中间溢出；基本单位值/最终结果真溢出时分别提示，不再统一静默「未定义」。",
+  },
+  { slug: "science/si-unit-converter",
+    clicks: ["selectQuantity('temperature');applySiPreset('length','m','cm',1);"],
+    expect: ["1 m = 100 cm"],
+    ref: "预设跨分类安全：在温度分类点击长度预设后，先切回长度并重新渲染选择器，再按单位符号定位 m/cm，结果 1 m = 100 cm；旧版预设写死长度数组索引，在温度分类会把 10/12 当成温度单位或越界。",
+  },
+  { slug: "science/wavelength-to-rgb",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/wavelength-to-rgb.html','utf8');var ok=h.indexOf('.then(done).catch(fallback)')>=0&&h.indexOf('复制失败，已选中 HEX 值')>=0&&h.indexOf('ColorNameEn')<0&&h.indexOf('colorNameEn||item.colorName')>=0&&h.indexOf('toLocaleString(wlEn()')>=0&&h.indexOf('Could not save (storage unavailable or full)')>=0;document.getElementById('wlNum').value='WL97_'+(ok?'OK':'BAD');"],
+    expect: ["WL97_OK"],
+    ref: "波长复制与历史反馈：剪贴板写入等待 Promise，失败走 execCommand 兜底并最终提示「复制失败，已选中 HEX 值」；历史时间按当前语言选择 zh-CN/en-US、英文态用 colorNameEn；存储失败提示双语且保留当前结果。",
   },
 ];
 
