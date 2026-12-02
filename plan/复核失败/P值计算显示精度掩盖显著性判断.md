@@ -11,3 +11,7 @@ P 值及显著性水平 α 使用默认 `toLocaleString()` 显示，通常最多
 ## 受影响的工具路径
 
 - `tools/science/p-value-calculator.html`
+
+## 复核失败（静态检查）
+
+`tools/science/p-value-calculator.html:295-300,416-425,447-454` 对 Z=40 的双尾概率，指数运算下溢为 0，结果经 `:278-283` 显示为精确的 `0`，未提示计算下限；这与原卡要求避免将极小非零概率写成精确 0 不符。统计结论须专业核验。

@@ -11,3 +11,7 @@
 ## 受影响工具路径
 
 - `tools/science/led-resistor-calculator.html`
+
+## 复核失败（静态检查）
+
+`tools/science/led-resistor-calculator.html:543-550` 校验失败已清除缓存，但 `:258-262` 的复制、保存及导出按钮未禁用；复制和保存仅在 `:624-625,638-639` 点击后静默返回，与原卡要求禁用依赖结果的操作不符。
