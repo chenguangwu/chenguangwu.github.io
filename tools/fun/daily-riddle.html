@@ -389,8 +389,8 @@
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
   function getState(){
-    try{ var s=JSON.parse(localStorage.getItem('tb_dr_state')||'null'); if(s&&typeof s==='object'){ if(!s.solved) s.solved={}; if(!s.voided) s.voided={}; if(!Array.isArray(s.history)) s.history=[]; return s; } }catch(e){}
-    return {score:0,streak:0,best:0,lastPlayDate:'',solved:{},voided:{},history:[]};
+    try{ var s=JSON.parse(localStorage.getItem('tb_dr_state')||'null'); if(s&&typeof s==='object'){ if(!s.solved) s.solved={}; if(!s.voided) s.voided={}; if(!s.hints) s.hints={}; if(!Array.isArray(s.history)) s.history=[]; return s; } }catch(e){}
+    return {score:0,streak:0,best:0,lastPlayDate:'',solved:{},voided:{},hints:{},history:[]};
   }
   function setState(s){ try{ localStorage.setItem('tb_dr_state',JSON.stringify(s)); }catch(e){} }
   var _toastTimer=null;
@@ -432,6 +432,8 @@
   var voidedToday=false;    // 今天该难度是否已揭晓答案（本题作废，后续作答不计分）
 
   function diffLabel(d){ return d===1?'简单':(d===2?'中等':'困难'); }
+  function todayKey(){ return todayStr()+'|'+curDiff; }
+  function persistHint(){ var k=todayKey(); state.hints[k]=hintLevel; setState(state); }
   function sourceBank(){ return drLangEn()? RIDDLES_EN : RIDDLES; }
   function poolForDiff(d, bank){
     return bank.filter(function(r){ return d===1? r.d<=1 : (d===2? r.d<=2 : r.d>=2); });
@@ -446,6 +448,10 @@
     var idx=Math.floor(rnd()*pool.length)%pool.length;
     curRiddle=pool[idx];
     var key=todayStr()+'|'+curDiff;
+    // 清理跨日残留的提示级别记录，避免旧日状态串到新日
+    if(state.hints && typeof state.hints==='object'){
+      Object.keys(state.hints).forEach(function(k){ if(k.indexOf(todayStr()+'|')!==0) delete state.hints[k]; });
+    }
     if(state.solved[key]!==undefined){
       answered=true; earnedToday=state.solved[key]; voidedToday=false;
     } else if(state.voided[key]){
@@ -453,7 +459,9 @@
     } else {
       answered=false; earnedToday=0; voidedToday=false;
     }
-    hintLevel=0;
+    // 提示级别按「日期|难度」持久化：切换难度再切回或刷新页面都恢复已揭示的最高级别，
+    // 评级与计分始终按该级别计算，不会被重置后绕过。
+    hintLevel = (state.hints && typeof state.hints[key]==='number') ? Math.min(3, Math.max(0, state.hints[key])) : 0;
     renderQuestion();
   }
 
@@ -653,9 +661,9 @@
     });
   });
 
-  $('drHint1').addEventListener('click',function(){ if(hintLevel<1){hintLevel=1;renderHint();} else toast('提示 1 已揭示'); });
-  $('drHint2').addEventListener('click',function(){ if(hintLevel<2){hintLevel=2;renderHint();} else toast('提示 2 已揭示'); });
-  $('drHint3').addEventListener('click',function(){ if(hintLevel<3){hintLevel=3;renderHint();} else toast('提示 3 已揭示'); });
+  $('drHint1').addEventListener('click',function(){ if(hintLevel<1){hintLevel=1;persistHint();renderHint();} else toast('提示 1 已揭示'); });
+  $('drHint2').addEventListener('click',function(){ if(hintLevel<2){hintLevel=2;persistHint();renderHint();} else toast('提示 2 已揭示'); });
+  $('drHint3').addEventListener('click',function(){ if(hintLevel<3){hintLevel=3;persistHint();renderHint();} else toast('提示 3 已揭示'); });
   $('drRevealAll').addEventListener('click',function(){
     if(answered && earnedToday>0){ toast(drT('今天已作答，解析已显示在下方','Already answered today; the solution is shown below.')); return; }
     if(!voidedToday){
@@ -664,7 +672,7 @@
       voidedToday=true;
       setState(state);
     }
-    hintLevel=3; renderHint();
+    hintLevel=3; persistHint(); renderHint();
     renderResult(false,0,localGrade(false,hintLevel),true);
     renderStats();
     renderHistory();

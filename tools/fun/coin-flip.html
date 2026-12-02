@@ -279,6 +279,9 @@ let heads = _readNum('coinHeads');
 let tails = _readNum('coinTails');
 let recent = _readArr('coinRecent');
 let isFlipping = false;
+// 在途定时器句柄：重置时清除未触发的动画/连抛回调，旧结果不再回写统计。
+let flipTimer = null;
+let chainTimer = null;
 
 function secureFlip() {
   // 优先使用浏览器密码学安全随机源；不可用时回退内置伪随机，仅用于娱乐与轻量决策。
@@ -303,8 +306,9 @@ function flip() {
   btn.disabled = true;
   coin.classList.remove('heads', 'tails');
   coin.classList.add('flipping');
-  
-  setTimeout(() => {
+
+  flipTimer = setTimeout(() => {
+    flipTimer = null;
     coin.classList.remove('flipping');
     coin.classList.add(result);
     
@@ -336,7 +340,7 @@ function flipMultiple() {
     if (count >= 10) return;
     flip();
     count++;
-    setTimeout(doFlip, 1200);
+    chainTimer = setTimeout(doFlip, 1200);
   };
   doFlip();
 }
@@ -378,9 +382,15 @@ function saveStats() {
 }
 
 function reset() {
+  // 清除未触发的在途动画与连抛链，旧迟到回调不再结算统计。
+  if (flipTimer !== null) { clearTimeout(flipTimer); flipTimer = null; }
+  if (chainTimer !== null) { clearTimeout(chainTimer); chainTimer = null; }
   heads = 0;
   tails = 0;
   recent = [];
+  isFlipping = false;
+  const btn = document.getElementById('flipBtn');
+  if (btn) btn.disabled = false;
   saveStats();
   updateStats();
   document.getElementById('result').textContent = '点击按钮抛硬币';
