@@ -50,3 +50,10 @@
 - 坡道/语音的动态结论与提示仍为中文运行时文案（与本批前既有口径一致），未补第三层英文字典；英文探针扫描残留为 0。
 - 未跑 `--roundtrip`；未改指南页；未跑全量 `run_gates.py`、未 push。
 - 构建产物（sitemap.xml / sitemap_lastmod.json / sw.js / json/*.json / zh-tw/ 等）留未暂存，不在本批提交。
+
+## 本次静态复核（2026-12-02）
+
+- 坡道：`tools/accessibility/ramp-slope.html:306-313` 未执行所标注的高差 1 cm、坡度比 2 的下限，0.5 cm 或比例 1 仍进入计算。
+- 语音：`tools/accessibility/voice-synthesis.html:534-536,562-572` 回放时设置跳过标志后调用统计刷新，刷新立即返回；从非零状态回放零音调、零音量历史时表格保留旧值。
+
+以上为静态反例，界面行为及工程限值仍需核验。

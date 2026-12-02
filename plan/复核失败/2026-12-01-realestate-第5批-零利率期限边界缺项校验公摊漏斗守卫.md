@@ -87,3 +87,7 @@
 - 各守卫提示串为页面内联中文，第三层字典补了主要可见文案、公式句与占位/aria；个别带动态项目名的提示英文态未逐条穷举。
 - 未跑全量 `scripts/run_gates.py`，未 `git push`，未合并 master。
 - 构建产物（sitemap.xml、sitemap_lastmod.json、sw.js、json/*.json、js/industry-info.js、tools/realestate/index.html、zh-tw/）留未暂存，未纳入本批提交。
+
+## 本次静态复核（2026-12-02）
+
+房贷原卡要求零利率按本金除期数计算，但 `tools/realestate/assessor-38.html:123` 的年利率为固定下拉，所有选项大于 0；页面没有零利率输入入口，普通用户无法使用该计算。金融结论需专业核验。
