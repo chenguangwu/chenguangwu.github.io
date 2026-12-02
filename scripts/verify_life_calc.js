@@ -5106,6 +5106,30 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var i=h.indexOf('function switchCategory(');var s=h.slice(i,i+600);var ok=s.indexOf(\"lastEditedSide = 'from'\")>=0&&s.indexOf(\"lastEditedRaw = document.getElementById('fromValue').value\")>=0;document.getElementById('__tbProbe').textContent='UNITCAT '+(ok?'OK':'BAD');"],
   expect: ["UNITCAT OK"],
   ref: "C片 切换分类后编辑方向状态不一致：旧版 switchCategory 固定从左侧重算，却不同步 lastEditedSide/lastEditedRaw，残留上一分类右侧值，后续改单位/精度会按旧方向回写覆盖左侧。修复后切换分类把编辑方向与原始值同步到当前左侧。源码守卫断言；先编辑右侧再切分类、改左右单位与精度、空输入场景真机复核。"
+},
+{
+  slug: "life/age-in-days",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/age-in-days.html','utf8');var i=h.indexOf('let m = now.getMonth()');var s=h.slice(i,i+500);var ok=s.indexOf('if(m < 0){ m += 12; }')>=0&&s.indexOf('y--')<0;document.getElementById('__tbProbe').textContent='AGEYEAR '+(ok?'OK':'BAD');"],
+  expect: ["AGEYEAR OK"],
+  ref: "C片 生日未到周岁重复扣减：选 base 周年日前已按今年生日未到扣过一次 y，月差为负时旧版又 y--，2000-05-20 出生、2025-04-20 算成 23 岁 11 月（应为 24 岁 11 月）。修复后月差为负只补 12 个月、不再减周岁。源码守卫断言；生日前/当天/之后/跨年/闰日真机复核。"
+},
+{
+  slug: "life/ring-size-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/ring-size-converter.html','utf8');var ok=h.indexOf(\"__ringEn?'diameter':'直径'\")>=0&&h.indexOf('__ringEn')>=0;document.getElementById('__tbProbe').textContent='RINGDIA '+(ok?'OK':'BAD');"],
+  expect: ["RINGDIA OK"],
+  ref: "C片 英文结果直径未翻译：结果首行括号内「直径」在英文态仍显示中文。修复后首行内周长/直径标签按 TBKit.util.isEn() 双语输出。源码守卫断言；英文初始换算、重新换算、无效输入真机复核。"
+},
+{
+  slug: "life/temperature-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/temperature-converter.html','utf8');var i=h.indexOf('function saveRecord(');var s=h.slice(i,h.indexOf('function loadHistory('));var ok=s.indexOf('catch(e)')>=0&&s.indexOf('catch(e)')>=0&&h.indexOf('function delHistory')>=0&&h.indexOf('localStorage.removeItem')>=0;var cnt=s.split('catch(e)').length-1;document.getElementById('__tbProbe').textContent='TEMPSTOR '+(cnt>=2?'OK':'BAD');"],
+  expect: ["TEMPSTOR OK"],
+  ref: "C片 本地记录保存/删除失败缺提示：saveRecord/delHistory/clearHistory 直调 localStorage 未捕获存储受限或容量异常，失败时无反馈。修复后三处写入/清空均 try/catch 并弹失败提示，删除/清空失败不更新列表。源码守卫断言；受限存储环境、正常保存删除与重载真机复核。"
+},
+{
+  slug: "life/shoe-size-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/shoe-size-converter.html','utf8');var ok=h.indexOf('mm <= 200')>=0&&h.indexOf('nonPos')>=0;document.getElementById('__tbProbe').textContent='SHOEEDGE '+(ok?'OK':'BAD');"],
+  expect: ["SHOEEDGE OK"],
+  ref: "C片 成人码边界产生非正尺码：旧版仅 mm<200 隐藏成人美/英码，恰好 200 mm 仍输出美男 0、英码 -1。修复后阈值改为 ≤200，并对美码/英码结果 ≤0 一律标「不适用」，仅保留中国码/欧盟码近似对照。源码守卫断言；200 mm 附近、正常成人脚长与各输入制式真机复核。"
 }
 ];
 // ---------------------------------------------------------------- main
