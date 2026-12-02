@@ -266,6 +266,8 @@
 let audioCtx=null,isPlaying=false,currentBeat=0,timer=null,bpm=120,beats=4;
 // 预排音频时钟：nextNoteTime 为下一拍的绝对音频时刻（秒），scheduledBeat 为已排拍号
 let nextNoteTime=0,scheduledBeat=0;
+// 视觉回调代次：切换拍号/停止/重启后，旧的排队 setTimeout 不得再覆盖新高亮。
+let visSeq=0;
 // 已预排但尚未响完的振荡器：停止时必须逐个 cancel，否则预排窗口内的声音会在停止后响起。
 const scheduledNodes=[];
 const LOOKAHEAD_MS=25, SCHEDULE_AHEAD_S=0.1;
@@ -311,9 +313,9 @@ function scheduler(){
     const beatIndex=scheduledBeat%beats;
     playClick(beatAccent(beatIndex),nextNoteTime);
     // UI 高亮跟随音频时刻（仅视觉，不参与计时基准）
-    (function(bi,delay){
-      setTimeout(function(){ if(isPlaying){ currentBeat=bi; renderDots(); } }, Math.max(0,delay));
-    })(beatIndex,Math.max(0,(nextNoteTime-audioCtx.currentTime)*1000));
+    (function(bi,delay,seq){
+      setTimeout(function(){ if(isPlaying&&seq===visSeq){ currentBeat=bi; renderDots(); } }, Math.max(0,delay));
+    })(beatIndex,Math.max(0,(nextNoteTime-audioCtx.currentTime)*1000),visSeq);
     nextNoteTime+=secondsPerBeat;
     scheduledBeat=(scheduledBeat+1)%beats;
   }
@@ -335,7 +337,7 @@ function renderDots(){
 function toggle(){
   initAudio();
   if(isPlaying){
-    clearTimeout(timer);isPlaying=false;
+    clearTimeout(timer);isPlaying=false;visSeq++;
     scheduledNodes.slice().forEach(function(o){try{o.stop();}catch(e){}});
     scheduledNodes.length=0;
     document.getElementById('playBtn').textContent='▶️ 开始';
@@ -351,6 +353,7 @@ function __metRestartScheduling(){
     scheduledNodes.slice().forEach(function(o){try{o.stop();}catch(e){}});
     scheduledNodes.length=0;
     scheduledBeat=0;nextNoteTime=audioCtx.currentTime+0.06;
+    visSeq++;
     scheduler();
   }
 }
