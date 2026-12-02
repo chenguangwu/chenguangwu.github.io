@@ -231,7 +231,7 @@
     <h2 data-zh="🔨 大小写转换器">🔨  Case Converter</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="支持 11 种大小写格式转换，输入文本后实时显示所有结果">Switch text between camelCase, snake_case, PascalCase, kebab-case and more — instantly, in your browser.</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq" data-zh="先分词为单词序列再按目标风格重组：小驼峰 = 首词全小写 + 其余词首字母大写后直接拼接；蛇形 = 全小写下划线连接；短横 = 全小写连字符连接；大驼峰 = 每词首字母大写后拼接；常量式 = 全大写下划线连接；点分式 = 全小写点号连接；标题式 = 按空白分词、每词首字符大写并保留词内原大小写（撇号后的字母不额外大写）；句首式 = 整体小写后把串首、换行与 . ! ? 。！？ 之后的第一个 Unicode 字母大写（可跳过开头引号/括号）；交换式 = 逐字符大小写互换（无大小写之分的字符原样保留）">Tokenize into words, then rejoin for each style: camelCase = lower-case first word + capitalized following words; snake_case = lower case joined by underscores; kebab-case = lower case joined by hyphens; PascalCase = each word capitalized; CONSTANT_CASE = upper case joined by underscores; dot.case = lower case joined by dots; Title Case = capitalize each whitespace-separated word, keep inner case; Sentence case = lower-case normal words, then capitalize the first Unicode letter at the start, after line breaks and after . ! ? 。！？ (skipping opening quotes/brackets); toggle case = swap each character case.</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq" data-zh="先分词为单词序列再按目标风格重组：小驼峰 = 首词全小写 + 其余词首字母大写后直接拼接；蛇形 = 全小写下划线连接；短横 = 全小写连字符连接；大驼峰 = 每词首字母大写后拼接；常量式 = 全大写下划线连接；点分式 = 全小写点号连接；标题式 = 按空白分词、每词首字符大写并保留词内原大小写（撇号后的字母不额外大写）；句首式 = 全大写缩写与品牌式混合大小写词保留原形、其余词转小写后，把串首、换行与 . ! ? 。！？ 之后的第一个 Unicode 字母大写（可跳过开头引号/括号；缩写/品牌识别是启发式，边界情况需人工核对）；交换式 = 逐字符大小写互换（无大小写之分的字符原样保留）">Tokenize into words, then rejoin for each style: camelCase = lower-case first word + capitalized following words; snake_case = lower case joined by underscores; kebab-case = lower case joined by hyphens; PascalCase = each word capitalized; CONSTANT_CASE = upper case joined by underscores; dot.case = lower case joined by dots; Title Case = capitalize each whitespace-separated word, keep inner case; Sentence case = lower-case normal words, then capitalize the first Unicode letter at the start, after line breaks and after . ! ? 。！？ (skipping opening quotes/brackets); toggle case = swap each character case.</div>
   <div class="formula-desc">在多种命名风格之间转换文本，是代码与文案整理的常用工具。</div>
   <ul class="formula-list">
     <li><b>风格</b>：lower、UPPER、Title Case、camelCase、PascalCase、snake_case、kebab-case、CONSTANT_CASE。</li>
@@ -360,7 +360,7 @@ function tokenize(text, strip) {
   // 命名格式只保留 Unicode 字母/数字：逗号、冒号、括号、感叹号等不再拼进标识符。
   const tokens = [];
   parts.forEach(function(part){
-    const segs = part.match(/[\p{L}\p{N}]+/gu);
+    const segs = part.match(/[\p{L}\p{N}\p{M}]+/gu);
     if(segs) tokens.push.apply(tokens, segs);
   });
   return tokens;
@@ -462,8 +462,10 @@ function initResults() {
 }
 
 // 执行转换
+var __case_converterOk=false;
 function convert() {
   const text = document.getElementById('inputText').value;
+  __case_converterOk=!!text.trim();
   updateStats(text);
 
   conversions.forEach(c => {
@@ -521,6 +523,12 @@ function pasteDemo() {
 
 // 初始化
 initResults();
+// 声明式预设只静默赋值输入框，不派发 input 事件；点击后统一走 convert 重算结果与统计。
+document.addEventListener('click', function(e){
+  var btn = e.target && e.target.closest ? e.target.closest('.tbk-preset-btn') : null;
+  if(!btn) return;
+  setTimeout(function(){ convert(); },0);
+});
 </script>
 
 <!-- SEO 介绍区块 -->
@@ -653,7 +661,7 @@ function __case_converterRender(keys,rk,en){
         }
     }catch(e3){}
 }
-function __case_converterExtras(){
+function __case_converterExtras(force){
     if (typeof TBKit === 'undefined') return;
     if (__case_converter_skip) return;
     var snap=__case_converterSnap();
@@ -665,7 +673,7 @@ function __case_converterExtras(){
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__case_converter_last<1000) return;
+    if(!force && now-__case_converter_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -679,29 +687,45 @@ function __case_converterExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__case_converterScore(res);
+    rec.__tbScore=__case_converterOk?1:0;
     TBKit.history.record(rec);
     __case_converterRender(keys,rk,en);
 }
 function __case_converterExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
+    if (typeof TBKit === 'undefined' || !TBKit.util || !TBKit.util.exportCsv) return;
+    var en=(TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    var text=document.getElementById('inputText')?document.getElementById('inputText').value:'';
+    var rows=[];
+    if(text.trim()){
+      rows.push([en?'Source text':'输入文本', text]);
+      conversions.forEach(function(c){
+        var el=document.getElementById('val-'+c.id);
+        var val=el?el.textContent.trim():c.fn(text);
+        rows.push([c.label+' ('+c.tag+')', val]);
+      });
+    }
+    if(!rows.length){
+      // 无当前结果时回退历史表，避免导出空文件
+      try{
         var box=document.querySelector('#case_converterTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__case_converterSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __case_converterRender(keys,en?'Result':'结果',en);
+        if(box){
+          box.querySelectorAll('tr').forEach(function(tr){
+            var cells=Array.prototype.map.call(tr.querySelectorAll('th,td'),function(td){return (td.textContent||'').trim();});
+            if(cells.length) rows.push(cells);
+          });
         }
-    }catch(e){}
-    try { TBKit.util.exportTable('#case_converterTable','case-converter.csv'); } catch(e){}
+      }catch(e){}
+    }
+    if(!rows.length) return;
+    try{ TBKit.util.exportCsv('case-converter.csv', rows); }catch(e){}
 }
 function __case_converterPresets(){
     if (typeof TBKit === 'undefined') return;
 }
 var __case_converter_f0=(typeof convert==='function')?convert:null;
+var __ccTimer=null;
 if(__case_converter_f0){
-    convert=function(){ var __r=__case_converter_f0.apply(null,arguments); try{ __case_converterExtras(); }catch(e){} return __r; };
+    convert=function(){ var __r=__case_converter_f0.apply(null,arguments); try{ __case_converterExtras(); clearTimeout(__ccTimer); __ccTimer=setTimeout(function(){ try{ __case_converterExtras(true); }catch(e){} },600); }catch(e){} return __r; };
 }
 function __case_converterBoot(){ try{ __case_converterPresets(); }catch(e){} try{ convert(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __case_converterBoot();
