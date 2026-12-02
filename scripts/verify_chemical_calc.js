@@ -411,6 +411,12 @@ const CASES = [
   "clicks": ["document.getElementById('formula').value='H2O·0H2O';calc();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
   "expect": ["前缀系数必须为正整数"],
   "ref": "前缀系数 0 不允许当作 1；旧 readNum()||1 把 0  silently 变成 1，非法式被接受。"
+},
+{
+  "slug": "chemical/solution-concentration",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemical/solution-concentration.html','utf8');var ok=h.indexOf('!rec.__tbMode || !MODES[rec.__tbMode]')>=0&&h.indexOf('缺少计算模式信息')>=0;document.getElementById('__tbProbe').textContent='SOLMODE '+(ok?'OK':'BAD');"],
+  "expect": ["SOLMODE OK"],
+  "ref": "旧历史记录缺 __tbMode 时不得回填字段并按当前模式计算：先判模式缺失并在结果区提示，跳过还原与 calc；否则质量分数旧记录回填到摩尔浓度模式无法重现原结果。源码守卫断言缺失分支与提示文案存在。"
 }
 ];
 async function main() {
