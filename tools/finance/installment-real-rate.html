@@ -266,9 +266,11 @@ function escH(s){var d=document.createElement('div');const __g0=s==null?'':Strin
 function fmtMoney(n){return n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 const RATE_MAX_PCT = 100;   // 每期手续费率合理上限（%）
+var __irLast=null;  // 最近一次成功计算的同源快照，供导出明细复用
 
 function calcTool(){
    __installment_real_rate_skip=false;
+   __irLast=null;
    const P=num('P'), nRaw=num('n'), n=Math.floor(nRaw);
    const rawR=String(document.getElementById('r').value==null?'':document.getElementById('r').value).trim();
    const ratePct=rawR===''?NaN:Number(rawR);
@@ -393,6 +395,7 @@ function calcTool(){
        '<td style="border:1px solid #d1d5db;padding:5px 8px;">'+fmtMoney(pmt)+'</td></tr>';
    }
    html+='</table>';
+   __irLast={P:P,n:n,fee:fee,pmt:pmt,principalPer:P/n,totalFee:totalFee,totalRepay:P+totalFee,nominal:nominal,irrAnnual:irrAnnual,ear:ear*100};
    let out=html;
    const flag = irrAnnual> nominal*1.8 ? ' <p class="tip-error">⚠️ 实际年化约是名义费率的 '+(irrAnnual/Math.max(nominal,0.0001)).toFixed(1)+' 倍，资金成本显著高于直觉，请谨慎分期。</p>' : ' <p style="color:var(--ok,#16a34a);margin-top:8px;">✅ 实际年化与名义费率相差不大。</p>';
    const __g1=out + flag;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));}
@@ -515,18 +518,17 @@ function __installment_real_rateExtras(force){
     __installment_real_rateRender(keys,rk,en);
 }
 function __installment_real_rateExport(){
-    if (typeof TBKit === 'undefined') return;
-    __installment_real_rateExtras(true);
-    try{
-        var box=document.querySelector('#installment_real_rateTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__installment_real_rateSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __installment_real_rateRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#installment_real_rateTable','installment-real-rate.csv'); } catch(e){}
+    // 先按当前输入重新计算，确保导出的逐期明细与当前参数同源（不拿旧结果配新输入）
+    calcTool();
+    if(!__irLast){ ToolBox.showToast('当前输入无效，已阻止导出明细 CSV。','warning'); return; }
+    var L=__irLast;
+    function f2(x){ return (Math.round(x*100)/100).toFixed(2); }
+    var lines=[ '期数,本金部分,手续费,本期还款' ];
+    for(var t=1;t<=L.n;t++){
+        lines.push([t, f2(L.principalPer), f2(L.fee), f2(L.pmt)].join(','));
+    }
+    lines.push(['合计', f2(L.P), f2(L.totalFee), f2(L.totalRepay)].join(','));
+    try{ ToolBox.downloadText('installment-real-rate-detail.csv', lines.join('\n'), 'text/csv'); }catch(e){}
 }
 function __installment_real_ratePresets(){
     if (typeof TBKit === 'undefined') return;
