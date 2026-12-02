@@ -3326,6 +3326,12 @@ const CASES = [
   ref: "历史记录透明度：取色历史保存 alpha 与原始 RGBA 通道，恢复时回填 rgba/透明度（旧记录无字段回退 ——），CSV 增加 Alpha 列；旧版历史仅存合成色，恢复 RGBA 与透明度显示 ——。"
 },
 {
+  slug: "design/image-color-picker",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/image-color-picker.html','utf8');var centered=h.indexOf('const sx = x - HALF + dx, sy = y - HALF + dy;')>=0;var oob=h.indexOf('if(sx < 0 || sy < 0 || sx >= canvas.width || sy >= canvas.height) continue;')>=0;var center=h.indexOf('zctx.strokeRect(z.width/2 - 9.5')>=0;document.getElementById('__tbProbe').textContent='CPZOOM '+(centered&&oob&&center?'OK':'BAD');"],
+  expect: ["CPZOOM OK"],
+  ref: "第9批复核：5×5 放大镜必须以选中像素为中心（sx=x-2+dx），越界邻格留透明底、中心框对准选点；禁止把裁进画布内的窗口拉伸铺满导致边缘偏移 2 像素。旧实现把窗口裁到画布内、中心标记对应 (2,2) ⇒ BAD。",
+},
+{
   slug: "design/border-radius-generator",
   clicks: ["setUniform('');var out=document.getElementById('cssOutput').value;var err=document.getElementById('radiusError').textContent;document.getElementById('__tbProbe').textContent='BRGEMPTY out=['+out+'] err='+(err.indexOf('不能为空')>=0||err.indexOf('empty')>=0);"],
   expect: ["BRGEMPTY out=[] err=true"],
@@ -3339,9 +3345,9 @@ const CASES = [
 },
 {
   slug: "design/image-rounded-corners",
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/image-rounded-corners.html','utf8');var clearCount=h.split('__ircClearImage').length-1;var ok=clearCount>=3&&h.indexOf('if (uploadedImage) { try { render(); }')>=0&&h.indexOf('function __ircFit')>=0&&h.indexOf('var maxR = Math.min(w / 2, h / 2)')<0;document.getElementById('__tbProbe').textContent='IRC '+(ok?'OK':'BAD');"],
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/image-rounded-corners.html','utf8');var clearCount=h.split('__ircClearImage').length-1;var ok=clearCount>=3&&h.indexOf('if (uploadedImage) { try { render(); }')>=0&&h.indexOf('function __ircFit')>=0&&h.indexOf('var maxR = Math.min(w / 2, h / 2)')<0&&h.indexOf('customMax = Math.min(200, Math.max(sideMax, 20))')>=0;document.getElementById('__tbProbe').textContent='IRC '+(ok?'OK':'BAD');"],
   expect: ["IRC OK"],
-  ref: "圆角图：读取失败走统一 __ircClearImage 清空旧图/缩略图/参数区；语言切换后已有图片重绘预览刷新双语元信息；独立圆角按相邻角不重叠规则限制，不再被全局短边一半一刀切。"
+  ref: "圆角图：读取失败走统一 __ircClearImage 清空旧图/缩略图/参数区；语言切换后已有图片重绘预览刷新双语元信息；独立圆角按相邻角不重叠规则限制，路径不再被全局短边一半一刀切，独立角滑块上限按 CSS 单边长度（min(w,h)）给，统一圆角仍按短边一半。"
 },
 {
   slug: "design/css-border-radius",
