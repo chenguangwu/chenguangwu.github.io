@@ -233,28 +233,29 @@ var DEFAULT_DAYS = [
   {tmax:22,tmin:12},{tmax:24,tmin:14},{tmax:26,tmin:15},{tmax:25,tmin:13},
   {tmax:23,tmin:11},{tmax:27,tmin:16},{tmax:28,tmin:17}
 ];
+var dayRows = DEFAULT_DAYS.map(function(d){return {tmax:d.tmax,tmin:d.tmin};});
 function renderDayRows(){
   var box = document.getElementById('dayRows');
-  var prev = {};
   // 先读取当前已录入温度，增删行时保留原值
   for(var i=0;i<dayCount;i++){
     var maxEl = document.getElementById('tmax'+i);
     var minEl = document.getElementById('tmin'+i);
-    if(maxEl && minEl) prev[i] = {tmax:maxEl.value, tmin:minEl.value};
+    if(maxEl && minEl) dayRows[i] = {tmax:maxEl.value, tmin:minEl.value};
   }
+  while(dayRows.length<dayCount) dayRows.push({tmax:'',tmin:''});
   var html = '';
   for(var i=0;i<dayCount;i++){
-    var d = prev[i] || DEFAULT_DAYS[i] || {tmax:'',tmin:''};
+    var d = dayRows[i] || {tmax:'',tmin:''};
     html += '<div class="input-row"><label>第'+(i+1)+'天</label>';
     html += '<div style="display:flex;gap:8px;flex:1;">';
-    html += '<input type="number" id="tmax'+i+'" value="'+d.tmax+'" min="-50" max="60" step="0.5" oninput="calc()" placeholder="最高温" style="flex:1;" aria-label="最高温">';
-    html += '<input type="number" id="tmin'+i+'" value="'+d.tmin+'" min="-50" max="60" step="0.5" oninput="calc()" placeholder="最低温" style="flex:1;" aria-label="最低温">';
+    html += '<input type="number" id="tmax'+i+'" value="'+d.tmax+'" min="-50" max="60" step="0.5" oninput="calc()" placeholder="最高温" style="flex:1;" aria-label="第'+(i+1)+'天最高温">';
+    html += '<input type="number" id="tmin'+i+'" value="'+d.tmin+'" min="-50" max="60" step="0.5" oninput="calc()" placeholder="最低温" style="flex:1;" aria-label="第'+(i+1)+'天最低温">';
     html += '</div></div>';
   }
   const __g0=html;box.innerHTML=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));
 }
-function addDay(){ dayCount++; renderDayRows(); calc(); }
-function removeDay(){ if(dayCount>1){ dayCount--; renderDayRows(); calc(); } }
+function addDay(){ dayRows.push({tmax:'',tmin:''}); dayCount++; renderDayRows(); calc(); }
+function removeDay(){ if(dayCount>1){ dayRows.pop(); dayCount--; renderDayRows(); calc(); } }
 
 function calcGDD(tmax, tmin, tbase, tupper, method){
   var tavg = (tmax + tmin) / 2;
@@ -518,6 +519,7 @@ function __gdd_calculatorRender(keys,rk,en){
             try{
                 if(rec.__gddRows){
                     var rows=JSON.parse(rec.__gddRows);
+                    dayRows=rows.map(function(r){return {tmax:r[0]==null?'':r[0],tmin:r[1]==null?'':r[1]};});
                     dayCount=Math.max(1,rows.length);
                     renderDayRows();
                     for(var r=0;r<rows.length;r++){
