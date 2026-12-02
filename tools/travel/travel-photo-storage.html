@@ -164,6 +164,10 @@
       </select></div>
       <div><label for="videoMin">每天视频分钟数</label><input type="number" id="videoMin" value="10" min="0" oninput="calc()" placeholder="如 10"></div>
     </div>
+    <div class="input-row">
+      <div><label for="customPhotoMB">实测单张大小（MB，可选）</label><input type="number" id="customPhotoMB" min="0" step="0.1" oninput="calc()" placeholder="留空按相机类型估算"></div>
+      <div><label for="customVideoMB">实测视频每分钟大小（MB/min，可选）</label><input type="number" id="customVideoMB" min="0" step="1" oninput="calc()" placeholder="留空按分辨率选项估算"></div>
+    </div>
     <div class="result-hero"><div class="size" id="totalSize">0 GB</div><div style="opacity:0.9;margin-top:4px;">预计所需存储空间</div></div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__travel_photo_storageExport()">导出明细 CSV</button></div><div id="breakdown" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;"></div> <div id="travel_photo_storageTable"></div> <div id="travel_photo_storageDiff"></div> <div id="travel_photo_storageChart"></div> <div id="travel_photo_storageHist"></div>
     <div id="recommend" style="margin-top:14px;padding:14px;background:#f8f9ff;border-radius:8px;font-size:13px;"></div>
@@ -268,11 +272,22 @@ function calc(){
   }
   const cam=document.getElementById('camType').value;
   const vid=document.getElementById('video').value;
-  const [minMB,maxMB]=camMB[cam];
+  const cpRaw=String(document.getElementById('customPhotoMB').value||'').trim();
+  const cvRaw=String(document.getElementById('customVideoMB').value||'').trim();
+  const cp=cpRaw===''?null:parseFloat(cpRaw);
+  const cv=cvRaw===''?null:parseFloat(cvRaw);
+  if((cp!==null&&(!isFinite(cp)||cp<=0))||(cv!==null&&(!isFinite(cv)||cv<0))){
+    document.getElementById('totalSize').textContent='—';
+    document.getElementById('breakdown').innerHTML='<p style="color:var(--danger)">实测单张大小须为大于 0 的数字（留空按相机类型估算）；实测视频每分钟大小须为 ≥0 的数字（留空按分辨率估算）。</p>';
+    document.getElementById('recommend').innerHTML='';
+    return;
+  }
+  const [minMB0,maxMB0]=camMB[cam];
+  const minMB=cp!==null?cp:minMB0, maxMB=cp!==null?cp:maxMB0;
   const avgMB=(minMB+maxMB)/2;
   const photos=days*perDay;
   const photoMB=photos*avgMB;
-  const vPerMin=videoMB[vid];
+  const vPerMin=cv!==null?cv:videoMB[vid];
   const videoMBTotal=days*vidMin*vPerMin;
   const totalMB=photoMB+videoMBTotal;
   const minTotal=photos*minMB+videoMBTotal;
@@ -290,6 +305,7 @@ function calc(){
   let rec=`💡 存储卡建议：按需求量 ${fmtSize(totalMB)} 再留 30% 余量，约需 ${fmtSize(needGB*1000)}（按厂商标称 1 GB = 1000 MB）。`;
   if(card)rec+=`单张 ${card}GB 卡可覆盖（实际可用容量小于标称）。`;
   else rec+='超过 512GB，建议多张 256/512GB 卡 + 移动硬盘，重要照片随时双备份。';
+  rec+='<div style="margin-top:6px;color:var(--text-muted);font-size:12px;">参数来源：单张大小 '+(cp!==null?'按实测输入 '+cp+' MB':'按相机类型估算 '+minMB+'–'+maxMB+' MB')+'；视频 '+ (vid==='none'?'未拍摄':((cv!==null?'按实测输入 '+cv+' MB/min':'按分辨率估算 '+videoMB[vid]+' MB/min')))+'。实际占用受压缩格式、编码器与画质影响。</div>';
   const __g3=rec;document.getElementById('recommend').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 calc();
