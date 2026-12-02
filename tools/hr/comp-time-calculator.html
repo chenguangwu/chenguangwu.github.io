@@ -275,51 +275,61 @@ function escH(s){var d=document.createElement('div');const __g1=s==null?'':Strin
 function fmtMoney(n){return n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function rawVal(id){const e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
-function calcTool(){
+var __cmtSnapshot={valid:false};
+function __cmtCompute(){
    const hoursRaw=rawVal('hours'), workdayRaw=rawVal('workday');
-   if(hoursRaw===''||workdayRaw===''){ToolBox.setResult('result','<p class="tip-error">请填写加班时长与每日标准工时。</p>');return;}
+   if(hoursRaw===''||workdayRaw==='') return {error:'请填写加班时长与每日标准工时。'};
    const hours=parseFloat(hoursRaw), workday=parseFloat(workdayRaw);
-   if(!isFinite(hours)||hours<=0){ToolBox.setResult('result','<p class="tip-error">请输入大于 0 的加班时长。</p>');return;}
-   if(!isFinite(workday)||workday<4||workday>12){ToolBox.setResult('result','<p class="tip-error">每日标准工时应在 4–12 小时之间。</p>');return;}
+   if(!isFinite(hours)||hours<=0) return {error:'请输入大于 0 的加班时长。'};
+   if(!isFinite(workday)||workday<4||workday>12) return {error:'每日标准工时应在 4–12 小时之间。'};
    const dayType=document.getElementById('dayType').value;
    if(dayType!=='weekday'&&dayType!=='weekend'&&dayType!=='holiday'){
-     ToolBox.setResult('result','<p class="tip-error">请选择加班类型（工作日延时 / 休息日 / 法定节假日）。</p>');return;
+     return {error:'请选择加班类型（工作日延时 / 休息日 / 法定节假日）。'};
    }
    const mult={weekday:1.5,weekend:2,holiday:3}[dayType];
    const typeName={weekday:'工作日延时',weekend:'休息日',holiday:'法定节假日'}[dayType];
-   // 补休折算比例：仅休息日可补休，且按 1:1 小时折算（工资倍数不参与补休天数计算）
    const compRatio={weekday:0,weekend:1,holiday:0}[dayType];
    const compDays=hours*compRatio/workday;
    const payHours=hours*mult;
-   const compNote = dayType==='weekend'
-     ? '休息日加班可优先安排补休，按 1:1 小时折算（'+hours.toFixed(1)+'h ÷ '+workday.toFixed(1)+'h/天 = '+compDays.toFixed(1)+' 天）；已安排补休的不再支付 200% 加班费。'
-     : (dayType==='holiday'
+   const payRaw=rawVal('monthlyPay');
+   const monthlyPay=payRaw===''?null:parseFloat(payRaw);
+   const hourly=(monthlyPay!==null&&isFinite(monthlyPay)&&monthlyPay>0)?(monthlyPay/21.75/8):null;
+   const otPay=hourly!==null?(hourly*hours*mult):null;
+   return {valid:true,hours:hours,workday:workday,dayType:dayType,mult:mult,typeName:typeName,compRatio:compRatio,compDays:compDays,payHours:payHours,payRaw:payRaw,monthlyPay:monthlyPay,hourly:hourly,otPay:otPay};
+}
+function calcTool(){
+   const c=__cmtCompute();
+   if(c.error){
+     __cmtSnapshot={valid:false};
+     ToolBox.setResult('result','<p class="tip-error">'+c.error+'</p>');
+     return;
+   }
+   __cmtSnapshot={valid:true};
+   const compNote = c.dayType==='weekend'
+     ? '休息日加班补偿二选一：优先安排 1:1 等时补休（'+c.hours.toFixed(1)+'h ÷ '+c.workday.toFixed(1)+'h/天 = '+c.compDays.toFixed(1)+' 天）；未安排补休的支付 200% 加班费，补休与 200% 工资不可同时获得。'
+     : (c.dayType==='holiday'
         ? '法定节假日加班应支付 300% 工资，不可用补休替代（可补休天数记 0）。'
         : '工作日延时加班支付 150% 工资，不折算补休（可补休天数记 0）。');
-   const monthlyPay=num('monthlyPay');
-   // 计薪日按 21.75 天（劳社部发〔2008〕3 号），小时工资 = 月薪 ÷ 21.75 ÷ 8
-   const hourly=monthlyPay>0?(monthlyPay/21.75/8):null;
-   const otPay=hourly!==null?(hourly*hours*mult):null;
    let html=dataGrid([
-     [compDays.toFixed(1)+' 天','可补休天数'],
-     [payHours.toFixed(1)+' h','折算加班费工时'],
-     [otPay===null?'—':'¥'+fmtMoney(otPay),'加班费金额'],
-     [hourly===null?'—':'¥'+fmtMoney(hourly)+'/h','小时工资']
+     [c.compDays.toFixed(1)+' 天','可补休天数'],
+     [c.payHours.toFixed(1)+' h','折算加班费工时'],
+     [c.otPay===null?'—':'¥'+fmtMoney(c.otPay),'加班费金额'],
+     [c.hourly===null?'—':'¥'+fmtMoney(c.hourly)+'/h','小时工资']
    ]);
-   html += '<p style="font-size:13px;color:var(--text-muted);margin-top:8px;">'+compNote+'加班费金额按 21.75 个计薪日、每日 8 小时折算小时工资后乘以加班倍数；月薪为 0 时不计金额。补休天数由加班小时÷每日标准工时换算，可能为小数，仅为理论折算值；本工具不做半天/整日取整，也不累计余额，实际额度与取整口径按企业制度执行。</p>';
+   html += '<p style="font-size:13px;color:var(--text-muted);margin-top:8px;">'+compNote+'加班费金额按 21.75 个计薪日、每日 8 小时折算小时工资后乘以加班倍数；月薪留空或为 0 时不计金额（显示「—」）。补休天数由加班小时÷每日标准工时换算，可能为小数，仅为理论折算值；本工具不做半天/整日取整，也不累计余额，实际额度与取整口径按企业制度执行。</p>';
 
-   // 加班补偿规则参考表
    html += '<div style="margin-top:12px;font-size:13px;"><b>加班补偿规则参考</b></div>'+
      '<table class="csv-prev" style="margin-top:6px;border-collapse:collapse;width:100%;font-size:12.5px;">'+
      '<tr><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">加班类型</th>'+
      '<th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">倍数</th>'+
      '<th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">补偿方式</th></tr>'+
      '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">工作日延时</td><td style="border:1px solid #d1d5db;padding:5px 8px;">1.5 倍</td><td style="border:1px solid #d1d5db;padding:5px 8px;">支付 150% 工资（不补休）</td></tr>'+
-     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">休息日</td><td style="border:1px solid #d1d5db;padding:5px 8px;">2 倍</td><td style="border:1px solid #d1d5db;padding:5px 8px;">优先补休（1:1 小时），否则 200%</td></tr>'+
+     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">休息日</td><td style="border:1px solid #d1d5db;padding:5px 8px;">2 倍</td><td style="border:1px solid #d1d5db;padding:5px 8px;">补休（1:1 小时）与 200% 工资二选一，不可兼得</td></tr>'+
      '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">法定节假日</td><td style="border:1px solid #d1d5db;padding:5px 8px;">3 倍</td><td style="border:1px solid #d1d5db;padding:5px 8px;">支付 300%，不可补休替代</td></tr>'+
      '</table>';
- 
+
    const __g2=html;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));}
+
 function resetForm(){document.getElementById('hours').value='12';
       document.getElementById('dayType').selectedIndex=0;
       document.getElementById('workday').value='8';
@@ -331,30 +341,28 @@ function __comp_time_calculatorNum(id){var e=document.getElementById(id);var v=e
 function __comp_time_calculatorExtras(){
     function __comp_time_calculatorRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var hours=num('hours'), workday=num('workday')||8;
-    var dayType=document.getElementById('dayType').value;
-    var mult={weekday:1.5,weekend:2,holiday:3}[dayType]||2;
-    var typeName={weekday:'工作日延时',weekend:'休息日',holiday:'法定节假日'}[dayType]||'休息日';
-    var compRatio={weekday:0,weekend:1,holiday:0}[dayType]||0;
-    var compDays=hours*compRatio/workday;
-    var payHours=hours*mult;
-    if (!isFinite(__comp_time_calculatorNum('hours')) || !isFinite(__comp_time_calculatorNum('workday')) || !__comp_time_calculatorRaw('dayType')) return;
+    var c=__cmtCompute();
+    if(c.error) return;   // 复用主计算校验：无效输入不写附加表、不记历史、不允许导出
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#comp_time_calculatorTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['可补休天数', compDays.toFixed(1)+' 天'],
-            ['折算加班费工时', payHours.toFixed(1)+' h'],
-            ['原始加班', hours.toFixed(1)+' h'],
+            ['可补休天数', c.compDays.toFixed(1)+' 天'],
+            ['折算加班费工时', c.payHours.toFixed(1)+' h'],
+            ['原始加班', c.hours.toFixed(1)+' h'],
         ]
     });
-    TBKit.history.record({hours:__comp_time_calculatorRaw('hours'), workday:__comp_time_calculatorRaw('workday'), dayType:__comp_time_calculatorRaw('dayType'), mult:mult});
+    TBKit.history.record({hours:__comp_time_calculatorRaw('hours'), workday:__comp_time_calculatorRaw('workday'), dayType:__comp_time_calculatorRaw('dayType'), monthlyPay:__comp_time_calculatorRaw('monthlyPay'), mult:c.mult});
     function __comp_time_calculatorRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#comp_time_calculatorHist',function(rec){ __comp_time_calculatorRestore(rec); calcTool(); });
     TBKit.util.diffBox('#comp_time_calculatorDiff',['mult']);
 }
 function __comp_time_calculatorExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!__cmtSnapshot.valid){
+        if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(TBKit.util.isEn()?'No valid result to export; please check overtime inputs first.':'当前无有效结果可导出，请先核对加班时长、工时与类型。','warning');
+        return;
+    }
     try { TBKit.util.exportTable('#comp_time_calculatorTable','comp-time-calculator.csv'); } catch(e){}
 }
 function __comp_time_calculatorPresets(){

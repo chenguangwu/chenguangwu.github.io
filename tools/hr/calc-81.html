@@ -411,27 +411,34 @@ function calc(){
   var base=g('v0'), c1=g('v1'), n1=g('v2'), c2=g('v3'), n2=g('v4'), refs=g('v5'), hires=g('v6'), ext=g('v7');
   var nums=[base,c1,n1,c2,n2,refs,hires,ext];
   if(nums.some(function(v){return !isFinite(v)||v<0;})){box.innerHTML='<p class="tip-error">请填写全部输入项，且不能为负数。</p>';return;}
-  if(refs<=0||hires<=0){box.innerHTML='<p class="tip-error">推荐总人数与录用人数需大于 0。</p>';return;}
+  if(refs<=0){box.innerHTML='<p class="tip-error">推荐总人数需大于 0。</p>';return;}
   if(hires>refs){box.innerHTML='<p class="tip-error">录用人数不能大于推荐总人数。</p>';return;}
   if(![n1,n2,refs,hires].every(function(x){return Number.isInteger(x);})){box.innerHTML='<p class="tip-error">岗位人数、推荐人数与录用人数须为非负整数，不可填写小数。</p>';return;}
   var u1=base*c1, t1=u1*n1, u2=base*c2, t2=u2*n2, total=t1+t2;
-  var conv=hires/refs*100, cph=total/hires, extTotal=ext*hires, save=extTotal-total;
-  var roi=total>0?save/total*100:NaN;
-  var money=function(v){return isFinite(v)?v.toFixed(2):'—';};
+  var roleHeadcount=n1+n2;
+  var headcountWarn=roleHeadcount!==hires
+    ? '<p style="color:var(--warning);margin:8px 0 0;">⚠ 岗位人数合计 '+roleHeadcount+' 与录用人数 '+hires+' 不一致：激励按岗位人数计算，外部渠道成本按录用人数估算；请先核对两者是否属于同一批次，或在备注中说明差异原因。</p>'
+    : '';
+  var conv=hires/refs*100;
+  var cph=hires>0?total/hires:null;
+  var extTotal=ext*hires;
+  var save=extTotal-total;
+  var roi=total>0&&hires>0?save/total*100:null;
+  var money=function(v){return v==null||!isFinite(v)?'—':v.toFixed(2);};
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+money(total)+'</div><div class="label">激励总额（元）</div></div>'+
     '<div class="data-card"><div class="num">'+conv.toFixed(2)+'%</div><div class="label">内推转化率</div></div>'+
     '<div class="data-card"><div class="num">'+money(cph)+'</div><div class="label">单位录用成本（元）</div></div>'+
     '<div class="data-card"><div class="num">'+money(extTotal)+'</div><div class="label">外部渠道成本（元）</div></div>'+
     '<div class="data-card"><div class="num">'+money(save)+'</div><div class="label">净节省（元）</div></div>'+
-    '<div class="data-card"><div class="num">'+(isFinite(roi)?roi.toFixed(2)+'%':'—')+'</div><div class="label">内推 ROI</div></div>'+
-    '</div>';
+    '<div class="data-card"><div class="num">'+money(roi==null?null:roi)+'</div><div class="label">内推 ROI</div></div>'+
+    '</div>'+headcountWarn;
   html+='<div class="result-title">分岗位激励明细</div><table class="ref-table">'+
     '<tr><th>岗位档</th><th>系数</th><th>人数</th><th>单笔激励（元）</th><th>小计（元）</th></tr>'+
     '<tr><td>普通岗</td><td>'+c1.toFixed(2)+'</td><td>'+n1+'</td><td>'+money(u1)+'</td><td>'+money(t1)+'</td></tr>'+
     '<tr><td>稀缺岗</td><td>'+c2.toFixed(2)+'</td><td>'+n2+'</td><td>'+money(u2)+'</td><td>'+money(t2)+'</td></tr>'+
-    '<tr><th>合计</th><th>—</th><th>'+(n1+n2)+'</th><th>—</th><th>'+money(total)+'</th></tr></table>';
-  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">口径：激励按岗位系数一次性计发；单位录用成本按全部激励÷录用人数摊分；外部渠道成本按人均成本×录用人数估算。未计税费与内推平台费用，结果仅供方案比选参考。</p>';
+    '<tr><th>合计</th><th>—</th><th>'+roleHeadcount+'</th><th>—</th><th>'+money(total)+'</th></tr></table>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">口径：激励按岗位系数一次性计发；单位录用成本按全部激励÷录用人数摊分（录用为 0 时不可计算，显示「—」）；外部渠道成本按人均成本×录用人数估算。未计税费与内推平台费用，结果仅供方案比选参考。</p>';
   box.innerHTML=html;
   if(typeof saveHistory==='function'){try{saveHistory(base,c1);}catch(e){}}
 }
