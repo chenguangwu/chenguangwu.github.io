@@ -408,11 +408,11 @@
       var notes = [];
       if (rep.invalid.length) {
         notes.push(B('已忽略 ', 'Ignored ') + '<b>' + rep.invalid.length + '</b>' + B(' 个无效项：', ' invalid item(s): ') +
-          '<span class="cbs-mono">' + esc(rep.invalid.slice(0, 6).join(', ')) + (rep.invalid.length > 6 ? '…' : '') + '</span>');
+          '<span class="cbs-mono">' + esc(rep.invalid.join(', ')) + '</span>');
       }
       if (rep.overflow.length) {
         notes.push(B('超过 12 色上限，未参与分析：', 'Over the 12-colour limit, not analysed: ') +
-          '<span class="cbs-mono">' + esc(rep.overflow.slice(0, 6).join(', ')) + (rep.overflow.length > 6 ? '…' : '') + '</span>');
+          '<span class="cbs-mono">' + esc(rep.overflow.join(', ')) + '</span>');
       }
       notes.push(B('本次实际分析 ', 'Actually analysed ') + '<b>' + rep.colors.length + '</b>' + B(' 个颜色。', ' colour(s).'));
       html += '<div class="cbs-note">' + notes.join('<br>') + '</div>';

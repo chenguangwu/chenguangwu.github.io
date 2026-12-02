@@ -453,12 +453,23 @@ function parseGradient(css){
   const angleMatch=css.match(/(?:from\s+|)(\d+)deg/);
   const angle=angleMatch?parseInt(angleMatch[1]):135;
   const body=css.slice(css.indexOf('(')+1, css.lastIndexOf(')'));
-  const re=/(#[0-9a-fA-F]{3,8})\s*(\d{1,3}%)?/g;
+  const __gEn=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  // 空色标段（如 #000,,#fff）直接判错：整段为空，或只剩位置/标点而无 #hex、也无字母命名色，视为缺色标，不做静默插值。
+  const __segs=body.split(',');
+  for(const __seg of __segs){
+    const __t=__seg.trim();
+    if(!/#[0-9a-fA-F]{3,8}/.test(__seg) && !/[A-Za-z]/.test(__seg) && __t!==''){
+      return {error:__gEn?'An empty colour stop was found: every stop must carry a #hex colour. Remove the empty segment or add the missing colour.':'存在空色标段：每个色标都必须带 #hex 颜色，请删除空段或补上缺失颜色。'};
+    }
+    if(__t===''){
+      return {error:__gEn?'An empty colour stop was found: every stop must carry a #hex colour. Remove the empty segment or add the missing colour.':'存在空色标段：每个色标都必须带 #hex 颜色，请删除空段或补上缺失颜色。'};
+    }
+  }
+  const re=/(#[0-9a-fA-F]{3,8})\s*(\d+(?:\.\d{1,2})?%)?/g;
   const found=[];
   let m;
-  while((m=re.exec(body))!==null){found.push({color:m[1],pos:m[2]?parseInt(m[2]):null});}
+  while((m=re.exec(body))!==null){found.push({color:m[1],pos:m[2]?parseFloat(m[2]):null});}
   if(!found.length)return null;
-  const __gEn=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
   // 四/八位 hex 带 alpha：本工具不做透明合成，直接拒绝分析，避免按不透明三通道误算。
   for(const f of found){
     if(f.color.length===5||f.color.length===9){
@@ -580,6 +591,9 @@ document.addEventListener('toolbox:langchange', function(){
     renderStops();
     var list=document.getElementById('presetList');
     if(list){ list.innerHTML=''; initPresets(); }
+    // 语言切换后按当前语言重算渐变与对比度文案，避免快照停留在上一语言。
+    updateGradient();
+    if(typeof checkContrast==='function') checkContrast();
   }, 320);
 });
 </script><script>
