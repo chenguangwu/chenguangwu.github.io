@@ -372,6 +372,12 @@ function p1BatchStaticChecks() {
   const common = rd("js/common.js");
   const br = rd("tools/design/border-radius-generator.html");
   const aspect = rd("tools/design/photo-aspect-ratio-calculator.html");
+  const png = rd("tools/design/png-to-svg.html");
+  const pal = rd("tools/design/color-palette-generator.html");
+  const vhvw = rd("tools/design/vh-vw.html");
+  const bar = rd("tools/design/progress-bar-generator.html");
+  const particle = rd("tools/design/particle-effect-generator.html");
+  const ifc = rd("tools/design/image-format-converter.html");
   return [
     { name: "P1 加载点速度按 0.1 步长校验", ok: /speedStepOff/.test(dots) && /0\.1 秒的整数倍/.test(dots) },
     { name: "P1 旋转器速度按 0.1 步长校验", ok: /speedStepOff/.test(spin) && /0\.1 秒的整数倍/.test(spin) },
@@ -381,6 +387,14 @@ function p1BatchStaticChecks() {
     { name: "P1 统一复制捕获剪贴板同步抛错", ok: /try \{ p = navigator\.clipboard\.writeText/.test(common) && /fallbackCopy\(text, successMsg\)/.test(common) },
     { name: "P1 圆角页本地复制分支同样兜底同步抛错", ok: /try \{ __cp = navigator\.clipboard\.writeText/.test(br) },
     { name: "P1 宽高比拒绝安全整数边界外输入", ok: /!Number\.isSafeInteger\(w\)\|\|!Number\.isSafeInteger\(h\)/.test(aspect) },
+    { name: "P1 字符画切换背景即时重算", ok: /function toggleBg\(\)\{[\s\S]*?classList\.toggle[\s\S]*?if\(img\) convert\(\)/.test(ascii) },
+    { name: "P1 PNG转SVG 参数 input 事件即作废在途任务", ok: /addEventListener\('input', __pngInvalidate\)/.test(png) },
+    { name: "P1 调色板语言重建保留色块键盘应用", ok: /list\.innerHTML = window\.__paletteExtracted\.map\(function\(c\)\{[\s\S]*?onkeydown/.test(pal) },
+    { name: "P1 取色器格式列表含 HEX8", ok: /label:'HEX8'/.test(cp) },
+    { name: "P1 视口换算数值输入不再限 min=0", ok: !/id="val"[^>]*min="0"/.test(vhvw) },
+    { name: "P1 进度条预览条纹关键帧两层定位与导出一致", ok: /pbStripes\{from\{background-position:0 0, 0 0;\}/.test(bar) },
+    { name: "P1 粒子数量下调立即裁剪", ok: /while \(particles\.length > opts\.count\) particles\.pop\(\)/.test(particle) },
+    { name: "P1 格式转换汇总同时报告失败与回退计数", ok: /msgParts\.join\(' '\)/.test(ifc) && /id="alphaBg"[^>]*onchange="invalidateResults\(\)"/.test(ifc) },
   ];
 }
 
