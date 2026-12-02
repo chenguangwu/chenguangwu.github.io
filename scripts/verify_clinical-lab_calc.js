@@ -1061,6 +1061,13 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   },
   {
     slug: "clinical-lab/coagulation-inr",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/coagulation-inr.html','utf8');var ok=h.indexOf('currentTarget=rec.targetSel')>=0&&h.indexOf('buildTargets();')>=0&&h.indexOf('TARGETS.some(function(x){return x.name===rec.targetSel;})')>=0;document.getElementById('__tbProbe').textContent='INRHIST '+(ok?'OK':'BAD');"],
+    expect: ["INRHIST OK"],
+    ref: "历史回放适应症：旧实现只回填隐藏 select 后直接 calc()，currentTarget 与可见按钮不刷新，回放另一适应症后选中项与判读依据不一致。修复在回填后用 TARGETS 校验 rec.targetSel，同步 currentTarget、select 值并重建按钮；源码探针断言该同步分支存在。"
+  },
+  {
+    slug: "clinical-lab/coagulation-inr",
     inputs: { pt: "36", ptNormal: "12", isi: "1" },
     expect: ["3.00 INR 国际标准化比值", "达标 ✓"],
     ref: "边界复算：INR=(36/12)^1=3.00，目标上限 3.0 应按闭区间判为达标（主结果与标尺一致）；标尺 _refBands 已保留 hiInc，3.00 不再被左闭右开误判为偏高。"

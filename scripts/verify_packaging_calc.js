@@ -146,6 +146,20 @@ const CASES = [
     "ref": "用户基准 10、同条件记录：15.625 相对基准偏差 56.25%，显示标准/基材，不判合格。"
   },
   {
+    "slug": "packaging/strength-12",
+    "inputs": {},
+    "clicks": ["var fs=globalThis.__tbFs;var s=fs.readFileSync(process.cwd()+'/tools/packaging/strength-12.html','utf8');var ok=s.indexOf(\"['v2','v3','v4','v5','v6'].forEach\")>=0&&s.indexOf('旧记录缺少测试条件快照')>=0;document.getElementById('__tbProbe').textContent='STHIST '+(ok?'OK':'BAD');"],
+    "expect": ["STHIST OK"],
+    "ref": "旧格式记录无 f 快照：回放仅恢复 v0/v1，必须清空 v2 基准、v3 角度、v4 速度、v5 标准、v6 基材，避免用当前基准/条件混算偏差，并提示条件缺失。"
+  },
+  {
+    "slug": "packaging/shousuomo-shousuolv-refeng-canshu",
+    "inputs": {},
+    "clicks": ["var fs=globalThis.__tbFs;var s=fs.readFileSync(process.cwd()+'/tools/packaging/shousuomo-shousuolv-refeng-canshu.html','utf8');var ok=s.indexOf(\"['v2','v3','v4','v5','v6'].forEach\")>=0&&s.indexOf('旧记录缺少工艺条件快照')>=0;document.getElementById('__tbProbe').textContent='SHHIST '+(ok?'OK':'BAD');"],
+    "expect": ["SHHIST OK"],
+    "ref": "旧格式记录无 f 快照：回放仅恢复 v0/v1，必须清空 v2 方向、v3 余量、v4 搭接、v5 温度、v6 时间，避免混入当前工艺余量，并提示条件缺失。"
+  },
+  {
     "slug": "packaging/calc-1",
     "inputs": {
       "inL": "42",

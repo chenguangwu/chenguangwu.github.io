@@ -237,10 +237,14 @@ function calc(){
   var safeTotal=iv.total+safetyStock;
   var safeA=amtA*(1+iv.margin/100);
   var safeB=amtB*(1+iv.margin/100);
-  var heatRelease=iv.total*iv.heat;
-  var tempRise=heatRelease/(iv.total*2.0);
-  var safeNote=tempRise>100?'⚠️ 温升过高，需强制冷却':tempRise>50?'注意散热，建议加装冷却装置':'温升可控，自然散热可行';
-  const __g2='<div class="data-grid">'+
+  var heatOk=!iv.heatDefaulted;
+  var heatRelease=0, tempRise=0, safeNote='';
+  if(heatOk){
+    heatRelease=iv.total*iv.heat;
+    tempRise=heatRelease/(iv.total*2.0);
+    safeNote=tempRise>100?'⚠️ 温升过高，需强制冷却':tempRise>50?'注意散热，建议加装冷却装置':'温升可控，自然散热可行';
+  }
+  var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+amtA.toFixed(2)+'</div><div class="label">化学品A用量 (kg)</div></div>'+
     '<div class="data-card"><div class="num">'+amtB.toFixed(2)+'</div><div class="label">化学品B用量 (kg)</div></div>'+
     '<div class="data-card"><div class="num">'+(iv.ra/sum*100).toFixed(1)+'%</div><div class="label">A实际占比</div></div>'+
@@ -249,14 +253,19 @@ function calc(){
     '<div class="data-card"><div class="num">'+safeA.toFixed(2)+'</div><div class="label">安全备量A (kg)</div></div>'+
     '<div class="data-card"><div class="num">'+safeB.toFixed(2)+'</div><div class="label">安全备量B (kg)</div></div>'+
     '<div class="data-card"><div class="num">'+safeTotal.toFixed(2)+'</div><div class="label">安全总量 (kg)</div></div>'+
-    '</div>'+
-    '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+(heatRelease/1000).toFixed(2)+'</div><div class="label">反应放热 (MJ)</div></div>'+
-    '<div class="data-card"><div class="num">'+tempRise.toFixed(1)+'</div><div class="label">估算温升 (℃)</div></div>'+
     '<div class="data-card"><div class="num">'+safetyStock.toFixed(2)+'</div><div class="label">安全裕量 (kg)</div></div>'+
-    '</div>'+
-    '<div class="info-box" style="margin-top:10px;">'+safeNote+(iv.heatDefaulted?'（反应热未填写，本次按默认 80 kJ/kg 估算，请在结果中确认该假设。）':'')+'</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  lastResult='化学配比安全计算\nA配比: '+iv.ra+'%  B配比: '+iv.rb+'%\n总量: '+iv.total+' kg  安全余量: '+iv.margin+'%  反应热: '+iv.heat+' kJ/kg\n---\nA用量: '+amtA.toFixed(2)+' kg\nB用量: '+amtB.toFixed(2)+' kg\n安全备量A: '+safeA.toFixed(2)+' kg\n安全备量B: '+safeB.toFixed(2)+' kg\n安全总量: '+safeTotal.toFixed(2)+' kg\n反应放热: '+(heatRelease/1000).toFixed(2)+' MJ\n估算温升: '+tempRise.toFixed(1)+' ℃\n'+safeNote;
+    '</div>';
+  if(heatOk){
+    html+='<div class="data-grid" style="margin-top:8px;">'+
+      '<div class="data-card"><div class="num">'+(heatRelease/1000).toFixed(2)+'</div><div class="label">反应放热 (MJ)</div></div>'+
+      '<div class="data-card"><div class="num">'+tempRise.toFixed(1)+'</div><div class="label">估算温升 (℃)</div></div>'+
+      '</div>'+
+      '<div class="info-box" style="margin-top:10px;">'+safeNote+'</div>';
+  }else{
+    html+='<div class="info-box" style="margin-top:10px;">反应热未填写：本次不估算温升，也不给出散热/冷却结论；补充反应热后再评估。温升估算采用平均比热容 2.0 kJ/(kg·K)，简化估算不构成实际工艺安全判定。</div>';
+  }
+  const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  lastResult='化学配比安全计算\nA配比: '+iv.ra+'%  B配比: '+iv.rb+'%\n总量: '+iv.total+' kg  安全余量: '+iv.margin+'%'+(heatOk?'  反应热: '+iv.heat+' kJ/kg':'  反应热: 未填写')+'\n---\nA用量: '+amtA.toFixed(2)+' kg\nB用量: '+amtB.toFixed(2)+' kg\n安全备量A: '+safeA.toFixed(2)+' kg\n安全备量B: '+safeB.toFixed(2)+' kg\n安全总量: '+safeTotal.toFixed(2)+' kg\n安全裕量: '+safetyStock.toFixed(2)+' kg'+(heatOk?'\n反应放热: '+(heatRelease/1000).toFixed(2)+' MJ\n估算温升: '+tempRise.toFixed(1)+' ℃\n'+safeNote:'\n反应热未填写，未估算温升与散热结论');
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}
