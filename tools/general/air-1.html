@@ -237,15 +237,22 @@ function getLevel(aqi){
 }
 function readInputs(){
   var ids=['pm25','pm10','so2','no2','co','o3'];
-  var o={},valid=true;
-  ids.forEach(function(id){var v=parseFloat(document.getElementById(id).value);var bad=isNaN(v);setInvalid(document.getElementById(id),bad);if(bad)valid=false;o[id]=bad?0:v;});
-  o.valid=valid;
-  return o;
+  var vals={},valid=true,filled=0;
+  ids.forEach(function(id){
+    var el=document.getElementById(id);
+    var raw=String(el.value==null?'':el.value).trim();
+    if(raw===''){setInvalid(el,false);return;}
+    var v=Number(raw);
+    if(!Number.isFinite(v)||v<0){setInvalid(el,true);valid=false;return;}
+    setInvalid(el,false);vals[id]=v;filled++;
+  });
+  return {vals:vals,valid:valid,filled:filled};
 }
 function calc(){
   var iv=readInputs();
-  if(!iv.valid){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请至少填写一项污染物浓度；空值不按 0 参与计算。</p>';return;}
-  var vals={pm25:iv.pm25,pm10:iv.pm10,so2:iv.so2,no2:iv.no2,co:iv.co,o3:iv.o3};
+  if(!iv.valid){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 污染物浓度须为不小于 0 的有效数值；负浓度或无效输入已被拒绝。</p>';return;}
+  if(iv.filled===0){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请至少填写一项污染物浓度；未填写的污染物不参与 AQI 计算。</p>';return;}
+  var vals=iv.vals;
   var iaqis={};
   var maxIAQI=0,primaryKey='';
   Object.keys(vals).forEach(function(key){

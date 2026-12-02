@@ -207,11 +207,14 @@ function setInvalid(el,invalid){
   if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}
   else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}
 }
-function getInt(id){
+function readInt(id){
   var el=document.getElementById(id);
-  var v=parseInt(el.value,10);
-  setInvalid(el,isNaN(v)||v<0);
-  return isNaN(v)?0:v;
+  var raw=String(el.value==null?'':el.value).trim();
+  if(raw===''){setInvalid(el,false);return {v:0,bad:false,empty:true};}
+  var v=Number(raw);
+  var bad=!Number.isFinite(v)||!Number.isInteger(v)||v<0;
+  setInvalid(el,bad);
+  return {v:bad?0:v,bad:bad,empty:false};
 }
 function getNum(id){
   var el=document.getElementById(id);
@@ -247,12 +250,15 @@ function findProducerRisk(n,Ac,aql){
   return 1-binomialPAccept(n,Ac,aql);
 }
 function calc(){
-  var N=getInt('v0'),n=getInt('v1'),Ac=getInt('v2'),d=getInt('v3');
+  var gN=readInt('v0'),gn=readInt('v1'),gAc=readInt('v2'),gd=readInt('v3');
   var aqlPct=getNum('v4');
-  if(!N||!n||!aqlPct){
-    document.getElementById('res').innerHTML='<p style="color:var(--text-muted);">请输入有效的参数</p>';
+  var intBad=[gN,gn,gAc,gd].some(function(x){return x.bad||x.empty;});
+  if(intBad||!isFinite(aqlPct)||aqlPct<=0){
+    lastResult='';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写批量 N、样本 n、判定数 Ac、不合格数 d 与有效 AQL；计数项须为非负整数，不能为空、负数或小数。</p>';
     return;
   }
+  var N=gN.v,n=gn.v,Ac=gAc.v,d=gd.v;
   if(n>N){
     setInvalid(document.getElementById('v1'),true);
     document.getElementById('res').innerHTML='<p style="color:var(--danger);">样本数 n 不能大于批量 N</p>';
