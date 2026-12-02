@@ -604,6 +604,9 @@ function togglePresetFav(i){
   saveFavorites(favs);
   buildPresetGrid();
   renderFavorites();
+  // 重建 innerHTML 会销毁原焦点元素：按预设序号把焦点还给对应收藏按钮，避免键盘焦点丢失。
+  const favBtns = document.querySelectorAll('#presetGrid .fav-icon');
+  if(favBtns[i]) favBtns[i].focus();
 }
 
 function renderFavorites(){
@@ -626,18 +629,28 @@ function renderFavorites(){
         </div>
         <div class="preset-name">${f.name}</div>
       </button>
-      <button type="button" class="fav-icon active" aria-label="取消收藏 ${f.name}" onclick="event.stopPropagation(); removeFav(${i})">⭐</button>
+      <button type="button" class="fav-icon active" aria-pressed="true" aria-label="取消收藏 ${f.name}" onclick="event.stopPropagation(); removeFav(${i})">⭐</button>
     </div>
   `).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h2;
 }
 
 function removeFav(i){
   let favs = getFavorites();
+  const removedName = favs[i] && favs[i].name;
   favs.splice(i, 1);
   saveFavorites(favs);
   renderFavorites();
   buildPresetGrid();
   updateFavBtn();
+  // 重建后按名称把焦点还给相邻收藏按钮；已删项无对应按钮时留在收藏区首位。
+  if(removedName){
+    const btns = document.querySelectorAll('#favGrid .fav-icon');
+    let focused = false;
+    for(let k=0;k<btns.length;k++){
+      if(btns[k].getAttribute('aria-label') && btns[k].getAttribute('aria-label').indexOf(removedName) >= 0){ btns[k].focus(); focused = true; break; }
+    }
+    if(!focused && btns[0]) btns[0].focus();
+  }
   ToolBox.showToast(i18nText());
 }
 

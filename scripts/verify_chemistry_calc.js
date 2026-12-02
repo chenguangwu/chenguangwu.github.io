@@ -190,6 +190,18 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"Ca\":\"42\",\"Va\":\"42\",\"na\":\"42\",\"Cb\":\"42\",\"nb\":\"42\"}，输出区含「42\n42\n42\n42\n42\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "chemistry/acid-base-titration",
+    "inputs": { "Ca": "0.0940", "Va": "25.00", "na": "1", "Cb": "0.1000", "nb": "1" },
+    "expect": ["23.50"],
+    "ref": "前向可复算示例：Vb = Ca·Va·na/(Cb·nb) = 0.0940×25.00×1/(0.1000×1) = 23.50 mL。表单只由酸浓度/酸体积/碱浓度算所需碱体积，示例不得再要求反算未知酸浓度。"
+  },
+  {
+    "slug": "chemistry/acid-base-titration",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/acid-base-titration.html','utf8');var ok=h.indexOf('0.0940 mol/L HCl 用 0.1000 mol/L NaOH 滴定演练')>=0&&h.indexOf('反算 HCl 约 0.0940')<0&&h.indexOf('equivalence-point pH from')<0;document.getElementById('__tbProbe').textContent='TITRATION '+(ok?'OK':'BAD');"],
+    "expect": ["TITRATION OK"],
+    "ref": "深度解析示例须为现有表单可复现的前向算例（23.50 mL）；不得残留「反算未知 HCl 浓度」示例，英文入口不得宣称计算等当点 pH。源码守卫断言新示例存在、旧反算示例与旧 pH 公式已移除。"
+  },
+  {
     "slug": "chemistry/arrhenius",
     "inputs": {
       "A": "42",
