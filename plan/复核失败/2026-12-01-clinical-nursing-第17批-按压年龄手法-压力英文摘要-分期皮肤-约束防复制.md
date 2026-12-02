@@ -34,3 +34,7 @@
 
 - 第 1 项承诺门诊记录按年龄输出手法，但 `tools/clinical-nursing/chest-compression-depth.html:338-345,451-458` 在婴儿摘要中仍无条件追加中英文掌根、双臂垂直提示，与所选婴儿手法并列。
 - 静态源码推导，未运行页面；临床使用和结论须由专业人员核验。
+
+## 静态复核失败补充
+
+- `tools/clinical-nursing/chest-compression-depth.html:235,261` 同页分别写儿童为 1 岁至青春期和 1–8 岁，年龄边界不一致；临床口径须由专业人员核验。
