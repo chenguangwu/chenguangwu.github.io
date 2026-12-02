@@ -737,6 +737,13 @@ const CASES = [
     ref: "第933批：生成前预计算行数，超过 500 行直接拒绝，避免极小步长构造海量 DOM/CSV。默认 21 行 ⇒ 不命中。",
   },
   {
+    slug: "finance/break-even-calculator",
+    inputs: { price: "50", vc: "30", fc: "100", detailStart: "0", detailEnd: "5", detailStep: "1" },
+    clicks: ["generateDetailTable()"],
+    expect: ["不可定义"],
+    ref: "明细销量为 0 时收入为 0，利润率分母为 0 应标「不可定义」，不得写成 0%；销量 1–5 行仍正常显示利润率。",
+  },
+  {
     slug: "finance/vat-calculator",
     inputs: { amount: "2500", customRate: "6" },
     expect: ["2,358.49", "141.51"],
@@ -991,7 +998,7 @@ const CASES = [
   {
     slug: "finance/break-even-calculator",
     inputs: { price: "10", vc: "6", fc: "10000" },
-    expect: ["2500 盈亏平衡销量(件)"],
+    expect: ["盈亏平衡销量(件,向上取整)", "2500"],
     ref: "盈亏平衡销量 = 固定成本 /(单价−单位变动成本) = 10000/(10−6) = 2500 件，单位边际贡献 4.00 元、平衡收入 25,000 元。默认态不同 ⇒ 不命中。",
   },
   {
