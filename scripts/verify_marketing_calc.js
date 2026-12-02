@@ -45,6 +45,13 @@ const CASES = [
   },
   {
     slug: "marketing/marketing-ctr-calculator",
+    inputs: { impressions: "100", clicks: "10", conversions: "2", cost: "0" },
+    clicks: ["calc()"],
+    expect: ["¥0.00", "CPC单次点击", "CPA单次转化"],
+    ref: "费用为 0 且点击/转化均非零时，CPC 与 CPA 应算得 0.00 并照常展示；旧实现用 cost>0 守卫把两项成本置未定义并隐藏结果卡。"
+  },
+  {
+    slug: "marketing/marketing-ctr-calculator",
     inputs: { impressions: "10000", clicks: "0", cost: "500", conversions: "0" },
     expect: ["点击为 0，单次点击成本无法计算（分母为零）"],
     ref: "本批卡：有花费但点击为 0 时 CPC 是除零未定义，须显示「—」+原因，禁止 0.00；0 点击是合法输入，不能按空串守卫拦截。",
