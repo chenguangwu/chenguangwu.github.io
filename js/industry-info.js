@@ -3,7 +3,7 @@
 window.INDUSTRY_INFO = {
   'it'                   : { name: 'IT 开发', icon: '💻', hot: 30289286 },
   'life'                 : { name: '日常生活', icon: '🏠', hot: 11659146 },
-  'finance'              : { name: '金融财务', icon: '💰', hot: 9163365 },
+  'finance'              : { name: '金融财务', icon: '💰', hot: 9163368 },
   'design'               : { name: '设计创意', icon: '🎨', hot: 7127105 },
   'image'                : { name: '图像处理', icon: '🖼️', hot: 6073178 },
   'office'               : { name: '办公文档', icon: '📄', hot: 5005141 },
@@ -62,7 +62,7 @@ window.INDUSTRY_INFO = {
   'electrical'           : { name: '电气工程', icon: '🔌', hot: 324991 },
   'metalwork'            : { name: '金属加工', icon: '🔨', hot: 323109 },
   'metrology'            : { name: '计量学', icon: '📏', hot: 308787 },
-  'textile'              : { name: '纺织服装', icon: '🧵', hot: 300379 },
+  'textile'              : { name: '纺织服装', icon: '🧵', hot: 300381 },
   'cosmetic-derm'        : { name: '美容皮肤', icon: '✨', hot: 293099 },
   'food-testing'         : { name: '食品检测', icon: '🧫', hot: 292693 },
   'geology'              : { name: '地质勘探', icon: '🪨', hot: 290156 },
