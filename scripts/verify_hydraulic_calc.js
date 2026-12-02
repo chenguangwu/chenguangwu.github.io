@@ -669,14 +669,14 @@ const CASES = [
       "rc_t": "42",
       "rc_eta": "42",
       "sv_p": "42",
-      "sv_t": "42",
+      "sv_t": "8",
       "sv_load": "42",
       "sv_save": "42"
     },
     "expect": [
-      "元改造费估算）。\n42\n42\n42\n42\n42\n42\n42\n42"
+      "336.0 定频日耗电 (kWh) 194.9 变频日耗电 (kWh) 141.1 日节电量"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"qt\":\"42\",\"qa\":\"42\",\"tt\":\"42\",\"ta\":\"42\",\"rc_m\":\"42\",\"rc_h\":\"42\",\"rc_t\":\"42\",\"rc_eta\":\"42\",\"sv_p\":\"42\",\"sv_t\":\"42\",\"sv_load\":\"42\",\"sv_save\":\"42\"}，输出区含「元改造费估算）。\n42\n42\n42\n42\n42\n42\n42\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"qt\":\"42\",\"qa\":\"42\",\"tt\":\"42\",\"ta\":\"42\",\"rc_m\":\"42\",\"rc_h\":\"42\",\"rc_t\":\"42\",\"rc_eta\":\"42\",\"sv_p\":\"42\",\"sv_t\":\"42\",\"sv_load\":\"42\",\"sv_save\":\"42\"}，输出区含「336.0 定频日耗电 (kWh) 194.9 变频日耗电 (kWh) 141.1 日节电量」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "hydraulic/calc-2",
@@ -1302,6 +1302,32 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"q\":\"42\",\"p\":\"42\",\"eta\":\"42\",\"dt\":\"42\",\"k\":\"42\",\"vm\":\"42\"}，输出区含「42\n42\n42\n42\n42\n42\n系统效率应在 0~1 之间\n暂无设计记录」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
 {
+    slug: "hydraulic/assessor-33",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/assessor-33.html','utf8');var a=h.indexOf('preset.bar');var b=h.indexOf('function(){ calcAll(); }',a);var ok=a>=0&&b>a&&h.indexOf('function(){ calcEff(); }',a)<0;document.getElementById('res').innerHTML=ok?'ASPRESET OK':'ASPRESET BAD';"],
+    expect: ["ASPRESET OK"],
+    ref: "三个标签共用结果区，旧预设回调固定 calcEff()，在回收/变频标签点预设会显示效率结果；修复后回调 calcAll() 按当前激活标签分派。源码守卫锁回调替换。",
+  },
+  {
+    slug: "hydraulic/assessor-33",
+    inputs: { sv_p: "22", sv_t: "25", sv_load: "60", sv_save: "35" },
+    clicks: ["calcSave();document.getElementById('qt').value=document.getElementById('res').innerHTML;"],
+    expect: ["日运行时间须为 0–24 h"],
+    ref: "单台设备日运行 25 h 超出一天上限，旧实现仍按 25×功率算日耗电与 300 工作日年节电；修复后拦截并说明单台口径。默认 8 h 正常 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/calc-5",
+    inputs: { atm: "85", temp: "100", safety: "0.5", loss: "1" },
+    expect: ["不能把负高度作为建议值"],
+    ref: "大气压 85 kPa、水温 100℃ 时饱和蒸汽压约 101.3 kPa，扣除余量与损失后虹吸高度为负；旧实现把负值直接标为建议最大虹吸高度。修复后明确当前条件无可用高度。默认 101.3/20/0.5/1 为正 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/detector-22",
+    inputs: { iso4: "100", iso6: "200", iso14: "50" },
+    expect: ["累计计数随粒径增大不可能增加"],
+    ref: "ISO 4406 三档是累计计数（≥4μm 应 ≥ ≥6μm ≥ ≥14μm）；iso4=100、iso6=200 矛盾。旧实现只校验 c4≥0，仍给代码；修复后拒绝并说明累计顺序。默认 4/6/14 满足顺序 ⇒ 不命中。",
+  },
+  {
     slug: "hydraulic/assessor-33",
     inputs: { qt: "100", qa: "120", tt: "80", ta: "90" },
     clicks: ["calcEff();document.getElementById('qt').value=document.getElementById('res').innerHTML;"],
