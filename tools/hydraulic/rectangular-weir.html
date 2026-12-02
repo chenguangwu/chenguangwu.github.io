@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="由流量系数、堰宽与堰上水头，按 Q=(2/3)Cd·b·√(2g)·H^1.5 计算堰流量。">Compute weir discharge Q = (2/3)*Cd*b*sqrt(2g)*H^1.5 from discharge coefficient, weir width and head over the crest.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">矩形薄壁堰流量（本页代码口径）：Q=(2÷3)×流量系数 Cd×堰宽 b×√(2×重力加速度 g)×堰上水头 H^1.5（m³/s）。校验：四字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，流量与水头的 3/2 次方成正比，水头翻倍流量约增至 2.8 倍。</div>
+      <div class="formula-eq">矩形薄壁堰流量（本页代码口径）：Q=(2÷3)×流量系数 Cd×堰宽 b×√(2×重力加速度 g)×堰上水头 H^1.5（m³/s）。校验：四字段必填；Cd 与 b 须>0、H 须≥0（H=0 输出零流量）、g 须>0，负值拒绝；Cd 超出 0.4~1.0 给出核对提示。判据：无固定分级，流量与水头的 3/2 次方成正比，水头翻倍流量约增至 2.8 倍。</div>
       <p class="formula-desc">由流量系数、堰宽与堰上水头，按 Q=(2/3)Cd·b·√(2g)·H^1.5 计算堰流量。</p>
     </div>
 
@@ -320,11 +320,15 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['Cd', 'b', 'H', 'g'],["流量系数 Cd", "堰宽 b (m)", "堰上水头 H (m)", "重力加速度 g (m/s²)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const Cd=num('Cd'), b=num('b'), H=num('H'), g=num('g');
-            const Q = (2/3)*Cd*b*Math.sqrt(2*g)*Math.pow(H,1.5);
-            const __g2=dataGrid([ [Q.toFixed(4)+' m³/s', '堰流量 Q = (2/3)Cd·b·√(2g)·H^1.5'] ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
+  const __req=[['Cd','流量系数 Cd'],['b','堰宽 b (m)'],['H','堰上水头 H (m)'],['g','重力加速度 g (m/s²)']];
+  for(const [id,label] of __req){const el=document.getElementById(id);if(!el||el.value.trim()===''){ToolBox.setResult('result','<p class="tip-error">请填写'+label+'；0 是合法输入，不当作缺项。</p>');return;}}
+  const Cd=num('Cd'), b=num('b'), H=num('H'), g=num('g');
+  if(!isFinite(Cd)||!isFinite(b)||!isFinite(H)||!isFinite(g)||Cd<=0||b<=0||H<0||g<=0){ToolBox.setResult('result','<p class="tip-error">流量系数与堰宽须大于 0，堰上水头须 ≥0，重力加速度须大于 0；负值不产生负流量。</p>');return;}
+  if(Cd<0.4||Cd>1.0){ToolBox.setResult('result','<p class="tip-warn">流量系数 Cd='+Cd+' 超出常用薄壁堰范围 0.4~1.0，请核对系数来源与堰型；计算仍继续。</p>');}
+  const Q = (2/3)*Cd*b*Math.sqrt(2*g)*Math.pow(H,1.5);
+  const note=H===0?'堰上水头为 0：无溢流，Q=0。':'';
+  const __g2=dataGrid([ [Q.toFixed(4)+' m³/s', '堰流量 Q = (2/3)Cd·b·√(2g)·H^1.5'+note] ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+}
 function resetForm(){document.getElementById('Cd').value = 0.62;
       document.getElementById('b').value = 2;
       document.getElementById('H').value = 0.3;
@@ -337,8 +341,8 @@ function __rectangular_weirExtras(){
     function __rectangular_weirRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var Cd=num('Cd'), b=num('b'), H=num('H'), g=num('g');
+    if (!isFinite(__rectangular_weirNum('Cd')) || !isFinite(__rectangular_weirNum('b')) || !isFinite(__rectangular_weirNum('H')) || !isFinite(__rectangular_weirNum('g')) || Cd<=0 || b<=0 || H<0 || g<=0) return;
     var Q = (2/3)*Cd*b*Math.sqrt(2*g)*Math.pow(H,1.5);
-    if (!isFinite(__rectangular_weirNum('Cd')) || !isFinite(__rectangular_weirNum('b')) || !isFinite(__rectangular_weirNum('H')) || !isFinite(__rectangular_weirNum('g'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#rectangular_weirTable',{
         head: en?['Item','Value']:['项目','数值'],

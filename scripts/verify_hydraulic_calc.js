@@ -1546,8 +1546,15 @@ const CASES = [
   { slug:"hydraulic/minor-head-loss", inputs:{"K":"0.5","v":"3","g":"9.81","fitList":"弯头,0.9"}, expect:["须为「名称,ζ,数量」"], ref:"管件行缺数量应明确报错并停止，不可静默忽略；默认清单为空 ⇒ 不命中。" },
   { slug:"hydraulic/mianbanduishibachenjiangyuce", inputs:{"H":"100","E":"50","gamma":"20","alpha":"0","c":"0.5","t":"10","beta":"0.4","threshold":"90","n":"10"}, expect:["最终沉降为0","不适用"], ref:"α=0 ⇒ 最终沉降 0，完成度 0/0 无定义，平均速率也无意义；旧实现输出 0%/0 并给稳定判断。修复后标不适用。" },
   { slug:"hydraulic/flow-rate", inputs:{"pipeD":"-1","pipeV":"1.5"}, expect:["不会沿用旧结果","—"], ref:"负管径或 0 旧实现直接 return，上一轮结果与复制缓存仍在；修复后清空结果并提示，0 不作为合法管径。清空场景同路径。" },
-  { slug:"hydraulic/flow-rate", inputs:{"chB":"2","chH":"1.2","chM":"-1","chN":"0.014","chI":"0.0005"}, clicks:["setMode('channel',document.getElementById('tabbtn-channel'))"], expect:["边坡系数 m 须 ≥0","已清除旧结果"], ref:"负边坡无物理意义，旧实现未校验 m；修复后拒绝并清空结果。" }
-];;;;;;
+  { slug:"hydraulic/flow-rate", inputs:{"chB":"2","chH":"1.2","chM":"-1","chN":"0.014","chI":"0.0005"}, clicks:["setMode('channel',document.getElementById('tabbtn-channel'))"], expect:["边坡系数 m 须 ≥0","已清除旧结果"], ref:"负边坡无物理意义，旧实现未校验 m；修复后拒绝并清空结果。" },
+  { slug:"hydraulic/power-3", inputs:{"q":"360","h":"30","p":"50","hours":"5000","price":"0.6","motor":"0.8"}, expect:["62.50","1500.0","312500"], ref:"Pin=50/0.8=62.5 kW；日耗=62.5×24=1500.0 kWh；年耗=62.5×5000=312500 kWh；电费=187500。旧页直接用轴功率 50 计电耗，低估 25%。" },
+  { slug:"hydraulic/power-3", inputs:{"q":"360","h":"30","p":"50","hours":"9000","price":"0.6","motor":"0.9"}, expect:["1~8760"], ref:"年运行小时超过 8760 应拦截，不能按 9000 h 直接算年电费。" },
+  { slug:"hydraulic/calc-2", inputs:{"Q":"36","ds":"100","Ls":"10","zetas":"2","dd":"80","Ld":"20","zetad":"1.5","lambda":"0"}, expect:["明确输入 0","无沿程损失"], ref:"λ 明确输入 0 应保留为 0 并注明按无沿程损失估算；旧实现 `||0.02` 会把 0 静默改成 0.02。" },
+  { slug:"hydraulic/calc-2", inputs:{"Q":"36","ds":"100","Ls":"-5","zetas":"2","dd":"80","Ld":"20","zetad":"1.5","lambda":"0.02"}, expect:["不能为负"], ref:"负管长会算出负损失，必须拒绝；默认输入均为正，不命中该提示。" },
+  { slug:"hydraulic/yeyayouxiangsheji", inputs:{"q":"100","p":"14","eta":"0.8","dt":"20","k":"15","vm":"3","fill":"80"}, expect:["5.83","29.17"], ref:"Ph=14×100/60=23.33 kW；Pin=23.33/0.8=29.17 kW；H=(29.17−23.33)=5.83 kW。旧实现 H=Ph×(1−η)=4.67 kW，低估 20%。" },
+  { slug:"hydraulic/rectangular-weir", inputs:{"Cd":"0.62","b":"2","H":"0","g":"9.81"}, expect:["无溢流","0.0000"], ref:"H=0 是合法零流量，应输出 Q=0 并注明无溢流；旧输入守卫可能把 0 当缺项。" },
+  { slug:"hydraulic/rectangular-weir", inputs:{"Cd":"-0.62","b":"2","H":"0.3","g":"9.81"}, expect:["须大于 0"], ref:"负流量系数会算出负流量，必须拒绝；默认 Cd=0.62 不命中。" }
+];;;;;;;
 
 // ---------------------------------------------------------------- main
 async function main() {
