@@ -273,7 +273,15 @@ const cities={
   '里约热内卢':{'offset':-3,'tz':'America/Sao_Paulo','flag':'🇧🇷'},
   '墨西哥城':{'offset':-6,'tz':'America/Mexico_City','flag':'🇲🇽'}
 };
-let selectedCities=(function(){try{return JSON.parse(localStorage.getItem('tz_cities')||'["北京/上海","东京","伦敦","纽约","洛杉矶","悉尼"]')}catch(e){try{localStorage.removeItem('tz_cities')}catch(_){}return ["北京/上海","东京","伦敦","纽约","洛杉矶","悉尼"]}})();
+let selectedCities=(function(){
+  var def=["北京/上海","东京","伦敦","纽约","洛杉矶","悉尼"];
+  var raw=null;
+  try{ raw=JSON.parse(localStorage.getItem('tz_cities')||'null'); }catch(e){ raw=null; }
+  if(!Array.isArray(raw)){ try{localStorage.removeItem('tz_cities')}catch(_){} return def.slice(); }
+  var seen={},out=[];
+  raw.forEach(function(c){ if(typeof c==='string'&&cities[c]&&!seen[c]){seen[c]=1;out.push(c);} });
+  return out.length?out:def.slice();
+})();
 function initSelect(){
   const sel=document.getElementById('citySelect');
   Object.keys(cities).sort().forEach(c=>{
@@ -425,7 +433,31 @@ function __tzTable(){
     html+='</tbody>'; tb.innerHTML=html;
   }catch(e){}
 }
-function __tzExport(){ if(typeof TBKit==='undefined') return; try{ TBKit.util.exportTable('#tzTable','world-timezone.csv'); }catch(e){} }
+function __tzExport(){
+  if(typeof TBKit==='undefined'&&typeof ToolBox==='undefined') return;
+  if(!selectedCities.length){
+    var msg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No city to export.':'当前没有可导出的城市。';
+    if(window.ToolBox&&typeof ToolBox.showToast==='function'){ToolBox.showToast(msg);}
+    return;
+  }
+  var localT=document.getElementById('localTime').value;
+  var localD=document.getElementById('localDate').value;
+  var now=(localT&&localD)?new Date(localD+'T'+localT):new Date();
+  var localOffset=-now.getTimezoneOffset()/60;
+  var hostTz='';
+  try{ hostTz=Intl.DateTimeFormat().resolvedOptions().timeZone||''; }catch(e){}
+  var rows=[['City','Local time','Full date','Weekday','IANA tz','Offset vs local (h)']];
+  selectedCities.forEach(function(c){
+    var data=cities[c]; if(!data)return;
+    var off=zoneOffset(now,data.tz);
+    var diff=(off===null?data.offset:off)-localOffset;
+    var tt=new Date(now.getTime()+diff*3600000);
+    rows.push([c,fmtTime(tt),fmtLocalDate(tt),fmtDate(tt),data.tz,(diff>=0?'+':'')+diff]);
+  });
+  var meta='Source local: '+localD+' '+localT+' | Host timezone: '+hostTz;
+  var csv=meta+'\n'+rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+  if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('world-timezone.csv',csv,'text/csv;charset=utf-8');}
+}
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){__tzExtras();__tzTable();});}else{__tzExtras();__tzTable();}
 setInterval(()=>{
   const localT=document.getElementById('localTime').value;
