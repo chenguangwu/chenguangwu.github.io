@@ -629,6 +629,7 @@ const CASES = [
 { slug:"fire-rescue/power-2", inputs:{flow:"30",head:"60",eff:"75",sf:""}, expect:["请完整填写流量、扬程、泵效率与余量系数。"], ref:"余量系数留空不得按 0 计算并输出 0 kW；旧实现 parseFloat 空值转 0，仅校验 Q/H/eff。" },
 { slug:"fire-rescue/fire-investigation", inputs:{burnArea:"75"}, checkIds:["c3","c4"], clicks:["calc()"], expect:["存在疑似助燃/多点起火线索（待物证鉴定）","以检测结果为准"], ref:"线索只能提示待核实，不得直接认定纵火：旧实现输出「人为纵火（高度怀疑）」并提示立即移交刑侦；修复后改为疑似线索、以物证鉴定与正式认定为准。" },
 { slug:"fire-rescue/fire-investigation", inputs:{burnArea:"-1"}, checkIds:["t1"], clicks:["calc()"], expect:["过火面积须为不小于 0 的有效数值。"], ref:"负过火面积不是 0：旧实现 parseFloat(-1)||0 保留 -1 并继续计算；新增范围守卫必须拦截。" },
+{ slug:"fire-rescue/time-evacuation", inputs:{aset:"120",tdet:"0",tpre:"0",tmove:"60"}, clicks:["calc()"], expect:["充裕区间（参考）","不代表工程合规"], ref:"比值 2.0 只能给出参考区间，不能声称“安全（充裕）/满足重要场所要求”；旧实现对 ≥1.5 直接判安全达标。" },
 { slug:"fire-rescue/rescue-route", inputs:{"floors":"","entrances":"","roadWidth":"","vehicles":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
 ];
 async function main() {

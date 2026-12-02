@@ -698,6 +698,12 @@ const CASES = [
   },
   {
     slug: "it/qrcode",
+    clicks: ["var t=document.getElementById('textInput');t.value=Array(5001).join('x');__qrSetMode('single');generate();"],
+    expect: ["全部内容生成失败，本次未输出二维码。"],
+    ref: "5000 个 x 超出二维码最大容量：所有条目失败时尺寸说明必须显示失败提示，旧实现只清空说明，页面可能残留上一次成功态的尺寸描述。",
+  },
+  {
+    slug: "it/qrcode",
     clicks: ["var NL=String.fromCharCode(10);var t=document.getElementById('textInput');t.value='BEGIN:VCARD'+NL+'VERSION:3.0'+NL+'FN:张三'+NL+'END:VCARD';__qrSetMode('single');var p=__qrPayloads();document.getElementById('__tbProbe').textContent='QRSINGLE '+p.length+' '+((p.length===1&&p[0].indexOf(NL+'END:VCARD')>=0)?'OK':'BAD');"],
     expect: ["QRSINGLE 1 OK"],
     ref: "第751批：默认单条模式把整段多行文本编码为一个码，vCard 的换行必须保留；旧实现见换行即按行拆成多个码，名片被撕成多张。显式切批量仍可逐行生成。",

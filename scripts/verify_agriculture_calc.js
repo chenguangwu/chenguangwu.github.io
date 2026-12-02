@@ -1800,6 +1800,14 @@ const CASES = [
     ref: "番茄 = CROPS[0]（cycle 100 天）：种植 2024-06-01、基准日 2024-06-15 ⇒ elapsed = 14、left = 100 − 14 = 86 ⇒「86 天后收获」；frac = 14/100 = 0.14 落在 0.07 < f ≤ 0.25 ⇒「幼苗期」，进度串「已生长 14/100 天 (14%)」。默认无种植记录 ⇒ 列表显示空态「还没有种植记录」，三条锚均不命中（判别时清空 clicks/inputs 即回该默认态）。"
   },
   {
+    afterLoad: true,
+    slug: "agriculture/countdown-cycle",
+    inputs: { cropSel: "0", plantDate: "2023-01-01" },
+    clicks: ["addPlanting()"],
+    expect: ["预计采收日已到/已过", "请结合实际物候与长势确认"],
+    ref: "日历日期已超过预计采收日，只能提示预计到期并请结合物候/长势确认；旧实现直接判「已成熟/可采收」，把日历推算当成成熟结论。"
+  },
+  {
     "slug": "agriculture/harvest-loss-rate",
     "inputs": { "theoryYield": "500", "actualYield": "0" },
     "expect": ["100.00%"],
