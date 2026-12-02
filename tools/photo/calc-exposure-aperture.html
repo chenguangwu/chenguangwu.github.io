@@ -359,12 +359,15 @@ function resetAll(){
   ToolBox.showToast(i18nText(), 'info');
 }
 function historyKey(){ try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_exposure';} }
+var __exRestoring=false;
 function saveHistory(N,shutter,S,ev){
+  if(__exRestoring) return;
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
     var item={N:N,shutter:shutter,S:S,ev:ev,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    if(list.length&&String(list[0].N)===String(N)&&String(list[0].shutter)===String(shutter)&&String(list[0].S)===String(S)&&String(list[0].ev)===String(ev)) return;
     list.unshift(item);
     if(list.length>8)list=list.slice(0,8);
     localStorage.setItem(key,JSON.stringify(list));
@@ -394,7 +397,8 @@ function restoreHistory(i){
     document.getElementById('aperture').value=h.N;
     document.getElementById('shutter').value=h.shutter;
     document.getElementById('iso').value=h.S;
-    calcEV();
+    __exRestoring=true;
+    try{ calcEV(); }finally{ __exRestoring=false; }
     ToolBox.showToast(i18nText(), 'info');
   }catch(e){}
 }

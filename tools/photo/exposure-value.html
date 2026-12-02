@@ -135,7 +135,7 @@
     <h2 data-zh="📣 曝光值 EV 计算">📣 Exposure Value (EV) Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据光圈、快门速度与 ISO 计算曝光值 EV，并归一到 ISO100 便于横向比较。">Calculate EV from aperture, shutter speed and ISO, normalized to ISO100 for comparison.</p>
     <div class="input-row"><label for="n">光圈 f</label><input type="number" id="n" value="2.8" step="any" oninput="calc()" placeholder="如 2.8"></div>
-    <div class="input-row"><label for="t">快门秒</label><input type="number" id="t" value="0.125" step="any" oninput="calc()" placeholder="如 0.125"></div>
+    <div class="input-row"><label for="t">快门秒</label><input type="text" id="t" value="0.125" oninput="calc()" placeholder="如 0.125 或 1/125"></div>
     <div class="input-row"><label for="iso">ISO</label><input type="number" id="iso" value="100" step="any" oninput="calc()" placeholder="如 100"></div>
     <div class="toolbar">
       <div id="exposure_valuePresets"></div>
@@ -359,11 +359,25 @@ function __tbInputGuardCore(_ids,_labels){
 }
 
 
+function parseShutterEv2(s){
+  s=String(s==null?'':s).trim();
+  if(s==='')return null;
+  var frac=/^(-?\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(s);
+  if(frac){ var __den=parseFloat(frac[2]); if(!(__den>0))return null; return parseFloat(frac[1])/__den; }
+  if(!/^-?\d+(\.\d+)?$/.test(s))return null;
+  var n=parseFloat(s);
+  return isNaN(n)?null:n;
+}
 function calc(){
     var __ig=__tbInputGuard(['n', 't', 'iso'],(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?["Aperture f-number","Shutter speed (s)","ISO"]:["光圈 f", "快门秒", "ISO"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const n = +document.getElementById('n').value || 0;
-  const t = +document.getElementById('t').value || 0;
+  const t = parseShutterEv2(document.getElementById('t').value);
   const iso = +document.getElementById('iso').value || 0;
+  const __ev2en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  if(t===null||!isFinite(t)||t<=0){
+    ToolBox.setResult('result', __ev2en?'Shutter speed must be a positive number or a valid fraction such as 1/125.':'快门时间须为正数，或 1/125 这样的有效分数。');
+    return;
+  }
   let html = '';
   const __v0 = (Math.log2(Math.pow(n,2)/t));
   html += `<p>EV：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(2)}</strong> </p>`;

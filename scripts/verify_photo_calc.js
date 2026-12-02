@@ -32,6 +32,11 @@ const CASES = [
     expect: ["1428", "3333", "2.38"],
     ref: "取整判别：RAW=⌊10000/7⌋=1428（四舍五入会得 1429）；JPEG=⌊10000/3⌋=3333；连拍分钟=1428÷10÷60=2.38 分（旧实现 /10 只除帧率、未除 60，且 toFixed(0) 取整）" },
 
+  { slug: "photo/card-capacity",
+    inputs: { card: "-64", per: "-25", jpeg: "-5" },
+    expect: ["必须为大于 0 的正数"],
+    ref: "负数守卫：卡容量/单张/JPEG 均为负，应拒绝并提示必须为正数，不输出负张数；默认态不含该提示串。" },
+
   { slug: "photo/depth-of-field",
     inputs: { f: "35", n: "8", s: "3", c: "0.03" },
     expect: ["5.14", "7.09"],
@@ -57,6 +62,11 @@ const CASES = [
     expect: ["13.3", "762.0"],
     ref: "打印高度=4000/6000×20=13.3cm；当前DPI=6000/(20/2.54)=762.0（默认 3000/2000/30/300→20.0/254.0，避开）" },
 
+  { slug: "photo/dpi",
+    inputs: { width_px: "3000", height_px: "2000", print_w: "30", dpi: "-1" },
+    expect: ["必须为大于 0 的正数"],
+    ref: "负 DPI 守卫：dpi=-1 应拦截并提示必须为正数，不输出「是否足够：是」的结论；默认态不含该提示串。" },
+
   { slug: "photo/dynamic-range",
     inputs: { maxL: "4096", minL: "2", sensorStops: "14" },
     expect: ["11.00"],
@@ -76,6 +86,11 @@ const CASES = [
     inputs: { aperture: "11", shutter: "0.008", iso: "400" },
     expect: ["11.88", "13.88"],
     ref: "EV100=log2(11²/0.008)−log2(400/100)=13.88−2=11.88；实际EV=13.88（默认 2.8/0.01/100→9.61，避开）" },
+
+  { slug: "photo/ev",
+    inputs: { aperture: "8", shutter: "1/125", iso: "100" },
+    expect: ["12.97"],
+    ref: "分数快门等价：1/125s=0.008s，EV100=log2(64×125)=log2(8000)=12.97，与十进制 0.008 结果一致；旧版 number 输入无法接受分数。" },
 
   { slug: "photo/ev",
     inputs: { aperture: "-2.8", shutter: "0.01", iso: "100" },
@@ -127,10 +142,30 @@ const CASES = [
     expect: ["0.64", "7.00"],
     ref: "新快门=0.01×2⁶=0.64s；达标档数=log2(1.28/0.01)=log2(128)=7.00 档（默认 0.01/10→10.24/9.97，避开）" },
 
+  { slug: "photo/nd-filter",
+    inputs: { base: "0.01", stops: "0.5", target: "0.01414" },
+    expect: ["1.41"],
+    ref: "半档倍率：2^0.5=1.4142→1.41×（旧版 toFixed(0) 显示 1 倍）；新快门 0.01×1.4142≈0.0141s，默认态不命中。" },
+
+  { slug: "photo/nd-filter",
+    inputs: { base: "-0.01", stops: "6", target: "1.28" },
+    expect: ["必须为大于 0 的正数"],
+    ref: "负快门守卫：基准快门为负应拦截，不输出负时间；默认态不含该提示串。" },
+
+  { slug: "photo/nd-filter",
+    inputs: { base: "0.01", stops: "6", target: "" },
+    expect: ["0.64", "64"],
+    ref: "目标快门可选：target 留空时正向换算仍出结果（新快门 0.01×2⁶=0.64s，倍数 64×），仅反算档数部分提示缺少目标；默认态不命中。" },
+
   { slug: "photo/photo-3",
     inputs: { gn: "48", aperture: "8", iso: "400" },
     expect: ["12.00"],
     ref: "实际ISO距离=48/8×√(400/100)=6×2=12.00m（默认 36/4/100→9.00，避开）" },
+
+  { slug: "photo/photo-3",
+    inputs: { gn: "36", aperture: "4", iso: "400", dist: "10" },
+    expect: ["7.2 f"],
+    ref: "ISO 修正光圈：GN36、ISO400、目标 10m ⇒ 所需 f=36×√(400/100)/10=7.2f（旧版固定 GN÷10=3.6f，未按 ISO 与距离修正）。" },
 
   { slug: "photo/photo-8",
     inputs: { mp: "45", depth: "16", compression: "2" },
@@ -146,6 +181,11 @@ const CASES = [
     inputs: { width: "4500", height: "3000", dpi: "300", unit: "cm" },
     expect: ["4500×3000 px"],
     ref: "量纲：所需最小分辨率只取决于物理英寸尺寸×300DPI，与显示单位无关；4500px@300dpi=15in→4500px。旧版 cm 模式 wOut/25.4*300=450×300（差10倍）；默认 3000/2000 不含 4500×3000 px，强判别" },
+
+  { slug: "photo/print-size",
+    inputs: { width: "", height: "4000", dpi: "300", unit: "mm" },
+    expect: ["请填写"],
+    ref: "清空宽度守卫：width 留空时主结果提示缺失输入，预览同步清空；复制路径同样拦截空值，不复制 0.0 尺寸；默认态不含该提示。" },
   { slug: "photo/raw-size",
     inputs: { mp: "50", bit: "16", fps: "12" },
     expect: ["100.0", "72.00"],
@@ -188,6 +228,11 @@ const CASES = [
     inputs: { sensor_w: "36", object_w: "18", image_w: "36" },
     expect: [ "2.00 x" ],
     ref: "放大倍率=36/18=2.00× ⇒ 可拍最大物体=传感器宽÷倍率=36/2=18mm；原实现直接回显传感器宽度 36mm，与放大倍率无关（默认 object_w=10 时巧合等于 10mm）" },
+
+  { slug: "photo/photo-7",
+    inputs: { sensor_w: "36", object_w: "18", image_w: "-36" },
+    expect: ["必须为大于 0 的正数"],
+    ref: "负成像宽守卫：image_w=-36 应拒绝并提示必须为正数，不输出负放大倍率；默认态不含该提示串。" },
   { slug: "photo/ev",
     inputs: { aperture: "8", shutter: "0.008", iso: "100" },
     expect: ["阴天/明亮阴影"],
@@ -198,6 +243,12 @@ const CASES = [
     inputs: { focal: "85", crop: "1.6", target: "2" },
     expect: ["136 mm", "170 mm", "0.80"],
     ref: "注入非默认(默认 focal=50/crop=1.5/target=1)：当前等效焦距 = 85×1.6 = 136 mm；目标等效焦距 = 85×2 = 170 mm；视角变化比 = 136/170 = 0.80。默认态 75/50/1.50 均不命中。"
+  },
+  {
+    slug: "photo/photo-2",
+    inputs: { focal: "85", crop: "0", target: "2" },
+    expect: ["必须为大于 0 的正数"],
+    ref: "零画幅系数守卫：crop=0 应拦截并提示必须为正数，不得输出 0 等效焦距与无效比例；默认态不含该提示串。"
   },
   {
     slug: "photo/golden-hour",
@@ -230,6 +281,12 @@ const CASES = [
     ref: "注入非默认(默认 24/1/6000/2.8)：pitch=(36/1.5)×1000/8000=3µm；500 法则=500/(35×1.5)=9.5238→9.5 秒；NPF=(35×8+30×3)/(35×1.5)=370/52.5=7.0476→7.05 秒；建议最长时间取两者较小=7.0 秒。默认态 20.8/3.32/3.3 不命中。原注入键 tolerance 在页面不存在（真实 id 为 aperture），已换为光圈值。"
   },
   {
+    slug: "photo/photo-4",
+    inputs: { focal: "-24", crop: "1", pixels: "6000", aperture: "2.8" },
+    expect: ["必须为大于 0 的正数"],
+    ref: "负焦距守卫：focal=-24 应拒绝并提示必须为正数，不生成负曝光时间；默认态不含该提示串。"
+  },
+  {
     slug: "photo/photo-10",
     inputs: { ev_total: "15", step: "3", base: "-2" },
     expect: ["11 张", "30 EV", "-17, -14, -11, -8, -5, -2, 1, 4, 7, 10, 13"],
@@ -255,6 +312,12 @@ const CASES = [
   },
   {
     slug: "photo/exposure-value",
+    inputs: { n: "4", t: "1/4", iso: "100" },
+    expect: ["6.00"],
+    ref: "分数快门等价：1/4s=0.25s，EV=log₂(16/0.25)=6.00，与十进制结果一致；旧版 number 输入无法接受分数。"
+  },
+  {
+    slug: "photo/exposure-value",
     inputs: { n: "-2.8", t: "0.125", iso: "100" },
     expect: ["「光圈 f」不能为负值"],
     ref: "975 负光圈守卫：n=-2.8 平方后与正值同 EV，修复前掩盖非法输入；默认 2.8 不含该提示。"
@@ -276,6 +339,12 @@ const CASES = [
     inputs: { focal: "85", sensor_w: "24", sensor_h: "16" },
     expect: ["16.07 °", "10.75 °", "19.26 °"],
     ref: "注入非默认(默认 focal=50/sensor 36×24)：水平视角 = 2·arctan(w/2f) = 2·arctan(12/85) = 16.07°；垂直 = 2·arctan(8/85) = 10.75°；对角线 = 2·arctan(√(12²+8²)/85) = 19.26°。默认态 39.60°/27.99°/46.79° 均不命中。"
+  },
+  {
+    slug: "photo/photo-6",
+    inputs: { focal: "0", sensor_w: "36", sensor_h: "24" },
+    expect: ["必须为大于 0 的正数"],
+    ref: "零焦距守卫：focal=0 时应拒绝并提示必须为正数，不得输出 180° 视角；默认态不含该提示串。"
   },
   {
     "slug": "photo/bracketing-plan",
@@ -517,9 +586,9 @@ const CASES = [
       "iso": "42"
     },
     "expect": [
-      " ISO 距离： 0.65 m 所需光圈： 4.2 f"
+      " ISO 距离： 0.65 m 所需光圈： 2.7 f"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"gn\":\"42\",\"aperture\":\"42\",\"iso\":\"42\"}，输出区含「 ISO 距离： 0.65 m 所需光圈： 4.2 f」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"gn\":\"42\",\"aperture\":\"42\",\"iso\":\"42\",\"dist\":10}，实际ISO距离=42/42×√0.42=0.65m；所需光圈=42×√0.42/10=2.7f；默认态不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "photo/photo-2",
@@ -703,6 +772,12 @@ const CASES = [
     "inputs": { "k": "3200", "shift": "600" },
     "expect": ["偏移 mired 须在 -500 到 +500"],
     "ref": "P-N7 超大偏移：shift=600 超出常用 -500…+500 范围，旧版仍给出负的偏移后色温；现字段级提示且不输出。默认 shift=0 不命中。"
+  },
+  {
+    "slug": "photo/mired",
+    "inputs": { "k": "10000", "shift": "-200" },
+    "expect": ["偏移后的 mired 必须为正数"],
+    "ref": "抵消边界：10000K 的 m0=100，shift=-200 ⇒ 偏移后 mired=-100≤0，应拦截，不得输出负色温或无穷结果；默认态不含该提示。"
   },
   {
     "slug": "photo/bracketing-plan",
