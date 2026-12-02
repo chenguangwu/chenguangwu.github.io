@@ -10,9 +10,16 @@
 ## 建议及验证
 
 各种入口统一走成功校验和状态同步流程，并更新手动输入、可视化状态、表达式、描述及复制状态。验证非法输入后分别应用内置预设和自然语言结果，再复制并查看预览；核对手动输入框。
-
 ## 修复记录（2026-12-02）
 
-- 修复位点：`tools/it/cron.html` `parseToVisual` 收尾恢复 `cronValid=true`、`__cronSetCopyEnabled(true)`、回填 `manualInput` 与 `cronExpr`、刷新描述；非法表达式后走预设/自然语言成功路径即可解除无效态。
-- 验证证据：verify 新增 REC 用例：先注入 `99 * * * *` 置无效，再 `parseToVisual('0 9 * * 1')`，`cronValid===true`、复制按钮启用、手动输入框同步为新表达式。
-- 剩余限制：不可无损表示的组合（`?`/范围+步长）保留提示，不强制回写面板。
+### 原问题
+（原卡未记录，待补）
+
+### 修复位点
+- `tools/it/cron.html` `parseToVisual` 收尾恢复 `cronValid=true`、`__cronSetCopyEnabled(true)`、回填 `manualInput` 与 `cronExpr`、刷新描述；非法表达式后走预设/自然语言成功路径即可解除无效态。
+
+### 验证证据
+- verify 新增 REC 用例：先注入 `99 * * * *` 置无效，再 `parseToVisual('0 9 * * 1')`，`cronValid===true`、复制按钮启用、手动输入框同步为新表达式。
+
+### 剩余限制
+- 不可无损表示的组合（`?`/范围+步长）保留提示，不强制回写面板。

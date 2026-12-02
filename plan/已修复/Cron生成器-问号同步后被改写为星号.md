@@ -10,9 +10,16 @@
 ## 建议及验证
 
 只接受已声明方言真正支持的位置及语义，支持无损同步或明确提示不可编辑且保留原值。验证日/周及其他字段的 `?`、修改其他字段、复制和调度器兼容性。
-
 ## 修复记录（2026-12-02）
 
-- 修复位点：`tools/it/cron.html` `parseToVisual` 新增 `?` 分支：标记 `unsupported`、面板回退 every 但 `st.value` 保留 `?`；`buildFieldValue` 顶部优先返回 `st.value === '?'`；手动输入与表达式保留原值并在 `cronNotice` 提示面板无法无损表示。
-- 验证证据：verify 新增 QM 用例：`manualInput` 保留 `0 9 ? * 1`，重建 `buildFieldValue('day')==='?'` 而非 `*`。
-- 剩余限制：`?` 为 Quartz 系通配符，严格 Vixie cron 可能不认；面板 every 视图与 `?` 语义不等价，仅保留原值避免静默改写。
+### 原问题
+（原卡未记录，待补）
+
+### 修复位点
+- `tools/it/cron.html` `parseToVisual` 新增 `?` 分支：标记 `unsupported`、面板回退 every 但 `st.value` 保留 `?`；`buildFieldValue` 顶部优先返回 `st.value === '?'`；手动输入与表达式保留原值并在 `cronNotice` 提示面板无法无损表示。
+
+### 验证证据
+- verify 新增 QM 用例：`manualInput` 保留 `0 9 ? * 1`，重建 `buildFieldValue('day')==='?'` 而非 `*`。
+
+### 剩余限制
+- `?` 为 Quartz 系通配符，严格 Vixie cron 可能不认；面板 every 视图与 `?` 语义不等价，仅保留原值避免静默改写。

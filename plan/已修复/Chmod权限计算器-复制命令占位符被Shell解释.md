@@ -8,9 +8,16 @@
 
 ## 受影响工具路径
 - `tools/it/chmod-calculator.html`
-
 ## 修复记录（2026-12-02）
-- 原问题：复制按钮输出 `chmod 755 <file>`，尖括号在常见 Shell 中被当作输入重定向，粘贴执行与预期不符。
-- 修复位点：`tools/it/chmod-calculator.html` `copyPerm()`：复制文本改为 `chmod <模式> file`（无尖括号），toast 提示把 `file` 替换为实际路径；与结果框展示的 `chmod … file` 一致。
-- 验证证据：`verify_it_calc.js` 新增 `CHMCOPY` 用例：桩接 `ToolBox.copyText` 采集到 `chmod 644 file`，且不含 `<`/`>`；通过。
-- 剩余限制：未提供文件路径输入与 Shell 引号转义（含空格路径需用户自行加引号）。
+
+### 原问题
+- 复制按钮输出 `chmod 755 <file>`，尖括号在常见 Shell 中被当作输入重定向，粘贴执行与预期不符。
+
+### 修复位点
+- `tools/it/chmod-calculator.html` `copyPerm()`：复制文本改为 `chmod <模式> file`（无尖括号），toast 提示把 `file` 替换为实际路径；与结果框展示的 `chmod … file` 一致。
+
+### 验证证据
+- `verify_it_calc.js` 新增 `CHMCOPY` 用例：桩接 `ToolBox.copyText` 采集到 `chmod 644 file`，且不含 `<`/`>`；通过。
+
+### 剩余限制
+- 未提供文件路径输入与 Shell 引号转义（含空格路径需用户自行加引号）。

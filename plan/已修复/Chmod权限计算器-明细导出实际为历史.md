@@ -10,3 +10,5 @@
 - i18n 同步：`i18n/tools/en/it/chmod-calculator.json` 旧键「导出明细 CSV」替换为「导出当前明细 CSV」→ Export current detail CSV。
 - 验证证据：`scripts/verify_it_calc.js` 新增 CHMEXP 用例，桩内截获 `exportCsv` 行；`quick('755')` 后导出行为 `项目|值 / 八进制权限|755 / 符号权限|rwxr-xr-x / setuid (4)|0 / setgid (2)|0 / sticky (1)|0 / 属主 rwx|rwx / 组 rwx|r-x / 其他 rwx|r-x / chmod|chmod 755 file`；chmod-calculator 6/6 通过。
 - 剩余限制：历史表仍保留在历史记录区（未单独做历史导出按钮）；Blob 回落下载未真机触发浏览器下载实测。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

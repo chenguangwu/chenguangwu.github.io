@@ -11,9 +11,16 @@
 ## 受影响工具路径
 
 - `tools/it/csv-to-yaml.html`
-
 ## 修复记录（2026-12-02）
-- 原问题：公式说明与引据表声称数字/布尔按 YAML 核心模式推断，但实际两分支均经 `JSON.stringify` 输出，`30`/`true`/`no` 全部加引号回读为字符串，文案与实现不符。
-- 修复位点：`tools/it/csv-to-yaml.html`：类型列表项改为「所有字段均按字符串输出（双引号包裹），`30`/`true`/`no` 回读仍是字符串；如需数字或布尔，请在生成的 YAML 里去掉对应引号」；引据表「类型推断 / YAML 1.2 core schema」行改为「字符串输出 / RFC 4180 quoting」。`i18n/tools/en/it/csv-to-yaml.json` 同步替换失效碎片键并新增新文案映射。
-- 验证证据：输出链路未改（仍 `JSON.stringify`，与实现一致）；既有引号用例（`"first name"`、`"line1\nline2"`、`extra1` 等）全绿。
-- 剩余限制：未提供可选类型转换开关；前导零、`no` 等是否被 YAML 解析器当布尔/数字，取决于用户后续是否去引号。
+
+### 原问题
+- 公式说明与引据表声称数字/布尔按 YAML 核心模式推断，但实际两分支均经 `JSON.stringify` 输出，`30`/`true`/`no` 全部加引号回读为字符串，文案与实现不符。
+
+### 修复位点
+- `tools/it/csv-to-yaml.html`：类型列表项改为「所有字段均按字符串输出（双引号包裹），`30`/`true`/`no` 回读仍是字符串；如需数字或布尔，请在生成的 YAML 里去掉对应引号」；引据表「类型推断 / YAML 1.2 core schema」行改为「字符串输出 / RFC 4180 quoting」。`i18n/tools/en/it/csv-to-yaml.json` 同步替换失效碎片键并新增新文案映射。
+
+### 验证证据
+- 输出链路未改（仍 `JSON.stringify`，与实现一致）；既有引号用例（`"first name"`、`"line1\nline2"`、`extra1` 等）全绿。
+
+### 剩余限制
+- 未提供可选类型转换开关；前导零、`no` 等是否被 YAML 解析器当布尔/数字，取决于用户后续是否去引号。
