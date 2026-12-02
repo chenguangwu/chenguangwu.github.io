@@ -460,6 +460,18 @@ function render() {
   if (items.length === 0) {
     list.innerHTML = '';
     summary.style.display = 'none';
+    // 清空餐食时同步清除旧图表、占比条、提示与导出快照，避免上一餐数据残留
+    var chartHost = document.getElementById('nutriChart');
+    if (chartHost) chartHost.innerHTML = '';
+    var macroBar = document.getElementById('macroBar');
+    if (macroBar) macroBar.innerHTML = '';
+    var balanceTip = document.getElementById('balanceTip');
+    if (balanceTip) balanceTip.textContent = '';
+    var hiddenT = document.getElementById('nutriHidden');
+    if (hiddenT) hiddenT.querySelector('tbody').innerHTML = '';
+    // 合计字段一并复位，避免包装层 __nutriExtras 读到上一餐的蛋白/脂肪/碳水而重绘饼图
+    var totMap = { tCal: '0', tProtein: '0', tFat: '0', tCarb: '0' };
+    for (var totId in totMap) { var totEl = document.getElementById(totId); if (totEl) totEl.textContent = totMap[totId]; }
     return;
   }
 
@@ -509,6 +521,8 @@ function render() {
   if(total <= 0){
     document.getElementById('macroBar').innerHTML = '<p style="font-size:13px;color:var(--text-muted);">'+(en?'Protein, fat and carbs are all 0; macro ratios cannot be calculated.':'蛋白质、脂肪、碳水均为 0，无法计算宏量占比。')+'</p>';
     document.getElementById('balanceTip').textContent = en?'ℹ️ No calculable macros; check food weight or nutrition data.':'ℹ️ 暂无可计算的宏量营养素，请检查食物克数或营养数据';
+    var __chartHost0 = document.getElementById('nutriChart');
+    if (__chartHost0) __chartHost0.innerHTML = '';
     return;
   }
   // 最大余数法分摊占比：三项先向下取整，剩余百分点补给小数部分最大者，
@@ -539,7 +553,11 @@ function __nutriExtras(){
   var p=parseFloat(document.getElementById('tProtein').textContent)||0;
   var f=parseFloat(document.getElementById('tFat').textContent)||0;
   var c=parseFloat(document.getElementById('tCarb').textContent)||0;
-  if(p+f+c<=0) return;
+  if(p+f+c<=0) {
+    var __chartHost = document.getElementById('nutriChart');
+    if (__chartHost) __chartHost.innerHTML = '';
+    return;
+  }
   var en=TBKit.util.isEn();
   var pCal=p*4,fCal=f*9,cCal=c*4;
   TBKit.chart.pie('#nutriChart',{items:[

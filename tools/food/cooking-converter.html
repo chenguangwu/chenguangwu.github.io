@@ -34,8 +34,10 @@
 .swap-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--card-bg);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
 .swap-btn:hover{border-color:var(--primary);color:var(--primary);transform:rotate(180deg);}
 .ingredient-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
-.ingredient-item{padding:12px;background:var(--result-bg);border:1px solid var(--border);border-radius:8px;text-align:center;cursor:pointer;transition:all 0.15s;}
+.ingredient-item{padding:12px;background:var(--result-bg);border:1px solid var(--border);border-radius:8px;text-align:center;cursor:pointer;transition:all 0.15s;font:inherit;color:var(--text-light);width:100%;}
 .ingredient-item:hover{border-color:var(--primary);color:var(--primary);}
+.ingredient-item.selected{border-color:var(--primary);color:var(--primary);}
+.ingredient-item:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .ingredient-item .icon{font-size:24px;}
 .ingredient-item .name{font-size:13px;margin-top:4px;font-weight:500;}
 .ingredient-item .weight{font-size:11px;color:var(--text-muted);margin-top:2px;}
@@ -209,8 +211,8 @@
     </div>
 
     <div id="panel-ingredient" style="display:none;">
-      <label>选择食材</label>
-      <div class="ingredient-grid" id="ingredientGrid"></div>
+      <label id="ingredientLabel">选择食材</label>
+      <div class="ingredient-grid" id="ingredientGrid" role="group" aria-labelledby="ingredientLabel"></div>
       
       <div style="margin-top:16px;">
         <div class="input-row">
@@ -587,18 +589,20 @@ function renderAllWeight(val, fromUnit, baseG){
 function initIngredients(){
   const grid = document.getElementById('ingredientGrid');
   const __h10=INGREDIENTS.map((ing, i) => `
-    <div class="ingredient-item" onclick="selectIngredient(${i})">
-      <div class="icon">${ing.icon}</div>
-      <div class="name">${ing.name}</div>
-      <div class="weight">1杯 ≈ ${ing.cup}g</div>
-    </div>
+    <button type="button" class="ingredient-item" aria-pressed="false" onclick="selectIngredient(${i})">
+      <span class="icon">${ing.icon}</span>
+      <span class="name">${ing.name}</span>
+      <span class="weight">1杯 ≈ ${ing.cup}g</span>
+    </button>
   `).join('');if((typeof __h10==='number'&&!isFinite(__h10))||/Infinity/.test(String(__h10))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h10)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h10;
 }
 
 function selectIngredient(idx){
   currentIngredient = INGREDIENTS[idx];
   document.querySelectorAll('.ingredient-item').forEach((el, i) => {
-    el.style.borderColor = i === idx ? 'var(--primary)' : 'var(--border)';
+    const on = i === idx;
+    el.classList.toggle('selected', on);
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
   calcIngredient();
 }

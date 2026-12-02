@@ -263,10 +263,10 @@ const CASES = [
   },
   "expect": [
     "毛利： 32000.00",
-    "营业利润： 13500.00",
+    "经营利润（简化口径）： 13500.00",
     "盈亏平衡营收： 28906.25"
   ],
-  "ref": "毛利=50000-18000=32000（毛利率64.00%）；期间费用=9000+6000+2000+1500=18500；营业利润=32000-18500=13500；盈亏平衡营收=18500÷0.64=28906.25（独立复算；默认 10000/4000/2500/1500/500/500 → 毛利6000、利润1000、保本8333.33，注入失败即不命中）"
+  "ref": "毛利=50000-18000=32000（毛利率64.00%）；期间费用=9000+6000+2000+1500=18500；经营利润（简化口径）=32000-18500=13500，经营利润率27.00%（未扣税/利息/营业外收支，不等于净利率）；盈亏平衡营收=18500÷0.64=28906.25（独立复算；默认 10000/4000/2500/1500/500/500 → 毛利6000、利润1000、保本8333.33，注入失败即不命中）"
 },
 {
   "slug": "food/soup-ratio-optimizer",
@@ -1352,6 +1352,55 @@ const CASES = [
   ],
   expect: ["SYRREF OK"],
   ref: "第15批·引据对齐实现：删除「按标准密度表对应」「读数校正至 20°C 后查表」等未实现口径；改为经验多项式近似、20°C 参考温度、本工具未做温度校正且未查表；源码锚确认旧宣称已移除。"
+},
+
+// food 第17批 2026-12-02
+{
+  slug: "food/cooking-converter",
+  afterLoad: true,
+  clicks: [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/food/cooking-converter.html','utf8');"
+    +"var btn=/<button type=\"button\" class=\"ingredient-item\" aria-pressed=\"false\"/.test(h);"
+    +"var oldDiv=/<div class=\"ingredient-item\" onclick=/.test(h);"
+    +"var focus=/\\.ingredient-item:focus-visible/.test(h);"
+    +"var aria=/aria-pressed/.test(h)&&/classList\\.toggle\\('selected'/.test(h);"
+    +"document.getElementById('__tbProbe').textContent='CKEY '+((btn&&!oldDiv&&focus&&aria)?'OK':'BAD btn='+btn+' old='+oldDiv+' focus='+focus+' aria='+aria);"
+  ],
+  expect: ["CKEY OK"],
+  ref: "第17批·食材选择键盘可达：候选项由绑 onclick 的普通 div 改为原生 button（Tab 可达、回车/空格触发），带 aria-pressed 选中态与 :focus-visible 焦点环；旧 div 假按钮与内联边框色选中态移除。真机覆盖焦点移动与按键触发。"
+},
+{
+  slug: "food/syrup-brix-converter",
+  clicks: [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/food/syrup-brix-converter.html','utf8');"
+    +"var seg=h.slice(h.indexOf('function sgToBrix'),h.indexOf('function brixToBaume'));"
+    +"var code=/i < 40/.test(seg)&&/1e-6/.test(seg)&&/brix > 95 \\? 20 : 200/.test(seg)&&/1e-3/.test(seg);"
+    +"var doc=/最多 40 轮/.test(h)&&/0.000001/.test(h)&&!/0.00001 或最多 20 轮/.test(h);"
+    +"document.getElementById('__tbProbe').textContent='SYRITER '+((code&&doc)?'OK':'BAD code='+code+' doc='+doc);"
+  ],
+  expect: ["SYRITER OK"],
+  ref: "第17批·迭代说明与代码常量对齐：sgToBrix 最多 40 轮、步长系数 ≤95 为 200 / >95 为 20、停止阈值 |SG 差值|<1e-6、最终残差 >1e-3 判未收敛；公式说明同步为 40 轮/0.000001/残差 0.001，旧文案「20 轮/0.00001」须消失。"
+},
+{
+  slug: "food/nutrition-calculator",
+  clicks: [
+    "items=[{name:'t',grams:100,cal:130,protein:2.6,fat:0.3,carb:28}];render();var before=document.getElementById('nutriChart').innerHTML.length;"
+    +"items=[];render();"
+    +"var chart=document.getElementById('nutriChart').innerHTML;"
+    +"var bar=document.getElementById('macroBar').innerHTML;"
+    +"var tb=document.querySelector('#nutriHidden tbody').innerHTML;"
+    +"var ok=chart===''&&bar===''&&tb==='';"
+    +"document.getElementById('__tbProbe').textContent='NUTCLEAR '+((ok)?'OK':'BAD before='+before+' chart='+chart.length+' bar='+bar.length+' tb='+tb.length);"
+  ],
+  expect: ["NUTCLEAR OK"],
+  ref: "第17批·清空餐食清图表/表/快照：先加食物渲染出饼图，再清空 items 重渲染，#nutriChart 旧 SVG、macroBar 占比条、隐藏导出表 tbody 必须一并清空；旧实现空态只隐藏汇总列表，图表与占比条残留上一餐。"
+},
+{
+  slug: "food/report-cost-profit",
+  inputs: { "rev": "50000", "food": "18000", "labor": "9000", "rent": "6000", "util": "2000", "other": "1500" },
+  clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('经营利润率 27.00%')>=0&&h.indexOf('不等于净利润率')>=0&&h.indexOf('（净利率')<0;document.getElementById('__tbProbe').textContent='REPORTMARGIN '+((ok)?'OK':'BAD '+h.slice(0,120));"],
+  expect: ["REPORTMARGIN OK"],
+  ref: "第17批·利润率口径纠正：毛利−费用后的指标标为经营利润（简化口径）/经营利润率，并注明未扣所得税、利息及营业外收支、不等于净利润率；结果区不得再出现「（净利率 …）」标签。"
 }
 ];
 async function main() {
