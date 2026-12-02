@@ -255,6 +255,13 @@ const CASES = [
   },
   {
     slug: "surveying/grade-angle",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/grade-angle.html','utf8');var ok=h.indexOf('坡比右项 n=1/tanα 趋近 0')>=0&&h.indexOf('80° 时 n≈0.176')>=0&&h.indexOf('坡度与坡比急剧增大')<0;document.getElementById('__tbProbe').textContent='GATREND '+(ok?'OK':'BAD');"],
+    expect: ["GATREND OK"],
+    ref: "本卡：区分坡度百分比与坡比右项 n——角度趋近 90° 时百分比增大、n=1/tanα 趋近 0（45° n=1、80° n≈0.176）；删除旧文案「坡度与坡比急剧增大」把两者趋势混为一谈的表述。"
+  },
+  {
+    slug: "surveying/grade-angle",
     inputs: { a: "90" },
     expect: ["坡度角须在 0° 与 90° 之间（不含端点）。"],
     ref: "θ=90° 时 tan 无定义：旧代码输出 1.63e16 % 量级的伪坡度与 0.000 坡比；新增 0<θ<90 守卫后须输出错误提示。默认 5° 不命中。",
@@ -874,6 +881,7 @@ const CASES = [
     "expect": [ "水平距离不能为负" ],
     "ref": "第10批：正算水平距离 S=−50 为负，旧版隐式按反方向仍输出终点坐标；现拒绝负距离并提示「水平距离不能为负」，不输出终点。默认正算 S=781.025 不命中。"
   },
+  { slug: "surveying/distance-calc", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/distance-calc.html','utf8');var ok=h.indexOf('atan2(Δx, Δy)')>=0&&h.indexOf('x₂ = x₁ + D · sin α；y₂ = y₁ + D · cos α')>=0&&h.indexOf('atan2(Δy, Δx)')<0&&h.indexOf('x₂ = x₁ + D · cos α')<0&&h.indexOf('x 轴向东、y 轴向北')>=0;document.getElementById('__tbProbe').textContent='DCFORM '+(ok?'OK':'BAD');"], expect: ["DCFORM OK"], ref: "本卡：引据表公式与代码口径统一为 x 向东、y 向北，反算 α=atan2(Δx,Δy)，正算 x₂=x₁+D·sinα、y₂=y₁+D·cosα；删除旧表中 atan2(Δy,Δx) 与 D·cosα 坐标分量的相反约定，并显式标注坐标轴方向。" },
   {
     "slug": "surveying/elevation-diff",
     "inputs": {
@@ -1298,7 +1306,9 @@ const CASES = [
   { slug: "surveying/convert-46", inputs: { dd: "116", ctype: "lat" }, expect: ["超出纬度范围（−90°～90°）"], ref: "纬度 116° 超出 (−90°,90°)，不输出距赤道弧长；经度方向已由 ctype=lon 用例覆盖为不估算。旧实现对任意角度直接 ×111.32 出弧长。" },
   // ── 第8批：方位角/四参数/结果排版/多边形自交退化/英文映射 ──
   { slug: "surveying/bearing-to-offset", inputs: { D: "200", a: "30" }, expect: ["210.000", "反方位角"], ref: "第8批：增量反算方位角=atan2(100,173.205)=30.000°；反方位角=(30+180)%360=210.000°，与原方向相差 180°。旧版把反算方位角英文误标 Back-azimuth，现反算值标「增量反算方位角」，±180° 归一后的反向值才是反方位角。默认 100/30 不命中。" },
-  { slug: "surveying/bearing-to-offset", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/bearing-to-offset.html','utf8');var ok=h.indexOf('Azimuth recovered from offsets (°)')>=0&&h.indexOf('azimuth recovered from offsets (°)')>=0&&h.indexOf('Back-azimuth, 180° opposite (°)')>=0&&h.indexOf('back-azimuth, 180° opposite (°)')>=0;document.getElementById('__tbProbe').textContent='BOAZLBL '+(ok?'OK':'BAD');"], expect: ["BOAZLBL OK"], ref: "第14批：由增量反算的方位角英文须为 Azimuth recovered from offsets，不得标 Back-azimuth；反方位角单列并标注 180° opposite，30°→210°。" },
+  { slug: "surveying/bearing-to-offset", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/bearing-to-offset.html','utf8');var ok=h.indexOf('if(D<0)')>=0&&h.indexOf('if(D===0)')>=0&&h.indexOf('终点与起点重合')>=0&&h.indexOf('if(__az<0)__az+=360')>=0;document.getElementById('__tbProbe').textContent='BOGUARD '+(ok?'OK':'BAD');"], expect: ["BOGUARD OK"], ref: "本卡：负距离拒绝；距离 0 时方位角/反方位角标未定义、不出确定方向；反算方位角归一到 0–360°（负角 +360）。" },
+  { slug: "surveying/bearing-to-offset", inputs: { D: "-5", a: "30" }, expect: ["距离不能为负。"], ref: "负距离属非法输入，拦截并提示，不输出增量与方位。" },
+  { slug: "surveying/bearing-to-offset", inputs: { D: "0", a: "30" }, expect: ["未定义（无确定方向）", "0.000"], ref: "零距离终点与起点重合，反算方位角/反方位角不可计算显示 —，附重合点说明；增量平方和为 0。" },
   { slug: "surveying/coordinate-rotation", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/coordinate-rotation.html','utf8');var ok=h.indexOf('四参数相似变换')>=0&&h.indexOf('三参数刚体变换')>=0&&h.indexOf('尺度因子 k')>=0&&h.indexOf('旋转与平移组合即二维四参数')<0;document.getElementById('__tbProbe').textContent='CRSCOPE '+(ok?'OK':'BAD');"], expect: ["CRSCOPE OK"], ref: "第8批：页面须区分三参数刚体变换（无尺度）与二维四参数相似变换（平移 tx,ty + 旋转 θ + 尺度因子 k）；本工具仅绕原点纯旋转、尺度固定 1、不含平移。旧引据表称「旋转+平移即四参数赫尔默特变换」遗漏尺度项，已删除。" },
   { slug: "surveying/coordinate-rotation", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/coordinate-rotation.html','utf8');var def=h.indexOf('function __crClearAux()')>=0;var bad=h.indexOf('__crClearAux();ToolBox.setResult')>=0;var early=h.indexOf('__crClearAux();return;')>=0;document.getElementById('__tbProbe').textContent='CRCLR '+(def&&bad&&early?'OK':'BAD');"], expect: ["CRCLR OK"], ref: "本卡：输入无效（必填缺失/非有限）时主动清空图表、结果表与对比盒，不留上一次计算值；主计算无效分支与 extras 早退分支都调清空。探针读源码位点，默认态无新逻辑串 ⇒ 零逃生。" },
   { slug: "surveying/convert-33", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/convert-33.html','utf8');var ok=h.indexOf('__lines')>=0&&h.indexOf('__notes')>=0&&h.indexOf('out+_d')<0&&h.indexOf('__c3esc')>=0;document.getElementById('__tbProbe').textContent='C33BLOCK '+(ok?'OK':'BAD');"], expect: ["C33BLOCK OK"], ref: "第8批：平距/高差/坡度/等级/改正量改为独立分块渲染，方法提示独立成段；旧版把所有行用 \\n 拼进一个普通 <p>，HTML 空白折叠后连成一大段。" },
