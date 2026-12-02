@@ -94,6 +94,38 @@ const CASES = [
   },
   "expect": ["dog\n15\n15\n5\nnormal\nno\n0\n0\nadult\n8.8% 零食 75 kcal / 模型估算 854 kcal\n854 每日热量参考 (kcal) 75 零食总热量 (kcal) 85 零食参考上限 (kcal) 5 每日最多颗数\n零食占比 8.8% 建议上限 10% ℹ️ 主粮剩余参考"],
   "ref": "auto-restore"
+},
+{
+  "slug": "pet-training/treat-calories",
+  "clicks": [
+    "document.getElementById('vetTarget').value='900';document.getElementById('stapleCal').value='500';document.getElementById('lifeStage').value='medical';__treat_caloriesResetPresetOnly();var vt=document.getElementById('vetTarget').value,sc=document.getElementById('stapleCal').value,ls=document.getElementById('lifeStage').value;calc();var r=document.getElementById('result').innerHTML;var ok=vt===''&&sc===''&&ls==='adult'&&r.indexOf('模型估算')>=0;document.getElementById('__tbProbe').textContent='TREATRESET '+(ok?'OK':'BAD:'+vt+':'+sc+':'+ls);"
+  ],
+  "expect": ["TREATRESET OK"],
+  "ref": "修复前预设只套宠物/体重/零食/活动/绝育，兽医目标、主粮摄入、生命阶段沿用旧宠物值并静默参与计算；现套用预设前先把这三个未声明字段重置为默认（空/成年），重算走模型估算，不再混入上一只宠物的目标与主粮。"
+},
+{
+  "slug": "pet-training/elimination-predict",
+  "clicks": [
+    "document.getElementById('petType').value='dog';document.getElementById('age').value='24';document.getElementById('afterDrink').value='10';calc();var rDog=document.getElementById('result').innerHTML,tlDog=document.getElementById('timeline').innerHTML;document.getElementById('petType').value='cat';document.getElementById('age').value='24';document.getElementById('afterDrink').value='10';calc();var rCat=document.getElementById('result').innerHTML;function w(pt,a){var x=urineWindow(pt,a);return x.min+'-'+x.max;}var w1=w('dog',3),w2=w('dog',24),w3=w('cat',3),w4=w('cat',24);var ok=w1==='15-30'&&w2==='30-60'&&w3==='20-45'&&w4==='20-45'&&rDog.indexOf('30–60')>=0&&tlDog.indexOf('30–60')>=0&&rCat.indexOf('20–45')>=0;document.getElementById('__tbProbe').textContent='ELIMWIN '+(ok?'OK':'BAD:'+w1+':'+w2+':'+w3+':'+w4);"
+  ],
+  "expect": ["ELIMWIN OK"],
+  "ref": "修复前时间线只按年龄取 15–30/20–40，忽略宠物类型，与主结果/分类卡（成犬 30–60、猫 20–45）矛盾；现三处共用同一 urineWindow(petType,age)：犬幼犬 15–30、成犬 30–60、猫 20–45，主结果、分类卡、时间线数值一致。"
+},
+{
+  "slug": "pet-training/clicker-timing",
+  "clicks": [
+    "isPlaying=true;roundCfg={difficulty:'hard',duration:500,intervalMin:500,intervalMax:2000};recordAttempt(null);var log=practiceLog[practiceLog.length-1];var ok1=log.difficulty==='hard'&&log.duration===500&&log.intervalMin===500&&log.intervalMax===2000&&log.grade==='错过';currentDifficulty='easy';recordAttempt(null);var log2=practiceLog[practiceLog.length-1];var ok2=log2.difficulty==='hard';var srcR=String(recordAttempt),srcS=String(scheduleNext);var ok3=/roundCfg\.duration/.test(srcR)&&/roundCfg\.difficulty/.test(srcR)&&/roundCfg=\{difficulty:currentDifficulty/.test(srcS);document.getElementById('__tbProbe').textContent='CLKCFG '+(ok1&&ok2&&ok3?'OK':'BAD:'+ok1+':'+ok2+':'+ok3);"
+  ],
+  "expect": ["CLKCFG OK"],
+  "ref": "修复前 recordAttempt 读全局难度/时长，本轮进行中改设置会把本轮记成新难度新时长；现每轮开始由 scheduleNext 快照 roundCfg（难度/时长/间隔上下限），展示与记录都取快照，中途改全局不回写本轮记录，变更下一轮生效。"
+},
+{
+  "slug": "pet-training/command-repetition",
+  "clicks": [
+    "document.getElementById('cmdLogDate').value='2026-12-02';document.getElementById('cmdLogSuccess').value='';document.getElementById('cmdLogTotal').value='10';var n0=loadCmdLog().length;addCmdLog();var n1=loadCmdLog().length;var m1=document.getElementById('cmdLogStats').innerHTML;var ok1=n1===n0&&m1.indexOf('请填写成功次数')>=0;document.getElementById('cmdLogSuccess').value='0';document.getElementById('cmdLogTotal').value='';addCmdLog();var n2=loadCmdLog().length;var ok2=n2===n0;document.getElementById('cmdLogSuccess').value='0';document.getElementById('cmdLogTotal').value='10';addCmdLog();var n3=loadCmdLog().length;var last=loadCmdLog()[0];var ok3=n3===n0+1&&last.success===0&&last.total===10;document.getElementById('__tbProbe').textContent='CRBLANK '+(ok1&&ok2&&ok3?'OK':'BAD:'+ok1+':'+ok2+':'+ok3);"
+  ],
+  "expect": ["CRBLANK OK"],
+  "ref": "修复前 Number('')→0，成功次数留空被当全失败仍可保存，污染成功率与建议；现成功次数/总次数先判空串，缺失即提示补录、不保存不统计；显式输入的 0 仍是合法值（0/10 可保存）。"
 }
 ];
 async function main() {

@@ -577,12 +577,28 @@ function __treat_caloriesExport(){
     }catch(e){}
     try { TBKit.util.exportTable('#treat_caloriesTable','treat-calories.csv'); } catch(e){}
 }
+function __treat_caloriesResetPresetOnly(){
+    // 预设只声明宠物/体重/零食/活动/绝育；兽医目标、主粮摄入、生命阶段不在预设内，
+    // 切换预设时必须一并重置为默认，避免上一只宠物的旧目标与主粮静默参与计算。
+    var vt=document.getElementById('vetTarget');
+    var sc=document.getElementById('stapleCal');
+    var ls=document.getElementById('lifeStage');
+    if(vt)vt.value='';
+    if(sc)sc.value='';
+    if(ls)ls.value='adult';
+}
 function __treat_caloriesPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#treat_caloriesPresets',[{"label":"默认参数","labelEn":"Default","values":{"petType":"dog","weight":"10","treatCal":"15","treatCount":"5","activity":"normal","neutered":"no"}},
   {"label":"室内猫 · 少量零食","labelEn":"Indoor Cat · Few Treats","values":{"petType":"cat","weight":"4","treatCal":"8","treatCount":"3","activity":"low","neutered":"yes"}},
   {"label":"工作犬 · 高消耗训练","labelEn":"Working Dog · High Intensity Training","values":{"petType":"dog","weight":"28","treatCal":"25","treatCount":"12","activity":"high","neutered":"no"}},
-  {"label":"绝育犬 · 日常散步","labelEn":"Neutered Dog · Daily Walk","values":{"petType":"dog","weight":"12","treatCal":"15","treatCount":"5","activity":"normal","neutered":"yes"}}],function(){ calc(); });
+  {"label":"绝育犬 · 日常散步","labelEn":"Neutered Dog · Daily Walk","values":{"petType":"dog","weight":"12","treatCal":"15","treatCount":"5","activity":"normal","neutered":"yes"}}],function(){ __treat_caloriesResetPresetOnly(); calc(); });
+    // 捕获阶段先于预设按钮自身的点击处理执行：先重置未声明字段，再套用预设值并重算，
+    // 同时覆盖自动注入的 data-tb="preset" 预设条。
+    document.addEventListener('click',function(ev){
+      var b=ev.target&&ev.target.closest?ev.target.closest('.tbk-preset-btn'):null;
+      if(b) __treat_caloriesResetPresetOnly();
+    },true);
 }
 var __treat_calories_f0=(typeof calc==='function')?calc:null;
 if(__treat_calories_f0){

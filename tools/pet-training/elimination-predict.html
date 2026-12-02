@@ -295,6 +295,13 @@ function fmtLocal(n,d){
   return parseFloat(n.toFixed(d)).toString();
 }
 
+// 排尿参考窗口统一口径：主结果、分类卡与时间线都必须从这里取数，避免两套区间。
+// 猫 20–45 分钟；犬幼犬(<6月) 15–30 分钟、成犬 30–60 分钟（均为教学示例，个体差异大）。
+function urineWindow(petType,age){
+  if(petType==='cat') return {min:20,max:45};
+  return age<6 ? {min:15,max:30} : {min:30,max:60};
+}
+
 function calc(){
   var petType=document.getElementById('petType').value;
   var age=parseFloat(document.getElementById('age').value);
@@ -318,9 +325,9 @@ function calc(){
   }else{
     holdHours=Math.min(age+2,10);
   }
-  var isPuppy=age<6;
-  var drinkMin=petType==='cat'?20:(isPuppy?15:30);
-  var drinkMax=petType==='cat'?45:(isPuppy?30:60);
+  var win=urineWindow(petType,age);
+  var drinkMin=win.min;
+  var drinkMax=win.max;
   var postDrinkTime=drinkMin;
   var remainAfterDrink=Math.max(0,postDrinkTime-afterDrink);
   var activityTip='';
@@ -356,9 +363,9 @@ function calc(){
 }
 
 function renderSplit(petType,age,afterDrink,afterMeal,activity){
-  var puppy=age<6;
-  var urineMin=petType==='cat'?20:(puppy?15:30);
-  var urineMax=petType==='cat'?45:(puppy?30:60);
+  var win=urineWindow(petType,age);
+  var urineMin=win.min;
+  var urineMax=win.max;
   var stoolMin=30, stoolMax=120;
   function status(elapsed,lo,hi){
     if(elapsed<lo) return '参考窗口约在 '+Math.round(lo-elapsed)+' 分钟后开始（示例 '+lo+'–'+hi+' 分钟）';
@@ -422,8 +429,9 @@ function renderTimeline(petType,age,holdHours,afterDrink,activity){
   }
   if(activity==='wake')addTime(5,'刚睡醒，引导如厕','grade-fail');
   if(activity==='active')addTime(10,'玩耍后引导如厕','grade-fail');
-  var drinkMin=age<6?15:20;
-  var drinkMax=age<6?30:40;
+  var win=urineWindow(petType,age);
+  var drinkMin=win.min;
+  var drinkMax=win.max;
   if(afterDrink<drinkMin)addTime(drinkMin-afterDrink,'饮水后排尿参考窗口开始（'+drinkMin+'–'+drinkMax+' 分钟）','grade-pass');
   if(afterDrink<drinkMax)addTime(drinkMax-afterDrink,'饮水后排尿参考窗口结束','grade-pass');
   addTime(holdHours*60,'最长憋尿参考上限到','grade-good');
