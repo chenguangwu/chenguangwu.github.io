@@ -804,6 +804,8 @@ let idiomScore = 0;
 let idiomChain = [];
 let idiomUsed = new Set();
 let idiomTimer = null;
+let idiomReplyTimer = null;
+let idiomRound = 0;
 let idiomSeconds = 0;
 
 function toggleIdiomMode() {
@@ -816,6 +818,8 @@ function toggleIdiomMode() {
 }
 
 function resetIdiom() {
+  idiomRound++;
+  if (idiomReplyTimer) { clearTimeout(idiomReplyTimer); idiomReplyTimer = null; }
   idiomScore = 0; idiomChain = []; idiomUsed.clear(); idiomSeconds = 0;
   if (idiomTimer) clearInterval(idiomTimer); idiomTimer = null;
   updateIdiomUI();
@@ -886,7 +890,12 @@ function submitIdiom() {
   updateIdiomUI();
 
   // AI 接龙
-  setTimeout(botReply, 400);
+  const round = idiomRound;
+  idiomReplyTimer = setTimeout(() => {
+    idiomReplyTimer = null;
+    if (round !== idiomRound) return;
+    botReply();
+  }, 400);
 }
 
 function botReply() {
@@ -945,7 +954,11 @@ function queryStrokes() {
   });
   html += '</div>';
   if (chars.length > 1) {
-    html += `<div class="stroke-total">总笔画：${total}</div>`;
+    if (missing.length === 0) {
+      html += `<div class="stroke-total">总笔画：${total}</div>`;
+    } else if (total > 0) {
+      html += `<div class="stroke-total">已收录字符小计：${total}（另有 ${missing.length} 字暂无数据，非完整总笔画）</div>`;
+    }
   }
   if (missing.length > 0) {
     html += `<div class="tip-box tip-warn">以下汉字暂无笔画数据：${ToolBox.escHtml(missing.join('、'))}</div>`;

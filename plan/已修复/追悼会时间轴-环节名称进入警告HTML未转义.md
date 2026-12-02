@@ -11,3 +11,17 @@
 ## 受影响工具路径
 
 - `tools/funeral/ceremony-timeline.html`
+
+## 修复记录（2026-12-03，p15 小桶2）
+
+### 原问题
+见本卡问题段所列反例；本次按现源码逐子项复核。
+
+### 修复位点
+tools/funeral/ceremony-timeline.html：render() 重叠/空档提示中的环节名称统一经 ToolBox.escHtml 转义后再拼入 timelineWarn.innerHTML，含尖括号/引号/& 的名称按字面显示，不再被当 HTML 解析。
+
+### 验证证据
+verify_funeral 13/13 通过；名称含其他特殊字符与复制链路的真机安全验证未做。
+
+### 剩余限制
+verify_funeral 13/13 通过；名称含其他特殊字符与复制链路的真机安全验证未做。
