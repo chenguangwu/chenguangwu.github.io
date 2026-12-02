@@ -8,3 +8,7 @@
 
 ## 受影响工具路径
 - `tools/design/image-dpi-converter.html`
+
+## 复核失败证据（静态）
+
+- `tools/design/image-dpi-converter.html:285` 仍称 Retina 屏幕约 220–500 PPI 时人眼无法分辨单个像素，未限定观看距离或视力；同页 `:541-542` 已说明角分辨率依赖距离和理想视力。参考说明仍仅凭 PPI 给出确定结论，与原卡要求说明适用条件不一致。
