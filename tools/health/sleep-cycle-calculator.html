@@ -159,15 +159,15 @@
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="基于90分钟睡眠周期原理，计算最佳入睡和起床时间">Work backwards from your wake time - or forwards from bedtime - to find the 90-minute sleep cycle boundaries, so you wake at the end of a cycle rather than mid-cycle.</p>
     
-    <div class="mode-tabs">
-      <div class="mode-tab active" id="tabWake" onclick="setMode('wake')">
+    <div class="mode-tabs" role="tablist" aria-label="计算模式">
+      <button type="button" class="mode-tab active" id="tabWake" role="tab" aria-selected="true" onclick="setMode('wake')">
         <div style="font-size:20px;">⏰</div>
         <div>我想起床时间</div>
-      </div>
-      <div class="mode-tab" id="tabSleep" onclick="setMode('sleep')">
+      </button>
+      <button type="button" class="mode-tab" id="tabSleep" role="tab" aria-selected="false" onclick="setMode('sleep')">
         <div style="font-size:20px;">🛏️</div>
         <div>我现在睡觉</div>
-      </div>
+      </button>
     </div>
 
     <div id="wakeInput">
@@ -178,7 +178,7 @@
     </div>
 
     <div id="sleepInput" style="display:none;">
-      <label for="sleepTime">入睡时间</label>
+      <label for="sleepTime">上床时间</label>
       <input type="time" id="sleepTime" oninput="calc()">
       <button type="button" class="btn" style="margin-top:6px;" onclick="fillNowSleepTime()">🕐 填入现在时间</button>
       <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">时间可手动修改；点击按钮才会刷新为当前时刻，不会覆盖你已编辑的时间。</p>
@@ -458,6 +458,8 @@ function setMode(m){
   mode = m;
   document.getElementById('tabWake').classList.toggle('active', m==='wake');
   document.getElementById('tabSleep').classList.toggle('active', m==='sleep');
+  document.getElementById('tabWake').setAttribute('aria-selected', m==='wake'?'true':'false');
+  document.getElementById('tabSleep').setAttribute('aria-selected', m==='sleep'?'true':'false');
   document.getElementById('wakeInput').style.display = m==='wake'?'block':'none';
   document.getElementById('sleepInput').style.display = m==='sleep'?'block':'none';
   // 切到入睡模式时仅在时间为空时补当前时刻；不覆盖用户已编辑的值
@@ -495,20 +497,21 @@ let html = '';
     const wt = document.getElementById('wakeTime').value;
     if(!wt){ __sleepClearResult('请填写计划起床时间'); return; }
     
-    html = '<p style="margin-bottom:12px;font-size:14px;">为了在 <strong>'+wt+'</strong> 起床时刚好完成完整睡眠周期，建议在以下时间入睡：</p>';
-    
+    html = '<p style="margin-bottom:12px;font-size:14px;">为了在 <strong>'+wt+'</strong> 起床时刚好完成完整睡眠周期，建议在以下时间上床（预留入睡潜伏期后睡着）：</p>';
+
     const cycles = [
       {c:6, label:'6个周期 (9小时)', cls:'best', badge:'推荐'},
       {c:5, label:'5个周期 (7.5小时)', cls:'best', badge:'推荐'},
       {c:4, label:'4个周期 (6小时)', cls:'good', badge:'可接受'},
       {c:3, label:'3个周期 (4.5小时)', cls:'', badge:'不足'}
     ];
-    
+
     cycles.forEach(item=>{
       const st = subMin(wt, item.c*90 + fallAsleep);
+      const asleep = addMin(st, fallAsleep);
       html += '<div class="sleep-result '+item.cls+'">';
       html += '<div class="sleep-time">'+st+'</div>';
-      html += '<div class="sleep-info">入睡 → '+item.label+' → '+wt+' 起床</div>';
+      html += '<div class="sleep-info">'+st+' 上床 → 约 '+asleep+' 睡着 → '+item.label+' → '+wt+' 起床</div>';
       html += '<div class="sleep-badge">'+item.badge+'</div>';
       html += '</div>';
     });
@@ -656,11 +659,13 @@ function __sleep_cycle_calculatorExtras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
+        if(String(last.__tbMode)!==String(snap.__tbMode)) same=false;
         if(same&&String(last[rk])===String(res)) return;
     }
     __sleep_cycle_calculator_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec.__tbMode=snap.__tbMode;
     rec[rk]=res;
     rec.__tbScore=__sleep_cycle_calculatorScore(res);
     TBKit.history.record(rec);

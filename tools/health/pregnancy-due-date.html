@@ -227,10 +227,11 @@
   <div class="card">
     <h2>⚖️ 胎儿体重估算</h2>
     <div class="input-row">
-      <div><label for="fetalWeek">孕周 (周)</label><input type="number" id="fetalWeek" value="30" min="12" max="42" oninput="calcFetalWeight()" placeholder="如 30（12–42）"></div>
+      <div><label for="fetalWeek">孕周 (周，仅参考)</label><input type="number" id="fetalWeek" value="30" min="12" max="42" step="0.1" oninput="calcFetalWeight()" placeholder="如 30（12–42）"></div>
       <div><label for="bpd">BPD双顶径 (cm)</label><input type="number" id="bpd" step="0.1" placeholder="可选" oninput="calcFetalWeight()"></div>
       <div><label for="fl">FL股骨长 (cm)</label><input type="number" id="fl" step="0.1" placeholder="可选" oninput="calcFetalWeight()"></div>
     </div>
+    <div class="formula-desc" style="font-size:12px;color:var(--text-muted);margin-top:6px;">体重估算仅使用 BPD 与 FL 两项超声测量值；孕周为参考信息，不参与公式计算。</div>
     <div class="result-box" id="fetalWeightResult"></div>
   </div>
 
@@ -407,8 +408,9 @@ var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number
 if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';document.getElementById('fetalWeightResult').innerHTML='';return;}
 
   let dueDate, lmpDate, inputDate = null;
+  var pregLen = 280;
   const today = new Date();
-  
+
   if(method === 'lmp'){
     lmpDate = parseLocalDate(document.getElementById('lmpDate').value);
     if(!lmpDate.getTime()){ clearPreg('请填写末次月经第一天。'); return; }
@@ -416,8 +418,9 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
     var __cycleRaw=String(document.getElementById('cycleLength').value||'').trim();
     var __cycle=__cycleRaw===''?28:parseInt(__cycleRaw,10);
     if(!isFinite(__cycle)||__cycle<21||__cycle>45){ clearPreg('月经周期须在 21–45 天之间；留空按 28 天。'); return; }
+    pregLen = 280 + __cycle - 28;
     dueDate = new Date(lmpDate);
-    dueDate.setDate(dueDate.getDate() + 280 + __cycle - 28);
+    dueDate.setDate(dueDate.getDate() + pregLen);
   }else if(method === 'ovulation'){
     const ovDate = parseLocalDate(document.getElementById('ovulationDate').value);
     if(!ovDate.getTime()){ clearPreg('请填写排卵日。'); return; }
@@ -484,7 +487,7 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
     countdownText = '已超过预产期 <strong>'+Math.abs(daysUntil)+'</strong> 天';
   }
 
-  const progress = Math.min(100, Math.max(0, (totalDays/280)*100));
+  const progress = Math.min(100, Math.max(0, (totalDays/pregLen)*100));
 
   let html = '<div class="stat-grid">';
   html += '<div class="stat-card"><div class="val">'+fmtDate(dueDate)+'</div><div class="lbl">预产期</div></div>';
@@ -497,6 +500,10 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   html += '<div style="background:var(--border);border-radius:8px;height:20px;overflow:hidden;margin:12px 0;">';
   html += '<div style="height:100%;width:'+progress.toFixed(1)+'%;background:linear-gradient(90deg,var(--primary),var(--primary-dark));border-radius:8px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#fff;font-size:11px;transition:width 0.4s;">'+progress.toFixed(0)+'%</div>';
   html += '</div>';
+
+  if(method==='lmp' && pregLen!==28){
+    html += '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">* 月经周期 '+__cycle+' 天，预产期已按周期校正；孕周仍从末次月经首日起算，进度按校正后孕期长度（'+pregLen+' 天）折算。周期不规律时建议以早孕 B 超核对。</p>';
+  }
   
   if(weeks >= 1 && weeks <= 40){
     const wd = weekData[weeks-1];
@@ -539,13 +546,13 @@ function calcFetalWeight(){
   const weekRaw = document.getElementById('fetalWeek').value.trim();
   const bpdRaw = document.getElementById('bpd').value.trim();
   const flRaw = document.getElementById('fl').value.trim();
-  const week = weekRaw === '' ? NaN : parseInt(weekRaw, 10);
+  const week = weekRaw === '' ? NaN : parseFloat(weekRaw);
   const bpd = bpdRaw === '' ? NaN : parseFloat(bpdRaw);
   const fl = flRaw === '' ? NaN : parseFloat(flRaw);
   const out = document.getElementById('fetalWeightResult');
 
-  if (isFinite(week) && (week < 4 || week > 42)) {
-    out.innerHTML = '<p style="color:var(--danger)">⚠ 孕周须在 4–42 周之间（当前 '+week+' 周）。</p>';
+  if (isFinite(week) && (week < 12 || week > 42)) {
+    out.innerHTML = '<p style="color:var(--danger)">⚠ 孕周仅作参考，若填写须在 12–42 周之间（当前 '+week+' 周）。</p>';
     return;
   }
   // 不提供「仅按孕周」的体重数字：经验公式误差过大，且会给出负值/异常值。
@@ -710,11 +717,13 @@ function __pregnancy_due_dateExtras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
+        if(String(last.__tbMethod)!==String(snap.__tbMethod)) same=false;
         if(same&&String(last[rk])===String(res)) return;
     }
     __pregnancy_due_date_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec.__tbMethod=snap.__tbMethod;
     rec[rk]=res;
     rec.__tbScore=__pregnancy_due_dateScore(res);
     TBKit.history.record(rec);

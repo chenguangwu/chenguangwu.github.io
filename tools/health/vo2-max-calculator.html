@@ -469,6 +469,15 @@ function getAgeLevel(vo2, age){
   return {label:'很差',color:'#b71c1c',pos:10};
 }
 
+function __vo2InvalidOut(msg){
+  document.getElementById('vo2Val').textContent='—';
+  document.getElementById('levelBadge').innerHTML='';
+  document.getElementById('vo2Desc').textContent=msg;
+}
+function __vo2AgeOk(v){v=parseFloat(v);return isFinite(v)&&v>=10&&v<=100;}
+function __vo2SecOk(v){v=parseFloat(v);return isFinite(v)&&v>=0&&v<=59;}
+function __vo2MinOk(v){v=parseFloat(v);return isFinite(v)&&v>=0&&v<600;}
+
 function calc(){
   let vo2 = 0;
   let age = 30;
@@ -486,51 +495,56 @@ function calc(){
   }
   
   if(method === 'cooper'){
-    age = parseInt(document.getElementById('cooperAge').value) || 30;
-    const dist = parseFloat(document.getElementById('cooperDist').value) || 0;
-    if(dist > 0) vo2 = (dist - 504.9) / 44.73;
+    var cAge=parseFloat(document.getElementById('cooperAge').value);
+    var cDist=parseFloat(document.getElementById('cooperDist').value);
+    if(!__vo2AgeOk(cAge)||!(isFinite(cDist)&&cDist>0)){__vo2InvalidOut('请输入有效的年龄（10–100 岁）与大于 0 米的 12 分钟跑距离。');return;}
+    age=cAge; vo2=(cDist-504.9)/44.73;
   } else if(method === 'mile15'){
-    age = parseInt(document.getElementById('mileAge').value) || 30;
-    const m = parseInt(document.getElementById('mileMin').value) || 0;
-    const s = parseInt(document.getElementById('mileSec').value) || 0;
-    const timeMin = m + s / 60;
-    if(timeMin > 0) vo2 = 3.5 + 483 / timeMin;
+    var mAge=parseFloat(document.getElementById('mileAge').value);
+    var mM=parseFloat(document.getElementById('mileMin').value);
+    var mS=parseFloat(document.getElementById('mileSec').value);
+    if(!__vo2AgeOk(mAge)||!__vo2MinOk(mM)||!__vo2SecOk(mS)){__vo2InvalidOut('请输入有效的年龄、分钟（≥0）与秒（0–59）。');return;}
+    var mTime=mM+mS/60;
+    if(mTime<=0){__vo2InvalidOut('测试时间不能为 0，请核对分与秒。');return;}
+    age=mAge; vo2=3.5+483/mTime;
   } else if(method === 'bruce'){
-    age = parseInt(document.getElementById('bruceAge').value) || 30;
-    const m = parseInt(document.getElementById('bruceMin').value) || 0;
-    const s = parseInt(document.getElementById('bruceSec').value) || 0;
-    const timeMin = m + s / 60;
-    if(timeMin > 0){
-      if(gender === 'male'){
-        vo2 = 14.8 - 1.379 * timeMin + 0.451 * timeMin * timeMin - 0.012 * timeMin * timeMin * timeMin;
-      } else {
-        vo2 = 4.38 * timeMin - 3.9;
-      }
+    var bAge=parseFloat(document.getElementById('bruceAge').value);
+    var bM=parseFloat(document.getElementById('bruceMin').value);
+    var bS=parseFloat(document.getElementById('bruceSec').value);
+    if(!__vo2AgeOk(bAge)||!__vo2MinOk(bM)||!__vo2SecOk(bS)){__vo2InvalidOut('请输入有效的年龄、分钟（≥0）与秒（0–59）。');return;}
+    var bTime=bM+bS/60;
+    if(bTime<=0){__vo2InvalidOut('Bruce 方案时间不能为 0，请核对分与秒。');return;}
+    age=bAge;
+    if(gender === 'male'){
+      vo2 = 14.8 - 1.379 * bTime + 0.451 * bTime * bTime - 0.012 * bTime * bTime * bTime;
+    } else {
+      vo2 = 4.38 * bTime - 3.9;
     }
   } else if(method === 'walking'){
-    age = parseInt(document.getElementById('walkAge').value) || 30;
-    const w = parseFloat(document.getElementById('walkWeight').value) || 65;
-    const m = parseInt(document.getElementById('walkMin').value) || 0;
-    const s = parseInt(document.getElementById('walkSec').value) || 0;
-    const timeMin = m + s / 60;
-    const hr = parseInt(document.getElementById('walkHr').value) || 140;
-    if(timeMin > 0 && hr > 0 && w > 0){
-      if(gender === 'male'){
-        vo2 = 132.853 - 0.0769 * w - 0.3877 * age + 6.315 * 1 - 3.2649 * timeMin - 0.1565 * hr;
-      } else {
-        vo2 = 132.853 - 0.0769 * w - 0.3877 * age + 6.315 * 0 - 3.2649 * timeMin - 0.1565 * hr;
-      }
+    var wAge=parseFloat(document.getElementById('walkAge').value);
+    var w=parseFloat(document.getElementById('walkWeight').value);
+    var wM=parseFloat(document.getElementById('walkMin').value);
+    var wS=parseFloat(document.getElementById('walkSec').value);
+    var wHr=parseFloat(document.getElementById('walkHr').value);
+    if(!__vo2AgeOk(wAge)||!(isFinite(w)&&w>0)||!__vo2MinOk(wM)||!__vo2SecOk(wS)||!(isFinite(wHr)&&wHr>0&&wHr<=250)){__vo2InvalidOut('请输入有效的年龄、体重（>0 kg）、步行分/秒（秒 0–59）与心率（1–250 bpm）。');return;}
+    var wTime=wM+wS/60;
+    if(wTime<=0){__vo2InvalidOut('步行时间不能为 0，请核对分与秒。');return;}
+    age=wAge;
+    if(gender === 'male'){
+      vo2 = 132.853 - 0.0769 * w - 0.3877 * age + 6.315 * 1 - 3.2649 * wTime - 0.1565 * wHr;
+    } else {
+      vo2 = 132.853 - 0.0769 * w - 0.3877 * age + 6.315 * 0 - 3.2649 * wTime - 0.1565 * wHr;
     }
   } else {
-    age = parseInt(document.getElementById('restAge').value) || 30;
-    const rhr = parseInt(document.getElementById('restHr').value) || 65;
-    const bmi = parseFloat(document.getElementById('restBmi').value) || 22;
-    if(rhr > 0){
-      if(gender === 'male'){
-        vo2 = 65.81 - 0.262 * age - 0.196 * rhr - 0.483 * bmi + 9.05;
-      } else {
-        vo2 = 56.76 - 0.242 * age - 0.154 * rhr - 0.378 * bmi + 7.71;
-      }
+    var rAge=parseFloat(document.getElementById('restAge').value);
+    var rHr=parseFloat(document.getElementById('restHr').value);
+    var rBmi=parseFloat(document.getElementById('restBmi').value);
+    if(!__vo2AgeOk(rAge)||!(isFinite(rHr)&&rHr>0&&rHr<=250)||!(isFinite(rBmi)&&rBmi>0)){__vo2InvalidOut('请输入有效的年龄、静息心率（1–250 bpm）与 BMI（>0）。');return;}
+    age=rAge;
+    if(gender === 'male'){
+      vo2 = 65.81 - 0.262 * age - 0.196 * rHr - 0.483 * rBmi + 9.05;
+    } else {
+      vo2 = 56.76 - 0.242 * age - 0.154 * rHr - 0.378 * rBmi + 7.71;
     }
   }
   
