@@ -558,6 +558,12 @@ const CASES = [
     ref: "注入非默认(默认 2.5/1.8/2.2/8/3.0)：由 HDOP/VDOP 反算的 PDOP 计算值 = √(2.4²+2.9²) = 3.764（与填入 PDOP 3.2 有差异 ⇒ 页面提示⚠差异）；水平误差 = 2.4×4.5 = ±10.80 m、垂直 = 2.9×4.5 = ±13.05 m。默认态 ±5.40m 与 8 颗均不命中。"
   },
   {
+    slug: "surveying/assessor-16",
+    inputs: { pdop: "", hdop: "1.8", vdop: "1.74", satCount: "8", uere: "3" },
+    expect: ["请填写有效的 PDOP、HDOP、VDOP 与可见卫星数后再评估"],
+    ref: "p10b 卡13：旧 calc() 用 `+value||0` 把留空静默回退 0，空 PDOP 仍按 0 评「理想（特级）」。现必填字段留空/非数值即清空结果与辅助图表、不出定位结论；默认已填状态不出现该提示 ⇒ 强判别。"
+  },
+  {
     slug: "surveying/subtense-distance",
     inputs: { c: "3", th: "0.0866" },
     expect: ["1984.84 距离" ],
