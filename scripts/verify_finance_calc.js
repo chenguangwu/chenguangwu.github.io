@@ -1578,7 +1578,7 @@ const CASES = [
   {
     slug: "finance/dea-validator",
     inputs: { input: "AB0134623" },
-    expect: ["7 位数字： 0134623 校验和： ✅ 通过 ✅ DEA 号码有效"],
+    expect: ["7 位数字： 0134623 校验和： ✅ 通过 ✅ 格式与校验位通过"],
     ref: "DEA 校验：奇数位 0+3+6=9，偶数位之和 (1+4+2)×2=14，总和 23，校验位为 3。",
   },
   {
@@ -1590,7 +1590,7 @@ const CASES = [
   {
     slug: "finance/dea-validator",
     inputs: { input: "AB1234563" },
-    expect: ["7 位数字： 1234563 校验和： ✅ 通过 ✅ DEA 号码有效"],
+    expect: ["7 位数字： 1234563 校验和： ✅ 通过 ✅ 格式与校验位通过"],
     ref: "DEA 校验：1+3+5+2×(2+4+6)=33，取个位 3；不能对乘积逐位求和。",
   },
   {
