@@ -185,17 +185,18 @@
 
 <script>
 function parseData(str){
-  if(!str)return [];
+  if(!str)return {pts:[],bad:[]};
   var lines=str.split(/[\n;]+/).map(function(s){return s.trim();}).filter(Boolean);
-  var pts=[];
-  lines.forEach(function(line){
-    var parts=line.split(/[,，\s\t]+/).map(parseFloat);
-    if(parts.length>=2&&!isNaN(parts[0])&&!isNaN(parts[1])&&parts[0]>0&&parts[1]>=0){
-      pts.push({hr:parts[0],la:parts[1]});
-    }
+  var pts=[];var bad=[];
+  lines.forEach(function(line,idx){
+    var raw=line.split(/[,，\s\t]+/).filter(Boolean);
+    var hr=raw.length===2?parseFloat(raw[0]):NaN;
+    var la=raw.length===2?parseFloat(raw[1]):NaN;
+    if(raw.length!==2||!isFinite(hr)||!isFinite(la)||hr<=0||la<0){bad.push(idx+1);return;}
+    pts.push({hr:hr,la:la});
   });
   pts.sort(function(a,b){return a.hr-b.hr;});
-  return pts;
+  return {pts:pts,bad:bad};
 }
 function findCrossings(pts,target){
   var out=[];
@@ -216,8 +217,14 @@ function crossingLabel(c,target){
   return '('+c.a.hr+' bpm, '+c.a.la.toFixed(1)+' mmol/L) ~ ('+c.b.hr+' bpm, '+c.b.la.toFixed(1)+' mmol/L)，插值约 '+c.hr.toFixed(0)+' bpm';
 }
 function calc(){
-  var pts=parseData(document.getElementById('data').value);
+  var parsed=parseData(document.getElementById('data').value);
+  var pts=parsed.pts;
   var el=document.getElementById('data');
+  if(parsed.bad.length){
+    el.classList.add('input-error');
+    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">第 '+parsed.bad.join('、')+' 行格式无效：每行须为「心率,血乳酸」两个有限数值（心率&gt;0、乳酸≥0），请修正后再计算。</div>';
+    return;
+  }
   if(pts.length<3){
     el.classList.add('input-error');
     document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">请输入至少 3 个有效数据点（每行：心率,血乳酸）</div>';

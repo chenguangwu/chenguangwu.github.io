@@ -483,14 +483,16 @@ function fmtPace(totalSec) {
 
 /* ========== 1. 马拉松配速计算器 ========== */
 function calcPace() {
-  var h = parseInt(document.getElementById('pace-h').value) || 0;
-  var m = parseInt(document.getElementById('pace-m').value) || 0;
-  var s = parseInt(document.getElementById('pace-s').value) || 0;
+  var hRaw=String(document.getElementById('pace-h').value).trim();
+  var mRaw=String(document.getElementById('pace-m').value).trim();
+  var sRaw=String(document.getElementById('pace-s').value).trim();
+  var h = parseInt(hRaw,10), m = parseInt(mRaw,10), s = parseInt(sRaw,10);
   var distRaw=String(document.getElementById('pace-dist').value).trim();
   var dist=distRaw===''?NaN:Number(distRaw);
   var totalSec = h * 3600 + m * 60 + s;
+  var badComp=hRaw===''||mRaw===''||sRaw===''||isNaN(h)||isNaN(m)||isNaN(s)||h<0||m<0||s<0||m>59||s>59;
 
-  if (totalSec <= 0 || dist <= 0) {
+  if (badComp || totalSec <= 0 || dist <= 0) {
     const __h0='<p style="color:var(--danger);">请输入有效的完赛时间和距离</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('pace-result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('pace-result').innerHTML=__h0;
     return;
   }
@@ -775,28 +777,36 @@ function clearSlope() {
 
 /* ========== 6. 配速转换 ========== */
 function paceToSpeed() {
-  var pace = parseFloat(document.getElementById('conv-pace').value);
-  if (!isNaN(pace) && pace > 0) {
-    var paceSec = pace * 60; // 将小数分钟转换为总秒数
-    // 5.5 = 5分30秒 = 330秒
-    var minutes = Math.floor(pace);
-    var seconds = Math.round((pace - minutes) * 60);
-    var totalSec = minutes * 60 + seconds;
-    if (totalSec === 0) totalSec = pace * 60;
-    var speed = 3600 / totalSec;
-    document.getElementById('conv-speed').value = speed.toFixed(2);
-    updateConvertResult(totalSec, speed);
+  var raw=String(document.getElementById('conv-pace').value).trim();
+  var pace = parseFloat(raw);
+  if (raw===''||isNaN(pace)||pace<=0) {
+    document.getElementById('conv-speed').value='';
+    updateConvertResult(null,null);
+    return;
   }
+  var paceSec = pace * 60; // 将小数分钟转换为总秒数
+  // 5.5 = 5分30秒 = 330秒
+  var minutes = Math.floor(pace);
+  var seconds = Math.round((pace - minutes) * 60);
+  var totalSec = minutes * 60 + seconds;
+  if (totalSec === 0) totalSec = pace * 60;
+  var speed = 3600 / totalSec;
+  document.getElementById('conv-speed').value = speed.toFixed(2);
+  updateConvertResult(totalSec, speed);
 }
 
 function speedToPace() {
-  var speed = parseFloat(document.getElementById('conv-speed').value);
-  if (!isNaN(speed) && speed > 0) {
-    var paceSec = 3600 / speed;
-    var paceMin = paceSec / 60;
-    document.getElementById('conv-pace').value = paceMin.toFixed(4);
-    updateConvertResult(paceSec, speed);
+  var raw=String(document.getElementById('conv-speed').value).trim();
+  var speed = parseFloat(raw);
+  if (raw===''||isNaN(speed)||speed<=0) {
+    document.getElementById('conv-pace').value='';
+    updateConvertResult(null,null);
+    return;
   }
+  var paceSec = 3600 / speed;
+  var paceMin = paceSec / 60;
+  document.getElementById('conv-pace').value = paceMin.toFixed(4);
+  updateConvertResult(paceSec, speed);
 }
 
 function calcConvert() {
@@ -804,6 +814,7 @@ function calcConvert() {
 }
 
 function updateConvertResult(paceSec, speed) {
+  if(paceSec==null||speed==null||!isFinite(paceSec)||!isFinite(speed)){document.getElementById('convert-result').innerHTML='';return;}
   var paceMin = Math.floor(paceSec / 60);
   var paceSecRem = Math.round(paceSec % 60);
   var paceStr = paceMin + "'" + String(paceSecRem).padStart(2, '0') + '"';
