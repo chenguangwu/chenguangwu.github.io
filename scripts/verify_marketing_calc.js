@@ -839,6 +839,12 @@ const CASES = [
   },
   {
     "slug": "marketing/estimate-sample-size-confidence",
+    "clicks": ["var src=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/marketing/estimate-sample-size-confidence.html','utf8'));var i=src.indexOf('有限总体1万');var seg=i>=0?src.slice(i,i+220):'';var ok=seg.indexOf('\\\"finitePop\\\":\\\"1\\\"')>=0&&seg.indexOf('toggleN();calc()')>=0;document.getElementById('__tbProbe').textContent='FPPRESET '+(ok?'OK':'BAD');"],
+    "expect": ["FPPRESET OK"],
+    "ref": "「95% ±3% 有限总体1万」预设必须同时勾选有限总体并解除 N 禁用，按 FPC 出修正样本量；旧实现只填 N 不勾选，仍按无限总体计算。"
+  },
+  {
+    "slug": "marketing/estimate-sample-size-confidence",
     "clicks": ["document.getElementById('finitePop').checked=true;toggleN();document.getElementById('N').value='10000';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='SSNFPC '+((h.indexOf('264')>=0&&h.indexOf('370')>=0&&h.indexOf('有限总体修正')>=0)?'OK':'BAD');"],
     "expect": [
       "SSNFPC OK"
@@ -1680,7 +1686,7 @@ const CASES = [
 {
   slug: "marketing/marketing-churn-rate",
   inputs: { startCustomers: "1000", endCustomers: "900", newCustomers: "100", arpu: "50" },
-  clicks: ["var h=String(document.getElementById('result').innerHTML);var ok=h.indexOf('总人数净变动（汇总口径，不等同流失）')>=0&&h.indexOf('客户流失率（分母：期初客户数）')<0;document.getElementById('__tbProbe').textContent='CHURNNET '+(ok?'OK':'BAD');"],
+  clicks: ["var h=String(document.getElementById('result').innerHTML);var src=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/marketing/marketing-churn-rate.html','utf8'));var ok=h.indexOf('总人数净变动（汇总口径，不等同流失）')>=0&&h.indexOf('客户流失率（分母：期初客户数）')<0&&src.indexOf('总人数净变动（非流失率）')>=0&&src.indexOf('期初+新增−期末差额')>=0;document.getElementById('__tbProbe').textContent='CHURNNET '+(ok?'OK':'BAD');"],
   expect: ["CHURNNET OK"],
   ref: "本批卡4：只给期初/期末/新增三个汇总数时，无法区分期初客户与新增客户的流失，输出只能标「净变动（不等同流失）」，不得挂流失率/留存率/生命周期结论。填了 existingLost 的 cohort 用例另测 ⇒ 两态互斥。"
 },
