@@ -385,6 +385,13 @@ const MAX_HISTORY = 20;
 
 let currentData = { headers: [], rows: [] };
 let csvExportSafe = '';
+// 输入或选项变化后，上一份结果即过期：清空输出与预览，避免复制/下载取到旧结果。
+function __csvJsonStale(){
+  currentData = null;
+  const jo = document.getElementById('jsonOutput');
+  if (jo){ jo.value = ''; jo.placeholder = 'JSON 结果将显示在这里...'; }
+  clearJsonCsvResult();
+}
 function clearJsonCsvResult(){
   csvExportSafe = '';
   const out = document.getElementById('csvOutput');
@@ -581,6 +588,7 @@ function toJSON(parsed, pretty, arrayMode, infer) {
 function csvToJson() {
   const csvText = document.getElementById('csvInput').value;
   if (!csvText.trim()) {
+    __csvJsonStale();
     ToolBox.showToast(i18nText('toast.msg748'), 'warning');
     return;
   }
@@ -893,6 +901,15 @@ function clearHistory() {
   ToolBox.showToast(en ? 'History cleared.' : '历史记录已清空');
 }
 
+// 输入框与转换选项变化即标记旧结果过期
+(function(){
+  var csvIn=document.getElementById('csvInput'), jsonIn=document.getElementById('jsonInput');
+  if(csvIn) csvIn.addEventListener('input',__csvJsonStale);
+  if(jsonIn) jsonIn.addEventListener('input',__csvJsonStale);
+  ['hasHeader','trimFields','prettyPrint','keepEmptyRows','arrayRows','inferTypes','csvDelimiter','csvQuote','customDelimiter'].forEach(function(id){
+    var e=document.getElementById(id); if(e) e.addEventListener('change',__csvJsonStale);
+  });
+})();
 sanitizeHistory();
 document.getElementById('historyOptIn').checked = historyOptIn();
 loadSampleCsv();

@@ -403,14 +403,26 @@ function loadSampleCsv(){
   document.getElementById('csvInput').value='name,age,city\nAlice,28,Shanghai\nBob,35,Beijing\nCarol,31,Shenzhen';
   calcTool();
 }
+var __csvReadSeq=0;
 document.getElementById('csvFile').addEventListener('change',function(){
   var f=this.files&&this.files[0];if(!f)return;
+  var seq=++__csvReadSeq;
   var r=new FileReader();
   r.onload=function(e){
+    // 旧读取代次迟到时不得覆盖后来选择/手动编辑的内容
+    if(seq!==__csvReadSeq) return;
     document.getElementById('csvInput').value=e.target.result;
-    var name=f.name.toLowerCase();
-    if(name.indexOf('.tsv')>=0){document.getElementById('sepSel').value='\t';}
+    var name=(f.name||'').toLowerCase();
+    var ext=name.split('.').pop()||'';
+    if(ext==='tsv'){document.getElementById('sepSel').value='\t';}
+    else if(ext==='csv'){document.getElementById('sepSel').value=',';}
+    // .txt 等其他扩展名沿用当前分隔符，不悄然切换
     calcTool();
+  };
+  r.onerror=function(){
+    if(seq!==__csvReadSeq) return;
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/lang=en-US/i.test(location.search);
+    ToolBox.showToast(en?'Failed to read the file.':'文件读取失败，请重试。','error');
   };
   r.readAsText(f);
 });
@@ -423,7 +435,7 @@ function __csv_to_html_tableSnap(){
     for(var i=0;i<els.length;i++){
         var e=els[i];
         var t=(e.type||'').toLowerCase();
-        if(t==='button'||t==='submit'||t==='hidden') continue;
+        if(t==='button'||t==='submit'||t==='hidden'||t==='file') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
@@ -475,6 +487,7 @@ function __csv_to_html_tableRender(keys,rk,en){
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
+                    if(t==='file') continue;
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }

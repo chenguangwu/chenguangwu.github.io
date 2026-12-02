@@ -4743,6 +4743,13 @@ const CASES = [
     ref: "IT-N304 合法文本含 NaN/Infinity 必须原样进入 HTML 与预览；随后清空输入必须清掉输出与示例，提示输入为空。旧实现两态均红；默认 Alice/Bob 样例不命中。"
   },
   {
+    slug: "it/csv-to-html-table",
+    // 卡36/37/38：快照/回填排除文件控件；扩展名判定分隔符；读取代次防竞态并补 onerror。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-to-html-table.html','utf8');var ok=h.indexOf(\"t==='file'\")>=0&&h.indexOf(\"ext==='tsv'\")>=0&&h.indexOf(\"ext==='csv'\")>=0&&h.indexOf('__csvReadSeq')>=0&&h.indexOf('r.onerror')>=0;document.getElementById('__tbProbe').textContent='HTMLFIX '+(ok?'OK':'BAD');"],
+    expect: ["HTMLFIX OK"],
+    ref: "卡36：历史快照与回填均跳过 file 控件，不保存/回填本地文件路径；卡37：按扩展名 tsv/csv 切换分隔符（不再用文件名包含匹配、也不在导入逗号 CSV 后沿用制表符）；卡38：序号守卫使迟到的旧 FileReader 回调不覆盖新内容，并补读取失败提示。",
+  },
+  {
     slug: "it/csv-validator",
     // 未引用字段中间的未转义双引号必须报错，不得判无问题。
     inputs: { src: 'a,b\nx"y,z', sep: "," },
@@ -4772,6 +4779,13 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ["2 行数", "3 标准列数", "✅ 未发现列数/引号问题。"],
     ref: "首尾空字段：每行 `,a,` / `,,` 都必须解析为 3 列，空字段是合法值 ⇒ 2 行 3 列无问题；旧实现按分隔符切分后可能吞掉尾部空列，本锚不命中。",
+  },
+  {
+    slug: "it/csv-validator",
+    // 卡33/34/35：输入联动重算、结构化问题数评分、移除未实现的必填/编码宣称。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-validator.html','utf8');var ok=h.indexOf('oninput=\"calcTool()\"')>=0&&h.indexOf('rec.__tbIssues=__lastIssues')>=0&&h.indexOf('__lastIssues>0?0:1')>=0&&h.indexOf('fields are non-empty')<0&&h.indexOf('必填列缺失')<0;document.getElementById('__tbProbe').textContent='VALFIX '+(ok?'OK':'BAD');"],
+    expect: ["VALFIX OK"],
+    ref: "卡33：src/sep oninput 即重算，旧通过结论不会残留；卡34：历史评分以结构化问题数 __lastIssues 为准，列数不一致的普通提示不再被关键词漏判为通过；卡35：说明不再宣称必填列检查与文件编码检测。",
   },
   {
     slug: "it/csv-to-json",
@@ -4893,6 +4907,13 @@ const CASES = [
     ref: "卡27/31：renderHistory/renderPreview 移除 NaN/Infinity 数值守卫（合法文本不再被误杀）；超列错误、toast 前缀、50 行截断说明均按当前语言生成，toast 不再固定「JSON 解析失败」。",
   },
   {
+    slug: "it/csv-to-json",
+    // 卡39：输入/选项变化使旧结果失效；空输入也清理输出，复制下载不再取旧结果。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-to-json.html','utf8');var ok=h.indexOf('function __csvJsonStale()')>=0&&h.indexOf('__csvJsonStale();')>=0&&h.indexOf('addEventListener(\\'input\\',__csvJsonStale)')>=0;document.getElementById('__tbProbe').textContent='STALE '+(ok?'OK':'BAD');"],
+    expect: ["STALE OK"],
+    ref: "卡39：新增 __csvJsonStale() 清空 JSON/CSV 输出与预览并置空 currentData；输入框与转换选项绑定变更即触发，空输入分支也先清理；重新转换成功后才允许复制下载。",
+  },
+  {
     slug: "it/csv-to-yaml",
     // 旧式单独 CR 必须切记录：直接测解析器，避免 textarea 把 CR 归一成 LF。
     clicks: ["var cr=String.fromCharCode(13);var rows=parseCsvRows('a,b'+cr+'1,2');document.getElementById('__tbProbe').textContent='YAMLCR '+((rows.length===2&&rows[0][1]==='b'&&rows[1][1]==='2')?'OK':'FAIL');"],
@@ -4964,6 +4985,13 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ['"a:b": "1"'],
     ref: "IT-N362：表头 `a:b` 不是合法 YAML 裸键（会被读成键 `a`、值 `b: 1`），yamlKey() 须 JSON.stringify 成 `\"a:b\"`。同一行的 `y`/`on` 这类 YAML 保留字同理需加引号。默认表头 name/age/city 无冒号，不命中。",
+  },
+  {
+    slug: "it/csv-to-yaml",
+    // 卡40：重复表头与额外字段名用无原型字典管理，__proto__ 等特殊键不得漏检。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-to-yaml.html','utf8');var ok=h.indexOf('used=Object.create(null)')>=0&&h.indexOf('usedNames=Object.create(null)')>=0;document.getElementById('__tbProbe').textContent='YAMLDUP '+(ok?'OK':'BAD');"],
+    expect: ["YAMLDUP OK"],
+    ref: "卡40：`used`/`usedNames` 原为普通对象，`__proto__` 赋值不建立自有属性，重复检测与自动后缀失效；改为 Object.create(null) 后特殊表头也能正确判重。",
   },
   {
     slug: "it/csv-to-json",
