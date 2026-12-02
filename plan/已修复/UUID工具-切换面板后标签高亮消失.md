@@ -10,9 +10,16 @@
 ## 建议及验证
 
 先清除旧状态，再根据目标标签设置选中样式和语义状态。分别切换三个面板并检查标签与内容一致；同时检查桌面、窄屏和键盘辅助语义。
-
-
 ## 修复记录（2026-12-02）
 
-- 修复位点：switchTab() 先清除所有标签/面板 active，再设置目标，修复旧实现「先加高亮后被全量移除」导致标签失高亮。
-- 验证证据：scripts/verify_it_calc.js 定向 uuid-generator 25/25、uuid-v5-generator 9/9、uuid-v7-generator 通过；node --check 通过。
+### 原问题
+（原卡未记录，待补）
+
+### 修复位点
+- switchTab() 先清除所有标签/面板 active，再设置目标，修复旧实现「先加高亮后被全量移除」导致标签失高亮。
+
+### 验证证据
+- scripts/verify_it_calc.js 定向 uuid-generator 25/25、uuid-v5-generator 9/9、uuid-v7-generator 通过；node --check 通过。
+
+### 剩余限制
+（原卡未记录，待补）
