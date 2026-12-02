@@ -5130,6 +5130,24 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/shoe-size-converter.html','utf8');var ok=h.indexOf('mm <= 200')>=0&&h.indexOf('nonPos')>=0;document.getElementById('__tbProbe').textContent='SHOEEDGE '+(ok?'OK':'BAD');"],
   expect: ["SHOEEDGE OK"],
   ref: "C片 成人码边界产生非正尺码：旧版仅 mm<200 隐藏成人美/英码，恰好 200 mm 仍输出美男 0、英码 -1。修复后阈值改为 ≤200，并对美码/英码结果 ≤0 一律标「不适用」，仅保留中国码/欧盟码近似对照。源码守卫断言；200 mm 附近、正常成人脚长与各输入制式真机复核。"
+},
+{
+  slug: "life/phone-lookup",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/phone-lookup.html','utf8');var ok=h.indexOf(\"'371':'郑州 / 开封'\")>=0&&h.indexOf(\"'531':'济南'\")>=0&&h.indexOf(\"'371':'济南'\")<0;document.getElementById('__tbProbe').textContent='PHONEAREA '+(ok?'OK':'BAD');"],
+  expect: ["PHONEAREA OK"],
+  ref: "C片 离线区号表 0371 误标济南、缺济南 0531。0371 为郑州/开封共用、0531 为济南；修正表项并补录 531。源码守卫断言；0371/0531 与未知区号真机复核。"
+},
+{
+  slug: "life/temperature-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/temperature-converter.html','utf8');var i=h.indexOf('function invalidateTemp(');var s=h.slice(i,i+900);var ok=s.indexOf(\"tempIsEn()?'No valid result\")>=0;document.getElementById('__tbProbe').textContent='TEMPINV '+(ok?'OK':'BAD');"],
+  expect: ["TEMPINV OK"],
+  ref: "C片 英文无效输入提示残留中文：invalidateTemp() 体感结果区固定写中文「无有效结果，请修正输入。」。修复后按 tempIsEn() 双语生成。源码守卫断言；清空、低于绝对零度、恢复有效输入与语言切换真机复核。"
+},
+{
+  slug: "life/weight-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/weight-converter.html','utf8');var ok=h.indexOf('function unitName(k)')>=0&&h.indexOf('Weight must be non-negative')>=0&&h.indexOf('namesEn')>=0;document.getElementById('__tbProbe').textContent='WEIGHTBIL '+(ok?'OK':'BAD');"],
+  expect: ["WEIGHTBIL OK"],
+  ref: "C片 英文结果单位与负数提示残留中文：names 表仅中文，结果行输出毫克/克/千克等中文单位，负数提示硬编码中文。修复后加英文符号名表与 unitName() 按语言选取，负数错误双语化。源码守卫断言；各源/目标单位、有效与无效输入、切语言重渲真机复核。"
 }
 ];
 // ---------------------------------------------------------------- main
