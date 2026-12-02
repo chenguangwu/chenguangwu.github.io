@@ -129,11 +129,11 @@
 
   <div class="card">
     <h2 data-zh="由傅里叶定律求热流率">Steady-State Heat Flow Calculator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入导热系数 k、面积 A、温差 ΔT、厚度 L，求热流率。">Compute steady-state heat flow q = k·A·ΔT/L from thermal conductivity, area, temperature difference and wall thickness for insulation and heat dissipation design.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入导热系数 k、面积 A、温差 ΔT=T_hot−T_cold、厚度 L，求热流率；q>Compute steady-state heat flow q = k·A·ΔT/L from thermal conductivity, area, temperature difference and wall thickness for insulation and heat dissipation design.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">傅里叶导热：热流量 q = 导热系数 k × 面积 A × 温差 ΔT ÷ 厚度 L（W，保留 1 位小数）；衍生卡：热流密度 = q ÷ A（W/m²，保留 3 位小数）、单位面积热阻 = L ÷ k（m²·K/W，保留 5 位小数）。校验：k、A、ΔT、L 四项非空合法数值守卫。判据：无固定分级，厚度越小或温差越大热流越大，热阻卡越大保温性能越好。</div>
-      <p class="formula-desc">输入导热系数 k、面积 A、温差 ΔT、厚度 L，求热流率。</p>
+      <div class="formula-eq">傅里叶导热：热流量 q = 导热系数 k × 面积 A × 温差 ΔT ÷ 厚度 L（W，保留 1 位小数）；衍生卡：热流密度 = q ÷ A（W/m²，保留 3 位小数）、单位面积热阻 = L ÷ k（m²·K/W，保留 5 位小数）。校验：k、A、L 须为有限正值，ΔT 可为 0 或负值（负值表示热流从低温侧指向高温侧，仅作符号约定）；错误态清空结果与明细。适用前提：稳态、一维、材料均质且 k 不随温度变化。判据：无固定分级，厚度越小或温差越大热流越大，热阻卡越大保温性能越好。</div>
+      <p class="formula-desc">输入导热系数 k、面积 A、温差 ΔT=T_hot−T_cold、厚度 L，求热流率；q>0 表示热流由高温侧流向低温侧。</p>
     </div>
 
     <div class="input-row">
@@ -146,7 +146,7 @@
         <input type="number" id="A" value="0.01" step="0.001" placeholder="如 0.01">
       </div>
       <div>
-        <label for="dT">温差 ΔT (K)</label>
+        <label for="dT">温差 ΔT = T_hot − T_cold (K，可为负)</label>
         <input type="number" id="dT" value="100" step="1" placeholder="如 100">
       </div>
     </div>
@@ -292,6 +292,7 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['k', 'A', 'dT', 'L'],["导热系数 k (W/(m·K))", "面积 A (m²)", "温差 ΔT (K)", "厚度 L (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const k=num('k'),A=num('A'),dT=num('dT'),L=num('L');
+            if(!(k>0&&A>0&&L>0)){ToolBox.setResult('result','<div class="hint">导热系数 k、面积 A 与厚度 L 必须为有限正值；温差 ΔT 可为 0 或负值。</div>');return;}
             const q=k*A*dT/L;
             const __g2=dataGrid([
                 [q.toFixed(1),'热流率 q (W)'],
@@ -312,7 +313,7 @@ function __fourier_conductionExtras(){
     if (typeof TBKit === 'undefined') return;
     var k=num('k'),A=num('A'),dT=num('dT'),L=num('L');
     var q=k*A*dT/L;
-    if (!isFinite(__fourier_conductionNum('k')) || !isFinite(__fourier_conductionNum('A')) || !isFinite(__fourier_conductionNum('dT')) || !isFinite(__fourier_conductionNum('L'))) return;
+    if (!isFinite(__fourier_conductionNum('k')) || !isFinite(__fourier_conductionNum('A')) || !isFinite(__fourier_conductionNum('dT')) || !isFinite(__fourier_conductionNum('L')) || !(k>0&&A>0&&L>0)) {var tw=document.querySelector('#fourier_conductionTable');if(tw)tw.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#fourier_conductionTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -389,7 +390,7 @@ else document.addEventListener('DOMContentLoaded', __fourier_conductionBoot);
 <script>
 function __fcSweep(){
   var k=num('k'), A=num('A'), dT=num('dT'), L0=num('L');
-  if(!isFinite(k)||!isFinite(A)||!isFinite(dT)||!isFinite(L0)||L0<=0||k<0)return null;
+  if(!isFinite(k)||!isFinite(A)||!isFinite(dT)||!isFinite(L0)||!(L0>0)||!(k>0)||!(A>0))return null;
   var labels=[],dQ=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var k2=0;k2<mults.length;k2++){
@@ -404,7 +405,7 @@ function __fcChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__fcSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#fcChart',{title:en?'Heat Conduction vs Thickness (q=k·A·ΔT/L, inverse)':'导热热流随厚度反比变化（q=k·A·ΔT/L）',labels:s.labels,series:[{name:en?'Heat flux q':'热流 q',data:s.dQ}]});
+  TBKit.chart.line('#fcChart',{title:en?'Heat Conduction vs Thickness (q=k·A·ΔT/L, inverse)':'导热热流随厚度反比变化（q=k·A·ΔT/L）',labels:s.labels,series:[{name:en?'Heat flow rate q (W)':'热流率 q (W)',data:s.dQ}]});
 }
 
 function __fcShow(which){

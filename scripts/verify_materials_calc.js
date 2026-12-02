@@ -213,9 +213,9 @@ const CASES = [
       "T": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n42\n销售单价需大于单位变动成本才能保本。"
+      "不存在有限正保本销量"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"P\":\"42\",\"Q\":\"42\",\"V\":\"42\",\"F\":\"42\",\"T\":\"42\"}，输出区含「42\n42\n42\n42\n42\n销售单价需大于单位变动成本才能保本。」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"P\":\"42\",\"Q\":\"42\",\"V\":\"42\",\"F\":\"42\",\"T\":\"42\"}，输出区含「42\n42\n42\n42\n42\n不存在有限正保本销量」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "materials/bulk-modulus-e-nu",
@@ -634,8 +634,19 @@ const CASES = [
   { slug:"materials/lifespan-4", inputs:{"vSa":"200","vSm":"100","vSb":"800","vSf":"1200","vB":"-0.12","vSy":"50"}, expect:["Soderberg寿命（σm≥σy）"], ref:"σm>σy 时分母为负，寿命无意义；修复后不计算。" },
   { slug:"materials/shear-strain", inputs:{"tau":"80e9","G":"80e9"}, expect:["4.500e+1"], ref:"γ=1 时剪切角应为 atan(1)=45°，修复前角度用 γ×180/π 会得到 57.296°。" },
   { slug:"materials/shear-strain", inputs:{"tau":"-50e6","G":"80e9"}, expect:["-6.250e-4"], ref:"反向剪切 τ 为负时 γ 与剪切角应同为负，页面不得取绝对值或报错。" },
-  { slug:"materials/shear-strain", inputs:{"tau":"50e6","G":"0"}, expect:["不能为 0"], ref:"G=0 时 γ=τ/G 无意义；修复前会输出 Infinity 再替换为 —。" }
+  { slug:"materials/shear-strain", inputs:{"tau":"50e6","G":"0"}, expect:["不能为 0"], ref:"G=0 时 γ=τ/G 无意义；修复前会输出 Infinity 再替换为 —。" },
+  { slug:"materials/detector-40", inputs:{"paintType":"interior","voc":"50","hcho":"30","benzene":"50","pb":"20","covering":"120"}, expect:["示例分档，非认证"], ref:"四项在内只能给示例档；不得再写十环认证或各项符合标准。" },
+  { slug:"materials/detector-40", inputs:{"paintType":"interior","voc":"-1","hcho":"30","benzene":"50","pb":"20","covering":"120"}, expect:["检测值不能为负"], ref:"负 VOC 不得被比较逻辑当成达标；应直接拒绝并提示 0 为合法检出值。" },
+  { slug:"materials/analysis-cost-profit-2", inputs:{"P":"100","Q":"300","V":"60","F":"10000","T":"20"}, expect:["250.00","1600"], ref:"默认经营结果与保本销量应保留，税额按正 EBIT 估算。" },
+  { slug:"materials/analysis-cost-profit-2", inputs:{"P":"50","Q":"100","V":"60","F":"1000","T":"20"}, expect:["不存在有限正保本销量","销售收入"], ref:"单价≤单位变动成本时不得提前返回；当前收入与亏损仍应展示，保本销量标不存在。" },
+  { slug:"materials/naimoxingpinggujisuan", inputs:{"v0":"55","v1":"0.3","v2":"5","v3":"1","vK":"9e-6"}, expect:["（试验输入）"], ref:"用户填试验 K 后不得再用品 1e-4μ² 演示式，结果卡应标试验输入。" },
+  { slug:"materials/naimoxingpinggujisuan", inputs:{"v0":"55","v1":"0.3","v2":"5","v3":"1","vK":"-1"}, expect:["须为大于 0"], ref:"负磨损系数无物理意义，应拒绝。" },
+  { slug:"materials/naimoxingpinggujisuan", inputs:{"v0":"55","v1":"0.3","v2":"5","v3":"1","vK":""}, expect:["演示估算"], ref:"留空时才回退演示式，并明确标注未标定。" },
+  { slug:"materials/fourier-conduction", inputs:{"k":"50","A":"0.01","dT":"100","L":"-0.05"}, expect:["必须为有限正值"], ref:"负厚度不得产生负热阻并写入明细。" },
+  { slug:"materials/fourier-conduction", inputs:{"k":"50","A":"0.01","dT":"-100","L":"0.05"}, expect:["-1000.0"], ref:"ΔT=T_hot−T_cold 为负时热流应为负，表示反向；不得取绝对值。" },
+  { slug:"materials/fourier-conduction", inputs:{"k":"50","A":"0.01","dT":"0","L":"0.05"}, expect:["0.0"], ref:"零温差是合法工况，热流为零而非报错。" }
 ];
+;
 ;
 ;
 ;
