@@ -17302,6 +17302,24 @@ const CASES = [
     ref: "hashlib.sha512(b'abc') = ddaf35a1…4ca49f（NIST 向量），uppercase 打开 ⇒ 全大写。与 SHA-384 例互不命中。",
   },
   {
+    slug: "it/sha",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sha.html','utf8');var sm=h.indexOf('function switchMode');var seg=h.slice(sm,sm+500);var ra=h.indexOf('__shaRecomputeAll')>=0;var sw=seg.indexOf('calcText()')>=0&&seg.indexOf('calcFile(__shaCurrentFile)')>=0;var wired=h.indexOf('__shaRecomputeAll)')>=0;document.getElementById('__tbProbe').textContent='SHAMODE '+(ra&&sw&&wired?'OK':'BAD');"],
+    expect: ["SHAMODE OK"],
+    ref: "p4b 卡20：算法/大小写变更与模式切换都要让目标模式按当前选项重算；旧实现只重算可见模式，switchMode 不重算，返回后残留与当前选项不符的旧摘要。源码断言 __shaRecomputeAll、switchMode 双向重算与选项事件接线。",
+  },
+  {
+    slug: "it/sha",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sha.html','utf8');var i=h.indexOf('function handleFile');var seg=h.slice(i,i+400);var ok=seg.indexOf('fileInput')>=0&&seg.indexOf('value=')>=0;document.getElementById('__tbProbe').textContent='SHAFILE '+(ok?'OK':'BAD');"],
+    expect: ["SHAFILE OK"],
+    ref: "p4b 卡21：读取完成/失败后必须重置文件控件值，同一路径或修改后重选才能再次派发 change；旧实现不清空控件值，浏览器对同一文件不再触发 change，重试/重选无反应。",
+  },
+  {
+    slug: "it/sha",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sha.html','utf8');var i=h.indexOf('remEl.addEventListener');var seg=h.slice(i,i+400);var ok=seg.indexOf(\"localStorage.removeItem(k('textInput'))\")>=0&&seg.indexOf('save(ti)')>=0;document.getElementById('__tbProbe').textContent='SHAMEM '+(ok?'OK':'BAD');"],
+    expect: ["SHAMEM OK"],
+    ref: "p4b 卡22：勾选记住输入立即保存当前文本，取消勾选立即删除已存明文；旧实现只保存开关状态，明文要等到下次编辑或刷新恢复才留存/删除。",
+  },
+  {
     slug: "it/hmac-generator",
     inputs: { key: "Jefe", msg: "what do ya want for nothing?" },
     clicks: ["calc()"],
@@ -17692,6 +17710,25 @@ const CASES = [
     clicks: ["var o='BAD';try{getIV();}catch(e){o=/16/.test(e.message)?'IV230 OK':'BAD';}document.getElementById('__tbProbe').textContent=o;"],
     expect: ["IV230 OK"],
     ref: "IT-N227 强锁：注入 16 个非 hex 字符的 IV，必须报「16 位 hex」错误；修复前 hexToBytes 把 NaN 写成 0，按全 0 IV 静默继续 ⇒ BAD。默认 IV 留空不命中。",
+  },
+  {
+    slug: "it/rabbit",
+    inputs: { key: "   ", input: "616263" },
+    clicks: ["var o='BAD';try{getKey();}catch(e){o=/不能为空/.test(e.message)?'KEY17 OK':'BAD:'+e.message;}document.getElementById('__tbProbe').textContent=o;"],
+    expect: ["KEY17 OK"],
+    ref: "p4b 卡17：空/仅空格密钥必须报错并停止，不得静默回退公开默认密钥；旧实现 trim 为空时回退 myrabbitsecret12。",
+  },
+  {
+    slug: "it/rabbit",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/rabbit.html','utf8');var ic=h.indexOf('function copyResult');var segC=h.slice(ic,ic+300);var ok=segC.indexOf('__rabbitValid')>=0&&h.indexOf('__rabbitInvalidate')>=0&&h.indexOf(\"addEventListener('input'\")>=0;document.getElementById('__tbProbe').textContent='RABSTALE '+(ok?'OK':'BAD');"],
+    expect: ["RABSTALE OK"],
+    ref: "p4b 卡18：输入/密钥/IV/格式变更即标记结果过期并清空旧输出，copyResult 守卫 __rabbitValid 禁止复制陈旧结果。旧 process() 空输入直接返回，旧密文/明文与复制按钮残留。",
+  },
+  {
+    slug: "it/rabbit",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/rabbit.html','utf8');var strict=h.indexOf('fatal:true')>=0;var fb=h.indexOf('bytesToHex(out)')>=0&&h.indexOf('bytesToBase64(out)')>=0&&h.indexOf('非 UTF-8 明文字节')>=0;document.getElementById('__tbProbe').textContent='RABUTF8 '+(strict&&fb?'OK':'BAD');"],
+    expect: ["RABUTF8 OK"],
+    ref: "p4b 卡19：解密用严格 UTF-8（fatal）解码，失败时保留 Hex/Base64 明文字节而非静默替换成 U+FFFD，并提示流密码无法校验密钥。旧实现 fatal:false 非法字节替换为 U+FFFD 且提示解密成功。",
   },
   {
     slug: "it/sms-qr",
