@@ -140,7 +140,7 @@ label{margin-top:10px;}
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">向量点积（数量积）<br>A · B = Σᵢ aᵢ × bᵢ = a₁b₁ + a₂b₂ + … + aₙbₙ（结果为标量）<br>夹角公式：cos θ = (A·B) ÷ (|A|·|B|)，θ = arccos(…)×180/π<br>投影：标量投影（带符号）= (A·B) ÷ |B|；投影长度 = |(A·B) ÷ |B||（非负）；投影向量 proj_B A = ((A·B) ÷ |B|²) × B<br>几何判读：A·B = 0 正交（垂直）｜&gt;0 锐角｜&lt;0 钝角；零向量时投影未定义</div>
   <div class="formula-desc">计算两个向量的点积（内积）。</div>
-  <div class="formula-desc">点积按 1e-10 精度显示；绝对值小于 1e-12 的浮点残差按 0 显示（正交相消残差属数值噪声，不代表真实小量）。</div>
+  <div class="formula-desc">点积按有效数字/科学计数法显示；小量与大数不再被固定阈值抹零，零向量（分量全为 0）才判定为夹角未定义。</div>
   <ul class="formula-list">
     <li><b>代数定义</b>：<code>a·b = Σ aᵢbᵢ</code>，即对应分量相乘后求和。</li>
     <li><b>几何定义</b>：<code>a·b = |a||b|cosθ</code>，θ 为两向量夹角。</li>
@@ -259,7 +259,17 @@ function getV(prefix,d,label){
   }
   return {v:v, missing:missing, bad:bad};
 }
-function fmt(x){ if(Math.abs(x)<1e-12) return '0'; return (Math.round(x*1e10)/1e10).toLocaleString(); }
+function fmt(x){
+  if(!isFinite(x)) return '未定义';
+  if(x===0) return '0';
+  var a=Math.abs(x);
+  if(a<1e-6||a>=1e12){
+    var m=String(x.toExponential(6)).match(/^(-?\d+(?:\.\d+)?)e([+-]?\d+)$/);
+    if(m){ var mant=m[1]; if(mant.indexOf('.')>=0) mant=mant.replace(/0+$/,'').replace(/\.$/,''); return mant+'e'+m[2]; }
+    return x.toExponential(6);
+  }
+  return String(Number(x.toPrecision(12)));
+}
 function mag(v){ return Math.sqrt(v.reduce((s,x)=>s+x*x,0)); }
 function vecStr(v){ return '('+v.map(fmt).join(', ')+')'; }
 function calculate(){
@@ -288,19 +298,19 @@ function calculate(){
   html+='<p style="margin-top:10px;"><strong>相关量：</strong></p>';
   html+='<div class="step-line">|A| = '+fmt(mA)+'</div>';
   html+='<div class="step-line">|B| = '+fmt(mB)+'</div>';
-  if(mA*mB>1e-12){
+  if(mA>0&&mB>0){
     const cosT=dp/(mA*mB);
     const ang=Math.acos(Math.max(-1,Math.min(1,cosT)))*180/Math.PI;
     html+='<div class="step-line">cos θ = (A·B)/(|A||B|) = '+fmt(cosT)+'</div>';
     html+='<div class="step-line">θ = '+fmt(ang)+'°</div>';
-    if(Math.abs(dp)<1e-12) html+='<div class="step-line" style="color:var(--success);">A · B = 0，A 与 B 正交（垂直）</div>';
+    if(Math.abs(cosT)<1e-9) html+='<div class="step-line" style="color:var(--success);">A · B ≈ 0，A 与 B 正交（垂直）</div>';
     else if(dp>0) html+='<div class="step-line" style="color:var(--text-light);">A · B &gt; 0，夹角为锐角</div>';
     else html+='<div class="step-line" style="color:var(--text-light);">A · B &lt; 0，夹角为钝角</div>';
   }else{
     html+='<div class="step-line" style="color:var(--danger);">零向量没有确定方向：夹角、标量投影与投影向量均未定义。</div>';
   }
   html+='<p style="margin-top:10px;"><strong>投影：</strong></p>';
-  if(mB<1e-12){
+  if(mB===0){
     html+='<div class="step-line">标量投影（带符号） = (A·B)/|B| = 未定义（B 是零向量）</div>';
     html+='<div class="step-line">投影长度 = |(A·B)/|B|| = 未定义</div>';
     html+='<div class="step-line">投影向量 proj<sub>B</sub>A = 未定义</div>';
@@ -313,7 +323,7 @@ function calculate(){
     html+='<div class="step-line">投影长度（非负） = |(A·B)/|B|| = '+fmt(len)+'</div>';
     html+='<div class="step-line">投影向量 proj<sub>B</sub>A = ((A·B)/|B|²) × B = '+fmt(coeff)+' × B = '+vecStr(proj)+'</div>';
     if(scalar<0) html+='<div class="step-line" style="color:var(--text-light);">标量投影为负：A 在 B 方向上的分量与 B 反向；长度仍取绝对值 '+fmt(len)+'。</div>';
-    if(Math.abs(scalar)<1e-12) html+='<div class="step-line" style="color:var(--success);">A ⊥ B，投影为零向量，投影长度为 0。</div>';
+    if(Math.abs(scalar)<1e-9*mA) html+='<div class="step-line" style="color:var(--success);">A ⊥ B，投影为零向量，投影长度为 0。</div>';
   }
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
 }

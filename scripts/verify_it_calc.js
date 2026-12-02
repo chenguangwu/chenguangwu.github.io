@@ -2216,6 +2216,13 @@ const CASES = [
   },
   {
     slug: "it/statistical-power",
+    inputs: { d: "0.5", n: "4.5", alpha: "0.05", tail: "two" },
+    clicks: ["calculate()"],
+    expect: ["每组样本量 n 必须为 ≥ 1 的整数"],
+    ref: "n=4.5 为小数：旧 parseInt 截断成 4 静默计算；修复后校验为 ≥1 整数并提示，不再按截断样本量出功效。",
+  },
+  {
+    slug: "it/statistical-power",
     inputs: { d: "0.5", alpha: "0.05", tail: "two", solveFor: "size", targetPower: "0.8" },
     clicks: ["calculate()"],
     expect: ["所需样本量 = 63（每组），实际功效 80.13%"],
@@ -3460,6 +3467,13 @@ const CASES = [
     ref: "dim 生产默认 3D（<select> selected=3D；harness 旧桩误取首选项 2D 曾致假期望 14）：A=(1,2,3)、B=(4,5,6) ⇒ 1×4+2×5+3×6=32（**逐项可手算复算**）。默认 A=(0,0,0)、B=(0,0,0) ⇒ 0，不命中。",
   },
   {
+    slug: "it/vector-dot-product",
+    inputs: {},
+    clicks: ["document.getElementById('a0').value='1e-7';document.getElementById('a1').value='0';document.getElementById('a2').value='0';document.getElementById('b0').value='1e-7';document.getElementById('b1').value='0';document.getElementById('b2').value='0';calculate();var h=String(document.getElementById('output').innerHTML||'');document.getElementById('__tbProbe').textContent='VDP '+(h.indexOf('1e-14')>=0&&h.indexOf('0°')>=0?'OK':'BAD');"],
+    expect: ["VDP OK"],
+    ref: "A=B=(1e-7,0,0) 点积=1e-14 为真实小量、夹角 0°；旧 fmt 阈值 1e-12 抹零且模长乘积阈值把非零小向量误判为零向量、省略夹角。",
+  },
+  {
     slug: "it/vector-cross-product",
     inputs: { a0: "1", a1: "0", a2: "0", b0: "0", b1: "0", b2: "1" },
     clicks: ["calculate()"],
@@ -3494,6 +3508,13 @@ const CASES = [
     clicks: ["calculate()"],
     expect: ["P(X ≤ 1) = 0.865"],
     ref: "指数分布 CDF F(1)=1−e⁻²=0.8647 ⇒ 0.865；默认参数不同，不命中。",
+  },
+  {
+    slug: "it/exponential-distribution",
+    inputs: { lambda: "1", x: "1e-20" },
+    clicks: ["calculate();var h=String(document.getElementById('output').innerHTML||'');document.getElementById('__tbProbe').textContent='EXPM1 '+(h.indexOf('e-20')>=0?'OK':'BAD');"],
+    expect: ["EXPM1 OK"],
+    ref: "λ=1、x=1e-20 时 CDF≈1e-20；旧 1−exp(−λx) 浮点消减得 0。改用 −expm1(−λx) 稳定计算，小概率以科学计数法显示，不再舍成 0。",
   },
   {
     slug: "it/barcode-ean",
