@@ -1338,6 +1338,12 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   },
   {
     slug: "clinical-lab/thyroid-function-model",
+    inputs: { tsh: "4.2", ft3: "5.0", ft4: "14", tt3: "1.5", tt4: "100", tpo: "0" },
+    expect: ["TSH 4.2 mIU/L → 落在 偏高"],
+    ref: '边界一致：TSH 恰为上限 4.2 mIU/L，表格 flag 与标尺 __hit 均按左闭右开（v>=hi 判偏高），不再表格判正常、标尺判偏高；FT3/FT4 取正常值不干扰。'
+  },
+  {
+    slug: "clinical-lab/thyroid-function-model",
     inputs: { tsh: "0.05", ft3: "10", ft4: "30", tt3: "1.5", tt4: "100", tpo: "0" },
     expect: ["原发性甲状腺功能亢进症", "TSH 0.05 mIU/L → 落在 偏低"],
     ref: 'TSH 0.05<0.27（低）+ FT3 10>6.8、FT4 30>22（高）→ 原发甲亢（无TPO阳性）；03-71 标尺锚（tsh 非默认）'
@@ -1481,6 +1487,12 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
       "无效态标尺已清空=true"
     ],
     "ref": "L-N8 无效分支清旧标尺：先渲染 DT 标尺，再把 v1 置空触发无效分支（早退不再渲染）；修复前早退不清标尺 ⇒ 「无效态标尺已清空=false」。判别器清 clicks ⇒ 默认有效输入 + 无桩写入 + 无哨兵串。"
+  },
+  {
+    "slug": "clinical-lab/tumor-marker-doubling",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/tumor-marker-doubling.html','utf8');var ok=h.indexOf('return t.slice(0,80)')<0&&h.indexOf('计算有效')>=0&&h.indexOf('unionKeys')>=0&&h.indexOf('先清空全部 tracked')>=0;document.getElementById('__tbProbe').textContent='TUMHIST '+(ok?'OK':'BAD');"],
+    "expect": ["TUMHIST OK"],
+    "ref": "历史结果不截断前 80 字；结论列区分计算有效/输入无效；表格列取全部历史记录键并集；回放前清空未记录字段，避免旧间隔/旧日期残留覆盖恢复值。"
   },
   {
     "slug": "clinical-lab/coagulation-inr",
