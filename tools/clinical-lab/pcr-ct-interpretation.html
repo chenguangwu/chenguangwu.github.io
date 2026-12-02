@@ -290,15 +290,15 @@ function interpretQual(){
   var negEl=document.getElementById('ctNeg'); var posEl=document.getElementById('ctPos');
   var negRaw=negEl?negEl.value:'';
   var posRaw=posEl?posEl.value:'';
-  if(negEl && String(negRaw).trim()===''){neg=0;}
-  var negFilled=isFinite(neg)&&neg>=0;
-  var posFilled=(!posEl)||(posEl.value==null)||String(posRaw).trim()==='undefined'||(String(posRaw).trim()!==''&&isFinite(pos)&&pos>0);
+  // 按原始串判空：0（无扩增）是合法已填；只有原始串为空才算未填，不得把空值按 0 视为已做质控。
+  var negFilled=String(negRaw).trim()!==''&&isFinite(neg)&&neg>=0;
+  var posFilled=String(posRaw).trim()!==''&&isFinite(pos)&&pos>0;
   var qc=[], qcWarn=[];
   if(negFilled&&neg>0&&neg<cutoff) qc.push(__T('Negative control amplified (Ct='+neg+') — possible contamination; result not interpretable.','阴性对照扩增(Ct='+neg+')，提示污染；本次结果不可判定。'));
   if(posFilled&&(pos>=cutoff||pos===0)) qc.push(__T('Positive control failed to amplify — amplification system failure; result not interpretable.','阳性对照未扩增，提示扩增体系失败；本次结果不可判定。'));
   if(isFinite(ref)&&ref>35) qc.push(__T('Reference gene Ct='+ref+' too high — poor sample quality or extraction efficiency; interpret with caution.','内参 Ct='+ref+' 偏高，提示样本质量差或提取效率低，判读需谨慎。'));
   if(negEl && String(negRaw).trim()==='') qcWarn.push(__T('Negative control was blank; treated as 0 (no amplification). Confirm the control actually ran.','阴性对照未填写，本页按 0（未扩增）处理；请确认该对照确实已运行。'));
-  if(!negFilled||!posFilled) qc.push(__T('QC controls incomplete: enter negative control Ct (≥0) and positive control Ct (>0) before interpretation.','质控未完成：请填写阴性对照 Ct（≥0）与阳性对照 Ct（>0）后再判读。'));
+  if(!negFilled||!posFilled) qc.push(__T('QC controls incomplete: enter negative control Ct (≥0; 0 means no amplification) and positive control Ct (>0) before interpretation.','质控未完成：请填写阴性对照 Ct（≥0，0 表示无扩增）与阳性对照 Ct（&gt;0），再判断质控是否通过。'));
   if(qc.length){
     document.getElementById('qualResult').innerHTML='<div class="tip-box tip-error"><strong>'+__T('QC not acceptable / incomplete','质控不合格或未完成')+'</strong><br>'+qc.join('<br>')+'<br>'+__T('No positive/negative call or copy number is issued.','不输出阴阳性结论与拷贝数，请复核质控后重测。')+'</div>';
     var __qr=document.getElementById('pcr_ctRefBar'); if(__qr)__qr.innerHTML='';
@@ -411,7 +411,22 @@ function removeStd(i){
   calcQuant();
 }
 
+function __pcrQcProblems(){
+  var nEl=document.getElementById('ctNeg'), pEl=document.getElementById('ctPos'), cEl=document.getElementById('cutoff');
+  var nRaw=nEl?String(nEl.value||'').trim():''; var pRaw=pEl?String(pEl.value||'').trim():'';
+  var n=parseFloat(nRaw), p=parseFloat(pRaw), cut=parseFloat(cEl&&cEl.value)||40;
+  var nFilled=nRaw!==''&&isFinite(n)&&n>=0;
+  var pFilled=pRaw!==''&&isFinite(p)&&p>0;
+  var problems=[];
+  if(nFilled&&n>0&&n<cut) problems.push('阴性对照扩增(Ct='+n+')，提示污染；本次结果不可判定。');
+  if(pFilled&&(p>=cut||p===0)) problems.push('阳性对照未扩增，提示扩增体系失败；本次结果不可判定。');
+  if(!nFilled||!pFilled) problems.push('质控未完成：请填写阴性对照 Ct（≥0，0 表示无扩增）与阳性对照 Ct（>0），再判断质控是否通过。');
+  return problems;
+}
 function calcQuant(){
+  // 质控不合格或未完成时不出定量浓度，标准曲线仅在质控可接受前提下用于未知样本。
+  var __qc=__pcrQcProblems();
+  if(__qc.length){document.getElementById('quantResult').innerHTML='<div class="tip-box tip-error"><strong>质控不合格或未完成</strong><br>'+__qc.join('<br>')+'<br>不输出未知样本定量浓度，请复核对照质控后重测。</div>';return;}
   // linear regression: Ct = slope * log10(conc) + intercept
   var pts = stdPoints.filter(function(p){return isFinite(p.conc)&&isFinite(p.ct)&&p.conc>0&&p.ct>0;});
   if(pts.length<3){const __h3='<div class="result-box">至少需要 3 个有效标准品（不同浓度）；少于 3 个不拟合标准曲线。</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('quantResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('quantResult').innerHTML=__h3;return;}
@@ -623,24 +638,33 @@ function __pcr_ct_interpretationRender(keys,rk,en){
         TBKit.history.mount('#pcr_ct_interpretationHist',function(rec){
             __pcr_ct_interpretation_skip=true;
             try{
-                if(rec.__stdJson){try{var __sp=JSON.parse(rec.__stdJson); if(Array.isArray(__sp)){stdPoints=__sp; renderStd();}}catch(eSP){}}
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore'||k==='__stdJson') continue;
-                    var e=document.getElementById(k);
-                    if(!e) continue;
-                    var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
-                }
-                // D-N89 修正：标准品输入有 id 后其值已随快照恢复，但 stdPoints 数组未同步；
-                // 按 id 回写数组，保证定量标准曲线用回放时的标准品数据重算。
-                stdPoints.forEach(function(p,si){
-                  var ce=document.getElementById('stdConc'+si), te=document.getElementById('stdCt'+si);
-                  if(ce && ce.value!=='') p.conc=parseFloat(ce.value)||0;
-                  if(te && te.value!=='') p.ct=parseFloat(te.value)||0;
-                });
-                calcQuant();
-                interpretQual(); // D-N88 修正：回放须同时重算定性判读，避免输入与结论错位
+            var __hasStd=!!rec.__stdJson;
+            if(__hasStd){try{var __sp=JSON.parse(rec.__stdJson); if(Array.isArray(__sp)&&__sp.length){stdPoints=__sp;}else{__hasStd=false;}}catch(eSP){__hasStd=false;}}
+            if(!__hasStd){
+                // 旧记录未结构化保存标准品测点：清空当前测点值，避免用当前其他测点重算旧记录；行数无法还原，标注不可完整恢复定量。
+                stdPoints=stdPoints.map(function(){return {conc:NaN,ct:NaN};});
+            }
+            renderStd();
+            for(var k in rec){
+                if(k===rk||k==='__tbScore'||k==='__stdJson') continue;
+                var e=document.getElementById(k);
+                if(!e) continue;
+                var t=(e.type||'').toLowerCase();
+                if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                else{e.value=(rec[k]==null?'':rec[k]);}
+            }
+            // 标准品输入有 id 后其值已随快照恢复；按 id 回写数组，保证定量标准曲线用回放时的标准品数据重算。
+            stdPoints.forEach(function(p,si){
+                var ce=document.getElementById('stdConc'+si), te=document.getElementById('stdCt'+si);
+                p.conc=(ce&&ce.value!=='')?parseFloat(ce.value):NaN;
+                p.ct=(te&&te.value!=='')?parseFloat(te.value):NaN;
+            });
+            calcQuant();
+            interpretQual(); // 回放须同时重算定性判读，避免输入与结论错位
+            if(!__hasStd){
+                var __qr=document.getElementById('quantResult');
+                if(__qr) __qr.innerHTML='<div class="tip-box tip-warn">该历史记录未保存标准品测点快照，定量结果不可完整恢复；请重新录入标准品后拟合。</div>'+__qr.innerHTML;
+            }
             }catch(e2){}
             __pcr_ct_interpretation_skip=false;
         });
@@ -699,7 +723,7 @@ function __pcr_ct_interpretationExport(){
 }
 function __pcr_ct_interpretationPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#pcr_ct_interpretationPresets',[{label:'默认参数',labelEn:'Default',values:{'ctSample':'25', 'ctRef':'20', 'ctNeg':'0', 'ctPos':'22', 'cutoff':'40', 'unknownCt':'26'}},{"label":"强阳性","labelEn":"Strong positive","values":{"ctSample":"18","ctRef":"20","ctNeg":"0","ctPos":"22","cutoff":"40","unknownCt":"26"}},{"label":"灰区（Ct 39）","labelEn":"Gray zone (Ct 39)","values":{"ctSample":"39","ctRef":"20","ctNeg":"0","ctPos":"22","cutoff":"40","unknownCt":"26"}},{"label":"阴性","labelEn":"Negative","values":{"ctSample":"42","ctRef":"20","ctNeg":"0","ctPos":"22","cutoff":"40","unknownCt":"26"}}],function(){ calcQuant(); });
+    TBKit.preset.bar('#pcr_ct_interpretationPresets',[{label:'默认参数',labelEn:'Default',values:{'ctSample':'25', 'ctRef':'20', 'ctNeg':'0', 'ctPos':'22', 'cutoff':'40', 'unknownCt':'26'}},{"label":"强阳性","labelEn":"Strong positive","values":{"ctSample":"18","ctRef":"20","ctNeg":"0","ctPos":"22","cutoff":"40","unknownCt":"26"}},{"label":"灰区（Ct 39）","labelEn":"Gray zone (Ct 39)","values":{"ctSample":"39","ctRef":"20","ctNeg":"0","ctPos":"22","cutoff":"40","unknownCt":"26"}},{"label":"阴性","labelEn":"Negative","values":{"ctSample":"42","ctRef":"20","ctNeg":"0","ctPos":"22","cutoff":"40","unknownCt":"26"}}],function(){ interpretQual(); calcQuant(); });
 }
 var __pcr_ct_interpretation_f0=(typeof calcQuant==='function')?calcQuant:null;
 if(__pcr_ct_interpretation_f0){
