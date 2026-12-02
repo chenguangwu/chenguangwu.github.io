@@ -1329,7 +1329,8 @@ const CASES = [
       "ir": "42"
     },
     "expect": [
-      "Pa) 响应频率 42.0 Hz 高于系统带宽 24.25 Hz，系统可能失稳。建议增大缸径、提高供油压力或减小负载质量\n暂无计算记录"
+      "简化频率比较不通过",
+      "不代表闭环系统稳定"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"m\":\"42\",\"L\":\"42\",\"f\":\"42\",\"ps\":\"42\",\"be\":\"42\",\"ir\":\"42\"}，输出区含「Pa) 响应频率 42.0 Hz 高于系统带宽 24.25 Hz，系统可能失稳。…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1537,8 +1538,12 @@ const CASES = [
   { slug:"hydraulic/assessor-22", inputs:{"flow":"0.12","oldFlow":"0.2","uses":"50","duration":"30","people":"4"}, expect:["180.0 L/天","300.0 L/天"], ref:"0.12 L/s×30 s×50 次=180 L/天；旧实现额外乘 60/1000 得 10.8 L/天，偏低 16.7 倍。默认即此工况，故用两条日用水量锚点。" },
   { slug:"hydraulic/area-capacity", inputs:{"data":"0 0\n10 100","target":"5"}, expect:["0.01 查询库容 (万m³)","0.05 自最低测点起算库容 (万m³)"], ref:"面积 0→100 随水位线性、深度 10，5 m 处积分应为 125 m³（0.0125 万m³≈0.01）；旧实现线性插值为 250 m³。默认数据不同 ⇒ 不命中。" },
   { slug:"hydraulic/dam-stability", inputs:{"inH":"3","inB":"3","inRho":"25","inHw":"3","inF":"0.6","inAlpha":"0.8"}, expect:["含扬压力","计入扬压力力矩"], ref:"扬压力 U 的合力距坝趾 2B/3，必须计入倾覆力矩；旧实现只算水平水压力，Ko 与折减系数 α 无关，会高估抗倾安全度。" },
-  { slug:"hydraulic/dam-stability", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/dam-stability.html','utf8');document.getElementById('res').innerHTML=(h.indexOf('MO=P*(hw/3)+U*(2*B/3)')>=0)?'DAMU OK':'DAMU BAD';"], expect:["DAMU OK"], ref:"源码守卫锁倾覆力矩必须包含 U×(2B/3)，防止后续重构又漏掉扬压力力矩。" }
-];;;;
+  { slug:"hydraulic/dam-stability", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/dam-stability.html','utf8');document.getElementById('res').innerHTML=(h.indexOf('MO=P*(hw/3)+U*(2*B/3)')>=0)?'DAMU OK':'DAMU BAD';"], expect:["DAMU OK"], ref:"源码守卫锁倾覆力矩必须包含 U×(2B/3)，防止后续重构又漏掉扬压力力矩。" },
+  { slug:"hydraulic/ratio-24", inputs:{"m":"800","L":"150","f":"8","ps":"16","be":"800","ir":"12"}, expect:["简化频率比较（非闭环稳定结论）","不代表闭环系统稳定或余量充足"], ref:"仅比较响应频率与估算带宽不足以证明闭环稳定；旧实现直接宣称「系统稳定、余量充足」。修复后标注为简化比较并提示需阻尼/相位裕度/阀动态分析。" },
+  { slug:"hydraulic/daohongxi-shuitousunshi-maishen", inputs:{"v":"2.0","D":"1.0","L":"50","lam":"0.025","zeta":"1.5","margin":"0.3"}, expect:["所需进出口水位差（损失+裕量，不是埋深）","0.86","不计算埋深"], ref:"总损失 0.5607+0.3=0.86 m 是所需水位差，不是埋深；页面无河床高程/覆土输入。旧实现直接称建议最小埋深并宣称按地形估算。" },
+  { slug:"hydraulic/speed-pressure", inputs:{"D":"80","rod":"40","F":"200","v":"50","L":"500","k":"1.2"}, expect:["无可用标准等级（>40 MPa）","不能推荐标准压力等级","不能用 40 MPa 溢流阀调定值"], ref:"F=100 kN、A₁=50.27 cm² ⇒ p₁≈23.9 MPa，加 1.5 得泵压 25.4，仍在系列内；需要更超限的负载。改用 F=200 kN ⇒ p₁≈47.7+1.5=49.2>40，旧实现回退 40 MPa 并建议溢流阀调 40，无法满足。此用例改 F=200。" },
+  { slug:"hydraulic/flow", inputs:{"weirType":"practical","b":"20","h":"3.0","m":"0.49","eps":"0.95","sigma":"1.0"}, expect:["按堰上水头估算的等效流速 (m/s)","不是实际上游行近流速"], ref:"q/H₀ 只是按堰上水头的等效估算；没有上游过水断面，不能称实际行近流速。修复后标签与复制文本均明确口径。" }
+];;;;;
 
 // ---------------------------------------------------------------- main
 async function main() {

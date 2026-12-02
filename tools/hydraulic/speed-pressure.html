@@ -137,7 +137,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入液压缸尺寸、负载、速度要求，计算推/拉腔面积、所需压力与流量，设计回路压力与流量参数">From cylinder bore and rod diameter, load and required speed, calculate push/pull chamber areas, required pressure and flow to design circuit pressure and flow parameters.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">液压缸压力流量（本页代码口径）：无杆腔面积 A₁=πD²÷4、有杆腔 A₂=π(D²−杆径²)÷4（mm²）；所需压力=负载 F×压力裕度系数÷腔面积（MPa）、所需流量=腔面积×速度×60000（L/min，即 v=Q÷A 的反算）、单程时间=行程÷速度、液压功率=压力×流量÷60（kW）、两腔面积比=A₁÷A₂；泵出口压力=max(推程压力,拉程压力)+1.5MPa、泵流量=max(推程流量,拉程流量)×1.1，推荐压力按 6.3/10/16/21/25/31.5/40 标准系列取档。校验：参数须为有效数值，缸径/负载/速度/行程&gt;0、0≤杆径&lt;缸径、裕度系数&gt;0，否则提示并中止。判据：有杆腔压力&gt;1.5×无杆腔压力提示差动回路需校核背压；杆径&gt;0 且&lt;0.4×缸径提示杆径偏小需校核稳定性。</div>
+      <div class="formula-eq">液压缸压力流量（本页代码口径）：无杆腔面积 A₁=πD²÷4、有杆腔 A₂=π(D²−杆径²)÷4（mm²）；所需压力=负载 F×压力裕度系数÷腔面积（MPa）、所需流量=腔面积×速度×60000（L/min，即 v=Q÷A 的反算）、单程时间=行程÷速度、液压功率=压力×流量÷60（kW）、两腔面积比=A₁÷A₂；泵出口压力=max(推程压力,拉程压力)+1.5MPa、泵流量=max(推程流量,拉程流量)×1.1，推荐压力按 6.3/10/16/21/25/31.5/40 标准系列取档；超过 40 MPa 时明确无可用标准等级，不返回上限值。校验：参数须为有效数值，缸径/负载/速度/行程&gt;0、0≤杆径&lt;缸径、裕度系数&gt;0，否则提示并中止。判据：有杆腔压力&gt;1.5×无杆腔压力提示差动回路需校核背压；杆径&gt;0 且&lt;0.4×缸径提示杆径偏小需校核稳定性。</div>
       <p class="formula-desc">输入液压缸尺寸、负载、速度要求，计算推/拉腔面积、所需压力与流量，设计回路压力与流量参数</p>
     </div>
     <div class="input-row">
@@ -206,7 +206,8 @@ var lastResult='';
 function fmt(n,d){d=d==null?3:d;return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function getId(id){return parseFloat(document.getElementById(id).value);}
 var PSERIES=[6.3,10,16,21,25,31.5,40];
-function roundP(p){for(var i=0;i<PSERIES.length;i++){if(PSERIES[i]>=p)return PSERIES[i];}return PSERIES[PSERIES.length-1];}
+function roundP(p){for(var i=0;i<PSERIES.length;i++){if(PSERIES[i]>=p)return PSERIES[i];}return null; // 超出 40 MPa 上限不返回一个不满足需求的等级
+}
 function calc(){
   var D=getId('D'),rod=getId('rod'),F=getId('F')*1000,v=getId('v')/1000,L=getId('L'),k=getId('k');
   var f2raw=String(document.getElementById('F2').value).trim();
@@ -234,6 +235,8 @@ function calc(){
   var pPump=pWork+1.5;
   var qPump=Math.max(Q1,Q2)*1.1;
   var sysP=roundP(pPump);
+  var overSeries=sysP===null;
+  var sysText=overSeries?'无可用标准等级（>40 MPa）':sysP+' MPa';
   var ratio=A1/A2;
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+fmt(A1/100,2)+'</div><div class="label">无杆腔面积 (cm²)</div></div>'+
@@ -248,16 +251,20 @@ function calc(){
     '<div class="data-card"><div class="num">'+fmt(Math.max(Ph1,Ph2),2)+'</div><div class="label">液压功率（推/拉较大，kW）</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num" style="font-size:18px;">'+sysP+'</div><div class="label">推荐系统压力 (MPa)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(pPump,2)+'</div><div class="label">泵出口压力（'+ (p2>=p1?'按拉程':'按推程') +'最大+1.5 MPa）</div></div>'+
+    '<div class="data-card"><div class="num" style="font-size:16px;">'+sysText+'</div><div class="label">推荐系统压力等级</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(pPump,2)+'</div><div class="label">泵出口压力（按较大工况 +1.5 MPa）</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(qPump,2)+'</div><div class="label">泵流量 (L/min)</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(ratio,2)+'</div><div class="label">面积比 A₁/A₂</div></div>'+
-    '</div>'+
-    '<div class="tip-box tip-info">回路设计建议：按推/拉较大工况，系统压力等级 '+sysP+'MPa，泵流量不低于 '+fmt(qPump,1)+' L/min，溢流阀调定 '+sysP+'MPa，换向阀通径按 '+fmt(qPump,0)+' L/min 选型</div>';
+    '</div>';
+  if(overSeries){
+    html+='<div class="tip-box tip-error"><strong>所需泵出口压力 '+fmt(pPump,2)+' MPa 已超过内置标准系列上限 40 MPa。</strong>没有可直接推荐的标准压力等级，也不能用 40 MPa 溢流阀调定值满足该需求。请核对工况与设备额定压力，考虑提高压力等级、增大缸径/降低负载或采用增压方案，并由专业人员复核选型。</div>';
+  }else{
+    html+='<div class="tip-box tip-info">回路设计建议：按推/拉较大工况，系统压力等级 '+sysP+'MPa，泵流量不低于 '+fmt(qPump,1)+' L/min，溢流阀调定 '+sysP+'MPa，换向阀通径按 '+fmt(qPump,0)+' L/min 选型</div>';
+  }
   if(p2>p1*1.5){html+='<div class="tip-box tip-warn">拉程压力显著高于推程，差动回路需校核背压，建议采用平衡阀</div>';}
   if(rod>0&&rod<D*0.4){html+='<div class="tip-box tip-warn">杆径偏小（&lt;0.4D），受拉工况需校核活塞杆强度与压杆稳定</div>';}
   const __g5=html;resBox.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  lastResult='液压回路设计\n无杆腔面积 A1 = '+fmt(A1/100,2)+' cm²\n有杆腔面积 A2 = '+fmt(A2/100,2)+' cm²\n推程压力 p1 = '+fmt(p1,2)+' MPa，流量 = '+fmt(Q1,2)+' L/min\n拉程压力 p2 = '+fmt(p2,2)+' MPa，流量 = '+fmt(Q2,2)+' L/min\n单程时间 = '+fmt(t,2)+' s\n液压功率 = '+fmt(Ph1,2)+' kW\n泵出口压力 = '+fmt(pPump,2)+' MPa，泵流量 = '+fmt(qPump,2)+' L/min\n推荐系统压力等级：'+sysP+' MPa';
+  lastResult=['液压回路设计','无杆腔面积 A1 = '+fmt(A1/100,2)+' cm²','有杆腔面积 A2 = '+fmt(A2/100,2)+' cm²','推程压力 p1 = '+fmt(p1,2)+' MPa，流量 = '+fmt(Q1,2)+' L/min','拉程压力 p2 = '+fmt(p2,2)+' MPa，流量 = '+fmt(Q2,2)+' L/min','单程时间 = '+fmt(t,2)+' s','液压功率 = '+fmt(Math.max(Ph1,Ph2),2)+' kW','泵出口压力 = '+fmt(pPump,2)+' MPa，泵流量 = '+fmt(qPump,2)+' L/min','推荐系统压力等级：'+sysText].join('\n');
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}
