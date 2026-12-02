@@ -288,31 +288,40 @@
 </div>
 <script>
 function calc(){
-// DETCLR：核心检测值留空时不得给出合格/优秀评级
-var __dtReq=['thickness'];
-if(__dtReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写涂层厚度</p>';return;}
-
   var adhMethod=document.getElementById('adhesionMethod').value;
   var crossGrade=parseInt(document.getElementById('crosscutGrade').value);
-  var pulloffVal=parseFloat(document.getElementById('pulloffVal').value)||0;
   var tapeGrade=parseInt(document.getElementById('tapeGrade').value,10);
-  var thickness=parseFloat(document.getElementById('thickness').value)||0;
-  var stdThickness=parseFloat(document.getElementById('stdThickness').value)||0;
-  var thickTol=parseFloat(document.getElementById('thickTolerance').value)||0;
   var hardMethod=document.getElementById('hardnessMethod').value;
   var pencilGrade=document.getElementById('pencilGrade').value;
-  var vickersVal=parseFloat(document.getElementById('vickersVal').value)||0;
-  var nanoVal=parseFloat(document.getElementById('nanoVal').value)||0;
   var coatingType=document.getElementById('coatingType').value;
   var reqLevel=parseInt(document.getElementById('reqLevel').value);
+  function __numRaw(id){var e=document.getElementById(id);var s=e?String(e.value==null?'':e.value).trim():'';return s===''?NaN:parseFloat(s);}
+  var pulloffVal=__numRaw('pulloffVal');
+  var thickness=__numRaw('thickness');
+  var stdThickness=__numRaw('stdThickness');
+  var thickTol=__numRaw('thickTolerance');
+  var vickersVal=__numRaw('vickersVal');
+  var nanoVal=__numRaw('nanoVal');
 
-  /* 显示/隐藏对应输入 */
+  /* 显示/隐藏对应输入（先切换面板，不受测量值是否填写影响） */
   document.getElementById('crosscutRow').style.display=adhMethod==='crosscut'?'':'none';
   document.getElementById('pulloffRow').style.display=adhMethod==='pulloff'?'':'none';
   document.getElementById('tapeRow').style.display=adhMethod==='tape'?'':'none';
   document.getElementById('pencilRow').style.display=hardMethod==='pencil'?'':'none';
   document.getElementById('vickersRow').style.display=hardMethod==='vickers'?'':'none';
   document.getElementById('nanoRow').style.display=hardMethod==='nano'?'':'none';
+
+// DETCLR：核心检测值留空时不得给出合格/优秀评级
+if(!isFinite(thickness)||thickness<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写涂层厚度</p>';return;}
+
+  /* 按所选方法校验必需测量值，缺项不出评分、不按 0 计入 */
+  var __missing=[];
+  if(adhMethod==='pulloff'&&!isFinite(pulloffVal))__missing.push('拉拔附着力');
+  if(hardMethod==='vickers'&&!isFinite(vickersVal))__missing.push('维氏硬度值');
+  if(hardMethod==='nano'&&!isFinite(nanoVal))__missing.push('纳米压痕硬度');
+  if(!isFinite(stdThickness)||stdThickness<=0)__missing.push('标准要求厚度');
+  if(!isFinite(thickTol)||thickTol<0)__missing.push('厚度允差');
+  if(__missing.length){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 以下测量值待录入：'+__missing.join('、')+'；补全前不给出评分与合规判定。</p>';return;}
 
   /* === 结合力评分 (0-100) === */
   var adhScore,adhLevel,adhPass;
