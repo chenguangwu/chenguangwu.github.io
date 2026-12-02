@@ -2371,6 +2371,13 @@ const CASES = [
   },
   {
     slug: "finance/gold-price-calculator",
+    inputs: { goldPrice: "650", weightInput: "10", discountRate: "100" },
+    clicks: ["switchGTab('purity');document.getElementById('goldPrice').value='600';calcAll();var p=document.getElementById('purityResult').innerHTML;document.getElementById('__tbProbe').textContent='GOLDPUR '+(p.indexOf('450.05')>=0&&p.indexOf('487.55')<0?'OK':'BAD');"],
+    expect: ["GOLDPUR OK"],
+    ref: "纯度对照表在金价变更后须随当前可见表刷新：650→600 后 18K(0.75) 每克 = 600/0.9999×0.75 = 450.05，不应残留旧价 487.55；无效输入时旧纯度表清空。",
+  },
+  {
+    slug: "finance/gold-price-calculator",
     inputs: { goldPrice: "1e308", weightInput: "1e308", discountRate: "100", usdRate: "" },
     clicks: ["calcAll();var h=String(document.getElementById('priceResult').innerHTML);document.getElementById('__tbProbe').textContent='GOLDOFL '+(h.indexOf('超出可表示范围')>=0&&h.indexOf('¥ 0.00')<0?'OK':'BAD');"],
     expect: ["GOLDOFL OK"],
