@@ -51,6 +51,32 @@ const CASES = [
     ref: "v=1.2、D=0.6、L=30（λ=0.025、Σζ=1.5 保持默认） → 速度水头 v²/2g=1.44/19.62=0.0734 m；h_f=λ(L/D)·v²/2g=0.025×(30/0.6)×0.0734=0.0917 m；h_j=1.5×0.0734=0.1101 m；总损失 0.2018 m。默认态 v=2.0/D=1.0/L=50 → 0.2548/0.3058/0.5607，三条均不命中。原用例注入 v0/v1 为页面不存在的老 id（现为 v/D/L/lam/zeta/margin），注入无效且 v0=2.0、v1=50 恰等于默认值 ⇒ 三项全是默认态字面值；已改真实 id 与非默认值。",
   },
   {
+    slug: "hydraulic/continuity-pipe",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/continuity-pipe.html','utf8');var head=h.slice(0,h.indexOf('</head>'));var ok=head.indexOf('不可压缩')>=0&&head.indexOf('A₁v₁ = A₂v₂')>=0&&head.indexOf('变径管按流量守恒求各段流速。')<0;document.getElementById('res').innerHTML=ok?'CCPIPE OK':'CCPIPE BAD';"],
+    expect: ["CCPIPE OK"],
+    ref: "旧摘要先写「按 A₁v₁=A₂v₂ 求变径后流速」又重复「变径管按流量守恒求各段流速」；修复后合并为一条，并补满管、单相、不可压缩适用前提。默认页仍含重复句 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/flow-rate",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/flow-rate.html','utf8');var ok=h.indexOf('tabbtn-pipe')>=0&&h.indexOf('tabbtn-channel')>=0&&h.indexOf('aria-selected')>=0&&h.indexOf('<div class=mode-tab active')<0;document.getElementById('result').innerHTML=ok?'FTRATE OK':'FTRATE BAD';"],
+    expect: ["FTRATE OK"],
+    ref: "管道/明渠切换旧为无焦点、无按键、无 aria-selected 的 div；修复后改为原生 button + role=tab + aria-selected/aria-controls，键盘可 Tab/Enter/Space 切换。源码守卫锁标签与选中语义。",
+  },
+  {
+    slug: "hydraulic/flow-pipeline",
+    inputs: { q: "20", v: "1", L: "1000", n: "0.013", local: "10" },
+    expect: ["5046", "没有可直接推荐的单一标准管径", "双管/多管并联"],
+    ref: "Q=20 m³/s、v=1 m/s ⇒ 理论 D=√(4×20/π)=5.046 m=5046 mm，超过内置最大 3000 mm；旧实现回退 3000 mm 并仍标「推荐标准管径」，实际流速 2.83 m/s 不满足目标。修复后明确无单一内置规格、建议更大规格/多管并联，不再给 3000 推荐。默认 Q=2/v=1.5 正常 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/qudao-buchong-buyu-liusu",
+    inputs: { R: "0.8", S: "0.0005", n: "0.025", vmax: "0.2", vmin: "1.5" },
+    expect: ["不冲流速 vmax 不能小于不淤流速 vmin"],
+    ref: "不冲上限 0.2 小于不淤下限 1.5 属矛盾阈值；旧实现仍给单一冲淤判断。修复后拒绝并提示先修正顺序。默认 1.5/0.3 正常 ⇒ 不命中。",
+  },
+  {
     slug: "hydraulic/qudao-buchong-buyu-liusu",
     inputs: {},
     expect: ["落在输入阈值区间（参考）", "适用条件与使用边界", "回水、变坡、非均匀流"],
