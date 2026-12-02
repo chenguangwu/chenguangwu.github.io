@@ -16,3 +16,5 @@
   - 移除无内容的「预设」页签按钮（`__basic_auth_generatorPresets()` 本就为空）。
 - **验证证据**：`node scripts/verify_it_calc.js basic-auth-generator` 11/11 通过；`BAAHIST` 断言历史 mount 段不含 `generate()`/控件回填；`BAAENC` 断言空令牌守卫、孤立代理字符提示与 `catch(eu)` 同时存在；既有冒号/空密码护栏用例保持通过。
 - **剩余限制**：无效 Unicode 输入路径需真机浏览器实测；未新增任何凭据持久化；英文态新提示串未补第三层字典（运行时 `__basicL` 三元已带英文分支）。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

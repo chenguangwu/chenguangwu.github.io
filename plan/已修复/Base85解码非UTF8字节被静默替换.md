@@ -12,3 +12,5 @@
   - 页面输出框下方新增 `#b85Notice` 提示区。
 - **验证证据**：`node scripts/verify_it_calc.js base85-encode` 11/11 通过；新增 `B85UTF8` 用例解码 `<~s8W-!~>` → `ff ff ff ff` 且提示命中（Python `a85decode` 独立核对 `ffffffff`）。
 - **剩余限制**：合法文本与非 UTF-8 混合内容的往返、真机 Hex 复制/展示未在沙箱实测。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->
