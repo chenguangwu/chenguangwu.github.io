@@ -291,14 +291,23 @@ function calc(){
     loadDesc='体重 '+bw+' kg + 附加负重 '+addedV+' kg = '+load.toFixed(1)+' kg';
   }
 
+  var oneRep=reps===1;
   var epley=load*(1+reps/30);
   var brzyckiOk=reps<=15;
   var brzycki=brzyckiOk?load*36/(37-reps):NaN;
-  var avg=brzyckiOk?(epley+brzycki)/2:epley;
+  var avg=oneRep?load:(brzyckiOk?(epley+brzycki)/2:epley);
   var ratio=avg/bw;
   var moveName=move==='pushup'?'俯卧撑':'引体向上';
 
   var warn=brzyckiOk?'':'<p style="color:var(--warning);">⚠️ 次数 &gt;15：Brzycki 的 36/(37-次数) 在此区间快速发散（接近 37 次时为无穷大、超过 37 次变负值），本次只用 Epley 公式推算，未取两式均值。</p>';
+  var formulaP;
+  if(oneRep){
+    formulaP='<p><strong>Epley 公式：</strong>'+epley.toFixed(1)+' kg　<strong>Brzycki 公式：</strong>'+brzycki.toFixed(1)+' kg　（单次力竭：实测负荷即 1RM，公式不再上调）</p>';
+  }else if(brzyckiOk){
+    formulaP='<p><strong>Epley 公式：</strong>'+epley.toFixed(1)+' kg　<strong>Brzycki 公式：</strong>'+brzycki.toFixed(1)+' kg（取均值 '+avg.toFixed(1)+' kg）</p>';
+  }else{
+    formulaP='<p><strong>Epley 公式：</strong>'+epley.toFixed(1)+' kg　<strong>Brzycki 公式：</strong>不参与（次数 &gt;15，公式发散）</p>';
+  }
 
   var ratioDesc;
   if(move==='pullup'){
@@ -316,13 +325,13 @@ function calc(){
   }
 
   const __g3='<div class="stat-grid">'+
-      '<div class="stat-card"><div class="val">'+avg.toFixed(1)+'</div><div class="lbl">推算 1RM（kg）</div></div>'+
+      '<div class="stat-card"><div class="val">'+avg.toFixed(1)+'</div><div class="lbl">'+(oneRep?'实测 1RM（kg）':'推算 1RM（kg）')+'</div></div>'+
       '<div class="stat-card"><div class="val" style="color:'+ratioDesc.c+';">'+ratio.toFixed(2)+'</div><div class="lbl">相对力量（1RM/体重）</div></div>'+
       '<div class="stat-card"><div class="val" style="color:var(--text-secondary);">'+load.toFixed(1)+'</div><div class="lbl">单次负荷（kg）</div></div>'+
     '</div>'+
     '<p><strong>动作：</strong>'+moveName+'　<strong>力竭次数：</strong>'+reps+' 次</p>'+
     '<p><strong>负荷计算：</strong>'+loadDesc+'</p>'+
-    '<p><strong>Epley 公式：</strong>'+epley.toFixed(1)+' kg　<strong>Brzycki 公式：</strong>'+(brzyckiOk?brzycki.toFixed(1)+' kg（取均值 '+avg.toFixed(1)+' kg）':'不参与（次数 &gt;15，公式发散）')+'</p>'+
+    formulaP+
     '<p style="margin-top:6px;"><strong>力量评级：</strong><span style="color:'+ratioDesc.c+';font-weight:600;">'+ratioDesc.l+'</span>（相对力量 '+ratio.toFixed(2)+' 倍体重）</p>'+
     warn+
     '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">提示：1RM 为该动作一次性最大负荷的推算值，可用于设定训练强度（如 70%–80% 1RM 用于增肌）。</p>';res.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
@@ -337,9 +346,10 @@ function copyResult(){
   var _add=parseFloat(document.getElementById('added').value)||0;
   if(move==='pushup'){load=bw*parseFloat(document.getElementById('posture').value)+_add;}
   else{load=bw+_add;}
-  var avg=reps<=15?(load*(1+reps/30)+load*36/(37-reps))/2:load*(1+reps/30);
+  var oneRep=reps===1;
+  var avg=oneRep?load:(reps<=15?(load*(1+reps/30)+load*36/(37-reps))/2:load*(1+reps/30));
   var moveName=move==='pushup'?'俯卧撑':'引体向上';
-  var txt=moveName+' 1RM 推算\n体重：'+bw+'kg  次数：'+reps+'\n单次负荷：'+load.toFixed(1)+'kg\n推算1RM：'+avg.toFixed(1)+'kg\n相对力量：'+(avg/bw).toFixed(2)+' 倍体重';
+  var txt=moveName+' '+(oneRep?'实测 1RM':'1RM 推算')+'\n体重：'+bw+'kg  次数：'+reps+'\n单次负荷：'+load.toFixed(1)+'kg\n'+(oneRep?'实测1RM':'推算1RM')+'：'+avg.toFixed(1)+'kg\n相对力量：'+(avg/bw).toFixed(2)+' 倍体重';
   ToolBox.copyText(txt, i18nText());
 }
 toggleExtra();calc();

@@ -22,6 +22,9 @@ const CASES = [
   { slug: "sports/wangqiudefenlvfenxi", inputs: { rt: "-5" }, expect: ["全场总得分需 ≥0"], ref: "全场总分负值须入错误列表并中止，不再视作缺失继续计算。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { ace: "1.5" }, expect: ["ACE 数须为整数"], ref: "ACE 计数项不接受小数。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { total: "10", bpFace: "100", bpSave: "100" }, expect: ["面对破发点数不能超过总发球分"], ref: "p4j：破发点面对数本身也是发球分，不可能超过总发球分；10 个发球分面对 100 个破发点须跨字段拦截并中止，不再计入挽救率。" },
+  { slug: "sports/wangqiudefenlvfenxi", inputs: { total: "100", ace: "8", df: "0", firstIn: "60", p1w: "30", p2w: "20", rt: "140", rw: "50", bpFace: "0", bpSave: "0" },
+    expect: ["本场无破发点样本，未评价关键分表现"],
+    ref: "破发点面对数为 0 属无关键分样本：综合指数已剔除该项，但建议文案不得再称「关键分能力强/抗压」；现无样本时明确标注未评价关键分。" },
   { slug: "sports/convert-time", inputs: { s: "600", b: "", r: "1200" }, expect: ["请填写游泳、骑车、跑步分段时间"], ref: "缺失分段留空不按 0 计，须提示缺项并清空结果。" },
   { slug: "sports/estimate-35", inputs: { intake: "-1" }, expect: ["补液量和排尿量不能为负数"], ref: "负补液量不得生成建议。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { tpm: "-1" }, expect: ["统计数据不能为负数"], ref: "负三分命中数不得生成命中率。" },
@@ -32,6 +35,8 @@ const CASES = [
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { oreb: "50", dreb: "0", tmtrb: "1", opptrb: "1" }, expect: ["个人总篮板不能超过球队总篮板"], ref: "p4j：个人篮板 50 > 球队总篮板 1 属矛盾数据，原仍算出 2500% 篮板占比；现跨字段拦截并清空篮板面板与明细。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { fgm: "4", fga: "10", tpm: "0", tpa: "0", ftm: "0", fta: "0" },
     expect: ["-0.065 百分点"], ref: "命中率 0.400 低于基准 0.465，差值须保留负号（-0.065 百分点、-14.0%），不得取绝对值显示 0.065。默认 8/18=0.444 不命中 -0.065。" },
+  { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { fgm: "" },
+    expect: ["请先填写核心统计：投篮命中"], ref: "投篮命中留空判未填写，不按 0 计入命中率/得分/GameScore；旧版空值解析为 0 后仍出 0 命中率与评分。其余核心字段为页面默认值 ⇒ 仅投篮命中缺失。" },
   { slug: "sports/yangmaiboxiaolv", inputs: { vo2: "2800", hr: "160", weight: "0" },
     expect: ["体重须留空或填写大于 0 的有限正值"], ref: "体重填 0 属无效输入，须提示并阻止输出，不得静默省略相对氧脉搏。默认 65 合法不命中。" },
   { slug: "sports/yangmaiboxiaolv", inputs: { vo2: "2800", hr: "160", weight: "" },
@@ -95,6 +100,9 @@ const CASES = [
     expect: ["93.3", "1.33"],
     ref: "Epley = 70×(1+10/30)=93.3 kg；相对力量 = 93.3/70 = 1.33（页面 toFixed(1)/toFixed(2)）",
   },
+  { slug: "sports/tester-1", inputs: { bw: "70", reps: "1", move: "pullup", added: "0" },
+    expect: ["实测 1RM（kg）", "70.0", "单次力竭：实测负荷即 1RM"],
+    ref: "力竭 1 次时本次负荷就是实测 1RM：Epley/Brzycki 不再上调（旧口径两式均值 ≈71.2 kg 高估）；卡片标注「实测 1RM」，相对力量 = 70/70 = 1.00。" },
 
   // ── 最大摄氧量 ──────────────────────────────────────────────
   {
@@ -260,6 +268,9 @@ const CASES = [
   { slug: "sports/xuerusuanyuzhiceding", inputs: { data: "120,3.2\n150,3.6\n170,4.5" },
     expect: ["⚠ 检测到 OBLA 心率（159 bpm）不高于 LT 心率（163 bpm）"],
     ref: "SF-N31：基线乳酸 3.2 偏高 ⇒ ltTarget=基线+1.0=4.2，LT 交点 150+(4.2−3.6)/(4.5−3.6)×20=163.3→163；OBLA(4.0) 交点 150+(4.0−3.6)/0.9×20=158.9→159 ⇒ 159≤163 区间上下界倒挂（Z2 上限 163 > Z3 上限 159）。现停算提示并 return。默认数据 120/1.2…178/6.5 基线 1.2 ⇒ LT 150、OBLA 170 正常，不含该串，零逃生。" },
+  { slug: "sports/xuerusuanyuzhiceding", inputs: { data: "120,4.5\n140,5.2\n160,6.0" },
+    expect: ["测点血乳酸均已高于 4.0mmol/L，缺少阈值以下基线测点"],
+    ref: "全部测点乳酸均 >4.0，无 4.0 以下基线点可插值；旧版统称「数据未达 4mmol/L」方向相反。现区分全高于/全低于/未跨越三种情形，全高于提示缺低强度测点。" },
   { slug: "sports/jianzhong-tuoshui-buye-kongzhi", inputs: { v0: "2", v1: "0" },
     expect: ["⚠ 补液系数需在合理范围（>0 且 ≤3"],
     ref: "SF-N34：补液系数填 0 ⇒ 原式补液量 = 体重差×0 = 0.00 L、分次 0 mL，即「减重 2 kg 却建议补 0 水」，误导性输出。现 B≤0 或 B>3（>3 会给出 6L 级荒唐量）拦截提示并 return。默认 v0=2/v1=1.5 ⇒ 3.00 L 正常出结果，不含该串，零逃生。" },
@@ -528,8 +539,8 @@ const CASES = [
     slug: "sports/assessor-csat",
     inputs: { satisfied: "0", neutral: "0", dissatisfied: "0",
               promoters: "0", passives: "0", detractors: "0" },
-    expect: ["无有效问卷", "无有效样本"],
-    ref: "CSAT=满意/(满意+一般+不满意) 与 NPS 分母均为 0 ⇒ 修复前输出 NaN% / NaN；应给出无有效样本提示。默认 3800/300/100 与 3200/800/200 均非零 ⇒ 两条均不命中。",
+    expect: ["无有效问卷", "无有效样本", "缺测指标：CSAT 问卷、NPS 样本"],
+    ref: "CSAT=满意/(满意+一般+不满意) 与 NPS 分母均为 0 ⇒ 修复前输出 NaN% / NaN；应给出无有效样本提示。缺测时综合建议不得再据零值判「满意度不足/推荐值偏低」，须标注缺测指标、不生成负面或总体结论。默认 3800/300/100 与 3200/800/200 均非零 ⇒ 三条均不命中。",
   },
 
   // ── Cooper 12 分钟跑（每分钟摄氧量原为 vo2max/3.5 且单位标 ml）──
@@ -788,6 +799,12 @@ const CASES = [
     ref: "注入非默认(默认 70/60/25)：出汗量 = 949 mL、出汗率 = 949/45×60 = 1.27 L/h、估算出汗占体重比 = 949/82000 = 1.16%（模型估算，非脱水诊断）。P5 卡片12：旧标签「预测出汗量/预测脱水率」已正名。默认态配比不同，三条均不命中；不整段锚页面文本，该页历史区默认即有记录，「暂无计算记录」空状态恒不出现。"
   },
   {
+    slug: "sports/estimate-22",
+    inputs: { bodyWt: "70", duration: "10", temp: "20" },
+    expect: ["运动中次数（单次）"],
+    ref: "运动 10 分钟短于 15 分钟只安排单次补水，旧标签仍固定标「每15–20min」；现按实际时长与次数显示单次，不套固定间隔。"
+  },
+  {
     slug: "sports/calc-62",
     inputs: { ab: "600", h: "160", b2: "40", b3: "8", hr: "25", bb: "65", hbp: "6", sf: "6", er: "80", pha: "190", pbb: "50" },
     expect: [".267", ".826", "ERA 4.00"],
@@ -876,6 +893,10 @@ const CASES = [
   { slug: "sports/rater-35", inputs: { match: "5", win: "-2" },
     expect: ["场次与计数须为非负整数"],
     ref: "负获胜场次不得产生负胜率并参与评分；计数项同时拦截小数。"
+  },
+  { slug: "sports/rater-35", inputs: { match: "5", win: "" },
+    expect: ["获胜场次", "场次与计数须为非负整数"],
+    ref: "获胜场次留空判未填写（NaN），不按真实全败 0 计入胜率与综合等级；旧版空值兜底为 0 出 0% 胜率。明确填 0 才是全败。"
   },
   {
     slug: "sports/time-31",
@@ -1131,6 +1152,12 @@ const CASES = [
     inputs: { data: "10,1.0\n30,2.0\n50,2.8\n70,3.5\n90,4.0\n120,4.5" },
     expect: ["26.7 最高 VE/VO2"],
     ref: "注入非默认 VE,VO2 序列：最高 VE/VO2 = 120/4.5 = 26.7。默认示例 105/3.9 = 26.9，不命中 26.7（邻近但不同）。"
+  },
+  {
+    slug: "sports/tongqibizhifenxi",
+    inputs: { data: "30,1.0\n29,1.0\n28,1.0\n27,1.0" },
+    expect: ["无法判定 VT"],
+    ref: "全程 VE/VO2 单调下降无回升：无通气阈拐点，VT 对应级/VT VE/VO2/比值卡片须显示「—」，最低点仅作独立指标，不冒充阈值；复制与历史记录同为无法判定。"
   },
   {
     slug: "sports/training-planner",
@@ -2270,6 +2297,14 @@ const CASES = [
     dumpIds: ["res"],
     expect: ["总分", "0.0"],
     ref: "明确填 0 得分是合法输入（立即得 0 分），不得按未填写处理；总分 0.0、平均分 0.0、分差 0.0。"
+  },
+  {
+    slug: "sports/taiquandao-hengti-xiapi-defen",
+    inputs: { v0: "6", v1: "4", aTry: "20", aHit: "12", bTry: "10", bHit: "5" },
+    clicks: ["swapValues()"],
+    dumpIds: ["res"],
+    expect: ["50.0%", "60.0%"],
+    ref: "互换应交换两组完整技术记录：横踢 20/12=60%、下劈 10/5=50%，互换后横踢变为 10/5=50.0%、下劈变为 20/12=60.0%；旧版只交换得分、次数留在原侧，成功率与动作错位。"
   },
   // ── 第823批：HRV 非法间期不跨点拼接 ──
   {
