@@ -471,7 +471,12 @@ function renderSupplies() {
     html += '<div class="supply-info">';
     html += '<span>预计耗尽：<b style="color:' + status.color + ';">' + dayText + '</b></span>';
     var untilThreshold = getDaysUntilThreshold(sup);
-    html += '<span>距触及阈值：<b>' + (untilThreshold === null ? '未设消耗' : (untilThreshold === 0 ? '已触及' : untilThreshold + ' 天')) + '</b></span>';
+    var touched = sup.stock <= sup.threshold;
+    var thresholdText = untilThreshold === null ? (en?'No usage set':'未设消耗')
+      : (touched ? (en?'Reached':'已触及')
+      : (untilThreshold === 0 ? (en?'Less than one day':'不足一天')
+      : (en?untilThreshold+' days':untilThreshold+' 天')));
+    html += '<span>距触及阈值：<b>' + thresholdText + '</b></span>';
     html += '<span>阈值库存可维持：<b>' + (sup.rate <= 0 ? '—' : getReorderCycle(sup) + ' 天') + '</b></span>';
     html += '</div>';
     html += '<div style="margin-top:6px;"><div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">库存水平</div>';
@@ -632,14 +637,15 @@ function __supplyTable(){
   var t0=document.getElementById('supTh0'),t1=document.getElementById('supTh1'),t2=document.getElementById('supTh2'),t3=document.getElementById('supTh3'),t4=document.getElementById('supTh4'),t5=document.getElementById('supTh5');
   var title=document.getElementById('supTableTitle'),tb=document.getElementById('supTbody');
   if(!t0||!tb) return;
-  t0.textContent=en?'#':((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No.":"序号");t1.textContent=en?'Item':'用品';t2.textContent=en?'Unit':'单位';t3.textContent=en?'Stock':'库存';t4.textContent=en?'Monthly use':'月消耗';t5.textContent=en?'Days left':'预计耗尽(天)';
+  t0.textContent=en?'#':((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No.":"序号");t1.textContent=en?'Item':'用品';t2.textContent=en?'Unit':'单位';t3.textContent=en?'Stock':'库存';t4.textContent=en?'Rate / period':'速率/周期';t5.textContent=en?'Days left':'预计耗尽(天)';
   title.textContent=en?'Supply list':'用品清单';
   var list=supplies||[];
-  if(!list.length){list=[{name:'洗洁精',unit:'瓶',stock:3,rate:0.5,period:'month'},{name:'抽纸',unit:'提',stock:6,rate:2,period:'month'},{name:'洗衣液',unit:'瓶',stock:2,rate:0.3,period:'month'}];}
+  if(!list.length){ tb.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--text-muted);">'+(en?'No supplies yet':'暂无用品记录')+'</td></tr>'; return; }
   tb.innerHTML=list.map(function(s,i){
     var d=getDaysUntilEmpty(s);
-    var left=(d===null)?(en?'No consumption set':'未设消耗'):(d.toFixed(0)+' 天');
-    return '<tr><td>'+(i+1)+'</td><td>'+ToolBox.escHtml(s.name||'用品')+'</td><td>'+ToolBox.escHtml(s.unit||'')+'</td><td>'+(+s.stock||0)+'</td><td>'+(+s.rate||0)+'</td><td>'+left+'</td></tr>';
+    var left=(d===null)?(en?'No consumption set':'未设消耗'):(en?d.toFixed(0)+' days':d.toFixed(0)+' 天');
+    var periodName = s.period === 'week' ? (en?'/week':'/周') : (en?'/month':'/月');
+    return '<tr><td>'+(i+1)+'</td><td>'+ToolBox.escHtml(s.name||'用品')+'</td><td>'+ToolBox.escHtml(s.unit||'')+'</td><td>'+(+s.stock||0)+'</td><td>'+(+s.rate||0)+periodName+'</td><td>'+left+'</td></tr>';
   }).join('');
 }
 
@@ -656,7 +662,7 @@ function __supplyExport(){
   var en=__supplyIsEn();
   var rows=supplies.map(function(s){
     var d=getDaysUntilEmpty(s);
-    var left=(d===null)?'未设消耗':(d.toFixed(0)+' 天');
+    var left=(d===null)?(en?'No consumption set':'未设消耗'):(en?d.toFixed(0)+' days':d.toFixed(0)+' 天');
     return [s.name||'用品', s.unit||'', s.stock!=null?s.stock:'', s.rate!=null?s.rate:'', s.period||'', s.threshold!=null?s.threshold:'', left];
   });
   var t=document.createElement('table');

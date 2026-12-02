@@ -149,7 +149,7 @@
       </div>
       <div>
         <label for="pressureBasis">压力基准</label>
-        <select id="pressureBasis" onchange="convert()">
+        <select id="pressureBasis" onchange="setBasis()">
           <option value="absolute" selected>绝压（相对真空）</option>
           <option value="gauge">表压（相对大气）</option>
           <option value="differential">压差</option>
@@ -288,14 +288,30 @@ function fmt(n){
   return parseFloat(n.toPrecision(10)).toString();
 }
 
+var __pressureOk=false,__pressureBasis='absolute';
+function __syncBasis(){ var b=document.getElementById('pressureBasis'); if(b) __pressureBasis=b.value; }
+function setBasis(){ __syncBasis(); convert(); }
 function convert(){
   const v = parseFloat(document.getElementById('inputVal').value);
   const from = document.getElementById('fromUnit').value;
+  const basis=__pressureBasis;
+  const __enP=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   if(isNaN(v)){
-    const __h0=((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'<p style="color:var(--danger);">Enter a valid number.</p>':'<p style="color:var(--danger);">请输入有效数值</p>');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h0;
+    __pressureOk=false;
+    const __h0=(__enP?'<p style="color:var(--danger);">Enter a valid number.</p>':'<p style="color:var(--danger);">请输入有效数值</p>');document.getElementById('resultBox').innerHTML=__h0;
+    return;
+  }
+  if(basis==='absolute' && v<0){
+    __pressureOk=false;
+    document.getElementById('resultBox').innerHTML=(__enP?'<p style="color:var(--danger);">Absolute pressure cannot be negative; gauge/differential pressure may be negative.</p>':'<p style="color:var(--danger);">绝压不能为负数；表压/压差允许合理负值。</p>');
     return;
   }
   const base = v * factors[from];
+  if(!isFinite(base)){
+    __pressureOk=false;
+    document.getElementById('resultBox').innerHTML=(__enP?'<p style="color:var(--danger);">Result is outside the representable range; reduce the input.</p>':'<p style="color:var(--danger);">结果超出可表示范围，请减小输入或改用其他单位。</p>');
+    return;
+  }
   let html = `<p>基准：<strong>${fmt(v)} ${from}</strong> = <strong>${fmt(base)} Pa</strong></p>`;
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">';
   Object.keys(factors).forEach(k => {
@@ -303,7 +319,7 @@ function convert(){
       html += `<p>${names[k]}：<strong>${fmt(base / factors[k])} ${k}</strong></p>`;
     }
   });
-  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h1;
+  const __h1=html;__pressureOk=true;document.getElementById('resultBox').innerHTML=__h1;
 }
 
 function clearAll(){
@@ -337,6 +353,7 @@ function __pressure_converterSnap(){
     return out;
 }
 function __pressure_converterResText(){
+    if(!__pressureOk) return '';
     var r=document.querySelector('.result-box');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
@@ -436,10 +453,10 @@ function __pressure_converterExport(){
 }
 function __pressure_converterPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#pressure_converterPresets',[{label:'默认参数',labelEn:'Default',values:{'inputVal':'1', 'fromUnit':'Pa'}},
-  {"label":"轮胎 2.4 bar","labelEn":"Tire 2.4 bar","values":{"inputVal":2.4,"fromUnit":"bar"}},
-  {"label":"血压 120 mmHg","labelEn":"Blood pressure 120 mmHg","values":{"inputVal":120,"fromUnit":"mmHg"}},
-  {"label":"气瓶 15 MPa","labelEn":"Cylinder 15 MPa","values":{"inputVal":15,"fromUnit":"MPa"}}],function(){ convert(); });
+    TBKit.preset.bar('#pressure_converterPresets',[{label:'默认参数',labelEn:'Default',values:{'inputVal':'1', 'fromUnit':'Pa','pressureBasis':'absolute'}},
+  {"label":"轮胎 2.4 bar","labelEn":"Tire 2.4 bar","values":{"inputVal":2.4,"fromUnit":"bar","pressureBasis":"gauge"}},
+  {"label":"血压 120 mmHg","labelEn":"Blood pressure 120 mmHg","values":{"inputVal":120,"fromUnit":"mmHg","pressureBasis":"gauge"}},
+  {"label":"气瓶 15 MPa","labelEn":"Cylinder 15 MPa","values":{"inputVal":15,"fromUnit":"MPa","pressureBasis":"gauge"}}],function(){ __syncBasis(); convert(); });
 }
 var __pressure_converter_f0=(typeof convert==='function')?convert:null;
 if(__pressure_converter_f0){

@@ -248,15 +248,18 @@ function syncUI(){
   document.getElementById('startBtn').textContent=state.running?'暂停':(state.elapsed>0?'继续':'开始');
 }
 function switchMode(m){
-  if(state.running){ToolBox.showToast(i18nText('toast.msg630'),'warning');return;}
+  if(state.running){ToolBox.showToast(i18nText('toast.msg630'),'warning');return false;}
   state.mode=m;state.elapsed=0;state.frozen=0;state.laps=[];
   syncUI();render();save();
+  return true;
 }
 function applyTarget(){
-  var rawM=Number(document.getElementById('setMin').value);
-  var rawS=Number(document.getElementById('setSec').value);
-  if(!Number.isInteger(rawM)||rawM<0||!Number.isInteger(rawS)||rawS<0||rawS>59){
-    ToolBox.showToast('请输入非负整数分钟、0–59 秒', 'warning');return;
+  var minEl=document.getElementById('setMin'), secEl=document.getElementById('setSec');
+  var mRaw=String(minEl.value==null?'':minEl.value).trim(), sRaw=String(secEl.value==null?'':secEl.value).trim();
+  if(mRaw===''||sRaw===''){ToolBox.showToast('请输入分钟与秒','warning');return;}
+  var rawM=Number(mRaw), rawS=Number(sRaw);
+  if(!Number.isInteger(rawM)||rawM<0||rawM>999||!Number.isInteger(rawS)||rawS<0||rawS>59){
+    ToolBox.showToast('请输入 0–999 非负整数分钟、0–59 秒', 'warning');return;
   }
   var m=rawM, sc=rawS;
   // 0 秒目标会让「开始」立即完成并响铃；至少要求 1 秒
@@ -332,6 +335,7 @@ function resetTimer(){
   ToolBox.showToast(i18nText());
 }
 function addLap(){
+  if(state.running) state.elapsed=curElapsed();
   var prev=state.laps.length?state.laps[state.laps.length-1].total:0;
   state.laps.push({total:state.elapsed,split:state.elapsed-prev});
   renderLaps();save();
@@ -392,10 +396,11 @@ function onFinish(){
   }catch(e){}
 }
 function applyTimerPreset(kind){
-  if(kind==='pomodoro'){switchMode('down');quickSet(25);}
-  else if(kind==='meeting'){switchMode('down');quickSet(15);}
-  else if(kind==='workout'){switchMode('down');quickSet(10);}
-  else return;
+  var min = kind==='pomodoro'?25:(kind==='meeting'?15:(kind==='workout'?10:null));
+  if(min==null) return;
+  // 运行中 switchMode 会拒绝切换；切换失败时中止预设，避免继续 quickSet 把正在计时的任务清零重启
+  if(!switchMode('down')) return;
+  quickSet(min);
 }
 function __timerExport(){
   if(typeof TBKit==='undefined')return;

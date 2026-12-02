@@ -246,17 +246,28 @@ function applyCountdownPreset(kind){
   document.getElementById('eventName').value = name;
   setTarget();
 }
+function __cdResetTable(){
+  var t=document.getElementById('cdTable');
+  if(t){ t.style.display='none'; var tb=t.querySelector('tbody'); if(tb) tb.innerHTML=''; var th=t.querySelector('thead'); if(th) th.innerHTML=''; }
+}
 function setTarget(){
   var d=document.getElementById('targetDate').value;
   var t=document.getElementById('targetTime').value||'00:00';
   if(!d){ToolBox.showToast(i18nText('toast.msg945'),'error');return;}
   var dt=new Date(d+'T'+t+':00');
   if(isNaN(dt.getTime())){ToolBox.showToast(i18nText('toast.msg413'),'error');return;}
+  // 夏令时跳变：浏览器会把不存在的本地时刻自动顺延；核对构造结果与输入的年月日时分，不一致则提示修改，避免表单显示时间与实际目标不符
+  var dp=d.split('-'), tp=t.split(':');
+  var yy=+dp[0], moo=+dp[1]-1, daa=+dp[2], hhh=+tp[0], mmm=+tp[1];
+  if(dt.getFullYear()!==yy||dt.getMonth()!==moo||dt.getDate()!==daa||dt.getHours()!==hhh||dt.getMinutes()!==mmm){
+    ToolBox.showToast(__cdIsEn()?'The selected local time does not exist in this timezone (DST transition); please choose another time.':'所选时刻在当前时区不存在（夏令时跳变），请调整目标时间。','error');return;
+  }
   if(dt.getTime()<=Date.now()){ToolBox.showToast(i18nText('toast.msg520'),'warning');return;}
   state.target=dt.getTime();
   state.start=Date.now();
   state.name=document.getElementById('eventName').value.trim();
   state.alerted=false;
+  __cdResetTable();
   save();showResult();
   ToolBox.showToast(i18nText('toast.msg060'));
 }
@@ -389,6 +400,7 @@ function pad(n){return (n<10?'0':'')+n;}
 function clearTarget(){
   if(timer){clearInterval(timer);timer=null;}
   state={target:0,start:0,name:''};
+  __cdResetTable();
   save();
   document.getElementById('resultArea').style.display='none';
   document.getElementById('placeholder').style.display='block';

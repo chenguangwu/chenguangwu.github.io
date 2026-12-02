@@ -258,16 +258,19 @@ function fmt(n){
   return parseFloat(n.toPrecision(10)).toString();
 }
 
+var __magnetOk=false;
 function convert(){
   const v = parseFloat(document.getElementById('inputVal').value);
   const from = document.getElementById('fromUnit').value;
   const muRaw = document.getElementById('muR').value.trim();
   const muR = muRaw === '' ? 1 : Number(muRaw);
   if(!isFinite(muR) || muR <= 0){
+    __magnetOk=false;
     document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">相对磁导率 μᵣ 须为大于 0 的数值；真空填 1 或留空</p>';
     return;
   }
   if(isNaN(v)){
+    __magnetOk=false;
     const __h0=((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'<p style="color:var(--danger);">Enter a valid number.</p>':'<p style="color:var(--danger);">请输入有效数值</p>');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h0;
     return;
   }
@@ -294,7 +297,7 @@ function convert(){
     html += `<p style="color:var(--text-muted);margin-top:4px;">线性均匀介质 μᵣ=${fmt(muR)}：H = B/(μ₀μᵣ) ≈ ${fmt(base / (4 * Math.PI * 1e-7 * muR))} A/m</p>`;
   }
   html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">仅适用于线性、均匀、各向同性介质且无磁滞；铁磁材料（铁、镍、钴等）的 μᵣ 随磁场变化，不能用单一常数换算。</p>';
-  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h1;
+  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){__magnetOk=false;document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}__magnetOk=true;document.getElementById('resultBox').innerHTML=__h1;
 }
 
 function clearAll(){
@@ -306,7 +309,7 @@ function copyRes(){
   var text=String(box.innerText||box.textContent||'').replace(/\s+/g,' ').trim();
   var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   var empty=(en?'Enter a value to convert':'请输入数值进行换算');
-  if(!text||text===empty||text==='请输入有效数值'||text==='Enter a valid number.'){
+  if(!__magnetOk||!text||text===empty||text==='请输入有效数值'||text==='Enter a valid number.'){
     if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(en?'Nothing to copy yet':'暂无可复制的结果','warning');
     return;
   }
@@ -339,6 +342,7 @@ function __magnet_converterSnap(){
     return out;
 }
 function __magnet_converterResText(){
+    if(!__magnetOk) return '';
     var r=document.querySelector('.result-box');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
@@ -438,7 +442,7 @@ function __magnet_converterExport(){
 }
 function __magnet_converterPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#magnet_converterPresets',[{label:'默认参数',labelEn:'Default',values:{'inputVal':'1', 'fromUnit':'Am'}},
+    TBKit.preset.bar('#magnet_converterPresets',[{label:'默认参数',labelEn:'Default',values:{'inputVal':'1', 'fromUnit':'Am','muR':''}},
   {"label":"地磁场 0.5 G","labelEn":"Geomagnetic 0.5 G","values":{"inputVal":0.5,"fromUnit":"G"}},
   {"label":"MRI 1.5 T","labelEn":"MRI 1.5 T","values":{"inputVal":1500,"fromUnit":"mT"}},
   {"label":"钕铁硼 200 mT","labelEn":"NdFeB 200 mT","values":{"inputVal":200,"fromUnit":"mT"}}],function(){ convert(); });

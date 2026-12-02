@@ -300,25 +300,30 @@ function addYearsMonths(base, years, months){
   return out;
 }
 
+var __dateOk=false;
 function calc(){
   const vals = ['y', 'm', 'd', 'h', 'min', 's'].map(num);
   if(vals.some(function(v){ return v === null; })){
+    __dateOk=false;
     document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);" data-zh="请填写有效的年、月、日、时、分、秒（无变化可填 0）">Enter valid years, months, days, hours, minutes and seconds (use 0 for no change).</p>';
     return;
   }
   const y = vals[0], m = vals[1], d = vals[2],
         h = vals[3], min = vals[4], s = vals[5];
   if(!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)){
+    __dateOk=false;
     document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);" data-zh="年、月、日须为整数（时、分、秒可为小数）">Years, months and days must be whole numbers (hours, minutes and seconds may be decimals).</p>';
     return;
   }
   const baseStr = document.getElementById('baseTime').value;
   if(!baseStr){
+    __dateOk=false;
     document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">请选择基准日期</p>';
     return;
   }
   const base = new Date(baseStr);
   if(!isFinite(base.getTime())){
+    __dateOk=false;
     document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">基准日期无效，请重新选择</p>';
     return;
   }
@@ -328,6 +333,7 @@ function calc(){
     const inputY=+parts[1],inputM=+parts[2],inputD=+parts[3],inputH=+parts[4],inputMin=+parts[5];
     if(base.getFullYear()!==inputY||base.getMonth()+1!==inputM||base.getDate()!==inputD||base.getHours()!==inputH||base.getMinutes()!==inputMin){
       document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">该本地时刻在夏令时切换中不存在（例如前跳当天的 02:30），浏览器会顺延为 '+base.toLocaleString('zh-CN')+'。请把基准时间调整到实际存在的时刻后再计算。</p>';
+      __dateOk=false;
       return;
     }
     // 回拨时同一墙钟时间出现两次：比较前后半小时的偏移，提示本工具采用浏览器默认偏移。
@@ -346,6 +352,7 @@ function calc(){
   newDate = new Date(newDate.getTime() + integerMs);
   if(!isFinite(newDate.getTime()) || newDate.getFullYear() < 1 || newDate.getFullYear() > 9999){
     document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);" data-zh="结果超出支持范围（公元 1–9999 年），已清空旧结果。请减小年/月/日/时/分/秒的加减量后重试。">Result is outside the supported range (year 1–9999); old result cleared. Reduce the years/months/days/hours/minutes/seconds and try again.</p>';
+    __dateOk=false;
     return;
   }
   const subMs = Math.abs(deltaMs - integerMs) > 1e-9;
@@ -362,7 +369,7 @@ function calc(){
     <p>结果时间：<strong style="color:var(--primary);">${fmtPrecise(newDate)}</strong></p>
     <p style="font-size:12px;color:var(--text-muted);">时间精度为毫秒：结果毫秒非零时显示 .SSS；小于 0.5 毫秒的小数增量会舍入为 0，无法在 JavaScript 日期中表示。${subMs?'本次小数增量含不足 1 毫秒的部分，已按四舍五入处理。':''}</p>
     <p style="font-size:12px;color:var(--text-muted);">${newDate.toString()}</p>
-  `;document.getElementById('resultBox').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  `;__dateOk=true;document.getElementById('resultBox').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
 function reset(){
@@ -394,6 +401,7 @@ function __date_add_subtractSnap(){
     return out;
 }
 function __date_add_subtractResText(){
+    if(!__dateOk) return '';
     var r=document.querySelector('.result-box');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
