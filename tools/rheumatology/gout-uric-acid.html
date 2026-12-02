@@ -128,7 +128,7 @@
       </div>
     </div>
 
-    <h3 style="margin:16px 0 8px;">合并症（影响靶目标和用药）</h3>
+    <h3 style="margin:16px 0 8px;">合并症与病史（CKD/结石等影响靶目标与用药；家族史仅记录）</h3>
     <div class="checkbox-row">
       <label><input type="checkbox" id="ckd" onchange="calc()"> 慢性肾病(CKD)</label>
       <label><input type="checkbox" id="stones" onchange="calc()"> 尿路结石史</label>
@@ -137,12 +137,13 @@
       <label><input type="checkbox" id="hyper" onchange="calc()"> 高尿酸血症家族史</label>
     </div>
 
-    <div class="input-row" id="ckdRow" style="display:none;">
+    <div class="input-row" id="ckdRow">
       <div>
         <label for="ckdStage">CKD 分期</label>
         <select id="ckdStage" onchange="calc()">
           <option value="2">2期 (GFR 60-89)</option>
-          <option value="3" selected>3期 (GFR 30-59)</option>
+          <option value="3a" selected>3a期 (GFR 45-59)</option>
+          <option value="3b">3b期 (GFR 30-44)</option>
           <option value="4">4期 (GFR 15-29)</option>
           <option value="5">5期 (GFR <15/透析)</option>
         </select>
@@ -179,7 +180,7 @@
     </table>
   </div>
 
-  <div class="info-box">提示：急性发作期不启动ULT，已用药者不停药。ULT启动初期(3-6月)需联合秋水仙碱(0.5mg 1-2次/日)预防发作。血尿酸不可降得过低(<180μmol/L)，可能与神经退行性疾病相关。每2-4周监测尿酸，达标后每6月复查。仅供临床参考。</div>
+  <div class="info-box">提示：急性发作期一般不在发作时新启动ULT，是否启动需结合适应证与患者共同决策；已用药者不停药。ULT启动初期(3-6月)需联合秋水仙碱(0.5mg 1-2次/日)预防发作。血尿酸不可降得过低(<180μmol/L)，可能与神经退行性疾病相关。每2-4周监测尿酸，达标后每6月复查。仅供临床参考。</div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
 <style>
@@ -259,6 +260,8 @@
 
 <script>
 function calc(){
+// CKD 分期的显隐只取决于勾选状态，不能被尿酸空值/越界校验提前拦截
+document.getElementById('ckdRow').style.display=document.getElementById('ckd').checked?'flex':'none';
 // RHEMCLR：核心检验值留空时不得给出阴阳性/活动度结论
 var __rhReq=['ua'];
 if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写血尿酸值</p>';return;}
@@ -272,14 +275,14 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   var stage=document.getElementById('stage').value;
   var hasCKD=document.getElementById('ckd').checked;
   var hasStones=document.getElementById('stones').checked;
-  var hasTophi=document.getElementById('tophi').checked||stage==='chronic';
+  var tophiChecked=document.getElementById('tophi').checked;
+  var chronicTarget=stage==='chronic';
   var hasCVD=document.getElementById('cvd').checked;
-
-  document.getElementById('ckdRow').style.display=hasCKD?'flex':'none';
+  var hasHyper=document.getElementById('hyper').checked;
 
   // 确定靶目标
   var target,targetMg;
-  if(hasTophi||stage==='chronic'){
+  if(tophiChecked||chronicTarget){
     target=300;targetMg=5.0;
   }else{
     target=360;targetMg=6.0;
@@ -298,10 +301,10 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   }
   if(hasCKD){
     var ckdStage=document.getElementById('ckdStage').value;
-    drugs.push({name:'非布司他(首选)',dose:'20-40mg/d起始，可增至80mg/d',note:'轻中度CKD无需调整，心血管风险需评估'});
-    drugs.push({name:'别嘌醇(减量)',dose:'CKD'+ckdStage+'期：50-100mg/d起始，缓慢加量',note:'需根据eGFR调整，监测皮疹'});
-    if(ckdStage==='2'||ckdStage==='3'&&!hasStones){
-      drugs.push({name:'苯溴马隆(谨慎)',dose:'25-50mg/d',note:'CKD 3b期以上禁用，需监测肝功能'});
+    drugs.push({name:'非布司他',dose:'20-40mg/d起始，可增至80mg/d',note:'轻中度CKD通常无需调整，心血管风险需评估；重度CKD慎用'});
+    drugs.push({name:'别嘌醇(减量)',dose:'CKD '+ckdStage+'期：50-100mg/d起始，缓慢加量',note:'需根据eGFR调整，监测皮疹；汉族建议先查HLA-B*5801'});
+    if((ckdStage==='2'||ckdStage==='3a')&&!hasStones){
+      drugs.push({name:'苯溴马隆(谨慎)',dose:'25-50mg/d',note:'仅用于CKD 3a期且无结石者，需监测肝功能与尿酸'});
     }
   }
   if(hasStones){
@@ -312,7 +315,7 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   }
 
   // 预防发作建议
-  var prophylaxis=stage==='acute'?'急性期不建议启动ULT。如已在使用ULT，继续用药不停。':'ULT启动初期联合小剂量秋水仙碱(0.5mg 1-2次/日)3-6月预防发作。秋水仙碱禁忌时可用NSAIDs(低剂量)。';
+  var prophylaxis=stage==='acute'?'急性期一般不在发作时新启动ULT；是否启动需结合适应证与患者共同决策。已在使用ULT者继续用药、不停药。':'ULT启动初期联合小剂量秋水仙碱(0.5mg 1-2次/日)3-6月预防发作。秋水仙碱禁忌时可用NSAIDs(低剂量)。';
 
   var html='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="val" style="color:'+uaColor+';">'+ua+'</div><div class="lbl">当前血尿酸(μmol/L)</div></div>';
@@ -323,14 +326,20 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
 
   html+='<div class="ref-card"><h4>达标评估</h4><ul>';
   html+='<li>痛风分期：'+({acute:'急性发作期',inter:'间歇期',chronic:'慢性期'}[stage])+'</li>';
-  html+='<li>合并症：'+[
+  html+='<li>合并症：'+([
     hasCKD?'CKD':'',
     hasStones?'尿路结石':'',
-    hasTophi?'痛风石':'',
-    hasCVD?'心血管疾病':''
-  ].filter(Boolean).join('、')||'无'+'</li>';
-  html+='<li>靶目标：<strong>'+target+' μmol/L ('+targetMg+' mg/dL)</strong>'+(hasTophi?'(痛风石/慢性期要求更低)':'')+'</li>';
-  html+='<li>达标状态：<strong style="color:'+uaColor+';">'+(targetMet?'已达标 ✓':'未达标，需'+(diff>0?'降低':'升高')+Math.abs(diff)+'μmol/L')+'</strong></li>';
+    tophiChecked?'痛风石':'',
+    hasCVD?'心血管疾病':'',
+    hasHyper?'高尿酸血症家族史':''
+  ].filter(Boolean).join('、') || '无')+'</li>';
+  html+='<li>靶目标：<strong>'+target+' μmol/L ('+targetMg+' mg/dL)</strong>'+((tophiChecked||chronicTarget)?'(因痛风石或慢性期采用更低目标)':'')+'</li>';
+  var gapText=targetMet?'已达标 ✓':(diff===0?'未达标（恰等于目标，尚未低于目标）':'未达标，需'+(diff>0?'降低':'升高')+Math.abs(diff)+'μmol/L');
+  html+='<li>达标状态：<strong style="color:'+uaColor+';">'+gapText+'</strong></li>';
+  __gout_uric_acid_lastEval={ua:ua,stage:stage,target:target,targetMet:targetMet,diff:diff,gapText:gapText,
+    ckd:hasCKD,stones:hasStones,tophi:tophiChecked,cvd:hasCVD,hyper:hasHyper,
+    ckdStage:hasCKD?document.getElementById('ckdStage').value:'',
+    drugs:drugs.map(function(d){return d.name;}).join('、')};
   html+='</ul></div>';
 
   if(stage!=='acute'){
@@ -435,7 +444,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __gout_uric_acid_last=0,__gout_uric_acid_skip=false;
+var __gout_uric_acid_last=0,__gout_uric_acid_skip=false,__gout_uric_acid_lastEval=null;
 function __gout_uric_acidSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -454,7 +463,7 @@ function __gout_uric_acidResText(){
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+    return t.slice(0,1000);
 }
 function __gout_uric_acidScore(t){
     var s=String(t||'');
@@ -474,7 +483,7 @@ function __gout_uric_acidRender(keys,rk,en){
             var row=[__gout_uric_acidTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            row.push(isFinite(sc)?(sc>=1?(en?'Valid':'评估有效'):(en?'Invalid':'评估无效')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -520,6 +529,8 @@ function __gout_uric_acidExtras(){
     if(keys.length>12) keys=keys.slice(0,12);
     var res=__gout_uric_acidResText();
     if(!res) return;
+    var score=__gout_uric_acidScore(res);
+    if(score===0) return; // 校验失败不是有效评估，不写入历史
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
@@ -537,22 +548,23 @@ function __gout_uric_acidExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__gout_uric_acidScore(res);
+    rec.__tbScore=score;
     TBKit.history.record(rec);
     __gout_uric_acidRender(keys,rk,en);
 }
 function __gout_uric_acidExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#gout_uric_acidTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__gout_uric_acidSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __gout_uric_acidRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#gout_uric_acidTable','gout-uric-acid.csv'); } catch(e){}
+    var e=__gout_uric_acid_lastEval;
+    if(!e){ return; }
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    var stageText=({acute:'急性发作期',inter:'间歇期',chronic:'慢性期'}[e.stage]||e.stage);
+    var rows=[
+      en?['Serum urate (umol/L)','Target (umol/L)','Target met','Gap (umol/L)','Gout stage','CKD','CKD stage','Urinary stones','Tophi','Cardiovascular disease','Family history','ULT drugs']:
+         ['血尿酸(μmol/L)','靶目标(μmol/L)','是否达标','差距(μmol/L)','痛风分期','慢性肾病','CKD分期','尿路结石史','痛风石','心血管疾病','高尿酸血症家族史','ULT药物'],
+      [e.ua,e.target,e.targetMet?(en?'Yes':'是'):(en?'No':'否'),(e.diff>0?'+':'')+e.diff,stageText,
+       e.ckd?(en?'Yes':'是'):(en?'No':'否'),e.ckdStage||'',e.stones?(en?'Yes':'是'):(en?'No':'否'),e.tophi?(en?'Yes':'是'):(en?'No':'否'),e.cvd?(en?'Yes':'是'):(en?'No':'否'),e.hyper?(en?'Yes':'是'):(en?'No':'否'),e.drugs]
+    ];
+    try { TBKit.util.exportCsv('gout-uric-acid-current.csv',rows); } catch(e2){}
 }
 function __gout_uric_acidPresets(){
     if (typeof TBKit === 'undefined') return;

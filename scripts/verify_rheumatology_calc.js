@@ -404,6 +404,11 @@ const CASES = [
   { slug:"rheumatology/gout-uric-acid", inputs:{ua:"-1"}, expect:["血尿酸数值无效"], ref:"尿酸负值不得参与 ua<target 达标判断；-1 落入 60–900 μmol/L 范围守卫，提示无效并清空派生图表，不再判已达标。" },
   { slug:"rheumatology/gout-uric-acid", inputs:{ua:"0"}, expect:["血尿酸数值无效"], ref:"0 视为无效检验值（合法区间 60–900 μmol/L），不得据此判达标。" },
   { slug:"rheumatology/gout-uric-acid", inputs:{ua:"9999"}, expect:["血尿酸数值无效"], ref:"超出 60–900 μmol/L 上限的极大值被判无效，不生成建议。" },
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"360"}, expect:["恰等于目标"], ref:"目标 <360 为严格不等式，360 未达标但差距为 0；旧实现提示“需升高0”，不得再出现升高/降低 0 的动作。" },
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"",ckd:"1"}, clicks:["var c=document.getElementById('ckd');c.checked=true;calc();document.getElementById('ckdRow').style.display=document.getElementById('ckdRow').style.display;document.getElementById('result').innerHTML=document.getElementById('ckdRow').style.display;"], expect:["flex"], ref:"CKD 分期控件显隐必须先于尿酸空值校验；清空尿酸并勾选 CKD 时仍可见，旧实现提前 return 导致恒隐藏。" },
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"350",stage:"chronic"}, expect:["合并症：无"], ref:"慢性期只影响靶目标，不等于实际存在痛风石；未勾选痛风石时合并症应为无，旧实现把 stage==='chronic' 混入 hasTophi。" },
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"480"}, checkIds:["hyper"], expect:["合并症：高尿酸血症家族史"], ref:"家族史位于“合并症”区但不参与目标/用药；勾选后应在合并症行如实展示，避免承诺影响决策。" },
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"480",ckdStage:"3b"}, clicks:["var c=document.getElementById('ckd');c.checked=true;calc();document.getElementById('result').innerHTML=document.getElementById('result').textContent.indexOf('苯溴马隆')>=0?'BENZ BAD':'BENZ OK';"], expect:["BENZ OK"], ref:"CKD 3b 期禁用苯溴马隆；旧实现把 3 期整体当作可用并同时提示 3b 禁用，自相矛盾。拆 3a/3b 后 3b 不再列出。" },
 
   { slug:"rheumatology/itp-immune", inputs:{plt:"60"}, checkIds:["cns"], expect:["极高风险"], ref:"颅内出血无论血小板计数均为急症：plt=60（≥50）勾选颅内出血，风险标签仍为极高风险，与紧急治疗分支一致；旧实现按血小板阈值仍显示低风险。" },
   { slug:"rheumatology/itp-immune", inputs:{plt:"60"}, checkIds:["gi"], expect:["高风险"], ref:"消化道出血为重度出血，独立于血小板阈值提升风险标签：plt=60 勾选消化道出血 → 高风险（旧实现仍为低风险）。" },
