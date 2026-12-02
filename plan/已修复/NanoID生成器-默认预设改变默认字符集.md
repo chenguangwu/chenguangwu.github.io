@@ -11,10 +11,16 @@
 ## 受影响工具路径
 
 - `tools/it/nanoid-generator.html`（字母表选项、`__nanoid_generatorPresets`）
-
 ## 修复记录（2026-12-02）
 
-- 问题定位：「默认参数」预设的 `values` 写入 62 字符 `customAlpha`，`customAlpha` 的 `oninput` 自动勾选「自定义」，导致恢复默认后丢掉 `_`、`-`，与 64 字符 URL 默认表不符。
-- 修复位点：`tools/it/nanoid-generator.html` `__nanoid_generatorPresets()`：新增 `p.alphabet` 字段与 `__applyAlphabet` 回调解对应单选；「默认参数」改为 `alphabet:'url'`、只设 `length:21`/`count:10`，不再写 `customAlpha`；其余三个自定义预设保留 `customAlpha` 并标 `alphabet:'custom'`。
-- 验证证据：`node scripts/verify_it_calc.js it/nanoid-generator` **5/5**；探针 `NPRESET OK` 断言默认预设段无 `customAlpha`、声明 `alphabet:'url'`。
-- 剩余限制：桩环境 radio.checked 恒 false，未在真机点选预设复核单选态；本段未重跑构建产物。
+### 原问题
+- 「默认参数」预设的 `values` 写入 62 字符 `customAlpha`，`customAlpha` 的 `oninput` 自动勾选「自定义」，导致恢复默认后丢掉 `_`、`-`，与 64 字符 URL 默认表不符。
+
+### 修复位点
+- `tools/it/nanoid-generator.html` `__nanoid_generatorPresets()`：新增 `p.alphabet` 字段与 `__applyAlphabet` 回调解对应单选；「默认参数」改为 `alphabet:'url'`、只设 `length:21`/`count:10`，不再写 `customAlpha`；其余三个自定义预设保留 `customAlpha` 并标 `alphabet:'custom'`。
+
+### 验证证据
+- `node scripts/verify_it_calc.js it/nanoid-generator` **5/5**；探针 `NPRESET OK` 断言默认预设段无 `customAlpha`、声明 `alphabet:'url'`。
+
+### 剩余限制
+- 桩环境 radio.checked 恒 false，未在真机点选预设复核单选态；本段未重跑构建产物。

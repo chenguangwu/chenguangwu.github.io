@@ -8,3 +8,5 @@
 
 - `tools/clinical-nursing/assessor-rater-risk.html:145-152` 中文简介仍仅为“Morse评分”，英文首段仍为“Assessor Rater Risk”，未依原卡要求准确说明六项、总分与风险分级。临床内容须专业核验。
 - 本次为静态复核，未运行项目代码或作验收结论。
+
+<!-- 格式待核：纯问题/复核卡，无修复记录，处置状态待核定，未拆四节 -->
