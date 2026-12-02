@@ -133,7 +133,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">重度（重力密度，本页代码口径）：γ=ρ×9.81（N/m³，ρ 密度 kg/m³，g 固定 9.81 不可改）；联动量：kN/m³=γ÷1000、密度复算=γ÷9.81、相对密度=ρ÷1000（以水为 1）。校验：密度留空或不为正即提示，须大于 0；不再按 0 兜底。判据：无固定分级，水 γ≈9810 N/m³（9.81 kN/m³），γ 大于 9810 的材料入水下沉、小于则上浮。</div>
+      <div class="formula-eq">重度（重力密度，本页代码口径）：γ=ρ×g（N/m³，ρ 密度 kg/m³，g 默认 9.81 m/s² 且可编辑）；联动量：kN/m³=γ÷1000、密度复算=γ÷g、相对密度=ρ÷1000（以水为 1）。校验：密度留空或不为正即提示，须大于 0；不再按 0 兜底。判据：无固定分级，水 γ≈9810 N/m³（9.81 kN/m³），γ 大于 9810 的材料入水下沉、小于则上浮。</div>
       <p class="formula-desc">单位体积的重量（重度）。</p>
     </div>
 
@@ -142,6 +142,10 @@
       <div>
         <label for="rho">密度 (kg/m³)</label>
         <input type="number" id="rho" value="7850" step="10" placeholder="如 7850">
+      </div>
+      <div>
+        <label for="g">重力加速度 g (m/s²，默认 9.81)</label>
+        <input type="number" id="g" value="9.81" step="any" min="0" placeholder="地球近似 9.81">
       </div>
     </div>
 
@@ -242,19 +246,21 @@ function calcTool(){
 var __qEnC=null;function __qEn(){if(__qEnC!==null)return __qEnC;try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())return __qEnC=true;}catch(e){}return __qEnC=/[?&]lang=en-US/.test(location.search);}
 function __qRaw(id){var el=document.getElementById(id);return el?String(el.value).trim():'';}
 function __qBad(zh,en){ToolBox.setResult('result','<p style="color:var(--danger)">'+(__qEn()?en:zh)+'</p>');}
-            const __r=__qRaw('rho');
+            const __r=__qRaw('rho');const __gr=__qRaw('g');
             if(__r===''||!Number.isFinite(Number(__r))||Number(__r)<=0){__qBad('请填写材料密度（须大于 0）后再计算。','Please enter a material density greater than 0 before calculating.');return;}
+            if(__gr===''||!Number.isFinite(Number(__gr))||Number(__gr)<=0){__qBad('请填写重力加速度（须大于 0）；地球近似取 9.81 m/s²。','Please enter a gravitational acceleration greater than 0; 9.81 m/s² is the common Earth approximation.');return;}
             const rho = num('rho');
-            const g = 9.81;
+            const g = num('g');
             const gamma = rho * g;
             const __g1=dataGrid([
                 [gamma.toFixed(1), '重度 γ (N/m³)'],
                 [(gamma / 1000).toFixed(2), 'γ (kN/m³)'],
-                [(gamma/9.81).toFixed(3), '密度复算 (kg/m3)'],
+                [(gamma/g).toFixed(3), '密度复算 (kg/m3)'],
                 [(rho/1000).toFixed(4), '相对密度（水=1）']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('rho').value = '7850';
+      document.getElementById('g').value = '9.81';
       calcTool();}
 calcTool();
 
@@ -263,23 +269,23 @@ function __specific_weightExtras(){
     function __specific_weightRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var rho = num('rho');
-    var g = 9.81;
+    var g = num('g');
     var gamma = rho * g;
-    if (!isFinite(__specific_weightNum('rho'))) return;
+    if (!isFinite(__specific_weightNum('rho')) || !(g>0)) {var tw=document.querySelector('#specific_weightTable');if(tw)tw.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#specific_weightTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['重度 γ (N/m³)', gamma.toFixed(1)],
             ['γ (kN/m³)', (gamma / 1000).toFixed(2)],
-            ['密度复算 (kg/m3)', (gamma/9.81).toFixed(3)],
+            ['密度复算 (kg/m3)', (gamma/g).toFixed(3)],
             ['相对密度（水=1）', (rho/1000).toFixed(4)],
         ]
     });
-    TBKit.history.record({rho:__specific_weightRaw('rho'), g:g});
+    TBKit.history.record({rho:__specific_weightRaw('rho'), g:__specific_weightRaw('g'), gamma:gamma});
     function __specific_weightRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#specific_weightHist',function(rec){ __specific_weightRestore(rec); calcTool(); });
-    TBKit.util.diffBox('#specific_weightDiff',['g']);
+    TBKit.util.diffBox('#specific_weightDiff',['gamma']);
 }
 function __specific_weightExport(){
     if (typeof TBKit === 'undefined') return;
@@ -288,9 +294,9 @@ function __specific_weightExport(){
 function __specific_weightPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#specific_weightPresets',[
-        {label:'默认',labelEn:'Default',values:{rho:'7850'}},
-        {label:'示例 2×',labelEn:'Example 2×',values:{rho:'15700'}},
-        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{rho:'3925'}},
+        {label:'默认',labelEn:'Default',values:{rho:'7850',g:'9.81'}},
+        {label:'示例 2×',labelEn:'Example 2×',values:{rho:'15700',g:'9.81'}},
+        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{rho:'3925',g:'9.81'}},
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
@@ -342,12 +348,12 @@ else document.addEventListener('DOMContentLoaded', __specific_weightBoot);
 </section>
 <script>
 function __swSweep(){
-  var rho0=num('rho');
-  if(!isFinite(rho0)||rho0<=0)return null;
+  var rho0=num('rho'),g0=num('g');
+  if(!isFinite(rho0)||rho0<=0||!(g0>0))return null;
   var labels=[],dGam=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var k=0;k<mults.length;k++){
-    var rho=rho0*mults[k], gamma=rho*9.81;
+    var rho=rho0*mults[k], gamma=rho*g0;
     labels.push((Math.round(rho*100)/100).toFixed(0));
     dGam.push(Math.round(gamma*1000)/1000);
     rows.push([(Math.round(rho*100)/100).toFixed(0),(Math.round(gamma*1000)/1000).toFixed(1)]);
