@@ -18019,6 +18019,24 @@ const CASES = [
     ref: "221（第239批）复核失败重做：旧 minifyJs 直接跳过 comment token，`return/*\\n*/1` 被压成 `return 1`——输出可编译但语义从 return undefined 变成 return 1。现含换行的块注释在原位保留一个换行。探针同时检查输出含 `return\\n1`，并用 new Function 分别执行原文与压缩结果，两者都必须返回 undefined。默认无块注释 ⇒ 探针串零命中。"
   },
   {
+    slug: "it/js-formatter",
+    clicks: ["var t=tokenizeJs('const x=1n, y=0b101, z=0o77, w=0xFFn');var nums=t.filter(function(x){return x.t==='num';}).map(function(x){return x.v;});document.getElementById('__tbProbe').textContent='JSNUM '+(nums.join(',')==='1n,0b101,0o77,0xFFn'?'OK':'BAD:'+nums.join(','));"],
+    expect: ["JSNUM OK"],
+    ref: "数字字面量完整识别：BigInt 后缀 n、二进制 0b、八进制 0o 与十六进制 0xFFn 应作为单个 num token，不再被切成数字 + 标识符。"
+  },
+  {
+    slug: "it/js-formatter",
+    clicks: ["var nl=String.fromCharCode(0x2028);var t=tokenizeJs('//c'+nl+'let b=2;');var hasKeyword=t.some(function(x){return x.v==='let'&&x.t==='keyword';});var hasNum=t.some(function(x){return x.v==='2'&&x.t==='num';});document.getElementById('__tbProbe').textContent='JSNL '+(hasKeyword&&hasNum?'OK':'BAD');"],
+    expect: ["JSNL OK"],
+    ref: "单行注释遇 U+2028 行终止符即结束，后续 let b=2 不被当作注释吞掉（CR/U+2029 同规则）。"
+  },
+  {
+    slug: "it/js-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/js-formatter.html','utf8');var ok=h.indexOf('\"input\":')<0;document.getElementById('__tbProbe').textContent='JSPRESET '+(ok?'OK':'BAD');"],
+    expect: ["JSPRESET OK"],
+    ref: "缩进预设只切换缩进值，不再向 input 写入固定示例源码覆盖用户草稿；示例仅由独立示例入口加载。"
+  },
+  {
     slug: "it/text-statistics",
     inputs: { textInput: "Apples, pears, etc. Next item." },
     clicks: ["document.getElementById('__tbProbe').textContent='SENT a='+splitSentences(document.getElementById('textInput').value).filter(function(s){return s.trim();}).length+' first='+String(splitSentences(document.getElementById('textInput').value).filter(function(s){return s.trim();})[0]).trim();"],
@@ -20921,6 +20939,19 @@ const CASES = [
   clicks: ["calcTool()"],
   expect: ["Infinity", "NaN"],
   ref: "第963批：JS 压缩结果中的代码字面量 Infinity/NaN 不得被显示层替换为破折号。"
+},
+{
+  slug: "it/js-minify",
+  inputs: { src: 'const s="a + b";' },
+  clicks: ["calcTool();"],
+  expect: ['"a + b"'],
+  ref: "全局标点周围空白二次替换已移除：字符串字面量内部 + 两侧空格原样保留，不再被压成 a+b。"
+},
+{
+  slug: "it/js-minify",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/js-minify.html','utf8');var ok=h.indexOf('u2028')>=0&&h.indexOf('hasNL')>=0;document.getElementById('__tbProbe').textContent='JSMNL '+(ok?'OK':'BAD');"],
+  expect: ["JSMNL OK"],
+  ref: "压缩识别 CR/U+2028/U+2029 为行终止符并保留换行以维持 ASI，不折叠成普通空格。"
 }
 
 ,
