@@ -112,7 +112,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">PWM 平均电压（本页代码口径，占空比按百分数输入）：平均电压 V_avg=(D÷100)×V_cc（V）；联动量：等效占空比=V_avg÷V_cc×100（%）、有效值 V_rms=V_cc×√(D÷100)、关断期电压差=V_cc−V_avg。校验：两字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，V_avg 随占空比线性变化，D=0 与 D=100 分别对应 0 与 V_cc；V_rms 随 D 的平方根增长。</div>
+      <div class="formula-eq">PWM 平均电压（本页代码口径，占空比按百分数输入）：平均电压 V_avg=(D÷100)×V_cc（V）；联动量：等效占空比=V_avg÷V_cc×100（%）、有效值（滤波前理想 PWM）V_rms=V_cc×√(D÷100)、关断期电压差=V_cc−V_avg。校验：两字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，V_avg 随占空比线性变化，D=0 与 D=100 分别对应 0 与 V_cc；V_rms 随 D 的平方根增长。</div>
       <p class="formula-desc">脉宽调制输出经低通滤波后的平均电压等于占空比乘电源电压。</p>
     </div>
 
@@ -291,12 +291,15 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+var __pwmLast=null;
 function calcTool(){
+              __pwmLast=null;
               var __ig=__tbInputGuard(['D'],["占空比 (%)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const D = num('D'), Vcc = num('Vcc');
             if(String(document.getElementById('Vcc').value||'').trim()===''){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请填写电源电压（0 V 为合法输入）</p>');return;}
             if(!isFinite(D)||D<0||D>100||!isFinite(Vcc)||Vcc<0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 占空比须在 0–100% 之间，电源电压须为 ≥0 的数值</p>');return;}
             const Vavg = (D / 100) * Vcc;
+            __pwmLast={D:D,Vcc:Vcc,Vavg:Vavg};
             const __g2=dataGrid([
                 [Vavg.toFixed(3), '平均电压 V_avg (V)'],
                 [Vcc>0?(Vavg / Vcc * 100).toFixed(1):'不适用（供电为 0）', '等效占空比 (%)'],
@@ -313,17 +316,21 @@ function __pwm_averageNum(id){var e=document.getElementById(id);var v=e?parseFlo
 function __pwm_averageExtras(){
     function __pwm_averageRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var D = num('D'), Vcc = num('Vcc');
-    var Vavg = (D / 100) * Vcc;
-    if (!isFinite(__pwm_averageNum('D')) || !isFinite(__pwm_averageNum('Vcc'))) return;
+    var s=__pwmLast;
     var en=TBKit.util.isEn();
+    if(!s){
+        try{ TBKit.matrix.table('#pwm_averageTable',{head:en?['Item','Value']:['项目','数值'],rows:[]}); }catch(e){}
+        try{ var old=document.getElementById('pwm_averageHist'); if(old) old.innerHTML=''; }catch(e){}
+        return;
+    }
+    var D=s.D, Vcc=s.Vcc, Vavg=s.Vavg;
     TBKit.matrix.table('#pwm_averageTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['平均电压 V_avg (V)', Vavg.toFixed(3)],
-            ['等效占空比 (%)', (Vavg / Vcc * 100).toFixed(1)],
-            ['有效值 V_rms (V)', (Vcc*Math.sqrt(D/100)).toFixed(4)],
-            ['关断期电压差 (V)', (Vcc-Vavg).toFixed(3)],
+            [en?'Average voltage V_avg (V)':'平均电压 V_avg (V)', Vavg.toFixed(3)],
+            [en?'Equivalent duty (%)':'等效占空比 (%)', Vcc>0?(Vavg / Vcc * 100).toFixed(1):(en?'n/a (zero supply)':'不适用（供电为 0）')],
+            [en?'RMS V_rms (V, ideal PWM before filtering)':'有效值 V_rms (V，滤波前理想 PWM)', (Vcc*Math.sqrt(D/100)).toFixed(4)],
+            [en?'Off-state voltage difference (V)':'关断期电压差 (V)', (Vcc-Vavg).toFixed(3)],
         ]
     });
     TBKit.history.record({D:__pwm_averageRaw('D'), Vcc:__pwm_averageRaw('Vcc'), Vavg:Vavg});
@@ -332,8 +339,19 @@ function __pwm_averageExtras(){
     TBKit.util.diffBox('#pwm_averageDiff',['Vavg']);
 }
 function __pwm_averageExport(){
-    if (typeof TBKit === 'undefined') return;
-    try { TBKit.util.exportTable('#pwm_averageTable','pwm-average.csv'); } catch(e){}
+    if (typeof TBKit === 'undefined'||!TBKit.util||!TBKit.util.exportCsv) return;
+    var en=TBKit.util.isEn();
+    var s=__pwmLast;
+    if(!s){ try{ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast(en?'No valid current result to export.':'当前没有有效结果，请先修正输入再导出。','warning'); }catch(e){} return; }
+    var rows=[
+        [en?'Duty cycle (%)':'占空比 (%)', s.D],
+        [en?'Supply voltage (V)':'电源电压 (V)', s.Vcc],
+        [en?'Average voltage V_avg (V)':'平均电压 V_avg (V)', s.Vavg.toFixed(3)],
+        [en?'Equivalent duty (%)':'等效占空比 (%)', s.Vcc>0?(s.Vavg/s.Vcc*100).toFixed(1):(en?'n/a (zero supply)':'不适用（供电为 0）')],
+        [en?'RMS V_rms (V)':'有效值 V_rms (V)', (s.Vcc*Math.sqrt(s.D/100)).toFixed(4)],
+        [en?'Off-state voltage difference (V)':'关断期电压差 (V)', (s.Vcc-s.Vavg).toFixed(3)]
+    ];
+    try{ TBKit.util.exportCsv('pwm-average-current.csv',rows); }catch(e){}
 }
 function __pwm_averagePresets(){
     if (typeof TBKit === 'undefined') return;

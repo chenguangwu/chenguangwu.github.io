@@ -398,6 +398,10 @@ const CASES = [
   { slug: "signal/rc-cutoff", inputs: { R: "-1000", C: "1e-6" }, expect: ["电阻 R 与电容 C 须为有限正数"], ref: "负电阻不能参与 RC 公式，两个负值也不得产生貌似有效的正截止频率。" },
   { slug: "signal/rc-cutoff", inputs: { R: "1000", C: "0" }, expect: ["电阻 R 与电容 C 须为有限正数"], ref: "电容为 0 时截止频率无定义，必须拒绝而非输出无穷占位。" }
 
+,
+{ slug:"signal/pwm-average", inputs:{D:"110",Vcc:"5"}, clicks:["calcTool();var name='';globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n){name=n;},exportTable:function(){name='HISTORY';}}};__pwm_averageExport();var ok=(__pwmLast===null&&name==='');document.getElementById('__tbProbe').textContent='PWM110 '+((ok)?'OK':'BAD '+name);"], expect:["PWM110 OK"], ref:"占空比 110% 越界时包装器不得再用旧值生成补充表或历史，也不得导出历史表。" },
+{ slug:"signal/pwm-average", inputs:{D:"50",Vcc:"0"}, clicks:["calcTool();var h=__tbFs.readFileSync(process.cwd()+'/tools/signal/pwm-average.html','utf8');var ok=(__pwmLast&&__pwmLast.Vcc===0&&__pwmLast.Vavg===0&&h.indexOf('不适用（供电为 0）')>=0&&h.indexOf('Vavg / Vcc * 100')>=0);document.getElementById('__tbProbe').textContent='PWMZERO '+((ok)?'OK':'BAD');"], expect:["PWMZERO OK"], ref:"供电 0 V 合法：平均值/有效值为 0，等效占空比显示不适用，不得出现 NaN/Infinity。" }
+
 ];
 
 async function main() {
