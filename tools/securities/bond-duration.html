@@ -287,11 +287,20 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function escH(s){var d=document.createElement('div');const __g0=s==null?'':String(s);d.textContent=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));return d.innerHTML;}
 function fmtMoney(n){return n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
-function calcTool(){const C=num('C')/100, F=num('F'), y=num('y')/100, n=Math.floor(num('n')), freq=Math.floor(num('freq'))||1;
-   if(F<=0||n<=0){ToolBox.setResult('result','<p class="tip-error">请输入有效的面值与年限。</p>');return;}
-   const cp=C*F/freq;                 // 每期票息
+function numRaw(id){var el=document.getElementById(id);var raw=el?String(el.value).trim():'';return raw===''?NaN:parseFloat(raw);}
+function calcTool(){
+   const cRaw=numRaw('C'), fRaw=numRaw('F'), yRaw=numRaw('y'), nRaw=numRaw('n'), freqRaw=numRaw('freq');
+   if([cRaw,fRaw,yRaw,nRaw,freqRaw].some(function(v){return isNaN(v);})){ToolBox.setResult('result','<p class="tip-error">空值不按 0 处理（零票息请明确填 0）。</p>');return;}
+   const C=cRaw/100, F=fRaw, y=yRaw/100, n=nRaw, freq=freqRaw;
+   if(!(F>0)){ToolBox.setResult('result','<p class="tip-error">面值须大于 0。</p>');return;}
+   if(!Number.isInteger(n)||n<1||n>50){ToolBox.setResult('result','<p class="tip-error">剩余年限须为 1–50 的整数年，不支持截断小数。</p>');return;}
+   if(!Number.isInteger(freq)||freq<1){ToolBox.setResult('result','<p class="tip-error">付息频率须为大于 0 的整数，不支持截断小数。</p>');return;}
    const yp=y/freq;                   // 每期收益率
-   const N=Math.min(n*freq,12000);                    // 总期数
+   if(1+yp<=0){ToolBox.setResult('result','<p class="tip-error">到期收益率不能为 -100% 或更低。</p>');return;}
+   const cp=C*F/freq;                 // 每期票息
+   const Ncap=12000;
+   const capped=n*freq>Ncap;
+   const N=Math.min(n*freq,Ncap);                    // 总期数
    let P=0, dur=0;
    for(let t=1;t<=N;t++){
      const cf=(t===N)?(cp+F):cp;
@@ -299,6 +308,7 @@ function calcTool(){const C=num('C')/100, F=num('F'), y=num('y')/100, n=Math.flo
      P+=pv;
      dur+=pv*t;
    }
+   if(!isFinite(P)||P<=0){ToolBox.setResult('result','<p class="tip-error">当前现金流与折现条件无法得到有效价格，请检查收益率与年限。</p>');return;}
    const macaulay=dur/P;              // 期数
    const macYears=macaulay/freq;      // 年
    const modified=macYears/(1+yp);
@@ -309,8 +319,9 @@ function calcTool(){const C=num('C')/100, F=num('F'), y=num('y')/100, n=Math.flo
      [modified.toFixed(2)+' 年','修正久期'],
      [fmtMoney(cp),'每期票息']
    ]);
+   if(capped) html+='<p class="tip-error" style="margin-top:8px;">期数超过 '+Ncap+' 上限，已按 '+Ncap+' 期截断，请缩短年限。</p>';
    // —— 利率敏感度表：±25/50/100bp 重定价（完整重算，非久期线性近似）——
-   function priceAt(yy){ let p=0; for(let t=1;t<=N;t++){ const cf=(t===N)?(cp+F):cp; p+=cf/Math.pow(1+yy/freq,t); } return p; }
+   function priceAt(yy){ if(1+yy/freq<=0) return NaN; let p=0; for(let t=1;t<=N;t++){ const cf=(t===N)?(cp+F):cp; p+=cf/Math.pow(1+yy/freq,t); } return p; }
    var __senHtml='<div style="margin-top:12px;font-size:13px;"><b>利率敏感度（收益率 ±bp 重定价）</b></div>'
      +'<table class="csv-prev" style="margin-top:6px;border-collapse:collapse;width:100%;font-size:12.5px;">'
      +'<tr><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">变动</th><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">新价格</th><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">涨跌幅</th></tr>';
@@ -348,6 +359,7 @@ function calcTool(){const C=num('C')/100, F=num('F'), y=num('y')/100, n=Math.flo
    // 利率敏感度 ±100bp：完全重定价（精确） vs 修正久期线性近似（含近似误差）
    const __bdAt=function(dyBp){
      const yN=y+dyBp/10000, ypN=yN/freq;
+     if(1+ypN<=0) return {P:NaN};
      let PP=0, dd=0;
      for(let t=1;t<=N;t++){ const cf=(t===N)?(cp+F):cp; const pv=cf/Math.pow(1+ypN,t); PP+=pv; dd+=pv*t; }
      return {P:PP};

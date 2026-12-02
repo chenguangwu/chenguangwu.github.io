@@ -282,12 +282,12 @@ function getVal(id){
 function parsePrices(){
   var raw = document.getElementById('prices').value;
   var parts = raw.split(/[\s,，;；]+/).filter(function(s){return s.length > 0;});
-  var prices = [];
+  var prices = [], bad = [];
   parts.forEach(function(p){
-    var v = +p;
-    if(!isNaN(v) && v > 0) prices.push(v);
+    var v = Number(p);
+    if(isFinite(v) && v > 0) prices.push(v); else bad.push(p);
   });
-  return prices;
+  return {vals:prices, bad:bad};
 }
 
 function calcMA(prices, period){
@@ -326,6 +326,7 @@ function calcEMA(values, period){
 
 function calcRSI(prices, period){
   var result = [];
+  var prevAvgGain = null, prevAvgLoss = null;
   var gains = 0, losses = 0;
   for(var i = 0; i < prices.length; i++){
     if(i === 0){
@@ -339,23 +340,25 @@ function calcRSI(prices, period){
       gains += gain;
       losses += loss;
       if(i === period){
-        var avgGain = gains / period;
-        var avgLoss = losses / period;
-        var rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
-        result.push(100 - 100 / (1 + rs));
+        prevAvgGain = gains / period;
+        prevAvgLoss = losses / period;
+        result.push(rsiFromAvg(prevAvgGain, prevAvgLoss));
       } else {
         result.push(null);
       }
     } else {
-      var prevRSI = result[result.length - 1];
-      var prevAvgGain = (prevRSI != null) ? null : null;
-      gains = (gains * (period - 1) + gain) / period;
-      losses = (losses * (period - 1) + loss) / period;
-      var rs = losses === 0 ? 100 : gains / losses;
-      result.push(100 - 100 / (1 + rs));
+      // Wilder 平滑：以上一期平均涨/跌幅为递推状态，而非累计涨跌
+      prevAvgGain = (prevAvgGain * (period - 1) + gain) / period;
+      prevAvgLoss = (prevAvgLoss * (period - 1) + loss) / period;
+      result.push(rsiFromAvg(prevAvgGain, prevAvgLoss));
     }
   }
   return result;
+}
+function rsiFromAvg(avgGain, avgLoss){
+  if(avgLoss === 0) return avgGain > 0 ? 100 : 50; // 无跌幅且有涨幅=100；涨跌全平=中性 50
+  var rs = avgGain / avgLoss;
+  return 100 - 100 / (1 + rs);
 }
 
 function calcKDJ(prices, period){
@@ -390,7 +393,13 @@ function fmt(v, d){
 }
 
 function calc(){
-  var prices = parsePrices();
+  var pp = parsePrices();
+  if(pp.bad.length){
+    document.getElementById('statGrid').innerHTML='';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">价格序列含无法解析或非正数项（' + pp.bad.slice(0,3).join('、') + '），请逐项核对。</p>';
+    return;
+  }
+  var prices = pp.vals;
   if(prices.length < 3){
     document.getElementById('statGrid').innerHTML='';
     document.getElementById('result').innerHTML='<p style="color:var(--danger);">请输入至少3个有效收盘价</p>';
