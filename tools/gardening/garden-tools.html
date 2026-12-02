@@ -28,7 +28,7 @@
 <style>
 .filter-row{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center;}
 .filter-row > label{width:auto;margin:0;font-size:12px;color:var(--text-muted);padding:6px 0;}
-.chip{padding:6px 12px;background:var(--card-bg);border:1px solid var(--border);border-radius:16px;cursor:pointer;font-size:12px;color:var(--text-light);white-space:nowrap;}
+.chip{padding:6px 12px;background:var(--card-bg);border:1px solid var(--border);border-radius:16px;cursor:pointer;font:inherit;font-size:12px;color:var(--text-light);white-space:nowrap;}
 .chip.active{background:var(--primary);color:#fff;border-color:var(--primary);}
 .tool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;}
 .tool-card{background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:14px;transition:all .15s;}
@@ -161,13 +161,13 @@
 
     <div class="filter-row">
       <label>类型：</label>
-      <span class="chip active" data-type="all" onclick="setType('all')">全部</span>
-      <span class="chip" data-type="土壤" onclick="setType('土壤')">⛏️ 土壤</span>
-      <span class="chip" data-type="修剪" onclick="setType('修剪')">✂️ 修剪</span>
-      <span class="chip" data-type="浇水" onclick="setType('浇水')">💧 浇水</span>
-      <span class="chip" data-type="防护" onclick="setType('防护')">🦺 防护</span>
-      <span class="chip" data-type="种植" onclick="setType('种植')">🌱 种植</span>
-      <span class="chip" data-type="测量" onclick="setType('测量')">📏 测量</span>
+      <button type="button" class="chip active" data-type="all" onclick="setType('all')">全部</button>
+      <button type="button" class="chip" data-type="土壤" onclick="setType('土壤')">⛏️ 土壤</button>
+      <button type="button" class="chip" data-type="修剪" onclick="setType('修剪')">✂️ 修剪</button>
+      <button type="button" class="chip" data-type="浇水" onclick="setType('浇水')">💧 浇水</button>
+      <button type="button" class="chip" data-type="防护" onclick="setType('防护')">🦺 防护</button>
+      <button type="button" class="chip" data-type="种植" onclick="setType('种植')">🌱 种植</button>
+      <button type="button" class="chip" data-type="测量" onclick="setType('测量')">📏 测量</button>
     </div>
 
     <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;" id="count"></p>
@@ -470,6 +470,7 @@ function __garden_toolsSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out.currentType=currentType;
     return out;
 }
 function __garden_toolsResText(){
@@ -509,6 +510,7 @@ function __garden_toolsRender(keys,rk,en){
             try{
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
+                    if(k==='currentType'){ setType(rec[k]||'all'); continue; }
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -561,16 +563,16 @@ function __garden_toolsExtras(){
 }
 function __garden_toolsExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#garden_toolsTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__garden_toolsSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __garden_toolsRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#garden_toolsTable','garden-tools.csv'); } catch(e){}
+    var items=getFiltered();
+    if(!items.length){
+        if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast('未找到匹配的工具，无可导出明细', 'warning');
+        return;
+    }
+    var rows=[['类型','名称','用途','选择要点','使用技巧','保养方法']];
+    items.forEach(function(t){
+        rows.push([t.type,t.name,t.use,t.select,t.tips,t.maintain]);
+    });
+    try { TBKit.util.exportCsv('garden-tools.csv', rows); } catch(e){}
 }
 function __garden_toolsPresets(){
     if (typeof TBKit === 'undefined') return;

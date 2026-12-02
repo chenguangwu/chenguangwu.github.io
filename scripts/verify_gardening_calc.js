@@ -393,6 +393,62 @@ const CASES = [
     "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/balcony-sunlight.html','utf8');var ok=h.indexOf(\"['dir','floor','season']\")>=0&&h.indexOf(\"addEventListener('change'\")>=0&&h.indexOf('calcTool()')>=0;document.getElementById('__tbProbe').textContent='BSLCHANGE '+(ok?'OK':'BAD')"],
     "expect": ["BSLCHANGE OK"],
     "ref": "卡「阳台光照-切换参数后保留旧结果」：朝向/楼层/季节下拉必须绑定 change 实时重算，否则旧结果与旧推荐会被当成新条件结果。源码守卫断言三个控件绑定 change 并回调 calcTool；图表/历史联动由真机复核。"
+  },
+  {
+    "slug": "gardening/garden-layout",
+    "inputs": { "area": "1", "light": "full" },
+    "clicks": ["calc();var p=__layoutPlan();var sum=p.qtys.reduce(function(a,b){return a+b;},0);document.getElementById('__tbProbe').textContent='LAYOUT '+(sum===p.totalPlants?'OK '+sum:'BAD '+sum+'/'+p.totalPlants)"],
+    "expect": ["LAYOUT OK"],
+    "ref": "最大余数整数分配：英式全光照 1m² → 总数 5 株；各品种 floor 后余数按小数位次补，清单之和必须等于总数，成本按实际分配株数计算。旧版各品种独立四舍五入，1m² 下六项各 1 株合计 6 株、预算按 6 株计。"
+  },
+  {
+    "slug": "gardening/reminder-cycle-succulent",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/reminder-cycle-succulent.html','utf8');var ok=h.indexOf('function dayOrdinal(')>=0&&h.indexOf('item.days === 0 ? \\'今日到期\\'')>=0&&h.indexOf('item.days < 0')>=0&&h.indexOf('Math.abs(item.days)')>=0;document.getElementById('__tbProbe').textContent='SUCCDAY '+(ok?'OK':'BAD')"],
+    "expect": ["SUCCDAY OK"],
+    "ref": "当天到期不再记「已超期0天」：按本地年月日序号计算日差，lastWater=今天 → 天数 0 显示「今日到期」；<0 才记超期。旧版 ms/24h 向上取整，当天到期也归入超期分支。"
+  },
+  {
+    "slug": "gardening/garden-tools",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/garden-tools.html','utf8');var ok=h.indexOf('out.currentType=currentType')>=0&&h.indexOf(\"<button type=\\\"button\\\" class=\\\"chip\")>=0&&h.indexOf('exportCsv')>=0;document.getElementById('__tbProbe').textContent='TOOLSTAB '+(ok?'OK':'BAD')"],
+    "expect": ["TOOLSTAB OK"],
+    "ref": "三张卡合并：类别纳入历史快照并恢复；类型筛选用 button 可键盘聚焦/回车；导出按当前筛选结果生成 CSV（类型/名称/用途/要点/技巧/保养），不再导历史表。"
+  },
+  {
+    "slug": "gardening/compost-calculator",
+    "clicks": ["localStorage.setItem(RECIPE_KEY, JSON.stringify([{name:'旧配方',materials:[{name:'不存在原料X',cn:10,weight:3}],cn:1,totalWeight:3,time:''}]));loadRecipe(0);var ok=materials.some(function(m){return m.idx===-1;})&&lastResult===null;document.getElementById('__tbProbe').textContent='COMPOSTUNKNOWN '+(ok?'OK':'BAD')"],
+    "expect": ["COMPOSTUNKNOWN OK"],
+    "ref": "旧配方未知原料不得静默替换成第一项：保留未知名称占位行，不计算、不写有效结果、不允许保存；旧记录缺失字段提示重新选择。"
+  },
+  {
+    "slug": "gardening/pruning-calendar",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/pruning-calendar.html','utf8');var ok=h.indexOf('out.currentSeason=currentSeason')>=0&&h.indexOf('includes(searchQuery)')>=0;document.getElementById('__tbProbe').textContent='PRUNING '+(ok?'OK':'BAD')"],
+    "expect": ["PRUNING OK"],
+    "ref": "两张卡合并：季节纳入历史快照并恢复季节卡片/统计/列表；复制结果限定当前搜索筛选，无匹配时提示而不复制当季全部最佳植物。"
+  },
+  {
+    "slug": "gardening/pest-identifier",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/pest-identifier.html','utf8');var ok=h.indexOf('out.currentPest=currentPest.name')>=0&&h.indexOf('currentPest=null; renderDetail()')>=0;document.getElementById('__tbProbe').textContent='PESTHIST '+(ok?'OK':'BAD')"],
+    "expect": ["PESTHIST OK"],
+    "ref": "两张卡合并：筛选/所选条目名纳入历史快照，恢复时同步列表与详情；筛选后当前条目不在结果内即清空详情，不再保留旧条目详情可复制。"
+  },
+  {
+    "slug": "gardening/plant-care",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/plant-care.html','utf8');var ok=h.indexOf('exportCsv')>=0&&h.indexOf(\"exportTable('#plant_careTable'\")<0;document.getElementById('__tbProbe').textContent='CAREEXPORT '+(ok?'OK':'BAD')"],
+    "expect": ["CAREEXPORT OK"],
+    "ref": "导出按当前筛选植物生成养护明细字段（光照/浇水/施肥/温度/湿度/繁殖/简介/要点/问题），不再导历史搜索摘要表；空结果提示。"
+  },
+  {
+    "slug": "gardening/soil-ph",
+    "inputs": { "soilPh": "3.0", "plant": "蓝莓" },
+    "clicks": ["calc();var txt=buildResultText();document.getElementById('__tbProbe').textContent='PHCOPY '+(txt.indexOf('150-450 g/m²')>=0?'OK':'BAD')"],
+    "expect": ["PHCOPY OK"],
+    "ref": "复制文本与页面剂量一致：蓝莓适宜 4.5-5.5，实测 3.0 偏酸 1.5 单位，石灰粉基准 100-300 g/m²×1.5 = 150-450 g/m²；旧版 buildResultText 直接复制基准剂量 100-300，偏差 ≠1 时与页面不符。"
+  },
+  {
+    "slug": "gardening/balcony-sunlight",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/balcony-sunlight.html','utf8');var ok=h.indexOf(\"document.getElementById('floor').value='mid'\")>=0&&h.indexOf('exportCsv')>=0&&h.indexOf('每日直射光照(小时)')>=0;document.getElementById('__tbProbe').textContent='BSLEXPORT '+(ok?'OK':'BAD')"],
+    "expect": ["BSLEXPORT OK"],
+    "ref": "两张卡合并：重置按默认值 south/mid/spring 显式恢复（不再按选项顺序落到低层）；CSV 含朝向/楼层/季节/直射小时数/类型/推荐植物，不再只导历史辅助表。"
   }
 ];
 async function main() {

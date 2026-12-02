@@ -247,13 +247,17 @@ function getNextWaterDate(plant) {
   return next;
 }
 
+function dayOrdinal(d){
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+}
+
 function getDaysUntil(date) {
-  var today = parseLocalDate(todayStr());
-  return Math.ceil((date - today) / (1000 * 60 * 60 * 24));
+  return dayOrdinal(date) - dayOrdinal(parseLocalDate(todayStr()));
 }
 
 function getUrgency(days) {
-  if (days <= 0) return { level: 'over', label: '需浇水', color: 'var(--danger)' };
+  if (days < 0) return { level: 'over', label: '需浇水', color: 'var(--danger)' };
+  if (days === 0) return { level: 'soon', label: '今日到期', color: 'var(--warning)' };
   if (days <= 3) return { level: 'soon', label: '即将浇水', color: 'var(--warning)' };
   return { level: 'ok', label: '暂不需要', color: 'var(--success)' };
 }
@@ -325,7 +329,7 @@ function renderPlants() {
     var v = getVariety(p.variety);
     var adjustedFreq = Math.round(v.freq * season.factor);
     var urgency = getUrgency(item.days);
-    var dayText = item.days <= 0 ? '已超期' + Math.abs(item.days) + '天' : item.days + ' 天';
+    var dayText = item.days < 0 ? '已超期' + Math.abs(item.days) + '天' : (item.days === 0 ? '今日到期' : item.days + ' 天');
     html += '<div class="plant-card">';
     html += '<div class="plant-head"><span class="plant-name">🌵 ' + ToolBox.escHtml(p.name) + '</span><span class="urgency-badge urgency-' + urgency.level + '">' + urgency.label + '</span></div>';
     html += '<div class="plant-meta">' + v.name + ' · 标准频率 ' + v.range + ' · 当前调整后 ' + adjustedFreq + '天</div>';
@@ -333,7 +337,7 @@ function renderPlants() {
     html += '<span>上次浇水：<b>' + p.lastWater + '</b></span>';
     html += '<span>下次浇水：<b>' + fmtDate(item.next) + '</b></span>';
     html += '</div>';
-    html += '<div class="countdown-box"><span class="days" style="color:' + urgency.color + ';">' + dayText + '</span><span style="color:var(--text-secondary);">' + (item.days <= 0 ? '建议尽快浇水' : '距下次浇水') + '</span></div>';
+    html += '<div class="countdown-box"><span class="days" style="color:' + urgency.color + ';">' + dayText + '</span><span style="color:var(--text-secondary);">' + (item.days < 0 ? '建议尽快浇水' : '距下次浇水') + '</span></div>';
     html += '<div style="margin-top:8px;"><button class="mini-btn" onclick="markWatered(' + p.id + ')">💧 标记今日已浇水</button> <button class="mini-btn" onclick="delPlant(' + p.id + ')" style="color:var(--danger);">删除</button></div>';
     html += '</div>';
   });

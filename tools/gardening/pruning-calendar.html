@@ -398,8 +398,15 @@ function renderPlants(){
 
 function copyResult(){
   const season = SEASONS.find(s => s.id === currentSeason);
-  const plants = PLANTS.filter(p => p.seasons[currentSeason] === 'best');
-  let text = `${season.name}（${season.month}）最佳修剪植物：\n`;
+  let plants = PLANTS.filter(p => p.seasons[currentSeason] === 'best');
+  if(searchQuery){
+    plants = plants.filter(p => p.name.toLowerCase().includes(searchQuery));
+  }
+  if(!plants.length){
+    ToolBox.showToast('当前筛选下没有可复制的最佳修剪植物', 'warning');
+    return;
+  }
+  let text = `${season.name}（${season.month}）最佳修剪植物${searchQuery?'（关键词：'+searchQuery+'）':''}：\n`;
   plants.forEach(p => { text += `- ${p.name}：${p.time}\n`; });
   ToolBox.copyText(text, i18nText('msg144'));
 }
@@ -488,6 +495,7 @@ function __pruning_calendarSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out.currentSeason=currentSeason;
     return out;
 }
 function __pruning_calendarResText(){
@@ -527,6 +535,10 @@ function __pruning_calendarRender(keys,rk,en){
             try{
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
+                    if(k==='currentSeason'){
+                        if(SEASONS.some(s=>s.id===rec[k])) selectSeason(rec[k]);
+                        continue;
+                    }
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
