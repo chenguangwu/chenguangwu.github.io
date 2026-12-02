@@ -269,6 +269,7 @@ var funcLabels=['下楼梯','上楼梯','从坐位站起','站立','向前弯腰
 function buildSelect(id,label,idx,prefix){
   return '<div style="margin-bottom:8px;"><label style="display:flex;align-items:center;gap:8px;">'+(idx+1)+'. '+label+
     '<select id="'+prefix+idx+'" onchange="calc()" style="width:auto;flex-shrink:0;">'+
+    '<option value="">请选择</option>'+
     '<option value="0">0 无</option>'+
     '<option value="1">1 轻</option>'+
     '<option value="2">2 中</option>'+
@@ -290,10 +291,18 @@ funcLabels.forEach(function(l,i){funcHtml+=buildSelect('f'+i,l,i,'f');});
 const __g3=funcHtml;document.getElementById('funcItems').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
 function calc(){
-  var painSum=0,stiffSum=0,funcSum=0;
-  for(var i=0;i<5;i++){painSum+=parseInt(document.getElementById('p'+i).value);}
-  for(var i=0;i<2;i++){stiffSum+=parseInt(document.getElementById('s'+i).value);}
-  for(var i=0;i<17;i++){funcSum+=parseInt(document.getElementById('f'+i).value);}
+  var painSum=0,stiffSum=0,funcSum=0,missing=0,answered=0;
+  var __sel;
+  for(var i=0;i<5;i++){__sel=document.getElementById('p'+i);if(__sel.value===''){missing++;}else{painSum+=parseInt(__sel.value,10);answered++;}}
+  for(var i=0;i<2;i++){__sel=document.getElementById('s'+i);if(__sel.value===''){missing++;}else{stiffSum+=parseInt(__sel.value,10);answered++;}}
+  for(var i=0;i<17;i++){__sel=document.getElementById('f'+i);if(__sel.value===''){missing++;}else{funcSum+=parseInt(__sel.value,10);answered++;}}
+
+  if(missing>0){
+    document.getElementById('result').innerHTML='<p style="color:var(--text-muted)">已完成 '+answered+' / 24 项，请继续选择所有项目。</p>';
+    var __rb=document.getElementById('resultRefBar');if(__rb)__rb.innerHTML='';
+    var __ch=document.getElementById('womacChart');if(__ch)__ch.innerHTML='';
+    return;
+  }
 
   var total=painSum+stiffSum+funcSum;
   var painNorm=Math.round(painSum/20*100);
@@ -338,15 +347,24 @@ function __womacExport(){
     var en=TBKit.util.isEn();
     var painSum=0,stiffSum=0,funcSum=0;
     var rows=[];
+    var missing=0,answered=0;
     function readSel(id){
       var sel=document.getElementById(id);
-      var v=sel?parseInt(sel.value):0;
+      var v=(!sel||sel.value==='')?NaN:parseInt(sel.value,10);
       var optText=sel&&sel.selectedIndex>=0?sel.options[sel.selectedIndex].text:'';
       return {v:v,t:optText};
     }
-    painLabels.forEach(function(l,i){var r=readSel('p'+i);painSum+=r.v;rows.push([en?'Pain':'疼痛',(i+1)+'. '+l,r.v,r.t]);});
-    stiffLabels.forEach(function(l,i){var r=readSel('s'+i);stiffSum+=r.v;rows.push([en?'Stiffness':'僵硬',(i+1)+'. '+l,r.v,r.t]);});
-    funcLabels.forEach(function(l,i){var r=readSel('f'+i);funcSum+=r.v;rows.push([en?'Function':'功能',(i+1)+'. '+l,r.v,r.t]);});
+    function __row(sec,l,i,r){if(isNaN(r.v)){missing++;rows.push([sec,(i+1)+'. '+l,'—','']);}else{answered++;rows.push([sec,(i+1)+'. '+l,r.v,r.t]);}}
+    painLabels.forEach(function(l,i){var r=readSel('p'+i);if(!isNaN(r.v))painSum+=r.v;__row(en?'Pain':'疼痛',l,i,r);});
+    stiffLabels.forEach(function(l,i){var r=readSel('s'+i);if(!isNaN(r.v))stiffSum+=r.v;__row(en?'Stiffness':'僵硬',l,i,r);});
+    funcLabels.forEach(function(l,i){var r=readSel('f'+i);if(!isNaN(r.v))funcSum+=r.v;__row(en?'Function':'功能',l,i,r);});
+    if(missing>0){
+      rows.push([en?'Status':'状态',en?'Incomplete':'未完成',en?'Answered':'已答',answered+'/24']);
+      rows.push([en?'Note':'说明',en?'Subtotal, total and severity are not exported until all 24 items are answered.':'24 项全部作答后才导出小计、总分与严重程度。','','']);
+      var tb0=document.querySelector('#womacTable tbody');if(tb0){var h0='';rows.forEach(function(r){h0+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>';});tb0.innerHTML=h0;}
+      TBKit.util.exportTable('#womacTable','womac-score.csv');
+      return;
+    }
     var total=painSum+stiffSum+funcSum;
     var painNorm=Math.round(painSum/20*100);
     var stiffNorm=Math.round(stiffSum/8*100);

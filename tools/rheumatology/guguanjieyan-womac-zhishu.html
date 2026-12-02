@@ -24,8 +24,9 @@
   .question-row label { flex:1; font-size:13px; color:var(--text-secondary); padding-right:12px; }
   .likert { display:flex; gap:4px; }
   .likert label { display:flex; flex-direction:column; align-items:center; justify-content:center; width:36px; height:36px; border-radius:8px; border:1px solid var(--border-color); background:var(--card-bg); cursor:pointer; font-size:12px; color:var(--text-primary); padding:0; }
-  .likert input { display:none; }
+  .likert input { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
   .likert input:checked + label { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .likert input:focus-visible + label { outline:2px solid var(--primary); outline-offset:1px; }
   .score-mild { background:rgba(16,185,129,0.12); color:#065f46; }
   .score-moderate { background:rgba(245,158,11,0.12); color:#92400e; }
   .score-severe { background:rgba(239,68,68,0.12); color:#b91c1c; }
@@ -290,17 +291,32 @@ function copyRes() {
 }
 function resetAll() {
   document.querySelectorAll('input[type="radio"]').forEach(el => el.checked = false);
+  try{localStorage.removeItem(TB_KEY);}catch(e){}
   calc();
   ToolBox.showToast(i18nText(), 'info');
+}
+function __womacSave(){
+  var snap={};
+  document.querySelectorAll('input[type="radio"]:checked').forEach(function(el){snap[el.name]=el.value;});
+  try{localStorage.setItem(TB_KEY,JSON.stringify(snap));}catch(e){}
+}
+function __womacRestore(){
+  var snap=null;
+  try{snap=JSON.parse(localStorage.getItem(TB_KEY)||'null');}catch(e){snap=null;}
+  if(!snap) return;
+  Object.keys(snap).forEach(function(name){
+    var r=document.querySelector('input[name="'+name+'"][value="'+snap[name]+'"]');
+    if(r) r.checked=true;
+  });
 }
 document.addEventListener('DOMContentLoaded', function () {
   renderQuestions(painItems, 'painQuestions', 'pain');
   renderQuestions(stiffItems, 'stiffQuestions', 'stiff');
   renderQuestions(funcItems, 'funcQuestions', 'func');
+  __womacRestore();
   calc();
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); calc(); }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); copyRes(); }
+  document.addEventListener('change', function(e){
+    if(e.target&&e.target.type==='radio'){__womacSave();}
   });
 });
 
@@ -332,22 +348,33 @@ function __womacExport(){
   tbody.innerHTML='';
   var secs=[['A','pain',5],['B','stiff',2],['C','func',17]];
   var totals={pain:0,stiff:0,func:0};
+  var missing=0,answered=0;
   for(var s=0;s<secs.length;s++){
     var label=secs[s][0],prefix=secs[s][1],cnt=secs[s][2];
     for(var i=0;i<cnt;i++){
       var inp=document.querySelector('input[name="'+prefix+'_'+i+'"]:checked');
-      var val=inp?parseInt(inp.value,10):'';
-      if(typeof val==='number')totals[prefix]+=val;
+      var val=inp?parseInt(inp.value,10):NaN;
+      if(isNaN(val)){missing++;}else{totals[prefix]+=val;answered++;}
       var tr=document.createElement('tr');
-      tr.innerHTML='<td>'+label+'</td><td>'+(label+(i+1))+'</td><td>'+(val===''?'—':val)+'</td>';
+      tr.innerHTML='<td>'+label+'</td><td>'+(label+(i+1))+'</td><td>'+(isNaN(val)?'—':val)+'</td>';
       tbody.appendChild(tr);
     }
+  }
+  if(missing>0){
+    var trStatus=document.createElement('tr');
+    trStatus.innerHTML='<td><b>'+(en?'Status':'状态')+'</b></td><td>'+(en?'Answered':'已答')+'</td><td>'+answered+'/24</td>';
+    tbody.appendChild(trStatus);
+    var trNote=document.createElement('tr');
+    trNote.innerHTML='<td colspan="3">'+(en?'Subtotal, total and severity are not exported until all 24 items are answered.':'24 项全部作答后才导出小计、总分与严重程度。')+'</td>';
+    tbody.appendChild(trNote);
+    TBKit.util.exportTable('#womacHidden', en?'womac-index.csv':'WOMAC骨关节炎指数.csv');
+    return;
   }
   var total=totals.pain+totals.stiff+totals.func;
   var sevEn;
   if(total<25)sevEn='Mild';else if(total<=48)sevEn='Moderate';else if(total<=72)sevEn='Severe';else sevEn='Extreme';
-  var tr2=document.createElement('tr');tr2.innerHTML='<td><b>Summary</b></td><td>Pain/Stiff/Func</td><td>'+totals.pain+'/'+totals.stiff+'/'+totals.func+'</td>';tbody.appendChild(tr2);
-  var tr3=document.createElement('tr');tr3.innerHTML='<td><b>Total</b></td><td>0-96</td><td>'+total+' ('+sevEn+')</td>';tbody.appendChild(tr3);
+  var tr2=document.createElement('tr');tr2.innerHTML='<td><b>'+(en?'Summary':'汇总')+'</b></td><td>'+(en?'Pain/Stiff/Func':'疼痛/僵硬/功能')+'</td><td>'+totals.pain+'/'+totals.stiff+'/'+totals.func+'</td>';tbody.appendChild(tr2);
+  var tr3=document.createElement('tr');tr3.innerHTML='<td><b>'+(en?'Total':'总分')+'</b></td><td>0-96</td><td>'+total+' ('+sevEn+')</td>';tbody.appendChild(tr3);
   TBKit.util.exportTable('#womacHidden', en?'womac-index.csv':'WOMAC骨关节炎指数.csv');
 }
 </script>
