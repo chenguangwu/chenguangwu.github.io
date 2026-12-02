@@ -681,6 +681,12 @@ const CASES = [
   "ref": "C片 签证查询导出原指历史表；附加历史逻辑还按错误关键词生成「通过/未通过」与「有效性趋势」，易被理解为资格判定。修复后导出当前筛选目的地/类型/期限/地区/备注 CSV；移除无依据的通过结论列与趋势图。源码守卫断言；搜索/类型筛选导出与历史恢复真机复核。"
 },
 {
+  "slug": "travel/visa-requirement-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/visa-requirement-checker.html','utf8');var ok=h.indexOf('按目的地分类整理免签')>=0&&h.indexOf('<li>时区转换与行程安排</li>')<0&&h.indexOf(\"'泰国', type: 'arrival'\")>=0&&h.indexOf(\"'日本', type: 'required'\")>=0&&h.indexOf(\"'美国', type: 'required'\")>=0&&h.indexOf('泰国 arrival（落地签）、日本 required')>=0;document.getElementById('__tbProbe').textContent='VISADESC '+(ok?'OK':'BAD');"],
+  "expect": ["VISADESC OK"],
+  "ref": "搜索/社交/结构化描述移除无关的时区转换与行程安排承诺，改为签证类型与停留期限口径；深度示例的泰国/日本/美国类型与内置列表一致。逐条政策来源链接与核验日期属无权威依据项，留待裁断。源码守卫断言；中英文描述真机复核。"
+},
+{
   "slug": "travel/world-timezone-converter",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/world-timezone-converter.html','utf8');var ok=h.indexOf('Array.isArray(raw)')>=0&&h.indexOf('cities[c]')>=0&&h.indexOf('fmtLocalDate(tt)')>=0&&h.indexOf('data.tz')>=0&&h.indexOf(\"ToolBox.downloadText('world-timezone.csv'\")>=0;document.getElementById('__tbProbe').textContent='WTCVALID '+(ok?'OK':'BAD');"],
   "expect": ["WTCVALID OK"],
