@@ -13,3 +13,10 @@
 
 - `tools/design/svg-to-png.html:348-355,464-480`：转换成功后点击复制，在异步剪贴板请求拒绝前修改 SVG 或尺寸会清空 `lastDataURL`；拒绝回调才读取该变量，手动复制框因而为空，不能复制发起请求时的 Data URL。若期间重新转换，也可能显示新结果。
 - 仅静态推导，未运行页面。
+
+## 修复记录（2026-12-02，p1 第 61–100 行）
+
+- 结论：本批已修复
+- 证据/位点：copyResult() 开头取快照 var snapshot=lastDataURL；writeText 异步拒绝回调与同步 catch 均把 snapshot 传给 __stpFallbackCopy(snapshot)，避免拒绝前用户清空/改图导致回退框取空或取到新结果。
+- 验证：`node scripts/verify_design_calc.js` 全绿（含本批新增静态守卫）。
+- 剩余限制：无。

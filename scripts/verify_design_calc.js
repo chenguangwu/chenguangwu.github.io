@@ -362,6 +362,37 @@ function copyFeedbackStaticChecks() {
 }
 
 // P1 复核批次静态守卫：步进校验 / 剪贴板同步抛错兜底 / 回放代次 / End 边界 / 色温端点采样 / 安全整数
+function p1Batch61To100StaticChecks() {
+  const rd = (p) => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
+  const stp = rd("tools/design/svg-to-png.html");
+  const sv = rd("tools/design/svg-viewer.html");
+  const dpi = rd("tools/design/image-dpi-converter.html");
+  const rot = rd("tools/design/image-rotator.html");
+  const ifc = rd("tools/design/image-format-converter.html");
+  const pe = rd("tools/design/palette-extractor.html");
+  const fp = rd("tools/design/font-pairing.html");
+  const det29 = rd("tools/design/detector-29.html");
+  const det28 = rd("tools/design/detector-28.html");
+  const aspect = rd("tools/design/photo-aspect-ratio-calculator.html");
+  const avatar = rd("tools/design/avatar-generator.html");
+  const patEn = JSON.parse(rd("i18n/tools/en/design/pattern-generator.json"));
+  return [
+    { name: "P1b SVG→PNG 复制回退使用入参快照防清空/取新", ok: /var snapshot=lastDataURL;/.test(stp) && /__stpFallbackCopy\(snapshot\)/.test(stp) },
+    { name: "P1b SVG预览 剥注释并按 localName 接受前缀根", ok: sv.includes("var scan=src.replace(/<!--[\\s\\S]*?-->/g,'');") && sv.includes("root.localName") },
+    { name: "P1b DPI 密度历史与快照校验观看距离为正", ok: /__dpiPos\(\+item\.viewDist\)/.test(dpi) && /num\(snap\.viewDist3\)/.test(dpi) },
+    { name: "P1b 旋转器预设按数值匹配容忍 90.0/90", ok: /rawOk&&Number\(o\.value\)===rawNum/.test(rot) },
+    { name: "P1b 转换器无效值守卫排除用户文件名片段", ok: /__guardText/.test(ifc) && /replace\(\/<div class="file-name">/.test(ifc) },
+    { name: "P1b 转换器被移除槽位回调仍结算批次汇总", ok: (ifc.match(/settle\(\); return;/g) || []).length >= 4 },
+    { name: "P1b 配色提取补读取/解码失败提示", ok: /reader\.onerror[\s\S]*?图片读取失败/.test(pe) && /previewImg\.onerror[\s\S]*?图片解码失败/.test(pe) },
+    { name: "P1b 字体收藏回读比对落盘且删除校验保存返回", ok: /localStorage\.getItem\(FAV_KEY\) === payload/.test(fp) && /function removeFav\(i\)\{[\s\S]*?if\(!saveFavorites\(favs\)\)/.test(fp) },
+    { name: "P1b 无障碍自评文案限定所勾选项局部、非整体认证", ok: /局部自评参考/.test(det29) && !/自动判定合规等级/.test(det29) && /(不等同整体合规认证|非整体合规判定|不作为整体合规认证)/.test(det29) },
+    { name: "P1b 材料检测胶粘剂/涂料描述限定已核两项", ok: /仅就本页所核的 VOC 与苯系物两项对照限值/.test(det28) && /结果仅针对已核项目/.test(det28) },
+    { name: "P1b 宽高比原始串回读拒绝舍入超界整数", ok: /function __photoPixel\(raw\)/.test(aspect) && /String\(n\)!==raw/.test(aspect) },
+    { name: "P1b 头像英文描述不再承诺 SVG 导出", ok: !/download PNG or SVG/.test(avatar) && /copy the Base64 Data URL/.test(avatar) },
+    { name: "P1b 图案生成器英文词典无点阵/线宽孤儿键", ok: !Object.prototype.hasOwnProperty.call(patEn.map, "生成无缝纹理（点阵 / 条纹 / 网格 / 波浪），调节间距、颜色与透明度后导出 CSS 背景声明；用于网页装饰。") },
+  ];
+}
+
 function p1BatchStaticChecks() {
   const rd = (p) => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
   const dots = rd("tools/design/loading-dots.html");
@@ -392,7 +423,7 @@ function p1BatchStaticChecks() {
     { name: "P1 无图历史回放自增代次防迟到 onload 复活", ok: /__asciiGen\+\+;\s*\/\/ 无图历史/.test(ascii) },
     { name: "P1 统一复制捕获剪贴板同步抛错", ok: /try \{ p = navigator\.clipboard\.writeText/.test(common) && /fallbackCopy\(text, successMsg\)/.test(common) },
     { name: "P1 圆角页本地复制分支同样兜底同步抛错", ok: /try \{ __cp = navigator\.clipboard\.writeText/.test(br) },
-    { name: "P1 宽高比拒绝安全整数边界外输入", ok: /!Number\.isSafeInteger\(w\)\|\|!Number\.isSafeInteger\(h\)/.test(aspect) },
+    { name: "P1 宽高比拒绝安全整数边界外输入", ok: /function __photoPixel\(raw\)/.test(aspect) && /String\(n\)!==raw/.test(aspect) },
     { name: "P1 字符画切换背景即时重算", ok: /function toggleBg\(\)\{[\s\S]*?classList\.toggle[\s\S]*?if\(img\) convert\(\)/.test(ascii) },
     { name: "P1 PNG转SVG 参数 input 事件即作废在途任务", ok: /addEventListener\('input', __pngInvalidate\)/.test(png) },
     { name: "P1 调色板语言重建保留色块键盘应用", ok: /list\.innerHTML = window\.__paletteExtracted\.map\(function\(c\)\{[\s\S]*?onkeydown/.test(pal) },
@@ -4522,7 +4553,7 @@ async function main() {
     }
   }
 
-  const stat = designRework648StaticChecks().concat(batch202StaticChecks(), metronomeStaticChecks(), asciiHistoryGuardChecks(), dotPatternEventBindingChecks(), copyFeedbackStaticChecks(), favoriteAndLayerChecks(), colorDeepDiveContrastFaqChecks(), fontPairingCjkStackChecks(), fontPreviewPlatformChecks(), paletteSourceChecks(), imagePickerStaticChecks(), colorPickerBatch1StaticChecks(), designBatch51StaticChecks(), designBatch52StaticChecks(), p1BatchStaticChecks());
+  const stat = designRework648StaticChecks().concat(batch202StaticChecks(), metronomeStaticChecks(), asciiHistoryGuardChecks(), dotPatternEventBindingChecks(), copyFeedbackStaticChecks(), favoriteAndLayerChecks(), colorDeepDiveContrastFaqChecks(), fontPairingCjkStackChecks(), fontPreviewPlatformChecks(), paletteSourceChecks(), imagePickerStaticChecks(), colorPickerBatch1StaticChecks(), designBatch51StaticChecks(), designBatch52StaticChecks(), p1BatchStaticChecks(), p1Batch61To100StaticChecks());
   const staticFails = stat.filter((s) => !s.ok);
   for (const s of staticFails) console.log("❌ [static] " + s.name);
 

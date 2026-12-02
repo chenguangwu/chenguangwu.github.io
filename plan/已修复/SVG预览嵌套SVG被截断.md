@@ -13,3 +13,10 @@
 
 - `tools/design/svg-viewer.html:303-329`：提取器用正则扫描 SVG 标签并按深度截取，不区分 XML 注释。合法输入 `<svg xmlns="http://www.w3.org/2000/svg"><!-- </svg> --><rect width="10" height="10"/></svg>` 会在注释内的假结束标签处截断，随后 XML 解析失败。
 - 同处以 `/<svg\b/i` 查找根，无法匹配合法的命名空间前缀根，例如 `<s:svg xmlns:s="http://www.w3.org/2000/svg"/>`；后续也将根节点 `nodeName` 限定为 `svg`。这不满足原卡对 XML 解析及命名空间的要求。
+
+## 修复记录（2026-12-02，p1 第 61–100 行）
+
+- 结论：本批已修复
+- 证据/位点：__svgExtractRoot() 先剥 XML 注释（<!--...-->）；起始/深度正则接受命名空间前缀根（如 <s:svg>）；根节点判定改用 root.localName 小写 === 'svg'，注释内假 </svg> 不再截断。
+- 验证：`node scripts/verify_design_calc.js` 全绿（含本批新增静态守卫）。
+- 剩余限制：无。

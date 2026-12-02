@@ -12,3 +12,10 @@
 ## 复核失败（静态推导，未实测）
 
 `svg-to-png.html:348-355,370-374,464-480`：生成成功后复制失败会显示 Base64 回退文本框；随后修改尺寸或输入非法值虽清除状态并禁用按钮，却未清除旧文本框，仍可手动复制旧结果。
+
+## 修复记录（2026-12-02，p1 第 61–100 行）
+
+- 结论：基线已具备，本批不改代码
+- 证据/位点：parseSTPDim 用 Number(raw)+Math.floor(n)!==n 做整数校验（非 parseInt 截断）；canvasExportError 做单边 16384 与总像素 2.68 亿上限；空 data 校验 /^data:image\/png;base64,/ 且长度 <100；失败路径 fail() 与输入监听均调用 __stpClearFallback() 清旧回退框。
+- 验证：`node scripts/verify_design_calc.js` 全绿（含本批新增静态守卫）。
+- 剩余限制：无。
