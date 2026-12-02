@@ -42,3 +42,7 @@
 ## 静态复核失败补充
 
 `tools/clinical-nursing/barthel-index.html:618-623` 清除本地记录时吞掉存储异常，仍提示已清除，无法正确反馈清理失败。
+
+## 静态复核失败补充
+
+- `tools/clinical-nursing/barthel-index.html:455,493-501` 英文病历仅显示题号、英文选项和分值，缺少英文项目名；例如进食项显示 `Q1 Independent (10 pts)`，未满足原卡要求同时列出项目、实际选项和得分。
