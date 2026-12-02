@@ -1671,6 +1671,13 @@ const CASES = [
   ref: "本批卡2：上一阶段为 0 时该级转化率未定义，须显示「—」并给原因，不得输出 0.00%/NaN/Infinity。默认态 5000/2000/800/200 逐级非零 ⇒ 探针串不出现。"
 },
 {
+  slug: "marketing/marketing-sales-funnel",
+  inputs: { visitors: "0", leads: "0", qualified: "0", opportunities: "0", customers: "0" },
+  clicks: ["var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SFALLZ '+((h.indexOf('整体转化率：—')>=0&&h.indexOf('访客为 0，不可计算')>=0&&h.indexOf('输入不能全为 0')<0&&h.indexOf('NaN')<0&&h.indexOf('Infinity')<0)?'OK':'BAD');"],
+  expect: ["整体转化率：—（访客为 0，不可计算）", "SFALLZ OK"],
+  ref: "全零人数是合法输入：整体与各级转化率均不可计算显示「—」，不整体拒绝、不输出 NaN/Infinity。"
+},
+{
   slug: "marketing/marketing-churn-rate",
   inputs: { startCustomers: "1000", endCustomers: "900", newCustomers: "100", arpu: "50" },
   clicks: ["var h=String(document.getElementById('result').innerHTML);var ok=h.indexOf('总人数净变动（汇总口径，不等同流失）')>=0&&h.indexOf('客户流失率（分母：期初客户数）')<0;document.getElementById('__tbProbe').textContent='CHURNNET '+(ok?'OK':'BAD');"],
