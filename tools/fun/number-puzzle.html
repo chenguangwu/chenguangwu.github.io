@@ -277,6 +277,7 @@ let stats=loadStats();
 let currentNums=[];
 let currentExpr=[];
 let usedIndices=[];
+let settled=false; // 当前题是否已结算过：一题一局，重复检查仅显示结果、不计分
 let mode13=true; // true: 1~13, false: 1~10
 function loadStats(){
   try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||{win:0,total:0,streak:0,best:0};}catch(e){return{win:0,total:0,streak:0,best:0};}
@@ -311,6 +312,7 @@ function newGame(){
   }
   currentExpr=[];
   usedIndices=[];
+  settled=false;
   renderCards();
   renderExpr();
   document.getElementById('resultDisplay').className='result-display result-info';
@@ -424,8 +426,19 @@ function checkAnswer(){
   const exprStr=currentExpr.join('');
   const val=evalExpr(exprStr);
   if(!isFinite(val)){rd.className='result-display result-lose';rd.textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Invalid expression; check brackets and operators":"表达式无效，请检查括号与运算符");return;}
+  const isEn=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  const correct=Math.abs(val-24)<1e-9;
+  if(settled){
+    // 本题已结算：重复点击只展示结果，不再累计总局数 / 胜场 / 连胜。
+    rd.className=correct?'result-display result-win':'result-display result-lose';
+    rd.textContent=(correct
+      ? (isEn?'Already solved (re-check, no extra points): ':'本题已结算（重复检查不计分）：')+exprStr+' = 24'
+      : (isEn?'Re-check only, no extra points: ':'本题已结算（重复检查不计分）：')+exprStr+' = '+fmtResult(val)+(isEn?' (target 24)':'（目标是 24）'));
+    return;
+  }
+  settled=true;
   stats.total++;
-  if(Math.abs(val-24)<1e-9){
+  if(correct){
     rd.className='result-display result-win';
     rd.textContent='🎉 正确！'+exprStr+' = 24';
     stats.win++;

@@ -1398,6 +1398,67 @@ const CASES = [
     expect: ["RGCLAIM OK"],
     ref: "第15批·描述超功能回归锁：页面实为固定题库按分类/关键词筛选后随机抽取，不做模板组合与自动消歧；搜索描述、正文、引据表与深度解析收窄口径，旧的『按关键词生成谜语/词库加模板组合生成/标注或淘汰多解』宣称不得残留。"
   },
+
+  // ── 第16批·猜色选项改原生按钮，键盘可达、作答后禁用 ──────────────
+  {
+    slug: "fun/color-guess",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/color-guess.html','utf8'));"
+      +"var optBlock=src.slice(src.indexOf('opts.forEach'),src.indexOf('function choose'));"
+      +"var srcOk=optBlock.indexOf(\"document.createElement('button')\")>=0&&optBlock.indexOf(\"b.type='button'\")>=0"
+      +"&&src.indexOf('o.disabled=true')>=0&&src.indexOf('.opt:focus-visible')>=0&&optBlock.indexOf(\"createElement('div')\")<0;"
+      +"document.getElementById('__tbProbe').textContent='CGKEY '+(srcOk?'OK':'BAD');"],
+    expect: ["CGKEY OK"],
+    ref: "第16批·猜色键盘回归锁：旧答案选项是仅绑 onclick 的 div，Tab 无法聚焦、键盘无法选择。修复后选项为原生 button（type=button，可 Tab 聚焦、Enter/空格激活），作答后全部 disabled，:focus-visible 焦点环可见；源码锚定选项块内 button 创建、禁用与焦点环，旧 div 创建已移除。桩环境不回读 tagName，真机 Tab/Enter/空格序列由复核覆盖。"
+  },
+
+  // ── 第16批·每日谜语提示级别按日期|难度持久化，切换/刷新不重置 ──────
+  {
+    slug: "fun/daily-riddle",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/daily-riddle.html','utf8'));"
+      +"var srcOk=src.indexOf('hints:{}')>=0&&src.indexOf('state.hints[k]=hintLevel')>=0"
+      +"&&src.indexOf('typeof state.hints[key]')>=0&&src.indexOf('state.hints[key]')>=0"
+      +"&&src.indexOf('persistHint')>=0&&src.indexOf('delete state.hints[k]')>=0;"
+      +"document.getElementById('__tbProbe').textContent='DRHINT '+(srcOk?'OK':'BAD src='+srcOk);"],
+    expect: ["DRHINT OK"],
+    ref: "第16批·提示级别幂等回归锁：旧实现 hintLevel 仅在内存，切难度再切回或刷新即归 0，已揭示的提示被抹掉、评级/计分可绕过。修复后提示级别按「日期|难度」写入 state.hints 并进快照，pickToday 恢复已揭示的最高级别，跨日残留键清理；源码锚定 hints 默认值、persistHint 写入、恢复分支与跨日清理，且旧的 pickToday 内 hintLevel=0 重置行已移除。页面为 IIFE 闭包，桩内不可直达私有状态，真机切换难度/刷新恢复序列由复核覆盖。"
+  },
+
+  // ── 第16批·抛币重置清除在途动画与连抛链定时器 ────────────────────
+  {
+    slug: "fun/coin-flip",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/coin-flip.html','utf8'));"
+      +"var srcOk=src.indexOf('let flipTimer = null;')>=0&&src.indexOf('let chainTimer = null;')>=0"
+      +"&&src.indexOf('clearTimeout(flipTimer)')>=0&&src.indexOf('clearTimeout(chainTimer)')>=0&&src.indexOf('flipTimer = setTimeout')>=0;"
+      +"flip();reset();var ok=flipTimer===null&&chainTimer===null&&isFlipping===false;"
+      +"document.getElementById('__tbProbe').textContent='CFTIMER '+(ok&&srcOk?'OK':'BAD f='+ok+' src='+srcOk);"],
+    expect: ["CFTIMER OK"],
+    ref: "第16批·抛币在途回调回归锁：旧实现重置时未取消 1s 动画定时器与连抛链，旧结果随后仍回写正反计数、连抛交错。修复后 flipTimer/chainTimer 句柄台账，reset 统一 clearTimeout 并复位 isFlipping 与按钮；探针 flip 后 reset 断言两句柄均归零、不在抛掷中。源码锚定句柄声明、赋值与清理分支。"
+  },
+
+  // ── 第16批·24点一题一局：重复检查不计分，胜场/连胜只在首次结算变更 ──
+  {
+    slug: "fun/number-puzzle",
+    clicks: ["currentNums=[3,3,8,8];currentExpr=['8','÷','(','3','−','8','÷','3',')'];usedIndices=[2,0,3,1];"
+      +"checkAnswer();var t1=stats.total,w1=stats.win,s1=stats.streak;"
+      +"checkAnswer();var rb=String(document.getElementById('resultDisplay').textContent);"
+      +"var ok=stats.total===1&&stats.win===1&&stats.streak===s1&&t1===1&&w1===1&&rb.indexOf('已结算')>=0;"
+      +"document.getElementById('__tbProbe').textContent='NPSETTLE '+(ok?'OK':'BAD t='+stats.total+' w='+stats.win+' rb='+rb.slice(0,20));"],
+    expect: ["NPSETTLE OK"],
+    ref: "第16批·一题一局统计回归锁：旧实现同一题每次点「计算结果」都 +总局数，答对还重复加胜场与连胜。修复后 settled 标记本题是否已结算：首次有效提交才变更 total/win/streak，重复检查仅展示结果并明示「已结算（重复检查不计分）」，新一题才复位 settled。探针用 [3,3,8,8]→8/(3−8/3)=24 连点两次，断言 total/win/连胜均只计一次、第二次结果带「已结算」。"
+  },
+
+  // ── 第16批·血型性格复制完整结构化结果，不再只复制摘要行 ────────────
+  {
+    slug: "fun/blood-type-personality",
+    clicks: ["var written='';"
+      +"ToolBox.copyText=function(t){written=String(t);};"
+      +"showBlood('A');copyCur();"
+      +"var ok=written.indexOf('A 型血')>=0&&written.indexOf('认真负责')>=0&&written.indexOf('弱点')>=0"
+      +"&&written.indexOf('在恋爱中慢热')>=0&&written.indexOf('适合需要细致')>=0&&written.indexOf('A × O')>=0;"
+      +"document.getElementById('__tbProbe').textContent='BLOODCOPY '+(ok?'OK':'BAD len='+written.length);"],
+    expect: ["BLOODCOPY OK"],
+    ref: "第16批·复制完整性回归锁：旧复制只取血型名+摘要，遗漏优点/弱点/恋爱/职业/相性，且键位依赖可翻译的按钮文字。修复后复制按段落组织当前类型全部维度（性格速览、优点、弱点、恋爱风格、职业倾向、人际相性），键位用内部 curKey 不依赖可见标签；探针拦截 copyText 写入，断言 A 型的摘要、优点标签、弱点、恋爱、职业与首条相性均在复制文本内。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -320,6 +320,21 @@ let streak = 0;
 let maxStreak = 0;
 let history = [];
 let isPlaying = false;
+// 局次令牌 + 在途句柄：重置/清空战绩时作废旧局，迟到的动画回调不再结算。
+let playSeq = 0;
+let activeInterval = null;
+let activeTimeout = null;
+
+function _abortPlayState(){
+  if (activeInterval !== null) { clearInterval(activeInterval); activeInterval = null; }
+  if (activeTimeout !== null) { clearTimeout(activeTimeout); activeTimeout = null; }
+  isPlaying = false;
+  document.querySelectorAll('.choice-btn').forEach(b => b.disabled = false);
+  const pEl = document.getElementById('playerHand');
+  const cEl = document.getElementById('cpuHand');
+  if (pEl) pEl.classList.remove('shaking');
+  if (cEl) cEl.classList.remove('shaking');
+}
 
 function rpsEn(){ try{ return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn()) || /[?&]lang=en/i.test(location.search); }catch(e){ return /[?&]lang=en/i.test(location.search); } }
 
@@ -345,26 +360,34 @@ function switchTab(id, btn) {
 function play(playerChoice) {
   if (isPlaying) return;
   isPlaying = true;
-  
+  const mySeq = playSeq;
+
   document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
-  
+
   const pEl = document.getElementById('playerHand');
   const cEl = document.getElementById('cpuHand');
   const resultEl = document.getElementById('result');
-  
+
   pEl.classList.add('shaking');
   cEl.classList.add('shaking');
   resultEl.textContent = '';
-  
+
   let shakeCount = 0;
-  const shakeInterval = setInterval(() => {
+  activeInterval = setInterval(() => {
     pEl.textContent = Object.values(hands)[shakeCount % 3];
     cEl.textContent = Object.values(hands)[shakeCount % 3];
     shakeCount++;
   }, 100);
-  
-  setTimeout(() => {
-    clearInterval(shakeInterval);
+
+  activeTimeout = setTimeout(() => {
+    activeTimeout = null;
+    // 已被重置/清空战绩作废的旧局次：直接丢弃，不改动记分与历史。
+    if (mySeq !== playSeq) {
+      activeInterval = null;
+      return;
+    }
+    clearInterval(activeInterval);
+    activeInterval = null;
     pEl.classList.remove('shaking');
     cEl.classList.remove('shaking');
     
@@ -432,6 +455,8 @@ function updateScore() {
 }
 
 function resetScore() {
+  playSeq++;                 // 作废在途对局回调
+  _abortPlayState();
   score = { win: 0, lose: 0, draw: 0 };
   streak = 0;
   maxStreak = 0;
@@ -488,6 +513,8 @@ function renderStats() {
 }
 
 function clearHistory() {
+  playSeq++;
+  _abortPlayState();
   score = { win:0, lose:0, draw:0 };
   streak = 0;
   maxStreak = 0;
