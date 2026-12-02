@@ -367,7 +367,7 @@ function addCarpet() {
   if(!parseLocalDate(start)){ToolBox.showToast('起始日期格式无效','error');return;}
   if(parseLocalDate(start) > parseLocalDate(todayStr())){ToolBox.showToast('起始日期不能晚于今天','error');return;}
   carpets.push({ id: Date.now(), name: name, type: type, usage: usage, start: start, createdAt: Date.now() });
-  if(!saveCarpets()) return;
+  if(!saveCarpets()){ carpets.pop(); return; }
   document.getElementById('carpetName').value = '';
   document.getElementById('carpetStart').value = '';
   render();
@@ -375,21 +375,29 @@ function addCarpet() {
 }
 
 function delCarpet(id) {
-  if (!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Delete this carpet? Related maintenance records will be kept.":"确定删除此地毯？相关维护记录将保留。"))) return;
+  var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  if (!confirm(en?"Delete this carpet? Related maintenance records will be kept.":"确定删除此地毯？相关维护记录将保留。")) return;
+  var __backup=carpets.slice();
+  var removed=carpets.find(function(c){return c.id===id;});
   carpets = carpets.filter(function(c){ return c.id !== id; });
-  saveCarpets();
+  if(!saveCarpets()){ carpets=__backup; return; }
+  var sel=document.getElementById('logCarpet');
+  if(sel && String(sel.value)===String(id)){ sel.value=''; ToolBox.showToast(en?'The selected carpet was deleted; please choose another.':'所选地毯已删除，请重新选择。'); }
   render();
   ToolBox.showToast(i18nText('toast.deleted'));
 }
 
+function __taskLabel(taskId){ var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn()); return en?(TASK_EN[taskId]||taskId):BASE_TASKS[taskId].name; }
 function quickLog(carpetId, taskId) {
   var carpet = carpets.find(function(c){ return c.id === carpetId; });
   if (!carpet) return;
   var task = BASE_TASKS[taskId];
-  logs.push({ id: Date.now(), carpetId: carpetId, carpetName: carpet.name, carpetType: carpet.type, type: taskId, typeName: task.name, date: todayStr(), area: '-', note: '快速记录' });
-  if(!saveLogs()) return;
+  var rec = { id: Date.now(), carpetId: carpetId, carpetName: carpet.name, carpetType: carpet.type, type: taskId, typeName: __taskLabel(taskId), date: todayStr(), area: '-', note: '快速记录' };
+  logs.push(rec);
+  if(!saveLogs()){ logs.splice(logs.indexOf(rec),1); return; }
   render();
-  ToolBox.showToast(carpet.name + ' ' + task.name + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" recorded":" 已记录"));
+  ToolBox.showToast(carpet.name + ' ' + __taskLabel(taskId) + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" recorded":" 已记录"));
+  var b=document.getElementById('qb-'+carpetId+'-'+taskId); if(b) b.focus();
 }
 
 function addLog() {
@@ -405,8 +413,9 @@ function addLog() {
   if(area!=='' && (!isFinite(Number(area)) || Number(area)<0)){ToolBox.showToast('面积须为不小于 0 的数值','error');return;}
   var carpet = carpets.find(function(c){ return c.id === carpetId; });
   var task = BASE_TASKS[type];
-  logs.push({ id: Date.now(), carpetId: carpetId, carpetName: carpet ? carpet.name : ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown":"未知"), type: type, typeName: task.name, date: date, area: area===''?'-':Number(area), note: note || '无' });
-  saveLogs();
+  var rec = { id: Date.now(), carpetId: carpetId, carpetName: carpet ? carpet.name : ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown":"未知"), type: type, typeName: __taskLabel(type), date: date, area: area===''?'-':Number(area), note: note || '无' };
+  logs.push(rec);
+  if(!saveLogs()){ logs.splice(logs.indexOf(rec),1); return; }
   document.getElementById('logArea').value = '';
   document.getElementById('logNote').value = '';
   render();
@@ -416,12 +425,17 @@ function addLog() {
 function editLog(id){
   var l=logs.find(function(x){return x.id===id;}); if(!l) return;
   var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  var typeChoices=Object.keys(BASE_TASKS).map(function(k){return k+'='+BASE_TASKS[k].name+(en?'/'+TASK_EN[k]:'');}).join(', ');
+  var t=prompt(en?'Maintenance type ('+typeChoices+')':'维护类型（'+typeChoices+'）',l.type); if(t===null) return;
+  t=String(t||'').trim().toLowerCase();
+  var tid=Object.keys(BASE_TASKS).find(function(k){return k===t||BASE_TASKS[k].name===t||(TASK_EN[k]&&TASK_EN[k].toLowerCase()===t);});
+  if(!tid){ToolBox.showToast(en?'Unknown maintenance type':'维护类型无效','error');return;}
   var d=prompt(en?'Date (YYYY-MM-DD)':'日期（YYYY-MM-DD）',l.date); if(d===null) return;
   if(!parseLocalDate(d)||parseLocalDate(d)>parseLocalDate(todayStr())){ToolBox.showToast(en?'Invalid or future date':'日期无效或晚于今天','error');return;}
   var a=prompt(en?'Area (m2, blank for none)':'面积（㎡，留空为无）',l.area==='-'?'':l.area); if(a===null) return;
   if(a!==''&&(!isFinite(Number(a))||Number(a)<0)){ToolBox.showToast(en?'Area must be >= 0':'面积须不小于 0','error');return;}
   var n=prompt(en?'Note':'备注',l.note==='无'?'':l.note); if(n===null) return;
-  l.date=d; l.area=a===''?'-':Number(a); l.note=n|| (en?'None':'无');
+  l.type=tid; l.typeName=__taskLabel(tid); l.date=d; l.area=a===''?'-':Number(a); l.note=n|| (en?'None':'无');
   if(saveLogs()){ render(); ToolBox.showToast(en?'Record updated':'维护记录已更新'); }
 }
 function editCarpet(id){
@@ -429,7 +443,17 @@ function editCarpet(id){
   var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
   var n=prompt(en?'Carpet name':'地毯名称',c.name); if(n===null) return;
   n=n.trim(); if(!n){ToolBox.showToast(en?'Name required':'名称不能为空','error');return;}
-  c.name=n;
+  var typeChoices=Object.keys(TYPE_FACTOR).map(function(k){return k+'='+TYPE_FACTOR[k].name+(en?'/'+TYPE_FACTOR[k].en:'');}).join(', ');
+  var t=prompt(en?'Material ('+typeChoices+')':'材质（'+typeChoices+'）',c.type); if(t===null) return;
+  t=String(t||'').trim().toLowerCase();
+  var tid=Object.keys(TYPE_FACTOR).find(function(k){return k===t||TYPE_FACTOR[k].name===t||TYPE_FACTOR[k].en.toLowerCase()===t;});
+  if(!tid){ToolBox.showToast(en?'Unknown material':'材质无效','error');return;}
+  var uChoices=Object.keys(USAGE_EN).map(function(k){return k+'='+(en?USAGE_EN[k]:({high:'高',medium:'中',low:'低'}[k]));}).join(', ');
+  var u=prompt(en?'Usage level ('+uChoices+')':'使用强度（'+uChoices+'）',c.usage); if(u===null) return;
+  u=String(u||'').trim().toLowerCase();
+  var uid=Object.keys(USAGE_EN).find(function(k){return k===u||USAGE_EN[k].toLowerCase()===u;});
+  if(!uid){ToolBox.showToast(en?'Unknown usage level':'使用强度无效','error');return;}
+  c.name=n; c.type=tid; c.usage=uid;
   if(saveCarpets()){ render(); ToolBox.showToast(en?'Carpet updated':'地毯资料已更新'); }
 }
 function delLog(id) {
@@ -473,7 +497,9 @@ function renderCarpets() {
       html += '</div>';
       html += '<span class="urgency-badge urgency-' + urgency.level + '">' + urgency.label + '</span>';
       html += '<span style="font-size:13px;font-weight:600;color:' + (days <= 0 ? 'var(--danger)' : (days <= 3 ? 'var(--warning)' : 'var(--success)')) + ';min-width:50px;text-align:center;">' + dayText + '</span>';
-      html += '<button class="mini-btn" onclick="quickLog(' + carpet.id + ',\'' + taskId + '\')" aria-label="为' + ToolBox.escHtml(carpet.name) + '记录' + task.name + '" title="记录' + task.name + '">✅</button>';
+      var __en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+      var __label=__en?('Record '+__taskLabel(taskId)+' for '+carpet.name):('为'+ToolBox.escHtml(carpet.name)+'记录'+task.name);
+      html += '<button class="mini-btn" id="qb-' + carpet.id + '-' + taskId + '" onclick="quickLog(' + carpet.id + ',\'' + taskId + '\')" aria-label="' + ToolBox.escHtml(__label) + '" title="' + ToolBox.escHtml(__label) + '">✅</button>';
       html += '</div>';
     });
     html += '<div style="margin-top:8px;"><button class="mini-btn" onclick="editCarpet(' + carpet.id + ')">编辑地毯</button> <button class="mini-btn" onclick="delCarpet(' + carpet.id + ')" style="color:var(--danger);">删除地毯</button></div>';
@@ -486,7 +512,8 @@ function renderLogList() {
   var list = document.getElementById('logList');
   var sel = document.getElementById('logCarpet');
   var keep=sel.value;
-  const __h2='<option value="">请选择地毯</option>' + carpets.map(function(c){ return '<option value="' + c.id + '">' + ToolBox.escHtml(c.name) + '</option>'; }).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){sel.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}sel.innerHTML=__h2;
+  var __h2='<option value="">请选择地毯</option>' + carpets.map(function(c){ return '<option value="' + c.id + '">' + ToolBox.escHtml(c.name) + '</option>'; }).join('');
+  sel.innerHTML=__h2;
   if(keep && carpets.some(function(c){return String(c.id)===String(keep);})) sel.value=keep;
   if (!logs.length) { const __h3='<div class="empty">暂无维护记录</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h3; return; }
   var sorted = logs.slice().sort(function(a, b){ return new Date(b.date) - new Date(a.date); });

@@ -257,14 +257,20 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
             var __bad=__svReq('R','半径 R (m)')||__svReq('d','转角 Δ (°)');
             if(__bad){ToolBox.setResult('result',__bad);return;}
-            const R=num('R'),d=num('d')*Math.PI/180,h=d/2;
+            const R=num('R'), dDeg=num('d');
+            var __en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+            if(!(R>0)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'Radius R must be a positive number.':'半径 R 必须为正数。')+'</p>');return;}
+            if(!(dDeg>0&&dDeg<180)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'Deflection Δ must satisfy 0° &lt; Δ &lt; 180°; at Δ = 180° the tangent and external distance approach the singularity (sec 90° is undefined).':'转角 Δ 必须满足 0° &lt; Δ &lt; 180°；Δ = 180° 时切线长与外距逼近奇点（sec 90° 无定义）。')+'</p>');return;}
+            const d=dDeg*Math.PI/180,h=d/2;
             const T=R*Math.tan(h),L=R*d,E=2*R*Math.pow(Math.sin(h/2),2)/Math.cos(h),M=2*R*Math.pow(Math.sin(h/2),2);
+            var __warn='';
+            if(dDeg>170){__warn='<p style="color:var(--warning,#e8930c);font-size:13px">⚠ '+(__en?'Δ is close to 180°; tangent and external distance become numerically unstable near the singularity.':'转角接近 180° 奇点，切线长与外距数值不稳定，请复核输入。')+'</p>';}
             const __g1=dataGrid([
                 [T.toFixed(3),'切线长 T (m)'],
                 [L.toFixed(3),'曲线长 L (m)'],
                 [E.toFixed(3),'外距 E (m)'],
                 [M.toFixed(3),'中点弦距 M (m)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+            ]);ToolBox.setResult('result',__warn+(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('R').value = '200';
       document.getElementById('d').value = '60';
@@ -285,7 +291,7 @@ function __ccExtras(){
     if(typeof TBKit==='undefined')return;
     try{
         var R=__ccN('R'), d=__ccN('d');
-        if(!(R>0&&d>0&&d<360))return;
+        if(!(R>0&&d>0&&d<180))return;
         var rad=d*Math.PI/180, h=rad/2;
         var T=R*Math.tan(h), L=R*rad, E=2*R*Math.pow(Math.sin(h/2),2)/Math.cos(h), M=2*R*Math.pow(Math.sin(h/2),2), q=2*T-L;
         // 采样倍率围绕当前 R 展开（含 m=1 即当前半径本身）；半径保留原始精度，仅标签按量级自适应格式化，避免小半径被取整成重复值或 0

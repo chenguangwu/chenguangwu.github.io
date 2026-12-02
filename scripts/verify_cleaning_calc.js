@@ -156,6 +156,30 @@ const CASES = [
   clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/staff-schedule.html','utf8');var ok=src.indexOf('var head=en?')>=0&&src.indexOf('周一')>=0&&src.indexOf('周工时')>=0;document.getElementById('__tbProbe').textContent='STAFFEXP '+(ok?'OK':'BAD');"],
   expect: ["STAFFEXP OK"],
   ref: "导出明细 CSV 双语表头：旧版 head 只在英文分支赋值，中文态 head.forEach 抛未定义中断导出；现 head 初始化即含中文表头（人员/面积/周一~周日/工作日数/周工时），导出当前人员、面积、逐日班次与工时。"
+},
+  {
+  slug: "cleaning/cycle-20",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/cycle-20.html','utf8');var optLine=src.split(String.fromCharCode(10)).find(function(l){return l.indexOf(\"__h2='<option\")>=0;});var ok=optLine&&optLine.indexOf('/Infinity/')<0&&src.indexOf('所选地毯已删除')>=0;document.getElementById('__tbProbe').textContent='CARPSEL '+(ok?'OK':'BAD');"],
+  expect: ["CARPSEL OK"],
+  ref: "地毯名为 Infinity 等合法文字时，下拉选项重建不得再命中数值无效守卫；删除当前所选地毯后须明确提示重新选择，不能只给通用删除提示。"
+},
+  {
+  slug: "cleaning/cycle-20",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/cycle-20.html','utf8');var ok=src.indexOf('__label')>=0&&src.indexOf('qb-')>=0&&src.indexOf('b.focus()')>=0&&src.indexOf('__taskLabel')>=0;document.getElementById('__tbProbe').textContent='CARPAA '+(ok?'OK':'BAD');"],
+  expect: ["CARPAA OK"],
+  ref: "快速记录按钮可访问名称须含地毯名与任务名（中英双语），成功提示用对应语言任务名；重绘后把焦点还给触发按钮。"
+},
+  {
+  slug: "cleaning/cycle-20",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/cycle-20.html','utf8');var ok=src.indexOf('carpets.pop()')>=0&&src.indexOf('logs.splice(logs.indexOf(rec),1)')>=0&&src.indexOf('carpets=__backup')>=0;document.getElementById('__tbProbe').textContent='CARPSAVE '+(ok?'OK':'BAD');"],
+  expect: ["CARPSAVE OK"],
+  ref: "localStorage 写入失败时：新增地毯/快速记录/新增记录/删除地毯都须回滚内存并保持输入与草稿一致，不能先改内存、提示成功但刷新丢失。"
+},
+  {
+  slug: "cleaning/cycle-20",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/cycle-20.html','utf8');var ok=src.indexOf('c.type=tid')>=0&&src.indexOf('c.usage=uid')>=0&&src.indexOf('l.type=tid')>=0;document.getElementById('__tbProbe').textContent='CARPEdit '+(ok?'OK':'BAD');"],
+  expect: ["CARPEdit OK"],
+  ref: "地毯编辑可改名称/材质/使用强度；维护记录编辑可改类型（日期/面积/备注保留），改后参与周期重算。"
 }
 ];
 async function main() {
