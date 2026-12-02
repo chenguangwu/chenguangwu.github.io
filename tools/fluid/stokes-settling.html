@@ -298,9 +298,17 @@ function calcTool(){
               var __ig=__tbInputGuard(['r', 'rhop', 'rhof', 'mu', 'g'],["颗粒半径 r (m)", "颗粒密度 ρ_p (kg/m³)", "流体密度 ρ_f (kg/m³)", "黏度 μ (Pa·s)", "重力加速度 g (m/s²)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const r = num('r'), rhop = num('rhop'), rhof = num('rhof'),
                   mu = num('mu'), g = num('g');
-            const v = 2 * r * r * (rhop - rhof) * g / (9 * mu);
+            const dr = rhop - rhof;
+            const v = 2 * r * r * dr * g / (9 * mu);
+            // 区分下沉 / 悬浮 / 上浮：仅当下沉速度 v>0 时才计算沉降 1 m 耗时；其余状态不发生净沉降，时间标「—」。
+            var __stateTxt, __timeTxt;
+            if (dr > 0) { __stateTxt = '下沉（颗粒密度大于流体）'; __timeTxt = (v > 0) ? (1 / v).toFixed(2) : '—'; }
+            else if (dr === 0) { __stateTxt = '悬浮（密度相等，无净沉降）'; __timeTxt = '—'; }
+            else { __stateTxt = '上浮（颗粒密度小于流体，不发生沉降）'; __timeTxt = '—'; }
             const __g2=dataGrid([
-                [v.toFixed(6), '沉降速度 v (m/s)']
+                [v.toFixed(6), '沉降速度 v (m/s)'],
+                [__stateTxt, '运动状态'],
+                [__timeTxt, '沉降 1 m 耗时 (s)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('r').value = '1e-4';
@@ -316,13 +324,20 @@ function __stokes_settlingExtras(){
     function __stokes_settlingRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var r = num('r'), rhop = num('rhop'), rhof = num('rhof'), mu = num('mu'), g = num('g');
-    var v = 2 * r * r * (rhop - rhof) * g / (9 * mu);
+    var dr = rhop - rhof;
+    var v = 2 * r * r * dr * g / (9 * mu);
     if (!isFinite(__stokes_settlingNum('r')) || !isFinite(__stokes_settlingNum('rhop')) || !isFinite(__stokes_settlingNum('rhof')) || !isFinite(__stokes_settlingNum('mu')) || !isFinite(__stokes_settlingNum('g'))) return;
+    var __stateTxt, __timeTxt;
+    if (dr > 0) { __stateTxt = '下沉（颗粒密度大于流体）'; __timeTxt = (v > 0) ? (1 / v).toFixed(2) : '—'; }
+    else if (dr === 0) { __stateTxt = '悬浮（密度相等，无净沉降）'; __timeTxt = '—'; }
+    else { __stateTxt = '上浮（颗粒密度小于流体，不发生沉降）'; __timeTxt = '—'; }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#stokes_settlingTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['沉降速度 v (m/s)', v.toFixed(6)],
+            ['运动状态', __stateTxt],
+            ['沉降 1 m 耗时 (s)', __timeTxt],
         ]
     });
     TBKit.history.record({r:__stokes_settlingRaw('r'), rhop:__stokes_settlingRaw('rhop'), rhof:__stokes_settlingRaw('rhof'), mu:__stokes_settlingRaw('mu'), g:__stokes_settlingRaw('g'), v:v});
@@ -398,13 +413,16 @@ function __stsSweep(){
     var rv=rs[k], v=2*rv*rv*dr*g/(9*mu);
     labels.push((rv*1e6).toFixed(0));
     dV.push(Math.round(v*1e6*100)/100);
-    dT.push(Math.round(1/Math.max(v,1e-12)*100)/100);
+    // 悬浮/上浮时 v≤0 不发生净沉降，耗时序列置 null，不再用 1e-12 截断出巨大有限时间。
+    dT.push(v>0 ? Math.round(1/v*100)/100 : null);
   }
   return {labels:labels,dV:dV,dT:dT};
 }
 function __stsChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__stsSweep(); if(!s)return;
+  var c=document.getElementById('stsChart');
+  var s=__stsSweep();
+  if(!s){if(c)c.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#stsChart',{title:en?'Stokes Settling Velocity vs Particle Radius (square law)':'斯托克斯沉降速度随颗粒半径平方增长',labels:s.labels,series:[{name:en?'Settling velocity (×10⁻⁶ m/s)':'沉降速度 (×10⁻⁶ m/s)',data:s.dV},{name:en?'Time to settle 1 m (s)':'沉降 1 m 耗时 (s)',data:s.dT}]});
 }
