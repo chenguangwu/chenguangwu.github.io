@@ -222,6 +222,12 @@ const CASES = [
   "ref": "auto-restore"
 },
 {
+  "slug": "travel/recommender-10",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/recommender-10.html','utf8');var ok=h.indexOf('morning')<0&&h.indexOf('早上来一碗提神醒脑')>=0;document.getElementById('__tbProbe').textContent='RECNOTE '+(ok?'OK':'BAD');"],
+  "expect": ["RECNOTE OK"],
+  "ref": "重庆小面中文说明去掉夹杂的英文 morning，改为完整中文句子。源码守卫断言；语言切换与重新生成动态结果真机复核。"
+},
+{
   "slug": "travel/recommender-9",
   "inputs": {
     "cnt": "8"
@@ -695,6 +701,12 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/timezone-converter-advanced.html','utf8');var ok=h.indexOf('var __lastMs=null;')>=0&&h.indexOf('__lastMs = utcMs')>=0&&h.indexOf('tzParts(fromSel.value, __lastMs)')>=0&&h.indexOf('id=\"fromTz\" onchange=\"convert()\"')>=0&&h.indexOf('t.replace(/(\\d+)')<0;document.getElementById('__tbProbe').textContent='ADVTC '+(ok?'OK':'BAD');"],
   "expect": ["ADVTC OK"],
   "ref": "源时区下拉绑定变更事件，切换后即时重算；交换时区改用上次计算的同一时刻与目标时区结构化分量回填，不再用正则解析本地化显示文本。源码守卫断言；跨日期/不同地区格式/夏令时边界真机复核。"
+},
+{
+  "slug": "travel/emergency-phrasebook",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/emergency-phrasebook.html','utf8');var ok=h.indexOf('u.onerror=function()')>=0&&h.indexOf('No voice pack detected')>=0&&h.indexOf('无网也能听')<0;document.getElementById('__tbProbe').textContent='EMGVOICE '+(ok?'OK':'BAD');"],
+  "expect": ["EMGVOICE OK"],
+  "ref": "朗读检测目标语言语音包并监听播放错误，不可用时给出查看文字/复制的替代反馈；离线能力文案改为取决于设备与已装语音包。源码守卫断言；缺语音包/离线/移动端环境真机复核。"
 },
 {
   "slug": "travel/world-timezone-converter",
