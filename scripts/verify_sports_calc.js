@@ -14,11 +14,14 @@ const { runCase } = require("./verify_it_calc.js");
 const CASES = [
   { slug: "sports/stats-11", inputs: { data: "张三,88,2\n李四,90" }, expect: ["格式不明确、未纳入统计；示例：张三,88,2"], ref: "数字附注与成绩歧义不得纳入统计。" },
   { slug: "sports/stats-11", inputs: { data: "张三,,2\n李四,90" }, expect: ["格式不明确、未纳入统计；示例：张三,,2"], ref: "空成绩列不得被后续数字补位。" },
+  { slug: "sports/stats-11", inputs: { pass: "" }, expect: ["请输入达标线"], ref: "p4j：达标线留空不得被解析函数兜底为 0（否则全员达标、及格率 100%）；明确填 0 才表示全员达标。" },
+  { slug: "sports/stats-11", inputs: { data: "甲,90\n乙,90\n丙,80", full: "100", pass: "60" }, expect: ["第1名", "第3名"], ref: "p4j：竞赛并列排名，甲乙同为 90 并列第 1、丙 80 为第 3（1,1,3），不再按数组位置给 1、2、3。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { rw: "20" }, expect: ["本方全场得分不能少于发球得分"], ref: "全场得分包含发球得分。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { rt: "90", rw: "" }, expect: ["全场总得分不能少于总发球分"], ref: "全场总分包含发球总分。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { rt: "110", rw: "80" }, expect: ["接发球得分不能超过接发球总分"], ref: "接发球得分不能超过剩余分数。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { rt: "-5" }, expect: ["全场总得分需 ≥0"], ref: "全场总分负值须入错误列表并中止，不再视作缺失继续计算。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { ace: "1.5" }, expect: ["ACE 数须为整数"], ref: "ACE 计数项不接受小数。" },
+  { slug: "sports/wangqiudefenlvfenxi", inputs: { total: "10", bpFace: "100", bpSave: "100" }, expect: ["面对破发点数不能超过总发球分"], ref: "p4j：破发点面对数本身也是发球分，不可能超过总发球分；10 个发球分面对 100 个破发点须跨字段拦截并中止，不再计入挽救率。" },
   { slug: "sports/convert-time", inputs: { s: "600", b: "", r: "1200" }, expect: ["请填写游泳、骑车、跑步分段时间"], ref: "缺失分段留空不按 0 计，须提示缺项并清空结果。" },
   { slug: "sports/estimate-35", inputs: { intake: "-1" }, expect: ["补液量和排尿量不能为负数"], ref: "负补液量不得生成建议。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { tpm: "-1" }, expect: ["统计数据不能为负数"], ref: "负三分命中数不得生成命中率。" },
@@ -26,6 +29,7 @@ const CASES = [
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { ast: "2.5" }, expect: ["单场次数须为非负整数"], ref: "助攻等可选计数字段同样不接受小数。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { ast: "-3" }, expect: ["单场次数须为非负整数"], ref: "负助攻同样拦截，不得参与比赛评分。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { opptrb: "-2" }, expect: ["单场次数须为非负整数"], ref: "负对手篮板同样拦截，不得产生不合理篮板率。" },
+  { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { oreb: "50", dreb: "0", tmtrb: "1", opptrb: "1" }, expect: ["个人总篮板不能超过球队总篮板"], ref: "p4j：个人篮板 50 > 球队总篮板 1 属矛盾数据，原仍算出 2500% 篮板占比；现跨字段拦截并清空篮板面板与明细。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { fgm: "4", fga: "10", tpm: "0", tpa: "0", ftm: "0", fta: "0" },
     expect: ["-0.065 百分点"], ref: "命中率 0.400 低于基准 0.465，差值须保留负号（-0.065 百分点、-14.0%），不得取绝对值显示 0.065。默认 8/18=0.444 不命中 -0.065。" },
   { slug: "sports/yangmaiboxiaolv", inputs: { vo2: "2800", hr: "160", weight: "0" },
@@ -99,6 +103,7 @@ const CASES = [
     expect: ["55.8", "优秀 体能等级"],
     ref: "去默认化：Cooper VO2max = (3000−504.9)/44.73 = 55.75 → 55.8 ml/kg/min，等级跨到「优秀」。默认 2400 → 42.4（一般）。注意「优秀」二字在页面静态参考标准表里已出现，单独用会被默认态命中，必须与「体能等级」绑成连续串",
   },
+  { slug: "sports/estimate-tester", inputs: { method: "0", distance: "3000", age: "250", weight: "-10" }, expect: ["年龄须为 5–100 岁之间的整数"], ref: "p4j：年龄 250 越界、体重 -10 负值；原代码 ||25/||70 兜底会产生负最大心率与负摄氧量，现年龄守卫先拦截并中止。" },
 
   // ── 心率储备（Karvonen）────────────────────────────────────
   {
@@ -190,6 +195,9 @@ const CASES = [
   { slug: "sports/sports-calculator", inputs: { "slope-deg": "90" },
     expect: ["角度接近或等于 90° 时坡度百分比趋于无穷"],
     ref: "SF-N59：tan(90°) 奇点，原式输出 1.63e18% 并标「黑道（专家）」；input max 也由 90 收紧为 89。注入 90（绕过 max 属性）命中提示并清空百分比框。默认未填角度 ⇒ 零逃生。" },
+  { slug: "sports/sports-calculator", inputs: { "slope-pct": "-50" },
+    expect: ["坡度百分比需在 0–200% 之间"],
+    ref: "p4j：原百分比方向接受负值，-50% 转成约 -26.6° 却被 pct<25 标为绿道初级；现负百分比与角度方向守卫一致，越界即提示、清空角度框且不评级。默认未填 ⇒ 零逃生。" },
   { slug: "sports/detector-14", inputs: { hr3: "" },
     expect: ["请填写全部 5 级强度下的心率"],
     ref: "SF-N63（缺项分支）：原 `+value||0` 把空框变 0 参与增量计算，拐点会定位到错误级别。现 5 级必须全为有效正数。注入空 hr3 命中提示；默认 5 项齐全且**等增量**（100/120/140/160/180）走「无法判定」分支（该分支文案与默认态同形，不宜作 expect，避免逃生，已由移交文件记录实测 blob）。" },
@@ -219,6 +227,9 @@ const CASES = [
   { slug: "sports/analysis-19", inputs: { data: "1,进攻,未成功\n2,进攻,成功\n3,进攻,成功\n4,防守,未成功\n5,防守,成功" },
     expect: ["进攻： 3 次，成功 2 ，成功率 66.67%"],
     ref: "SF-N66：五回合中两处「未成功」不得计成功。原式 `indexOf(\"成\")>=0` 会把未成功判成功（进攻/防守成功率均虚高到 100%）。现先判否定词（失败/失/未/不/否/错/×）再判成功 ⇒ 进攻 3 次仅 2 次成功 = 66.67%、防守 2 次仅 1 次 = 50.00%；表头行另由「回合号须为数字」跳过。默认示例数据（成功/失败/成功）进攻恰为 2 次 1 成功 50.00%，与 3 行版重合，故改用 5 行 66.67% 锚点 ⇒ 零逃生。" },
+  { slug: "sports/analysis-19", inputs: { data: "1,防守,成功\n2,防守,失败" },
+    expect: ["进攻： 0 次，成功 0 ，成功率 无样本", "样本不足，暂不综合评价"],
+    ref: "仅有防守样本时，进攻维度显示「无样本」，不得按 0% 记为进攻失败，也不给「进攻效率待提升」结论。" },
 
   // ── SF-N49/N54 相对提升基准、径向标准差口径（F 批修复）──
   { slug: "sports/rouren-qianqu-cequ-jinbu", inputs: { v0: "-5", v1: "3" },
@@ -572,6 +583,7 @@ const CASES = [
        + "6.3 ≥ 6 ⇒ 等级「合格」。默认态下四个评分维为 <select>，无 selected 选项时页面读到空串 ⇒ +'' = 0，"
        + "penalty=0 ⇒ 原始 0.0、最终 0.0、等级「不合格」，三条锚全部失配。",
   },
+  { slug: "sports/rater-36", inputs: { type: "1", g1: "10", g2: "10", g3: "10", g4: "10", penalty: "-10" }, expect: ["罚分须为 0–100 的整数"], ref: "p4j：负罚分原被 `||0` 兜底后反向加分，四维全 10 得 15/10 仍评优秀；现负/空/小数罚分一律拦截并清空评级与复制结果。" },
 
   // ── 控球率与传球成功率对比 ──────────────────────────────────
   {
@@ -720,6 +732,12 @@ const CASES = [
     expect: ["柔韧指数 = 50.00"],
     ref: '去默认化：柔韧指数 = 75/150×100 = 50.00。默认态 70.59 不命中。'
   },
+  {
+    slug: "sports/convert-29",
+    inputs: { kick: "170", height: "170" },
+    expect: ["踢腿点与头顶齐平（距头顶 0 cm）"],
+    ref: "p4j：踢腿高度等于身高时 diff=0，原仍按「距头顶 0 cm」且被归入超过头顶表述；现区分低于/齐平/高于三态，齐平不称超过头顶。"
+  },
 
   // ── §7.4 零用例加固 · sports 确定性数值页（探针实测取锚）────
   {
@@ -728,11 +746,15 @@ const CASES = [
     expect: ["25.4%", "648", "120.9"],
     ref: "注入非默认(默认 65/60/70)：强度 78% 属乳酸阈值区 ⇒ 脂肪供能 25.4%、碳水 74.6%，总能耗 648 kcal，碳水消耗 120.9 g。默认态为不同的有氧区间配比，三条均不命中。"
   },
+  { slug: "sports/ratio-18", inputs: { intensity: "200", duration: "45", bodyWt: "82" },
+    expect: ["运动强度须在 20–100% VO₂max 之间"],
+    ref: "强度 200% 超出标示 20–100% VO₂max 模型范围，须停算并提示，不得按固定模型外推供能比例与能耗。"
+  },
   {
     slug: "sports/lanqiumingzhonglv-lanbanxiaolv",
-    inputs: { fgm: "11", fga: "24", tpm: "4", tpa: "9", ftm: "7", fta: "8", oreb: "3", dreb: "8", min: "38", ast: "7", stl: "2", blk: "2", to: "3", pf: "2", tmtrb: "48", opptrb: "45", oppdreb: "33", opporeb: "14" },
-    expect: ["29.2", "8.3%", "11.8%"],
-    ref: "注入非默认(默认 8/18/2/6/5/6/2/6/34/5/1/1/2/3/44/43/31/12)：Game Score 29.2；OREB% = 3/45 = 8.3%（分母含队 + 对手 OREB）；总篮板率 11.8%。默认态各值均不同。"
+    inputs: { fgm: "11", fga: "24", tpm: "4", tpa: "9", ftm: "7", fta: "8", oreb: "3", dreb: "8", min: "38", ast: "7", stl: "2", blk: "2", to: "3", pf: "2", tmtrb: "48", opptrb: "45", oppdreb: "31", opporeb: "14" },
+    expect: ["29.2", "11.8%"],
+    ref: "注入非默认(默认 8/18/2/6/5/6/2/6/34/5/1/1/2/3/44/43/31/12)：Game Score 29.2；个人 11 板，总篮板率 = 11/(48+45) = 11.8%。p4j 起对手前后场之和须 ≤ 对手总篮板，故 oppdreb 由 33 调整为 31（31+14=45=opptrb）；默认态各值均不同。"
   },
   {
     slug: "sports/estimate-22",
@@ -965,6 +987,16 @@ const CASES = [
     expect: ["3.20 ata", "0.67 ata"],
     ref: "注入非默认(默认 18/40)：22.0 m 处绝对压力 = 1 + 22/10 = 3.20 ata，空气氧分压 = 0.21×3.20 = 0.67 ata。默认态 2.80/0.59 均不命中。注意 MOD 56.7 m 只取决于呼吸气体（空气固定）与深度无关，是固定泄漏点，故不用。"
   },
+  { slug: "sports/calc-time", inputs: { depth: "18", bt: "-1" },
+    expect: ["计划停留时间必须为不小于 0 的有效分钟数"],
+    ref: "停留时间为负须中止计算并清空旧结果，不得给出「未超过 NDL」或余量判断。"
+  },
+  {
+    slug: "sports/altitude-acclimatization",
+    inputs: { "start-alt": "", "target-alt": "4500" },
+    expect: ["起始海拔须为 0–8000 米"],
+    ref: "起始海拔留空不得按 0 米兜底生成计划；须提示补全并停算。"
+  },
   {
     slug: "sports/altitude-acclimatization",
     inputs: { "start-alt": "500", "target-alt": "4500" },
@@ -1022,6 +1054,10 @@ const CASES = [
     inputs: { age: "50", gender: "f", fitness: "high", primary: "gulati" },
     expect: ["162 Gulati HRmax"],
     ref: "注入非默认(默认 age=35→Gulati 175)：Gulati HRmax = 206−0.88×50 = 162 bpm。默认态 175 不命中 162。"
+  },
+  { slug: "sports/heart-rate-1", inputs: { age: "300", gender: "m", fitness: "mid", primary: "auto" },
+    expect: ["请输入 1–120 岁之间的有效整数年龄"],
+    ref: "年龄 300 超出 1–120 标示范围，须拦截并清空结果与建议，不得由 Fox/Tanaka 等公式推出负 HRmax 与倒挂区间。"
   },
   {
     slug: "sports/shejiansanbubanjing",
@@ -1439,10 +1475,9 @@ const CASES = [
       "opporeb": "42"
     },
     "expect": [
-      "1.500 有效 eFG% (+0.970 百分点，+183.0%) 1.389 真实 TS% (+0.814 百分点，+141.5%) 168 得分 PTS",
-      "84 总篮板 TRB 100.0%"
+      "1.500 有效 eFG% (+0.970 百分点，+183.0%) 1.389 真实 TS% (+0.814 百分点，+141.5%) 168 得分 PTS"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"fgm\":\"42\",\"fga\":\"42\",\"tpm\":\"42\",\"tpa\":\"42\",\"ftm\":\"42\",\"fta\":\"42\",\"oreb\":\"42\",\"dreb\":\"42\",\"min\":\"42\",\"ast\":\"42\",\"stl\":\"42\",\"blk\":\"42\",\"to\":\"42\",\"pf\":\"42\",\"tmtrb\":\"42\",\"opptrb\":\"42\",\"oppdreb\":\"42\",\"opporeb\":\"42\"}，输出区含 eFG%/TS% 与 168 得分、84 总篮板；差值标签口径为「百分点」（差值带符号）。默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"fgm\":\"42\",\"fga\":\"42\",\"tpm\":\"42\",\"tpa\":\"42\",\"ftm\":\"42\",\"fta\":\"42\",\"oreb\":\"42\",\"dreb\":\"42\",\"min\":\"42\",\"ast\":\"42\",\"stl\":\"42\",\"blk\":\"42\",\"to\":\"42\",\"pf\":\"42\",\"tmtrb\":\"42\",\"opptrb\":\"42\",\"oppdreb\":\"42\",\"opporeb\":\"42\"}，投篮面板含 eFG%/TS% 与 168 得分；差值标签口径为「百分点」（差值带符号）。p4j 起篮板跨字段守卫拦截该组矛盾篮板（个人 84 > 球队 42、对手分项和 84 > 对手总 42），篮板面板与明细不再出 TRB% 锚点。默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "sports/rater-34",
@@ -1529,10 +1564,9 @@ const CASES = [
       "sleeper-type": "normal"
     },
     "expect": [
-      "17°C 目标下限温度 (含3°C余量)",
-      "+15°C 保温余量（环境 − 下限温度）"
+      "环境温度须在 −40–20℃ 之间"
     ],
-    "ref": "SF-N37 起普通型预留 3°C 余量：注入 temp=20（页面夹取到上限 20）、normal ⇒ 目标下限 = 20−3 = 17°C，推荐 +10°C 夏季（下限 5 ≤ 17），保温余量 = 20−5 = +15°C。原断言（目标下限 20°C + 自动补强 blob）已随 SF-N37 同批改写。默认 temp=5 ⇒ 目标 2°C、推荐 +5°C 三季、余量 +5°C，两串均不命中 ⇒ 零逃生。"
+    "ref": "p4j：原用例注入 temp=42 并锚「夹取到上限 20」的计算结果，那正是缺陷本身（越界被静默截断并回写滑块后按边界推荐）。现数字框越界即停算并提示、不清旧推荐被覆盖；默认 temp=5 不含该串 ⇒ 强判别。"
   },
   {
     "slug": "sports/simulator-18",
@@ -2319,6 +2353,8 @@ const CASES = [
     expect: ["夜醒次数为非负整数"],
     ref: "旧实现 2.5 次×3 得 7.5 分扣减；现要求整数。默认 1 次不出现。"
   },
+  { slug: "sports/sports-reference", inputs: { vo2Method: "cooper", vo2Value: "100" }, clicks: ["calcVo2()"], dumpIds: ["vo2Result"], expect: ["无法给出正的 VO2max 估算"], ref: "p4j：Cooper 100m 公式结果为负，旧钳为 0 仍评「差」；现非正结果停算不分级。" },
+  { slug: "sports/sports-reference", inputs: { vo2Method: "1.5mile", vo2Value: "0.1" }, clicks: ["calcVo2()"], dumpIds: ["vo2Result"], expect: ["超出可信范围"], ref: "p4j：1.5 英里用时 0.1 分钟推算 4833.5 ml/kg/min，旧照常评级；现 >90 可信上限拦截不予评级。" },
   {
     slug: "sports/sports-reference",
     inputs: { windSpeed: "19" },
