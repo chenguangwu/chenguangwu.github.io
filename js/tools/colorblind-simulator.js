@@ -689,12 +689,16 @@
     var info = $('c3SizeInfo');
     if (info) {
       var ow = S3.origW || S3.w, oh = S3.origH || S3.h;
+      var labelH = S3.label ? 46 : 0;
+      var sheetW = 3 * ow, sheetH = 3 * (oh + labelH);
+      var sheetNote = '；8 型并列导出画布约 ' + sheetW + '×' + sheetH;
+      var sheetNoteEn = '; 8-panel sheet canvas about ' + sheetW + '×' + sheetH;
       if (S3.limited) {
-        info.textContent = B('原始尺寸 ' + ow + '×' + oh + ' → 预览/处理尺寸 ' + S3.w + '×' + S3.h + '（为控制耗时已缩放；可在导出时选择原始尺寸）',
-          'Original ' + ow + '×' + oh + ' → preview/processing ' + S3.w + '×' + S3.h + ' (scaled for speed; choose original size on export)');
+        info.textContent = B('原始尺寸 ' + ow + '×' + oh + ' → 预览/处理尺寸 ' + S3.w + '×' + S3.h + '（为控制耗时已缩放；可在导出时选择原始尺寸）' + sheetNote,
+          'Original ' + ow + '×' + oh + ' → preview/processing ' + S3.w + '×' + S3.h + ' (scaled for speed; choose original size on export)' + sheetNoteEn);
       } else {
-        info.textContent = B('原始尺寸 ' + ow + '×' + oh + '，预览与导出均按此尺寸处理',
-          'Original ' + ow + '×' + oh + ' — preview and export use this size');
+        info.textContent = B('原始尺寸 ' + ow + '×' + oh + '，预览与导出均按此尺寸处理' + sheetNote,
+          'Original ' + ow + '×' + oh + ' — preview and export use this size' + sheetNoteEn);
       }
     }
 
@@ -907,7 +911,7 @@
       var labelH = S3.label ? 46 : 0;
       var outW = cols * tw, outH = rows * (th + labelH);
       // 8 型并列会把画布放大 3×3；原始尺寸很容易突破浏览器单画布上限，先做资源守卫再分配。
-      if (tw > 8192 || th > 8192 || outW * outH > 48e6) {
+      if (tw > 8192 || th > 8192 || outW > 8192 || outH > 8192 || outW * outH > 48e6) {
         toast(B('无法按原始尺寸导出：原图 ' + tw + '×' + th + '，8 型并列需要 ' + outW + '×' + outH + '（约 ' + Math.round(outW * outH / 1e6) + ' MP），超出浏览器画布资源上限。请改用「当前处理尺寸」或先缩小原图。',
           'Cannot export at original size: ' + tw + '×' + th + ' would need ' + outW + '×' + outH + ' (about ' + Math.round(outW * outH / 1e6) + ' MP) for the 3×3 sheet, beyond browser canvas limits. Use the processed size or downscale the source.'));
         return;

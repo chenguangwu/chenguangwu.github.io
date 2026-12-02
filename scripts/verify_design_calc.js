@@ -2332,6 +2332,12 @@ const CASES = [
     ref: "第3批复核：历史去重除控件快照与结果前 80 字符外，必须比对 __stops 色标签名；否则改最后一个色标颜色不会另存记录，恢复时旧 __stops 回潮。旧实现去重段不含 __stops 比对 ⇒ BAD。",
   },
   {
+    slug: "design/colorblind-simulator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/js/tools/colorblind-simulator.js','utf8');var edge=h.indexOf('outW > 8192 || outH > 8192')>=0;var sheet=h.indexOf('sheetW = 3 * ow')>=0&&h.indexOf('sheetH = 3 * (oh + labelH)')>=0;document.getElementById('__tbProbe').textContent='CBSIZE '+(edge&&sheet?'OK':'BAD');"],
+    expect: ["CBSIZE OK"],
+    ref: "第4批复核：① 资源守卫除单格 tw/th 与面积外，必须检查最终并列画布 outW/outH 单边 8192；② 尺寸说明须给出 3× 并列导出画布估算尺寸。旧守卫只查单格、旧说明不含最终画布尺寸 ⇒ BAD。模块不被桩加载，改源码位点断言。",
+  },
+  {
     "slug": "design/grid-pattern",
     "inputs": {
       "bgColor": "abc123测试",
