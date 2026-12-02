@@ -1152,6 +1152,24 @@ const CASES = [
     ref: "第44批：复制源改为 __g11CssItems 纯 CSS，不含标题/编号；类名带 batch 序号，两批选择器无交集。旧码 copyRes 读 #res.innerText，类名固定 texture-1..n 会覆盖。",
   },
   {
+    slug: "design/favicon-from-emoji",
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/favicon-from-emoji.html','utf8');var noMax=/id=\"emoji\"[^>]*maxlength=/.test(h);var clamp=h.indexOf('__favEmojiClamp')>=0;document.getElementById('__tbProbe').textContent='FAVML '+(!noMax&&clamp?'OK':'BAD');"],
+    expect: ["FAVML OK"],
+    ref: "第44批复核：输入框不得残留 UTF-16 单元 maxlength 上限（家庭 Emoji 可超 8 单元被拦在字符簇截断前）；2 字符簇数量由 oninput 钳制保证。旧实现 maxlength=8 ⇒ BAD。",
+  },
+  {
+    slug: "design/favicon-from-text",
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/favicon-from-text.html','utf8');var noMax=/id=\"text\"[^>]*maxlength=/.test(h);var clamp=h.indexOf('__favTextClamp')>=0;document.getElementById('__tbProbe').textContent='FAVMLT '+(!noMax&&clamp?'OK':'BAD');"],
+    expect: ["FAVMLT OK"],
+    ref: "第44批复核：文字输入框不得残留 UTF-16 单元 maxlength 上限；字符簇数量由 __favTextClamp 在 oninput 钳制。旧实现 maxlength=8 ⇒ BAD。",
+  },
+  {
+    slug: "design/generator-11",
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/generator-11.html','utf8');var bump=h.indexOf('__g11BatchSeq++;')>=0;var noCond=/regenerate \\|\\| !__g11BatchSeq/.test(h);document.getElementById('__tbProbe').textContent='G11BATCH '+(bump&&!noCond?'OK':'BAD');"],
+    expect: ["G11BATCH OK"],
+    ref: "第44批复核：控件变更触发的 gen() 也必须自增批次号，使前后两份纹理 CSS 类名不冲突；旧实现仅 regenerate/首跑才增批次，两次结果复用 .texture-1-1 ⇒ BAD。",
+  },
+  {
     slug: "design/stripe-pattern",
     inputs: { angle: "135", width: "32", color1: "#12b886", color2: "#ff6b6b", stripeType: "multi" },
     expect: ["background: repeating-linear-gradient(135deg, #12b886, #12b886 32px, #ff6b6b 32px, #ff6b6b 64px, #F59E0B 64px, #F59E0B 96px);"],
@@ -3183,6 +3201,12 @@ const CASES = [
        + "默认 50 ⇒ 不命中。",
   },
   {
+    slug: "design/focal-length-equivalent",
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/focal-length-equivalent.html','utf8');var bad=/一键生成 CSS|一键复制 CSS|生成的样式与代码|处理大图会卡|Canvas 完成|UI 设计师配色|快速生成 CSS|设计系统/.test(h);var good=h.indexOf('全画幅等效与实际焦距有何区别？')>=0;document.getElementById('__tbProbe').textContent='FOCLEAN '+(!bad&&good?'OK':'BAD');"],
+    expect: ["FOCLEAN OK"],
+    ref: "第45批复核：焦距页 FAQ 与工具介绍不得残留 CSS 生成/复制、Canvas 大图处理、设计系统等无关套话；旧版 FAQ JSON-LD/可见 FAQ/场景列表均含此类残留 ⇒ BAD。",
+  },
+  {
     slug: "design/typography-scale",
     inputs: { ratio: "" },
     expect: ["⚠ 比例需为大于 0 且不等于 1 的数值。"],
@@ -4271,6 +4295,18 @@ const CASES = [
   clicks: ["var s=String(__image_to_asciiSnap),e=String(__image_to_asciiExtras),l=String(loadImage);var skip=s.indexOf('file')>=0;var img=e.indexOf('__asciiImg')>=0;var gen=l.split('myGen!==__asciiGen').length-1>=2;var rst=(typeof window!=='undefined'&&typeof window.__asciiRestore==='function');document.getElementById('__tbProbe').textContent='ASCII '+(skip?'S':'-')+(img?'I':'-')+(gen?'G':'-')+(rst?'R':'-');"],
   expect: ["ASCII SIGR"],
   ref: "D-N43 字符画历史回放未闭环 + 异步旧图复活：修复后 __image_to_asciiSnap() 跳过 type=file input、__image_to_asciiExtras() 保存 __asciiImg(≤64KB) 并纳入去重、loadImage 的 FileReader/Image 双层以 myGen!==__asciiGen 丢弃过期回调、新增 window.__asciiRestore 供回放恢复旧图。断言快照跳 file(S)、图片入历史(I)、双层守卫(G)、Restore 存在(R)。旧实现缺 __asciiImg/__asciiGen/__asciiRestore ⇒ 不命中。",
+},
+{
+  slug: "design/image-to-ascii",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/image-to-ascii.html','utf8');var ids=['charset-detailed','charset-simple','charset-binary','charset-blocks'].every(function(id){return h.indexOf('id=\"'+id+'\"')>=0;});var sync=h.indexOf('input[name=\"charset\"]:checked')>=0&&h.indexOf('charset=__set')>=0;document.getElementById('__tbProbe').textContent='ASCIICHAR '+(ids&&sync?'OK':'BAD');"],
+  expect: ["ASCIICHAR OK"],
+  ref: "第43批复核：字符集 radio 必须带 id 才能进历史快照；回放恢复 checked 后需同步 .active 标签与内部 charset 变量。旧实现 radio 无 id，快照漏记、回放清空所有 radio 且 .active/内部字符集残留 ⇒ BAD。",
+},
+{
+  slug: "design/tailwind-colors",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/tailwind-colors.html','utf8');var closed=h.indexOf('.detail-box{')>=0&&h.indexOf('visibility:hidden')>=0;var open=h.indexOf('.detail-box.show{right:0;visibility:visible;}')>=0;document.getElementById('__tbProbe').textContent='TWTRAP '+(closed&&open?'OK':'BAD');"],
+  expect: ["TWTRAP OK"],
+  ref: "第43批复核：详情弹层关闭态必须 visibility:hidden，使内部复制/关闭按钮移出 Tab 顺序与读屏；旧实现仅右移屏外，关闭后 Tab 仍可聚焦屏内不可见按钮，焦点管理不完整 ⇒ BAD。",
 },
 // 第315批：图案历史类型恢复
 {
