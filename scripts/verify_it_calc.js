@@ -5126,6 +5126,12 @@ const CASES = [
     ref: "&#0; 在 HTML 解析时被替换为 U+FFFD 替换字符；详情须显示实际解析码位，避免把数字引用误称为无损码位。",
   },
   {
+    slug: "it/ascii-table",
+    clicks: ["window.__cap=null;window.ToolBox=window.ToolBox||{};window.ToolBox.downloadText=function(f,c){window.__cap=[f,c];};showDetail(128);__ascii_tableExport();var c=window.__cap;var ok=c&&c[0]==='ascii-char-128.txt'&&String(c[1]).indexOf('U+20AC')>=0&&String(c[1]).indexOf('€')>=0;document.getElementById('__tbProbe').textContent='ASCIIEXP '+(ok?'OK':'BAD');"],
+    expect: ["ASCIIEXP OK"],
+    ref: "导出当前字符详情必须取 selectedCode=128 的完整数据（含浏览器解析 U+20AC / €），而不是历史表；文件名按 ascii-char-<code>.txt。",
+  },
+  {
     slug: "it/ascii-tree-generator",
     inputs: { paths: "src/\na.js\nb.js\nlib/util.js" },
     clicks: ["build()"],

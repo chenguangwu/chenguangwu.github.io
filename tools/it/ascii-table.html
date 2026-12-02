@@ -163,7 +163,7 @@
   </div>
   <div class="card">
     <h2>📋 字符详情</h2>
-    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__ascii_tableExport()">导出明细 CSV</button></div><div class="detail-box" id="detail">
+    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__ascii_tableExport()">导出当前字符详情 TXT</button><button class="btn" type="button" onclick="__ascii_tableExportHistory()">导出历史明细 CSV</button></div><div class="detail-box" id="detail">
       <div class="detail-item"><div class="lbl">点击上方任意字符查看详情</div></div>
     </div> <div id="ascii_tableTable"></div> <div id="ascii_tableDiff"></div> <div id="ascii_tableChart"></div> <div id="ascii_tableHist"></div>
   </div>
@@ -491,7 +491,45 @@ function __ascii_tableExtras(){
     TBKit.history.record(rec);
     __ascii_tableRender(keys,rk,en);
 }
+function __ascii_tableCurrentText(){
+    if(selectedCode==null) return '';
+    var code=selectedCode, ch=String.fromCharCode(code);
+    var ctrl=code<32||code===127;
+    var display=ctrl?(code<32?(CTRL_NAMES[code]||'CONTROL'):'DEL'):(ch===' '?'SPACE':ch);
+    var cls=ctrl?'Control character':(code<128?'Printable ASCII':'Latin-1 (ISO-8859-1)');
+    var rows=[];
+    rows.push(['Codepoint','U+'+code.toString(16).toUpperCase().padStart(4,'0')+' ('+code+')']);
+    rows.push(['Character',ctrl?'['+display+'] (not printable)':display]);
+    rows.push(['Decimal',String(code)]);
+    rows.push(['Hex','0x'+code.toString(16).toUpperCase().padStart(2,'0')]);
+    rows.push(['Octal','\\'+code.toString(8)]);
+    rows.push(['Binary',code.toString(2).padStart(8,'0')]);
+    rows.push(['HTML reference','&#'+code+';']);
+    if(code>=128&&code<=159||ctrl){
+        var ref=htmlRefInfo(code);
+        rows.push(['Browser parsing',ref.hex+(ref.printable?' ('+ref.text+')':' (not printable)')]);
+    }
+    rows.push(['Latin-1 byte','0x'+code.toString(16).toUpperCase().padStart(2,'0')]);
+    rows.push(['URL (UTF-8)',urlEncodeChar(code)]);
+    rows.push(['Category',cls]);
+    return rows.map(function(r){return r[0]+': '+r[1];}).join('\n');
+}
 function __ascii_tableExport(){
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    var text=__ascii_tableCurrentText();
+    if(!text){
+        if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(en?'Select a character card first, then export.':'请先选择字符卡片，再导出当前详情。','warning');
+        return;
+    }
+    try{
+        if(!window.ToolBox||typeof ToolBox.downloadText!=='function') throw new Error('download unavailable');
+        ToolBox.downloadText('ascii-char-'+selectedCode+'.txt',text);
+        if(ToolBox.showToast) ToolBox.showToast(en?'Current character detail exported.':'当前字符详情已导出。','success');
+    }catch(e){
+        if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(en?'Export failed.':'导出失败，请重试。','error');
+    }
+}
+function __ascii_tableExportHistory(){
     if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#ascii_tableTable');
@@ -501,7 +539,7 @@ function __ascii_tableExport(){
             __ascii_tableRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#ascii_tableTable','ascii-table.csv'); } catch(e){}
+    try { TBKit.util.exportTable('#ascii_tableTable','ascii-table-history.csv'); } catch(e){}
 }
 function __ascii_tablePresets(){
     if (typeof TBKit === 'undefined' || !TBKit.preset || !TBKit.preset.bar) return;

@@ -27,3 +27,10 @@
 
 ### 二次修复（2026-12-03）
 - **结论（二次复核 2026-12-03，p11 收尾批）**：本卡 it 子项经核现源码，剩余条目属算法递推/下溢与大数精度、抽样与性能、隐私快照重构与回填重算、Worker/异步时序、转义方言与字符簇处理、文案/资料来源与标准规范、导出为历史摘要，或需真机/浏览器核验；不在可安全机械落地范围，既有守卫已确认，未改源码，原「待专业裁断」文本保留备查。
+
+### 三次修复（2026-12-03，当前详情导出）
+- 导出拆分：按钮由「导出明细 CSV」改为「导出当前字符详情 TXT」+「导出历史明细 CSV」。
+  - `__ascii_tableExport()` 现在按 `selectedCode` 构造当前字符完整字段（码位、字符、十进制/十六进制/八进制/二进制、HTML 引用、C1 实际解析、Latin-1、URL 编码、分类），下载为 `ascii-char-<code>.txt`；未选字符时提示，不再静默导出空表。
+  - 原历史表导出保留为 `__ascii_tableExportHistory()`，文件名改为 `ascii-table-history.csv`，避免与当前详情混淆。
+- 英文词典补两条按钮译文，删除旧「导出明细 CSV」键。
+- 验证：`node scripts/verify_it_calc.js it/ascii-table` 14/14；新增 ASCIIEXP 用例断言 `showDetail(128)` 后导出 `ascii-char-128.txt`，内容含 `U+20AC` 与 `€`；`_en_i18n_probe --check it/ascii-table` 0 残留；`_test_static.py` 通过。
