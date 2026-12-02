@@ -245,31 +245,74 @@
 <script>
 const SAMPLE = JSON.stringify({user:{name:"Alice",age:30,roles:["admin","user"],address:{city:"SH",zip:"200000"},active:true}}, null, 2);
 function escapeXml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
-function validTag(k){ return /^[A-Za-z_][\w.-]*$/.test(k) ? k : '_' + k.replace(/[^\w.-]/g, '_'); }
+function validTag(k){ return /^[A-Za-z_][\w.-]*$/.test(k) ? k : '_' + String(k).replace(/[^\w.-]/g, '_'); }
+// XML 1.0 允许的码点：#x9 / #xA / #xD、#x20-#xD7FF、#xE000-#xFFFD、#x10000-#x10FFFF；
+// 其余（#x1-#x8、#xB、#xC、#xE-#x1F、代理半区、#xFFFE/#xFFFF 等）标准解析器拒绝。
+function __xmlIllegalChar(ch){
+  if(ch == null) return false;
+  var c = ch.charCodeAt(0);
+  if(c === 0x9 || c === 0xA || c === 0xD) return false;
+  if(c >= 0x20 && c <= 0xD7FF) return false;
+  if(c >= 0xE000 && c <= 0xFFFD) return false;
+  if(c >= 0x10000 && c <= 0x10FFFF) return false;
+  return true;
+}
+function __xmlCheckValue(v){
+  if(v == null) return;
+  if(typeof v === 'string'){
+    for(var i = 0; i < v.length; i++){
+      if(__xmlIllegalChar(v[i])){
+        throw new Error('字符串含 XML 1.0 不允许的字符 U+' + v[i].charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
+      }
+    }
+  }else if(Array.isArray(v)){
+    for(var j = 0; j < v.length; j++) __xmlCheckValue(v[j]);
+  }else if(typeof v === 'object'){
+    Object.keys(v).forEach(function(k){ __xmlCheckValue(k); __xmlCheckValue(v[k]); });
+  }
+}
+function __xmlTagAttr(raw){
+  if(raw == null) return '';
+  if(raw === validTag(raw)) return '';
+  return ' data-key="' + escapeXml(raw) + '"';
+}
 function toXml(v, tag, indent, depth){
   const pad = '  '.repeat(depth);
   const t = validTag(tag);
-  if(v === null) return pad + '<' + t + ' null="true" />';
-  if(typeof v === 'boolean' || typeof v === 'number') return pad + '<' + t + '>' + v + '</' + t + '>';
-  if(typeof v === 'string') return pad + '<' + t + '>' + escapeXml(v) + '</' + t + '>';
+  const attr = __xmlTagAttr(tag);
+  if(v === null) return pad + '<' + t + attr + ' null="true" />';
+  if(typeof v === 'boolean' || typeof v === 'number') return pad + '<' + t + attr + '>' + v + '</' + t + '>';
+  if(typeof v === 'string') return pad + '<' + t + attr + '>' + escapeXml(v) + '</' + t + '>';
   if(Array.isArray(v)){
     // IT-N365：XML 只允许单一根元素。根级数组若按同一标签平铺，会得到多个并列根
     // （<?xml?><root>1</root><root>2</root>，任何解析器都报 junk after document element）。
     // 深度 0 时先包一层根、子项用 <item>。
     if(depth === 0){
+      if(!v.length) return '<' + t + attr + ' type="array" empty="true" />';
       const innerRoot = v.map(item => toXml(item, 'item', indent, 1)).join(indent ? '\n' : '');
-      if(indent) return '<' + t + '>\n' + innerRoot + '\n</' + t + '>';
-      return '<' + t + '>' + innerRoot + '</' + t + '>';
+      if(indent) return '<' + t + attr + '>\n' + innerRoot + '\n</' + t + '>';
+      return '<' + t + attr + '>' + innerRoot + '</' + t + '>';
     }
+    // 空数组保留为自闭合元素，避免与「字段缺失」混淆。
+    if(!v.length) return pad + '<' + t + attr + ' type="array" empty="true" />';
     if(indent) return v.map(item => toXml(item, tag, indent, depth)).join('\n');
     return v.map(item => toXml(item, tag, indent, depth)).join('');
   }
   if(typeof v === 'object'){
-    const inner = Object.entries(v).map(([k, val]) => toXml(val, k, indent, depth + 1)).join(indent ? '\n' : '');
-    if(indent) return pad + '<' + t + '>\n' + inner + '\n' + pad + '</' + t + '>';
-    return '<' + t + '>' + inner + '</' + t + '>';
+    const entries = Object.entries(v);
+    const seen = {};
+    entries.forEach(function([k]){
+      const nk = validTag(k);
+      if(Object.prototype.hasOwnProperty.call(seen, nk)){
+        throw new Error('XML 标签名归一化冲突：键 "' + seen[nk] + '" 与 "' + k + '" 都生成 <' + nk + '>，请重命名后再转换');
+      }
+      seen[nk] = k;
+    });
+    const inner = entries.map(([k, val]) => toXml(val, k, indent, depth + 1)).join(indent ? '\n' : '');
+    if(indent) return pad + '<' + t + attr + '>\n' + inner + '\n' + pad + '</' + t + '>';
+    return '<' + t + attr + '>' + inner + '</' + t + '>';
   }
-  return pad + '<' + t + '>' + escapeXml(String(v)) + '</' + t + '>';
+  return pad + '<' + t + attr + '>' + escapeXml(String(v)) + '</' + t + '>';
 }
 function doBeautify(){ convert(true); }
 function doMinify(){ convert(false); }
@@ -277,6 +320,7 @@ function convert(indent){
   setErr('');
   try{
     const data = JSON.parse(document.getElementById('input').value);
+    __xmlCheckValue(data);
     const root = document.getElementById('root').value || 'root';
     const decl = '<?xml version="1.0" encoding="UTF-8"?>\n';
     setOut(decl + toXml(data, root, indent, 0));
