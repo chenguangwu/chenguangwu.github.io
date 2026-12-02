@@ -122,7 +122,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="按规格-价格档位分析收益，结合生长率与饲料成本寻找最佳上市规格">Analyze the relationship between harvest size and market price.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">延迟收获决策（本页代码口径，价格为档位线性插值而非均重×单价）：鱼数=存塘量×1000÷当前均重；priceAt：规格低于首档取首档价、高于末档取末档价、档间单价=yᵢ+(yᵢ₊₁−yᵢ)×(w−xᵢ)÷(xᵢ₊₁−xᵢ)（档位按规格升序，默认 200g/8、350g/10、500g/13、750g/15 元/kg）；目标规格 w 的生长天数=ln(w÷当前均重)×100÷sgr（sgr%/天，sgr≤0 记 0）；增产量=鱼数×w÷1000−存塘量；饲料成本=增产×fcr×饲料单价；净收益=新存塘量×priceAt(w)−当前收入−饲料成本，取净收益最大者为最佳规格。校验：输入非数值或存塘量、均重 ≤0 即 toast 报错；价格档位少于 2 档报错。判据：最佳规格净收益 &gt;0 提示「值得延迟收获」，否则「延迟收益为负，建议尽早上市」；对比表净收益 ≥0 绿、负值红。</div>
+      <div class="formula-eq">延迟收获决策（本页代码口径，价格为档位线性插值而非均重×单价）：鱼数=存塘量×1000÷当前均重；priceAt：规格低于首档取首档价、高于末档取末档价、档间单价=yᵢ+(yᵢ₊₁−yᵢ)×(w−xᵢ)÷(xᵢ₊₁−xᵢ)（档位按规格升序，默认 200g/8、350g/10、500g/13、750g/15 元/kg）；目标规格 w 的生长天数=ln(w÷当前均重)×100÷sgr（sgr%/天；sgr≤0 时高于当前均重的规格判为不可达，不计天数与收益）；增产量=鱼数×w÷1000−存塘量；饲料成本=增产×fcr×饲料单价；净收益=新存塘量×priceAt(w)−当前收入−饲料成本，取净收益最大者为最佳规格。校验：输入非数值或存塘量、均重 ≤0 即报错；FCR、饲料单价拒绝负数；价格档位少于 2 档、空单价、重复规格报错。判据：最佳规格净收益 &gt;0 提示「值得延迟收获」，否则「延迟收益为负，建议尽早上市」；对比表净收益 ≥0 绿、负值红。</div>
       <p class="formula-desc">按规格-价格档位分析收益，结合生长率与饲料成本寻找最佳上市规格</p>
     </div>
 
@@ -225,20 +225,28 @@ function renderTiers(){
   getTiers().forEach((t,i)=>{
     const row=document.createElement('div');
     row.className='tier-row';
-    const __g2=`<input type="number" placeholder="体重g" value="${t[0]}" data-k="0" aria-label="体重g">
-      <input type="number" placeholder="单价元/kg" value="${t[1]}" data-k="1" aria-label="单价元/kg">
+    const __g2=`<input type="number" placeholder="体重g" value="${t[0]}" data-k="0" aria-label="体重g" oninput="calc()">
+      <input type="number" placeholder="单价元/kg" value="${t[1]}" data-k="1" aria-label="单价元/kg" oninput="calc()">
       <button class="rm" onclick="removeTier(${i})" aria-label="删除">×</button>`;row.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
     wrap.appendChild(row);
   });
 }
-function getTiers(){
+function getTierRaw(){
   const rows=[...document.querySelectorAll('#tiers .tier-row')];
+  if(!rows.length) return defaultTiers.map(p=>[String(p[0]),String(p[1])]);
+  return rows.map(r=>{
+    const i=r.querySelectorAll('input');
+    return [i[0].value.trim(), i[1].value.trim()];
+  });
+}
+function getTiers(){
+  const rows=getTierRaw();
   if(!rows.length) return defaultTiers.map(p=>[...p]);
-  return rows.map(r=>{const i=r.querySelectorAll('input');return [+i[0].value,+i[1].value];}).filter(t=>t[0]>0);
+  return rows.map(r=>[Number(r[0]),Number(r[1])]).filter(t=>isFinite(t[0])&&t[0]>0&&isFinite(t[1])&&t[1]>=0);
 }
 function addTier(){const d=getTiers();d.push([d.length?d[d.length-1][0]+150:200,12]);setTiers(d);}
 function removeTier(i){const d=getTiers();if(d.length<=2){ToolBox.showToast(i18nText('toast.msg561'),'warning');return;}d.splice(i,1);setTiers(d);}
-function setTiers(d){document.getElementById('tiers').innerHTML='';d.forEach(t=>{const row=document.createElement('div');row.className='tier-row';const __g4=`<input type="number" placeholder="体重g" value="${t[0]}" data-k="0" aria-label="体重g"><input type="number" placeholder="单价元/kg" value="${t[1]}" data-k="1" aria-label="单价元/kg"><button class="rm" aria-label="删除">×</button>`;row.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));row.querySelector('.rm').onclick=()=>removeTier([...document.querySelectorAll('#tiers .tier-row')].indexOf(row));document.getElementById('tiers').appendChild(row);});}
+function setTiers(d){document.getElementById('tiers').innerHTML='';d.forEach(t=>{const row=document.createElement('div');row.className='tier-row';const __g4=`<input type="number" placeholder="体重g" value="${t[0]}" data-k="0" aria-label="体重g" oninput="calc()"><input type="number" placeholder="单价元/kg" value="${t[1]}" data-k="1" aria-label="单价元/kg" oninput="calc()"><button class="rm" aria-label="删除">×</button>`;row.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));row.querySelector('.rm').onclick=()=>removeTier([...document.querySelectorAll('#tiers .tier-row')].indexOf(row));document.getElementById('tiers').appendChild(row);});}
 function priceAt(w,tiers){
   tiers=tiers.sort((a,b)=>a[0]-b[0]);
   if(w<=tiers[0][0]) return tiers[0][1];
@@ -252,41 +260,65 @@ function priceAt(w,tiers){
   return tiers[tiers.length-1][1];
 }
 let lastResult='';
+let lastAnalysis=[];
+function readRaw(id){ return document.getElementById(id).value.trim(); }
 function calc(){
-  const tiers=getTiers();
-  const biomass=+document.getElementById('biomass').value;
-  const curW=+document.getElementById('curW').value;
-  const sgr=+document.getElementById('sgr').value;
-  const fcr=+document.getElementById('fcr').value;
-  const feedPrice=+document.getElementById('feedPrice').value;
-  if([biomass,curW,sgr,fcr,feedPrice].some(isNaN)||biomass<=0||curW<=0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写大于 0 的存塘生物量、当前均重、SGR、FCR 与饲料单价</p>';ToolBox.showToast(i18nText('toast.msg721'),'error');return;} // HSPCLR
-  if(tiers.length<2){ToolBox.showToast(i18nText('toast.msg558'),'error');return;} // HSPCLR2
+  const resultBox=document.getElementById('result');
+  const mainMsg='请填写大于 0 的存塘生物量、当前均重、SGR、FCR 与饲料单价';
+  function invalidate(msg){ lastResult=''; lastAnalysis=[]; if(resultBox) resultBox.innerHTML=`<p style="color:var(--danger)">⚠ ${msg}</p>`; ToolBox.showToast(i18nText('toast.msg721'),'error'); }
+
+  const bRaw=readRaw('biomass'), wRaw=readRaw('curW'), sRaw=readRaw('sgr'), fRaw=readRaw('fcr'), pRaw=readRaw('feedPrice');
+  const biomass=Number(bRaw), curW=Number(wRaw), sgr=Number(sRaw), fcr=Number(fRaw), feedPrice=Number(pRaw);
+  if(bRaw===''||!isFinite(biomass)||biomass<=0){ invalidate(mainMsg); return; }
+  if(wRaw===''||!isFinite(curW)||curW<=0){ invalidate(mainMsg); return; }
+  if(sRaw===''||!isFinite(sgr)){ invalidate(mainMsg); return; }
+  if(fRaw===''||!isFinite(fcr)||fcr<0){ invalidate(mainMsg); return; }
+  if(pRaw===''||!isFinite(feedPrice)||feedPrice<0){ invalidate(mainMsg); return; }
+
+  const tierRaw=getTierRaw();
+  if(tierRaw.length<2){ invalidate(i18nText('toast.msg558')); return; }
+  const tiers=[]; const seenW={};
+  for(const r of tierRaw){
+    const w=Number(r[0]), pr=Number(r[1]);
+    if(r[0]===''||r[1]===''||!isFinite(w)||!isFinite(pr)||w<=0||pr<0){ invalidate('价格档位须填写有效体重(g)与不小于 0 的单价'); return; }
+    if(seenW[w]){ invalidate('存在重复的规格档位，请合并后再分析'); return; }
+    seenW[w]=1; tiers.push([w,pr]);
+  }
+
   const fishCount=biomass*1000/curW;
   const curPrice=priceAt(curW,tiers);
   const curRevenue=biomass*curPrice;
-  // 分析各档位
-  const targets=tiers.map(t=>t[0]).filter(w=>w>=curW);
+  const targets=tiers.map(t=>t[0]).sort((a,b)=>a-b).filter(w=>w>=curW);
   let rows=`<tr><th>目标规格(g)</th><th>单价(元/kg)</th><th>新增产量(kg)</th><th>需天数</th><th>新增饲料(kg)</th><th>饲料成本(元)</th><th>延迟净收益(元)</th></tr>`;
   let best=null;
   const analysis=targets.map(w=>{
     const newBiomass=fishCount*w/1000;
     const extraProd=newBiomass-biomass;
-    const days=sgr>0?Math.log(w/curW)*100/sgr:0;
-    const extraFeed=extraProd*fcr;
+    const reachable=sgr>0&&w>curW;
+    const days=w<=curW?0:(reachable?Math.log(w/curW)*100/sgr:null);
+    const extraFeed=reachable?extraProd*fcr:0;
     const feedCost=extraFeed*feedPrice;
     const newRevenue=newBiomass*priceAt(w,tiers);
-    const net=newRevenue-curRevenue-feedCost;
-    if(!best||net>best.net) best={w,net,days};
-    return {w,price:priceAt(w,tiers),extraProd,days,extraFeed,feedCost,net};
+    const net=reachable?newRevenue-curRevenue-feedCost:null;
+    if(reachable&&(!best||net>best.net)) best={w,net,days};
+    return {w,price:priceAt(w,tiers),extraProd,days,extraFeed,feedCost,net,reachable};
   });
   analysis.forEach(a=>{
-    rows+=`<tr><td>${a.w}</td><td>${a.price.toFixed(1)}</td><td>${a.extraProd.toFixed(0)}</td><td>${a.days.toFixed(1)}</td><td>${a.extraFeed.toFixed(0)}</td><td>${a.feedCost.toFixed(0)}</td><td style="color:${a.net>=0?'var(--success)':'var(--danger)'};font-weight:600;">${a.net.toFixed(0)}</td></tr>`;
+    const daysTxt=a.days==null?'不可达':a.days.toFixed(1);
+    const prodTxt=a.reachable?a.extraProd.toFixed(0):'—';
+    const feedTxt=a.reachable?a.extraFeed.toFixed(0):'—';
+    const costTxt=a.reachable?a.feedCost.toFixed(0):'—';
+    const netTxt=a.net==null?'—':a.net.toFixed(0);
+    const netColor=a.net==null?'var(--text-muted)':(a.net>=0?'var(--success)':'var(--danger)');
+    rows+=`<tr><td>${a.w}</td><td>${a.price.toFixed(1)}</td><td>${prodTxt}</td><td>${daysTxt}</td><td>${feedTxt}</td><td>${costTxt}</td><td style="color:${netColor};font-weight:600;">${netTxt}</td></tr>`;
   });
+  lastAnalysis=analysis;
+  const unreachableNote=analysis.some(a=>!a.reachable)?'<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">SGR 为 0 或负值时，高于当前均重的规格在该模型下不可达，不计其天数、增产与收益。</p>':'';
   lastResult=`收获规格与价格分析
 ====================
 当前存塘：${biomass} kg  均重：${curW}g  鱼数：${fishCount.toFixed(0)}尾
 当前单价：${curPrice.toFixed(1)} 元/kg  当前收入：${curRevenue.toFixed(0)} 元
-${best?`最佳规格：${best.w}g，约需${best.days.toFixed(1)}天，净增收益${best.net.toFixed(0)}元`:''}`;
+${best?`最佳规格：${best.w}g，约需${best.days.toFixed(1)}天，净增收益${best.net.toFixed(0)}元`:'在当前 SGR 下没有可达的更高规格'}`;
   const __g5=`
     <div class="stat-grid">
       <div class="stat-card"><div class="val">${curPrice.toFixed(1)}</div><div class="lbl">当前单价(元/kg)</div></div>
@@ -295,8 +327,9 @@ ${best?`最佳规格：${best.w}g，约需${best.days.toFixed(1)}天，净增收
       <div class="stat-card"><div class="val">${best?best.w:'—'}</div><div class="lbl">最佳规格(g)</div></div>
     </div>
     <h3 style="margin-top:14px;">各规格收益对比</h3>
-    <table>${rows}</table>
-    ${best?`<div class="tip-box tip-success">建议：长至 ${best.w}g 上市约需 ${best.days.toFixed(1)} 天，相对当前收获净增收益 <strong>${best.net.toFixed(0)} 元</strong>${best.net>0?'（值得延迟收获）':'（延迟收益为负，建议尽早上市）'}。</div>`:''}`;document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+    <table id="harvestResultTable">${rows}</table>
+    ${unreachableNote}
+    ${best?`<div class="tip-box tip-success">建议：长至 ${best.w}g 上市约需 ${best.days.toFixed(1)} 天，相对当前收获净增收益 <strong>${best.net.toFixed(0)} 元</strong>${best.net>0?'（值得延迟收获）':'（延迟收益为负，建议尽早上市）'}。</div>`:'<div class="tip-box tip-warn">当前 SGR 为 0 或负值，高于当前均重的规格在模型下不可达，不给出延迟上市建议。</div>'}`;document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText('toast.msg608'),'warning');return;}ToolBox.copyText(lastResult);}
 setTiers(defaultTiers.map(p=>[...p]));
@@ -385,6 +418,7 @@ function __harvest_size_priceSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    try{ out['__tiers']=JSON.stringify(getTiers()); }catch(e){}
     return out;
 }
 function __harvest_size_priceResText(){
@@ -422,8 +456,9 @@ function __harvest_size_priceRender(keys,rk,en){
         TBKit.history.mount('#harvest_size_priceHist',function(rec){
             __harvest_size_price_skip=true;
             try{
+                if(rec.__tiers){ try{ setTiers(JSON.parse(rec.__tiers)); }catch(e){} }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tiers') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -476,13 +511,23 @@ function __harvest_size_priceExtras(){
 }
 function __harvest_size_priceExport(){
     if (typeof TBKit === 'undefined') return;
+    if(lastAnalysis&&lastAnalysis.length){
+      var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+      var head=en?['Target size(g)','Price(CNY/kg)','Extra prod(kg)','Days','Extra feed(kg)','Feed cost(CNY)','Delayed net(CNY)']
+                  :['目标规格(g)','单价(元/kg)','新增产量(kg)','需天数','新增饲料(kg)','饲料成本(元)','延迟净收益(元)'];
+      var rows=[head];
+      lastAnalysis.forEach(function(a){
+        rows.push([String(a.w), a.price.toFixed(1), a.reachable?a.extraProd.toFixed(0):'—', a.days==null?'不可达':a.days.toFixed(1), a.reachable?a.extraFeed.toFixed(0):'—', a.reachable?a.feedCost.toFixed(0):'—', a.net==null?'—':a.net.toFixed(0)]);
+      });
+      try{ TBKit.util.exportCsv('harvest-size-price.csv', rows); return; }catch(e){}
+    }
     try{
         var box=document.querySelector('#harvest_size_priceTable');
         if(!box||!box.querySelector('tr')){
             var snap=__harvest_size_priceSnap(); var keys=Object.keys(snap);
             if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __harvest_size_priceRender(keys,en?'Result':'结果',en);
+            var en2=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __harvest_size_priceRender(keys,en2?'Result':'结果',en2);
         }
     }catch(e){}
     try { TBKit.util.exportTable('#harvest_size_priceTable','harvest-size-price.csv'); } catch(e){}
