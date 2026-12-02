@@ -433,18 +433,21 @@ function verifySignature(){
   try { headerObj = JSON.parse(base64UrlDecode(parts[0])); } catch(e){
     box.innerHTML = (en?'<p>❌ Header parse failed: ':'<p>❌ Header 解析失败：') + escH(e.message) + '</p>'; return;
   }
+  if(headerObj === null || typeof headerObj !== 'object' || Array.isArray(headerObj)){
+    box.innerHTML = en?'<p>❌ Header must be a JSON object</p>':'<p>❌ 头部必须是 JSON 对象（不能是数组、null 或字符串）</p>'; return;
+  }
   if(!secret){ box.innerHTML = en?'<p>⚠️ Enter the key (HS series needs a key to verify)</p>':'<p>⚠️ 请输入密钥（HS 系列需要密钥才能验签）</p>'; return; }
   var declaredAlg = headerObj.alg || '';
+  if(!/^HS\d{3}$/.test(declaredAlg)){
+    box.innerHTML = (en
+      ? '<p>ℹ️ This token uses <code>' + escH(declaredAlg) + '</code>, which local browser verification does not support. Only HS256/384/512 can be verified here; verify RS/ES/PS/None tokens on the server.</p>'
+      : '<p>ℹ️ 该 Token 使用 <code>' + escH(declaredAlg) + '</code>，浏览器本地不支持验签。此处仅支持 HS256/384/512，RS/ES/PS/None 系列请在服务端验证。</p>');
+    return;
+  }
   if(declaredAlg !== alg){
     box.innerHTML = (en
       ? '<p>⚠️ The token declares <code>' + escH(declaredAlg) + '</code>, but the selected algorithm is <code>' + escH(alg) + '</code>. Switch to <strong>' + escH(declaredAlg) + '</strong> and retry.</p>'
       : '<p>⚠️ Token 声明的算法是 <code>' + escH(declaredAlg) + '</code>，与所选 <code>' + escH(alg) + '</code> 不一致，请切换为 <strong>' + escH(declaredAlg) + '</strong> 后重试</p>');
-    return;
-  }
-  if(!/^HS\d{3}$/.test(declaredAlg)){
-    box.innerHTML = (en
-      ? '<p>ℹ️ This token uses <code>' + escH(declaredAlg) + '</code> (an asymmetric algorithm). Local browser verification supports only HS256/384/512; verify RS/ES/PS tokens on the server.</p>'
-      : '<p>ℹ️ 该 Token 使用 <code>' + escH(declaredAlg) + '</code>（非对称算法）。浏览器本地仅支持 HS256/384/512 对称验签，RS/ES/PS 系列请在服务端验证。</p>');
     return;
   }
   box.innerHTML = en?'<p>⏳ Verifying…</p>':'<p>⏳ 正在验签…</p>';
@@ -480,12 +483,18 @@ function checkClaims(){
   var token = (document.getElementById('jwtInput').value || '').trim();
   var parts = token.split('.');
   if(parts.length !== 3){ box.innerHTML = ''; return; }
+  var h = null;
+  try { h = JSON.parse(base64UrlDecode(parts[0])); } catch(e){ box.innerHTML = ''; return; }
+  if(h === null || typeof h !== 'object' || Array.isArray(h)){ box.innerHTML = ''; return; }
   var p = null;
   try { p = JSON.parse(base64UrlDecode(parts[1])); } catch(e){ box.innerHTML = ''; return; }
   if(!p || typeof p !== 'object' || Array.isArray(p)){ box.innerHTML = ''; return; }
-  var now = Math.floor(Date.now() / 1000);
+  var now = Date.now() / 1000;
   var en = jwtIsEn();
   var rows = [];
+  function badTime(k, label){
+    rows.push([label, escH(String(p[k])), en?'invalid NumericDate: must be a number':'无效时间声明：必须为数值', '⚠️']);
+  }
   if(typeof p.iat === 'number'){
     var iatDiff = now - p.iat;
     if(iatDiff < 0){
@@ -493,15 +502,15 @@ function checkClaims(){
     } else {
       rows.push([en?'iat issued at':'iat 签发时间', jwtFmtTs(p.iat), (en?'issued ':'签发于 ') + relTime(iatDiff) + (en?' ago':'前'), 'ℹ️']);
     }
-  }
+  } else if('iat' in p){ badTime('iat', en?'iat issued at':'iat 签发时间'); }
   if(typeof p.nbf === 'number'){
     var nbfOk = now >= p.nbf;
     rows.push([en?'nbf not-before':'nbf 生效时间', jwtFmtTs(p.nbf), nbfOk ? (en?'active':'已生效') : (en?'not yet active (in ' + relTime(p.nbf - now) + ')':'尚未生效（' + relTime(p.nbf - now) + '后生效）'), nbfOk ? '✅' : '⚠️']);
-  }
+  } else if('nbf' in p){ badTime('nbf', en?'nbf not-before':'nbf 生效时间'); }
   if(typeof p.exp === 'number'){
     var expOk = now < p.exp;
     rows.push([en?'exp expiration':'exp 过期时间', jwtFmtTs(p.exp), expOk ? (en?'remaining ':'剩余 ') + relTime(p.exp - now) : (en?'expired (' + relTime(now - p.exp) + ' ago)':'已过期（' + relTime(now - p.exp) + '前）'), expOk ? '✅' : '❌']);
-  }
+  } else if('exp' in p){ badTime('exp', en?'exp expiration':'exp 过期时间'); }
   if(typeof p.iss === 'string') rows.push([en?'iss issuer':'iss 签发者', escH(p.iss), '', 'ℹ️']);
   if(typeof p.sub === 'string') rows.push([en?'sub subject':'sub 主体', escH(p.sub), '', 'ℹ️']);
   if(p.aud !== undefined) rows.push([en?'aud audience':'aud 受众', escH(String(p.aud)), '', 'ℹ️']);

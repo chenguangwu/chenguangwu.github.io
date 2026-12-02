@@ -6954,6 +6954,18 @@ const CASES = [
     ref: "RFC 7519 NumericDate：exp=0 合法且已过期。第801批改为在标准声明检查表展示（不再把状态塞进原始 Payload），表中出现「已过期」。默认样例 exp 在未来，不命中。",
   },
   {
+    slug: "it/jwt-parser",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-parser.html','utf8');var i=h.indexOf('function verifySignature()');var seg=h.slice(i,h.indexOf('var __verifyRequest'));var ok=seg.indexOf('Array.isArray(headerObj)')>=0&&seg.indexOf('不支持验签')>=0&&seg.indexOf('!/^HS')<seg.indexOf('declaredAlg !== alg');document.getElementById('__tbProbe').textContent='JPALG '+(ok?'OK':'BAD');"],
+    expect: ["JPALG OK"],
+    ref: "验签：头部须为 JSON 对象（拒绝数组/null/字符串）；非 HS 算法先走「浏览器本地不支持」分支（不再提示切换到下拉不存在的算法），再比对所选算法是否一致。"
+  },
+  {
+    slug: "it/jwt-parser",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-parser.html','utf8');var i=h.indexOf('function checkClaims()');var seg=h.slice(i,h.indexOf('function refreshJwtClock'));var ok=seg.indexOf('Date.now() / 1000')>=0&&seg.indexOf('badTime')>=0&&seg.indexOf('JSON.parse(base64UrlDecode(parts[0]))')>=0;document.getElementById('__tbProbe').textContent='JPCLAIM '+(ok?'OK':'BAD');"],
+    expect: ["JPCLAIM OK"],
+    ref: "声明检查：按小数秒比较 exp/nbf（不再 Math.floor 截断整秒）；非数值时间声明给出「无效时间声明」告警；头部解析无效时清空声明表，定时刷新不再恢复旧声明。"
+  },
+  {
     slug: "it/php-escape",
     inputs: { input: 'a"b', mode: "double" },
     clicks: ["esc()"],
