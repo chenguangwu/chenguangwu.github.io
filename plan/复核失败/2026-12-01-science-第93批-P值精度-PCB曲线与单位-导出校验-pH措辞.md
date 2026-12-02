@@ -22,3 +22,7 @@
 
 ## 复核发现（静态）
 - 第 1 项承诺 P 值和 α 使用 6 位有效数字，小于 1e-4 使用科学计数；`tools/science/p-value-calculator.html:278-283` 对该范围使用 `toExponential(4)`，实际仅有 5 位有效数字，普通分支才使用 6 位。
+
+## 静态复核失败补充
+
+- `tools/science/pcb-trace-width.html:309` 仍保留 IPC-2152、未标明层别的旧示例；`i18n/tools/en/science/pcb-trace-width.json:24` 英文同样保留，未满足本批按 IPC-2221 和层别重写示例的承诺。
