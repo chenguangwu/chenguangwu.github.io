@@ -62,3 +62,7 @@
 
 - 本批仅本地提交，未执行全量 `run_gates.py`、未 push（按用户偏好等待明确通知）。
 - 胃管确认方法只做措辞与记录字段调整，不替代本院规范，也未新增任何临床阈值建议。
+
+## 复核补充证据
+
+- `tools/clinical-nursing/fall-emergency-flow.html:499-506,552-563` 旧记录无耗时回放时没有清空 pausedElapsed，导出仍可能带入之前会话耗时；`tools/clinical-nursing/cycle-7.html:408-415` 仅检查患者和备注，已有开始时间会被示例覆盖；`tools/clinical-nursing/gastric-tube-depth.html:236,266,495` 部分护理说明仍将听气过水声列为位置验证方式，与不能单独确认的提示矛盾。临床结论须专业核验。
