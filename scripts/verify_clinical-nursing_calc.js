@@ -1112,7 +1112,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/cold-compress-timer",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cold-compress-timer.html','utf8');document.getElementById('result').innerHTML+='<div>COLDE '+((h.indexOf('\"⏸ Pause\"')>=0&&h.indexOf('Cooling in progress')>=0&&h.indexOf('Cooling finished — remove the pack')>=0&&h.indexOf('\"⏸ Paused\"')<0)?'OK':'BAD')+'</div>';"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cold-compress-timer.html','utf8');document.getElementById('result').innerHTML+='<div>COLDE '+((h.indexOf('⏸ Pause')>=0&&h.indexOf('Cooling in progress')>=0&&h.indexOf('Cooling finished — remove the pack')>=0&&h.indexOf('\"⏸ Paused\"')<0)?'OK':'BAD')+'</div>';"],
     expect: ["COLDE OK"],
     ref: "英文计时状态完整：运行按钮为下一步动作 Pause，进行中/即将完成/完成/就绪状态均有英文，不再混入中文或 Paused 误标。"
   },
@@ -1658,6 +1658,42 @@ const CASES = [
     clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};currentAge='adult';evaluate(60);var n=String(globalThis.__EMR_NOTE||'');document.getElementById('result').innerHTML+='<div>SUEN '+((/below the reference range/.test(n)&&!/低于参考范围/.test(n))?'OK':'BAD')+'</div>';"],
     expect: ["SUEN OK"],
     ref: "英文病历状态必须英文：60 mmHg 成人应输出 below the reference range，不得拼接中文 st；旧实现 resultEn 直接拼中文状态。"
+  },
+  {
+    slug: "clinical-nursing/cold-compress-timer",
+    clicks: ["document.getElementById('orderMinutes').value='8';resetTimer();var t=String(totalSeconds);document.getElementById('result').innerHTML+='<div>COLDRESET '+((t==='480')?'OK':'BAD '+t)+'</div>';"],
+    expect: ["COLDRESET OK"],
+    ref: "重置必须读取医嘱单次时长 8 分钟（480 秒），不能回退到关节基准 20 分钟。"
+  },
+  {
+    slug: "clinical-nursing/cold-compress-timer",
+    clicks: ["totalSeconds=1200;remainingSeconds=600;isRunning=false;__coldPhase='paused';calc();var r=String(remainingSeconds);document.getElementById('result').innerHTML+='<div>COLDPAUSE '+((r==='600')?'OK':'BAD '+r)+'</div>';"],
+    expect: ["COLDPAUSE OK"],
+    ref: "暂停中普通重绘不得把剩余时间重置为完整时长；必须保留已用时，参数变更走显式确认。"
+  },
+  {
+    slug: "clinical-nursing/cold-compress-timer",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cold-compress-timer.html','utf8');var ok=(h.indexOf('function __coldRenderStatus')>=0&&h.indexOf('toolbox:langchange')>=0&&h.indexOf('function __coldTimerState')>=0&&h.indexOf('completed:')>=0&&h.indexOf('Validity trend')<0);document.getElementById('result').innerHTML+='<div>COLDLANG '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["COLDLANG OK"],
+    ref: "计时状态由单一渲染函数按语言输出，完成后历史状态为 completed；不得再以“有效性”呈现参考提示。"
+  },
+  {
+    slug: "clinical-nursing/cold-compress-timer",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cold-compress-timer.html','utf8');var ok=(h.indexOf('function __coldNotify')>=0&&h.indexOf('Notification.requestPermission')>=0&&h.indexOf('__coldNotify(')>=0&&h.indexOf('页面关闭/休眠时不会有系统提醒')>=0);document.getElementById('result').innerHTML+='<div>COLDNOTIFY '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["COLDNOTIFY OK"],
+    ref: "开始计时申请通知权限并在完成时发系统通知，同时明确页面关闭/休眠仍无法提醒。"
+  },
+  {
+    slug: "clinical-nursing/cold-compress-timer",
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};startTimer();var st=String(document.getElementById('timerStatus').textContent),bt=String(document.getElementById('startBtn').textContent);stopTimer();document.getElementById('result').innerHTML+='<div>COLDLIVE '+((st.indexOf('Cooling in progress')>=0&&bt.indexOf('Pause')>=0)?'OK':'BAD '+st+'|'+bt)+'</div>';"],
+    expect: ["COLDLIVE OK"],
+    ref: "英文态开始计时必须输出英文运行状态与 Pause 按钮；暂停后按钮应变为 Resume。"
+  },
+  {
+    slug: "clinical-nursing/cold-compress-timer",
+    clicks: ["totalSeconds=600;remainingSeconds=0;isRunning=false;__coldPhase='done';var st=String(__coldTimerState());document.getElementById('result').innerHTML+='<div>COLDHIST '+((st==='completed')?'OK':'BAD '+st)+'</div>';"],
+    expect: ["COLDHIST OK"],
+    ref: "倒计时到零后历史状态应为 completed，而不是 ready/未开始；旧实现把零剩余记成 ready。"
   },
   {
     slug: "clinical-nursing/cold-compress-timer",

@@ -182,9 +182,9 @@
       </div>
     </div>
     <div class="input-row">
-      <div><label for="orderMinutes">医嘱单次时长（分钟，留空用建议值）</label><input type="number" id="orderMinutes" min="1" max="60" step="1" placeholder="如 10" oninput="calc()"></div>
-      <div><label for="orderRest">医嘱间隔休息（分钟，留空用参考）</label><input type="number" id="orderRest" min="1" max="180" step="1" placeholder="如 45" oninput="calc()"></div>
-      <div><label for="orderMax">医嘱每日次数上限（留空用参考）</label><input type="number" id="orderMax" min="1" max="12" step="1" placeholder="如 4" oninput="calc()"></div>
+      <div><label for="orderMinutes">医嘱单次时长（分钟，留空用建议值）</label><input type="number" id="orderMinutes" min="1" max="60" step="1" placeholder="如 10" onchange="__coldOrderChange()"></div>
+      <div><label for="orderRest">医嘱间隔休息（分钟，留空用参考）</label><input type="number" id="orderRest" min="1" max="180" step="1" placeholder="如 45" onchange="__coldOrderChange()"></div>
+      <div><label for="orderMax">医嘱每日次数上限（留空用参考）</label><input type="number" id="orderMax" min="1" max="12" step="1" placeholder="如 4" onchange="__coldOrderChange()"></div>
     </div>
     <div class="timer-display" id="timerDisplay">
       <div class="progress-ring">
@@ -297,7 +297,7 @@
       <li>计算结果仅供参考，请以实际应用场景为准</li>
       <li data-zh="浏览器提醒限制：页面切到后台、设备锁屏/休眠或关闭页面时，定时器可能被节流或停止，无法保证在冷敷结束时提醒；回到前台会按结束时间戳立即结算并显示已完成/超时状态。">Browser reminder limits: when the tab is in the background, the device is locked/asleep, or the page is closed, timers may be throttled or stopped, so an alert at the end of cold application is not guaranteed. On returning to the foreground, the remaining time is recalculated from the end timestamp and the completed/overdue state is shown immediately.</li>
       <li data-zh="本工具不能作为唯一计时依据。临床使用时请同时使用科室计时器、监护仪或人工计时，并在冷敷前后检查皮肤。">Do not use this page as the sole timing reference. In clinical use, also use a ward timer, monitor or manual count, and inspect the skin before and after cold application.</li>
-      <li data-zh="如需浏览器本地通知，须由用户主动授予通知权限；权限被拒绝或设备不支持时不会有系统提醒。">Browser notifications require the user to grant permission; if permission is denied or the device does not support notifications, no system alert will appear.</li>
+      <li data-zh="开始计时时会申请浏览器本地通知权限；权限被拒绝、设备不支持或页面关闭/休眠时不会有系统提醒，请同时使用独立计时器。">Notification permission is requested when timing starts. If permission is denied, the device does not support notifications, or the page is closed/asleep, no system alert will appear; keep an independent timer as well.</li>
   </ul>
 </div>
 <!-- /注意事项区块 -->
@@ -322,10 +322,72 @@ var totalSeconds = 0;
 var remainingSeconds = 0;
 var isRunning = false;
 var __coldPlan = null;
+var __coldPhase = 'ready';
+var __coldAllowReset = false;
+var __coldOrderPrev = {};
 var __coldPartEn = {joint:'Joint', muscle:'Muscle', face:'Face', limb:'Limb', postop:'Post-op'};
 var __coldSensEn = {normal:'Normal skin', sensitive:'Sensitive skin', diabetic:'Diabetes / poor circulation', elderly:'Older adult'};
 
 function __coldElapsedSeconds(){ return Math.max(0, Number(totalSeconds||0) - Number(remainingSeconds||0)); }
+function __coldIsEn(){ try{ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){ return false; } }
+function __coldTimerState(){
+  if(isRunning) return 'running';
+  if(__coldPhase==='done' || remainingSeconds<=0) return 'completed';
+  if(__coldIsPausedRun()) return 'paused';
+  return 'ready';
+}
+function __coldStatusText(){
+  var en=__coldIsEn();
+  if(__coldPhase==='running') return en?'Cooling in progress…':'冷敷中…';
+  if(__coldPhase==='near') return en?'Nearly finished — check the skin':'即将完成，注意观察皮肤';
+  if(__coldPhase==='last') return en?'Last 1 minute! Check your skin':'最后1分钟！请检查皮肤';
+  if(__coldPhase==='done') return en?'Cooling finished — remove the pack and rest':'冷敷完成！请取下冰袋休息';
+  if(__coldPhase==='paused'){
+    var el=__coldElapsedSeconds(), m=Math.floor(el/60), s2=el%60, rm=Math.ceil(remainingSeconds/60);
+    return en ? ('Paused — '+m+' min '+s2+' s done, '+rm+' min left. Changing body site, sensitivity or ordered duration will reset this session.')
+              : ('已暂停：已冷敷 '+m+' 分 '+s2+' 秒，剩余约 '+rm+' 分。更改部位、敏感度或医嘱时长会重置本次计时。');
+  }
+  return en?'Ready':'就绪';
+}
+function __coldRenderStatus(){
+  var el=document.getElementById('timerStatus'); if(!el) return;
+  var en=__coldIsEn();
+  el.textContent=__coldStatusText();
+  el.style.color=__coldPhase==='done'?'var(--success)':(__coldPhase==='running'?'var(--primary)':(__coldPhase==='paused'?'var(--text-muted)':''));
+  var btn=document.getElementById('startBtn');
+  if(btn){
+    if(__coldPhase==='running') btn.textContent=en?'⏸ Pause':'⏸ 暂停';
+    else if(__coldPhase==='paused') btn.textContent=en?'▶ Resume':'▶ 继续';
+    else btn.textContent=en?'▶ Start cooling':'▶ 开始冷敷';
+  }
+}
+function __coldNotify(title,body){
+  try{
+    if(!('Notification' in window)) return false;
+    if(Notification.permission==='granted'){ new Notification(title,{body:body,tag:'cold-compress-timer'}); return true; }
+  }catch(e){}
+  return false;
+}
+function __coldAskNotify(){
+  try{
+    if(!('Notification' in window)){ ToolBox.showToast(__coldIsEn()?'This browser does not support system notifications; keep the page open.':'当前浏览器不支持系统通知，请保持页面在前台并另设辅助计时。','warning'); return; }
+    if(Notification.permission==='granted') return;
+    if(Notification.permission==='denied'){ ToolBox.showToast(__coldIsEn()?'System notifications are blocked; only the on-page alert will appear.':'系统通知已被拒绝，只会显示页面提示，请另设辅助计时。','warning'); return; }
+    Notification.requestPermission().then(function(p){
+      if(p!=='granted'){ try{ToolBox.showToast(__coldIsEn()?'Notification permission not granted; only the on-page alert will appear.':'未获得通知权限，只会显示页面提示，请另设辅助计时。','warning');}catch(e){} }
+    });
+  }catch(e){}
+}
+function __coldOrderChange(){
+  if(__coldIsPausedRun()){
+    if(!__coldConfirmReset('医嘱单次时长、休息或每日次数')){
+      ['orderMinutes','orderRest','orderMax'].forEach(function(id){ var e=document.getElementById(id); if(e&&__coldOrderPrev[id]!=null) e.value=__coldOrderPrev[id]; });
+      return;
+    }
+    __coldAllowReset=true; __coldPhase='ready'; __coldPlan=null;
+  }
+  calc(); __coldAllowReset=false;
+}
 function __coldIsPausedRun(){ return !isRunning && remainingSeconds > 0 && __coldElapsedSeconds() > 0; }
 function __coldConfirmReset(what){
   if(!__coldIsPausedRun()) return true;
@@ -339,7 +401,7 @@ function __coldConfirmReset(what){
 function changeSensitivity(sel){
   var prev=__coldPlan?__coldPlan.sens:null;
   if(!__coldConfirmReset('皮肤敏感度')){ if(prev) sel.value=prev; return; }
-  calc();
+  __coldAllowReset=true; __coldPhase='ready'; __coldPlan=null; calc(); __coldAllowReset=false;
 }
 function selectPart(part, btn){
   if(isRunning){
@@ -347,9 +409,10 @@ function selectPart(part, btn){
     return;
   }
   if(!__coldConfirmReset('冷敷部位')) return;
+  __coldPlan=null; __coldPhase='ready';
   currentPart = part;
   document.querySelectorAll('.body-part button').forEach(function(b){ b.classList.remove('active'); });
-  btn.classList.add('active');
+  if(btn&&btn.classList) btn.classList.add('active');
   resetTimer();
   calc();
 }
@@ -384,6 +447,7 @@ function calc(){
   const __g4=sens.check;document.getElementById('checkFreq').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   
   if(!isRunning){
+    if(__coldIsPausedRun() && !__coldAllowReset){ __coldRenderStatus(); return; }
     totalSeconds = coldTime * 60;
     remainingSeconds = totalSeconds;
     updateDisplay();
@@ -413,23 +477,23 @@ function startTimer(){
   sensSel.disabled=true;
   __coldPlanText();
   isRunning = true;
+  __coldPhase='running';
+  __coldAskNotify();
   // 以结束时间戳为准：后台标签页/锁屏被节流后回来仍按真实经过时间结算
   timerEndAt = Date.now() + remainingSeconds * 1000;
-  document.getElementById('startBtn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"⏸ Pause":"⏸ 暂停");
-  document.getElementById('timerStatus').textContent = ((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Cooling in progress…':'冷敷中…');
-  document.getElementById('timerStatus').style.color = 'var(--primary)';
+  __coldRenderStatus();
   
   timerInterval = setInterval(function(){
     tickTimer();
     
     if(remainingSeconds <= 300 && remainingSeconds > 60){
       document.getElementById('timerTime').className = 'time warning';
-      document.getElementById('timerStatus').textContent = ((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Nearly finished — check the skin':'即将完成，注意观察皮肤');
+      __coldPhase='near'; __coldRenderStatus();
     }
     
     if(remainingSeconds <= 60 && remainingSeconds > 0){
       document.getElementById('timerTime').className = 'time danger';
-      document.getElementById('timerStatus').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Last 1 minute! Check your skin":"最后1分钟！请检查皮肤");
+      __coldPhase='last'; __coldRenderStatus();
       if(navigator.vibrate && remainingSeconds % 30 === 0) navigator.vibrate(200);
     }
     
@@ -437,9 +501,10 @@ function startTimer(){
       stopTimer();
       document.getElementById('timerTime').textContent = '00:00';
       document.getElementById('timerTime').className = 'time danger';
-      document.getElementById('timerStatus').textContent = ((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Cooling finished — remove the pack and rest':'冷敷完成！请取下冰袋休息');
-      document.getElementById('timerStatus').style.color = 'var(--success)';
+      __coldPhase='done'; __coldRenderStatus();
       ToolBox.showToast(i18nText('toast.msg074'), 'warning');
+      __coldNotify(__coldIsEn()?'Cold application finished':'冷敷完成', __coldIsEn()?'Remove the pack and inspect the skin.':'请取下冰袋并检查皮肤。');
+      try{__cold_compress_timerExtras();}catch(e){}
       if(navigator.vibrate) navigator.vibrate([500,200,500]);
     }
   }, 1000);
@@ -462,16 +527,10 @@ function stopTimer(){
   var sensSel=document.getElementById('sensitivity'); if(sensSel) sensSel.disabled=false;
   __coldPlanText();
   if(timerEndAt > 0){ syncRemaining(); timerEndAt = 0; }
-  document.getElementById('startBtn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"▶ Resume":"▶ 继续");
   if(timerInterval){ clearInterval(timerInterval); timerInterval = null; }
-  if(remainingSeconds > 0){
-    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
-    var el=__coldElapsedSeconds(), m=Math.floor(el/60), s2=el%60, rm=Math.ceil(remainingSeconds/60);
-    document.getElementById('timerStatus').textContent = en
-      ? ('Paused — '+m+' min '+s2+' s done, '+rm+' min left. Changing body site or sensitivity will reset this session.')
-      : ('已暂停：已冷敷 '+m+' 分 '+s2+' 秒，剩余约 '+rm+' 分。更改部位或敏感度会重置本次计时。');
-    document.getElementById('timerStatus').style.color = 'var(--text-muted)';
-  }
+  if(remainingSeconds > 0){ __coldPhase='paused'; }
+  __coldRenderStatus();
+  try{__cold_compress_timerExtras();}catch(e){}
 }
 
 function resetTimer(){
@@ -480,12 +539,13 @@ function resetTimer(){
   timerEndAt = 0;
   var cfg = partConfig[currentPart];
   var sens = sensAdjust[document.getElementById('sensitivity').value];
-  totalSeconds = Math.round(cfg.time * sens.mult) * 60;
+  var orderMinutes = clampNum('orderMinutes',1,60);
+  var coldTime = orderMinutes==null ? Math.round(cfg.time * sens.mult) : Math.round(orderMinutes);
+  totalSeconds = coldTime * 60;
   remainingSeconds = totalSeconds;
+  __coldPhase='ready';
   document.getElementById('timerTime').className = 'time';
-  document.getElementById('timerStatus').textContent = ((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Ready':'就绪');
-  document.getElementById('timerStatus').style.color = '';
-  document.getElementById('startBtn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'▶ Start cooling':'▶ 开始冷敷');
+  __coldRenderStatus();
   updateDisplay();
   try{__cold_compress_timerExtras();}catch(e){}
 }
@@ -629,7 +689,7 @@ function __cold_compress_timerSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
-    out.__timerState=isRunning?'running':(remainingSeconds<=0?'ready':(remainingSeconds<totalSeconds?'paused':'ready'));
+    out.__timerState=__coldTimerState();
     return out;
 }
 function __cold_compress_timerResText(){
@@ -653,11 +713,11 @@ function __cold_compress_timerTime(t){
 function __cold_compress_timerRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys.filter(function(k){return k!=='__tbScore'&&k!=='__timerState';})).concat([en?'Timer status':'计时状态',rk]);
+        var head=[en?'Time':'时间'].concat(keys.filter(function(k){return k!=='__tbScore'&&k!=='__timerState';})).concat([en?'Timer status':'计时状态',en?'Reference note':'参考提示']);
         var rows=arr.map(function(it){
             var row=[__cold_compress_timerTime(it.t)];
             for(var i=0;i<keys.length;i++){var k=keys[i]; if(k==='__tbScore'||k==='__timerState') continue; var v=it.d[k];row.push(v==null?'':v);}
-            var st=it.d.__timerState; row.push(st?({running:(en?'Running':'计时中'),paused:(en?'Paused':'已暂停'),ready:(en?'Not started / reset':'未开始/已重置')}[st]||st):'-');
+            var st=it.d.__timerState; row.push(st?({running:(en?'Running':'计时中'),paused:(en?'Paused':'已暂停'),completed:(en?'Completed':'已完成'),ready:(en?'Not started / reset':'未开始/已重置')}[st]||st):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -682,7 +742,7 @@ function __cold_compress_timerRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                calc();
+                __coldAllowReset=true; calc(); __coldAllowReset=false;
                 if(__wasRunning){
                     resetTimer(); calc();
                     var __hen=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
@@ -697,7 +757,7 @@ function __cold_compress_timerRender(keys,rk,en){
             if(isFinite(v)){nums.push(v);labels.push(__cold_compress_timerTime(arr[j].t));}
         }
         if(nums.length>=2){
-            TBKit.chart.line('#cold_compress_timerChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+            TBKit.chart.line('#cold_compress_timerChart',{labels:labels,series:[{name:en?'Reference-note changes':'参考提示变化',data:nums}]});
         }
     }catch(e3){}
 }
@@ -727,7 +787,7 @@ function __cold_compress_timerExtras(){
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__part=currentPart;
-    rec.__timerState=isRunning?'running':(remainingSeconds<=0?'ready':(remainingSeconds<totalSeconds?'paused':'ready'));
+    rec.__timerState=__coldTimerState();
     TBKit.history.record(rec);
     __cold_compress_timerRender(keys,rk,en);
 }
@@ -743,18 +803,26 @@ function __cold_compress_timerExport(){
     }catch(e){}
     try { TBKit.util.exportTable('#cold_compress_timerTable','cold-compress-timer.csv'); } catch(e){}
 }
+function __coldApplyPreset(){ if(__coldIsPausedRun()){ if(!__coldConfirmReset('预设参数')) return; __coldAllowReset=true; __coldPhase='ready'; __coldPlan=null; } calc(); __coldAllowReset=false; }
 function __cold_compress_timerPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#cold_compress_timerPresets',[{label:'默认参数',labelEn:'Default',values:{'sensitivity':'normal'}},
   {"label":"敏感皮肤·缩短冷敷","labelEn":"Sensitive Skin · Shorter Compress","values":{"sensitivity":"sensitive"}},
   {"label":"糖尿病末梢循环差·严密观察","labelEn":"Diabetic · Close Monitoring","values":{"sensitivity":"diabetic"}},
-  {"label":"正常皮肤·常规冷敷基准","labelEn":"Normal Skin · Baseline Compress","values":{"sensitivity":"normal"}}],function(){ calc(); });
+  {"label":"正常皮肤·常规冷敷基准","labelEn":"Normal Skin · Baseline Compress","values":{"sensitivity":"normal"}}],__coldApplyPreset);
 }
 var __cold_compress_timer_f0=(typeof calc==='function')?calc:null;
 if(__cold_compress_timer_f0){
     calc=function(){ var __r=__cold_compress_timer_f0.apply(null,arguments); try{ __cold_compress_timerExtras(); }catch(e){} return __r; };
 }
-function __cold_compress_timerBoot(){ try{ __cold_compress_timerPresets(); }catch(e){} }
+window.addEventListener('toolbox:langchange', function(){ try{ __coldRenderStatus(); __coldPlanText(); }catch(e){} });
+function __cold_compress_timerBoot(){
+  try{ __cold_compress_timerPresets(); }catch(e){}
+  ['orderMinutes','orderRest','orderMax'].forEach(function(id){
+    var e=document.getElementById(id); if(!e) return;
+    e.addEventListener('focus', function(){ __coldOrderPrev[id]=e.value; });
+  });
+}
 document.addEventListener('visibilitychange',function(){ if(!document.hidden && isRunning) tickTimer(); });
 if (document.readyState && document.readyState !== 'loading') __cold_compress_timerBoot();
 else document.addEventListener('DOMContentLoaded', __cold_compress_timerBoot);
