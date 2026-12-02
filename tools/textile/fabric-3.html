@@ -207,22 +207,34 @@
 <script>
 var lastResult='';
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function rawNum(id){var el=document.getElementById(id);var s=String(el.value||'').trim();if(s==='')return null;var v=parseFloat(s);return isNaN(v)?null:v;}
 function setInvalid(el,inv){if(!el)return;if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function readInputs(){
-  var wne=num('vWarpNe'),fne=num('vWeftNe'),wd=num('vWarpD'),fd=num('vWeftD'),ws=num('vWarpShrink'),fs=num('vWeftShrink'),cf=num('vColorFast');
-  setInvalid(document.getElementById('vWarpNe'),wne<=0);
-  setInvalid(document.getElementById('vWeftNe'),fne<=0);
-  setInvalid(document.getElementById('vWarpD'),wd<=0);
-  setInvalid(document.getElementById('vWeftD'),fd<=0);
-  setInvalid(document.getElementById('vWarpShrink'),ws<0||ws>15);
-  setInvalid(document.getElementById('vWeftShrink'),fs<0||fs>15);
-  setInvalid(document.getElementById('vColorFast'),cf<0||cf>5);
-  return {wne:wne,fne:fne,wd:wd,fd:fd,ws:ws,fs:fs,cf:cf,valid:wne>0&&fne>0&&wd>0&&fd>0&&ws>=0&&ws<=15&&fs>=0&&fs<=15&&cf>=0&&cf<=5};
+  var wne=rawNum('vWarpNe'),fne=rawNum('vWeftNe'),wd=rawNum('vWarpD'),fd=rawNum('vWeftD'),ws=rawNum('vWarpShrink'),fs=rawNum('vWeftShrink'),cf=rawNum('vColorFast');
+  var miss=[];
+  if(wne===null||wne<=0)miss.push('经纱支数');
+  if(fne===null||fne<=0)miss.push('纬纱支数');
+  if(wd===null||wd<=0)miss.push('经密');
+  if(fd===null||fd<=0)miss.push('纬密');
+  if(ws===null)miss.push('经向缩水率');
+  else if(ws<0||ws>15)miss.push('经向缩水率须 0–15%');
+  if(fs===null)miss.push('纬向缩水率');
+  else if(fs<0||fs>15)miss.push('纬向缩水率须 0–15%');
+  if(cf===null)miss.push('色牢度');
+  else if(cf<0||cf>5)miss.push('色牢度须 0–5 级');
+  setInvalid(document.getElementById('vWarpNe'),wne===null||wne<=0);
+  setInvalid(document.getElementById('vWeftNe'),fne===null||fne<=0);
+  setInvalid(document.getElementById('vWarpD'),wd===null||wd<=0);
+  setInvalid(document.getElementById('vWeftD'),fd===null||fd<=0);
+  setInvalid(document.getElementById('vWarpShrink'),ws===null||ws<0||ws>15);
+  setInvalid(document.getElementById('vWeftShrink'),fs===null||fs<0||fs>15);
+  setInvalid(document.getElementById('vColorFast'),cf===null||cf<0||cf>5);
+  return {wne:wne,fne:fne,wd:wd,fd:fd,ws:ws,fs:fs,cf:cf,miss:miss,valid:miss.length===0};
 }
 function calc(){
   var iv=readInputs();
   if(!iv.valid){
-    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（纱支>0, 密度>0, 缩水率0~15%, 色牢度0~5级）</div>';
+    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请补全有效参数：'+iv.miss.join('、')+'。空值未按 0 处理（0 为合法输入）。</div>';
     lastResult='';return;
   }
   var wne=iv.wne,fne=iv.fne,wd=iv.wd,fd=iv.fd,ws=iv.ws,fs=iv.fs,cf=iv.cf;
@@ -234,9 +246,13 @@ function calc(){
   var warpTightness=warpDiameter*wd; // %
   var weftTightness=weftDiameter*fd; // %
   var totalTightness=warpTightness+weftTightness-warpTightness*weftTightness/100; // 总紧度
+  if(warpTightness>100||weftTightness>100){
+    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">经/纬向紧度 '+warpTightness.toFixed(1)+'% / '+weftTightness.toFixed(1)+'% 超出纱线覆盖率合理范围（>100%），该覆盖率组合公式不再适用，停止给出质量等级；请核对纱支与密度输入。</div>';
+    lastResult='';return;
+  }
   // tex转换
   var warpTex=590.5/wne, weftTex=590.5/fne;
-  // 克重估算
+  // 克重估算（1.05 为固定织缩/用料余量假设系数，非实测织缩；缩水率输入仅参与评级，不进入克重计算）
   var gsm=(wd*warpTex+fd*weftTex)/100*1.05;
   // 评分
   var tightScore=0, shrinkScore=0, colorScore=0;
@@ -283,7 +299,8 @@ function calc(){
     '<div class="data-card"><div class="num">'+cf.toFixed(1)+'</div><div class="label">色牢度 (级)</div></div>'+
     '</div>'+
     '<div class="info-box" style="margin-top:8px;">📋 '+gradeDesc+'</div>'+
-    '<div class="info-box" style="margin-top:4px;color:var(--text-secondary);">💡 '+advice+'</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    '<div class="info-box" style="margin-top:4px;color:var(--text-secondary);">💡 '+advice+'</div>'+
+    '<div class="info-box" style="margin-top:4px;color:var(--text-muted);font-size:12px;">注：克重为理论估算，含固定 5% 织缩/用料余量假设；经纬缩水率仅用于评级，未代入克重。估算结果须与实测克重对照，A/B/C 分级为经验参考，不替代按产品标准的成品检验。</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   lastResult='面料质量评估\n经纱:'+wne+'Ne, 纬纱:'+fne+'Ne\n经密:'+wd+'根/10cm, 纬密:'+fd+'根/10cm\n经向紧度:'+warpTightness.toFixed(1)+'%, 纬向紧度:'+weftTightness.toFixed(1)+'%\n总紧度:'+totalTightness.toFixed(1)+'%\n最大缩水率:'+maxShrink.toFixed(1)+'%\n色牢度:'+cf+'级\n综合评分:'+totalScore.toFixed(0)+'/100\n质量等级:'+grade+' - '+gradeDesc+'\n建议:'+advice;
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}

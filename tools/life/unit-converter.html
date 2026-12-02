@@ -840,6 +840,12 @@ function convertFrom(source){
   if(!source) source = lastEditedSide || 'from';
   const fromUnit = document.getElementById('fromUnit').value;
   const toUnit = document.getElementById('toUnit').value;
+  const __en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  const __isDbm=(cat.units[fromUnit]&&cat.units[fromUnit].special==='dbm')||(cat.units[toUnit]&&cat.units[toUnit].special==='dbm');
+  // 非有限结果按原因分流：仅 dBm 类别才提示正功率/不可除零；其余分类按数值上溢/下溢给通用超范围提示，避免在长度等分类误指 dBm。
+  const __nfMsg=__isDbm
+    ? (__en?'Current input cannot be converted: dBm is only defined for positive power and cannot divide by 0.':'当前输入无法换算：dBm 仅对正功率有定义，且不能除以 0。')
+    : (__en?'The value is outside the representable range; reduce the input or use another unit.':'数值超出可表示范围，请减小输入或改用其他单位。');
   if(!cat.units[fromUnit] || !cat.units[toUnit]){
     document.getElementById('toValue').value='';
     document.getElementById('convertMsg').textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"The selected unit is not available in this category. Pick another unit.":"当前分类中没有所选单位，请重新选择。");
@@ -873,7 +879,7 @@ function convertFrom(source){
     }
     if(!isFinite(result)){
       document.getElementById('toValue').value = '';
-      document.getElementById('convertMsg').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Current input cannot be converted: dBm is only defined for positive power and cannot divide by 0.":"当前输入无法换算：dBm 仅对正功率有定义，且不能除以 0。");
+      document.getElementById('convertMsg').textContent = __nfMsg;
       return;
     }
     document.getElementById('convertMsg').textContent = '';
@@ -907,7 +913,7 @@ function convertFrom(source){
     }
     if(!isFinite(result)){
       document.getElementById('fromValue').value = '';
-      document.getElementById('convertMsg').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Current input cannot be converted: dBm is only defined for positive power and cannot divide by 0.":"当前输入无法换算：dBm 仅对正功率有定义，且不能除以 0。");
+      document.getElementById('convertMsg').textContent = __nfMsg;
       return;
     }
     document.getElementById('convertMsg').textContent = '';
@@ -962,9 +968,10 @@ function saveHistory(){
   
   history.unshift(item);
   if(history.length > 50) history = history.slice(0, 50);
-  saveHistoryStorage();
+  const __ok = saveHistoryStorage();
   renderHistory();
-  ToolBox.showToast(i18nText());
+  const __en = (typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  ToolBox.showToast(__ok ? (__en?'Saved to history':'已保存到历史') : (__en?'Save failed: storage unavailable or full':'保存失败：本地存储受限或已满'), __ok?'':'error');
 }
 
 function deleteHistory(id){
@@ -976,15 +983,17 @@ function deleteHistory(id){
 
 function clearHistory(){
   history = [];
-  saveHistoryStorage();
+  const __ok = saveHistoryStorage();
   renderHistory();
-  ToolBox.showToast(i18nText());
+  const __en = (typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  ToolBox.showToast(__ok ? (__en?'History cleared':'历史已清空') : (__en?'Clear failed: storage unavailable':'清空失败：本地存储受限'), __ok?'':'error');
 }
 
 function saveHistoryStorage(){
   try{
     localStorage.setItem('unit_converter_history', JSON.stringify(history));
-  }catch(e){}
+    return true;
+  }catch(e){ return false; }
 }
 
 function loadHistory(){

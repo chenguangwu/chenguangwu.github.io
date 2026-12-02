@@ -614,12 +614,12 @@
     document.getElementById('statsArea').style.display = 'none';
   }
 
-  // 执行替换
-  function doReplaceCore() {
-    const text = document.getElementById('sourceText').value;
-    const pattern = document.getElementById('findInput').value;
-    const replacement = document.getElementById('replaceInput').value;
-    const opts = getOptions();
+  // 执行替换（snap 为 Worker 试跑时绑定的输入快照；缺省时回读当前 DOM）
+  function doReplaceCore(snap) {
+    const text = snap ? snap.text : document.getElementById('sourceText').value;
+    const pattern = snap ? snap.pattern : document.getElementById('findInput').value;
+    const replacement = snap ? snap.replacement : document.getElementById('replaceInput').value;
+    const opts = snap ? snap.opts : getOptions();
 
     // Clear previous
     markField('sourceText', false);
@@ -700,11 +700,11 @@
   }
   window.doReplace = doReplaceCore;
 
-  // 预览匹配
-  function previewMatchCore() {
-    const text = document.getElementById('sourceText').value;
-    const pattern = document.getElementById('findInput').value;
-    const opts = getOptions();
+  // 预览匹配（snap 为 Worker 试跑时绑定的输入快照；缺省时回读当前 DOM）
+  function previewMatchCore(snap) {
+    const text = snap ? snap.text : document.getElementById('sourceText').value;
+    const pattern = snap ? snap.pattern : document.getElementById('findInput').value;
+    const opts = snap ? snap.opts : getOptions();
 
     const __h3='';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('errorArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('errorArea').innerHTML=__h3;
     document.getElementById('resultArea').style.display = 'none';
@@ -1003,17 +1003,30 @@ function __trRunGuard(pattern, flags, text, cb){
   worker.postMessage({pattern:pattern, flags:flags, text:text});
   return true;
 }
+var __trGen = 0;
+function __trBumpGen(){ __trGen++; }
 function __trWrapGuard(sync){
   return function(){
     var text = document.getElementById('sourceText').value;
     var pattern = document.getElementById('findInput').value;
+    var replacement = document.getElementById('replaceInput').value;
     var o = __trOpts();
-    if(!o.re || !text || !pattern || typeof Worker === 'undefined' || typeof Blob === 'undefined' ||
-       typeof URL === 'undefined' || !URL.createObjectURL){
-      return sync();
+    var opts = { caseSensitive: o.cs, useRegex: o.re, global: o.g, multiline: o.m };
+    // 绑定本次试跑的输入快照；Worker 回调回来后只执行这份快照，不再回读已被改动的 DOM。
+    var snap = { text: text, pattern: pattern, replacement: replacement, opts: opts };
+    var gen = ++__trGen;
+    if(!opts.useRegex || !text || !pattern){
+      return sync(snap);
     }
-    if(!__trRunGuard(pattern, __trGuardFlags(o), text, function(res){
-      if(res && res.ok){ sync(); return; }
+    if(typeof Worker === 'undefined' || typeof Blob === 'undefined' ||
+       typeof URL === 'undefined' || !URL.createObjectURL){
+      // 无后台 Worker 能力时回退原同步路径（旧浏览器/测试环境）；现代浏览器走 Worker 超时保护。
+      return sync(snap);
+    }
+    var g2 = { cs: opts.caseSensitive, g: opts.global, m: opts.multiline };
+    if(!__trRunGuard(pattern, __trGuardFlags(g2), text, function(res){
+      if(gen !== __trGen) return; // 试跑期间输入已变更：过期结果直接丢弃
+      if(res && res.ok){ sync(snap); return; }
       if(res && res.err === '__timeout__'){
         document.getElementById('errorArea').innerHTML =
           '<p style="color:var(--danger)">⏱ 正则执行超过 3 秒已强制中止：该表达式可能触发灾难性回溯，请简化表达式或缩短文本。</p>';
@@ -1025,9 +1038,9 @@ function __trWrapGuard(sync){
         try{ ToolBox.showToast('正则执行超时（疑似灾难性回溯）', 'error'); }catch(e){}
         return;
       }
-      // 语法错误等：交回原同步路径，沿用原有错误提示
-      sync();
-    })){ return sync(); }
+      // 语法错误等：交回原同步路径，沿用原有错误提示（仍使用绑定快照）
+      sync(snap);
+    })){ return sync(snap); }
   };
 }
 window.doReplace = __trWrapGuard(window.doReplace);
@@ -1117,8 +1130,8 @@ document.addEventListener('DOMContentLoaded',function(){
   }catch(e){}}
   document.querySelectorAll('input:not([type=password]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
     if(!el.id)return;
-    el.addEventListener('input',function(){save(el);});
-    el.addEventListener('change',function(){save(el);});
+    el.addEventListener('input',function(){save(el); if(typeof __trBumpGen==='function')__trBumpGen();});
+    el.addEventListener('change',function(){save(el); if(typeof __trBumpGen==='function')__trBumpGen();});
   });
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore);
   else restore();

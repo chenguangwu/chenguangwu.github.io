@@ -971,6 +971,12 @@ const CASES = [
   },
   {
     slug: "it/vector-magnitude",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/vector-magnitude.html','utf8');var ok=src.indexOf('1e-3 的微小非零量')>=0&&src.indexOf('1e-12')<0;document.getElementById('__tbProbe').textContent='VMDOC '+(ok?'OK':'BAD');"],
+    expect: ["VMDOC OK"],
+    ref: "说明文案与 fmt 实际口径一致：仅真实 0 记 0，<1e-3 微小非零量科学计数法保留；不再声称 <1e-12 残差按零显示或统称数值噪声。"
+  },
+  {
+    slug: "it/vector-magnitude",
     inputs: {},
     clicks: ["document.getElementById('dim').value='3';document.getElementById('v0').value='1e-200';document.getElementById('v1').value='0';document.getElementById('v2').value='0';calculate();"],
     expect: ["|v| = 1.000e-200", "方向余弦：cos α = 1, cos β = 0, cos γ = 0"],
@@ -1200,6 +1206,12 @@ const CASES = [
     clicks: ["document.getElementById('optCase').checked=true;document.getElementById('optRegex').checked=false;document.getElementById('optGlobal').checked=true;doReplace();document.getElementById('resultText').value+=' | count='+document.getElementById('replaceCount').textContent;"],
     expect: ["İ HELLO X | count=1"],
     ref: "IT-N3：区分大小写只匹配小写 hello，İ 前缀与大写词不受影响。",
+  },
+  {
+    slug: "it/text-replace",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/text-replace.html','utf8');var ok=src.indexOf('var snap = { text')>=0&&src.indexOf('gen !== __trGen')>=0&&src.indexOf('__trBumpGen')>=0&&src.indexOf('sync(snap)')>=0;document.getElementById('__tbProbe').textContent='TRSNAP '+(ok?'OK':'BAD');"],
+    expect: ["TRSNAP OK"],
+    ref: "Worker 试跑成功后执行绑定的输入快照（不再回读已改动 DOM）；输入变更递增代次，过期 Worker 结果直接丢弃；快照贯穿替换与预览两条路径。",
   },
   {
     slug: "it/text-replace",
@@ -2179,12 +2191,25 @@ const CASES = [
     ref: "IT-N162 回归：depth=4 合法时仍须渲染到第 3 行（行3:）且不带非法提示，防止守卫误杀正常预览。默认 depth=3 只到行2: ⇒ 注入失败时判 BAD 变红，零逃生。",
   },
   {
+    slug: "it/rail-fence-cipher",
+    clicks: ["var es=String(enc)+String(dec); var ds=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/rail-fence-cipher.html','utf8'); document.getElementById('__tbProbe').textContent='RFMEM '+((RAIL_MAX_DEPTH===20&&RAIL_MAX_CHARS===5000&&es.indexOf('rails')>=0&&ds.indexOf('RAIL_PREVIEW_CELLS')>=0)?'OK':'BAD');"],
+    expect: ["RFMEM OK"],
+    ref: "深度硬上限 20、文本上限 5000 码点；加解密改行桶线性空间，预览矩阵格数超阈值省略，避免 depth×length 二维矩阵在超大输入下耗尽内存。",
+  },
+  {
     slug: "it/triangle-calculator",
     // 三边 5/6/7 的最大角为 arccos(12/60)=78.46° < 90° ⇒ 锐角三角形；
     // 海伦面积 √(9·4·3·2)=√216≈14.697。默认态默认边 3/4/5 是直角三角形，不命中。
     inputs: { a: "5", b: "6", c: "7" },
     expect: ["锐角三角形", "14.697"],
     ref: "独立复算：p=18、s=9、area=√(9×4×3×2)=14.697；最大角 arccos((25+36−49)/60)=78.46° ⇒ 锐角三角形。踩坑：注入 3/4/5 与页面默认值相同 ⇒ 逃生项，改用 5/6/7。",
+  },
+  {
+    slug: "it/triangle-calculator",
+    inputs: { a: "0.001", b: "0.001", c: "0.001" },
+    clicks: ["calcTool();var h=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='TRSMALL '+((h.indexOf('4.33e-7')>=0&&h.indexOf('0.000')<0)?'OK':'BAD');"],
+    expect: ["TRSMALL OK"],
+    ref: "等边小三角 side=0.001：面积=√3/4·1e-6≈4.33e-7，非零小量不得被固定三位小数抹成 0.000；改用 4 位有效数字显示。",
   },
   {
     slug: "it/time-format-converter",
@@ -2654,6 +2679,12 @@ const CASES = [
   },
   {
     slug: "it/case-converter",
+    clicks: ["var r=toTitleCase('\"hello\" world (test) café');document.getElementById('__tbProbe').textContent='CCPUNCT '+((r==='\"Hello\" World (Test) Café')?'OK':'BAD:'+r);"],
+    expect: ["CCPUNCT OK"],
+    ref: "标题式大写跳过引号/括号等前置标点，定位首个 Unicode 字母大写；覆盖引号、括号与非 ASCII（café），前置标点与词内其余字符保留。",
+  },
+  {
+    slug: "it/case-converter",
     clicks: ["document.getElementById('inputText').value='Hello';convert();var ok1=__case_converterOk;document.getElementById('inputText').value='';convert();var ok2=__case_converterOk;document.getElementById('__tbProbe').textContent='CCSCORE '+((ok1&&!ok2)?'OK':'BAD');"],
     expect: ["CCSCORE OK"],
     ref: "历史结论按明确转换状态判定：非空 ok=true、空 ok=false；旧实现按结果文本关键词打分，结果含“错误/失败”字样或等待文案会误判通过/未通过。",
@@ -2804,8 +2835,8 @@ const CASES = [
   {
     slug: "it/video-bitrate",
     inputs: { w: "1920", h: "1080", fps: "30", dur: "60", br: "5" },
-    expect: ["3433.2 MB"],
-    ref: "独立复算：页面口径 `大小 = 码率(Mbps) × 时长(s) ÷ 8 ÷ 1.048576` ⇒ 5 Mbps、60 s ⇒ 2145.8 MB；同公式下 1080p 推荐码率 8 Mbps ⇒ **3433.2 MB**（锚取推荐码率档的那一支，避开默认示例的当前码率值）。数字走 dataGrid，非 innerHTML。",
+    expect: ["3433.2 MiB"],
+    ref: "独立复算：页面口径 `大小 = 码率(Mbps) × 时长(s) ÷ 8 ÷ 1.048576`（二进制 MiB）⇒ 5 Mbps、60 min ⇒ 2145.8 MiB；同公式下 1080p 推荐码率 8 Mbps ⇒ **3433.2 MiB**（锚取推荐码率档的那一支，避开默认示例的当前码率值）。数字走 dataGrid，非 innerHTML。",
   },
   {
     slug: "it/uniform-distribution",
@@ -2813,6 +2844,13 @@ const CASES = [
     clicks: ["calculate()"],
     expect: ["F(5) = 0.5"],
     ref: "独立复算：U(a=2,b=8) 的 CDF F(5) = (5−2)/(8−2) = 0.5，PDF 1/6 = 0.167、均值 5、方差 3 均与之自洽（分步区写 (5−2)/6）。默认态是 a=0,b=1 那套，不命中。",
+  },
+  {
+    slug: "it/uniform-distribution",
+    inputs: { a: "0", b: "10", x: "3", c: "20", d: "30" },
+    clicks: ["calculate(); var h=document.getElementById('output').innerHTML; document.getElementById('__tbProbe').textContent='UNINT '+((h.indexOf('无交集')>=0&&/概率 = 0/.test(h)&&h.indexOf('20−10')<0&&h.indexOf('−10/')<0)?'OK':'BAD');"],
+    expect: ["UNINT OK"],
+    ref: "查询区间与分布区间无交集时，步骤须说明交集为空、概率为 0，不得代入负的区间差；有交集时分子带括号。",
   },
   {
     slug: "it/color-converter",
@@ -3557,6 +3595,17 @@ const CASES = [
     clicks: ["document.getElementById('a0').value='1e-7';document.getElementById('a1').value='0';document.getElementById('a2').value='0';document.getElementById('b0').value='1e-7';document.getElementById('b1').value='0';document.getElementById('b2').value='0';calculate();var h=String(document.getElementById('output').innerHTML||'');document.getElementById('__tbProbe').textContent='VDP '+(h.indexOf('1e-14')>=0&&h.indexOf('0°')>=0?'OK':'BAD');"],
     expect: ["VDP OK"],
     ref: "A=B=(1e-7,0,0) 点积=1e-14 为真实小量、夹角 0°；旧 fmt 阈值 1e-12 抹零且模长乘积阈值把非零小向量误判为零向量、省略夹角。",
+  },
+  {
+    slug: "it/vector-dot-product",
+    clicks: [
+      "document.getElementById('dim').value='2';build();",
+      "document.getElementById('a0').value=1;document.getElementById('a1').value=2;document.getElementById('b0').value=3;document.getElementById('b1').value=4;calculate();",
+      "document.getElementById('dim').value='3';build();",
+      "var h=String(document.getElementById('output').innerHTML||'');document.getElementById('__tbProbe').textContent='VDPDIM '+((document.getElementById('a2')!==null&&document.getElementById('b2')!==null&&h.length>0&&!/A = \(1, 2\)/.test(h))?'OK':'BAD');"
+    ],
+    expect: ["VDPDIM OK"],
+    ref: "维度从 2D 切到 3D 时：保留共有分量、新增 z 分量默认 0，清空旧结果并按当前完整 3 分量重新计算；输出向量必须含第三分量，不得残留旧 2D 表达式。",
   },
   {
     slug: "it/vector-cross-product",
@@ -8618,8 +8667,8 @@ const CASES = [
   {
     slug: "it/video-bitrate",
     inputs: { w: "1280", h: "720", fps: "24", dur: "30", br: "5" },
-    expect: ["1072.9 MB"],
-    ref: "独立复算 文件大小=码率×时长÷8=5×30÷8=18.75 Mbps·s；按页推荐码率表 720p=5Mbps→1072.9 MB（harness 实测）。默认态 8Mbps/10s 输出 572.2 MB/8 Mbps，本例不命中。"
+    expect: ["1072.9 MiB"],
+    ref: "独立复算 文件大小=码率×时长÷8=5×30min×60÷8 字节，按 1024² 折 MiB；720p 推荐码率 5Mbps→1072.9 MiB（harness 实测）。默认态 8Mbps/10s 输出 572.2 MiB/8 Mbps，本例不命中。"
   },
   {
     slug: "it/triangle-calculator",
@@ -13996,6 +14045,12 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"count\":\"42\",\"groups\":\"42\",\"glen\":\"42\"}，输出区含「42\n42\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "it/recovery-code-generator",
+    "clicks": ["var rt=String(__recovery_code_generatorResText),ex=String(__recovery_code_generatorExtras);var ok=rt.indexOf(\"return ''\")>=0&&ex.indexOf('if(res){ rec[rk]=res')>=0;document.getElementById('__tbProbe').textContent='RCPRIV '+(ok?'SAFE':'LEAK');"],
+    "expect": ["RCPRIV SAFE"],
+    "ref": "恢复码明文属敏感凭据：ResText 恒返回空，历史只记录长度/数量/字符集等非敏感参数，结果码不进历史、对比或导出。"
+  },
+  {
     "slug": "it/redis-cheatsheet",
     "inputs": {
       "searchInput": "abc123测试"
@@ -14932,9 +14987,9 @@ const CASES = [
       "br": "42"
     },
     "expect": [
-      "bps 当前码率 12617.1 MB (12.32"
+      "bps 当前码率 12617.1 MiB (12.32"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"w\":\"42\",\"h\":\"42\",\"fps\":\"42\",\"dur\":\"42\",\"br\":\"42\"}，输出区含「bps 当前码率 12617.1 MB (12.32」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"w\":\"42\",\"h\":\"42\",\"fps\":\"42\",\"dur\":\"42\",\"br\":\"42\"}，输出区含「bps 当前码率 12617.1 MiB (12.32」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "it/vim-cheatsheet",
@@ -17417,6 +17472,18 @@ const CASES = [
     "clicks": ["var q=String.fromCharCode(39),src=String(__otp_generatorSnap);var ok=src.indexOf('__tbPrivate')>=0&&src.indexOf(q+'secret'+q)>=0;document.getElementById('__tbProbe').textContent='OTPPRIV '+(ok?'SAFE':'LEAK');"],
     "expect": ["OTPPRIV SAFE"],
     "ref": "历史隐私回归：otp-generator 的敏感字段原会整体进入历史快照；修复后只保留长度或直接跳过。源码守卫断言 __tbPrivate 与敏感 id 均存在。"
+  },
+  {
+    "slug": "it/otp-generator",
+    "clicks": ["var rt=String(__otp_generatorResText),ex=String(__otp_generatorExtras);var ok=rt.indexOf(\"return ''\")>=0&&ex.indexOf('if(res){ rec[rk]=res')>=0;document.getElementById('__tbProbe').textContent='OTPPRIV2 '+(ok?'SAFE':'LEAK');"],
+    "expect": ["OTPPRIV2 SAFE"],
+    "ref": "一次性口令结果码与倒计时不写入历史/对比/导出；历史仅保留模式、步长、计数器与密钥长度等非敏感参数。"
+  },
+  {
+    "slug": "it/otp-generator",
+    "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/otp-generator.html','utf8');var ok=src.indexOf('Number.isInteger(step)')>=0&&src.indexOf('step<10')>=0&&src.indexOf('step>120')>=0&&src.indexOf('Number.isInteger(cVal)')>=0&&src.indexOf('cVal<0')>=0&&src.indexOf('badStep')>=0&&src.indexOf('badCounter')>=0&&src.indexOf('if(!text)')>=0;document.getElementById('__tbProbe').textContent='OTPVAL '+(ok?'OK':'BAD');"],
+    "expect": ["OTPVAL OK"],
+    "ref": "TOTP 步长必须为 10–120 整数（拦截 0/负数/小数），HOTP 计数器必须为非负整数；非法输入返回错误、停止刷新并清空旧口令，复制按钮在无有效口令时不复制提示文案。"
   },
   {
     "slug": "it/jwt-parser",

@@ -417,6 +417,25 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemical/solution-concentration.html','utf8');var ok=h.indexOf('!rec.__tbMode || !MODES[rec.__tbMode]')>=0&&h.indexOf('缺少计算模式信息')>=0;document.getElementById('__tbProbe').textContent='SOLMODE '+(ok?'OK':'BAD');"],
   "expect": ["SOLMODE OK"],
   "ref": "旧历史记录缺 __tbMode 时不得回填字段并按当前模式计算：先判模式缺失并在结果区提示，跳过还原与 calc；否则质量分数旧记录回填到摩尔浓度模式无法重现原结果。源码守卫断言缺失分支与提示文案存在。"
+},
+{
+  "slug": "chemical/solution-concentration",
+  "inputs": { "c1": "2", "v1": "100", "c2": "3" },
+  "clicks": ["cur='dilute';renderParams();calc()"],
+  "expect": ["目标浓度高于原浓度，不能用加溶剂的方式稀释"],
+  "ref": "稀释目标浓度高于原浓度时清空旧结果并提示原因，不残留上一次定容体积/加水量。c2=3>c1=2，若沿用旧结果会出现错误加水方案。"
+},
+{
+  "slug": "chemical/solution-concentration",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemical/solution-concentration.html','utf8');var ok=h.indexOf(\"addEventListener('input', __markStale)\")>=0&&h.indexOf('__markStale')>=0&&h.indexOf(\"dataset.calculated='1'\")>=0;document.getElementById('__tbProbe').textContent='STALE '+(ok?'OK':'BAD');"],
+  "expect": ["STALE OK"],
+  "ref": "参数修改后须把上一次结果标记待更新：renderParams 给每个输入挂 input 监听调 __markStale，成功分支置 calculated=1，失败/切模式/无效稀释清标志。源码守卫断言监听与标志存在。"
+},
+{
+  "slug": "chemical/solution-concentration",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemical/solution-concentration.html','utf8');var ok=h.indexOf('volume fraction is not supported')>=0&&h.indexOf('volume fraction and ppm')<0;document.getElementById('__tbProbe').textContent='DESC '+(ok?'OK':'BAD');"],
+  "expect": ["DESC OK"],
+  "ref": "英文搜索描述不得宣称支持体积分数换算：实际仅有摩尔浓度、质量分数、ppm/ppb、稀释四模式；desc-en 明确体积分数不支持，且无旧的「volume fraction and ppm」并列说法。"
 }
 ];
 async function main() {

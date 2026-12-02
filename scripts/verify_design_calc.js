@@ -3184,6 +3184,36 @@ const CASES = [
   expect: ["RES=#FF7F7F rgb(255, 127, 127) hsl(0, 100%, 75%)"],
   ref: "第1批：50% 透明纯红按白底合成 #FF7F7F，独立复算 HSL=(0,100%,75%)。ResText 改读 #hex/#rgb/#hsl 实际颜色；旧实现读 #output 预览区文本（图片/缩小提示）⇒ 不含该色值串。",
 },
+{
+  slug: "design/image-color-picker",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/image-color-picker.html','utf8');var ok=h.indexOf('alpha:')>=0&&h.indexOf('rr: rr')>=0&&h.indexOf('it.rr != null')>=0&&h.indexOf('Alpha,X,Y,Time')>=0;document.getElementById('__tbProbe').textContent='IPCHIST '+(ok?'OK':'BAD');"],
+  expect: ["IPCHIST OK"],
+  ref: "历史记录透明度：取色历史保存 alpha 与原始 RGBA 通道，恢复时回填 rgba/透明度（旧记录无字段回退 ——），CSV 增加 Alpha 列；旧版历史仅存合成色，恢复 RGBA 与透明度显示 ——。"
+},
+{
+  slug: "design/border-radius-generator",
+  clicks: ["setUniform('');var out=document.getElementById('cssOutput').value;var err=document.getElementById('radiusError').textContent;document.getElementById('__tbProbe').textContent='BRGEMPTY out=['+out+'] err='+(err.indexOf('不能为空')>=0||err.indexOf('empty')>=0);"],
+  expect: ["BRGEMPTY out=[] err=true"],
+  ref: "统一圆角清空不得静默按 0 生成：提示不能为空并清空输出；旧版 setUniform 空值直接 generate()，沿用四角 16 继续输出 16px。"
+},
+{
+  slug: "design/border-radius-generator",
+  clicks: ["setUniform('-5');var out=document.getElementById('cssOutput').value;var err=document.getElementById('radiusError').textContent;document.getElementById('__tbProbe').textContent='BRGNEG out=['+out+'] err='+(err.indexOf('0–200')>=0||err.indexOf('0 to 200')>=0);"],
+  expect: ["BRGNEG out=[] err=true"],
+  ref: "统一圆角负数拒绝：-5 不在 0–200，提示并清空输出；旧版不校验统一框直接写 CSS。"
+},
+{
+  slug: "design/image-rounded-corners",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/image-rounded-corners.html','utf8');var clearCount=h.split('__ircClearImage').length-1;var ok=clearCount>=3&&h.indexOf('if (uploadedImage) { try { render(); }')>=0&&h.indexOf('function __ircFit')>=0&&h.indexOf('var maxR = Math.min(w / 2, h / 2)')<0;document.getElementById('__tbProbe').textContent='IRC '+(ok?'OK':'BAD');"],
+  expect: ["IRC OK"],
+  ref: "圆角图：读取失败走统一 __ircClearImage 清空旧图/缩略图/参数区；语言切换后已有图片重绘预览刷新双语元信息；独立圆角按相邻角不重叠规则限制，不再被全局短边一半一刀切。"
+},
+{
+  slug: "design/css-border-radius",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/css-border-radius.html','utf8');var pressed=h.indexOf('aria-pressed=\"true\" aria-label=\"取消收藏')>=0;var focus=h.indexOf('favBtns[i].focus()')>=0&&h.indexOf('btns[0].focus()')>=0;document.getElementById('__tbProbe').textContent='CSSRAD '+(pressed&&focus?'OK':'BAD');"],
+  expect: ["CSSRAD OK"],
+  ref: "收藏可访问性：收藏区取消收藏按钮带 aria-pressed；收藏/取消收藏重建 innerHTML 后按序号或名称把焦点还给对应按钮，键盘焦点不丢失。"
+},
 // ── B 类：导出失败必须可见（toDataURL/toBlob 抛异常或返回 null 时不得静默）──
 ...[
   {
@@ -4006,6 +4036,12 @@ const CASES = [
   clicks: ["var G=window.__ifcGenProbe;var g0=G();try{invalidateResults();}catch(e){}var g1=G();var iv=String(window.invalidateResults),cv=String(window.convertAll||convertAll);var cache=iv.indexOf('state.gen++')>=0&&iv.indexOf('revokeObjectURL')>=0&&iv.indexOf('downloadAllBtn')>=0;var guard=cv.split('myGen !== state.gen').length-1>=2;document.getElementById('__tbProbe').textContent='IFCGEN '+(g1>g0?'INC':'NO')+' CACHE='+(cache?'Y':'N')+' GUARD='+(guard?'Y':'N');"],
   expect: ["IFCGEN INC CACHE=Y GUARD=Y"],
   ref: "D-N324 异步旧结果复活：修复后 invalidateResults() 无条件 state.gen++、撤销 object URL、清空 results/预览/下载按钮/摘要；convertAll 捕获 myGen=state.gen，BMP 与 canvas.toBlob 回调均以 myGen !== state.gen 丢弃过期结果。用例真实调 invalidateResults() 断言代次递增(INC)，以源码形态断言清缓存(revokeObjectURL/downloadAllBtn)与 toBlob/BMP 双回调守卫≥2 次(GUARD)。旧实现无 gen/守卫 ⇒ 不命中。",
+},
+{
+  slug: "design/image-format-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/image-format-converter.html','utf8');var ok=h.indexOf('function __ifcHasInFlight')>=0&&h.indexOf('dl.disabled = !hasResult || __ifcHasInFlight()')>=0&&h.indexOf('仍有图片正在转换')>=0&&h.indexOf('reader.readAsDataURL(slot.file)')>=0;document.getElementById('__tbProbe').textContent='IFCDL '+(ok?'OK':'BAD');"],
+  expect: ["IFCDL OK"],
+  ref: "批量下载与重试收口：下载全部在仍有在途（读取/待转换/编码中）项时禁用并拦截提示，不再只快照当时已完成的部分结果；失败项重试先重新 FileReader 读取并解码文件，成功后再进入转换，避免空 img 绘制。",
 },
 // 第332批：PNG 转 SVG 异步旧结果复活
 {

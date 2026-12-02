@@ -210,31 +210,34 @@ function calc(){
   var err=[];
   for(var k in vals){if(isNaN(vals[k]))err.push(k);}
   if(err.length){resBox.innerHTML='<div class="tip-box tip-error">请输入有效的数字参数</div>';lastResult='';return;}
-  if(pr<=0||pa<0||leak<0||vib<0){resBox.innerHTML='<div class="tip-box tip-error">压力、泄漏、振动取值不能为负，额定压力须大于 0</div>';lastResult='';return;}
+  if(pr<=0||pa<0||leak<0||vib<0||temp<0){resBox.innerHTML='<div class="tip-box tip-error">压力、泄漏、振动取值不能为负，额定压力须大于 0</div>';lastResult='';return;}
   var pDrop=pr>0?(pr-pa)/pr*100:0;
   var pRatio=pr>0?pa/pr*100:0;
+  var overPressure=pa>pr;
   var faults=[];
+  // 超额定优先提示：实测高于额定压力时，不能用「压降率」评为优秀
+  if(overPressure){faults.push({name:'实测压力超过额定压力（需核查）',sev:'严重',cause:'可能为系统超压、溢流阀设定过高、传感器量程/额定值录入错误',fix:'立即核对压力表与传感器量程，检查溢流阀设定和负载工况，确认超压来源后再运行',score:100});}
   // 压力分析
   if(pDrop>5){
     var sev=pDrop>30?'严重':(pDrop>15?'中度':'轻微');
     var cause,fix;
-    if(leak>500){cause='液压缸/马达内泄漏或密封损坏';fix='更换密封件，检查缸体内壁磨损，测量容积效率';}
-    else if(leak>200){cause='阀芯磨损内泄或泵容积效率下降';fix='检修换向阀，检查泵磨损，必要时更换元件';}
-    else{cause='溢流阀调定过低或卡滞、泵吸油不足';fix='检查溢流阀设定值与阀芯灵活性，清洗吸油过滤器';}
+    if(leak>500){cause='可能为液压缸/马达内泄漏或密封损坏';fix='更换密封件，检查缸体内壁磨损，测量容积效率';}
+    else if(leak>200){cause='可能为阀芯磨损内泄或泵容积效率下降';fix='检修换向阀，检查泵磨损，必要时更换元件';}
+    else{cause='可能为溢流阀调定过低或卡滞、泵吸油不足';fix='检查溢流阀设定值与阀芯灵活性，清洗吸油过滤器';}
     faults.push({name:'系统压力不足',sev:sev,cause:cause,fix:fix,score:pDrop});
   }
   // 泄漏
-  if(leak>500){faults.push({name:'内泄漏严重',sev:'严重',cause:'密封件老化破损或配合间隙过大',fix:'更换密封，测量配合间隙，修复或更换元件',score:leak/10});}
-  else if(leak>200){faults.push({name:'内泄漏偏大',sev:'中度',cause:'密封磨损或阀芯间隙增大',fix:'定期监测泄漏量变化趋势，准备备件',score:leak/10});}
+  if(leak>500){faults.push({name:'内泄漏严重',sev:'严重',cause:'可能为密封件老化破损或配合间隙过大',fix:'更换密封，测量配合间隙，修复或更换元件',score:leak/10});}
+  else if(leak>200){faults.push({name:'内泄漏偏大',sev:'中度',cause:'可能为密封磨损或阀芯间隙增大',fix:'定期监测泄漏量变化趋势，准备备件',score:leak/10});}
   // 油温
-  if(temp>85){faults.push({name:'油液过热',sev:'严重',cause:'散热器堵塞、油液变质或系统效率低',fix:'清洗冷却器，检查油液粘度，排查节流损失',score:temp});}
-  else if(temp>70){faults.push({name:'油温偏高',sev:'中度',cause:'冷却不足或长时间高负荷运行',fix:'检查冷却水流量，降低工作负荷，补充油量',score:temp});}
+  if(temp>85){faults.push({name:'油液过热',sev:'严重',cause:'可能为散热器堵塞、油液变质或系统效率低',fix:'清洗冷却器，检查油液粘度，排查节流损失',score:temp});}
+  else if(temp>70){faults.push({name:'油温偏高',sev:'中度',cause:'可能为冷却不足或长时间高负荷运行',fix:'检查冷却水流量，降低工作负荷，补充油量',score:temp});}
   // 振动
-  if(vib>200){faults.push({name:'高频振动（疑似气蚀）',sev:'严重',cause:'泵吸油阻力大、油液气泡析出',fix:'检查吸油管路密封，降低泵安装高度，检查油液液位',score:vib/2});}
-  else if(vib>50){faults.push({name:'中频振动（泵脉动/阀芯振动）',sev:'中度',cause:'泵流量脉动或阀芯换向冲击',fix:'加装蓄能器吸收脉动，检查阀芯阻尼节流',score:vib/2});}
-  else if(vib>0){faults.push({name:'低频振动（机械松动/共振）',sev:'中度',cause:'管路固定松动或与机械结构共振',fix:'紧固管路接头，加装减振垫，调整工作频率避开共振',score:vib/2});}
+  if(vib>200){faults.push({name:'高频振动（疑似气蚀）',sev:'严重',cause:'可能为泵吸油阻力大、油液气泡析出',fix:'检查吸油管路密封，降低泵安装高度，检查油液液位',score:vib/2});}
+  else if(vib>50){faults.push({name:'中频振动（泵脉动/阀芯振动）',sev:'中度',cause:'可能为泵流量脉动或阀芯换向冲击',fix:'加装蓄能器吸收脉动，检查阀芯阻尼节流',score:vib/2});}
+  else if(vib>0){faults.push({name:'低频振动（机械松动/共振）',sev:'中度',cause:'可能为管路固定松动或与机械结构共振',fix:'紧固管路接头，加装减振垫，调整工作频率避开共振',score:vib/2});}
   // 综合
-  if(pDrop>15&&temp>75){faults.push({name:'系统综合效率下降',sev:'严重',cause:'压力损失与温升叠加，多因素整体恶化',fix:'全面检修，更换油液，校核元件匹配与管路布局',score:55});}
+  if(pDrop>15&&temp>75){faults.push({name:'系统综合效率下降',sev:'严重',cause:'可能为压力损失与温升叠加，多因素整体恶化',fix:'全面检修，更换油液，校核元件匹配与管路布局',score:55});}
   faults.sort(function(a,b){return b.score-a.score;});
   var sevColor={严重:'grade-fail',中度:'grade-pass',轻微:'grade-good'};
   var html='<div class="data-grid">'+
@@ -244,9 +247,9 @@ function calc(){
     '<div class="data-card"><div class="num">'+fmt(temp,0)+'</div><div class="label">油温 (°C)</div></div>'+
     '</div>';
   if(faults.length===0){
-    html+='<div class="tip-box tip-success">各参数均在正常范围，系统运行状态良好</div>';
+    html+='<div class="tip-box tip-success">在当前输入阈值下未触发异常规则；这不等于系统确诊正常，仍需结合测点、工况与现场检测判断。</div>';
   }else{
-    html+='<h3 style="margin-top:12px;">🛠️ 诊断结果（'+faults.length+' 项异常）</h3>';
+    html+='<h3 style="margin-top:12px;">🛠️ 可能原因（'+faults.length+' 项，需现场验证）</h3>';
     faults.forEach(function(f){
       html+='<div class="ref-card" style="margin-top:8px;">'+
         '<h4><span class="grade-tag '+sevColor[f.sev]+'">'+f.sev+'</span> '+ToolBox.escHtml(f.name)+'</h4>'+
