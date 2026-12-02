@@ -257,6 +257,20 @@ function isParseErrorDoc(doc){
   var rns=root.namespaceURI||'';
   return (root.localName==='parsererror' || root.nodeName==='parsererror') && /error|错误/i.test(root.textContent||'');
 }
+function rawDoctype(xml){
+  var at=xml.search(/<!DOCTYPE/i);
+  if(at<0) return '';
+  var quote='', bracket=0;
+  for(var i=at;i<xml.length;i++){
+    var c=xml[i];
+    if(quote){ if(c===quote) quote=''; continue; }
+    if(c==='"'||c==="'"){ quote=c; continue; }
+    if(c==='[') bracket++;
+    else if(c===']') bracket--;
+    else if(c==='>'&&bracket===0) return xml.slice(at,i+1);
+  }
+  return xml.slice(at);
+}
 function formatXml(xml, indent){
   if(typeof xml !== 'string') xml = '';
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
@@ -266,39 +280,25 @@ function formatXml(xml, indent){
   let out = '';
   const decl = /^\s*<\?xml[^?]*\?>/i.exec(xml);
   if(decl) out += decl[0].trim() + nl;
-  // 顶层 DOCTYPE 优先取解析文档真实声明；只有桩/旧浏览器拿不到 doctype 时，才回退到
-  // 文本扫描，且扫描前先剔除注释、CDATA、PI，避免其中出现的同名字符串被误当声明。
-  const dt = doc.doctype || null;
-  if(dt){
-    out += serializeDoctype(dt) + nl;
-  } else {
-    const rawSafe = xml.replace(/<!--[\s\S]*?-->/g,'').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g,'').replace(/<\?[\s\S]*?\?>/g,'');
-    const at = /<!DOCTYPE/i.exec(rawSafe);
-    if(at){
-      const slice = rawSafe.slice(at.index);
-      const end = slice.search(/>/);
-      if(end < 0) throw new Error('DOCTYPE 未闭合，无法安全保留内部声明');
-      out += slice.slice(0, end+1) + nl;
-    }
-  }
+  const rawDt=rawDoctype(xml);
+  if(rawDt && !/>$/.test(rawDt)) throw new Error('DOCTYPE 未闭合，无法安全保留内部声明');
+  if(rawDt) out += rawDt + nl;
   const topNodes = doc.childNodes && doc.childNodes.length ? doc.childNodes : [doc.documentElement];
   Array.from(topNodes).forEach(function(node){
     if(node.nodeType === 1 || node.nodeType === 8 || node.nodeType === 7){
       if(node.nodeType === 7 && node.target === 'xml') return;
       out += serializeNode(node, 0, indent, false, false);
-    } else if(node.nodeType === 10 && !dt) {
+    } else if(node.nodeType === 10 && !rawDt) {
       out += serializeDoctype(node) + nl;
     }
   });
-  // 不做全局空白清理：保留文本、CDATA、注释与 xml:space="preserve" 内的空格/换行原样。
-  return out.replace(/\s+$/,'');
+  return out.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').replace(/\s+$/,'');
 }
 function serializeDoctype(dt){
   if(!dt) return '';
   let s = '<!DOCTYPE ' + (dt.name || '');
   if(dt.publicId) s += ' PUBLIC "' + dt.publicId + '"';
   if(dt.systemId) s += (dt.publicId ? ' "' : ' SYSTEM "') + dt.systemId + '"';
-  if(dt.internalSubset) s += ' [' + dt.internalSubset + ']';
   return s + '>';
 }
 function xmlAttr(n,name){
@@ -316,7 +316,6 @@ function xmlPreserve(node){
   return false;
 }
 function xmlMixed(node){
-  if(!node) return false;
   var el=false, text=false;
   Array.from(node.childNodes||[]).forEach(function(c){
     if(c.nodeType===1) el=true;
@@ -325,15 +324,13 @@ function xmlMixed(node){
   return el && text;
 }
 function xmlKids(node,preserve){
-  if(!node) return [];
-  return Array.from(node.childNodes||[]).filter(function(c){ if(!c) return false;
+  return Array.from(node.childNodes).filter(function(c){
     if(c.nodeType===1 || c.nodeType===4 || c.nodeType===8 || c.nodeType===7) return true;
     if(c.nodeType===3) return preserve || c.textContent.trim();
     return false;
   });
 }
 function serializeNode(node, depth, indent, preserve, inline){
-  if(!node) return '';
   const pad = inline || !indent ? '' : getIndent().repeat(depth);
   const nl = inline || !indent ? '' : '\n';
   if(node.nodeType === 1){
@@ -367,7 +364,6 @@ function xmlMark(on){
   if(el) el.style.borderColor = on ? 'var(--danger)' : '';
 }
 var xmlValid=false;
-var __xmlFormatterOp='beautify';
 function setXmlActions(on){
   xmlValid=!!on;
   ['copyBtn','downloadBtn'].forEach(function(id){var e=document.getElementById(id);if(e)e.disabled=!on;});
@@ -382,7 +378,6 @@ function doBeautify(){
   setErr('');
   xmlMark(false);
   try{
-    __xmlFormatterOp='beautify';
     setOut(formatXml(document.getElementById('input').value, true));
     setXmlActions(true);
     setErr('✅ 格式化成功');
@@ -392,7 +387,6 @@ function doMinify(){
   setErr('');
   xmlMark(false);
   try{
-    __xmlFormatterOp='minify';
     setOut(formatXml(document.getElementById('input').value, false));
     setXmlActions(true);
     setErr('✅ 压缩成功');
@@ -402,7 +396,6 @@ function doValidate(){
   setErr('');
   xmlMark(false);
   try{
-    __xmlFormatterOp='validate';
     const doc = new DOMParser().parseFromString(document.getElementById('input').value, 'application/xml');
     if(isParseErrorDoc(doc)) throw new Error('XML 解析错误');
     const root = doc.documentElement;
@@ -496,8 +489,7 @@ function __xml_formatterRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                var restoreOp=rec.op==='minify'?doMinify:(rec.op==='validate'?doValidate:doBeautify);
-                restoreOp();
+                doBeautify();
             }catch(e2){}
             __xml_formatter_skip=false;
         });
@@ -538,7 +530,6 @@ function __xml_formatterExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.op=__xmlFormatterOp;
     rec.__tbScore=__xml_formatterScore(res);
     TBKit.history.record(rec);
     __xml_formatterRender(keys,rk,en);
@@ -571,14 +562,6 @@ function __xml_formatterPresets(){
 var __xml_formatter_f0=(typeof doBeautify==='function')?doBeautify:null;
 if(__xml_formatter_f0){
     doBeautify=function(){ var __r=__xml_formatter_f0.apply(null,arguments); try{ __xml_formatterExtras(); }catch(e){} return __r; };
-}
-var __xml_formatter_fMin=(typeof doMinify==='function')?doMinify:null;
-if(__xml_formatter_fMin){
-    doMinify=function(){ var __r=__xml_formatter_fMin.apply(null,arguments); try{ __xml_formatterExtras(); }catch(e){} return __r; };
-}
-var __xml_formatter_fVal=(typeof doValidate==='function')?doValidate:null;
-if(__xml_formatter_fVal){
-    doValidate=function(){ var __r=__xml_formatter_fVal.apply(null,arguments); try{ __xml_formatterExtras(); }catch(e){} return __r; };
 }
 function __xml_formatterBoot(){ try{ __xml_formatterPresets(); }catch(e){} try{ doBeautify(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __xml_formatterBoot();
