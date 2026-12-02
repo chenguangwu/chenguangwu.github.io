@@ -262,6 +262,7 @@
 (function(){
   'use strict';
   var $ = ToolBox.$;
+  function __crEn(){ try { if (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn) return TBKit.util.isEn(); } catch(e){} try { if (/lang=en/i.test(location.search)) return true; } catch(e){} return (document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0; }
   var G = 9.81;            // 地表重力 m/s²
   var TNT_MT = 4.184e15;   // 1 Mt TNT = 4.184e15 J
   var TRANSITION = 3200;   // 简单/复杂坑过渡瞬态直径 m
@@ -280,12 +281,13 @@
   ];
 
   var PRESETS = {
-    tunguska: {d:50, rho:3000, v:27, ang:45, target:'1800', name:'通古斯大爆炸（1908）'},
+    tunguska: {d:50, rho:3000, v:27, ang:45, target:'1800', name:'通古斯大爆炸（1908）', airburst:true},
     barringer:{d:40, rho:7800, v:17, ang:45, target:'2400', name:'巴林杰陨石坑（亚利桑那）'},
     chicxulub:{d:10000, rho:3000, v:20, ang:45, target:'2400', name:'希克苏鲁伯（恐龙灭绝）'}
   };
 
   var lastSummary = '';
+  var currentAirburst = false;
 
   // —— 数字格式化 ——
   function fmtNum(n, dec){
@@ -302,11 +304,12 @@
   }
   function fmtTNT(mt){
     if(!isFinite(mt)) return '—';
-    if(mt >= 1e6) return fmtNum(mt/1e6, 2) + ' 万亿吨(Tt)';
-    if(mt >= 1e3) return fmtNum(mt/1e3, 2) + ' 十亿吨(Gt)';
-    if(mt >= 1) return fmtNum(mt, 2) + ' 百万吨(Mt)';
-    if(mt >= 1e-3) return fmtNum(mt*1e3, 2) + ' 千吨(kt)';
-    return fmtNum(mt*1e6, 1) + ' 吨(t)';
+    var en=__crEn();
+    if(mt >= 1e6) return fmtNum(mt/1e6, 2) + (en?' Tt':' 万亿吨(Tt)');
+    if(mt >= 1e3) return fmtNum(mt/1e3, 2) + (en?' Gt':' 十亿吨(Gt)');
+    if(mt >= 1) return fmtNum(mt, 2) + (en?' Mt':' 百万吨(Mt)');
+    if(mt >= 1e-3) return fmtNum(mt*1e3, 2) + (en?' kt':' 千吨(kt)');
+    return fmtNum(mt*1e6, 1) + (en?' t':' 吨(t)');
   }
   function fmtSci(n, dec){
     if(!isFinite(n)) return '—';
@@ -315,8 +318,10 @@
 
   function cbrt(x){ return Math.cbrt ? Math.cbrt(x) : Math.pow(x, 1/3); }
 
-  function calc(){
+  function calc(airburst){
     lastSummary = '';
+    var en=__crEn();
+    currentAirburst = !!airburst;
     var __cb=document.getElementById('craterCopyBtn'); if(__cb) __cb.disabled = true;
     var out = $('output');
     var D = parseFloat($('diameter').value);
@@ -326,14 +331,14 @@
     var rho_t = parseFloat($('target').value);
 
     if(isNaN(D)||isNaN(rho_i)||isNaN(v_kms)||isNaN(ang)){
-      out.innerHTML='<p style="color:var(--danger);">请输入有效的数字参数。</p>';
+      out.innerHTML='<p style="color:var(--danger);">'+(en?'Please enter valid numeric parameters.':'请输入有效的数字参数。')+'</p>';
       $('compareBody').innerHTML='';
       return;
     }
-    if(D <= 0){ out.innerHTML='<p style="color:var(--danger);">陨石直径必须大于 0。</p>'; $('compareBody').innerHTML=''; return; }
-    if(rho_i <= 0){ out.innerHTML='<p style="color:var(--danger);">陨石密度必须大于 0。</p>'; $('compareBody').innerHTML=''; return; }
-    if(v_kms <= 0){ out.innerHTML='<p style="color:var(--danger);">撞击速度必须大于 0。</p>'; $('compareBody').innerHTML=''; return; }
-    if(!isFinite(ang) || ang <= 0 || ang > 90){ out.innerHTML='<p style="color:var(--danger);">入射角需大于 0° 且不超过 90°。</p>'; $('compareBody').innerHTML=''; return; }
+    if(D <= 0){ out.innerHTML='<p style="color:var(--danger);">'+(en?'The bolide diameter must be greater than 0.':'陨石直径必须大于 0。')+'</p>'; $('compareBody').innerHTML=''; return; }
+    if(rho_i <= 0){ out.innerHTML='<p style="color:var(--danger);">'+(en?'The bolide density must be greater than 0.':'陨石密度必须大于 0。')+'</p>'; $('compareBody').innerHTML=''; return; }
+    if(v_kms <= 0){ out.innerHTML='<p style="color:var(--danger);">'+(en?'The impact velocity must be greater than 0.':'撞击速度必须大于 0。')+'</p>'; $('compareBody').innerHTML=''; return; }
+    if(!isFinite(ang) || ang <= 0 || ang > 90){ out.innerHTML='<p style="color:var(--danger);">'+(en?'The impact angle must be greater than 0° and at most 90°.':'入射角需大于 0° 且不超过 90°。')+'</p>'; $('compareBody').innerHTML=''; return; }
 
     var v = v_kms * 1000;                       // m/s
     var m = rho_i * (Math.PI/6) * D*D*D;        // kg
@@ -344,98 +349,110 @@
     var Dt = 1.161 * Math.pow(rho_i/rho_t, 1/3) * Math.pow(D, 0.78) * Math.pow(v, 0.44)
              * Math.pow(G, -0.22) * Math.pow(Math.sin(ang*Math.PI/180), 1/3);
 
+    // 极端输入溢出/下溢：任一关键量非有限即拦截，不输出结论
+    if(!isFinite(m)||!isFinite(E)||!isFinite(mt)||!isFinite(Dt)||E<=0){
+      out.innerHTML='<p style="color:var(--danger);">'+(en?'The inputs are outside the computable range (energy or crater size overflowed/underflowed); narrow the diameter, density or velocity.':'输入超出可计算范围（能量或坑径溢出/下溢），请缩小直径、密度或速度后重试。')+'</p>';
+      $('compareBody').innerHTML='';
+      return;
+    }
+
     var isSimple = Dt < TRANSITION;
     var Df = isSimple ? Dt * 1.1 : Dt * 1.7;
     var depth = isSimple ? Df * 0.25 : Df * 0.08;
-    var typeLabel = isSimple ? '简单坑' : '复杂坑';
+    var typeLabel = isSimple ? (en?'Simple crater':'简单坑') : (en?'Complex crater':'复杂坑');
     var isWater = (document.getElementById('target').value === '1000');
 
-    // 冲击波破坏半径（km）
-    var yc = Math.max(mt, 1e-12);
-    var rSevere = 0.9 * Math.pow(yc, 1/3);   // 20 psi
-    var rModerate = 2.3 * Math.pow(yc, 1/3); // 5 psi
-    var rLight = 6.0 * Math.pow(yc, 1/3);    // 1 psi
+    // 冲击波破坏半径（km）；微小能量不再强制下限，避免把近零能量抬出非平凡半径
+    var yc = Math.max(mt, 0);
+    var rSevere = yc > 0 ? 0.9 * Math.pow(yc, 1/3) : 0;   // 20 psi
+    var rModerate = yc > 0 ? 2.3 * Math.pow(yc, 1/3) : 0; // 5 psi
+    var rLight = yc > 0 ? 6.0 * Math.pow(yc, 1/3) : 0;     // 1 psi
 
     // 估算地震震级（Toon 等 / 经验：M ≈ 0.67·log10(E) − 5.87）
     var mag = 0.67 * Math.log10(E) - 5.87;
+    if(!isFinite(mag)){ mag = NaN; }
 
     // —— 水体目标：缺少水深/海底地质参数，不输出海底坑径 ——
     if(isWater){
       var wh = '';
-      wh += '<div class="big-result">水体目标：不估算海底坑径</div>';
-      wh += '<div class="tip-box tip-warn" style="margin:10px 0;">海洋/水体撞击受水深、海底沉积层与海水可压缩性控制，本工具未输入这些参数，亦无可靠的水体成坑模型，因此只给出能量、冲击波破坏半径与等效震级，不把瞬态空腔当作海底撞击坑。</div>';
+      wh += '<div class="big-result">'+(en?'Water target: seabed crater not estimated':'水体目标：不估算海底坑径')+'</div>';
+      wh += '<div class="tip-box tip-warn" style="margin:10px 0;">'+(en?'A water/ocean impact is governed by water depth, seabed sediments and seawater compressibility; these parameters are not entered and no reliable water-body crater model is used, so only energy, blast radii and equivalent magnitude are given. The transient cavity is not treated as a seabed crater.':'海洋/水体撞击受水深、海底沉积层与海水可压缩性控制，本工具未输入这些参数，亦无可靠的水体成坑模型，因此只给出能量、冲击波破坏半径与等效震级，不把瞬态空腔当作海底撞击坑。')+'</div>';
       wh += '<div class="data-grid">';
-      wh += '<div class="data-card"><div class="num">' + fmtSci(E,3) + ' J</div><div class="label">撞击动能 E</div></div>';
-      wh += '<div class="data-card"><div class="num">' + fmtTNT(mt) + '</div><div class="label">TNT 当量</div></div>';
-      wh += '<div class="data-card"><div class="num">' + fmtNum(rSevere,2) + ' km</div><div class="label">严重破坏半径</div></div>';
-      wh += '<div class="data-card"><div class="num">' + fmtNum(rModerate,2) + ' km</div><div class="label">中度破坏半径</div></div>';
-      wh += '<div class="data-card"><div class="num">' + fmtNum(rLight,1) + ' km</div><div class="label">轻度破坏半径</div></div>';
-      wh += '<div class="data-card"><div class="num">M' + fmtNum(mag,1) + '</div><div class="label">等效震级</div></div>';
+      wh += '<div class="data-card"><div class="num">' + fmtSci(E,3) + ' J</div><div class="label">'+(en?'Kinetic energy E':'撞击动能 E')+'</div></div>';
+      wh += '<div class="data-card"><div class="num">' + fmtTNT(mt) + '</div><div class="label">'+(en?'TNT equivalent':'TNT 当量')+'</div></div>';
+      wh += '<div class="data-card"><div class="num">' + fmtNum(rSevere,2) + ' km</div><div class="label">'+(en?'Severe damage radius':'严重破坏半径')+'</div></div>';
+      wh += '<div class="data-card"><div class="num">' + fmtNum(rModerate,2) + ' km</div><div class="label">'+(en?'Moderate damage radius':'中度破坏半径')+'</div></div>';
+      wh += '<div class="data-card"><div class="num">' + fmtNum(rLight,1) + ' km</div><div class="label">'+(en?'Light damage radius':'轻度破坏半径')+'</div></div>';
+      wh += '<div class="data-card"><div class="num">M' + fmtNum(mag,1) + '</div><div class="label">'+(en?'Equivalent magnitude':'等效震级')+'</div></div>';
       wh += '</div>';
-      wh += '<h3 style="margin-top:14px;">分步计算</h3>';
-      wh += '<div class="step-line"><strong>① 质量：</strong>m = ρ·(π/6)·D³ = ' + fmtNum(rho_i,0) + ' × (π/6) × ' + fmtNum(D,2) + '³ = ' + fmtSci(m,3) + ' kg</div>';
-      wh += '<div class="step-line"><strong>② 动能：</strong>E = ½mv² = ' + fmtSci(E,3) + ' J ≈ ' + fmtTNT(mt) + '</div>';
-      wh += '<div class="step-line"><strong>③ 破坏半径：</strong>严重 ' + fmtNum(rSevere,2) + ' km ／ 中度 ' + fmtNum(rModerate,2) + ' km ／ 轻度 ' + fmtNum(rLight,1) + ' km</div>';
-      wh += '<div class="step-line"><strong>④ 海底坑径：</strong>需补充水深、海底地质与水体成坑模型，本工具不估算。</div>';
-      wh += '<h3 style="margin-top:14px;">冲击波破坏范围</h3>';
-      wh += renderBar('严重破坏（20 psi，建筑摧毁）', rSevere, rLight, 'var(--danger)');
-      wh += renderBar('中度破坏（5 psi，住宅毁坏）', rModerate, rLight, 'var(--warning)');
-      wh += renderBar('轻度破坏（1 psi，玻璃碎裂）', rLight, rLight, 'var(--info)');
+      wh += '<h3 style="margin-top:14px;">'+(en?'Step-by-step':'分步计算')+'</h3>';
+      wh += '<div class="step-line"><strong>'+(en?'① Mass:':'① 质量：')+'</strong>m = ρ·(π/6)·D³ = ' + fmtNum(rho_i,0) + ' × (π/6) × ' + fmtNum(D,2) + '³ = ' + fmtSci(m,3) + ' kg</div>';
+      wh += '<div class="step-line"><strong>'+(en?'② Kinetic energy:':'② 动能：')+'</strong>E = ½mv² = ' + fmtSci(E,3) + ' J ≈ ' + fmtTNT(mt) + '</div>';
+      wh += '<div class="step-line"><strong>'+(en?'③ Damage radii:':'③ 破坏半径：')+'</strong>'+(en?'Severe ':'严重 ')+fmtNum(rSevere,2)+' km ／ '+(en?'moderate ':'中度 ')+fmtNum(rModerate,2)+' km ／ '+(en?'light ':'轻度 ')+fmtNum(rLight,1)+' km</div>';
+      wh += '<div class="step-line"><strong>'+(en?'④ Seabed crater:':'④ 海底坑径：')+'</strong>'+(en?'Needs water depth, seabed geology and a water-body crater model; not estimated here.':'需补充水深、海底地质与水体成坑模型，本工具不估算。')+'</div>';
+      wh += '<h3 style="margin-top:14px;">'+(en?'Blast damage range':'冲击波破坏范围')+'</h3>';
+      wh += renderBar(en?'Severe (20 psi, structural collapse)':'严重破坏（20 psi，建筑摧毁）', rSevere, rLight, 'var(--danger)');
+      wh += renderBar(en?'Moderate (5 psi, dwellings destroyed)':'中度破坏（5 psi，住宅毁坏）', rModerate, rLight, 'var(--warning)');
+      wh += renderBar(en?'Light (1 psi, glass breakage)':'轻度破坏（1 psi，玻璃碎裂）', rLight, rLight, 'var(--info)');
       out.innerHTML=wh;
       if(__cb) __cb.disabled = false;
       $('compareBody').innerHTML='';
-      lastSummary = '水体撞击估算（不估算海底坑径）\n'
-        + '参数: 直径 ' + D + ' m, 密度 ' + rho_i + ' kg/m³, 速度 ' + v_kms + ' km/s, 入射角 ' + ang + '°\n'
-        + '动能: ' + fmtSci(E,3) + ' J (≈' + fmtTNT(mt) + ')\n'
-        + '严重破坏半径: ' + fmtNum(rSevere,2) + ' km\n'
-        + '中度破坏半径: ' + fmtNum(rModerate,2) + ' km\n'
-        + '轻度破坏半径: ' + fmtNum(rLight,1) + ' km\n'
-        + '等效震级: M' + fmtNum(mag,1) + '\n'
-        + '海底坑径: 未估算（缺少水深与海底地质参数）';
+      lastSummary = (en?'Water impact estimate (seabed crater not estimated)':'水体撞击估算（不估算海底坑径）')+'\n'
+        + (en?'Params: diameter ':'参数: 直径 ') + D + ' m, ' + (en?'density ':'密度 ') + rho_i + ' kg/m³, ' + (en?'velocity ':'速度 ') + v_kms + ' km/s, ' + (en?'angle ':'入射角 ') + ang + '°\n'
+        + (en?'Kinetic energy: ':'动能: ') + fmtSci(E,3) + ' J (≈' + fmtTNT(mt) + ')\n'
+        + (en?'Severe radius: ':'严重破坏半径: ') + fmtNum(rSevere,2) + ' km\n'
+        + (en?'Moderate radius: ':'中度破坏半径: ') + fmtNum(rModerate,2) + ' km\n'
+        + (en?'Light radius: ':'轻度破坏半径: ') + fmtNum(rLight,1) + ' km\n'
+        + (en?'Equivalent magnitude: ':'等效震级: ') + 'M' + fmtNum(mag,1) + '\n'
+        + (en?'Seabed crater: not estimated (water depth and seabed geology missing)':'海底坑径: 未估算（缺少水深与海底地质参数）');
       return;
     }
 
     // —— 渲染 ——
     var html = '';
-    html += '<div class="big-result">估算最终坑径 ≈ ' + fmtDist(Df) + '</div>';
+    if(currentAirburst){
+      html += '<div class="tip-box tip-warn" style="margin:10px 0;">'+(en?'Air-burst reference: the Tunguska event exploded high above the ground and formed no crater. The crater diameter below is an equivalent “assumed ground impact” estimate only, not an observed crater.':'空爆参考：通古斯事件在高空爆炸，未形成撞击坑；下方坑径为「假设触地撞击」的等效估算，并非已观测到的撞击坑。')+'</div>';
+    }
+    html += '<div class="big-result">'+(en?'Estimated final crater ≈ ':'估算最终坑径 ≈ ') + fmtDist(Df) + '</div>';
     html += '<div style="text-align:center;font-size:13px;color:var(--text-muted);margin-bottom:10px;">'
-         + typeLabel + ' · TNT 当量 ≈ ' + fmtTNT(mt) + '</div>';
+         + typeLabel + ' · ' + (en?'TNT equivalent ≈ ':'TNT 当量 ≈ ') + fmtTNT(mt) + '</div>';
 
     html += '<div class="data-grid">';
-    html += '<div class="data-card"><div class="num">' + fmtTNT(mt) + '</div><div class="label">TNT 当量</div></div>';
-    html += '<div class="data-card"><div class="num">' + fmtDist(Df) + '</div><div class="label">最终坑径 Df</div></div>';
-    html += '<div class="data-card"><div class="num">' + fmtDist(Dt) + '</div><div class="label">瞬态坑径 Dt</div></div>';
-    html += '<div class="data-card"><div class="num">' + fmtDist(depth) + '</div><div class="label">坑深估算</div></div>';
-    html += '<div class="data-card"><div class="num">' + fmtNum(rSevere,2) + ' km</div><div class="label">严重破坏半径</div></div>';
-    html += '<div class="data-card"><div class="num">M' + fmtNum(mag,1) + '</div><div class="label">等效震级</div></div>';
+    html += '<div class="data-card"><div class="num">' + fmtTNT(mt) + '</div><div class="label">'+(en?'TNT equivalent':'TNT 当量')+'</div></div>';
+    html += '<div class="data-card"><div class="num">' + fmtDist(Df) + '</div><div class="label">'+(en?'Final crater Df':'最终坑径 Df')+'</div></div>';
+    html += '<div class="data-card"><div class="num">' + fmtDist(Dt) + '</div><div class="label">'+(en?'Transient crater Dt':'瞬态坑径 Dt')+'</div></div>';
+    html += '<div class="data-card"><div class="num">' + fmtDist(depth) + '</div><div class="label">'+(en?'Estimated depth':'坑深估算')+'</div></div>';
+    html += '<div class="data-card"><div class="num">' + fmtNum(rSevere,2) + ' km</div><div class="label">'+(en?'Severe damage radius':'严重破坏半径')+'</div></div>';
+    html += '<div class="data-card"><div class="num">M' + fmtNum(mag,1) + '</div><div class="label">'+(en?'Equivalent magnitude':'等效震级')+'</div></div>';
     html += '</div>';
 
     // 分步计算
-    html += '<h3 style="margin-top:14px;">分步计算</h3>';
-    html += '<div class="step-line"><strong>① 质量：</strong>m = ρ·(π/6)·D³ = ' + fmtNum(rho_i,0) + ' × (π/6) × ' + fmtNum(D,2) + '³ = ' + fmtSci(m,3) + ' kg</div>';
-    html += '<div class="step-line"><strong>② 动能：</strong>E = ½mv² = ' + fmtSci(E,3) + ' J ≈ ' + fmtTNT(mt) + '</div>';
-    html += '<div class="step-line"><strong>③ 瞬态坑径：</strong>Dt = 1.161·(ρᵢ/ρₜ)^⅓·D^0.78·v^0.44·g^-0.22·(sinθ)^⅓ = ' + fmtDist(Dt) + '</div>';
-    html += '<div class="step-line"><strong>④ 形态修正：</strong>' + typeLabel + '，Df ≈ ' + (isSimple?'1.1':'1.7') + '·Dt = ' + fmtDist(Df) + '，深度 ≈ ' + fmtDist(depth) + '</div>';
-    html += '<div class="step-line"><strong>⑤ 破坏半径：</strong>严重 ' + fmtNum(rSevere,2) + ' km ／ 中度 ' + fmtNum(rModerate,2) + ' km ／ 轻度 ' + fmtNum(rLight,1) + ' km</div>';
+    html += '<h3 style="margin-top:14px;">'+(en?'Step-by-step':'分步计算')+'</h3>';
+    html += '<div class="step-line"><strong>'+(en?'① Mass:':'① 质量：')+'</strong>m = ρ·(π/6)·D³ = ' + fmtNum(rho_i,0) + ' × (π/6) × ' + fmtNum(D,2) + '³ = ' + fmtSci(m,3) + ' kg</div>';
+    html += '<div class="step-line"><strong>'+(en?'② Kinetic energy:':'② 动能：')+'</strong>E = ½mv² = ' + fmtSci(E,3) + ' J ≈ ' + fmtTNT(mt) + '</div>';
+    html += '<div class="step-line"><strong>'+(en?'③ Transient crater:':'③ 瞬态坑径：')+'</strong>Dt = 1.161·(ρᵢ/ρₜ)^⅓·D^0.78·v^0.44·g^-0.22·(sinθ)^⅓ = ' + fmtDist(Dt) + '</div>';
+    html += '<div class="step-line"><strong>'+(en?'④ Morphology:':'④ 形态修正：')+'</strong>' + typeLabel + '，Df ≈ ' + (isSimple?'1.1':'1.7') + '·Dt = ' + fmtDist(Df) + '，' + (en?'depth ≈ ':'深度 ≈ ') + fmtDist(depth) + '</div>';
+    html += '<div class="step-line"><strong>'+(en?'⑤ Damage radii:':'⑤ 破坏半径：')+'</strong>'+(en?'Severe ':'严重 ')+fmtNum(rSevere,2)+' km ／ '+(en?'moderate ':'中度 ')+fmtNum(rModerate,2)+' km ／ '+(en?'light ':'轻度 ')+fmtNum(rLight,1)+' km</div>';
 
     // 破坏半径条形
-    html += '<h3 style="margin-top:14px;">冲击波破坏范围</h3>';
-    html += renderBar('严重破坏（20 psi，建筑摧毁）', rSevere, rLight, 'var(--danger)');
-    html += renderBar('中度破坏（5 psi，住宅毁坏）', rModerate, rLight, 'var(--warning)');
-    html += renderBar('轻度破坏（1 psi，玻璃碎裂）', rLight, rLight, 'var(--info)');
+    html += '<h3 style="margin-top:14px;">'+(en?'Blast damage range':'冲击波破坏范围')+'</h3>';
+    html += renderBar(en?'Severe (20 psi, structural collapse)':'严重破坏（20 psi，建筑摧毁）', rSevere, rLight, 'var(--danger)');
+    html += renderBar(en?'Moderate (5 psi, dwellings destroyed)':'中度破坏（5 psi，住宅毁坏）', rModerate, rLight, 'var(--warning)');
+    html += renderBar(en?'Light (1 psi, glass breakage)':'轻度破坏（1 psi，玻璃碎裂）', rLight, rLight, 'var(--info)');
 
     const __g11=html;out.innerHTML=(typeof __g11==='number'?(isFinite(__g11)?__g11:'—'):String(__g11).replace(/Infinity|NaN/g,'—'));
     if(__cb) __cb.disabled = false;
     renderCompare(Df/1000);
 
-    lastSummary = '陨石撞击坑估算\n'
-      + '参数: 直径 ' + D + ' m, 密度 ' + rho_i + ' kg/m³, 速度 ' + v_kms + ' km/s, 入射角 ' + ang + '°\n'
-      + '动能: ' + fmtSci(E,3) + ' J (≈' + fmtTNT(mt) + ')\n'
-      + '瞬态坑径: ' + fmtDist(Dt) + '\n'
-      + '最终坑径: ' + fmtDist(Df) + ' (' + typeLabel + ')\n'
-      + '坑深: ' + fmtDist(depth) + '\n'
-      + '严重破坏半径: ' + fmtNum(rSevere,2) + ' km\n'
-      + '等效震级: M' + fmtNum(mag,1);
+    lastSummary = (en?'Bolide crater estimate':'陨石撞击坑估算')+'\n'
+      + (en?'Params: diameter ':'参数: 直径 ') + D + ' m, ' + (en?'density ':'密度 ') + rho_i + ' kg/m³, ' + (en?'velocity ':'速度 ') + v_kms + ' km/s, ' + (en?'angle ':'入射角 ') + ang + '°\n'
+      + (en?'Kinetic energy: ':'动能: ') + fmtSci(E,3) + ' J (≈' + fmtTNT(mt) + ')\n'
+      + (en?'Transient crater: ':'瞬态坑径: ') + fmtDist(Dt) + '\n'
+      + (en?'Final crater: ':'最终坑径: ') + fmtDist(Df) + ' (' + typeLabel + ')\n'
+      + (en?'Depth: ':'坑深: ') + fmtDist(depth) + '\n'
+      + (en?'Severe radius: ':'严重破坏半径: ') + fmtNum(rSevere,2) + ' km\n'
+      + (en?'Equivalent magnitude: ':'等效震级: ') + 'M' + fmtNum(mag,1)
+      + (currentAirburst ? (en?'\nNote: air-burst reference; crater is an assumed ground-impact equivalent, no observed crater.':'\n注：空爆参考；坑径为假设触地等效值，无观测撞击坑。') : '');
   }
 
   function renderBar(label, val, max, color){
@@ -472,8 +489,8 @@
     $('velocity').value = p.v;
     $('angle').value = p.ang;
     $('target').value = p.target;
-    calc();
-    ToolBox.showToast('已加载预设：' + p.name);
+    calc(p.airburst === true);
+    ToolBox.showToast((__crEn()?'Preset loaded: ':'已加载预设：') + p.name);
   }
 
   function resetInputs(){
@@ -501,11 +518,11 @@
   ['diameter','density','velocity','angle','target'].forEach(function(id){
     var el = $(id);
     if(el){
-      el.addEventListener('input', calc);
-      el.addEventListener('change', calc);
+      el.addEventListener('input', function(){ calc(false); });
+      el.addEventListener('change', function(){ calc(false); });
     }
   });
-  calc();
+  calc(false);
 })();
 </script>
 
