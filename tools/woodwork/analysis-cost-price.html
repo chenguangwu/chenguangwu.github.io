@@ -73,7 +73,30 @@
 
 <script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"阈值显示为什么不是整数？","acceptedAnswer":{"@type":"Answer","text":"预警按输入的小数位数显示，并明确“偏离绝对值严格大于阈值才触发”。0.4% 不会四舍五入成 0%，等于阈值也不触发，避免边界误报。"}},{"@type":"Question","name":"采购总成本按哪个价算？","acceptedAnswer":{"@type":"Answer","text":"按序列最后一项作为最新价，乘以采购数量；数量必须是有限非负数，计价单位与报价日期仅用于标注和核对。"}}]}</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "阈值显示为什么不是整数？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "预警按最多 10 位有效数字显示，并明确“偏离绝对值严格大于阈值才触发”。0.4% 不会四舍五入成 0%，等于阈值也不触发，避免边界误报。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "采购总成本按哪个价算？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "按序列最后一项作为最新价，乘以采购数量；数量必须是有限非负数，计价单位与报价日期仅用于标注和核对。"
+      }
+    }
+  ]
+}
+</script>
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
 </head>
@@ -149,12 +172,12 @@
 <ul class="dd-list">
 <li>采购择时：跟踪价格序列的均价、<a class="term-link" href="/tools/science/median-calculator.html">中位数</a>、波动系数与最新价偏离，判断当前价位相对中枢的位置。</li>
 <li>采购总成本测算：输入采购数量、计价单位与报价日期，把单价换算为可核对的采购总成本。</li>
-<li>阈值精度核对：预警按输入小数位显示并比较，偏离严格大于阈值才触发，避免 0.4% 被显示成 0% 后误判。</li>
+<li>阈值精度核对：预警按最多 10 位<a class="term-link" href="/tools/science/significant-figures.html">有效数字</a>显示并比较，偏离严格大于阈值才触发，避免 0.4% 被显示成 0% 后误判。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">算例（5 期价格，基准 3000，阈值 15%）</div><div class="dd-ex-body">价格序列（元/m³）：3200、3300、3100、3400、3500。均价 3300.00、中位数 3300.00、<a class="term-link" href="/tools/statistics/stddev-list.html">样本标准差</a> 132.29、波动系数 4.01%；最新价 3500.00，相对基准 3000 偏离 +16.67%，严格大于 15% 才触发预警。若采购数量 10 m³，采购总成本 = 3500 × 10 = 35000.00 元；若阈值改为 0.4%、序列 100/100.3、基准 100，偏离 0.3%，未严格大于 0.4%，不触发。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例（5 期价格，基准 3000，阈值 15%）</div><div class="dd-ex-body">价格序列（元/m³）：3200、3300、3100、3400、3500。均价 3300.00、中位数 3300.00、<a class="term-link" href="/tools/statistics/stddev-list.html">样本标准差</a> 158.11、波动系数 4.79%；最新价 3500.00，相对基准 3000 偏离 +16.67%，严格大于 15% 才触发预警。若采购数量 10 m³，采购总成本 = 3500 × 10 = 35000.00 元；若阈值改为 0.4%、序列 100/100.3、基准 100，偏离 0.3%，未严格大于 0.4%，不触发。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>阈值显示为什么不是整数？</dt><dd>预警按输入的小数位数显示，并明确“偏离绝对值严格大于阈值才触发”。0.4% 不会四舍五入成 0%，等于阈值也不触发，避免边界误报。</dd>
+<dt>阈值显示为什么不是整数？</dt><dd>预警按最多 10 位有效数字显示，并明确“偏离绝对值严格大于阈值才触发”。0.4% 不会四舍五入成 0%，等于阈值也不触发，避免边界误报。</dd>
 <dt>采购总成本按哪个价算？</dt><dd>按序列最后一项作为最新价，乘以采购数量；数量必须是有限非负数，计价单位与报价日期仅用于标注和核对。</dd>
 </dl>
 </div>
@@ -283,23 +306,12 @@ const __tokens=document.getElementById("data").value.split(/[,\n\s]+/).filter(s=
   const latest=raw[raw.length-1];
   const dev=(latest-ref)/ref*100;
   const trig=Math.abs(dev)>warn;
-  const warnRaw=String(document.getElementById("warn").value||'').trim();
-  const warnText=(function(v,raw){
-    if(!isFinite(v))return '—';
-    var t=String(raw==null?'':raw).trim();
-    if(t==='')return String(v);
-    if(/e/i.test(t))return v.toExponential(2);
-    var dot=t.indexOf('.');
-    var dec=dot>=0?Math.min(8,t.slice(dot+1).length):0;
-    var s=v.toFixed(dec);
-    if(v>0&&Number(s)===0)s=v.toExponential(2);
-    return s;
-  })(warn,warnRaw);
+  function __sig(v){ var s=v.toPrecision(10); return /e/i.test(s)?s:String(Number(s)); }
+  const warnText=isFinite(warn)?__sig(warn):'—';
   function fmtDev(v){
     if(!isFinite(v))return '—';
-    if(v===0)return '0.00%';
-    if(Math.abs(v)>=0.005)return v.toFixed(2)+'%';
-    return v.toExponential(2)+'%';
+    if(v===0)return '0%';
+    return __sig(v)+'%';
   }
   let h='<p>样本数 n：<strong>'+n+'</strong></p>';
   h+='<p>均价：<strong style="color:var(--primary);">'+mean.toFixed(2)+'</strong></p>';

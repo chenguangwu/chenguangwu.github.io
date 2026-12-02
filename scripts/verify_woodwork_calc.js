@@ -11,12 +11,12 @@ const CASES = [
   },
   "expect": [
     "3300.00",
-    "132.29",
-    "4.01%",
+    "158.11",
+    "4.79%",
     "3500.00",
     "+16.67%"
   ],
-  "ref": "非默认输入+独立复算：均价3300、样本标准差132.29、CV4.01%、最新价3500、相对基准3000偏离+16.67%"
+  "ref": "非默认输入+独立复算：均价3300、样本标准差158.11、CV4.79%、最新价3500、相对基准3000偏离+16.67%"
 },
 {
   "slug": "woodwork/angle-1",
@@ -89,6 +89,9 @@ const CASES = [
   "ref": "auto-restore"
 },
 { slug:"woodwork/detector-32", inputs:{"hcho":"","loadForce":"","stability":"","cycles":""}, expect:["请填写：甲醛释放量","耐久次数"], ref:"核心检测值留空不得给出合格/优秀评级（DETCLR）；缺项提示按字段逐项列出缺失项，中英文分支。" }
+,
+{ slug:"woodwork/analysis-cost-price", inputs:{data:"100,100.00001233",ref:"100",warn:"1.234567e-5"}, expect:["0.00001234567%","0.00001233%","未触发"], ref:"阈值与偏离按最多10位有效数字显示：阈值 0.00001234567%、偏离 0.00001233%，显示不再四舍五入到 1.23e-5 后与判断冲突。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
@@ -122,7 +125,7 @@ async function main() {
 { slug:"woodwork/desk-dimensions", inputs:{height:"170",scene:"standing",mon:"24",elbowM:"72",eyeM:"120"}, expect:["105 cm","162 cm","坐姿肘高/眼高不适用于站立场景"], ref:"站立场景忽略坐姿肘高72/眼高120，按站姿比例：桌高170×0.62=105、屏心170×0.95=162；结果须出现站姿提示，不得沿用72/120。" },
 { slug:"woodwork/desk-dimensions", inputs:{height:"170",mon:"24"}, clicks:["var r=document.getElementById('result'),c=document.getElementById('dsdChart');document.getElementById('__tbProbe').textContent='DSDVIS '+(c.style.display==='none'&&r.style.display!=='none'?'OK':'BAD');"], expect:["DSDVIS OK"], ref:"默认优先展示计算结果区，趋势图作为辅助视图默认隐藏；计算后结果/错误可见。" },
 { slug:"woodwork/analysis-cost-price", inputs:{data:"100,100.05",ref:"100",warn:"0.00001"}, expect:["0.00001","0.05%","触发"], ref:"阈值 0.00001% 按输入精度回显 0.00001（不得四舍五入成 0.0000%）；偏离 0.05%，严格大于阈值触发。" },
-{ slug:"woodwork/analysis-cost-price", inputs:{data:"100,101",ref:"100",warn:"1e-5"}, expect:["1.00e-5"], ref:"科学计数法阈值 1e-5 不得显示为整数 0；按科学计数法回显。" },
+{ slug:"woodwork/analysis-cost-price", inputs:{data:"100,101",ref:"100",warn:"1e-5"}, expect:["0.00001"], ref:"科学计数法阈值 1e-5 不得显示为整数 0；按 10 位有效数字回显为 0.00001，不得显示为整数 0。" },
 { slug:"woodwork/analysis-cost-price", inputs:{data:"100,102.5",ref:"100",warn:"2.5"}, expect:["2.50%","未触发"], ref:"偏离 2.5% 等于阈值 2.5%，严格大于不成立，不触发。" },
 { slug:"woodwork/angle-1", inputs:{v0:"30",v1:"18",v4:"45"}, clicks:["document.getElementById('v5').value='90';document.getElementById('v6').value='2';var s=snap();document.getElementById('__tbProbe').textContent='SNAPV56 '+((s.v5==='90'&&s.v6==='2')?'OK':'BAD '+JSON.stringify(s));"], expect:["SNAPV56 OK"], ref:"卡2：历史快照必须存齐实测切深 v5 与试切跑偏 v6；旧快照只存 v0–v4，回放丢实测参数。" },
 { slug:"woodwork/angle-1", inputs:{v0:"30",v1:"18",v4:"45"}, clicks:["document.getElementById('v5').value='90';document.getElementById('v6').value='2';resetAll();document.getElementById('__tbProbe').textContent='RSTV56 '+document.getElementById('v5').value+'/'+document.getElementById('v6').value;"], expect:["RSTV56 /"], ref:"卡2：重置必须把实测切深/跑偏一并复位为空；旧重置只清 v0–v4，残留实测值。" },
