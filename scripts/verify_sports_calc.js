@@ -731,6 +731,10 @@ const CASES = [
     expect: ["25.4%", "648", "120.9"],
     ref: "注入非默认(默认 65/60/70)：强度 78% 属乳酸阈值区 ⇒ 脂肪供能 25.4%、碳水 74.6%，总能耗 648 kcal，碳水消耗 120.9 g。默认态为不同的有氧区间配比，三条均不命中。"
   },
+  { slug: "sports/ratio-18", inputs: { intensity: "200", duration: "45", bodyWt: "82" },
+    expect: ["运动强度须在 20–100% VO₂max 之间"],
+    ref: "强度 200% 超出标示 20–100% VO₂max 模型范围，须停算并提示，不得按固定模型外推供能比例与能耗。"
+  },
   {
     slug: "sports/lanqiumingzhonglv-lanbanxiaolv",
     inputs: { fgm: "11", fga: "24", tpm: "4", tpa: "9", ftm: "7", fta: "8", oreb: "3", dreb: "8", min: "38", ast: "7", stl: "2", blk: "2", to: "3", pf: "2", tmtrb: "48", opptrb: "45", oppdreb: "33", opporeb: "14" },
@@ -971,6 +975,12 @@ const CASES = [
   { slug: "sports/calc-time", inputs: { depth: "18", bt: "-1" },
     expect: ["计划停留时间必须为不小于 0 的有效分钟数"],
     ref: "停留时间为负须中止计算并清空旧结果，不得给出「未超过 NDL」或余量判断。"
+  },
+  {
+    slug: "sports/altitude-acclimatization",
+    inputs: { "start-alt": "", "target-alt": "4500" },
+    expect: ["起始海拔须为 0–8000 米"],
+    ref: "起始海拔留空不得按 0 米兜底生成计划；须提示补全并停算。"
   },
   {
     slug: "sports/altitude-acclimatization",
