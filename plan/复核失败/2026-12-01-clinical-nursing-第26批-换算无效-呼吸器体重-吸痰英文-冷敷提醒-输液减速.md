@@ -24,3 +24,7 @@
 - 冷敷仅验证说明文字，未真机模拟真实后台节流/锁屏/关闭页面；页面回前台结算逻辑沿用既有时间戳实现。
 - 输液仅删除复制/病历中的固定比例，页面正文仍有“老年/心衰一般不超过 40 滴/分”等科普表述，未作为处方阈值使用。
 - 未跑全量 `run_gates.py`、未 push。
+
+## 静态复核失败补充
+
+`tools/clinical-nursing/cold-compress-timer.html:298-300,422-443` 提及权限但无本地通知实现；`tools/clinical-nursing/convert-flow-concentration.html:255-264,496-507` 无效时导出仍可使用旧历史表；`tools/clinical-nursing/bag-valve-mask.html:223,426-432,479-489` 复制与病历未带未采集体重及区间非个体目标的关键限定。临床适用性须专业核验。
