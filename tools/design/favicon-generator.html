@@ -464,7 +464,10 @@ function splitGraphemes(str){
       return Array.from(new Intl.Segmenter('zh', {granularity:'grapheme'}).segment(str), x => x.segment);
     }
   }catch(e){}
-  return Array.from(str);
+  // 无 Segmenter 时的保守回退：把 ZWJ 连接的表情序列、肤色修饰、VS16 保留在同一可见字符簇内，
+  // 避免家庭组合 Emoji（如 👨‍👩‍👧）被按码点拆散后误截断。
+  var cluster=/\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\uFE0F]*(?:\u200D\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\uFE0F]*)*|\S/gu;
+  return String(str).match(cluster) || [];
 }
 
 function roundRect(ctx, x, y, w, h, r){
@@ -716,12 +719,15 @@ async function downloadAll(){
     const zip = await buildZip(files);
     triggerDownload(zip, 'favicon-set.zip');
     favToast(failed.length
-      ? fvMsg('已下载 ' + files.length + ' 个 PNG 的 ZIP；' + failed.length + ' 个尺寸失败，可单独下载重试', 'Downloaded a ZIP with ' + files.length + ' PNG files; ' + failed.length + ' sizes failed and can be retried individually')
+      ? fvMsg('已下载 ' + files.length + ' 个 PNG 的 ZIP；失败尺寸：' + failed.join('、') + '，可单独下载重试', 'Downloaded a ZIP with ' + files.length + ' PNG files; failed sizes: ' + failed.join(', ') + ' — retry individually')
       : fvMsg('已下载 ' + files.length + ' 个 PNG 的 ZIP', 'Downloaded a ZIP with ' + files.length + ' PNG files'));
   }catch(e){
     // 极端环境不支持 Blob 拼接时，仍用启动时的同一快照逐个下载，避免前后设计不一致
     files.forEach(f => triggerDownload(f.blob, f.name));
-    favToast(fvMsg('ZIP 打包不可用，已按同一设计快照逐个下载 ' + files.length + ' 个 PNG', 'ZIP is unavailable; downloaded ' + files.length + ' PNG files from the same design snapshot'));
+    var __fbTail = failed.length
+      ? fvMsg('；' + failed.length + ' 个尺寸失败：' + failed.join('、'), '; ' + failed.length + ' sizes failed: ' + failed.join(', '))
+      : '';
+    favToast(fvMsg('ZIP 打包不可用，已按同一设计快照逐个下载 ' + files.length + ' 个 PNG' + __fbTail, 'ZIP is unavailable; downloaded ' + files.length + ' PNG files from the same design snapshot' + __fbTail));
   }
 }
 

@@ -1984,7 +1984,7 @@ const CASES = [
       "containerW": "42"
     },
     "expect": [
-      "列数需在 1-12 之间。"
+      "列数需为 1-12 之间的整数。"
     ],
     "ref": "第961批：列数校验先于成功渲染，cols=42 只输出明确错误，不再把 42 列等脏统计一并显示；默认 3 列合法不含该错误 ⇒ 强判别。"
   },
@@ -3431,6 +3431,12 @@ const CASES = [
   expect: ["FVSHARE sq=0 circle=50% rounded=3px noLogo=Y"],
   ref: "第34批复核：标签页预览圆角必须随形状联动——方形 0（不裁角）、圆形 50%、圆角方形 3px；旧实现 CSS 固定 3px 把方形图标四角裁掉。正文使用场景不得再称「从现有 logo 派生 / 上传方形 logo」（页面无图片上传与 logo 绘制逻辑）。探针直接改 state.shape 触发 render 并读内联 borderRadius。",
 },
+{
+  slug: "design/favicon-generator",
+  clicks: ["var g=splitGraphemes('👨‍👩‍👧');var h=splitGraphemes('👨🏽');document.getElementById('__tbProbe').textContent='EMOJI family='+g.length+' skin='+h.length;"],
+  expect: ["EMOJI family=1 skin=1"],
+  ref: "第35批复核：复杂 Emoji 必须按可见字符簇计数——家庭组合 👨‍👩‍👧 与肤色 👨🏽 各算 1 个；旧回退 Array.from 按码点拆散家庭序列会误截断。探针直接调 splitGraphemes，Segmenter 可用与否两条路径都应返回 1。",
+},
 // ── 零覆盖攻坚：font-pairing（成品 CSS 由 FONT_PAIRS 数据驱动，确定性可复算）──
 {
   "slug": "design/font-pairing",
@@ -3506,6 +3512,12 @@ const CASES = [
   inputs: { cols: "3", gap: "", containerW: "960" },
   expect: ["间距需为 0 或更大的数字，请检查输入。"],
   ref: "第961批：空间距明确报错，不再按 0 静默生成；默认 16 合法不含该错误 ⇒ 强判别。",
+},
+{
+  slug: "design/css-grid-generator",
+  inputs: { cols: "2.5", gap: "16", containerW: "960" },
+  expect: ["列数需为 1-12 之间的整数。"],
+  ref: "第36批复核：列数必须为整数，2.5 不得 Math.floor 静默取整为 2；既有 42 越界用例走同一分支。默认 3 列合法不含该错误 ⇒ 强判别。",
 },
 {
   slug: "design/color-picker",
@@ -3991,6 +4003,12 @@ const CASES = [
   clicks: ["document.getElementById('linkCorners').checked=false;document.getElementById('allRadius').value='80';updateAll();var v=String(document.getElementById('cssOutput').value);document.getElementById('__tbProbe').textContent='BR '+v;"],
   expect: ["BR border-radius: 80px 80px 80px 80px / 80px 80px 80px 80px;"],
   ref: "D-N172 回归：简单模式只有 allRadius 一个滑杆，旧码取消「四角联动」后 updateAll 不再写四角、滑杆变成死控件。修复=简单模式强制按统一值作用四角。默认态无该探针串；旧码 cssOutput 停在 20px ⇒ 红。"
+},
+{
+  slug: "design/css-border-radius",
+  clicks: ["toggleFavorite();applyFav(0);document.getElementById('__tbProbe').textContent='FAVSTR '+(currentMode==='simple')+'|'+document.getElementById('allRadius').value;"],
+  expect: ["FAVSTR true|20"],
+  ref: "第36批复核：简单模式收藏必须结构化保存并按原模式/px 恢复；旧实现把带斜杠的完整 CSS 存成字符串，恢复时误入高级模式并把 20px 解析成 20%。探针先收藏默认 20px 简单形状，再 applyFav(0)，断言恢复 simple 且 allRadius=20。",
 },
 {
   slug: "design/generator-34",
