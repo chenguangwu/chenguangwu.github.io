@@ -316,6 +316,11 @@ async function main() {
 { slug:"welding/flow-ratio", inputs:{method:"TIG",nozzle:"12",flow:"8",ar:"80",co2:"20"}, expect:["气体组合不适配", "不适用于 TIG"], ref:"TIG 沿用 MIG 混合气：旧实现方法切 TIG 后仍按 Ar80/CO₂20 拆分，并对 8L/min 评“良好”；现识别 CO₂ 不适配 TIG，停止保护效果判定并提示改纯 Ar/Ar-He。" },
 { slug:"welding/flow-ratio", inputs:{method:"TIG",nozzle:"8",flow:"8",ar:"100",co2:"0"}, expect:["在流量参考区间", "流量区间对照"], ref:"TIG 纯氩 8L/min 在 8–15 区间：现表述为“流量区间对照/在参考区间”，不再宣称保护效果良好或认证。" },
 { slug:"welding/flow-ratio", inputs:{method:"MIG",nozzle:"12",flow:"15",ar:"0",co2:"100"}, expect:["纯 CO₂ 仅适用于部分碳钢"], ref:"纯 CO₂ 组合：旧实现只按流量评良好，不提材料/方法限制；现提示纯 CO₂ 仅部分碳钢 MAG/MIG 适用，铝/不锈钢不适用。" },
+{ slug:"welding/hanjiezidonghuapinggu", inputs:{output:"10000",seamlen:"0.5",mansec:"120",labor:"50",robotcost:"30",workdays:"0",dailyhours:"8"}, expect:["年工作日须为 1–365 的整数"], ref:"零工作日：旧实现 robotHours/wd 得 Infinity 仍显示日工作小时；现拒绝并停止。" },
+{ slug:"welding/hanjiezidonghuapinggu", inputs:{output:"-1000",seamlen:"0.5",mansec:"120",labor:"50",robotcost:"30",workdays:"250",dailyhours:"8"}, expect:["年产量、单件焊缝长度、人工单件时间与时薪均须大于 0"], ref:"负产量：旧实现得负工时与负成本并仍算回收期；现要求四项 >0。" },
+{ slug:"welding/hanjiezidonghuapinggu", inputs:{output:"10000",seamlen:"0.5",mansec:"120",labor:"50",robotcost:"0",workdays:"250",dailyhours:"8"}, expect:["投资为 0 时不存在“回收期”"], ref:"零投资：旧实现 payback=0 直接落入 <2 年“强烈推荐”；现明确无回收期、不给推荐等级。" },
+{ slug:"welding/hanjiezidonghuapinggu", inputs:{output:"10000",seamlen:"0.5",mansec:"3600",labor:"50",robotcost:"30",workdays:"100",dailyhours:"8"}, expect:["产能不匹配，需复核", "超出可用产能"], ref:"产能超出：机器人年工时 4000h，可用 100×8=800h，利用率 500%；旧实现仍按回收期给等级，现优先标产能不匹配并提示回收期被低估。" },
+{ slug:"welding/hanjiezidonghuapinggu", inputs:{output:"1000",seamlen:"0.5",mansec:"120",labor:"10",robotcost:"30",workdays:"250",dailyhours:"8"}, expect:["年节省≤0，投资无法回收"], ref:"无节省：人工 333 元、机器人运行 6080 元，年节省为负；旧实现 payback=∞ 仍给“需谨慎评估”，现明确不存在有意义回收期。" },
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });
