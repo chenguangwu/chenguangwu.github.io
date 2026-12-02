@@ -157,7 +157,7 @@
     </div>
     <div id="unsupportedNote" class="note" aria-live="polite" style="margin:8px 0;color:var(--text-muted);"></div>
     <div class="toolbar">
-      <div id="ascii_artPresets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="__ascii_artExport()">导出明细 CSV</button>
+      <div id="ascii_artPresets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="__ascii_artExport()">导出字符画 TXT</button><button class="btn" type="button" onclick="__ascii_artExportCsv()">导出历史 CSV</button>
       <button type="button" class="btn success" onclick="copyResult()">复制</button>
     </div>
     <div class="output-box" id="output"></div> <div id="ascii_artTable"></div> <div id="ascii_artDiff"></div> <div id="ascii_artChart"></div> <div id="ascii_artHist"></div>
@@ -381,15 +381,18 @@ function init(){
   `).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('fontGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('fontGrid').innerHTML=__h0;
   generate();
 }
-function setFont(f){
-  if(!Object.prototype.hasOwnProperty.call(FONTS,f)) return;
-  currentFont = f;
+function syncFontUI(){
   document.querySelectorAll('.font-card').forEach(c => {
     const fname = (c.dataset && c.dataset.font) || (c.getAttribute && c.getAttribute('data-font')) || '';
-    const on = fname === f;
+    const on = fname === currentFont;
     if(c.classList && c.classList.toggle) c.classList.toggle('active', on);
     if(c.setAttribute) c.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
+}
+function setFont(f){
+  if(!Object.prototype.hasOwnProperty.call(FONTS,f)) return;
+  currentFont = f;
+  syncFontUI();
   generate();
 }
 function generate(){
@@ -463,6 +466,7 @@ function __ascii_artSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out.font=currentFont;
     return out;
 }
 function __ascii_artResText(){
@@ -486,10 +490,10 @@ function __ascii_artTime(t){
 function __ascii_artRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys.map(function(k){return k==='font'?(en?'Font':'字体'):k;})).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__ascii_artTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            for(var i=0;i<keys.length;i++){var k=keys[i];var v=it.d[k];row.push(k==='font'?(FONT_NAMES[v]||v):(v==null?'':v));}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
@@ -508,6 +512,7 @@ function __ascii_artRender(keys,rk,en){
                 }
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
+                    if(k==='font'){if(FONTS[rec[k]]){currentFont=rec[k];syncFontUI();}continue;}
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -557,7 +562,26 @@ function __ascii_artExtras(){
     TBKit.history.record(rec);
     __ascii_artRender(keys,rk,en);
 }
+function __ascii_artCurrentText(){
+    var out=document.getElementById('output');
+    return out?(out.textContent||''):'';
+}
 function __ascii_artExport(){
+    var text=__ascii_artCurrentText();
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    if(!text.trim()){
+        if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(en?'Nothing to export: generate a character art first.':'暂无可导出内容，请先生成字符画。','warning');
+        return;
+    }
+    try{
+        if(window.ToolBox&&typeof ToolBox.downloadText==='function') ToolBox.downloadText('ascii-art.txt',text);
+        else throw new Error('download unavailable');
+        if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(en?'Character art exported.':'字符画已导出（保留空格与换行）。','success');
+    }catch(e){
+        if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(en?'Export failed.':'导出失败，请重试。','error');
+    }
+}
+function __ascii_artExportCsv(){
     if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#ascii_artTable');

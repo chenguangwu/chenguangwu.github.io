@@ -7138,6 +7138,18 @@ const CASES = [
     ref: "每个字形各行补齐到该字形最大宽度（padEnd），避免 N 这类行宽 7/8 不一的字模导致后续字符起始列随行错位。",
   },
   {
+    slug: "it/ascii-art",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ascii-art.html','utf8');var ok=src.indexOf('out.font=currentFont')>=0&&src.indexOf(\"k==='font'\")>=0&&src.indexOf('currentFont=rec[k]')>=0;document.getElementById('__tbProbe').textContent='FONTHIST '+(ok?'OK':'BAD');"],
+    expect: ["FONTHIST OK"],
+    ref: "历史快照必须记录字体并在回放时恢复（out.font=currentFont / k==='font' / currentFont=rec[k]），避免切换字体后回放旧条目改用当前字体。",
+  },
+  {
+    slug: "it/ascii-art",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ascii-art.html','utf8');var ok=src.indexOf('ToolBox.downloadText')>=0&&src.indexOf('ascii-art.txt')>=0&&src.indexOf('__ascii_artExportCsv')>=0&&src.indexOf('ascii-art.csv')>=0;document.getElementById('__tbProbe').textContent='EXPTXT '+(ok?'OK':'BAD');"],
+    expect: ["EXPTXT OK"],
+    ref: "导出主按钮必须下载当前字符画原文为 .txt（保留换行）；旧实现导出历史表摘要，压空白且截断 80 字。",
+  },
+  {
     slug: "it/box-shadow-generator",
     inputs: { x: "10", y: "20", blur: "5", spread: "2" },
     clicks: ["copyCss()"],
