@@ -319,6 +319,7 @@ function calcRQD() {
   let hasEntry = false;
   const Lmm = L * 1000;
   const invalid = [];
+  const segRows = [];
 
   inputs.forEach((inp, idx) => {
     const raw = inp.value.trim();
@@ -328,6 +329,7 @@ function calcRQD() {
     hasEntry = true;
     const v = n * factor;
     if (v > Lmm) { invalid.push('第 ' + (idx + 1) + ' 段超长'); return; }
+    segRows.push({ raw: raw, v: v, pass: v >= threshold });
     sumTotal += v;
     countAll++;
     if (v >= threshold) {
@@ -337,20 +339,24 @@ function calcRQD() {
   });
 
   if (invalid.length) {
+    __calc_1Last = null;
     ToolBox.setResult('result', '<p class="tip-error">存在无效或超长岩芯段：' + invalid.join('、') + '，请核对后再评价。</p>');
     return;
   }
   if (!hasEntry) {
+    __calc_1Last = null;
     ToolBox.setResult('result', '<p class="tip-error">请至少录入一段岩芯长度。</p>');
     return;
   }
   if (sumTotal > Lmm + 1e-6) {
+    __calc_1Last = null;
     ToolBox.setResult('result', '<p class="tip-error">岩芯段总长超过钻孔进尺，请核对进尺与各段长度。</p>');
     return;
   }
 
   const rqd = (sumValid / (L * 1000)) * 100;
   const grade = gradeRQD(rqd);
+  __calc_1Last = { L: L, threshold: threshold, unit: unit, segs: segRows, rqd: rqd, grade: grade.text };
 
   const html = `
     <div class="data-grid">
@@ -376,7 +382,12 @@ function resetForm() {
 
 loadExample();
 
-var __calc_1_last=0,__calc_1_skip=false;
+var __calc_1_last=0,__calc_1_skip=false,__calc_1Last=null;
+function __calc_1Segs(){
+    var vals=[];
+    document.querySelectorAll('#segments .seg-val').forEach(function(inp){ vals.push(inp.value); });
+    return vals;
+}
 function __calc_1Snap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -387,6 +398,7 @@ function __calc_1Snap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out.__tbSegs=JSON.stringify(__calc_1Segs());
     return out;
 }
 function __calc_1ResText(){
@@ -432,6 +444,12 @@ function __calc_1Render(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                if(rec.__tbSegs){
+                    try{
+                        var segs=JSON.parse(rec.__tbSegs);
+                        if(Array.isArray(segs)){ clearSegments(); segs.forEach(function(v){ addSegment(v); }); }
+                    }catch(e2){}
+                }
                 calcRQD();
             }catch(e2){}
             __calc_1_skip=false;
@@ -450,7 +468,7 @@ function __calc_1Extras(){
     if (typeof TBKit === 'undefined') return;
     if (__calc_1_skip) return;
     var snap=__calc_1Snap();
-    var keys=Object.keys(snap);
+    var keys=Object.keys(snap).filter(function(k){return k!=='__tbSegs';});
     if(!keys.length) return;
     var res=__calc_1ResText();
     if(!res) return;
@@ -469,7 +487,7 @@ function __calc_1Extras(){
     }
     __calc_1_last=now;
     var rec={};
-    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    for(var k in snap) rec[k]=snap[k];
     rec[rk]=res;
     rec.__tbScore=__calc_1Score(res);
     TBKit.history.record(rec);
@@ -477,11 +495,23 @@ function __calc_1Extras(){
 }
 function __calc_1Export(){
     if (typeof TBKit === 'undefined') return;
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
     try{
+        if(__calc_1Last){
+            var head=en?['#','Segment length','Unit','≥ threshold?','Drill length (m)','Threshold','RQD','Grade']
+                       :['段号','段长','单位','≥阈值?','钻孔总长(m)','阈值','RQD','分级'];
+            var rows=[head];
+            __calc_1Last.segs.forEach(function(s,i){
+                rows.push([String(i+1), s.raw, __calc_1Last.unit, s.pass?(en?'Yes':'是'):(en?'No':'否'),
+                    String(__calc_1Last.L), String(__calc_1Last.threshold), __calc_1Last.rqd.toFixed(1)+'%', __calc_1Last.grade]);
+            });
+            rows.push([en?'Summary':'合计','','','','','',__calc_1Last.rqd.toFixed(1)+'%',__calc_1Last.grade]);
+            TBKit.util.exportCsv('calc-1.csv', rows);
+            return;
+        }
         var box=document.querySelector('#calc_1Table');
         if(!box||!box.querySelector('tr')){
-            var snap=__calc_1Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var snap=__calc_1Snap(); var keys=Object.keys(snap).filter(function(k){return k!=='__tbSegs';});
             __calc_1Render(keys,en?'Result':'结果',en);
         }
     }catch(e){}
