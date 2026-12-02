@@ -311,33 +311,35 @@ function toggleMethod(){
   for(var i=0;i<rows.length;i++)rows[i].style.display=chinese?'':'none';
 }
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   var method=$('method').value;
   var raw={komi:$('komi').value.trim(),blackTerritory:$('blackTerritory').value.trim(),whiteTerritory:$('whiteTerritory').value.trim(),blackCaptures:$('blackCaptures').value.trim(),whiteCaptures:$('whiteCaptures').value.trim(),blackStones:$('blackStones').value.trim(),whiteStones:$('whiteStones').value.trim()};
   var problems=[];
-  function intField(key,label,required){
-    var v=raw[key];
-    if(v===''){if(required)problems.push(label+'未填写');return 0;}
-    if(!/^\d+$/.test(v)){problems.push(label+'须为非负整数（不支持小数或负号）');return 0;}
+  var Lbl={blackTerritory:en?'Black territory':'黑方围空',whiteTerritory:en?'White territory':'白方围空',blackCaptures:en?'Black prisoners':'黑方提子',whiteCaptures:en?'White prisoners':'白方提子',blackStones:en?'Black living stones':'黑方盘面活子',whiteStones:en?'White living stones':'白方盘面活子'};
+  function intField(key,required){
+    var v=raw[key],label=Lbl[key];
+    if(v===''){if(required)problems.push(label+(en?' not filled':'未填写'));return 0;}
+    if(!/^\d+$/.test(v)){problems.push(label+(en?' must be a non-negative integer (decimals and negatives are not supported)':'须为非负整数（不支持小数或负号）'));return 0;}
     return Number(v);
   }
   var komi=0;
-  if(raw.komi==='')problems.push('贴目未填写');
-  else if(!/^\d+(\.\d+)?$/.test(raw.komi)||Number(raw.komi)<0||Number(raw.komi)>20)problems.push('贴目须为 0–20 的数值（可含小数，不支持负数）');
+  if(raw.komi==='')problems.push(en?'Komi not filled':'贴目未填写');
+  else if(!/^\d+(\.\d+)?$/.test(raw.komi)||Number(raw.komi)<0||Number(raw.komi)>20)problems.push(en?'Komi must be a value from 0 to 20 (decimals allowed, negatives not supported)':'贴目须为 0–20 的数值（可含小数，不支持负数）');
   else komi=Number(raw.komi);
-  var bT=intField('blackTerritory','黑方围空',true),wT=intField('whiteTerritory','白方围空',true);
-  var bC=intField('blackCaptures','黑方提子',true),wC=intField('whiteCaptures','白方提子',true);
-  var bStones=intField('blackStones','黑方盘面活子',method==='chinese'),wStones=intField('whiteStones','白方盘面活子',method==='chinese');
+  var bT=intField('blackTerritory',true),wT=intField('whiteTerritory',true);
+  var bC=intField('blackCaptures',true),wC=intField('whiteCaptures',true);
+  var bStones=intField('blackStones',method==='chinese'),wStones=intField('whiteStones',method==='chinese');
   var maxBoard=361;
-  if(bT>maxBoard||wT>maxBoard||bC>maxBoard||wC>maxBoard||bStones>maxBoard||wStones>maxBoard)problems.push('单项数量不得超过棋盘 361 点');
+  if(bT>maxBoard||wT>maxBoard||bC>maxBoard||wC>maxBoard||bStones>maxBoard||wStones>maxBoard)problems.push(en?'A single entry cannot exceed the 361 board points':'单项数量不得超过棋盘 361 点');
   if(method==='chinese'){
-    if(bStones<=0||wStones<=0)problems.push('中国规则须填写双方盘面活子数（均须大于 0）');
-    if(bStones+bT>maxBoard||wStones+wT>maxBoard)problems.push('单方活子 + 围空不得超过 361 点');
-    if(bStones+bT+wStones+wT>maxBoard)problems.push('双方活子 + 围空合计不得超过 361 点');
+    if(bStones<=0||wStones<=0)problems.push(en?'Chinese rules require both sides\' living stone counts (both must be greater than 0)':'中国规则须填写双方盘面活子数（均须大于 0）');
+    if(bStones+bT>maxBoard||wStones+wT>maxBoard)problems.push(en?'Living stones + territory for one side cannot exceed 361 points':'单方活子 + 围空不得超过 361 点');
+    if(bStones+bT+wStones+wT>maxBoard)problems.push(en?'Combined living stones + territory for both sides cannot exceed 361 points':'双方活子 + 围空合计不得超过 361 点');
   }
-  if(method!=='chinese' && bT+wT>maxBoard)problems.push('双方围空合计不得超过棋盘 361 点');
+  if(method!=='chinese' && bT+wT>maxBoard)problems.push(en?'Combined territory for both sides cannot exceed the 361 board points':'双方围空合计不得超过棋盘 361 点');
   window.__go_invalid=problems.length>0;
   if(problems.length){
-    $('result').innerHTML='<p style="color:var(--danger);">⚠ '+problems.join('；')+'。未做截断或默认值替换，请修正后重算。</p>';
+    $('result').innerHTML='<p style="color:var(--danger);">⚠ '+problems.join(en?'; ':'；')+(en?'. No truncation or default substitution was applied; please correct the input and recalc.':'。未做截断或默认值替换，请修正后重算。')+'</p>';
     $('dataGrid').innerHTML='';
     return;
   }
@@ -352,29 +354,32 @@ function calc(){
   var isChinese=method!=='japanese';
   var diff=isChinese?(blackScore-whiteScore)*2:(blackScore-whiteScore);
   var winner=diff>0?'black':diff<0?'white':'tie';
-  var winnerName=winner==='black'?'黑方胜':winner==='white'?'白方胜':'平局';
+  var winnerName=winner==='black'?(en?'Black wins':'黑方胜'):winner==='white'?(en?'White wins':'白方胜'):(en?'Draw':'平局');
   var totalArea=isChinese?(bT+bStones+wT+wStones):0;
   var threshold=isChinese?(totalArea/2+komiZi/2):0;
-  const __g1='<div class="data-card"><div class="num">'+blackScore.toFixed(1)+'</div><div class="label">'+(isChinese?'黑方子数':'黑方总目')+'</div></div>'+
-    '<div class="data-card"><div class="num">'+whiteScore.toFixed(1)+'</div><div class="label">'+(isChinese?'白方子数':'白方总目')+'</div></div>'+
-    '<div class="data-card"><div class="num" style="color:'+(diff>0?'#1a1a1a':diff<0?'#999':'#92400E')+';">'+(diff>0?'+':'')+diff.toFixed(1)+'</div><div class="label">目差</div></div>'+
-    '<div class="data-card"><div class="num">'+(isChinese?komiZi.toFixed(2):komi)+'</div><div class="label">'+(isChinese?'贴子':'贴目')+'</div></div>';$('dataGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  var bLbl=isChinese?(en?'Black stones':'黑方子数'):(en?'Black total':'黑方总目');
+  var wLbl=isChinese?(en?'White stones':'白方子数'):(en?'White total':'白方总目');
+  var komiLbl=isChinese?(en?'Komi stones':'贴子'):(en?'Komi':'贴目');
+  const __g1='<div class="data-card"><div class="num">'+blackScore.toFixed(1)+'</div><div class="label">'+bLbl+'</div></div>'+
+    '<div class="data-card"><div class="num">'+whiteScore.toFixed(1)+'</div><div class="label">'+wLbl+'</div></div>'+
+    '<div class="data-card"><div class="num" style="color:'+(diff>0?'#1a1a1a':diff<0?'#999':'#92400E')+';">'+(diff>0?'+':'')+diff.toFixed(1)+'</div><div class="label">'+(en?'Margin':'目差')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+(isChinese?komiZi.toFixed(2):komi)+'</div><div class="label">'+komiLbl+'</div></div>';$('dataGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   var winnerStyle=winner==='black'?'background:#1a1a1a;color:#fff;':winner==='white'?'background:#f5f5f5;color:#333;border:1px solid #ddd;':'background:#92400E;color:#fff;';
   var html='<div style="text-align:center;margin-bottom:12px;">'+
     '<span class="winner-badge" style="'+winnerStyle+'">'+winnerName+'</span></div>'+
-    '<p>计算方式：<strong>'+(method==='japanese'?'日本规则（数目法）':'中国规则（数子法）')+'</strong></p>'+
-    '<p>'+(isChinese?'贴子':'贴目')+'：<strong>'+(isChinese?komiZi.toFixed(2)+' 子（= '+komi+' 目）':komi+' 目')+'</strong>（白方）</p>'+
+    '<p>'+(en?'Scoring method: <strong>':'计算方式：<strong>')+(method==='japanese'?(en?'Japanese rules (territory)':'日本规则（数目法）'):(en?'Chinese rules (stone count)':'中国规则（数子法）'))+'</strong></p>'+
+    '<p>'+komiLbl+'：<strong>'+(isChinese?komiZi.toFixed(2)+(en?' stones (= ':' 子（= ')+komi+(en?' pts）':' 目）'):komi+(en?' pts':' 目'))+'</strong>（'+(en?'White':'白方')+'）</p>'+
     (method==='japanese'
-      ? '<p>黑方：围空 <strong>'+bT+'目</strong> + 提子 <strong>'+bC+'目</strong> = <strong>'+blackScore.toFixed(1)+'目</strong></p>'+
-        '<p>白方：围空 <strong>'+wT+'目</strong> + 提子 <strong>'+wC+'目</strong> + 贴目 <strong>'+komi+'目</strong> = <strong>'+whiteScore.toFixed(1)+'目</strong></p>'
-      : '<p>黑方：活子 <strong>'+bStones+'子</strong> + 围空 <strong>'+bT+'目</strong> = <strong>'+blackScore.toFixed(1)+'子</strong>（提子不重复计入）</p>'+
-        '<p>白方：活子 <strong>'+wStones+'子</strong> + 围空 <strong>'+wT+'目</strong> + 贴子 <strong>'+komiZi.toFixed(2)+'子</strong> = <strong>'+whiteScore.toFixed(1)+'子</strong></p>'+
-        '<p>数子判定阈值：按本次已填地盘共 <strong>'+totalArea+' 点</strong>，黑方须超过 <strong>'+threshold.toFixed(2)+' 子</strong>（= 总点数/2 + 贴子/2）方胜；与黑方子数 <strong>'+blackScore.toFixed(1)+'</strong> 直接比较，避免与胜负结论矛盾。</p>'+
-        (totalArea!==361?'<p style="font-size:12px;color:var(--text-muted);">注意：本次未覆盖全部 361 点（单官/中立点未计入），阈值按已填地盘计算，不能等同于终局 184.25 子等固定口径。</p>':''))+
-    '<p>目差：<strong style="color:'+(diff>0?'#1a1a1a':diff<0?'#666':'#92400E')+';">'+(diff>0?'+':'')+diff.toFixed(1)+'目</strong></p>';
-  if(winner==='black'){html+='<div class="tip-box tip-success"><strong>⚫ 黑方胜</strong>：领先 '+Math.abs(diff).toFixed(1)+' 目</div>';}
-  else if(winner==='white'){html+='<div class="tip-box tip-success"><strong>⚪ 白方胜</strong>：领先 '+Math.abs(diff).toFixed(1)+' 目</div>';}
-  else{html+='<div class="tip-box tip-warn"><strong>🤝 平局</strong>：双方目数相同</div>';}
+      ? '<p>'+(en?'Black: territory <strong>':'黑方：围空 <strong>')+bT+(en?' pts':'目')+'</strong> + '+(en?'prisoners <strong>':'提子 <strong>')+bC+(en?' pts':'目')+'</strong> = <strong>'+blackScore.toFixed(1)+(en?' pts':'目')+'</strong></p>'+
+        '<p>'+(en?'White: territory <strong>':'白方：围空 <strong>')+wT+(en?' pts':'目')+'</strong> + '+(en?'prisoners <strong>':'提子 <strong>')+wC+(en?' pts':'目')+'</strong> + '+(en?'komi <strong>':'贴目 <strong>')+komi+(en?' pts':'目')+'</strong> = <strong>'+whiteScore.toFixed(1)+(en?' pts':'目')+'</strong></p>'
+      : '<p>'+(en?'Black: living stones <strong>':'黑方：活子 <strong>')+bStones+(en?' stones':'子')+'</strong> + '+(en?'territory <strong>':'围空 <strong>')+bT+(en?' pts':'目')+'</strong> = <strong>'+blackScore.toFixed(1)+(en?' stones':'子')+'</strong>'+(en?' (prisoners not counted again)':'（提子不重复计入）')+'</p>'+
+        '<p>'+(en?'White: living stones <strong>':'白方：活子 <strong>')+wStones+(en?' stones':'子')+'</strong> + '+(en?'territory <strong>':'围空 <strong>')+wT+(en?' pts':'目')+'</strong> + '+(en?'komi stones <strong>':'贴子 <strong>')+komiZi.toFixed(2)+(en?' stones':'子')+'</strong> = <strong>'+whiteScore.toFixed(1)+(en?' stones':'子')+'</strong></p>'+
+        '<p>'+(en?'Stone-count threshold: of the <strong>':'数子判定阈值：按本次已填地盘共 <strong>')+totalArea+(en?' filled points</strong>, Black must exceed <strong>':' 点</strong>，黑方须超过 <strong>')+threshold.toFixed(2)+(en?' stones':' 子')+'</strong>'+(en?' (= points/2 + komi/2) to win; compared directly with Black\'s <strong>':'（= 总点数/2 + 贴子/2）方胜；与黑方子数 <strong>')+blackScore.toFixed(1)+'</strong> '+(en?'to avoid a contradictory result.':'直接比较，避免与胜负结论矛盾。')+'</p>'+
+        (totalArea!==361?(en?'<p style="font-size:12px;color:var(--text-muted);">Note: not all 361 points are covered here (neutral points excluded); the threshold is computed from the filled area and does not equal a fixed final count such as 184.25 stones.</p>':'<p style="font-size:12px;color:var(--text-muted);">注意：本次未覆盖全部 361 点（单官/中立点未计入），阈值按已填地盘计算，不能等同于终局 184.25 子等固定口径。</p>'):''))+
+    '<p>'+(en?'Margin: <strong style="color:':'目差：<strong style="color:')+(diff>0?'#1a1a1a':diff<0?'#666':'#92400E')+';">'+(diff>0?'+':'')+diff.toFixed(1)+(en?' pts':'目')+'</strong></p>';
+  if(winner==='black'){html+='<div class="tip-box tip-success"><strong>⚫ '+(en?'Black wins':'黑方胜')+'</strong>：'+(en?'leading ':'领先 ')+Math.abs(diff).toFixed(1)+(en?' pts':' 目')+'</div>';}
+  else if(winner==='white'){html+='<div class="tip-box tip-success"><strong>⚪ '+(en?'White wins':'白方胜')+'</strong>：'+(en?'leading ':'领先 ')+Math.abs(diff).toFixed(1)+(en?' pts':' 目')+'</div>';}
+  else{html+='<div class="tip-box tip-warn"><strong>🤝 '+(en?'Draw':'平局')+'</strong>：'+(en?'both sides have the same score':'双方目数相同')+'</div>';}
   $('result').innerHTML=html;
 }
 
