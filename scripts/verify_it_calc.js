@@ -2884,6 +2884,66 @@ const CASES = [
     ref: "独立复算：分钟0/小时18/星期1-5 ⇒ 中文说明「周 1-5 18:00 执行」。修复前 f[2]==='*'&&f[4]!=='*' 走「每 星期 1-5 小时 18 分钟 0」分支，且默认 0 9 * * * 更会输出「每月 每月 每天 小时 9 分钟 0」重复量词。默认态为 0 9 * * *（输出「每天 09:00 执行」），本锚「周 1-5 18:00 执行」不命中默认态 ⇒ 非逃生。",
   },
   {
+    slug: "it/crontab-generator",
+    inputs: { f_min: "*/5", f_hour: "*" },
+    expect: ["每 5 分钟 执行"],
+    ref: "P8-7 步长说明：*/5 分钟 ⇒ 中文说明「每 5 分钟 执行」，不得把 */5 原样拼进中文说明。默认态 0 9 * * * 不含该串。"
+  },
+  {
+    slug: "it/crontab-generator",
+    inputs: { f_min: "0", f_hour: "9-18" },
+    expect: ["每日 9 至 18 点 整点 执行"],
+    ref: "P8-7 小时区间：9-18 + 0 分 ⇒ 「每日 9 至 18 点整点 执行」；修复前直接拼原始段、出现冗余量词。"
+  },
+  {
+    slug: "it/crontab-generator",
+    inputs: { f_min: "10,20", f_hour: "6,18" },
+    expect: ["每日 6、18 点 第 10、20 分 执行"],
+    ref: "P8-7 时分列表：6,18 与 10,20 ⇒ 顿号化中文说明，不得把逗号列表原样留在说明里。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/cron.html','utf8');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='WIN='+(h.indexOf('366 * 24 * 60')>=0?'OK':'BAD')+' OLD='+(/100000/.test(h)?'Y':'N')+' EQ='+(h.indexOf('366 天')>=0?'Y':'N');"],
+    expect: ["WIN=OK OLD=N EQ=Y"],
+    ref: "P8-8 预览窗口：下次匹配逐分钟窗口为 366×24×60（366 天），说明文案同步；旧实现称最多迭代 100000 次（约 69 天）已移除。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var s=String(__cronRender);p.textContent='RESTORE='+(s.indexOf('onManualInput()')>=0&&s.indexOf('copyCron()')<0?'OK':'BAD');"],
+    expect: ["RESTORE=OK"],
+    ref: "P8-9 历史回填：挂载回调恢复字段后必须走 onManualInput() 重新校验并同步可视化，不得直接 copyCron() 把旧表达式复制进剪贴板。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["setFieldType('min','step');state.min.step.step=0;setStep('min','step',0);var d=document.getElementById('description').textContent;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STEP='+(/步长必须是正整数/.test(d)?'OK':'BAD')+' DIS='+(document.getElementById('copyCronBtn').disabled?'Y':'N');"],
+    expect: ["STEP=OK DIS=Y"],
+    ref: "P8-10 可视化校验：分钟步长置 0 ⇒ updateCron 必须判无效（步长正整数）、禁用复制；修复前恒标有效并可生成 */0。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["setFieldType('hour','range');state.hour.range.from=9;state.hour.range.to=1;setRange('hour','to',1);var d=document.getElementById('description').textContent;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='REV='+(/范围起点不能大于终点/.test(d)?'OK':'BAD')+' DIS='+(document.getElementById('copyCronBtn').disabled?'Y':'N');"],
+    expect: ["REV=OK DIS=Y"],
+    ref: "P8-10 反向区间：小时 9-1 起点>终点 ⇒ 必须判无效并禁用复制；修复前照旧拼装 9-1 并标有效。"
+  },
+  {
+    slug: "it/barcode-code128",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/barcode-code128.html','utf8');var ss=String(__barcode_code128Score);var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SRC='+(ss.indexOf('__code128Ok===false')>=0?'OK':'BAD')+' LIB='+(ss.indexOf('仅支持 ASCII')>=0?'Y':'N')+' RESOK='+(h.indexOf('res.ok')>=0?'Y':'N')+' FLAG='+(window.__code128Ok===false?'Y':'N');"],
+    expect: ["SRC=OK LIB=Y RESOK=Y FLAG=Y"],
+    ref: "P8-6 无效结果判据：历史得分必须以 res.ok 状态（__code128Ok=false）为第一判据，错误关键词表补入库内错误串「仅支持 ASCII」；修复前固定关键词判通过、超 ASCII 错误被记为 Pass。harness 不加载外部 barcode-lib，故走源码/状态守卫。"
+  },
+  {
+    slug: "it/barcode-code128",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/barcode-code128.html','utf8');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='GS1='+(h.indexOf('GS1-128 限制')>=0?'OK':'BAD')+' SWITCH='+(h.indexOf('不支持子集切换')>=0?'Y':'N');"],
+    expect: ["GS1=OK SWITCH=N"],
+    ref: "P8-6 能力边界：页面须声明不编码 FNC1/AI（GS1-128 限制），且移除「整串单一子集、不支持切换」旧表述（库在含控制字符时 A/B 动态切换）。"
+  },
+  {
+    slug: "it/barcode-code128",
+    clicks: ["var es=String(__barcode_code128Export);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/barcode-code128.html','utf8');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='C128EXP '+((es.indexOf('exportCsv')>=0&&es.indexOf('__code128State')>=0&&es.indexOf('detail')>=0&&h.indexOf('exportTable')<0&&h.indexOf('导出当前明细 CSV')>=0)?'OK':'BAD');"],
+    expect: ["C128EXP OK"],
+    ref: "P8-6 导出口径：CSV 必须从当前生成状态（__code128State + detail）导出现行条码明细并走 exportCsv；旧实现 exportTable 导历史表、可能为空或陈旧，函数源码与按钮文案均不应再出现历史表导出路径。"
+  },
+  {
     slug: "it/morse-decode-advanced",
     inputs: { input: ".. --- .." },
     clicks: ["dec()"],
@@ -3005,6 +3065,13 @@ const CASES = [
     clicks: ["quick('1777');var zh=String(window.__chmodTips&&window.__chmodTips['1777']);var en=String(window.__chmodTipsEn&&window.__chmodTipsEn['1777']);document.getElementById('__tbProbe').textContent='CHMSTICKY '+((zh.indexOf('目录属主')>=0&&zh.indexOf('特权进程')>=0&&zh.indexOf('写与执行')>=0&&zh.indexOf('仅属主可删除自己的文件')<0&&en.indexOf('directory owner')>=0&&en.indexOf('privileged process')>=0)?'OK':'BAD '+zh);"],
     expect: ["CHMSTICKY OK"],
     ref: "独立复算：sticky 目录条目仅可由条目属主、目录属主或特权进程删除/重命名，且需目录写与执行权限；旧文案「仅属主可删除自己的文件」遗漏例外与权限前提，本锚不命中。",
+  },
+  {
+    slug: "it/chmod-calculator",
+    // P8-6 回归：导出必须落当前勾选/数字/符号明细，不能导历史表。
+    clicks: ["var __rows=[];globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,rows){__rows=rows;}},chart:{line:function(){}},history:{list:function(){return[];},record:function(){},mount:function(){},last:function(){return null;}}};quick('755');__chmod_calculatorExport();document.getElementById('__tbProbe').textContent='CHMEXP '+__rows.map(function(r){return r.join('|');}).join(' ');try{delete globalThis.TBKit;}catch(e){}"],
+    expect: ["CHMEXP 项目|值 八进制权限|755 符号权限|rwxr-xr-x setuid (4)|0 setgid (2)|0 sticky (1)|0 属主 rwx|rwx 组 rwx|r-x 其他 rwx|r-x chmod|chmod 755 file"],
+    ref: "独立复算：755 ⇒ 属主 rwx、组 r-x、其他 r-x、符号 rwxr-xr-x；导出行来自当前权限快照（numOut/symOut/复选框），旧实现 exportTable 导 #chmod_calculatorTable 历史表，无这些当前明细行。",
   },
   {
     slug: "it/regex-escape",

@@ -104,7 +104,7 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
       "name": "Code 128 有 A/B/C 三套子集，怎么选？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "本工具为整串选择单一子集：偶数位纯数字用 C，ASCII 32–127 用 B，其余全部位于 ASCII 0–95 的内容用 A；不在同一条码内切换子集，文本输入框也不能输入所有控制字符。"
+        "text": "本工具按输入选择子集：偶数位纯数字用 C，ASCII 32–127 用 B，含控制字符（<32）时在 A/B 间按字符动态切换；Code C 不与 A/B 互切；超出 ASCII 0–127 的字符拒绝编码。"
       }
     }
   ]
@@ -147,7 +147,7 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
     <label for="data">文本（ASCII 字符）</label>
     <input type="text" id="data" value="ABC-1234" style="margin-bottom:12px;" oninput="__code128Invalidate()">
     <div class="toolbar">
-      <div id="barcode_code128Presets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" id="btnCode128Download" onclick="downloadBarcodePNG()" disabled>下载 PNG</button><button class="btn" type="button" onclick="__barcode_code128Export()">导出明细 CSV</button>
+      <div id="barcode_code128Presets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" id="btnCode128Download" onclick="downloadBarcodePNG()" disabled>下载 PNG</button><button class="btn" type="button" onclick="__barcode_code128Export()">导出当前明细 CSV</button>
       <button type="button" class="btn success" id="btnCode128CopyText" onclick="copyResult()" disabled>复制条码内容</button>
       <button type="button" class="btn" id="btnCode128CopyImage" onclick="copyBarcodePNG()" disabled>复制图片</button>
     </div>
@@ -177,13 +177,13 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
 <li>物流与仓储标签：可打印 ASCII 内容适合生成快递面单与仓库周转箱条码；纯数字且长度为偶数时选择 Code C，条码更短。</li>
-<li>GS1-128 对接：在零售与医疗供应链中，Code 128 常以 FNC1 开头承载 GS1 应用标识符（如 (01) 全球贸易项目代码、(17) 有效期），需按 AI 规则解析而不是当作普通字符串。</li>
+<li>GS1-128 限制：本工具只生成普通 Code 128，不编码 FNC1 起始符，也不解析 GS1 应用标识符（AI，如 (01) GTIN、(17) 有效期）；需要 GS1-128（EAN-128）时应使用支持 AI 与 FNC1 的专用工具。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">生成</div><div class="dd-ex-body">输入可打印 ASCII 文本（如 `ABC-1234`）→ 渲染 CODE128 条码图形；加权模 103 校验符号自动计算。纯数字且长度为偶数时选择 Code C；本工具整串使用单一子集，不支持子集切换，输入框也无法输入所有控制字符。</div></div>
+<div class="dd-example"><div class="dd-ex-title">生成</div><div class="dd-ex-body">输入可打印 ASCII 文本（如 `ABC-1234`）→ 渲染 CODE128 条码图形；加权模 103 校验符号自动计算。纯数字且长度为偶数时选择 Code C；含控制字符（&lt;32）时在 A/B 之间按字符动态切换；超出 ASCII 0–127 的字符被拒绝编码。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>Code 128 的校验位怎么算？</dt><dd>加权模 103：起始符权重为 1，其后第 i 个数据符号权重为 i，把各符号值乘以权重求和后除以 103 取余，余数即校验符号的值。校验符与终止符都必须编码进条码，扫描器会自动核对其一致性。</dd>
-<dt>Code 128 有 A/B/C 三套子集，怎么选？</dt><dd>本工具为整串选择单一子集：偶数位纯数字用 C，ASCII 32–127 用 B，其余全部位于 ASCII 0–95 的内容用 A；不在同一条码内切换子集，文本输入框也不能输入所有控制字符。</dd>
+<dt>Code 128 有 A/B/C 三套子集，怎么选？</dt><dd>本工具按输入选择子集：偶数位纯数字用 C，ASCII 32–127 用 B，含控制字符（&lt;32）时在 A/B 间按字符动态切换；Code C 不与 A/B 互切；超出 ASCII 0–127 的字符拒绝编码。</dd>
 </dl>
 </div>
 </section>
@@ -237,6 +237,7 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
 
 // 生成结果只对生成时的输入有效：输入一变立即清空预览并禁用下载/复制，避免导出旧码。
 window.__code128State = null;
+window.__code128Ok = false;
 function __code128L(en,zh){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return en;}catch(e){}
   try{if(/[?&]lang=en([-_]|&|$)/i.test(location.search))return en;var hl=(document.documentElement.getAttribute('lang')||'').toLowerCase();if(hl.indexOf('en')===0)return en;}catch(e){}return zh;}
 function __code128SetEnabled(on){
@@ -244,6 +245,7 @@ function __code128SetEnabled(on){
 }
 function __code128Invalidate(){
   window.__code128State=null;
+  window.__code128Ok=false;
   var out=document.getElementById('output'); if(out) out.innerHTML='';
   __code128SetEnabled(false);
 }
@@ -273,6 +275,7 @@ function generate(){
   __code128SetEnabled(false);
   if(!res.ok){
     window.__code128State=null;
+    window.__code128Ok=false;
     const __h1='<div class="bar-text" style="color:#b91c1c;">' + escapeHtml(res.error) + '</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;
     return;
   }
@@ -291,7 +294,8 @@ function generate(){
     res.detail.symbolCount + ' 个符号 · 校验位 ' + res.detail.checksum + ' · ' +
     res.detail.widthModules + ' 模块';
   out.appendChild(info);
-  window.__code128State={inputText:text,text:res.text,canvas:canvas};
+  window.__code128State={inputText:text,text:res.text,canvas:canvas,detail:res.detail};
+  window.__code128Ok=true;
   __code128SetEnabled(true);
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -424,7 +428,8 @@ function __barcode_code128ResText(){
 }
 function __barcode_code128Score(t){
     var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    if(window.__code128Ok===false) return 0;
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting|仅支持 ASCII|超出范围|请输入条码内容|编码库尚未加载/i.test(s)) return 0;
     return 1;
 }
 function __barcode_code128Time(t){
@@ -502,17 +507,35 @@ function __barcode_code128Extras(){
     __barcode_code128Render(keys,rk,en);
 }
 function __barcode_code128Export(){
-    if (typeof TBKit === 'undefined') return;
+    var st=window.__code128State;
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
+    if(!st || st.inputText!==document.getElementById('data').value){
+        if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(en?'Generate the barcode first':'请先生成条形码','error');
+        return;
+    }
+    var d=st.detail||{};
+    function __v(x){return x==null?'':x;}
+    var rows=[
+        [en?'Item':'项目',en?'Value':'值'],
+        [en?'Input text':'输入文本',st.inputText],
+        [en?'Encoded text':'编码文本',st.text],
+        [en?'Subset':'子集',__v(d.subset)],
+        [en?'Symbols':'符号数',__v(d.symbolCount)],
+        [en?'Checksum':'校验位',__v(d.checksum)],
+        [en?'Width modules':'模块宽度',__v(d.widthModules)]
+    ];
     try{
-        var box=document.querySelector('#barcode_code128Table');
-        if(!box||!box.querySelector('tr')){
-            var snap=__barcode_code128Snap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __barcode_code128Render(keys,en?'Result':'结果',en);
+        if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.exportCsv){
+            TBKit.util.exportCsv('barcode-code128.csv',rows);
+            return;
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#barcode_code128Table','barcode-code128.csv'); } catch(e){}
+    var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');
+    try{
+        var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+        var a=document.createElement('a');
+        a.href=URL.createObjectURL(blob); a.download='barcode-code128.csv'; a.click();
+    }catch(e2){}
 }
 function __barcode_code128Presets(){
     if (typeof TBKit === 'undefined') return;
