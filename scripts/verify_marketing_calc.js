@@ -1530,8 +1530,14 @@ const CASES = [
   {
     "slug": "marketing/marketing-conversion-rate-calculator",
     "inputs": { "visitors": "1000", "conversions": "50", "totalCost": "5000", "avgOrder": "0" },
-    "expect": ["客单价为 0 时无法计算转化收入与 ROI"],
-    "ref": "客单价明确填 0 ⇒ 本批口径：0 是合法数字但此处语义无效，必须拦截给原因，不得静默按 0 收入算 ROI=-100%。留空仍视为跳过 ROI 分析。默认 avgOrder 200 ⇒ 不命中。"
+    "expect": ["转化收入 ¥0.00", "-100.0%"],
+    "ref": "客单价明确填 0 是合法金额：收入 0、成本 5000 ⇒ ROI=-100%，不再以「无法计算」拒绝；留空仍视为跳过 ROI 分析。"
+  },
+  {
+    "slug": "marketing/marketing-conversion-rate-calculator",
+    "inputs": { "visitors": "100", "conversions": "10", "totalCost": "0", "avgOrder": "5" },
+    "expect": ["¥0.00", "总花费为 0，ROI 无定义"],
+    "ref": "总花费明确填 0 是合法金额：CPA=0、收入 50；ROI 分母为 0 时显示无定义，不再拒绝整页计算。"
   },
   {
     "slug": "marketing/marketing-conversion-rate-calculator",
@@ -1642,8 +1648,8 @@ const CASES = [
 {
   slug: "marketing/marketing-conversion-rate-calculator",
   inputs: { visitors: "1000", conversions: "50", totalCost: "0", avgOrder: "200" },
-  expect: ["总花费为 0 时无需计算转化成本"],
-  ref: "本批卡1：明确填 0 与留空不同——0 花费语义上不构成有效成本，须拦截提示留空跳过，不得静默按 0 算 CPA/ROI。默认 5000 ⇒ 不命中。"
+  expect: ["CPA ¥0.00", "总花费为 0，ROI 无定义"],
+  ref: "明确填 0 花费是合法金额：CPA=0；ROI 分母为 0 时显示无定义，不再拒绝整页计算。默认 5000 ⇒ 不命中。"
 },
 {
   slug: "marketing/marketing-conversion-rate-calculator",

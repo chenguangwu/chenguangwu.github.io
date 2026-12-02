@@ -378,12 +378,10 @@ function __convErr(v){
   if(v.costRaw!==''){
     if(isNaN(v.totalCost)||!isFinite(v.totalCost))return '总花费须为有效金额（有限数值），请核对输入。';
     if(v.totalCost<0)return '总花费不能为负数，请核对输入。';
-    if(v.totalCost===0)return '总花费为 0 时无需计算转化成本；如不计算 CPA/ROI，请将总花费留空。';
   }
   if(v.aovRaw!==''){
     if(isNaN(v.avgOrder)||!isFinite(v.avgOrder))return '客单价须为有效金额（有限数值），请核对输入。';
     if(v.avgOrder<0)return '客单价不能为负数，请核对输入。';
-    if(v.avgOrder===0)return '客单价为 0 时无法计算转化收入与 ROI；如不计算 ROI，请将客单价留空。';
   }
   return '';
 }
@@ -405,7 +403,7 @@ function calc() {
   const cpa = (hasCostInput && conversions > 0) ? totalCost / conversions : null;
   const revenue = hasRevenueInput ? conversions * avgOrder : 0;
   const profit = (hasCostInput && hasRevenueInput) ? revenue - totalCost : 0;
-  const roi = (hasCostInput && hasRevenueInput) ? (profit / totalCost) * 100 : null;
+  const roi = (hasCostInput && hasRevenueInput) ? (totalCost > 0 ? (profit / totalCost) * 100 : null) : null;
 
   let level, color;
   if (cvr >= 8) { level = '优秀'; color = '#4caf50'; }
@@ -431,12 +429,11 @@ function calc() {
     ${hasCostInput && hasRevenueInput ? `
     <div class="metric-card">
       <div class="label">投资回报率 ROI</div>
-      <div class="value" style="color:${roi >= 0 ? '#4caf50' : '#f44336'};">
-        ${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%
+      <div class="value" style="color:${roi === null ? 'var(--text-light)' : (roi >= 0 ? '#4caf50' : '#f44336')};">
+        ${roi === null ? '—' : (roi >= 0 ? '+' : '') + roi.toFixed(1) + '%'}
       </div>
       <div class="sub">
-        收入 ¥${ToolBox.formatNumber(revenue, 0)} · 成本 ¥${ToolBox.formatNumber(totalCost, 0)} · 
-        ${profit >= 0 ? '盈利' : '亏损'} ¥${ToolBox.formatNumber(Math.abs(profit), 0)}
+        ${roi === null ? '总花费为 0，ROI 无定义；收入 ¥' + ToolBox.formatNumber(revenue, 0) + '，成本 ¥0.00' : '收入 ¥' + ToolBox.formatNumber(revenue, 0) + ' · 成本 ¥' + ToolBox.formatNumber(totalCost, 0) + ' · ' + (profit >= 0 ? '盈利' : '亏损') + ' ¥' + ToolBox.formatNumber(Math.abs(profit), 0)}
       </div>
     </div>
     ` : ''}
