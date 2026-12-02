@@ -259,8 +259,9 @@ const MATERIALS = [
   {name:'谷物',cn:40,type:'中碳',note:'过期粮食可堆肥'}
 ];
 
-let materials = []; // [{idx, weight}]
+let materials = []; // [{idx, weight, unknownName?}]
 let resultValid = false; // 当前 #result 是否对应最新原料配方
+let lastResult = null; // 最近一次有效计算结果，供导出复用
 
 function escapeHtml(s){return ToolBox.escHtml(s);}
 
@@ -282,10 +283,12 @@ function renderMaterialList(){
   }
   const __g2=materials.map((m,i)=>{
     const mat = MATERIALS[m.idx];
+    const unknownOpt = m.idx<0 ? `<option value="-1" selected>未知原料：${escapeHtml(m.unknownName||'未匹配')}（请重新选择）</option>` : '';
     return `<div class="material-row">
       <div>
         <label>原料</label>
         <select onchange="updateMaterial(${i},'idx',this.value)" aria-label="材料">
+          ${unknownOpt}
           ${MATERIALS.map((mm,j)=>`<option value="${j}" ${j===m.idx?'selected':''}>${escapeHtml(mm.name)} (C:N ${mm.cn}:1)</option>`).join('')}
         </select>
       </div>
@@ -310,7 +313,7 @@ function markStale(){
 
 function updateMaterial(i, key, val){
   if(key==='idx'){
-    materials[i].idx = +val;
+    if(+val>=0){ materials[i].idx = +val; delete materials[i].unknownName; }
   } else {
     materials[i].weight = Math.max(0, +val || 0);
   }
@@ -344,18 +347,25 @@ function calc(){
     return;
   }
   let totalW = 0, totalN = 0;
-  let validCount = 0;
+  let validCount = 0, unknownCount = 0;
   const details = [];
   materials.forEach((m,i)=>{
     const w = +m.weight;
     if(w <= 0 || isNaN(w)) return;
     const mat = MATERIALS[m.idx];
+    if(!mat){ unknownCount++; return; }
     const n = w / mat.cn; // 氮量代理
     totalW += w;
     totalN += n;
     validCount++;
     details.push({name:mat.name, cn:mat.cn, weight:w, carbon:w, nitrogen:n});
   });
+  if(unknownCount > 0){
+    resultValid=false; lastResult=null;
+    document.getElementById('result').innerHTML='';
+    ToolBox.showToast('含已移除或改名的未知原料，请在每行重新选择原料后再计算', 'error');
+    return;
+  }
   if(validCount === 0){
     resultValid=false;
     document.getElementById('result').innerHTML='';
@@ -481,6 +491,7 @@ function calc(){
     </div>
   `;try{ if(typeof mixCN==='number'&&isFinite(mixCN)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:mixCN,unit:'',bands:[{"lo":null,"hi":25,"label":{"zh":"碳氮比略低","en":"C/N low"},"color":"#1D4ED8"},{"lo":25,"hi":35,"label":{"zh":"理想","en":"Ideal"},"color":"#065F46"},{"lo":35,"hi":40,"label":{"zh":"略高","en":"Slightly high"},"color":"#92400E"},{"lo":40,"hi":null,"label":{"zh":"偏高","en":"High"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  lastResult = { details: details, mixCN: mixCN, totalW: totalW, totalN: totalN, status: status };
   resultValid = true;
 }
 
@@ -533,6 +544,10 @@ function saveRecipe(){
     ToolBox.showToast(i18nText('toast.msg871'),'error');
     return;
   }
+  if(materials.some(m => MATERIALS[m.idx] == null)){
+    ToolBox.showToast('含未知原料，请先重新选择原料再保存配方', 'error');
+    return;
+  }
   const recipes = getRecipes();
   // 计算当前 C:N
   let totalW=0, totalN=0;
@@ -567,9 +582,17 @@ function loadRecipe(i){
   const r = recipes[i];
   materials = r.materials.map(m=>{
     const idx = MATERIALS.findIndex(mm=>mm.name===m.name);
-    return {idx: idx>=0?idx:0, weight: m.weight};
+    if(idx>=0) return {idx: idx, weight: m.weight};
+    return {idx: -1, weight: m.weight, unknownName: m.name};
   });
   renderMaterialList();
+  const hasUnknown = materials.some(m=>m.idx<0);
+  if(hasUnknown){
+    resultValid=false; lastResult=null;
+    document.getElementById('result').innerHTML='';
+    ToolBox.showToast('配方含已移除或改名的原料，请逐行重新选择后再计算', 'warning');
+    return;
+  }
   calc();
   ToolBox.showToast('已加载配方：'+r.name,'success');
 }
@@ -719,16 +742,17 @@ function __compost_calculatorExtras(){
 }
 function __compost_calculatorExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#compost_calculatorTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__compost_calculatorSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __compost_calculatorRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#compost_calculatorTable','compost-calculator.csv'); } catch(e){}
+    if(!resultValid || !lastResult || !lastResult.details.length){
+        if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast('暂无有效配方结果，请先计算后再导出明细', 'warning');
+        return;
+    }
+    var rows=[['原料','C:N 比','重量(kg)','氮量代理','占比(%)']];
+    var lr=lastResult;
+    lr.details.forEach(function(d){
+        rows.push([d.name, d.cn+':1', d.weight.toFixed(2), d.nitrogen.toFixed(4), ((d.weight/lr.totalW)*100).toFixed(1)]);
+    });
+    rows.push(['合计', lr.mixCN.toFixed(1)+':1', lr.totalW.toFixed(2), lr.totalN.toFixed(4), '100%']);
+    try { TBKit.util.exportCsv('compost-calculator.csv', rows); } catch(e){}
 }
 function __compost_calculatorPresets(){
     if (typeof TBKit === 'undefined') return;
