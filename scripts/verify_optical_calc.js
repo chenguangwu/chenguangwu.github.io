@@ -24,6 +24,20 @@ const CASES = [
     ref: "平均 A=18.5−0.30×48=4.10；调节需求=100/30=3.33；保留 1/3=1.37；可用=2.73；Add=max(0,3.33−2.73)=0.60→量化0.25D=0.50D",
   },
   {
+    slug: "optical/anti-fatigue-design",
+    clicks: ["mode='advanced';calc();"],
+    inputs: { ampMeasured: "5.0", nearPhoria: "-4", nra: "", pra: "-2.50", workDistA: "40" },
+    expect: ["请完整填写 NRA 正相对调节"],
+    ref: "专业模式逐项必填：单项调节幅度/NRA/PRA/隐斜/工作距离缺失不得转零或回退 40cm 仍出 ADD 建议；显式输入的 0 仍合法。"
+  },
+  {
+    slug: "optical/anti-fatigue-design",
+    clicks: ["mode='advanced';calc();"],
+    inputs: { ampMeasured: "5.0", nearPhoria: "-4", nra: "2.00", pra: "-2.50", workDistA: "0" },
+    expect: ["工作距离须大于 0"],
+    ref: "专业模式工作距离域校验：距离 ≤0 使调节需求无定义，不得回退默认 40cm 出建议。"
+  },
+  {
     slug: "optical/pupil-height",
     inputs: { pupilToBottom: "18", frameB: "30" },
     expect: ["60"],
@@ -95,10 +109,22 @@ const CASES = [
     ref: "注入非默认(默认 650/50/10)：束腰半径 w₀ = 4λf/(πD) = 4×532e-9×0.08/(π×0.008) = 6.77 µm；瑞利长度 = πw₀²/λ = 2.7095e-4 m；远场发散角 = λ/(πw₀) = 2.5000e-2 rad。默认态 4.14/… 不同。"
   },
   {
+    slug: "optical/gaussian-beam-waist",
+    inputs: { lam: "650", f: "50", D: "-1" },
+    expect: ["均须大于 0"],
+    ref: "非正参数拒绝：入射光束直径 D≤0（波长/焦距同理）会算出负束腰；旧实现只查缺项。"
+  },
+  {
     slug: "optical/blue-light-filter",
     inputs: { cutoff: "450", steepness: "14" },
     expect: ["61.1%", "71.5%"],
     ref: "注入非默认(默认 430/10)：截止 450nm、陡度 14 ⇒ 有害蓝光(415-455nm)阻隔率 61.1%，有益蓝光(465-495nm)保留率 71.5%。默认态两项均不同。"
+  },
+  {
+    slug: "optical/blue-light-filter",
+    inputs: { cutoff: "560", steepness: "10" },
+    expect: ["截止波长须在 380–500 nm"],
+    ref: "上限越界拒绝：cutoff=560>500，模型未标定区间外波长，不得静默按边界计算。"
   },
   {
     slug: "optical/thin-lens-imaging",
@@ -125,6 +151,18 @@ const CASES = [
     ref: "注入非默认(默认 300/200)：f = R/2 = 150.0 mm；1/v = 1/f − 1/u ⇒ 像距 v = 225.00 mm。⚠️ 默认态 R=200 ⇒ f=100.0、v=150.00、m=−0.500 —— 裸值 150 与 −0.500 会与注入态的焦距离散值字面重合，故必须用「150.0 mm 焦距」完整标签串，且不可选 m。"
   },
   {
+    slug: "optical/mirror-imaging",
+    inputs: { u: "100", R: "200" },
+    expect: ["像趋于无穷远", "焦点处不成有限像"],
+    ref: "焦点边界：u=f=100mm 时 1/f−1/u=0，像趋于无穷远、反射光平行；旧实现倒数除零被兜底成 «—» 且仍标虚像。"
+  },
+  {
+    slug: "optical/mirror-imaging",
+    inputs: { u: "300", R: "0" },
+    expect: ["曲率半径 R 不能为 0"],
+    ref: "零曲率半径拒绝：R=0 使 f=0、v 无定义；物距 u≤0 同样拒绝，不生成误导性像距/实虚像判定。"
+  },
+  {
     slug: "optical/critical-angle",
     inputs: { n1: "1.49", n2: "1.33" },
     expect: ["63.20", "1.1203", "10.738"],
@@ -147,6 +185,24 @@ const CASES = [
     inputs: { lens: "150", frame: "220", proc: "55", misc: "30", price: "880", qty: "120", fixed: "24000" },
     expect: ["48.30%", "25.57%", "56.47"],
     ref: "注入非默认(默认 120/180/40/20/680/80/18000)：单副成本 455 元 ⇒ 毛利 425 元、毛利率 48.30%；月毛利 51,000 元、减固定成本 24,000 后营业利润 27,000 元（净利率 25.57%）；盈亏平衡销量 = 24000/425 = 56.47 副。默认态 47.50%/… 不同。"
+  },
+  {
+    slug: "optical/report-cost-profit-1",
+    inputs: { lens: "150", frame: "", proc: "55", misc: "30", price: "880", qty: "120", fixed: "24000" },
+    expect: ["请完整填写镜架成本"],
+    ref: "缺项拒绝：成本/售价/固定费用/销量缺失不得按零代入生成虚假利润；真实零（如配材 0）仍合法。"
+  },
+  {
+    slug: "optical/report-cost-profit-1",
+    inputs: { lens: "150", frame: "220", proc: "55", misc: "30", price: "880", qty: "8.5", fixed: "24000" },
+    expect: ["月销量须为整数"],
+    ref: "销量非整数拒绝：月销量以副为单位须为非负整数；负数销量同样拒绝。"
+  },
+  {
+    slug: "optical/report-cost-profit-1",
+    inputs: { lens: "-10", frame: "220", proc: "55", misc: "30", price: "880", qty: "120", fixed: "24000" },
+    expect: ["不能为负数"],
+    ref: "负金额拒绝：成本、售价、固定费用不允许负数，避免负成本虚增毛利。"
   },
   {
     slug: "optical/frame-tilt",
@@ -222,6 +278,7 @@ const CASES = [
   },
   {"slug": "optical/tinted-lens", "inputs": {"density": "60", "baseVlt": "88"}, "clicks": ["selectTint('g15');"], "expect": ["30.2% 可见光透射比 VLT 69.8% 遮光率 染色颜色： G15飞行员绿 染色浓度： 60% 基础透光率： 88% ，颜色系数： 79%", "最终VLT = 88 × 0.40 × 0.86 = 30.2%"], "ref": "独立复算：G15飞行员绿 baseVlt = 0.79；密度因子 = (100−60)/100 = 0.40；最终 VLT = 88 × 0.40 × 0.79 ÷ 92 × 100 = 30.226 ⇒ 30.2%，遮光率 = 100 − 30.2 = 69.8%；注意页面「最终VLT」串里的第三项是 colorFactor/0.92 = 0.79/0.92 = 0.86（归一化显示），实际乘的是 0.79 —— 锚同时锁住 79% 与 30.2%，二者不一致才说明公式被改。默认态（gray / 25% / 92%）为 63.7% / 36.3% / 颜色系数 85%，四锚均不命中。颜色靠顶层 currentTint + selectTint(key) 切换，clicks 驱动。 不锚「分类：N 类」——判别器回退 inputs 但保留 clicks，颜色仍是注入色，分类落在同一档 ⇒ 恒命中。"},
   {"slug": "optical/tinted-lens", "inputs": {"density": "30", "baseVlt": "95"}, "clicks": ["selectTint('blue');"], "expect": ["56.4% 可见光透射比 VLT 43.6% 遮光率 染色颜色： 蓝色 染色浓度： 30% 基础透光率： 95% ，颜色系数： 78%", "最终VLT = 95 × 0.70 × 0.85 = 56.4%"], "ref": "独立复算：蓝色 baseVlt = 0.78；密度因子 = (100−30)/100 = 0.70；最终 VLT = 95 × 0.70 × 0.78 ÷ 92 × 100 = 56.38 ⇒ 56.4%，遮光率 43.6%；归一化显示 0.78/0.92 = 0.85。与上一例互为对照：换颜色系数（0.79→0.78）、换密度（60→30）、换基础透光率（88→95），并跨 1/2 类分界。默认态不命中。 不锚「分类：N 类」——判别器回退 inputs 但保留 clicks，颜色仍是注入色，分类落在同一档 ⇒ 恒命中。"},
+  {"slug": "optical/tinted-lens", "inputs": {"density": "0", "baseVlt": "88"}, "expect": ["88.0% 可见光透射比", "未染色，等于基础透光率"], "ref": "零浓度一致性：density=0 为未染色，最终 VLT 必须等于基础透光率 88%，不再乘颜色系数；旧实现仍乘系数使结果偏低。"},
 
   // ── §7.4 零用例加固 · optical 余 4 页（探针实测取锚）────
   {
@@ -323,9 +380,9 @@ const CASES = [
       "steepness": "42"
     },
     "expect": [
-      "450nm透射比 有害蓝光阻隔率偏低(0.5%)，建议增大截止波长(≥440nm)或提高陡度。\n90 400 96 410 99 420 100 430 100 440 100 450 100 460 100 470 100 480 100"
+      "截止波长须在 380–500 nm 范围内"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"cutoff\":\"42\",\"steepness\":\"42\"}，输出区含「450nm透射比 有害蓝光阻隔率偏低(0.5%)，建议增大截止波长(≥440nm…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "越界拒绝：cutoff=42 低于 380nm，旧实现静默钳到 380 边界继续出阻隔率；现显式报区间错误并清空光谱，输入框保留原值提示用户修正。"
   },
   {
     "slug": "optical/coating-design",

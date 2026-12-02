@@ -261,10 +261,19 @@
 </div>
 <script>
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __raw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
 function fmt(n,d){d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function calc(){
+  var amtIds=[['lens','镜片成本'],['frame','镜架成本'],['proc','加工费'],['misc','其他配材'],['price','套餐售价'],['fixed','月固定费用']];
+  var qtyRaw=__raw('qty');
+  for(var _i=0;_i<amtIds.length;_i++){ if(__raw(amtIds[_i][0])===''){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请完整填写'+amtIds[_i][1]+'。</p>';return;} }
+  if(qtyRaw===''){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写月销量。</p>';return;}
   var lens=num('lens'),frame=num('frame'),proc=num('proc'),misc=num('misc'),price=num('price'),qty=num('qty'),fixed=num('fixed');
-  if(price<=0){document.getElementById('res').innerHTML='<p>请填写有效的套餐售价。</p>';return;}
+  var amt=[lens,frame,proc,misc,price,fixed];
+  for(var _j=0;_j<amt.length;_j++){ if(!isFinite(amt[_j])||amt[_j]<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">成本、售价与固定费用不能为负数。</p>';return;} }
+  if(!isFinite(qty)||qty<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">月销量不能为负数。</p>';return;}
+  if(!Number.isInteger(qty)){document.getElementById('res').innerHTML='<p style="color:var(--danger);">月销量须为整数（副）。</p>';return;}
+  if(price<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">套餐售价须大于 0。</p>';return;}
   var cost=lens+frame+proc+misc;
   var gp=price-cost;
   var gpm=gp/price*100;
@@ -440,6 +449,7 @@ function __report_cost_profit_1Extras(){
     if(keys.length>12) keys=keys.slice(0,12);
     var res=__report_cost_profit_1ResText();
     if(!res) return;
+    if(/请填写|不能为负|须为整数|须大于 0/.test(res)) return;
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();

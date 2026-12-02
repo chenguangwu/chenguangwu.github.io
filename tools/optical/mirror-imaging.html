@@ -298,14 +298,27 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['u', 'R'],["物距 u (mm)", "曲率半径 R (mm)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const u=num('u'), R=num('R');
+            if(!isFinite(u)||!isFinite(R)){ToolBox.setResult('result','<p style="color:var(--danger);">请输入有限数值。</p>');return;}
+            if(u<=0){ToolBox.setResult('result','<p style="color:var(--danger);">物距 u 须大于 0（实物距）。</p>');return;}
+            if(R===0){ToolBox.setResult('result','<p style="color:var(--danger);">曲率半径 R 不能为 0：零曲率半径无焦距。</p>');return;}
             const f=R/2;
             const denom = 1/f - 1/u;
-            let v = 1/denom, m = -v/u, real = v>0;
-            const __g2=dataGrid([
-                [(R/2).toFixed(1)+' mm', '焦距 f = R/2'],
-                [v.toFixed(2)+' mm', '像距 v'],
-                [m.toFixed(3), '放大率 m（'+(real?'实像':'虚像')+'）']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            let __g2;
+            if(Math.abs(denom) < 1e-12){
+                __g2=dataGrid([
+                    [(R/2).toFixed(1)+' mm', '焦距 f = R/2'],
+                    ['∞（像趋于无穷远）', '像距 v（焦点处反射光平行）'],
+                    ['—', '放大率 m（焦点处不成有限像）']
+                ])+'<div class="tip-box tip-info" style="margin-top:10px;">物位于焦点处，反射光平行射出，像在无穷远，不形成有限实像或虚像。</div>';
+            } else {
+                let v = 1/denom, m = -v/u, real = v>0;
+                __g2=dataGrid([
+                    [(R/2).toFixed(1)+' mm', '焦距 f = R/2'],
+                    [v.toFixed(2)+' mm', '像距 v'],
+                    [m.toFixed(3), '放大率 m（'+(real?'实像':'虚像')+'）']
+                ]);
+            }
+            ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('u').value = 300;
       document.getElementById('R').value = 200;
@@ -317,17 +330,22 @@ function __mirror_imagingExtras(){
     function __mirror_imagingRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var u=num('u'), R=num('R');
+    var tt=document.getElementById('mirror_imagingTable');
+    var valid=isFinite(u)&&isFinite(R)&&u>0&&R!==0;
+    if(!valid){ if(tt)tt.innerHTML=''; return; }
     var f=R/2;
     var denom = 1/f - 1/u;
-    var v = 1/denom, m = -v/u, real = v>0;
-    if (!isFinite(__mirror_imagingNum('u')) || !isFinite(__mirror_imagingNum('R'))) return;
+    var rows;
+    if(Math.abs(denom) < 1e-12){
+        rows=[['焦距 f = R/2', (R/2).toFixed(1)+' mm'],['像距 v（焦点处反射光平行）','∞（像趋于无穷远）']];
+    } else {
+        var v = 1/denom;
+        rows=[['焦距 f = R/2', (R/2).toFixed(1)+' mm'],['像距 v', v.toFixed(2)+' mm']];
+    }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#mirror_imagingTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['焦距 f = R/2', (R/2).toFixed(1)+' mm'],
-            ['像距 v', v.toFixed(2)+' mm'],
-        ]
+        rows: rows
     });
     TBKit.history.record({u:__mirror_imagingRaw('u'), R:__mirror_imagingRaw('R'), f:f});
     function __mirror_imagingRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
