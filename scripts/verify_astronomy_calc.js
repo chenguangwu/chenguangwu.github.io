@@ -312,6 +312,7 @@ const CASES = [
   { slug: "astronomy/solar-elevation", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/solar-elevation.html','utf8');document.getElementById('__tbProbe').textContent=(h.indexOf('输入的 UTC 偏移')>=0&&h.indexOf('太阳时=本地时间−估算时区')<0)?'SOLAR OK':'SOLAR BAD';"], expect: ["SOLAR OK"], ref: "复核失败：公式说明把手动时区写作估算时区；统一为输入的 UTC 偏移，经度估算仅作默认填充。" },
 
   { slug: "astronomy/stellar-parallax", inputs: { p: "1e-320" }, expect: ["视差过小"], ref: "复核失败：p=1e-320 取倒数溢出 Infinity 仍置 valid 并写历史；改为有限性检查、清附表、不写历史。" },
+  { slug: "astronomy/stellar-parallax", inputs: { p: "1e308" }, expect: ["视差过小"], ref: "复核重做：p=1e308 时 d=1e-308 有限、距离换算未溢出，但 p×1000（mas）=1e311 溢出 Infinity；旧检查未覆盖该换算，附表破折号仍写历史。现把 p*1000 纳入有限性守卫，判无效、清附表、不记历史。" },
   { slug: "astronomy/horizon-distance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/horizon-distance.html','utf8');var ok=h.indexOf('低高度下约 h/(4R)')>=0&&h.indexOf('相对误差约 h/(2R)')<0;document.getElementById('__tbProbe').textContent='HOR '+(ok?'OK':'BAD');"], expect: ["HOR OK"], ref: "复核失败：低高度相对误差一阶系数应为 h/(4R)，页面误写 h/(2R)。" },
   { slug: "astronomy/solar-elevation", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/solar-elevation.html','utf8');var ok=h.indexOf('默认 UTC+8')>=0&&h.indexOf('时区默认由经度估算')<0&&h.indexOf('默认按 round(经度/15) 估算')<0;document.getElementById('__tbProbe').textContent='SOLTZ '+(ok?'OK':'BAD');"], expect: ["SOLTZ OK"], ref: "复核失败：页面说明称时区默认由经度估算，实际默认 UTC+8，仅估算按钮按经度填值。" },
 
