@@ -133,7 +133,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">维氏硬度（本页代码口径）：HV=1.854×F(kgf)÷d²，试验力先由牛顿换算千克力 F(kgf)=F(N)÷9.80665，d 为压痕对角线长度（mm）；联动量：对比 kgf 基准=HV÷9.80665、压痕表面积=d²÷1.854（mm²）、对角线平方=d²。校验：两字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，漏除 9.80665 会把结果放大约 10 倍，载荷越小或压痕越大硬度值越低。</div>
+      <div class="formula-eq">维氏硬度（本页代码口径）：HV=1.854×F(kgf)÷d²，试验力先由牛顿换算千克力 F(kgf)=F(N)÷9.80665，d 为压痕对角线长度（mm）；联动量：压痕等效应力 = HV×9.80665（N/mm²，即 MPa；HV 为 kgf/mm²，乘 9.80665 仅换算为 N/mm²，不是另一个硬度制）、压痕表面积 ≈ d²÷1.854（mm²）、对角线平方 = d²。校验：F、d 必填且须大于 0；负值停止并清明细。判据：无固定分级，漏除 9.80665 会把结果放大约 10 倍，载荷越小或压痕越大硬度值越低。</div>
       <p class="formula-desc">维氏硬度由压痕对角线长度与试验力求得（F 换算为 kgf）。</p>
     </div>
 
@@ -270,7 +270,7 @@ function __tbInputGuardCore(_ids,_labels){
     return __msg;
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"d": "压痕对角线 (mm)"};
+  var __D={}; // F、d 均须正，由主计算统一提示
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -300,13 +300,15 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __isEn(){return !!(typeof TBKit!=="undefined"&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 function calcTool(){
               var __ig=__tbInputGuard(['F', 'd'],["试验力 (N)", "压痕对角线 (mm)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const F = num('F'), d = num('d');
+            if(!(F>0)||!(d>0)){ToolBox.setResult('result','<div class="info-box" style="color:var(--danger);">'+(__isEn()?'Test force F and mean diagonal d must both be greater than 0; negative force gives negative hardness and negative diagonal squares away.':'试验力 F 与压痕对角线 d 须均大于 0；负试验力会得负硬度，负对角线平方后会被掩盖。')+'</div>');return;}
             const HV = 1.854 * (F / 9.80665) / (d * d);
             const __g2=dataGrid([
                 [HV.toFixed(2), '维氏硬度 HV'],
-                [(HV * 9.80665).toFixed(4), '对比 kgf 基准'],
+                [(HV * 9.80665).toFixed(4), '压痕等效应力 HV×9.80665 (N/mm²=MPa)'],
                 [(d*d/1.854).toFixed(5), '压痕表面积 A (mm²)'],
                 [(d*d).toFixed(5), '压痕对角线平方 d² (mm²)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
@@ -323,12 +325,13 @@ function __vickers_hardnessExtras(){
     var F = num('F'), d = num('d');
     var HV = 1.854 * (F / 9.80665) / (d * d);
     if (!isFinite(__vickers_hardnessNum('F')) || !isFinite(__vickers_hardnessNum('d'))) return;
+    if (!(F>0)||!(d>0)){var __t=document.getElementById('vickers_hardnessTable');if(__t)__t.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#vickers_hardnessTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['维氏硬度 HV', HV.toFixed(2)],
-            ['对比 kgf 基准', (HV * 9.80665).toFixed(4)],
+            ['压痕等效应力 HV×9.80665 (N/mm²=MPa)', (HV * 9.80665).toFixed(4)],
             ['压痕表面积 A (mm²)', (d*d/1.854).toFixed(5)],
             ['压痕对角线平方 d² (mm²)', (d*d).toFixed(5)],
         ]

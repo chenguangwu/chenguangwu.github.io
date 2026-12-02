@@ -514,7 +514,7 @@ const CASES = [
       "d": "42"
     },
     "expect": [
-      "0.0441 对比 kgf 基准"
+      "0.0441 压痕等效应力"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"F\":\"42\",\"d\":\"42\"}，输出区含「0.0441 对比 kgf 基准」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -615,8 +615,15 @@ const CASES = [
   { slug:"materials/youngs-modulus", inputs:{"s":"200e6","eps":"-0.001"}, expect:["异号会得负模量"], ref:"应力与应变异号会得负 E，旧实现直接输出 -2e11；修复后拒绝。" },
   { slug:"materials/youngs-modulus", inputs:{"s":"0","eps":"0.001"}, expect:["无法由比值确定模量"], ref:"零应力不是分母问题，而是比值不能确定材料模量；修复后明确说明。" },
   { slug:"materials/hooke-strain", inputs:{"s":"200e6","E":"-200e9"}, expect:["弹性模量 E 须为有限正数"], ref:"负模量旧实现输出 -0.001 应变并写历史；修复后拒绝并清明细。" },
-  { slug:"materials/hooke-strain", inputs:{"s":"-200e6","E":"200e9"}, expect:["-0.00100"], ref:"压应力为负是合法输入，ε=-0.001，不应被 E 正值守卫误伤。" }
+  { slug:"materials/hooke-strain", inputs:{"s":"-200e6","E":"200e9"}, expect:["-0.00100"], ref:"压应力为负是合法输入，ε=-0.001，不应被 E 正值守卫误伤。" },
+  { slug:"materials/vickers-hardness", inputs:{"F":"-49.03","d":"0.25"}, expect:["须均大于 0"], ref:"负试验力会产生负 HV；修复后拒绝并清明细。" },
+  { slug:"materials/vickers-hardness", inputs:{"F":"49.03","d":"-0.25"}, expect:["须均大于 0"], ref:"负对角线平方后看似正常，旧实现不拦截；修复后拒绝。" },
+  { slug:"materials/fracture-toughness", inputs:{"Y":"1.12","sig":"100e6","a":"-0.01"}, expect:["均须大于 0"], ref:"负裂纹半长令 √a 无实数解，旧实现出 NaN 占位仍写明细；修复后拒绝。" },
+  { slug:"materials/fracture-toughness", inputs:{"Y":"1.12","sig":"-100e6","a":"0.01"}, expect:["压应力使裂纹闭合"], ref:"压应力下 I 型裂纹闭合，K 不适用；修复后明确拒绝而非输出负 K。" },
+  { slug:"materials/fracture-toughness", inputs:{"Y":"1.12","sig":"100e6","a":"0.01","KIC":"20"}, expect:["19.86","0.993","低于输入 K_IC"], ref:"K=1.12×100e6×√(π×0.01)=19.86 MPa√m，K/K_IC=0.993，低于输入 20。" }
 ];
+;
+;
 ;
 ;
 ;
