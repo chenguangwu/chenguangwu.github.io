@@ -314,13 +314,16 @@ function $(id){return document.getElementById(id);}
 function switchTab(t){document.querySelectorAll('.tab-btn').forEach(function(b,i){var T=['calc','guide','ref','history'];b.classList.toggle('active',T[i]===t);});document.querySelectorAll('.tab-content').forEach(function(c){c.classList.remove('active');});$('tab-'+t).classList.add('active');if(t==='history')renderHistory();}
 function renderShapes(){const __g1=SHAPES.map(function(s,i){return '<div class="shape-btn '+(i===curShape?'active':'')+'" onclick="selectShape('+i+')">'+s.icon+'<br>'+s.name+'</div>';}).join('');$('shapeGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}
 function selectShape(i){curShape=i;renderShapes();$('rectInputs').style.display=i===0?'block':'none';$('lInputs').style.display=i===1?'block':'none';$('circleInputs').style.display=i===2?'block':'none';calc();}
+function __areaClear(){var c=$('chartWrap');if(c)c.style.display='none';}
 function calc(){
-  var __ig=__tbInputGuard(['len1', 'wid1', 'lA', 'lB', 'la', 'lb', 'radius', 'rooms', 'shared'],["长度(m)", "宽度(m)", "外长A(m)", "外宽B(m)", "凹长a(m)", "凹宽b(m)", "半径(m)", "套数/房间数", "公摊率(%)"]);if(__ig){const __g2=__ig;ToolBox.setResult("result",(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));return;}
-var shape=SHAPES[curShape];var rooms=parseInt($('rooms').value);if(isNaN(rooms)||rooms<1)rooms=1;var shared=parseFloat($('shared').value);if(isNaN(shared))shared=20;if(shared<0||shared>=100){$('result').innerHTML='<p style="color:var(--danger);">公摊率须在 0%（含）到 100%（不含）之间。</p>';return;}
+  var __ig=__tbInputGuard(['len1', 'wid1', 'lA', 'lB', 'la', 'lb', 'radius', 'rooms', 'shared'],["长度(m)", "宽度(m)", "外长A(m)", "外宽B(m)", "凹长a(m)", "凹宽b(m)", "半径(m)", "套数/房间数", "公摊率(%)"]);if(__ig){const __g2=__ig;ToolBox.setResult("result",(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));__areaClear();return;}
+var shape=SHAPES[curShape];var rooms=parseInt($('rooms').value,10);if(isNaN(rooms)||rooms<1||!Number.isInteger(rooms)){$('result').innerHTML='<p style="color:var(--danger);">⚠ 套数/房间数须为不小于 1 的整数。</p>';__areaClear();return;}var shared=parseFloat($('shared').value);if(isNaN(shared))shared=20;if(shared<0||shared>=100){$('result').innerHTML='<p style="color:var(--danger);">公摊率须在 0%（含）到 100%（不含）之间。</p>';__areaClear();return;}
 var unitArea=0;
-if(shape.id==='rect'){var L=parseFloat($('len1').value)||0,W=parseFloat($('wid1').value)||0;unitArea=L*W;}
-else if(shape.id==='L'){var A=parseFloat($('lA').value)||0,B=parseFloat($('lB').value)||0,a=parseFloat($('la').value)||0,b=parseFloat($('lb').value)||0;unitArea=A*B-a*b;}
-else{var r=parseFloat($('radius').value)||0;unitArea=Math.PI*r*r;}
+function __pos(v){return isFinite(v)&&v>0;}
+if(shape.id==='rect'){var L=parseFloat($('len1').value),W=parseFloat($('wid1').value);if(!__pos(L)||!__pos(W)){$('result').innerHTML='<p style="color:var(--danger);">⚠ 矩形长度与宽度须为正数。</p>';__areaClear();return;}unitArea=L*W;}
+else if(shape.id==='L'){var A=parseFloat($('lA').value),B=parseFloat($('lB').value),a=parseFloat($('la').value),b=parseFloat($('lb').value);if(!(__pos(A)&&__pos(B)&&__pos(a)&&__pos(b))){$('result').innerHTML='<p style="color:var(--danger);">⚠ L 形各边尺寸须为正数。</p>';__areaClear();return;}if(a>=A||b>=B){$('result').innerHTML='<p style="color:var(--danger);">⚠ 凹口尺寸须小于外框尺寸。</p>';__areaClear();return;}unitArea=A*B-a*b;}
+else{var r=parseFloat($('radius').value);if(!__pos(r)){$('result').innerHTML='<p style="color:var(--danger);">⚠ 圆半径须为正数。</p>';__areaClear();return;}unitArea=Math.PI*r*r;}
+if(!__pos(unitArea)){$('result').innerHTML='<p style="color:var(--danger);">⚠ 计算所得面积须为正数，请核对尺寸。</p>';__areaClear();return;}
 var innerArea=unitArea*rooms;var sharedArea=innerArea*shared/(100-shared);var totalArea=innerArea+sharedArea;var rate=innerArea/totalArea*100;
 const __g3='<h3 style="text-align:center;margin-bottom:12px;">📐 '+shape.name+' 面积计算结果</h3>'+
 '<div class="data-grid">'+

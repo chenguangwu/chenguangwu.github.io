@@ -215,7 +215,7 @@ function updateRoom(idx,field,val){
   if(field==='name'){rooms[idx].name=val;}
   else{rooms[idx][field]=String(val);}
 }
-function getShare(){return parseFloat(document.getElementById('shareRate').value)||0;}
+function getShare(){var v=document.getElementById('shareRate').value;var t=String(v==null?'':v).trim();if(t==='')return 0;return parseFloat(t);}
 function calc(){
   var invalidIdx=-1,validCount=0;
   rooms.forEach(function(r,i){
@@ -227,28 +227,38 @@ function calc(){
       else if(invalidIdx<0){invalidIdx=i;}
     }
   });
+  var shareRaw=String(document.getElementById('shareRate').value).trim();
+  var share=shareRaw===''?0:parseFloat(shareRaw);
+  if(shareRaw!==''&&(!isFinite(share)||share<0||share>=100)){
+    lastResult='';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);font-size:13px;">⚠ 公摊率须为 0–100 之间的有效数值（不含 100%），请核对后再换算建筑面积。</p>';
+    return;
+  }
   if(invalidIdx>=0){
+    lastResult='';
     document.getElementById('res').innerHTML='<p style="color:var(--danger);font-size:13px;">⚠ 请填写第 '+(invalidIdx+1)+' 间房间的长和宽（须为正数）。</p>';
     return;
   }
   if(validCount===0){
+    lastResult='';
     document.getElementById('res').innerHTML='<p style="color:var(--danger);font-size:13px;">⚠ 请填写至少一间房间的长和宽。</p>';
     return;
   }
   var rows=[];var total=0;
   rooms.forEach(function(r,i){
-    var a=(parseFloat(r.len)||0)*(parseFloat(r.wid)||0);
+    var l=parseFloat(r.len),w=parseFloat(r.wid);
+    if(!(isFinite(l)&&l>0&&isFinite(w)&&w>0)) return;
+    var a=l*w;
     total+=a;rows.push({name:r.name||('房间'+(i+1)),area:a});
     var ra=document.getElementById('ra-'+i);
     if(ra){const __g2=a.toFixed(2)+' m²';ra.textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));}
   });
-  var share=getShare();
-  var buildArea=share>0&&share<100?total/(1-share/100):total;
+  var buildArea=share>0?total/(1-share/100):total;
   lastResult='房屋面积计算结果\n各房间面积：\n'+rows.map(function(r){return '  '+r.name+'：'+r.area.toFixed(2)+' m²';}).join('\n')+'\n套内面积：'+total.toFixed(2)+' m²\n公摊率：'+share+'%\n建筑面积：'+buildArea.toFixed(2)+' m²';
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+total.toFixed(2)+'</div><div class="label">套内面积 (m²)</div></div>'+
     '<div class="data-card"><div class="num">'+buildArea.toFixed(2)+'</div><div class="label">建筑面积 (m²)</div></div>'+
-    '<div class="data-card"><div class="num">'+rooms.length+'</div><div class="label">房间数</div></div>'+
+    '<div class="data-card"><div class="num">'+rows.length+'</div><div class="label">房间数</div></div>'+
     '</div>';
   html+='<table style="margin-top:8px;"><thead><tr><th>房间</th><th>面积 (m²)</th><th>占比</th></tr></thead><tbody>';
   rows.forEach(function(r){
@@ -261,13 +271,13 @@ function calc(){
   const __g3=html;document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){
-  if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}
+  if(!lastResult){ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'No result to copy':'暂无结果可复制','warning');return;}
   ToolBox.copyText(lastResult);
 }
 function resetAll(){
   rooms=JSON.parse(JSON.stringify(defaultRooms));
   document.getElementById('shareRate').value=25;
-  renderRooms();calc();ToolBox.showToast(i18nText(),'info');
+  renderRooms();calc();ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Reset done':'已重置','info');
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_house';}}
 function saveHistory(){
