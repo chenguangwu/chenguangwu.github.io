@@ -130,7 +130,7 @@
 <div class="formula-box">
   
   
-<div class="formula-eq">心率变异性 HRV：由 R-R 间期序列算 平均 NN、SDNN（总体标准差）、RMSSD（相邻差均方根）、pNN50（相邻差 大于50ms 占比），反映自主神经张力。</div></div>
+<div class="formula-eq">心率变异性 HRV：由 R-R 间期序列算 平均 NN、SDNN（样本标准差，分母 n−1）、RMSSD（相邻差均方根）、pNN50（相邻差 大于50ms 占比）；SDSD、CVRR 复用同一 n−1 样本标准差口径，反映自主神经张力。</div></div>
 
     <div class="input-row" style="display:block;">
       <div><label for="rrData">R-R 间期序列 (ms)</label>
@@ -271,12 +271,15 @@ function calc(){
   var meanHR=meanNN>0?(60000/meanNN):0;
   var cvrr=meanNN>0?(sdnn/meanNN*100):0;
   var missNote=P.missing>0?'<p style="font-size:12px;color:var(--warning);margin-top:6px;">⚠ 已跳过 '+P.missing+' 个空段/缺失间期（分隔位置：第 '+posStr+' 段）；缺失会改变相邻间期的邻接关系，以下指标基于剩余 '+n+' 个间期，仅供参考，建议补全数据后重算。</p>':'';
-  // 评级基于 RMSSD（短时记录，成年人粗略参考）
+  // 评级基于 RMSSD（短时记录，成年人粗略参考）；样本过少（<5 个间期）只出数学计算，不给恢复结论与训练强度建议
+  var enough=n>=5;
   var grade,gradeCls,advise;
-  if(rmssd>=60){grade='优秀';gradeCls='grade-excellent';advise='副交感张力高，恢复良好，可承受高强度训练。';}
-  else if(rmssd>=40){grade='良好';gradeCls='grade-good';advise='恢复状态较好，可正常训练。';}
-  else if(rmssd>=20){grade='一般';gradeCls='grade-pass';advise='恢复一般，建议以中低强度为主并保证睡眠。';}
-  else{grade='偏低';gradeCls='grade-fail';advise='HRV 偏低，可能疲劳或压力过大，建议休息或主动恢复。';}
+  if(enough){
+    if(rmssd>=60){grade='优秀';gradeCls='grade-excellent';advise='副交感张力高，恢复良好，可承受高强度训练。';}
+    else if(rmssd>=40){grade='良好';gradeCls='grade-good';advise='恢复状态较好，可正常训练。';}
+    else if(rmssd>=20){grade='一般';gradeCls='grade-pass';advise='恢复一般，建议以中低强度为主并保证睡眠。';}
+    else{grade='偏低';gradeCls='grade-fail';advise='HRV 偏低，可能疲劳或压力过大，建议休息或主动恢复。';}
+  }
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+meanNN.toFixed(0)+'</div><div class="label">平均NN (ms)</div></div>'+
     '<div class="data-card"><div class="num">'+meanHR.toFixed(1)+'</div><div class="label">平均心率 (bpm)</div></div>'+
@@ -289,10 +292,10 @@ function calc(){
     '<div class="data-card"><div class="num">'+sdDiff.toFixed(1)+'</div><div class="label">SDSD (ms)</div></div>'+
     '<div class="data-card"><div class="num">'+cvrr.toFixed(1)+'%</div><div class="label">CVRR</div></div>'+
     '</div>'+
-    '<div style="margin-top:10px;"><span class="grade-tag '+gradeCls+'">自主神经恢复：'+grade+'</span> <span style="font-size:12px;color:var(--text-muted);">（基于RMSSD，共'+n+'个间期）</span></div>'+
+    (enough?'<div style="margin-top:10px;"><span class="grade-tag '+gradeCls+'">自主神经恢复：'+grade+'</span> <span style="font-size:12px;color:var(--text-muted);">（基于RMSSD，共'+n+'个间期）</span></div>':'<div style="margin-top:10px;"><span class="grade-tag grade-pass">样本不足</span> <span style="font-size:12px;color:var(--text-muted);">仅 '+n+' 个间期，不足以给出恢复结论或训练强度建议；请补足至少 5 个（建议 10 个以上）有效间期后再评估。</span></div>')+
     '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">数据质量提示：指标仅基于本次连续输入的 '+n+' 个间期；伪差、漏搏、异位搏动、呼吸与记录长度都会影响 RMSSD/SDNN，结果不能用于医疗诊断。</p>'+
     missNote+
-    '<div class="info-box" style="margin-top:10px;">📌 '+advise+'</div>';try{ if(typeof rmssd==='number'&&isFinite(rmssd)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:rmssd,unit:'',bands:[{"lo":60,"hi":null,"label":{"zh":"优秀","en":"Excellent"},"color":"#065F46"},{"lo":40,"hi":60,"label":{"zh":"良好","en":"Good"},"color":"#84CC16"},{"lo":20,"hi":40,"label":{"zh":"一般","en":"Fair"},"color":"#92400E"},{"lo":null,"hi":20,"label":{"zh":"偏低","en":"Low"},"color":"#F97316"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+    (enough?'<div class="info-box" style="margin-top:10px;">📌 '+advise+'</div>':'');try{ if(enough&&typeof rmssd==='number'&&isFinite(rmssd)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:rmssd,unit:'',bands:[{"lo":60,"hi":null,"label":{"zh":"优秀","en":"Excellent"},"color":"#065F46"},{"lo":40,"hi":60,"label":{"zh":"良好","en":"Good"},"color":"#84CC16"},{"lo":20,"hi":40,"label":{"zh":"一般","en":"Fair"},"color":"#92400E"},{"lo":null,"hi":20,"label":{"zh":"偏低","en":"Low"},"color":"#F97316"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory(n,meanHR,sdnn,rmssd,pnn50);
 }
@@ -328,10 +331,9 @@ function renderHistory(){
     if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
     var html='<div class="history-list">';
     list.forEach(function(h,idx){
-      html+='<div class="history-item" data-idx="'+idx+'">'+
+      html+='<div class="history-item">'+
         '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">'+h.n+'个间期 · HR '+h.hr+'bpm</div>'+
-        '<div class="summary" style="color:var(--primary);">SDNN '+h.sdnn+' · RMSSD '+h.rmssd+' · pNN50 '+h.pnn50+'%</div></div>'+
-        '<span style="font-size:12px;color:var(--primary);">查看</span></div>';
+        '<div class="summary" style="color:var(--primary);">SDNN '+h.sdnn+' · RMSSD '+h.rmssd+' · pNN50 '+h.pnn50+'%</div></div></div>';
     });
     html+='</div>';
     const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
@@ -344,7 +346,6 @@ function restoreHistory(idx){
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(), 'info');}catch(e){}}
 document.addEventListener('DOMContentLoaded',function(){
   renderHistory();
-  document.getElementById('historyBox').addEventListener('click',function(e){var item=e.target.closest('[data-idx]');if(item)restoreHistory(parseInt(item.getAttribute('data-idx'),10));});
 });
 calc();
 
