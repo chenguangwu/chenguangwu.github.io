@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="费用 = 用量 × 单价。">Compute fuel cost from consumption, or from distance and fuel economy, and the unit fuel price, including cost per 100 km.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">燃料费用（本页代码口径）：燃料费=用量×单价（元）；联动量：单位里程费用=燃料费÷里程（元/km）、百公里油耗=用量÷里程×100（L/100km）、每升可行驶里程=里程÷用量（km/L）。里程扫描分两种假设：①固定总用量——油量不随里程变化，总费用为定值，单位里程费用随里程摊薄下降；②固定百公里油耗率——按当前输入折算 L/100km，油量随里程线性增加，总费用随里程线性增长，单位里程费用保持恒定。横轴按真实里程数值绘制。校验：三字段经输入守卫必填且须为合法数值；用量与里程须 &gt;0、单价 ≥0（单价为 0 时燃料费与两张扫描图均按零值重绘，不保留上一次非零曲线），否则提示并清空旧明细与图表。判据：无固定分级，百公里油耗与每升可行驶里程在单位换算后互为倒数。</div>
+      <div class="formula-eq">燃料费用（本页代码口径）：燃料费=用量×单价（元）；联动量：单位里程费用=燃料费÷里程（元/km）、百公里油耗=用量÷里程×100（L/100km）、每升可行驶里程=里程÷用量（km/L）。里程扫描分两种假设：①固定总用量——油量不随里程变化，总费用为定值，单位里程费用随里程摊薄下降；②固定百公里油耗率——按当前输入折算 L/100km，油量随里程线性增加，总费用随里程线性增长，单位里程费用保持恒定。横轴按真实里程数值绘制。校验：三字段经输入守卫必填且须为合法数值；用量、里程、单价均 ≥0（负值拒绝）；用量或里程为 0 时，以其为分母的派生指标标「未定义」，其余总量按零值计算，否则提示并清空旧明细与图表。判据：无固定分级，百公里油耗与每升可行驶里程在单位换算后互为倒数。</div>
       <p class="formula-desc">费用 = 用量 × 单价。</p>
     </div>
 
@@ -275,7 +275,7 @@ function __tbInputGuardCore(_ids,_labels){
     return __msg;
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"dist": "行驶里程 (km)"};
+  var __D={};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -290,11 +290,6 @@ function __tbInputGuardCore(_ids,_labels){
   var _nums=[];
   for(var _z=0;_z<_vals.length;_z++){ if(typeof _vals[_z]==='number'&&!isNaN(_vals[_z])) _nums.push(_vals[_z]); }
   if(!_nums.length) return '';
-  if(_nums.length>0){
-    var _allZero=true;
-    for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
-    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
-  }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
     if(_e2&&_e2.classList&&_e2.classList.remove)_e2.classList.remove('input-error');
@@ -311,21 +306,28 @@ function __fucValid(){
   if(qR===''||pR===''||dR==='')return false;
   var q=Number(qR),p=Number(pR),d=Number(dR);
   if(!Number.isFinite(q)||!Number.isFinite(p)||!Number.isFinite(d))return false;
-  return q>0&&d>0&&p>=0;
+  return q>=0&&d>=0&&p>=0;
+}
+function __fucRows(q,p,d){
+  var cost=q*p;
+  var perKm=d>0?(cost/d).toFixed(2):'未定义（里程为 0）';
+  var lPer100=d>0?(q/d*100).toFixed(3):'未定义（里程为 0）';
+  var kmPerL=q>0?(d/q).toFixed(3):'未定义（用量为 0）';
+  return [
+    [cost.toFixed(2),'燃料费 (元)'],
+    [perKm,'单位里程 (元/km)'],
+    [lPer100, '百公里油耗 (L/100km)'],
+    [kmPerL, '每升可行驶 (km/L)']
+  ];
 }
 function __fucClear(){['fuel_costTable','fuel_costDiff','fucChart','fucTotalChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
               var __ig=__tbInputGuard(['q', 'price', 'dist'],["燃料用量 (L)", "单价 (元/L)", "行驶里程 (km)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const q=num('q'),p=num('price'),d=num('dist');
-            if(!(q>0&&d>0)||p<0){__fucClear();var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Fuel amount and distance must be greater than 0, and price cannot be negative.':'燃料用量与行驶里程须大于 0，单价不能为负。')+'</p>');return;}
+            if(q<0||d<0||p<0){__fucClear();var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Fuel amount, distance and price cannot be negative.':'燃料用量、行驶里程与单价不能为负。')+'</p>');return;}
             const cost=q*p;
-            const __g2=dataGrid([
-                [cost.toFixed(2),'燃料费 (元)'],
-                [(cost/d).toFixed(2),'单位里程 (元/km)'],
-                [(q/d*100).toFixed(3), '百公里油耗 (L/100km)'],
-                [(d/q).toFixed(3), '每升可行驶 (km/L)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            const __g2=dataGrid(__fucRows(q,p,d));ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('q').value = '50';
       document.getElementById('price').value = '8';
@@ -343,12 +345,7 @@ function __fuel_costExtras(){
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#fuel_costTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['燃料费 (元)', cost.toFixed(2)],
-            ['单位里程 (元/km)', (cost/d).toFixed(2)],
-            ['百公里油耗 (L/100km)', (q/d*100).toFixed(3)],
-            ['每升可行驶 (km/L)', (d/q).toFixed(3)],
-        ]
+        rows: __fucRows(q,p,d)
     });
     TBKit.history.record({q:__fuel_costRaw('q'), price:__fuel_costRaw('price'), dist:__fuel_costRaw('dist'), cost:cost});
     function __fuel_costRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
