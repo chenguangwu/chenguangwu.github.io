@@ -507,6 +507,7 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "expect": ["无精子症（需离心沉淀复检确认）"],
   "ref": "L-N39 边界：浓度 0 时提示无精子症，但必须注明「需离心沉淀复检确认」（单次未见精子不能直接确诊）；TMSC=0 ⇒ 生育力受损。默认浓度 60 不命中。"
 },
+{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/semen-analysis.html','utf8');var ok=h.indexOf(\"['semen_concBar','semen_prBar','semen_analysisRefBar']\")>=0;document.getElementById('__tbProbe').textContent='SEMBAR '+(ok?'OK':'BAD');"], expect:["SEMBAR OK"], ref:"无效/缺项分支清空真实浓度与 PR 标尺宿主 semen_concBar、semen_prBar；旧实现只清不存在的 semen_analysisRefBar，旧标尺残留。" },
 {
   "slug": "clinical-lab/thyroid-function-model",
   "inputs": {
@@ -887,6 +888,12 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "ref": "蛋白空值负向断言：SG/PH 与其余 8 项全部显式置为正常值、仅 PRO 清空 → 判为「未检测」仅 1 项（蛋白质 PRO），notes 为空故走「有 1 项未检测（蛋白质 PRO）…已检测项目未见明显异常组合」；旧实现 pro='' 触发 pro!=='neg' 误报「提示蛋白尿」，新实现 tested('pro') 守卫后不报。判别器清 clicks 回到无注入态（9 项未检测）→ 输出为「有 9 项未检测（白细胞酯酶 LEU、亚硝酸盐 NIT、蛋白质 PRO…）」，两条 expect 均不出现，故无逃生项。"
 },
 {
+  slug: "clinical-lab/urinalysis-interpretation",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/urinalysis-interpretation.html','utf8');var ok=h.indexOf('g=abnormal?sel.selectedIndex:0')>=0&&h.indexOf('sel.selectedIndex>0?sel.selectedIndex:0')<0&&h.indexOf('function loadSample()')>=0;document.getElementById('__tbProbe').textContent='UACHART '+(ok?'OK':'BAD');"],
+  expect: ["UACHART OK"],
+  ref: "图表异常计数改走 classify 类别（ua-pos/ua-trace），未检测/阴性正常项 g=0，不再用 selectedIndex>0 把正常选项误计异常；并存在载入示例按钮。"
+},
+{
   "slug": "clinical-lab/urine-sediment-atlas",
   "inputs": {
     "search": "细胞"
@@ -895,6 +902,12 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     "提示肾小管坏死，见于急性肾小管坏死(ATN)、重金属中毒、肾移植排斥反应 草酸钙结晶"
   ],
   "ref": "检索「细胞」命中11条（含sig含「红细胞」的草酸钙结晶）；肾小管上皮细胞管型与草酸钙结晶在结果列表相邻（全量列表中二者相隔3条）→ 该跨卡片串仅在过滤态出现"
+},
+{
+  slug: "clinical-lab/urine-sediment-atlas",
+  clicks: ["setCat('cast');var btns=[].slice.call(document.querySelectorAll('.sed-filter'));var on=btns.filter(function(b){return b.getAttribute('aria-pressed')==='true';}).map(function(b){return b.getAttribute('data-cat');}).join(',');document.getElementById('__tbProbe').textContent='SED '+(on==='cast'?'OK':'BAD');"],
+  expect: ["SED OK"],
+  ref: "切换到「管型」分类后，仅 cast 按钮 aria-pressed=true，其余（全部/结晶/细胞/其他）同步取消选中；旧 setCat 只改 currentCat 不刷新按钮公开状态，「全部」仍标选中。"
 },
 {
   "slug": "clinical-lab/vaginal-discharge-grading",

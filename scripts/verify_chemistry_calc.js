@@ -108,10 +108,18 @@ const CASES = [
     inputs: { n: "0.5", z: "2", V: "0.25" },
     expect: ["4.0000", "4.0000"],
     ref: "N=0.5*2/0.25=4.0000" },
+{ slug: "chemistry/normality",
+    clicks: ["document.getElementById('n').value='1';document.getElementById('z').value='-2';document.getElementById('V').value='-1';calcTool();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
+    expect: ["当量数 z 须 >0"],
+    ref: "负当量因子 z=-2、负体积 V=-1 必须拦截：旧实现裸 return 不更新结果、增强路径仍算 2 eq/L 并写历史；新实现主逻辑给出错误提示，增强路径清空明细表且不写历史。" },
 { slug: "chemistry/partial-pressure",
     inputs: { x: "0.3", Pt: "100" },
     expect: ["30.00", "70.00"],
     ref: "Pi=0.3*100=30.00；其余=70.00" },
+{ slug: "chemistry/partial-pressure",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/partial-pressure.html','utf8');var ok=h.indexOf('x0<0||x0>1')>=0&&h.indexOf('总压绝压')>=0;document.getElementById('__tbProbe').textContent='PPRG '+(ok?'OK':'BAD');"],
+    expect: ["PPRG OK"],
+    ref: "图表扫描与主结果同口径排除摩尔分数>1；总压标签/守卫标注为绝对压强，避免把表压或 >100% 组成当作有效输入。" },
 { slug: "chemistry/pressure-flow-6",
     inputs: { v0: "99.9", v1: "99.9", v2: "0", v3: "100" },
     expect: ["100.00", "0.00"],
@@ -300,6 +308,11 @@ const CASES = [
       "42\n42\n42\n349.188"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\",\"P\":\"42\",\"T\":\"42\"}，输出区含「42\n42\n42\n349.188」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  { slug: "chemistry/ideal-gas-volume",
+    inputs: { n: "0", P: "101.325", T: "273.15" },
+    expect: ["0.000", "n=0 时无定义"],
+    ref: "零物质的量为合法输入：前向 V=nRT/P=0 L，不得被零分母守卫阻断；回算温度因 n=0 无定义，显示「—」并标注。"
   },
   {
     "slug": "chemistry/limiting-reagent",

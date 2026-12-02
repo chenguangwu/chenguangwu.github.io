@@ -284,6 +284,7 @@ const CASES = [
   "expect": ["补偿后的风炉等效温度低于绝对零度"],
   "ref": "输入 −270℃ 本身高于绝对零度，但减 17℃ 补偿后为 −287℃，必须拒绝输出等效温度；默认 180/17 不触发。"
 },
+{ slug:"baking/convert-temp", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/baking/convert-temp.html','utf8');var ok=h.indexOf('补偿率 = 补偿值')<0&&h.indexOf('不折算为百分比')>=0;document.getElementById('__tbProbe').textContent='CTRATE '+(ok?'OK':'BAD');"], expect:["CTRATE OK"], ref:"公式说明移除无明确定义的「热风补偿率 = 补偿值 ÷ 目标温度 ×100%」；补偿按摄氏温差直接相减、不折算百分比，切换显示单位不改变等效温度。" },
 {
   "slug": "baking/oven-temp",
   "clicks": ["document.getElementById('tempC').value='180';convertTemp('C');document.getElementById('tempC').value='';convertTemp('C');document.getElementById('__tbProbe').textContent='OVF ['+document.getElementById('tempF').value+']';"],
