@@ -11,3 +11,11 @@
 ## 受影响工具路径
 
 - `tools/surveying/vertical-curve-elev.html`
+
+## 修复记录（2026-12-02）
+
+- **问题**：两端坡度相同且 L>0 时坡差为 0，辅助表 `K=L/|g₂−g₁|` 得 `Infinity` 并尝试写入表格。
+- **位点**：`tools/surveying/vertical-curve-elev.html` `__vcExtras()` 辅助表 K 值行。
+- **改动**：坡差接近 0 时 K 值显示 `N/A（等坡直坡）`/`N/A (constant grade)`；其余高程、起止点高程计算不变。
+- **验证证据**：surveying verify 该 slug 既有 2 例全绿；内联脚本语法 ok。
+- **剩余限制**：近零坡差的敏感性提示沿用页面既有口径，未额外建模。

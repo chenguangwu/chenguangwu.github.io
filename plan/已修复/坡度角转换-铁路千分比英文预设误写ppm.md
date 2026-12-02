@@ -11,3 +11,11 @@
 ## 受影响工具路径
 
 - `tools/surveying/convert-angle-slope-1.html`
+
+## 修复记录（2026-12-02）
+
+- **问题**：铁路预设中文为「30‰ → 1.72°」，英文标签却写 `30 ppm`（百万分比，与实际相差 1000 倍）。
+- **位点**：`tools/surveying/convert-angle-slope-1.html` 预设 `labelEn`。
+- **改动**：英文预设改为 `Railway 30 per mille (‰) = 1.72 deg`；计算式与中文标签未改。
+- **验证证据**：surveying verify 该 slug 既有 2 例全绿；内联脚本语法 ok。
+- **剩余限制**：无。

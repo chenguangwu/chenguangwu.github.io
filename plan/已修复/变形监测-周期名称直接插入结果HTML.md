@@ -11,3 +11,11 @@
 ## 受影响工具路径
 
 - `tools/surveying/analysis-cycle.html`
+
+## 修复记录（2026-12-02）
+
+- **问题**：逐行周期名称未经 HTML 转义直接拼进结果表与「最大变化期」名称写入 innerHTML，含尖括号/引号/事件属性的粘贴内容会被当页面结构解析。
+- **位点**：`tools/surveying/analysis-cycle.html` 主结果表行、最大变化期名称、辅助表（`__acExtras`）行。
+- **改动**：新增 `__acEsc()` 转义 `& < > " '`；结果表周期名、maxN、辅助表周期名在所有 HTML 插值处统一转义；数值计算未改。
+- **验证证据**：surveying verify 该 slug 既有 8 例全绿；内联脚本语法 ok。
+- **剩余限制**：复制/导出走 innerText/CSV，不经过该 innerHTML 路径。

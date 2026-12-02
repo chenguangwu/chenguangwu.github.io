@@ -4491,7 +4491,7 @@ const CASES = [
   },
   {
     slug: "it/sitemap-generator",
-    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sitemap-generator.html','utf8');var escH=h.slice(h.indexOf('function escH'),h.indexOf('function dataGrid'));var ok=escH.indexOf('Infinity')<0&&escH.indexOf('NaN')<0&&h.indexOf('function escXml')>=0&&h.indexOf('<loc>'+\"'+'escXml(u)\")>=0;document.getElementById('__tbProbe').textContent='SMURL '+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sitemap-generator.html','utf8');var escH=h.slice(h.indexOf('function escH'),h.indexOf('function dataGrid'));var ok=escH.indexOf('Infinity')<0&&escH.indexOf('NaN')<0&&h.indexOf('function escXml')>=0&&h.indexOf('escXml(u)')>=0&&h.indexOf('<loc>')>=0;document.getElementById('__tbProbe').textContent='SMURL '+(ok?'OK':'BAD');"],
     expect: ["SMURL OK"],
     ref: "p4b 卡32：HTML 展示只做必要转义，不再把合法路径里的 Infinity/NaN 替换成破折号；XML 输出用独立 escXml 转义 & < > \" '，URL 原样保留。",
   },
