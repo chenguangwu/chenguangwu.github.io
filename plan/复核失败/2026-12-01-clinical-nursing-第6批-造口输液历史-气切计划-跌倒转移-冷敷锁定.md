@@ -44,3 +44,9 @@
 ## 静态复核失败补充
 
 - `tools/clinical-nursing/tracheostomy-dressing.html:309-321,393-405` 页面和复制分别按各自执行时的当天生成日期；跨午夜后复制可与页面计划相差一天。
+
+### 复核处置（2026-12-03）
+
+- **处置分类：待源码核（机械候选）**
+- **判定依据：** ## 静态复核失败补充；`tools/clinical-nursing/ostomy-bag-timing.html:686-717` 和 `tools/clinical-nursing/iv-drip-rate.html:574-606` 延迟保存期间直接导出已有历史表，未先提交待保存快照，可能导出旧值。；## 静态复核失败补充；`tools/clinical-nursing/tracheostomy-dressing.html:30
+- **去向：** 留 `plan/复核失败/` 原位，未移动、未改工具源码；本批注为静态诊断，未逐条真机复现。
