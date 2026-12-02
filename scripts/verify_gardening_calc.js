@@ -377,6 +377,12 @@ const CASES = [
     "ref": "盆形选项由裸 div 改为 button + aria-pressed，容器 role=radiogroup，selectShape 同步 pressed 状态并补 focus-visible；探针核验 4 个按钮、pressed 真/假、radiogroup 与焦点样式。"
   },
   {
+    "slug": "gardening/pot-capacity",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/pot-capacity.html','utf8');var draft=h.indexOf('const __potDrafts={}')>=0&&h.indexOf('__potSnapshotDraft()')>=0;var keep=h.indexOf('if (s === currentShape) return;')>=0;document.getElementById('__tbProbe').textContent='POTDRAFT '+(draft&&keep?'OK':'BAD')"],
+    "expect": ["POTDRAFT OK"],
+    "ref": "切换形状前快照当前形状尺寸草稿，切回按草稿回填；重复点击当前形状直接返回不重建。探针核验草稿缓存、快照调用与同形状早退位点。"
+  },
+  {
     "slug": "gardening/watering-schedule",
     "clicks": ["document.getElementById('potSize').value='';var copied='';var orig=ToolBox.copyText;ToolBox.copyText=function(t){copied=t;};copyPlan();ToolBox.copyText=orig;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/watering-schedule.html','utf8');var ok=h.indexOf('function planInputsValid')>=0&&h.indexOf('function copyPlan')>=0;document.getElementById('__tbProbe').textContent='WATERGUARD '+((copied===''&&ok)?'OK':'BAD copied='+(copied?'Y':'N'))"],
     "expect": ["WATERGUARD OK"],

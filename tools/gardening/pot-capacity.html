@@ -285,6 +285,7 @@ button.shape-btn { font: inherit; color: inherit; text-align: center; }
 ToolBox.initToolTheme();
 
 let currentShape = 'cylinder';
+const __potDrafts={};
 
 const SOIL_DENSITY = 1.2;   // g/cm³ 营养土
 const GRAVEL_DENSITY = 1.5; // g/cm³ 陶粒
@@ -341,6 +342,8 @@ const SHAPES = {
 function escapeHtml(s){return ToolBox.escHtml(s);}
 
 function selectShape(s) {
+  if (s === currentShape) return;
+  __potSnapshotDraft();
   currentShape = s;
   document.querySelectorAll('.shape-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed','false'); });
   var sel=document.querySelector(`[data-shape="${s}"]`);
@@ -364,12 +367,19 @@ function applyPotPreset(kind) {
     const el = document.getElementById(f);
     if (el) el.value = p.fields[f];
   }
+  __potSnapshotDraft();
   calc();
 }
 
+function __potSnapshotDraft(){
+  var fields=SHAPES[currentShape].fields, d={};
+  fields.forEach(function(f){ var e=document.getElementById(f.id); if(e) d[f.id]=e.value; });
+  __potDrafts[currentShape]=d;
+}
 function renderInputs() {
+  const draft=__potDrafts[currentShape]||{};
   const __g1=SHAPES[currentShape].fields.map(f =>
-    `<div class="input-row"><label for="${f.id}">${f.label}</label><input type="number" id="${f.id}" value="${f.value}" min="0.1" step="0.1" oninput="calc()" placeholder="如 ${f.value}"></div>`
+    `<div class="input-row"><label for="${f.id}">${f.label}</label><input type="number" id="${f.id}" value="${draft[f.id]!=null?draft[f.id]:f.value}" min="0.1" step="0.1" oninput="calc()" placeholder="如 ${f.value}"></div>`
   ).join('');document.getElementById('inputs').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
