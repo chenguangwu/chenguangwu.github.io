@@ -773,6 +773,13 @@ const CASES = [
     expect: ["「物质的量 n（mol）」必须大于 0。"],
     ref: "第70批：求压强时负 n 与负 T 相乘可得正压强；现逐项校验 n/V/T/P 必须为正（T 另要求开尔文绝对温度），负值组合在进入乘法前即拒绝。默认标准条件不命中。"
   },
+  {
+    slug: "science/calc-2",
+    inputs: { solveFor: "P", V: "0.000001", n: "1", T: "300", gasR: "8.314" },
+    clicks: ["calc();"],
+    expect: ["求解压强超出约 10 MPa"],
+    ref: "求压强：n=1、T=300 K、V=1e-6 m³ ⇒ P≈2.4942×10⁹ Pa，超过约 10 MPa 常用上限；求解出的高压结果必须给理想气体近似失效提示，不能只对已知量做范围校验。"
+  },
 
   // ---- BATCH252：经典力学 / 电磁 / 周期族（8 例，全部「手算可复算」） ----
   // 【判据】这一族几乎全是「公式 + 单位量」直算，且页面默认参数各不相同 ⇒ 首轮 8 例里 7 例直接过，
@@ -866,6 +873,12 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/voltage-divider-calculator.html','utf8');var seg=h.slice(h.indexOf('id=\"dividerDiagram\"'),h.indexOf('Vout 为 R2'));var i1=seg.indexOf('Vin'),i2=seg.indexOf('[ R1 ]'),i3=seg.indexOf('Vout'),i4=seg.indexOf('[ R2 ]'),i5=seg.indexOf('GND');document.getElementById('voutDesired').value='VD_DIAG_'+((i1>=0&&i1<i2&&i2<i3&&i3<i4&&i4<i5&&seg.indexOf('┬── R1')<0)?'OK':'BAD');"],
     expect: ["VD_DIAG_OK"],
     ref: "示意图连接关系：正确拓扑是 Vin—R1—Vout—R2—GND 串联、Vout 取 R2 对 GND 电压；旧字符图把 Vin/Vout 画在 R2 两端且 Vout 直连 GND，与 Vout=Vin·R2/(R1+R2) 矛盾。探针按文本顺序断言 Vin→R1→Vout→R2→GND 且无旧并联双竖线；默认态无该标记。"
+  },
+  {
+    slug: "science/voltage-divider-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/voltage-divider-calculator.html','utf8');var ok=h.indexOf('r1:Number(R1.toPrecision(6))')>=0&&h.indexOf('r2:Number(R2.toPrecision(6))')>=0&&h.indexOf('Math.round(R1)')<0;document.getElementById('__tbProbe').textContent='VDHIST '+(ok?'OK':'BAD');"],
+    expect: ["VDHIST OK"],
+    ref: "历史快照的 R1/R2 保留 6 位有效数字，不再 Math.round 把 0.1/0.2 Ω 抹成 0；回放恢复后电阻仍为正值，重算与原历史一致。"
   },
   {
     slug: "science/led-resistor-calculator",
