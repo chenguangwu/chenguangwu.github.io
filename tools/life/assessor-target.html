@@ -212,12 +212,14 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+var __assessorOk=false;
 function calc(){
   function req(id){var raw=String(document.getElementById(id).value).trim();if(raw==='')return null;var v=parseFloat(raw);return isFinite(v)?v:null;}
   var tr=req('traffic'),cm=req('competitors');
   var po=req('population'),rt=req('rent');
   var sa=req('shopArea'),vs=req('visibility');
   if(tr===null||cm===null||po===null||rt===null||sa===null||vs===null){
+    __assessorOk=false;
     document.getElementById('res').innerHTML='<p style="color:var(--danger);" data-zh="请填写全部 6 项有效数值">Please fill in all 6 fields with valid numbers.</p>';
     return;
   }
@@ -232,6 +234,7 @@ function calc(){
   if(!Number.isInteger(po)) bad.push('常住人口须为整数');
   if(vs<1||vs>10) bad.push('可见性须在 1–10 之间');
   if(bad.length){
+    __assessorOk=false;
     document.getElementById('res').innerHTML='<p style="color:var(--danger);">输入不合法：'+bad.join('；')+'。请修正后再评分，负数或越界值不会按 0 继续计算。</p>';
     return;
   }
@@ -265,7 +268,7 @@ function calc(){
   h+='<p>综合评分：<strong style="font-size:22px;color:'+color+';">'+total.toFixed(1)+'/100</strong></p>';
   h+='<p>选址评级：<strong style="color:'+color+';">'+grade+'</strong></p>';
   h+='<div class="tip-box '+(total>=60?'tip-success':total>=45?'tip-warn':'tip-error')+'" style="margin-top:8px;">'+(total>=60?'选址条件良好。':total>=45?'部分条件一般，需综合评估。':'选址条件不佳，建议另选位置。')+'</div>';
-  const __g1=h;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const __g1=h;__assessorOk=true;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyReport(){ToolBox.copyText(document.getElementById('res').innerText, i18nText('msg627'));}
 calc();
@@ -350,6 +353,7 @@ function __assessor_targetSnap(){
     return out;
 }
 function __assessor_targetResText(){
+    if(!__assessorOk) return '';
     var r=document.getElementById('res');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
@@ -384,6 +388,8 @@ function __assessor_targetRender(keys,rk,en){
         TBKit.history.mount('#assessor_targetHist',function(rec){
             __assessor_target_skip=true;
             try{
+                // 先清空全部输入再回填记录，避免记录中省略的空字段沿用当前表单值
+                ['traffic','competitors','population','rent','shopArea','visibility'].forEach(function(id){var e0=document.getElementById(id);if(e0)e0.value='';});
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
