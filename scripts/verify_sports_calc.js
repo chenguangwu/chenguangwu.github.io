@@ -19,6 +19,7 @@ const CASES = [
   { slug: "sports/wangqiudefenlvfenxi", inputs: { rt: "110", rw: "80" }, expect: ["接发球得分不能超过接发球总分"], ref: "接发球得分不能超过剩余分数。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { rt: "-5" }, expect: ["全场总得分需 ≥0"], ref: "全场总分负值须入错误列表并中止，不再视作缺失继续计算。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { ace: "1.5" }, expect: ["ACE 数须为整数"], ref: "ACE 计数项不接受小数。" },
+  { slug: "sports/wangqiudefenlvfenxi", inputs: { total: "10", bpFace: "100", bpSave: "100" }, expect: ["面对破发点数不能超过总发球分"], ref: "p4j：破发点面对数本身也是发球分，不可能超过总发球分；10 个发球分面对 100 个破发点须跨字段拦截并中止，不再计入挽救率。" },
   { slug: "sports/convert-time", inputs: { s: "600", b: "", r: "1200" }, expect: ["请填写游泳、骑车、跑步分段时间"], ref: "缺失分段留空不按 0 计，须提示缺项并清空结果。" },
   { slug: "sports/estimate-35", inputs: { intake: "-1" }, expect: ["补液量和排尿量不能为负数"], ref: "负补液量不得生成建议。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { tpm: "-1" }, expect: ["统计数据不能为负数"], ref: "负三分命中数不得生成命中率。" },
@@ -99,6 +100,7 @@ const CASES = [
     expect: ["55.8", "优秀 体能等级"],
     ref: "去默认化：Cooper VO2max = (3000−504.9)/44.73 = 55.75 → 55.8 ml/kg/min，等级跨到「优秀」。默认 2400 → 42.4（一般）。注意「优秀」二字在页面静态参考标准表里已出现，单独用会被默认态命中，必须与「体能等级」绑成连续串",
   },
+  { slug: "sports/estimate-tester", inputs: { method: "0", distance: "3000", age: "250", weight: "-10" }, expect: ["年龄须为 5–100 岁之间的整数"], ref: "p4j：年龄 250 越界、体重 -10 负值；原代码 ||25/||70 兜底会产生负最大心率与负摄氧量，现年龄守卫先拦截并中止。" },
 
   // ── 心率储备（Karvonen）────────────────────────────────────
   {
@@ -190,6 +192,9 @@ const CASES = [
   { slug: "sports/sports-calculator", inputs: { "slope-deg": "90" },
     expect: ["角度接近或等于 90° 时坡度百分比趋于无穷"],
     ref: "SF-N59：tan(90°) 奇点，原式输出 1.63e18% 并标「黑道（专家）」；input max 也由 90 收紧为 89。注入 90（绕过 max 属性）命中提示并清空百分比框。默认未填角度 ⇒ 零逃生。" },
+  { slug: "sports/sports-calculator", inputs: { "slope-pct": "-50" },
+    expect: ["坡度百分比需在 0–200% 之间"],
+    ref: "p4j：原百分比方向接受负值，-50% 转成约 -26.6° 却被 pct<25 标为绿道初级；现负百分比与角度方向守卫一致，越界即提示、清空角度框且不评级。默认未填 ⇒ 零逃生。" },
   { slug: "sports/detector-14", inputs: { hr3: "" },
     expect: ["请填写全部 5 级强度下的心率"],
     ref: "SF-N63（缺项分支）：原 `+value||0` 把空框变 0 参与增量计算，拐点会定位到错误级别。现 5 级必须全为有效正数。注入空 hr3 命中提示；默认 5 项齐全且**等增量**（100/120/140/160/180）走「无法判定」分支（该分支文案与默认态同形，不宜作 expect，避免逃生，已由移交文件记录实测 blob）。" },
@@ -1550,10 +1555,9 @@ const CASES = [
       "sleeper-type": "normal"
     },
     "expect": [
-      "17°C 目标下限温度 (含3°C余量)",
-      "+15°C 保温余量（环境 − 下限温度）"
+      "环境温度须在 −40–20℃ 之间"
     ],
-    "ref": "SF-N37 起普通型预留 3°C 余量：注入 temp=20（页面夹取到上限 20）、normal ⇒ 目标下限 = 20−3 = 17°C，推荐 +10°C 夏季（下限 5 ≤ 17），保温余量 = 20−5 = +15°C。原断言（目标下限 20°C + 自动补强 blob）已随 SF-N37 同批改写。默认 temp=5 ⇒ 目标 2°C、推荐 +5°C 三季、余量 +5°C，两串均不命中 ⇒ 零逃生。"
+    "ref": "p4j：原用例注入 temp=42 并锚「夹取到上限 20」的计算结果，那正是缺陷本身（越界被静默截断并回写滑块后按边界推荐）。现数字框越界即停算并提示、不清旧推荐被覆盖；默认 temp=5 不含该串 ⇒ 强判别。"
   },
   {
     "slug": "sports/simulator-18",
