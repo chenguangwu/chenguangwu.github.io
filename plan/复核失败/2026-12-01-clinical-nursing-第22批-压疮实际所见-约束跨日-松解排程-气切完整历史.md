@@ -28,3 +28,5 @@
 
 - `tools/clinical-nursing/tracheostomy-dressing.html:475-485,503-510` 表头过滤 __planJson，行数据仍输出该键，完整结果落入无表头列，历史及导出字段错位。临床内容须专业核验。
 - 本次为静态复核，未运行项目代码或作验收结论。
+
+- 补充复核：`tools/clinical-nursing/restraint-duration.html:391,654-663` 松解计划导出不含约束类型，未满足原卡要求。临床流程须专业核验。
