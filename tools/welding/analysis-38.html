@@ -250,8 +250,8 @@ function __tbInputGuardCore(_ids,_labels){
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
     return __msg;
   }
-  // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"cur": "cur", "volt": "volt"};
+  // 本页 cur/volt 是乘数不是分母，0 值由 calc() 按“须为正”明确拒绝
+  var __D={};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -286,19 +286,21 @@ var U=parseFloat(document.getElementById("volt").value);
 var v=parseFloat(document.getElementById("spd").value);
 var T0=parseFloat(document.getElementById("pre").value);
 var ef=parseFloat(document.getElementById("eff").value);
-if(isNaN(I)||isNaN(U)||isNaN(v)||v<=0){document.getElementById("res").innerHTML="<p>请输入有效的电流、电压与焊接速度</p>";return;}
-if(isNaN(T0)) T0=20;
-if(isNaN(ef)||ef<=0||ef>1) ef=0.8;
+if(!isFinite(I)||I<=0||!isFinite(U)||U<=0||!isFinite(v)||v<=0){document.getElementById("res").innerHTML="<p>请输入有效的正电流、正电压与正焊接速度。</p>";return;}
+if(!isFinite(T0)||T0<0||T0>=500){document.getElementById("res").innerHTML="<p>预热温度须在 0–499 °C：本模型以 500 °C 为 t8/5 起点，T₀ ≥ 500 °C 时分母为零或为负，结果无意义。</p>";return;}
+if(!isFinite(ef)||ef<=0||ef>1){document.getElementById("res").innerHTML="<p>热效率 η 须在 0–1 之间（不含 0）；本页不会把无效热效率静默改成 0.8。</p>";return;}
 var lam=0.025;
 var Q=ef*U*I/v;
 var t85=Q/(2*Math.PI*lam)*(1/(500-T0)-1/(800-T0));
+if(!isFinite(t85)||t85<=0){document.getElementById("res").innerHTML="<p>当前参数下 t8/5 非正或非有限，超出模型适用区间，已停止给出结论。</p>";return;}
 var cr=300/t85;
-var judge=t85<8?"冷却偏快，注意淬硬组织与冷裂风险":(t85<=25?"冷却速度适宜":"冷却偏慢，热影响区晶粒粗化、韧性下降");
-var h="<p>热输入：<strong>"+Q.toFixed(2)+" J/mm</strong></p>";
+var judge=t85<8?"冷却偏快（估算）：可能形成淬硬组织，冷裂风险需结合钢种/碳当量/厚度评定":(t85<=25?"落在本页参考区间（估算）：仍须按钢种与接头要求确认":"冷却偏慢（估算）：可能晶粒粗化、韧性下降，需结合材料与相变条件评定");
+var h="<p>采用参数：I = <strong>"+I+" A</strong>，U = <strong>"+U+" V</strong>，v = <strong>"+v+" mm/s</strong>，T₀ = <strong>"+T0+" °C</strong>，η = <strong>"+ef+"</strong></p>";
+h+="<p>热输入：<strong>"+Q.toFixed(2)+" J/mm</strong></p>";
 h+="<p>t8/5 冷却时间：<strong>"+t85.toFixed(2)+" s</strong></p>";
 h+="<p>平均冷却速率：<strong>"+cr.toFixed(2)+" °C/s</strong></p>";
-h+="<p>组织与风险判定：<strong>"+judge+"</strong></p>";
-h+="<p style='font-size:12px;color:var(--text-muted);margin-top:8px;'>热输入 Q = ηUI ÷ v（J/mm）；厚板三维传热下 t8/5 = Q ÷ (2πλ) × [1/(500−T₀) − 1/(800−T₀)]，λ 取 0.025 J/(mm·s·K)；平均冷却速率 = 300 ÷ t8/5。</p>";
+h+="<p>区间提示（估算，非组织/裂纹最终判定）：<strong>"+judge+"</strong></p>";
+h+="<p style='font-size:12px;color:var(--text-muted);margin-top:8px;'>热输入 Q = ηUI ÷ v（J/mm）；厚板三维传热下 t8/5 = Q ÷ (2πλ) × [1/(500−T₀) − 1/(800−T₀)]，λ 取 0.025 J/(mm·s·K)；平均冷却速率 = 300 ÷ t8/5。适用前提：T₀ &lt; 500 °C、厚板三维传热、单一热源；钢种、板厚、相变与多道焊会改变结果。</p>";
 const __g3=h;document.getElementById("res").innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
