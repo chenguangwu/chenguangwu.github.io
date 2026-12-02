@@ -1053,6 +1053,43 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     ref: '独立复算：INR=(50/12)^1≈4.17 ⇒ \'4.17 INR 国际标准化比值\'（状态\'高于目标\'）。默认态无 4.17。'
   },
   {
+    slug: "clinical-lab/coagulation-inr",
+    inputs: {},
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/clinical-lab/coagulation-inr.html','utf8');var g=fs.readFileSync(process.cwd()+'/guides/coagulation-inr-guide.html','utf8');var ix=fs.readFileSync(process.cwd()+'/tools/clinical-lab/index.html','utf8');var bad=[h,g,ix].filter(function(x){return x.indexOf('互转')>=0||x.indexOf('Convert between PT')>=0||x.indexOf('PT/APTT/INR')>=0;});var ok=bad.length===0&&h.indexOf('由 PT、对照 PT 与 ISI 计算 INR')>=0;document.getElementById('__tbProbe').textContent='INRCOPY '+(ok?'OK':'BAD');"],
+    expect: ["INRCOPY OK"],
+    ref: "复核重做：SEO/简介/指南/分类卡宣传 PT/APTT/INR 互转，实际仅 PT↔INR 正反换算与 APTT 比值；临床不成立的互转不添加。页面 meta、index 卡、指南、i18n 源统一为实际功能口径；源码探针断言旧互转表述在三文件均移除。"
+  },
+  {
+    slug: "clinical-lab/coagulation-inr",
+    inputs: { pt: "36", ptNormal: "12", isi: "1" },
+    expect: ["3.00 INR 国际标准化比值", "达标 ✓"],
+    ref: "边界复算：INR=(36/12)^1=3.00，目标上限 3.0 应按闭区间判为达标（主结果与标尺一致）；标尺 _refBands 已保留 hiInc，3.00 不再被左闭右开误判为偏高。"
+  },
+  {
+    slug: "clinical-lab/coagulation-inr",
+    inputs: { pt: "24", ptNormal: "12", isi: "1" },
+    expect: ["2.00 INR 国际标准化比值", "达标 ✓"],
+    ref: "边界复算：INR=(24/12)^1=2.00，目标下限 2.0 闭区间判达标；不与默认态 1.21 混。"
+  },
+  {
+    slug: "clinical-lab/coagulation-inr",
+    inputs: { pt: "37.2", ptNormal: "12", isi: "1" },
+    expect: ["3.10 INR 国际标准化比值", "高于目标 - 出血风险增加"],
+    ref: "边界复算：INR=(37.2/12)^1=3.10>3.0，判高于目标；确认仅越过上界才告警。"
+  },
+  {
+    slug: "clinical-lab/coagulation-inr",
+    inputs: { pt: "", ptNormal: "", isi: "", inrIn: "", aptt: "", apttNormal: "" },
+    expect: ["请至少填齐一组计算所需输入"],
+    ref: "空态：全部清空后不再静默留空，给出缺项提示；旧结果与旧标尺在 calc 开头清空（_rb.innerHTML=''）。空态不判数值 0。"
+  },
+  {
+    slug: "clinical-lab/coagulation-inr",
+    inputs: { inrIn: "2.5", ptNormal: "", isi: "", pt: "" },
+    expect: ["请至少填齐一组计算所需输入"],
+    ref: "反算分支缺对照 PT/ISI 时不再静默：inrIn 有值但 ptN、isi 空 → 提示填齐，不出反算结果。"
+  },
+  {
     slug: "clinical-lab/blood-gas-analysis",
     inputs: { ph: "7.25", paco2: "28", hco3: "12", pao2: "95", na: "140", cl: "100" },
     expect: ["预期PaCO2 = 1.5×12 + 8 = 26.0 ±2 mmHg 实测PaCO2(28)在预期范围内，代偿充分，为单纯代酸。"],

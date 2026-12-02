@@ -295,7 +295,15 @@ function __ndErfc(x){
 }
 function __ndPhi(z){ return z>=0 ? 1-0.5*__ndErfc(z/Math.SQRT2) : 0.5*__ndErfc(-z/Math.SQRT2); }
 function __ndTail(z){ return z>=0 ? 0.5*__ndErfc(z/Math.SQRT2) : 1-__ndPhi(z); }
+function __ndDensity(z){ return Math.exp(-z*z/2)*0.3989422804014327; }
 function __ndInterval(z1,z2){
+  if(!(z2>z1)) return 0;
+  var mid=(z1+z2)/2, half=(z2-z1)/2;
+  // 近中心的窄区间：用密度 × 宽度（含二阶修正）积分近似，避免两个近 0.5 的尾概率/CDF 相减归零。
+  if(Math.abs(mid)<=2 && half<=0.25){
+    var mom=(z1*z1+z1*z2+z2*z2)/6;
+    return __ndDensity(mid)*(z2-z1)*(1-mom);
+  }
   // 按所在半轴选择尾概率相减，避免两个接近 1 的 CDF 相减产生消减误差。
   if(z1>=0) return __ndTail(z1)-__ndTail(z2);
   if(z2<=0) return __ndPhi(z2)-__ndPhi(z1);
@@ -323,8 +331,9 @@ const mu = readNum('mu');
   const p=__ndInterval(za,zb);
   html += `<p>${__ndL('Interval probability','区间概率')}：<strong style="font-size:18px;color:var(--primary);">${__ndFmtPct(p*100)}</strong></p>`;
   html += `<p>${__ndL('Probability outside interval','区间外概率')}：<strong style="font-size:18px;color:var(--primary);">${__ndFmtPct((1-p)*100)}</strong></p>`;
-  if(p===0){var __ndEq=(a===b);html += '<p style="color:var(--text-muted);font-size:12px;">'+__ndL(__ndEq?'The endpoints are equal, so the interval has zero width and the probability is exactly 0 for a continuous distribution.':'This finite interval has positive probability, but the floating-point result underflows to 0; report it as “below the representable range”, not as an exact zero.',__ndEq?'端点相等，区间宽度为 0，连续分布下概率确为精确 0。':'该有限区间概率为正，但浮点计算下溢为 0；应表述为“小于可表示范围”，不能称为精确 0。')+'</p>';}
+  if(p===0 && a===b){html += '<p style="color:var(--text-muted);font-size:12px;">'+__ndL('The endpoints are equal, so the interval has zero width and the probability is exactly 0 for a continuous distribution.','端点相等，区间宽度为 0，连续分布下概率确为精确 0。')+'</p>';}
   html += '<p style="color:var(--text-muted);font-size:12px;">'+__ndL('Very small probabilities use scientific notation (5 decimals); ordinary probabilities use 6 significant figures, so exact 0 is distinguishable from rounding.','小概率使用科学计数法（5 位小数），常规概率按 6 位有效数字显示，便于区分精确 0 与舍入。')+'</p>';
+  if(p===0 && a!==b){html += '<p style="color:var(--text-muted);font-size:12px;">'+__ndL('The finite interval has a positive probability, but the result was lost to floating-point cancellation or underflow; recompute with a more stable method instead of calling it an exact zero.','该有限区间概率为正，但受浮点相消或下溢影响结果为 0；应以更稳定的方式复算，不能称为精确 0。')+'</p>';}
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {

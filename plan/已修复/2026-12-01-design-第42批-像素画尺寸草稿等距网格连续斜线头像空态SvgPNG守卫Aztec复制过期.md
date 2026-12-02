@@ -47,3 +47,24 @@
 - 等距网格：`isometric-grid.html:227-235`，size=10、线宽 5 时周期为 `max(6,5)=6`，30° 渐变同方向相邻线的水平间距为 12，而不是标称的 10。
 - SVG 转 PNG：`svg-to-png.html:348-355,370-374,464-480`，生成成功后复制失败会显示 Base64 回退文本框；随后修改尺寸或输入非法值虽清除状态并禁用按钮，却未清除旧文本框，仍可手动复制旧结果。
 - Aztec：`aztec-code.html:376-379`，`navigator.clipboard` 不存在时会同步抛错，无法进入 `.catch` 显示提示。
+
+## 修复记录（2026-12-02）
+
+### 原问题（复核残留 4 项）
+1. pixel-art-generator：撤销尺寸切换直接覆盖返回当前尺寸后未保存的修改，未存回草稿。
+2. isometric-grid：size=10、lw=5 时周期 `max(lw+1, 0.5s)=6`，30° 线水平间距 12≠标称 10。
+3. svg-to-png：复制失败的 Base64 回退文本框在后续改尺寸/非法输入后未清除，仍可手动复制旧结果。
+4. aztec-code：`navigator.clipboard` 不存在时访问 `.writeText` 同步抛 TypeError，进不了 `.catch` 提示。
+
+### 修复位点
+- `tools/design/pixel-art-generator.html` `undoResize()`：恢复快照前先把当前网格按当前尺寸存回 `__pxDrafts[size]`。
+- `tools/design/isometric-grid.html` `generate()`：周期取 `s/2`；`effLw=min(lw, max(1, gap-1))` 保证透明带 ≥1；水平间距=2×周期=s。
+- `tools/design/svg-to-png.html`：抽 `__stpClearFallback()`，输入/change 监听与 `fail()` 均调用移除旧回退框。
+- `tools/design/aztec-code.html` `copyResult()`：剪贴板存在性检查 + try/catch 包裹，缺剪贴板走失败 alert。
+
+### 验证证据
+- design verify：isometric-grid / svg-to-png / aztec-code / pixel-art-generator 共 25/25 通过。
+- 新回归：iso size=10/lw=5 输出 `transparent 4px 5px`（旧码 5px 6px）；STPFB/AZCLIP/PXUNDO 源码探针 OK。
+
+### 剩余限制
+- 头像空态、连续斜线初版修复、画布上限守卫等本卡已覆盖项本轮未重复改动；verify 桩无真实 Event/剪贴板环境，回退框移除以源码探针断言，未做真机点击。

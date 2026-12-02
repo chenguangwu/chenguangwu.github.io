@@ -104,6 +104,12 @@ const CASES = [
     expect: ["95.450", "4.550"],
     ref: "z = ±2；P = [Φ(2) − Φ(−2)]×100 = 95.450%；区间外 = 4.550%",
   },
+  {
+    slug: "statistics/statistics",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics.html','utf8');var ok=h.indexOf('function __ndDensity')>=0&&h.indexOf('half<=0.25')>=0&&h.indexOf('密度 × 宽度')>=0&&h.indexOf('相消或下溢')>=0&&h.indexOf('小于可表示范围')<0;document.getElementById('__tbProbe').textContent='NDNORM '+(ok?'OK':'BAD');"],
+    expect: ["NDNORM OK"],
+    ref: "复核重做：za=1e-308、zb=2e-308，真实 P≈3.99e-309 双精度可表；旧尾概率在近 0.5 处相消归零，页面误判为低于可表示范围。近中心窄区间改密度×宽度（含二阶修正）积分近似；回退提示区分相消与下溢，不再断言「小于可表示范围」。源码探针断言 __ndDensity/窄区间分支/新提示存在、旧表述已移除；隔离桩复算 P=3.98942e-309。",
+  },
   // ── 二项 PMF（P(X=k) = C(n,k)pᵏ(1−p)^(n−k)）─────────────────────
   {
     slug: "statistics/binomial-pmf",
@@ -1355,6 +1361,12 @@ const CASES = [
     inputs: { n1: "2.5" },
     expect: ["每组样本量必须是"],
     ref: "SMS-7：小数样本量旧实现被 num() 放行并得到小数自由度。修复后要求 ≥2 整数而停算；默认 n=10 合法不含该串 ⇒ 零逃生。"
+  },
+  {
+    slug: "statistics/one-way-anova",
+    clicks: ["document.getElementById('anRaw').value='10,11,9\\n<b>notnum</b>,12';__anApplyRaw();var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='ANESC '+(r.indexOf('&lt;b&gt;')>=0&&r.indexOf('<b>')<0?'OK':'BAD');"],
+    expect: ["ANESC OK"],
+    ref: "复核重做：原始数据非法 token 未转义即拼进 setResult 的 innerHTML，`<b>notnum</b>` 会被当标签解析。错误提示中的 token 经 HTML 转义后应出现 &lt;b&gt; 且不含原始 <b>；旧码 innerHTML 含未转义标签 ⇒ 转红。"
   },
   {
     slug: "statistics/normal-cdf",
@@ -3459,7 +3471,7 @@ const CASES = [
 
   { slug: "statistics/probability-complement", inputs: { p: "0.25" }, expect: ["补事件优势"], ref: "复核失败：(1-p)/p 是补事件优势而非概率倒数；结果/CSV/公式统一改名。" },
 
-  { slug: "statistics/statistics", inputs: { mu: "0", sigma: "1", a: "40", b: "41" }, expect: ["小于可表示范围"], ref: "复核失败：有限端点 40–41 浮点下溢为 0 却称精确 0；改为区分端点相等与数值下溢。" },
+  { slug: "statistics/statistics", inputs: { mu: "0", sigma: "1", a: "40", b: "41" }, expect: ["相消或下溢"], ref: "复核失败：有限端点 40–41 浮点下溢为 0 却称精确 0；端点相等判精确 0，有限区间归零归为浮点相消或下溢，不作精确 0。" },
   { slug: "statistics/one-way-anova", inputs: {}, clicks: ["document.getElementById('anRaw').value='0,0.0000001'+String.fromCharCode(10)+'0.000001,0.0000011';__anApplyRaw();var ok=Math.abs(Number(document.getElementById('s1').value))>0&&Math.abs(Number(document.getElementById('s2').value))>0;document.getElementById('__tbProbe').textContent='ANORAW '+(ok?'OK':'BAD');"], expect: ["ANORAW OK"], ref: "复核失败：原始回填 toFixed(6) 把 1e-7 标准差舍入为 0；改为 String(raw) 保留可往返值。" },
 
   { slug: "statistics/cramers-v", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/cramers-v.html','utf8');var ok=h.indexOf('V 等于 phi 系数绝对值')<0&&h.indexOf('为 phi 系数的绝对值')>=0&&h.indexOf('不是有符号 φ 本身')>=0;document.getElementById('__tbProbe').textContent='CVPHI '+(ok?'OK':'BAD');"], expect: ["CVPHI OK"], ref: "复核失败：增强判读称 V 等于 phi 系数，易误解为有符号 phi；改为 V=|φ|、φ 符号取决于编码。" }

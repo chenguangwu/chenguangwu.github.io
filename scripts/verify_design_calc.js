@@ -3068,6 +3068,25 @@ const CASES = [
       + "默认态（空输入）exportMetaVal 为「输出像素：」且不含 FO:/EXT: 串 ⇒ 判别明确。",
   },
 
+  {
+  slug: "design/svg-to-png",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/svg-to-png.html','utf8');var ok=h.indexOf('function __stpClearFallback')>=0&&h.indexOf('__stpClearFallback();')>=0;document.getElementById('__tbProbe').textContent='STPFB '+(ok?'OK':'BAD');"],
+  expect: ["STPFB OK"],
+  ref: "复核重做：复制失败显示 Base64 回退文本框；随后改尺寸/输入非法只清状态禁用按钮，旧回退框未清仍可手动复制旧结果。修复：抽 __stpClearFallback()，输入监听与 fail() 均调用移除旧回退框。源码探针断言函数与调用存在；旧码无此函数 ⇒ BAD。",
+},
+{
+  slug: "design/aztec-code",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/aztec-code.html','utf8');var ok=h.indexOf('if(!navigator.clipboard||!navigator.clipboard.writeText) throw')>=0&&h.indexOf('catch(e){ alert')>=0;document.getElementById('__tbProbe').textContent='AZCLIP '+(ok?'OK':'BAD');"],
+  expect: ["AZCLIP OK"],
+  ref: "复核重做：旧码 navigator.clipboard.writeText 未包 try/catch，clipboard 不存在时访问 .writeText 同步抛 TypeError，进不了 .catch 失败提示。修复：存在性检查 + try/catch 包裹，缺剪贴板走失败 alert。源码探针断言守卫存在；旧码无 try ⇒ BAD。",
+},
+{
+  slug: "design/pixel-art-generator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/pixel-art-generator.html','utf8');var ok=h.indexOf('__pxDrafts[window.__pxSize]=window.__pxGrid.map')>=0;document.getElementById('__tbProbe').textContent='PXUNDO '+(ok?'OK':'BAD');"],
+  expect: ["PXUNDO OK"],
+  ref: "复核重做：撤销尺寸切换直接覆盖返回当前尺寸后所做的修改，未存回草稿。修复：undoResize 恢复快照前先把当前网格按当前尺寸存回 __pxDrafts。源码探针断言存回语句存在；旧码无 ⇒ BAD。",
+},
+
   // ── 导出失败必须可见（canvas.toDataURL 抛异常时不得静默）───────
   ...["design/avatar-generator", "design/aztec-code", "design/data-matrix", "design/favicon-from-emoji"].map(function (slug) {
     return {
@@ -4023,6 +4042,12 @@ const CASES = [
   clicks: ["var t=document.getElementById('gridType');t.value='dashed';generate();var h=String(document.getElementById('cssOutput').value);var dash=(h.match(/stroke-dasharray/g)||[]).length;var rep=(h.match(/repeating-linear-gradient/g)||[]).length;var pre=h.indexOf('stroke-dasharray%3D%221.875%201.875')>=0?'Y':'N';document.getElementById('__tbProbe').textContent='G72 dash='+dash+' rep='+rep+' duty='+pre;"],
   expect: ["G72 dash=1 rep=0 duty=Y"],
   ref: "348 复核失败重做：repeating-linear-gradient 只沿单轴重复，color band 在另一轴贯穿整块，横竖叠加得到的仍是连续线网格（旧 D-N72 用例只数渐变个数，无法判定断续）。现改用内联 SVG path + stroke-dasharray 画双向虚线：size=30、lw=2 ⇒ 初始周期 4，30 不被 4 整除 ⇒ n=round(30/4)=8、周期 3.75、dash=1.875，虚线周期整除瓦片以保持跨片连续。探针断言输出含 1 处 stroke-dasharray（编码后为 stroke-dasharray%3D%221.875%201.875）、0 处 repeating-linear-gradient。旧实现 dash=0 rep=2 ⇒ 红；默认 square 类型不含该串 ⇒ 零逃生。"
+},
+{
+  slug: "design/isometric-grid",
+  inputs: { size: "10", lineWidth: "5" },
+  expect: ["transparent 4px 5px"],
+  ref: "复核重做：size=10、lw=5 时旧周期 max(lw+1,0.5s)=6，30° 线水平间距 12≠标称 10。周期取 s/2=5，线宽按透明带 ≥1 收窄为 4；水平间距=2×周期=10。旧码 `transparent 5px 6px` ⇒ 不命中。",
 },
 {
   slug: "design/isometric-grid",

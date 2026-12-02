@@ -149,6 +149,13 @@ const CASES = [
     inputs: { pH: "3" },
     expect: ["1.000e-3", "3.000"],
     ref: "[H+]=10^-3=1.000e-3；回算pH=3.000" },
+{ slug: "chemistry/ph-to-h", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/ph-to-h.html','utf8');var ok=h.indexOf('__invalid')>=0&&h.indexOf('if(__invalid){')>=0&&h.indexOf('__tb.innerHTML')>=0&&h.indexOf('不在本页范围')>=0&&h.indexOf('数学上可能')<0;document.getElementById('__tbProbe').textContent='PHCLEAR '+(ok?'OK':'BAD');"], expect:["PHCLEAR OK"], ref:"复核重做：pH 超 0–14 时主结果报错但明细表/旧值未清、仍可导出，且 FAQ 称负 pH 数学可行。修复：extras 用原始值+有限性校验，无效时清空明细表、不写历史；FAQ/LD/deepdive/指南同步为超出范围不代入公式。源码探针断言无效清空分支与旧 FAQ 表述移除。" },
+{ slug: "chemistry/concentration-20", inputs:{ vVal:"100", c1:"5", c2:"10", cs:"20" },
+    expect: ["50.00", "33.33", "150.00"],
+    ref: "独立复算：提浓直接补原液 x=V(c2−c1)/(cs−c2)=100×5/10=50.00 L；恒容置换排/补 D=V(c2−c1)/(cs−c1)=100×5/15=33.33 L（误用直接补加量 50 L 会得 12.5%）；直接补加后容量=150.00 L。默认 200/5/8/100 不命中。" },
+{ slug: "chemistry/concentration-20", inputs:{ vVal:"100", c1:"10", c2:"5", cs:"20" },
+    expect: ["100.00", "50.00", "200.00"],
+    ref: "独立复算：稀释直接补水 x=V(c1−c2)/c2=100×5/5=100.00 L；恒容置换 D=V(c1−c2)/c1=100×5/10=50.00 L；直接补加后容量=200.00 L。" },
   {
     slug: "chemistry/poh-to-ph",
     inputs: { OH: "2.5e-5" },
