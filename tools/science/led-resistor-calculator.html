@@ -256,10 +256,10 @@
 <div id="resultDetail" style="margin-top:12px;padding:12px;background:var(--result-bg);border-radius:8px;font-size:13px;line-height:1.8;color:var(--text-light);"></div>
 
 <div class="toolbar" style="margin-top:16px;">
-  <button type="button" class="btn primary" onclick="saveHistory()">💾 保存到历史</button>
-  <button type="button" class="btn" onclick="copyResult()">📋 复制结果</button>
+  <button type="button" id="ledSaveBtn" class="btn primary" disabled onclick="saveHistory()">💾 保存到历史</button>
+  <button type="button" id="ledCopyBtn" class="btn" disabled onclick="copyResult()">📋 复制结果</button>
   <button type="button" class="btn" onclick="resetInput()">🔄 重置</button>
-  <button type="button" class="btn" onclick="__ledExport()">⬇️ 导出计算结果 CSV</button>
+  <button type="button" id="ledExportBtn" class="btn" disabled onclick="__ledExport()">⬇️ 导出计算结果 CSV</button>
 </div>
 <div id="ledChart" style="margin-top:14px;"></div>
 <div id="ledTable" style="margin-top:12px;"></div>
@@ -432,6 +432,7 @@
 const HISTORY_KEY='led_resistor_history';
 const MAX_HISTORY=20;
 let lastResult=null;
+function __ledSetResultButtons(on){['ledSaveBtn','ledCopyBtn','ledExportBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=!on;});}
 let config='series';
 
 function switchTab(tab,btn){
@@ -547,6 +548,7 @@ function calc(){
     ['resR','resStd','resP','resPw'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='--';});
     var __rd=document.getElementById('resultDetail'); if(__rd)__rd.innerHTML='<p style="color:var(--danger)">'+__ledMsg+'</p>';
     lastResult=null; // 无效输入后彻底清缓存，复制/保存/导出不再使用旧结果
+    __ledSetResultButtons(false);
     return;
   }
   
@@ -576,9 +578,10 @@ function calc(){
     document.getElementById('resPw').textContent='--';
     const __g9='<span style="color:#ef5350;">❌ 电源电压不足！</span> 需要至少 '+totalVf.toFixed(1)+'V 才能驱动该配置的LED。';document.getElementById('resultDetail').innerHTML=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
     lastResult=null;
+    __ledSetResultButtons(false);
     return;
   }
-  
+
   const stdR=nearestStdR(R,tol,true);
   const actualIf=config==='series'?(vs-totalVf)/stdR:(vs-vf)/stdR/count;
   // 并联时电阻上的总电流为 count·actualIf（每支路电流 × 支路数），功耗按总电流平方计
@@ -619,6 +622,7 @@ function calc(){
   `;document.getElementById('resultDetail').innerHTML=(typeof __g14==='number'?(isFinite(__g14)?__g14:'—'):String(__g14).replace(/Infinity|NaN/g,'—'));
   
   lastResult={vs,vsUnit:document.getElementById('vsUnit').value,ifVal,ifUnit:document.getElementById('ifUnit').value,vf,count,tol,config,R:fmtR(R),stdR:fmtR(stdR),P:fmtP(P),actualP:fmtP(actualP),pwRating,actualIf:fmtI(actualIf)};
+  __ledSetResultButtons(true);
 }
 
 function copyResult(){
