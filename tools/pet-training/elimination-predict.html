@@ -306,8 +306,13 @@ function calc(){
   var petType=document.getElementById('petType').value;
   var age=parseFloat(document.getElementById('age').value);
   var afterDrink=parseFloat(document.getElementById('afterDrink').value);
-  var afterMeal=parseFloat(document.getElementById('afterMeal').value);
-  if(!isFinite(afterMeal)||afterMeal<0) afterMeal=60;
+  var afterMealRaw=document.getElementById('afterMeal').value;
+  var afterMeal=afterMealRaw.trim()===''?null:parseFloat(afterMealRaw);
+  if(afterMeal!==null&&(!isFinite(afterMeal)||afterMeal<0)){
+    document.getElementById('result').innerHTML='<div class="predict-val">--</div><div class="predict-sub">请输入进食后已过分钟数（≥0），留空则暂不参考排便窗口</div>';
+    document.getElementById('timeline').innerHTML=''; document.getElementById('eliminationSplit').innerHTML='';
+    return;
+  }
   var activity=document.getElementById('activity').value;
   if(!age||age<=0){
     document.getElementById('result').innerHTML='<div class="predict-val">--</div><div class="predict-sub">请输入有效年龄</div>';
@@ -368,6 +373,7 @@ function renderSplit(petType,age,afterDrink,afterMeal,activity){
   var urineMax=win.max;
   var stoolMin=30, stoolMax=120;
   function status(elapsed,lo,hi){
+    if(elapsed===null||elapsed===undefined) return '未填写进食后已过时间，暂不评估排便窗口';
     if(elapsed<lo) return '参考窗口约在 '+Math.round(lo-elapsed)+' 分钟后开始（示例 '+lo+'–'+hi+' 分钟）';
     if(elapsed<=hi) return '已进入示例窗口（'+lo+'–'+hi+' 分钟），请观察信号，不代表一定发生';
     return '已超过示例窗口（'+lo+'–'+hi+' 分钟）；若长时间未排或表现异常，请咨询兽医';
@@ -408,8 +414,10 @@ function renderElimLog(){
 }
 function addElimLog(){
   var type=document.getElementById('logType').value;
-  var min=Number(document.getElementById('logMinutes').value);
+  var minRaw=document.getElementById('logMinutes').value;
+  var min=Number(minRaw);
   var note=document.getElementById('logNote').value.trim();
+  if(minRaw.trim()===''){ document.getElementById('elimLogStats').innerHTML='<p style="color:var(--warning);">请填写经过分钟数；留空不会记为 0。</p>'; return; }
   if(!isFinite(min)||min<0||Math.floor(min)!==min){ document.getElementById('elimLogStats').innerHTML='<p style="color:var(--warning);">经过分钟数须为非负整数。</p>'; return; }
   var a=loadElimLog(); a.unshift({type:type,minutes:min,note:note,ts:new Date().toISOString()}); saveElimLog(a); renderElimLog();
 }
