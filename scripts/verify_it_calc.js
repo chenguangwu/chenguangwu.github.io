@@ -16377,6 +16377,19 @@ const CASES = [
     "ref": "卡「YAML历史-合法文本触发数值错误」：标量文本 Infinity/NaN 是合法 YAML，输出必须原样保留；旧实现对整段结果 HTML 扫 NaN/Infinity 关键字命中即换成「计算结果含无效值」分支。输入是加引号文本，非默认样例。"
   },
   {
+    "slug": "it/yaml-formatter",
+    "inputs": { "input": "name: demo" },
+    "clicks": ["formatYaml();var before=String(document.getElementById('output').textContent||'');document.getElementById('input').value='';formatYaml();var after=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='YSTALE '+((before.length>0&&after.trim()==='')?'OK':'BAD:'+after.slice(0,60));"],
+    "expect": ["YSTALE OK"],
+    "ref": "卡「YAML格式化-输入变更和错误保留旧结果」：先格式化出非空结果，再清空输入触发空分支，输出必须同步清空，不能保留上一次结果可被复制。默认态有示例文本，需注入空串才命中空分支。"
+  },
+  {
+    "slug": "it/yaml-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/yaml-formatter.html','utf8');var i=h.indexOf('function __yaml_formatterExtras');var seg=h.slice(i,h.indexOf('function __yaml_formatterExport',i));var ok=seg.indexOf('historyEnabled()')>=0&&/if\\s*\\(!historyEnabled\\(\\)\\)\\s*return/.test(seg);document.getElementById('__tbProbe').textContent='YGATE '+(ok?'OK':'BAD');"],
+    expect: ["YGATE OK"],
+    ref: "卡「YAML格式化-扩展历史绕过保存开关」：扩展历史 Extras 必须与面板历史同受「保存完整输入」复选框控制，关闭时不得把三面板完整内容写入 TBKit 通用历史。源码守卫断言 Extras 开头有 historyEnabled() 门禁。"
+  },
+  {
     slug: "it/url-parser",
     inputs: { urlInput: "https://x.test/p?q=<img src=x onerror=alert(1)>&tag=%3Cb%3E" },
     expect: ["q &lt;img src=x onerror=alert(1)&gt;"],
