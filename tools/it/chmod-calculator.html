@@ -142,13 +142,17 @@
   </ul>
 </div>
 
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;">
+      <button type="button" class="tbk-preset-btn" onclick="quick('755')">目录 755</button>
+      <button type="button" class="tbk-preset-btn" onclick="quick('644')">文件 644</button>
+      <button type="button" class="tbk-preset-btn" onclick="quick('777')">全开 777</button>
+    </div>
     <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:14px;">
       <tr style="text-align:center;font-weight:600;color:var(--muted,#6B7280);">
         <td style="padding:8px;">用户</td><td>读 r (4)</td><td>写 w (2)</td><td>执行 x (1)</td>
       </tr>
       <tr style="text-align:center;">
         <td style="padding:8px;font-weight:600;">属主 (user)</td>
-        <td><div data-tb="preset" data-tb-presets='[{"label": "目录 755", "labelEn": "Dir 755", "values": {"r0": true, "w0": true, "x0": true, "r1": true, "w1": false, "x1": true, "r2": true, "w2": false, "x2": true}}, {"label": "文件 644", "labelEn": "File 644", "values": {"r0": true, "w0": true, "x0": false, "r1": true, "w1": false, "x1": false, "r2": true, "w2": false, "x2": false}}, {"label": "全开 777", "labelEn": "All 777", "values": {"r0": true, "w0": true, "x0": true, "r1": true, "w1": true, "x1": true, "r2": true, "w2": true, "x2": true}}]'></div>
 <input type="checkbox" id="r0" checked onchange="calc()" aria-label="属主读权限"></td>
         <td><input type="checkbox" id="w0" checked onchange="calc()" aria-label="属主写权限"></td>
         <td><input type="checkbox" id="x0" checked onchange="calc()" aria-label="属主执行权限"></td>
@@ -171,7 +175,7 @@
       <label style="margin:0;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="sgid" onchange="calc()"> <span data-zh="setgid（2）">setgid (2)</span></label>
       <label style="margin:0;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="sticky" onchange="calc()"> <span data-zh="sticky（1）">sticky (1)</span></label>
     </div>
-    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__chmod_calculatorExport()">导出明细 CSV</button></div><div class="result-box" id="result"></div> <div id="chmod_calculatorTable"></div> <div id="chmod_calculatorDiff"></div> <div id="chmod_calculatorChart"></div> <div id="chmod_calculatorHist"></div>
+    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__chmod_calculatorExport()">导出当前明细 CSV</button></div><div class="result-box" id="result"></div> <div id="chmod_calculatorTable"></div> <div id="chmod_calculatorDiff"></div> <div id="chmod_calculatorChart"></div> <div id="chmod_calculatorHist"></div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
       <div style="flex:1;min-width:140px;background:var(--bg,#FFFAF7);border:1px solid var(--border,#E5E7EB);border-radius:12px;padding:12px;text-align:center;">
         <div style="font-size:12px;color:var(--muted,#6B7280);">数字模式</div>
@@ -373,7 +377,7 @@ function calc(){
     '000':'无任何权限',
     '4755':'setuid：执行时以属主身份运行（如 /usr/bin/passwd）',
     '2755':'setgid：目录内新建文件继承组（共享目录常用）',
-    '1777':'sticky：仅属主可删除自己的文件（如 /tmp）'
+    '1777':'sticky：目录条目仅可由条目属主、目录属主或特权进程删除/重命名（如 /tmp），且操作者仍需具备目录的写与执行权限'
   };
   var __chmodEn=__chmodIsEn();
   var tipsEn={
@@ -387,17 +391,19 @@ function calc(){
     '000':'No permissions at all',
     '4755':'setuid: runs with the owner identity (e.g. /usr/bin/passwd)',
     '2755':'setgid: new files in the directory inherit the group (common for shared directories)',
-    '1777':'sticky: only the owner can delete their own files (e.g. /tmp)'
+    '1777':'sticky: an entry can be deleted or renamed only by its owner, the directory owner or a privileged process (e.g. /tmp); write and execute permission on the directory is still required'
   };
   var tip=(__chmodEn?tipsEn[digits]:tips[digits])||(sp
     ? (__chmodEn?'Special bits '+sp+': setuid=4, setgid=2, sticky=1':'特殊位 '+sp+'：setuid=4、setgid=2、sticky=1')
     : (__chmodEn?'Sum of read(4)+write(2)+execute(1) per group':'读(4)+写(2)+执行(1) 之和为该用户组权限位'));
+  if(typeof window!=='undefined'){ window.__chmodTips=tips; window.__chmodTipsEn=tipsEn; }
   const __g3='<p><code>chmod '+digits+' file</code> → '+escH(syms.join(''))+' · '+escH(tip)+'</p>';document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 function copyPerm(){
   var d=document.getElementById('numOut').textContent;
   var en=__chmodIsEn();
-  ToolBox.copyText('chmod '+d+' <file>', en?'Copied chmod '+d+' command':'已复制 chmod '+d+' 命令');
+  // 占位符用普通单词 file，避免尖括号被 Shell 当作输入重定向；粘贴前把 file 替换为实际路径。
+  ToolBox.copyText('chmod '+d+' file', en?'Copied chmod '+d+' command (replace file with the actual path)':'已复制 chmod '+d+' 命令（请把 file 替换为实际路径）');
 }
 calc();
 
@@ -508,18 +514,39 @@ function __chmod_calculatorExtras(){
     TBKit.history.record(rec);
     __chmod_calculatorRender(keys,rk,en);
 }
+function __chmod_calculatorCurrentRows(){
+    var num=document.getElementById('numOut').textContent||'';
+    var sym=document.getElementById('symOut').textContent||'';
+    function chk(id){var e=document.getElementById(id);return e&&e.checked?'1':'0';}
+    var en=__chmodIsEn();
+    var gZh=['属主','组','其他'], gEn=['Owner','Group','Others'];
+    var rows=[[en?'Item':'项目',en?'Value':'值']];
+    rows.push([en?'Octal permission':'八进制权限',num]);
+    rows.push([en?'Symbolic permission':'符号权限',sym]);
+    rows.push(['setuid (4)',chk('suid')]);
+    rows.push(['setgid (2)',chk('sgid')]);
+    rows.push(['sticky (1)',chk('sticky')]);
+    for(var i=0;i<3;i++){
+        rows.push([(en?gEn[i]:gZh[i])+' rwx',(chk('r'+i)==='1'?'r':'-')+(chk('w'+i)==='1'?'w':'-')+(chk('x'+i)==='1'?'x':'-')]);
+    }
+    rows.push(['chmod','chmod '+num+' file']);
+    return rows;
+}
 function __chmod_calculatorExport(){
-    if (typeof TBKit === 'undefined') return;
+    var rows=__chmod_calculatorCurrentRows();
     try{
-        var box=document.querySelector('#chmod_calculatorTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__chmod_calculatorSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __chmod_calculatorRender(keys,en?'Result':'结果',en);
+        if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.exportCsv){
+            TBKit.util.exportCsv('chmod-calculator.csv',rows);
+            return;
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#chmod_calculatorTable','chmod-calculator.csv'); } catch(e){}
+    // 回落：无 TBKit 时拼 CSV 并触发下载，不回退到历史表。
+    var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');
+    try{
+        var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+        var a=document.createElement('a');
+        a.href=URL.createObjectURL(blob); a.download='chmod-calculator.csv'; a.click();
+    }catch(e2){}
 }
 function __chmod_calculatorPresets(){
     if (typeof TBKit === 'undefined') return;
