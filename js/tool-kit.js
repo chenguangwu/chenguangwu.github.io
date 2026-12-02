@@ -1246,7 +1246,11 @@
       }
       arr = arr.slice(0, 20);
       localStorage.setItem(hkey(), JSON.stringify(arr));
-    } catch (e) {}
+      try { history._lastWriteError = null; } catch (e3) {}
+    } catch (e) {
+      // 不打断既有流程；仅把写入异常挂到非破坏字段，供需要反馈的页面提示历史未持久化。
+      try { history._lastWriteError = e && (e.name || e.message) || 'storage_error'; } catch (e3) {}
+    }
   };
 
   history.last = function () {

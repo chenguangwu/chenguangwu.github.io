@@ -66,3 +66,39 @@
 - 头像导出格式：`tools/design/avatar-generator.html:68` 的英文 `desc-en` 仍声称可下载 PNG 或 SVG，而 `:388-399` 仅生成 PNG Data URL、下载 PNG 和复制 Base64；`js/i18n.js:1053-1067、1089-1101` 在英文状态将该描述同步到 SEO 的 `description` 及 OG、Twitter 描述，与本卡第 3 节的统一口径记录不符。
 - Material 键盘：`tools/design/material-color.html:39-40、277-281、422-426` 显示关闭面板只是移出屏幕并移除 `show`，内部按钮仍可被 Tab 聚焦；`:442-450` 将复制回退 textarea 插入 `body` 并聚焦，而 `:429-439` 的 Tab 圈闭仅处理面板打开时内部首尾焦点，关闭态不处理，焦点位于面板外时也不会拉回。因此键盘焦点可能落在不可见面板或脱离打开的模态面板，与本卡第 4 节的焦点圈闭记录不完全相符。
 - 本次仅针对上述两项进行静态复核，未实测；本卡其余事项未在此次复核中判定。
+
+---
+
+## 修复记录（2026-12-02）
+
+### 复核失败点 1：avatar 英文 desc-en 残留 PNG/SVG 宣称（已修）
+
+- **原问题**：`avatar-generator.html:68` 的 `meta[name=desc-en]` 仍写 “download PNG or SVG”；`js/i18n.js` 在英文态会把该描述同步进 SEO `description`、OG 与 Twitter 描述，而页面实际只生成 PNG Data URL、下载 PNG、复制 Base64，能力口径不一致。
+- **核验依据**：页面 `:388-399` 导出链路仅 PNG（`canvas.toDataURL('image/png')`）+ Base64 复制；中文 meta/正文此前已改为 PNG + Base64 Data URL，残留只在英文描述层。
+- **修复位点**：
+  1. `tools/design/avatar-generator.html:68` `desc-en` 改为 “download PNG or copy a Base64 data URL”。
+  2. 数据源 `i18n/tools/design-body.json`（`avatar-generator` 的 `intro` 与 `en.intro`）、`i18n/tools/design.json`（`en-US.intro`）同步去掉 “PNG or SVG”，改为 PNG 下载 + Base64 Data URL 复制口径。
+  3. 第三层英文映射 `i18n/tools/en/design/avatar-generator.json`：旧「导出 PNG 或 SVG」键替换为新简体原文并补译文。
+- **验证证据**：`python3 _build.py` 重建后 grep `PNG or SVG` / `PNG 或 SVG` 0 命中；新 Base64 口径串存活；新增源码探针 `AVTDESC OK`。
+
+### 复核失败点 2：material-color 关闭态焦点未收、回退文本框脱出圈闭（已修）
+
+- **原问题**：
+  1. 关闭详情面板只靠 `right:-360px` 移出屏幕 + 移除 `show`，面板内部按钮仍在 Tab 序中，键盘焦点可落到不可见面板。
+  2. 复制失败回退 textarea 挂在 `body` 下并聚焦；Tab 圈闭只统计面板内部首尾焦点，回退框不在圈闭内，焦点可脱出模态；关闭面板时也未清理回退框。
+- **修复位点**：
+  1. CSS：`.detail-box` 与 `.detail-overlay` 默认 `visibility:hidden`，`.show` 时 `visibility:visible`（visibility 隐藏会把后代移出 Tab 序，off-screen 定位不会）；过渡补 `visibility`。
+  2. JS `closeDetail()`：关闭时移除 `#mcCopyFallback` 回退文本框，再回焦触发色块。
+  3. JS Tab 圈闭：模态打开时若存在回退文本框，将其并入焦点列表参与首尾循环，避免焦点脱出面板。
+- **验证证据**：新增源码探针 `MATKB OK`（CSS 两条 `visibility:hidden` + 关闭清回退框 + 圈闭纳入回退框三项联合断言）；`node scripts/verify_design_calc.js` 全绿。
+
+### 本卡其余子项复核结论（当前源码核验，未改码）
+
+- **#1 新拟态按钮圆角**：不在本次复核失败清单内，未展开改动。
+- **#2 竞品零分基准**：不在本次复核失败清单内，未展开改动。
+- **#5 SVG 转 PNG 动态提示/复制回退**：不在本次复核失败清单内，未展开改动。
+
+### 剩余限制
+
+- 探针为源码位点断言，未在真机键盘上走查 Tab/Escape 与回退框焦点循环。
+- `visibility:hidden` 过渡在部分浏览器对隐藏态子元素的焦点移除即时生效，可见性过渡仅影响视觉。

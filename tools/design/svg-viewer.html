@@ -302,14 +302,15 @@ function sanitizeSvg(code){
 // 不再用非贪婪正则截到第一个 </svg>，否则外层后续图形会被丢弃。
 function __svgExtractRoot(code){
   var src=String(code||'');
-  // 先剥离 XML 注释，避免注释内的 </svg> 假结束标签干扰深度配对。
-  var scan=src.replace(/<!--[\s\S]*?-->/g,'');
-  var mStart=scan.match(/<(?:[\w.-]+:)?svg\b/i);
-  if(!mStart) return {ok:false,reason:'empty'};
-  var start=mStart.index;
-  var re=/<\/?(?:[\w.-]+:)?svg\b[^>]*>/gi; re.lastIndex=start;
+  // 屏蔽 XML 注释：注释里出现的假 <svg>/</svg> 不得参与嵌套深度配对，
+  // 否则合法输入会在注释中的结束标签处被截断并误判解析失败。
+  var masked=src.replace(/<!--[\s\S]*?-->/g,function(m){return m.replace(/./g,' ');});
+  var start=masked.search(/<(?:[a-zA-Z][a-zA-Z0-9-]*:)?svg\b/i);
+  if(start<0) return {ok:false,reason:'empty'};
+  // 同时接受无前缀根 <svg> 与带命名空间前缀的根，如 <s:svg .../>。
+  var re=/<\/?(?:[a-zA-Z][a-zA-Z0-9-]*:)?svg\b[^>]*>/gi; re.lastIndex=start;
   var depth=0,m,end=-1;
-  while((m=re.exec(scan))){
+  while((m=re.exec(masked))){
     var tag=m[0];
     if(/^<\//.test(tag)){
       depth--;
@@ -322,15 +323,15 @@ function __svgExtractRoot(code){
     }
   }
   if(end<0) return {ok:false,reason:'invalid'};
-  var frag=scan.slice(start,end).trim();
+  var frag=src.slice(start,end).trim();
   if(typeof DOMParser!=='undefined'){
     try{
       var doc=new DOMParser().parseFromString(frag,'image/svg+xml');
       var perr=doc&&doc.getElementsByTagName?doc.getElementsByTagName('parsererror'):[];
       if(perr&&perr.length) return {ok:false,reason:'parse'};
       var root=doc&&doc.documentElement;
-      // 接受带命名空间前缀的根（如 <s:svg>），按 localName 判定。
-      if(!root||String(root.localName||'').toLowerCase()!=='svg') return {ok:false,reason:'invalid'};
+      var rootName=root?String(root.nodeName||'').split(':').pop().toLowerCase():'';
+      if(!root||rootName!=='svg') return {ok:false,reason:'invalid'};
     }catch(e){ return {ok:false,reason:'parse'}; }
   }
   return {ok:true,svg:frag};

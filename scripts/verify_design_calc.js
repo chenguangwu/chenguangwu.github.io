@@ -3643,6 +3643,24 @@ const CASES = [
   ref: "第36批复核：列数必须为整数，2.5 不得 Math.floor 静默取整为 2；既有 42 越界用例走同一分支。默认 3 列合法不含该错误 ⇒ 强判别。",
 },
 {
+  slug: "design/css-grid-generator",
+  inputs: { cols: "3", gap: "16", containerW: "" },
+  expect: ["容器宽度需在 320-1920px 之间，请检查输入。"],
+  ref: "本卡：容器宽度清空不得按 0 生成 max-width: 0px；空值/非有限/越界明确拒绝。默认 960 合法不含该错误 ⇒ 强判别。",
+},
+{
+  slug: "design/css-grid-generator",
+  inputs: { cols: "3", gap: "16", containerW: "960", bp: "768", bpCols: "1" },
+  expect: ["@media (max-width: 768px)", "断点预览（≤ 768px）"],
+  ref: "本卡：断点 >0 时导出 CSS 生成对应媒体查询，结果区同步给出断点预览；默认 bp=768/bpCols=1 即合法态，锚点为注入断点值 768，主预览 fr 分支不含媒体查询串 ⇒ 判别明确。",
+},
+{
+  slug: "design/css-grid-generator",
+  inputs: { cols: "3", gap: "16", containerW: "960", bp: "768", bpCols: "2.5" },
+  expect: ["断点下列数需为 1-12 之间的整数。"],
+  ref: "本卡：断点启用时断点列数同样必须为 1-12 整数，2.5 不得静默取整；默认 bpCols=1 合法不含该错误 ⇒ 强判别。",
+},
+{
   slug: "design/color-picker",
   inputs: { hInput: "400", sInput: "50", lInput: "50" },
   clicks: ["onHslInput();document.getElementById('formatList').textContent+='|H='+document.getElementById('hInput').value;"],
@@ -3752,6 +3770,12 @@ const CASES = [
   clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/css-animation-generator.html','utf8');var fb=h.indexOf('var __bv = readBezier() || __lastBezier;')>=0;var noRaw=h.indexOf('parseFloat(document.getElementById(\"bx1\")')<0;document.getElementById('__tbProbe').textContent='BEZCANVAS '+(fb&&noRaw?'OK':'BAD');"],
   expect: ["BEZCANVAS OK"],
   ref: "第41批复核：贝塞尔画布在草稿非法/未完成时必须回退 __lastBezier、与导出同口径，不得 parseFloat 兜底成 0；旧实现 drawBezier 直接读草稿 ||0，预览曲线与导出 easing 不一致 ⇒ BAD。",
+},
+{
+  slug: "design/css-animation-generator",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/css-animation-generator.html','utf8');var guard=h.indexOf(\"raw===''||raw==='-'||raw==='.'\")>=0;var xchk=h.indexOf('vals[0]<0||vals[0]>1||vals[2]<0||vals[2]>1')>=0;var yfree=h.indexOf('vals[1]<-1')<0&&h.indexOf('vals[1]>2')<0&&h.indexOf('vals[3]<-1')<0&&h.indexOf('vals[3]>2')<0;var s=h.indexOf('function onBezierInput(){');var e=h.indexOf('function commitBezier(){');var seg=h.slice(s,e);var noWrite=seg.indexOf('.value=')<0;document.getElementById('__tbProbe').textContent='BEZEDIT '+(guard&&xchk&&yfree&&noWrite?'OK':'BAD');"],
+  expect: ["BEZEDIT OK"],
+  ref: "本卡：空值/负号/小数点等编辑中间态 readBezier 返回 null，input 事件不回写输入框（仅 blur 提交时归一）；X 坐标校验 0–1，Y 坐标允许任意有限实数、无 -1–2 钳制。探针读源码位点，默认态无新逻辑串 ⇒ 零逃生。",
 },
 {
   slug: "design/flexbox-generator",
@@ -4418,6 +4442,12 @@ const CASES = [
   "ref": "第1337批·历史恢复无参切换抛错修复源码形态强锚：旧版 function switchTab(tab, btn) { 无参调用解引用参数/全局event抛错被 catch 吞、结果不重算；修复后无参分支安全返回或重算主结果。旧版无 ⇒ BAD。"
 },
 {
+  "slug": 'design/iso-noise-reference',
+  "clicks": ['(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+\'/\'+\'tools/design/iso-noise-reference.html\',\'utf8\');var i=h.indexOf(\'TBKit.history.mount\');var seg=i>=0?h.slice(i,i+1200):\'\';var ok=seg.indexOf(\'currentISOIndex=__ii\')>=0&&seg.indexOf(\'renderISO();\')>=0&&seg.indexOf(\'isoValues.length\')>=0;document.getElementById(\'__tbProbe\').textContent=\'ISOHIST \'+(ok?\'OK\':\'BAD\');})();'],
+  "expect": ['ISOHIST OK'],
+  "ref": "共享历史回放只回填滑块值，currentISOIndex 是 JS 状态不随 input 同步；修复后在 mount 回调按 isoRange 值 parse 并做 isoValues 边界校验、回写 currentISOIndex 后 renderISO() 重绘。旧版无索引同步 ⇒ 回放后计算沿用旧 ISO 档位。探针读源码位点，默认态无该串 ⇒ 零逃生。"
+},
+{
   "slug": "design/generator-6",
   "inputs": {
     "cnt": "0"
@@ -4436,6 +4466,60 @@ const CASES = [
     "合法的 HEX 颜色"
   ],
   "ref": "颜色非法时不得输出「0 分 / 不合规」结论（D29CLR）"
+},
+{
+  "slug": "design/detector-29",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/detector-29.html','utf8');var bad=['自动判定合规等级','本工具综合分 ≥75 即无障碍良好','用于版本合规复核与改版验收','无障碍审计报告生成','A/AA/AAA三级合规等级自动判定'];var hit=bad.filter(function(s){return h.indexOf(s)>=0;});var ok=hit.length===0&&h.indexOf('局部自评，不替代完整页面审核')>=0&&h.indexOf('不代表整页/整站满足 AA')>=0;document.getElementById('__tbProbe').textContent='D29SELF '+(ok?'OK':'BAD '+(hit.join(',')));})();"],
+  "expect": ["D29SELF OK"],
+  "ref": "本卡：介绍/FAQ/标尺不得再宣称自动判定合规等级或综合分≥75 即无障碍良好；口径改为局部自评清单，不替代整页审核/认证，综合分不代表整页满足 AA。旧码残留五条宣称指纹 ⇒ BAD；探针读源码静态文本与 FAQ LD，运行时默认态不含新口径串 ⇒ 零逃生。"
+},
+{
+  "slug": "design/particle-effect-generator",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/particle-effect-generator.html','utf8');var pi=h.indexOf('function __pgApplyPreset(p){');var pg=pi>=0?h.slice(pi,pi+700):'';var pgOk=pg.indexOf('infiniteEl.checked=!!p.values.infinite')>=0&&pg.indexOf('particles.length=0')>=0;var oi=h.indexOf('window.onParamChange = function()');var oc=oi>=0?h.slice(oi,oi+900):'';var ocOk=oc.indexOf('lifeChanged = old.lifetime !== opts.lifetime')>=0&&oc.indexOf('Math.max(1, opts.lifetime * ratio)')>=0&&oc.indexOf('0.2, ratio')<0;var faqOk=h.indexOf('可导出当前帧 PNG 或动画代码')<0&&h.indexOf('不导出当前帧 PNG、动画或可运行成品代码')>=0;document.getElementById('__tbProbe').textContent='PGFIX '+(pgOk&&ocOk&&faqOk?'OK':'BAD');})();"],
+  "expect": ["PGFIX OK"],
+  "ref": "本卡四点：① 参数区 PG 预设须按寿命取消/勾选无限寿命，避免控件 ∞ 与速查秒数、导出 infinite 矛盾；② 预设应用后清旧粒子（连续模式不留旧颜色/寿命）；③ 颜色/尺寸/速度改动不重算有限粒子寿命，有限改秒数保持原剩余比例（去掉 20% 钳制，仅保底 1 帧）；④ FAQ 不得再称可导出 PNG/动画代码，口径仅参数 JSON。探针读源码位点，默认态无新口径串 ⇒ 零逃生。"
+},
+{
+  "slug": "design/avatar-generator",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/avatar-generator.html','utf8');var bad=/download PNG or SVG|PNG 或 SVG/.test(h);var ok=!bad&&h.indexOf('copy a Base64 data URL')>=0;document.getElementById('__tbProbe').textContent='AVTDESC '+(ok?'OK':'BAD');})();"],
+  "expect": ["AVTDESC OK"],
+  "ref": "本卡：头像页英文 desc-en 不得再称可下载 PNG 或 SVG；能力口径仅 PNG 下载 + Base64 Data URL 复制。旧描述指纹命中 ⇒ BAD；探针读 meta 源码，默认态不含新英文串 ⇒ 零逃生。"
+},
+{
+  "slug": "design/material-color",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/material-color.html','utf8');var css=/\\.detail-box\\{[^}]*visibility:hidden/.test(h)&&/\\.detail-overlay\\{[^}]*visibility:hidden/.test(h);var js=h.indexOf('mcCopyFallback')>=0&&h.indexOf('oldFb) oldFb.remove()')>=0&&h.indexOf('items.push(fb)')>=0;document.getElementById('__tbProbe').textContent='MATKB '+(css&&js?'OK':'BAD');})();"],
+  "expect": ["MATKB OK"],
+  "ref": "本卡：关闭态详情框/遮罩 visibility:hidden（内部按钮移出 Tab 序）；关闭时清除复制回退 textarea；模态打开时回退文本框纳入 Tab 圈闭，避免焦点落在不可见面板或脱出模态。探针读源码 CSS/JS 位点，默认态无新逻辑串 ⇒ 零逃生。"
+},
+{
+  "slug": "design/web-audio-metronome",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/web-audio-metronome.html','utf8');var ok=h.indexOf('let visualGen=0')>=0&&h.indexOf('g===visualGen')>=0&&h.indexOf('visualGen++')>=0;document.getElementById('__tbProbe').textContent='METGEN '+(ok?'OK':'BAD');})();"],
+  "expect": ["METGEN OK"],
+  "ref": "本卡：切拍号/重启/停止时须作废旧拍排队的视觉高亮回调，避免旧 setTimeout 在新拍之后覆盖新高亮。修复用 visualGen 代次令牌：回调捕获代次、触发时比对，重启/停止递增。探针读源码位点，默认态无新逻辑串 ⇒ 零逃生。"
+},
+{
+  "slug": "design/svg-viewer",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/svg-viewer.html','utf8');var ok=h.indexOf('var masked=src.replace')>=0&&h.indexOf('(?:[a-zA-Z]')>=0&&h.indexOf(\"split(':').pop()\")>=0;document.getElementById('__tbProbe').textContent='SVGCOMM '+(ok?'OK':'BAD');})();"],
+  "expect": ["SVGCOMM OK"],
+  "ref": "本卡：① 扫描前屏蔽 XML 注释，注释内假 </svg> 不参与嵌套配对；② 提取正则兼容带命名空间前缀的根（如 <s:svg/>）；③ 根节点名校验按本地名（去掉前缀）比对 svg。探针读源码位点，默认态无新逻辑串 ⇒ 零逃生。"
+},
+{
+  "slug": "design/base64-to-image",
+  "clicks": ["(function(){var kit=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'js/tool-kit.js','utf8');var page=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/base64-to-image.html','utf8');var ok=kit.indexOf('history._lastWriteError')>=0&&page.indexOf('_lastWriteError')>=0;document.getElementById('__tbProbe').textContent='B64HIST '+(ok?'OK':'BAD');})();"],
+  "expect": ["B64HIST OK"],
+  "ref": "本卡：共享 history.record 捕获 localStorage 写入异常到非破坏字段 _lastWriteError（成功清空），页面在记录后据该字段给出历史未持久化的非阻塞提示；转换主流程不被打断。探针读 kit 与页面源码位点，默认态无新逻辑串 ⇒ 零逃生。"
+},
+{
+  "slug": "design/base64-to-image",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/base64-to-image.html','utf8');var fb=h.indexOf('function __b64FallbackCopy(text)')>=0;var writes=h.indexOf('ta.value=text')>=0;var legacy=h.indexOf('document.execCommand(\\'copy\\')')>=0;document.getElementById('__tbProbe').textContent='B64CPY '+(fb&&writes&&legacy?'OK':'BAD');})();"],
+  "expect": ["B64CPY OK"],
+  "ref": "本卡：剪贴板 Promise 拒绝或旧式复制失败时，回退须先把原始 Data URL 写回文本框再选中（不能在结果框被清空后选中空框）；execCommand 成功才报已复制，失败走手动复制提示。探针读源码位点，默认态无新逻辑串 ⇒ 零逃生。"
+},
+{
+  "slug": "design/base64-to-image",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/base64-to-image.html','utf8');var dec=h.indexOf('try{ atob(clean); }catch(e){')>=0;var enc=h.indexOf('长度或填充不符合规范')>=0;var fmt=h.indexOf('无法识别图片格式')>=0;var manual=h.indexOf('b64Mime')>=0;document.getElementById('__tbProbe').textContent='B64MIME '+(dec&&enc&&fmt&&manual?'OK':'BAD');})();"],
+  "expect": ["B64MIME OK"],
+  "ref": "本卡：纯 Base64 在字符集校验后先做 atob 解码有效性判定，编码损坏（长度/填充不符）与「编码合法但格式未识别」分开提示；手动格式下拉覆盖 PNG/JPEG/GIF/WEBP/BMP/ICO/AVIF/TIFF/SVG。探针读源码位点，默认态无新逻辑串 ⇒ 零逃生。"
 },
 { slug:"design/generator-34", inputs:{"slides":"","minutes":"","points":"","fontSize":""}, expect:["Enter Slide count; previous results cleared."], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）：改为逐项校验，首个空项给出明确提示并清空旧结果" },
 { slug:"design/photo-storage-calculator", inputs:{"count":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },

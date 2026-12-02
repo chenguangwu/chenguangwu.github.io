@@ -264,6 +264,9 @@
 </div>
 <script>
 let audioCtx=null,isPlaying=false,currentBeat=0,timer=null,bpm=120,beats=4;
+// 视觉高亮回调代次：切拍号/重启/停止时递增，作废已排队但未触发的旧 setTimeout，
+// 避免旧回调在新拍之后覆盖新高亮（音频队列已重排，视觉不得滞后回写旧拍）。
+let visualGen=0;
 // 预排音频时钟：nextNoteTime 为下一拍的绝对音频时刻（秒），scheduledBeat 为已排拍号
 let nextNoteTime=0,scheduledBeat=0;
 // 已预排但尚未响完的振荡器：停止时必须逐个 cancel，否则预排窗口内的声音会在停止后响起。
@@ -311,9 +314,9 @@ function scheduler(){
     const beatIndex=scheduledBeat%beats;
     playClick(beatAccent(beatIndex),nextNoteTime);
     // UI 高亮跟随音频时刻（仅视觉，不参与计时基准）
-    (function(bi,delay){
-      setTimeout(function(){ if(isPlaying){ currentBeat=bi; renderDots(); } }, Math.max(0,delay));
-    })(beatIndex,Math.max(0,(nextNoteTime-audioCtx.currentTime)*1000));
+    (function(bi,delay,g){
+      setTimeout(function(){ if(isPlaying&&g===visualGen){ currentBeat=bi; renderDots(); } }, Math.max(0,delay));
+    })(beatIndex,Math.max(0,(nextNoteTime-audioCtx.currentTime)*1000),visualGen);
     nextNoteTime+=secondsPerBeat;
     scheduledBeat=(scheduledBeat+1)%beats;
   }
@@ -336,6 +339,7 @@ function toggle(){
   initAudio();
   if(isPlaying){
     clearTimeout(timer);isPlaying=false;
+    visualGen++; // 停止时作废待触发的旧视觉回调
     scheduledNodes.slice().forEach(function(o){try{o.stop();}catch(e){}});
     scheduledNodes.length=0;
     document.getElementById('playBtn').textContent='▶️ 开始';
@@ -348,6 +352,7 @@ function adjustBPM(d){setBPM(Math.max(40,Math.min(240,bpm+d)));}
 function __metRestartScheduling(){
   if(isPlaying&&audioCtx){
     clearTimeout(timer);
+    visualGen++; // 作废旧拍排队的视觉高亮回调
     scheduledNodes.slice().forEach(function(o){try{o.stop();}catch(e){}});
     scheduledNodes.length=0;
     scheduledBeat=0;nextNoteTime=audioCtx.currentTime+0.06;
