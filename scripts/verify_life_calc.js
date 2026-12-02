@@ -5220,6 +5220,30 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/age-calculator.html','utf8');var i=h.indexOf('if(years < retireAge)');var s=h.slice(i,i+600);var ok=s.indexOf('retireDate.getFullYear() - now.getFullYear()')>=0&&s.indexOf('retireAge - years - 1')<0;document.getElementById('__tbProbe').textContent='AGERET '+(ok?'OK':'BAD');"],
   expect: ["AGERET OK"],
   ref: "C片 退休倒计时整月边界少算一年一月：旧版用 retireAge-years-1 与 12-months-1 反推，刚满 30 岁距 60 岁误显 29 年 11 月。修复后直接按退休目标日期减当前时刻分解剩余整年/整月。源码守卫断言；整年整月、生日时刻前后、月末与闰日复核。"
+},
+{
+  slug: "life/shoe-size-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/shoe-size-converter.html','utf8');var ok=h.indexOf('about 265mm foot')>=0&&h.indexOf('脚长约 265 mm')>=0&&h.indexOf('255mm')<0&&h.indexOf('255 mm')<0;document.getElementById('__tbProbe').textContent='SHOE42 '+(ok?'OK':'BAD');"],
+  expect: ["SHOE42 OK"],
+  ref: "C片 欧码 42 示例/预设脚长写 255mm，与公式 mmFromEu(42)=265mm 不一致。修复后深度示例与中英文预设统一为 265mm。源码守卫断言；选用预设后的结果与品牌楦型说明复核。"
+},
+{
+  slug: "life/bill-splitter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/bill-splitter.html','utf8');var ok=h.indexOf('rawAmt !== \\'\\'')>=0;document.getElementById('__tbProbe').textContent='AANEG '+(ok?'OK':'BAD');"],
+  expect: ["AANEG OK"],
+  ref: "C片 逐项高级分摊判断行是否有内容只看名称/参与人，漏掉金额；空名无参与人但金额为负的行被静默忽略。修复后 hasContent 纳入金额非空，有内容的负金额触发无效金额提示。源码守卫断言；空白行、合法零元行与负金额行复核。"
+},
+{
+  slug: "life/reminder-cycle",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/reminder-cycle.html','utf8');var ok=h.indexOf('var effCycle')>=0&&h.indexOf('Number(i.appl.cycle) > 0 ? Number(i.appl.cycle) : i.type.cycle')>=0;document.getElementById('__tbProbe').textContent='REMCYC '+(ok?'OK':'BAD');"],
+  expect: ["REMCYC OK"],
+  ref: "C片 导出 CSV 与 ICS 说明误用类型默认周期，未复用计算下次日期时实际生效的自定义周期。修复后两处导出均取 effCycle（自定义优先，否则类型推荐）。源码守卫断言；修改周期、恢复默认与中英文导出复核。"
+},
+{
+  slug: "life/unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var ok=h.indexOf('__nfMsg')>=0&&h.indexOf('__isDbm')>=0&&h.indexOf('数值超出可表示范围')>=0;document.getElementById('__tbProbe').textContent='UNITNF '+(ok?'OK':'BAD');"],
+  expect: ["UNITNF OK"],
+  ref: "C片 所有非有限结果都弹 dBm 正功率/不可除零提示，长度等无关分类数值溢出时误指 dBm。修复后按原因分流：仅 dBm 类别用 dBm 提示，其余分类给通用超范围双语提示。源码守卫断言；两侧输入、不同分类与恢复正常输入复核。"
 }
 ];
 // ---------------------------------------------------------------- main
