@@ -187,7 +187,7 @@
           <option value="no" selected>未使用</option>
           <option value="toc">托珠单抗(抗IL-6R)</option>
           <option value="sari">沙利鲁单抗(抗IL-6R)</option>
-          <option value="sir">西妥昔单抗(抗IL-6)</option>
+          <option value="sir">司妥昔单抗(抗IL-6)</option>
         </select>
       </div>
     </div>
@@ -244,7 +244,7 @@
       <tbody>
         <tr><td>托珠单抗(Tocilizumab)</td><td>IL-6R</td><td>RA、sJIA、AOSD、CRS、巨淋巴结增生症</td></tr>
         <tr><td>沙利鲁单抗(Sarilumab)</td><td>IL-6R</td><td>RA(中重度)</td></tr>
-        <tr><td>西妥昔单抗(Siltuximab)</td><td>IL-6</td><td>Castleman病(HIV阴性/HHV-8阴性)</td></tr>
+        <tr><td>司妥昔单抗(Siltuximab)</td><td>IL-6</td><td>Castleman病(HIV阴性/HHV-8阴性)</td></tr>
         <tr><td>奥洛奇单抗(Olokizumab)</td><td>IL-6</td><td>RA(研发中/部分国家获批)</td></tr>
       </tbody>
     </table>
@@ -334,12 +334,15 @@ function calc(){
 var __rhReq=['il6','crp'];
 if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写IL-6 与 CRP 水平</p>';return;}
 
-  var il6=parseFloat(document.getElementById('il6').value)||0;
-  var crp=parseFloat(document.getElementById('crp').value)||0;
-  var esr=parseFloat(document.getElementById('esr').value)||0;
-  var ferritin=parseFloat(document.getElementById('ferritin').value)||0;
-  var plt=parseFloat(document.getElementById('plt').value)||0;
-  var fib=parseFloat(document.getElementById('fib').value)||0;
+  var il6=parseFloat(document.getElementById('il6').value);
+  var crp=parseFloat(document.getElementById('crp').value);
+  function __opt(id){var r=document.getElementById(id).value.trim();return r===''?NaN:parseFloat(r);}
+  var esr=__opt('esr');
+  var ferritin=__opt('ferritin');
+  var plt=__opt('plt');
+  var fib=__opt('fib');
+  if(!isFinite(il6)||!isFinite(crp)||il6<0||crp<0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ IL-6 与 CRP 必须为不小于 0 的有限数值。</p>';return;}
+  function __ov(x){return (x===null||x===undefined||isNaN(x))?'未提供':x;}
   var disease=document.getElementById('disease').value;
   var il6inhibitor=document.getElementById('il6inhibitor').value;
 
@@ -367,8 +370,10 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
       consistency='IL-6正常但CRP升高：CRP可能由IL-6以外通路(IL-1/IL-6独立通路)驱动，或IL-6呈脉冲式释放(已回落)。';
     }else if(il6>=20&&crp>=10){
       consistency='IL-6与CRP一致升高：经典IL-6→CRP通路激活，提示活动性炎症。';
-    }else{
+    }else if(il6<7&&crp<10){
       consistency='IL-6与CRP均正常：无明显全身炎症反应。';
+    }else{
+      consistency='IL-6 处于轻度升高区间（7–20 pg/mL）：需结合 CRP、ESR 与临床表现综合判断，不能仅凭单项判定。';
     }
   }else{
     consistency='正在使用IL-6抑制剂：CRP可能被药物抑制至正常水平，不能反映真实炎症活动度。建议以IL-6水平、临床评估和ESR(部分受抑制)综合判断。';
@@ -385,11 +390,11 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   if(crp>=50){inflamScore+=2;inflamFactors.push('CRP≥50 (+2)');}
   else if(crp>=10){inflamScore+=1;inflamFactors.push('CRP≥10 (+1)');}
 
-  if(esr>=50){inflamScore+=1;inflamFactors.push('ESR≥50 (+1)');}
-  if(ferritin>=1000){inflamScore+=2;inflamFactors.push('铁蛋白≥1000 (+2, 巨噬细胞激活)');}
-  else if(ferritin>=500){inflamScore+=1;inflamFactors.push('铁蛋白≥500 (+1)');}
-  if(plt>=400){inflamScore+=1;inflamFactors.push('反应性血小板增多 (+1)');}
-  if(fib>=5){inflamScore+=1;inflamFactors.push('纤维蛋白原升高 (+1)');}
+  if(!isNaN(esr)&&esr>=50){inflamScore+=1;inflamFactors.push('ESR≥50 (+1)');}
+  if(!isNaN(ferritin)&&ferritin>=1000){inflamScore+=2;inflamFactors.push('铁蛋白≥1000 (+2, 巨噬细胞激活)');}
+  else if(!isNaN(ferritin)&&ferritin>=500){inflamScore+=1;inflamFactors.push('铁蛋白≥500 (+1)');}
+  if(!isNaN(plt)&&plt>=400){inflamScore+=1;inflamFactors.push('反应性血小板增多 (+1)');}
+  if(!isNaN(fib)&&fib>=5){inflamScore+=1;inflamFactors.push('纤维蛋白原升高 (+1)');}
   if(fever){inflamScore+=1;inflamFactors.push('发热 (+1)');}
   if(organ){inflamScore+=3;inflamFactors.push('脏器功能不全 (+3, 严重)');}
 
@@ -405,7 +410,7 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   }else if(disease==='ra'){
     diseaseAdvice='RA：IL-6参与RA滑膜炎和全身炎症。托珠单抗/沙利鲁单抗用于bDMARDs二线(抗TNF失效后)。对RA全身症状(疲劳/贫血)效果好。注意监测中性粒细胞和肝酶。';
   }else if(disease==='cas'){
-    diseaseAdvice='Castleman病：IL-6过度产生是MCD(多中心型)的核心机制。西妥昔单抗(抗IL-6)是HHV-8阴性MCD的一线治疗。托珠单抗也可用于IL-6R阻断。';
+    diseaseAdvice='Castleman病：IL-6过度产生是MCD(多中心型)的核心机制。司妥昔单抗(抗IL-6)是HHV-8阴性MCD的一线治疗。托珠单抗也可用于IL-6R阻断。';
   }else if(disease==='sepsis'){
     diseaseAdvice='脓毒症：IL-6是脓毒症早期诊断和预后评估的重要标志。IL-6极度升高提示脓毒症休克。注意：IL-6抑制剂在脓毒症中不推荐常规使用(临床试验未证实获益)。';
   }
@@ -418,11 +423,11 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
 
   html+='<div class="ref-card"><h4>炎症标志物概览</h4><ul>';
   html+='<li>IL-6：'+il6+' pg/mL → '+il6Status+'</li>';
-  html+='<li>CRP：'+crp+' mg/mL'+(crp>=10?' (升高)':'')+'</li>';
-  html+='<li>ESR：'+esr+' mm/h'+(esr>=20?' (升高)':'')+'</li>';
-  html+='<li>铁蛋白：'+ferritin+' ng/mL'+(ferritin>=500?' (升高)':'')+'</li>';
-  html+='<li>血小板：'+plt+' ×10⁹/L'+(plt>=400?' (反应性增多)':'')+'</li>';
-  html+='<li>纤维蛋白原：'+fib+' g/L'+(fib>=4?' (升高)':'')+'</li>';
+  html+='<li>CRP：'+crp+' mg/L'+(crp>=10?' (升高)':'')+'</li>';
+  html+='<li>ESR：'+__ov(esr)+' mm/h'+(!isNaN(esr)&&esr>=20?' (升高)':'')+'</li>';
+  html+='<li>铁蛋白：'+__ov(ferritin)+' ng/mL'+(!isNaN(ferritin)&&ferritin>=500?' (升高)':'')+'</li>';
+  html+='<li>血小板：'+__ov(plt)+' ×10⁹/L'+(!isNaN(plt)&&plt>=400?' (反应性增多)':'')+'</li>';
+  html+='<li>纤维蛋白原：'+__ov(fib)+' g/L'+(!isNaN(fib)&&fib>=4?' (升高)':'')+'</li>';
   html+='</ul></div>';
 
   html+='<div class="ref-card"><h4>IL-6→CRP一致性分析</h4><p>'+consistency+'</p></div>';
@@ -433,7 +438,7 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   html+='</ul></div>';
 
   if(il6inhibitor!=='no'){
-    var drugName={toc:'托珠单抗',sari:'沙利鲁单抗',sir:'西妥昔单抗'}[il6inhibitor];
+    var drugName={toc:'托珠单抗',sari:'沙利鲁单抗',sir:'司妥昔单抗'}[il6inhibitor];
     html+='<div class="tip-box tip-warn"><strong>IL-6抑制剂使用提示</strong><br>当前使用'+drugName+'。注意：CRP可被抑制至正常，不能作为疾病活动度标志。建议监测：IL-6水平(可能反跳性升高)、ESR(部分抑制)、临床评估。定期查中性粒细胞(可降低)、肝酶(可升高)、血脂。警惕感染征象(CRP不升高可能掩盖感染)。</div>';
   }
 
