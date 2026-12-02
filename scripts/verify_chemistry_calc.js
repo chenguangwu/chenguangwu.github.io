@@ -32,6 +32,11 @@ const CASES = [
     inputs: { p1: "12", a1: "12", p2: "2", a2: "1", p3: "48", a3: "16" },
     expect: ["CH2O3"],
     ref: "moles=1,2,3→min1→比值1.00,2.00,3.00（原 24/12,4/1,32/16=2,4,2 与默认 40/12.01,6.7/1.008,53.3/16=3.33,6.65,3.33 同为 1:2:1 → 巧合）" },
+{ slug: "chemistry/empirical-formula",
+    inputs: { e1: "C", e2: "H", e3: "O", p1: "12", a1: "12", p2: "2", a2: "1", p3: "0", a3: "16" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/empirical-formula.html','utf8');var ok=h.indexOf('if(ps[ei]<=0) continue')>=0&&h.indexOf('entries[i].sym')>=0&&h.indexOf('pSum<95||pSum>105')>=0;document.getElementById('__tbProbe').textContent='EMPRZERO '+(ok?'OK':'BAD');"],
+    expect: ["EMPRZERO OK"],
+    ref: "零含量组分（质量%=0）不参与摩尔比与化学式：旧实现把原子数 0 的符号也拼进公式；现按活性元素 entries 构建整数比与公式，并对质量百分数合计偏离 100%（±5%）给出提示。" },
 { slug: "chemistry/gas-density",
     inputs: { P: "200", M: "44", T: "300" },
     expect: ["3.5282", "0.003528"],
@@ -80,6 +85,10 @@ const CASES = [
     inputs: { Kc: "1", T: "298", dn: "1" },
     expect: ["2.445e+1"],
     ref: "K_c=1,T=298,Δn=1：Kp=1×24.457=2.445e1；合法非零仍正常（RT 24.5 与默认同，不可作 expect）" },
+  { slug: "chemistry/kp-kc",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/kp-kc.html','utf8');var ok=h.indexOf('求 Kp（R=8.314')<0&&h.indexOf('Kp↔Kc 互算')<0&&h.indexOf('由 Kc 求 Kp')>=0&&h.indexOf('0.08206')>=0;document.getElementById('__tbProbe').textContent='KPSEO '+(ok?'OK':'BAD');"],
+    expect: ["KPSEO OK"],
+    ref: "SEO/OG/Twitter/LD 描述须与实现一致：仅 Kc→Kp 单向、R=0.08206 L·atm/(mol·K) atm 基准；旧描述的 R=8.314 与「Kp↔Kc 互算」必须移除（FAQ 中按 Pa 取 8.314 的单位说明保留）。" },
 { slug: "chemistry/limiting-reagent",
     inputs: { mA: "10", MA: "40", a: "1", mB: "15", MB: "60", b: "2", MP: "18", c: "1" },
     expect: ["0.2500", "0.2500", "0.1250", "2.250"],
@@ -422,6 +431,14 @@ const CASES = [
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n1\":\"42\",\"n2\":\"42\",\"n3\":\"42\"}，输出区含「摩尔分数 (%) 33.33 组分3」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
+  { slug: "chemistry/mole-fraction",
+    inputs: { n1: "0", n2: "1", n3: "1" },
+    expect: ["0.00", "50.00", "50.00", "组分1", "组分2", "组分3"],
+    ref: "零组分保留原始索引标签并显示 0.00%，不被过滤后重编号：n1=0/n2=1/n3=1 ⇒ 组分1 0.00%、组分2 50.00%、组分3 50.00%，总 2.0000。" },
+  { slug: "chemistry/mole-fraction",
+    clicks: ["document.getElementById('n1').value='-1';document.getElementById('n2').value='1';calcTool();document.getElementById('__tbProbe').textContent='MFBAD '+(window.__mfOk===false?'OK':'BAD');"],
+    expect: ["MFBAD OK"],
+    ref: "负组分报错时 __mfOk=false，extras 不写共享历史；不能把无效记录当作有效结果入库。" },
   {
     "slug": "chemistry/molarity",
     "inputs": {
@@ -472,6 +489,10 @@ const CASES = [
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"C\":\"42\",\"Ka\":\"42\"}，输出区含「 (mol/L) -1.623 pH 15.623」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
+  { slug: "chemistry/ph-from-ka",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/ph-from-ka.html','utf8');var ok=h.indexOf('2*Ka*C/(Ka+')>=0&&h.indexOf('isFinite(h)&&h>0')>=0&&h.indexOf('明细与历史记录已停止写入')>=0&&h.indexOf('水的自解离')>=0;document.getElementById('__tbProbe').textContent='PHKA '+(ok?'OK':'BAD');"],
+    expect: ["PHKA OK"],
+    ref: "弱酸 pH：① 用有理化式 2KaC/(Ka+√(Ka²+4KaC)) 避免两项相近相减消减；② 结果非有限正值时 __pfkOk=false、不写明细与历史；③ 浓度过低（h<1e-7 或 C<1e-6）注明模型忽略水自解离、极稀酸接近中性 pH≈7。" },
   {
     "slug": "chemistry/ph-to-h",
     "inputs": {

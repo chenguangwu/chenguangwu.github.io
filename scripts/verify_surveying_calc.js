@@ -335,6 +335,12 @@ const CASES = [
     "ref": "切线长 T = R·tan(d/2) = 400 × tan22.5° = **165.685** m（默认 200/60° 得 115.470）。原锚「314.159」撞默认态曲线要素表（表内 314.159265 子串），改锚随 R/d 变化的切线长。"
   },
   {
+    "slug": "surveying/circular-curve",
+    "inputs": { "R": "200", "d": "180" },
+    "expect": ["sec 90°"],
+    "ref": "奇点保护：Δ=180° 时 h=90°，tan/sec 无定义，必须拦截并提示转角范围 0°<Δ<180°，不得输出巨大切线长/外距。"
+  },
+  {
     "slug": "surveying/convert-angle-slope-1",
     "inputs": { "val": "25", "from": "pct", "to": "deg" },
     "expect": [["1 : 4.000"]],

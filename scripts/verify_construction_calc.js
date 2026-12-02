@@ -619,6 +619,16 @@ const CASES = [
   inputs: { orient: "south", altitude: "60", overhang: "0.8", winH: "1.5" },
   expect: ["0.076", "92.4%"],
   ref: "恢复第354批旧页：已知太阳高度角 60°、挑出 0.8 m ⇒ 投影 0.8×tan60=1.386 m，遮住 1.5 m 窗高 92.4%，综合遮阳系数 0.076；原页要求纬度/月份/时间，不能直接用已测高度角。"
+},
+{ slug: "construction/brick-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/construction/brick-calculator.html','utf8');var ok=h.indexOf('loss')>=0&&h.indexOf('includeMortar')>=0&&h.indexOf('includeLabor')>=0&&h.indexOf('role=\"button\"')>=0&&h.indexOf('__conHistKey')>=0;document.getElementById('__tbProbe').textContent='BRICKSNAP '+(ok?'OK':'BAD');"],
+  expect: ["BRICKSNAP OK"],
+  ref: "砖块历史快照须保存损耗率、是否含砂浆、是否含人工选项，回放还原这些条件；历史项为可键盘操作的按钮（role=button/tabindex/Enter/Space）。"
+},
+{ slug: "construction/blueprint-tool",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/construction/blueprint-tool.html','utf8');var ok=h.indexOf(\"'unit'\")>=0&&h.indexOf('cadUnit')>=0&&h.indexOf(\"'paper'\")>=0&&h.indexOf('role=\"button\"')>=0&&h.indexOf('__conHistKey')>=0;document.getElementById('__tbProbe').textContent='BPSNAP '+(ok?'OK':'BAD');"],
+  expect: ["BPSNAP OK"],
+  ref: "图纸比例历史快照须保存距离单位、CAD 单位、图幅纸张，回放还原；历史项同样具备键盘入口。"
 }
 ];
 async function main() {
