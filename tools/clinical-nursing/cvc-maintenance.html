@@ -187,6 +187,10 @@
       <div>
         <label for="cathVol">导管容积 (mL/管腔)</label>
         <input type="number" id="cathVol" value="1.5" min="0.5" max="5" step="0.1" oninput="calc()" placeholder="如 1.5（导管标称容积）">
+        <label style="display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:12.5px;line-height:1.5;">
+          <input type="checkbox" id="volConfirmed" onchange="calc()" style="margin-top:2px;flex:0 0 auto;">
+          <span>我已按导管产品标签核对每腔标称容积、导管型号及医嘱/机构规程</span>
+        </label>
       </div>
       <div>
         <label for="extraFlush">附加冲管量 (mL，追加量)</label>
@@ -225,10 +229,10 @@
       <strong>封管液参考：</strong><br>
       CVC/PICC：10 U/mL 肝素液 或 生理盐水<br>
       输液港PORT：100 U/mL 肝素液<br>
-      透析导管：1000-10000 U/mL 肝素液（按导管容积，或枸橼酸 4%，禁用生理盐水封管）
+      透析导管：通常按处方使用 1000–10000 U/mL 肝素液或 4% 枸橼酸（按导管容积与透析方案）；是否可用生理盐水须按透析处方及导管标识核对，不宜默认使用
     </div>
     <div class="tip-box tip-warn" style="margin-top:12px;">
-      注意：严格无菌操作，冲管遇阻力不可强行推注，应检查导管是否打折或血栓。肝素封管浓度与剂量须按医嘱及机构规程，使用期间监测 APTT 与血小板（警惕肝素诱导血小板减少症）；透析导管禁用生理盐水封管。
+      注意：严格无菌操作，冲管遇阻力不可强行推注，应检查导管是否打折或血栓。肝素封管浓度与剂量须按医嘱及机构规程，使用期间监测 APTT 与血小板（警惕肝素诱导血小板减少症）；透析导管通常需高浓度肝素或枸橼酸，是否可用生理盐水须按透析处方与导管标识核对。
     </div>
   </div>
 
@@ -320,6 +324,7 @@ var LOCK_CONC = { saline:0, heparin10:10, heparin100:100, heparin1000:1000, hepa
 var currentType = 'cvc';
 
 function selectType(type, btn){
+  if(!typeConfig[type]) type = currentType;
   currentType = type;
   document.querySelectorAll('.cvc-tab button').forEach(function(b){ b.classList.remove('active'); });
   if(btn && btn.classList) btn.classList.add('active');
@@ -338,6 +343,8 @@ function calc(){
   var cathVol = parseFloat(volRaw);
   var extra = extraRaw === '' ? 0 : parseFloat(extraRaw);
   var cfg = typeConfig[currentType];
+  var confEl = document.getElementById('volConfirmed');
+  var confirmed = !!(confEl && confEl.checked);
   var bad = [];
   if(!isFinite(lumens) || lumens < 1 || lumens > 4) bad.push('管腔数须为 1–4');
   if(volRaw === '' || !isFinite(cathVol) || cathVol <= 0 || cathVol > 20) bad.push('导管标称容积须为 0–20 mL 的实测值，不能留空或用默认值');
@@ -349,9 +356,16 @@ function calc(){
     if(!oldErr){var d=document.createElement('div');d.id='cvcInvalid';d.className='tip-box tip-error tb-guard';d.style.marginTop='10px';document.getElementById('result').appendChild(d);oldErr=d;}
     oldErr.style.display='block';
     oldErr.textContent='⚠ '+bad.join('；')+'。请补全实测参数后再计算，结果与护理记录已清空。';
+    __cvcClearNote();
     return;
   }
   if(oldErr){ oldErr.style.display='none'; oldErr.textContent=''; }
+  var confWarn=document.getElementById('cvcUnconfirmed');
+  if(!confirmed){
+    if(!confWarn){confWarn=document.createElement('div');confWarn.id='cvcUnconfirmed';confWarn.className='tip-box tip-warn';confWarn.style.marginTop='10px';document.getElementById('result').appendChild(confWarn);}
+    confWarn.style.display='block';
+    confWarn.textContent='⚠ 当前按示例默认值计算，尚未确认每腔标称容积与医嘱适用条件；请按导管产品标签、腔内容积及机构规程核对后再用于记录或执行。';
+  } else if(confWarn){ confWarn.style.display='none'; confWarn.textContent=''; }
   
   var perLumen = cathVol + extra;
   var lockPerLumen = cathVol + (cathVol * 0.2);
@@ -364,12 +378,20 @@ function calc(){
   var heparinU = totalLock * lockConc;
   var dialysisConflict = currentType === 'dialysis' && (flushType === 'saline' || flushType === 'heparin10' || flushType === 'heparin100');
   
-  window.__EMR_SUM={lum:lumens,ft:lockKey,raw:flushType,tl:totalLock,hep:heparinU,lockConc:lockConc,times:cfg.flushTimes,tn:cfg.name,tnEn:cfg.nameEn,cv:cathVol,ex:extra,pl:perLumen,tf:totalFlush,forced:dialysisConflict};
+  window.__EMR_SUM={lum:lumens,ft:lockKey,raw:flushType,tl:totalLock,hep:heparinU,lockConc:lockConc,times:cfg.flushTimes,tn:cfg.name,tnEn:cfg.nameEn,cv:cathVol,ex:extra,pl:perLumen,tf:totalFlush,forced:dialysisConflict,confirmed:confirmed};
   const __g0=perLumen.toFixed(1);document.getElementById('perLumen').textContent=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));
   const __g1=totalFlush.toFixed(1);document.getElementById('totalFlush').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=totalLock.toFixed(1);document.getElementById('totalLock').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const __g3=heparinU > 0 ? heparinU.toLocaleString('zh-CN') : '0';document.getElementById('heparinAmt').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   const __g4=cfg.flushTimes;document.getElementById('flushTimes').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+}
+
+function __cvcClearNote(){
+  try{
+    var box=document.getElementById('emrBox'); if(box) box.parentNode.removeChild(box);
+    var pre=document.getElementById('emrPre'); if(pre) pre.textContent='';
+    window.__EMR_NOTE='';
+  }catch(e){}
 }
 
 function copyResult(){
@@ -378,8 +400,8 @@ function copyResult(){
   var lockNames = {saline:{zh:'生理盐水 0 U/mL',en:'normal saline 0 U/mL'},heparin10:{zh:'肝素液 10 U/mL',en:'heparin 10 U/mL'},heparin100:{zh:'肝素液 100 U/mL',en:'heparin 100 U/mL'},heparin1000:{zh:'肝素液 1000 U/mL（透析封管）',en:'heparin 1000 U/mL (dialysis lock)'},heparin5000:{zh:'肝素液 5000 U/mL（高浓度封管）',en:'heparin 5000 U/mL (high-concentration lock)'}};
   var ln = lockNames[s.ft] || {zh:s.ft,en:s.ft};
   var text = en
-    ? ('Central venous catheter maintenance plan\nCatheter: ' + cfg.nameEn + '\nLumens: ' + s.lum + '\nCatheter volume: ' + s.cv.toFixed(1) + ' mL\nFlush per lumen: ' + document.getElementById('perLumen').textContent + ' mL (saline flush)\nTotal flush: ' + document.getElementById('totalFlush').textContent + ' mL\nLock per lumen: ' + (s.cv * 1.2).toFixed(1) + ' mL\nTotal lock: ' + document.getElementById('totalLock').textContent + ' mL\nLock solution actually used: ' + ln.en + '\nHeparin total: ' + s.hep.toLocaleString('en-US') + ' U\nFlush frequency: ' + s.times + ' time(s) per day (example; follow orders)' + (s.forced ? '\n⚠ Dialysis catheter: the selected lock concentration is low (or saline); it was not auto-converted. Dialysis catheters usually require high-concentration heparin or citrate per order; verify against the dialysis order and device labeling before use.' : '') + '\nNotes: verify each lumen nominal volume, catheter model and orders; use pulsatile flush and positive-pressure clamping. Policy or orders take precedence.\nGenerated: ' + new Date().toLocaleString('en-US'))
-    : ('深静脉置管维护方案\n导管类型：' + cfg.name + '\n管腔数：' + s.lum + '\n导管标称容积：' + s.cv.toFixed(1) + ' mL\n每管腔冲管量：' + document.getElementById('perLumen').textContent + ' mL（生理盐水冲管）\n总冲管量：' + document.getElementById('totalFlush').textContent + ' mL\n每管腔封管量：' + (s.cv * 1.2).toFixed(1) + ' mL\n总封管量：' + document.getElementById('totalLock').textContent + ' mL\n实际采用封管液：' + ln.zh + '\n肝素总量：' + s.hep.toLocaleString('zh-CN') + ' U\n冲管频次：' + s.times + ' 次/日（示例，按医嘱）' + (s.forced ? '\n⚠ 透析导管：当前所选封管液浓度偏低（或为生理盐水），页面未自动改写；透析导管通常需按处方使用高浓度肝素或枸橼酸，请与透析医嘱/产品标识核对后再执行。' : '') + '\n说明：每腔容积、导管型号与医嘱须逐项核对；采用正压脉冲式冲管并边推边夹管，机构规程或医嘱优先。\n生成时间：' + new Date().toLocaleString('zh-CN'));
+    ? ('Central venous catheter maintenance plan\nCatheter: ' + cfg.nameEn + '\nLumens: ' + s.lum + '\nCatheter volume: ' + s.cv.toFixed(1) + ' mL\nFlush per lumen: ' + document.getElementById('perLumen').textContent + ' mL (saline flush)\nTotal flush: ' + document.getElementById('totalFlush').textContent + ' mL\nLock per lumen: ' + (s.cv * 1.2).toFixed(1) + ' mL\nTotal lock: ' + document.getElementById('totalLock').textContent + ' mL\nLock solution actually used: ' + ln.en + '\nHeparin total: ' + s.hep.toLocaleString('en-US') + ' U\nFlush frequency: ' + s.times + ' time(s) per day (example; follow orders)' + (s.confirmed ? '' : '\n⚠ Nominal lumen volume and orders NOT confirmed; values are illustrative only') + (s.forced ? '\n⚠ Dialysis catheter: the selected lock concentration is low (or saline); it was not auto-converted. Dialysis catheters usually require high-concentration heparin or citrate per order; verify against the dialysis order and device labeling before use.' : '') + '\nNotes: verify each lumen nominal volume, catheter model and orders; use pulsatile flush and positive-pressure clamping. Policy or orders take precedence.\nGenerated: ' + new Date().toLocaleString('en-US'))
+    : ('深静脉置管维护方案\n导管类型：' + cfg.name + '\n管腔数：' + s.lum + '\n导管标称容积：' + s.cv.toFixed(1) + ' mL\n每管腔冲管量：' + document.getElementById('perLumen').textContent + ' mL（生理盐水冲管）\n总冲管量：' + document.getElementById('totalFlush').textContent + ' mL\n每管腔封管量：' + (s.cv * 1.2).toFixed(1) + ' mL\n总封管量：' + document.getElementById('totalLock').textContent + ' mL\n实际采用封管液：' + ln.zh + '\n肝素总量：' + s.hep.toLocaleString('zh-CN') + ' U\n冲管频次：' + s.times + ' 次/日（示例，按医嘱）' + (s.confirmed ? '' : '\n⚠ 每腔标称容积与医嘱尚未确认，以上为示例值，不可直接执行') + (s.forced ? '\n⚠ 透析导管：当前所选封管液浓度偏低（或为生理盐水），页面未自动改写；透析导管通常需按处方使用高浓度肝素或枸橼酸，请与透析医嘱/产品标识核对后再执行。' : '') + '\n说明：每腔容积、导管型号与医嘱须逐项核对；采用正压脉冲式冲管并边推边夹管，机构规程或医嘱优先。\n生成时间：' + new Date().toLocaleString('zh-CN'));
   ToolBox.copyText(text, i18nText('msg558'));
 }
 
@@ -430,10 +452,11 @@ function __emrData(){
     result:s.tn+' · '+s.lum+' 腔 · 封管液 '+(ftz[s.ft]||s.ft)+' → 每腔冲管 '+s.pl.toFixed(1)+' mL、总冲管 '+s.tf.toFixed(1)+' mL、总封管 '+s.tl.toFixed(1)+' mL'+(s.hep>0?('、肝素总量 '+s.hep.toLocaleString('zh-CN')+' U'):'、不含肝素'),
     resultEn:s.tnEn+', '+s.lum+' lumen(s), lock '+(fte[s.ft]||s.ft)+' -> '+s.pl.toFixed(1)+' mL per lumen, total flush '+s.tf.toFixed(1)+' mL, total lock '+s.tl.toFixed(1)+' mL'+(s.hep>0?(', total heparin '+s.hep.toLocaleString('zh-CN')+' U'):', no heparin'),
     noPos:true, hintZh:hz, hintEn:he,
-    extra:'预设容积与频次为示例，须按产品说明/医嘱/机构规程确认；冲管频次建议：'+s.times+' 次/日；冲管液统一使用 0.9% 生理盐水脉冲式推注；每腔冲管量 = 导管容积 '+s.cv+' mL + 追加 '+s.ex+' mL；封管量按导管容积 ×1.2 计算；封管液为 '+((s.lockConc>0)?((ftz[s.ft]||s.ft)+'（'+s.lockConc+' U/mL）'):'生理盐水（不含肝素）')+(s.forced?'（透析导管当前所选封管液偏低，未自动改写；请按处方核对）':'')+'；肝素封管须按医嘱并监测 APTT/血小板',
-    extraEn:'Preset volumes and frequency are examples; confirm with device labeling, orders and institutional policy. Suggested frequency '+s.times+'/day; pulsatile flush with 0.9% saline; flush volume = catheter volume '+s.cv+' mL + '+s.ex+' mL; lock volume = catheter volume x 1.2; lock solution '+(s.lockConc>0?(fte[s.ft]||s.ft):'0.9% saline')+(s.forced?' (selected dialysis lock is low concentration and was not auto-converted; verify the order)':'')+'; heparin lock per order with APTT/platelet monitoring'});
+    extra:(s.confirmed?'参数核对：已确认每腔标称容积与医嘱适用范围；':'参数核对：未确认每腔标称容积与医嘱适用范围，以下为示例值；')+'预设容积与频次为示例，须按产品说明/医嘱/机构规程确认；冲管频次建议：'+s.times+' 次/日；冲管液统一使用 0.9% 生理盐水脉冲式推注；每腔冲管量 = 导管容积 '+s.cv+' mL + 追加 '+s.ex+' mL；封管量按导管容积 ×1.2 计算；封管液为 '+((s.lockConc>0)?((ftz[s.ft]||s.ft)+'（'+s.lockConc+' U/mL）'):'生理盐水（不含肝素）')+(s.forced?'（透析导管当前所选封管液偏低，未自动改写；请按处方核对）':'')+'；肝素封管须按医嘱并监测 APTT/血小板',
+    extraEn:(s.confirmed?'Parameter check: nominal lumen volume and order applicability confirmed; ':'Parameter check: nominal lumen volume and order applicability NOT confirmed; values are illustrative; ')+'preset volumes and frequency are examples; confirm with device labeling, orders and institutional policy. Suggested frequency '+s.times+'/day; pulsatile flush with 0.9% saline; flush volume = catheter volume '+s.cv+' mL + '+s.ex+' mL; lock volume = catheter volume x 1.2; lock solution '+(s.lockConc>0?(fte[s.ft]||s.ft):'0.9% saline')+(s.forced?' (selected dialysis lock is low concentration and was not auto-converted; verify the order)':'')+'; heparin lock per order with APTT/platelet monitoring'});
 }
 
+window.addEventListener('toolbox:langchange', function(){ try{calc();}catch(e){} });
 var __emrW0=(typeof calc==='function')?calc:null;
 if(__emrW0){ calc=function(){ var __er=__emrW0.apply(null,arguments); try{__emrData();}catch(e){} return __er; }; }
 try{ __emrData(); }catch(e){}

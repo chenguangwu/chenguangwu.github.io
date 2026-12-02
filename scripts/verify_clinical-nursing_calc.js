@@ -1634,6 +1634,24 @@ const CASES = [
     ref: "透析导管尊重所选 5000 U/mL 封管液，不再静默覆盖为 1000；输入、结果、病历浓度保持一致。旧实现 lockKey 恒为 heparin1000。"
   },
   {
+    slug: "clinical-nursing/cvc-maintenance",
+    clicks: ["var cb=document.getElementById('volConfirmed');cb.checked=false;calc();var n1=String(globalThis.__EMR_NOTE||'');cb.checked=true;calc();var n2=String(globalThis.__EMR_NOTE||'');document.getElementById('result').innerHTML+='<div>CVCCONF '+((n1.indexOf('未确认每腔标称容积')>=0&&n2.indexOf('已确认每腔标称容积')>=0)?'OK':'BAD')+'</div>';"],
+    expect: ["CVCCONF OK"],
+    ref: "默认封管参数必须显式确认：未勾选核对时病历与复制标记示例值，勾选后才标记已确认；旧实现直接输出方案。"
+  },
+  {
+    slug: "clinical-nursing/cvc-maintenance",
+    clicks: ["document.getElementById('cathVol').value='1.5';calc();var before=String(globalThis.__EMR_NOTE||'');document.getElementById('cathVol').value='';calc();var after=String(globalThis.__EMR_NOTE||'');var pre=document.getElementById('emrPre');var ptxt=String(pre&&pre.textContent||'');document.getElementById('result').innerHTML+='<div>CVCCLEAR '+((before.length>0&&after===''&&ptxt==='')?'OK':'BAD '+before.length+'/'+after.length+'/'+ptxt.length)+'</div>';"],
+    expect: ["CVCCLEAR OK"],
+    ref: "无效容积必须清除旧护理记录：清空标称容积后 emrPre/emrBox 不再保留上一份可复制结果。"
+  },
+  {
+    slug: "clinical-nursing/cvc-maintenance",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cvc-maintenance.html','utf8');var ok=(h.indexOf('禁用生理盐水封管')<0&&h.indexOf('不宜默认使用')>=0&&h.indexOf('toolbox:langchange')>=0);document.getElementById('result').innerHTML+='<div>CVCSOFT '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["CVCSOFT OK"],
+    ref: "透析封管液不得写成绝对禁用生理盐水：改为按处方与导管标识核对、不宜默认使用，并随语言切换重算。"
+  },
+  {
     slug: "clinical-nursing/restraint-duration",
     inputs: { startTime: "23:00", totalHours: "4" },
     clicks: ["calc();var sh=document.getElementById('schedule').innerHTML;var cap='';var old=ToolBox.copyText;ToolBox.copyText=function(t){cap=t;};copyResult();ToolBox.copyText=old;document.getElementById('result').innerHTML+='<div>RDATE '+((/次日 6-16 01:00/.test(sh)&&/次日 6-16 03:00/.test(sh)&&/次日 6-16 01:00/.test(cap))?'OK':'BAD '+sh.slice(0,80))+'</div>';"],
