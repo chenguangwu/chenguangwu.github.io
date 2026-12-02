@@ -311,14 +311,17 @@ function calc(){
   var uWalkTime = uDist / speed;
   var uTotalTime = uWalkTime + totalPickTime;
 
-  var better = sTotalTime <= uTotalTime ? 'S' : 'U';
+  var timeDiff = sTotalTime - uTotalTime;
+  var tie = Math.abs(timeDiff) < 1e-9;
+  var better = tie ? '—' : (timeDiff < 0 ? 'S' : 'U');
   var saving = Math.abs(sTotalTime - uTotalTime);
   var savingPct = (saving / Math.max(sTotalTime, uTotalTime) * 100);
 
   var fmtTime = function(sec){
     if(sec < 60) return sec.toFixed(1) + ' 秒';
-    var m = Math.floor(sec / 60);
-    var s = (sec - m * 60).toFixed(0);
+    var total = Math.round(sec);
+    var m = Math.floor(total / 60);
+    var s = total % 60;
     return m + ' 分 ' + s + ' 秒';
   };
 
@@ -327,7 +330,7 @@ function calc(){
   html += '<div class="stat-card"><div class="val">'+aisles+'</div><div class="lbl">通道数量</div></div>';
   html += '<div class="stat-card"><div class="val">'+totalPicks+'</div><div class="lbl">拣货点总数</div></div>';
   html += '<div class="stat-card"><div class="val">'+speed+' m/s</div><div class="lbl">行走速度</div></div>';
-  html += '<div class="stat-card"><div class="val">'+better+' 型</div><div class="lbl">推荐路径</div></div>';
+  html += '<div class="stat-card"><div class="val">'+(tie?'两者相同':better+' 型')+'</div><div class="lbl">推荐路径</div></div>';
   html += '</div>';
 
   html += '<h3 style="margin-top:8px;">路径对比</h3>';
@@ -345,7 +348,9 @@ function calc(){
   html += '<div class="bar-row"><div class="bar-bg"><div class="bar-fill" style="width:'+(sDist/maxDist*100).toFixed(1)+'%">S 型 '+ToolBox.formatNumber(sDist,1)+' m</div></div><div class="bar-lbl">'+fmtTime(sTotalTime)+'</div></div>';
   html += '<div class="bar-row"><div class="bar-bg"><div class="bar-fill" style="width:'+(uDist/maxDist*100).toFixed(1)+'%;background:linear-gradient(135deg,#7C3AED,#00796B);">U 型 '+ToolBox.formatNumber(uDist,1)+' m</div></div><div class="bar-lbl">'+fmtTime(uTotalTime)+'</div></div>';
 
-  if(better === 'S'){
+  if(tie){
+    html += '<div class="tip-box tip-warn" style="margin-top:12px;">在本模型下，<strong>S 型</strong>与<strong>U 型</strong>总耗时相同（'+fmtTime(sTotalTime)+'），无明确更优方案；可结合通道布局、拣货习惯与现场测时选择。该结果假设每通道最远拣货点位于通道长度的 '+pickDepthPct+'%、通道间连接方式一致。</div>';
+  } else if(better === 'S'){
     html += '<div class="tip-box tip-success" style="margin-top:12px;">在本模型下，<strong>S 型（穿越式）</strong>总耗时更短，比 U 型少 <strong>'+savingPct.toFixed(1)+'%</strong>（约 '+fmtTime(saving)+'）。该结果假设每通道最远拣货点位于通道长度的 '+pickDepthPct+'%、通道间连接方式一致；不代表所有仓库布局下的普遍最优。</div>';
   } else {
     html += '<div class="tip-box tip-success" style="margin-top:12px;">在本模型下，<strong>U 型（最远拣货点折返）</strong>总耗时更短，比 S 型少 <strong>'+savingPct.toFixed(1)+'%</strong>（约 '+fmtTime(saving)+'）。该结果依赖“最远拣货点仅到通道 '+pickDepthPct+'%”的假设，未验证真实货位分布。</div>';

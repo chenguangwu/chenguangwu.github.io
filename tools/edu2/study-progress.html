@@ -296,6 +296,7 @@ function loadSample(){
 }
 function clearAll(){
   document.getElementById('subjectInput').value = '';
+  __study_progressDetail=[];
   document.getElementById('result').style.display='none';
   try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
   ToolBox.showToast(i18nText(),'info');
@@ -412,17 +413,18 @@ function calc(){
     var er=document.getElementById('result');
     er.innerHTML=errors.length?__studyErrorHtml(errors,en):'<p style="color:var(--danger);">'+msg+'</p>';
     er.style.display='block';
+    __study_progressDetail=[];
     return;
   }
   var rawDailyText=String(document.getElementById('dailyHours').value||'').trim();
   if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(rawDailyText)){
     document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Daily study hours must be a positive number, without units or other characters.':'每日学习时长须为正数，不能带单位或其他字符。')+'</p>';
-    document.getElementById('result').style.display='block';return;
+    document.getElementById('result').style.display='block';__study_progressDetail=[];return;
   }
   var dailyHours=Number(rawDailyText);
   if(!isFinite(dailyHours)||dailyHours<=0){
     document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Daily study hours must be greater than 0.':'每日学习时长须大于 0。')+'</p>';
-    document.getElementById('result').style.display='block';return;
+    document.getElementById('result').style.display='block';__study_progressDetail=[];return;
   }
   var targetStr = document.getElementById('targetDate').value;
 
@@ -442,7 +444,7 @@ function calc(){
   var needDays = Math.ceil(totalRemainHours / dailyHours);
   if(!isFinite(totalRemainHours)||!isFinite(needDays)||needDays>MAX_NEED_DAYS){
     document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Total remaining hours are too large (more than '+MAX_NEED_DAYS+' workdays), beyond this tool’s calculation range. Check subject counts, task counts and per-task hours.':'累计剩余工时过大（需超过 '+MAX_NEED_DAYS+' 个工作日），已超出本工具的计算范围，请检查科目数量、任务数与单项工时。')+'</p>';
-    document.getElementById('result').style.display='block';
+    document.getElementById('result').style.display='block';__study_progressDetail=[];
     return;
   }
   // 按工作日推进完成日（跳过周六日），与"按工作日计"说明一致。
@@ -702,23 +704,12 @@ function __study_progressExtras(){
 }
 function __study_progressExport(){
     if (typeof TBKit === 'undefined') return;
-    // 优先导出当前各科明细（与按钮文案一致）；无明细时回退到历史快照表。
-    var rows = [['科目','完成','总数','完成度(%)','剩余工时(h)']];
     var detail = (typeof __study_progressDetail==='object' && __study_progressDetail) ? __study_progressDetail : [];
+    if(!detail.length){ ToolBox.showToast(__studyIsEn()?'No valid result to export. Calculate valid subjects first.':'当前没有有效计算结果，请先填写并计算科目后再导出。','warning'); return; }
+    var rows = [['科目','完成','总数','完成度(%)','剩余工时(h)']];
     detail.forEach(function(s){ rows.push([s.name, s.done, s.total, s.pct, s.remainHours]); });
-    if(detail.length){
-        var csv = (TBKit.util && TBKit.util.exportCsv) ? TBKit.util.exportCsv : (TBKit.export && TBKit.export.csv);
-        if(typeof csv === 'function'){ csv('study-progress-detail.csv', rows); return; }
-    }
-    try{
-        var box=document.querySelector('#study_progressTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__study_progressSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __study_progressRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#study_progressTable','study-progress.csv'); } catch(e){}
+    var csv = (TBKit.util && TBKit.util.exportCsv) ? TBKit.util.exportCsv : (TBKit.export && TBKit.export.csv);
+    if(typeof csv === 'function'){ csv('study-progress-detail.csv', rows); return; }
 }
 function __study_progressPresets(){
     if (typeof TBKit === 'undefined') return;
