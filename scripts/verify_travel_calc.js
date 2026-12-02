@@ -535,6 +535,12 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/passport-validator.html','utf8');var ok=h.indexOf(\"if(e.id==='input') continue;\")>=0&&h.indexOf('(输入|Input)')>=0;document.getElementById('__tbProbe').textContent='PASSPORTMASK '+(ok?'OK':'BAD');"],
   "expect": ["PASSPORTMASK OK"],
   "ref": "C片 证件号明文入本地历史：旧版快照与结果摘要都含号码，共享设备有残留风险。修复后快照跳过 input 字段、结果摘要剥离号码本身，历史/导出只留长度与匹配格式等非敏感结论。源码守卫断言；虚构号码输入/刷新/历史/导出真机复核；存量明文历史需在浏览器手动清除。"
+},
+{
+  "slug": "travel/travel-budget-calculator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-budget-calculator.html','utf8');var ok=h.indexOf('Number.isInteger(days)')>=0&&h.indexOf('daysRaw')>=0&&h.indexOf('Total')>=0;document.getElementById('__tbProbe').textContent='BUDGETVAL '+(ok?'OK':'BAD');"],
+  "expect": ["BUDGETVAL OK"],
+  "ref": "C片 空费用/小数人数被当有效输入，且英文态总计仍为中文：旧版 `+value` 把空串转 0，天数/人数/晚数未校验整数；总计标签硬编码中文。修复后空值暂停结论、天数/人数/晚数须为整数、费用允许零与小数；总计标签按语言双语。源码守卫断言；清空/零值/小数人数/越界/恢复输入与英文态重算真机复核。"
 }
 ];
 async function main() {
