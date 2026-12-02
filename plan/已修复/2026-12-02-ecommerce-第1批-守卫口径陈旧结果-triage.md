@@ -99,3 +99,5 @@
 - `node scripts/verify_ecommerce_calc.js`：57/57 通过（改动前后基线一致，无新增红用例）。
 - 13 个改动页内联脚本均过 `new Function` 语法校验。
 - 未改 `json/*.json`、`sitemap.xml`、`zh-tw/`、`index.html` 等构建产物。
+
+<!-- 格式待核：纯问题/复核卡，无修复记录，处置状态待核定，未拆四节 -->
