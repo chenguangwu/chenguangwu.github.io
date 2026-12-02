@@ -229,6 +229,13 @@ const CASES = [
     ref: "复核失败重做·超出模拟上限不是负摊还：月供 1876 高于首期利息 1875、本金持续减少，但 1200 期内仍未还清；旧实现返回 null 后统一称负摊还。修复后输出「模拟期数上限，不是负摊还」。默认 3000 月供 167 期还清 ⇒ BAD。",
   },
   {
+    slug: "finance/mortgage-prepayment",
+    inputs: { principal: "500000", rate: "4.5", months: "240", monthly: "3163.25", prepay: "600000" },
+    clicks: ["calc();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='MPFULL '+(t.indexOf('结清全部本金')>=0&&t.indexOf('100000.00')>=0&&t.indexOf('259178.79')>=0&&t.indexOf('违约金')>=0?'OK':'BAD '+t);"],
+    expect: ["MPFULL OK"],
+    ref: "全额结清+超额：提前还款 600,000 ≥ 本金 500,000，须给出结清本金 500000.00、超额 100000.00、对照不提前还款方案后续利息约节省 259178.79 元（基线 amortizeExact 240 期利息），并提示当期利息/违约金/手续费及银行实际结清金额以合同账单为准；旧版只报「已覆盖本金」，不算节省也不说明超额。金额按 toFixed(2) 无千分位。",
+  },
+  {
     slug: "finance/salary-calculator",
     inputs: { salary: "20000" },
     clicks: ["currentMode='monthly';var d=document.getElementById.bind(document);d('salary').value='20000';d('baseSalary').value='0';d('housingBase').value='0';d('monthsPerYear').value='12';d('threshold').value='5000';calculate();var ti=d('totalInsurance').textContent,pa=d('pensionAmount').textContent;d('__tbProbe').textContent='SALZERO '+(String(ti).indexOf('¥0.00')===0&&String(pa).indexOf('¥0.00')===0?'OK':'BAD');"],
@@ -1917,6 +1924,13 @@ const CASES = [
     clicks: ["calculate();var sr=document.getElementById('scheduleBody').innerHTML;var ir=document.getElementById('interestRatio').textContent;var pie=document.getElementById('pieChart').style.background;document.getElementById('__tbProbe').textContent='CARZERO '+(sr.indexOf('全额首付，无需贷款')>=0&&ir==='--'&&pie.indexOf('#eee')>=0?'OK':'BAD '+ir+' '+pie);"],
     expect: ["CARZERO OK"],
     ref: "全额首付（首付 100%）贷款本金与利息均为 0：不绘制有比例含义的圆环（中性 #eee），利息占比置 --，明细区给「无需贷款」中性空态；不再按利息颜色填满圆环。",
+  },
+  {
+    slug: "finance/car-loan-calculator",
+    inputs: { price: "150000", downPct: "30", rate: "5.5", years: "3" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true}}};calculate();var p=document.getElementById('pieTotal').textContent;document.getElementById('__tbProbe').textContent='CARPIE '+(p.indexOf('CNY')>=0&&p.indexOf('万')<0?'OK':'BAD '+p);"],
+    expect: ["CARPIE OK"],
+    ref: "英文态饼图中心总额直接显示元金额 + CNY，不再把固定中文「万」漏进英文；中文态仍按万展示。",
   },
   {
     slug: "finance/analysis-risk",
@@ -3657,9 +3671,10 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "precision": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n42\n42\n提前还款金额已覆盖本金"
+      "结清全部本金 42.00 元",
+      "38.98"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"principal\":\"42\",\"rate\":\"42\",\"months\":\"42\",\"monthly\":\"42\",\"prepay\":\"42\",\"precision\":\"42\"}，输出区含「42\n42\n42\n42\n42\n42\n提前还款金额已覆盖本金」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"principal\":\"42\",\"rate\":\"42\",\"months\":\"42\",\"monthly\":\"42\",\"prepay\":\"42\",\"precision\":\"42\"}，提前还款 42 覆盖本金 42 ⇒ 全额结清分支：结清本金 42.00、基线后续利息约 38.98 元；旧版只报「提前还款金额已覆盖本金」。默认态不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "finance/msisdn-validator",
@@ -4867,6 +4882,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     inputs: { w1: "0", w2: "0" },
     expect: ["权重合计为 0"],
     ref: "非空但非法：两项权重均为显式 0 时组合无有效权重，旧实现输出「⚠️ 偏差 -100.00%」这类结论；现提示至少给一项非零权重。默认 60/40 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/portfolio-return",
+    inputs: { w1: "60", w2: "40", r1: "12", r2: "8" },
+    clicks: ["calcTool();document.getElementById('w1').value='';calcTool();var tbl=document.getElementById('portfolio_returnTable').innerHTML;var ch=document.getElementById('portfolio_returnChart').innerHTML;var exported=false;if(typeof TBKit!=='undefined'&&TBKit.util){var __exp=TBKit.util.exportTable;TBKit.util.exportTable=function(){exported=true};}__portfolio_returnExport();if(typeof TBKit!=='undefined'&&TBKit.util){TBKit.util.exportTable=__exp;}document.getElementById('__tbProbe').textContent='PRCLR '+(!__prtValid&&tbl===''&&ch===''&&!exported?'OK':'BAD v='+__prtValid+' t='+tbl.length+' c='+ch.length+' e='+exported);"],
+    expect: ["PRCLR OK"],
+    ref: "无效输入后明细表格、对比图表与导出必须同步清空：先算有效方案再留空权重，旧实现表格/图表残留旧值、导出仍可拿到旧方案；现失败分支清表清图并置无效态禁止导出。",
   },
   // ---- F-N224–F-N233 金融贷款族修复批次 · 小批 A（5 例，强判别） ----
   {
@@ -6177,6 +6199,27 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     ref: "C片 导出复用主计算整月与零利率口径：贷款 120 万（price 120 万 × 100%）、0% 利率、10 年等额本息，months=Math.round(10×12)=120，零利率月供 = 1,200,000/120 = **10,000 元**、总利息 0；旧导出用 parseInt 年限且等额本息无零利率分支，0/0 出 NaN。探针直接断言复用模型 __ryLoanMath 与导出源码引用；默认 4.2% 30 年 ⇒ 不命中。",
   },
   {
+    slug: "finance/rental-yield-calculator",
+    inputs: { price: "300", area: "0", rent: "0", fee: "0", heat: "0", decor: "0", repair: "0", agency: "0", tax: "0", vacancyMonths: "0" },
+    clicks: ["var __st={};globalThis.localStorage={getItem:function(k){return __st[k]||null},setItem:function(k,v){__st[k]=String(v)},removeItem:function(k){delete __st[k]}};if(!globalThis.ToolBox)globalThis.ToolBox={};ToolBox.showToast=function(){};ToolBox.formatNumber=ToolBox.formatNumber||function(v,d){return Number(v).toFixed(d||0)};calc();saveHistory();var h=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');document.getElementById('__tbProbe').textContent='RYHIST '+(h.length===1&&h[0].rent===0?'OK':'BAD n='+h.length+' r='+(h[0]&&h[0].rent));"],
+    expect: ["RYHIST OK"],
+    ref: "零租金是合法输入：历史保存守卫与主计算一致，不再用 `!rent` 把 0 租金误拒；显式 0 落快照。负房价/负租金/非法空置等无效表单仍被拒（见 RYNEG）。",
+  },
+  {
+    slug: "finance/rental-yield-calculator",
+    inputs: { price: "300", rent: "-5000", fee: "0", heat: "0", decor: "0", repair: "0", agency: "0", tax: "0", vacancyMonths: "0" },
+    clicks: ["var __st={};globalThis.localStorage={getItem:function(k){return __st[k]||null},setItem:function(k,v){__st[k]=String(v)},removeItem:function(k){delete __st[k]}};if(!globalThis.ToolBox)globalThis.ToolBox={};ToolBox.showToast=function(){};ToolBox.formatNumber=ToolBox.formatNumber||function(v,d){return Number(v).toFixed(d||0)};saveHistory();var h=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');document.getElementById('__tbProbe').textContent='RYNEG '+(h.length===0?'OK':'BAD n='+h.length);"],
+    expect: ["RYNEG OK"],
+    ref: "负租金不通过主计算校验，历史不得保存；旧实现只判真值，负数仍入历史。",
+  },
+  {
+    slug: "finance/rental-yield-calculator",
+    inputs: { price: "300", rent: "60000", fee: "0", heat: "0", decor: "0", repair: "0", agency: "0", tax: "0" },
+    clicks: ["document.getElementById('rentMode').value='year';document.getElementById('vacancyMonths').value='2';if(!globalThis.ToolBox)globalThis.ToolBox={};ToolBox.showToast=function(){};ToolBox.formatNumber=ToolBox.formatNumber||function(v,d){return Number(v).toFixed(d||0)};compareData=[];addCompare();renderCompare();var card=document.getElementById('compareCards').innerHTML;document.getElementById('__tbProbe').textContent='RYCMP '+(card.indexOf('50,000')>=0&&card.indexOf('5,000')>=0?'OK':'BAD '+card);"],
+    expect: ["RYCMP OK"],
+    ref: "年租金入对比按周期折算：年租 60,000、空置 2 个月 ⇒ 年租金 = 60,000×(12−2)/12 = **50,000**、月租 **5,000**；旧对比卡对年租再乘 12 得 720,000 且忽略空置。",
+  },
+  {
     slug: "finance/insurance-calculator",
     inputs: { lv_age: "60", lv_retire: "60", lv_income: "20", lv_growth: "3", lv_consume: "30", lv_discount: "5" },
     clicks: ["switchMethod('life-value');calc();"],
@@ -6226,6 +6269,20 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["calculate();var sumI=0,sumPay=0;__mcSchedule.forEach(function(r){sumI+=r.interest;sumPay+=r.payment;});var totalI=parseFloat(document.getElementById('totalInterest').textContent.replace(/[^0-9.-]/g,''));var totalPay=parseFloat(document.getElementById('totalPayment').textContent.replace(/[^0-9.-]/g,''));var last=__mcSchedule.length?__mcSchedule[__mcSchedule.length-1].balance:999;document.getElementById('__tbProbe').textContent='MCROUND '+((Math.abs(sumI-totalI)<0.005&&Math.abs(sumPay-totalPay)<0.005&&last===0)?'OK':'BAD')+' rows='+__mcSchedule.length;"],
     expect: ["MCROUND OK rows=360"],
     ref: "逐期舍入对账：明细按分显示，逐期利息/月供之和必须与上方总利息/总还款额在 0.01 内一致，末期余额归零。旧实现合计按未舍入浮点、明细各自 toFixed ⇒ 逐项求和与合计可差数分；末期余额也可能残留极小值。默认 100 万/4.2%/30 年即触发，探针同时锁 360 行与三项等式 ⇒ 旧版 BAD、零逃生。",
+  },
+  {
+    slug: "finance/mortgage-calculator",
+    inputs: { loanAmount: "100", rate: "101", years: "30", downPayment: "30" },
+    clicks: ["var dl=0;globalThis.Blob=function(){dl++;};globalThis.URL=globalThis.URL||{};URL.createObjectURL=function(){dl++;return 'x'};exportCSV();document.getElementById('__tbProbe').textContent='MCEXP '+(dl===0?'OK':'BAD '+dl);"],
+    expect: ["MCEXP OK"],
+    ref: "导出复用主计算 0–100% 利率上限：利率 101% 超出范围，导出必须被拦截、不得生成 CSV；旧导出只判非负与有限，101% 仍能落明细。",
+  },
+  {
+    slug: "finance/mortgage-calculator",
+    inputs: { loanAmount: "100", rate: "100", years: "30", downPayment: "30" },
+    clicks: ["calculate()"],
+    expect: ["无法形成有效分期"],
+    ref: "高利率长期：100 万、年利率 100%、30 年，按分舍入后月供 ≈ 当期利息，本金不递减；buildSchedule 必须返回 error 并提示无法形成有效分期，不得把全部余额塞进首月静默提前结清。",
   },
   {
     slug: "finance/tax-calculator",
@@ -7152,6 +7209,12 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/investment-roi.html','utf8');var ok=h.indexOf('aRateRaw')>=0&&h.indexOf('bRateRaw')>=0&&h.indexOf('留空不会按 0% 计算')>=0;document.getElementById('__tbProbe').textContent='ROIEMPTY '+(ok?'OK':'BAD');"],
     expect: ["ROIEMPTY OK"],
     ref: "C片 方案对比把空的年化收益率经 parseFloat||0 当零继续输出终值与优劣，无法区分未填与显式 0。修复后 A/B 收益率留空字段级拒绝并清结果，显式 0 仍合法；每年追加为空按可选 0 处理、负数拒绝。源码守卫；两方案空值、真实零值与模式切换真机复核。"
+  },
+  {
+    slug: "finance/investment-roi",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/investment-roi.html','utf8');var ok=h.indexOf('calcSimple(); calcRegular(); calcCompare();')>=0;document.getElementById('__tbProbe').textContent='ROIPRESET '+(ok?'OK':'BAD');"],
+    expect: ["ROIPRESET OK"],
+    ref: "场景预设回填后必须重算简单/定投/对比三个面板：旧回调只切到简单页并 calcSimple()，定投与对比统计卡残留旧结果。现回调对三个面板一致重算。源码断言。"
   },
 
 ];

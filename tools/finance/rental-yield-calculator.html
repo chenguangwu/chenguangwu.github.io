@@ -417,6 +417,34 @@
 var HISTORY_KEY = 'rental_history';
 var loanEnabled = false;
 var compareData = [];
+var __RY_FEE_INPUTS = ['fee','heat','decor','repair','agency','tax'];
+var __RY_FEE_NAMES = ['物业费','取暖费','装修折旧','维修基金','中介费','税费及其他'];
+
+// 快照（历史 / 对比）与主计算共用同一套校验：合法零值原样保留，无效表单拒绝保存。
+function __ryValidateSnapshot(){
+  var priceRaw = rawNum('price');
+  if(!isFinite(priceRaw) || priceRaw <= 0) return {ok:false, msg:'请输入大于 0 的房屋总价（万元）。'};
+  var rent = rawNum('rent');
+  if(!isFinite(rent) || rent < 0) return {ok:false, msg:'请输入 ≥0 的租金。'};
+  var vacancy;
+  try { vacancy = __rentalVacancy(); } catch(e){ return {ok:false, msg:e.message}; }
+  for(var fi = 0; fi < __RY_FEE_INPUTS.length; fi++){
+    var fv = rawNum(__RY_FEE_INPUTS[fi]);
+    if(!isFinite(fv)) fv = 0;
+    if(fv < 0) return {ok:false, msg:__RY_FEE_NAMES[fi] + '需为 ≥0 的数字。'};
+  }
+  if(loanEnabled){
+    var loanRatio = rawNum('loanRatio');
+    if(!isFinite(loanRatio)) loanRatio = 0;
+    if(loanRatio < 0 || loanRatio > 100) return {ok:false, msg:'贷款比例应在 0–100% 之间。'};
+    var loanRatePct = rawNum('loanRate');
+    if(!isFinite(loanRatePct)) loanRatePct = 0;
+    if(loanRatePct < 0) return {ok:false, msg:'贷款年利率不能为负数。'};
+    var loanYears = rawNum('loanYears');
+    if(!isFinite(loanYears) || loanYears <= 0) return {ok:false, msg:'贷款年限必须大于 0。'};
+  }
+  return {ok:true};
+}
 
 function toggleLoan(){
   loanEnabled = !loanEnabled;
@@ -596,9 +624,10 @@ function getYieldLevel(yield_){
 }
 
 function saveHistory(){
-  var price = parseFloat(document.getElementById('price').value) || 0;
-  var rent = parseFloat(document.getElementById('rent').value) || 0;
-  if(!price || !rent){ ToolBox.showToast(i18nText('toast.msg784'), 'warning'); return; }
+  var v = __ryValidateSnapshot();
+  if(!v.ok){ ToolBox.showToast(v.msg, 'warning'); return; }
+  var price = rawNum('price');
+  var rent = rawNum('rent');
   var record = {
     time: new Date().toISOString(),
     price: price,
@@ -638,7 +667,7 @@ function renderHistory(){
     history.forEach(function(h, i){
       var price = h.price * 10000;
       var hVac = __ryVacancyOf(h.vacancy);
-      var yearlyRent = h.rentMode === 'month' ? h.rent * (12 - hVac) : h.rent;
+      var yearlyRent = h.rentMode === 'month' ? h.rent * (12 - hVac) : h.rent * (12 - hVac) / 12;
       var yearlyExpense = (h.fee || 0) * 12 + (h.heat || 0) + (h.decor || 0) + (h.repair || 0) + (h.agency || 0) + (h.tax || 0);
       var netYield = price ? ((yearlyRent - yearlyExpense) / price * 100) : 0;
       var level = getYieldLevel(netYield);
@@ -819,7 +848,7 @@ function renderCompare(){
       var price = d.price * 10000;
       var monthlyRent = d.rentMode === 'year' ? d.rent / 12 : d.rent;
       var dVac = __ryVacancyOf(d.vacancy);
-      var yearlyRent = d.rentMode === 'year' ? d.rent : d.rent * (12 - dVac);
+      var yearlyRent = d.rentMode === 'year' ? d.rent * (12 - dVac) / 12 : monthlyRent * (12 - dVac);
       var yearlyExpense = (d.fee || 0) * 12 + (d.heat || 0) + (d.decor || 0) + (d.repair || 0) + (d.agency || 0) + (d.tax || 0);
       var netIncome = yearlyRent - yearlyExpense;
       var grossYield = price ? (yearlyRent / price * 100) : 0;
