@@ -412,17 +412,20 @@ function generate() {
   // valueAsDate 以 UTC 午夜表示，负时区会退到前一天；改为按本地年月日构造
   const rawDate = String(document.getElementById('startDate').value || '').trim();
   const dm = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  const startDate = dm ? new Date(+dm[1], +dm[2]-1, +dm[3]) : new Date();
+  if (!dm) {
+    document.getElementById('weekGrid').innerHTML='<p style="color:var(--danger)">请选择起始日期后再生成计划；未选择日期不生成安排。</p>';
+    document.getElementById('summary').style.display='none';
+    return;
+  }
+  const startDate = new Date(+dm[1], +dm[2]-1, +dm[3]);
 
   const en = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn) ? TBKit.util.isEn() : false;
   const template = en ? templatesEn[goal] : templates[goal];
   const grid = document.getElementById('weekGrid');
   const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h0;
 
-  // 找到 startDate 对应的周一开始
+  // 按所选日期连续生成七天，不再回退到所在周周一
   const start = new Date(startDate);
-  const dayOfWeek = (start.getDay() + 6) % 7; // 周一=0
-  start.setDate(start.getDate() - dayOfWeek);
 
   let totalCals = 0;
   let totalWorkouts = 0;
@@ -447,10 +450,11 @@ function generate() {
       const plan = trainPlans[trainingIdx % trainPlans.length];
       trainingIdx++;
       const adjustedCal = Math.round(plan.met * weight * duration / 60);
+      const detailText = plan.detail.replace(/\d+\s*min/gi, duration + 'min');
       item = `<div class="workout-item">
         <div class="type">${plan.type}</div>
         <div class="time">${duration}min · ${adjustedCal} kcal</div>
-        <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">${plan.detail}</div>
+        <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">${detailText}</div>
       </div>`;
       totalCals += adjustedCal;
       workoutDays++;

@@ -1619,15 +1619,15 @@ const CASES = [
   {
     "slug": "sports/sports-schedule",
     "inputs": {
-      "startDate": "abc123测试",
+      "startDate": "",
       "goal": "muscle",
       "frequency": "4",
       "duration": "45"
     },
     "expect": [
-      "周日 6/16 肩+核心 45min"
+      "请选择起始日期后再生成计划"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"startDate\":\"abc123测试\",\"goal\":\"muscle\",\"frequency\":\"4\",\"duration\":\"45\"}，输出区含「 周日 6/16 全身循环 45min · 300 kcal 中等强度训练\n4\n…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "本卡：清空起始日期后不得静默使用当天日期生成；须提示选择日期并停止生成。页面初始化会显式填入今天，仅用户清空后触发守卫。"
   },
   {
     "slug": "sports/sports-reference",
@@ -2362,8 +2362,8 @@ const CASES = [
   {
     slug: "sports/sports-schedule",
     inputs: { startDate: "2026-01-01", goal: "weight_loss" },
-    expect: ["12/29"],
-    ref: "第826批：2026-01-01 为周四，所在周周一为 2025-12-29（跨年）。现按本地年月日构造日期，正负时区均不偏移；旧 valueAsDate（UTC 午夜）在负时区会退到 12/28 所在周。"
+    expect: ["1/1"],
+    ref: "本卡：按所选日期连续生成七天，不再回退到所在周周一；2026-01-01 为周四，首列日期应为 1/1（旧版回退周一显示 12/29）。"
   },
 
   // ── 2026-12-01 sports 第1批：样本覆盖 / 零均值 CV / 时间格式 / 整数校验 / 无障碍名称 ──
