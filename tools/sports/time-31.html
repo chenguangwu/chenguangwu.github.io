@@ -202,9 +202,9 @@ function getNum(id){return parseFloat(document.getElementById(id).value);}
 function setInvalid(el,invalid){if(!el)return;if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function readInputs(){
   var tot=getNum('total'),r=getNum('rounds'),rest=getNum('rest');
-  var okTot=!isNaN(tot)&&tot>0;
-  var okRounds=!isNaN(r)&&r>=1&&Math.abs(r-Math.round(r))<1e-9;
-  var okRest=!isNaN(rest)&&rest>=0;
+  var okTot=!isNaN(tot)&&tot>0&&tot<=60;
+  var okRounds=!isNaN(r)&&r>=1&&r<=10&&Math.abs(r-Math.round(r))<1e-9;
+  var okRest=!isNaN(rest)&&rest>=0&&rest<=180;
   setInvalid(document.getElementById('total'),!okTot);
   setInvalid(document.getElementById('rounds'),!okRounds);
   setInvalid(document.getElementById('rest'),!okRest);
@@ -221,9 +221,15 @@ function calc(){
   var iv=readInputs();
   if(!iv.valid){
     var msg='请填写有效数值（总时间与回合数需大于 0）';
-    if(!iv.okRounds)msg='⚠ 回合数需为 ≥1 的整数（当前「'+(String(document.getElementById('rounds').value).trim()||'空')+'」），小数回合无法分配时长。';
-    else if(!iv.okTot)msg='⚠ 比赛总时间需大于 0。';
-    else if(!iv.okRest)msg='⚠ 回合间歇不能为负数。';
+    if(!iv.okRounds){
+      var rv=String(document.getElementById('rounds').value).trim()||'空';
+      var rn=+rv;
+      var isInt=isFinite(rn)&&Math.abs(rn-Math.round(rn))<1e-9;
+      if(!isInt) msg='⚠ 回合数需为 ≥1 的整数（当前「'+rv+'」），小数回合无法分配时长。';
+      else msg='⚠ 回合数须为 1–10 的整数（当前「'+rv+'」），超出实际可排程范围。';
+    }
+    else if(!iv.okTot) msg=(!isNaN(tot)&&tot>60)?'⚠ 比赛总时间须在 1–60 分钟之间。':'⚠ 比赛总时间需大于 0。';
+    else if(!iv.okRest) msg=(!isNaN(rest)&&rest>180)?'⚠ 回合间歇须在 0–180 秒之间。':'⚠ 回合间歇不能为负数。';
     document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">'+msg+'</div>';
     return;
   }
@@ -239,13 +245,16 @@ function calc(){
     schedHtml+='<div class="step-line" style="border-left-color:'+color+';"><strong>第'+(i+1)+'回合</strong> · '+fmtMin(roundDur)+' · 示例节奏档 '+intensity.toFixed(0)+'%</div>';
   }
   schedHtml+='</div>';
+  var paceNote=rounds===1
+    ?'📌 节奏说明：当前仅 1 个回合，不存在回合间递增；示例节奏档按本人该回合配速 100% 参考。页面未采集能力、体重、比赛规则或身体状态，因此不构成经专业验证的强度处方，请按比赛进程、对手与自身体能调整；也可只参考时长分配，忽略强度档位。'
+    :'📌 节奏说明：各回合 95%–105% 为示例规划档位，基准是运动员本人的回合配速，页面未采集能力、体重、比赛规则或身体状态，因此不构成经专业验证的强度处方，105% 也不代表可实现的生理上限。请按比赛进程、对手与自身体能调整；也可只参考时长分配，忽略强度档位。';
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+fmtMin(roundDur)+'</div><div class="label">单回合时长</div></div>'+
     '<div class="data-card"><div class="num">'+iv.rest+'</div><div class="label">回合间歇 (秒)</div></div>'+
     '<div class="data-card"><div class="num">'+fmtMin(totalEvent)+'</div><div class="label">含间歇总时长</div></div>'+
     '<div class="data-card"><div class="num">'+rounds+'</div><div class="label">回合数</div></div>'+
     '</div>'+
-    '<div class="info-box" style="margin-top:10px;">📌 节奏说明：各回合 95%–105% 为示例规划档位，基准是运动员本人的回合配速，页面未采集能力、体重、比赛规则或身体状态，因此不构成经专业验证的强度处方，105% 也不代表可实现的生理上限。请按比赛进程、对手与自身体能调整；也可只参考时长分配，忽略强度档位。</div>'+
+    '<div class="info-box" style="margin-top:10px;">'+paceNote+'</div>'+
     schedHtml;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory(iv,roundDur,totalEvent);
 }
