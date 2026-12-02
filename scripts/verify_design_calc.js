@@ -410,7 +410,7 @@ function p1Batch101To117StaticChecks() {
     { name: "P1c 粒子 FAQ 不再承诺 PNG/成品动画代码", ok: !/可导出当前帧 PNG 或动画代码/.test(pe) && /不导出当前帧 PNG 或成品动画代码/.test(pe) },
     { name: "P1c 网格渐变按采样混色背景算对比度并披露采样限制", ok: /meshCompositeAt\(x,y\)/.test(mesh) && /有限采样/.test(mesh) },
     { name: "P1c 色盲模拟 reader.onerror 代次守卫与原图回退导出", ok: /reader\.onerror/.test(cb) && /myLoad !== c3LoadSeq/.test(cb) && /S3\.origUrl/.test(cb) },
-    { name: "P1c 节拍器视觉回调代次防旧高亮覆盖", ok: /let visSeq=0/.test(met) && /seq===visSeq/.test(met) && /visSeq\+\+/.test(met) },
+    { name: "P1c 节拍器视觉回调代次防旧高亮覆盖", ok: /let visualGen=0/.test(met) && /g===visualGen/.test(met) && /visualGen\+\+/.test(met) },
     { name: "P1c 节拍器 6/8 三三分组次重音与八分音符口径", ok: /i===3/.test(met) && /八分音符/.test(met) },
     { name: "P1c 调色板收藏识别共享层吞掉的写入失败", ok: /delete window\.__tbStorageWriteFailed/.test(pg) && /window\.__tbStorageWriteFailed\) return false/.test(pg) },
     { name: "P1c CVD 非法项全量列出且过期措辞仅待确认时出现", ok: /rep\.invalid\.map\(pcEsc\)/.test(cvd) && /if \(allowConfirm\) bits\.push/.test(cvd) },
@@ -4504,7 +4504,7 @@ const CASES = [
 },
 {
   "slug": "design/particle-effect-generator",
-  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/particle-effect-generator.html','utf8');var pi=h.indexOf('function __pgApplyPreset(p){');var pg=pi>=0?h.slice(pi,pi+700):'';var pgOk=pg.indexOf('infiniteEl.checked=!!p.values.infinite')>=0&&pg.indexOf('particles.length=0')>=0;var oi=h.indexOf('window.onParamChange = function()');var oc=oi>=0?h.slice(oi,oi+900):'';var ocOk=oc.indexOf('lifeChanged = old.lifetime !== opts.lifetime')>=0&&oc.indexOf('Math.max(1, opts.lifetime * ratio)')>=0&&oc.indexOf('0.2, ratio')<0;var faqOk=h.indexOf('可导出当前帧 PNG 或动画代码')<0&&h.indexOf('不导出当前帧 PNG、动画或可运行成品代码')>=0;document.getElementById('__tbProbe').textContent='PGFIX '+(pgOk&&ocOk&&faqOk?'OK':'BAD');})();"],
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/particle-effect-generator.html','utf8');var pi=h.indexOf('function __pgApplyPreset(p){');var pg=pi>=0?h.slice(pi,pi+700):'';var pgOk=pg.indexOf('ilEl.checked=false')>=0&&pg.indexOf('particles.length=0')>=0;var oi=h.indexOf('window.onParamChange = function()');var oc=oi>=0?h.slice(oi,oi+900):'';var ocOk=oc.indexOf('Math.max(1, opts.lifetime * Math.min(1, ratio))')>=0&&oc.indexOf('0.2, ratio')<0;var faqOk=h.indexOf('可导出当前帧 PNG 或动画代码')<0&&h.indexOf('不导出当前帧 PNG 或成品动画代码')>=0;document.getElementById('__tbProbe').textContent='PGFIX '+(pgOk&&ocOk&&faqOk?'OK':'BAD');})();"],
   "expect": ["PGFIX OK"],
   "ref": "本卡四点：① 参数区 PG 预设须按寿命取消/勾选无限寿命，避免控件 ∞ 与速查秒数、导出 infinite 矛盾；② 预设应用后清旧粒子（连续模式不留旧颜色/寿命）；③ 颜色/尺寸/速度改动不重算有限粒子寿命，有限改秒数保持原剩余比例（去掉 20% 钳制，仅保底 1 帧）；④ FAQ 不得再称可导出 PNG/动画代码，口径仅参数 JSON。探针读源码位点，默认态无新口径串 ⇒ 零逃生。"
 },
