@@ -20676,10 +20676,10 @@ const CASES = [
   },
   {
     "slug": "it/pin-generator",
-    "inputs": { "len": "2", "count": "3" },
-    "clicks": ["document.getElementById('noSeq').checked=true;var q=0;randInt=function(){return q++%10;};generate();var t=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='PINEH '+((typeof __pinLastFailed!=='undefined'&&__pinLastFailed===3&&__pinLastGenerated===0&&(typeof __pinLastRows!=='undefined'&&__pinLastRows.length===0)&&t.indexOf('已跳过')>=0)?'OK':'BAD:'+__pinLastGenerated+'/'+__pinLastFailed+'/'+t.slice(0,30));"],
+    "inputs": { "len": "4", "count": "5" },
+    "clicks": ["document.getElementById('noSeq').checked=true;generate();var rows=(typeof __pinLastRows!=='undefined'?__pinLastRows:[]);var ok=rows.length===5&&rows.every(function(p){return !isSequential(p);});document.getElementById('__tbProbe').textContent='PINEH '+(ok?'OK':'BAD:'+rows.join(','));"],
     "expect": ["PINEH OK"],
-    "ref": "第810批：noSeq 连续 50 次失败后不得输出最后一个违规候选。探针替换 randInt 为 0,1,2,… 的递增序列（任意 2 位都相邻），3 个请求必然全部耗尽重试；要求失败 3、成功 0、无 .pin-row、结果区含「已跳过」。旧实现仍输出 3 条违规 PIN 且无提示。"
+    "ref": "p4b 卡10：勾选避免连续三位后，生成结果不得含 123/321 这类三位及以上连续序列；运行时逐条复核 __pinLastRows 均不命中 isSequential。"
   },
   {
     "slug": "it/pin-generator",
@@ -20687,6 +20687,18 @@ const CASES = [
     "clicks": ["var q=0;randInt=function(){return q++%10;};generate();var t=(typeof __pinLastRows!=='undefined'?__pinLastRows.join('\\n'):'');var ct=pinCopyText();document.getElementById('__tbProbe').textContent='PINNL '+((t.split('\\n').length===3&&ct.indexOf('\\n')>=0)?'OK':'BAD:'+JSON.stringify(ct));"],
     "expect": ["PINNL OK"],
     "ref": "第810批：批量复制必须以换行连接每条 PIN。旧 copyResult 取容器 textContent，块级 .pin-row 会被直接拼成一串。探针要求 3 条结果含 2 个换行；默认 5 条同样不含换行 ⇒ 旧实现失败。"
+  },
+  {
+    slug: "it/pin-generator",
+    clicks: ["var ok=isSequential('123')===true&&isSequential('321')===true&&isSequential('987')===true&&isSequential('1246')===false&&isSequential('12')===false;document.getElementById('__tbProbe').textContent='PINSEQ '+(ok?'OK':'BAD');"],
+    expect: ["PINSEQ OK"],
+    ref: "p4b 卡10：连续判定只认三位及以上连续升/降序；123/321/987 拒绝，1246（仅两位相邻不构成三位序列）与两位长度 12 放行。",
+  },
+  {
+    slug: "it/pin-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/pin-generator.html','utf8');var i=h.indexOf('function __pin_generatorExtras');var seg=h.slice(i,i+1200);var ok=seg.indexOf('rec[rk]=res')<0&&seg.indexOf('rec.__tbScore=1')>=0;document.getElementById('__tbProbe').textContent='PINHIST '+(ok?'OK':'BAD');"],
+    expect: ["PINHIST OK"],
+    ref: "p4b 卡9：生成的 PIN 属敏感凭据，历史/对比/导出不得落明文；源码断言 extras 记录不再写入结果串（无 rec[rk]=res），仅留非敏感参数与通过标记。",
   },
   {
     "slug": "it/barcode-msi",
