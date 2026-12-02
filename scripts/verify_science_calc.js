@@ -1140,6 +1140,20 @@ const CASES = [
     ref: "SMS-97 清账（同组错误容器）：lat1=100 非法、lon1=0 合法。旧版 validateInput 每次先 error1.classList.remove('show')，后校验的 lon1 把 lat1 的错误提示抹掉（文本仍在但不可见）；现按字段保存错误并聚合渲染，纬度越界提示保持可见。探针同时断言文本与 show 状态，旧版 ⇒ GEOERR_BAD，零逃生。",
   },
   {
+    slug: "science/geo-distance-calculator",
+    inputs: { lat1: "90", lon1: "0", lat2: "90", lon2: "90" },
+    clicks: ["calculate()"],
+    expect: ["两点重合：方位无唯一解"],
+    ref: "北极点 (90°,0°) 与 (90°,90°) 按球面坐标为同一点：重合判定须识别极点（经度任意），不得仍给普通方位；旧实现要求经纬度均一致，极点同点未被识别。"
+  },
+  {
+    slug: "science/geo-distance-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('__tbProbe').textContent='DIR '+(bearingDirection(45).indexOf('东北 (NE)')>=0&&bearingDirection(67.5).indexOf('东北偏东 (ENE)')>=0?'OK':'BAD');"],
+    expect: ["DIR OK"],
+    ref: "16 方位边界校对：45°→东北 (NE)、67.5°→东北偏东 (ENE)，中文名称、英文缩写与角度一一对应，不得错位成东北偏北/东北偏东。"
+  },
+  {
     slug: "science/pi-digits",
     inputs: { n: "10" },
     clicks: ["run()"],
