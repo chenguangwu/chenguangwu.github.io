@@ -1463,6 +1463,41 @@ const CASES = [
     ref: "悬停误差：悬停时长纳入非负有限校验，负时长不参与漂移量与精度评定；0 秒为合法输入。"
   },
   {
+    slug: "general/rechengxiangwenchapandu",
+    inputs: { amb: "25", eps: "0.95", dist: "10", netd: "", dt: "5" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='RX_EMPTY '+(t.indexOf('留空视为未填写')>=0&&t.indexOf('MRTD')<0?'OK':'BAD');"],
+    expect: ["RX_EMPTY OK"],
+    ref: "热成像温差：NETD 留空判缺失，不按 0 出 MRTD 与分辨力建议；距离/NETD/温差须非负有限，0 为合法输入。"
+  },
+  {
+    slug: "general/air-1",
+    inputs: { pm25: "12", pm10: "30", so2: "10", no2: "20", co: "0.5", o3: "40" },
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/general/air-1.html','utf8');var ok=src.indexOf('var hasPrimary=maxIAQI>50&&primaryKey')>=0&&src.indexOf('primaryValLabel')>=0;document.getElementById('__tbProbe').textContent='AIR_NOPRI '+(ok?'OK':'BAD');"],
+    expect: ["AIR_NOPRI OK"],
+    ref: "空气质量：AQI≤50 无首要污染物时，首要污染物浓度卡片显示「—」且标签不再带单位，不把最高单项浓度误标为首要污染物。"
+  },
+  {
+    slug: "general/turnover-2",
+    inputs: { vStock: "0", vDaily: "10", vLead: "15", vSafety: "7", vCost: "50" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='TO2_ZERO '+(t.indexOf('缺货，周转率不适用')>=0&&t.indexOf('Infinity')<0?'OK':'BAD');"],
+    expect: ["TO2_ZERO OK"],
+    ref: "库存周转：当前库存为 0 属合法缺货，周转率/周转天数标记为不适用并说明原因，不再除零出无穷值；建议库存、再订购点等可算指标继续显示。"
+  },
+  {
+    slug: "general/calc-power-spacing",
+    inputs: { roadW: "12", height: "10", lux: "20", power: "150", efficacy: "120", beamAngle: "180", uf: "0.4", mf: "0.7", layout: "2" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='CPS_ANGLE '+(t.indexOf('0~180°')>=0&&t.indexOf('推荐间距')<0?'OK':'BAD');"],
+    expect: ["CPS_ANGLE OK"],
+    ref: "路灯间距：配光全角限 0~180°，180° 正切趋于无穷、超 180° 得负间距；照度/功率/光效须 >0，利用/维护系数 0~1，避免除零与无意义方案。"
+  },
+  {
+    slug: "general/assessor-20",
+    inputs: { v1: "-1", v2: "15", v3: "100", v4: "" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='AS20_NEG '+(t.indexOf('负值不参与评分')>=0&&t.indexOf('A级')<0?'OK':'BAD');"],
+    expect: ["AS20_NEG OK"],
+    ref: "激光加工评分：精度/热影响/速度须非负有限，负数不触发满分；功率留空显示「—」不按 0 W 记录。"
+  },
+  {
     slug: "construction/calc-206",
     inputs: { qVal: "4", wVal: "0.5", aVal: "1.5", hStep: "1.6", muVal: "1.5", hVal: "30" },
     expect: ["26.85 立杆轴力 N (kN)", "175 长细比 λ", "0.314 风弯矩 Mw (kN·m)", "0.71 安全系数 K"],
