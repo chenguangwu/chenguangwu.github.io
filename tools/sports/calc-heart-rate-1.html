@@ -271,10 +271,21 @@ function setInvalid(el,inv){if(!el)return;if(inv){el.classList.add('input-error'
 function calc(){
   var age=parseFloat(document.getElementById('age').value);
   var rest=parseFloat(document.getElementById('restHr').value);
-  setInvalid(document.getElementById('age'),isNaN(age)||age<=0);
-  setInvalid(document.getElementById('restHr'),isNaN(rest)||rest<=0);
-  if(isNaN(age)||age<=0||isNaN(rest)||rest<=0){document.getElementById('summary').innerHTML='';document.getElementById('zones').innerHTML='<p style="color:var(--danger)">请输入有效的年龄与静息心率</p>';return;}
+  var ageOk=!isNaN(age)&&age>=1&&age<=120;
+  var restOk=!isNaN(rest)&&rest>=30&&rest<=120;
+  setInvalid(document.getElementById('age'),!ageOk);
+  setInvalid(document.getElementById('restHr'),!restOk);
+  if(!ageOk||!restOk){document.getElementById('summary').innerHTML='';document.getElementById('zones').innerHTML='<p style="color:var(--danger)">请输入有效年龄（1–120 岁）与静息心率（30–120 bpm）</p>';return;}
   var mx=hrMax(age);
+  // 手动模式最大心率须在 100–240 bpm（留空由下方缺最大心率分支提示）
+  if(document.getElementById('formula').value==='manual'){
+    var mxEl=document.getElementById('maxHr');var mxRaw=String(mxEl.value||'').trim();
+    if(mxRaw!==''){
+      var mxVal=parseFloat(mxRaw);
+      if(isNaN(mxVal)||mxVal<100||mxVal>240){setInvalid(mxEl,true);document.getElementById('summary').innerHTML='';document.getElementById('zones').innerHTML='<p style="color:var(--danger)">请输入有效的最大心率（100–240 bpm）</p>';return;}
+      setInvalid(mxEl,false);
+    }
+  }
   // SF-N22：缺最大心率时同步清空区间区，避免残留上一轮区间（原仅清 summary）
   if(mx<=0){document.getElementById('summary').innerHTML='';document.getElementById('zones').innerHTML='<p style="color:var(--danger)">请选择或输入有效的最大心率</p>';return;}
   // SF-N21：静息心率必须低于最大心率，否则 HRR 为负、区间上下界倒挂
