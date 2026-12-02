@@ -144,7 +144,7 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
 </div>
 
     <label for="data">数字（12 或 13 位；12 位自动补校验位）</label>
-    <input type="text" id="data" value="690123456789" maxlength="13" style="margin-bottom:12px;">
+    <input type="text" id="data" value="690123456789" maxlength="13" style="margin-bottom:12px;" oninput="__eanInvalidate()">
     <div class="toolbar">
       <div id="barcode_eanPresets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="downloadBarcodePNG()">下载 PNG</button><button class="btn" type="button" onclick="__barcode_eanExport()">导出明细 CSV</button>
       <button type="button" class="btn success" onclick="copyResult()">复制</button>
@@ -302,21 +302,26 @@ var EAN_ERR={
   long:['位数超长：EAN-13 最多 13 位数字','Too long: EAN-13 accepts at most 13 digits'],
   check:['校验位错误：正确的第 13 位应为','Check digit mismatch: the correct 13th digit is']
 };
+var __eanReady=false;
+function __eanInvalidate(){__eanReady=false;var o=document.getElementById('output');if(o)o.innerHTML='';}
 function generate(){
   const input=document.getElementById('data').value;
   const r=buildEAN(input);
   const out=document.getElementById('output');
   if(r.error){
+    __eanReady=false;
     const m=EAN_ERR[r.error]||EAN_ERR.empty;
     out.innerHTML='<p style="color:var(--danger)">⚠ <span data-zh="'+m[0]+'">'+m[1]+'</span>'+(r.expect!=null?' <code>'+r.expect+'</code>':'')+'</p>';
     return;
   }
   const {d,bits}=r;
   const canvas=drawBarcode(bits,d);
+  __eanReady=true;
   const __h0='<div class="bar-wrap"></div><div class="bar-text">'+d+'</div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0;
   out.querySelector('.bar-wrap').appendChild(canvas);
 }
 function copyResult(){
+  if(!__eanReady){ if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast('请先生成有效条形码','error'); else alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Generate a valid barcode first":"请先生成有效条形码")); return; }
   const text = document.getElementById('output').textContent || document.getElementById('output').innerText;
   navigator.clipboard.writeText(text).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied":"已复制")));
 }
