@@ -254,13 +254,13 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     "p_g": "23"
   },
   "expect": [
-    "慢性肝病/肝硬化图谱",
-    "γ球蛋白23%弥漫性增高(多克隆)",
+    "慢性肝病样数值图谱（形态待确认）",
+    "γ球蛋白升高（形态待判读）",
     "白蛋白 50.0% → 落在 偏低",
     "α2球蛋白 13.0% → 落在 偏高",
     "γ球蛋白 23.0% → 落在 偏高"
   ],
-  "ref": "白蛋白50<57 + γ23>20 + α2 13>11 → 慢性肝病图谱；区带合计50+4+13+10+23=100.0%；参考区间定位（03-70 S3 标尺）：三锚均依赖注入百分比（默认 60/8/19 均为正常带 ⇒ 零交集）"
+  "ref": "白蛋白50<57 + γ23>20 + α2 13>11 → 慢性肝病样数值组合；百分比不足以判定多克隆弥漫增高或 γ 桥，形态待电泳图/IFE 复核。参考区间定位三锚依赖注入百分比（默认均正常带 ⇒ 零交集）"
 },
 {
   "slug": "clinical-lab/electrophoresis-analysis",
@@ -347,6 +347,24 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     "CD4绝对值450/μL → 落在 边缘(414–500)"
   ],
   "ref": "CD4/CD8=45/20=2.25 → 正常带；CD4绝对值=2.5×40%×1000×45%=450 → 414–500 边缘带（03-72 S3 标尺；默认态比值 1.60 数值不同、cd4Abs=840 正常带 ⇒ 零交集）"
+},
+{
+  "slug": "clinical-lab/flow-cytometry-ratio",
+  "inputs": {
+    "wbc": "2.5",
+    "lymphPct": "40",
+    "cd3": "70",
+    "cd4": "27.8",
+    "cd8": "10",
+    "cd19": "12",
+    "nk": "15",
+    "treg": "5"
+  },
+  "expect": [
+    "CD4/CD8比值2.78 → 落在 升高",
+    "比值升高"
+  ],
+  "ref": "边界 2.78：主结果、参考卡与标尺统一按右闭升高判读（旧实现主结果归正常、标尺却落升高，边界矛盾）。"
 },
 {
   "slug": "clinical-lab/hba1c-converter",
@@ -855,6 +873,13 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "ref": "FIT弱阳性分支 + 年龄75≥45 → 输出「建议直接预约肠镜」（默认阴性分支无此句）"
 },
 {
+  "slug": "clinical-lab/stool-occult-blood",
+  "inputs": {},
+  "clicks": ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/clinical-lab/stool-occult-blood.html','utf8');var ok=h.indexOf('\"化学显色\":\"trace\"')>=0&&h.indexOf(\"hasOwnProperty.call(rec,'化学显色')\")>=0;document.getElementById('__tbProbe').textContent='OBPRESET '+(ok?'OK':'BAD');"],
+  "expect": ["OBPRESET OK"],
+  "ref": "化学法饮食干扰预设必须带化学显色(trace)，不能沿用当前显色；旧稀疏历史回放缺化学显色时复位阴性，避免沿用当前值误判。"
+},
+{
   "slug": "clinical-lab/urinalysis-interpretation",
   "inputs": {
     "ua_leu": "500",
@@ -1194,6 +1219,20 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     clicks: ["calc()"],
     expect: ["4.00 AST/ALT (De Ritis比值)"],
     ref: 'ALT25/AST100 德Ritis=4.00 明显升高'
+  },
+  {
+    slug: "clinical-lab/biochemistry-ratio",
+    inputs: { alt: "40", ast: "" },
+    clicks: ["calc()"],
+    expect: ["需同时填写 ALT 与 AST"],
+    ref: "清空 AST 后 De Ritis 不再把空值当 0 算出 0 比值；提示该项待补充，不清空也不保留旧判读。默认两项有值不命中。"
+  },
+  {
+    slug: "clinical-lab/biochemistry-ratio",
+    inputs: { bun: "-5", cr: "80" },
+    clicks: ["calc()"],
+    expect: ["需同时填写 BUN 与肌酐"],
+    ref: "BUN 为负不参与 BUN/Cr 计算；缺项/负值走待补充提示，不输出低比值结论。默认 BUN/Cr 有值不命中。"
   },
   {
     slug: "clinical-lab/flow-cytometry-ratio",

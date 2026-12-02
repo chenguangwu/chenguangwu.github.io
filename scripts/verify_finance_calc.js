@@ -5260,7 +5260,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   },
   {
     slug: "finance/compound-interest",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/compound-interest.html','utf8');var i=h.indexOf('function resetDisplay()');var s=i>=0?h.slice(i,i+520):'';var ok=s.indexOf(\"getElementById('chart')\")>=0&&s.indexOf('getContext')>=0&&s.indexOf('clearRect')>=0;document.getElementById('__tbProbe').textContent='CMPCHART '+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/compound-interest.html','utf8');var i=h.indexOf('function resetDisplay()');var s=i>=0?h.slice(i,i+900):'';var ok=s.indexOf(\"getElementById('chart')\")>=0&&s.indexOf('getContext')>=0&&s.indexOf('clearRect')>=0;document.getElementById('__tbProbe').textContent='CMPCHART '+(ok?'OK':'BAD');"],
     expect: ["CMPCHART OK"],
     ref: "第1343批 清空残留：原 resetDisplay 清了数值卡与年度表但未擦除 canvas#chart 上旧柱状图（清空路径不触发 drawChart 的 clearRect）；改为清空时判空安全擦除画布。",
   },
@@ -6898,6 +6898,66 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["calc();var ch=document.getElementById('dca_calculatorChart');var r=document.getElementById('res').innerHTML;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/dca-calculator.html','utf8');var z=h.indexOf('Number(__mRaw)===0&&Number(__iRaw)===0');var seg=h.slice(z,z+900);var ok=r.indexOf('均为 0')>=0&&(!ch||!ch.innerHTML)&&seg.indexOf('clearRect')>=0;document.getElementById('__tbProbe').textContent='DCACHART '+(ok?'OK':'BAD');"],
     expect: ["DCACHART OK"],
     ref: "第5批：初始本金与每月定投双零时，旧版清空统计卡/明细表/容器 innerHTML 后返回，却未清空 #chart 画布，上一次有效曲线像素残留。修复后双零分支与拒绝分支一致调用 clearRect 清空画布。注入双零命中提示与空容器；默认月投 1000 合法 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/discount-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/discount-calculator.html','utf8');var ok=h.indexOf('x >= 0 && x <= 10')>=0&&h.indexOf('d < 0 || d > 1')>=0;document.getElementById('__tbProbe').textContent='DISCZERO '+(ok?'OK':'BAD');"],
+    expect: ["DISCZERO OK"],
+    ref: "C片 正向折扣校验把 0 折误判为无效（x>0、d<=0 拒绝）。修复后正向链允许合法 0 折（免费，折后价 0、节省=原价）；反向模式 0 折仍保持不可唯一反推。源码守卫断言；单级零折、叠加折扣与零原价真机复核。"
+  },
+  {
+    slug: "finance/profit-margin-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/profit-margin-calculator.html','utf8');var ok=h.indexOf('taxRaw1.trim()==')>=0&&h.indexOf('taxRaw2.trim()==')>=0&&h.indexOf('tax1 <= 0')<0;document.getElementById('__tbProbe').textContent='MARGTAX '+(ok?'OK':'BAD');"],
+    expect: ["MARGTAX OK"],
+    ref: "C片 反推读取所得税率用 `|| 25`，显式 0% 被静默替换为 25%。修复后区分空值（回退默认 25）与显式 0（保留 0），校验仅拒绝负/≥100；毛利等不依赖税率的模式不再被税率校验阻断。源码守卫断言；零税率、普通税率与毛利模式真机复核。"
+  },
+  {
+    slug: "finance/tax-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/tax-calculator.html','utf8');var ok=h.indexOf('invalid.push(id)')>=0&&h.indexOf('id=\"sdError\"')>=0&&h.indexOf('a.invalid.length')>=0;document.getElementById('__tbProbe').textContent='SDNEG '+(ok?'OK':'BAD');"],
+    expect: ["SDNEG OK"],
+    ref: "C片 专项附加扣除明细负数/非有限值被 __sdAudit 直接按零求和，填入主表无错误提示。修复后审计收集无效字段，合计区显示字段错误，__sdApply 遇无效项阻止把合计填入专项附加扣除；显式零与空值照常处理。源码守卫断言；七项负数、显式零、空值及房贷/租金互斥、大病封顶交互真机复核。"
+  },
+  {
+    slug: "finance/credit-card-grace-period",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/credit-card-grace-period.html','utf8');var ok=h.indexOf('purchase:purchase')>=0&&h.indexOf('g.billCycle.purchase')>=0;document.getElementById('__tbProbe').textContent='CCGRDATE '+(ok?'OK':'BAD');"],
+    expect: ["CCGRDATE OK"],
+    ref: "C片 账单日消费明细把入账所属账单日误标为原消费日。修复后 __ccCycle 单独保存 purchase/posting/stmt/due，示意表消费日期列展示实际消费日并附入账日。源码守卫；当日/次日/隔日入账及跨月跨年真机复核。"
+  },
+  {
+    slug: "finance/credit-card-grace-period",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/credit-card-grace-period.html','utf8');var ok=h.indexOf('最短免息期对应')>=0&&h.indexOf('g.minLabel')>=0&&h.indexOf('账单日前一天消费')<0;document.getElementById('__tbProbe').textContent='CCGRDELAY '+(ok?'OK':'BAD');"],
+    expect: ["CCGRDELAY OK"],
+    ref: "C片 最短免息期说明静态写死「账单日前一天消费、次日入账」，与可选当日/次日/隔日入账模型冲突。修复后说明引用本次计算的最短消费日 g.minLabel 并注明随入账延迟变化。源码守卫；三种延迟与短月真机复核。"
+  },
+  {
+    slug: "finance/credit-card-grace-period",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/credit-card-grace-period.html','utf8');var ok=h.indexOf('function __ccLabelY')>=0&&h.indexOf('start=__ccDate(now.getFullYear(),now.getMonth(),now.getDate())')>=0&&h.indexOf('label:__ccLabelY(dt)')>=0;document.getElementById('__tbProbe').textContent='CCGRYEAR '+(ok?'OK':'BAD');"],
+    expect: ["CCGRYEAR OK"],
+    ref: "C片 极值扫描从当月 1 日起算且只显示月日，最佳日可能已过或属次年。修复后扫描起点改为今天、极值标签带完整年月日，口径区注明从今天向后约两年。源码守卫；月底、跨年、闰年真机复核。"
+  },
+  {
+    slug: "finance/mortgage-prepayment",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/mortgage-prepayment.html','utf8');var ok=h.indexOf('!isFinite(d.annual) || d.annual < 0')>=0&&h.indexOf('按提前还款前余额，未扣除本次提前还款额')>=0;document.getElementById('__tbProbe').textContent='PREPZERO '+(ok?'OK':'BAD');"],
+    expect: ["PREPZERO OK"],
+    ref: "C片 下一期估算模块要求利率>0，零利率不显示估算；且按原余额算利息未扣本次提前还款，易被理解为还款后下一期。修复后放行零利率（零利息），文案标注该估算基于提前还款前余额。源码守卫；零利率、部分提前还款、全额结清真机复核。"
+  },
+  {
+    slug: "finance/mortgage-prepayment",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/mortgage-prepayment.html','utf8');var ok=h.indexOf('function __syncMpFromTerms')>=0&&h.indexOf('oninput=\"__syncMpFromTerms()\"')>=0;document.getElementById('__tbProbe').textContent='PREPSYNC '+(ok?'OK':'BAD');"],
+    expect: ["PREPSYNC OK"],
+    ref: "C片 本金/利率/期数 oninput 仅重算，月供字段保留旧值，结果按旧月供模拟。修复后新增 __syncMpFromTerms()，本金/利率/期数变更时按合同应还月供回填月供字段再计算；月供本身仍可手动覆盖。源码守卫；变更本金/利率/期限后的对照结果真机复核。"
+  },
+  {
+    slug: "finance/compound-interest",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/compound-interest.html','utf8');var ok=h.indexOf('var __ae=document.getElementById')>=0&&h.indexOf('Contribution cannot be negative')>=0&&h.indexOf('Rule of 72:')>=0;document.getElementById('__tbProbe').textContent='CMPBILL '+(ok?'OK':'BAD');"],
+    expect: ["CMPBILL OK"],
+    ref: "C片 定投错误/负数提示与 72/115 法则说明为固定中文拼接，英文态无法匹配；清空/修正后旧字段错误残留。修复后错误与法则文案按当前语言生成，resetDisplay 同步清除 annualError 字段错误。源码守卫；不同利率、期初/期末、超限与负定投真机复核。"
+  },
+  {
+    slug: "finance/investment-roi",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/investment-roi.html','utf8');var ok=h.indexOf('aRateRaw')>=0&&h.indexOf('bRateRaw')>=0&&h.indexOf('留空不会按 0% 计算')>=0;document.getElementById('__tbProbe').textContent='ROIEMPTY '+(ok?'OK':'BAD');"],
+    expect: ["ROIEMPTY OK"],
+    ref: "C片 方案对比把空的年化收益率经 parseFloat||0 当零继续输出终值与优劣，无法区分未填与显式 0。修复后 A/B 收益率留空字段级拒绝并清结果，显式 0 仍合法；每年追加为空按可选 0 处理、负数拒绝。源码守卫；两方案空值、真实零值与模式切换真机复核。"
   },
 
 ];
