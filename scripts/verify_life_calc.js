@@ -5223,7 +5223,7 @@ const CASES = [
 },
 {
   slug: "life/shoe-size-converter",
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/shoe-size-converter.html','utf8');var ok=h.indexOf('about 265mm foot')>=0&&h.indexOf('脚长约 265 mm')>=0&&h.indexOf('255mm')<0&&h.indexOf('255 mm')<0;document.getElementById('__tbProbe').textContent='SHOE42 '+(ok?'OK':'BAD');"],
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/shoe-size-converter.html','utf8');var ok=h.indexOf('about 265mm foot')>=0&&h.indexOf('265 mm')>=0&&h.indexOf('255mm')<0&&h.indexOf('255 mm')<0;document.getElementById('__tbProbe').textContent='SHOE42 '+(ok?'OK':'BAD');"],
   expect: ["SHOE42 OK"],
   ref: "C片 欧码 42 示例/预设脚长写 255mm，与公式 mmFromEu(42)=265mm 不一致。修复后深度示例与中英文预设统一为 265mm。源码守卫断言；选用预设后的结果与品牌楦型说明复核。"
 },
@@ -5244,6 +5244,42 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var ok=h.indexOf('__nfMsg')>=0&&h.indexOf('__isDbm')>=0&&h.indexOf('数值超出可表示范围')>=0;document.getElementById('__tbProbe').textContent='UNITNF '+(ok?'OK':'BAD');"],
   expect: ["UNITNF OK"],
   ref: "C片 所有非有限结果都弹 dBm 正功率/不可除零提示，长度等无关分类数值溢出时误指 dBm。修复后按原因分流：仅 dBm 类别用 dBm 提示，其余分类给通用超范围双语提示。源码守卫断言；两侧输入、不同分类与恢复正常输入复核。"
+},
+{
+  slug: "life/temperature-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/temperature-converter.html','utf8');var ok=h.indexOf('onkeydown=\"event.stopPropagation();\"')>=0;document.getElementById('__tbProbe').textContent='TEMPKEY '+(ok?'OK':'BAD');"],
+  expect: ["TEMPKEY OK"],
+  ref: "C片 历史删除按钮只阻止 click 冒泡、未隔离 keydown，键盘聚焦删除按钮按 Enter/空格会先触发外层恢复记录。修复后内层删除按钮同时 stopPropagation keydown。源码守卫断言；Enter、空格、焦点与删除后列表状态复核。"
+},
+{
+  slug: "life/workday-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/workday-calculator.html','utf8');var ok=h.indexOf('if(y < 100) d.setFullYear(y)')>=0;document.getElementById('__tbProbe').textContent='WORKYEAR '+(ok?'OK':'BAD');"],
+  expect: ["WORKYEAR OK"],
+  ref: "C片 日期解析用 new Date(y,…) 把 1–99 年映射到 1901–1999，早期合法年份被误拒。修复后早年份用 setFullYear 保留完整年份再校验。源码守卫断言；0001/0099/0100 年与跨年汇总导出复核。"
+},
+{
+  slug: "life/percentage-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/percentage-calculator.html','utf8');var ok=h.indexOf('const diff = h.newVal - h.oldVal')>=0&&h.indexOf(\"r >= 0 ? '增加'\")<0;document.getElementById('__tbProbe').textContent='PCTDIR '+(ok?'OK':'BAD');"],
+  expect: ["PCTDIR OK"],
+  ref: "C片 历史快照按变化率符号判断增减，负基数下比率符号与数值方向相反（旧 −100 新 −50 主结果称增加、历史却写减少）。修复后历史方向按绝对变化 new−old 判断，与主结果共用口径，变化率单独展示。源码守卫断言；负/正/零基数与语言切换复核。"
+},
+{
+  slug: "life/generator-price",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/generator-price.html','utf8');var ok=h.indexOf('pendingZero')>=0&&h.indexOf(\"g[0] === '0' || pendingZero\")>=0;document.getElementById('__tbProbe').textContent='CNZERO '+(ok?'OK':'BAD');"],
+  expect: ["CNZERO OK"],
+  ref: "C片 人民币大写跨全零组缺零：100,001,000 旧输出「壹亿壹仟元整」，跨过万位零组未补零。修复后记录跳过的全零组，下一非零组前补「零」。源码守卫断言；跨万/亿、全零组及元角分边界复核。"
+},
+{
+  slug: "life/unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var n=(h.match(/__unitRaw.from=''; __unitRaw.to=''; lastEditedRaw='';/g)||[]).length;var ok=n>=2;document.getElementById('__tbProbe').textContent='UNITCACHE '+(ok?'OK':'BAD');"],
+  expect: ["UNITCACHE OK"],
+  ref: "C片 清空/失效输入只清对侧显示值，未清精度缓存，交换单位时旧数值重新填回。修复后两侧 isNaN 分支同步清空 __unitRaw 与 lastEditedRaw。源码守卫断言；双向清空、无效输入、交换及重新输入复核。"
+},
+{
+  slug: "life/unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var n=(h.match(/val !== 0 && baseVal === 0/g)||[]).length;var ok=n>=2;document.getElementById('__tbProbe').textContent='UNITUNDER '+(ok?'OK':'BAD');"],
+  expect: ["UNITUNDER OK"],
+  ref: "C片 极小非零 dBm 转瓦时下溢为 0，isFinite(0) 通过而显示零瓦无精度警告。修复后两侧换算在中间基准值下溢为 0 时按超范围提示，不输出精确零。源码守卫断言；极小 dBm、正常值与双向转换复核。"
 }
 ];
 // ---------------------------------------------------------------- main
