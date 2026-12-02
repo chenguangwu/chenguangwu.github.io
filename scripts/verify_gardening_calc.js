@@ -126,6 +126,13 @@ const CASES = [
   "ref": "auto-restore（去默认化：注入无匹配关键词 zzz → 过滤结果为空；回退空词则列出全部植物，不产此串）"
 },
 {
+  "slug": "gardening/plant-care",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/plant-care.html','utf8');var chip=h.indexOf('button type=\"button\" class=\"chip')>=0&&h.indexOf('aria-pressed=')>=0;var item=h.indexOf('button type=\"button\" class=\"plant-item')>=0;var focus=h.indexOf('focus-visible')>=0;document.getElementById('__tbProbe').textContent='PCKEYBD '+(chip&&item&&focus?'OK':'BAD');"],
+  "expect": ["PCKEYBD OK"],
+  "ref": "本卡：类别/光照/难度筛选 chips 与植物条目由裸 span/div 改为可聚焦 button，带 aria-pressed 选中态与可见焦点；键盘 Enter/Space 可激活筛选与详情。"
+},
+{
   "slug": "gardening/pot-capacity",
   "inputs": {
     "${f.id}": "${f.value}_X"
@@ -149,6 +156,13 @@ const CASES = [
      + "=吊兰/春季/晴天/疏松透气；freq 判 weather=晴天 ⇒ 每3-5天1次；tips 判 plant=吊兰 ⇒ 保持土壤微润，避免积水。"
      + "cnt=12 ⇒ 末条编号为 12.，默认态（5 条）不可能出现。原 expect「建议每10-14天1次」是随机档位文案（默认态亦命中）。",
   },
+{
+  "slug": "gardening/recommender",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/recommender.html','utf8');var ok=h.indexOf('exportCsv(')>=0&&h.indexOf('__recommenderRows.push(r)')>=0&&h.indexOf('exportTable(')<0;document.getElementById('__tbProbe').textContent='RCEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["RCEXPORT OK"],
+  "ref": "本卡：导出明细按当前结果的结构化行（植物/季节/天气/盆土/频次/提示）走 exportCsv；不再导出历史表 #recommenderTable；无结果时守卫提示，不写空 CSV。"
+},
 {
   "slug": "gardening/soil-ph",
   "inputs": {
@@ -204,6 +218,13 @@ const CASES = [
   "clicks": ["selectSeason('autumn');var info=String(document.getElementById('seasonInfo').innerHTML);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/pruning-calendar.html','utf8');var i=h.indexOf('function __pruning_calendarExport(){'),j=h.indexOf('function __pruning_calendarPresets(){');var ex=j>i?h.slice(i,j):'';var dd=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var rose=PLANTS.find(p=>p.name==='月季');var ok=rose.seasons.autumn==='ok'&&info.indexOf('不宜修剪 5 种')>=0&&ex.indexOf(\"TBKit.util.exportTable('#pruning_calendarTable'\")<0&&ex.indexOf('TBKit.util.exportCsv')>=0&&ex.indexOf('PLANTS.forEach')>=0&&ex.indexOf('SEASONS.forEach')>=0&&h.indexOf(\"name:'月季', icon:'🌹', seasons:{spring:'best',summer:'ok',autumn:'ok',winter:'best'}\")>=0&&h.indexOf(\"name:'栀子花', icon:'🌼', seasons:{spring:'avoid',summer:'ok',autumn:'best',winter:'avoid'}\")>=0&&h.indexOf(\"name:'杜鹃', icon:'🌺', seasons:{spring:'avoid',summer:'best',autumn:'avoid',winter:'ok'}\")>=0&&dd.indexOf('春冬 best（冬季休眠期重剪）、夏秋 ok')>=0;document.getElementById('__tbProbe').textContent='PRUNECAL '+(ok?'OK':'BAD');"],
   "expect": ["PRUNECAL OK"],
   "ref": "12-N225/N226：导出函数不再读搜索历史表，改为 PLANTS×SEASONS 全矩阵经 exportCsv 输出；杜鹃秋季、栀子花春季改 avoid，与自身描述一致；月季冬季按公式框重剪改 best。注入秋季后不宜植物由旧版 4 种变 5 种，默认春季为 3 种，零逃生；源码形态同时校验深解算例口径。"
+},
+{
+  "slug": "gardening/pruning-calendar",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/pruning-calendar.html','utf8');var ok=h.indexOf('type=\"button\" class=\"season-card')>=0&&h.indexOf('role=\"radio\"')>=0&&h.indexOf('aria-checked=')>=0&&h.indexOf('role=\"radiogroup\"')>=0&&h.indexOf('season-card:focus-visible')>=0;document.getElementById('__tbProbe').textContent='PRKEYBD '+(ok?'OK':'BAD');"],
+  "expect": ["PRKEYBD OK"],
+  "ref": "本卡：季节卡片由裸 div 改为可聚焦 button，带 radio 角色与 aria-checked 选中语义、radiogroup 分组标签和焦点可见样式；键盘 Enter/Space 可选择季节。"
 },
 {
   "slug": "gardening/lawn-mowing",
