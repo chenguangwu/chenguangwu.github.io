@@ -6966,6 +6966,12 @@ const CASES = [
     ref: "声明检查：按小数秒比较 exp/nbf（不再 Math.floor 截断整秒）；非数值时间声明给出「无效时间声明」告警；头部解析无效时清空声明表，定时刷新不再恢复旧声明。"
   },
   {
+    slug: "it/jwt-parser",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-parser.html','utf8');var ui=h.indexOf('function useGen()');var useGen=h.slice(ui,h.indexOf('parseJwt();',ui));var ci=h.indexOf('function clearAll()');var clear=h.slice(ci,h.indexOf('function escH'));var presetCb=h.indexOf('invalidateVerify(); invalidateGen(); parseJwt()')>=0;var hint=h.indexOf('RFC 7518')>=0;var sig=h.indexOf('Gfx6VO9tcxwk6xqx9yYzSfebfeakZp5JYIgP_edcw_A')>=0;var ok=useGen.indexOf('invalidateVerify()')>=0&&clear.indexOf('__verifyRequest++')>=0&&presetCb&&hint&&sig;document.getElementById('__tbProbe').textContent='JPSTATE '+(ok?'OK':'BAD');"],
+    expect: ["JPSTATE OK"],
+    ref: "解析器状态一致性：填入生成令牌前先失效旧验签；清空使在途验签失效；预设切换同步失效验签/生成结果；含 HMAC 密钥强度提示；HS256 预设签名按示例密钥 your-256-bit-secret 复算真值（Gfx6…edcw_A）。"
+  },
+  {
     slug: "it/php-escape",
     inputs: { input: 'a"b', mode: "double" },
     clicks: ["esc()"],
