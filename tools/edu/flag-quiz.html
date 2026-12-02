@@ -288,7 +288,13 @@ function getWrongEntries(){
   }catch(e){return [];}
 }
 function saveWrongEntries(list){
-  try{localStorage.setItem(WRONG_KEY,JSON.stringify(list));refreshWrongCount();return true;}
+  try{
+    const raw=JSON.stringify(list);
+    localStorage.setItem(WRONG_KEY,raw);
+    // common.js 存储兜底会吞掉配额/权限异常，setItem 不抛错；必须回读比对确认真正落盘。
+    if(localStorage.getItem(WRONG_KEY)!==raw) throw new Error('persist failed');
+    refreshWrongCount();return true;
+  }
   catch(e){ToolBox.showToast('⚠ 错题保存失败：本地存储不可用，本次改动未保存','danger');return false;}
 }
 function getWrongBank(){return getWrongEntries().map(function(x){return x.n;});}
@@ -315,7 +321,7 @@ function markWrongCorrect(name){
 }
 function removeCurrentWrong(){
   if(!cur||mode!=='wrong')return;
-  if(!removeWrong(cur.name))return;
+  if(!removeWrong(cur.name)){ToolBox.showToast('⚠ 移除失败：本地存储不可用，记录未改动','danger');return;}
   say('已移除：'+DN(cur),'Removed: '+DN(cur));
   document.getElementById('removeWrongBtn').style.display='none';
 }
