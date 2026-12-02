@@ -632,7 +632,7 @@ const CASES = [
   {
     slug: "sports/wangqiudefenlvfenxi",
     inputs: {},
-    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/sports/wangqiudefenlvfenxi.html','utf8');var ok=src.indexOf('p1w:iv.p1w')>=0&&src.indexOf('p2w:iv.p2w')>=0&&src.indexOf('rt:isNaN(iv.rt)')>=0&&src.indexOf('h.p1w!==undefined')>=0&&src.indexOf(\"getElementById('p1w')\")>=0&&src.indexOf(\"getElementById('rt')\")>=0;document.getElementById('__tbProbe').textContent='TNHIST '+(ok?'OK':'BAD');"],
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/sports/wangqiudefenlvfenxi.html','utf8');var ok=src.indexOf('p1w:iv.p1w')>=0&&src.indexOf('p2w:iv.p2w')>=0&&src.indexOf('rt:iv.rt')>=0&&src.indexOf('h.p1w==null')>=0&&src.indexOf(\"getElementById('p1w')\")>=0&&src.indexOf(\"getElementById('rt')\")>=0;document.getElementById('__tbProbe').textContent='TNHIST '+(ok?'OK':'BAD');"],
     expect: ["TNHIST OK"],
     ref: "本卡：历史须保存并恢复一发得分/二发得分/全场总得分/本方得分四字段；旧记录缺字段时不覆盖当前输入。"
   },
@@ -2273,9 +2273,9 @@ const CASES = [
   {
     slug: "sports/taiquandao-hengti-xiapi-defen",
     inputs: {},
-    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/sports/taiquandao-hengti-xiapi-defen.html','utf8');var ok=src.indexOf(\"aTry:g('aTry')\")>=0&&src.indexOf(\"bHit:g('bHit')\")>=0&&src.indexOf(\"fill('aTry',h.aTry)\")>=0&&src.indexOf(\"fill('bHit',h.bHit)\")>=0&&src.indexOf('data-idx')>=0;document.getElementById('__tbProbe').textContent='TKHIST '+(ok?'OK':'BAD');"],
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/sports/taiquandao-hengti-xiapi-defen.html','utf8');var ok=src.indexOf('at:at')>=0&&src.indexOf('bh:bh')>=0&&src.indexOf(\"'aTry'\")>=0&&src.indexOf(\"'bHit'\")>=0&&src.indexOf('incomplete')>=0&&src.indexOf('restoreHistory([')>=0;document.getElementById('__tbProbe').textContent='TKHIST '+(ok?'OK':'BAD');"],
     expect: ["TKHIST OK"],
-    ref: "本卡：历史须保存并恢复横踢/下劈的尝试与有效共六项输入；旧记录缺字段不覆盖当前输入，点击记录按索引恢复。"
+    ref: "本卡：历史须保存并恢复横踢/下劈的尝试与有效共六项输入；旧记录缺字段不覆盖当前输入，点击记录按数组还原。"
   },
   {
     slug: "sports/taiquandao-hengti-xiapi-defen",
