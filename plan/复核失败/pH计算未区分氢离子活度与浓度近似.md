@@ -11,3 +11,8 @@
 ## 受影响工具路径
 
 - `tools/science/ph-calculator.html`
+
+## 复核失败（静态检查）
+
+- 原卡要求同步指南中的浓度近似及适用局限；`guides/ph-calculator-guide.html:79-81` 仍直接写 `pH = -log₁₀[H⁺]` 和反算浓度，未说明氢离子活度及以浓度近似的条件，与 `tools/science/ph-calculator.html:154` 的近似说明不一致。
+- 未运行页面；化学表述及适用条件仍需专业核验。关联综合卡已在 `plan/复核失败/2026-12-01-science-第94批-pH键盘与历史-活度口径-范围统一-化学溢出.md`。
