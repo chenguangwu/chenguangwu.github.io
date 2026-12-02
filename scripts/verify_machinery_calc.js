@@ -673,6 +673,33 @@ const CASES = [
 },
 
   { slug: "machinery/calc-strength", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/machinery/calc-strength.html','utf8');var ok=h.indexOf('if(txt==null){var tag=r&&r.querySelector')>=0;document.getElementById('__tbProbe').textContent='MS '+(ok?'OK':'BAD');"], expect: ["MS OK"], ref: "复核失败：强度历史旧记录仍读当前 grade-tag；已改为快照优先。" },
+{
+  "slug": "machinery/lifespan-7",
+  "inputs": {"vPress":"5","vSpeed":"1500","vShaft":"50"},
+  "clicks": ["document.getElementById('vTemp').value='';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='SEALEMPTY '+((h.indexOf('请输入有效参数')>=0&&h.indexOf('寿命')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["SEALEMPTY OK"],
+  "ref": "卡「密封寿命-空温度或转速被当作零」：温度/转速留空必须判缺参并中止，不得把空串当 0℃/0rpm 给出寿命评价。注入清空 vTemp；默认样例非空不命中。"
+},
+{
+  "slug": "machinery/thread-recognize",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/machinery/thread-recognize.html','utf8');var i=h.indexOf('function calc()');var seg=h.slice(i,h.indexOf('function onModeChange')<0?i+1200:h.indexOf('function onModeChange'));var ok=h.indexOf('25.4/tpi')>=0&&/tpiRaw<=0/.test(h)&&/!tpiStr||isNaN\(tpiRaw\)||tpiRaw<=0/.test(h)&&h.indexOf('isFinite(pitch)')>=0;document.getElementById('__tbProbe').textContent='THREADEMPTY '+(ok?'OK':'BAD')"],
+  "expect": ["THREADEMPTY OK"],
+  "ref": "卡「螺纹识别-空或零牙数导致无限螺距」：TPI 留空/0/负必须先判有限正数再算 25.4/TPI，不得产生 Infinity 螺距继续匹配。源码守卫断言空串/非数/非正牙数拦截且 pitch 有限性校验。"
+},
+{
+  "slug": "machinery/frequency-17",
+  "inputs": {"v_m":"100","v_k":"50000","v_f":"25"},
+  "clicks": ["document.getElementById('v_z').value='';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='FREQEMPTY '+((h.indexOf('请检查输入')>=0&&h.indexOf('传递率')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["FREQEMPTY OK"],
+  "ref": "卡「振动隔振-空阻尼比按零生成结论」：阻尼比留空须判缺参中止，不得当 0 无阻尼生成传递率/隔振结论；合法数值 0 仍可计算。"
+},
+{
+  "slug": "machinery/analysis-lifespan",
+  "inputs": {"rt":"5000","nf":"25","tv":"200"},
+  "clicks": ["document.getElementById('mt').value='';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='RELEMPTY '+((h.indexOf('请填写有效参数')>=0&&h.indexOf('可用度')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["RELEMPTY OK"],
+  "ref": "卡「设备可靠性-未填维修时间显示百分百可用」：累计维修时间留空须判缺参、不算固有可用度，不得把缺失当 0 维修时间输出 100%；显式输入 0 仍合法。"
+}
 ];
 
 async function main() {
