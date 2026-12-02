@@ -217,6 +217,12 @@ const CASES = [
     expect: ["BLINK0 OK"],
     ref: "第2批·零次有效记录回归锁：有效完成（elapsed>0）即使 blinks=0 也必须落库；旧实现 `if(blinks>0)` 把合法零次记录丢弃 ⇒ 历史为空。本例模拟 30 秒测试、零眨眼结束，历史应含 1 条 count=0 记录。取消流程走 resetTest，不进入 finishTest；默认态无历史锚串。",
   },
+  {
+    slug: "fun/blink-counter",
+    clicks: ["localStorage.removeItem('blink_history');total=60;interrupted=false;blinks=0;startTime=Date.now();finishTest();var h=JSON.parse(localStorage.getItem('blink_history')||'[]');var r=document.getElementById('result').innerHTML;var ok=h.length===0&&r.indexOf('测试时间不足 1 秒')>=0;document.getElementById('history').textContent='BLINKSHORT '+(ok?'OK':'BAD n='+h.length);"],
+    expect: ["BLINKSHORT OK"],
+    ref: "极短测试（<1 秒）不得冒充有效记录：页面提示测试时间不足 1 秒、本次不计入历史；有效零次记录（BLINK0，30 秒）仍正常落库。",
+  },
 
   // ── 字母游戏：短词前置校验分支 ───────────────────────────────
   {

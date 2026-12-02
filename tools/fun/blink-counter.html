@@ -375,8 +375,11 @@ function finishTest(){
   var perMinStr=perMin.toFixed(1);
   // 仅呈现本次人工点按记录的估算频率，不做健康分级或诊断：
   // 手动记录可能漏点/误点，短时测试频率不稳定，单一频率不足以判断眼部健康。
+  var tooShort=elapsed<1;
   var status=bT('本次为人工点按记录的估算频率；短时测试可能漏点或误点，结果仅供个人趋势参考，不构成健康判断。','This is an estimated rate from your manual taps; a short test may miss or double-count blinks. Use it only as a personal trend reference, not a health judgment.');
-  if(interrupted){
+  if(tooShort){
+    status=bT('测试时间不足 1 秒，本次不计入历史，也不代表眨眼频率；请重新开始并完整测试。','The test lasted under 1 second, so it is not saved and does not represent a blink rate; restart and complete a full test.');
+  } else if(interrupted){
     status=bT('测试期间页面被切出，本次计时已中断，频率仅供参考，不构成任何健康判断；建议回到页面后重新开始一次完整测试。','The page was switched away during this test, so the timing was interrupted. The rate below is for reference only and is not a health judgment; restart a complete test when you return to the page.');
   }
   var cls='tip-info';
@@ -386,7 +389,7 @@ function finishTest(){
     '<div class="tip-box '+cls+'" style="margin-top:10px;">'+status+'</div>';
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
   // 有效完成（elapsed>0）即落库，包含合法的零次眨眼；取消/极短记录走 resetTest，不进入本函数。
-  if(elapsed>0){saveHistory({t:new Date().toLocaleString('zh-CN'),dur:elapsed,count:blinks,rate:perMinStr});}
+  if(elapsed>0&&!tooShort){saveHistory({t:new Date().toLocaleString('zh-CN'),dur:elapsed,count:blinks,rate:perMinStr});}
 }
 function resetTest(){
   clearInterval(timer);running=false;interrupted=false;
