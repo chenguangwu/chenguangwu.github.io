@@ -338,6 +338,13 @@ async function main() {
 { slug:"welding/hanjiegongzhuangjiajusheji", inputs:{length:"2000",width:"1000",weight:"50",ecc:"0"}, expect:["1.118", "工件回转半径"], ref:"宽度参与：2000×1000 半对角线 √(4e6+1e6)/2=1118mm=1.118m；旧版宽度不参与、无回转半径卡。" },
 { slug:"welding/hanjiegongzhuangjiajusheji", inputs:{length:"2000",width:"1000",weight:"300",ecc:"500"}, expect:["1470", "倾覆力矩"], ref:"重心偏心：300kg×9.8×0.5m=1470 N·m；旧版假定重心居中，无法反映偏心风险。" },
 { slug:"welding/hanjiegongzhuangjiajusheji", inputs:{length:"2000",width:"1000",weight:"800",ecc:"0"}, expect:["变位机参考类型", "1200"], ref:"设备选型口径：800kg 仍给双轴 1200kg 参考承载，但标签与说明改为参考类型，须按额定转矩/重心核算。" },
+{ slug:"welding/hanjiegongyicanshu", inputs:{v0:"0"}, expect:["材料厚度须在 0.5–50 mm"], ref:"零板厚：旧实现给出 0 A、0 热输入仍显示工艺参数；现拒绝并提示范围。" },
+{ slug:"welding/hanjiegongyicanshu", inputs:{v0:"60"}, expect:["材料厚度须在 0.5–50 mm"], ref:"超范围板厚：60mm 超出本页 0.5–50 经验模型，旧实现仍按线性系数给电流；现拒绝。" },
+{ slug:"welding/hanjiegongyicanshu", inputs:{v0:"6",v1:"smaw",mat:"stainless",pos:"vertical",joint:"butt"}, expect:["164", "母材：不锈钢", "立焊 PF", "参考区间 0.5–2"], ref:"材料/位置修正：6mm 不锈钢立焊电流=6×38×0.9×0.8=164.16≈164；旧实现恒 228A、只按方法/板厚。现展示母材/位置并按系数修正。" },
+{ slug:"welding/hanjiegongyicanshu", inputs:{v0:"6",v1:"tig",mat:"aluminum",pos:"flat",joint:"butt"}, expect:["168", "Ar（纯氩）", "参考区间 0.3–1.5"], ref:"铝合金 TIG：电流=6×35×0.8=168A（旧 210A）；保护气按材料给纯 Ar，不再笼统写 Ar。" },
+{ slug:"welding/hanjiegongyicanshu", inputs:{v0:"6",v1:"gmaw",feed:"500"}, expect:["送丝速度须在 1000–20000"], ref:"送丝越界：旧实现固定 6000mm/min 且不可输入，500 会静默忽略；现拒绝。" },
+{ slug:"welding/hanjiegongyicanshu", inputs:{v0:"6",v1:"gmaw",feed:"9000",mat:"carbon",pos:"flat",joint:"butt"}, expect:["2.83"], ref:"送丝可调：1.0mm 焊丝、9000mm/min、7.85g/cm³ ⇒ 熔敷率≈2.83kg/h；旧固定 6000 得 1.89。" },
+{ slug:"welding/hanjiegongyicanshu", inputs:{v0:"6",v1:"gmaw",mat:"aluminum",pos:"flat",joint:"butt",feed:"6000"}, expect:["0.65", "Ar（纯氩）"], ref:"铝密度 2.7 与纯氩：熔敷率≈0.65kg/h（旧按 7.85 得 1.89 且气写 Ar+CO₂）；保护气按材料改纯 Ar。" },
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });
