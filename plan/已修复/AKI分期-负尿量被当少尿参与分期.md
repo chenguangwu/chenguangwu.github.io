@@ -11,3 +11,9 @@
 ## 受影响的工具路径
 
 - `tools/nephrology/jixingshensunshang-kdigo-fenqi.html`
+
+
+## 修复记录（2026-12-02）
+
+- 非 RRT 分支校验体重为有效正数、各时段尿量为有限非负；负尿量不再除以体重/时间参与少尿或少尿分期判断。RRT 分支仍直接判 3 期。
+- verify_nephrology_calc.js 47/47 绿。
