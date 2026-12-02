@@ -2199,6 +2199,10 @@ const CASES = [
     expect: ["N35DUAL OK"],
     ref: "第10批·卡2：工具页正文/intro/SEO 与指南页均不再宣传静息/活动双评；页面只采集单项 0–10 分值，睡眠/活动影响作为可选记录字段另行记录。"
   },
+{ slug:"clinical-nursing/convert-flow-concentration", inputs:{mode:"f2o",val:"2"}, clicks:["calc();var name='',rows=null;globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,r){name=n;rows=r;},exportTable:function(){name='HISTORY';}}};__convert_flow_concentrationExport();var ok=name==='convert-flow-concentration-current.csv'&&rows&&JSON.stringify(rows).indexOf('FiO2 ≈ 29.0%')>=0&&JSON.stringify(rows).indexOf('HISTORY')<0;document.getElementById('__tbProbe').textContent='OXYEXP '+((ok)?'OK':'BAD '+name);"], expect:["OXYEXP OK"], ref:"导出必须取当前有效换算结果，不得回退历史表；CSV 含当前 FiO2 29.0% 行与适用范围说明。" },
+{ slug:"clinical-nursing/convert-flow-concentration", inputs:{mode:"f2o",val:"8"}, clicks:["calc();var name='',toast='';globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n){name=n;},exportTable:function(){name='HISTORY';}}};globalThis.ToolBox={showToast:function(m){toast=m;}};__convert_flow_concentrationExport();var ok=(name===''&&window.__EMR_SUM===null);document.getElementById('__tbProbe').textContent='OXYEXPB '+((ok)?'OK':'BAD '+name+'|'+toast);"], expect:["OXYEXPB OK"], ref:"超范围/无有效结果时导出必须拒绝，不得导出历史表或其他模式旧数据。" },
+{ slug:"clinical-nursing/convert-flow-concentration", inputs:{mode:"f2o",val:"2"}, clicks:["calc();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/convert-flow-concentration.html','utf8');var ok=h.indexOf('0–6 L/min 才输出经验估算 FiO2')>=0&&h.indexOf('6–15 L/min 只提示超出可靠范围')>=0;document.getElementById('__tbProbe').textContent='OXYRANGE '+((ok)?'OK':'BAD');"], expect:["OXYRANGE OK"], ref:"模式提示须与 0–6 L/min 停止外推口径一致：0–6 才估算，6–15 只提示，不得再写 0–15 输出经验 FiO2。" }
+
 ];async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;

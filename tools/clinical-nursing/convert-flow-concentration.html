@@ -236,13 +236,13 @@ function syncModeUI(clearValue){
   if(mode==='f2o'){
     label.textContent=en?'Oxygen flow (L/min)':'氧流量 (L/min)';
     input.min='0'; input.max='15';
-    input.placeholder=en?'e.g. 2 (0-15 L/min, nasal cannula)':'如 2（0–15 L/min，鼻导管）';
-    hint.textContent=en?'Current mode: low-flow nasal cannula. Enter oxygen flow in L/min (0-15); the result is an estimated FiO2.':'当前按鼻导管低流量口径：输入氧流量（L/min），范围 0–15；输出为经验估算 FiO2。';
+    input.placeholder=en?'e.g. 2 (0-6 L/min estimates; 6-15 only warns)':'如 2（0–6 L/min 可估算；6–15 仅提示超范围）';
+    hint.textContent=en?'Current mode: low-flow nasal cannula. Enter 0-6 L/min for an estimated FiO2; 6-15 L/min only warns that no actionable value is given.':'当前按鼻导管低流量口径：输入 0–6 L/min 才输出经验估算 FiO2；6–15 L/min 只提示超出可靠范围、不给数值。';
   }else{
     label.textContent=en?'Target FiO2 (%)':'目标 FiO2 (%)';
     input.min='21'; input.max='100';
-    input.placeholder=en?'e.g. 37 (21-100%)':'如 37（21–100%）';
-    hint.textContent=en?'Current mode: FiO2 to equivalent nasal-cannula flow. Enter FiO2 in percent (21-100).':'当前按鼻导管低流量口径：输入 FiO2（%），范围 21–100；输出为等效鼻导管流量。';
+    input.placeholder=en?'e.g. 37 (21-45% estimates; above only warns)':'如 37（21–45% 可反推；更高仅提示超范围）';
+    hint.textContent=en?'Current mode: FiO2 to equivalent nasal-cannula flow. Enter 21-45% for an estimate; higher values only warn that no actionable flow is given.':'当前按鼻导管低流量口径：输入 21–45% 才反推等效流量；更高浓度只提示超范围、不给可执行流量。';
   }
   if(clearValue) input.value='';
 }
@@ -493,16 +493,21 @@ function __convert_flow_concentrationExtras(){
     __convert_flow_concentrationRender(keys,rk,en);
 }
 function __convert_flow_concentrationExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#convert_flow_concentrationTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__convert_flow_concentrationSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __convert_flow_concentrationRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#convert_flow_concentrationTable','convert-flow-concentration.csv'); } catch(e){}
+    var en=__oxyEn();
+    var s=window.__EMR_SUM;
+    if(!s||!s.out){
+        try{ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast(en?'No valid current result to export. Correct the input first.':'当前没有有效结果，请先修正输入再导出。','warning'); }catch(e){}
+        return;
+    }
+    if(typeof TBKit==='undefined'||!TBKit.util||!TBKit.util.exportCsv) return;
+    var rows=[
+        [en?'Mode':'方向', s.mode==='f2o'?(en?'Flow to FiO2':'氧流量→FiO2'):(en?'FiO2 to flow':'FiO2→氧流量')],
+        [en?'Input':'输入', s.v+(s.mode==='f2o'?' L/min':'%')],
+        [en?'Current result':'当前结果', s.out],
+        [en?'Interpretation':'说明', s.extra.replace(/^\n+/,'')],
+        [en?'Range note':'适用范围', en?'Estimates apply to 0-6 L/min standard nasal cannula; out-of-range inputs produce a warning, not an actionable value.':'估算仅适用于 0–6 L/min 普通鼻导管；超范围只提示、不给可执行数值。']
+    ];
+    try{ TBKit.util.exportCsv('convert-flow-concentration-current.csv',rows); }catch(e){}
 }
 function __convert_flow_concentrationPresets(){
     if (typeof TBKit === 'undefined') return;
