@@ -238,6 +238,7 @@ const CASES = [
     "cathVol": "1.5",
     "extraFlush": "2"
   },
+  "checkIds": ["volConfirmed"],
   "expect": [
     "【中心静脉导管（CVC）冲封管方案】 结果：CVC中心静脉导管 · 3 腔 · 封管液 肝素盐水 100 U/mL → 每腔冲管 3.5 mL、总冲管 10.5 mL、总封管 5.4 mL、肝素总量 540 U",
       ],
@@ -251,6 +252,7 @@ const CASES = [
     "cathVol": "2",
     "extraFlush": "1"
   },
+  "checkIds": ["volConfirmed"],
   "clicks": [
     "currentType='dialysis';calc()"
   ],
@@ -754,6 +756,12 @@ const CASES = [
   // ---- clinical-nursing 第1批（2026-12-01）：输液输入/滴系数、约束恢复、呼吸器摘要、吸氧方向 ----
   {
     slug: "clinical-nursing/iv-drip-rate",
+    clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/iv-drip-rate.html','utf8'));var ok=h.indexOf('按医嘱 ml/h 反算滴数')<0&&h.indexOf('按安全上限设定')<0&&h.indexOf('不提供由 ml/h 反算滴数或自动限速')>=0;document.getElementById('__tbProbe').textContent='IVINTRO '+((ok)?'OK':'BAD');"],
+    expect: ["IVINTRO OK"],
+    ref: "使用场景不得宣称本工具能按 ml/h 反算滴数或按药品安全上限设定；输入只有总量/时间/滴系数，须明确为正向换算且不替代医嘱限速。"
+  },
+  {
+    slug: "clinical-nursing/iv-drip-rate",
     inputs: { volume: "", hours: "", minutes: "", dropFactor: "20" },
     clicks: ["calc()"],
     expect: ["请输入输液总量（mL），不能留空。"],
@@ -840,6 +848,12 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/pressure-injury-description",
+    clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pressure-injury-description.html','utf8'));var i=h.indexOf('function __piLocChange');var seg=i>=0?h.slice(i,i+700):'';var ok=seg.indexOf('woundL')>=0&&seg.indexOf('depthUnknown')>=0&&seg.indexOf('confirmObserved')>=0&&seg.indexOf('currentStage')>=0;document.getElementById('result').innerHTML='<div>PILOCRESET '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["PILOCRESET OK"],
+    ref: "切换部位必须清空上一部位的尺寸、深度、渗出、周围皮肤、实际所见与确认状态并回到默认分期，避免把前一部位数据直接用于新部位。"
+  },
+  {
+    slug: "clinical-nursing/pressure-injury-description",
     clicks: ["globalThis.TBKit={history:{mount:function(sel,fn){window.__ph=fn},list:function(){return[]},last:function(){return null}},matrix:{table:function(){}},util:{diffBox:function(){},isEn:function(){return false}},chart:{line:function(){}}};__pressure_injury_descriptionRender(['woundL','woundW','woundD','exudate','surrounding'],'r',false);window.__ph({__full:1,__stage:'2',woundL:'3',woundW:'2',woundD:'',exudate:'无',surrounding:'完好'});document.getElementById('descOutput').innerHTML='PIEMPTY '+(document.getElementById('woundD').value===''?'OK':'BAD')"],
     expect: ["PIEMPTY OK"],
     ref: "空深度回放：快照必须保存空字符串，回放时 woundD 被清空而不是保留当前值。旧实现 `if(v!==''&&v!=null)` 丢弃空值，回放后仍显示当前深度 ⇒ BAD。"
@@ -888,6 +902,12 @@ const CASES = [
     clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};sessions=[{patient:'Bed 01 A',type:'约束带',startTs:Date.now()-3900000,endTs:Date.now(),duration:3900,skin:'轻微发红',note:'',date:'2026-12-01'}];active={patient:'Bed 02 B',type:'约束手套',startTs:Date.now()-3600000,alarmed:false,warned:false,date:'2026-12-01'};renderHistory();openReleaseModal();"],
     expect: ["Patient: Bed 02 B", "Restraint mitt", "Started:", "Duration: 1 h", "Bed 01 A", "Restraint strap", "Slight erythema", "Release"],
     ref: "英文态动态记录：历史与松解弹窗的标签、约束类型、皮肤评估和时长全部按当前语言生成；不再由脚本固定写中文、zh-CN 日期。"
+  },
+  {
+    slug: "clinical-nursing/suction-pressure",
+    clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/suction-pressure.html','utf8'));var ok=h.indexOf('密闭式吸痰按管路校准')<0&&h.indexOf('管路标识不能替代压力测量')>=0&&h.indexOf('100 mmHg 属参考范围内')>=0;document.getElementById('result').innerHTML='<div>SUCCAL '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["SUCCAL OK"],
+    ref: "深度解析不得说密闭式吸痰按管路校准；负压须以负压表/装置读数核对，管路标识不能替代测量，算例称参考范围而非安全保证。"
   },
   {
     slug: "clinical-nursing/suction-pressure",
@@ -983,6 +1003,12 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/cold-compress-timer",
+    clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cold-compress-timer.html','utf8'));var i=h.indexOf('function __coldApplyPreset');var seg=i>=0?h.slice(i,i+700):'';var ok=h.indexOf('data-tb-presets')<0&&seg.indexOf('orderMinutes')>=0&&seg.indexOf('orderRest')>=0&&seg.indexOf('orderMax')>=0;document.getElementById('result').innerHTML='<div>COLDPRESET '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["COLDPRESET OK"],
+    ref: "预设切换必须清空医嘱覆盖值，避免旧医嘱在选敏感皮肤预设后仍生效；同时删除无回调的旧声明式预设，统一走带 __coldApplyPreset 的预设条。"
+  },
+  {
+    slug: "clinical-nursing/cold-compress-timer",
     clicks: ["resetTimer();startTimer();var before=totalSeconds;document.getElementById('sensitivity').value='diabetic';calc();var sel=document.getElementById('sensitivity');var duringDisabled=sel.disabled;var plan=document.getElementById('runningPlan').textContent;stopTimer();document.getElementById('result').innerHTML+='<div>COLD '+((sel.value==='normal'&&duringDisabled===true&&totalSeconds===before&&plan.indexOf('正常皮肤')>=0&&plan.indexOf('20 分钟')>=0)?'OK':'BAD '+sel.value+' '+sel.disabled+' '+totalSeconds+'/'+before+' '+plan)+'</div>';"],
     expect: ["COLD OK"],
     ref: "运行中锁定敏感度：正常皮肤 20 分钟计时启动后，把敏感度改成糖尿病必须回退为 normal、选择器禁用、总时长不变，并展示“本次计时方案：正常皮肤 · 20 分钟”；旧实现只改建议、倒计时仍按旧方案结束。"
@@ -991,6 +1017,13 @@ const CASES = [
 
   {
     slug: "clinical-nursing/cvc-maintenance",
+    clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cvc-maintenance.html','utf8'));var ok=h.indexOf('if(!confirmed) bad.push')>=0&&h.indexOf('请先勾选确认')>=0;document.getElementById('result').innerHTML='<div>CVCNOCONF '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["CVCNOCONF OK"],
+    ref: "未勾选确认导管标称容积/型号/医嘱适用范围时，不得按默认 1.5 mL 生成结果、复制或护理记录；calc 必须先拦下并要求确认。"
+  },
+  {
+    slug: "clinical-nursing/cvc-maintenance",
+    checkIds: ["volConfirmed"],
     clicks: ["document.getElementById('cathVol').value='';calc();var bad=document.getElementById('cvcInvalid');var a=(document.getElementById('perLumen').textContent==='—'&&bad&&bad.textContent.indexOf('不能留空')>=0&&!window.__EMR_SUM);document.getElementById('cathVol').value='1.5';calc();var e2=document.getElementById('cvcInvalid');var b=(document.getElementById('perLumen').textContent==='3.5'&&(!e2||e2.style.display==='none'||e2.textContent==='')&&!!window.__EMR_SUM);document.getElementById('result').innerHTML+='<div>CVC '+((a&&b)?'OK':'BAD '+a+'/'+b)+'</div>';"],
     expect: ["CVC OK"],
     ref: "空导管容积不得按 1 mL 默认：清空后结果全部为「—」、护理记录置空并提示补全；恢复 1.5 mL 后回 3.5 mL/管腔且错误消失。旧实现 `parseFloat||1` 把空值当 1。"
@@ -1035,7 +1068,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/pressure-injury-description",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pressure-injury-description.html','utf8');var ok=(h.indexOf('function __piLocChange')>=0&&h.indexOf('obs.value=')>=0&&h.indexOf('__piLocChange()')>=0);document.getElementById('descOutput').innerHTML+='<div>PILOC '+(ok?'OK':'BAD')+'</div>';"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pressure-injury-description.html','utf8');var ok=(h.indexOf('function __piLocChange')>=0&&h.indexOf('observedWound')>=0&&h.indexOf('confirmObserved')>=0&&h.indexOf('__piLocChange()')>=0);document.getElementById('descOutput').innerHTML+='<div>PILOC '+(ok?'OK':'BAD')+'</div>';"],
     expect: ["PILOC OK"],
     ref: "切换部位必须撤销旧确认并清空旧所见，不能沿用原部位数据生成新部位记录。"
   },
@@ -1066,6 +1099,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/cvc-maintenance",
+    checkIds: ["volConfirmed"],
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cvc-maintenance.html','utf8');document.getElementById('result').innerHTML+='<div>CVCNOTE '+((h.indexOf('预设容积、1.2 倍封管量与每日频次仅为示例')>=0&&h.indexOf('机构规程或医嘱优先')>=0)?'OK':'BAD')+'</div>';"],
     expect: ["CVCNOTE OK"],
     ref: "默认封管参数适用条件：页面必须声明预设容积、1.2 倍封管量与频次仅为示例，要求按产品说明、每腔标称容积、医嘱及机构规程确认。"
@@ -1306,6 +1340,12 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/chest-compression-depth",
+    clicks: ["var cap='';var old=ToolBox.copyText;ToolBox.copyText=function(t){cap=t;};copyResult();ToolBox.copyText=old;var zh=String(cap);var en='';old=ToolBox.copyText;ToolBox.copyText=function(t){en=t;};globalThis.location={search:'?lang=en-US'};copyResult();ToolBox.copyText=old;var ok=zh.indexOf('中断时间：')>=0&&en.indexOf('Interruption:')>=0;document.getElementById('result').innerHTML='<div>CCHINT '+((ok)?'OK':'BAD '+zh.slice(0,80))+'</div>';"],
+    expect: ["CCHINT OK"],
+    ref: "按压参数复制必须包含中断时间（中英文均含），不能只展示在结果卡中；旧实现漏拼 cfg.interruption。"
+  },
+  {
+    slug: "clinical-nursing/chest-compression-depth",
     clicks: ["globalThis.location={search:'?lang=en-US'};document.getElementById('bodyType').value='obese';selectAge('child');var d=String(document.getElementById('depthDesc').textContent);document.getElementById('__tbProbe').textContent='CCEN ' +((d.indexOf('Compression depth')>=0&&d.indexOf('obese')>=0&&d.indexOf('按压')<0)?'OK':'BAD');"],
     expect: ["CCEN OK"],
     ref: "英文动态说明：切到 en-US 并选儿童+肥胖，depthDesc 走 descEn 与英文肥胖提示，不再拼中文；中文态仍走 desc。"
@@ -1495,6 +1535,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/cvc-maintenance",
+    checkIds: ["volConfirmed"],
     clicks: ["calc()"],
     clicks: ["calc();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cvc-maintenance.html','utf8');var ok=(h.indexOf('实际采用封管液')>=0&&h.indexOf('肝素总量：')>=0&&h.indexOf('未自动改写')>=0&&h.indexOf('高浓度肝素或枸橼酸')>=0);document.getElementById('result').innerHTML+='<div>CVC20 '+(ok?'OK':'BAD')+'</div>';"],
     expect: ["CVC20 OK", "总封管量：4.5 mL"],
@@ -1699,6 +1740,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/cvc-maintenance",
+    checkIds: ["volConfirmed"],
     inputs: { lumens: "2", flushType: "saline", cathVol: "5", extraFlush: "-1" },
     clicks: ["calc();var neg=window.__EMR_SUM;var ntxt=document.getElementById('cvcInvalid').textContent;document.getElementById('extraFlush').value='0';calc();var zero=window.__EMR_SUM;document.getElementById('cathVol').value='25';calc();var over=window.__EMR_SUM;var otxt=document.getElementById('cvcInvalid').textContent;document.getElementById('cathVol').value='5';calc();var good=window.__EMR_SUM;document.getElementById('result').innerHTML+='<div>CVCV '+((!neg&&/附加冲管量/.test(ntxt)&&zero&&zero.ex===0&&!over&&/导管标称容积/.test(otxt)&&good)?'OK':'BAD '+JSON.stringify({n:!!neg,z:!!zero,o:!!over,g:!!good}))+'</div>';"],
     expect: ["CVCV OK"],
@@ -1835,6 +1877,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/cvc-maintenance",
+    checkIds: ["volConfirmed"],
     inputs: { lumens: "2", flushType: "heparin5000", cathVol: "2", extraFlush: "1" },
     clicks: ["currentType='dialysis';calc();var s=window.__EMR_SUM;document.getElementById('result').innerHTML+='<div>CVCD '+((s&&s.ft==='heparin5000'&&s.lockConc===5000&&s.forced===false)?'OK':'BAD '+JSON.stringify({ft:s&&s.ft,c:s&&s.lockConc,f:s&&s.forced}))+'</div>';"],
     expect: ["CVCD OK"],
@@ -1842,18 +1885,14 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/cvc-maintenance",
-    clicks: ["var cb=document.getElementById('volConfirmed');cb.checked=false;calc();var n1=String(globalThis.__EMR_NOTE||'');cb.checked=true;calc();var n2=String(globalThis.__EMR_NOTE||'');document.getElementById('result').innerHTML+='<div>CVCCONF '+((n1.indexOf('未确认每腔标称容积')>=0&&n2.indexOf('已确认每腔标称容积')>=0)?'OK':'BAD')+'</div>';"],
-    expect: ["CVCCONF OK"],
-    ref: "默认封管参数必须显式确认：未勾选核对时病历与复制标记示例值，勾选后才标记已确认；旧实现直接输出方案。"
-  },
-  {
-    slug: "clinical-nursing/cvc-maintenance",
+    checkIds: ["volConfirmed"],
     clicks: ["document.getElementById('cathVol').value='1.5';calc();var before=String(globalThis.__EMR_NOTE||'');document.getElementById('cathVol').value='';calc();var after=String(globalThis.__EMR_NOTE||'');var pre=document.getElementById('emrPre');var ptxt=String(pre&&pre.textContent||'');document.getElementById('result').innerHTML+='<div>CVCCLEAR '+((before.length>0&&after===''&&ptxt==='')?'OK':'BAD '+before.length+'/'+after.length+'/'+ptxt.length)+'</div>';"],
     expect: ["CVCCLEAR OK"],
     ref: "无效容积必须清除旧护理记录：清空标称容积后 emrPre/emrBox 不再保留上一份可复制结果。"
   },
   {
     slug: "clinical-nursing/cvc-maintenance",
+    checkIds: ["volConfirmed"],
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cvc-maintenance.html','utf8');var ok=(h.indexOf('禁用生理盐水封管')<0&&h.indexOf('不宜默认使用')>=0&&h.indexOf('toolbox:langchange')>=0);document.getElementById('result').innerHTML+='<div>CVCSOFT '+(ok?'OK':'BAD')+'</div>';"],
     expect: ["CVCSOFT OK"],
     ref: "透析封管液不得写成绝对禁用生理盐水：改为按处方与导管标识核对、不宜默认使用，并随语言切换重算。"

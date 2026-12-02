@@ -153,7 +153,9 @@
     <div class="input-row">
       <div>
         <div data-tb="preset" data-tb-presets='[{"label":"晨间换药 08:00","labelEn":"Morning dressing 08:00","values":{"firstDressing":"08:00"}},{"label":"午后换药 14:00","labelEn":"Afternoon dressing 14:00","values":{"firstDressing":"14:00"}},{"label":"夜间换药 20:00","labelEn":"Night dressing 20:00","values":{"firstDressing":"20:00"}}]'></div>
-<label for="firstDressing">首次换药时间</label>
+<div><label for="firstDate">首次换药日期</label>
+        <input type="date" id="firstDate" onchange="calc()" aria-label="首次换药日期"></div>
+        <label for="firstDressing">首次换药时间</label>
         <input type="time" id="firstDressing" value="08:00" onchange="calc()">
       </div>
     </div>
@@ -297,17 +299,20 @@ function calc(){
   const __g2=(en?lv.descEn:lv.desc);document.getElementById('intervalDesc').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   
   var startStr = document.getElementById('firstDressing').value;
+  var dateStr = (document.getElementById('firstDate')||{}).value||'';
+  var dp = dateStr ? dateStr.split('-') : [];
+  var y = parseInt(dp[0],10), mo = parseInt(dp[1],10), da = parseInt(dp[2],10);
   var parts = startStr ? startStr.split(':') : [];
   var hh = parseInt(parts[0], 10), mm = parseInt(parts[1], 10);
-  if(!startStr || parts.length < 2 || !isFinite(hh) || !isFinite(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59){
-    document.getElementById('schedule').innerHTML = '<p style="color:var(--danger);padding:12px;">⚠ '+(en?'Enter a valid first dressing time (HH:MM); no plan or clinic note generated.':'请填写有效的首次换药时间（HH:MM）；未生成计划与护理记录')+'</p>';
+  if(!dateStr || dp.length<3 || !isFinite(y)||!isFinite(mo)||!isFinite(da) || !startStr || parts.length < 2 || !isFinite(hh) || !isFinite(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59){
+    document.getElementById('schedule').innerHTML = '<p style="color:var(--danger);padding:12px;">⚠ '+(en?'Enter a valid first dressing date and time; no plan or clinic note generated.':'请填写有效的首次换药日期和时间；未生成计划与护理记录')+'</p>';
     window.__EMR_NOTE='';
     window.__TRACHE_PLAN=null;
     var oldBox=document.getElementById('emrBox'); if(oldBox&&oldBox.parentNode) oldBox.parentNode.removeChild(oldBox);
     return;
   }
-  var start = new Date();
-  start.setHours(hh, mm, 0, 0);
+  var start = new Date(y, mo-1, da, hh, mm, 0, 0);
+  if(isNaN(start.getTime())){ document.getElementById('schedule').innerHTML='<p style="color:var(--danger);padding:12px;">⚠ '+(en?'Invalid date; correct it first.':'日期无效，请先修正。')+'</p>'; window.__EMR_NOTE=''; window.__TRACHE_PLAN=null; return; }
 
   // 历史回放/语言切换时沿用已保存的计划起点，不能用当天零点重算造成跨日日期漂移。
   var restore = window.__TRACHE_RESTORE || null;
@@ -608,7 +613,7 @@ var __tracheostomy_dressing_f0=(typeof calc==='function')?calc:null;
 if(__tracheostomy_dressing_f0){
     calc=function(){ var __r=__tracheostomy_dressing_f0.apply(null,arguments); try{ __tracheostomy_dressingExtras(); }catch(e){} return __r; };
 }
-function __tracheostomy_dressingBoot(){ try{ __tracheostomy_dressingPresets(); }catch(e){} }
+function __tracheostomy_dressingBoot(){ try{ var d=document.getElementById('firstDate'); if(d&&!d.value){ var t=new Date(); d.value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); } }catch(e){} try{ __tracheostomy_dressingPresets(); }catch(e){} try{calc();}catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __tracheostomy_dressingBoot();
 else document.addEventListener('DOMContentLoaded', __tracheostomy_dressingBoot);
 </script>
