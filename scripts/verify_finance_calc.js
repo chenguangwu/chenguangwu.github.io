@@ -501,8 +501,8 @@ const CASES = [
   {
     slug: "finance/aba-validator",
     inputs: { input: "011000015" },
-    expect: ["前缀分类： 01 - 美联储第 1 区（Boston）"],
-    ref: "ABA 3-7-1 权重：Σ = 3×0+7×1+1×1+3×0+7×0+1×0+3×0+7×1+1×5 = 20，mod 10 == 0；expect 取页面回显「美联储分区： 01 - Boston」（含分区城市 ⇒ 默认预填 021000021 输出「02 - New York」不命中，消除「✅ 有效」通用串导致的逃生）",
+    expect: ["前缀分类： 01 - 美联储第 1 区"],
+    ref: "ABA 3-7-1 权重：Σ = 3×0+7×1+1×1+3×0+7×0+1×0+3×0+7×1+1×5 = 20，mod 10 == 0；expect 取页面回显分区标签（城市/机构以 ABA 官方目录为准，本地不标注）。默认预填 021000021 输出「02 - 美联储第 2 区」不命中，消除「✅ 有效」通用串导致的逃生",
   },
   {
     slug: "finance/aba-validator",
@@ -595,20 +595,20 @@ const CASES = [
   {
     slug: "finance/npi-validator",
     inputs: { input: "1234567893" },
-    expect: ["输入： 1234567893 校验算法： Luhn（前缀 80840） 校验和： ✅ 通过 ✅ NPI 号码有效"],
-    ref: "F-N210 号段修正后首位 1 为合法段，不再有「通常不以 0 或 1 开头」误导提示；80840+1234567893 过 Luhn ⇒ ✅ 有效。expect 取带输入号的完整串（默认预填 4234567897 首位 4 修复后判未分配号段，不命中）⇒ 强判别。",
+    expect: ["校验和： ✅ 通过 ✅ 格式及校验和检查通过（离线检查，不能核实号码是否已分配"],
+    ref: "F-N210 号段修正后首位 1 为合法段；80840+1234567893 过 Luhn ⇒ 仅称格式及校验和通过，不称号码有效。expect 取带输入号的完整串（默认预填 4234567897 首位 4 修复后判未分配号段，不命中）⇒ 强判别。",
   },
   {
     slug: "finance/npi-validator",
     inputs: { input: "2234567891" },
-    expect: ["校验和： ✅ 通过 ✅ NPI 号码有效"],
-    ref: "CMS 已发行号段 2，80840 + 2234567891 通过 Luhn。",
+    expect: ["校验和： ✅ 通过 ✅ 格式及校验和检查通过（离线检查"],
+    ref: "CMS 已发行号段 2，80840 + 2234567891 通过 Luhn；结论限定为离线格式及校验和检查通过。",
   },
   {
     slug: "finance/npi-validator",
     inputs: { input: "5234567893" },
-    expect: ["首位 5 为未分配号段（CMS 已发行号段首位为 1 或 2），号码无效"],
-    ref: "F-N210 号段写反：首位 5 属未分配段，旧实现仅 Luhn 通过后判「✅ 有效」，修复后直接 ❌。expect 带首位 5（默认预填首位 4 不命中）⇒ 强判别。",
+    expect: ["首位 5 落在离线规则的未分配号段（CMS 已发行号段首位为 1 或 2）"],
+    ref: "F-N210 号段写反：首位 5 属未分配段；离线号段提示不确认分配、身份或注册状态。expect 带首位 5（默认预填首位 4 不命中）⇒ 强判别。",
   },
   {
     slug: "finance/aadhaar-validator",
@@ -704,6 +704,12 @@ const CASES = [
     ref: "F-N75 倒亏：ROI = −150% ⇒ 1+roi<0，旧实现年化同样显示 0.00%；修复后拒绝伪零回报。默认 ROI 50% ⇒ 两条均不命中。",
   },
   {
+    slug: "finance/calc-5",
+    inputs: { cost: "100", value: "300", extra: "100", years: "" },
+    expect: ["50.00%", "100.00", "总投入 200.00 元"],
+    ref: "口径复核：其他成本按追加投入计入总投入，总投入 = 100+100 = 200，净收益 = 300−200 = 100，ROI = 100/200 = 50%（旧口径分母仅 100 会误算为 100%）。未填年限 ⇒ 年化不输出。",
+  },
+  {
     slug: "finance/break-even-calculator",
     inputs: { fc: "180000", price: "75", vc: "45" },
     expect: ["450,000 盈亏平衡收入", "6000 盈亏平衡销量", "4.00 经营杠杆系数"],
@@ -729,6 +735,13 @@ const CASES = [
     clicks: ["generateDetailTable()"],
     expect: ["当前范围将生成 100001 行，超过 500 行上限"],
     ref: "第933批：生成前预计算行数，超过 500 行直接拒绝，避免极小步长构造海量 DOM/CSV。默认 21 行 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/break-even-calculator",
+    inputs: { price: "50", vc: "30", fc: "100", detailStart: "0", detailEnd: "5", detailStep: "1" },
+    clicks: ["generateDetailTable()"],
+    expect: ["不可定义"],
+    ref: "明细销量为 0 时收入为 0，利润率分母为 0 应标「不可定义」，不得写成 0%；销量 1–5 行仍正常显示利润率。",
   },
   {
     slug: "finance/vat-calculator",
@@ -906,7 +919,7 @@ const CASES = [
   {
     slug: "finance/gstin-validator",
     inputs: { input: "99AAPFU0939F1ZK" },
-    expect: ["州代码： 99 - Centre Jurisdiction（特殊辖区）（99 为 Centre Jurisdiction / Other Country 特殊注册码，不等同普通州）", "✅ GSTIN 有效（99 特殊辖区）"],
+    expect: ["99 - 中央辖区（特殊注册码）（Centre Jurisdiction (special)）", "✅ 已通过本地格式与校验位检查", "（99 特殊辖区）"],
     ref: "F-N193 裁断回填（2026-11-21）：99 是 GST 已分配的特殊注册码（Centre Jurisdiction / Other Country OIDAR），不是「未分配州码」。校验位 K 正确 ⇒ 判格式有效，并加注「不等同普通州」。默认预填 09AABCU9603R1ZL 不含 99 ⇒ 不命中。",
   },
   {
@@ -985,7 +998,7 @@ const CASES = [
   {
     slug: "finance/break-even-calculator",
     inputs: { price: "10", vc: "6", fc: "10000" },
-    expect: ["2500 盈亏平衡销量(件)"],
+    expect: ["盈亏平衡销量(件,向上取整)", "2500"],
     ref: "盈亏平衡销量 = 固定成本 /(单价−单位变动成本) = 10000/(10−6) = 2500 件，单位边际贡献 4.00 元、平衡收入 25,000 元。默认态不同 ⇒ 不命中。",
   },
   {
@@ -1200,15 +1213,15 @@ const CASES = [
   {
     slug: "finance/dni-validator",
     inputs: { input: "12345678Z" },
-    clicks: ["dniCheck=function(){return false;};validate();var h=String(document.getElementById('output').innerHTML);document.getElementById('__tbProbe').textContent='DNIFN '+document.getElementById('input').value+' '+(h.indexOf('❌ 校验字母不符，DNI 无效')>=0?'OK':'BAD');"],
+    clicks: ["dniCheck=function(){return false;};validate();var h=String(document.getElementById('output').innerHTML);document.getElementById('__tbProbe').textContent='DNIFN '+document.getElementById('input').value+' '+(h.indexOf('❌ 校验字母不符')>=0?'OK':'BAD');"],
     expect: ["DNIFN 12345678Z OK"],
     ref: "F-N205 复用锁：把页面顶层 dniCheck 临时替换为恒 false 后，validate() 的最终结论必须随之变 ❌；旧实现在 validate 内另算一遍 `letter === expected`，替换 dniCheck 不产生任何影响 ⇒ 探针 BAD。输入号绑定避免静态逃生。",
   },
   {
     slug: "finance/npi-validator",
     inputs: { input: "1234567890" },
-    expect: ["❌ 校验和失败，NPI 无效"],
-    ref: "美国 NPI 反例：80840 + 1234567890 的 Luhn 加权和 mod 10 ≠ 0 ⇒ 页面如实报「❌ 校验和失败，NPI 无效」。默认预填 4234567897 为有效号（Luhn 通过）⇒ 默认态显示「✅ 通过」，绝不出现失败串（与上一例正例互为镜像）。替代原「✅ 通过」通用串（预填后恒命中 ⇒ 逃生）。",
+    expect: ["❌ 校验和未通过（离线格式检查，不代表提供者真实状态）"],
+    ref: "美国 NPI 反例：80840 + 1234567890 的 Luhn 加权和 mod 10 ≠ 0 ⇒ 页面如实报校验和未通过。默认预填 4234567897 为有效号（Luhn 通过）⇒ 默认态显示「✅ 通过」，绝不出现失败串（与上一例正例互为镜像）。",
   },
   {
     slug: "finance/loan-amortization",
@@ -1257,6 +1270,34 @@ const CASES = [
     inputs: { input: "4111111111111111" },
     expect: ["卡片类型（前缀初步判断）： Visa"],
     ref: "卡BIN 识别：4111… 为 Visa（长度 16 校验通过）。默认样例不同 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/credit-card-type",
+    inputs: { input: "6222021234567890123" },
+    clicks: ["var b=detect('6222021234567890123');document.getElementById('__tbProbe').textContent='CP62 '+b.name;"],
+    expect: ["CP62 UnionPay"],
+    ref: "62 开头应识别为银联 UnionPay；旧 Maestro 宽规则 `6\\d*` 排在 Discover/UnionPay 前会把 62 误判 Maestro。",
+  },
+  {
+    slug: "finance/credit-card-type",
+    inputs: { input: "6011111111111117" },
+    clicks: ["var b=detect('6011111111111117');document.getElementById('__tbProbe').textContent='CP6011 '+b.name;"],
+    expect: ["CP6011 Discover"],
+    ref: "6011 开头应识别 Discover，不能被 Maestro 60 前缀宽规则抢先。",
+  },
+  {
+    slug: "finance/credit-card-type",
+    inputs: { input: "6511111111111117" },
+    clicks: ["var b=detect('6511111111111117');document.getElementById('__tbProbe').textContent='CP65 '+b.name;"],
+    expect: ["CP65 Discover"],
+    ref: "65 开头应识别 Discover；旧 Maestro `6\\d*` 宽规则会误判 Maestro。",
+  },
+  {
+    slug: "finance/credit-card-type",
+    inputs: { input: "5020123456789012" },
+    clicks: ["var b=detect('5020123456789012');document.getElementById('__tbProbe').textContent='CP50 '+b.name;"],
+    expect: ["CP50 Maestro"],
+    ref: "50 前缀识别 Maestro；旧规则 `50` 分支不带 `\\d*`，仅匹配恰好两位 50，完整号 5020… 不命中。",
   },
   {
     slug: "finance/currency-symbol",
@@ -1314,8 +1355,15 @@ const CASES = [
     slug: "finance/vcard-qr",
     inputs: { fn: "Zhang", ln: "San", org: "ACME", title: "Eng", tel: "13800138000", email: "a@b.com", url: "https://a.com" },
     clicks: ["generate()"],
-    expect: ["FN:ZhangSan"],
-    ref: "vCard 3.0 文本：姓/名写入 `N:San;Zhang;;;`，字段名用大写驼峰（`FN`/`ORG`/`TEL`/`EMAIL`/`URL`），电话带 `;TYPE=CELL`。产物与输入形态不同 ⇒ 天然非回显。默认态不同 ⇒ 不命中。",
+    expect: ["FN:ZhangSan", "N:Zhang;San;;;"],
+    ref: "vCard 3.0 文本：N 字段顺序为 姓;名;;;（N:Zhang;San;;;），FN 为姓名拼接；字段名用大写驼峰（FN/ORG/TEL/EMAIL/URL），电话带 ;TYPE=CELL。产物与输入形态不同 ⇒ 天然非回显。默认态不同 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/vcard-qr",
+    inputs: { fn: "Doe;Jr", ln: "A,B", org: "ACME", title: "Eng", tel: "13800138000", email: "a@b.com", url: "https://a.com" },
+    clicks: ["var bs=String.fromCharCode(92);var t=buildVcard();var needle='N:Doe'+bs+';Jr;A'+bs+',B;;;';document.getElementById('__tbProbe').textContent='VCESC '+(t.indexOf(needle)>=0?'OK':'BAD');"],
+    expect: ["VCESC OK"],
+    ref: "vCard 转义：姓含分号、名含逗号须按 RFC 2426 转义为 \\; 与 \\,，避免分号改变 N 字段结构、逗号被解析为分隔符；未转义时探针 BAD。",
   },
   {
     slug: "finance/vcard-qr",
@@ -1536,16 +1584,16 @@ const CASES = [
   {
     slug: "finance/meid-validator",
     inputs: { input: "A0000012345679" },
-    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='MEIDFIX '+document.getElementById('input').value+' '+((h.indexOf('⚠ 仅格式通过，未提供校验位，无法完成校验')>=0&&h.indexOf('十进制表示： 045035996579124857（同一 MEID）')>=0&&h.indexOf('校验算法： 参考 Luhn Base16（非标准，仅供格式自检）')>=0)?'OK':'BAD');"],
+    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='MEIDFIX '+document.getElementById('input').value+' '+((h.indexOf('⚠ 仅格式通过，未提供校验位，无法完成校验')>=0&&h.indexOf('十进制表示： 268435457803430009（同一 MEID）')>=0&&h.indexOf('校验算法： 参考 Luhn Base16（非标准，仅供格式自检）')>=0)?'OK':'BAD');"],
     expect: ["MEIDFIX A0000012345679 OK"],
-    ref: "F-N207 三合一锁：14 位 hex 缺校验位时旧实现一律 ✅，且无 hex↔dec 换算、算法自称 Luhn-like；修复后必须同时给出「无法完成校验」、十进制等价 045035996579124857 与非标准算法标注。输入号绑定避免静态逃生。",
+    ref: "F-N207 三合一锁：14 位 hex 缺校验位时旧实现一律 ✅，且无 hex↔dec 换算、算法自称 Luhn-like；修复后必须同时给出「无法完成校验」、分段十进制等价 268435457803430009（制造商码 A0000012→2684354578、序列号 345679→03430009）与非标准算法标注。输入号绑定避免静态逃生。",
   },
   {
     slug: "finance/meid-validator",
-    inputs: { input: "045035996579124856" },
-    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='MEIDDEC '+document.getElementById('input').value+' '+(h.indexOf('十六进制表示： A0000012345678（同一 MEID）')>=0?'OK':'BAD');"],
-    expect: ["MEIDDEC 045035996579124856 OK"],
-    ref: "F-N207 十进制→十六进制互证：BigInt('045035996579124856').toString(16) 补零为 A0000012345678，页面必须展示同一 MEID 的十六进制表示；旧实现无任何换算行 ⇒ 探针 BAD。输入号绑定避免静态逃生。",
+    inputs: { input: "268435456000000001" },
+    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='MEIDDEC '+document.getElementById('input').value+' '+(h.indexOf('十六进制表示： A0000000000001（同一 MEID）')>=0?'OK':'BAD');"],
+    expect: ["MEIDDEC 268435456000000001 OK"],
+    ref: "F-N207 十进制→十六进制分段互证：制造商码 2684354560→A0000000、序列号 00000001→000001，拼接 A0000000000001；页面必须展示同一 MEID 的十六进制表示。输入号绑定避免静态逃生。",
   },
   {
     slug: "finance/mortgage-prepayment",
@@ -1723,9 +1771,9 @@ const CASES = [
   },
   {
     slug: "finance/msisdn-validator",
-    inputs: { input: "49155402372518" },
+    inputs: { input: "+49155402372518" },
     expect: ["国家代码： +49 - 德国", "E.164 格式： +49155402372518"],
-    ref: "E.164：去掉前缀 0 后 14 位 ≤ 15 上限，+49 为德国。默认态不同 ⇒ 不命中。",
+    ref: "E.164：显式 +49 德国前缀，14 位 ≤ 15 上限；无 + 时不按前缀猜测国际区号。默认态不同 ⇒ 不命中。",
   },
   {
     slug: "finance/msisdn-validator",
@@ -1766,14 +1814,20 @@ const CASES = [
   {
     slug: "finance/msisdn-validator",
     inputs: { input: "13800138000" },
-    expect: ["缺国家码，无法判定（疑似 +86 中国大陆手机号）"],
-    ref: "F-N215 本地号误判：无 + 的中国 11 位号旧实现命中前缀 '1' 硬判美加 +1、国内 3800138000 + NANP 通过；修复后提示疑似 +86 缺国家码。默认预填 +86 13800138000 ⇒ 不命中。",
+    expect: ["未显式提供 + 国家码；本地号码需先确定默认国家后再解析"],
+    ref: "F-N215 本地号误判：无 + 的中国 11 位号旧实现命中前缀 '1' 硬判美加 +1；修复后不按前缀猜测国际区号，提示需先确定默认国家。默认预填 +86 13800138000 ⇒ 不命中。",
   },
   {
     slug: "finance/msisdn-validator",
     inputs: { input: "999999999999" },
-    expect: ["❌ 国家码未识别，无法验证号码格式"],
-    ref: "F-N215 未识别国家码：CC_DB 无 999/99/9 前缀，旧实现落入本地号分支仍输出「✅ MSISDN 格式有效」零区分度；修复后 ❌。默认预填 +86 ⇒ 不命中。",
+    expect: ["未显式提供 + 国家码；本地号码需先确定默认国家后再解析"],
+    ref: "F-N215 未识别前缀：CC_DB 无 999/99/9 前缀；无 + 时不猜测国际区号，落入本地号提示分支。默认预填 +86 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/msisdn-validator",
+    inputs: { input: "+99912345678" },
+    expect: ["国家码未收录于离线表（不等于号码错误）"],
+    ref: "显式 + 但离线表未收录前缀：区分「未收录」与「格式不符」，未收录不等于号码错误，也不校验国内号码格式或真实性。",
   },
   {
     slug: "finance/pan-validator",
@@ -2452,7 +2506,7 @@ const CASES = [
     slug: "finance/credit-card-validator",
     inputs: { cardInput: "4532015112830360" },
     clicks: ["validate()"],
-    expect: ["Luhn 校验： ❌ 未通过", "❌ Luhn 校验失败，卡号无效"],
+    expect: ["Luhn 校验： ❌ 未通过", "❌ Luhn 校验位未通过（离线格式检查，不代表卡片真实状态）"],
     ref: "卡号校验**反例**（Visa 号 4532 0151 1283 0360，末位把原校验位 6 改成 0）：页面输出「卡号格式化： 4532 0151 1283 0360 / 卡组织识别： Visa / 长度校验： ✅ 当前 16 位」但「Luhn 校验： ❌ 未通过」。本页默认态卡号为空 ⇒ 只显示「请在上方输入卡号以开始校验」，绝不可能出现否定结论 ⇒ 这是一条**零成本的廉价判别**。与既有 `credit-card-luhn` 正例（4532015112830366 通过）互为镜像。",
   },
   {
@@ -2526,6 +2580,13 @@ const CASES = [
     clicks: ["calc()"],
     expect: ["¥17,699.12", "= 20,000.00 ÷ 1.13 = ¥17,699.12"],
     ref: "单一模式（价税分离）：不含税 = 价税合计 ÷ (1 + 13%) = 20,000 ÷ 1.13 = **17,699.12**，页面公式行原样回显该算式，两条同源不同式（一条是结果、一条是算式）。默认组（10,000 / 9%）⇒ 不含税 9,174.31，且公式行写的是 ÷ 1.09，两条都不命中。",
+  },
+  {
+    slug: "finance/invoice-generator",
+    inputs: { "s-total": "1000", customTax: "1.5" },
+    clicks: ["calc()"],
+    expect: ["税率： 1.5%", "= 1,000.00 ÷ 1.015 = ¥985.22"],
+    ref: "小数税率口径：1.5% 除数 = 1 + 1.5/100 = 1.015，不含税 = 1000 ÷ 1.015 = 985.22；旧实现 toFixed(0) 把税率显示成 2%、除数拼 1.02，公式与实算不一致。",
   },
   {
     slug: "finance/invoice-generator",
@@ -2753,25 +2814,25 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/gst-validator",
     inputs: { input: "00AAPFU0939F1ZB" },
-    expect: ["❌ 州码 00 不在 GST 州/属地代码列表（现行 01–24、26、27、29–38；97 为 Other Territory）。", "校验位： B（期望 B）"],
+    expect: ["❌ 州码 00 不在 GST 州/属地代码列表", "校验位： B（期望 B）"],
     ref: "F-N170 未分配州码硬判：旧实现州码只用于展示，`zChar==='Z'` 且 mod-36 校验位正确即判「✅ GST 号码有效」，`00AAPFU0939F1ZB` 被判有效。现州码白名单参与结论，给出「州码 00 不在列表」并判「❌ GST 校验失败（州码不合法）」；第二条锚点验证错误态仍保留 PAN/实体/Z/校验位拆解（输入定位）。默认 09AABCU9603R1ZL 为合法 09 ⇒ 两条均不命中。",
   },
   {
     slug: "finance/gst-validator",
     inputs: { input: "99AAPFU0939F1ZK" },
-    expect: ["99 - Centre Jurisdiction (special)", "✅ GST 号码有效"],
+    expect: ["99 - 中央辖区（特殊注册码）（Centre Jurisdiction (special)）", "✅ 已通过本地格式与校验位检查"],
     ref: "F-GST99 口径统一：99 为 Centre Jurisdiction / Other Country 特殊注册码（与 gstin-validator 一致），不是未分配州码；校验位 K 正确 ⇒ 判格式有效。默认 09AABCU9603R1ZL 不含 99 ⇒ 不命中。",
   },
   {
     slug: "finance/gst-validator",
     inputs: { input: "25AAPFU0939F1ZZ" },
-    expect: ["❌ 州码 25（Daman and Diu）已停用，现行应使用 26。"],
+    expect: ["已停用，现行应使用 26。"],
     ref: "F-N171 停用码 25：达曼和第乌 2020-01-26 并入「Dadra and Nagar Haveli and Daman and Diu」统一用 26；旧表仍把 25 列为 Daman and Diu 且判有效。现 25 从现行表移除，归到停用表并指引入 26。默认态 09 ⇒ 不命中。",
   },
   {
     slug: "finance/gst-validator",
     inputs: { input: "28AAPFU0939F1ZT" },
-    expect: ["❌ 州码 28（Andhra Pradesh (Old)）已停用，现行应使用 37。"],
+    expect: ["已停用，现行应使用 37。"],
     ref: "F-N171 停用码 28：安得拉邦旧码，现行使用 37；旧表 `'28':'Andhra Pradesh (Old)'` 且判有效。现归到停用表并指引 37，同时保留 37/38 在现行表。默认态 09 ⇒ 不命中。",
   },
   {
@@ -2988,9 +3049,9 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "extra": "42"
     },
     "expect": [
-      "0 元，最终价值 42.00 元，其他成本 42.00 元）"
+      "总投入 84.00 元 = 投资成本 42.00 元 + 其他成本 42.00 元"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"cost\":\"42\",\"value\":\"42\",\"years\":\"42\",\"extra\":\"42\"}，输出区含「0 元，最终价值 42.00 元，其他成本 42.00 元）」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"cost\":\"42\",\"value\":\"42\",\"years\":\"42\",\"extra\":\"42\"}，其他成本按追加投入计入总投入（42+42=84）；输出区含总投入拆分。默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "finance/bond-yield-calculator",
@@ -3606,9 +3667,9 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "abc123测试\n输入： 123 ⚠️ NPI 必须为 10 位数字（当前 3 位）"
+      "含非法字符"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，输出区含「abc123测试\n输入： 123 ⚠️ NPI 必须为 10 位数字（当前 3 …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "NPI 非法字符：字母/汉字不得被静默剔除后按数字校验；须先区分空输入与非法字符，提示被忽略的非法字符，不再把 abc123测试 剥成 123。默认态不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "finance/nric-validator",
@@ -4318,6 +4379,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   },
   {
     slug: "finance/installment-real-rate",
+    inputs: { P: "12000", n: "12", r: "100" },
+    clicks: ["calcTool()"],
+    expect: ["未求解", "不展示截断年化与倍数结论"],
+    ref: "求根超界：主结果利率三列必须显示「未求解」，不把边界附近的月利率/年化/EAR 当准确结果，也不出「相差不大/倍数」确定结论；仅保留超界警告与下界说明。",
+  },
+  {
+    slug: "finance/installment-real-rate",
     inputs: { P: "24000", n: "24", r: "1.2" },
     clicks: ["calcTool()"],
     expect: ["第 0 期 +24,000.00（收到分期本金）", "第 1–24 期 −1,288.00（支付还款）"],
@@ -4340,8 +4408,8 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/loan-comparison",
     inputs: {"a-principal":"0","a-rate":"5","a-months":"12","b-principal":"50000","b-rate":"4.8","b-months":"24","c-principal":"80000","c-rate":"4.6","c-months":"36"},
-    expect: ["⚠ 无效方案：贷款金额须大于 0 且不超过 1 万亿元，已排除比较", "月供最低： B 方案"],
-    ref: "F-N1：方案 A 本金 0 ⇒ 月供恒 0，必须标记无效并排除比较；仅 B、C 参与，B 月供 2189.09 最低；本金/期数不同须提示不可仅按月供判优。默认三方案本金 100000、均有效 ⇒ 不命中无效提示。",
+    expect: ["⚠ 无效方案：贷款金额须大于 0 且不超过 1 万亿元，已排除比较", "总利息不具可比性"],
+    ref: "F-N1：方案 A 本金 0 ⇒ 月供恒 0，必须标记无效并排除比较；仅 B、C 参与。本金/期数不同时不标注月供/总利息最低，仅并列金额并提示总利息不具可比性。默认三方案本金 100000、均有效 ⇒ 不命中无效提示。",
   },
   {
     slug: "finance/loan-comparison",
@@ -4641,26 +4709,26 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   },
   {
     slug: "finance/curp-validator",
-    inputs: { input: "BOXA100820HMNERNB7" },
+    inputs: { input: "BOXA100820HMNRRNB2" },
     expect: ["出生日期： 100820（2010-8-20）"],
     ref: "CURP 第 17 位为字母 B 表示 2000 年后出生：年份 = 2000 + 10 = 2010，而非旧的 yy<30 启发式。校验位 7 由 mod-10 加权算得。默认态 1931 ⇒ 不命中。",
   },
   {
     slug: "finance/curp-validator",
-    inputs: { input: "GARW150820HMNERN58" },
+    inputs: { input: "GARW150820HMNRRN53" },
     expect: ["出生日期： 150820（1915-8-20）"],
     ref: "F-N202 数字同音位锁定：第 17 位为 5（数字）⇒ 1900+15=1915；旧 yy<30 启发式会显示 2015。校验位 8 由 mod-10 加权算得。默认态不同 ⇒ 不命中。",
   },
   {
     slug: "finance/curp-validator",
-    inputs: { input: "BOXW100820HZZERNA6" },
-    expect: ["州代码： ZZ - 未知 ❌ 未分配/非法州码", "❌ CURP 校验失败"],
+    inputs: { input: "BOXW100820HZZRRNA1" },
+    expect: ["州代码： ZZ - 未知 ❌ 未分配/非法州码", "❌ 格式/校验位未通过"],
     ref: "F-N203 州码白名单：ZZ 不在 RENAPO 州码全集，即使日期 2010-08-20 合法且校验位 6 吻合也必须拒绝；旧实现仅展示「未知」并放行。默认态州码有效 ⇒ 不命中。",
   },
   {
     slug: "finance/curp-validator",
-    inputs: { input: "BOXW310230HMNERNA4" },
-    expect: ["出生日期： 310230（❌ 无效）", "❌ CURP 校验失败"],
+    inputs: { input: "BOXW310230HMNRRNA9" },
+    expect: ["出生日期： 310230（❌ 无效）", "❌ 格式/校验位未通过"],
     ref: "F-N203 日期按各月天数与闰年校验：1931-02-30 不存在，即便校验位 4 吻合也必须拒绝；防止退回 mm<=12&&dd<=31 粗校验。默认态 1931-08-20 ⇒ 不命中。",
   },
   {
@@ -4668,6 +4736,12 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     inputs: { input: "BOXW310820HMNERNA08" },
     expect: ["长度： 19 字符（应为 18） ❌ 格式不符。应为：18 位 = 4 字母 + 6 数字(YYMMDD) + H/M/X + 2 字母(州) + 3 辅音 + 1 字母数字 + 1 校验位"],
     ref: "F-N201 非法长度也要给结论：默认样例已修为 18 位，但旧失败分支只在 raw.length===18 时追加 ❌，19 位输入只回显长度。锁 19 位输入的完整失败串；默认 18 位合法样例不命中。",
+  },
+  {
+    slug: "finance/curp-validator",
+    inputs: { input: "GARC800101HDFAAN09" },
+    expect: ["❌ 格式不符。应为：18 位 = 4 字母 + 6 数字(YYMMDD) + H/M/X + 2 字母(州) + 3 辅音 + 1 字母数字 + 1 校验位"],
+    ref: "第 14–16 位辅音槽出现元音 A（AAN）必须判格式不符，不能因其余结构通过而给出通过结论；Ñ 属于允许的辅音例外。",
   },
   {
     slug: "finance/tin-validator",
@@ -4909,6 +4983,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     ref: "F-N130 防回归锁：1234567890 校验和 210 mod 11 = 1（应为 0），源 ISBN-10 非法 ⇒ 结果区不得生成对应 ISBN-13。默认 978 前缀走 13 位分支不命中。源码 HEAD 已修，本锁防未来把「对应 ISBN-13」无条件输出的退化。",
   },
   {
+    slug: "finance/isbn-validator",
+    inputs: { isbnInput: "9780306406158" },
+    clicks: ["validate()"],
+    expect: ["源 ISBN-13 校验未通过，不生成对应 ISBN-10"],
+    ref: "ISBN-13 反例：有效号 9780306406157 末位改为 8，校验位不匹配；源 ISBN-13 非法时不得生成对应 ISBN-10，两个入口判断须一致。",
+  },
+  {
     slug: "finance/iban-validator",
     inputs: { ibanInput: "ZZ121234567890" },
     expect: ["国家代码未收录，仅完成数学校验，不能判定有效"],
@@ -4917,9 +4998,16 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/iban-validator",
     inputs: { ibanInput: "SA0380000000608010167519" },
-    clicks: ["validate();var h=String(document.getElementById('result').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='IBSA '+document.getElementById('ibanInput').value+' '+((h.indexOf('沙特阿拉伯 (SA)')>=0&&h.indexOf('长度校验： ✅ 当前 24 位，期望 24 位')>=0&&h.indexOf('国家、长度与 mod-97 校验均通过')>=0)?'OK':'BAD');"],
+    clicks: ["validate();var h=String(document.getElementById('result').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='IBSA '+document.getElementById('ibanInput').value+' '+((h.indexOf('沙特阿拉伯 (SA)')>=0&&h.indexOf('长度校验： ✅ 当前 24 位，期望 24 位')>=0&&h.indexOf('BBAN 分段与 mod-97 校验均通过')>=0)?'OK':'BAD');"],
     expect: ["IBSA SA0380000000608010167519 OK"],
     ref: "F-N133 防回归锁：SA0380000000608010167519 长度 24、mod-97==1，沙特阿拉伯必须收录、长度 24 校验通过、总体判有效，三项用探针 AND 串一次断言。旧表仅 33 国不含 SA ⇒ 三项皆不满足得 BAD。⚠️ 用 __tbProbe 而非静态 blob：页面预置国家表格含所有国名，直接写 blob 会被表格串干扰/默认态命中；探针仅取 result 容器且绑定输入号 ⇒ 零逃生。参考 MEID/DNI 用例模式。",
+  },
+  {
+    slug: "finance/iban-validator",
+    inputs: { ibanInput: "DE2437040044A532013000" },
+    clicks: ["validate();var h=String(document.getElementById('result').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='IBANBBAN '+(h.indexOf('该段应为数字')>=0&&h.indexOf('BBAN 分段结构与国家规则不符')>=0?'OK':'BAD');"],
+    expect: ["IBANBBAN OK"],
+    ref: "BBAN 分段反例：DE2437040044A532013000 长度 22、mod-97==1（校验位已按模 97 反算），但 BBAN 第 9 位 A 违反德国 8!n10!n 数字规则，分段校验必须拒绝，不能仅因 mod-97 通过判有效。探针绑定输入号 ⇒ 零逃生。",
   },
   {
     slug: "finance/bic-validator",
@@ -4962,6 +5050,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["showCompare()"],
     expect: ["两种方案总支出相同"],
     ref: "第934批：零利率 + 零手续费时最低还款 10 期还清、分期 12 期，总支出均 10000；差额小于 0.01 元时不再固定说最低还款更省钱。默认 0.05%/0.75% ⇒ 不命中。",
+  },
+  {
+    slug: "finance/credit-card-interest",
+    inputs: { billAmount: "10000", dailyRate: "0.05", billDay: "10", dueDay: "30", repayType: "installment", installmentFee: "100", installmentMonths: "12" },
+    clicks: ["calc()"],
+    expect: ["未求解", "超出求解区间上限 100%"],
+    ref: "分期 IRR 求根超界：本金 10000、12 期、每期费率 100%，每期还款 10,833.33，月利率 100% 处 PV 仍高于本金 ⇒ 真实根越出 [0,1]；年化两列须显示「未求解」并给超界提示，不把边界附近截断值当精确利率。",
   },
   {
     slug: "finance/credit-card-interest",
@@ -5032,6 +5127,27 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["validate()"],
     expect: ["制造商码 0x00 为保留码，ESN 无效"],
     ref: "F-N156 保留码拒绝：8 位 HEX 00000000 制造商码 0x00（MFR_DB 标 RESERVED）应判无效。旧实现无条件输出「✅ ESN HEX 格式有效」。输入绑定保留码 ⇒ 默认态不命中。",
+  },
+  {
+    slug: "finance/esn-validator",
+    inputs: { input: "99912345678" },
+    clicks: ["validate()"],
+    expect: ["制造商码 999 超出 8 位范围（0–255）"],
+    ref: "DEC 越界：前 3 位制造商码 999 > 255（8 位），无法表示为 32 位 ESN，应判无效；旧实现仅查保留码 0/255，999 仍判格式有效。",
+  },
+  {
+    slug: "finance/esn-validator",
+    inputs: { input: "12316777216" },
+    clicks: ["validate()"],
+    expect: ["序列号 16777216 超出 24 位范围（0–16777215）"],
+    ref: "DEC 越界：后 8 位序列号 16777216 > 16777215（24 位），应判无效；旧实现不校验序列号上限。",
+  },
+  {
+    slug: "finance/esn-validator",
+    inputs: { input: "12810597059" },
+    clicks: ["validate()"],
+    expect: ["ESN DEC 格式与组件范围通过"],
+    ref: "DEC 合法往返：制造商 128（0x80）、序列号 10597059 ≤ 16777215，与 HEX 80A1B2C3 互逆，应通过组件范围校验。",
   },
   {
     slug: "finance/ein-validator",
@@ -5325,8 +5441,8 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     "slug": "finance/loan-comparison",
     "inputs": { "a-principal": "100000", "a-rate": "4", "a-months": "60", "b-principal": "100000", "b-rate": "4", "b-months": "120" },
-    "expect": ["月供最低： B 方案", "总利息最低： A 方案", "仅反映月现金流，不代表总成本最低"],
-    "ref": "不同期数排名口径：B 期数更长月供更低，但总利息更高；旧实现把月供最少标成绿色「月供最少」，容易被当成最优。修复后同时给出月供最低与总利息最低，并明确前者不代表总成本。"
+    "expect": ["总利息不具可比性", "每万元利息"],
+    "ref": "不同期数排名口径：本金相同但期限不同，旧实现分别标注月供最低与总利息最低易被当成最优；现改为仅并列各方案金额与每万元利息，明确总利息不具可比性、不做优劣推荐。"
   },
   {
     "slug": "finance/loan-comparison",
@@ -5414,6 +5530,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["calc();swapCurrencies();document.getElementById('__tbProbe').textContent='CCSWAP '+document.getElementById('manualRate').value+' '+document.getElementById('toAmount').value;"],
     expect: ["CCSWAP 0.142857142857 14.2857"],
     ref: "手动汇率 1 CNY=7 USD，交换后 1 USD=1/7 CNY；100 USD ⇒ 14.2857 CNY。交换只换币种不取倒数会把 100 USD 算成 700 CNY。",
+  },
+  {
+    slug: "finance/currency-converter",
+    inputs: { rateMode: "manual", manualRate: "7.25", presetFromCurrency: "USD", presetToCurrency: "CNY", presetBatchFromCurrency: "CNY", presetBatchToCurrency: "USD", batchInput: "100" },
+    clicks: ["__ccApplyPresetCurrencies();calcBatch();var s=__ccBatchSnapshot;document.getElementById('__tbProbe').textContent='CCBATCH '+s.source+' '+s.manualDirection+' '+Number(s.manualRateUsed).toPrecision(6);"],
+    expect: ["CCBATCH manual reverse 0.137931"],
+    ref: "单笔手动 USD→CNY 7.25，批量选逆向 CNY→USD：批量实际按倒数 1/7.25 换算，来源必须标手动（逆向），有效汇率 0.137931；旧实现仅同向匹配才标手动，逆向批量被误标内置静态参考值。",
   },
   {
     slug: "finance/currency-converter",

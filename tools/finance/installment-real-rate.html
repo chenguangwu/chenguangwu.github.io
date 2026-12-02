@@ -336,14 +336,21 @@ function calcTool(){
    const ear=Math.pow(1+irrMonthly,12)-1;   // 有效年利率 EAR
    const totalFee=fee*n;
    const nominal=r*12*100;                  // 名义年化 = 每期费率×12
-   let html=dataGrid([
+   const gridRows=[
      [fmtMoney(totalFee),'总手续费（元）'],
      [fmtMoney(pmt),'每期还款额（元）'],
-     [fmtMoney(P+totalFee),'总还款额（元）'],
-     [(irrMonthly*100).toFixed(3)+'%','IRR 月利率'],
-     [irrAnnual.toFixed(2)+'%','实际年化（单利近似 ×12）'],
-     [(ear*100).toFixed(2)+'%','有效年化（按月复利）']
-   ]);
+     [fmtMoney(P+totalFee),'总还款额（元）']
+   ];
+   if(converged){
+     gridRows.push(
+       [(irrMonthly*100).toFixed(3)+'%','IRR 月利率'],
+       [irrAnnual.toFixed(2)+'%','实际年化（单利近似 ×12）'],
+       [(ear*100).toFixed(2)+'%','有效年化（按月复利）']
+     );
+   } else {
+     gridRows.push(['未求解','IRR 月利率'],['未求解','实际年化（单利近似 ×12）'],['未求解','有效年化（按月复利）']);
+   }
+   let html=dataGrid(gridRows);
    // 现金流方向：便于核对 IRR 符号约定
    html += '<div class="tip-mini" style="margin-top:10px;font-size:13px;line-height:1.8;">'+
      '现金流方向：第 0 期 +'+fmtMoney(P)+'（收到分期本金）；第 1–'+n+' 期 −'+fmtMoney(pmt)+'（支付还款）</div>';
@@ -357,9 +364,13 @@ function calcTool(){
    }else{
      html += '<div style="margin-top:10px;padding:8px 10px;color:var(--ok,#16a34a);">✓ 求解校验通过：PV 残差 '+fmtMoney(residual)+' 元（容差 '+fmtMoney(tol)+' 元），根位于区间内。</div>';
    }
-   // 名义 vs 实际对比
-   html += '<div class="tip-mini" style="margin-top:10px;font-size:13px;color:var(--text-muted);">'+
-     '名义费率年化 '+(nominal).toFixed(2)+'%　→　实际年化（有效，按月复利）'+(ear*100).toFixed(2)+'%　（放大 '+(ear*100/Math.max(nominal,0.0001)).toFixed(2)+' 倍）；单利近似 ×12 = '+irrAnnual.toFixed(2)+'%（仅供对照）</div>';
+   // 名义 vs 实际对比：仅收敛解才给出倍数与确定结论；超界/未收敛只标注未求解
+   if(converged){
+     html += '<div class="tip-mini" style="margin-top:10px;font-size:13px;color:var(--text-muted);">'+
+       '名义费率年化 '+(nominal).toFixed(2)+'%　→　实际年化（有效，按月复利）'+(ear*100).toFixed(2)+'%　（放大 '+(ear*100/Math.max(nominal,0.0001)).toFixed(2)+' 倍）；单利近似 ×12 = '+irrAnnual.toFixed(2)+'%（仅供对照）</div>';
+   }else{
+     html += '<div class="tip-mini" style="margin-top:10px;font-size:13px;color:var(--text-muted);">名义费率年化 '+nominal.toFixed(2)+'%：真实月利率在求解区间 [0, 100%] 内未能收敛，不展示截断年化与倍数结论；实际资金成本可能高于区间上界。</div>';
+   }
    // 多期数并排（同一本金、同一每期费率）
    function irrForTerm(m){ return solveMonthlyIrr(P/m+fee,m,P,fee); }
    html += '<div style="margin-top:12px;font-size:13px;"><b>不同期数对比（本金与每期费率相同）</b></div>'+
@@ -395,9 +406,14 @@ function calcTool(){
        '<td style="border:1px solid #d1d5db;padding:5px 8px;">'+fmtMoney(pmt)+'</td></tr>';
    }
    html+='</table>';
-   __irLast={P:P,n:n,fee:fee,pmt:pmt,principalPer:P/n,totalFee:totalFee,totalRepay:P+totalFee,nominal:nominal,irrAnnual:irrAnnual,ear:ear*100};
+   __irLast={P:P,n:n,fee:fee,pmt:pmt,principalPer:P/n,totalFee:totalFee,totalRepay:P+totalFee,nominal:nominal,irrAnnual:converged?irrAnnual:null,ear:converged?ear*100:null,solved:converged};
    let out=html;
-   const flag = irrAnnual> nominal*1.8 ? ' <p class="tip-error">⚠️ 实际年化约是名义费率的 '+(irrAnnual/Math.max(nominal,0.0001)).toFixed(1)+' 倍，资金成本显著高于直觉，请谨慎分期。</p>' : ' <p style="color:var(--ok,#16a34a);margin-top:8px;">✅ 实际年化与名义费率相差不大。</p>';
+   let flag;
+   if(!converged){
+     flag=' <p class="tip-mini" style="margin-top:8px;color:var(--text-muted);">本次真实利率未在区间内求解，无法给出名义/实际倍数判断。</p>';
+   }else{
+     flag = irrAnnual> nominal*1.8 ? ' <p class="tip-error">⚠️ 实际年化约是名义费率的 '+(irrAnnual/Math.max(nominal,0.0001)).toFixed(1)+' 倍，资金成本显著高于直觉，请谨慎分期。</p>' : ' <p style="color:var(--ok,#16a34a);margin-top:8px;">✅ 实际年化与名义费率相差不大。</p>';
+   }
    const __g1=out + flag;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));}
 function resetForm(){document.getElementById('P').value='12000';
       document.getElementById('n').value='12';

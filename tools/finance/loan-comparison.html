@@ -302,11 +302,15 @@ function calc() {
     const minInterest = validArr.reduce((min, cur) => (!min || cur.interest < min.interest) ? cur : min, null);
     const sameTerms = validArr.every(s => s.principal === validArr[0].principal && s.months === validArr[0].months);
     if (sameTerms) {
-      tips = '<p>总利息最少：<strong style="color:var(--success);">' + minInterest.id.toUpperCase() + ' 方案</strong>，' + minInterest.interest.toFixed(2) + ' 元</p>';
+      // 相同本金与期限才做成本排名；并列方案同时标出
+      const winners = validArr.filter(s => s.interest === minInterest.interest).map(s => s.id.toUpperCase());
+      tips = '<p>总利息最少：<strong style="color:var(--success);">' + winners.join('、') + ' 方案</strong>，' + minInterest.interest.toFixed(2) + ' 元</p>';
     } else {
-      tips = '<p>月供最低：<strong style="color:var(--primary);">' + minMonthly.id.toUpperCase() + ' 方案</strong>，' + minMonthly.m.toFixed(2) + ' 元（仅反映月现金流，不代表总成本最低）</p>'
-        + '<p>总利息最低：<strong style="color:var(--success);">' + minInterest.id.toUpperCase() + ' 方案</strong>，' + minInterest.interest.toFixed(2) + ' 元</p>'
-        + '<p style="color:var(--warning);">⚠ 各方案的本金或期数不同，不能只按月供高低判断优劣，请以总利息与还款总额为主。</p>';
+      // 本金或期限不同：总利息不具可比性，不标注“总利息最低”，仅并列各方案金额与每万元利息
+      const per10k = validArr.map(s => s.id.toUpperCase() + ' 方案：每万元利息 ¥' + (s.principal > 0 ? (s.interest / s.principal * 10000) : 0).toFixed(2)).join('；');
+      tips = '<p style="color:var(--warning);">⚠ 各方案本金或期数不同，总利息不具可比性：贷款金额较小自然总利息较少，不代表同等融资需求下成本更低；下表仅并列各方案月供、总利息与还款总额，不作为优劣推荐。</p>'
+        + '<p>各方案每万元利息：' + per10k + '（每万元利息消除了本金规模差异，仍受期限影响）</p>'
+        + '<p style="color:var(--text-muted);">口径提示：本页未计入手续费、保险等费用，比较仅基于等额本息利息；如需同口径成本排名，请填写相同本金与期限。</p>';
     }
   }
 
