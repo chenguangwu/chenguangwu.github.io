@@ -720,6 +720,35 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "ref": "导出 CSV 的隐藏表每行追加 Standard=CLSI M100、Version=2023 两列；修复前仅 5 列（无标准/版本）。默认态不调用 __bpExport ⇒ 哨兵串不存在；判别器清 clicks ⇒ 零交集。"
 },
 {
+  // 卡片：单一测值不得在未勾选教学同值时被汇总/图表当成多药实测
+  "slug": "clinical-lab/mic-breakpoint",
+  "inputs": { "bacteria": "gn", "micVal": "4" },
+  "clicks": ["renderDrugs();"],
+  "expect": ["仅当前所选药物"],
+  "ref": "compareAll 未勾选时汇总卡只统计当前所选药物，文案标注「仅当前所选药物」，不得显示多药 S/I/R 计数；勾选教学框才按同值假设遍历全部药物。"
+},
+{
+  // 卡片：≤ 上限跨折点不得反推 R；≥ 下限跨折点不得反推 S
+  "slug": "clinical-lab/mic-breakpoint",
+  "clicks": [
+    "var le=__bpJudge(__bpMicCheck('≤8'),1,8);var ge=__bpJudge(__bpMicCheck('≥1'),1,8);var leS=__bpJudge(__bpMicCheck('≤0.25'),0.25,1);document.getElementById('__tbProbe').textContent='INEQ '+((le.code==='?'&&le.text.indexOf('无法排除耐药')>=0)&&(ge.code==='?'&&ge.text.indexOf('无法排除敏感')>=0)&&leS.code==='S'?'OK':'BAD le='+le.code+' ge='+ge.code+' leS='+leS.code);"
+  ],
+  "expect": ["INEQ OK"],
+  "ref": "头孢曲松 S≤1/R≥8：≤8 上限跨区间只能判未判定、不得据上限输出 R；≥1 下限跨区间只能判未判定、不得据下限输出 S。≤0.25 落在 S 侧仍判 S。保守口径：不等式仅在其指向的一侧折点满足时才出确定性结论。"
+},
+{
+  "slug": "clinical-lab/mic-breakpoint",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/mic-breakpoint.html','utf8');var ok=h.indexOf('__bpJudge(__chk,d.s,d.r)')>=0&&h.indexOf('if(mic<=d.s)')<0&&h.indexOf('__cmpAll')>=0;document.getElementById('__tbProbe').textContent='BPCHART '+(ok?'OK':'BAD');"],
+  "expect": ["BPCHART OK"],
+  "ref": "图表统计须与主表同口径：未勾选教学同值时只统计所选药物，并走 __bpJudge 判读（含不等式/单侧折点），不得再用原始数值 mic<=d.s 遍历全部双侧折点药物。"
+},
+{
+  "slug": "clinical-lab/mic-breakpoint",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/mic-breakpoint.html','utf8');var a=h.indexOf('id=\"bpHidden\"');var b=h.indexOf('</thead>',a);var th=h.slice(a,b);var n=th.split('<th ').length-1;var ok=th.indexOf('Bacteria')>=0&&th.indexOf('Selected')>=0&&th.indexOf('Drug')>=0&&th.indexOf('MIC (mcg/mL)')>=0&&n===10;document.getElementById('__tbProbe').textContent='BPEXPORT '+(ok?'OK':'BAD nth='+n);"],
+  "expect": ["BPEXPORT OK"],
+  "ref": "导出隐藏表表头与 10 个数据列对齐：细菌类型、所选、药物、S、R、I 区间、判定、MIC 测值(μg/mL)、标准、版本；修复前表头 7 列且首列 Drug 错位对应菌群代码，测值无表头与单位列。"
+},
+{
   "slug": "clinical-lab/parasite-egg-id",
   "inputs": {
     "search": "吸虫"

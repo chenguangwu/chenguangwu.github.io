@@ -167,7 +167,7 @@
 
     <div id="drugArea"></div>
     <div id="bpChart"></div>
-    <table id="bpHidden" style="display:none;"><thead><tr><th scope="col">Drug</th><th scope="col">S (<= mcg/mL)</th><th scope="col">R (>= mcg/mL)</th><th scope="col">I Range</th><th data-zh="解读" scope="col">Interpretation</th><th data-zh="标准" scope="col">Standard</th><th data-zh="版本" scope="col">Version</th></tr></thead><tbody></tbody></table>
+    <table id="bpHidden" style="display:none;"><thead><tr><th scope="col">Bacteria</th><th scope="col">Selected</th><th scope="col">Drug</th><th scope="col">S (≤ mcg/mL)</th><th scope="col">R (≥ mcg/mL)</th><th scope="col">I Range</th><th data-zh="解读" scope="col">Interpretation</th><th scope="col">MIC (mcg/mL)</th><th data-zh="标准" scope="col">Standard</th><th data-zh="版本" scope="col">Version</th></tr></thead><tbody></tbody></table>
 
     <div class="info-box" style="margin-top:16px;">
       <strong>判读标准(CLSI 2023)：</strong><br>
@@ -357,14 +357,14 @@ function __bpJudge(chk,s,r){
     return {code:'?',text:'未判定（仅单侧折点）'};
   }
   if(chk.kind==='le'){
+    // 测值为上限（≤v）：仅当上限本身 ≤ S 折点才可判 S；上限落在 R 侧或跨区间时不得据上限反推耐药，判未判定并提示不确定区间。
     if(hasS&&chk.val<=s) return {code:'S',text:'S 敏感（上限≤S折点）'};
-    if(hasR&&chk.val>=r) return {code:'R',text:'R 耐药（下限≥R折点）'};
-    return {code:'?',text:'未判定（测值范围跨折点）'};
+    return {code:'?',text:'未判定（≤上限跨折点，无法排除耐药）'};
   }
   if(chk.kind==='ge'){
+    // 测值为下限（≥v）：仅当下限本身 ≥ R 折点才可判 R；下限落在 S 侧或跨区间时不得据下限反推敏感，判未判定并提示不确定区间。
     if(hasR&&chk.val>=r) return {code:'R',text:'R 耐药（下限≥R折点）'};
-    if(hasS&&chk.val<=s) return {code:'S',text:'S 敏感（上限≤S折点）'};
-    return {code:'?',text:'未判定（测值范围跨折点）'};
+    return {code:'?',text:'未判定（≥下限跨折点，无法排除敏感）'};
   }
   return {code:'?',text:'未判定'};
 }
@@ -580,20 +580,25 @@ function __bpChartDraw(){
     var mic=__chk.val;
     var micOk=__chk.ok;
     var nS=0,nI=0,nR=0;
+    var __ds=document.getElementById('drugSel');
+    var __di=+(__ds?__ds.value:0); var __sel=list[__di]||null;
+    var __cmpAll=!!(document.getElementById('compareAll')&&document.getElementById('compareAll').checked);
     if(micOk){
-      list.forEach(function(d){
-        if(d.s==='-'||d.r==='-') return;
-        if(mic<=d.s)nS++;
-        else if(mic>=d.r)nR++;
-        else nI++;
+      list.forEach(function(d,i){
+        if(!__cmpAll && !(__sel&&i===__di)) return;
+        var __j=__bpJudge(__chk,d.s,d.r);
+        if(__j.code==='S')nS++;
+        else if(__j.code==='R')nR++;
+        else if(__j.code==='I')nI++;
       });
     }
     var en=TBKit.util.isEn();
     var labels=en?['S','I','R']:['S 敏感','I 中介','R 耐药'];
     var names=en?['Susceptible','Intermediate','Resistant']:['敏感','中介','耐药'];
+    var __scope=__cmpAll?(en?' (teaching, all drugs)':'（教学同值假设，非实测）'):(en?' (selected drug)':'（仅所选药物）');
     var title=!micOk
       ?(en?'Enter MIC to tally S/I/R drugs':'输入 MIC 后统计各药物 S/I/R 判定')
-      :((en?'At MIC ':'MIC=')+mic+(en?' ug/mL: S ':' μg/mL：S')+nS+(en?' / I ':' / I ')+nI+(en?' / R ':' / R ')+nR);
+      :((en?'At MIC ':'MIC=')+mic+(en?' ug/mL':' μg/mL')+__scope+': S '+nS+(en?' / I ':' / I ')+nI+(en?' / R ':' / R ')+nR);
     TBKit.chart.bar(host,{labels:labels,series:[
       {name:names[0],data:[nS,0,0],color:'#065F46'},
       {name:names[1],data:[0,nI,0],color:'#92400E'},
