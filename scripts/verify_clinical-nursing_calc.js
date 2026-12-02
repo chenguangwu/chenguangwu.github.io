@@ -975,9 +975,27 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/cycle-7",
-    clicks: ["try{localStorage.setItem(KEY,JSON.stringify({sessions:[{patient:'OTHER',startTs:1,endTs:2,duration:1}],active:null,rev:5,writer:'other'}));}catch(e){};sessions=[{patient:'LOCAL',startTs:3,endTs:4,duration:1}];save();var st=JSON.parse(localStorage.getItem(KEY));document.getElementById('historyList').innerHTML+='<div>C7MERGE '+((st.sessions.length===2&&st.sessions.some(function(x){return x.patient==='OTHER'})&&st.sessions.some(function(x){return x.patient==='LOCAL'}))?'OK':'BAD '+JSON.stringify(st))+'</div>';"],
-    expect: ["C7MERGE OK"],
-    ref: "多标签保存合并：localStorage 已有 other 标签记录、本页内存只有 LOCAL，save 必须合并两条而不是覆盖；旧实现直接写本页 sessions，OTHER 被丢失。"
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};sessions=[{patient:'P1',type:'腕部约束',startTs:1,endTs:2,duration:60,skin:'正常',note:'',date:'2026-12-03'}];var cap='';ToolBox.downloadText=function(n,t){cap=String(t);};exportData();var ok=(cap.indexOf('Wrist restraint')>=0&&cap.indexOf('腕部约束')<0);document.getElementById('historyList').innerHTML='<div>C7ENEXP '+((ok)?'OK':'BAD '+cap.slice(0,80))+'</div>';"],
+    expect: ["C7ENEXP OK"],
+    ref: "英文 CSV 的约束类型必须本地化，不得把中文类型原样写入。"
+  },
+  {
+    slug: "clinical-nursing/cycle-7",
+    clicks: ["document.getElementById('startInput').value='2026-12-03T08:15';loadSampleRestraint();var v=document.getElementById('startInput').value;var pt=document.getElementById('ptInput').value;var ok=(v==='2026-12-03T08:15'&&pt==='');document.getElementById('historyList').innerHTML='<div>C7SAMPLE '+((ok)?'OK':'BAD '+v+'/'+pt)+'</div>';"],
+    expect: ["C7SAMPLE OK"],
+    ref: "示例仅填充空白表单；用户已修改开始时间或患者时必须拒绝覆盖，不得自动创建记录。"
+  },
+  {
+    slug: "clinical-nursing/cycle-7",
+    clicks: ["active={patient:'P',type:'腕部约束',startTs:Date.now(),skin:null,skinConfirmed:false};selectedSkin='破损';__cycleEmr();var n=String(globalThis.__EMR_NOTE||'');var ok=(n.indexOf('未评估')>=0&&n.indexOf('皮肤状态：破损')<0);document.getElementById('historyList').innerHTML='<div>C7SKIN '+((ok)?'OK':'BAD '+n.slice(0,80))+'</div>';"],
+    expect: ["C7SKIN OK"],
+    ref: "开始约束时尚未做皮肤评估，摘要必须写未评估，不能沿用上次松解选择。"
+  },
+  {
+    slug: "clinical-nursing/cycle-7",
+    clicks: ["try{localStorage.setItem(KEY,JSON.stringify({sessions:[{patient:'OTHER',startTs:1,endTs:2,duration:1}],active:null,rev:5,writer:'other'}));}catch(e){};sessions=[{patient:'LOCAL',startTs:3,endTs:4,duration:1}];var r=save();var st=JSON.parse(localStorage.getItem(KEY));var ok=(r===false&&st.sessions.length===1&&st.sessions[0].patient==='OTHER');document.getElementById('historyList').innerHTML+='<div>C7CONFLICT '+((ok)?'OK':'BAD r='+r+' '+JSON.stringify(st))+'</div>';"],
+    expect: ["C7CONFLICT OK"],
+    ref: "多标签版本冲突：另一标签 rev 更新时本页必须停止保存并提示，不得静默合并覆盖；存储仍保留 OTHER，本页 LOCAL 不写入。"
   },
   {
     slug: "clinical-nursing/pressure-injury-description",

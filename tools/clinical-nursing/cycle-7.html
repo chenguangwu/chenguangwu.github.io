@@ -308,19 +308,15 @@ function loadData(){
     var data = JSON.parse(localStorage.getItem(KEY) || '{}');
     sessions = data.sessions || [];
     active = data.active || null;
+    __c7Rev = Number(data.rev) || 0;
   } catch(e){ sessions = []; active = null; }
 }
 function save(){
   try {
     var stored = JSON.parse(localStorage.getItem(KEY) || '{}');
-    if(stored && stored.writer && stored.writer !== __c7TabId){
-      // 另一标签页已写入：按 startTs/endTs 合并历史，进行中状态取开始更晚的一条，避免旧内存覆盖
-      var map = {};
-      (stored.sessions || []).forEach(function(x){ map[String(x.startTs)+'|'+String(x.endTs)+'|'+(x.patient||'')] = x; });
-      sessions.forEach(function(x){ map[String(x.startTs)+'|'+String(x.endTs)+'|'+(x.patient||'')] = x; });
-      sessions = Object.keys(map).map(function(k){ return map[k]; }).sort(function(a,b){ return a.startTs - b.startTs; });
-      if(stored.active && (!active || (stored.active.startTs || 0) > (active.startTs || 0))) active = stored.active;
-      ToolBox.showToast(__emrEn()?'Another tab updated the log; records were merged. Review the active restraint.':'检测到其他标签页更新，已合并记录；请核对当前进行中的约束。','warning');
+    if(stored && stored.writer && stored.writer !== __c7TabId && (Number(stored.rev)||0) > __c7Rev){
+      ToolBox.showToast(__emrEn()?'Another tab has newer records. This page stopped saving to avoid overwriting them; refresh to load the latest log.':'其他标签页已有更新记录，本页已停止保存以避免覆盖；请刷新页面载入最新记录。','error');
+      return false;
     }
     __c7Rev = Math.max(__c7Rev, Number(stored.rev) || 0) + 1;
     localStorage.setItem(KEY, JSON.stringify({ sessions:sessions, active:active, rev:__c7Rev, writer:__c7TabId }));
@@ -370,9 +366,11 @@ function fmtDateTimeLocal(d){
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
 }
 
+var __c7InitialStart='';
 function init(){
   loadData();
-  document.getElementById('startInput').value = fmtDateTimeLocal(new Date());
+  __c7InitialStart = fmtDateTimeLocal(new Date());
+  document.getElementById('startInput').value = __c7InitialStart;
   renderActive();
   renderHistory();
   renderDaily();
@@ -406,7 +404,7 @@ function loadSampleRestraint(){
     return;
   }
   var pt=document.getElementById('ptInput'), st=document.getElementById('startInput'), rn=document.getElementById('releaseNote');
-  if((pt&&pt.value.trim())||(rn&&rn.value.trim())){
+  if((pt&&pt.value.trim())||(rn&&rn.value.trim())||(st&&st.value&&st.value!==__c7InitialStart)){
     ToolBox.showToast(en?'The form already has input; clear it before loading the sample.':'表单已有输入，请先清空再载入示例。','warning');
     return;
   }
@@ -648,8 +646,10 @@ function cancelActive(){
   if(!active) return;
   if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Cancel current constraint? It will not be counted in release records.":"确定取消当前约束？将不计入松解记录。"))) return;
   active = null;
+  selectedSkin='';
   save();
   renderActive();
+  try{ if(typeof __cycleEmr==='function') __cycleEmr(); }catch(e){}
   ToolBox.showToast(i18nText('toast.msg186'));
 }
 
@@ -711,6 +711,7 @@ function confirmRelease(){
   renderActive();
   renderHistory();
   renderDaily();
+  try{ if(typeof __cycleEmr==='function') __cycleEmr(); }catch(e){}
   if(__saved) ToolBox.showToast(i18nText('toast.msg301'));
 
   // 皮肤异常提示
@@ -910,11 +911,11 @@ function exportData(){
   var lines = [en?'Patient,Restraint type,Started,Released,Duration (min),Skin assessment,Note,Date':'患者,约束类型,开始时间,松解时间,时长(分钟),皮肤评估,备注,日期'];
   sessions.forEach(function(s){
     var mins = Math.round(s.duration / 60);
-    lines.push([s.patient, s.type, new Date(s.startTs).toLocaleString(en?'en-US':'zh-CN'), new Date(s.endTs).toLocaleString(en?'en-US':'zh-CN'), mins, __c7Skin(s.skin), s.note || '', s.date].map(ToolBox.csvCell).join(','));
+    lines.push([s.patient, __c7Type(s.type), new Date(s.startTs).toLocaleString(en?'en-US':'zh-CN'), new Date(s.endTs).toLocaleString(en?'en-US':'zh-CN'), mins, __c7Skin(s.skin), s.note || '', s.date].map(ToolBox.csvCell).join(','));
   });
   if(active){
     var amins = Math.round((Date.now() - active.startTs) / 60000);
-    lines.push([active.patient, active.type, new Date(active.startTs).toLocaleString(en?'en-US':'zh-CN'), en?'In progress':'进行中', amins, '-', '-', todayStr()].map(ToolBox.csvCell).join(','));
+    lines.push([active.patient, __c7Type(active.type), new Date(active.startTs).toLocaleString(en?'en-US':'zh-CN'), en?'In progress':'进行中', amins, '-', '-', todayStr()].map(ToolBox.csvCell).join(','));
   }
   ToolBox.downloadText((en?'restraint-log_':'约束记录_') + todayStr() + '.csv', '\uFEFF'+lines.join('\n'), 'text/csv;charset=utf-8');
 }
