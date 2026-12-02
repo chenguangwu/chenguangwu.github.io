@@ -11,3 +11,8 @@
 ## 受影响工具路径
 
 - `tools/science/rc-time-constant.html`
+
+
+## 复核失败（静态源码）
+
+`tools/science/rc-time-constant.html:409-418` 主表对极短非零时间保留有效数字，但 `:385-389,399-405` CSV 仍将 ns 固定保留三位小数。时间常数为 1e-15 s 时主表显示 0.000001 ns，CSV 显示 0.000 ns，非零结果仍被导出为零。
