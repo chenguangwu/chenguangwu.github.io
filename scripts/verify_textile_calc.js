@@ -55,6 +55,14 @@ const CASES = [
   "ref": "白点归一化：旧实现把 sRGB 矩阵结果乘参考白后再除同一白，纯白得 a≈-8.4、b≈-5.8，白-黑 ΔE=100.59；现逐行除以矩阵自身白点 (0.9505/1.0000/1.0890)，纯白 a=b=0、ΔE(白,黑)=100.00。"
 },
 {
+  "slug": "textile/colorfastness",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/colorfastness.html','utf8');var labOn=(h.match(/oninput=\"grade\\(\\)\"/g)||[]).length;var ok=h.indexOf('id=\"screenPickers\"')>=0&&h.indexOf(\"sp.style.display=mode==='lab'?'none':'flex'\")>=0&&h.indexOf('grade();')>=0&&labOn>=6;document.getElementById('__tbProbe').textContent='CFMODE '+(ok?'OK':'BAD lab='+labOn);"
+  ],
+  "expect": ["CFMODE OK"],
+  "ref": "色差法色牢度：仪器 Lab 模式隐藏/隔离屏幕取色器与色块，不再可误操作；模式切换与六个 Lab 输入改动即重算，避免旧结果与复制快照不一致。"
+},
+{
   "slug": "textile/shrinkage",
   "clicks": ["document.getElementById('shrinkPct').value='150';calcPredict();var t=String(document.getElementById('resultPredict').innerHTML);document.getElementById('__tbProbe').textContent='SK715 '+((t.indexOf('-100%~100%')>=0&&t.indexOf('-50')<0)?'OK':'BAD');"],
   "expect": ["SK715 OK"],
