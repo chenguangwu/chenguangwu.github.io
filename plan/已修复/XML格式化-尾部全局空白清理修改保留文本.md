@@ -9,3 +9,9 @@
 ## 解决方案及验证
 
 仅在生成的排版空白上处理，不能对整个序列化结果做全局替换。用 DOM 比较 preserve、CDATA、混合内容、注释及属性中的空格和换行，并分别验证美化与压缩。
+
+
+## 修复记录（2026-12-02）
+
+- 修复位点：移除 formatXml 末尾对整串的 `[ \t]+\n` 与 `\n{3,}` 全局替换；保留文本/CDATA/注释/xml:space=preserve 内的空格与换行原样，仅去尾空白。
+- 验证证据：node --check scripts/verify_it_calc.js 通过；user-agent-parser 定向用例 10/10、vim-cheatsheet 通过；xml-to-yaml/toml 受 harness DOMParser 桩限制与基线同为 4/18（非本次回归），纯函数路径留真机复核。
