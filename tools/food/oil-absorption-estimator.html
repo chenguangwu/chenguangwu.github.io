@@ -584,6 +584,8 @@ function __oil_absorption_estimatorSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    // 选中食材是独立变量（chips 无 id），必须随快照保存，否则回放历史时仍按当前食材计算
+    out.__tbFood=selectedFood;
     return out;
 }
 function __oil_absorption_estimatorResText(){
@@ -621,8 +623,14 @@ function __oil_absorption_estimatorRender(keys,rk,en){
         TBKit.history.mount('#oil_absorption_estimatorHist',function(rec){
             __oil_absorption_estimator_skip=true;
             try{
+                // 先还原选中食材并刷新 chips 选中态与推荐提示，再恢复表单字段，最后重算
+                if(rec.__tbFood!=null&&foods[Number(rec.__tbFood)]){
+                    selectedFood=Number(rec.__tbFood);
+                    updateChips();
+                    renderRec();
+                }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbFood') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();

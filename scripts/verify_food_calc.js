@@ -1536,6 +1536,46 @@ const CASES = [
   ],
   expect: ["SHELFHONEY OK"],
   ref: "第18批·蜂蜜口径降级：不断言「永不过期/无限期」，改为密封未开封可长期存放、品质随时间下降的估计口径；状态分级注明非可食用安全结论。本页仅改文案/字符串，未在 calcShelf 加可执行分支（桩环境烘焙用例回归坑，见批次记录）。"
+},
+{
+  slug: "food/beer-gravity-estimator",
+  clicks: [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/food/beer-gravity-estimator.html','utf8');"
+    +"var snapSeg=h.slice(h.indexOf('function __beer_gravity_estimatorSnap'),h.indexOf('function __beer_gravity_estimatorResText'));"
+    +"var srcOk=snapSeg.indexOf('__tbMalts')>=0&&snapSeg.indexOf('JSON.stringify(malts')>=0;"
+    +"var mt=h.slice(h.indexOf('TBKit.history.mount'));"
+    +"srcOk=srcOk&&mt.indexOf('JSON.parse(rec.__tbMalts)')>=0&&mt.indexOf('renderMalts()')>=0;"
+    +"document.getElementById('__tbProbe').textContent='BEERMALT '+((srcOk)?'OK':'BAD src='+srcOk);"
+  ],
+  expect: ["BEERMALT OK"],
+  ref: "p16 二次修复·历史快照存麦芽配方：快照 __tbMalts 序列化 malts 数组（类型/重量/PPG/原始输入），回放先重建数组并重绘行再重算，不再只恢复现有控件。"
+},
+{
+  slug: "food/oil-absorption-estimator",
+  clicks: [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/food/oil-absorption-estimator.html','utf8');"
+    +"var snapSeg=h.slice(h.indexOf('function __oil_absorption_estimatorSnap'),h.indexOf('function __oil_absorption_estimatorResText'));"
+    +"var srcOk=snapSeg.indexOf('__tbFood=selectedFood')>=0;"
+    +"var mt=h.slice(h.indexOf('TBKit.history.mount'));"
+    +"srcOk=srcOk&&mt.indexOf('selectedFood=Number(rec.__tbFood)')>=0&&mt.indexOf('updateChips()')>=0&&mt.indexOf('renderRec()')>=0;"
+    +"document.getElementById('__tbProbe').textContent='OILFOOD '+((srcOk)?'OK':'BAD src='+srcOk);"
+  ],
+  expect: ["OILFOOD OK"],
+  ref: "p16 二次修复·历史快照存选中食材：快照 __tbFood 记录 chips 选中标识，回放先还原 selectedFood 并刷新 chips/推荐提示再重算，不再沿用当前食材。"
+},
+{
+  slug: "food/vitamin-c-compare",
+  clicks: [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/food/vitamin-c-compare.html','utf8');"
+    +"var mt=h.slice(h.indexOf('TBKit.history.mount'));"
+    +"var restoreOk=mt.indexOf(\"querySelectorAll('.fcheck')\")>=0&&mt.indexOf('selected.push')>=0;"
+    +"var exp=h.slice(h.indexOf('function __vitamin_c_compareExport'));"
+    +"var expOk=exp.indexOf('__vcLast')>=0&&exp.indexOf('exportCsv')>=0&&exp.indexOf('exportTable')<0;"
+    +"var snapOk=h.indexOf('__vcLast = {')>=0;"
+    +"document.getElementById('__tbProbe').textContent='VCRESTORE '+((restoreOk&&expOk&&snapOk)?'OK':'BAD r='+restoreOk+' e='+expOk+' s='+snapOk);"
+  ],
+  expect: ["VCRESTORE OK"],
+  ref: "p16 二次修复·历史回建选中集 + 导出本次明细：回放按复选框回建 selected 数组再 compare；导出改走本次 __vcLast 结构化明细，不再导出被截断的历史矩阵。"
 }
 ];
 async function main() {

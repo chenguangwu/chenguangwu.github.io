@@ -329,6 +329,7 @@ var foods = [
 ];
 
 var selected = [];
+var __vcLast = null;
 
 function renderList() {
   var html = '';
@@ -363,6 +364,7 @@ function toggleFood(idx) {
 function compare() {
   var dailyRaw = String(document.getElementById('dailyNeed').value).trim();
   var daily = dailyRaw === '' ? NaN : Number(dailyRaw);
+  __vcLast = null;
 
   if (selected.length < 2) {
     document.getElementById('result').innerHTML = '<p style="color:var(--text-muted);text-align:center;font-size:13px;">请选择至少2种食物进行对比</p>';
@@ -375,6 +377,7 @@ function compare() {
 
   var items = selected.map(function(i) { return foods[i]; });
   items.sort(function(a, b) { return b.vc - a.vc; });
+  __vcLast = { items: items.map(function(f) { return { name: f.name, vc: f.vc }; }), daily: daily };
   var maxVC = items[0].vc;
   var colors = ['#FF6B35', '#7C3AED', '#00796B', '#92400E', '#1D4ED8'];
 
@@ -522,6 +525,15 @@ function __vitamin_c_compareRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                // 勾选态恢复后，按复选框回建内部 selected 数组，否则 compare() 仍按旧选中集合计算
+                selected=[];
+                var __cbs2=document.querySelectorAll('.fcheck');
+                for(var __ci2=0;__ci2<__cbs2.length;__ci2++){
+                    if(__cbs2[__ci2].checked){
+                        var __mi=parseInt(__cbs2[__ci2].id.replace('food-cb-',''),10);
+                        if(!isNaN(__mi)) selected.push(__mi);
+                    }
+                }
                 compare();
             }catch(e2){}
             __vitamin_c_compare_skip=false;
@@ -567,15 +579,21 @@ function __vitamin_c_compareExtras(){
 }
 function __vitamin_c_compareExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#vitamin_c_compareTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__vitamin_c_compareSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __vitamin_c_compareRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#vitamin_c_compareTable','vitamin-c-compare.csv'); } catch(e){}
+    var en=false;
+    try{ en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){}
+    if(!__vcLast){
+        try{ ToolBox.showToast(en?'Run a comparison first, then export the details.':'请先完成对比，再导出本次明细。'); }catch(e){}
+        return;
+    }
+    var rows=[];
+    rows.push([en?'Food':'食物',en?'Vitamin C (mg/100g)':'维C含量(mg/100g)',en?'Needed for daily target (g)':'满足每日需求所需(g)']);
+    __vcLast.items.forEach(function(f){
+        var need=__vcLast.daily>0?(__vcLast.daily/f.vc*100):0;
+        rows.push([f.name,f.vc+'mg',need.toFixed(0)+'g']);
+    });
+    rows.push([]);
+    rows.push([en?'Daily target (mg)':'每日推荐量(mg)',__vcLast.daily]);
+    try { TBKit.util.exportCsv('vitamin-c-compare.csv', rows); } catch(e){}
 }
 function __vitamin_c_comparePresets(){
     if (typeof TBKit === 'undefined') return;

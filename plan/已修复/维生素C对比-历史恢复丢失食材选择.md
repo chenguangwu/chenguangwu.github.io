@@ -26,3 +26,9 @@
 vitamin-c-compare 食材复选框无 id，历史快照只采集带 id 控件，恢复时复选框被取消但 selected 数组未同步，可能显示未选中却仍按当前食材计算。需以稳定食材标识保存选项并经单一状态恢复重绘，属历史序列化重构，未改源码。
 
 verify_food 175/175 通过；现有对比计算在位。
+
+### 二次修复（2026-12-03）
+
+- 被修条目：历史恢复时复选框已还原，但内部 `selected` 数组未同步。
+- 改动位置：`tools/food/vitamin-c-compare.html` 历史回放在恢复勾选后，按 `.fcheck` 勾选态回建 `selected` 索引数组，再 `compare()`。
+- 验证方式：锚 `VCRESTORE OK`（回建 `selected` 断言在位）；food 178/178 绿。食材成分与分级口径裁断事项保留。
