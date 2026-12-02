@@ -11,3 +11,13 @@
 ## 受影响工具路径
 
 - `tools/it/curl-parser.html`（`parse` 分词与 `trimQuote`）
+
+---
+
+## 归档说明（2026-12-03，p14 常规桶）
+
+**状态：待专业裁断，未改源码**
+
+- 受影响工具：`tools/it/curl-parser.html`
+- 待裁断事项：分词正则把引号内 `\"` 当结束，参数被截断。需状态机分词并按 shell 引号规则还原；shell 展开/方言语义需结合实际 shell 与 curl 行为裁断。
+- 处置说明：本批未改源码；`node scripts/verify_it_calc.js` 基线 2884/2922 保持。
