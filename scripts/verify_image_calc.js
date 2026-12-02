@@ -432,7 +432,9 @@ const CASES = [
   "ref": "IMG-B2 旋转比例映射 + 精确小尺寸：锁定 16:9 右转 90°，选区交换为 90×160 且比例同步反转为 9/16=0.5625（旧实现沿用旧 16:9 归一化，高度被压到约 50.6 并谎称选区保留）；自由模式精确输入 1×20 保留 1px（旧实现被 MIN_SIZE=12 静默放大到 12×20）。"
 },
 
-  { slug: "image/image-mosaic", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/image/image-mosaic.html','utf8');var ok=h.indexOf('globalCompositeOperation')<0&&h.indexOf('ctx.clearRect')>=0;document.getElementById('__tbProbe').textContent='MOSAIC '+(ok?'OK':'BAD');"], expect: ["MOSAIC OK"], ref: "复核失败：逐块 copy 会清空选区外和先前块；改为先 clearRect 当前块再 source-over 绘制。" }
+  { slug: "image/image-mosaic", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/image/image-mosaic.html','utf8');var ok=h.indexOf('globalCompositeOperation')<0&&h.indexOf('ctx.clearRect')>=0;document.getElementById('__tbProbe').textContent='MOSAIC '+(ok?'OK':'BAD');"], expect: ["MOSAIC OK"], ref: "复核失败：逐块 copy 会清空选区外和先前块；改为先 clearRect 当前块再 source-over 绘制。" },
+
+  { slug: "image/image-crop", inputs: {}, clicks: ["var fs=globalThis.__tbFs;var names=['image-crop','image-filter','image-mosaic','image-rotate','image-watermark','image-collage'];var bad=names.filter(function(n){var h=fs.readFileSync(process.cwd()+'/tools/image/'+n+'.html','utf8');return h.indexOf('createObjectURL')<0||h.indexOf('revokeObjectURL')<0||h.indexOf('a.click()')<0;});var ok=bad.length===0;var crop=fs.readFileSync(process.cwd()+'/tools/image/image-crop.html','utf8');var cropOk=crop.indexOf('finally')>=0&&crop.indexOf('appended')>=0;document.getElementById('__tbProbe').textContent='DLKCLEAN '+(ok&&cropOk?'OK':'BAD '+bad.join(','));"], expect: ["DLKCLEAN OK"], ref: "异步 toBlob 回调内：URL 创建、节点挂载、点击触发都须在内部 try 覆盖，异常有错误提示；所有分支释放 Object URL 并移除临时 a 节点，成功反馈仅在点击触发后给出。探针断言六页均含 create/revoke/click，crop 与 filter 走 finally 清理。" }
 
 ];
 function batch204StaticChecks(){

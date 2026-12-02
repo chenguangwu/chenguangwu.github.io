@@ -622,6 +622,13 @@ const CASES = [
   "ref": "负半径的平方会得到正扇形面积；必须拒绝负半径。"
 },
 {
+  "slug": "geometry/arc-length",
+  "inputs": {},
+  "clicks": ["var fs=globalThis.__tbFs;var names=['arc-length','chord-length','sector-area'];var pages=names.map(function(s){return fs.readFileSync(process.cwd()+'/tools/geometry/'+s+'.html','utf8');});var guides=names.map(function(s){return fs.readFileSync(process.cwd()+'/guides/'+s+'-guide.html','utf8');});var ix=fs.readFileSync(process.cwd()+'/tools/geometry/index.html','utf8');var all=pages.concat(guides).concat([ix]);var stale=all.filter(function(x){return /圆心角[^，。）]*（弧度）/.test(x)&&x.indexOf('内部换算为弧度')<0;});var ok=stale.length===0&&pages.every(function(x){return x.indexOf('（度，内部换算为弧度）')>=0;});document.getElementById('__tbProbe').textContent='GEOMUNIT '+(ok?'OK':'BAD stale='+stale.length);"],
+  "expect": ["GEOMUNIT OK"],
+  "ref": "SEO/简介/分类卡/指南原称输入圆心角为弧度，实际输入按度数读取并内部转弧度。页面、指南、分类卡元数据统一为「输入角度（°），内部换算为弧度」；公式变量 θ 仍标注弧度（数学口径不变）。源码探针断言三页+指南+分类卡无残留输入单位误述。"
+},
+{
   "slug": "geometry/ellipse-area",
   "inputs": {"a": "4", "b": "1"},
   "expect": ["12.566", "πab"],

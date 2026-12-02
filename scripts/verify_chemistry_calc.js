@@ -40,6 +40,18 @@ const CASES = [
     inputs: { dH: "50", dS: "50", T: "300" },
     expect: ["35.000", "非自发 (ΔG>0)"],
     ref: "ΔS 用 J/(mol·K)：ΔG=50-300*50/1000=35.000>0→非自发" },
+{ slug: "chemistry/gibbs-free-energy",
+    inputs: { dH: "-100", dS: "50", T: "298" },
+    expect: ["-114.900", "无正的转变温度"],
+    ref: "ΔH 与 ΔS 异号：Ttr=-100/50×1000=-2000 K 为负，物理上不存在正转变温度，不得显示 -2000 K 或 +2000 K；ΔG=-100-298×50/1000=-114.900。" },
+{ slug: "chemistry/gibbs-free-energy",
+    inputs: { dH: "100", dS: "50", T: "298" },
+    expect: ["85.100", "2000.0 K"],
+    ref: "同号：ΔG=100-298×50/1000=85.100 非自发；Ttr=100/50×1000=2000.0 K，高于此温自发。" },
+{ slug: "chemistry/gibbs-free-energy",
+    inputs: { dH: "0", dS: "0", T: "298" },
+    expect: ["ΔG 恒为 0（任意温度平衡）"],
+    ref: "ΔH=ΔS=0：ΔG 在任意温度均为 0，转变温度行应显示恒为 0/任意温度平衡，而不是「不存在（ΔS=0）」。" },
 { slug: "chemistry/ideal-gas-volume",
     inputs: { n: "2", P: "150", T: "350" },
     expect: ["350.00 回算温度" ],
@@ -602,6 +614,31 @@ const CASES = [
     "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/voltage-current-1.html','utf8');var ok=h.indexOf('o.efficiency>=0&&o.efficiency<=100')>=0&&h.indexOf('if(!window.__vc1Valid) return;')>=0;document.getElementById('__tbProbe').textContent='VC1VALID '+(ok?'OK':'BAD');"],
     "expect": ["VC1VALID OK"],
     "ref": "readInputs 校验效率 0–100%、电压非负；无效计算置 __vc1Valid=false，extras 不写共享历史。"
+  },
+  {
+    "slug": "chemistry/ratio-50",
+    "inputs": { v0: "60", v1: "40", v2: "100", v3: "10", v4: "80" },
+    expect: ["66.00", "44.00", "110.00", "8.00", "40.0", "温升可控，自然散热可行"],
+    ref: "独立复算：amtA=100*60/100=60、amtB=40；裕量=100*10%=10，safeA=66、safeB=44、safeTotal=110；放热=100*80=8000 kJ=8.00 MJ，温升=8000/(100*2.0)=40.0℃，≤50 → 自然散热可行。"
+  },
+  {
+    "slug": "chemistry/ratio-50",
+    "inputs": { v0: "60", v1: "40", v2: "100", v3: "10", v4: "" },
+    expect: ["反应热未填写", "未估算温升"],
+    ref: "反应热留空不再按 80 kJ/kg 默认代入：不生成温升卡片与散热结论，只提示补充反应热；结果中也不出现自然散热/温升可控判定。"
+  },
+  {
+    "slug": "chemistry/ratio-50",
+    "inputs": { v0: "60", v1: "40", v2: "100", v3: "-5", v4: "80" },
+    expect: ["安全余量须在 0–100%"],
+    ref: "负安全余量必须被有效性校验阻止，不得生成减少后的安全备量；字段标错与计算校验共用同一非负区间判断。"
+  },
+  {
+    "slug": "chemistry/detector-concentration",
+    "inputs": {},
+    "clicks": ["var fs=globalThis.__tbFs;var names=['detector-concentration','detector-concentration-1','detector-concentration-2'];var bad=[];names.forEach(function(n){var h=fs.readFileSync(process.cwd()+'/tools/chemistry/'+n+'.html','utf8');if(h.indexOf('标准要求')>=0||h.indexOf('符合标准要求')>=0||h.indexOf('标准值依据')>=0||/GB\\/T (6144|5750|9724|19077)/.test(h))bad.push(n);});var ok=bad.length===0;document.getElementById('__tbProbe').textContent='DEMOTHRESH '+(ok?'OK':'BAD '+bad.join(','));"],
+    "expect": ["DEMOTHRESH OK"],
+    "ref": "消毒/切削液/粉体三检测页阈值未经逐条产品-标准-条款核实：表头改「演示参考范围」，结论不再称符合标准要求，子标签去掉未核实的 GB/T 编号，说明注明演示阈值不代表产品合格。源码探针断言三页无残留标准要求/标准值依据/未核实 GB/T 编号。"
   }
 
 ];
