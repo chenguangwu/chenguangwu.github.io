@@ -415,23 +415,16 @@ function jdNumKey(raw) {
   raw = String(raw).trim();
   let sign = '';
   if (raw.charAt(0) === '-') { sign = '-'; raw = raw.slice(1); }
-  // 指数形式先还原成十进制字符串，避免 1e3 / 1000、1.0 / 1 被判成不同
+  // 归一化为科学计数法有效数字 + 指数：不展开超长十进制串，避免 1e999999 拖垮页面；
+  // 同时让 1e3/1000、1.0/1、1e401/10e400、1e-401/10e-402 这类等值写法得到同一规范键。
   const m = raw.match(/^([0-9]+)(?:\.([0-9]+))?([eE][+-]?[0-9]+)?$/);
   if (!m) return sign + raw;
   const int = m[1], frac = m[2] || '', exp = m[3] ? parseInt(m[3].slice(1), 10) : 0;
-  // 极端指数不展开成超长字符串，避免 1e999999 之类输入拖垮页面
-  if (exp > 400 || exp < -400) return (sign === '-' ? '-' : '') + raw.replace(/[eE]\+/, 'e');
-  let digits = int + frac;
-  let point = int.length + exp;
-  const lead = digits.match(/^0+/);
-  if (lead) { digits = digits.slice(lead[0].length); point -= lead[0].length; }
+  let digits = (int + frac).replace(/^0+/, '').replace(/0+$/, '');
   if (!digits) return '0';
-  digits = digits.replace(/0+$/, '');
-  let out;
-  if (point <= 0) out = '0.' + '0'.repeat(-point) + digits;
-  else if (point >= digits.length) out = digits + '0'.repeat(point - digits.length);
-  else out = digits.slice(0, point) + '.' + digits.slice(point);
-  return (sign === '-' ? '-' : '') + out;
+  const point = int.length + exp;
+  const normExp = point - 1;
+  return sign + digits + 'e' + normExp;
 }
 
 function jdParse(text, side) {
@@ -620,7 +613,7 @@ function swapInputs() {
 // 规范序列化：对象键排序后再 stringify，用作「数组元素是否相同」的比较键
 // （键序在 JSON 语义上无意义，直接 stringify 会把 {a:1,b:2} 与 {b:2,a:1} 判成不同）
 function jdCanon(v) {
-  if (jdIsNumber(v)) return { __jdNumber: jdNumKey(jdNumRaw(v)) };
+  if (jdIsNumber(v)) return { __jdCanonNum__: jdNumKey(jdNumRaw(v)) };
   if (Array.isArray(v)) return v.map(jdCanon);
   if (v && typeof v === 'object') {
     // 必须用无原型对象：普通 {} 的 `o['__proto__'] = ...` 会触发原型 setter，

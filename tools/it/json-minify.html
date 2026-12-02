@@ -283,10 +283,47 @@ function copyOut(){
   if(!v){if(ToolBox.showToast)ToolBox.showToast(i18nText());return;}
   ToolBox.copyText(v);if(ToolBox.showToast)ToolBox.showToast(i18nText());
 }
+// 预检数字字面量：超出安全整数范围、上溢成 Infinity 或下溢成 0 的值不做 JSON 往返，避免被静默改写
+function __jsonMinifyUnsafe(raw){
+  var inStr=false, esc=false, i=0, n=raw.length;
+  var SAFE=9007199254740992n;
+  while(i<n){
+    var c=raw[i];
+    if(inStr){
+      if(esc){ esc=false; }
+      else if(c==='\\'){ esc=true; }
+      else if(c==='"'){ inStr=false; }
+      i++; continue;
+    }
+    if(c==='"'){ inStr=true; i++; continue; }
+    if(c==='-'||/[0-9]/.test(c)){
+      var j=i;
+      while(j<n && /[0-9.eE+-]/.test(raw[j])) j++;
+      var t=raw.slice(i,j);
+      if(/[.eE]/.test(t)){
+        var v=Number(t);
+        if(!isFinite(v)) return t+' 数值溢出';
+        if(v===0 && !/^-?0+(\.0*)?([eE][+-]?\d+)?$/.test(t)) return t+' 数值下溢为零';
+      } else {
+        var digits=t.replace('-','');
+        if(digits.length>16 || BigInt(digits)>SAFE) return t+' 超出安全整数范围';
+      }
+      i=j; continue;
+    }
+    i++;
+  }
+  return null;
+}
 function process(){
   var raw=document.getElementById('input').value.trim();
   var out=document.getElementById('result');
   if(!raw){document.getElementById('output').value='';const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0;return;}
+  var unsafe=__jsonMinifyUnsafe(raw);
+  if(unsafe){
+    document.getElementById('output').value='';
+    out.innerHTML='<p style="color:var(--danger)">⚠ 输入含 '+escH(unsafe)+'，为避免精度损坏已阻止输出；请在支持大整数/大数的环境中处理。</p>';
+    return;
+  }
   var mode=document.querySelector('input[name=mode]:checked').value;
   try{
     var obj=JSON.parse(raw);

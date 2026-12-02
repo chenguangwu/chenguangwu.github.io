@@ -568,6 +568,18 @@ const CASES = [
     expect: ["BIGCHANGE diffs=1 op=mod from=6 to=999"],
     ref: "IT-N396 复核：大数组含重复值时多重集匹配不能吞掉真实变化。",
   },
+  {
+    slug: "it/json-diff",
+    clicks: ["var eq=jdNumKey('1e3')===jdNumKey('1000')&&jdNumKey('1e401')===jdNumKey('10e400')&&jdNumKey('1e-401')===jdNumKey('10e-402');var diff=jdNumKey('1e401')!==jdNumKey('2e401');document.getElementById('__tbProbe').textContent='JDNK '+((eq&&diff)?'OK':'BAD');"],
+    expect: ["JDNK OK"],
+    ref: "卡92/93：等值写法（1e3=1000、1e401=10e400、1e-401=10e-402）规范键一致；不同极端数值仍判不同。旧极端指数分支回原文、十进制展开两侧不可比 ⇒ 误报。",
+  },
+  {
+    slug: "it/json-diff",
+    clicks: ["var a=jdCanon(1),b=jdCanon({'__jdNumber':'1'});var same=JSON.stringify(a)===JSON.stringify(b);document.getElementById('__tbProbe').textContent='JDCAN '+(!same?'OK':'BAD');"],
+    expect: ["JDCAN OK"],
+    ref: "卡93：数字规范编码不得与真实同名对象撞键；数字 1 与对象 {\"__jdNumber\":\"1\"} 类型不同，规范键必须可区分。",
+  },
   // ===== 复核失败·第一批重做·续批2（IT-N401/N403 与 文本清理器历史快照）=====
   {
     slug: "it/html-to-markdown",
@@ -2129,6 +2141,13 @@ const CASES = [
     inputs: { input: '{"a": 1, "b": [2, 3]}' },
     expect: ['{"a":1,"b":[2,3]}', "原始 21 字节 → 输出 17 字节 · Compression ratio 19.0%"],
     ref: "独立复算：原文 len('{\"a\": 1, \"b\": [2, 3]}')=21、压缩后 len('{\"a\":1,\"b\":[2,3]}')=17 ⇒ 比值 (21−17)/21=19.05% ⇒ 页面渲染 19.0%。默认示例的字节数与比值均不同 ⇒ 不命中。",
+  },
+  {
+    slug: "it/json-minify",
+    inputs: { input: '{"big":9007199254740993,"ovf":1e400}' },
+    clicks: ["process()"],
+    expect: ["阻止输出"],
+    ref: "卡91：超安全整数/溢出数字在解析往返前预检命中并阻止输出；旧态 JSON.parse/stringify 会把大整数静默改成 ...992、1e400 变成 null。",
   },
   {
     slug: "it/json-path",
@@ -20427,6 +20446,12 @@ const CASES = [
     clicks: ["var N=String.fromCharCode(10);document.getElementById('input').value='{'+N+' \"a\": 1e-400,'+N+' \"b\": 9e-324,'+N+' \"c\": 9007199254740993e0'+N+'}';formatJSON();var v=document.getElementById('input').value;document.getElementById('__tbProbe').textContent='FMTRISK '+(v.indexOf('1e-400')>=0&&v.indexOf('9e-324')>=0&&v.indexOf('9007199254740993e0')>=0?'OK':'BAD:'+v);"],
     expect: ["FMTRISK OK"],
     ref: "复核失败重做·指数下溢与次正规数：1e-400、9e-324 和 9007199254740993e0 都必须按原字面量保留；旧 __isRiskyNumber 不识别下溢，Number() 后分别变成 0、5e-324 与丢位整数。"
+  },
+  {
+    slug: "it/json-formatter",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/json-formatter.html','utf8');var stale=src.indexOf('__jsonInputSeq')>=0&&src.indexOf('lastValidJSON = null; hasValidJSON = false; lastValidText =')>=0;var single=src.indexOf('单次线性扫描')>=0&&src.indexOf('stack.length === 0')>=0;document.getElementById('__tbProbe').textContent='FMTSTALE '+(stale&&single?'OK':'BAD');"],
+    expect: ["FMTSTALE OK"],
+    ref: "卡94/95：提取改为单次线性栈扫描（不再每个开括号重扫剩余文本，避免未闭合括号 O(n²) 卡死主线程）；输入变化立即清空旧有效结果并加版本序号，防过期计时器覆盖新状态、防抖期间复制/下载取旧 JSON。",
   },
   {
     slug: "it/json-diff",
