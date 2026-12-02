@@ -18,3 +18,8 @@
 - `node scripts/verify_general_calc.js` ⇒ **392/392**；`node scripts/verify_energy_calc.js` ⇒ **122/122**（两条互不影响）。
 - `python3 _build.py` exit 0；`python3 _test_static.py` 4663 通过 / 0 失败 / 0 告警。
 - 未跑全量 `run_gates.py`、未 push（按偏好等明确通知）。
+
+## 修复记录（2026-12-01）
+
+- 原问题/修复位点/验证证据：见上方「问题」「改法」「验证」小节；general 392/392、energy 122/122。
+
