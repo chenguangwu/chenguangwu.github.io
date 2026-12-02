@@ -145,6 +145,7 @@
 <label for="vSa">应力幅 σa (MPa)</label><input type="number" id="vSa" value="200" step="any" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="应力幅" placeholder="如 200"></div>
       <div><label for="vSm">平均应力 σm (MPa)</label><input type="number" id="vSm" value="100" step="any" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="平均应力" placeholder="如 100"></div>
       <div><label for="vSb">抗拉强度 σb (MPa)</label><input type="number" id="vSb" value="800" step="any" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="抗拉强度" placeholder="如 800"></div>
+      <div><label for="vSy">屈服强度 σy (MPa，留空按0.5σb)</label><input type="number" id="vSy" value="" step="any" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="屈服强度" placeholder="如 400；留空按0.5σb"></div>
     </div>
     <div class="input-row">
       <div><label for="vMat">材料类型</label>
@@ -186,7 +187,7 @@
 <div class="tool-notes" style="--tool-accent:#B23A08;">
       <div class="tool-notes-title">⚠️ 注意事项</div>
       <ul>
-        <li>疲劳极限 σ(-1) ≈ 0.5×σb（钢），铝合金无明显疲劳极限</li>
+        <li>默认疲劳参考取 0.5×σb（钢的经验比例）；这不是实测疲劳极限，铝合金无明显疲劳极限</li>
         <li>Goodman 修正保守，Soderberg 更保守，Gerber 更激进</li>
         <li>Basquin 公式适用于高周疲劳（Nf > 10⁴），低周疲劳需用 Manson-Coffin</li>
         <li>本工具纯前端运行，数据不会上传到服务器</li>
@@ -205,12 +206,15 @@ function num(id){var v=parseFloat(document.getElementById(id).value);return isNa
 function setInvalid(el,inv){if(!el)return;if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function readInputs(){
   var sa=num('vSa'),sm=num('vSm'),sb=num('vSb'),sf=num('vSf'),b=num('vB');
+  var syRaw=String(document.getElementById('vSy').value||'').trim();
+  var sy=syRaw===''?sb*0.5:num('vSy');
+  setInvalid(document.getElementById('vSy'),sy<=0);
   setInvalid(document.getElementById('vSa'),sa<=0);
   setInvalid(document.getElementById('vSm'),sm<0||sm>=sb);
   setInvalid(document.getElementById('vSb'),sb<=0);
   setInvalid(document.getElementById('vSf'),sf<=0);
   setInvalid(document.getElementById('vB'),b>=0);
-  return {sa:sa,sm:sm,sb:sb,sf:sf,b:b,valid:sa>0&&sm>=0&&sm<sb&&sb>0&&sf>0&&b<0};
+  return {sa:sa,sm:sm,sb:sb,sf:sf,b:b,sy:sy,valid:sa>0&&sm>=0&&sm<sb&&sb>0&&sf>0&&b<0&&sy>0};
 }
 function fmt(v){if(v>=1e9)return (v/1e9).toFixed(2)+'G';if(v>=1e6)return (v/1e6).toFixed(2)+'M';if(v>=1e3)return (v/1e3).toFixed(2)+'k';if(v>=1)return v.toFixed(1);return v.toExponential(3);}
 function calc(){
@@ -219,19 +223,19 @@ function calc(){
     document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（σa>0, 0≤σm<σb, σb>0, σf\'>0, b<0）</div>';
     lastResult='';return;
   }
-  var sa=iv.sa,sm=iv.sm,sb=iv.sb,sf=iv.sf,b=iv.b;
+  var sa=iv.sa,sm=iv.sm,sb=iv.sb,sf=iv.sf,b=iv.b,sy=iv.sy;
   // Goodman修正等效应力幅
   var saEq=sa*sb/(sb-sm);
   // Soderberg修正（更保守）
-  var sys0=sb*0.5; // 屈服强度近似
-  var saSoderberg=sa*sys0/(sys0-sm);
+  var soderbergValid=sm<sy;
+  var saSoderberg=soderbergValid?sa*sy/(sy-sm):NaN;
   // Gerber修正
   var saGerber=sa/(1-Math.pow(sm/sb,2));
   // 疲劳极限
-  var fatigueLimit=0.5*sb;
+  var fatigueLimit=0.5*sb; // 仅默认经验参考，不是实测疲劳极限
   // Basquin公式: σa = σf' × (2Nf)^b → 2Nf = (σa/σf')^(1/b) → Nf = 0.5 × (σa/σf')^(1/b)
   var Nf=0.5*Math.pow(saEq/sf,1/b);
-  var NfSoderberg=0.5*Math.pow(saSoderberg/sf,1/b);
+  var NfSoderberg=soderbergValid?0.5*Math.pow(saSoderberg/sf,1/b):NaN;
   var NfGerber=0.5*Math.pow(saGerber/sf,1/b);
   // Goodman安全系数
   var goodmanRatio=sa/fatigueLimit+sm/sb;
@@ -240,21 +244,21 @@ function calc(){
   var advice;
   if(saEq>sf){advice='等效应力幅超过疲劳强度系数，寿命极短';}
   else if(saEq>fatigueLimit){advice='等效应力幅超过疲劳极限，属有限寿命设计';}
-  else{advice='等效应力幅低于疲劳极限，理论上无限寿命';}
+  else{advice='等效应力幅低于默认 0.5σb 经验参考；这只是示例筛选，不能断言无限寿命，仍须按实测 S-N 曲线与修正因素评估';}
   var matName=document.getElementById('vMat').selectedOptions[0].text;
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num" style="color:#00796B;">'+fmt(Nf)+'</div><div class="label">疲劳寿命 Nf (循环)</div></div>'+
     '<div class="data-card"><div class="num">'+saEq.toFixed(1)+'</div><div class="label">Goodman等效应力幅 (MPa)</div></div>'+
-    '<div class="data-card"><div class="num">'+fatigueLimit.toFixed(0)+'</div><div class="label">疲劳极限 σ(-1) (MPa)</div></div>'+
+    '<div class="data-card"><div class="num">'+fatigueLimit.toFixed(0)+'</div><div class="label">默认0.5σb疲劳参考 (MPa，非实测)</div></div>'+
     '<div class="data-card"><div class="num">'+safetyFactor.toFixed(2)+'</div><div class="label">Goodman安全系数</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+fmt(NfSoderberg)+'</div><div class="label">Soderberg寿命 Nf</div></div>'+
+    (soderbergValid?'<div class="data-card"><div class="num">'+fmt(NfSoderberg)+'</div><div class="label">Soderberg寿命 Nf</div></div>':'<div class="data-card"><div class="num" style="font-size:14px;">不适用</div><div class="label">Soderberg寿命（σm≥σy）</div></div>')+
     '<div class="data-card"><div class="num">'+fmt(NfGerber)+'</div><div class="label">Gerber寿命 Nf</div></div>'+
     '<div class="data-card"><div class="num">'+(goodmanRatio*100).toFixed(1)+'%</div><div class="label">Goodman利用率</div></div>'+
     '<div class="data-card"><div class="num" style="font-size:14px;">'+advice+'</div><div class="label">评估</div></div>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  lastResult='材料疲劳寿命计算\n材料:'+matName+'\nσa='+sa+'MPa, σm='+sm+'MPa, σb='+sb+'MPa\nσf\'='+sf+'MPa, b='+b+'\nGoodman等效应力幅='+saEq.toFixed(1)+'MPa\n疲劳极限='+fatigueLimit.toFixed(0)+'MPa\n疲劳寿命Nf='+fmt(Nf)+'循环\nGoodman安全系数='+safetyFactor.toFixed(2)+'\nSoderberg寿命='+fmt(NfSoderberg)+'\nGerber寿命='+fmt(NfGerber)+'\n'+advice;
+  lastResult='材料疲劳寿命计算\n材料:'+matName+'\nσa='+sa+'MPa, σm='+sm+'MPa, σb='+sb+'MPa\nσf\'='+sf+'MPa, b='+b+'\nGoodman等效应力幅='+saEq.toFixed(1)+'MPa\n疲劳极限='+fatigueLimit.toFixed(0)+'MPa\n疲劳寿命Nf='+fmt(Nf)+'循环\nGoodman安全系数='+safetyFactor.toFixed(2)+'\nSoderberg寿命='+(soderbergValid?fmt(NfSoderberg):'不适用（σm≥σy）')+'\nGerber寿命='+fmt(NfGerber)+'\n'+advice;
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){
@@ -430,10 +434,10 @@ else document.addEventListener('DOMContentLoaded', __lifespan_4Boot);
 <ul class="dd-list">
 <li>疲劳校核：由应力幅、平均应力与抗拉强度估算疲劳寿命</li>
 <li>平均应力修正对比：同时看 Goodman / Soderberg / Gerber 三种口径</li>
-<li>安全评估：算 Goodman 利用率与安全系数，判断有限寿命还是无限寿命</li>
+<li>安全评估：算 Goodman 利用率与安全系数，仅作示例筛选，不断言无限寿命</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：Goodman 等效应力幅 σa_eq = σa×σb/(σb−σm)；Soderberg 取屈服近似 σs0 = 0.5σb，σa_Sod = σa×σs0/(σs0−σm)；Gerber：σa_Ger = σa/(1−(σm/σb)²)；疲劳极限 σ(-1) = 0.5σb；Basquin：Nf = 0.5×(σa_eq/σf')^(1/b)（b&lt;0）；Goodman 利用率 = σa/σ(-1) + σm/σb，安全系数 = 1/利用率。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：σa=200MPa、σm=100MPa、σb=800MPa、σf'=1200MPa、b=−0.12 → Goodman 等效应力幅 228.57MPa、Soderberg 266.67MPa、Gerber 203.17MPa，疲劳极限 400MPa，Nf≈5.02×10⁵ 次（Soderberg 1.39×10⁵ 次、Gerber 1.34×10⁶ 次），Goodman 利用率 62.5%、安全系数 1.60，判为「低于疲劳极限，理论上无限寿命」。若 σa 提到 350MPa、σm=150MPa → 等效应力幅 430.77MPa 超过疲劳极限，Nf 骤降至 2.55×10³ 次，利用率 106.3%、安全系数 0.94。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：σa=200MPa、σm=100MPa、σb=800MPa、σf'=1200MPa、b=−0.12 → Goodman 等效应力幅 228.57MPa、Soderberg 266.67MPa、Gerber 203.17MPa，疲劳极限 400MPa，Nf≈5.02×10⁵ 次（Soderberg 1.39×10⁵ 次、Gerber 1.34×10⁶ 次），Goodman 利用率 62.5%、安全系数 1.60，判为「低于默认 0.5σb 经验参考」，不能据此断言无限寿命。若 σa 提到 350MPa、σm=150MPa → 等效应力幅 430.77MPa 超过疲劳极限，Nf 骤降至 2.55×10³ 次，利用率 106.3%、安全系数 0.94。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>Goodman / Gerber / Soderberg 该用哪个？</dt><dd>Goodman 居中、最常用；Gerber 对韧性材料更接近试验但偏乐观；Soderberg 以屈服强度为判据、最保守。安全关键件建议同时看 Soderberg 结果取下限。</dd>
@@ -477,7 +481,7 @@ else document.addEventListener('DOMContentLoaded', __lifespan_4Boot);
     <h4><span class="h4-icon">📝</span>工具简介</h4>
     <p>材料疲劳寿命计算器基于 Goodman 修正与 Basquin 公式，输入应力幅、平均应力与材料抗拉强度，计算等效应力幅与疲劳寿命循环次数，并对比三种平均应力修正模型的寿命估算，为疲劳设计与寿命预测提供参考。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
-    <ul class="intro-features"><li>Goodman、Soderberg、Gerber 三种修正模型对比</li><li>基于 Basquin 公式计算高周疲劳寿命</li><li>计算 Goodman 安全系数与利用率</li><li>自动计算材料疲劳极限</li></ul>
+    <ul class="intro-features"><li>Goodman、Soderberg、Gerber 三种修正模型对比</li><li>基于 Basquin 公式计算高周疲劳寿命</li><li>计算 Goodman 安全系数与利用率</li><li>按 0.5σb 给出默认经验参考（非实测疲劳极限）</li></ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes"><li>机械零件疲劳寿命评估</li><li>轴类、齿轮等传动件设计</li><li>压力容器疲劳分析</li><li>材料疲劳性能对比选型</li></ul>
     </div>

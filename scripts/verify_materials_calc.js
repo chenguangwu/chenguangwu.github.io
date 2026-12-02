@@ -626,8 +626,19 @@ const CASES = [
   { slug:"materials/lifespan-6", inputs:{"vThk":"200","vRate":"15","vMargin":"30","vUsed":"0","vEnv":"C5"}, expect:["11.3"], ref:"环境等级不参与寿命数值；C5 与 C2 均得 11.3 年，只影响推荐体系。" },
   { slug:"materials/detector-strength-color-diff", inputs:{"colorDiff":"1.5","compress":"120","flexural":"8.5","density":"2.65","absorption":"","stoneType":"granite"}, expect:["缺少：吸水率","暂不综合评级","不输出综合等级"], ref:"吸水率留空旧实现按0判达标；修复后只做已填项比较、不输出综合等级。" },
   { slug:"materials/detector-strength-color-diff", inputs:{"colorDiff":"3.5","compress":"120","flexural":"8.5","density":"2.65","absorption":"0.35","stoneType":"granite"}, expect:["示例：合格品（非各项达标）","不能表述为“各项指标符合”"], ref:"四项物理合格但色差 3.5 仅到合格边界，页面不得再说各项符合或适用工程。" },
-  { slug:"materials/detector-35", inputs:{"matType":"cement","batchNo":"<b onmouseover=alert(1)>BM-1</b>","strength":"42.5","flexural":"7.5","density":"2400","absorption":"6.5"}, expect:["&lt;b onmouseover=alert(1)&gt;BM-1&lt;/b&gt;"], ref:"批次号原样 HTML 注入会被 innerHTML 解析；修复后尖括号按文本转义。" }
+  { slug:"materials/detector-35", inputs:{"matType":"cement","batchNo":"<b onmouseover=alert(1)>BM-1</b>","strength":"42.5","flexural":"7.5","density":"2400","absorption":"6.5"}, expect:["&lt;b onmouseover=alert(1)&gt;BM-1&lt;/b&gt;"], ref:"批次号原样 HTML 注入会被 innerHTML 解析；修复后尖括号按文本转义。" },
+  { slug:"materials/lifespan-26", inputs:{"vTemp":"550","vStress":"100","vC":"20","vA":"30000","vK":"5000","vMat":"crmo"}, expect:["440","不构成长期使用安全保证"], ref:"Cr-Mo 熔点 1510℃：门槛=(1510+273.15)×0.4−273.15≈440℃；旧错误用 1510×0.4−273.15≈331℃。建议不得断言安全。" },
+  { slug:"materials/lifespan-26", inputs:{"vTemp":"550","vStress":"100","vC":"20","vA":"30000","vK":"0","vMat":"crmo"}, expect:["应力敏感系数 k 须大于 0"], ref:"k=0 会使 LMP 与应力无关；修复后拒绝。" },
+  { slug:"materials/lifespan-4", inputs:{"vSa":"200","vSm":"100","vSb":"800","vSf":"1200","vB":"-0.12","vSy":"400"}, expect:["低于默认 0.5σb 经验参考","不能断言无限寿命"], ref:"默认 0.5σb 经验参考不等于实测疲劳极限；页面不得再写“理论上无限寿命”。" },
+  { slug:"materials/lifespan-4", inputs:{"vSa":"200","vSm":"100","vSb":"800","vSf":"1200","vB":"-0.12","vSy":"100"}, expect:["Soderberg寿命（σm≥σy）"], ref:"σm=σy 时分母为零；修复后 Soderberg 标不适用而非输出 Infinity。" },
+  { slug:"materials/lifespan-4", inputs:{"vSa":"200","vSm":"100","vSb":"800","vSf":"1200","vB":"-0.12","vSy":"50"}, expect:["Soderberg寿命（σm≥σy）"], ref:"σm>σy 时分母为负，寿命无意义；修复后不计算。" },
+  { slug:"materials/shear-strain", inputs:{"tau":"80e9","G":"80e9"}, expect:["4.500e+1"], ref:"γ=1 时剪切角应为 atan(1)=45°，修复前角度用 γ×180/π 会得到 57.296°。" },
+  { slug:"materials/shear-strain", inputs:{"tau":"-50e6","G":"80e9"}, expect:["-6.250e-4"], ref:"反向剪切 τ 为负时 γ 与剪切角应同为负，页面不得取绝对值或报错。" },
+  { slug:"materials/shear-strain", inputs:{"tau":"50e6","G":"0"}, expect:["不能为 0"], ref:"G=0 时 γ=τ/G 无意义；修复前会输出 Infinity 再替换为 —。" }
 ];
+;
+;
+;
 ;
 ;
 ;
