@@ -294,6 +294,14 @@ const CASES = [
   "ref": "auto-restore"
 },
 {
+  "slug": "textile/hardness-5",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/hardness-5.html','utf8');var n=(h.match(/lastResult='';/g)||[]).length;var ok=n>=2&&h.indexOf('function copyRes()')>=0&&h.indexOf('if(!lastResult)')>=0;document.getElementById('__tbProbe').textContent='H5INV '+(ok?'OK':'BAD n='+n);"
+  ],
+  "expect": ["H5INV OK"],
+  "ref": "衬布黏合：缺项与非正参数两个无效分支均清空 lastResult，复制在无效态拿不到上一次评分/手感/建议；恢复有效输入后重新生成。评分模型边界连续性与手感推断仍属专业裁断，未在本批改动。"
+},
+{
   "slug": "textile/kangjingdianbanshuaiqi",
   "inputs": {
     "v0": "1500",
@@ -334,6 +342,14 @@ const CASES = [
     "300"
   ],
     "ref": "⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。 [auto-restore]"
+},
+{
+  "slug": "textile/liquor-ratio",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/liquor-ratio.html','utf8');var ok=h.indexOf('function fmtConc(v)')>=0&&h.indexOf('v.toPrecision(3)')>=0&&h.indexOf('粉末或多种染化料混合')>=0&&h.indexOf('结果仅供估算')>=0;document.getElementById('__tbProbe').textContent='LIQPCT '+(ok?'OK':'BAD');"
+  ],
+  "expect": ["LIQPCT OK"],
+  "ref": "浴比浓度精度：浓度/owf 不再固定两位小数，小值按有效数字或科学记数法显示，避免 0.001 g/L 被显示成 0.00；溶液体积与加水量标注为单一密度理论估算，粉末/多组分不直接适用，实际加水量现场复核。"
 },
 {
   "slug": "textile/pattern-calculator",
@@ -457,7 +473,7 @@ const CASES = [
 { slug:"textile/cost-calculator", clicks:["['accessoryCost','laborCost','otherCost','otherWeight','wastage'].forEach(function(id){document.getElementById(id).value='0';});document.getElementById('fabricPrice').value='1e308';document.getElementById('fabricUsage').value='2';document.getElementById('fabricWidth').value='150';document.getElementById('gsm').value='200';document.getElementById('orderQty').value='10';document.getElementById('profitMargin').value='30';calc();var t=document.getElementById('result').innerText;document.getElementById('__tbProbe').textContent='COSTOVF '+(t.indexOf('溢出')>=0&&window._lastCalc===null?'OK':'BAD last='+JSON.stringify(window._lastCalc));"], expect:["COSTOVF OK","溢出"], ref:"服装成本：面料价 1e308 × 用量 2 溢出 Infinity，派生成本/售价/利润/重量逐一 Number.isFinite 校验，溢出时提示且 _lastCalc 置 null，不得存入历史或复制。" },
 { slug:"textile/fabric-1", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/fabric-1.html','utf8');var ok=!/content=\"器输入/.test(h)&&/content=\"输入纱线线密度/.test(h);document.getElementById('__tbProbe').textContent='F1DESC '+(ok?'OK':'BAD');"], expect:["F1DESC OK"], ref:"面料克重：meta/og/twitter/WebApplication 描述句首残缺（器输入…）已补全为自然介绍；构建不覆盖已有描述。" },
 { slug:"textile/zuranyangzhishu-loi", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/zuranyangzhishu-loi.html','utf8');var seg=h.slice(h.indexOf('formula-eq'),h.indexOf('formula-desc'));var fOk=/不等于实际环境中的自熄或阻燃表现/.test(seg)&&!/在空气中自熄/.test(seg);var mOk=/不能单独判定实际燃烧表现/.test(h)&&!/判定材料的阻燃等级/.test(h);var dOk=/参考高档（仅氧指数阈值/.test(h)&&!/离开火源自熄/.test(h);document.getElementById('__tbProbe').textContent='LOIGUARD '+(fOk&&mOk&&dOk?'OK':'BAD f='+fOk+' m='+mOk+' d='+dOk);"], expect:["LOIGUARD OK"], ref:"氧指数：公式框/说明/深度示例/SEO 描述不再断言 LOI>21 自熄或判定阻燃等级；LOI 仅为标准试验条件指标，不构成防护用途/认证/消防结论。" },
-{ slug:"textile/liquor-ratio", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/liquor-ratio.html','utf8');var seg=h.slice(h.indexOf('function syncConvertInputs'),h.indexOf('function calc('));var ok=h.indexOf('function syncConvertInputs')>=0&&seg.indexOf('owfEl.disabled=!owfOn')>=0&&seg.indexOf('glEl.disabled=owfOn')>=0&&seg.indexOf('readOnly')>=0&&h.indexOf('syncConvertInputs();calc()')>=0&&h.indexOf(\"getElementById('concGl').value=resultGl\")>=0;document.getElementById('__tbProbe').textContent='LIQKEY '+(ok?'OK':'BAD');"], expect:["LIQKEY OK"], ref:"染色浴比：按换算方向禁用并只读另一侧输入，计算结果回填只读侧；切换方向时仅读取当前所选一侧，避免两侧数值同时显示造成歧义。" },
+{ slug:"textile/liquor-ratio", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/liquor-ratio.html','utf8');var seg=h.slice(h.indexOf('function syncConvertInputs'),h.indexOf('function calc('));var ok=h.indexOf('function syncConvertInputs')>=0&&seg.indexOf('owfEl.disabled=!owfOn')>=0&&seg.indexOf('glEl.disabled=owfOn')>=0&&seg.indexOf('readOnly')>=0&&h.indexOf('syncConvertInputs();calc()')>=0&&h.indexOf(\"getElementById('concGl').value=fmtConc(resultGl)\")>=0;document.getElementById('__tbProbe').textContent='LIQKEY '+(ok?'OK':'BAD');"], expect:["LIQKEY OK"], ref:"染色浴比：按换算方向禁用并只读另一侧输入，计算结果回填只读侧；切换方向时仅读取当前所选一侧，避免两侧数值同时显示造成歧义。" },
 { slug:"textile/dye-mixer", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dye-mixer.html','utf8');var ok=!/CMYK/.test(h)&&/不提供目标色反推配方/.test(h)&&/不提供目标色自动配方，屏幕预览也不代表实际染色效果/.test(h);document.getElementById('__tbProbe').textContent='DYESRC '+(ok?'OK':'BAD');"], expect:["DYESRC OK"], ref:"染色配方：搜索摘要/分享/结构化数据不再宣称输入目标 CMYK/RGB 即可反推染料比例；如实说明为手选份额分配染料与助剂，色块为 sRGB 示意、须打样。" },
 { slug:"textile/dye-mixer", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dye-mixer.html','utf8');var ok=h.indexOf('当前无可保存、可复制的配方')>=0&&h.indexOf('rawTotal<=0')>=0&&h.indexOf('留空不算零')>=0&&h.indexOf('明确不用助剂请填 0')>=0;document.getElementById('__tbProbe').textContent='DYEZERO '+(ok?'OK':'BAD');"], expect:["DYEZERO OK"], ref:"染色配方：全零份额时清空可保存结果并拦截保存/复制；助剂浓度留空不算零（明确不用填 0），负数拦截；不再把空输入当 0 生成零用量。" },
 { slug:"textile/dye-mixer", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dye-mixer.html','utf8');var ok=h.indexOf('(pctMap[id]||0).toFixed(1)')>=0&&h.indexOf(\"g+'g)'\")>=0&&h.indexOf('pctMap[id]')>=0;document.getElementById('__tbProbe').textContent='DYEPCT '+(ok?'OK':'BAD');"], expect:["DYEPCT OK"], ref:"染色配方：复制与历史记录写归一化后占比及各染料克重，不再把原始滑块份额误写成百分比；界面占比、复制文本与历史明细一致。" },
