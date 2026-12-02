@@ -32,3 +32,8 @@
 
 - 描述数据源 `i18n/tools/science.json`、`i18n/tools/en/_common.json`、`i18n/guides/barcode-pharmacode-guide.json` 同步从 1 改为 3，避免 `_build.py` 回注旧文案。
 - `barcode-pharmacode.html` 的 Canvas 由共享 `js/barcode-lib.js` 渲染，PNG 走 `toBlob`，SVG 按 bits 逐模块输出。
+
+
+## 复核失败（静态源码）
+
+Pharmacode 图像导出部分：`tools/science/barcode-pharmacode.html:226-234,249-264` 保存了模块宽度但 SVG 生成未使用该值，选择 1 px 与 10 px 时 SVG 宽度相同；`:221-225,234,246-254` 非法输入后仍可下载上一次成功结果，与原卡要求的输入一致及非法状态不符。
