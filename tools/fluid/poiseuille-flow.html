@@ -53,7 +53,7 @@
 
 
 <meta name="title-en" content="Poiseuille Flow">
-<meta name="desc-en" content="Compute the laminar volumetric flow rate through a circular pipe from pipe diameter, pressure drop and viscosity by Poiseuille's law, for microfluidics…">
+<meta name="desc-en" content="Compute the laminar volumetric flow rate through a circular pipe from pipe radius, pressure drop and viscosity by Poiseuille's law, for microfluidics…">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/fluid/poiseuille-flow.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/fluid/poiseuille-flow.html">
@@ -129,7 +129,7 @@
 
   <div class="card">
     <h2>Q = π·ΔP·r⁴ / (8·μ·L)</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="圆管层流体积流量。">Compute the laminar volumetric flow rate through a circular pipe from pipe diameter, pressure drop and viscosity by Poiseuille's law, for microfluidics, blood flow and lubrication analysis.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="圆管层流体积流量。">Compute the laminar volumetric flow rate through a circular pipe from pipe radius, pressure drop and viscosity by Poiseuille's law, for microfluidics, blood flow and lubrication analysis.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">泊肃叶层流流量（本页代码口径）：Q=π×ΔP×r⁴÷(8×μ×L)（m³/s，ΔP 压差 Pa、r 管半径 m、μ 黏度 Pa·s、L 管长 m）；联动量：Q(mL/s)=Q×10⁶。校验：四项输入空值/非法值即提示并中止。判据：无固定分级，Q 与管径四次方成正比（半径翻倍流量增 16 倍）、与黏度和管长成反比，仅适用于层流（低雷诺数）工况。</div>
@@ -289,15 +289,24 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __pfValidate(dp,r,mu,L){
+  if(!isFinite(dp)) return '请填写「压差 ΔP (Pa)」后再计算。';
+  if(!isFinite(r)||r<=0) return '⚠ 压差不得为负，管半径、黏度与管长均须为正数。';
+  if(!isFinite(mu)||mu<=0) return '⚠ 压差不得为负，管半径、黏度与管长均须为正数。';
+  if(!isFinite(L)||L<=0) return '⚠ 压差不得为负，管半径、黏度与管长均须为正数。';
+  if(dp<0) return '⚠ 压差不得为负，管半径、黏度与管长均须为正数。';
+  return '';
+}
+function __pfClear(){
+  ['poiseuille_flowTable','poiseuille_flowHist','poiseuille_flowDiff','poiChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['dp', 'r', 'mu', 'L'],["压差 ΔP (Pa)", "管半径 r (m)", "黏度 μ (Pa·s)", "管长 L (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['dp', 'r', 'mu', 'L'],["压差 ΔP (Pa)", "管半径 r (m)", "黏度 μ (Pa·s)", "管长 L (m)"]);if(__ig){__pfClear();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const dp = num('dp'), r = num('r'), mu = num('mu'), L = num('L');
-            // N164: 压差/半径/黏度/管长均为正有限量；r=0 得零流量、r<0 被四次方抹平符号、dp<0 得负流量，均须拦截。
-            if(!isFinite(dp)||dp<=0||!isFinite(r)||r<=0||!isFinite(mu)||mu<=0||!isFinite(L)||L<=0){
-                ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 压差、管半径、黏度与管长均须为正数。</p>');
-                return;
-            }
+            // r/mu/L 为正有限量；压差可等于零（零流量），负压差按反向流动语义拦截。r=0 被四次方抹平符号、mu/L=0 作分母，均须拦截。
+            var __rv=__pfValidate(dp,r,mu,L);
+            if(__rv){__pfClear();ToolBox.setResult('result',__rv);return;}
             const Q = Math.PI * dp * Math.pow(r, 4) / (8 * mu * L);
             const __g2=dataGrid([
                 [Q.toExponential(3), '流量 Q (m³/s)'],
@@ -316,8 +325,9 @@ function __poiseuille_flowExtras(){
     function __poiseuille_flowRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var dp = num('dp'), r = num('r'), mu = num('mu'), L = num('L');
+    // 与主计算共用同一套校验：非法输入时清空旧明细、历史与对比，不记录历史，避免错误结果进入明细与导出。
+    if (!isFinite(__poiseuille_flowNum('dp')) || !isFinite(__poiseuille_flowNum('r')) || !isFinite(__poiseuille_flowNum('mu')) || !isFinite(__poiseuille_flowNum('L')) || __pfValidate(dp,r,mu,L)) { __pfClear(); return; }
     var Q = Math.PI * dp * Math.pow(r, 4) / (8 * mu * L);
-    if (!isFinite(__poiseuille_flowNum('dp')) || !isFinite(__poiseuille_flowNum('r')) || !isFinite(__poiseuille_flowNum('mu')) || !isFinite(__poiseuille_flowNum('L'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#poiseuille_flowTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -391,7 +401,7 @@ else document.addEventListener('DOMContentLoaded', __poiseuille_flowBoot);
 <script>
 function __poiSweep(){
   var dp=num('dp'), mu=num('mu'), L=num('L');
-  if(!isFinite(dp)||!isFinite(mu)||!isFinite(L)||dp<=0||mu<=0||L<=0)return null;
+  if(!isFinite(dp)||!isFinite(mu)||!isFinite(L)||dp<0||mu<=0||L<=0)return null;
   var labels=[], dQ=[], dR=[];
   var rs=[0.001,0.002,0.004,0.006,0.008,0.01,0.015,0.02];
   for(var k=0;k<rs.length;k++){
@@ -404,7 +414,9 @@ function __poiSweep(){
 }
 function __poiChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__poiSweep(); if(!s)return;
+  var c=document.getElementById('poiChart');
+  var s=__poiSweep();
+  if(!s){if(c)c.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#poiChart',{title:en?'Poiseuille Flow vs Tube Radius (fourth power / inverse)':'泊肃叶流量随管半径四次方增长',labels:s.labels,series:[{name:en?'Flow rate Q (×10⁻⁶ m³/s)':'流量 Q (×10⁻⁶ m³/s)',data:s.dQ},{name:en?'Flow resistance R (×10⁶)':'流阻 R (×10⁶)',data:s.dR}]});
 }
