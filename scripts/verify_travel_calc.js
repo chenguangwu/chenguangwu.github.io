@@ -601,6 +601,66 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-days-counter.html','utf8');var ok=h.indexOf('小时(按日历天折算)')>=0&&h.indexOf('<div class=\"l\">小时</div>')<0;document.getElementById('__tbProbe').textContent='TDCHOUR '+(ok?'OK':'BAD');"],
   "expect": ["TDCHOUR OK"],
   "ref": "C片 未录入出发/返回时刻，页面却把日历天数直接 ×24 显示为小时、×60 显示分钟，当天往返误显 24 小时。修复后小时/分钟明确标注为按日历天折算的估值；SEO 场景列表移除无对应功能的「时区转换」表述。源码守卫断言；当日往返、跨天行程与英文态标签复核。"
+},
+{
+  "slug": "travel/luggage-size-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf('exportTable(#luggage_size_checkerTable')<0&&h.indexOf(\"ToolBox.downloadText('luggage-size-checker.csv'\")>=0;document.getElementById('__tbProbe').textContent='LCEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["LCEXPORT OK"],
+  "ref": "C片 导出原指向历史记录表、文本截断 80 字符，不导出当前尺寸/重量判定。修复后从当前输入快照 + 当前判定文本生成 CSV 经 downloadText 下载，无有效结果拦截提示；不再导历史摘要。源码守卫断言；多航司、筛选、无结果与中英文导出真机复核。"
+},
+{
+  "slug": "travel/luggage-size",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size.html','utf8');var ok=h.indexOf('exportTable(#luggage_sizeTable')<0&&h.indexOf(\"ToolBox.downloadText('luggage-size.csv'\")>=0;document.getElementById('__tbProbe').textContent='LSEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["LSEXPORT OK"],
+  "ref": "C片 行李箱尺寸对照导出原指向附加历史表，不含当前尺寸规格/三边和/参考规则。修复后导出当前输入快照 + 当前结果文本 CSV；历史记录另由历史入口查看。源码守卫断言；各尺寸规格与参考规则导出完整性真机复核。"
+},
+{
+  "slug": "travel/jet-lag-recovery",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/jet-lag-recovery.html','utf8');var ok=h.indexOf('exportTable(#jet_lag_recoveryTable')<0&&h.indexOf(\"ToolBox.downloadText('jet-lag-recovery.csv'\")>=0;document.getElementById('__tbProbe').textContent='JLEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["JLEXPORT OK"],
+  "ref": "C片 时差恢复导出原调用历史表导出逻辑，可能得到历史摘要或空表。修复后导出当前输入快照 + 当前恢复计划文本 CSV；无有效计划拦截提示。源码守卫断言；完整计划与每日时间表导出、时区/日期标注真机复核。"
+},
+{
+  "slug": "travel/travel-budget-calculator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-budget-calculator.html','utf8');var ok=h.indexOf('exportTable(#travel_budget_calculatorTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-budget-calculator.csv'\")>=0;document.getElementById('__tbProbe').textContent='BDEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["BDEXPORT OK"],
+  "ref": "C片 旅行预算导出原指向历史表，历史为空或与当前不同步时导出内容不反映当前计划。修复后导出当前输入快照 + 当前预算分项/合计文本 CSV；空态明确提示不生成误导明细。源码守卫断言；各费用分项、占比、总额与人数天数导出真机复核。"
+},
+{
+  "slug": "travel/timezone-lookup",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/timezone-lookup.html','utf8');var ok=h.indexOf('exportTable(#timezone_lookupTable')<0&&h.indexOf(\"ToolBox.downloadText('timezone-lookup.csv'\")>=0;document.getElementById('__tbProbe').textContent='TZEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["TZEXPORT OK"],
+  "ref": "C片 时区查询导出原指向历史记录表。修复后导出当前输入快照 + 当前查询结果文本 CSV（downloadText），无有效结果拦截提示。源码守卫断言；城市/时区查询导出完整性真机复核。"
+},
+{
+  "slug": "travel/travel-photo-storage",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-photo-storage.html','utf8');var ok=h.indexOf('exportTable(#travel_photo_storageTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-photo-storage.csv'\")>=0;document.getElementById('__tbProbe').textContent='PHEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["PHEXPORT OK"],
+  "ref": "C片 照片存储导出原指向历史表。修复后导出当前输入快照 + 当前容量/照片数结果文本 CSV；空态拦截提示。源码守卫断言；照片数量、容量单位与分项结果导出真机复核。"
+},
+{
+  "slug": "travel/packing-list",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var ok=h.indexOf('exportTable(#packing_listTable')<0&&h.indexOf(\"ToolBox.downloadText('packing-list.csv'\")>=0&&h.indexOf('cat.items.forEach')>=0;document.getElementById('__tbProbe').textContent='PKEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["PKEXPORT OK"],
+  "ref": "C片 清单导出原指向历史表，不含当前物品明细。修复后按 currentData 逐分类导出物品名/数量/已打包状态 CSV；无有效清单拦截提示。源码守卫断言；连续增删勾选后导出与中英文态真机复核。"
+},
+{
+  "slug": "travel/travel-adapter-guide",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-adapter-guide.html','utf8');var ok=h.indexOf('exportTable(#travel_adapter_guideTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-adapter-guide.csv'\")>=0;document.getElementById('__tbProbe').textContent='ADEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["ADEXPORT OK"],
+  "ref": "C片 插头指南导出原调用搜索历史表导出逻辑。修复后导出当前输入快照 + 当前检索结果文本 CSV；无有效目的地拦截提示。源码守卫断言；各国插头/频率/适配结论导出完整性真机复核。"
+},
+{
+  "slug": "travel/visa-requirement-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/visa-requirement-checker.html','utf8');var ok=h.indexOf('exportTable(#visa_requirement_checkerTable')<0&&h.indexOf(\"ToolBox.downloadText('visa-requirement-checker.csv'\")>=0&&h.indexOf('sc>=1')<0&&h.indexOf('有效性趋势')<0;document.getElementById('__tbProbe').textContent='VISAEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["VISAEXPORT OK"],
+  "ref": "C片 签证查询导出原指历史表；附加历史逻辑还按错误关键词生成「通过/未通过」与「有效性趋势」，易被理解为资格判定。修复后导出当前筛选目的地/类型/期限/地区/备注 CSV；移除无依据的通过结论列与趋势图。源码守卫断言；搜索/类型筛选导出与历史恢复真机复核。"
+},
+{
+  "slug": "travel/world-timezone-converter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/world-timezone-converter.html','utf8');var ok=h.indexOf('Array.isArray(raw)')>=0&&h.indexOf('cities[c]')>=0&&h.indexOf('fmtLocalDate(tt)')>=0&&h.indexOf('data.tz')>=0&&h.indexOf(\"ToolBox.downloadText('world-timezone.csv'\")>=0;document.getElementById('__tbProbe').textContent='WTCVALID '+(ok?'OK':'BAD');"],
+  "expect": ["WTCVALID OK"],
+  "ref": "C片 ① 城市列表读取边界校验：JSON 合法但类型错误（null/对象）或含未知城市时不再中断初始化，过滤未知项并去重，空列表回退默认；② 导出补齐完整日期（年-月-日）、目标 IANA 时区与本机时区/源本地时刻，不再只用月日星期。源码守卫断言；损坏 JSON、类型错误、未知项、空列表及跨年/半小时时区导出真机复核。"
 }
 ];
 async function main() {

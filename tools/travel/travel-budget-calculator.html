@@ -444,17 +444,20 @@ function __travel_budget_calculatorExtras(){
     __travel_budget_calculatorRender(keys,rk,en);
 }
 function __travel_budget_calculatorExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#travel_budget_calculatorTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__travel_budget_calculatorSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __travel_budget_calculatorRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#travel_budget_calculatorTable','travel-budget-calculator.csv'); } catch(e){}
+    var snap=__travel_budget_calculatorSnap();
+    var resEl=document.getElementById('breakdown');
+    var resText=(resEl&&resEl.textContent||'').replace(/\s+/g,' ').trim();
+    if(Object.keys(snap).length===0||!resText){
+        var msg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid current budget to export.':'当前没有可导出的有效预算，请先填写费用与人数天数。';
+        if(window.ToolBox&&typeof ToolBox.showToast==='function'){ToolBox.showToast(msg);}
+        return;
+    }
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||(typeof ToolBox!=='undefined'&&ToolBox.util&&ToolBox.util.isEn&&ToolBox.util.isEn);
+    var rows=[[en?'Field':'项目',en?'Value':'值']];
+    Object.keys(snap).forEach(function(k){rows.push([k,String(snap[k])]);});
+    rows.push([en?'Current budget':'当前预算',resText]);
+    var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+    if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('travel-budget-calculator.csv',csv,'text/csv;charset=utf-8');}
 }
 function __travel_budget_calculatorPresets(){
     if (typeof TBKit === 'undefined') return;
