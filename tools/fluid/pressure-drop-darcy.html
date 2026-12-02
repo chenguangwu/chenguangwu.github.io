@@ -292,11 +292,24 @@ function __tbInputGuardCore(_ids,_labels){
 }
 
 
+function __pddValidateRange(f,L,D,rho,v){
+  if(D<=0) return '「管径 D (m)」必须为正数（> 0）。';
+  if(rho<=0) return '「密度 ρ (kg/m³)」必须为正数（> 0）。';
+  if(f<0) return '「摩擦系数 f」不能为负值。';
+  if(L<0) return '「管长 L (m)」不能为负值。';
+  if(v<0) return '「流速 v (m/s)」不能为负值。';
+  return '';
+}
+function __pddClear(){
+  ['pressure_drop_darcyTable','pressure_drop_darcyHist','pressure_drop_darcyDiff','pddChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['f', 'L', 'D', 'rho', 'v'],["摩擦系数 f", "管长 L (m)", "管径 D (m)", "密度 ρ (kg/m³)", "流速 v (m/s)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['f', 'L', 'D', 'rho', 'v'],["摩擦系数 f", "管长 L (m)", "管径 D (m)", "密度 ρ (kg/m³)", "流速 v (m/s)"]);if(__ig){__pddClear();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const f=num('f'),L=num('L'),D=num('D'),rho=num('rho'),v=num('v');
+            var __rv=__pddValidateRange(f,L,D,rho,v);
+            if(__rv){__pddClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+__rv+'</p>');return;}
             const dP=f*(L/D)*(rho*v*v/2);
             const __g2=dataGrid([
                 [dP.toFixed(1),'压降 ΔP (Pa)']
@@ -315,8 +328,9 @@ function __pressure_drop_darcyExtras(){
     function __pressure_drop_darcyRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var f=num('f'),L=num('L'),D=num('D'),rho=num('rho'),v=num('v');
+    // 与主计算共用范围校验：非法输入时清空旧明细、历史与对比，不记录历史。
+    if (!isFinite(__pressure_drop_darcyNum('f')) || !isFinite(__pressure_drop_darcyNum('L')) || !isFinite(__pressure_drop_darcyNum('D')) || !isFinite(__pressure_drop_darcyNum('rho')) || !isFinite(__pressure_drop_darcyNum('v')) || __pddValidateRange(f,L,D,rho,v)) { __pddClear(); return; }
     var dP=f*(L/D)*(rho*v*v/2);
-    if (!isFinite(__pressure_drop_darcyNum('f')) || !isFinite(__pressure_drop_darcyNum('L')) || !isFinite(__pressure_drop_darcyNum('D')) || !isFinite(__pressure_drop_darcyNum('rho')) || !isFinite(__pressure_drop_darcyNum('v'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#pressure_drop_darcyTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -402,7 +416,9 @@ function __pddSweep(){
 }
 function __pddChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__pddSweep(); if(!s)return;
+  var c=document.getElementById('pddChart');
+  var s=__pddSweep();
+  if(!s){if(c)c.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#pddChart',{title:en?'Darcy Pressure Drop vs Velocity (quadratic)':'达西压降随流速平方增长',labels:s.labels,series:[{name:en?'Pressure drop ΔP (kPa)':'压降 ΔP (kPa)',data:s.dP},{name:en?'Dynamic pressure (kPa)':'动压 (kPa)',data:s.dQ}]});
 }
