@@ -20147,6 +20147,38 @@ const CASES = [
     clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/device-info.html','utf8');var rep=src.indexOf('浏览器报告')>=0;var est=src.indexOf('（估算）')>=0;var ls=src.indexOf(\"addEventListener('online'\")>=0&&src.indexOf(\"addEventListener('offline'\")>=0&&src.indexOf(\"connection.addEventListener('change'\")>=0;document.getElementById('__tbProbe').textContent='DEVNET '+((rep&&est&&ls)?'OK':'BAD');"],
     expect: ["DEVNET OK"],
     ref: "卡 30：旧把 navigator.onLine 直接标在线/离线、downlink/rtt 标下行带宽/往返延迟，未说明是浏览器估算；现标注口径并监听 online/offline 与 connection change 更新。",
+  },
+  {
+    slug: "it/code-runner",
+    // iframe 控制台钩子必须含 unhandledrejection 监听，把未处理拒绝原因以 error 级别回传父页控制台。
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/code-runner.html','utf8');var hook=src.indexOf('unhandledrejection')>=0;var msg=src.indexOf('Uncaught (in promise)')>=0;var onerror=src.indexOf('window.onerror')>=0;document.getElementById('__tbProbe').textContent='CRPROMISE '+((hook&&msg&&onerror)?'OK':'BAD');"],
+    expect: ["CRPROMISE OK"],
+    ref: "IT 第1批：旧 iframe 只注入 window.onerror 转发同步异常，未监听 unhandledrejection，Promise.reject(new Error('test')) 这类未处理拒绝在工具内控制台静默消失；现注入 unhandledrejection 监听，reason（Error 取 name+message）转成 error 级 postMessage，父页 addConsoleLog 统一 HTML 转义展示。",
+  },
+  {
+    slug: "it/hypergeometric-distribution",
+    inputs: { N: "50", K: "5", n: "10", k: "1" },
+    expect: ["0.742", "0.689"],
+    ref: "IT 第1批：旧 CDF 从 0 到 k 逐项调 pmf，每项又循环算三个组合数，大 k 时主线程长时间无响应。现用相邻概率递推 P(i+1)/P(i)=(K-i)/(i+1)·(n-i)/(N-K-n+i+1) 一次遍历支撑区间出 PMF 与前缀 CDF，方向尾部由 1−P(X≤k−1) 补全。N=50/K=5/n=10/k=1：P(X≤1)=0.742、P(X≥1)=0.689（node 复算，fmt 三位小数）；递推值与旧逐项求和在 6 位小数内一致。",
+  },
+  {
+    slug: "it/language-code-lookup",
+    inputs: { input: "en-INVALID" },
+    expect: ["未识别片段", "INVALID"],
+    ref: "IT 第1批：旧实现按 -/_ 拆分后 filter(Boolean) 静默丢弃未识别片段，en-INVALID 仍只展示英语、看起来像完整合法标签。现把不匹配 4 字母脚本 / 2 字母地区或 3 数字地区的片段收入 unrecognized 并逐项点名，同时提示部分识别不代表整个 BCP 47 标签合法。",
+  },
+  {
+    slug: "it/language-code-lookup",
+    inputs: { input: "en--US" },
+    expect: ["空片段"],
+    ref: "IT 第1批：连续分隔符 en--US 产生的空片段旧实现被 filter(Boolean) 直接吞掉、无任何提示；现统计空片段数量并明确「连续分隔符产生的空片段已忽略」。",
+  },
+  {
+    slug: "it/team-name-generator",
+    // 公式说明不得再声称各组合等可能；须与 60%/40% 概率抽样 + 长度重试截断的实现一致。
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/team-name-generator.html','utf8');var old=src.indexOf('各组合等可能出现')>=0;var neu=src.indexOf('出现概率并不相等')>=0;var bound=src.indexOf('理论上限')>=0;document.getElementById('__tbProbe').textContent='TNPROB '+((!old&&neu&&bound)?'OK':'BAD');"],
+    expect: ["TNPROB OK"],
+    ref: "IT 第1批：旧公式说明称「组合空间=（风格词数+1）×前段×后段×后缀空间，同一输入下各组合等可能出现」，与实现不符——实现是 60% 概率加风格前缀、词库后缀 40% 概率追加，超长候选最多重试 16 次后截断，不同形式与截断名称概率并不相等，理论词元元组数也大于实际不同名称数且可能重复。说明已改为按概率抽取、组合上限≠实际名称数；第三层英文字典同步更新。",
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）

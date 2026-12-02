@@ -283,10 +283,29 @@ function pmf(N,K,n,k){
   if(k<0||k>n||k>K||n-k>N-K) return 0;
   return Math.exp(logComb(K,k)+logComb(N-K,n-k)-logComb(N,n));
 }
-function cdf(N,K,n,k){
-  let s=0;
-  for(let i=0;i<=k;i++) s+=pmf(N,K,n,i);
-  return s;
+// 相邻概率递推：P(i+1)/P(i) = (K-i)/(i+1) · (n-i)/(N-K-n+i+1)。
+// 一次遍历整个支撑区间 [lo,hi] 同时得到 PMF 与前缀 CDF，避免每项重复算三个组合数；
+// 支撑宽度 ≤ min(n,K) ≤ N（上限 10000），单次遍历即可完成，不再按 0..k 重复求和。
+function __hgDist(N,K,n){
+  const lo=Math.max(0,n+K-N), hi=Math.min(n,K);
+  const pmfArr=new Array(hi+1).fill(0);
+  if(lo<=hi){
+    let pLo=Math.exp(logComb(K,lo)+logComb(N-K,n-lo)-logComb(N,n));
+    if(!isFinite(pLo)) pLo=0;
+    pmfArr[lo]=pLo;
+    for(let i=lo;i<hi;i++){
+      const den=N-K-n+i+1;
+      const ratio=(K-i)/(i+1)*(n-i)/den;
+      pmfArr[i+1]=pmfArr[i]*ratio;
+    }
+    let total=0;
+    for(let i=lo;i<=hi;i++) total+=pmfArr[i];
+    if(total>0&&isFinite(total)){ for(let i=lo;i<=hi;i++) pmfArr[i]/=total; }
+  }
+  const cdfArr=new Array(hi+1).fill(0);
+  let acc=0;
+  for(let i=lo;i<=hi;i++){acc+=pmfArr[i];cdfArr[i]=acc;}
+  return {lo:lo,hi:hi,pmf:pmfArr,cdf:cdfArr};
 }
 function hyperEn(){return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/[?&]lang=en/i.test(location.search);}
 function HL(zh,en){return hyperEn()?en:zh;}
@@ -320,9 +339,10 @@ function calculate(){
   if(!rk.ok) return hyperError(out,rk.msg);
   const k=rk.value;
   if(k>Math.min(n,K)) return hyperError(out,HL('成功次数 k 必须在 0~min(n,K) 之间','Observed successes k must be between 0 and min(n, K)'));
-  const pEq=pmf(N,K,n,k);
-  const pLe=cdf(N,K,n,k);
-  const pLt=cdf(N,K,n,k-1);
+  const dist=__hgDist(N,K,n);
+  const pEq=dist.pmf[k]||0;
+  const pLe=k<=dist.lo-1?0:(k>=dist.hi?1:(dist.cdf[k]||0));
+  const pLt=k-1<=dist.lo-1?0:(k-1>=dist.hi?1:(dist.cdf[k-1]||0));
   const pGe=1-pLt;
   const pGt=1-pLe;
   const mean=n*K/N;
