@@ -10,3 +10,9 @@
 ## 建议及验证
 
 对动态星期、字段输入及描述使用语言资源，并在语言切换后更新现有预览。验证英文和繁体的星期、预设、手动校验及语言切换后的显示。
+
+## 修复记录（2026-12-02）
+
+- 修复位点：`tools/it/cron.html` 新增 `weekNamesEn`/`weekLabelsEn` 与 `__cronWeekName(i)`/`__cronWeekLabel(i)` 双语取词；下次执行列表 `<span class="wd">` 改走 `__cronWeekName`，星期下拉/复选标签与 `__cronWeekDesc` 描述同步双语。
+- 验证证据：verify 新增 WEEKEN 源码守卫（含英文星期数组、`__cronWeekName(d.getDay())`，旧 `weekNames[` 引用已移除）；cron 30/30 通过。
+- 剩余限制：月份/日期描述常量仍以中文为主，本批仅覆盖星期；英文态完整文案待后续逐条核对。
