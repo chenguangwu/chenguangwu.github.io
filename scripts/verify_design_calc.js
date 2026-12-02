@@ -4138,6 +4138,20 @@ const CASES = [
   expect: ["PICKLAB OK"],
   ref: "第883批：设计工具把通道取反标成「互补色」，而配色标签实际按 HSL 色相旋转；现数据卡改称 RGB 反相色并在说明中区分两种概念。"
 },
+{
+  slug: "design/rem-to-px",
+  inputs: { rem: "1.5", root: "16" },
+  clicks: ["var rr=document.getElementById('rem');rr.value='2.5';document.getElementById('__tbProbe').textContent='REM '+((typeof rr.oninput==='function')?'BOUND ':'NOBOUND ')+document.getElementById('result').textContent.replace(/\s+/g,' ');"],
+  expect: ["REM BOUND", "2.5rem = 40.00px"],
+  ref: "输入 rem 后必须触发 oninput 重新计算，结果应变为 2.5rem=40.00px，不能停留在 1.5rem=24.00px。"
+},
+{
+  slug: "design/rem-to-px",
+  inputs: { rem: "2", root: "16" },
+  clicks: ["calcTool();var ro=document.getElementById('root');ro.value='0';ro.oninput();document.getElementById('__tbProbe').textContent='REMBAD '+document.getElementById('result').textContent.replace(/\s+/g,' ')+'|TABLE '+(document.getElementById('rem_to_pxTable').innerHTML===''?'EMPTY':'STALE');"],
+  expect: ["REMBAD", "旧结果已清空", "TABLE EMPTY"],
+  ref: "根字号改为 0 时必须停止计算并清空旧结果表，不能继续显示上一次 32.00px 或导出陈旧数据。"
+}
 
 ];
 
