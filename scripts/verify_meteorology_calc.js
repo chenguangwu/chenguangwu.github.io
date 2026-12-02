@@ -179,6 +179,12 @@ const CASES = [
     ref: "独立复算：pm25=150→IAQI 200 左右（中度污染），首要污染物 PM2.5。默认 pm25=75→AQI 约 100 以下，不出现 200 中度污染。"
   },
   {
+    slug: "meteorology/air-aqi",
+    inputs: {"pm25": "", "pm10": "", "so2": "", "no2": "", "co": "", "o3": ""},
+    expect: ["请至少填写一项污染物浓度"],
+    ref: "六项全空：旧 getNum 兜底 0，全部按零浓度算出 AQI 0/优；缺测应不计入，全缺测时提示而非出优。"
+  },
+  {
     slug: "meteorology/analysis-31",
     inputs: {"obs": "30", "norm": "25", "sd": "2", "unit": "℃"},
     expect: ["标准化距平 σ： 2.50", "距平百分率 20.0%"],
