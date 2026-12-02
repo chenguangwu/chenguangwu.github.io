@@ -323,13 +323,17 @@ function setItems(a){ localStorage.setItem(STORAGE_KEY, JSON.stringify(a)); }
 
 function addItem(){
  const name = document.getElementById('new-name').value.trim();
- const price = +document.getElementById('new-price').value || 0;
- const qty = +document.getElementById('new-qty').value || 1;
+ const priceRaw = String(document.getElementById('new-price').value).trim();
+ const qtyRaw = String(document.getElementById('new-qty').value).trim();
+ const price = parseFloat(priceRaw), qty = parseFloat(qtyRaw);
  if(!name){ ToolBox.showToast(i18nText('toast.msg923'),'warn'); return; }
- if(price <= 0){ ToolBox.showToast(i18nText('toast.msg777'),'warn'); return; }
+ if(!isFinite(price)||price<=0){ ToolBox.showToast(i18nText('toast.msg777'),'warn'); return; }
+ if(!isFinite(qty)||qty<=0){ ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Quantity must be a positive number.':'数量需为大于 0 的有效数量','warn'); return; }
  const list = getItems();
  list.push({id:Date.now(), name, price, qty});
  setItems(list);
+ // 新增项目后，模板覆盖前的撤销快照即失效，避免撤销时覆盖本次新改动
+ markUndo(null);
  document.getElementById('new-name').value = '';
  document.getElementById('new-price').value = 0;
  renderItems(); calc();
@@ -337,6 +341,7 @@ function addItem(){
 
 function delItem(id){
  setItems(getItems().filter(x => x.id !== id));
+ markUndo(null);
  renderItems(); calc();
 }
 
@@ -348,11 +353,11 @@ function updateItem(id, field, value){
    // 空值/负数不覆盖原值，避免空串参与乘法被当成 0、负数产生负金额
    const raw = String(value==null?'':value).trim();
    const num = parseFloat(raw);
-   if(raw === '' || !isFinite(num) || num < 0){
+   if(raw === '' || !isFinite(num) || (field === 'qty' ? num <= 0 : num < 0)){
      const row = document.querySelector('.budget-row[data-id="' + id + '"]');
      const inp = row && row.querySelector('input[data-field="' + field + '"]');
      if(inp) inp.value = it[field];
-     ToolBox.showToast(field === 'price' ? '单价需为非负数，已恢复上次有效值' : '数量需为非负数，已恢复上次有效值','warn');
+     ToolBox.showToast(field === 'price' ? '单价需为非负数，已恢复上次有效值' : '数量需为大于 0 的有效数量，已恢复上次有效值','warn');
      return;
    }
    it[field] = num;
@@ -360,6 +365,8 @@ function updateItem(id, field, value){
    it[field] = value;
  }
  setItems(list);
+ // 编辑使模板撤销快照失效，避免撤销覆盖本次修改
+ markUndo(null);
  // 只刷新该行小计，避免重建整个列表导致正在输入的光标丢失
  if(field === 'price' || field === 'qty'){
    const row = document.querySelector('.budget-row[data-id="' + id + '"]');
@@ -395,6 +402,7 @@ function loadTemplate(t){
 function clearItems(){
  if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all items?":"清空所有项目?"))) return;
  setItems([]);
+ markUndo(null);
  renderItems(); calc();
 }
 

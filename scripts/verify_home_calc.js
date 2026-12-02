@@ -434,6 +434,18 @@ const CASES = [
   "ref": "显式 0 是合法的免费/赠品滤芯价格，必须正常算出零成本，不得被空态守卫误伤。"
 },
 {
+  "slug": "home/water-filter-lifespan",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/water-filter-lifespan.html','utf8');var ok=h.indexOf('d.daysCap<30')>=0&&h.indexOf('daily>d.daysCap/30')<0;var r=document.getElementById('maxMonths');document.getElementById('__tbProbe').textContent='WFDAYS '+(ok?'OK':'BAD');"],
+  "expect": ["WFDAYS OK"],
+  "ref": "复核：「不足一月」必须按容量可用天数 daysCap<30 判断（量纲为天），旧版 daily>daysCap/30 把日用水量与天数混比，153 天/日耗 20L 误报一月内耗尽。"
+},
+{
+  "slug": "home/water-filter-lifespan",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/water-filter-lifespan.html','utf8');var i=h.indexOf('function resetForm');var seg=i>=0?h.slice(i,i+300):'';var ok=seg.indexOf('maxMonths')>=0&&seg.indexOf('value=12')>=0;document.getElementById('__tbProbe').textContent='WFRST '+(ok?'OK':'BAD');"],
+  "expect": ["WFRST OK"],
+  "ref": "复核：重置必须一并复位厂家最长使用月数 maxMonths；旧版漏重置，选过 6 个月预设后重置时间上限仍残留。"
+},
+{
   "slug": "home/renovation-budget",
   "clicks": ["try{localStorage.setItem('home_budget_items',JSON.stringify([{id:1,name:'旧草稿',price:100,qty:1}]));}catch(e){}var o=window.confirm;window.confirm=function(){return true;};applyBudgetPreset('basic');window.confirm=o;var b=document.getElementById('undoPresetBtn');var ok=b&&!b.disabled&&getItems().length>1;restoreSnapshot();var back=getItems().length===1&&getItems()[0].name==='旧草稿';document.getElementById('__tbProbe').textContent='RENUNDO '+(ok&&back?'OK':'BAD ok='+ok+' back='+back);"],
   "expect": ["RENUNDO OK"],
@@ -450,6 +462,12 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/renovation-budget.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"del\" aria-label=\"删除')>=0&&h.indexOf('undoPresetBtn')>=0&&h.indexOf('本工具不设预算上限')>=0&&h.indexOf('能设预算上限、跟踪实际支出吗？')>=0;document.getElementById('__tbProbe').textContent='RENA11Y '+(ok?'OK':'BAD');"],
   "expect": ["RENA11Y OK"],
   "ref": "删除控件须为带项目名 aria-label 的真实 button；文案统一声明不设预算上限、不跟踪实际支出，并保留撤销入口。"
+},
+{
+  "slug": "home/renovation-budget",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/renovation-budget.html','utf8');var ai=h.indexOf('function addItem');var seg=h.slice(ai,h.indexOf('function delItem'));var qtyOk=seg.indexOf('!isFinite(qty)||qty<=0')>=0;var inv=h.indexOf('markUndo(null)')>=0;var cnt=h.split('markUndo(null)').length-1;document.getElementById('__tbProbe').textContent='RENQTY '+(qtyOk&&inv&&cnt>=4?'OK':'BAD qty='+qtyOk+' inv='+cnt);"],
+  "expect": ["RENQTY OK"],
+  "ref": "复核：新增项目数量空值/0/负数必须拒绝不写入（旧 `+v||1` 静默兜底、负数真值保留）；新增/删除/编辑/清空任一改动后模板撤销快照即失效，撤销不得覆盖其后的新改动。"
 },
 {
   "slug": "home/washer-capacity",
