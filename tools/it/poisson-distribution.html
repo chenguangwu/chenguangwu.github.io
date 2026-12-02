@@ -257,32 +257,66 @@ function fmt(x){
   if(Math.abs(x)>1e15||Math.abs(x)<1e-6) return x.toExponential(8);
   return (Math.round(x*1e10)/1e10).toLocaleString();
 }
-function pmf(k,lambda){
-  if(lambda<=0) return k===0?1:0;
-  return Math.exp(k*Math.log(lambda)-lambda-logFactorial(k));
-}
 function logFactorial(n){
-  if(n<=1) return 0;
-  let s=0;
-  for(let i=2;i<=n;i++) s+=Math.log(i);
-  return s;
+  if(!logFactorial.cache) logFactorial.cache=[0,0];
+  var c=logFactorial.cache;
+  while(c.length<=n) c.push(c[c.length-1]+Math.log(c.length));
+  return c[n];
+}
+function pmfLog(k,lambda){ return k*Math.log(lambda)-lambda-logFactorial(k); }
+function pmf(k,lambda){
+  if(k==null||isNaN(k)||k<0||lambda==null||isNaN(lambda)||lambda<=0) return 0;
+  return Math.exp(pmfLog(k,lambda));
+}
+// 相邻递推 p_{i+1}=p_i·λ/(i+1)，避免阶乘逐项溢出；p0=e^(−λ)
+function pmfSeries(k,lambda){
+  if(k==null||isNaN(k)||k<0||lambda==null||isNaN(lambda)) return [];
+  var arr=new Array(k+1);
+  var p=Math.exp(-lambda);
+  arr[0]=p;
+  for(var i=0;i<k;i++){ p=p*lambda/(i+1); arr[i+1]=p; }
+  return arr;
 }
 function cdf(k,lambda){
-  let s=0;
-  for(let i=0;i<=k;i++) s+=pmf(i,lambda);
+  if(k==null||isNaN(k)||k<0||lambda==null||isNaN(lambda)) return 0;
+  var arr=pmfSeries(k,lambda);
+  var s=0;
+  for(var i=0;i<=k;i++) s+=arr[i];
   return s;
+}
+// 正态近似用的标准正态 CDF（仅用于 λ>200 的大参数近似分支）
+function approxCdf(z){
+  if(z<=-8) return 0;
+  if(z>=8) return 1;
+  const t=1/(1+0.2316419*Math.abs(z));
+  const d=0.3989423*Math.exp(-z*z/2);
+  const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));
+  return z>0?1-p:p;
 }
 function calculate(){
   const out=document.getElementById('output');
   const lambda=parseFloat(document.getElementById('lambda').value);
-  const k=parseInt(document.getElementById('k').value);
-  if(isNaN(lambda)||lambda<=0){const __h0='<p style="color:var(--danger)" data-zh="λ 必须 &gt; 0">λ must be &gt; 0.</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0;return;}
-  if(isNaN(k)||k<0){const __h1='<p style="color:var(--danger)">k 必须 ≥ 0</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;return;}
-  const pEq=pmf(k,lambda);
-  const pLe=cdf(k,lambda);
-  const pLt=cdf(k-1,lambda);
-  const pGe=1-pLt;
-  const pGt=1-pLe;
+  const kRaw=String(document.getElementById('k').value||'').trim();
+  if(isNaN(lambda)||!isFinite(lambda)||lambda<=0){const __h0='<p style="color:var(--danger)" data-zh="λ 必须 &gt; 0">λ must be &gt; 0.</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0;return;}
+  if(!/^\d+$/.test(kRaw)){const __h1='<p style="color:var(--danger)">k 必须为 ≥ 0 的非负整数（不接受小数）</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;return;}
+  const k=+kRaw;
+  // λ>200 时 e^(−λ) 下溢、逐项阶乘会溢出：PMF 走对数域，累积概率走正态近似（连续性修正）
+  const approx=lambda>200;
+  let pEq,pLe,pLt,pGe,pGt;
+  if(approx){
+    const sd=Math.sqrt(lambda);
+    pEq=Math.exp(pmfLog(k,lambda));
+    pLe=approxCdf((k+0.5-lambda)/sd);
+    pLt=approxCdf((k-0.5-lambda)/sd);
+    pGe=1-pLt;
+    pGt=1-pLe;
+  } else {
+    pEq=pmf(k,lambda);
+    pLe=cdf(k,lambda);
+    pLt=k>0?cdf(k-1,lambda):0;
+    pGe=1-pLt;
+    pGt=1-pLe;
+  }
   let html=`<div class="big-result">P(X = ${k}) = ${fmt(pEq)}</div>`;
   html+=`<div class="stat-grid">
     <div class="stat-card"><div class="v">${fmt(pEq)}</div><div class="l">P(X = ${k})</div></div>
@@ -294,20 +328,37 @@ function calculate(){
     <div class="stat-card"><div class="v">${fmt(Math.sqrt(lambda))}</div><div class="l">标准差</div></div>
   </div>`;
   html+=`<h3 style="margin-top:14px;">分步计算</h3>`;
-  html+=`<div class="step-line"><strong>步骤 1：</strong>λ<sup>${k}</sup> = ${fmt(Math.pow(lambda,k))}</div>`;
-  html+=`<div class="step-line"><strong>步骤 2：</strong>e<sup>−λ</sup> = e<sup>−${fmt(lambda)}</sup> = ${fmt(Math.exp(-lambda))}</div>`;
-  html+=`<div class="step-line"><strong>步骤 3：</strong>${k}! = ${fmt(Math.round(Math.exp(logFactorial(k))))}</div>`;
-  html+=`<div class="step-line"><strong>步骤 4：</strong>P(X = ${k}) = ${fmt(Math.pow(lambda,k))} × ${fmt(Math.exp(-lambda))} / ${fmt(Math.round(Math.exp(logFactorial(k))))} = ${fmt(pEq)}</div>`;
-  // PMF 图
-  const maxK=Math.max(k,Math.ceil(lambda*2)+5);
-  const probs=[]; let maxP=0;
-  for(let i=0;i<=maxK;i++){const pr=pmf(i,lambda);probs.push(pr);if(pr>maxP)maxP=pr;}
+  const lambdaPow=Math.pow(lambda,k);
+  const expNeg=Math.exp(-lambda);
+  const factN=Math.exp(logFactorial(k));
+  const finiteStep=isFinite(lambdaPow)&&isFinite(expNeg)&&isFinite(factN);
+  if(approx){
+    html+=`<div class="step-line">λ 较大（&gt;200）：PMF 在对数域计算，累积概率按正态近似 N(λ, λ) 并做连续性修正，精度约 ±0.01 量级，仅供估算。</div>`;
+  }
+  if(finiteStep){
+    html+=`<div class="step-line"><strong>步骤 1：</strong>λ<sup>${k}</sup> = ${fmt(lambdaPow)}</div>`;
+    html+=`<div class="step-line"><strong>步骤 2：</strong>e<sup>−λ</sup> = e<sup>−${fmt(lambda)}</sup> = ${fmt(expNeg)}</div>`;
+    html+=`<div class="step-line"><strong>步骤 3：</strong>${k}! = ${fmt(Math.round(factN))}</div>`;
+    html+=`<div class="step-line"><strong>步骤 4：</strong>P(X = ${k}) = ${fmt(lambdaPow)} × ${fmt(expNeg)} / ${fmt(Math.round(factN))} = ${fmt(pEq)}</div>`;
+  } else {
+    html+=`<div class="step-line"><strong>步骤：</strong>对数域 ln P(X=k) = ${fmt(pmfLog(k,lambda))}，P(X=k) = ${fmt(pEq)}（λ<sup>k</sup> 与 k! 数值过大，未直接展开，避免阶乘溢出）。</div>`;
+  }
+  // PMF 图：限定在均值 ±4σ 窗口内抽样，最多 80 根柱，避免大 λ 时逐点循环卡死
+  const sd=Math.sqrt(lambda);
+  let lo=Math.max(0,Math.floor(lambda-4*sd));
+  let hi=Math.ceil(lambda+4*sd);
+  if(k>hi)hi=k; if(k<lo)lo=k;
+  const MAXBARS=80;
+  let stride=Math.ceil((hi-lo)/MAXBARS); if(stride<1)stride=1;
+  const probs=[], labels=[]; let maxP=0;
+  for(let i=lo;i<=hi;i+=stride){const pr=pmf(i,lambda);probs.push(pr);labels.push(i);if(pr>maxP)maxP=pr;}
   html+=`<h3 style="margin-top:14px;">概率分布图</h3>`;
   html+=`<div class="bar-chart">`;
-  for(let i=0;i<=maxK;i++){
-    const h=(probs[i]/maxP)*100;
+  for(let j=0;j<probs.length;j++){
+    const i=labels[j];
+    const h=maxP>0?(probs[j]/maxP)*100:0;
     const cls=i===k?'highlight':'';
-    html+=`<div class="bar ${cls}" style="height:${h}%;" title="k=${i}: ${fmt(probs[i])}"><span class="val">${probs[i]<0.001?probs[i].toExponential(1):probs[i].toFixed(3)}</span><span class="lbl">${i}</span></div>`;
+    html+=`<div class="bar ${cls}" style="height:${h}%;" title="k=${i}: ${fmt(probs[j])}"><span class="val">${probs[j]<0.001?probs[j].toExponential(1):probs[j].toFixed(3)}</span><span class="lbl">${i}</span></div>`;
   }
   html+=`</div>`;
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;

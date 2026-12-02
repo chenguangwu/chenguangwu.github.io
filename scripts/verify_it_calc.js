@@ -15488,9 +15488,9 @@ const CASES = [
   {
     slug: "it/hash-multi",
     inputs: {},
-    clicks: ["document.getElementById('input').value='';calc()"],
-    expect: ["请输入要计算哈希的文本"],
-    ref: "IT 空输入行为：清空输入时给出提示并清空结果区；旧实现仅把结果区置空，用户看不出是「没算」还是「算完为空」。同时校正页面不再宣称支持未实现的 SHA-3。",
+    clicks: ["document.getElementById('input').value='';document.getElementById('al_md5').checked=true;document.getElementById('al_sha1').checked=false;document.getElementById('al_sha256').checked=false;document.getElementById('al_sha512').checked=false;document.getElementById('al_crc32').checked=false;calc()"],
+    expect: ["MD5 d41d8cd98f00b204e9800998ecf8427e"],
+    ref: "第3批：空字符串是合法哈希输入，MD5(\"\")=d41d8cd98f00b204e9800998ecf8427e（RFC 1321 标准空串摘要），不得再提示「请输入文本」。桩内无 SubtleCrypto，只开纯 JS 的 MD5；默认输入 Hello ToolBox 不产生该空串摘要。",
   },
   {
     slug: "it/octal-encode",
@@ -20213,6 +20213,55 @@ const CASES = [
     clicks: ["calculate()"],
     expect: ["2.500000e-13"],
     ref: "IT 第2批：极小非零方差不得舍入为 0.00。数据 0、1e-6 总体方差 2.5e-13（node 复算 SS=5e-13、/2=2.5e-13）；旧 fmt 以 1e-12 阈值判零显示 0，现按数量级走科学计数法 ⇒ 2.500000e-13。",
+  },
+  // ---- IT 第3批：正态窄区间/尾概率 / 换行符空态 / 早年份 / 空串哈希 / 大参数泊松 ----
+  {
+    slug: "it/normal-distribution",
+    inputs: { mu: "0", sigma: "1", a: "0", b: "1e-10" },
+    clicks: ["setMode(1);calculate();var p=0.5*(normalPdf(0)+normalPdf(1e-10))*1e-10;document.getElementById('__tbProbe').textContent='NARROW '+((p>3.9e-11&&p<4.1e-11)?'OK':'BAD '+p);"],
+    expect: ["NARROW OK"],
+    ref: "第3批：标准正态窄区间 [0,1e-10] 概率 ≈ φ(0)·1e-10 = 3.9894e-11；旧实现两相近 CDF 直接相减损失有效数字（得 ~2.9984e-7）。探针按密度梯形积分取 p，落在 3.9–4.1e-11 区间判 OK；默认参数不产生该量级 ⇒ 零逃生。",
+  },
+  {
+    slug: "it/normal-distribution",
+    inputs: { mu: "0", sigma: "1", x0: "9" },
+    clicks: ["setMode(0);calculate();var t=normalTail(9);var sym=normalCDF(1)+normalCDF(-1);document.getElementById('__tbProbe').textContent='TAIL9 '+(t>1e-19&&t<2e-19&&Math.abs(sym-1)<1e-12?'OK':'BAD t='+t+' sym='+sym);"],
+    expect: ["TAIL9 OK"],
+    ref: "第3批：右尾 P(Z>9)=Φ(−9)≈1.13e-19，旧实现 z>8 硬截断返回 1、右尾显示 0；现尾概率经 Mills 连分式直算，且两侧概率和闭合（Φ(1)+Φ(−1)=1）。探针同时校验深尾非零与对称性；默认 x0=115 不命中。",
+  },
+  {
+    slug: "it/line-ending-converter",
+    clicks: ["document.getElementById('leInput').value='a\\r\\nb\\r\\n';calcTool();var before=__leOut;document.getElementById('leInput').value='';calcTool();document.getElementById('__tbProbe').textContent='LESTALE '+(__leOut===''&&document.getElementById('leOutput').value===''&&before!==''?'OK':'BAD out='+__leOut);"],
+    expect: ["LESTALE OK"],
+    ref: "第3批：先转换出非空结果，再清空输入 ⇒ 内部 __leOut、输出框必须同步清空，复制/下载不得再取陈旧结果。探针断言清空后 __leOut==='' 且上一轮确有结果（before!==''）；默认态 textarea 有示例文本，不命中空态串。",
+  },
+  {
+    slug: "it/date-duration",
+    inputs: { inc: "excl" },
+    clicks: ["function __setD(a,b){document.getElementById('d1').value=a;document.getElementById('d2').value=b;calcTool();return document.getElementById('result').innerHTML;}var rA=__setD('0099-01-01','0099-01-02');var rB=__setD('0001-01-01','0001-01-02');var rC=__setD('0100-02-28','0100-03-01');var ok=/\\b1\\b/.test(rA)&&rA.indexOf('无效')<0&&/\\b1\\b/.test(rB)&&rB.indexOf('无效')<0&&/\\b1\\b/.test(rC)&&rC.indexOf('无效')<0;document.getElementById('__tbProbe').textContent='DYEAR '+(ok?'OK':'BAD '+rA+'|'+rB+'|'+rC);"],
+    expect: ["DYEAR OK"],
+    ref: "第3批：早年份不走 Date 两位年偏移路径——0099、0001 相邻日差 1 天；0100 非闰年，02-28→03-01 差 1 天。旧实现 new Date(99,…) 被映射到 1999 后校验失败报无效。默认 2026-01-01/2026-08-24 不含这些年份 ⇒ 零逃生。",
+  },
+  {
+    slug: "it/hash-multi",
+    inputs: {},
+    clicks: ["document.getElementById('input').value='';document.getElementById('al_crc32').checked=true;document.getElementById('al_md5').checked=false;document.getElementById('al_sha1').checked=false;document.getElementById('al_sha256').checked=false;document.getElementById('al_sha512').checked=false;calc();"],
+    expect: ["CRC32 00000000"],
+    ref: "第3批：空字符串是合法输入，CRC32(\"\")=00000000（ISO-HDLC 标准空串校验值）；旧实现输入为空直接退出，无法计算空文本摘要。桩内无 SubtleCrypto，只开纯 JS 的 CRC32；默认输入 Hello ToolBox 不产生 00000000。",
+  },
+  {
+    slug: "it/poisson-distribution",
+    inputs: { lambda: "3", k: "2.5" },
+    clicks: ["calculate()"],
+    expect: ["k 必须为 ≥ 0 的非负整数"],
+    ref: "第3批：k 必须严格校验为非负整数，小数不得被 parseInt 静默截断；旧实现 parseInt(2.5)=2 按整数 2 继续计算。默认 k=2 为整数，不命中该错误提示 ⇒ 零逃生。",
+  },
+  {
+    slug: "it/poisson-distribution",
+    inputs: { lambda: "300", k: "300" },
+    clicks: ["calculate();var o=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='POIBIG '+(o.indexOf('λ 较大')>=0&&o.indexOf('NaN')<0&&o.indexOf('Infinity')<0?'OK':'BAD '+o.slice(0,120));"],
+    expect: ["POIBIG OK"],
+    ref: "第3批：λ=300 超过精确递推稳定区间，PMF 走对数域、累积概率走正态近似（连续性修正），页面明示近似口径；不得逐项组合数循环卡死，也不得出现 NaN/Infinity。默认 λ=3 不触发近似分支 ⇒ 零逃生。",
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）

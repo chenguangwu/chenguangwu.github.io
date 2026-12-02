@@ -126,6 +126,7 @@
     <li><b>口径</b>：是否包含起始日会影响结果，需明确“相差天数”与“间隔夜数”的定义。</li>
     <li><b>时区</b>：按本地时区还是 UTC 计算会改变结果；跨夏令时的地区尤其需要注意。</li>
     <li><b>闰年</b>：能被 4 整除且不被 100 整除，或能被 400 整除的年份为闰年。</li>
+    <li><b>年份范围</b>：支持公历 0001–9999 年，按 proleptic Gregorian 历逐段推算（不经过浏览器 Date 的两位年偏移）；民国纪、公元前等非公历纪年请先换算为公历年。</li>
   </ul>
 </div>
 
@@ -244,14 +245,39 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function escH(s){var d=document.createElement('div');const __g1=s==null?'':String(s);d.textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));return d.innerHTML;}
 function dataGrid(rows){rows=Array.isArray(rows)?rows:[];let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){function parts(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s).trim());return m?[+m[1],+m[2],+m[3]]:null;}
-function pdate(s){var p=parts(s);if(!p)return null;var d=new Date(p[0],p[1]-1,p[2]);return (d.getFullYear()===p[0]&&d.getMonth()===p[1]-1&&d.getDate()===p[2])?d:null;}
+function isLeapY(y){return (y%4===0&&y%100!==0)||y%400===0;}
+function dim(y,m){return [31,(isLeapY(y)?29:28),31,30,31,30,31,31,30,31,30,31][m-1];}
+function validParts(p){return !!p&&p[0]>=0&&p[0]<=9999&&p[1]>=1&&p[1]<=12&&p[2]>=1&&p[2]<=dim(p[0],p[1]);}
+// Howard Hinnant 公历日序（proleptic Gregorian），1970-01-01 = 0；不经过 Date 两位年偏移路径
+function civilToDays(y,m,d){
+  y-=m<=2?1:0;
+  var era=Math.floor((y>=0?y:y-399)/400);
+  var yoe=y-era*400;
+  var doy=Math.floor((153*(m+(m>2?-3:9))+2)/5)+d-1;
+  var doe=yoe*365+Math.floor(yoe/4)-Math.floor(yoe/100)+doy;
+  return era*146097+doe-719468;
+}
+function daysToCivil(z){
+  z+=719468;
+  var era=Math.floor((z>=0?z:z-146096)/146097);
+  var doe=z-era*146097;
+  var yoe=Math.floor((doe-Math.floor(doe/1460)+Math.floor(doe/36524)-Math.floor(doe/146096))/365);
+  var y=yoe+era*400;
+  var doy=doe-(365*yoe+Math.floor(yoe/4)-Math.floor(yoe/100));
+  var mp=Math.floor((5*doy+2)/153);
+  var d=doy-Math.floor((153*mp+2)/5)+1;
+  var m=mp<10?mp+3:mp-9;
+  if(m<=2)y+=1;
+  return {y:y,m:m,d:d};
+}
+function pdate(s){var p=parts(s);if(!validParts(p))return null;return {p:p,days:civilToDays(p[0],p[1],p[2])};}
 var v1=String(document.getElementById('d1').value).trim(), v2=String(document.getElementById('d2').value).trim();
 var html='<div class="result-title">相差</div>';
 if(!parts(v1)||!parts(v2)){html+='<p style="color:#B91C1C;">⚠️ 请按 YYYY-MM-DD 格式填写两个日期。</p>';const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));return;}
 var a=pdate(v1), b=pdate(v2);
 if(!a||!b){html+='<p style="color:#B91C1C;">⚠️ 日期无效：请填写真实存在的日历日期（如 2026-02-30 不存在）。</p>';const __g2b=html;document.getElementById('result').innerHTML=(typeof __g2b==='number'?(isFinite(__g2b)?__g2b:'—'):String(__g2b).replace(/Infinity|NaN/g,'—'));return;}
-if(b<a){html+='<p style="color:#B91C1C;">⚠️ 结束日期早于开始日期，请调换起止日期。</p>';const __g2c=html;document.getElementById('result').innerHTML=(typeof __g2c==='number'?(isFinite(__g2c)?__g2c:'—'):String(__g2c).replace(/Infinity|NaN/g,'—'));return;}
-var diff=Math.round((b-a)/86400000);
+if(b.days<a.days){html+='<p style="color:#B91C1C;">⚠️ 结束日期早于开始日期，请调换起止日期。</p>';const __g2c=html;document.getElementById('result').innerHTML=(typeof __g2c==='number'?(isFinite(__g2c)?__g2c:'—'):String(__g2c).replace(/Infinity|NaN/g,'—'));return;}
+var diff=b.days-a.days;
 var inc=document.getElementById('inc').value==='incl';
 var days=diff+(inc?1:0);
 var weeks=(days/7).toFixed(1);
@@ -275,11 +301,13 @@ if(!holidayInfo.ok||!makeupInfo.ok){
 var wm=document.getElementById('weekendMode').value;
 var workdays=0;
 for(var wi=0;wi<days;wi++){
-  var wd=new Date(a.getTime()); wd.setDate(wd.getDate()+wi);
-  var key=wd.getFullYear()+'-'+String(wd.getMonth()+1).padStart(2,'0')+'-'+String(wd.getDate()).padStart(2,'0');
+  var serial=a.days+wi;
+  var cc=daysToCivil(serial);
+  var key=String(cc.y).padStart(4,'0')+'-'+String(cc.m).padStart(2,'0')+'-'+String(cc.d).padStart(2,'0');
   if(makeupInfo.set[key]){workdays++;continue;}
   if(holidayInfo.set[key]) continue;
-  var dow=wd.getDay();
+  // 1970-01-01（serial 0）是周四（getDay=4），故星期几 = (serial+4) mod 7，0=周日
+  var dow=((serial+4)%7+7)%7;
   if(wm==='none'||(wm==='sun'&&dow!==0)||(wm==='sat-sun'&&dow!==0&&dow!==6)) workdays++;
 }
 html+='<div class="data-grid">';
