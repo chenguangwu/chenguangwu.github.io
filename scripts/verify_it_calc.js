@@ -337,6 +337,20 @@ const CASES = [
     ref: "第218批连续不同维度：3×2→2×3 再算，两次标题须分别随维度重建，__builtRows/Cols 回到 2/3。修复前同格数不重建 ⇒ t2 仍 3×2 ⇒ BAD。"
   },
   {
+    slug: "it/matrix-transpose",
+    inputs: { rows: "2", cols: "2" },
+    clicks: ['var diff=!sameCell("9007199254740992","9007199254740993");var eqStr=sameCell("1","1.0");var eqNum=sameCell("2","2");document.getElementById("__tbProbe").textContent=(diff&&eqStr&&eqNum)?"SYM OK":"SYM BAD";'],
+    expect: ["SYM OK"],
+    ref: "第B片：对称判定辅助 sameCell：超安全整数 9007199254740992 vs 9007199254740993 按原始字符串判不等（旧 Number 比较折成同一值误判对称）；安全整数域内 1 与 1.0 视为相等、2 与 2 相等。整页转置渲染由既有 746 批用例覆盖。",
+  },
+  {
+    slug: "it/matrix-transpose",
+    inputs: { rows: "2", cols: "2" },
+    clicks: ['build();document.getElementById("a0").value="1";document.getElementById("a1").value="2";document.getElementById("a2").value="3";document.getElementById("a3").value="4";calculate();document.getElementById("a0").value="99";__tbInvalidateTranspose();document.getElementById("__tbProbe").textContent=(__lastTransposeRaw===null&&__lastTranspose===null)?"CACHE OK":"CACHE BAD";'],
+    expect: ["CACHE OK"],
+    ref: "第B片：计算后再编辑单元格，旧转置缓存（复制/CSV 导出读取的 __lastTransposeRaw）必须失效；旧实现仅在尺寸失败时清 __lastTranspose，Raw 缓存残留可导出旧结果。",
+  },
+  {
     slug: "it/json-to-toml",
     inputs: { input: '{"d":"2023-02-31"}' },
     clicks: ["doToml();var q=String.fromCharCode(34),t=String(document.getElementById('output').textContent);document.getElementById('__tbProbe').textContent='UC224BAD1 '+((t.indexOf(q+'2023-02-31'+q)>=0&&t.indexOf('d = 2023-02-31')<0)?'OK':'BAD');"],
@@ -5048,6 +5062,20 @@ const CASES = [
     clicks: ["calculate()"],
     expect: ["行列数须为 1–6 的整数"],
     ref: "维度须为正整数：旧实现直接 `+value` 取 2.5，`build()` 只渲染 5 个 A 单元格，而 `getM` 按 rows=2.5 读 a4 时取到 null ⇒ 抛 `Cannot read properties of null`。修复后先校验 1–6 整数，非法即提示并 return。默认 3×3 正常计算，不含该提示。",
+  },
+  {
+    slug: "it/matrix-multiplier",
+    inputs: { ar: "1", ac: "1", br: "1", bc: "1" },
+    clicks: ['build();document.getElementById("a0").value="1e-11";document.getElementById("b0").value="1";calculate()'],
+    expect: ["1e-11"],
+    ref: "第B片：1×1 结果 1e-11×1=1e-11，旧 fmt 以 |x|<1e-12 判零且按 1e10 舍入，会显示 0；现小值走科学计数法保留真实小结果。",
+  },
+  {
+    slug: "it/matrix-multiplier",
+    inputs: { ar: "2", ac: "2", br: "2", bc: "2" },
+    clicks: ['build();document.getElementById("ar").value="3";calculate()'],
+    expect: ["尺寸已变更，请先点击「构建矩阵」再计算"],
+    ref: "第B片：先构建 2×2，再把 A 行数改成 3 而不重建；旧实现只查最后一个单元格是否存在，格数同为 6 时按新列数误读旧网格。现比对已构建维度，不一致即拦截。",
   },
   {
     slug: "it/calc-subnet",
