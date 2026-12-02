@@ -249,10 +249,13 @@ function __locState(){
  const v={};for(const id of ['a','b','C']){const x=Number(raw(id));if(!Number.isFinite(x))return {error:__locEn()?'Inputs must be finite numbers.':'输入必须是有限数值。'};v[id]=x;}
  if(v.a<=0||v.b<=0)return {error:__locEn()?'Sides a and b must both be greater than 0.':'边长 a、b 都必须大于 0。'};
  if(!(v.C>0&&v.C<180))return {error:__locEn()?'The included angle C must be between 0° and 180° (exclusive); a degenerate triangle is not accepted.':'夹角 C 必须在 0° 与 180° 之间（不含端点）；退化三角形不接受。'};
- const C=v.C*Math.PI/180, c=Math.sqrt(v.a*v.a+v.b*v.b-2*v.a*v.b*Math.cos(C));
- const cosA=(v.b*v.b+c*c-v.a*v.a)/(2*v.b*c), cosB=(v.a*v.a+c*c-v.b*v.b)/(2*v.a*c);
- const deg=x=>Math.acos(Math.max(-1,Math.min(1,x)))*180/Math.PI;
- return {a:v.a,b:v.b,Cdeg:v.C,c:c,area:v.a*v.b*Math.sin(C)/2,Adeg:deg(cosA),Bdeg:deg(cosB)};
+ const C=v.C*Math.PI/180;
+ // 半角式求 c：避免 (a²+b²−2ab·cosC) 在 C≈0 时灾难性抵消得到 0
+ const c=Math.sqrt((v.a-v.b)*(v.a-v.b)+4*v.a*v.b*Math.sin(C/2)*Math.sin(C/2));
+ // atan2 稳定求角，避免近零 c 下除零产生 NaN
+ const Adeg=Math.atan2(v.a*Math.sin(C), v.b-v.a*Math.cos(C))*180/Math.PI;
+ const Bdeg=180-v.C-Adeg;
+ return {a:v.a,b:v.b,Cdeg:v.C,c:c,area:v.a*v.b*Math.sin(C)/2,Adeg:Adeg,Bdeg:Bdeg};
 }
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
