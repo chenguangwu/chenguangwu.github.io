@@ -378,14 +378,14 @@ function p1Batch61To100StaticChecks() {
   const patEn = JSON.parse(rd("i18n/tools/en/design/pattern-generator.json"));
   return [
     { name: "P1b SVG→PNG 复制回退使用入参快照防清空/取新", ok: /var snapshot=lastDataURL;/.test(stp) && /__stpFallbackCopy\(snapshot\)/.test(stp) },
-    { name: "P1b SVG预览 剥注释并按 localName 接受前缀根", ok: sv.includes("var scan=src.replace(/<!--[\\s\\S]*?-->/g,'');") && sv.includes("root.localName") },
+    { name: "P1b SVG预览 屏蔽注释并接受命名空间前缀根", ok: sv.includes("var masked=src.replace(/<!--[\\s\\S]*?-->/g,function(m){return m.replace(/./g,' ');})") && /rootName!=='svg'/.test(sv) },
     { name: "P1b DPI 密度历史与快照校验观看距离为正", ok: /__dpiPos\(\+item\.viewDist\)/.test(dpi) && /num\(snap\.viewDist3\)/.test(dpi) },
     { name: "P1b 旋转器预设按数值匹配容忍 90.0/90", ok: /rawOk&&Number\(o\.value\)===rawNum/.test(rot) },
     { name: "P1b 转换器无效值守卫排除用户文件名片段", ok: /__guardText/.test(ifc) && /replace\(\/<div class="file-name">/.test(ifc) },
     { name: "P1b 转换器被移除槽位回调仍结算批次汇总", ok: (ifc.match(/settle\(\); return;/g) || []).length >= 4 },
     { name: "P1b 配色提取补读取/解码失败提示", ok: /reader\.onerror[\s\S]*?图片读取失败/.test(pe) && /previewImg\.onerror[\s\S]*?图片解码失败/.test(pe) },
     { name: "P1b 字体收藏回读比对落盘且删除校验保存返回", ok: /localStorage\.getItem\(FAV_KEY\) === payload/.test(fp) && /function removeFav\(i\)\{[\s\S]*?if\(!saveFavorites\(favs\)\)/.test(fp) },
-    { name: "P1b 无障碍自评文案限定所勾选项局部、非整体认证", ok: /局部自评参考/.test(det29) && !/自动判定合规等级/.test(det29) && /(不等同整体合规认证|非整体合规判定|不作为整体合规认证)/.test(det29) },
+    { name: "P1b 无障碍自评文案限定所选项局部、非整页审核", ok: /结果为局部自评，不替代完整页面审核或认证/.test(det29) && !/自动判定合规等级/.test(det29) },
     { name: "P1b 材料检测胶粘剂/涂料描述限定已核两项", ok: /仅就本页所核的 VOC 与苯系物两项对照限值/.test(det28) && /结果仅针对已核项目/.test(det28) },
     { name: "P1b 宽高比原始串回读拒绝舍入超界整数", ok: /function __photoPixel\(raw\)/.test(aspect) && /String\(n\)!==raw/.test(aspect) },
     { name: "P1b 头像英文描述不再承诺 SVG 导出", ok: !/download PNG or SVG/.test(avatar) && /copy the Base64 Data URL/.test(avatar) },
