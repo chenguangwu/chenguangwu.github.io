@@ -80,6 +80,7 @@ const CASES = [
   "expect": ["SK715C OK"],
   "ref": "反算缩水率清空：旧实现同样按 0 处理并给出应裁剪尺寸；现拦截。"
 },
+{ slug:"textile/shrinkage", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/shrinkage.html','utf8');var ti=h.indexOf('function __shrinkageExport()');var seg=h.slice(ti,ti+700);var ok=seg.indexOf(\"currentMode==='reverse'\")>=0&&seg.indexOf('请输入')>=0&&seg.indexOf('modeName')>=0;var tool=h.indexOf('导出当前结果 CSV')>=0;document.getElementById('__tbProbe').textContent='SKEXP '+(ok&&tool?'OK':'BAD');"], expect:["SKEXP OK"], ref:"缩水修正：导出入口上移到两模式共享工具栏，随当前模式取结果；无效/空结果拦截导出，不导出另一模式旧结果。" },
 {
   "slug": "textile/shrinkage",
   "clicks": ["var t=String(document.getElementById('resultReverse').innerHTML);document.getElementById('__tbProbe').textContent='SK715D '+((t.indexOf('需裁剪')>=0)?'OK':'BAD');"],
