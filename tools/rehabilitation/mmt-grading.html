@@ -275,7 +275,7 @@
 var mmtData = [
   { grade: 0, name: '零', eng: 'Zero', desc: '无可观察到的肌肉收缩', func: '完全瘫痪，无任何肌肉收缩', pct: '0%', color: '#B91C1C', training: '被动关节活动度训练，神经肌肉电刺激' },
   { grade: 1, name: '微', eng: 'Trace', desc: '有微弱肌肉收缩，但无关节运动', func: '可触及或可见肌肉收缩，但不能产生关节运动', pct: '10%', color: '#92400E', training: '主动尝试收缩训练，肌电生物反馈，电刺激' },
-  { grade: 2, name: '差', eng: 'Poor', desc: '去重力位下可完成全范围活动', func: '在消除重力体位下能完成关节全范围运动', pct: '30%', color: '#92400E', training: '去重力位主动运动，滑板辅助运动' },
+  { grade: 2, name: '差', eng: 'Poor', desc: '去重力位下可完成全范围活动', func: '在消除重力体位下能完成关节全范围运动', pct: '25%', color: '#92400E', training: '去重力位主动运动，滑板辅助运动' },
   { grade: 3, name: '可', eng: 'Fair', desc: '抗重力位下可完成全范围活动', func: '抗重力体位下能完成关节全范围运动，但不能抗外加阻力', pct: '50%', color: '#1D4ED8', training: '抗重力主动运动，逐渐增加阻力训练' },
   { grade: 4, name: '良', eng: 'Good', desc: '抗重力及中度阻力下完成全范围活动', func: '能抗重力及中等程度外加阻力完成全范围运动', pct: '75%', color: '#065F46', training: '渐进抗阻训练，等长收缩训练' },
   { grade: 5, name: '正常', eng: 'Normal', desc: '抗重力及最大阻力下完成全范围活动', func: '能抗重力及最大外加阻力完成全范围运动', pct: '100%', color: '#065F46', training: '维持性力量训练，功能性训练' }
@@ -344,10 +344,11 @@ function saveRecord() {
     side: side || '未指定'
   });
   if (records.length > 100) records = records.slice(0, 100);
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(records)); } catch(e) {}
+  var saved=false;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(records)); saved=true; } catch(e) {}
   renderHistory();
   try { __emrData(); } catch(e) {}
-  ToolBox.showToast(i18nText(), 'success');
+  ToolBox.showToast(saved ? i18nText() : '记录未保存：浏览器本地存储不可用，请导出备份', saved ? 'success' : 'error');
 }
 
 function renderHistory() {
@@ -361,9 +362,9 @@ function renderHistory() {
   records.forEach(function(r) {
     var d = mmtData[r.grade];
     html += '<div class="history-item" style="cursor:default;">';
-    html += '<div class="time">' + r.date + '</div>';
-    var where = [r.side && r.side !== '未指定' ? r.side : '', r.muscle || '未指定'].filter(Boolean).join(' ');
-    html += '<div class="summary">' + where + ' ｜ 肌力 ' + r.grade + '级（' + r.name + '）</div>';
+    html += '<div class="time">' + ToolBox.escHtml(String(r.date||'')) + '</div>';
+    var where = [r.side && r.side !== '未指定' ? r.side : '', r.muscle || '未指定'].filter(Boolean).map(function(x){return ToolBox.escHtml(String(x));}).join(' ');
+    html += '<div class="summary">' + where + ' ｜ 肌力 ' + ToolBox.escHtml(String(r.grade)) + '级（' + ToolBox.escHtml(String(r.name||'')) + '）</div>';
     html += '</div>';
   });
   const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('historyList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('historyList').innerHTML=__h3;
@@ -378,6 +379,9 @@ function clearHistory() {
 
 function resetSelection() {
   document.querySelectorAll('input[name="grade"]').forEach(function(r) { r.checked = false; });
+  window.__EMR_S = null;
+  var side=document.getElementById('sideSelect'); if(side) side.value='';
+  var muscle=document.getElementById('muscleInput'); if(muscle) muscle.value='';
   document.getElementById('resultBox').innerHTML = '<p style="color:var(--text-muted);">请选择肌力等级查看详细描述</p>';
 }
 
@@ -385,7 +389,7 @@ function __mmtExport(){
   if(typeof TBKit==='undefined')return;
   var en=TBKit.util.isEn();
   var rows=mmtData.map(function(d){
-    return ['Grade '+d.grade, en?d.eng:d.name, d.pct, en?(d.grade===0?'No contraction':d.grade===1?'Trace contraction, no motion':d.grade===2?'Full ROM gravity-eliminated':d.grade===3?'Full ROM against gravity':d.grade===4?'Full ROM against moderate resistance':'Full ROM against max resistance'):d.desc, d.func, d.training];
+    return ['Grade '+d.grade, en?d.eng:d.name, d.eng, d.pct, en?(d.grade===0?'No contraction':d.grade===1?'Trace contraction, no motion':d.grade===2?'Full ROM gravity-eliminated':d.grade===3?'Full ROM against gravity':d.grade===4?'Full ROM against moderate resistance':'Full ROM against max resistance'):d.desc, d.func, d.training];
   });
   document.querySelector('#mmtHidden tbody').innerHTML=rows.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td><td>'+r[4]+'</td><td>'+r[5]+'</td><td>'+r[6]+'</td></tr>';}).join('');
   TBKit.util.exportTable('#mmtHidden', en?'mmt-grading.csv':'肌力分级标准.csv');
