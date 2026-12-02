@@ -397,6 +397,7 @@ function switchTab(tab, btn){
   document.getElementById('tabKelly').classList.remove('active');
   document.getElementById('tabFixed').classList.remove('active');
   document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+  document.querySelectorAll('.input-error').forEach(function(e){e.classList.remove('input-error');});
   calc();
 }
 
@@ -409,7 +410,7 @@ function calc(){
 }
 
 function calcKelly(){
-    var __ig=__tbInputGuard(['winRate', 'winLossRatio', 'totalCapital', 'riskPerTrade', 'capital2', 'riskPct', 'entryPrice', 'stopPrice', 'targetPrice', 'feeRate'],["胜率（%）", "盈亏比（赢/亏）", "总资金（元）", "每笔风险资金（元）", "总资金（元）", "每笔风险比例（%）", "买入价", "止损价", "目标价", "手续费比例（%）"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+    var __ig=__tbInputGuard(['winRate', 'winLossRatio', 'totalCapital', 'riskPerTrade'],["胜率（%）", "盈亏比（赢/亏）", "总资金（元）", "每笔风险资金（元）"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 var winRate = getVal('winRate') / 100;
   var ratio = getVal('winLossRatio');
   var totalCapital = getVal('totalCapital');
@@ -501,7 +502,11 @@ function calcFixed(){
   var feePerShare = feeRate * (entry + stop);
   var perShareRiskNet = perShareRisk + feePerShare;
   var perShareProfit = target - entry;
-  var shares = Math.floor(riskAmount / perShareRiskNet); // 按整股向下取整
+  var riskShares = Math.floor(riskAmount / perShareRiskNet); // 按风险预算整股向下取整
+  // 现金账户资金约束：买入金额（含买入手续费）不得超过总资金；若需杠杆/融资属另一产品假设
+  var affordableShares = Math.floor(capital / (entry * (1 + feeRate)));
+  var cappedByCapital = riskShares > affordableShares;
+  var shares = Math.min(riskShares, affordableShares);
   if(!(shares > 0)){
     document.getElementById('statGrid').innerHTML='';
     document.getElementById('result').innerHTML='<p style="color:var(--danger);">按当前风险预算与止损距离，可买不足 1 股，请调大资金/风险比例或收窄止损距离。</p>';
@@ -560,6 +565,10 @@ function calcFixed(){
   } else if(positionPct > 100){
     html += '<div class="tip-box tip-warn">仓位超过总资金，需杠杆，注意爆仓风险。</div>';
   }
+  if(cappedByCapital){
+    html += '<div class="tip-box tip-warn">已按可用资金（现金账户）上限截断：风险预算可买 ' + ToolBox.formatNumber(riskShares, 0) + ' 股，总资金仅够 ' + ToolBox.formatNumber(shares, 0) + ' 股；若使用杠杆/融资，请另行确认购买力与维持担保比例。</div>';
+  }
+  html += '<p style="color:var(--text-muted);font-size:12px;">⚠️ 最大亏损为模型估算值，未计入跳空、滑点与流动性冲击。</p>';
   const __g11=html;document.getElementById('result').innerHTML=(typeof __g11==='number'?(isFinite(__g11)?__g11:'—'):String(__g11).replace(/Infinity|NaN/g,'—'));
 }
 

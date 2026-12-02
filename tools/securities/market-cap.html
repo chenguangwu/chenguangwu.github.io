@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="市值 = 股价 × 总股本。">Compute market capitalization from share price and total shares outstanding.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">上市公司总市值（本页代码口径）：总市值=股价×总股本（元）；联动量：亿元=市值÷10⁸、万元=市值÷10⁴、万亿元=市值÷10¹²、股数（亿股）=总股本÷10⁸。校验：无强校验，空值按 0 兜底。判据：无固定分级，股价与总股本任一变动均线性传导至市值，跨公司比较须同时核对股本口径。</div>
+      <div class="formula-eq">上市公司总市值（本页代码口径）：总市值=股价×总股本（元）；联动量：亿元=市值÷10⁸、万元=市值÷10⁴、万亿元=市值÷10¹²、股数（亿股）=总股本÷10⁸。校验：股价与总股本均为必填的有限数值，不能为负数；空值或非法输入时提示并中止，旧明细与图表同步清空，不导出上次结果。判据：无固定分级，股价与总股本任一变动均线性传导至市值，跨公司比较须同时核对股本口径。</div>
       <p class="formula-desc">市值 = 股价 × 总股本。</p>
     </div>
 
@@ -236,9 +236,13 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 /* TOOLBOX-REQ-GUARD */function __tbReq(ids,names){for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var v=el?el.value:'';if(v===''||v==null||!isFinite(parseFloat(v))){ToolBox.setResult('result','<p class="tip-error">请填写「'+names[i]+'」后再计算。</p>');return false;}}return true;}
+function clearMcAux(){
+  ['market_capTable','market_capDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function calcTool(){
-   if(!__tbReq(['price','shares'],['股价','总股本']))return;
+   if(!__tbReq(['price','shares'],['股价','总股本'])){clearMcAux();return;}
             const p=num('price'),s=num('shares');
+            if(p<0||s<0){ToolBox.setResult('result','<p style="color:var(--danger);">股价与总股本不能为负数。</p>');clearMcAux();return;}
             const __g1=dataGrid([
                 [(p*s/1e8).toFixed(2),'总市值 (亿元)'],
                 [(p*s).toFixed(0),'总市值 (元)'],
@@ -257,7 +261,7 @@ function __market_capExtras(){
     function __market_capRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var p=num('price'),s=num('shares');
-    if (!isFinite(__market_capNum('price')) || !isFinite(__market_capNum('shares'))) return;
+    if (!isFinite(__market_capNum('price')) || !isFinite(__market_capNum('shares')) || num('price')<0 || num('shares')<0) { clearMcAux(); return; }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#market_capTable',{
         head: en?['Item','Value']:['项目','数值'],
