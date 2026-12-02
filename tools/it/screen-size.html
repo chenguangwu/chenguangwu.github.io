@@ -200,11 +200,14 @@ function calc(){
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假评估结果
 var __numReq=['width','height','diagonal'];
 if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+scQ('请填写必要的输入参数后再计算','Please fill in the required inputs before calculating')+'</p>';return;}
-  var w = parseInt(document.getElementById('width').value, 10);
-  var h = parseInt(document.getElementById('height').value, 10);
-  var diag = parseFloat(document.getElementById('diagonal').value);
-  if(isNaN(w) || w <= 0 || isNaN(h) || h <= 0 || isNaN(diag) || diag <= 0){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+scQ('请输入有效的正数','Enter valid positive numbers')+'</p>';
+  var wRaw=String(document.getElementById('width').value||'').trim();
+  var hRaw=String(document.getElementById('height').value||'').trim();
+  var diagRaw=String(document.getElementById('diagonal').value||'').trim();
+  var w = parseInt(wRaw, 10);
+  var h = parseInt(hRaw, 10);
+  var diag = parseFloat(diagRaw);
+  if(!/^\d+$/.test(wRaw)||w<=0||!/^\d+$/.test(hRaw)||h<=0||!/^-?\d+(\.\d+)?$/.test(diagRaw)||isNaN(diag)||diag<=0){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+scQ('宽/高需为正整数，对角线需为有效正数','Width/height must be positive integers; the diagonal must be a valid positive number')+'</p>';
     return;
   }
   var diagPx = Math.sqrt(w * w + h * h);
@@ -221,6 +224,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
 
   var viewRaw = String((document.getElementById('viewDist')||{}).value || '').trim();
   var viewCm = parseFloat(viewRaw);
+  var viewInvalid = viewRaw!=='' && (isNaN(viewCm)||viewCm<=0);
   var viewIn = (!isNaN(viewCm) && viewCm > 0) ? viewCm / 2.54 : null;
   var html = '<p>'+scQ('分辨率：','Resolution: ')+'<strong>' + w + ' × ' + h + '</strong>（' + mp.toFixed(2) + ' MP）</p>';
   html += '<p>'+scQ('对角线：','Diagonal: ')+'<strong>' + diag + scQ(' 英寸',' in')+'</strong></p>';
@@ -237,6 +241,8 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   if(viewIn){
     var ppd = ppi * viewIn * Math.PI / 180;
     html += '<div class="tip-box tip-info" style="margin-top:8px;">'+scQ('按观看距离 '+viewCm+' cm 估算：角像素密度约 <strong>'+ppd.toFixed(1)+' 像素/度</strong>。该值随距离线性变化；60 像素/度仅是常见视力下的粗略参考，不构成清晰度结论。','At '+viewCm+' cm viewing distance: about <strong>'+ppd.toFixed(1)+' pixels per degree</strong>. This scales linearly with distance; 60 px/degree is only a rough reference for common vision, not a sharpness verdict.')+'</div>';
+  } else if(viewInvalid){
+    html += '<div class="tip-box tip-info" style="margin-top:8px;">'+scQ('观看距离无效：需为大于 0 的数字（cm），已忽略该项；只报告 PPI、点距与物理尺寸。','Invalid viewing distance: enter a positive number (cm); it was ignored. Only PPI, dot pitch and physical size are reported.')+'</div>';
   } else {
     html += '<div class="tip-box tip-info" style="margin-top:8px;">'+scQ('未填写观看距离：只报告 PPI、点距与物理尺寸，不做清晰度结论。PPI 相同的手机与电视，因观看距离不同，主观清晰度可能完全不同。','No viewing distance entered: only PPI, dot pitch and physical size are reported, with no sharpness verdict. A phone and a TV with the same PPI can look very different because of viewing distance.')+'</div>';
   }
