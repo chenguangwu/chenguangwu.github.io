@@ -311,6 +311,20 @@ const CASES = [
 }
 ,
 {
+  "slug": "chemical/mixture-ratio",
+  "clicks": ["cur='dilute';renderModes();renderParams();document.getElementById('c1').value='95';document.getElementById('v1').value='500';document.getElementById('c2').value='0';calc();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
+  "expect": ["目标浓度须大于 0"],
+  "ref": "稀释目标浓度为 0 无法靠加溶剂达到，不得除零得无穷大；c2=0 被拦截并提示目标浓度须大于 0。"
+}
+,
+{
+  "slug": "chemical/mixture-ratio",
+  "clicks": ["cur='alcohol';renderModes();renderParams();document.getElementById('al1').value='150';document.getElementById('v1').value='500';document.getElementById('al2').value='120';calc();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
+  "expect": ["0–100%"],
+  "ref": "酒精原/目标体积分数超出 0–100% 必须拦截；150%/120% 不得给出加水量方案。"
+}
+,
+{
   "slug": "chemical/molar-mass",
   "clicks": ["document.getElementById('formula').value='CuSO4·5H2O';document.getElementById('mass').value='249.685';calc();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
   "expect": ["249.682 g/mol", "Cu × 1", "H × 10"],
