@@ -301,6 +301,12 @@ async function main() {
 { slug:"welding/speed-voltage-current", inputs:{thickness:"70"}, expect:["仅覆盖 1–60 mm"], ref:"超适用范围：70mm 超出固定线性经验模型，旧实现照算 2800A 级电流；现明确拒绝并指向 PQR/试焊。" },
 { slug:"welding/speed-voltage-current", inputs:{thickness:"30",material:"carbon",position:"PA",method:"GMAW"}, expect:["经验参考焊丝直径", "1.6"], ref:"焊材按方法区分：GMAW 30mm 旧实现按板厚给 5.0mm“焊丝/焊条”，实际气保焊丝无此规格；现 GMAW/FCAW 给 1.6mm 焊丝并改标签。" },
 { slug:"welding/speed-voltage-current", inputs:{thickness:"30",material:"carbon",position:"PA",method:"SMAW"}, expect:["经验参考焊条直径", "5"], ref:"SMAW 30mm 仍给 5.0mm 焊条，但标签明确为焊条，不再与焊丝混用。" },
+{ slug:"welding/pressure-weld", inputs:{rpm:"800",force:"15",speed:"3",shoulder:"18",mu:""}, expect:["摩擦系数均须填写"], ref:"摩擦系数留空：旧 readInputs 把空值置 0 且 calc 不查 valid，仍输出 Q=0、20℃；现缺失即停止，不给结论。" },
+{ slug:"welding/pressure-weld", inputs:{rpm:"800",force:"15",speed:"3",shoulder:"18",mu:"-0.2"}, expect:["摩擦系数 μ 须在 0–1"], ref:"负摩擦系数：旧实现产生负 Q 与负线能量；现拒绝 0–1 之外的值。" },
+{ slug:"welding/pressure-weld", inputs:{rpm:"800",force:"15",speed:"3",shoulder:"18",mu:"0"}, expect:["μ=0，摩擦产热为 0", "简化峰值温度粗估"], ref:"零摩擦系数是合法输入但无产热：现仍计算并明确标注 μ=0 仅示意，旧版无任何说明；温度标签也改为仅铝合金粗估。" },
+{ slug:"welding/jiguanghanjieguangbanjisuan", inputs:{power:"2000",defocus:"",m2:"1.2",focal:"120",lambda:"1070",beamD:"9"}, expect:["离焦量请显式填 0"], ref:"离焦留空：旧 readInputs 将空值置 0、按焦点计算并判焊接模式，与实际零离焦混淆；现要求显式填 0。" },
+{ slug:"welding/jiguanghanjieguangbanjisuan", inputs:{power:"2000",defocus:"0",m2:"0.8",focal:"120",lambda:"1070",beamD:"9"}, expect:["M² 1–10"], ref:"M²<1 非物理：旧校验 M2<1 已拒绝，但无 M² 上限；现明确 1–10 并给出范围提示。" },
+{ slug:"welding/jiguanghanjieguangbanjisuan", inputs:{power:"2000",defocus:"-2",m2:"1.2",focal:"120",lambda:"1070",beamD:"9"}, clicks:["calc();var t=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='LASER '+((t.indexOf('非实际模式判定')>=0&&t.indexOf('未计像差')>=0)?'OK':'BAD');"], expect:["LASER OK"], ref:"模式改区间提示：旧版直接输出“深熔焊（匙孔）/热传导焊”作焊接模式判定；现标明按固定阈值仅作理论倾向，并声明未计像差/吸收率/速度等。" },
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });
