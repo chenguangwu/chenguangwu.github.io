@@ -136,7 +136,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="按体重换算对乙酰氨基酚混悬液体积。">Compute the single antipyretic dose in millilitres from a child's weight and the suspension concentration, with minimum and maximum dosing interval warnings included.</p>
     <div class="input-row"><label for="weight">体重 kg</label><input type="number" id="weight" value="15" step="any" oninput="calc()" placeholder="如 15"></div>
     <div class="input-row"><label for="age">年龄 岁（0–18，选填；可填小数，0.25 = 3 月龄）</label><input type="number" id="age" value="4" step="any" min="0" max="18" oninput="updateWeightHint();calc()" placeholder="如 4（0–18；2 月龄填 0.17）"></div>
-    <div class="input-row"><label for="sex">性别</label><select id="sex" onchange="updateWeightHint()"><option value="boy">男</option><option value="girl">女</option></select></div>
+    <div class="input-row"><label for="sex">性别</label><select id="sex" onchange="updateWeightHint();calc()"><option value="boy">男</option><option value="girl">女</option></select></div>
     <div id="refWeightBox" style="font-size:13px;color:var(--text-muted);margin:2px 0 8px;"></div>
     <div class="input-row"><label for="dose">剂量 mg/kg</label><input type="number" id="dose" value="15" step="any" oninput="calc()" placeholder="如 15"></div>
     <div class="input-row"><label for="conc">浓度 mg/mL</label><input type="number" id="conc" value="32" step="any" oninput="calc()" placeholder="如 32"></div>
@@ -155,7 +155,7 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">单次药量(mL) = min(体重(kg) × 单次剂量(mg/kg), 1000 mg) ÷ 药液浓度(mg/mL)；日总量上限 = min(体重 × 60 mg/kg, 4000 mg)，日上限次数 = min(floor(日总量上限 ÷ 单次药量对应 mg), 6)（单次 ≤1000 mg、24h 总量 ≤60 mg/kg 且 ≤4 g，每 4–6 小时一次、最多 6 次）。校验：体重、剂量、浓度三项必填，非法值按 0；年龄选填，可填小数（0.25 = 3 月龄），＜3 月龄时拒绝计算并提示就医，≤6 月龄给出医师评估提示。判据：结果供核对医嘱/说明书使用，儿童用药以实际药液规格与医嘱为准。</div>
+    <div class="formula-eq">单次药量(mL) = min(体重(kg) × 单次剂量(mg/kg), 1000 mg) ÷ 药液浓度(mg/mL)；日总量上限 = min(体重 × 60 mg/kg, 4000 mg)，日上限次数 = min(floor(日总量上限 ÷ 单次药量对应 mg), 6)（单次 ≤1000 mg、24h 总量 ≤60 mg/kg 且 ≤4 g，每 4–6 小时一次、最多 6 次）。校验：体重、剂量、浓度三项必填且须为正数，为 0、负数或非数时停止输出给药量；年龄选填，可填小数（0.25 = 3 月龄），＜3 月龄时拒绝计算并提示就医，≤6 月龄给出医师评估提示。判据：结果供核对医嘱/说明书使用，儿童用药以实际药液规格与医嘱为准。</div>
     <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">对乙酰氨基酚每日上限 60 mg/kg（≥3 月龄：10–15 mg/kg/次，q4–6h；按 15 mg/kg/次计 24h 不超过 4 次，按 10 mg/kg/次计不超过 6 次，且日总量 ≤60 mg/kg 与成人 4 g/日），请遵说明书。</p>
   </div>
 </div>
@@ -359,11 +359,19 @@ function updateWeightHint() {
 updateWeightHint();
 function copyResult() {
   const txt = document.getElementById('result').innerText;
-  if (!txt) return;
-  navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {
-    const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
-    ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-  });
+  if (!txt || /请填写|不能为 0|不能为负|就医|核对/.test(txt)) return;
+  function fallback(){
+    try{
+      const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      if(ToolBox.toast) ToolBox.toast('已复制结果');
+    }catch(e){ if(ToolBox.toast) ToolBox.toast('复制失败，请手动复制'); }
+  }
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(fallback);
+    }else{ fallback(); }
+  }catch(e){ fallback(); }
 }
 calc();
 

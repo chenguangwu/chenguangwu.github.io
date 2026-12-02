@@ -222,32 +222,41 @@
 </div>
 <script>
 function calc(){
-  const dvt = +document.getElementById('dvt').value || 0;
-  const pe = +document.getElementById('pe').value || 0;
-  const hr = +document.getElementById('hr').value || 0;
-  const imm = +document.getElementById('imm').value || 0;
-  const dvt_hist = +document.getElementById('dvt_hist').value || 0;
-  const hem = +document.getElementById('hem').value || 0;
-  const cancer = +document.getElementById('cancer').value || 0;
-  const _raw=['dvt','pe','hr','imm','dvt_hist','hem','cancer'].map(id=>document.getElementById(id).value);
-  if(_raw.some(v=>String(v).trim()===''||!isFinite(+v))){
+  const ids=['dvt','pe','hr','imm','dvt_hist','hem','cancer'];
+  const raw=ids.map(id=>document.getElementById(id).value);
+  if(raw.some(v=>String(v).trim()===''||!isFinite(+v))){
     document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请逐项填写 Wells 评分后再判读。</p>';
     return;
   }
+  const vals=raw.map(v=>+v);
+  if(vals.some(v=>v<0)){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ 各项分值不能为负数，请核对后再判读。</p>';
+    return;
+  }
+  const [dvt,pe,hr,imm,dvt_hist,hem,cancer]=vals;
   let html = '';
   const __v0 = (dvt*3+pe*3+hr*1.5+imm*1.5+dvt_hist*1.5+hem+cancer);
-  html += `<p>评分：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(0)}</strong> 分</p>`;
+  const scoreText = Number.isInteger(__v0) ? String(__v0) : __v0.toFixed(1);
+  html += `<p>评分：<strong style="font-size:18px;color:var(--primary);">${scoreText}</strong> 分</p>`;
   const __v1 = ((()=>{const sc=dvt*3+pe*3+hr*1.5+imm*1.5+dvt_hist*1.5+hem+cancer;return sc<=1?"低度":(sc<=6?"中度":"高度");})());
   html += `<p>临床概率：<strong style="font-size:18px;color:var(--primary);">${__v1}</strong> </p>`;
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
-  if (!txt) return;
-  navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {
-    const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
-    ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-  });
+  if (!txt || /请核对|请逐项填写|只能填/.test(txt)) return;
+  function fallback(){
+    try{
+      const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      if(ToolBox.toast) ToolBox.toast('已复制结果');
+    }catch(e){ if(ToolBox.toast) ToolBox.toast('复制失败，请手动复制'); }
+  }
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(fallback);
+    }else{ fallback(); }
+  }catch(e){ fallback(); }
 }
 calc();
 
