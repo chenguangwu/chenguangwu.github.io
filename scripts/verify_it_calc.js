@@ -2168,6 +2168,19 @@ const CASES = [
   },
   {
     slug: "it/ipv6-converter",
+    inputs: { addr: "::ffff:192.0.2.1" },
+    clicks: ["calcTool()"],
+    expect: ["IPv4 映射混合表示：::ffff:192.0.2.1"],
+    ref: "卡85：映射地址除纯十六进制压缩外，给出点分十进制混合表示；旧态只输出纯十六进制，未提示映射地址的混合形式。",
+  },
+  {
+    slug: "it/ipv6-converter",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ipv6-converter.html','utf8');document.getElementById('__tbProbe').textContent='IPV6STALE '+(src.indexOf(\"addEventListener('input'\")>=0&&src.indexOf('__ipv6_converterExtras();')>=0?'OK':'BAD');"],
+    expect: ["IPV6STALE OK"],
+    ref: "卡85：地址输入变化即重算失效旧结果；导出前先记当前快照、无有效结果时提示而非导出旧历史；初始化默认结果补记一次历史。",
+  },
+  {
+    slug: "it/ipv6-converter",
     inputs: { addr: "64:ff9b::192.0.2.1" },
     clicks: ["calcTool()"],
     expect: ["压缩形式：64:ff9b::c000:201"],
@@ -3253,6 +3266,13 @@ const CASES = [
     ref: "INI 节中裸行 flag 是常见无值键（布尔标志），应解析为 flag 值为空串并与 x=1 共存。修复前 eq<0 直接 continue ⇒ 该行被丢弃，JSON 无 flag 键。默认示例各键均为 key=value，不命中。",
   },
   {
+    slug: "it/ini-parser",
+    inputs: { input: '{"section":{"x":1},"root":2}' },
+    clicks: ["jsonToIni()"],
+    expect: ["root = 2", "[section]"],
+    ref: "卡84：顶层标量须先于节输出，避免 root 被写在 [section] 之后、往返解析时误归该节；对象/数组值序列化为 JSON 字符串，不静默渲染成 [object Object]。",
+  },
+  {
     slug: "it/properties-parser",
     inputs: { input: "a=1\nb=two" },
     clicks: ["propsToJson()"],
@@ -3914,8 +3934,20 @@ const CASES = [
   {
     slug: "it/http-status",
     inputs: { search: "zzz" },
-    expect: ["No matching status code."],
-    ref: "反向锚：不存在的状态码 ⇒ 列表区落英文空态提示（默认示例列表非空，必不命中）。",
+    expect: ["无匹配状态码"],
+    ref: "卡82：中文态（runner 默认 isEn=false）搜索无匹配时应落中文空态；旧态动态插入的空态只写 data-zh、可见文本残留英文。英文态由 isEn 分支输出 No matching status code.。",
+  },
+  {
+    slug: "it/http-status",
+    clicks: ["var s302=statusCodes.find(function(x){return x.code===302;}),s308=statusCodes.find(function(x){return x.code===308;});document.getElementById('__tbProbe').textContent='REDIR '+((s302.descEn==='Found'&&s308.descEn==='Permanent Redirect'&&s302.descEn!=='307 Temporary Redirect'&&s308.descEn!=='Moved Permanently')?'OK':'BAD');"],
+    expect: ["REDIR OK"],
+    ref: "卡83：302 英文简述应为 Found、308 应为 Permanent Redirect；旧态 302 误写 307 Temporary Redirect、308 误写 Moved Permanently，搜索 307 会误命中 302。",
+  },
+  {
+    slug: "it/http-status",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/http-status.html','utf8');document.getElementById('__tbProbe').textContent='LANGREDRAW '+(src.indexOf(\"toolbox:langchange\")>=0?'OK':'BAD');"],
+    expect: ["LANGREDRAW OK"],
+    ref: "卡81：语言切换后主动重绘列表/图表/明细表；旧态无 langchange 监听，切换语言后已有列表说明与图表保留旧语言，直到再次搜索或切换筛选。",
   },
   {
     slug: "it/http-status",
@@ -11676,9 +11708,9 @@ const CASES = [
       "search": "abc123测试"
     },
     "expect": [
-      "No matching status code.\nabc123测试"
+      "无匹配状态码\nabc123测试"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"search\":\"abc123测试\"}，输出区含「No matching status code.\nabc123测试」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：卡82 后中文态空态落中文「无匹配状态码」；注入非默认输入{\"search\":\"abc123测试\"}，输出区含「无匹配状态码\nabc123测试」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "it/hypergeometric-distribution",
