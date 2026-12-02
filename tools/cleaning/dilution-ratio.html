@@ -508,8 +508,10 @@ function __dilution_ratioSnap(){
         if(v!==''&&v!=null) out[e.id]=v;
     }
     out['模式']=(currentMode==='preset'?'预设用途':'自定义比例');
+    out['__mode']=currentMode;
     var p=PRESETS.find(function(x){return x.id===currentPreset;})||PRESETS[0];
     out['用途/配方']=p.name;
+    out['__presetId']=p.id;
     return out;
 }
 function __dilution_ratioResText(){
@@ -549,6 +551,8 @@ function __dilution_ratioRender(keys,rk,en){
             try{
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
+                    if(k==='__mode'){currentMode=rec[k]==='custom'?'custom':'preset';continue;}
+                    if(k==='__presetId'){var pi=PRESETS.find(function(x){return x.id===rec[k];});if(pi)currentPreset=pi.id;continue;}
                     if(k==='模式'){currentMode=(rec[k]==='预设用途'?'preset':'custom');continue;}
                     if(k==='用途/配方'){var pp=PRESETS.find(function(x){return x.name===rec[k];});if(pp)currentPreset=pp.id;continue;}
                     var e=document.getElementById(k);
@@ -576,7 +580,7 @@ function __dilution_ratioExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__dilution_ratio_skip) return;
     var snap=__dilution_ratioSnap();
-    var keys=Object.keys(snap);
+    var keys=Object.keys(snap).filter(function(k){return !/^__/.test(k);});
     if(!keys.length) return;
     if(keys.length>12) keys=keys.slice(0,12);
     var res=__dilution_ratioResText();
@@ -596,7 +600,7 @@ function __dilution_ratioExtras(){
     }
     __dilution_ratio_last=now;
     var rec={};
-    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    for(var sk in snap) rec[sk]=snap[sk];
     rec[rk]=res;
     rec.__tbScore=__dilution_ratioScore(res);
     TBKit.history.record(rec);

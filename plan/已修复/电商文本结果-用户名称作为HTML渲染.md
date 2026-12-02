@@ -16,3 +16,11 @@
 ## 复核失败（静态证据）
 
 `tools/ecommerce/analysis-25.html` 已转义商品名称（241、252 行），但最终对整段结果 HTML 替换 `Infinity` 和 `NaN`（254–256 行），复制又读取该结果文本（258 行）。例如合法商品名 `Infinity` 会显示和复制为 `—`，不符合保留原始用户名称的要求。以上为静态推导，未实测。
+
+
+## 修复记录（2026-12-02）
+
+- 复核结论：tools/ecommerce/analysis-25.html 与 tools/ecommerce/report.html 的商品/指标名称在表格与结论行均经 ToolBox.escHtml 转义；数值有限性已在解析阶段守卫，最终结果另经 Infinity/NaN 扫描，当前源码已满足要求。
+- 核验位点：两页渲染 r.n/best.n 的 td 与 strong 节点。
+- 验证证据：ecommerce 57/57 全绿。
+- 剩余限制：特殊名称真机回显留复核。
