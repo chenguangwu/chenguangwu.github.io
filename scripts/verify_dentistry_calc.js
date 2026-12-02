@@ -21,6 +21,12 @@ const CASES = [
   ],
   "ref": "auto-restore"
 },
+{
+  "slug": "dentistry/alveolar-bone-loss",
+  "clicks": ["document.getElementById('remaining').value='15';document.getElementById('rootLen').value='10';calc();var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='ALVBAD '+((got==='')?'OK':'BAD '+got);"],
+  "expect": ["ALVBAD OK"],
+  "ref": "剩余骨高 15>根长 10 属错误态：复制须被同一校验拦截，剪贴板不得出现 −50% 吸收率或 150% 支持率。"
+},
   // 注：dentistry/analysis-11 已于 2026-09-19 改为 TOOLBOX-REDIRECT 存根（重定向到同义真工具），不再是工具页，用例移除。
 {
   "slug": "dentistry/bite-contact",
@@ -127,6 +133,12 @@ const CASES = [
   "ref": "auto-restore"
 },
 {
+  "slug": "dentistry/complete-denture",
+  "clicks": ["document.getElementById('rest').value='70';document.getElementById('occlusal').value='66';document.getElementById('targetFS').value='4';calc();var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='CDCPY '+((got.indexOf('VDO=66.0')>=0&&got.indexOf('67.0')<0)?'OK':'BAD '+got);"],
+  "expect": ["CDCPY OK"],
+  "ref": "目标间隙 4 mm：复制的推荐 VDO 须用 rest−4=66.0 mm，不得沿用固定 3 mm 得 67.0 mm；复制与主结果同一口径。"
+},
+{
   "slug": "dentistry/dental-arch-development",
   "inputs": {
     "age": "12",
@@ -138,6 +150,19 @@ const CASES = [
     "12岁"
   ],
   "ref": "auto-restore"
+},
+{
+  "slug": "dentistry/dental-arch-development",
+  "inputs": {
+    "age": "12",
+    "ucWidth": "28",
+    "lcWidth": "22",
+    "leeway": ""
+  },
+  "expect": [
+    "间隙未测量"
+  ],
+  "ref": "替牙间隙留空属未测状态，不得按 0 兜底成「间隙基本平衡」；须提示补充测量，已实测为 0 才走平衡分支。"
 },
 {
   "slug": "dentistry/gingival-index",
@@ -245,6 +270,12 @@ const CASES = [
     "27.62"
   ],
   "ref": "auto-restore"
+},
+{
+  "slug": "dentistry/root-canal-length",
+  "clicks": ["document.getElementById('xray').value='36';document.getElementById('mag').value='5';document.getElementById('file').value='20';document.getElementById('remain').value='1';document.getElementById('stoppoint').value='0';document.getElementById('safe').value='0';calc();var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='RCCPY '+((got.indexOf('27.62')>=0&&got.indexOf('34.29')<0)?'OK':'BAD '+got);"],
+  "expect": ["RCCPY OK"],
+  "ref": "同时提供插锉数据时，复制的实际牙长须取两法平均 27.62 mm，不得退回影像法单值 34.29 mm；复制与主结果同一计算入口。"
 },
 {
   "slug": "dentistry/salivary-flow",
