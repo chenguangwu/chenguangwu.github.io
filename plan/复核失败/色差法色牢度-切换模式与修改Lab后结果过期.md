@@ -9,3 +9,7 @@
 - 修复位点：`tools/textile/colorfastness.html`：`toggleLabInputs()` 切换模式后立即调用 `grade()` 重算；六个 Lab 输入加 `oninput="grade()"`，单项修改即时刷新；屏幕取色器输入经 `updateSwatch()` 同步重算。结果区始终对应当前有效输入，复制 `copyResult()` 用同一份 `computeLabs()` 现算快照，不再与页面旧结果脱节。
 - 验证证据：`scripts/verify_textile_calc.js` 用例 `CFMODE OK`；`node scripts/verify_textile_calc.js colorfastness` 3/3，全量 textile 98/98，静态 0/0。
 - 剩余限制：Lab 缺项/越界时 `grade()` 提示修正，不输出等级；完整真机交互由复核方覆盖。
+
+## 复核失败证据（静态）
+
+- `tools/textile/colorfastness.html:508-510,547-575,577-588` 的导出使用共享历史表，记录又有一秒限流；有效结果后短时间内修改 Lab，页面及复制可更新，而导出仍为上一条历史，未满足原卡复制与导出使用同一有效结果快照的要求。未运行浏览器。
