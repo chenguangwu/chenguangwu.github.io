@@ -2857,6 +2857,20 @@ const CASES = [
     ref: "IT-N282 反转义空白：未加引号的纯文本首尾空格须原样保留。旧实现无条件 trim() ⇒ `TRIM \"abc\"`（无空格）；修复后 ⇒ `TRIM \" abc \"`（前后各留 1 空格，collectStrings 折叠连续空白为单空格）。仅配对引号字面量才按边界剥引号。默认 O'Brien 样例不含首尾空格。",
   },
   {
+    slug: "it/sql-escape",
+    inputs: { input: "a\\tb" },
+    clicks: ["unesc();document.getElementById('__tbProbe').textContent='TAB '+JSON.stringify(document.getElementById('output').value);"],
+    expect: ["TAB \"a\\tb\""],
+    ref: "p4b 卡2：MySQL 反转义必须映射 \\t 为制表符；旧 switch 只认 n/r/0/Z，\\t 被原样留成字母 t。探针 JSON.stringify 把真制表符渲染为 \\t。",
+  },
+  {
+    slug: "it/sql-escape",
+    inputs: { input: "a\\bb" },
+    clicks: ["unesc();document.getElementById('__tbProbe').textContent='BSP '+JSON.stringify(document.getElementById('output').value);"],
+    expect: ["BSP \"a\\bb\""],
+    ref: "p4b 卡2：MySQL 反转义必须映射 \\b 为退格符（0x08）；旧实现遗漏，\\b 被留成字母 b。",
+  },
+  {
     slug: "it/text-to-binary",
     inputs: { input: "AB", encoding: "ascii" },
     expect: ["01000001 01000010"],
@@ -3662,6 +3676,12 @@ const CASES = [
     inputs: { md: "![cat](https://x/y.png)", showcode: "1" },
     expect: ['&lt;img src=&quot;https://x/y.png&quot; alt=&quot;cat&quot; loading=&quot;lazy&quot;&gt;'],
     ref: "独立复算：图片规则先于链接规则 ⇒ `<img src=\"https://x/y.png\" alt=\"cat\" loading=\"lazy\">`；代码面板再转义一次 ⇒ 期望串里的 &lt;/&quot; 形态。修复前输出 `!<a href=…>cat</a>`，不含 `<img`。默认示例无图片语法，不命中。",
+  },
+  {
+    slug: "it/markdown-to-html",
+    inputs: { md: "**hello** **world**", showcode: "1", compact: "compact" },
+    expect: ["&lt;/strong&gt; &lt;strong&gt;"],
+    ref: "p4b 卡1：压缩模式不得删除相邻行内元素间的语义空格；两个 strong 之间的空格须保留（修复前全局 >\\s+< 去掉空白，渲染成 helloworld）。代码面板转义后断言 `&lt;/strong&gt; &lt;strong&gt;` 含单个空格。",
   },
   {
     slug: "it/markdown-to-html",
@@ -8286,6 +8306,24 @@ const CASES = [
     clicks: ["var s='%PDF-1.7 /ByteRange [0 8000 9000 1200] /Contents <AABB>';var b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i)&255;window.FileReader=function(){this.onload=null;this.readAsArrayBuffer=function(){var ab=b.buffer;if(typeof this.onload==='function')this.onload({target:{result:ab}});};};globalThis.FileReader=window.FileReader;document.getElementById('file').files=[{size:b.length}];check();var h=String(document.getElementById('d_head').textContent||'');var c=String(document.getElementById('d_head').style.color||'');var n=String(document.getElementById('d_bytes').textContent||'');document.getElementById('__tbProbe').textContent='PDFH '+(h==='%PDF-1.7'&&c.indexOf('success')>=0&&n==='9200 bytes'?'OK':'BAD');"],
     expect: ["PDFH OK"],
     ref: "IT-N315/N316：旧代码用字节码 buf[5]/buf[6] 拼头（'%PDF-49.46'）且正则只认一位版本 ⇒ 合法 PDF 判红；覆盖长度用 br[4]-br[3] ⇒ 本例 -7800 bytes。修复后取前 8 字节原文并严格匹配 %PDF-x.y，覆盖长度按 ByteRange=[offset1 len1 offset2 len2] 取 len1+len2=8000+1200=9200 bytes（BigInt 防溢出）。probes 默认态不注入文件、不执行 clicks ⇒ 零逃生。",
+  },
+  {
+    slug: "it/pdf-signature-checker",
+    clicks: ["var s='%PDF-1.7 1 0 obj << /Type /Sig /ByteRange [0 80 100 20] /Contents <AABBCC> >> endobj';var b=new Uint8Array(s.length);for(var bi=0;bi<s.length;bi++)b[bi]=s.charCodeAt(bi)&255;window.FileReader=function(){this.onload=null;this.onerror=null;this.readAsArrayBuffer=function(){this.onload({target:{result:b.buffer}});};};globalThis.FileReader=window.FileReader;document.getElementById('file').files=[{size:b.length}];check();var r=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='PDFPAIR '+(r.indexOf('关联签名字典')>=0?'OK':'BAD');"],
+    expect: ["PDFPAIR OK"],
+    ref: "p4b 卡8：/ByteRange 与 /Contents 同属一个签名字典对象时才确认签名结构；本例为关联 Sig 字典，结论须定位到关联签名字典。",
+  },
+  {
+    slug: "it/pdf-signature-checker",
+    clicks: ["var s='%PDF-1.7 /Contents <AABB> /ByteRange [0 8000 9000 1200]';var b=new Uint8Array(s.length);for(var bi=0;bi<s.length;bi++)b[bi]=s.charCodeAt(bi)&255;window.FileReader=function(){this.onload=null;this.onerror=null;this.readAsArrayBuffer=function(){this.onload({target:{result:b.buffer}});};};globalThis.FileReader=window.FileReader;document.getElementById('file').files=[{size:b.length}];check();var r=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='PDFMIX '+(r.indexOf('孤立')>=0&&r.indexOf('检测到数字签名')<0?'OK':'BAD');"],
+    expect: ["PDFMIX OK"],
+    ref: "p4b 卡8：普通页面 /Contents 与不相关对象的 /ByteRange 分属不同对象时只能称孤立字节标记，不得确认存在签名；旧实现两项命中即报检测到数字签名。",
+  },
+  {
+    slug: "it/pdf-signature-checker",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/pdf-signature-checker.html','utf8');var n=(h.match(/req!==__pdfSigReq/g)||[]).length;var ok=h.indexOf('var __pdfSigReq=0')>=0&&n>=1&&h.indexOf('reader.onerror')>=0;document.getElementById('__tbProbe').textContent='PDFRACE '+(ok?'OK':'BAD'+n);"],
+    expect: ["PDFRACE OK"],
+    ref: "p4b 卡7：FileReader 读取须按请求序号失效旧结果，并补 onerror 读取失败提示；源断言请求计数器、失效检查与 onerror 处理器。",
   },
   {
     slug: "it/octal-encode",
@@ -14224,9 +14262,15 @@ const CASES = [
       "searchInput": "abc123测试"
     },
     "expect": [
-      "UPSERT\n共 0 项"
+      "UPSERT", "共 0 项"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"searchInput\":\"abc123测试\"}，输出区含「UPSERT\n共 0 项」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"searchInput\":\"abc123测试\"}，分类标签含 UPSERT 且计数归零「共 0 项」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。分类增减不要求两者相邻。"
+  },
+  {
+    slug: "it/mysql-cheatsheet",
+    clicks: ["var q=['JOIN','START TRANSACTION','COMMIT','ROLLBACK','CREATE INDEX','SHOW INDEX'];var miss=q.filter(function(x){return !COMMANDS.some(function(c){return c.cmd===x;});});document.getElementById('__tbProbe').textContent='MYSQLTX '+(miss.length===0?'OK':'BAD '+miss.join(','));"],
+    expect: ["MYSQLTX OK"],
+    ref: "p4b 卡3：COMMANDS 须收录 JOIN 关联、事务开始/提交/回滚、索引创建/查看条目；搜索可检索中英文关键词。修复前仅有正文 JOIN 算例，命令筛选无对应条目。"
   },
   {
     "slug": "it/matrix-transpose",
@@ -17557,6 +17601,12 @@ const CASES = [
     ref: "IT-N213 第227批：直接以 emoji 码点字母表调用 nanoid(100)，应产出 100 个完整 emoji（非 50 个 = 旧实现 id.length 按 UTF-16 码元计数提前停）。harness stub 的 radio.checked 恒 false，故直测核心函数而非走 UI。",
   },
   {
+    slug: "it/nanoid-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/nanoid-generator.html','utf8');var q=String.fromCharCode(39);var i=h.indexOf('label:'+q+'默认参数'+q);var j=h.indexOf('}},',i);var seg=h.slice(i,j>i?j+3:i+120);var ok=i>=0&&seg.indexOf('customAlpha')<0&&seg.indexOf('alphabet')>=0&&seg.indexOf(q+'url'+q)>=0;document.getElementById('__tbProbe').textContent='NPRESET '+(ok?'OK':'BAD');"],
+    expect: ["NPRESET OK"],
+    ref: "p4b 卡4：「默认参数」预设必须回到 URL 默认字符集（64 字符含 _ -），不得写入自定义字母表并自动勾选自定义；源片段断言默认预设段无 customAlpha、声明 alphabet=url。",
+  },
+  {
     slug: "it/markdown-table-generator",
     inputs: { cols: "1", rows: "1", align: "left", headerLine: "a\\|b", bodyLine: "a\\|b" },
     clicks: ["renderPreview()"],
@@ -18335,6 +18385,12 @@ const CASES = [
     "clicks": ["var q=String.fromCharCode(39),src=String(__pbkdf2Snap);var ok=src.indexOf('e.id==='+q+'password'+q)>=0&&src.indexOf('out[e.id]')>=0;document.getElementById('__tbProbe').textContent='PBKDF2PRIV '+(ok?'SAFE':'LEAK');"],
     "expect": ["PBKDF2PRIV SAFE"],
     "ref": "历史隐私回归：PBKDF2 口令原会写入本地历史；修复后跳过 password，仅保留密码长度。默认口令非空，长度字段可验证真实遍历。"
+  },
+  {
+    slug: "it/pbkdf2",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/pbkdf2.html','utf8');var n=(h.match(/req!==__pbkdf2Req/g)||[]).length;var ok=h.indexOf('var __pbkdf2Req=0')>=0&&n>=2&&h.indexOf('__pbkdf2Req++;')>=0;document.getElementById('__tbProbe').textContent='PBKDF2RACE '+(ok?'OK':'BAD'+n);"],
+    expect: ["PBKDF2RACE OK"],
+    ref: "p4b 卡6：异步派生须按请求序号失效旧请求；两次派生/清空后较早请求不得覆盖较新结果。源断言存在请求计数器、两处 await 后失效检查、clearAll 自增失效。",
   },
   {
     "slug": "it/des",
@@ -20911,6 +20967,12 @@ const CASES = [
     inputs: { domain: "probe.test", root: "/var/www/my site", port: "8080" },
     expect: ["root &quot;/var/www/my site&quot;;", "部署前请务必运行 nginx -t"],
     ref: "第813批：静态根目录含空格时输出必须带引号，否则 nginx 会把路径拆成 root 与多余参数导致配置错误。断言转义后的 `root \"/var/www/my site\";` 与 nginx -t 提示；旧实现输出裸路径 ⇒ 不命中。",
+  },
+  {
+    slug: "it/nginx-config-generator",
+    inputs: { domain: "probe.test", root: "/var/www/Infinity", port: "8080" },
+    expect: ["root /var/www/Infinity;"],
+    ref: "p4b 卡5：渲染只做 HTML 转义，配置字段原文保留；目录名含 Infinity 字样不得被替换成破折号。旧 escH 全局把 Infinity/NaN 替换为 —，root 指令变成 /var/www/—。",
   },
   {
     slug: "it/nginx-cheatsheet",

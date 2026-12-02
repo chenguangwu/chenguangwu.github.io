@@ -295,6 +295,7 @@ function generateSalt(){
   document.getElementById('salt').value=ab2hex(salt.buffer);
 }
 
+var __pbkdf2Req=0;
 async function derive(){
   var password=document.getElementById('password').value;
   var saltStr=document.getElementById('salt').value.trim();
@@ -302,11 +303,13 @@ async function derive(){
   var iters=parseInt(document.getElementById('iterations').value);
   var keyLen=parseInt(document.getElementById('keyLength').value);
   var fmt=document.getElementById('outputFormat').value;
-  
+
   if(!password){ToolBox.showToast(i18nText('toast.msg789'),'error');return;}
   if(!iters||iters<1){ToolBox.showToast(i18nText('toast.msg973'),'error');return;}
   if(!keyLen||keyLen<1){ToolBox.showToast(i18nText('toast.msg968'),'error');return;}
-  
+
+  // 请求序号：先后两次派生时，较早请求即便后完成也不得覆盖较新结果；清空时在途请求同样失效。
+  var req=++__pbkdf2Req;
   try{
     var salt;
     if(!saltStr){
@@ -319,11 +322,13 @@ async function derive(){
         salt=new TextEncoder().encode(saltStr);
       }
     }
-    
+
     var enc=new TextEncoder();
     var t0=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
     var keyMat=await crypto.subtle.importKey('raw',enc.encode(password),{name:'PBKDF2'},false,['deriveBits']);
+    if(req!==__pbkdf2Req)return;
     var derived=await crypto.subtle.deriveBits({name:'PBKDF2',salt:salt,iterations:iters,hash:hash},keyMat,keyLen*8);
+    if(req!==__pbkdf2Req)return;
     var t1=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
     var elapsed=Math.max(1,Math.round(t1-t0));
 
@@ -341,6 +346,7 @@ async function derive(){
       '\n派生密钥 ('+fmt+'):\n'+result;
     ToolBox.showToast(i18nText('toast.msg136'));
   }catch(e){
+    if(req!==__pbkdf2Req)return;
     document.getElementById('result').textContent='错误: '+e.message;
     ToolBox.showToast('派生失败: '+e.message,'error');
   }
@@ -354,6 +360,7 @@ function copyResult(){
   }
 }
 function clearAll(){
+  __pbkdf2Req++; // 使在途派生请求失效，旧请求完成后不得再写入结果
   document.getElementById('password').value='';
   document.getElementById('salt').value='';
   document.getElementById('result').textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Results will appear here...":"结果将显示在这里...");
