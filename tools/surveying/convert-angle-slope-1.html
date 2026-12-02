@@ -132,7 +132,7 @@
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="坡度 百分比 ↔ 角度（tan 关系）">Slope - ( Percentage / Angle ) Convert - convert values in-browser instantly with local processing.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-  <div class="formula-eq">坡度换算：百分比坡度 = 垂直升高 ÷ 水平距离 × 100；角度坡度 θ = arctan(百分比 ÷ 100)；由角度反求百分比 = tan(θ) × 100。千分比 = 百分比 × 10，坡度比值记作 1 : (100 ÷ 百分比)。</div>
+  <div class="formula-eq">坡度换算：百分比坡度 = 垂直升高 ÷ 水平距离 × 100；角度坡度 θ = arctan(百分比 ÷ 100)；由角度反求百分比 = tan(θ) × 100。千分比 = 百分比 × 10，坡度比值记作 1 : (100 ÷ 百分比)。本工具只计算坡度大小（非负），不区分上坡/下坡方向；角度有效区间为 0°–90°（不含 90°，垂直方向无水平距离）。</div>
   
 </div>
 
@@ -197,7 +197,25 @@ function calc(){
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
 var __numReq=['val'];
 if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
-var __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());var v=+document.getElementById('val').value||0;var from=document.getElementById('from').value;var to=document.getElementById('to').value;var out='';if(v<0){out=__EN?'Slope must be non-negative':'坡度应非负';}else{var pct,deg;if(from==='pct'){pct=v;deg=Math.atan(v/100)*180/Math.PI;}else{deg=v;pct=Math.tan(v*Math.PI/180)*100;}var res=(to==='pct')?pct:deg;out='<p style="font-size:22px;color:var(--primary);"><strong>'+res.toFixed(2)+' '+(to==='pct'?'%':'°')+'</strong></p><p style="font-size:13px;color:var(--text-muted);">'+(__EN?"Percent ":"百分比 ")+pct.toFixed(4)+(__EN?" % | Angle ":" % ｜ 角度 ")+deg.toFixed(4)+(__EN?" ° | Per-mille ":" ° ｜ 千分比 ")+(pct*10).toFixed(3)+(__EN?" ‰ | Ratio 1 : ":" ‰ ｜ 比值 1 : ")+(pct>0?(100/pct).toFixed(3):'∞')+(__EN?" | Radians ":" ｜ 弧度 ")+(deg*Math.PI/180).toFixed(5)+(__EN?" rad | sin ":" rad ｜ sin ")+(Math.sin(deg*Math.PI/180)).toFixed(5)+'</p>';}const __g0=out;document.getElementById('res').innerHTML=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));}calc();
+var __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+var v=+document.getElementById('val').value||0;
+var from=document.getElementById('from').value;
+var to=document.getElementById('to').value;
+var out='';
+var __bad='';
+if(v<0){__bad=__EN?'Slope must be non-negative':'坡度应非负';}
+else if(from==='deg'&&!(v>=0&&v<90)){__bad=__EN?'Angle must be in [0, 90) degrees; 90 deg is vertical with no horizontal distance.':'角度须在 0°–90° 之间（不含 90°；垂直方向无水平距离，tan 无定义）。';}
+if(__bad){
+  out='<p style="color:var(--danger)">⚠ '+__bad+'</p>';
+}else{
+  var pct,deg;
+  if(from==='pct'){pct=v;deg=Math.atan(v/100)*180/Math.PI;}else{deg=v;pct=Math.tan(v*Math.PI/180)*100;}
+  var res=(to==='pct')?pct:deg;
+  out='<p style="font-size:22px;color:var(--primary);"><strong>'+res.toFixed(2)+' '+(to==='pct'?'%':'°')+'</strong></p><p style="font-size:13px;color:var(--text-muted);">'+(__EN?"Percent ":"百分比 ")+pct.toFixed(4)+(__EN?" % | Angle ":" % ｜ 角度 ")+deg.toFixed(4)+(__EN?" ° | Per-mille ":" ° ｜ 千分比 ")+(pct*10).toFixed(3)+(__EN?" ‰ | Ratio 1 : ":" ‰ ｜ 比值 1 : ")+(pct>0?(100/pct).toFixed(3):'∞')+(__EN?" | Radians ":" ｜ 弧度 ")+(deg*Math.PI/180).toFixed(5)+(__EN?" rad | sin ":" rad ｜ sin ")+(Math.sin(deg*Math.PI/180)).toFixed(5)+'</p>';
+}
+const __g0=out;
+document.getElementById('res').innerHTML=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));
+}calc();
 <!-- TOOLBOX-REALIZED -->
 
 function __csN(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
@@ -211,6 +229,8 @@ function __csExtras(){
     try{
         var v=__csN('val');
         var from=document.getElementById('from').value, to=document.getElementById('to').value;
+        var __csBad=!isFinite(v)||v<0||(from==='deg'&&!(v>=0&&v<90));
+        if(__csBad){['csChart','csTable','csDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});return;}
         var pcts=[1,2,3,5,10,15,20,25,30,50,75,100];
         var degs=pcts.map(function(p){return Number((Math.atan(p/100)*180/Math.PI).toFixed(2));});
         TBKit.chart.bar('#csChart',{labels:pcts.map(function(p){return p+'%';}),series:[{name:__csL('angle (°)','角度 (°)'),data:degs}],height:220,title:__csL('Common slope percent to angle','常见坡度百分比与角度对照')});
