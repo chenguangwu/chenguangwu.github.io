@@ -387,9 +387,10 @@ function calc() {
 
   const ctr = (clk / imp) * 100;
   const cpm = cost > 0 ? (cost / imp) * 1000 : 0;
-  const cpc = cost > 0 && clk > 0 ? cost / clk : 0;
-  const cvr = clk > 0 && conv > 0 ? (conv / clk) * 100 : 0;
-  const cpa = cost > 0 && conv > 0 ? cost / conv : 0;
+  // 零分母指标记为 null（未定义），展示「—」并说明原因，禁止按 0.00 显示。
+  const cpc = cost > 0 && clk > 0 ? cost / clk : null;
+  const cvr = clk > 0 ? (conv / clk) * 100 : null;
+  const cpa = cost > 0 && conv > 0 ? cost / conv : null;
 
   let level, color;
   if (ctr >= 5) { level = '优秀'; color = '#4caf50'; }
@@ -397,34 +398,37 @@ function calc() {
   else if (ctr >= 0.5) { level = '一般'; color = '#92400E'; }
   else { level = '偏低'; color = '#f44336'; }
 
+  const en = (typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   let extraMetrics = '';
   if (cost > 0) {
     extraMetrics += `
       <div class="related-metric">
-        <div class="val">¥${cpc.toFixed(2)}</div>
-        <div class="lbl">CPC单次点击</div>
+        <div class="val">${cpc===null?'—':'¥'+cpc.toFixed(2)}</div>
+        <div class="lbl">${en?'CPC per click':'CPC单次点击'}</div>
+        ${clk===0?'<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">'+(en?'Clicks = 0: cost per click is undefined (division by zero).':'点击为 0，单次点击成本无法计算（分母为零）')+'</div>':''}
       </div>
       <div class="related-metric">
         <div class="val">¥${cpm.toFixed(2)}</div>
-        <div class="lbl">CPM千次展示</div>
+        <div class="lbl">${en?'CPM per 1,000 impressions':'CPM千次展示'}</div>
       </div>
     `;
   }
-  if (conv > 0) {
+  if (clk > 0) {
     extraMetrics += `
       <div class="related-metric">
-        <div class="val">${cvr.toFixed(2)}%</div>
-        <div class="lbl">点击转化率</div>
+        <div class="val">${cvr===null?'—':cvr.toFixed(2)+'%'}</div>
+        <div class="lbl">${en?'Conversion rate':'点击转化率'}</div>
       </div>
     `;
-    if (cost > 0) {
-      extraMetrics += `
-        <div class="related-metric">
-          <div class="val">¥${cpa.toFixed(2)}</div>
-          <div class="lbl">CPA单次转化</div>
-        </div>
-      `;
-    }
+  }
+  if (cost > 0) {
+    extraMetrics += `
+      <div class="related-metric">
+        <div class="val">${cpa===null?'—':'¥'+cpa.toFixed(2)}</div>
+        <div class="lbl">${en?'CPA per conversion':'CPA单次转化'}</div>
+        ${conv===0?'<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">'+(en?'Conversions = 0: cost per conversion is undefined (division by zero).':'转化为 0，单次转化成本无法计算（分母为零）')+'</div>':''}
+      </div>
+    `;
   }
 
   const __g2=`
