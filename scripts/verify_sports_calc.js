@@ -53,6 +53,12 @@ const CASES = [
   { slug: "sports/estimate-35", inputs: { pre: "70", post: "69", dur: "60", intake: "0", urine: "2000" },
     expect: ["实际体重已下降", "修正出汗量为 -1000 ml"],
     ref: "第四批 SF-N62：运动后 69 < 运动前 70，体重确实下降；但排尿 2000 mL 使修正出汗量=1−2=−1 kg≤0，旧提示却称「运动后体重不低于运动前」。现按 post/pre 关系给出准确描述并列出修正量。默认态不含 ⇒ 强判别。" },
+  { slug: "sports/estimate-35", inputs: { pre: "72", post: "70.5", dur: "120", intake: "1000", urine: "200" },
+    expect: ["估算出汗量占体重比", "不等于净脱水率"],
+    ref: "P5 卡片8：原「真实脱水(出汗)率」= 估算汗量÷前体重，把总汗量当成净脱水；现正名为「估算出汗量占体重比」并注明不等于净脱水率。独立复算出汗量=1.5+1−0.2=2.3 kg，占比 3.19%；净脱水率=1.5/72=2.08%，两者分列。" },
+  { slug: "sports/estimate-35", inputs: { pre: "70", post: "70", dur: "60", intake: "0", urine: "0" },
+    expect: ["修正出汗量约 0 ml", "不能据此判定完全未出汗"],
+    ref: "P5 卡片10：前后均 70 kg、补液排尿均 0 ⇒ 模型出汗量恰为 0。旧逻辑 ≤0 一律判「数据不自洽」；现零值走中性提示：可能低于称重法精度，不判定完全未出汗，也不主动给补液建议。负值仍走不自洽分支（见 -1000 ml 用例）。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { total: "100", ace: "8", df: "0", firstIn: "60", p1w: "0", p2w: "8", rt: "140", rw: "8", bpFace: "6", bpSave: "4" },
     clicks: ["calc();var h=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='ACE2 '+(h.indexOf('0.0%</div><div class=\"label\">一发得分率')>=0&&h.indexOf('20.0%</div><div class=\"label\">二发得分率')>=0?'OK':'BAD');"],
     expect: ["ACE2 OK"],
@@ -702,8 +708,8 @@ const CASES = [
   {
     slug: "sports/estimate-22",
     inputs: { bodyWt: "82", duration: "45", temp: "30" },
-    expect: ["949 预测出汗量 (mL)", "1.27 出汗率 (L/h)", "1.16% 预测脱水率"],
-    ref: "注入非默认(默认 70/60/25)：出汗量 = 949 mL、出汗率 = 949/45×60 = 1.27 L/h、脱水率 = 949/82000 = 1.16%。默认态配比不同，三条均不命中；不整段锚页面文本，该页历史区默认即有记录，「暂无计算记录」空状态恒不出现。"
+    expect: ["949 估算出汗量 (mL)", "1.27 出汗率 (L/h)", "1.16% 估算出汗占体重比"],
+    ref: "注入非默认(默认 70/60/25)：出汗量 = 949 mL、出汗率 = 949/45×60 = 1.27 L/h、估算出汗占体重比 = 949/82000 = 1.16%（模型估算，非脱水诊断）。P5 卡片12：旧标签「预测出汗量/预测脱水率」已正名。默认态配比不同，三条均不命中；不整段锚页面文本，该页历史区默认即有记录，「暂无计算记录」空状态恒不出现。"
   },
   {
     slug: "sports/calc-62",
@@ -1313,7 +1319,7 @@ const CASES = [
       "1950 出汗量 ml",
       "2.87%"
     ],
-    "ref": "自动补强（B类零用例）改写：体重差 −1.5 kg ⇒ 出汗量 = 1500 + 600 − 150 = 1950 ml；出汗率 1.95 kg ÷ 2 h = 0.98 L/h（16 ml/min）；净脱水率 1.5/68 = 2.21%，真实出汗率 2.87%。默认 70/69.2/60/500/0 → 1300 ml、1.86%，两串均不命中 ⇒ 强判别、零逃生。**原断言（注入 42/42/42/42/42 的「实脱水率 0.00%」）已随 SF-N62 同批改写**——前后体重相同 ⇒ 出汗量 0，现直接停算提示。"
+    "ref": "自动补强（B类零用例）改写：体重差 −1.5 kg ⇒ 出汗量 = 1500 + 600 − 150 = 1950 ml；出汗率 1.95 kg ÷ 2 h = 0.98 L/h（16 ml/min）；净脱水率 1.5/68 = 2.21%，估算出汗量占体重比 2.87%。默认 70/69.2/60/500/0 → 1300 ml、1.86%，两串均不命中 ⇒ 强判别、零逃生。**原断言（注入 42/42/42/42/42 的「实脱水率 0.00%」）已随 SF-N62 同批改写**——前后体重相同 ⇒ 出汗量 0，现按零值中性提示处理。"
   },
   {
     "slug": "sports/estimate-tester",
@@ -1902,6 +1908,19 @@ const CASES = [
     clicks: ["['r1','r2','r3','r4','r5'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});calc()"],
     expect: ["请至少填写 2 次有效成绩（0 也计为有效成绩）"],
     ref: "空态守卫（2026-11-05）：清空 5 次成绩后旧实现把空串 `+''=0` 当有效成绩，算出 avg=0 / SD=0 / CV=0% 并给出「极稳定 + 动作稳定性良好」结论；现跳过空串、按有效次数不足提示。⚠ 成绩 0（试举失败）仍计为有效成绩。注入 10/12/11/9/14 用例断 15.36% ⇒ 两态互斥。",
+  },
+  {
+    slug: "sports/rater-motion",
+    inputs: { n: "3", r1: "10", r2: "11", r3: "10.5", unit: "0" },
+    expect: ["3.89%", "较稳定"],
+    ref: "P5 卡片14：有效 CV 须赋给展示变量。独立复算 mean=10.5，方差=(0.25+0.25+0)/3=0.1667，SD=0.4082，CV=3.89%（≤5 ⇒ 较稳定）。旧实现有效分支未给 cvText 赋值，卡片/表格/复制报告显示 undefined；现统一按百分比 toFixed(2) 输出。",
+  },
+  {
+    slug: "sports/rater-motion",
+    inputs: { n: "5", r1: "", r2: "", r3: "", r4: "", r5: "", unit: "0" },
+    clicks: ["['r1','r2','r3','r4','r5'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});calc();var snap=document.getElementById('res').dataset.copyValue;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='COPY '+(snap===undefined?'OK':'BAD');"],
+    expect: ["COPY OK"],
+    ref: "P5 卡片15：有效计算后清空成绩、有效样本不足两项时，复制缓存须清除；旧实现 copyValue 残留，仍可复制上一次评分。探针断言空态后 dataset.copyValue 不存在。",
   },
 
   // ── N 批：年龄常模失效 / 时间兜底 / 减速峰值功率 ──────────────────
