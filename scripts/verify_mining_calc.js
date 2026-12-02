@@ -172,6 +172,25 @@ const CASES = [
   "ref": "去默认化（原 expect「孔隙比」是静态标签）：真密度 = 1440/480 = 3.00 t/m³；体积密度 = 1440/600 = 2.40 t/m³；孔隙率 = (600−480)/600 = 20.0%；孔隙比 e = 120/480 = 0.25。默认 1000/500/350 得 2.86 / 2.00 / 30.0% / 0.43，注入失败即不命中"
 },
 {
+  "slug": "mining/mineral-density",
+  "inputs": {
+    "mass": "1",
+    "massUnit": "t",
+    "volume": "0.5",
+    "volumeUnit": "m3",
+    "solidVol": "0.35"
+  },
+  "expect": ["2.00 t/m³", "2.86 t/m³", "30.0%"],
+  "ref": "t + m³ 显式单位：1 t / 0.5 m³ = 2.00 t/m³，真密度 1/0.35 = 2.86 t/m³，孔隙率 30.0%；与默认 kg/L 数值同口径，避免 kg/m³、t/L 混用相差 1000 倍。"
+},
+{
+  "slug": "mining/mineral-density",
+  "inputs": {"mass": "1000", "volume": "500", "solidVol": "600"},
+  "clicks": ["calc()"],
+  "expect": ["固体真实体积不能大于容器总体积"],
+  "ref": "固体体积 600 L > 总体积 500 L 时必须报错，不能产生负孔隙率并判“致密”；同时清空旧报告。"
+},
+{
   "slug": "mining/ore-grade",
   "inputs": {
     "gradeInput": "5.0",
