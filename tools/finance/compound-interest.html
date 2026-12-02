@@ -427,18 +427,19 @@ function calc() {
   // 定投金额：允许留空（视为 0），但禁止负数 —— 负定投会逐年扣减余额，与「定投」语义相反
   let annual = 0;
   let annualError = '';
+  const __ciEn = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const annualRaw = String(annualEl.value).trim();
   if (annualRaw !== '') {
     const av = parseFloat(annualRaw);
-    if (!isFinite(av)) annualError = '定投金额格式无效，请填写数字或留空。';
-    else if (av < 0) annualError = '定投金额不能为负数（留空表示不定投）。';
+    if (!isFinite(av)) annualError = __ciEn ? 'Invalid contribution amount: enter a number or leave it blank.' : '定投金额格式无效，请填写数字或留空。';
+    else if (av < 0) annualError = __ciEn ? 'Contribution cannot be negative (leave blank for no contribution).' : '定投金额不能为负数（留空表示不定投）。';
     else annual = av;
   }
   if (annualError) {
     annualErrEl.textContent = annualError;
     annualErrEl.style.display = 'flex';
     resetDisplay();
-    noticeEl.textContent = '⚠️ ' + annualError + ' 已停止计算。';
+    noticeEl.textContent = (__ciEn ? '⚠️ ' : '⚠️ ') + annualError + (__ciEn ? ' Calculation stopped.' : ' 已停止计算。');
     return;
   }
   annualErrEl.textContent = '';
@@ -446,7 +447,7 @@ function calc() {
 
   if (P < 0 || r < 0 || t <= 0) {
     resetDisplay();
-    document.getElementById('calcNotice').textContent = (P < 0 ? '本金不能为负。' : r < 0 ? '年化利率不能为负。' : '年限须大于 0。');
+    document.getElementById('calcNotice').textContent = (P < 0 ? (__ciEn?'Principal cannot be negative.':'本金不能为负。') : r < 0 ? (__ciEn?'Annual rate cannot be negative.':'年化利率不能为负。') : (__ciEn?'Term must be greater than 0.':'年限须大于 0。'));
     return;
   }
 
@@ -527,7 +528,9 @@ function calc() {
   if (r > 0) {
     const rule72 = 72 / r;
     const rule115 = 115 / r;
-    const __g5=`72法则: ${rule72.toFixed(1)}年翻倍 | 115法则: ${rule115.toFixed(1)}年翻3倍`;document.getElementById('rule72').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+    const __g5=__ciEn
+      ? `Rule of 72: ${rule72.toFixed(1)} yr to double | Rule of 115: ${rule115.toFixed(1)} yr to triple`
+      : `72法则: ${rule72.toFixed(1)}年翻倍 | 115法则: ${rule115.toFixed(1)}年翻3倍`;document.getElementById('rule72').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   } else {
     document.getElementById('rule72').textContent = '';
   }
@@ -681,6 +684,8 @@ function resetDisplay() {
   });
   document.getElementById('rule72').textContent = '';
   document.getElementById('calcNotice').textContent = '';
+  var __ae=document.getElementById('annualError');
+  if(__ae){__ae.textContent='';__ae.style.display='none';}
   document.getElementById('yearTableBody').innerHTML='';
   var cv=document.getElementById('chart');
   if(cv){var cx=cv.getContext?cv.getContext('2d'):null;if(cx&&cx.clearRect)cx.clearRect(0,0,cv.width,cv.height);}
