@@ -812,6 +812,22 @@
   var previewMeta = document.getElementById('previewMeta');
   var downloadBtn = document.getElementById('downloadBtn');
 
+  // 读取 / 解码失败时统一清空旧图状态：避免上一张图的预览、缩略图与参数区残留，与新选择混淆。
+  function __ircClearImage() {
+    uploadedImage = null;
+    imgFileName = '';
+    imgThumb.removeAttribute('src');
+    imgName.textContent = '';
+    imgSize.textContent = '';
+    uploadInfo.style.display = 'none';
+    uploadZone.classList.remove('has-image');
+    paramsSection.style.opacity = '0.4';
+    paramsSection.style.pointerEvents = 'none';
+    previewCanvas.style.display = 'none';
+    previewEmpty.style.display = '';
+    downloadBtn.disabled = true;
+  }
+
   // 拖拽上传
   uploadZone.addEventListener('dragover', function(e) {
     e.preventDefault();
@@ -872,9 +888,7 @@ window.__svgFileBlocked=__svgFileBlocked;
     var reader = new FileReader();
     reader.onerror = function() {
       if(loadGen !== __ircLoadGen) return;
-      uploadInfo.style.display = 'none';
-      uploadZone.classList.remove('has-image');
-      imgSize.textContent = '';
+      __ircClearImage();
       ToolBox.showToast(en ? 'Could not read this file. Choose another image.' : '文件读取失败，请换一张图片。', 'error');
     };
     reader.onload = function(e) {
@@ -898,15 +912,7 @@ window.__svgFileBlocked=__svgFileBlocked;
       };
       img.onerror = function() {
         if(loadGen !== __ircLoadGen) return;
-        uploadedImage = null;
-        imgFileName = '';
-        uploadInfo.style.display = 'none';
-        uploadZone.classList.remove('has-image');
-        paramsSection.style.opacity = '0.4';
-        paramsSection.style.pointerEvents = 'none';
-        previewCanvas.style.display = 'none';
-        previewEmpty.style.display = '';
-        downloadBtn.disabled = true;
+        __ircClearImage();
         ToolBox.showToast(i18nText('tool.image_load_error'), 'error');
       };
       img.src = e.target.result;
@@ -1083,12 +1089,22 @@ window.__svgFileBlocked=__svgFileBlocked;
     if (typeof r === 'number') {
       r = { tl: r, tr: r, br: r, bl: r };
     }
-    // 限制最大半径
-    var maxR = Math.min(w / 2, h / 2);
-    var tl = Math.min(r.tl, maxR);
-    var tr = Math.min(r.tr, maxR);
-    var bl = Math.min(r.bl, maxR);
-    var br = Math.min(r.br, maxR);
+    // 半径按 CSS border-radius 的相邻角不重叠规则限制：
+    // 同一侧两角半径之和不得超过该边长度；相邻角为 0 时，单个角可取到接近边长，
+    // 不再被全局「短边一半」一刀切（否则 40×20、TL=15 会被误截成 10）。
+    var tl = r.tl, tr = r.tr, bl = r.bl, br = r.br;
+    tl = Math.max(0, Math.min(tl, w, h));
+    tr = Math.max(0, Math.min(tr, w, h));
+    bl = Math.max(0, Math.min(bl, w, h));
+    br = Math.max(0, Math.min(br, w, h));
+    function __ircFit(a, b, side) {
+      if (side > 0 && a + b > side) { var s = side / (a + b); return [a * s, b * s]; }
+      return [a, b];
+    }
+    var top = __ircFit(tl, tr, w); tl = top[0]; tr = top[1];
+    var bottom = __ircFit(bl, br, w); bl = bottom[0]; br = bottom[1];
+    var left = __ircFit(tl, bl, h); tl = left[0]; bl = left[1];
+    var right = __ircFit(tr, br, h); tr = right[0]; br = right[1];
 
     // 用真实四分之一圆弧而不是二次贝塞尔近似，保证导出轮廓与 CSS border-radius 对齐。
     ctx.moveTo(x + tl, y);
@@ -1325,6 +1341,8 @@ window.__svgFileBlocked=__svgFileBlocked;
 
   document.addEventListener('toolbox:langchange', function() {
     try { __ircRenderSpecs(); } catch(e) {}
+    // 语言切换后若已有图片，重绘预览以刷新类型/角位/背景的双语元信息，避免旧中文残留。
+    if (uploadedImage) { try { render(); } catch(e) {} }
   });
 
   // 初始化主题

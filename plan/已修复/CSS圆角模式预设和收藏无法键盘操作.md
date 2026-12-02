@@ -8,3 +8,12 @@
 
 - `tools/design/css-border-radius.html:576-590,593-606,609-639`：收藏或取消收藏后重建预设及收藏按钮区的 `innerHTML`，删除原有焦点元素而未恢复焦点；收藏区的取消收藏按钮没有 `aria-pressed`，与预设区不同。
 - 本次仅静态核对，未进行浏览器验证。
+
+## 修复记录（2026-12-02）
+
+- 现状：模式切换（简单/8点）、预设/收藏标签页、应用预设与收藏按钮均已是 `<button type="button">`，带 `role="tab"`/`aria-selected` 与 `aria-label`，可 Tab 聚焦、Enter/空格激活。
+- 修复位点：`tools/design/css-border-radius.html`
+  - 收藏区取消收藏按钮补 `aria-pressed="true"`，与预设区收藏按钮一致。
+  - `togglePresetFav` 重建后按预设序号把焦点还给对应 `.fav-icon`；`removeFav` 先记录被删项名称，重建后在收藏区按名称找回按钮聚焦，已删项则聚焦收藏区首位，避免键盘焦点丢失。
+- 验证：`node scripts/verify_design_calc.js` 445/445；CSSRAD OK 静态守卫断言收藏区 `aria-pressed` 与两处焦点恢复代码。
+- 剩余限制：未在真机用 Tab/方向键/Enter/空格与读屏器走查完整焦点序；方向键在标签页/预设网格间的 roving-tabindex 导航未实现，属后续增强。
