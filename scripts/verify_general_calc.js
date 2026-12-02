@@ -33,6 +33,18 @@ const CASES = [
     ref: "最小二乘：斜率 = Σ(x-x̄)(y-ȳ)/Σ(x-x̄)² = 14.7/10 = 1.47；截距 = ȳ-a·x̄ = 4.94-4.41 = 0.53",
   },
   {
+    slug: "general/calculator-calc-10",
+    inputs: { data: "1abc,2\n2,3.5" },
+    expect: ["存在无法解析的数据行"],
+    ref: "逐行整行 Number 校验：1abc 旧版 parseFloat 截成 1 得 (1,2)；现含字母行判非法并中止，不静默截断或跳过。",
+  },
+  {
+    slug: "general/calculator-calc-10",
+    inputs: { data: "1,3\n2,3\n3,3" },
+    expect: ["Pearson 相关系数未定义"],
+    ref: "y 全部相同（方差为 0）时 Pearson 相关系数未定义；旧版把 r² 置 1、r 置 1。现单独标注未定义，不再给出 1 的相关系数。",
+  },
+  {
     slug: "chemistry/calc-ratio-2",
     inputs: { v0: "30", v1: "1", v2: "5" },
     expect: ["166.7 mL 原液用量", "1 : 30 稀释配比"],
@@ -97,6 +109,18 @@ const CASES = [
     inputs: { layer: "0.3", infill: "30", volume: "50", speed: "80", nozzle: "0.6", density: "1.25", filD: "2.85" },
     expect: ["29.7 耗材质量 (g)", "23.75 有效体积 (cm³)"],
     ref: "FDM：有效体积 23.75cm³；质量 = 23.75×1.25 = 29.69→29.7g（filD=2.85 为耗材直径，长度据此复算）",
+  },
+  {
+    slug: "general/time-33",
+    inputs: { layer: "0.2", infill: "120", volume: "30", speed: "60", nozzle: "0.4", density: "1.24", filD: "1.75" },
+    expect: ["填充率须在 0–100%"],
+    ref: "填充率 120% 超出物理范围；旧版参与计算。现校验 0–100%（0% 合法），越界中止。",
+  },
+  {
+    slug: "general/time-33",
+    inputs: { layer: "0.2", infill: "20", volume: "30", speed: "60", nozzle: "0.4", density: "-1.24", filD: "1.75" },
+    expect: ["耗材密度与耗材线径"],
+    ref: "密度为负、线径为 0 时耗材长度分母/质量无意义；现密度与线径须为有限正数，否则中止。",
   },
   {
     slug: "machinery/thread-4",
@@ -495,6 +519,20 @@ const CASES = [
     clicks: ["calc()"],
     expect: ["60 PM10 IAQI"],
     ref: "按HJ 633 分级：PM10 70 μg/m³ ⇒ IAQI 60，PM2.5 35 μg/m³ ⇒ IAQI 50，PM10 分项最高 ⇒ 首要污染物为 PM10。IAQI 可查分级表复算，默认浓度组合下不同 ⇒ 不命中。",
+  },
+  {
+    slug: "general/air-1",
+    inputs: { pm25: "35", pm10: "", so2: "", no2: "", co: "", o3: "" },
+    clicks: ["calc()"],
+    expect: ["50 PM2.5 IAQI"],
+    ref: "仅填 PM2.5=35 即可计算（IAQI 50）；旧版要求六项全填、只填一项不出结果。未填写项不参与 AQI。",
+  },
+  {
+    slug: "general/air-1",
+    inputs: { pm25: "-5", pm10: "", so2: "", no2: "", co: "", o3: "" },
+    clicks: ["calc()"],
+    expect: ["负浓度或无效输入已被拒绝"],
+    ref: "负浓度旧版按 0 参与计算；现拒绝 <0 浓度并提示，合法的 0 保留。",
   },
   {
     slug: "construction/assessor-19",
@@ -1272,6 +1310,13 @@ const CASES = [
     clicks: ["calc()"],
     expect: ["10.00% 样本不合格品率", "2.5% 抽样比 n/N"],
     ref: "抽样检验（批量 N=2000、样本 n=50、Ac=2、发现不合格品 d=5、AQL=1.0%）：样本不合格品率 = d/n×100% = 5/50 = **10.00%**；抽样比 = n/N×100% = 50/2000 = **2.5%**。两条各只由一组注入值一步相除得出，且 10% 已远超 AQL 1.0% ⇒ 判定为「高于 AQL，过程质量不达标」（拒收分支）。默认组（N=1000/n=80 ⇒ 1.25% / 8.0%）不命中。",
+  },
+  {
+    slug: "general/zhiliangyanshouchouyang",
+    inputs: { v0: "2000", v1: "50", v2: "2", v3: "1.9", v4: "1.0" },
+    clicks: ["calc()"],
+    expect: ["计数项须为非负整数"],
+    ref: "d=1.9 为小数；旧版 parseInt 静默截成 1 仍出批次结论。现计数项校验非负整数，小数/负数/空值中止并清空旧结论。",
   },
   {
     slug: "welding/hanjiegongyicanshu",
@@ -3564,9 +3609,9 @@ const CASES = [
       "cnt": "42"
     },
     "expect": [
-      "、Element 23. Notion → 替代：Obsidian、Logseq、Affine 24. AutoCAD → 替代：FreeCAD、LibreCAD、BricsCAD 25. MATLAB → 替代：Octave、Python"
+      "备选池共 16 组方案，最多输出 16 条，不重复推荐"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"cnt\":\"42\"}，输出区含「、Element 23. Notion → 替代：Obsidian、Logseq…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "备选池仅 16 组；请求 42 条旧版按 i%16 循环重复（第 17 条起与前面相同）。现请求数超过池容量时只输出 16 条并提示不重复推荐，不再回绕。"
   },
   {
     "slug": "machinery/runhuayouzhanduxuanxing",

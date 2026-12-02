@@ -195,19 +195,24 @@
 function fmt(n,d){d=d==null?4:d;return (isNaN(n)?'-':n.toLocaleString('zh-CN',{maximumFractionDigits:d,minimumFractionDigits:0}));}
 function parseData(){
   var txt=document.getElementById('data').value;
-  var pts=[];
+  var pts=[],bad=0;
   txt.split(/\n/).forEach(function(line){
     line=line.trim();
     if(!line)return;
-    var parts=line.split(/[, \t]+/).map(function(s){return parseFloat(s);});
-    if(parts.length>=2&&!isNaN(parts[0])&&!isNaN(parts[1]))pts.push([parts[0],parts[1]]);
+    var raw=line.split(/[, \t]+/);
+    if(raw.length<2){bad++;return;}
+    var x=Number(raw[0]),y=Number(raw[1]);
+    if(!Number.isFinite(x)||!Number.isFinite(y)){bad++;return;}
+    pts.push([x,y]);
   });
-  return pts;
+  return {pts:pts,bad:bad};
 }
 function calc(){
-  var pts=parseData();
+  var parsed=parseData();
+  var pts=parsed.pts;
   var res=document.getElementById('res');
   var n=pts.length;
+  if(parsed.bad>0){res.innerHTML='<p style="color:var(--danger);">存在无法解析的数据行：每行须为两个有限数值（x,y），不能含字母或额外内容；请核对后重试。</p>';return;}
   if(n<2){res.innerHTML='<p style="color:var(--danger);">至少需要2组有效数据点（格式 x,y）</p>';return;}
   var sx=0,sy=0,sxy=0,sx2=0,sy2=0;
   pts.forEach(function(p){sx+=p[0];sy+=p[1];sxy+=p[0]*p[1];sx2+=p[0]*p[0];sy2+=p[1]*p[1];});
@@ -216,8 +221,9 @@ function calc(){
   var a=(n*sxy-sx*sy)/denom;
   var b=(sy-a*sx)/n;
   var denom2=n*sy2-sy*sy;
-  var r2=denom2===0?1:(n*sxy-sx*sy)*(n*sxy-sx*sy)/(denom*denom2);
-  var r=Math.sqrt(Math.abs(r2))*(a>=0?1:-1);
+  var yConst=denom2===0;
+  var r2=yConst?NaN:(n*sxy-sx*sy)*(n*sxy-sx*sy)/(denom*denom2);
+  var r=yConst?NaN:Math.sqrt(Math.abs(r2))*(a>=0?1:-1);
   // mean
   var mx=sx/n,my=sy/n;
   // predicted for first and last x to show line
@@ -239,7 +245,7 @@ function calc(){
     '<div class="data-card"><div class="num">'+fmt(rmse,4)+'</div><div class="label">均方根误差 RMSE</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(mx,3)+'</div><div class="label">x 均值</div></div>'+
     '</div>'+
-    '<p style="margin-top:8px;font-size:13px;">拟合直线：<strong>y = '+fmt(a,4)+' x '+(b>=0?'+ ':'− ')+fmt(Math.abs(b),4)+'</strong>，R² = <strong>'+fmt(r2,4)+'</strong>（'+(r2>=0.9?'线性相关性强':r2>=0.6?'中等相关':'相关性较弱')+'）。</p>';res.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    '<p style="margin-top:8px;font-size:13px;">拟合直线：<strong>y = '+fmt(a,4)+' x '+(b>=0?'+ ':'− ')+fmt(Math.abs(b),4)+'</strong>，R² = <strong>'+fmt(r2,4)+'</strong>（'+(yConst?'y 值全部相同，Pearson 相关系数未定义':r2>=0.9?'线性相关性强':r2>=0.6?'中等相关':'相关性较弱')+'）。</p>';res.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){
   var text=document.getElementById('res').innerText;
