@@ -589,6 +589,18 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var i=h.indexOf('function saveList(');var s=h.slice(i,i+1400);var ok=s.indexOf('persisted = false')>=0&&s.indexOf('HISTORY_KEY, JSON.stringify(history)')>=0&&s.indexOf('本地存储不可用')>=0;document.getElementById('__tbProbe').textContent='PKGSTORE '+(ok?'OK':'BAD');"],
   "expect": ["PKGSTORE OK"],
   "ref": "C片 历史写入无异常处理，存储禁用/配额不足时可能中断操作。修复后清单写入失败保留会话内状态并 toast 提示未保存，历史写入独立 try/catch 不阻断清单操作。源码守卫断言；禁用存储、配额不足、刷新恢复真机复核。"
+},
+{
+  "slug": "travel/travel-days-counter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-days-counter.html','utf8');var ok=h.indexOf('__tdcCurrent')>=0&&h.indexOf(\"ToolBox.downloadText('travel-days-counter.csv'\")>=0&&h.indexOf('exportTable(#travel_days_counterTable')<0;document.getElementById('__tbProbe').textContent='TDCEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["TDCEXPORT OK"],
+  "ref": "C片 导出原指向历史记录表（结果文本截断 80 字符），不保证含当前行程日期/天数/晚数/状态。修复后导出从当前有效计算快照 __tdcCurrent 生成 CSV（出发/返回/含首尾天数/晚数/周数/折算小时/分钟/状态），无有效行程时拦截并提示，不再导历史摘要。源码守卫断言；进行前/中/后与空输入导出复核。"
+},
+{
+  "slug": "travel/travel-days-counter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-days-counter.html','utf8');var ok=h.indexOf('小时(按日历天折算)')>=0&&h.indexOf('<div class=\"l\">小时</div>')<0;document.getElementById('__tbProbe').textContent='TDCHOUR '+(ok?'OK':'BAD');"],
+  "expect": ["TDCHOUR OK"],
+  "ref": "C片 未录入出发/返回时刻，页面却把日历天数直接 ×24 显示为小时、×60 显示分钟，当天往返误显 24 小时。修复后小时/分钟明确标注为按日历天折算的估值；SEO 场景列表移除无对应功能的「时区转换」表述。源码守卫断言；当日往返、跨天行程与英文态标签复核。"
 }
 ];
 async function main() {
