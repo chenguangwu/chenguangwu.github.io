@@ -294,6 +294,13 @@ async function main() {
 { slug:"welding/stress", inputs:{thickness:"10",length:"300",leg:"6",yield:"235"}, expect:["变形粗略参考", "应力粗略参考"], ref:"等级改为粗略参考：旧版用 grade-excellent/fail 输出“变形小/较大”等确定性等级，易被当验收判定；现统一为“粗略偏低/中等/偏高”。" },
 { slug:"welding/temp-time-6", inputs:{thickness:"20",ce:"0.45",holdFactor:"3"}, expect:["60", "系数 3.0 min/mm"], ref:"保温系数可调：旧实现固定 2.5×20=50min，说明却称厚板取 2~3 上限；现允许 2–3 min/mm，系数 3 时得 60min。" },
 { slug:"welding/temp-time-6", inputs:{thickness:"20",ce:"0.45",holdFactor:"1.5"}, expect:["保温时间系数须在 2–3 min/mm"], ref:"系数越界：1.5 不属 2~3 min/mm 经验范围，旧实现无输入直接固定 2.5；现拒绝并提示。" },
+{ slug:"welding/wps-hanjiegongyiguichengbianzhi", inputs:{diameter:"1.2",current:"-100",voltage:"24",speed:"30",preheat:"20",pass:"2"}, expect:["焊接电流、电弧电压与焊接速度均须为正数"], ref:"负电流：旧实现只查可解析性，-100A 可进入 HI 与 WPS 摘要；现拒绝非正参数。" },
+{ slug:"welding/wps-hanjiegongyiguichengbianzhi", inputs:{diameter:"1.2",current:"200",voltage:"24",speed:"30",preheat:"20",pass:"2.5"}, expect:["焊接层数须为不小于 1 的整数"], ref:"分数层数：2.5 道无物理意义，旧实现原样写入摘要；现要求整数。" },
+{ slug:"welding/wps-hanjiegongyiguichengbianzhi", inputs:{diameter:"1.2",current:"200",voltage:"24",speed:"30",preheat:"20",pass:"2"}, expect:["摘要草稿", "未经 PQR/工艺评定与有资质人员审核", "非合格判据"], ref:"摘要口径：旧版标题直接为 WPS 摘要、热输入评“适中”，易被当成正式 WPS；现明确草稿、待补充与审核、固定区间非合格判据。" },
+{ slug:"welding/speed-voltage-current", inputs:{thickness:"0"}, expect:["板厚须为大于 0"], ref:"零板厚：旧实现只判可解析性，0 板厚得 0 A、0 热输入仍显示推荐值；现拒绝。" },
+{ slug:"welding/speed-voltage-current", inputs:{thickness:"70"}, expect:["仅覆盖 1–60 mm"], ref:"超适用范围：70mm 超出固定线性经验模型，旧实现照算 2800A 级电流；现明确拒绝并指向 PQR/试焊。" },
+{ slug:"welding/speed-voltage-current", inputs:{thickness:"30",material:"carbon",position:"PA",method:"GMAW"}, expect:["经验参考焊丝直径", "1.6"], ref:"焊材按方法区分：GMAW 30mm 旧实现按板厚给 5.0mm“焊丝/焊条”，实际气保焊丝无此规格；现 GMAW/FCAW 给 1.6mm 焊丝并改标签。" },
+{ slug:"welding/speed-voltage-current", inputs:{thickness:"30",material:"carbon",position:"PA",method:"SMAW"}, expect:["经验参考焊条直径", "5"], ref:"SMAW 30mm 仍给 5.0mm 焊条，但标签明确为焊条，不再与焊丝混用。" },
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });
