@@ -797,6 +797,12 @@ const CASES = [
   "clicks": ["document.getElementById('holeES').value='-20';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='FITREV '+((h.indexOf('上偏差不得小于下偏差')>=0&&h.indexOf('最大间隙')<0)?'OK':'BAD:'+h.slice(0,50))"],
   "expect": ["FITREV OK"],
   "ref": "卡「孔轴配合-偏差上下限倒置仍给出配合类别」：ES<EI（或 es<ei）须拦截，空偏差不得按 0；倒置不得算出负孔公差并给配合类别。"
+},
+{
+  "slug": "machinery/thread-drive",
+  "clicks": ["calc();document.getElementById('v_d2').value='';calc();var ok=!lastResult;document.getElementById('__tbProbe').textContent='TDCOPY '+(ok?'OK':'BAD:'+String(lastResult).slice(0,40))"],
+  "expect": ["TDCOPY OK"],
+  "ref": "卡「螺纹传动-空输入后仍可复制旧结果」：清空必填项后缺项提示分支（含输入守卫）必须清空 lastResult，复制不得带出上次力矩/自锁结论。"
 }
 ];
 
