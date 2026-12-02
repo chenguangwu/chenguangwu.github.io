@@ -292,8 +292,10 @@ function calc(){
   var cd19Abs = hasCd19 ? absLymph * (cd19/100) : NaN;
   var nkAbs = hasNk ? absLymph * (nk/100) : NaN;
   var tregAbs = (hasTreg&&hasCd4) ? absLymph * (cd4/100) * (treg/100) : NaN;
-  var tregOfCd4 = (hasCd4&&hasTreg&&cd4>0) ? (treg/cd4*100) : NaN;
+  // Treg 输入本身即「占 CD4+ T 细胞百分比」，不再除以 CD4 二次折算；该值直接作为占 CD4 比例。
+  var tregOfCd4 = (hasCd4&&hasTreg) ? treg : NaN;
   var ratioValid = hasCd4 && hasCd8 && cd4>0 && cd8>0;
+  var ratioZeroDenom = hasCd4 && hasCd8 && (cd4===0 || cd8===0);
   var ratio = ratioValid ? cd4/cd8 : NaN;
 
   // —— 参考区间定位（S3 标尺）：比值/绝对数判读（__EN 必须在首段 html 之前）——
@@ -307,7 +309,8 @@ function calc(){
 
   // Ratio
   var ratioStatus, ratioColor;
-  if(!ratioValid){ratioStatus=__T('Enter CD4% and CD8% to compute','请输入 CD4% 与 CD8% 后计算');ratioColor='var(--text-muted)';}
+  if(ratioZeroDenom){ratioStatus=__T('Zero denominator: ratio cannot be computed','分母为零，比值不可计算');ratioColor='var(--text-muted)';}
+  else if(!ratioValid){ratioStatus=__T('Enter CD4% and CD8% to compute','请输入 CD4% 与 CD8% 后计算');ratioColor='var(--text-muted)';}
   else if(ratio<0.71){ratioStatus=__T('Ratio decreased (inverted)','比值降低');ratioColor='#B91C1C';}
   else if(ratio>=2.78){ratioStatus=__T('Ratio elevated','比值升高');ratioColor='#1D4ED8';}
   else {ratioStatus=__T('Normal range','正常范围');ratioColor='#065F46';}
@@ -331,7 +334,7 @@ function calc(){
   html += '<div class="stat-card"><div class="val">'+Math.round(cd8Abs)+'</div><div class="lbl">'+__T('CD8+ T (/μL)','CD8+ T(/μL)')+'</div></div>';
   html += '<div class="stat-card"><div class="val">'+Math.round(cd19Abs)+'</div><div class="lbl">'+__T('B cells (/μL)','B细胞(/μL)')+'</div></div>';
   html += '<div class="stat-card"><div class="val">'+Math.round(nkAbs)+'</div><div class="lbl">'+__T('NK (/μL)','NK(/μL)')+'</div></div>';
-  html += '<div class="stat-card"><div class="val" style="color:'+(tregOfCd4>10?'#B91C1C':'inherit')+';">'+(treg>0?Math.round(tregAbs):'—')+'</div><div class="lbl">'+__T('Treg (/μL) · ','Treg(/μL) · ')+(isFinite(tregOfCd4)?tregOfCd4.toFixed(1)+'% CD4':'—')+'</div></div>';
+  html += '<div class="stat-card"><div class="val" style="color:'+(tregOfCd4>10?'#B91C1C':'inherit')+';">'+(hasTreg&&hasCd4?Math.round(tregAbs):'—')+'</div><div class="lbl">'+__T('Treg (/μL) · ','Treg(/μL) · ')+(isFinite(tregOfCd4)?tregOfCd4.toFixed(1)+'% CD4':'—')+'</div></div>';
   html += '</div>';
 
   // CD4 absolute count bands（S3 标尺）
@@ -348,6 +351,8 @@ function calc(){
   // 亚群关系一致性
   var consistency=[];
   if(hasCd3&&hasCd4&&hasCd8&&(cd4+cd8>cd3+2)) consistency.push(__T('CD4% + CD8% exceeds CD3% by >2 points; check gating/parent populations.','CD4% + CD8% 超过 CD3% 2 个百分点以上，请核对门控与母群。'));
+  if(hasCd3&&hasCd4&&cd4>cd3+2) consistency.push(__T('CD4% alone exceeds CD3% by >2 points; check gating/parent populations.','单独 CD4% 已超过 CD3% 2 个百分点以上，请核对门控与母群。'));
+  if(hasCd3&&hasCd8&&cd8>cd3+2) consistency.push(__T('CD8% alone exceeds CD3% by >2 points; check gating/parent populations.','单独 CD8% 已超过 CD3% 2 个百分点以上，请核对门控与母群。'));
   if(hasCd3&&hasCd19&&hasNk&&Math.abs(cd3+cd19+nk-100)>5) consistency.push(__T('CD3% + CD19% + NK% differs from 100% by >5 points; check that all subsets use the lymphocyte parent.','CD3% + CD19% + NK% 与 100% 相差超过 5 个百分点，请确认各亚群均以淋巴细胞为母群。'));
 
   // Abnormal flags（未填写的指标不参与判读，避免空值被判成异常）
