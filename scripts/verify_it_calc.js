@@ -4509,6 +4509,12 @@ const CASES = [
     ref: "第762批：查看详情与复制已拆分为两个操作；点击卡片只渲染详情，必须再调 copyAsciiCode(65) 才会写入 data-copied=65 并复制。旧实现点击即自动复制，无法只查看不复制。",
   },
   {
+    slug: "it/ascii-table",
+    clicks: ["showDetail(66);document.getElementById('search').value='65';render();var d=document.getElementById('detail').innerHTML;document.getElementById('__tbProbe').textContent='STALEDET '+(d.trim()===''?'OK':'BAD:'+d.slice(0,30));"],
+    expect: ["STALEDET OK"],
+    ref: "搜索结果变化后，已不在当前网格中的旧详情应被清空，避免查询 65 仍挂着 66 的详情；历史快照同时记录 selectedCode，恢复时重新选中对应码位。",
+  },
+  {
     slug: "it/ascii-tree-generator",
     inputs: { paths: "src/\na.js\nb.js\nlib/util.js" },
     clicks: ["build()"],
