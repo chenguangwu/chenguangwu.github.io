@@ -426,6 +426,7 @@
   var state=getState();
   var curDiff=1;
   var curRiddle=null;
+  var curDate='';           // 当前题目所属本地日期（YYYY-MM-DD），跨日检测用
   var hintLevel=0;          // 已揭示到的最高提示级别 0..3
   var answered=false;       // 今天该难度是否已提交并得分
   var earnedToday=0;        // 今天该难度已得分数
@@ -441,6 +442,7 @@
 
   /* 选今天的题：日期 + 难度 + 语言 做种子 */
   function pickToday(){
+    curDate=todayStr();
     var bank=sourceBank();
     var pool=poolForDiff(curDiff, bank);
     var langTag=drLangEn()?'en':'zh';
@@ -452,6 +454,12 @@
     if(state.hints && typeof state.hints==='object'){
       Object.keys(state.hints).forEach(function(k){ if(k.indexOf(todayStr()+'|')!==0) delete state.hints[k]; });
     }
+    // 同步清理旧日的已答/作废标记：跨日后旧题不得再按新日期计分或恢复作答态
+    ['solved','voided'].forEach(function(store){
+      if(state[store] && typeof state[store]==='object'){
+        Object.keys(state[store]).forEach(function(k){ if(k.indexOf(todayStr()+'|')!==0) delete state[store][k]; });
+      }
+    });
     if(state.solved[key]!==undefined){
       answered=true; earnedToday=state.solved[key]; voidedToday=false;
     } else if(state.voided[key]){
@@ -463,6 +471,11 @@
     // 评级与计分始终按该级别计算，不会被重置后绕过。
     hintLevel = (state.hints && typeof state.hints[key]==='number') ? Math.min(3, Math.max(0, state.hints[key])) : 0;
     renderQuestion();
+  }
+
+  /* 跨日检测：页面挂过午夜后，选题日期与本地日期不一致，先按新日重选再继续后续操作。 */
+  function checkDateRoll(){
+    if(curDate && curDate!==todayStr()){ pickToday(); }
   }
 
   /* ============================================================
@@ -515,6 +528,7 @@
    * 7. 提交答案
    * ========================================================== */
   function submit(){
+    checkDateRoll();
     if(answered && earnedToday>0){
       toast(drT('今天该难度已经作答过啦，明天再来或切换难度','You have answered this difficulty today; come back tomorrow or switch difficulty.'));
       return;
@@ -661,10 +675,11 @@
     });
   });
 
-  $('drHint1').addEventListener('click',function(){ if(hintLevel<1){hintLevel=1;persistHint();renderHint();} else toast('提示 1 已揭示'); });
-  $('drHint2').addEventListener('click',function(){ if(hintLevel<2){hintLevel=2;persistHint();renderHint();} else toast('提示 2 已揭示'); });
-  $('drHint3').addEventListener('click',function(){ if(hintLevel<3){hintLevel=3;persistHint();renderHint();} else toast('提示 3 已揭示'); });
+  $('drHint1').addEventListener('click',function(){ checkDateRoll(); if(hintLevel<1){hintLevel=1;persistHint();renderHint();} else toast('提示 1 已揭示'); });
+  $('drHint2').addEventListener('click',function(){ checkDateRoll(); if(hintLevel<2){hintLevel=2;persistHint();renderHint();} else toast('提示 2 已揭示'); });
+  $('drHint3').addEventListener('click',function(){ checkDateRoll(); if(hintLevel<3){hintLevel=3;persistHint();renderHint();} else toast('提示 3 已揭示'); });
   $('drRevealAll').addEventListener('click',function(){
+    checkDateRoll();
     if(answered && earnedToday>0){ toast(drT('今天已作答，解析已显示在下方','Already answered today; the solution is shown below.')); return; }
     if(!voidedToday){
       var key=todayStr()+'|'+curDiff;
@@ -779,6 +794,8 @@
   renderStats();
   renderHistory();
   pickToday();
+  // 页面长挂时每分钟巡检一次跨日；提交/提示/揭晓前另有 checkDateRoll 兜底。
+  setInterval(checkDateRoll, 60000);
 })();
 </script>
 <!-- TOOLBOX-DEEP-DIVE -->

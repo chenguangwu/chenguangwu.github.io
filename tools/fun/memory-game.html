@@ -338,6 +338,7 @@
       <div><div style="font-size:24px;font-weight:700;color:var(--primary);" id="finalMoves">0</div><div style="font-size:12px;color:var(--text-muted);">步数</div></div>
     </div>
     <p id="newRecord" style="color:var(--success);font-weight:600;display:none;">🏆 新纪录！</p>
+    <p id="saveFailed" style="color:#92400e;font-size:13px;display:none;"></p>
     <div class="toolbar" style="margin-top:16px;margin-bottom:0;">
       <button type="button" class="btn primary" onclick="startGame()">再玩一次</button>
       <button type="button" class="btn" onclick="closeWin()">关闭</button>
@@ -552,12 +553,18 @@ function getBestScore(diff){
 }
 
 function setBestScore(diff, time, moves){
-  const current = getBestScore(diff);
+  let current = null;
+  try{ current = getBestScore(diff); }catch(e){ current = null; }
   if(!current || moves < current.moves || (moves === current.moves && time < current.time)){
-    localStorage.setItem('memory_best_' + diff, JSON.stringify({time, moves}));
-    return true;
+    try{
+      localStorage.setItem('memory_best_' + diff, JSON.stringify({time, moves}));
+      return { record: true, saved: true };
+    }catch(e){
+      // 存储被禁用/配额满：本次成绩不落库，但不得中断通关流程
+      return { record: false, saved: false };
+    }
   }
-  return false;
+  return { record: false, saved: true };
 }
 
 function updateBestScoresDisplay(){
@@ -573,7 +580,7 @@ function updateBestScoresDisplay(){
 
 function clearBestScores(){
   ['easy','medium','hard','expert'].forEach(diff=>{
-    localStorage.removeItem('memory_best_' + diff);
+    try{ localStorage.removeItem('memory_best_' + diff); }catch(e){}
   });
   updateBestScoresDisplay();
   updateBestScore();
@@ -581,12 +588,22 @@ function clearBestScores(){
 }
 
 function showWin(){
-  const isNewRecord = setBestScore(currentDiff, seconds, moves);
+  const res = setBestScore(currentDiff, seconds, moves);
+  const isNewRecord = res.record;
   const mins = Math.floor(seconds/60).toString().padStart(2,'0');
   const secs = (seconds%60).toString().padStart(2,'0');
   document.getElementById('finalTime').textContent = mins + ':' + secs;
   document.getElementById('finalMoves').textContent = moves;
   document.getElementById('newRecord').style.display = isNewRecord ? 'block' : 'none';
+  const sf = document.getElementById('saveFailed');
+  if(!res.saved){
+    if(sf){
+      sf.textContent = mgEn() ? 'Best record could not be saved: local storage is unavailable. This result is shown for this session only.' : '最佳记录未能保存（本地存储不可用），本次成绩仅在本局展示。';
+      sf.style.display = 'block';
+    }
+  }else if(sf){
+    sf.style.display = 'none';
+  }
   document.getElementById('winOverlay').style.display = 'flex';
   updateBestScore();
 }

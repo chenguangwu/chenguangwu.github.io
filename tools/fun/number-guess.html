@@ -247,6 +247,33 @@
 </div>
 <script>
 let target,tries,history,best,won=false;
+let ngView=null; // 最近一次输出视图类型，供语言切换后按当前语言重渲染
+
+function ngEn(){ try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) return TBKit.util.isEn(); }catch(e){} return document.documentElement.getAttribute('lang')==='en-US' || /[?&]lang=en/i.test(location.search); }
+function ngT(zh,en){ return ngEn()?en:zh; }
+
+function renderOutput(){
+  const out=document.getElementById('output');
+  if(!out||!ngView){ if(out)out.innerHTML=''; return; }
+  let html='';
+  if(ngView.type==='idle'){
+    html='<p class="hint">'+ngT('点击"开始"按钮开始游戏','Click "Start" to begin the game')+'</p>';
+  }else if(ngView.type==='start'){
+    html='<p class="hint">'+ngT('游戏开始！输入 1-100 之间的数字','Game started! Enter a number between 1 and 100')+'</p>';
+  }else if(ngView.type==='invalid'){
+    html='<p class="hint high">'+ngT('请输入 1-100 之间的有效数字','Please enter a valid number between 1 and 100')+'</p>';
+  }else if(ngView.type==='high'){
+    html='<p class="hint high">'+ngT('📉 太大了，请猜小一点','📉 Too high, guess lower')+'</p>';
+  }else if(ngView.type==='low'){
+    html='<p class="hint low">'+ngT('📈 太小了，请猜大一点','📈 Too low, guess higher')+'</p>';
+  }else if(ngView.type==='win'){
+    html='<p class="hint win">'+ngT('🎉 猜对了！数字是 '+target+'，共尝试 '+tries+' 次；最佳 '+best+' 次','🎉 Correct! The number was '+target+'; '+tries+' attempt(s); best '+best)+'</p>';
+  }
+  if(history&&history.length){
+    html+='<p class="history">'+ngT('已猜：'+history.join(', ')+'（第 '+tries+' 次）','Guessed: '+history.join(', ')+' (Attempt '+tries+')')+'</p>';
+  }
+  out.innerHTML=html;
+}
 
 function loadBest(){
   try{best=parseInt(localStorage.getItem('toolbox_number_guess_best'),10)||0;}catch(e){best=0;}
@@ -259,38 +286,40 @@ function start(){
   history=[];
   won=false;
   document.getElementById('gameArea').style.display='block';
-  const __h0='<p class="hint">游戏开始！输入 1-100 之间的数字</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0;
+  ngView={type:'start'};
+  renderOutput();
   document.getElementById('guess').value='';
 }
 function reset(){
   document.getElementById('gameArea').style.display='none';
-  const __h1='点击"开始"按钮开始游戏';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
+  ngView={type:'idle'};
+  renderOutput();
 }
 function submitGuess(){
   if(won)return; // 本局已猜中：锁定，避免继续输入覆盖胜利提示或重复记录最佳成绩
   const v=parseInt(document.getElementById('guess').value);
   if(isNaN(v)||v<1||v>100){
-    const __h2='<p class="hint high">请输入 1-100 之间的有效数字</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h2;
+    ngView={type:'invalid'};
+    renderOutput();
     return;
   }
   tries++;
   window.__ngLastGuess=v; window.__ngTries=tries;
   history.push(v);
-  let hint='';
   if(v===target){
     won=true;
     if(!best||tries<best){best=tries;try{localStorage.setItem('toolbox_number_guess_best',String(best));}catch(e){}}
-    hint=`<p class="hint win">🎉 猜对了！数字是 ${target}，共尝试 ${tries} 次；最佳 ${best} 次</p>`;
+    ngView={type:'win'};
   }else if(v<target){
-    hint=`<p class="hint low">📈 太小了，请猜大一点</p>`;
+    ngView={type:'low'};
   }else{
-    hint=`<p class="hint high">📉 太大了，请猜小一点</p>`;
+    ngView={type:'high'};
   }
-  hint+=`<p class="history">已猜：${history.join(', ')}（第 ${tries} 次）</p>`;
-  const __h3=hint;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h3;
+  renderOutput();
   document.getElementById('guess').value='';
   document.getElementById('guess').focus();
 }
+document.addEventListener('toolbox:langchange',function(){ try{ renderOutput(); }catch(e){} });
 document.addEventListener('keydown',e=>{
   if(e.key!=='Enter')return;
   // 仅在猜测输入框内响应 Enter，避免焦点落在开始/重置等按钮上时误触发猜测。

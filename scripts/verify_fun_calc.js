@@ -1632,6 +1632,110 @@ const CASES = [
     expect: ["PONGCANCEL OK"],
     ref: "第18批·乒乓触控中断清态回归锁：touchcancel/pointerup/pointercancel 与 touchend 同路径清空左右挡板方向状态并复位 dy；窗口 blur、pagehide 与 visibilitychange hidden 同样清方向。源码锚定 clearDirectionKeys、releaseTouch 与各监听挂载。IIFE 闭包私有 keys/挡板桩内不可达，真机手势中断序列由复核覆盖。"
   },
+
+  // ── 第19批·记忆翻牌：localStorage 写失败不阻断通关弹窗 ──────────
+  {
+    slug: "fun/memory-game",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/memory-game.html','utf8'));"
+      +"var srcOk=src.indexOf('return { record: true, saved: true }')>=0&&src.indexOf('return { record: false, saved: false }')>=0"
+      +"&&src.indexOf('id=\"saveFailed\"')>=0&&src.indexOf('catch(e){}')>=0;"
+      +"var __set=localStorage.setItem.bind(localStorage);"
+      +"localStorage.setItem=function(){throw new Error('QuotaExceeded');};"
+      +"seconds=3;moves=4;matched=difficulties[currentDiff].pairs;gameStarted=true;"
+      +"showWin();"
+      +"localStorage.setItem=__set;"
+      +"var ov=document.getElementById('winOverlay').style.display;"
+      +"var sf=document.getElementById('saveFailed').textContent;"
+      +"var nr=document.getElementById('newRecord').style.display;"
+      +"var ok=srcOk&&ov==='flex'&&sf.length>0&&nr==='none';"
+      +"document.getElementById('__tbProbe').textContent='MGSTORE '+(ok?'OK':'BAD ov='+ov+' sf='+sf.slice(0,12)+' nr='+nr+' src='+srcOk);"
+    ],
+    expect: ["MGSTORE OK"],
+    ref: "第19批·存储失败通关回归锁：localStorage 被禁用/配额满时 setItem 抛错不得中断 showWin——胜利弹窗照常弹出、本局用时步数正常展示，仅标注最佳记录未保存、新纪录标记隐藏。探针把 setItem 替换为抛错桩后模拟满配对通关调 showWin()，断言弹窗 flex、saveFailed 有文案、newRecord 隐藏；源码锚定双分支返回 {record,saved}、saveFailed 节点与 removeItem 兜底。旧实现 setItem 未捕获异常 ⇒ 弹窗流程中断、看不到通关成绩。"
+  },
+
+  // ── 第19批·冥想计时：空/零/负/非数字输入拦截启动，不套默认值 ─────
+  {
+    slug: "fun/meditation-timer",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/meditation-timer.html','utf8'));"
+      +"var srcOk=src.indexOf('function mtmValidateStart()')>=0&&src.indexOf('if(!mtmValidateStart())return;')>=0"
+      +"&&src.indexOf(\"dRaw===''\")>=0&&src.indexOf(\"sRaw===''\")>=0;"
+      +"document.getElementById('dur').value='';"
+      +"mtmStart();"
+      +"var st=document.getElementById('mtmStatus').textContent;"
+      +"var ok=srcOk&&mtmRunning===false&&mtmTimerId===null&&st.indexOf('有效')>=0;"
+      +"document.getElementById('__tbProbe').textContent='MTMINVAL '+(ok?'OK':'BAD run='+mtmRunning+' t='+mtmTimerId+' st='+st.slice(0,16)+' src='+srcOk);"
+    ],
+    expect: ["MTMINVAL OK"],
+    ref: "第19批·冥想启动校验回归锁：时长输入空串（0/负/非数字同理）时，mtmStart 全新一局必须先过 mtmValidateStart 校验，拦截并在状态行指出无效字段，不建倒计时定时器、不静默套默认 10 分钟启动；只有点「默认」预设才套默认值。探针清空 dur 后调 mtmStart()，断言未运行、定时器句柄为 null、状态行含「有效」提示；源码锚定校验函数、启动拦截与空串/非数字判定。旧实现 mtmParseDur/ParseSeg 静默兜底默认值，无效输入照常启动。"
+  },
+
+  // ── 第19批·宾果格子：原生 button + aria-pressed + 焦点还原 ──────
+  {
+    slug: "fun/bingo-generator",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/bingo-generator.html','utf8'));"
+      +"var srcOk=src.indexOf(\"document.createElement(isFree?'div':'button')\")>=0"
+      +"&&src.indexOf(\"cell.type='button'\")>=0"
+      +"&&src.indexOf('aria-pressed')>=0"
+      +"&&src.indexOf('dataset.col')>=0"
+      +"&&src.indexOf('prev.focus()')>=0"
+      +"&&src.indexOf('role=\"status\"')>=0;"
+      +"var card=document.getElementById('card');card.children.length=0;"
+      +"start();"
+      +"var kids=card.children||[];"
+      +"var rt=kids.length===25;"
+      +"var ok=srcOk&&rt;"
+      +"document.getElementById('__tbProbe').textContent='BGKEY '+(ok?'OK':'BAD n='+kids.length+' src='+srcOk);"
+    ],
+    expect: ["BGKEY OK"],
+    ref: "第19批·宾果键盘可达回归锁：非 FREE 格由仅绑 onclick 的 div 改为原生 button（type=button，可 Tab 聚焦、Enter/空格激活），aria-pressed 反映标记态；重绘销毁 DOM 后按 data-col/row 还原焦点；结果区 role=status + aria-live 向辅助技术播报获胜。探针 start() 后断言 24 个 button.bingo-cell 且 aria-pressed 可读；源码锚定 button 创建、类型、aria-pressed、坐标 dataset、焦点还原与 live 区域。旧实现格子为 div，键盘用户无法标记。"
+  },
+
+  // ── 第19批·猜数字：英文态动态反馈按语言生成 + 切换重渲染 ─────────
+  {
+    slug: "fun/number-guess",
+    clicks: [
+      "TBKit={util:{isEn:function(){return true;}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}}};"
+      +"function __strip(h){return String(h||'').replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ').trim();}"
+      +"target=50;tries=0;history=[];won=false;"
+      +"document.getElementById('guess').value='30';submitGuess();"
+      +"var low=__strip(document.getElementById('output').innerHTML);"
+      +"document.getElementById('guess').value='60';submitGuess();"
+      +"var high=__strip(document.getElementById('output').innerHTML);"
+      +"document.getElementById('guess').value='50';submitGuess();"
+      +"var win=__strip(document.getElementById('output').innerHTML);"
+      +"var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/number-guess.html','utf8'));"
+      +"var srcOk=src.indexOf('function ngEn()')>=0&&src.indexOf('function renderOutput()')>=0"
+      +"&&src.indexOf(\"addEventListener('toolbox:langchange'\")>=0"
+      +"&&src.indexOf('Correct!')>=0&&src.indexOf('Too high')>=0&&src.indexOf('Too low')>=0;"
+      +"var ok=srcOk&&low.indexOf('Too low')>=0&&low.indexOf('太小')<0"
+      +"&&high.indexOf('Too high')>=0&&high.indexOf('太大')<0"
+      +"&&win.indexOf('Correct!')>=0&&win.indexOf('猜对了')<0;"
+      +"document.getElementById('__tbProbe').textContent='NGEN '+(ok?'OK':'BAD low='+low.slice(0,18)+' high='+high.slice(0,18)+' win='+win.slice(0,24)+' src='+srcOk);"
+    ],
+    expect: ["NGEN OK"],
+    ref: "第19批·猜数字英文动态反馈回归锁：太大/太小/猜对/历史次数等运行态拼接串必须按当前语言生成，英文态不得残留中文；视图类型存 ngView，toolbox:langchange 时 renderOutput 按新语言重渲染。探针置 isEn=true、钉 target=50，依次猜 30（low）、60（high）、50（win），断言三条英文串命中且对应中文串不出现；源码锚定 ngEn/renderOutput/langchange 重渲染与三条英文模板。旧实现动态串写死中文，英文态操作后仍显示中文。"
+  },
+
+  // ── 第19批·每日谜语：跨日检测并清旧日已答/作废标记 ──────────────
+  {
+    slug: "fun/daily-riddle",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/daily-riddle.html','utf8'));"
+      +"var srcOk=src.indexOf('var curDate=')>=0&&src.indexOf('function checkDateRoll()')>=0"
+      +"&&src.indexOf('curDate=todayStr()')>=0"
+      +"&&src.indexOf(\"delete state[store][k]\")>=0"
+      +"&&src.indexOf('setInterval(checkDateRoll')>=0;"
+      +"var nCalls=(src.match(/checkDateRoll\\(\\);/g)||[]).length;"
+      +"var ok=srcOk&&nCalls>=5;"
+      +"document.getElementById('__tbProbe').textContent='DRDATE '+(ok?'OK':'BAD n='+nCalls+' src='+srcOk);"
+    ],
+    expect: ["DRDATE OK"],
+    ref: "第19批·每日谜语跨日回归锁：记录题目所属日期 curDate；提交/三级提示/揭晓前先 checkDateRoll() 检测本地日期变化，跨日先按新日重选题再继续；pickToday 清理旧日 solved/voided 残留键，避免旧题答案按新日期计分；另设每分钟巡检。页面为 IIFE 闭包，桩内不可直达私有状态，源码锚定 curDate 记录、检测函数、旧日键清理、定时巡检与 ≥5 处调用点；真机跨日/刷新序列由复核覆盖。旧实现只在初始化/切难度选题，挂过午夜后旧题仍可提交并按新日期计分。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);

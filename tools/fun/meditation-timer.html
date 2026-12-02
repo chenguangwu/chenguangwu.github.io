@@ -400,6 +400,23 @@ function mtmText(zh,en){ return mtmEn()?en:zh; }
 function mtmSegLabel(no,total){ return mtmEn()?('Segment '+no+' / '+total):('第 '+no+' / '+total+' 段'); }
 function mtmParseDur(){var d=Math.floor(num('dur'));if(!isFinite(d)||d<=0)d=10;return d;}
 function mtmParseSeg(){var s=Math.floor(num('seg'));if(!isFinite(s)||s<=0)s=2;return s;}
+function mtmRawVal(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+// 全新一局启动前与计划区共用同一套输入校验：空串/非数字/零/负一律拦截，
+// 不得静默套默认时长启动；只有用户主动点「默认」预设才套用默认值。
+function mtmValidateStart(){
+  var dRaw=mtmRawVal('dur'), sRaw=mtmRawVal('seg');
+  var d=parseFloat(dRaw), s=parseFloat(sRaw);
+  var st=document.getElementById('mtmStatus');
+  if(dRaw===''||!isFinite(d)||d<=0){
+    if(st)st.textContent=mtmText('请输入有效的冥想总时长（正整数分钟）','Enter a valid total duration (positive whole minutes)');
+    return false;
+  }
+  if(sRaw===''||!isFinite(s)||s<=0){
+    if(st)st.textContent=mtmText('请输入有效的间隔提醒（正整数分钟）','Enter a valid interval (positive whole minutes)');
+    return false;
+  }
+  return true;
+}
 function mtmFmt(ms){ms=Math.max(0,ms);var t=Math.round(ms/1000);var m=Math.floor(t/60),s=t%60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;}
 function mtmEnsureAudio(){
   if(mtmAudioCtx)return mtmAudioCtx;
@@ -444,6 +461,7 @@ function mtmSetInputsLocked(lock){
 function mtmStart(){
   if(mtmRunning)return;
   if(mtmRemainMs<=0){
+    if(!mtmValidateStart())return;
     mtmTotalMs=mtmParseDur()*60000;
     mtmSegCount=Math.max(1,Math.ceil(mtmParseDur()/mtmParseSeg()));
     mtmSegMs=mtmParseSeg()*60000;   // 段长只在全新一局开局时读取设定；暂停后继续沿用本局段长
