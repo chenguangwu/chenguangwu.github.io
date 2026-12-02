@@ -162,8 +162,7 @@
     </div>
 
     <div class="toolbar">
-      <div id="depreciation_calculatorPresets"></div><button type="button" class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__depreciation_calculatorExport()">导出明细 CSV</button>
-      <button type="button" class="btn" onclick="exportCSV()">导出CSV</button>
+      <div id="depreciation_calculatorPresets"></div><button type="button" class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="exportCSV()">导出明细 CSV</button>
       <button type="button" class="btn" onclick="clearAll()">清空</button>
     </div>
 
@@ -370,14 +369,16 @@ function parseYearUnits(raw, life){
 function calc(){
 // S1-FIN：空输入首屏给提示（不留空白结果区）
 var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number],input[type=date]'));
-if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('compareBox').innerHTML='<p style="color:var(--text-muted)">请输入参数后查看计算结果。</p>';__depClearChart();return;}
+if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){var __st=document.getElementById('stats');if(__st)__st.innerHTML='';var __ct=document.getElementById('compareTable');if(__ct)__ct.innerHTML='<p style="color:var(--text-muted)">请输入参数后查看计算结果。</p>';__depClearChart();return;}
 
   const cost = parseFloat(document.getElementById('cost').value) || 0;
   const salvageRaw = String(document.getElementById('salvage').value == null ? '' : document.getElementById('salvage').value).trim();
   const salvage = salvageRaw === '' ? NaN : parseFloat(salvageRaw);
   const lifeRaw = parseFloat(document.getElementById('life').value);
   const life = isFinite(lifeRaw) ? Math.floor(lifeRaw) : 0;
-  const totalUnits = parseFloat(document.getElementById('totalUnits').value) || 0;
+  const totalUnitsRaw = String(document.getElementById('totalUnits').value == null ? '' : document.getElementById('totalUnits').value).trim();
+  const totalUnits = totalUnitsRaw === '' ? NaN : parseFloat(totalUnitsRaw);
+  const totalUnitsInvalid = totalUnitsRaw !== '' && (!isFinite(totalUnits) || totalUnits < 0);
 
   // 折旧按整年计提：年限必须是正整数，小数不得静默截断（否则 5.5 年会被当成 5 年）
   // 残值留空 ≠ 明确填 0：留空视为未填写，提示并清空旧结果/图表；填 0 表示无残值，属合法输入。
@@ -395,12 +396,14 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   }
 
   const yearUnits = parseYearUnits(document.getElementById('yearUnits').value, life);
-  let unitsWarning = (totalUnits > 0 && !yearUnits) ? '请按使用年限逐年填写各年工作量（非负数字，用逗号分隔）。' : '';
+  let unitsWarning = totalUnitsInvalid
+    ? '总工作量不能为负数；留空表示不使用工作量法，填写时须为大于 0 的数字。'
+    : (totalUnits > 0 && !yearUnits) ? '请按使用年限逐年填写各年工作量（非负数字，用逗号分隔）。' : '';
 
   const straight = calcStraight(cost, salvage, life);
   const ddb = calcDDB(cost, salvage, life);
   const syd = calcSYD(cost, salvage, life);
-  const units = totalUnits > 0 && yearUnits ? calcUnits(cost, salvage, life, totalUnits, yearUnits) : null;
+  const units = (!totalUnitsInvalid && totalUnits > 0 && yearUnits) ? calcUnits(cost, salvage, life, totalUnits, yearUnits) : null;
   if(units && units.overflow) unitsWarning = (unitsWarning ? unitsWarning + ' ' : '') + '各年工作量合计超过总工作量，超出部分折旧已截封顶（账面净值不会为负）。';
 
   const straightFirst = straight[0].depreciation;
@@ -549,30 +552,35 @@ function exportCSV(){
   const salvage = salvageRaw === '' ? NaN : parseFloat(salvageRaw);
   const lifeRaw = parseFloat(document.getElementById('life').value);
   const life = isFinite(lifeRaw) ? Math.floor(lifeRaw) : 0;
-  const totalUnits = parseFloat(document.getElementById('totalUnits').value) || 0;
+  const totalUnitsRaw = String(document.getElementById('totalUnits').value == null ? '' : document.getElementById('totalUnits').value).trim();
+  const totalUnits = totalUnitsRaw === '' ? NaN : parseFloat(totalUnitsRaw);
+  const totalUnitsInvalid = totalUnitsRaw !== '' && (!isFinite(totalUnits) || totalUnits < 0);
   const yearUnits = parseYearUnits(document.getElementById('yearUnits').value, life);
   // 与页面计算同口径：原值/残值/年限任一非法即拒绝导出，避免导出带负折旧或错误净值。
   // 残值留空按未填写拒绝导出，与页面一致，不默认按 0。
-  if(cost <= 0 || !isFinite(lifeRaw) || lifeRaw !== life || life <= 0 || lifeRaw > 100 || salvageRaw === '' || !isFinite(salvage) || salvage < 0 || salvage >= cost){
-    ToolBox.showToast('导出已阻止：请确保原值 > 残值 ≥ 0（无残值填 0，留空无效），使用年限为 1–100 的整数（折旧按整年计提）', 'error');
+  if(cost <= 0 || !isFinite(lifeRaw) || lifeRaw !== life || life <= 0 || lifeRaw > 100 || salvageRaw === '' || !isFinite(salvage) || salvage < 0 || salvage >= cost || totalUnitsInvalid){
+    ToolBox.showToast('导出已阻止：请确保原值 > 残值 ≥ 0（无残值填 0，留空无效），使用年限为 1–100 的整数；总工作量留空或大于 0', 'error');
     return;
   }
 
   const straight = calcStraight(cost, salvage, life);
   const ddb = calcDDB(cost, salvage, life);
   const syd = calcSYD(cost, salvage, life);
-  const units = totalUnits > 0 && yearUnits ? calcUnits(cost, salvage, life, totalUnits, yearUnits) : null;
+  const units = (!totalUnitsInvalid && totalUnits > 0 && yearUnits) ? calcUnits(cost, salvage, life, totalUnits, yearUnits) : null;
 
   let csv = '年度,直线法_折旧,直线法_净值,双倍余额_折旧,双倍余额_净值,年数总和_折旧,年数总和_净值';
-  if(units) csv += ',工作量法_折旧,工作量法_净值';
+  if(units) csv += ',当年工作量,工作量法_折旧,工作量法_净值';
   csv += '\n';
 
   for(let y = 0; y < life; y++){
     csv += `第${y+1}年,${straight[y].depreciation.toFixed(2)},${straight[y].balance.toFixed(2)}`;
     csv += `,${ddb[y].depreciation.toFixed(2)},${ddb[y].balance.toFixed(2)}`;
     csv += `,${syd[y].depreciation.toFixed(2)},${syd[y].balance.toFixed(2)}`;
-    if(units) csv += `,${units[y].depreciation.toFixed(2)},${units[y].balance.toFixed(2)}`;
+    if(units) csv += `,${units[y].units},${units[y].depreciation.toFixed(2)},${units[y].balance.toFixed(2)}`;
     csv += '\n';
+  }
+  if(units && units.overflow){
+    csv += `备注,各年工作量合计超过总工作量 ${fmt(totalUnits)}，超出部分折旧已截封顶（账面净值不会为负）；表内「当年工作量」为各年原始输入。\n`;
   }
 
   ToolBox.downloadText('depreciation_comparison.csv', csv, 'text/csv');
@@ -739,7 +747,21 @@ function __depreciation_calculatorPresets(){
       {label:'生产设备·50万·残值5%·10年',labelEn:'Machinery · 500k · 5% salvage · 10y',values:{'cost':'500000', 'salvage':'25000', 'life':'10', 'totalUnits':'50000'}},
       {label:'电子设备·3万·残值2000·3年',labelEn:'Electronics · 30k · 2k salvage · 3y',values:{'cost':'30000', 'salvage':'2000', 'life':'3', 'totalUnits':'6000'}},
       {label:'运输车辆·25万·残值10%·4年',labelEn:'Vehicle · 250k · 10% salvage · 4y',values:{'cost':'250000', 'salvage':'25000', 'life':'4', 'totalUnits':'200000'}}
-    ],function(){ calc(); });
+    ],function(){ __depSyncYearUnits(); calc(); });
+}
+function __depSyncYearUnits(){
+  var lifeEl=document.getElementById('life');
+  var tuEl=document.getElementById('totalUnits');
+  var yuEl=document.getElementById('yearUnits');
+  if(!lifeEl||!tuEl||!yuEl) return;
+  var lf=parseInt(lifeEl.value,10);
+  var tu=parseFloat(tuEl.value);
+  if(!isFinite(lf)||lf<=0||!isFinite(tu)||tu<=0){ yuEl.value=''; return; }
+  var base=Math.floor(tu/lf);
+  var rem=Math.round(tu-base*lf);
+  var arr=[];
+  for(var i=0;i<lf;i++){ arr.push(i<rem?base+1:base); }
+  yuEl.value=arr.join(',');
 }
 var __depreciation_calculator_f0=(typeof calc==='function')?calc:null;
 if(__depreciation_calculator_f0){
