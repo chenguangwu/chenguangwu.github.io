@@ -59,6 +59,8 @@ GATES = (
     # （静态结构/链接/资源/calc 冒烟/用例断言）都不校验 inline JS 语法，故单列一道。
     ("inline js syntax", ("node", "scripts/check_inline_js_syntax.js")),
     ("history field guard", ("node", "scripts/verify_history_guard.js")),
+    # 全站历史/导出曾统一把结果截成 80 字摘要，用户无法核对历史参数；禁止回归。
+    ("history truncation", ("python3", "scripts/check_history_truncation.py")),
     # 内联事件属性在全局作用域求值：实现被 IIFE / module 包住即抛 "X is not defined"
     ("inline handler global", ("node", "scripts/verify_inline_handlers.js")),
     # 存储写入失败必须可见：解析期 GUARD / 收窄 catch / 写后回读为静态硬断言（决定退出码），
