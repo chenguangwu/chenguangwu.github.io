@@ -22,6 +22,9 @@ const CASES = [
   { slug: "sports/wangqiudefenlvfenxi", inputs: { rt: "-5" }, expect: ["全场总得分需 ≥0"], ref: "全场总分负值须入错误列表并中止，不再视作缺失继续计算。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { ace: "1.5" }, expect: ["ACE 数须为整数"], ref: "ACE 计数项不接受小数。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { total: "10", bpFace: "100", bpSave: "100" }, expect: ["面对破发点数不能超过总发球分"], ref: "p4j：破发点面对数本身也是发球分，不可能超过总发球分；10 个发球分面对 100 个破发点须跨字段拦截并中止，不再计入挽救率。" },
+  { slug: "sports/wangqiudefenlvfenxi", inputs: { total: "100", ace: "8", df: "0", firstIn: "60", p1w: "30", p2w: "20", rt: "140", rw: "50", bpFace: "0", bpSave: "0" },
+    expect: ["本场无破发点样本，未评价关键分表现"],
+    ref: "破发点面对数为 0 属无关键分样本：综合指数已剔除该项，但建议文案不得再称「关键分能力强/抗压」；现无样本时明确标注未评价关键分。" },
   { slug: "sports/convert-time", inputs: { s: "600", b: "", r: "1200" }, expect: ["请填写游泳、骑车、跑步分段时间"], ref: "缺失分段留空不按 0 计，须提示缺项并清空结果。" },
   { slug: "sports/estimate-35", inputs: { intake: "-1" }, expect: ["补液量和排尿量不能为负数"], ref: "负补液量不得生成建议。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { tpm: "-1" }, expect: ["统计数据不能为负数"], ref: "负三分命中数不得生成命中率。" },
@@ -250,6 +253,9 @@ const CASES = [
   { slug: "sports/xuerusuanyuzhiceding", inputs: { data: "120,3.2\n150,3.6\n170,4.5" },
     expect: ["⚠ 检测到 OBLA 心率（159 bpm）不高于 LT 心率（163 bpm）"],
     ref: "SF-N31：基线乳酸 3.2 偏高 ⇒ ltTarget=基线+1.0=4.2，LT 交点 150+(4.2−3.6)/(4.5−3.6)×20=163.3→163；OBLA(4.0) 交点 150+(4.0−3.6)/0.9×20=158.9→159 ⇒ 159≤163 区间上下界倒挂（Z2 上限 163 > Z3 上限 159）。现停算提示并 return。默认数据 120/1.2…178/6.5 基线 1.2 ⇒ LT 150、OBLA 170 正常，不含该串，零逃生。" },
+  { slug: "sports/xuerusuanyuzhiceding", inputs: { data: "120,4.5\n140,5.2\n160,6.0" },
+    expect: ["测点血乳酸均已高于 4.0mmol/L，缺少阈值以下基线测点"],
+    ref: "全部测点乳酸均 >4.0，无 4.0 以下基线点可插值；旧版统称「数据未达 4mmol/L」方向相反。现区分全高于/全低于/未跨越三种情形，全高于提示缺低强度测点。" },
   { slug: "sports/jianzhong-tuoshui-buye-kongzhi", inputs: { v0: "2", v1: "0" },
     expect: ["⚠ 补液系数需在合理范围（>0 且 ≤3"],
     ref: "SF-N34：补液系数填 0 ⇒ 原式补液量 = 体重差×0 = 0.00 L、分次 0 mL，即「减重 2 kg 却建议补 0 水」，误导性输出。现 B≤0 或 B>3（>3 会给出 6L 级荒唐量）拦截提示并 return。默认 v0=2/v1=1.5 ⇒ 3.00 L 正常出结果，不含该串，零逃生。" },
@@ -841,6 +847,10 @@ const CASES = [
   { slug: "sports/rater-35", inputs: { match: "5", win: "-2" },
     expect: ["场次与计数须为非负整数"],
     ref: "负获胜场次不得产生负胜率并参与评分；计数项同时拦截小数。"
+  },
+  { slug: "sports/rater-35", inputs: { match: "5", win: "" },
+    expect: ["获胜场次", "场次与计数须为非负整数"],
+    ref: "获胜场次留空判未填写（NaN），不按真实全败 0 计入胜率与综合等级；旧版空值兜底为 0 出 0% 胜率。明确填 0 才是全败。"
   },
   {
     slug: "sports/time-31",
