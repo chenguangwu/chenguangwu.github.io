@@ -144,7 +144,7 @@
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">E(R) = R<sub>f</sub> + β × (R<sub>m</sub> − R<sub>f</sub>)　　α = R<sub>实际</sub> − E(R)</div>
-      <p class="formula-desc">R<sub>f</sub> 为无风险利率（通常取国债到期收益率），R<sub>m</sub> 为市场组合预期收益率，β 衡量该资产对市场波动的敏感度（β = 1 与市场同步、β &gt; 1 放大波动、β &lt; 0 反向）。括号内的 (R<sub>m</sub> − R<sub>f</sub>) 是<b>市场风险溢价</b>，也是证券市场线的斜率；乘以 β 得到该资产应得的风险补偿。若同时填入实际（观测）收益率，则 α = 实际 − 要求：α &gt; 0 表示实际收益高于同等风险下的必要回报，α &lt; 0 表示承担了风险却没拿够补偿。下方按 β 从 0 到 2 给出对应必要收益率，用于快速定位标的在 SML 上的位置。</p>
+      <p class="formula-desc">R<sub>f</sub> 为无风险利率（通常取国债到期收益率），R<sub>m</sub> 为市场组合预期收益率，β 衡量该资产对市场收益变动的敏感度（β = 1 与市场同步、β &gt; 1 敏感度高于市场、β &lt; 0 反向；β 只衡量系统性敏感度，总波动率还取决于特有风险）。括号内的 (R<sub>m</sub> − R<sub>f</sub>) 是<b>市场风险溢价</b>，也是证券市场线的斜率；乘以 β 得到该资产应得的风险补偿。若同时填入实际（观测）收益率，则 α = 实际 − 要求：α &gt; 0 表示本期实际收益高于同等风险下的必要回报，α &lt; 0 表示本期低于必要回报；这是单期实际超额收益，不等于经同频历史回归估计的 Jensen α，不能据此判断估值高低。下方按 β 从 0 到 2 给出对应必要收益率，用于快速定位标的在 SML 上的位置。</p>
     </div>
 
     <div class="input-row">
@@ -220,11 +220,14 @@
 <script>
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function fp(x,dec){if(!isFinite(x))return '—';return (x*100).toFixed(dec==null?2:dec)+'%';}
+var __capmValid=false;
 function capmCalc(){
   if(['rf','beta','rm'].some(function(id){return document.getElementById(id).value.trim()==='';})){
+    __capmValid=false;
     document.getElementById('statGrid').innerHTML='';
     document.getElementById('result').textContent='请输入无风险利率、贝塔系数和市场收益率。';
-    return;
+    var tb=document.getElementById('capm_returnTable'); if(tb) tb.innerHTML='';
+    return false;
   }
   var unitEl=document.getElementById('unit');
   var isPct=unitEl&&unitEl.value==='100';
@@ -243,7 +246,7 @@ function capmCalc(){
   if(hasObs){
     stats+='<div class="stat-card"><div class="val">'+fp(alpha)+'</div><div class="lbl">阿尔法 α = 实际 − 要求</div></div>';
   }
-  const __h0=stats;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('statGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('statGrid').innerHTML=__h0;
+  const __h0=stats;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){__capmValid=false;document.getElementById('statGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('statGrid').innerHTML=__h0;
 
   var html='<h3 style="margin-bottom:10px;font-size:15px;">📋 计算明细</h3>';
   html+='<p>无风险利率 R<sub>f</sub> = <strong>'+fp(rf,3)+'</strong>，β = <strong>'+beta+'</strong>，市场收益率 R<sub>m</sub> = <strong>'+fp(rm,3)+'</strong></p>';
@@ -259,7 +262,7 @@ function capmCalc(){
   for(var i=0;i<betas.length;i++){
     var b=betas[i];
     var v=rf+b*premium;
-    var note=b===0?'无风险资产':(b<1?'防守型（波动小于市场）':(b===1?'与市场同步':'进攻型（波动大于市场）'));
+    var note=b===0?'无风险资产':(b<1?'防守型（市场敏感度较低）':(b===1?'与市场同步':'进攻型（市场敏感度较高）'));
     var hl=Math.abs(b-beta)<1e-9?' style="background:var(--bg-subtle);font-weight:700;"':'';
     html+='<tr'+hl+'><td>'+b+'</td><td>'+fp(v,3)+'</td><td>'+note+'</td></tr>';
   }
@@ -269,11 +272,11 @@ function capmCalc(){
     html+='<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
     html+='<p>实际收益率 R<sub>实际</sub> = <strong>'+fp(obs,3)+'</strong>，α = '+fp(obs,3)+' − '+fp(er,3)+' = <strong>'+fp(alpha,3)+'</strong></p>';
     if(Math.abs(alpha)<0.005){
-      html+='<div class="tip-box tip-success">α 接近 0，实际收益与 CAPM 要求回报基本吻合，未发现明显的定价偏差。</div>';
+      html+='<div class="tip-box tip-success">α 接近 0：本期实际收益与 CAPM 必要回报基本吻合；单期偏差不构成定价结论。</div>';
     }else if(alpha>0){
-      html+='<div class="tip-box tip-success">α = '+fp(alpha,2)+' 大于 0：实际收益高于同等风险下的必要回报，可能被低估或存在未被市场因子解释的超额收益。</div>';
+      html+='<div class="tip-box tip-success">α = '+fp(alpha,2)+' 大于 0：本期实际收益高于同风险必要回报。这是单期实际超额收益，不等于经同频历史回归估计的 Jensen α，可能含随机波动，不能据此判断估值高低。</div>';
     }else{
-      html+='<div class="tip-box tip-warn">α = '+fp(alpha,2)+' 小于 0：承担了 β 对应的风险却未拿够回报，可能被高估，建议复查收益口径与 β 的估计区间。</div>';
+      html+='<div class="tip-box tip-warn">α = '+fp(alpha,2)+' 小于 0：本期实际收益低于同风险必要回报。同上，单期偏差不等于定价偏差；须统一收益期间与频率、用足够样本回归后再判断。</div>';
     }
   }
   if(premium<0){
@@ -282,7 +285,21 @@ function capmCalc(){
   if(beta<0){
     html+='<div class="tip-box tip-warn">β 为负表示该资产与市场反向变动，CAPM 对其必要收益率的估计可靠性较低（常见于避险资产或对冲头寸）。</div>';
   }
-  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
+  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';__capmValid=false;return;}document.getElementById('result').innerHTML=__h1;
+  __capmValid=true;
+  __capmRenderDetail({rf:rf,beta:beta,rm:rm,premium:premium,comp:beta*premium,er:er,hasObs:hasObs,alpha:alpha,betas:betas});
+}
+function __capmRenderDetail(d){
+  if(typeof TBKit==='undefined'||!TBKit.matrix) return;
+  var en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var rows=[
+    [en?'Risk premium (Rm−Rf)':'市场风险溢价 Rm−Rf', fp(d.premium,3)],
+    [en?'Risk compensation β×(Rm−Rf)':'风险补偿 β×(Rm−Rf)', fp(d.comp,3)],
+    [en?'Required return E(R)':'必要收益率 E(R)', fp(d.er,4)]
+  ];
+  if(d.hasObs) rows.push([en?'Alpha α = actual − E(R)':'阿尔法 α = 实际 − 要求', fp(d.alpha,3)]);
+  d.betas.forEach(function(b){ rows.push(['β = '+b, fp(d.rf+b*d.premium,3)]); });
+  TBKit.matrix.table('#capm_returnTable',{head:en?['Item','Value']:['项目','数值'],rows:rows});
 }
 function __capmSwitchUnit(){
   var sel=document.getElementById('unit');
@@ -388,14 +405,14 @@ capmCalc();
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p>按资本资产定价模型（CAPM）由无风险利率、贝塔系数与市场收益率求必要收益率：先算市场风险溢价（Rm−Rf）与风险补偿 β×(Rm−Rf)，再给出证券市场线（SML）上 9 档 β 的对照值；填入实际收益率后还会算出阿尔法 α，判断该资产被高估还是低估。</p>
+    <p>按资本资产定价模型（CAPM）由无风险利率、贝塔系数与市场收益率求必要收益率：先算市场风险溢价（Rm−Rf）与风险补偿 β×(Rm−Rf)，再给出证券市场线（SML）上 9 档 β 的对照值；填入实际收益率可计算单期实际超额收益 α，不据此判断估值高低。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
       <li>必要收益率 E(R) = Rf + β×(Rm−Rf) 一次算全</li>
       <li>市场风险溢价与风险补偿分步展示，便于核对口径</li>
       <li>SML 对照表覆盖 β = 0 ~ 2（每 0.25 一档），自动高亮当前 β 所在行</li>
       <li>支持百分数（填 3 表示 3%）与小数（填 0.03）两种输入口径一键切换</li>
-      <li>填入实际收益率即得 α，并给出高估 / 低估的文字判定</li>
+      <li>填入实际收益率可得单期 α；仅作超额收益参考，不作估值高低判定</li>
       <li>纯前端计算，输入数据不会上传到服务器</li>
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
@@ -496,6 +513,7 @@ function __capm_returnRender(keys,rk,en){
 }
 function __capm_returnExtras(force){
     if (typeof TBKit === 'undefined') return;
+    if (!__capmValid) return; // 校验失败/未完成输入不入历史
     if (__capm_return_skip) return;
     clearTimeout(__capm_return_timer);
     __capm_return_timer=null;
@@ -531,7 +549,7 @@ function __capm_returnExtras(force){
 }
 function __capm_returnExport(){
     if (typeof TBKit === 'undefined') return;
-    __capm_returnExtras(true);
+    if (!__capmValid) return; // 无有效结果时禁用导出，避免过时/无效数据入 CSV
     try{
         var box=document.querySelector('#capm_returnTable');
         if(!box||!box.querySelector('tr')){
