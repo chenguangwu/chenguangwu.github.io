@@ -105,6 +105,20 @@ const CASES = [
 },
 {
   "slug": "archaeology/pottery-typology",
+  "inputs": { "search": "彩陶", "stageFilter": "mid" },
+  "clicks": ["render();"],
+  "expect": ["仰韶文化", "红山文化", "马家窑文化"],
+  "ref": "彩陶预设按标签同义匹配：仰韶“黑彩为主”、马家窑“繁密黑彩”虽不含“彩陶”字样，也必须与红山“彩陶”一并命中；阶段仍限定新石器中期。"
+},
+{
+  "slug": "archaeology/pottery-typology",
+  "inputs": { "search": "painted pottery", "stageFilter": "mid" },
+  "clicks": ["var hit=DATA.filter(function(d){return __pottery_typologyMatch(d,'painted pottery','mid');}).map(function(d){return d.nameEn;}).sort().join(',');document.getElementById('__tbProbe').textContent='ENZZ '+hit;"],
+  "expect": ["ENZZ Dawenkou,Hongshan,Majiayao,Yangshao"],
+  "ref": "英文 painted pottery 归一为同一彩陶标签，中期命中仰韶/红山/马家窑/大汶口，不再因中文关键词或英文“painted decoration”措辞漏检。"
+},
+{
+  "slug": "archaeology/pottery-typology",
   "inputs": { "search": "漩涡纹", "stageFilter": "mid" },
   "clicks": ["render();"],
   "expect": ["马家窑文化", "漩涡纹"],
