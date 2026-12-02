@@ -54,6 +54,12 @@ const CASES = [
 },
 {
   "slug": "food/checker-13",
+  "clicks": ["document.getElementById('coliform').value='1';calc();var h=document.getElementById('res').innerHTML.replace(/<[^>]+>/g,'');var ok=h.indexOf('不合格（E级）')>=0&&h.indexOf('合格（C级）')<0&&h.indexOf('良好（B级）')<0;document.getElementById('__tbProbe').textContent='CHEKMICRO '+(ok?'OK':'BAD');"],
+  "expect": ["CHEKMICRO OK"],
+  "ref": "大肠菌群检出（或 TVC 超标）属关键微生物项未达标：即便评分率 ≥70%/80%，综合等级也不得评 B/C 合格，须判 E 不合格。"
+},
+{
+  "slug": "food/checker-13",
   "clicks": [
     "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/checker-13.html','utf8');var seg=h.slice(h.indexOf('function calc()'),h.indexOf('function copyReport()'));var ok=/raw\s*===\s*''/.test(seg)&&/v<1\\|\\|v>10/.test(seg)&&/Number\\.isInteger\\(v\\)/.test(seg)&&/invalid\\.push/.test(seg)&&!/\\|\\|0\\)/.test(seg);document.getElementById('__tbProbe').textContent='CHECKSCOPE '+(ok?'OK':'BAD');"
   ],
@@ -69,7 +75,7 @@ const CASES = [
     "mult": "3"
   },
   "expect": [
-    "45.0g"
+    "45.00g"
   ],
   "ref": "auto-restore"
 },
@@ -1008,6 +1014,20 @@ const CASES = [
   ref: "第11批·意式 1:2 是粉液比（粉:出液）：出液=18×2=36ml；投水量受粉饼留水影响不估算，显示 —，不再把出液同时当注水量；所选粉水比仅适用浸泡式。"
 },
 {
+  "slug": "food/report-cost-profit",
+  "inputs": { "rev": "100", "food": "120", "labor": "0", "rent": "0", "util": "0", "other": "10" },
+  "clicks": ["calc()"],
+  "expect": ["无有限保本点"],
+  "ref": "贡献毛利率≤0（食材率 120%）时不存在有限保本点：不得把平衡点算成 0 并给出正安全边际，保本点与安全边际标不适用。"
+},
+{
+  "slug": "food/report-cost-profit",
+  "inputs": { "rev": "100", "food": "50", "labor": "30", "rent": "10", "util": "10", "other": "0" },
+  "clicks": ["calc()"],
+  "expect": ["持平"],
+  "ref": "经营利润恰为 0（毛利 50 − 费用 50）时提示盈亏平衡/持平，不得归入亏损区间。"
+},
+{
   slug: "food/report-cost-profit",
   inputs: { rev: "50000", food: "18000", labor: "9000", rent: "6000", util: "2000", other: "1500", varRate: "5" },
   clicks: ["calc()"],
@@ -1090,7 +1110,7 @@ const CASES = [
 {
   slug: "food/convert-ratio-seasoning",
   clicks: [
-    "document.getElementById('base').value='10';document.getElementById('mult').value='0.6';calc();var t=document.getElementById('res').innerHTML;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/convert-ratio-seasoning.html','utf8');var srcOk=h.indexOf('主料占比')<0&&h.indexOf('原配方用量')>=0&&h.indexOf('批量倍数')>=0;var ok=t.indexOf('6.0 g')>=0&&t.indexOf('主料')<0&&srcOk;document.getElementById('__tbProbe').textContent='SEASALE '+(ok?'OK':'BAD '+t.slice(0,80));"
+    "document.getElementById('base').value='10';document.getElementById('mult').value='0.6';calc();var t=document.getElementById('res').innerHTML;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/convert-ratio-seasoning.html','utf8');var srcOk=h.indexOf('主料占比')<0&&h.indexOf('原配方用量')>=0&&h.indexOf('批量倍数')>=0;var ok=t.indexOf('6.00 g')>=0&&t.indexOf('主料')<0&&srcOk;document.getElementById('__tbProbe').textContent='SEASALE '+(ok?'OK':'BAD '+t.slice(0,80));"
   ],
   expect: ["SEASALE OK"],
   ref: "第12批·缩放口径对齐：10g × 0.6 = 6.0g；结果与源码不再出现「主料/调味料/占比」混淆表述，输入改为原配方用量、批量倍数（目标批量÷原批量）。"
@@ -1299,6 +1319,17 @@ const CASES = [
   ],
   expect: ["FLAVEXPORT OK"],
   ref: "第16批·导出改本次明细：__flavorLast 保存本次各口味票数/占比/总计，导出走 exportCsv 拼本次明细；不再读历史矩阵前 10 条、不再截断 80 字；默认 甜40/咸25/辣20/酸15 ⇒ 总 100、首项占比 40%。"
+},
+{
+  slug: "food/stats-simulator-flavor",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/stats-simulator-flavor.html','utf8');"
+    +"var seg=h.slice(h.indexOf('var topRaw'));"
+    +"var escTop=/var top=rows\\.filter\\(function\\(r\\)\\{return r\\.v===maxV;\\}\\)\\.map\\(function\\(r\\)\\{return esc\\(r\\.name\\);\\}\\)/.test(seg);"
+    +"document.getElementById('__tbProbe').textContent='FLAVESC '+((escTop)?'OK':'BAD');"
+  ],
+  expect: ["FLAVESC OK"],
+  ref: "第20批·最高票名称转义：topRaw 存原文供 CSV 导出，展示分支 top 经 esc(name) 过滤尖括号/事件标记，避免最高票记录直接进 innerHTML 被解析执行。"
 },
 {
   slug: "food/stats-ingredient",
