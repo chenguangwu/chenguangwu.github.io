@@ -219,12 +219,25 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-function calc(){const v=+document.getElementById("val").value||0;const u=document.getElementById("from").value;let tex;
-if(!isFinite(v)||v<=0){document.getElementById("res").innerHTML='<p style="color:var(--danger);">请输入大于 0 的纱线细度值</p>';return;}
-if(u==="ne")tex=590.5/v;else if(u==="nm")tex=1000/v;else if(u==="d")tex=v/9;else tex=v;
-const out="英支 Ne = "+(590.5/tex).toFixed(2)+"\n公支 Nm = "+(1000/tex).toFixed(2)+"\n旦尼尔 D = "+(9*tex).toFixed(2)+"\n特克斯 tex = "+tex.toFixed(2);
-var _d="\n数值规律：英支 Ne 与公支 Nm 越大纱越细，特克斯 tex 与旦尼尔 D 越大纱越粗";if(tex>0){_d+="\n单克纱线长度 = "+(1000/tex).toFixed(1)+" m/g";_d+="\n百米克重 = "+(tex/10).toFixed(2)+" g/100m";}if(/[?&]lang=en-US/.test(location.search))_d+="\nEnglish/metric relation: Ne = 0.5905 × Nm (constant ratio), i.e. Nm ≈ 1.693 × Ne";else _d+="\n公英制关系：英支 Ne = 0.5905 × 公支 Nm（恒比），即 Nm ≈ 1.693 × Ne";
-const el=document.getElementById("res");el.innerHTML='<p style="font-size:18px;color:var(--primary);white-space:pre-line;">'+(out+_d).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</p>';}calc();function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
+function calc(){
+  window._cyValid=false;
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():/[?&]lang=en-US/.test(location.search);
+  var vRaw=String(document.getElementById("val").value||'').trim();
+  var v=Number(vRaw);
+  var u=document.getElementById("from").value;
+  if(vRaw===''||!Number.isFinite(v)||v<=0){document.getElementById("res").innerHTML='<p style="color:var(--danger);">'+(en?'Enter a yarn fineness greater than 0':'请输入大于 0 的纱线细度值')+'</p>';return;}
+  var tex;
+  if(u==="ne")tex=590.5/v;else if(u==="nm")tex=1000/v;else if(u==="d")tex=v/9;else tex=v;
+  var ne=590.5/tex, nm=1000/tex, d=9*tex;
+  if(!Number.isFinite(tex)||tex<=0||!Number.isFinite(ne)||!Number.isFinite(nm)||!Number.isFinite(d)){document.getElementById("res").innerHTML='<p style="color:var(--danger);">'+(en?'The converted value is out of representable range or precision; please adjust the input.':'换算结果超出可表示范围或精度不足，请调整输入')+'</p>';return;}
+  window._cyValid=true;
+  var L=en?{ne:'English Ne',nm:'Metric Nm',d:'Denier D',tex:'Tex',pat:'Pattern: larger Ne/Nm means finer yarn; larger tex/D means coarser yarn',per:'Length per gram',perU:'m/g',hun:'Weight per 100 m',hunU:'g/100m',rel:'Metric relation: Ne = 0.5905 × Nm (constant ratio), i.e. Nm ≈ 1.693 × Ne'}:{ne:'英支 Ne',nm:'公支 Nm',d:'旦尼尔 D',tex:'特克斯 tex',pat:'数值规律：英支 Ne 与公支 Nm 越大纱越细，特克斯 tex 与旦尼尔 D 越大纱越粗',per:'单克纱线长度',perU:'m/g',hun:'百米克重',hunU:'g/100m',rel:'公英制关系：英支 Ne = 0.5905 × 公支 Nm（恒比），即 Nm ≈ 1.693 × Ne'};
+  var out=L.ne+' = '+ne.toFixed(2)+"\n"+L.nm+' = '+nm.toFixed(2)+"\n"+L.d+' = '+d.toFixed(2)+"\n"+L.tex+' = '+tex.toFixed(2);
+  var _d="\n"+L.pat;_d+="\n"+L.per+" = "+nm.toFixed(1)+" "+L.perU;_d+="\n"+L.hun+" = "+(tex/10).toFixed(2)+" "+L.hunU;_d+="\n"+L.rel;
+  var el=document.getElementById("res");el.innerHTML='<p style="font-size:18px;color:var(--primary);white-space:pre-line;">'+(out+_d).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</p>';
+}
+calc();
+function copyRes(){var txt=String(document.getElementById("res").innerText||'');if(!window._cyValid||!txt.trim()){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(txt);}
 </script>
 
 <!-- SEO 介绍区块 -->
@@ -402,6 +415,7 @@ function __convert_yarnExtras(){
 }
 function __convert_yarnExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!window._cyValid){ToolBox.showToast(i18nText(),'warning');return;}
     try{
         var box=document.querySelector('#convert_yarnTable');
         if(!box||!box.querySelector('tr')){
