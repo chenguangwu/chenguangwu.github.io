@@ -587,8 +587,18 @@ const CASES = [
   { slug:"materials/elastic-energy-density", inputs:{"sig":"0","E":"200e9"}, expect:["0.0"], ref:"零应力是合法输入：u=0，主结果应显示 0 而非空。" },
   { slug:"materials/elastic-energy-density", inputs:{"sig":"-200e6","E":"200e9"}, expect:["100.0"], ref:"压缩应力平方后与拉伸同值：u=100 kJ/m3，旧扫描因 sig<=0 不出图。" },
   { slug:"materials/detector-hardness-lifespan-1", inputs:{"v1":"50","v2":"0.03","v3":"1200"}, expect:["综合判定：不合格","硬度","不合格"], ref:"硬度 50HRC 低于 58，单项失败必须传导到综合判定；旧历史按截断文本猜结论会误判通过。" },
-  { slug:"materials/detector-hardness-lifespan-1", inputs:{"v1":"60","v2":"0.03","v3":"1200"}, expect:["综合判定：合格"], ref:"三项均在示例阈值内时综合判定合格。" }
+  { slug:"materials/detector-hardness-lifespan-1", inputs:{"v1":"60","v2":"0.03","v3":"1200"}, expect:["综合判定：合格"], ref:"三项均在示例阈值内时综合判定合格。" },
+  { slug:"materials/huanbaonaimopinggu", inputs:{"v0":"stainless","v1":"60","v2":"65"}, expect:["综合评分","示例评分（非实测、非认证）"], ref:"合法工况仍输出示例评分，但结论已降级为非实测、非认证。" },
+  { slug:"materials/huanbaonaimopinggu", inputs:{"v0":"stainless","v1":"60","v2":"150"}, expect:["超出范围"], ref:"湿度 150% 超出 0–100，旧实现仍生成评分与选材建议；修复后拒绝。" },
+  { slug:"materials/huanbaonaimopinggu", inputs:{"v0":"stainless","v1":"","v2":"65"}, expect:["超出范围"], ref:"空温度旧 getNum 转 0 后仍评分；修复后提示填写。" },
+  { slug:"materials/poisson-lateral", inputs:{"nu":"0.3","el":"0"}, expect:["0.000000","无法确定（ε_long=0）"], ref:"轴向应变 0 时横向应变确定为 0；旧守卫把 el 当分母直接报错，明细仍会 0/0。" },
+  { slug:"materials/hardness-14", inputs:{"hvVal":"10","hvUnit":"HRC","procType":"rough"}, expect:["无法可靠换算"], ref:"HRC 10 低于对照表下限 20，旧实现钳到 238 HV 仍称等效；修复后拒绝。" },
+  { slug:"materials/hardness-14", inputs:{"hvVal":"60","hvUnit":"HRC","procType":"fine"}, expect:["697","60 HRC"], ref:"HRC 60 在表内，换算 697 HV，结果同时标注 HRC 近似值。" },
+  { slug:"materials/hardness-14", inputs:{"hvVal":"1000","hvUnit":"HV","procType":"rough"}, expect:["无法可靠换算（HV 超出 238–940）"], ref:"HV 1000 超上限，旧实现反算固定 68 HRC；修复后标为无法可靠换算。" }
 ];
+;
+;
+;
 ;
 ;
 ;
