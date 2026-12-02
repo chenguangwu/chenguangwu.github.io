@@ -188,6 +188,19 @@
 <script>
 var __convert15Valid=false;
 function __c15Msg(zh,en){var __en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;document.getElementById("res").innerHTML='<p style="color:var(--danger)">⚠ '+(__en?en:zh)+'</p>';}
+// 按量级选 TNT 单位，可表示的非零结果不得舍入成精确 0
+function __c15Tnt(tnt, en){
+  if(!isFinite(tnt)||tnt<=0) return en?'—':'—';
+  if(tnt>=1e4) return (tnt/1e6).toFixed(3)+(en?' Mt':' 百万吨');
+  if(tnt>=1) return tnt.toFixed(2)+(en?' t':' 吨');
+  var kg=tnt*1000;
+  if(kg>=1) return kg.toFixed(3)+(en?' kg':' 千克');
+  var g=tnt*1e6;
+  if(g>=0.001) return g.toFixed(3)+(en?' g':' 克');
+  var mg=tnt*1e9;
+  if(mg>=0.001) return mg.toFixed(3)+(en?' mg':' 毫克');
+  return mg.toExponential(3)+(en?' mg':' 毫克');
+}
 function calc(){
   var __raw=String(document.getElementById("val").value||'').trim();var v=parseFloat(__raw);var u=document.getElementById("unit").value;
   __convert15Valid=false;
@@ -203,14 +216,17 @@ function calc(){
   M=(Math.log(E)/Math.LN10-4.8)/1.5;tnt=E/4.184e9;
   if(!isFinite(M)||!isFinite(tnt)){__c15Msg('换算结果超出可表示范围，请检查输入。','The converted result is out of range; please check the input.');return;}
   __convert15Valid=true;
+  window.__c15Last={raw:v,u:u,E:E,M:M,tnt:tnt};
   var __en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;
-  var REF=[[3,2e9,__en?'Tiny, usually unfelt':'微小，常无感'],[4,6.3e10,__en?'Felt indoors by most':'室内多数有感'],[5,2e12,__en?'Wall cracking':'墙面开裂'],[6,6.3e13,__en?'Can collapse buildings':'可致房屋倒塌'],[7,2e15,__en?'Major earthquake':'大地震'],[8,6.3e16,__en?'Great earthquake':'巨大地震']];
+  // 对照表仅作能量量级比较；震感与破坏还取决于震中距、震源深度、场地条件与建筑结构，不能由震级单独推断
+  var REF=[[3,2e9,__en?'Very small energy':'微弱能量'],[4,6.3e10,__en?'Smaller energy':'较小能量'],[5,2e12,__en?'Moderate energy':'中等能量'],[6,6.3e13,__en?'Large energy':'较大能量'],[7,2e15,__en?'Very large energy':'巨大能量'],[8,6.3e16,__en?'Huge energy':'极大能量']];
   var nearIdx=-1,nearBest=Infinity;
   REF.forEach(function(r,i){var dd=Math.abs(M-r[0]);if(dd<=nearBest){nearBest=dd;nearIdx=i;}});
   var inRange=(M>=REF[0][0]&&M<=REF[REF.length-1][0]);
   if(!inRange)nearIdx=-1;
   var st=REF.map(function(r,i){var hit=(i===nearIdx)?" style='background:var(--primary-light,#eef2ff)'":"";return "<tr"+hit+"><td>M"+r[0]+"</td><td>"+r[1].toExponential(2)+" J</td><td>"+r[2]+"</td></tr>";}).join("");
-  var h="<p style='font-size:22px;color:var(--primary);'><strong>M "+M.toFixed(2)+"</strong></p><table style='width:100%;font-size:13px;margin-top:8px'><tr><th align=left>"+(__en?'Quantity':'量')+"</th><th align=left>"+(__en?'Value':'数值')+"</th></tr><tr><td>"+(__en?'Magnitude M':'震级 M')+"</td><td><strong>"+M.toFixed(3)+"</strong></td></tr><tr><td>"+(__en?'Radiated energy E':'释放能量 E')+"</td><td><strong>"+E.toExponential(3)+" J</strong></td></tr><tr><td>"+(__en?'Equivalent TNT':'等效 TNT')+"</td><td><strong>"+(tnt>=1e4?(tnt/1e6).toFixed(3)+(__en?' Mt':' 百万吨'):(tnt>=1?(tnt.toFixed(2)+(__en?' t':' 吨')):(tnt*1000).toFixed(3)+(__en?' kg':' 千克')))+"</strong></td></tr></table><p style='font-size:12px;color:var(--text-muted);margin-top:10px'>"+(__en?'Magnitude–energy reference (nearest row highlighted; ties choose the higher magnitude)':'震级–能量对照（高亮为最接近档；等距时取较高震级）')+"</p>"+(inRange?'':"<p style='font-size:12px;color:var(--warning);margin:4px 0'>"+(__en?'Outside the 3–8 reference range: no matching row is highlighted.':'超出对照表 3–8 范围，无对应高亮档。')+"</p>")+"<table style='width:100%;font-size:12px'><tr><th align=left>"+(__en?'Magnitude':'震级')+"</th><th align=left>"+(__en?'Energy':'能量')+"</th><th align=left>"+(__en?'Typical effects':'典型震感')+"</th></tr>"+st+"</table>";
+  var tntTxt=__c15Tnt(tnt,__en);
+  var h="<p style='font-size:22px;color:var(--primary);'><strong>M "+M.toFixed(2)+"</strong></p><table style='width:100%;font-size:13px;margin-top:8px'><tr><th align=left>"+(__en?'Quantity':'量')+"</th><th align=left>"+(__en?'Value':'数值')+"</th></tr><tr><td>"+(__en?'Magnitude M':'震级 M')+"</td><td><strong>"+M.toFixed(3)+"</strong></td></tr><tr><td>"+(__en?'Radiated energy E':'释放能量 E')+"</td><td><strong>"+E.toExponential(3)+" J</strong></td></tr><tr><td>"+(__en?'Equivalent TNT':'等效 TNT')+"</td><td><strong>"+tntTxt+"</strong></td></tr></table><p style='font-size:12px;color:var(--text-muted);margin-top:10px'>"+(__en?'Magnitude–energy reference (nearest row highlighted; ties choose the higher magnitude). The table compares energy order only; felt shaking and damage also depend on epicentral distance, depth, site conditions and building structure, and cannot be inferred from magnitude alone.':'震级–能量对照（高亮为最接近档；等距时取较高震级）。本表仅作能量量级比较；实际震感与破坏还取决于震中距、震源深度、场地条件与建筑结构，不能由震级单独推断。')+"</p>"+(inRange?'':"<p style='font-size:12px;color:var(--warning);margin:4px 0'>"+(__en?'Outside the 3–8 reference range: no matching row is highlighted.':'超出对照表 3–8 范围，无对应高亮档。')+"</p>")+"<table style='width:100%;font-size:12px'><tr><th align=left>"+(__en?'Magnitude':'震级')+"</th><th align=left>"+(__en?'Energy':'能量')+"</th><th align=left>"+(__en?'Energy level':'能量量级')+"</th></tr>"+st+"</table>";
   document.getElementById("res").innerHTML=h;
 }
 // NUMCLR2：全部数值/日期输入为空时不输出 0 与结论
@@ -394,16 +410,15 @@ function __convert_15Extras(){
 }
 function __convert_15Export(){
     if (typeof TBKit === 'undefined') return;
-    if(!window.__convert15Valid){ToolBox.showToast((document.documentElement.getAttribute('lang')||'').indexOf('zh')!==0?'No valid result to export.':'当前没有可导出的有效结果。','error');return;}
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    if(!window.__convert15Valid||!window.__c15Last){ToolBox.showToast(en?'No valid result to export.':'当前没有可导出的有效结果。','error');return;}
     try{
-        var box=document.querySelector('#convert_15Table');
-        if(!box||!box.querySelector('tr')){
-            var snap=__convert_15Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __convert_15Render(keys,en?'Result':'结果',en);
-        }
+        var L=window.__c15Last;
+        var uLabel=L.u==='mag'?(en?'Magnitude':'震级'):L.u==='joule'?(en?'Joules':'焦耳'):(en?'TNT (t)':'等效 TNT');
+        var head=en?['Input','Unit','Magnitude M','Energy E (J)','Equivalent TNT']:['输入','当前量','震级 M','释放能量 E (J)','等效 TNT'];
+        var rows=[head,[L.raw,uLabel,L.M.toFixed(3),L.E.toExponential(3),__c15Tnt(L.tnt,en)]];
+        TBKit.util.exportCsv('convert-15.csv',rows);
     }catch(e){}
-    try { TBKit.util.exportTable('#convert_15Table','convert-15.csv'); } catch(e){}
 }
 function __convert_15Presets(){
     if (typeof TBKit === 'undefined') return;

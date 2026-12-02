@@ -264,28 +264,28 @@ function calc(){
     return;
   }
 
-  // 计算所需降幅
+  // 计算所需降幅；分类与剂量筛选一律用未舍入值，仅展示时四舍五入到 0.1%
   var requiredExact=(ldl-target)/ldl*100;
   var requiredReduction=Math.round(requiredExact*10)/10;
 
-  // 强度分级
+  // 强度分级（按未舍入降幅比较）
   var intensity,intensityColor,intensityAdvice;
   if(isTreated){
     intensity='已治疗';intensityColor='var(--text-muted)';
     intensityAdvice='当前 LDL-C 是治疗后测量值，不能当作未治疗基线直接套用单药降幅表。';
-  }else if(requiredReduction>=50){intensity='高强度';intensityColor='#B91C1C';intensityAdvice='需LDL-C降幅≥50%，推荐高强度他汀方案。';}
-  else if(requiredReduction>=30){intensity='中强度';intensityColor='#92400E';intensityAdvice='需LDL-C降幅30–50%，推荐中强度他汀方案。';}
-  else if(requiredReduction>0){intensity='低强度';intensityColor='#1D4ED8';intensityAdvice='需LDL-C降幅<30%，低强度他汀即可达标。';}
+  }else if(requiredExact>=50){intensity='高强度';intensityColor='#B91C1C';intensityAdvice='需LDL-C降幅≥50%，推荐高强度他汀方案。';}
+  else if(requiredExact>=30){intensity='中强度';intensityColor='#92400E';intensityAdvice='需LDL-C降幅30–50%，推荐中强度他汀方案。';}
+  else if(requiredExact>0){intensity='低强度';intensityColor='#1D4ED8';intensityAdvice='LDL-C 所需降幅<30%，落在低强度区间；是否用药、剂量与达标判断须结合个体情况由专业人员评估，群体平均降幅不保证个人达标。';}
   else{intensity='已达所选目标';intensityColor='#065F46';intensityAdvice='当前 LDL-C 已达到所选目标；是否启动或继续他汀需结合 ASCVD 风险、治疗史与适应证由专业人员评估。';}
 
-  // 推荐方案：仅未治疗基线才按单药降幅表匹配；治疗中只显示数学差距
+  // 推荐方案：仅未治疗基线才按单药降幅表匹配；治疗中只显示数学差距（按未舍入降幅筛选）
   var recommendations=[];
   if(!isTreated){
     for(var drug in statinData){
       var doses=statinData[drug];
       for(var dose in doses){
         var reduction=doses[dose];
-        if(reduction>=requiredReduction){
+        if(reduction>=requiredExact){
           recommendations.push({drug:drug,dose:dose,reduction:reduction});
           break; // 取最小达标剂量
         }
@@ -293,14 +293,14 @@ function calc(){
     }
   }
   recommendations.sort(function(a,b){return b.reduction-a.reduction;});
-  if(requiredReduction<=0)recommendations=[];
+  if(requiredExact<=0)recommendations=[];
 
   // 03-81：单药最大降幅由 statinData 动态求得（当前瑞舒伐他汀40mg=63%），
   // 仅当所需降幅超过单药上限才提示联合，不再用写死的 55% 误报 56–62% 区间。
   var maxStatinReduction=0;
   for(var d in statinData){for(var k in statinData[d]){if(statinData[d][k]>maxStatinReduction)maxStatinReduction=statinData[d][k];}}
-  // 预计达标后LDL
-  var predictedLDL=ldl*(1-requiredReduction/100);
+  // 预计达标后LDL（按未舍入降幅估算）
+  var predictedLDL=ldl*(1-requiredExact/100);
   var shownReduction=Math.max(0,requiredReduction);
   var needEzetimibe=false;
   if(!isTreated && requiredExact>maxStatinReduction){
@@ -318,13 +318,13 @@ function calc(){
   html+='<li>当前LDL-C = '+ldl+' mmol/L</li>';
   html+='<li>目标LDL-C = '+target+' mmol/L</li>';
   html+='<li>所需降幅 = max(0, ('+ldl+'−'+target+')/'+ldl+'×100%) = <strong>'+shownReduction+'%</strong></li>';
-  html+='<li>'+(isTreated?(requiredReduction>0?'距目标差值 = '+ (ldl-target).toFixed(2)+' mmol/L（相对当前值的百分比，不代表未治疗基线可再降幅度）':'当前治疗后 LDL-C 已低于或等于目标'):(requiredReduction>0?'预计达标后LDL-C = '+predictedLDL.toFixed(2)+' mmol/L':'当前 LDL-C 已低于或等于目标，无需按降幅筛选剂量'))+'</li>';
+  html+='<li>'+(isTreated?(requiredExact>0?'距目标差值 = '+ (ldl-target).toFixed(2)+' mmol/L（相对当前值的百分比，不代表未治疗基线可再降幅度）':'当前治疗后 LDL-C 已低于或等于目标'):(requiredExact>0?'预计达标后LDL-C = '+predictedLDL.toFixed(2)+' mmol/L':'当前 LDL-C 已低于或等于目标，无需按降幅筛选剂量'))+'</li>';
   html+='<li>他汀强度等级：<strong style="color:'+intensityColor+';">'+intensity+'</strong></li>';
   html+='</ul></div>';
 
   if(isTreated){
     html+='<div class="tip-box tip-warn"><strong>当前值已在降脂治疗中</strong><br>本页只展示与目标的数学差距（当前值 '+ldl+' → 目标 '+target+' mmol/L），不把当前值当作未治疗基线，也不生成具体他汀剂量或达标预测。调整方案需提供用药史/未治疗基线，并由专业人员评估。</div>';
-  } else if(requiredReduction<=0){
+  } else if(requiredExact<=0){
     html+='<div class="tip-box tip-info"><strong>已达所选目标</strong><br>本工具不再输出按降幅筛选的剂量推荐。是否启动或继续他汀治疗、是否调整现有方案，应由专业人员结合 ASCVD 总体风险、治疗史、适应证与不良反应评估。</div>';
   } else if(recommendations.length>0){
     html+='<div class="ref-card"><h4>推荐他汀方案(单药最小达标剂量)</h4><ul>';
@@ -538,10 +538,10 @@ function __statin_doseExport(){
 }
 function __statin_dosePresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#statin_dosePresets',[{label:'默认参数',labelEn:'Default',values:{'ldl':'3.8', 'target':'1.8'}},
-  {"label":"低危目标值","labelEn":"Low risk target","values":{"ldl":"3.2","target":"2.6"}},
-  {"label":"高危ASCVD目标","labelEn":"High risk ASCVD","values":{"ldl":"4.5","target":"1.8"}},
-  {"label":"极高危目标","labelEn":"Very high risk","values":{"ldl":"3.8","target":"1.4"}}],function(){ calc(); });
+    TBKit.preset.bar('#statin_dosePresets',[{label:'默认参数',labelEn:'Default',values:{'ldl':'3.8', 'target':'1.8', 'txState':'untreated'}},
+  {"label":"低危目标值","labelEn":"Low risk target","values":{"ldl":"3.2","target":"2.6","txState":"untreated"}},
+  {"label":"高危ASCVD目标","labelEn":"High risk ASCVD","values":{"ldl":"4.5","target":"1.8","txState":"untreated"}},
+  {"label":"极高危目标","labelEn":"Very high risk","values":{"ldl":"3.8","target":"1.4","txState":"untreated"}}],function(){ calc(); });
 }
 var __statin_dose_f0=(typeof calc==='function')?calc:null;
 if(__statin_dose_f0){

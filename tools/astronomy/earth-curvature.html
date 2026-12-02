@@ -655,6 +655,7 @@ document.addEventListener('DOMContentLoaded', function(){
 });
 
 var __earth_curvature_last=0,__earth_curvature_skip=false;
+var __EC_FIXED_KEYS=['obsHeight','targetDist','targetHeight','refrCheck'];
 function __earth_curvatureSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -662,8 +663,9 @@ function __earth_curvatureSnap(){
         var e=els[i];
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
-        var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?'1':''):e.value;
+        // 可选字段（targetHeight）允许为空串入库，避免历史记录遗漏空目标高度
+        out[e.id]=v==null?'':v;
     }
     return out;
 }
@@ -688,10 +690,11 @@ function __earth_curvatureTime(t){
 function __earth_curvatureRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var fkeys=__EC_FIXED_KEYS;
+        var head=[en?'Time':'时间'].concat(fkeys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__earth_curvatureTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            for(var i=0;i<fkeys.length;i++){var v=it.d[fkeys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
@@ -716,6 +719,14 @@ function __earth_curvatureRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                // 固定字段中旧记录未保存的（空目标高度等）恢复为空白，不沿用当前表单值
+                for(var fi=0;fi<__EC_FIXED_KEYS.length;fi++){
+                    var ek=__EC_FIXED_KEYS[fi];
+                    if(Object.prototype.hasOwnProperty.call(rec,ek)) continue;
+                    var ee=document.getElementById(ek);
+                    if(!ee) continue;
+                    if(ee.type==='checkbox'||ee.type==='radio') ee.checked=false; else ee.value='';
+                }
                 calc();
             }catch(e2){}
             __earth_curvature_skip=false;
@@ -734,7 +745,7 @@ function __earth_curvatureExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__earth_curvature_skip) return;
     var snap=__earth_curvatureSnap();
-    var keys=Object.keys(snap);
+    var keys=__EC_FIXED_KEYS;
     if(!keys.length) return;
     var res=__earth_curvatureResText();
     if(!res) return;
@@ -764,9 +775,8 @@ function __earth_curvatureExport(){
     try{
         var box=document.querySelector('#earth_curvatureTable');
         if(!box||!box.querySelector('tr')){
-            var snap=__earth_curvatureSnap(); var keys=Object.keys(snap);
             var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __earth_curvatureRender(keys,en?'Result':'结果',en);
+            __earth_curvatureRender(__EC_FIXED_KEYS,en?'Result':'结果',en);
         }
     }catch(e){}
     try { TBKit.util.exportTable('#earth_curvatureTable','earth-curvature.csv'); } catch(e){}

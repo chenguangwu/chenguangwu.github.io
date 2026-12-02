@@ -295,6 +295,7 @@
 </div>
 
 <script>
+function __humEn(){ try { if (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn) return TBKit.util.isEn(); } catch(e){} try { if (/lang=en/i.test(location.search)) return true; } catch(e){} return (document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0; }
 // Magnus 饱和水汽压公式（水面），返回 hPa
 function esMagnus(T){
   return 6.1094 * Math.exp((17.625 * T) / (T + 243.04));
@@ -302,6 +303,7 @@ function esMagnus(T){
 
 // 计算并渲染
 function calc(){
+  var en=__humEn();
   var tDryEl = document.getElementById('tDry');
   var tWetEl = document.getElementById('tWet');
   var pEl = document.getElementById('pAtm');
@@ -312,7 +314,7 @@ function calc(){
 
   // 校验
   if(isNaN(tDry) || isNaN(tWet) || isNaN(p)){
-    detail.innerHTML='<p style="color:var(--danger);">请输入有效的数字。</p>';
+    detail.innerHTML='<p style="color:var(--danger);">'+(en?'Please enter valid numbers.':'请输入有效的数字。')+'</p>';
     clearResults();
     return;
   }
@@ -322,21 +324,21 @@ function calc(){
 
   // 湿球不能大于干球
   if(tWet > tDry){
-    ToolBox.markInvalid(tWetEl, '湿球温度不能高于干球温度');
-    detail.innerHTML='<p style="color:var(--danger);">⚠️ 湿球温度不能高于干球温度，请检查输入。湿球温度因水分蒸发吸热，始终低于或等于干球温度。</p>';
+    ToolBox.markInvalid(tWetEl, en?'Wet-bulb temperature cannot exceed dry-bulb temperature':'湿球温度不能高于干球温度');
+    detail.innerHTML='<p style="color:var(--danger);">⚠️ '+(en?'The wet-bulb temperature cannot exceed the dry-bulb temperature; check the input. Evaporation cools the wet bulb, so it stays at or below the dry bulb.':'湿球温度不能高于干球温度，请检查输入。湿球温度因水分蒸发吸热，始终低于或等于干球温度。')+'</p>';
     clearResults();
     return;
   }
 
   // 温度与压力适用范围（Magnus 水面公式与通风干湿表）
   if(!isFinite(tDry)||tDry<-45||tDry>60||!isFinite(tWet)||tWet<-45||tWet>60){
-    detail.innerHTML='<p style="color:var(--danger);">⚠️ 干球/湿球温度需在 −45～60 ℃ 内；超出此范围 Magnus 水面公式与通风干湿表经验系数不再适用，请改用其他湿度测量方法。</p>';
+    detail.innerHTML='<p style="color:var(--danger);">⚠️ '+(en?'Dry/wet-bulb temperatures must be within −45 to 60 ℃; outside this range the Magnus open-water equation and aspirated-psychrometer coefficients no longer apply, use another humidity measurement method.':'干球/湿球温度需在 −45～60 ℃ 内；超出此范围 Magnus 水面公式与通风干湿表经验系数不再适用，请改用其他湿度测量方法。')+'</p>';
     clearResults();
     return;
   }
   if(p < 300 || p > 1100){
-    ToolBox.markInvalid(pEl, '大气压需在 300–1100 hPa');
-    detail.innerHTML='<p style="color:var(--danger);">⚠️ 大气压需在 300～1100 hPa（常规气象站与低空范围）；超出时通风干湿表系数不适用。</p>';
+    ToolBox.markInvalid(pEl, en?'Pressure must be 300–1100 hPa':'大气压需在 300–1100 hPa');
+    detail.innerHTML='<p style="color:var(--danger);">⚠️ '+(en?'Pressure must be 300–1100 hPa (routine stations and low altitude); outside this range the psychrometer coefficient does not apply.':'大气压需在 300～1100 hPa（常规气象站与低空范围）；超出时通风干湿表系数不适用。')+'</p>';
     clearResults();
     return;
   }
@@ -346,7 +348,7 @@ function calc(){
   // 实际水汽压 (hPa)
   var eRaw = esMagnus(tWet) - A * p * (tDry - tWet);
   if(eRaw < 0){
-    detail.innerHTML='<p style="color:var(--danger);">⚠️ 由干湿球温差算得的水汽压为负（' + eRaw.toFixed(2) + ' hPa），不符合物理意义：温差过大或压力/温度超出干湿表适用范围。请核对湿球读数、通风条件与气压后重算。</p>';
+    detail.innerHTML='<p style="color:var(--danger);">⚠️ '+(en?'The vapor pressure derived from the wet-bulb depression is negative ('+eRaw.toFixed(2)+' hPa), which is not physical: the depression is too large or pressure/temperature are outside the psychrometer range. Check the wet-bulb reading, ventilation and pressure, then recalculate.':'由干湿球温差算得的水汽压为负（' + eRaw.toFixed(2) + ' hPa），不符合物理意义：温差过大或压力/温度超出干湿表适用范围。请核对湿球读数、通风条件与气压后重算。')+'</p>';
     clearResults();
     return;
   }
@@ -388,15 +390,15 @@ function calc(){
   renderComfort(rh, tDry);
 
   // 详情
-  var detailHtml = '<p>干球温度 <strong>' + tDry.toFixed(1) + ' °C</strong>，湿球温度 <strong>' + tWet.toFixed(1) + ' °C</strong>，大气压 <strong>' + p.toFixed(1) + ' hPa</strong></p>';
-  detailHtml += '<p>湿球饱和水汽压 e_s(t\') = <strong>' + esMagnus(tWet).toFixed(2) + ' hPa</strong></p>';
-  detailHtml += '<p>干球饱和水汽压 e_s(t) = <strong>' + esDry.toFixed(2) + ' hPa</strong></p>';
-  detailHtml += '<p>实际水汽压 e = <strong>' + e.toFixed(2) + ' hPa</strong></p>';
-  detailHtml += '<p>相对湿度 RH = <strong>' + rh.toFixed(1) + '%</strong></p>';
+  var detailHtml = '<p>'+(en?'Dry-bulb temp. ':'干球温度 ')+'<strong>' + tDry.toFixed(1) + ' °C</strong>，'+(en?'wet-bulb temp. ':'湿球温度 ')+'<strong>' + tWet.toFixed(1) + ' °C</strong>，'+(en?'atmospheric pressure ':'大气压 ')+'<strong>' + p.toFixed(1) + ' hPa</strong></p>';
+  detailHtml += '<p>'+(en?'Wet-bulb saturation vapor pressure e_s(t\') = ':'湿球饱和水汽压 e_s(t\') = ')+'<strong>' + esMagnus(tWet).toFixed(2) + ' hPa</strong></p>';
+  detailHtml += '<p>'+(en?'Dry-bulb saturation vapor pressure e_s(t) = ':'干球饱和水汽压 e_s(t) = ')+'<strong>' + esDry.toFixed(2) + ' hPa</strong></p>';
+  detailHtml += '<p>'+(en?'Actual vapor pressure e = ':'实际水汽压 e = ')+'<strong>' + e.toFixed(2) + ' hPa</strong></p>';
+  detailHtml += '<p>'+(en?'Relative humidity RH = ':'相对湿度 RH = ')+'<strong>' + rh.toFixed(1) + '%</strong></p>';
   if(!isNaN(tDew)){
-    detailHtml += '<p>露点温度 Td = <strong>' + tDew.toFixed(2) + ' °C</strong></p>';
+    detailHtml += '<p>'+(en?'Dew point Td = ':'露点温度 Td = ')+'<strong>' + tDew.toFixed(2) + ' °C</strong></p>';
   }
-  detailHtml += '<p>绝对湿度 AH = <strong>' + ah.toFixed(2) + ' g/m³</strong></p>';
+  detailHtml += '<p>'+(en?'Absolute humidity AH = ':'绝对湿度 AH = ')+'<strong>' + ah.toFixed(2) + ' g/m³</strong></p>';
   const __g9=detailHtml;detail.innerHTML=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -415,8 +417,9 @@ function clearResults(){
   document.getElementById('comfortBox').style.color = 'var(--text-secondary)';
 }
 
-// 舒适度渲染
+// 舒适度渲染（仅按相对湿度划分区间参考；热舒适还取决于温度、风速、着装与个体差异）
 function renderComfort(rh, tDry){
+  var en=__humEn();
   var box = document.getElementById('comfortBox');
   var icon = document.getElementById('comfortIcon');
   var title = document.getElementById('comfortTitle');
@@ -427,32 +430,32 @@ function renderComfort(rh, tDry){
     bg = 'rgba(239,68,68,0.08)';
     color = '#B91C1C';
     ci = '🏜️';
-    ct = '空气干燥';
-    cd = '湿度过低，体感干燥，皮肤和呼吸道易不适，建议使用加湿器。';
+    ct = en?'Dry air':'空气干燥';
+    cd = en?'RH below 30%, air on the dry side; skin and airways may feel uncomfortable. This band uses RH only; actual thermal comfort also depends on temperature, wind, clothing and individual differences.':'湿度低于 30%，空气偏干，皮肤与呼吸道可能不适。该分级仅按相对湿度划分，实际热舒适还取决于温度、风速、着装与个体差异。';
   } else if(rh < 40){
     bg = 'rgba(245,158,11,0.08)';
     color = '#D97706';
     ci = '🔶';
-    ct = '略微干燥';
-    cd = '湿度偏低，部分人群可能感到口干，注意适当补水。';
+    ct = en?'Slightly dry':'略微干燥';
+    cd = en?'RH on the low side; some people may feel thirsty. Actual comfort depends on temperature and ventilation.':'湿度偏低，部分人可能口干；实际体感需结合温度与通风判断。';
   } else if(rh <= 60){
     bg = 'rgba(16,185,129,0.08)';
     color = '#065F46';
     ci = '✅';
-    ct = '舒适宜人';
-    cd = '湿度处于人体舒适区间（40%~60%），体感良好。';
+    ct = en?'Moderate humidity':'湿度适中';
+    cd = en?'RH sits in the common reference band (40–60%); whether it feels comfortable still depends on temperature, airflow, clothing and personal perception — RH alone cannot determine comfort.':'相对湿度处于常见参考区间（40%~60%）；是否舒适仍需结合温度、空气流动、着装与个体感受，不能仅凭湿度判定。';
   } else if(rh <= 70){
     bg = 'rgba(59,130,246,0.08)';
     color = '#1D4ED8';
     ci = '💧';
-    ct = '略微潮湿';
-    cd = '湿度偏高，体感略闷，注意通风除湿。';
+    ct = en?'Slightly humid':'略微潮湿';
+    cd = en?'RH on the high side; it may feel stuffy; ventilate or dehumidify. Actual muggy feeling depends on temperature and wind.':'湿度偏高，体感可能偏闷；注意通风除湿，实际闷热程度取决于温度与风速。';
   } else {
     bg = 'rgba(99,102,241,0.08)';
     color = '#4F46E5';
     ci = '🌫️';
-    ct = '空气潮湿';
-    cd = '湿度过高，体感闷热黏腻，易滋生霉菌，建议开启除湿模式。';
+    ct = en?'Humid air':'空气潮湿';
+    cd = en?'RH high; it may feel hot and sticky and mold may grow; dehumidify and judge comfort together with temperature and ventilation.':'湿度较高，体感可能闷热黏腻，易滋生霉菌；建议除湿，并结合温度与通风判断。';
   }
 
   box.style.background = bg;
@@ -469,8 +472,9 @@ function applyPreset(dry, wet){
   calc();
 }
 
-// 复制结果
+// 复制结果（带输入上下文，语言随当前界面）
 function copyResult(){
+  var en=__humEn();
   var rh = document.getElementById('rhVal').textContent;
   var dew = document.getElementById('dewVal').textContent;
   var e = document.getElementById('eVal').textContent;
@@ -479,12 +483,16 @@ function copyResult(){
     ToolBox.showToast(i18nText('toast.copy_target_missing'), 'warning');
     return;
   }
-  var text = '相对湿度计算结果（干湿球法）\n'
-    + '相对湿度 RH：' + rh + ' %\n'
-    + '露点温度 Td：' + dew + ' °C\n'
-    + '水汽压 e：' + e + ' hPa\n'
-    + '绝对湿度 AH：' + ah + ' g/m³\n'
-    + '—— 由 ToolBox 相对湿度计算器计算';
+  var tDry = document.getElementById('tDry').value;
+  var tWet = document.getElementById('tWet').value;
+  var p = document.getElementById('pAtm').value;
+  var text = (en?'Relative humidity result (wet/dry-bulb)':'相对湿度计算结果（干湿球法）')+'\n'
+    + (en?'Dry-bulb: ':'干球温度：') + tDry + ' °C，' + (en?'wet-bulb: ':'湿球温度：') + tWet + ' °C，' + (en?'pressure: ':'大气压：') + p + ' hPa\n'
+    + (en?'Relative humidity RH: ':'相对湿度 RH：') + rh + ' %\n'
+    + (en?'Dew point Td: ':'露点温度 Td：') + dew + ' °C\n'
+    + (en?'Vapor pressure e: ':'水汽压 e：') + e + ' hPa\n'
+    + (en?'Absolute humidity AH: ':'绝对湿度 AH：') + ah + ' g/m³\n'
+    + (en?'—— calculated by ToolBox RH calculator':'—— 由 ToolBox 相对湿度计算器计算');
   ToolBox.copyText(text, i18nText('msg600'));
 }
 
