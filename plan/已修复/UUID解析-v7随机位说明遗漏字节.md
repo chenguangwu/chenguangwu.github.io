@@ -11,9 +11,16 @@
 ## 受影响工具路径
 
 - `tools/it/uuid-generator.html`
-
-
 ## 修复记录（2026-12-02）
 
-- 修复位点：v7 随机位文案更正：rand_a=第 7 字节低 4 位 + 第 8 字节共 12 位；rand_b=第 9 字节低 6 位 + 后续 7 字节共 62 位。
-- 验证证据：scripts/verify_it_calc.js 定向 uuid-generator 25/25、uuid-v5-generator 9/9、uuid-v7-generator 通过；node --check 通过。
+### 原问题
+（原卡未记录，待补）
+
+### 修复位点
+- v7 随机位文案更正：rand_a=第 7 字节低 4 位 + 第 8 字节共 12 位；rand_b=第 9 字节低 6 位 + 后续 7 字节共 62 位。
+
+### 验证证据
+- scripts/verify_it_calc.js 定向 uuid-generator 25/25、uuid-v5-generator 9/9、uuid-v7-generator 通过；node --check 通过。
+
+### 剩余限制
+（原卡未记录，待补）

@@ -11,10 +11,16 @@
 ## 受影响的工具路径
 
 - `tools/finance/vcard-qr.html`
-
 ## 修复记录（2026-12-02）
 
-- 原问题：`buildVcard()` 各字段未转义分号/逗号/反斜杠/换行；`N` 字段姓/名顺序写反；快照 `__vcard_qrSnap()` 采集全部联系人输入进历史/对比/导出。
-- 修复位点：`tools/finance/vcard-qr.html` 新增 `vEsc()`（按 RFC 2426 转义 `\ ; ,` 与换行），N/FN/ORG/TITLE/TEL/EMAIL/URL 全部过转义；`N` 顺序更正为 `N:姓;名;;;`；快照跳过 fn/ln/tel/email/org/title/url 七个联系人字段，完整信息不进历史/对比/导出；`renderQR` 加空文本守卫。
-- 验证证据：verify 新增转义探针（姓 `Doe;Jr`、名 `A,B`，断言 `N:Doe\;Jr;A\,B;;;`）；既有 `FN:ZhangSan`、真编码桩用例保持；finance verify 929/929 全绿。
-- 剩余限制：未做多款扫码工具/中文导入实测；结果区当次仍在二维码文本与复制区展示完整联系人信息供本地核对；未提供「主动保存联系人到历史」的可选开关。
+### 原问题
+- `buildVcard()` 各字段未转义分号/逗号/反斜杠/换行；`N` 字段姓/名顺序写反；快照 `__vcard_qrSnap()` 采集全部联系人输入进历史/对比/导出。
+
+### 修复位点
+- `tools/finance/vcard-qr.html` 新增 `vEsc()`（按 RFC 2426 转义 `\ ; ,` 与换行），N/FN/ORG/TITLE/TEL/EMAIL/URL 全部过转义；`N` 顺序更正为 `N:姓;名;;;`；快照跳过 fn/ln/tel/email/org/title/url 七个联系人字段，完整信息不进历史/对比/导出；`renderQR` 加空文本守卫。
+
+### 验证证据
+- verify 新增转义探针（姓 `Doe;Jr`、名 `A,B`，断言 `N:Doe\;Jr;A\,B;;;`）；既有 `FN:ZhangSan`、真编码桩用例保持；finance verify 929/929 全绿。
+
+### 剩余限制
+- 未做多款扫码工具/中文导入实测；结果区当次仍在二维码文本与复制区展示完整联系人信息供本地核对；未提供「主动保存联系人到历史」的可选开关。
