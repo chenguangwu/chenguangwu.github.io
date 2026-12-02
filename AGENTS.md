@@ -106,16 +106,18 @@
 - CSS 优先使用变量（CSS Variables），不要硬编码颜色值。
 - 移动端必须可用，不能只做桌面端。
 
-### 6. 单 Agent 串行执行（禁止多 Agent 并行）
+### 6. 多 Agent 分片并行 + 主 Agent 串行合并（2026-12-02 老板定）
 
-**本项目同一时刻只允许一个 agent 对仓库做写操作，全部任务由主 agent 串行推进，一个干完再干下一个。**
+**允许按不重叠的文件/行业分片派生多个子 Agent 并行修复，但同一工作区同一时刻只允许一个写入者；全部合并、构建、全量门禁和 push 仍由主 Agent 串行执行。**
 
-- **禁止**为同一批任务派生多个子 agent / 后台 agent 并行干活（包括并行写文件、并行跑 `_build.py`、并行 commit）。
-- **禁止**创建多 agent 团队（`TeamCreate` / teammate 分工）并发修改本仓库。
-- **主 agent 自顶向下串行执行**：一个子任务完整收口（改完 → 跑通门禁 → 提交）后，才允许开始下一个子任务，禁止中途开第二条线。
-- 唯一例外：**纯只读**的检索/探查类子任务可并行；一旦涉及写入，一律回到串行。拿不准时按串行处理。
+- **必须独立 worktree**：每个子 Agent 在独立 worktree + 独立分支工作（如 `/tmp/toolbox-fix-<片>` + `fix/auto-<片>`），严禁在主工作区并行写文件。
+- **分片不重叠**：按 `plan/<行业>/` 与 `tools/<行业>/` 划分，子 Agent 不得跨片修改；不得碰受保护 worktree（`toolbox-audit`、`codex/tool-issues-scan`）。
+- **子 Agent 不跑全量构建产物提交**：可在自己 worktree 跑 `_build.py` 验证手改存活，但只提交源码、verify 脚本和 `plan/已修复/` 卡；`sitemap.xml`、`json/*.json` 等构建产物由主 Agent 合并后统一重建提交。
+- **子 Agent 不 push、不跑全量 `run_gates.py`**：只跑本片分类 `node scripts/verify_<industry>_calc.js`；完成后报告分支、commit hash、修复卡数、verify 结果。
+- **主 Agent 串行收口**：按片合并分支 → 解决冲突 → 跑一次 `_build.py` → 全量门禁通过 → push → 确认部署 → 清理自己创建的 worktree/分支（受保护 worktree 永不清理）。
+- **仍禁止**多 Agent 并发写同一文件目录、并发跑 `_build.py` 到同一工作区、并发 `git commit` 到同一分支。
 
-**为什么必须串行**：`_build.py` 全量重写构建产物，并发跑会互相覆盖；多 agent 同时 `git add/commit` 会触发 `.git/index.lock` 冲突；门禁结果依赖稳定工作区；批量改动要求合并提交，并行会让历史碎片化。
+**为什么必须隔离**：`_build.py` 全量重写构建产物，并发跑会互相覆盖；多 agent 同时 `git add/commit` 会触发 `.git/index.lock` 冲突；门禁结果依赖稳定工作区。分片 worktree 把写冲突隔离在合并阶段，由主 Agent 统一收口。
 
 **与自动化任务的互斥**：定时看门狗等自动化 agent 与人工会话共用本仓库，靠 `.workbuddy/watchdog.lock`（含 `started_at` / `last_heartbeat` / `run_id`）互斥——检测到心跳仍在有效期即视为"另有 agent 在干"，本次直接跳过，不碰代码、不动 git。任何新增的自动化任务必须遵守同一把锁。
 
