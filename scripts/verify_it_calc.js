@@ -22062,6 +22062,12 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ascii-tree-generator.html','utf8');var ok=h.indexOf('__ascii_tree_generator_timer=setTimeout')>=0&&h.indexOf('__ascii_tree_generatorExtras();},wait+20')>=0&&h.indexOf('ascii-tree-history.csv')>=0;document.getElementById('__tbProbe').textContent='TREEDEB '+(ok?'OK':'BAD');"],
     expect: ["TREEDEB OK"],
     ref: "历史一秒节流必须带尾随补录（setTimeout 重新调用 Extras），保证连续输入停止后的最后一次树进入历史；历史 CSV 与当前 TXT 分离命名。",
+  },
+  {
+    slug: "it/ascii-tree-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ascii-tree-generator.html','utf8');var ok=h.indexOf('单行偶然带前导空格不会改变整份输入的解析方式')<0&&h.indexOf('单行偶然前导空格也可能被当作缩进树')>=0&&h.indexOf('若输入其实是路径列表，请手动切到「路径列表」')>=0;document.getElementById('__tbProbe').textContent='TREEAMB '+(ok?'OK':'BAD');"],
+    expect: ["TREEAMB OK"],
+    ref: "输入说明不得再声称单行偶然前导空格不会改变解析方式；须明确无 / 且有缩进时自动按缩进树，并提示路径列表用户手动切换，消除误导。",
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）

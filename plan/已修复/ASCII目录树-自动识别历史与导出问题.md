@@ -44,3 +44,8 @@
   - 原历史导出保留为 `__ascii_tree_generatorExportHistory()`，文件名 `ascii-tree-history.csv`。
 - 历史一秒节流补尾随：新增 `__ascii_tree_generator_timer`，在节流窗口内安排 `setTimeout(..., wait+20)` 重新调用 Extras；连续输入停止后最后一次树会补录，记录后清理定时器。
 - 验证：`node scripts/verify_it_calc.js it/ascii-tree-generator` 17/17；新增 TREEEXP（当前树 TXT 内容/换行）与 TREEDEB（尾随补录/历史文件名）守卫；英文词典补两条按钮译文；`_en_i18n_probe --check it/ascii-tree-generator` 0 残留；`_test_static.py` 通过。
+
+### 四次修复（2026-12-03，自动识别说明纠偏）
+- 输入说明删除“单行偶然带前导空格不会改变整份输入解析方式”的错误保证，改为：无 `/` 且存在缩进时自动按缩进树解析，单行偶然前导空格也可能被当成缩进树；路径列表用户请手动切到「路径列表」。
+- 英文词典按 `<code>` 切分后的四个文本片段补齐译文，探针 0 残留。
+- 验证：`node scripts/verify_it_calc.js it/ascii-tree-generator` 18/18；新增 TREEAMB 源码守卫；`_test_static.py` 通过。
