@@ -78,6 +78,30 @@ const CASES = [
   "ref": "2026-11-09 复核失败重做（涂料负门窗扣减）：原 getDeduct 用 +el.value||0 短路，门数 -1/面积2 ⇒ dc*da = -2 负扣减反增净面积（82→84）。修复后 getDeduct 校验非负，负值时返回 {ok:false,msg:'门窗数量与面积均须为非负数值（不能为空或负数）。'}，calc() 在 !deductRaw.ok 分支显示 ⚠ 提示并将 total-area/net-area/total-paint/total-buckets/total-cost 置「—」后 return。注入 door-count=-1 ⇒ 仅错误态出现该提示串，默认态（door-count 默认正数）不出现 ⇒ 强判别、零逃生。"
 },
 {
+  "slug": "home/paint-calculator",
+  "inputs": { "coats": "6" },
+  "expect": ["遍数须为 1–5 的整数"],
+  "ref": "涂刷遍数越界（>5）须拒绝并提示，不得静默按 6 遍计算。"
+},
+{
+  "slug": "home/paint-calculator",
+  "inputs": { "door-count": "1.5" },
+  "expect": ["门窗数量须为非负整数"],
+  "ref": "门窗数量只校验非负时小数被接受；现须为非负整数。"
+},
+{
+  "slug": "home/paint-calculator",
+  "inputs": { "door-count": "30", "door-area": "2" },
+  "expect": ["扣减总面积超过涂刷面毛面积"],
+  "ref": "扣减 30×2=60 m² 超过默认毛面积 52 m²，旧实现 Math.max(...,0) 静默净面积 0、用量成本 0；现须报错并清空结论。"
+},
+{
+  "slug": "home/paint-calculator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/paint-calculator.html','utf8');var ex=h.indexOf('function exportResult');var cs=h.indexOf('function __paintExport');var exSeg=h.slice(ex,h.indexOf('function escapeHtml'));var csSeg=h.slice(cs,h.indexOf('var __paint_f0'));var ok=exSeg.indexOf('净涂刷面积')>=0&&exSeg.indexOf('门:')>=0&&csSeg.indexOf('net-area')>=0&&csSeg.indexOf('win-count')>=0;document.getElementById('__tbProbe').textContent='PAINTEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["PAINTEXPORT OK"],
+  "ref": "文本与 CSV 导出均须保留门窗输入、扣减、净面积、参数与结果；面积保留原始输入精度，不再固定一位小数。"
+},
+{
   "slug": "home/renovation-budget",
   "clicks": [
     "localStorage.setItem('home_budget_items',JSON.stringify([{id:1,name:'瓷砖',price:8000,qty:12},{id:2,name:'地板',price:6000,qty:10}]));renderItems();calc()"
