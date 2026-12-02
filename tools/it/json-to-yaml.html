@@ -155,7 +155,7 @@
   <div id="json_to_yamlPresets"></div><button type="button" class="btn primary" id="beautifyBtn" onclick="doYaml()">美化</button><button class="btn" type="button" onclick="__json_to_yamlExport()">导出明细 CSV</button>
   <button type="button" class="btn primary" id="minifyBtn" onclick="doMinYaml()">压缩</button>
   <button type="button" class="btn" onclick="doValidate()">校验</button>
-  <button type="button" class="btn" onclick="ToolBox.copyText(document.getElementById('output').textContent)">复制</button>
+  <button type="button" class="btn" onclick="copyYaml()">复制</button>
   <button type="button" class="btn danger" onclick="clearAll()">清空</button>
   <button type="button" class="btn" onclick="loadSample()">示例</button>
   <div style="flex:1;"></div>
@@ -166,7 +166,7 @@
     <option value="tab">Tab</option>
   </select>
 </div>
-    <textarea id="input" placeholder="输入 JSON 数据..." aria-label="输入 JSON 数据...">{"name":"toolbox","port":8080,"count":3}</textarea><p class="err" id="err"></p><label style="margin-top:12px;">YAML 输出</label><pre class="output-pre" id="output">等待转换...</pre> <div id="json_to_yamlTable"></div> <div id="json_to_yamlDiff"></div> <div id="json_to_yamlChart"></div> <div id="json_to_yamlHist"></div>
+    <textarea id="input" placeholder="输入 JSON 数据..." aria-label="输入 JSON 数据..." oninput="__yamlFresh=false">{"name":"toolbox","port":8080,"count":3}</textarea><p class="err" id="err"></p><label style="margin-top:12px;">YAML 输出</label><pre class="output-pre" id="output">等待转换...</pre> <div id="json_to_yamlTable"></div> <div id="json_to_yamlDiff"></div> <div id="json_to_yamlChart"></div> <div id="json_to_yamlHist"></div>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -273,6 +273,7 @@ function yamlPlainSafe(s){
 }
 function yamlScalar(v){
   if(v === null) return 'null';
+  if(typeof v === 'string' && /^__NUM_\d+__$/.test(v)) return __numRaw[v];
   if(typeof v === 'boolean') return String(v);
   if(typeof v === 'number') return yamlNum(v);
   if(typeof v === 'string') return yamlPlainSafe(v) ? v : JSON.stringify(v);
@@ -297,33 +298,86 @@ function toYaml(v, indent){
   if(keys.length === 0) return '{}';
   return keys.map(k => pad + yamlScalar(k) + ': ' + (typeof v[k] === 'object' && v[k] !== null ? (Array.isArray(v[k]) && v[k].length === 0 ? '[]' : Object.keys(v[k]).length === 0 ? '{}' : '\n' + toYaml(v[k], indent + 1)) : yamlScalar(v[k]))).join('\n');
 }
-function doYaml(){
-  setErr('');
+var __numRaw = {};
+var __yamlFresh = false;
+// 扫描原始 JSON 词法：把数字字面量替换成占位符（字符串形式），解析后再按原始词法回填，
+// 避免 JSON.parse 对大整数舍入、1e-400 下溢为 0、1e400 溢出为 Infinity 而丢失信息。
+function __subNumbers(raw){
+  __numRaw = {};
+  if(raw == null) return '';
+  var out = '', i = 0, inStr = false, esc = false;
+  var numRe = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?/;
+  while(i < raw.length){
+    var ch = raw[i];
+    if(inStr){
+      out += ch;
+      if(esc){ esc = false; }
+      else if(ch === '\\'){ esc = true; }
+      else if(ch === '"'){ inStr = false; }
+      i++;
+      continue;
+    }
+    if(ch === '"'){ inStr = true; out += ch; i++; continue; }
+    var m = raw.slice(i).match(numRe);
+    if(m && /^-?\d/.test(m[0])){
+      var tok = m[0];
+      var ph = '__NUM_' + Object.keys(__numRaw).length + '__';
+      __numRaw[ph] = tok;
+      out += '"' + ph + '"';
+      i += tok.length;
+      continue;
+    }
+    out += ch; i++;
+  }
+  return out;
+}
+function __numUnsafe(tok){
+  var v = Number(tok);
+  if(!isFinite(v)) return true; // 上溢 -> Infinity
+  if(v === 0 && !/^[-+]?0(?:\.0*)?(?:[eE][-+]?0+)?$/.test(tok)) return true; // 下溢 -> 0
+  if(/^\d+$/.test(tok) && tok.replace(/^0+/, '').length > 15) return true; // 超出安全整数
+  return false;
+}
+function __convert(){
+  var raw = document.getElementById('input').value;
+  var data;
   try{
-    const data = JSON.parse(document.getElementById('input').value);
-    setOut('---\n' + toYaml(data, 0));
-    setErr('✅ 转换成功');
-  }catch(e){ setErr('❌ ' + e.message); }
+    data = JSON.parse(__subNumbers(raw));
+  }catch(e){
+    setOut(''); __yamlFresh = false;
+    setErr('❌ ' + e.message);
+    return null;
+  }
+  var unsafe = Object.keys(__numRaw).some(function(k){ return __numUnsafe(__numRaw[k]); });
+  return { data: data, unsafe: unsafe };
+}
+function __renderYaml(data, compact){
+  var yaml = toYaml(data, 0);
+  if(compact) yaml = yaml.split('\n').map(l => l.replace(/\s+$/, '')).filter(l => l).join('\n');
+  return '---\n' + yaml;
+}
+function doYaml(){
+  var r = __convert(); if(!r) return;
+  setOut(__renderYaml(r.data, false));
+  __yamlFresh = true;
+  setErr(r.unsafe ? '⚠ 含超出安全整数范围或上/下溢的数值，已按原始词法保留，请人工核对量级' : '✅ 转换成功');
 }
 function doMinYaml(){
-  setErr('');
-  try{
-    const data = JSON.parse(document.getElementById('input').value);
-    const yaml = toYaml(data, 0).split('\n').map(l => l.replace(/\s+$/, '')).filter(l => l).join('\n');
-    setOut('---\n' + yaml);
-    setErr('✅ 压缩转换');
-  }catch(e){ setErr('❌ ' + e.message); }
+  var r = __convert(); if(!r) return;
+  setOut(__renderYaml(r.data, true));
+  __yamlFresh = true;
+  setErr(r.unsafe ? '⚠ 含超出安全整数范围或上/下溢的数值，已按原始词法保留，请人工核对量级' : '✅ 压缩转换');
+}
+function copyYaml(){
+  if(!__yamlFresh){ setErr('⚠ 当前没有可复制的有效结果，请先转换 JSON'); return; }
+  ToolBox.copyText(document.getElementById('output').textContent);
 }
 function loadSample(){document.getElementById('input').value = SAMPLE; doYaml();}
 function setOut(s){document.getElementById('output').textContent = s;}
 function setErr(s){const e = document.getElementById('err'); e.textContent = s || ''; e.className = 'err' + (s && s.startsWith('✅') ? ' ok' : '');}
-function clearAll(){document.getElementById('input').value = ''; setOut('等待转换...'); setErr('');}
+function clearAll(){document.getElementById('input').value = ''; setOut('等待转换...'); __yamlFresh = false; setErr('');}
 function doValidate(){ doYaml(); }
 function getIndent(){const v=document.getElementById('indent').value;return v==='tab'?'\t':' '.repeat(parseInt(v));}
-function setOut(s){document.getElementById('output').textContent=s;}
-function setErr(s){const e=document.getElementById('err');e.textContent=s||'';e.className='err'+(s?'':' ok');}
-function clearAll(){document.getElementById('input').value='';setOut('等待输入...');setErr('');}
-function loadSample(){document.getElementById('input').value=SAMPLE;doYaml();}
 
 </script><script>
 // tool-intro折叠交互

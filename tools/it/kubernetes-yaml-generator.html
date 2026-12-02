@@ -252,12 +252,16 @@ var KY_IMG_RE=/^(?:[a-z0-9]+(?:(?:[._]|__|[-]+)[a-z0-9]+)*(?::[0-9]+)?\/)?[a-z0-
 function calcTool(){var name=document.getElementById('name').value.trim()||'app';
 var image=document.getElementById('image').value.trim()||'nginx:latest';
 var portRaw=num('port');var port=Math.floor(portRaw);
-var rep=Math.max(1,Math.floor(num('replicas')));
+var repRaw=document.getElementById('replicas').value.trim();
+var rep=/^\d+$/.test(repRaw)?parseInt(repRaw,10):NaN;
 var out=document.getElementById('result');
 var err='';
 if(!/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/.test(name)||name.length>63)err=kyQ('⚠ 名称须符合 DNS-1123（小写字母/数字/连字符，首尾为字母或数字，≤63 字符）','⚠ Name must be a DNS-1123 label (lowercase letters/digits/hyphens, alphanumeric ends, max 63 chars)');
 else if(!Number.isInteger(portRaw))err=kyQ('⚠ 端口须为整数（1~65535，80.9 不被允许）','⚠ Port must be an integer (1–65535; 80.9 not allowed)');
 else if(!isFinite(port)||port<1||port>65535)err=kyQ('⚠ 端口须为 1 ~ 65535 的整数','⚠ Port must be an integer between 1 and 65535');
+else if(repRaw==='')err=kyQ('⚠ 副本数不能为空，须为非负整数（允许 0 表示零副本）','⚠ Replicas must be a non-negative integer (0 means zero replicas)');
+else if(!/^\d+$/.test(repRaw))err=kyQ('⚠ 副本数须为非负整数（不接受小数、负数或其他写法）','⚠ Replicas must be a non-negative integer (no decimals, negatives or other forms)');
+else if(!isFinite(rep)||rep<0||rep>Math.pow(2,31)-1)err=kyQ('⚠ 副本数超出允许范围','⚠ Replicas are out of the allowed range');
 else if(/^#/.test(image))err=kyQ('⚠ 镜像名不能以 # 开头（YAML 会当作注释）','⚠ Image must not start with # (YAML treats it as a comment)');
 else if(/^(null|true|false|yes|no|on|off|~|\{\}|\[\])$/i.test(image))err=kyQ('⚠ 镜像名不能是 YAML 关键字或空结构（{}、[]、null 等）','⚠ Image must not be a YAML keyword or empty structure ({}, [], null ...)');
 else if(/[\s"']/.test(image)||/:\s/.test(image))err=kyQ('⚠ 镜像名不能包含空白、引号或 ": "','⚠ Image must not contain whitespace, quotes or ": "');

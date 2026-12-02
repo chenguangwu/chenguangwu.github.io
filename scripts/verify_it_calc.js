@@ -1193,6 +1193,20 @@ const CASES = [
     ref: "IT-N528 复核重做：带 registry 主机、多段路径与语义化 tag 的合法镜像必须仍可生成清单，且被引号正确包裹。白名单校验与引号化不得误伤正常镜像；默认 nginx:latest 不命中。"
   },
   {
+    slug: "it/kubernetes-yaml-generator",
+    inputs: { name: "web", image: "nginx:latest", port: "80", replicas: "0" },
+    clicks: ["calcTool();document.getElementById('__tbProbe').textContent='K8='+String(document.getElementById('result').innerHTML);"],
+    expect: ["replicas: 0"],
+    ref: "副本数口径：合法的零副本 Deployment 必须保留 replicas: 0，修复前 Math.max(1, Math.floor(...)) 会把 0 静默改成 1。默认 replicas=2 不命中该串。"
+  },
+  {
+    slug: "it/kubernetes-yaml-generator",
+    inputs: { name: "web", image: "nginx:latest", port: "80", replicas: "2.5" },
+    clicks: ["calcTool();document.getElementById('__tbProbe').textContent='K8='+String(document.getElementById('result').innerHTML);"],
+    expect: ["副本数须为非负整数"],
+    ref: "副本数口径：小数副本（2.5）不是合法 Deployment 副本数，须明确报错且不生成基于取整值的清单；修复前 Math.floor 静默改写为 2。负数与空值同走该校验。默认 replicas=2 合法不产生该提示。"
+  },
+  {
     slug: "it/json-path",
     inputs: {},
     clicks: ["var o={a:[1,2,3,4,5]};var ps=['$.a[99:]','$.a[:-99]','$.a[-99:3]','$.a[2:99]','$.a[::3]','$.a[4:1:-2]'];var rs=[];for(var i=0;i<ps.length;i++){rs.push(jsonPath(o,ps[i]).join(','));}document.getElementById('__tbProbe').textContent='JP2='+rs.join('|');"],
@@ -4158,6 +4172,33 @@ const CASES = [
     inputs: { macInput: "00:1A:2B:3C:4D:5E" },
     expect: ["点分： 001A.2B3C.4D5E"],
     ref: "MAC 的三种规范书写（冒号/连字符/点分）＋ OUI 与 NIC 拆分随输入变化；默认示例地址不同。",
+  },
+  {
+    slug: "it/mac-lookup",
+    inputs: { macInput: "00:11:22:33:44:55Z" },
+    expect: ["仅接受十六进制 0-9/A-F 与 : - . 分隔符"],
+    ref: "MAC 非法字符预检：尾部带字母 Z 的地址不能被先剥离分隔符再当合法 MAC 查询；须在字符预检即拒绝并给出规范示例。修复前 cleanMac 直接删掉非十六进制字符，12 位十六进制会通过长度与正则校验去查厂商库。默认示例为合法地址不产生该串。",
+  },
+  {
+    slug: "it/json-to-yaml",
+    inputs: { input: '{"id":1234567890123456789012345}' },
+    clicks: ["doYaml()"],
+    expect: ["1234567890123456789012345", "超出安全整数范围"],
+    ref: "大数保真：超过 Number.MAX_SAFE_INTEGER 的整数不能被 JSON.parse 舍入后再输出；数字先替换占位符、解析后按原始词法回填，并给出精度告警。默认样例为普通小整数不产生该串。"
+  },
+  {
+    slug: "it/json-to-yaml",
+    inputs: { input: '{"a":1e-400,"b":1e400}' },
+    clicks: ["doYaml()"],
+    expect: ["1e-400", "1e400"],
+    ref: "极值往返：1e-400 下溢为 0、1e400 上溢为 Infinity 都会丢信息；按原始词法回填，输出保留科学计数法原词法。默认样例不含极值。"
+  },
+  {
+    slug: "it/json-to-yaml",
+    inputs: { input: '{"name":' },
+    clicks: ["doYaml()"],
+    expect: ["❌"],
+    ref: "失败态不残留旧结果：非法 JSON 转换失败时输出区清空，复制按钮不再读到上一次成功的 YAML；错误提示落到 err 区。合法默认样例不出现 ❌。"
   },
   {
     slug: "it/phone-parser",
@@ -12720,14 +12761,14 @@ const CASES = [
   {
     "slug": "it/json-to-yaml",
     "inputs": {
-      "input": "1\n2\n3",
+      "input": "{\"alpha\":1,\"beta\":2}",
       "indent": "4"
     },
     "expect": [
-      "se } ] }\n4\n✅ 转换成功",
-      "} ] }\n4\n--- app"
+      "alpha: 1",
+      "✅ 转换成功"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"1\\n2\\n3\",\"indent\":\"4\"}，输出区含「se } ] }\n4\n✅ 转换成功」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。G06-S1 首屏自跑改变了元素创建序 ⇒ blob 字段序随之改变，expect 容忍新旧两种字段序；判别力不变。"
+    "ref": "自动补强：注入普通对象 JSON、4 空格缩进，转换成功后明细区含键值行与成功标记；默认样例字段不同 ⇒ 判别。原弱用例输入 1\\n2\\n3 为非法 JSON，expect 串为旧 blob 残留，已按真实成功路径重算。"
   },
   {
     "slug": "it/json-to-tsv",
