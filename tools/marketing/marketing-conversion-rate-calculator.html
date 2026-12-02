@@ -371,28 +371,41 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 });
 
 function __convErr(v){
-  if(isNaN(v.visitors)||isNaN(v.conversions)||v.visitors<=0)return '请输入有效数值';
+  if(isNaN(v.visitors)||!isFinite(v.visitors)||v.visitors<=0)return '请输入有效的访问量（须大于 0）。';
+  if(isNaN(v.conversions)||!isFinite(v.conversions))return '请输入有效的转化数。';
   if(v.conversions<0)return '转化数不能为负数，请核对输入。';
   if(v.conversions>v.visitors)return '转化数不能大于访问量（转化率上限 100%），请检查是否把点击/跨渠道数据混入访问量口径。';
+  if(v.costRaw!==''){
+    if(isNaN(v.totalCost)||!isFinite(v.totalCost))return '总花费须为有效金额（有限数值），请核对输入。';
+    if(v.totalCost<0)return '总花费不能为负数，请核对输入。';
+    if(v.totalCost===0)return '总花费为 0 时无需计算转化成本；如不计算 CPA/ROI，请将总花费留空。';
+  }
+  if(v.aovRaw!==''){
+    if(isNaN(v.avgOrder)||!isFinite(v.avgOrder))return '客单价须为有效金额（有限数值），请核对输入。';
+    if(v.avgOrder<0)return '客单价不能为负数，请核对输入。';
+    if(v.avgOrder===0)return '客单价为 0 时无法计算转化收入与 ROI；如不计算 ROI，请将客单价留空。';
+  }
   return '';
 }
 function calc() {
   const visitors = parseFloat(document.getElementById('visitors').value);
   const conversions = parseFloat(document.getElementById('conversions').value);
-  const totalCost = parseFloat(document.getElementById('totalCost').value) || 0;
+  const costRaw = String(document.getElementById('totalCost').value || '').trim();
+  const totalCost = parseFloat(costRaw);
   const avgOrderRaw = String(document.getElementById('avgOrder').value || '').trim();
-  const avgOrder = parseFloat(avgOrderRaw) || 0;
+  const avgOrder = parseFloat(avgOrderRaw);
+  const hasCostInput = costRaw !== '';
   const hasRevenueInput = avgOrderRaw !== '';
   const r = document.getElementById('result');
 
-  const __e=__convErr({visitors,conversions});
+  const __e=__convErr({visitors,conversions,costRaw,totalCost,aovRaw:avgOrderRaw,avgOrder});
   if(__e){r.innerHTML='<div class="metric-card"><p style="color:var(--danger);">'+__e+'</p></div>';return;}
 
   const cvr = (conversions / visitors) * 100;
-  const cpa = conversions > 0 ? totalCost / conversions : null;
-  const revenue = avgOrder > 0 ? conversions * avgOrder : 0;
-  const profit = totalCost > 0 && hasRevenueInput ? revenue - totalCost : 0;
-  const roi = totalCost > 0 && hasRevenueInput ? (profit / totalCost) * 100 : 0;
+  const cpa = (hasCostInput && conversions > 0) ? totalCost / conversions : null;
+  const revenue = hasRevenueInput ? conversions * avgOrder : 0;
+  const profit = (hasCostInput && hasRevenueInput) ? revenue - totalCost : 0;
+  const roi = (hasCostInput && hasRevenueInput) ? (profit / totalCost) * 100 : null;
 
   let level, color;
   if (cvr >= 8) { level = '优秀'; color = '#4caf50'; }
@@ -407,7 +420,7 @@ function calc() {
       <div class="sub">等级：${level} · ${conversions.toLocaleString()}转化 / ${visitors.toLocaleString()}访问</div>
     </div>
 
-    ${totalCost > 0 ? `
+    ${hasCostInput ? `
     <div class="metric-card">
       <div class="label">转化成本 CPA</div>
       <div class="value">${cpa === null ? '—' : '¥' + cpa.toFixed(2)}</div>
@@ -415,7 +428,7 @@ function calc() {
     </div>
     ` : ''}
 
-    ${totalCost > 0 && hasRevenueInput ? `
+    ${hasCostInput && hasRevenueInput ? `
     <div class="metric-card">
       <div class="label">投资回报率 ROI</div>
       <div class="value" style="color:${roi >= 0 ? '#4caf50' : '#f44336'};">
@@ -435,7 +448,7 @@ function calc() {
         <tr><td style="padding:4px 0;color:var(--text-light);">转化数</td><td style="text-align:right;font-weight:600;">${conversions.toLocaleString()}</td></tr>
         <tr><td style="padding:4px 0;color:var(--text-light);">未转化数</td><td style="text-align:right;font-weight:600;">${(visitors - conversions).toLocaleString()}</td></tr>
         <tr><td style="padding:4px 0;color:var(--text-light);">转化率</td><td style="text-align:right;font-weight:600;color:${color};">${cvr.toFixed(2)}%</td></tr>
-        ${totalCost > 0 ? `<tr><td style="padding:4px 0;color:var(--text-light);">转化成本CPA</td><td style="text-align:right;font-weight:600;">${cpa === null ? '—' : '¥' + cpa.toFixed(2)}</td></tr>` : ''}
+        ${hasCostInput ? `<tr><td style="padding:4px 0;color:var(--text-light);">转化成本CPA</td><td style="text-align:right;font-weight:600;">${cpa === null ? '—' : '¥' + cpa.toFixed(2)}</td></tr>` : ''}
         ${hasRevenueInput ? `<tr><td style="padding:4px 0;color:var(--text-light);">转化收入</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(revenue, 2)}</td></tr>` : ''}
       </table>
     </div>
@@ -447,13 +460,13 @@ function calc() {
           <div class="val">${cvr.toFixed(2)}%</div>
           <div class="lbl">转化率</div>
         </div>
-        ${cpa > 0 ? `
+        ${cpa !== null && cpa > 0 ? `
         <div class="related-metric">
           <div class="val">¥${cpa.toFixed(0)}</div>
           <div class="lbl">CPA转化成本</div>
         </div>
         ` : ''}
-        ${roi !== 0 ? `
+        ${roi !== null && roi !== 0 ? `
         <div class="related-metric">
           <div class="val" style="color:${roi >= 0 ? '#4caf50' : '#f44336'};">${roi.toFixed(0)}%</div>
           <div class="lbl">投资回报率</div>
@@ -475,18 +488,20 @@ function calc() {
 function saveHistory() {
   const visitors = parseFloat(document.getElementById('visitors').value);
   const conversions = parseFloat(document.getElementById('conversions').value);
-  const totalCost = parseFloat(document.getElementById('totalCost').value) || 0;
-  const avgOrder = parseFloat(document.getElementById('avgOrder').value) || 0;
+  const costRaw = String(document.getElementById('totalCost').value || '').trim();
+  const totalCost = parseFloat(costRaw);
+  const aovRaw = String(document.getElementById('avgOrder').value || '').trim();
+  const avgOrder = parseFloat(aovRaw);
 
-  if(__convErr({visitors,conversions})){ToolBox.showToast(i18nText(),'error');return;}
+  if(__convErr({visitors,conversions,costRaw,totalCost,aovRaw,avgOrder})){ToolBox.showToast(i18nText(),'error');return;}
 
   const cvr = (conversions / visitors) * 100;
   const record = {
     id: Date.now(),
     visitors: visitors,
     conversions: conversions,
-    totalCost: totalCost,
-    avgOrder: avgOrder,
+    totalCost: costRaw === '' ? '' : totalCost,
+    avgOrder: aovRaw === '' ? '' : avgOrder,
     cvr: cvr,
     time: new Date().toLocaleString('zh-CN')
   };
