@@ -139,13 +139,13 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">y = y₀ + g₁x + (g₂−g₁)x²/(2L)。</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">竖曲线桩点高程（本页代码口径，抛物线改化式）：y=变坡点高程 y₀+g₁·x+(g₂−g₁)·x²÷(2L)，其中 g₁、g₂ 为前后坡比（%输入先 ÷100）、L 为竖曲线长、x 为桩距（距变坡点）；相对高差=y−y₀。校验：五字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，坡差 g₂−g₁ 决定曲线弯曲方向，x 由 0 增至 L 过程中切线斜率从 g₁ 渐变到 g₂，x=0 处 y=y₀。</div>
+      <div class="formula-eq">竖曲线桩点高程（本页代码口径，抛物线改化式，基准为曲线起点 PVC）：y=起点高程 y₀+g₁·x+(g₂−g₁)·x²÷(2L)，其中 g₁、g₂ 为前后坡比（%输入先 ÷100）、L 为竖曲线长、x 为距起点桩距（0≤x≤L）；相对高差=y−y₀。校验：五字段经输入守卫必填且须为合法数值，L 须大于 0，否则提示并中止；x 超出 [0, L] 时结果为外推值。判据：无固定分级，坡差 g₂−g₁ 决定曲线弯曲方向，x 由 0 增至 L 过程中切线斜率从 g₁ 渐变到 g₂，x=0 处 y=y₀（起点），x=L 处为曲线终点。</div>
       <p class="formula-desc">y = y₀ + g₁x + (g₂−g₁)x²/(2L)。</p>
     </div>
 
     <div class="input-row">
       <div>
-        <label for="y0">变坡点高程 (m)</label>
+        <label for="y0">曲线起点（PVC）高程 (m)</label>
         <input type="number" id="y0" value="100" step="1" placeholder="如 100">
       </div>
       <div>
@@ -181,7 +181,7 @@
     <div class="tool-notes">
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
-        <li>x 自变坡点起算。</li>
+        <li>x 自曲线起点（PVC）起算，范围 0～L。</li>
         <li>凹/凸曲线由 g₁、g₂ 符号决定。</li>
       </ul>
     </div>
@@ -213,7 +213,7 @@
 <ul class="dd-list">
 <li>由纵坡与竖曲线半径算任一点高程。</li>
 <li>道路纵断面设计。</li>
-<li>变坡点抛物线过渡。</li>
+<li>竖曲线在前后坡之间按抛物线过渡。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">抛物线</div><div class="dd-ex-body">凸曲线 L=100m、g₁=+2%、g₂=−3%、PVC 高程 100m；距 PVC x=50m 处：y=100+0.02×50+(50²/(2×100))×(−0.03−0.02)=100+1−0.625=100.375m。</div></div>
 <div class="dd-example"><div class="dd-ex-title">设计</div><div class="dd-ex-body">竖曲线保证视距与舒适，半径按设计速度定，长短影响缓和程度。</div></div>
@@ -316,13 +316,17 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['y0', 'g1', 'g2', 'L', 'x'],["变坡点高程 (m)", "前坡比 g₁ (%) (%)", "后坡比 g₂ (%) (%)", "曲线长 L (m)", "桩距 x (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['y0', 'g1', 'g2', 'L', 'x'],["曲线起点（PVC）高程 (m)", "前坡比 g₁ (%) (%)", "后坡比 g₂ (%) (%)", "曲线长 L (m)", "桩距 x (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const y0=num('y0'),g1=num('g1')/100,g2=num('g2')/100,L=num('L'),x=num('x');
+            if(!isFinite(L)||!(L>0)){__vcClearAux();var __enVc=(typeof TBKit!=='undefined'&&TBKit.util.isEn());ToolBox.setResult('result','<p style="color:var(--danger)">'+(__enVc?'Curve length L must be a finite value greater than 0.':'曲线长 L 须为大于 0 的有限值。')+'</p>');return;}
             const y=y0+g1*x+(g2-g1)*x*x/(2*L);
+            const extrap=(x<0||x>L);
             const __g2=dataGrid([
                 [y.toFixed(3),'该桩高程 (m)'],
-                [(y-y0).toFixed(3),'相对变坡点高差 (m)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+                [(y-y0).toFixed(3),'相对起点高差 (m)']
+            ]);
+            const __vcNote=extrap?'<p style="margin-top:8px;font-size:12px;color:var(--text-muted);">'+(__enVc?'Station x is outside [0, L]; the value is an extrapolation beyond the curve, not an in-curve elevation.':'桩距 x 超出曲线范围 [0, L]，该结果为曲线外推值，不是曲线内桩高程。')+'</p>':'';
+            ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'))+__vcNote);
         }
 function resetForm(){document.getElementById('y0').value = '100';
       document.getElementById('g1').value = '3';
@@ -335,7 +339,7 @@ calcTool();
 function __vcN(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __vcList(s){return (s||'').split(/[\s,]+/).map(parseFloat).filter(function(v){return isFinite(v);});}
 function __vcL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
-var __vcT={'该桩高程 (m)':'Station elevation (m)','相对变坡点高差 (m)':'Rise from PVI (m)'};
+var __vcT={'该桩高程 (m)':'Station elevation (m)','相对起点高差 (m)':'Rise from PVC (m)'};
 var __tb_vc_dg=dataGrid;
 dataGrid=function(rows){if(typeof TBKit!=='undefined'&&TBKit.util.isEn()){rows=rows.map(function(r){return[(typeof r[0]==='string'?(__vcT[r[0]]||r[0]):r[0]),(r[1]==null?r[1]:(__vcT[r[1]]||r[1]))];});}return __tb_vc_dg(rows);};
 
@@ -357,10 +361,10 @@ function __vcExtras(){
         var A=Math.abs(g2*100-g1*100);
         var kVal=A>1e-9?(L/A).toFixed(2):__vcL('N/A (constant grade)','N/A（等坡直坡）');
         var rows=__vcL(
-            [['PVI elevation',y0.toFixed(3)],['grade g1 (%)',(g1*100).toFixed(2)],['grade g2 (%)',(g2*100).toFixed(2)],['curve length L (m)',L.toFixed(2)],['station x (m)',x.toFixed(2)],['elevation at x',y.toFixed(3)],['rise from PVI',(y-y0).toFixed(3)],['start elevation',elev(0).toFixed(3)],['end elevation',elev(L).toFixed(3)],['K value (L/|A|)',kVal]],
-            [['变坡点高程',y0.toFixed(3)],['前坡比 g1 (%)',(g1*100).toFixed(2)],['后坡比 g2 (%)',(g2*100).toFixed(2)],['曲线长 L (m)',L.toFixed(2)],['桩距 x (m)',x.toFixed(2)],['该桩高程',y.toFixed(3)],['相对变坡点高差',(y-y0).toFixed(3)],['起点高程',elev(0).toFixed(3)],['终点高程',elev(L).toFixed(3)],['K 值 (L/|A|)',kVal]]);
+            [['PVC start elevation',y0.toFixed(3)],['grade g1 (%)',(g1*100).toFixed(2)],['grade g2 (%)',(g2*100).toFixed(2)],['curve length L (m)',L.toFixed(2)],['station x (m)',x.toFixed(2)],['elevation at x',y.toFixed(3)],['rise from PVC',(y-y0).toFixed(3)],['start elevation',elev(0).toFixed(3)],['end elevation',elev(L).toFixed(3)],['K value (L/|A|)',kVal]],
+            [['曲线起点（PVC）高程',y0.toFixed(3)],['前坡比 g1 (%)',(g1*100).toFixed(2)],['后坡比 g2 (%)',(g2*100).toFixed(2)],['曲线长 L (m)',L.toFixed(2)],['桩距 x (m)',x.toFixed(2)],['该桩高程',y.toFixed(3)],['相对起点高差',(y-y0).toFixed(3)],['起点高程',elev(0).toFixed(3)],['终点高程',elev(L).toFixed(3)],['K 值 (L/|A|)',kVal]]);
         TBKit.matrix.table('#vcTable',{head:__vcL(['Metric','Value'],['指标','数值']),rows:rows});
-        TBKit.history.record({y:Number(y.toFixed(3)),y0:y0,g1:g1,g2:g2,L:L,x:x});
+        TBKit.history.record({y:Number(y.toFixed(3)),y0:y0,g1:__vcN('g1'),g2:__vcN('g2'),L:L,x:x});
         TBKit.util.diffBox('#vcDiff',['y']);
         TBKit.history.mount('#vcHist',function(v){ if(v.y!=null){document.getElementById('y0').value=v.y0;document.getElementById('g1').value=v.g1;document.getElementById('g2').value=v.g2;document.getElementById('L').value=v.L;document.getElementById('x').value=v.x;} calcTool(); });
     }catch(e){}

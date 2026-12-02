@@ -291,9 +291,9 @@ function parseAngle(raw, fmt){
   while(frac.length<4) frac+='0';
   var mi=parseInt(frac.slice(0,2),10);
   var se=parseInt(frac.slice(2,4),10);
-  // 处理小数秒
+  // 处理小数秒：前两位为整秒，其后为秒的小数部分（如 30205 ⇒ 分 30、秒 20.5）
   if(frac.length>4){
-    se=parseFloat(frac.slice(0,2)+'.'+frac.slice(2));
+    se=parseFloat(frac.slice(2,4)+'.'+frac.slice(4));
   }
   if(!isFinite(deg)||!isFinite(mi)||!isFinite(se))return null;
   if(mi>=60||se>=60)return null;
@@ -324,6 +324,14 @@ function stdDev(arr){
   var v=arr.reduce(function(a,b){return a+(b-m)*(b-m);},0)/(arr.length-1);
   return Math.sqrt(v);
 }
+// 圆周角统计：归一到 [0,360)；最短有符号角差 a−b ∈ [−180,180)；圆周均值（atan2 合成向量）
+function __norm360(v){ v=v%360; if(v<0)v+=360; return v; }
+function __cDiff(a,b){ var d=__norm360(a-b); return d>180?d-360:d; }
+function __cMean(arr){
+  var s=0,c=0;
+  for(var i=0;i<arr.length;i++){ var r=arr[i]*D2R; s+=Math.sin(r); c+=Math.cos(r); }
+  return __norm360(Math.atan2(s,c)*R2D);
+}
 // 方向观测法
 function calcDir(){
   var __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
@@ -338,17 +346,17 @@ function calcDir(){
     if(L===null||R===null){rows.push([(i+1),(__EN?'Invalid reading':'读数无效'),'','','']);continue;}
     // 盘右归算到盘左同向：R±180
     var Rc=R>=180?R-180:R+180;
-    var c2=L-Rc; // 2C（度）
-    c2=c2*3600;  // 秒
-    var mv=mean([L,Rc]);
+    var c2=__cDiff(L,Rc)*3600;  // 2C 取最短有符号角差，秒
+    var mv=__cMean([L,Rc]);
     meanArr.push(mv);
     c2Arr.push(c2);
     rows.push([(i+1), toSrv(L), toSrv(R), toDMS(mv), c2.toFixed(1)+'″']);
   }
   if(meanArr.length===0){const __h0=(__EN?'<p style="color:var(--danger);">Enter valid face left/right readings</p>':'<p style="color:var(--danger);">请输入有效的盘左/盘右读数</p>');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('dirRes').innerHTML=(__EN?'<p style="color:var(--danger)">⚠ Result contains invalid values - check that inputs are valid positive numbers.</p>':'<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>');return;}document.getElementById('dirRes').innerHTML=__h0;return;}
-  var mFinal=mean(meanArr);
+  var mFinal=__cMean(meanArr);
+  var resDeg=meanArr.map(function(mv){ return __cDiff(mv,mFinal); });
   var insufficientDir=meanArr.length<2;
-  var sd=stdDev(meanArr)*3600; // 秒
+  var sd=stdDev(resDeg)*3600; // 秒（圆周残差）
   var se=sd/Math.sqrt(meanArr.length);
   var sdTxt=insufficientDir?'—':sd.toFixed(2)+'″';
   var seTxt=insufficientDir?'—':se.toFixed(2)+'″';
@@ -504,13 +512,13 @@ function __caExtras(){
                 var L=parseAngle(p[0],fmtd), R=parseAngle(p[1],fmtd);
                 if(L===null||R===null)return;
                 var Rc=R>=180?R-180:R+180;
-                var c2v=(L-Rc)*3600;
-                var mv=mean([L,Rc]);
+                var c2v=__cDiff(L,Rc)*3600;
+                var mv=__cMean([L,Rc]);
                 c2.push(c2v); means.push(mv);
                 rows.push(__caL([(i+1)+'',toSrv(L),toSrv(R),toDMS(mv),c2v.toFixed(1)+'″'],[(i+1)+'',toSrv(L),toSrv(R),toDMS(mv),c2v.toFixed(1)+'″']));
             });
             if(!c2.length){ __caClearExtras(); return; }
-            var mF=mean(means), sdD=stdDev(means)*3600;
+            var mF=__cMean(means), resDeg=means.map(function(mv){ return __cDiff(mv,mF); }), sdD=stdDev(resDeg)*3600;
             var labs2=c2.map(function(_,i){return (i+1)+'';});
             title=__caL('2C discrepancy per set (s='+sdD.toFixed(2)+'″)','方向法各测回 2C 互差（s='+sdD.toFixed(2)+'″）');
             key=Number(mF.toFixed(4));
@@ -543,8 +551,8 @@ function __caPresets(){
     if(typeof TBKit==='undefined')return;
     try{
         TBKit.preset.bar('#caPresetsDir',[
-            {label:'方向法 DJ6 三测回',labelEn:'Direction DJ6 3 sets',values:{dirData:'0.0200,180.0210\n90.3025,270.3020\n180.0000,0.0010',fmtDir:'srv',precDir:2}},
-            {label:'方向法 DJ2 两测回',labelEn:'Direction DJ2 2 sets',values:{dirData:'0.0008,180.0012\n90.1504,270.1500',fmtDir:'srv',precDir:6}},
+            {label:'方向法 DJ6 三测回',labelEn:'Direction DJ6 3 sets',values:{dirData:'0.0200,180.0210\n90.3025,270.3020\n180.0000,0.0010',fmtDir:'srv',precDir:6}},
+            {label:'方向法 DJ2 两测回',labelEn:'Direction DJ2 2 sets',values:{dirData:'0.0008,180.0012\n90.1504,270.1500',fmtDir:'srv',precDir:2}},
             {label:'方向法 十进制度',labelEn:'Direction decimal',values:{dirData:'0.0333,180.0350\n90.5042,270.5033',fmtDir:'dec',precDir:2}}
         ],function(){ try{ var bs=document.querySelectorAll('.tab-btn'); if(bs.length) switchTab(bs[0],'tabDir'); }catch(e){} try{calcDir();}catch(e){} });
         TBKit.preset.bar('#caPresetsRep',[
