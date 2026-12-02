@@ -249,11 +249,15 @@ function calc(){
   var cmr=cm/price*100;
   var html='<p>单位边际贡献：<strong style="color:var(--primary);">'+fmt(cm,2)+' 元</strong>；边际贡献率：<strong>'+fmt(cmr,2)+'%</strong></p>';
   if(cm<=0){
-    html+='<p style="color:var(--danger);">单价 ≤ 单位变动成本，任何销量均亏损，无保本点。</p>';
+    if(fc===0 && cm===0){
+      html+='<p style="color:var(--warning);">单价等于单位变动成本且固定成本为 0，利润恒为 0，既无亏损也无边际贡献。</p>';
+    }else{
+      html+='<p style="color:var(--danger);">单价 ≤ 单位变动成本，边际贡献 ≤ 0；固定成本为正时任何销量均亏损，无保本点。</p>';
+    }
   }else{
-    var beQ=fc/cm;
+    var beQ=Math.ceil(fc/cm);
     var beS=beQ*price;
-    html+='<p>保本销量：<strong style="color:var(--success);">'+fmt(beQ,0)+' 件</strong>；保本销售额：<strong>'+fmt(beS,2)+' 元</strong></p>';
+    html+='<p>保本销量：<strong style="color:var(--success);">'+fmt(beQ,0)+' 件（向上取整）</strong>；保本销售额：<strong>'+fmt(beS,2)+' 元</strong></p>';
   }
   var revenue=price*qty;
   var totalCost=fc+vc*qty;
@@ -271,7 +275,7 @@ function calc(){
     '<tr><td>预计利润（元）</td><td>'+fmt(profit,2)+'</td><td>'+fmt(profit2,2)+'</td></tr>'+
     '<tr><td>成本率</td><td>'+(isFinite(costRate)?fmt(costRate,2)+'%':'—')+'</td><td>'+(revenue>0?fmt((fc+vc2*qty)/revenue*100,2)+'%':'—')+'</td></tr>'+
     '<tr><td>保本销量（件）</td><td>'+(cm>0?fmt(beQ,0):'—')+'</td><td>'+(isFinite(beQ2)?fmt(beQ2,0):'—')+'</td></tr></table>'+
-    '<p style="font-size:13px;">降本后利润提升：<strong style="color:var(--primary);">'+fmt(lift,2)+' 元</strong>（单位变动成本每降 1 元，按 '+fmt(qty,0)+' 件约增利润 '+fmt(lift/ (vc-vc2||1),2)+' 元口径校核）。</p>';
+    '<p style="font-size:13px;">'+(lift>0?'优化后利润增加：<strong style="color:var(--success);">'+fmt(lift,2)+' 元</strong>（单位变动成本每降 1 元，按 '+fmt(qty,0)+' 件约增利润 '+fmt(qty,2)+' 元）。':lift<0?'优化后利润减少：<strong style="color:var(--danger);">'+fmt(-lift,2)+' 元</strong>（优化后单位变动成本高于原成本，并非降本）。':'优化前后利润不变（0 元）。')+'</p>';
   html+='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">注：未计税费与多产品组合；固定成本含推广、人力等不随销量变化的费用。结果仅供参考，以实际财务核算为准。</p>';
   box.innerHTML=html;
 }

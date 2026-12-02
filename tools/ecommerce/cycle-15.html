@@ -441,6 +441,8 @@ function addPurchase() {
   cust.purchases.push({ date: nextDate, amount: 100, note: '' });
   save();
   renderPurchases(cust);
+  renderSummary();
+  analyzeCustomer();
   ToolBox.showToast(i18nText('toast.msg268'));
 }
 
@@ -458,6 +460,8 @@ function updatePurchase(i, field, val) {
   }
   else cust.purchases[i].note = val;
   save();
+  renderSummary();
+  analyzeCustomer();
 }
 
 function delPurchase(i) {
@@ -467,6 +471,8 @@ function delPurchase(i) {
   cust.purchases.splice(i, 1);
   save();
   renderPurchases(cust);
+  renderSummary();
+  analyzeCustomer();
 }
 
 function renderPurchases(cust) {
@@ -613,7 +619,8 @@ function renderList() {
     html += '<div class="cust-head">';
     html += '<div>';
     html += '<div class="cust-name">' + ToolBox.escHtml(c.name) + ' <span class="seg-badge ' + segClass(a.segment) + '">' + segLabel(a.segment) + '</span></div>';
-    html += '<div class="cust-meta">' + a.count + '次购买 · ¥' + fmt(a.totalSpend) + ' · 均周期' + fmt(a.avgCycle, 0) + '天';
+    var cycleMeta = a.intervals.length > 0 ? '均周期' + fmt(a.avgCycle, 0) + '天' : '复购周期数据不足';
+    html += '<div class="cust-meta">' + a.count + '次购买 · ¥' + fmt(a.totalSpend) + ' · ' + cycleMeta;
     if (a.nextPurchaseDate) html += ' · 预计' + a.nextPurchaseDate.toLocaleDateString('zh-CN');
     html += '</div>';
     html += '</div>';
@@ -630,7 +637,9 @@ function exportData() {
   customers.forEach(function(c) {
     var a = analyzeCust(c);
     var nextDate = a.nextPurchaseDate ? a.nextPurchaseDate.toISOString().slice(0, 10) : '';
-    lines.push([ToolBox.csvCell(c.name), a.count, a.totalSpend.toFixed(2), a.avgCycle.toFixed(1), a.frequency.toFixed(2), ToolBox.csvCell(segLabel(a.segment)), a.lastDate, nextDate].join(','));
+    var cycleOut = a.intervals.length > 0 ? a.avgCycle.toFixed(1) : '';
+    var freqOut = a.frequency == null ? '' : a.frequency.toFixed(2);
+    lines.push([ToolBox.csvCell(c.name), a.count, a.totalSpend.toFixed(2), cycleOut, freqOut, ToolBox.csvCell(segLabel(a.segment)), a.lastDate, nextDate].join(','));
   });
   ToolBox.downloadText('复购分析报告.csv', '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
   ToolBox.showToast(i18nText());
