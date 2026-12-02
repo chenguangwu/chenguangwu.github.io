@@ -49,3 +49,7 @@
 - 历史记录有 1 秒节流与相同参数去重，真机探针在两次有效模拟之间等待 1.1s 以触发第二条记录；属既有产品行为，非缺陷。
 - 未跑全量 `scripts/run_gates.py`，未 `git push`，未合并 master。
 - 构建产物（sitemap.xml、sitemap_lastmod.json、sw.js、json/*.json、js/industry-info.js、tools/acupuncture/index.html、zh-tw/）留未暂存，未纳入本批提交。
+
+## 复核发现（固定快照 e8a036e0）
+
+- `tools/acupuncture/warm-needle-moxibustion.html:338-353` 的演示模型虽声明未建模距皮高度等因素，仍按峰值给出临床安全判断及施术调整建议，与原卡要求不符。详见同目录原卡；临床适用性须专业核验。
