@@ -267,7 +267,7 @@ function renderEmps(){
     var row = document.createElement('div');
     row.className = 'emp-row';
     var nameInp = '<div style="min-width:100px;"><label>姓名</label><input type="text" value="'+ToolBox.escHtml(e.name)+'" oninput="emps['+i+'].name=this.value;calc()" aria-label="姓名"></div>';
-    var hourInp = '<div><label>已完成学时</label><input type="number" value="'+e.hours+'" min="0" step="0.5" oninput="emps['+i+'].hours=+this.value;calc()" placeholder="如 '+e.hours+'" aria-label="已完成学时"></div>';
+    var hourInp = '<div><label>已完成学时</label><input type="number" value="'+e.hours+'" min="0" step="0.5" oninput="emps['+i+'].hours=this.value;calc()" placeholder="如 '+e.hours+'" aria-label="已完成学时"></div>';
     var delBtn = emps.length>1?'<button type="button" class="del-btn" onclick="delEmp('+i+')" aria-label="删除">×</button>':'';
     const __g2=nameInp+hourInp+delBtn;row.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
     box.appendChild(row);
@@ -280,7 +280,14 @@ function calc(){
   var req = +document.getElementById('required').value || 0;
   var dept = (document.getElementById('dept').value||'').trim();
   var deadlineRaw = (document.getElementById('deadline').value||'').trim();
-  var badEmp = emps.filter(function(e){ return !isFinite(e.hours) || e.hours < 0; })[0];
+  var missingEmp = emps.filter(function(e){ return String(e.hours).trim()===''; })[0];
+  if(missingEmp){
+    document.getElementById('summary').innerHTML = '<div class="tip-box tip-error">存在未填写的已完成学时，请补齐后再统计（空值不按 0 处理；真实 0 学时可正常计算）。</div>';
+    document.getElementById('resultTable').innerHTML = '';
+    var tip = document.getElementById('catchupTip'); if(tip) tip.innerHTML = '';
+    return;
+  }
+  var badEmp = emps.filter(function(e){ var v=parseFloat(e.hours); return !isFinite(v) || v < 0; })[0];
   if(badEmp){
     document.getElementById('summary').innerHTML = '<div class="tip-box tip-error">已完成学时不能为负数，请修正后再计算。</div>';
     document.getElementById('resultTable').innerHTML = '';
@@ -301,18 +308,19 @@ function calc(){
   var rows = [], totalHours=0, doneCount=0, gapList=[], totalGap=0;
   var sorted = emps.slice().sort(function(a,b){return b.hours-a.hours;});
   sorted.forEach(function(e){
-    var rate = e.hours/req*100;
-    var gap = Math.max(req-e.hours, 0);
+    var h=parseFloat(e.hours);
+    var rate = h/req*100;
+    var gap = Math.max(req-h, 0);
     var status, statusClass, barColor;
     if(rate>=100){ status='已达标'; statusClass='grade-excellent'; barColor='#065F46'; doneCount++; }
     else if(rate>=75){ status='接近达标'; statusClass='grade-good'; barColor='#1D4ED8'; gapList.push(e.name); }
     else if(rate>=50){ status='待补训'; statusClass='grade-pass'; barColor='#92400E'; gapList.push(e.name); }
     else { status='严重不足'; statusClass='grade-fail'; barColor='#B91C1C'; gapList.push(e.name); }
-    totalHours += e.hours; totalGap += gap;
+    totalHours += h; totalGap += gap;
     var bar = '<div class="progress"><div class="progress-fill" style="width:'+Math.min(rate,100)+'%;background:'+barColor+';"></div></div>';
     rows.push([
       e.name||'未命名',
-      e.hours+' h',
+      h+' h',
       gap>0?'<span style="color:var(--danger);">'+gap+' h</span>':'—',
       '<div style="min-width:90px;">'+rate.toFixed(0)+'%'+bar+'</div>',
       '<span class="grade-tag '+statusClass+'">'+status+'</span>'
@@ -322,7 +330,7 @@ function calc(){
   var avgHours = emps.length>0?totalHours/emps.length:0;
   var avgRate = avgHours/req*100;
   const __g3=sCard('员工数', emps.length)+
-    sCard('统计范围', dept||'全部')+
+    sCard('统计范围', dept?ToolBox.escHtml(dept):'全部')+
     sCard('累计学时', totalHours.toFixed(1)+' h')+
     sCard('人均学时', avgHours.toFixed(1)+' h')+
     sCard('平均完成率', avgRate.toFixed(0)+'%')+
@@ -336,7 +344,7 @@ function calc(){
   // 补训追赶计划（使用 deadline + dept，使两输入真正参与结果）
   var tip = document.getElementById('catchupTip');
   if(tip){
-    var scope = dept? (dept+'，') : '';
+    var scope = dept? (ToolBox.escHtml(dept)+'，') : '';
     var gapNote = '（缺口为未达标人员合计，年度要求学时为每人标准）';
     var plan;
     if(gapList.length>0){
