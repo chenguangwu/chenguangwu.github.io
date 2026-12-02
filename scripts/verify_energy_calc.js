@@ -854,9 +854,9 @@ const CASES = [
       "price3": "42"
     },
     "expect": [
-      "费(元) 第一档 42 42.00 1764.00 第二档 0 42.00 0.00 第三档 0 42.0"
+      "费(元) 第一档 42 42 1764.00 第二档 0 42 0.00 第三档 0 42 0.00"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"usage\":\"42\",\"tier1\":\"42\",\"tier2\":\"42\",\"price1\":\"42\",\"price2\":\"42\",\"price3\":\"42\"}，输出区含「费(元) 第一档 42 42.00 1764.00 第二档 0 42.00 0.…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"usage\":\"42\",\"tier1\":\"42\",\"tier2\":\"42\",\"price1\":\"42\",\"price2\":\"42\",\"price3\":\"42\"}；第12批起明细单价按输入精度回显（不再强制两位小数），42 元/kWh 单价单元格显示 42，费用 42×42=1764.00 元可逐项核对；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "energy/daily-irradiation",
@@ -1045,9 +1045,9 @@ const CASES = [
       "price": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n42\n113577"
+      "请输入有效参数：光伏板面积、上网电价 ≥ 0；日均峰值日照 0–24 h/天；光电转换效率与系统效率 0–100%。"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"area\":\"42\",\"sunHours\":\"42\",\"moduleEff\":\"42\",\"sysEff\":\"42\",\"price\":\"42\"}，输出区含「暂无计算记录\n42\n42\n42\n42\n42\n113577」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "第12批范围校验：日均峰值日照 42 h/天 >24 越界，须拦截并提示，不得继续出装机容量/发电量；效率 42% 在 0–100% 内但日照越界仍整体无效。"
   },
   {
     "slug": "energy/heat-energy-q",
@@ -1399,7 +1399,38 @@ const CASES = [
   { slug: "energy/fuel-cost",
     clicks: ["document.getElementById('fmode').value='fixed-rate';var s=__fucSweep();document.getElementById('__tbProbe').textContent='FCRATE dT='+s.dT.join(',')+' dU='+s.dU.join(',');"],
     expect: ["FCRATE dT=66.67,133.33,233.33,333.33,466.67,600,666.67", "dU=0.667,0.667,0.667,0.667,0.667,0.667,0.667"],
-    ref: "第10批：固定百公里油耗率情景（rate=50/600×100=8.333 L/100km）：总费用随里程线性增长 66.67→666.67 元，单位里程费用恒定 0.667 元/km；横轴按真实里程数值绘制。" }
+    ref: "第10批：固定百公里油耗率情景（rate=50/600×100=8.333 L/100km）：总费用随里程线性增长 66.67→666.67 元，单位里程费用恒定 0.667 元/km；横轴按真实里程数值绘制。" },
+
+  // ── energy 第12批（2026-12-02）：热阻/传热系数分图 / 单价精度与年度假设 / 光伏效率日照范围 / 碳足迹负活动量守卫 / 燃料零单价清图 ──
+  { slug: "energy/r-value-insulation",
+    clicks: ["var calls=[];globalThis.TBKit={chart:{line:function(sel){calls.push(sel);}},util:{isEn:function(){return false}}};__rviChart();var s=__rviSweep();document.getElementById('__tbProbe').textContent='RVI '+calls.join(',')+' R='+s.dR.length+' U='+s.dU.length;"],
+    expect: ["RVI #rviChart,#rviChartU R=7 U=7"],
+    ref: "第12批：R（m²·K/W）与 U（W/m²·K）量纲不同，须拆成两张独立单系列图（#rviChart 与 #rviChartU），各自 7 个导热系数扫描点，不得再共用同一纵轴。" },
+  { slug: "energy/calculator-calc-power-usage",
+    inputs: { usage: "350", tier1: "240", tier2: "400", price1: "0.5583", price2: "0.55", price3: "0.80" },
+    expect: ["0.5583", "重复 12 个月"],
+    ref: "第12批：单价 0.5583 按输入精度展示（不得四舍五入成 0.56），明细单价×电量可与费用核对；一档 240×0.5583=133.99 元；年电费估算须写明「每月用电量与电价与当前月份相同、重复 12 个月」的假设。" },
+  { slug: "energy/estimate-area", inputs: { area: "30", sunHours: "4", moduleEff: "120", sysEff: "80", price: "0.40" },
+    expect: ["请输入有效参数：光伏板面积、上网电价 ≥ 0；日均峰值日照 0–24 h/天；光电转换效率与系统效率 0–100%。"],
+    ref: "第12批：组件效率 120% 超过 100% 物理上限，须拦截，不得出装机容量/发电量。" },
+  { slug: "energy/estimate-area", inputs: { area: "30", sunHours: "30", moduleEff: "20", sysEff: "80", price: "0.40" },
+    expect: ["请输入有效参数：光伏板面积、上网电价 ≥ 0；日均峰值日照 0–24 h/天；光电转换效率与系统效率 0–100%。"],
+    ref: "第12批：日均日照 30 h/天 >24 越界，须拦截。" },
+  { slug: "energy/estimate-area", inputs: { area: "10", sunHours: "24", moduleEff: "100", sysEff: "100", price: "0.40" },
+    expect: ["87600"],
+    ref: "第12批边界：效率 100%、日照 24 h/天为合法上界，年发电 = 10×24×365×1.0×1.0 = 87600 kWh，不得被范围校验误伤。" },
+  { slug: "energy/carbon-footprint",
+    clicks: ["['car_gasoline','car_electric','flight','transit','electricity','gas','water','meat','dairy'].forEach(function(k){document.getElementById(k).value='0';});document.getElementById('car_gasoline').value='-100';calc();var h=document.getElementById('result').innerHTML;var t=document.getElementById('carbon_footprintTable').innerHTML;document.getElementById('__tbProbe').textContent='CFNEG '+((h.indexOf('活动量不能为负数')>=0&&t.trim()==='')?'OK':'BAD h='+h.slice(0,20)+' t='+t.slice(0,20));"],
+    expect: ["CFNEG OK"],
+    ref: "第12批：汽油车里程 -100 km/年属负活动量，须提示并清空结论与明细表，不写历史、不允许导出；其余活动量置 0，不得产生负排放/负占比/负数种树结论。" },
+  { slug: "energy/fuel-cost",
+    clicks: ["document.getElementById('price').value='0';calcTool();var s=__fucSweep();document.getElementById('__tbProbe').textContent='FCZERO '+(s?('dT='+s.dT.join(',')+' dU='+s.dU.join(',')):'NULL');"],
+    expect: ["FCZERO dT=0,0,0,0,0,0,0 dU=0,0,0,0,0,0,0"],
+    ref: "第12批：单价 0 是合法边界，两张扫描图须按零费用重绘（总费用与单位里程均为 0），不得保留上一次正单价曲线。" },
+  { slug: "energy/fuel-cost",
+    clicks: ["document.getElementById('q').value='';calcTool();var c1=document.getElementById('fucChart').innerHTML,c2=document.getElementById('fucTotalChart').innerHTML;document.getElementById('__tbProbe').textContent='FCCLR '+((c1===''&&c2==='')?'OK':'BAD');"],
+    expect: ["FCCLR OK"],
+    ref: "第12批：用量清空（无效输入）后两张旧图必须清空，不得继续展示上一次有效输入的曲线；附表与历史同口径守卫。" }
 ];
 
 async function main() {

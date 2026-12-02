@@ -151,7 +151,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="估算个人/家庭年度碳排放 (kgCO₂e)">Estimate annual personal or household carbon emissions in kgCO2e from electricity, gas, driving, flights and public transport.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">年度碳足迹 = Σ(活动量 × 排放因子)（kgCO₂e）：汽油车 0.192/km、电动车 0.053/km、飞行 0.255/km、公交 0.089/km、用电 0.581/kWh、燃气 2.04/m³、用水 0.344/m³、肉类 27/kg、乳制品 3.2/kg。校验：必填项为空按 0 兜底；家庭模式须填写 ≥1 的家庭人数。口径：个人模式直接以本人年度用量与人均基准比较；家庭模式先把全家年度合计 ÷ 人数分摊为人均，再与人均基准比较，不在总量口径下直接对比人均值。人均基准为公开统计概数——中国居民人均约 8000 kg/人·年、全球人均约 4800 kg/人·年，来源年份与核算边界不同有差异，仅作量级参考。判据：按交通/居家/饮食三组汇总占比，低于人均基准显绿；种树株数 = ⌈总量 ÷ 每棵树年吸收量⌉ 棵，吸收量默认可调（21 kgCO₂e/棵·年，示意值，随树种、树龄、立地条件与存活年限变化，未计入生长周期与核证流程，仅为类比估算，不等同于经核证的林业碳汇或碳信用抵消，减排优先于抵消）。</div>
+      <div class="formula-eq">年度碳足迹 = Σ(活动量 × 排放因子)（kgCO₂e）：汽油车 0.192/km、电动车 0.053/km、飞行 0.255/km、公交 0.089/km、用电 0.581/kWh、燃气 2.04/m³、用水 0.344/m³、肉类 27/kg、乳制品 3.2/kg。校验：必填项为空按 0 兜底；各项活动量须为有限非负数，负值或非有限值拦截并清空当前结论与明细，不写入历史、不允许导出；家庭模式须填写 ≥1 的家庭人数。口径：个人模式直接以本人年度用量与人均基准比较；家庭模式先把全家年度合计 ÷ 人数分摊为人均，再与人均基准比较，不在总量口径下直接对比人均值。人均基准为公开统计概数——中国居民人均约 8000 kg/人·年、全球人均约 4800 kg/人·年，来源年份与核算边界不同有差异，仅作量级参考。判据：按交通/居家/饮食三组汇总占比，低于人均基准显绿；种树株数 = ⌈总量 ÷ 每棵树年吸收量⌉ 棵，吸收量默认可调（21 kgCO₂e/棵·年，示意值，随树种、树龄、立地条件与存活年限变化，未计入生长周期与核证流程，仅为类比估算，不等同于经核证的林业碳汇或碳信用抵消，减排优先于抵消）。</div>
       <p class="formula-desc">估算个人/家庭年度碳排放 (kgCO₂e)</p>
     </div>
 
@@ -338,6 +338,29 @@ const FACTORS = {
   dairy: 3.2,             // 每 kg
 };
 
+// 活动量字段中文名（错误提示定位用）
+const __CF_LABELS = {
+  car_gasoline: '汽油车里程', car_electric: '电动车里程', flight: '飞机里程', transit: '公交地铁里程',
+  electricity: '电力', gas: '天然气', water: '用水', meat: '肉类', dairy: '乳制品',
+};
+var __cfInvalid = false;
+function __cfRaw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+function __cfSetInvalid(id,bad){var e=document.getElementById(id);if(!e)return;if(bad){e.classList.add('input-error');e.setAttribute('aria-invalid','true');}else{e.classList.remove('input-error');e.removeAttribute('aria-invalid');}}
+// 共享有效性守卫：空项按 0 兜底（合法）；非有限值或负值一律无效。返回越界字段中文名数组，空数组即有效。
+function __cfBadFields(){
+  var bad=[];
+  Object.keys(FACTORS).forEach(function(k){
+    var raw=__cfRaw(k);
+    if(raw==='')return;
+    var v=Number(raw);
+    if(!Number.isFinite(v)||v<0) bad.push(__CF_LABELS[k]||k);
+  });
+  return bad;
+}
+function __cfClear(){
+  ['carbon_footprintTable','carbon_footprintDiff','carbon_footprintChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+}
+
 function renderPresets() {
   const __g1=PRESETS.map((p, i) =>
     `<div class="preset-btn" onclick="loadPreset(${i})">${p.name}</div>`
@@ -380,6 +403,18 @@ function calc() {
     document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 家庭模式请填写不少于 1 人的家庭人数；人均比较按家庭合计 ÷ 人数分摊。</p>';return;
   }
   if(!__any0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写至少一项年度活动数据后再计算。</p>';return;}
+  // 负活动量守卫：负值/非有限值不得乘因子参与汇总；清空结论与明细，不写历史、不导出，并标红错误字段。
+  var __bad=__cfBadFields();
+  if(__bad.length){
+    __cfInvalid=true;
+    Object.keys(FACTORS).forEach(function(k){__cfSetInvalid(k,__bad.indexOf(__CF_LABELS[k])>=0);});
+    __cfClear();
+    var __en4=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__en4?'Activity amounts cannot be negative: please enter 0 or a non-negative value for ':'活动量不能为负数：请为「')+__bad.join('、')+(__en4?'. Empty items count as 0.':'」填写 0 或非负数；留空项按 0 计。')+'</p>';
+    return;
+  }
+  __cfInvalid=false;
+  Object.keys(FACTORS).forEach(function(k){__cfSetInvalid(k,false);});
   const data = {};
   let total = 0;
   const breakdown = [];
@@ -555,6 +590,7 @@ function __carbon_footprintRender(keys,rk,en){
 function __carbon_footprintExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__carbon_footprint_skip) return;
+    if(__cfInvalid){ __cfClear(); return; }
     var snap=__carbon_footprintSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -584,6 +620,7 @@ function __carbon_footprintExtras(){
 }
 function __carbon_footprintExport(){
     if (typeof TBKit === 'undefined') return;
+    if(__cfInvalid){ __cfClear(); return; }
     try{
         var box=document.querySelector('#carbon_footprintTable');
         if(!box||!box.querySelector('tr')){
