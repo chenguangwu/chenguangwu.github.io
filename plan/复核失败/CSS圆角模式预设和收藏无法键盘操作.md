@@ -17,3 +17,9 @@
   - `togglePresetFav` 重建后按预设序号把焦点还给对应 `.fav-icon`；`removeFav` 先记录被删项名称，重建后在收藏区按名称找回按钮聚焦，已删项则聚焦收藏区首位，避免键盘焦点丢失。
 - 验证：`node scripts/verify_design_calc.js` 445/445；CSSRAD OK 静态守卫断言收藏区 `aria-pressed` 与两处焦点恢复代码。
 - 剩余限制：未在真机用 Tab/方向键/Enter/空格与读屏器走查完整焦点序；方向键在标签页/预设网格间的 roving-tabindex 导航未实现，属后续增强。
+
+
+## 再次复核（2026-12-02）
+
+- `tools/design/css-border-radius.html:200-202,401-411` 模式按钮声明 role=tab，仅提供点击切换，源码未见左右方向键处理；原卡要求完整标签页模式并验证方向键，修复记录也明确方向键导航未实现。
+- 以上为静态源码推导，未运行页面或项目代码。
