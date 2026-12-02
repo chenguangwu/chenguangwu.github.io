@@ -131,7 +131,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据CADR值（洁净空气量）计算空气净化器的推荐适用面积">Estimate the suitable room area of an air purifier from its CADR value and an applicable factor, so you can match a model to your room size.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">推荐适用面积 = CADR × 系数（默认 0.1）；最小面积 = CADR×max(0.01, 系数−0.03)；最大面积 = CADR×(系数+0.02)；洁净空气等效循环次数 = CADR ÷ (推荐面积×2.4m 假设层高)（次/h），是洁净空气输出的等效循环，不等于室外新风换气，也不代表实际房间换气。校验：CADR 留空或非法时清空全部结果与图示；系数须为有效正数并夹取 [0.02, 0.30]，非法回落 0.1。可选填实际面积、层高与目标循环次数，反算所需 CADR 并与本机比较；混合效果、滤网衰减与运行档位会影响实际净化。</div>
+      <div class="formula-eq">推荐适用面积 = CADR × 系数（默认 0.1）；最小面积 = CADR×max(0.01, 系数−0.03)；最大面积 = CADR×(系数+0.02)；洁净空气等效循环次数 = CADR ÷ (推荐面积×2.4m 假设层高)（次/h），是洁净空气输出的等效循环，不等于室外新风换气，也不代表实际房间换气。校验：CADR 留空或非法时清空全部结果与图示；系数须为有效正数且位于 [0.02, 0.30]，留空/非正/越界一律提示并清空，不静默回落默认值。可选填实际面积、层高与目标循环次数，反算所需 CADR 并与本机比较；混合效果、滤网衰减与运行档位会影响实际净化。</div>
       <p class="formula-desc">根据CADR值（洁净空气量）计算空气净化器的推荐适用面积</p>
     </div>
 
@@ -146,8 +146,8 @@
         <input type="number" id="cadrInput" value="400" min="0" step="10" oninput="calc()" placeholder="如 400">
       </div>
       <div>
-        <label for="factorInput">计算系数 (0.07~0.12)</label>
-        <input type="number" id="factorInput" value="0.10" min="0.05" max="0.15" step="0.01" oninput="calc()" placeholder="如 0.10（0.05–0.15）">
+        <label for="factorInput">计算系数 (0.02~0.30)</label>
+        <input type="number" id="factorInput" value="0.10" min="0.02" max="0.30" step="0.01" oninput="calc()" placeholder="如 0.10（0.02–0.30）">
       </div>
     </div>
     <div class="input-row">
@@ -321,9 +321,11 @@ var cadrRaw = String(document.getElementById('cadrInput').value == null ? '' : d
 if (cadrRaw === '') { clearResults(); return; }
   const cadr = parseFloat(cadrRaw);
   if (!isFinite(cadr) || cadr < 0) { clearResults(); return; }
-  // 系数参与实际计算：推荐面积 = CADR × factor；上下限围绕 factor 展开（默认 0.10 时即 0.07 / 0.10 / 0.12）
-  const factorRaw = parseFloat(document.getElementById('factorInput').value);
-  const factor = (isFinite(factorRaw) && factorRaw > 0) ? Math.min(0.30, Math.max(0.02, factorRaw)) : 0.1;
+  // 系数参与实际计算：推荐面积 = CADR × factor；上下限围绕 factor 展开
+  const factorRawStr = String(document.getElementById('factorInput').value == null ? '' : document.getElementById('factorInput').value).trim();
+  const factorRaw = parseFloat(factorRawStr);
+  if (factorRawStr !== '' && (!isFinite(factorRaw) || factorRaw <= 0 || factorRaw < 0.02 || factorRaw > 0.30)) { clearResults(); return; }
+  const factor = factorRawStr === '' ? 0.1 : factorRaw;
 
   const minFactor = Math.max(0.01, factor - 0.03);
   const maxFactor = factor + 0.02;

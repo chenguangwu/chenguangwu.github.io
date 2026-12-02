@@ -128,6 +128,12 @@ const CASES = [
     expect: ["-40.00", "由冷侧向暖侧"],
     ref: "反向温差：Q̇ = 0.04×10×(−20)/0.2 = −40.00 W；结果须标注热流反向，图表纵轴覆盖负值区间，不得把负热流裁到绘图区外。",
   },
+  {
+    slug: "energy/conductive-heat-rate",
+    inputs: { k: "-0.04", A: "10", dT: "20", d: "0.2" },
+    expect: ["须为大于 0"],
+    ref: "负导热系数无物理意义：k/A/d 均须为大于 0，守卫须中止主结果、清空附表与历史，不得用负值继续出热流率/热阻。",
+  },
 
   // ── 日辐照量 = 峰值 × 等效日照时数 / 1000 ─────────────────────────
   {
@@ -234,8 +240,14 @@ const CASES = [
   {
     slug: "energy/fuel-cost",
     inputs: { q: "0", price: "7.5", dist: "500" },
-    expect: ["燃料用量与行驶里程须大于 0，单价不能为负。"],
-    ref: "q=0：旧代码每升可行驶用 (d/(q||1)) 兜底成 500 km/L；新增 q>0 守卫后须提示。默认 q=50 不命中。"
+    expect: ["0.00", "0.000", "未定义"],
+    ref: "q=0 合法：燃料费=0、单位里程=0、百公里油耗=0；每升里程 d/q 分母为 0，标未定义，不得用 (d/(q||1)) 兜底成 500 km/L。"
+  },
+  {
+    slug: "energy/fuel-cost",
+    inputs: { q: "60", price: "7.5", dist: "0" },
+    expect: ["450.00", "未定义", "0.000"],
+    ref: "d=0 合法：燃料费=450.00；单位里程与百公里油耗分母为 0 标未定义；每升里程 d/q=0.000 km/L。"
   },
 
   // ── 燃料热值能量 Q = m × 低位热值 ───────────────────────────────
@@ -285,6 +297,19 @@ const CASES = [
     inputs: { heatOutput: "15", copInput: "20", runHours: "1800", elecPrice: "0.58" },
     expect: ["0.75", "每年多付"],
     ref: "第7批成本更高：COP=15/20=0.75 低于电锅炉 0.95；热泵年电费 20,880 高于电锅炉 16,484、燃气 16,581，差额为负时须显示「每年多付」并着危险色，不得再以绿色「每年节省」展示负数。",
+  },
+
+  {
+    slug: "energy/heat-pump-cop",
+    inputs: { heatOutput: "15", copInput: "20", runHours: "-100", elecPrice: "0.58" },
+    expect: ["年运行时长须为 0–8760 小时"],
+    ref: "年运行时长为负属无效：主结果报错并清空对比区与节能结论，不得按负时长生成负耗电/负电费。"
+  },
+  {
+    slug: "energy/heat-pump-cop",
+    inputs: { heatOutput: "15", copInput: "20", runHours: "9000", elecPrice: "-0.3" },
+    expect: ["电价须不小于 0"],
+    ref: "时长超 8760 h/年、电价为负均属无效：拦截并清空旧对比与标识。"
   },
 
   // ── 焦耳热 P = I²·R ───────────────────────────────────────────
@@ -689,11 +714,9 @@ const CASES = [
       "factorInput": "42"
     },
     "expect": [
-      "推荐适用 13 m² 房间",
-      "13 推荐面积 m²",
-      "1.4 等效循环"
+      "请填写必要的输入参数后再计算"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"cadrInput\":\"42\",\"factorInput\":\"42\"}，系数夹取 0.30 ⇒ 推荐面积 42×0.30=12.6→13 m²；等效循环=42/(12.6×2.4)=1.4 次/h；默认态不含 13 m² 推荐值 ⇒ 强判别。"
+    "ref": "系数 42 超出有效区间 [0.02,0.30]，不得静默夹取到 0.30 再出面积；须清空结果并提示，不输出 13 m² 推荐值。"
   },
   {
     "slug": "energy/assessor-water-quality",
@@ -1127,9 +1150,9 @@ const CASES = [
       "eta": "42"
     },
     "expect": [
-      "辐照功率 (W) 296.35"
+      "不小于 0"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"a\":\"42\",\"g\":\"42\",\"eta\":\"42\"}，输出区含「辐照功率 (W) 296.35」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "效率 42 超 0–1 小数区间，属无效输入：主结果报错、附表清空，不得按 42 参与功率计算。"
   },
   {
     "slug": "energy/solar-calculator",
@@ -1273,6 +1296,8 @@ const CASES = [
     expect:["500.00", "1.8000"], ref:"体积 V=2 L：Wh/L=3600000÷3600÷2=500.00；MJ/L=3.6÷2=1.8000。" },
   { slug:"energy/energy-density", inputs:{e:"3600000", m:"10", vol:"-1"},
     expect:["体积须大于 0"], ref:"体积填写时须 >0；留空才跳过体积密度计算。" },
+  { slug:"energy/energy-density", inputs:{e:"-1000", m:"10", vol:""},
+    expect:["能量不能为负"], ref:"负能量无物理意义：e<0 须中止主结果并清空附表/历史；零能量（e=0）合法，比能量为 0。" },
 
   { slug:"energy/energy-consumption", inputs:{mode:"once", p:"1000", t:"2", price:"0.5"},
     expect:["2.00", "1.00", "1.000"], ref:"一次性使用：E=1000×2/1000=2.00 kWh，电费=1.00 元，平均=2/2=1.000 kWh/h；不折算月度费用。" },
@@ -1280,9 +1305,14 @@ const CASES = [
     expect:["不适用"], ref:"零时长下平均每小时耗电不可由总量除以时长得到，须显示不适用，不得兜底成 0。" },
   { slug:"energy/energy-consumption", inputs:{mode:"daily", p:"2000", t:"5", price:"0.8", days:"20"},
     expect:["160.00", "按 20 天估算电费"], ref:"每日重复：日电费=10.00×0.8=8.00 元，按 20 天估算=160.00 元；天数由输入决定，不再硬编码 30。" },
+  { slug:"energy/energy-consumption",
+    clicks:["document.getElementById('p').value='-100';calcTool();var h=document.getElementById('result').innerHTML;var t=document.getElementById('energy_consumptionTable').innerHTML;document.getElementById('__tbProbe').textContent='ECNEG '+((h.indexOf('不小于 0')>=0&&t.trim()==='')?'OK':'BAD h='+h.slice(0,16)+' t='+t.slice(0,16));"],
+    expect:["ECNEG OK"], ref:"负功率须中止主结果、清空附表与历史，不得进入明细/导出；时长、电价、天数同口径守卫。" },
 
   { slug:"energy/heat-energy-q", inputs:{m:"2", c:"4186", dT:"-15"},
     expect:["-125580.00", "放热", "125580.00"], ref:"冷却 ΔT=末温−初温=−15 K：Q=2×4186×(−15)=−125580.00 J（放热），需移除热量 |Q|=125580.00 J。" },
+  { slug:"energy/heat-energy-q", inputs:{m:"2", c:"4186", dT:"0"},
+    expect:["0.00", "8372.000", "未定义"], ref:"零温差合法：Q=mc·0=0.00 J，热容 C=2×4186=8372.000 J/K；Q/ΔT 分母为零，单位温升热量标未定义，不得出 NaN/除零值。" },
 
   // ── 第2批 energy：电价/补贴范围校验、错误态清快照、零用电均价、非饮用用途分级 ──
   { slug:"energy/solar-calculator",
@@ -1333,6 +1363,8 @@ const CASES = [
     expect:["SPNEG OK"], ref:"负面积：主结果报错，旧附表须清空，不得写入历史或允许导出；附表/历史/导出与主计算共用同一套非负校验。" },
   { slug:"energy/solar-panel-power", inputs:{a:"0", g:"1000", eta:"0.2"},
     expect:["0.00", "0"], ref:"零面积是合法非负输入：P=0×1000×0.2=0 W，输出 0.00 kW / 0 W，不得按负值拦截。" },
+  { slug:"energy/solar-panel-power", inputs:{a:"15", g:"900", eta:"20"},
+    expect:["不小于 0"], ref:"效率按小数输入（0–1）：填 20 表示 2000% 越界，须拦截，不得按 20 参与功率计算。" },
   { slug:"energy/heat-energy-q", inputs:{m:"2", c:"4186", dT:"80"},
     expect:["669760.00"], ref:"烧水示例（与页面 J/(kg·K) 单位一致）：Q=2×4186×80=669760.00 J≈669.8 kJ≈0.186 kWh；比热须填 4186 而非 4.186。" }
   ,
@@ -1507,6 +1539,8 @@ const CASES = [
     clicks:["var s=__epbSweep();document.getElementById('__tbProbe').textContent='EPBSWEEP '+s.labels[0]+'|'+s.labels[5]+'|'+s.dY[0]+'|'+s.dY[5];"],
     expect:["EPBSWEEP 1,500|9,000|20|3.33"],
     ref:"第15批：回收期图表横轴须为年节约额（元/年，与 sweep 同源），不得再用回收年限取整做横轴；inv=30000 时扫描点 1500/3000/4500/6000/7500/9000 元/年，对应回收 20/10/6.67/5/4/3.33 年。" },
+  { slug:"energy/energy-payback", inputs:{inv:"0", save:"6000"},
+    expect:["不能为 0"], ref:"初投资为 0 与负值同属无效：不得出 0 年回收期；主结果/附表/历史同口径拦截。" },
   { slug:"energy/standby-power-calculator", inputs:{elecPrice:"0.58",standbyHours:"20"},
     clicks:["appliances.forEach(function(a){document.getElementById('chk-'+a.id).checked=true;document.getElementById('qty-'+a.id).value='1';});document.getElementById('offRatio').value='50';calc();var w=parseFloat(document.getElementById('wasteAmount').textContent.replace(/[^\\d.]/g,''));var sv=parseFloat(document.getElementById('saveAmount').textContent.replace(/[^\\d.]/g,''));document.getElementById('__tbProbe').textContent='SPDRATIO '+(isFinite(w)&&w>0&&Math.abs(sv/w-0.5)<0.02?'OK':'BAD w='+w+' s='+sv);"],
     expect:["SPDRATIO OK"],
