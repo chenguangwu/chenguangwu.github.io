@@ -5094,6 +5094,18 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/world-clock.html','utf8');var ok=h.indexOf('Math.abs(dayDiff)>1')>=0;document.getElementById('__tbProbe').textContent='WCDAY '+(ok?'OK':'BAD');"],
   expect: ["WCDAY OK"],
   ref: "C片 英文跨日提示：负向英文分支旧版恒用 days，-1 天未按单数 day；修复后负向与正向一致按 Math.abs(dayDiff)>1 处理单复数。中文分支保留全角括号与「天」。源码守卫断言；前一天/后一天/同日与语言切换真机复核。"
+},
+{
+  slug: "life/percentage-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/percentage-calculator.html','utf8');var snap=h.indexOf('function buildHistorySnapshot(');var sSnap=h.slice(snap,h.indexOf('function saveHistory('));var lab=h.indexOf('function historyLabel(');var sLab=h.slice(lab,lab+500);var ok=sSnap.indexOf('item.resultLabel')<0&&sLab.indexOf('h.resultLabel')<0;document.getElementById('__tbProbe').textContent='PCTLANG '+(ok?'OK':'BAD');"],
+  expect: ["PCTLANG OK"],
+  ref: "C片 历史描述随语言切换：旧版快照把当前语言的 resultLabel 落库，historyLabel 优先原样返回，切语言后历史描述不翻译。修复后快照只存结构化输入、不再固化 resultLabel，historyLabel 按当前语言由数值实时重算；旧记录缺 type 时走 legacy 降级。源码守卫断言；两语五模式保存后切换的真机链路留复核。"
+},
+{
+  slug: "life/unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var i=h.indexOf('function switchCategory(');var s=h.slice(i,i+600);var ok=s.indexOf(\"lastEditedSide = 'from'\")>=0&&s.indexOf(\"lastEditedRaw = document.getElementById('fromValue').value\")>=0;document.getElementById('__tbProbe').textContent='UNITCAT '+(ok?'OK':'BAD');"],
+  expect: ["UNITCAT OK"],
+  ref: "C片 切换分类后编辑方向状态不一致：旧版 switchCategory 固定从左侧重算，却不同步 lastEditedSide/lastEditedRaw，残留上一分类右侧值，后续改单位/精度会按旧方向回写覆盖左侧。修复后切换分类把编辑方向与原始值同步到当前左侧。源码守卫断言；先编辑右侧再切分类、改左右单位与精度、空输入场景真机复核。"
 }
 ];
 // ---------------------------------------------------------------- main
