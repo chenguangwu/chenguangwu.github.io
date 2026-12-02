@@ -988,6 +988,24 @@ const CASES = [
     ref: "处置建议限定：压力性损伤生成的护理记录必须标明建议待伤口/造口专科评估、非个体医嘱，并提示结合灌注/焦痂/感染；旧文案把清创、敷料、换药间隔直接写成处置指令。"
   },
   {
+    slug: "clinical-nursing/pressure-injury-description",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pressure-injury-description.html','utf8');var ok=(h.indexOf('function __piLocChange')>=0&&h.indexOf('obs.value=')>=0&&h.indexOf('__piLocChange()')>=0);document.getElementById('descOutput').innerHTML+='<div>PILOC '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["PILOC OK"],
+    ref: "切换部位必须撤销旧确认并清空旧所见，不能沿用原部位数据生成新部位记录。"
+  },
+  {
+    slug: "clinical-nursing/pressure-injury-description",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pressure-injury-description.html','utf8');var ok=(h.indexOf('depthUnknown')>=0&&h.indexOf('dUnknown ?')>=0&&h.indexOf('深度无法判断')>=0);document.getElementById('descOutput').innerHTML+='<div>PIDEPTH '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["PIDEPTH OK"],
+    ref: "深度无法判断（焦痂/腐肉覆盖）必须与未测、记录为 0 区分，并进入结果与复制文本。"
+  },
+  {
+    slug: "clinical-nursing/pressure-injury-description",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pressure-injury-description.html','utf8');var ok=(h.indexOf('#locationCheck input[type=radio]')>=0&&h.indexOf('__pressure_injury_description_last=0')>=0&&h.indexOf('presetLoc:')>=0);document.getElementById('descOutput').innerHTML+='<div>PIPRESET '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["PIPRESET OK"],
+    ref: "预设必须设置单选部位而非查找复选框，并在导出前强制保存当前记录，避免导出一秒前的旧分期。"
+  },
+  {
     slug: "clinical-nursing/reminder-time-1",
     clicks: ["state.running=true;state.paused=false;state.phase=PHASE.COLD;state.totalSec=1200;state.remainSec=1200;state.lastTickTs=Date.now()-5000;state.checkInterval=300;state.nextCheckAt=300;state.pendingCheck=false;tick();var d=1200-state.remainSec;document.getElementById('historyList').innerHTML+='<div>REMT '+((d>=4&&d<=6)?'OK':'BAD '+d)+'</div>';"],
     expect: ["REMT OK"],
@@ -1229,7 +1247,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/pressure-injury-description",
-    clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pressure-injury-description.html','utf8'));document.getElementById('__tbProbe').textContent='PIR '+((h.indexOf('type=\"radio\" name=\"pILocation\" onchange=\"generate()\"')>=0&&h.indexOf('每条记录只描述一个部位')>=0)?'OK':'BAD');"],
+    clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pressure-injury-description.html','utf8'));document.getElementById('__tbProbe').textContent='PIR '+((h.indexOf('pILocation')>=0&&h.indexOf('__piLocChange()')>=0&&h.indexOf('每条记录只描述一个部位')>=0)?'OK':'BAD');"],
     expect: ["PIR OK"],
     ref: "多部位共用一组创面数据：部位改为同名 radio 单选，每条记录只描述一个部位；多部位需分别生成，避免合并成一条错误交接记录。"
   },

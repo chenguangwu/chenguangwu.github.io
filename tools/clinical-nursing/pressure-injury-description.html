@@ -171,14 +171,14 @@
     </div>
     <h3 style="margin-bottom:8px;">选择部位（每条记录只描述一个部位；多部位请分别生成）</h3>
     <div class="loc-check" id="locationCheck">
-      <label><input type="radio" name="pILocation" onchange="generate()" id="loc0" value="骶尾部">骶尾部</label>
-      <label><input type="radio" name="pILocation" onchange="generate()" id="loc1" value="足跟">足跟</label>
-      <label><input type="radio" name="pILocation" onchange="generate()" id="loc2" value="坐骨结节">坐骨结节</label>
-      <label><input type="radio" name="pILocation" onchange="generate()" id="loc3" value="大转子">大转子</label>
-      <label><input type="radio" name="pILocation" onchange="generate()" id="loc4" value="踝部">踝部</label>
-      <label><input type="radio" name="pILocation" onchange="generate()" id="loc5" value="肩胛部">肩胛部</label>
-      <label><input type="radio" name="pILocation" onchange="generate()" id="loc6" value="枕部">枕部</label>
-      <label><input type="radio" name="pILocation" onchange="generate()" id="loc7" value="肘部">肘部</label>
+      <label><input type="radio" name="pILocation" onchange="__piLocChange()" id="loc0" value="骶尾部">骶尾部</label>
+      <label><input type="radio" name="pILocation" onchange="__piLocChange()" id="loc1" value="足跟">足跟</label>
+      <label><input type="radio" name="pILocation" onchange="__piLocChange()" id="loc2" value="坐骨结节">坐骨结节</label>
+      <label><input type="radio" name="pILocation" onchange="__piLocChange()" id="loc3" value="大转子">大转子</label>
+      <label><input type="radio" name="pILocation" onchange="__piLocChange()" id="loc4" value="踝部">踝部</label>
+      <label><input type="radio" name="pILocation" onchange="__piLocChange()" id="loc5" value="肩胛部">肩胛部</label>
+      <label><input type="radio" name="pILocation" onchange="__piLocChange()" id="loc6" value="枕部">枕部</label>
+      <label><input type="radio" name="pILocation" onchange="__piLocChange()" id="loc7" value="肘部">肘部</label>
     </div>
     <div class="input-row">
       <div>
@@ -192,6 +192,7 @@
       <div>
         <label for="woundD">创面深度 (cm，无深度填0)</label>
         <input type="number" id="woundD" value="0" min="0" step="0.1" oninput="generate()" placeholder="如 0.5（0=无深部）">
+        <label style="display:flex;gap:6px;align-items:flex-start;margin-top:4px;font-size:12.5px;line-height:1.5;"><input type="checkbox" id="depthUnknown" onchange="generate()" style="margin-top:2px;"> <span>深度无法判断（如焦痂/腐肉覆盖，需清创后复评）</span></label>
       </div>
     </div>
     <div class="input-row">
@@ -390,6 +391,11 @@ function __clearEmr(){
   window.__EMR_NOTE=null;
 }
 
+function __piLocChange(){
+  var obs=document.getElementById('observedWound'); if(obs) obs.value='';
+  var c=document.getElementById('confirmObserved'); if(c) c.checked=false;
+  generate();
+}
 function selectStage(stage, btn){
   currentStage = stage;
   __syncStageFields();
@@ -409,8 +415,9 @@ function generate(){
   var l = parseFloat(document.getElementById('woundL').value);
   var w = parseFloat(document.getElementById('woundW').value);
   var dVal = document.getElementById('woundD').value;
-  var dState = dVal === '' ? 'unmeasured' : (parseFloat(dVal) === 0 ? 'zero' : 'measured');
-  var d = dVal === '' ? 0 : parseFloat(dVal);
+  var dUnknown = !!(document.getElementById('depthUnknown')||{}).checked;
+  var dState = dUnknown ? 'unknown' : (dVal === '' ? 'unmeasured' : (parseFloat(dVal) === 0 ? 'zero' : 'measured'));
+  var d = dUnknown ? 0 : (dVal === '' ? 0 : parseFloat(dVal));
   var exudate = document.getElementById('exudate').value;
   var surrounding = document.getElementById('surrounding').value;
   var observed = (document.getElementById('observedWound').value||'').trim();
@@ -431,6 +438,7 @@ function generate(){
   if(d > 0) sizeStr += ' × ' + d + 'cm';
   if(dState === 'unmeasured') sizeStr += '（深度未测）';
   else if(dState === 'zero') sizeStr += '（深度 0 cm）';
+  else if(dState === 'unknown') sizeStr += '（深度无法判断，待清创/专科评估）';
   
   __EMR_S={st:currentStage, nm:s.name, l:l, w:w, d:d, dState:dState, ex:exudate, su:surrounding, loc:locStr, obs:observed};
   var html = '<h3>' + s.name + '</h3>';
@@ -456,7 +464,7 @@ function generate(){
 function copyDesc(){
   if(!__EMR_S){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast('请先选择部位、填写并确认本次实际创面所见后再复制','warning'); return; }
   var s=stages[__EMR_S.st], x=__EMR_S;
-  var depthText = x.dState==='unmeasured' ? '未测量（未记录）' : (x.d + ' cm' + (x.dState==='zero' ? '（记录值）' : ''));
+  var depthText = x.dState==='unmeasured' ? '未测量（未记录）' : (x.dState==='unknown' ? '无法判断（待清创/专科评估）' : (x.d + ' cm' + (x.dState==='zero' ? '（记录值）' : '')));
   var text = '压力性损伤护理记录\n分期：' + s.name + '\n部位：' + x.loc + '\n大小：' + x.l + '×' + x.w + (x.d>0 ? '×' + x.d : '') + 'cm\n深度：' + depthText + '\n本次实际创面所见：' + x.obs;
   if(x.st !== '1' && x.st !== 'dti'){
     text += '\n渗出液：' + x.ex;
@@ -505,7 +513,7 @@ var __emrData=function(){
   var stEn={'1':'Stage 1 pressure injury','2':'Stage 2 pressure injury','3':'Stage 3 pressure injury','4':'Stage 4 pressure injury','unstageable':'Unstageable pressure injury','dti':'Deep tissue pressure injury'};
   var exEn={'无':'none','少量浆液性':'small amount, serous','中等量浆液性':'moderate amount, serous','大量浆液性':'large amount, serous','脓性':'purulent','血性':'bloody'};
   var suEn={'完好':'intact','红斑':'erythema','浸渍':'maceration','破损':'breakdown'};
-  var depthZh=s.dState==='unmeasured'?'（深度未测）':(s.dState==='zero'?'（深度 0 cm）':''), depthEn=s.dState==='unmeasured'?' (depth not measured)':(s.dState==='zero'?' (depth recorded as 0 cm)':'');
+  var depthZh=s.dState==='unmeasured'?'（深度未测）':(s.dState==='unknown'?'（深度无法判断，待清创/专科评估）':(s.dState==='zero'?'（深度 0 cm）':'')), depthEn=s.dState==='unmeasured'?' (depth not measured)':(s.dState==='unknown'?' (depth cannot be determined; reassess after debridement/specialist review)':(s.dState==='zero'?' (depth recorded as 0 cm)':''));
   var sizeZh=s.l+'×'+s.w+(s.d>0?('×'+s.d):'')+'cm'+depthZh, sizeEn=s.l+' x '+s.w+(s.d>0?(' x '+s.d):'')+' cm'+depthEn;
   var locEnMap={'骶尾部':'sacrum','足跟':'heel','坐骨结节':'ischial tuberosity','大转子':'greater trochanter','踝部':'ankle','肩胛部':'scapula','枕部':'occiput','肘部':'elbow'};
   var siteZh=(s.loc&&s.loc.indexOf('请选择')<0)?s.loc:'未填写（请在记录中补全）';
@@ -528,8 +536,8 @@ var __emrData=function(){
     result:'部位：'+siteZh+' · '+s.nm+' · 创面 '+sizeZh+(showEx?(' · 渗出液 '+s.ex):'')+' · 周围皮肤 '+s.su,
     resultEn:'Site: '+siteEn+'; '+(stEn[s.st]||'Pressure injury')+'; wound '+sizeEn+(showEx?('; exudate '+(exEn[s.ex]||s.ex)):'')+'; surrounding skin '+(suEn[s.su]||s.su),
     noPos:true, hintZh:hz, hintEn:he,
-    extra:'损伤部位：'+siteZh+'。描述口径：分期按 NPUAP/EPUAP 2016 标准；创面尺寸按最长 × 最宽 × 最深记录；深度留空表示未测量，填 0 表示记录为 0（两者不可混同），1 期与 DTI 等不以深度判断时注明；1 期与 DTI 不输出渗出液，周围皮肤仍按实际记录；每次换药重测并注明测量体位与方法。',
-    extraEn:'Injury site: '+siteEn+'. Description rules: staging follows NPUAP/EPUAP 2016; record the longest x widest x deepest dimensions; a blank depth means not measured, 0 means recorded as 0 (these are not interchangeable), and note when depth does not apply (e.g. Stage 1 or DTI); exudate is not output for Stage 1 or DTI while periwound skin is still recorded; re-measure at each dressing change and note the position and method used.'});
+    extra:'损伤部位：'+siteZh+'。描述口径：分期按 NPUAP/EPUAP 2016 标准；创面尺寸按最长 × 最宽 × 最深记录；深度留空表示未测量，填 0 表示记录为 0，勾选“无法判断”表示焦痂/腐肉覆盖等暂不能测（三者不可混同），1 期与 DTI 等不以深度判断时注明；1 期与 DTI 不输出渗出液，周围皮肤仍按实际记录；每次换药重测并注明测量体位与方法。',
+    extraEn:'Injury site: '+siteEn+'. Description rules: staging follows NPUAP/EPUAP 2016; record the longest x widest x deepest dimensions; a blank depth means not measured, 0 means recorded as 0, and the cannot-determine box means covered by eschar/slough (these are not interchangeable), and note when depth does not apply (e.g. Stage 1 or DTI); exudate is not output for Stage 1 or DTI while periwound skin is still recorded; re-measure at each dressing change and note the position and method used.'});
 };
 var __emrW0=(typeof generate==='function')?generate:null;
 if(__emrW0){ generate=function(){ try{ return __emrW0.apply(null,arguments); } finally { try{__emrData();}catch(e){} } }; }
@@ -718,6 +726,7 @@ function __pressure_injury_descriptionExtras(){
 }
 function __pressure_injury_descriptionExport(){
     if (typeof TBKit === 'undefined') return;
+    try{ __pressure_injury_description_last=0; __pressure_injury_descriptionExtras(); }catch(e){}
     try{
         var box=document.querySelector('#pressure_injury_descriptionTable');
         if(!box||!box.querySelector('tr')){
@@ -730,7 +739,7 @@ function __pressure_injury_descriptionExport(){
 }
 function __pressure_injury_descriptionPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#pressure_injury_descriptionPresets',[{label:'默认参数',labelEn:'Default',values:{woundL:'3', woundW:'2', woundD:'0', exudate:'无', surrounding:'完好',presetStage:'1',presetLoc:''}},{"label":"骶尾 2 期压红","labelEn":"Sacral stage 2 redness","values":{"woundL":"4","woundW":"3","woundD":"0","exudate":"少量浆液性","surrounding":"红斑",presetStage:'2',presetLoc:'骶尾部'}},{"label":"足跟 3 期溃疡","labelEn":"Heel stage 3 ulcer","values":{"woundL":"5","woundW":"4","woundD":"2","exudate":"中等量浆液性","surrounding":"浸渍",presetStage:'3',presetLoc:'足跟'}},{"label":"坐骨 4 期深部损伤","labelEn":"Ischial stage 4 deep injury","values":{"woundL":"8","woundW":"6","woundD":"4","exudate":"脓性","surrounding":"破损",presetStage:'4',presetLoc:'坐骨结节'}}],function(){ var st=document.getElementById('presetStage').value; var btn=document.querySelector('#stageTab button[data-stage="'+st+'"]'); if(btn&&typeof selectStage==='function') selectStage(st,btn); var loc=document.getElementById('presetLoc').value; document.querySelectorAll('#locationCheck input[type=checkbox]').forEach(function(cb){cb.checked=(loc!==''&&cb.value===loc);}); generate(); });
+    TBKit.preset.bar('#pressure_injury_descriptionPresets',[{label:'默认参数',labelEn:'Default',values:{woundL:'3', woundW:'2', woundD:'0', exudate:'无', surrounding:'完好',presetStage:'1',presetLoc:'骶尾部'}},{"label":"骶尾 2 期压红","labelEn":"Sacral stage 2 redness","values":{"woundL":"4","woundW":"3","woundD":"0","exudate":"少量浆液性","surrounding":"红斑",presetStage:'2',presetLoc:'骶尾部'}},{"label":"足跟 3 期溃疡","labelEn":"Heel stage 3 ulcer","values":{"woundL":"5","woundW":"4","woundD":"2","exudate":"中等量浆液性","surrounding":"浸渍",presetStage:'3',presetLoc:'足跟'}},{"label":"坐骨 4 期深部损伤","labelEn":"Ischial stage 4 deep injury","values":{"woundL":"8","woundW":"6","woundD":"4","exudate":"脓性","surrounding":"破损",presetStage:'4',presetLoc:'坐骨结节'}}],function(){ var st=document.getElementById('presetStage').value; var btn=document.querySelector('#stageTab button[data-stage="'+st+'"]'); if(btn&&typeof selectStage==='function') selectStage(st,btn); var loc=document.getElementById('presetLoc').value; document.querySelectorAll('#locationCheck input[type=radio]').forEach(function(cb){cb.checked=(loc!==''&&cb.value===loc);}); var cc=document.getElementById('confirmObserved'); if(cc) cc.checked=false; generate(); });
 }
 var __pressure_injury_description_f0=(typeof selectStage==='function')?selectStage:null;
 if(__pressure_injury_description_f0){
