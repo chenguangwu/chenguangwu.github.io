@@ -391,6 +391,13 @@ const CASES = [
   // fft-resolution：负采样率/非整数点数拒绝
   { slug: "signal/fft-resolution", inputs: { fs: "-1", N: "1024" }, clicks: ["calcTool()"], expect: ["采样率 f_s 必须为大于 0"], ref: "负采样率拒绝。" },
   { slug: "signal/fft-resolution", inputs: { fs: "1000", N: "3.5" }, clicks: ["calcTool()"], expect: ["必须为正整数"], ref: "FFT 长度须为正整数；补零长度与实际采样点数分别校验。" },
+  { slug: "signal/pwm-average", inputs: { D: "120", Vcc: "5" }, expect: ["占空比须在 0–100% 之间"], ref: "占空比超过 100% 必须拒绝，不能给出高于供电电压的理想平均值。" },
+  { slug: "signal/pwm-average", inputs: { D: "50", Vcc: "0" }, expect: ["0.000 平均电压", "不适用（供电为 0）", "滤波前理想 PWM"], ref: "供电 0 V 是合法边界，平均电压与有效值均为 0；等效占空比不得用 0 作分母。" },
+  { slug: "signal/fourier-base", inputs: { T: "-1" }, expect: ["周期 T 须为有限正数"], ref: "负周期无物理意义，必须拒绝，不能输出负频率。" },
+  { slug: "signal/fourier-base", inputs: { T: "1000" }, expect: ["0.0010 基频", "倒角频率 1/ω", "1.591549e+2"], ref: "长周期 1000 s：f0=0.001 Hz，1/ω=T/(2π)=159.154943 s；不得用 1e-9 钳制分母。" },
+  { slug: "signal/rc-cutoff", inputs: { R: "-1000", C: "1e-6" }, expect: ["电阻 R 与电容 C 须为有限正数"], ref: "负电阻不能参与 RC 公式，两个负值也不得产生貌似有效的正截止频率。" },
+  { slug: "signal/rc-cutoff", inputs: { R: "1000", C: "0" }, expect: ["电阻 R 与电容 C 须为有限正数"], ref: "电容为 0 时截止频率无定义，必须拒绝而非输出无穷占位。" }
+
 ];
 
 async function main() {
