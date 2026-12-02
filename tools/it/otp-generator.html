@@ -296,27 +296,40 @@ async function genOtp(){
   const secret=base32Validate(document.getElementById('secret').value);
   if(!secret.ok) return { error: secret };
   let counter;
+  let step;
   if(mode==='totp'){
-    const step=parseInt(document.getElementById('step').value)||30;
+    const stepRaw=String(document.getElementById('step').value).trim();
+    step=Number(stepRaw);
+    if(stepRaw===''||!Number.isInteger(step)||step<10||step>120){
+      return { error: { reason:'badStep', stepRaw: stepRaw } };
+    }
     counter=Math.floor(Date.now()/1000/step);
   }else{
-    counter=parseInt(document.getElementById('counter').value)||0;
+    const cRaw=String(document.getElementById('counter').value).trim();
+    const cVal=Number(cRaw);
+    if(cRaw===''||!Number.isInteger(cVal)||cVal<0){
+      return { error: { reason:'badCounter', counterRaw: cRaw } };
+    }
+    counter=cVal;
   }
   const buf=new ArrayBuffer(8);
   const view=new DataView(buf);
   view.setUint32(0,Math.floor(counter/4294967296));
   view.setUint32(4,counter>>>0);
   const hs=await hmacSha1(secret.bytes,new Uint8Array(buf));
-  return { code: dynamicTruncation(hs,digits) };
+  return { code: dynamicTruncation(hs,digits), step: step, counter: counter };
 }
 async function generate(){
   const res=await genOtp();
   if(res && res.error){
+    stopTotp();
     const err=res.error;
     const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?true:false;
     let msg;
     if(err.reason==='empty') msg=en?'Secret is empty: enter a Base32 shared secret.':'密钥为空：请输入 Base32 共享密钥。';
     else if(err.badLen) msg=en?'Secret length '+err.len+' is not a valid Base32 length (remainder mod 8 must be 0/2/4/5/7).':'密钥长度 '+err.len+' 不是合法的 Base32 长度（对 8 取余须为 0/2/4/5/7）。';
+    else if(err.reason==='badStep') msg=en?'Time step must be an integer from 10 to 120 seconds.':'时间步长必须是 10–120 之间的整数秒。';
+    else if(err.reason==='badCounter') msg=en?'HOTP counter must be a non-negative integer.':'HOTP 计数器必须是非负整数。';
     else msg=en?'Invalid character “'+err.ch+'” at position '+err.pos+': only A–Z, 2–7, spaces and “=” padding are allowed.':'第 '+err.pos+' 个字符「'+err.ch+'」不是合法 Base32 字符：仅允许 A–Z、2–7、空白与填充符“=”。';
     document.getElementById('output').innerHTML='<p style="color:var(--danger);font-size:13px;">⚠ '+msg+'</p>';
     return;
@@ -326,12 +339,12 @@ async function generate(){
   const mode=document.querySelector('input[name=mode]:checked').value;
   let html='<div class="code-row">'+code+'</div>';
   if(mode==='totp'){
-    const step=parseInt(document.getElementById('step').value)||30;
+    const step=res.step;
     const remain=step-Math.floor(Date.now()/1000)%step;
     html+='<div class="timer" aria-live="polite">'+remain+' 秒后刷新</div>';
     html+='<div class="progress"><div class="progress-bar" style="width:'+(remain/step*100)+'%"></div></div>';
   }else{
-    html+='<div class="timer">HOTP 计数器：'+(parseInt(document.getElementById('counter').value)||0)+'</div>';
+    html+='<div class="timer">HOTP 计数器：'+res.counter+'</div>';
   }
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0;
 }
@@ -345,8 +358,12 @@ function copyResult(){
   const host = document.getElementById('output');
   const row = host && typeof host.querySelector === 'function' ? host.querySelector('.code-row') : null;
   const rowText = row ? (row.textContent || row.innerText || '') : '';
-  const text = rowText || (host ? (host.textContent || host.innerText || '') : '');
-  navigator.clipboard.writeText(String(text).trim()).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied":"已复制")));
+  const text = String(rowText || '').trim();
+  if(!text){
+    alert((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'No code to copy.':'没有可复制的口令，请先生成有效口令。');
+    return;
+  }
+  navigator.clipboard.writeText(text).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?"Copied":"已复制")));
 }
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
