@@ -195,11 +195,15 @@ var lastResult='';
 function getNum(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
 function calc(){
-  var T=getNum('t'),RH=clamp(getNum('rh'),0,100);
-  // 露点 Magnus
+  var rawT=document.getElementById('t').value.trim(),rawRH=document.getElementById('rh').value.trim();
+  var T=parseFloat(rawT),RH=parseFloat(rawRH);
+  var __res=document.getElementById('res');
+  if(rawT===''||rawRH===''||!isFinite(T)||!isFinite(RH)){if(__res)__res.innerHTML='<p style="color:var(--danger)">⚠ 气温与相对湿度都必须为有效数值</p>';lastResult='';return;}
+  if(RH<0||RH>100){if(__res)__res.innerHTML='<p style="color:var(--danger)">⚠ 相对湿度 RH 必须在 0%–100% 之间</p>';lastResult='';return;}
+  if(T<=-237.3){if(__res)__res.innerHTML='<p style="color:var(--danger)">⚠ 气温必须高于 −237.3 °C（Magnus 分母定义域）</p>';lastResult='';return;}
+  // 露点 Magnus（RH=0 时露点无有限值，不伪造数值）
   var Td=NaN;
   if(RH>0){var gamma=Math.log(RH/100)+17.27*T/(237.3+T);Td=237.3*gamma/(17.27-gamma);}
-  else{Td=-50;}
   // 饱和水汽压 (hPa) - Tetens
   var es=6.112*Math.exp(17.62*T/(243.12+T));
   var e=es*RH/100; // 实际水汽压
@@ -226,9 +230,10 @@ function calc(){
   else if(THI<30){comfort='偏热不舒适';cls='grade-pass';}
   else{comfort='闷热极不舒适';cls='grade-fail';}
   // 露点判别
-  var dewFeel=Td<0?'干燥':Td<10?'干爽':Td<16?'舒适':Td<18?'稍闷':Td<21?'闷热':Td<24?'湿热':'极闷热';
+  var dewFeel=!isFinite(Td)?'—':Td<0?'干燥':Td<10?'干爽':Td<16?'舒适':Td<18?'稍闷':Td<21?'闷热':Td<24?'湿热':'极闷热';
+  var TdTxt=isFinite(Td)?Td.toFixed(1)+'°':'—';
   var html='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+Td.toFixed(1)+'°</div><div class="label">露点温度 Td (°C)</div></div>'+
+    '<div class="data-card"><div class="num">'+TdTxt+'</div><div class="label">露点温度 Td (°C)</div></div>'+
     '<div class="data-card"><div class="num">'+e.toFixed(1)+'</div><div class="label">水汽压 e (hPa)</div></div>'+
     '<div class="data-card"><div class="num" style="color:var(--primary);">'+AT.toFixed(1)+'°</div><div class="label">体感温度 (°C)</div></div>'+
     '<div class="data-card"><div class="num">'+(isNaN(HI)?'-':HI.toFixed(1)+'°')+'</div><div class="label">酷热指数 (°C)</div></div>'+
@@ -246,7 +251,7 @@ function calc(){
   else{tip='体感较为舒适，适宜户外活动。';}
   html+='<div class="tip-box tip-info" style="margin-top:8px;">'+tip+'</div>';
   const __g1=html;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  lastResult='露点舒适度计算\n温度:'+T+'°C  湿度:'+RH+'%\n露点Td:'+Td.toFixed(1)+'°C\n水汽压e:'+e.toFixed(1)+'hPa\n体感温度:'+AT.toFixed(1)+'°C\n酷热指数:'+(isNaN(HI)?'未启用':HI.toFixed(1)+'°C')+'\nTHI:'+THI.toFixed(2)+'\n舒适度:'+comfort+'\n露点体感:'+dewFeel;
+  lastResult='露点舒适度计算\n温度:'+T+'°C  湿度:'+RH+'%\n露点Td:'+(isFinite(Td)?Td.toFixed(1)+'°C':'—')+'\n水汽压e:'+e.toFixed(1)+'hPa\n体感温度:'+AT.toFixed(1)+'°C\n酷热指数:'+(isNaN(HI)?'未启用':HI.toFixed(1)+'°C')+'\nTHI:'+THI.toFixed(2)+'\n舒适度:'+comfort+'\n露点体感:'+dewFeel;
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){document.getElementById('t').value=28;document.getElementById('rh').value=70;calc();ToolBox.showToast(i18nText(),'info');}
