@@ -195,22 +195,26 @@ function setInvalid(el,inv){
   if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}
   else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}
 }
-function num(id){
+function readNum(id){
   var el=document.getElementById(id);
-  var v=parseFloat(el.value);
-  setInvalid(el,isNaN(v)||v<0);
-  return isNaN(v)?0:v;
+  var raw=String(el.value==null?'':el.value).trim();
+  if(raw===''){setInvalid(el,true);return {v:0,empty:true,bad:false};}
+  var v=parseFloat(raw);
+  var bad=isNaN(v)||v<0;
+  setInvalid(el,bad);
+  return {v:bad?0:v,empty:false,bad:bad};
 }
 function getParams(){
-  var alt=num('altitude'),oh=num('overhang'),wh=num('winH');
+  var alt=readNum('altitude'),oh=readNum('overhang'),wh=readNum('winH');
   var oEl=document.getElementById('orient');
   var orient=parseFloat(oEl.value);
   var oTxt=oEl.options[oEl.selectedIndex].text;
-  return {alt:alt,oh:oh,wh:wh,orient:orient,oTxt:oTxt,valid:alt>=0&&alt<=90&&oh>=0&&wh>0};
+  var valid=!alt.empty&&!alt.bad&&!oh.empty&&!oh.bad&&!wh.empty&&!wh.bad&&alt.v>=0&&alt.v<=90&&oh.v>=0&&wh.v>0;
+  return {alt:alt.v,oh:oh.v,wh:wh.v,orient:orient,oTxt:oTxt,valid:valid,missing:alt.empty||oh.empty||wh.empty};
 }
 function calc(){
   var p=getParams();
-  if(!p.valid){document.getElementById('res').innerHTML='<p style="color:var(--danger);">高度角 0-90°，窗高须大于 0</p>';return;}
+  if(!p.valid){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(p.missing?'请填写太阳高度角、挑出长度与窗高；空值不能按 0 处理。':'高度角 0-90°，挑出与窗高须为非负数，窗高大于 0')+'</p>';return;}
   var proj=p.oh*Math.tan(p.alt*Math.PI/180);
   var cover=Math.min(1,proj/p.wh);
   var eff=cover*p.orient;
