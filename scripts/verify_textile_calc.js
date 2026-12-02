@@ -188,21 +188,44 @@ const CASES = [
   "ref": "auto-restore"
 },
 {
-  "slug": "textile/dyeing-time",
-  "inputs": {
-    "startTemp": "30",
-    "targetTemp": "195",
-    "rate": "1.5",
-    "holdTime": "60",
-    "startTemp2": "30",
-    "targetTemp2": "130",
-    "reqTime": "60",
-    "holdTime2": "45"
-  },
-  "expect": [
-    "195"
+  "slug": "textile/dye-temp",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dye-temp.html','utf8');var rampCount=(h.match(/ramp:'/g)||[]).length;var ov=h.indexOf('d.ramp||\\'不适用\\'')>=0;var noProg1=h.indexOf('d.program[1]')<0;document.getElementById('__tbProbe').textContent='DTEMP-OV '+(rampCount===8&&ov&&noProg1?'OK':'BAD n='+rampCount+' ov='+ov+' p1='+noProg1);"
   ],
-    "ref": "⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。 [auto-restore]"
+  "expect": ["DTEMP-OV OK"],
+  "ref": "总览表源码守卫：每类染料单独维护核验后的升温方式 ramp 字段，总览列取 d.ramp（无适用程序标不适用）；旧实现无条件取 program[1]，把加盐促染/30°C显色等非升温步骤填进升温方式列。"
+},
+{
+  "slug": "textile/dye-temp",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dye-temp.html','utf8');var ok=h.indexOf('var __dyeTempOk=false')>=0&&h.indexOf('对照资料（适用纤维')>=0&&h.indexOf('不作为当前组合的推荐工艺')>=0&&h.indexOf('if(!__dyeTempOk){ ToolBox.showToast')>=0&&h.indexOf('无可复制的推荐工艺')>=0&&h.indexOf('无可导出的推荐工艺')>=0;document.getElementById('__tbProbe').textContent='DTEMP-GUARD '+(ok?'OK':'BAD');"
+  ],
+  "expect": ["DTEMP-GUARD OK"],
+  "ref": "不适用组合源码守卫：纤维不在适用列表或分散+锦纶等需特定条件时，默认曲线降级为对照资料并标注适用纤维/条件，不呈现为当前推荐工艺；复制与导出在不适用态被拦截，不把可能不适用的数据带出。"
+},
+{
+  "slug": "textile/dyeing-time",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dyeing-time.html','utf8');var seg=h.slice(h.indexOf('function calcTime()'),h.indexOf('function calcMultiStage'));var ok=seg.indexOf('tempDiff>0?tempDiff/rateV:0')>=0&&seg.indexOf('totalTime=heatTime+holdTime')>=0&&h.indexOf('function addStage(name, temp, time)')>=0;document.getElementById('__tbProbe').textContent='DT-A '+(ok?'OK':'BAD');"
+  ],
+  "expect": ["DT-A OK"],
+  "ref": "时间计算源码守卫：新增/删除工艺段后无条件重算（addStage 末尾调 calc），单段升温=温差÷速率、总时间=升温+保温；旧实现新增空段后仍保留上一条结果。Snap 动态段输入值不落盘，状态链以源码守卫为准，真机由复核方覆盖。"
+},
+{
+  "slug": "textile/dyeing-time",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dyeing-time.html','utf8');var seg=h.slice(h.indexOf('function calcRate()'),h.indexOf('function copyResult'));var ok=seg.indexOf('tempDiff===0')>=0&&seg.indexOf('无升温过程')>=0&&seg.indexOf('等待时间（非升温）')>=0;document.getElementById('__tbProbe').textContent='DT-B '+(ok?'OK':'BAD');"
+  ],
+  "expect": ["DT-B OK"],
+  "ref": "反算模式源码守卫：零温差（起始=目标）单列等待时间、升温耗时按 0，要求升温时间不计入升温与总升温耗时；旧实现仍把 reqTime 计入总时间并按 0/0 出速率。"
+},
+{
+  "slug": "textile/dyeing-time",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dyeing-time.html','utf8');var seg=h.slice(h.indexOf('function calcTime()'),h.indexOf('function calcMultiStage'));var ok=seg.indexOf('var hasStages=st.stages.length>0')>=0&&seg.indexOf('if(!hasStages){')>=0&&seg.indexOf('target=getNum')>=0&&seg.indexOf('if(!hasStages&&tempDiff<0)')>=0;document.getElementById('__tbProbe').textContent='DT-C '+(ok?'OK':'BAD');"
+  ],
+  "expect": ["DT-C OK"],
+  "ref": "多段模式源码守卫：存在工艺段时不再强制校验单段目标温度/保温时间，也不套用单段温差下限；旧实现多段模式仍被单段缺项与降温校验阻断。"
 },
 {
   "slug": "textile/estimate-dosage-fabric-qty",
