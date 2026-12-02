@@ -28,3 +28,9 @@
 ## 静态复核失败补充
 
 `tools/clinical-nursing/cold-compress-timer.html:298-300,422-443` 提及权限但无本地通知实现；`tools/clinical-nursing/convert-flow-concentration.html:255-264,496-507` 无效时导出仍可使用旧历史表；`tools/clinical-nursing/bag-valve-mask.html:223,426-432,479-489` 复制与病历未带未采集体重及区间非个体目标的关键限定。临床适用性须专业核验。
+
+### 复核处置（2026-12-03）
+
+- **处置分类：保留裁断（专业/口径）**
+- **判定依据：** ## 静态复核失败补充；`tools/clinical-nursing/cold-compress-timer.html:298-300,422-443` 提及权限但无本地通知实现；`tools/clinical-nursing/convert-flow-concentration.html:255-264,496-507` 无效时导出仍可使用旧历史表；`tools/clinical-nursing/bag-valve-mask.htm
+- **去向：** 留 `plan/复核失败/` 原位，未移动、未改工具源码；本批注为静态诊断，未逐条真机复现。

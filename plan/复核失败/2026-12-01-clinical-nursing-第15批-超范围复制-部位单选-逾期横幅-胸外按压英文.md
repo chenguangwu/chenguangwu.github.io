@@ -25,3 +25,9 @@
 
 - 第3项：`tools/clinical-nursing/pressure-injury-description.html:172-181,226,403-420,435-442`，单选部位切换后直接生成，旧分期、尺寸、实际所见及确认状态均保留；无新增记录入口或部位独立数据，分别生成时可将前一部位数据直接用于新部位。
 - 第5项：`tools/clinical-nursing/chest-compression-depth.html:205-210,315-339,406-412`，页面和配置有中断时间，英文复制却未拼入 `cfg.interruption`，不是完整 CPR 参数；中文复制也遗漏。
+
+### 复核处置（2026-12-03）
+
+- **处置分类：保留裁断（专业/口径）**
+- **判定依据：** ## 本次复核：未通过（静态）；第3项：`tools/clinical-nursing/pressure-injury-description.html:172-181,226,403-420,435-442`，单选部位切换后直接生成，旧分期、尺寸、实际所见及确认状态均保留；无新增记录入口或部位独立数据，分别生成时可将前一部位数据直接用于新部位。；第5项：`tools/clinical-nursing/chest-compression
+- **去向：** 留 `plan/复核失败/` 原位，未移动、未改工具源码；本批注为静态诊断，未逐条真机复现。

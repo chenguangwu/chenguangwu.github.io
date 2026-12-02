@@ -39,3 +39,9 @@
 - 本次为静态复核，未运行项目代码或作验收结论。
 
 - 补充复核：`tools/clinical-nursing/gastric-tube-depth.html:427-436` 英文护理提示仍将鼻尖到剑突直测距离称 NEX，与中文的非 NEX 说明矛盾。
+
+### 复核处置（2026-12-03）
+
+- **处置分类：保留裁断（专业/口径）**
+- **判定依据：** ## 复核失败（静态源码）；`tools/clinical-nursing/suction-pressure.html:329-342,353-358,420-442,447-448` 成人 10.66 kPa 时结果按 79.95 mmHg 判低于下限，护理摘要按 80.0 判在范围内；`tools/clinical-nursing/bag-valve-mask.html:213,221,252` 又在同一 CPR 算例并列 30:2
+- **去向：** 留 `plan/复核失败/` 原位，未移动、未改工具源码；本批注为静态诊断，未逐条真机复现。

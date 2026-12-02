@@ -38,3 +38,9 @@
 ## 静态复核失败补充
 
 `tools/clinical-nursing/cvc-maintenance.html:189,314-327,343-367` 默认容积未经明确确认即用于计算；`tools/clinical-nursing/tracheostomy-dressing.html:156-157,309-317` 仅输入时分并静默假定首次日期为当天。临床内容须专业核验。
+
+### 复核处置（2026-12-03）
+
+- **处置分类：保留裁断（专业/口径）**
+- **判定依据：** ## 静态复核失败补充；`tools/clinical-nursing/cvc-maintenance.html:189,314-327,343-367` 默认容积未经明确确认即用于计算；`tools/clinical-nursing/tracheostomy-dressing.html:156-157,309-317` 仅输入时分并静默假定首次日期为当天。临床内容须专业核验。
+- **去向：** 留 `plan/复核失败/` 原位，未移动、未改工具源码；本批注为静态诊断，未逐条真机复现。
