@@ -170,7 +170,7 @@
   <div class="card">
     <h3>📐 换算公式（以 tex 为基准）</h3>
     <div class="result-box">
-      <p><strong>tex</strong> = 1000g/km，1 tex = 10 dtex = D/9</p>
+      <p><strong>tex</strong> = 1 g/km = 1 g/1000 m，1 tex = 10 dtex = D/9</p>
       <p><strong>tex</strong> = 590.54 / Ne</p>
       <p><strong>tex</strong> = 1000 / Nm</p>
       <p><strong>Nm</strong> = 1.6934 × Ne</p>
@@ -273,16 +273,22 @@
 </div>
 
 <script>
-function fmt(n){
-  if(!isFinite(n)) return '--';
+function __ycFmt(n){
+  if(!Number.isFinite(n)) return '--';
+  if(n===0) return '0';
+  var a=Math.abs(n);
+  if(a<1e-4||a>=1e7) return n.toExponential(3);
   return n.toLocaleString('zh-CN', {maximumFractionDigits:4});
 }
+var __ycBad=false;
 
 function calc(){
   const fromUnit = document.getElementById('fromUnit').value;
-  const val = parseFloat(document.getElementById('value').value) || 0;
+  const raw = String(document.getElementById('value').value==null?'':document.getElementById('value').value).trim();
+  const val = parseFloat(raw);
 
-  if(val <= 0){
+  if(raw===''||!Number.isFinite(val)||val<=0){
+    __ycBad=true;
     document.getElementById('result').innerHTML='<p style="color:var(--danger);">请输入大于 0 的数值</p>';
     return;
   }
@@ -302,21 +308,30 @@ function calc(){
   const ne = 590.54 / tex;
   const nm = 1000 / tex;
 
+  if(![tex,dtex,denier,ne,nm].every(Number.isFinite)){
+    __ycBad=true;
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ 数值超出可换算范围，请调整输入后重试</p>';
+    return;
+  }
+  __ycBad=false;
+
   const __g2=`
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">输入：${fmt(val)} ${fromUnit}</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">输入：${__ycFmt(val)} ${fromUnit}</p>
     <div class="data-grid">
-      <div class="data-card"><div class="num">${fmt(tex)}</div><div class="label">特克斯 tex</div></div>
-      <div class="data-card"><div class="num">${fmt(dtex)}</div><div class="label">分特 dtex</div></div>
-      <div class="data-card"><div class="num">${fmt(denier)}</div><div class="label">旦尼尔 D</div></div>
-      <div class="data-card"><div class="num">${fmt(ne)}</div><div class="label">英支 Ne</div></div>
-      <div class="data-card"><div class="num">${fmt(nm)}</div><div class="label">公支 Nm</div></div>
+      <div class="data-card"><div class="num">${__ycFmt(tex)}</div><div class="label">特克斯 tex</div></div>
+      <div class="data-card"><div class="num">${__ycFmt(dtex)}</div><div class="label">分特 dtex</div></div>
+      <div class="data-card"><div class="num">${__ycFmt(denier)}</div><div class="label">旦尼尔 D</div></div>
+      <div class="data-card"><div class="num">${__ycFmt(ne)}</div><div class="label">英支 Ne</div></div>
+      <div class="data-card"><div class="num">${__ycFmt(nm)}</div><div class="label">公支 Nm</div></div>
     </div>
     <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
-    <p>粗细判断：<strong style="color:var(--primary);">${ tex >= 29 ? '粗支纱' : (tex >= 19 ? '中支纱' : (tex >= 10 ? '细支纱' : '特细支纱')) }</strong></p>
-  `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    <p>粗细区间参考（经验档位，非用途结论）：<strong style="color:var(--primary);">${ tex >= 29 ? '粗支纱' : (tex >= 19 ? '中支纱' : (tex >= 10 ? '细支纱' : '特细支纱')) }</strong></p>
+  `;
+  document.getElementById('result').innerHTML=__g2;
 }
 
 function copyResult(){
+  if(__ycBad){ToolBox.showToast(i18nText(),'warning');return;}
   ToolBox.copyText(document.getElementById('result').innerText, i18nText('msg413'));
 }
 calc();
@@ -365,7 +380,7 @@ document.addEventListener('DOMContentLoaded',function(){
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
       <li>五种制式一键互转</li>
-      <li>自动判断纱线粗细</li>
+      <li>提供粗细区间经验参考</li>
       <li>常见纱线参考表</li>
       <li>纯前端处理，数据不上传</li>
     </ul>
@@ -490,6 +505,7 @@ function __yarn_countExtras(){
 }
 function __yarn_countExport(){
     if (typeof TBKit === 'undefined') return;
+    if (__ycBad) return;
     try{
         var box=document.querySelector('#yarn_countTable');
         if(!box||!box.querySelector('tr')){

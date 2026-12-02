@@ -370,7 +370,7 @@ const CASES = [
   "inputs": {
     "value": "60"
   },
-  "expect": ["Ne\n60\n输入：60 Ne 9.8423 特克斯 tex 98.4233 分特 dtex 88.581 旦尼尔 D 60 英支 Ne 101.6019 公支 Nm 粗细判断： 特细支纱"],
+  "expect": ["Ne\n60\n输入：60 Ne 9.8423 特克斯 tex 98.4233 分特 dtex 88.581 旦尼尔 D 60 英支 Ne 101.6019 公支 Nm 粗细区间参考（经验档位，非用途结论）： 特细支纱"],
   "ref": "auto-restore"
 },
 {
@@ -440,7 +440,12 @@ const CASES = [
 { slug:"textile/convert-48", clicks:["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='C48NODUP '+(t.indexOf('换算链')<0?'OK':'BAD');"], expect:["C48NODUP OK"], ref:"convert-48：结果块不再追加内容重复的换算链；历史记录保存完整结果文本，表格仅在渲染时截断摘要。" },
 { slug:"textile/strength-color-diff", clicks:["document.getElementById('L1').value='';calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='SCDINV '+(t.indexOf('请逐项填写')>=0?'OK':'BAD');"], expect:["SCDINV OK"], ref:"色差强度：清空 Lab 任一字段即缺项，valid 标志拦截，不出合格/不合格；零值合法。" },
 { slug:"textile/strength-color-diff", clicks:["document.getElementById('tol').value='-1';calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='SCDNEG '+(t.indexOf('阈值不能为负')>=0?'OK':'BAD');"], expect:["SCDNEG OK"], ref:"色差强度：合格阈值为负时拦截；灰卡分段仅作经验参考，不输出正式色牢度等级。" },
-{ slug:"textile/fabric-converter", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/fabric-converter.html','utf8');var ci=h.indexOf('function calc()');var li=h.indexOf(\"cur === 'length'\",ci);var wi=h.indexOf(\"cur === 'width'\",li);var segL=h.slice(li,wi);var segW=h.slice(wi,h.indexOf('}renderModes()'));var ok=/raw===''\\|\\|!Number\\.isFinite\\(v\\)\\|\\|v<0/.test(segL)&&/留空不算零/.test(segL)&&/留空不算零/.test(segW);document.getElementById('__tbProbe').textContent='FCONVLW '+(ok?'OK':'BAD');"], expect:["FCONVLW OK"], ref:"面料换算：长度/幅宽模式先判空值与负数，留空不按 0 兜底；旧实现 +value||0 清空后仍出零结果、负数被接受。" }
+{ slug:"textile/fabric-converter", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/fabric-converter.html','utf8');var ci=h.indexOf('function calc()');var li=h.indexOf(\"cur === 'length'\",ci);var wi=h.indexOf(\"cur === 'width'\",li);var segL=h.slice(li,wi);var segW=h.slice(wi,h.indexOf('}renderModes()'));var ok=/raw===''\\|\\|!Number\\.isFinite\\(v\\)\\|\\|v<0/.test(segL)&&/留空不算零/.test(segL)&&/留空不算零/.test(segW);document.getElementById('__tbProbe').textContent='FCONVLW '+(ok?'OK':'BAD');"], expect:["FCONVLW OK"], ref:"面料换算：长度/幅宽模式先判空值与负数，留空不按 0 兜底；旧实现 +value||0 清空后仍出零结果、负数被接受。" },
+{ slug:"textile/yarn-count", clicks:["document.getElementById('value').value='';calc();var t=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='YCINV '+(typeof __ycBad!=='undefined'&&__ycBad===true&&t.indexOf('请输入大于 0')>=0?'OK':'BAD');"], expect:["YCINV OK"], ref:"纱线支数：清空输入置坏态并拦截复制/导出，不再把错误提示当作可复制结果。" },
+{ slug:"textile/yarn-count", clicks:["document.getElementById('value').value='1e-323';calc();var t=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='YCOVF '+(typeof __ycBad!=='undefined'&&__ycBad===true&&t.indexOf('超出可换算范围')>=0?'OK':'BAD');"], expect:["YCOVF OK"], ref:"纱线支数：Ne 极小值倒数溢出为 Infinity 时拦截为范围提示，不按溢出值给粗细结论、不允许复制。" },
+{ slug:"textile/yarn-count", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/yarn-count.html','utf8');var ok=h.indexOf('1 g/1000 m')>=0&&h.indexOf('1000g/km')<0;document.getElementById('__tbProbe').textContent='YCDEF '+(ok?'OK':'BAD');"], expect:["YCDEF OK"], ref:"纱线支数：tex 定义更正为 1 tex = 1 g/km = 1 g/1000 m；旧文案 1000g/km 差了 1000 倍。" },
+{ slug:"textile/zuranyangzhishu-loi", clicks:["document.getElementById('loi').value='';calc();document.getElementById('__tbProbe').textContent='LOICLR '+(lastResult===''?'OK':'BAD');"], expect:["LOICLR OK"], ref:"氧指数：空 LOI 提前返回时同步清空 lastResult，复制按钮拿不到上一轮材料与旧值；填回有效值后恢复。" },
+{ slug:"textile/zuranyangzhishu-loi", clicks:["var t=__tbFs.readFileSync(process.cwd()+'/i18n/tools/textile.json','utf8');var b=__tbFs.readFileSync(process.cwd()+'/i18n/tools/textile-body.json','utf8');var ok=t.indexOf('Zuranyangzhishu Loi')<0&&b.indexOf('Zuranyangzhishu Loi')<0;document.getElementById('__tbProbe').textContent='LOIEN '+(ok?'OK':'BAD');"], expect:["LOIEN OK"], ref:"氧指数：英文标题/简介不再用拼音占位，统一为 Limiting Oxygen Index (LOI) 及准确英文介绍。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
