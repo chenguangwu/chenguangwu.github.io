@@ -180,6 +180,13 @@
         </select>
       </div>
     </div>
+    <div id="cprModeWrap" style="margin:8px 0;">
+      <label for="cprMode">CPR 气道状态（非 CPR 场景可忽略）</label>
+      <select id="cprMode" onchange="calc()">
+        <option value="advanced">已建立高级气道：连续通气（按下方节拍）</option>
+        <option value="none">未建立高级气道：30:2 按压通气（本页不产生连续节拍）</option>
+      </select>
+    </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__bag_valve_maskExport()">导出明细 CSV</button></div>
     <div class="result-box" id="result">
       <div class="calc-result">
@@ -332,6 +339,28 @@ function bagWarnText(age, bag){
   if(age === 'adult' && bag === 'child') return '球囊偏小：成人建议选成人型(1500mL)，儿童型(800mL) 单次挤压可能不足。';
   return '';
 }
+function bagWarnTextEn(age, bag){
+  if(age === 'infant' && bag === 'adult') return 'Bag too large: use the 240 mL infant bag for an infant; a 1500 mL adult bag makes delivered volume hard to control and risks hyperventilation and gastric inflation.';
+  if(age === 'infant' && bag === 'child') return 'Bag too large: the 240 mL infant bag is preferred for an infant; an 800 mL child bag delivers excessive tidal volume.';
+  if(age === 'child' && bag === 'adult') return 'Bag too large: the 800 mL child bag is preferred for a child; a 1500 mL adult bag delivers excessive tidal volume per squeeze.';
+  if(age === 'adult' && bag === 'infant') return 'Bag too small: an adult needs 400-600 mL tidal volume; a 240 mL infant bag cannot deliver it. Switch to the 1500 mL adult bag.';
+  if(age === 'adult' && bag === 'child') return 'Bag too small: the 1500 mL adult bag is preferred for an adult; an 800 mL child bag may deliver insufficient volume per squeeze.';
+  return '';
+}
+function __bagActive(){
+  var age=document.getElementById('ageGroup').value, bag=document.getElementById('bagSize').value;
+  var cfg=scenarioConfig[currentScenario]&&scenarioConfig[currentScenario][age];
+  if(!cfg) return null;
+  var modeEl=document.getElementById('cprMode');
+  var mode=(currentScenario==='cpr'&&modeEl)?modeEl.value:'';
+  var noAdv=(currentScenario==='cpr'&&mode==='none');
+  var en=__emrEn();
+  return {age:age,bag:bag,cfg:cfg,mode:mode,noAdv:noAdv,
+    rate:noAdv?'—':cfg.rate, interval:noAdv?'—':cfg.interval,
+    ratio:noAdv?'30:2（未建立高级气道）':(currentScenario==='cpr'?'连续通气（不计算 30:2）':cfg.ratio),
+    desc:noAdv?'未建立高级气道：按压 30 次后给予 2 次通气；本页不提供连续通气节拍':cfg.desc,
+    warn:en?bagWarnTextEn(age,bag):bagWarnText(age,bag), warnZh:bagWarnText(age,bag), warnEn:bagWarnTextEn(age,bag)};
+}
 var currentScenario = 'cpr';
 var rhythmInterval = null;
 var rhythmPos = 0;
@@ -344,25 +373,26 @@ function selectScenario(scenario, btn){
 }
 
 function calc(){
-  var age = document.getElementById('ageGroup').value;
-  var bag = document.getElementById('bagSize').value;
-  var cfg = scenarioConfig[currentScenario][age];
-  var warn = bagWarnText(age, bag);
-  
-  const __g1=cfg.rate;document.getElementById('rate').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  const __g2=cfg.desc;document.getElementById('rateDesc').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  var a = __bagActive();
+  if(!a) return;
+  var age=a.age, bag=a.bag, cfg=a.cfg, warn=a.warn, mode=a.mode;
+  var wrap=document.getElementById('cprModeWrap'); if(wrap) wrap.style.display=(currentScenario==='cpr'?'':'none');
+  const __g1=a.rate;document.getElementById('rate').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const __g2=a.desc;document.getElementById('rateDesc').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const __g3=cfg.tidal;document.getElementById('tidalVol').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   const __g4=cfg.squeeze;document.getElementById('squeezeTime').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  const __g5=cfg.interval;document.getElementById('interval').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  const __g6=cfg.ratio;document.getElementById('ratio').textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  const __g5=a.interval;document.getElementById('interval').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const __g6=a.ratio;document.getElementById('ratio').textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   var warnEl = document.getElementById('bagWarn');
   if(warnEl){
     if(warn){ warnEl.textContent = warn; warnEl.style.display = ''; }
     else { warnEl.textContent = ''; warnEl.style.display = 'none'; }
   }
   
-  window.__EMR_SUM={sc:currentScenario,age:age,bag:bag,warn:warn,rate:cfg.rate,tidal:cfg.tidal,squeeze:cfg.squeeze,inter:cfg.interval,ratio:cfg.ratio,desc:cfg.desc};
-  renderRhythmBar(cfg.interval);
+  window.__EMR_SUM={sc:currentScenario,age:age,bag:bag,mode:a.mode,warn:a.warnZh,warnEn:a.warnEn,rate:a.rate,tidal:a.tidal||cfg.tidal,squeeze:cfg.squeeze,inter:a.interval,ratio:a.ratio,desc:a.desc};
+  var rb=document.getElementById('rhythmBtn');
+  if(a.noAdv){ if(rhythmInterval)stopRhythm(); var bar=document.getElementById('rhythmBar'); if(bar)bar.innerHTML=''; if(rb){rb.disabled=true;rb.textContent='▶ 启动节拍';} }
+  else { if(rb)rb.disabled=false; renderRhythmBar(a.interval); }
 }
 
 function renderRhythmBar(interval){
@@ -424,12 +454,13 @@ function copyResult(){
   var bag = document.getElementById('bagSize').value;
   var ageName = en?{adult:'adult',child:'child',infant:'infant'}[age]:{adult:'成人',child:'儿童',infant:'婴儿'}[age];
   var bagName = en?{adult:'1500 mL adult bag',child:'800 mL child bag',infant:'240 mL infant bag'}[bag]:BAG_LABEL[bag];
-  var cfg = scenarioConfig[currentScenario][age];
-  var sceneName = en?{cpr:'CPR (assumes an advanced airway)',rescue:'rescue ventilation',transport:'transport ventilation',apnea:'apnoea'}[currentScenario]:({cpr:'CPR心肺复苏（按高级气道建立后口径）',rescue:'急救通气',transport:'转运通气',apnea:'呼吸暂停'}[currentScenario] || currentScenario);
-  var warn=bagWarnText(age,bag);
+  var a = __bagActive(); if(!a) return;
+  var cfg = a.cfg;
+  var sceneName = en?((a.noAdv?'CPR (no advanced airway; 30:2)':'CPR (advanced airway in place)')):({cpr:'CPR心肺复苏（'+(a.noAdv?'未建立高级气道，30:2':'已建立高级气道，连续通气')+'）',rescue:'急救通气',transport:'转运通气',apnea:'呼吸暂停'}[currentScenario] || currentScenario);
+  var warn=a.warn;
   var text = en
-    ? ('Bag-valve-mask parameters\nPatient: '+ageName+'\nScene: '+sceneName+'\nSelected bag: '+bagName+'\nVentilation rate: '+cfg.rate+' breaths/min\nTidal volume: '+cfg.tidal+' mL\nSqueeze time: '+cfg.squeeze+' s\nInterval: '+cfg.interval+' s\nBag/age: '+(warn?'MISMATCH - '+warn:'matches' )+'\nNote: these are calculated reference values; verify against airway status, arrest status and local protocol. Not a standalone order.\nGenerated: '+new Date().toLocaleString('en-US'))
-    : ('简易呼吸器参数\n患者：'+ageName+'\n场景：'+sceneName+'\n所选球囊：'+bagName+'\n通气频率：'+cfg.rate+'次/分\n潮气量：'+cfg.tidal+'mL\n每次挤压：'+cfg.squeeze+'秒\n间隔：'+cfg.interval+'秒\n球囊匹配：'+(warn?'不匹配——'+warn:'与年龄匹配')+'\n说明：参数为工具按年龄与场景给出的换算值，须结合现场气道状态、是否心搏骤停及本院流程核对；不作为独立医嘱。\n生成时间：'+new Date().toLocaleString('zh-CN'));
+    ? ('Bag-valve-mask parameters\nPatient: '+ageName+'\nScene: '+sceneName+'\nSelected bag: '+bagName+'\nVentilation rate: '+a.rate+' breaths/min\nTidal volume: '+cfg.tidal+' mL\nSqueeze time: '+cfg.squeeze+' s\nInterval: '+a.interval+' s\nCompression-ventilation ratio: '+a.ratio+'\nBag/age: '+(warn?'MISMATCH - '+warn:'matches' )+'\nNote: fixed age-band tidal volumes are starting references, not individual targets. Verify against weight, chest rise, airway/arrest status and local protocol. Not a standalone order.\nGenerated: '+new Date().toLocaleString('en-US'))
+    : ('简易呼吸器参数\n患者：'+ageName+'\n场景：'+sceneName+'\n所选球囊：'+bagName+'\n通气频率：'+a.rate+'次/分\n潮气量：'+cfg.tidal+'mL\n每次挤压：'+cfg.squeeze+'秒\n间隔：'+a.interval+'秒\n按压通气比：'+a.ratio+'\n球囊匹配：'+(warn?'不匹配——'+warn:'与年龄匹配')+'\n说明：按年龄组给出的潮气量只是起始参考，不是个体目标；须结合体重、胸廓起伏、气道/心搏状态及本院流程核对，不作为独立医嘱。\n生成时间：'+new Date().toLocaleString('zh-CN'));
   ToolBox.copyText(text, i18nText('msg628'));
 }
 
@@ -476,8 +507,10 @@ function __emrData(){
   var bagEn={adult:'1500 mL adult bag',child:'800 mL child bag',infant:'240 mL infant bag'}[s.bag]||s.bag;
   var age=s.age==='adult'?'成人':(s.age==='child'?'儿童':'婴儿');
   var hz,he;
-  if(s.sc==='cpr'){ hz='CPR 通气（本工具按高级气道建立后口径）：所选'+age+'为 '+s.rate+' 次/分、潮气量 '+s.tidal+' mL；若尚未建立高级气道，按压-通气比与通气时机须按现场流程核对，不能直接套用本摘要。以可见胸廓起伏为度，避免过度通气。';
-    he='CPR ventilation (this tool assumes an advanced airway): for '+s.age+', '+s.rate+' breaths/min and tidal volume '+s.tidal+' mL. If no advanced airway is in place, verify the compression-ventilation ratio and timing against the local protocol; do not apply this summary directly. Titrate to visible chest rise and avoid hyperventilation.'; }
+  if(s.sc==='cpr' && s.mode==='none'){ hz='CPR（未建立高级气道）：采用 30:2 按压-通气模式，本页不提供连续通气节拍，也不单列通气频率；按压深度、回弹与通气时机按现场复苏流程执行，球囊通气以可见胸廓抬起为度。';
+    he='CPR without an advanced airway: use the 30:2 compression-ventilation pattern. This page does not provide a continuous ventilation rhythm or a standalone rate in this mode; follow the local resuscitation protocol for compression depth, recoil and ventilation timing, titrating bag ventilation to visible chest rise.'; }
+  else if(s.sc==='cpr'){ hz='CPR 通气（已建立高级气道）：所选'+age+'为 '+s.rate+' 次/分、潮气量 '+s.tidal+' mL；此为连续通气口径，不可与 30:2 按压周期同时执行。以可见胸廓起伏为度，避免过度通气。';
+    he='CPR ventilation with an advanced airway: for '+s.age+', '+s.rate+' breaths/min and tidal volume '+s.tidal+' mL. This is the continuous-ventilation mode and must not be combined with the 30:2 compression cycle. Titrate to visible chest rise and avoid hyperventilation.'; }
   else if(s.sc==='rescue'){ hz='急救通气：所选'+age+'为 '+s.rate+' 次/分、潮气量 '+s.tidal+' mL；该摘要只复述工具参数，是否心搏骤停、气道状态与按压通气比须按现场流程和医嘱核对。注意面罩密闭，每次送气 1 秒，见胸廓抬起即止。';
     he='Rescue ventilation: for '+s.age+', '+s.rate+' breaths/min and tidal volume '+s.tidal+' mL. This summary restates tool parameters only; verify arrest status, airway status and compression-ventilation ratio against the local protocol and orders. Ensure a tight mask seal, 1-second breaths until chest rise.'; }
   else if(s.sc==='transport'){ hz='转运通气：所选'+age+'为 '+s.rate+' 次/分、潮气量 '+s.tidal+' mL；固定球囊与面罩，持续监测 SpO₂/EtCO₂，交接时核对频率、潮气量与球囊型号并记录。';
@@ -488,8 +521,8 @@ function __emrData(){
     result:(scz[s.sc]||s.sc)+' · '+age+' → 通气频率 '+s.rate+' 次/分、潮气量 '+s.tidal+' mL、送气时间 '+s.squeeze+' 秒、送气间隔 '+s.inter+' 秒、按压通气比 '+s.ratio+'、球囊 '+bagz,
     resultEn:(sce[s.sc]||s.sc)+', '+s.age+' -> rate '+s.rate+'/min, tidal volume '+s.tidal+' mL, squeeze '+s.squeeze+' s, interval '+s.inter+' s, compression-ventilation ratio '+s.ratio+', bag '+bagEn,
     noPos:true, hintZh:hz, hintEn:he,
-    extra:'说明：'+s.desc+'；本次选用'+bagz+'；'+(s.warn?s.warn:'球囊容量与患者年龄匹配。')+' 每次送气以胸廓抬起为度。',
-    extraEn:'note: '+s.desc+'; selected bag: '+bagEn+'; '+(s.warn?'bag size does not match the patient age group - switch to the matching size.':'bag size matches the patient age group.')+' Titrate each breath to visible chest rise.'});
+    extra:'说明：'+s.desc+'；本次选用'+bagz+'；'+(s.warn?s.warn:'球囊容量与患者年龄匹配。')+' 按年龄组列出的潮气量只是起始参考，不是个体目标；须结合体重、胸廓起伏与机构规范调整，每次送气以胸廓抬起为度。',
+    extraEn:'note: '+s.desc+'; selected bag: '+bagEn+'; '+(s.warnEn?'bag size does not match the patient age group - switch to the matching size.':'bag size matches the patient age group.')+' Fixed age-band tidal volumes are starting references, not individual targets; titrate each breath to visible chest rise and verify against weight.'});
 }
 
 var __emrW0=(typeof calc==='function')?calc:null;
@@ -539,7 +572,7 @@ try{ __emrData(); }catch(e){}
     <h4><span class="h4-icon">📝</span>工具简介</h4>
     <p>按患者年龄设定球囊面罩人工呼吸频率与潮气量参考，辅助 CPR 通气参数核对。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
-    <ul class="intro-features"><li>年龄别频率区间</li><li>潮气量轻柔提示</li><li>30:2 比例适配</li></ul>
+    <ul class="intro-features"><li>年龄别频率区间</li><li>潮气量轻柔提示</li><li>CPR 气道状态模式区分</li></ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes"><li>成人 CPR 通气 10 次/分</li><li>婴幼儿小潮气量防胃胀气</li><li>有自主节律辅助通气</li></ul>
     </div>
@@ -572,17 +605,14 @@ function __bag_valve_maskSnap(){
     return out;
 }
 function __bag_valve_maskResText(){
-    var ageEl=document.getElementById('ageGroup'), bagEl=document.getElementById('bagSize');
-    if(!ageEl||!bagEl) return '';
-    var age=ageEl.value, bag=bagEl.value, cfg=scenarioConfig[currentScenario]&&scenarioConfig[currentScenario][age];
-    if(!cfg) return '';
+    var a=__bagActive(); if(!a) return '';
     var en=false; try{ en=TBKit.util.isEn(); }catch(e){}
-    var warn=bagWarnText(age,bag);
-    var ageT=en?age:{adult:'成人',child:'儿童',infant:'婴儿'}[age];
-    var bagT=en?{adult:'1500 mL adult bag',child:'800 mL child bag',infant:'240 mL infant bag'}[bag]:BAG_LABEL[bag];
-    var sceneT=en?{cpr:'CPR',rescue:'rescue ventilation',transport:'transport ventilation',apnea:'apnoea'}[currentScenario]:({cpr:'CPR',rescue:'急救通气',transport:'转运通气',apnea:'呼吸暂停'}[currentScenario]||currentScenario);
-    return (en?'age '+ageT+'; scene '+sceneT+'; bag '+bagT+'; rate '+cfg.rate+'/min; tidal '+cfg.tidal+' mL; squeeze '+cfg.squeeze+' s; interval '+cfg.interval+' s; bag/age '+(warn?'MISMATCH: '+warn:'matches')
-      :'年龄 '+ageT+'；场景 '+sceneT+'；球囊 '+bagT+'；频率 '+cfg.rate+' 次/分；潮气量 '+cfg.tidal+' mL；挤压 '+cfg.squeeze+' 秒；间隔 '+cfg.interval+' 秒；球囊匹配 '+(warn?'不匹配：'+warn:'与年龄匹配'));
+    var cfg=a.cfg, warn=a.warn;
+    var ageT=en?a.age:{adult:'成人',child:'儿童',infant:'婴儿'}[a.age];
+    var bagT=en?{adult:'1500 mL adult bag',child:'800 mL child bag',infant:'240 mL infant bag'}[a.bag]:BAG_LABEL[a.bag];
+    var sceneT=en?((a.noAdv?'CPR (no advanced airway; 30:2)':'CPR (advanced airway in place)')):({cpr:'CPR（'+(a.noAdv?'未建立高级气道，30:2':'已建立高级气道，连续通气')+'）',rescue:'急救通气',transport:'转运通气',apnea:'呼吸暂停'}[currentScenario]||currentScenario);
+    return (en?'age '+ageT+'; scene '+sceneT+'; bag '+bagT+'; rate '+a.rate+'/min; tidal '+cfg.tidal+' mL; squeeze '+cfg.squeeze+' s; interval '+a.interval+' s; ratio '+a.ratio+'; bag/age '+(warn?'MISMATCH: '+warn:'matches')
+      :'年龄 '+ageT+'；场景 '+sceneT+'；球囊 '+bagT+'；频率 '+a.rate+' 次/分；潮气量 '+cfg.tidal+' mL；挤压 '+cfg.squeeze+' 秒；间隔 '+a.interval+' 秒；按压通气比 '+a.ratio+'；球囊匹配 '+(warn?'不匹配：'+warn:'与年龄匹配'));
 }
 function __bag_valve_maskScore(t){
     var s=String(t||'');

@@ -67,7 +67,7 @@ const CASES = [
     "ageGroup": "infant"
   },
   "expect": [
-    "【简易呼吸器（球囊-面罩）通气参数】 结果：心肺复苏（CPR，按高级气道建立后口径） · 婴儿 → 通气频率 20-30 次/分、潮气量 100-150 mL、送气时间 1 秒、送气间隔 2 秒、按压通气比 30:2（未建高级气道）、球囊 成人型 1500 mL"
+    "【简易呼吸器（球囊-面罩）通气参数】 结果：心肺复苏（CPR，按高级气道建立后口径） · 婴儿 → 通气频率 20-30 次/分、潮气量 100-150 mL、送气时间 1 秒、送气间隔 2 秒、按压通气比 连续通气（不计算 30:2）、球囊 成人型 1500 mL"
       ],
   "ref": "门诊记录：场景默认 CPR、年龄组切婴儿 ⇒ 20-30 次/分（每 2-3 秒 1 次）、潮气量 100-150 mL、间隔 2 秒、按压通气比 30:2，记录附带所选框定球囊容量，并明确 CPR 摘要按高级气道建立后口径。默认态为成人 ⇒ 10 次/分、400-600 mL、间隔 6 秒，与本用例零交集。"
 },
@@ -1648,6 +1648,12 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/bag-valve-mask.html','utf8');var ok=(h.indexOf('30:2（未建高级气道）')>=0&&h.indexOf('已建立高级气道：')>=0&&h.indexOf('两种模式互斥')>=0);document.getElementById('result').innerHTML+='<div>BVMODE '+((ok)?'OK':'BAD')+'</div>';"],
     expect: ["BVMODE OK"],
     ref: "CPR 必须区分两种互斥模式：未建立高级气道按 30:2（不单独计通气节拍）；已建立高级气道按连续通气频率。旧页面把两者并列显示。"
+  },
+  {
+    slug: "clinical-nursing/bag-valve-mask",
+    clicks: ["selectScenario('cpr',{classList:{add:function(){},remove:function(){}}});document.getElementById('cprMode').value='none';calc();var rb=document.getElementById('rhythmBtn');document.getElementById('result').innerHTML+='<div>BVMNOMODE '+((document.getElementById('rate').textContent==='—'&&document.getElementById('ratio').textContent.indexOf('30:2')>=0&&rb.disabled&&!(window.__EMR_SUM&&window.__EMR_SUM.mode==='advanced'))?'OK':'BAD')+'</div>';"],
+    expect: ["BVMNOMODE OK"],
+    ref: "未建立高级气道模式：不显示连续通气频率、不生成节拍按钮，只保留 30:2 模式提示；旧实现同时显示 10 次/分与 30:2。"
   },
   {
     slug: "clinical-nursing/suction-pressure",
