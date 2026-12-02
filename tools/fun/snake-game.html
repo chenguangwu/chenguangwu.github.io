@@ -38,7 +38,7 @@
 .diff-btn.active{border-color:var(--primary);background:var(--primary);color:#fff;}
 .controls-hint{font-size:12px;color:var(--text-muted);text-align:center;}
 .mobile-controls{display:none;grid-template-columns:repeat(3,1fr);gap:8px;max-width:240px;margin-top:8px;}
-.mobile-btn{aspect-ratio:1/1;border:2px solid var(--border);border-radius:12px;background:var(--card-bg);font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.1s;user-select:none;}
+.mobile-btn{aspect-ratio:1/1;border:2px solid var(--border);border-radius:12px;background:var(--card-bg);font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.1s;user-select:none;padding:0;-webkit-tap-highlight-color:transparent;}
 .mobile-btn:active{background:var(--primary);color:#fff;transform:scale(0.95);}
 .mobile-btn.empty{visibility:hidden;}
 .game-over-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:2000;animation:fadeIn 0.3s ease;}
@@ -194,13 +194,13 @@
 
       <div class="mobile-controls" id="mobileControls">
         <div class="mobile-btn empty"></div>
-        <div class="mobile-btn" ontouchstart="changeDir('up')" onclick="changeDir('up')">⬆️</div>
+        <button type="button" class="mobile-btn" aria-label="向上" data-i18n-aria="向上" onclick="changeDir('up')">⬆️</button>
         <div class="mobile-btn empty"></div>
-        <div class="mobile-btn" ontouchstart="changeDir('left')" onclick="changeDir('left')">⬅️</div>
-        <div class="mobile-btn" ontouchstart="togglePause()" onclick="togglePause()">⏸️</div>
-        <div class="mobile-btn" ontouchstart="changeDir('right')" onclick="changeDir('right')">➡️</div>
+        <button type="button" class="mobile-btn" aria-label="向左" data-i18n-aria="向左" onclick="changeDir('left')">⬅️</button>
+        <button type="button" class="mobile-btn" aria-label="暂停或继续" data-i18n-aria="暂停或继续" onclick="togglePause()">⏸️</button>
+        <button type="button" class="mobile-btn" aria-label="向右" data-i18n-aria="向右" onclick="changeDir('right')">➡️</button>
         <div class="mobile-btn empty"></div>
-        <div class="mobile-btn" ontouchstart="changeDir('down')" onclick="changeDir('down')">⬇️</div>
+        <button type="button" class="mobile-btn" aria-label="向下" data-i18n-aria="向下" onclick="changeDir('down')">⬇️</button>
         <div class="mobile-btn empty"></div>
       </div>
 
@@ -359,7 +359,8 @@ let currentDiff = 'easy';
 let snake = [];
 let food = {};
 let direction = 'right';
-let nextDirection = 'right';
+// 单输入槽：每 tick 只消费一次；同方向重复忽略、反向拦截，槽内始终只保留最新一次有效转向。
+let pendingDir = 'right';
 let score = 0;
 let gameLoop = null;
 let isPaused = false;
@@ -398,7 +399,7 @@ function startGame(){
     {x: 8, y: 10}
   ];
   direction = 'right';
-  nextDirection = 'right';
+  pendingDir = 'right';
   score = 0;
   isPaused = false;
   gameRunning = true;
@@ -428,9 +429,10 @@ function placeFood(){
 
 function gameStep(){
   if(isPaused) return;
-  
-  direction = nextDirection;
-  
+
+  // 每 tick 只消费一次输入槽：槽内暂存的转向落地后清空，避免一帧连转多步。
+  if(pendingDir){ direction = pendingDir; pendingDir = null; }
+
   const head = {...snake[0]};
   
   switch(direction){
@@ -552,17 +554,20 @@ function draw(){
 
 function changeDir(dir){
   if(!gameRunning) return;
-  
+
   const opposites = {
     up: 'down',
     down: 'up',
     left: 'right',
     right: 'left'
   };
-  
-  if(opposites[dir] !== direction){
-    nextDirection = dir;
-  }
+
+  // 以「槽内待落地转向」为参照：同方向重复按键忽略；相对参照 180° 反向拦截；
+  // 其余写入单槽覆盖旧值，不排队累积。
+  const ref = pendingDir || direction;
+  if(dir === ref) return;
+  if(opposites[dir] === ref) return;
+  pendingDir = dir;
 }
 
 function pauseGame(){
@@ -672,6 +677,8 @@ document.addEventListener('keydown', (e) => {
   if(!canvas) return;
   if(e.target && e.target.closest && e.target.closest('input,textarea,select,button,a,[contenteditable="true"]')) return;
   if(document.activeElement !== canvas && e.target !== canvas) return;
+  // 长按方向键/空格触发的自动重复一律忽略：转向只认单次按键，暂停不被连发反复切换。
+  if(e.repeat){ e.preventDefault(); return; }
   switch(e.key){
     case 'ArrowUp':
     case 'w':
