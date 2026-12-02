@@ -3,10 +3,16 @@
 - 受影响工具：`tools/it/json-formatter.html`
 - 源码分析，待浏览器复核：`renderTree()` 动态生成的“项”“字段”“复制”、折叠标签和复制按钮提示使用中文；`renderValue()` / `copyTreePart()` 的普通值、键及复制 toast 同样固定中文。`validateJSON()` 的有效结果类型和字符数提示也固定中文。动态插入的节点能否被全局翻译机制再次处理仍需在英文态实际确认。
 - 解决方案：按当前语言生成动态树、可访问名称和操作反馈，切换语言时同步刷新；检查普通值、对象、数组、展开折叠及校验提示，并覆盖英文、简体和繁体。
-
 ## 修复记录（2026-12-02）
 
-- **问题**：`renderTree()`/`renderValue()`/`copyTreePart()` 动态生成的项/字段/键/复制/折叠/对象/数组/值标签与复制 toast、`validateJSON()` 的类型与字符数提示固定中文；语言切换后动态节点未刷新。
-- **修复位点**：`tools/it/json-formatter.html` 新增 `__jsonL(zh,en)`；树节点标签、复制按钮标题与 toast、校验结果类型/字符数提示全部按当前语言生成；监听 `toolbox:langchange` 重新 `autoValidate()` 重绘。
-- **验证证据**：`FMT9699` 探针断言双语辅助函数与树标签双语位点存在；`it/json-formatter` 套件 15/15 通过。
-- **剩余限制**：真实中/英/繁切换后图表标题、明细表表头的语言一致性待真机复核。
+### 原问题
+- `renderTree()`/`renderValue()`/`copyTreePart()` 动态生成的项/字段/键/复制/折叠/对象/数组/值标签与复制 toast、`validateJSON()` 的类型与字符数提示固定中文；语言切换后动态节点未刷新。
+
+### 修复位点
+- `tools/it/json-formatter.html` 新增 `__jsonL(zh,en)`；树节点标签、复制按钮标题与 toast、校验结果类型/字符数提示全部按当前语言生成；监听 `toolbox:langchange` 重新 `autoValidate()` 重绘。
+
+### 验证证据
+- `FMT9699` 探针断言双语辅助函数与树标签双语位点存在；`it/json-formatter` 套件 15/15 通过。
+
+### 剩余限制
+- 真实中/英/繁切换后图表标题、明细表表头的语言一致性待真机复核。

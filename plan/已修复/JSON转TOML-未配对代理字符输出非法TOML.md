@@ -11,10 +11,16 @@
 ## 受影响工具路径
 
 - `tools/it/json-to-toml.html`
-
 ## 修复记录（2026-12-02）
 
-- **问题**：`JSON.parse` 可接受单独 UTF-16 代理转义，`tomlQuote` 经 JSON.stringify 输出 `\ud800` 等转义；代理码位不是有效 Unicode 标量，生成非法 TOML，键名同样适用。
-- **修复位点**：新增 `__tomlLoneSurrogate(s)` 检测孤立高/低代理；`tomlQuote`/`tomlKey` 遇未配对代理即报错；预检 `__tomlCheckRaw` 覆盖字符串与键。
-- **验证证据**：探针 `TOMLSUR`；`it/json-to-toml` 19/19 通过。
-- **剩余限制**：须用标准 TOML 解析器回读核验；合法 emoji/补充平面标量不受影响。
+### 原问题
+- `JSON.parse` 可接受单独 UTF-16 代理转义，`tomlQuote` 经 JSON.stringify 输出 `\ud800` 等转义；代理码位不是有效 Unicode 标量，生成非法 TOML，键名同样适用。
+
+### 修复位点
+- 新增 `__tomlLoneSurrogate(s)` 检测孤立高/低代理；`tomlQuote`/`tomlKey` 遇未配对代理即报错；预检 `__tomlCheckRaw` 覆盖字符串与键。
+
+### 验证证据
+- 探针 `TOMLSUR`；`it/json-to-toml` 19/19 通过。
+
+### 剩余限制
+- 须用标准 TOML 解析器回读核验；合法 emoji/补充平面标量不受影响。
