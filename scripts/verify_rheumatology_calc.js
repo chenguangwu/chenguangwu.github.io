@@ -3,25 +3,13 @@
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
 {
-  // 原 expect「观察滴度变化」是输出文案片段（词串型，不依赖被测点）；改为依赖勾选的分级断言。
-  // 小关节 + 对称性关节炎 → 关节受累 +3；叠加 inputs 血清学（ccp=120 ≥40 → +2）、病程 +1、
-  // CRP/ESR 异常 +1 → 7 分 ≥ 6 → 符合RA分类标准。不勾选时仅 4 分 → 疑诊RA（故具判别力）。
+  // 完整前提 + 低阳性血清学（CCP 120/ULN20 高阳性 3、RF 45/ULN20 低阳性取较高档 3）
+  // 关节 1–3 小关节 2 + 病程 1 + 急性相 1 = 7，且前提确认 → 达到分类标准。
   "slug": "rheumatology/anti-ccp",
-  "inputs": {
-    "ccp": "120",
-    "rf": "45",
-    "crp": "12",
-    "esr": "28"
-  },
-  "checkIds": [
-    "smalljoint",
-    "symmetric"
-  ],
-  "expect": [
-    "(≥6分, 符合RA)",
-    "小关节对称受累(+3)"
-  ],
-  "ref": "2010 ACR/EULAR 简化：小关节对称受累 +3（血清学 +2、病程 +1、CRP/ESR +1）= 7 ≥ 6 → 诊断「符合RA」（输出尾部带「(≥6分, 符合RA)」）；默认不勾选 = 4 → 疑诊RA。注：不可用「符合RA分类标准」作 expect —— 该串在页面静态参考表里已出现 2 次（逃生项）"
+  "inputs": {"ccp":"120","ccpUln":"20","rf":"45","rfUln":"20","jointCategory":"small1to3","duration6w":"yes","acutePhase":"abnormal"},
+  "checkIds": ["synovitisConfirmed","alternativeExcluded"],
+  "expect": ["总分 = 7", "达到分类标准"],
+  "ref": "按各实验室 ULN 判读：CCP 120/20 为 ≥3×ULN（3 分），RF 45/20 为低阳性（2 分），血清学取较高档 3；小关节 2 + 病程 1 + 急性相 1 = 7。未确认前提或关节/病程/急性相未知时不输出得分。"
 },
 {
   // 原 expect「发数周」是输出文案片段（词串型）；改为依赖勾选的分级断言。
@@ -426,6 +414,10 @@ const CASES = [
   { slug:"rheumatology/essdai", inputs:{}, expect:["尚未完成评估"], ref:"ESSDAI 各域默认 0 先进入未完成评估守卫，不直接给无活动结论与对症治疗建议。" }
 ,
 { slug:"rheumatology/anti-ccp", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/anti-ccp.html','utf8');var ok=h.indexOf('AllKeys')>=0&&h.indexOf('it.d.__result')>=0&&h.indexOf('导出历史 CSV')>=0&&h.indexOf('ExportCurrent')>=0;document.getElementById('__tbProbe').textContent='RHEXPORT '+(ok?'OK':'BAD');"], expect:["RHEXPORT OK"], ref:"历史表列取所有记录字段并读 __result，避免清空字段后列消失、切换语言后结论为空；导出区分当前/历史。" },
+  { slug:"rheumatology/anti-ccp", inputs:{ccp:"-5",ccpUln:"20",rf:"45",rfUln:"20",jointCategory:"small1to3",duration6w:"yes",acutePhase:"abnormal"}, checkIds:["synovitisConfirmed","alternativeExcluded"], expect:["有限非负数"], ref:"负检验值不得参与判读，应提示有限非负数并清空结论。" },
+  { slug:"rheumatology/anti-ccp", inputs:{ccp:"",ccpUln:"20",rf:"45",rfUln:"20",jointCategory:"small1to3",duration6w:"yes",acutePhase:"abnormal"}, checkIds:["synovitisConfirmed","alternativeExcluded"], expect:["评估不完整","抗CCP"], ref:"空检验值不能被当作 0 判阴性；缺少检测值时不输出分类得分或结论。" },
+  { slug:"rheumatology/anti-ccp", inputs:{ccp:"120",ccpUln:"20",rf:"45",rfUln:"20",jointCategory:"small1to3",duration6w:"unknown",acutePhase:"abnormal"}, checkIds:["synovitisConfirmed","alternativeExcluded"], expect:["评估不完整","病程"], ref:"病程 <6 周与 ≥6 周无法由早期选项推断；未知时必须提示补充，不输出完整分类。" },
+  { slug:"rheumatology/anti-ccp", inputs:{ccp:"120",ccpUln:"20",rf:"45",rfUln:"20",jointCategory:"small1to3",duration6w:"yes",acutePhase:"abnormal"}, expect:["分类前提尚未确认","不会判定"], ref:"未确认临床滑膜炎或未排除更合理解释时，即使得分字段齐全也不得宣称符合分类标准。" },
   { slug:"rheumatology/sledai", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/sledai.html','utf8');var ok=h.indexOf('window.__sledaiState')>=0&&h.indexOf(\"en?'Inactive'\")>=0&&h.indexOf('请先完成逐项核对')>=0&&h.indexOf('<th scope=\"col\">项目')>=0;document.getElementById('__tbProbe').textContent='SLEDAIEXPORT '+(ok?'OK':'BAD');"], expect:["SLEDAIEXPORT OK"], ref:"SLEDAI 导出与页面共用 __sledaiState，未确认完整性拒绝导出；CSV 表头非空，英文态结论来自同一状态。" },
   { slug:"rheumatology/bvas", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/bvas.html','utf8');var ok=h.indexOf('window.__bvasState')>=0&&h.indexOf(\"en?'Inactive'\")>=0&&h.indexOf('请先完成逐项核对')>=0&&h.indexOf('<th scope=\"col\">系统')>=0;document.getElementById('__tbProbe').textContent='BVASEXPORT '+(ok?'OK':'BAD');"], expect:["BVASEXPORT OK"], ref:"BVAS 导出复用 __bvasState，未确认完整性拒绝导出；CSV 表头非空，英文态结论来自同一状态。" }
 ];
