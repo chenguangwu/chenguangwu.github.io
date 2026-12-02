@@ -222,11 +222,11 @@ const CASES = [
   {
     slug: "fun/anagram-game",
     inputs: { answer: "ab" },
-    clicks: ["newRound();check();"],
+    clicks: ["newRound();document.getElementById('answer').value='ab';check();"],
     expect: ["单词至少 3 个字母"],
     ref: "check() 第一分支：v='ab' 长度 2 < 3 ⇒ 直接写 #output 为「单词至少 3 个字母」并 return，"
-       + "与随机选中的 cur 无关 ⇒ 完全确定性。须先 newRound() 给 cur/found/score 赋初值，"
-       + "否则 `if(!v||!cur)return;` 会静默返回（实测直接调 check() 时 #output 不变）。"
+       + "与随机选中的 cur 无关 ⇒ 完全确定性。须先 newRound() 给 cur/found/score 赋初值；"
+       + "新一轮会清空输入框，故须在 newRound() 之后再填 'ab'，否则 `if(!v||!cur)return;` 静默返回。"
        + "默认态 #output 为 newRound() 留下的引导文案 + 「点击“开始”按钮开始」，不命中。"
        + "（长度≥3 分支依赖随机 cur.valid，不可作断言，本例不覆盖。）",
   },
@@ -1238,7 +1238,79 @@ const CASES = [
       +"document.getElementById('__tbProbe').textContent='SPKB '+((ok)?'OK':'BAD');"],
     expect: ["SPKB OK"],
     ref: "第12批·拼图方向键作用域收窄回归锁：keydown 监听从 document 改挂棋盘 boardEl，仅棋盘聚焦时响应方向键；isControlTarget 守卫放行 INPUT/SELECT/TEXTAREA/BUTTON/A/可编辑区，棋盘补 :focus 轮廓提示。源码锚定棋盘级监听、旧 document 监听已移除、控件守卫与焦点样式。旧实现 document 全局拦截方向键，滑块/按钮聚焦时方向键被挪作拼图 ⇒ BAD。"
-  }
+  },
+
+  // ── 第13批：抽奖人数显式校验（不静默截断/钳制）─────────────────
+  {
+    slug: "fun/raffle-picker",
+    clicks: [
+      "var r1=parseDrawCount('',3);var r2=parseDrawCount('2.9',3);var r3=parseDrawCount('0',3);var r4=parseDrawCount('9',3);var r5=parseDrawCount('2',3);var ok=!!r1.error&&!!r2.error&&!!r3.error&&!!r4.error&&r5.n===2&&!r5.error;document.getElementById('__tbProbe').textContent='RFLVAL '+(ok?'OK':'BAD '+JSON.stringify([r1.error,r2.error,r3.error,r4.error,r5]));"
+    ],
+    expect: ["RFLVAL OK"],
+    ref: "第13批·人数校验回归锁：空值 / 小数 2.9 / 零 / 超名单 9（N=3）都必须返回 error 且不抽取；"
+       + "合法 2 返回 {n:2} 无 error。旧实现 Math.max(1,Math.min(N,parseInt||1)) 静默截断/钳制 ⇒ 非法值被悄悄改成 1 或 N，本锚不命中。"
+  },
+  {
+    slug: "fun/raffle-picker",
+    inputs: { entries: "A\nB\nC", count: "9" },
+    clicks: ["start();"],
+    expect: ["名单只有 3 人，最多可抽 3 人"],
+    ref: "第13批·超上限提示：名单 3 人填 9 人，start() 必须在抽取前拦截并提示最大可抽数 3，"
+       + "不得按 3 静默抽取。默认 8 人抽 1 不出现该越界串 ⇒ 零逃生。"
+  },
+
+  // ── 第13批：五子棋平局历史记「平局」，不再误记胜方 ─────────────
+  {
+    slug: "fun/gomoku",
+    clicks: [
+      "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/gomoku.html','utf8');var ok=h.indexOf('var finalResult = null;')>=0&&h.indexOf('finalResult = winner;')>=0&&h.indexOf(\"resKey='draw'\")>=0&&h.indexOf('result:resKey')>=0&&h.indexOf('finalResult===BLACK')>=0&&h.indexOf('finalResult===WHITE')>=0;document.getElementById('__tbProbe').textContent='GOMDRAW '+(ok?'OK':'BAD');"
+    ],
+    expect: ["GOMDRAW OK"],
+    ref: "第13批·平局历史回归锁：终局结果由 showResult(winner) 写入 finalResult，历史记录按实际结果记 "
+       + "black/white/draw 独立 result 字段与标签；旧实现 __egm 按 currentPlayer 推断胜方，平局被记成黑/白胜 ⇒ 源码锚不命中。"
+  },
+
+  // ── 第13批：笑声单例 AudioContext，重复试听不累积上下文 ──────────
+  {
+    slug: "fun/generator-laugh",
+    clicks: [
+      "var __n=0;function mkSource(){return{connect:function(){},start:function(){},stop:function(){},disconnect:function(){},onended:null};}function mkCtx(){__n++;return{state:'running',resume:function(){},destination:{},createBufferSource:mkSource,close:function(){}};}globalThis.AudioContext=mkCtx;window.AudioContext=mkCtx;__laughCtx=null;__laughSrc=null;__laughCtxCreated=0;_playBuf({});_playBuf({});_playBuf({});document.getElementById('__tbProbe').textContent='LAUGHCTX '+((__n===1&&__laughCtxCreated===1)?'OK':'BAD n='+__n+' created='+__laughCtxCreated);"
+    ],
+    expect: ["LAUGHCTX OK"],
+    ref: "第13批·音频上下文单例回归锁：连续试听 3 次只新建 1 个 AudioContext（__laughCtxCreated=1、构造器调用 1 次），"
+       + "复用同一上下文并在 suspended 时 resume；旧实现每次 new AC() 且不关闭 ⇒ n=3 ⇒ BAD。桩内 AudioContext 为假对象，只校验实例数/复用，不校验听感。"
+  },
+  {
+    slug: "fun/generator-laugh",
+    clicks: [
+      "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/generator-laugh.html','utf8');var ok=h.indexOf('var __laughCtx=null, __laughSrc=null, __laughCtxCreated=0;')>=0&&h.indexOf('__laughCtx.resume();')>=0&&h.indexOf('__laughCtx.close();')>=0&&h.indexOf('__laughSrc.stop();')>=0&&h.indexOf('pagehide')>=0;document.getElementById('__tbProbe').textContent='LAUGHSRC '+(ok?'OK':'BAD');"
+    ],
+    expect: ["LAUGHSRC OK"],
+    ref: "第13批·资源释放源码锚：单例 ctx / 上一段音源引用、resume 复用、播放前 stop+disconnect 旧音源、pagehide 卸载 close()；"
+       + "旧实现无单例引用、无卸载释放 ⇒ 锚不命中。"
+  },
+
+  // ── 第13批：打地鼠地鼠洞改为原生按钮，支持键盘击打 ──────────────
+  {
+    slug: "fun/whack-a-mole",
+    clicks: [
+      "buildGrid();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/whack-a-mole.html','utf8');var ok=holes.length===9&&!!holes[0].getAttribute('aria-label')&&h.indexOf(\"document.createElement('button')\")>=0&&h.indexOf(\"h.type='button'\")>=0&&h.indexOf('holeLabel')>=0;document.getElementById('__tbProbe').textContent='WHACKKB '+(ok?'OK':'BAD al='+holes[0].getAttribute('aria-label'));"
+    ],
+    expect: ["WHACKKB OK"],
+    ref: "第13批·键盘可达回归锁：九个洞由原生 <button type=button> 生成、带 aria-label，Enter/Space 可触发 click 击打；"
+       + "旧实现 createElement('div') 仅绑 onclick、无焦点/按钮语义 ⇒ tagName=DIV ⇒ BAD。"
+  },
+
+  // ── 第13批：字母拼词新一轮清空旧单词列表与输入框 ────────────────
+  {
+    slug: "fun/anagram-game",
+    clicks: [
+      "newRound();found.add('listen');score=5;document.getElementById('foundList').textContent='STALE';document.getElementById('answer').value='stale';newRound();var ok=document.getElementById('answer').value===''&&document.getElementById('foundList').textContent===''&&found.size===0&&score===0;document.getElementById('__tbProbe').textContent='ANAGRND '+(ok?'OK':'BAD ans='+JSON.stringify(document.getElementById('answer').value)+' list='+JSON.stringify(document.getElementById('foundList').textContent)+' size='+found.size);"
+    ],
+    expect: ["ANAGRND OK"],
+    ref: "第13批·新一轮清空回归锁：人为塞入旧词/旧输入/旧分数后再 newRound()，输入框、已找列表必须清空，found 集合与 score 归零；"
+       + "旧实现 newRound 只重置 found/score，不清输入框与 foundList ⇒ 旧词残留可再次得分 ⇒ BAD。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);

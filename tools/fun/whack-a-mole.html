@@ -27,7 +27,8 @@
 <script src="../../js/common.js" defer></script>
 <style>
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:400px;margin:16px auto;}
-.hole{aspect-ratio:1/1;border-radius:50%;background:radial-gradient(circle at center,#5d4037,#3e2723);position:relative;overflow:hidden;cursor:pointer;border:4px solid #4e342e;}
+.hole{aspect-ratio:1/1;border-radius:50%;background:radial-gradient(circle at center,#5d4037,#3e2723);position:relative;overflow:hidden;cursor:pointer;border:4px solid #4e342e;appearance:none;-webkit-appearance:none;padding:0;font:inherit;}
+.hole:focus-visible{outline:3px solid var(--primary,#1D4ED8);outline-offset:2px;}
 .mole{position:absolute;left:50%;bottom:0;transform:translate(-50%,100%);width:60%;height:60%;font-size:50px;display:flex;align-items:center;justify-content:center;transition:transform 0.2s;}
 .hole.up .mole{transform:translate(-50%,15%);}
 .hole.hit .mole{transform:translate(-50%,100%);}
@@ -238,7 +239,10 @@
 </div>
 <script>
 const DURATION=30,HIT=10,PENALTY=5,BEST_KEY='toolbox_whack_best';
-let holes,score,miss,state,startTime,deadline,timer,spawnTimer,best=0,hits=0,blanks=0;
+let holes,score=0,miss=0,state='idle',startTime,deadline,timer,spawnTimer,best=0,hits=0,blanks=0;
+function wmEn(){ try{ return typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn(); }catch(e){ return /[?&]lang=en/i.test(location.search); } }
+function wmT(zh,en){ return wmEn()?en:zh; }
+function holeLabel(i, up){ return wmT('地鼠洞 '+(i+1)+(up?'（地鼠出现）':''),'Hole '+(i+1)+(up?' (mole up)':'')); }
 function calcWhackScore(hits,misses,blanks){return hits*HIT-misses*PENALTY-blanks*PENALTY;}
 // 按实际截止时间判定是否已结束；倒计时回调有延迟时，点击/生成入口先据此拦截
 function isExpired(){ return state==='done' || (typeof deadline==='number' && Date.now()>=deadline); }
@@ -258,9 +262,11 @@ function buildGrid(){
   const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){g.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}g.innerHTML=__h0;
   holes=[];
   for(let i=0;i<9;i++){
-    const h=document.createElement('div');
+    const h=document.createElement('button');
+    h.type='button';
     h.className='hole';
     h.dataset.i=i;
+    h.setAttribute('aria-label',holeLabel(i,false));
     const __h1='<div class="mole">🐹</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){h.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}h.innerHTML=__h1;
     h.onclick=()=>hit(i);
     g.appendChild(h);
@@ -296,8 +302,9 @@ function tick(){
 }
 function spawn(){
   if(isExpired()){ endGame(); return; }
-  holes.forEach(h=>{if(h.classList.contains('up')&&!h.classList.contains('hit')){
+  holes.forEach((h,hi)=>{if(h.classList.contains('up')&&!h.classList.contains('hit')){
     h.classList.remove('up');
+    h.setAttribute('aria-label',holeLabel(hi,false));
     miss++;
     score=calcWhackScore(hits,miss,blanks);
     document.getElementById('miss').textContent=miss;
@@ -306,6 +313,7 @@ function spawn(){
   const i=Math.floor(Math.random()*9);
   holes[i].classList.remove('hit');
   holes[i].classList.add('up');
+  holes[i].setAttribute('aria-label',holeLabel(i,true));
 }
 function hit(i){
   if(isExpired()){ endGame(); return; }
@@ -313,6 +321,7 @@ function hit(i){
   if(h.classList.contains('up')&&!h.classList.contains('hit')){
     h.classList.add('hit');
     h.classList.remove('up');
+    h.setAttribute('aria-label',holeLabel(i,false));
     hits++;
   }else if(!h.classList.contains('up')){
     blanks++;

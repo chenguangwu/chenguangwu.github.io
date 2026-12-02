@@ -481,6 +481,7 @@
   var history = [];
   var currentPlayer = BLACK;
   var gameOver = false;
+  var finalResult = null;     // 终局结果：BLACK / WHITE / 0(平局)，对局进行中为 null
   var winLine = null;        // 获胜连线坐标
   var mode = "pvp";          // pvp 或 ai
   var aiThinking = false;
@@ -548,6 +549,7 @@
     history = [];
     currentPlayer = BLACK;
     gameOver = false;
+    finalResult = null;
     winLine = null;
     aiThinking = false;
     kbR = 7; kbC = 7;
@@ -806,12 +808,14 @@
       board[l2.row][l2.col] = EMPTY;
       currentPlayer = BLACK;
       gameOver = false;
+      finalResult = null;
       winLine = null;
     } else {
       var step = history.pop();
       board[step.row][step.col] = EMPTY;
       currentPlayer = step.player;
       gameOver = false;
+      finalResult = null;
       winLine = null;
     }
 
@@ -872,7 +876,12 @@
     if(typeof TBKit==='undefined')return;
     var acc=(function(){return (typeof history!=='undefined'&&history.length)?history.length:NaN;})();
     if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
-    var lab=(function(){var w=(typeof currentPlayer!=='undefined'&&typeof BLACK!=='undefined'&&currentPlayer===BLACK)?'黑棋胜':'白棋胜';return (typeof history!=='undefined'?history.length:0)+'手 · '+w;})();
+    // 终局结果以实际终局为准（黑胜 / 白胜 / 平局），不再按当前执棋方误记胜方
+    var resKey,resLabel;
+    if(finalResult===BLACK){ resKey='black'; resLabel=gT('⚫ 黑棋胜','⚫ Black wins'); }
+    else if(finalResult===WHITE){ resKey='white'; resLabel=gT('⚪ 白棋胜','⚪ White wins'); }
+    else { resKey='draw'; resLabel=gT('🤝 平局','🤝 Draw'); }
+    var lab=(typeof history!=='undefined'?history.length:0)+'手 · '+resLabel;
     var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
     var LBL=EN?'Moves per Game':'记录对局手数(手)';
     var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
@@ -881,7 +890,7 @@
     var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
     if(!Array.isArray(hist))hist=[];
     var last=hist[hist.length-1];
-    if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
+    if(!last||last.v!==acc||last.result!==resKey||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||'',result:resKey});}
     if(hist.length>30)hist=hist.slice(-30);
     try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
     var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
@@ -901,6 +910,7 @@
   };
 
 function showResult(winner) {
+      finalResult = winner;
       __egm();
     var overlay = document.getElementById("resultOverlay");
     var title = document.getElementById("resultTitle");

@@ -325,12 +325,21 @@ function _synthLaugh(f0,dur,rhythm){
   }
   return ctx.startRendering();
 }
+// 单例播放上下文：反复试听复用同一个 AudioContext（suspended 时 resume，不再新建）；
+// 每次播放前停掉并断开上一段音源；页面卸载时 close() 释放资源。
+var __laughCtx=null, __laughSrc=null, __laughCtxCreated=0;
 function _playBuf(buf){
   var AC=window.AudioContext||window.webkitAudioContext;
   if(!AC){alert('当前浏览器不支持 Web Audio');return;}
-  var ac=new AC();
-  var src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);src.start();
+  if(!__laughCtx){ __laughCtx=new AC(); __laughCtxCreated++; }
+  if(__laughCtx.state==='suspended'){ __laughCtx.resume(); }
+  if(__laughSrc){ try{__laughSrc.onended=null;__laughSrc.stop();__laughSrc.disconnect();}catch(e){} __laughSrc=null; }
+  var src=__laughCtx.createBufferSource();src.buffer=buf;src.connect(__laughCtx.destination);src.start();
+  __laughSrc=src;
 }
+window.addEventListener('pagehide',function(){
+  if(__laughCtx){ try{ if(__laughSrc){__laughSrc.onended=null;try{__laughSrc.stop();}catch(e){}__laughSrc.disconnect();} __laughCtx.close(); }catch(e){} __laughCtx=null; __laughSrc=null; }
+});
 function playLaugh(){
   var p=_laughParams();
   _synthLaugh(p.f0,p.dur,p.rhythm).then(_playBuf).catch(function(){alert('当前浏览器不支持 Web Audio 合成');});
