@@ -17392,6 +17392,12 @@ const CASES = [
     ref: "IT-N213 第227批：直接以 emoji 码点字母表调用 nanoid(100)，应产出 100 个完整 emoji（非 50 个 = 旧实现 id.length 按 UTF-16 码元计数提前停）。harness stub 的 radio.checked 恒 false，故直测核心函数而非走 UI。",
   },
   {
+    slug: "it/nanoid-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/nanoid-generator.html','utf8');var q=String.fromCharCode(39);var i=h.indexOf('label:'+q+'默认参数'+q);var j=h.indexOf('}},',i);var seg=h.slice(i,j>i?j+3:i+120);var ok=i>=0&&seg.indexOf('customAlpha')<0&&seg.indexOf('alphabet')>=0&&seg.indexOf(q+'url'+q)>=0;document.getElementById('__tbProbe').textContent='NPRESET '+(ok?'OK':'BAD');"],
+    expect: ["NPRESET OK"],
+    ref: "p4b 卡4：「默认参数」预设必须回到 URL 默认字符集（64 字符含 _ -），不得写入自定义字母表并自动勾选自定义；源片段断言默认预设段无 customAlpha、声明 alphabet=url。",
+  },
+  {
     slug: "it/markdown-table-generator",
     inputs: { cols: "1", rows: "1", align: "left", headerLine: "a\\|b", bodyLine: "a\\|b" },
     clicks: ["renderPreview()"],
@@ -18152,6 +18158,12 @@ const CASES = [
     "clicks": ["var q=String.fromCharCode(39),src=String(__pbkdf2Snap);var ok=src.indexOf('e.id==='+q+'password'+q)>=0&&src.indexOf('out[e.id]')>=0;document.getElementById('__tbProbe').textContent='PBKDF2PRIV '+(ok?'SAFE':'LEAK');"],
     "expect": ["PBKDF2PRIV SAFE"],
     "ref": "历史隐私回归：PBKDF2 口令原会写入本地历史；修复后跳过 password，仅保留密码长度。默认口令非空，长度字段可验证真实遍历。"
+  },
+  {
+    slug: "it/pbkdf2",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/pbkdf2.html','utf8');var n=(h.match(/req!==__pbkdf2Req/g)||[]).length;var ok=h.indexOf('var __pbkdf2Req=0')>=0&&n>=2&&h.indexOf('__pbkdf2Req++;')>=0;document.getElementById('__tbProbe').textContent='PBKDF2RACE '+(ok?'OK':'BAD'+n);"],
+    expect: ["PBKDF2RACE OK"],
+    ref: "p4b 卡6：异步派生须按请求序号失效旧请求；两次派生/清空后较早请求不得覆盖较新结果。源断言存在请求计数器、两处 await 后失效检查、clearAll 自增失效。",
   },
   {
     "slug": "it/des",
@@ -20728,6 +20740,12 @@ const CASES = [
     inputs: { domain: "probe.test", root: "/var/www/my site", port: "8080" },
     expect: ["root &quot;/var/www/my site&quot;;", "部署前请务必运行 nginx -t"],
     ref: "第813批：静态根目录含空格时输出必须带引号，否则 nginx 会把路径拆成 root 与多余参数导致配置错误。断言转义后的 `root \"/var/www/my site\";` 与 nginx -t 提示；旧实现输出裸路径 ⇒ 不命中。",
+  },
+  {
+    slug: "it/nginx-config-generator",
+    inputs: { domain: "probe.test", root: "/var/www/Infinity", port: "8080" },
+    expect: ["root /var/www/Infinity;"],
+    ref: "p4b 卡5：渲染只做 HTML 转义，配置字段原文保留；目录名含 Infinity 字样不得被替换成破折号。旧 escH 全局把 Infinity/NaN 替换为 —，root 指令变成 /var/www/—。",
   },
   {
     slug: "it/nginx-cheatsheet",
