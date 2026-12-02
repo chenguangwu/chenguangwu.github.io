@@ -50,3 +50,12 @@
 - **处置分类：待源码核（机械候选）**
 - **判定依据：** ## 静态复核失败补充；`tools/clinical-nursing/ostomy-bag-timing.html:686-717` 和 `tools/clinical-nursing/iv-drip-rate.html:574-606` 延迟保存期间直接导出已有历史表，未先提交待保存快照，可能导出旧值。；## 静态复核失败补充；`tools/clinical-nursing/tracheostomy-dressing.html:30
 - **去向：** 留 `plan/复核失败/` 原位，未移动、未改工具源码；本批注为静态诊断，未逐条真机复现。
+
+#### 本轮实修（2026-12-03 续）
+
+- **复核结论（延迟保存导出旧表，三页同型核对）**：现源码在导出/复制前均已先提交待存快照或从实时 DOM 重读，未再直接读旧历史表——
+  - `tools/clinical-nursing/ostomy-bag-timing.html`：导出经 `__ostomy_bag_timingFlush()` 提交 pending 快照 → `Render` 刷新表 → 再 `exportTable` 读 DOM；
+  - `tools/clinical-nursing/iv-drip-rate.html`：导出前 flush pending 并 `__iv_drip_rateCommit`，再从 `TBKit.history.list()` 取已提交记录；
+  - `tools/clinical-nursing/tracheostomy-dressing.html`：导出前清尾随定时器、`last=0` 重跑 `Extras`，从实时输入重新提交后再渲染表。
+- **本轮未改三页源码**（既有守卫在位）；`node scripts/verify_clinical-nursing_calc.js` 298/298 全绿（本地工作树脚本版本）。
+- **去向**：卡仍留 `plan/复核失败/` 原位；本项机械子项经复核已在位，卡内临床日期/跨午夜/医嘱等口径子项仍留专业核定。
