@@ -20688,6 +20688,48 @@ const CASES = [
     ref: "卡94/95：提取改为单次线性栈扫描（不再每个开括号重扫剩余文本，避免未闭合括号 O(n²) 卡死主线程）；输入变化立即清空旧有效结果并加版本序号，防过期计时器覆盖新状态、防抖期间复制/下载取旧 JSON。",
   },
   {
+    slug: "it/json-formatter",
+    clicks: ["var q=String.fromCharCode(39);var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/json-formatter.html','utf8');var dup=src.indexOf('const dups = __jsonDuplicateKeys(c.str)')>=0&&src.indexOf('input.value = c.str')>=0;var clr=src.indexOf('function __jsonClearStats')>=0&&src.indexOf('__jsonClearStats();')>=0;var i18n=src.indexOf('function __jsonL(')>=0&&src.indexOf('__jsonL('+q+'折叠'+q)>=0&&src.indexOf('__jsonL('+q+'对象'+q)>=0;document.getElementById('__tbProbe').textContent='FMT9699 '+(dup&&clr&&i18n?'OK':'BAD');"],
+    expect: ["FMT9699 OK"],
+    ref: "卡96/97/99：重复键候选保留原始片段文本不静默覆盖；空/无效输入同步清空图表并隐藏统计表；动态树（项/字段/复制/折叠/对象/值）与校验 toast 按当前语言生成，并监听语言切换重绘。",
+  },
+  {
+    slug: "it/json-formatter",
+    clicks: ["var tiny='0.'+'0'.repeat(330)+'1';document.getElementById('input').value='{\"a\":'+tiny+'}';formatJSON();var v=document.getElementById('input').value;document.getElementById('__tbProbe').textContent='FMTUND '+(v.indexOf(tiny)>=0?'OK':'BAD:'+v);"],
+    expect: ["FMTUND OK"],
+    ref: "卡98：普通极小小数（无指数写法）Number() 下溢成 0 也必须识别为风险数字并按原始字面量保留；旧 __isRiskyNumber 只在指数分支判零，普通下溢小数被静默改成 0。",
+  },
+  {
+    slug: "it/json-formatter",
+    clicks: ["var N=String.fromCharCode(10);document.getElementById('input').value='{'+N+' \"a\": 1,'+N+'}';validateJSON();var t=document.getElementById('inputTag').textContent;document.getElementById('__tbProbe').textContent='FMTLC '+(t.indexOf('行')>=0&&t.indexOf('列')>=0?'OK':'BAD:'+t);"],
+    expect: ["FMTLC OK"],
+    ref: "卡100：解析错误位置按原始输入换算成行号与列号并展示（旧 fail() 只报字符偏移，正文/FAQ 承诺的行列定位与提示不符）；多行尾随逗号用例覆盖。",
+  },
+  {
+    slug: "it/json-formatter",
+    clicks: ["document.getElementById('input').value='{\"x\":-0}';formatJSON();var v=document.getElementById('input').value;document.getElementById('__tbProbe').textContent='FMTNEG '+(v.indexOf('-0')>=0?'OK':'BAD:'+v);"],
+    expect: ["FMTNEG OK"],
+    ref: "卡101：负零（-0 / -0.0 / 指数形式）必须按原始字面量保留；旧序列化经 Number(-0) 后 Stringify 成 0，丢失负零语义。",
+  },
+  {
+    slug: "it/json-formatter",
+    clicks: ["var NB=String.fromCharCode(160);document.getElementById('input').value='{\"a\":'+NB+'1}';autoValidate();var t=document.getElementById('inputTag').textContent;document.getElementById('__tbProbe').textContent='FMTWS '+(t.indexOf('第 1 行')>=0&&t.indexOf('第 6 列')>=0?'OK':'BAD:'+t);"],
+    expect: ["FMTWS OK"],
+    ref: "卡102：字符串外只接受 JSON 规定的空格/制表/回车/换行；不换行空格（U+00A0）等非法空白必须报错，旧解析器用 JS \\s 超集接受了非 JSON 空白。",
+  },
+  {
+    slug: "it/calc-7",
+    clicks: ["document.getElementById('jsonInput').value='{}';document.getElementById('pathInput').value='toString';extractPath();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='C7PROTO '+(h.indexOf('不存在键')>=0?'OK':'BAD:'+h);"],
+    expect: ["C7PROTO OK"],
+    ref: "卡103：对象访问只查自身属性，不得经原型链命中 toString 等内置方法；旧 `p in value` 会把原型属性当成 JSON 数据。",
+  },
+  {
+    slug: "it/calc-7",
+    clicks: ["document.getElementById('jsonInput').value='{\"a\":[10,20]}';document.getElementById('pathInput').value='a[0]]';extractPath();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='C7SYN '+(h.indexOf('路径语法不合法')>=0?'OK':'BAD:'+h);"],
+    expect: ["C7SYN OK"],
+    ref: "卡103：路径必须完整匹配语法；多余括号（a[0]]）不得被正则跳过并照常取值，旧实现只提取可识别片段、掩盖路径错误。",
+  },
+  {
     slug: "it/json-diff",
     clicks: ["var a=jdParse('{\"n\":9007199254740993e0}','left').value,b=jdParse('{\"n\":9007199254740992e0}','right').value,d=deepDiff(a,b,'',false,''),e=jdParse('{\"n\":1e-400}','left').value;document.getElementById('__tbProbe').textContent='DIFFRISK '+d.length+' '+jdNumRaw(d[0].from)+' '+jdNumRaw(e.n);"],
     expect: ["DIFFRISK 1 9007199254740993e0 1e-400"],
