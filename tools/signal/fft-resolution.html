@@ -305,7 +305,9 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+var __fft_resolution_valid=false;
 function calcTool(){
+              __fft_resolution_valid=false;
               var __ig=__tbInputGuard(['fs', 'N', 'Ns'],["采样率 f_s (Hz)", "FFT 长度 N_fft（点）", "实际采样点数 N_s（点）"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const fs = num('fs'), N = num('N'), Ns = num('Ns');
             if(!isFinite(fs)||fs<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 采样率 f_s 必须为大于 0 的有限值。</p>');return;}
@@ -317,6 +319,7 @@ const fs = num('fs'), N = num('N'), Ns = num('Ns');
                 [T.toFixed(4), '观测时长 T (s)'],
                 [(fs/2).toFixed(2), '奈奎斯特频率 (Hz)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            __fft_resolution_valid=true;
         }
 function resetForm(){document.getElementById('fs').value = '1000';
       document.getElementById('N').value = '1024';
@@ -329,7 +332,9 @@ function __fft_resolutionExtras(){
     function __fft_resolutionRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var fs = num('fs'), N = num('N'), Ns = num('Ns');
-    if (!isFinite(__fft_resolutionNum('fs')) || !isFinite(__fft_resolutionNum('N')) || !isFinite(__fft_resolutionNum('Ns')) || fs<=0 || N<=0 || Ns<=0 || !Number.isInteger(N) || !Number.isInteger(Ns)) return;
+    if (!isFinite(__fft_resolutionNum('fs')) || !isFinite(__fft_resolutionNum('N')) || !isFinite(__fft_resolutionNum('Ns')) || fs<=0 || N<=0 || Ns<=0 || !Number.isInteger(N) || !Number.isInteger(Ns)) {
+        var t0=document.getElementById('fft_resolutionTable'); if(t0)t0.innerHTML=''; __fft_resolution_valid=false; return;
+    }
     var df = fs / N, T = Ns / fs;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#fft_resolutionTable',{
@@ -348,6 +353,11 @@ function __fft_resolutionExtras(){
 }
 function __fft_resolutionExport(){
     if (typeof TBKit === 'undefined') return;
+    if (!__fft_resolution_valid) {
+        var t=document.getElementById('fft_resolutionTable'); if(t)t.innerHTML='';
+        if(window.ToolBox&&typeof ToolBox.showToast==='function')ToolBox.showToast('请先修正输入并完成有效计算，当前没有可导出的结果','error');
+        return;
+    }
     try { TBKit.util.exportTable('#fft_resolutionTable','fft-resolution.csv'); } catch(e){}
 }
 function __fft_resolutionPresets(){

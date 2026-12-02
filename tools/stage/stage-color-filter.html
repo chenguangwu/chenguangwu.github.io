@@ -335,27 +335,28 @@ function calcConv() {
   var miredDiff = miredTgt - miredSrc;
   var absDiff = Math.abs(miredDiff);
   var dir = miredDiff > 0 ? 'CTO（色温橙）' : 'CTB（色温蓝）';
+  var dirEn = miredDiff > 0 ? 'CTO (warm)' : 'CTB (cool)';
   var sign = miredDiff > 0 ? 1 : -1;
-  var rec = null, residual = 0, resultMired = miredSrc, resultK = src, stackText = '无需校正';
+  var rec = null, residual = 0, resultMired = miredSrc, resultK = src, stackText = '无需校正', stackTextEn = 'No correction needed';
   if (absDiff <= 1) {
-    stackText = '近似一致，无需单片刻意校正';
+    stackText = '近似一致，无需单片刻意校正'; stackTextEn = 'Near match; no deliberate single-filter correction';
     residual = miredDiff;
   } else {
     rec = CONV_SPECS.find(function(x){return x.shift <= absDiff;}) || null;
     if (!rec) {
       rec = CONV_SPECS[3];
-      stackText = '1/8 ' + dir + '（最小标称档，仍可能过度校正）';
-      residual = absDiff - rec.shift;
+      stackText = '1/8 ' + dir + '（最小标称档，仍可能过度校正）'; stackTextEn = '1/8 ' + dirEn + ' (smallest nominal step; may overcorrect)';
     } else {
-      stackText = rec.grade + ' ' + dir;
-      residual = absDiff - rec.shift;
+      stackText = rec.grade + ' ' + dir; stackTextEn = rec.grade + ' ' + dirEn;
     }
     if (rec) resultMired = miredSrc + sign * rec.shift;
+    residual = miredTgt - resultMired; // 有符号剩余：目标 Mired − 换算后 Mired
     resultK = resultMired > 0 ? 1000000 / resultMired : NaN;
     // 剩余偏差超过 1/8 档时提示组合，不把单片当完整解
     if (absDiff > 131) {
       var extra = CONV_SPECS.find(function(x){return x.shift >= residual && x.shift <= 16;});
       stackText = '全 ' + dir + (residual > 16 ? '；剩余 ' + residual.toFixed(1) + ' Mired 超出单片范围，可能需组合或改用可调光源' : (residual > 1 ? '；可再叠加 1/8 ' + dir + '（标称约 16 Mired）' : ''));
+      stackTextEn = 'Full ' + dirEn + (residual > 16 ? '; remaining ' + residual.toFixed(1) + ' Mired exceeds one filter, consider stacking or a tunable source' : (residual > 1 ? '; add 1/8 ' + dirEn + ' (nominal ~16 Mired)' : ''));
     }
   }
   var html = '<p>源色温：<strong>' + src.toFixed(0) + ' K</strong>（' + miredSrc.toFixed(1) + ' Mired）</p>';
@@ -368,18 +369,19 @@ function calcConv() {
     html += '<p>偏差仅 ' + absDiff.toFixed(1) + ' Mired，在近似一致的判定阈值（±1）附近；实际偏差：' + miredDiff.toFixed(1) + ' Mired。</p>';
   }
   html += '<p style="font-size:12px;color:var(--text-muted);">标称位移为演示值，不同厂家/批次滤片差异明显；滤片还会带来光谱改变、色偏与透光损失，多灯一致须用光谱仪/色度计实测，不能仅凭色温相同判定。</p>';
-  lastConv={src:src,tgt:tgt,miredSrc:miredSrc,miredTgt:miredTgt,diff:miredDiff,text:stackText,rec:rec,resultK:resultK,residual:residual};
+  lastConv={src:src,tgt:tgt,miredSrc:miredSrc,miredTgt:miredTgt,diff:miredDiff,text:stackText,textEn:stackTextEn,rec:rec,resultK:resultK,residual:residual};
   convSetInvalid(false);
   const __g3=html;ToolBox.setResult('convResult',(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—')));
 }
 
 function copyConv() {
-  if(!lastConv){ToolBox.showToast('当前没有有效计算结果，无法复制','warning');return;}
-  var text = '色温转换: ' + lastConv.src.toFixed(0) + 'K → ' + lastConv.tgt.toFixed(0) + 'K\n';
-  text += '源 Mired: ' + lastConv.miredSrc.toFixed(1) + '；目标 Mired: ' + lastConv.miredTgt.toFixed(1) + '；差值: ' + (lastConv.diff>=0?'+':'') + lastConv.diff.toFixed(1) + '\n';
-  text += '建议: ' + lastConv.text + '\n';
-  if(lastConv.rec) text += '标称位移: ' + (lastConv.diff<0?'-':'+') + lastConv.rec.shift + ' Mired；换算后约 ' + (isFinite(lastConv.resultK)?lastConv.resultK.toFixed(0):'—') + ' K；剩余偏差: ' + lastConv.residual.toFixed(1) + ' Mired\n';
-  text += '局限: 标称值仅供演示，须核对厂家光谱数据；色温相同不等于光谱/显色一致。';
+  var en=/lang=en/i.test(location.search)||((document.documentElement.getAttribute('lang')||'').toLowerCase().indexOf('en')===0);
+  if(!lastConv){ToolBox.showToast(en?'No valid result to copy':'当前没有有效计算结果，无法复制','warning');return;}
+  var text = (en?'Color temperature: ':'色温转换: ') + lastConv.src.toFixed(0) + 'K → ' + lastConv.tgt.toFixed(0) + 'K\n';
+  text += (en?'Source Mired: ':'源 Mired: ') + lastConv.miredSrc.toFixed(1) + (en?'; target Mired: ':'；目标 Mired: ') + lastConv.miredTgt.toFixed(1) + (en?'; difference: ':'；差值: ') + (lastConv.diff>=0?'+':'') + lastConv.diff.toFixed(1) + '\n';
+  text += (en?'Suggestion: ':'建议: ') + (en?lastConv.textEn:lastConv.text) + '\n';
+  if(lastConv.rec) text += (en?'Nominal shift: ':'标称位移: ') + (lastConv.diff<0?'-':'+') + lastConv.rec.shift + (en?' Mired; estimated result: ':' Mired；换算后约 ') + (isFinite(lastConv.resultK)?lastConv.resultK.toFixed(0):'—') + (en?' K; remaining deviation: ':' K；剩余偏差: ') + (lastConv.residual>=0?'+':'') + lastConv.residual.toFixed(1) + ' Mired\n';
+  text += en?'Limitation: nominal shifts are illustrative; verify manufacturer spectral data. Matching color temperature does not mean matching spectrum or color rendering.':'局限: 标称值仅供演示，须核对厂家光谱数据；色温相同不等于光谱/显色一致。';
   ToolBox.copyText(text, i18nText('msg585'));
 }
 calcConv();

@@ -246,9 +246,23 @@ var __kdLast=null;
 
 function __cpLen(s){ return Array.from(s||'').length; }
 
+// 小写化可能改变长度（如 İ → i + 组合点），逐码点建立小写串到原文 UTF-16 偏移的映射，
+// 避免用折叠后的偏移去切原文，导致高亮从字符中间开始。
+function __kdLowerMap(s){
+  var hay='', map=[];
+  for(var i=0;i<s.length;){
+    var cp=s.codePointAt(i), ch=String.fromCodePoint(cp), len=ch.length;
+    var low=ch.toLowerCase();
+    for(var j=0;j<low.length;j++) map.push({start:i,end:i+len});
+    hay+=low; i+=len;
+  }
+  map.push({start:s.length,end:s.length});
+  return {hay:hay,map:map};
+}
 function __kdMatches(content, keyword, keyNorm){
   var hits=[];
-  var hay=content.toLowerCase();
+  var lm=__kdLowerMap(content);
+  var hay=lm.hay;
   var raw=keyword.toLowerCase();
   // 纯字母数字短语走整词边界（tool 不命中 toolbox）；含符号/汉字的关键词按字面非重叠子串匹配，
   // 避免 C++ / C# 这类结尾符号不构成 \b 边界而漏判（特殊字符关键词匹配）。
@@ -258,13 +272,15 @@ function __kdMatches(content, keyword, keyNorm){
     var re=new RegExp('\\b'+parts.join('\\s+')+'\\b','g');
     var m;
     while((m=re.exec(hay))!==null){
-      hits.push({index:m.index, length:m[0].length});
+      var a=lm.map[m.index], b=lm.map[m.index+m[0].length-1];
+      if(a&&b) hits.push({index:a.start, length:b.end-a.start});
       if(m.index===re.lastIndex) re.lastIndex++;
     }
   }else{
     var needle=raw, pos=hay.indexOf(needle);
     while(pos!==-1){
-      hits.push({index:pos, length:needle.length});
+      var a2=lm.map[pos], b2=lm.map[pos+needle.length-1];
+      if(a2&&b2) hits.push({index:a2.start, length:b2.end-a2.start});
       pos=hay.indexOf(needle, pos+needle.length);
     }
   }

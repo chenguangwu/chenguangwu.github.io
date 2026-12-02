@@ -253,7 +253,7 @@ const CASES = [
   {
     "slug": "sales/conversion-funnel",
     "clicks": ["stages.forEach(function(s){s.count=0;});calc();var f=document.getElementById('funnel').innerHTML;document.getElementById('__tbProbe').textContent='F463SA '+stages.length+' '+((f.indexOf('请填写首阶段人数')<0&&f.indexOf('width:0%')>=0&&document.getElementById('overallBox').innerHTML.indexOf('—')>=0)?'OK':'BAD');"],
-    "expect": ["0.00% 整体转化率"],
+    "expect": ["整体转化率无定义"],
     "ref": "第463批复核失败重做：0 是合法人数。原 calc() 把首阶段 0 一律当未填写，全零漏斗也被拒，无法展示记录要求的 0% 柱宽。修复后区分「全阶段均 0」（合法全零漏斗，展示 width:0%、整体转化率 —）与「首阶段 0 但后续为正」（分母为 0 却有下游，保留原填写提示）。协议串绑定 stages.length=4 且要求全零态出现 0% 柱宽、无填写提示、整体 —；判别器注入失败（回退旧守卫）时全零仍报填写提示 ⇒ 探针变 BAD。",
   },
   {

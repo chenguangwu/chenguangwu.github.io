@@ -378,7 +378,9 @@ function onKelvinInput(){
   calc();
 }
 
+var __white_balance_current=null;
 function __wbClearCurrent(){
+  __white_balance_current=null;
   ['white_balanceTable','white_balanceDiff','white_balanceChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
 }
 function tempToPos(k){return (Math.log(k)-Math.log(1000))/(Math.log(40000)-Math.log(1000))*100;}
@@ -407,7 +409,8 @@ function calc(preset){
   var bgColor='rgb('+rgb.r+','+rgb.g+','+rgb.b+')';
   document.getElementById('tempViz').style.background=bgColor;
 
-  var desc=preset?preset.desc:getKelvinDesc(k);
+  var en=__enWB();
+  var desc=preset?(en?getKelvinDesc(k):preset.desc):getKelvinDesc(k);
   var icon=getKelvinIcon(k);
   const __g2='<div style="font-size:40px;">'+icon+'</div>'+
     '<div style="font-size:14px;font-weight:600;margin-top:8px;color:'+(k<4000?'#fff':'var(--text)')+';">'+k+'K</div>'+
@@ -417,16 +420,17 @@ function calc(preset){
   var pos=Math.min(100,Math.max(0,tempToPos(k)));
   document.getElementById('marker').style.left=pos+'%';
 
-  var tone=k<3300?'暖色调（橙红）':k<5000?'中性偏暖（黄白）':k<6500?'中性白光（日光）':k<8000?'中性偏冷（蓝白）':'冷色调（蓝）';
+  var tone=en?(k<3300?'Warm (orange-red)':k<5000?'Neutral-warm (yellow-white)':k<6500?'Neutral white (daylight)':k<8000?'Neutral-cool (blue-white)':'Cool (blue)'):(k<3300?'暖色调（橙红）':k<5000?'中性偏暖（黄白）':k<6500?'中性白光（日光）':k<8000?'中性偏冷（蓝白）':'冷色调（蓝）');
   var wbSetting=getWBSetting(k);
 
-  const __g3='<h3>色温详情</h3>'+
-    '<p>色温值：<strong>'+k+'K</strong></p>'+
-    '<p>Mired 绝对值：<strong>'+mired+'</strong></p>'+
-    '<p>色调倾向：<strong>'+tone+'</strong></p>'+
-    '<p>RGB 近似值：<strong>('+rgb.r+', '+rgb.g+', '+rgb.b+')</strong></p>'+
-    '<p>HEX：<strong>#'+toHex(rgb.r)+toHex(rgb.g)+toHex(rgb.b)+'</strong></p>'+
-    '<p>相机白平衡建议：<strong>'+wbSetting+'</strong></p>';document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  const __g3='<h3>'+(en?'Color temperature details':'色温详情')+'</h3>'+
+    '<p>'+(en?'Color temperature: ':'色温值：')+'<strong>'+k+'K</strong></p>'+
+    '<p>'+(en?'Mired (absolute): ':'Mired 绝对值：')+'<strong>'+mired+'</strong></p>'+
+    '<p>'+(en?'Tint tendency: ':'色调倾向：')+'<strong>'+tone+'</strong></p>'+
+    '<p>'+(en?'Approximate RGB: ':'RGB 近似值：')+'<strong>('+rgb.r+', '+rgb.g+', '+rgb.b+')</strong></p>'+
+    '<p>'+(en?'HEX: ':'HEX：')+'<strong>#'+toHex(rgb.r)+toHex(rgb.g)+toHex(rgb.b)+'</strong></p>'+
+    '<p>'+(en?'Camera white-balance suggestion: ':'相机白平衡建议：')+'<strong>'+wbSetting+'</strong></p>';document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  __white_balance_current={k:k,mired:mired,tone:tone,rgb:rgb,hex:'#'+toHex(rgb.r)+toHex(rgb.g)+toHex(rgb.b),wbSetting:wbSetting};
 }
 
 function __enWB(){try{return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
@@ -500,7 +504,9 @@ function copyResult(){
   }
   var mired=Math.round(1000000/k);
   var rgb=kelvinToRGB(k);
-  ToolBox.copyText('色温:'+k+'K | Mired（绝对值）:'+mired+' | RGB('+rgb.r+','+rgb.g+','+rgb.b+') | #'+toHex(rgb.r)+toHex(rgb.g)+toHex(rgb.b),'已复制色温数据');
+  var en=__enWB();
+  var text=en?('Color temperature: '+k+'K | Mired (absolute): '+mired+' | RGB('+rgb.r+','+rgb.g+','+rgb.b+') | #'+toHex(rgb.r)+toHex(rgb.g)+toHex(rgb.b)):('色温:'+k+'K | Mired（绝对值）:'+mired+' | RGB('+rgb.r+','+rgb.g+','+rgb.b+') | #'+toHex(rgb.r)+toHex(rgb.g)+toHex(rgb.b));
+  ToolBox.copyText(text,en?'Color temperature copied':'已复制色温数据');
 }
 
 renderPresets();
@@ -677,15 +683,21 @@ function __white_balanceExport(){
     var __rawK=String(document.getElementById('kelvin').value||'').trim();
     var __k=Number(__rawK);
     if(__rawK===''||!isFinite(__k)||__k<1000||__k>40000){alert((TBKit.util&&TBKit.util.isEn())?'Enter a valid 1000–40000 K color temperature before exporting.':'请先输入 1000–40000K 之间的有效色温再导出。');return;}
+    var en=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
+    var c=__white_balance_current;
+    if(!c) return;
+    var tmp=document.createElement('table');
+    tmp.id='white_balanceExportTable'; tmp.style.display='none';
+    document.body.appendChild(tmp);
     try{
-        var box=document.querySelector('#white_balanceTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__white_balanceSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __white_balanceRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#white_balanceTable','white-balance.csv'); } catch(e){}
+        TBKit.matrix.table('#white_balanceExportTable',{
+            head:en?['Color temperature (K)','Mired (absolute)','Tint tendency','RGB (approx.)','HEX','Camera WB suggestion']:['色温(K)','Mired 绝对值','色调倾向','RGB 近似值','HEX','相机白平衡建议'],
+            rows:[[c.k,c.mired,c.tone,'('+c.rgb.r+', '+c.rgb.g+', '+c.rgb.b+')',c.hex,c.wbSetting]]
+        });
+        TBKit.util.exportTable('#white_balanceExportTable','white-balance.csv');
+    }catch(e){
+        if(window.ToolBox&&typeof ToolBox.showToast==='function')ToolBox.showToast(en?'Export failed':'导出失败','error');
+    }finally{ if(tmp.parentNode)tmp.parentNode.removeChild(tmp); }
 }
 function __white_balancePresets(){
     if (typeof TBKit === 'undefined') return;
