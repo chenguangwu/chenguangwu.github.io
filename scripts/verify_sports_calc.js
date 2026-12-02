@@ -219,6 +219,9 @@ const CASES = [
   { slug: "sports/analysis-19", inputs: { data: "1,进攻,未成功\n2,进攻,成功\n3,进攻,成功\n4,防守,未成功\n5,防守,成功" },
     expect: ["进攻： 3 次，成功 2 ，成功率 66.67%"],
     ref: "SF-N66：五回合中两处「未成功」不得计成功。原式 `indexOf(\"成\")>=0` 会把未成功判成功（进攻/防守成功率均虚高到 100%）。现先判否定词（失败/失/未/不/否/错/×）再判成功 ⇒ 进攻 3 次仅 2 次成功 = 66.67%、防守 2 次仅 1 次 = 50.00%；表头行另由「回合号须为数字」跳过。默认示例数据（成功/失败/成功）进攻恰为 2 次 1 成功 50.00%，与 3 行版重合，故改用 5 行 66.67% 锚点 ⇒ 零逃生。" },
+  { slug: "sports/analysis-19", inputs: { data: "1,防守,成功\n2,防守,失败" },
+    expect: ["进攻： 0 次，成功 0 ，成功率 无样本", "样本不足，暂不综合评价"],
+    ref: "仅有防守样本时，进攻维度显示「无样本」，不得按 0% 记为进攻失败，也不给「进攻效率待提升」结论。" },
 
   // ── SF-N49/N54 相对提升基准、径向标准差口径（F 批修复）──
   { slug: "sports/rouren-qianqu-cequ-jinbu", inputs: { v0: "-5", v1: "3" },
@@ -965,6 +968,10 @@ const CASES = [
     expect: ["3.20 ata", "0.67 ata"],
     ref: "注入非默认(默认 18/40)：22.0 m 处绝对压力 = 1 + 22/10 = 3.20 ata，空气氧分压 = 0.21×3.20 = 0.67 ata。默认态 2.80/0.59 均不命中。注意 MOD 56.7 m 只取决于呼吸气体（空气固定）与深度无关，是固定泄漏点，故不用。"
   },
+  { slug: "sports/calc-time", inputs: { depth: "18", bt: "-1" },
+    expect: ["计划停留时间必须为不小于 0 的有效分钟数"],
+    ref: "停留时间为负须中止计算并清空旧结果，不得给出「未超过 NDL」或余量判断。"
+  },
   {
     slug: "sports/altitude-acclimatization",
     inputs: { "start-alt": "500", "target-alt": "4500" },
@@ -1022,6 +1029,10 @@ const CASES = [
     inputs: { age: "50", gender: "f", fitness: "high", primary: "gulati" },
     expect: ["162 Gulati HRmax"],
     ref: "注入非默认(默认 age=35→Gulati 175)：Gulati HRmax = 206−0.88×50 = 162 bpm。默认态 175 不命中 162。"
+  },
+  { slug: "sports/heart-rate-1", inputs: { age: "300", gender: "m", fitness: "mid", primary: "auto" },
+    expect: ["请输入 1–120 岁之间的有效整数年龄"],
+    ref: "年龄 300 超出 1–120 标示范围，须拦截并清空结果与建议，不得由 Fox/Tanaka 等公式推出负 HRmax 与倒挂区间。"
   },
   {
     slug: "sports/shejiansanbubanjing",
