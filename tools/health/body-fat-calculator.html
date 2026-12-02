@@ -804,18 +804,21 @@ function __body_fat_calculatorSnap(){
         var t=(e.type||'').toLowerCase();
         if(e.id==='autoRecord') continue;
         if(t==='button'||t==='submit'||t==='hidden') continue;
+        // 只采集当前方法面板内的控件，避免隐藏面板的旧值被一并记录
+        var panel=e.closest?e.closest('[id$="Inputs"]'):null;
+        if(panel&&panel.id!==currentMethod+'Inputs') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out.__tbMethod=currentMethod;
+    out.__tbGender=gender;
     return out;
 }
 function __body_fat_calculatorResText(){
-    var r=document.querySelector('.result-box');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
-    if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0, 2000);
+    // 仅当本次计算真实有效时才生成结果文本；不从页面首个 .result-box 抓取方法说明
+    if(typeof lastValid==='undefined'||!lastValid||!lastResult) return '';
+    var g=lastResult.gender==='female'?'女':'男';
+    return '体脂率 '+lastResult.bf+'% · '+methodLabel(lastResult.method)+' · '+g;
 }
 function __body_fat_calculatorScore(t){
     var s=String(t||'');
@@ -844,8 +847,10 @@ function __body_fat_calculatorRender(keys,rk,en){
         TBKit.history.mount('#body_fat_calculatorHist',function(rec){
             __body_fat_calculator_skip=true;
             try{
+                if(rec.__tbGender==='male'||rec.__tbGender==='female'){ setGender(rec.__tbGender); }
+                if(rec.__tbMethod && ['navy','bmi','skinfold','bia'].indexOf(rec.__tbMethod)>=0){ setMethod(rec.__tbMethod); }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbMethod'||k==='__tbGender') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -869,6 +874,7 @@ function __body_fat_calculatorRender(keys,rk,en){
 function __body_fat_calculatorExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__body_fat_calculator_skip) return;
+    if(typeof lastValid==='undefined'||!lastValid||!lastResult) return;
     var auto=document.getElementById('autoRecord');
     if(auto && !auto.checked) return;
     var snap=__body_fat_calculatorSnap();
