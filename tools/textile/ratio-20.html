@@ -126,7 +126,7 @@
       <div><label for="grade">档差 (cm/码)</label><input type="number" id="grade" value="4" step="any" oninput="calc()" enterkeyhint="done" aria-label="档差" placeholder="如 4"></div>
     </div>
     <div class="toolbar">
-      <div id="ratio_20Presets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__ratio_20Export()">导出明细 CSV</button>
+      <div id="ratio_20Presets"></div><button class="btn primary" type="button" onclick="confirmCalc()">🧮 计算</button><button class="btn" type="button" onclick="__ratio_20Export()">导出明细 CSV</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
@@ -182,6 +182,7 @@
 <script>
 var lastResult='';
 var _historyCache=[];
+var __pendingSave=false;
 var SIZE_LIST=[
   {code:'XS',diff:-2},
   {code:'S',diff:-1},
@@ -216,8 +217,9 @@ function calc(){
   html+='<p style="font-size:13px;color:var(--text-light);margin-top:8px;">XS '+rows[0][1]+'cm → XXL '+rows[5][1]+'cm，全码跨度 '+(grade*5).toFixed(1)+'cm。档差越大，体型覆盖范围越广。</p>';
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   var data={partName:partName,baseSize:baseSize,grade:grade};
-  saveHistory(partName+' M='+baseSize+' 档差'+grade+'cm',data);
+  if(__pendingSave){ __pendingSave=false; saveHistory(partName+' M='+baseSize+' 档差'+grade+'cm',data); }
 }
+function confirmCalc(){ __pendingSave=true; calc(); }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText() ,'warning');return;}
   ToolBox.copyText(lastResult);
@@ -235,6 +237,12 @@ function saveHistory(summary,data){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
+    var __last=list[0];
+    if(__last&&__last.summary===summary){
+      var __same=true;
+      for(var __k in data){ if(String(__last.data[__k])!==String(data[__k])){__same=false;break;} }
+      if(__same) return;
+    }
     var now=new Date();
     list.unshift({summary:summary,data:data,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});
     if(list.length>8)list=list.slice(0,8);
@@ -269,7 +277,7 @@ document.addEventListener('DOMContentLoaded',function(){
   renderHistory();
   document.querySelectorAll('input').forEach(function(input){
     input.addEventListener('keydown',function(e){
-      if(e.key==='Enter'){e.preventDefault();calc();}
+      if(e.key==='Enter'){e.preventDefault();confirmCalc();}
       if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();copyRes();}
     });
   });
@@ -394,7 +402,7 @@ function __ratio_20Presets(){
     TBKit.preset.bar('#ratio_20Presets',[{label:'默认参数',labelEn:'Default',values:{'partName':'胸围', 'baseSize':'100', 'grade':'4'}},
   {"label":"腰围放码档差 3cm","labelEn":"Waist grading 3cm","values":{"partName":"腰围","baseSize":72,"grade":3}},
   {"label":"臀围放码档差 4.5cm","labelEn":"Hip grading 4.5cm","values":{"partName":"臀围","baseSize":96,"grade":4.5}},
-  {"label":"胸围放码档差 4cm","labelEn":"Bust grading 4cm","values":{"partName":"胸围","baseSize":92,"grade":4}}],function(){ calc(); });
+  {"label":"胸围放码档差 4cm","labelEn":"Bust grading 4cm","values":{"partName":"胸围","baseSize":92,"grade":4}}],function(){ confirmCalc(); });
 }
 var __ratio_20_f0=(typeof calc==='function')?calc:null;
 if(__ratio_20_f0){
