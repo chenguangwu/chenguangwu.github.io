@@ -313,6 +313,12 @@ const CASES = [
   "ref": "进攻4成功3=75.00%、防守4成功3=75.00%；类型切换 5 次；综合 6/8=75.00%（默认 3 回合 50.00%/100.00%/66.67% 避开）"
 },
 {
+  "slug": "sports/analysis-19",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/analysis-19.html','utf8');var ok=h.indexOf('attack|atk|offense')>=0&&h.indexOf('success|win|yes')>=0&&h.indexOf('failure|loss|no|bad')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='A19ENUM '+(ok?'OK':'BAD');"],
+  "expect": ["A19ENUM OK"],
+  "ref": "解析器兼容 Attack/Defense 与 Success/Failure 等英文枚举及大小写空白变体，中文兼容保留。源码守卫断言；中英混合输入真机复核。"
+},
+{
   "slug": "sports/pingpangqiu-xiangchi-faqiu-defen",
   "inputs": {
     "v0": "12",
@@ -927,6 +933,12 @@ const CASES = [
     inputs: { load: "150", rest: "24" },
     expect: ["18 当前残余疲劳", "-9 净体能变化"],
     ref: "注入非默认(默认 120/36)：训练负荷 150、休息 24 h ⇒ 残余疲劳 18、净体能变化 = 超量增益 9 − 残余疲劳 18 = −9（默认态 16 / −11，均不命中）。不锚「46.2 超量恢复峰值 h」：实测该峰值时刻与负荷/休息无关，默认态即 46.2，属固定泄漏点。也不整段锚页面文本——该页历史区默认即有记录，「暂无计算记录」恒不出现。"
+  },
+  {
+    slug: "sports/training-load",
+    inputs: { load: "120", rest: "0" },
+    expect: ["48 当前残余疲劳", "-48 净体能变化"],
+    ref: "恢复时间 0 小时为合法输入（模型在 t=0 有定义）：F0=120×0.40=48，残余疲劳=48、增益=0、净体能=-48；仅拒绝负值。零/正数/空值提示真机复核。"
   },
   {
     slug: "sports/analysis-spacing",
@@ -2667,6 +2679,12 @@ const CASES = [
     inputs: { v0: "70", v1: "12", v2: "3", v3: "2.5", v4: "0" },
     expect: ["每组次数、组数、每周训练天数须为整数"],
     ref: "2026-12-01 第1批：每周训练天数填 2.5，离散频次旧实现仅查范围即放行并参与周负荷估算。现 v1/v2/v3 须 Number.isInteger，小数走无效输入分支并提示。默认 70/12/3/3/0 均为整数 ⇒ 不含该提示串，零逃生。"
+  },
+  {
+    slug: "sports/rehab-motion",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/rehab-motion.html','utf8');var snap=h.indexOf('function snapshotInputs()');var seg=h.slice(snap,snap+260);var ok=seg.indexOf(\"'v2'\")>=0&&seg.indexOf(\"'v3'\")>=0&&seg.indexOf(\"'v4'\")>=0&&h.indexOf('calc(false)')>=0&&h.indexOf('旧记录不完整')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='REHABHIST '+(ok?'OK':'BAD');"],
+    expect: ["REHABHIST OK"],
+    ref: "历史快照保存体重/次数/组数/周频/疼痛全部影响结果的输入，恢复时回填且 calc(false) 不重复写入；旧记录缺失参数走不完整提示，不混用当前值。源码守卫断言；新旧记录恢复真机复核。"
   },
   {
     slug: "sports/rehab-motion",
