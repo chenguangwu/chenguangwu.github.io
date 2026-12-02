@@ -118,7 +118,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="由海拔高度按 ISA 模型求气温：对流层（≤11km）每千米降 6.5℃，平流层底部恒温。">Compute International Standard Atmosphere temperature and lapse rate by altitude.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">国际标准大气（ISA）气温：海拔 h ≤ 11km 对流层内 T = 15 − 6.5×h（℃，温度递减率 6.5℃/km）；h &gt; 11km 进入对流层顶取恒温 −56.5℃；联动量：相对海平面温差 = T − 15、绝对温度 = T + 273.15（K）、气压比 = (1 − 2.25577×10⁻⁵×h)^5.25588（h 按输入原值代入）。校验：海拔留空或超出 0–20 km 即提示；不再按 0 兜底。判据：无分级，11km 为分段界，气压比随海拔单调下降。</div>
+      <div class="formula-eq">国际标准大气（ISA）气温：海拔 h ≤ 11km 对流层内 T = 15 − 6.5×h（℃，温度递减率 6.5℃/km）；h &gt; 11km 进入对流层顶取恒温 −56.5℃；联动量：相对海平面温差 = T − 15、绝对温度 = T + 273.15（K）、气压比：对流层内 (1 − 2.25577×10⁻⁵×h_m)^5.25588（h_m = h×1000 米）；h &gt; 11km 对流层顶按等温层 0.223362·e^(−(h−11)/6.3416)。校验：海拔留空或超出 0–20 km 即提示；不再按 0 兜底。判据：无分级，11km 为分段界，气压比随海拔单调下降。</div>
       <p class="formula-desc">由海拔高度按 ISA 模型求气温：对流层（≤11km）每千米降 6.5℃，平流层底部恒温。</p>
     </div>
 
@@ -283,6 +283,11 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+// ISA 气压比：对流层(0–11 km)按温度递减率积分式，h 先换算为米；对流层顶(>11 km)按等温层指数衰减。
+function isaPressureRatio(h){
+  if(h<=11){ return Math.pow(1 - 2.25577e-5*h*1000, 5.25588); }
+  return 0.223362*Math.exp(-(h-11)/6.3416);
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
 var __qEnC=null;function __qEn(){if(__qEnC!==null)return __qEnC;try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())return __qEnC=true;}catch(e){}return __qEnC=/[?&]lang=en-US/.test(location.search);}
@@ -297,7 +302,7 @@ function __qBad(zh,en){ToolBox.setResult('result','<p style="color:var(--danger)
             const __g1=dataGrid([ [T.toFixed(1)+' °C', '标准气温 T（ISA）'],
                 [(15-T).toFixed(2), '相对海平面温度差 (°C)'],
                 [(T+273.15).toFixed(2), '绝对温度 (K)'],
-                [(Math.pow(1-2.25577e-5*h,5.25588)).toFixed(6), '气压比（ISA 无量纲）']
+                [(isaPressureRatio(h)).toFixed(6), '气压比（ISA 无量纲）']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('h').value = 5;
@@ -320,7 +325,7 @@ function __isa_temperatureExtras(){
             ['标准气温 T（ISA）', T.toFixed(1)+' °C'],
             ['相对海平面温度差 (°C)', (15-T).toFixed(2)],
             ['绝对温度 (K)', (T+273.15).toFixed(2)],
-            ['气压比（ISA 无量纲）', (Math.pow(1-2.25577e-5*h,5.25588)).toFixed(6)],
+            ['气压比（ISA 无量纲）', (isaPressureRatio(h)).toFixed(6)],
         ]
     });
     var __isaAlt=[0,1,2,3,5,8,11];
