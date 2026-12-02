@@ -301,6 +301,13 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+// 零缺陷单侧 95% 置信上界：精确 1−0.05^(1/N)；N 极大时 1−u 下溢，退用一阶近似 −ln(0.05)/N。
+function zeroDefectUpper(n){
+  if(!isFinite(n)||n<=0)return 0;
+  var u=Math.exp(Math.log(0.05)/n);
+  var p=(isFinite(u)&&u<1)?1-u:(-Math.log(0.05))/n;
+  return Math.min(1,Math.max(0,p));
+}
 function calcTool(){
   var __ig=__tbInputGuard(['dpmo'],["DPMO"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);
@@ -325,10 +332,11 @@ function invNorm(p){const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759
             if(d<0 || d>=1e6){ToolBox.setResult('result','<p style="color:var(--danger)">DPMO 须在 0 ≤ DPMO < 1000000 之间（缺陷数不能超过总机会数）。</p>');return;}
             if(d===0){
               if(nOpp>0){
-                const p95=1-Math.pow(0.05,1/nOpp);
+                var p95=zeroDefectUpper(nOpp);
+                var dpmo95=Math.min(1e6,p95*1e6);
                 const __g=dataGrid([
                   ['无有限 Z 值','标准正态分位 Z（p=1 端点）'],
-                  [(p95*1e6).toPrecision(3)+' DPMO（p='+(p95*100).toFixed(2)+'%）','零缺陷 95% 单侧置信上界（二项精确 1−0.05^(1/N)）'],
+                  [dpmo95.toPrecision(3)+' DPMO（p='+(p95*100).toFixed(2)+'%）','零缺陷 95% 单侧置信上界（二项精确 1−0.05^(1/N)）'],
                   [String(nOpp),'已检验总机会数 N']
                 ]);ToolBox.setResult('result',(typeof __g==='number'?(isFinite(__g)?__g:'—'):String(__g).replace(/Infinity|NaN/g,'—')));return;
               }
@@ -372,7 +380,7 @@ function __sigma_levelExtras(){
     var rows;
     if(d===0){
       if(!(nOpp>0)||!Number.isInteger(nOpp)){var t0=document.getElementById('sigma_levelTable');if(t0)t0.innerHTML='<p style="color:var(--danger)">零缺陷需填写正整数已检验机会数才能给置信上界</p>';return;}
-      rows=[['Z（标准正态分位）','无有限值'],['零缺陷 95% 单侧置信上界（1−0.05^(1/N)）',((1-Math.pow(0.05,1/nOpp))*1e6).toPrecision(3)+' DPMO'],['已检验总机会数 N',String(nOpp)]];
+      rows=[['Z（标准正态分位）','无有限值'],['零缺陷 95% 单侧置信上界（1−0.05^(1/N)）',(Math.min(1e6,zeroDefectUpper(nOpp)*1e6)).toPrecision(3)+' DPMO'],['已检验总机会数 N',String(nOpp)]];
     } else {
       var zb=invNorm(1-d/1e6);
       rows=[['Z（标准正态分位）',zb.toFixed(3)], [off?'长期西格玛水平（Z+1.5σ 约定偏移）':'西格玛水平（未加偏移 Z）', off?(zb+1.5).toFixed(2):zb.toFixed(3)]];
