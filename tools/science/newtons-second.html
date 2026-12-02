@@ -253,6 +253,10 @@ function fmtUnit(v,unit){
   return v.toExponential(4)+' '+unit;
 }
 let lastNewton={mode:'F',F:0,m:0,a:0};
+function __newtonClearPanels(){
+  lastNewton={mode:'F',F:NaN,m:NaN,a:NaN};
+  ['newtons_secondTable','newtons_secondDiff','newtons_secondHist','nwtsChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function setNewtonMode(){
   const mode=document.getElementById('solveFor').value;
   document.getElementById('rowM').style.display=mode==='m'?'none':'';
@@ -269,19 +273,20 @@ function calcTool(){
   const need=mode==='F'?['m','a']:mode==='m'?['f','a']:['f','m'];
   if(need.some(function(id){return raw(id)==='';})){
     const msg=mode==='F'?(__rangeEn?'Fill in mass and acceleration before calculating.':'请填写质量与加速度后再计算。'):(__rangeEn?'Fill in the two known quantities before calculating.':'请填写两个已知量后再计算。');
+    __newtonClearPanels();
     ToolBox.setResult('result','<p style="color:var(--danger);">'+msg+'</p>');return;
   }
   const m=mode==='a'?Number(raw('m')):mode==='F'?Number(raw('m')):Number(raw('m'));
   const a=Number(raw('a')),F=Number(raw('f'));
   if(__rangeEn?false:false){}
-  if(mode==='F'&&(!Number.isFinite(m)||!Number.isFinite(a)||m<0)){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'Mass cannot be negative; acceleration must be a valid number.':'质量不得为负，加速度须为有效数值。')+'</p>');return;}
-  if(mode==='m'&&(!Number.isFinite(F)||!Number.isFinite(a)||a<=0)){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'Force must be valid and acceleration must be greater than 0.':'合外力须为有效数值，加速度必须大于 0。')+'</p>');return;}
-  if(mode==='a'&&(!Number.isFinite(F)||!Number.isFinite(m)||m<=0)){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'Force must be valid and mass must be greater than 0.':'合外力须为有效数值，质量必须大于 0。')+'</p>');return;}
+  if(mode==='F'&&(!Number.isFinite(m)||!Number.isFinite(a)||m<0)){__newtonClearPanels();ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'Mass cannot be negative; acceleration must be a valid number.':'质量不得为负，加速度须为有效数值。')+'</p>');return;}
+  if(mode==='m'&&(!Number.isFinite(F)||!Number.isFinite(a)||a<=0)){__newtonClearPanels();ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'Force must be valid and acceleration must be greater than 0.':'合外力须为有效数值，加速度必须大于 0。')+'</p>');return;}
+  if(mode==='a'&&(!Number.isFinite(F)||!Number.isFinite(m)||m<=0)){__newtonClearPanels();ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'Force must be valid and mass must be greater than 0.':'合外力须为有效数值，质量必须大于 0。')+'</p>');return;}
   let rf,rm,ra;
   if(mode==='F'){rm=m;ra=a;rf=m*a;}
-  else if(mode==='m'){rf=F;ra=a;rm=F/a;if(rm<0){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'The calculated mass is negative; check the signs of force and acceleration.':'求出的质量为负，请检查力与加速度的方向符号。')+'</p>');return;}}
+  else if(mode==='m'){rf=F;ra=a;rm=F/a;if(rm<0){__newtonClearPanels();ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'The calculated mass is negative; check the signs of force and acceleration.':'求出的质量为负，请检查力与加速度的方向符号。')+'</p>');return;}}
   else {rf=F;rm=m;ra=F/m;}
-  if(!Number.isFinite(rf)||!Number.isFinite(rm)||!Number.isFinite(ra)){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'The result exceeds the representable range; check the input magnitude.':'结果超出可表示范围，请检查输入量级。')+'</p>');return;}
+  if(!Number.isFinite(rf)||!Number.isFinite(rm)||!Number.isFinite(ra)){__newtonClearPanels();ToolBox.setResult('result','<p style="color:var(--danger);">'+(__rangeEn?'The result exceeds the representable range; check the input magnitude.':'结果超出可表示范围，请检查输入量级。')+'</p>');return;}
   lastNewton={mode:mode,F:rf,m:rm,a:ra};
   const labels={F:__rangeEn?'Force F = m·a':'合外力 F = m·a',m:__rangeEn?'Mass m = F / a':'质量 m = F / a',a:__rangeEn?'Acceleration a = F / m':'加速度 a = F / m'};
   let rows;
