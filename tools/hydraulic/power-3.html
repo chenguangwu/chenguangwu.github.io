@@ -116,7 +116,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入流量、扬程、轴功率，计算水泵有效功率、运行效率与能耗（水的密度 ρ=1000kg/m³，g=9.81m/s²）">From flow, head and shaft power, compute pump effective power, operating efficiency and energy use and cost (water density 1000 kg/m3, g = 9.81 m/s2).</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">泵站效率与电耗（本页代码口径）：秒流量 qs=流量 q÷3600（m³/s）；有效功率 Pe=1000×9.81×qs×扬程 h÷1000（kW）；泵效率 η=Pe÷轴功率 P×100（%）；日耗电=P×24（kWh）、年耗电=P×年运行小时（kWh）、年电费=年耗电×电价（元）。校验：五项均须有效数值，流量、扬程、轴功率与年运行时间须大于 0，否则提示并中止。判据：η≥80 优秀、≥70 良好、≥60 合格、&lt;60 偏低（提示检查叶轮磨损密封泄漏），η&gt;90 提示核对轴功率输入是否偏小。</div>
+      <div class="formula-eq">泵站效率与电耗（本页代码口径）：秒流量 qs=流量 q÷3600（m³/s）；有效功率 Pe=1000×9.81×qs×扬程 h÷1000（kW）；泵效率 η=Pe÷轴功率 P×100（%）；电输入功率 Pin=轴功率 P÷电机及传动效率 ηm；日耗电=Pin×24、年耗电=Pin×年运行小时、年电费=年耗电×电价。校验：六项均须有效数值；q、h、P、年运行小时>0 且小时≤8760，电价≥0，ηm∈(0,1]。泵效率只评价水泵本体；电费按电输入估算，未含线路/变压器损耗。判据：η≥80 优秀、≥70 良好、≥60 合格、&lt;60 偏低（提示检查叶轮磨损密封泄漏），η&gt;90 提示核对轴功率输入是否偏小。</div>
       <p class="formula-desc">输入流量、扬程、轴功率，计算水泵有效功率、运行效率与能耗（水的密度 ρ=1000kg/m³，g=9.81m/s²）</p>
     </div>
     <div class="input-row">
@@ -124,6 +124,7 @@
 <label for="q">流量 Q (m³/h)</label><input type="number" id="q" value="360" step="any" enterkeyhint="done" placeholder="如 360"></div>
       <div><label for="h">扬程 H (m)</label><input type="number" id="h" value="30" step="any" enterkeyhint="done" placeholder="如 30"></div>
       <div><label for="p">轴功率 P (kW)</label><input type="number" id="p" value="50" step="any" enterkeyhint="done" placeholder="如 50"></div>
+      <div><label for="motor">电机及传动效率 ηm</label><input type="number" id="motor" value="0.9" min="0.01" max="1" step="0.01" enterkeyhint="done" placeholder="如 0.9"></div>
     </div>
     <div class="input-row">
       <div><label for="hours">年运行时间 (h)</label><input type="number" id="hours" value="4000" step="any" enterkeyhint="done" placeholder="如 4000"></div>
@@ -179,19 +180,22 @@ var lastResult='';
 function fmt(n,d){ if(typeof n!=='number'||!isFinite(n))return '—'; d=d==null?3:d;return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function getId(id){return parseFloat(document.getElementById(id).value);}
 function calc(){
-  var q=getId('q'),h=getId('h'),p=getId('p'),hours=getId('hours'),price=getId('price');
+  var q=getId('q'),h=getId('h'),p=getId('p'),hours=getId('hours'),price=getId('price'),motor=getId('motor');
   var resBox=document.getElementById('res');
-  var vals={q:q,h:h,p:p,hours:hours,price:price};
+  var vals={q:q,h:h,p:p,hours:hours,price:price,motor:motor};
   var err=[];
   for(var k in vals){if(isNaN(vals[k]))err.push(k);}
   if(err.length){resBox.innerHTML='<div class="tip-box tip-error">请输入有效的数字参数</div>';lastResult='';return;}
   if(q<=0||h<=0||p<=0){resBox.innerHTML='<div class="tip-box tip-error">流量、扬程、轴功率必须大于 0</div>';lastResult='';return;}
-  if(hours<=0){resBox.innerHTML='<div class="tip-box tip-error">年运行时间必须大于 0</div>';lastResult='';return;}
+  if(hours<=0||hours>8760){resBox.innerHTML='<div class="tip-box tip-error">年运行小时须在 1~8760 h 之间；超过 8760 请拆分为多年或核对</div>';lastResult='';return;}
+  if(price<0){resBox.innerHTML='<div class="tip-box tip-error">电价不能为负；0 表示不计电费</div>';lastResult='';return;}
+  if(motor<=0||motor>1){resBox.innerHTML='<div class="tip-box tip-error">电机及传动效率须在 (0,1] 之间</div>';lastResult='';return;}
   var qs=q/3600;
   var pe=1000*9.81*qs*h/1000;
   var eta=pe/p*100;
-  var dailyE=p*24;
-  var yearE=p*hours;
+  var pin=p/motor; // 电输入功率 = 轴功率 / 电机及传动效率
+  var dailyE=pin*24;
+  var yearE=pin*hours;
   var yearCost=yearE*price;
   var level,grade;
   if(eta>=80){level='优秀';grade='grade-excellent';}
@@ -201,8 +205,9 @@ function calc(){
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+fmt(pe,2)+'</div><div class="label">有效功率 Pe (kW)</div></div>'+
     '<div class="data-card"><div class="num" style="font-size:16px;"><span class="grade-tag '+grade+'">'+fmt(eta,2)+'%</span></div><div class="label">泵效率 η（'+level+'）</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(dailyE,1)+'</div><div class="label">日耗电量 (kWh)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(yearE,0)+'</div><div class="label">年耗电量 (kWh)</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(pin,2)+'</div><div class="label">电输入功率 (kW，轴功率/ηm)</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(dailyE,1)+'</div><div class="label">日耗电量 (kWh，按电输入)</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(yearE,0)+'</div><div class="label">年耗电量 (kWh，按电输入)</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+fmt(yearCost,0)+'</div><div class="label">年电费 (元)</div></div>'+
@@ -214,7 +219,7 @@ function calc(){
   if(eta>90){html+='<div class="tip-box tip-warn">效率超过 90%，请核对轴功率输入是否偏小</div>';}
   const __g4=html;try{ if(typeof eta==='number'&&isFinite(eta)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:eta,unit:'%',bands:[{"lo":80,"hi":null,"label":{"zh":"优秀","en":"Excellent"},"color":"#065F46"},{"lo":70,"hi":80,"label":{"zh":"良好","en":"Good"},"color":"#84CC16"},{"lo":60,"hi":70,"label":{"zh":"合格","en":"Acceptable"},"color":"#92400E"},{"lo":null,"hi":60,"label":{"zh":"偏低","en":"Low"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   resBox.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  lastResult='泵站效率计算\n有效功率 Pe = '+fmt(pe,2)+' kW\n泵效率 η = '+fmt(eta,2)+'%（'+level+'）\n日耗电量 = '+fmt(dailyE,1)+' kWh\n年耗电量 = '+fmt(yearE,0)+' kWh\n年电费 = '+fmt(yearCost,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元");
+  lastResult='泵站效率计算\n有效功率 Pe = '+fmt(pe,2)+' kW\n泵效率 η = '+fmt(eta,2)+'%（'+level+'）\n日耗电量（按电输入）= '+fmt(dailyE,1)+' kWh\n年耗电量（按电输入）= '+fmt(yearE,0)+' kWh\n年电费 = '+fmt(yearCost,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元");
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}

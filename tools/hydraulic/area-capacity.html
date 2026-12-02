@@ -137,7 +137,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入多组水位-面积数据，梯形法积分拟合水位-库容曲线，查询任意水位对应库容">Enter water-level/area pairs to fit a level-capacity curve by trapezoidal integration, and query the storage volume at any water level for reservoir operation and water-supply planning.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">梯形法累积库容 V = Σ (Aᵢ + Aᵢ₋₁)÷2 × |ΔHᵢ| 逐段累加；查询库容按相邻水位级线性插值 v = vᵢ₋₁ + t·(vᵢ − vᵢ₋₁)，t = (H − Hᵢ₋₁)÷(Hᵢ − Hᵢ₋₁)。校验：至少 2 组有效「水位 面积」数据（自动按水位升序排列），查询水位非法则提示。判据：查询水位超出数据范围时取端点库容并给出黄色警告。</div>
+      <div class="formula-eq">梯形法累积库容 V = Σ (Aᵢ + Aᵢ₋₁)÷2 × |ΔHᵢ| 逐段累加；区间内假定面积随水位线性变化，查询库容按二次积分 v = vᵢ₋₁ + Aᵢ₋₁·dx + (Aᵢ−Aᵢ₋₁)·dx²÷(2·dh)，dx=H−Hᵢ₋₁、dh=Hᵢ−Hᵢ₋₁（不是对累计库容线性插值）。校验：至少 2 组有效「水位 面积」数据（自动按水位升序排列），查询水位非法则提示。判据：查询水位超出数据范围时取端点库容并给出黄色警告。</div>
       <p class="formula-desc">输入多组水位-面积数据，梯形法积分拟合水位-库容曲线，查询任意水位对应库容</p>
     </div>
     <div class="input-row">
@@ -157,7 +157,7 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__area_capacityExport()">导出明细 CSV</button></div><div class="result-box" id="res"></div> <div id="area_capacityTable"></div> <div id="area_capacityDiff"></div> <div id="area_capacityChart"></div> <div id="area_capacityHist"></div>
-    <div class="info-box">💡 公式：梯形法 V<sub>i</sub> = V<sub>i-1</sub> + (A<sub>i</sub> + A<sub>i-1</sub>)/2 × (H<sub>i</sub> - H<sub>i-1</sub>)；任意水位采用线性插值</div>
+    <div class="info-box">💡 公式：梯形法 V<sub>i</sub> = V<sub>i-1</sub> + (A<sub>i</sub> + A<sub>i-1</sub>)/2 × (H<sub>i</sub> - H<sub>i-1</sub>)；任意水位按面积线性变化做二次积分（不是累计库容线性插值）</div>
     <!-- Formula & Standard References -->
     <div class="card" id="constRefBox">
       <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -200,7 +200,7 @@
         <li>水位数据需按从小到大排列，至少 2 组数据</li>
         <li>面积单位为 m²，库容单位为万 m³（1 万 m³ = 10000 m³）</li>
         <li>查询水位需在数据范围内，超出范围按端点值提示</li>
-        <li>本工具采用梯形法数值积分与线性插值，适用于库容曲线初步估算</li>
+        <li>本工具端点用梯形法、区间内按“面积随水位线性变化”做二次积分，适用于库容曲线初步估算</li>
       </ul>
     </div>
     <div style="margin-top:16px;">
@@ -251,8 +251,11 @@ function interp(vols,target){
   if(target>=vols[vols.length-1].h)return vols[vols.length-1].v;
   for(var i=1;i<vols.length;i++){
     if(target<=vols[i].h){
-      var t=(target-vols[i-1].h)/(vols[i].h-vols[i-1].h);
-      return vols[i-1].v+t*(vols[i].v-vols[i-1].v);
+      // 区间内假定面积随水位线性变化，库容为面积的二次积分：
+      // V = V0 + A0·dx + (A1−A0)·dx²/(2·dh)
+      var dh=vols[i].h-vols[i-1].h, dx=target-vols[i-1].h;
+      var a0=vols[i-1].a, a1=vols[i].a;
+      return vols[i-1].v + a0*dx + (a1-a0)*dx*dx/(2*dh);
     }
   }
   return vols[vols.length-1].v;

@@ -270,9 +270,10 @@ var lastResult='';
 function fmt(n,d){d=d==null?3:d;return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function getId(id){return parseFloat(document.getElementById(id).value);}
 function calc(){
-    var __ig=__tbInputGuard(['H', 'E', 'gamma', 'alpha', 'c', 't', 'beta', 'threshold', 'n'],["坝高 H (m)", "压缩模量 E (MPa)", "填筑容重 γ (kN/m³)", "竣工后沉降系数 α (×10⁻³)", "固结衰减系数 c (1/年)", "预测时间 t (年)", "面板挠度系数 β", "稳定判定阈值 (%)", "分段数 n"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-var H=getId('H'),E=getId('E'),gamma=getId('gamma'),alpha=getId('alpha'),c=getId('c'),t=getId('t'),beta=getId('beta'),threshold=getId('threshold'),n=parseInt(document.getElementById('n').value);
   var resBox=document.getElementById('res');
+  var __req=[['H','坝高 H (m)'],['E','压缩模量 E (MPa)'],['gamma','填筑容重 γ (kN/m³)'],['alpha','竣工后沉降系数 α (×10⁻³)'],['c','固结衰减系数 c (1/年)'],['t','预测时间 t (年)'],['beta','面板挠度系数 β'],['threshold','稳定判定阈值 (%)'],['n','分段数 n']];
+  for(var __i=0;__i<__req.length;__i++){var __el=document.getElementById(__req[__i][0]);if(!__el||String(__el.value).trim()===''){resBox.innerHTML='<div class="tip-box tip-error">请填写'+__req[__i][1]+'；0 是合法输入，不会被当作未填写。</div>';lastResult='';return;}}
+var H=getId('H'),E=getId('E'),gamma=getId('gamma'),alpha=getId('alpha'),c=getId('c'),t=getId('t'),beta=getId('beta'),threshold=getId('threshold'),n=parseInt(document.getElementById('n').value);
   var vals={H:H,E:E,gamma:gamma,alpha:alpha,c:c,t:t,beta:beta,threshold:threshold};
   var err=[];
   for(var k in vals){if(isNaN(vals[k]))err.push(k);}
@@ -315,16 +316,16 @@ var H=getId('H'),E=getId('E'),gamma=getId('gamma'),alpha=getId('alpha'),c=getId(
   var tStable=-Math.log(1-thrRatio)/c;
 
   // t时刻沉降完成比例
-  var completion=St/Sinf*100;
+  var completion=Sinf>0?St/Sinf*100:null;
 
   // 面板挠度
   var faceDefl=St*beta;
 
   // 年平均沉降速率 (竣工后前t年)
-  var avgRate=t>0?St/t*1000:0; // mm/年
+  var avgRate=(t>0&&Sinf>0)?St/t*1000:null; // mm/年；最终沉降或时段为 0 时速率不适用
 
   // 判断是否达标
-  var postOK=ratePost<=0.5;
+  var postOK=Sinf>0&&ratePost<=0.5;
   var totalOK=rateTotal<=1.0;
 
   var html='<div class="data-grid">'+
@@ -335,9 +336,9 @@ var H=getId('H'),E=getId('E'),gamma=getId('gamma'),alpha=getId('alpha'),c=getId(
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num" style="font-size:16px;"><span class="grade-tag '+(totalOK?'grade-excellent':'grade-fail')+'">'+fmt(rateTotal,3)+'</span></div><div class="label">总沉降率 (%)</div></div>'+
-    '<div class="data-card"><div class="num" style="font-size:16px;"><span class="grade-tag '+(postOK?'grade-excellent':'grade-fail')+'">'+fmt(ratePost,3)+'</span></div><div class="label">竣工后沉降率 (%)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(completion,1)+'</div><div class="label">t时刻完成度 (%)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(avgRate,2)+'</div><div class="label">年均沉降速率 (mm/年)</div></div>'+
+    '<div class="data-card"><div class="num" style="font-size:16px;"><span class="grade-tag '+(Sinf<=0?'grade-na':(postOK?'grade-excellent':'grade-fail'))+'">'+(Sinf<=0?'不适用':fmt(ratePost,3))+'</span></div><div class="label">竣工后沉降率 (%)</div></div>'+
+    '<div class="data-card"><div class="num">'+(completion===null?'不适用':fmt(completion,1))+'</div><div class="label">t时刻完成度 (%)'+(completion===null?'（最终沉降为0）':'')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+(avgRate===null?'不适用':fmt(avgRate,2))+'</div><div class="label">年均沉降速率 (mm/年)'+(avgRate===null?'（最终沉降/时段为0）':'')+'</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+fmt(tStable,1)+'</div><div class="label">沉降稳定时间 (年)</div></div>'+

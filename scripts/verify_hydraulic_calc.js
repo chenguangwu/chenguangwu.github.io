@@ -308,10 +308,8 @@ const CASES = [
     slug: "hydraulic/assessor-33",
     inputs: { sv_p: "40", sv_t: "6", sv_load: "75", sv_save: "25" },
     clicks: ["calcSave();document.getElementById('qt').value=document.getElementById('res').innerHTML;"],
-    expect: ["240.0", "180.0", "18000"],
-    ref: "定频日耗电 = P×t = 40×6 = 240.0 kWh；变频日耗电 = 240×(1−25%) = 180.0 kWh；日节电 = 60.0 kWh；"
-     + "年节电 = 60×300 = 18000 kWh；年减排 CO₂ = 18000×0.785 = 14130 kg。默认态"
-     + "（22kW/8h/35%）为 176.0 / 114.4 / 61.6 / 18480，全不命中。",
+    expect: ["180.0", "135.0", "13500"],
+    ref: "定频日耗电 = 40×75%×6 = 180.0 kWh；变频 = 180×(1−25%) = 135.0 kWh；日节电 45 kWh；年节电 13,500 kWh。负载率现已进入基线。默认（22kW/8h/60%）为 105.6/68.64，不命中。",
   },
   {
     // 非法输入保护：qt=0 ≤ 0 走校验分支，res 被改写为提示（默认态 res 是节能链结果，天然不同档）
@@ -350,8 +348,8 @@ const CASES = [
   {
     slug: "hydraulic/assessor-22",
     inputs: { flow: "0.15", oldFlow: "0.25", uses: "60", duration: "40", people: "5" },
-    expect: ["17.3 L/天", "28.8 L/天", "4205 L/年"],
-    ref: "注入非默认(默认 flow=0.12/old=0.20/uses=50/duration=30/people=4)：日均用水量（新）= 0.15×60×40×… ⇒ 17.3 L/天；旧器具 = 28.8 L/天；日均节水 11.5 L/天 ⇒ 年节水量 4205 L/年。默认态 12.0/20.0/2920 均不命中。"
+    expect: ["360.0 L/天", "600.0 L/天", "87600 L/年"],
+    ref: "注入非默认(默认 flow=0.12/old=0.20/uses=50/duration=30/people=4)：0.15 L/s×40 s×60 次=360 L/天；旧器具 0.25×40×60=600 L/天；日均节水 240 L ⇒ 年节水量 87,600 L/年。旧实现多乘 60/1000 得到 19.2/36.0，故不命中。默认 0.12×30×50=180 L/天。"
   },
   {
     slug: "hydraulic/dam-stability",
@@ -817,7 +815,8 @@ const CASES = [
       "sv_save": "42"
     },
     "expect": [
-      "336.0 定频日耗电 (kWh) 194.9 变频日耗电 (kWh) 141.1 日节电量"
+      "141.1 定频日耗电（按负载率 42%）",
+      "59.3 日节电量"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"qt\":\"42\",\"qa\":\"42\",\"tt\":\"42\",\"ta\":\"42\",\"rc_m\":\"42\",\"rc_h\":\"42\",\"rc_t\":\"42\",\"rc_eta\":\"42\",\"sv_p\":\"42\",\"sv_t\":\"42\",\"sv_load\":\"42\",\"sv_save\":\"42\"}，输出区含「336.0 定频日耗电 (kWh) 194.9 变频日耗电 (kWh) 141.1 日节电量」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -957,7 +956,8 @@ const CASES = [
       "A2": "42"
     },
     "expect": [
-      " A₁v₁/A₂ 1764.0"
+      "出口流速 v₂ = A₁v₁/A₂（负值表示反向流）",
+      "1764.0"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"A1\":\"42\",\"v1\":\"42\",\"A2\":\"42\"}，输出区含「 A₁v₁/A₂ 1764.0」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1004,7 +1004,8 @@ const CASES = [
       "inAlpha": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n42\n42\n-1762.236 不满足\n0.084 不满足\n363.40 kN\n8652.4"
+      "-1762.236 不满足",
+      "含扬压力"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"inH\":\"42\",\"inB\":\"42\",\"inRho\":\"42\",\"inHw\":\"42\",\"inF\":\"42\",\"inAlpha\":\"42\"}，输出区含「42\n42\n42\n42\n42\n42\n-1762.236 不满足\n0.084 不满…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。（Ko 随抗倾力矩臂修正 B/3→2B/3 由 0.042 更新为 0.084）"
   },
@@ -1147,7 +1148,9 @@ const CASES = [
       "pos": "rod"
     },
     "expect": [
-      "(h) 选型理由：超高压需组合密封，含导向环防偏磨 介质相容性：水/水乙二醇 对应推荐 PU 聚氨酯（优选）/ NBR 估算寿命 2,304 h 较短（较短，需频繁维护），工况恶劣，建议加强润滑与过滤，定期检查更换 42"
+      "水/水乙二醇",
+      "2,304",
+      "较短"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"p\":\"42\",\"t\":\"42\",\"v\":\"42\",\"medium\":\"water\",\"pos\":\"rod\"}，输出区含「(h) 选型理由：超高压需组合密封，含导向环防偏磨 介质相容性：水/水乙二醇 对…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1160,7 +1163,9 @@ const CASES = [
       "S": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n78.305"
+      "78.305 m³/s",
+      "1.8644",
+      "0.044"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\",\"A\":\"42\",\"R\":\"42\",\"S\":\"42\"}，输出区含「42\n42\n42\n42\n78.305」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1328,7 +1333,8 @@ const CASES = [
       "ir": "42"
     },
     "expect": [
-      "Pa) 响应频率 42.0 Hz 高于系统带宽 24.25 Hz，系统可能失稳。建议增大缸径、提高供油压力或减小负载质量\n暂无计算记录"
+      "简化频率比较不通过",
+      "不代表闭环系统稳定"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"m\":\"42\",\"L\":\"42\",\"f\":\"42\",\"ps\":\"42\",\"be\":\"42\",\"ir\":\"42\"}，输出区含「Pa) 响应频率 42.0 Hz 高于系统带宽 24.25 Hz，系统可能失稳。…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1531,8 +1537,40 @@ const CASES = [
   { slug:"hydraulic/calc-speed", inputs:{"bore":"100","rod":"20","stroke":"300","P":"0.6","load":"100","port":"10","eff":"0.8","cush":"20"}, expect:["末端动能（分别核算）","按较大值","拉回"], ref:"推进/拉回速度不同，旧实现用算术平均速度算唯一动能，会低估较快行程的末端动能。修复后分别输出推进与拉回动能，并按较大值校核缓冲。" },
   { slug:"hydraulic/speed-pressure", inputs:{"D":"100","rod":"50","F":"30","F2":"60","v":"50","L":"500","k":"1.2"}, expect:["拉程压力 p₂ (MPa)","15.28","泵出口压力（按拉程最大+1.5 MPa）"], ref:"F₂=60 kN、A₂=58.90 cm² ⇒ p₂≈15.28 MPa，高于推程 4.58 MPa；旧实现泵压固定按推程 4.58+1.5，严重偏低。修复后按 max(p₁,p₂)+1.5 选泵。" },
   { slug:"hydraulic/speed-pressure", inputs:{"D":"100","rod":"50","F":"30","F2":"-5","v":"50","L":"500","k":"1.2"}, expect:["拉程负载须为空（沿用推程）或大于 0 的有限数值"], ref:"负拉程负载无物理意义；修复后拒绝并提示留空沿用推程。" },
-  { slug:"hydraulic/cycle-19", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/cycle-19.html','utf8');document.getElementById('statGrid').innerHTML=(h.indexOf('请填写元件名称/编号')>=0&&h.indexOf('请选择上次维护日期')>=0&&h.indexOf('已添加：')>=0)?'CYCLEMSG OK':'CYCLEMSG BAD';"], expect:["CYCLEMSG OK"], ref:"旧实现缺名称/日期调用无参 i18nText() 返回空串，添加操作无反馈；源码守卫锁三条具体提示。" }
-];;;
+  { slug:"hydraulic/cycle-19", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/cycle-19.html','utf8');document.getElementById('statGrid').innerHTML=(h.indexOf('请填写元件名称/编号')>=0&&h.indexOf('请选择上次维护日期')>=0&&h.indexOf('已添加：')>=0)?'CYCLEMSG OK':'CYCLEMSG BAD';"], expect:["CYCLEMSG OK"], ref:"旧实现缺名称/日期调用无参 i18nText() 返回空串，添加操作无反馈；源码守卫锁三条具体提示。" },
+  { slug:"hydraulic/qudao-buchong-buyu-liusu", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/qudao-buchong-buyu-liusu.html','utf8');document.getElementById('res').innerHTML=(h.indexOf('输入：不冲流速阈值 vmax')>=0&&h.indexOf('输入：不淤流速阈值 vmin')>=0&&h.indexOf('适用前提')>=0)?'QEXP OK':'QEXP BAD';"], expect:["QEXP OK"], ref:"导出表须带 R、S、n、vmax、vmin 五项输入及适用前提，脱离页面仍可复算；源码守卫锁新增行。" },
+  { slug:"hydraulic/assessor-22", inputs:{"flow":"0.12","oldFlow":"0.2","uses":"50","duration":"30","people":"4"}, expect:["180.0 L/天","300.0 L/天"], ref:"0.12 L/s×30 s×50 次=180 L/天；旧实现额外乘 60/1000 得 10.8 L/天，偏低 16.7 倍。默认即此工况，故用两条日用水量锚点。" },
+  { slug:"hydraulic/area-capacity", inputs:{"data":"0 0\n10 100","target":"5"}, expect:["0.01 查询库容 (万m³)","0.05 自最低测点起算库容 (万m³)"], ref:"面积 0→100 随水位线性、深度 10，5 m 处积分应为 125 m³（0.0125 万m³≈0.01）；旧实现线性插值为 250 m³。默认数据不同 ⇒ 不命中。" },
+  { slug:"hydraulic/dam-stability", inputs:{"inH":"3","inB":"3","inRho":"25","inHw":"3","inF":"0.6","inAlpha":"0.8"}, expect:["含扬压力","计入扬压力力矩"], ref:"扬压力 U 的合力距坝趾 2B/3，必须计入倾覆力矩；旧实现只算水平水压力，Ko 与折减系数 α 无关，会高估抗倾安全度。" },
+  { slug:"hydraulic/dam-stability", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/dam-stability.html','utf8');document.getElementById('res').innerHTML=(h.indexOf('MO=P*(hw/3)+U*(2*B/3)')>=0)?'DAMU OK':'DAMU BAD';"], expect:["DAMU OK"], ref:"源码守卫锁倾覆力矩必须包含 U×(2B/3)，防止后续重构又漏掉扬压力力矩。" },
+  { slug:"hydraulic/ratio-24", inputs:{"m":"800","L":"150","f":"8","ps":"16","be":"800","ir":"12"}, expect:["简化频率比较（非闭环稳定结论）","不代表闭环系统稳定或余量充足"], ref:"仅比较响应频率与估算带宽不足以证明闭环稳定；旧实现直接宣称「系统稳定、余量充足」。修复后标注为简化比较并提示需阻尼/相位裕度/阀动态分析。" },
+  { slug:"hydraulic/daohongxi-shuitousunshi-maishen", inputs:{"v":"2.0","D":"1.0","L":"50","lam":"0.025","zeta":"1.5","margin":"0.3"}, expect:["所需进出口水位差（损失+裕量，不是埋深）","0.86","不计算埋深"], ref:"总损失 0.5607+0.3=0.86 m 是所需水位差，不是埋深；页面无河床高程/覆土输入。旧实现直接称建议最小埋深并宣称按地形估算。" },
+  { slug:"hydraulic/speed-pressure", inputs:{"D":"80","rod":"40","F":"200","v":"50","L":"500","k":"1.2"}, expect:["无可用标准等级（>40 MPa）","不能推荐标准压力等级","不能用 40 MPa 溢流阀调定值"], ref:"F=100 kN、A₁=50.27 cm² ⇒ p₁≈23.9 MPa，加 1.5 得泵压 25.4，仍在系列内；需要更超限的负载。改用 F=200 kN ⇒ p₁≈47.7+1.5=49.2>40，旧实现回退 40 MPa 并建议溢流阀调 40，无法满足。此用例改 F=200。" },
+  { slug:"hydraulic/flow", inputs:{"weirType":"practical","b":"20","h":"3.0","m":"0.49","eps":"0.95","sigma":"1.0"}, expect:["按堰上水头估算的等效流速 (m/s)","不是实际上游行近流速"], ref:"q/H₀ 只是按堰上水头的等效估算；没有上游过水断面，不能称实际行近流速。修复后标签与复制文本均明确口径。" },
+  { slug:"hydraulic/minor-head-loss", inputs:{"K":"0","v":"3","g":"9.81","fitList":"90°弯头,0.9,4\n闸阀全开,0.15,2"}, expect:["1.789 m","管件组合合计","适用前提：同径、恒定流"], ref:"Σζ=0.9×4+0.15×2=3.9；h=3.9×3²/(2×9.81)=1.789 m。旧工具只接受单个 K，无法逐项合计。K=0 合法，组合行仍输出。" },
+  { slug:"hydraulic/minor-head-loss", inputs:{"K":"0.5","v":"3","g":"9.81","fitList":"弯头,0.9"}, expect:["须为「名称,ζ,数量」"], ref:"管件行缺数量应明确报错并停止，不可静默忽略；默认清单为空 ⇒ 不命中。" },
+  { slug:"hydraulic/mianbanduishibachenjiangyuce", inputs:{"H":"100","E":"50","gamma":"20","alpha":"0","c":"0.5","t":"10","beta":"0.4","threshold":"90","n":"10"}, expect:["最终沉降为0","不适用"], ref:"α=0 ⇒ 最终沉降 0，完成度 0/0 无定义，平均速率也无意义；旧实现输出 0%/0 并给稳定判断。修复后标不适用。" },
+  { slug:"hydraulic/flow-rate", inputs:{"pipeD":"-1","pipeV":"1.5"}, expect:["不会沿用旧结果","—"], ref:"负管径或 0 旧实现直接 return，上一轮结果与复制缓存仍在；修复后清空结果并提示，0 不作为合法管径。清空场景同路径。" },
+  { slug:"hydraulic/flow-rate", inputs:{"chB":"2","chH":"1.2","chM":"-1","chN":"0.014","chI":"0.0005"}, clicks:["setMode('channel',document.getElementById('tabbtn-channel'))"], expect:["边坡系数 m 须 ≥0","已清除旧结果"], ref:"负边坡无物理意义，旧实现未校验 m；修复后拒绝并清空结果。" },
+  { slug:"hydraulic/power-3", inputs:{"q":"360","h":"30","p":"50","hours":"5000","price":"0.6","motor":"0.8"}, expect:["62.50","1500.0","312500"], ref:"Pin=50/0.8=62.5 kW；日耗=62.5×24=1500.0 kWh；年耗=62.5×5000=312500 kWh；电费=187500。旧页直接用轴功率 50 计电耗，低估 25%。" },
+  { slug:"hydraulic/power-3", inputs:{"q":"360","h":"30","p":"50","hours":"9000","price":"0.6","motor":"0.9"}, expect:["1~8760"], ref:"年运行小时超过 8760 应拦截，不能按 9000 h 直接算年电费。" },
+  { slug:"hydraulic/calc-2", inputs:{"Q":"36","ds":"100","Ls":"10","zetas":"2","dd":"80","Ld":"20","zetad":"1.5","lambda":"0"}, expect:["明确输入 0","无沿程损失"], ref:"λ 明确输入 0 应保留为 0 并注明按无沿程损失估算；旧实现 `||0.02` 会把 0 静默改成 0.02。" },
+  { slug:"hydraulic/calc-2", inputs:{"Q":"36","ds":"100","Ls":"-5","zetas":"2","dd":"80","Ld":"20","zetad":"1.5","lambda":"0.02"}, expect:["不能为负"], ref:"负管长会算出负损失，必须拒绝；默认输入均为正，不命中该提示。" },
+  { slug:"hydraulic/yeyayouxiangsheji", inputs:{"q":"100","p":"14","eta":"0.8","dt":"20","k":"15","vm":"3","fill":"80"}, expect:["5.83","29.17"], ref:"Ph=14×100/60=23.33 kW；Pin=23.33/0.8=29.17 kW；H=(29.17−23.33)=5.83 kW。旧实现 H=Ph×(1−η)=4.67 kW，低估 20%。" },
+  { slug:"hydraulic/rectangular-weir", inputs:{"Cd":"0.62","b":"2","H":"0","g":"9.81"}, expect:["无溢流","0.0000"], ref:"H=0 是合法零流量，应输出 Q=0 并注明无溢流；旧输入守卫可能把 0 当缺项。" },
+  { slug:"hydraulic/rectangular-weir", inputs:{"Cd":"-0.62","b":"2","H":"0.3","g":"9.81"}, expect:["须大于 0"], ref:"负流量系数会算出负流量，必须拒绝；默认 Cd=0.62 不命中。" },
+  { slug:"hydraulic/calc-protection", inputs:{"L":"100","v":"1","ts":"1","a":"1200","h0":"0","d":"200"}, expect:["不适用（初始水头为0","20.39"], ref:"h0=0 时 ΔH/h0 无定义，旧页显示 0% 并判可控；修复后百分比不适用，但 ΔH=2×100×1/(9.81×1)=20.39 m 保留。" },
+  { slug:"hydraulic/manning-flow", inputs:{"n":"0.001","A":"2","R":"0.5","S":"0.001"}, expect:["0.005~0.5","核对渠道材质"], ref:"n=0.001 超出常见范围但公式仍可算；给出核对提示而非静默接受。默认 n=0.013 不命中。" },
+  { slug:"hydraulic/calc-26", inputs:{"b":"2","h":"1.5","m":"1.5","s":"-1","n":"0.025"}, expect:["无效参数不会保存到历史"], ref:"负底坡必须同时阻断计算与历史写入，避免最近计算被污染。" },
+  { slug:"hydraulic/minor-head-loss", inputs:{"K":"1","v":"2","g":"10","fitList":""}, expect:["2.000","ρ=1000"], ref:"hL=1×2²/(2×10)=0.2 m；Δp=ρg·hL=1000×10×0.2/1000=2.000 kPa。旧页固定 9.81 得 1.962 kPa，与可编辑 g 不一致。" },
+  { slug:"hydraulic/pump-power", inputs:{"rho":"-1000","g":"9.81","Q":"0.05","H":"20","eta":"0.75"}, expect:["须大于 0"], ref:"负密度会算出负轴功率，必须拒绝；默认 ρ=1000 不命中。" },
+  { slug:"hydraulic/calc-flow-1", inputs:{"v0":"50","v1":"4","v2":"96","v3":"0.5","v4":"2","v5":"1","v6":"0","v7":"0"}, expect:["0–95%","不会静默按 95%"], ref:"真空度 96% 超出模型范围，旧实现 Math.min(95,..) 静默截断且输入框仍显示 96；修复后明确拒绝。" },
+  { slug:"hydraulic/calc-flow-1", inputs:{"v0":"50","v1":"2.5","v2":"70","v3":"0.5","v4":"2","v5":"1","v6":"0","v7":"0"}, expect:["吸盘数量须为正整数"], ref:"吸盘数量 2.5 无物理意义，必须拦截。" },
+  { slug:"hydraulic/continuity-pipe", inputs:{"A1":"0.1","v1":"-2","A2":"0.2"}, expect:["-1.00 m/s","负值表示反向流"], ref:"入口流速 -2 m/s 为反向流，A1/A2=0.5 ⇒ v2=-1.00 m/s；旧实现 v1≥0 直接拒绝，符号规则不明确。" },
+  { slug:"hydraulic/velocity-from-flow", inputs:{"Q":"0","A":"0.05"}, expect:["无定义（v=0）","0.00 m/s"], ref:"Q=0 是合法零流速，倒数 1/0 无定义；旧实现 1/max(0,1e-9)=1e9 显示巨大有限值。" },
+  { slug:"hydraulic/velocity-from-flow", inputs:{"Q":"-0.1","A":"0.05"}, expect:["-2.00 m/s","-0.500000"], ref:"Q=-0.1 表示反向流，v=-2.00 m/s，1/v=-0.500000；旧实现拒绝负流量。" },
+  { slug:"hydraulic/lifespan", inputs:{"p":"21","t":"-40","v":"0.5","medium":"phosphate","pos":"rod"}, expect:["超出所选材料","无确定推荐"], ref:"磷酸酯介质选 FKM，但 -40℃ 低于其 -20℃ 下限；旧实现只查上限，仍给出确定材料。修复后标越界且不输出确定选型。" }
+];;;;;;;;;;
 
 // ---------------------------------------------------------------- main
 async function main() {
