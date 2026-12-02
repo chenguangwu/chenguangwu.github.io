@@ -1172,6 +1172,13 @@ const CASES = [
     ref: "IT-N527 复核重做：缩进 4 空格的围栏状行按 CommonMark 是缩进代码块内容，不得关闭围栏。旧实现 fm 允许任意 \\s* 前导空白，会提前闭围栏并误报后续行。现限制前导空白 ≤3 ⇒ 0 问题；默认示例含多个待整改项，不命中。"
   },
   {
+    slug: "it/markdown-lint",
+    inputs: { src: "# constructor\n\n# constructor" },
+    clicks: ["calcTool();var r=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='MDCONS '+(r.indexOf('标题重复')>=0&&r.indexOf('constructor')>=0?'OK':'BAD');"],
+    expect: ["MDCONS OK"],
+    ref: "继承属性名标题计数：heads 改为 Object.create(null)，连续两行 # constructor 应被报告为重复标题；旧普通对象取到继承的 constructor 函数，计数变 NaN、不满足 >1 而漏报。默认示例不含 constructor ⇒ 判别。"
+  },
+  {
     slug: "it/kubernetes-yaml-generator",
     inputs: { name: "web", port: "80", replicas: "2" },
     clicks: ["var ims=['[nginx]','&foo','*alias','{a}','a//b','nginx:latest:bad'];var rs=[];for(var i=0;i<ims.length;i++){document.getElementById('image').value=ims[i];calcTool();rs.push(String(document.getElementById('result').innerHTML).indexOf('不是合法的容器镜像引用')>=0?'REJECT':'ACCEPT');}document.getElementById('__tbProbe').textContent='K8='+rs.join('|');"],
@@ -1191,6 +1198,20 @@ const CASES = [
     clicks: ["calcTool();document.getElementById('__tbProbe').textContent='K8='+String(document.getElementById('result').innerHTML);"],
     expect: ["image: 'ghcr.io/team/app:1.2.3'"],
     ref: "IT-N528 复核重做：带 registry 主机、多段路径与语义化 tag 的合法镜像必须仍可生成清单，且被引号正确包裹。白名单校验与引号化不得误伤正常镜像；默认 nginx:latest 不命中。"
+  },
+  {
+    slug: "it/kubernetes-yaml-generator",
+    inputs: { name: "web", image: "nginx:latest", port: "80", replicas: "0" },
+    clicks: ["calcTool();document.getElementById('__tbProbe').textContent='K8='+String(document.getElementById('result').innerHTML);"],
+    expect: ["replicas: 0"],
+    ref: "副本数口径：合法的零副本 Deployment 必须保留 replicas: 0，修复前 Math.max(1, Math.floor(...)) 会把 0 静默改成 1。默认 replicas=2 不命中该串。"
+  },
+  {
+    slug: "it/kubernetes-yaml-generator",
+    inputs: { name: "web", image: "nginx:latest", port: "80", replicas: "2.5" },
+    clicks: ["calcTool();document.getElementById('__tbProbe').textContent='K8='+String(document.getElementById('result').innerHTML);"],
+    expect: ["副本数须为非负整数"],
+    ref: "副本数口径：小数副本（2.5）不是合法 Deployment 副本数，须明确报错且不生成基于取整值的清单；修复前 Math.floor 静默改写为 2。负数与空值同走该校验。默认 replicas=2 合法不产生该提示。"
   },
   {
     slug: "it/json-path",
@@ -1627,6 +1648,24 @@ const CASES = [
     clicks: ["calcText()"],
     expect: ["0cc175b9c0f1b6a831c399e269772661", "92eb5ffee6ae2fec3ad71c777531578f"],
     ref: "逐行批量分支（勾选 lineMode）：'a' → 0cc175b9c0f1b6a831c399e269772661、'b' → 92eb5ffee6ae2fec3ad71c777531578f（RFC 1321 单字符向量）。默认态未勾选 lineMode，逐行表 display:none，两串均不出现；整段 'a\\nb' 的摘要也不是这两串。",
+  },
+  {
+    slug: "it/md5",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/md5.html','utf8');var ok=/onchange=\"handleFile\\(this\\.files\\[0\\]\\);this\\.value=''\"/.test(h)&&h.indexOf('8 MiB 分块')>=0;document.getElementById('__tbProbe').textContent='MD5FILE '+(ok?'OK':'BAD');"],
+    expect: ["MD5FILE OK"],
+    ref: "同文件可重选：change 派发后清空 fileInput.value，再次选择同一文件能重新触发；文案与实现一致为 8 MiB 分块读取（旧版声称整份读入内存）。"
+  },
+  {
+    slug: "it/md5",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/md5.html','utf8');var ok=h.indexOf('new TextEncoder().encode(s)')>=0&&/getElementById\\('hmacResult'\\)\\.textContent=__md5T\\('计算失败/.test(h);document.getElementById('__tbProbe').textContent='MD5HMAC '+(ok?'OK':'BAD');"],
+    expect: ["MD5HMAC OK"],
+    ref: "HMAC 孤立代理码元：__md5Utf8Bin 在 URIError 后回退 TextEncoder 替换 U+FFFD；calcHmac 异常兜底把旧摘要替换为失败提示，不再保留可复制的旧摘要。"
+  },
+  {
+    slug: "it/md5",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/md5.html','utf8');var nameGuard=/file\\.name/.test(h)&&h.indexOf('ToolBox.escHtml(file.name)')>=0;document.getElementById('__tbProbe').textContent='MD5NAME '+(nameGuard?'OK':'BAD');"],
+    expect: ["MD5NAME OK"],
+    ref: "文件名仅做 HTML 转义展示，不按 NaN/Infinity 数值判定；NaN.txt / Infinity.txt 等合法文件名不会被提前数值守卫拒绝。"
   },
   {
     slug: "it/sha",
@@ -4160,6 +4199,33 @@ const CASES = [
     ref: "MAC 的三种规范书写（冒号/连字符/点分）＋ OUI 与 NIC 拆分随输入变化；默认示例地址不同。",
   },
   {
+    slug: "it/mac-lookup",
+    inputs: { macInput: "00:11:22:33:44:55Z" },
+    expect: ["仅接受十六进制 0-9/A-F 与 : - . 分隔符"],
+    ref: "MAC 非法字符预检：尾部带字母 Z 的地址不能被先剥离分隔符再当合法 MAC 查询；须在字符预检即拒绝并给出规范示例。修复前 cleanMac 直接删掉非十六进制字符，12 位十六进制会通过长度与正则校验去查厂商库。默认示例为合法地址不产生该串。",
+  },
+  {
+    slug: "it/json-to-yaml",
+    inputs: { input: '{"id":1234567890123456789012345}' },
+    clicks: ["doYaml()"],
+    expect: ["1234567890123456789012345", "超出安全整数范围"],
+    ref: "大数保真：超过 Number.MAX_SAFE_INTEGER 的整数不能被 JSON.parse 舍入后再输出；数字先替换占位符、解析后按原始词法回填，并给出精度告警。默认样例为普通小整数不产生该串。"
+  },
+  {
+    slug: "it/json-to-yaml",
+    inputs: { input: '{"a":1e-400,"b":1e400}' },
+    clicks: ["doYaml()"],
+    expect: ["1e-400", "1e400"],
+    ref: "极值往返：1e-400 下溢为 0、1e400 上溢为 Infinity 都会丢信息；按原始词法回填，输出保留科学计数法原词法。默认样例不含极值。"
+  },
+  {
+    slug: "it/json-to-yaml",
+    inputs: { input: '{"name":' },
+    clicks: ["doYaml()"],
+    expect: ["❌"],
+    ref: "失败态不残留旧结果：非法 JSON 转换失败时输出区清空，复制按钮不再读到上一次成功的 YAML；错误提示落到 err 区。合法默认样例不出现 ❌。"
+  },
+  {
     slug: "it/phone-parser",
     inputs: { phone: "13900139000", cc: "86" },
     clicks: ["calcTool()"],
@@ -6448,6 +6514,12 @@ const CASES = [
   },
   {
     slug: "it/markdown-table-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/markdown-table-generator.html','utf8');var old=h.indexOf('取不到时用')>=0;var ok=!old&&h.indexOf('缺失的列留空')>=0&&h.indexOf('自动扩展')>=0;document.getElementById('__tbProbe').textContent='MTDOC '+(ok?'OK':'BAD');"],
+    expect: ["MTDOC OK"],
+    ref: "工作原理说明对齐现有实现：缺失列留空、超设定行列自动扩展（超 20/50 上限报错）；旧「取不到用 C 加列序号」「非法时取 1」「换行换成空格」表述已移除。"
+  },
+  {
+    slug: "it/markdown-table-generator",
     clicks: ["var q=String.fromCharCode(34);var r=parseCsvLine(q+'x'+q+'y,1',2,false);document.getElementById('__tbProbe').textContent='MDCLOSE '+((r.error&&r.error.indexOf('第 2 行第 4 列')>=0)?'OK':'FAIL:'+r.error);"],
     expect: ["MDCLOSE OK"],
     ref: "Markdown 闭合引号后多余字符：旧实现静默拼成 `xy`，现返回「第 2 行第 4 列：引号闭合后只能接逗号或行尾」。"
@@ -6934,6 +7006,18 @@ const CASES = [
     ref: "RFC 7519 NumericDate：exp=0 合法且已过期。第801批改为在标准声明检查表展示（不再把状态塞进原始 Payload），表中出现「已过期」。默认样例 exp 在未来，不命中。",
   },
   {
+    slug: "it/jwt-parser",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-parser.html','utf8');var i=h.indexOf('function verifySignature()');var seg=h.slice(i,h.indexOf('var __verifyRequest'));var ok=seg.indexOf('Array.isArray(headerObj)')>=0&&seg.indexOf('不支持验签')>=0&&seg.indexOf('!/^HS')<seg.indexOf('declaredAlg !== alg');document.getElementById('__tbProbe').textContent='JPALG '+(ok?'OK':'BAD');"],
+    expect: ["JPALG OK"],
+    ref: "验签：头部须为 JSON 对象（拒绝数组/null/字符串）；非 HS 算法先走「浏览器本地不支持」分支（不再提示切换到下拉不存在的算法），再比对所选算法是否一致。"
+  },
+  {
+    slug: "it/jwt-parser",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-parser.html','utf8');var i=h.indexOf('function checkClaims()');var seg=h.slice(i,h.indexOf('function refreshJwtClock'));var ok=seg.indexOf('Date.now() / 1000')>=0&&seg.indexOf('badTime')>=0&&seg.indexOf('JSON.parse(base64UrlDecode(parts[0]))')>=0;document.getElementById('__tbProbe').textContent='JPCLAIM '+(ok?'OK':'BAD');"],
+    expect: ["JPCLAIM OK"],
+    ref: "声明检查：按小数秒比较 exp/nbf（不再 Math.floor 截断整秒）；非数值时间声明给出「无效时间声明」告警；头部解析无效时清空声明表，定时刷新不再恢复旧声明。"
+  },
+  {
     slug: "it/php-escape",
     inputs: { input: 'a"b', mode: "double" },
     clicks: ["esc()"],
@@ -6960,6 +7044,12 @@ const CASES = [
     clicks: ["decodeJwt()"],
     expect: ["Token已过期"],
     ref: "RFC 7519 NumericDate：exp=0 是合法且已过期（1970-01-01T00:00:00Z），不得按 truthy 跳过。header/`payload`（`{\"exp\":0}`）base64url 去填充 + 空签名；默认样例 exp 在未来，不含「已过期」。",
+  },
+  {
+    slug: "it/jwt-debugger",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-debugger.html','utf8');var i=h.indexOf('async function generateJwt()');var seg=h.slice(i,h.indexOf('function simpleHmac'));var ok=seg.indexOf('Array.isArray(parsed)')>=0&&seg.indexOf('typeof parsed')>=0&&/outEl\.value = ''/.test(seg);document.getElementById('__tbProbe').textContent='JWTOBJ '+(ok?'OK':'BAD');"],
+    expect: ["JWTOBJ OK"],
+    ref: "生成载荷类型校验：JSON.parse 后必须为非 null、非数组的 JSON 对象；数组/null/字符串拒绝并清空旧输出，不保留上一次生成的 token。"
   },
   {
     slug: "it/og-meta-tag-generator",
@@ -7975,6 +8065,12 @@ const CASES = [
     clicks: ["document.getElementById('__tbProbe').textContent='KSRAND '+(typeof randInt==='undefined'?'OK':'BAD');"],
     expect: ["KSRAND OK"],
     ref: "IT-N169：randInt() 定义后从未调用（死代码），已删除；typeof randInt === 'undefined' 才判 OK（旧源码为 function ⇒ BAD）。默认态不执行 clicks、随机 ID 不含 'KSRAND OK' ⇒ 零逃生。",
+  },
+  {
+    slug: "it/ksuid-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ksuid-generator.html','utf8');var ok=h.indexOf('1400000000')>=0&&h.indexOf('2014-05-13 16:53:20 UTC')>=0&&h.indexOf('随机负载')>=0;document.getElementById('__tbProbe').textContent='KSUIDDOC '+(ok?'OK':'BAD');"],
+    expect: ["KSUIDDOC OK"],
+    ref: "KSUID 基准偏移源码守卫：时间戳存的是 Unix 秒减 1400000000，解码需加回；页面说明与源码注释标注该偏移对应 2014-05-13 16:53:20 UTC（旧注释误标为当天 00:00:00），并注明同秒内随机负载决定先后、不保证严格时序。默认随机 ID 不含该探针串 ⇒ 判别。"
   },
   // ── 子网计算（IPv4 / CIDR：掩码、网络地址、广播、可用主机数）──
   {
@@ -12805,14 +12901,14 @@ const CASES = [
   {
     "slug": "it/json-to-yaml",
     "inputs": {
-      "input": "1\n2\n3",
+      "input": "{\"alpha\":1,\"beta\":2}",
       "indent": "4"
     },
     "expect": [
-      "se } ] }\n4\n✅ 转换成功",
-      "} ] }\n4\n--- app"
+      "alpha: 1",
+      "✅ 转换成功"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"1\\n2\\n3\",\"indent\":\"4\"}，输出区含「se } ] }\n4\n✅ 转换成功」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。G06-S1 首屏自跑改变了元素创建序 ⇒ blob 字段序随之改变，expect 容忍新旧两种字段序；判别力不变。"
+    "ref": "自动补强：注入普通对象 JSON、4 空格缩进，转换成功后明细区含键值行与成功标记；默认样例字段不同 ⇒ 判别。原弱用例输入 1\\n2\\n3 为非法 JSON，expect 串为旧 blob 残留，已按真实成功路径重算。"
   },
   {
     "slug": "it/json-to-tsv",

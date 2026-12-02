@@ -142,7 +142,7 @@
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
   <div class="formula-eq">20 字节 = 4 字节时间戳（秒，大端）+ 16 字节随机<br>字符串形式：27 字符 base62</div>
-  <div class="formula-desc">KSUID（K-Sortable Unique ID）把「可按时间排序」与「全局唯一」结合：前 4 字节是大端 Unix 秒级时间戳，后 16 字节为密码学随机负载。字节形式 20 字节，字符串形式编码为 27 字符 base62。因为时间戳在高位，KSUID 的字符串比较顺序即生成时间顺序，可直接用作数据库主键或日志排序键，同时避免自增 ID 暴露业务量。碰撞概率由 16 字节随机（2¹²⁸ 空间）保证，实践中可忽略。</div>
+  <div class="formula-desc">KSUID（K-Sortable Unique ID）把「可按时间排序」与「全局唯一」结合：前 4 字节是大端时间戳，存的是 Unix 秒减去基准偏移 1400000000（该基准对应 2014-05-13 16:53:20 UTC；解码时需加回 1400000000），后 16 字节为密码学随机负载。字节形式 20 字节，字符串形式编码为 27 字符 base62。时间戳在高位，字符串字典序按秒排序；同一秒内生成的 ID 时间字段相同，先后由随机负载决定，不保证严格时序，可直接用作数据库主键或日志排序键，同时避免自增 ID 暴露业务量。碰撞概率由 16 字节随机（2¹²⁸ 空间）保证，实践中可忽略。</div>
 </div>
 
     <div class="slider-row">
@@ -238,10 +238,12 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-// KSUID: 4-byte timestamp (seconds since 2014-05-13 00:00:00 UTC) + 16-byte random payload
-const EPOCH=1400000000; // 2014-05-13 in seconds
+// KSUID: 4-byte timestamp = (Unix seconds − 1400000000); 1400000000 = 2014-05-13 16:53:20 UTC.
+// 解码时间字段时需加回 1400000000 才是真实 Unix 秒；后 16 字节为随机负载。
+const EPOCH=1400000000; // KSUID epoch offset in seconds (2014-05-13 16:53:20 UTC)
 const BASE62='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 function base62Encode(bytes){
+  if(!bytes||!bytes.length) return '';
   // 20-byte -> up to 27 chars; pad to 27
   let val=0n;
   for(const b of bytes)val=(val<<8n)|BigInt(b);
@@ -250,6 +252,7 @@ function base62Encode(bytes){
   return str.padStart(27,'0');
 }
 function hexEncode(bytes){
+  if(!bytes||!bytes.length) return '';
   return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 }
 function generate(){
