@@ -152,6 +152,7 @@
     <div class="formula-box">
       <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">油炸吸油率估算模型<br>温度系数 = 1 + |油温 − 最佳油温| ÷ 50 × 0.3（偏离 50°C 吸油 +30%）<br>时间系数 = 1 + max(0, 油炸时间 − 5min) ÷ 5 × 0.2<br>吸油率 = 食材基准吸油率 × 温度系数 × 时间系数<br>吸油量(g) = 食材重量(g) × 吸油率 ÷ 100<br>失水重量(g) = 食材重量(g) × 失水率 ÷ 100；成品重量 ≈ 食材重量 − 失水重量 + 吸油量<br>油脂热量(kcal) = 吸油量(g) × 9；总热量 = 食材热量 + 油脂热量</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：1 + max(0, (time - baseTime) ÷ baseTime) × 0.2；(f.baseCal × weight ÷ 100) + oilCal；1 + (tempDiff ÷ 50) × 0.3">Key formulas: 1 + max(0, (time - baseTime) ÷ baseTime) × 0.2; (f.baseCal × weight ÷ 100) + oilCal; 1 + (tempDiff ÷ 50) × 0.3</p>
+      <div class="formula-desc" style="font-size:12px;color:var(--text-muted);margin-top:6px;">适用范围：内置 8 类常见油炸食材、常规切块、约 150–200°C 中式油炸、0.5–15 分钟；模型为经验线性近似，未区分裹粉厚度、食材含水量与沥油程度，典型偏差约 ±30%–50%，结果仅供配方参考，标签数值请以实测脂肪测定为准。</div>
     </div>
 
     <h3>选择食材类型</h3>
@@ -174,6 +175,11 @@
       <label for="lossPct">估算失水率 (%)</label>
       <input type="number" id="lossPct" value="15" min="0" max="40" step="1" oninput="calc()" placeholder="如 15（0–40，经验估算）">
       <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">失水率为油炸过程中水分蒸发/沥出的经验估算（非实测），可按食材含水量与工艺调整；成品重量 = 生料重量 − 失水重量 + 吸油量。</div>
+    </div>
+    <div class="input-row">
+      <label for="measuredOil">实测吸油量 (g，可选)</label>
+      <input type="number" id="measuredOil" value="" min="0" step="1" oninput="calc()" placeholder="如有实测值可填写，留空则按模型估算">
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">填写实测吸油量后，直接按该值计算热量与成品重量，不再套用温度/时间系数外推。</div>
     </div>
 
     <div class="toolbar">
@@ -401,22 +407,56 @@ function applyRecommendedTemp() {
   calc();
 }
 
+// 模型有效工艺范围（常见中式油炸经验区间）；超出仅作外推参考，硬越界不输出确定性估算
+var OIL_TIME_MIN = 0.5, OIL_TIME_MAX = 15, OIL_TEMP_MIN = 120, OIL_TEMP_MAX = 230;
+var OIL_HARD_TEMP = [100, 250], OIL_HARD_TIME_MAX = 30;
+
 function calc() {
   var f = foods[selectedFood];
-  var weight = parseFloat(document.getElementById('weight').value) || 0;
-  var time = parseFloat(document.getElementById('time').value) || 0;
-  var temp = parseFloat(document.getElementById('temp').value) || 0;
+  var weightRaw = String(document.getElementById('weight').value).trim();
+  var timeRaw = String(document.getElementById('time').value).trim();
+  var tempRaw = String(document.getElementById('temp').value).trim();
   var lossRaw = String(document.getElementById('lossPct').value).trim();
+  var measuredRaw = String(document.getElementById('measuredOil').value).trim();
+  var weight = parseFloat(weightRaw), time = parseFloat(timeRaw), temp = parseFloat(tempRaw);
   var lossPct = parseFloat(lossRaw);
 
-  if (weight <= 0 || time <= 0 || temp <= 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效数值</p>';
+  if (weightRaw === '' || !isFinite(weight) || weight <= 0) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的食材重量（大于 0 g）。</p>';
+    return;
+  }
+  if (timeRaw === '' || !isFinite(time) || time <= 0) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的油炸时间（大于 0 分钟）。</p>';
+    return;
+  }
+  if (tempRaw === '' || !isFinite(temp) || temp <= 0) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的油温（大于 0 °C）。</p>';
     return;
   }
   if (lossRaw === '' || !isFinite(lossPct) || lossPct < 0 || lossPct > 40) {
     document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的估算失水率（0–40%）。</p>';
     return;
   }
+  var measuredOil = null;
+  if (measuredRaw !== '') {
+    var mv = parseFloat(measuredRaw);
+    if (!isFinite(mv) || mv < 0) {
+      document.getElementById('result').innerHTML = '<p style="color:var(--danger);">实测吸油量须为非负数字；留空则按模型估算。</p>';
+      return;
+    }
+    measuredOil = mv;
+  }
+
+  // 硬越界：超出模型可外推区间，不输出确定性估算，提示改用实测值
+  if (temp < OIL_HARD_TEMP[0] || temp > OIL_HARD_TEMP[1] || time > OIL_HARD_TIME_MAX) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">输入超出模型可外推范围（油温 100–250 °C、油炸时间 ≤ 30 分钟），不输出确定性估算；请在常见工艺范围内输入，或填写实测吸油量。</p>';
+    return;
+  }
+
+  // 有效范围外的外推标记：结果仍给出，但明确标注仅供参考、可能显著偏离
+  var outOfRange = [];
+  if (time < OIL_TIME_MIN || time > OIL_TIME_MAX) outOfRange.push('油炸时间 ' + time + ' 分钟（常见 ' + OIL_TIME_MIN + '–' + OIL_TIME_MAX + ' 分钟）');
+  if (temp < OIL_TEMP_MIN || temp > OIL_TEMP_MAX) outOfRange.push('油温 ' + temp + '°C（常见 ' + OIL_TEMP_MIN + '–' + OIL_TEMP_MAX + '°C）');
 
   // 温度系数：偏离最佳温度越大，吸油越多
   var tempDiff = Math.abs(temp - f.bestTemp);
@@ -426,8 +466,15 @@ function calc() {
   var baseTime = 5;
   var timeFactor = 1 + Math.max(0, (time - baseTime) / baseTime) * 0.2;
 
-  var oilRate = f.baseRate * tempFactor * timeFactor;
-  var oilWeight = weight * oilRate / 100;
+  var oilRate, oilWeight;
+  if (measuredOil != null) {
+    // 实测吸油量优先：直接采用实测值，不再套用温度/时间系数外推
+    oilWeight = measuredOil;
+    oilRate = weight > 0 ? oilWeight / weight * 100 : 0;
+  } else {
+    oilRate = f.baseRate * tempFactor * timeFactor;
+    oilWeight = weight * oilRate / 100;
+  }
   var oilCal = oilWeight * 9; // 每克油约9大卡
 
   var totalCal = (f.baseCal * weight / 100) + oilCal;
@@ -447,8 +494,8 @@ function calc() {
   else tempTip = '<div class="temp-danger temp-warning">⚠️ 油温过高（>220°C），油脂可能产生有害物质，建议降低温度</div>';
 
   var html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">' + oilRate.toFixed(1) + '%</div><div class="lbl">估算吸油率</div></div>';
-  html += '<div class="stat-card"><div class="val">' + oilWeight.toFixed(0) + 'g</div><div class="lbl">吸油量</div></div>';
+  html += '<div class="stat-card"><div class="val">' + oilRate.toFixed(1) + '%</div><div class="lbl">' + (measuredOil != null ? '实测折算吸油率' : '估算吸油率') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + oilWeight.toFixed(0) + 'g</div><div class="lbl">' + (measuredOil != null ? '实测吸油量' : '吸油量') + '</div></div>';
   html += '<div class="stat-card"><div class="val">' + lossWeight.toFixed(0) + 'g</div><div class="lbl">估算失水重量</div></div>';
   html += '<div class="stat-card"><div class="val">' + finalWeight.toFixed(0) + 'g</div><div class="lbl">成品重量（估算）</div></div>';
   html += '<div class="stat-card"><div class="val">' + oilCal.toFixed(0) + '</div><div class="lbl">油脂热量 (kcal)</div></div>';
@@ -463,6 +510,11 @@ function calc() {
   var calPer100 = finalWeight > 0 ? totalCal / finalWeight * 100 : 0;
   html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">热量按生料重量加吸油估算；成品每 100 g 约 ' + calPer100.toFixed(0) + ' kcal（失水与吸油均为经验值，仅供参考）。</p>';
 
+  if (outOfRange.length) {
+    html += '<div class="temp-warn temp-warning">⚠️ ' + outOfRange.join('；') + ' 超出常见工艺范围，模型为线性外推，结果仅供参考、可能显著偏离（经验偏差约 ±30%–50%），不作为确定性估算；如有实测吸油量请直接填写。</div>';
+  }
+  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">模型适用内置 8 类常见油炸食材、常规切块与普通裹浆；未区分裹粉厚度、食材含水量与沥油程度，营养标签请以实测脂肪测定为准。</p>';
+
   html += tempTip;
 
   const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
@@ -474,6 +526,7 @@ function resetAll() {
   document.getElementById('time').value = 5;
   document.getElementById('temp').value = 180;
   document.getElementById('lossPct').value = 15;
+  document.getElementById('measuredOil').value = '';
   renderChips();
   calc();
 }

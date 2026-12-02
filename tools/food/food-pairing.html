@@ -156,7 +156,7 @@ body.dark .pair-card { background:linear-gradient(135deg,#7f1d1d33,#991b1b33); }
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="🍳 食材搭配指南">Food Pairing</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="选择食材,查看最佳搭配和禁忌">Food Pairing</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="选择食材，查看经典搭配与有条件的注意事项">Select ingredients to view classic pairings and conditional cautions</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
       <div class="formula-eq">页面按内置规则表返回搭配建议：相宜组合如番茄与鸡蛋、菠菜与豆腐（焯水去草酸后同食）、谷物与豆类；避免同食多指影响吸收或需提前处理，而非产生毒性，如浓茶中的鞣酸抑制铁吸收，宜间隔 1 至 2 小时。本表为公开营养与食疗资料整理的经验对照，不做风味化合物、味觉或质地的定量计算。</div>
@@ -256,29 +256,59 @@ body.dark .pair-card { background:linear-gradient(135deg,#7f1d1d33,#991b1b33); }
 </div>
 
 <script>
-// 食材搭配数据 (good = 经典搭配, neutral = 一般, bad = 禁忌)
+// 食材搭配数据 (good = 经典搭配；避免同食不写死在各食材下，统一走 BAD_RULES 结构化规则)
 const pairings = {
-  '番茄': { good: ['鸡蛋','牛肉','土豆','豆腐','意面'], bad: ['黄瓜','胡萝卜','南瓜'], reason: '番茄富含番茄红素,搭配蛋白质促进吸收' },
-  '鸡蛋': { good: ['番茄','韭菜','虾仁','葱','牛奶'], bad: ['豆浆','柿子','兔肉'], reason: '鸡蛋是百搭食材,多种维生素协同' },
-  '牛肉': { good: ['番茄','土豆','胡萝卜','洋葱','芹菜'], bad: ['田螺','橄榄','板栗'], reason: '牛肉高蛋白,搭配蔬菜补充纤维和维生素' },
-  '土豆': { good: ['牛肉','鸡肉','猪肉','青椒','玉米'], bad: ['香蕉','柿子','石榴'], reason: '土豆是淀粉主食,搭配蛋白质营养均衡' },
-  '豆腐': { good: ['番茄','鱼','虾','韭菜','香菇'], bad: ['蜂蜜','菠菜','茭白'], reason: '豆腐植物蛋白丰富,搭配鱼虾提升生物价' },
-  '胡萝卜': { good: ['猪肉','牛肉','鸡蛋','菠菜'], bad: ['番茄','白萝卜','柠檬'], reason: 'β-胡萝卜素是脂溶性,需配油脂吸收' },
-  '菠菜': { good: ['猪肝','鸡蛋','虾皮','香油'], bad: ['豆腐','黄瓜','牛奶'], reason: '菠菜草酸高,避免与高钙食物同食' },
-  '猪肉': { good: ['胡萝卜','白菜','木耳','竹笋','大蒜'], bad: ['田螺','菊花','茶'], reason: '猪肉滋阴润燥,搭配蔬菜平衡油腻' },
-  '鸡肉': { good: ['土豆','栗子','蘑菇','枸杞','黄芪'], bad: ['李子','菊花','芥末'], reason: '鸡肉温补,搭配药材适合养生汤' },
-  '鱼': { good: ['豆腐','白菜','姜','葱','紫菜'], bad: ['柿子','葡萄','山楂'], reason: '鱼蛋白质丰富,搭配蔬菜清淡' },
-  '虾': { good: ['韭菜','豆腐','白菜','西兰花'], bad: ['西瓜','葡萄','南瓜'], reason: '虾高蛋白低脂,搭配蔬菜口感清爽' },
-  '白菜': { good: ['猪肉','虾','豆腐','粉丝'], bad: ['黄瓜','兔肉','甘草'], reason: '白菜清淡,搭配肉类提升鲜味' },
-  '蘑菇': { good: ['鸡肉','猪肉','西兰花','鸡蛋'], bad: ['鹌鹑蛋','野鸡'], reason: '蘑菇富含氨基酸,提升鲜味' },
-  '韭菜': { good: ['鸡蛋','虾','豆腐','绿豆芽'], bad: ['蜂蜜','牛奶','菠菜'], reason: '韭菜温阳,与蛋白质搭配营养互补' },
-  '青椒': { good: ['土豆','肉丝','鸡蛋','豆豉'], bad: ['黄瓜','胡萝卜'], reason: '青椒维C丰富,搭配主食开胃' },
-  '黄瓜': { good: ['大蒜','木耳','豆腐','花生米'], bad: ['番茄','菠菜','柑橘'], reason: '黄瓜清热,与辛辣搭配口感好' },
-  '玉米': { good: ['排骨','鸡蛋','胡萝卜','青豆'], bad: ['田螺','海螺','红薯'], reason: '玉米膳食纤维高,搭配肉类营养均衡' },
-  '南瓜': { good: ['小米','红枣','山药','莲子'], bad: ['番茄','虾','羊肉'], reason: '南瓜温补,适合做粥' },
-  '西兰花': { good: ['虾','香菇','胡萝卜','大蒜'], bad: ['牛奶','猪肝'], reason: '西兰花维C丰富,搭配海鲜口感好' },
-  '紫菜': { good: ['虾皮','鸡蛋','豆腐','排骨'], bad: ['柿子','花菜'], reason: '紫菜补碘,搭配蛋白质提升营养' },
+  '番茄': { good: ['鸡蛋','牛肉','土豆','豆腐','意面'], reason: '番茄富含番茄红素,搭配蛋白质促进吸收' },
+  '鸡蛋': { good: ['番茄','韭菜','虾仁','葱','牛奶'], reason: '鸡蛋是百搭食材,多种维生素协同' },
+  '牛肉': { good: ['番茄','土豆','胡萝卜','洋葱','芹菜'], reason: '牛肉高蛋白,搭配蔬菜补充纤维和维生素' },
+  '土豆': { good: ['牛肉','鸡肉','猪肉','青椒','玉米'], reason: '土豆是淀粉主食,搭配蛋白质营养均衡' },
+  '豆腐': { good: ['番茄','鱼','虾','韭菜','香菇'], reason: '豆腐植物蛋白丰富,搭配鱼虾提升生物价' },
+  '胡萝卜': { good: ['猪肉','牛肉','鸡蛋','菠菜'], reason: 'β-胡萝卜素是脂溶性,需配油脂吸收' },
+  '菠菜': { good: ['猪肝','鸡蛋','虾皮','香油'], reason: '菠菜草酸较高，焯水去草酸后可与豆腐、牛奶等含钙食材搭配' },
+  '猪肉': { good: ['胡萝卜','白菜','木耳','竹笋','大蒜'], reason: '猪肉滋阴润燥,搭配蔬菜平衡油腻' },
+  '鸡肉': { good: ['土豆','栗子','蘑菇','枸杞','黄芪'], reason: '鸡肉温补,搭配药材适合养生汤' },
+  '鱼': { good: ['豆腐','白菜','姜','葱','紫菜'], reason: '鱼蛋白质丰富,搭配蔬菜清淡' },
+  '虾': { good: ['韭菜','豆腐','白菜','西兰花'], reason: '虾高蛋白低脂,搭配蔬菜口感清爽' },
+  '白菜': { good: ['猪肉','虾','豆腐','粉丝'], reason: '白菜清淡,搭配肉类提升鲜味' },
+  '蘑菇': { good: ['鸡肉','猪肉','西兰花','鸡蛋'], reason: '蘑菇富含氨基酸,提升鲜味' },
+  '韭菜': { good: ['鸡蛋','虾','豆腐','绿豆芽'], reason: '韭菜温阳,与蛋白质搭配营养互补' },
+  '青椒': { good: ['土豆','肉丝','鸡蛋','豆豉'], reason: '青椒维C丰富,搭配主食开胃' },
+  '黄瓜': { good: ['大蒜','木耳','豆腐','花生米'], reason: '黄瓜清热,与辛辣搭配口感好' },
+  '玉米': { good: ['排骨','鸡蛋','胡萝卜','青豆'], reason: '玉米膳食纤维高,搭配肉类营养均衡' },
+  '南瓜': { good: ['小米','红枣','山药','莲子'], reason: '南瓜温补,适合做粥' },
+  '西兰花': { good: ['虾','香菇','胡萝卜','大蒜'], reason: '西兰花维C丰富,搭配海鲜口感好' },
+  '紫菜': { good: ['虾皮','鸡蛋','豆腐','排骨'], reason: '紫菜补碘,搭配蛋白质提升营养' }
 };
+// 避免同食结构化规则：键为顺序无关的一对（食材A|食材B）；
+// basis=依据类型（影响吸收/需提前处理），cond=适用条件与边界；均为有条件提示，并非中毒或绝对禁忌。
+// 未列入本表的民间说法不作为禁忌结论展示。
+const BAD_RULES = {
+  '番茄|黄瓜': { basis: '影响吸收', basisEn: 'Absorption', cond: '生食时黄瓜中的酶类可能影响番茄维生素C留存，与两者生食比例有关；炒熟后酶活性下降，日常少量同食不必禁忌。', condEn: 'Raw cucumber enzymes may affect tomato vitamin C retention, depending on the raw ratio; enzyme activity drops after cooking, so small daily portions are not a contraindication.' },
+  '菠菜|豆腐': { basis: '需提前处理', basisEn: 'Preparation needed', cond: '菠菜草酸较高，先焯水去草酸再与豆腐同食，可降低草酸结合钙的影响；并非同食即产生毒性。', condEn: 'Spinach is high in oxalate; blanch it first before pairing with tofu to reduce calcium binding. It does not become toxic when eaten together.' },
+  '菠菜|牛奶': { basis: '影响吸收', basisEn: 'Absorption', cond: '草酸可能影响牛奶中钙的吸收，菠菜焯水后风险明显降低；并非生成有害物质。', condEn: 'Oxalate may affect calcium absorption from milk; the risk drops after blanching spinach. No harmful substance is produced.' },
+  '鸡蛋|豆浆': { basis: '需提前处理', basisEn: 'Preparation needed', cond: '豆浆须充分煮沸使胰蛋白酶抑制剂失活后再与鸡蛋同食；生豆浆或未煮熟时会影响蛋白质消化。', condEn: 'Soy milk must be fully boiled to inactivate trypsin inhibitors before pairing with egg; raw or undercooked soy milk impairs protein digestion.' },
+  '柿子|鱼': { basis: '影响吸收', basisEn: 'Absorption', cond: '未成熟柿子鞣酸含量较高，与大量蛋白质同食存在胃柿石风险；成熟柿子少量同食风险较低，空腹或大量食用时尤其需注意。', condEn: 'Unripe persimmon is high in tannins; pairing it with large amounts of protein raises persimmon-bezoar risk. Ripe persimmon in small portions is lower risk; beware on an empty stomach or with large amounts.' },
+  '柿子|虾': { basis: '影响吸收', basisEn: 'Absorption', cond: '同上：鞣酸与蛋白质结合的风险，未成熟柿子、空腹或大量食用时更需注意；并非同食即中毒。', condEn: 'Same tannin-protein binding risk; greater caution with unripe persimmon, an empty stomach or large amounts. It does not cause poisoning when eaten together.' },
+  '柿子|鸡蛋': { basis: '影响吸收', basisEn: 'Absorption', cond: '同上：鞣酸与蛋白质结合风险，成熟少量食用可降低风险；并非同食即中毒。', condEn: 'Same tannin-protein binding risk; ripe persimmon in small portions lowers risk. It does not cause poisoning when eaten together.' },
+  '猪肉|茶': { basis: '影响吸收', basisEn: 'Absorption', cond: '浓茶鞣酸可能影响铁吸收，建议正餐前后间隔1–2小时再饮茶；风险与茶浓度、饮用量有关。', condEn: 'Tannins in strong tea may inhibit iron absorption; space tea 1–2 hours around meals. Risk depends on tea strength and amount.' }
+};
+// 顺序无关地查找一对食材的避免规则
+function __paBadRule(x, y){
+  return BAD_RULES[x + '|' + y] || BAD_RULES[y + '|' + x] || null;
+}
+// 双向查找经典搭配（规则表只在一侧记录时，反过来选择也应命中）
+function __paGoodRelation(x, y){
+  return !!(pairings[x] && pairings[x].good.indexOf(y) >= 0) || !!(pairings[y] && pairings[y].good.indexOf(x) >= 0);
+}
+// 列出与某食材相关的全部避免规则
+function __paRulesOf(ing){
+  return Object.keys(BAD_RULES).map(function(k){
+    var p = k.split('|');
+    if(p[0] === ing) return { other: p[1], rule: BAD_RULES[k] };
+    if(p[1] === ing) return { other: p[0], rule: BAD_RULES[k] };
+    return null;
+  }).filter(Boolean);
+}
 
 const allNames = Object.keys(pairings);
 // 中英文别名索引：英文界面输入 tomato 等也能命中番茄；别名全部小写做大小写不敏感匹配
@@ -369,54 +399,74 @@ function analyze() {
     ToolBox.showToast(i18nText('toast.msg709'));
     return;
   }
+  const en = __paEn();
   const arr = Array.from(selected);
   const results = document.getElementById('results');
-  let html = '<div class="section-title" style="font-size:14px;font-weight:bold;margin:16px 0 8px;">📊 搭配分析</div>';
+  let html = '<div class="section-title" style="font-size:14px;font-weight:bold;margin:16px 0 8px;">' + (en?'📊 Pairing analysis':'📊 搭配分析') + '</div>';
 
   arr.forEach(ing => {
     const data = pairings[ing];
     if (!data) return;
+    const rules = __paRulesOf(ing);
+    let badHtml = '';
+    if(rules.length){
+      badHtml = '<div style="margin-top:8px;">'
+        + '<span style="font-size:12px;font-weight:bold;">' + (en?'⚠️ Avoid together (conditional):':'❌ 避免同食（有条件）:') + '</span>'
+        + rules.map(function(r){
+            var basis = en ? r.rule.basisEn : r.rule.basis;
+            var cond = en ? r.rule.condEn : r.rule.cond;
+            return '<div style="margin:4px 0;font-size:12px;">'
+              + '<span class="tag bad">' + r.other + '</span>'
+              + '<span style="color:var(--text-secondary);">（' + basis + '）</span>'
+              + '<div style="margin:2px 0 6px 10px;color:var(--text-secondary);line-height:1.6;">' + cond + '</div>'
+              + '</div>';
+          }).join('')
+        + '</div>';
+    }
     html += `<div class="pair-card">
       <div class="title">${foodEmoji(ing)} ${ing}</div>
       <div class="reason">${data.reason}</div>
       <div style="margin-top:8px;">
-        <span style="font-size:12px;font-weight:bold;">✅ 经典搭配:</span>
+        <span style="font-size:12px;font-weight:bold;">${en?'✅ Classic pairings':'✅ 经典搭配'}:</span>
         ${data.good.map(g => `<span class="tag good">${g}</span>`).join('')}
-        <br><br>
-        <span style="font-size:12px;font-weight:bold;">❌ 避免同食:</span>
-        ${data.bad.map(b => `<span class="tag bad">${b}</span>`).join('')}
       </div>
+      ${badHtml}
     </div>`;
   });
 
-  // 检测已选食材之间的搭配
+  // 检测已选食材之间的搭配（关系判定顺序无关：两侧规则任一命中即算）
   if (arr.length >= 2) {
-    html += '<div class="section-title" style="font-size:14px;font-weight:bold;margin:16px 0 8px;">🔍 已选食材相互关系</div>';
+    html += '<div class="section-title" style="font-size:14px;font-weight:bold;margin:16px 0 8px;">' + (en?'🔍 Relations among selected ingredients':'🔍 已选食材相互关系') + '</div>';
     let conflicts = [];
     let synergies = [];
     for (let i = 0; i < arr.length; i++) {
       for (let j = i + 1; j < arr.length; j++) {
         const a = arr[i], b = arr[j];
-        if (pairings[a] && pairings[a].good.includes(b)) synergies.push([a, b]);
-        if (pairings[a] && pairings[a].bad.includes(b)) conflicts.push([a, b]);
+        var rule = __paBadRule(a, b);
+        if (rule) { conflicts.push({a:a, b:b, rule:rule}); }
+        else if (__paGoodRelation(a, b)) { synergies.push([a, b]); }
       }
     }
     if (synergies.length > 0) {
       html += `<div class="recipe-suggestion">
-        <h4>✨ 优秀搭配组合</h4>
-        ${synergies.map(([a,b]) => `<div>🎉 ${a} + ${b} = 经典组合</div>`).join('')}
+        <h4>${en?'✨ Complementary combos':'✨ 优秀搭配组合'}</h4>
+        ${synergies.map(([a,b]) => `<div>🎉 ${a} + ${b} = ${en?'classic combo':'经典组合'}</div>`).join('')}
       </div>`;
     }
     if (conflicts.length > 0) {
       html += `<div class="recipe-suggestion" style="background:#fee2e2;">
-        <h4 style="color:#B91C1C;">⚠️ 冲突提醒</h4>
-        ${conflicts.map(([a,b]) => `<div>❌ ${a} 与 ${b} 不建议同食</div>`).join('')}
+        <h4 style="color:#B91C1C;">${en?'⚠️ Conditional cautions':'⚠️ 有条件注意事项'}</h4>
+        ${conflicts.map(function(c){
+          var basis = en ? c.rule.basisEn : c.rule.basis;
+          var cond = en ? c.rule.condEn : c.rule.cond;
+          return `<div style="margin:6px 0;">❌ ${c.a} 与 ${c.b}（${basis}）<div style="font-size:12px;color:var(--text-secondary);line-height:1.6;">${cond}</div></div>`;
+        }).join('')}
       </div>`;
     }
     if (synergies.length === 0 && conflicts.length === 0) {
       html += `<div class="recipe-suggestion">
-        <h4>👍 可以组合</h4>
-        <div>所选食材之间没有明显的冲突或经典搭配关系,可以自由发挥创意!</div>
+        <h4>${en?'👍 Can be combined':'👍 可以组合'}</h4>
+        <div>${en?'No clear conflict or classic pairing among the selected ingredients; feel free to combine them.':'所选食材之间没有明显的冲突或经典搭配关系,可以自由发挥创意!'}</div>
       </div>`;
     }
   }
