@@ -393,6 +393,24 @@ const CASES = [
   "clicks": ["document.getElementById('t1').value='';document.getElementById('t2').value='';document.getElementById('t3').value='';calc();document.getElementById('__tbProbe').textContent=document.getElementById('res').innerHTML"],
   "expect": ["无法综合判定", "空白与 0 不同"],
   "ref": "三项参考线留空时应停止综合判定，并说明空白不等于 0。"
+},
+{
+  "slug": "chemical/molar-mass",
+  "clicks": ["document.getElementById('formula').value='CuSO4·5(H2O)';document.getElementById('mass').value='249.685';calc();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
+  "expect": ["249.682 g/mol", "O × 9", "H × 10"],
+  "ref": "括号水合物 CuSO4·5(H2O)：括号内 H2O 须乘前缀 5 ⇒ Cu1 S1 O9 H10，摩尔质量 249.682 g/mol；旧解析器把括号组分直接累加到全局、未乘 5 ⇒ 误计 O5 H2。"
+},
+{
+  "slug": "chemical/molar-mass",
+  "clicks": ["document.getElementById('formula').value='H2O··5H2O';calc();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
+  "expect": ["连接点后缺少化学式"],
+  "ref": "连续两个连接点（空组分）必须判为格式错误；旧解析器空部分静默跳过、不报错。"
+},
+{
+  "slug": "chemical/molar-mass",
+  "clicks": ["document.getElementById('formula').value='H2O·0H2O';calc();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
+  "expect": ["前缀系数必须为正整数"],
+  "ref": "前缀系数 0 不允许当作 1；旧 readNum()||1 把 0  silently 变成 1，非法式被接受。"
 }
 ];
 async function main() {
