@@ -3502,6 +3502,20 @@ const CASES = [
     ref: "IT-N277：任意非 .proto 文本校验须报失败。修复前主循环 `else { next(); }` 把未知顶层 token 静默跳过 ⇒ 空结果报「✅ 校验通过」；现未知顶层 name 抛「无法识别的顶层内容」。默认示例为合法 proto ⇒ 不命中。",
   },
   {
+    slug: "it/protobuf-parser",
+    inputs: { input: 'syntax = "proto3; message M { string a = 1; }' },
+    clicks: ["parseProto()"],
+    expect: ["字符串未闭合"],
+    ref: "p4b 卡13：未闭合字符串读到文件末尾必须报错并阻止成功输出；旧词法器静默截断为字符串 token 不报错。",
+  },
+  {
+    slug: "it/protobuf-parser",
+    inputs: { input: '/* 未闭合的块注释\nmessage M { string a = 1; }' },
+    clicks: ["parseProto()"],
+    expect: ["块注释未闭合"],
+    ref: "p4b 卡13：未闭合块注释读到文件末尾必须报错；旧词法器到 EOF 后跳过闭合符不报错。",
+  },
+  {
     slug: "it/phone-qr",
     inputs: { phone: "tel:+86 138 0013 8000" },
     clicks: ["generate();document.getElementById('__tbProbe').textContent='TELNW '+String(document.getElementById('output').innerHTML);"],
@@ -6839,17 +6853,24 @@ const CASES = [
   },
   {
     slug: "it/plist-parser",
-    inputs: { input: '{"a":{"__plistType":"real","value":"1.0"}}' },
-    clicks: ["jsonToPlist();var t=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='PLREAL '+(t.indexOf('<real>1.0</real>')>=0&&t.indexOf('__plistType')<0?'OK':'BAD');"],
+    inputs: { input: '{"a":{"__plistTyped":{"type":"real","value":"1.0"}}}' },
+    clicks: ["jsonToPlist();var t=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='PLREAL '+(t.indexOf('<real>1.0</real>')>=0&&t.indexOf('__plistTyped')<0?'OK':'BAD');"],
     expect: ["PLREAL OK"],
-    ref: "IT-N202 第225批：带 __plistType 标记的 real 对象回写为原生 <real> 标签（不是当普通 dict 拆成键）。harness blob 会剥标签，故在页面内读 textContent 判断后写探针。输入串移除或改普通对象即不命中。",
+    ref: "IT-N202 第225批：带 __plistTyped 信封的 real 对象回写为原生 <real> 标签（不是当普通 dict 拆成键）。harness blob 会剥标签，故在页面内读 textContent 判断后写探针。输入串移除或改普通对象即不命中。",
   },
   {
     slug: "it/plist-parser",
-    inputs: { input: '{"n":{"__plistType":"integer","value":"9007199254740993"}}' },
+    inputs: { input: '{"n":{"__plistTyped":{"type":"integer","value":"9007199254740993"}}}' },
     clicks: ["jsonToPlist();var t=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='PLBIG '+(t.indexOf('<integer>9007199254740993</integer>')>=0?'OK':'BAD');"],
     expect: ["PLBIG OK"],
-    ref: "IT-N203 第225批：__plistType integer 包装保留完整十进制串（9007199254740993，非就近改写为 ...992）。默认样例不含此大数。",
+    ref: "IT-N203 第225批：__plistTyped integer 信封保留完整十进制串（9007199254740993，非就近改写为 ...992）。默认样例不含此大数。",
+  },
+  {
+    slug: "it/plist-parser",
+    inputs: { input: '{"d":{"__plistType":"date","value":"2026-01-01T00:00:00Z"}}' },
+    clicks: ["jsonToPlist();var t=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='PLCOLLIDE '+(t.indexOf('<date>')<0&&t.indexOf('<key>__plistType</key>')>=0&&t.indexOf('<key>value</key>')>=0?'OK':'BAD:'+t.replace(/\s+/g,'').slice(0,90));"],
+    expect: ["PLCOLLIDE OK"],
+    ref: "p4b 卡12：普通字典恰好含 __plistType/value 两键不得被误判为类型标记；须保留 dict 结构与两个键，不输出 <date>。旧扁平形状无法区分，会把字典降级成单个 <date> 丢失字段。",
   },
   {
     slug: "it/plist-parser",
@@ -16950,6 +16971,20 @@ const CASES = [
     ref: "第814批：三引号跨行状态要保留到文件末尾；未闭合时明确报错，不能静默通过。",
   },
   {
+    slug: "it/python-formatter",
+    clicks: ["var tab=String.fromCharCode(9);document.getElementById('input').value='x = \"a'+tab+'b\"';doMinify();var o=document.getElementById('output').textContent;var keep=o.indexOf('a'+tab+'b')>=0;var broken=o.indexOf('a    b')>=0;document.getElementById('__tbProbe').textContent='PYTAB '+(keep&&!broken?'OK':'BAD:'+JSON.stringify(o));"],
+    inputs: { input: "x = \"a\tb\"", indent: "4" },
+    expect: ["PYTAB OK"],
+    ref: "p4b 卡14：压缩只展开行首缩进的 Tab，字符串字面量内的实际制表符必须原样保留；旧实现全行 replace(/\\t/g,'    ') 把字符串值里的 Tab 改成四个空格。",
+  },
+  {
+    slug: "it/python-formatter",
+    clicks: ["var nl=String.fromCharCode(10),bs=String.fromCharCode(92);document.getElementById('input').value='s = \"a'+bs+nl+'  b\"';doBeautify();var o=document.getElementById('output').textContent;var keep=o.indexOf(nl+'  b\"')>=0;var broken=o.indexOf(nl+'b\"')>=0;document.getElementById('__tbProbe').textContent='PYCONT '+(keep&&!broken?'OK':'BAD:'+JSON.stringify(o));"],
+    inputs: { input: "s = \"a\\\n  b\"", indent: "4" },
+    expect: ["PYCONT OK"],
+    ref: "p4b 卡15：反斜杠续行的普通字符串，续行物理行首尾空白属于字符串值，必须逐字节保留；旧实现 trim 掉续行前导空格，字符串由 a  b 变成 ab。",
+  },
+  {
     slug: "it/shell-script-formatter",
     inputs: { input: "cat <<'EOF'\n  $HOME\n\nEOF\necho done", indent: "2" },
     clicks: ["formatShell();var L=document.getElementById('output').textContent.split('\\n');document.getElementById('__tbProbe').textContent='SH814='+(L[1]==='  $HOME'&&L[2]===''&&L[3]==='EOF'?'Y':'N');"],
@@ -18308,6 +18343,12 @@ const CASES = [
     "clicks": ["var q=String.fromCharCode(39),src=String(__playfair_cipherSnap);var ok=src.indexOf('__tbPrivate')>=0&&src.indexOf(q+'key'+q)>=0&&src.indexOf(q+'input'+q)>=0;document.getElementById('__tbProbe').textContent='PLAYFAIRPRIV '+(ok?'SAFE':'LEAK');"],
     "expect": ["PLAYFAIRPRIV SAFE"],
     "ref": "历史隐私回归：playfair-cipher 的 WiFi 口令/密钥/明文原会整体进入历史快照；修复后只保留长度。源码守卫断言 __tbPrivate 与敏感 id 均存在。"
+  },
+  {
+    slug: "it/playfair-cipher",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/playfair-cipher.html','utf8');var ic=h.indexOf('function clearAll');var sc=h.indexOf('function __playfairResetDemo');var segC=h.slice(ic,ic+300);var segR=h.slice(sc,sc+400);var ok=ic>=0&&sc>=0&&segC.indexOf('__playfairResetDemo')>=0&&segR.indexOf(\"stepTotal').textContent = 0\")>=0&&segR.indexOf(\"playfairNote').textContent = ''\")>=0;document.getElementById('__tbProbe').textContent='PFRESET '+(ok?'OK':'BAD');"],
+    expect: ["PFRESET OK"],
+    ref: "p4b 卡11：清空/空输入/无效输入统一复位总步数、当前步数、预处理说明与分步信息；源码断言 clearAll 调用复位函数，复位函数清零 stepTotal、清空 playfairNote。",
   },
   {
     "slug": "it/xxtea",

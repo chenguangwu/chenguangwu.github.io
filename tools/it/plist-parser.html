@@ -143,7 +143,7 @@
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="🍎 Plist 解析器">🍎 Plist Parser</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">用 XML 解析器把 plist 文本解析为文档对象，出现解析错误节点时抛出 XML 解析错误。取 plist 根元素的第一个子元素作为值的根节点，按节点类型递归转换为 JSON（字典转对象、数组转数组、字符串与整数与布尔值转对应类型）；real、date、data 及超过 ±(2^53−1) 的大整数在 JSON 中用 __plistType 标记对象保留原始文本，回写时按标记还原原生标签，避免 real 1.0 降级为 integer、date/data 降级为 string、大整数精度丢失；回写前剔除 U+0000–U+001F 中除制表符/换行/回车外的非法控制字符并提示剔除个数；最后以两个空格缩进输出 JSON</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">用 XML 解析器把 plist 文本解析为文档对象，出现解析错误节点时抛出 XML 解析错误。取 plist 根元素的第一个子元素作为值的根节点，按节点类型递归转换为 JSON（字典转对象、数组转数组、字符串与整数与布尔值转对应类型）；real、date、data 及超过 ±(2^53−1) 的大整数在 JSON 中用嵌套信封 `__plistTyped:{type,value}` 标记对象保留原始文本，回写时按标记还原原生标签，避免 real 1.0 降级为 integer、date/data 降级为 string、大整数精度丢失；回写前剔除 U+0000–U+001F 中除制表符/换行/回车外的非法控制字符并提示剔除个数；最后以两个空格缩进输出 JSON</div>
   <div class="formula-desc">本开发工具在前端本地完成解析、转换与处理，代码不离开浏览器，遵循对应语法与格式规范。 工具名称：Plist 解析器 - 免费开发工具，在线Plist 解析器，免费使用。</div>
 </div>
 
@@ -240,9 +240,10 @@
 <script>
 const SAMPLE = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n  <key>name</key><string>Alice</string>\n  <key>age</key><integer>30</integer>\n  <key>active</key><true/>\n  <key>tags</key>\n  <array>\n    <string>admin</string>\n    <string>user</string>\n  </array>\n  <key>address</key>\n  <dict>\n    <key>city</key><string>SH</string>\n  </dict>\n</dict>\n</plist>';
 // IT-N202/N203：plist 专有类型（real/date/data/超安全整数）在 JSON 里没有原生对应，
-// 用 __plistType 标记对象保留，回写时按标记还原标签；real 保留原始文本，绝不用 Number.isInteger 猜。
+// 用嵌套信封 __plistTyped:{type,value} 标记对象保留，回写时按标记还原标签；real 保留原始文本，绝不用 Number.isInteger 猜。
+// 信封嵌套在保留键 __plistTyped 下，避免与普通字典里恰好出现 __plistType/value 两个键的形状冲突造成误转换。
 var __plistDropped = 0;
-function plistTyped(type, value){ return {__plistType: type, value: value}; }
+function plistTyped(type, value){ return {__plistTyped:{type: type, value: value}}; }
 function plistNode(node){
   switch(node.tagName){
     case 'dict': {
@@ -289,16 +290,18 @@ function plistNode(node){
   }
 }
 function isPlistTyped(v){
-  return !!(v && typeof v === 'object' && !Array.isArray(v) &&
-    typeof v.__plistType === 'string' && Object.keys(v).length === 2 &&
-    /^(real|date|data|integer)$/.test(v.__plistType));
+  if(!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  const w = v.__plistTyped;
+  return !!(w && typeof w === 'object' && !Array.isArray(w) &&
+    typeof w.type === 'string' && /^(real|date|data|integer)$/.test(w.type) &&
+    Object.prototype.hasOwnProperty.call(w, 'value'));
 }
 function toPlistNode(v, indent){
   const pad = '  '.repeat(indent);
   if(v === null) return pad + '<string></string>';
   if(typeof v === 'boolean') return pad + '<' + v + '/>';
   // IT-N202：解析/手写的类型标记对象按标记还原原生标签
-  if(isPlistTyped(v)) return pad + '<' + v.__plistType + '>' + escapeXml(String(v.value)) + '</' + v.__plistType + '>';
+  if(isPlistTyped(v)){ const w = v.__plistTyped; return pad + '<' + w.type + '>' + escapeXml(String(w.value)) + '</' + w.type + '>'; }
   if(typeof v === 'number') return pad + (Number.isInteger(v) ? '<integer>' + v + '</integer>' : '<real>' + v + '</real>');
   if(typeof v === 'string') return pad + '<string>' + escapeXml(v) + '</string>';
   if(Array.isArray(v)) return pad + '<array>\n' + v.map(x => toPlistNode(x, indent + 1)).join('\n') + '\n' + pad + '</array>';
