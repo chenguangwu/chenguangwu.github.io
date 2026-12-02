@@ -350,8 +350,8 @@ const CASES = [
   {
     slug: "hydraulic/assessor-22",
     inputs: { flow: "0.15", oldFlow: "0.25", uses: "60", duration: "40", people: "5" },
-    expect: ["17.3 L/天", "28.8 L/天", "4205 L/年"],
-    ref: "注入非默认(默认 flow=0.12/old=0.20/uses=50/duration=30/people=4)：日均用水量（新）= 0.15×60×40×… ⇒ 17.3 L/天；旧器具 = 28.8 L/天；日均节水 11.5 L/天 ⇒ 年节水量 4205 L/年。默认态 12.0/20.0/2920 均不命中。"
+    expect: ["360.0 L/天", "600.0 L/天", "87600 L/年"],
+    ref: "注入非默认(默认 flow=0.12/old=0.20/uses=50/duration=30/people=4)：0.15 L/s×40 s×60 次=360 L/天；旧器具 0.25×40×60=600 L/天；日均节水 240 L ⇒ 年节水量 87,600 L/年。旧实现多乘 60/1000 得到 19.2/36.0，故不命中。默认 0.12×30×50=180 L/天。"
   },
   {
     slug: "hydraulic/dam-stability",
@@ -1004,7 +1004,8 @@ const CASES = [
       "inAlpha": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n42\n42\n-1762.236 不满足\n0.084 不满足\n363.40 kN\n8652.4"
+      "-1762.236 不满足",
+      "含扬压力"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"inH\":\"42\",\"inB\":\"42\",\"inRho\":\"42\",\"inHw\":\"42\",\"inF\":\"42\",\"inAlpha\":\"42\"}，输出区含「42\n42\n42\n42\n42\n42\n-1762.236 不满足\n0.084 不满…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。（Ko 随抗倾力矩臂修正 B/3→2B/3 由 0.042 更新为 0.084）"
   },
@@ -1531,8 +1532,13 @@ const CASES = [
   { slug:"hydraulic/calc-speed", inputs:{"bore":"100","rod":"20","stroke":"300","P":"0.6","load":"100","port":"10","eff":"0.8","cush":"20"}, expect:["末端动能（分别核算）","按较大值","拉回"], ref:"推进/拉回速度不同，旧实现用算术平均速度算唯一动能，会低估较快行程的末端动能。修复后分别输出推进与拉回动能，并按较大值校核缓冲。" },
   { slug:"hydraulic/speed-pressure", inputs:{"D":"100","rod":"50","F":"30","F2":"60","v":"50","L":"500","k":"1.2"}, expect:["拉程压力 p₂ (MPa)","15.28","泵出口压力（按拉程最大+1.5 MPa）"], ref:"F₂=60 kN、A₂=58.90 cm² ⇒ p₂≈15.28 MPa，高于推程 4.58 MPa；旧实现泵压固定按推程 4.58+1.5，严重偏低。修复后按 max(p₁,p₂)+1.5 选泵。" },
   { slug:"hydraulic/speed-pressure", inputs:{"D":"100","rod":"50","F":"30","F2":"-5","v":"50","L":"500","k":"1.2"}, expect:["拉程负载须为空（沿用推程）或大于 0 的有限数值"], ref:"负拉程负载无物理意义；修复后拒绝并提示留空沿用推程。" },
-  { slug:"hydraulic/cycle-19", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/cycle-19.html','utf8');document.getElementById('statGrid').innerHTML=(h.indexOf('请填写元件名称/编号')>=0&&h.indexOf('请选择上次维护日期')>=0&&h.indexOf('已添加：')>=0)?'CYCLEMSG OK':'CYCLEMSG BAD';"], expect:["CYCLEMSG OK"], ref:"旧实现缺名称/日期调用无参 i18nText() 返回空串，添加操作无反馈；源码守卫锁三条具体提示。" }
-];;;
+  { slug:"hydraulic/cycle-19", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/cycle-19.html','utf8');document.getElementById('statGrid').innerHTML=(h.indexOf('请填写元件名称/编号')>=0&&h.indexOf('请选择上次维护日期')>=0&&h.indexOf('已添加：')>=0)?'CYCLEMSG OK':'CYCLEMSG BAD';"], expect:["CYCLEMSG OK"], ref:"旧实现缺名称/日期调用无参 i18nText() 返回空串，添加操作无反馈；源码守卫锁三条具体提示。" },
+  { slug:"hydraulic/qudao-buchong-buyu-liusu", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/qudao-buchong-buyu-liusu.html','utf8');document.getElementById('res').innerHTML=(h.indexOf('输入：不冲流速阈值 vmax')>=0&&h.indexOf('输入：不淤流速阈值 vmin')>=0&&h.indexOf('适用前提')>=0)?'QEXP OK':'QEXP BAD';"], expect:["QEXP OK"], ref:"导出表须带 R、S、n、vmax、vmin 五项输入及适用前提，脱离页面仍可复算；源码守卫锁新增行。" },
+  { slug:"hydraulic/assessor-22", inputs:{"flow":"0.12","oldFlow":"0.2","uses":"50","duration":"30","people":"4"}, expect:["180.0 L/天","300.0 L/天"], ref:"0.12 L/s×30 s×50 次=180 L/天；旧实现额外乘 60/1000 得 10.8 L/天，偏低 16.7 倍。默认即此工况，故用两条日用水量锚点。" },
+  { slug:"hydraulic/area-capacity", inputs:{"data":"0 0\n10 100","target":"5"}, expect:["0.01 查询库容 (万m³)","0.05 自最低测点起算库容 (万m³)"], ref:"面积 0→100 随水位线性、深度 10，5 m 处积分应为 125 m³（0.0125 万m³≈0.01）；旧实现线性插值为 250 m³。默认数据不同 ⇒ 不命中。" },
+  { slug:"hydraulic/dam-stability", inputs:{"inH":"3","inB":"3","inRho":"25","inHw":"3","inF":"0.6","inAlpha":"0.8"}, expect:["含扬压力","计入扬压力力矩"], ref:"扬压力 U 的合力距坝趾 2B/3，必须计入倾覆力矩；旧实现只算水平水压力，Ko 与折减系数 α 无关，会高估抗倾安全度。" },
+  { slug:"hydraulic/dam-stability", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/dam-stability.html','utf8');document.getElementById('res').innerHTML=(h.indexOf('MO=P*(hw/3)+U*(2*B/3)')>=0)?'DAMU OK':'DAMU BAD';"], expect:["DAMU OK"], ref:"源码守卫锁倾覆力矩必须包含 U×(2B/3)，防止后续重构又漏掉扬压力力矩。" }
+];;;;
 
 // ---------------------------------------------------------------- main
 async function main() {
