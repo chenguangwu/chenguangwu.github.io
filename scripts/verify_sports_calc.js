@@ -708,8 +708,8 @@ const CASES = [
   {
     slug: "sports/estimate-22",
     inputs: { bodyWt: "82", duration: "45", temp: "30" },
-    expect: ["949 预测出汗量 (mL)", "1.27 出汗率 (L/h)", "1.16% 预测脱水率"],
-    ref: "注入非默认(默认 70/60/25)：出汗量 = 949 mL、出汗率 = 949/45×60 = 1.27 L/h、脱水率 = 949/82000 = 1.16%。默认态配比不同，三条均不命中；不整段锚页面文本，该页历史区默认即有记录，「暂无计算记录」空状态恒不出现。"
+    expect: ["949 估算出汗量 (mL)", "1.27 出汗率 (L/h)", "1.16% 估算出汗占体重比"],
+    ref: "注入非默认(默认 70/60/25)：出汗量 = 949 mL、出汗率 = 949/45×60 = 1.27 L/h、估算出汗占体重比 = 949/82000 = 1.16%（模型估算，非脱水诊断）。P5 卡片12：旧标签「预测出汗量/预测脱水率」已正名。默认态配比不同，三条均不命中；不整段锚页面文本，该页历史区默认即有记录，「暂无计算记录」空状态恒不出现。"
   },
   {
     slug: "sports/calc-62",
@@ -1908,6 +1908,19 @@ const CASES = [
     clicks: ["['r1','r2','r3','r4','r5'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});calc()"],
     expect: ["请至少填写 2 次有效成绩（0 也计为有效成绩）"],
     ref: "空态守卫（2026-11-05）：清空 5 次成绩后旧实现把空串 `+''=0` 当有效成绩，算出 avg=0 / SD=0 / CV=0% 并给出「极稳定 + 动作稳定性良好」结论；现跳过空串、按有效次数不足提示。⚠ 成绩 0（试举失败）仍计为有效成绩。注入 10/12/11/9/14 用例断 15.36% ⇒ 两态互斥。",
+  },
+  {
+    slug: "sports/rater-motion",
+    inputs: { n: "3", r1: "10", r2: "11", r3: "10.5", unit: "0" },
+    expect: ["3.89%", "较稳定"],
+    ref: "P5 卡片14：有效 CV 须赋给展示变量。独立复算 mean=10.5，方差=(0.25+0.25+0)/3=0.1667，SD=0.4082，CV=3.89%（≤5 ⇒ 较稳定）。旧实现有效分支未给 cvText 赋值，卡片/表格/复制报告显示 undefined；现统一按百分比 toFixed(2) 输出。",
+  },
+  {
+    slug: "sports/rater-motion",
+    inputs: { n: "5", r1: "", r2: "", r3: "", r4: "", r5: "", unit: "0" },
+    clicks: ["['r1','r2','r3','r4','r5'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});calc();var snap=document.getElementById('res').dataset.copyValue;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='COPY '+(snap===undefined?'OK':'BAD');"],
+    expect: ["COPY OK"],
+    ref: "P5 卡片15：有效计算后清空成绩、有效样本不足两项时，复制缓存须清除；旧实现 copyValue 残留，仍可复制上一次评分。探针断言空态后 dataset.copyValue 不存在。",
   },
 
   // ── N 批：年龄常模失效 / 时间兜底 / 减速峰值功率 ──────────────────
