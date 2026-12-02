@@ -6463,6 +6463,12 @@ const CASES = [
   },
   {
     slug: "it/markdown-table-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/markdown-table-generator.html','utf8');var old=h.indexOf('取不到时用')>=0;var ok=!old&&h.indexOf('缺失的列留空')>=0&&h.indexOf('自动扩展')>=0;document.getElementById('__tbProbe').textContent='MTDOC '+(ok?'OK':'BAD');"],
+    expect: ["MTDOC OK"],
+    ref: "工作原理说明对齐现有实现：缺失列留空、超设定行列自动扩展（超 20/50 上限报错）；旧「取不到用 C 加列序号」「非法时取 1」「换行换成空格」表述已移除。"
+  },
+  {
+    slug: "it/markdown-table-generator",
     clicks: ["var q=String.fromCharCode(34);var r=parseCsvLine(q+'x'+q+'y,1',2,false);document.getElementById('__tbProbe').textContent='MDCLOSE '+((r.error&&r.error.indexOf('第 2 行第 4 列')>=0)?'OK':'FAIL:'+r.error);"],
     expect: ["MDCLOSE OK"],
     ref: "Markdown 闭合引号后多余字符：旧实现静默拼成 `xy`，现返回「第 2 行第 4 列：引号闭合后只能接逗号或行尾」。"
@@ -7964,6 +7970,12 @@ const CASES = [
     clicks: ["document.getElementById('__tbProbe').textContent='KSRAND '+(typeof randInt==='undefined'?'OK':'BAD');"],
     expect: ["KSRAND OK"],
     ref: "IT-N169：randInt() 定义后从未调用（死代码），已删除；typeof randInt === 'undefined' 才判 OK（旧源码为 function ⇒ BAD）。默认态不执行 clicks、随机 ID 不含 'KSRAND OK' ⇒ 零逃生。",
+  },
+  {
+    slug: "it/ksuid-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ksuid-generator.html','utf8');var ok=h.indexOf('1400000000')>=0&&h.indexOf('2014-05-13 16:53:20 UTC')>=0&&h.indexOf('随机负载')>=0;document.getElementById('__tbProbe').textContent='KSUIDDOC '+(ok?'OK':'BAD');"],
+    expect: ["KSUIDDOC OK"],
+    ref: "KSUID 基准偏移源码守卫：时间戳存的是 Unix 秒减 1400000000，解码需加回；页面说明与源码注释标注该偏移对应 2014-05-13 16:53:20 UTC（旧注释误标为当天 00:00:00），并注明同秒内随机负载决定先后、不保证严格时序。默认随机 ID 不含该探针串 ⇒ 判别。"
   },
   // ── 子网计算（IPv4 / CIDR：掩码、网络地址、广播、可用主机数）──
   {
