@@ -157,7 +157,7 @@
     </div>
     <div class="xfr-panel" id="xfrPaneList" data-xfr-panel="list">
       <div class="xfr-controls">
-        <input id="keyword" type="search" placeholder="搜索：VLOOKUP / 查找 / 条件计数" oninput="render()" aria-label="搜索函数名或用途关键词" autocomplete="off">
+        <input id="keyword" type="search" placeholder="搜索：VLOOKUP / 查找 / 条件计数" aria-label="搜索函数名或用途关键词" autocomplete="off" data-no-persist>
         <button class="btn" type="button" id="xfrClear">清除</button>
       </div>
       <div class="xfr-cats" id="xfrCats" role="group" aria-label="按分类筛选"></div>
@@ -402,13 +402,33 @@
   var ALL_ZH='全部', ALL_EN='All';
   var FAV_KEY='xfr_favorites_v1';
   var favs=[];
-  try{ var saved=JSON.parse(localStorage.getItem(FAV_KEY)||'[]'); if(Array.isArray(saved)) favs=saved; }catch(e){}
-  function isFav(i){ return favs.indexOf(i)>=0; }
-  function saveFavs(){ try{ localStorage.setItem(FAV_KEY, JSON.stringify(favs)); }catch(e){} }
-  function toggleFav(i){
-    var at=favs.indexOf(i);
-    if(at>=0) favs.splice(at,1); else favs.push(i);
-    saveFavs(); render(); renderFav();
+  try{
+    var saved=JSON.parse(localStorage.getItem(FAV_KEY)||'[]');
+    if(Array.isArray(saved)){
+      // 旧版存的是数组下标；迁移为稳定的函数名，避免数据顺序变化后收藏错指。
+      favs=saved.map(function(v){
+        if(typeof v==='number') return DATA[v]?DATA[v].name:null;
+        return (typeof v==='string' && DATA.some(function(x){return x.name===v;}))?v:null;
+      }).filter(Boolean);
+    }
+  }catch(e){}
+  function isFav(name){ return favs.indexOf(name)>=0; }
+  function saveFavs(){
+    try{ localStorage.setItem(FAV_KEY, JSON.stringify(favs)); return true; }
+    catch(e){ return false; }
+  }
+  function toggleFav(name){
+    if(!name) return;
+    var had=isFav(name), at=favs.indexOf(name);
+    if(at>=0) favs.splice(at,1); else favs.push(name);
+    if(!saveFavs()){
+      // 持久化失败时回滚，避免按钮显示“已收藏”但刷新后丢失。
+      if(had) favs.push(name); else if(favs.indexOf(name)>=0) favs.splice(favs.indexOf(name),1);
+      notify(L('收藏保存失败：浏览器存储不可用或空间不足，请清理站点数据后重试。','Could not save favorites: browser storage is unavailable or full. Clear site data and retry.'),'error');
+      render(); renderFav(); return;
+    }
+    render(); renderFav();
+    __xfrRestoreFocus(name);
   }
   var state={cat:ALL_ZH};
   var input=document.getElementById('keyword');
@@ -443,7 +463,8 @@
   function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
   function makeItem(item,idx){
     var cat=esc(field(item,'cat')), ver=esc(field(item,'version'));
-    return '<div class="formula-item" data-name="'+esc(item.name)+'">'
+    var nm=esc(item.name), fav=isFav(item.name);
+    return '<div class="formula-item" data-name="'+nm+'" role="group" aria-label="'+nm+'">'
       + '<h4>'+esc(item.name)+' <span class="cat-pill">'+cat+'</span> <span class="ver-pill">'+ver+'</span></h4>'
       + '<code class="xfr-syntax">'+esc(item.syntax)+'</code>'
       + '<p class="xfr-desc" style="margin:8px 0 0;font-size:13px;color:var(--text-muted);">'+esc(field(item,'desc'))+'</p>'
@@ -452,9 +473,9 @@
       + '<p>'+L('示例数据：','Sample data: ')+esc(field(item,'data'))+'</p>'
       + '<p class="xfr-result">'+L('预期结果：','Expected result: ')+esc(field(item,'result'))+'</p></div>'
       + '<p class="xfr-note">'+esc(field(item,'note'))+'</p>'
-      + '<div class="xfr-actions"><button type="button" data-copy="syntax" data-i="'+idx+'">'+L('复制语法模板','Copy syntax')+'</button>'
-      + '<button type="button" data-copy="example" data-i="'+idx+'">'+L('复制示例公式','Copy example')+'</button>'
-      + '<button type="button" class="xfr-fav" data-fav="'+idx+'" aria-pressed="'+(isFav(idx)?'true':'false')+'">'+(isFav(idx)?'★ '+L('已收藏','Saved'):'☆ '+L('收藏','Save'))+'</button></div>'
+      + '<div class="xfr-actions"><button type="button" data-copy="syntax" data-i="'+idx+'" aria-label="'+L('复制语法模板：','Copy syntax: ')+nm+'">'+L('复制语法模板','Copy syntax')+'</button>'
+      + '<button type="button" data-copy="example" data-i="'+idx+'" aria-label="'+L('复制示例公式：','Copy example: ')+nm+'">'+L('复制示例公式','Copy example')+'</button>'
+      + '<button type="button" class="xfr-fav" data-fav="'+nm+'" aria-pressed="'+(fav?'true':'false')+'" aria-label="'+(fav?L('取消收藏：','Remove from favorites: '):L('收藏：','Save: '))+nm+'">'+(fav?'★ '+L('已收藏','Saved'):'☆ '+L('收藏','Save'))+'</button></div>'
       + '</div>';
   }
   function renderCats(){
@@ -463,11 +484,20 @@
     var cats=[ALL_ZH];
     DATA.forEach(function(x){ if(cats.indexOf(x.cat[0])<0) cats.push(x.cat[0]); });
     cats.forEach(function(c){
-      var b=document.createElement('button'); b.type='button'; b.className='xfr-chip'+(state.cat===c?' active':''); b.setAttribute('data-cat',c);
+      var b=document.createElement('button'); b.type='button'; b.className='xfr-chip'+(state.cat===c?' active':''); b.setAttribute('data-cat',c); b.setAttribute('aria-pressed',state.cat===c?'true':'false');
       var label=c===ALL_ZH?L(ALL_ZH,ALL_EN):(function(){for(var i=0;i<DATA.length;i++){if(DATA[i].cat[0]===c)return field(DATA[i],'cat');}return c;})();
       b.textContent=label;
       catsBox.appendChild(b);
     });
+  }
+  function __xfrRestoreFocus(name){
+    var nodes=list?list.querySelectorAll('[data-fav]'):[];
+    for(var i=0;i<nodes.length;i++){
+      if(nodes[i].getAttribute('data-fav')===name){ nodes[i].focus(); return; }
+    }
+    var favHost=document.getElementById('xfrFavList');
+    if(favHost){ var f=favHost.querySelector('[data-fav="'+String(name).replace(/"/g,'\\"')+'"]'); if(f){ f.focus(); return; } }
+    if(input) input.focus();
   }
   function render(){
     if(!list) return;
@@ -498,7 +528,8 @@
   function renderFav(){
     var host=document.getElementById('xfrFavList'); if(!host) return;
     if(!favs.length){ host.innerHTML='<div class="xfr-fav-empty">'+L('还没有收藏。在「公式速查」里点 ☆ 即可把常用公式存到本机。','No saved formulas yet. Tap ☆ in the formula list to keep one on this device.')+'</div>'; return; }
-    host.innerHTML=favs.filter(function(i){return !!DATA[i];}).map(function(i){return makeItem(DATA[i],i);}).join('');
+    var byName={}; DATA.forEach(function(x){byName[x.name]=x;});
+    host.innerHTML=favs.filter(function(n){return !!byName[n];}).map(function(n){return makeItem(byName[n],DATA.indexOf(byName[n]));}).join('');
   }
   function showPane(name){
     document.querySelectorAll('[data-xfr-pane]').forEach(function(b){
@@ -508,10 +539,14 @@
     if(name==='stats') renderStats();
     if(name==='fav') renderFav();
   }
-  function selectCat(c){ state.cat=c; render(); }
+  function selectCat(c){
+    state.cat=c; render();
+    var b=catsBox&&catsBox.querySelector('[data-cat="'+String(c).replace(/"/g,'\\"')+'"]');
+    if(b) b.focus();
+  }
   function clearFilters(){ if(input) input.value=''; state.cat=ALL_ZH; render(); if(input) input.focus(); }
-  function notify(msg){
-    if(window.ToolBox&&typeof ToolBox.showToast==='function'){ try{ToolBox.showToast(msg,'success'); return;}catch(e){} }
+  function notify(msg,type){
+    if(window.ToolBox&&typeof ToolBox.showToast==='function'){ try{ToolBox.showToast(msg,type||'success'); return;}catch(e){} }
     var el=document.createElement('div'); el.className='toast-msg'; el.textContent=msg;
     el.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;z-index:9999;';
     document.body.appendChild(el); setTimeout(function(){el.remove();},1800);
@@ -535,6 +570,9 @@
   }
   function csvCell(v){
     var s=String(v==null?'':v);
+    // 防止以 = + - @ 开头的公式文本在表格软件中被当作活动公式执行；
+    // 前置单引号是文本保护的通行做法，单元格显示/复制时不带该引号。
+    if(/^[=+\-@\t\r]/.test(s)) s="'"+s;
     return '"'+s.replace(/"/g,'""')+'"';
   }
   function exportCsv(){
@@ -555,6 +593,11 @@
   }
 
   if(input) input.addEventListener('input',render);
+  // 老版本搜索词曾被共享的 tool-ux 持久化；升级后精确清除本页 keyword 键，收藏等其他数据不动。
+  try{
+    var pn=location.pathname||'', ns=pn.replace(/^\//,'');
+    ['tb_ux_','tb_uxp_'].forEach(function(pre){ [pn,ns].forEach(function(p){ if(p) localStorage.removeItem(pre+p+'#keyword'); }); });
+  }catch(e){}
   var clearBtn=document.getElementById('xfrClear'); if(clearBtn) clearBtn.addEventListener('click',clearFilters);
   var emptyClear=document.getElementById('xfrEmptyClear'); if(emptyClear) emptyClear.addEventListener('click',clearFilters);
   var emptyBox=document.getElementById('xfrEmpty');
@@ -562,7 +605,7 @@
   if(catsBox) catsBox.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-cat]'); if(b) selectCat(b.getAttribute('data-cat')); });
   function onListClick(e){
     var fb=e.target.closest&&e.target.closest('[data-fav]');
-    if(fb){ toggleFav(parseInt(fb.getAttribute('data-fav'),10)); return; }
+    if(fb){ toggleFav(fb.getAttribute('data-fav')); return; }
     var b=e.target.closest&&e.target.closest('[data-copy]'); if(!b) return;
     var item=DATA[parseInt(b.getAttribute('data-i'),10)]; if(!item) return;
     var kind=b.getAttribute('data-copy'); var text=kind==='example'?item.example:item.syntax;
