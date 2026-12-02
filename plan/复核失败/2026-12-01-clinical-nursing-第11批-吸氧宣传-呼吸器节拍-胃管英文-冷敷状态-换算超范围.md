@@ -34,3 +34,9 @@
 ## 提交
 
 本地提交（不推送，遵守用户偏好）。
+
+## 本次复核：未通过（静态）
+- 吸氧深度解析仍宣传目标 SpO₂ 回推（`tools/clinical-nursing/oxygen-concentration.html:248-253`），与第 1 项及简介不符。
+- 冷敷暂停和完成不采集历史，零剩余快照记为 `ready`；不符合第 4 项开始/暂停/重置记录及状态口径（`tools/clinical-nursing/cold-compress-timer.html:409-446,460-490,621-633,653-660,704-733`）。
+- 换算的运行时提示仍称输入 0–15 并输出估算 FiO₂，而超过 6 时停止输出（`tools/clinical-nursing/convert-flow-concentration.html:234-252,263-268`），与第 5 项提示同步为 0–6 的承诺不符。
+- 其余事项及运行表现尚未逐项核验。
