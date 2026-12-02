@@ -13,14 +13,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BAD = re.compile(r"return\s+[A-Za-z_$][\w$]*\s*\.\s*slice\(\s*0\s*,\s*80\s*\)\s*;")
-CAP12 = re.compile(r"if\s*\(\s*keys\.length\s*>\s*12\s*\)\s*keys\s*=\s*keys\.slice\(\s*0\s*,\s*12\s*\)\s*;")
+CAPN = re.compile(r"if\s*\(\s*keys\.length\s*>\s*\d+\s*\)\s*keys\s*=\s*keys\.slice\(\s*0\s*,\s*\d+\s*\)\s*;")
 
 
 def main() -> int:
     bad = []
     for p in (ROOT / "tools").rglob("*.html"):
         s = p.read_text(encoding="utf-8", errors="ignore")
-        for label, pattern in (("result80", BAD), ("input12", CAP12)):
+        for label, pattern in (("result80", BAD), ("inputcap", CAPN)):
             for m in pattern.finditer(s):
                 line = s.count("\n", 0, m.start()) + 1
                 bad.append(f"{p.relative_to(ROOT)}:{line} [{label}]")

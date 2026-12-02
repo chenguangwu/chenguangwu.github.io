@@ -85,7 +85,7 @@ const CASES = [
   {
     slug: "finance/payroll-calculator",
     inputs: { baby: "777" },
-    clicks: ["var s=__payrollInputSnap();var src=String(__payroll_calculatorExtras);document.getElementById('__tbProbe').textContent='PAYSNAP '+(Object.keys(s).length===16&&s.baby==='777'&&src.indexOf('keys.length>24')>=0?'OK':'BAD');"],
+    clicks: ["var s=__payrollInputSnap();var src=String(__payroll_calculatorExtras);document.getElementById('__tbProbe').textContent='PAYSNAP '+(Object.keys(s).length===16&&s.baby==='777'&&src.indexOf('keys.length>24')<0?'OK':'BAD');"],
     expect: ["PAYSNAP OK"],
     ref: "第128批 通用历史快照截断：本页 16 个输入全部影响结果，旧 Extras/Export 两处 keys.length>12 会把 baby/medicalBig/threshold/city 永久挤出历史表与回放。修复放宽到 24。注入 baby=777 才命中；默认 0 或旧源码 ⇒ BAD ⇒ 强判别、零逃生。"
   },

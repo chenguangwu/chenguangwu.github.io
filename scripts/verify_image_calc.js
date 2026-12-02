@@ -483,7 +483,7 @@ function batch204StaticChecks(){
   out.push({name:"IMG-B2 compress restore settings + batch rename",ok:cmp.indexOf("if(t==='file') continue")>=0&&cmp.indexOf('onSettingsChange(); // 同步界面状态')>=0&&cmp.indexOf('__compressOutName')>=0&&cmp.indexOf('已从历史恢复参数')>=0});
   out.push({name:"IMG-B2 crop rotate ratio flip + precise 1px",ok:cr.indexOf('__cropRotateMap')>=0&&cr.indexOf('fitCropBox(x, y, w, h, imgW, imgH, 1, aspect)')>=0&&cr.indexOf('1 / aspect')>=0&&cr.indexOf('锁定比例同步反转')>=0});
   out.push({name:"IMG-B2 resize snap mode/lock + ready guard",ok:src.indexOf('out.__mode=currentMode')>=0&&src.indexOf('out.__lock=lockAspect')>=0&&src.indexOf('if(!resultReady || !resultBlob) return;')>=0&&src.indexOf("recMode==='percent'")>=0});
-  out.push({name:"IMG-B2 watermark pos mode id + full params",ok:wm.indexOf('id="posModeGrid"')>=0&&wm.indexOf('id="posModeCustom"')>=0&&wm.indexOf("checked ? checked.value : 'grid'")>=0&&wm.indexOf('keys.length>24')>=0&&wm.indexOf("if(t==='file') continue")>=0});
+  out.push({name:"IMG-B2 watermark pos mode id + full params",ok:wm.indexOf('id="posModeGrid"')>=0&&wm.indexOf('id="posModeCustom"')>=0&&wm.indexOf("checked ? checked.value : 'grid'")>=0&&wm.indexOf('keys.length>24')<0&&wm.indexOf('keys.slice(0,24)')<0&&wm.indexOf("if(t==='file') continue")>=0});
   return out;
 }
 

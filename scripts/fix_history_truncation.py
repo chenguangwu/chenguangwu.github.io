@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PATTERN = re.compile(r"return\s+([A-Za-z_$][\w$]*)\s*\.\s*slice\(\s*0\s*,\s*80\s*\)\s*;")
 REPLACEMENT = r"return \1.slice(0, 2000);"
-CAP12 = re.compile(r"^\s*if\s*\(\s*keys\.length\s*>\s*12\s*\)\s*keys\s*=\s*keys\.slice\(\s*0\s*,\s*12\s*\)\s*;\n", re.M)
+CAPN = re.compile(r"^\s*if\s*\(\s*keys\.length\s*>\s*\d+\s*\)\s*keys\s*=\s*keys\.slice\(\s*0\s*,\s*\d+\s*\)\s*;\n", re.M)
 
 
 def main() -> int:
@@ -28,18 +28,18 @@ def main() -> int:
     for p in sorted((ROOT / "tools").rglob("*.html")):
         s = p.read_text(encoding="utf-8", errors="ignore")
         n80 = len(PATTERN.findall(s))
-        n12 = len(CAP12.findall(s))
-        if not n80 and not n12:
+        ncap = len(CAPN.findall(s))
+        if not n80 and not ncap:
             continue
-        hits += n80 + n12
-        changed.append((p, n80, n12))
+        hits += n80 + ncap
+        changed.append((p, n80, ncap))
         if args.apply:
             s = PATTERN.sub(REPLACEMENT, s)
-            s = CAP12.sub("", s)
+            s = CAPN.sub("", s)
             p.write_text(s, encoding="utf-8")
     print(f"pages={len(changed)} replacements={hits} mode={'apply' if args.apply else 'dry-run'}")
-    for p, n80, n12 in changed[:10]:
-        print(f"  {p.relative_to(ROOT)} out80={n80} cap12={n12}")
+    for p, n80, ncap in changed[:10]:
+        print(f"  {p.relative_to(ROOT)} out80={n80} capn={ncap}")
     return 0
 
 
