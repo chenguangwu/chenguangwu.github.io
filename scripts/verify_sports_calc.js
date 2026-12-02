@@ -2579,6 +2579,33 @@ const CASES = [
     expect: ["SWIM OK"],
     ref: "本批：页面须说明自由泳按单臂、蛙/蝶按完整周期计数，蹬壁滑行不计划水但计入趟距，DPS 为含滑行的平均总行进距离；源码守卫断言。" },
 
+  // ── 2026-12-02 sports 第3批：英里换算 / 零点依赖 / MET 热量 / 滞空假设 / 缺失≠0 ──
+  // 1.5 英里 = 1.5×1609.344 = 2414.016 m（旧版误按 2400 m 算配速）
+  { slug: "sports/estimate-tester", inputs: { method: "1", time: "600" },
+    expect: ["2414米", "249秒/km"],
+    ref: "第3批：1.5 英里按 1609.344 m/英里 ⇒ 2414.016 m；600 s 配速 = 600/2414.016×1000 ≈ 249 秒/km。旧版按 2400 m ⇒ 250 秒/km，锚点 249 零逃生。" },
+  // 柔韧近零基线：|前测|<1 cm 百分比不稳定，显示「—」，以厘米变化量为准
+  { slug: "sports/rouren-qianqu-cequ-jinbu", inputs: { v0: "0.1", v1: "1.1" },
+    expect: ["1.00", "0.60", "百分比不稳定"],
+    ref: "第3批：前测 0.1 cm（|A|<1 cm 阈值）→ 后测 1.1 cm，进步 1.00 cm、平均前屈 0.60 cm；百分比分母过小（旧版 1000.00%），现显示「—」并提示百分比不稳定。默认 5/9 ⇒ 300.00%，不含「百分比不稳定」⇒ 零逃生。" },
+  // 周计划热量：MET × 体重 × 时长，典型值 ±20%，不再用模板固定 kcal ÷45 缩放
+  { slug: "sports/sports-schedule", inputs: { goal: "muscle", frequency: "4", duration: "45", weight: "70" },
+    expect: ["1261", "MET × 70 kg"],
+    ref: "第3批：增肌 4 天 × 45 min、70 kg，前 4 个训练日 MET=6/6/7/5 ⇒ 315+315+368+263=1261 kcal；结果区须出现 MET × 体重 × 时长 估算说明与 ±20% 个体差异提示。默认减脂模板不含 1261 ⇒ 零逃生。" },
+  // 纵跳滞空：理想抛体、起跳=落地质心等高假设，t=2√(2h/g)
+  { slug: "sports/baofali-zongtiao-lidingtiaoyuan",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/baofali-zongtiao-lidingtiaoyuan.html','utf8');var ok=h.indexOf('理想抛体')>=0&&h.indexOf('落地质心等高')>=0&&h.indexOf('2√(2h/g)')>=0&&h.indexOf('估算')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='BAO '+(ok?'OK':'BAD');"],
+    expect: ["BAO OK"],
+    ref: "第3批：滞空 t=2v0/g=2√(2h/g) 须注明理想抛体、起跳与落地质心等高、忽略空气阻力，落地屈膝/高度不同会偏离，结果为估算值；源码守卫断言。" },
+  // 排球：只填总次数、成功次数留空 ⇒ 录入不完整提示，不得按 0 成功计入
+  { slug: "sports/rater-34", inputs: { receive: "10", receiveOk: "" },
+    expect: ["总次数与成功次数须同时填写", "成功次数未填写"],
+    ref: "第3批：一传总次数 10、成功次数留空 ⇒ 提示两项须同时填写，结果区清空；旧实现 +el.value||0 会按 0/10 出成功率与评分。默认 3/10 已填 ⇒ 不含该提示 ⇒ 零逃生。" },
+  // 排球：明确填 0 成功 ≠ 未记录；未记录项显示「—」不计分母
+  { slug: "sports/rater-34", inputs: { receive: "10", receiveOk: "0" },
+    expect: ["样本覆盖 1/4 项", "未记录：扣球、发球、拦网", "0%"],
+    ref: "第3批：一传 10 次 0 成功为明确零样本 ⇒ 成功率 0% 计入；扣球/发球/拦网留空记缺失、显示「—」、不计分母，汇总「未记录：扣球、发球、拦网」。默认 3/10 四项已填 ⇒ 全样本，不含「未记录」⇒ 零逃生。" },
+
 ];
 
 // ---------------------------------------------------------------- main
