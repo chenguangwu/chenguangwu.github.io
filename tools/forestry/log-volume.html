@@ -153,7 +153,7 @@
 <div><label for="quantity">根数</label><input type="number" id="quantity" value="1" min="0" step="1" oninput="calc()" placeholder="如 1"></div>
 <div><label for="treeType">树种（仅记录，不改变密度）</label><select id="treeType" onchange="calc()"><option value="general">一般树种</option><option value="fir">杉木(专用)</option></select></div>
 </div>
-<div class="toolbar"><button type="button" class="btn primary" onclick="calc();saveHistory()">⚖️ 计算材积</button><button type="button" class="btn" onclick="resetForm()">🔄 重置</button><button type="button" class="btn" onclick="addLog()">➕ 添加到汇总</button></div>
+<div class="toolbar"><button type="button" class="btn primary" onclick="if(calc())saveHistory()">⚖️ 计算材积</button><button type="button" class="btn" onclick="resetForm()">🔄 重置</button><button type="button" class="btn" onclick="addLog()">➕ 添加到汇总</button></div>
 <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__log_volumeExport()">导出明细 CSV</button></div><div class="result-box" id="result"></div> <div id="log_volumeTable"></div> <div id="log_volumeDiff"></div> <div id="log_volumeChart"></div> <div id="log_volumeHist"></div>
 <div id="logsBox" class="ref-card" style="margin-top:12px;display:none;"><h4>📦 原木汇总</h4><div id="logsList"></div><div id="logsTotal" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);"></div></div>
 <div id="chartWrap" style="display:none;"><div class="chart-container"><canvas id="chart"></canvas></div></div>
@@ -254,8 +254,9 @@ if(curMethod===1)return 0.00007854*L*D*D;
 return 0.00007854*L*(D+0.8*L)*(D+0.8*L);
 }
 function calc(){
-var D=Number(String($('diameter').value).trim());var L=Number(String($('length').value).trim());var q=Number(String($('quantity').value).trim());var dens=Number(String(document.getElementById('density').value).trim());
-if(!isFinite(D)||!isFinite(L)||D<=0||L<=0||!Number.isInteger(q)||q<0||!isFinite(dens)||dens<0.2||dens>1.2){$('result').innerHTML='<div class="error">请输入有效尺寸；根数须为 ≥0 的整数；基本密度须在 0.2–1.2 t/m³</div>';return;}
+var qRaw=$('quantity').value.trim();var densRaw=document.getElementById('density').value.trim();
+var D=Number(String($('diameter').value).trim());var L=Number(String($('length').value).trim());var q=Number(qRaw);var dens=Number(densRaw);
+if(!isFinite(D)||!isFinite(L)||D<=0||L<=0||qRaw===''||!Number.isInteger(q)||q<0||densRaw===''||!isFinite(dens)||dens<0.2||dens>1.2){$('result').innerHTML='<div class="error">请输入有效尺寸；根数须为 ≥0 的整数；基本密度须在 0.2–1.2 t/m³</div>';return false;}
 var V=singleVolume(D,L);
 var total=V*q;
 var weight=V*dens*1000*q;
@@ -275,19 +276,19 @@ const __g3='<h3 style="text-align:center;margin-bottom:12px;">⚖️ 原木材�
 '<tr><td>根数</td><td>'+q+' 根</td></tr><tr><td>估重密度</td><td>'+dens+' t/m³（含水率未计）</td></tr>'+
 '<tr><td><strong>总材积</strong></td><td><strong>'+total.toFixed(3)+' m³</strong></td></tr>'+
 '</table></div>';$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-if(logs.length)renderLogs();
+if(logs.length)renderLogs();return true;
 }
 function addLog(){var D=Number(String($('diameter').value).trim());var L=Number(String($('length').value).trim());var q=Number(String($('quantity').value).trim());
 if(!isFinite(D)||!isFinite(L)||D<=0||L<=0||!Number.isInteger(q)||q<0){ToolBox.showToast(i18nText('toast.msg820'),'error');return;}var V=singleVolume(D,L);logs.push({d:D,l:L,q:q,v:V*q});ToolBox.showToast(i18nText('toast.msg257'),'success');renderLogs();calc();}
 function renderLogs(){$('logsBox').style.display='block';var total=0;const __g4=logs.map(function(l,i){total+=l.v;return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:13px;"><span>Φ'+l.d+'×'+l.l+'m ×'+l.q+'根</span><span>'+l.v.toFixed(3)+'m³ <button onclick="removeLog('+i+')" style="color:var(--danger);background:none;border:none;cursor:pointer;font-size:12px;" aria-label="删除">×</button></span></div>';}).join('');$('logsList').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));const __g5='<strong>合计：'+total.toFixed(3)+' m³</strong>';$('logsTotal').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));}
 function removeLog(i){logs.splice(i,1);if(!logs.length)$('logsBox').style.display='none';renderLogs();calc();}
 function renderRefTable(){var rows='';var lens=[2,3,4,5,6];[8,10,12,14,16,18,20,24,30,40].forEach(function(d){rows+='<tr><td>'+d+'</td>';lens.forEach(function(l){rows+='<td>'+gbVolume(d,l).toFixed(3)+'</td>';});rows+='</tr>';});const __g6=rows;$('refTable').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));}
-function saveHistory(){var r={time:new Date().toLocaleString('zh-CN'),d:$('diameter').value,l:$('length').value,q:$('quantity').value,mi:curMethod,tree:$('treeType').value,v:singleVolume(Number($('diameter').value)||0,Number($('length').value)||0)*(Number($('quantity').value)||0)};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem(HK,JSON.stringify(h));}
+function saveHistory(){var r={time:new Date().toLocaleString('zh-CN'),d:$('diameter').value,l:$('length').value,q:$('quantity').value,mi:curMethod,tree:$('treeType').value,dens:document.getElementById('density').value,v:singleVolume(Number($('diameter').value)||0,Number($('length').value)||0)*(Number($('quantity').value)||0)};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem(HK,JSON.stringify(h));}
 function getHistory(){try{return JSON.parse(localStorage.getItem(HK)||'[]');}catch(e){return[];}}
 function renderHistory(){var h=getHistory();if(!h.length){$('historyList').innerHTML='<div class="history-empty">暂无历史</div>';return;}const __g8=h.map(function(r,i){return '<div class="history-item" onclick="loadHistory('+i+')"><div class="time">'+r.time+'</div><div class="summary">Φ'+r.d+'×'+r.l+'m ×'+r.q+'根</div><div class="detail">'+r.v.toFixed(4)+'m³</div></div>';}).join('');$('historyList').innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));}
-function loadHistory(i){var r=getHistory()[i];if(!r)return;switchTab('calc');if(typeof r.mi==='number'&&METHODS&&METHODS[r.mi]){curMethod=r.mi;renderMethods();}if(r.tree!==undefined)$('treeType').value=r.tree;if(r.d!==undefined)$('diameter').value=r.d;if(r.l!==undefined)$('length').value=r.l;if(r.q!==undefined)$('quantity').value=r.q;calc();}
+function loadHistory(i){var r=getHistory()[i];if(!r)return;switchTab('calc');if(typeof r.mi==='number'&&METHODS&&METHODS[r.mi]){curMethod=r.mi;renderMethods();}if(r.tree!==undefined)$('treeType').value=r.tree;if(r.d!==undefined)$('diameter').value=r.d;if(r.l!==undefined)$('length').value=r.l;if(r.q!==undefined)$('quantity').value=r.q;if(r.dens!==undefined)document.getElementById('density').value=r.dens;calc();}
 function clearHistory(){if(confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear?":"清空?"))){localStorage.removeItem(HK);renderHistory();}}
-function resetForm(){curMethod=0;logs=[];$('logsBox').style.display='none';renderMethods();$('diameter').value=20;$('length').value=4;$('quantity').value=1;$('treeType').value='general';calc();}
+function resetForm(){curMethod=0;logs=[];$('logsBox').style.display='none';renderMethods();$('diameter').value=20;$('length').value=4;$('quantity').value=1;document.getElementById('density').value=0.55;$('treeType').value='general';calc();}
 renderMethods();calc();
 </script><script>
 // tool-intro折叠交互

@@ -148,7 +148,7 @@
     </div>
     <div class="input-row">
       <div><label for="type">采伐类型</label>
-        <select id="type">
+        <select id="type" onchange="calc()">
           <option value="抚育">抚育间伐</option>
           <option value="择伐">择伐</option>
           <option value="生长伐">生长伐</option>
@@ -208,10 +208,11 @@ function num(id){var v=parseFloat(document.getElementById(id).value);return isNa
 function setInvalid(el,invalid){if(!el)return;if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function calc(){
   var stock=num('stock'),ratio=num('ratio'),cycle=num('cycle'),areaRaw=document.getElementById('area').value.trim();var area=areaRaw===''?NaN:Number(areaRaw);
-  var ok=stock>0&&ratio>=0&&ratio<=100&&cycle>=1&&(areaRaw===''||(isFinite(area)&&area>=0));
-  setInvalid(document.getElementById('stock'),!(stock>0));setInvalid(document.getElementById('ratio'),!(ratio>=0&&ratio<=100));setInvalid(document.getElementById('cycle'),!(cycle>=1));setInvalid(document.getElementById('area'),!(areaRaw===''||(isFinite(area)&&area>=0)));
+  var ok=stock>0&&ratio>=0&&ratio<=100&&cycle>=1&&Number.isInteger(cycle)&&(areaRaw===''||(isFinite(area)&&area>=0));
+  setInvalid(document.getElementById('stock'),!(stock>0));setInvalid(document.getElementById('ratio'),!(ratio>=0&&ratio<=100));setInvalid(document.getElementById('cycle'),!(cycle>=1&&Number.isInteger(cycle)));setInvalid(document.getElementById('area'),!(areaRaw===''||(isFinite(area)&&area>=0)));
   if(!ok){
-    document.getElementById('res').innerHTML='<div class="tip-box tip-error">请输入有效参数（蓄积量 > 0，采伐比例 0~100%，回归年 ≥ 1 年；面积可留空或 ≥0）。</div>';
+    var __rb=document.getElementById('resRefBar');if(__rb)__rb.innerHTML='';
+    document.getElementById('res').innerHTML='<div class="tip-box tip-error">请输入有效参数（蓄积量 > 0，采伐比例 0~100%，回归年 ≥ 1 年且为整数；面积可留空或 ≥0）。</div>';
     lastResult='';return;
   }
   var cutVol=stock*ratio/100;
@@ -244,7 +245,7 @@ function calc(){
     lastResult+='\n作业区采伐总量：'+totalCut.toFixed(1)+' m³\n作业区年均采伐：'+totalAnnual.toFixed(1)+' m³/a';
   }
   html+='<p style="margin-top:8px;font-size:13px;color:var(--text-secondary);">提示：年均采伐量 = 一次采伐量 ÷ 回归年，只是周期内算术平均；未考虑生长量、林分结构与采伐制度，不能单独作为年伐限额依据。</p>';
-  const __g2=html;try{ if(typeof ratio==='number'&&isFinite(ratio)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:ratio,unit:'%',bands:[{"lo":0,"hi":15,"label":{"zh":"弱度采伐","en":"Light harvest"},"color":"#065F46"},{"lo":15,"hi":25,"label":{"zh":"中度采伐","en":"Moderate harvest"},"color":"#92400E"},{"lo":25,"hi":35,"label":{"zh":"强度采伐","en":"Heavy harvest"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+  const __g2=html;try{ if(typeof ratio==='number'&&isFinite(ratio)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:ratio,unit:'%',bands:[{"lo":0,"hi":15,"label":{"zh":"弱度采伐","en":"Light harvest"},"color":"#065F46"},{"lo":15,"hi":25,"label":{"zh":"中度采伐","en":"Moderate harvest"},"color":"#92400E"},{"lo":25,"hi":35,"label":{"zh":"强度采伐","en":"Heavy harvest"},"color":"#B91C1C"},{"lo":35,"hi":100,"label":{"zh":"极强度采伐","en":"Over-harvest"},"color":"#7F1D1D"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory('采伐 '+cutVol.toFixed(1)+' m³/ha（'+grade+'）', {stock:stock,ratio:ratio,cycle:cycle,type:document.getElementById('type').value,area:area});
 }
