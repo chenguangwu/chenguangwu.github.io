@@ -363,6 +363,8 @@ function __rmSnapshot(){ try{ return JSON.stringify(questions); }catch(e){ retur
 function __rmRestore(snap){ if(!snap) return; try{ questions=JSON.parse(snap); }catch(e){} }
 function __rmSaveFailed(){ ToolBox.showToast('保存失败（存储被禁用或空间不足），本次修改未生效','error'); }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function rmEsc(s){return ToolBox.escHtml(String(s==null?'':s));}
+function rmSafeId(id){return /^[A-Za-z0-9_-]{1,40}$/.test(String(id==null?'':id))?String(id):uid();}
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function addDays(dateStr,days){var d=new Date(dateStr+'T00:00:00');d.setDate(d.getDate()+days);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function daysBetween(d1,d2){var a=new Date(d1+'T00:00:00'),b=new Date(d2+'T00:00:00');return Math.round((b-a)/86400000);}
@@ -467,7 +469,7 @@ function openReviewModal(id){
   var stageNames=['新错题','第1轮复习','第2轮复习','第3轮复习','已掌握'];
   var stageColors=['stage-0','stage-1','stage-2','stage-3','stage-4'];
   var html='<div style="margin-bottom:10px;"><span class="review-stage '+stageColors[stage]+'">'+stageNames[stage]+'</span></div>';
-  html+='<div style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">学科：'+q.subject+' · 错误类型：'+q.errorType+'</div>';
+  html+='<div style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">学科：'+rmEsc(q.subject)+' · 错误类型：'+rmEsc(q.errorType)+'</div>';
   html+='<div class="result-box" style="margin-bottom:10px;"><p style="font-weight:600;margin-bottom:6px;">题目：</p><p style="white-space:pre-wrap;">'+ToolBox.escHtml(q.text)+'</p></div> <div id="reminder_1Table"></div> <div id="reminder_1Diff"></div> <div id="reminder_1Chart"></div> <div id="reminder_1Hist"></div>';
   if(q.answer){
     html+='<div id="reviewAnswerBox" class="result-box" style="display:none;background:rgba(16,185,129,0.06);border-color:rgba(16,185,129,0.2);"><p style="font-weight:600;margin-bottom:6px;color:var(--success);">正确答案：</p><p style="white-space:pre-wrap;">'+ToolBox.escHtml(q.answer)+'</p></div>';
@@ -564,13 +566,14 @@ function getFilteredQuestions(){
 function render(){
   // 统计
   var total=questions.length;
-  var todayCount=0,doneCount=0,overdueCount=0,soonCount=0;
+  var todayCount=0,todayOnly=0,doneCount=0,overdueCount=0,soonCount=0;
   var subjMap={};
   var errTypeMap={};
   for(var i=0;i<questions.length;i++){
     var q=questions[i];
     var st=getReviewStatus(q);
     if(st.type==='today'||st.type==='overdue')todayCount++;
+    if(st.type==='today')todayOnly++;
     if(st.type==='overdue')overdueCount++;
     if(st.type==='soon')soonCount++;
     if(st.type==='done')doneCount++;
@@ -587,8 +590,8 @@ function render(){
   // 筛选计数
   document.getElementById('cntAll').textContent=total;
   document.getElementById('cntOverdue').textContent=overdueCount;
-  document.getElementById('cntToday').textContent=todayCount;
-  document.getElementById('cntSoon').textContent=overdueCount+todayCount+soonCount;
+  document.getElementById('cntToday').textContent=todayOnly;
+  document.getElementById('cntSoon').textContent=todayOnly+soonCount;
   document.getElementById('cntDone').textContent=doneCount;
 
   // 筛选tab高亮
@@ -601,7 +604,7 @@ function render(){
   var subjHtml='<div class="subj-chip'+(currentSubjFilter==='all'?' active':'')+'" onclick="setSubjFilter(\'all\')">全部学科</div>';
   var subjects=Object.keys(subjMap).sort();
   subjects.forEach(function(s){
-    subjHtml+='<div class="subj-chip'+(currentSubjFilter===s?' active':'')+'" onclick="setSubjFilter(\''+s+'\')">'+s+' ('+subjMap[s]+')</div>';
+    subjHtml+='<div class="subj-chip'+(currentSubjFilter===s?' active':'')+'" data-subj="'+rmEsc(s)+'" onclick="setSubjFilter(this.dataset.subj)">'+rmEsc(s)+' ('+subjMap[s]+')</div>';
   });
   const __h1=subjHtml;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('subjFilter').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('subjFilter').innerHTML=__h1;
 
@@ -632,14 +635,14 @@ function render(){
       var st=getReviewStatus(q);
       var badgeClass=st.type==='overdue'?'badge-overdue':'badge-today';
       rh+='<div class="q-card" style="border-left:3px solid var(--danger);">';
-      rh+='<div class="q-head"><div class="q-subj">'+q.subject+'</div>';
+      rh+='<div class="q-head"><div class="q-subj">'+rmEsc(q.subject)+'</div>';
       rh+='<span class="review-badge '+badgeClass+'">'+st.label+'</span></div>';
       rh+='<div class="q-body">'+ToolBox.escHtml(q.text.length>80?q.text.slice(0,80)+'...':q.text)+'</div>';
-      rh+='<div class="q-meta"><span class="q-type">'+q.errorType+'</span>';
+      rh+='<div class="q-meta"><span class="q-type">'+rmEsc(q.errorType)+'</span>';
       rh+='<span>已复习 '+q.reviewCount+' 次</span></div>';
-      rh+='<div class="q-actions"><button class="icon-btn review-btn" onclick="openReviewModal(\''+q.id+'\')">开始复习</button>';
-      rh+='<button class="icon-btn" onclick="openAddModal(\''+q.id+'\')">编辑</button>';
-      rh+='<button class="icon-btn" onclick="delQuestion(\''+q.id+'\')">删除</button></div>';
+      rh+='<div class="q-actions"><button class="icon-btn review-btn" onclick="openReviewModal(\''+rmSafeId(q.id)+'\')">开始复习</button>';
+      rh+='<button class="icon-btn" onclick="openAddModal(\''+rmSafeId(q.id)+'\')">编辑</button>';
+      rh+='<button class="icon-btn" onclick="delQuestion(\''+rmSafeId(q.id)+'\')">删除</button></div>';
       rh+='</div>';
     });
     const __h2=rh;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){reviewList.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}reviewList.innerHTML=__h2;
@@ -659,10 +662,10 @@ function render(){
       var stageColors=['stage-0','stage-1','stage-2','stage-3','stage-4'];
       var tagClass='tag-'+st.type;
       h+='<div class="q-card">';
-      h+='<div class="q-head"><div class="q-subj">'+q.subject+'</div>';
+      h+='<div class="q-head"><div class="q-subj">'+rmEsc(q.subject)+'</div>';
       h+='<div style="display:flex;gap:4px;align-items:center;">';
       h+='<span class="review-stage '+stageColors[stage]+'">'+stageNames[stage]+'</span>';
-      h+='<span class="q-type">'+q.errorType+'</span></div></div>';
+      h+='<span class="q-type">'+rmEsc(q.errorType)+'</span></div></div>';
       h+='<div class="q-body">'+ToolBox.escHtml(q.text.length>120?q.text.slice(0,120)+'...':q.text)+'</div>';
       if(q.answer){
         h+='<div class="q-ans">✓ '+ToolBox.escHtml(q.answer.length>60?q.answer.slice(0,60)+'...':q.answer)+'</div>';
@@ -678,10 +681,10 @@ function render(){
       h+='</div>';
       h+='<div class="q-actions">';
       if(st.type!=='done'){
-        h+='<button class="icon-btn review-btn" onclick="openReviewModal(\''+q.id+'\')">复习</button>';
+        h+='<button class="icon-btn review-btn" onclick="openReviewModal(\''+rmSafeId(q.id)+'\')">复习</button>';
       }
-      h+='<button class="icon-btn" onclick="openAddModal(\''+q.id+'\')">编辑</button>';
-      h+='<button class="icon-btn" onclick="delQuestion(\''+q.id+'\')">删除</button>';
+      h+='<button class="icon-btn" onclick="openAddModal(\''+rmSafeId(q.id)+'\')">编辑</button>';
+      h+='<button class="icon-btn" onclick="delQuestion(\''+rmSafeId(q.id)+'\')">删除</button>';
       h+='</div>';
       h+='</div>';
     });
@@ -701,7 +704,7 @@ function render(){
       var pct=Math.round(cnt/maxCount*100);
       var doneInSubj=questions.filter(function(q){return q.subject===s&&getReviewStage(q)>=4;}).length;
       var reviewPct=cnt>0?Math.round(doneInSubj/cnt*100):0;
-      sh+='<div class="bar-row"><div class="bar-lbl">'+s+'</div>';
+      sh+='<div class="bar-row"><div class="bar-lbl">'+rmEsc(s)+'</div>';
       sh+='<div class="bar-bg"><div class="bar-fill" style="width:'+pct+'%;">'+cnt+'题</div></div>';
       sh+='<div style="font-size:11px;color:var(--text-muted);width:56px;text-align:right;">掌握'+reviewPct+'%</div></div>';
     });
@@ -749,9 +752,9 @@ function importData(input){
     list.forEach(function(raw){
       if(!raw||typeof raw!=='object'||typeof raw.text!=='string'||!raw.text.trim()){bad++;return;}
       var q={
-        id:(typeof raw.id==='string'&&raw.id)?raw.id:uid(),
-        subject:typeof raw.subject==='string'&&raw.subject?raw.subject:'其他',
-        errorType:typeof raw.errorType==='string'&&raw.errorType?raw.errorType:'未分类',
+        id:rmSafeId(raw.id),
+        subject:(typeof raw.subject==='string'&&raw.subject?raw.subject:'其他').slice(0,20),
+        errorType:(typeof raw.errorType==='string'&&raw.errorType?raw.errorType:'未分类').slice(0,20),
         text:raw.text.trim(),
         answer:typeof raw.answer==='string'?raw.answer:'',
         addDate:/^\d{4}-\d{2}-\d{2}$/.test(raw.addDate||'')?raw.addDate:todayStr(),
