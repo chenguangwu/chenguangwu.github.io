@@ -3059,6 +3059,12 @@ const CASES = [
     expect: ["MESH3 center=#111111 ok=1"],
     ref: "复核失败重做·D-N60 2/2（三色重合护栏）：三个色点重合时逐像素合成后的中心必须为 CSS 首层 #111111，证明逆序叠加不止对两色成立。修复前中心为末层 #333333 ⇒ ok=0。"
   },
+  {
+    slug: "design/mesh-gradient",
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/mesh-gradient.html','utf8');var labelHits=h.split(\"setAttribute('aria-label', __meshDotLabel(i))\").length-1;var acc=h.indexOf(\"dot.setAttribute('role','button')\")>=0&&h.indexOf(\"dot.setAttribute('tabindex','0')\")>=0;var lab=h.indexOf('function __meshDotLabel')>=0;document.getElementById('__tbProbe').textContent='MESHARIA '+(labelHits>=3&&acc&&lab?'OK':'BAD')+' hits='+labelHits;"],
+    expect: ["MESHARIA OK hits=3"],
+    ref: "网格渐变色点：拖拽移动与方向键调整后都必须用 __meshDotLabel(i) 刷新 aria-label（含当前 X/Y%），色点需 role=button + tabindex=0；旧版拖拽后 aria-label 停留拖动前坐标，辅助技术读到 stale 位置 ⇒ BAD。",
+  },
   // ── 照片存储：超容量明示（不再静默夹 100%）────────────────────
   {
     slug: "design/photo-storage-calculator",
@@ -3660,6 +3666,18 @@ const CASES = [
   inputs: { easing: "custom", bx1: "-0.5" },
   expect: ["x1 / x2 需在 0–1 之间"],
   ref: "D-N54 口径更新（2026-12-01）：x 坐标越界不再静默 clamp 改写，改为拒绝本次输入、保留上一次有效曲线并提示范围错误 ⇒ 注入 -0.5 后 `#bezierHint` 出现范围错误文案。默认态该提示隐藏且文本为空，不含该串 ⇒ 强判别。",
+},
+{
+  slug: "design/css-animation-generator",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/css-animation-generator.html','utf8');var fb=h.indexOf('var __bv = readBezier() || __lastBezier;')>=0;var noRaw=h.indexOf('parseFloat(document.getElementById(\"bx1\")')<0;document.getElementById('__tbProbe').textContent='BEZCANVAS '+(fb&&noRaw?'OK':'BAD');"],
+  expect: ["BEZCANVAS OK"],
+  ref: "第41批复核：贝塞尔画布在草稿非法/未完成时必须回退 __lastBezier、与导出同口径，不得 parseFloat 兜底成 0；旧实现 drawBezier 直接读草稿 ||0，预览曲线与导出 easing 不一致 ⇒ BAD。",
+},
+{
+  slug: "design/flexbox-generator",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/flexbox-generator.html','utf8');var cls=h.indexOf('.flex-prev{')>=0;var parity=cls&&h.indexOf('align-content:flex-start')<0;document.getElementById('__tbProbe').textContent='FLEXAC '+(parity?'OK':'BAD');"],
+  expect: ["FLEXAC OK"],
+  ref: "第41批复核：预览类不得硬编码导出未输出的 align-content:flex-start，否则多行容器交叉轴拉伸条件与导出 CSS 不同；旧实现 .flex-prev 带 align-content:flex-start ⇒ BAD。",
 },
 {
   slug: "design/pattern-generator",

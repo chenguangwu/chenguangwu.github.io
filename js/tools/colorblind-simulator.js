@@ -976,7 +976,7 @@
   /* ============================================================
    * 7. PANE 4 · WCAG 对比度
    * ========================================================== */
-  var S4 = { fg: [31, 41, 55], bg: [255, 255, 255], size: 'normal' };
+  var S4 = { fg: [31, 41, 55], bg: [255, 255, 255], size: 'normal', fgInvalid: false, bgInvalid: false };
 
   function wcagThresholds(size) {
     if (size === 'large') { return { aa: 3.0, aaa: 4.5 }; }
@@ -992,6 +992,19 @@
     el.style.display = msg ? 'block' : 'none';
     var strip = $('c4Strip');
     if (strip) strip.style.opacity = msg ? '.45' : '';
+  }
+  // 两侧草稿有效性共同决定过期提示：任一侧 HEX 未完成/无效都保留警告，
+  // 避免一侧输入合法就清空共用提示，而另一侧仍是无效草稿、计算沿用旧色。
+  function __c4RefreshStatus() {
+    var bad = [];
+    if (S4.fgInvalid) bad.push(B('前景', 'foreground'));
+    if (S4.bgInvalid) bad.push(B('背景', 'background'));
+    if (bad.length) {
+      c4SetStatus(B('HEX 未完成或无效：' + bad.join('、') + '；对比度结果仍是上一次有效颜色。',
+        'HEX incomplete or invalid: ' + bad.join(', ') + '; the contrast result still reflects the last valid colour.'));
+    } else {
+      c4SetStatus('');
+    }
   }
   function renderWcag(skipHexWrite) {
     var fg = S4.fg, bg = S4.bg;
@@ -1055,29 +1068,30 @@
     $('c4Verdict').innerHTML = v;
   }
 
-  $('c4Fg').addEventListener('input', function () { var c = hexToRgb(this.value); if (c) { S4.fg = c; renderWcag(); } });
-  $('c4Bg').addEventListener('input', function () { var c = hexToRgb(this.value); if (c) { S4.bg = c; renderWcag(); } });
+  $('c4Fg').addEventListener('input', function () { var c = hexToRgb(this.value); if (c) { S4.fg = c; S4.fgInvalid = false; renderWcag(); } });
+  $('c4Bg').addEventListener('input', function () { var c = hexToRgb(this.value); if (c) { S4.bg = c; S4.bgInvalid = false; renderWcag(); } });
   $('c4FgHex').addEventListener('input', function () {
     var c = hexToRgb(this.value);
-    if (c) { this.style.borderColor = ''; S4.fg = c; c4SetStatus(''); renderWcag(true); }
-    else { this.style.borderColor = 'var(--danger)'; c4SetStatus(B('前景 HEX 未完成或无效，对比度结果仍是上一次有效颜色。', 'Foreground HEX is incomplete or invalid; the contrast result is still the last valid colour.')); }
+    if (c) { this.style.borderColor = ''; S4.fg = c; S4.fgInvalid = false; __c4RefreshStatus(); renderWcag(true); }
+    else { this.style.borderColor = 'var(--danger)'; S4.fgInvalid = true; __c4RefreshStatus(); }
   });
   $('c4FgHex').addEventListener('blur', function () {
     var c = hexToRgb(this.value);
-    if (c) { this.style.borderColor = ''; S4.fg = c; c4SetStatus(''); renderWcag(false); }
-    else { this.style.borderColor = 'var(--danger)'; c4SetStatus(B('前景 HEX 未完成或无效，仍使用上一次有效颜色。', 'Foreground HEX is incomplete or invalid; the last valid colour is still in use.')); }
+    if (c) { this.style.borderColor = ''; S4.fg = c; S4.fgInvalid = false; __c4RefreshStatus(); renderWcag(false); }
+    else { this.style.borderColor = 'var(--danger)'; S4.fgInvalid = true; __c4RefreshStatus(); }
   });
   $('c4BgHex').addEventListener('input', function () {
     var c = hexToRgb(this.value);
-    if (c) { this.style.borderColor = ''; S4.bg = c; c4SetStatus(''); renderWcag(true); }
-    else { this.style.borderColor = 'var(--danger)'; c4SetStatus(B('背景 HEX 未完成或无效，对比度结果仍是上一次有效颜色。', 'Background HEX is incomplete or invalid; the contrast result is still the last valid colour.')); }
+    if (c) { this.style.borderColor = ''; S4.bg = c; S4.bgInvalid = false; __c4RefreshStatus(); renderWcag(true); }
+    else { this.style.borderColor = 'var(--danger)'; S4.bgInvalid = true; __c4RefreshStatus(); }
   });
   $('c4BgHex').addEventListener('blur', function () {
     var c = hexToRgb(this.value);
-    if (c) { this.style.borderColor = ''; S4.bg = c; c4SetStatus(''); renderWcag(false); }
-    else { this.style.borderColor = 'var(--danger)'; c4SetStatus(B('背景 HEX 未完成或无效，仍使用上一次有效颜色。', 'Background HEX is incomplete or invalid; the last valid colour is still in use.')); }
+    if (c) { this.style.borderColor = ''; S4.bg = c; S4.bgInvalid = false; __c4RefreshStatus(); renderWcag(false); }
+    else { this.style.borderColor = 'var(--danger)'; S4.bgInvalid = true; __c4RefreshStatus(); }
   });
-  $('c4Size').addEventListener('change', function () { S4.size = this.value; renderWcag(); });
+  // 尺寸变更只重算阈值，不回写 HEX 草稿（避免覆盖未完成输入），也不清除另一侧的过期提示。
+  $('c4Size').addEventListener('change', function () { S4.size = this.value; renderWcag(true); });
   $('c4Swap').addEventListener('click', function () { var t = S4.fg; S4.fg = S4.bg; S4.bg = t; renderWcag(); });
 
   /* ============================================================
@@ -1169,6 +1183,8 @@
     $('c5BaseStatus').style.display = 'none';
     out.innerHTML = '<div class="cbs-loading">' + B('正在搜索最优配色…', 'Searching for the optimal palette…') + '</div>';
     setTimeout(function () {
+      // 排队回调执行前基色可能已被清空：再次复核有效性，无效则中止，不用旧 S5.base 生成配色。
+      if (!S5.baseHexValid) { return; }
       var chosen = generateSafePalette();
       S5.result = chosen;
       var hexes = chosen.map(function (c) { return rgbToHex(c.rgb[0], c.rgb[1], c.rgb[2]); });
@@ -1261,8 +1277,8 @@
     $('c5Base').value = hex.toLowerCase();
     if (writeHex) { $('c5BaseHex').value = hex; $('c5BaseHex').style.borderColor = ''; }
     S5.baseHexValid = true;
-    $('c5BaseStatus').style.display = 'none';
-    $('c5Out').style.opacity = '';
+    // 过期外观（置灰 + 暂停提示）延迟到 renderSafe 成功生成后再清除；
+    // 仅输入合法基色不立即把上一次旧结果标记为新鲜，避免旧配色被当成当前结果。
   }
   $('c5Base').addEventListener('input', function () { var c = hexToRgb(this.value); if (c) { setC5Base(c, true); } });
   $('c5BaseHex').addEventListener('input', function () {
