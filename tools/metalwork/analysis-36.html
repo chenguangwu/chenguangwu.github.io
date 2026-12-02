@@ -99,7 +99,7 @@
       "name": "缺陷率和加权指数矛盾时看哪个？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "缺陷率反映广度（多少件有问题），加权指数反映深度（问题多严重）；质量决策通常两者结合看，优先处理加权指数上升的缺陷类型。"
+        "text": "缺陷率反映广度（每百件缺陷次数，同一铸件可计多次，比值可能超过 100%），加权指数反映深度（问题多严重）；质量决策通常两者结合看，优先处理加权指数上升的缺陷类型。"
       }
     }
   ]
@@ -182,7 +182,7 @@
 <dl class="dd-faq">
 <dt>权重该怎么取？</dt><dd>建议按严重度分三档：1 轻微（可修复、不影响性能）、2 一般（需补焊或机加工补救）、3 严重（直接判废或影响承载）。</dd>
 <dt>加权缺陷指数有什么用？</dt><dd>它把不同严重度的缺陷折算到同一量纲，便于跨批次、跨产线比较；只看总数会被大量轻微缺陷掩盖严重缺陷恶化。</dd>
-<dt>缺陷率和加权指数矛盾时看哪个？</dt><dd>缺陷率反映广度（多少件有问题），加权指数反映深度（问题多严重）；质量决策通常两者结合看，优先处理加权指数上升的缺陷类型。</dd>
+<dt>缺陷率和加权指数矛盾时看哪个？</dt><dd>缺陷率反映广度（每百件缺陷次数，同一铸件可计多次，比值可能超过 100%），加权指数反映深度（问题多严重）；质量决策通常两者结合看，优先处理加权指数上升的缺陷类型。</dd>
 </dl>
 </div>
 </section>
@@ -233,19 +233,23 @@ function escXss(s){
   return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 function calc(){
-var qty=parseFloat(document.getElementById("qty").value);
-if(isNaN(qty)||qty<=0){document.getElementById("res").innerHTML="<p>请输入有效的检验件数</p>";return;}
+var qtyRaw=String(document.getElementById("qty").value).trim();
+var qty=parseInt(qtyRaw,10);
+if(qtyRaw===""||!Number.isInteger(qty)||qty<=0){document.getElementById("res").innerHTML="<p>检验件数须为不小于 1 的整数</p>";return;}
 var lines=document.getElementById("data").value.split("\n").map(function(s){return s.trim();}).filter(function(s){return s.length>0;});
 var rows=[],badRow=false;
+var reasons=[];
 for(var i=0;i<lines.length;i++){
-  var p=lines[i].split(/[,，\t ]+/);
-  if(p.length<3) continue;
-  var nm=p[0],cnt=parseFloat(p[1]),w=parseFloat(p[2]);
-  if(!isFinite(cnt)||!isFinite(w)||cnt<=0||w<1||w>3){badRow=true;continue;}
-  rows.push({n:nm,c:cnt,w:w});
+  var p=lines[i].split(/[,，\t]+/).map(function(s){return s.trim();});
+  if(p.length<3){badRow=true;reasons.push("第 "+(i+1)+" 行：字段不足 3 项");continue;}
+  var nm=p[0],cntRaw=p[1],wRaw=p[2];
+  if(!nm){badRow=true;reasons.push("第 "+(i+1)+" 行：缺陷类型为空");continue;}
+  if(!/^\d+$/.test(cntRaw)||parseInt(cntRaw,10)<=0){badRow=true;reasons.push("第 "+(i+1)+" 行：数量须为正整数");continue;}
+  if(!/^[123]$/.test(wRaw)){badRow=true;reasons.push("第 "+(i+1)+" 行：权重须为 1/2/3");continue;}
+  rows.push({n:nm,c:parseInt(cntRaw,10),w:parseInt(wRaw,10)});
 }
 var __a36En=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
-if(badRow){document.getElementById("res").innerHTML="<p>"+(__a36En?'Count must be positive and weight must be 1-3.':'数量须为正数，权重须在 1–3。')+"</p>";return;}
+if(badRow){document.getElementById("res").innerHTML="<p>"+(__a36En?'Count must be positive and weight must be 1-3.':'数量须为正数，权重须在 1–3。')+"</p>"+(reasons.length?"<p style='font-size:12px;color:var(--text-muted);'>"+escXss(reasons.join("；"))+"</p>":"");return;}
 if(!rows.length){document.getElementById("res").innerHTML="<p>"+(__a36En?'Enter at least one row as type,count,weight.':'请输入至少一行「缺陷类型,数量,权重」数据')+"</p>";return;}
 var tot=0,wi=0;
 rows.forEach(function(r){tot+=r.c;wi+=r.c*r.w;});
@@ -262,7 +266,7 @@ h+="<p>缺陷率：<strong>"+rate.toFixed(2)+"%</strong></p>";
 h+="<p>数量最多缺陷：<strong>"+escXss(topc.n)+"</strong></p>";
 h+="<p>加权最高缺陷：<strong>"+escXss(topw.n)+"</strong></p>";
 h+="<table><thead><tr><th>缺陷类型</th><th>数量</th><th>权重</th><th>加权值</th><th>单类缺陷率</th></tr></thead><tbody>"+tb+"</tbody></table>";
-h+="<p style='font-size:12px;color:var(--text-muted);margin-top:8px;'>缺陷率 = 缺陷总数 ÷ 检验件数 × 100%；加权缺陷指数 = Σ(数量 × 权重)，权重按严重度取 1~3（1 轻微、2 一般、3 严重）。</p>";
+h+="<p style='font-size:12px;color:var(--text-muted);margin-top:8px;'>缺陷率 = 缺陷总数 ÷ 检验件数 × 100%，为缺陷次数密度（同一铸件可计多次缺陷，比值可能超过 100%，不等同于不良件率）；加权缺陷指数 = Σ(数量 × 权重)，权重按严重度取 1~3（1 轻微、2 一般、3 严重）。</p>";
 const __g3=h;document.getElementById("res").innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
