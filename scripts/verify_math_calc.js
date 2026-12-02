@@ -17,6 +17,7 @@ const CASES = [
   { slug: "math/quadratic-solver", inputs: { a: "1", b: "1e12", c: "4e7" }, expect: ["-1.0000e+12", "-4.0000e-5"], ref: "第67批：x²+1e12x+4e7 的根约 −1e12 与 −4e-5；旧直接公式 −b+√Δ 相消得 −6.1e-5 且 toFixed(4) 显示 −0.0001。稳定 q=-1e12、x₂=c/q=-4e-5。" },
   { slug: "math/quadratic-solver", inputs: { a: "1", b: "0", c: "" }, expect: ["空值不等于 0"], ref: "第67批：c 留空旧 num() 当 0，按 x²=0 出根；现逐项必填，缺项停止。" },
   { slug: "math/quadratic-solver", inputs: { a: "0", b: "2", c: "-4" }, expect: ["2.0000", "一次方程的根"], ref: "第67批：a=0 退化为 2x−4=0，x=2.0000；不再套二次公式。" },
+  { slug: "math/quadratic-solver", inputs: { a: "1e-200", b: "-3e-200", c: "2e-200" }, expect: ["2.0000", "1.0000"], ref: "复核：方程等价 x²−3x+2=0，根 1、2；旧 b²、4ac 在 1e-200 量级下溢为 0，Δ 误判 0 给出重根 1.5。按系数最大量级归一化后求根，避免乘积下溢。" },
 
   { slug: "math/log-base", inputs: { x: "81", b: "3" }, expect: ["4.000000"], ref: "log₃81=ln81/ln3=4.000000（默认 1000,10 避开）" },
   { slug: "math/log-base", inputs: { x: "2", b: "1.0000000000005" }, expect: ["129699.58"], ref: "第63批：b−1=5e-13 是合法近 1 底数；用 log1p(b−1)=5.0004445e-13，ln2/分母=1,386,171,129,699.582520；旧阈值 |b−1|<1e-12 误判为 1 拒绝。" },
@@ -33,10 +34,11 @@ const CASES = [
   { slug: "math/fibonacci-n", inputs: { n: "79" }, expect: ["14,472,334,024,676,221"], ref: "第61批：F(79)=14472334024676221 已超 2⁵³；旧 Number 版本会舍入成 14,472,334,024,676,220。BigInt 精确输出 14,472,334,024,676,221。" },
   { slug: "math/fibonacci-n", inputs: { n: "0" }, expect: ["无定义（F(0)=0）"], ref: "第61批：F(0)=0，后继比值 b/a 与 ln F(n) 均无定义；旧实现用 a||1 与 max(a,1) 兜底成 1 和 0。" },
 
-  { slug: "math/factorial-calc", inputs: { n: "12" }, expect: ["4.7900e+8"], ref: "12!=479001600=4.7900e+8（科学计数法；默认 n=10 避开）" },
-  { slug: "math/factorial-calc", inputs: { n: "23" }, expect: ["25,852,016,738,884,976,640,000", "2.5852e+22"], ref: "第61批：23!=25852016738884976640000 已超 2⁵³；BigInt 精确千分位，科学计数 2.5852e+22，旧 Number 末位会舍入。" },
+  { slug: "math/factorial-calc", inputs: { n: "12" }, expect: ["4.790e+8"], ref: "12!=479001600，四位有效数字科学计数 4.790e+8（默认 n=10 避开）" },
+  { slug: "math/factorial-calc", inputs: { n: "11" }, expect: ["3.992e+7"], ref: "复核：11!=39916800，四位有效数字舍入 3.992e+7；旧实现截断得 3.9916e+7（五位且未舍入）。" },
+  { slug: "math/factorial-calc", inputs: { n: "23" }, expect: ["25,852,016,738,884,976,640,000", "2.585e+22"], ref: "第61批：23!=25852016738884976640000 已超 2⁵³；BigInt 精确千分位，四位有效科学计数 2.585e+22。" },
 
-  { slug: "math/factorial-calc", inputs: { n: "0" }, clicks: ["calcTool()"], expect: ["1.0000e+0"], ref: "0!=1（约定）：科学计数 1.0000e+0；n=0 时几何平均 (0!)^(1/0) 未定义，页面显式标 '—'（旧实现被 ||1 替换成 1.0000）。默认 n=10 ⇒ 3.6288e+6，不命中。" },
+  { slug: "math/factorial-calc", inputs: { n: "0" }, clicks: ["calcTool()"], expect: ["1.000e+0"], ref: "0!=1（约定）：科学计数 1.000e+0；n=0 时几何平均 (0!)^(1/0) 未定义，页面显式标 '—'。默认 n=10 ⇒ 3.629e+6，不命中。" },
   { slug: "math/combination", inputs: { n: "12", r: "5" }, expect: ["792"], ref: "C(12,5)=792（默认 10,3→120 避开）" },
   { slug: "math/permutation", inputs: { n: "9", r: "4" }, expect: ["3,024"], ref: "P(9,4)=9×8×7×6=3024（千分位 3,024；默认 10,3→720 避开）" },
   { slug: "math/root-calc", inputs: { x: "27" }, expect: ["3.000000"], ref: "∛27=3.000000（√27=5.196152；默认 x=2 避开）" },
@@ -54,7 +56,8 @@ const CASES = [
   { slug: "math/modulo-calc", inputs: { a: "0", b: "5" }, expect: ["无定义（a = 0）", "0.0000"], ref: "第60批：a=0 时 b/a 无定义，不再输出 max(0,1e-9) 造成的 5,000,000,000 级巨数。" },
   { slug: "math/exponent-solve", inputs: { a: "0.5", b: "8" }, expect: ["-3.0000", "4.3281", "0.5000"], ref: "第60批：x=ln8/ln0.5=-3；比值 x/ln(a)=(-3)/(-0.693147)=4.3281，不再把 0<a<1 的对数替换成 1e-12；反推底数 8^(-1/3)=0.5。" },
   { slug: "math/exponent-solve", inputs: { a: "3", b: "1" }, expect: ["0.0000", "不唯一（b=1"], ref: "第60批：b=1 ⇒ x=0，反推底数 b^(1/x) 不唯一（任意 a≠1 都成立），不再显示 1.0000 的伪唯一答案。" },
-  { slug: "math/exponent-solve", inputs: { a: "1.0000000000005", b: "2" }, expect: ["129699.58", "2.0000e+0"], ref: "第64批：a−1=5e-13 是合法近 1 底数，log1p=5.0004445e-13，x=ln2/分母=1,386,171,129,699.5825；旧阈值误判 a=1 拒绝。" },
+  { slug: "math/exponent-solve", inputs: { a: "1.0000000000005", b: "2" }, expect: ["129699.58", "2.0000e+0", "精度提示"], ref: "第64批：a−1=5e-13 是合法近 1 底数，log1p=5.0004445e-13，x=ln2/分母=1,386,171,129,699.5825；旧阈值误判 a=1 拒绝。复核补充：近 1 底数须输出浮点精度受限提示。" },
+  { slug: "math/exponent-solve", inputs: { a: "1e-20", b: "2" }, expect: ["-0.0151", "2.0000e+0"], ref: "复核：a=1e-20 是合法小底数；旧 log1p(a−1) 因 a−1 舍入为 −1 得 −Infinity，x=−0、回代 1。按 |a−1|<0.5 分流：远离 1 用 Math.log(a)，x=ln2/ln(1e-20)=−0.0151，回代 a^x=2。" },
   { slug: "math/exponent-solve", inputs: { a: "1", b: "1.0000000000005" }, expect: ["a 不能恰好等于 1"], ref: "第64批：只有 a 恰等于 1 才拒绝，文案明确「恰好」；b 是否近 1 不再影响 a 的判定。" },
 
 
@@ -62,6 +65,8 @@ const CASES = [
   { slug: "math/law-of-cosines", inputs: { a: "5", b: "7", C: "60" }, expect: ["6.245"], ref: "c=√(a²+b²−2ab·cosC)=√(25+49−70×0.5)=√39=6.245（默认 3,4,90° 避开）" },
   { slug: "math/complex-number", inputs: { aRe: "1e-200", aIm: "0", bRe: "1e-200", bIm: "0" }, clicks: ["doOp('div')"], expect: ["A ÷ B = 1", "r = 1"], ref: "第65批：1e-200 ÷ 1e-200 = 1；旧 d=b.re²+b.im² 下溢为 0 误报除零。缩放除法 m=1e-200、br=1、D=1。" },
   { slug: "math/complex-number", inputs: { aRe: "0", aIm: "1e-13", bRe: "0", bIm: "0" }, clicks: ["doOp('add')"], expect: ["1.0000e-13i"], ref: "第65批：微小非零虚部 1e-13 曾被 |v|<1e-12 省略显示为 0；现仅精确 0 省略，非零用科学计数。" },
+  { slug: "math/complex-number", inputs: { aRe: "0", aIm: "-1e-13", bRe: "0", bIm: "0" }, clicks: ["doOp('add')"], expect: ["−1.0000e-13i"], ref: "复核：纯虚负数 −1e-13i，fmtIm 不得在科学计数自带负号前再前置负号（旧输出 −-1.0000e-13i 双重负号）。" },
+  { slug: "math/complex-number", inputs: { aRe: "1", aIm: "0", bRe: "1e-200", bIm: "0" }, clicks: ["doOp('div')"], expect: ["1.0000e+200", "r = 1.0000e+200"], ref: "复核：1 ÷ 1e-200 = 1e200 为有限商；模长走 Math.hypot 不上溢，结果与极坐标 r 均应正常展示，不再被 Infinity 检查整体判无效。" },
   { slug: "math/complex-number", inputs: { aRe: "1", aIm: "0", bRe: "0", bIm: "0" }, clicks: ["doOp('div')"], expect: ["除零错误：B = 0"], ref: "第65批：除数实虚部都恰为 0 才报除零，不再依赖平方和 d===0，避免极小非零误判。" },
   { slug: "math/complex-number", inputs: { aRe: "2", aIm: "3", bRe: "1", bIm: "1" }, clicks: ["doOp('add');document.getElementById('aRe').value='7';recalc();"], expect: ["A + B = 8 + 4i"], ref: "结果同步：已选 A+B 后修改实部，recalc 必须按新输入重算，旧结果 3+4i 不得残留。" },
   { slug: "math/complex-number", inputs: { aRe: "1e200", aIm: "0", bRe: "0", bIm: "0" }, clicks: ["doOp('absA')"], expect: ["1.0000e+200"], ref: "稳定模长：Math.hypot 避免 re² 上溢，1e200 的模应为 1e200，旧 sqrt(re²+im²) 会溢出。" },
@@ -83,6 +88,7 @@ const CASES = [
   { slug: "math/quadratic-discriminant", inputs: { a: "2", b: "3", c: "5" }, expect: ["-31.00"], ref: "Δ=b²−4ac=9−40=−31.00（默认 1,−3,2→1.00 避开）" },
   { slug: "math/quadratic-discriminant", inputs: { a: "1", b: "0", c: "1e-14" }, expect: ["-4.0000e-14", "无实根（共轭复根）"], ref: "第67批：Δ=−4e-14 是负的，方程无实根；旧 |Δ|≤1e-12 阈值误判两个相等实根，且两位小数显示 0.00。" },
   { slug: "math/quadratic-discriminant", inputs: { a: "1", b: "1e8", c: "2.5e15" }, expect: ["0.0000", "两个相等实根（Δ = 0）"], ref: "第67批：Δ=1e16−1e16=0，判重根；尺度放大后仍精确识别，不靠固定 1e-12。" },
+  { slug: "math/quadratic-discriminant", inputs: { a: "1e-200", b: "0", c: "1e-200" }, expect: ["无实根（共轭复根）"], ref: "复核：方程等价 x²+1=0，无实根；旧 4ac 下溢为 0、Δ 算成 0，先于尺度容差误判两个相等实根。归一化后 Dn=−4<0 正确判无实根。" },
 
   { slug: "math/circular-permutation", inputs: { n: "7" }, expect: ["720"], ref: "圆排列数=(n−1)!=6!=720（默认 n=5→24 避开）" },
   { slug: "math/combination-repetition", inputs: { n: "6", r: "4" }, expect: ["126"], ref: "可重复组合 C(n+r−1,r)=C(9,4)=126（默认 5,3→35 避开）" },
@@ -100,6 +106,7 @@ const CASES = [
   { slug: "math/multinomial-coefficient", inputs: { n: "60", k1: "30", k2: "30", k3: "0" }, expect: ["118,264,581,564,861,424"], ref: "第66批：60!/(30!30!0!)=118264581564861424，精确 BigInt；旧 Number 得 …861472，末位误差。允许 k3=0。" },
   { slug: "math/multinomial-coefficient", inputs: { n: "3.5", k1: "1.5", k2: "1", k3: "1" }, expect: ["必须是非负整数"], ref: "第66批：多项式系数要求计数整数；旧实现只查和与负数，3.5/1.5 也照算。" },
   { slug: "math/multinomial-coefficient", inputs: { n: "6", k1: "", k2: "2", k3: "4" }, expect: ["空值不等于 0"], ref: "第66批：空值旧 num() 当 0；现逐项必填，缺项提示。" },
+  { slug: "math/multinomial-coefficient", inputs: { n: "204", k1: "102", k2: "102", k3: "0" }, expect: ["1,434,537", "307,371,920"], ref: "复核：C(204,102)=1,434,537,388,279,162,174,875,552,955,656,216,788,418,330,721,229,233,307,371,920（81 字符含千分位）；旧历史/导出把结果截断到 80 字符，末位 0 丢失。现不再截断。" },
 
   { slug: "math/calc-3", inputs: { a: "6", b: "8", c: "" }, expect: ["10.00"], ref: "勾股定理求斜边：c=√(6²+8²)=10.00（默认 3,4→5.00 避开）" },
   { slug: "math/calc-4", inputs: { radius: "7" }, expect: ["153.9380"],     ref: "圆面积=πr²=π×49=153.9380（周长=43.9823；默认 r=5 避开）" },
@@ -244,6 +251,10 @@ const CASES = [
   { slug: "math/equation-solver", inputs: {}, clicks: ["selectType('cubic');document.getElementById('a').value='1';document.getElementById('b').value='-4';document.getElementById('c').value='5';document.getElementById('d').value='-2';solve();"], expect: ["2 个", "1.000000", "2.000000"], ref: "第68批：(x−1)²(x−2)=x³−4x²+5x−2，重根 1 与单根 2；旧牛顿在临界点可能漏重根。" },
   { slug: "math/equation-solver", inputs: {}, clicks: ["selectType('cubic');document.getElementById('a').value='1';document.getElementById('b').value='-0.05';document.getElementById('c').value='-3.05';document.getElementById('d').value='2.1';solve();"], expect: ["3 个", "1.050000", "1.000000"], ref: "第68批：(x−1)(x−1.05)(x+2)，两实根相距 0.05；旧 0.1 去重会把它们合并成 1 个。" },
   { slug: "math/equation-solver", inputs: {}, clicks: ["selectType('polynomial');document.getElementById('poly').value='(x-1)*(x-1.05)';document.getElementById('xmin').value='0.95';document.getElementById('xmax').value='1.1';document.getElementById('xtol').value='1e-9';solve();"], expect: ["2 个", "1.050000", "可能漏根"], ref: "第68批：固定区间内两相近根按容差去重而不是 0.1；明示数值搜索可能漏根。" },
+  { slug: "math/equation-solver", inputs: {}, clicks: ["selectType('system3');var z={a1:'1e-13',b1:'0',c1:'0',d1:'1e-13',a2:'0',b2:'1e-13',c2:'0',d2:'1e-13',a3:'0',b3:'0',c3:'1e-13',d3:'1e-13'};Object.keys(z).forEach(function(k){document.getElementById(k).value=z[k];});solve();"], expect: ["唯一解", "1.000000"], ref: "复核：对角 1e-13、常数 1e-13 的缩放单位阵，解 (1,1,1)；旧秩阈值按尺度下限 1 判定，1e-13 主元被当零误判无穷多解。相对阈值后 rank=3 唯一解。" },
+  { slug: "math/equation-solver", inputs: {}, clicks: ["selectType('cubic');document.getElementById('a').value='1e-12';document.getElementById('b').value='0';document.getElementById('c').value='-3e-12';document.getElementById('d').value='2e-12';solve();"], expect: ["2 个", "-2.000000"], ref: "复核：1e-12(x³−3x+2)=1e-12(x−1)²(x+2)，根 −2、1；临界点 −1 残差 4e-12 不是根。旧残差尺度下限 1 使容差过宽，把 −1 误收成根。" },
+  { slug: "math/equation-solver", inputs: {}, clicks: ["selectType('polynomial');document.getElementById('poly').value='x';document.getElementById('xmin').value='0';document.getElementById('xmax').value='1';document.getElementById('xtol').value='1e-6';solve();"], expect: ["1 个", "0.000000"], ref: "复核：f(x)=x 在 [0,1] 根为左端点 0；旧扫描只在内部变号处找根，端点零值漏报。" },
+  { slug: "math/equation-solver", inputs: {}, clicks: ["selectType('polynomial');document.getElementById('poly').value='1/(x-0.5)';document.getElementById('xmin').value='0';document.getElementById('xmax').value='1';document.getElementById('xtol').value='1e-6';solve();"], expect: ["0 个"], ref: "复核：1/(x−0.5) 在区间内 x=0.5 是极点不是根；旧跨极点变号被二分收成假根。现候选须通过残差 |f(r)|≤tol，极点残差非有限/超限即丢弃。" },
 
   {
     slug: "math/geometry-calculator",
@@ -615,6 +626,8 @@ const CASES = [
   { "slug": "math/calculus-tools", "clicks": ["document.getElementById('func').value='x**2';document.getElementById('op').value='root';calc();"], "expect": ["x1 = 0.000000", "数值估计", "偶重根"], "ref": "第69批：x² 端点同号但 x=0 为偶重根；旧端点同号直接判「[-5,5] 无解」，现扫描局部 |f| 极小并给残差。" },
   { "slug": "math/calculus-tools", "clicks": ["document.getElementById('func').value='sin(x)/x';document.getElementById('op').value='limit';calc();"], "expect": ["1.000000", "多尺度", "趋于稳定"], "ref": "第69批：sin(x)/x 在 1e-2..1e-8 多尺度左右采样稳定趋近 1；结论标为数值估计。" },
   { "slug": "math/calculus-tools", "clicks": ["document.getElementById('func').value='1/x';document.getElementById('op').value='limit';calc();"], "expect": ["无法判定", "发散"], "ref": "第69批：1/x 左右发散，多尺度差异不收敛；不再直接断言「不存在」而是证据不足无法判定。" },
+  { "slug": "math/calculus-tools", "clicks": ["document.getElementById('func').value='1';document.getElementById('a').value='1';document.getElementById('b').value='0';document.getElementById('op').value='area';calc();"], "expect": ["有向定积分 ∫[1, 0] f(x)dx", "-1.000000", "几何面积 ∫|f(x)|dx", "1.000000"], "ref": "复核：f=1 从 1 积到 0，有向积分为 −1，几何面积必须恒为正 1；旧 integrateAbs 用负步长 h，几何面积输出 −1。" },
+  { "slug": "math/calculus-tools", "clicks": ["document.getElementById('func').value='sign(x)*0.00001+0.000005';document.getElementById('op').value='root';calc();"], "expect": ["未找到可靠根"], "ref": "复核：sign(x)·1e-5+5e-6 无根（负侧 −5e-6、正侧 1.5e-5、x=0 为 5e-6），零附近变号；旧残差阈值下限 1e-4 把 5e-6 候选误报为根。现残差按局部幅值 amp 取 max(1e-9,1e-6·amp)，5e-6>1.5e-11 剔除。" },
   {
     "slug": "math/geometry-calculator",
     "inputs": {
@@ -872,6 +885,7 @@ const CASES = [
   { "slug": "math/function-plotter", "clicks": ["document.getElementById('xMin').value='5';document.getElementById('xMax').value='5';document.getElementById('__svg_probe').textContent='ERR:'+__fpRangeError(getRange());"], "expect": ["ERR:X 最大值必须大于最小值，Y 最大值也必须大于最小值"], "ref": "第69批：X 范围相等旧实现除零且网格循环不推进；现拒绝并提示。" },
   { "slug": "math/function-plotter", "clicks": ["document.getElementById('xMin').value='1e20';document.getElementById('xMax').value='1e21';document.getElementById('yMin').value='-1';document.getElementById('yMax').value='1';document.getElementById('__svg_probe').textContent='ERR:'+__fpRangeError(getRange());"], "expect": ["ERR:坐标绝对值超过 ±1e15"], "ref": "第69批：1e20 量级下步长小于浮点精度，旧 for(gx+=xStep) 原地踏步冻结页面；现拒绝极端坐标。" },
   { "slug": "math/function-plotter", "clicks": ["document.getElementById('yMin').value='1';document.getElementById('yMax').value='1';document.getElementById('__svg_probe').textContent='ERR:'+__fpRangeError(getRange());"], "expect": ["ERR:X 最大值必须大于最小值，Y 最大值也必须大于最小值"], "ref": "第69批：Y 范围相等会导致 sy 除零；现校验 Y max>min。" },
+  { "slug": "math/function-plotter", "clicks": ["document.getElementById('xMin').value='1';document.getElementById('xMax').value='1.0000000000000002';document.getElementById('__svg_probe').textContent='ERR:'+__fpRangeError(getRange());"], "expect": ["ERR:当前量级下跨度小于浮点精度"], "ref": "复核：跨度 2.22e-16 已 ≤ Number.EPSILON·max(1,|xMin|)，相邻整数索引网格点会落到同一浮点值；旧校验只看 xMin+xs===xMin，边界附近漏判。现按机器 ε 显式拒绝。" },
   { slug: "math/determinant-2x2", inputs: { a: "0.1", b: "0.3", c: "0.3", d: "0.9" }, expect: ["1.3878e-17", "非奇异（可逆）；但数值近奇异（病态）"], ref: "第58批：ad=0.1×0.9=0.09000000000000001、bc=0.09，双精度 det=1.3877788e-17≠0 ⇒ 数学上可逆，不再误判「奇异不可逆」；相对量级 1.5e-16 ≤ 1e-12 标「数值近奇异（病态）」。" },
   { slug: "math/determinant-2x2", inputs: { a: "", b: "1", c: "2", d: "5" }, expect: ["请填写矩阵全部四个元素"], ref: "第58批：a 留空曾被 num() 当 0 算 det=5；现须停止并提示缺项。" },
   { slug: "math/determinant-2x2", inputs: { a: "1", b: "1", c: "1", d: "1" }, expect: ["奇异（det 在双精度下恰为 0）", "若矩阵元素来自近似测量"], ref: "第58批：det=0 判奇异，并说明浮点抵消可能，不再给出「高精度下仍奇异」的确定断言。" },

@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入底数 a 与结果 b，求指数 x。">Solve for the exponent from a known base and result using logarithms.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">解指数方程 aˣ=b（本页代码口径）：x=ln(b)÷ln(a)，分母用 Math.log1p(a−1) 稳定计算接近 1 的底数；联动量：回代校验=aˣ、反推底数=b^(1÷x)（b=1 时 x=0，任意 a≠1 都成立，反推不唯一）、x 与 ln(a) 之比=x÷ln(a)（直接用实际分母，0&lt;a&lt;1 时比值为负）。校验：a、b 必填且有限；a≤0 或 b≤0 报错；只有 a 恰等于 1 才拒绝（a=1.0000000000005 等近 1 合法底数可正常求解，仅提示浮点精度限制；b=1 时 x 任意，否则无解）。判据：无固定分级，a&gt;1 时 x 随 b 单调增、0&lt;a&lt;1 时单调减。</div>
+      <div class="formula-eq">解指数方程 aˣ=b（本页代码口径）：x=ln(b)÷ln(a)，分母按 |a−1| 分流——接近 1 用 Math.log1p(a−1) 稳定计算，远离 1 用 Math.log(a) 避免 a−1 抵消；联动量：回代校验=aˣ、反推底数=b^(1÷x)（b=1 时 x=0，任意 a≠1 都成立，反推不唯一）、x 与 ln(a) 之比=x÷ln(a)（直接用实际分母，0&lt;a&lt;1 时比值为负）。校验：a、b 必填且有限；a≤0 或 b≤0 报错；只有 a 恰等于 1 才拒绝（a=1.0000000000005 等近 1 合法底数可正常求解，仅提示浮点精度限制；b=1 时 x 任意，否则无解）。判据：无固定分级，a&gt;1 时 x 随 b 单调增、0&lt;a&lt;1 时单调减。</div>
       <p class="formula-desc">输入底数 a 与结果 b，求指数 x。</p>
     </div>
 
@@ -240,6 +240,7 @@
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function __exEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function __exLogBase(a){return Math.abs(a-1)<0.5?Math.log1p(a-1):Math.log(a);}
 function __exState(){
  const ea=document.getElementById('a'),eb=document.getElementById('b');
  if(!ea||String(ea.value==null?'':ea.value).trim()===''||!eb||String(eb.value==null?'':eb.value).trim()==='')return {error:__exEn()?'Fill in base a and result b; a blank is not 0.':'请填写底数 a 与结果 b；空值不等于 0。'};
@@ -247,8 +248,8 @@ function __exState(){
  if(!Number.isFinite(a)||!Number.isFinite(b))return {error:__exEn()?'Base a and result b must be finite numbers.':'底数 a 与结果 b 必须是有限数值。'};
  if(a<=0||b<=0)return {error:__exEn()?'Base a and result b must both be positive.':'底数 a 与结果 b 都必须大于 0（实数范围内负数的一般幂无定义）。'};
  if(a===1)return {error:__exEn()?'Base a cannot be exactly 1: 1 to any power is 1, so x is arbitrary when b=1, otherwise no solution.':'底数 a 不能恰好等于 1：1 的任意次幂恒为 1（b=1 时 x 任意，否则无解）。'};
- const la=Math.log1p(a-1),lb=Math.log(b),x=lb/la;
- return {a:a,b:b,la:la,x:x,one:b===1,reb:(b===1?null:Math.pow(b,1/x)),ratio:x/la};
+ const la=__exLogBase(a),lb=Math.log(b),x=lb/la;
+ return {a:a,b:b,la:la,x:x,one:b===1,reb:(b===1?null:Math.pow(b,1/x)),ratio:x/la,near:Math.abs(a-1)<1e-9};
 }
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
@@ -256,6 +257,7 @@ function calcTool(){
  if(st.error){document.getElementById('exponent_solveTable').innerHTML='';__exValid=false;ToolBox.setResult('result','<p class="tip-error">'+st.error+'</p>');return;}
  __exValid=true;const en=__exEn();
  const rows=[[st.x.toFixed(4),en?'Exponent x':'指数 x'],[Math.pow(st.a,st.x).toExponential(4),en?'Check a^x':'a 的 x 次方校验'],[st.one?(en?'not unique (b=1 ⇒ x=0; any a≠1 works)':'不唯一（b=1 ⇒ x=0，任意 a≠1 都成立）'):st.reb.toFixed(4),en?'Base inferred from result b^(1/x)':'由结果反推底数'],[st.ratio.toFixed(4),en?'Ratio x / ln(a)':'x 与 ln(a) 之比']];
+ if(st.near) rows.push([en?'Base extremely close to 1: double-precision accuracy is limited; result and check may carry error.':'底数与 1 极接近：双精度浮点精度受限，结果与回代可能有误差。',en?'Precision note':'精度提示']);
  ToolBox.setResult('result',String(dataGrid(rows)));
 }
 var __exValid=false;
@@ -278,7 +280,7 @@ function __exponent_solveExtras(){
             [en?'Check a^x':'a 的 x 次方校验', (Math.pow(a,x)).toExponential(4)],
             [en?'Base inferred from result b^(1/x)':'由结果反推底数', st.one?(en?'not unique (b=1 ⇒ x=0; any a≠1 works)':'不唯一（b=1 ⇒ x=0，任意 a≠1 都成立）'):st.reb.toFixed(4)],
             [en?'Ratio x / ln(a)':'x 与 ln(a) 之比', st.ratio.toFixed(4)],
-        ]
+        ].concat(st.near?[[en?'Base extremely close to 1: double-precision accuracy is limited; result and check may carry error.':'底数与 1 极接近：双精度浮点精度受限，结果与回代可能有误差。',en?'Precision note':'精度提示']]:[])
     });
     TBKit.history.record({a:__exponent_solveRaw('a'), b:__exponent_solveRaw('b'), x:x});
     function __exponent_solveRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
@@ -347,7 +349,7 @@ else document.addEventListener('DOMContentLoaded', __exponent_solveBoot);
 function __exsSweep(){
   var a=num('a');
   if(!isFinite(a)||a<=0||a===1)return null;
-  var la=Math.log1p(a-1);
+  var la=__exLogBase(a);
   var labels=[], dX=[], dP=[];
   var bs=[0.25,0.5,1,2,4,8,16,64];
   for(var k=0;k<bs.length;k++){

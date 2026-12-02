@@ -106,9 +106,15 @@ const CASES = [
   },
   {
     slug: "statistics/statistics",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/statistics.html','utf8');var ok=h.indexOf('function __ndDensity')>=0&&h.indexOf('half<=0.25')>=0&&h.indexOf('密度 × 宽度')>=0&&h.indexOf('相消或下溢')>=0&&h.indexOf('小于可表示范围')<0;document.getElementById('__tbProbe').textContent='NDNORM '+(ok?'OK':'BAD');"],
-    expect: ["NDNORM OK"],
-    ref: "复核重做：za=1e-308、zb=2e-308，真实 P≈3.99e-309 双精度可表；旧尾概率在近 0.5 处相消归零，页面误判为低于可表示范围。近中心窄区间改密度×宽度（含二阶修正）积分近似；回退提示区分相消与下溢，不再断言「小于可表示范围」。源码探针断言 __ndDensity/窄区间分支/新提示存在、旧表述已移除；隔离桩复算 P=3.98942e-309。",
+    inputs: { mu: "0", sigma: "1e308", a: "1", b: "2" },
+    expect: ["3.98942e-307"],
+    ref: "z=1e-308,2e-308 均近 0；真实 P=φ(0)·1e-308≈3.98942e-309（可表示次正规数），百分比 3.98942e-307%。旧实现两个近 0.5 尾概率相减抵消归零，误称下溢；现近 0 段只在 Φ 增量 g(z) 上求差，不回加 0.5，不发生 0.5 抵消。",
+  },
+  {
+    slug: "statistics/statistics",
+    inputs: { mu: "0", sigma: "1", a: "40", b: "41" },
+    expect: ["小于可表示范围"],
+    ref: "z=40..41 远尾 P≈5.5e-351/40 低于双精度次正规下限，真实下溢为 0；页面须表述为「小于可表示范围」，区别于端点相等的精确 0。",
   },
   // ── 二项 PMF（P(X=k) = C(n,k)pᵏ(1−p)^(n−k)）─────────────────────
   {
@@ -1207,6 +1213,12 @@ const CASES = [
     inputs: { data: "55,60,bad,70", val: "70" },
     expect: ["第 3 项「bad」不是有效数值"],
     ref: "ST-T11：非法样本不再静默剔除，逐项报出位置并停止计算；旧行为会把 bad 丢弃后按 3 项算出 83.33，用户无从发现样本被缩减。"
+  },
+  {
+    slug: "statistics/percentile-rank",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/percentile-rank.html','utf8');var old=h.indexOf('SHARE of data at or below a given value');var ok=old<0&&h.indexOf('midpoint-rule share below a value plus half of the tied share')>=0;document.getElementById('__tbProbe').textContent='PRTIE:'+(ok?'OK':'BAD');"],
+    expect: ["PRTIE:OK"],
+    ref: "复核：英文辅助判读不再把百分等级说成「at or below」不高于比例（严格低于 80%、并列 20% 时 PR=90%，不高于比例是 100%）；按中点法表述为 below + 并列一半，与主算 PR=(L+0.5E)/n 及表格口径一致。"
   },
   // SMS-54：常数序列判定卡必须停答
   {
@@ -3450,7 +3462,8 @@ const CASES = [
 
   // ── 复核失败：统计口径与边界 ──
   { slug: "statistics/poisson-pmf", inputs: { lam: "1", k: "0" }, clicks: ["var raw=localStorage.getItem('tbk_hist_/tools/statistics/poisson-pmf.html');var a=raw?JSON.parse(raw):[];var h=a[0]&&a[0].d;var ok=!!h&&h.k===0&&Math.abs(h.cdf-h.p)<1e-12;document.getElementById('__tbProbe').textContent='POIS_H:'+(ok?'OK':'BAD')"], expect: ["POIS_H:OK","0.367879"], ref: "复核失败：λ=1,k=0 历史 CDF 应等于 P(X≤0)=P(X=0)=0.367879，不能多算 k+1 项。" },
-  { slug: "statistics/coefficient-of-variation", inputs: { mu: "-10", s: "2" }, expect: ["20.00%", "σ ÷ |μ|"], ref: "复核失败：负均值时结果为正 20%，公式必须写 |μ| 而非 μ。" },
+  { slug: "statistics/coefficient-of-variation", inputs: { mu: "-10", sigma: "2" }, expect: ["20.00%"], ref: "复核：μ=−10、σ=2，CV=2/|−10|=20.00% 为正；公式口径 σ/|μ|，负均值不得出负号。" },
+  { slug: "statistics/coefficient-of-variation", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/coefficient-of-variation.html','utf8');var old=h.indexOf('σ/μ');var ok=old<0&&h.indexOf('σ/|μ|')>=0;document.getElementById('__tbProbe').textContent='CVABS:'+(ok?'OK':'BAD');"], expect: ["CVABS:OK"], ref: "复核：meta/JSON-LD/深度解析残留 σ/μ 全部改为 σ/|μ|；μ=−10、σ=2 主算 20%，残留公式会写成 −20% 与口径冲突。" },
   { slug: "statistics/harmonic-mean", inputs: { data: "100,100" }, expect: ["两个 100 Ω 并联为 50 Ω", "R ÷ n"], ref: "复核失败：两个相同 100 Ω 并联等效 50 Ω，文案不得称 R_eq=R。" },
   { slug: "statistics/cramers-v", inputs: { a: "10", b: "20", c: "30", d: "40" }, expect: ["V = |φ|", "phi", "编码"], ref: "复核失败：2×2 判读须写 V=|φ|，不是 V=有符号 φ。" },
   { slug: "statistics/statistics-4", inputs: { xbar: "10", s: "2", n: "1", sdType: "known", cl: "95" }, expect: ["Z 区间", "n = 1"], ref: "复核失败：已知总体标准差允许 n=1，图表/判读/明细不得被附加校验清空。" },
@@ -3462,16 +3475,20 @@ const CASES = [
     ref: "复核失败：20 个相同值不得把圆点堆到绘图区外；超过 6 个重复合并为 ×20，所有标记落在容器内。"
   },
   { slug: "statistics/one-sample-t-test", inputs: { xbar: "7.071067811865475e199", mu0: "0", sd: "1", n: "2" }, expect: ["1.0000e+200", "6.37e-201"], ref: "复核失败：df=1、t≈1e200 时 t² 溢出曾误报 <1e-300；真实双侧 p≈2/(π t)=6.37e-201。" },
+  { slug: "statistics/one-sample-t-test", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/one-sample-t-test.html','utf8');var old=h.indexOf('p.toFixed(6)')>=0||h.indexOf('m.p.toFixed(6)')>=0;var ok=!old&&h.indexOf('fmtP(p)')>=0&&h.indexOf('fmtP(m.p)')>=0;document.getElementById('__tbProbe').textContent='TTFMT:'+(ok?'OK':'BAD');"], expect: ["TTFMT:OK"], ref: "复核：图表副标题、明细表（中英）、历史判读的 p 值不再 toFixed(6) 把 6.37e-201 显示成 0.000000；统一走 fmtP（<1e-4 用科学计数法）。" },
   { slug: "stats/statistical-tests", inputs: {}, clicks: ["var c=getTCrit(120,0.05,true);document.getElementById('__tbProbe').textContent='TCRIT '+(Math.abs(c-1.9799)<0.001?'OK':'BAD:'+c.toFixed(4))"], expect: ["TCRIT OK"], ref: "复核失败：df=120、双侧 α=0.05 的 t 临界值应约 1.9799，不能硬回 1.96。" },
   { slug: "stats/statistical-tests", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/stats/statistical-tests.html','utf8');var ok=h.indexOf('参数已修改，旧结果已失效')>=0&&h.indexOf('querySelectorAll(&quot;input,select,textarea&quot;)')<0&&h.indexOf('input,select,textarea')>=0&&h.indexOf('__statistical_testsExport')>=0;document.getElementById('__tbProbe').textContent='STALE '+((ok)?'OK':'BAD')"], expect: ["STALE OK"], ref: "复核失败：检验后修改 α 必须使旧结果失效并阻止导出，不能继续导出旧结论。" },
+  { slug: "stats/statistical-tests", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/stats/statistical-tests.html','utf8');var oldSwitch=h.indexOf('switchTab();')>=0;var ok=!oldSwitch&&h.indexOf('__statLastValid=false')>=0&&h.indexOf('已回填历史参数')>=0;document.getElementById('__tbProbe').textContent='HISTINV:'+(ok?'OK':'BAD');"], expect: ["HISTINV:OK"], ref: "复核：回放历史记录回填参数后不再无参调 switchTab() 保留 __statLastValid；须显式置失效并提示重新检验，导出守卫不得再放旧历史表。" },
   { slug: "statistics/sample-size-proportion", inputs: { p: "0.5", z: "1.96", e: "0.05", deff: "1", rr: "0.5" }, expect: ["769", "385", "2.5482", "不是邀请人数"], ref: "复核失败：应答率 50% 时邀请 769 人、有效答卷 385，标准误必须按 385 算（2.5482%），不能按 769。" },
   { slug: "stats/sample-size", inputs: { conf: "0.95", e: "5", p: "0.5", n: "10", deff: "1", rr: "50" }, expect: ["不可实现", "超过总体 N=10", "不要简单截断"], ref: "复核失败：N=10 时计划邀请 20 人不可实现，必须标注原因而不是输出可执行人数。" },
 
     { slug: "statistics/relative-risk", inputs: { a: "40", b: "60", c: "2", d: "98" }, expect: ["基线 1.00% 时暴露组风险 20.00%"], ref: "复核失败：RR=20 时 10% 基线推出 200% 仍给 NNT；改为只在 baseline×RR≤100% 中选可行基线，RR=1 改说明绝对风险仍重要。" },
+    { slug: "statistics/relative-risk", inputs: { a: "1", b: "0", c: "1", d: "99999" }, expect: ["0.0005% 时暴露组风险 50.0000%", "每 3 个暴露者"], ref: "复核：e1=1、e0=1e-5、RR=100000；候选基线过滤后兜底 bA=0.5/RR=5e-6（暴露组 50%，可行），旧实现因第二个基线缺失错进 RR=1 分支显示「两组风险相等」。现按可行/无可行/RR=1 三分支分开，单基线也不误标 RR=1。" },
+    { slug: "statistics/relative-risk", inputs: { a: "1", b: "9", c: "1", d: "9" }, expect: ["两组风险按比例相等"], ref: "复核：e1=e0=0.1、RR=1；说明改为相对风险相等但绝对风险与基线仍须报告，不再省略绝对水平。" },
 
   { slug: "statistics/probability-complement", inputs: { p: "0.25" }, expect: ["补事件优势"], ref: "复核失败：(1-p)/p 是补事件优势而非概率倒数；结果/CSV/公式统一改名。" },
+  { slug: "statistics/probability-complement", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/probability-complement.html','utf8');var old=h.indexOf('Complement reciprocal');var ok=old<0&&h.indexOf('Complement odds (reciprocal of event odds)')>=0;document.getElementById('__tbProbe').textContent='PCODD:'+(ok?'OK':'BAD');"], expect: ["PCODD:OK"], ref: "复核：英文明细行不再称 Complement reciprocal；p=0.25 时 (1-p)/p=3 是补事件优势（原事件 odds 的倒数），补事件概率倒数为 4/3，名称须与优势口径一致。" },
 
-  { slug: "statistics/statistics", inputs: { mu: "0", sigma: "1", a: "40", b: "41" }, expect: ["相消或下溢"], ref: "复核失败：有限端点 40–41 浮点下溢为 0 却称精确 0；端点相等判精确 0，有限区间归零归为浮点相消或下溢，不作精确 0。" },
   { slug: "statistics/one-way-anova", inputs: {}, clicks: ["document.getElementById('anRaw').value='0,0.0000001'+String.fromCharCode(10)+'0.000001,0.0000011';__anApplyRaw();var ok=Math.abs(Number(document.getElementById('s1').value))>0&&Math.abs(Number(document.getElementById('s2').value))>0;document.getElementById('__tbProbe').textContent='ANORAW '+(ok?'OK':'BAD');"], expect: ["ANORAW OK"], ref: "复核失败：原始回填 toFixed(6) 把 1e-7 标准差舍入为 0；改为 String(raw) 保留可往返值。" },
 
   { slug: "statistics/cramers-v", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/statistics/cramers-v.html','utf8');var ok=h.indexOf('V 等于 phi 系数绝对值')<0&&h.indexOf('为 phi 系数的绝对值')>=0&&h.indexOf('不是有符号 φ 本身')>=0;document.getElementById('__tbProbe').textContent='CVPHI '+(ok?'OK':'BAD');"], expect: ["CVPHI OK"], ref: "复核失败：增强判读称 V 等于 phi 系数，易误解为有符号 phi；改为 V=|φ|、φ 符号取决于编码。" }

@@ -153,7 +153,7 @@
         <input type="number" id="start" value="100" step="1" placeholder="如 100">
       </div>
       <div>
-        <label for="end">终值</label>
+        <label for="end">终值（可为 0，表示价值归零）</label>
         <input type="number" id="end" value="200" step="any" placeholder="如 200">
       </div>
       <div>
@@ -162,7 +162,41 @@
       </div>
     </div>
 
+    <div class="input-row" style="margin-top:10px;">
+      <div>
+        <label for="startDate">起始日期（可选，自动换算年数）</label>
+        <input type="date" id="startDate">
+      </div>
+      <div>
+        <label for="endDate">截止日期（可选）</label>
+        <input type="date" id="endDate">
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);align-self:center;">年数 = 间隔天数 ÷ 365.25；截止日期早于起始日期会报错。简单 CAGR 只看首末值，期间追加投入不适用。</div>
+    </div>
+
     <div id="cagrPresets"></div>
+
+    <div class="card" style="margin-top:12px;">
+      <h3 style="margin:0 0 8px;font-size:15px;">🎯 目标倒算：按目标年化率反推终值</h3>
+      <div class="input-row">
+        <div>
+          <label for="revStart">当前值</label>
+          <input type="number" id="revStart" value="100" step="any" placeholder="如 100">
+        </div>
+        <div>
+          <label for="revRate">目标年化率 (%)</label>
+          <input type="number" id="revRate" value="10" step="any" placeholder="如 10">
+        </div>
+        <div>
+          <label for="revYears">年数</label>
+          <input type="number" id="revYears" value="7" step="0.5" placeholder="如 7">
+        </div>
+      </div>
+      <div class="toolbar" style="margin-top:8px;">
+        <button class="btn" type="button" onclick="calcReverse()">反推终值</button>
+      </div>
+      <div class="result-box" id="revResult"></div>
+    </div>
 
     <div class="toolbar">
       <button class="btn primary" onclick="calcTool()">计算</button>
@@ -236,52 +270,103 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
-function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function dataGrid(rows){rows=Array.isArray(rows)?rows:[];let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function rawNum(id){const el=document.getElementById(id);if(!el)return NaN;const raw=String(el.value==null?'':el.value).trim();return raw===''?NaN:parseFloat(raw);}
+function fmtNum(v){return Number.isFinite(v)?String(+v.toFixed(4)):'—';}
+var __cagrState={valid:false,g:NaN,s:NaN,e:NaN,n:NaN};
+function __cagrClear(){
+  var t=document.getElementById('cagrTable'); if(t) t.innerHTML='';
+  var c=document.getElementById('cagrChart'); if(c) c.innerHTML='';
+  var d=document.getElementById('cagrDiff'); if(d) d.innerHTML='';
+}
 function calcTool(){
-            const s = rawNum('start'), e = rawNum('end'), n = rawNum('years');
-            if(!isFinite(s) || !(s > 0) || !isFinite(n) || !(n > 0)){
-                ToolBox.setResult('result', '<div class="tip-box tip-error">初值必须大于 0、年数必须大于 0（年份按整年计，不足一年请换算成小数，如 18 个月填 1.5），请检查输入。</div>');
-                return;
-            }
-            if(!isFinite(e) || e <= 0){
-                ToolBox.setResult('result', '<div class="tip-box tip-error">终值必须大于 0；终值为 0 或负数时 CAGR 无定义，请改用绝对变化额描述。</div>');
-                return;
-            }
-            const g = Math.pow(e / s, 1 / n) - 1;
-            const __g1=dataGrid([
-                [(g * 100).toFixed(2), 'CAGR (%)'],
-                [g.toFixed(4), '增长率 (小数)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+  const s = rawNum('start'), e = rawNum('end'), n = rawNum('years');
+  var err='';
+  if(!isFinite(s) || !(s > 0)) err='初值必须大于 0（留空不等于 0），请检查输入。';
+  else if(!isFinite(n) || !(n > 0)) err='年数必须大于 0（留空不等于 0；不足一年请填小数，如 18 个月填 1.5）。';
+  else if(!isFinite(e) || e < 0) err='终值为负时 CAGR 无定义；终值填 0 表示价值归零（CAGR = -100%）。';
+  if(err){
+    __cagrState.valid=false;
+    ToolBox.setResult('result','<div class="tip-box tip-error">'+err+'</div>');
+    __cagrClear();
+    return;
+  }
+  const g = e === 0 ? -1 : Math.pow(e / s, 1 / n) - 1;
+  if(!isFinite(g)){
+    __cagrState.valid=false;
+    ToolBox.setResult('result','<div class="tip-box tip-error">结果超出可表示范围，请检查输入。</div>');
+    __cagrClear();
+    return;
+  }
+  __cagrState={valid:true,g:s===0?0:g,s,e,n};
+  const grid=dataGrid([
+    [(g * 100).toFixed(2), 'CAGR (%)'],
+    [g.toFixed(4), '增长率 (小数)'],
+    [fmtNum(e - s), '绝对变化额']
+  ]);
+  ToolBox.setResult('result', grid);
+  __cagrExtras();
+  __cagrChart();
+}
 function resetForm(){document.getElementById('start').value = '100';
       document.getElementById('end').value = '200';
       document.getElementById('years').value = '7';
+      var sd=document.getElementById('startDate'), ed=document.getElementById('endDate');
+      if(sd) sd.value=''; if(ed) ed.value='';
       calcTool();}
+function __cagrDatesToYears(){
+  var sd=document.getElementById('startDate'), ed=document.getElementById('endDate');
+  if(!sd||!ed||!sd.value||!ed.value) return;
+  var a=new Date(sd.value+'T00:00:00'), b=new Date(ed.value+'T00:00:00');
+  if(isNaN(a)||isNaN(b)) return;
+  if(b<a){ ToolBox.setResult('result','<div class="tip-box tip-error">截止日期不能早于起始日期。</div>'); return; }
+  var days=(b-a)/86400000;
+  var y=days/365.25;
+  var yEl=document.getElementById('years'); if(yEl) yEl.value=+(y.toFixed(4));
+  calcTool();
+}
+function calcReverse(){
+  var r0=rawNum('revStart'), rRate=rawNum('revRate'), rn=rawNum('revYears');
+  var out=document.getElementById('revResult');
+  if(!isFinite(r0)||!(r0>0)||!isFinite(rn)||!(rn>0)||!isFinite(rRate)){
+    out.innerHTML='<div class="tip-box tip-error">请填写当前值（>0）、目标年化率与年数（>0）。</div>'; return;
+  }
+  var future=r0*Math.pow(1+rRate/100,rn);
+  if(!isFinite(future)){ out.innerHTML='<div class="tip-box tip-error">结果超出可表示范围。</div>'; return; }
+  out.innerHTML=dataGrid([[fmtNum(future),'反推终值'],[(rRate).toFixed(2),'目标年化率 (%)'],[fmtNum(rn),'年数']]);
+}
+(function(){
+  var sd=document.getElementById('startDate'), ed=document.getElementById('endDate');
+  if(sd) sd.addEventListener('change',__cagrDatesToYears);
+  if(ed) ed.addEventListener('change',__cagrDatesToYears);
+})();
 calcTool();
 
-function __cagrNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
+function __cagrRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
 function __cagrExtras(){
-    function __cagrRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var s = num('start'), e = num('end'), n = num('years');
-    var g = Math.pow(e / s, 1 / n) - 1;
-    if (!isFinite(__cagrNum('start')) || !isFinite(__cagrNum('end')) || !isFinite(__cagrNum('years'))) return;
+    if (!__cagrState.valid) return;
+    var g=__cagrState.g, s=__cagrState.s, e=__cagrState.e, n=__cagrState.n;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#cagrTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['CAGR (%)', (g * 100).toFixed(2)],
             ['增长率 (小数)', g.toFixed(4)],
+            ['初值', fmtNum(s)],
+            ['终值', fmtNum(e)],
+            ['年数', fmtNum(n)]
         ]
     });
-    TBKit.history.record({start:__cagrRaw('start'), end:__cagrRaw('end'), years:__cagrRaw('years'), s:s});
-    function __cagrRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
+    // 历史记录并比较 CAGR（而非仅初值）；百分比与百分点差在差异面板区分
+    TBKit.history.record({start:__cagrRaw('start'), end:__cagrRaw('end'), years:__cagrRaw('years'), cagr:g});
+    function __cagrRestore(rec){for(var k in rec){var el=document.getElementById(k);if(!el)continue;var t=(el.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){el.checked=(String(el.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{el.value=rec[k];}}}
     TBKit.history.mount('#cagrHist',function(rec){ __cagrRestore(rec); calcTool(); });
-    TBKit.util.diffBox('#cagrDiff',['s']);
+    TBKit.util.diffBox('#cagrDiff',['cagr']);
 }
 function __cagrExport(){
     if (typeof TBKit === 'undefined') return;
+    if (!__cagrState.valid) return; // 无有效结果时禁用导出，避免过时/无效数据入 CSV
     try { TBKit.util.exportTable('#cagrTable','cagr.csv'); } catch(e){}
 }
 function __cagrPresets(){
@@ -333,10 +418,12 @@ else document.addEventListener('DOMContentLoaded', __cagrBoot);
 <script>
 function __cagrChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.bar)return;
-  var s=num('start'),e=num('end'),n=num('years');
-  if(!isFinite(s)||!isFinite(e)||!isFinite(n)||s<=0||n<=0)return;
+  var box=document.getElementById('cagrChart');
+  if(!__cagrState.valid){ if(box) box.innerHTML=''; return; }
+  var s=__cagrState.s, e=__cagrState.e;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.bar('#cagrChart',{title:en?'Start vs End (CAGR)':'期初 vs 期末（复合增长）',labels:[en?'Start':'期初',en?'End':'期末'],series:[{name:en?'Amount':'金额',data:[Math.round(s),Math.round(e)]}]});
+  // 保留原始金额绘图，不做取整；小数金额也能正确成柱
+  TBKit.chart.bar('#cagrChart',{title:en?'Start vs End (CAGR)':'期初 vs 期末（复合增长）',labels:[en?'Start':'期初',en?'End':'期末'],series:[{name:en?'Amount':'金额',data:[s,e]}]});
 }
 var __cagrFn=calcTool;calcTool=function(){try{__cagrFn();}catch(e){}try{__cagrChart();}catch(e){}};
 document.addEventListener('toolbox:langchange',function(){try{__cagrChart();}catch(e){}});

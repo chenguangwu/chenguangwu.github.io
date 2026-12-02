@@ -143,12 +143,12 @@
 <div class="card tool-card-accent" style="--tool-accent:#92400E;">
      <h2 data-zh="🔍 BIC 查询">🔍 BIC / SWIFT Code Lookup</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">BIC 拆分：前 4 位银行代码（必须为大写字母，查离线库）、第 5–6 位国家代码（ISO 3166-1）、第 7–8 位位置代码、第 9–11 位分支代码；总长度须为 8 或 11 位，不足 8 位提示继续输入</div>
-  <div class="formula-desc">基于 BIC/SWIFT 代码结构（4 位银行码 + 2 位国家码 + 2 位位置码 + 可选 3 位分行码）查表匹配银行与国家；内置常见机构代码，用于跨境汇款填单核对，纯前端不联网。</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">BIC 拆分：前 4 位机构前缀（必须为大写字母，仅在 34 项离线前缀表中作参考）、第 5–6 位国家代码（ISO 3166-1）、第 7–8 位位置代码、第 9–11 位分支代码；总长度须为 8 或 11 位，不足 8 位提示继续输入</div>
+  <div class="formula-desc">基于 BIC/SWIFT 代码结构（4 位机构前缀 + 2 位国家码 + 2 位位置码 + 可选 3 位分行码）在离线前缀表中作有限参考；该表非完整注册名录，四位前缀不足以确认具体机构、分行或当前注册状态，完整代码须经收款行或 SWIFT 官方目录核验，纯前端不联网。</div>
 </div>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入或粘贴 BIC/SWIFT 代码查询银行名称与国家，也可反向按行名检索代码，用于跨境汇款填单核对，纯前端查表。">Look up a bank's name and country by BIC/SWIFT code, or reverse-search codes by bank name for remittance forms.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入或粘贴 BIC/SWIFT 代码，在离线前缀表中参考对应机构与国家，也可按行名检索机构前缀；结果不确认完整 BIC 注册状态，跨境汇款填单前须经收款行或官方目录核验。">Reference the offline prefix table for the institution and country behind a BIC/SWIFT code, or reverse-search the institution prefix by bank name; results do not confirm full BIC registration, so verify with the beneficiary bank or official directory before remittance.</p>
 
-    <label for="input">输入（BIC 代码前 4 位银行代码或完整 BIC）</label>
+    <label for="input">输入（完整 BIC、4 位机构前缀，或银行名称关键词）</label>
     <input type="text" id="input" oninput="validate()" placeholder="如：DEUT 或 DEUTDEFF" value="CHASUS33">
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__bic_lookupExport()">导出明细 CSV</button></div><div class="result-box" id="output">等待输入...</div> <div id="bic_lookupTable"></div> <div id="bic_lookupDiff"></div> <div id="bic_lookupChart"></div> <div id="bic_lookupHist"></div>
   </div>
@@ -235,7 +235,6 @@ const BANK_DB = {
   'COBA':'Commerzbank (德国)',
   'CRES':'Credit Suisse (瑞士)',
   'DEUT':'Deutsche Bank (德国)',
-  'DNB':'DNB Bank (挪威)',
   'EBOS':'Erste Bank (奥地利)',
   'HAND':'Handelsbanken (瑞典)',
   'HSBC':'HSBC (英国)',
@@ -257,6 +256,8 @@ const BANK_DB = {
   'UNCR':'UniCredit (意大利)',
   'WFIC':'Wells Fargo (美国)'
 };
+// 离线库守卫：仅保留 4 位大写字母机构前缀；三位/非标键无法作为合法 BIC 前缀命中，剔除以免误导
+Object.keys(BANK_DB).forEach(function(k){ if(!/^[A-Z]{4}$/.test(k)){ delete BANK_DB[k]; } });
 const COUNTRY_NAMES = {
   CN:'中国',US:'美国',DE:'德国',FR:'法国',GB:'英国',JP:'日本',
   CH:'瑞士',IT:'意大利',ES:'西班牙',NL:'荷兰',SE:'瑞典',NO:'挪威',
@@ -276,50 +277,53 @@ const ISO3166_ALPHA2 = new Set(('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ
   'TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ '+
   'VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW').split(' '));
 function esc(s){return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function __bicRev(name){
+  var q=String(name||'').toUpperCase(),hits=[];
+  for(var code in BANK_DB){
+    if(!Object.prototype.hasOwnProperty.call(BANK_DB,code)) continue;
+    if(String(BANK_DB[code]).toUpperCase().indexOf(q)>=0) hits.push({code:code,name:BANK_DB[code]});
+  }
+  return hits;
+}
 function validate(){
   const raw = document.getElementById('input').value.trim().toUpperCase();
   const out = document.getElementById('output');
-  if(!raw){ const __h0=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Waiting for input...":"等待输入...");if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0; return; }
+  const en = (typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  if(!raw){ const __h0=(en?"Waiting for input...":"等待输入...");if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0; return; }
   let html = `<p><strong>输入：</strong>${esc(raw)}</p>`;
-  // F-N186 反向检索：非 BIC 形态输入（含空格/非 ASCII/超长）按行名在离线库检索代码
-  if(/[^A-Z0-9]/.test(raw) || raw.length>11){
-    function __bicRev(name){
-      var q=String(name||'').toUpperCase(),hits=[];
-      for(var code in BANK_DB){
-        if(!Object.prototype.hasOwnProperty.call(BANK_DB,code)) continue;
-        if(String(BANK_DB[code]).toUpperCase().indexOf(q)>=0) hits.push({code:code,name:BANK_DB[code]});
-      }
-      return hits;
-    }
+  // 反向检索：非 BIC 形态输入（含空格/非 ASCII/超长/纯行名）按行名在离线库检索机构前缀；
+  // 4 位且命中离线库的视为机构前缀查询，走下方分段解析
+  var __isPrefix4 = raw.length===4 && /^[A-Z]{4}$/.test(raw) && !!BANK_DB[raw];
+  if(!/^[A-Z0-9]{8,11}$/.test(raw) && !__isPrefix4){
     var __hits=__bicRev(raw);
-    var __rev='<p><strong>'+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Reverse lookup by bank name:':'按行名检索：')+esc(raw)+'</strong></p>';
+    var __rev='<p><strong>'+(en?'Reverse lookup by bank name (returns institution prefix, not a full BIC):':'按行名检索（返回机构前缀，非完整 BIC）：')+esc(raw)+'</strong></p>';
     if(__hits.length){
-      __rev+='<p>'+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Matched ':'找到 ')+__hits.length+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?' codes:':' 个匹配代码：')+'</p>';
+      __rev+='<p>'+(en?'Matched ':'找到 ')+__hits.length+(en?' institution prefix(es):':' 个匹配机构前缀：')+'</p>';
       __hits.forEach(function(x){ __rev+='<p>'+x.code+' — '+x.name+'</p>'; });
     } else {
-      __rev+='<p style="color:var(--danger);">❌ '+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'No matching bank name in offline DB':'离线库中未找到匹配的行名')+'</p>';
+      __rev+='<p style="color:var(--danger);">❌ '+(en?'No matching bank name in offline DB':'离线库中未找到匹配的行名')+'</p>';
     }
     if((typeof __rev==='number'&&!isFinite(__rev))||/Infinity/.test(String(__rev))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__rev)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}
     out.innerHTML=__rev; return;
   }
   const bankCode = raw.substring(0,4);
   if(!/^[A-Z]{4}$/.test(bankCode)){
-    const __h1=`<p>❌ 银行代码（前 4 位）必须为大写字母</p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;
+    const __h1=`<p>❌ 机构前缀（前 4 位）必须为大写字母</p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;
     return;
   }
   const bank = BANK_DB[bankCode];
-  html += `<p><strong>银行代码：</strong>${bankCode}</p>`;
+  html += `<p><strong>机构前缀（前 4 位）：</strong>${bankCode}</p>`;
   if(bank){
-    html += `<p><strong>银行名称：</strong>${bank}</p>`;
+    html += `<p><strong>离线前缀参考（不确认完整注册）：</strong>${bank}</p>`;
+    html += `<p style="color:var(--warning);">⚠ ${en?'The 4-digit prefix is an offline reference only; it cannot confirm the country, branch, or current registration status. Verify the full BIC with the beneficiary bank or the official SWIFT directory; a format pass does not mean the code is registered.':'四位前缀仅为离线参考，不足以确认国家、分行及当前注册状态；完整 BIC 须经收款行或 SWIFT 官方目录核验，格式通过不等于注册有效。'}</p>`;
   } else {
-    html += `<p style="color:var(--warning);">⚠️ 银行代码未在离线数据库中</p>`;
+    html += `<p style="color:var(--warning);">⚠️ ${en?'Institution prefix not in the offline DB (does not mean the BIC is invalid).':'机构前缀未在离线数据库中（不代表 BIC 无效）'}</p>`;
   }
   let countryOk = false;
   let locationOk = false;
   let branchOk = false;
   if(raw.length >= 6){
     const country = raw.substring(4,6);
-    const en = (typeof TBKit!=='undefined'&&TBKit.util.isEn());
     countryOk = ISO3166_ALPHA2.has(country);
     const countryName = COUNTRY_NAMES[country] || (countryOk
       ? (en?'Valid ISO code (not in offline DB)':'有效 ISO 代码（离线库未收录）')
@@ -338,7 +342,7 @@ function validate(){
     html += `<p><strong>分支代码：</strong>${branch}${branchOk?'':' ❌ 分支码须为 3 位字母或数字'}</p>`;
   }
   if((raw.length === 8 && countryOk && locationOk) || (raw.length === 11 && countryOk && locationOk && branchOk)){
-    html += `<p style="color:var(--success);">✅ BIC 格式有效</p>`;
+    html += `<p style="color:var(--success);">✅ BIC 格式自洽（仅结构校验通过，不代表已注册或可用于收款）</p>`;
   } else if(raw.length > 0 && raw.length < 8){
     html += `<p style="color:var(--warning);">⏳ 继续输入以补全 BIC（8 或 11 位）</p>`;
   } else {
@@ -556,7 +560,7 @@ else document.addEventListener('DOMContentLoaded', __bic_lookupBoot);
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p>BIC 查询。输入或粘贴 BIC/SWIFT 代码查询银行名称与国家，也可反向按行名检索代码，用于跨境汇款填单核对，纯前端查表。</p>
+    <p>BIC 查询。输入或粘贴 BIC/SWIFT 代码，在离线前缀表中参考对应机构与国家，也可按行名检索机构前缀；结果不确认完整 BIC 注册状态，跨境汇款填单前须经收款行或官方目录核验。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
       <li>采用标准金融计算公式</li>
