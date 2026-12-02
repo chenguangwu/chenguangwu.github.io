@@ -297,19 +297,30 @@ function calc(){
   var levels=[];
   var ids=['l1a','l1p','l2a','l2p','l3a','l3p','l4a','l4p'];
 
+  var missing=0, bad=false;
   for(var i=0;i<ids.length;i++){
-    var v=parseInt(document.getElementById(ids[i]).value)||0;
-    if(v<0) v=0; if(v>3) v=3;
+    var raw=String(document.getElementById(ids[i]).value||'').trim();
+    if(raw===''){levels.push(null);missing++;continue;}
+    var v=parseFloat(raw);
+    if(!Number.isInteger(v)||v<0||v>3){bad=true;break;}
     levels.push(v);
+  }
+  if(bad){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ 每位点评分须为 0–3 的整数；请修正越界或非整数输入后再计算。</p>';
+    return;
+  }
+  if(missing===ids.length){
+    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请逐节段完成影像判读；全部留空不得记为 0 分“无钙化”。</p>';
+    return;
   }
 
   var total=0;
-  for(var i=0;i<levels.length;i++) total+=levels[i];
+  for(var i=0;i<levels.length;i++){ if(levels[i]!==null) total+=levels[i]; }
 
   // 每个节段分数（前+后）
   var segScores=[];
   for(var i=0;i<4;i++){
-    segScores.push(levels[i*2]+levels[i*2+1]);
+    segScores.push((levels[i*2]||0)+(levels[i*2+1]||0));
   }
 
   var grade,color,desc;
@@ -337,7 +348,8 @@ function calc(){
   html+='<div class="ref-card" style="margin-top:12px;"><h4>各节段评分明细</h4><table>';
   html+='<thead><tr><th>节段</th><th>前壁</th><th>后壁</th><th>小计</th></tr></thead><tbody>';
   for(var i=0;i<4;i++){
-    html+='<tr><td>L'+(i+1)+'</td><td>'+levels[i*2]+'</td><td>'+levels[i*2+1]+'</td><td>'+segScores[i]+'/6</td></tr>';
+    var a=levels[i*2],b=levels[i*2+1];
+    html+='<tr><td>L'+(i+1)+'</td><td>'+(a===null?'—':a)+'</td><td>'+(b===null?'—':b)+'</td><td>'+segScores[i]+'/6</td></tr>';
   }
   html+='</tbody></table></div>';
 

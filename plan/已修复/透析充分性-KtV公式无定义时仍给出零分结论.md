@@ -11,3 +11,9 @@
 ## 受影响的工具路径
 
 - `tools/nephrology/dialysis-ktv.html`
+
+
+## 修复记录（2026-12-02）
+
+- 校验透析时间为正、透析后体重为正、体重减少量非负；对数参数 R−0.008t 须大于 0，公式无定义或结果非有限时停止判读并提示，不再把 NaN/Infinity 强行改 0 后输出「透析不充分」。
+- verify_nephrology_calc.js 48/48 绿。

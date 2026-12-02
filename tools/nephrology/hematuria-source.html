@@ -279,10 +279,16 @@ function calc(){
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假评估结果
 var __numReq=['rbcCount','dysmorphic','g1','protein'];
 if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
-  var rbcCount=parseFloat(document.getElementById('rbcCount').value)||0;
-  var dysmorphic=parseFloat(document.getElementById('dysmorphic').value)||0;
-  var g1=parseFloat(document.getElementById('g1').value)||0;
-  var protein=parseFloat(document.getElementById('protein').value)||0;
+  function __pnum(t){ t=String(t).trim(); if(t==='')return null; var x=parseFloat(t); return isFinite(x)?x:NaN; }
+  var rbcCount=__pnum(document.getElementById('rbcCount').value);
+  var dysmorphic=__pnum(document.getElementById('dysmorphic').value);
+  var g1=__pnum(document.getElementById('g1').value);
+  var protein=__pnum(document.getElementById('protein').value);
+  function __invalid(x,min,max){ return x!==null&&(!isFinite(x)||x<min||x>max); }
+  if(__invalid(dysmorphic,0,100)||__invalid(g1,0,100)||__invalid(protein,0,Infinity)||__invalid(rbcCount,0,Infinity)){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写有效数值：百分比需在 0–100% 之间，数值不得为负或非有限。</p>';
+    return;
+  }
   var hasCylinder=document.getElementById('cylinder').checked;
   var hasProteinuria=document.getElementById('proteinuria').checked;
   var hasHtn=document.getElementById('hypertension').checked;
@@ -295,12 +301,14 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var details=[];
 
   // 畸变红细胞比例
-  if(dysmorphic>=70){glomerularScore+=3;details.push('畸变红细胞'+dysmorphic+'% (≥70%) → +3 肾小球源性');}
+  if(dysmorphic===null){details.push('畸变红细胞未检测 → 不计分');}
+  else if(dysmorphic>=70){glomerularScore+=3;details.push('畸变红细胞'+dysmorphic+'% (≥70%) → +3 肾小球源性');}
   else if(dysmorphic>=30){glomerularScore+=1;details.push('畸变红细胞'+dysmorphic+'% (30-69%) → +1 混合性');}
   else{details.push('畸变红细胞'+dysmorphic+'% (<30%) → +0 非肾小球源性');}
 
   // G1细胞
-  if(g1>=5){glomerularScore+=3;details.push('棘形红细胞(G1) '+g1+'% (≥5%) → +3 肾小球源性');}
+  if(g1===null){details.push('棘形红细胞(G1)未检测 → 不计分');}
+  else if(g1>=5){glomerularScore+=3;details.push('棘形红细胞(G1) '+g1+'% (≥5%) → +3 肾小球源性');}
   else{details.push('棘形红细胞(G1) '+g1+'% (<5%) → +0 非肾小球源性');}
 
   // 红细胞管型
@@ -308,7 +316,8 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   else{details.push('无红细胞管型 → +0');}
 
   // 蛋白尿
-  if(protein>=0.5||hasProteinuria){glomerularScore+=2;details.push('蛋白尿'+protein+'g/d (≥0.5) → +2 肾小球源性');}
+  if(protein===null){details.push('蛋白尿未检测 → 不计分');}
+  else if(protein>=0.5||hasProteinuria){glomerularScore+=2;details.push('蛋白尿'+protein+'g/d (≥0.5) → +2 肾小球源性');}
   else{details.push('蛋白尿'+protein+'g/d (<0.5) → +0');}
 
   // 高血压
@@ -336,8 +345,8 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   }
 
   var html='<div class="data-grid">';
-  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+rbcCount+'</div><div class="label">红细胞计数(个/μL)</div></div>';
-  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+dysmorphic+'%</div><div class="label">畸变红细胞</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+(rbcCount===null?'—':rbcCount)+'</div><div class="label">红细胞计数(个/μL)</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+(dysmorphic===null?'—':dysmorphic+'%')+'</div><div class="label">畸变红细胞</div></div>';
   html+='<div class="data-card"><div class="num" style="color:'+color+';font-size:16px;">'+source+'</div><div class="label">血尿来源</div></div>';
   html+='</div>';
 
