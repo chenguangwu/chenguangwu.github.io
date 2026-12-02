@@ -295,6 +295,7 @@ function getLevel(score){
 }
 
 var __nrsScore=null;
+var __nrsAssessedAt=null;
 function __nrsValid(s){return typeof s==='number'&&isFinite(s)&&s>=0&&s<=10;}
 function __nrsFuncValues(en){
   function txt(id){
@@ -307,7 +308,7 @@ function __nrsFuncValues(en){
   return {sleep:txt('nrsSleep'),activity:txt('nrsActivity'),site:(site&&site.value.trim())||(en?'Not recorded':'未记录')};
 }
 function __nrsResetView(){
-  __nrsScore=null; __EMR_S=null; window.__EMR_SUM=null; window.__EMR_NOTE='';
+  __nrsScore=null; __nrsAssessedAt=null; __EMR_S=null; window.__EMR_SUM=null; window.__EMR_NOTE='';
   for(var i=0;i<=10;i++){var el=document.getElementById('point_'+i);if(el)el.classList.remove('active');}
   var box=document.querySelector('.pain-result'); if(box)box.className='pain-result pain-pending';
   var bf=document.getElementById('bigFace'); if(bf)bf.textContent='—';
@@ -389,14 +390,18 @@ function selectPain(score){
   desc.textContent = descText;
   descEl.appendChild(desc);
 }
+function __nrsTimeText(en,dt){
+  var d=dt||__nrsAssessedAt||new Date();
+  try{return d.toLocaleString(en?'en-US':'zh-CN',{hour12:false});}catch(e){return String(d);}
+}
 function copyResult(){
   if(__nrsScore===null){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(__emrEn()?'Select a 0–10 score first':'请先选择 0–10 分'); return; }
   var score=__nrsScore, en=__emrEn();
   var info=__nrsLevelInfo(score), lvl=en?info.en.label:info.zh.label;
   var f=__nrsFuncValues(en);
   var t=en
-    ? 'Pain assessment record\nNRS score: '+score+'/10\nPain level: '+lvl+'\nSleep impact: '+f.sleep+'\nActivity impact: '+f.activity+'\nSite / character: '+f.site+'\nTime: '+new Date().toLocaleString('en-US',{hour12:false})
-    : '疼痛评估记录\nNRS评分：'+score+'分\n疼痛等级：'+lvl+'\n睡眠影响：'+f.sleep+'\n活动影响：'+f.activity+'\n部位/性质：'+f.site+'\n评估时间：'+new Date().toLocaleString('zh-CN',{hour12:false});
+    ? 'Pain assessment record\nNRS score: '+score+'/10\nPain level: '+lvl+'\nSleep impact: '+f.sleep+'\nActivity impact: '+f.activity+'\nSite / character: '+f.site+ '\nTime: '+__nrsTimeText(true)
+    : '疼痛评估记录\nNRS评分：'+score+'分\n疼痛等级：'+lvl+'\n睡眠影响：'+f.sleep+'\n活动影响：'+f.activity+'\n部位/性质：'+f.site+ '\n评估时间：'+__nrsTimeText(false);
   if(typeof ToolBox!=='undefined'&&ToolBox.copyText) ToolBox.copyText(t, (typeof i18nText==='function'?i18nText('msg517'):'已复制'));
 }
 function __nrsLevelInfo(score){
@@ -432,13 +437,13 @@ function __nrsExport(){
     var tb=document.querySelector('#nrsTable tbody');
     if(!tb) return;
     var h='';
-    rows.forEach(function(r){ h+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>'; });
+    rows.forEach(function(r){ h+='<tr><td>'+__emrEsc(r[0])+'</td><td>'+__emrEsc(r[1])+'</td><td>'+__emrEsc(r[2])+'</td><td>'+__emrEsc(r[3])+'</td></tr>'; });
     tb.innerHTML=h;
     TBKit.util.exportTable('#nrsTable','nrs-pain-assessment.csv');
   }catch(e){}
 }
 var __np0=selectPain;
-selectPain=function(s){__np0(s);__nrsExtras();};
+selectPain=function(s){__np0(s);if(__nrsValid(s))__nrsAssessedAt=new Date();else __nrsAssessedAt=null;__nrsExtras();};
 function __nrsExtras(){
   if(typeof TBKit==='undefined') return;
   try{
@@ -449,9 +454,10 @@ function __nrsExtras(){
     __nrsMountHist();
   }catch(e){}
 }
-function __nrsReplay(score){
+function __nrsReplay(score,rec){
   if(!__nrsValid(score)){ __nrsResetView(); return; }
   __np0(score); // 历史回放仅恢复显示，不写入新的历史记录
+  var __raw=rec&&(rec.time||rec.timestamp||rec.ts||rec.createdAt);var __d=__raw?new Date(__raw):null;__nrsAssessedAt=(__d&&isFinite(__d.getTime()))?__d:null;
   try{ __emrData(); }catch(e){}
 }
 function __nrsMountHist(){
@@ -459,7 +465,7 @@ function __nrsMountHist(){
   try{
     TBKit.history.mount('#nrsHistory', function(rec){
       var s=parseInt(rec.score);
-      if(isFinite(s)) __nrsReplay(s);
+      if(isFinite(s)) __nrsReplay(s,rec);
     }, 8);
   }catch(e){}
 }
@@ -491,7 +497,7 @@ function __emrNote(cfg){
   }
   if(cfg.extra) L.push(en?cfg.extraEn:cfg.extra);
   L.push((en?'Clinical note: ':'临床提示：')+(en?cfg.hintEn:cfg.hintZh));
-  L.push(en?'Assessment date: __________  Assessor: __________':'评估日期：__________　评估者：__________');
+  L.push(en?(cfg.assessedAt?('Assessment time: '+cfg.assessedAt):'Assessment date: __________  Assessor: __________'):(cfg.assessedAt?('评估时间：'+cfg.assessedAt):'评估日期：__________　评估者：__________'));
   L.push(en?'(For clinical communication only, not a diagnostic determination.)':'（结果仅供临床沟通参考，不作为诊断依据）');
   window.__EMR_NOTE=L.join('\n');
   var pre=document.getElementById('emrPre');
@@ -526,6 +532,7 @@ var __emrData=function(){
     result:'NRS '+s.sc+'/10 → 疼痛等级：'+(en?enMap[s.sc]:lv.label),
     resultEn:'NRS '+s.sc+'/10; pain level '+(en?enMap[s.sc]:lv.label),
     noPos:true, hintZh:hz, hintEn:he,
+    assessedAt:__nrsTimeText(en),
     extra:(function(){var f=__nrsFuncValues(en);return '评分口径：0 无痛、1–3 轻度、4–6 中度、7–10 重度；分级只表示强度，不推断睡眠或活动影响。睡眠影响：'+f.sleep+'；活动影响：'+f.activity+'；部位/性质：'+f.site+'；记录应含诱因与干预后复评分';})(),
     extraEn:(function(){var f=__nrsFuncValues(true);return 'scoring: 0 no pain, 1-3 mild, 4-6 moderate, 7-10 severe; grade indicates intensity only, not sleep or activity impact. Sleep impact: '+f.sleep+'; activity impact: '+f.activity+'; site/character: '+f.site+'; document triggers and the post-intervention re-score';})()});
 };

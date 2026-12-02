@@ -2141,9 +2141,21 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/pain-nrs",
-    clicks: ["var __cap=[];globalThis.TBKit={util:{isEn:function(){return false;}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){},clear:function(){}}};selectPain(5);var before=__cap.length;__nrsReplay(5);var after=__cap.length;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8');var ok=(before===1&&after===1&&h.indexOf('function __nrsReplay')>=0&&h.indexOf('__nrsReplay(s)')>=0&&h.indexOf('function __nrsExtras')>=0);document.getElementById('result').innerHTML+='<div>N35REPLAY '+((ok)?'OK':'BAD b='+before+' a='+after)+'</div>';"],
+    clicks: ["var __cap=[];globalThis.TBKit={util:{isEn:function(){return false;}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){},clear:function(){}}};selectPain(5);var before=__cap.length;__nrsReplay(5);var after=__cap.length;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8');var ok=(before===1&&after===1&&h.indexOf('function __nrsReplay')>=0&&h.indexOf('__nrsReplay(s,rec)')>=0&&h.indexOf('function __nrsExtras')>=0);document.getElementById('result').innerHTML+='<div>N35REPLAY '+((ok)?'OK':'BAD b='+before+' a='+after)+'</div>';"],
     expect: ["N35REPLAY OK"],
     ref: "第10批·卡3：历史回放只恢复显示、不写新记录。真实评估 selectPain(5) 经 extras 链写 1 条；__nrsReplay(5) 走 __np0 直绘 + __emrData，不再 record，cap 仍为 1。源码守卫：回放回调绑定 __nrsReplay，独立于 __nrsExtras 的 record 链。"
+  },
+  {
+    slug: "clinical-nursing/pain-nrs",
+    clicks: ["var cap=null;var o=ToolBox.copyText;ToolBox.copyText=function(x){cap=x;};__nrsReplay(5,{time:'2025-11-20T08:30:00'});copyResult();ToolBox.copyText=o;var ok=(String(cap).indexOf('2025')>=0&&String(cap).indexOf('2026')<0);document.getElementById('result').innerHTML='<div>NRSREPLAYTIME '+((ok)?'OK':'BAD '+String(cap).slice(0,80))+'</div>';"],
+    expect: ["NRSREPLAYTIME OK"],
+    ref: "历史回放复制须保留原记录时间，不能写成当前时间；回放本身仍不新增历史记录。"
+  },
+  {
+    slug: "clinical-nursing/pain-nrs",
+    clicks: ["var cap=null;var o=ToolBox.copyText;ToolBox.copyText=function(x){cap=x;};document.getElementById('nrsSite').value='<b>切口</b>';selectPain(5);copyResult();ToolBox.copyText=o;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8');var ok=(String(cap).indexOf('<b>切口</b>')>=0&&h.indexOf('__emrEsc(r[1])')>=0);document.getElementById('result').innerHTML='<div>NRSHTML '+((ok)?'OK':'BAD '+(cap?String(cap).slice(-50):'none'))+'</div>';"],
+    expect: ["NRSHTML OK"],
+    ref: "部位/性质按原始文本记录并转义渲染；CSV 导出须保留实际录入值，不能把它当 HTML 标签吞掉。"
   },
   {
     slug: "clinical-nursing/pain-nrs",
