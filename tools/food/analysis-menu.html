@@ -134,7 +134,7 @@
   <div class="formula-title">📐 计算公式</div>
   <div class="formula-eq">菜品分析：每菜营收 = 售价×销量，毛利 = (售价−成本)×销量，毛利率 = 毛利÷营收×100%；汇总总营收、总成本、总毛利与综合毛利率；按毛利率排序得出最高/最低毛利菜品。校验：每行「菜名,成本,售价[,销量]」，整串须为有效有限正数（不接受 10abc 这类带非数字后缀的写法）；销量可为小数，列表与汇总的显示精度和计算口径一致。</div>
   <div class="formula-eq">菜品分析：每菜营收 = 售价×销量，毛利 = (售价−成本)×销量，毛利率 = 毛利÷营收×100%；汇总总营收、总成本、总毛利与综合毛利率；按毛利率排序得出最高/最低毛利菜品。校验：每行「菜名,成本,售价[,销量]」，整串须为有效有限正数（不接受 10abc 这类带非数字后缀的写法）；销量可为小数，列表与汇总的显示精度和计算口径一致。</div>
-  <p class="formula-desc" data-zh="按菜品逐行录入成本、售价与销量，先算单品毛利额与毛利率，再按销售额加权求全店综合毛利率，并标出毛利最高与最低的菜品。数据仅在浏览器本地处理，不会上传。">计算每道菜的单品毛利额与毛利率，并按销售额加权得到全店综合毛利率，同时标出毛利最高与最低的菜品。所有数据仅在浏览器本地处理，不上传。</p>
+  <p class="formula-desc" data-zh="按菜品逐行录入成本、售价与销量，先算单品毛利额与毛利率，再按销售额加权求全店综合毛利率，并标出毛利最高与最低的菜品。每份平均售价 = 营收 ÷ 总份数；客单价 = 营收 ÷ 有效订单数（需另填订单数，二者不可混用）。异常行逐行标红并计入排除提示，不静默跳过。数据仅在浏览器本地处理，不会上传。">Calculate each dish's item margin and margin rate, then weight the whole-store margin by revenue, and flag the highest/lowest-margin dishes. Average price per portion = revenue ÷ total portions; average ticket = revenue ÷ valid orders (enter the order count separately; the two must not be mixed). Invalid rows are listed with reasons and excluded from totals rather than skipped silently. All data stays in the browser and is not uploaded.</p>
 </div>
 
 <label for="menu">菜品清单（每行一道：菜名,成本价,售价,销量）</label>
@@ -143,6 +143,10 @@
 酸菜鱼,26,68,95
 番茄牛腩,22,58,80
 米饭,1.5,3,420</textarea>
+<div style="margin:10px 0 0;">
+  <label for="menuOrders">有效订单数（可选；填写后按 营收 ÷ 订单数 计算客单价，留空则只给出每份平均售价）</label>
+  <input type="number" id="menuOrders" min="0" step="1" oninput="calc()" placeholder="如 120" style="margin-left:8px;padding:6px 8px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-body);color:var(--text);width:140px;">
+</div>
 <div class="toolbar"><div id="analysis_menuPresets"></div><button type="button" class="btn primary" onclick="calc()">分析毛利率</button><button class="btn" type="button" onclick="__analysis_menuExport()">导出明细 CSV</button><button type="button" class="btn" onclick="copyResult()">复制</button></div>
 <div class="result-box" id="res"></div> <div id="analysis_menuTable"></div> <div id="analysis_menuDiff"></div> <div id="analysis_menuChart"></div> <div id="analysis_menuHist"></div>
   </div>
@@ -246,14 +250,19 @@ function calc(){
   const invalid=[];
   for(const line of rows){
     const p=line.split(/[,，\t]+/);
-    if(p.length<3){ invalid.push(line); continue; }
+    if(p.length<3){ invalid.push({raw:line,reason:en?'missing cost/price column':'缺少成本/售价字段'}); continue; }
     const name=p[0].trim()||"未命名";
     const cost=__amStrictNum(p[1]),price=__amStrictNum(p[2]);
     const qty=p.length>3?__amStrictNum(p[3]):1;
-    if(!isFinite(cost)||!isFinite(price)||!isFinite(qty)||cost<=0||price<=0||qty<=0){ invalid.push(line); continue; }
+    if(!isFinite(cost)||!isFinite(price)||!isFinite(qty)){ invalid.push({raw:line,reason:en?'contains a non-numeric value':'含非数字值'}); continue; }
+    if(cost<=0||price<=0||qty<=0){ invalid.push({raw:line,reason:en?'cost/price/units must be positive':'成本/售价/销量须为正数（0 或负数已排除）'}); continue; }
     items.push({name:names(name),cost:cost,price:price,qty:qty});
   }
   function names(s){return s.replace(/</g,'&lt;');}
+  // 订单数（可选）：客单价 = 营收 ÷ 有效订单数；未填或非正数时不计算客单价，避免把每份平均售价误当客单价
+  var ordersRaw=document.getElementById('menuOrders')?document.getElementById('menuOrders').value.trim():'';
+  var orders=__amStrictNum(ordersRaw);
+  var ordersValid=isFinite(orders)&&orders>0;
   if(!items.length){res.innerHTML='<p>'+(en?'Please enter the menu as "name, cost, price, units sold" one dish per line; cost, price and units must be valid finite positive numbers.':'请按「菜名,成本价,售价,销量」每行一道录入菜单，成本/售价/销量须为有效有限正数。')+'</p>';return;}
   let rev=0,tcost=0,tqty=0;
   const list=items.map(it=>{
@@ -265,13 +274,20 @@ function calc(){
   const tgp=rev-tcost, tgm=rev>0?tgp/rev*100:0;
   const sorted=[...list].sort((a,b)=>b.gm-a.gm);
   const best=sorted[0],worst=sorted[sorted.length-1];
-  const per=rev>0&&tqty>0?rev/tqty:0;
+  const per=rev>0&&tqty>0?rev/tqty:0; // 每份平均售价 = 营收 ÷ 总份数（不是客单价）
+  var ticket=ordersValid?rev/orders:null; // 客单价 = 营收 ÷ 有效订单数；未填订单数则不出客单价
   // 保存本次结构化明细，供「导出明细 CSV」导出当前菜品与汇总（不导历史汇总表）
-  __amLast={list:list.map(function(it){return {name:it.name,qty:it.qty,sale:it.sale,cost:it.sale-it.gp,gp:it.gp,gm:it.gm};}),rev:rev,tcost:tcost,tqty:tqty,tgp:tgp,tgm:tgm,per:per};
+  __amLast={list:list.map(function(it){return {name:it.name,qty:it.qty,sale:it.sale,cost:it.sale-it.gp,gp:it.gp,gm:it.gm};}),rev:rev,tcost:tcost,tqty:tqty,tgp:tgp,tgm:tgm,per:per,orders:ordersValid?orders:null,ticket:ticket};
   let html='<p>菜品数：<strong>'+list.length+'</strong>　总份数：<strong>'+fmtQty(tqty)+'</strong></p>';
   html+='<p>总营收：<strong>'+fmt(rev)+'</strong> 元　总成本：<strong>'+fmt(tcost)+'</strong> 元</p>';
   html+='<p>总毛利：<strong>'+fmt(tgp)+'</strong> 元　<span style="color:var(--primary);">综合毛利率：<strong>'+fmt(tgm)+'%</strong></span></p>';
-  html+='<p>客单均价：<strong>'+fmt(per)+'</strong> 元/份</p><hr>';
+  html+='<p>每份平均售价：<strong>'+fmt(per)+'</strong> 元/份（营收 ÷ 总份数）</p>';
+  if(ticket!==null){
+    html+='<p>客单价：<strong>'+fmt(ticket)+'</strong> 元/单（营收 ÷ '+fmtQty(orders)+' 个有效订单）</p>';
+  }else{
+    html+='<p style="font-size:12px;color:var(--text-muted);">未填有效订单数：暂不计算客单价；「每份平均售价」是营收除以菜品份数，不等同于每位顾客的消费额。</p>';
+  }
+  html+='<hr>';
   html+='<table style="width:100%;border-collapse:collapse;font-size:14px;"><tr><th style="text-align:left;">菜品</th><th style="text-align:right;">销量</th><th style="text-align:right;">毛利额</th><th style="text-align:right;">毛利率</th></tr>';
   for(const it of list){
     html+='<tr><td>'+it.name+'</td><td style="text-align:right;">'+fmtQty(it.qty)+'</td><td style="text-align:right;">'+fmt(it.gp)+'</td><td style="text-align:right;">'+fmt(it.gm)+'%</td></tr>';
@@ -280,8 +296,10 @@ function calc(){
   html+='<p>毛利率最高：<strong>'+best.name+'</strong>（'+fmt(best.gm)+'%）</p>';
   html+='<p>毛利率最低：<strong>'+worst.name+'</strong>（'+fmt(worst.gm)+'%）</p>';
   if(invalid.length){
-    const sample=invalid.slice(0,3).map(names).join('；');
-    html+='<p style="color:var(--danger);font-size:12px;margin-top:8px;">⚠️ '+(en?'Skipped '+invalid.length+' invalid row(s) (non-numeric suffix or non-positive number): ':'已跳过 '+invalid.length+' 行无效数据（含非数字后缀或非正数）：')+sample+'</p>';
+    html+='<p style="color:var(--danger);font-size:12px;margin-top:8px;">⚠️ '+(en?'Skipped '+invalid.length+' invalid row(s) (excluded from totals): ':'已跳过 '+invalid.length+' 行无效数据（已从汇总中排除）：')+'</p>';
+    html+='<ul style="color:var(--danger);font-size:12px;margin:4px 0 0 18px;padding:0;list-style:disc;">';
+    invalid.forEach(function(x){ html+='<li>'+names(x.raw)+' — '+names(x.reason)+'</li>'; });
+    html+='</ul>';
   }
   const __g2=html;res.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }

@@ -1401,6 +1401,78 @@ const CASES = [
   clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('经营利润率 27.00%')>=0&&h.indexOf('不等于净利润率')>=0&&h.indexOf('（净利率')<0;document.getElementById('__tbProbe').textContent='REPORTMARGIN '+((ok)?'OK':'BAD '+h.slice(0,120));"],
   expect: ["REPORTMARGIN OK"],
   ref: "第17批·利润率口径纠正：毛利−费用后的指标标为经营利润（简化口径）/经营利润率，并注明未扣所得税、利息及营业外收支、不等于净利润率；结果区不得再出现「（净利率 …）」标签。"
+},
+{
+  slug: "food/food-calorie-counter",
+  clicks: [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/food/food-calorie-counter.html','utf8');"
+    +"var src=h.indexOf('foodSearch')>=0&&h.indexOf('addCustomFood')>=0&&h.indexOf('custom: true')>=0&&h.indexOf('自填')>=0;"
+    +"document.getElementById('foodSearch').value='鸡';renderFoods();var sec=document.getElementById('foodSections').innerHTML;"
+    +"var rt=sec.indexOf('鸡胸肉')>=0&&sec.indexOf('米饭')<0;"
+    +"document.getElementById('__tbProbe').textContent='FCSEARCH '+((src&&rt)?'OK':'BAD src='+src+' rt='+rt);"
+  ],
+  expect: ["FCSEARCH OK"],
+  ref: "第18批·食物搜索+自填条目：搜索框按名称过滤内置库（原生 search 输入、键盘可用）；自填表单录入名称/热量/可选宏量，条目标「自填」、不入内置库。"
+},
+{
+  slug: "food/food-calorie-counter",
+  clicks: [
+    "document.getElementById('cfName').value='自制三明治';document.getElementById('cfCal').value='320';addCustomFood();"
+    +"var last=meals[meals.length-1];var ok=!!last&&last.custom===true&&last.cal===320&&last.unit==='自填'&&last.name==='自制三明治';"
+    +"document.getElementById('__tbProbe').textContent='FCCUSTOM '+((ok)?'OK':'BAD '+JSON.stringify(last));"
+  ],
+  expect: ["FCCUSTOM OK"],
+  ref: "第18批·自填条目落入今日记录：名称/热量落记录，标 custom 与「自填」；宏量选填、缺省记未知；自填数据不写入内置 FOODS 库。"
+},
+{
+  slug: "food/analysis-menu",
+  inputs: { "menu": "红烧肉,18,48,60\n坏行,abc,20\n负价,5,-3,10" },
+  clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('已跳过 2 行无效数据')>=0&&h.indexOf('含非数字值')>=0&&h.indexOf('正数')>=0&&h.indexOf('红烧肉')>=0;document.getElementById('__tbProbe').textContent='MENUINVALID '+((ok)?'OK':'BAD '+h.slice(0,150));"],
+  expect: ["MENUINVALID OK"],
+  ref: "第18批·异常行逐行列原因并计入排除：非数字后缀/负数售价逐行列出原因、标红排除，不静默跳过、不参与汇总；有效行红烧肉保留。"
+},
+{
+  slug: "food/analysis-menu",
+  inputs: { "menu": "宫保鸡丁,12,32,180", "menuOrders": "120" },
+  clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('每份平均售价')>=0&&h.indexOf('客单价')>=0;var per=__amLast.per,ticket=__amLast.ticket;var ok2=Math.abs(per-32)<1e-6&&Math.abs(ticket-48)<1e-6;document.getElementById('__tbProbe').textContent='MENUTICKET '+((ok&&ok2)?'OK':'BAD per='+per+' ticket='+ticket);"],
+  expect: ["MENUTICKET OK"],
+  ref: "第18批·客单价口径分离：每份平均售价=营收/份数（32 元/份）；填订单数 120 后客单价=5760/120=48 元/单；未填订单数只给每份平均售价并注明不等同客单价。"
+},
+{
+  slug: "food/syrup-brix-converter",
+  clicks: [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/food/syrup-brix-converter.html','utf8');"
+    +"var seg=h.slice(h.indexOf('function sgToBrix'),h.indexOf('function brixToBaume'));"
+    +"var code=/converged/.test(seg)&&/i < 40/.test(seg)&&/1e-6/.test(seg)&&/1e-3/.test(seg);"
+    +"var doc=/≥70 °Brix/.test(h)&&/外推/.test(h);"
+    +"document.getElementById('inp-brix').value='75';fromBrix();var r=document.getElementById('result').innerHTML;"
+    +"var rt=r.indexOf('高浓度段')>=0&&r.indexOf('外推')>=0;"
+    +"document.getElementById('__tbProbe').textContent='SYRHIGH '+((code&&doc&&rt)?'OK':'BAD code='+code+' doc='+doc+' rt='+rt);"
+  ],
+  expect: ["SYRHIGH OK"],
+  ref: "第18批·高浓度反算：迭代走到 40 轮上限未达 1e-6 显式判未收敛（converged 标记）；≥70 °Brix 结果标注经验模型外推误差、不给精确承诺；0–约 70 为模型较可靠区间。"
+},
+{
+  slug: "food/stats-ingredient",
+  clicks: [
+    "calc();var d0=document.getElementById('res').innerHTML;var ok0=d0.indexOf('占成人推荐量(25 g/天)')>=0;"
+    +"document.getElementById('fiberTarget').value='30';calc();var d1=document.getElementById('res').innerHTML;var ok1=d1.indexOf('占成人参考上限(30 g/天)')>=0;"
+    +"document.getElementById('fiberTarget').value='custom';document.getElementById('fiberCustom').value='';calc();var d2=document.getElementById('res').innerHTML;var ok2=d2.indexOf('自定义推荐目标须为大于 0')>=0;"
+    +"var h=__tbFs.readFileSync(process.cwd()+'/tools/food/stats-ingredient.html','utf8');var src=h.indexOf('__fibRda')>=0&&h.indexOf('fiberTarget')>=0&&h.indexOf('非个体医疗处方')>=0;"
+    +"document.getElementById('__tbProbe').textContent='FIBTARGET '+((ok0&&ok1&&ok2&&src)?'OK':'BAD');"
+  ],
+  expect: ["FIBTARGET OK"],
+  ref: "第18批·纤维目标可选：默认 25 g/天（成人参考下限），可切 30 g 上限或自定义；自定义留空/非正数不出占比结论；结果标注采用基准，参考区间非个体医疗建议。"
+},
+{
+  slug: "food/food-calculator",
+  clicks: [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');"
+    +"var ok=h.indexOf('永不过期')<0&&h.indexOf('无限期')<0&&h.indexOf('长期存放')>=0&&h.indexOf('非绝对安全结论')>=0;"
+    +"document.getElementById('__tbProbe').textContent='SHELFHONEY '+((ok)?'OK':'BAD');"
+  ],
+  expect: ["SHELFHONEY OK"],
+  ref: "第18批·蜂蜜口径降级：不断言「永不过期/无限期」，改为密封未开封可长期存放、品质随时间下降的估计口径；状态分级注明非可食用安全结论。本页仅改文案/字符串，未在 calcShelf 加可执行分支（桩环境烘焙用例回归坑，见批次记录）。"
 }
 ];
 async function main() {
