@@ -1273,6 +1273,30 @@ const CASES = [
     ref: "Base64('hello') = aGVsbG8=（RFC 4648 标准测试向量） ⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。",
   },
   {
+    slug: "it/base64-file",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base64-file.html','utf8');var ok=h.indexOf('function __b64RefreshPrefix()')>=0&&h.indexOf('__b64RefreshPrefix')>=0&&h.indexOf('if(!v && !lastB64File)')>=0&&h.indexOf('lastFull=full')>=0;document.getElementById('__tbProbe').textContent='B64F '+(ok?'OK':'BAD');"],
+    expect: ["B64F OK"],
+    ref: "卡11/12：前缀选项变化即时从缓存 Data URL 重算输出；零字节文件空结果仍可从成功态还原（下载走空 Blob 分支），复制/还原不再把空串当未选择。",
+  },
+  {
+    slug: "it/base64-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base64-converter.html','utf8');var i=h.indexOf('function __b64OptionChange()');var seg=h.slice(i,h.indexOf('function setAlgo',i));var ok=seg.indexOf('handleFile(currentFile)')>=0;document.getElementById('__tbProbe').textContent='B64COPT '+(ok?'OK':'BAD');"],
+    expect: ["B64COPT OK"],
+    ref: "卡13：URL 安全/剥离前缀选项变化后，文件结果须按新选项重算（handleFile(currentFile)）或清除旧 fileState；旧实现只清文本输出，复制/下载仍是旧选项结果。",
+  },
+  {
+    slug: "it/base64-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base64-converter.html','utf8');var ok=h.indexOf('id=\"fileOutLabel\"')>=0&&h.indexOf(\"Encoding result (Base32)\")>=0&&h.indexOf(\"Encoding result (Base85)\")>=0;document.getElementById('__tbProbe').textContent='B64CLABEL '+(ok?'OK':'BAD');"],
+    expect: ["B64CLABEL OK"],
+    ref: "卡14：文件模式输出标签按实际算法标注（Base64=Data URI，Base32/85=裸编码），不再固定为「编码结果（Data URI）」；文件标签与输出格式一致。",
+  },
+  {
+    slug: "it/base64-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base64-converter.html','utf8');var i=h.indexOf('function loadBase64Sample');var seg=h.slice(i,h.indexOf('window.setAlgo',i));var ok=seg.indexOf('base32Encode(bytes)')>=0&&seg.indexOf('base85Encode(bytes)')>=0&&seg.indexOf('dispatchEvent(new Event')>=0;document.getElementById('__tbProbe').textContent='B64CSAMPLE '+(ok?'OK':'BAD');"],
+    expect: ["B64CSAMPLE OK"],
+    ref: "卡15：解码示例按当前算法生成可往返编码串（Base32/85 不再套用固定 Base64 串）；程序性赋值后派发 input 事件刷新对比卡片与统计。",
+  },
+  {
     slug: "it/base64-converter",
     inputs: { input: "hello world" },
     clicks: ["document.getElementById('urlSafe').parentElement.style={};setAlgo('base32');encodeText();"],
@@ -1512,6 +1536,13 @@ const CASES = [
   },
   {
     slug: "it/base64-converter",
+    inputs: { input: "5L2g5aW9" },
+    clicks: ["decodeText();"],
+    expect: ["你好", "-25.0%"],
+    ref: "卡16：解码中文「你好」（输入 8 个编码字符、输出 6 个 UTF-8 字节），膨胀率按字节口径 (6-8)/8=-25.0%；旧实现用 UTF-16 码元 2 与输入字节 8 混算得 -75%。",
+  },
+  {
+    slug: "it/base64-converter",
     inputs: { input: "你好，世界" },
     clicks: ["encodeText();"],
     expect: ["5L2g5aW977yM5LiW55WM", "15 B"],
@@ -1667,6 +1698,24 @@ const CASES = [
     clicks: ["var i=document.getElementById('input'),o=document.getElementById('output'),v=document.getElementById('variant');i.value='hello';enc();o.value='KEEP';v.value='ripple';__b58Invalidate();document.getElementById('__tbProbe').textContent='B58VAR out='+o.value+' valid='+__b58Valid;"],
     expect: ["B58VAR out= valid=false"],
     ref: "第765批：字母表从 bitcoin 切到 ripple 时 onchange 调 __b58Invalidate，旧结果与 Hex 清空、valid=false，避免把 Bitcoin 字母表的结果误当作 Ripple 结果复制。旧实现切换不处理，KEEP 保留 ⇒ 不命中。真机另验 select 事件确实触发。",
+  },
+  {
+    slug: "it/base58-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base58-encode.html','utf8');var i=h.indexOf(\"TBKit.history.mount('#base58_encodeHist'\");var j=h.indexOf('});',i);var seg=h.slice(i,j);var ok=seg.indexOf(\"rec['方向']\")>=0&&seg.indexOf('dec()')>=0&&seg.indexOf('__b58HexMode=!!hexEl.checked')>=0;document.getElementById('__tbProbe').textContent='B58DIR '+(ok?'OK':'BAD');"],
+    expect: ["B58DIR OK"],
+    ref: "卡8：历史回填必须按记录方向调用 dec()/enc()，并从复选框同步 __b58HexMode；旧实现始终 enc() 且 Hex 模式变量残留。",
+  },
+  {
+    slug: "it/base58-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base58-encode.html','utf8');var ok=h.indexOf('ToolBox.downloadText')>=0&&h.indexOf('function __base58_encodeClearHistory')>=0&&h.indexOf('TBKit.history.clear()')>=0&&h.indexOf('历史记录仅保存在本机浏览器')>=0;document.getElementById('__tbProbe').textContent='B58EXP '+(ok?'OK':'BAD');"],
+    expect: ["B58EXP OK"],
+    ref: "卡9：导出改为当前结果 CSV（downloadText），另提供清空历史入口与本机存储披露；旧实现导出历史表且受 1 秒节流影响。",
+  },
+  {
+    slug: "it/base58-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base58-encode.html','utf8');var seg=h.slice(h.indexOf('carry === -1'));var ok=seg.indexOf(\"b58Err('非法字符: ' + c,'Invalid character: ' + c)\")>=0&&h.indexOf('更改大小写会改变载荷或产生非法字符')>=0&&h.indexOf('Ripple 为 <code>r</code>')>=0;document.getElementById('__tbProbe').textContent='B58LANG '+(ok?'OK':'BAD');"],
+    expect: ["B58LANG OK"],
+    ref: "卡10：非法字符错误中文在前英文在后；修正「不区分大小写」误述；前导零按字母表首字符区分（Bitcoin/Flickr 1，Ripple r）。",
   },
   {
     slug: "it/hex-encode",
@@ -4108,6 +4157,18 @@ const CASES = [
     ref: "IT-N208 第226批：用户名含冒号（a:b）须阻止生成并提示 RFC 7617，不得产出 a:b:c 的令牌 YTpiOmM=；旧实现直接 Base64('a:b:c') 生成该令牌。探针绑输入串，默认态用户名无冒号 ⇒ 零逃生。",
   },
   {
+    slug: "it/basic-auth-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/basic-auth-generator.html','utf8');var i=h.indexOf(\"TBKit.history.mount('#basic_auth_generatorHist'\");var seg=h.slice(i,i+220);var ok=seg.indexOf('generate()')<0&&seg.indexOf('e.checked')<0&&seg.indexOf('function(rec){})')>=0;document.getElementById('__tbProbe').textContent='BAAHIST '+(ok?'OK':'BAD');"],
+    expect: ["BAAHIST OK"],
+    ref: "卡18：历史为脱敏日志，mount 回填回调不得恢复控件或重新生成凭据；旧实现按旧记录空字段清复选框并调 generate()。",
+  },
+  {
+    slug: "it/basic-auth-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/basic-auth-generator.html','utf8');var ok=h.indexOf('if(!token){')>=0&&h.indexOf('孤立代理字符')>=0&&h.indexOf('catch(eu)')>=0;document.getElementById('__tbProbe').textContent='BAAENC '+(ok?'OK':'BAD');"],
+    expect: ["BAAENC OK"],
+    ref: "卡18：b64 遇无效 Unicode 返回空串时必须清空全部输出并提示；URL 拼接 encodeURIComponent 包 try/catch，失败中断不得残留旧结果。",
+  },
+  {
     slug: "it/char-encoder",
     inputs: { input: " …—" },
     expect: ["常用 HTML 实体 &nbsp;&hellip;&mdash;"],
@@ -4525,6 +4586,26 @@ const CASES = [
     clicks: ["enc()"],
     expect: ["00011 11001 11011 10111"],
     ref: "独立复算：查码表 A=00011、B=11001、数字 1=10111 ⇒ 五个位组以空格连接。表体（32 行码表）恒在默认态出现，锚只取产物行。",
+  },
+  {
+    slug: "it/baudot-code",
+    inputs: { input: "[BELL]" },
+    clicks: ["enc()"],
+    expect: ["11011 01011"],
+    ref: "卡19：编码识别 [BELL] 控制标记 → FIGS 换档(27=11011)+BELL(11=01011)，不按普通字母串处理。",
+  },
+  {
+    slug: "it/baudot-code",
+    inputs: { input: "11011 01011" },
+    clicks: ["dec()"],
+    expect: ["[BELL]"],
+    ref: "卡19：BELL 控制码解码后输出可区分的 [BELL] 标记，不再显示为普通字母 BELL；与上一条共同覆盖往返。",
+  },
+  {
+    slug: "it/bcrypt",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/bcrypt.html','utf8');var ok=h.indexOf('var __bcryptSeq=0;')>=0&&h.indexOf('if(mySeq!==__bcryptSeq) return;')>=0;document.getElementById('__tbProbe').textContent='BCBSEQ '+(ok?'OK':'BAD');"],
+    expect: ["BCBSEQ OK"],
+    ref: "卡20（部分）：生成/校验均加序号守卫，旧任务迟到结果不得覆盖当前输入；Web Worker 迁移与执行取消方式待真机/架构裁断。",
   },
   {
     slug: "it/ascii-table",
@@ -16112,6 +16193,13 @@ const CASES = [
     ref: "同族交叉验证（另一页实现）：base85-encode 的全零末组本就正确（仅完整 4 字节组才用 'z'）⇒ <~!!~>；与 base64-converter 的修复后产物逐字节一致。Python base64.a85encode(adobe=True) 独立核对。",
   },
   {
+    slug: "it/base85-encode",
+    inputs: { input: "<~s8W-!~>" },
+    clicks: ["dec();var out=document.getElementById('output').value;var n=document.getElementById('b85Notice').textContent;document.getElementById('__tbProbe').textContent='B85UTF8 out='+out+' notice='+(n.indexOf('UTF-8')>=0?'Y':'N');"],
+    expect: ["B85UTF8 out=ff ff ff ff notice=Y"],
+    ref: "卡17：四个 FF 字节不是合法 UTF-8，fatal 解码失败后必须输出无损十六进制字节并给提示，不得静默替换为 �；Python a85decode 独立核对 ffffffff。",
+  },
+  {
     slug: "it/quoted-printable",
     inputs: { input: "a=1g", output: "KEEP-QP-MALFORMED" },
     clicks: ["dec()"],
@@ -19399,6 +19487,12 @@ const CASES = [
     clicks: ["cancelHistory();localStorage.removeItem('atbash_history');window.__cb=null;var st=window.setTimeout,ct=window.clearTimeout;window.setTimeout=function(fn){window.__cb=fn;return 1;};window.clearTimeout=function(){window.__cb=null;};__atbash_cipherScheduleHistory('RACE','RACE','encrypt');clearAll();var ok=(window.__cb===null);window.setTimeout=st;window.clearTimeout=ct;document.getElementById('input').value='RACE '+(ok?'OK':'BAD');"],
     expect: ["RACE OK"],
     ref: "第764批：清空输入时必须取消尚未执行的 500ms 历史写入；旧实现定时器仍会触发，刚清空的记录随后又出现。",
+  },
+  {
+    slug: "it/atbash-cipher",
+    clicks: ["localStorage.removeItem('atbash_history');saveHistory('RACE','IZXV','decrypt');loadHistory(0);var lab=document.getElementById('inputLabel').textContent;document.getElementById('__tbProbe').textContent='ATBMODE '+(lab==='密文'?'OK':'BAD');"],
+    expect: ["ATBMODE OK"],
+    ref: "卡6：历史回填必须恢复记录的模式（decrypt 标签为密文）；旧实现只回填输入、按当前模式再次转换，标签与模式不一致。",
   },
 
 
