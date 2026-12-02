@@ -820,6 +820,10 @@
       im.onerror = function () { if (myLoad === c3LoadSeq) toast(B('图片解析失败，请换一张试试', 'Could not read that image — try another file')); };
       im.src = ev.target.result;
     };
+    reader.onerror = function () {
+      if (myLoad !== c3LoadSeq) { return; }
+      toast(B('文件读取失败，请换一张试试', 'Could not read that file — try another file'));
+    };
     reader.readAsDataURL(file);
   }
   $('c3File').addEventListener('change', function () {

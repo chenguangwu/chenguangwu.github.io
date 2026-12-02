@@ -1040,7 +1040,7 @@ const CASES = [
     slug: "design/loading-dots",
     inputs: { count: "5", speed: "0.35", color: "#f43f5e", size: "12", animType: "bounce" },
     expect: ["0.1 秒的整数倍"],
-    ref: "P1 复核（加载动画输入范围与导出不一致）：speed 控件 step=0.1，旧校验只判范围与有限性，0.35 违反步进仍输出 CSS；现按 0.1 步长校验并明确提示。独立复算：(0.35-0.3)/0.1=0.5 非整数 ⇒ 拒绝；默认态不含该提示。",
+    ref: "复核重做：speed=0.35 在 0.3–5 范围内但不符合 step=0.1，旧码直接生成 CSS；现按步进校验拒绝并提示精度。默认态 1.4 合法不含该提示 ⇒ 判别明确。",
   },
   {
     slug: "design/loading-dots",
@@ -2756,6 +2756,12 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"color\":\"abc123测试\",\"size\":\"42\",\"speed\":\"42\",\"cssOutput\":\"1\\n2\\n3\",\"spinType\":\"dual\"}，输出区含「px solid abc123测试; border-bottom」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "design/spinner-generator",
+    "inputs": { "size": "64", "speed": "0.25", "spinType": "border" },
+    "expect": ["0.1 秒的整数倍"],
+    "ref": "复核重做：speed=0.25 在 0.2–5 范围内但不符合 step=0.1，旧码直接生成 CSS；现按步进校验拒绝并提示精度。默认态 1 合法不含该提示 ⇒ 判别明确。"
+  },
+  {
     "slug": "design/stripe-pattern",
     "inputs": {
       "color1": "abc123测试",
@@ -3874,6 +3880,13 @@ const CASES = [
   clicks: ["generate();var h=String(document.getElementById('preview').innerHTML);var c=String(document.getElementById('cssOutput').value);var s='COL:'+document.getElementById('rippleColor').value+'|HTML:'+(h.indexOf('#ff0000')>=0?1:0)+'|CSS:'+(c.indexOf('#ff0000')>=0?1:0);document.getElementById('__svg_probe').textContent=s;document.getElementById('cssOutput').value=s;document.getElementById('preview').textContent=s;"],
   expect: ["COL:#ff0000|HTML:1|CSS:1"],
   ref: "D-N94（多重）：旧码三个圆点与 .multi-pulse div 全用背景色；修复后预览与导出都取 rippleColor。注入 #ff0000 后两处均应出现；旧码 HTML:0|CSS:0 ⇒ 强判别。",
+},
+{
+  slug: "design/ripple-effect",
+  inputs: { rippleType: "multi", rippleColor: "#ff0000", duration: "1.2", size: "320" },
+  clicks: ["generate();var c=String(document.getElementById('cssOutput').value);var m=/\\.multi-pulse\\s*{([^}]*)}/.exec(c);var b=m?m[1]:'';document.getElementById('__tbProbe').textContent='MULTIBOX w='+(b.indexOf('width: 320px')>=0?1:0)+' h='+(b.indexOf('height: 320px')>=0?1:0)+' flex='+(b.indexOf('display: flex')>=0?1:0);"],
+  expect: ["MULTIBOX w=1 h=1 flex=1"],
+  ref: "复核重做：导出的 .multi-pulse 容器必须与预览容器同宽同高并 flex 居中，否则配套 HTML 单独使用时三个圆点堆在左上角；注入 size=320 锚导出 CSS 块内 320px 宽高与 display:flex。旧码容器仅 position:relative ⇒ w=0/h=0/flex=0。",
 },
 {
   slug: "design/qr-code-styled",

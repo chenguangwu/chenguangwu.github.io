@@ -329,6 +329,13 @@ const CASES = [
     ref: "EL-J61：英文副标题与权威源改为真实物理量换算，不再虚标分数/等级/页码/字数；旧版三处矛盾。",
   },
   {
+    slug: "edu/edu-unit-converter",
+    inputs: { fromVal: "7" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/edu-unit-converter.html','utf8');var calls=h.split('cancelHistorySave();').length-1;var mountBlock=h.slice(h.indexOf('TBKit.history.mount'));var srcOk=calls>=4&&mountBlock.indexOf(\"cancelHistorySave()\")>=0&&mountBlock.indexOf(\"switchTabByName('calc')\")>=0&&mountBlock.indexOf('try{ convert(true); }')>=0&&mountBlock.indexOf('switchTab();')<0;document.getElementById('__tbProbe').textContent='UNITCLR '+(srcOk?'OK':'BAD calls='+calls);"],
+    expect: ["UNITCLR OK"],
+    ref: "复核重做：清空历史、原生历史回放、共享历史回放三条路径都必须取消 800ms 待保存定时器（旧码仅 convert 静默/清空输入时取消）；共享回放路径取消计时、静默重算并切回转换页，不再无参调 switchTab 命中 tab-undefined。桩内 setTimeout 立即执行，待保存回调不可捕获，故按源码调用点断言：cancelHistorySave() 调用 ≥4 处，mount 回调块内含 cancelHistorySave/convert(true)/switchTabByName 且无裸 switchTab()。旧码调用仅 1 处 ⇒ calls=1 转红。",
+  },
+  {
     slug: "edu/study-planner",
     inputs: { dailyHours: "7" },
     clicks: ["var mk=document.getElementById('dailyHours').value;var t=document.getElementById('statToday').textContent;document.getElementById('__tbProbe').textContent='INIT0 '+(mk==='7'&&String(t).trim()==='0'?'OK':'BAD');"],
