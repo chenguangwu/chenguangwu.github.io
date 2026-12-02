@@ -86,7 +86,7 @@
       "name": "淤积物干容重为什么不是 1.0？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "泥沙沉落后经压实与固结，干容重通常为 1.1–1.5 t/m³，砂性泥沙偏大、黏性泥沙偏小；无实测资料时可按 1.2–1.4 估算。"
+        "text": "经验上库容损失率超过 20%–30% 时通常进入排沙底孔、异重流排沙或汛期降低水位冲沙的方案论证范围，但不是规范硬阈值；须结合泥沙观测、库容曲线、调度条件与专业论证确认。"
       }
     },
     {
@@ -146,7 +146,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按年入库沙量与干容重换算年淤积体积、50 年累计淤积量与库容损失率（总库容按 1000 万 m³）。">Estimate reservoir storage loss from sediment inflow, capacity and desilting parameters, for reservoir operation and service-life assessment.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">水库泥沙淤积库容损失（本页代码口径）：年淤积体积=Ws÷γ（万 m³，Ws 年入库沙量 万t、γ 淤积物干容重 t/m³）；累计淤积=年淤积×years（万 m³，years 评估年限）；库容损失率=累计÷V×100%（V 总库容 万 m³）；年均损失率=年淤积÷V×100%；淤满年限=V÷年淤积（年）；剩余有效库容=max(V−累计,0)（万 m³）。校验：Ws、γ、V、years 四项必填且均须大于 0（γ 为分母），否则提示并中止。判据：淤满年限≥50 淤积缓慢；≥20 中等，建议加强排沙；&lt;20 淤损严重，需专项减淤调度。</div>
+      <div class="formula-eq">水库泥沙淤积库容损失（本页代码口径）：年淤积体积=Ws÷γ（万 m³，Ws 年入库沙量 万t、γ 淤积物干容重 t/m³）；累计淤积=年淤积×years（万 m³，years 评估年限）；库容损失率=累计÷V×100%（V 总库容 万 m³）；年均损失率=年淤积÷V×100%；淤满年限=V÷年淤积（年）；剩余有效库容=max(V−累计,0)（万 m³）。校验：Ws、γ、V、years 四项必填且均须大于 0（γ 为分母），否则提示并中止。参考档：淤满年限≥50 淤积较慢；20–50 中等，可进一步论证排沙可行性；&lt;20 较快，需结合泥沙与调度资料专项论证。该档位为非规范经验分级，不能直接决定工程措施。</div>
       <p class="formula-desc">泥沙淤积直接侵占有效库容；按 50 年设计年限累计后可量化库容损失率，用于判断是否需要设置排沙设施或调整运行方式。总库容按 1000 万 m³ 计。</p>
     </div>
     <div class="input-row">
@@ -233,12 +233,17 @@ function __yjCalc(){
   var Ws=num('Ws'),gamma=num('gamma'),V=num('V'),years=num('years');
   var annual=Ws/gamma;
   var cum=annual*years;
-  return {Ws:Ws,gamma:gamma,V:V,years:years,annual:annual,cum:cum,rate:cum/V*100,arate:annual/V*100,full:V/annual,remain:Math.max(V-cum,0)};
+  // 线性外推的 cum 只是「潜在淤积总量」，实际库容占用不可能超过总库容 V。
+  // 损失率按 min(cum,V) 计算，避免出现 200% 损失率与剩余 0 并列的自相矛盾结果。
+  var occupied=Math.min(cum,V);
+  var full=V/annual;
+  return {Ws:Ws,gamma:gamma,V:V,years:years,annual:annual,cum:cum,occupied:occupied,over:cum>V,overYears:years>full,rate:occupied/V*100,arate:annual/V*100,full:full,remain:Math.max(V-cum,0)};
 }
 function __yjVerdict(full){
-  if(full>=50) return '淤积缓慢（淤满年限≥50 年）';
-  if(full>=20) return '淤积中等，建议加强排沙（20–50 年）';
-  return '淤损严重，需专项减淤调度（不足 20 年）';
+  // 仅按理论淤满年限给出经验参考档，不是规范分级、也不能直接作为工程措施依据。
+  if(full>=50) return '参考档：淤积较慢（淤满年限≥50 年）';
+  if(full>=20) return '参考档：淤积中等（20–50 年），可进一步论证排沙可行性';
+  return '参考档：淤积较快（不足 20 年），需结合泥沙与调度资料专项论证';
 }
 function calcTool(){
   var __ig=__tbInputGuard(['Ws','gamma','V','years'],["年入库沙量 (万 t)","淤积物干容重 γ (t/m³)","总库容 V (万 m³)","评估年限 (年)"]);
@@ -246,12 +251,15 @@ function calcTool(){
   var r=__yjCalc();
   ToolBox.setResult('res',dataGrid([
     [r.annual.toFixed(2),'年淤积体积 Ws÷γ（万 m³）'],
-    [r.cum.toFixed(2),'累计淤积体积（万 m³，评估年限内）'],
-    [r.rate.toFixed(2)+'%','库容损失率（累计÷V）'],
+    [r.cum.toFixed(2),'潜在淤积总量（万 m³，线性外推）'],
+    [r.occupied.toFixed(2),'实际库容占用（万 m³，≤V）'],
+    [r.rate.toFixed(2)+'%','库容损失率（占用÷V，≤100%）'],
     [r.arate.toFixed(2)+'%','年均库容损失率'],
     [r.full.toFixed(1),'淤满年限 V÷年淤积（年）'],
     [r.remain.toFixed(2),'剩余有效库容（万 m³）max(V−累计,0)'],
-    [__yjVerdict(r.full),'淤积程度判据']
+    [__yjVerdict(r.full),'淤积程度参考档（非规范分级）'],
+    [(r.overYears?'评估年限已超过淤满年限，线性外推仅作示意；实际淤积速率会随库容减小而下降':'评估年限未超过淤满年限，线性外推可作初步估算'),'模型适用性提示'],
+    ['模型未计排沙、泥沙截留与库容曲线变化；上述档位与排沙提示不能替代泥沙观测、库容复核和专业论证','工程使用提示']
   ]));
 }
 function resetAll(){
@@ -273,12 +281,12 @@ function __yuji_nisha_kurongsunshiChartDraw(){
   var labels=[],cum=[],rem=[];
   for(var i=0;i<=10;i++){
     var y=years*i/10;
-    var c=annual*y;
+    var c=Math.min(annual*y,V);
     labels.push(Math.round(y));
     cum.push(Math.round(c*100)/100);
     rem.push(Math.round(Math.max(V-c,0)*100)/100);
   }
-  TBKit.chart.line('#yuji_nisha_kurongsunshiChart',{title:en?'Cumulative siltation & remaining storage vs years':'累计淤积与剩余有效库容随年限变化',labels:labels,series:[{name:en?'Cumulative (万 m³)':'累计淤积 (万 m³)',data:cum},{name:en?'Remaining (万 m³)':'剩余有效库容 (万 m³)',data:rem}]});
+  TBKit.chart.line('#yuji_nisha_kurongsunshiChart',{title:en?'Storage occupied & remaining vs years':'库容占用与剩余有效库容随年限变化',labels:labels,series:[{name:en?'Occupied (万 m³)':'库容占用 (万 m³)',data:cum},{name:en?'Remaining (万 m³)':'剩余有效库容 (万 m³)',data:rem}]});
 }
 function __yuji_nisha_kurongsunshiExtras(){
   if (typeof TBKit === 'undefined') return;
@@ -289,12 +297,15 @@ function __yuji_nisha_kurongsunshiExtras(){
     head: en?['Item','Value']:['项目','数值'],
     rows: [
       ['年淤积体积 Ws÷γ（万 m³）', r.annual.toFixed(2)],
-      ['累计淤积体积（万 m³，评估年限内）', r.cum.toFixed(2)],
-      ['库容损失率（累计÷V）', r.rate.toFixed(2)+'%'],
+      ['潜在淤积总量（万 m³，线性外推）', r.cum.toFixed(2)],
+      ['实际库容占用（万 m³，≤V）', r.occupied.toFixed(2)],
+      ['库容损失率（占用÷V，≤100%）', r.rate.toFixed(2)+'%'],
       ['年均库容损失率', r.arate.toFixed(2)+'%'],
       ['淤满年限 V÷年淤积（年）', r.full.toFixed(1)],
       ['剩余有效库容（万 m³）max(V−累计,0)', r.remain.toFixed(2)],
-      ['淤积程度判据', __yjVerdict(r.full)]
+      ['淤积程度参考档（非规范分级）', __yjVerdict(r.full)],
+      ['模型适用性', r.overYears?'评估年限已超过淤满年限，线性外推仅作示意':'评估年限未超过淤满年限，线性外推可作初步估算'],
+      ['工程使用提示', '模型未计排沙、泥沙截留与库容曲线变化；档位与排沙提示不能替代泥沙观测、库容复核和专业论证']
     ]
   });
   TBKit.history.record({Ws:__yuji_nisha_kurongsunshiRaw('Ws'),gamma:__yuji_nisha_kurongsunshiRaw('gamma'),V:__yuji_nisha_kurongsunshiRaw('V'),years:__yuji_nisha_kurongsunshiRaw('years'),cum:r.cum},1000);
@@ -370,7 +381,7 @@ document.addEventListener('toolbox:langchange',function(){try{ __yuji_nisha_kuro
 <div class="dd-example"><div class="dd-ex-title">算例：年入库沙量 20 万 t、淤积物干容重 1.35 t/m³（总库容 1000 万 m³）</div><div class="dd-ex-body">年淤积体积 = 20 ÷ 1.35 = 14.81 万 m³；50 年累计淤积 = 14.81 × 50 = 740.74 万 m³；库容损失率 = 740.74 ÷ 1000 × 100% = 74.07%；年均库容损失率 = 1.48%。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>淤积物干容重为什么不是 1.0？</dt><dd>泥沙沉落后经压实与固结，干容重通常为 1.1–1.5 t/m³，砂性泥沙偏大、黏性泥沙偏小；无实测资料时可按 1.2–1.4 估算。</dd>
+<dt>淤积物干容重为什么不是 1.0？</dt><dd>经验上库容损失率超过 20%–30% 时通常进入排沙底孔、异重流排沙或汛期降低水位冲沙的方案论证范围，但不是规范硬阈值；须结合泥沙观测、库容曲线、调度条件与专业论证确认。</dd>
 <dt>库容损失率超过多少需要设排沙设施？</dt><dd>一般损失率超过 20%–30% 就应评估排沙底孔、异重流排沙或汛期降低水位冲沙；本算例 74.07% 说明按现行来沙量水库将在设计年限内严重淤损。</dd>
 <dt>50 年累计为什么按线性外推？</dt><dd>本工具用多年平均输沙量线性累加，未计入上游减沙趋势与拦沙坝拦蓄作用，属偏保守估算；有实测淤积断面资料时应以实测库容曲线为准。</dd>
 </dl>
