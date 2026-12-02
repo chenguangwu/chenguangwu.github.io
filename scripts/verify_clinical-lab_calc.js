@@ -1526,6 +1526,13 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     "ref": "L-N19 负值：检测值 -1 修复前照常进入排序与峰值判读；现提示「空值或负值」并清空结果。默认数据均为正 ⇒ 哨兵串不出现。"
   },
   {
+    "slug": "clinical-lab/cardiac-marker-curve",
+    "inputs": { upper: "0.014" },
+    "clicks": ["analyze([{t:0,v:0.0139},{t:6,v:0.0141}]);var r=document.getElementById('result').innerHTML;var hasLo=r.indexOf('0.0139')>=0,hasHi=r.indexOf('0.0141')>=0;document.getElementById('__tbProbe').textContent='CMDEC '+((hasLo&&hasHi)?'OK':'BAD');"],
+    "expect": ["CMDEC OK"],
+    "ref": "小上限精度：upper=0.014 ng/mL 时测点 0.0139 / 0.0141 须按自适应四位小数分别显示，不能都四舍五入成 0.014 而掩盖低于/高于上限的差异；纵轴顶端同一自适应位数，全零情形不再被 toFixed(1) 显示成 0.0。"
+  },
+  {
     "slug": "clinical-lab/autoantibody-interpretation",
     "inputs": { anaTiter: "1:320", anaPattern: "none", dsdna: "pos", ccp: "neg" },
     "clicks": [

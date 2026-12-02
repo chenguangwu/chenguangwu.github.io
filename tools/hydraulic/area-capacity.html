@@ -214,21 +214,26 @@
 var lastResult='';
 function parseData(){
   var raw=document.getElementById('data').value.trim();
-  if(!raw)return null;
+  if(!raw)return {pts:null,errors:['数据为空：至少输入 2 组「水位 面积」。']};
   var lines=raw.split(/\n+/);
-  var pts=[];
+  var pts=[],errors=[],seen={};
   for(var i=0;i<lines.length;i++){
-    var s=lines[i].trim();
-    if(!s)continue;
-    var p=s.split(/[\s,，]+/);
-    if(p.length<2)continue;
+    var line=lines[i].trim();
+    if(!line)continue;
+    var p=line.split(/[\s,，]+/).filter(function(x){return x!=='';});
+    if(p.length<2){errors.push('第 '+(i+1)+' 行「'+line+'」缺少水位或面积，已停止计算。');continue;}
     var h=parseFloat(p[0]),a=parseFloat(p[1]);
-    if(isNaN(h)||isNaN(a))continue;
-    pts.push({h:h,a:a});
+    if(!isFinite(h)||!isFinite(a)){errors.push('第 '+(i+1)+' 行「'+line+'」含非数字，已停止计算。');continue;}
+    if(a<0){errors.push('第 '+(i+1)+' 行面积为负（'+a+'），面积不能为负。');continue;}
+    var key=h.toFixed(6);
+    if(seen[key]){errors.push('第 '+(i+1)+' 行水位 '+h+' m 与第 '+seen[key]+' 行重复，水位须唯一。');continue;}
+    seen[key]=i+1;
+    pts.push({h:h,a:a,line:i+1});
   }
-  if(pts.length<2)return null;
+  if(errors.length)return {pts:null,errors:errors};
+  if(pts.length<2)return {pts:null,errors:['有效数据不足 2 组（当前 '+pts.length+' 组）。']};
   pts.sort(function(x,y){return x.h-y.h;});
-  return pts;
+  return {pts:pts,errors:[]};
 }
 function trapzVolume(pts){
   var vols=[{h:pts[0].h,a:pts[0].a,v:0}];
@@ -254,11 +259,12 @@ function interp(vols,target){
 }
 function fmt(n,d){d=d==null?2:d;return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function calc(){
-  var pts=parseData();
+  var parsed=parseData();
+  var pts=parsed.pts;
   var target=parseFloat(document.getElementById('target').value);
   var resBox=document.getElementById('res');
   if(!pts){
-    resBox.innerHTML='<div class="tip-box tip-error">请输入至少 2 组有效的水位-面积数据（每行：水位 面积）</div>';
+    resBox.innerHTML='<div class="tip-box tip-error">数据未通过校验：<br>'+parsed.errors.map(function(e){return '• '+e;}).join('<br>')+'</div>';
     lastResult='';
     return;
   }
@@ -271,13 +277,14 @@ function calc(){
   var qv=interp(vols,target);
   var totalV=vols[vols.length-1].v;
   var range=pts[pts.length-1].h-pts[0].h;
-  var avgA=pts.reduce(function(s,p){return s+p.a;},0)/pts.length;
+  // 水位间距不等时，算术平均面积不是区间平均；按积分库容÷水位跨度计算等效平均面积
+  var avgA=range>0?totalV/range:pts[0].a;
   var outOfRange=target<vols[0].h||target>vols[vols.length-1].h;
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+fmt(qv/10000,2)+'</div><div class="label">查询库容 (万m³)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(totalV/10000,2)+'</div><div class="label">总库容 (万m³)</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(totalV/10000,2)+'</div><div class="label">自最低测点起算库容 (万m³)</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(target,2)+'</div><div class="label">查询水位 (m)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(avgA,0)+'</div><div class="label">平均面积 (m²)</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(avgA,0)+'</div><div class="label">按水位跨度平均面积 (m²)</div></div>'+
     '</div>';
   if(outOfRange){
     html+='<div class="tip-box tip-warn">查询水位超出数据范围 ['+vols[0].h+' ~ '+vols[vols.length-1].h+' m]，已取端点值</div>';

@@ -145,8 +145,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入吸盘直径、数量、真空度、供气压力与负载，计算吸附力、所需空气流量与响应时间">Size a vacuum generator and suction cups from cup diameter, cup count, vacuum level, air-supply pressure, safety factor and target response time, with gripping force and required flow.</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">单吸盘面积 A = π·d² ÷ 4；真空压差 ΔP = 真空度% × 101325；单吸盘吸附力 F = A·ΔP；总吸附力 F总 = n·F；安全吸附力 F安 = F总 ÷ SF；吸附容积 V = A × 0.003 × n；所需流量 Q = V ÷ t（换算 L/min）；推荐流量 = Q × 1.1</div>
-      <div class="formula-desc">真空吸盘选型：由吸盘直径求受力面积，真空度换算为压差（一个大气压 101325 Pa），乘面积得单盘吸附力，乘吸盘数量得总吸附力，除以安全系数得可用安全吸附力。所需抽气流量按「压缩 3 mm 的吸附容积 ÷ 目标响应时间」估算，再乘 1.1 的管路泄漏余量，用于匹配真空发生器规格；负载接近安全吸附力时需增大吸盘直径或数量。</div>
+      <div class="formula-eq">单吸盘面积 A = π·d² ÷ 4；真空压差 ΔP = 真空度% × 101325；单吸盘吸附力 F = A·ΔP；总吸附力 F总 = n·F；安全吸附力 F安 = F总 ÷ SF；吸附容积 V = A × 0.003 × n + Vdead；等温抽气量 Q = V×ln(1/(1−真空度)) ÷ t（常压当量，换算 L/min）；推荐流量 = Q × 1.1</div>
+      <div class="formula-desc">真空吸盘选型：由吸盘直径求受力面积，真空度换算为压差（一个大气压 101325 Pa），乘面积得单盘吸附力，乘吸盘数量得总吸附力，除以安全系数得可用安全吸附力。所需抽气量按「吸附容积 + 管路死容积，从常压等温抽到目标绝对压力需移除 V·ln(Patm/Ptarget) 的气体，再除以目标响应时间」估算，乘 1.1 泄漏余量后作为常压当量流量；目标真空度越高，所需抽气量越大。该值不是发生器在目标真空度下的瞬时抽速，须按厂家性能曲线换算核验；负载接近安全吸附力时需增大吸盘直径或数量。</div>
     </div>
 <div class="input-row">
       <div><label for="v0">吸盘直径（mm）</label><input type="number" id="v0" value="50" step="0.1" min="0" oninput="calc()" enterkeyhint="done" placeholder="如 50"></div>
@@ -158,6 +158,7 @@
       <div><label for="v4">安全系数</label><input type="number" id="v4" value="2" step="0.1" min="1" oninput="calc()" enterkeyhint="done" placeholder="如 2"></div>
       <div><label for="v5">目标响应时间（s）</label><input type="number" id="v5" value="0.5" step="0.01" min="0.01" oninput="calc()" enterkeyhint="done" placeholder="如 0.5"></div>
       <div><label for="v6">负载重量（kg，选填）</label><input type="number" id="v6" value="10" step="0.1" min="0" oninput="calc()" enterkeyhint="done" placeholder="如 10"></div>
+      <div><label for="v7">管路及吸盘死容积（L，选填）</label><input type="number" id="v7" value="0" step="0.01" min="0" oninput="calc()" enterkeyhint="done" placeholder="如 0.2"></div>
     </div>
     <div class="toolbar">
       <div id="calc_flow_1Presets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__calc_flow_1Export()">导出明细 CSV</button>
@@ -228,7 +229,9 @@ function setInvalid(el,invalid){
 }
 var g=9.81;
 function calc(){
-  var d=num('v0'),n=num('v1'),vac=num('v2'),Psup=num('v3'),SF=num('v4'),tResp=num('v5'),load=num('v6');
+  var d=num('v0'),n=num('v1'),vac=num('v2'),Psup=num('v3'),SF=num('v4'),tResp=num('v5'),load=num('v6'),Vdead=num('v7');
+  if(Vdead===null)Vdead=0;
+  if(Vdead<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">管路死容积不能为负数（无死容积请填 0）。</p>';return;}
   var ids=['v0','v1','v2','v3','v4','v5'];
   ids.forEach(function(id){setInvalid(document.getElementById(id),num(id)===null||num(id)<=0);});
   if([d,n,vac,Psup,SF,tResp].some(function(x){return x===null||x<=0;})){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写有效参数（均需 &gt; 0）</p>';return;}
@@ -241,16 +244,17 @@ function calc(){
   var FallKgf=Fall/g;
   var Fsafe=Fall/SF; // 安全吸附力 N
   var FsafeKgf=Fsafe/g;
-  // 吸附容积（压缩3mm）
+  // 吸附容积（压缩3mm）+ 管路死容积
   var Vcup=A*0.003; // m³
-  var Vtot=Vcup*n;
-  // 所需流量
-  var Q=Vtot/tResp; // m³/s
+  var Vtot=Vcup*n+Math.max(Vdead,0)/1000;
+  // 等温抽气简化：从常压抽到目标绝对压力，需移除 V·ln(P_atm/P_target) 的气体量
+  var evacFactor=Math.log(1/(1-vac/100));
+  var Q=Vtot*evacFactor/tResp; // m³/s（等效常压抽气量）
   var QLmin=Q*60*1000; // L/min
   var Qrec=QLmin*1.1; // 含泄漏余量
   // 响应时间反算（按推荐流量）
   var html='<div class="data-grid">'+
-    '<div class="data-card" style="border-color:var(--primary);"><div class="num">'+Qrec.toFixed(1)+'</div><div class="label">推荐发生器流量(L/min)</div></div>'+
+    '<div class="data-card" style="border-color:var(--primary);"><div class="num">'+Qrec.toFixed(1)+'</div><div class="label">推荐发生器流量（目标真空度下）(L/min)</div></div>'+
     '<div class="data-card"><div class="num">'+FsafeKgf.toFixed(1)+'</div><div class="label">安全吸附力(kgf)</div></div>'+
     '<div class="data-card"><div class="num">'+FallKgf.toFixed(1)+'</div><div class="label">理论总吸附力(kgf)</div></div>'+
     '<div class="data-card"><div class="num">'+tResp.toFixed(2)+'</div><div class="label">目标响应时间(s)</div></div>'+
@@ -259,8 +263,11 @@ function calc(){
     '<tr><td>单吸盘面积</td><td>'+(A*1e4).toFixed(2)+' cm²</td></tr>'+
     '<tr><td>真空压差 ΔP</td><td>'+(dP/1000).toFixed(1)+' kPa（'+vac+'%）</td></tr>'+
     '<tr><td>单吸盘吸附力</td><td>'+(Fcup/g).toFixed(2)+' kgf（'+Fcup.toFixed(1)+' N）</td></tr>'+
-    '<tr><td>总吸附容积</td><td>'+(Vtot*1e6).toFixed(1)+' mL（cm³）</td></tr>'+
-    '<tr><td>所需抽吸流量</td><td>'+QLmin.toFixed(1)+' L/min</td></tr>'+
+    '<tr><td>总吸附容积（含死容积）</td><td>'+(Vtot*1e6).toFixed(1)+' mL（cm³）</td></tr>'+
+    '<tr><td>目标真空度</td><td>'+vac.toFixed(0)+'%（绝对压力约 '+(101.325*(1-vac/100)).toFixed(1)+' kPa）</td></tr>'+
+    '<tr><td>等温抽气当量系数 ln(Patm/Ptarget)</td><td>'+evacFactor.toFixed(3)+'</td></tr>'+
+    '<tr><td>所需抽吸流量（常压当量）</td><td>'+QLmin.toFixed(1)+' L/min</td></tr>'+
+    '<tr><td>模型前提</td><td>等温抽气、无持续泄漏；实际按发生器在工作真空度下的性能曲线核验</td></tr>'+
     '<tr><td>供气压力</td><td>'+Psup.toFixed(2)+' MPa（发生器最大真空约 '+(Psup*100*0.17).toFixed(0)+' kPa 量级）</td></tr>'+
   '</tbody></table>';
   // 吸盘选型指导
