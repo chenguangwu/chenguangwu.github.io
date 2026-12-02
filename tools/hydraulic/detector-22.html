@@ -343,29 +343,32 @@ function calcNAS(){
   /* 计算各粒径的NAS等级，取最高 */
   var sizeGrades=[];
   var maxGrade=0;
+  var nasOver=false;
   counts.forEach(function(c,idx){
-    var g=12;
+    var g=12,over=false;
     for(var i=0;i<NAS_TABLE.length;i++){
       if(c<=NAS_TABLE[i].limits[idx]){g=NAS_TABLE[i].grade;break;}
     }
+    if(c>NAS_TABLE[NAS_TABLE.length-1].limits[idx]){over=true;nasOver=true;}
     if(g>maxGrade) maxGrade=g;
-    sizeGrades.push({label:labels[idx],count:c,grade:g,limit:NAS_TABLE[g]?NAS_TABLE[g].limits[idx]:'>上限'});
+    sizeGrades.push({label:labels[idx],count:c,grade:g,limit:NAS_TABLE[g]?NAS_TABLE[g].limits[idx]:'超出表范围',over:over});
   });
   var level,color,advice;
-  if(maxGrade<=4){level='超清洁';color='var(--success)';advice='清洁度极高，适用于航空液压、精密伺服系统。';}
+  if(nasOver){level='超出 NAS 0–12 表范围';color='var(--danger)';advice='颗粒数已超出 NAS 1638 表最脏一级，须立即换油、排查污染源并按设备制造商要求处理。';}
+  else if(maxGrade<=4){level='超清洁';color='var(--success)';advice='清洁度极高，适用于航空液压、精密伺服系统。';}
   else if(maxGrade<=6){level='很清洁';color='var(--success)';advice='适用于伺服阀、比例阀等精密液压系统。';}
   else if(maxGrade<=8){level='清洁';color='#1D4ED8';advice='适用于一般液压系统。';}
   else if(maxGrade<=9){level='一般';color='var(--warning)';advice='适用于低压系统，建议加强过滤。';}
   else{level='偏高';color='var(--danger)';advice='污染偏高，需更换油液或加强过滤。';}
-  var html='<p>NAS 1638 清洁度等级：<strong style="font-size:28px;color:'+color+';">NAS '+maxGrade+'</strong></p>';
+  var html='<p>NAS 1638 清洁度等级：<strong style="font-size:28px;color:'+color+';">'+(nasOver?'超出 NAS 0–12 表范围（≥NAS 12）':'NAS '+maxGrade)+'</strong></p>';
   html+='<p>清洁度评价：<strong style="color:'+color+';">'+level+'</strong></p>';
   html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+(maxGrade/12*100)+'%;background:'+color+';"></div></div>';
   html+='<table style="margin-top:10px;"><thead><tr><th>粒径范围</th><th>实测颗粒数</th><th>NAS等级</th><th>等级上限</th></tr></thead><tbody>';
   sizeGrades.forEach(function(s){
-    html+='<tr'+(s.grade===maxGrade?' style="background:var(--bg-active);font-weight:600;"':'')+'><td>'+s.label+'</td><td>'+s.count.toLocaleString()+'</td><td>'+s.grade+'</td><td>'+s.limit+'</td></tr>';
+    html+='<tr'+(s.grade===maxGrade?' style="background:var(--bg-active);font-weight:600;"':'')+'><td>'+s.label+'</td><td>'+s.count.toLocaleString()+'</td><td>'+(s.over?'超上限':s.grade)+'</td><td>'+s.limit+'</td></tr>';
   });
   html+='</tbody></table>';
-  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">注：NAS等级取各粒径范围中最高等级作为油液总体清洁度等级。</p>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">注：NAS等级取各粒径范围中最高等级；颗粒数超过 NAS 0–12 表中最脏一级限值时明确显示「超出表范围」，不再截断为 NAS 12。参考目标来自通用设备建议，具体须以设备制造商要求为准。</p>';
   html+='<div class="tip-box '+(maxGrade<=7?'tip-success':maxGrade<=9?'tip-warn':'tip-error')+'" style="margin-top:10px;"><strong>专业建议：</strong>'+advice+'</div>';
   const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){const __h3='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h3;return;}document.getElementById('res').innerHTML=__h3;
 }
