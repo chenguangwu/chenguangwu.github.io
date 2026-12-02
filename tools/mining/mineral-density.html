@@ -137,15 +137,17 @@
     <div class="mineral-grid" id="mineralGrid"></div>
 
     <div class="input-row">
-      <label for="mass">矿石质量 (kg 或 t)</label>
-      <input type="number" id="mass" value="1000" min="0" placeholder="如 1000">
+      <label for="mass">矿石质量</label>
+      <input type="number" id="mass" value="1000" min="0" placeholder="如 1000" style="flex:1;">
+      <select id="massUnit" style="flex:0 0 84px;"><option value="kg">kg</option><option value="t">t</option></select>
     </div>
     <div class="input-row">
-      <label for="volume">容器体积 (L 或 m³)</label>
-      <input type="number" id="volume" value="500" min="0" placeholder="如 500">
+      <label for="volume">容器体积</label>
+      <input type="number" id="volume" value="500" min="0" placeholder="如 500" style="flex:1;">
+      <select id="volumeUnit" style="flex:0 0 84px;"><option value="L">L</option><option value="m3">m³</option></select>
     </div>
     <div class="input-row">
-      <label for="solidVol">固体真实体积 (L 或 m³)</label>
+      <label for="solidVol">固体真实体积（与容器体积同单位）</label>
       <input type="number" id="solidVol" value="350" min="0" placeholder="如 350">
     </div>
 
@@ -249,41 +251,51 @@ const MINERALS = {
 let cur = 'iron';
 function renderMinerals() {
   const __g1=Object.entries(MINERALS).map(([k, v]) =>
-    `<div class="mineral-btn ${k===cur?'active':''}" onclick="cur='${k}';renderMinerals();">${v.n}<br><span style="font-size:10px;opacity:0.7;">${v.d}</span></div>`
+    `<div class="mineral-btn ${k===cur?'active':''}" onclick="cur='${k}';renderMinerals();calc();">${v.n}<br><span style="font-size:10px;opacity:0.7;">${v.d}</span></div>`
   ).join('');document.getElementById('mineralGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function calc() {
-  const m = +document.getElementById('mass').value || 0;
-  const V = +document.getElementById('volume').value || 0;
-  const Vs = +document.getElementById('solidVol').value || 0;
-  if (m<=0||V<=0) { ToolBox.showToast(i18nText(),'error'); return; }
-  // 单位统一: 假设质量 kg, 体积 L → 密度 t/m³
-  // 1 L = 0.001 m³, 1 t = 1000 kg
-  const bulkDensity = m / V; // 体积密度 (堆密度近似)
-  let trueDensity = 0, porosity = 0, voidRatio = 0, stackDensity = 0;
-  if (Vs > 0) {
-    trueDensity = m / Vs;
-    porosity = (1 - Vs / V) * 100;
-    voidRatio = (V - Vs) / Vs;
+  var mEl=document.getElementById('mass'), vEl=document.getElementById('volume'), sEl=document.getElementById('solidVol');
+  var mRaw=String(mEl.value||'').trim(), vRaw=String(vEl.value||'').trim(), sRaw=String(sEl.value||'').trim();
+  var m=parseFloat(mRaw), V=parseFloat(vRaw), Vs=sRaw===''?null:parseFloat(sRaw);
+  var mUnit=document.getElementById('massUnit').value, vUnit=document.getElementById('volumeUnit').value;
+  function bad(msg,el){
+    if(el) el.classList.add('input-error');
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+msg+'</p>';
+    ToolBox.showToast(msg,'error');
   }
-  // 堆密度经验估算 (粗略)
-  stackDensity = bulkDensity * 0.6;
+  [mEl,vEl,sEl].forEach(function(e){e.classList.remove('input-error');});
+  if(mRaw===''||vRaw===''||!isFinite(m)||!isFinite(V)||m<=0||V<=0){ bad('请输入有效的质量和容器体积（均须大于 0）',!isFinite(m)||m<=0?mEl:vEl); return; }
+  if(Vs!==null&&(!isFinite(Vs)||Vs<0)){ bad('固体真实体积不能为负数',sEl); return; }
+  // 统一到 kg 与 L；kg/L 与 t/m³ 数值相同
+  var kg=m*(mUnit==='t'?1000:1);
+  var volL=V*(vUnit==='m3'?1000:1);
+  var solidL=Vs===null?null:Vs*(vUnit==='m3'?1000:1);
+  if(solidL!==null&&solidL>volL){ bad('固体真实体积不能大于容器总体积，请检查单位或测量值',sEl); return; }
+  var bulkDensity=kg/volL;
+  var trueDensity=0, porosity=0, voidRatio=0, stackDensity=0;
+  if(solidL!==null&&solidL>0){
+    trueDensity=kg/solidL;
+    porosity=(1-solidL/volL)*100;
+    voidRatio=(volL-solidL)/solidL;
+  }
+  stackDensity=bulkDensity*0.6;
 
   const ref = MINERALS[cur];
-  const devTrue = Vs > 0 ? Math.abs(trueDensity - ref.td) / ref.td * 100 : 0;
+  const devTrue = (solidL!==null&&solidL>0) ? Math.abs(trueDensity - ref.td) / ref.td * 100 : 0;
   const devBulk = Math.abs(bulkDensity - ref.bd) / ref.bd * 100;
 
   let level = '✅ 正常';
-  if (Vs > 0) {
+  if (solidL!==null&&solidL>0) {
     if (porosity > 30) level = '⚠️ 高孔隙';
     else if (porosity < 1) level = '✅ 致密';
   }
 
   const __g2=`
     <h3 style="text-align:center;margin-bottom:12px;">⛏️ 密度分析报告</h3>
-    <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:16px;">${ref.n} · 质量 ${m} · 体积 ${V}</p>
+    <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:16px;">${ref.n} · 质量 ${m} ${mUnit} · 总体积 ${V} ${vUnit==='m3'?'m³':'L'}</p>
 
-    ${Vs > 0 ? `
+    ${(solidL!==null&&solidL>0) ? `
     <div class="result-block">
       <div class="result-label">真密度 (True Density)</div>
       <div class="result-value">${trueDensity.toFixed(2)} t/m³</div>
@@ -296,11 +308,11 @@ function calc() {
       <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">参考 ${ref.bd} · 偏差 ${devBulk.toFixed(1)}%</p>
     </div>
     <div class="result-block">
-      <div class="result-label">堆密度 (Stack)</div>
+      <div class="result-label">堆密度（按体积密度×0.6 估算）</div>
       <div class="result-value">${stackDensity.toFixed(2)} t/m³</div>
-      <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">松散堆积参考 ${ref.sd}</p>
+      <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">松散堆积参考 ${ref.sd}；真实堆密度应实测</p>
     </div>
-    ${Vs > 0 ? `
+    ${(solidL!==null&&solidL>0) ? `
     <div class="result-block">
       <div class="result-label">孔隙率 (Porosity)</div>
       <div class="result-value">${porosity.toFixed(1)}%</div>
@@ -315,6 +327,7 @@ function calc() {
     `}
   `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
+
 renderMinerals();
 ToolBox.initToolTheme();
 </script><script>
@@ -384,6 +397,8 @@ function __mineral_densityRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                if(rec.__mineral&&MINERALS[rec.__mineral]) cur=rec.__mineral;
+                renderMinerals();
                 calc();
             }catch(e2){}
             __mineral_density_skip=false;
@@ -424,6 +439,7 @@ function __mineral_densityExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec.__mineral=cur;
     rec.__tbScore=__mineral_densityScore(res);
     TBKit.history.record(rec);
     __mineral_densityRender(keys,rk,en);

@@ -134,7 +134,7 @@
     <h3 style="font-size:15px;margin-bottom:8px;">展厅节点</h3>
     <div class="input-row">
       <label for="nodeInput">展厅名称（逗号分隔）</label>
-      <input type="text" id="nodeInput" value="入口,青铜馆,陶瓷馆,书画馆,玉器馆,出口" oninput="syncNodes()">
+      <input type="text" id="nodeInput" value="入口,青铜馆,陶瓷馆,书画馆,玉器馆,出口" oninput="syncNodes();compute()">
     </div>
     <div id="nodeTags" style="margin:8px 0;"></div>
 
@@ -145,11 +145,11 @@
     <h3 style="font-size:15px;margin:16px 0 8px;">起终点</h3>
     <div class="input-row">
       <label for="startNode">起点</label>
-      <select id="startNode"></select>
+      <select id="startNode" onchange="compute()"></select>
     </div>
     <div class="input-row">
       <label for="endNode">终点</label>
-      <select id="endNode"></select>
+      <select id="endNode" onchange="compute()"></select>
     </div>
     <div class="input-row">
       <label for="waypoints">必看节点（可选，按参观顺序，逗号分隔）</label>
@@ -256,10 +256,10 @@ function syncNodes(){
   nodes = getNodes();
   // RL-K47：展厅改名（旧名消失、新名全新增）时按相同索引 1:1 迁移通道端点，
   // 避免下拉无匹配项显示错位、compute 静默丢弃该通道
-  var oldSet = {}, newSet = {};
+  var oldSet = Object.create(null), newSet = Object.create(null);
   oldNodes.forEach(function(n){ oldSet[n] = 1; });
   nodes.forEach(function(n){ newSet[n] = 1; });
-  var rename = {}, usedNew = {};
+  var rename = Object.create(null), usedNew = Object.create(null);
   for (var i = 0; i < Math.min(oldNodes.length, nodes.length); i++) {
     var o = oldNodes[i], n = nodes[i];
     if (o !== n && !newSet[o] && !oldSet[n] && !usedNew[n]) {
@@ -312,10 +312,12 @@ function renderEdges(){
     el.addEventListener('change', function(){
       var i = +el.dataset.i, k = el.dataset.k;
       edges[i][k] = el.value;
+      compute();
     });
     el.addEventListener('input', function(){
       var i = +el.dataset.i, k = el.dataset.k;
       edges[i][k] = el.value;
+      compute();
     });
   });
 }
@@ -324,11 +326,13 @@ function addEdge(){
   if(nodes.length < 2){ ToolBox.showToast(i18nText(),'warning'); return; }
   edges.push([nodes[0], nodes[1], 20]);
   renderEdges();
+  compute();
 }
 
 function removeEdge(i){
   edges.splice(i, 1);
   renderEdges();
+  compute();
 }
 
 function renderNodeSelects(){
@@ -344,7 +348,7 @@ function renderNodeSelects(){
 // Dijkstra
 function dijkstra(graph, start, end){
   if(start==null||end==null) return null;
-  var dist = {}, prev = {}, visited = {}, prevW = {};
+  var dist = Object.create(null), prev = Object.create(null), visited = Object.create(null), prevW = Object.create(null);
   nodes.forEach(function(n){ dist[n] = Infinity; prev[n] = null; visited[n] = false; });
   dist[start] = 0;
   for(var c=0;c<nodes.length;c++){
@@ -365,7 +369,7 @@ function dijkstra(graph, start, end){
   var cur = end;
   if(dist[end] === Infinity) return null;
   // 回溯必须有访问集合与步数上限：负权/异常数据可能让 prev 成环，避免无限回溯冻结页面
-  var seen = {}, steps = 0;
+  var seen = Object.create(null), steps = 0;
   while(cur != null && !seen[cur] && steps <= nodes.length){
     seen[cur] = true;
     path.unshift(cur);
@@ -400,7 +404,7 @@ function compute(){
   // 不能把未知距离当成 0，否则未知通道会被误选为最短路径。
   var _deAll = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn());
   var invalidDistances = [];
-  var graph = {};
+  var graph = Object.create(null);
   nodes.forEach(function(n){ graph[n] = []; });
   var deadEdges = [];
   edges.forEach(function(e){
@@ -696,7 +700,15 @@ function __visitor_routePresets(){
     TBKit.preset.bar('#visitor_routePresets',[{label:'默认参数',labelEn:'Default',values:{'nodeInput':'入口,青铜馆,陶瓷馆,书画馆,玉器馆,出口'}},
   {"label":"常规六馆动线 · 入口到出口","labelEn":"Standard Six-Hall Route · Entrance to Exit","values":{"nodeInput":"入口,青铜馆,陶瓷馆,书画馆,玉器馆,出口","startNode":"入口","endNode":"出口","waypoints":"青铜馆,玉器馆"}},
   {"label":"书画专题线 · 终点临展馆","labelEn":"Calligraphy Theme Route · Ends at Special Exhibit","values":{"nodeInput":"入口,青铜馆,书画馆,玉器馆,临展馆,出口","startNode":"入口","endNode":"临展馆","waypoints":"书画馆,玉器馆"}},
-  {"label":"无障碍短线 · 含休息区","labelEn":"Accessible Short Route · With Rest Area","values":{"nodeInput":"入口,青铜馆,休息区,出口","startNode":"入口","endNode":"出口","waypoints":"休息区"}}],function(){ compute(); });
+  {"label":"无障碍短线 · 含休息区","labelEn":"Accessible Short Route · With Rest Area","values":{"nodeInput":"入口,青铜馆,休息区,出口","startNode":"入口","endNode":"出口","waypoints":"休息区"}}],function(p){
+      syncNodes();
+      var v=(p&&p.values)||{};
+      var st=document.getElementById('startNode'), en=document.getElementById('endNode');
+      if(v.startNode&&nodes.indexOf(v.startNode)>=0) st.value=v.startNode;
+      if(v.endNode&&nodes.indexOf(v.endNode)>=0) en.value=v.endNode;
+      if(v.waypoints!=null) document.getElementById('waypoints').value=v.waypoints;
+      compute();
+    });
 }
 var __visitor_route_f0=(typeof compute==='function')?compute:null;
 if(__visitor_route_f0){

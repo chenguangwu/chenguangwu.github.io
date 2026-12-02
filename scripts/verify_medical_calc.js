@@ -40,6 +40,30 @@ const CASES = [
 {
   "slug": "medical/calculator-calc-2",
   "inputs": {
+    "drug": "2",
+    "freq": "8",
+    "tier": "mid",
+    "weight": "20",
+    "age": "6"
+  },
+  "expect": ["200.0 mg 单次剂量", "每日总量（3次）", "600.0 mg", "未超过本页设定的最大日剂量"],
+  "ref": "阿莫西林按 mg/kg/日标注：20 kg、中位 30 mg/kg/日、q8h ⇒ 单次 10 mg/kg = 200 mg，日总量 600 mg；若仍按每次 30 mg/kg 会得 1800 mg/日，命中差异。"
+},
+{
+  "slug": "medical/calculator-calc-2",
+  "inputs": {
+    "drug": "0",
+    "freq": "4",
+    "tier": "high",
+    "weight": "20",
+    "age": ""
+  },
+  "expect": ["年龄未填且体重 20 kg", "未超过本页设定的最大日剂量"],
+  "ref": "年龄留空且体重 20 kg：仍需提示可能为儿童、成人上限会高估安全日量；结论改为“未超过本页设定上限”而非“在安全范围内”。"
+},
+{
+  "slug": "medical/calculator-calc-2",
+  "inputs": {
     "drug": "5",
     "freq": "12",
     "tier": "high",
