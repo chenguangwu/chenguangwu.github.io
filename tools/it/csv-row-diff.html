@@ -159,17 +159,23 @@ var __csv = { a:null, b:null };
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function parseCSV(text){
   text = String(text||'').replace(/^\uFEFF/,'');
-  var rows=[], row=[], field='', inQ=false;
+  var rows=[], row=[], field='', inQ=false, qClosed=false;
   for(var i=0;i<text.length;i++){
     var c=text[i];
     if(inQ){
-      if(c==='"'){ if(text[i+1]==='"'){field+='"';i++;} else inQ=false; }
+      if(c==='"'){ if(text[i+1]==='"'){field+='"';i++;} else {inQ=false; qClosed=true;} }
       else field+=c;
     } else {
-      if(c==='"') inQ=true;
-      else if(c===','){row.push(field);field='';}
-      else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n')i++; row.push(field);rows.push(row);row=[];field=''; }
-      else field+=c;
+      if(c==='"'){
+        if(field!==''||qClosed) throw new Error('CSV 字段中存在未转义的双引号。');
+        inQ=true;
+      }
+      else if(c===','){row.push(field);field='';qClosed=false;}
+      else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n')i++; row.push(field);rows.push(row);row=[];field='';qClosed=false; }
+      else {
+        if(qClosed) throw new Error('CSV 字段中存在未转义的双引号。');
+        field+=c;
+      }
     }
   }
   if(field!==''||row.length){row.push(field);rows.push(row);}
@@ -187,7 +193,7 @@ function readFile(input, slot){
 }
 function showError(msg){ var b=document.getElementById('errorBox'); b.innerHTML=msg?'<div class="info-box" style="color:var(--danger)">⚠ '+esc(msg)+'</div>':''; }
 function setStatus(msg){ document.getElementById('status').textContent=msg; }
-function isEn(){ return document.documentElement.lang.indexOf('en')===0; }
+function isEn(){ var el=document.documentElement; return !!(el&&el.lang&&el.lang.indexOf('en')===0); }
 function tr(zh,en){ return isEn()?en:zh; }
 function refreshKeys(){
   var a=__csv.a&&__csv.a.rows[0]||[], b=__csv.b&&__csv.b.rows[0]||[];
@@ -232,7 +238,8 @@ function compareRows(){
   A.order.forEach(function(k){
     if(!B.map.has(k)){removed.push(k);return;}
     var ra=A.map.get(k), rb=B.map.get(k), diffs=[];
-    for(var i=0;i<ha.length;i++){ if(String(ra[i]||'')!==String(rb[i]||'')) diffs.push({col:ha[i],from:ra[i],to:rb[i]}); }
+    var nCol=Math.max(ha.length, ra.length, rb.length);
+    for(var i=0;i<nCol;i++){ if(String(ra[i]||'')!==String(rb[i]||'')) diffs.push({col:ha[i]||('列 '+(i+1)),from:ra[i],to:rb[i]}); }
     if(diffs.length) changed.push({key:k,diffs:diffs,row:rb}); else same.push(k);
   });
   window.__lastDiff={headers:ha,added:added,removed:removed,changed:changed,same:same,A:A,B:B};
@@ -284,10 +291,12 @@ function loadSample(){
 function csvCell(v){v=String(v==null?'':v); if(/^[=+\-@]/.test(v))v="'"+v; return '"'+v.replace(/"/g,'""')+'"';}
 function exportDiff(){
   var d=window.__lastDiff; if(!d){showError('请先完成一次对账。');return;}
+  var showSame=document.getElementById('showSame').checked;
   var lines=[['状态','键','字段','旧值','新值'].map(csvCell).join(',')];
   d.added.forEach(function(k){lines.push(['新增',k.replace(/\u0001/g,' / '),'','',''].map(csvCell).join(','));});
   d.removed.forEach(function(k){lines.push(['删除',k.replace(/\u0001/g,' / '),'','',''].map(csvCell).join(','));});
   d.changed.forEach(function(x){x.diffs.forEach(function(y){lines.push(['修改',x.key.replace(/\u0001/g,' / '),y.col,y.from,y.to].map(csvCell).join(','));});});
+  if(showSame)d.same.forEach(function(k){lines.push(['未变',k.replace(/\u0001/g,' / '),'','',''].map(csvCell).join(','));});
   ToolBox.downloadText('csv-row-diff-'+Date.now()+'.csv','\uFEFF'+lines.join('\r\n'),'text/csv;charset=utf-8');
 }
 document.getElementById('fileA').addEventListener('change',function(){readFile(this,'a');});
