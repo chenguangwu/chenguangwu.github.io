@@ -362,6 +362,7 @@ const maxL = +document.getElementById('maxL').value || 0;
   const __v1 = __en?(__over?'Yes':'No'):(__over?'是':'否');
   html += `<p>${__en?'Out of sensor latitude: ':'是否溢出现场：'}<strong style="font-size:18px;color:var(--primary);">${__v1}</strong>（${__en?'scene '+__v0.toFixed(2)+' stops vs sensor '+sensorStops+' stops':'现场 '+__v0.toFixed(2)+' 档 vs 传感器 '+sensorStops+' 档'}）</p>`;
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  window.__DRctx={dr:__v0, sensor:sensorStops, diff:__v0-sensorStops, over:__over};
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -408,12 +409,16 @@ function __dynamic_rangeRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
         var __DRLAB={maxL:['最亮','Highlight'],minL:['最暗','Shadow'],sensorStops:['传感器档','Sensor stops']};
-        var head=[en?'Time':'时间'].concat(keys.map(function(k){var m=__DRLAB[k];return m?(en?m[1]:m[0]):k;})).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间',en?'Highlight':'最亮',en?'Shadow':'最暗',en?'Sensor stops':'传感器档',en?'Scene stops':'场景档',en?'Diff (stops)':'差值(档)',en?'Fits sensor?':'容纳判定',rk];
         var rows=arr.map(function(it){
             var row=[__dynamic_rangeTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var dr=parseFloat(it.d.__DRdr), sn=parseFloat(it.d.__DRsensor);
+            var diff=it.d.__DRdiff!=null?it.d.__DRdiff:(isFinite(dr)&&isFinite(sn)?(dr-sn).toFixed(2):'');
+            row.push(isFinite(dr)?dr.toFixed(2):'');
+            row.push(typeof diff==='number'?diff.toFixed(2):diff);
+            var over=it.d.__DRover==='1'||it.d.__DRover===true;
+            row.push(over?(en?'Exceeds':'超出'):(en?'Fits':'容纳'));
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -423,7 +428,7 @@ function __dynamic_rangeRender(keys,rk,en){
             __dynamic_range_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k.indexOf('__DR')===0) continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -434,13 +439,21 @@ function __dynamic_rangeRender(keys,rk,en){
             }catch(e2){}
             __dynamic_range_skip=false;
         });
-        var nums=[],labels=[];
+        var labels=[],scene=[],sensor=[];
         for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__dynamic_rangeTime(arr[j].t));}
+            var d=arr[j].d;
+            var dr=parseFloat(d.__DRdr), sn=parseFloat(d.__DRsensor);
+            if(isFinite(dr)||isFinite(sn)){
+                labels.push(__dynamic_rangeTime(arr[j].t));
+                scene.push(isFinite(dr)?parseFloat(dr.toFixed(2)):null);
+                sensor.push(isFinite(sn)?parseFloat(sn.toFixed(2)):null);
+            }
         }
-        if(nums.length>=2){
-            TBKit.chart.line('#dynamic_rangeChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        if(labels.length>=2){
+            TBKit.chart.line('#dynamic_rangeChart',{labels:labels,series:[
+              {name:en?'Scene stops':'场景档',data:scene},
+              {name:en?'Sensor stops':'传感器档',data:sensor}
+            ]});
         }
     }catch(e3){}
 }
@@ -467,25 +480,44 @@ function __dynamic_rangeExtras(){
         if(same&&String(last[rk])===String(res)) return;
     }
     __dynamic_range_last=now;
+    var ctx=window.__DRctx||{};
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__tbScore=__dynamic_rangeScore(res);
+    if(isFinite(ctx.dr)) rec.__DRdr=ctx.dr;
+    if(isFinite(ctx.sensor)) rec.__DRsensor=ctx.sensor;
+    if(isFinite(ctx.diff)) rec.__DRdiff=ctx.diff;
+    rec.__DRover=ctx.over?1:0;
     TBKit.history.record(rec);
     __dynamic_rangeRender(keys,rk,en);
 }
 function __dynamic_rangeExport(){
     if (typeof TBKit === 'undefined') return;
     try{
-        var box=document.querySelector('#dynamic_rangeTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__dynamic_rangeSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __dynamic_rangeRender(keys,en?'Result':'结果',en);
-        }
+        var en=(TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+        var ctx=window.__DRctx||{};
+        var res=document.getElementById('result')?document.getElementById('result').textContent.trim():'';
+        function snapVal(id){var e=document.getElementById(id);return e?e.value:'';}
+        var head=[en?'Time':'时间',en?'Highlight':'最亮',en?'Shadow':'最暗',en?'Sensor stops':'传感器档',en?'Scene stops':'场景档',en?'Diff (stops)':'差值(档)',en?'Fits sensor?':'容纳判定',en?'Result detail':'结果明细'];
+        var rows=[head];
+        var over=ctx.over;
+        var curRow=[en?'Current':'当前',snapVal('maxL'),snapVal('minL'),isFinite(ctx.sensor)?ctx.sensor:'',isFinite(ctx.dr)?ctx.dr.toFixed(2):'',isFinite(ctx.diff)?ctx.diff.toFixed(2):'',over?(en?'Exceeds':'超出'):(en?'Fits':'容纳'),res];
+        rows.push(curRow);
+        var arr=[];
+        try{arr=TBKit.history.list().slice(0,10);}catch(e){}
+        arr.forEach(function(it){
+            var d=it.d||{};
+            var dr=parseFloat(d.__DRdr), sn=parseFloat(d.__DRsensor);
+            var diff=isFinite(dr)&&isFinite(sn)?(dr-sn).toFixed(2):'';
+            var isOver=d.__DRover==='1'||d.__DRover===true;
+            rows.push([__dynamic_rangeTime(it.t),d.maxL==null?'':d.maxL,d.minL==null?'':d.minL,d.sensorStops==null?'':d.sensorStops,isFinite(dr)?dr.toFixed(2):'',diff,isOver?(en?'Exceeds':'超出'):(en?'Fits':'容纳'),d[en?'Result':'结果']==null?'':d[en?'Result':'结果']]);
+        });
+        var note=en?('Record range: current result + latest '+arr.length+' history entry/entries.'):('记录范围：当前结果 + 最近 '+arr.length+' 条历史记录。');
+        rows.unshift([note]);
+        if(TBKit.util&&TBKit.util.exportCsv){ TBKit.util.exportCsv('dynamic-range.csv',rows); }
+        else { TBKit.util.exportTable('#dynamic_rangeTable','dynamic-range.csv'); }
     }catch(e){}
-    try { TBKit.util.exportTable('#dynamic_rangeTable','dynamic-range.csv'); } catch(e){}
 }
 function __dynamic_rangePresets(){
     if (typeof TBKit === 'undefined') return;
