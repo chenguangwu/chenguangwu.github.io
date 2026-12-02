@@ -193,6 +193,32 @@ const CASES = [
   expect: ["DILP3B OK"],
   ref: "p3b：参考区两条消毒用途比例明确标为示例、非消毒效力承诺，并注明须按标签有效成分浓度/目标浓度/接触时间配置；按标签浓度驱动消毒用量的重构仍留后续。"
 }
+,
+{
+  slug: "cleaning/staff-schedule",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/staff-schedule.html','utf8');var ok=(src.indexOf('var dayLine=DAYS.map')>=0&&src.indexOf('每日早/中班人数')>=0&&src.indexOf('无法保留备份，已取消自动排班')>=0&&src.indexOf('staff=JSON.parse(prev)')>=0);document.getElementById('__tbProbe').textContent='STAFFPREVIEW '+(ok?'OK':'BAD');"],
+  expect: ["STAFFPREVIEW OK"],
+  ref: "自动排班须先展示逐日覆盖预览，备份写入失败必须取消，保存失败必须回滚。"
+},
+{
+  slug: "cleaning/staff-schedule",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/staff-schedule.html','utf8');var ok=(src.indexOf('class=\"shift-btn\"')>=0&&src.indexOf('data-sid=')>=0&&src.indexOf('data-day=')>=0&&src.indexOf('shift-btn[data-sid=')>=0&&src.indexOf('cell.focus()')>=0);document.getElementById('__tbProbe').textContent='STAFFA11Y '+(ok?'OK':'BAD');"],
+  expect: ["STAFFA11Y OK"],
+  ref: "班次单元格须为原生按钮并保留人员/日期标识，切换后焦点回到同一单元格。"
+},
+{
+  slug: "cleaning/staff-schedule",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/staff-schedule.html','utf8');var ok=(src.indexOf('导出历史摘要')>=0&&src.indexOf('function __staffExportHistory()')>=0&&src.indexOf('staff-schedule-history.csv')>=0);document.getElementById('__tbProbe').textContent='STAFFHIST '+(ok?'OK':'BAD');"],
+  expect: ["STAFFHIST OK"],
+  ref: "历史摘要须有独立导出入口，不与当前排班明细混用。"
+},
+{
+  slug: "cleaning/staff-schedule",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/staff-schedule.html','utf8');var ok=(src.indexOf('warn.join')>=0&&src.indexOf('warn.slice')<0&&src.indexOf('最小休息间隔（如两班间')<0&&src.indexOf('自动标红冲突项')<0);document.getElementById('__tbProbe').textContent='STAFFCOVER '+(ok?'OK':'BAD');"],
+  expect: ["STAFFCOVER OK"],
+  ref: "所有缺岗与冲突须逐日展示；FAQ/结构化数据不得承诺未实现的休息与工时上限校验。"
+}
+
 ];
 async function main() {
   const only = process.argv.slice(2);

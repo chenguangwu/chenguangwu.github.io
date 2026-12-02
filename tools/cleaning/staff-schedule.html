@@ -40,6 +40,7 @@
 .schedule-table .shift-a{background:rgba(102,126,234,0.1);color:#6667ee;font-weight:600;}
 .schedule-table .shift-b{background:rgba(16,185,129,0.1);color:var(--success);font-weight:600;}
 .schedule-table .rest{background:var(--result-bg);color:var(--text-muted);}
+.schedule-table .shift-btn:focus-visible{outline:3px solid var(--accent,#1D4ED8);outline-offset:-3px;border-radius:4px;}
 .summary-bar{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;}
 .summary-card{flex:1;min-width:100px;text-align:center;padding:14px;background:linear-gradient(135deg,#e8eaf6,#ede7f6);border-radius:12px;}
 .summary-card .v{font-size:22px;font-weight:800;color:var(--primary);}
@@ -110,7 +111,7 @@
       "name": "怎么避免员工连班过劳？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "设最小休息间隔（如两班间 ≥11 小时）与单日工时上限，排班表自动标红冲突项，人工复核后调整。"
+        "text": "本工具不提供班间最小休息或单日工时上限设置，也不会自动标红冲突；周工时仅按每班 8 小时估算，合规性须按当地法规与机构制度人工核对。"
       }
     },
     {
@@ -177,6 +178,7 @@
       <button type="button" class="btn" id="undoPresetBtn" onclick="undoPreset()" style="display:none;">撤销载入</button>
       <button type="button" class="btn" onclick="autoSchedule()">自动排班</button>
       <button type="button" class="btn" onclick="clearAll()">清空</button>
+      <button type="button" class="btn" onclick="__staffExportHistory()">导出历史摘要</button>
     </div>
 
     <div class="summary-bar" id="summary"></div>
@@ -227,10 +229,10 @@
 <li>写字楼夜班收垃圾与公区维护，与日间巡检错峰，减少对租户干扰。</li>
 <li>节假日或大型活动前，按预估人流追加临时班次并指定替班人员。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">5 人三班覆盖 8 区示例</div><div class="dd-ex-body">早班 2 人负责 1-3 区开门前准备，中班 2 人巡场 4-6 区，晚班 1 人收尾 7-8 区并收垃圾；每人单日不超过 8 小时、间隔休息 ≥11 小时。</div></div>
+<div class="dd-example"><div class="dd-ex-title">5 人三班覆盖 8 区示例</div><div class="dd-ex-body">早班 2 人负责 1-3 区开门前准备，中班 2 人巡场 4-6 区，晚班 1 人收尾 7-8 区并收垃圾；本工具按每班 8 小时估算周工时，班间休息与实际工时制度需另行核对。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>怎么避免员工连班过劳？</dt><dd>设最小休息间隔（如两班间 ≥11 小时）与单日工时上限，排班表自动标红冲突项，人工复核后调整。</dd>
+<dt>怎么避免员工连班过劳？</dt><dd>本工具不提供班间最小休息或单日工时上限设置，也不会自动标红冲突；周工时仅按每班 8 小时估算，合规性须按当地法规与机构制度人工核对。</dd>
 <dt>一人兼多技能怎么排？</dt><dd>在人员属性标注多技能（如会高空、会设备），排班时优先派往需要该技能的区域，提升覆盖效率。</dd>
 <dt>临时请假谁来顶？</dt><dd>维护一个可上班的替班池，按区域熟练度就近替补，并同步更新责任区标注，避免漏区。</dd>
 </dl>
@@ -340,6 +342,7 @@ function toggleShift(id, dayIdx){
   s.schedule[dayIdx] = order[(cur + 1) % 3];
   if(!saveStorage()) return;
   render();
+  var cell=document.querySelector('#scheduleTable .shift-btn[data-sid=\"'+id+'\"][data-day=\"'+dayIdx+'\"]');if(cell)cell.focus();
 }
 
 function clearAll(){
@@ -376,21 +379,28 @@ function loadPreset(){
 function autoSchedule(){
   if(staff.length === 0){ ToolBox.showToast(i18nText('toast.msg642'), 'warning'); return; }
   var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
-  if(!confirm(en?'Auto scheduling will overwrite current shifts. A backup is kept so you can undo. Continue?':'自动排班会覆盖当前所有班次，并保留一份备份可撤销。是否继续？')) return;
-  try{ localStorage.setItem(PRESET_BACKUP_KEY, JSON.stringify(staff)); }catch(e){}
-  // 每人工作6天休1天，轮流休息
+  var prev=JSON.stringify(staff);
+  var next=[];var prevCountA=0,prevCountB=0;
   for(var i = 0; i < staff.length; i++){
-    var restDay = i % 7;
-    for(var d = 0; d < 7; d++){
-      if(d === restDay){
-        staff[i].schedule[d] = 'R';
-      } else {
-        // 交替AB班
-        staff[i].schedule[d] = (d + i) % 2 === 0 ? 'A' : 'B';
-      }
-    }
+    var restDay = i % 7;var ns=[];
+    for(var d = 0; d < 7; d++){ ns.push(d === restDay ? 'R' : ((d + i) % 2 === 0 ? 'A' : 'B')); }
+    next.push(Object.assign({},staff[i],{schedule:ns}));
+    prevCountA += staff[i].schedule.filter(function(x){return x==='A';}).length;
+    prevCountB += staff[i].schedule.filter(function(x){return x==='B';}).length;
   }
-  if(!saveStorage()) return;
+  var dayLine=DAYS.map(function(dn,di){
+    var a=next.filter(function(st){return st.schedule[di]==='A';}).length;
+    var b=next.filter(function(st){return st.schedule[di]==='B';}).length;
+    return dn+' A'+a+'/B'+b;
+  }).join('，');
+  var msg=en
+    ? 'Preview: '+dayLine+'. Auto scheduling will replace current shifts; a backup is kept for undo. Continue?'
+    : '预览（每日早/中班人数）：'+dayLine+'。自动排班会覆盖当前所有班次，并保留一份备份可撤销。是否继续？';
+  if(!confirm(msg)) return;
+  try{ localStorage.setItem(PRESET_BACKUP_KEY, prev); }
+  catch(e){ ToolBox.showToast(en?'Browser storage unavailable; no backup could be kept, so auto scheduling was cancelled.':'浏览器存储不可用，无法保留备份，已取消自动排班。','error'); return; }
+  staff=next;
+  if(!saveStorage()){ staff=JSON.parse(prev); render(); return; }
   render(); refreshUndoBtn();
   ToolBox.showToast(i18nText('toast.msg297'));
 }
@@ -406,7 +416,7 @@ function render(){
     var workDays = 0;
     s.schedule.forEach(function(sh, idx){
       var cls = sh === 'A' ? 'shift-a' : (sh === 'B' ? 'shift-b' : 'rest');
-      html += '<td class="' + cls + '" style="cursor:pointer;" tabindex="0" role="button" aria-label="' + ToolBox.escHtml(s.name) + ' ' + DAYS[idx] + ' 当前' + SHIFTS[sh] + '，点击切换" onclick="toggleShift(' + s.id + ',' + idx + ')" onkeydown="if(event.key===&quot;Enter&quot;||event.key===&quot; &quot;){event.preventDefault();toggleShift(' + s.id + ',' + idx + ');}">' + sh + '</td>';
+      html += '<td class="' + cls + '"><button type="button" class="shift-btn" data-sid="' + s.id + '" data-day="' + idx + '" style="display:block;width:100%;margin:0;padding:4px 0;border:0;background:transparent;color:inherit;font:inherit;font-weight:inherit;cursor:pointer;text-align:center;" aria-label="' + ToolBox.escHtml(s.name) + ' ' + DAYS[idx] + ' 当前' + SHIFTS[sh] + '，切换班次" onclick="toggleShift(' + s.id + ',' + idx + ')">' + sh + '</button></td>';
       if(sh !== 'R') workDays++;
     });
     html += '<td>' + (workDays * 8) + 'h</td></tr>';
@@ -447,7 +457,7 @@ function render(){
   const __h1='<div class="summary-card"><div class="v">' + totalStaff + '</div><div class="l">保洁人数</div></div>' +
     '<div class="summary-card"><div class="v">' + totalArea + '㎡</div><div class="l">总负责面积</div></div>' +
     '<div class="summary-card"><div class="v">A:' + aCount + ' B:' + bCount + '</div><div class="l">班次分布</div></div>' +
-    '<div class="summary-card"><div class="v">' + avgLoad + '㎡</div><div class="l">人均面积</div></div>' + (warn.length?'<div class="summary-card" style="grid-column:1/-1;"><div class="v" style="font-size:13px;color:var(--danger);text-align:left;">⚠ '+warn.slice(0,6).join('；')+(warn.length>6?' 等 '+warn.length+' 项':'')+'</div><div class="l">排班校验</div></div>':'');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('summary').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('summary').innerHTML=__h1;
+    '<div class="summary-card"><div class="v">' + avgLoad + '㎡</div><div class="l">人均面积</div></div>' + (warn.length?'<div class="summary-card" style="grid-column:1/-1;"><div class="v" style="font-size:13px;color:var(--danger);text-align:left;">⚠ '+warn.join('；')+'</div><div class="l">排班校验</div></div>':'');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('summary').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('summary').innerHTML=__h1;
 
   // 人员列表
   if(staff.length === 0){
@@ -658,6 +668,13 @@ function __staff_scheduleExport(){
     });
     tbl.appendChild(tbody); document.body.appendChild(tbl);
     try{TBKit.util.exportTable('#scheduleHidden',en?'staff-schedule-detail.csv':'保洁排班明细.csv');}finally{if(tbl.parentNode)tbl.parentNode.removeChild(tbl);}
+}
+function __staffExportHistory(){
+  if(typeof TBKit==='undefined') return;
+  var en=TBKit.util.isEn();
+  var tbl=document.getElementById('staff_scheduleTable');
+  if(!tbl||!tbl.querySelector('tbody tr')){ToolBox.showToast(en?'No history records':'暂无可导出的历史摘要','warning');return;}
+  TBKit.util.exportTable('#staff_scheduleTable',en?'staff-schedule-history.csv':'保洁排班历史摘要.csv');
 }
 function __staff_schedulePresets(){
     if (typeof TBKit === 'undefined') return;
