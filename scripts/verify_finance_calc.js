@@ -6953,6 +6953,12 @@ const CASES = [
     expect: ["CMPBILL OK"],
     ref: "C片 定投错误/负数提示与 72/115 法则说明为固定中文拼接，英文态无法匹配；清空/修正后旧字段错误残留。修复后错误与法则文案按当前语言生成，resetDisplay 同步清除 annualError 字段错误。源码守卫；不同利率、期初/期末、超限与负定投真机复核。"
   },
+  {
+    slug: "finance/investment-roi",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/investment-roi.html','utf8');var ok=h.indexOf('aRateRaw')>=0&&h.indexOf('bRateRaw')>=0&&h.indexOf('留空不会按 0% 计算')>=0;document.getElementById('__tbProbe').textContent='ROIEMPTY '+(ok?'OK':'BAD');"],
+    expect: ["ROIEMPTY OK"],
+    ref: "C片 方案对比把空的年化收益率经 parseFloat||0 当零继续输出终值与优劣，无法区分未填与显式 0。修复后 A/B 收益率留空字段级拒绝并清结果，显式 0 仍合法；每年追加为空按可选 0 处理、负数拒绝。源码守卫；两方案空值、真实零值与模式切换真机复核。"
+  },
 
 ];
 
