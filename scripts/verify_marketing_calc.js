@@ -63,9 +63,9 @@ const CASES = [
   },
   {
     slug: "marketing/marketing-churn-rate",
-    inputs: { startCustomers: "1000", endCustomers: "900", newCustomers: "100", arpu: "50" },
+    inputs: { startCustomers: "1000", endCustomers: "900", newCustomers: "100", arpu: "50", existingLost: "200" },
     expect: ["20.00", "80.00", "5.00"],
-    ref: "lost=1000+100-900=200；churnRate=200/1000×100=20.00；retention=80.00；lifespan=1/(0.2)=5.00",
+    ref: "cohort 口径：期初客户实际流失 200 ⇒ churn=200/1000×100=20.00；retention=80.00；lifespan=1/0.2=5.00。旧汇总口径（只给期初/期末/新增）无法拆分真实流失，本批已改为净变动展示，故用例必须显式注入 existingLost。"
   },
   {
     slug: "marketing/marketing-roas-calculator",
@@ -832,16 +832,23 @@ const CASES = [
   },
   {
     "slug": "marketing/estimate-sample-size-confidence",
-    "inputs": {
-      "e": "5",
-      "p": "50",
-      "N": "10000"
-    },
+    "clicks": ["document.getElementById('finitePop').checked=true;toggleN();document.getElementById('N').value='10000';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='SSNFPC '+((h.indexOf('264')>=0&&h.indexOf('370')>=0&&h.indexOf('有限总体修正')>=0)?'OK':'BAD');"],
     "expect": [
-      "264 有限总体修正 n",
-      "95% 385 370"
+      "SSNFPC OK"
     ],
-    "ref": "Cochran 公式 n₀ = Z²p(1−p)/e² = 1.645² × 0.5 × 0.5 / 0.05² = 2.706 × 0.25/0.0025 = 0.6765/0.0025 = 270.6 ≈ 271；有限总体修正 n = n₀ /(1 + (n₀−1)/N) = 271/(1 + 270/10000) = 271/1.027 = 263.9 ≈ 264。页面输出 n₀=271、修正 n=264 与独立复算吻合。HTML 默认 N=0（无限总体，不做修正）→ 修正 n 与 271 相同，默认态不产生 264。"
+    "ref": "勾选有限总体 + N=10000：90% n₀=271、FPC=264；95% n₀=385、FPC=370（n=n₀/(1+(n₀−1)/N)，独立复算）。旧实现把 N 当阈值、≥100万静默按无限总体；现须显式勾选开关才启用 FPC。默认态未勾选 ⇒ 探针串不出现。"
+  },
+  {
+    "slug": "marketing/estimate-sample-size-confidence",
+    "inputs": { "e": "5", "p": "50" },
+    "expect": ["按<strong>无限总体</strong>假设估算", "未启用有限总体修正"],
+    "ref": "未勾选有限总体时，结果区必须明示「按无限总体假设估算、未启用 FPC」，不能静默套用无限总体。默认 N 输入框为空、checkbox 未勾 ⇒ 该提示在默认态即存在，锚点取提示语本身。"
+  },
+  {
+    "slug": "marketing/estimate-sample-size-confidence",
+    "clicks": ["document.getElementById('finitePop').checked=true;toggleN();document.getElementById('N').value='';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='SSNEMPTY '+(h.indexOf('总体规模 N 须为大于 0 的正整数')>=0?'OK':'BAD');"],
+    "expect": ["SSNEMPTY OK"],
+    "ref": "勾选有限总体但 N 留空 ⇒ 必须拦截并提示 N 为正整数，不得静默回退无限总体。默认态 checkbox 未勾 ⇒ 探针串不出现。"
   },
   {
     "slug": "marketing/marketing-coupon-discount",
@@ -1206,12 +1213,13 @@ const CASES = [
       "startCustomers": "42",
       "endCustomers": "42",
       "newCustomers": "42",
-      "arpu": "42"
+      "arpu": "42",
+      "existingLost": "42"
     },
     "expect": [
-      "数据 期初客户数 42 新增客户数 +42 流失客户数 -42 期末客户数 42 流失率 100.00% 留存率 0"
+      "期初客户流失数（cohort） -42", "流失率 100.00%", "留存率 0"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"startCustomers\":\"42\",\"endCustomers\":\"42\",\"newCustomers\":\"42\",\"arpu\":\"42\"}，输出区含「数据 期初客户数 42 新增客户数 +42 流失客户数 -42 期末客户数 42…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "cohort 口径：期初 42、实际流失 42 ⇒ 流失率 100.00%、留存率 0。旧用例靠「期初+新增−期末」反推流失 42，汇总口径不等同真实流失；现必须显式注入 existingLost，锚点同步换成 cohort 行标签。"
   },
   {
     "slug": "marketing/marketing-ctr-calculator",
@@ -1515,8 +1523,8 @@ const CASES = [
   {
     "slug": "marketing/marketing-conversion-rate-calculator",
     "inputs": { "visitors": "1000", "conversions": "50", "totalCost": "5000", "avgOrder": "0" },
-    "expect": ["ROI -100.0%"],
-    "ref": "客单价明确填 0 ⇒ 收入 0、成本 5000，ROI=-100.0%；旧实现因 revenue>0 条件把 ROI 卡整块隐藏。默认 avgOrder 200 ⇒ 不命中。"
+    "expect": ["客单价为 0 时无法计算转化收入与 ROI"],
+    "ref": "客单价明确填 0 ⇒ 本批口径：0 是合法数字但此处语义无效，必须拦截给原因，不得静默按 0 收入算 ROI=-100%。留空仍视为跳过 ROI 分析。默认 avgOrder 200 ⇒ 不命中。"
   },
   {
     "slug": "marketing/marketing-conversion-rate-calculator",
@@ -1616,6 +1624,51 @@ const CASES = [
   clicks: ["generate();var t=__tgLastLines.join('\\n');var ok=__tgLastLines.length>0&&t.indexOf('候选池')<0&&t.indexOf('\\n')>=0;document.getElementById('__tbProbe').textContent='TGCP '+(ok?'OK':'BAD');"],
   expect: ["TGCP OK"],
   ref: "本批卡5：标语按换行连接复制，独立留存结果数组；不再读容器 textContent，避免标语粘连与「候选池：N 条」数量说明混入。"
+},
+// ── 2026-12-02 第2批：费用/客单价校验、漏斗零阶段与整数口径、有限总体开关、流失 cohort 拆分、漏斗空输入拦截 ──
+{
+  slug: "marketing/marketing-conversion-rate-calculator",
+  inputs: { visitors: "1000", conversions: "50", totalCost: "-2000", avgOrder: "200" },
+  expect: ["总花费不能为负数"],
+  ref: "本批卡1：负总花费旧实现参与 CPA/ROI 计算得负成本；现先判有效性再算，拦截给原因，无效结果不进历史。默认花费 5000 ⇒ 不命中。"
+},
+{
+  slug: "marketing/marketing-conversion-rate-calculator",
+  inputs: { visitors: "1000", conversions: "50", totalCost: "0", avgOrder: "200" },
+  expect: ["总花费为 0 时无需计算转化成本"],
+  ref: "本批卡1：明确填 0 与留空不同——0 花费语义上不构成有效成本，须拦截提示留空跳过，不得静默按 0 算 CPA/ROI。默认 5000 ⇒ 不命中。"
+},
+{
+  slug: "marketing/marketing-conversion-rate-calculator",
+  inputs: { visitors: "1000", conversions: "50", totalCost: "5000", avgOrder: "-200" },
+  expect: ["客单价不能为负数"],
+  ref: "本批卡1：负客单价旧实现算出负收入/负 ROI；现拦截。留空仍视为跳过 ROI；默认 299 ⇒ 不命中。"
+},
+{
+  slug: "marketing/marketing-sales-funnel",
+  inputs: { visitors: "10000", leads: "2000.5", qualified: "800", opportunities: "300", customers: "120" },
+  expect: ["非负整数，不允许小数"],
+  ref: "本批卡2：人数口径须为非负整数；旧实现允许小数输入、展示时再取整，口径不一致。现拦截小数并提示。默认态各级均为整数 ⇒ 不命中。"
+},
+{
+  slug: "marketing/marketing-sales-funnel",
+  inputs: { visitors: "10000", leads: "0", qualified: "0", opportunities: "0", customers: "0" },
+  clicks: ["var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SFZERO '+((h.indexOf('上一阶段人数为 0')>=0&&h.indexOf('NaN')<0&&h.indexOf('Infinity')<0)?'OK':'BAD');"],
+  expect: ["SFZERO OK"],
+  ref: "本批卡2：上一阶段为 0 时该级转化率未定义，须显示「—」并给原因，不得输出 0.00%/NaN/Infinity。默认态 5000/2000/800/200 逐级非零 ⇒ 探针串不出现。"
+},
+{
+  slug: "marketing/marketing-churn-rate",
+  inputs: { startCustomers: "1000", endCustomers: "900", newCustomers: "100", arpu: "50" },
+  clicks: ["var h=String(document.getElementById('result').innerHTML);var ok=h.indexOf('总人数净变动（汇总口径，不等同流失）')>=0&&h.indexOf('客户流失率（分母：期初客户数）')<0;document.getElementById('__tbProbe').textContent='CHURNNET '+(ok?'OK':'BAD');"],
+  expect: ["CHURNNET OK"],
+  ref: "本批卡4：只给期初/期末/新增三个汇总数时，无法区分期初客户与新增客户的流失，输出只能标「净变动（不等同流失）」，不得挂流失率/留存率/生命周期结论。填了 existingLost 的 cohort 用例另测 ⇒ 两态互斥。"
+},
+{
+  slug: "marketing/funnel-calculator",
+  clicks: ["steps[1].value='';calc();var h=String(document.getElementById('summary').innerHTML);document.getElementById('__tbProbe').textContent='FNLEMPTY '+(h.indexOf('未填写')>=0&&h.indexOf('留空不等于 0')>=0?'OK':'BAD');"],
+  expect: ["FNLEMPTY OK"],
+  ref: "本批卡5：清空某阶段人数不得回退为 0 参与分析；须单独拦截提示未填写，不生成转化率表。默认五步均有值 ⇒ 探针串不出现。"
 }
 ];
 

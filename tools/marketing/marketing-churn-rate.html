@@ -198,6 +198,13 @@
           <div class="input-hint">可选，用于计算收入损失</div>
         </div>
       </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label for="existingLost">期初客户本期流失人数（选填）</label>
+          <input type="number" id="existingLost" value="" min="0" step="1" oninput="calc()" placeholder="如 130">
+          <div class="input-hint">cohort 口径：期初客户中本期实际流失的人数；留空时只能算总人数净变动，无法拆分真实流失率</div>
+        </div>
+      </div>
 
       <div class="toolbar">
         <button type="button" class="btn primary" onclick="saveHistory()">保存到历史</button>
@@ -219,9 +226,9 @@
       </div>
       <div class="explain-section">
         <h4>计算公式</h4>
-        <div class="formula-box">流失率 = (期初客户数 - 期末客户数 + 新增客户数) ÷ 期初客户数 × 100%</div>
-        <p>简化公式：流失率 = 流失客户数 ÷ 期初客户数 × 100%</p>
-        <p>例如：期初1000个客户，期末950个，新增80个，流失数 = 1000 + 80 - 950 = 130个，流失率 = 130 ÷ 1000 = 13%</p>
+        <div class="formula-box">cohort 流失率 = 期初客户流失数 ÷ 期初客户数 × 100%<br>总人数净变动 = 期末客户数 − 期初客户数（仅凭期初/期末/新增无法拆分真实流失）</div>
+        <p>简化公式：留存率 = 1 − 流失率；预期生命周期 = 1 ÷ 流失率（假设流失率恒定）。</p>
+        <p>例如：期初 1000 个客户，其中本期实际流失 130 个，则 cohort 流失率 = 130 ÷ 1000 = 13%。若只知道期末 950、新增 80，只能推算差额 130 人，无法区分这 130 人里有多少是期初客户、多少是本期新增后又流失的。</p>
       </div>
       <div class="explain-section">
         <h4>为什么流失率重要？</h4>
@@ -366,22 +373,61 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 });
 
 function __churnErr(v){
-  if(isNaN(v.start)||isNaN(v.end)||v.start<=0)return '请输入有效数值';
-  if(v.newC<0||v.end<0)return '客户数不能为负数，请核对输入。';
+  if(isNaN(v.start)||!isFinite(v.start)||v.start<=0)return '请输入有效的期初客户数（须大于 0）。';
+  if(isNaN(v.end)||!isFinite(v.end)||v.end<0)return '期末客户数不能为负数，请核对输入。';
+  if(isNaN(v.newC)||!isFinite(v.newC)||v.newC<0)return '新增客户数不能为负数，请核对输入。';
   if(v.start+v.newC-v.end<0)return '期末客户数与新增客户数口径不一致：期初 + 新增 小于 期末，流失人数不能为负。请核对期末客户数或本期新增。';
+  if(v.lostRaw!==''){
+    if(isNaN(v.lost)||!isFinite(v.lost))return '期初流失人数须为有效数字，请核对输入。';
+    if(v.lost<0)return '期初流失人数不能为负数，请核对输入。';
+    if(v.lost>v.start)return '期初流失人数不能大于期初客户数，请核对输入。';
+  }
   return '';
 }
 function calc() {
   const start = parseFloat(document.getElementById('startCustomers').value);
   const end = parseFloat(document.getElementById('endCustomers').value);
   const newC = parseFloat(document.getElementById('newCustomers').value) || 0;
-  const arpu = parseFloat(document.getElementById('arpu').value) || 0;
+  const arpuRaw = String(document.getElementById('arpu').value || '').trim();
+  const arpu = parseFloat(arpuRaw) || 0;
+  const lostRaw = String(document.getElementById('existingLost').value || '').trim();
+  const existingLost = parseFloat(lostRaw);
+  const cohortMode = lostRaw !== '';
   const r = document.getElementById('result');
 
-  const __e=__churnErr({start,end,newC});
+  const __e=__churnErr({start,end,newC,lostRaw,lost:existingLost});
   if(__e){r.innerHTML='<div class="metric-card"><p style="color:var(--danger);">'+__e+'</p></div>';return;}
 
-  const lost = start + newC - end;
+  const impliedLost = start + newC - end;   // 汇总口径推算差额，不等同真实流失
+  const netChange = end - start;            // 正=净增，负=净减
+
+  if(!cohortMode){
+    const netTxt = netChange >= 0
+      ? '净增 ' + netChange.toLocaleString() + ' 人'
+      : '净减 ' + Math.abs(netChange).toLocaleString() + ' 人';
+    const __g2=`
+      <div class="metric-card">
+        <div class="label">总人数净变动（汇总口径，不等同流失）</div>
+        <div class="value" style="color:${netChange>=0?'#4caf50':'#f44336'};">${netTxt}</div>
+        <div class="sub">期初 ${start.toLocaleString()} → 期末 ${end.toLocaleString()}，本期新增 ${newC.toLocaleString()}；按「期初 + 新增 − 期末」推算差额 ${impliedLost.toLocaleString()} 人</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">详细数据</div>
+        <table style="margin-top:8px;font-size:13px;width:100%;">
+          <tr><td style="padding:4px 0;color:var(--text-light);">期初客户数</td><td style="text-align:right;font-weight:600;">${start.toLocaleString()}</td></tr>
+          <tr><td style="padding:4px 0;color:var(--text-light);">新增客户数</td><td style="text-align:right;font-weight:600;">+${newC.toLocaleString()}</td></tr>
+          <tr><td style="padding:4px 0;color:var(--text-light);">期末客户数</td><td style="text-align:right;font-weight:600;">${end.toLocaleString()}</td></tr>
+          <tr><td style="padding:4px 0;color:var(--text-light);">总人数净变动</td><td style="text-align:right;font-weight:600;">${netChange>=0?'+':'−'}${Math.abs(netChange).toLocaleString()}</td></tr>
+          <tr><td style="padding:4px 0;color:var(--text-light);">流失率 / 留存率</td><td style="text-align:right;font-weight:600;">—（不可由汇总人数拆分）</td></tr>
+        </table>
+        <p style="margin-top:8px;font-size:12px;color:var(--text-muted);">仅凭期初、期末、新增三个汇总数，无法区分「期初客户流失」与「本期新增客户在期内流失」，因此不能得出真实 cohort 流失率/留存率；生命周期与 LTV 估算亦不可靠。如需 cohort 口径，请填写「期初客户本期流失人数」，或按客户群（cohort）分组统计。</p>
+      </div>
+    `;
+    r.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    return;
+  }
+
+  const lost = existingLost;
   const churnRate = (lost / start) * 100;
   const retentionRate = 100 - churnRate;
   const lifespanMonths = churnRate > 0 ? 1 / (churnRate / 100) : Infinity;
@@ -414,12 +460,12 @@ function calc() {
       <table style="margin-top:8px;font-size:13px;width:100%;">
         <tr><td style="padding:4px 0;color:var(--text-light);">期初客户数</td><td style="text-align:right;font-weight:600;">${start.toLocaleString()}</td></tr>
         <tr><td style="padding:4px 0;color:var(--text-light);">新增客户数</td><td style="text-align:right;font-weight:600;">+${newC.toLocaleString()}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">流失客户数</td><td style="text-align:right;font-weight:600;color:var(--danger);">-${lost.toLocaleString()}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">期初客户流失数（cohort）</td><td style="text-align:right;font-weight:600;color:var(--danger);">-${lost.toLocaleString()}</td></tr>
         <tr><td style="padding:4px 0;color:var(--text-light);">期末客户数</td><td style="text-align:right;font-weight:600;">${end.toLocaleString()}</td></tr>
         <tr><td style="padding:4px 0;color:var(--text-light);">流失率</td><td style="text-align:right;font-weight:600;color:${color};">${churnRate.toFixed(2)}%</td></tr>
         <tr><td style="padding:4px 0;color:var(--text-light);">留存率</td><td style="text-align:right;font-weight:600;">${retentionRate.toFixed(2)}%</td></tr>
       </table>
-      <p style="margin-top:8px;font-size:12px;color:var(--text-muted);">口径：流失率 = 流失客户数 ÷ 期初客户数；留存率 = 1 − 流失率（分母同为统计周期期初客户数）。</p>
+      <p style="margin-top:8px;font-size:12px;color:var(--text-muted);">口径：流失率 = 期初客户流失数 ÷ 期初客户数；留存率 = 1 − 流失率（分母同为统计周期期初客户数）。预期生命周期 = 1 ÷ 流失率，假设流失率在后续周期保持恒定；LTV 为毛收入口径，未扣成本与服务费。</p>
     </div>
 
     <div class="metric-card">
@@ -459,11 +505,14 @@ function saveHistory() {
   const end = parseFloat(document.getElementById('endCustomers').value);
   const newC = parseFloat(document.getElementById('newCustomers').value) || 0;
   const arpu = parseFloat(document.getElementById('arpu').value) || 0;
+  const lostRaw = String(document.getElementById('existingLost').value || '').trim();
+  const existingLost = parseFloat(lostRaw);
+  const cohortMode = lostRaw !== '';
 
-  if(__churnErr({start,end,newC})){ToolBox.showToast(i18nText(),'error');return;}
+  if(__churnErr({start,end,newC,lostRaw,lost:existingLost})){ToolBox.showToast(i18nText(),'error');return;}
 
-  const lost = start + newC - end;
-  const churnRate = (lost / start) * 100;
+  const lost = cohortMode ? existingLost : (start + newC - end);
+  const churnRate = cohortMode ? (lost / start) * 100 : null;
 
   const record = {
     id: Date.now(),
@@ -471,6 +520,8 @@ function saveHistory() {
     endCustomers: end,
     newCustomers: newC,
     arpu: arpu,
+    existingLost: cohortMode ? existingLost : '',
+    cohortMode: cohortMode ? 1 : 0,
     churnRate: churnRate,
     lostCustomers: lost,
     time: new Date().toLocaleString('zh-CN')
@@ -499,7 +550,7 @@ function renderHistory() {
   const __g4=history.map(item => `
     <div class="history-item">
       <div>
-        <div style="font-weight:600;">流失率 = ${item.churnRate.toFixed(2)}% <span style="font-size:12px;color:var(--text-muted);">(流失${item.lostCustomers}人)</span></div>
+        <div style="font-weight:600;">${item.cohortMode ? '流失率 = '+item.churnRate.toFixed(2)+'%' : '净变动（非流失率）'} <span style="font-size:12px;color:var(--text-muted);">(${item.cohortMode ? '流失'+item.lostCustomers+'人' : '差额'+item.lostCustomers+'人'})</span></div>
         <div class="info">期初${item.startCustomers.toLocaleString()} · 期末${item.endCustomers.toLocaleString()} · 新增${item.newCustomers.toLocaleString()}</div>
         <div class="info">${item.time}</div>
       </div>
@@ -520,6 +571,7 @@ function loadHistory(id) {
   document.getElementById('endCustomers').value = item.endCustomers;
   document.getElementById('newCustomers').value = item.newCustomers;
   document.getElementById('arpu').value = item.arpu;
+  document.getElementById('existingLost').value = item.existingLost == null ? '' : item.existingLost;
   calc();
   switchTab('calc');
   ToolBox.showToast(i18nText());
@@ -545,6 +597,7 @@ function resetForm() {
   document.getElementById('endCustomers').value = 950;
   document.getElementById('newCustomers').value = 80;
   document.getElementById('arpu').value = 99;
+  document.getElementById('existingLost').value = '';
   calc();
 }
 

@@ -154,7 +154,11 @@
     </div>
     <div class="input-row">
       <div><label for="p">预期比例 p（%，最大方差取50）</label><input type="number" id="p" value="50" min="0" max="100" step="1" oninput="calc()" enterkeyhint="done" placeholder="如 50（0–100）"></div>
-      <div><label for="N">总体规模 N（选填，&lt;10万时启用FPC）</label><input type="number" id="N" value="0" min="0" step="1" oninput="calc()" enterkeyhint="done" placeholder="如 0"></div>
+      <div>
+        <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;"><input type="checkbox" id="finitePop" onchange="toggleN();calc()"> 本调查对象为有限总体</label>
+        <label for="N">总体规模 N（勾选有限总体后必填）</label>
+        <input type="number" id="N" value="" min="1" step="1" oninput="calc()" enterkeyhint="done" placeholder="如 1200" disabled>
+      </div>
     </div>
 
     <div class="toolbar">
@@ -196,7 +200,7 @@
       <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
       <ul>
         <li>p=50% 时方差最大，样本量最保守，适用于未知总体特征时</li>
-        <li>总体规模 N=0 或留空表示视为无限总体，不启用 FPC</li>
+        <li>未勾选「有限总体」时按无限总体估算，不启用 FPC；总体较小时请勾选并填写正整数 N</li>
         <li>实际回收需考虑应答率，按公式结果 ÷ 应答率放大</li>
         <li>分层抽样请在分层配额工具中按层分配</li>
       </ul>
@@ -212,16 +216,29 @@ function cochran(z,p,e){
   // z: z值, p: 比例(0-1), e: 误差(0-1)
   return (z*z)*p*(1-p)/(e*e);
 }
+function toggleN(){document.getElementById('N').disabled=!document.getElementById('finitePop').checked;}
 function calc(){
-  var z=num('conf'),e=num('e')/100,p=num('p')/100,N=Math.round(num('N'));
+  var z=num('conf'),e=num('e')/100,p=num('p')/100;
   if(e<=0||e>=1){document.getElementById('res').innerHTML='<p style="color:var(--danger);">误差限度须在 0–100% 之间且大于 0。</p>';return;}
   if(p<=0||p>=1){document.getElementById('res').innerHTML='<p style="color:var(--danger);">预期比例须在 0–100% 之间且不能为 0% 或 100%（无变异时样本量恒为 0，建议取 50% 最保守）。</p>';return;}
+  var finite=document.getElementById('finitePop').checked;
+  var Nraw=String(document.getElementById('N').value||'').trim();
+  var N=parseFloat(Nraw);
+  var useFPC=false;
+  if(finite){
+    if(Nraw===''||isNaN(N)||!isFinite(N)||N<=0||!Number.isInteger(N)){
+      document.getElementById('res').innerHTML='<p style="color:var(--danger);">勾选有限总体后，总体规模 N 须为大于 0 的正整数，请核对输入。</p>';return;
+    }
+    useFPC=true;
+  }
   var n0=cochran(z,p,e);
   var nInf=Math.ceil(n0);
-  var useFPC=N>0&&N<1000000;
   var nFpc=nInf;
   if(useFPC){
     nFpc=Math.ceil(n0/(1+(n0-1)/N));
+    if(nFpc>N){
+      document.getElementById('res').innerHTML='<p style="color:var(--danger);">按当前置信水平与误差限度，修正后所需样本量 '+fmt(nFpc,0)+' 已达到/超过总体规模 N='+fmt(N,0)+'，此情形建议直接调查全部 N 个对象，无需抽样。</p>';return;
+    }
   }
   var confTxt=document.querySelector('#conf option:checked').text;
 
@@ -244,7 +261,7 @@ function calc(){
 
   var fpcNote=useFPC?
     '<p>有限总体修正：N='+fmt(N,0)+'，修正系数 = 1 ÷（1 +（n₀−1）/N），修正后样本量 <strong>'+fmt(nFpc,0)+'</strong>。</p>':
-    '<p>未填写总体规模（或视为无限总体），未启用有限总体修正，样本量 n₀ = <strong>'+fmt(nInf,0)+'</strong>。</p>';
+    '<p>未勾选有限总体，按<strong>无限总体</strong>假设估算（未启用有限总体修正 FPC）；若实际总体规模较小，请勾选「有限总体」并填写 N。样本量 n₀ = <strong>'+fmt(nInf,0)+'</strong>。</p>';
 
   // 应答率放大提示
   var respTip='若预期应答率 70%，实际需发放问卷约 '+fmt(Math.ceil((useFPC?nFpc:nInf)/0.7),0)+' 份。';
@@ -256,12 +273,13 @@ function calc(){
     '<p>参数：Z='+fmt(z,3)+'，p='+fmt(p*100,0)+'%，e=±'+fmt(e*100,2)+'%。</p>'+
     '<p style="color:var(--text-muted);font-size:12px;">💡 应答率调整：'+respTip+'</p>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  saveHistory({z:z,e:e*100,p:p*100,N:N});
+  saveHistory({z:z,e:e*100,p:p*100,N:useFPC?N:'' ,finite:finite?1:0});
 }
 function copyRes(){var t=document.getElementById('res').innerText;if(!t.trim()){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(t);}
 function resetAll(){
   document.getElementById('conf').value='1.96';document.getElementById('e').value=5;
-  document.getElementById('p').value=50;document.getElementById('N').value=0;
+  document.getElementById('p').value=50;document.getElementById('finitePop').checked=false;
+  document.getElementById('N').value='';toggleN();
   calc();ToolBox.showToast(i18nText(),'info');
 }
 function saveHistory(o){try{var l=JSON.parse(localStorage.getItem(HKEY)||'[]');l.unshift(Object.assign({time:new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})},o));if(l.length>6)l=l.slice(0,6);localStorage.setItem(HKEY,JSON.stringify(l));}catch(e){}}
@@ -323,6 +341,7 @@ function __estimate_sample_size_confidenceRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                toggleN();
                 calc();
             }catch(e2){}
             __estimate_sample_size_confidence_skip=false;
