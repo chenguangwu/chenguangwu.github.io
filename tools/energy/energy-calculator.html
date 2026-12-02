@@ -209,10 +209,10 @@
         </div>
       </div>
       <div class="formula-box">
-        第一档 0-240度：0.50 元/度<br>
-        第二档 241-400度：0.55 元/度<br>
-        第三档 400度以上：0.80 元/度<br>
-        <span style="color:var(--text-muted);font-family:inherit;">(以某省居民阶梯电价为例，仅供参考)</span>
+        第一档 0–240 度（含 240）：0.50 元/度<br>
+        第二档 (240, 400] 度：0.55 元/度<br>
+        第三档 &gt;400 度：0.80 元/度<br>
+        <span style="color:var(--text-muted);font-family:inherit;">(电价与分档为某省居民阶梯示例，档位与单价不可调整；按单月用电量建模，未做年度累计分档；商业/工业电价不适用。小数电量按上述连续区间累进。)</span>
       </div>
       <div class="toolbar">
         <button type="button" class="btn primary" onclick="calcElectricity()">计算电费</button>
@@ -411,7 +411,7 @@
         <ul class="intro-features">
           <li>6合1综合能源计算</li>
           <li>碳足迹量化评估</li>
-          <li>阶梯电费精准计算</li>
+          <li>阶梯电费示例估算</li>
           <li>充电时间快速估算</li>
           <li>电池串并联组合计算</li>
           <li>噪音分贝科学叠加</li>
@@ -586,9 +586,12 @@ function copyCarbonResult() {
 
 // ===== 2. 电费阶梯计算器 =====
 var elecResultText = '';
+function __ecFmtKwh(x){if(!isFinite(x))return '—';var s=x.toFixed(4);s=s.replace(/0+$/,'').replace(/\.$/,'');return s;}
 function calcElectricity() {
-  if(String(document.getElementById('elec_amount').value==null?'':document.getElementById('elec_amount').value).trim()===''){document.getElementById('elec-result').innerHTML='<p style="color:var(--danger)">⚠ 请填写「月用电量」后再计算。</p>';elecResultText='';return;}
-  var amount = parseFloat(document.getElementById('elec_amount').value) || 0;
+  var __amtRaw=String(document.getElementById('elec_amount').value==null?'':document.getElementById('elec_amount').value).trim();
+  if(__amtRaw===''){document.getElementById('elec-result').innerHTML='<p style="color:var(--danger)">⚠ 请填写「月用电量」后再计算。</p>';elecResultText='';return;}
+  var amount = parseFloat(__amtRaw);
+  if(!isFinite(amount)||amount<0){document.getElementById('elec-result').innerHTML='<p style="color:var(--danger)">⚠ 月用电量不能为负值，请检查输入。</p>';elecResultText='';return;}
   var t1 = 240, p1 = 0.50;
   var t2 = 400, p2 = 0.55;
   var p3 = 0.80;
@@ -622,22 +625,23 @@ function calcElectricity() {
   html += '<div class="result-item"><div class="r-val">' + ToolBox.formatNumber(total, 2) + '</div><div class="r-label">总电费 <span class="r-unit">元</span></div></div>';
   html += '</div>';
 
-  // 详细分档表格
+  // 详细分档表格（档位电量保留小数精度，末段吸收差额，三段之和等于总电量）
   html += '<table style="margin-top:12px;">';
   html += '<thead><tr><th>阶梯</th><th>电量范围</th><th>用量(度)</th><th>单价(元)</th><th>小计(元)</th></tr></thead><tbody>';
-  html += '<tr><td>第一档</td><td>0-240</td><td>' + ToolBox.formatNumber(kwh1, 0) + '</td><td>0.50</td><td>' + ToolBox.formatNumber(cost1, 2) + '</td></tr>';
-  html += '<tr><td>第二档</td><td>241-400</td><td>' + ToolBox.formatNumber(kwh2, 0) + '</td><td>0.55</td><td>' + ToolBox.formatNumber(cost2, 2) + '</td></tr>';
-  html += '<tr><td>第三档</td><td>400+</td><td>' + ToolBox.formatNumber(kwh3, 0) + '</td><td>0.80</td><td>' + ToolBox.formatNumber(cost3, 2) + '</td></tr>';
+  html += '<tr><td>第一档</td><td>0–240</td><td>' + __ecFmtKwh(kwh1) + '</td><td>0.50</td><td>' + ToolBox.formatNumber(cost1, 2) + '</td></tr>';
+  html += '<tr><td>第二档</td><td>(240, 400]</td><td>' + __ecFmtKwh(kwh2) + '</td><td>0.55</td><td>' + ToolBox.formatNumber(cost2, 2) + '</td></tr>';
+  html += '<tr><td>第三档</td><td>&gt;400</td><td>' + __ecFmtKwh(kwh3) + '</td><td>0.80</td><td>' + ToolBox.formatNumber(cost3, 2) + '</td></tr>';
   html += '</tbody></table>';
 
   html += '<p style="margin-top:12px;font-size:13px;color:var(--text-secondary);">';
-  html += '月用电 <strong>' + ToolBox.formatNumber(amount, 0) + ' 度</strong>，';
+  html += '月用电 <strong>' + __ecFmtKwh(amount) + ' 度</strong>，';
   html += '总电费 <strong>' + ToolBox.formatNumber(total, 2) + ' 元</strong>，';
   html += '折合均价 <strong>' + ToolBox.formatNumber(avgPrice, 3) + ' 元/度</strong>。';
   html += '</p>';
+  html += '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">电价与分档为某省居民示例，不可调整；按单月用电量建模，未做年度累计分档，商业/工业电价不适用。</p>';
 
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('elec-result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';elecResultText='';return;}document.getElementById('elec-result').innerHTML=__h1;
-  elecResultText = '月用电' + ToolBox.formatNumber(amount, 0) + '度，总电费' + ToolBox.formatNumber(total, 2) + '元 (一档' + ToolBox.formatNumber(cost1, 2) + '元 + 二档' + ToolBox.formatNumber(cost2, 2) + '元 + 三档' + ToolBox.formatNumber(cost3, 2) + '元)，均价' + ToolBox.formatNumber(avgPrice, 3) + '元/度';
+  elecResultText = '月用电' + __ecFmtKwh(amount) + '度，总电费' + ToolBox.formatNumber(total, 2) + '元 (一档' + ToolBox.formatNumber(cost1, 2) + '元 + 二档' + ToolBox.formatNumber(cost2, 2) + '元 + 三档' + ToolBox.formatNumber(cost3, 2) + '元)，均价' + ToolBox.formatNumber(avgPrice, 3) + '元/度';
 }
 function copyElecResult() {
   if (elecResultText) ToolBox.copyText(elecResultText);
