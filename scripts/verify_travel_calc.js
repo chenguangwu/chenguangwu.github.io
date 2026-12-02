@@ -523,6 +523,18 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/timezone-lookup.html','utf8');var ok=h.indexOf('setInterval(validate,30000)')>=0&&h.indexOf('visibilitychange')>=0&&h.indexOf('clearInterval(window.__tzTimer)')>=0;document.getElementById('__tbProbe').textContent='TZREFRESH '+(ok?'OK':'BAD');"],
   "expect": ["TZREFRESH OK"],
   "ref": "C片 当前时间未自动刷新：validate() 仅取一次当前时间，长时间打开停留旧时刻。修复后有匹配结果每 30 秒重算刷新，页面隐藏停表、回前台立即刷新。源码守卫断言；多结果时间展示与定时刷新真机复核。"
+},
+{
+  "slug": "travel/luggage-size-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var i=h.indexOf('function saveToHistory(');var s=h.slice(i,i+600);var ok=s.indexOf('lRaw')>=0&&s.indexOf('请先填写有效尺寸再保存历史')>=0&&s.indexOf('|| 0')<0;document.getElementById('__tbProbe').textContent='LUGEMPTY '+(ok?'OK':'BAD');"],
+  "expect": ["LUGEMPTY OK"],
+  "ref": "C片 历史将空输入保存为零：旧版 saveToHistory 用 `+value||0` 回退，清空尺寸仍存 0 尺寸记录。修复后复用主检查校验，空值/非有限/长宽高≤0/重量<0 拒绝落历史并提示。源码守卫断言；空值与有效记录恢复真机复核。"
+},
+{
+  "slug": "travel/passport-validator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/passport-validator.html','utf8');var ok=h.indexOf(\"if(e.id==='input') continue;\")>=0&&h.indexOf('(输入|Input)')>=0;document.getElementById('__tbProbe').textContent='PASSPORTMASK '+(ok?'OK':'BAD');"],
+  "expect": ["PASSPORTMASK OK"],
+  "ref": "C片 证件号明文入本地历史：旧版快照与结果摘要都含号码，共享设备有残留风险。修复后快照跳过 input 字段、结果摘要剥离号码本身，历史/导出只留长度与匹配格式等非敏感结论。源码守卫断言；虚构号码输入/刷新/历史/导出真机复核；存量明文历史需在浏览器手动清除。"
 }
 ];
 async function main() {
