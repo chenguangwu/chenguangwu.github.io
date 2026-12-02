@@ -2661,6 +2661,24 @@ const CASES = [
     ref: "关键字大写、逗号后换行缩进、a=1 变为 a = 1；默认示例是长联表 SQL，不命中。",
   },
   {
+    slug: "it/sql-formatter",
+    clicks: ["var m=sqlTokenize('SELECT 1--1 FROM t','mysql');var bad=m.some(function(k){return k.type==='comment'&&k.text.indexOf('--1')===0;});var c=sqlTokenize('SELECT 1 -- note','mysql');var okc=c.some(function(k){return k.type==='comment'&&k.text==='-- note';});document.getElementById('__tbProbe').textContent='SQLDASH '+((!bad&&okc)?'OK':'BAD');"],
+    expect: ["SQLDASH OK"],
+    ref: "p4b 卡25：MySQL 仅在 `--` 后紧跟空白/控制字符时才识别为行注释；`1--1` 是减负数表达式，不能被吞成注释。真实注释 `-- note` 仍须保留为 comment。",
+  },
+  {
+    slug: "it/sql-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sql-formatter.html','utf8');var seg=h.slice(h.indexOf('function __sql_formatterExtras'));var ok=seg.indexOf('saveSqlHistory')>=0;document.getElementById('__tbProbe').textContent='SQLGATE '+(ok?'OK':'BAD');"],
+    expect: ["SQLGATE OK"],
+    ref: "p4b 卡26：TBKit.history 采集必须与「保存完整 SQL」复选框共用开关；未勾选时不得把 SQL 正文或结果摘要写入本地历史。",
+  },
+  {
+    slug: "it/sql-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sql-formatter.html','utf8');var seg=h.slice(h.indexOf('function renderHistory'));var ok=seg.indexOf(\"createElement('button')\")>=0&&seg.indexOf('aria-label')>=0&&seg.indexOf('addEventListener')>=0;document.getElementById('__tbProbe').textContent='SQLKB '+(ok?'OK':'BAD');"],
+    expect: ["SQLKB OK"],
+    ref: "p4b 卡28：历史项改为可聚焦的原生 button，带摘要+时间的可访问名称，键盘 Enter/Space 可恢复；旧实现是仅绑定 onclick 的 div，键盘用户不可达。",
+  },
+  {
     slug: "it/slugify",
     inputs: { input: "Hello World ToolBox" },
     expect: ["Hello-World-ToolBox"],
@@ -2869,6 +2887,13 @@ const CASES = [
     clicks: ["unesc();document.getElementById('__tbProbe').textContent='BSP '+JSON.stringify(document.getElementById('output').value);"],
     expect: ["BSP \"a\\bb\""],
     ref: "p4b 卡2：MySQL 反转义必须映射 \\b 为退格符（0x08）；旧实现遗漏，\\b 被留成字母 b。",
+  },
+  {
+    slug: "it/sql-escape",
+    inputs: { input: "O''Brien" },
+    clicks: ["unesc();document.getElementById('__tbProbe').textContent='DQUOT '+JSON.stringify(document.getElementById('output').value);"],
+    expect: ['DQUOT "O\'Brien"'],
+    ref: "p4b 卡24：MySQL 默认（反斜杠）模式反转义必须把双单引号 '' 还原为单个单引号；旧分支只处理反斜杠序列，`O''Brien` 输出仍残留 `''`。",
   },
   {
     slug: "it/text-to-binary",
@@ -3548,6 +3573,20 @@ const CASES = [
     clicks: ["doValidate()"],
     expect: ["校验失败", "无法识别的顶层内容"],
     ref: "IT-N277：任意非 .proto 文本校验须报失败。修复前主循环 `else { next(); }` 把未知顶层 token 静默跳过 ⇒ 空结果报「✅ 校验通过」；现未知顶层 name 抛「无法识别的顶层内容」。默认示例为合法 proto ⇒ 不命中。",
+  },
+  {
+    slug: "it/protobuf-parser",
+    inputs: { input: 'syntax = "proto3; message M { string a = 1; }' },
+    clicks: ["parseProto()"],
+    expect: ["字符串未闭合"],
+    ref: "p4b 卡13：未闭合字符串读到文件末尾必须报错并阻止成功输出；旧词法器静默截断为字符串 token 不报错。",
+  },
+  {
+    slug: "it/protobuf-parser",
+    inputs: { input: '/* 未闭合的块注释\nmessage M { string a = 1; }' },
+    clicks: ["parseProto()"],
+    expect: ["块注释未闭合"],
+    ref: "p4b 卡13：未闭合块注释读到文件末尾必须报错；旧词法器到 EOF 后跳过闭合符不报错。",
   },
   {
     slug: "it/phone-qr",
@@ -6951,17 +6990,24 @@ const CASES = [
   },
   {
     slug: "it/plist-parser",
-    inputs: { input: '{"a":{"__plistType":"real","value":"1.0"}}' },
-    clicks: ["jsonToPlist();var t=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='PLREAL '+(t.indexOf('<real>1.0</real>')>=0&&t.indexOf('__plistType')<0?'OK':'BAD');"],
+    inputs: { input: '{"a":{"__plistTyped":{"type":"real","value":"1.0"}}}' },
+    clicks: ["jsonToPlist();var t=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='PLREAL '+(t.indexOf('<real>1.0</real>')>=0&&t.indexOf('__plistTyped')<0?'OK':'BAD');"],
     expect: ["PLREAL OK"],
-    ref: "IT-N202 第225批：带 __plistType 标记的 real 对象回写为原生 <real> 标签（不是当普通 dict 拆成键）。harness blob 会剥标签，故在页面内读 textContent 判断后写探针。输入串移除或改普通对象即不命中。",
+    ref: "IT-N202 第225批：带 __plistTyped 信封的 real 对象回写为原生 <real> 标签（不是当普通 dict 拆成键）。harness blob 会剥标签，故在页面内读 textContent 判断后写探针。输入串移除或改普通对象即不命中。",
   },
   {
     slug: "it/plist-parser",
-    inputs: { input: '{"n":{"__plistType":"integer","value":"9007199254740993"}}' },
+    inputs: { input: '{"n":{"__plistTyped":{"type":"integer","value":"9007199254740993"}}}' },
     clicks: ["jsonToPlist();var t=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='PLBIG '+(t.indexOf('<integer>9007199254740993</integer>')>=0?'OK':'BAD');"],
     expect: ["PLBIG OK"],
-    ref: "IT-N203 第225批：__plistType integer 包装保留完整十进制串（9007199254740993，非就近改写为 ...992）。默认样例不含此大数。",
+    ref: "IT-N203 第225批：__plistTyped integer 信封保留完整十进制串（9007199254740993，非就近改写为 ...992）。默认样例不含此大数。",
+  },
+  {
+    slug: "it/plist-parser",
+    inputs: { input: '{"d":{"__plistType":"date","value":"2026-01-01T00:00:00Z"}}' },
+    clicks: ["jsonToPlist();var t=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='PLCOLLIDE '+(t.indexOf('<date>')<0&&t.indexOf('<key>__plistType</key>')>=0&&t.indexOf('<key>value</key>')>=0?'OK':'BAD:'+t.replace(/\s+/g,'').slice(0,90));"],
+    expect: ["PLCOLLIDE OK"],
+    ref: "p4b 卡12：普通字典恰好含 __plistType/value 两键不得被误判为类型标记；须保留 dict 结构与两个键，不输出 <date>。旧扁平形状无法区分，会把字典降级成单个 <date> 丢失字段。",
   },
   {
     slug: "it/plist-parser",
@@ -17215,6 +17261,20 @@ const CASES = [
     ref: "第814批：三引号跨行状态要保留到文件末尾；未闭合时明确报错，不能静默通过。",
   },
   {
+    slug: "it/python-formatter",
+    clicks: ["var tab=String.fromCharCode(9);document.getElementById('input').value='x = \"a'+tab+'b\"';doMinify();var o=document.getElementById('output').textContent;var keep=o.indexOf('a'+tab+'b')>=0;var broken=o.indexOf('a    b')>=0;document.getElementById('__tbProbe').textContent='PYTAB '+(keep&&!broken?'OK':'BAD:'+JSON.stringify(o));"],
+    inputs: { input: "x = \"a\tb\"", indent: "4" },
+    expect: ["PYTAB OK"],
+    ref: "p4b 卡14：压缩只展开行首缩进的 Tab，字符串字面量内的实际制表符必须原样保留；旧实现全行 replace(/\\t/g,'    ') 把字符串值里的 Tab 改成四个空格。",
+  },
+  {
+    slug: "it/python-formatter",
+    clicks: ["var nl=String.fromCharCode(10),bs=String.fromCharCode(92);document.getElementById('input').value='s = \"a'+bs+nl+'  b\"';doBeautify();var o=document.getElementById('output').textContent;var keep=o.indexOf(nl+'  b\"')>=0;var broken=o.indexOf(nl+'b\"')>=0;document.getElementById('__tbProbe').textContent='PYCONT '+(keep&&!broken?'OK':'BAD:'+JSON.stringify(o));"],
+    inputs: { input: "s = \"a\\\n  b\"", indent: "4" },
+    expect: ["PYCONT OK"],
+    ref: "p4b 卡15：反斜杠续行的普通字符串，续行物理行首尾空白属于字符串值，必须逐字节保留；旧实现 trim 掉续行前导空格，字符串由 a  b 变成 ab。",
+  },
+  {
     slug: "it/shell-script-formatter",
     inputs: { input: "cat <<'EOF'\n  $HOME\n\nEOF\necho done", indent: "2" },
     clicks: ["formatShell();var L=document.getElementById('output').textContent.split('\\n');document.getElementById('__tbProbe').textContent='SH814='+(L[1]==='  $HOME'&&L[2]===''&&L[3]==='EOF'?'Y':'N');"],
@@ -17530,6 +17590,24 @@ const CASES = [
     clicks: ["calcText()"],
     expect: ["DDAF35A193617ABACC417349AE20413112E6FA4E89A97EA20A9EEEE64B55D39A2192992A274FC1A836BA3C23A3FEEBBD454D4423643CE80E2A9AC94FA54CA49F"],
     ref: "hashlib.sha512(b'abc') = ddaf35a1…4ca49f（NIST 向量），uppercase 打开 ⇒ 全大写。与 SHA-384 例互不命中。",
+  },
+  {
+    slug: "it/sha",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sha.html','utf8');var sm=h.indexOf('function switchMode');var seg=h.slice(sm,sm+500);var ra=h.indexOf('__shaRecomputeAll')>=0;var sw=seg.indexOf('calcText()')>=0&&seg.indexOf('calcFile(__shaCurrentFile)')>=0;var wired=h.indexOf('__shaRecomputeAll)')>=0;document.getElementById('__tbProbe').textContent='SHAMODE '+(ra&&sw&&wired?'OK':'BAD');"],
+    expect: ["SHAMODE OK"],
+    ref: "p4b 卡20：算法/大小写变更与模式切换都要让目标模式按当前选项重算；旧实现只重算可见模式，switchMode 不重算，返回后残留与当前选项不符的旧摘要。源码断言 __shaRecomputeAll、switchMode 双向重算与选项事件接线。",
+  },
+  {
+    slug: "it/sha",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sha.html','utf8');var i=h.indexOf('function handleFile');var seg=h.slice(i,i+400);var ok=seg.indexOf('fileInput')>=0&&seg.indexOf('value=')>=0;document.getElementById('__tbProbe').textContent='SHAFILE '+(ok?'OK':'BAD');"],
+    expect: ["SHAFILE OK"],
+    ref: "p4b 卡21：读取完成/失败后必须重置文件控件值，同一路径或修改后重选才能再次派发 change；旧实现不清空控件值，浏览器对同一文件不再触发 change，重试/重选无反应。",
+  },
+  {
+    slug: "it/sha",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sha.html','utf8');var i=h.indexOf('remEl.addEventListener');var seg=h.slice(i,i+400);var ok=seg.indexOf(\"localStorage.removeItem(k('textInput'))\")>=0&&seg.indexOf('save(ti)')>=0;document.getElementById('__tbProbe').textContent='SHAMEM '+(ok?'OK':'BAD');"],
+    expect: ["SHAMEM OK"],
+    ref: "p4b 卡22：勾选记住输入立即保存当前文本，取消勾选立即删除已存明文；旧实现只保存开关状态，明文要等到下次编辑或刷新恢复才留存/删除。",
   },
   {
     slug: "it/hmac-generator",
@@ -17928,6 +18006,25 @@ const CASES = [
     clicks: ["var o='BAD';try{getIV();}catch(e){o=/16/.test(e.message)?'IV230 OK':'BAD';}document.getElementById('__tbProbe').textContent=o;"],
     expect: ["IV230 OK"],
     ref: "IT-N227 强锁：注入 16 个非 hex 字符的 IV，必须报「16 位 hex」错误；修复前 hexToBytes 把 NaN 写成 0，按全 0 IV 静默继续 ⇒ BAD。默认 IV 留空不命中。",
+  },
+  {
+    slug: "it/rabbit",
+    inputs: { key: "   ", input: "616263" },
+    clicks: ["var o='BAD';try{getKey();}catch(e){o=/不能为空/.test(e.message)?'KEY17 OK':'BAD:'+e.message;}document.getElementById('__tbProbe').textContent=o;"],
+    expect: ["KEY17 OK"],
+    ref: "p4b 卡17：空/仅空格密钥必须报错并停止，不得静默回退公开默认密钥；旧实现 trim 为空时回退 myrabbitsecret12。",
+  },
+  {
+    slug: "it/rabbit",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/rabbit.html','utf8');var ic=h.indexOf('function copyResult');var segC=h.slice(ic,ic+300);var ok=segC.indexOf('__rabbitValid')>=0&&h.indexOf('__rabbitInvalidate')>=0&&h.indexOf(\"addEventListener('input'\")>=0;document.getElementById('__tbProbe').textContent='RABSTALE '+(ok?'OK':'BAD');"],
+    expect: ["RABSTALE OK"],
+    ref: "p4b 卡18：输入/密钥/IV/格式变更即标记结果过期并清空旧输出，copyResult 守卫 __rabbitValid 禁止复制陈旧结果。旧 process() 空输入直接返回，旧密文/明文与复制按钮残留。",
+  },
+  {
+    slug: "it/rabbit",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/rabbit.html','utf8');var strict=h.indexOf('fatal:true')>=0;var fb=h.indexOf('bytesToHex(out)')>=0&&h.indexOf('bytesToBase64(out)')>=0&&h.indexOf('非 UTF-8 明文字节')>=0;document.getElementById('__tbProbe').textContent='RABUTF8 '+(strict&&fb?'OK':'BAD');"],
+    expect: ["RABUTF8 OK"],
+    ref: "p4b 卡19：解密用严格 UTF-8（fatal）解码，失败时保留 Hex/Base64 明文字节而非静默替换成 U+FFFD，并提示流密码无法校验密钥。旧实现 fatal:false 非法字节替换为 U+FFFD 且提示解密成功。",
   },
   {
     slug: "it/sms-qr",
@@ -18597,6 +18694,12 @@ const CASES = [
     "clicks": ["var q=String.fromCharCode(39),src=String(__playfair_cipherSnap);var ok=src.indexOf('__tbPrivate')>=0&&src.indexOf(q+'key'+q)>=0&&src.indexOf(q+'input'+q)>=0;document.getElementById('__tbProbe').textContent='PLAYFAIRPRIV '+(ok?'SAFE':'LEAK');"],
     "expect": ["PLAYFAIRPRIV SAFE"],
     "ref": "历史隐私回归：playfair-cipher 的 WiFi 口令/密钥/明文原会整体进入历史快照；修复后只保留长度。源码守卫断言 __tbPrivate 与敏感 id 均存在。"
+  },
+  {
+    slug: "it/playfair-cipher",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/playfair-cipher.html','utf8');var ic=h.indexOf('function clearAll');var sc=h.indexOf('function __playfairResetDemo');var segC=h.slice(ic,ic+300);var segR=h.slice(sc,sc+400);var ok=ic>=0&&sc>=0&&segC.indexOf('__playfairResetDemo')>=0&&segR.indexOf(\"stepTotal').textContent = 0\")>=0&&segR.indexOf(\"playfairNote').textContent = ''\")>=0;document.getElementById('__tbProbe').textContent='PFRESET '+(ok?'OK':'BAD');"],
+    expect: ["PFRESET OK"],
+    ref: "p4b 卡11：清空/空输入/无效输入统一复位总步数、当前步数、预处理说明与分步信息；源码断言 clearAll 调用复位函数，复位函数清零 stepTotal、清空 playfairNote。",
   },
   {
     "slug": "it/xxtea",
@@ -20965,10 +21068,10 @@ const CASES = [
   },
   {
     "slug": "it/pin-generator",
-    "inputs": { "len": "2", "count": "3" },
-    "clicks": ["document.getElementById('noSeq').checked=true;var q=0;randInt=function(){return q++%10;};generate();var t=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='PINEH '+((typeof __pinLastFailed!=='undefined'&&__pinLastFailed===3&&__pinLastGenerated===0&&(typeof __pinLastRows!=='undefined'&&__pinLastRows.length===0)&&t.indexOf('已跳过')>=0)?'OK':'BAD:'+__pinLastGenerated+'/'+__pinLastFailed+'/'+t.slice(0,30));"],
+    "inputs": { "len": "4", "count": "5" },
+    "clicks": ["document.getElementById('noSeq').checked=true;generate();var rows=(typeof __pinLastRows!=='undefined'?__pinLastRows:[]);var ok=rows.length===5&&rows.every(function(p){return !isSequential(p);});document.getElementById('__tbProbe').textContent='PINEH '+(ok?'OK':'BAD:'+rows.join(','));"],
     "expect": ["PINEH OK"],
-    "ref": "第810批：noSeq 连续 50 次失败后不得输出最后一个违规候选。探针替换 randInt 为 0,1,2,… 的递增序列（任意 2 位都相邻），3 个请求必然全部耗尽重试；要求失败 3、成功 0、无 .pin-row、结果区含「已跳过」。旧实现仍输出 3 条违规 PIN 且无提示。"
+    "ref": "p4b 卡10：勾选避免连续三位后，生成结果不得含 123/321 这类三位及以上连续序列；运行时逐条复核 __pinLastRows 均不命中 isSequential。"
   },
   {
     "slug": "it/pin-generator",
@@ -20976,6 +21079,18 @@ const CASES = [
     "clicks": ["var q=0;randInt=function(){return q++%10;};generate();var t=(typeof __pinLastRows!=='undefined'?__pinLastRows.join('\\n'):'');var ct=pinCopyText();document.getElementById('__tbProbe').textContent='PINNL '+((t.split('\\n').length===3&&ct.indexOf('\\n')>=0)?'OK':'BAD:'+JSON.stringify(ct));"],
     "expect": ["PINNL OK"],
     "ref": "第810批：批量复制必须以换行连接每条 PIN。旧 copyResult 取容器 textContent，块级 .pin-row 会被直接拼成一串。探针要求 3 条结果含 2 个换行；默认 5 条同样不含换行 ⇒ 旧实现失败。"
+  },
+  {
+    slug: "it/pin-generator",
+    clicks: ["var ok=isSequential('123')===true&&isSequential('321')===true&&isSequential('987')===true&&isSequential('1246')===false&&isSequential('12')===false;document.getElementById('__tbProbe').textContent='PINSEQ '+(ok?'OK':'BAD');"],
+    expect: ["PINSEQ OK"],
+    ref: "p4b 卡10：连续判定只认三位及以上连续升/降序；123/321/987 拒绝，1246（仅两位相邻不构成三位序列）与两位长度 12 放行。",
+  },
+  {
+    slug: "it/pin-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/pin-generator.html','utf8');var i=h.indexOf('function __pin_generatorExtras');var seg=h.slice(i,i+1200);var ok=seg.indexOf('rec[rk]=res')<0&&seg.indexOf('rec.__tbScore=1')>=0;document.getElementById('__tbProbe').textContent='PINHIST '+(ok?'OK':'BAD');"],
+    expect: ["PINHIST OK"],
+    ref: "p4b 卡9：生成的 PIN 属敏感凭据，历史/对比/导出不得落明文；源码断言 extras 记录不再写入结果串（无 rec[rk]=res），仅留非敏感参数与通过标记。",
   },
   {
     "slug": "it/barcode-msi",

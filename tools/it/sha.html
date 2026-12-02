@@ -411,6 +411,15 @@ function handleFile(file) {
   __shaCurrentFile=file;
   document.getElementById('fileResults').innerHTML='';
   calcFile(file);
+  // 读取完成/失败后清空文件控件值：否则浏览器对同一路径再次选择不会派发 change，
+  // 读取失败重试或文件被外部修改后重选都可能沿用上次结果。
+  var fi=document.getElementById('fileInput');
+  if(fi) fi.value='';
+}
+// 共享选项（算法/大小写）变更时，文本与文件两个模式都按当前选项重算，避免目标模式保留旧摘要。
+function __shaRecomputeAll(){
+  calcText();
+  if(__shaCurrentFile) calcFile(__shaCurrentFile);
 }
 
 function copyHash(btn) {
@@ -435,6 +444,9 @@ function switchMode(mode, btn) {
   document.getElementById('mode-file').style.display = mode==='file'?'':'none';
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   if(btn) btn.classList.add('active');
+  // 切到目标模式时按当前选项与已有输入重算，避免返回后仍展示与当前算法/大小写不符的旧摘要。
+  if(mode==='text') calcText();
+  else if(__shaCurrentFile) calcFile(__shaCurrentFile);
 }
 
 function formatSize(bytes) {
@@ -449,8 +461,8 @@ document.getElementById('fileDrop').addEventListener('dragleave', function(){thi
 document.getElementById('fileDrop').addEventListener('drop', function(e){e.preventDefault();this.classList.remove('drag');if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0]);});
 
 calcText();
-document.querySelectorAll('.algo-select input').forEach(function(el){el.addEventListener('change',function(){ if(document.getElementById('mode-text').style.display!=='none') calcText(); else if(__shaCurrentFile) calcFile(__shaCurrentFile); });});
-document.getElementById('uppercase').addEventListener('change',function(){ if(document.getElementById('mode-text').style.display!=='none') calcText(); else if(__shaCurrentFile) calcFile(__shaCurrentFile); });
+document.querySelectorAll('.algo-select input').forEach(function(el){el.addEventListener('change', __shaRecomputeAll);});
+document.getElementById('uppercase').addEventListener('change', __shaRecomputeAll);
 function clearSavedInput(){
   try{
     var NS='tools/it/sha.html', pre='tb_uxp_'+NS+'#';
@@ -573,6 +585,14 @@ document.addEventListener('DOMContentLoaded',function(){
     if(!el.id)return;
     el.addEventListener('input',function(){save(el);});
     el.addEventListener('change',function(){save(el);});
+  });
+  // 「记住输入」开关变化立即同步本机留存：勾选即保存当前文本，取消勾选即删除已存明文，
+  // 不必等到下次编辑文本或刷新恢复时才生效。
+  var remEl=document.getElementById('rememberInput');
+  if(remEl) remEl.addEventListener('change',function(){
+    var ti=document.getElementById('textInput');
+    if(remEl.checked){ if(ti) save(ti); }
+    else { try{localStorage.removeItem(k('textInput'));}catch(e){} }
   });
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore);
   else restore();

@@ -159,7 +159,7 @@
     </div>
     <div class="opt-grid">
       <label><input type="checkbox" id="noRepeat"> 不重复数字</label>
-      <label><input type="checkbox" id="noSeq"> 避免连续(123/321)</label>
+      <label><input type="checkbox" id="noSeq"> 避免连续三位(123/321)</label>
       <label><input type="checkbox" id="noStart0"> 不以 0 开头</label>
     </div>
     <div class="toolbar">
@@ -248,9 +248,14 @@
 function secureCrypto(){return (typeof crypto!=='undefined'&&crypto&&crypto.getRandomValues)?crypto:((typeof window!=='undefined'&&window.crypto&&window.crypto.getRandomValues)?window.crypto:null);}
 function randInt(max){const c=secureCrypto();if(!c)throw new Error('NO_CRYPTO');const limit=Math.floor(4294967296/max)*max;const a=new Uint32Array(1);do{c.getRandomValues(a);}while(a[0]>=limit);return a[0]%max;}
 function isSequential(pin){
+  // 避免三位及以上连续升/降序（123、321）；仅相邻两位差 1（如 1246）不算连续序列。
+  let asc=1,desc=1;
   for(let i=1;i<pin.length;i++){
     const d=parseInt(pin[i])-parseInt(pin[i-1]);
-    if(d===1||d===-1)return true;
+    if(d===1){desc=1;asc++;}
+    else if(d===-1){asc=1;desc++;}
+    else{asc=1;desc=1;}
+    if(asc>=3||desc>=3)return true;
   }
   return false;
 }
@@ -441,8 +446,8 @@ function __pin_generatorExtras(){
     __pin_generator_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
-    rec.__tbScore=__pin_generatorScore(res);
+    // PIN 属敏感凭据：历史/对比/导出不记录明文结果，仅保留非敏感参数与通过标记。
+    rec.__tbScore=1;
     TBKit.history.record(rec);
     __pin_generatorRender(keys,rk,en);
 }

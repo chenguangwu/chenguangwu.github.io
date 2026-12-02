@@ -382,14 +382,19 @@ function Rabbit(keyBytes, ivBytes) {
 
 function getKey(){
   var el=document.getElementById('key');
-  var k=el?String(el.value==null?'':el.value).trim():'';
+  var raw=el?String(el.value==null?'':el.value):'';
   var en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
-  if(!k)k='myrabbitsecret12';
-  if(/^[0-9a-fA-F]{32}$/.test(k))return hexToBytes(k); // 32 hex 字符 = 真实 16 字节
-  var kb=strToBytes(k);
+  // 空/仅空格密钥必须明确报错并停止，不得静默回退公开默认密钥。
+  if(raw.trim()==='')throw new Error(en?'Key is required: enter 32 hex chars or up to 16 UTF-8 bytes text':'密钥不能为空：请输入 32 位 hex，或不超过 16 字节的文本');
+  if(/^[0-9a-fA-F]{32}$/.test(raw.trim()))return hexToBytes(raw.trim()); // 32 hex 字符 = 真实 16 字节
+  // 文本密钥保留原始空格（含前后空格），按 UTF-8 字节处理，不再 trim 掉空白。
+  var kb=strToBytes(raw);
   if(kb.length>16)throw new Error(en?'Key exceeds 16 bytes: use 32 hex chars or at most 16 UTF-8 bytes':'密钥超过 16 字节：请用 32 位 hex，或不超过 16 字节的文本');
   var p=new Uint8Array(16);p.set(kb);return p;
 }
+// 结果有效性标记：输入/密钥/IV/格式变更或失败后置否，复制按钮不得复制陈旧结果。
+var __rabbitValid=false;
+function __rabbitInvalidate(){__rabbitValid=false;var o=document.getElementById('output');if(o)o.value='';}
 function getIV(){
   var iv=document.getElementById('iv').value.trim();
   if(!iv)return null;
@@ -403,7 +408,9 @@ function process(isEnc){
   var fmt=document.getElementById('outputFormat').value;
   var input=document.getElementById('input').value;
   var en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
-  if(!input){ToolBox.showToast(i18nText(),'error');return;}
+  // 执行前先清掉旧结果并标记失效，避免空输入/失败后仍残留上一次密文或明文。
+  __rabbitInvalidate();
+  if(!input.trim()){ToolBox.showToast(en?'Input is required':'请输入要处理的文本','error');return;}
   try{
     var key=getKey(),iv=getIV();
     var data;
@@ -425,12 +432,20 @@ function process(isEnc){
     if(isEnc){
       document.getElementById('output').value=fmt==='hex'?bytesToHex(out):bytesToBase64(out);
     }else{
-      try{document.getElementById('output').value=new TextDecoder('utf-8',{fatal:false}).decode(out);}
-      catch(e){document.getElementById('output').value=bytesToHex(out);}
+      // 严格 UTF-8 解码；失败时不静默替换成 U+FFFD，保留字节的 Hex/Base64 供无损复制。
+      var strict=null;
+      try{strict=new TextDecoder('utf-8',{fatal:true}).decode(out);}
+      catch(e){strict=null;}
+      if(strict!==null){
+        document.getElementById('output').value=strict;
+      }else{
+        document.getElementById('output').value=(en?'Non-UTF-8 plaintext bytes: ':'非 UTF-8 明文字节：')+'Hex: '+bytesToHex(out)+'  Base64: '+bytesToBase64(out);
+      }
     }
-    ToolBox.showToast(isEnc?'加密成功':'解密成功');
+    __rabbitValid=true;
+    ToolBox.showToast(isEnc?(en?'Encrypted':'加密成功'):(en?'Decrypted (stream cipher cannot verify the key)':'解密完成（流密码无法校验密钥是否正确）'));
   }catch(e){
-    document.getElementById('output').value=''; // 失败时清掉旧结果
+    __rabbitInvalidate(); // 失败时清掉旧结果并失效
     ToolBox.showToast((en?'Failed: ':'处理失败: ')+e.message,'error');
   }
 }
@@ -438,8 +453,19 @@ function process(isEnc){
 function encrypt(){process(true);}
 function decrypt(){process(false);}
 function swapText(){var o=document.getElementById('output').value;document.getElementById('input').value=o;document.getElementById('output').value='';}
-function copyResult(){var r=document.getElementById('output').value;if(r){ToolBox.copyText(r);ToolBox.showToast(i18nText());}}
-function clearAll(){document.getElementById('input').value='';document.getElementById('output').value='';}
+function copyResult(){
+  var r=document.getElementById('output').value;
+  // 结果过期/为空时禁止复制陈旧结果。
+  if(!__rabbitValid||!r){ToolBox.showToast(rabbitEn()?'No valid result to copy':'暂无可复制的有效结果','error');return;}
+  ToolBox.copyText(r);ToolBox.showToast(i18nText());
+}
+function clearAll(){document.getElementById('input').value='';__rabbitInvalidate();}
+// 输入/密钥/IV/格式变更即标记结果过期，避免沿用旧密文/明文。
+['input','key','iv','outputFormat'].forEach(function(id){
+  var el=document.getElementById(id);
+  if(el) el.addEventListener('input', __rabbitInvalidate);
+  if(el) el.addEventListener('change', __rabbitInvalidate);
+});
 </script><script>
 // tool-intro折叠交互
 document.addEventListener('DOMContentLoaded',function(){

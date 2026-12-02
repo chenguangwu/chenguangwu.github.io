@@ -34,6 +34,8 @@ textarea{min-height:320px;font-family:'SF Mono','Courier New',monospace;font-siz
 .str{color:var(--success);}
 .num{color:var(--warning);}
 .cmt{color:#9e9e9e;font-style:italic;}
+button.history-item{font-family:inherit;color:var(--text);width:100%;text-align:left;}
+button.history-item:focus-visible{outline:2px solid var(--primary,#1D4ED8);outline-offset:2px;}
 </style>
 
 <meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
@@ -340,7 +342,16 @@ function sqlTokenize(sql, dialect){
   while(i<n){
     var c=sql[i];
     if(/\s/.test(c)){ var j=i+1; while(j<n&&/\s/.test(sql[j]))j++; push('ws',sql.slice(i,j)); i=j; continue; }
-    if((c==='-'&&sql[i+1]==='-') || (c==='#'&&dialect==='mysql')){
+    if(c==='-'&&sql[i+1]==='-'){
+      // MySQL 规则：`--` 后必须紧跟空白或控制字符才算行注释；`1--1` 中的 `--1` 是减负数表达式，不能吞成注释。
+      // 其他方言按 SQL 标准把 `--` 视为到行尾的注释。
+      var afterDash=sql[i+2];
+      var dashComment = dialect==='mysql' ? (afterDash===undefined||/\s/.test(afterDash)) : true;
+      if(dashComment){
+        var e=sql.indexOf('\n',i); if(e<0)e=n; push('comment',sql.slice(i,e)); i=e; continue;
+      }
+    }
+    if(c==='#'&&dialect==='mysql'){
       var e=sql.indexOf('\n',i); if(e<0)e=n; push('comment',sql.slice(i,e)); i=e; continue;
     }
     if(c==='/'&&sql[i+1]==='*'){
@@ -549,10 +560,14 @@ function renderHistory() {
   el.innerHTML='';
   if(h.length===0){ var empty=document.createElement('div'); empty.className='history-empty'; empty.textContent='暂无历史'; el.appendChild(empty); return; }
   h.forEach(function(x,i){
-    var item=document.createElement('div'); item.className='history-item'; item.onclick=function(){loadH(i);};
+    // 用原生 button 承载历史项：键盘 Enter/Space 可恢复，读屏可读取可访问名称；不再是仅绑定点击的 div。
+    var item=document.createElement('button'); item.type='button'; item.className='history-item';
     var tm=document.createElement('div'); tm.className='time'; tm.textContent=String(x.time)+' · '+String(x.action);
     var sum=document.createElement('div'); sum.className='summary'; sum.style.fontFamily='monospace'; sum.style.fontSize='12px'; sum.textContent=String(x.summary);
-    item.appendChild(tm); item.appendChild(sum); el.appendChild(item);
+    item.appendChild(tm); item.appendChild(sum);
+    item.setAttribute('aria-label', String(x.time)+' · '+String(x.action)+' · '+String(x.summary));
+    item.addEventListener('click',function(){loadH(i);});
+    el.appendChild(item);
   });
 }
 function loadH(i) {
@@ -659,6 +674,9 @@ function __sql_formatterRender(keys,rk,en){
 function __sql_formatterExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__sql_formatter_skip) return;
+    // 与本地历史（addToHistory）共用同一开关：未显式勾选「保存完整 SQL」时，不把 SQL 正文或结果摘要写入 TBKit.history。
+    var histCb=document.getElementById('saveSqlHistory');
+    if(histCb && !histCb.checked) return;
     var snap=__sql_formatterSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;

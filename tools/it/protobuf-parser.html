@@ -253,8 +253,18 @@ function tokenizeProto(src){
     const c = src[i];
     if(isWs(c)){ i++; continue; }
     if(c === '/' && src[i+1] === '/'){ while(i<src.length && src[i] !== '\n') i++; continue; }
-    if(c === '/' && src[i+1] === '*'){ i+=2; while(i<src.length && !(src[i] === '*' && src[i+1] === '/')) i++; i+=2; continue; }
-    if(c === '"' || c === '\''){ const q=c; let s=++i; while(i<src.length && src[i] !== q){ if(src[i] === '\\') i++; i++; } tokens.push({t:'str',v:src.slice(s,i)}); i++; continue; }
+    if(c === '/' && src[i+1] === '*'){
+      i+=2; let closed=false;
+      while(i<src.length){ if(src[i] === '*' && src[i+1] === '/'){ closed=true; i+=2; break; } i++; }
+      if(!closed) throw new Error('块注释未闭合（缺少 */）');
+      continue;
+    }
+    if(c === '"' || c === '\''){
+      const q=c; let s=++i;
+      while(i<src.length && src[i] !== q){ if(src[i] === '\\') i++; i++; }
+      if(i >= src.length || src[i] !== q){ const ln = src.slice(0, s).split('\n').length; throw new Error('字符串未闭合（第 ' + ln + ' 行，缺少 ' + q + '）'); }
+      tokens.push({t:'str',v:src.slice(s,i)}); i++; continue;
+    }
     if(isName(c)){ let s=i; while(i<src.length && isName(src[i])) i++; tokens.push({t:'name',v:src.slice(s,i)}); continue; }
     if('()[]{};,=<>.'.includes(c)){ tokens.push({t:'punct',v:c}); i++; continue; }
     tokens.push({t:'punct',v:c}); i++;

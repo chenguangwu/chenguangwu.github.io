@@ -258,13 +258,13 @@ print(area(2))</textarea>
 const SAMPLE = 'def fibonacci(n):\n    """Generate Fibonacci sequence."""\n    a, b = 0, 1\n    result = []\n    for i in range(n):\n        result.append(a)\n        a, b = b, a + b\n    return result\n\nclass Calculator:\n    def __init__(self):\n        self.history = []\n\n    def add(self, x, y):\n        return x + y\n\nif __name__ == "__main__":\n    calc = Calculator()\n    print(calc.add(1, 2))\n    print(fibonacci(10))';
 const IND = () => { const v = document.getElementById('indent').value; return v === 'tab' ? '\t' : ' '.repeat(parseInt(v)); };
 function pythonScanLine(line, state){
-  // 返回 {code: 可参与括号/块判断的代码, state:{inTriple,tripleCh}}
-  let i=0, code='', inTriple=state.inTriple, tripleCh=state.tripleCh;
+  // 返回 {code: 可参与括号/块判断的代码, state:{inTriple,tripleCh}, openStr: 普通引号字符串未闭合}
+  let i=0, code='', inTriple=state.inTriple, tripleCh=state.tripleCh, openStr=false;
   const n=line.length;
   while(i<n){
     if(inTriple){
       const p=line.indexOf(tripleCh,i);
-      if(p<0){ return {code:code,state:{inTriple:true,tripleCh:tripleCh}}; }
+      if(p<0){ return {code:code,state:{inTriple:true,tripleCh:tripleCh},openStr:false}; }
       i=p+tripleCh.length; inTriple=false;
       continue;
     }
@@ -274,20 +274,21 @@ function pythonScanLine(line, state){
       if(line.substr(i,3)===c+c+c){
         tripleCh=c+c+c; inTriple=true; i+=3;
         const p=line.indexOf(tripleCh,i);
-        if(p<0) return {code:code,state:{inTriple:true,tripleCh:tripleCh}};
+        if(p<0) return {code:code,state:{inTriple:true,tripleCh:tripleCh},openStr:false};
         i=p+3; inTriple=false; continue;
       }
-      const q=c; i++;
+      const q=c; i++; let closed=false;
       while(i<n){
         if(line.charAt(i)==='\\'){ i+=2; continue; }
-        if(line.charAt(i)===q){ i++; break; }
+        if(line.charAt(i)===q){ i++; closed=true; break; }
         i++;
       }
+      if(!closed) openStr=true;
       continue;
     }
     code+=c; i++;
   }
-  return {code:code,state:{inTriple:inTriple,tripleCh:tripleCh}};
+  return {code:code,state:{inTriple:inTriple,tripleCh:tripleCh},openStr:openStr};
 }
 function formatPython(){
   setErr('');
@@ -296,9 +297,17 @@ function formatPython(){
     const out = [];
     const indStack = [0];
     let prevBlank = false;
-    let inTriple = false, tripleCh = '';
+    let inTriple = false, tripleCh = '', inCont = false;
     const expand = s => s.replace(/\t/g, '    ');
     for(const raw of lines){
+      if(inCont){
+        // 反斜杠/未闭合普通字符串的续行：后续物理行属于字符串字面量内容，
+        // 首尾空白都是字符串值的一部分，必须逐字节保留，不能 trim 或重排缩进。
+        out.push(raw);
+        const s2 = pythonScanLine(raw, {inTriple:false, tripleCh:''});
+        inCont = s2.openStr && !s2.state.inTriple;
+        continue;
+      }
       if(inTriple){
         // 三引号字符串的每个物理行都是字符串值的一部分（含缩进与空行），必须逐字节保留；
         // 重新缩进会改变 s 的实际内容（能编译但值不同）。
@@ -317,8 +326,9 @@ function formatPython(){
       const depth = indStack.length - 1;
       const content = raw.trim();
       out.push(IND().repeat(depth) + content);
-      const tm = content.match(/('''|""")/);
-      if(tm && content.split(tm[1]).length < 3){ inTriple = true; tripleCh = tm[1]; }
+      const scan = pythonScanLine(content, {inTriple, tripleCh});
+      inTriple = scan.state.inTriple; tripleCh = scan.state.tripleCh;
+      inCont = scan.openStr;
     }
     setOut(out.join('\n'));
     setErr('✅ 格式化成功');
@@ -341,8 +351,11 @@ function minifyPython(){
       const trimmed = line.trim();
       if(trimmed === ''){ if(!prevBlank){ out.push(''); prevBlank = true; } continue; }
       prevBlank = false;
-      // 保留行首缩进（Python 块结构依赖缩进），仅去掉行尾空白
-      out.push(line.replace(/\s+$/,'').replace(/\t/g,'    '));
+      // 保留行首缩进（Python 块结构依赖缩进），仅去掉行尾空白；
+      // Tab 只在行首缩进部分展开，字符串/注释/字面量内的实际制表符原样保留。
+      const lead = line.match(/^[ \t]*/)[0];
+      const rest = line.slice(lead.length).replace(/\s+$/,'');
+      out.push(lead.replace(/\t/g,'    ') + rest);
     }
     setOut(out.join('\n'));
     setErr('✅ 压缩成功（保留物理行与块缩进以维持语义）');
