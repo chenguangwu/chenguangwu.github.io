@@ -339,7 +339,7 @@ function calc(){
     return;
   }
   var period=pv.v, safety=sv.v;
-  var totalLiquid=0, totalCount=0, totalPacks=0;
+  var totalLiquid=0, countByUnit={}, totalPacks=0;
   var html = '<thead><tr><th>用品</th><th>估算基准</th><th>单位消耗</th><th>周期用量</th><th>含安全库存</th><th>建议采购</th></tr></thead><tbody>';
 
   SUPPLIES.forEach(function(s){
@@ -348,7 +348,7 @@ function calc(){
     else if(s.basis==='person'){baseVal=personCount;baseLabel='按 '+personCount+' 人';}
     else {baseVal=area;baseLabel='按 '+area+' ㎡';}
     var dailyUse = baseVal * s.rate * freq;
-    if(s.unit==='ml') totalLiquid+=dailyUse; else totalCount+=dailyUse;
+    if(s.unit==='ml') totalLiquid+=dailyUse; else { countByUnit[s.unit]=(countByUnit[s.unit]||0)+dailyUse; }
     var periodUse = dailyUse * period;
     var safetyStock = dailyUse * safety;
     var totalNeed = periodUse + safetyStock;
@@ -370,8 +370,12 @@ function calc(){
   var items = SUPPLIES.length;
   var topItem = SUPPLIES[0];
   var topDaily = area * topItem.rate * freq;
+  var countCards='';
+  ['个','块','双'].forEach(function(u){
+    if(countByUnit[u]) countCards+='<div class="stat-card"><div class="v">' + Math.round(countByUnit[u]) + ' ' + u + '</div><div class="l">计数类日耗（按单位分别汇总）</div></div>';
+  });
   document.getElementById('statGrid').innerHTML='<div class="stat-card"><div class="v">' + Math.round(totalLiquid) + ' ml</div><div class="l">液体类日耗（不与个数相加）</div></div>' +
-    '<div class="stat-card"><div class="v">' + Math.round(totalCount) + ' 件</div><div class="l">计数类日耗（个/块/双）</div></div>' +
+    countCards +
     '<div class="stat-card"><div class="v">' + totalPacks + ' 件</div><div class="l">建议采购包装件数</div></div>' +
     '<div class="stat-card"><div class="v">' + period + ' 天</div><div class="l">统计周期</div></div>';
 }
