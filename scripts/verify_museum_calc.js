@@ -511,21 +511,7 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [{
-  "slug": "museum/visitor-route",
-  "inputs": {"nodeInput":"入口,__proto__,出口"},
-  "clicks": ["syncNodes();document.getElementById('startNode').value='入口';document.getElementById('endNode').value='出口';compute();"],
-  "expect": ["没有可达路径"],
-  "ref": "节点名为 __proto__ 时，旧实现用普通对象做图键会碰撞原型；改用无原型映射后应正常提示无可达路径而不是报错或污染图。"
-},
-{
-  "slug": "museum/visitor-route",
-  "inputs": {"nodeInput":"入口,青铜馆,书画馆,玉器馆,临展馆,出口"},
-  "clicks": ["syncNodes();document.getElementById('startNode').value='入口';document.getElementById('endNode').value='临展馆';document.getElementById('waypoints').value='书画馆,玉器馆';compute();"],
-  "expect": ["总距离", "临展馆"],
-  "ref": "专题线预设节点改名后，syncNodes 按索引迁移通道，起终点与必看节点均有效并输出总距离；旧实现预设只 compute 不重建节点/通道，可能提示选择起终点或不可达。"
-},
-];
+  let pass = 0; const fails = [];
   for (const c of cases) {
     try {
       const r = await runCase(c);

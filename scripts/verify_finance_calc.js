@@ -944,6 +944,27 @@ const CASES = [
     ref: "小数年限 5.5 年：旧实现 parseInt 静默截断为 5 年、照常给出结果；现要求 1–100 整数年并提示。默认 5 年 ⇒ 不命中。",
   },
   {
+    slug: "finance/depreciation-calculator",
+    inputs: {},
+    clicks: ["try{['cost','salvage','life','totalUnits','yearUnits'].forEach(function(id){document.getElementById(id).value='';});calc();document.getElementById('cost').value='10000';document.getElementById('salvage').value='1000';document.getElementById('life').value='5';document.getElementById('totalUnits').value='10000';document.getElementById('yearUnits').value='3000,2500,2000,1500,1000';calc();var ct2=document.getElementById('compareTable');var ok=!!ct2&&ct2.innerHTML.indexOf('第1年')>=0&&ct2.innerHTML.indexOf('1,800')>=0;document.getElementById('__tbProbe').textContent='DEPCLR '+(ok?'OK':'BAD ct2='+!!ct2);}catch(e){document.getElementById('__tbProbe').textContent='DEPCLR ERR '+e.message;}"],
+    expect: ["DEPCLR OK"],
+    ref: "C片 空态不得销毁对比表节点：旧实现把 #compareBox.innerHTML 整体替换成提示段，#compareTable 子节点被移除；再次合法输入时取 null 抛错、无法恢复。修复后空态只写 #compareTable 内部提示、保留容器；清空后再回填合法值，对比表仍正常渲染，直线法首年 = (10000−1000)/5 = **1,800**。默认态不执行清空 ⇒ 零逃生。",
+  },
+  {
+    slug: "finance/depreciation-calculator",
+    inputs: { cost: "10000", salvage: "1000", life: "5", totalUnits: "-1000", yearUnits: "3000,2500,2000,1500,1000" },
+    clicks: ["calc();var h=String(document.getElementById('stats').innerHTML);var t=String(document.getElementById('compareTable').innerHTML);var ok=h.indexOf('总工作量不能为负数')>=0&&t.indexOf('工作量法')<0;document.getElementById('__tbProbe').textContent='DEPNEG '+(ok?'OK':'BAD');"],
+    expect: ["DEPNEG OK"],
+    ref: "C片 总工作量为负须区分空值并提示：旧实现 parseFloat||0 把负数兜成 0，工作量法直接隐藏且无任何提示。修复后负总工作量在 stats 提示「总工作量不能为负数」，对比表不出现工作量法列。留空仍是合法的「不使用工作量法」。默认 totalUnits=10000 为正 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/depreciation-calculator",
+    inputs: { cost: "10000", salvage: "1000", life: "5", totalUnits: "10000", yearUnits: "5000,5000,5000,5000,5000" },
+    clicks: ["var csv='';ToolBox.downloadText=function(n,c){csv=String(c);};exportCSV();var ok=csv.indexOf('当年工作量')>=0&&csv.indexOf('截封顶')>=0&&csv.indexOf('5000')>=0;document.getElementById('__tbProbe').textContent='DEPCSV '+(ok?'OK':'BAD '+csv);"],
+    expect: ["DEPCSV OK"],
+    ref: "C片 明细 CSV 须带各年原始工作量与截断警告：5 年各 5000 合计 25000 > 总工作量 10000，单位折旧 = 9000/10000 = 0.9，前两年各 4500 提满 9000，其后截为 0（overflow）。导出表头含「当年工作量」列、逐行回显 5000，末行备注写明超总量已截封顶；旧导出只有折旧/净值、无工作量列与警告。默认 yearUnits 合计 10000 不超额 ⇒ 不命中备注行。",
+  },
+  {
     slug: "finance/break-even-calculator",
     inputs: { price: "10", vc: "6", fc: "10000" },
     expect: ["2500 盈亏平衡销量(件)"],
@@ -2321,6 +2342,20 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ["0.00 每万分兑换价值（元）"],
     ref: "第705批口径：商品价值 0 是合法输入（零价值赠品），不再拦截；净价值 0、每万分价值 0.00，并给「偏亏」参考分级。默认 20 元 ⇒ 20.00，不命中。",
+  },
+  {
+    slug: "finance/points-redemption-value",
+    inputs: { pts: "10000", val: "20", fee: "0", pts2: "8000", val2: "15", fee2: "0" },
+    clicks: ["var __rows=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{bar:function(){},line:function(){}},matrix:{table:function(sel,cfg){__rows=cfg.rows;}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};calcTool();var flat=__rows.map(function(r){return r.join('|');}).join(';;');var ok=flat.indexOf('方案A 积分数（分）|10000')>=0&&flat.indexOf('方案A 商品现金价值（元）|20.00')>=0&&flat.indexOf('方案A 需加钱换购（元）|0.00')>=0&&flat.indexOf('方案A 净得价值（扣除加钱，元）|20.00')>=0&&flat.indexOf('方案B 积分数（分）|8000')>=0&&flat.indexOf('方案B 商品现金价值（元）|15.00')>=0&&flat.indexOf('方案B 需加钱换购（元）|0.00')>=0&&flat.indexOf('方案B 净得价值（扣除加钱，元）|15.00')>=0&&flat.indexOf('方案B 每万分兑换价值（元）|18.75')>=0&&flat.indexOf('方案B − 方案A 每万分差额（元）|-1.25')>=0;document.getElementById('__tbProbe').textContent='PTSB '+(ok?'OK':'BAD '+flat);"],
+    expect: ["PTSB OK"],
+    ref: "C片 积分兑换对比明细补齐 A/B 原始参数：A 10000 分/20 元/加钱 0/净得 20.00；B 8000 分/15 元/加钱 0/净得 15.00。独立复算：A 每万分 = 20÷10000×10000 = 20.00；B 每万分 = 15÷8000×10000 = **18.75**；差额 = 18.75−20.00 = **−1.25**。旧表只出每万分价值/差额，缺双方积分、商品价值、加钱、净得 ⇒ 上述行不命中。",
+  },
+  {
+    slug: "finance/points-redemption-value",
+    inputs: { pts: "20000", val: "25", fee: "5" },
+    clicks: ["var __rows=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{bar:function(){},line:function(){}},matrix:{table:function(sel,cfg){__rows=cfg.rows;}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};calcTool();var flat=__rows.map(function(r){return r.join('|');}).join(';;');var ok=flat.indexOf('方案A 积分数（分）|20000')>=0&&flat.indexOf('方案A 商品现金价值（元）|25.00')>=0&&flat.indexOf('方案A 需加钱换购（元）|5.00')>=0&&flat.indexOf('方案A 净得价值（扣除加钱，元）|20.00')>=0&&flat.indexOf('方案A 每万分兑换价值（元）|10.00')>=0&&flat.indexOf('方案B')<0;document.getElementById('__tbProbe').textContent='PTSA '+(ok?'OK':'BAD '+flat);"],
+    expect: ["PTSA OK"],
+    ref: "C片 无 B 方案时明细表只列 A 原始参数（积分 20000、价值 25.00、加钱 5.00、净得 20.00、每万分 10.00），不输出 B 比较行。独立复算：净得 = 25−5 = 20.00；每万分 = 20÷20000×10000 = **10.00**。旧表缺 A 积分/价值/加钱/净得行 ⇒ 不命中；默认 10000/20/0 数值不同。",
   },
   {
     slug: "finance/salary-calculator",

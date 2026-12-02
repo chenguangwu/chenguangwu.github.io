@@ -134,13 +134,13 @@
      <h2 data-zh="🎚️ 检测（超声/磁粉/水压）服务">🎚️ Weld Inspection</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="超声灵敏度/磁粉等级/水压">Composite non-destructive rating for pressure vessels: scores UT sensitivity, MT indication grade and hydrostatic test pressure multiple.</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">判定规则：超声 / 磁粉 / 水压三项实测值分别与标准阈值比较（≤ / ≥ / 区间），三项全部合格方为综合合格</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">判定规则：超声 / 磁粉 / 水压三项实测值分别与本页示例阈值比较（≤ / ≥ / 区间）；三项均有有效数据且全部达到示例阈值，才给出“合格”自检结论。实际阈值须按设备类别、标准版本与试验条件确定。</div>
   <div class="formula-desc">本页把三项实测值与固定阈值逐项比较，仅供自检，不生成检测报告、不作验收依据；纯前端运行，数据不上传。</div>
 </div>
 
-<div class="input-row"><div><label for="v1">超声检测灵敏度 (Φmm)</label><input type="number" id="v1" value="1.5" step="any" style="font-size:16px;" oninput="calc()" placeholder="如 1.5"><span style="font-size:12px;color:var(--text-muted);display:block;margin-top:2px;">GB/T 11345 超声灵敏度≤Φ2mm</span></div></div>
-<div class="input-row"><div><label for="v2">磁粉检测等级 (级)</label><select id="v2" style="font-size:16px;" onchange="calc()"><option value="1">I级</option><option value="2">II级</option><option value="3">III级</option><option value="4">IV级</option></select><span style="font-size:12px;color:var(--text-muted);display:block;margin-top:2px;">GB/T 15822 磁粉≤II级</span></div></div>
-<div class="input-row"><div><label for="v3">水压试验压力 (倍)</label><input type="number" id="v3" value="1.6" step="any" style="font-size:16px;" oninput="calc()" placeholder="如 1.6"><span style="font-size:12px;color:var(--text-muted);display:block;margin-top:2px;">GB/T 13927 水压≥1.5倍设计压力</span></div></div>
+<div class="input-row"><div><label for="v1">超声检测灵敏度 (Φmm)</label><input type="number" id="v1" value="1.5" step="any" style="font-size:16px;" oninput="calc()" placeholder="如 1.5"><span style="font-size:12px;color:var(--text-muted);display:block;margin-top:2px;">本页示例：超声灵敏度≤Φ2mm（实际按 GB/T 11345 验收等级）</span></div></div>
+<div class="input-row"><div><label for="v2">磁粉检测等级 (级)</label><select id="v2" style="font-size:16px;" onchange="calc()"><option value="1">I级</option><option value="2">II级</option><option value="3">III级</option><option value="4">IV级</option></select><span style="font-size:12px;color:var(--text-muted);display:block;margin-top:2px;">本页示例：磁粉≤II级（实际按 GB/T 15822 验收等级）</span></div></div>
+<div class="input-row"><div><label for="v3">水压试验压力 (倍)</label><input type="number" id="v3" value="1.6" step="any" style="font-size:16px;" oninput="calc()" placeholder="如 1.6"><span style="font-size:12px;color:var(--text-muted);display:block;margin-top:2px;">本页示例：水压≥1.5倍设计压力（实际按 GB/T 13927 与试验条件）</span></div></div>
     <div class="toolbar">
       <div id="detector_water_pressure_1Presets"></div><button type="button" class="btn primary" onclick="calc()">检测判定</button><button class="btn" type="button" onclick="__detector_water_pressure_1Export()">导出明细 CSV</button>
       <button type="button" class="btn" onclick="copyReport()">复制报告</button>
@@ -222,25 +222,36 @@
 
 const stdItems=[{name:"超声检测灵敏度",unit:"Φmm",id:"v1",op:"<=",threshold:2,stdDesc:"≤2Φmm"},{name:"磁粉检测等级",unit:"级",id:"v2",op:"<=",threshold:2,stdDesc:"≤2级"},{name:"水压试验压力",unit:"倍",id:"v3",op:">=",threshold:1.5,stdDesc:"≥1.5倍"}];
 function calc(){
- var allPass=true;
+ var allPass=true, allValid=true, hasInvalid=false, hasPending=false;
  var html='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px;">';
- html+='<tr style="background:var(--th-bg);"><th style="padding:8px;text-align:left;border:1px solid var(--border);">检测项目</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">实测值</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">标准要求</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">判定</th></tr>';
+ html+='<tr style="background:var(--th-bg);"><th style="padding:8px;text-align:left;border:1px solid var(--border);">检测项目</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">实测值</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">本页示例阈值</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">判定</th></tr>';
  stdItems.forEach(function(item){
-  var val=parseFloat(document.getElementById(item.id).value)||0;
+  var el=document.getElementById(item.id);
+  var raw=String(el&&el.value==null?'':el.value).trim();
+  var val=parseFloat(raw);
+  var pending=(raw==='');
+  var invalid=(!pending&&(!isFinite(val)||val<=0));
   var pass=false;
-  if(item.op==="<="){pass=val<=item.threshold;}
-  else if(item.op===">="){pass=val>=item.threshold;}
-  else if(item.op==="range"){pass=val>=item.threshold[0]&&val<=item.threshold[1];}
+  if(!pending&&!invalid){
+    if(item.op==="<="){pass=val<=item.threshold;}
+    else if(item.op===">="){pass=val>=item.threshold;}
+    else if(item.op==="range"){pass=val>=item.threshold[0]&&val<=item.threshold[1];}
+  }
+  if(pending){hasPending=true;allValid=false;}
+  if(invalid){hasInvalid=true;allValid=false;}
   if(!pass){allPass=false;}
-  var pc=pass?"var(--success)":"var(--danger)";var pt=pass?"合格":"不合格";
-  html+='<tr><td style="padding:8px;border:1px solid var(--border);">'+item.name+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);">'+val+' '+item.unit+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);">'+item.stdDesc+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);color:'+pc+';font-weight:600;">'+pt+'</td></tr>';
+  var pc=pending?"var(--text-muted)":(invalid?"var(--danger)":(pass?"var(--success)":"var(--danger)"));
+  var pt=pending?"待检测":(invalid?"无效值":(pass?"合格":"不合格"));
+  var shown=pending?"未填写":(invalid?raw+' '+item.unit:val+' '+item.unit);
+  html+='<tr><td style="padding:8px;border:1px solid var(--border);">'+item.name+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);">'+shown+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);">'+item.stdDesc+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);color:'+pc+';font-weight:600;">'+pt+'</td></tr>';
  });
  html+='</table>';
- var oc=allPass?"var(--success)":"var(--danger)";
- var ot=allPass?"✅ 综合判定：合格":"❌ 综合判定：不合格";
+ var oc=allValid&&allPass?"var(--success)":(allValid?"var(--danger)":"var(--text-muted)");
+ var ot=!allValid?("⚪ 综合判定："+(hasInvalid?"存在无效检测值，须重新检测":"待完成全部检测项目")+"（"+ (hasPending?"尚有项目未填写":"") + (hasPending&&hasInvalid?"，":"") + (hasInvalid?"有项目取值无效":"") +"）"):(allPass?"✅ 综合判定：合格":"❌ 综合判定：不合格");
  html+='<p style="font-size:18px;font-weight:700;color:'+oc+';text-align:center;padding:12px;background:var(--result-bg);border-radius:8px;">'+ot+'</p>';
- if(allPass){html+='<p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">所有检测项目均符合标准要求，结果仅供自检，不作为验收依据</p>';}
- else{html+='<p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">部分项目不符合标准要求，请整改后重新检测</p>';}
+ if(allValid&&allPass){html+='<p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">三项均达到本页示例阈值，仅供自检，不作为验收依据；实际验收须按设备类别、标准版本与试验条件判定。</p>';}
+ else if(allValid){html+='<p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">存在未达到本页示例阈值的项目，请按适用标准复核并整改后重新检测。</p>';}
+ else{html+='<p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">未完成或存在无效值的项目不能判为合格；请补齐有效检测数据后再综合判定。</p>';}
  const __g1=html;document.getElementById("res").innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyReport(){ToolBox.copyText(document.getElementById("res").innerText, i18nText('msg457'));}

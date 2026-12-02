@@ -151,6 +151,27 @@ const CASES = [
   "clicks": ["stops=[{name:'A',dur:0,distance:100,drive:20},{name:'B',dur:0,distance:0,drive:0}];renderStops();document.getElementById('departTime').value='08:00';document.getElementById('avgSpeed').value='30';document.getElementById('bufferMin').value='5';calc();"],
   "expect": ["08:25", "已填逐段预计行驶分钟的路段优先用你的估时"],
   "ref": "逐段估时：A→B 段距离 100km、预计行驶填 20 分钟，虽 30km/h 理论需 200 分钟，仍按 20+5 缓冲 ⇒ 08:00 出发 08:25 到达；旧版固定按距离/30 估算得 11:25。默认路线无 drive 值不命中。"
+},
+{
+  "slug": "wedding/wedding-car-route",
+  "inputs": {"departTime":"00:00","carCount":"6","avgSpeed":"30","bufferMin":"0"},
+  "clicks": ["stops=[{name:'A',dur:0,distance:10,drive:0},{name:'B',dur:0,distance:0,drive:0}];renderStops();calc();"],
+  "expect": ["00:20", "到达时间"],
+  "ref": "午夜出发（RL）：00:00 是合法时间，旧版 __D 把 departTime 当分母、parseFloat('00:00')=0 直接拦截；现应正常算出 20 分钟后的 00:20。"
+},
+{
+  "slug": "wedding/wedding-car-route",
+  "inputs": {},
+  "clicks": ["var __ft=formatTime(1439.6);var __fd=formatDuration(119.6);document.getElementById('result').innerHTML='<p>'+__ft+'|'+__fd+'</p>';"],
+  "expect": ["00:00（第2天）", "2时0分"],
+  "ref": "跨日取整：1439.6 分钟旧版先按 floor 取日、再 round 分钟，显示 00:00 却漏掉第2天；119.6 分钟旧版显示 1时60分。现先四舍五入总分钟再拆分。"
+},
+{
+  "slug": "wedding/wedding-car-route",
+  "inputs": {"departTime":"08:00","carCount":"6","avgSpeed":"30","bufferMin":"5"},
+  "clicks": ["stops=[{name:'A',dur:0,distance:60,drive:0},{name:'B',dur:0,distance:0,drive:0}];renderStops();calc();updateStop(0,'distance','30');"],
+  "expect": ["09:05"],
+  "ref": "节点编辑即时重算：A→B 从 60km 改为 30km 后，旧版只改 stops 不重算，时间轴仍是 10:05；现在 updateStop 调 calc，应变为 08:00+60分+5分=09:05。"
 }
 ];
 async function main() {

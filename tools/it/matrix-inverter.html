@@ -245,13 +245,18 @@ function build(){
   html+='</div></div>';
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('inputArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('inputArea').innerHTML=__h0;
 }
+var __matrix_inverterBlockRec=false;
 function getM(n){
   const m=[];
   for(let i=0;i<n;i++){
     m.push([]);
     for(let j=0;j<n;j++){
-      const v=parseFloat(document.getElementById('a'+(i*n+j)).value);
-      m[i].push(isNaN(v)?0:v);
+      const el=document.getElementById('a'+(i*n+j));
+      if(!el) throw new Error('矩阵单元格缺失，请重新选择矩阵尺寸');
+      const raw=el.value==null?'':String(el.value).trim();
+      if(raw===''||!isFinite(Number(raw))){ el.style.borderColor='var(--danger)'; throw new Error('单元格 A['+(i+1)+']['+(j+1)+'] 不能为空或非数字'); }
+      el.style.borderColor='';
+      m[i].push(Number(raw));
     }
   }
   return m;
@@ -325,7 +330,13 @@ function inverse(A){
 }
 function calculate(){
   const n=+document.getElementById('size').value;
-  const A=getM(n);
+  let A;
+  try{ A=getM(n); }catch(e){
+    __matrix_inverterBlockRec=true;
+    document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠️ '+e.message+'</p>';
+    return;
+  }
+  __matrix_inverterBlockRec=false;
   const d=det(A);
   const res=inverse(A);
   let html='<p data-zh="行列式 |A| = '+fmt(d)+'"><strong>Determinant |A| = </strong><span style="color:var(--primary);font-weight:700">'+fmt(d)+'</span></p>';
@@ -447,6 +458,7 @@ function __matrix_inverterRender(keys,rk,en){
 function __matrix_inverterExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__matrix_inverter_skip) return;
+    if (__matrix_inverterBlockRec) return;
     var snap=__matrix_inverterSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -487,10 +499,17 @@ function __matrix_inverterExport(){
 }
 function __matrix_inverterPresets(){
     if (typeof TBKit === 'undefined') return;
+    function __ivApplyPreset(p){
+        var sv=document.getElementById('size');
+        if(p.values && Object.prototype.hasOwnProperty.call(p.values,'size')) sv.value=p.values.size;
+        build();
+        for(var k in p.values){ if(k==='size') continue; var el=document.getElementById(k); if(el) el.value=p.values[k]; }
+        calculate();
+    }
     TBKit.preset.bar('#matrix_inverterPresets',[{label:'默认参数',labelEn:'Default',values:{'size':'2'}},
   {"label":"2×2 例一","labelEn":"2x2 ex1","values":{"size":"2","a0":"1","a1":"2","a2":"3","a3":"4"}},
   {"label":"2×2 例二","labelEn":"2x2 ex2","values":{"size":"2","a0":"2","a1":"0","a2":"0","a3":"3"}},
-  {"label":"2×2 例三","labelEn":"2x2 ex3","values":{"size":"2","a0":"4","a1":"1","a2":"2","a3":"0"}}],function(){ calculate(); });
+  {"label":"2×2 例三","labelEn":"2x2 ex3","values":{"size":"2","a0":"4","a1":"1","a2":"2","a3":"0"}}],__ivApplyPreset);
 }
 var __matrix_inverter_f0=(typeof calculate==='function')?calculate:null;
 if(__matrix_inverter_f0){
