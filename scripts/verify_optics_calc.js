@@ -122,6 +122,10 @@ const CASES = [
     inputs: { f1: "12", f2: "18", d: "3" },
     expect: ["8.000"],
     ref: "1/F=1/12+1/18−3/(12×18)=0.0833+0.0556−0.01389=0.125 → F=8.000 cm" },
+  { slug: "optics/separated-lenses-focal",
+    inputs: { f1: "12", f2: "18", d: "-3" },
+    expect: ["间距 d 为两镜物理间距"],
+    ref: "d=-3 旧版接受负数参与组合焦距；物理间距须 ≥0，负值不代表可实现的分离间距，现中止提示。" },
 
   { slug: "optics/single-slit-diffraction",
     inputs: { a: "2e-4", lam: "450e-9", m: "1" },
