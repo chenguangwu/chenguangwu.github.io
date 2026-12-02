@@ -27,3 +27,7 @@
 
 - 第3项：`tools/clinical-nursing/ostomy-bag-timing.html:201-206,516-542`，英文复制未输出用户选择的检查百分比和非渗漏预测限制；中文复制包含两者，页面、复制与记录并未统一。
 - 第5项：`tools/clinical-nursing/cold-compress-timer.html:184-187,328-354,363-390,460-472`，暂停后修改任一医嘱字段直接执行 `calc()` 并重置剩余时间，未调用部位、敏感度使用的确认，已用进度被清除。
+
+## 补充复核发现（固定快照 e8a036e0）
+
+- 气切换药回放 `tools/clinical-nursing/tracheostomy-dressing.html:515-533` 未恢复历史计划日期，`:309-321` 以当天重新生成；跨日时与原记录不一致，详见同目录原卡。临床计划需专业核验。
