@@ -7173,6 +7173,30 @@ const CASES = [
     ref: "N65 残留：部分 Windows 10 Mobile 浏览器 UA 同时带 `Windows Phone 10.0` 与 `Windows NT 10.0`；parseOS 原按 NT 10 优先匹配 ⇒ 误报 Windows 10/11（桌面系统）。修复后 Windows Phone 判定前置。expect 取识别结果区的「系统：Windows Phone」，旧实现该串不存在（为「系统：Windows 10/11」）；默认示例 UA 不含 Windows Phone，不命中。",
   },
   {
+    slug: "it/user-agent-parser",
+    // p8b 卡26：含 Chrome/ 标记的 Googlebot 智能手机 UA，爬虫判定必须先于 Chrome。
+    inputs: { uaInput: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 Googlebot/2.1 (+http://www.google.com/bot.html)" },
+    clicks: ["parse()"],
+    expect: ["Googlebot 2.1"],
+    ref: "p8b：Googlebot 智能手机 UA 同时含 Chrome/ 与 Googlebot/2.1；爬虫必须先于底层引擎判定，旧实现误报 Google Chrome。系统应为 Android 14；默认示例 UA 不含 Googlebot。",
+  },
+  {
+    slug: "it/user-agent-parser",
+    // p8b 卡26：CrOS 必须先于 Linux 判定。
+    inputs: { uaInput: "Mozilla/5.0 (X11; CrOS x86_64 15736.58.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" },
+    clicks: ["parse()"],
+    expect: ["系统：Chrome OS"],
+    ref: "p8b：CrOS UA 同时含 Linux 族 X11 标记与 CrOS；parseOS 须 CrOS 先于 Linux，旧实现误报 Linux。默认示例 UA 不含 CrOS。",
+  },
+  {
+    slug: "it/user-agent-parser",
+    // p8b 卡27：安卓 Edge 的 EdgA/ 须在 Chrome 之前识别。
+    inputs: { uaInput: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 EdgA/120.0.0.0" },
+    clicks: ["parse()"],
+    expect: ["Microsoft Edge 120.0.0.0"],
+    ref: "p8b：Android Edge UA 同时含 Chrome/ 与 EdgA/120.0.0.0；旧实现缺 EdgA/ 规则误报 Google Chrome。默认示例 UA 不含 EdgA。",
+  },
+  {
     slug: "it/regex-visualizer",
     inputs: { pattern: "a+" },
     clicks: ["render()"],

@@ -9,3 +9,9 @@
 ## 解决方案及验证
 
 明确各操作是否纳入历史；如支持恢复，记录操作类型及状态并执行对应动作。验证勾选前后、美化、压缩、校验、回填和导出，保留默认不保存原文的隐私边界。
+
+
+## 修复记录（2026-12-02）
+
+- 修复位点：为 doMinify/doValidate 补 Extras 包装入历史；快照记录 op（beautify/minify/validate），历史回填按 rec.op 调用对应动作，不再固定 doBeautify。保存原文仍受 saveXmlHistory 勾选开关控制。
+- 验证证据：node --check scripts/verify_it_calc.js 通过；user-agent-parser 定向用例 10/10、vim-cheatsheet 通过；xml-to-yaml/toml 受 harness DOMParser 桩限制与基线同为 4/18（非本次回归），纯函数路径留真机复核。

@@ -9,3 +9,9 @@
 ## 解决方案
 
 仅当解析结果存在文档类型时定位并保留顶层真实声明，识别过程中跳过注释、CDATA 和处理指令；验证声明前注释、无声明和内部子集等输入及美化、压缩输出。
+
+
+## 修复记录（2026-12-02）
+
+- 修复位点：删除对全文搜索 <!DOCTYPE 的 rawDoctype；改以解析文档的 doc.doctype 为准输出顶层真实声明，serializeDoctype 补 internalSubset。CDATA/注释/PI 内的同名字符串不再被提升为声明。harness DOMParser 桩不建模 doctype，DTD 往返留真机复核。
+- 验证证据：node --check scripts/verify_it_calc.js 通过；user-agent-parser 定向用例 10/10、vim-cheatsheet 通过；xml-to-yaml/toml 受 harness DOMParser 桩限制与基线同为 4/18（非本次回归），纯函数路径留真机复核。
