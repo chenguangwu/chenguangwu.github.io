@@ -19,3 +19,5 @@
 - **验证**：`node scripts/verify_it_calc.js it/ulid-generator` 3/3 通过（含新增 ULIDORD 探针断言旧的「顺序即生成顺序」表述已移除、同毫秒限制说明在位）。
 - **i18n**：第三层字典 `i18n/tools/en/it/ulid-generator.json` 同步更新对应条目。
 - **剩余限制**：未实现单调（monotonic）生成模式；时钟回拨与随机部分溢出的处理不在本卡范围。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

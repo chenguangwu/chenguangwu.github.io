@@ -13,3 +13,5 @@
   3. 移除空结果分支与最终结果区两处对整段 HTML 的 `Infinity/NaN → —` 扫描包裹，避免合法路径被改写。
 - **验证**：`node scripts/verify_it_calc.js it/sitemap-generator` 现有用例通过；新增 SMURL 探针断言 `escH` 不含 Infinity/NaN 替换、`escXml` 存在且 `<loc>` 走 `escXml(u)`。
 - **剩余限制**：含 `&`、非 ASCII 路径的真机浏览器展示/复制未逐项复核；该页无独立复制按钮，复制走代码块手动选取。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

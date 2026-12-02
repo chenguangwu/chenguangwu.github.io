@@ -21,3 +21,5 @@
   3. 在文档级绑定一次委派点击监听：命中 `.copy` 且位于 `#previewList` 内时，读取 `data-slug` 调 `copyText()`，数据经属性而非内联事件传递。
 - **验证**：`node scripts/verify_it_calc.js it/slugify` 7/7 通过；新增 SLUGESC 探针断言无 `escapeAttr`、无内联 `onclick="copyText`、存在 `data-slug` 与委派监听。双引号/单引号/反斜杠/尖括号在 `escH` 中均被转义，不截断属性。
 - **剩余限制**：复制走 `navigator.clipboard`，桩内未真机校验剪贴板回写；委派监听为文档级，与页面其它 `.copy` 按钮按 `#previewList` 作用域隔离。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

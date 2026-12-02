@@ -20,3 +20,5 @@
 - 证据/位点：copyResult() 开头取快照 var snapshot=lastDataURL；writeText 异步拒绝回调与同步 catch 均把 snapshot 传给 __stpFallbackCopy(snapshot)，避免拒绝前用户清空/改图导致回退框取空或取到新结果。
 - 验证：`node scripts/verify_design_calc.js` 全绿（含本批新增静态守卫）。
 - 剩余限制：无。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

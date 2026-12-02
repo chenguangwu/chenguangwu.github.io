@@ -19,3 +19,5 @@
 - 证据/位点：parseSTPDim 用 Number(raw)+Math.floor(n)!==n 做整数校验（非 parseInt 截断）；canvasExportError 做单边 16384 与总像素 2.68 亿上限；空 data 校验 /^data:image\/png;base64,/ 且长度 <100；失败路径 fail() 与输入监听均调用 __stpClearFallback() 清旧回退框。
 - 验证：`node scripts/verify_design_calc.js` 全绿（含本批新增静态守卫）。
 - 剩余限制：无。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

@@ -18,3 +18,5 @@
   4. 输入框 `input` 事件、`dialect`/`upperCase`/`indentSize` 的 `change` 事件均触发失效；载入示例、历史、清空同样失效。
   5. 格式化包装器仅在结果有效时才走历史扩展（extras），失败返回后不再记录/关联旧结果。
 - **验证**：`node scripts/verify_it_calc.js it/sql-formatter` 14/14 通过（含新增 SQLSTALE 探针：状态位、失效函数、复制守卫均在位）。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->
