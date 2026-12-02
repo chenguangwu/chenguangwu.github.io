@@ -81,7 +81,7 @@ input,select,textarea { width:100%;padding:8px 10px;border:1px solid var(--borde
 <!-- TOOLBOX-I18N-SCRIPT -->
 
 <meta name="title-en" content="Nutrition Calculator">
-<meta name="desc-en" content="Estimate meal calories and macronutrients from ingredient weights and Atwater factors">
+<meta name="desc-en" content="Estimate meal calories from recorded per-100g food values; Atwater factors are used only for macro energy shares">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/food/nutrition-calculator.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/food/nutrition-calculator.html">
@@ -356,7 +356,7 @@ let nutritionUndo = null;
 // 餐食清单本地草稿持久化（localStorage；不使用 Cookie/IndexedDB）
 const __NUTRI_KEY = 'tb_nutrition_items_v1';
 function __nutriSave(){
-  try { localStorage.setItem(__NUTRI_KEY, JSON.stringify(items)); } catch(e){}
+  try { localStorage.setItem(__NUTRI_KEY, JSON.stringify(items)); return true; } catch(e){ return false; }
 }
 function __nutriLoad(){
   try {
@@ -407,10 +407,10 @@ function addFood() {
   if (!grams || grams <= 0) { ToolBox.showToast(i18nText('toast.msg766')); return; }
   items.push({ name, grams, ...foods[name] });
   __nutriInvalidateUndo();
-  __nutriSave();
+  var __saved=__nutriSave();
   document.getElementById('grams').value = '';
   render();
-  ToolBox.showToast('已添加 ' + name);
+  ToolBox.showToast(__saved ? ('已添加 ' + name) : (__nutriEn()?'Save failed: local draft unavailable; entry kept only for this session.':'保存失败：本机草稿不可用，本次添加仅在当前会话显示'));
 }
 
 function confirmCustom() {
@@ -421,14 +421,14 @@ function confirmCustom() {
   const missing=ids.filter(function(p){ const el=document.getElementById(p[0]); return !el || String(el.value).trim()===''; });
   if(missing.length){ ToolBox.showToast((en?'Please fill in ':'请填写 ')+missing.map(function(p){return p[1];}).join(en?', ':'、')+(en?'. Unknown values cannot be treated as 0.':'；未知值不能按 0 计算')); const el=document.getElementById(missing[0][0]); if(el) el.focus(); return; }
   const nums=ids.map(function(p){ return Number(String(document.getElementById(p[0]).value).trim()); });
-  if(nums.some(function(n){ return !isFinite(n) || n<0; })){ ToolBox.showToast(en?'Weight and nutrients must be finite nonnegative numbers':'克数与营养素须为有限非负数'); return; }
+  if(nums.some(function(n){ return !isFinite(n) || n<0; })){ ToolBox.showToast(en?'Weight and nutrients must be finite nonnegative numbers':'克数与营养素须为有限非负数'); var __badIdx=nums.findIndex(function(n){return !isFinite(n)||n<0;}); if(__badIdx>=0){var __bel=document.getElementById(ids[__badIdx][0]); if(__bel)__bel.focus();} return; }
   const grams = nums[0], cal = nums[1], protein = nums[2], fat = nums[3], carb = nums[4];
   if(grams <= 0){ ToolBox.showToast(en?'Weight must be greater than 0 g':'克数必须大于 0 克'); document.getElementById('cGrams').focus(); return; }
   const macroSum = protein + fat + carb;
   if(macroSum > 100.5){ ToolBox.showToast(en?'Protein + fat + carbs cannot exceed 100 g per 100 g':'蛋白质+脂肪+碳水合计不能超过每 100g 的食物质量（当前 '+macroSum.toFixed(1)+'g）'); return; }
   items.push({ name, grams, cal, protein, fat, carb });
   __nutriInvalidateUndo();
-  __nutriSave();
+  var __savedC=__nutriSave();
   document.getElementById('customName').value = '';
   document.getElementById('cGrams').value = '';
   document.getElementById('cCal').value = '';
@@ -436,7 +436,7 @@ function confirmCustom() {
   document.getElementById('cFat').value = '';
   document.getElementById('cCarb').value = '';
   render();
-  ToolBox.showToast('已添加自定义 ' + name);
+  ToolBox.showToast(__savedC ? ('已添加自定义 ' + name) : (__nutriEn()?'Save failed: local draft unavailable; entry kept only for this session.':'保存失败：本机草稿不可用，本次添加仅在当前会话显示'));
 }
 
 function removeItem(i) {
