@@ -1255,6 +1255,8 @@
     S5.baseHexValid = true;
     $('c5BaseStatus').style.display = 'none';
     $('c5Out').style.opacity = '';
+    // 基色恢复合法后立即按新基色重算配色，避免旧色块保持正常外观直到手动生成。
+    renderSafe();
   }
   $('c5Base').addEventListener('input', function () { var c = hexToRgb(this.value); if (c) { setC5Base(c, true); } });
   $('c5BaseHex').addEventListener('input', function () {
