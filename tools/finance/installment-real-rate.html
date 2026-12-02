@@ -539,8 +539,15 @@ function __installment_real_rateExport(){
     var L=__irLast;
     function f2(x){ return (Math.round(x*100)/100).toFixed(2); }
     var lines=[ '期数,本金部分,手续费,本期还款' ];
+    // 尾期吸收本金/手续费的两位小数舍入余数，保证逐期相加与合计行一致。
+    var lastPrin=L.P - L.principalPer*(L.n-1);
+    var lastFee=L.totalFee - L.fee*(L.n-1);
     for(var t=1;t<=L.n;t++){
-        lines.push([t, f2(L.principalPer), f2(L.fee), f2(L.pmt)].join(','));
+        var isLast=t===L.n;
+        var prin=isLast?lastPrin:L.principalPer;
+        var fee=isLast?lastFee:L.fee;
+        var pmt=prin+fee;
+        lines.push([t, f2(prin), f2(fee), f2(pmt)].join(','));
     }
     lines.push(['合计', f2(L.P), f2(L.totalFee), f2(L.totalRepay)].join(','));
     try{ ToolBox.downloadText('installment-real-rate-detail.csv', lines.join('\n'), 'text/csv'); }catch(e){}
