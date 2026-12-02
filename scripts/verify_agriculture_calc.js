@@ -1999,7 +1999,11 @@ const CASES = [
 
   { slug: "agriculture/seed-germination-rate", inputs: { day1: "30", day2: "25", day3: "20", day4: "10", day5: "0", day6: "0", day7: "0" }, clicks: ["document.getElementById('result').innerHTML='<span class=grade-tag>当前高</span>';var o=__seed_germination_rateOutcome('种子质量评价：中等');document.getElementById('__tbProbe').textContent='OLDV '+o.verdict;"], expect: ["OLDV 中等"], ref: "复核失败：旧历史文本传参仍优先读当前 grade-tag；改为有 txt 时只从快照解析，当前结果才查 DOM。" },
   { slug: "agriculture/continuous-cropping-index", inputs: {}, clicks: ["var fs=globalThis.__tbFs,bad='';function has(p,a){return fs.readFileSync(process.cwd()+'/'+p,'utf8').indexOf(a)>=0;}if(has('i18n/tools/en/edu/assessor-27.json','Knowledge Audit / Gap Assessment Tool'))bad+='K';if(!has('tools/encode/encode-5.html','容量表查找（本页代码口径）'))bad+='Q';if(has('tools/encode/encode-5.html','版本封顶 40'))bad+='q';if(has('tools/accounting/analysis-cost-5.html','Theoretical maximum sales'))bad+='C';if(has('tools/banking/bond-current-yield.html','Math.max(c,1e-12)'))bad+='B';if(has('tools/statistics/probability-complement.html','补事件概率倒数'))bad+='P';document.getElementById('__tbProbe').textContent='BATCH3 '+(bad?'BAD:'+bad:'OK')"], expect: ["BATCH3 OK"], ref: "复核失败：知识管理英文名/二维码容量说明/成本英文/债券零票息/补事件标签统一。" },
-];
+  { slug:"agriculture/estimate-area-yield", clicks:["document.getElementById('area').value='0';var r=calc(true);document.getElementById('__tbProbe').textContent='YRET '+r;"], expect:["YRET false"], ref:"面积为 0 时主 calc 返回 false；旧包装只看 doSave 仍写 TBKit 历史。修复后无效主动计算不写历史。" },
+  { slug:"agriculture/estimate-area-density", clicks:["document.getElementById('area').value='0';var r=calc(true);document.getElementById('__tbProbe').textContent='DRET '+r;"], expect:["DRET false"], ref:"面积 0 时存栏无效，主 calc 返回 false；修复后包装不再写 TBKit 历史。" },
+  { slug:"agriculture/calculator-calc-ratio", inputs:{"nNeed":"1","pNeed":"1.0004","kNeed":"0","area":"1"}, expect:["2500:2501:0"], ref:"按输入 4 位小数放大：10000:10004:0 约分得 2500:2501:0；旧固定 ×1000 并取整得 1:1:0。" },
+  { slug:"agriculture/continuous-cropping-index", inputs:{}, clicks:["var fs=globalThis.__tbFs,b='';if(fs.readFileSync(process.cwd()+'/tools/agriculture/assessor-1.html','utf8').indexOf('实测可收总量')>=0)b+='A';if(fs.readFileSync(process.cwd()+'/guides/assessor-1-guide.html','utf8').indexOf('实测可收总量')>=0)b+='G';document.getElementById('__tbProbe').textContent='STRAW '+b;"], expect:["STRAW "], ref:"收获损失分母统一为核算总量；未分项由理论产量差额推算，不能称实测。" }
+];;
 
 // ---------------------------------------------------------------- main
 async function main() {

@@ -223,7 +223,7 @@ function calc(){
   var total=nFertKg+pFertKg+kFertKg;
   var cost=price===null?null:total*price;
   var npkRatio='-';
-  if(nNeed>0||pNeed>0||kNeed>0){npkRatio=npkRatioOf(nNeed,pNeed,kNeed);}
+  if(nNeed>0||pNeed>0||kNeed>0){npkRatio=(npkRatioApprox?'≈':'')+npkRatioOf(nNeed,pNeed,kNeed);}
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+nFertKg.toFixed(2)+'</div><div class="label">氮肥用量（kg）</div></div>'+
     '<div class="data-card"><div class="num">'+pFertKg.toFixed(2)+'</div><div class="label">磷肥用量（kg）</div></div>'+
@@ -240,15 +240,20 @@ function calc(){
 }
 function gcd(a,b){a=Math.round(Math.abs(a));b=Math.round(Math.abs(b));while(b){var t=b;b=a%b;a=t;}return a||1;}
 function decimals(x){var s=String(x);var i=s.indexOf('.');return i<0?0:Math.min(s.length-i-1,3);}
+var npkRatioApprox=false;
+function decimals(x){var s=String(x);var i=s.indexOf('.');return i<0?0:s.length-i-1;}
 function npkRatioOf(n,p,k){
-  // 以最小非零养分为基准归一，避免 0.0004 这类小比例被十进制位数上限截断成 0
-  var pos=[n,p,k].filter(function(v){return v>0;});
+  // 按输入小数位精确放大后约分：1 与 0.0004 → 10000:4 → 2500:1:0，不再按固定 1000 截断
+  var vals=[n,p,k];
+  var d=Math.max(decimals(n),decimals(p),decimals(k));
+  npkRatioApprox=false;
+  if(d>6){d=6;npkRatioApprox=true;}
+  var scale=Math.pow(10,d);
+  var ints=vals.map(function(v){return Math.round(v*scale);});
+  var pos=ints.filter(function(v){return v>0;});
   if(!pos.length)return '0:0:0';
-  var base=Math.min.apply(null,pos);
-  var ai=Math.round(n/base*1000),bi=Math.round(p/base*1000),ci=Math.round(k/base*1000);
-  var vals=[ai,bi,ci].filter(function(v){return v>0;});
-  var g=vals.reduce(function(a,b){return gcd(a,b);});
-  return (ai/g)+':'+(bi/g)+':'+(ci/g);
+  var g=pos.reduce(function(a,b){return gcd(a,b);});
+  return ints.map(function(v){return v/g;}).join(':');
 }
 function copyRes(){
   var text=document.getElementById('res').innerText;
