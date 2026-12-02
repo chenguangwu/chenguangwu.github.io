@@ -126,7 +126,7 @@
       "name": "小数能转进制吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "可以，按乘基取整法处理小数部分。"
+        "text": "暂不支持小数。本工具仅转换整数（可带负号），按 BigInt 大整数解析；含小数点、分数或非整数字符串都会被判为无效。"
       }
     },
     {
@@ -171,7 +171,7 @@
   <ul class="formula-list">
     <li><b>支持</b>：二进制、八进制、十进制、十六进制及自定义 2–36 进制。</li>
     <li><b>算法</b>：按权展开求和转十进制；除基取余转目标进制。</li>
-    <li><b>小数</b>：小数部分用乘基取整法，可能出现循环小数与精度截断。</li>
+    <li><b>范围</b>：仅支持整数（可带负号）；小数、分数暂不支持，含小数点会判为无效。</li>
     <li><b>注意</b>：负数需单独处理符号，超大数值应注意溢出与精度。</li>
   </ul>
 </div>
@@ -357,7 +357,7 @@
 <div class="dd-example"><div class="dd-ex-title">转换</div><div class="dd-ex-body">255(10) = FF(16) = 377(8) = 11111111(2)。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>小数能转进制吗？</dt><dd>可以，按乘基取整法处理小数部分。</dd>
+<dt>小数能转进制吗？</dt><dd>暂不支持小数。本工具仅转换整数（可带负号），按 BigInt 大整数解析；含小数点或分数会被判为无效。</dd>
 <dt>负数怎么表示？</dt><dd>计算机中整数用补码表示：−1 在 8 位下是 0xFF、在 32 位下是 0xFFFFFFFF。因此转换前必须先确定位宽，否则同一个负数会得到不同结果；无符号数则直接按原码转换。调试<a class="term-link" href="/tools/it/bitwise-calculator.html">位运算</a>时建议先固定位宽再转，避免混淆。</dd>
 </dl>
 </div>
@@ -410,6 +410,18 @@ function switchTab(tab) {
 
 document.getElementById('inputBase').addEventListener('change', function() {
   document.getElementById('customBaseRow').style.display = this.value === 'custom' ? 'block' : 'none';
+});
+
+// 声明式预设只静默赋值控件、不派发 change；点击后同步自定义进制行显隐并重算。
+document.addEventListener('click', function(e){
+  var btn = e.target && e.target.closest ? e.target.closest('.tbk-preset-btn') : null;
+  if(!btn) return;
+  setTimeout(function(){
+    var sel=document.getElementById('inputBase');
+    var row=document.getElementById('customBaseRow');
+    if(sel&&row) row.style.display = sel.value === 'custom' ? 'block' : 'none';
+    convertFromInput();
+  },0);
 });
 
 function getInputBase() {
@@ -823,24 +835,42 @@ function __number_base_converterExtras(){
     __number_base_converterRender(keys,rk,en);
 }
 function __number_base_converterExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#number_base_converterTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__number_base_converterSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __number_base_converterRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#number_base_converterTable','number-base-converter.csv'); } catch(e){}
+    if (typeof TBKit === 'undefined' || !TBKit.util || !TBKit.util.exportCsv) return;
+    var en=(TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    var inp=document.getElementById('batchInput');
+    var out=document.getElementById('batchOutput');
+    var fromEl=document.getElementById('batchFrom');
+    var toEl=document.getElementById('batchTo');
+    var inLines=inp?inp.value.split('\n'):[];
+    var outLines=out?out.value.split('\n'):[];
+    var rows=[];
+    for(var i=0;i<inLines.length;i++){
+        var src=inLines[i].trim();
+        if(!src) continue;
+        rows.push([src, fromEl?fromEl.value:'', toEl?toEl.value:'', outLines[i]!=null?outLines[i].trim():'']);
+    }
+    if(!rows.length){
+        // 无当前批量结果时回退历史表，避免导出空文件
+        try{
+            var box=document.querySelector('#number_base_converterTable');
+            if(box){
+                box.querySelectorAll('tr').forEach(function(tr){
+                    var cells=Array.prototype.map.call(tr.querySelectorAll('th,td'),function(td){return (td.textContent||'').trim();});
+                    if(cells.length) rows.push(cells);
+                });
+            }
+        }catch(e){}
+    }
+    if(!rows.length) return;
+    var head=[en?'Input':'输入',en?'From base':'源进制',en?'To base':'目标进制',en?'Result':'结果'];
+    try{ TBKit.util.exportCsv('number-base-converter.csv', [head].concat(rows)); }catch(e){}
 }
 function __number_base_converterPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#number_base_converterPresets',[{label:'默认参数',labelEn:'Default',values:{'inputBase':'2', 'customBase':'2', 'batchFrom':'10', 'batchTo':'16'}},
   {"label":"十六进制输入","labelEn":"Hex input","values":{"inputValue":"ff","inputBase":"16"}},
   {"label":"二进制输入","labelEn":"Binary input","values":{"inputValue":"101010","inputBase":"2"}},
-  {"label":"自定义进制批量","labelEn":"Custom base batch","values":{"inputValue":"z","customBase":"36","inputBase":"custom","batchFrom":"10","batchTo":"36","batchInput":"1\n2\n3\n10\n100"}}],function(){ convertFromInput(); });
+  {"label":"自定义进制批量","labelEn":"Custom base batch","values":{"inputValue":"z","customBase":"36","inputBase":"custom","batchFrom":"10","batchTo":"36","batchInput":"1\n2\n3\n10\n100"}}],function(){ var sel=document.getElementById('inputBase'); var row=document.getElementById('customBaseRow'); if(sel&&row) row.style.display=sel.value==='custom'?'block':'none'; convertFromInput(); });
 }
 var __number_base_converter_f0=(typeof convertFromInput==='function')?convertFromInput:null;
 if(__number_base_converter_f0){

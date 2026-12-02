@@ -281,7 +281,7 @@
     </div>
 
     <div id="tab-common" class="tab-content">
-      <h3>Web 安全色</h3>
+      <h3>常用颜色</h3>
       <div class="common-colors" id="commonColors"></div>
     </div>
 
@@ -304,7 +304,7 @@
       </div>
       <div class="stat-card">
         <div class="val">CMYK</div>
-        <div class="lbl">印刷四色</div>
+        <div class="lbl">印刷四色（数学近似）</div>
       </div>
       <div class="stat-card">
         <div class="val">HSL</div>
@@ -319,7 +319,7 @@
       <li><strong>RGB:</strong> 红、绿、蓝三原色，每种颜色0-255，共约1677万种颜色</li>
       <li><strong>HEX:</strong> 十六进制表示法，如 #FF5500，是网页设计最常用的格式</li>
       <li><strong>HSL:</strong> 色相(Hue)、饱和度(Saturation)、明度(Lightness)，更直观的颜色模型</li>
-      <li><strong>CMYK:</strong> 青、品红、黄、黑，印刷行业标准颜色模型</li>
+      <li><strong>CMYK:</strong> 青、品红、黄、黑；本工具的 CMYK 为未做 ICC 色彩配置的简单分量数学近似，不考虑设备、油墨与纸张，不能直接作为印刷打样依据</li>
       <li><strong>WCAG:</strong> Web内容无障碍指南，规定文本对比度至少4.5:1（AA级）</li>
     </ul></div>
 
@@ -582,6 +582,7 @@ function fromPicker(hex) {
   document.getElementById('colorInput').value = hex;
   const color = parseColor(hex);
   if (color) {
+    colorInputInvalid = false;
     currentColor = color;
     updateDisplay();
     addToHistory(hex, 1);
@@ -707,6 +708,7 @@ function selectColor(hex) {
   const color = parseColor(hex);
   document.getElementById('colorInput').value = hex;
   if (color) {
+    colorInputInvalid = false;
     document.getElementById('colorPicker').value = rgbToHex(color.r, color.g, color.b);
     currentColor = color;
     updateDisplay();
@@ -736,6 +738,8 @@ function calcContrast() {
   const mark = (id, ok) => { const el = document.getElementById(id); if (el) el.textContent = ok ? '✓' : '✗'; };
   
   if (!fg || !bg) {
+    var sampleBad=document.getElementById('contrastSample');
+    if(sampleBad){ sampleBad.style.background='transparent'; sampleBad.style.color='var(--text-muted)'; sampleBad.textContent='—'; }
     ratioEl.textContent = '—';
     levelEl.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid color":"请输入有效颜色");
     levelEl.className = 'level';
@@ -745,6 +749,8 @@ function calcContrast() {
 
   // 背景 alpha < 1 时，真实对比度取决于未知的底层颜色；不能默认当作不透明背景。
   if (clampAlpha(bg.a) < 1) {
+    var sampleTrans=document.getElementById('contrastSample');
+    if(sampleTrans){ sampleTrans.style.background='transparent'; sampleTrans.style.color='var(--text-muted)'; sampleTrans.textContent='—'; }
     ratioEl.textContent = '—';
     levelEl.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Background must be opaque (alpha = 1)":"背景色须为不透明（alpha = 1），否则对比度取决于未知底层");
     levelEl.className = 'level';
@@ -769,6 +775,7 @@ function calcContrast() {
   ratioEl.textContent = ratioStr;
   document.getElementById('contrastSample').style.background = rgbToHex(bg.r, bg.g, bg.b);
   document.getElementById('contrastSample').style.color = rgbToHex(clampChannel(fr), clampChannel(fgc), clampChannel(fb));
+  document.getElementById('contrastSample').textContent = 'Aa 示例文字';
   
   if (ratio >= 7) {
     levelEl.textContent = 'AAA 级通过';
@@ -813,15 +820,15 @@ function renderCommonColors() {
     { name: '浅绿', hex: '#4D7C0F' },
     { name: '黄绿', hex: '#cddc39' },
     { name: '黄色', hex: '#ffeb3b' },
-    { name: '琥珀', hex: '#92400E' },
-    { name: '橙色', hex: '#92400E' },
+    { name: '琥珀', hex: '#f59e0b' },
+    { name: '橙色', hex: '#f97316' },
     { name: '深橙', hex: '#B23A08' },
     { name: '棕色', hex: '#795548' },
     { name: '灰色', hex: '#9e9e9e' },
     { name: '蓝灰', hex: '#607d8b' },
     { name: '黑色', hex: '#000000' },
     { name: '白色', hex: '#ffffff' },
-    { name: '透明灰', hex: '#f5f5f5' }
+    { name: '浅灰', hex: '#f5f5f5' }
   ];
   
   const __h2=colors.map(c => `
@@ -883,18 +890,21 @@ function __ccExport(){
       var parsed=parseColor(inputEl.value);
       if(parsed) color=parsed;
     }
-    var r=color.r,g=color.g,b=color.b,a=color.a;
+    var r=color.r,g=color.g,b=color.b,a=color.a==null?1:clampAlpha(color.a);
     var hex=rgbToHex(r,g,b);
+    var fullHex=a<1?hex8(r,g,b,a):hex;
     var hsl=rgbToHsl(r,g,b);
+    var hsv=rgbToHsv(r,g,b);
     var cmyk=rgbToCmyk(r,g,b);
     var hwb=rgbToHwb(r,g,b);
     var rows=[
-      [en?'HEX':'HEX',hex],
-      [en?'HEX (uppercase)':'HEX (大写)',hex.toUpperCase()],
+      [en?'HEX':'HEX',fullHex],
+      [en?'HEX (uppercase)':'HEX (大写)',fullHex.toUpperCase()],
       ['RGB','rgb('+r+', '+g+', '+b+')'],
       ['RGBA','rgba('+r+', '+g+', '+b+', '+a+')'],
       ['HSL','hsl('+hsl.h+', '+hsl.s+'%, '+hsl.l+'%)'],
       ['HSLA','hsla('+hsl.h+', '+hsl.s+'%, '+hsl.l+'%, '+a+')'],
+      ['HSV','hsv('+hsv.h+', '+hsv.s+'%, '+hsv.v+'%)'],
       ['CMYK','cmyk('+cmyk.c+'%, '+cmyk.m+'%, '+cmyk.y+'%, '+cmyk.k+'%)'],
       ['HWB','hwb('+hwb.h+', '+hwb.w+'%, '+hwb.b+'%)'],
       [en?'Red channel':'R 通道',r],
@@ -936,6 +946,15 @@ function __ccExport(){
 }
 
 updateDisplay();
+// 声明式预设只静默赋值输入框，不派发 input/change；点击后统一走 fromInput 入口重算预览、格式与错误态。
+document.addEventListener('click', function(e){
+  var btn = e.target && e.target.closest ? e.target.closest('.tbk-preset-btn') : null;
+  if(!btn) return;
+  setTimeout(function(){
+    var inp=document.getElementById('colorInput');
+    if(inp) fromInput(inp.value);
+  },0);
+});
 </script><script>
 // tool-intro折叠交互
 document.addEventListener('DOMContentLoaded',function(){
