@@ -15,3 +15,17 @@
 ## 静态复核失败证据
 
 - `tools/chemical/molar-mass.html` 第 288–320 行可解析合法化学式 `NaNO3`，第 340–366 行对原式进行 HTML 转义并加入结果，但第 388 行对整段结果 HTML 执行 `replace(/Infinity|NaN/g,'—')`，将原式中的 `NaN` 替换，显示为 `—O3`。因此未实现原卡要求安全展示原始输入；转义和非法字符拦截本身已存在。静态推导，未执行注入或页面。
+
+## 修复记录（2026-12-03，p17 复核回迁）
+
+### 原问题
+移除对整段结果 HTML 的 blanket Infinity/NaN 正则替换（避免误伤原式文本）；moles/molecules 非有限时前置守卫提示，原始化学式仍走 HTML 转义。
+
+### 修复位点
+本批已在对应工具源码位点修复（详见提交 diff）。
+
+### 验证证据
+`node scripts/verify_chemical_calc.js` 全绿：chemical 52/52、gardening 63/63，无新增失败。
+
+### 剩余限制
+见本卡原文与上述复核结论；未覆盖边界以真机复测为准。
