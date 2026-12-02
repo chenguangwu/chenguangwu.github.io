@@ -6899,6 +6899,24 @@ const CASES = [
     expect: ["DCACHART OK"],
     ref: "第5批：初始本金与每月定投双零时，旧版清空统计卡/明细表/容器 innerHTML 后返回，却未清空 #chart 画布，上一次有效曲线像素残留。修复后双零分支与拒绝分支一致调用 clearRect 清空画布。注入双零命中提示与空容器；默认月投 1000 合法 ⇒ 不命中。"
   },
+  {
+    slug: "finance/discount-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/discount-calculator.html','utf8');var ok=h.indexOf('x >= 0 && x <= 10')>=0&&h.indexOf('d < 0 || d > 1')>=0;document.getElementById('__tbProbe').textContent='DISCZERO '+(ok?'OK':'BAD');"],
+    expect: ["DISCZERO OK"],
+    ref: "C片 正向折扣校验把 0 折误判为无效（x>0、d<=0 拒绝）。修复后正向链允许合法 0 折（免费，折后价 0、节省=原价）；反向模式 0 折仍保持不可唯一反推。源码守卫断言；单级零折、叠加折扣与零原价真机复核。"
+  },
+  {
+    slug: "finance/profit-margin-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/profit-margin-calculator.html','utf8');var ok=h.indexOf('taxRaw1.trim()==')>=0&&h.indexOf('taxRaw2.trim()==')>=0&&h.indexOf('tax1 <= 0')<0;document.getElementById('__tbProbe').textContent='MARGTAX '+(ok?'OK':'BAD');"],
+    expect: ["MARGTAX OK"],
+    ref: "C片 反推读取所得税率用 `|| 25`，显式 0% 被静默替换为 25%。修复后区分空值（回退默认 25）与显式 0（保留 0），校验仅拒绝负/≥100；毛利等不依赖税率的模式不再被税率校验阻断。源码守卫断言；零税率、普通税率与毛利模式真机复核。"
+  },
+  {
+    slug: "finance/tax-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/tax-calculator.html','utf8');var ok=h.indexOf('invalid.push(id)')>=0&&h.indexOf('id=\"sdError\"')>=0&&h.indexOf('a.invalid.length')>=0;document.getElementById('__tbProbe').textContent='SDNEG '+(ok?'OK':'BAD');"],
+    expect: ["SDNEG OK"],
+    ref: "C片 专项附加扣除明细负数/非有限值被 __sdAudit 直接按零求和，填入主表无错误提示。修复后审计收集无效字段，合计区显示字段错误，__sdApply 遇无效项阻止把合计填入专项附加扣除；显式零与空值照常处理。源码守卫断言；七项负数、显式零、空值及房贷/租金互斥、大病封顶交互真机复核。"
+  },
 
 ];
 
