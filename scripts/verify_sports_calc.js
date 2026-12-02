@@ -2377,6 +2377,8 @@ const CASES = [
     expect: ["6'00\""],
     ref: "1798 秒 /5 km = 359.6 秒/km；旧先取分钟再四舍五入余秒显示 5'60\"，现先取整总秒 ⇒ 360 秒 = 6'00\"。默认 4 小时/42.195 不含 6'00\"。"
   },
+  { slug: "sports/sports-calculator", inputs: { "pace-h": "1", "pace-m": "-10", "pace-s": "0", "pace-dist": "5" },
+    expect: ["请输入有效的完赛时间和距离"], ref: "负时间分量拦截，不再按 50 分钟参与配速与完赛预测。" },
   {
     slug: "sports/calc-62",
     inputs: { ab: "10", h: "20" },
