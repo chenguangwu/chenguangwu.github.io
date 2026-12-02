@@ -327,6 +327,7 @@ function calc(){
   var lm=document.getElementById('lm').value;
   var ifP=document.getElementById('if').value;
   var em=document.getElementById('em').value;
+  var emUnknown=(em==='unknown');
   var __ssEl=document.querySelector('input[name=steroidStatus]:checked');
   var steroidStatus=__ssEl?__ssEl.value:'none';
   var steroidResponse=steroidStatus==='response';
@@ -339,11 +340,11 @@ function calc(){
   if((lm==='normal'||lm==='mesangial') && (ifP==='negative'||ifP==='igm_c3') && (em==='foot_fusion'||em==='unknown')){
     if(age==='child'){
       diagnoses.push({name:'微小病变(MCD)',prob:0.9,color:'#065F46',
-        desc:'儿童肾病综合征最常见类型(约70-90%)。光镜基本正常，电镜足突广泛融合，IF阴性。对激素高度敏感(90%)。',
+        desc:'儿童肾病综合征最常见类型(约70-90%)。光镜基本正常，IF阴性。'+(emUnknown?'电镜未检测：典型可见足突融合，本例未获电镜观察。':'电镜足突广泛融合。')+'对激素高度敏感(90%)。',
         treatment:'首选泼尼松60mg/m²/d(最大80mg/d)，4-6周后减量。复发者可用环磷酰胺/钙调神经磷酸酶抑制剂。多数预后良好。'});
     }else{
       diagnoses.push({name:'微小病变(MCD)',prob:0.5,color:'#065F46',
-        desc:'成人可见，但需排除FSGS(取材不足可能漏诊)。光镜正常，足突融合。',
+        desc:'成人可见，但需排除FSGS(取材不足可能漏诊)。光镜正常。'+(emUnknown?'电镜未检测，典型可见足突融合，本例未获电镜观察。':'足突融合。'),
         treatment:'激素治疗，但成人起效慢(需8-16周)，复发率低于儿童。'});
     }
   }
@@ -352,7 +353,7 @@ function calc(){
   if(lm==='membranous' && ifP==='igg_gb' && (em==='subepi_spikes'||em==='unknown')){
     var mnProb=age==='middle'||age==='elder'?0.85:0.5;
     diagnoses.push({name:'膜性肾病(MN)',prob:mnProb,color:'#1D4ED8',
-      desc:age==='middle'||age==='elder'?'中老年原发性肾病综合征最常见类型。GBM增厚伴钉突，IgG沿GBM颗粒状沉积，上皮下沉积物。':'青年可见，需查继发因素。',
+      desc:age==='middle'||age==='elder'?'中老年原发性肾病综合征最常见类型。GBM增厚伴钉突，IgG沿GBM颗粒状沉积。'+(emUnknown?'电镜未检测，上皮下沉积为典型所见，本例未观察。':'上皮下沉积物。'):'青年可见，需查继发因素。',
       treatment:'查抗PLA2R抗体区分原发/继发。低风险(蛋白尿<4g/d)保守治疗；中风险(4-8g/d)激素+烷化剂/钙调神经磷酸酶抑制剂；高风险(>8g/d)积极免疫抑制。'});
   }
 
@@ -413,14 +414,13 @@ function calc(){
     });
   }
 
-  if(diagnoses.length===0){
-    diagnoses.push({name:'无法明确分型',prob:0,color:'#9CA3AF',
-      desc:'当前特征组合不典型，请结合完整病理报告和临床信息综合判断。',
-      treatment:'建议补充肾活检完整报告(光镜+IF+EM)，结合临床综合评估。'});
-  }
+  var __noMatch=diagnoses.length===0;
 
-
-  var html='<div class="info-box" style="margin-bottom:10px;">以下为按录入条件给出的鉴别提示，不是个体诊断概率或确诊依据；请结合病理、实验室与临床表现判断。</div><div class="data-grid">';
+  var html;
+  if(__noMatch){
+    html='<div class="tip-box tip-info" style="border-color:var(--border,#e5e7eb);color:var(--text-muted);">当前录入的特征组合未被规则覆盖，无法明确分型；该结果不赋予匹配等级，也不作为首要鉴别方向。请补充完整肾活检报告（光镜+免疫荧光+电镜）及临床信息后综合判断。</div>';
+  }else{
+  html='<div class="info-box" style="margin-bottom:10px;">以下为按录入条件给出的鉴别提示，不是个体诊断概率或确诊依据；请结合病理、实验室与临床表现判断。</div><div class="data-grid">';
   html+='<div class="data-card"><div class="num" style="color:'+diagnoses[0].color+';font-size:16px;">'+diagnoses[0].name+'</div><div class="label">首要鉴别方向（规则提示）</div></div>';
   if(diagnoses.length>1){
     html+='<div class="data-card"><div class="num" style="color:'+diagnoses[1].color+';font-size:16px;">'+diagnoses[1].name+'</div><div class="label">需鉴别</div></div>';
@@ -435,6 +435,7 @@ function calc(){
     html+='<p style="margin-top:8px;"><strong>治疗方向：</strong>'+dx.treatment+'</p>';
     html+='</div>';
   });
+  }
 
   // 肾病综合征完整评估
   if(nsComplete){
