@@ -906,7 +906,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/restraint-check",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/restraint-check.html','utf8');document.getElementById('restraintSite').value='RDEB '+((h.indexOf('__restraint_check_timer=setTimeout')>=0&&h.indexOf(',550)')>=0)?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/restraint-check.html','utf8');document.getElementById('restraintSite').value='RDEB '+((h.indexOf('__restraint_check_timer=setTimeout')>=0&&h.indexOf(',550)')>=0&&h.indexOf('导出前提交防抖中的最终勾选状态')>=0&&h.indexOf('toolbox:langchange')>=0)?'OK':'BAD');"],
     expect: ["RDEB OK"],
     ref: "快速连续勾选补写最终状态：1 秒节流改为 500ms 防抖 + 550ms 尾随，连续勾选停止后最终快照必须进入历史；旧实现直接 return 且无补写，末次状态丢失。"
   },

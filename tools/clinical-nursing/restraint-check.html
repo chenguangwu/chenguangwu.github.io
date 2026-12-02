@@ -398,6 +398,7 @@ function __checkLabel(v,en){
   return m[v]||m.unchecked;
 }
 function updateChecks(focusFirst){
+  var __prevFocus=(document.activeElement&&document.activeElement.id)?document.activeElement.id:'';
   var site = document.getElementById('restraintSite').value;
   var cp=document.getElementById('chestPanel'); if(cp) cp.style.display=(site==='chest'?'block':'none');
   var items = checkItems[site];
@@ -415,13 +416,14 @@ function updateChecks(focusFirst){
       opts+='<option value="'+v+'"'+(st===v?' selected':'')+'>'+__checkLabel(v,en)+'</option>';
     });
     html += '<div class="check-item' + (st==='normal'?' checked':'') + '" id="item_'+cid+'">';
-    html += '<div class="check-header"><select class="check-input check-state" id="' + cid + '" onchange="setCheckState(' + i + ', this.value)" aria-describedby="' + did + '" style="min-width:116px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;">'+opts+'</select><div class="check-title">' + (i+1) + '. ' + t + '</div></div>';
+    html += '<div class="check-header"><select class="check-input check-state" id="' + cid + '" onchange="setCheckState(' + i + ', this.value)" aria-label="' + String(t).replace(/"/g,'&quot;') + '" aria-describedby="' + did + '" style="min-width:116px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;">'+opts+'</select><div class="check-title">' + (i+1) + '. ' + t + '</div></div>';
     html += '<div class="check-desc" id="' + did + '">' + d + '</div>';
     if(st==='abnormal'||st==='unable'){ html += '<div class="check-desc" style="color:var(--danger);margin-top:6px;">'+(en?'Record the finding and action in the note; do not treat as passed.':'请在备注记录发现与处理；不得视为通过。')+'</div>'; }
     html += '</div>';
   });
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('checkList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('checkList').innerHTML=__h0;
   if(focusFirst){ var __first=document.querySelector('#checkList .check-state'); if(__first) __first.focus(); }
+  else if(__prevFocus){ var __same=document.getElementById(__prevFocus); if(__same) __same.focus(); }
   updateResult();
 }
 
@@ -459,10 +461,21 @@ function updateResult(){
   var text = document.getElementById('passText');
   
   var en=__emrEn();
-  if(issueCount>0){
+  var chestFitEl=document.getElementById('chestFit');
+  var chestSpecial=(site==='chest'&&chestFitEl&&chestFitEl.value!=='applicable');
+  var chestMissing=(site==='chest'&&(!(document.getElementById('chestOrder').value||'').trim()||!(document.getElementById('spo2Target').value||'').trim()||!(document.getElementById('spo2Actual').value||'').trim()));
+  if(chestSpecial){
+    box.className = 'pass-box pass-no';
+    icon.textContent = '⚠️';
+    text.textContent = en?'Chest items recorded as not applicable or abnormal/unable: do not treat as completed or safe; follow institutional policy and document the reason.':'胸部项目已记录为不适用或异常/不能完成：不视为已完成或安全，请按机构流程与医嘱处理并记录原因。';
+  } else if(issueCount>0){
     box.className = 'pass-box pass-no';
     icon.textContent = '⚠️';
     text.textContent = en?'Abnormal or unable-to-assess item(s) recorded ('+issueCount+'). Handle and report; this is not a pass.':'已记录 '+issueCount+' 项异常/无法评估，需处理并报告；不得视为通过。';
+  } else if(chestMissing){
+    box.className = 'pass-box pass-no';
+    icon.textContent = '⏳';
+    text.textContent = en?'For chest restraint, record the ordered position limits, target SpO2 and actual SpO2 before concluding.':'胸衣约束需先填写医嘱体位限制、目标 SpO₂ 与本次实测 SpO₂，再作判断。';
   } else if(normalCount === items.length){
     box.className = 'pass-box pass-yes';
     icon.textContent = '✅';
@@ -507,6 +520,9 @@ function copyResult(){
 }
 
 updateChecks();
+window.addEventListener('toolbox:langchange',function(){
+  try{ updateChecks(); __emrData(); }catch(e){}
+});
 
 /* —— 门诊记录（EMR note）：把护理评估结果整理成可直接粘进护理记录/病历的文本 —— */
 function __emrEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en-US/i.test(location.search);}catch(e){}return false;}
@@ -554,16 +570,21 @@ var __emrData=function(){
   ck=items.length-open.length+issues;
   var chestFit=document.getElementById('chestFit')?document.getElementById('chestFit').value:'applicable';
   var chestSpecial=(site==='chest'&&chestFit!=='applicable');
-  var done=(ck>=items.length&&issues===0&&!chestSpecial);
+  var chestOrder=(document.getElementById('chestOrder')?document.getElementById('chestOrder').value:'').trim();
+  var chestTarget=(document.getElementById('spo2Target')?document.getElementById('spo2Target').value:'').trim();
+  var chestActual=(document.getElementById('spo2Actual')?document.getElementById('spo2Actual').value:'').trim();
+  var chestMissing=(site==='chest'&&(!chestOrder||!chestTarget||!chestActual));
+  var done=(ck>=items.length&&issues===0&&!chestSpecial&&!chestMissing);
   var hz,he;
   if(chestSpecial){ hz='胸部项目已记录为'+(chestFit==='notapp'?'不适用':'异常/不能完成')+'：不视为已完成或安全，请按机构流程与医嘱处理并记录原因。'; he='Chest items recorded as '+(chestFit==='notapp'?'not applicable':'abnormal/unable to complete')+'; do not treat as completed or safe. Follow institutional policy and the order, and document the reason.'; }
   else if(issues>0){ hz='已记录 '+issues+' 项异常/无法评估：不得视为通过，请按机构流程处理、报告并记录。'; he=issues+' item(s) recorded abnormal or unable to assess; this is not a pass. Handle, report and document per institutional policy.'; }
-  else if(done){ hz='全部检查项通过：约束带松紧以可伸入 1–2 横指为宜，每 15–30 分钟观察末梢循环（颜色、温度、毛细血管充盈、桡/足背动脉搏动），至少每 2 小时松解一次并变换体位，逐次记录。';
-    he='All checks passed: the restraint should admit one to two fingers, observe distal circulation every 15-30 minutes (colour, temperature, capillary refill, radial or dorsalis pedis pulse), release and reposition at least every 2 hours, recording each check.'; }
+  else if(chestMissing){ hz='胸衣约束缺少个体化信息：请填写医嘱体位限制、目标 SpO₂ 与本次实测 SpO₂，未填前不得视为完成或安全。'; he='Chest restraint lacks individualised information: record the ordered position limits, target SpO2 and actual SpO2; do not treat as complete or safe until then.'; }
+  else if(done){ hz='全部项目记录为正常：仍需结合一指法则、持续血运观察与医嘱作临床判断，不作为自动通过结论。约束带松紧以可伸入 1–2 横指为宜，每 15–30 分钟观察末梢循环（颜色、温度、毛细血管充盈、桡/足背动脉搏动），至少每 2 小时松解一次并变换体位，逐次记录。';
+    he='All items recorded normal: clinical judgment is still required with the one-to-two-finger rule, ongoing circulation checks and the order; this is not an automatic pass. The restraint should admit one to two fingers, observe distal circulation every 15-30 minutes (colour, temperature, capillary refill, radial or dorsalis pedis pulse), release and reposition at least every 2 hours, recording each check.'; }
   else { hz='存在未确认项：未完成全部检查前不得视为约束安全，需补做末梢循环与皮肤完整性评估；发现苍白、发绀、冰凉、麻木或破损立即松解并报告医生。';
     he='Some items are unverified: restraint safety cannot be confirmed until every check is complete; finish the distal circulation and skin integrity assessment. Release and report immediately if pallor, cyanosis, coldness, numbness or skin breakdown appears.'; }
   __emrNote({boxId:'result', name:'约束带安全检查（'+(en?enMap[site]:zhMap[site])+'）', nameEn:'Restraint Safety Check ('+(en?enMap[site]:zhMap[site])+')',
-    result:'约束部位 '+(en?enMap[site]:zhMap[site])+' · 已完成 '+ck+'/'+items.length+' 项检查 → '+(chestSpecial?('胸部项目记录为'+(chestFit==='notapp'?'不适用':'异常/不能完成')+'，按机构流程处理'):(issues>0?'记录异常/无法评估 '+issues+' 项，不得视为通过':(done?'全部项目记录为正常（仍需临床判断，不作为自动通过结论）':'未完成，不得视为安全')))+(site==='chest'?(' · 目标 SpO₂ '+(document.getElementById('spo2Target').value||'未填')+'%，实测 '+(document.getElementById('spo2Actual').value||'未填')+'% · 医嘱/体位：'+(document.getElementById('chestOrder').value||'未填')):''),
+    result:'约束部位 '+(en?enMap[site]:zhMap[site])+' · 已完成 '+ck+'/'+items.length+' 项检查 → '+(chestSpecial?('胸部项目记录为'+(chestFit==='notapp'?'不适用':'异常/不能完成')+'，按机构流程处理'):(issues>0?'记录异常/无法评估 '+issues+' 项，不得视为通过':(done?'全部项目记录为正常（仍需临床判断，不作为自动通过结论）':(chestMissing?'未完成或缺少个体化信息，不得视为安全':'未完成，不得视为安全'))))+(site==='chest'?(' · 目标 SpO₂ '+(document.getElementById('spo2Target').value||'未填')+'%，实测 '+(document.getElementById('spo2Actual').value||'未填')+'% · 医嘱/体位：'+(document.getElementById('chestOrder').value||'未填')):''),
     resultEn:'site '+(en?enMap[site]:zhMap[site])+'; '+ck+'/'+items.length+' checks completed; '+(chestSpecial?('chest items recorded as '+(chestFit==='notapp'?'not applicable':'abnormal/unable to complete')+'; follow institutional policy'):(issues>0?(issues+' abnormal/unable item(s); not a pass'):(done?'all items recorded normal (still requires clinical judgment; not an automatic pass)':'incomplete, safety not established')))+(site==='chest'?('; target SpO2 '+(document.getElementById('spo2Target').value||'not set')+'%, actual '+(document.getElementById('spo2Actual').value||'not set')+'%; order/position limits: '+(document.getElementById('chestOrder').value||'not set')):''),
     pos:open,
     hintZh:hz, hintEn:he,
@@ -749,6 +770,8 @@ function __restraint_checkExtras(){
 }
 function __restraint_checkExport(){
     if (typeof TBKit === 'undefined') return;
+    // 导出前提交防抖中的最终勾选状态，避免导出旧表
+    if(__restraint_check_timer){ clearTimeout(__restraint_check_timer); __restraint_check_timer=null; __restraint_check_last=0; try{__restraint_checkExtras();}catch(e){} }
     try{
         var box=document.querySelector('#restraint_checkTable');
         if(!box||!box.querySelector('tr')){
