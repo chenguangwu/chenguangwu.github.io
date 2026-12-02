@@ -414,12 +414,8 @@ function __otp_generatorSnap(){
     return out;
 }
 function __otp_generatorResText(){
-    var r=document.getElementById('output');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
-    if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+    // 一次性口令属于敏感凭据：结果码与倒计时不写入本地历史/对比/导出，只保留非敏感参数快照。
+    return '';
 }
 function __otp_generatorScore(t){
     var s=String(t||'');
@@ -484,7 +480,6 @@ function __otp_generatorExtras(){
     if(!keys.length) return;
     if(keys.length>12) keys=keys.slice(0,12);
     var res=__otp_generatorResText();
-    if(!res) return;
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
@@ -496,13 +491,13 @@ function __otp_generatorExtras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
-        if(same&&String(last[rk])===String(res)) return;
+        if(same) return;
     }
     __otp_generator_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
-    rec.__tbScore=__otp_generatorScore(res);
+    if(res){ rec[rk]=res; rec.__tbScore=__otp_generatorScore(res); }
+    else { rec.__tbScore=1; }
     TBKit.history.record(rec);
     __otp_generatorRender(keys,rk,en);
 }
