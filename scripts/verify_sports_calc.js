@@ -33,6 +33,15 @@ const CASES = [
     expect: ["体重须在 30–250 kg 之间"], ref: "体重 300 kg 超出上限 250，须拦截，防止公式外推误差。" },
   { slug: "sports/juzhongzongchengji-sinclair-xishu", inputs: { gender: "m", bw: "73", snatch: "140", cj: "170", targetBw: "300" },
     expect: ["跨体重预测已关闭"], ref: "目标体重 300 越界，跨体重等效项须关闭并说明，主结果仍可计算。默认 targetBw=81 合法不命中关闭提示。" },
+  { slug: "sports/juzhongzongchengji-sinclair-xishu", inputs: { gender: "f", bw: "59", age: "24", snatch: "95", cj: "118", targetBw: "" },
+    expect: ["153.655", "1.3658"], ref: "P5：2017–2020 IWF 官方女子系数 A=0.783497476、b=153.655。独立复算 W=59：x=log10(153.655/59)=0.41569，coef=10^(0.783497476×0.17280)=1.3658；旧误值 0.783494761/153.601 ⇒ coef 1.3655、b 153.601，两锚均可判别。默认男子 73kg ⇒ 不含 153.655/1.3658。" },
+  { slug: "sports/juzhongzongchengji-sinclair-xishu", inputs: { gender: "m", bw: "73", age: "200", snatch: "140", cj: "170" },
+    expect: ["年龄须留空或填写 5–100 的整数"], ref: "P5：年龄 200 超出标示 5–100 范围，旧逻辑静默按老将（af 封顶 1.5）出修正分；现须拦截并提示，不输出依赖错误年龄的结论。默认 25 岁合法不命中。" },
+  { slug: "sports/juzhongzongchengji-sinclair-xishu", inputs: { gender: "m", bw: "73", age: "-5", snatch: "140", cj: "170" },
+    expect: ["年龄须留空或填写 5–100 的整数"], ref: "P5：负年龄旧逻辑按非老将放行；现属非法输入须拦截提示。默认 25 岁合法不命中。" },
+  { slug: "sports/juzhongzongchengji-sinclair-xishu", inputs: { gender: "m", bw: "73", age: "", snatch: "140", cj: "170", targetBw: "100" },
+    clicks: ["resetAll();var v=String(document.getElementById('targetBw').value);var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='RST '+(v==='81'?'OK':'BAD:'+v);"],
+    expect: ["RST OK"], ref: "P5：重置须同时恢复目标体重默认 81 kg；旧 resetAll 遗漏 targetBw，改为 100 kg 后重置仍按 100 计算。探针断言重置后 targetBw=81。" },
   { slug: "sports/baofali-zongtiao-lidingtiaoyuan",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/baofali-zongtiao-lidingtiaoyuan.html','utf8');var ok=h.indexOf('½mv₀²/t')>=0&&h.indexOf('未计入蹬伸阶段质心抬升')>=0&&h.indexOf('简化功率')>=0&&h.indexOf('并非完整蹬伸平均功率')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='BAOW '+(ok?'OK':'BAD');"],
     expect: ["BAOW OK"], ref: "纵跳页 P=m·g·h/t=½mv₀²/t 须标注为起跳动能÷蹬伸时间的简化指标，未计入蹬伸阶段质心抬升的功，并非完整蹬伸平均功率。源码守卫断言。" },
@@ -1344,9 +1353,9 @@ const CASES = [
       "gender": "f"
     },
     "expect": [
-      "ir 总成绩 = 84.0 × 1.7720 = 148.85 kg 老将年龄修正系数 = 1 + 0.0065 × (42 − 35) = 1.0455 老将修正总成绩 = 148.85 × 1.0455 = 155.62"
+      "ir 总成绩 = 84.0 × 1.7726 = 148.90 kg 老将年龄修正系数 = 1 + 0.0065 × (42 − 35) = 1.0455 老将修正总成绩 = 148.90 × 1.0455 = 155.67"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"bw\":\"42\",\"age\":\"42\",\"snatch\":\"42\",\"cj\":\"42\",\"gender\":\"f\"}，输出区含「ir 总成绩 = 84.0 × 1.7720 = 148.85 kg 老将年龄修…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"bw\":\"42\",\"age\":\"42\",\"snatch\":\"42\",\"cj\":\"42\",\"gender\":\"f\"}。P5 系数口径修正后（女子 A=0.783497476、b=153.655）独立复算：coef=1.7726、Sinclair 总成绩 148.90、老将 155.67；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "sports/heart-rate-3",
@@ -2171,6 +2180,34 @@ const CASES = [
     dumpIds: ["res"],
     expect: ["全场核对仅填写一项"],
     ref: "第7批：全场核对只填得分未填失分 ⇒ 提示补全，不做核对。默认态 v7 留空且 v6 亦空 ⇒ 不命中，零逃生。"
+  },
+  {
+    slug: "sports/pingpangqiu-xiangchi-faqiu-defen",
+    inputs: { v0: "8", v1: "7", v2: "5", v3: "4" },
+    clicks: ["localStorage.removeItem(historyKey());liveCalc();var n1=JSON.parse(localStorage.getItem(historyKey())||'[]').length;calc();var n2=JSON.parse(localStorage.getItem(historyKey())||'[]').length;calc();var n3=JSON.parse(localStorage.getItem(historyKey())||'[]').length;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='HIST '+(n1===0&&n2===1&&n3===1?'OK':'BAD '+n1+'/'+n2+'/'+n3);"],
+    expect: ["HIST OK"],
+    ref: "P5 卡片4：实时输入走 liveCalc→calc(false)，只刷新结果不写历史；显式 calc() 才写入；相同快照去重。探针断言 n1=0（实时未写）、n2=1（首次计算写入）、n3=1（重复快照不二次写入）。"
+  },
+  {
+    slug: "sports/pingpangqiu-xiangchi-faqiu-defen",
+    inputs: { v0: "1.5", v1: "7", v2: "5", v3: "4" },
+    dumpIds: ["res"],
+    expect: ["相持与发球的得分/失分须为 0–200 的非负整数"],
+    ref: "P5 卡片6：相持得分 1.5 属小数回合，须拦截、不参与得分率计算；旧实现只查 0–200 范围放行。默认 8 为整数 ⇒ 不命中。"
+  },
+  {
+    slug: "sports/pingpangqiu-xiangchi-faqiu-defen",
+    inputs: { v0: "8", v1: "-1", v2: "5", v3: "4" },
+    dumpIds: ["res"],
+    expect: ["相持与发球的得分/失分须为 0–200 的非负整数"],
+    ref: "P5 卡片6：失分 -1 为负数，须拦截；不得出现负回合得分率。默认 7 合法 ⇒ 不命中。"
+  },
+  {
+    slug: "sports/pingpangqiu-xiangchi-faqiu-defen",
+    inputs: { v0: "8", v1: "7", v2: "201", v3: "4" },
+    dumpIds: ["res"],
+    expect: ["相持与发球的得分/失分须为 0–200 的非负整数"],
+    ref: "P5 卡片6：发球得分 201 超出 0–200 上限，须拦截。默认 5 合法 ⇒ 不命中。"
   },
   {
     slug: "sports/jixianwei-kuai-man-leixingtuice",
