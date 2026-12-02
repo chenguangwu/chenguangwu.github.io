@@ -289,12 +289,28 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function parseIrSeries(raw){
+  var tokens=String(raw==null?'':raw).split(/[\s,;]+/).filter(Boolean);
+  var vals=[],bad=[];
+  for(var i=0;i<tokens.length;i++){
+    var v=Number(tokens[i]);
+    if(!isFinite(v)){bad.push((i+1)+'「'+tokens[i]+'」');}
+    else vals.push(v);
+  }
+  return {vals:vals,bad:bad};
+}
+function clearIrAux(){
+  ['information_ratioTable','information_ratioDiff','information_ratioChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function calcTool(){
-              var __ig=__tbInputGuard(['ex'],["超额收益序列"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const raw=document.getElementById('ex').value.split(/[ ,]+/).filter(Boolean).map(parseFloat);
+              var __ig=__tbInputGuard(['ex'],["超额收益序列"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));clearIrAux();return;}
+const p=parseIrSeries(document.getElementById('ex').value);
+            if(p.bad.length){ToolBox.setResult('result','<p style="color:var(--danger);">第 '+p.bad.slice(0,3).join('、')+' 项不是有效数值（不能含字母或残缺数字），请逐项核对后再计算。</p>');clearIrAux();return;}
+const raw=p.vals;
             const mean=raw.reduce((a,b)=>a+b,0)/raw.length;
             let v=0; for(const x of raw){ v+=Math.pow(x-mean,2); }
             const te=Math.sqrt(v/raw.length);
+            if(te===0){ToolBox.setResult('result',dataGrid([['—','信息比率 IR']])+'<p style="color:var(--danger);">跟踪误差为 0（所有主动收益相等或仅一项），信息比率无法由该序列计算。</p>');clearIrAux();return;}
             const ir=mean/te;
             const __g2=dataGrid([
                 [ir.toFixed(3),'信息比率 IR']

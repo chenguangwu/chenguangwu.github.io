@@ -270,18 +270,33 @@
 function fmt(n, d){ if(isNaN(n) || !isFinite(n)) return '—'; return ToolBox.formatNumber(n, d != null ? d : 4); }
 
 function parsePrices(str){
-  return str.split(/[\s,，;；\n\r\t]+/).map(parseFloat).filter(function(v){ return !isNaN(v); });
+  var tokens=String(str==null?'':str).split(/[\s,，;；\n\r\t]+/).filter(Boolean);
+  var vals=[],bad=[];
+  for(var i=0;i<tokens.length;i++){
+    var v=Number(tokens[i]);
+    if(!isFinite(v)||v<=0){bad.push((i+1)+'「'+tokens[i]+'」');}
+    else vals.push(v);
+  }
+  return {vals:vals,bad:bad};
+}
+function clearCalc29Aux(){
+  ['calc_29Table','calc_29Diff','calc_29Chart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
 }
 
 function calc(){
   var res = document.getElementById('res');
-  var N = parseInt(document.getElementById('period').value, 10) || 20;
-  var K = parseFloat(document.getElementById('multi').value) || 2;
-  var prices = parsePrices(document.getElementById('prices').value);
+  var Nraw=document.getElementById('period').value.trim();
+  var Kraw=document.getElementById('multi').value.trim();
+  var N=parseInt(Nraw,10), K=parseFloat(Kraw);
+  if(Nraw===''||!isFinite(N)||N<2||N!==parseInt(N,10)){ res.innerHTML='<p style="color:var(--danger);">周期 N 须为不小于 2 的整数。</p>'; clearCalc29Aux(); return; }
+  if(Kraw===''||!isFinite(K)||K<=0){ res.innerHTML='<p style="color:var(--danger);">标准差倍数 K 须为大于 0 的数值（不能为 0、负数或留空）。</p>'; clearCalc29Aux(); return; }
+  var p=parsePrices(document.getElementById('prices').value);
+  if(p.bad.length){ res.innerHTML='<p style="color:var(--danger);">第 '+p.bad.slice(0,3).join('、')+' 项不是有效正价格（须为大于 0 的数值，不能含字母、0、负数或残缺数字）。</p>'; clearCalc29Aux(); return; }
+  var prices = p.vals;
 
-  if(N < 2){ res.innerHTML='<p style="color:var(--danger);">周期 N 须≥2</p>'; return; }
   if(prices.length < N){
     const __g2='<p style="color:var(--text-muted);">数据不足，至少需要 ' + N + ' 个价格点（当前 ' + prices.length + ' 个）</p>';res.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    clearCalc29Aux();
     return;
   }
 
@@ -296,7 +311,7 @@ function calc(){
     var sd = Math.sqrt(sq / N); // 总体标准差
     var upper = sma + K * sd;
     var lower = sma - K * sd;
-    var pb = (upper - lower) !== 0 ? (prices[i] - lower) / (upper - lower) * 100 : 0;
+    var pb = (upper - lower) !== 0 ? (prices[i] - lower) / (upper - lower) * 100 : null;
     var bw = sma !== 0 ? (upper - lower) / sma * 100 : 0;
     rows.push({ idx: i + 1, price: prices[i], sma: sma, upper: upper, lower: lower, sd: sd, pb: pb, bw: bw });
   }
@@ -307,7 +322,7 @@ function calc(){
       '<div class="bb-stat"><div class="sub">中轨 SMA(' + N + ')</div><div class="big">' + fmt(last.sma,4) + '</div></div>' +
       '<div class="bb-stat"><div class="sub">上轨 +'+K+'σ</div><div class="big">' + fmt(last.upper,4) + '</div></div>' +
       '<div class="bb-stat"><div class="sub">下轨 −'+K+'σ</div><div class="big">' + fmt(last.lower,4) + '</div></div>' +
-      '<div class="bb-stat"><div class="sub">%B</div><div class="big">' + fmt(last.pb,2) + '%</div></div>' +
+      '<div class="bb-stat"><div class="sub">%B</div><div class="big">' + (last.pb==null?'—':fmt(last.pb,2)+'%') + '</div></div>' +
       '<div class="bb-stat"><div class="sub">带宽 BW</div><div class="big">' + fmt(last.bw,2) + '%</div></div>' +
       '<div class="bb-stat"><div class="sub">标准差 σ</div><div class="big">' + fmt(last.sd,4) + '</div></div>' +
     '</div>' +
@@ -318,6 +333,7 @@ function calc(){
 
   function signalHtml(l){
     var s;
+    if(l.pb==null) return '<div class="tip-box tip-info">ℹ️ 上下轨重合（带宽为 0），%B 不适用。</div>';
     if(l.pb >= 100) s = '<div class="tip-box tip-error">⚠️ 价格触及/突破上轨（%B=' + fmt(l.pb,1) + '%），短期超买。</div>';
     else if(l.pb <= 0) s = '<div class="tip-box tip-success">⚠️ 价格触及/跌破下轨（%B=' + fmt(l.pb,1) + '%），短期超卖。</div>';
     else if(l.pb >= 80) s = '<div class="tip-box tip-warn">⚠️ 价格接近上轨（%B=' + fmt(l.pb,1) + '%），留意超买。</div>';
