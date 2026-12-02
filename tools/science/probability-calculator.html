@@ -350,12 +350,14 @@ function binomialCDF(k, n, p){
   // 用较小的尾部递推：k > np 时算 1 - P(X ≤ n-k-1)，迭代次数 ≤ min(k, n-k-1)。
   if(k > n*p) return Math.max(0, Math.min(1, 1 - binomialCDF(n-k-1, n, 1-p)));
   const q=(1-p);
-  let term=Math.pow(q,n), sum=term;
-  const r=p/q;
-  for(let i=1;i<=k;i++){
-    term *= ((n-i+1)/i)*r;
-    sum += term;
-    if(!isFinite(term)) break;
+  // 以众数为中心用对数空间求 PMF 起点，再向下递推；避免首项 q^n 在大 n 时下溢为 0。
+  const m = Math.min(n, Math.max(0, Math.floor((n+1)*p)));
+  let term = binomialPMF(m, n, p);
+  let sum = 0;
+  for(let j=m; j>=0; j--){
+    if(j<=k) sum += term;
+    if(j>0) term *= j/(n-j+1) * q/p;
+    if(!isFinite(term) || term===0) break;
   }
   return Math.max(0, Math.min(1, sum));
 }
@@ -372,12 +374,6 @@ function poissonCDF(k, lambda){
   k=Math.floor(k);
   if(k<0) return 0;
   if(lambda<=0) return 1;
-  let term=Math.exp(-lambda), sum=term;
-  for(let i=1;i<=k;i++){
-    term *= lambda/i;
-    sum += term;
-    if(term===0) break;
-  }
   if(k>lambda){
     // k 在均值右侧：改为从 k+1 起累加上尾，再用 1-上尾，避免长循环。
     let t=poissonPMF(k, lambda)*lambda/(k+1), tail=0;
@@ -387,6 +383,15 @@ function poissonCDF(k, lambda){
       t *= lambda/(i+1);
     }
     return Math.max(0, Math.min(1, 1-tail));
+  }
+  // 以众数为中心用对数空间求 PMF 起点，再向下递推；避免首项 exp(-λ) 在大 λ 时下溢为 0。
+  const m = Math.max(0, Math.round(lambda));
+  let term = poissonPMF(m, lambda);
+  let sum = 0;
+  for(let j=m; j>=0; j--){
+    if(j<=k) sum += term;
+    if(j>0) term *= j/lambda;
+    if(term===0) break;
   }
   return Math.max(0, Math.min(1, sum));
 }
@@ -544,6 +549,15 @@ function renderInputs(){
         }
       });
     }
+    // 输入/选项变化后，若旧图仍在，按新参数重绘；参数无效时 drawDistPlot 会清空旧图并提示，
+    // 避免旧图与当前输入不一致（如 U(a,b) 的 b 改成 ≤a 后仍显示旧区间）。
+    const invalidatePlot = ()=>{
+      if(document.getElementById('distCanvas')) drawDistPlot();
+    };
+    area.querySelectorAll('input, select').forEach((el)=>{
+      el.addEventListener('input', invalidatePlot);
+      el.addEventListener('change', invalidatePlot);
+    });
   }, 10);
 }
 
@@ -601,7 +615,11 @@ function calculate(){
           html = renderDistResult('正态分布 N('+num(mu)+', '+num(sigma)+'²)', 'P('+num(a)+' ≤ X ≤ '+num(b)+') = '+fmt(p), p, 'between');
         }
       }
-      saveHistory('正态分布', {mu, sigma, type, result: extractResult(html)});
+      const nHist = {mu, sigma, type, result: extractResult(html)};
+      const nx1 = parseFloat(document.getElementById('x1').value);
+      if(type === 'between'){ nHist.x1 = nx1; nHist.x2 = parseFloat(document.getElementById('x2').value); }
+      else { nHist.x = nx1; }
+      saveHistory('正态分布', nHist);
     }
   } else if(currentDist === 'binomial'){
     const p = parseFloat(document.getElementById('p').value);
@@ -630,7 +648,9 @@ function calculate(){
         const prob = pb - pa;
         html = renderDistResult('二项分布 B('+n+', '+fmt(p)+')', 'P('+a+' ≤ X ≤ '+b+') = '+fmt(prob), prob, 'between');
       }
-      saveHistory('二项分布', {n, p, type, result: extractResult(html)});
+      const bHist = {n, p, type, result: extractResult(html)};
+      if(type === 'between'){ bHist.k1 = k1R.v; bHist.k2 = k2R.v; } else { bHist.k = k1R.v; }
+      saveHistory('二项分布', bHist);
     }
   } else if(currentDist === 'poisson'){
     const lambda = parseFloat(document.getElementById('lambda').value);
@@ -657,7 +677,9 @@ function calculate(){
         const prob = pb - pa;
         html = renderDistResult('泊松分布 P('+num(lambda)+')', 'P('+a+' ≤ X ≤ '+b+') = '+fmt(prob), prob, 'between');
       }
-      saveHistory('泊松分布', {lambda, type, result: extractResult(html)});
+      const pHist = {lambda, type, result: extractResult(html)};
+      if(type === 'between'){ pHist.k1 = k1R.v; pHist.k2 = k2R.v; } else { pHist.k = k1R.v; }
+      saveHistory('泊松分布', pHist);
     }
   } else if(currentDist === 'uniform'){
     const a = parseFloat(document.getElementById('a').value);
@@ -692,7 +714,11 @@ function calculate(){
           html = renderDistResult('均匀分布 U('+num(a)+', '+num(b)+')', 'P('+num(c)+' ≤ X ≤ '+num(d)+') = '+fmt(prob), prob, 'between');
         }
       }
-      saveHistory('均匀分布', {a, b, type, result: extractResult(html)});
+      const uHist = {a, b, type, result: extractResult(html)};
+      const ux1 = parseFloat(document.getElementById('x1').value);
+      if(type === 'between'){ uHist.x1 = ux1; uHist.x2 = parseFloat(document.getElementById('x2').value); }
+      else { uHist.x = ux1; }
+      saveHistory('均匀分布', uHist);
     }
   } else if(currentDist === 'exponential'){
     const lambda = parseFloat(document.getElementById('lambda').value);
@@ -914,12 +940,23 @@ function drawDistPlot(){
     const n = nR.ok ? nR.v : NaN;
     const p = pv('p');
     if(!nR.ok||!(n>=1)||!(p>=0&&p<=1)) return plotInvalid('参数无效，未绘制旧图表');
+    if(n>2000) return plotInvalid('n 过大（>2000），分布图省略，请查看计算结果');
     isDiscrete = true;
     xMin = -0.5;
     xMax = n + 0.5;
     yMax = 0;
+    const pmfArr = new Array(n+1);
+    if(p===0){ pmfArr[0]=1; }
+    else if(p===1){ pmfArr[n]=1; }
+    else {
+      const q=1-p;
+      const m = Math.min(n, Math.max(0, Math.floor((n+1)*p)));
+      pmfArr[m] = binomialPMF(m, n, p);
+      for(let j=m;j>0;j--) pmfArr[j-1] = pmfArr[j]*j/(n-j+1)*q/p;
+      for(let j=m;j<n;j++) pmfArr[j+1] = pmfArr[j]*(n-j)/(j+1)*p/q;
+    }
     for(let k=0;k<=n;k++){
-      const pmf = binomialPMF(k, n, p);
+      const pmf = pmfArr[k]||0;
       points.push({x:k, y:pmf});
       yMax = Math.max(yMax, pmf);
     }
@@ -929,11 +966,20 @@ function drawDistPlot(){
     if(!(lambda>=0)) return plotInvalid('参数无效，未绘制旧图表');
     isDiscrete = true;
     const n = Math.ceil(lambda + 4*Math.sqrt(lambda));
+    if(n>2000) return plotInvalid('λ 过大，分布图省略，请查看计算结果');
     xMin = -0.5;
     xMax = n + 0.5;
     yMax = 0;
+    const pmfArr = new Array(n+1);
+    if(lambda===0){ pmfArr[0]=1; }
+    else {
+      const m = Math.max(0, Math.round(lambda));
+      pmfArr[m] = poissonPMF(m, lambda);
+      for(let j=m;j>0;j--) pmfArr[j-1] = pmfArr[j]*j/lambda;
+      for(let j=m;j<n;j++) pmfArr[j+1] = pmfArr[j]*lambda/(j+1);
+    }
     for(let k=0;k<=n;k++){
-      const pmf = poissonPMF(k, lambda);
+      const pmf = pmfArr[k]||0;
       points.push({x:k, y:pmf});
       yMax = Math.max(yMax, pmf);
     }
