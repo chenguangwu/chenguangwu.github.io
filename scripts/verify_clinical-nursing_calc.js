@@ -1465,6 +1465,36 @@ const CASES = [
     expect: ["FALLT21 00:30"],
     ref: "跌倒完成后冻结用时：全部步骤完成时把当前用时写入 pausedElapsed/replayElapsed，导出与历史都读同一冻结值；旧实现只停显示定时器，导出仍按当前时间计算。"
   },
+  {
+    slug: "clinical-nursing/fall-emergency-flow",
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false},exportTable:function(){}},history:{record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};startTime=null;pausedElapsed=180;replayElapsed=null;__flowElapsedUnknown=false;__flowExport();var e=String(__flowElapsed());document.getElementById('result').innerHTML+='<div>FALLSTALE '+((e==='180')?'OK':'BAD '+e)+'</div>';"],
+    expect: ["FALLSTALE OK"],
+    ref: "完成后导出固定使用冻结用时 03:00，不得再按当前时间增长。"
+  },
+  {
+    slug: "clinical-nursing/fall-emergency-flow",
+    clicks: ["var cb=null;globalThis.TBKit={util:{isEn:function(){return false},exportTable:function(){}},history:{record:function(){},mount:function(sel,fn){cb=fn;}},matrix:{table:function(){}},chart:{line:function(){}}};pausedElapsed=180;replayElapsed=999;__flowMountHist();cb({progress:'0/8',steps:''});var t=String(document.getElementById('simTimer').textContent);__flowExport();var e=String(document.getElementById('flowTable').textContent);document.getElementById('result').innerHTML+='<div>FALLREPLAY '+((pausedElapsed===0&&t.indexOf('未记录')>=0)?'OK':'BAD '+pausedElapsed+'|'+t)+'</div>';"],
+    expect: ["FALLREPLAY OK"],
+    ref: "回放无耗时旧记录时必须清掉旧会话耗时并显示未记录，导出不得回退到旧值。"
+  },
+  {
+    slug: "clinical-nursing/fall-emergency-flow",
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false},exportTable:function(){}},history:{record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};completedSteps=[];currentStep=-1;pausedElapsed=120;startTime=null;replayElapsed=null;__flowElapsedUnknown=false;startSim(false);updateTimer();var t=String(document.getElementById('simTimer').textContent);stopTimer();document.getElementById('flowSteps').innerHTML+='<div>FALLSTART '+((t==='02:00')?'OK':'BAD '+t)+'</div>';"],
+    expect: ["FALLSTART OK"],
+    ref: "零完成步骤的暂停会话继续时应保留已用 2 分钟，不得把计时清零。"
+  },
+  {
+    slug: "clinical-nursing/fall-emergency-flow",
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false},exportTable:function(){}},history:{record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};completedSteps=[0,1];currentStep=2;pausedElapsed=60;startTime=Date.now()-60000;timerInterval=12345;startSim(true);stopTimer();var n=String(completedSteps.length),p=String(pausedElapsed);document.getElementById('flowSteps').innerHTML+='<div>FALLNEW '+((n==='0'&&p==='0')?'OK':'BAD '+n+'|'+p)+'</div>';"],
+    expect: ["FALLNEW OK"],
+    ref: "运行中点击新演练必须先停旧计时并清空旧步骤与用时，不能因 timerInterval 直接返回。"
+  },
+  {
+    slug: "clinical-nursing/fall-emergency-flow",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/fall-emergency-flow.html','utf8');var ok=(h.indexOf('var elapsedText=elapsed==null')>=0&&h.indexOf(\"en?'Not recorded':'未记录'\")>=0&&h.indexOf('__flowElapsedUnknown = true')>=0);document.getElementById('result').innerHTML+='<div>FALLUNKNOWN '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["FALLUNKNOWN OK"],
+    ref: "导出对无耗时回放必须输出未记录，不能回退到旧会话用时；旧记录标记后页面同步显示未记录。"
+  },
 
 
   {

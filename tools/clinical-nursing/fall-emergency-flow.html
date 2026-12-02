@@ -375,6 +375,8 @@ var startTime = null;
 var timerInterval = null;
 var replayElapsed = null;
 var pausedElapsed = 0;
+var __flowElapsedUnknown = false;
+var __flowFromReplay = false;
 
 function renderSteps(){
   var html = '';
@@ -415,18 +417,22 @@ function toggleStep(i){
 }
 
 function startSim(newRun){
-  if(timerInterval) return;
-  if(newRun || completedSteps.length === 0){
+  if(timerInterval && !newRun) return;
+  if(timerInterval && newRun){ stopTimer(); startTime = null; }
+  var fresh = newRun || __flowFromReplay || (startTime===null && pausedElapsed===0 && replayElapsed===null && completedSteps.length===0);
+  if(fresh){
     completedSteps = [];
     currentStep = 0;
     pausedElapsed = 0;
     replayElapsed = null;
+    __flowElapsedUnknown = false;
     document.getElementById('simTimer').textContent = '00:00';
   } else {
-    if(replayElapsed !== null) pausedElapsed = replayElapsed;
-    replayElapsed = null;
+    if(replayElapsed !== null){ pausedElapsed = replayElapsed; replayElapsed = null; }
     if(currentStep < 0) currentStep = completedSteps.length < steps.length ? completedSteps.length : 0;
+    __flowElapsedUnknown = false;
   }
+  __flowFromReplay = false;
   startTime = Date.now() - Math.max(0, pausedElapsed) * 1000;
   var sb=document.getElementById('feStartBtn'); if(sb) sb.textContent='▶ 继续演练';
   renderSteps();
@@ -437,6 +443,7 @@ function startSim(newRun){
 function pauseSim(){
   if(!timerInterval || !startTime) return;
   pausedElapsed = Math.floor((Date.now() - startTime) / 1000);
+  __flowElapsedUnknown = false;
   document.getElementById('simTimer').textContent = __flowFmtElapsed(pausedElapsed);
   stopTimer();
   startTime = null;
@@ -457,6 +464,7 @@ function stopTimer(){
 }
 function freezeElapsed(){
   if(startTime) pausedElapsed = Math.floor((Date.now() - startTime) / 1000);
+  __flowElapsedUnknown = false;
   replayElapsed = pausedElapsed;
   stopTimer();
   startTime = null;
@@ -483,12 +491,20 @@ function __flowFmtElapsed(sec){
   sec = Math.max(0, Math.floor(Number(sec)||0));
   return Math.floor(sec/60).toString().padStart(2,'0') + ':' + (sec%60).toString().padStart(2,'0');
 }
+function __flowElapsed(){
+  if(startTime) return Math.floor((Date.now()-startTime)/1000);
+  if(__flowElapsedUnknown) return null;
+  if(replayElapsed!=null) return replayElapsed;
+  return pausedElapsed;
+}
 function resetSim(){
   currentStep = -1;
   completedSteps = [];
   startTime = null;
   replayElapsed = null;
   pausedElapsed = 0;
+  __flowElapsedUnknown = false;
+  __flowFromReplay = false;
   stopTimer();
   document.getElementById('simTimer').textContent = '00:00';
   var sb=document.getElementById('feStartBtn'); if(sb) sb.textContent='▶ 开始演练';
@@ -501,9 +517,10 @@ function __flowExport(){
   if(typeof steps==='undefined'||typeof completedSteps==='undefined') return;
   try{
     var en=TBKit.util.isEn();
-    var elapsed=startTime?Math.floor((Date.now()-startTime)/1000):(replayElapsed!=null?replayElapsed:pausedElapsed);
-    var mm=Math.floor(elapsed/60).toString().padStart(2,'0');
-    var ss=(elapsed%60).toString().padStart(2,'0');
+    var elapsed=__flowElapsed();
+    var mm=elapsed==null?'':Math.floor(elapsed/60).toString().padStart(2,'0');
+    var ss=elapsed==null?'':(elapsed%60).toString().padStart(2,'0');
+    var elapsedText=elapsed==null?(en?'Not recorded':'未记录'):(mm+':'+ss);
     var rows=[];
     steps.forEach(function(step,i){
       var done=completedSteps.indexOf(i)>=0;
@@ -511,7 +528,7 @@ function __flowExport(){
       var st=(en&&step.en)?step.en:step;rows.push([en?('Step '+(i+1)):('第'+(i+1)+'步'), st.title, done?(en?'Done':'已完成'):(en?'Pending':'未完成'), st.desc, rec?(en?'Suggested':'场景建议'):'-']);
     });
     rows.push([en?'Progress':'完成进度', completedSteps.length+'/'+steps.length, '', '', '']);
-    rows.push([en?'Elapsed time':'模拟用时', mm+':'+ss, '', '', '']);
+    rows.push([en?'Elapsed time':'模拟用时', elapsedText, '', '', '']);
     rows.push([en?'Status':'状态', completedSteps.length===steps.length?(en?'All steps completed':'全部步骤已完成'):(en?'In progress':'进行中'), '', '', '']);
     var tb=document.querySelector('#flowTable tbody');
     if(!tb) return;
@@ -540,7 +557,8 @@ function clearFlowMarks(){
 function __flowExtras(){
   if(typeof TBKit==='undefined') return;
   try{
-    TBKit.history.record({progress:completedSteps.length+'/'+steps.length, done:completedSteps.length===steps.length, steps:completedSteps.join(','), elapsed:(startTime?Math.floor((Date.now()-startTime)/1000):pausedElapsed)}, 3000);
+    var __fe=__flowElapsed();
+    TBKit.history.record({progress:completedSteps.length+'/'+steps.length, done:completedSteps.length===steps.length, steps:completedSteps.join(','), elapsed:__fe}, 3000);
     __flowMountHist();
   }catch(e){}
 }
@@ -552,15 +570,17 @@ function __flowMountHist(){
       // 回放是只读快照：先停掉当前计时，避免把回放记录与当前会话的 startTime 混用
       stopTimer();
       startTime = null;
-      replayElapsed = null;
+      replayElapsed = null; pausedElapsed = 0; __flowElapsedUnknown = false; __flowFromReplay = true;
       var tEl=document.getElementById('simTimer');
       if(rec.elapsed!==undefined && rec.elapsed!==null && isFinite(Number(rec.elapsed))){
         replayElapsed=Math.floor(Number(rec.elapsed)); pausedElapsed=replayElapsed;
         if(tEl) tEl.textContent=__flowFmtElapsed(replayElapsed);
       }else{
         // 旧记录没有耗时：明确标为未记录，不借用当前或重新计时
+        __flowElapsedUnknown = true;
         if(tEl) tEl.textContent=(en?'Not recorded':'未记录');
       }
+      var sb=document.getElementById('feStartBtn'); if(sb) sb.textContent=en?'▶ Start new drill':'▶ 开始新演练';
       // 优先用完整步骤索引回放；旧记录无 steps 时按进度数兜底
       if(rec.steps!==undefined){
         completedSteps=String(rec.steps).split(',').filter(function(x){return x!=='';}).map(function(x){return parseInt(x,10);}).filter(function(x){return isFinite(x)&&x>=0&&x<steps.length;});
@@ -730,7 +750,8 @@ document.addEventListener('DOMContentLoaded',function(){
       var tb=document.getElementById('feTbody');
       if(tb){
         tb.innerHTML=steps.map(function(s,i){
-          return '<tr><td>'+(i+1)+'</td><td>'+((en&&FE_EN[s.title])?FE_EN[s.title]:s.title)+'</td><td>'+s.desc+'</td><td>'+s.detail+'</td></tr>';
+          var st=(en&&s.en)?s.en:s;
+          return '<tr><td>'+(i+1)+'</td><td>'+((en&&FE_EN[s.title])?FE_EN[s.title]:st.title)+'</td><td>'+st.desc+'</td><td>'+st.detail+'</td></tr>';
         }).join('');
       }
       var eb2=document.getElementById('feExport');
