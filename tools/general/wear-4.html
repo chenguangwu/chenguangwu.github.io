@@ -134,7 +134,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="基于 Archard 磨损方程，输入材料硬度、接触压力、滑动速度与摩擦系数，计算体积磨损率与预估磨损深度">Based on the Archard wear equation, from material hardness, contact pressure, sliding velocity and friction coefficient, computes the volumetric wear rate and estimated wear depth.</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">Archard 磨损估算（本页代码口径，μ 不直接进公式、只定磨损系数档）：H=硬度HV×9.81（MPa）；K 按 μ 分档——μ&gt;0.4 取 5×10⁻⁵、&gt;0.2 取 10⁻⁵、&gt;0.1 取 10⁻⁶、其余 10⁻⁷；法向载荷 F=接触压力×接触面积（N）；体积磨损率=K×F×v÷H（mm³/s）；总滑距=v×时间×3600（m）；总磨损体积=K×F×总滑距÷H（mm³）；磨损深度=总磨损体积÷接触面积（mm）；PV 值=P×v×10⁶（Pa·m/s）。校验：须 硬度&gt;0、压力&gt;0、v≥0、0&lt;μ≤1、面积&gt;0、时间≥0，违者逐项标红提示。判据：PV 极限按 μ&gt;0.3 取 2.0、否则 0.5 MPa·m/s——超限提示严重磨损、过半提示注意散热、否则安全；硬度 &lt;200 软材料磨损快、&lt;600 中等硬度、≥600 高硬度耐磨。</div>
+      <div class="formula-eq">Archard 磨损估算（本页代码口径，μ 不直接进公式、只定磨损系数档）：H=硬度HV×9.81（MPa）；K 按 μ 分档——μ&gt;0.4 取 5×10⁻⁵、&gt;0.2 取 10⁻⁵、&gt;0.1 取 10⁻⁶、其余 10⁻⁷；法向载荷 F=接触压力×接触面积（N）；体积磨损率=K×F×v÷H（mm³/s）；总滑距(mm)=v×时间×3600×1000；总磨损体积=K×F×滑距(mm)÷H（mm³）；磨损深度=总磨损体积÷接触面积（mm）；PV 值=P×v×10⁶（Pa·m/s）。校验：须 硬度&gt;0、压力&gt;0、v≥0、0&lt;μ≤1、面积&gt;0、时间≥0，违者逐项标红提示。判据：PV 极限按 μ&gt;0.3 取 2.0、否则 0.5 MPa·m/s——超限提示严重磨损、过半提示注意散热、否则安全；硬度 &lt;200 软材料磨损快、&lt;600 中等硬度、≥600 高硬度耐磨。</div>
       <div class="formula-desc">基于 Archard 磨损模型：磨损体积与接触压力 P、滑动速度 v、摩擦系数 μ 成正比、与材料硬度 HV 成反比；结合接触面积与运行时间预估磨损量，用于耐磨设计。</div>
     </div>
 <div class="input-row">
@@ -231,9 +231,10 @@ function calc(){
   // 体积磨损率 = K * F * v / H  (mm³/s)... 实际 Archard: V = K * F * s / H
   // 单位: V(mm³) = K * F(N) * s(m) / H(MPa=N/mm²)
   // 体积磨损率 = K * F * v / H (mm³/s)
-  var wearRate=K*F*v/H; // mm³/s
-  var totalDistance=v*time*3600; // m
-  var totalVolume=K*F*totalDistance/H; // mm³
+  var wearRate=K*F*v*1000/H; // mm³/s（v 由 m/s 换算 mm/s）
+  var totalDistanceM=v*time*3600; // m
+  var totalDistanceMm=totalDistanceM*1000; // mm
+  var totalVolume=K*F*totalDistanceMm/H; // mm³
   var wearDepth=totalVolume/area; // mm
   var wearRatePerN=K*v/H*1e6; // mm³/(N·m) scaled
   var pv=P*v*1e6; // Pa·m/s = MPa·m/s
@@ -248,25 +249,25 @@ function calc(){
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+totalVolume.toFixed(3)+'</div><div class="label">总磨损体积 (mm³)</div></div>'+
-    '<div class="data-card"><div class="num">'+totalDistance.toFixed(0)+'</div><div class="label">总滑动距离 (m)</div></div>'+
+    '<div class="data-card"><div class="num">'+totalDistanceM.toFixed(0)+'</div><div class="label">总滑动距离 (m)</div></div>'+
     '<div class="data-card"><div class="num">'+pv.toExponential(2)+'</div><div class="label">PV值 (Pa·m/s)</div></div>'+
     '<div class="data-card"><div class="num" style="font-size:14px;">'+pvAdvice+'</div><div class="label">PV评估</div></div>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   lastResult='磨损率计算\n硬度HV='+hv+', 接触压力='+P+'MPa, 滑动速度='+v+'m/s\n摩擦系数='+mu+', 接触面积='+area+'mm², 时间='+time+'h\n磨损系数K='+K.toExponential(2)+'\n体积磨损率='+wearRate.toExponential(3)+' mm³/s\n总磨损深度='+wearDepth.toFixed(4)+' mm\n总磨损体积='+totalVolume.toFixed(3)+' mm³\nPV值='+pv.toExponential(2)+' Pa·m/s\n'+pvAdvice+' / '+materialAdvice;
 }
-function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
+function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(null,(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'No valid result to copy':'暂无有效结果可复制'),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){
   document.getElementById('vHv').value=600;document.getElementById('vP').value=5;
   document.getElementById('vV').value=0.5;document.getElementById('vMu').value=0.3;
   document.getElementById('vArea').value=100;document.getElementById('vTime').value=1000;
   ['vHv','vP','vV','vMu','vArea','vTime'].forEach(function(id){setInvalid(document.getElementById(id),false);});
-  calc();ToolBox.showToast(i18nText(),'info');
+  calc();ToolBox.showToast(i18nText(null,(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Form reset':'表单已重置'),'info');
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_wear4';}}
 function saveHistory(){try{var k=historyKey();var l=JSON.parse(localStorage.getItem(k)||'[]');var n=new Date();l.unshift({hv:num('vHv'),P:num('vP'),v:num('vV'),mu:num('vMu'),area:num('vArea'),time:num('vTime'),time_s:n.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});if(l.length>8)l=l.slice(0,8);localStorage.setItem(k,JSON.stringify(l));renderHistory();}catch(e){}}
 function renderHistory(){var b=document.getElementById('historyBox');if(!b)return;try{var l=JSON.parse(localStorage.getItem(historyKey())||'[]');if(!l.length){b.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}var h='';l.forEach(function(it,i){h+='<div class="history-item" onclick="restoreHistory('+i+')"><div><div class="time">'+ToolBox.escHtml(it.time_s)+'</div><div class="summary">HV='+it.hv+', P='+it.P+'MPa, v='+it.v+'m/s</div></div><span style="font-size:12px;color:var(--primary);">恢复</span></div>';});const __g4=h;b.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));}catch(e){b.innerHTML='<div class="history-empty">读取记录失败</div>';}}
-function restoreHistory(i){try{var l=JSON.parse(localStorage.getItem(historyKey())||'[]');var h=l[i];if(!h)return;document.getElementById('vHv').value=h.hv;document.getElementById('vP').value=h.P;document.getElementById('vV').value=h.v;document.getElementById('vMu').value=h.mu;document.getElementById('vArea').value=h.area;document.getElementById('vTime').value=h.time;calc();ToolBox.showToast(i18nText(),'info');}catch(e){}}
-function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(),'info');}catch(e){}}
+function restoreHistory(i){try{var l=JSON.parse(localStorage.getItem(historyKey())||'[]');var h=l[i];if(!h)return;document.getElementById('vHv').value=h.hv;document.getElementById('vP').value=h.P;document.getElementById('vV').value=h.v;document.getElementById('vMu').value=h.mu;document.getElementById('vArea').value=h.area;document.getElementById('vTime').value=h.time;calc();ToolBox.showToast(i18nText(null,(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Record restored':'记录已恢复'),'info');}catch(e){}}
+function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(null,(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'History cleared':'历史记录已清空'),'info');}catch(e){}}
 document.addEventListener('DOMContentLoaded',function(){renderHistory();});
 calc();
 
