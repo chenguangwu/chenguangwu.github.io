@@ -1203,6 +1203,12 @@ const CASES = [
   },
   {
     slug: "it/text-replace",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/text-replace.html','utf8');var ok=src.indexOf('var snap = { text')>=0&&src.indexOf('gen !== __trGen')>=0&&src.indexOf('__trBumpGen')>=0&&src.indexOf('sync(snap)')>=0;document.getElementById('__tbProbe').textContent='TRSNAP '+(ok?'OK':'BAD');"],
+    expect: ["TRSNAP OK"],
+    ref: "Worker 试跑成功后执行绑定的输入快照（不再回读已改动 DOM）；输入变更递增代次，过期 Worker 结果直接丢弃；快照贯穿替换与预览两条路径。",
+  },
+  {
+    slug: "it/text-replace",
     inputs: { sourceText: "İ a.b aXb a.b", findInput: "a.b", replaceInput: "$&" },
     clicks: ["document.getElementById('optCase').checked=false;document.getElementById('optRegex').checked=false;document.getElementById('optGlobal').checked=true;doReplace();document.getElementById('resultText').value+=' | count='+document.getElementById('replaceCount').textContent;"],
     expect: ["İ $& aXb $& | count=2"],
@@ -2191,6 +2197,13 @@ const CASES = [
     inputs: { a: "5", b: "6", c: "7" },
     expect: ["锐角三角形", "14.697"],
     ref: "独立复算：p=18、s=9、area=√(9×4×3×2)=14.697；最大角 arccos((25+36−49)/60)=78.46° ⇒ 锐角三角形。踩坑：注入 3/4/5 与页面默认值相同 ⇒ 逃生项，改用 5/6/7。",
+  },
+  {
+    slug: "it/triangle-calculator",
+    inputs: { a: "0.001", b: "0.001", c: "0.001" },
+    clicks: ["calcTool();var h=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='TRSMALL '+((h.indexOf('4.33e-7')>=0&&h.indexOf('0.000')<0)?'OK':'BAD');"],
+    expect: ["TRSMALL OK"],
+    ref: "等边小三角 side=0.001：面积=√3/4·1e-6≈4.33e-7，非零小量不得被固定三位小数抹成 0.000；改用 4 位有效数字显示。",
   },
   {
     slug: "it/time-format-converter",
@@ -14020,6 +14033,12 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"count\":\"42\",\"groups\":\"42\",\"glen\":\"42\"}，输出区含「42\n42\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "it/recovery-code-generator",
+    "clicks": ["var rt=String(__recovery_code_generatorResText),ex=String(__recovery_code_generatorExtras);var ok=rt.indexOf(\"return ''\")>=0&&ex.indexOf('if(res){ rec[rk]=res')>=0;document.getElementById('__tbProbe').textContent='RCPRIV '+(ok?'SAFE':'LEAK');"],
+    "expect": ["RCPRIV SAFE"],
+    "ref": "恢复码明文属敏感凭据：ResText 恒返回空，历史只记录长度/数量/字符集等非敏感参数，结果码不进历史、对比或导出。"
+  },
+  {
     "slug": "it/redis-cheatsheet",
     "inputs": {
       "searchInput": "abc123测试"
@@ -17441,6 +17460,12 @@ const CASES = [
     "clicks": ["var q=String.fromCharCode(39),src=String(__otp_generatorSnap);var ok=src.indexOf('__tbPrivate')>=0&&src.indexOf(q+'secret'+q)>=0;document.getElementById('__tbProbe').textContent='OTPPRIV '+(ok?'SAFE':'LEAK');"],
     "expect": ["OTPPRIV SAFE"],
     "ref": "历史隐私回归：otp-generator 的敏感字段原会整体进入历史快照；修复后只保留长度或直接跳过。源码守卫断言 __tbPrivate 与敏感 id 均存在。"
+  },
+  {
+    "slug": "it/otp-generator",
+    "clicks": ["var rt=String(__otp_generatorResText),ex=String(__otp_generatorExtras);var ok=rt.indexOf(\"return ''\")>=0&&ex.indexOf('if(res){ rec[rk]=res')>=0;document.getElementById('__tbProbe').textContent='OTPPRIV2 '+(ok?'SAFE':'LEAK');"],
+    "expect": ["OTPPRIV2 SAFE"],
+    "ref": "一次性口令结果码与倒计时不写入历史/对比/导出；历史仅保留模式、步长、计数器与密钥长度等非敏感参数。"
   },
   {
     "slug": "it/otp-generator",
