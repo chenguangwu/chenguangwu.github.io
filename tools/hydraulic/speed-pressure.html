@@ -137,14 +137,15 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入液压缸尺寸、负载、速度要求，计算推/拉腔面积、所需压力与流量，设计回路压力与流量参数">From cylinder bore and rod diameter, load and required speed, calculate push/pull chamber areas, required pressure and flow to design circuit pressure and flow parameters.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">液压缸压力流量（本页代码口径）：无杆腔面积 A₁=πD²÷4、有杆腔 A₂=π(D²−杆径²)÷4（mm²）；所需压力=负载 F×压力裕度系数÷腔面积（MPa）、所需流量=腔面积×速度×60000（L/min，即 v=Q÷A 的反算）、单程时间=行程÷速度、液压功率=压力×流量÷60（kW）、两腔面积比=A₁÷A₂；泵出口压力=无杆腔压力+1.5MPa、泵流量=无杆腔流量×1.1，推荐压力按 6.3/10/16/21/25/31.5/40 标准系列取档。校验：参数须为有效数值，缸径/负载/速度/行程&gt;0、0≤杆径&lt;缸径、裕度系数&gt;0，否则提示并中止。判据：有杆腔压力&gt;1.5×无杆腔压力提示差动回路需校核背压；杆径&gt;0 且&lt;0.4×缸径提示杆径偏小需校核稳定性。</div>
+      <div class="formula-eq">液压缸压力流量（本页代码口径）：无杆腔面积 A₁=πD²÷4、有杆腔 A₂=π(D²−杆径²)÷4（mm²）；所需压力=负载 F×压力裕度系数÷腔面积（MPa）、所需流量=腔面积×速度×60000（L/min，即 v=Q÷A 的反算）、单程时间=行程÷速度、液压功率=压力×流量÷60（kW）、两腔面积比=A₁÷A₂；泵出口压力=max(推程压力,拉程压力)+1.5MPa、泵流量=max(推程流量,拉程流量)×1.1，推荐压力按 6.3/10/16/21/25/31.5/40 标准系列取档。校验：参数须为有效数值，缸径/负载/速度/行程&gt;0、0≤杆径&lt;缸径、裕度系数&gt;0，否则提示并中止。判据：有杆腔压力&gt;1.5×无杆腔压力提示差动回路需校核背压；杆径&gt;0 且&lt;0.4×缸径提示杆径偏小需校核稳定性。</div>
       <p class="formula-desc">输入液压缸尺寸、负载、速度要求，计算推/拉腔面积、所需压力与流量，设计回路压力与流量参数</p>
     </div>
     <div class="input-row">
       <div><div data-tb="preset" data-tb-presets='[{"label":"缸径D(mm)80·杆径d(mm)40·负载F(kN)30…","labelEn":"D=80 · rod=40 · F=30 · v=50 · L=500 · k…","values":{"D":"80","rod":"40","F":"30","v":"50","L":"500","k":"1.2"}}]'></div>
 <label for="D">缸径 D (mm)</label><input type="number" id="D" value="80" step="any" enterkeyhint="done" placeholder="如 80"></div>
       <div><label for="rod">杆径 d (mm)</label><input type="number" id="rod" value="40" step="any" enterkeyhint="done" placeholder="如 40"></div>
-      <div><label for="F">负载 F (kN)</label><input type="number" id="F" value="30" step="any" enterkeyhint="done" placeholder="如 30"></div>
+      <div><label for="F">推程负载 F₁ (kN)</label><input type="number" id="F" value="30" step="any" enterkeyhint="done" placeholder="如 30"></div>
+      <div><label for="F2">拉程负载 F₂ (kN，留空同推程)</label><input type="number" id="F2" step="any" enterkeyhint="done" placeholder="留空沿用 F₁"></div>
     </div>
     <div class="input-row">
       <div><label for="v">要求速度 v (mm/s)</label><input type="number" id="v" value="50" step="any" enterkeyhint="done" placeholder="如 50"></div>
@@ -208,8 +209,11 @@ var PSERIES=[6.3,10,16,21,25,31.5,40];
 function roundP(p){for(var i=0;i<PSERIES.length;i++){if(PSERIES[i]>=p)return PSERIES[i];}return PSERIES[PSERIES.length-1];}
 function calc(){
   var D=getId('D'),rod=getId('rod'),F=getId('F')*1000,v=getId('v')/1000,L=getId('L'),k=getId('k');
+  var f2raw=String(document.getElementById('F2').value).trim();
+  var F2=f2raw===''?F:Number(f2raw)*1000;
   var resBox=document.getElementById('res');
   var vals={D:D,rod:rod,F:F,v:v,L:L,k:k};
+  if(!isFinite(F2)||F2<=0){resBox.innerHTML='<div class="tip-box tip-error">拉程负载须为空（沿用推程）或大于 0 的有限数值</div>';lastResult='';return;}
   var err=[];
   for(var key in vals){if(isNaN(vals[key]))err.push(key);}
   if(err.length){resBox.innerHTML='<div class="tip-box tip-error">请输入有效的数字参数</div>';lastResult='';return;}
@@ -220,14 +224,15 @@ function calc(){
   var A2=Math.PI*(D*D-rod*rod)/4;
   var A1m=A1*1e-6, A2m=A2*1e-6;
   var p1=F*k/A1m/1e6; // MPa
-  var p2=F*k/A2m/1e6;
+  var p2=F2*k/A2m/1e6;
   var Q1=A1m*v*60000; // L/min
   var Q2=A2m*v*60000;
   var t=L/1000/v; // s
   var Ph1=p1*Q1/60;
   var Ph2=p2*Q2/60;
-  var pPump=p1+1.5;
-  var qPump=Q1*1.1;
+  var pWork=Math.max(p1,p2);
+  var pPump=pWork+1.5;
+  var qPump=Math.max(Q1,Q2)*1.1;
   var sysP=roundP(pPump);
   var ratio=A1/A2;
   var html='<div class="data-grid">'+
@@ -240,15 +245,15 @@ function calc(){
     '<div class="data-card"><div class="num">'+fmt(Q1,2)+'</div><div class="label">推程流量 (L/min)</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(Q2,2)+'</div><div class="label">拉程流量 (L/min)</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(t,2)+'</div><div class="label">单程时间 (s)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(Ph1,2)+'</div><div class="label">液压功率 (kW)</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(Math.max(Ph1,Ph2),2)+'</div><div class="label">液压功率（推/拉较大，kW）</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num" style="font-size:18px;">'+sysP+'</div><div class="label">推荐系统压力 (MPa)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(pPump,2)+'</div><div class="label">泵出口压力 (MPa)</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(pPump,2)+'</div><div class="label">泵出口压力（'+ (p2>=p1?'按拉程':'按推程') +'最大+1.5 MPa）</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(qPump,2)+'</div><div class="label">泵流量 (L/min)</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(ratio,2)+'</div><div class="label">面积比 A₁/A₂</div></div>'+
     '</div>'+
-    '<div class="tip-box tip-info">回路设计建议：系统压力等级 '+sysP+'MPa，泵流量不低于 '+fmt(qPump,1)+' L/min，溢流阀调定 '+sysP+'MPa，换向阀通径按 '+fmt(qPump,0)+' L/min 选型</div>';
+    '<div class="tip-box tip-info">回路设计建议：按推/拉较大工况，系统压力等级 '+sysP+'MPa，泵流量不低于 '+fmt(qPump,1)+' L/min，溢流阀调定 '+sysP+'MPa，换向阀通径按 '+fmt(qPump,0)+' L/min 选型</div>';
   if(p2>p1*1.5){html+='<div class="tip-box tip-warn">拉程压力显著高于推程，差动回路需校核背压，建议采用平衡阀</div>';}
   if(rod>0&&rod<D*0.4){html+='<div class="tip-box tip-warn">杆径偏小（&lt;0.4D），受拉工况需校核活塞杆强度与压杆稳定</div>';}
   const __g5=html;resBox.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));

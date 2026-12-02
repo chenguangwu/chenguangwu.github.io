@@ -174,7 +174,7 @@
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
         <li>适用于水温约 4–25℃ 的给水管道；C 值：新钢管≈120–140，旧管≈80–100。</li>
-        <li>单位为 SI（Q: m³/s，D: m，结果 m）。</li>
+        <li>单位为 SI（Q: m³/s，D: m，结果 m）。Hazen-Williams 为经验公式，C 常用约 60–160（PVC、铸铁、钢等管材）；超出该范围须核对管材与公式适用性。</li>
       </ul>
     </div>
   </div>
@@ -368,13 +368,15 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __raw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function __hydEn(){return /^en/i.test(document.documentElement.lang||'')||/[?&]lang=en/i.test(location.search)||(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 function calcTool(){
               var __t=document.getElementById('hazen_williams_headlossTable');if(__t)__t.innerHTML='';
               var __ig=__tbInputGuard(['Q', 'L', 'C', 'D'],["流量 Q (m³/s)", "管长 L (m)", "粗糙系数 C", "管径 D (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const Q=num('Q'), L=num('L'), C=num('C'), D=num('D');
-            if(!(Q>=0 && L>0 && C>0 && D>0)){var __bad=document.getElementById('hazen_williams_headlossTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result',(__hydEn()?'<p style="color:var(--danger)">Flow must be ≥ 0; length, roughness coefficient and diameter must be greater than 0.</p>':'<p style="color:var(--danger)">流量须不小于 0，管长、粗糙系数和管径须大于 0。</p>'));return;}
+const Q=Number(__raw('Q')), L=Number(__raw('L')), C=Number(__raw('C')), D=Number(__raw('D'));
+            if(['Q','L','C','D'].some(function(k){return __raw(k)==='';})){ToolBox.setResult('result',(__hydEn()?'<p style="color:var(--danger)">Please fill flow, length, roughness coefficient and diameter; explicit 0 is allowed for flow and length.</p>':'<p style="color:var(--danger)">流量、管长、粗糙系数、管径均须填写；流量和管长可明确填 0。</p>'));return;}
+            if(!(isFinite(Q)&&isFinite(L)&&isFinite(C)&&isFinite(D)&&Q>=0 && L>=0 && C>0 && D>0)){var __bad=document.getElementById('hazen_williams_headlossTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result',(__hydEn()?'<p style="color:var(--danger)">Flow must be ≥ 0; length, roughness coefficient and diameter must be greater than 0.</p>':'<p style="color:var(--danger)">流量和管长须不小于 0，粗糙系数和管径须大于 0；零流量/零管长返回 0。</p>'));return;}
             const hf = 10.67 * L * Math.pow(Q,1.852) / (Math.pow(C,1.852) * Math.pow(D,4.87));
             const __g2=dataGrid([ [hf.toFixed(3)+' m', '水头损失 h_f (Hazen-Williams)'] ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
