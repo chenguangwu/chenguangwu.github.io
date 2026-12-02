@@ -50,9 +50,9 @@ const CASES = [
     "localStorage.getItem=function(k){return k===STORAGE_KEY?JSON.stringify({fridge:'2099-01-01',washer:'2099-01-01'}):null;};loadStorage();render();"
   ],
   "expect": [
-    "✅ 2 项 状态正常，无需清洁"
+    "⚠️ 2 项 记录日期晚于查看日期"
   ],
-  "ref": "覆写 localStorage 使 fridge/washer 记录为未来日期（2099-01-01）→ loadStorage() 重读 records、render() 渲染：「✅ 2 项 状态正常，无需清洁」（默认 14 项全部已到周期、无此串）。回退默认（records 空）→ 仍 14 项已到周期，不命中。"
+  "ref": "覆写 localStorage 使 fridge/washer 记录为未来日期（2099-01-01）→ 查看日期默认今天，days<0 归入日期异常/未来记录分支，不再计入「状态正常」；提示 2 项记录日期晚于查看日期。回退默认（records 空）→ 14 项未记录，不命中该串。"
 },
 {
   "slug": "cleaning/checker-10",

@@ -453,7 +453,7 @@ function renderChecklist(){
   var type = currentType();
   var items = currentChecklist();
   var html = '<div class="ref-card"><h4>📋 验收清单（' + ToolBox.escHtml(scope.label) + ' / ' + ToolBox.escHtml(type.label) + '）</h4>';
-  html += '<p style="font-size:12px;line-height:1.7;color:var(--text-muted);">依据：' + ToolBox.escHtml(scope.std) + '。每项可记录核验状态与备注；导出仅复制当前文本，不生成正式报告。数值须由专业人员对照现行原文核验（页面核验日期 ' + SCOPE_VERIFIED + '）。</p>';
+  html += '<p style="font-size:12px;line-height:1.7;color:var(--text-muted);">依据：' + ToolBox.escHtml(stdEn(scope)) + '。每项可记录核验状态与备注；导出仅复制当前文本，不生成正式报告。数值须由专业人员对照现行原文核验（页面核验日期 ' + SCOPE_VERIFIED + '）。</p>';
   html += '<ul style="list-style:none;padding:0;">';
   items.forEach(function(c, i){
     html += '<li style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">';
@@ -635,6 +635,11 @@ var EN_T = {
 };
 function isEnPage(){try{return !!(TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return /[?&]lang=en/i.test(location.search)||/^en/i.test(document.documentElement.lang);}}
 function L(s){return isEnPage()?(EN_T[s]||s):s;}
+function stdEn(scope){
+  if(!isEnPage())return scope.std;
+  var map={'项目所在地现行无障碍规范':'Local applicable accessibility code'};
+  return map[scope.std]||scope.std;
+}
 function srcEn(src){if(!isEnPage())return src;return String(src).replace('（参考值，条款与适用条件须核对现行原文）',' (reference; verify current code)').replace('（以现行原文为准）',' (current code prevails)').replace('项目所在地现行规范','Local code');}
 function updateScope(){
   var r=scopeRegionKey(), t=scopeTypeKey(), el=document.getElementById('scopeNotice');
@@ -660,7 +665,7 @@ function renderDims(list,id){
 function renderChecklist(){
   var scope=currentScope(), type=currentType(), items=currentChecklist(), html='';
   html='<div class="ref-card"><h4>📋 '+(isEnPage()?'Acceptance checklist':'验收清单')+'（'+ToolBox.escHtml(L(scope.label))+' / '+ToolBox.escHtml(L(type.label))+'）</h4>';
-  html+='<p style="font-size:12px;line-height:1.7;color:var(--text-muted);">'+(isEnPage()?'Basis: ':'依据：')+ToolBox.escHtml(scope.std)+(isEnPage()?' Each item can record status and notes; export copies current text only and is not a formal report. Values must be verified by a qualified professional against the current code (page verification date '+SCOPE_VERIFIED+').':'。每项可记录核验状态与备注；导出仅复制当前文本，不生成正式报告。数值须由专业人员对照现行原文核验（页面核验日期 '+SCOPE_VERIFIED+'）。')+'</p><ul style="list-style:none;padding:0;">';
+  html+='<p style="font-size:12px;line-height:1.7;color:var(--text-muted);">'+(isEnPage()?'Basis: ':'依据：')+ToolBox.escHtml(stdEn(scope))+(isEnPage()?' Each item can record status and notes; export copies current text only and is not a formal report. Values must be verified by a qualified professional against the current code (page verification date '+SCOPE_VERIFIED+').':'。每项可记录核验状态与备注；导出仅复制当前文本，不生成正式报告。数值须由专业人员对照现行原文核验（页面核验日期 '+SCOPE_VERIFIED+'）。')+'</p><ul style="list-style:none;padding:0;">';
   items.forEach(function(c,i){
     html+='<li style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="scope-check" data-idx="'+i+'"><span>☐ '+ToolBox.escHtml(L(c))+'</span></label><div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0 24px;"><select class="check-status" data-idx="'+i+'" style="font-size:12px;padding:2px 4px;"><option value="待核验">'+(isEnPage()?'Pending':'待核验')+'</option><option value="符合">'+(isEnPage()?'Pass':'符合')+'</option><option value="不符合">'+(isEnPage()?'Fail':'不符合')+'</option><option value="不适用">'+(isEnPage()?'N/A':'不适用')+'</option></select><input class="check-note" data-idx="'+i+'" placeholder="'+(isEnPage()?'Notes (optional)':'备注（可选）')+'" style="font-size:12px;padding:2px 6px;flex:1;min-width:160px;" aria-label="'+(isEnPage()?'Notes (optional)':'备注（可选）')+'"></div></li>';
   });
@@ -693,7 +698,7 @@ function buildExportText(){
   if(isEnPage()){
     lines.push('Accessible restroom acceptance checklist (copied text, not a formal report)');
     lines.push('Project location: '+L(scope.label)+' | Project type: '+L(type.label));
-    lines.push('Basis: '+scope.std+' (verify applicable/current clauses)');
+    lines.push('Basis: '+stdEn(scope)+' (verify applicable/current clauses)');
     lines.push('Page verification date: '+SCOPE_VERIFIED+' (not the date of this site inspection)');
     lines.push('Limitations: '+srcEn(scope.limit));
     var notice=document.getElementById('scopeNotice');if(notice&&notice.textContent.trim())lines.push('Scope note: '+notice.textContent.trim());
