@@ -233,11 +233,12 @@ function addPlanting(){
   var cycle=cycleRaw===''?c.cycle:Number(cycleRaw);
   if(!date){ToolBox.showToast(i18nText('toast.msg946'),'error');return;}
   if(date>todayISO()){ToolBox.showToast('种植日期不能晚于今天；未来日期不能计算已生长天数','error');return;}
-  if(!isFinite(cycle)||cycle<=0||cycle>3650){ToolBox.showToast('实际周期须为 1–3650 天的有效数值；留空则使用作物默认周期','error');return;}
+  if(!isFinite(cycle)||cycle<1||cycle>3650||!Number.isInteger(cycle)){ToolBox.showToast('实际周期须为 1–3650 的整数天；留空则使用作物默认周期','error');return;}
   var old=plantings.slice();
   plantings.push({id:Date.now(),cropIdx:CROPS.indexOf(c),name:c.name,icon:c.icon,cycle:cycle,
                   stages:c.stages,plantDate:date,note:note});
   if(!save()){plantings=old;ToolBox.showToast('浏览器本地保存失败（可能空间不足或隐私模式），记录未添加','error');return;}
+  __lastForm={cropSel:document.getElementById('cropSel').value,plantDate:date,plantCycle:cycleRaw,plantNote:note};
   document.getElementById('plantCycle').value='';
   document.getElementById('plantNote').value='';
   render();
@@ -467,7 +468,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __countdown_cycle_last=0,__countdown_cycle_skip=false;
+var __countdown_cycle_last=0,__countdown_cycle_skip=false,__lastForm=null;
 function __countdown_cycleSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -478,6 +479,7 @@ function __countdown_cycleSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    if(__lastForm){for(var lk in __lastForm){if(__lastForm[lk]!==''&&__lastForm[lk]!=null)out[lk]=__lastForm[lk];}}
     return out;
 }
 function __countdown_cycleResText(){
@@ -523,7 +525,7 @@ function __countdown_cycleRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                addPlanting();
+                __lastForm={cropSel:document.getElementById('cropSel').value,plantDate:document.getElementById('plantDate').value,plantCycle:String(document.getElementById('plantCycle').value),plantNote:String(document.getElementById('plantNote').value).trim()};
             }catch(e2){}
             __countdown_cycle_skip=false;
         });

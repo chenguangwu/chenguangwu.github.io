@@ -293,13 +293,15 @@ function calc(){
     invalid.forEach(function(x){allBad+='<div class="tip-box tip-warn" style="margin-top:8px;">'+ToolBox.escHtml(x.label)+'：'+ToolBox.escHtml(x.reasons.join('；'))+'</div>';});
     ToolBox.setResult('result',allBad);return false;
   }
-  var bestRate=machines[0], bestCostVal=machines[0].costPerMu;
+  var bestRateVal=machines[0].actualRate, bestRates=[machines[0]], bestCostVal=machines[0].costPerMu;
   for(var i=1;i<machines.length;i++){
-    if(machines[i].actualRate>bestRate.actualRate)bestRate=machines[i];
+    if(machines[i].actualRate>bestRateVal){bestRateVal=machines[i].actualRate;bestRates=[machines[i]];}
+    else if(Math.abs(machines[i].actualRate-bestRateVal)<1e-9){bestRates.push(machines[i]);}
     if(machines[i].costPerMu<bestCostVal)bestCostVal=machines[i].costPerMu;
   }
   var bestCosts=machines.filter(function(m){return Math.abs(m.costPerMu-bestCostVal)<1e-9;});
   var bestNames=bestCosts.map(function(m){return m.display;});
+  var bestRateNames=bestRates.map(function(m){return m.display;});
   var html='';
   if(invalid.length){
     html+='<div class="tip-box tip-warn" style="margin-bottom:10px;"><strong>已排除 '+invalid.length+' 台无效农机（共 '+collected.total+' 台）</strong><br>';
@@ -316,18 +318,18 @@ function calc(){
   }
   html+='</tbody></table>';
   html+='<div class="data-grid" style="margin-top:14px;">'+
-    '<div class="data-card"><div class="num" style="font-size:16px;">'+ToolBox.escHtml(bestRate.display)+'</div><div class="label">效率最高（有效机型中）</div></div>'+
+    '<div class="data-card"><div class="num" style="font-size:16px;">'+ToolBox.escHtml(bestRateNames.join('、'))+'</div><div class="label">效率最高（有效机型中'+(bestRates.length>1?'，并列':'')+'）</div></div>'+
     '<div class="data-card"><div class="num" style="font-size:16px;color:var(--success);">'+ToolBox.escHtml(bestNames.join('、'))+'</div><div class="label">估算亩成本最低（有效机型中'+(bestCosts.length>1?'，并列':'')+'）</div></div>'+
     '<div class="data-card"><div class="num">'+bestCostVal.toFixed(2)+'</div><div class="label">最低估算亩成本(元)</div></div>'+
-    '<div class="data-card"><div class="num">'+bestRate.actualRate.toFixed(2)+'</div><div class="label">最高效率(亩/h)</div></div></div>';
-  var sameMachine=bestCosts.some(function(m){return m.slot===bestRate.slot;});
+    '<div class="data-card"><div class="num">'+bestRateVal.toFixed(2)+'</div><div class="label">最高效率(亩/h)</div></div></div>';
+  var sameMachine=bestCosts.some(function(m){return bestRates.some(function(b){return b.slot===m.slot;});});
   var tipContent=sameMachine
-    ? ('在已填费用口径下，'+ToolBox.escHtml(bestRate.display)+' 同时为效率最高与估算亩成本最低，可在同等作业条件下优先评估；仍须补充运输、融资、维修停机与作业质量损失等未纳入费用。')
-    : ('效率最高的是 '+ToolBox.escHtml(bestRate.display)+'，估算亩成本最低的是 '+ToolBox.escHtml(bestNames.join('、'))+'。该结论仅比较燃油、人工与已填其他费用，未含运输、融资、维修停机与质量损失；请结合作业紧迫性、地块条件和预算选择。');
+    ? ('在已填费用口径下，'+ToolBox.escHtml(bestRateNames.join('、'))+' 同时为效率最高与估算亩成本最低，可在同等作业条件下优先评估；仍须补充运输、融资、维修停机与作业质量损失等未纳入费用。')
+    : ('效率最高的是 '+ToolBox.escHtml(bestRateNames.join('、'))+'，估算亩成本最低的是 '+ToolBox.escHtml(bestNames.join('、'))+'。该结论仅比较燃油、人工与已填其他费用，未含运输、融资、维修停机与质量损失；请结合作业紧迫性、地块条件和预算选择。');
   html+='<div class="tip-box '+(sameMachine?'tip-success':'tip-info')+'" style="margin-top:12px;">'+tipContent+'</div>';
   html+='<div class="tip-box tip-info" style="margin-top:10px;"><strong>计算口径：</strong><br>理论效率(亩/h) = 幅宽(m) × 速度(km/h) × 1.5<br>实际效率 = 理论效率 × 时间利用率<br>估算亩成本 = 燃油费/亩 + 人工费/亩 + 其他费用/亩（租赁、折旧、维护等，可选；0 为合法不计）<br>未纳入：运输、融资利息、维修停机、地块转移、作业质量损失。</div>';
   ToolBox.setResult('result',html);
-  lastResult='参与比较：'+machines.length+'/'+collected.total+' 台（仅有效行）\n'+machines.map(function(x){return x.display+'：效率 '+x.actualRate.toFixed(2)+' 亩/h，燃油+人工 '+x.fuelLaborCostPerMu.toFixed(2)+' 元/亩，其他 '+x.other.toFixed(2)+' 元/亩，估算亩成本 '+x.costPerMu.toFixed(2)+' 元/亩';}).join('\n')+'\n效率最高：'+bestRate.display+'\n估算亩成本最低：'+bestNames.join('、')+(bestCosts.length>1?'（并列）':'')+'\n成本口径：燃油费+人工费+其他费用（元/亩）；不含运输、融资、维修停机、质量损失。';
+  lastResult='参与比较：'+machines.length+'/'+collected.total+' 台（仅有效行）\n'+machines.map(function(x){return x.display+'：效率 '+x.actualRate.toFixed(2)+' 亩/h，燃油+人工 '+x.fuelLaborCostPerMu.toFixed(2)+' 元/亩，其他 '+x.other.toFixed(2)+' 元/亩，估算亩成本 '+x.costPerMu.toFixed(2)+' 元/亩';}).join('\n')+'\n效率最高：'+bestRateNames.join('、')+(bestRates.length>1?'（并列）':'')+'\n估算亩成本最低：'+bestNames.join('、')+(bestCosts.length>1?'（并列）':'')+'\n成本口径：燃油费+人工费+其他费用（元/亩）；不含运输、融资、维修停机、质量损失。';
   if(invalid.length)lastResult+='\n已排除无效行：'+invalid.map(function(x){return x.label+'（'+x.reasons.join('；')+'）';}).join('；');
   return true;
 }
@@ -444,6 +446,7 @@ function __machinery_efficiencySnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out.__machineCount=String(machineCount);
     return out;
 }
 function __machinery_efficiencyResText(){
@@ -481,8 +484,12 @@ function __machinery_efficiencyRender(keys,rk,en){
         TBKit.history.mount('#machinery_efficiencyHist',function(rec){
             __machinery_efficiency_skip=true;
             try{
+                var maxIdx=-1;
+                for(var rk2 in rec){var mm=/^(?:name|width|speed|eff|fuel|fp|other)(\d+)$/.exec(rk2);if(mm)maxIdx=Math.max(maxIdx,+mm[1]);}
+                var wantCount=rec.__machineCount?Math.max(maxIdx+1,parseInt(rec.__machineCount,10)||1):maxIdx+1;
+                if(wantCount>0&&wantCount!==machineCount){machineCount=wantCount;renderMachines();}
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__machineCount') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
