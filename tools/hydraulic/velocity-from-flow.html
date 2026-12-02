@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="由体积流量与过流断面面积，按 v = Q/A 计算平均流速。">Compute mean velocity v = Q/A from volumetric flow and cross-sectional area, for pipes and channels, to check velocity against specification limits.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">断面平均流速（本页代码口径）：平均流速 v=流量 Q÷断面面积 A（m/s）；联动量：流速倒数=1÷max(v,10⁻⁹)、流量升秒=Q×1000（L/s）、断面平方毫米=A×10⁶（mm²）。校验：两字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，v 与 Q 成正比、与 A 成反比，断面翻倍流速减半。</div>
+      <div class="formula-eq">断面平均流速（本页代码口径）：平均流速 v=流量 Q÷断面面积 A（m/s）；联动量：流速倒数=1÷v（v=0 时无定义，不再钳制到极小正数）、流量升秒=Q×1000（L/s）、断面平方毫米=A×10⁶（mm²）。校验：流量须为有限数值（可为负，负号表示反向流）、断面面积须>0；0 流量合法。判据：无固定分级，v 与 Q 成正比、与 A 成反比，断面翻倍流速减半。</div>
       <p class="formula-desc">由体积流量与过流断面面积，按 v = Q/A 计算平均流速。</p>
     </div>
 
@@ -287,10 +287,10 @@ function calcTool(){
               var __t=document.getElementById('velocity_from_flowTable');if(__t)__t.innerHTML='';
               var __ig=__tbInputGuard(['Q', 'A'],["流量 Q (m³/s)", "断面面积 A (m²)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const Q=num('Q'), A=num('A');
-            if(!(Q>=0 && A>0)){var __bad=document.getElementById('velocity_from_flowTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result',(__hydEn()?'<p style="color:var(--danger)">Flow must be ≥ 0 and cross-sectional area must be greater than 0.</p>':'<p style="color:var(--danger)">流量须不小于 0，断面面积须大于 0。</p>'));return;}
+            if(!isFinite(Q)||!(A>0)){var __bad=document.getElementById('velocity_from_flowTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result',(__hydEn()?'<p style="color:var(--danger)">Flow must be a finite number (negative means reverse flow) and area must be greater than 0.</p>':'<p style="color:var(--danger)">流量须为有限数值，可为负（负号表示反向流）；断面面积须大于 0。</p>'));return;}
             const v = Q/A;
             const __g2=dataGrid([ [v.toFixed(2)+' m/s', '平均流速 v = Q/A'],
-                [(1/Math.max(v,1e-9)).toFixed(6), '流速倒数 (s/m)'],
+                [v===0?'无定义（v=0）':(1/v).toFixed(6), '流速倒数 1/v (s/m)'],
                 [(Q*1000).toFixed(3), '流量 (L/s)'],
                 [(A*1e6).toFixed(3), '过水断面 (mm²)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
