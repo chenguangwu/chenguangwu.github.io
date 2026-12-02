@@ -558,11 +558,13 @@ function removeTone(s){
 }
 
 function switchTab(tab){
+  if(!tab) return;
+  var panel=document.getElementById('tab-'+tab);
   document.querySelectorAll('.tab').forEach((t,i)=>{
     t.classList.toggle('active', ['convert','polyphone','reference','history'][i]===tab);
   });
   document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
-  document.getElementById('tab-'+tab).classList.add('active');
+  if(panel) panel.classList.add('active');
   if(tab==='polyphone') renderPolyphone();
   if(tab==='reference') renderReference();
   if(tab==='history') renderHistory();
@@ -690,8 +692,14 @@ function saveHistory(text, pinyin){
   if(!text.trim()) return;
   let history = [];
   try{ history = JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]'); }catch(e){}
+  var cfg={
+    mode: currentMode,
+    space: document.getElementById('withSpace').checked ? 1 : 0,
+    upper: document.getElementById('firstUpper').checked ? 1 : 0,
+    poly: document.getElementById('ignorePoly').checked ? 1 : 0
+  };
   history = history.filter(h=>h.text!==text);
-  history.unshift({text, pinyin, timestamp: Date.now()});
+  history.unshift({text, pinyin, timestamp: Date.now(), cfg: cfg});
   if(history.length>50) history = history.slice(0,50);
   localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
 }
@@ -725,6 +733,16 @@ function loadHistory(i){
   let history = [];
   try{ history = JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]'); }catch(e){}
   if(history[i]){
+    var c = history[i].cfg || {};
+    if(c.mode){
+      currentMode = c.mode;
+      document.querySelectorAll('.mode-btn').forEach(function(b){
+        b.classList.toggle('active', b.getAttribute('onclick').indexOf("'"+c.mode+"'") >= 0);
+      });
+    }
+    document.getElementById('withSpace').checked = !!c.space;
+    document.getElementById('firstUpper').checked = !!c.upper;
+    document.getElementById('ignorePoly').checked = !!c.poly;
     document.getElementById('inputText').value = history[i].text;
     convert();
     switchTab('convert');
@@ -734,6 +752,7 @@ function loadHistory(i){
 function clearHistory(){
   if(!confirm('确定清空所有历史记录？')) return;
   localStorage.removeItem(HISTORY_KEY);
+  try{ if(typeof TBKit!=='undefined'&&TBKit.history&&TBKit.history.clear) TBKit.history.clear(); }catch(e){}
   renderHistory();
   ToolBox.showToast(i18nText());
 }
