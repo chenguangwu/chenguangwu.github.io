@@ -261,8 +261,15 @@ function calculate(){
   if(xs.length<2||ys.length<2){const __h0='<p style="color:var(--danger)" data-zh="至少需要 2 个数据点">At least 2 data points required.</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0;return;}
   if(xs.length!==ys.length){const __h1='<p style="color:var(--danger)">X 和 Y 数据个数必须相等</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;return;}
   const n=xs.length;
-  const xMean=xs.reduce((a,b)=>a+b,0)/n;
-  const yMean=ys.reduce((a,b)=>a+b,0)/n;
+  // 按各列最大绝对值缩放求均值，避免大值直接求和上溢（1e308 量级）。
+  function __stableMean(a){
+    let mx=0; for(let i=0;i<a.length;i++){const t=Math.abs(a[i]); if(t>mx) mx=t;}
+    if(mx===0) return 0;
+    let s=0; for(let i=0;i<a.length;i++) s+=a[i]/mx;
+    return (s/a.length)*mx;
+  }
+  const xMean=__stableMean(xs);
+  const yMean=__stableMean(ys);
   // 先求偏差并各自按最大绝对值缩放，再做无量纲平方和：
   // 避免 sxx·syy 在 x,y~1e100 时上溢为 Infinity、~1e-200 时下溢为 0。
   const dxs=[], dys=[]; let maxDx=0, maxDy=0;

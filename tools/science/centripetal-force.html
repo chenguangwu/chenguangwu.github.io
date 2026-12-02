@@ -320,7 +320,11 @@ function __cpResolveVelocity(){
   if(!(T>0)) return {v:NaN, text:'周期 T 必须为正；T=0 时角速度不可定义。'};
   var om3=2*Math.PI/T; return {v:om3*r, text:'ω = 2π/T = '+__cpFmt(om3)+' rad/s，v = ω·r = '+__cpFmt(om3*r)+' m/s'};
 }
+function __cpClearPanels(){
+  ['centripetal_forceTable','centripetal_forceDiff','centripetal_forceHist','cpfrChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function calcTool(){
+              window.__cpValid=false;
               var __g1='';var mode=(document.getElementById('inputMode')||{}).value||'v';
               var fieldId=(mode==='v'?'v':mode==='omega'?'omega':mode==='rpm'?'rpm':'period');
               var __raw={};['m',fieldId,'r'].forEach(function(id){var el=document.getElementById(id);__raw[id]=el?String(el.value).trim():'';});
@@ -331,7 +335,8 @@ function calcTool(){
               const v=conv.v;
               if(!__g1&&!isFinite(v)){__g1=conv.text||'所选已知量无效';}
               if(!__g1&&v<0){__g1='线速度/角速度/转速/周期均不能为负';}
-              if(__g1){ToolBox.setResult('result',__g1);return;}
+              if(__g1){__cpClearPanels();ToolBox.setResult('result',__g1);return;}
+            window.__cpValid=true;
             const F = m*v*v/r;
             const omega=v/r;
             const T = v>0 ? (2*Math.PI*r/v).toFixed(4)+' s' : '未定义（v=0）';
@@ -439,7 +444,7 @@ function __cpfrSweep(){
     var vk=v0*(k/5);
     labels.push((Math.round(vk*1000)/1000)+'');
     dF.push(Math.round(m*vk*vk/r*1000)/1000);
-    dT.push(Math.abs(vk)<1e-12?null:Math.round(2*Math.PI*r/vk*1000)/1000);
+    dT.push(vk<=0?null:Math.round(2*Math.PI*r/vk*1000)/1000);
   }
   return {labels:labels,dF:dF,dT:dT};
 }
@@ -466,8 +471,8 @@ function __cpfrTabInit(){
   __cpfrShow('chart');
   try{__cpfrChart();}catch(e){}
 }
-var __cpfrFn=calcTool;calcTool=function(){try{__cpfrFn();}catch(e){}try{__cpfrChart();}catch(e){}};
-document.addEventListener('toolbox:langchange',function(){try{__cpfrChart();}catch(e){}});try{__cpfrTabInit();}catch(e){}
+var __cpfrFn=calcTool;calcTool=function(){try{__cpfrFn();}catch(e){}if(window.__cpValid!==false){try{__cpfrChart();}catch(e){}}};
+document.addEventListener('toolbox:langchange',function(){if(window.__cpValid!==false){try{__cpfrChart();}catch(e){}}});try{__cpfrTabInit();}catch(e){}
 </script>
 </body>
 </html>
