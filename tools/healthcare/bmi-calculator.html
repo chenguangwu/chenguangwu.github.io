@@ -385,7 +385,19 @@ function setGender(g){
 
 function onUnitChange(){
   var uEl=document.querySelector('input[name=unit]:checked');
-  unit=uEl?uEl.value:'metric';
+  var next=uEl?uEl.value:'metric';
+  // 切换单位时把已有有效数值按原单位换算到新单位，避免把原身体数据重新解释
+  if(next!==unit){
+    var hEl=document.getElementById('height'), wEl=document.getElementById('weight');
+    var hRaw=parseFloat(hEl.value), wRaw=parseFloat(wEl.value);
+    if(isFinite(hRaw)&&hRaw>0){
+      hEl.value = next==='metric' ? Math.round(hRaw*2.54*100)/100 : Math.round(hRaw/2.54*100)/100;
+    }
+    if(isFinite(wRaw)&&wRaw>0){
+      wEl.value = next==='metric' ? Math.round(wRaw*0.453592*100)/100 : Math.round(wRaw/0.453592*100)/100;
+    }
+  }
+  unit=next;
   const __g1=unit==='metric'?'cm':'in';document.getElementById('hUnit').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=unit==='metric'?'kg':'lb';document.getElementById('wUnit').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   calc();
@@ -445,11 +457,16 @@ function calc(){
   const waist=parseFloat(document.getElementById('waist').value);
   const targetW=parseFloat(document.getElementById('targetWeight').value);
 
-  if(!hCm||!wKg){
+  const invalid=!isFinite(hCm)||!isFinite(wKg)||hCm<=0||wKg<=0;
+  if(invalid){
     document.getElementById('bmiValue').textContent='--';
     document.getElementById('bmiLabel').textContent='请输入身高和体重';
     document.getElementById('bmiLabel').style.color='';
     document.getElementById('scaleContainer').style.display='none';
+    // 无效或缺失必填值时一并清除理想体重、健康建议等依赖结果，避免沿用旧数据
+    document.getElementById('idealWeightContent').innerHTML='<p style="color:var(--text-muted);font-size:13px;">请先输入有效的身高和体重</p>';
+    document.getElementById('adviceContent').innerHTML='';
+    var __hc=document.getElementById('historyChart'); if(__hc)__hc.style.display='none';
     return;
   }
 
@@ -650,8 +667,9 @@ function switchTab(tab,btn){
 function saveRecord(){
   const hCm=getHeightCm();
   const wKg=getWeightKg();
-  if(!hCm||!wKg){
-    ToolBox.showToast(i18nText('toast.msg695'),'warning');
+  const __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn());
+  if(!isFinite(hCm)||!isFinite(wKg)||hCm<=0||wKg<=0){
+    ToolBox.showToast(i18nText('toast.msg695',__en?'Please enter valid height and weight':'请输入有效的身高和体重'),'warning');
     return;
   }
   const bmi=Math.round(calcBMI(hCm,wKg)*10)/10;
@@ -668,7 +686,7 @@ function saveRecord(){
   history.unshift(record);
   if(history.length>50) history=history.slice(0,50);
   localStorage.setItem('bmi_history',JSON.stringify(history));
-  ToolBox.showToast(i18nText());
+  ToolBox.showToast(i18nText(null,__en?'Record saved':'记录已保存'));
   renderHistory();
 }
 
@@ -797,17 +815,19 @@ function drawHistoryChart(history){
 }
 
 function clearHistory(){
+  const __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn());
   if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all history?":"确定要清空所有历史记录吗？"))) return;
   localStorage.removeItem('bmi_history');
   renderHistory();
-  ToolBox.showToast(i18nText());
+  ToolBox.showToast(i18nText(null,__en?'History cleared':'历史记录已清空'));
 }
 
 function exportHistory(){
+  const __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn());
   let history=[];
   try{history=JSON.parse(localStorage.getItem('bmi_history')||'[]');}catch(e){}
   if(history.length===0){
-    ToolBox.showToast(i18nText(),'warning');
+    ToolBox.showToast(i18nText(null,__en?'No records to export':'暂无记录可导出'),'warning');
     return;
   }
   let csv='日期,时间,性别,身高(cm),体重(kg),BMI\n';

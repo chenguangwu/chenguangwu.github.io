@@ -232,6 +232,12 @@ const CASES = [
     ref: "BMI = 70 ÷ 1.75² = 70 ÷ 3.0625 = 22.857 → 22.9 kg/m²",
   },
   {
+    slug: "healthcare/bmi-calculator",
+    inputs: { height: "175", weight: "" },
+    expect: ["请输入身高和体重"],
+    ref: "空值守卫：体重留空时主结果提示「请输入身高和体重」，理想体重/健康建议等依赖结果一并清除、不沿用旧数据；默认有效态不显示该提示。",
+  },
+  {
     slug: "healthcare/bmr-calculator",
     inputs: { weight: "80", height: "175", age: "30", sex: "1" },
     expect: ["1749"],
