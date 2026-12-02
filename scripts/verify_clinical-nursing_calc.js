@@ -1353,9 +1353,9 @@ const CASES = [
   {
     slug: "clinical-nursing/oxygen-concentration",
     inputs: { flowRate: "2" },
-    clicks: ["document.getElementById('flowRate').value='';calc();"],
-    expect: ["—", "—"],
-    ref: "吸氧清空流量后依赖结果同步清空：fiO2、估算 PaO₂、流量条文字都显示“—”，氧气填充条宽度归零、警告隐藏；旧实现只清 FiO₂ 和文书缓存。"
+    clicks: ["document.getElementById('flowRate').value='';calc();var f=document.getElementById('fio2').textContent;var o=document.getElementById('oxygenFill');var w=document.getElementById('o2Warn');var p=document.getElementById('fio2Desc').textContent;document.getElementById('__tbProbe').textContent='OXYCLEAR '+((f==='—'&&o.style.width==='0%'&&w.style.display==='block'&&p.indexOf('请填写 0.5–15 L/min')>=0)?'OK':'BAD '+JSON.stringify({f:f,w:o.style.width,d:w.style.display,p:p}))"],
+    expect: ["OXYCLEAR OK"],
+    ref: "吸氧清空流量后结果同步清空：FiO₂ 与 O₂ 内容显示“—”、氧气填充条宽度归零、警告区显示补填提示；旧实现只清 FiO₂ 和文书缓存。"
   },
   {
     slug: "clinical-nursing/reminder-time-1",

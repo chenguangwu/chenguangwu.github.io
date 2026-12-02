@@ -1294,7 +1294,7 @@ const CASES = [
   { slug:"energy/energy-calculator",
     clicks:["var ids=['cf_electric','cf_gas','cf_km','cf_fuel'];document.getElementById('cf_electric').value='100';calcCarbon();var before=String(carbonResultText||'');ids.forEach(function(id){document.getElementById(id).value='';});calcCarbon();var after=String(carbonResultText||'');document.getElementById('__tbProbe').textContent='ECLEAN '+((before!==''&&after==='')?'OK':'BAD b='+before.slice(0,20)+' a='+after);"],
     expect:["ECLEAN OK"], ref:"碳足迹子计算器：有效计算后清空全部输入再算，复制快照 carbonResultText 须清空，错误态不得复制上一次结果。" },
-  { slug:"energy/calculator-calc-power-usage", inputs:{usage:"0",tier1:"240",tier2:"400",p1:"0.5",p2:"0.6",p3:"0.8"},
+  { slug:"energy/calculator-calc-power-usage", inputs:{usage:"0",tier1:"240",tier2:"400",price1:"0.5",price2:"0.6",price3:"0.8"},
     expect:["不适用"], ref:"零用电：平均单价分母为 0，标「不适用」，不兜底成 0.0000；档位标签仅描述阶梯，不作能效判断。" },
   { slug:"energy/assessor-water-quality", inputs:{tds:"1500",temp:"25",purpose:"agriculture"},
     expect:["很高 TDS", "不输出灌溉用水合格或超限结论"], ref:"灌溉用途 TDS>1000：不套用饮用水超限结论，分层为很高 TDS（溶解性固体参考），并提示须专项检测核验。" },

@@ -10829,16 +10829,20 @@ const CASES = [
   {
     "slug": "it/env-generator",
     "inputs": {
-      "keyInput": "abc123测试",
-      "valInput": "abc123测试",
-      "importText": "1\n2\n3",
-      "typeInput": "number",
+      "keyInput": "ZZZ_KEY",
+      "valInput": "abc123",
+      "importText": "",
+      "typeInput": "string",
       "formatSelect": "env-local"
     },
-    "expect": [
-      "ator\n.env.local\n64 B\nabc123测试\nabc123测试\n1 2 3\nnumber"
+    "clicks": [
+      "document.getElementById('keyInput').value='ZZZ_KEY';document.getElementById('valInput').value='abc123';document.getElementById('typeInput').value='string';addVariable();"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"keyInput\":\"abc123测试\",\"valInput\":\"abc123测试\",\"importText\":\"1\\n2\\n3\",\"typeInput\":\"number\",\"formatSelect\":\"env-local\"}，输出区含「ator\n.env.local\n64 B\nabc123测试\nabc123测试\n1…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "expect": [
+      "ZZZ_KEY",
+      "abc123"
+    ],
+    "ref": "自动补强改为真实可注入键名：ZZZ_KEY / abc123 通过 addVariable 加入变量表并按 env-local 输出，旧用例的含中文字符键名会被 addVariable 的正则拒绝、只回显默认 MESSAGE。默认态不含 ZZZ_KEY。"
   },
   {
     "slug": "it/exponential-distribution",
