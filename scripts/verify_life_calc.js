@@ -5198,6 +5198,24 @@ const CASES = [
   ref: "C片 交换单位时把截断后的格式化结果写回输入，多次往返损失原值。修复后交换写回浮点全精度原值，不经 fmt() 有效数字截断。源码守卫断言；大数、小数与多次往返复核。"
 },
 {
+  slug: "life/flow-rate-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/flow-rate-converter.html','utf8');var ok=h.indexOf(\"Enter a valid number.</p>\")>=0;document.getElementById('__tbProbe').textContent='FLOEMPTY '+(ok?'OK':'BAD');"],
+  expect: ["FLOEMPTY OK"],
+  ref: "C片 流量换算英文态空值/非法输入仍硬编码中文「请输入有效数值」。修复后 isNaN 分支按当前语言渲染双语空值错误。源码守卫断言；切换语言、空输入与恢复输入复核。"
+},
+{
+  slug: "life/data-rate-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/data-rate-converter.html','utf8');var ok=h.indexOf('ratio>=0.5&&ratio<=2')>=0&&h.indexOf('Math.abs(base)>=best.v')>=0&&h.indexOf(\"1/'+fmt(times)\")>=0;document.getElementById('__tbProbe').textContent='DRDIR '+(ok?'OK':'BAD');"],
+  expect: ["DRDIR OK"],
+  ref: "C片 参照倍数方向：旧版近似阈值 0.1–10 过宽，小于参照时须明确「输入为参照的 1/N、参照约为输入的 N 倍」，不可写成输入是参照的 N 倍。修复后阈值收紧到 0.5–2，并保留按大小区分比较主体的双语分支。源码守卫断言；大于、小于、接近三种情形复核。"
+},
+{
+  slug: "life/weight-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/weight-converter.html','utf8');var ok=h.indexOf('__tgtOverflow')>=0&&h.indexOf('!isFinite(base/factors[k])')>=0;document.getElementById('__tbProbe').textContent='WTEXP '+(ok?'OK':'BAD');"],
+  expect: ["WTEXP OK"],
+  ref: "C片 重量换算溢出时导出仍下载含占位 -- 的明细 CSV。修复后导出与主换算共用有效性判断：基准或任一目标上溢/下溢时弹提示、不生成占位明细。源码守卫断言；基准溢出、仅目标溢出、正常大数与空值复核。"
+},
+{
   slug: "life/age-calculator",
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/age-calculator.html','utf8');var i=h.indexOf('if(years < retireAge)');var s=h.slice(i,i+600);var ok=s.indexOf('retireDate.getFullYear() - now.getFullYear()')>=0&&s.indexOf('retireAge - years - 1')<0;document.getElementById('__tbProbe').textContent='AGERET '+(ok?'OK':'BAD');"],
   expect: ["AGERET OK"],
