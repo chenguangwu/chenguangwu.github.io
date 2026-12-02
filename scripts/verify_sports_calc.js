@@ -620,6 +620,12 @@ const CASES = [
   },
   {
     slug: "sports/climbing-grade-converter",
+    inputs: { "grade-input": "V1" },
+    expect: ["5.10c / 5.10d"],
+    ref: "本卡：V1 同时映射 5.10c（level 10）与 5.10d（level 11）两行，旧版只取首行遗漏 5.10d；现收集全部对应并以范围展示。"
+  },
+  {
+    slug: "sports/climbing-grade-converter",
     inputs: { "grade-input": "V2" },
     expect: ["难度等级指数: 12 / 31", "YDS 5.11a"],
     ref: '注入 V2：匹配 vgrade=V2 行（level 12，进阶档）；对应 YDS=5.11a、法式=6a、英式=6a、UIAA=VII-。默认态 V8（level 23）不命中。'
