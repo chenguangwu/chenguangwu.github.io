@@ -128,6 +128,18 @@ const CASES = [
   ref: "英文导出 CSV：材质/使用强度/任务/状态须走英文映射，未记录上次完成不得填起始日期。旧版材质恒出中文、任务出内部 taskId、状态出中文、无记录填 start。"
 },
   {
+  slug: "cleaning/appliance-cycle",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/appliance-cycle.html','utf8');var ok=src.indexOf('var __old = records[id]')>=0&&src.indexOf('records[id] = __old')>=0&&src.indexOf('var __backup = records')>=0&&src.indexOf('records = __backup')>=0;document.getElementById('__tbProbe').textContent='APPLSAVE '+(ok?'OK':'BAD');"],
+  expect: ["APPLSAVE OK"],
+  ref: "记录/重置在 localStorage 写入失败时须回滚到改动前内存状态，不能保留已变更的 records 让后续操作读到未持久化数据。"
+},
+  {
+  slug: "cleaning/cycle-20",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/cycle-20.html','utf8');var ok=src.indexOf('var __backup=logs.slice()')>=0&&src.indexOf('logs=__backup')>=0&&src.indexOf('typeLabel')>=0;document.getElementById('__tbProbe').textContent='LOGDEL '+(ok?'OK':'BAD');"],
+  expect: ["LOGDEL OK"],
+  ref: "删除维护记录的确认框须展示地毯/类型/日期；保存失败回滚 logs，不能先从内存移除且不恢复。"
+},
+  {
   slug: "cleaning/staff-schedule",
   clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/staff-schedule.html','utf8');document.getElementById('__tbProbe').textContent='STAFFNAME '+((src.indexOf('staffList')>=0&&src.indexOf('listHtml')>=0)?'OK':'BAD');"],
   expect: ["STAFFNAME OK"],
