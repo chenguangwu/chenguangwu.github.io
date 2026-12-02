@@ -6358,6 +6358,12 @@ const CASES = [
     ref: "字形点阵：每个字母按 5×5 粗体点阵展开成 `8` 序列（A 为 8888，B 为 88888…），字母被替换成点阵故非回显。默认样例文本不同。",
   },
   {
+    slug: "it/ascii-art",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ascii-art.html','utf8');var gw=src.indexOf('Math.max(...glyph.map')>=0&&src.indexOf('padEnd(gw)')>=0;document.getElementById('__tbProbe').textContent='ALIGNPAD '+(gw?'OK':'BAD');"],
+    expect: ["ALIGNPAD OK"],
+    ref: "每个字形各行补齐到该字形最大宽度（padEnd），避免 N 这类行宽 7/8 不一的字模导致后续字符起始列随行错位。",
+  },
+  {
     slug: "it/box-shadow-generator",
     inputs: { x: "10", y: "20", blur: "5", spread: "2" },
     clicks: ["copyCss()"],
