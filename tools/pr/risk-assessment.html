@@ -278,8 +278,13 @@ function saveRisks(){try{localStorage.setItem('tb_risk_assessment',JSON.stringif
 function undoRiskOverwrite(){if(undoRisks){risks=undoRisks;undoRisks=null;saveRisks();render();}}
 function addRisk(){
   var name=document.getElementById('riskName').value.trim();
-  var prob=clamp(+document.getElementById('riskProb').value||3,1,5);
-  var impact=clamp(+document.getElementById('riskImpact').value||3,1,5);
+  var pEl=document.getElementById('riskProb'), iEl=document.getElementById('riskImpact');
+  var prob=Number(pEl.value), impact=Number(iEl.value);
+  function badInt(el,v){el.classList.toggle('input-error',!(String(el.value).trim()!==''&&isFinite(v)&&v>=1&&v<=5&&Math.round(v)===v));}
+  badInt(pEl,prob); badInt(iEl,impact);
+  if(String(pEl.value).trim()===''||!isFinite(prob)||prob<1||prob>5||Math.round(prob)!==prob||String(iEl.value).trim()===''||!isFinite(impact)||impact<1||impact>5||Math.round(impact)!==impact){
+    ToolBox.showToast('概率与影响必须为 1–5 的整数','error'); return;
+  }
   var owner=document.getElementById('riskOwner').value.trim();
   var measure=document.getElementById('riskMeasure').value.trim();
   var review=document.getElementById('riskReview').value;
@@ -292,7 +297,7 @@ function addRisk(){
 }
 function exportRiskCsv(){
   if(!risks.length){ToolBox.showToast('暂无风险项可导出','error');return;}
-  function q(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}
+  function q(v){var t=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}
   var lines=['风险描述,概率,影响,风险值,等级,责任人,处置措施,复评日期'];
   risks.forEach(function(r){var sc=r.prob*r.impact;lines.push([q(r.name),r.prob,r.impact,sc,q(getLevel(sc).name),q(r.owner||''),q(r.measure||''),q(r.review||'')].join(','));});
   ToolBox.downloadText('风险评估明细.csv',lines.join('\n'));
@@ -340,8 +345,10 @@ function render(){
   // 统计
   var total=risks.length;
   if(total===0){
-    document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--text-muted);">请先添加风险项后再评估。</p>';
+    document.getElementById('result').innerHTML=(undoRisks?'<p style="font-size:13px;margin-bottom:8px;color:var(--warning,#92400E);">已清空风险清单（'+undoRisks.length+' 项）<button type="button" class="btn" style="padding:3px 8px;margin-left:8px;" onclick="undoRiskOverwrite()">撤销</button></p>':'')+'<p style="text-align:center;color:var(--text-muted);">请先添加风险项后再评估。</p>';
     var tb=document.getElementById('risk_assessmentTable'); if(tb) tb.innerHTML='';
+    var ma=document.getElementById('matrixArea'); if(ma) ma.innerHTML='';
+    var rl=document.getElementById('riskList'); if(rl) rl.innerHTML='<p style="text-align:center;color:var(--text-muted);">暂无风险项</p>';
     return;
   }
   var counts={low:0,medium:0,high:0,critical:0};
@@ -387,7 +394,8 @@ function render(){
       if(cellRisks.length>0){
         bg='background:'+level.color+'20;';
       }
-      matrixHTML+='<td class="matrix-cell'+(cellRisks.length>0?' has-risk':'')+'" style="'+bg+'color:'+level.color+';" title="'+cellRisks.map(function(r){return r.name;}).join(', ')+'">';
+      var cellTitle=cellRisks.map(function(r){return String(r.name||'');}).join(', ').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+      matrixHTML+='<td class="matrix-cell'+(cellRisks.length>0?' has-risk':'')+'" style="'+bg+'color:'+level.color+';" title="'+cellTitle+'">';
       matrixHTML+=cellRisks.length>0?cellRisks.length:'-';
       matrixHTML+='</td>';
     }
@@ -545,7 +553,7 @@ function __risk_assessmentRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                addRisk();
+                if(Array.isArray(rec.__risks)){risks=rec.__risks.slice();saveRisks();render();}else{addRisk();}
             }catch(e2){}
             __risk_assessment_skip=false;
         });
@@ -585,6 +593,7 @@ function __risk_assessmentExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec.__risks=JSON.parse(JSON.stringify(risks));
     rec.__tbScore=__risk_assessmentScore(res);
     TBKit.history.record(rec);
     __risk_assessmentRender(keys,rk,en);
