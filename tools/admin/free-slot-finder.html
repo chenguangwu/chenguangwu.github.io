@@ -121,9 +121,7 @@
       "name": "结束时间等于开始时间算跨天吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "算跨天，会按结束 +24 小时处理；如果只是误填，请改成真实结束时间。跨午夜的忙碌区间请显式写成“次日01:00-02:00”，避免被误当作当天。"
-      }
-    }
+        "text": "算跨天，会按结束 +24 小时处理；如果只是填错，请改成真实结束时间。"
       }
     },
     {
@@ -187,7 +185,7 @@
 </ul>
 <h3>🧮 算例</h3><div class="dd-example"><div class="dd-ex-title">三人找 30 分钟空档</div><div class="dd-ex-body">工作 09:00–18:00。A 忙 09:30–10:30、14:00–15:00；B 忙 10:00–11:00；C 忙 13:00–14:00。合并忙碌并前后加 10 分钟缓冲：09:20–11:10、12:50–15:10。共同空闲候选为 09:00–09:20（仅 20 分钟，不足）、11:10–12:50（100 分钟）、15:10–18:00；30 分钟会议优先取 11:10 或 15:10 起。</div></div>
 <h3>❓ FAQ</h3><dl class="dd-faq">
-<dt>为什么某个参与人没填忙碌也显示无空档？</dt><dd>只要有一人被标记为忙碌，该时段就不是“共同空闲”；请检查是否把个人忙碌误填到其他人行。</dt>
+<dt>为什么某个参与人没填忙碌也显示无空档？</dt><dd>只要有一人被标记为忙碌，该时段就不是“共同空闲”；请检查是否把个人忙碌误填到其他人行。</dd>
 <dt>结束时间等于开始时间算跨天吗？</dt><dd>算跨天，会按结束 +24 小时处理；如果只是填错，请改成真实结束时间。</dd>
 <dt>结果能直接发会议邀请吗？</dt><dd>不能。工具只做手工区间计算，发出前仍需确认参会人、会议室、时区与临时变更。</dd>
 </dl></div></section>
@@ -250,8 +248,9 @@ function parseBusy(text){
     var m=/^(次日|D\+1|\+1)?\s*(\d{1,2}:\d{2})\s*[-~至]\s*(\d{1,2}:\d{2})$/.exec(tok);
     if(!m){errs.push('无法识别「'+tok+'」，请写成 HH:MM-HH:MM；跨天请写「次日01:00-02:00」');return;}
     var off=m[1]?1440:0;
-    var s=toMin(m[2])+off,e=toMin(m[3])+off;
-    if(s===null||e===null){errs.push('时间「'+tok+'」不合法');return;}
+    var s0=toMin(m[2]),e0=toMin(m[3]);
+    if(s0===null||e0===null){errs.push('时间「'+tok+'」不合法（须为 00:00–23:59）');return;}
+    var s=s0+off,e=e0+off;
     if(e<=s)e+=1440;
     out.push([s,e]);
   });
@@ -288,7 +287,7 @@ function findSlots(){
     parsed.intervals.forEach(function(iv){busyAll.push([iv[0]-buf,iv[1]+buf]);});
   });
   if(errs.length){
-    lastSlots=[];document.getElementById('slotResult').innerHTML='<p style="color:var(--danger)">请先修正以下问题，暂不生成候选：<br>• '+errs.map(esc).join('<br>• ')+'</p>';lastSnapshot=null;return;
+    lastSlots=[];document.getElementById('slotResult').innerHTML='<p style="color:var(--danger)">请先修正以下问题，暂不生成候选：<br>• '+errs.map(esc).join('<br>• ')+'</p>';lastSnapshot=null;saveState();return;
   }
   if(ws!==null&&we!==null){
     busyAll=busyAll.filter(function(iv){return iv[1]>ws&&iv[0]<we;}).map(function(iv){return [Math.max(ws,iv[0]),Math.min(we,iv[1])];});
@@ -302,7 +301,7 @@ function findSlots(){
   var tz=document.getElementById('tz').value;
   lastSnapshot={slots:slots.slice(),date:date,tz:tz,dur:dur,buf:buf};
   var head='<p>日期：<strong>'+esc(date)+'</strong> ｜ 时区：<strong>'+esc(tz)+'</strong> ｜ 工作窗口：<strong>'+fmtDay(ws)+'–'+fmtDay(we)+'</strong> ｜ 会议 '+dur+' 分钟，缓冲 '+buf+' 分钟</p>';
-  if(!slots.length){document.getElementById('slotResult').innerHTML=head+'<div class="tip-box tip-warn"><strong>没有满足条件的共同空闲。</strong>可先核对是否有录入错误，并与参与人协商调整真实日程；也可缩短会议、减小缓冲或扩大工作窗口。不要删除真实忙碌来制造空闲。</div>';return;}
+  if(!slots.length){document.getElementById('slotResult').innerHTML=head+'<div class="tip-box tip-warn"><strong>没有满足条件的共同空闲。</strong>可先核对是否有录入错误，并与参与人协商调整真实日程；也可缩短会议、减小缓冲或扩大工作窗口。不要删除真实忙碌来制造空闲。</div>';saveState();return;}
   var html=head+'<div class="tip-box tip-success"><strong>找到 '+slots.length+' 个共同空闲候选：</strong></div><table><thead><tr><th>候选</th><th>开始</th><th>结束</th><th>可用时长</th></tr></thead><tbody>';
   slots.forEach(function(s,i){html+='<tr><td>'+(i+1)+'</td><td>'+fmtDay(s[0])+'</td><td>'+fmtDay(s[1])+'</td><td>'+(s[1]-s[0])+' 分钟</td></tr>';});
   html+='</tbody></table><p style="font-size:12px;color:var(--text-muted);">候选只经过区间合并，发起邀请前仍需确认参会人、会议室与临时变更。</p>';
@@ -327,7 +326,7 @@ function boot(){
   var loaded=loadState();if(!d.value)d.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
   renderParticipants();
 }
-function bindInvalidate(){document.addEventListener('input',function(e){if(e.target&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)){invalidateSlots();saveState();}},true);}
+function bindInvalidate(){document.addEventListener('input',function(e){if(e.target&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)){invalidateSlots();saveState();}},false);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){boot();bindInvalidate();});else{boot();bindInvalidate();}
 </script>
 </body></html>

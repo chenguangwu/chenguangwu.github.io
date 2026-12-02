@@ -307,14 +307,18 @@ function parseFormula(formula) {
       if(c==='('){
         i++; const inner=Object.create(null); parseSeq(inner,')',false);
         if(i>=f.length||f[i]!==')') throw new Error('括号不匹配');
-        i++; const m=readNum()||1; add(inner,m);
+        i++; const mRaw=readNum(); const m=mRaw===null?1:mRaw;
+        if(m<=0) throw new Error('括号倍数必须为正整数');
+        for(const e in inner){out[e]=(out[e]||0)+inner[e]*m;}
       }else if(c===')'){
         throw new Error('括号不匹配');
       }else if(/[A-Z]/.test(c)){
         let e=c;i++;
         if(i<f.length&&/[a-z]/.test(f[i])){e+=f[i];i++;}
         if(!/^[A-Z][a-z]?$/.test(e)) throw new Error('元素符号无效：'+e);
-        const n=readNum()||1;out[e]=(out[e]||0)+n;
+        const nRaw=readNum(); const n=nRaw===null?1:nRaw;
+        if(n<=0) throw new Error('元素个数必须为正整数');
+        out[e]=(out[e]||0)+n;
       }else{
         throw new Error('不支持的字符：'+c);
       }
@@ -322,9 +326,13 @@ function parseFormula(formula) {
     if(stop) throw new Error('括号不匹配');
   }
   function parsePart(){
-    const lead=readNum()||1;
+    const leadRaw=readNum();
+    const lead=leadRaw===null?1:leadRaw;
+    if(lead<=0) throw new Error('前缀系数必须为正整数');
     if(i>=f.length) throw new Error('水合物连接点后缺少化学式');
-    const part=Object.create(null); parseSeq(part,null,true); add(part,lead);
+    const part=Object.create(null); parseSeq(part,null,true);
+    if(Object.keys(part).length===0) throw new Error('连接点后缺少化学式');
+    add(part,lead);
   }
   parsePart();
   while(i<f.length){
