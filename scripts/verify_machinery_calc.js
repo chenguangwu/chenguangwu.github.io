@@ -765,6 +765,38 @@ const CASES = [
   "clicks": ["calc();var h=String(document.getElementById('res').innerHTML);var lr=String(lastResult||'');document.getElementById('__tbProbe').textContent='TORQUE '+((h.indexOf('-50.0%')>=0&&h.indexOf('+-')<0&&h.indexOf('补偿率为负')>=0&&lr.indexOf('+-')<0)?'OK':'BAD:'+h.slice(0,60))"],
   "expect": ["TORQUE OK"],
   "ref": "卡「扭矩补偿-负补偿率显示双符号且判断正常」：动载 0.5 得总补偿率 -50%，结果与复制不得出现 +-50%，负补偿须给专门解释而非「补偿量正常」。"
+},
+{
+  "slug": "machinery/torque",
+  "clicks": ["document.getElementById('vRatio').value='0.5';calc();saveHistory();document.getElementById('vRatio').value='0.7';calc();restoreHistory(0);document.getElementById('__tbProbe').textContent='TQHIST '+(String(document.getElementById('vRatio').value)==='0.5'?'OK':'BAD:'+document.getElementById('vRatio').value)"],
+  "expect": ["TQHIST OK"],
+  "ref": "卡「螺栓扭矩-历史记录未保存预紧比例」：历史须保存并恢复预紧比例；0.5 保存后改 0.7，恢复应回填 0.5 并重算一致。"
+},
+{
+  "slug": "machinery/strength-34",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/machinery/strength-34.html','utf8');var ok=h.split(\"(pass?'≤':'>')\").length-1>=3;document.getElementById('__tbProbe').textContent='STR34 '+(ok?'OK':'BAD')"],
+  "expect": ["STR34 OK"],
+  "ref": "卡「螺栓强度-校核失败公式仍显示小于等于」：拉伸/剪切/联合三处关系符须随 pass 切换 ≤ / >，失败时不得写成较大值 ≤ 较小值。"
+},
+{
+  "slug": "machinery/pressure-flow-5",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/machinery/pressure-flow-5.html','utf8');var ok=h.indexOf('oversized')>=0&&h.indexOf('超出表档')>=0&&h.indexOf('DN300')>=0;document.getElementById('__tbProbe').textContent='VALVE '+(ok?'OK':'BAD')"],
+  "expect": ["VALVE OK"],
+  "ref": "卡「阀门选型-需求超出表格仍推荐最大通径」：设计 Cv 超过表内最大档须标记超出表档并提示另查规格，不得默认保留 DN300 作为推荐。"
+},
+{
+  "slug": "machinery/tolerance",
+  "inputs": {"v_d":"50"},
+  "clicks": ["document.getElementById('v_fit').value='H7/xyz6';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='TOLUNK '+((h.indexOf('配合代号')>=0&&h.indexOf('间隙')<0&&h.indexOf('过盈')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["TOLUNK OK"],
+  "ref": "卡「配合公差-未知代号退化为有效公差带」：不支持的轴/孔字母（如 xyz）须拦截提示，不得回退到 h 类默认值生成配合结论。"
+},
+{
+  "slug": "machinery/calc-64",
+  "inputs": {"basic":"50","holeEI":"20","shaftes":"0","shaftei":"-16"},
+  "clicks": ["document.getElementById('holeES').value='-20';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='FITREV '+((h.indexOf('上偏差不得小于下偏差')>=0&&h.indexOf('最大间隙')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["FITREV OK"],
+  "ref": "卡「孔轴配合-偏差上下限倒置仍给出配合类别」：ES<EI（或 es<ei）须拦截，空偏差不得按 0；倒置不得算出负孔公差并给配合类别。"
 }
 ];
 
