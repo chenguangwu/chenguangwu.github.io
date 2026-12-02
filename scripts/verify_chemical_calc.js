@@ -468,6 +468,18 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemical/detector-composition.html','utf8');var ok=h.indexOf('三项全合格方可用于验收')<0&&h.indexOf('标准值依据相关国家')<0&&h.indexOf('自设演示参考线')>=0&&h.indexOf('示例参考线')>=0;document.getElementById('__tbProbe').textContent='DEMOTHRESH2 '+(ok?'OK':'BAD');"],
   "expect": ["DEMOTHRESH2 OK"],
   "ref": "固定 95/99/90 阈值不得表述为国家/行业标准验收依据：深度解析与注意事项须标明为自设演示参考线、未对应具体材料/项目/条款；旧「三项全合格方可用于验收」「标准值依据相关国家/行业标准」表述移除。"
+},
+{
+  "slug": "chemical/molar-mass",
+  "clicks": ["var c=parseFormula('Ca((OH)2)2');document.getElementById('__tbProbe').textContent='NESTED '+(c.Ca===1&&c.O===4&&c.H===4?'OK':'BAD');"],
+  "expect": ["NESTED OK"],
+  "ref": "嵌套括号 Ca((OH)2)2：外层倍数 2 须作用于内层 OH 组 ⇒ Ca1 O4 H4；旧解析器内层直接累计到全局、外层读到空组成，只得 O2 H2。"
+},
+{
+  "slug": "chemical/molar-mass",
+  "clicks": ["var c=parseFormula('Cu2(OH)2CO3');document.getElementById('__tbProbe').textContent='BRACELEM '+(c.Cu===2&&c.O===5&&c.H===2&&c.C===1?'OK':'BAD');"],
+  "expect": ["BRACELEM OK"],
+  "ref": "括号后紧跟元素/下标：Cu2(OH)2CO3 须正确解析为 Cu2 O5 H2 C1，括号倍数与括号后 C、O 不得被跳过。"
 }
 ];
 async function main() {

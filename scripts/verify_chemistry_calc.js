@@ -431,6 +431,14 @@ const CASES = [
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n1\":\"42\",\"n2\":\"42\",\"n3\":\"42\"}，输出区含「摩尔分数 (%) 33.33 组分3」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
+  { slug: "chemistry/mole-fraction",
+    inputs: { n1: "0", n2: "1", n3: "1" },
+    expect: ["0.00", "50.00", "50.00", "组分1", "组分2", "组分3"],
+    ref: "零组分保留原始索引标签并显示 0.00%，不被过滤后重编号：n1=0/n2=1/n3=1 ⇒ 组分1 0.00%、组分2 50.00%、组分3 50.00%，总 2.0000。" },
+  { slug: "chemistry/mole-fraction",
+    clicks: ["document.getElementById('n1').value='-1';document.getElementById('n2').value='1';calcTool();document.getElementById('__tbProbe').textContent='MFBAD '+(window.__mfOk===false?'OK':'BAD');"],
+    expect: ["MFBAD OK"],
+    ref: "负组分报错时 __mfOk=false，extras 不写共享历史；不能把无效记录当作有效结果入库。" },
   {
     "slug": "chemistry/molarity",
     "inputs": {

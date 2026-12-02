@@ -752,7 +752,17 @@ const CASES = [
     "expect": ["视场角须在 0 到 180 之间"],
     "ref": "P-N14 反解 FOV 越界：旧版 fov=200 时 f2 条件不满足被静默算成 0，显示「0.00 mm」看似合法结果。现越界显示「视场角须在 0 到 180 之间」提示；默认 fov=39.6 命中正常反解不命中本串。"
   },
-{ slug:"photo/golden-hour", inputs:{"lat":"","decl":"","twilightMin":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
+{ slug:"photo/golden-hour", inputs:{"lat":"","decl":"","twilightMin":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+{ slug: "photo/field-of-view",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/photo/field-of-view.html','utf8');var ok=h.indexOf('Please fill in')>=0&&h.indexOf('denominator in this calculation')>=0&&h.indexOf('Inputs cannot all be 0')>=0&&h.indexOf('Focal length (mm)')>=0;document.getElementById('__tbProbe').textContent='FOVGB '+(ok?'OK':'BAD');"],
+  expect: ["FOVGB OK"],
+  ref: "FOV 守卫模板与字段名须随语言切换：英文态留空/分母为零/全零分别输出英文提示，字段标签为英文；不得在英文页回退中文「请填写…」。"
+},
+{ slug: "photo/equivalent-focal",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/photo/equivalent-focal.html','utf8');var ok=h.indexOf('Please fill in')>=0&&h.indexOf('denominator in this calculation')>=0&&h.indexOf('Inputs cannot all be 0')>=0&&h.indexOf('Crop factor')>=0;document.getElementById('__tbProbe').textContent='EFGGB '+(ok?'OK':'BAD');"],
+  expect: ["EFGGB OK"],
+  ref: "等效焦距守卫同样双语化：英文提示与英文标签（Actual focal length / Crop factor / Sensor width）存在。"
+}
 ];
 
 async function main() {
