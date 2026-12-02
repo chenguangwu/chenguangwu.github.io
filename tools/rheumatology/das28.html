@@ -225,8 +225,8 @@
 <li>CRP 版</li>
 <li>疗效随访</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">高活动 6.54</div><div class="dd-ex-body">ESR 版：压痛关节 TJC=6、肿胀 SJC=8、ESR 40、GH 60 → DAS28=0.56√6+0.28√8+0.70·ln40+0.014×60+0.96≈1.37+0.79+2.58+0.84+0.96=6.54，高活动，需强化治疗。</div></div>
-<div class="dd-example"><div class="dd-ex-title">低活动 2.6</div><div class="dd-ex-body">TJC=2、SJC=1、ESR 18、GH 30 → 约 2.6，低活动/缓解附近，维持并监测。</div></div>
+<div class="dd-example"><div class="dd-ex-title">高活动 5.59</div><div class="dd-ex-body">ESR 版：压痛关节 TJC=6、肿胀 SJC=8、ESR 40、GH 60 → DAS28=0.56√6+0.28√8+0.70·ln40+0.014×60≈1.37+0.79+2.58+0.84=5.59，高活动（&gt;5.1），建议专科评估。</div></div>
+<div class="dd-example"><div class="dd-ex-title">中等活动 3.52</div><div class="dd-ex-body">TJC=2、SJC=1、ESR 18、GH 30 → 0.56√2+0.28√1+0.70·ln18+0.014×30≈0.79+0.28+2.02+0.42=3.52，中等活动（3.2–5.1），维持并监测。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>分级？</dt><dd>≤2.6 缓解(ESR 版)、&gt;5.1 高活动、3.2–5.1 中、2.6–3.2 低；CRP 版阈值略不同。</dd>
@@ -279,22 +279,21 @@
 function calc(){
 document.getElementById('resultRefBar').innerHTML='';
 // RHEMCLR：核心检验值留空时不得给出阴阳性/活动度结论
-var __rhReq=['tjc','sjc','markerVal'];
+var __rhReq=['tjc','sjc','gh','markerVal'];
 if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写压痛关节数、肿胀关节数与标志物值</p>';return;}
 
   var marker=document.getElementById('marker').value;
-  var markerVal=parseFloat(document.getElementById('markerVal').value)||0;
-  var tjc=parseFloat(document.getElementById('tjc').value)||0;
-  var sjc=parseFloat(document.getElementById('sjc').value)||0;
-  var gh=parseFloat(document.getElementById('gh').value)||0;
+  var markerVal=parseFloat(document.getElementById('markerVal').value);
+  var tjc=parseFloat(document.getElementById('tjc').value);
+  var sjc=parseFloat(document.getElementById('sjc').value);
+  var gh=parseFloat(document.getElementById('gh').value);
+  if(!isFinite(tjc)||!isFinite(sjc)||!isFinite(gh)||!isFinite(markerVal)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 各项必须为有效数值。</p>';return;}
   if(tjc<0||sjc<0||gh<0||markerVal<0||(marker==='esr'&&markerVal<=0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 压痛/肿胀关节数、整体健康评分不得为负，ESR 标志物值必须大于 0。</p>';return;}
-
-  tjc=Math.max(0,Math.min(28,tjc));
-  sjc=Math.max(0,Math.min(28,sjc));
+  if(tjc>28||!Number.isInteger(tjc)||sjc>28||!Number.isInteger(sjc)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 压痛/肿胀关节数必须为 0–28 的整数，不接受小数或越界值。</p>';return;}
+  if(gh>100){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 整体健康评分必须为 0–100。</p>';return;}
 
   var das28,formula;
   if(marker==='esr'){
-    markerVal=Math.max(1,markerVal);
     das28=0.56*Math.sqrt(tjc)+0.28*Math.sqrt(sjc)+0.70*Math.log(markerVal)+0.014*gh;
     formula='DAS28(ESR) = 0.56×√('+tjc+') + 0.28×√('+sjc+') + 0.70×ln('+markerVal+') + 0.014×'+gh;
   }else{
@@ -331,7 +330,7 @@ document.getElementById('marker').addEventListener('change',function(){
   var isEsr=this.value==='esr';
   const __g2=isEsr?'ESR (mm/h)':'CRP (mg/L)';document.getElementById('markerLabel').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   document.getElementById('markerVal').value=isEsr?20:10;
-  calc();
+  __das28_skip=true; calc(); __das28_skip=false;
 });
 
 function copyResult(){
@@ -432,7 +431,7 @@ function __das28ResText(){
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    if(/^(等待输入|请输入文本|请填写|必须为|不得为|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0,80);
 }
 function __das28Score(t){
@@ -470,6 +469,8 @@ function __das28Render(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                var __mSel=document.getElementById('marker');
+                if(__mSel){var __ml=document.getElementById('markerLabel');if(__ml)__ml.textContent=(__mSel.value==='esr')?'ESR (mm/h)':'CRP (mg/L)';}
                 calc();
             }catch(e2){}
             __das28_skip=false;
@@ -490,7 +491,6 @@ function __das28Extras(){
     var snap=__das28Snap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
-    if(keys.length>12) keys=keys.slice(0,12);
     var res=__das28ResText();
     if(!res) return;
     var en=TBKit.util.isEn();
@@ -520,7 +520,6 @@ function __das28Export(){
         var box=document.querySelector('#das28Table');
         if(!box||!box.querySelector('tr')){
             var snap=__das28Snap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
             var en=(TBKit.util&&TBKit.util.isEn())?true:false;
             __das28Render(keys,en?'Result':'结果',en);
         }
