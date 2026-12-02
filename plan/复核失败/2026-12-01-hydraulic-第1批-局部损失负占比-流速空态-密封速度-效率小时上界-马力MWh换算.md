@@ -77,3 +77,7 @@ worktree：`/Users/cgw/project/cgw/wt-hydraulic`
 - 边界等值（效率=100%、小时=8784、v=0）真机未单独点测；verify 覆盖越界分支与合法 0 占比/0 速度路径。
 - lifespan 压力、温度既有边界口径未在本批复核。
 - 未跑全量 `scripts/run_gates.py`，未 push（按偏好：全量门禁与推送待明确通知）。
+
+## 复核补充（静态源码）
+
+第 1、3 项记录了负局部损失占比和负运动速度不入历史，但当前页面还有另一套历史：`tools/hydraulic/flow-pipeline.html:321-327,378-405,428-430` 和 `tools/hydraulic/lifespan.html:359-365,416-443,466-468` 的包装函数在主计算错误返回后仍调用附加记录逻辑，以非空错误提示作为结果记录当前输入。间隔超过一秒后分别计算负局部占比或负速度，可进入 `TBKit.history.record`。原 `saveHistory()` 的校验不能覆盖这条路径；此为静态推导，未执行页面。
