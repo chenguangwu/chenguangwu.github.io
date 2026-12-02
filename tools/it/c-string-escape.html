@@ -292,6 +292,24 @@ function esc(live){
     }
   }
   document.getElementById('output').value = wrap ? quote + out + quote : out;
+  // 单引号在 C/C++ 中表示字符字面量（character literal），不是字符串；
+  // 多字符常量（如 'ab'）属实现定义行为，必须标注，避免用户把结果当字符串嵌入源码。
+  const escNotice = document.getElementById('cEscapeNotice');
+  if (escNotice) {
+    const __enE = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    if (wrap && qtype === 'single') {
+      const ncp = [...text].length;
+      if (ncp !== 1) {
+        escNotice.textContent = __enE
+          ? 'Single quotes denote a C character literal; a ' + ncp + '-character constant is implementation-defined. Prefer double quotes for a string literal.'
+          : '单引号表示 C 字符字面量；' + ncp + ' 个字符的多字符常量属实现定义行为，字符串请改用双引号包裹。';
+      } else {
+        escNotice.textContent = '';
+      }
+    } else {
+      escNotice.textContent = '';
+    }
+  }
 }
 
 function unesc(){
@@ -342,7 +360,14 @@ function unesc(){
           let h = '';
           let k = i + 2;
           while(k < text.length && /[0-9a-fA-F]/.test(text[k]) && h.length < 4){ h += text[k]; k++; }
-          if(h.length === 4){ out += String.fromCodePoint(parseInt(h,16)); i = k; }
+          if(h.length === 4){
+            const cpU = parseInt(h,16);
+            // 代理码点（U+D800–U+DFFF）不是合法 Unicode 标量，C 通用字符名不能命名它们。
+            if(cpU >= 0xD800 && cpU <= 0xDFFF){
+              out += '\\u' + h; i = k;
+              err('\\u'+h+' 是代理码点，不是有效 Unicode 标量（C 通用字符名非法）；已保留原样。','\\u'+h+' is a surrogate, not a valid Unicode scalar; kept as-is.');
+            } else { out += String.fromCodePoint(cpU); i = k; }
+          }
           else { out += '\\u'; i += 2; err('\\u 必须紧跟 4 位十六进制，已保留原样。','\\u requires exactly 4 hex digits; kept as-is.'); }
           break;
         }
@@ -351,9 +376,9 @@ function unesc(){
           let k = i + 2;
           while(k < text.length && /[0-9a-fA-F]/.test(text[k]) && h.length < 8){ h += text[k]; k++; }
           const cpU = parseInt(h,16);
-          if(h.length === 8 && cpU <= 0x10FFFF){ out += String.fromCodePoint(cpU); i = k; }
-          else { out += '\\U'; i += 2; err('\\U 必须紧跟 8 位十六进制且不超过 U+10FFFF，已保留原样。','\\U requires exactly 8 hex digits within U+10FFFF; kept as-is.'); }
-          break;
+          const surrogateU = cpU >= 0xD800 && cpU <= 0xDFFF;
+          if(h.length === 8 && cpU <= 0x10FFFF && !surrogateU){ out += String.fromCodePoint(cpU); i = k; }
+          else { out += '\\U'; i += 2; err('\\U 必须紧跟 8 位十六进制、不超过 U+10FFFF 且不能是代理码点，已保留原样。','\\U requires exactly 8 hex digits within U+10FFFF and not a surrogate; kept as-is.'); }          break;
         }
         case 'x': {
           let h = '';

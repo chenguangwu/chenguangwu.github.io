@@ -9445,8 +9445,15 @@ const CASES = [
   {
     "slug": "it/dockerfile-generator",
     "inputs": { "base": "python:3.12-slim", "port": "8000", "cmd": "gunicorn app:app" },
-    "expect": ["FROM python:3.12-slim", "CMD [\"gunicorn app:app\"]"],
-    "ref": "Dockerfile 生成：注入 base/port/cmd 三输入。expect 取 `FROM <base>` 与 `CMD [\"<cmd>\"]` 两种「只有模板拼接后才存在」的形态（输入框 value 分别是裸 `python:3.12-slim` 与 `gunicorn app:app`，不含 FROM / CMD []）。EXPOSE 8000 同理。默认 base=node:20-alpine、port=3000、cmd=npm start。"
+    "expect": ["FROM python:3.12-slim", "CMD [\"gunicorn\",\"app:app\"]"],
+    "ref": "Dockerfile 生成：注入 base/port/cmd 三输入。exec 形式 CMD 必须把命令拆成 argv 数组：`gunicorn app:app` ⇒ `[\"gunicorn\",\"app:app\"]`，不能把整句作为单个数组元素（否则被当成可执行文件名）。输入框裸值不含 FROM / CMD []。默认 base=node:20-alpine、port=3000、cmd=npm start。"
+  },
+  {
+    slug: "it/dockerfile-generator",
+    inputs: { cmd: "nginx -g 'daemon off;'" },
+    clicks: ["calcTool();var o=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='DFARG='+(o.indexOf('CMD [\"nginx\",\"-g\",\"daemon off;\"]')>=0?'OK':'BAD:'+o);"],
+    expect: ["DFARG=OK"],
+    ref: "P8-30 带引号参数：`nginx -g 'daemon off;'` 解析为 nginx / -g / daemon off; 三个 argv，引号去掉、参数内空格保留；旧实现整句塞一个数组元素。"
   },
   {
     "slug": "it/kubernetes-yaml-generator",
@@ -10600,6 +10607,20 @@ const CASES = [
     "ref": "第770批：未知转义 \\q 必须保留反斜杠原样并提示；旧实现直接吞掉反斜杠输出 q，静默改变内容。"
   },
   {
+    "slug": "it/c-string-escape",
+    inputs: { input: "ab", qtype: "single" },
+    clicks: ["document.getElementById('quote').checked=true;esc();var n=document.getElementById('cEscapeNotice').textContent;document.getElementById('__tbProbe').textContent='CSCHAR='+(n.indexOf('多字符常量')>=0?'OK':'BAD:'+n);"],
+    expect: ["CSCHAR=OK"],
+    ref: "P8-26 单引号字符字面量：单引号在 C/C++ 中表示字符字面量，`ab` 两字符属实现定义行为；选单引号包裹多字符时必须在提示中标注，建议双引号字符串。默认示例为双引号包 Hello World，不含该提示。"
+  },
+  {
+    "slug": "it/c-string-escape",
+    inputs: { input: "\\uD800" },
+    clicks: ["unesc();var o=document.getElementById('output').value;var n=document.getElementById('cEscapeNotice').textContent;document.getElementById('__tbProbe').textContent='CSSUR='+(o.indexOf('\\\\uD800')>=0&&n.indexOf('代理码点')>=0?'OK':'BAD:'+o+'/'+n);"],
+    expect: ["CSSUR=OK"],
+    ref: "P8-27 无效通用字符名：U+D800 是代理码点、不是合法 Unicode 标量，C 通用字符名不能命名；反转义必须保留原样并提示，不得用 String.fromCodePoint 生成孤立代理。"
+  },
+  {
     "slug": "it/caa-record-generator",
     "inputs": { "domain": "example.com" },
     "clicks": ["document.getElementById('opt_iodef').checked=true;document.getElementById('iodefEmail').value='';gen();document.getElementById('__tbProbe').textContent='CAAEMPTY='+document.getElementById('output').value+'|'+document.getElementById('result').textContent"],
@@ -11321,6 +11342,19 @@ const CASES = [
     "clicks": ["encrypt();var before=document.getElementById('output').value;document.getElementById('key').value='not-hex-key';encrypt();var after=document.getElementById('output').value;document.getElementById('__tbProbe').textContent='STALE '+(before==='3fa40e8a984d4815'&&after===''?'OK':'BAD:'+before+'/'+after);"],
     "expect": ["STALE OK"],
     "ref": "IT-N296 状态链合法→非法：FIPS 向量 key=0123456789abcdef / 明文 Now is t / DES-ECB 无填充 ⇒ 3fa40e8a984d4815；随后把 key 改成非 hex，process() 必须先清空 output 再报错。旧实现保留上一次密文 ⇒ STALE BAD。默认参数为 3DES-CBC/48hex 密钥，不命中。"
+  },
+  {
+    "slug": "it/des",
+    "inputs": { "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "inputFormat": "auto" },
+    "clicks": ["decrypt();document.getElementById('__tbProbe').textContent='DESAMB='+(document.getElementById('output').value===''?'OK':'BAD:'+document.getElementById('output').value);"],
+    "expect": ["DESAMB=OK"],
+    "ref": "P8-28 编码歧义：32 个 A 同时是合法 Hex（16 字节）与合法 Base64（24 字节）；自动模式不得擅自二选一，必须拒绝并提示用户在「密文编码」中明确选择，报错时清空旧结果。"
+  },
+  {
+    "slug": "it/des",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync('tools/it/des.html','utf8');var strict=h.indexOf('fatal:true')>=0;var hexBack=h.indexOf('bytesToHex(result)')>=0;var warn=h.indexOf('填充通过不代表密钥或密文正确')>=0;document.getElementById('__tbProbe').textContent='DESUTF='+((strict&&hexBack&&warn)?'OK':'BAD '+strict+'/'+hexBack+'/'+warn);"],
+    "expect": ["DESUTF=OK"],
+    "ref": "P8-29 非 UTF-8 明文：解码必须用 fatal:true 严格模式，无效字节不得被 U+FFFD 静默替换；失败时保留原始字节 Hex 并提示填充通过不等于密钥/密文正确。"
   },
   {
     "slug": "it/docker-cheatsheet",
