@@ -4,6 +4,7 @@ const { runCase } = require("./verify_it_calc.js");
 
 const CASES = [
   { slug: "signal/bandwidth-q", inputs: { f0: "2000", Q: "50" }, expect: ["40.000 带宽"], ref: "Δf=f0/Q=2000/50=40" },
+  { slug: "signal/bit-rate-nyquist", clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/signal/bit-rate-nyquist.html','utf8'));var tr=h.indexOf('Nyquist bit rate')>=0?h.slice(h.indexOf('Nyquist bit rate'),h.indexOf('</tr>',h.indexOf('Nyquist bit rate'))):'';var ok=tr.indexOf('噪声信道')<0&&tr.indexOf('R_b = 2B log2 M')>=0&&h.indexOf('非香农容量')>=0;document.getElementById('result').innerHTML='<div>BITFORM '+((ok)?'OK':'BAD')+'</div>';"], expect: ["BITFORM OK"], ref: "引据表的奈奎斯特码率公式不得标成噪声信道或香农容量：必须写 R_b=2B log2 M 并注明无噪声、无 ISI、非香农容量。" },
   { slug: "signal/bit-rate-nyquist", inputs: { B: "4000", M: "32" }, expect: ["8000 码元速率", "40000 最大比特率", "10.00 每赫兹码率", "5.0000 每符号比特数"], ref: "R_s=2B=8000 baud；R_b=2B·log₂(M)=2×4000×5=40000 bps；每赫兹码率=2log₂M=10 bps/Hz；每符号比特数=log₂32=5" },
   { slug: "signal/carrier-freq", inputs: { fu: "1300", fl: "800" }, expect: ["1050.000 载波频率"], ref: "f_c=(fu+fl)/2=(1300+800)/2=1050（原 1200/800 中点与默认 1010/990 相同 → 逃生项）" },
   { slug: "signal/cascade-gain-db", inputs: { g1: "12", g2: "18", g3: "6" }, expect: ["36.000 总增益"], ref: "12+18+6=36dB" },
