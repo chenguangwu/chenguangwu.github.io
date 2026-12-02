@@ -267,7 +267,7 @@ function __bradenAllDefault(){
   for(var i=1;i<=6;i++){var el=document.getElementById('b'+i);if(!el||el.value!==__defVals['b'+i])return false;}
   return true;
 }
-function __bradenClearScale(){var bar=document.getElementById('resRefBar');if(bar)bar.innerHTML='';var eb=document.getElementById('emrBox');if(eb&&eb.parentNode)eb.parentNode.removeChild(eb);}
+function __bradenClearScale(){var bar=document.getElementById('resRefBar');if(bar)bar.innerHTML='';var eb=document.getElementById('emrBox');if(eb&&eb.parentNode)eb.parentNode.removeChild(eb);window.__EMR_SUM=null;window.__BRADEN_ROWS=[];}
 function calc(){
   var en=__bradenIsEn();
   var total=0;
@@ -275,7 +275,9 @@ function calc(){
   if(!__scaleDirty){
     if(__bradenAllDefault()){
       __bradenTouched={};
-      document.getElementById('res').innerHTML='<p>Braden：当前为默认评分，请按实际评估逐项确认六个维度后查看解读。</p><div class="info-box"><strong>未逐项确认前不生成结论或护理记录。</strong></div>';
+      document.getElementById('res').innerHTML=en
+        ? '<p>Braden: the current values are defaults. Confirm each of the six subscales for the actual assessment before viewing the interpretation.</p><div class="info-box"><strong>No conclusion or nursing note is generated until all six items are confirmed.</strong></div>'
+        : '<p>Braden：当前为默认评分，请按实际评估逐项确认六个维度后查看解读。</p><div class="info-box"><strong>未逐项确认前不生成结论或护理记录。</strong></div>';
       __bradenClearScale();
       return;
     }
@@ -285,7 +287,9 @@ function calc(){
   }
   var missing=__bradenIds.filter(function(id){return !__bradenTouched[id];}).length;
   if(missing>0){
-    document.getElementById('res').innerHTML='<p>Braden总分：<strong style="font-size:24px;">'+total+'</strong> / 23（草稿）</p><div class="info-box"><strong>已确认 '+(6-missing)+' / 6 项，请完成其余维度后再生成风险结论与护理记录。</strong></div>';
+    document.getElementById('res').innerHTML=en
+      ? '<p>Braden total: <strong style="font-size:24px;">'+total+'</strong> / 23 (draft)</p><div class="info-box"><strong>'+(6-missing)+' / 6 items confirmed. Confirm the remaining subscales before generating a risk conclusion or nursing note.</strong></div>'
+      : '<p>Braden总分：<strong style="font-size:24px;">'+total+'</strong> / 23（草稿）</p><div class="info-box"><strong>已确认 '+(6-missing)+' / 6 项，请完成其余维度后再生成风险结论与护理记录。</strong></div>';
     __bradenClearScale();
     return;
   }
@@ -295,8 +299,16 @@ function calc(){
   else if(total<=14){status='中度风险';statusEn='Moderate risk';color='var(--warning)';tip='warn';advice='压疮中度风险（13-14分）。在可耐受时通常每2-3小时协助翻身，配合减压垫与皮肤护理；具体间隔按个体状态及机构规程调整。';adviceEn='Moderate pressure-injury risk (13-14). When tolerated, usually reposition every 2-3 hours with a pressure-relieving cushion and skin care; adjust intervals to the patient and local policy.';}
   else if(total<=18){status='低度风险';statusEn='Low risk';color='var(--info)';tip='warn';advice='压疮低度风险（15-18分）。按个体活动能力安排定时翻身、常规皮肤护理与健康宣教；病情变化时复评。';adviceEn='Low pressure-injury risk (15-18). Schedule repositioning according to mobility, with routine skin care and education; reassess when the condition changes.';}
   else{status='风险较低';statusEn='Lower concern';color='var(--success)';tip='success';advice='Braden ≥19 分（风险较低，不等于排除风险）。保持常规护理，入院、转科及病情变化时复评；仍须结合皮肤情况、器械与个体因素判断，不要因单次总分排除其他压力性损伤风险。';adviceEn='Braden 19 or above (lower concern, not an exclusion of risk). Continue routine care and reassess on admission, transfer and whenever the condition changes; still consider skin condition, devices and individual factors, and do not let a single total exclude other pressure-injury risk.';}
-  var rows=[];for(var j=0;j<6;j++){var __sel=document.getElementById('b'+(j+1));var __txt=__sel.selectedOptions[0].text;rows.push([en?__bradenItemsEn[j]:__bradenItemsZh[j],en?(__bradenOptEn[__txt]||__txt):__txt,+__sel.value]);}
-  window.__BRADEN_ROWS=rows;
+  var rows=[], summaryRows=[];
+  for(var j=0;j<6;j++){
+    var __sel=document.getElementById('b'+(j+1));
+    var __txt=__sel.selectedOptions[0].text;
+    var __enTxt=__bradenOptEn[__txt]||__txt;
+    var __score=+__sel.value;
+    rows.push([en?__bradenItemsEn[j]:__bradenItemsZh[j], en?__enTxt:__txt, __score]);
+    summaryRows.push({i:j+1,t:__bradenItemsZh[j],o:__txt+'（'+__score+' 分）',oEn:__bradenItemsEn[j]+': '+__enTxt+' ('+__score+' pt)'});
+  }
+  window.__BRADEN_ROWS=summaryRows;
   window.__EMR_SUM={total:total,st:status,stEn:statusEn};
   var h='<p>'+(en?'Braden total：':'Braden总分：')+'<strong style="font-size:28px;color:'+color+';">'+total+'</strong> / 23</p>';
   h+='<p>'+(en?'Risk level：':'风险等级：')+'<span class="grade-tag" style="background:'+color+'20;color:'+color+';">'+(en?statusEn:status)+'</span></p>';
@@ -339,14 +351,16 @@ function __emrNote(cfg){
 function __copyEmrNote(){ try{ if(typeof ToolBox!=='undefined'&&ToolBox.copyText&&window.__EMR_NOTE) ToolBox.copyText(window.__EMR_NOTE,'tool.copy_ok'); }catch(e){} }
 function __emrData(){
   var el=document.getElementById('res'); if(!el) return;
-  if(!__scaleDirty){ var __eb=document.getElementById('emrBox'); if(__eb&&__eb.parentNode) __eb.parentNode.removeChild(__eb); return; }
+  if(!__scaleDirty){ var __eb=document.getElementById('emrBox'); if(__eb&&__eb.parentNode) __eb.parentNode.removeChild(__eb); window.__EMR_SUM=null; window.__BRADEN_ROWS=[]; return; }
+  var __miss=__bradenIds.filter(function(id){return !__bradenTouched[id];}).length;
+  if(__miss>0){ var __eb2=document.getElementById('emrBox'); if(__eb2&&__eb2.parentNode) __eb2.parentNode.removeChild(__eb2); return; }
   var s=window.__EMR_SUM; if(!s) return;
   var en=__emrEn();
   var lv={'极高风险':'very high risk','高风险':'high risk','中度风险':'moderate risk','低度风险':'low risk','风险较低':'lower concern'};
   var hz,he;
-  if(s.total<=9){ hz='Braden ≤9 分（极高风险）：每 1–2 小时翻身、气垫床、骨突处水胶体敷料、保持皮肤清洁干燥、加强营养评估，蛋白目标按营养状态、耐受性与机构规程个体化，每日评估皮肤并记录。';
+  if(s.total<=9){ hz='Braden ≤9 分（极高风险）：在无禁忌且可耐受时通常每 1–2 小时协助翻身，配合减压支撑面、骨突保护、皮肤清洁干燥与营养评估；具体间隔、敷料与蛋白目标须结合血流动力学、耐受性、禁忌、营养状态及机构规程个体化，每日评估皮肤并记录。';
     he='Braden 9 or below (very high risk): reposition every 1-2 hours, air mattress, hydrocolloid dressings over prominences, keep skin clean and dry, optimise nutrition with protein targets individualized to status, tolerance and local policy; assess skin daily.'; }
-  else if(s.total<=12){ hz='Braden 10–12 分（高风险）：每 2 小时翻身、减压床垫、保护骨突、评估营养与失禁管理，每日检查皮肤。';
+  else if(s.total<=12){ hz='Braden 10–12 分（高风险）：在无禁忌且可耐受时通常每 2 小时协助翻身，配合减压床垫、骨突保护及营养/失禁评估；具体措施与间隔须结合个体状态及机构规程。';
     he='Braden 10-12 (high risk): reposition every 2 hours, pressure-relieving mattress, protect prominences, address nutrition and incontinence, inspect skin daily.'; }
   else if(s.total<=14){ hz='Braden 13–14 分（中度风险）：每 2–3 小时翻身、减压垫、注意皮肤护理与潮湿管理。';
     he='Braden 13-14 (moderate risk): reposition every 2-3 hours, pressure-relieving cushion, skin care and moisture management.'; }
@@ -354,7 +368,7 @@ function __emrData(){
     he='Braden 15-18 (low risk): scheduled repositioning, routine skin care and education.'; }
   else { hz='Braden ≥19 分（风险较低，不等于排除风险）：保持常规护理，入院、转科及病情变化时复评，仍须结合皮肤与个体因素。';
     he='Braden 19 or above (lower concern, not an exclusion): routine care, reassess on admission, transfer and when the condition changes, still considering skin and individual factors.'; }
-  var __pos=(window.__BRADEN_ROWS||[]).map(function(r,i){return {i:i+1,t:r[0],o:r[1],oEn:r[1]};});
+  var __pos=(window.__BRADEN_ROWS||[]);
   __emrNote({boxId:'res', name:'Braden 压疮风险评估（6 维度 · 满分 23）', nameEn:'Braden Pressure Ulcer Risk (6 subscales, max 23)',
     result:'Braden 总分 '+s.total+'/23 → 分级：'+s.st,
     resultEn:'Braden total '+s.total+'/23; level: '+(lv[s.st]||s.st),
@@ -370,6 +384,8 @@ function resetAll(){
   __bradenIds.forEach(function(id){ document.getElementById(id).value=__defVals[id]; });
   __bradenTouched={};
   __scaleDirty=false;
+  window.__EMR_SUM=null;
+  window.__BRADEN_ROWS=[];
   __bradenClearScale();
   calc();
 }
@@ -474,7 +490,7 @@ function __calc_rater_riskOutcome(txt){
     if(txt==null){var tag=r&&r.querySelector?r.querySelector('.grade-tag'):null;if(tag)verdict=(tag.textContent||'').trim();}
     if(!verdict){var m=t.match(/风险等级[：:]\s*(极高风险|高风险|中度风险|中风险|低度风险|低风险|风险较低|Very high risk|High risk|Moderate risk|Low risk|Lower concern)/);if(m)verdict=m[1].trim();}
     if(!verdict&&/无效|请填写|请输入|等待/.test(t))verdict='无效输入';
-    var value=null;var mn=t.match(/总分[：:]\s*([0-9]+(?:\.[0-9]+)?)/);if(mn)value=parseFloat(mn[1]);
+    var value=null;var mn=t.match(/(?:Braden\s+total|总分)[：:]?\s*([0-9]+(?:\.[0-9]+)?)/i);if(mn)value=parseFloat(mn[1]);
     return {verdict:verdict||'未知',value:value};
 }
 function __calc_rater_riskRender(keys,rk,en){
@@ -502,6 +518,8 @@ function __calc_rater_riskRender(keys,rk,en){
                     else{e.value=rec[k];}
                 }
                 __scaleDirty=true;
+                __bradenTouched={};
+                __bradenIds.forEach(function(id){ if(rec[id]!==undefined&&rec[id]!==null&&rec[id]!=='') __bradenTouched[id]=true; });
                 calc();
             }catch(e2){}
             __calc_rater_risk_skip=false;

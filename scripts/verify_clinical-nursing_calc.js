@@ -1752,7 +1752,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/calc-rater-risk",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/calc-rater-risk.html','utf8');var ok=(h.indexOf('__scaleDirty=true;')>=0&&h.indexOf('__scaleDirty=true;\\n                calc()')>=0);document.getElementById('result').innerHTML+='<div>BRREPLAY '+((ok)?'OK':'BAD')+'</div>';"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/calc-rater-risk.html','utf8');var ok=(h.indexOf('__bradenTouched={};')>=0&&h.indexOf('__bradenIds.forEach(function(id){ if(rec[id]')>=0&&h.indexOf('__scaleDirty=true;')>=0);document.getElementById('result').innerHTML+='<div>BRREPLAY '+((ok)?'OK':'BAD')+'</div>';"],
     expect: ["BRREPLAY OK"],
     ref: "历史回放必须恢复评估完成状态（__scaleDirty=true）再 calc，否则重置后回放只显示默认评分；评估状态随记录保存。"
   },
