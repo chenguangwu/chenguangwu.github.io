@@ -408,6 +408,12 @@ function p1BatchStaticChecks() {
     { name: "P1 存储数量输入不再限 min=1 且非法不写历史", ok: !/id="count"[^>]*min="1"/.test(pstore) && /__photoCount\(\)===null\) return;/.test(pstore) },
     { name: "P1 色温 RGB 括号必须成对", ok: ctconv.includes("const bare=raw.match") && ctconv.includes("const wrapped=raw.match") && !ctconv.includes("(?:rgb\\(") },
     { name: "P1 生成新配色后刷新预设/收藏当前标记", ok: /updateFavBtn\(\);[\s\S]*?renderPresets\(\);[\s\S]*?renderFavorites\(\);/.test(pal) },
+    { name: "P1 字体收藏应用走含字号的 buildPairCSS", ok: /function applyFav\(i\)\{[\s\S]*?buildPairCSS\(f\)/.test(rd("tools/design/font-pairing.html")) },
+    { name: "P1 单色主色保留原始基色不做 HSL 往返", ok: /const isBase = Math\.round\(ml \* 10\) === baseKey;[\s\S]*?isBase \? rgb : hslToRgb/.test(rd("tools/design/color-palette.html")) },
+    { name: "P1 圆点密集阈值含 0.7 边界", ok: /ratio>=0\.7/.test(rd("tools/design/dot-pattern.html")) },
+    { name: "P1 毛玻璃 alpha 口径统一 /100", ok: /const op = Number\(p\.opacity\) \/ 100;/.test(rd("tools/design/glassmorphism-generator.html")) },
+    { name: "P1 安全配色参数变化后无结果也可自动重算", ok: /function scheduleRegen\(\)\{\s*\/\/[^\n]*\n\s*clearTimeout\(_regenT\)/.test(rd("tools/design/cvd-safe-palette.html")) },
+    { name: "P1 色盲安全基色恢复合法即重算", ok: /S5\.baseHexValid = true;[\s\S]*?renderSafe\(\);/.test(rd("js/tools/colorblind-simulator.js")) },
   ];
 }
 
