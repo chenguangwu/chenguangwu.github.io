@@ -264,14 +264,17 @@ function base32Validate(raw){
   const text = String(raw == null ? '' : raw);
   if(!text.trim()) return { ok:false, reason:'empty' };
   const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  // 填充符 = 只允许出现在末尾；先剥离尾部填充，循环内遇到中部 = 即判非法。
+  const unpadded=text.replace(/=+$/,'');
   let clean='';
-  for(let i=0;i<text.length;i++){
-    const ch=text[i];
+  for(let i=0;i<unpadded.length;i++){
+    const ch=unpadded[i];
     if(/[A-Za-z2-7]/.test(ch)){ clean += ch.toUpperCase(); continue; }
-    if(ch==='=' || /\s/.test(ch) || ch==='-') continue;
+    if(ch==='=') return { ok:false, pos:i+1, ch:ch, reason:'填充符 = 只能出现在密钥末尾' };
+    if(/\s/.test(ch) || ch==='-') continue;
     return { ok:false, pos:i+1, ch:ch };
   }
-  const body=clean.replace(/=+$/,'');
+  const body=clean;
   if(!body) return { ok:false, reason:'empty' };
   const residue=body.length%8;
   if([0,2,4,5,7].indexOf(residue)<0) return { ok:false, badLen:true, len:body.length };
