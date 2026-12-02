@@ -2197,6 +2197,12 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/pain-nrs",
+    clicks: ["var esc=__emrEsc('<b>切口</b>');var src=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8'));var ok=esc.indexOf('&lt;b&gt;切口&lt;/b&gt;')>=0&&esc.indexOf('<b>')<0&&src.indexOf('__emrEsc(r[1])')>=0;document.getElementById('result').innerHTML='<div>NRSCSV '+((ok)?'OK':'BAD '+esc)+'</div>';"],
+    expect: ["NRSCSV OK"],
+    ref: "部位/性质含尖括号时必须转义后写入表格文本节点，CSV 从 textContent 取回原始字面值 <b>切口</b>，既不当 HTML 执行也不丢失录入内容。"
+  },
+  {
+    slug: "clinical-nursing/pain-nrs",
     clicks: ["var cap=null;var o=ToolBox.copyText;ToolBox.copyText=function(x){cap=x;};__nrsReplay(5,{time:'2025-11-20T08:30:00'});copyResult();ToolBox.copyText=o;var ok=(String(cap).indexOf('2025')>=0&&String(cap).indexOf('2026')<0);document.getElementById('result').innerHTML='<div>NRSREPLAYTIME '+((ok)?'OK':'BAD '+String(cap).slice(0,80))+'</div>';"],
     expect: ["NRSREPLAYTIME OK"],
     ref: "历史回放复制须保留原记录时间，不能写成当前时间；回放本身仍不新增历史记录。"
