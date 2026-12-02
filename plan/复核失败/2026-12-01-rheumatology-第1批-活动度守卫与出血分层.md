@@ -86,3 +86,7 @@
 - `scripts/verify_rheumatology_calc.js`
 - `i18n/tools/en/rheumatology/{gout-uric-acid,itp-immune,behcet-hla,sledai,bvas,essdai}.json`
 - 构建产物（sitemap.xml / sitemap_lastmod.json / sw.js / json/* / zh-tw/）留未暂存，不入库。
+
+## 复核发现（固定快照 e8a036e0）
+
+- 活动度工具只在零分时阻止未确认的全无状态：`tools/rheumatology/sledai.html:301-318`、`tools/rheumatology/bvas.html:366-368`、`tools/rheumatology/essdai.html:411-413` 仍可在部分项目未评估时给出非零分级，未满足原卡逐项完整性要求。详见同目录原卡；临床结论需专业核验。
