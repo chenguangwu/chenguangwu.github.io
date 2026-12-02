@@ -167,7 +167,9 @@
   <div class="card">
     <h2>📖 国家 IBAN 长度速查表</h2>
     <p style="font-size:13px;color:var(--text-muted);">收录 41 个国家/地区（ISO 13616 注册表节选，2026 版）。未收录的国家代码会提示「本工具未收录，不代表 IBAN 无效」，仍可完成 mod-97 数学校验。</p>
-    <p style="font-size:13px;color:#666;margin-bottom:8px;">点击国家代码可快速加载示例</p>
+    <p style="font-size:13px;color:#666;margin-bottom:8px;">点击国家代码可快速加载示例；未提供示例的国家仅展示规则，不伪装为可加载示例。</p>
+    <input id="countryFilter" type="text" placeholder="按国家名称或代码搜索…" oninput="__ibanFilterCountries()" style="width:100%;max-width:320px;padding:8px 10px;margin-bottom:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);">
+    <p id="countryFilterNote" style="font-size:12px;color:var(--text-muted);margin-bottom:8px;"></p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
       <div class="formula-eq">mod-97 校验：将 IBAN 前 4 位移至末尾，字母转数字（A=10 … Z=35），整体 mod 97 应等于 1</div>
@@ -356,6 +358,33 @@ function formatIBAN(iban){
   if(!iban) return '';
   return iban.replace(/(.{4})(?=.)/g, '$1 ');
 }
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+// 按 ISO 13616 BBAN 模式（如 4!a12!n2!n2!n4!n / 18!n / 4!a6!n8!n）校验分段字符类型。
+// a=字母 A-Z，n=数字 0-9，c=字母或数字；返回 {ok, reason}；无规则返回 null。
+function __ibanBbanCheck(bban, pattern){
+  if(!pattern) return null;
+  const segs = [];
+  const re = /(\d+)!([anc])/g;
+  let m, total = 0;
+  while((m = re.exec(pattern))){
+    const n = parseInt(m[1], 10);
+    segs.push({n: n, t: m[2]});
+    total += n;
+  }
+  if(!segs.length) return null;
+  if(bban.length !== total) return {ok:false, reason:'BBAN 长度与规则不符'};
+  let idx = 0;
+  for(const s of segs){
+    for(let k=0;k<s.n;k++){
+      const ch = bban[idx++];
+      if(s.t==='a' && !/[A-Z]/.test(ch)) return {ok:false, reason:'该段应为字母'};
+      if(s.t==='n' && !/[0-9]/.test(ch)) return {ok:false, reason:'该段应为数字'};
+      if(s.t==='c' && !/[A-Z0-9]/.test(ch)) return {ok:false, reason:'该段应为字母或数字'};
+    }
+  }
+  return {ok:true};
+}
 
 function validate(){
   const raw = document.getElementById('ibanInput').value.trim().toUpperCase().replace(/\s|-/g, '');
@@ -389,11 +418,19 @@ function validate(){
   html += `</p>`;
 
   const rem = mod97Check(raw);
+  const bbanChk = country ? __ibanBbanCheck(bban, country.bban) : null;
   if(country){
     html += `<p><strong>国家/地区：</strong><span class="country-flag">${country.flag}</span> ${country.name} (${country.cc})</p>`;
     const lengthOk = raw.length === country.length;
     html += `<p><strong>长度校验：</strong> ${lengthOk ? '✅' : '❌'} 当前 ${raw.length} 位，期望 ${country.length} 位</p>`;
     html += `<p><strong>BBAN 结构：</strong>${country.bban}</p>`;
+    if(bbanChk === null){
+      html += `<p><strong>分段校验：</strong>⚠️ 未收录该国家 BBAN 分段规则，未做字符类型校验</p>`;
+    } else if(bbanChk.ok){
+      html += `<p><strong>分段校验：</strong>✅ BBAN 各段字符类型符合规则</p>`;
+    } else {
+      html += `<p style="color:var(--danger);"><strong>分段校验：</strong>❌ ${esc(bbanChk.reason)}，与该国 BBAN 规则不符</p>`;
+    }
   } else {
     html += `<p><strong>国家/地区：</strong> ⚠️ 未收录的国家代码 ${cc}（本工具未收录不代表 IBAN 无效）</p>`;
   }
@@ -408,16 +445,19 @@ function validate(){
     html += `<p><span class="valid-tag fail">❌ mod-97 校验失败</span> 余数=${rem}（应为 1）</p>`;
   }
 
-  // 总体结论：国家已收录 + 长度正确 + mod-97 通过 三者同时满足才判有效
+  // 总体结论：国家已收录 + 长度正确 + BBAN 分段符合 + mod-97 通过 同时满足才判格式通过
   const lengthOk = country && raw.length === country.length;
+  const bbanOk = !country || bbanChk === null || bbanChk.ok;
   if(!country){
     html += `<p style="color:var(--warning);"><strong>结论：</strong>⚠️ 国家代码未收录，仅完成数学校验，不能判定有效。</p>`;
   } else if(!lengthOk){
     html += `<p style="color:var(--danger);"><strong>结论：</strong>❌ 长度与国家规则不符，IBAN 无效。</p>`;
+  } else if(bbanChk && !bbanChk.ok){
+    html += `<p style="color:var(--danger);"><strong>结论：</strong>❌ BBAN 分段结构与国家规则不符，IBAN 无效。</p>`;
   } else if(rem !== 1){
     html += `<p style="color:var(--danger);"><strong>结论：</strong>❌ mod-97 校验未通过，IBAN 无效。</p>`;
   } else {
-    html += `<p style="color:var(--success);"><strong>结论：</strong>✅ 国家、长度与 mod-97 校验均通过（仅校验格式，不代表账户真实存在）。</p>`;
+    html += `<p style="color:var(--success);"><strong>结论：</strong>✅ 国家、长度、BBAN 分段与 mod-97 校验均通过（仅校验格式，不代表账户真实存在或已在册）。</p>`;
   }
 
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){resultBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultBox.innerHTML=__h2;
@@ -452,7 +492,21 @@ function buildCountryTable(){
   const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){tbl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}tbl.innerHTML=__h3;
 }
 
+function __ibanFilterCountries(){
+  const kw = (document.getElementById('countryFilter').value || '').trim().toUpperCase();
+  const rows = document.querySelectorAll('#countryTable tr');
+  let shown = 0;
+  rows.forEach(tr=>{
+    const hit = !kw || tr.textContent.toUpperCase().includes(kw);
+    tr.style.display = hit ? '' : 'none';
+    if(hit) shown++;
+  });
+  const note = document.getElementById('countryFilterNote');
+  if(note) note.textContent = kw ? `匹配 ${shown} 个国家/地区` : `共 ${rows.length} 个国家/地区；${Object.keys(EXAMPLES).length} 个提供示例，其余仅展示规则。`;
+}
+
 buildCountryTable();
+__ibanFilterCountries();
 </script><script>
 // tool-intro折叠交互
 document.addEventListener('DOMContentLoaded',function(){
@@ -470,6 +524,8 @@ function __iban_validatorSnap(){
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
     for(var i=0;i<els.length;i++){
         var e=els[i];
+        // 账号标识不进入历史/导出采集通道，避免完整 IBAN 留在本地记录与对比表
+        if(e.id==='ibanInput') continue;
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;

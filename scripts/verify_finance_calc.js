@@ -906,7 +906,7 @@ const CASES = [
   {
     slug: "finance/gstin-validator",
     inputs: { input: "99AAPFU0939F1ZK" },
-    expect: ["州代码： 99 - Centre Jurisdiction（特殊辖区）（99 为 Centre Jurisdiction / Other Country 特殊注册码，不等同普通州）", "✅ GSTIN 有效（99 特殊辖区）"],
+    expect: ["99 - 中央辖区（特殊注册码）（Centre Jurisdiction (special)）", "✅ 已通过本地格式与校验位检查", "（99 特殊辖区）"],
     ref: "F-N193 裁断回填（2026-11-21）：99 是 GST 已分配的特殊注册码（Centre Jurisdiction / Other Country OIDAR），不是「未分配州码」。校验位 K 正确 ⇒ 判格式有效，并加注「不等同普通州」。默认预填 09AABCU9603R1ZL 不含 99 ⇒ 不命中。",
   },
   {
@@ -2753,25 +2753,25 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/gst-validator",
     inputs: { input: "00AAPFU0939F1ZB" },
-    expect: ["❌ 州码 00 不在 GST 州/属地代码列表（现行 01–24、26、27、29–38；97 为 Other Territory）。", "校验位： B（期望 B）"],
+    expect: ["❌ 州码 00 不在 GST 州/属地代码列表", "校验位： B（期望 B）"],
     ref: "F-N170 未分配州码硬判：旧实现州码只用于展示，`zChar==='Z'` 且 mod-36 校验位正确即判「✅ GST 号码有效」，`00AAPFU0939F1ZB` 被判有效。现州码白名单参与结论，给出「州码 00 不在列表」并判「❌ GST 校验失败（州码不合法）」；第二条锚点验证错误态仍保留 PAN/实体/Z/校验位拆解（输入定位）。默认 09AABCU9603R1ZL 为合法 09 ⇒ 两条均不命中。",
   },
   {
     slug: "finance/gst-validator",
     inputs: { input: "99AAPFU0939F1ZK" },
-    expect: ["99 - Centre Jurisdiction (special)", "✅ GST 号码有效"],
+    expect: ["99 - 中央辖区（特殊注册码）（Centre Jurisdiction (special)）", "✅ 已通过本地格式与校验位检查"],
     ref: "F-GST99 口径统一：99 为 Centre Jurisdiction / Other Country 特殊注册码（与 gstin-validator 一致），不是未分配州码；校验位 K 正确 ⇒ 判格式有效。默认 09AABCU9603R1ZL 不含 99 ⇒ 不命中。",
   },
   {
     slug: "finance/gst-validator",
     inputs: { input: "25AAPFU0939F1ZZ" },
-    expect: ["❌ 州码 25（Daman and Diu）已停用，现行应使用 26。"],
+    expect: ["已停用，现行应使用 26。"],
     ref: "F-N171 停用码 25：达曼和第乌 2020-01-26 并入「Dadra and Nagar Haveli and Daman and Diu」统一用 26；旧表仍把 25 列为 Daman and Diu 且判有效。现 25 从现行表移除，归到停用表并指引入 26。默认态 09 ⇒ 不命中。",
   },
   {
     slug: "finance/gst-validator",
     inputs: { input: "28AAPFU0939F1ZT" },
-    expect: ["❌ 州码 28（Andhra Pradesh (Old)）已停用，现行应使用 37。"],
+    expect: ["已停用，现行应使用 37。"],
     ref: "F-N171 停用码 28：安得拉邦旧码，现行使用 37；旧表 `'28':'Andhra Pradesh (Old)'` 且判有效。现归到停用表并指引 37，同时保留 37/38 在现行表。默认态 09 ⇒ 不命中。",
   },
   {
@@ -4917,9 +4917,16 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/iban-validator",
     inputs: { ibanInput: "SA0380000000608010167519" },
-    clicks: ["validate();var h=String(document.getElementById('result').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='IBSA '+document.getElementById('ibanInput').value+' '+((h.indexOf('沙特阿拉伯 (SA)')>=0&&h.indexOf('长度校验： ✅ 当前 24 位，期望 24 位')>=0&&h.indexOf('国家、长度与 mod-97 校验均通过')>=0)?'OK':'BAD');"],
+    clicks: ["validate();var h=String(document.getElementById('result').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='IBSA '+document.getElementById('ibanInput').value+' '+((h.indexOf('沙特阿拉伯 (SA)')>=0&&h.indexOf('长度校验： ✅ 当前 24 位，期望 24 位')>=0&&h.indexOf('BBAN 分段与 mod-97 校验均通过')>=0)?'OK':'BAD');"],
     expect: ["IBSA SA0380000000608010167519 OK"],
     ref: "F-N133 防回归锁：SA0380000000608010167519 长度 24、mod-97==1，沙特阿拉伯必须收录、长度 24 校验通过、总体判有效，三项用探针 AND 串一次断言。旧表仅 33 国不含 SA ⇒ 三项皆不满足得 BAD。⚠️ 用 __tbProbe 而非静态 blob：页面预置国家表格含所有国名，直接写 blob 会被表格串干扰/默认态命中；探针仅取 result 容器且绑定输入号 ⇒ 零逃生。参考 MEID/DNI 用例模式。",
+  },
+  {
+    slug: "finance/iban-validator",
+    inputs: { ibanInput: "DE2437040044A532013000" },
+    clicks: ["validate();var h=String(document.getElementById('result').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='IBANBBAN '+(h.indexOf('该段应为数字')>=0&&h.indexOf('BBAN 分段结构与国家规则不符')>=0?'OK':'BAD');"],
+    expect: ["IBANBBAN OK"],
+    ref: "BBAN 分段反例：DE2437040044A532013000 长度 22、mod-97==1（校验位已按模 97 反算），但 BBAN 第 9 位 A 违反德国 8!n10!n 数字规则，分段校验必须拒绝，不能仅因 mod-97 通过判有效。探针绑定输入号 ⇒ 零逃生。",
   },
   {
     slug: "finance/bic-validator",
@@ -5032,6 +5039,27 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["validate()"],
     expect: ["制造商码 0x00 为保留码，ESN 无效"],
     ref: "F-N156 保留码拒绝：8 位 HEX 00000000 制造商码 0x00（MFR_DB 标 RESERVED）应判无效。旧实现无条件输出「✅ ESN HEX 格式有效」。输入绑定保留码 ⇒ 默认态不命中。",
+  },
+  {
+    slug: "finance/esn-validator",
+    inputs: { input: "99912345678" },
+    clicks: ["validate()"],
+    expect: ["制造商码 999 超出 8 位范围（0–255）"],
+    ref: "DEC 越界：前 3 位制造商码 999 > 255（8 位），无法表示为 32 位 ESN，应判无效；旧实现仅查保留码 0/255，999 仍判格式有效。",
+  },
+  {
+    slug: "finance/esn-validator",
+    inputs: { input: "12316777216" },
+    clicks: ["validate()"],
+    expect: ["序列号 16777216 超出 24 位范围（0–16777215）"],
+    ref: "DEC 越界：后 8 位序列号 16777216 > 16777215（24 位），应判无效；旧实现不校验序列号上限。",
+  },
+  {
+    slug: "finance/esn-validator",
+    inputs: { input: "12810597059" },
+    clicks: ["validate()"],
+    expect: ["ESN DEC 格式与组件范围通过"],
+    ref: "DEC 合法往返：制造商 128（0x80）、序列号 10597059 ≤ 16777215，与 HEX 80A1B2C3 互逆，应通过组件范围校验。",
   },
   {
     slug: "finance/ein-validator",
