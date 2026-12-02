@@ -1459,6 +1459,95 @@ const CASES = [
     expect: ["BLOODCOPY OK"],
     ref: "第16批·复制完整性回归锁：旧复制只取血型名+摘要，遗漏优点/弱点/恋爱/职业/相性，且键位依赖可翻译的按钮文字。修复后复制按段落组织当前类型全部维度（性格速览、优点、弱点、恋爱风格、职业倾向、人际相性），键位用内部 curKey 不依赖可见标签；探针拦截 copyText 写入，断言 A 型的摘要、优点标签、弱点、恋爱、职业与首条相性均在复制文本内。"
   },
+
+  // ── 第17批·贪吃蛇：转向单输入槽 + 原生按钮 + 长按重复忽略 ──────
+  {
+    slug: "fun/snake-game",
+    clicks: [
+      "gameRunning=true;direction='right';pendingDir='right';"
+      +"changeDir('up');changeDir('left');gameStep();"
+      +"var chainOk=(direction==='left'&&pendingDir===null);"
+      +"direction='right';pendingDir='right';changeDir('left');"
+      +"var revOk=(pendingDir==='right');"
+      +"var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/snake-game.html','utf8'));"
+      +"var srcOk=src.indexOf('pendingDir')>=0&&src.indexOf('nextDirection')<0&&src.indexOf('ontouchstart')<0&&src.indexOf('e.repeat')>=0;"
+      +"document.getElementById('__tbProbe').textContent='SNKSLOT '+((chainOk&&revOk&&srcOk)?'OK':'BAD chain='+chainOk+' rev='+revOk+' src='+srcOk);"
+    ],
+    expect: ["SNKSLOT OK"],
+    ref: "第17批·贪吃蛇转向单输入槽回归锁：槽内只保留最新一次有效转向，每 tick 消费一次；同向重复忽略、180° 反向拦截；长按自动重复(e.repeat)忽略；移动端控件改原生 button、移除 ontouchstart/onclick 双绑定。探针：右行连按 up→left 后走一步应落地 left 且槽清空；右行直接按 left 应被拦截、槽仍为 right；源码锚定 pendingDir、旧 nextDirection 已移除、无 ontouchstart、e.repeat 守卫。真机触摸单次触发与键盘操作由复核覆盖。"
+  },
+
+  // ── 第17批·颜色记忆：色块原生按钮 + aria 名称 + 数字键映射 ──────
+  {
+    slug: "fun/color-memory",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/color-memory.html','utf8'));"
+      +"var srcOk=src.indexOf('<button type=\"button\" class=\"pad red\"')>=0"
+      +"&&src.indexOf('padKeyMap')>=0"
+      +"&&src.indexOf('data-i18n-aria=\"红色色块\"')>=0"
+      +"&&src.indexOf('<div class=\"pad red\"')<0&&src.indexOf('<div class=\"pad green\"')<0&&src.indexOf('<div class=\"pad blue\"')<0&&src.indexOf('<div class=\"pad yellow\"')<0;"
+      +"document.getElementById('__tbProbe').textContent='CMKEY '+((srcOk)?'OK':'BAD src='+srcOk);"
+    ],
+    expect: ["CMKEY OK"],
+    ref: "第17批·颜色记忆键盘语义回归锁：四个色块从无名称不可聚焦的 div 改为原生 button，带 aria-label 颜色名与 i18n aria 键；数字键 1–4 按格位映射，按钮本身支持 Tab 聚焦与 Enter/空格激活。源码锚定 button.pad、padKeyMap 映射、aria 键与旧 div.pad 残留为 0。真机按键与读屏播报由复核覆盖。"
+  },
+
+  // ── 第17批·点击速度：点击区原生按钮 + aria 计数口径 ──────────────
+  {
+    slug: "fun/click-speed",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/click-speed.html','utf8'));"
+      +"var srcOk=src.indexOf('<button type=\"button\" class=\"click-area\"')>=0"
+      +"&&src.indexOf('<div class=\"click-area\"')<0"
+      +"&&src.indexOf('data-i18n-aria=\"点击速度测试区域')>=0;"
+      +"document.getElementById('__tbProbe').textContent='CSBTN '+((srcOk)?'OK':'BAD src='+srcOk);"
+    ],
+    expect: ["CSBTN OK"],
+    ref: "第17批·点击速度键盘语义回归锁：大面积点击区从 div 改为原生 button，可 Tab 聚焦、Enter/空格触发，带 aria-label 说明限时内快速点击的计数口径；旧 div.click-area 残留为 0。真机键盘触发与 CPS 结算由复核覆盖。"
+  },
+
+  // ── 第17批·指纹类型：动态说明/特征/图示/复制双语 ────────────────
+  {
+    slug: "fun/fingerprint-types",
+    clicks: [
+      "showFp('loop');"
+      +"var cur=document.getElementById('fpContent').dataset.cur||'';"
+      +"var zhOk=cur.indexOf('箕形纹')>=0;"
+      +"var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/fingerprint-types.html','utf8'));"
+      +"var srcOk=src.indexOf('enFeats')>=0&&src.indexOf('enDesc')>=0&&src.indexOf('enPersonality')>=0&&src.indexOf('toolbox:langchange')>=0&&src.indexOf('__DELTA__')>=0&&src.indexOf('function fpEn(')>=0;"
+      +"document.getElementById('__tbProbe').textContent='FPEN '+((zhOk&&srcOk)?'OK':'BAD zh='+zhOk+' src='+srcOk);"
+    ],
+    expect: ["FPEN OK"],
+    ref: "第17批·指纹类型英文动态回归锁：三种纹型的名称/占比/说明/特征列表/民间说法/复制内容均按当前语言取 zh/en 双字段，SVG 三角点标注随语言切换；监听 toolbox:langchange 按当前类型重渲染。探针默认中文态断言 dataset.cur 含箕形纹；源码锚定 enFeats/enDesc/enPersonality、langchange 重渲染、__DELTA__ 占位与 fpEn 探测。真机英文态逐项对照由复核覆盖。"
+  },
+
+  // ── 第17批·猜单词：词库提示 + 提示/胜负/战绩动态串双语 ──────────
+  {
+    slug: "fun/hangman",
+    clicks: [
+      "newRound();"
+      +"var hintZh=document.getElementById('hint').textContent.indexOf('提示：')===0;"
+      +"var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/hangman.html','utf8'));"
+      +"var srcOk=src.indexOf('hEn:')>=0&&src.indexOf('Chances left:')>=0&&src.indexOf('Game over!')>=0&&src.indexOf('You win!')>=0&&src.indexOf('function hmEn(')>=0&&src.indexOf('toolbox:langchange')>=0;"
+      +"document.getElementById('__tbProbe').textContent='HMEN '+((hintZh&&srcOk)?'OK':'BAD zh='+hintZh+' src='+srcOk);"
+    ],
+    expect: ["HMEN OK"],
+    ref: "第17批·猜单词英文动态回归锁：每条词补英文提示 hEn；提示前缀、剩余机会、胜利/失败标题、战绩串与历史标签均按 hmEn() 分支生成，langchange 后重绘提示与键盘。探针默认中文态断言 hint 以「提示：」开头；源码锚定 hEn 词库、Chances left/Game over/You win 英文模板、hmEn 探测与 langchange 监听。真机新局/猜错/胜/负/切语言序列由复核覆盖。"
+  },
+
+  // ── 第17批·宾果历史：按局次快照，区分重置与新局，同分多局可辨 ──
+  {
+    slug: "fun/bingo-generator",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/bingo-generator.html','utf8'));"
+      +"var srcOk=src.indexOf('roundSeq++')>=0&&src.indexOf('roundLogged')>=0&&src.indexOf('roundCard')>=0"
+      +"&&src.indexOf('round:roundSeq')>=0&&src.indexOf('card:roundCard')>=0"
+      +"&&src.indexOf('last.v!==acc')<0&&src.indexOf('__bingoLines')>=0;"
+      +"document.getElementById('__tbProbe').textContent='BGHIST '+((srcOk)?'OK':'BAD src='+srcOk);"
+    ],
+    expect: ["BGHIST OK"],
+    ref: "第17批·宾果历史对局对应回归锁：每生成新卡 roundSeq++、复位 roundLogged；一局只保留一条最终快照，本局后续增线只更新该条；重置标记不换局；不同局即使线数相同也各立一条，条目带局次号与卡片快照，CSV 同行带卡片字段；旧的按相邻 v/l 去重 last.v!==acc 已移除。源码锚定局次自增、入账标志、卡片快照、round/card 落库与旧去重语句清除。真机同分多局与单局多次改线序列由复核覆盖。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);
