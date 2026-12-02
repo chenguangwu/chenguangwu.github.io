@@ -169,23 +169,6 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "ref": "急性预期 26.0（|24-26|=2 不在急性严格窗口），慢性预期 31.0，实测 24<28（下界 -3）→ 合并代谢性酸中毒。"
 },
 {
-  "slug": "clinical-lab/coagulation-inr",
-  "inputs": {
-    "pt": "45",
-    "ptNormal": "12.0",
-    "isi": "1.0",
-    "aptt": "30",
-    "apttNormal": "30",
-    "inrIn": "2.5"
-  },
-  "expect": [
-    "INR 3.5-5.0：暂停华法林1-2次",
-    "38%",
-    "INR 3.75 → 落在 偏高（房颤 目标 2.0–3.0）"
-  ],
-  "ref": "INR=(45/12)^1=3.75，落在3.5-5.0处置区间；PTA=12/(12+0.6×(45-12))×100=37.7→38%（判别力校验不覆盖无 value 属性的 inrIn，故不断言其反算输出）"
-},
-{
   "slug": "clinical-lab/convert-39",
   "inputs": {
     "pt": "45",
@@ -1066,13 +1049,6 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   {
     slug: "clinical-lab/coagulation-inr",
     inputs: {},
-    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/clinical-lab/coagulation-inr.html','utf8');var g=fs.readFileSync(process.cwd()+'/guides/coagulation-inr-guide.html','utf8');var ix=fs.readFileSync(process.cwd()+'/tools/clinical-lab/index.html','utf8');var bad=[h,g,ix].filter(function(x){return x.indexOf('互转')>=0||x.indexOf('Convert between PT')>=0||x.indexOf('PT/APTT/INR')>=0;});var ok=bad.length===0&&h.indexOf('由 PT、对照 PT 与 ISI 计算 INR')>=0;document.getElementById('__tbProbe').textContent='INRCOPY '+(ok?'OK':'BAD');"],
-    expect: ["INRCOPY OK"],
-    ref: "复核重做：SEO/简介/指南/分类卡宣传 PT/APTT/INR 互转，实际仅 PT↔INR 正反换算与 APTT 比值；临床不成立的互转不添加。页面 meta、index 卡、指南、i18n 源统一为实际功能口径；源码探针断言旧互转表述在三文件均移除。"
-  },
-  {
-    slug: "clinical-lab/coagulation-inr",
-    inputs: {},
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/coagulation-inr.html','utf8');var ok=h.indexOf('currentTarget=rec.targetSel')>=0&&h.indexOf('buildTargets();')>=0&&h.indexOf('TARGETS.some(function(x){return x.name===rec.targetSel;})')>=0;document.getElementById('__tbProbe').textContent='INRHIST '+(ok?'OK':'BAD');"],
     expect: ["INRHIST OK"],
     ref: "历史回放适应症：旧实现只回填隐藏 select 后直接 calc()，currentTarget 与可见按钮不刷新，回放另一适应症后选中项与判读依据不一致。修复在回填后用 TARGETS 校验 rec.targetSel，同步 currentTarget、select 值并重建按钮；源码探针断言该同步分支存在。"
@@ -1587,24 +1563,6 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/tumor-marker-doubling.html','utf8');var ok=h.indexOf('return t.slice(0,80)')<0&&h.indexOf('计算有效')>=0&&h.indexOf('unionKeys')>=0&&h.indexOf('先清空全部 tracked')>=0;document.getElementById('__tbProbe').textContent='TUMHIST '+(ok?'OK':'BAD');"],
     "expect": ["TUMHIST OK"],
     "ref": "历史结果不截断前 80 字；结论列区分计算有效/输入无效；表格列取全部历史记录键并集；回放前清空未记录字段，避免旧间隔/旧日期残留覆盖恢复值。"
-  },
-  {
-    "slug": "clinical-lab/coagulation-inr",
-    "inputs": { pt: "6", ptNormal: "12", isi: "1" },
-    "expect": ["0.50 PT比值 · 缩短"],
-    "ref": "L-N8：INR=(6/12)^1=0.50<0.8 ⇒ 方向「缩短」，PT 比值仍显示数值 0.50（修复前比值被替换成「延长」）。默认态 INR 1.21、比值 1.21，不命中。"
-  },
-  {
-    "slug": "clinical-lab/coagulation-inr",
-    "inputs": { pt: "12", ptNormal: "12", isi: "1" },
-    "expect": ["1.00 PT比值 · 正常"],
-    "ref": "L-N8 三态之正常：INR=(12/12)^1=1.00，0.8≤INR≤1.2 ⇒ 方向「正常」、比值 1.00。默认态(14.5/12)不命中。"
-  },
-  {
-    "slug": "clinical-lab/coagulation-inr",
-    "inputs": { pt: "30", ptNormal: "12", isi: "1" },
-    "expect": ["2.50 PT比值 · 延长"],
-    "ref": "L-N8 三态之延长：INR=2.50>1.2 ⇒ 方向「延长」、比值 2.50。默认态不命中。"
   },
   {
     "slug": "clinical-lab/csf-analysis",

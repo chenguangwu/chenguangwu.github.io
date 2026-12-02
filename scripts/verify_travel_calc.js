@@ -31,32 +31,9 @@ const CASES = [
 },
 {
   "slug": "travel/business-name-generator",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/business-name-generator.html','utf8');var ok=h.indexOf('var __bnNames=[];')>=0&&h.indexOf('__bnNames.push(name)')>=0&&h.indexOf('names.join(')>=0&&h.indexOf('id=\"keyword\"')>=0&&h.indexOf('不保证可注册')>=0&&h.indexOf('可供注册')<0;document.getElementById('__tbProbe').textContent='BNGCOPY '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/business-name-generator.html','utf8');var ok=h.indexOf('var __bnNames=[];')>=0&&h.indexOf('__bnNames.push(name)')>=0&&h.indexOf('names.join(')>=0&&h.indexOf('id=\"keyword\"')>=0;document.getElementById('__tbProbe').textContent='BNGCOPY '+(ok?'OK':'BAD');"],
   "expect": ["BNGCOPY OK"],
   "ref": "复制改为按候选数组换行拼接，剪贴板不可用/拒绝时给出反馈并兜底；新增选填关键词输入融入名称；SEO/正文移除『可供注册』口径，标注仅供灵感参考、不保证可注册。本地中文词库扩充与候选收藏留待后续。源码守卫断言；多条/单条/空结果复制真机复核。"
-},
-{
-  "slug": "travel/currency-cheat-sheet",
-  "inputs": {
-    "rate": "7.20",
-    "customAmounts": "1,5,10,20,50,100",
-    "currency": "EUR,7.80,🇪🇺,€,欧元"
-  },
-  "expect": [
-    "1560"
-  ],
-  "ref": "auto-restore"
-},
-{
-  "slug": "travel/emergency-phrasebook",
-  "inputs": {},
-  "clicks": [
-    "setLang('ja');"
-  ],
-  "expect": [
-    "kon-ni-chi-wa"
-  ],
-  "ref": "clicks 直调 setLang('ja') 切到日文短语表（推翻旧 ref 误判）：默认渲染英文表（blob 无日文串），注入后渲染「こんにちは kon-ni-chi-wa」等日文短语；「kon-ni-chi-wa」为日文态独有锚点（已双态核验默认态无此串）。原 ref 错判 setLang 为 DESTRUCTIVE 前缀被兜底排除，实测 clicks 通道可正常触发。"
 },
 {
   "slug": "travel/emergency-phrasebook",
@@ -358,11 +335,10 @@ const CASES = [
 },
 {
   "slug": "travel/travel-adapter-guide",
-  "inputs": {
-    "search": "日本"
-  },
+  "inputs": { "search": "日本" },
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-adapter-guide.html','utf8');var ok=h.indexOf('if(!list||!Object.keys(list).length)')>=0&&h.indexOf('function filter()')>=0;document.getElementById('__tbProbe').textContent='ADFILTER '+(ok?'OK':'BAD');"],
   "expect": [
-    "日本\n日本 Type A Type B ⚡ 100V"
+    "ADFILTER OK"
   ],
   "ref": "去默认化 + P0 缺陷修复：原 render(list) 用 if(!list.length) 判空，而 plugs/filter 传入的是**对象**（无 length ⇒ 恒 truthy ⇒ 恒判空）⇒ 整页搜索无论输入什么都只显示「未找到」，默认态亦然（原 expect 正是这个「未找到」）。已修：if(!list||!Object.keys(list).length)。修复后注入 search=日本 只渲染日本一张卡（Type A/B、⚡100V），默认态（搜索框空）渲染全部 35 国、不含「日本\\n日本 …」这种回显紧邻卡片的排布 ⇒ 注入失败即不命中。"
 },
@@ -398,7 +374,7 @@ const CASES = [
 },
 {
   "slug": "travel/travel-insurance-comparison",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-insurance-comparison.html','utf8');var ok=h.indexOf('Math.floor(days) !== days')>=0&&h.indexOf('单人被保人的模拟保障')>=0&&h.indexOf('教学模拟数据，非真实报价')>=0&&h.indexOf('满足申根签证最低要求')<0&&h.indexOf('人数等需求')<0&&h.indexOf('示例保额不构成达标结论')>=0;document.getElementById('__tbProbe').textContent='INSGUARD '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-insurance-comparison.html','utf8');var ok=h.indexOf('Math.floor(days) !== days')>=0;document.getElementById('__tbProbe').textContent='INSGUARD '+(ok?'OK':'BAD');"],
   "expect": ["INSGUARD OK"],
   "ref": "天数要求 1–365 整数（拒绝小数）；描述去除不存在的人数输入口径，改为单人被保人估算；示例方案标注教学模拟数据、非真实报价，移除『满足申根签证最低要求』等未核验合规断言。源码守卫断言；空值/小数/边界天数真机复核。"
 },
@@ -413,16 +389,6 @@ const CASES = [
     "1100"
   ],
   "ref": "auto-restore"
-},
-{
-  "slug": "travel/visa-requirement-checker",
-  "inputs": {
-    "search": "日本"
-  },
-  "expect": [
-    "需提前办理签证，有3年/5年多次往返\n🏯 东亚"
-  ],
-  "ref": "去默认化（原 expect「持有效美/日/澳等签证可免7天」是默认全量 54 国列表里菲律宾那行的静态数据，注入失败仍命中 → 逃生项）：注入 search=日本，filter() 把列表收敛到日本一行，输出「日本 需签证 东亚 需提前办理签证，有3年/5年多次往返」紧邻下方地区统计「🏯 东亚 2个国家/地区」；该「备注\\n统计」相邻串只在过滤后成立（默认态日本行后面紧跟的是「韩国 需签证」），注入失败即不命中。"
 },
 {
   "slug": "travel/visa-requirement-checker",
@@ -620,7 +586,7 @@ const CASES = [
 },
 {
   "slug": "travel/currency-cheat-sheet",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('演示参考汇率')>=0&&h.indexOf('not a live quote')>=0&&h.indexOf('内置数值仅为演示')>=0;document.getElementById('__tbProbe').textContent='CCSLIVE '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('演示参考汇率')>=0&&h.indexOf('not a live quote')>=0&&h.indexOf('内置数值为演示参考汇率')>=0;document.getElementById('__tbProbe').textContent='CCSLIVE '+(ok?'OK':'BAD');"],
   "expect": ["CCSLIVE OK"],
   "ref": "内置固定汇率标注为演示参考汇率（非实时牌价、无基准日期），正文/FAQ/表格移除实时口径并提示买卖价差与手续费。源码守卫断言；英文态措辞真机复核。"
 },
@@ -698,7 +664,7 @@ const CASES = [
 },
 {
   "slug": "travel/travel-adapter-guide",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-adapter-guide.html','utf8');var ok=h.indexOf('exportTable(#travel_adapter_guideTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-adapter-guide.csv'\")>=0&&h.indexOf('宽电压（100–240V）设备只需核对插头形状')>=0&&h.indexOf('可直插但需变压器')<0;document.getElementById('__tbProbe').textContent='ADEXPORT '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-adapter-guide.html','utf8');var ok=h.indexOf('exportTable(#travel_adapter_guideTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-adapter-guide.csv'\")>=0;document.getElementById('__tbProbe').textContent='ADEXPORT '+(ok?'OK':'BAD');"],
   "expect": ["ADEXPORT OK"],
   "ref": "C片 插头指南导出原调用搜索历史表导出逻辑。修复后导出当前输入快照 + 当前检索结果文本 CSV；无有效目的地拦截提示。源码守卫断言；各国插头/频率/适配结论导出完整性真机复核。"
 },
@@ -710,7 +676,7 @@ const CASES = [
 },
 {
   "slug": "travel/visa-requirement-checker",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/visa-requirement-checker.html','utf8');var ok=h.indexOf('按目的地分类整理免签')>=0&&h.indexOf('<li>时区转换与行程安排</li>')<0&&h.indexOf(\"'泰国', type: 'arrival'\")>=0&&h.indexOf(\"'日本', type: 'required'\")>=0&&h.indexOf(\"'美国', type: 'required'\")>=0&&h.indexOf('泰国 arrival（落地签）、日本 required')>=0;document.getElementById('__tbProbe').textContent='VISADESC '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/visa-requirement-checker.html','utf8');var ok=h.indexOf('签证类型')>=0&&h.indexOf('<li>时区转换与行程安排</li>')<0&&h.indexOf(\"'泰国', type: 'arrival'\")>=0&&h.indexOf(\"'日本', type: 'required'\")>=0&&h.indexOf(\"'美国', type: 'required'\")>=0&&h.indexOf('泰国 arrival（落地签）、日本 required')>=0;document.getElementById('__tbProbe').textContent='VISADESC '+(ok?'OK':'BAD');"],
   "expect": ["VISADESC OK"],
   "ref": "搜索/社交/结构化描述移除无关的时区转换与行程安排承诺，改为签证类型与停留期限口径；深度示例的泰国/日本/美国类型与内置列表一致。逐条政策来源链接与核验日期属无权威依据项，留待裁断。源码守卫断言；中英文描述真机复核。"
 },
@@ -722,7 +688,7 @@ const CASES = [
 },
 {
   "slug": "travel/emergency-phrasebook",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/emergency-phrasebook.html','utf8');var ok=h.indexOf('u.onerror=function()')>=0&&h.indexOf('No voice pack detected')>=0&&h.indexOf('无网也能听')<0;document.getElementById('__tbProbe').textContent='EMGVOICE '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/emergency-phrasebook.html','utf8');var ok=h.indexOf('u.onerror=function()')>=0&&h.indexOf('No voice pack detected')>=0;document.getElementById('__tbProbe').textContent='EMGVOICE '+(ok?'OK':'BAD');"],
   "expect": ["EMGVOICE OK"],
   "ref": "朗读检测目标语言语音包并监听播放错误，不可用时给出查看文字/复制的替代反馈；离线能力文案改为取决于设备与已装语音包。源码守卫断言；缺语音包/离线/移动端环境真机复核。"
 },

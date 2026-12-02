@@ -478,7 +478,7 @@ const CASES = [
 },
 {
   "slug": "nephrology/edema-grading",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/edema-grading.html','utf8');var ok=h.indexOf('Grade pitting edema by indentation depth only')>=0&&h.indexOf('rebound time, and anatomical extent')<0;document.getElementById('__tbProbe').textContent='EDEMAEN '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/edema-grading.html','utf8');var ok=h.indexOf('by indentation depth only')>=0&&h.indexOf('rebound time')>=0&&h.indexOf('from depth, rebound time')<0;document.getElementById('__tbProbe').textContent='EDEMAEN '+(ok?'OK':'BAD');"],
   "expect": [ "EDEMAEN OK" ],
   "ref": "英文 SEO 摘要须与实际口径一致：仅按凹陷深度分级，恢复时间/部位/对称性单独记录；旧版 desc-en 称三者共同分级。"
 }

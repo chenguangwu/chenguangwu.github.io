@@ -5138,6 +5138,8 @@ def fix_tool_pages_seo(tools, target_tools=None, report=True, existing_html_path
             'image': 'MultimediaApplication', 'design': 'MultimediaApplication',
         }
         app_cat = app_cat_map.get(t['cat'], 'UtilitiesApplication')
+        if t.get('path','').endswith('gardening/garden-calendar.html'):
+            app_cat = 'LifestyleApplication'
         # 临床评分/分期页历史 meta cat 被误标 finance，导致 applicationCategory
         # 输出 FinanceApplication（2026-11-23 扫描 17 页）。这里按行业纠正；
         # 成本类（health/smoking-cost-calculator、tcm-pharmacy/tcm-pharmacoeconomics）

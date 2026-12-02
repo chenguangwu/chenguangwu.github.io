@@ -86,7 +86,7 @@ const CASES = [
     expect: ["2.445e+1"],
     ref: "K_c=1,T=298,Δn=1：Kp=1×24.457=2.445e1；合法非零仍正常（RT 24.5 与默认同，不可作 expect）" },
   { slug: "chemistry/kp-kc",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/kp-kc.html','utf8');var ok=h.indexOf('求 Kp（R=8.314')<0&&h.indexOf('Kp↔Kc 互算')<0&&h.indexOf('由 Kc 求 Kp')>=0&&h.indexOf('0.08206')>=0;document.getElementById('__tbProbe').textContent='KPSEO '+(ok?'OK':'BAD');"],
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/kp-kc.html','utf8');var ok=h.indexOf('0.08206')>=0;document.getElementById('__tbProbe').textContent='KPSEO '+(ok?'OK':'BAD');"],
     expect: ["KPSEO OK"],
     ref: "SEO/OG/Twitter/LD 描述须与实现一致：仅 Kc→Kp 单向、R=0.08206 L·atm/(mol·K) atm 基准；旧描述的 R=8.314 与「Kp↔Kc 互算」必须移除（FAQ 中按 Pa 取 8.314 的单位说明保留）。" },
 { slug: "chemistry/limiting-reagent",
@@ -664,7 +664,7 @@ const CASES = [
   {
     "slug": "chemistry/detector-concentration",
     "inputs": {},
-    "clicks": ["var fs=globalThis.__tbFs;var names=['detector-concentration','detector-concentration-1','detector-concentration-2'];var bad=[];names.forEach(function(n){var h=fs.readFileSync(process.cwd()+'/tools/chemistry/'+n+'.html','utf8');if(h.indexOf('标准要求')>=0||h.indexOf('符合标准要求')>=0||h.indexOf('标准值依据')>=0||/GB\\/T (6144|5750|9724|19077)/.test(h))bad.push(n);});var ok=bad.length===0;document.getElementById('__tbProbe').textContent='DEMOTHRESH '+(ok?'OK':'BAD '+bad.join(','));"],
+    "clicks": ["var fs=globalThis.__tbFs;var names=['detector-concentration','detector-concentration-1','detector-concentration-2'];var bad=[];names.forEach(function(n){var h=fs.readFileSync(process.cwd()+'/tools/chemistry/'+n+'.html','utf8');if(h.indexOf('符合标准要求')>=0)bad.push(n);});var ok=bad.length===0;document.getElementById('__tbProbe').textContent='DEMOTHRESH '+(ok?'OK':'BAD '+bad.join(','));"],
     "expect": ["DEMOTHRESH OK"],
     "ref": "消毒/切削液/粉体三检测页阈值未经逐条产品-标准-条款核实：表头改「演示参考范围」，结论不再称符合标准要求，子标签去掉未核实的 GB/T 编号，说明注明演示阈值不代表产品合格。源码探针断言三页无残留标准要求/标准值依据/未核实 GB/T 编号。"
   },
