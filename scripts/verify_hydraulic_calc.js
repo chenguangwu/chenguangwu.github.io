@@ -1315,11 +1315,11 @@ const CASES = [
     "inputs": {
       "inL": "42",
       "inH": "42",
-      "inM": "42",
-      "inEps": "42",
-      "inSigma": "42"
+      "inM": "0.5",
+      "inEps": "0.92",
+      "inSigma": "1"
     },
-    "expect": ["42\n42\n42\n42\n42\n3751635171.520 m³/s\n2126777.308 m/s\n1350588661", " m³/h\n328168.863"],
+    "expect": ["23293.275 m³/s"],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"inL\":\"42\",\"inH\":\"42\",\"inM\":\"42\",\"inEps\":\"42\",\"inSigma\":\"42\"}，输出区含「42\n42\n42\n42\n42\n3751635171.520 m³/s\n21267…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
@@ -1569,8 +1569,22 @@ const CASES = [
   { slug:"hydraulic/continuity-pipe", inputs:{"A1":"0.1","v1":"-2","A2":"0.2"}, expect:["-1.00 m/s","负值表示反向流"], ref:"入口流速 -2 m/s 为反向流，A1/A2=0.5 ⇒ v2=-1.00 m/s；旧实现 v1≥0 直接拒绝，符号规则不明确。" },
   { slug:"hydraulic/velocity-from-flow", inputs:{"Q":"0","A":"0.05"}, expect:["无定义（v=0）","0.00 m/s"], ref:"Q=0 是合法零流速，倒数 1/0 无定义；旧实现 1/max(0,1e-9)=1e9 显示巨大有限值。" },
   { slug:"hydraulic/velocity-from-flow", inputs:{"Q":"-0.1","A":"0.05"}, expect:["-2.00 m/s","-0.500000"], ref:"Q=-0.1 表示反向流，v=-2.00 m/s，1/v=-0.500000；旧实现拒绝负流量。" },
-  { slug:"hydraulic/lifespan", inputs:{"p":"21","t":"-40","v":"0.5","medium":"phosphate","pos":"rod"}, expect:["超出所选材料","无确定推荐"], ref:"磷酸酯介质选 FKM，但 -40℃ 低于其 -20℃ 下限；旧实现只查上限，仍给出确定材料。修复后标越界且不输出确定选型。" }
-];;;;;;;;;;
+  { slug:"hydraulic/lifespan", inputs:{"p":"21","t":"-40","v":"0.5","medium":"phosphate","pos":"rod"}, expect:["超出所选材料","无确定推荐"], ref:"磷酸酯介质选 FKM，但 -40℃ 低于其 -20℃ 下限；旧实现只查上限，仍给出确定材料。修复后标越界且不输出确定选型。" },
+  { slug:"hydraulic/spillway-calc", inputs:{"inL":"20","inH":"3","inM":"0.49","inEps":"0.95","inSigma":"1"}, expect:["按堰上水头估算的参考流速","不是断面平均流速"], ref:"Q/(L·H) 中 H 是堰上水头而非堰顶实际水深，不能称断面平均流速；修复后明确为参考比值，并提示实际平均流速需另测水深与面积。" },
+  { slug:"hydraulic/gear-1", inputs:{"q":"60","p":"30","n":"1500","etv":"0.95","etm":"0.9"}, expect:["柱塞泵（初选倾向）","不作排他结论"], ref:"p=30 MPa 只能给出初选倾向，不能断言必须用柱塞泵；默认 p=16 同样命中初选倾向，故用 30 与提示语组合判别。" },
+  { slug:"hydraulic/analysis-frequency", inputs:{"data":"100,200,300,400,500","T":"100"}, expect:["不计算洪量或洪水过程线","样本不足 30 年"], ref:"简介须说明仅估洪峰、不估洪量/过程线；旧中文简介只有「设计洪水」，英文却承诺 volume。" },
+  { slug:"hydraulic/calc-speed-itinerary", inputs:{"d":"100","r":"50","p":"10","q":"30","eff":"0.9","s":"200"}, expect:["÷1000","70.7"], ref:"F1=10×10⁶×π×0.1²/4×0.9÷1000≈70.69 kN；公式说明必须写出 ÷1000，否则 p×10⁶·A·η 的 N 会被误读为 kN。" },
+  { slug:"hydraulic/analysis-frequency", inputs:{"data":"100,abc,300","T":"100"}, expect:["样本含非法数值","不会被静默丢弃"], ref:"含 abc 的样本旧实现被 filter 静默丢弃，只剩两组仍出结果；修复后列明非法项并停止。" },
+  { slug:"hydraulic/analysis-frequency", inputs:{"data":"100,200,300","T":"1"}, expect:["须为大于 1"], ref:"T=1 时 ln(1−1/T) 无定义；旧实现 `||100` 只能兜住 NaN，T=1 仍算出结果。修复后拒绝。" },
+  { slug:"hydraulic/spillway-calc", inputs:{"inL":"20","inH":"3","inM":"-0.5","inEps":"0.95","inSigma":"1"}, expect:["须≥0","已停止计算"], ref:"负流量系数会得到负泄量，旧实现只判 falsy；修复后按物理范围拒绝并清除旧值。" },
+  { slug:"hydraulic/shenliu-jinrunxian-weizhi", inputs:{"H":"8","L":"40","K":"1"}, expect:["4.000 m","8.000 m"], ref:"x 从上游起算：y(0.25L)=8√0.25=4.000 m，y(L)=8.000 m；旧实现用 √(1−x/L) 得 6.928/0，坐标反向。" },
+  { slug:"hydraulic/calc-54", inputs:{"g":"20","bw":"4","hg":"5","h":"-5","f":"0.1","hw":"0"}, expect:["上游水深","不小于0"], ref:"负水深平方后变正压力，必须拒绝；默认 h 为正不命中。" },
+  { slug:"hydraulic/calc-54", inputs:{"g":"20","bw":"4","hg":"5","h":"10","f":"0.1","hw":"0"}, expect:["超过闸高","不能沿用本页结果"], ref:"h=10>hg=5 为超顶溢流，压力图形不再覆盖全闸；旧实现直接用 h² 高估水压力。" },
+  { slug:"hydraulic/pressure-drop", inputs:{"P":"1.6","D":"200","sigma":"137","add":"1.5"}, expect:["取整参考壁厚","非标准规格"], ref:"0.5 mm 档只是计算取整值，不能称标准规格；实际可采购壁厚须按选定标准/厂家规格表核定。" },
+  { slug:"hydraulic/density-4", inputs:{"rdDesign":"1.75","rdWet":"2.05","w":"12.5","kDesign":"98","wop":"-1","wtol":"2"}, expect:["最优含水量不小于0","允许偏差"], ref:"最优含水量为负值无物理意义；旧实现允许并参与 ±2% 判定。修复后拒绝并说明容差范围。" },
+  { slug:"hydraulic/density-4", inputs:{"rdDesign":"1.75","rdWet":"2.05","w":"12.5","kDesign":"98","wop":"13","wtol":"0"}, expect:["超出±0.0%","偏湿"], ref:"允许偏差=0 时 Δw=-0.5% 必超差；旧实现固定 ±2% 会误判合格。容差改为项目可输入。" },
+  { slug:"hydraulic/detector-22", inputs:{"iso4":"250000","iso6":"32000","iso14":"4000"}, expect:["16/13/9","换算每 mL"], ref:"输入按每 100 mL，ISO 代码表按每 mL：2500/320/40 → 16/13/9；旧实现直接用 250000 查表得 21/19/16，等级严重偏高。" }
+];;;;;;;;;;;;;
 
 // ---------------------------------------------------------------- main
 async function main() {

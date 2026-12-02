@@ -175,7 +175,7 @@
 
 <div class="stat-grid-2">
   <div class="stat-card"><div class="val" id="resQ">--</div><div class="lbl">泄流量 Q</div></div>
-  <div class="stat-card"><div class="val" id="resVel">--</div><div class="lbl">堰顶流速</div></div>
+  <div class="stat-card"><div class="val" id="resVel">--</div><div class="lbl">按 H 估算的参考流速</div></div>
   <div class="stat-card"><div class="val" id="resQh">--</div><div class="lbl">小时水量</div></div>
   <div class="stat-card"><div class="val" id="resC">--</div><div class="lbl">综合系数 C</div></div>
 </div>
@@ -183,7 +183,7 @@
 <div class="result-box" id="result"></div> <div id="spillway_calcTable"></div> <div id="spillway_calcDiff"></div> <div id="spillway_calcChart"></div> <div id="spillway_calcHist"></div>
 
 <div class="formula-box">
-      <div class="formula-eq">堰流泄量（本页代码口径）：综合系数 C=淹没系数 σ×侧收缩系数 ε×流量系数 m×√(2×9.81)；泄量 Q=C×堰宽 L×堰顶水头 H^1.5（m³/s）；堰顶平均流速=Q÷(L×H)（m/s）。校验：五项任一为 0 或非法即直接中止（无结果输出）。判据：无固定分级；堰型切换自动回填流量系数——实用堰 m=0.49、宽顶堰 m=0.36，自由出流 σ=1、下游水位高于堰顶时 σ&lt;1。</div>
+      <div class="formula-eq">堰流泄量（本页代码口径）：综合系数 C=淹没系数 σ×侧收缩系数 ε×流量系数 m×√(2×9.81)；泄量 Q=C×堰宽 L×堰顶水头 H^1.5（m³/s）；参考流速=Q÷(L×H)（m/s，H 是堰上水头，不等于堰顶实际水深，故该值不是断面平均流速）。校验：五项必填；L、H>0，m≥0，ε、σ∈(0,1]；非法输入清除上一轮结果并提示，不留旧值。判据：无固定分级；堰型切换自动回填流量系数——实用堰 m=0.49、宽顶堰 m=0.36，自由出流 σ=1、下游水位高于堰顶时 σ&lt;1。</div>
       <div class="formula-desc">溢洪道泄流量按堰流公式计算：流量系数 m 反映堰型（实用堰约 0.48、宽顶堰约 0.385），侧收缩系数 ε 修正闸墩与边墩的收缩影响，淹没系数 σ 修正下游淹没程度，L 为堰顶溢流宽度，H 为堰上水头。流量与水头的 3/2 次方成正比，水头增加一倍流量约增 2.83 倍。</div>
   <strong>📐 堰流基本公式</strong>
   <div class="formula">Q = σ · ε · m · L · √(2g) · H^(3/2)</div>
@@ -283,13 +283,15 @@ function fmtFlow(q){
   if(q>=0.001)return fmt(q*1000,2)+' L/s';
   return fmt(q*3600,2)+' m³/h';
 }
+function __spillwayClear(msg){
+  ['resQ','resVel','resQh','resC'].forEach(function(id){var e=document.getElementById(id);if(e)e.textContent='—';});
+  document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(msg||'输入无效，已清除上一轮结果。')+'</p>';
+}
 function calc(){
-  var L=parseFloat(document.getElementById('inL').value);
-  var H=parseFloat(document.getElementById('inH').value);
-  var m=parseFloat(document.getElementById('inM').value);
-  var eps=parseFloat(document.getElementById('inEps').value);
-  var sigma=parseFloat(document.getElementById('inSigma').value);
-  if(!L||!H||!m||!eps||!sigma||L<=0||H<=0)return;
+  var raw={'inL':document.getElementById('inL').value,'inH':document.getElementById('inH').value,'inM':document.getElementById('inM').value,'inEps':document.getElementById('inEps').value,'inSigma':document.getElementById('inSigma').value};
+  for(var k in raw){if(String(raw[k]).trim()===''){__spillwayClear('请填写全部五项参数（堰宽、水头、流量系数、侧收缩系数、淹没系数）。');return;}}
+  var L=parseFloat(raw.inL),H=parseFloat(raw.inH),m=parseFloat(raw.inM),eps=parseFloat(raw.inEps),sigma=parseFloat(raw.inSigma);
+  if(!isFinite(L)||!isFinite(H)||!isFinite(m)||!isFinite(eps)||!isFinite(sigma)||L<=0||H<=0||m<0||eps<=0||eps>1||sigma<=0||sigma>1){__spillwayClear('堰宽与水头须>0，流量系数 m 须≥0，侧收缩/淹没系数须在 (0,1]；负值或越界会得到无物理意义的泄量，已停止计算。');return;}
   var C=sigma*eps*m*Math.sqrt(2*g);
   var Q=C*L*Math.pow(H,1.5);
   var vel=H>0?Q/(L*H):0;
@@ -301,7 +303,7 @@ function calc(){
     '<p><strong>综合系数 C：</strong>'+fmt(C,4)+' (m^0.5/s)</p>'+
     '<p><strong>泄流量 Q：</strong>'+fmt(Q,3)+' m³/s</p>'+
     '<p><strong>堰顶单宽流量：</strong>'+fmt(Q/L,3)+' m³/(s·m)</p>'+
-    '<p><strong>堰顶平均流速：</strong>'+fmt(vel,3)+' m/s</p>'+
+    '<p><strong>按堰上水头估算的参考流速 Q/(L·H)：</strong>'+fmt(vel,3)+' m/s</p><p style="font-size:12px;color:var(--text-muted);">H 为堰上水头，不是堰顶实际水深；该比值仅作参考。若需断面平均流速，须另测堰顶实际水深与有效过水面积并计算 Q/A。</p>'+
     '<p><strong>小时泄水量：</strong>'+fmt(Q*3600,1)+' m³/h</p>'+
     '<p><strong>日泄水量：</strong>'+fmt(Q*86400,0)+' m³/d</p>';document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   window._lastResult={mode:calcMode,Q:Q,C:C,vel:vel,L:L,H:H};
