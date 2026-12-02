@@ -134,7 +134,7 @@
     <h2 data-zh="🌡️ 预热温度与保温时间计算">🌡️ Preheat Temperature and Hold Time Calculation</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入板厚与碳当量，计算预热温度与保温时间">Enter plate thickness and carbon equivalent, estimated from C, Mn, Cr and Mo by the IIW formula, to decide whether preheat is needed and compute recommended preheat temperature and hold time for cold-crack prevention.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">碳当量（IIW 公式）与预热/保温经验规则（非 IIW 标准条款）<br>CEV = C + Mn/6 + (Cr+Mo+V)/5 + (Ni+Cu)/15<br>预热温度分段：CEV<0.4 免预热｜0.4–0.5：80+(CEV−0.4)×200℃<br>0.5–0.6：100+(CEV−0.5)×500℃｜≥0.6：150+(CEV−0.6)×500℃<br>板厚附加 = (板厚mm − 10) × 2 ℃/mm（超过 10 mm 部分）<br>需预热条件：CEV ≥ 0.4 或板厚 ≥ 25 mm；预热下限 80℃<br>保温时间(min) ≈ 2.5 × 板厚(mm)<br>焊接性：<0.4 优｜<0.5 良｜<0.6 较差｜≥0.6 差</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">碳当量（IIW 公式）与预热/保温经验规则（非 IIW 标准条款）<br>CEV = C + Mn/6 + (Cr+Mo+V)/5 + (Ni+Cu)/15<br>预热温度分段：CEV<0.4 免预热｜0.4–0.5：80+(CEV−0.4)×200℃<br>0.5–0.6：100+(CEV−0.5)×500℃｜≥0.6：150+(CEV−0.6)×500℃<br>板厚附加 = (板厚mm − 10) × 2 ℃/mm（超过 10 mm 部分）<br>需预热条件：CEV ≥ 0.4 或板厚 ≥ 25 mm；预热下限 80℃<br>保温时间(min) = 保温系数(2–3，默认 2.5) × 板厚(mm)<br>焊接性：<0.4 优｜<0.5 良｜<0.6 较差｜≥0.6 差</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：cV+mnV÷6+(crV+moV)÷5（简化式，不含 Ni/Cu，仅作参考）；预热温度：100+(ce-0.5)×500；150+(ce-0.6)×500">Key formulas: cV+mnV/6+(crV+moV)/5 (simplified, excluding Ni/Cu); 100+(ce-0.5)×500; 150+(ce-0.6)×500</p>
     </div>
     <div class="input-row"><div><label for="ceMode">碳当量取值方式</label><select id="ceMode" class="calc-input" onchange="calc()"><option value="manual">手动输入 CEV</option><option value="estimate">按元素估算（简化式）</option></select></div></div>
@@ -177,16 +177,17 @@ function calc(){
   var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var L=function(zh,en){return __en?en:zh;};
   var th=num('thickness'),ce=num('ce');
-  if(!isFinite(th)||th<=0||th>300){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+L('板厚须为 1–300 mm 的有限正值，请核对后再计算。','Plate thickness must be a finite positive value within 1–300 mm.')+'</div>';return;}
-  if(!isFinite(ce)||ce<0||ce>1.5){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+L('碳当量须为 0–1.5 的有限数值；未知时请切换为按元素估算。','The CEV must be a finite value within 0–1.5.')+'</div>';return;}
+  var ceMode=sel('ceMode')||'manual';
+  if(!isFinite(th)||th<1||th>300){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+L('板厚须为 1–300 mm 的有限正值，请核对后再计算。','Plate thickness must be a finite positive value within 1–300 mm.')+'</div>';return;}
+  if(ceMode!=='estimate'&&(!isFinite(ce)||ce<0||ce>1.5)){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+L('碳当量须为 0–1.5 的有限数值；未知时请切换为按元素估算。','The CEV must be a finite value within 0–1.5.')+'</div>';return;}
   var elemIds=['c','mn','cr','mo'],elemBad='',elemMissing=[];
   var cV=0,mnV=0,crV=0,moV=0;
   for(var ei=0;ei<elemIds.length;ei++){var ev=num(elemIds[ei]);var er=rawVal(elemIds[ei]);if(er===''){elemMissing.push(elemIds[ei]);continue;}if(!isFinite(ev)||ev<0){elemBad=elemIds[ei];break;}if(elemIds[ei]==='c')cV=ev;else if(elemIds[ei]==='mn')mnV=ev;else if(elemIds[ei]==='cr')crV=ev;else moV=ev;}
   if(elemBad){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+L('合金元素含量须为不小于 0 的数值；未知元素请留空，不能填负数。','Alloy element contents must be non-negative; leave unknown blank.')+'</div>';return;}
-  var ceMode=sel('ceMode')||'manual';
   if(ceMode==='estimate'&&(elemMissing.indexOf('c')>=0||elemMissing.indexOf('mn')>=0)){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+L('按元素估算至少需要填写 C 与 Mn；Cr、Mo 未知可留空，但结果会标注为下限。','Element-based estimate requires at least C and Mn; Cr/Mo may be blank but the result will be marked as a lower bound.')+'</div>';return;}
   var elemUnknown=ceMode==='estimate'&&elemMissing.length>0;
   var ceCalc=cV+mnV/6+(crV+moV)/5;
+  if(ceMode==='estimate'&&(!isFinite(ceCalc)||ceCalc<0||ceCalc>1.5)){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+L('按元素估算的碳当量须在 0–1.5 之间，请核对合金元素含量。','The estimated CEV must be within 0–1.5; check the alloy element contents.')+'</div>';return;}
   var ceUsed=ceMode==='estimate'?ceCalc:ce;
   var elemUnknownNote=elemUnknown?('未填元素（'+elemMissing.map(function(x){return x==='c'?'C':x==='mn'?'Mn':x==='cr'?'Cr':'Mo';}).join('、')+'）按 0 计入，估算 CEV 为下限，实际可能更高。'):'';
   var conflict=ceMode==='manual'&&Math.abs(ce-ceCalc)>=0.02;
@@ -214,7 +215,7 @@ function calc(){
     {n:ceUsed.toFixed(3),l:usedLabel},
     {n:ceCalc.toFixed(3),l:L('简化式 CEV（不含 Ni/Cu）','Simplified CEV (excl. Ni/Cu)')},
     {n:(T>0)?T.toFixed(0)+'℃'+((elemUnknown)?L('（下限）',' (lower bound)'):''):(elemUnknown?L('无法判定（成分不全）','Indeterminate (incomplete)'):L('无需预热','No preheat required')),l:L('推荐预热温度','Recommended preheat')},
-    {n:(T>0)?holdTime.toFixed(0):'—',l:L('保温时间 (min，系数 '+hf.toFixed(1)+' min/mm)','Hold time (min, factor '+hf.toFixed(1)+' min/mm)')},
+    {n:(T>0&&!elemUnknown)?holdTime.toFixed(0):'—',l:L('保温时间 (min，系数 '+hf.toFixed(1)+' min/mm)','Hold time (min, factor '+hf.toFixed(1)+' min/mm)')},
     {n:'<span class="grade-tag '+cls+'">'+ceGrade+'</span>',l:L('焊接性评估','Weldability')}
   ];
   var html=grid(cards)+'<div class="tip-box tip-info" style="margin-top:10px;">'+L('元素含量仅按 C/Mn/Cr/Mo 估算（简化式，不含 Ni/Cu、V）；含 Ni/Cu、V 的钢种请直接输入完整 CEV。预热温度分段、板厚附加与保温时间属工程经验规则，并非 IIW 标准条款；本页保温系数默认 2.5 min/mm、可调 2–3，最终以测温与合格工艺规程为准。','Element-based CEV uses only C/Mn/Cr/Mo (simplified, excl. Ni/Cu and V); for steels containing Ni/Cu or V enter the full CEV directly. Preheat and hold time follow the empirical formulas above; actual temperature measurement and the qualified WPS govern.')+'</div>';
@@ -222,8 +223,9 @@ function calc(){
   if(conflict){html+='<div class="tip-box tip-warn" style="margin-top:8px;">'+L('成分估算 CEV（'+ceCalc.toFixed(3)+'）与手动输入 CEV（'+ce.toFixed(3)+'）不一致，当前以手动输入为准；如需按成分估算，请将取值方式切换为「按元素估算」。','Estimated CEV ('+ceCalc.toFixed(3)+') differs from the entered CEV ('+ce.toFixed(3)+'); the entered value is used. Switch to element-based estimate if needed.')+'</div>';}
   if(needPre){html+='<div class="tip-box tip-warn" style="margin-top:8px;">'+L('建议焊前预热至 ','Recommended preheat to ')+T.toFixed(0)+L('℃ 并保温，防止冷裂纹产生。','°C and hold to prevent cold cracking.')+(elemUnknown?L(' 因成分不全，该温度为按已知元素估算的下限，须补全成分或按经验上调。',' Because the composition is incomplete, this is a lower bound; complete the composition or increase it based on experience.'):'')+'</div>';}
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  lastResult='CEV='+ceUsed.toFixed(3)+' 预热'+(T>0?T.toFixed(0)+'℃':'无需')+' 保温'+holdTime.toFixed(0)+'min';
-  saveHistory('CEV='+ceUsed.toFixed(3)+' 板厚'+th+'mm '+(T>0?'预热'+T.toFixed(0)+'℃':'无需预热'));
+  var noPreTxt=elemUnknown?'无法判定（成分不全）':'无需预热';
+  lastResult='CEV='+ceUsed.toFixed(3)+' 预热'+(T>0?T.toFixed(0)+'℃':noPreTxt)+' 保温'+(elemUnknown?'—':holdTime.toFixed(0))+'min';
+  saveHistory('CEV='+ceUsed.toFixed(3)+' 板厚'+th+'mm '+(T>0?'预热'+T.toFixed(0)+'℃':noPreTxt));
 }
 var lastResult='';
 function num(id){var el=document.getElementById(id);if(!el)return NaN;var v=parseFloat(el.value);return v;}
@@ -405,7 +407,7 @@ else document.addEventListener('DOMContentLoaded', __temp_time_6Boot);
 <li>对有冷裂纹倾向的厚板或高碳当量钢材，给出推荐预热温度与保温时间。</li>
 <li>编制焊接工艺文件时给出预热参数的量化依据，而非凭经验拍定。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">碳当量与预热</div><div class="dd-ex-body">IIW 碳当量公式：CEV = C + Mn/6 + (Cr+Mo+V)/5 + (Ni+Cu)/15（元素含量均为质量百分数）。需预热条件：CEV ≥ 0.4 或 板厚 ≥ 25 mm。预热温度 T(℃)：CEV&lt;0.4 时 0；0.4~0.5 时 80+(CEV−0.4)×200；0.5~0.6 时 100+(CEV−0.5)×500；≥0.6 时 150+(CEV−0.6)×500；再叠加厚度项 max(0, 板厚−10)×2，若结果落在 0~80℃ 之间则取 80℃。保温时间(min) = 2.5 × 板厚(mm)。焊接性：&lt;0.4 优、0.4~0.5 良、0.5~0.6 较差、≥0.6 差。</div></div>
+<div class="dd-example"><div class="dd-ex-title">碳当量与预热</div><div class="dd-ex-body">IIW 碳当量公式：CEV = C + Mn/6 + (Cr+Mo+V)/5 + (Ni+Cu)/15（元素含量均为质量百分数）。需预热条件：CEV ≥ 0.4 或 板厚 ≥ 25 mm。预热温度 T(℃)：CEV&lt;0.4 时 0；0.4~0.5 时 80+(CEV−0.4)×200；0.5~0.6 时 100+(CEV−0.5)×500；≥0.6 时 150+(CEV−0.6)×500；再叠加厚度项 max(0, 板厚−10)×2，若结果落在 0~80℃ 之间则取 80℃。保温时间(min) = 保温系数(2–3，默认 2.5) × 板厚(mm)。焊接性：&lt;0.4 优、0.4~0.5 良、0.5~0.6 较差、≥0.6 差。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">C=0.20、Mn=1.20、Cr=0.30、Mo=0.10：CEV = 0.20 + 1.20/6 + 0.40/5 = 0.20+0.20+0.08 = 0.48（焊接性良）。板厚 30 mm：T = 80+(0.48−0.4)×200 = 96℃，加厚度项 (30−10)×2 = 40 → 136℃；保温 = 2.5×30 = 75 min。若板厚仅 8 mm 且 CEV=0.35，则不需预热。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
