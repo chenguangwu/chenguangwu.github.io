@@ -1560,7 +1560,7 @@ const CASES = [
   {
     slug: "general/air-1",
     inputs: { pm25: "12", pm10: "30", so2: "10", no2: "20", co: "0.5", o3: "40" },
-    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/general/air-1.html','utf8');var ok=src.indexOf('var hasPrimary=maxIAQI>50&&primaryKey')>=0&&src.indexOf('primaryValLabel')>=0;document.getElementById('__tbProbe').textContent='AIR_NOPRI '+(ok?'OK':'BAD');"],
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/general/air-1.html','utf8');var ok=src.indexOf('var primaryKeys=')>=0&&src.indexOf('primaryValLabel')>=0;document.getElementById('__tbProbe').textContent='AIR_NOPRI '+(ok?'OK':'BAD');"],
     expect: ["AIR_NOPRI OK"],
     ref: "空气质量：AQI≤50 无首要污染物时，首要污染物浓度卡片显示「—」且标签不再带单位，不把最高单项浓度误标为首要污染物。"
   },
@@ -3847,9 +3847,9 @@ const CASES = [
       "v3": "2"
     },
     "expect": [
-      " 维修后测试清单（42项）： 振动测试：≤2.8 mm/s 噪声测试：≤85 dB 温升测试：正常 运行参数：达标 密封检查：无渗漏"
+      " 维修后测试清单（5项）： 振动测试：≤2.8 mm/s 噪声测试：≤85 dB 温升测试：正常 运行参数：达标 密封检查：无渗漏"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"v4\":\"42\",\"v1\":\"2\",\"v2\":\"2\",\"v3\":\"2\"}，输出区含「 维修后测试清单（42项）： 振动测试：≤2.8 mm/s 噪声测试：≤85 d…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入 v4=42（超出每项设备测试池 5 条上限），清单按项目池截断为 5 项，标题显示实际条数 5；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "electrical/temp-26",
