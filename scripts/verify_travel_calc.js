@@ -674,7 +674,7 @@ const CASES = [
 },
 {
   "slug": "travel/travel-adapter-guide",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-adapter-guide.html','utf8');var ok=h.indexOf('exportTable(#travel_adapter_guideTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-adapter-guide.csv'\")>=0;document.getElementById('__tbProbe').textContent='ADEXPORT '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-adapter-guide.html','utf8');var ok=h.indexOf('exportTable(#travel_adapter_guideTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-adapter-guide.csv'\")>=0&&h.indexOf('宽电压（100–240V）设备只需核对插头形状')>=0&&h.indexOf('可直插但需变压器')<0;document.getElementById('__tbProbe').textContent='ADEXPORT '+(ok?'OK':'BAD');"],
   "expect": ["ADEXPORT OK"],
   "ref": "C片 插头指南导出原调用搜索历史表导出逻辑。修复后导出当前输入快照 + 当前检索结果文本 CSV；无有效目的地拦截提示。源码守卫断言；各国插头/频率/适配结论导出完整性真机复核。"
 },
@@ -689,6 +689,12 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/visa-requirement-checker.html','utf8');var ok=h.indexOf('按目的地分类整理免签')>=0&&h.indexOf('<li>时区转换与行程安排</li>')<0&&h.indexOf(\"'泰国', type: 'arrival'\")>=0&&h.indexOf(\"'日本', type: 'required'\")>=0&&h.indexOf(\"'美国', type: 'required'\")>=0&&h.indexOf('泰国 arrival（落地签）、日本 required')>=0;document.getElementById('__tbProbe').textContent='VISADESC '+(ok?'OK':'BAD');"],
   "expect": ["VISADESC OK"],
   "ref": "搜索/社交/结构化描述移除无关的时区转换与行程安排承诺，改为签证类型与停留期限口径；深度示例的泰国/日本/美国类型与内置列表一致。逐条政策来源链接与核验日期属无权威依据项，留待裁断。源码守卫断言；中英文描述真机复核。"
+},
+{
+  "slug": "travel/timezone-converter-advanced",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/timezone-converter-advanced.html','utf8');var ok=h.indexOf('var __lastMs=null;')>=0&&h.indexOf('__lastMs = utcMs')>=0&&h.indexOf('tzParts(fromSel.value, __lastMs)')>=0&&h.indexOf('id=\"fromTz\" onchange=\"convert()\"')>=0&&h.indexOf('t.replace(/(\\d+)')<0;document.getElementById('__tbProbe').textContent='ADVTC '+(ok?'OK':'BAD');"],
+  "expect": ["ADVTC OK"],
+  "ref": "源时区下拉绑定变更事件，切换后即时重算；交换时区改用上次计算的同一时刻与目标时区结构化分量回填，不再用正则解析本地化显示文本。源码守卫断言；跨日期/不同地区格式/夏令时边界真机复核。"
 },
 {
   "slug": "travel/world-timezone-converter",

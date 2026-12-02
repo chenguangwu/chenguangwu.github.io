@@ -116,7 +116,7 @@
     <div class="input-row">
       <div>
         <label for="fromTz">源时区</label>
-        <select id="fromTz"></select>
+        <select id="fromTz" onchange="convert()"></select>
       </div>
       <div>
         <label for="fromTime">源时间</label>
@@ -281,6 +281,7 @@ function setNow(){
   convert();
 }
 
+var __lastMs=null;
 function convert(){
   const fromTz = document.getElementById('fromTz').value;
   const toTz = document.getElementById('toTz').value;
@@ -298,6 +299,7 @@ function convert(){
   const offsetMs = getOffsetMinutes(fromTz, y, m, d, h, min) * 60000;
   const utcMs = Date.UTC(y, m-1, d, h, min) - offsetMs;
   const date = new Date(utcMs);
+  __lastMs = utcMs;
   // 格式化为目标时区
   const formatter = new Intl.DateTimeFormat('zh-CN', {
     timeZone: toTz,
@@ -366,9 +368,12 @@ function swapTz(){
   const tmp = fromSel.value;
   fromSel.value = toSel.value;
   toSel.value = tmp;
-  // 用目标时间作为新源时间
-  const t = document.getElementById('toTime').value;
-  if(t) document.getElementById('fromTime').value = t.replace(/(\d+)\/(\d+)\/(\d+),?\s*(\d+):(\d+)/, '$3-$1-$2T$4:$5').padStart(16, '0');
+  // 用上次计算的同一时刻，按新源时区（旧目标时区）的结构化分量回填，不解析本地化显示文本
+  if(typeof __lastMs === 'number' && __lastMs !== null){
+    const p = tzParts(fromSel.value, __lastMs);
+    const pad = function(n){ return String(n).padStart(2,'0'); };
+    document.getElementById('fromTime').value = `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`;
+  }
   convert();
 }
 </script><script>
