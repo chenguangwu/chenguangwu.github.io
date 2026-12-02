@@ -6935,6 +6935,18 @@ const CASES = [
     expect: ["CCGRYEAR OK"],
     ref: "C片 极值扫描从当月 1 日起算且只显示月日，最佳日可能已过或属次年。修复后扫描起点改为今天、极值标签带完整年月日，口径区注明从今天向后约两年。源码守卫；月底、跨年、闰年真机复核。"
   },
+  {
+    slug: "finance/mortgage-prepayment",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/mortgage-prepayment.html','utf8');var ok=h.indexOf('!isFinite(d.annual) || d.annual < 0')>=0&&h.indexOf('按提前还款前余额，未扣除本次提前还款额')>=0;document.getElementById('__tbProbe').textContent='PREPZERO '+(ok?'OK':'BAD');"],
+    expect: ["PREPZERO OK"],
+    ref: "C片 下一期估算模块要求利率>0，零利率不显示估算；且按原余额算利息未扣本次提前还款，易被理解为还款后下一期。修复后放行零利率（零利息），文案标注该估算基于提前还款前余额。源码守卫；零利率、部分提前还款、全额结清真机复核。"
+  },
+  {
+    slug: "finance/mortgage-prepayment",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/mortgage-prepayment.html','utf8');var ok=h.indexOf('function __syncMpFromTerms')>=0&&h.indexOf('oninput=\"__syncMpFromTerms()\"')>=0;document.getElementById('__tbProbe').textContent='PREPSYNC '+(ok?'OK':'BAD');"],
+    expect: ["PREPSYNC OK"],
+    ref: "C片 本金/利率/期数 oninput 仅重算，月供字段保留旧值，结果按旧月供模拟。修复后新增 __syncMpFromTerms()，本金/利率/期数变更时按合同应还月供回填月供字段再计算；月供本身仍可手动覆盖。源码守卫；变更本金/利率/期限后的对照结果真机复核。"
+  },
 
 ];
 
