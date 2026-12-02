@@ -272,11 +272,15 @@ function calc(){
 var __rhReq=['igg4','igg'];
 if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写IgG4 与 IgG 水平</p>';return;}
 
-  var igg4=parseFloat(document.getElementById('igg4').value)||0;
-  var igg=parseFloat(document.getElementById('igg').value)||0;
+  var igg4=parseFloat(document.getElementById('igg4').value);
+  var igg=parseFloat(document.getElementById('igg').value);
   var ige=parseFloat(document.getElementById('ige').value)||0;
   var eos=parseFloat(document.getElementById('eos').value)||0;
-  var c3=parseFloat(document.getElementById('c3').value)||1.3;
+  var c3Raw=document.getElementById('c3').value.trim();
+  var c3=c3Raw===''?NaN:parseFloat(c3Raw);
+  if(!isFinite(igg4)||!isFinite(igg)||igg4<0||igg<0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ IgG4 与总 IgG 必须为不小于 0 的有限数值。</p>';return;}
+  if(igg<=0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 总 IgG 必须大于 0，才能计算 IgG4/IgG 比值；零或负值不足以判读。</p>';return;}
+  if(!isNaN(c3)&&!isFinite(c3)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ C3 必须为有效数值或留空。</p>';return;}
 
   var pancreas=document.getElementById('pancreas').checked;
   var biliary=document.getElementById('biliary').checked;
@@ -298,6 +302,7 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   // IgG4/IgG比值
   var ratio=igg>0?(igg4/igg*100):0;
   ratio=Math.round(ratio*10)/10;
+  var ratioInconsistent=igg4>igg;
 
   // 2019 ACR/EULAR积分(血清部分)
   var score=0;
@@ -320,7 +325,7 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   // 其他实验室支持
   if(ige>100){scoreDetails.push('IgE升高(支持过敏/Th2极化)');}
   if(eos>0.5){scoreDetails.push('嗜酸性粒细胞升高(支持Th2型)');}
-  if(ratio>10){scoreDetails.push('IgG4/IgG比值>10%(支持IgG4-RD)');}
+  if(ratio>10&&!ratioInconsistent){scoreDetails.push('IgG4/IgG比值>10%(支持IgG4-RD)');}
 
   // 诊断
   var diagnosis,diagColor,diagAdvice;
@@ -350,7 +355,8 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
 
   html+='<div class="ref-card"><h4>IgG4水平评估</h4><ul>';
   html+='<li>血清IgG4：'+igg4+' g/L → <strong style="color:'+igg4Color+';">'+igg4Status+'</strong></li>';
-  html+='<li>IgG4/IgG比值：'+ratio+'%'+(ratio>10?' (>10%，支持IgG4-RD)':'')+'</li>';
+  html+='<li>IgG4/IgG比值：'+ratio+'%'+(ratioInconsistent?'（亚类高于总量，数值存疑）':(ratio>10?' (>10%，支持IgG4-RD)':''))+'</li>';
+  if(ratioInconsistent){html+='<li style="color:var(--danger)">⚠ IgG4 浓度高于总 IgG，二者作为亚类与总量存在矛盾；请核对单位、采样时间、检验方法与录入，该比值不作为支持 IgG4-RD 的证据。</li>';}
   html+='<li>总IgE：'+ige+' IU/mL'+(ige>100?' (升高, Th2极化)':'')+'</li>';
   html+='<li>嗜酸性粒细胞：'+eos+' ×10⁹/L'+(eos>0.5?' (升高)':'')+'</li>';
   html+='</ul></div>';

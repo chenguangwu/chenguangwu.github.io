@@ -9,3 +9,18 @@
 ## 方案与验证
 
 由专业人员核对药品通用名、靶点和当地批准范围，统一修正下拉、表格、疾病建议、动态结果及简繁英翻译；保留现有选项内部值和历史记录兼容，避免旧记录回放失效。不要仅凭疾病标签自动给出具体处方。分别在三语言选中该项、回放旧记录并核对正文、结果和导出；检查其他药物名称是否有类似混淆。
+
+## 修复记录（2026-12-03）
+
+### 原问题
+Siltuximab（抗 IL-6，MCD 用药）被误写为「西妥昔单抗」（cetuximab，抗 EGFR），下拉选项、药物表、Castleman 建议与动态 drugName 映射四处沿用错误名称；英文词典键同步错误。
+
+### 修复位点
+- `tools/rheumatology/il6-inflammation.html`：四处「西妥昔单抗」更正为「司妥昔单抗」；选项内部值 `sir` 保留以兼容旧历史记录回放；
+- 数据源 `i18n/tools/en/rheumatology/il6-inflammation.json` 同步更正键名与英文译文。
+
+### 验证证据
+- JSON `JSON.parse` 校验通过；`node scripts/verify_rheumatology_calc.js il6-inflammation` → 2/2；语法检查通过。
+
+### 剩余限制
+- 药品通用名、靶点与当地批准人群仍需专业核对；页面不据疾病标签自动给出具体处方。
