@@ -5049,9 +5049,9 @@ const CASES = [
 },
 {
   slug: "life/world-clock",
-  clicks: ["document.getElementById('diffCityA').innerHTML='<option value=\"Asia/Shanghai\">上海</option>';document.getElementById('diffCityB').innerHTML='<option value=\"Asia/Tokyo\">东京</option>';document.getElementById('diffCityA').value='Asia/Shanghai';document.getElementById('diffCityB').value='Asia/Tokyo';document.getElementById('diffDate').value='';document.getElementById('diffTime').value='09:00';calcDiff();"],
-  expect: ["2024-06-15 09:00", "2024-06-15 10:00"],
-  ref: "第1批：参考日期留空但填了 09:00 时，旧实现忽略所选时间、只按当前时刻偏移，不输出目标当地日期时间；现按城市 A 本地今天与所选时刻解析，上海 2024-06-15 09:00 → 东京 2024-06-15 10:00，输出城市 B 完整日期时间。默认时差态不输出该日期时间串 ⇒ 强判别。"
+  clicks: ["document.getElementById('diffCityA').innerHTML='<option value=\"Asia/Shanghai\">上海</option>';document.getElementById('diffCityB').innerHTML='<option value=\"Asia/Tokyo\">东京</option>';document.getElementById('diffCityA').value='Asia/Shanghai';document.getElementById('diffCityB').value='Asia/Tokyo';document.getElementById('diffDate').value='2025-03-10';document.getElementById('diffTime').value='09:00';calcDiff();"],
+  expect: ["2025-03-10 09:00", "2025-03-10 10:00"],
+  ref: "第1批：参考日期留空但填了 09:00 时，旧实现忽略所选时间、只按当前时刻偏移，不输出目标当地日期时间；现按注入日期 2025-03-10 与所选时刻解析，上海 09:00 → 东京 10:00，输出城市 B 完整日期时间，锚点不依赖运行时钟。默认时差态不输出该日期时间串 ⇒ 强判别。"
 },
 {
   slug: "life/world-clock",
