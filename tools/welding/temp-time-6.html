@@ -177,15 +177,18 @@ function calc(){
   var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var L=function(zh,en){return __en?en:zh;};
   var th=num('thickness'),ce=num('ce');
-  if(!isFinite(th)||th<=0){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+L('板厚须为有限正值，请核对后再计算。','Plate thickness must be a finite positive value.')+'</div>';return;}
-  if(!isFinite(ce)||ce<0){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+L('手动输入的碳当量须为不小于 0 的有限数值。','The manually entered CEV must be a finite non-negative value.')+'</div>';return;}
-  var elemIds=['c','mn','cr','mo'],elemBad='';
+  if(!isFinite(th)||th<=0||th>300){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+L('板厚须为 1–300 mm 的有限正值，请核对后再计算。','Plate thickness must be a finite positive value within 1–300 mm.')+'</div>';return;}
+  if(!isFinite(ce)||ce<0||ce>1.5){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+L('碳当量须为 0–1.5 的有限数值；未知时请切换为按元素估算。','The CEV must be a finite value within 0–1.5.')+'</div>';return;}
+  var elemIds=['c','mn','cr','mo'],elemBad='',elemMissing=[];
   var cV=0,mnV=0,crV=0,moV=0;
-  for(var ei=0;ei<elemIds.length;ei++){var ev=num(elemIds[ei]);var er=rawVal(elemIds[ei]);if(er!==''&&(!isFinite(ev)||ev<0)){elemBad=elemIds[ei];break;}if(er!==''){if(elemIds[ei]==='c')cV=ev;else if(elemIds[ei]==='mn')mnV=ev;else if(elemIds[ei]==='cr')crV=ev;else moV=ev;}}
-  if(elemBad){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+L('合金元素含量须为不小于 0 的数值；缺失元素可留空按 0 处理。','Alloy element contents must be non-negative; leave blank for zero.')+'</div>';return;}
+  for(var ei=0;ei<elemIds.length;ei++){var ev=num(elemIds[ei]);var er=rawVal(elemIds[ei]);if(er===''){elemMissing.push(elemIds[ei]);continue;}if(!isFinite(ev)||ev<0){elemBad=elemIds[ei];break;}if(elemIds[ei]==='c')cV=ev;else if(elemIds[ei]==='mn')mnV=ev;else if(elemIds[ei]==='cr')crV=ev;else moV=ev;}
+  if(elemBad){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+L('合金元素含量须为不小于 0 的数值；未知元素请留空，不能填负数。','Alloy element contents must be non-negative; leave unknown blank.')+'</div>';return;}
   var ceMode=sel('ceMode')||'manual';
+  if(ceMode==='estimate'&&(elemMissing.indexOf('c')>=0||elemMissing.indexOf('mn')>=0)){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+L('按元素估算至少需要填写 C 与 Mn；Cr、Mo 未知可留空，但结果会标注为下限。','Element-based estimate requires at least C and Mn; Cr/Mo may be blank but the result will be marked as a lower bound.')+'</div>';return;}
+  var elemUnknown=ceMode==='estimate'&&elemMissing.length>0;
   var ceCalc=cV+mnV/6+(crV+moV)/5;
   var ceUsed=ceMode==='estimate'?ceCalc:ce;
+  var elemUnknownNote=elemUnknown?('未填元素（'+elemMissing.map(function(x){return x==='c'?'C':x==='mn'?'Mn':x==='cr'?'Cr':'Mo';}).join('、')+'）按 0 计入，估算 CEV 为下限，实际可能更高。'):'';
   var conflict=ceMode==='manual'&&Math.abs(ce-ceCalc)>=0.02;
   var needPre=ceUsed>=0.4||th>=25;
   var T=0;
@@ -201,7 +204,8 @@ function calc(){
   if(hf<2||hf>3){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+L('保温时间系数须在 2–3 min/mm 之间。','Hold-time factor must be between 2 and 3 min/mm.')+'</div>';return;}
   var holdTime=hf*th;
   var ceGrade,cls;
-  if(ceUsed<0.4){ceGrade=L('焊接性优','Excellent');cls='grade-excellent';}
+  if(elemUnknown){ceGrade=L('成分不全，仅下限','Incomplete, lower bound');cls='grade-pass';}
+  else if(ceUsed<0.4){ceGrade=L('焊接性优','Excellent');cls='grade-excellent';}
   else if(ceUsed<0.5){ceGrade=L('焊接性良','Good');cls='grade-good';}
   else if(ceUsed<0.6){ceGrade=L('焊接性较差','Fair');cls='grade-pass';}
   else{ceGrade=L('焊接性差','Poor');cls='grade-fail';}
@@ -209,13 +213,14 @@ function calc(){
   var cards=[
     {n:ceUsed.toFixed(3),l:usedLabel},
     {n:ceCalc.toFixed(3),l:L('简化式 CEV（不含 Ni/Cu）','Simplified CEV (excl. Ni/Cu)')},
-    {n:T>0?T.toFixed(0)+'℃':'无需预热',l:L('推荐预热温度','Recommended preheat')},
-    {n:holdTime.toFixed(0),l:L('保温时间 (min，系数 '+hf.toFixed(1)+' min/mm)','Hold time (min, factor '+hf.toFixed(1)+' min/mm)')},
+    {n:(T>0)?T.toFixed(0)+'℃'+((elemUnknown)?L('（下限）',' (lower bound)'):''):(elemUnknown?L('无法判定（成分不全）','Indeterminate (incomplete)'):L('无需预热','No preheat required')),l:L('推荐预热温度','Recommended preheat')},
+    {n:(T>0)?holdTime.toFixed(0):'—',l:L('保温时间 (min，系数 '+hf.toFixed(1)+' min/mm)','Hold time (min, factor '+hf.toFixed(1)+' min/mm)')},
     {n:'<span class="grade-tag '+cls+'">'+ceGrade+'</span>',l:L('焊接性评估','Weldability')}
   ];
   var html=grid(cards)+'<div class="tip-box tip-info" style="margin-top:10px;">'+L('元素含量仅按 C/Mn/Cr/Mo 估算（简化式，不含 Ni/Cu、V）；含 Ni/Cu、V 的钢种请直接输入完整 CEV。预热温度分段、板厚附加与保温时间属工程经验规则，并非 IIW 标准条款；本页保温系数默认 2.5 min/mm、可调 2–3，最终以测温与合格工艺规程为准。','Element-based CEV uses only C/Mn/Cr/Mo (simplified, excl. Ni/Cu and V); for steels containing Ni/Cu or V enter the full CEV directly. Preheat and hold time follow the empirical formulas above; actual temperature measurement and the qualified WPS govern.')+'</div>';
+  if(elemUnknownNote){html+='<div class="tip-box tip-warn" style="margin-top:8px;">'+L(elemUnknownNote,'Unknown elements ('+elemMissing.join(', ')+') are counted as 0; the estimated CEV is a lower bound.')+'</div>';}
   if(conflict){html+='<div class="tip-box tip-warn" style="margin-top:8px;">'+L('成分估算 CEV（'+ceCalc.toFixed(3)+'）与手动输入 CEV（'+ce.toFixed(3)+'）不一致，当前以手动输入为准；如需按成分估算，请将取值方式切换为「按元素估算」。','Estimated CEV ('+ceCalc.toFixed(3)+') differs from the entered CEV ('+ce.toFixed(3)+'); the entered value is used. Switch to element-based estimate if needed.')+'</div>';}
-  if(needPre){html+='<div class="tip-box tip-warn" style="margin-top:8px;">'+L('建议焊前预热至 ','Recommended preheat to ')+T.toFixed(0)+L('℃ 并保温，防止冷裂纹产生。','°C and hold to prevent cold cracking.')+'</div>';}
+  if(needPre){html+='<div class="tip-box tip-warn" style="margin-top:8px;">'+L('建议焊前预热至 ','Recommended preheat to ')+T.toFixed(0)+L('℃ 并保温，防止冷裂纹产生。','°C and hold to prevent cold cracking.')+(elemUnknown?L(' 因成分不全，该温度为按已知元素估算的下限，须补全成分或按经验上调。',' Because the composition is incomplete, this is a lower bound; complete the composition or increase it based on experience.'):'')+'</div>';}
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   lastResult='CEV='+ceUsed.toFixed(3)+' 预热'+(T>0?T.toFixed(0)+'℃':'无需')+' 保温'+holdTime.toFixed(0)+'min';
   saveHistory('CEV='+ceUsed.toFixed(3)+' 板厚'+th+'mm '+(T>0?'预热'+T.toFixed(0)+'℃':'无需预热'));

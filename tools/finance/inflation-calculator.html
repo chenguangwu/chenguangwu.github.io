@@ -338,7 +338,7 @@ var chinaCPI = [
 function initCPIChips(){
   var avg10 = chinaCPI.reduce(function(s,d){return s+d.rate;},0) / chinaCPI.length;
   var chips = [
-    {label:'近10年均值 ' + avg10.toFixed(2) + '%', rate: avg10.toFixed(2)},
+    {label:'近年均值(2015–2025) ' + avg10.toFixed(2) + '%', rate: avg10.toFixed(2)},
     {label:'3% (温和)', rate:'3'},
     {label:'5% (较高)', rate:'5'},
     {label:'8% (高通胀)', rate:'8'}
@@ -357,12 +357,15 @@ function setRate(r, el){
   calc();
 }
 
+function __inflationSyncModeUI(){
+  document.getElementById('tabForward').classList.toggle('active', mode === 'forward');
+  document.getElementById('tabBackward').classList.toggle('active', mode === 'backward');
+  const __g1=mode === 'forward' ? '当前金额(元)' : ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Future amount (CNY)":"未来金额(元)");document.getElementById('amtLabel').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const __g2=mode === 'forward' ? '年后' : '年前';document.getElementById('yearsLabel').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+}
 function switchMode(m){
   mode = m;
-  document.getElementById('tabForward').classList.toggle('active', m === 'forward');
-  document.getElementById('tabBackward').classList.toggle('active', m === 'backward');
-  const __g1=m === 'forward' ? '当前金额(元)' : ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Future amount (CNY)":"未来金额(元)");document.getElementById('amtLabel').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  const __g2=m === 'forward' ? '年后' : '年前';document.getElementById('yearsLabel').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  __inflationSyncModeUI();
   calc();
 }
 
@@ -611,7 +614,7 @@ function formatShort(n){
 function renderTable(data){
   var rate = +document.getElementById('rate').value || 0;
   if(mode === 'forward'){
-    var headers = ['年份', '年初金额', '当年通胀', '年末购买力', '累计缩水'];
+    var headers = ['年份', '年初金额', '当年变化（负=购买力增加）', '年末购买力', '累计变化'];
     var rows = data.slice(1).map(function(d, i){
       var prev = data[i];
       var change = prev.purchasingPower - d.purchasingPower;
@@ -620,14 +623,14 @@ function renderTable(data){
       return [
         '第' + d.year + '年',
         '¥' + ToolBox.formatNumber(prev.purchasingPower, 2),
-        '¥' + ToolBox.formatNumber(Math.abs(change), 2),
+        '¥' + ToolBox.formatNumber(change, 2),
         '¥' + ToolBox.formatNumber(d.purchasingPower, 2),
         totalPct
       ];
     });
     const __g6=ToolBox.createTable(headers, rows);document.getElementById('tableWrap').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   } else {
-    var headers2 = ['年份', '折现价值', '较上年减少', '累计缩水'];
+    var headers2 = ['年份', '折现价值', '较上年变化（负=现值升高）', '累计变化'];
     var rows2 = data.slice(1).map(function(d, i){
       var prev = data[i];
       var shrink = prev.purchasingPower - d.purchasingPower;
@@ -636,7 +639,7 @@ function renderTable(data){
       return [
         '第' + d.year + '年',
         '¥' + ToolBox.formatNumber(d.purchasingPower, 2),
-        '¥' + ToolBox.formatNumber(Math.abs(shrink), 2),
+        '¥' + ToolBox.formatNumber(shrink, 2),
         totalPct2
       ];
     });
@@ -693,7 +696,7 @@ function __inflation_calculatorFullResText(){
 }
 function __inflation_calculatorScore(t){
     var a=parseFloat(document.getElementById('amt').value);
-    if(!isFinite(a)||a<=0||String(t||'').indexOf('购买力缩水')<0) return 0;
+    if(!isFinite(a)||a<=0) return 0;
     var s=String(t||'');
     if(/[❌]|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
     return 1;
@@ -720,8 +723,9 @@ function __inflation_calculatorRender(keys,rk,en){
         TBKit.history.mount('#inflation_calculatorHist',function(rec){
             __inflation_calculator_skip=true;clearTimeout(__inflation_calculator_timer);__inflation_calculator_timer=null;
             try{
+                if(rec.__tbMode){ mode=rec.__tbMode; __inflationSyncModeUI(); }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbMode') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -773,23 +777,30 @@ function __inflation_calculatorExtras(force){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec.__tbMode=mode;
     rec.__tbScore=__inflation_calculatorScore(__inflation_calculatorFullResText());
     TBKit.history.record(rec);
     __inflation_calculatorRender(keys,rk,en);
 }
 function __inflation_calculatorExport(){
-    if (typeof TBKit === 'undefined') return;
-    __inflation_calculatorExtras(true);
     try{
-        var box=document.querySelector('#inflation_calculatorTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__inflation_calculatorSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __inflation_calculatorRender(keys,en?'Result':'结果',en);
-        }
+        var yinfo=readInflationYears();
+        if(!yinfo.ok){ ToolBox.showToast(yinfo.msg,'error'); return; }
+        var years=yinfo.value;
+        var data=getYearData(years);
+        var lines=[ mode==='forward' ? '年份,年初金额,当年变化,年末购买力,累计变化%' : '年份,折现价值,较上年变化,累计变化%' ];
+        data.slice(1).forEach(function(d,i){
+            var prev=data[i];
+            var change=prev.purchasingPower-d.purchasingPower;
+            var totalPct=(data[0].purchasingPower===0)?'N/A':((1-d.purchasingPower/data[0].purchasingPower)*100).toFixed(2)+'%';
+            if(mode==='forward'){
+                lines.push(['第'+d.year+'年',ToolBox.formatNumber(prev.purchasingPower,2),ToolBox.formatNumber(change,2),ToolBox.formatNumber(d.purchasingPower,2),totalPct].join(','));
+            } else {
+                lines.push(['第'+d.year+'年',ToolBox.formatNumber(d.purchasingPower,2),ToolBox.formatNumber(change,2),totalPct].join(','));
+            }
+        });
+        ToolBox.downloadText('inflation-detail.csv',lines.join('\n'),'text/csv');
     }catch(e){}
-    try { TBKit.util.exportTable('#inflation_calculatorTable','inflation-calculator.csv'); } catch(e){}
 }
 function __inflation_calculatorPresets(){
     if (typeof TBKit === 'undefined') return;

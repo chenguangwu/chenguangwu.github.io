@@ -655,6 +655,13 @@ const CASES = [
        + "⚠ 该页默认 w/h 即 1920/1080（与页面默认值相同 ⇒ 判别器会判 all_default 跳过），故必须换非默认输入；且 `3:2` 单独出现会命中 ratios 区的 `3:2 35mm/APS-C` ⇒ 只用连排全串。",
   },
   {
+    slug: "design/photo-aspect-ratio-calculator",
+    inputs: { w: "10000", h: "1" },
+    clicks: ["var pv=document.getElementById('preview');document.getElementById('__tbProbe').textContent='PHOTO '+pv.style.width+'/'+pv.style.height;"],
+    expect: ["200px/0.02px"],
+    ref: "极端比例 10000×1：统一缩放系数 min(200/10000,200/1,1)=0.02 ⇒ 预览 200×0.02 px，保持 10000:1；旧版短边被 Math.max(1,…) 抬成 1px ⇒ 200×1=200:1 失真。"
+  },
+  {
     slug: "design/shutter-speed-calculator",
     inputs: { focal: "200", crop: "1", is: "5" },
     expect: ["1/8"],
@@ -821,6 +828,20 @@ const CASES = [
     clicks: ["var g=__gradParseProbe('linear-gradient(#000, #aaa, #bbb, #fff 100%)');var p=(g&&g.stops||[]).map(function(s){return s.pos;}).join(',');document.getElementById('__tbProbe').textContent='GMID='+p;"],
     expect: ["GMID=0,33,67,100"],
     ref: "第51批：首尾缺省分别落 0/100，中间两个缺省项在 0–100 间三等分 ⇒ round(100/3)=33、round(200/3)=67。node 独立复算一致。"
+  },
+  {
+    // 复核卡：缺省项夹在两个显式位置之间时，倒序显式项回退到前一最大已指定位置，缺省项在相邻显式位间插值。
+    slug: "design/gradient",
+    clicks: ["var g=__gradParseProbe('linear-gradient(#000 60%, #fff, #f00 20%, #00f 80%)');var p=(g&&g.stops||[]).map(function(s){return s.pos;}).join(',');document.getElementById('__tbProbe').textContent='GORDER='+p;"],
+    expect: ["GORDER=60,60,60,80"],
+    ref: "#f00 的 20% 倒序回退到前一显式位 60%；#fff 缺省在 60–60 之间落 60%；末位 80% 不变 ⇒ 60,60,60,80。旧实现与紧邻 null 比较导致 20% 不回退、白色被插成 40%（60,40,20,80）。"
+  },
+  {
+    // 复核卡：未列入过滤名单的命名色（rebeccapurple）须按残留词识别拒绝部分对比度分析。
+    slug: "design/gradient",
+    clicks: ["var g=__gradParseProbe('linear-gradient(#000, rebeccapurple, #fff)');document.getElementById('__tbProbe').textContent='GNAME '+(g&&g.error?'OK':'BAD');"],
+    expect: ["GNAME OK"],
+    ref: "rebeccapurple 不在 rgb/hsl/透明色正则与关键词白名单内，残留词检测应返回 error，不能只取两个 hex 继续输出确定对比度。"
   },
   {
     slug: "design/grid-pattern",
@@ -1576,6 +1597,25 @@ const CASES = [
       "abc123测试\n42\n42\nabc123测试\nabc123测试\nblock\n"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"seed\":\"abc123测试\",\"size\":\"42\",\"radius\":\"42\",\"c1\":\"abc123测试\",\"c2\":\"abc123测试\",\"avatarStyle\":\"block\"}，输出区含「abc123测试\n42\n42\nabc123测试\nabc123测试\nblock\n」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    slug: "design/color-picker",
+    inputs: { hexInput: "#00000080" },
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/design/color-picker.html','utf8');var i=src.indexOf('function saveHistory()');var j=src.indexOf('function clearHistory()',i);var seg=src.slice(i,j);var ok=seg.indexOf('Math.round(state.a*255)')>=0;document.getElementById('__tbProbe').textContent='HISTA '+(ok?'OK':'BAD');"],
+    expect: ["HISTA OK"],
+    ref: "saveHistory 须按 8 位 HEX 保存 alpha 字节（Math.round(state.a*255)），函数体内不得再用 toFixed(2) 截透明度；旧版 128/255≈0.50196 存成 0.50，还原后 alpha 改变。"
+  },
+  {
+    slug: "design/avatar-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/avatar-generator.html','utf8');var ok=h.indexOf(\"box.innerHTML='';\")>=0;document.getElementById('__tbProbe').textContent='AVTFAIL '+(ok?'OK':'BAD');"],
+    expect: ["AVTFAIL OK"],
+    ref: "PNG 编码抛错或返回无效数据时，__exportFail 须先清空旧预览再追加错误提示；旧版只 appendChild 错误段，先成功生成的旧头像预览仍残留。"
+  },
+  {
+    slug: "design/color-picker",
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/design/color-picker.html','utf8');var ok=src.indexOf('pickComp')>=0&&src.indexOf('crBlackB >= crWhiteW')>=0&&src.indexOf('recHex')>=0;document.getElementById('__tbProbe').textContent='CPREC '+(ok?'OK':'BAD');"],
+    expect: ["CPREC OK"],
+    ref: "半透明时推荐文字色须按合成到白/黑底后的对比度（crWhiteW/crBlackB）择优，不用不透明原色亮度；全透明黑叠白底实为 1:1，旧版按不透明黑报 21:1 并推荐白字。"
   },
   {
     "slug": "design/analysis-64",

@@ -276,11 +276,19 @@ function ipRangeType(network, broadcast){
     if(network >= start && broadcast <= end) exact.push({ t: r.t, p: pref });
     else partial.push(r.t);
   });
-  if(exact.length) {
-    exact.sort(function(a,b){ return b.p-a.p; });
-    var best = exact[0];
-    var same = exact.filter(function(x){ return x.p===best.p && x.t!==best.t; });
-    return same.length ? '混合（' + [best.t].concat(same.map(function(x){return x.t;})).join('、') + '）' : best.t;
+  // 完全覆盖项里若出现多个不同用途标签（含大范围内嵌套的更具体范围，如 240/4 内的 255/32 广播地址），
+  // 按页面“覆盖多个用途标为混合”的口径汇总，而不是只取最上层或最具体的单一标签。
+  var exactLabels = [];
+  exact.forEach(function(e){ if(exactLabels.indexOf(e.t) < 0) exactLabels.push(e.t); });
+  if(exactLabels.length > 1){
+    exact.sort(function(a,b){ return b.p - a.p; });
+    var ordered = [];
+    exact.forEach(function(e){ if(ordered.indexOf(e.t) < 0) ordered.push(e.t); });
+    return '混合（' + ordered.concat(exactLabels.filter(function(t){ return ordered.indexOf(t)<0; })).join('、') + '）';
+  }
+  if(exactLabels.length === 1){
+    if(partial.length) return '混合（含 ' + exactLabels[0] + '、' + partial.join('、') + '，并延伸到公网）';
+    return exactLabels[0];
   }
   if(partial.length) return '混合（含 ' + partial.join('、') + (partial.length === 1 ? '，并延伸到公网' : '') + '）';
   return '公网（未列入特殊用途）';
@@ -293,11 +301,15 @@ function setInvalid(el,invalid){
   else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}
 }
 
+var __subValid=false;
 function calc(){
   var ipEl = document.getElementById('ip');
   var cEl = document.getElementById('cidr');
   var ip = ipToInt(ipEl.value);
   var pc = parseCidrInput(cEl.value);
+  // 关联输入重算时，旧的子网划分结果已与当前网段失配：失效标记并清空划分区，避免复制/导出带上旧表。
+  __subValid=false;
+  var __sr=document.getElementById('subRes'); if(__sr) __sr.innerHTML='';
   setInvalid(ipEl, ip===null);
   setInvalid(cEl, !!pc.err);
   if(ip===null){ document.getElementById('res').innerHTML='<p style="color:var(--danger);">IP 地址格式无效，请输入合法 IPv4（如 192.168.1.100）</p>'; return; }
@@ -345,6 +357,7 @@ function divideSubnets(){
   var ip = ipToInt(document.getElementById('ip').value);
   var pc = parseCidrInput(document.getElementById('cidr').value);
   var rawN = String(document.getElementById('subN').value || '').trim();
+  __subValid=false;
   if(ip===null){ document.getElementById('subRes').innerHTML='<p style="color:var(--danger);">请先输入合法 IP</p>'; return; }
   if(pc.err){ document.getElementById('subRes').innerHTML='<p style="color:var(--danger);">请先输入合法掩码/前缀</p>'; return; }
   if(!/^\d+$/.test(rawN)){ document.getElementById('subRes').innerHTML='<p style="color:var(--danger);">子网数量需为正整数（不接受小数、负号或科学计数法）</p>'; return; }
@@ -383,10 +396,12 @@ function divideSubnets(){
   if(newPrefix===32) html += '<p style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">/32 为单地址主机路由：每个子网只有 1 个可用地址，表格“可用主机”为 1 而不是 0。</p>';
   html += ToolBox.createTable(['#','子网 CIDR','子网掩码','网络地址','广播地址','可用主机'], rows);
   const __g8=html;document.getElementById('subRes').innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
+  __subValid=true;
 }
 
 function copyRes(){
-  var text = document.getElementById('res').innerText + '\n' + document.getElementById('subRes').innerText;
+  var text = String(document.getElementById('res').innerText || '');
+  if(__subValid){ var __st=document.getElementById('subRes').innerText; if(__st) text += '\n' + String(__st); }
   if(!text.trim()){ToolBox.showToast(i18nText(), 'warning');return;}
   ToolBox.copyText(text.trim());
 }
@@ -555,8 +570,44 @@ function __calc_subnetExtras(){
     TBKit.history.record(rec);
     __calc_subnetRender(keys,rk,en);
 }
+function __calc_subnetRows(){
+    var rows=[];
+    var resBox=document.getElementById('res');
+    if(resBox){
+      var cards=resBox.querySelectorAll('.data-card');
+      if(cards.length){
+        rows.push([MSK_EN?'Field':'项目', MSK_EN?'Value':'取值']);
+        cards.forEach(function(c){
+          var label=(c.querySelector('.label')||{}).textContent||'';
+          var num=(c.querySelector('.num')||{}).textContent||'';
+          rows.push([label.trim(), num.trim()]);
+        });
+      }
+    }
+    var subBox=document.getElementById('subRes');
+    if(__subValid&&subBox){
+      var trs=subBox.querySelectorAll('tr');
+      if(trs.length){
+        if(rows.length) rows.push([]);
+        for(var i=0;i<trs.length;i++){
+          var cells=trs[i].querySelectorAll('th,td');
+          var line=[];
+          for(var j=0;j<cells.length;j++) line.push((cells[j].textContent||'').trim());
+          if(line.length) rows.push(line);
+        }
+      }
+    }
+    return rows;
+}
 function __calc_subnetExport(){
     if (typeof TBKit === 'undefined') return;
+    // 明细导出以当前结果为准：先导出当前网段卡片，再附当前划分子网表；历史快照表属于审计面板，不在此导出。
+    var rows=__calc_subnetRows();
+    if(rows.length){
+      try{ TBKit.util.exportCsv('calc-subnet.csv', rows); }catch(e){}
+      return;
+    }
+    // 当前尚无结果时，回退导出历史快照表，文件名与当前明细区分。
     try{
         var box=document.querySelector('#calc_subnetTable');
         if(!box||!box.querySelector('tr')){
@@ -566,7 +617,7 @@ function __calc_subnetExport(){
             __calc_subnetRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#calc_subnetTable','calc-subnet.csv'); } catch(e){}
+    try { TBKit.util.exportTable('#calc_subnetTable','calc-subnet-history.csv'); } catch(e){}
 }
 function __calc_subnetPresets(){
     if (typeof TBKit === 'undefined') return;

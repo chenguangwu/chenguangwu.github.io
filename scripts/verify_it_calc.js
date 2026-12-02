@@ -623,6 +623,24 @@ const CASES = [
     ref: "第751批：颜色函数必须完整匹配，前后夹带任意文字都拒绝；旧正则未锚定，会从「这是红色 rgb(255,0,0)」中抠出红色并静默成功。默认合法色不含错误提示 ⇒ 零逃生。",
   },
   {
+    slug: "it/color-converter",
+    clicks: ["fromInput('not-a-color'); var bad=colorInputInvalid; fromPicker('#00ff00'); var p1=colorInputInvalid===false; fromInput('also-bad'); selectColor('#ff0000'); var p2=colorInputInvalid===false; document.getElementById('__tbProbe').textContent='CCFLAG '+((bad&&p1&&p2)?'OK':'BAD');"],
+    expect: ["CCFLAG OK"],
+    ref: "非法输入后经取色器/常用色入口恢复有效颜色，colorInputInvalid 必须同步复位；旧实现只有 fromInput 有效分支清标志，恢复后导出仍被误拒。",
+  },
+  {
+    slug: "it/color-converter",
+    clicks: ["var src=String(__ccExport); document.getElementById('__tbProbe').textContent='CCEXPORT '+((src.indexOf('rgbToHsv')>=0&&src.indexOf('hex8(')>=0)?'OK':'BAD');"],
+    expect: ["CCEXPORT OK"],
+    ref: "CSV 导出须与界面同一快照：补 HSV 行，透明色 HEX 用 8 位 hex8 保留 Alpha；旧实现缺 HSV 且两条 HEX 恒为六位不透明值。",
+  },
+  {
+    slug: "it/color-converter",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/color-converter.html','utf8'); document.getElementById('__tbProbe').textContent='CCPRESET '+((src.indexOf('.tbk-preset-btn')>=0&&src.indexOf('fromInput(inp.value)')>=0)?'OK':'BAD');"],
+    expect: ["CCPRESET OK"],
+    ref: "声明式预设只静默赋值输入框；页面级 click 委托在预设点击后走 fromInput 入口重算预览、各格式与错误态。",
+  },
+  {
     slug: "it/qrcode",
     clicks: ["var NL=String.fromCharCode(10);var t=document.getElementById('textInput');t.value='BEGIN:VCARD'+NL+'VERSION:3.0'+NL+'FN:张三'+NL+'END:VCARD';__qrSetMode('single');var p=__qrPayloads();document.getElementById('__tbProbe').textContent='QRSINGLE '+p.length+' '+((p.length===1&&p[0].indexOf(NL+'END:VCARD')>=0)?'OK':'BAD');"],
     expect: ["QRSINGLE 1 OK"],
@@ -880,6 +898,13 @@ const CASES = [
     clicks: ["document.getElementById('seed').value='x';document.getElementById('style').value='classical';document.getElementById('domain').value='creative';document.getElementById('maxLen').value='6';document.getElementById('suffixMode').value='word';document.getElementById('count').value='30';generate();var __o=String(document.getElementById('output').innerHTML);var __names=__o.split('</div>').map(function(s){return s.replace(/<[^>]*>/g,'');}).filter(function(s){return s.length;});var __ok=__names.length===30&&__names.every(function(s){return s.length<=6;});var __long=__names.filter(function(s){return /Collective|Studio/.test(s);}).length;var __word=__names.filter(function(s){return / (Team|Crew)$/.test(s);}).length;document.getElementById('__tbProbe').textContent='TN='+(__ok?'Y':'N')+' LONG='+__long+' WORD='+(__word>0?'Y':'N');"],
     expect: ["TN=Y LONG=0 WORD=Y"],
     ref: "IT-N549 复核重做：种子 x、创意词库、古风、maxLen=6、词库后缀、30 条。旧实现 Math.max(1,maxLen-suffix.length) 让 ' Collective'/' Studio' 突破上限（出现 G Collective / I Studio）。现先筛出「后缀+至少 1 字符 base」放得下的候选，仍用一次 pick 保留可用短后缀（Team/Crew），超长后缀一律不出现，30 条全部 ≤6。默认态（无种子、maxLen=24）不产生该串。"
+  },
+  {
+    slug: "it/team-name-generator",
+    inputs: {},
+    clicks: ["generate();var src=String(copyResult);document.getElementById('__tbProbe').textContent='TNCOPY '+((src.indexOf('.code-row')>=0&&src.indexOf('join(')>=0&&src.indexOf('textContent')>=0)?'OK':'BAD');"],
+    expect: ["TNCOPY OK"],
+    ref: "批量队名逐条取 .code-row 文本并用换行连接；旧实现直取容器 textContent，多条名字之间无分隔被拼成一词。",
   },
   {
     slug: "it/team-name-generator",
@@ -1704,10 +1729,34 @@ const CASES = [
     ref: "独立复算：customBase='2.5' ⇒ getInputBase 先 /^\\d+$/ 校验失败 ⇒ 返回 null ⇒ convertFromInput 显示「⚠ 进制必须为 2–36 的整数。」；修复前 parseInt('2.5')=2 被当 base 2 静默转换。默认 preset 路径（inputBase=10）不受影响、不命中。",
   },
   {
+    slug: "it/number-base-converter",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/number-base-converter.html','utf8'); document.getElementById('__tbProbe').textContent='NBINT '+((src.indexOf('乘基取整法')<0&&src.indexOf('暂不支持小数')>=0)?'OK':'BAD');"],
+    expect: ["NBINT OK"],
+    ref: "解析器仅接受整数，FAQ/公式列表/可见说明不得再承诺小数按乘基取整法转换；统一为「仅整数（可带负号），小数判无效」。",
+  },
+  {
+    slug: "it/number-base-converter",
+    clicks: ["var es=String(__number_base_converterExport); var ds=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/number-base-converter.html','utf8'); document.getElementById('__tbProbe').textContent='NBEXPORT '+((es.indexOf('batchInput')>=0&&es.indexOf('exportCsv')>=0&&ds.indexOf('.tbk-preset-btn')>=0)?'OK':'BAD');"],
+    expect: ["NBEXPORT OK"],
+    ref: "导出从当前批量输入/输出逐行生成（不再导历史表截断行）；声明式预设点击后同步自定义进制行显隐并重算。",
+  },
+  {
     slug: "it/caesar-cipher",
     clicks: ["localStorage.removeItem('caesar_history');var cbEl=document.getElementById('saveHistoryOptIn');cbEl.checked=false;window.__cb=null;var st=window.setTimeout,ct=window.clearTimeout;window.setTimeout=function(fn){window.__cb=fn;return 1;};window.clearTimeout=function(){window.__cb=null;};__caesar_cipherScheduleHistory('SEC','SEC',3,'encrypt');var off=(window.__cb===null);cbEl.checked=true;__caesar_cipherScheduleHistory('SEC','SEC',3,'encrypt');var cb=window.__cb;window.setTimeout=st;window.clearTimeout=ct;if(cb)cb();var h=getHistory();localStorage.removeItem('caesar_history');document.getElementById('input').value='PRIVACY '+((off&&h.length===1&&h[0].input==='SEC')?'OK':'BAD');"],
     expect: ["PRIVACY OK"],
     ref: "Caesar 默认不写历史：未勾选时排程器不得设置定时器，勾选后才记录；旧实现无条件自动保存明文/密文。"
+  },
+  {
+    slug: "it/caesar-cipher",
+    clicks: ["var src=String(__caesar_cipherExtras);var gi=src.indexOf('__cipherHistoryEnabled()');var ri=src.indexOf('.record(');document.getElementById('__tbProbe').textContent='CAEX '+((gi>=0&&ri>gi)?'OK':'BAD');"],
+    expect: ["CAEX OK"],
+    ref: "第二套共享历史入口 `__caesar_cipherExtras` 同样必须在 record 前检查“本机保留历史”开关；默认关闭时不得绕过原生定时器写入明文/密文。",
+  },
+  {
+    slug: "it/caesar-cipher",
+    clicks: ["setMode('decrypt');document.getElementById('shift').value='3';renderGrid();var h=String(document.getElementById('cipherGrid').innerHTML);document.getElementById('__tbProbe').textContent='CAGRD '+(h.indexOf('enc\">X')>=0?'OK':'BAD')"],
+    expect: ["CAGRD OK"],
+    ref: "解密方向映射取反：shift=3 解密时字母 A 对应回退位 X（A→X），旧 renderGrid 固定按加密正向 A→D，图示与实际解密方向相反。",
   },
   {
     slug: "it/caesar-cipher",
@@ -1803,6 +1852,27 @@ const CASES = [
     clicks: ["calc()"],
     expect: ["4294967290 （有符号 -6） = 0xFFFFFFFA"],
     ref: "复核失败重做·NOT 不依赖 B：NOT 只输入 A=5 时旧实现仍执行 `vbBig & 31n`，B 为空（null）触发 BigInt 类型异常、无结果。修复后 NOT 分支不读取 B，按 32 位无符号输出 ~5 = 4294967290；默认 a=b=0/AND 不命中。",
+  },
+  {
+    slug: "it/bitwise-calculator",
+    inputs: { a: "12", b: "10", op: "AND" },
+    clicks: ["document.getElementById('a').value='<img src=x onerror=alert(1)>';document.getElementById('b').value='zzz';calc();var h=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='BWXSS '+((h.indexOf('&lt;img')>=0&&h.indexOf('<img')<0)?'OK':'BAD');"],
+    expect: ["BWXSS OK"],
+    ref: "非法操作数原样拼 innerHTML 可注入事件属性；修复后错误提示中的 A/B 经 escH 转义，结果区只出现 `&lt;img` 转义文本，不解析为 `<img>` 节点。",
+  },
+  {
+    slug: "it/bitwise-calculator",
+    inputs: { a: "170", b: "85", op: "XOR" },
+    clicks: ["var src=String(__bitwise_calculatorPresets);document.getElementById('__tbProbe').textContent='BWDEF '+((src.indexOf(\"'a':'255'\")>=0&&src.indexOf(\"'b':'15'\")>=0)?'OK':'BAD');"],
+    expect: ["BWDEF OK"],
+    ref: "“默认参数”预设必须同时重置 A/B 到初始 255/15，不能只切运算为 AND 而保留上一次 XOR 的 170/85。",
+  },
+  {
+    slug: "it/bitwise-calculator",
+    inputs: { a: "12", b: "10", op: "AND" },
+    clicks: ["var rs=String(__bitwiseRows);var es=String(__bitwise_calculatorExport);var ok=rs.indexOf('resVal')>=0&&rs.indexOf(\"'结果'\")>=0&&es.indexOf('__bitwiseRows()')>=0&&es.indexOf('bitwise-calculator-history.csv')>=0;document.getElementById('__tbProbe').textContent='BWROW '+(ok?'OK':'BAD');"],
+    expect: ["BWROW OK"],
+    ref: "明细导出以当前操作数 A/运算/B 与当前位结果为准成行；历史快照表仅在无当前结果时回退导出，文件名区分 bitwise-calculator-history.csv。",
   },
   {
     slug: "it/binary-to-text",
@@ -2180,6 +2250,13 @@ const CASES = [
     inputs: { d: "1", n: "20", alpha: "0.05", tail: "two" },
     expect: ["功效 = 88.54%"],
     ref: "独立复算：δ=d×√(n/2)=1×3.162=3.162，z*=1.96 ⇒ 功效=Φ(1.202)+Φ(−5.122)≈0.885 ⇒ 88.5%；默认 d=0.5/n=64 得 80.7%，不命中。",
+  },
+  {
+    slug: "it/statistical-power",
+    inputs: { d: "0.5", n: "4.5", alpha: "0.05", tail: "two" },
+    clicks: ["calculate()"],
+    expect: ["每组样本量 n 必须为 ≥ 1 的整数"],
+    ref: "n=4.5 为小数：旧 parseInt 截断成 4 静默计算；修复后校验为 ≥1 整数并提示，不再按截断样本量出功效。",
   },
   {
     slug: "it/statistical-power",
@@ -2600,6 +2677,18 @@ const CASES = [
     inputs: { input: "AZ" },
     expect: ["ASCII 码 65 90"],
     ref: "IT-N205 第225批：纯 ASCII 文本 ASCII 行按码点输出 `65 90`（空格分隔十进制），不再错误标「多字节序列」也不带逗号。默认态 input 为空 ⇒ ASCII 行无值，不命中。",
+  },
+  {
+    slug: "it/char-encoder",
+    clicks: ["document.getElementById('input').value=new Array(66).join('A'); convert(); var box=document.getElementById('byteViewBox').innerHTML; document.getElementById('__tbProbe').textContent='CEBYTES '+((box.indexOf('全文共 65')>=0&&box.indexOf('已展示部分对应 64')>=0)?'OK':'BAD');"],
+    expect: ["CEBYTES OK"],
+    ref: "超 64 字符截断视图时，底部字节总数必须按完整文本 bytes.length（65）标注，已展示部分单独标注；旧实现 bi 只累加截断的前 64 个，却显示共 64 字节。",
+  },
+  {
+    slug: "it/char-encoder",
+    clicks: ["var es=String(__char_encoderExport); var cs=String(copyAll)+String(__ceWriteText); document.getElementById('__tbProbe').textContent='CEEXPORT '+((es.indexOf('__ceFormats')>=0&&es.indexOf('exportCsv')>=0&&cs.indexOf('__ceCopyFallback')>=0)?'OK':'BAD');"],
+    expect: ["CEEXPORT OK"],
+    ref: "导出从当前 formats 完整明细生成（不再截断到 80 字、不再导历史表）；剪贴板不可用/被拒时走 textarea+execCommand 兜底并给出手动复制提示。",
   },
   {
     slug: "it/quoted-printable",
@@ -3194,6 +3283,12 @@ const CASES = [
     ref: "关键词 cat 命中的唯一 emoji 及其计数与复制提示组成连续串；默认关键词命中集合不同，不命中。",
   },
   {
+    slug: "it/emoji-picker",
+    clicks: ["var src=String(copyEmoji);document.getElementById('__tbProbe').textContent='EMCOPY '+((src.indexOf('!!document.execCommand')>=0&&src.indexOf('复制失败')>=0)?'OK':'BAD');"],
+    expect: ["EMCOPY OK"],
+    ref: "复制结果必须回读 execCommand 返回值并在失败时给出手动复制提示；旧实现忽略返回值与异常，失败仍显示“已复制”。",
+  },
+  {
     slug: "it/html-minifier",
     inputs: { input: "<p>a</p>\n\n   <!-- x -->\n<p>b</p>" },
     checkIds: ["safeMode", "removeComments", "collapseWhitespace"],
@@ -3427,6 +3522,13 @@ const CASES = [
     ref: "dim 生产默认 3D（<select> selected=3D；harness 旧桩误取首选项 2D 曾致假期望 14）：A=(1,2,3)、B=(4,5,6) ⇒ 1×4+2×5+3×6=32（**逐项可手算复算**）。默认 A=(0,0,0)、B=(0,0,0) ⇒ 0，不命中。",
   },
   {
+    slug: "it/vector-dot-product",
+    inputs: {},
+    clicks: ["document.getElementById('a0').value='1e-7';document.getElementById('a1').value='0';document.getElementById('a2').value='0';document.getElementById('b0').value='1e-7';document.getElementById('b1').value='0';document.getElementById('b2').value='0';calculate();var h=String(document.getElementById('output').innerHTML||'');document.getElementById('__tbProbe').textContent='VDP '+(h.indexOf('1e-14')>=0&&h.indexOf('0°')>=0?'OK':'BAD');"],
+    expect: ["VDP OK"],
+    ref: "A=B=(1e-7,0,0) 点积=1e-14 为真实小量、夹角 0°；旧 fmt 阈值 1e-12 抹零且模长乘积阈值把非零小向量误判为零向量、省略夹角。",
+  },
+  {
     slug: "it/vector-cross-product",
     inputs: { a0: "1", a1: "0", a2: "0", b0: "0", b1: "0", b2: "1" },
     clicks: ["calculate()"],
@@ -3461,6 +3563,13 @@ const CASES = [
     clicks: ["calculate()"],
     expect: ["P(X ≤ 1) = 0.865"],
     ref: "指数分布 CDF F(1)=1−e⁻²=0.8647 ⇒ 0.865；默认参数不同，不命中。",
+  },
+  {
+    slug: "it/exponential-distribution",
+    inputs: { lambda: "1", x: "1e-20" },
+    clicks: ["calculate();var h=String(document.getElementById('output').innerHTML||'');document.getElementById('__tbProbe').textContent='EXPM1 '+(h.indexOf('e-20')>=0?'OK':'BAD');"],
+    expect: ["EXPM1 OK"],
+    ref: "λ=1、x=1e-20 时 CDF≈1e-20；旧 1−exp(−λx) 浮点消减得 0。改用 −expm1(−λx) 稳定计算，小概率以科学计数法显示，不再舍成 0。",
   },
   {
     slug: "it/barcode-ean",
@@ -5127,6 +5236,41 @@ const CASES = [
     ref: "第729批：/32 单地址主机路由，主计算与划分表统一为 1 个可用地址。旧划分表 newPrefix>=32 写死 0，摘要却写 1，同一页面自相矛盾；默认 /24 划分不出 /32。",
   },
   {
+    slug: "it/calc-subnet",
+    inputs: { ip: "192.168.1.100", cidr: "24", subN: "4" },
+    clicks: ["divideSubnets();var st=String(document.getElementById('subRes').innerHTML||'');document.getElementById('__tbProbe').textContent='SNDV '+((__subValid===true&&st.indexOf('/26')>=0)?'OK':'BAD');"],
+    expect: ["SNDV OK"],
+    ref: "4 个子网需借 2 位、新前缀 /26；成功划分置有效标记，划分表出现 /26 网段。",
+  },
+  {
+    slug: "it/calc-subnet",
+    inputs: { ip: "192.168.1.100", cidr: "24", subN: "4" },
+    clicks: ["divideSubnets();document.getElementById('ip').value='10.0.0.5';calc();var st=String(document.getElementById('subRes').innerHTML||'');var rt=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='SNIP '+((__subValid===false&&st.trim()===''&&rt.indexOf('10.0.0.0')>=0)?'OK':'BAD');"],
+    expect: ["SNIP OK"],
+    ref: "关联输入重算后旧划分结果失配：有效标记复位、划分区清空，复制/导出只带当前网段（10.0.0.0/24），不再拼接旧 /26 表。",
+  },
+  {
+    slug: "it/calc-subnet",
+    inputs: { ip: "192.168.1.0", cidr: "24", subN: "1.9" },
+    clicks: ["divideSubnets();var st=String(document.getElementById('subRes').innerHTML||'');document.getElementById('__tbProbe').textContent='SNIV '+((__subValid===false&&st.indexOf('子网数量需为正整数')>=0)?'OK':'BAD');"],
+    expect: ["SNIV OK"],
+    ref: "划分输入非法时不得沿用旧的有效划分标记，复制/导出不得附带上一次成功的子网表。",
+  },
+  {
+    slug: "it/calc-subnet",
+    inputs: { ip: "192.168.1.100", cidr: "24", subN: "4" },
+    clicks: ["var src=String(__calc_subnetExport);var ok=src.indexOf('__calc_subnetRows()')>=0&&src.indexOf('exportCsv')>=0&&src.indexOf('calc-subnet-history.csv')>=0;document.getElementById('__tbProbe').textContent='SNEX '+(ok?'OK':'BAD');"],
+    expect: ["SNEX OK"],
+    ref: "明细导出以当前 #res 网段卡片 + #subRes 划分为准；历史快照表仅在无当前结果时回退导出，文件名区分 calc-subnet-history.csv。",
+  },
+  {
+    slug: "it/calc-subnet",
+    inputs: { ip: "240.0.0.1", cidr: "4" },
+    clicks: ["calc()"],
+    expect: ["混合（含 保留、广播地址"],
+    ref: "240.0.0.0/4 整段落在保留地址块内，但其广播边界 255.255.255.255/32 同时命中广播地址用途；按页面“覆盖多个用途标为混合”口径汇总两类标签，不再只显示“保留”。",
+  },
+  {
     slug: "it/qrcode",
     inputs: { contentTemplate: "TOOLBOX-HELLO-2026" },
     clicks: ["applyTemplate()"],
@@ -5309,6 +5453,13 @@ const CASES = [
     clicks: ['build();document.getElementById("a0").value="2";document.getElementById("a1").value="0";document.getElementById("a2").value="0";document.getElementById("a3").value="3";calculate()'],
     expect: ["|A| = 6"],
     ref: "独立复算：对角阵 [[2,0],[0,3]] det=2×3−0×0=6。显式 0 必须被接受（校验只拦空串/非有限），证明零未被误判为缺项。",
+  },
+  {
+    slug: "it/matrix-determinant",
+    inputs: { size: "2" },
+    clicks: ['build();document.getElementById("a0").value="1e300";document.getElementById("a1").value="0";document.getElementById("a2").value="0";document.getElementById("a3").value="1";calculate();var h=String(document.getElementById("output").innerHTML||"");document.getElementById("__tbProbe").textContent="DETBIG "+((h.indexOf("1e+300")>=0&&h.indexOf("无效值")<0)?"OK":"BAD")'],
+    expect: ["DETBIG OK"],
+    ref: "对角阵 [[1e300,0],[0,1]] det=1e300 为有限大数；旧 fmt 先 Math.round(x*1e10) 溢出 Infinity，被外层误判“结果含无效值”丢弃。现走科学计数法直接格式化，不再乘固定倍数。",
   },
   {
     slug: "it/matrix-inverter",

@@ -450,7 +450,9 @@ function renderGrid(){
   let html = '';
   for(let i = 0; i < 26; i++){
     const orig = String.fromCharCode(65 + i);
-    const enc = String.fromCharCode((i + shift) % 26 + 65);
+    // 解密方向映射取反：密文字母回退 shift 位；暴力/加密方向保持正向。
+    const off = currentMode === 'decrypt' ? (((i - shift) % 26) + 26) % 26 : (i + shift) % 26;
+    const enc = String.fromCharCode(off + 65);
     html += `<div class="cipher-card"><span class="enc">${enc}</span><span class="orig">${orig}</span></div>`;
   }
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h1;
@@ -632,6 +634,11 @@ function showToast(msg){
 }
 
 document.getElementById('shift').addEventListener('input', renderGrid);
+// 声明式预设只回填输入不触发回调：点击预设按钮后补跑一次 process()，同步结果、移位显示与映射图。
+document.addEventListener('click', function(e){
+  var b=(e.target&&e.target.closest)?e.target.closest('.tbk-preset-btn'):null;
+  if(b){ setTimeout(function(){ process(); },0); }
+});
 renderGrid();
 renderHistory();
 process();
@@ -726,6 +733,8 @@ function __caesar_cipherRender(keys,rk,en){
 function __caesar_cipherExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__caesar_cipher_skip) return;
+    // 共享历史入口同样受“本机保留历史”开关约束：默认关闭时不得绕过原生定时器写入明文/密文。
+    if(!__cipherHistoryEnabled()) return;
     var snap=__caesar_cipherSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;

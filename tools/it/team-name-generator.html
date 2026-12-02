@@ -344,8 +344,20 @@ function generate(){
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function copyResult(){
-  const text = document.getElementById('output').textContent || document.getElementById('output').innerText;
-  navigator.clipboard.writeText(text).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied":"已复制")));
+  var box=document.getElementById('output');
+  var rows=box?box.querySelectorAll('.code-row'):[];
+  var text=Array.prototype.map.call(rows,function(r){return String(r.textContent||'').trim();}).filter(Boolean).join('\n');
+  if(!text){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No result to copy":"请先生成候选队名再复制")); return; }
+  var isEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var done=function(){ alert(isEn?"Copied":"已复制"); };
+  var fail=function(){ alert(isEn?"Copy failed, please select and copy manually":"复制失败，请手动选择复制"); };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(fail);
+  }else{
+    var t=document.createElement('textarea'); t.value=text; document.body.appendChild(t); t.select();
+    try{ if(document.execCommand('copy')) done(); else fail(); }catch(e){ fail(); }
+    document.body.removeChild(t);
+  }
 }
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
