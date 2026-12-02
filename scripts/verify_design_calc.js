@@ -1585,6 +1585,19 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"seed\":\"abc123测试\",\"size\":\"42\",\"radius\":\"42\",\"c1\":\"abc123测试\",\"c2\":\"abc123测试\",\"avatarStyle\":\"block\"}，输出区含「abc123测试\n42\n42\nabc123测试\nabc123测试\nblock\n」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    slug: "design/color-picker",
+    inputs: { hexInput: "#00000080" },
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/design/color-picker.html','utf8');var i=src.indexOf('function saveHistory()');var j=src.indexOf('function clearHistory()',i);var seg=src.slice(i,j);var ok=seg.indexOf('Math.round(state.a*255)')>=0;document.getElementById('__tbProbe').textContent='HISTA '+(ok?'OK':'BAD');"],
+    expect: ["HISTA OK"],
+    ref: "saveHistory 须按 8 位 HEX 保存 alpha 字节（Math.round(state.a*255)），函数体内不得再用 toFixed(2) 截透明度；旧版 128/255≈0.50196 存成 0.50，还原后 alpha 改变。"
+  },
+  {
+    slug: "design/avatar-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/avatar-generator.html','utf8');var ok=h.indexOf(\"box.innerHTML='';\")>=0;document.getElementById('__tbProbe').textContent='AVTFAIL '+(ok?'OK':'BAD');"],
+    expect: ["AVTFAIL OK"],
+    ref: "PNG 编码抛错或返回无效数据时，__exportFail 须先清空旧预览再追加错误提示；旧版只 appendChild 错误段，先成功生成的旧头像预览仍残留。"
+  },
+  {
     "slug": "design/analysis-64",
     "inputs": {
       "p1a": "42",
