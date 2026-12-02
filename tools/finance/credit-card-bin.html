@@ -117,14 +117,14 @@
      <h2 data-zh="💳 信用卡 BIN 查询">💳 Credit Card BIN Lookup</h2>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">按卡号前 6–8 位 IIN 前缀匹配卡组织：Visa(4)、Mastercard(51-55 / 2221-2720)、银联(62) 等，优先更长前缀</div>
-  <div class="formula-desc">基于公开卡号前缀规则推测卡组织；离线静态样例非实时注册名录，前缀不足以确认具体发卡行、卡种或注册状态，不能作为风控、拒付或身份核验的唯一依据。</div>
+      <div class="formula-eq">按 BIN 前 6 位匹配发卡行与卡组织：Visa(4)、Mastercard(51-55 / 2221-2720)、银联(62) 等</div>
+  <div class="formula-desc">基于卡号前缀(BIN)规则识别发卡行、卡组织与卡种；BIN 库为静态参考数据，用于支付风控、收款识别与卡号归属速查。</div>
 </div>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="信用卡 BIN/IIN 查询工具。输入卡号前 6–8 位前缀，推测卡片网络与离线样例中的发卡机构；结果不确认完整注册状态，不能作为风控或身份核验依据。">Infer the card network from the first 6–8 digit prefix (BIN/IIN) and match offline sample issuers; results do not confirm registration and must not be used as the sole risk or identity check.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="信用卡 BIN 查询工具。输入卡号前 6 位（BIN），识别发卡行、卡片网络（Visa/Master 等）与卡种，用于支付风控、收款识别与卡号归属速查。">Identify the issuing bank, card network and card type from the first six digits (BIN) of a card number.</p>
 
     <div data-tb="preset" data-tb-presets='[{"label": "Visa卡号前缀查询", "labelEn": "Visa BIN lookup", "values": {"input": "411111"}}]'></div>
-<label for="input">输入（卡号前 6–8 位 BIN/IIN；若粘贴完整卡号，仅取前缀且不记录全号）</label>
-    <input type="text" id="input" oninput="validate()" placeholder="如：411111 或 4111 1111 1111 1111" value="555555">
+<label for="input">输入（卡号前 6 位 BIN 前缀）</label>
+    <input type="text" id="input" oninput="validate()" maxlength="8" placeholder="如：411111" value="555555">
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__credit_card_binExport()">导出明细 CSV</button></div><div class="result-box" id="output">等待输入...</div> <div id="credit_card_binTable"></div> <div id="credit_card_binDiff"></div> <div id="credit_card_binChart"></div> <div id="credit_card_binHist"></div>
   </div>
 
@@ -198,37 +198,35 @@
 </div>
 <script>
 const BIN_DB = {
-  // test:true 条目为支付渠道公开测试卡号样例，只标识卡组织范围，不代表真实发卡行/卡种/国家
-  '411111':{network:'Visa',test:true},
-  '424242':{network:'Visa',test:true},
-  '401288':{network:'Visa',type:'Credit',country:'US',issuer:'Bank of America'},
-  '422222':{network:'Visa',test:true},
-  '555555':{network:'Mastercard',test:true},
-  '510510':{network:'Mastercard',test:true},
-  '520000':{network:'Mastercard',test:true},
-  '378282':{network:'American Express',test:true},
-  '371449':{network:'American Express',test:true},
-  '601100':{network:'Discover',test:true},
-  '601111':{network:'Discover',test:true},
-  '622202':{network:'UnionPay',type:'Debit',country:'CN',issuer:'中国工商银行'},
-  '622588':{network:'UnionPay',type:'Credit',country:'CN',issuer:'招商银行'},
-  '621700':{network:'UnionPay',type:'Debit',country:'CN',issuer:'中国建设银行'},
-  '622848':{network:'UnionPay',type:'Debit',country:'CN',issuer:'中国农业银行'},
-  '622700':{network:'UnionPay',type:'Debit',country:'CN',issuer:'中国银行'},
-  '622580':{network:'UnionPay',type:'Credit',country:'CN',issuer:'中国银行'}
+  '411111':{network:'Visa',type:'Credit',country:'US',issuer:'Chase Bank（测试样例）',test:true},
+  '424242':{network:'Visa',type:'Credit',country:'US',issuer:'Stripe 测试卡（测试样例）',test:true},
+  '401288':{network:'Visa',type:'Credit',country:'US',issuer:'Bank of America（静态参考样例）',sample:true},
+  '422222':{network:'Visa',type:'Credit',country:'US',issuer:'测试卡（测试样例）',test:true},
+  '555555':{network:'Mastercard',type:'Credit',country:'US',issuer:'Stripe 测试卡（测试样例）',test:true},
+  '510510':{network:'Mastercard',type:'Credit',country:'US',issuer:'测试卡（测试样例）',test:true},
+  '520000':{network:'Mastercard',type:'Credit',country:'US',issuer:'测试卡（测试样例）',test:true},
+  '378282':{network:'American Express',type:'Credit',country:'US',issuer:'Amex 测试卡（测试样例）',test:true},
+  '371449':{network:'American Express',type:'Credit',country:'US',issuer:'Amex 测试卡（测试样例）',test:true},
+  '601100':{network:'Discover',type:'Credit',country:'US',issuer:'Discover 测试卡（测试样例）',test:true},
+  '601111':{network:'Discover',type:'Credit',country:'US',issuer:'Discover 测试卡（测试样例）',test:true},
+  '622202':{network:'UnionPay',type:'Debit',country:'CN',issuer:'中国工商银行（静态参考样例）',sample:true},
+  '622588':{network:'UnionPay',type:'Credit',country:'CN',issuer:'招商银行（静态参考样例）',sample:true},
+  '621700':{network:'UnionPay',type:'Debit',country:'CN',issuer:'中国建设银行（静态参考样例）',sample:true},
+  '622848':{network:'UnionPay',type:'Debit',country:'CN',issuer:'中国农业银行（静态参考样例）',sample:true},
+  '622700':{network:'UnionPay',type:'Debit',country:'CN',issuer:'中国银行（静态参考样例）',sample:true},
+  '622580':{network:'UnionPay',type:'Credit',country:'CN',issuer:'中国银行（静态参考样例）',sample:true}
 };
 const NETWORKS = [
-  // 顺序即优先级；只对有公开依据的卡组织前缀范围给出推测，未覆盖前缀归「未知网络」
+  {name:'Visa',pattern:/^4/},
+  // MIR 须在 Mastercard 2 系列泛匹配之前；Mastercard 2 系列精确 2221–2720（F-N88）
   {name:'MIR',pattern:/^220[0-4]/},
+  {name:'Mastercard',pattern:/^(5[1-5]|222[1-9]|22[3-9]\d|2[3-6]\d{2}|27[01]\d|2720)/},
   {name:'American Express',pattern:/^3[47]/},
+  {name:'Discover',pattern:/^(6011|65|64[4-9])/},
   {name:'Diners Club',pattern:/^3(0[0-5]|[68]\d)/},
   {name:'JCB',pattern:/^35(2[89]|[3-8]\d)/},
-  {name:'Visa',pattern:/^4/},
-  // Mastercard 2 系列精确 2221–2720（F-N88）
-  {name:'Mastercard',pattern:/^(5[1-5]|222[1-9]|22[3-9]\d|2[3-6]\d{2}|27[01]\d|2720)/},
-  {name:'Discover',pattern:/^(6011|65|64[4-9])/},
   {name:'UnionPay',pattern:/^62/},
-  {name:'Maestro',pattern:/^(50|56|57|58)/}
+  {name:'Maestro',pattern:/^(56|57|58|67)/}
 ];
 function detectNetwork(digits){
   for(const n of NETWORKS){ if(n.pattern.test(digits)) return n.name; }
@@ -243,24 +241,24 @@ function validate(){
   if(/[^\d\s-]/.test(raw)){ out.textContent='只能包含数字、空格或连字符'; return; }
   if(!digits){ const __h0=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Waiting for input...":"等待输入...");if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0; return; }
   if(digits.length < 6){ const __h1=`<p>⚠️ 需要至少 6 位数字（当前 ${digits.length} 位）</p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1; return; }
-  const bin6 = digits.substring(0,6);
-  const bin8 = digits.substring(0,8);
+  const bin = digits.substring(0,6);
   const network = detectNetwork(digits);
-  // 优先更长的 8 位 IIN 前缀，其次 6 位 BIN
-  const info = BIN_DB[bin8] || BIN_DB[bin6];
+  const info = BIN_DB[bin];
   __binStatus = info ? 'found' : 'not-found';
-  let html = `<p><strong>BIN/IIN：</strong>${bin6}${digits.length>=8?'（前 8 位：'+bin8+'）':''}</p>`;
+  let html = `<p><strong>BIN：</strong>${bin}</p>`;
   html += `<p><strong>卡片网络：</strong>${network}</p>`;
-  if(info && info.test){
-    html += `<p style="color:var(--warning);">🧪 测试样例：此前缀为支付渠道公开测试卡号，不代表真实发卡行、卡种或发行国家，不能用于核验真实卡片。</p>`;
-  } else if(info){
+  if(info){
     html += `<p><strong>卡片类型：</strong>${info.type}</p>`;
     html += `<p><strong>发行国家：</strong>${info.country}</p>`;
     html += `<p><strong>发卡机构：</strong>${info.issuer}</p>`;
-    html += `<p style="color:var(--success);">✅ 已在离线静态样例中匹配（非实时注册名录，不能作为风控或拒付依据）</p>`;
+    if(info.test){
+      html += `<p style="color:var(--warning,#b45309);">⚠ 测试样例：该前缀为测试/演示卡号，不能据此推导真实发卡行、卡种或持卡人信息。</p>`;
+    }
+    html += `<p style="color:var(--success);">✅ 命中离线库样例（静态参考，非卡号注册或有效性验证）</p>`;
+    html += `<p style="color:var(--text-muted);font-size:12px;">离线静态样例/参考数据不代表真实发卡行、卡种或国家，不能作为风控或归属依据；完整 BIN 库需以在线权威目录为准。</p>`;
   } else {
-    html += `<p style="color:var(--warning);">⚠️ 前缀未在离线库中；卡片网络仅按公开前缀范围推测，完整发卡机构须经发卡行或权威 BIN 目录核验。</p>`;
-    html += `<p style="color:var(--text-muted);font-size:12px;">提示：完整 BIN 数据库需在线查询，此处仅识别常见前缀</p>`;
+    html += `<p style="color:var(--warning);">⚠️ BIN 未在离线数据库中，已按前缀规则推测网络，不构成发卡机构识别</p>`;
+    html += `<p style="color:var(--text-muted);font-size:12px;">提示：完整 BIN 数据库需在线查询，此处仅识别常见前缀；未命中前缀不代表卡号无效。</p>`;
   }
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
 }
@@ -305,12 +303,11 @@ function __credit_card_binSnap(){
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
-        // 卡号只把查询所需前缀写入历史/导出，完整卡号（PAN）一律掩码，避免持久化敏感数据
-        if(e.id==='input'&&v){
-            var d=String(v).replace(/[\s-]/g,'');
-            v=d.length>8?d.substring(0,8)+'••••(已掩码，未记录完整卡号)':v;
+        if(v!==''&&v!=null){
+          // 仅持久化查询所需的前 6 位 BIN 前缀，完整卡号不写入历史/导出通道
+          var digits=String(v).replace(/\D/g,'').slice(0,6);
+          if(digits) out[e.id]=digits;
         }
-        if(v!==''&&v!=null) out[e.id]=v;
     }
     return out;
 }

@@ -149,9 +149,9 @@
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
       <div class="formula-eq">CNPJ 两位校验位按 mod-11：权重循环 2..9，Σ(权重 × 数字) mod 11，余数 < 2 取 0，否则取 11 − 余数</div>
-  <div class="formula-desc">依据巴西 Receita Federal 的 CNPJ 编制规则，本地复算 14 位数字税号的两位 mod-11 校验位；仅校验格式与校验位，不联网核验，不确认企业身份、注册或存续状态。规则适用现行 14 位数字格式（含 . / - 分组分隔符）。</div>
+  <div class="formula-desc">CNPJ 共 14 位：8 位企业根 + 4 位分支序号 + 2 位校验位，依据巴西 Receita Federal CNPJ 格式按 mod-11 校验两位校验位。本页为离线格式校验，不连接官方登记库，不验证企业身份、注册登记或存续状态；在册与有效性须通过官方渠道核验。</div>
 </div>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="巴西 CNPJ 验证器。输入 14 位公司税号，按 Receita Federal 规则本地复算两位校验位，用于商务号码格式与校验位核对；不联网，不确认企业身份、注册或存续状态。">Validate a 14-digit Brazilian company tax number against its two mod-11 check digits per Receita Federal rules. Local format/check-digit check only; no registration, active-status, or identity verification.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="巴西 CNPJ 验证器。输入 14 位公司税号，按官方算法校验两位校验位，用于巴西企业身份核验与商务号码格式检查（不验证真实性）。">Validate a 14-digit Brazilian company tax number with its two official check digits. Format check only.</p>
 
     <label for="input">输入（CNPJ 号码，14 位数字）</label>
     <input type="text" id="input" oninput="validate()" placeholder="如：11.222.333/0001-81" value="00000000000191">
@@ -208,8 +208,8 @@
       <tbody>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="CNPJ 校验">CNPJ check</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="现行 14 位数字格式；两道 mod-11 校验位（权重 5..2），本地复算不联网">14-digit format; two mod-11 check digits (weights 5..2); local recompute, no network lookup</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="巴西法人登记 Receita Federal 编制规则">BR CNPJ (Receita Federal) numbering rules</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="14 位；两道 mod 11 校验位（权重 5..2）">14 digits; two mod-11 check digits</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="巴西法人登记Receita Federal">BR CNPJ (Receita Federal)</td>
         </tr>
       </tbody>
     </table>
@@ -227,10 +227,8 @@
 </div>
 <script>
 function mod11_cnpj(digits, weights){
-  if(!digits || !weights || !digits.length) return 0;
   let sum = 0;
   for(let i = 0; i < weights.length; i++){
-    if(i >= digits.length) break;
     sum += parseInt(digits[i],10) * weights[i];
   }
   const rem = sum % 11;
@@ -269,13 +267,13 @@ function validate(){
   const checksumOk = cnpjCheck(digits);
   const valid = checksumOk && !allSame;
   html += `<p><strong>${__en98?'Formatted':'格式化'}：</strong>${formatted}</p>`;
-  html += `<p><strong>${__en98?'Root (first 8)':'根号（前 8 位）'}：</strong>${digits.substring(0,8)}</p>`;
-  html += `<p><strong>${__en98?'Branch sequence':'分支序号'}：</strong>${digits.substring(8,12)}（${__en98?'0001 conventionally denotes the head office; this page does not confirm the establishment level from the number alone':'0001 按编号惯例通常对应总公司，本工具仅凭号码不确认机构层级'}）</p>`;
+  html += `<p><strong>${__en98?'Root (first 8)':'企业根号（前 8 位）'}：</strong>${digits.substring(0,8)}</p>`;
+  html += `<p><strong>${__en98?'Branch':'分支序号'}：</strong>${digits.substring(8,12)}（${__en98?'branch ordinal 0001 usually denotes the head office; ordinal meaning follows the Receita Federal registry':'分支序号 0001 通常为总部/首分支机构；序号含义以巴西税务局登记为准'}）</p>`;
   html += `<p><strong>${__en98?'Check digits':'校验位'}：</strong>${digits.substring(12,14)}</p>`;
   html += `<p><strong>${__en98?'Algorithm':'校验算法'}：</strong>${__en98?'mod-11 double check':'模 11 双校验'}</p>`;
   html += `<p><strong>${__en98?'Checksum':'校验和'}：</strong> ${checksumOk?(__en98?'✅ pass':'✅ 通过'):(__en98?'❌ fail':'❌ 未通过')}</p>`;
   if(valid){
-    html += `<p style="color:var(--success);">${__en98?'✅ Format and check digits pass (does not confirm registration, active status, or corporate identity)':'✅ 格式与两位校验位通过（不代表已注册、存续或企业身份）'}</p>`;
+    html += `<p style="color:var(--success);">${__en98?'✅ Format and check digits passed (offline format check only; this does not verify registration, registry status, or that the entity is active).':'✅ 格式与校验位通过（仅离线格式校验，不代表已注册、在册或当前有效）'}</p>`;
   } else if(allSame){
     html += `<p style="color:var(--danger);">${__en98?'❌ All digits are identical — not a valid CNPJ':'❌ 全部数字相同，非有效 CNPJ'}</p>`;
   } else {
@@ -496,20 +494,20 @@ else document.addEventListener('DOMContentLoaded', __cnpj_validatorBoot);
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p>巴西 CNPJ 验证器。输入 14 位公司税号，按 Receita Federal 规则本地复算两位校验位，用于商务号码格式与校验位核对；不联网，不确认企业身份、注册或存续状态。</p>
+    <p>巴西 CNPJ 验证。巴西 CNPJ 验证器。输入 14 位公司税号，按官方算法校验两位校验位，用于巴西企业身份核验与商务号码格式检查（不验证真实性）。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
-      <li>按 Receita Federal 规则本地复算两位 mod-11 校验位</li>
-      <li>支持纯数字与 . / - 分组格式，非法字符点名提示</li>
-      <li>校验和、全同数字、位数错误分流定位</li>
-      <li>数据纯前端处理，不上传服务器</li>
+      <li>采用标准金融计算公式</li>
+      <li>支持多种参数灵活配置</li>
+      <li>实时计算，结果即时显示</li>
+      <li>财务数据不上传，安全可靠</li>
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes">
-      <li>开票或供应商建档前核对号码格式与校验位</li>
-      <li>识别手输错误与分组格式</li>
-      <li>财务商务资料录入前的格式自检</li>
-      <li>学习 CNPJ 编制与校验规则</li>
+      <li>个人理财与投资规划</li>
+      <li>贷款还款方案计算</li>
+      <li>投资收益分析</li>
+      <li>学习金融知识</li>
     </ul>
     </div>
 </div>

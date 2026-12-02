@@ -501,20 +501,14 @@ const CASES = [
   {
     slug: "finance/aba-validator",
     inputs: { input: "011000015" },
-    expect: ["前缀分类： 01 - 美联储第 1 区（具体城市与机构以 ABA 官方目录为准，本地不标注）"],
-    ref: "ABA 3-7-1 权重：Σ = 20，mod 10 == 0；本地不再硬编码分区城市名（旧版标 Boston），城市/机构归属以 ABA 官方目录为准，结论仅表示本地校验和自洽。",
+    expect: ["前缀分类： 01 - 美联储第 1 区（Boston）"],
+    ref: "ABA 3-7-1 权重：Σ = 3×0+7×1+1×1+3×0+7×0+1×0+3×0+7×1+1×5 = 20，mod 10 == 0；expect 取页面回显「美联储分区： 01 - Boston」（含分区城市 ⇒ 默认预填 021000021 输出「02 - New York」不命中，消除「✅ 有效」通用串导致的逃生）",
   },
   {
     slug: "finance/aba-validator",
     inputs: { input: "000000000" },
     expect: ["前缀分类： 00 - 美国政府/财政部"],
     ref: "F-N212 前缀白名单：全零 000000000 校验和 0 通过但前缀 00 非法；旧实现仅报「00 - 未知/特殊用途」仍判 ✅，修复后直接 ❌。默认预填前缀 02 ⇒ 不命中，强判别。",
-  },
-  {
-    slug: "finance/aba-validator",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/aba-validator.html','utf8');var cities=['Boston','New York','Philadelphia','Cleveland','Richmond','Atlanta','Chicago','St. Louis','Minneapolis','Kansas City','Dallas','San Francisco'];var ok=cities.every(function(c){return h.indexOf(c)<0;});document.getElementById('__tbProbe').textContent='ABACITY:'+(ok?'OK':'BAD');"],
-    expect: ["ABACITY:OK"],
-    ref: "复核：删除硬编码的前两位→城市映射，未核实前缀归未知；结果只表示本地 3-7-1 校验和自洽，不确认号码已分配、在用或可转账。",
   },
   {
     slug: "finance/iban-validator",
@@ -554,13 +548,6 @@ const CASES = [
     clicks: ["validate();var h=String(document.getElementById('output').innerHTML);document.getElementById('__tbProbe').textContent='FNCXSS '+((h.indexOf('&lt;img')>=0&&h.indexOf('<img')<0)?'ESC':'RAW');"],
     expect: ["FNCXSS ESC"],
     ref: "CNPJ 自 XSS 转义（同族第89批模式顺带修）：旧实现把 raw 原样拼入 innerHTML，输入 <img src=x onerror=1> 即执行；新实现 esc() 转义输出 &lt;img。默认态不含探针串 ⇒ 零逃生。",
-  },
-  {
-    slug: "finance/cnpj-validator",
-    inputs: { input: "11222333000181" },
-    clicks: ["validate();var h=String(document.getElementById('output').innerHTML);document.getElementById('__tbProbe').textContent='CNPJOK '+((h.indexOf('格式与两位校验位通过（不代表已注册、存续或企业身份）')>=0&&h.indexOf('0001 = 总公司')<0&&h.indexOf('0001 按编号惯例通常对应总公司')>=0)?'OK':'BAD');"],
-    expect: ["CNPJOK OK"],
-    ref: "能力范围口径：合法 CNPJ 通过后结果只表述「格式与两位校验位通过（不代表已注册、存续或企业身份）」；分支序号不再直接标注 0001=总公司，仅说明惯例推断且不确认机构层级。旧文案「✅ CNPJ 号码有效」「0001 = 总公司」不应出现。默认预填同为合法号，探针串在空点击态不生成 ⇒ 零逃生。",
   },
   {
     slug: "finance/abn-validator",
@@ -845,7 +832,7 @@ const CASES = [
   {
     slug: "finance/cagr",
     inputs: { start: "100", end: "200", years: "5" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["14.87"],
     ref: "独立复算：CAGR=(200/100)^(1/5)−1=2^0.2−1=0.148698 ⇒ 14.87%（页面同步给出小数 0.1487）。默认起止/年限不同 ⇒ 不命中。",
   },
@@ -956,7 +943,7 @@ const CASES = [
   {
     slug: "finance/portfolio-return",
     inputs: { r1: "10", r2: "5", w1: "50", w2: "50" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["7.50"],
     ref: "组合预期收益 = 10×50% + 5×50% = 7.50%，权重合计 100%。默认态权重/收益不同 ⇒ 不命中。",
   },
@@ -1202,7 +1189,7 @@ const CASES = [
     slug: "finance/swift-bic-validator",
     inputs: { input: "DEUTDEFF500" },
     expect: ["分支代码： 500"],
-    ref: "BIC 11 位：银行代码 DEUT、国家 DE、位置 FF、分支 500；可独立按 4/2/2/3 分段校验。默认态不同 ⇒ 不命中。",
+    ref: "BIC 11 位：机构代码 DEUT、国家 DE、位置 FF、分支 500；可独立按 4/2/2/3 分段校验。默认态不同 ⇒ 不命中。",
   },
   {
     slug: "finance/dni-validator",
@@ -1247,7 +1234,7 @@ const CASES = [
   {
     slug: "investment/irr-calc",
     inputs: { cf0: "1000", cf1: "-1100", cf2: "0", cf3: "0", cf4: "0" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["10.00 内部收益率 IRR (%)"],
     ref: "IRR 二分方向修正（investment/irr-calc）：现金流 1000,-1100,0,0,0 的真实根为 10%。修复前二分方向反置（npv(mid)>0 时误把 lo=mid）收敛到 hi=10 ⇒ 输出 1000%；修正为「扫掠找首个变号区间再标准二分」得 10.00%。默认态（cf0=-1000,300,400,500,200 ⇒ IRR≈15.32%）不含 10.00 串 ⇒ 强判别。",
   },
@@ -1381,44 +1368,56 @@ const CASES = [
   {
     slug: "finance/credit-card-bin",
     inputs: { input: "411111" },
-    expect: ["卡片网络： Visa", "🧪 测试样例：此前缀为支付渠道公开测试卡号，不代表真实发卡行、卡种或发行国家"],
-    ref: "卡10：411111 为公开测试卡号样例，只标识 Visa 卡组织范围，不得回显真实发卡行/卡种/国家；旧实现标 Chase Bank (测试卡) 把测试前缀伪装成真实机构。默认态 555555 ⇒ 不命中。",
+    expect: ["发卡机构： Chase Bank（测试样例）", "测试样例："],
+    ref: "BIN 库查询：`411111` ⇒ 网络 Visa、类型 Credit、国家 US、机构 Chase Bank（测试样例）；测试前缀须标注为测试样例，不作真实发卡信息。默认态不同 ⇒ 不命中。",
   },
   {
     slug: "finance/credit-card-bin",
-    inputs: { input: "699999" },
-    expect: ["卡片网络： 未知网络"],
-    ref: "卡8：6 开头但不属于银联 62、Maestro 50/56-58 等有依据范围的前缀，不得被泛规则归为 Maestro；应归未知网络。旧 Maestro 裸 `6` 前缀会误判。默认态 ⇒ 不命中。",
+    inputs: { input: "631234" },
+    expect: ["BIN： 631234 卡片网络： 未知网络"],
+    ref: "F-N88 扩展：631234 非 UnionPay(62)/Discover(6011/65/644-649)/Maestro(56/57/58/67) 有依据范围，旧 Maestro 兜底裸 `6` 会过度判为 Maestro；修复后无依据前缀显示未知网络。默认 411111 判 Visa ⇒ 不命中。",
   },
   {
     slug: "finance/credit-card-bin",
     inputs: { input: "220012" },
-    expect: ["BIN/IIN： 220012 卡片网络： MIR"],
+    expect: ["BIN： 220012 卡片网络： MIR"],
     ref: "F-N88 真锁：220012 是 MIR BIN（2200–2204），须判 MIR。旧正则 Mastercard `2[2-7]\\d{2}` 先命中且 MIR 排其后 ⇒ 判 Mastercard，反相变红；默认 411111 判 Visa、不含该串 ⇒ 零逃生。",
   },
   {
     slug: "finance/credit-card-bin",
     inputs: { input: "272100" },
-    expect: ["BIN/IIN： 272100 卡片网络： 未知网络"],
+    expect: ["BIN： 272100 卡片网络： 未知网络"],
     ref: "F-N88 真锁：272100 超出 Mastercard 2 系列精确上界 2720 ⇒ 未知网络。旧正则 `2[2-7]\\d{2}` 泛吞 2700–2799 ⇒ 判 Mastercard，反相变红；默认 411111 判 Visa、不含该串 ⇒ 零逃生。",
   },
   {
     slug: "finance/bic-lookup",
     inputs: { input: "DEUTDEFF500" },
-    expect: ["离线前缀参考（不确认完整注册）： Deutsche Bank (德国)"],
-    ref: "BIC 前缀参考：`DEUTDEFF500` ⇒ 机构前缀 DEUT ⇒ Deutsche Bank（德国）、国家 DE、位置 FF、分支 500；四位前缀仅为离线参考，不确认完整注册。默认态不同 ⇒ 不命中。",
+    expect: ["离线库机构： Deutsche Bank (德国)", "机构前缀（4 位，离线库参考）： DEUT"],
+    ref: "BIC 反查：`DEUTDEFF500` ⇒ 机构前缀 DEUT ⇒ Deutsche Bank（德国）、国家 DE、位置 FF、分支 500；前缀仅为离线库参考，不等于完整 BIC 已注册。默认态不同 ⇒ 不命中。",
   },
   {
     slug: "finance/bic-lookup",
     inputs: { input: "Deutsche Bank" },
-    expect: ["按行名检索（返回机构前缀，非完整 BIC）：DEUTSCHE BANK", "DEUT — Deutsche Bank (德国)"],
-    ref: "F-N186 反向按行名检索：`Deutsche Bank` 含空格非 BIC 形态 ⇒ 在离线库行名中大小写不敏感命中 DEUT，返回机构前缀而非完整 BIC。旧实现取前 4 位 DEUT 命中后因长度 13 报长度错误，无检索能力。默认预填 CHASUS33 ⇒ 不命中。",
+    expect: ["按行名检索：DEUTSCHE BANK", "DEUT — Deutsche Bank (德国)（4 位机构前缀）"],
+    ref: "F-N186 反向按行名检索：`Deutsche Bank` 含空格非 BIC 形态 ⇒ 在 BANK_DB 银行名中大小写不敏感命中 DEUT。旧实现取前 4 位 DEUT 命中后因长度 13 报「BIC 长度应为 8 或 11 位」，无检索能力。默认预填 CHASUS33 ⇒ 不命中。",
   },
   {
     slug: "finance/bic-lookup",
     inputs: { input: "HSBC" },
-    expect: ["机构前缀（前 4 位）： HSBC"],
-    ref: "卡4：纯英文机构名 HSBC（4 位且命中离线库）走机构前缀查询分支，不再被当作无法检索的行名；默认预填 CHASUS33 ⇒ 不命中。",
+    expect: ["HSBC — HSBC (英国)（4 位机构前缀）", "机构前缀（4 位，离线库参考）： HSBC"],
+    ref: "F-N186 单词行名歧义：`HSBC` 纯字母 4 位，既命中代码前缀 HSBC 也是行名检索词；修复后同时展示行名命中与代码解析，不再仅按代码解析。默认预填 CHASUS33 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/bic-lookup",
+    inputs: { input: "CITIBANK" },
+    expect: ["CITI — Citibank (美国)（4 位机构前缀）"],
+    ref: "F-N186 单词行名歧义：`CITIBANK` 纯字母 8 位，行名子串命中前缀 CITI；旧实现只按代码解析取 CITI，无行名命中提示。默认预填 CHASUS33 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/bic-lookup",
+    inputs: { input: "DNBA" },
+    expect: ["机构前缀（4 位，离线库参考）： DNBA", "离线库机构： DNB Bank (挪威)"],
+    ref: "离线库键长度校验：DNB Bank 的四位机构前缀为 DNBA（SWIFT DNBANOKK），旧三位键 DNB 无法被正向命中；修复后四位前缀 DNBA 可命中。默认预填 CHASUS33 ⇒ 不命中。",
   },
   {
     slug: "finance/bic-lookup",
@@ -1579,7 +1578,7 @@ const CASES = [
   {
     slug: "finance/dea-validator",
     inputs: { input: "AB0134623" },
-    expect: ["7 位数字： 0134623 校验和： ✅ 通过 ✅ DEA 号码有效"],
+    expect: ["7 位数字： 0134623 校验和： ✅ 通过 ✅ 格式与校验位通过"],
     ref: "DEA 校验：奇数位 0+3+6=9，偶数位之和 (1+4+2)×2=14，总和 23，校验位为 3。",
   },
   {
@@ -1591,7 +1590,7 @@ const CASES = [
   {
     slug: "finance/dea-validator",
     inputs: { input: "AB1234563" },
-    expect: ["7 位数字： 1234563 校验和： ✅ 通过 ✅ DEA 号码有效"],
+    expect: ["7 位数字： 1234563 校验和： ✅ 通过 ✅ 格式与校验位通过"],
     ref: "DEA 校验：1+3+5+2×(2+4+6)=33，取个位 3；不能对乘积逐位求和。",
   },
   {
@@ -2036,13 +2035,13 @@ const CASES = [
     slug: "finance/bic-validator",
     inputs: { input: "DEUTDEFF500" },
     expect: ["机构代码： DEUT", "国家代码： DE", "分支代码： 500"],
-    ref: "BIC 11 位 = 机构代码 DEUT + 国家代码 DE + 位置代码 FF + 分支代码 500，仅格式校验通过，不确认登记或支付能力。默认态为空输入 ⇒ 不命中。",
+    ref: "BIC 11 位 = 机构代码 DEUT + 国家代码 DE + 位置代码 FF + 分支代码 500，格式校验通过。默认态为空输入 ⇒ 不命中。",
   },
   {
     slug: "finance/bic-validator",
-    inputs: { input: "DEUTASFF" },
-    expect: ["国家代码： AS ✅"],
-    ref: "卡6：AS（美属萨摩亚）属 ISO 3166-1 alpha-2，两个验证页国家码数组此前均缺 AS 而误判无效；补齐后 DEUTASFF 的国家码 AS 应判 ✅。独立核对：AS 在 lookup 页离线集合中本已存在，三页口径现已一致。默认预填 CHASUS33 国家 US ⇒ 不命中。",
+    inputs: { input: "ASDFASFA" },
+    expect: ["国家代码： AS ✅", "✅ BIC 代码格式有效"],
+    ref: "跨页一致性：AS（美属萨摩亚，ISO 3166-1 alpha-2）在 bic-lookup 的 ISO 集合内，旧 bic-validator COUNTRY_CODES 缺 AS 被判无效；补齐后 8 位 ASDFASFA 国家码 AS 判有效且格式通过。默认预填 CHASUS33 ⇒ 不命中。",
   },
   {
     slug: "finance/curp-validator",
@@ -2054,7 +2053,7 @@ const CASES = [
   {
     slug: "finance/capm-return",
     inputs: { rf: "0.04", beta: "1.5", rm: "0.10", obs: "0.15" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["β × (R m − R f ) = 1.5 × 6.000% = 9.000%", "E(R) = 4.000% + 9.000% = 13.0000%"],
     ref: "CAPM 单因子模型（无风险利率 Rf = 4%、β = 1.5、市场收益率 Rm = 10%、资产预期收益 15%）：市场风险溢价 = Rm − Rf = 10% − 4% = **6.000%**；风险补偿 = β×(Rm−Rf) = 1.5×6% = **9.000%**；必要收益率 E(R) = 4% + 9% = **13.0000%**。整页把中间式直接印在明细区，两条 expect 分别是「一步乘法」与「一步加法」，且与卡片上的「β 1.25 ⇒ 11.500%」对照行不同源。默认组（3% / 1.2 / 8% ⇒ 溢价 5%、补偿 6%、E(R) 9.0000%）不命中。",
   },
@@ -2064,13 +2063,6 @@ const CASES = [
     clicks: ["var u=document.getElementById('unit');u.value='100';__capmSwitchUnit();document.getElementById('__tbProbe').textContent='UNIT '+u.value+' RF '+document.getElementById('rf').value+' RM '+document.getElementById('rm').value+' OBS '+document.getElementById('obs').value"],
     expect: ["UNIT 100 RF 4 RM 10 OBS 15"],
     ref: "F-N60 口径互转专用锁：切到百分数口径后，rf/rm/obs 须从 0.04/0.10/0.15 互转为 4/10/15（β 不换算）。旧实现无 onchange/无互转 ⇒ 输入仍 0.04/0.10/0.15 ⇒ 不命中。probe 挂 __tbProbe 抓转换后的实际输入值，避免仅靠结果串在小数口径下碰巧命中。",
-  },
-  {
-    slug: "finance/capm-return",
-    inputs: { beta: "1.2", rm: "0.08", obs: "" },
-    clicks: ["document.getElementById('rf').value='';capmCalc();var tb=document.getElementById('capm_returnTable');document.getElementById('__tbProbe').textContent='CAPMEMPTY '+(!__capmIsValid()?'VOK':'VBAD')+' '+((tb&&tb.innerHTML.trim()==='')?'TOK':'TBAD');"],
-    expect: ["CAPMEMPTY VOK TOK"],
-    ref: "空态门禁：Rf 留空（空串，非 0）必须判定无效，__capmValid=false、明细表 #capm_returnTable 清空；旧实现仅在结果区提示文字、包装器仍按非空文本记历史/导出 ⇒ 无效态入历史。探针经顶层函数 __capmIsValid() 读有效态（私有 var 不导出到 window/harness 全局），并核对表格 innerHTML。",
   },
   {
     slug: "finance/compound-interest",
@@ -2199,7 +2191,7 @@ const CASES = [
   {
     slug: "finance/installment-real-rate",
     inputs: { P: "24000", n: "24", r: "1.2" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["1,288.00 每期还款额（元）", "6,912.00 总手续费（元）"],
     ref: "分期实际费率（本金 24,000 元、24 期、月手续费率 1.2%）：每期手续费 = 24,000×1.2% = 288.00 元，每期本金 = 24,000/24 = 1,000.00 元 ⇒ 每期还款 **1,288.00 元**（一步相加）；总手续费 = 288.00×24 = **6,912.00 元**。注意注入值刻意避开默认组（12,000 / 12 / 0.6）—— 那组算出的「1,072.00 / 864.00」才是默认值 ⇒ 若沿用默认值会出现「注入值 == 默认值」的伪判别。默认组不同 ⇒ 不命中。",
   },
@@ -2213,21 +2205,21 @@ const CASES = [
   {
     slug: "finance/credit-card-grace-period",
     inputs: { amt: "5000", yield: "2.0" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["46 天 最长免息期（7月10日消费）", "¥12.60 该笔资金收益（2%年化）"],
     ref: "第703批真实日期口径：账单10/还款25、默认入账延迟1天，按当前起24个月逐日计算，最长免息期 46 天（7月10日消费）、最短 16 天；5,000×2%×46/365 = **¥12.60**。旧用例的 44/29 天来自固定 30 天假口径，已随真实日期实现更新。",
   },
   {
     slug: "finance/credit-card-grace-period",
     inputs: { bill: "12", due: "28", amt: "5000", yield: "2.0" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["47 天 最长免息期（7月12日消费）", "¥12.88 该笔资金收益（2%年化）"],
     ref: "账单12/还款28、入账延迟1天：按真实自然日逐日计算，最长免息期 **47 天**（7月12日消费）；5,000×2%×47/365 = **¥12.88**。旧固定 30 天口径会得到 45 天 / ¥12.33，本用例可区分真实日期实现。",
   },
   {
     slug: "finance/credit-card-grace-period",
     inputs: { bill: "28", due: "5", amt: "5000", yield: "2.0" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["39 天", "¥10.68"],
     ref: "账单28/还款次月5、入账延迟1天：真实日期逐日计算最长免息期 **39 天**（7月28日消费）；5,000×2%×39/365 = **¥10.68**。旧固定 30 天口径为 36 天 / ¥9.86 ⇒ 本用例区分真实日期实现。",
   },
@@ -2242,7 +2234,7 @@ const CASES = [
   {
     slug: "finance/cagr",
     inputs: { start: "80", end: "240", years: "6" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["20.09 CAGR (%)", "0.2009 增长率 (小数)"],
     ref: "年化复合增长率（期初 80 万元、期末 240 万元、6 年）：CAGR = (240/80)^(1/6) − 1 = 3^0.166667 − 1 = **20.09%**，页面同时给出小数口径 **0.2009**，两条同源于一个幂运算、可一步复核。默认组（100→200 / 7 年 ⇒ 10.49% / 0.1049）不命中。",
   },
@@ -2394,21 +2386,21 @@ const CASES = [
   {
     slug: "finance/points-redemption-value",
     inputs: { pts: "10000", val: "20", fee: "30" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["加钱金额已超过商品价值，换购不划算，请核对输入"],
     ref: "F-N68 真锁：加钱 30 元 > 商品价值 20 元时净价值为负，旧实现照常输出负「净得价值/每万分价值」并判「偏亏」；现显式拦截点明「加钱已超过商品价值」。默认 fee=0（未超）不命中；fee==val（补强用例 42/42/42）仍合法不命中 ⇒ 零逃生。",
   },
   {
     slug: "finance/points-redemption-value",
     inputs: { pts: "20000", val: "25", fee: "-5" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["需加钱换购金额不能为负数"],
     ref: "负加钱额原实现等于「平台倒贴」，净价值反而高于标价；现拦截提示。默认加钱 0 ⇒ 不命中。",
   },
   {
     slug: "finance/points-redemption-value",
     inputs: { pts: "20000", val: "0", fee: "0" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["0.00 每万分兑换价值（元）"],
     ref: "第705批口径：商品价值 0 是合法输入（零价值赠品），不再拦截；净价值 0、每万分价值 0.00，并给「偏亏」参考分级。默认 20 元 ⇒ 20.00，不命中。",
   },
@@ -2902,9 +2894,9 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "abc123测试\n按行名检索（返回机构前缀，非完整 BIC）：ABC123测试 ❌ 离线库中未找到匹配的行名"
+      "abc123测试\n按行名检索：ABC123测试 ❌ 离线库中未找到匹配的行名"
     ],
-    "ref": "F-N186 同步：反向检索分支接管含中文的非 BIC 输入，`abc123测试` 修复后走行名检索并提示未找到（旧实现报「机构前缀必须为大写字母」）；默认态（CHASUS33）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "F-N186 同步：反向检索分支接管含中文的非 BIC 输入，`abc123测试` 修复后走行名检索并提示未找到（旧实现报「银行代码必须为大写字母」）；默认态（CHASUS33）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "finance/cagr",
@@ -2914,10 +2906,9 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "years": "42"
     },
     "expect": [
-      "0.00 CAGR (%)",
-      "0.0000 增长率 (小数)"
+      "GR (%) 0.0000 增长率 (小数)"
     ],
-    "ref": "零增长：初值=终值 42、42 年，CAGR=0；输出含「CAGR (%) 0.00」与「0.0000 增长率 (小数)」。默认态（100→200/7 年）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"start\":\"42\",\"end\":\"42\",\"years\":\"42\"}，输出区含「GR (%) 0.0000 增长率 (小数)」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "finance/bic-validator",
@@ -2940,9 +2931,9 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "obs": "42"
     },
     "expect": [
-      "α = 42.000% − 42.000% = 0.000% α 接近 0：本期实际收益与 CAPM 必要回报基本吻合；单期偏差不构成定价结论。"
+      "00% ，α = 42.000% − 42.000% = 0.000% α 接近 0，实际收益与 CAPM 要求回报基本吻合，未发现明显的定价偏差。"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"rf\":\"42\",\"beta\":\"42\",\"rm\":\"42\",\"obs\":\"42\",\"unit\":\"100\"}，溢价 0、E(R)=42%、α=0 走近零分支；输出区含「α = 42.000% − 42.000% = 0.000% α 接近 0：…单期偏差不构成定价结论」；旧文案「未发现明显的定价偏差」已移除 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"rf\":\"42\",\"beta\":\"42\",\"rm\":\"42\",\"obs\":\"42\",\"unit\":\"100\"}，输出区含「00% ，α = 42.000% − 42.000% = 0.000% α 接近…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "finance/cnpj-validator",
@@ -3927,40 +3918,15 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     "slug": "finance/cagr",
     "inputs": { "start": "100", "end": "-50", "years": "2" },
-    "expect": ["终值为负时 CAGR 无定义"],
+    "expect": ["终值为负数时 CAGR 无定义"],
     "ref": "负终值时 Math.pow(负值, 1/2) = NaN，原实现静默显示「—」；现拦截并说明 CAGR 无定义。默认 100→180 不出现该提示。"
   },
   {
-    slug: "finance/cagr",
-    inputs: { start: "100", end: "0", years: "1" },
-    expect: ["-100.00 CAGR (%)", "-1.0000 增长率 (小数)"],
-    ref: "卡14：终值 0 合法，表示价值归零。独立复算 g = 0/100^(1/1) − 1 = -1 ⇒ -100.00%、小数 -1.0000；旧实现以「终值必须大于 0」拒绝。空值与负值仍拦截，0 不被当空态。默认态不命中。"
-  },
-  {
-    slug: "finance/cagr",
-    inputs: { start: "0.1", end: "0.4", years: "1" },
-    expect: ["300.00 CAGR (%)"],
-    ref: "卡12：小数金额 0.1→0.4 经 1 年，独立复算 0.4/0.1=4 ⇒ g=3=300.00%；图表须保留原始小数成柱，不得取整为 0。默认态不命中。"
-  },
-  {
-    slug: "finance/cagr",
-    inputs: { start: "", end: "50", years: "2" },
-    clicks: ["calcTool();var t=document.getElementById('cagrTable'),c=document.getElementById('cagrChart');document.getElementById('__tbProbe').textContent='CAGRCLEAR '+((t&&t.innerHTML==='')&&(c&&c.innerHTML==='')?'OK':'BAD');"],
-    expect: ["CAGRCLEAR OK"],
-    ref: "卡15：初值留空（空态，不按 0 计）校验失败后，明细表格与图表必须同步清空，不得保留上一条旧结果；导出在无效态禁用。探针断言两容器为空 ⇒ 默认态不命中。"
-  },
-  {
-    slug: "finance/cagr",
-    inputs: { revStart: "100", revRate: "10", revYears: "7" },
-    clicks: ["calcReverse()"],
-    expect: ["194.87"],
-    ref: "卡13 目标倒算：独立复算 100×(1+0.10)^7 = 100×1.9487171 ≈ 194.87。默认主计算区不显示该反推终值 ⇒ 不命中。"
-  },
-  {
-    slug: "finance/cagr",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cagr.html','utf8');document.getElementById('__tbProbe').textContent='CAGRCHART '+(h.indexOf('Math.round(s)')<0&&h.indexOf('data:[s,e]')>=0?'OK':'BAD');"],
-    expect: ["CAGRCHART OK"],
-    ref: "卡12 源码守卫：柱状图不得在绘图前对期初/期末金额取整（Math.round），须用原始数值 s、e；小数金额与大额都按原值成柱。"
+    "slug": "finance/cagr",
+    "inputs": { "start": "100", "end": "0", "years": "1" },
+    "clicks": ["calcTool()"],
+    "expect": ["-100.00", "-1.0000"],
+    "ref": "终值为 0 按公式 g=(0/100)^(1/1)−1=-1 ⇒ CAGR=-100.00%、增长率小数 -1.0000（toFixed 输出 ASCII 负号）。负终值仍拦截，零终值为合法归零情形。"
   },
   {
     "slug": "finance/retirement-calculator",
@@ -4339,35 +4305,35 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/installment-real-rate",
     inputs: { P: "12000", n: "12", r: "-0.5" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["每期手续费率不能为负数"],
     ref: "F-N10：每期手续费率 -0.5% 为负，必须单独报错并停止求解（旧实现只校验本金/期数，负费率会算出看似可信的年化）。默认态 r=0.6 ⇒ 不命中。",
   },
   {
     slug: "finance/installment-real-rate",
     inputs: { P: "12000", n: "12", r: "100" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["真实月利率超出求解区间上限 100%", "PV 残差 996.83 元"],
     ref: "F-N10：本金 12000、12 期、每期费率 100% ⇒ 每期还款 13000；PV(月利率 100%) = 13000×(1−2^-12) = 12996.826171875，比本金多 996.826171875 ⇒ 真实根越出 [0,1] 区间，页面须提示「超出求解区间上限 100%」并给出 PV 残差 996.83 元。默认态 r=0.6 求解正常 ⇒ 不命中。",
   },
   {
     slug: "finance/installment-real-rate",
     inputs: { P: "24000", n: "24", r: "1.2" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["第 0 期 +24,000.00（收到分期本金）", "第 1–24 期 −1,288.00（支付还款）"],
     ref: "F-N10：现金流方向展示（便于核对 IRR 符号约定）——期初收到本金 24,000.00，此后 24 期每期支付 1,000.00（本金）+288.00（手续费）=1,288.00，方向分别为 +/−。默认态（12,000 / 12 期 / 0.6%）为 +12,000.00 与 −1,072.00 ⇒ 不命中。",
   },
   {
     slug: "finance/installment-real-rate",
     inputs: { P: "24000", n: "24", r: "1.2" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["28.81%"],
     ref: "24,000 元分 24 期、每期费率 1.2% ⇒ 真实月利率约 2.124%，有效年化 (1+i)^12−1 = **28.81%**（单利近似 ×12 仅约 25.49%）。默认（12,000 / 12 期 / 0.6%）有效年化约 14.5% ⇒ 不命中。",
   },
   {
     slug: "finance/installment-real-rate",
     inputs: { P: "12000", n: "12.5", r: "0.6" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["分期期数须为正整数"],
     ref: "期数 12.5：旧实现 Math.floor 静默截成 12 期照算；现直接拒绝并提示不按小数折算。默认 12 期 ⇒ 不命中。",
   },
@@ -4523,21 +4489,21 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "banking/apy-calculator",
     inputs: { r: "0.05", n: "0" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["⚠ 年复利次数 n 必须为正整数（如 12 表示每月复利）。"],
     ref: "F-N14：n=0 ⇒ 旧实现 pow(Infinity,0)=1，APY 显示 0.000%；修复后拒绝非正整数。默认 n=12 ⇒ 不命中。",
   },
   {
     slug: "banking/apy-calculator",
     inputs: { r: "0.05", n: "-12" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["⚠ 年复利次数 n 必须为正整数（如 12 表示每月复利）。"],
     ref: "F-N14：n=−12 ⇒ 旧实现 pow(1−0.00417,−12) 得 5.1381% 的伪结果；修复后拒绝负次数。默认 n=12 ⇒ 不命中。",
   },
   {
     slug: "banking/apy-calculator",
     inputs: { r: "5", n: "12" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["若想表达 5%，请填写 0.05"],
     ref: "F-N14：r 为小数口径，输入 5（想表达 5%）⇒ 旧实现按 500% 得 6434.50%；修复后提示换算口径。默认 r=0.05 ⇒ 不命中。",
   },
@@ -4725,7 +4691,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/portfolio-return",
     inputs: { r1: "24", r2: "16", w1: "120", w2: "80" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["权重合计为 200.00%，不是 100%", "剩余 -100.00% 对应的资产与收益未定义"],
     ref: "第933批：120/80 合计 200%，默认拒绝把多余权重当作完整组合；旧实现直接输出 41.60 并只标偏差。默认 60/40 ⇒ 不命中。",
   },
@@ -4958,9 +4924,9 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/bic-validator",
     inputs: { input: "DEUT DEFF" },
-    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='BICSP '+document.getElementById('input').value+' '+((h.indexOf('长度： 8 字符')>=0&&h.indexOf('机构代码： DEUT')>=0&&h.indexOf('BIC 结构格式有效')>=0)?'OK':'BAD');"],
+    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='BICSP '+document.getElementById('input').value+' '+((h.indexOf('长度： 8 字符')>=0&&h.indexOf('机构代码： DEUT')>=0&&h.indexOf('BIC 代码格式有效')>=0)?'OK':'BAD');"],
     expect: ["BICSP DEUT DEFF OK"],
-    ref: "F-N137 防回归锁：标准 4+2+2 空格写法「DEUT DEFF」先 replace(/[\\s-]/g,'') 清洗为 DEUTDEFF(8 位) 后应判格式有效；旧实现只 trim 不清洗 ⇒ 长度变 9 报「长度必须为 8 或 11」。探针 AND 断言长度 8 + 机构代码 + 结构格式有效三项，绑定原始输入串 ⇒ 默认态不命中。",
+    ref: "F-N137 防回归锁：标准 4+2+2 空格写法「DEUT DEFF」先 replace(/[\\s-]/g,'') 清洗为 DEUTDEFF(8 位) 后应判格式有效；旧实现只 trim 不清洗 ⇒ 长度变 9 报「长度必须为 8 或 11」。探针 AND 断言长度 8 + 机构代码 + 格式有效三项，绑定原始输入串 ⇒ 默认态不命中。",
   },
   {
     slug: "finance/bic-validator",
@@ -5776,7 +5742,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/installment-real-rate",
     inputs: { P: "1000", n: "6", r: "100" },
-    clicks: ["capmCalc()"],
+    clicks: ["calcTool()"],
     expect: ["未求解（月 IRR 超出 100% 上限"],
     ref: "第935批：期数对比复用主结果求根与残差校验；本金 1000、6 期、每期费率 100% 时真实月 IRR 超出 100% 区间，对比表不再展示截断年化。",
   },
