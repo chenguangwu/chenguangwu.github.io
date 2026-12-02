@@ -312,17 +312,23 @@ function loadSample(){
 }
 
 function calc(){
-  var age = parseInt(document.getElementById('age').value);
+  var ageRaw=String(document.getElementById('age').value==null?'':document.getElementById('age').value).trim();
+  var age=parseInt(ageRaw);
   var gender = document.getElementById('gender').value;
-  var weight = parseFloat(document.getElementById('weight').value);
-  var height = parseFloat(document.getElementById('height').value);
-  var bmdT = parseFloat(document.getElementById('bmdT').value);
+  var wRaw=String(document.getElementById('weight').value==null?'':document.getElementById('weight').value).trim();
+  var hRaw=String(document.getElementById('height').value==null?'':document.getElementById('height').value).trim();
+  var weight = parseFloat(wRaw);
+  var height = parseFloat(hRaw);
+  var tRaw=String(document.getElementById('bmdT').value==null?'':document.getElementById('bmdT').value).trim();
+  var bmdT = tRaw==='' ? null : parseFloat(tRaw);
   var priorFx = document.getElementById('priorFx').value === '1';
 
-  if(!age || age < 40) return;
+  function __fraxFail(msg){ document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+msg+'</p>'; }
+  if(ageRaw===''||!isFinite(age)||age<40||age>90){ __fraxFail('请填写 40–90 岁的有效年龄；超出该范围不在本工具适用范围内。'); return; }
+  if(wRaw===''||!isFinite(weight)||weight<=0||hRaw===''||!isFinite(height)||height<=0){ __fraxFail('请填写有效的体重与身高（大于 0）；缺失时不按 0 计算 BMI。'); return; }
 
   var isFemale = gender === 'female';
-  var bmi = weight && height ? weight / Math.pow(height/100, 2) : 0;
+  var bmi = weight / Math.pow(height/100, 2);
 
   // FRAX simplified risk scoring model
   // Based on weighted risk factors - this is a simplified educational model
@@ -342,9 +348,11 @@ function calc(){
   else if(bmi < 21) baseScore += 0.8;
 
   // BMD T-score
-  if(bmdT < -2.5) baseScore += 2.5;
-  else if(bmdT < -1.0) baseScore += 1.2;
-  else if(bmdT < -0.5) baseScore += 0.5;
+  if(bmdT!==null){
+    if(bmdT < -2.5) baseScore += 2.5;
+    else if(bmdT < -1.0) baseScore += 1.2;
+    else if(bmdT < -0.5) baseScore += 0.5;
+  }
 
   // Prior fracture - strongest predictor
   if(priorFx) baseScore += 3;
@@ -379,8 +387,8 @@ function calc(){
   else { majorLevel='高'; majorColor='#f44336'; }
 
   var hipPct = Math.min(100, (hipFxProb / 30) * 100);
-  var bmdGrade = bmdT < -2.5 ? '骨质疏松' : (bmdT < -1.0 ? '骨量减少' : '正常');
-  var bmdColor = bmdT < -2.5 ? '#f44336' : (bmdT < -1.0 ? '#92400E' : '#4caf50');
+  var bmdGrade = bmdT===null ? '未提供' : (bmdT < -2.5 ? '骨质疏松' : (bmdT < -1.0 ? '骨量减少' : '正常'));
+  var bmdColor = bmdT===null ? '#666666' : (bmdT < -2.5 ? '#f44336' : (bmdT < -1.0 ? '#92400E' : '#4caf50'));
 
   const __g1='<div class="risk-box" style="background:'+hipColor+'1a;border:1px solid '+hipColor+'55;">' +
       '<div style="font-size:42px;font-weight:700;color:'+hipColor+';">'+hipFxProb.toFixed(1)+'%</div>' +
@@ -389,7 +397,7 @@ function calc(){
     '</div>' +
     '<div class="stat-grid">' +
       '<div class="stat-card"><div class="val" style="color:'+majorColor+';">'+majorFxProb.toFixed(1)+'%</div><div class="lbl">主要骨质疏松骨折</div></div>' +
-      '<div class="stat-card"><div class="val" style="color:'+bmdColor+';font-size:16px;">'+bmdGrade+'</div><div class="lbl">BMD T='+bmdT.toFixed(1)+'</div></div>' +
+      '<div class="stat-card"><div class="val" style="color:'+bmdColor+';font-size:16px;">'+bmdGrade+'</div><div class="lbl">BMD T='+(bmdT===null?'—':bmdT.toFixed(1))+'</div></div>' +
       '<div class="stat-card"><div class="val">'+bmi.toFixed(1)+'</div><div class="lbl">BMI</div></div>' +
       '<div class="stat-card"><div class="val">'+baseScore.toFixed(1)+'</div><div class="lbl">风险评分</div></div>' +
     '</div>' +

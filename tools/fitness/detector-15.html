@@ -137,7 +137,7 @@
 
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">圆肩检测（胸小肌紧张度评估，3项测试）</p>
 <div class="input-row"><div><label for="t1">1. 靠墙站立测试（头部贴墙）</label><select id="t1" onchange="calc()" style="font-size:16px;"><option value="0">后脑勺轻松贴墙 (0分)</option><option value="2">勉强贴墙 (2分)</option><option value="3">无法贴墙 (3分)</option></select></div><div><label for="t2">2. 肩部前倾观察</label><select id="t2" onchange="calc()" style="font-size:16px;"><option value="0">肩部正中无前倾 (0分)</option><option value="2">轻度前倾 (2分)</option><option value="3">明显圆肩 (3分)</option></select></div></div>
-<div class="input-row"><div><label for="t3">3. 胸小肌长度测试（仰卧位肩胛骨间距）</label><select id="t3" onchange="calc()" style="font-size:16px;"><option value="0">肩胛骨平贴床面 (0分)</option><option value="2">一侧翘起 (2分)</option><option value="3">双侧明显翘起 (3分)</option></select></div><div><label for="sitHours">每天坐姿时间（小时）</label><input type="number" id="sitHours" value="8" style="font-size:16px;" placeholder="如 8"></div></div>
+<div class="input-row"><div><label for="t3">3. 胸小肌长度测试（仰卧位肩胛骨间距）</label><select id="t3" onchange="calc()" style="font-size:16px;"><option value="0">肩胛骨平贴床面 (0分)</option><option value="2">一侧翘起 (2分)</option><option value="3">双侧明显翘起 (3分)</option></select></div><div><label for="sitHours">每天坐姿时间（小时）</label><input type="number" id="sitHours" value="8" oninput="calc()" min="0" max="24" step="0.1" style="font-size:16px;" placeholder="如 8"></div></div>
 <div class="toolbar"><div id="detector_15Presets"></div><button type="button" class="btn primary" onclick="calc()">检测圆肩</button><button class="btn" type="button" onclick="__detector_15Export()">导出明细 CSV</button><button type="button" class="btn" onclick="ToolBox.copyFromElement('res','tool.copy_ok')">复制结果</button></div>
 <div class="result-box" id="res"></div> <div id="detector_15Table"></div> <div id="detector_15Diff"></div> <div id="detector_15Chart"></div> <div id="detector_15Hist"></div>
   </div>
@@ -227,8 +227,12 @@ function __tbSt(zh,en){return __tbEn()?en:zh;}
 function calc(){
   var total=0;var items=['靠墙站立','肩部前倾','胸小肌长度'];
   for(var i=1;i<=3;i++){total+=+document.getElementById('t'+i).value;}
-  var sit=+document.getElementById('sitHours').value;
-  if(sit>8)total+=1;
+  var sitRaw=String(document.getElementById('sitHours').value==null?'':document.getElementById('sitHours').value).trim();
+  var sitErr='';
+  var sit=0;
+  if(sitRaw===''){sitErr='请填写每天坐姿时间（小时）';}
+  else{sit=Number(sitRaw);if(!isFinite(sit)||sit<0||sit>24)sitErr='坐姿时间须为 0–24 小时';}
+  if(!sitErr&&sit>8)total+=1;
   var status,color,tip,advice;
   if(total===0){status='正常';color='var(--success)';tip='success';advice='体态正常，无明显圆肩。建议保持良好坐姿，定期进行体态检查。';}
   else if(total<=3){status='轻度圆肩';color='var(--warning)';tip='warn';advice='轻度圆肩倾向。建议每天进行胸肌拉伸（门框拉伸）和背部肌肉强化（划船、面拉），每次3组x15次。';}
@@ -237,7 +241,8 @@ function calc(){
   var h='<p>圆肩风险评分：<strong style="font-size:28px;color:'+color+';">'+total+'</strong> / 10</p>';
   h+='<p>检测结论：<span class="grade-tag" style="background:'+color+'20;color:'+color+';">'+status+'</span></p>';
   h+=ToolBox.createTable(['测试项','结果','状态'],rows);
-  if(sit>8)h+='<p style="color:var(--warning);">久坐时间'+sit+'小时，增加圆肩风险</p>';
+  if(!sitErr&&sit>8)h+='<p style="color:var(--warning);">久坐时间'+sit+'小时，增加圆肩风险</p>';
+  if(sitErr)h+='<p style="color:var(--danger);">⚠ '+sitErr+'</p>';
   h+='<div class="tip-box tip-'+tip+'">'+advice+'</div>';
   const __g1=h;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }

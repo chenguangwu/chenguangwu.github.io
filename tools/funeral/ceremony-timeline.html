@@ -355,7 +355,9 @@ function addStep(){
   if(editingId!==null){
     var s=steps.find(function(x){return x.id===editingId;});
     if(s){s.time=time;s.name=name;s.dur=Math.round(dur);s.desc=desc;s.day=day;}
-  }else{
+    else resetEdit();
+  }
+  if(editingId===null){
     steps.push({id:Date.now()+Math.random(), time:time, name:name, dur:Math.round(dur), desc:desc, day:day});
   }
   saveStorage();
@@ -380,6 +382,7 @@ function clearAll(){
   if(steps.length === 0) return;
   if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all stages?":"确认清空所有环节？"))) return;
   steps = [];
+  resetEdit();
   saveStorage();
   render();
   ToolBox.showToast(i18nText());
@@ -390,7 +393,7 @@ function __ceremonyUndoBtn(show){ var b=document.getElementById('ceremony-undo-b
 function undoPreset(){
   var u=null; try{ u=JSON.parse(localStorage.getItem(UNDO_KEY)||'null'); }catch(e){}
   if(!u||!Array.isArray(u)){ ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'No preset to undo':'没有可撤销的预设'),'info'); return; }
-  steps=u; saveStorage(); render(); localStorage.removeItem(UNDO_KEY); __ceremonyUndoBtn(false);
+  steps=u; resetEdit(); saveStorage(); render(); localStorage.removeItem(UNDO_KEY); __ceremonyUndoBtn(false);
   ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Preset undone; previous timeline restored':'已撤销预设，恢复原流程'),'info');
 }
 function loadPreset(){
@@ -402,6 +405,7 @@ function loadPreset(){
     s.id = Date.now() + Math.random();
     return {time:s.time, name:s.name, dur:s.dur, desc:s.desc, id:Date.now() + Math.random()};
   });
+  resetEdit();
   saveStorage();
   render();
   __ceremonyUndoBtn(true);
@@ -442,13 +446,18 @@ function render(){
   function hhmm(abs){var x=((abs%1440)+1440)%1440,h=Math.floor(x/60),m=x%60;return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;}
   function dayLabel(s){var d=Number(s.day)||1;return (d>1?'第'+d+'天 ':'')+hhmm(s.__abs);}
   var totalDur = steps.reduce(function(s,st){return s + st.dur;}, 0);
-  var span = steps.length>0 ? (steps[steps.length-1].__abs + (parseInt(steps[steps.length-1].dur)||0) - steps[0].__abs) : 0;
-  var endLabel = steps.length > 0 ? dayLabel({day:Math.floor((steps[steps.length-1].__abs+steps[steps.length-1].dur)/1440)+1, __abs:steps[steps.length-1].__abs+steps[steps.length-1].dur}) : '--';
+  var maxEnd = steps.length ? Math.max.apply(null, steps.map(function(st){return st.__abs + (parseInt(st.dur)||0);})) : 0;
+  var span = steps.length>0 ? (maxEnd - steps[0].__abs) : 0;
+  var endLabel = steps.length > 0 ? dayLabel({day:Math.floor(maxEnd/1440)+1, __abs:maxEnd}) : '--';
   var warnings=[];
+  var latestEnd = steps.length ? steps[0].__abs + steps[0].dur : 0;
+  var latestStep = steps[0];
   for(var i=1;i<steps.length;i++){
-    var prev=steps[i-1],cur=steps[i],prevEnd=prev.__abs+prev.dur,gap=cur.__abs-prevEnd;
-    if(gap<0)warnings.push('「'+prev.name+'」与「'+cur.name+'」重叠 '+Math.abs(gap)+' 分钟');
-    else if(gap>0)warnings.push('「'+prev.name+'」结束至「'+cur.name+'」开始有 '+gap+' 分钟空档');
+    var cur=steps[i], gap=cur.__abs-latestEnd;
+    if(gap<0)warnings.push('「'+ToolBox.escHtml(latestStep.name)+'」与「'+ToolBox.escHtml(cur.name)+'」重叠 '+Math.abs(gap)+' 分钟');
+    else if(gap>0)warnings.push('「'+ToolBox.escHtml(latestStep.name)+'」结束至「'+ToolBox.escHtml(cur.name)+'」开始有 '+gap+' 分钟空档');
+    var curEnd=cur.__abs+cur.dur;
+    if(curEnd>latestEnd){ latestEnd=curEnd; latestStep=cur; }
   }
   var warnHtml=warnings.length?'<div style="padding:8px 10px;border:1px solid #f59e0b;border-radius:8px;background:#fffbeb;color:#92400e;">⚠ '+warnings.join('；')+'</div>':'<div style="color:var(--text-muted);">无环节重叠或空档</div>';
   document.getElementById('timelineWarn').innerHTML=warnHtml;
@@ -470,7 +479,8 @@ function render(){
 function copyTimeline(){
   if(steps.length === 0){ ToolBox.showToast(i18nText('toast.msg428'), 'warning'); return; }
   var totalDur=steps.reduce(function(s,st){return s+st.dur;},0);
-  var span=steps[steps.length-1].__abs+steps[steps.length-1].dur-steps[0].__abs;
+  var maxEnd=Math.max.apply(null,steps.map(function(st){return st.__abs+st.dur;}));
+  var span=maxEnd-steps[0].__abs;
   var txt = '追悼会时间轴：\n';
   steps.forEach(function(s){
     var d=Number(s.day)||1;
