@@ -601,6 +601,30 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-days-counter.html','utf8');var ok=h.indexOf('小时(按日历天折算)')>=0&&h.indexOf('<div class=\"l\">小时</div>')<0;document.getElementById('__tbProbe').textContent='TDCHOUR '+(ok?'OK':'BAD');"],
   "expect": ["TDCHOUR OK"],
   "ref": "C片 未录入出发/返回时刻，页面却把日历天数直接 ×24 显示为小时、×60 显示分钟，当天往返误显 24 小时。修复后小时/分钟明确标注为按日历天折算的估值；SEO 场景列表移除无对应功能的「时区转换」表述。源码守卫断言；当日往返、跨天行程与英文态标签复核。"
+},
+{
+  "slug": "travel/luggage-size-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf('exportTable(#luggage_size_checkerTable')<0&&h.indexOf(\"ToolBox.downloadText('luggage-size-checker.csv'\")>=0;document.getElementById('__tbProbe').textContent='LCEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["LCEXPORT OK"],
+  "ref": "C片 导出原指向历史记录表、文本截断 80 字符，不导出当前尺寸/重量判定。修复后从当前输入快照 + 当前判定文本生成 CSV 经 downloadText 下载，无有效结果拦截提示；不再导历史摘要。源码守卫断言；多航司、筛选、无结果与中英文导出真机复核。"
+},
+{
+  "slug": "travel/luggage-size",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size.html','utf8');var ok=h.indexOf('exportTable(#luggage_sizeTable')<0&&h.indexOf(\"ToolBox.downloadText('luggage-size.csv'\")>=0;document.getElementById('__tbProbe').textContent='LSEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["LSEXPORT OK"],
+  "ref": "C片 行李箱尺寸对照导出原指向附加历史表，不含当前尺寸规格/三边和/参考规则。修复后导出当前输入快照 + 当前结果文本 CSV；历史记录另由历史入口查看。源码守卫断言；各尺寸规格与参考规则导出完整性真机复核。"
+},
+{
+  "slug": "travel/jet-lag-recovery",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/jet-lag-recovery.html','utf8');var ok=h.indexOf('exportTable(#jet_lag_recoveryTable')<0&&h.indexOf(\"ToolBox.downloadText('jet-lag-recovery.csv'\")>=0;document.getElementById('__tbProbe').textContent='JLEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["JLEXPORT OK"],
+  "ref": "C片 时差恢复导出原调用历史表导出逻辑，可能得到历史摘要或空表。修复后导出当前输入快照 + 当前恢复计划文本 CSV；无有效计划拦截提示。源码守卫断言；完整计划与每日时间表导出、时区/日期标注真机复核。"
+},
+{
+  "slug": "travel/travel-budget-calculator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-budget-calculator.html','utf8');var ok=h.indexOf('exportTable(#travel_budget_calculatorTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-budget-calculator.csv'\")>=0;document.getElementById('__tbProbe').textContent='BDEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["BDEXPORT OK"],
+  "ref": "C片 旅行预算导出原指向历史表，历史为空或与当前不同步时导出内容不反映当前计划。修复后导出当前输入快照 + 当前预算分项/合计文本 CSV；空态明确提示不生成误导明细。源码守卫断言；各费用分项、占比、总额与人数天数导出真机复核。"
 }
 ];
 async function main() {
