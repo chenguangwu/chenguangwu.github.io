@@ -699,6 +699,38 @@ const CASES = [
   "clicks": ["document.getElementById('mt').value='';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='RELEMPTY '+((h.indexOf('请填写有效参数')>=0&&h.indexOf('可用度')<0)?'OK':'BAD:'+h.slice(0,50))"],
   "expect": ["RELEMPTY OK"],
   "ref": "卡「设备可靠性-未填维修时间显示百分百可用」：累计维修时间留空须判缺参、不算固有可用度，不得把缺失当 0 维修时间输出 100%；显式输入 0 仍合法。"
+},
+{
+  "slug": "machinery/runhuaxitongsheji",
+  "clicks": ["document.getElementById('v_n').value='';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='LUBEMPTY '+((h.indexOf('请输入有效参数')>=0&&h.indexOf('摩擦功率')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["LUBEMPTY OK"],
+  "ref": "卡「润滑系统设计-空转速按零计算」：转速留空须判缺参中止，不得当 0 rpm 输出零摩擦功率/零需油量与润滑方式；显式静止 0 属另一工况，缺失不等于零。"
+},
+{
+  "slug": "machinery/runhuayougenghuanzhouqi",
+  "clicks": ["document.getElementById('vTemp').value='';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='OILTEMPEMPTY '+((h.indexOf('请输入有效参数')>=0&&h.indexOf('换油周期')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["OILTEMPEMPTY OK"],
+  "ref": "卡「润滑油周期-空温度按零度计算」：工作温度留空须判缺参清除结论，不得当 0℃ 用放大 181 倍的温度系数输出换油周期；显式输入 0℃ 仍合法。"
+},
+{
+  "slug": "machinery/calc-89",
+  "clicks": ["document.getElementById('v_n').value='';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='CLUTCHEMPTY '+((h.indexOf('请检查输入')>=0&&h.indexOf('功率')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["CLUTCHEMPTY OK"],
+  "ref": "卡「离合器计算-未填转速按零计算功率」：转速留空须判缺参中止，不得当 0 输出零功率及完整结果；显式静止 0 属另一工况。"
+},
+{
+  "slug": "machinery/bearing",
+  "inputs": {"dVal":"45"},
+  "clicks": ["document.getElementById('nVal').value='0';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='BEARZERO '+((h.indexOf('请输入有效的正数')>=0&&h.indexOf('补脂')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["BEARZERO OK"],
+  "ref": "卡「轴承维护-零转速仍给出有限维护周期」：dn 值模型分母依赖转速，n=0 不适用，须拦截并停止输出补脂/换油周期与维护建议，不得由截断兜底成有限周期。"
+},
+{
+  "slug": "machinery/zhujian-bamoxiedu-sheji",
+  "inputs": {"v0":"60"},
+  "clicks": ["document.getElementById('v1').value='0';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='DRAFTNONPOS '+(((h.indexOf('有效正数')>=0||h.indexOf('不能为 0')>=0)&&h.indexOf('尺寸差')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["DRAFTNONPOS OK"],
+  "ref": "卡「铸件拔模斜度-非正尺寸仍计算结果」：高度/外径须为有限正数；负高度仍出角度、外径 0 放大率除零必须拦截并清除设计结果。"
 }
 ];
 
