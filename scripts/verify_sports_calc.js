@@ -91,8 +91,8 @@ const CASES = [
     ref: "SF-N124：峰值男优秀阈值 20→16、女 16→13（对齐说明「男16~20/女13~16 为优秀」）。O2pulse=2880/160=18.00，峰值男→优秀（旧实现 18<20 判良好）。注：默认峰值 17.78 亦为优秀，判别器 A/B 均现「氧脉搏评级：优秀」属盲区，阈值改动以源码 220-231 行直接断言 + 本例数值锁定；expect 仅取 18.00（不在默认 17.78 中），不塞逃生 expect。" },
   // ── SF-N125 安静/亚极量阈值分离（V 批修复）──
   { slug: "sports/yangmaiboxiaolv", inputs: { vo2: "168", hr: "48", phase: "rest", gender: "male", weight: "65" }, // O2pulse=3.50，安静状态
-    expect: ["3.50", "氧脉搏评级：良好"],
-    ref: "SF-N125：安静状态阈值独立为 4/3/2.5（原非峰值与亚极量共用 6/4/2.5）。O2pulse=168/48=3.50，安静状态→良好（旧实现判一般）；默认峰值 17.78→优秀，故「氧脉搏评级：良好」零逃生（A 有且 B 无）。" },
+    expect: ["3.50", "氧脉搏分档：中等(演示)"],
+    ref: "SF-N125 + 本批去临床化：安静状态阈值独立为 4/3/2.5；O2pulse=168/48=3.50，安静状态→中等(演示)。本批起分档标签改为「氧脉搏分档：X(演示)」并标注教学对照、非临床标准；默认峰值 17.78→优秀(演示)，故「中等(演示)」零逃生（A 有且 B 无）。" },
 
   // ── 骑行齿比 ────────────────────────────────────────────────
   {
@@ -2508,6 +2508,31 @@ const CASES = [
     expect: ["STHR OK"],
     ref: "第6批：导出 CSV 明细表补平均心率列与 bpm 单位；未填心率存 null、导出行留空，与真实 0 区分；表头按中英文切换。旧实现导出只有日期/类型/时长/距离/热量，已录入心率未进备份。源码守卫断言。"
   },
+
+  // ── 本批（2026-12-02 sports 第1批）─────────────────────────────
+  // 氧脉搏：固定氧差假设可见 + 分档标注演示、非临床
+  { slug: "sports/yangmaiboxiaolv", inputs: { vo2: "168", hr: "48", phase: "rest", gender: "male", weight: "65" },
+    expect: ["假设 a-vO2diff 5 vol%", "教学演示对照"],
+    ref: "本批：安静状态固定取 a-vO2diff=0.05（5 vol%）反推 SV，SV 卡片须展示该假设值；结果区须出现「教学演示对照、非临床诊断」免责说明。默认峰值态假设为 15 vol%，不含 5 vol% ⇒ 零逃生。" },
+  // 运动统计：示例记录隔离汇总、带标识、可清除
+  { slug: "sports/sports-stats",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/sports-stats.html','utf8');var ok=h.indexOf('sample: false')>=0&&h.indexOf('r.sample = true')>=0&&h.indexOf('const real = records.filter')>=0&&h.indexOf('clearSamples')>=0&&h.indexOf('[示例]')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SAMP '+(ok?'OK':'BAD');"],
+    expect: ["SAMP OK"],
+    ref: "本批：预设示例 sample=true，汇总/分布/趋势只统计 real（!r.sample），列表与导出带「示例」标识，按签名去重并提供 clearSamples 清除入口、保留真实记录。源码守卫断言；真机隔离由 Puppeteer 覆盖。" },
+  // 射箭散布：同圆周示例 σ≈0 但不聚集，补偏靶距离与双向散布
+  { slug: "sports/shejiansanbubanjing", inputs: { data: "2,0\n1,1.732\n-1,1.732\n-2,0\n-1,-1.732\n1,-1.732" },
+    expect: ["0.00", "弹着点偏离靶心"],
+    ref: "本批：6 箭均匀落在半径 2 cm 圆周上，质心(0,0)、各箭 d=2 ⇒ 径向标准差 σ=0.00、偏靶距离 0.00；页面须同时给出偏靶距离与横/竖向散布，避免把 σ≈0 误读为聚集。默认坐标集质心非原点、σ≠0 ⇒ 0.00 零逃生。" },
+  // 瑜伽序列：热身/放松为固定段，不参与难度/重点筛选
+  { slug: "sports/yoga-pose-generator", inputs: { difficulty: "beginner", focus: "strength" },
+    clicks: ["var r=document.getElementById('result').innerHTML;var warm=['猫牛式','山式'].every(function(n){return r.indexOf(n)>=0;});var cool=['婴儿式','摊尸式'].every(function(n){return r.indexOf(n)>=0;});var note=r.indexOf('不参与上方难度/重点筛选')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='YOGEX '+(warm&&cool&&note?'OK':'BAD');"],
+    expect: ["YOGEX OK"],
+    ref: "本批：重点选「力量强化」、难度初级时，主体按条件抽取，但热身固定猫牛式/山式、放松固定婴儿式/摊尸式仍出现；结果区须说明热身/放松为固定编排、不参与筛选。" },
+  // 游泳效率：划次口径（单臂/周期）与蹬壁滑行说明
+  { slug: "sports/swimming-stroke-efficiency",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/swimming-stroke-efficiency.html','utf8');var ok=h.indexOf('单臂')>=0&&h.indexOf('完整周期')>=0&&h.indexOf('蹬壁')>=0&&h.indexOf('含滑行')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SWIM '+(ok?'OK':'BAD');"],
+    expect: ["SWIM OK"],
+    ref: "本批：页面须说明自由泳按单臂、蛙/蝶按完整周期计数，蹬壁滑行不计划水但计入趟距，DPS 为含滑行的平均总行进距离；源码守卫断言。" },
 
 ];
 
