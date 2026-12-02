@@ -323,6 +323,20 @@ const CASES = [
     ref: "第210批：字符串数组 ['a@b.com','hello'] 合并时，仅首个样本有的 format:email 须丢弃（否则启用 format 校验会错误拒绝 hello）。修复前沿用首个样本 ⇒ 含 email ⇒ BAD。"
   },
   {
+    slug: "it/json-schema-generator",
+    inputs: { input: '{"badDate":"2026-02-30","badDt":"2026-01-01T12:30:00","okDate":"2026-02-28","okDt":"2026-01-01T12:30:00Z"}' },
+    clicks: ["generateSchema();var p=lastSchema.properties;var bad=!p.badDate.format&&!p.badDt.format;var okD=p.okDate.format==='date';var okDt=p.okDt.format==='date-time';document.getElementById('__tbProbe').textContent='DATECHK '+((bad&&okD&&okDt)?'OK':'BAD '+JSON.stringify(lastSchema.properties));"],
+    expect: ["DATECHK OK"],
+    ref: "卡89：2026-02-30（非法闰日）与缺时区的 2026-01-01T12:30:00 不得标记 date/date-time；合法日期与带 Z 时区时间戳保留对应 format，确保生成 schema 能接受原样本。",
+  },
+  {
+    slug: "it/json-schema-generator",
+    inputs: { input: '{"Infinity":1,"NaN":"x"}' },
+    clicks: ["generateSchema();var out=document.getElementById('output');var has=!!lastSchema.properties.Infinity;var danger=/无效值/.test(out.textContent);document.getElementById('__tbProbe').textContent='INFKEY '+((has&&!danger)?'OK':'BAD');"],
+    expect: ["INFKEY OK"],
+    ref: "卡90：键名 Infinity/NaN 是合法属性名，不得被当数值文本扫描出无效值错误；输出、树视图与可复制数据状态一致。",
+  },
+  {
     slug: "it/matrix-transpose",
     inputs: { rows: "3", cols: "2", a0: "1", a1: "2", a2: "3", a3: "4", a4: "5", a5: "6" },
     clicks: ["calculate();var t=String(document.getElementById('inputArea').innerHTML);document.getElementById('__tbProbe').textContent='MX218 '+(((typeof __builtRows!=='undefined')&&__builtRows===3&&__builtCols===2&&t.indexOf('3'+String.fromCharCode(215)+'2')>=0)?'OK':'BAD');"],
@@ -1082,6 +1096,12 @@ const CASES = [
     clicks: ["var o={a:[1,2,3,4,5]},e={a:[]};var ps=['$.a[99::-1]','$.a[:-99:-1]','$.a[-99::-1]','$.a[4:0:-1]','$.a[0:5:-1]','$.a[::-2]'];var rs=[];for(var i=0;i<ps.length;i++){rs.push(jsonPath(o,ps[i]).join(','));}rs.push(jsonPath(e,'$.a[::-1]').join(','));document.getElementById('__tbProbe').textContent='JP='+rs.join('|');"],
     expect: ["JP=5,4,3,2,1|5,4,3,2,1||5,4,3,2||5,3,1|"],
     ref: "IT-N489 复核重做：负步长切片的越界与省略边界。旧实现正负步长共用夹在 [0,len] 的 norm()，[99::-1] 起点未夹紧导致首项 undefined、[:-99:-1] 丢首项、[-99::-1] 多返一项。现负步长按方向夹在 [-1,len-1]：99→4、-99→-1、省略 start→len-1、省略 end→-1。七组结果（含空数组与 -2 步长）一次断言，默认 path 不产生该串。"
+  },
+  {
+    slug: "it/json-path",
+    clicks: ["var o=[{x:1},{x:2},{x:'1'}];var r={eq:jsonPath(o,'$[?(@.x == 1)]').length,ne:jsonPath(o,'$[?(@.x != 1)]').length,seq:jsonPath(o,'$[?(@.x === 1)]').length,sne:jsonPath(o,'$[?(@.x !== 1)]').length};document.getElementById('__tbProbe').textContent='CMP='+r.eq+'/'+r.ne+'/'+r.seq+'/'+r.sne;"],
+    expect: ["CMP=2/1/1/2"],
+    ref: "卡88：== 宽松匹配数字 1 与字符串 '1'（2 条），!= 取余 1 条；=== 严格只匹配数字 1（1 条），!== 取余 2 条。",
   },
   {
     slug: "it/math-evaluator",
@@ -7773,6 +7793,13 @@ const CASES = [
        + "广播地址 = 169100560 + (2^6−1) = 169100623 ⇒ 10.20.30.63；"
        + "可用主机 = 2^6 − 2 = 62；首/末可用主机 = 10.20.30.1 / 10.20.30.62；"
        + "通配符 = 0.0.0.63。默认态 192.168.1.1/24 为 255.255.255.0 / 192.168.1.255 / 254，三条均不命中。",
+  },
+  {
+    slug: "it/ip-calculator",
+    inputs: { ipv6Input: "2001:db8::1/64" },
+    clicks: ["calculateV6()"],
+    expect: ["网络地址", "2001:db8::", "地址总数", "18446744073709551616"],
+    ref: "卡86/87：/64 网络地址应还原为 2001:db8::（高低 64 位正确拼接，不丢低位）；地址总数 2^64 正常计算，不再因 BigInt('1e20') 抛错被 catch 误判为无效 IPv6。",
   },
   {
     slug: "it/ip-calculator",
