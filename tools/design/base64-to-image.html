@@ -400,14 +400,14 @@ function downloadImg(){
   a.click();
 }
 function __b64FallbackCopy(text){
-  try{
-    var ta=document.getElementById('dataUrlOut');
-    if(ta){ ta.style.display='block'; ta.focus(); ta.select(); }
-    var ok=document.execCommand('copy');
-    if(ok){ __b64Hint(__b64Msg('已复制 Data URL','Data URL copied'),false); return; }
-  }catch(e){}
-  var ta2=document.getElementById('dataUrlOut');
-  if(ta2){ ta2.style.display='block'; ta2.focus(); ta2.select(); }
+  var ta=document.getElementById('dataUrlOut');
+  // 回退前先把本次要复制的原始文本写回文本框：若复制发起后输入被修改、结果框已被清空，
+  // 不能只聚焦/选中一个空框，否则手动复制拿不到原始 Data URL。
+  if(ta){ ta.style.display='block'; ta.value=text; ta.focus(); ta.select(); }
+  var ok=false;
+  try{ ok=!!document.execCommand('copy'); }catch(e){ ok=false; }
+  if(ok){ __b64Hint(__b64Msg('已复制 Data URL','Data URL copied'),false); return; }
+  if(ta){ ta.focus(); ta.select(); }
   __b64Hint(__b64Msg('复制失败：浏览器拒绝访问剪贴板。下方 Data URL 已全选，请按 Ctrl/Cmd+C 手动复制。','Copy failed: clipboard access was denied. The Data URL below is selected—press Ctrl/Cmd+C to copy manually.'),true);
 }
 function copyResult(){
@@ -621,6 +621,10 @@ function __base64_to_imageExtras(){
     rec[rk]=res;
     rec.__tbScore=__base64_to_imageScore(res);
     TBKit.history.record(rec);
+    // 本地历史写入失败（如 localStorage 配额超限）时给出非阻塞提示；不影响本次转换结果。
+    if(TBKit.history && TBKit.history._lastWriteError){
+      __b64Hint(__b64Msg('本地历史因存储空间不足未能保存；本次转换结果不受影响。','Local history could not be saved due to limited storage; the conversion result is unaffected.'),false);
+    }
     __base64_to_imageRender(keys,rk,en);
 }
 function __base64_to_imageExport(){

@@ -4405,6 +4405,30 @@ const CASES = [
   "expect": ["MATKB OK"],
   "ref": "本卡：关闭态详情框/遮罩 visibility:hidden（内部按钮移出 Tab 序）；关闭时清除复制回退 textarea；模态打开时回退文本框纳入 Tab 圈闭，避免焦点落在不可见面板或脱出模态。探针读源码 CSS/JS 位点，默认态无新逻辑串 ⇒ 零逃生。"
 },
+{
+  "slug": "design/web-audio-metronome",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/web-audio-metronome.html','utf8');var ok=h.indexOf('let visualGen=0')>=0&&h.indexOf('g===visualGen')>=0&&h.indexOf('visualGen++')>=0;document.getElementById('__tbProbe').textContent='METGEN '+(ok?'OK':'BAD');})();"],
+  "expect": ["METGEN OK"],
+  "ref": "本卡：切拍号/重启/停止时须作废旧拍排队的视觉高亮回调，避免旧 setTimeout 在新拍之后覆盖新高亮。修复用 visualGen 代次令牌：回调捕获代次、触发时比对，重启/停止递增。探针读源码位点，默认态无新逻辑串 ⇒ 零逃生。"
+},
+{
+  "slug": "design/svg-viewer",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/svg-viewer.html','utf8');var ok=h.indexOf('var masked=src.replace')>=0&&h.indexOf('(?:[a-zA-Z]')>=0&&h.indexOf(\"split(':').pop()\")>=0;document.getElementById('__tbProbe').textContent='SVGCOMM '+(ok?'OK':'BAD');})();"],
+  "expect": ["SVGCOMM OK"],
+  "ref": "本卡：① 扫描前屏蔽 XML 注释，注释内假 </svg> 不参与嵌套配对；② 提取正则兼容带命名空间前缀的根（如 <s:svg/>）；③ 根节点名校验按本地名（去掉前缀）比对 svg。探针读源码位点，默认态无新逻辑串 ⇒ 零逃生。"
+},
+{
+  "slug": "design/base64-to-image",
+  "clicks": ["(function(){var kit=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'js/tool-kit.js','utf8');var page=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/base64-to-image.html','utf8');var ok=kit.indexOf('history._lastWriteError')>=0&&page.indexOf('_lastWriteError')>=0;document.getElementById('__tbProbe').textContent='B64HIST '+(ok?'OK':'BAD');})();"],
+  "expect": ["B64HIST OK"],
+  "ref": "本卡：共享 history.record 捕获 localStorage 写入异常到非破坏字段 _lastWriteError（成功清空），页面在记录后据该字段给出历史未持久化的非阻塞提示；转换主流程不被打断。探针读 kit 与页面源码位点，默认态无新逻辑串 ⇒ 零逃生。"
+},
+{
+  "slug": "design/base64-to-image",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/base64-to-image.html','utf8');var fb=h.indexOf('function __b64FallbackCopy(text)')>=0;var writes=h.indexOf('ta.value=text')>=0;var legacy=h.indexOf('document.execCommand(\\'copy\\')')>=0;document.getElementById('__tbProbe').textContent='B64CPY '+(fb&&writes&&legacy?'OK':'BAD');})();"],
+  "expect": ["B64CPY OK"],
+  "ref": "本卡：剪贴板 Promise 拒绝或旧式复制失败时，回退须先把原始 Data URL 写回文本框再选中（不能在结果框被清空后选中空框）；execCommand 成功才报已复制，失败走手动复制提示。探针读源码位点，默认态无新逻辑串 ⇒ 零逃生。"
+},
 { slug:"design/generator-34", inputs:{"slides":"","minutes":"","points":"","fontSize":""}, expect:["Enter Slide count; previous results cleared."], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）：改为逐项校验，首个空项给出明确提示并清空旧结果" },
 { slug:"design/photo-storage-calculator", inputs:{"count":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"design/photo-storage-calculator",
