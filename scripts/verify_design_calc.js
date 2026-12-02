@@ -378,6 +378,12 @@ function p1BatchStaticChecks() {
   const bar = rd("tools/design/progress-bar-generator.html");
   const particle = rd("tools/design/particle-effect-generator.html");
   const ifc = rd("tools/design/image-format-converter.html");
+  const expo = rd("tools/design/exposure-triangle-calculator.html");
+  const grad = rd("tools/design/gradient.html");
+  const print = rd("tools/design/photo-print-size.html");
+  const shade = rd("tools/design/color-shade-generator.html");
+  const pstore = rd("tools/design/photo-storage-calculator.html");
+  const ctconv = rd("tools/design/color-temperature-converter.html");
   return [
     { name: "P1 加载点速度按 0.1 步长校验", ok: /speedStepOff/.test(dots) && /0\.1 秒的整数倍/.test(dots) },
     { name: "P1 旋转器速度按 0.1 步长校验", ok: /speedStepOff/.test(spin) && /0\.1 秒的整数倍/.test(spin) },
@@ -395,6 +401,13 @@ function p1BatchStaticChecks() {
     { name: "P1 进度条预览条纹关键帧两层定位与导出一致", ok: /pbStripes\{from\{background-position:0 0, 0 0;\}/.test(bar) },
     { name: "P1 粒子数量下调立即裁剪", ok: /while \(particles\.length > opts\.count\) particles\.pop\(\)/.test(particle) },
     { name: "P1 格式转换汇总同时报告失败与回退计数", ok: /msgParts\.join\(' '\)/.test(ifc) && /id="alphaBg"[^>]*onchange="invalidateResults\(\)"/.test(ifc) },
+    { name: "P1 曝光档位未知不静默回退首档", ok: /__curIdx\(\)\{[\s\S]*?strictIdxOfNum/.test(expo) && /c\.a<0\|\|c\.s<0\|\|c\.i<0/.test(expo) },
+    { name: "P1 渐变语言切换重建预设与色标名称", ok: /toolbox:langchange[\s\S]*?renderStops\(\)[\s\S]*?initPresets\(\)/.test(grad) },
+    { name: "P1 打印留白按放大/缩小区分文案", ok: /fit\.enlarge\?'放大至':'缩至'/.test(print) },
+    { name: "P1 色卡色块为块级带宽度", ok: /shade-swatch\{display:block;width:100%;/.test(shade) },
+    { name: "P1 存储数量输入不再限 min=1 且非法不写历史", ok: !/id="count"[^>]*min="1"/.test(pstore) && /__photoCount\(\)===null\) return;/.test(pstore) },
+    { name: "P1 色温 RGB 括号必须成对", ok: ctconv.includes("const bare=raw.match") && ctconv.includes("const wrapped=raw.match") && !ctconv.includes("(?:rgb\\(") },
+    { name: "P1 生成新配色后刷新预设/收藏当前标记", ok: /updateFavBtn\(\);[\s\S]*?renderPresets\(\);[\s\S]*?renderFavorites\(\);/.test(pal) },
   ];
 }
 
