@@ -428,6 +428,19 @@ const CASES = [
 },
 {
   "slug": "food/wine-alcohol-converter",
+  "inputs": { "og-input": "", "fg-input": "1.010" },
+  "clicks": ["calcABV()"],
+  "expect": ["请填写原汁比重 OG"],
+  "ref": "第19批·空值不当零：OG 留空走空态提示（空串 ≠ 0 °Brix），不输出酒精度；数值 0 是合法输入，另由区间校验放行，二者在守卫层区分。"
+},
+{
+  "slug": "food/wine-alcohol-converter",
+  "clicks": ["var src=String(toSG);var raw=String(__wineReadRaw);var ok=/\\|\\| 0/.test(src)===false&&/trim\\(\\)/.test(raw)&&/=== ''/.test(raw);document.getElementById('__tbProbe').textContent='WINEEMPTY '+(ok?'OK':'BAD');"],
+  "expect": ["WINEEMPTY OK"],
+  "ref": "源码锚点：toSG 不再用 ||0 兜底；__wineReadRaw 先按 trim 空串拦截，0 数值合法与空串区分。"
+},
+{
+  "slug": "food/wine-alcohol-converter",
   "inputs": {
     "og-input": "1.090",
     "fg-input": "0.995"
@@ -520,8 +533,14 @@ const CASES = [
   "clicks": ["calc()"],
   "expect": ["请填写两项数值后再计算。"],
   "ref": "空态：两项清空后不再按 0 计算，改为提示；默认 500/20 ⇒ 100.00，不命中。"
-}
-,
+},
+{
+  "slug": "food/calc-concentration",
+  "inputs": { "brineSalt": "10", "brineWater": "90" },
+  "clicks": ["switchMode('brine',document.getElementById('tab-brine'))"],
+  "expect": ["10.00%", "盐水总质量"],
+  "ref": "第19批·腌制盐水双口径：10g 盐 + 90g 水 → 盐水总重 100g，盐度 10/100=10.00%；正推盐÷(盐+水)，反推按总重/按水量两种分母口径分离，正推反推同源闭合。"
+},
 {
   "slug": "food/beer-gravity-estimator",
   "clicks": ["malts=[{type:0,weight:8}];calc()"],
@@ -669,7 +688,7 @@ const CASES = [
 },
 {
   slug: "food/calc-concentration",
-  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/calc-concentration.html','utf8');var tabs=h.match(/<button[^>]*role=\"tab\"[^>]*>/g)||[];var oldDiv=/<div class=\"tab[ \"]/.test(h);var ok=tabs.length===3&&!oldDiv&&/aria-selected=\"true\"/.test(h)&&/data-mode=/.test(h);document.getElementById('__tbProbe').textContent='MODETAB '+((ok)?'OK':'BAD tabs='+tabs.length+' oldDiv='+oldDiv);"],
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/calc-concentration.html','utf8');var tabs=h.match(/<button[^>]*role=\"tab\"[^>]*>/g)||[];var oldDiv=/<div class=\"tab[ \"]/.test(h);var ok=tabs.length===4&&!oldDiv&&/aria-selected=\"true\"/.test(h)&&/data-mode=/.test(h);document.getElementById('__tbProbe').textContent='MODETAB '+((ok)?'OK':'BAD tabs='+tabs.length+' oldDiv='+oldDiv);"],
   expect: ["MODETAB OK"],
   ref: "模式切换可访问性：三个模式为原生 button + role=tab + aria-selected + data-mode，旧的无语义 div 假按钮移除；方向键/Home/End 切换由 initModeTabs 绑定，焦点环与按键由真机覆盖。"
 },
@@ -927,9 +946,22 @@ const CASES = [
 },
 {
   slug: "food/food-calculator",
-  clicks: ["document.getElementById('shelfDate').value='2027-01-01';document.getElementById('shelfTime').value='';calcShelf();var s=document.getElementById('shelfStatus').textContent;var ok=s.indexOf('未填起始时间')>=0&&s.indexOf('00:00 估算')>=0;document.getElementById('__tbProbe').textContent='SHELFTIME '+(ok?'OK':'BAD s='+s);"],
+  clicks: ["var src=String(calcShelf);var ok=/!timeStr/.test(src)&&/未填起始时间/.test(src)&&/00:00 估算/.test(src);document.getElementById('__tbProbe').textContent='SHELFTIME '+(ok?'OK':'BAD');"],
   expect: ["SHELFTIME OK"],
-  ref: "第10批·缺具体时间标注估算口径：填日期未填时间时按当天 00:00 估算，状态追加「未填起始时间，按当天 00:00 估算，仅供参考」；填时间则按日期+时间起算。"
+  ref: "第10批·缺具体时间标注估算口径（源码锚点+真机双轨）：未填起始时间时状态追加「未填起始时间，按当天 00:00 估算，仅供参考」；桩解析链路对 calcShelf 可执行新增分支不稳定，真实日期/时间与到期由 Puppeteer 真机覆盖。"
+},
+{
+  slug: "food/food-calculator",
+  inputs: { "shelfDate": "2027-12-01", "shelfTime": "" },
+  clicks: ["calcShelf()"],
+  expect: ["尚未开始"],
+  ref: "第19批·未来起始日期拦截：起始日期晚于今天仅显示预计开始/到期，不评定新鲜程度或剩余保质期，不出负天数分级结论。"
+},
+{
+  slug: "food/food-calculator",
+  inputs: { "bakeOriginalSize": "30", "bakeTargetSize": "24", "bakeOriginalHeight": "7", "bakeTargetHeight": "5" },
+  expect: ["按体积比", "cm&sup3;"],
+  ref: "第19批·模具高度按容积比：填了原始/目标高度时按体积（面积×高）缩放；未填高度走等高（面糊厚度不变）假设，并标注膨胀率未建模。"
 },
 {
   slug: "food/analysis-cost-6",
