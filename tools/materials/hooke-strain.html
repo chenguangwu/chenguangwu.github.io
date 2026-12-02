@@ -112,7 +112,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">胡克定律应变：应变 ε = 应力 σ ÷ 弹性模量 E（无量纲）；联动卡：百分比应变 = ε×100（%）、微应变 = ε×10⁶（με）、应力 MPa 口径 = σ÷10⁶。校验：σ、E 两项非空合法数值守卫，E=0 时除零落兜底。判据：无固定分级，ε 与 σ 严格线性、与 E 成反比；比较不同应力时保持 E 不变，拉应力为正、压应力为负（压应变为负 ε）。公式仅在线弹性段成立。</div>
+      <div class="formula-eq">胡克定律应变：应变 ε = 应力 σ ÷ 弹性模量 E（无量纲）；联动卡：百分比应变 = ε×100（%）、微应变 = ε×10⁶（με）、应力 MPa 口径 = σ÷10⁶。校验：σ、E 两项必填；应力可为 0 或负值（负号表示压缩），弹性模量 E 须为有限正数，E=0 或负值时停止并清明细。判据：无固定分级，ε 与 σ 线性、与 E 成反比；拉应力为正、压应力为负（压应变为负 ε）。公式仅在线弹性小变形段成立。</div></div>
       <div class="formula-desc">线弹性范围内，应变等于应力除以弹性模量。压应力给出负应变；比较不同应力大小时弹性模量 E 保持不变，可另选不同材料的模量作对照。</div>
     </div>
 
@@ -230,7 +230,7 @@ function __tbInputGuardCore(_ids,_labels){
     return __msg;
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"E": "弹性模量 (Pa)"};
+  var __D={}; // E 由主计算要求正数，避免仅提示“分母为0”
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -260,9 +260,11 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __isEn(){return !!(typeof TBKit!=="undefined"&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 function calcTool(){
               var __ig=__tbInputGuard(['s', 'E'],["应力 (Pa)", "弹性模量 (Pa)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const s = num('s'), E = num('E');
+            if(!(E>0)){ToolBox.setResult('result','<div class="info-box" style="color:var(--danger);">'+(__isEn()?'Elastic modulus E must be a finite positive value; zero or negative E is outside the linear-elastic model.':'弹性模量 E 须为有限正数；零或负值不符合线弹性材料模型。')+'</div>');return;}
             const eps = s / E;
             const __g2=dataGrid([
                 [eps.toFixed(5), '应变 ε'],
@@ -283,6 +285,7 @@ function __hooke_strainExtras(){
     var s = num('s'), E = num('E');
     var eps = s / E;
     if (!isFinite(__hooke_strainNum('s')) || !isFinite(__hooke_strainNum('E'))) return;
+    if (!(E>0)){var __t=document.getElementById('hooke_strainTable');if(__t)__t.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#hooke_strainTable',{
         head: en?['Item','Value']:['项目','数值'],
