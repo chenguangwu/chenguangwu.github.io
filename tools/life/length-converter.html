@@ -308,9 +308,12 @@ function convert(){
   }
   const meters = v * factors[from];
   const __targets = Object.keys(factors).filter(k => k !== from);
-  const __overflow = !isFinite(meters) || __targets.some(k => !isFinite(meters / factors[k]));
+  // 同时拦截上溢（Infinity）与下溢：非零输入经浮点乘法/除法塌成 0 时也提示，避免有限非零值被静默显示为 0。
+  const __overflow = !isFinite(meters) || __targets.some(k => !isFinite(meters / factors[k]))
+    || (v !== 0 && meters === 0)
+    || __targets.some(k => meters !== 0 && factors[k] !== 0 && meters / factors[k] === 0);
   if(__overflow){
-    const __ovMsg = (typeof TBKit!=='undefined'&&TBKit.util.isEn()) ? 'The value is outside the representable range; reduce it or use a smaller source unit.' : '输入的数值超出可表示范围，请减小数值或改用更小的源单位。';
+    const __ovMsg = (typeof TBKit!=='undefined'&&TBKit.util.isEn()) ? 'The value is outside the representable range (overflow or underflow); reduce it or use a different unit.' : '输入的数值超出可表示精度（上溢或下溢），请减小数值或改用其他单位。';
     document.getElementById('resultBox').innerHTML = '<p style="color:var(--danger);">⚠ ' + __ovMsg + '</p>';
     const __refBox = document.getElementById('__charRefBox'); if(__refBox) __refBox.innerHTML = '';
     return;
@@ -346,7 +349,8 @@ function swap(){
   fromEl.value = to;
   toEl.value = from;
   if(isFinite(raw) && from !== to){
-    inputEl.value = fmt(raw * factors[from] / factors[to]);
+    // 交换时保留浮点全精度原值写回，不经过 fmt() 的有效数字截断，避免多次往返损失原值。
+    inputEl.value = String(raw * factors[from] / factors[to]);
   }
   convert();
   document.getElementById('resultBox').scrollIntoView({behavior:'smooth'});
@@ -649,7 +653,7 @@ else document.addEventListener('DOMContentLoaded', __length_converterBoot);
       }
       if(best){
         var ratio=base/best.v;
-        if(ratio>=0.1&&ratio<=10){
+        if(ratio>=0.5&&ratio<=2){
           html+='<p style="font-weight:600;color:var(--primary);">💡 ≈ '+best[en?'en':'zh']+' ('+best.d+' '+bname+')</p>';
         } else if(ratio>1e6){
           html+='<p style="font-weight:600;color:var(--primary);">💡 '+(en?'Far larger than ':'远大于 ')+best[en?'en':'zh']+(en?' (about '+fmt(ratio)+'×; order-of-magnitude only)':'（约 '+fmt(ratio)+' 倍；仅作数量级比较，不表示近似相等）')+'</p>';

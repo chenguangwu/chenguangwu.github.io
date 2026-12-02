@@ -3677,7 +3677,7 @@ const CASES = [
   },
   {
     slug: "life/length-converter",
-    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/life/length-converter.html','utf8');document.getElementById('__tbProbe').textContent='LENZ '+((src.indexOf('Zero length is not compared')>=0&&src.indexOf('else if(v===0)')>=0&&src.indexOf('ratio>=0.1&&ratio<=10')>=0)?'OK':'BAD');"],
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/life/length-converter.html','utf8');document.getElementById('__tbProbe').textContent='LENZ '+((src.indexOf('Zero length is not compared')>=0&&src.indexOf('else if(v===0)')>=0&&src.indexOf('ratio>=0.5&&ratio<=2')>=0)?'OK':'BAD');"],
     expect: ["LENZ OK"],
     ref: "第908批：0 长度不再匹配银行卡厚度，零值单独说明；远离参照时改显示最近参照倍数，仅 0.1–10 倍内使用约等号。"
   },
@@ -4990,8 +4990,8 @@ const CASES = [
 {
   slug: "life/length-converter",
   inputs: { inputVal: "1e308", fromUnit: "km" },
-  expect: ["输入的数值超出可表示范围，请减小数值或改用更小的源单位。"],
-  ref: "第962批：1e308 千米转纳米溢出；现按目标单位逐一检查有限性并明确提示。默认输入不含该提示 ⇒ 强判别。"
+  expect: ["超出可表示精度（上溢或下溢）"],
+  ref: "第962批：1e308 千米转纳米溢出；现按目标单位逐一检查有限性并拦截上溢/下溢为 0，明确提示。默认输入不含该提示 ⇒ 强判别。"
 },
 // ── life 第1批（2026-12-01）：午夜区分 / 百分比溢出 / 空日期换算 / 重量下溢 / 工作时段无效分类 ──
 {
@@ -5178,6 +5178,24 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/length-converter.html','utf8');var ok=h.indexOf('um: 1e-6')>=0&&h.indexOf(\"value=\\\"um\\\"\")>=0&&h.indexOf('um\": 1e-6')>=0;document.getElementById('__tbProbe').textContent='LENUM '+(ok?'OK':'BAD');"],
   expect: ["LENUM OK"],
   ref: "C片 结果说明声称支持微米但控件无微米：factors/names/双下拉/感知表补 μm（1e-6 m）全路径支持。源码守卫断言；微米与其他单位换算、导出及语言态复核。"
+},
+{
+  slug: "life/length-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/length-converter.html','utf8');var ok=h.indexOf('ratio>=0.5&&ratio<=2')>=0&&h.indexOf('ratio>=0.1&&ratio<=10')<0;document.getElementById('__tbProbe').textContent='LENSENSE '+(ok?'OK':'BAD');"],
+  expect: ["LENSENSE OK"],
+  ref: "C片 尺度感知把十倍差距写成近似相等：旧版比值 0.1–10 即标「≈」。修复后仅 0.5–2 倍用近似等号，其余按最近参照并标注倍数/分数。源码守卫断言；临界比值、参照中点、极大极小与正负零复核。"
+},
+{
+  slug: "life/length-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/length-converter.html','utf8');var ok=h.indexOf('v !== 0 && meters === 0')>=0&&h.indexOf('meters !== 0 && factors[k] !== 0 && meters / factors[k] === 0')>=0;document.getElementById('__tbProbe').textContent='LENUNDER '+(ok?'OK':'BAD');"],
+  expect: ["LENUNDER OK"],
+  ref: "C片 极小非零值中间换算下溢成零：旧版只查 Infinity，非零输入浮点下溢为 0 仍显示。修复后换算同时拦截乘法/除法下溢为 0，超精度给提示。源码守卫断言；同单位、极小非零、科学计数法、零值与导出复核。"
+},
+{
+  slug: "life/length-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/length-converter.html','utf8');var ok=h.indexOf('String(raw * factors[from] / factors[to])')>=0&&h.indexOf('fmt(raw * factors[from] / factors[to])')<0;document.getElementById('__tbProbe').textContent='LENSWAP '+(ok?'OK':'BAD');"],
+  expect: ["LENSWAP OK"],
+  ref: "C片 交换单位时把截断后的格式化结果写回输入，多次往返损失原值。修复后交换写回浮点全精度原值，不经 fmt() 有效数字截断。源码守卫断言；大数、小数与多次往返复核。"
 },
 {
   slug: "life/age-calculator",
