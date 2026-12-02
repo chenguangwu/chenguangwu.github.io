@@ -5109,9 +5109,21 @@ const CASES = [
   },
   {
     slug: "it/ascii-table",
-    clicks: ["showDetail(128);var d=document.getElementById('detail').innerHTML;document.getElementById('__tbProbe').textContent='C1NOTE '+((d.indexOf('C1')>=0&&d.indexOf('兼容规则')>=0&&d.indexOf('U+0080')>=0)?'OK':'BAD');"],
+    clicks: ["showDetail(128);var d=document.getElementById('detail').innerHTML;document.getElementById('__tbProbe').textContent='C1NOTE '+((d.indexOf('C1')>=0&&d.indexOf('兼容规则')>=0&&d.indexOf('U+20AC')>=0)?'OK':'BAD');"],
     expect: ["C1NOTE OK"],
     ref: "C1 控制字符（128–159）详情须提示 HTML 数字字符引用按兼容规则可能映射到其他字符，并非无损对应 U+0080 等控制码位；可打印字符不挂该提示。",
+  },
+  {
+    slug: "it/ascii-table",
+    clicks: ["showDetail(128);var d=document.getElementById('detail').innerHTML;document.getElementById('__tbProbe').textContent='REF128 '+((d.indexOf('U+20AC')>=0&&d.indexOf('€')>=0)?'OK':'BAD');"],
+    expect: ["REF128 OK"],
+    ref: "HTML 数字字符引用 &#128; 在浏览器解析时按 Windows-1252 兼容规则映射为欧元符号，详情须给出实际解析结果 U+20AC（€），不能只说“可能映射”。",
+  },
+  {
+    slug: "it/ascii-table",
+    clicks: ["showDetail(0);var d=document.getElementById('detail').innerHTML;document.getElementById('__tbProbe').textContent='REF0 '+(d.indexOf('U+FFFD')>=0?'OK':'BAD');"],
+    expect: ["REF0 OK"],
+    ref: "&#0; 在 HTML 解析时被替换为 U+FFFD 替换字符；详情须显示实际解析码位，避免把数字引用误称为无损码位。",
   },
   {
     slug: "it/ascii-tree-generator",
