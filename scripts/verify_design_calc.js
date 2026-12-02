@@ -3582,6 +3582,12 @@ const CASES = [
   ref: "D-N53：旧实现负 blur 原样拼进 text-shadow 使整条声明失效；修复后 blur 必须为 0..50 有限数，非法清空输出。探针在输出为空时写哨兵 ⇒ BLURGUARD OK，旧实现非空不写。默认 blur=4 不含 ⇒ 强判别。",
 },
 {
+  slug: "design/text-shadow-generator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/text-shadow-generator.html','utf8');var clamp=h.indexOf('Math.min(50,Math.max(0,Number(l.blur)')>=0;var range=h.indexOf('l.x<-50||l.x>50||l.y<-50||l.y>50')>=0;var sync=h.indexOf('function stSyncLayerRow0')>=0&&h.indexOf('stSyncLayerRow0();')>=0;stLayers=[{x:2,y:2,blur:4,color:'#000000'},{x:51,y:2,blur:4,color:'#000000'}];document.getElementById('x').value='2';document.getElementById('y').value='2';document.getElementById('blur').value='4';generate();var bad=document.getElementById('cssOutput').value==='';document.getElementById('__tbProbe').textContent='STSH '+(bad?'B':'-')+(clamp?'G':'-')+(range?'R':'-')+(sync?'S':'-');"],
+  expect: ["STSH BGRS"],
+  ref: "第38批复核：① 运行时第 2 层 X=51 超出 -50–50 必须拒绝并清空旧 CSS（旧校验只查有限数不查范围）；② 源码 stPreset 载入预设时把 blur 钳制到 0–50（glow 第 3 层 60 不再被拒）；③ 层校验谓词含 x/y 越界范围；④ 主控件改值后经 stSyncLayerRow0 回写首层编辑行控件。桩 DOM 不渲染 innerHTML 子元素，②④以源码位点断言，真机交互由既有 928 用例覆盖。",
+},
+{
   slug: "design/flexbox-generator",
   inputs: { gap: "-10" },
   expect: ["间距需为 0 或更大的数字，请检查输入。"],
