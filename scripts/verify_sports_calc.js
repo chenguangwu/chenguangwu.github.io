@@ -24,6 +24,8 @@ const CASES = [
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { tpm: "-1" }, expect: ["统计数据不能为负数"], ref: "负三分命中数不得生成命中率。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { fgm: "1.5" }, expect: ["单场次数须为非负整数"], ref: "半次投篮命中不得生成命中率；次数字段只接受非负整数。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { ast: "2.5" }, expect: ["单场次数须为非负整数"], ref: "助攻等可选计数字段同样不接受小数。" },
+  { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { ast: "-3" }, expect: ["单场次数须为非负整数"], ref: "负助攻同样拦截，不得参与比赛评分。" },
+  { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { opptrb: "-2" }, expect: ["单场次数须为非负整数"], ref: "负对手篮板同样拦截，不得产生不合理篮板率。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { fgm: "4", fga: "10", tpm: "0", tpa: "0", ftm: "0", fta: "0" },
     expect: ["-0.065 百分点"], ref: "命中率 0.400 低于基准 0.465，差值须保留负号（-0.065 百分点、-14.0%），不得取绝对值显示 0.065。默认 8/18=0.444 不命中 -0.065。" },
   { slug: "sports/yangmaiboxiaolv", inputs: { vo2: "2800", hr: "160", weight: "0" },
@@ -136,6 +138,12 @@ const CASES = [
     expect: ["4.00 齿比", "8.42", "45.5", "105.5"],
     ref: "去默认化：齿比 = 52/13 = 4.00；每圈距离 = 2.105×4 = 8.42 m；90rpm 速度 = 8.42×90×60/1000 = 45.5 km/h；齿轮英寸 = 8.42/0.0254/π ≈ 105.5。默认 50/11 → 4.55 / 9.57 / 51.7 / 119.9",
   },
+  { slug: "sports/calculator-calc-9", inputs: { chainring: "52", cog: "13", circ: "2.105", cadence: "-90" },
+    expect: ["踏频须为非负值"], ref: "负踏频不得输出负速度。" },
+  { slug: "sports/calculator-calc-9", inputs: { chainring: "52", cog: "13", circ: "2.105", targetSpeed: "-5" },
+    expect: ["目标速度须大于 0"], ref: "负目标速度须报错，不再仅显示横线当作缺失。" },
+  { slug: "sports/calculator-calc-9", inputs: { chainring: "52.5", cog: "13", circ: "2.105" },
+    expect: ["正整数齿数"], ref: "牙盘/飞轮齿数不接受小数。" },
 
   // ── 坡度百分比 ──────────────────────────────────────────────
   {
@@ -799,6 +807,10 @@ const CASES = [
     inputs: { match: "5", win: "8" },
     expect: ["⚠ 获胜场次 8 > 总场次 5"],
     ref: "SF-N77（胜场>场次）：5 场却录 8 胜，原实现胜率 160%。现校验 win<=match 并回显两侧值。默认 5/3 不命中 ⇒ 零逃生。"
+  },
+  { slug: "sports/rater-35", inputs: { match: "5", win: "-2" },
+    expect: ["场次与计数须为非负整数"],
+    ref: "负获胜场次不得产生负胜率并参与评分；计数项同时拦截小数。"
   },
   {
     slug: "sports/time-31",
@@ -2819,6 +2831,8 @@ const CASES = [
     expect: ["BAO OK"],
     ref: "第3批：滞空 t=2v0/g=2√(2h/g) 须注明理想抛体、起跳与落地质心等高、忽略空气阻力，落地屈膝/高度不同会偏离，结果为估算值；源码守卫断言。" },
   // 排球：只填总次数、成功次数留空 ⇒ 录入不完整提示，不得按 0 成功计入
+  { slug: "sports/rater-34", inputs: { receive: "2.5", receiveOk: "1.5" },
+    expect: ["各项次数须为非负整数"], ref: "一传总次数/到位次数填小数 ⇒ 拦截，不参与成功率与综合评分。" },
   { slug: "sports/rater-34", inputs: { receive: "10", receiveOk: "" },
     expect: ["总次数与成功次数须同时填写", "成功次数未填写"],
     ref: "第3批：一传总次数 10、成功次数留空 ⇒ 提示两项须同时填写，结果区清空；旧实现 +el.value||0 会按 0/10 出成功率与评分。默认 3/10 已填 ⇒ 不含该提示 ⇒ 零逃生。" },
