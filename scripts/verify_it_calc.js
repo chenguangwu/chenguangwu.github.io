@@ -1668,6 +1668,12 @@ const CASES = [
     ref: "文件名仅做 HTML 转义展示，不按 NaN/Infinity 数值判定；NaN.txt / Infinity.txt 等合法文件名不会被提前数值守卫拒绝。"
   },
   {
+    slug: "it/md5",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/md5.html','utf8');var m=h.indexOf('#md5Hist');var seg=h.slice(m,h.indexOf('var nums=',m));var ok=seg.indexOf('__privIds')>=0&&seg.indexOf('textInput')>=0&&seg.indexOf('hmacKey')>=0&&seg.indexOf('hmacInput')>=0&&/pe\.value=''/.test(seg)&&seg.indexOf('明文未存入历史')>=0;document.getElementById('__tbProbe').textContent='MD5RESTORE '+(ok?'OK':'BAD');"],
+    expect: ["MD5RESTORE OK"],
+    ref: "卡「MD5-历史恢复不能还原输入且结果未同步」：历史是隐私脱敏快照（仅存长度），恢复回调必须跳过并清空明文/密钥、给出未保存提示，不得用当前残留文本重算冒充历史结果。源码守卫：mount 段含私有 id 清理与提示文案。"
+  },
+  {
     slug: "it/sha",
     inputs: { textInput: "hello" },
     checks: ["sha-256"],
@@ -5553,6 +5559,12 @@ const CASES = [
   },
   {
     slug: "it/line-ending-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/line-ending-converter.html','utf8');var ok=h.indexOf('class=\"le-grid\"')>=0&&!/<div style=\"[^\"]*grid-template-columns:1fr 1fr[^\"]*\" class=\"le-grid\"/.test(h)&&/@media\\(max-width:700px\\)/.test(h);document.getElementById('__tbProbe').textContent='LEGRID '+(ok?'OK':'BAD');"],
+    expect: ["LEGRID OK"],
+    ref: "卡「换行符转换-移动布局」：双列网格不得用内联 style 写死 grid-template-columns（内联优先级高于媒体查询，窄屏退不出双列）；列数交给 .le-grid 类与 700px 媒体查询。源码守卫断言 le-grid 无内联双列、存在窄屏单列媒体查询。"
+  },
+  {
+    slug: "it/line-ending-converter",
     // IT-N21 附带：清空后可视化区必须回到等待态。
     clicks: ["clearLe();document.getElementById('leInput').value='sentinel-text'"],
     expect: ["（等待输入）"],
@@ -7209,6 +7221,12 @@ const CASES = [
   },
   {
     slug: "it/jwt-parser",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-parser.html','utf8');var m=h.indexOf('#jwt_parserHist');var seg=h.slice(m,h.indexOf('var nums=',m));var ok=seg.indexOf('__privIds')>=0&&seg.indexOf('jwtInput')>=0&&seg.indexOf('secret')>=0&&seg.indexOf('genPayload')>=0&&/pe\.value=''/.test(seg)&&seg.indexOf('敏感原文未存入历史')>=0;document.getElementById('__tbProbe').textContent='JPRESTORE '+(ok?'OK':'BAD');"],
+    expect: ["JPRESTORE OK"],
+    ref: "卡「JWT解析器-历史仅保存长度却表现为可回填」：历史是脱敏只读快照，恢复回调必须跳过/清空令牌、密钥、载荷等敏感字段并提示重输，不得用当前残留令牌重新解析冒充所选记录结果。"
+  },
+  {
+    slug: "it/jwt-parser",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-parser.html','utf8');var ui=h.indexOf('function useGen()');var useGen=h.slice(ui,h.indexOf('parseJwt();',ui));var ci=h.indexOf('function clearAll()');var clear=h.slice(ci,h.indexOf('function escH'));var presetCb=h.indexOf('invalidateVerify(); invalidateGen(); parseJwt()')>=0;var hint=h.indexOf('RFC 7518')>=0;var sig=h.indexOf('Gfx6VO9tcxwk6xqx9yYzSfebfeakZp5JYIgP_edcw_A')>=0;var ok=useGen.indexOf('invalidateVerify()')>=0&&clear.indexOf('__verifyRequest++')>=0&&presetCb&&hint&&sig;document.getElementById('__tbProbe').textContent='JPSTATE '+(ok?'OK':'BAD');"],
     expect: ["JPSTATE OK"],
     ref: "解析器状态一致性：填入生成令牌前先失效旧验签；清空使在途验签失效；预设切换同步失效验签/生成结果；含 HMAC 密钥强度提示；HS256 预设签名按示例密钥 your-256-bit-secret 复算真值（Gfx6…edcw_A）。"
@@ -8447,6 +8465,12 @@ const CASES = [
     clicks: ["document.querySelectorAll=function(){return [{checked:true,value:'node'},{checked:false,value:'py'},{checked:false,value:'go'},{checked:false,value:'rust'},{checked:false,value:'java'},{checked:false,value:'dotnet'},{checked:false,value:'c'},{checked:false,value:'ide'}];};escH=function(s){return String(s==null?'':s);};var __cap=[];TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},preset:{bar:function(){}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}}};calcTool();var st=String((document.getElementById('result').getAttribute&&document.getElementById('result').getAttribute('data-stats'))||'');__gitignore_generator_last=0;__gitignore_generatorExtras();var rules=__cap.length?__cap[__cap.length-1].__rules:null;var rs=String(__cap.length?__cap[__cap.length-1]['结果']||'':'');document.getElementById('__tbProbe').textContent='GISTAT '+((/^1\\|\\d+$/.test(st)&&Number.isInteger(rules)&&/个技术栈/.test(rs))?'OK':'BAD');"],
     expect: ["GISTAT OK"],
     ref: "IT-N272：历史「结果」列旧版取 textContent slice(0,80) 只剩截断的 .gitignore 头，图表 parseFloat 截断文本恒 NaN。修复后 calcTool 写 result[data-stats]=栈数|规则数，ResText 返回「N 个技术栈 · M 条规则」短摘要，Extras 存 rec.__rules 供图表画规则条数趋势。注入只勾 node，断言 data-stats 形态 + __rules 整数 + 摘要含「个技术栈」；默认态无历史记录、探针串不出现 ⇒ 零逃生。",
+  },
+  {
+    slug: "it/gitignore-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/gitignore-generator.html','utf8');var ok=h.indexOf('addEventListener')>=0&&h.indexOf(\"input[data-name]\")>=0&&h.indexOf('calcTool()')>=0;document.getElementById('__tbProbe').textContent='GICHG '+(ok?'OK':'BAD');"],
+    expect: ["GICHG OK"],
+    ref: "卡「gitignore生成器-选择同步」：勾选/取消技术栈必须绑定 change 立即重算，否则旧结果与复制/下载按钮仍作用于上一次选择。源码守卫断言 data-name 复选框绑定 change 并回调 calcTool；交互由真机复核。"
   },
   {
     slug: "it/gitignore-generator",
@@ -16344,6 +16368,26 @@ const CASES = [
     "clicks": ["yamlToJson();var h=String(document.getElementById('json-output').textContent||'');document.getElementById('__tbProbe').textContent='Y2J '+((h.indexOf('\"items\"')>=0&&h.indexOf('\"one\"')>=0&&h.indexOf('\"ok\": true')>=0)?'OK':'BAD:'+h.slice(0,110));"],
     "expect": ["Y2J OK"],
     "ref": "第797批：YAML→JSON 必须支持嵌套序列与布尔类型。旧解析器在嵌套数组处抛 `arr.push is not a function`；现 loadAll + JSON.stringify。输入是 YAML 短横线，输出是 JSON 引号键 ⇒ 非回显。"
+  },
+  {
+    "slug": "it/yaml-formatter",
+    "inputs": { "input": "note: \"Infinity\"\nval: \"NaN\"" },
+    "clicks": ["formatYaml();var h=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='YINF '+((h.indexOf('Infinity')>=0&&h.indexOf('NaN')>=0&&h.indexOf('计算结果含无效值')<0)?'OK':'BAD:'+h.slice(0,100));"],
+    "expect": ["YINF OK"],
+    "ref": "卡「YAML历史-合法文本触发数值错误」：标量文本 Infinity/NaN 是合法 YAML，输出必须原样保留；旧实现对整段结果 HTML 扫 NaN/Infinity 关键字命中即换成「计算结果含无效值」分支。输入是加引号文本，非默认样例。"
+  },
+  {
+    "slug": "it/yaml-formatter",
+    "inputs": { "input": "name: demo" },
+    "clicks": ["formatYaml();var before=String(document.getElementById('output').textContent||'');document.getElementById('input').value='';formatYaml();var after=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='YSTALE '+((before.length>0&&after.trim()==='')?'OK':'BAD:'+after.slice(0,60));"],
+    "expect": ["YSTALE OK"],
+    "ref": "卡「YAML格式化-输入变更和错误保留旧结果」：先格式化出非空结果，再清空输入触发空分支，输出必须同步清空，不能保留上一次结果可被复制。默认态有示例文本，需注入空串才命中空分支。"
+  },
+  {
+    "slug": "it/yaml-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/yaml-formatter.html','utf8');var i=h.indexOf('function __yaml_formatterExtras');var seg=h.slice(i,h.indexOf('function __yaml_formatterExport',i));var ok=seg.indexOf('historyEnabled()')>=0&&/if\\s*\\(!historyEnabled\\(\\)\\)\\s*return/.test(seg);document.getElementById('__tbProbe').textContent='YGATE '+(ok?'OK':'BAD');"],
+    expect: ["YGATE OK"],
+    ref: "卡「YAML格式化-扩展历史绕过保存开关」：扩展历史 Extras 必须与面板历史同受「保存完整输入」复选框控制，关闭时不得把三面板完整内容写入 TBKit 通用历史。源码守卫断言 Extras 开头有 historyEnabled() 门禁。"
   },
   {
     slug: "it/url-parser",

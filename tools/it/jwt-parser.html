@@ -667,13 +667,24 @@ function __jwt_parserRender(keys,rk,en){
         TBKit.history.mount('#jwt_parserHist',function(rec){
             __jwt_parser_skip=true;
             try{
+                var __privIds={'jwtInput':1,'secret':1,'genSecret':1,'genPayload':1};
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
+                    if(__privIds[e.id]) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
+                }
+                // 敏感原文出于隐私只存长度、未存原文：历史为只读快照，恢复时必须清空敏感字段并提示重输，
+                // 不得把当前残留令牌/密钥当作所选历史记录的结果重新解析。
+                for(var pid in __privIds){var pe=document.getElementById(pid);if(pe)pe.value='';}
+                var __tok=document.getElementById('jwtInput');
+                if(!(__tok&&__tok.value.trim())){
+                    var __box=document.getElementById('result');
+                    if(__box) __box.textContent=(TBKit.util&&TBKit.util.isEn())?'Sensitive input was not stored in history; re-enter the token/secret before parsing.':'敏感原文未存入历史，请重新输入令牌/密钥后再解析。';
+                    return;
                 }
                 parseJwt();
             }catch(e2){}
