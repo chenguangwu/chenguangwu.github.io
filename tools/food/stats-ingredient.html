@@ -225,6 +225,7 @@
 </div>
 <script>
 function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+var __fibLast=null;
 var FIBER_LIB={"燕麦":10.0,"燕麦片":10.0,"苹果":2.4,"香蕉":2.6,"西兰花":2.6,"胡萝卜":2.8,"红薯":3.0,"糙米":1.8,"黑豆":8.7,"菠菜":2.2,"全麦面包":6.0,"杏仁":12.5,"梨":3.1,"玉米":2.4,"土豆":2.2,"绿豆":7.6,"牛油果":6.7,"奇亚籽":34.4};
 // 库值口径：dry=干重（干燥谷物/豆类/籽实），fresh=生重·可食部，bread=成品标签值
 var FIBER_BASIS={"燕麦":"干重","燕麦片":"干重","糙米":"干重","黑豆":"干重","绿豆":"干重","杏仁":"干重","奇亚籽":"干重","全麦面包":"成品标签","苹果":"生重·可食部","香蕉":"生重·可食部","西兰花":"生重·可食部","胡萝卜":"生重·可食部","红薯":"生重·可食部","菠菜":"生重·可食部","梨":"生重·可食部","玉米":"生重·可食部","土豆":"生重·可食部","牛油果":"生重·可食部"};
@@ -288,8 +289,9 @@ function calc(){
     if(invalid.length)h+='<p style="font-size:12px;color:var(--text-muted);">'+(en?'Invalid rows (skipped; amount must be a non-negative number of grams): ':'无效行（已跳过；用量须为非负数字）：')+invalid.map(function(x){return esc(x.name)+'（'+esc(x.reason)+'）';}).join('、')+'</p>';
     return h;
   }
-  if(!rows.length){document.getElementById("res").innerHTML='<p>请输入「食材名,用量(g)」每行一条，如：燕麦,50</p>'+notesHtml();return;}
+  if(!rows.length){__fibLast=null;document.getElementById("res").innerHTML='<p>请输入「食材名,用量(g)」每行一条，如：燕麦,50</p>'+notesHtml();return;}
   var pct=total/FIBER_RDA*100;
+  __fibLast={rows:rows.map(function(r){return {name:r.name,g:r.g,fib:r.fib,basis:r.basis};}),total:total,pct:pct,unknown:unknown.slice(),invalid:invalid.slice()};
   var html='<table><thead><tr><th>'+(en?'Food':'食材')+'</th><th>'+(en?'Amount (g)':'用量(g)')+'</th><th>'+(en?'Fiber (g)':'纤维(g)')+'</th><th>'+(en?'Basis / Source':'口径/来源')+'</th></tr></thead><tbody>';
   rows.forEach(function(r){html+='<tr><td>'+esc(r.name)+'</td><td>'+r.g+'</td><td><strong>'+r.fib.toFixed(2)+'</strong></td><td style="font-size:12px;color:var(--text-muted);">'+esc(r.basis)+'</td></tr>';});
   html+='</tbody></table>';
@@ -478,16 +480,23 @@ function __stats_ingredientExtras(){
 }
 function __stats_ingredientExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#stats_ingredientTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__stats_ingredientSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __stats_ingredientRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#stats_ingredientTable','stats-ingredient.csv'); } catch(e){}
+    var en=false;
+    try{ en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){}
+    if(!__fibLast){
+        try{ ToolBox.showToast(en?'Run a calculation first, then export the details.':'请先完成计算，再导出本次明细。'); }catch(e){}
+        return;
+    }
+    var rows=[];
+    rows.push([en?'Food':'食材',en?'Amount (g)':'用量(g)',en?'Fiber (g)':'纤维(g)',en?'Basis / Source':'口径/来源']);
+    __fibLast.rows.forEach(function(r){
+        rows.push([r.name,r.g,r.fib.toFixed(2),r.basis]);
+    });
+    rows.push([]);
+    rows.push([en?'Total dietary fiber (g)':'总膳食纤维(g)',__fibLast.total.toFixed(2)]);
+    rows.push([en?'Share of 25 g/day (%)':'占推荐量(25 g/天)(%)',__fibLast.pct.toFixed(2)+'%']);
+    if(__fibLast.unknown.length) rows.push([en?'Not in library (skipped)':'未收录食材（已跳过）',__fibLast.unknown.join('、')]);
+    if(__fibLast.invalid.length) rows.push([en?'Invalid rows (skipped)':'无效行（已跳过）',__fibLast.invalid.map(function(x){return x.name;}).join('、')]);
+    try { TBKit.util.exportCsv('stats-ingredient.csv', rows); } catch(e){}
 }
 function __stats_ingredientPresets(){
     if (typeof TBKit === 'undefined') return;

@@ -1258,6 +1258,66 @@ const CASES = [
   ref: "第15批·源码锚：失水率按空串/0–40% 校验（0 为合法值），失水平衡 成品=生料−失水+吸油；热量另标成品每 100g 口径，不直接沿用生料重量。"
 },
 {
+  slug: "food/stats-simulator-flavor",
+  clicks: [
+    "calc();var ok=!!__flavorLast&&__flavorLast.rows.length===4&&__flavorLast.total===100&&Math.abs(__flavorLast.rows[0].pct-40)<0.01;"
+    +"var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/stats-simulator-flavor.html','utf8');"
+    +"var src=h.indexOf('exportCsv(\\'stats-simulator-flavor.csv\\'')>=0&&h.indexOf('__flavorLast')>=0&&h.indexOf('exportTable')<0;"
+    +"document.getElementById('__tbProbe').textContent='FLAVEXPORT '+((ok&&src)?'OK':'BAD rt='+ok+' src='+src);"
+  ],
+  expect: ["FLAVEXPORT OK"],
+  ref: "第16批·导出改本次明细：__flavorLast 保存本次各口味票数/占比/总计，导出走 exportCsv 拼本次明细；不再读历史矩阵前 10 条、不再截断 80 字；默认 甜40/咸25/辣20/酸15 ⇒ 总 100、首项占比 40%。"
+},
+{
+  slug: "food/stats-ingredient",
+  clicks: [
+    "calc();var ok=!!__fibLast&&__fibLast.rows.length===3&&Math.abs(__fibLast.total-11.2)<0.01;"
+    +"var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/stats-ingredient.html','utf8');"
+    +"var src=h.indexOf('exportCsv(\\'stats-ingredient.csv\\'')>=0&&h.indexOf('__fibLast')>=0&&h.indexOf('exportTable')<0;"
+    +"document.getElementById('__tbProbe').textContent='FIBEXPORT '+((ok&&src)?'OK':'BAD rt='+ok+' src='+src);"
+  ],
+  expect: ["FIBEXPORT OK"],
+  ref: "第16批·导出改本次明细：__fibLast 保存本次各食材用量/纤维/口径与未收录、无效行；默认 燕麦50+苹果150+西兰花100 ⇒ 总纤维 5+3.6+2.6=11.2g；不再读历史快照表。"
+},
+{
+  slug: "food/food-pairing",
+  clicks: [
+    "var ruleAB=__paBadRule('番茄','黄瓜'),ruleBA=__paBadRule('黄瓜','番茄');"
+    +"var gAB=__paGoodRelation('鸡蛋','番茄'),gBA=__paGoodRelation('番茄','鸡蛋');"
+    +"var rules=__paRulesOf('菠菜');"
+    +"var ok=!!ruleAB&&ruleAB===ruleBA&&gAB===true&&gBA===true&&rules.length>=1&&!!rules[0].rule.basis&&!!rules[0].rule.cond;"
+    +"var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-pairing.html','utf8');"
+    +"var src=h.indexOf('BAD_RULES')>=0&&h.indexOf('__paBadRule')>=0&&!/data\\.bad/.test(h);"
+    +"document.getElementById('__tbProbe').textContent='PAIRORDER '+((ok&&src)?'OK':'BAD rt='+ok+' src='+src);"
+  ],
+  expect: ["PAIRORDER OK"],
+  ref: "第16批·关系顺序无关：避免规则按规范化一对双向查找，A→B 与 B→A 命中同一规则；经典搭配同样双侧查询；每条避免同食挂依据类型(basis)+适用条件(cond)，旧无依据 bad 清单已移除。"
+},
+{
+  slug: "food/calc-concentration",
+  inputs: { "v1": "100", "v2": "10" },
+  clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('100 的 10%')>=0&&h.indexOf('of 100')<0;document.getElementById('__tbProbe').textContent='CONCCONJ '+(ok?'OK':'BAD h='+h);"],
+  expect: ["CONCCONJ OK"],
+  ref: "第16批·中文态连接词：求部分值中文显示「100 的 10%」，不再残留英文 of；英文态仍用 '10% of 100'（isEn 三元）；0 值与模式切换不回归。"
+},
+{
+  slug: "food/oil-absorption-estimator",
+  inputs: { "weight": "500", "time": "5", "temp": "180", "lossPct": "20", "measuredOil": "60" },
+  clicks: ["calc();var h=document.getElementById('result').innerHTML;var ok=h.indexOf('实测吸油量')>=0&&h.indexOf('60g')>=0;document.getElementById('__tbProbe').textContent='OILMEAS '+(ok?'OK':'BAD h='+h);"],
+  expect: ["OILMEAS OK"],
+  ref: "第16批·实测吸油量优先：填写实测 60g 后直接按实测值算热量与成品重量，不再套温度/时间系数外推；标签显示「实测吸油量」。"
+},
+{
+  slug: "food/oil-absorption-estimator",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/oil-absorption-estimator.html','utf8');"
+    +"var src=h.indexOf('OIL_TIME_MIN')>=0&&h.indexOf('outOfRange')>=0&&h.indexOf('measuredOil')>=0&&h.indexOf('可外推范围')>=0;"
+    +"document.getElementById('__tbProbe').textContent='OILRANGE '+(src?'OK':'BAD src='+src);"
+  ],
+  expect: ["OILRANGE OK"],
+  ref: "第16批·模型适用范围：时间 0.5–15min、油温 120–230°C 为常见区间，硬越界(油温100–250/时间≤30)不输出确定性估算；区间外线性外推标注仅供参考、偏差±30%–50%；适用食材/裹粉/含水量边界写入说明。"
+},
+{
   slug: "food/convert-20",
   inputs: { "amount": "600", "totalW": "500" },
   clicks: ["calc();"],
