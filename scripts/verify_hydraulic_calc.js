@@ -1275,7 +1275,46 @@ const CASES = [
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"q\":\"42\",\"p\":\"42\",\"eta\":\"42\",\"dt\":\"42\",\"k\":\"42\",\"vm\":\"42\"}，输出区含「42\n42\n42\n42\n42\n42\n系统效率应在 0~1 之间\n暂无设计记录」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
-{ slug:"hydraulic/assessor-22", inputs:{"flow":"","oldFlow":"","uses":"","duration":"","people":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
+{
+    slug: "hydraulic/assessor-33",
+    inputs: { qt: "100", qa: "120", tt: "80", ta: "90" },
+    clicks: ["calcEff();document.getElementById('qt').value=document.getElementById('res').innerHTML;"],
+    expect: ["实际流量 qa 不能大于理论流量 qt"],
+    ref: "容积效率定义 qa/qt，内泄漏只会让实际流量小于理论流量；qa=120、qt=100 得 120% 效率并判「良好」属物理不可能。修复后拦截并提示核对定义。默认 100/92 ⇒ 92% 正常，不命中。",
+  },
+  {
+    slug: "hydraulic/assessor-33",
+    inputs: { rc_m: "1000", rc_h: "1", rc_t: "1", rc_eta: "50" },
+    clicks: ["calcRec();document.getElementById('qt').value=document.getElementById('res').innerHTML;"],
+    expect: ["下降势能 Ep (J)", "单次可回收能量 Ep×ηr (J)", "4905"],
+    ref: "m=1000kg、h=1m ⇒ Ep=9810 J；回收率 50% ⇒ 单次可回收能量 4905 J，不能把势能本身当作已回收能量。旧实现只显示 9810 J 并称「每次下降回收能量」⇒ 不命中 4905。",
+  },
+  {
+    slug: "hydraulic/assessor-33",
+    inputs: { rc_m: "1000", rc_h: "2", rc_t: "5", rc_eta: "120" },
+    clicks: ["calcRec();document.getElementById('qt').value=document.getElementById('res').innerHTML;"],
+    expect: ["请输入有效数据"],
+    ref: "回收率 120% 超出物理范围，旧实现会给出超过势能的回收功率；修复后按无效数据处理，不产生评价。默认 65% 正常 ⇒ 不命中异常提示。",
+  },
+  {
+    slug: "hydraulic/calc-power-2",
+    inputs: { q: "10", dt: "5", rho: "1000", c: "4.186", targetP: "-50" },
+    expect: ["目标功率不能为负数"],
+    ref: "目标功率为负时旧实现 targetP>0?…:0 静默显示需水量 0，掩盖无效输入；修复后明确拒绝负目标功率。默认 50 kW 正常 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/assessor-22",
+    inputs: { flow: "0.12", oldFlow: "0.20", uses: "50", duration: "30", people: "0" },
+    expect: ["使用人数」须为大于 0"],
+    ref: "使用人数 0 旧实现 !people 回退 1，把缺失/非法值当单人估算，人均节水量被放大；修复后拒绝 0 并提示。默认 4 人正常 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/assessor-22",
+    inputs: { flow: "-0.12", oldFlow: "0.20", uses: "50", duration: "30", people: "4" },
+    expect: ["实测流量/单次用水量」须为大于 0"],
+    ref: "负流量旧实现直接参与分级，可能落入一级并输出负用水量；修复后拒绝负值。默认正流量 ⇒ 不命中。",
+  },
+  { slug:"hydraulic/assessor-22", inputs:{"flow":"","oldFlow":"","uses":"","duration":"","people":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
 ];
 
 // ---------------------------------------------------------------- main
