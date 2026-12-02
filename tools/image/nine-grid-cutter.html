@@ -395,7 +395,7 @@ function __ngcComputeDims(){
   var cells = [];
   for (var r = 0; r < ngcRows; r++) {
     for (var c = 0; c < ngcCols; c++) {
-      var x0, x1, y0, y1, sw, sh, ow, oh, baseX = 0, baseY = 0;
+      var x0, x1, y0, y1, sw, sh, ow, oh, baseX = Math.floor(crop.sx), baseY = Math.floor(crop.sy);
       if (exact) {
         var baseX = Math.floor(crop.sx), baseY = Math.floor(crop.sy);
         x0 = Math.floor(c * srcW / ngcCols);
@@ -634,8 +634,15 @@ function openFile(ev) {
     if (token !== ngcLoadSeq) { try { URL.revokeObjectURL(url); } catch (e) {} return; }
     ngcLoading = false;
     try { URL.revokeObjectURL(url); } catch (e) {}
+    // 解码失败时清掉上一张图的旧画布/结果，避免旧切片按钮继续可下载。
+    image = null;
+    if (imageUrl) { try { URL.revokeObjectURL(imageUrl); } catch (e) {} imageUrl = null; }
+    sliceCanvases = [];
+    blobs = [];
+    __ngcClearFailures();
     __ngcSetStatus(__ngcT('该图片无法解码，请换一张 PNG/JPG/WebP。', 'This image could not be decoded; try another PNG/JPG/WebP.'));
     __ngcExportFail(__ngcT('图片读取失败，请确认文件未损坏。', 'Image loading failed; check that the file is not corrupted.'));
+    splitAndRender();
   };
   img.src = url;
 }
