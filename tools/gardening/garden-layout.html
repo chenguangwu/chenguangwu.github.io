@@ -178,7 +178,7 @@
     <div class="result-box" id="result"></div> <div id="garden_layoutTable"></div> <div id="garden_layoutDiff"></div> <div id="garden_layoutChart"></div> <div id="garden_layoutHist"></div>
 
     <div class="info-box">
-      <strong>说明：</strong>植物数量按风格密度估算，价格为常见苗价参考（不含土方、硬装、人工）。实际种植请预留 10-15% 余量。
+      <strong>说明：</strong>植物数量按风格密度估算，植物单价为常见苗价参考；总成本＝植物成本＋硬装基础，未含土壤改良与人工。实际种植请预留 10-15% 余量。
     </div>
 
     <h3 style="margin-top:20px;">📐 各风格密度参考</h3>
@@ -453,7 +453,7 @@ function calc(){
       </div>
       <div class="stat-card">
         <div class="val">¥${hardCost}</div>
-        <div class="lbl">土方硬装</div>
+        <div class="lbl">硬装基础</div>
       </div>
       <div class="stat-card">
         <div class="val" style="color:var(--danger);">¥${totalCost}</div>
@@ -479,7 +479,7 @@ function calc(){
       • ${style.name}风格建议预留 ${(area*0.15).toFixed(1)}m² 硬装区（路径/休息区）<br>
       • 植物按"前低后高"原则，前景 ${(totalPlants*0.3).toFixed(0)} 株、中景 ${(totalPlants*0.4).toFixed(0)} 株、背景 ${(totalPlants*0.3).toFixed(0)} 株<br>
       • 建议分 2-3 个种植组团，避免均匀散植<br>
-      • 土壤改良预算约 ¥${(area*20).toFixed(0)}（每 m² ¥20 营养土/泥炭）
+      • 土壤改良预算约 ¥${(area*20).toFixed(0)}（每 m² ¥20 营养土/泥炭，未计入上方总成本）
     </div>
 
     <div class="toolbar" style="margin-top:12px;">
@@ -512,8 +512,8 @@ function buildPlanText(){
   });
   txt+=`\n──── 成本估算 ────\n`;
   txt+=`植物成本：¥${plantCost}\n`;
-  txt+=`土方硬装：¥${hardCost}\n`;
-  txt+=`总成本：¥${totalCost}\n\n`;
+  txt+=`硬装基础：¥${hardCost}\n`;
+  txt+=`总成本（不含土壤改良与人工）：¥${totalCost}\n\n`;
   txt+=`──── 搭配建议 ────\n`;
   style.pairings.forEach(p=>txt+=`• ${p}\n`);
   txt+=`\n生成时间：${new Date().toLocaleString('zh-CN')}\n由 ToolBox 花园布局规划工具生成`;
@@ -572,6 +572,7 @@ function __garden_layoutSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out['__style']=currentStyle;
     return out;
 }
 function __garden_layoutResText(){
@@ -595,10 +596,11 @@ function __garden_layoutTime(t){
 function __garden_layoutRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var viewKeys=keys.filter(function(k){return k!=='__style';});
+        var head=[en?'Time':'时间'].concat(viewKeys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__garden_layoutTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            for(var i=0;i<viewKeys.length;i++){var v=it.d[viewKeys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
@@ -610,13 +612,14 @@ function __garden_layoutRender(keys,rk,en){
             __garden_layout_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__style') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                if(rec.__style && STYLES[rec.__style]){ currentStyle=rec.__style; renderStyleGrid(); }
                 calc();
             }catch(e2){}
             __garden_layout_skip=false;
