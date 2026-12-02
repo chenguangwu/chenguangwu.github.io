@@ -1612,6 +1612,12 @@ const CASES = [
     ref: "PNG 编码抛错或返回无效数据时，__exportFail 须先清空旧预览再追加错误提示；旧版只 appendChild 错误段，先成功生成的旧头像预览仍残留。"
   },
   {
+    slug: "design/color-picker",
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/design/color-picker.html','utf8');var ok=src.indexOf('pickComp')>=0&&src.indexOf('crBlackB >= crWhiteW')>=0&&src.indexOf('recHex')>=0;document.getElementById('__tbProbe').textContent='CPREC '+(ok?'OK':'BAD');"],
+    expect: ["CPREC OK"],
+    ref: "半透明时推荐文字色须按合成到白/黑底后的对比度（crWhiteW/crBlackB）择优，不用不透明原色亮度；全透明黑叠白底实为 1:1，旧版按不透明黑报 21:1 并推荐白字。"
+  },
+  {
     "slug": "design/analysis-64",
     "inputs": {
       "p1a": "42",
