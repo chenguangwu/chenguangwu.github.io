@@ -40,3 +40,7 @@
 - 冷敷暂停和完成不采集历史，零剩余快照记为 `ready`；不符合第 4 项开始/暂停/重置记录及状态口径（`tools/clinical-nursing/cold-compress-timer.html:409-446,460-490,621-633,653-660,704-733`）。
 - 换算的运行时提示仍称输入 0–15 并输出估算 FiO₂，而超过 6 时停止输出（`tools/clinical-nursing/convert-flow-concentration.html:234-252,263-268`），与第 5 项提示同步为 0–6 的承诺不符。
 - 其余事项及运行表现尚未逐项核验。
+
+## 静态复核失败补充
+
+- `tools/clinical-nursing/gastric-tube-depth.html:337-338,367-371,374-385` 动态范围提示只在计算时按当时语言生成，切换语言不重算；复制直接读取旧提示，中文计算后切英文复制可混入中文，未满足原卡的语言切换要求。
