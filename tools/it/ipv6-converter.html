@@ -87,7 +87,7 @@
       "name": "IPv4 映射地址长什么样？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "有两种常见形式：::ffff:192.0.2.1（IPv4 映射的 IPv6 地址，用于双栈 socket）与 64:ff9b::192.0.2.1（NAT64 的知名前缀）。压缩表示时最后 32 位常写成点分十进制，展开成纯十六进制时容易看漏，核对规则时要特别留意。"
+        "text": "IPv4 映射地址（IPv4-mapped，形如 ::ffff:a.b.c.d）用于双栈 socket 表示一个 IPv4 节点：前 80 位为零、第 96 位起为 ffff，末 32 位是 IPv4，如 ::ffff:192.0.2.1。64:ff9b::192.0.2.1 属于 NAT64 知名前缀（RFC 6052，64:ff9b::/96）下的 IPv4 嵌入地址，与映射地址类别不同，不能互换。"
       }
     }
   ]
@@ -286,6 +286,14 @@ function expand(ip){
   for(var m=0;m<8;m++){if(!/^[0-9a-f]{1,4}$/.test(segs[m]))return null;segs[m]=pad4(segs[m]);}
   return segs;
 }
+// IPv4-mapped 地址（::ffff:a.b.c.d）：前 5 段为零、第 6 段为 ffff，末 32 位还原为点分十进制
+function segsMappedV4(segs){
+  if(segs[0]==='0000'&&segs[1]==='0000'&&segs[2]==='0000'&&segs[3]==='0000'&&segs[4]==='0000'&&segs[5]==='ffff'){
+    var b=[parseInt(segs[6].slice(0,2),16),parseInt(segs[6].slice(2,4),16),parseInt(segs[7].slice(0,2),16),parseInt(segs[7].slice(2,4),16)];
+    if(b.every(function(x){return x>=0&&x<=255;})) return b.join('.');
+  }
+  return null;
+}
 function ipv6IsEn(){return typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn();}
 function addrMark(on){
   var el=document.getElementById('addr');
@@ -314,6 +322,8 @@ var segs=expand(ip);
 if(!segs){addrMark(true);html+='<p style="color:#B91C1C;">⚠️ '+(ipv6IsEn()?'Not a valid IPv6 address.':'不是合法的 IPv6 地址。')+'</p>';const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));return;}
 html+='<div class="big-result" style="font-size:14px;word-break:break-all;">'+segs.join(':')+'</div>';
 html+='<p class="muted">'+(ipv6IsEn()?'Compressed form: ':'压缩形式：')+compressV6(segs)+'</p>';
+var __mappedV4=segsMappedV4(segs);
+if(__mappedV4) html+='<p class="muted">'+(ipv6IsEn()?'IPv4-mapped mixed form: ':'IPv4 映射混合表示：')+'::ffff:'+__mappedV4+'</p>';
 if(prefix!==null)html+='<p class="muted">'+(ipv6IsEn()?'Prefix length: /'+prefix+' (address segments kept as entered)':'前缀长度：/'+prefix+'（地址段按原值保留）')+'</p>';
 html+='<p style="margin-top:8px;"><b>'+(ipv6IsEn()?'8 segments:':'8 段：')+'</b>'+segs.map(function(s,i){return '['+i+'] '+s;}).join('  ')+'</p>';
 __ipv6LastFullText=(ipv6IsEn()?'Result ':'转换结果 ')+segs.join(':')+' '+(ipv6IsEn()?'Compressed: ':'压缩形式：')+compressV6(segs)+(prefix!==null?' '+(ipv6IsEn()?'Prefix length: /':'前缀长度：/')+prefix:'')+' '+(ipv6IsEn()?'8 segments: ':'8 段：')+segs.map(function(s,i){return '['+i+'] '+s;}).join('  ');
@@ -405,7 +415,6 @@ function __ipv6_converterExtras(){
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__ipv6_converter_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -425,15 +434,14 @@ function __ipv6_converterExtras(){
 }
 function __ipv6_converterExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#ipv6_converterTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__ipv6_converterSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __ipv6_converterRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
+    // 导出前先把当前有效结果记入历史，避免导出上一条旧快照
+    try{ __ipv6_converterExtras(); }catch(e){}
+    var snap=__ipv6_converterSnap(); var keys=Object.keys(snap);
+    if(keys.length>12) keys=keys.slice(0,12);
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    var res=__ipv6_converterResText();
+    if(!res){ ToolBox.showToast(en?'No valid result to export':'当前无有效结果可导出','warning'); return; }
+    __ipv6_converterRender(keys,en?'Result':'结果',en);
     try { TBKit.util.exportTable('#ipv6_converterTable','ipv6-converter.csv'); } catch(e){}
 }
 function __ipv6_converterPresets(){
@@ -447,7 +455,14 @@ var __ipv6_converter_f0=(typeof calcTool==='function')?calcTool:null;
 if(__ipv6_converter_f0){
     calcTool=function(){ var __r=__ipv6_converter_f0.apply(null,arguments); try{ __ipv6_converterExtras(); }catch(e){} return __r; };
 }
-function __ipv6_converterBoot(){ try{ __ipv6_converterPresets(); }catch(e){} }
+function __ipv6_converterBoot(){
+  try{ __ipv6_converterPresets(); }catch(e){}
+  var addr=document.getElementById('addr');
+  // 输入变化即重算并使旧结果失效，避免展示/导出过期快照
+  if(addr) addr.addEventListener('input',function(){ calcTool(); });
+  // 初始化默认结果未经过历史包装器，补记一次，保证首次导出有当前明细
+  try{ __ipv6_converterExtras(); }catch(e){}
+}
 if (document.readyState && document.readyState !== 'loading') __ipv6_converterBoot();
 else document.addEventListener('DOMContentLoaded', __ipv6_converterBoot);
 </script>
@@ -480,7 +495,7 @@ else document.addEventListener('DOMContentLoaded', __ipv6_converterBoot);
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>:: 代表什么？</dt><dd>一段或多段全零的压缩写法，一个地址中只能用一次。</dd>
-<dt>IPv4 映射地址长什么样？</dt><dd>有两种常见形式：::ffff:192.0.2.1（IPv4 映射的 IPv6 地址，用于双栈 socket）与 64:ff9b::192.0.2.1（NAT64 的知名前缀）。压缩表示时最后 32 位常写成点分十进制，展开成纯十六进制时容易看漏，核对规则时要特别留意。</dd>
+<dt>IPv4 映射地址长什么样？</dt><dd>IPv4 映射地址（IPv4-mapped，形如 <code>::ffff:a.b.c.d</code>）用于双栈 socket 表示一个 IPv4 节点：前 80 位为零、第 96 位起为 ffff，末 32 位是 IPv4，如 <code>::ffff:192.0.2.1</code>。<code>64:ff9b::192.0.2.1</code> 属于 NAT64 知名前缀（RFC 6052，64:ff9b::/96）下的 IPv4 嵌入地址，与映射地址类别不同，不能互换。</dd>
 </dl>
 </div>
 </section>

@@ -346,11 +346,15 @@ function getIndent() {
 }
 
 let __jsonInputTimer = null;
+let __jsonInputSeq = 0;
 function onInputChange() {
   if (typeof __hideExtractPanel === 'function') __hideExtractPanel();
+  // 输入一变即让旧结果失效：防抖等待期间复制/下载不得取上一次有效 JSON
+  lastValidJSON = null; hasValidJSON = false; lastValidText = '';
   if (__jsonInputTimer) clearTimeout(__jsonInputTimer);
+  const seq = ++__jsonInputSeq;
   if (input.value.length > 50000) {
-    __jsonInputTimer = setTimeout(function(){ __jsonInputTimer = null; autoValidate(); }, 350);
+    __jsonInputTimer = setTimeout(function(){ __jsonInputTimer = null; if (seq === __jsonInputSeq) autoValidate(); }, 350);
   } else {
     autoValidate();
   }
@@ -1015,31 +1019,32 @@ function extractJSON() {
   __hideExtractPanel();
   __extractCandidates = [];
 
-  // 扫描所有顶层 {…} / […] 片段：跟踪括号深度与字符串转义，避免贪婪正则只取到第一个。
-  for(let i = 0; i < text.length; i++){
-    const open = text[i];
-    if(open !== '{' && open !== '[') continue;
-    const stack = [open === '{' ? '}' : ']'];
-    let inStr = false, esc = false;
-    for(let j = i + 1; j < text.length; j++){
-      const c = text[j];
-      if(inStr){
-        if(esc){ esc = false; }
-        else if(c === '\\'){ esc = true; }
-        else if(c === '"'){ inStr = false; }
-        continue;
-      }
-      if(c === '"'){ inStr = true; continue; }
-      if(c === '{'){ stack.push('}'); continue; }
-      if(c === '['){ stack.push(']'); continue; }
-      if(c === '}' || c === ']'){
-        if(stack[stack.length - 1] !== c) break;
+  // 单次线性扫描：栈记录待匹配的闭括号；闭合匹配栈顶即弹出，栈空记录一个完整候选。
+  // 不再对每个开括号重新向后扫描，避免长串未闭合括号把工作量放大成 O(n²) 卡死主线程。
+  let inStr = false, esc = false;
+  const stack = [];
+  let start = -1;
+  for(let j = 0; j < text.length; j++){
+    const c = text[j];
+    if(inStr){
+      if(esc){ esc = false; }
+      else if(c === '\\'){ esc = true; }
+      else if(c === '"'){ inStr = false; }
+      continue;
+    }
+    if(c === '"'){ inStr = true; continue; }
+    if(c === '{' || c === '['){
+      if(stack.length === 0) start = j;
+      stack.push(c === '{' ? '}' : ']');
+      continue;
+    }
+    if(c === '}' || c === ']'){
+      if(stack.length && stack[stack.length - 1] === c){
         stack.pop();
-        if(stack.length === 0){
-          const str = text.slice(i, j + 1);
-          try { __extractCandidates.push({ obj: __parseJsonPreserve(str), str: str, start: i }); } catch(e){}
-          i = j;
-          break;
+        if(stack.length === 0 && start >= 0){
+          const str = text.slice(start, j + 1);
+          try { __extractCandidates.push({ obj: __parseJsonPreserve(str), str: str, start: start }); } catch(e){}
+          start = -1;
         }
       }
     }

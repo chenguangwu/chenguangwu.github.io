@@ -292,16 +292,24 @@ function toIni(obj){
     obj.forEach(function(v,i){ lines.push(i + ' = ' + (v && typeof v === 'object' ? JSON.stringify(v) : v)); });
     return lines.join('\n').trim();
   }
+  // 复杂值（对象/数组）序列化为 JSON 字符串，避免静默渲染成 [object Object]
+  function val(v){ return (v && typeof v === 'object') ? JSON.stringify(v) : v; }
+  const scalars = [], sections = [];
   for(const k in obj){
+    if(!Object.prototype.hasOwnProperty.call(obj,k)) continue;
     if(obj[k] && typeof obj[k] === 'object' && !Array.isArray(obj[k])){
-      lines.push('[' + k + ']');
-      for(const sk in obj[k]) lines.push(sk + ' = ' + obj[k][sk]);
-      lines.push('');
+      const sub = [];
+      for(const sk in obj[k]){
+        if(!Object.prototype.hasOwnProperty.call(obj[k],sk)) continue;
+        sub.push(sk + ' = ' + val(obj[k][sk]));
+      }
+      sections.push('[' + k + ']' + (sub.length ? '\n' + sub.join('\n') : ''));
     } else {
-      lines.push(k + ' = ' + obj[k]);
+      // 顶层标量先输出，避免被写进前一节标题之后、解析时误归该节
+      scalars.push(k + ' = ' + val(obj[k]));
     }
   }
-  return lines.join('\n').trim();
+  return scalars.concat(sections).join('\n\n').trim();
 }
 function iniToJson(){
   setErr('');

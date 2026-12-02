@@ -323,6 +323,20 @@ const CASES = [
     ref: "第210批：字符串数组 ['a@b.com','hello'] 合并时，仅首个样本有的 format:email 须丢弃（否则启用 format 校验会错误拒绝 hello）。修复前沿用首个样本 ⇒ 含 email ⇒ BAD。"
   },
   {
+    slug: "it/json-schema-generator",
+    inputs: { input: '{"badDate":"2026-02-30","badDt":"2026-01-01T12:30:00","okDate":"2026-02-28","okDt":"2026-01-01T12:30:00Z"}' },
+    clicks: ["generateSchema();var p=lastSchema.properties;var bad=!p.badDate.format&&!p.badDt.format;var okD=p.okDate.format==='date';var okDt=p.okDt.format==='date-time';document.getElementById('__tbProbe').textContent='DATECHK '+((bad&&okD&&okDt)?'OK':'BAD '+JSON.stringify(lastSchema.properties));"],
+    expect: ["DATECHK OK"],
+    ref: "卡89：2026-02-30（非法闰日）与缺时区的 2026-01-01T12:30:00 不得标记 date/date-time；合法日期与带 Z 时区时间戳保留对应 format，确保生成 schema 能接受原样本。",
+  },
+  {
+    slug: "it/json-schema-generator",
+    inputs: { input: '{"Infinity":1,"NaN":"x"}' },
+    clicks: ["generateSchema();var out=document.getElementById('output');var has=!!lastSchema.properties.Infinity;var danger=/无效值/.test(out.textContent);document.getElementById('__tbProbe').textContent='INFKEY '+((has&&!danger)?'OK':'BAD');"],
+    expect: ["INFKEY OK"],
+    ref: "卡90：键名 Infinity/NaN 是合法属性名，不得被当数值文本扫描出无效值错误；输出、树视图与可复制数据状态一致。",
+  },
+  {
     slug: "it/matrix-transpose",
     inputs: { rows: "3", cols: "2", a0: "1", a1: "2", a2: "3", a3: "4", a4: "5", a5: "6" },
     clicks: ["calculate();var t=String(document.getElementById('inputArea').innerHTML);document.getElementById('__tbProbe').textContent='MX218 '+(((typeof __builtRows!=='undefined')&&__builtRows===3&&__builtCols===2&&t.indexOf('3'+String.fromCharCode(215)+'2')>=0)?'OK':'BAD');"],
@@ -553,6 +567,18 @@ const CASES = [
     clicks: ["var a=Array.from({length:448},function(_,i){return i%7}),b=a.slice().reverse();b[0]=999;var d=deepDiff(a,b,'items',true);document.getElementById('__tbProbe').textContent='BIGCHANGE diffs='+d.length+' op='+d[0].op+' from='+d[0].from+' to='+d[0].to;"],
     expect: ["BIGCHANGE diffs=1 op=mod from=6 to=999"],
     ref: "IT-N396 复核：大数组含重复值时多重集匹配不能吞掉真实变化。",
+  },
+  {
+    slug: "it/json-diff",
+    clicks: ["var eq=jdNumKey('1e3')===jdNumKey('1000')&&jdNumKey('1e401')===jdNumKey('10e400')&&jdNumKey('1e-401')===jdNumKey('10e-402');var diff=jdNumKey('1e401')!==jdNumKey('2e401');document.getElementById('__tbProbe').textContent='JDNK '+((eq&&diff)?'OK':'BAD');"],
+    expect: ["JDNK OK"],
+    ref: "卡92/93：等值写法（1e3=1000、1e401=10e400、1e-401=10e-402）规范键一致；不同极端数值仍判不同。旧极端指数分支回原文、十进制展开两侧不可比 ⇒ 误报。",
+  },
+  {
+    slug: "it/json-diff",
+    clicks: ["var a=jdCanon(1),b=jdCanon({'__jdNumber':'1'});var same=JSON.stringify(a)===JSON.stringify(b);document.getElementById('__tbProbe').textContent='JDCAN '+(!same?'OK':'BAD');"],
+    expect: ["JDCAN OK"],
+    ref: "卡93：数字规范编码不得与真实同名对象撞键；数字 1 与对象 {\"__jdNumber\":\"1\"} 类型不同，规范键必须可区分。",
   },
   // ===== 复核失败·第一批重做·续批2（IT-N401/N403 与 文本清理器历史快照）=====
   {
@@ -1082,6 +1108,12 @@ const CASES = [
     clicks: ["var o={a:[1,2,3,4,5]},e={a:[]};var ps=['$.a[99::-1]','$.a[:-99:-1]','$.a[-99::-1]','$.a[4:0:-1]','$.a[0:5:-1]','$.a[::-2]'];var rs=[];for(var i=0;i<ps.length;i++){rs.push(jsonPath(o,ps[i]).join(','));}rs.push(jsonPath(e,'$.a[::-1]').join(','));document.getElementById('__tbProbe').textContent='JP='+rs.join('|');"],
     expect: ["JP=5,4,3,2,1|5,4,3,2,1||5,4,3,2||5,3,1|"],
     ref: "IT-N489 复核重做：负步长切片的越界与省略边界。旧实现正负步长共用夹在 [0,len] 的 norm()，[99::-1] 起点未夹紧导致首项 undefined、[:-99:-1] 丢首项、[-99::-1] 多返一项。现负步长按方向夹在 [-1,len-1]：99→4、-99→-1、省略 start→len-1、省略 end→-1。七组结果（含空数组与 -2 步长）一次断言，默认 path 不产生该串。"
+  },
+  {
+    slug: "it/json-path",
+    clicks: ["var o=[{x:1},{x:2},{x:'1'}];var r={eq:jsonPath(o,'$[?(@.x == 1)]').length,ne:jsonPath(o,'$[?(@.x != 1)]').length,seq:jsonPath(o,'$[?(@.x === 1)]').length,sne:jsonPath(o,'$[?(@.x !== 1)]').length};document.getElementById('__tbProbe').textContent='CMP='+r.eq+'/'+r.ne+'/'+r.seq+'/'+r.sne;"],
+    expect: ["CMP=2/1/1/2"],
+    ref: "卡88：== 宽松匹配数字 1 与字符串 '1'（2 条），!= 取余 1 条；=== 严格只匹配数字 1（1 条），!== 取余 2 条。",
   },
   {
     slug: "it/math-evaluator",
@@ -2111,6 +2143,13 @@ const CASES = [
     ref: "独立复算：原文 len('{\"a\": 1, \"b\": [2, 3]}')=21、压缩后 len('{\"a\":1,\"b\":[2,3]}')=17 ⇒ 比值 (21−17)/21=19.05% ⇒ 页面渲染 19.0%。默认示例的字节数与比值均不同 ⇒ 不命中。",
   },
   {
+    slug: "it/json-minify",
+    inputs: { input: '{"big":9007199254740993,"ovf":1e400}' },
+    clicks: ["process()"],
+    expect: ["阻止输出"],
+    ref: "卡91：超安全整数/溢出数字在解析往返前预检命中并阻止输出；旧态 JSON.parse/stringify 会把大整数静默改成 ...992、1e400 变成 null。",
+  },
+  {
     slug: "it/json-path",
     inputs: { input: '{"a":{"b":[1,2,3]}}', path: "$.a.b" },
     expect: ["[ 1 , 2 , 3 ]"],
@@ -2165,6 +2204,19 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ["压缩形式：::ffff:c000:201", "0000:0000:0000:0000:0000:ffff:c000:0201"],
     ref: "回归 IT-N52·IPv4 映射：末尾点分十进制 192.0.2.1 → c0/00/02/01 ⇒ 两组 c000、0201；展开为 0000:0000:0000:0000:0000:ffff:c000:0201，规范压缩为 ::ffff:c000:201（RFC 4291 §2.2 / RFC 5952 最长零段、左侧优先）。修复前正则只认 1-4 位十六进制 ⇒ 直接报「不是合法 IPv6」。默认地址 2001:db8::1 不含两锚。",
+  },
+  {
+    slug: "it/ipv6-converter",
+    inputs: { addr: "::ffff:192.0.2.1" },
+    clicks: ["calcTool()"],
+    expect: ["IPv4 映射混合表示：::ffff:192.0.2.1"],
+    ref: "卡85：映射地址除纯十六进制压缩外，给出点分十进制混合表示；旧态只输出纯十六进制，未提示映射地址的混合形式。",
+  },
+  {
+    slug: "it/ipv6-converter",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ipv6-converter.html','utf8');document.getElementById('__tbProbe').textContent='IPV6STALE '+(src.indexOf(\"addEventListener('input'\")>=0&&src.indexOf('__ipv6_converterExtras();')>=0?'OK':'BAD');"],
+    expect: ["IPV6STALE OK"],
+    ref: "卡85：地址输入变化即重算失效旧结果；导出前先记当前快照、无有效结果时提示而非导出旧历史；初始化默认结果补记一次历史。",
   },
   {
     slug: "it/ipv6-converter",
@@ -3341,6 +3393,13 @@ const CASES = [
     ref: "INI 节中裸行 flag 是常见无值键（布尔标志），应解析为 flag 值为空串并与 x=1 共存。修复前 eq<0 直接 continue ⇒ 该行被丢弃，JSON 无 flag 键。默认示例各键均为 key=value，不命中。",
   },
   {
+    slug: "it/ini-parser",
+    inputs: { input: '{"section":{"x":1},"root":2}' },
+    clicks: ["jsonToIni()"],
+    expect: ["root = 2", "[section]"],
+    ref: "卡84：顶层标量须先于节输出，避免 root 被写在 [section] 之后、往返解析时误归该节；对象/数组值序列化为 JSON 字符串，不静默渲染成 [object Object]。",
+  },
+  {
     slug: "it/properties-parser",
     inputs: { input: "a=1\nb=two" },
     clicks: ["propsToJson()"],
@@ -4002,8 +4061,20 @@ const CASES = [
   {
     slug: "it/http-status",
     inputs: { search: "zzz" },
-    expect: ["No matching status code."],
-    ref: "反向锚：不存在的状态码 ⇒ 列表区落英文空态提示（默认示例列表非空，必不命中）。",
+    expect: ["无匹配状态码"],
+    ref: "卡82：中文态（runner 默认 isEn=false）搜索无匹配时应落中文空态；旧态动态插入的空态只写 data-zh、可见文本残留英文。英文态由 isEn 分支输出 No matching status code.。",
+  },
+  {
+    slug: "it/http-status",
+    clicks: ["var s302=statusCodes.find(function(x){return x.code===302;}),s308=statusCodes.find(function(x){return x.code===308;});document.getElementById('__tbProbe').textContent='REDIR '+((s302.descEn==='Found'&&s308.descEn==='Permanent Redirect'&&s302.descEn!=='307 Temporary Redirect'&&s308.descEn!=='Moved Permanently')?'OK':'BAD');"],
+    expect: ["REDIR OK"],
+    ref: "卡83：302 英文简述应为 Found、308 应为 Permanent Redirect；旧态 302 误写 307 Temporary Redirect、308 误写 Moved Permanently，搜索 307 会误命中 302。",
+  },
+  {
+    slug: "it/http-status",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/http-status.html','utf8');document.getElementById('__tbProbe').textContent='LANGREDRAW '+(src.indexOf(\"toolbox:langchange\")>=0?'OK':'BAD');"],
+    expect: ["LANGREDRAW OK"],
+    ref: "卡81：语言切换后主动重绘列表/图表/明细表；旧态无 langchange 监听，切换语言后已有列表说明与图表保留旧语言，直到再次搜索或切换筛选。",
   },
   {
     slug: "it/http-status",
@@ -7845,6 +7916,13 @@ const CASES = [
        + "广播地址 = 169100560 + (2^6−1) = 169100623 ⇒ 10.20.30.63；"
        + "可用主机 = 2^6 − 2 = 62；首/末可用主机 = 10.20.30.1 / 10.20.30.62；"
        + "通配符 = 0.0.0.63。默认态 192.168.1.1/24 为 255.255.255.0 / 192.168.1.255 / 254，三条均不命中。",
+  },
+  {
+    slug: "it/ip-calculator",
+    inputs: { ipv6Input: "2001:db8::1/64" },
+    clicks: ["calculateV6()"],
+    expect: ["网络地址", "2001:db8::", "地址总数", "18446744073709551616"],
+    ref: "卡86/87：/64 网络地址应还原为 2001:db8::（高低 64 位正确拼接，不丢低位）；地址总数 2^64 正常计算，不再因 BigInt('1e20') 抛错被 catch 误判为无效 IPv6。",
   },
   {
     slug: "it/ip-calculator",
@@ -11780,9 +11858,9 @@ const CASES = [
       "search": "abc123测试"
     },
     "expect": [
-      "No matching status code.\nabc123测试"
+      "无匹配状态码\nabc123测试"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"search\":\"abc123测试\"}，输出区含「No matching status code.\nabc123测试」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：卡82 后中文态空态落中文「无匹配状态码」；注入非默认输入{\"search\":\"abc123测试\"}，输出区含「无匹配状态码\nabc123测试」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "it/hypergeometric-distribution",
@@ -20472,6 +20550,12 @@ const CASES = [
     clicks: ["var N=String.fromCharCode(10);document.getElementById('input').value='{'+N+' \"a\": 1e-400,'+N+' \"b\": 9e-324,'+N+' \"c\": 9007199254740993e0'+N+'}';formatJSON();var v=document.getElementById('input').value;document.getElementById('__tbProbe').textContent='FMTRISK '+(v.indexOf('1e-400')>=0&&v.indexOf('9e-324')>=0&&v.indexOf('9007199254740993e0')>=0?'OK':'BAD:'+v);"],
     expect: ["FMTRISK OK"],
     ref: "复核失败重做·指数下溢与次正规数：1e-400、9e-324 和 9007199254740993e0 都必须按原字面量保留；旧 __isRiskyNumber 不识别下溢，Number() 后分别变成 0、5e-324 与丢位整数。"
+  },
+  {
+    slug: "it/json-formatter",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/json-formatter.html','utf8');var stale=src.indexOf('__jsonInputSeq')>=0&&src.indexOf('lastValidJSON = null; hasValidJSON = false; lastValidText =')>=0;var single=src.indexOf('单次线性扫描')>=0&&src.indexOf('stack.length === 0')>=0;document.getElementById('__tbProbe').textContent='FMTSTALE '+(stale&&single?'OK':'BAD');"],
+    expect: ["FMTSTALE OK"],
+    ref: "卡94/95：提取改为单次线性栈扫描（不再每个开括号重扫剩余文本，避免未闭合括号 O(n²) 卡死主线程）；输入变化立即清空旧有效结果并加版本序号，防过期计时器覆盖新状态、防抖期间复制/下载取旧 JSON。",
   },
   {
     slug: "it/json-diff",
