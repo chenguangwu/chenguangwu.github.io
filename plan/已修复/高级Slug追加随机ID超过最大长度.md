@@ -11,8 +11,16 @@
 ## 受影响工具路径
 
 - `tools/it/slug-generator-advanced.html`
-
-
 ## 修复记录（2026-12-02 复核批）
 
-- 修复位点：slugify 追加随机 ID 时先预留「分隔符 + 6 位 ID」长度，截断主体到 maxLen-reserved，再拼后缀；总长不再超过最大长度。verify 新增 SLUGLEN 探针：maxLen=5、追加 ID，断言产物长度 ≤5；slug-generator-advanced 定向 7/7 通过。
+### 原问题
+（原卡未记录，待补）
+
+### 修复位点
+- slugify 追加随机 ID 时先预留「分隔符 + 6 位 ID」长度，截断主体到 maxLen-reserved，再拼后缀；总长不再超过最大长度。verify 新增 SLUGLEN 探针：maxLen=5、追加 ID，断言产物长度 ≤5；slug-generator-advanced 定向 7/7 通过。
+
+### 验证证据
+（原卡未记录，待补）
+
+### 剩余限制
+（原卡未记录，待补）

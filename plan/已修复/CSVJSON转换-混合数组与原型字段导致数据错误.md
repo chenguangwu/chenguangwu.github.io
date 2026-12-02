@@ -12,3 +12,5 @@
   - 对象表取值改用 `Object.prototype.hasOwnProperty.call(obj, h)`，缺失键输出空串；`null` 单元格走 `cellText` 返回空串。
 - **验证证据**：`scripts/verify_it_calc.js` 用例 `MIXED`（混合数组报错清空）、`OWNPROP`（空对象缺 `toString` 键不出现 `[object …]`）；套件 29/29 通过。
 - **剩余限制**：元素顺序互换、空对象、`constructor`/`__proto__` 等键在预览/复制/下载链路的真机表现待复核。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

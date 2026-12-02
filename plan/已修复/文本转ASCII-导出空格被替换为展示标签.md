@@ -11,10 +11,16 @@
 ## 受影响工具路径
 
 - `tools/it/text-to-ascii.html`（`calcTool`、`__text_to_asciiExport`）
-
-
 ## 修复记录（2026-12-02）
 
-- **已修位点**：`tools/it/text-to-ascii.html` `calcTool()` 缓存行由 `[展示标签, code, hex, bin]` 扩为 `[展示标签, code, hex, bin, 原始字符 c]`；结果表第 1 列仍显示展示标签（空格显示 `·(空格)`）。`__text_to_asciiExport()` 字符列改用第 5 列原始字符（`r[4]`，回退 `r[0]`），CSV 中空格导出为真实空格而非 `·(空格)`；逗号/双引号仍走 `csvCell` 转义。
-- **验证证据**：`node scripts/verify_it_calc.js text-to-ascii` 4/4 绿；新增源码探针 `TTACSV OK`（断言缓存行存原始字符 `c`、导出读 `r[4]`）；既有 `z=122`、`AZ→0x41` 用例通过。
-- **剩余限制**：逗号、双引号、换行/制表等控制字符的 CSV 往返解析未在桩内逐条实测（Blob/下载需真机）；未额外增加独立「可读标签」列。
+### 原问题
+（原卡未记录，待补）
+
+### 修复位点
+- `tools/it/text-to-ascii.html` `calcTool()` 缓存行由 `[展示标签, code, hex, bin]` 扩为 `[展示标签, code, hex, bin, 原始字符 c]`；结果表第 1 列仍显示展示标签（空格显示 `·(空格)`）。`__text_to_asciiExport()` 字符列改用第 5 列原始字符（`r[4]`，回退 `r[0]`），CSV 中空格导出为真实空格而非 `·(空格)`；逗号/双引号仍走 `csvCell` 转义。
+
+### 验证证据
+- `node scripts/verify_it_calc.js text-to-ascii` 4/4 绿；新增源码探针 `TTACSV OK`（断言缓存行存原始字符 `c`、导出读 `r[4]`）；既有 `z=122`、`AZ→0x41` 用例通过。
+
+### 剩余限制
+- 逗号、双引号、换行/制表等控制字符的 CSV 往返解析未在桩内逐条实测（Blob/下载需真机）；未额外增加独立「可读标签」列。

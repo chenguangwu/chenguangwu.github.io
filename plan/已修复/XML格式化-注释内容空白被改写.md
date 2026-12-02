@@ -11,3 +11,5 @@
 - 验证证据：node --check scripts/verify_it_calc.js 通过；user-agent-parser 定向用例 10/10、vim-cheatsheet 通过；xml-to-yaml/toml 受 harness DOMParser 桩限制与基线同为 4/18（非本次回归），纯函数路径留真机复核。
 
 - 【复核回退 2026-12-02】注释节点空白保留的专项改动随格式化页回退基线，留待后续结合真机复核。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

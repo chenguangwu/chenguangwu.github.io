@@ -12,3 +12,5 @@
   - 赋值后 `dispatchEvent(new Event('input',{bubbles:true}))`，驱动对比卡片（300ms 监听）与统计刷新。
 - **验证证据**：`node scripts/verify_it_calc.js base64-converter` 42/42 通过；`B64CSAMPLE` 源码形态断言示例段同时引用 `base32Encode(bytes)`、`base85Encode(bytes)` 与 `dispatchEvent(new Event`。
 - **剩余限制**：三种算法示例在沙箱仅做源码形态核验；示例往返的真实解码结果需真机复核。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

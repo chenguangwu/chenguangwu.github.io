@@ -18,3 +18,5 @@
 **验证证据**：verify_it_calc.js `TOGGLE OK` 源码守卫：toggleEncoding 函数体不含 `calcTool()`、含 `renderUrl()`。定向验证 60/60 通过。
 
 **剩余限制**：harness 桩不建模 text/template 行模板，参数行 DOM 渲染未在桩内覆盖；编辑后切换的真机集成态留待浏览器复核。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

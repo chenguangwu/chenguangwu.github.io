@@ -13,3 +13,5 @@
 **验证证据**：verify_it_calc.js `BUILDTXT OK` 源码守卫：renderParams 函数体无 `type="number"`、含 `escHtml`、无 `replace(/Infinity|NaN`；另既有 1055 批用例覆盖解析页 NaN/Infinity 文本回显。定向验证通过。
 
 **剩余限制**：桩环境参数行未真实渲染，控件存活与拼装结果以真机为准。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

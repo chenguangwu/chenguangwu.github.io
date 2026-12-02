@@ -21,3 +21,5 @@ TSV 预览无条件去除表头和字段两端空白，也不应用数字和布�
   3. 预览 `parseTsvData()` 不再硬编码 `trim=true`、跳过类型转换，改为返回共享构建结果。
   4. 三个去空白/类型勾选框与表头开关 `change` 时，若 TSV 输入非空则自动 `previewFromTsv()` 刷新预览。
 - **验证**：`node scripts/verify_it_calc.js it/json-to-tsv` 15/15 通过（含新增 TSVVIEW 探针断言共享函数在位、旧的硬编码 `trim=true` 路径已移除）。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

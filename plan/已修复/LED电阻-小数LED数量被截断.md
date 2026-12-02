@@ -11,3 +11,5 @@ LED 数量使用 `parseInt` 读取且未校验整数，输入 1.9 会按 1 只�
 ## 受影响工具路径
 
 - `tools/science/led-resistor-calculator.html`
+
+<!-- 格式待核：纯问题/复核卡，无修复记录，处置状态待核定，未拆四节 -->

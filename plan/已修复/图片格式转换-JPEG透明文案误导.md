@@ -12,3 +12,5 @@
 - 证据/位点：上传提示与公式说明补「动画 WebP 仅导出当前解码帧」；en/design/image-format-converter.json 两条对应译文同步，避免动画输入只提示 GIF。
 - 验证：`node scripts/verify_design_calc.js` 全绿（含本批新增静态守卫）。
 - 剩余限制：无。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

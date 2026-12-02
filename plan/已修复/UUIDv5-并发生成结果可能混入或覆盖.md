@@ -3,9 +3,16 @@
 - 受影响工具：`tools/it/uuid-v5-generator.html`
 - 问题：生成过程逐项异步计算，却共享复制列表；快速触发两次生成时，结果可能交错，较早请求也可能覆盖较新请求，复制内容与页面不一致。依据源码时序推导，待浏览器延迟模拟复核。
 - 解决方案：每次生成使用独立结果列表和请求序号，只提交最新有效结果；输入更改时使旧请求失效，验证连续生成及延迟完成。
-
-
 ## 修复记录（2026-12-02）
 
-- 修复位点：每次生成先重置 lastCopyLines 独立列表；命名空间/名称/预设变更经 __v5Invalidate() 清空结果区与复制列表，使旧结果失效。限制：harness 无法建模延迟到达的并发请求，序号级「晚到请求覆盖新结果」留真机浏览器复核。
-- 验证证据：scripts/verify_it_calc.js 定向 uuid-generator 25/25、uuid-v5-generator 9/9、uuid-v7-generator 通过；node --check 通过。
+### 原问题
+（原卡未记录，待补）
+
+### 修复位点
+- 每次生成先重置 lastCopyLines 独立列表；命名空间/名称/预设变更经 __v5Invalidate() 清空结果区与复制列表，使旧结果失效。限制：harness 无法建模延迟到达的并发请求，序号级「晚到请求覆盖新结果」留真机浏览器复核。
+
+### 验证证据
+- scripts/verify_it_calc.js 定向 uuid-generator 25/25、uuid-v5-generator 9/9、uuid-v7-generator 通过；node --check 通过。
+
+### 剩余限制
+（原卡未记录，待补）

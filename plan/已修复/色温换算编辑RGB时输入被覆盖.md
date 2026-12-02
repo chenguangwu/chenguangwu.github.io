@@ -8,3 +8,5 @@ RGB 文本框每次输入即调用反推，匹配到三个数字后调用正向�
 
 ## 受影响工具路径
 - `tools/design/color-temperature-converter.html`
+
+<!-- 格式待核：纯问题/复核卡，无修复记录，处置状态待核定，未拆四节 -->

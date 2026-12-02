@@ -12,3 +12,5 @@
 
 - 预设回调由仅调用 `calcQuant()` 改为 `interpretQual(); calcQuant();`：`TBKit.preset.bar` 静默写值不触发 input 事件，切换灰区/阴性等预设后定性与定量结果都按新值重算，不再残留旧定性结论。
 - 验证：`verify_clinical-lab_calc.js` 新增 PCRPRESET 静态守卫（预设回调含 `interpretQual`）；套件 185/185。预设名称现为「灰区（Ct 39）」。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

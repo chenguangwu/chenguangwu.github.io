@@ -10,9 +10,16 @@
 ## 建议及验证
 
 历史恢复不应自动下载，需明确恢复原结果或根据恢复参数生成新结果（随机 UUID 不可通过相同参数重现原值）；同步版本面板。分别以 v4、v5 两组参数生成后点击旧历史，检查参数、输出、复制和下载是否一致，并验证清空结果后的恢复。
-
-
 ## 修复记录（2026-12-02）
 
-- 修复位点：历史回填只恢复参数显示并调用 syncV5Panel()，不再调 downloadAll() 下载内存里的旧结果（随机 UUID 无法按参数重现）。
-- 验证证据：scripts/verify_it_calc.js 定向 uuid-generator 25/25、uuid-v5-generator 9/9、uuid-v7-generator 通过；node --check 通过。
+### 原问题
+（原卡未记录，待补）
+
+### 修复位点
+- 历史回填只恢复参数显示并调用 syncV5Panel()，不再调 downloadAll() 下载内存里的旧结果（随机 UUID 无法按参数重现）。
+
+### 验证证据
+- scripts/verify_it_calc.js 定向 uuid-generator 25/25、uuid-v5-generator 9/9、uuid-v7-generator 通过；node --check 通过。
+
+### 剩余限制
+（原卡未记录，待补）

@@ -17,3 +17,5 @@
 
 - eGFR/UACR 缺项、非法或非正时清空 RefBar/Table/Diff/Chart/Hist，旧 eGFR 标尺不再与缺项提示同时显示。
 - verify_nephrology_calc.js 47/47 绿。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

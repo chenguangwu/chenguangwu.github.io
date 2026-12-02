@@ -14,3 +14,5 @@
 - **验证**：`node scripts/verify_it_calc.js it/sitemap-generator` 通过；新增 SMFLD 探针断言旧的「含 changefreq/priority」表述已移除、新表述在位。
 - **i18n**：第三层字典 `i18n/tools/en/it/sitemap-generator.json` 同步更新对应中英文条目。
 - **剩余限制**：未新增 changefreq/priority 输入项（本卡仅校正说明与输出一致）；空日期省略逻辑沿用既有校验。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

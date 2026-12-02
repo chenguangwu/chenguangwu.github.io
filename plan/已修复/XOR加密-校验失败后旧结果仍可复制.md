@@ -8,8 +8,16 @@
 
 ## 受影响的工具路径
 - `tools/it/xor-cipher.html`
-
-
 ## 修复记录（2026-12-02 复核批）
 
-- 修复位点：process() 在输入/密钥为空时清空输出并禁用复制按钮（copyBtn 默认 disabled）；解析失败 catch 分支同样禁用复制；copyResult 对 disabled 按钮直接返回；clearAll 一并禁用。成功处理当前输入后才启用。verify 新增 XORSTALE 探针：先跑默认结果启用按钮，再清空密钥触发失败，断言按钮 disabled 且输出为空；xor-cipher 定向 8/8 通过。
+### 原问题
+（原卡未记录，待补）
+
+### 修复位点
+- process() 在输入/密钥为空时清空输出并禁用复制按钮（copyBtn 默认 disabled）；解析失败 catch 分支同样禁用复制；copyResult 对 disabled 按钮直接返回；clearAll 一并禁用。成功处理当前输入后才启用。verify 新增 XORSTALE 探针：先跑默认结果启用按钮，再清空密钥触发失败，断言按钮 disabled 且输出为空；xor-cipher 定向 8/8 通过。
+
+### 验证证据
+（原卡未记录，待补）
+
+### 剩余限制
+（原卡未记录，待补）

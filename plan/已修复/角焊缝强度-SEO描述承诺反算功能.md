@@ -10,3 +10,5 @@
 - `<meta name=description>`、`og:description`、`twitter:description`、WebApplication JSON-LD 统一改为“按给定焊脚尺寸、实际长度与作用力校核平均剪应力与利用率”，删除“按受力求所需焊脚尺寸 a”的反算承诺。
 - 深度解析场景同步改为“按给定焊脚尺寸校核，不反算所需尺寸”，英文第三层字典同步。
 - `scripts/verify_welding_calc.js` 新增 SEO 断言，43/43 通过。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

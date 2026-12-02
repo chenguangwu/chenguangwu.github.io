@@ -8,10 +8,16 @@
 
 ## 受影响的工具路径
 - `tools/it/http-status.html`
-
 ## 修复记录（2026-12-02）
 
-- **问题**：无匹配时动态插入的空态只写 `data-zh` 属性、可见文本残留英文，中文态搜索不存在的关键词会显示英文。
-- **修复位点**：`tools/it/http-status.html` `renderList()` 空态改为按 `__httpEn()` 直接生成「无匹配状态码 / No matching status code.」，不再依赖运行时回填中文。
-- **验证证据**：更新既有反向锚与 B 类零用例 expect 为中文空态；`it/http-status` 套件 8/8 通过。
-- **剩余限制**：英文态空态未在桩内强制 `isEn=true` 复核。
+### 原问题
+- 无匹配时动态插入的空态只写 `data-zh` 属性、可见文本残留英文，中文态搜索不存在的关键词会显示英文。
+
+### 修复位点
+- `tools/it/http-status.html` `renderList()` 空态改为按 `__httpEn()` 直接生成「无匹配状态码 / No matching status code.」，不再依赖运行时回填中文。
+
+### 验证证据
+- 更新既有反向锚与 B 类零用例 expect 为中文空态；`it/http-status` 套件 8/8 通过。
+
+### 剩余限制
+- 英文态空态未在桩内强制 `isEn=true` 复核。

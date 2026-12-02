@@ -14,3 +14,5 @@
 - **验证**：`node scripts/verify_it_calc.js it/svg-placeholder-generator` 5/5 通过（含新增 SVGI18N 探针：双语提示键、langchange 监听、英文校验文案均在位）；空值/越界路径复用同一 `fail()` 分支。
 - **i18n**：第三层字典 `i18n/tools/en/it/svg-placeholder-generator.json` 补齐对应中英文条目。
 - **剩余限制**：运行时浏览器英文态渲染未做真机复核（桩内 `isEn()` 为静态判定）。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

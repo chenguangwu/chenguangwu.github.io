@@ -22,3 +22,5 @@
   - 为 `input/key/iv/outputFormat` 绑定 `input/change` 事件，变更即失效并清空旧输出；`clearAll()` 同步失效。
 - 验证证据：`node scripts/verify_it_calc.js it/rabbit` **8/8**；`RABSTALE` 源码探针断言 copyResult 守卫 `__rabbitValid`、存在 `__rabbitInvalidate` 与输入监听；既有 5 条基线保持通过。
 - 剩余限制：`__rabbitValid` 为闭包私有变量，桩内不直读，守卫逻辑以源码形态断言；真机复制按钮禁用态建议复核。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

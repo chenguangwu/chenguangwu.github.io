@@ -3,10 +3,16 @@
 - **受影响工具路径**：`tools/finance/bic-lookup.html`
 - **问题**：仅当输入含非字母数字或长度超过 11 时才按银行名检索，因此 `HSBC`、`BARCLAYS`、`CITIBANK` 等常见纯英文名称被当作代码解析，无法得到声称支持的行名检索结果。
 - **解决方案**：提供明确的代码/银行名搜索模式或同时展示两类匹配；支持大小写、中文及英文部分名称，区分四位机构前缀与完整 BIC，覆盖单词行名和代码歧义。
-
 ## 修复记录（2026-12-02）
 
-- 原问题：反向检索仅在含非字母数字或长度 >11 时触发，`HSBC`/`BARCLAYS`/`CITIBANK` 等纯字母单词行名被当作 BIC 代码前缀解析，行名检索能力实际不可用。
-- 修复位点：`tools/finance/bic-lookup.html` `validate()` 对纯字母数字输入并行计算行名子串命中（`__bicRev`，大小写不敏感）与代码前缀解析；非 BIC 形态或行名有命中即展示「按行名检索」区块，单词行名与代码歧义时两类结果并列展示；反向命中条目统一标注「4 位机构前缀」，与完整 BIC 区分。
-- 验证证据：`scripts/verify_finance_calc.js` 新增 HSBC（命中前缀 HSBC）、CITIBANK（行名子串命中前缀 CITI）用例；保留 Deutsche Bank / NotARealBank 反向用例；本批 finance verify 917/917 全绿。
-- 剩余限制：离线库仅含英文机构名，中文行名不在覆盖范围；代码与行名歧义时并列展示两类匹配，不做唯一归属判定。
+### 原问题
+- 反向检索仅在含非字母数字或长度 >11 时触发，`HSBC`/`BARCLAYS`/`CITIBANK` 等纯字母单词行名被当作 BIC 代码前缀解析，行名检索能力实际不可用。
+
+### 修复位点
+- `tools/finance/bic-lookup.html` `validate()` 对纯字母数字输入并行计算行名子串命中（`__bicRev`，大小写不敏感）与代码前缀解析；非 BIC 形态或行名有命中即展示「按行名检索」区块，单词行名与代码歧义时两类结果并列展示；反向命中条目统一标注「4 位机构前缀」，与完整 BIC 区分。
+
+### 验证证据
+- `scripts/verify_finance_calc.js` 新增 HSBC（命中前缀 HSBC）、CITIBANK（行名子串命中前缀 CITI）用例；保留 Deutsche Bank / NotARealBank 反向用例；本批 finance verify 917/917 全绿。
+
+### 剩余限制
+- 离线库仅含英文机构名，中文行名不在覆盖范围；代码与行名歧义时并列展示两类匹配，不做唯一归属判定。

@@ -8,10 +8,17 @@
 
 ## 受影响工具路径
 - `tools/food/beer-gravity-estimator.html`
-
 ## 修复记录（2026-12-02，p3i）
 
-- **位点**：`tools/food/beer-gravity-estimator.html` —— updateMaltType 切到「自定义」麦芽时的 PPG 初始化。
-- **改动**：切自定义麦芽时初始化 m.ppg=35、m.ppgRaw='35'，输入框显示值与内部计算值一致；旧实现输入框显示默认 35 但内部 m.ppg 缺失被按 0/空处理。
-- **验证证据**：`scripts/verify_food_calc.js` 175/175、`verify_food-processing_calc.js` 31/31、`verify_food-testing_calc.js` 42/42 全绿；本卡对应守卫 / 格式化 / 转义在源码层落地。
-- **剩余限制**：历史恢复未同步麦芽配方（另列待裁断）；麦芽提取率 / 比重换算模型未做专业核验。
+### 原问题
+（原卡未记录，待补）
+
+### 修复位点
+- `tools/food/beer-gravity-estimator.html` —— updateMaltType 切到「自定义」麦芽时的 PPG 初始化。
+- 切自定义麦芽时初始化 m.ppg=35、m.ppgRaw='35'，输入框显示值与内部计算值一致；旧实现输入框显示默认 35 但内部 m.ppg 缺失被按 0/空处理。
+
+### 验证证据
+- `scripts/verify_food_calc.js` 175/175、`verify_food-processing_calc.js` 31/31、`verify_food-testing_calc.js` 42/42 全绿；本卡对应守卫 / 格式化 / 转义在源码层落地。
+
+### 剩余限制
+- 历史恢复未同步麦芽配方（另列待裁断）；麦芽提取率 / 比重换算模型未做专业核验。

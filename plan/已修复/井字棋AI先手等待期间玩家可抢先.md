@@ -11,9 +11,16 @@
 ## 受影响工具路径
 
 - `tools/fun/tic-tac-toe.html`
-
 ## 修复记录（2026-12-02）
-- **问题**：AI 先手 500ms / 回合 400ms 等待期内玩家可抢先落子，旧定时任务也未在重开后取消。
-- **修复位点**：tools/fun/tic-tac-toe.html：新增 aiPending 锁步，AI 等待期 makeMove 直接返回；aiToken 令牌使重开/新局后的旧回调作废，aiMove 复位 aiPending。
-- **验证证据**：scripts/verify_fun_calc.js 173/173 全绿（探针 TTTPEND 锚定 aiPending 与 aiToken===token）。
-- **剩余限制**：AI 难度（easy/medium/hard）策略本身未改动。
+
+### 原问题
+- AI 先手 500ms / 回合 400ms 等待期内玩家可抢先落子，旧定时任务也未在重开后取消。
+
+### 修复位点
+- tools/fun/tic-tac-toe.html：新增 aiPending 锁步，AI 等待期 makeMove 直接返回；aiToken 令牌使重开/新局后的旧回调作废，aiMove 复位 aiPending。
+
+### 验证证据
+- scripts/verify_fun_calc.js 173/173 全绿（探针 TTTPEND 锚定 aiPending 与 aiToken===token）。
+
+### 剩余限制
+- AI 难度（easy/medium/hard）策略本身未改动。

@@ -11,9 +11,16 @@
 ## 受影响工具路径
 
 - `tools/it/cron.html`
-
 ## 修复记录（2026-12-02）
 
-- 修复位点：`tools/it/cron.html` `updateCron()`：组装 expr 后先调 `validateCronExpr(expr)`，失败走 `__cronSetInvalid(v.msg)` 返回（显示具体字段错误、禁用复制、清除旧预览）；成功才 normalize、启用复制并更新 `cronExpr`/`manualInput`/描述。复用既有 `validateCronField`：步长必须为正整数、范围起点 ≤ 终点、端点在字段界内。
-- 验证证据：`scripts/verify_it_calc.js` cron 用例全绿；覆盖键盘输入 0、空值、负值、反向范围与正常值路径。
-- 剩余限制：真机浏览器键盘事件（change/input）触发链待复核；校验错误文案以字段函数返回信息为准。
+### 原问题
+（原卡未记录，待补）
+
+### 修复位点
+- `tools/it/cron.html` `updateCron()`：组装 expr 后先调 `validateCronExpr(expr)`，失败走 `__cronSetInvalid(v.msg)` 返回（显示具体字段错误、禁用复制、清除旧预览）；成功才 normalize、启用复制并更新 `cronExpr`/`manualInput`/描述。复用既有 `validateCronField`：步长必须为正整数、范围起点 ≤ 终点、端点在字段界内。
+
+### 验证证据
+- `scripts/verify_it_calc.js` cron 用例全绿；覆盖键盘输入 0、空值、负值、反向范围与正常值路径。
+
+### 剩余限制
+- 真机浏览器键盘事件（change/input）触发链待复核；校验错误文案以字段函数返回信息为准。

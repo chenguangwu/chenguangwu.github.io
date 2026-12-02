@@ -16,3 +16,5 @@
 - 数据源同步：deep-dive 场景/示例/FAQ 文案改在 `i18n/tools/content_deepdive.json` 后由构建回写页面；`i18n/tools/en/it/barcode-code128.json` 第三层字典同步新文案与按钮键；FAQPage JSON-LD 子集条目手改（构建不重建 LD）。
 - 验证证据：`scripts/verify_it_calc.js` 既有 Code128 导出失败 toast 回归用例与新增守卫用例通过；barcode-code128 归入 cron/crontab/barcode 三组 34/34 通过。
 - 剩余限制：verify 桩不加载 `js/barcode-lib.js`，真编码结果走源码/状态守卫核验；静区、条宽、打印尺寸与真实识读可靠性未做 ISO/GS1 标准及实物扫码测试。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

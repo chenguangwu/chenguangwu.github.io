@@ -9,10 +9,16 @@
 ## 解决方案及验证
 
 记住开关变化时立即依据用户选择保存当前文本或删除保存的明文，并明确存储失败提示；检查勾选已有文本、取消勾选后不刷新、刷新恢复和清除操作。
-
 ## 修复记录（2026-12-02）
 
-- **问题位点**：持久化 IIFE 内通用监听只在控件自身 `input`/`change` 时 `save(el)`；`rememberInput` 勾选/取消只经通用分支保存复选框态，`textInput` 的明文既不立即留存也不立即清除。
-- **修复**：IIFE 内为 `rememberInput` 追加专用 `change` 监听——勾选时对当前 `textInput` 调 `save(ti)` 立即留存；取消勾选时 `localStorage.removeItem(k('textInput'))` 立即删除已存明文。存储/删除仍包在既有 `try/catch` 内，失败不抛错；刷新恢复与“清除本机保存”逻辑保持不变。
-- **验证证据**：新增 `SHAMEM` 源码断言（开关段内含 `save(ti)` 与 `removeItem(k('textInput'))`）。`node scripts/verify_it_calc.js it/sha` 9/9 通过。
-- **剩余限制**：桩内无真实 `localStorage`，勾选已有文本、取消勾选后不刷新、刷新恢复与清除操作的真机存储行为待浏览器复核；存储失败未弹独立提示（沿用既有静默降级）。
+### 原问题
+- 持久化 IIFE 内通用监听只在控件自身 `input`/`change` 时 `save(el)`；`rememberInput` 勾选/取消只经通用分支保存复选框态，`textInput` 的明文既不立即留存也不立即清除。
+
+### 修复位点
+- IIFE 内为 `rememberInput` 追加专用 `change` 监听——勾选时对当前 `textInput` 调 `save(ti)` 立即留存；取消勾选时 `localStorage.removeItem(k('textInput'))` 立即删除已存明文。存储/删除仍包在既有 `try/catch` 内，失败不抛错；刷新恢复与“清除本机保存”逻辑保持不变。
+
+### 验证证据
+- 新增 `SHAMEM` 源码断言（开关段内含 `save(ti)` 与 `removeItem(k('textInput'))`）。`node scripts/verify_it_calc.js it/sha` 9/9 通过。
+
+### 剩余限制
+- 桩内无真实 `localStorage`，勾选已有文本、取消勾选后不刷新、刷新恢复与清除操作的真机存储行为待浏览器复核；存储失败未弹独立提示（沿用既有静默降级）。

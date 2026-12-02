@@ -23,3 +23,5 @@
 - 同步：`i18n/tools/en/it/plist-parser.json` 说明段中文键与英文译文更新为嵌套信封口径；既有 PLREAL/PLBIG 探针输入改为新信封；新增 `PLCOLLIDE` 用例断言普通字典 `{__plistType:"date",value:...}` 回写为 dict（保留两键、不输出 `<date>`）。
 - 验证证据：`node scripts/verify_it_calc.js it/plist-parser` click 类 5/5 通过（PLREAL/PLBIG/PLCOLLIDE/PLCTRL/a:1）。
 - 剩余限制：5 个 `htmlDom` 解析用例（PLPROTO/PLDUP/PLMISS/PLORPHAN/PLTYPE）在 master 基线即失败（桩内 DOMParser 限制），非本卡回归，未在本段处理；旧版扁平信封导出的 JSON 再次回写会按普通 dict 处理，不再自动还原原生标签。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

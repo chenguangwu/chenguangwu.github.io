@@ -15,3 +15,5 @@
   - 英文第三层字典 `i18n/tools/en/it/base58-encode.json` 同步更新对应译文键。
 - **验证证据**：`node scripts/verify_it_calc.js base58-encode` 10/10 通过；新增 `B58LANG` 断言错误串参数顺序、大小写敏感表述、Ripple `<code>r</code>` 首字符说明同时存在 ⇒ OK。JSON-LD 已 `json.loads` 校验通过。
 - **剩余限制**：浏览器中英文错误提示的实际显示未在真机核验；Ripple/Flickr 字母表首字符口径以源码 `getAlpha()` 为准。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

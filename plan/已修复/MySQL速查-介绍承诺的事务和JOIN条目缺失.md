@@ -11,10 +11,16 @@
 ## 受影响工具路径
 
 - `tools/it/mysql-cheatsheet.html`（`COMMANDS`、介绍与 SEO 文案）
-
 ## 修复记录（2026-12-02）
 
-- 问题定位：`COMMANDS` 数组无独立 JOIN/事务/索引条目，搜索 `JOIN`、`COMMIT`、`CREATE INDEX` 零命中，与介绍/SEO 承诺不符。
-- 修复位点：`tools/it/mysql-cheatsheet.html` `COMMANDS` 末尾（`REPLACE INTO` 之后）追加 6 条：`JOIN`（查询，INNER/LEFT/RIGHT/LEFT OUTER）、`START TRANSACTION`（事务，备注 BEGIN/BEGIN WORK 与隔离级别）、`COMMIT`（事务，备注 DDL 隐式提交不可回滚）、`ROLLBACK`（事务，SAVEPOINT）、`CREATE INDEX`（索引，备注 IF NOT EXISTS 仅 8.0.29+）、`SHOW INDEX`（索引）。
-- 验证证据：`node scripts/verify_it_calc.js it/mysql-cheatsheet` **5/5**；探针 `MYSQLTX OK` 断言 6 个命令均在 `COMMANDS` 中。另修正既有 B 类零用例：新增分类后「UPSERT」与「共 0 项」不再相邻，expect 拆为两个独立片段。
-- 剩余限制：条目备注为简短速查，未展开各隔离级别行为；本段未重跑构建产物。
+### 原问题
+- `COMMANDS` 数组无独立 JOIN/事务/索引条目，搜索 `JOIN`、`COMMIT`、`CREATE INDEX` 零命中，与介绍/SEO 承诺不符。
+
+### 修复位点
+- `tools/it/mysql-cheatsheet.html` `COMMANDS` 末尾（`REPLACE INTO` 之后）追加 6 条：`JOIN`（查询，INNER/LEFT/RIGHT/LEFT OUTER）、`START TRANSACTION`（事务，备注 BEGIN/BEGIN WORK 与隔离级别）、`COMMIT`（事务，备注 DDL 隐式提交不可回滚）、`ROLLBACK`（事务，SAVEPOINT）、`CREATE INDEX`（索引，备注 IF NOT EXISTS 仅 8.0.29+）、`SHOW INDEX`（索引）。
+
+### 验证证据
+- `node scripts/verify_it_calc.js it/mysql-cheatsheet` **5/5**；探针 `MYSQLTX OK` 断言 6 个命令均在 `COMMANDS` 中。另修正既有 B 类零用例：新增分类后「UPSERT」与「共 0 项」不再相邻，expect 拆为两个独立片段。
+
+### 剩余限制
+- 条目备注为简短速查，未展开各隔离级别行为；本段未重跑构建产物。

@@ -7,10 +7,16 @@
 ## 解决方案及验证
 
 统一两套历史的保存策略：默认不持久化 SQL 正文或结果，显式同意后才记录，并确保清空覆盖所有相关记录。测试未勾选、勾选后撤销、初始化、格式化与压缩、恢复及清除，检查页面专属本地存储和 CSV；不使用真实敏感数据。
-
 ## 修复记录（2026-12-02）
 
-- **问题位点**：`__sql_formatterExtras()` 读取 `__sql_formatterSnap()`（含 `input` 完整 SQL）与结果摘要 `__sql_formatterResText()`，随后无条件 `TBKit.history.record(rec)`；该路径由 `formatSql` 包装器在每次格式化后触发，与 `saveSqlHistory` 复选框无关。
-- **修复**：`__sql_formatterExtras()` 开头读取 `saveSqlHistory` 复选框，未勾选时直接返回——不采集快照、不写 `TBKit.history`、不渲染历史矩阵/趋势。与 `addToHistory()` 的默认不落盘策略对齐。
-- **验证证据**：新增 `SQLGATE` 源码断言（extras 函数段读取 `saveSqlHistory`）。`node scripts/verify_it_calc.js it/sql-formatter` 12/12 通过。
-- **剩余限制**：桩内 `TBKit.history` 持久化不可达；未勾选/勾选后撤销/初始化/压缩/恢复/清除各路径及两套历史清空是否全覆盖，待浏览器复核。旧版本已落盘的记录不会被自动清除，需用户点“清空历史”。
+### 原问题
+- `__sql_formatterExtras()` 读取 `__sql_formatterSnap()`（含 `input` 完整 SQL）与结果摘要 `__sql_formatterResText()`，随后无条件 `TBKit.history.record(rec)`；该路径由 `formatSql` 包装器在每次格式化后触发，与 `saveSqlHistory` 复选框无关。
+
+### 修复位点
+- `__sql_formatterExtras()` 开头读取 `saveSqlHistory` 复选框，未勾选时直接返回——不采集快照、不写 `TBKit.history`、不渲染历史矩阵/趋势。与 `addToHistory()` 的默认不落盘策略对齐。
+
+### 验证证据
+- 新增 `SQLGATE` 源码断言（extras 函数段读取 `saveSqlHistory`）。`node scripts/verify_it_calc.js it/sql-formatter` 12/12 通过。
+
+### 剩余限制
+- 桩内 `TBKit.history` 持久化不可达；未勾选/勾选后撤销/初始化/压缩/恢复/清除各路径及两套历史清空是否全覆盖，待浏览器复核。旧版本已落盘的记录不会被自动清除，需用户点“清空历史”。

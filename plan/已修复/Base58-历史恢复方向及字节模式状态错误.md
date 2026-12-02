@@ -13,3 +13,5 @@
   2. 从 `#hexMode` 复选框回填后立即 `__b58HexMode = !!hexEl.checked`，使变量与复选框单一状态一致。
 - **验证证据**：`node scripts/verify_it_calc.js base58-encode` 10/10 通过；新增 `B58DIR` 源码形态断言：mount 段同时含 `rec['方向']`、`dec()` 与 `__b58HexMode=!!hexEl.checked` ⇒ OK。
 - **剩余限制**：真机点击历史条目触发 onPick 的完整链路未在沙箱实测；中英文方向标签随 `isEn()` 切换。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

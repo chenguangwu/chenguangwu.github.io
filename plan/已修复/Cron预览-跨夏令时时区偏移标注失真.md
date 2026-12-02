@@ -9,9 +9,16 @@
 ## 解决方案
 
 展示时区名称，并按每次执行的实际瞬间标注偏移；验证夏令时切换前后、重复时刻和非整点偏移。
-
 ## 修复记录（2026-12-02）
-- 原问题：预览窗口跨约一年，标签却只取当前时刻 UTC 偏移；夏令时切换后偏移标注失真。
-- 修复位点：`tools/it/cron.html` 的 `__cronTzText(date)`：偏移按传入 Date 瞬间的 `getTimezoneOffset` 计算；下次执行列表逐行传入该次执行的 `d` 标注偏移。
-- 验证证据：`scripts/verify_it_calc.js` 新增 `DST=OK`：源码含 `function __cronTzText(date)` 与逐行 `__cronTzText(d)`，函数返回含 UTC 偏移串。
-- 剩余限制：时区名取浏览器 `resolvedOptions()`；DST 切换前后、秋季重复本地时刻需在指定时区的浏览器中实测复核。
+
+### 原问题
+- 预览窗口跨约一年，标签却只取当前时刻 UTC 偏移；夏令时切换后偏移标注失真。
+
+### 修复位点
+- `tools/it/cron.html` 的 `__cronTzText(date)`：偏移按传入 Date 瞬间的 `getTimezoneOffset` 计算；下次执行列表逐行传入该次执行的 `d` 标注偏移。
+
+### 验证证据
+- `scripts/verify_it_calc.js` 新增 `DST=OK`：源码含 `function __cronTzText(date)` 与逐行 `__cronTzText(d)`，函数返回含 UTC 偏移串。
+
+### 剩余限制
+- 时区名取浏览器 `resolvedOptions()`；DST 切换前后、秋季重复本地时刻需在指定时区的浏览器中实测复核。

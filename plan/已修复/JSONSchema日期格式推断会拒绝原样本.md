@@ -11,10 +11,16 @@
 ## 受影响工具路径
 
 - `tools/it/json-schema-generator.html`
-
 ## 修复记录（2026-12-02）
 
-- **问题**：仅凭正则形状标注 `date`/`date-time`；`2026-02-30`、缺时区的 `2026-01-01T12:30:00` 被误标，启用格式校验后生成的 schema 会拒绝原样本。
-- **修复位点**：`tools/it/json-schema-generator.html` 新增 `isValidCalendarDate()`（含闰年判定）；`isDate()` 校验真实日历日期；`isDateTime()` 要求 RFC 3339 日期合法、时分秒在范围、时区必填（`Z` 或 `±HH:mm`）。
-- **验证证据**：`DATECHK` 探针断言非法日期/缺时区不标 format，合法日期与带 Z 时间戳保留对应 format；`it/json-schema-generator` 套件 15/15 通过。
-- **剩余限制**：闰秒、时区偏移量边界待复核。
+### 原问题
+- 仅凭正则形状标注 `date`/`date-time`；`2026-02-30`、缺时区的 `2026-01-01T12:30:00` 被误标，启用格式校验后生成的 schema 会拒绝原样本。
+
+### 修复位点
+- `tools/it/json-schema-generator.html` 新增 `isValidCalendarDate()`（含闰年判定）；`isDate()` 校验真实日历日期；`isDateTime()` 要求 RFC 3339 日期合法、时分秒在范围、时区必填（`Z` 或 `±HH:mm`）。
+
+### 验证证据
+- `DATECHK` 探针断言非法日期/缺时区不标 format，合法日期与带 Z 时间戳保留对应 format；`it/json-schema-generator` 套件 15/15 通过。
+
+### 剩余限制
+- 闰秒、时区偏移量边界待复核。

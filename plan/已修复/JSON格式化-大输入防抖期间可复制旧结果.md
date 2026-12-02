@@ -11,10 +11,16 @@
 ## 受影响工具路径
 
 - `tools/it/json-formatter.html`
-
 ## 修复记录（2026-12-02）
 
-- **问题**：超过 5 万字符延迟 350ms 校验，等待期间未清 `lastValidJSON`，复制/下载仍取上一次有效 JSON；过期计时器可能覆盖新状态。
-- **修复位点**：`tools/it/json-formatter.html` `onInputChange()` 立即清空 `lastValidJSON`/`hasValidJSON`/`lastValidText`；新增 `__jsonInputSeq` 版本序号，防抖回调仅在序号最新时执行 `autoValidate()`。
-- **验证证据**：`FMTSTALE` 探针断言版本序号与即时清空；`it/json-formatter` 套件 10/10 通过。
-- **剩余限制**：大文本连续输入与立即复制/下载的受控计时复核待真机。
+### 原问题
+- 超过 5 万字符延迟 350ms 校验，等待期间未清 `lastValidJSON`，复制/下载仍取上一次有效 JSON；过期计时器可能覆盖新状态。
+
+### 修复位点
+- `tools/it/json-formatter.html` `onInputChange()` 立即清空 `lastValidJSON`/`hasValidJSON`/`lastValidText`；新增 `__jsonInputSeq` 版本序号，防抖回调仅在序号最新时执行 `autoValidate()`。
+
+### 验证证据
+- `FMTSTALE` 探针断言版本序号与即时清空；`it/json-formatter` 套件 10/10 通过。
+
+### 剩余限制
+- 大文本连续输入与立即复制/下载的受控计时复核待真机。

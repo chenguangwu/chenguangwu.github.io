@@ -9,10 +9,16 @@
 ## 解决方案及验证
 
 仅验证日期和数值，而不是搜索用户名称拼接后的文本；保证无效状态不会遗留旧定时器。覆盖事件名 `NaN`、`Infinity`、普通名称，以及首次设置、替换目标和刷新。
-
 ## 修复记录（2026-12-02）
 
-- 原问题：`showResult()` 把事件名与目标时间拼接后对整段 HTML 文本搜 `Infinity`/独立 `NaN`，事件名叫 NaN 或含 Infinity 时被误判无效并提前返回；该分支在清旧定时器/启新定时器之前，导致首设不启动、旧定时器按新状态残留。
-- 修复位点：`tools/life/countdown.html` `showResult()` 移除对拼接结果的 NaN/Infinity 正则拦截；日期/时间有效性已在 `setTarget()` 用 `isNaN(dt.getTime())` 校验，渲染只做转义（`ToolBox.escHtml`）后输出，随后正常清旧定时器并启动新定时器。
-- 验证证据：`scripts/verify_life_calc.js` 新增 CDNAME 守卫断言 showResult 段不再搜 NaN/Infinity；全量 life 748/748。
-- 剩余限制：事件名 NaN/Infinity、普通名称在首次设置、替换目标与刷新场景真机复核。
+### 原问题
+- `showResult()` 把事件名与目标时间拼接后对整段 HTML 文本搜 `Infinity`/独立 `NaN`，事件名叫 NaN 或含 Infinity 时被误判无效并提前返回；该分支在清旧定时器/启新定时器之前，导致首设不启动、旧定时器按新状态残留。
+
+### 修复位点
+- `tools/life/countdown.html` `showResult()` 移除对拼接结果的 NaN/Infinity 正则拦截；日期/时间有效性已在 `setTarget()` 用 `isNaN(dt.getTime())` 校验，渲染只做转义（`ToolBox.escHtml`）后输出，随后正常清旧定时器并启动新定时器。
+
+### 验证证据
+- `scripts/verify_life_calc.js` 新增 CDNAME 守卫断言 showResult 段不再搜 NaN/Infinity；全量 life 748/748。
+
+### 剩余限制
+- 事件名 NaN/Infinity、普通名称在首次设置、替换目标与刷新场景真机复核。
