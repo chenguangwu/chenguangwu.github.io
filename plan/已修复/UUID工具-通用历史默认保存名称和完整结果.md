@@ -10,3 +10,9 @@
 ## 建议及验证
 
 明确告知两套本地历史的保存范围与清除方式；默认避免保存不必要的名称、隐藏字段及完整输出，必要时提供明确的用户选择。使用虚构敏感名称检查生成、其他版本生成、两处清空、刷新后的 localStorage 和导出行为。
+
+
+## 修复记录（2026-12-02）
+
+- 修复位点：快照排除 name/namespace/output/parseInput；__uuid_generatorResText() 返回空串，不把批量 UUID 列表写进通用历史结果列。
+- 验证证据：scripts/verify_it_calc.js 定向 uuid-generator 25/25、uuid-v5-generator 9/9、uuid-v7-generator 通过；node --check 通过。

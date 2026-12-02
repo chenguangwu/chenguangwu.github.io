@@ -8524,6 +8524,29 @@ const CASES = [
     expect: ["标准格式 f47ac10b-58cc-4372-a567-0e02b2c3d479", "版本号 4 (随机数)"],
     ref: "常被当作 v1 示例的 UUID 实际 version nibble 为 4（4372 首字符）。v4 不展示 time_low/clock_seq/node 字段（这些字段只对 v1 有意义），只锚标准格式与版本判定，避免把随机 UUID 误读成时间型。",
   },
+  {
+    slug: "it/uuid-generator",
+    inputs: {},
+    clicks: ["var l=isValidUuid('{550e8400-e29b-41d4-a716-446655440000');var r=isValidUuid('550e8400-e29b-41d4-a716-446655440000}');var b=isValidUuid('{550e8400-e29b-41d4-a716-446655440000}');document.getElementById('__tbProbe').textContent='BR '+(l?'Y':'N')+(r?'Y':'N')+(b?'Y':'N');"],
+    expect: ["BR NNY"],
+    ref: "p8b 卡21：stripBraces 仅接受无括号或左右成对花括号；单侧花括号判非法。左缺右/右缺左均拒绝，成对花括号仍合法 ⇒ NNY 三档判别。",
+  },
+  {
+    slug: "it/uuid-generator",
+    inputs: { parseInput: "550e8400-e29b-11d4-8716-446655440000" },
+    clicks: ["parseUuid()"],
+    dumpIds: ["parseResult"],
+    expect: ["0x716"],
+    ref: "p8b 卡22：v1 clock_seq 取第四组完整 16 位后掩码 0x3fff（保留 14 位）。第四组 8716 → 去变体高位后 0x716；旧实现丢掉第四组首字符会得到错误序列。",
+  },
+  {
+    slug: "it/uuid-generator",
+    inputs: { parseInput: "550e8400-e29b-11d4-c716-446655440000" },
+    clicks: ["parseUuid()"],
+    dumpIds: ["parseResult"],
+    expect: ["非 RFC 变体"],
+    ref: "p8b 卡25：variant nibble 为 c（1100，非 10xx）时走「非 RFC 变体」分支，不套 v1/v7 时间字段解读。旧实现把非标准变体也按时间型展开 ⇒ 不出现该提示。",
+  },
 
   // —— 第801批：UUID 生成器输入校验 / 批量语义 / 历史结构 / v4+v5 行分隔 ——
   {

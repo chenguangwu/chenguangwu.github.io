@@ -9,3 +9,9 @@
 ## 解决方案
 
 结合变体和特殊值决定是否解释版本及字段；对 NIL／MAX 统一展示无版本语义。验证 RFC、NCS、Microsoft、保留变体及两个特殊值。
+
+
+## 修复记录（2026-12-02）
+
+- 修复位点：variant 非 8–11 时不套 v1/v7 时间字段解读；NIL/MAX UUID 的版本卡片显示 —。探针锚定「非 RFC 变体」提示。
+- 验证证据：scripts/verify_it_calc.js 定向 uuid-generator 25/25、uuid-v5-generator 9/9、uuid-v7-generator 通过；node --check 通过。

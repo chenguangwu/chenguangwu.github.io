@@ -10,3 +10,9 @@
 ## 建议及验证
 
 预设应用与历史回填时同步版本关联的面板可见性，避免更改一个共享事件机制而影响其他页面。验证 v4→v5、v5→v1/默认预设和手动切换，确认显示内容与生成结果一致。
+
+
+## 修复记录（2026-12-02）
+
+- 修复位点：抽取 syncV5Panel()，预设 after 回调与历史回填路径都调用，修复预设经 preset.bar 静默赋值版本后面板不联动。
+- 验证证据：scripts/verify_it_calc.js 定向 uuid-generator 25/25、uuid-v5-generator 9/9、uuid-v7-generator 通过；node --check 通过。

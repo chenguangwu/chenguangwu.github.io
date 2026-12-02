@@ -147,7 +147,7 @@
 </div>
 
     <label for="ns">命名空间 UUID</label>
-    <input type="text" id="ns" value="6ba7b810-9dad-11d1-80b4-00c04fd430c8" style="margin-bottom:8px;">
+    <input type="text" id="ns" value="6ba7b810-9dad-11d1-80b4-00c04fd430c8" style="margin-bottom:8px;" oninput="__v5Invalidate()">
     <div class="preset-grid">
       <label><input type="radio" name="nspreset" value="dns" checked onchange="setNs('6ba7b810-9dad-11d1-80b4-00c04fd430c8')"> DNS</label>
       <label><input type="radio" name="nspreset" value="url" onchange="setNs('6ba7b811-9dad-11d1-80b4-00c04fd430c8')"> URL</label>
@@ -155,7 +155,7 @@
       <label><input type="radio" name="nspreset" value="x500" onchange="setNs('6ba7b814-9dad-11d1-80b4-00c04fd430c8')"> X.500</label>
     </div>
     <label for="name">名称（每行一个，批量生成）</label>
-    <textarea id="name" style="margin-bottom:12px;">example.com
+    <textarea id="name" style="margin-bottom:12px;" oninput="__v5Invalidate()">example.com
 example.org</textarea>
     <label><input type="checkbox" id="upper"> 大写</label>
     <div class="toolbar" style="margin-top:12px;">
@@ -190,7 +190,7 @@ example.org</textarea>
 <li>基于命名空间+名称的确定性 <a class="term-link" href="/tools/it/uuid-generator.html">UUID</a>，同名必同 ID。</li>
 <li>由业务键稳定派生标识：用同一命名空间加同一<a class="term-link" href="/tools/it/username-generator.html">用户名</a>，任何时刻都能得到同一个 UUID，适合做去重键。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">生成</div><div class="dd-ex-body">namespace=DNS, name=&quot;example.com&quot; → 固定 `aad6f...`（SHA-1 命名空间）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">生成</div><div class="dd-ex-body">namespace=DNS, name=&quot;example.com&quot; → <code>cfbff0d1-9375-5685-968c-48ce8b15ae17</code>（SHA-1 命名空间，与标准库 uuid5 核对一致）。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>v5 为何可复现？</dt><dd>输入(命名空间+名称)相同输出必相同。</dd>
@@ -241,7 +241,7 @@ example.org</textarea>
 <!-- /注意事项区块 -->
 </div>
 <script>
-function setNs(v){document.getElementById('ns').value=v;}
+function setNs(v){document.getElementById('ns').value=v;__v5Invalidate();}
 function parseNs(uuid){
   const s=String(uuid==null?'':uuid).trim();
   const std=/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -269,9 +269,12 @@ async function uuidv5(ns,name){
   return h.slice(0,4).join('')+'-'+h.slice(4,6).join('')+'-'+h.slice(6,8).join('')+'-'+h.slice(8,10).join('')+'-'+h.slice(10,16).join('');
 }
 let lastCopyLines=[];
+// 输入/命名空间/预设变更使旧结果失效：清空结果区与复制列表，避免旧请求延迟完成后覆盖新结果。
+function __v5Invalidate(){lastCopyLines=[];const o=document.getElementById('output');if(o)o.innerHTML='';}
 async function generate(){
   const ns=document.getElementById('ns').value;
-  const names=document.getElementById('name').value.split(/\n/).map(s=>s.trim()).filter(s=>s);
+  // 名称首尾空格参与确定性哈希，不做 trim；仅按行拆分并跳过完全空白的行。
+  const names=document.getElementById('name').value.split(/\n/).filter(s=>s!=='');
   const upper=document.getElementById('upper').checked;
   if(names.length===0){alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter name":"请输入名称"));return;}
   if(!parseNs(ns)){
@@ -289,7 +292,7 @@ async function generate(){
     html+='<div class="code-row">'+escapeHtml(name)+' → '+escapeHtml(id)+'</div>';
     lastCopyLines.push(name+' → '+id);
   }
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0;
+  document.getElementById('output').innerHTML=html;
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function copyResult(){
