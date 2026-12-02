@@ -167,7 +167,7 @@
     </div>
 
     <div class="checkbox-row" style="margin-top:8px;">
-      <label><input type="checkbox" id="noneConfirmed" onchange="calc()"> 我已逐项核对：所列条目均无阳性表现（确认无活动）</label>
+      <label><input type="checkbox" id="noneConfirmed" onchange="calc()"> 我已逐项核对：所有未勾选项均为无阳性表现（本次评估完整）</label>
     </div>
 
     <div class="toolbar">
@@ -192,7 +192,7 @@
       <button type="button" class="btn" data-zh="⬇️ 导出 SLEDAI 评分结果 CSV" onclick="__sledaiExport()">⬇️ Export SLEDAI Score CSV</button>
       <span style="font-size:13px;color:var(--text-muted);" data-zh="各阳性项目、总分与活动度分级可导出为 CSV">Positive items, total score, and activity rating can be exported as CSV</span>
     </div>
-    <table id="sledaiTable" class="result-table" style="width:100%;margin-top:10px;display:none;"><thead></thead><tbody></tbody></table>
+    <table id="sledaiTable" class="result-table" style="width:100%;margin-top:10px;display:none;"><thead><tr><th scope="col">项目</th><th scope="col">分值</th><th scope="col">状态</th></tr></thead><tbody></tbody></table>
   </div>
 
   <div class="card">
@@ -288,57 +288,43 @@
 </div>
 
 <script>
+function __sledaiEn(){try{return typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn();}catch(e){return false;}}
 function calc(){
-  var score=0;
-  var details=[];
-  var s8Labels=['癫痫发作','精神病','器质性脑病综合征','视觉障碍','颅神经病变','狼疮性头痛','脑血管意外','血管炎'];
-  var s8Els=document.querySelectorAll('.s8');
-  s8Els.forEach(function(el,i){if(el.checked){score+=8;details.push(s8Labels[i]+' → +8');}});
-  var s4Labels=['关节炎','肌炎','尿管型','血尿','蛋白尿','脓尿'];
-  var s4Els=document.querySelectorAll('.s4');
-  s4Els.forEach(function(el,i){if(el.checked){score+=4;details.push(s4Labels[i]+' → +4');}});
-  var s2Labels=['新发皮疹','脱发','黏膜溃疡','胸膜炎','心包炎','补体降低','抗dsDNA升高'];
-  var s2Els=document.querySelectorAll('.s2');
-  s2Els.forEach(function(el,i){if(el.checked){score+=2;details.push(s2Labels[i]+' → +2');}});
-  var s1Labels=['发热','血小板减少','白细胞减少'];
-  var s1Els=document.querySelectorAll('.s1');
-  s1Els.forEach(function(el,i){if(el.checked){score+=1;details.push(s1Labels[i]+' → +1');}});
-
-  // 未完成评估守卫：0 分且未明确确认「逐项核对、确无活动」时，不区分未评估与无活动，不下活动度结论
-  var noneConfirmedEl=document.getElementById('noneConfirmed');
-  var noneConfirmed=!!(noneConfirmedEl&&noneConfirmedEl.checked);
-  if(score===0&&!noneConfirmed){
-    document.getElementById('result').innerHTML='<p style="color:var(--warning)">⚠ 尚未完成评估：当前未勾选任何阳性条目，尚不能区分「未逐项核对」与「确无活动」。请逐项核对各条目；若确无阳性表现，请勾选「已逐项核对，确认无活动」后再给出活动度结论。</p>';
-    try{var rb0=document.getElementById('resultRefBar');if(rb0)rb0.innerHTML='';}catch(e){}
-    return;
+  var en=__sledaiEn();
+  var score=0,pos=[];
+  var groups=[
+    ['s8',8,['癫痫发作','精神病','器质性脑病综合征','视觉障碍','颅神经病变','狼疮性头痛','脑血管意外','血管炎'],['Seizure','Psychosis','Organic brain syndrome','Visual disturbance','Cranial nerve disorder','Lupus headache','Cerebrovascular accident','Vasculitis']],
+    ['s4',4,['关节炎','肌炎','尿管型','血尿','蛋白尿','脓尿'],['Arthritis','Myositis','Urinary casts','Haematuria','Proteinuria','Pyuria']],
+    ['s2',2,['新发皮疹','脱发','黏膜溃疡','胸膜炎','心包炎','补体降低','抗dsDNA升高'],['New rash','Alopecia','Mucosal ulcers','Pleurisy','Pericarditis','Low complement','Increased anti-dsDNA']],
+    ['s1',1,['发热','血小板减少','白细胞减少'],['Fever','Thrombocytopenia','Leukopenia']]
+  ];
+  groups.forEach(function(g){
+    var els=document.querySelectorAll('.'+g[0]);
+    els.forEach(function(el,i){ if(el.checked&&i<g[2].length){ score+=g[1]; pos.push({zh:g[2][i],en:g[3][i],w:g[1]}); } });
+  });
+  var ncEl=document.getElementById('noneConfirmed'); var confirmed=!!(ncEl&&ncEl.checked);
+  if(!confirmed){
+    var html='<p style="color:var(--warning)">⚠ '+(en?'Assessment incomplete: confirm that every unchecked item was reviewed as negative before any activity conclusion.':'尚未完成评估：请确认已逐项核对、所有未勾选项均为无阳性表现，再给出活动度结论。')+'</p>';
+    if(pos.length){ html+='<div class="ref-card"><h4>'+(en?'Items already marked positive':'已标记阳性项（尚不能据此得出完整评分）')+'</h4><ul>'; pos.forEach(function(p){html+='<li>'+(en?p.en:p.zh)+' → +'+p.w+'</li>';}); html+='</ul></div>'; }
+    document.getElementById('result').innerHTML=html; try{var rb0=document.getElementById('resultRefBar');if(rb0)rb0.innerHTML='';}catch(e){}
+    window.__sledaiState=null; return;
   }
-
-  var level,color,advice;
-  if(score===0){level='无活动';color='#065F46';advice='病情稳定，维持当前治疗方案，定期监测补体和dsDNA抗体。';}
-  else if(score<=5){level='轻度活动';color='#1D4ED8';advice='轻度活动，可考虑调整抗疟药(羟氯喹)或低剂量免疫抑制治疗。';}
-  else if(score<=10){level='中度活动';color='#92400E';advice='中度活动，需加强治疗：增加糖皮质激素剂量，考虑加用免疫抑制剂(霉酚酸酯/环磷酰胺/他克莫司)。';}
-  else if(score<=19){level='重度活动';color='#F97316';advice='重度活动，积极免疫抑制治疗：中高剂量糖皮质激素联合环磷酰胺或霉酚酸酯，注意脏器保护。';}
-  else{level='极重度活动';color='#B91C1C';advice='极重度活动，紧急住院治疗：甲泼尼龙冲击+环磷酰胺冲击，评估血浆置换/利妥昔单抗指征，防治感染。';}
-
+  var level,advice,color;
+  if(score===0){level=en?'Inactive':'无活动';color='#065F46';advice=en?'Stable disease; maintain current treatment and monitor complement/dsDNA.':'病情稳定，维持当前治疗方案，定期监测补体和dsDNA抗体。';}
+  else if(score<=5){level=en?'Mild activity':'轻度活动';color='#1D4ED8';advice=en?'Mild activity; consider adjusting antimalarial or low-dose immunosuppression per specialist.':'轻度活动，可考虑调整抗疟药(羟氯喹)或低剂量免疫抑制治疗。';}
+  else if(score<=10){level=en?'Moderate activity':'中度活动';color='#92400E';advice=en?'Moderate activity; intensify treatment with steroids and immunosuppressants per specialist.':'中度活动，需加强治疗：增加糖皮质激素剂量，考虑加用免疫抑制剂(霉酚酸酯/环磷酰胺/他克莫司)。';}
+  else if(score<=19){level=en?'Severe activity':'重度活动';color='#F97316';advice=en?'Severe activity; active immunosuppressive therapy with organ protection.':'重度活动，积极免疫抑制治疗：中高剂量糖皮质激素联合环磷酰胺或霉酚酸酯，注意脏器保护。';}
+  else {level=en?'Very severe activity':'极重度活动';color='#B91C1C';advice=en?'Very severe activity; urgent hospitalization and intensive immunosuppression.':'极重度活动，紧急住院治疗：甲泼尼龙冲击+环磷酰胺冲击，评估血浆置换/利妥昔单抗指征，防治感染。';}
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+score+'</div><div class="lbl">SLEDAI-2K 总分</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+color+';font-size:18px;">'+level+'</div><div class="lbl">疾病活动度</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+color+';font-size:16px;">'+details.length+'</div><div class="lbl">阳性项目数</div></div>';
-  html+='</div>';
-
-  if(details.length>0){
-    html+='<div class="ref-card"><h4>评分明细</h4><ul>';
-    details.forEach(function(d){html+='<li>'+d+'</li>';});
-    html+='<li><strong>总分 = '+score+'</strong></li>';
-    html+='</ul></div>';
-  }
-
+  html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+score+'</div><div class="lbl">'+(en?'SLEDAI-2K total':'SLEDAI-2K 总分')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+color+';font-size:18px;">'+level+'</div><div class="lbl">'+(en?'Activity level':'疾病活动度')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+color+';font-size:16px;">'+pos.length+'</div><div class="lbl">'+(en?'Positive items':'阳性项目数')+'</div></div></div>';
+  if(pos.length){ html+='<div class="ref-card"><h4>'+(en?'Score details':'评分明细')+'</h4><ul>'; pos.forEach(function(p){html+='<li>'+(en?p.en:p.zh)+' → +'+p.w+'</li>';}); html+='<li><strong>'+(en?'Total = ':'总分 = ')+score+'</strong></li></ul></div>'; }
   html+='<div class="tip-box" style="border-color:'+color+';color:'+color+';background:'+color+'1a;"><strong>'+level+'</strong><br>'+advice+'</div>';
-
-  const __g1=html;try{ if(typeof score==='number'&&isFinite(score)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:score,unit:'',bands:[{"lo":0,"hi":6,"label":{"zh":"轻度活动","en":"Mild activity"},"color":"#1D4ED8"},{"lo":6,"hi":11,"label":{"zh":"中度活动","en":"Moderate activity"},"color":"#92400E"},{"lo":11,"hi":20,"label":{"zh":"重度活动","en":"Severe activity"},"color":"#F97316"},{"lo":20,"hi":null,"label":{"zh":"极重度活动","en":"Very severe activity"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
-  document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  try{ if(typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:score,unit:'',bands:[{"lo":0,"hi":6,"label":{"zh":"轻度活动","en":"Mild activity"},"color":"#1D4ED8"},{"lo":6,"hi":11,"label":{"zh":"中度活动","en":"Moderate activity"},"color":"#92400E"},{"lo":11,"hi":20,"label":{"zh":"重度活动","en":"Severe activity"},"color":"#F97316"},{"lo":20,"hi":null,"label":{"zh":"极重度活动","en":"Very severe activity"},"color":"#B91C1C"}],title:(en?'Reference range':'参考区间标尺')}); } }catch(e){}
+  document.getElementById('result').innerHTML=html;
+  window.__sledaiState={score:score,level:level,advice:advice,pos:pos,confirmed:true,en:en};
 }
-
 function resetForm(){
   document.querySelectorAll('input[type=checkbox]').forEach(function(el){el.checked=false;});
   calc();
@@ -350,38 +336,19 @@ function copyResult(){
 
 function __sledaiExport(){
   if(typeof TBKit==='undefined') return;
+  var en=TBKit.util.isEn();
+  if(!window.__sledaiState){ calc(); }
+  var st=window.__sledaiState;
+  if(!st||!st.confirmed){ try{ToolBox.showToast(en?'Complete the item-by-item review before exporting.':'请先完成逐项核对并确认评估完整，再导出。','warning');}catch(e){} return; }
   try{
-    var en=TBKit.util.isEn();
-    var score=0;
     var rows=[];
-    function scan(cls,labels,weight){
-      var els=document.querySelectorAll('.'+cls);
-      els.forEach(function(el,i){
-        if(el.checked){
-          score+=weight;
-          rows.push([labels[i],'+'+weight,en?'Positive':'阳性']);
-        }
-      });
-    }
-    scan('s8',['癫痫发作','精神病','器质性脑病综合征','视觉障碍','颅神经病变','狼疮性头痛','脑血管意外','血管炎'],8);
-    scan('s4',['关节炎','肌炎','尿管型','血尿','蛋白尿','脓尿'],4);
-    scan('s2',['新发皮疹','脱发','黏膜溃疡','胸膜炎','心包炎','补体降低','抗dsDNA升高'],2);
-    scan('s1',['发热','血小板减少','白细胞减少'],1);
-    var level,advice;
-    if(score===0){level=en?'Inactive':'无活动';advice=en?'Stable disease; maintain current treatment and monitor complement/dsDNA':'病情稳定，维持当前治疗方案，定期监测补体和dsDNA抗体。';}
-    else if(score<=5){level=en?'Mild activity':'轻度活动';advice=en?'Mild activity; consider adjusting antimalarial (hydroxychloroquine) or low-dose immunosuppression':'轻度活动，可考虑调整抗疟药(羟氯喹)或低剂量免疫抑制治疗。';}
-    else if(score<=10){level=en?'Moderate activity':'中度活动';advice=en?'Moderate activity; intensify treatment with steroids and immunosuppressants':'中度活动，需加强治疗：增加糖皮质激素剂量，考虑加用免疫抑制剂(霉酚酸酯/环磷酰胺/他克莫司)。';}
-    else if(score<=19){level=en?'Severe activity':'重度活动';advice=en?'Severe activity; active immunosuppressive therapy with organ protection':'重度活动，积极免疫抑制治疗：中高剂量糖皮质激素联合环磷酰胺或霉酚酸酯，注意脏器保护。';}
-    else{level=en?'Very severe activity':'极重度活动';advice=en?'Very severe activity; urgent hospitalization, methylprednisolone pulse + cyclophosphamide, consider plasmapheresis/rituximab':'极重度活动，紧急住院治疗：甲泼尼龙冲击+环磷酰胺冲击，评估血浆置换/利妥昔单抗指征，防治感染。';}
-    rows.push([en?'SLEDAI-2K total':'SLEDAI-2K 总分',score,'']);
-    rows.push([en?'Activity level':'疾病活动度',0,level]);
-    rows.push([en?'Positive items':'阳性项目数',rows.length-2,'']);
-    rows.push([en?'Advice':'临床建议',0,advice]);
-    var tb=document.querySelector('#sledaiTable tbody');
-    if(!tb) return;
-    var h='';
-    rows.forEach(function(r){ h+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>'; });
-    tb.innerHTML=h;
+    st.pos.forEach(function(p){ rows.push([en?p.en:p.zh,'+'+p.w,en?'Positive':'阳性']); });
+    rows.push([en?'SLEDAI-2K total':'SLEDAI-2K 总分',st.score,'']);
+    rows.push([en?'Activity level':'疾病活动度','',st.level]);
+    rows.push([en?'Positive items':'阳性项目数',st.pos.length,'']);
+    rows.push([en?'Advice':'临床建议','',st.advice]);
+    var tb=document.querySelector('#sledaiTable tbody'); if(!tb) return;
+    var h=''; rows.forEach(function(r){ h+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>'; }); tb.innerHTML=h;
     TBKit.util.exportTable('#sledaiTable','sledai-score.csv');
   }catch(e){}
 }

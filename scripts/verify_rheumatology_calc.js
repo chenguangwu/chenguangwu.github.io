@@ -219,6 +219,7 @@ const CASES = [
 {
   "slug": "rheumatology/bvas",
   "inputs": {},
+  "checkIds": ["noneConfirmed"],
   "clicks": [
     "var __q=document.querySelectorAll;document.querySelectorAll=function(s){if(s==='.g1')return [{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.g2')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.g3')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.g4')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.g5')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.g6')return [{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.g7')return [{checked:true},{checked:true},{checked:true}];if(s==='.g8')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.g9')return [{checked:true},{checked:true},{checked:true},{checked:true}];return __q.call(document,s);};calc();document.querySelectorAll=__q;"
   ],
@@ -323,6 +324,7 @@ const CASES = [
 {
   "slug": "rheumatology/sledai",
   "inputs": {},
+  "checkIds": ["noneConfirmed"],
   "clicks": [
     "var __q=document.querySelectorAll;document.querySelectorAll=function(s){if(s==='.s8')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.s4')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.s2')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.s1')return [{checked:true},{checked:true},{checked:true}];return __q.call(document,s);};calc();document.querySelectorAll=__q;"
   ],
@@ -419,10 +421,13 @@ const CASES = [
 
   { slug:"rheumatology/sledai", inputs:{}, expect:["尚未完成评估"], ref:"SLEDAI 无任何勾选时 0 分不能区分未评估与确无活动；未勾选「已逐项核对，确认无活动」前不出活动度分级与管理建议。" },
   { slug:"rheumatology/bvas", inputs:{}, expect:["尚未完成评估"], ref:"BVAS 无勾选时 0 分先进入未完成评估守卫，不直接给缓解期/无活动结论与随访建议。" },
+  { slug:"rheumatology/sledai", inputs:{}, clicks:["document.querySelector('.s4').checked=true;calc();"], expect:["尚未完成评估","已标记阳性项"], ref:"SLEDAI 仅勾选关节炎但未确认逐项核对时，不得输出 4 分/轻度活动；结果应只列已标记阳性项并要求完成评估。" },
+  { slug:"rheumatology/bvas", inputs:{}, clicks:["document.querySelector('.g1').checked=true;calc();"], expect:["尚未完成评估","已标记阳性的系统"], ref:"BVAS 仅勾选全身系统但未确认逐项核对时，不得输出总分/活动度；结果应只列已标记系统。" },
   { slug:"rheumatology/essdai", inputs:{}, expect:["尚未完成评估"], ref:"ESSDAI 各域默认 0 先进入未完成评估守卫，不直接给无活动结论与对症治疗建议。" }
 ,
-{ slug:"rheumatology/anti-ccp", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/anti-ccp.html','utf8');var ok=h.indexOf('AllKeys')>=0&&h.indexOf('it.d.__result')>=0&&h.indexOf('导出历史 CSV')>=0&&h.indexOf('ExportCurrent')>=0;document.getElementById('__tbProbe').textContent='RHEXPORT '+(ok?'OK':'BAD');"], expect:["RHEXPORT OK"], ref:"历史表列取所有记录字段并读 __result，避免清空字段后列消失、切换语言后结论为空；导出区分当前/历史。" }
-
+{ slug:"rheumatology/anti-ccp", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/anti-ccp.html','utf8');var ok=h.indexOf('AllKeys')>=0&&h.indexOf('it.d.__result')>=0&&h.indexOf('导出历史 CSV')>=0&&h.indexOf('ExportCurrent')>=0;document.getElementById('__tbProbe').textContent='RHEXPORT '+(ok?'OK':'BAD');"], expect:["RHEXPORT OK"], ref:"历史表列取所有记录字段并读 __result，避免清空字段后列消失、切换语言后结论为空；导出区分当前/历史。" },
+  { slug:"rheumatology/sledai", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/sledai.html','utf8');var ok=h.indexOf('window.__sledaiState')>=0&&h.indexOf(\"en?'Inactive'\")>=0&&h.indexOf('请先完成逐项核对')>=0&&h.indexOf('<th scope=\"col\">项目')>=0;document.getElementById('__tbProbe').textContent='SLEDAIEXPORT '+(ok?'OK':'BAD');"], expect:["SLEDAIEXPORT OK"], ref:"SLEDAI 导出与页面共用 __sledaiState，未确认完整性拒绝导出；CSV 表头非空，英文态结论来自同一状态。" },
+  { slug:"rheumatology/bvas", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/bvas.html','utf8');var ok=h.indexOf('window.__bvasState')>=0&&h.indexOf(\"en?'Inactive'\")>=0&&h.indexOf('请先完成逐项核对')>=0&&h.indexOf('<th scope=\"col\">系统')>=0;document.getElementById('__tbProbe').textContent='BVASEXPORT '+(ok?'OK':'BAD');"], expect:["BVASEXPORT OK"], ref:"BVAS 导出复用 __bvasState，未确认完整性拒绝导出；CSV 表头非空，英文态结论来自同一状态。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
