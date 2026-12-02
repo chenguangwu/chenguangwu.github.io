@@ -3918,8 +3918,15 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     "slug": "finance/cagr",
     "inputs": { "start": "100", "end": "-50", "years": "2" },
-    "expect": ["终值必须大于 0"],
+    "expect": ["终值为负数时 CAGR 无定义"],
     "ref": "负终值时 Math.pow(负值, 1/2) = NaN，原实现静默显示「—」；现拦截并说明 CAGR 无定义。默认 100→180 不出现该提示。"
+  },
+  {
+    "slug": "finance/cagr",
+    "inputs": { "start": "100", "end": "0", "years": "1" },
+    "clicks": ["calcTool()"],
+    "expect": ["-100.00", "-1.0000"],
+    "ref": "终值为 0 按公式 g=(0/100)^(1/1)−1=-1 ⇒ CAGR=-100.00%、增长率小数 -1.0000（toFixed 输出 ASCII 负号）。负终值仍拦截，零终值为合法归零情形。"
   },
   {
     "slug": "finance/retirement-calculator",
