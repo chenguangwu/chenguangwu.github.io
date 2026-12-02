@@ -4851,6 +4851,48 @@ const CASES = [
     ref: "嵌套结构：对象/数组默认 `JSON.stringify` 为单元格，数组保留 `[1,2,3]`，不得出现 `[object Object]`；旧实现 `String(val)` 直接丢失层级，本锚不命中。",
   },
   {
+    slug: "it/csv-to-json",
+    // 卡29：预览不得把合法文本 Infinity/NaN 误判为计算无效值。
+    clicks: ["var el=document.getElementById('csvInput');el.value='name'+String.fromCharCode(10)+'Infinity';document.getElementById('hasHeader').checked=true;csvToJson();renderPreview();var t=document.getElementById('previewTable').innerHTML;document.getElementById('__tbProbe').textContent='PVINF '+((t.indexOf('Infinity')>=0&&t.indexOf('计算结果含无效值')<0)?'OK':'FAIL');"],
+    expect: ["PVINF OK"],
+    ref: "卡29：单元格值 `Infinity` 是合法文本，预览表格必须原样展示；旧实现整段 HTML 扫 NaN/Infinity 守卫，命中即替换为「计算结果含无效值」分支。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡28：引号内多行后，超列记录须按物理行号报错（而非过滤后索引）。
+    clicks: ["var nl=String.fromCharCode(10),q=String.fromCharCode(34);var el=document.getElementById('csvInput');el.value='a,b'+nl+q+'x'+nl+'y'+q+nl+'1,2,3';document.getElementById('hasHeader').checked=true;csvToJson();var p=document.getElementById('jsonOutput').placeholder;document.getElementById('__tbProbe').textContent='LINE '+((p.indexOf('第 4 行')>=0)?'OK':'FAIL:'+p);"],
+    expect: ["LINE OK"],
+    ref: "卡28：记录 `1,2,3` 物理位于第 4 行（第 2–3 行为引号内多行字段）；旧实现按过滤后数组索引加 1/2 推算行号，会指向第 3 行。parseCSV 现保留各行起始物理行号。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡30：对象与标量混合数组必须拒绝，不得把标量丢进空单元格或退化为单列。
+    clicks: ["document.getElementById('jsonInput').value='[{\"id\":1},2]';document.getElementById('outQuote').value='\"';jsonToCsv();var out=document.getElementById('csvOutput').value;document.getElementById('__tbProbe').textContent='MIXED '+(out===''?'OK':'FAIL');"],
+    expect: ["MIXED OK"],
+    ref: "卡30：`[{\"id\":1},2]` 首项对象、次项标量，属混合类型；旧实现按首项走对象表，标量被记为空单元格。现检测到混合即报错并清空输出。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡30：对象表只取自身属性，缺失键不得读到 Object.prototype.toString 等继承值。
+    clicks: ["document.getElementById('jsonInput').value='[{\"toString\":\"a\"},{}]';document.getElementById('outQuote').value='\"';jsonToCsv();var o=document.getElementById('csvOutput').value;document.getElementById('__tbProbe').textContent='OWNPROP '+((o.indexOf('[object')<0)?'OK':'FAIL:'+o);"],
+    expect: ["OWNPROP OK"],
+    ref: "卡30：第二行空对象缺 `toString` 键，必须输出空单元格；旧实现 `obj[h]` 会取到继承的 `Object.prototype.toString` 函数串。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡32：勾选类型推断后数字/布尔转原生类型，前导零编号保留字符串。
+    clicks: ["var nl=String.fromCharCode(10),el=document.getElementById('csvInput');el.value='age,active,pid'+nl+'28,true,010';document.getElementById('hasHeader').checked=true;document.getElementById('inferTypes').checked=true;csvToJson();var o=JSON.parse(document.getElementById('jsonOutput').value);document.getElementById('__tbProbe').textContent='INFER '+(o[0].age===28&&o[0].active===true&&o[0].pid==='010'?'OK':'FAIL:'+JSON.stringify(o[0]));"],
+    expect: ["INFER OK"],
+    ref: "卡32：新增默认关闭的「自动推断数字/布尔」开关；开启后 `28→28`、`true→true`，`010` 因前导零保留字符串避免丢编号；关闭则全部为字符串。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡27/31：历史与预览不再做数值守卫；动态提示按语言生成、区分解析/转换错误。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-to-json.html','utf8');var ok=h.indexOf('Line ${lineNo} has')>=0&&h.indexOf('Conversion failed: ')>=0&&h.indexOf('Showing the first 50 of')>=0&&h.indexOf('混合数组')>=0&&h.indexOf('/Infinity/.test')<0;document.getElementById('__tbProbe').textContent='CJLANG '+(ok?'OK':'BAD');"],
+    expect: ["CJLANG OK"],
+    ref: "卡27/31：renderHistory/renderPreview 移除 NaN/Infinity 数值守卫（合法文本不再被误杀）；超列错误、toast 前缀、50 行截断说明均按当前语言生成，toast 不再固定「JSON 解析失败」。",
+  },
+  {
     slug: "it/csv-to-yaml",
     // 旧式单独 CR 必须切记录：直接测解析器，避免 textarea 把 CR 归一成 LF。
     clicks: ["var cr=String.fromCharCode(13);var rows=parseCsvRows('a,b'+cr+'1,2');document.getElementById('__tbProbe').textContent='YAMLCR '+((rows.length===2&&rows[0][1]==='b'&&rows[1][1]==='2')?'OK':'FAIL');"],
