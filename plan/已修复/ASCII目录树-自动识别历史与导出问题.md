@@ -49,3 +49,8 @@
 - 输入说明删除“单行偶然带前导空格不会改变整份输入解析方式”的错误保证，改为：无 `/` 且存在缩进时自动按缩进树解析，单行偶然前导空格也可能被当成缩进树；路径列表用户请手动切到「路径列表」。
 - 英文词典按 `<code>` 切分后的四个文本片段补齐译文，探针 0 残留。
 - 验证：`node scripts/verify_it_calc.js it/ascii-tree-generator` 18/18；新增 TREEAMB 源码守卫；`_test_static.py` 通过。
+
+### 五次修复（2026-12-03，Windows 路径限制明示）
+- 输入说明新增「路径分隔」条目：路径列表只按正斜杠 `/` 切分；Windows 反斜杠 `\` 会被当成文件名的一部分，需先转换为 `/`（含盘符路径）。不再让用户误以为反斜杠可用。
+- 英文词典补 6 个被 `<code>` 切分的文本片段译文，探针 0 残留。
+- 验证：`node scripts/verify_it_calc.js it/ascii-tree-generator` 19/19；新增 TREEWIN 源码守卫；`_test_static.py` 通过。

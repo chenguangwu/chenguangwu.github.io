@@ -22068,6 +22068,12 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ascii-tree-generator.html','utf8');var ok=h.indexOf('单行偶然带前导空格不会改变整份输入的解析方式')<0&&h.indexOf('单行偶然前导空格也可能被当作缩进树')>=0&&h.indexOf('若输入其实是路径列表，请手动切到「路径列表」')>=0;document.getElementById('__tbProbe').textContent='TREEAMB '+(ok?'OK':'BAD');"],
     expect: ["TREEAMB OK"],
     ref: "输入说明不得再声称单行偶然前导空格不会改变解析方式；须明确无 / 且有缩进时自动按缩进树，并提示路径列表用户手动切换，消除误导。",
+  },
+  {
+    slug: "it/ascii-tree-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ascii-tree-generator.html','utf8');var ok=h.indexOf('Windows 反斜杠')>=0&&h.indexOf('会被当成文件名的一部分')>=0&&h.indexOf('请先把')>=0;document.getElementById('__tbProbe').textContent='TREEWIN '+(ok?'OK':'BAD');"],
+    expect: ["TREEWIN OK"],
+    ref: "路径分隔限制须明示：路径列表只按 / 切分，Windows 反斜杠 \ 会被当成文件名的一部分，需先转换为 /（含盘符路径）。",
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
