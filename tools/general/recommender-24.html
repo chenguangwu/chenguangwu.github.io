@@ -91,7 +91,7 @@
       "name": "备选池只有 16 条吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "当前内置 16 组常见软件（覆盖办公、图像、剪辑、CAD、数值计算、统计、协作、会议、分析、API 调试、BI、设计、编辑器、容器、AI 等）的替代方案，输入条数超过 16 会循环重复。特定软件的替代建议可结合搜索进一步补充。"
+        "text": "当前内置 16 组常见软件（覆盖办公、图像、剪辑、CAD、数值计算、统计、协作、会议、分析、API 调试、BI、设计、编辑器、容器、AI 等）的替代方案，条数请求超过 16 时只输出池内全部 16 条，不重复循环。特定软件的替代建议可结合搜索进一步补充。"
       }
     }
   ]
@@ -133,7 +133,7 @@
      <h2 data-zh="📐 替代（产品/方案/推荐）支持">📐 Alternative Recommendation Support</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="产品/方案/推荐">Substitution recommender: suggests alternative products or solutions from the entered criteria and lists the recommended options.</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">推荐规则：备选池复制后洗牌，按 i % 池长度 循环取 n 条（n 限幅 1-50），每条输出「原项 → 替代方案」</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">推荐规则：备选池洗牌后取前 n 条，n 限幅 1–备选池条数，不重复循环；每条输出「原项 → 替代方案」</div>
   <div class="formula-desc">本工具用于替代（产品/方案/推荐）支持的实时计算，依据对应公式与标准运算规则处理，结果按精度实时输出；纯前端运行，数据不上传。</div>
 </div>
 
@@ -174,12 +174,12 @@
 <li>降本替换：评估开源或低成本替代选项</li>
 <li>头脑风暴：为方案汇报准备备选清单</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">用法：输入需要生成的条数 n（1~50，默认 5），工具从内置的 16 组常见软件替代方案中随机打乱后取前 n 条输出，每条给出原软件名与 3 个替代选项（含开源与商业两类）。当 n 大于 16 时会从池首循环重复取值。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：输入 5 → 输出 5 条，如「1. Adobe Photoshop → 替代：GIMP、Krita、Photopea」「2. AutoCAD → 替代：FreeCAD、LibreCAD、BricsCAD」等，每次点击顺序与组合都不同。输入 20 → 因备选池共 16 条，第 17~20 条会循环回到池首，例如再次出现 Adobe Photoshop。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">用法：输入需要生成的条数 n（1~16，默认 5），工具从内置的 16 组常见软件替代方案中随机打乱后取前 n 条输出，每条给出原软件名与 3 个替代选项（含开源与商业两类）。条数超过备选池时只输出池内全部 16 条，不循环重复。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：输入 5 → 输出 5 条，如「1. Adobe Photoshop → 替代：GIMP、Krita、Photopea」「2. AutoCAD → 替代：FreeCAD、LibreCAD、BricsCAD」等，每次点击顺序与组合都不同。输入 20 → 备选池共 16 组，最多输出 16 条，不重复循环。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>为什么每次结果不一样？</dt><dd>工具对备选池做随机打乱后取前 n 条，因此重复点击会得到不同顺序与组合，适合做头脑风暴式的备选清单；若需要稳定结果，请记录当次输出。</dd>
-<dt>备选池只有 16 条吗？</dt><dd>当前内置 16 组常见软件（覆盖办公、图像、剪辑、CAD、数值计算、统计、协作、会议、分析、API 调试、BI、设计、编辑器、容器、AI 等）的替代方案，输入条数超过 16 会循环重复。特定软件的替代建议可结合搜索进一步补充。</dd>
+<dt>备选池只有 16 条吗？</dt><dd>当前内置 16 组常见软件（覆盖办公、图像、剪辑、CAD、数值计算、统计、协作、会议、分析、API 调试、BI、设计、编辑器、容器、AI 等）的替代方案，条数请求超过 16 时只输出池内全部 16 条，不重复循环。特定软件的替代建议可结合搜索进一步补充。</dd>
 </dl>
 </div>
 </section>
@@ -240,11 +240,14 @@ const ALTS = [
   { name: 'ChatGPT', alts: 'Claude、Gemini、Llama' }
 ];
 function gen() {
-  const n = Math.min(Math.max(parseInt(document.getElementById('cnt').value) || 5, 1), 50);
+  const raw=parseInt(document.getElementById('cnt').value,10);
+  if(!Number.isInteger(raw)||raw<1){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 生成数量须为 1 以上的整数。</p>';return;}
+  const n=Math.min(raw,ALTS.length);
   const shuffled = [...ALTS].sort(() => Math.random() - 0.5);
   let html = '<p style="margin-bottom:8px;">替代产品/方案推荐：</p>';
+  if(raw>ALTS.length){html+='<p style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">备选池共 '+ALTS.length+' 组方案，最多输出 '+ALTS.length+' 条，不重复推荐。</p>';}
   for (let i = 0; i < n; i++) {
-    const item = shuffled[i % shuffled.length];
+    const item = shuffled[i];
     html += `<p style="padding:4px 0;">${i + 1}. <strong>${item.name}</strong> → 替代：${item.alts}</p>`;
   }
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h0;

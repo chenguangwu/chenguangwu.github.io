@@ -266,19 +266,26 @@ function validate(){
       html += `<p style="color:var(--success);">✅ ESN HEX 格式有效（8 位十六进制 = 32 位）</p>`;
     }
   } else if(isDec){
-    // 11-digit decimal ESN: first 3 digits = manufacturer code, last 8 = serial
+    // 11-digit decimal ESN: first 3 digits = manufacturer code (8-bit, 0–255), last 8 = serial (24-bit, 0–16777215)
     const mfrNum = parseInt(norm.substring(0,3),10);
     const serial = norm.substring(3,11);
+    const serialNum = parseInt(serial,10);
     const mfrHex = '0x' + mfrNum.toString(16).toUpperCase().padStart(2,'0');
     const mfrName = MFR_DB[mfrHex] || '未知制造商';
     const reserved = mfrNum === 0 || mfrNum === 255;
+    const mfrOverflow = mfrNum > 255;
+    const serialOverflow = serialNum > 16777215;
     html += `<p><strong>格式：</strong>十进制（11 位）</p>`;
     html += `<p><strong>制造商代码（前 3 位）：</strong>${norm.substring(0,3)}（${mfrHex}）- ${mfrName}</p>`;
     html += `<p><strong>序列号（后 8 位）：</strong>${serial}</p>`;
     if(reserved){
       html += `<p style="color:var(--danger);">❌ 制造商码 ${mfrHex} 为保留码，ESN 无效</p>`;
+    } else if(mfrOverflow){
+      html += `<p style="color:var(--danger);">❌ 制造商码 ${mfrNum} 超出 8 位范围（0–255），无法表示为 32 位 ESN，无效</p>`;
+    } else if(serialOverflow){
+      html += `<p style="color:var(--danger);">❌ 序列号 ${serial} 超出 24 位范围（0–16777215），无法表示为 32 位 ESN，无效</p>`;
     } else {
-      html += `<p style="color:var(--success);">✅ ESN DEC 格式有效（11 位十进制）</p>`;
+      html += `<p style="color:var(--success);">✅ ESN DEC 格式与组件范围通过（11 位十进制；仅离线格式校验，不验证在册或分配状态）</p>`;
     }
   } else {
     html += `<p style="color:var(--danger);">❌ 格式不符。ESN HEX 应为 8 位十六进制，ESN DEC 应为 11 位十进制</p>`;

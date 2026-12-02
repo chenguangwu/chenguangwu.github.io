@@ -231,19 +231,35 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
 </div>
 <script src="../../js/qrcode.js"></script>
 <script>
+function vEsc(v){
+  // vCard 3.0 属性值转义：反斜杠、分号、逗号与换行（RFC 2426 §3.3）
+  return String(v==null?'':v)
+    .replace(/\\/g,'\\\\')
+    .replace(/;/g,'\\;')
+    .replace(/,/g,'\\,')
+    .replace(/\r?\n/g,'\\n');
+}
 function buildVcard(){
+  var fn=document.getElementById('fn').value;   // 姓（Family）
+  var ln=document.getElementById('ln').value;   // 名（Given）
+  var org=document.getElementById('org').value;
+  var title=document.getElementById('title').value;
+  var tel=document.getElementById('tel').value;
+  var email=document.getElementById('email').value;
+  var url=document.getElementById('url').value;
   return ['BEGIN:VCARD','VERSION:3.0',
-    'N:'+document.getElementById('ln').value+';'+document.getElementById('fn').value+';;;',
-    'FN:'+document.getElementById('fn').value+document.getElementById('ln').value,
-    'ORG:'+document.getElementById('org').value,
-    'TITLE:'+document.getElementById('title').value,
-    'TEL;TYPE=CELL:'+document.getElementById('tel').value,
-    'EMAIL:'+document.getElementById('email').value,
-    'URL:'+document.getElementById('url').value,
+    'N:'+vEsc(fn)+';'+vEsc(ln)+';;;',
+    'FN:'+vEsc(fn)+vEsc(ln),
+    'ORG:'+vEsc(org),
+    'TITLE:'+vEsc(title),
+    'TEL;TYPE=CELL:'+vEsc(tel),
+    'EMAIL:'+vEsc(email),
+    'URL:'+vEsc(url),
     'END:VCARD'].join('\n');
 }
 function renderQR(text){
   if(typeof qrcode !== 'function') return null;
+  if(text == null || text === '') return null;
   if(qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];
   const qr=qrcode(0,'M');qr.addData(text);qr.make();
   const n=qr.getModuleCount(),margin=4,N=n+margin*2;
@@ -316,8 +332,11 @@ var __vcard_qr_last=0,__vcard_qr_skip=false,__vcard_qr_timer=null;
 function __vcard_qrSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    var __skip={'fn':1,'ln':1,'tel':1,'email':1,'org':1,'title':1,'url':1};
     for(var i=0;i<els.length;i++){
         var e=els[i];
+        // 联系人姓名/电话/邮箱等完整信息不进入历史、对比与导出采集通道
+        if(__skip[e.id]) continue;
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;

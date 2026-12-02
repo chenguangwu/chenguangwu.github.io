@@ -228,6 +228,7 @@
 <script>
 const GST_BASE = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 function gstChecksum(s14){
+  if(!s14) return -1;
   let sum = 0, factor = 2;
   for(let i = s14.length - 1; i >= 0; i--){
     let val = GST_BASE.indexOf(s14[i]);
@@ -239,17 +240,38 @@ function gstChecksum(s14){
   const checkVal = (36 - (sum % 36)) % 36;
   return GST_BASE[checkVal];
 }
+// 现行 GST 州/属地代码（与 gst-validator 同一口径，2026-11 核对）；zh 为通用中文译名，en 为官方英文原名。
 const STATE_CODES = {
-  '01':'Jammu and Kashmir','02':'Himachal Pradesh','03':'Punjab','04':'Chandigarh',
-  '05':'Uttarakhand','06':'Haryana','07':'Delhi','08':'Rajasthan','09':'Uttar Pradesh',
-  '10':'Bihar','11':'Sikkim','12':'Arunachal Pradesh','13':'Nagaland','14':'Manipur',
-  '15':'Mizoram','16':'Tripura','17':'Meghalaya','18':'Assam','19':'West Bengal',
-  '20':'Jharkhand','21':'Odisha','22':'Chhattisgarh','23':'Madhya Pradesh',
-  '24':'Gujarat','25':'Daman and Diu','26':'Dadra and Nagar Haveli','27':'Maharashtra',
-  '28':'Andhra Pradesh (Old)','29':'Karnataka','30':'Goa','31':'Lakshadweep',
-  '32':'Kerala','33':'Tamil Nadu','34':'Puducherry','35':'Andaman and Nicobar Islands',
-  '36':'Telangana','37':'Andhra Pradesh','38':'Ladakh','97':'Other Territory','99':'Centre Jurisdiction（特殊辖区）'
+  '01': {zh:'查谟和克什米尔', en:'Jammu and Kashmir'},'02': {zh:'喜马偕尔邦', en:'Himachal Pradesh'},
+  '03': {zh:'旁遮普邦', en:'Punjab'},'04': {zh:'昌迪加尔', en:'Chandigarh'},
+  '05': {zh:'北阿坎德邦', en:'Uttarakhand'},'06': {zh:'哈里亚纳邦', en:'Haryana'},
+  '07': {zh:'德里', en:'Delhi'},'08': {zh:'拉贾斯坦邦', en:'Rajasthan'},
+  '09': {zh:'北方邦', en:'Uttar Pradesh'},'10': {zh:'比哈尔邦', en:'Bihar'},
+  '11': {zh:'锡金', en:'Sikkim'},'12': {zh:'阿鲁纳恰尔邦', en:'Arunachal Pradesh'},
+  '13': {zh:'那加兰邦', en:'Nagaland'},'14': {zh:'曼尼普尔邦', en:'Manipur'},
+  '15': {zh:'米佐拉姆邦', en:'Mizoram'},'16': {zh:'特里普拉邦', en:'Tripura'},
+  '17': {zh:'梅加拉亚邦', en:'Meghalaya'},'18': {zh:'阿萨姆邦', en:'Assam'},
+  '19': {zh:'西孟加拉邦', en:'West Bengal'},'20': {zh:'贾坎德邦', en:'Jharkhand'},
+  '21': {zh:'奥里萨邦', en:'Odisha'},'22': {zh:'恰蒂斯加尔邦', en:'Chhattisgarh'},
+  '23': {zh:'中央邦', en:'Madhya Pradesh'},'24': {zh:'古吉拉特邦', en:'Gujarat'},
+  '26': {zh:'达德拉-纳加尔哈维利与达曼-第乌', en:'Dadra and Nagar Haveli and Daman and Diu'},
+  '27': {zh:'马哈拉施特拉邦', en:'Maharashtra'},'29': {zh:'卡纳塔克邦', en:'Karnataka'},
+  '30': {zh:'果阿邦', en:'Goa'},'31': {zh:'拉克沙群岛', en:'Lakshadweep'},
+  '32': {zh:'喀拉拉邦', en:'Kerala'},'33': {zh:'泰米尔纳德邦', en:'Tamil Nadu'},
+  '34': {zh:'本地治里', en:'Puducherry'},'35': {zh:'安达曼-尼科巴群岛', en:'Andaman and Nicobar Islands'},
+  '36': {zh:'特伦甘纳邦', en:'Telangana'},'37': {zh:'安得拉邦', en:'Andhra Pradesh'},
+  '38': {zh:'拉达克', en:'Ladakh'},'97': {zh:'其他属地', en:'Other Territory'},
+  '99': {zh:'中央辖区（特殊注册码）', en:'Centre Jurisdiction (special)'}
 };
+const RETIRED_STATE_CODES = {
+  '25': {zh:'达曼和第乌（旧码，已并入 26）', en:'Daman and Diu (retired; merged into 26)', into:'26'},
+  '28': {zh:'安得拉邦（旧码，现行使用 37）', en:'Andhra Pradesh (Old; current 37)', into:'37'}
+};
+function __gstinIsEn(){
+  try { return !!(typeof TBKit!=='undefined' && TBKit.util && typeof TBKit.util.isEn==='function' && TBKit.util.isEn()); }
+  catch(e){ return false; }
+}
+function __gstinName(entry, en){ return entry ? (en ? entry.en : entry.zh + '（' + entry.en + '）') : (en ? 'Unknown' : '未分配州码'); }
 function esc(s){return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function validate(){
   const raw = document.getElementById('input').value.trim().toUpperCase();
@@ -274,10 +296,15 @@ function validate(){
   const zChar = raw[13];
   const checkDigit = raw[14];
   const expectedCheck = gstChecksum(raw.substring(0,14));
-  const stateName = STATE_CODES[stateCode] || null;
-  const stateOk = stateName !== null;
+  const __en = __gstinIsEn();
+  const __cur = STATE_CODES[stateCode] || null;
+  const __ret = RETIRED_STATE_CODES[stateCode] || null;
+  const stateOk = !!__cur;
   const stateNote = stateCode === '99' ? '（99 为 Centre Jurisdiction / Other Country 特殊注册码，不等同普通州）' : '';
-  html += `<p><strong>州代码：</strong>${stateCode} - ${stateName || '❌ 未分配州码'}${stateNote}</p>`;
+  html += `<p><strong>州代码：</strong>${stateCode} - ${__gstinName(__cur || __ret, __en)}${stateNote}</p>`;
+  if (__ret) html += `<p style="color:var(--danger);">${__en
+    ? '❌ State code ' + stateCode + ' (' + __ret.en + ') is retired; use ' + __ret.into + ' instead.'
+    : '❌ 州码 ' + stateCode + '（' + __ret.zh + '）已停用，现行应使用 ' + __ret.into + '。'}</p>`;
   html += `<p><strong>PAN 部分：</strong>${pan}</p>`;
   html += `<p><strong>实体位：</strong>${entity}</p>`;
   html += `<p><strong>Z 位：</strong>${zChar} ${zChar === 'Z' ? '✅' : '❌ 必须为 Z'}</p>`;
@@ -285,9 +312,11 @@ function validate(){
     html += `<p><strong>校验位：</strong>${checkDigit}（期望 ${expectedCheck}） ${checkDigit === expectedCheck ? '✅' : '❌'}</p>`;
   }
   if(stateOk && zChar === 'Z' && expectedCheck === checkDigit){
-    html += `<p style="color:var(--success);">✅ GSTIN 有效${stateCode === '99' ? '（99 特殊辖区）' : ''}</p>`;
+    html += `<p style="color:var(--success);">${__en
+      ? '✅ Local format and check digit passed (offline check only; actual registration, tax status and jurisdiction are not confirmed).'
+      : '✅ 已通过本地格式与校验位检查（离线格式校验，不确认实际登记、税务状态或归属）'}${stateCode === '99' ? '（99 特殊辖区）' : ''}</p>`;
   } else {
-    if(!stateOk) html += `<p style="color:var(--danger);">❌ 州代码不是 GST 已分配州码</p>`;
+    if(!stateOk) html += `<p style="color:var(--danger);">❌ 州代码不是现行 GST 已分配州码（旧码见上方停用提示）</p>`;
     html += `<p style="color:var(--danger);">❌ GSTIN 校验失败</p>`;
   }
   const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h3;

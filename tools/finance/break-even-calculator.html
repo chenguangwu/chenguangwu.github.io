@@ -758,13 +758,19 @@ function updateScenarioCompare(){
   rows.push(['单位变动成本(元)'].concat(scenarios.map(function(s){ return s.vc.toFixed(2); })));
   rows.push(['单位边际贡献(元)'].concat(scenarios.map(function(s){ return (s.price - s.vc).toFixed(2); })));
   rows.push(['边际贡献率'].concat(scenarios.map(function(s){ return s.price > 0 ? ((s.price - s.vc) / s.price * 100).toFixed(2) + '%' : '-'; })));
-  rows.push(['盈亏平衡销量(件)'].concat(scenarios.map(function(s){
+  rows.push(['盈亏平衡销量(件,向上取整)'].concat(scenarios.map(function(s){
     var bep = calcBEP(s.fc, s.price, s.vc);
     return isFinite(bep.qty) ? Math.ceil(bep.qty) : '-';
   })));
-  rows.push(['盈亏平衡收入(元)'].concat(scenarios.map(function(s){
+  rows.push(['理论保本收入(连续口径,元)'].concat(scenarios.map(function(s){
     var bep = calcBEP(s.fc, s.price, s.vc);
     return isFinite(bep.revenue) ? ToolBox.formatNumber(bep.revenue, 0) : '-';
+  })));
+  rows.push(['最低整数件保本收入(元)'].concat(scenarios.map(function(s){
+    var bep = calcBEP(s.fc, s.price, s.vc);
+    if(!isFinite(bep.qty)) return '-';
+    var integerQty = Math.ceil(bep.qty);
+    return ToolBox.formatNumber(integerQty * s.price, 0);
   })));
   rows.push(['预计销量(件)'].concat(scenarios.map(function(s){ return ToolBox.formatNumber(s.qty, 0); })));
   rows.push(['预计收入(元)'].concat(scenarios.map(function(s){ return ToolBox.formatNumber(s.qty * s.price, 0); })));
@@ -1038,8 +1044,8 @@ function generateDetailTable(){
     var totalCost = p.fc + totalVC;
     var cm = revenue - totalVC;
     var profit = revenue - totalCost;
-    var profitRatio = revenue > 0 ? profit / revenue * 100 : 0;
-    
+    var profitRatio = revenue > 0 ? profit / revenue * 100 : null;
+
     rows.push([
       ToolBox.formatNumber(q, 0),
       ToolBox.formatNumber(revenue, 2),
@@ -1048,7 +1054,7 @@ function generateDetailTable(){
       ToolBox.formatNumber(totalCost, 2),
       ToolBox.formatNumber(cm, 2),
       ToolBox.formatNumber(profit, 2),
-      (profitRatio >= 0 ? '+' : '') + profitRatio.toFixed(2) + '%'
+      profitRatio === null ? '不可定义' : ((profitRatio >= 0 ? '+' : '') + profitRatio.toFixed(2) + '%')
     ]);
   }
   
@@ -1071,8 +1077,8 @@ function exportCSV(){
     var totalCost = p.fc + totalVC;
     var cm = revenue - totalVC;
     var profit = revenue - totalCost;
-    var profitRatio = revenue > 0 ? profit / revenue * 100 : 0;
-    csv += [q, revenue.toFixed(2), totalVC.toFixed(2), p.fc.toFixed(2), totalCost.toFixed(2), cm.toFixed(2), profit.toFixed(2), profitRatio.toFixed(2)].join(',') + '\n';
+    var profitRatio = revenue > 0 ? profit / revenue * 100 : null;
+    csv += [q, revenue.toFixed(2), totalVC.toFixed(2), p.fc.toFixed(2), totalCost.toFixed(2), cm.toFixed(2), profit.toFixed(2), profitRatio === null ? 'NA(收入为0)' : profitRatio.toFixed(2)].join(',') + '\n';
   }
   ToolBox.downloadText('盈亏平衡分析_' + (p.pname || 'data') + '.csv', csv, 'text/csv;charset=utf-8');
 }

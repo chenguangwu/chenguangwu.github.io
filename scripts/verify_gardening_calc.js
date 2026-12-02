@@ -102,7 +102,7 @@ const CASES = [
 },
 {
   "slug": "gardening/pest-identifier",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/pest-identifier.html','utf8');var chips=(h.match(/<button[^>]*class=\"chip\"/g)||[]).length>=15;var item=h.indexOf('button type=\"button\" class=\"pest-item')>=0;var pressed=h.indexOf('aria-pressed=\"true\"')>=0&&h.indexOf('aria-pressed=\"false\"')>=0;var focus=h.indexOf('focus-visible')>=0;document.getElementById('__tbProbe').textContent='PESTKEYBD '+(chips&&item&&pressed&&focus?'OK':'BAD')"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/pest-identifier.html','utf8');var chips=(h.match(/<button[^>]*class=\"chip[^\"]*\"/g)||[]).length>=15;var item=h.indexOf('button type=\"button\" class=\"pest-item')>=0;var pressed=h.indexOf('aria-pressed=\"true\"')>=0&&h.indexOf('aria-pressed=\"false\"')>=0;var focus=h.indexOf('focus-visible')>=0;document.getElementById('__tbProbe').textContent='PESTKEYBD '+(chips&&item&&pressed&&focus?'OK':'BAD')"],
   "expect": ["PESTKEYBD OK"],
   "ref": "三组筛选 chips 与结果条目由裸 span/div 改为 button + aria-pressed，补按钮字体/颜色重置与 focus-visible；探针核验 chip 按钮数≥15、条目按钮、pressed 真/假与焦点样式。"
 },

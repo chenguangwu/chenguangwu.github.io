@@ -207,17 +207,21 @@ function setInvalid(el,invalid){
   if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}
   else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}
 }
-function getInt(id){
+function readInt(id){
   var el=document.getElementById(id);
-  var v=parseInt(el.value,10);
-  setInvalid(el,isNaN(v)||v<0);
-  return isNaN(v)?0:v;
+  var raw=(el.value||'').trim();
+  if(raw===''){setInvalid(el,true);return {v:0,ok:false};}
+  var v=Number(raw);
+  if(!isFinite(v)||v<0||Math.floor(v)!==v){setInvalid(el,true);return {v:0,ok:false};}
+  setInvalid(el,false);return {v:v,ok:true};
 }
-function getNum(id){
+function readNum(id){
   var el=document.getElementById(id);
-  var v=parseFloat(el.value);
-  setInvalid(el,isNaN(v)||v<=0);
-  return isNaN(v)?0:v;
+  var raw=(el.value||'').trim();
+  if(raw===''){setInvalid(el,true);return {v:0,ok:false};}
+  var v=Number(raw);
+  if(!isFinite(v)||v<=0||v>100){setInvalid(el,true);return {v:0,ok:false};}
+  setInvalid(el,false);return {v:v,ok:true};
 }
 function binomialPAccept(n,Ac,p){
   if(p<=0)return 1.0;
@@ -247,12 +251,14 @@ function findProducerRisk(n,Ac,aql){
   return 1-binomialPAccept(n,Ac,aql);
 }
 function calc(){
-  var N=getInt('v0'),n=getInt('v1'),Ac=getInt('v2'),d=getInt('v3');
-  var aqlPct=getNum('v4');
-  if(!N||!n||!aqlPct){
-    document.getElementById('res').innerHTML='<p style="color:var(--text-muted);">请输入有效的参数</p>';
+  var N=readInt('v0'),n=readInt('v1'),Ac=readInt('v2'),d=readInt('v3');
+  var aqlPct=readNum('v4');
+  if(!N.ok||!n.ok||!Ac.ok||!d.ok||!aqlPct.ok){
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效参数：批量/样本/判定数/不合格数须为非负整数，AQL 须在 0.01–100 之间</p>';
+    lastResult='';
     return;
   }
+  N=N.v;n=n.v;Ac=Ac.v;d=d.v;aqlPct=aqlPct.v;
   if(n>N){
     setInvalid(document.getElementById('v1'),true);
     document.getElementById('res').innerHTML='<p style="color:var(--danger);">样本数 n 不能大于批量 N</p>';
