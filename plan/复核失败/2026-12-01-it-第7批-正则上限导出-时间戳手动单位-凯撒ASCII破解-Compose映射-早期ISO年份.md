@@ -121,3 +121,7 @@
 - caesar 全 ASCII 模式下 26 字母参考网格（`renderGrid`）仍按字母表渲染，未随字符集切换；不在本批卡片范围内。
 - 真机探针脚本在 `/tmp`（`it_batch7_probe.cjs` / `caesar_slider.cjs` / `run_tf.js`），未入库；如需复跑路径见会话记录。
 - 未跑全量 `scripts/run_gates.py`、未 `git push`、未合并 master（按既定偏好，等用户明确通知）；构建产物（`sitemap.xml` / `sitemap_lastmod.json` / `sw.js` / `json/*.json` / `zh-tw/` 等）留未暂存，由主 agent 合并后在 master 集中重建。
+
+## 复核发现（固定快照 e8a036e0）
+
+- `tools/it/env-generator.html:757-767,788-793` 的 JSON 型 Compose 值直接作为 YAML 映射输出且未转义 `$`；`tools/it/regex.html:435,529-549,976-993` 的预设提示固定中文且清空表达式后仍可能导出旧匹配。详见同目录原卡；本次未运行 Compose 或浏览器。

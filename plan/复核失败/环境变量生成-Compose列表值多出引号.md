@@ -11,3 +11,7 @@ Docker Compose 输出复用 `.env` 的值编码，并把结果拼在 YAML 列表
 ## 受影响工具路径
 
 - `tools/it/env-generator.html`（`envValue`、`generateOutput` 的 docker 分支）
+
+## 复核发现（固定快照 e8a036e0）
+
+- `tools/it/env-generator.html:757-767,788-793` 对 JSON 类型直接写入 `JSON.stringify` 的结果而不做字符串引用和美元符号转义。值 `{"x":"$HOME"}` 输出为 YAML 嵌套映射 `KEY: {"x":"$HOME"}`，不是环境变量字符串，且 `$HOME` 未按原卡要求保留字面值。此为静态检查，未运行 Compose。
