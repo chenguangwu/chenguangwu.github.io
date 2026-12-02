@@ -272,13 +272,19 @@ function build(){
   }
 }
 var MM_EN=/(?:^|[?&])lang=en/i.test(location.search);
+var __matrix_multiplierBlockRec=false;
 function getM(prefix,rows,cols){
   const m=[];
+  const label=prefix==='a'?'A':'B';
   for(let i=0;i<rows;i++){
     m.push([]);
     for(let j=0;j<cols;j++){
-      const v=parseFloat(document.getElementById(prefix+(i*cols+j)).value);
-      m[i].push(isNaN(v)?0:v);
+      const el=document.getElementById(prefix+(i*cols+j));
+      if(!el) throw new Error('矩阵 '+label+' 单元格缺失，请先点击「构建矩阵」');
+      const raw=el.value==null?'':String(el.value).trim();
+      if(raw===''||!isFinite(Number(raw))){ el.style.borderColor='var(--danger)'; throw new Error('矩阵 '+label+'['+(i+1)+']['+(j+1)+'] 不能为空或非数字'); }
+      el.style.borderColor='';
+      m[i].push(Number(raw));
     }
   }
   return m;
@@ -304,7 +310,13 @@ function calculate(){
   const [ar,ac,br,bc]=dims;
   if(!document.getElementById('a'+(ar*ac-1))||!document.getElementById('b'+(br*bc-1))){ document.getElementById('output').innerHTML='<p class="muted">请先点击「构建矩阵」再计算。</p>'; return; }
   if(ac!==br){ const __h3='<p style="color:var(--danger);">⚠️ 维度不匹配，无法相乘。</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h3; return; }
-  const A=getM('a',ar,ac), B=getM('b',br,bc);
+  let A,B;
+  try{ A=getM('a',ar,ac); B=getM('b',br,bc); }catch(e){
+    __matrix_multiplierBlockRec=true;
+    document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠️ '+e.message+'</p>';
+    return;
+  }
+  __matrix_multiplierBlockRec=false;
   const C=[];
   for(let i=0;i<ar;i++){
     C.push([]);
@@ -428,6 +440,7 @@ function __matrix_multiplierRender(keys,rk,en){
 function __matrix_multiplierExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__matrix_multiplier_skip) return;
+    if (__matrix_multiplierBlockRec) return;
     var snap=__matrix_multiplierSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -468,10 +481,17 @@ function __matrix_multiplierExport(){
 }
 function __matrix_multiplierPresets(){
     if (typeof TBKit === 'undefined') return;
+    var dimIds=['ar','ac','br','bc'];
+    function __mmApplyPreset(p){
+        dimIds.forEach(function(id){ if(p.values && Object.prototype.hasOwnProperty.call(p.values,id)) document.getElementById(id).value=p.values[id]; });
+        build();
+        for(var k in p.values){ if(dimIds.indexOf(k)>=0) continue; var el=document.getElementById(k); if(el) el.value=p.values[k]; }
+        calculate();
+    }
     TBKit.preset.bar('#matrix_multiplierPresets',[{label:'默认参数',labelEn:'Default',values:{'ar':'2', 'ac':'2', 'br':'2', 'bc':'2'}},
-  {"label":"A·B 例一","labelEn":"AB ex1","values":{"a0":"1","a1":"2","a2":"3","a3":"4","b0":"5","b1":"6","b2":"7","b3":"8"}},
-  {"label":"A·B 例二","labelEn":"AB ex2","values":{"a0":"2","a1":"0","a2":"0","a3":"3","b0":"4","b1":"0","b2":"0","b3":"5"}},
-  {"label":"A·B 例三","labelEn":"AB ex3","values":{"a0":"1","a1":"1","a2":"1","a3":"1","b0":"2","b1":"2","b2":"2","b3":"2"}}],function(){ calculate(); });
+  {"label":"A·B 例一","labelEn":"AB ex1","values":{"ar":"2","ac":"2","br":"2","bc":"2","a0":"1","a1":"2","a2":"3","a3":"4","b0":"5","b1":"6","b2":"7","b3":"8"}},
+  {"label":"A·B 例二","labelEn":"AB ex2","values":{"ar":"2","ac":"2","br":"2","bc":"2","a0":"2","a1":"0","a2":"0","a3":"3","b0":"4","b1":"0","b2":"0","b3":"5"}},
+  {"label":"A·B 例三","labelEn":"AB ex3","values":{"ar":"2","ac":"2","br":"2","bc":"2","a0":"1","a1":"1","a2":"1","a3":"1","b0":"2","b1":"2","b2":"2","b3":"2"}}],__mmApplyPreset);
 }
 var __matrix_multiplier_f0=(typeof calculate==='function')?calculate:null;
 if(__matrix_multiplier_f0){

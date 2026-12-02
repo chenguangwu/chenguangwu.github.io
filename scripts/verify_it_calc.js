@@ -5269,11 +5269,39 @@ const CASES = [
     ref: "独立复算：|A| = a·d − b·c = 3×7 − 2×5 = 21 − 10 = 11。矩阵格子 a0..a3 是运行期渲染（HTML 无字面 id）⇒ clicks 里按 id 赋值再 calculate()。默认 2×2 矩阵不是本组，默认态不含该串。",
   },
   {
+    slug: "it/matrix-determinant",
+    inputs: { size: "2" },
+    clicks: ['build();document.getElementById("a0").value="1";document.getElementById("a1").value="";document.getElementById("a2").value="3";document.getElementById("a3").value="4";calculate()'],
+    expect: ["单元格 A[1][2] 不能为空或非数字"],
+    ref: "第B片：空白格不得按 0 参与行列式；旧 getM parseFloat 失败 → NaN → 0 静默算出 det。缺项定位到 A[1][2]（a1）并拦截；显式零在邻接用例中合法。",
+  },
+  {
+    slug: "it/matrix-determinant",
+    inputs: { size: "2" },
+    clicks: ['build();document.getElementById("a0").value="2";document.getElementById("a1").value="0";document.getElementById("a2").value="0";document.getElementById("a3").value="3";calculate()'],
+    expect: ["|A| = 6"],
+    ref: "独立复算：对角阵 [[2,0],[0,3]] det=2×3−0×0=6。显式 0 必须被接受（校验只拦空串/非有限），证明零未被误判为缺项。",
+  },
+  {
     slug: "it/matrix-inverter",
     inputs: { size: "2" },
     clicks: ["document.getElementById('a0').value=4;document.getElementById('a1').value=7;document.getElementById('a2').value=2;document.getElementById('a3').value=6;calculate()"],
     expect: ["逆矩阵 A⁻¹： 0.6 -0.7 -0.2 0.4"],
     ref: "独立复算：A=[[4,7],[2,6]]，det=4×6−7×2=10 ⇒ A⁻¹=(1/10)·[[6,−7],[−2,4]]=[[0.6,−0.7],[−0.2,0.4]]，且 A×A⁻¹=I。同 matrix-determinant 的 clicks 模板。",
+  },
+  {
+    slug: "it/matrix-inverter",
+    inputs: { size: "2" },
+    clicks: ['build();document.getElementById("a0").value="4";document.getElementById("a1").value="7";document.getElementById("a2").value="";document.getElementById("a3").value="6";calculate()'],
+    expect: ["单元格 A[2][1] 不能为空或非数字"],
+    ref: "第B片：求逆同样逐格校验有限数；a2 留空必须拦截并定位 A[2][1]，不得按 0 求逆或写入历史。",
+  },
+  {
+    slug: "it/matrix-multiplier",
+    inputs: { ar: "2", ac: "2", br: "2", bc: "2" },
+    clicks: ['build();document.getElementById("a0").value="1";document.getElementById("a1").value="2";document.getElementById("a2").value="3";document.getElementById("a3").value="4";document.getElementById("b0").value="5";document.getElementById("b1").value="";document.getElementById("b2").value="7";document.getElementById("b3").value="8";calculate()'],
+    expect: ["矩阵 B[1][2] 不能为空或非数字"],
+    ref: "第B片：B 矩阵缺格不得按 0 相乘；定位到 B[1][2]（b1）。旧 getM 空白→0 静默出 C 并记入历史。",
   },
   {
     slug: "it/matrix-inverter",
@@ -12852,10 +12880,13 @@ const CASES = [
     "inputs": {
       "size": "3"
     },
-    "expect": [
-      "\n|A| = 0 Sarrus 法则（复制前两列）： 主对角方向: (0×0×0) + (0×0×0) + (0×0×0) = 0 副对角方向: − (0×0×0) − (0×0×0) − (0×0×0) = − 0 |A|"
+    "clicks": [
+      'build();document.getElementById("a0").value="1";document.getElementById("a1").value="2";document.getElementById("a2").value="3";document.getElementById("a3").value="4";document.getElementById("a4").value="5";document.getElementById("a5").value="6";document.getElementById("a6").value="7";document.getElementById("a7").value="8";document.getElementById("a8").value="10";calculate()'
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"size\":\"3\"}，输出区含「\n|A| = 0 Sarrus 法则（复制前两列）： 主对角方向: (0×0×0…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "expect": [
+      "|A| = -3"
+    ],
+    "ref": "独立复算：A=[[1,2,3],[4,5,6],[7,8,10]]，det=1×(5×10−6×8)−2×(4×10−6×7)+3×(4×8−5×7)=2+4−9=−3。九格均显式填数；旧自动补强用例依赖空白按零计算，该校验口径已改为缺项拦截。"
   },
   {
     "slug": "it/md5",
