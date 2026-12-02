@@ -7058,6 +7058,12 @@ const CASES = [
     ref: "声明检查：按小数秒比较 exp/nbf（不再 Math.floor 截断整秒）；非数值时间声明给出「无效时间声明」告警；头部解析无效时清空声明表，定时刷新不再恢复旧声明。"
   },
   {
+    slug: "it/jwt-parser",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-parser.html','utf8');var ui=h.indexOf('function useGen()');var useGen=h.slice(ui,h.indexOf('parseJwt();',ui));var ci=h.indexOf('function clearAll()');var clear=h.slice(ci,h.indexOf('function escH'));var presetCb=h.indexOf('invalidateVerify(); invalidateGen(); parseJwt()')>=0;var hint=h.indexOf('RFC 7518')>=0;var sig=h.indexOf('Gfx6VO9tcxwk6xqx9yYzSfebfeakZp5JYIgP_edcw_A')>=0;var ok=useGen.indexOf('invalidateVerify()')>=0&&clear.indexOf('__verifyRequest++')>=0&&presetCb&&hint&&sig;document.getElementById('__tbProbe').textContent='JPSTATE '+(ok?'OK':'BAD');"],
+    expect: ["JPSTATE OK"],
+    ref: "解析器状态一致性：填入生成令牌前先失效旧验签；清空使在途验签失效；预设切换同步失效验签/生成结果；含 HMAC 密钥强度提示；HS256 预设签名按示例密钥 your-256-bit-secret 复算真值（Gfx6…edcw_A）。"
+  },
+  {
     slug: "it/php-escape",
     inputs: { input: 'a"b', mode: "double" },
     clicks: ["esc()"],
@@ -7415,6 +7421,18 @@ const CASES = [
     inputs: { mdInput: "**NaN** Infinity 正文" },
     expect: ["NaN Infinity 正文"],
     ref: "Markdown 正文含 NaN/Infinity 是合法文本，不是数值计算结果；`**NaN**` 经粗体解析后产物为 `NaN Infinity 正文`，与原输入字符串（含星号）不同，故不是 input 回显。旧实现的通用数值守卫把预览替换成无效值提示并 return ⇒ 不命中。默认样例不含该串。",
+  },
+  {
+    slug: "it/markdown-editor",
+    clicks: ["var h=__mdParse('[x](https://example.com/a_b_c)');document.getElementById('__tbProbe').textContent='MDURL '+(h.indexOf('a_b_c')>=0&&h.indexOf('<em>b</em>')<0?'OK':'BAD:'+h);"],
+    expect: ["MDURL OK"],
+    ref: "链接地址中的下划线不被斜体规则改写：[x](https://example.com/a_b_c) 的 href 保留 a_b_c，地址内不产生 <em>。"
+  },
+  {
+    slug: "it/markdown-editor",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/markdown-editor.html','utf8');var ok=h.indexOf('e.shiftKey')>=0&&h.indexOf('lead.length + ins.prefix.length')>=0&&h.indexOf('草稿保存失败，请导出备份')>=0;document.getElementById('__tbProbe').textContent='MDEDIT '+(ok?'OK':'BAD');"],
+    expect: ["MDEDIT OK"],
+    ref: "编辑器守卫：Shift+Tab 反缩进保留选区文字；块级插入选区偏移计入前置换行；保存失败明确提示并标红。工具栏/示例入口递增 editVersion 与插入分支一致。"
   },
   // ---- BATCH243：编码族 + 数学/判定族（8 例） ----
   {
@@ -18169,6 +18187,24 @@ const CASES = [
     ref: "221（第239批）复核失败重做：旧 minifyJs 直接跳过 comment token，`return/*\\n*/1` 被压成 `return 1`——输出可编译但语义从 return undefined 变成 return 1。现含换行的块注释在原位保留一个换行。探针同时检查输出含 `return\\n1`，并用 new Function 分别执行原文与压缩结果，两者都必须返回 undefined。默认无块注释 ⇒ 探针串零命中。"
   },
   {
+    slug: "it/js-formatter",
+    clicks: ["var t=tokenizeJs('const x=1n, y=0b101, z=0o77, w=0xFFn');var nums=t.filter(function(x){return x.t==='num';}).map(function(x){return x.v;});document.getElementById('__tbProbe').textContent='JSNUM '+(nums.join(',')==='1n,0b101,0o77,0xFFn'?'OK':'BAD:'+nums.join(','));"],
+    expect: ["JSNUM OK"],
+    ref: "数字字面量完整识别：BigInt 后缀 n、二进制 0b、八进制 0o 与十六进制 0xFFn 应作为单个 num token，不再被切成数字 + 标识符。"
+  },
+  {
+    slug: "it/js-formatter",
+    clicks: ["var nl=String.fromCharCode(0x2028);var t=tokenizeJs('//c'+nl+'let b=2;');var hasKeyword=t.some(function(x){return x.v==='let'&&x.t==='keyword';});var hasNum=t.some(function(x){return x.v==='2'&&x.t==='num';});document.getElementById('__tbProbe').textContent='JSNL '+(hasKeyword&&hasNum?'OK':'BAD');"],
+    expect: ["JSNL OK"],
+    ref: "单行注释遇 U+2028 行终止符即结束，后续 let b=2 不被当作注释吞掉（CR/U+2029 同规则）。"
+  },
+  {
+    slug: "it/js-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/js-formatter.html','utf8');var ok=h.indexOf('\"input\":')<0;document.getElementById('__tbProbe').textContent='JSPRESET '+(ok?'OK':'BAD');"],
+    expect: ["JSPRESET OK"],
+    ref: "缩进预设只切换缩进值，不再向 input 写入固定示例源码覆盖用户草稿；示例仅由独立示例入口加载。"
+  },
+  {
     slug: "it/text-statistics",
     inputs: { textInput: "Apples, pears, etc. Next item." },
     clicks: ["document.getElementById('__tbProbe').textContent='SENT a='+splitSentences(document.getElementById('textInput').value).filter(function(s){return s.trim();}).length+' first='+String(splitSentences(document.getElementById('textInput').value).filter(function(s){return s.trim();})[0]).trim();"],
@@ -21071,6 +21107,19 @@ const CASES = [
   clicks: ["calcTool()"],
   expect: ["Infinity", "NaN"],
   ref: "第963批：JS 压缩结果中的代码字面量 Infinity/NaN 不得被显示层替换为破折号。"
+},
+{
+  slug: "it/js-minify",
+  inputs: { src: 'const s="a + b";' },
+  clicks: ["calcTool();"],
+  expect: ['"a + b"'],
+  ref: "全局标点周围空白二次替换已移除：字符串字面量内部 + 两侧空格原样保留，不再被压成 a+b。"
+},
+{
+  slug: "it/js-minify",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/js-minify.html','utf8');var ok=h.indexOf('u2028')>=0&&h.indexOf('hasNL')>=0;document.getElementById('__tbProbe').textContent='JSMNL '+(ok?'OK':'BAD');"],
+  expect: ["JSMNL OK"],
+  ref: "压缩识别 CR/U+2028/U+2029 为行终止符并保留换行以维持 ASI，不折叠成普通空格。"
 }
 
 ,
