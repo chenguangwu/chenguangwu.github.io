@@ -24,6 +24,12 @@ const CASES = [
     "ref": "⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。 [auto-restore]"
 },
 {
+  "slug": "travel/business-name-generator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/business-name-generator.html','utf8');var ok=h.indexOf('var __bnNames=[];')>=0&&h.indexOf('__bnNames.push(name)')>=0&&h.indexOf('names.join(')>=0&&h.indexOf('id=\"keyword\"')>=0&&h.indexOf('不保证可注册')>=0&&h.indexOf('可供注册')<0;document.getElementById('__tbProbe').textContent='BNGCOPY '+(ok?'OK':'BAD');"],
+  "expect": ["BNGCOPY OK"],
+  "ref": "复制改为按候选数组换行拼接，剪贴板不可用/拒绝时给出反馈并兜底；新增选填关键词输入融入名称；SEO/正文移除『可供注册』口径，标注仅供灵感参考、不保证可注册。本地中文词库扩充与候选收藏留待后续。源码守卫断言；多条/单条/空结果复制真机复核。"
+},
+{
   "slug": "travel/currency-cheat-sheet",
   "inputs": {
     "rate": "7.20",
@@ -535,6 +541,12 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/passport-validator.html','utf8');var ok=h.indexOf(\"if(e.id==='input') continue;\")>=0&&h.indexOf('(输入|Input)')>=0;document.getElementById('__tbProbe').textContent='PASSPORTMASK '+(ok?'OK':'BAD');"],
   "expect": ["PASSPORTMASK OK"],
   "ref": "C片 证件号明文入本地历史：旧版快照与结果摘要都含号码，共享设备有残留风险。修复后快照跳过 input 字段、结果摘要剥离号码本身，历史/导出只留长度与匹配格式等非敏感结论。源码守卫断言；虚构号码输入/刷新/历史/导出真机复核；存量明文历史需在浏览器手动清除。"
+},
+{
+  "slug": "travel/passport-validator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/passport-validator.html','utf8');var ok=h.indexOf('通用格式（仅字符/长度）')>=0&&h.indexOf('value=\"E12345678\"')>=0&&h.indexOf('以上仅为格式匹配，不代表证件真实有效')>=0&&h.indexOf('G1234567X')<0;document.getElementById('__tbProbe').textContent='PASSPORTLABEL '+(ok?'OK':'BAD');"],
+  "expect": ["PASSPORTLABEL OK"],
+  "ref": "通用九字符规则降级为字符范围/长度检查（中性标记，不与国家格式或真伪结论混同）；默认值与深度示例改为符合中国正则的 E12345678 / G12345678，并声明示例仅演示格式。源码守卫断言；正反例命中与通用规则提示真机复核。"
 },
 {
   "slug": "travel/travel-budget-calculator",
