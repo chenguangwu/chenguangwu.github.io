@@ -145,7 +145,7 @@
     <h2 data-zh="💵 佣金提成计算">Tiered Commission & Tax Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="阶梯式佣金自动计算，支持超额累进与全额累进">Commission Calc</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">分段累进提成：按销售额档位 [下限, 上限) 分段，每段提成 = 段内销售额 × 该档费率%；总提成 = Σ 各段提成</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">分段累进提成：按销售额档位 [下限, 上限) 分段，每段提成 = 段内销售额 × 该档费率%；总提成 = Σ 各段提成；可选封顶：实发提成 = min(总提成, 封顶值)。金额保留两位小数（分），合计与明细、图表、CSV 同源。</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：min(sales, upper) - lower；max(total - taxThr, 0)；sales×useRate÷100">Key formulas: min(sales, upper) - lower; max(total - taxThr, 0); sales×useRate÷100</p>
     </div>
 
@@ -168,6 +168,7 @@
     <div class="input-row">
       <div><label for="base">底薪（可选）</label><input type="number" id="base" value="0" min="0" oninput="calc()" placeholder="如 0"></div>
       <div><label for="taxThreshold">个税起征点</label><input type="number" id="taxThreshold" value="5000" min="0" oninput="calc()" placeholder="如 5000"></div>
+      <div><label for="cap">提成封顶（可选）</label><input type="number" id="cap" value="" min="0" step="any" oninput="calc()" placeholder="不限"></div>
     </div>
 
     <h3 style="margin:16px 0 8px;">提成阶梯</h3>
@@ -313,27 +314,28 @@ function loadPreset(){
 
 function __tbEn(){try{return !!(window.I18n&&I18n.isEnglish&&I18n.isEnglish());}catch(e){return false;}}
 function __tbSt(zh,en){return __tbEn()?en:zh;}
-function calc(){
-// NUMCLR2：全部数值/日期输入为空时不输出 0 与结论
-var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number],input[type=date]'));
-if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';document.getElementById('commVal').textContent='—';document.getElementById('commLbl').textContent='';document.getElementById('detailTable').innerHTML='';return;}
 
+// 单一结果源：主计算、图表、导出共用同一份校验与计算结果，避免空底薪/门槛按 0 兜底、
+// 图表/CSV 各自重算导致错误态仍出数字或税后金额。
+function __commValidate(){
   var salesRaw = document.getElementById('sales').value.trim();
   var unit = document.getElementById('unit').value;
   var salesInput = Number(salesRaw);
   var method = document.getElementById('method').value;
   var baseRaw = document.getElementById('base').value.trim();
   var taxRaw = document.getElementById('taxThreshold').value.trim();
-  var base = Number(baseRaw);
-  var taxThr = Number(taxRaw);
-  function fail(msg){
-    document.getElementById('commVal').textContent='—';
-    document.getElementById('commLbl').textContent=msg;
-    document.getElementById('detailTable').innerHTML='';
+  var capRaw = document.getElementById('cap').value.trim();
+  var base = Number(baseRaw), taxThr = Number(taxRaw), cap = capRaw===''?null:Number(capRaw);
+
+  // 全部数值/日期输入为空时不输出 0 与结论
+  var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number],input[type=date]'));
+  if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
+    return {ok:false, msg:__tbSt('请填写必要的输入参数后再计算','Please fill in the required inputs first'), empty:true};
   }
-  if(salesRaw==='' || !isFinite(salesInput) || salesInput<0){ fail('销售额必须填写且为不小于 0 的数值。'); return; }
-  if(baseRaw==='' || !isFinite(base) || base<0){ fail('底薪必须填写（无底薪请明确输入 0），且不能为负数。'); return; }
-  if(taxRaw==='' || !isFinite(taxThr) || taxThr<0){ fail('个税起征点必须填写且不能为负数。'); return; }
+  if(salesRaw==='' || !isFinite(salesInput) || salesInput<0){ return {ok:false, msg:__tbSt('销售额必须填写且为不小于 0 的数值。','Sales must be filled in and be a number ≥ 0.')}; }
+  if(baseRaw==='' || !isFinite(base) || base<0){ return {ok:false, msg:__tbSt('底薪必须填写（无底薪请明确输入 0），且不能为负数。','Base salary must be filled in (enter 0 for none) and cannot be negative.')}; }
+  if(taxRaw==='' || !isFinite(taxThr) || taxThr<0){ return {ok:false, msg:__tbSt('个税起征点必须填写且不能为负数。','The tax threshold must be filled in and cannot be negative.')}; }
+  if(cap!=null && (!isFinite(cap) || cap<0)){ return {ok:false, msg:__tbSt('提成封顶必须为不小于 0 的数值（留空表示不限）。','The commission cap must be a number ≥ 0 (leave empty for no cap).')}; }
   var sales = unit==='万元'?salesInput*10000:salesInput;
 
   // 阶梯保持用户原顺序，禁止排序掩盖倒序或重复上限
@@ -347,7 +349,7 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
     }
   }
   if(!tierErr && (tiers.length<2 || tiers[tiers.length-1].up!==Infinity)) tierErr='最后一档必须为「不限」上限。';
-  if(tierErr){ fail(tierErr); return; }
+  if(tierErr) return {ok:false, msg:tierErr};
 
   var comm = 0, details = [];
   if(method==='progressive'){
@@ -373,20 +375,36 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
     comm = sales*useRate/100;
     details.push({range:'全部销售额', sales:sales, rate:useRate, comm:comm});
   }
+  if(cap!=null && cap>0) comm = Math.min(comm, cap);
 
   var total = base + comm;
   // 单月简化个税估算（非累计预扣，未考虑专项扣除/已预扣税额，仅参考）
   var taxable = Math.max(total - taxThr, 0);
   var tax = quickTax(taxable);
   var afterTax = total - tax;
+  return {ok:true, sales:sales, base:base, taxThr:taxThr, method:method, unit:unit, cap:cap, details:details, comm:comm, total:total, afterTax:afterTax};
+}
 
-  const __g2='¥ '+fmt(comm);document.getElementById('commVal').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  const __g3='佣金 '+fmt(comm)+' 元　·　含底薪合计 '+fmt(total)+' 元　·　单月简化税后约 '+fmt(afterTax)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元");document.getElementById('commLbl').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+function clearCommChart(){ var c=document.getElementById('commChart'); if(c) c.innerHTML=''; }
+function clearCommHidden(){ var t=document.getElementById('commHidden'); if(t&&t.querySelector('tbody')) t.querySelector('tbody').innerHTML=''; }
 
-  var rows = details.map(function(d){
+function calc(){
+  var r=__commValidate();
+  var v=document.getElementById('commVal'), l=document.getElementById('commLbl');
+  if(!r.ok){
+    if(v) v.textContent='—';
+    if(l) l.textContent=r.msg;
+    document.getElementById('detailTable').innerHTML='';
+    clearCommChart(); clearCommHidden();
+    return;
+  }
+  const __g2='¥ '+fmt(r.comm);v.textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __g3='佣金 '+fmt(r.comm)+' 元　·　含底薪合计 '+fmt(r.total)+' 元　·　单月简化税后约 '+fmt(r.afterTax)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元");l.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+
+  var rows = r.details.map(function(d){
     return [d.range, fmt(d.sales)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"), d.rate+'%', fmt(d.comm)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")];
   });
-  rows.push([__tbSt('佣金合计','Commission total'),'—','—',fmt(comm)+__tbSt(' 元',' CNY')]);
+  rows.push([__tbSt('佣金合计','Commission total'),'—','—',fmt(r.comm)+__tbSt(' 元',' CNY')]);
   const __g4=ToolBox.createTable(
     ['阶梯区间','区间销售额','提成比例','区间佣金'], rows);document.getElementById('detailTable').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
@@ -402,84 +420,34 @@ function quickTax(taxable){
   return taxable*0.45-15160;
 }
 
-function fmt(n){ return Math.round(n).toLocaleString('zh-CN'); }
+function fmt(n){ return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 
 renderTiers();
 calc();
 
 function __commExtras(){
   if(typeof TBKit==='undefined') return;
-  var salesRaw=+document.getElementById('sales').value||0;
-  var unit=document.getElementById('unit').value;
-  var sales=unit==='万元'?salesRaw*10000:salesRaw;
-  var method=document.getElementById('method').value;
-  if(sales<=0) return;
-  var sorted=tiers.slice().sort(function(a,b){return a.up-b.up;});
-  var details=[],comm=0,lower=0;
-  if(method==='progressive'){
-    for(var i=0;i<sorted.length;i++){
-      var upper=sorted[i].up,rate=sorted[i].rate;
-      if(sales>lower){
-        var seg=Math.min(sales,upper)-lower;
-        comm+=seg*rate/100;
-        details.push({range:fmt(lower)+'~'+(upper===Infinity?'不限':fmt(upper)),comm:seg*rate/100});
-        lower=upper;
-      } else break;
-    }
-  } else {
-    var hitIdx=0;
-    for(var k=0;k<sorted.length;k++){ if(sales>(k===0?0:sorted[k-1].up)) hitIdx=k; }
-    details.push({range:'全部销售额',comm:sales*sorted[hitIdx].rate/100});
-  }
-  if(!details.length) return;
+  var r=__commValidate();
+  if(!r.ok){ clearCommChart(); return; }
   var en=TBKit.util.isEn();
-  var labels=details.map(function(d){return d.range;});
-  var data=details.map(function(d){return +(d.comm).toFixed(2);});
+  var labels=r.details.map(function(d){return d.range;});
+  var data=r.details.map(function(d){return +(d.comm).toFixed(2);});
   TBKit.chart.bar('#commChart',{labels:labels,series:[{name:en?'Commission':'区间佣金',data:data}],height:240,title:en?'Commission by Tier':'各阶梯佣金'});
 }
 function __commExport(){
   if(typeof TBKit==='undefined'){ ToolBox.showToast('导出组件未加载'); return; }
-  var salesRaw=+document.getElementById('sales').value||0;
-  var unit=document.getElementById('unit').value;
-  var sales=unit==='万元'?salesRaw*10000:salesRaw;
-  if(sales<=0){ ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter sales first":"请先输入销售额计算")); return; }
-  var method=document.getElementById('method').value;
-  var base=+document.getElementById('base').value||0;
-  var taxThr=+document.getElementById('taxThreshold').value||0;
-  var sorted=tiers.slice().sort(function(a,b){return a.up-b.up;});
-  var details=[],comm=0,lower=0;
-  if(method==='progressive'){
-    for(var i=0;i<sorted.length;i++){
-      var upper=sorted[i].up,rate=sorted[i].rate;
-      if(sales>lower){
-        var seg=Math.min(sales,upper)-lower;
-        var segComm=seg*rate/100;
-        comm+=segComm;
-        details.push({range:fmt(lower)+'~'+(upper===Infinity?'不限':fmt(upper)),sales:seg,rate:rate,comm:segComm});
-        lower=upper;
-      } else break;
-    }
-  } else {
-    var hitIdx=0;
-    for(var k=0;k<sorted.length;k++){ if(sales>(k===0?0:sorted[k-1].up)) hitIdx=k; }
-    var useRate=sorted[hitIdx].rate;
-    comm=sales*useRate/100;
-    details.push({range:'全部销售额',sales:sales,rate:useRate,comm:comm});
-  }
-  var total=base+comm;
-  var taxable=Math.max(total-taxThr,0);
-  var tax=quickTax(taxable);
-  var afterTax=total-tax;
-  var en=TBKit.util.isEn();
   var t=document.getElementById('commHidden'); if(!t) return;
-  var rows=details.map(function(d){
+  var r=__commValidate();
+  if(!r.ok){ ToolBox.showToast(r.msg); clearCommHidden(); return; }
+  var en=TBKit.util.isEn();
+  var rows=r.details.map(function(d){
     return [d.range, fmt(d.sales)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"), d.rate+'%', fmt(d.comm)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")];
   });
-  rows.push(['合计 / TOTAL','—','—',fmt(comm)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")]);
-  rows.push([en?'Base Salary':'底薪',fmt(base)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'—','—']);
-  rows.push([en?'After-tax Income':'税后收入',fmt(afterTax)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'—','—']);
+  rows.push([en?'Total':'合计 / TOTAL','—','—',fmt(r.comm)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")]);
+  rows.push([en?'Base Salary':'底薪',fmt(r.base)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'—','—']);
+  rows.push([en?'After-tax Income (monthly estimate)':'税后收入（单月简化估算）',fmt(r.afterTax)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'—','—']);
   t.querySelector('thead').innerHTML='<tr><th>'+(en?'Tier Range':'阶梯区间')+'</th><th>'+(en?'Tier Sales':'区间销售额')+'</th><th>'+(en?'Rate':'提成比例')+'</th><th>'+(en?'Tier Commission':'区间佣金')+'</th></tr>';
-  t.querySelector('tbody').innerHTML=rows.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>';}).join('');
+  t.querySelector('tbody').innerHTML=rows.map(function(r2){return '<tr><td>'+r2[0]+'</td><td>'+r2[1]+'</td><td>'+r2[2]+'</td><td>'+r2[3]+'</td></tr>';}).join('');
   TBKit.util.exportTable('#commHidden', en?'commission.csv':'佣金明细.csv');
 }
 var __comm_f0=(typeof calc==='function')?calc:null;
