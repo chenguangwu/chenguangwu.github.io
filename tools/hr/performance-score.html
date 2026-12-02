@@ -142,7 +142,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="多维度加权计算绩效总分、归一化与排名">Performance Score</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">绩效综合分：原始加权分 raw = Σ(各维度得分 × 权重 ÷ 权重和)（权重和 ≤0 时按 1 处理）；归一化下拉三选一——minmax：(raw − 全体最小) ÷ (全体最大 − 全体最小) × 100（最大 = 最小时记 50）、zscore：按 50 + (raw − 均值) ÷ σ × 16.67 计算并钳制在 0~100（σ = 0 按 1）、无归一化时直接用 raw。校验：无强校验，非数得分按 0 参与计算。分级：排名 ≤ 四舍五入(人数×优秀%) 为优秀、排名靠后 round(人数×不合格%) 名为不合格、其余得分 ≥85 良好、否则合格。</div>
+      <div class="formula-eq">绩效综合分：原始加权分 raw = Σ(各维度得分 × 权重 ÷ 权重和)（权重和 ≤0 时按 1 处理）；归一化下拉三选一——minmax：(raw − 全体最小) ÷ (全体最大 − 全体最小) × 100（最大 = 最小时记 50）、zscore：按 50 + (raw − 均值) ÷ σ × 16.67 计算并钳制在 0~100（σ = 0 按 1）、无归一化时直接用 raw。校验：评分须填 0–100 数值（空值/越界拒绝，不按 0 兜底）；权重须为 ≥0 有效数值，权重合计不等于 100% 时按比例归一并提示差值；优秀/不合格比例须为 0–100 有效数值。分级：排名 ≤ 四舍五入(人数×优秀%) 为优秀、排名靠后 round(人数×不合格%) 名为不合格、其余得分 ≥85 良好、否则合格。</div>
       <p class="formula-desc">多维度加权计算绩效总分、归一化与排名</p>
     </div>
 
@@ -280,7 +280,7 @@ function renderDims(){
     var row = document.createElement('div');
     row.className = 'dim-row';
     const __g2='<div style="flex:2;"><label>维度名称</label><input type="text" value="'+ToolBox.escHtml(d.name)+'" oninput="dims['+i+'].name=this.value;renderEmps()" aria-label="维度名称"></div>'+
-      '<div><label>权重 (%)</label><input type="number" value="'+d.weight+'" min="0" oninput="dims['+i+'].weight=+this.value;calc()" placeholder="如 '+d.weight+'" aria-label="权重 (%)"></div>'+
+      '<div><label>权重 (%)</label><input type="number" value="'+d.weight+'" min="0" oninput="dims['+i+'].weight=this.value;calc()" placeholder="如 '+d.weight+'" aria-label="权重 (%)"></div>'+
       (dims.length>1?'<button type="button" class="del-btn" onclick="delDim('+i+')" aria-label="删除">×</button>':'');row.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
     box.appendChild(row);
   });
@@ -331,9 +331,12 @@ function applyPerfPreset(kind){
 
 function calc(){
   var normMethod = document.getElementById('normMethod').value;
-  var exPct = +document.getElementById('excellentPct').value||0;
-  var failPct = +document.getElementById('failPct').value||0;
-  var wSumRaw = dims.reduce(function(s,d){return s+(+d.weight||0);},0);
+  var wBad=dims.some(function(d){var w=parseFloat(String(d.weight).trim());return String(d.weight).trim()===''||!isFinite(w)||w<0;});
+  if(wBad){document.getElementById('resultTable').innerHTML='<p style="color:var(--danger);">⚠ 各维度权重须填写 ≥0 的有效数值，空值不按 0 处理，请修正后再计算。</p>';return;}
+  var exRaw=String(document.getElementById('excellentPct').value).trim(), failRaw=String(document.getElementById('failPct').value).trim();
+  var exPct=parseFloat(exRaw), failPct=parseFloat(failRaw);
+  if(exRaw===''||failRaw===''||!isFinite(exPct)||!isFinite(failPct)||exPct<0||exPct>100||failPct<0||failPct>100){document.getElementById('resultTable').innerHTML='<p style="color:var(--danger);">⚠ 优秀/不合格比例须为 0–100 之间的有效数值，请修正后再计算。</p>';return;}
+  var wSumRaw = dims.reduce(function(s,d){return s+parseFloat(d.weight);},0);
   var wSum = wSumRaw>0 ? wSumRaw : 1;
   // 权重合计必须为 100%：不等于 100 时按比例归一（结果仍可算），但必须明确提示差值
   var weightWarn = Math.abs(wSumRaw-100)>0.01
