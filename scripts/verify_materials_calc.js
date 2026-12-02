@@ -578,8 +578,20 @@ const CASES = [
   { slug:"materials/thermal-resistance", inputs:{"L":"0","k":"50","A":"0.01"}, expect:["不适用（零热阻）"], ref:"L=0 时 R=0，热导无有限值；旧 1/(R||1) 恒显示 1 W/K。" },
   { slug:"materials/thermal-resistance", inputs:{"L":"-0.1","k":"50","A":"0.01"}, expect:["厚度须≥0"], ref:"负厚度会得负热阻；修复后拒绝。" },
   { slug:"materials/young-from-kg", inputs:{"K":"-72e9","G":"27e9"}, expect:["K>0"], ref:"负体积模量会使 3K+G 过零或得负 E；修复后要求 K>0、G>0。" },
-  { slug:"materials/young-from-kg", inputs:{"K":"1e9","G":"1"}, expect:["3.000e-9"], ref:"G=1 Pa 远小于 1，旧 Math.max(G,1) 未改写但 GPa 两位小数显示 0.00；修复后小值用科学计数法。" }
+  { slug:"materials/young-from-kg", inputs:{"K":"1e9","G":"1"}, expect:["3.000e-9"], ref:"G=1 Pa 远小于 1，旧 Math.max(G,1) 未改写但 GPa 两位小数显示 0.00；修复后小值用科学计数法。" },
+  { slug:"materials/mass-from-density", inputs:{"rho":"","V":"0.002"}, expect:["请填写密度与体积后再计算"], ref:"空密度旧 num() 转 0 仍输出 0 kg；修复后提示。" },
+  { slug:"materials/mass-from-density", inputs:{"rho":"0","V":"1"}, expect:["比容无定义"], ref:"密度 0 时比容 V/m 未定义；旧 V/(m||1)=1 伪造成 1 m3/kg。" },
+  { slug:"materials/mass-from-density", inputs:{"rho":"7850","V":"0"}, expect:["比容无定义"], ref:"体积 0 时比容未定义；修复后拒绝，不代入 1。" },
+  { slug:"materials/mass-from-density", inputs:{"rho":"-7850","V":"0.002"}, expect:["须大于 0"], ref:"负密度会输出负质量；修复后拒绝。" },
+  { slug:"materials/elastic-energy-density", inputs:{"sig":"200e6","E":"-200e9"}, expect:["弹性模量 E 须为有限正数"], ref:"负模量旧实现输出负能量 -100 kJ/m3 并写历史；修复后拒绝。" },
+  { slug:"materials/elastic-energy-density", inputs:{"sig":"0","E":"200e9"}, expect:["0.0"], ref:"零应力是合法输入：u=0，主结果应显示 0 而非空。" },
+  { slug:"materials/elastic-energy-density", inputs:{"sig":"-200e6","E":"200e9"}, expect:["100.0"], ref:"压缩应力平方后与拉伸同值：u=100 kJ/m3，旧扫描因 sig<=0 不出图。" },
+  { slug:"materials/detector-hardness-lifespan-1", inputs:{"v1":"50","v2":"0.03","v3":"1200"}, expect:["综合判定：不合格","硬度","不合格"], ref:"硬度 50HRC 低于 58，单项失败必须传导到综合判定；旧历史按截断文本猜结论会误判通过。" },
+  { slug:"materials/detector-hardness-lifespan-1", inputs:{"v1":"60","v2":"0.03","v3":"1200"}, expect:["综合判定：合格"], ref:"三项均在示例阈值内时综合判定合格。" }
 ];
+;
+;
+;
 
 
 async function main() {
