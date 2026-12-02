@@ -9,10 +9,16 @@
 ## 解决方案及验证
 
 在安全时机重置文件选择控件，保持当前文件对象用于选项重算；验证同文件重选、修改后重选、读取失败重试及拖放。
-
 ## 修复记录（2026-12-02）
 
-- **问题位点**：`handleFile(file)` 只把文件对象存入 `__shaCurrentFile` 并调 `calcFile(file)`，从未重置 `<input id="fileInput">` 的值；浏览器对同一路径再次选择不再派发 `change`。
-- **修复**：`handleFile()` 在捕获文件对象、发起计算后立即把 `fileInput.value=''` 清空；`__shaCurrentFile` 保留供算法/大小写变更时 `__shaRecomputeAll()` 重算。同路径重选、修改后重选、读取失败重试都能再次派发 `change`；拖放入口不受影响。
-- **验证证据**：新增 `SHAFILE` 源码断言（`handleFile` 段内重置 `fileInput` 值）。`node scripts/verify_it_calc.js it/sha` 9/9 通过。
-- **剩余限制**：桩内无真实文件选择控件与 `File` 对象，同文件重选、修改后重选、失败重试及拖放的真机派发行为待浏览器复核。
+### 原问题
+- `handleFile(file)` 只把文件对象存入 `__shaCurrentFile` 并调 `calcFile(file)`，从未重置 `<input id="fileInput">` 的值；浏览器对同一路径再次选择不再派发 `change`。
+
+### 修复位点
+- `handleFile()` 在捕获文件对象、发起计算后立即把 `fileInput.value=''` 清空；`__shaCurrentFile` 保留供算法/大小写变更时 `__shaRecomputeAll()` 重算。同路径重选、修改后重选、读取失败重试都能再次派发 `change`；拖放入口不受影响。
+
+### 验证证据
+- 新增 `SHAFILE` 源码断言（`handleFile` 段内重置 `fileInput` 值）。`node scripts/verify_it_calc.js it/sha` 9/9 通过。
+
+### 剩余限制
+- 桩内无真实文件选择控件与 `File` 对象，同文件重选、修改后重选、失败重试及拖放的真机派发行为待浏览器复核。

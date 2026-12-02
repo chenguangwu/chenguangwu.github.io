@@ -11,10 +11,16 @@
 ## 受影响工具路径
 
 - `tools/it/python-formatter.html`（`minifyPython`）
-
 ## 修复记录（2026-12-02）
 
-- 问题定位：`minifyPython()` 行处理为 `line.replace(/\s+$/,'').replace(/\t/g,'    ')`，第二个 replace 作用于整行，字符串/注释内的实际制表符被一并展开成四个空格。
-- 修复位点：`tools/it/python-formatter.html` `minifyPython()` 用 `^[ \t]*` 分离行首缩进与行内其余部分，只对行首缩进做 Tab→四空格展开；行内内容（含字面量、注释、续行）原样保留，仅去掉行尾空白。
-- 验证证据：`node scripts/verify_it_calc.js it/python-formatter` **14/14**；新增 `PYTAB` 用例断言字符串内 `a<TAB>b` 保留制表符、不出现 `a    b`，既有 12 条基线保持通过。
-- 剩余限制：未做完整 Python 词法解析，注释与字符串的边界按引号/井号启发式判断；本段未重跑构建产物。
+### 原问题
+- `minifyPython()` 行处理为 `line.replace(/\s+$/,'').replace(/\t/g,'    ')`，第二个 replace 作用于整行，字符串/注释内的实际制表符被一并展开成四个空格。
+
+### 修复位点
+- `tools/it/python-formatter.html` `minifyPython()` 用 `^[ \t]*` 分离行首缩进与行内其余部分，只对行首缩进做 Tab→四空格展开；行内内容（含字面量、注释、续行）原样保留，仅去掉行尾空白。
+
+### 验证证据
+- `node scripts/verify_it_calc.js it/python-formatter` **14/14**；新增 `PYTAB` 用例断言字符串内 `a<TAB>b` 保留制表符、不出现 `a    b`，既有 12 条基线保持通过。
+
+### 剩余限制
+- 未做完整 Python 词法解析，注释与字符串的边界按引号/井号启发式判断；本段未重跑构建产物。

@@ -22,3 +22,5 @@
   - CSS 补 `.category-tab{font-family:inherit}` 与 `.category-tab:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}` 清晰焦点样式。
 - 验证证据：既有 `node scripts/verify_it_calc.js it/rest-api-cheatsheet` **3/3** 保持通过。
 - 剩余限制：本页在 verify 桩内探针（`__tbProbe`）不可达，键盘/ARIA 行为未在桩内端到端断言，需真机浏览器复核 Tab 聚焦、Enter/空格触发、`aria-pressed` 朗读与触控；本段未重跑构建产物。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->
