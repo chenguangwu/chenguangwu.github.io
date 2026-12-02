@@ -269,6 +269,12 @@ const CASES = [
     "ref": "地区/月份由 div+onclick 改为原生 button + aria-pressed + role=group：源码 2 个 zone-tab 按钮且含 pressed 真/假，注入的 12 个月份按钮为 BUTTON 且带 aria-pressed；setMonth(6) 同步 pressed。键盘 Tab 聚焦、Enter 触发。旧版为 div、无 aria-pressed ⇒ 探针红。（setZone 切南方沿用既有先例不在桩内触发，避免南方分区桩路径误报。）"
   },
   {
+    "slug": "gardening/garden-calendar",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/garden-calendar.html','utf8');var bad=['DeveloperApplication','计算精准','种植面积与间距计算','肥料用量估算','浇水量的计算'];var clean=bad.every(function(s){return h.indexOf(s)<0;});var cat=h.indexOf('LifestyleApplication')>=0;document.getElementById('__tbProbe').textContent='CALINTRO '+(clean&&cat?'OK':'BAD')"],
+    "expect": ["CALINTRO OK"],
+    "ref": "介绍/特点/场景不得宣称页面不支持的计算功能，结构化类别不得标 DeveloperApplication；探针断言四类旧承诺串已清除且 applicationCategory 为 LifestyleApplication。"
+  },
+  {
     "slug": "gardening/compost-calculator",
     "clicks": ["calc();materials[0].weight=99;updateMaterial(0,'weight','99');var box=document.getElementById('result');var stale=box.querySelector('.stale-notice')!=null;var copied='';var origCopy=ToolBox.copyText;ToolBox.copyText=function(t){copied=t;};copyResult();ToolBox.copyText=origCopy;document.getElementById('__tbProbe').textContent='STALE '+(stale&&copied===''?'OK':'BAD copied='+copied.slice(0,30))"],
     "expect": ["STALE OK"],
@@ -293,10 +299,22 @@ const CASES = [
     "ref": "卡「花园布局-空面积仍可复制零面积方案」：复制/下载必须与 calc() 共用面积有效性校验；旧实现 copyPlan/downloadPlan 直接调 buildPlanText()，空值被一元加号转 0 生成零面积零成本方案。源码守卫断言存在 areaValid 且 copy/download 前置校验。"
   },
   {
+    "slug": "gardening/garden-layout",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/garden-layout.html','utf8');var snap=h.indexOf(\"out['__style']=currentStyle\")>=0;var restore=h.indexOf('rec.__style && STYLES[rec.__style]')>=0&&h.indexOf('renderStyleGrid()')>=0;var ok=snap&&restore;document.getElementById('__tbProbe').textContent='LAYOUTSTYLE '+(ok?'OK':'BAD')"],
+    "expect": ["LAYOUTSTYLE OK"],
+    "ref": "历史快照保存 currentStyle（__style），恢复历史时按 rec.__style 还原 currentStyle 并重绘风格卡片后再 calc；探针核验快照写入与恢复还原两处源码位点。"
+  },
+  {
     "slug": "gardening/compost-calculator",
     "clicks": ["materials.forEach(function(m){m.weight=0;});calc();var box=document.getElementById('result');document.getElementById('__tbProbe').textContent='COMPOSTEMPTY '+((box.innerHTML.trim()==='')?'OK':'BAD:'+box.innerHTML.slice(0,40))"],
     "expect": ["COMPOSTEMPTY OK"],
     "ref": "卡「堆肥无有效材料仍显示旧结果」：所有材料重量为 0/无效时 calc 走空有效材料分支，必须清空 #result 并置 resultValid=false，不能保留上一次配方的混合比与建议。默认材料非空，需注入全 0 才命中空分支。"
+  },
+  {
+    "slug": "gardening/compost-calculator",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/compost-calculator.html','utf8');var ret=h.indexOf('return true; } catch(e){ return false; }')>=0;var guard=h.indexOf('if(!saved)')>=0&&h.indexOf('保存失败')>=0;document.getElementById('__tbProbe').textContent='COMPOSTSAVE '+(ret&&guard?'OK':'BAD')"],
+    "expect": ["COMPOSTSAVE OK"],
+    "ref": "saveRecipes 必须返回写入结果（true/false）；saveRecipe 在 !saved 时保留配方名与输入、弹存储失败错误，不清空名称也不报成功。探针核验返回值与失败守卫两处源码位点。"
   },
   {
     "slug": "gardening/pot-capacity",
