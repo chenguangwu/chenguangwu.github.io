@@ -95,6 +95,18 @@ const CASES = [
   "ref": "酒店/行李员固定额口径：美国酒店小费按每房每晚 $2–5，不按账单 2%–5% 计算；旧实现 bill=300 会输出 $6–$15 百分比结果，不命中固定额锚。"
 },
 {
+  "slug": "travel/international-tip-calculator",
+  "inputs": { "country": "US", "service": "restaurant", "bill": "100.50", "people": "1", "currency": "CNY" },
+  "expect": ["¥118.09 含小费总计"],
+  "ref": "人民币角分精度：账单 100.50 元、US 餐厅均值 17.5%，小费 17.5875、合计 118.0875，CNY 保留两位小数显示 ¥118.09，不再零位四舍五入。"
+},
+{
+  "slug": "travel/international-tip-calculator",
+  "inputs": { "bill": "150", "people": "2.5" },
+  "expect": ["分摊人数为≥1 的整数"],
+  "ref": "人数不得 parseInt 静默截断：2.5 人应被判为非法并提示整数，不得按 2 人分摊。"
+},
+{
   "slug": "travel/luggage-size-checker",
   "inputs": { "l": "", "w": "40", "h": "20", "wt": "7" },
   "expect": ["请填写有效尺寸"],
