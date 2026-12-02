@@ -43,8 +43,8 @@ const CASES = [
     "base": "0",
     "taxThreshold": "5000"
   },
-  "expect": [ "22,500 元" ],
-  "ref": "auto-restore"
+  "expect": [ "22,500.00 元" ],
+  "ref": "注入 sales=375000、base=0、taxThreshold=5000，页面主结果提成 22,500.00 元；本批按卡片⑤将金额口径由取整元改为保留两位小数（分），expect 由旧「22,500 元」同步为「22,500.00 元」，合计与明细、图表、CSV 同源。"
 },
 {
   "slug": "sales/commission-calculator",

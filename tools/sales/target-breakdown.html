@@ -145,14 +145,14 @@
     <h2 data-zh="📈 销售目标分解">Target Breakdown</h2>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">均分模式：个人目标 = 总目标 ÷ 成员数；权重模式：个人目标 = 总目标 × (个人权重 ÷ 权重总和)；占比 = 个人目标 ÷ 总目标 × 100%，合计核对 = Σ 个人目标。校验：成员数为 0 直接不计算；权重模式要求每项权重 ≥0 且合计 >0，否则提示调整权重或改用均分；总目标须 >0；单位为「个/单」时总目标还必须是整数。金额按 0.01 元、个/单按 1 个为最小单位：先向下取整，再把剩余最小单位按小数余量从大到小逐项补足，任何成员都不会得到负目标，合计始终等于总目标。判据：权重模式下权重越大分担目标越多，各成员占比合计应凑成 100.0%。</div>
+      <div class="formula-eq">均分模式：个人目标 = 总目标 ÷ 成员数；权重模式：个人目标 = 总目标 × (个人权重 ÷ 权重总和)；占比 = 个人目标 ÷ 总目标 × 100%，合计核对 = Σ 个人目标。校验：成员数为 0 直接不计算；权重模式要求每项权重已填写、≥0 且合计 >0，否则提示调整权重或改用均分；总目标须 >0；单位为「个/单」时总目标还必须是整数。金额按当前单位两位小数（最小分配单位 0.01 个当前单位），个/单按 1 个为最小单位：先向下取整，再把剩余最小单位按小数余量从大到小逐项补足（最大余数法），任何成员都不会得到负目标，合计始终等于总目标。判据：权重模式下权重越大分担目标越多，各成员占比合计应凑成 100.0%。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="团队目标自下而上分解，支持按权重或均分拆解">Target Breakdown</p>
 
     <div class="input-row">
       <div><label for="total">团队总目标</label><input type="number" id="total" value="1000" min="0" oninput="calc()" placeholder="如 1000"></div>
       <div><label for="mode">分解方式</label>
-        <select id="mode" onchange="calc()">
+        <select id="mode" onchange="switchMode()">
           <option value="avg">均分</option>
           <option value="weight" selected>按权重</option>
         </select>
@@ -220,7 +220,7 @@
 <li>校验合计一致：分解后汇总应等于总目标，用于计划评审与责任落位。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">举例：年度目标 100 万元，4 人权重 30/25/20/25</div><div class="dd-ex-body">权重合计 100。张三 = 100万 × 30/100 = 30 万元；李四 = 25 万；王五 = 20 万；赵六 = 25 万。
-汇总 = 30+25+20+25 = 100 万元，与总目标一致。逐行与合计统一保留两位小数，除不尽时尾差归入目标最大项，保证合计始终等于总目标。若某成员权重为 0，其目标为 0；负权重会被拦截并提示调整，权重合计须大于 0。</div></div>
+汇总 = 30+25+20+25 = 100 万元，与总目标一致。逐行与合计统一保留两位小数，除不尽时按小数余量从大到小逐项补足（最大余数法），保证合计始终等于总目标。若某成员权重为 0，其目标为 0；空权重或负权重会被拦截并提示调整，权重合计须大于 0。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>权重分解和平均分解怎么选？</dt><dd>成员能力/资源差异大用权重（如按历史业绩占比）；势均力敌或强调公平用平均。权重之和建议=100，便于直观核对；非100时工具按实际占比归一。</dd>
@@ -300,7 +300,7 @@ function renderMembers(){
     row.className = 'member-row';
     var nameInp = '<div style="flex:1;"><label>姓名</label><input type="text" value="'+ToolBox.escHtml(m.name)+'" oninput="members['+i+'].name=this.value;calc()" aria-label="姓名"></div>';
     var weightInp = mode==='weight'
-      ? '<div class="w-input"><label>权重</label><input type="number" class="w-input" value="'+m.weight+'" min="0" oninput="members['+i+'].weight=+this.value;calc()" placeholder="如 '+m.weight+'" aria-label="权重"></div>'
+      ? '<div class="w-input"><label>权重</label><input type="number" class="w-input" value="'+m.weight+'" min="0" oninput="members['+i+'].weight=this.value;calc()" placeholder="如 '+m.weight+'" aria-label="权重"></div>'
       : '';
     var delBtn = '<button type="button" class="del-btn" onclick="delMember('+i+')" title="删除" aria-label="删除">×</button>';
     const __g2=nameInp+weightInp+delBtn;row.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -310,6 +310,8 @@ function renderMembers(){
 
 function addMember(){ members.push({name:'成员'+(members.length+1), weight:10}); renderMembers(); calc(); }
 function delMember(i){ if(members.length<=1){ToolBox.showToast(i18nText(), 'warning');return;} members.splice(i,1); renderMembers(); calc(); }
+// 模式切换时按当前模式重建权重控件，同时保留成员姓名/权重等既有状态
+function switchMode(){ renderMembers(); calc(); }
 
 function __tbEn(){try{return !!(window.I18n&&I18n.isEnglish&&I18n.isEnglish());}catch(e){return false;}}
 function __tbSt(zh,en){return __tbEn()?en:zh;}
@@ -330,7 +332,9 @@ function calc(){
 
   var sumWeight = members.reduce(function(s,m){return s+(+m.weight||0);},0);
   if(mode==='weight'){
-    var badWeight = members.some(function(m){ return !isFinite(+m.weight) || +m.weight < 0; });
+    var emptyWeight = members.some(function(m){ return String(m.weight).trim()===''; });
+    var badWeight = members.some(function(m){ var w=String(m.weight).trim(); return w!=='' && (!isFinite(+w) || +w<0); });
+    if(emptyWeight){ fail(en?'Every weight must be filled in.':'权重必须填写，不能为空'); return; }
     if(badWeight){ fail(en?'Weights must be 0 or greater.':'权重不能为负数'); return; }
     if(!(sumWeight>0)){ fail(en?'The weights must add up to more than 0. Adjust the weights or switch to equal split.':'权重合计须大于 0，请调整权重或改用均分模式'); return; }
   }
@@ -359,7 +363,7 @@ function calc(){
   document.getElementById('resultTable').innerHTML=thtml;
 }
 
-// 按最小单位（金额 0.01 / 个、单 1）做非负余数分配：
+// 按最小单位（金额 0.01 个当前单位 / 个、单 1）做非负余数分配：
 // 先向下取整到最小单位，再把剩余单位按小数余量从大到小逐项补 1 个最小单位。
 // 不再把全部尾差集中扣在最大项，避免小总额多成员时出现负目标。
 function computeShares(total, mode, sumWeight, unit){
@@ -410,7 +414,8 @@ function __tbkExport(){
   if((unit==='个'||unit==='单')&&!Number.isInteger(total)){ToolBox.showToast(en?'Targets in units/pieces must be whole numbers.':'单位为「个/单」时，团队总目标必须是整数。');return;}
   var sumWeight=members.reduce(function(s,m){return s+(+m.weight||0);},0);
   if(mode==='weight'){
-    if(members.some(function(m){return !isFinite(+m.weight)||+m.weight<0;})){ToolBox.showToast(en?'Weights must be 0 or greater.':'权重不能为负数');return;}
+    if(members.some(function(m){return String(m.weight).trim()==='';})){ToolBox.showToast(en?'Every weight must be filled in.':'权重必须填写，不能为空');return;}
+    if(members.some(function(m){var w=String(m.weight).trim();return w!==''&&(!isFinite(+w)||+w<0);})){ToolBox.showToast(en?'Weights must be 0 or greater.':'权重不能为负数');return;}
     if(!(sumWeight>0)){ToolBox.showToast(en?'The weights must add up to more than 0.':'权重合计须大于 0，请调整权重或改用均分模式');return;}
   }
   var all=computeAll(total,mode,sumWeight,unit);
@@ -438,17 +443,18 @@ function __tbExtras(){
   var chartEl=document.getElementById('tbChart');
   var total=+document.getElementById('total').value||0;
   var mode=document.getElementById('mode').value;
+  var unit=document.getElementById('unit').value;
   var en=TBKit.util.isEn();
   var sumWeight=members.reduce(function(s,m){return s+(+m.weight||0);},0);
-  // 与 calc()/导出同一套完整校验：总目标 > 0、至少一名成员、权重非负且合计 > 0。
-  var badWeight = members.some(function(m){ return !isFinite(+m.weight) || +m.weight < 0; });
-  var valid = total>0 && members.length>0 && (mode!=='weight' || (sumWeight>0 && !badWeight));
+  // 与 calc()/导出同一套完整校验：总目标 > 0、至少一名成员、权重已填写且非负、合计 > 0；个/单须整数。
+  var emptyWeight = members.some(function(m){ return String(m.weight).trim()===''; });
+  var badWeight = members.some(function(m){ var w=String(m.weight).trim(); return w!=='' && (!isFinite(+w) || +w<0); });
+  var valid = total>0 && members.length>0 &&
+    (unit!=='个'&&unit!=='单'||Number.isInteger(total)) &&
+    (mode!=='weight' || (sumWeight>0 && !emptyWeight && !badWeight));
   if(!valid){
-    // 输入无效时清除上一轮图表，避免图表继续展示与主表/错误提示矛盾的目标。
-    if(chartEl && chartEl.getContext){
-      var ctx=chartEl.getContext('2d');
-      if(ctx) ctx.clearRect(0,0,chartEl.width,chartEl.height);
-    }
+    // 宿主是 div，无效态清空旧图（canvas clearRect 对 div 无效），避免旧图与主表/错误提示矛盾。
+    if(chartEl) chartEl.innerHTML='';
     return;
   }
   var labels=[],data=[];
