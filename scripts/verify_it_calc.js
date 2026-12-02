@@ -7156,6 +7156,12 @@ const CASES = [
     ref: "输入标签须说明所有字体仅共同覆盖字母数字空格、标点随字体不同；深解不得再称可选宽度（页面无宽度控件）。",
   },
   {
+    slug: "it/ascii-art",
+    clicks: ["var bad=[];Object.keys(FONTS).forEach(function(f){setFont(f);Object.keys(FONTS[f]).forEach(function(ch){document.getElementById('input').value=ch;generate();var ls=String(document.getElementById('output').innerHTML).split(String.fromCharCode(10));if(ls.length!==FONTS[f]['A'].length||!ls.every(function(l){return l.length===ls[0].length;}))bad.push(f+':'+ch);});});document.getElementById('__tbProbe').textContent='ALLEQ '+(bad.length?'BAD:'+bad.slice(0,5).join(','):'OK');"],
+    expect: ["ALLEQ OK"],
+    ref: "三套字体每个已收录字符单独生成后，5 行输出必须逐行等宽（运行时 padEnd 补齐），覆盖全部字符组合而不是只抽查 N/A。",
+  },
+  {
     slug: "it/box-shadow-generator",
     inputs: { x: "10", y: "20", blur: "5", spread: "2" },
     clicks: ["copyCss()"],

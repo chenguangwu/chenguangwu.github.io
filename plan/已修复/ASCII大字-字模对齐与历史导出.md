@@ -42,3 +42,7 @@
 - 深解从“标准/块状/阴影”改为实际存在的 Block 方块 / Box 实心 / Slim 紧凑，并明确“本页不提供宽度调节”。
 - 同步英文数据源：`i18n/tools/it.json`、`i18n/tools/it-body.json`、`i18n/tools/en/it/ascii-art.json` 删除 “selectable fonts and width”；新增 FONTCOPY 源码守卫。
 - 验证：`node scripts/verify_it_calc.js it/ascii-art` 12/12；`_en_i18n_probe --check it/ascii-art` 0 残留；`python3 _test_static.py` 通过。
+
+### 五次修复（2026-12-03，全字符对齐回归）
+- 新增 ALLEQ 门禁：遍历 Block/Box/Slim 三套字体全部已收录字符，逐字符生成后按该字体行高断言每行等长，覆盖此前未逐一体检的「全部字体 × 全部字符」组合。
+- 验证：`node scripts/verify_it_calc.js it/ascii-art` 13/13 通过（Slim 为 3 行、其余 5 行，按 `FONTS[f]['A'].length` 取行高）。
