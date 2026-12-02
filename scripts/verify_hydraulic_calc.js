@@ -500,6 +500,57 @@ const CASES = [
   ref: "注入 T=200、样本 10 点（均值 0.1 / 标准差 0.74）。离均系数 K(T)=Φ⁻¹(1−1/T)≈3.6791（T=200），设计洪峰 Qp=Q̄+Kσ≈2.81。默认态 T=100 ⇒ K≈3.3108，不出现 3.6791。",
 },
 {
+  slug: "hydraulic/calc-1",
+  inputs: { flow: "36", diameter: "100", length: "-10", roughness: "0.05", nu: "", localResistance: "0" },
+  expect: ["管长、绝对粗糙度和局部阻力系数不能为负值"],
+  ref: "负管长旧实现直接参与沿程损失计算，可能得到负水头；修复后逐项拦截负值。默认 length=100 ⇒ 不命中。",
+},
+{
+  slug: "hydraulic/calc-1",
+  inputs: { flow: "36", diameter: "100", length: "100", roughness: "0.05", nu: "0", localResistance: "0" },
+  expect: ["运动黏度须大于 0", "显式填 0 不会被替换"],
+  ref: "显式黏度 0 旧实现被 || 默认值静默替换；修复后报错，只有留空才用 20℃ 水默认值。",
+},
+{
+  slug: "hydraulic/calc-1",
+  inputs: { flow: "36", diameter: "100", length: "100", roughness: "0.05", nu: "", localResistance: "0" },
+  expect: ["默认 20℃ 水"],
+  ref: "留空黏度应明确标注使用 20℃ 水默认值 1.004×10⁻⁶ m²/s，便于复算；默认态留空同样显示。",
+},
+{
+  slug: "hydraulic/pressure-diagnosis",
+  inputs: { pr: "16", pa: "20", leak: "100", vib: "20", temp: "50" },
+  expect: ["实测压力超过额定压力", "可能为系统超压"],
+  ref: "实测 20 MPa 高于额定 16 MPa 时旧实现压降率为负，直接判「各参数正常/优秀」；修复后优先提示超额定并核查传感器/溢流阀。默认 pa=10<16 ⇒ 不命中。",
+},
+{
+  slug: "hydraulic/gear-1",
+  inputs: { q: "60", p: "10", n: "1450", etv: "0.92", etm: "0.9" },
+  expect: ["推荐排量工况输入功率 (kW)", "按推荐排量的电机功率 (kW)", "推荐排量工况流量 (L/min)"],
+  ref: "推荐排量=理论排量×1.1，同转速下流量与轴功率也高 10%；旧实现仍按理论排量算功率并据此选电机。修复后按推荐排量复算并注明年厂家曲线核验。",
+},
+{
+  slug: "hydraulic/calc-pressure-capacity",
+  inputs: {},
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/calc-pressure-capacity.html','utf8');var m=h.match(/name=.title-en. content=.([^\"]+)/);document.getElementById('res').innerHTML=(m&&m[1].indexOf('Accumulator Capacity Calculator')>=0)?'ENNAME OK':'ENNAME BAD';"],
+  expect: ["ENNAME OK"],
+  ref: "英文卡片旧用文件名生成 Calc Pressure Capacity；修复后 title-en 改为 Accumulator Capacity Calculator。源码守卫锁 meta title-en。",
+},
+{
+  slug: "hydraulic/calc-speed-itinerary",
+  inputs: {},
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/calc-speed-itinerary.html','utf8');document.getElementById('res').innerHTML=(h.indexOf('Hydraulic Cylinder Force, Speed &amp; Stroke Calculator')>=0)?'ENNAME OK':'ENNAME BAD';"],
+  expect: ["ENNAME OK"],
+  ref: "旧英文卡片 Calc Speed Itinerary 语义错误；修复后改为液压缸力/速度/行程计算器。源码守卫锁 title-en。",
+},
+{
+  slug: "hydraulic/daohongxi-shuitousunshi-maishen",
+  inputs: {},
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/daohongxi-shuitousunshi-maishen.html','utf8');document.getElementById('res').innerHTML=(h.indexOf('Inverted Siphon Head Loss & Burial Depth')>=0&&h.indexOf('Daohongxi Shuitousunshi Maishen')<0)?'ENNAME OK':'ENNAME BAD';"],
+  expect: ["ENNAME OK"],
+  ref: "旧英文卡片用拼音 Daohongxi Shuitousunshi Maishen；修复后改为 Inverted Siphon Head Loss & Burial Depth。源码守卫锁 title-en。",
+},
+{
   slug: "hydraulic/calc-4",
   inputs: { diameter: "50", head: "2", cd: "0.62" },
   expect: ["孔口面积平均流速 v=Q/A"],
@@ -1149,9 +1200,9 @@ const CASES = [
       "temp": "42"
     },
     "expect": [
-      "🛠️ 诊断结果（1 项异常） 中度 低频振动（机械松动/共振） 原因：管路固定松动或与机械结构共振 建议：紧固管路接头，加装减振垫，调整工作频率避开共振\n暂无诊断记录"
+      "可能原因（1 项，需现场验证） 中度 低频振动（机械松动/共振） 原因：可能为管路固定松动或与机械结构共振"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"pr\":\"42\",\"pa\":\"42\",\"leak\":\"42\",\"vib\":\"42\",\"temp\":\"42\"}，输出区含「🛠️ 诊断结果（1 项异常） 中度 低频振动（机械松动/共振） 原因：管路固定…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"pr\":\"42\",\"pa\":\"42\",\"leak\":\"42\",\"vib\":\"42\",\"temp\":\"42\"}，输出区含「可能原因（1 项，需现场验证） 中度 低频振动（机械松动/共振） 原因：可能为管路固定…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "hydraulic/pressure-drop",
