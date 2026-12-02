@@ -567,13 +567,19 @@ function encodeAll(){
   document.getElementById('encoderOutput').textContent = output;
 }
 
+// HTML 字符引用标准：0、越界、代理区 → U+FFFD；C1 控制区 0x80–0x9F 按 legacy 映射表还原字形。
+const __LEGACY_CP1252 = {0x80:'\u20AC',0x82:'\u201A',0x83:'\u0192',0x84:'\u201E',0x85:'\u2026',0x86:'\u2020',0x87:'\u2021',0x88:'\u02C6',0x89:'\u2030',0x8A:'\u0160',0x8B:'\u2039',0x8C:'\u0152',0x8E:'\u017D',0x91:'\u2018',0x92:'\u2019',0x93:'\u201C',0x94:'\u201D',0x95:'\u2022',0x96:'\u2013',0x97:'\u2014',0x98:'\u02DC',0x99:'\u2122',0x9A:'\u0161',0x9B:'\u203A',0x9C:'\u0153',0x9E:'\u017E',0x9F:'\u0178'};
+function decodeCpRef(cp){
+  if(!Number.isFinite(cp) || cp <= 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) return '\uFFFD';
+  if(Object.prototype.hasOwnProperty.call(__LEGACY_CP1252, cp)) return __LEGACY_CP1252[cp];
+  return String.fromCodePoint(cp);
+}
 function decodeText(){
   const input = document.getElementById('encoderInput').value;
   const output = input.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*))(;?)/g, function(m, decNum, hexNum, name, semi){
     if(decNum !== undefined || hexNum !== undefined){
       const cp = decNum !== undefined ? parseInt(decNum, 10) : parseInt(hexNum, 16);
-      if(!isFinite(cp) || cp < 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) return m;
-      return String.fromCodePoint(cp);
+      return decodeCpRef(cp);
     }
     const hit = NAMED_MAP[name];
     if(hit === undefined) return m;
