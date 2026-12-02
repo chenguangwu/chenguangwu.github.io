@@ -696,8 +696,21 @@ function __wmOpacityValue(){
   var el = document.getElementById(wmType === 'text' ? 'wmOpacity' : 'wmImgOpacity');
   return el ? Number(el.value) : 0;
 }
+function __wmCustomCoord(id){
+  var el=document.getElementById(id); if(!el) return {ok:false,blank:true,value:0};
+  var raw=String(el.value).trim();
+  if(raw==='') return {ok:false,blank:true,value:0};
+  var n=Number(raw);
+  if(!isFinite(n)) return {ok:false,blank:false,value:0};
+  return {ok:true,blank:false,value:n};
+}
+function __wmCustomValid(){
+  if(pos!=='custom') return true;
+  return __wmCustomCoord('wmX').ok && __wmCustomCoord('wmY').ok;
+}
 function __wmReady(){
   if(!sourceImg) return false;
+  if(!__wmCustomValid()) return false;
   if(__wmOpacityValue() <= 0) return false;
   if(wmType === 'text') return __wmTextValue().trim() !== '';
   return !!wmImg;
@@ -709,6 +722,11 @@ function __wmStatusText(){
   }
   if(wmType === 'text' && !__wmTextValue().trim()){
     return __wmT('水印文字为空，当前不会绘制文字水印，也不能导出。','The watermark text is empty; no text watermark will be drawn and export is disabled.');
+  }
+  if(pos==='custom' && !__wmCustomValid()){
+    var bx=__wmCustomCoord('wmX'), by=__wmCustomCoord('wmY');
+    if(bx.blank || by.blank) return __wmT('自定义坐标不能留空；请填写 X 和 Y，明确居中请填 0。','Custom coordinates cannot be blank; enter both X and Y, and enter 0 explicitly to place at the origin.');
+    return __wmT('自定义坐标必须是有限数值；请修正 X 或 Y 后再导出。','Custom coordinates must be finite numbers; correct X or Y before exporting.');
   }
   if(__wmOpacityValue() <= 0){
     return __wmT('水印不透明度为 0%，不会产生可见水印，导出已禁用；请调高不透明度。','Watermark opacity is 0%, so no visible watermark would be produced; export is disabled. Raise the opacity.');
@@ -727,6 +745,11 @@ function __wmSetStatus(){
   }
   document.getElementById('wmTypeState').value = wmType;
   document.getElementById('wmPosState').value = pos;
+  ['wmX','wmY'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return;
+    var bad=(pos==='custom') && !__wmCustomCoord(id).ok;
+    el.setAttribute('aria-invalid', bad?'true':'false');
+  });
   var ready = __wmReady() && !imgLoading && !wmLoading && !renderBlocked;
   document.querySelectorAll('button[onclick^="downloadImg"]').forEach(function(b){
     b.disabled = !ready;
@@ -1087,9 +1110,8 @@ function drawImageWatermark(W, H, margin, mode) {
 // 计算单点位置
 function computePos(W, H, wmW, wmH, margin, mode) {
   if (mode === 'custom') {
-    var x = +document.getElementById('wmX').value || 0;
-    var y = +document.getElementById('wmY').value || 0;
-    return { x: x, y: y };
+    var cx = __wmCustomCoord('wmX'), cy = __wmCustomCoord('wmY');
+    return { x: cx.ok ? cx.value : 0, y: cy.ok ? cy.value : 0 };
   }
   var x, y;
   switch (pos) {

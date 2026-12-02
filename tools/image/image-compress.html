@@ -705,6 +705,7 @@ function onSettingsChange(){
 
   // 参数变化立即把旧结果标记为过期并禁用下载，防抖只用于延迟重新计算
   settingsVersion++;
+  window.__compressTargetError = (fmt !== 'png' && ti.error) ? ti.error : '';
   images.forEach(function(i){ i.gen++; i.stale = true; });
   renderResults();
   clearTimeout(compressTimer);
@@ -799,14 +800,18 @@ function renderBatch(){
   var en = __imgEn();
 
   var done = images.filter(function(i){ return i.status==='done' && !i.stale; });
-  var doneAll = images.filter(function(i){ return i.status==='done'; });
-  var totalOrig = doneAll.reduce(function(s,i){ return s+i.origSize; },0);
-  var totalComp = doneAll.reduce(function(s,i){ return s+i.compSize; },0);
+  var totalOrig = done.reduce(function(s,i){ return s+i.origSize; },0);
+  var totalComp = done.reduce(function(s,i){ return s+i.compSize; },0);
   var totalSaved = totalOrig - totalComp;
   var totalPct = totalOrig>0 ? (totalSaved/totalOrig*100) : 0;
+  var targetErr = window.__compressTargetError || '';
 
   var summary = '';
-  if(doneAll.length){
+  if(targetErr){
+    summary = '<div class="batch-meta" style="color:var(--danger,#B91C1C);margin-bottom:8px;">'
+      + (en?'Invalid target size; fix it before compressing. Previous results are excluded from the summary.':'目标体积无效，请先修正；旧结果不计入当前汇总。') + '</div>';
+  }
+  if(done.length){
     var tClass = totalPct>=0?'saved-positive':'saved-negative';
     var tText = totalPct>=0?(en?'Saved ':'节省 '):(en?'Larger ':'增大 ');
     summary = '<div class="data-grid">' +
@@ -836,7 +841,8 @@ function renderBatch(){
     var sText = pct>=0 ? '-'+Math.abs(pct).toFixed(0)+'%' : '+'+Math.abs(pct).toFixed(0)+'%';
     var dimSame = (item.origW===item.compW && item.origH===item.compH);
     var dimText = dimSame ? item.origW+'×'+item.origH : item.origW+'×'+item.origH+'→'+item.compW+'×'+item.compH;
-    var stale = item.stale ? '<div class="batch-meta" style="color:var(--danger,#B91C1C);">'+(en?'Settings changed; recompressing...':'设置已变更，等待重新压缩')+'</div>' : '';
+    var stale = item.stale ? '<div class="batch-meta" style="color:var(--danger,#B91C1C);">'
+      + (targetErr ? (en?'Invalid target size; fix it to recompress.':'目标体积无效，修正后再压缩。') : (en?'Settings changed; recompressing...':'设置已变更，等待重新压缩')) + '</div>' : '';
     var actualFmt = fmtLabelByMime(item.compType) + (item.compType ? ' ('+item.compType+')' : '');
     var targetNote = (item.targetKB && item.metTarget===false) ? '<div class="batch-meta" style="color:var(--danger,#B91C1C);">'+(en?'Target size not reached; lower the max dimension or raise the target.':'未达到目标体积；可降低最大尺寸或放宽目标体积。')+'</div>' : '';
     var fallbackNote = item.fallbackFrom ? '<div class="batch-meta" style="color:var(--danger,#B91C1C);">'+(en?'Browser could not encode WebP; PNG was used.':'浏览器无法编码 WebP，已回落 PNG。')+'</div>' : '';

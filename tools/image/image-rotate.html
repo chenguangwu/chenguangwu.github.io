@@ -650,11 +650,27 @@ function clearImageState(){
 var __lastBatchFailures = [];
 // ===== 同步控件状态 =====
 function syncControls(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var slider = document.getElementById('angleSlider');
   slider.value = angle;
   document.getElementById('angleVal').textContent = angle + '°';
-  document.getElementById('flipHBtn').classList.toggle('primary', flipH);
-  document.getElementById('flipVBtn').classList.toggle('primary', flipV);
+  var fh=document.getElementById('flipHBtn'), fv=document.getElementById('flipVBtn');
+  fh.classList.toggle('primary', flipH);
+  fv.classList.toggle('primary', flipV);
+  fh.setAttribute('aria-pressed', flipH?'true':'false');
+  fv.setAttribute('aria-pressed', flipV?'true':'false');
+  var group=document.getElementById('bgOptions');
+  if(group){
+    group.setAttribute('role','radiogroup');
+    group.setAttribute('aria-label', en?'Fill for rotated empty area':'旋转后空白区域填充');
+    var names={transparent:en?'Transparent':'透明','#ffffff':en?'White':'白色','#000000':en?'Black':'黑色',custom:en?'Custom color':'自定义颜色'};
+    group.querySelectorAll('.bg-option').forEach(function(b){
+      var on=b.getAttribute('data-bg')===bgMode;
+      b.setAttribute('role','radio');
+      b.setAttribute('aria-checked', on?'true':'false');
+      b.setAttribute('aria-label', names[b.getAttribute('data-bg')]||b.textContent.trim());
+    });
+  }
 }
 
 // ===== 角度滑块输入 =====
@@ -700,7 +716,11 @@ function applyBgMode(mode, doSave, doRender){
   bgColor = (mode === 'custom') ? customColor : mode;
   var hidden = document.getElementById('bgMode'); if(hidden) hidden.value = mode;
   var btns = document.querySelectorAll('.bg-option');
-  btns.forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-bg') === mode); });
+  btns.forEach(function(b){
+    var on=b.getAttribute('data-bg') === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-checked', on?'true':'false');
+  });
   var row = document.getElementById('customRow'); if(row) row.classList.toggle('show', mode === 'custom');
   if(doSave) savePrefs();
   if(doRender) render();
