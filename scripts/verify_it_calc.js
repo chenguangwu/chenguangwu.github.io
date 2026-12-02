@@ -8147,6 +8147,24 @@ const CASES = [
     ref: "IT-N315/N316：旧代码用字节码 buf[5]/buf[6] 拼头（'%PDF-49.46'）且正则只认一位版本 ⇒ 合法 PDF 判红；覆盖长度用 br[4]-br[3] ⇒ 本例 -7800 bytes。修复后取前 8 字节原文并严格匹配 %PDF-x.y，覆盖长度按 ByteRange=[offset1 len1 offset2 len2] 取 len1+len2=8000+1200=9200 bytes（BigInt 防溢出）。probes 默认态不注入文件、不执行 clicks ⇒ 零逃生。",
   },
   {
+    slug: "it/pdf-signature-checker",
+    clicks: ["var s='%PDF-1.7 1 0 obj << /Type /Sig /ByteRange [0 80 100 20] /Contents <AABBCC> >> endobj';var b=new Uint8Array(s.length);for(var bi=0;bi<s.length;bi++)b[bi]=s.charCodeAt(bi)&255;window.FileReader=function(){this.onload=null;this.onerror=null;this.readAsArrayBuffer=function(){this.onload({target:{result:b.buffer}});};};globalThis.FileReader=window.FileReader;document.getElementById('file').files=[{size:b.length}];check();var r=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='PDFPAIR '+(r.indexOf('关联签名字典')>=0?'OK':'BAD');"],
+    expect: ["PDFPAIR OK"],
+    ref: "p4b 卡8：/ByteRange 与 /Contents 同属一个签名字典对象时才确认签名结构；本例为关联 Sig 字典，结论须定位到关联签名字典。",
+  },
+  {
+    slug: "it/pdf-signature-checker",
+    clicks: ["var s='%PDF-1.7 /Contents <AABB> /ByteRange [0 8000 9000 1200]';var b=new Uint8Array(s.length);for(var bi=0;bi<s.length;bi++)b[bi]=s.charCodeAt(bi)&255;window.FileReader=function(){this.onload=null;this.onerror=null;this.readAsArrayBuffer=function(){this.onload({target:{result:b.buffer}});};};globalThis.FileReader=window.FileReader;document.getElementById('file').files=[{size:b.length}];check();var r=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='PDFMIX '+(r.indexOf('孤立')>=0&&r.indexOf('检测到数字签名')<0?'OK':'BAD');"],
+    expect: ["PDFMIX OK"],
+    ref: "p4b 卡8：普通页面 /Contents 与不相关对象的 /ByteRange 分属不同对象时只能称孤立字节标记，不得确认存在签名；旧实现两项命中即报检测到数字签名。",
+  },
+  {
+    slug: "it/pdf-signature-checker",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/pdf-signature-checker.html','utf8');var n=(h.match(/req!==__pdfSigReq/g)||[]).length;var ok=h.indexOf('var __pdfSigReq=0')>=0&&n>=1&&h.indexOf('reader.onerror')>=0;document.getElementById('__tbProbe').textContent='PDFRACE '+(ok?'OK':'BAD'+n);"],
+    expect: ["PDFRACE OK"],
+    ref: "p4b 卡7：FileReader 读取须按请求序号失效旧结果，并补 onerror 读取失败提示；源断言请求计数器、失效检查与 onerror 处理器。",
+  },
+  {
     slug: "it/octal-encode",
     clicks: ["var oa=alert,msgs=[];TBKit={util:{isEn:function(){return false;}}};alert=function(m){msgs.push(String(m));};var i=document.getElementById('input');i.value='078';dec();i.value='378';dec();var zh=msgs.length===2&&msgs[0].indexOf('非法八进制数')>=0&&msgs[1].indexOf('378')>=0;TBKit.util.isEn=function(){return true;};msgs=[];i.value='078';dec();var en=msgs.length===1&&/^Invalid octal number: 078$/.test(msgs[0]);alert=oa;document.getElementById('__tbProbe').textContent='OCTBAD '+((zh&&en)?'OK':'BAD');"],
     expect: ["OCTBAD OK"],
