@@ -2445,6 +2445,18 @@ const CASES = [
     ref: "2026-12-01 第1批：两发均 0 环，均值为 0，CV=SD/均值 分母为 0。旧实现 cv 兜底输出 0.00%，把未定义值误当可比较稳定性指标；现显示「未定义（平均环为 0，CV 分母为 0）」，均值与 SD 仍正常给出。默认 10,9,… 均值非零 ⇒ 不含未定义串，零逃生。"
   },
   {
+    slug: "sports/analysis-20",
+    inputs: { shots: "10,9,错误,12", sys: "10" },
+    expect: ["不是完整数值", "超出 0~10 范围"],
+    ref: "P5 卡片20：混合非法与越界输入须整块拦截，不进入总环/均值/分级。独立核对：第 3 项「错误」非数值；第 4 项 12 > 满分 10。旧实现 parseFloat 静默丢弃错误项、把 12 纳入统计。默认 10,9,… 合法 ⇒ 不含错误串，零逃生。"
+  },
+  {
+    slug: "sports/analysis-20",
+    inputs: { shots: "9abc,10", sys: "10" },
+    expect: ["第 1 项「9abc」不是完整数值"],
+    ref: "P5 卡片20：数字后缀（9abc）旧被 parseFloat 截成 9 计入；现严格整串数值校验，含后缀即报第 1 项格式问题并停算。默认态不命中 ⇒ 强判别。"
+  },
+  {
     slug: "sports/triathlon-transition",
     inputs: { "swim-time": "30" },
     expect: ["不接受单个数字或小数"],
@@ -2512,6 +2524,18 @@ const CASES = [
     dumpIds: ["res"],
     expect: ["精度待提升"],
     ref: "三点质心 (0,0)，d=[20,0,20]、中位数 20 cm ≥12 ⇒ 精度待提升；参考标尺末档 12cm 以上同步标「精度待提升」，旧标尺把 ≥6 全标「精度一般」的失配已修。"
+  },
+  {
+    slug: "sports/shejiansanbubanjing",
+    clicks: ["var lines=[];for(var i=0;i<201;i++){lines.push(i+',0');}document.getElementById('data').value=lines.join('\\n');calc();var t=document.getElementById('res').innerHTML;document.getElementById('res').innerHTML+='<div>CAP '+(t.indexOf('超过单次计算上限 200 支')>=0?'OK':'BAD')+'</div>';"],
+    expect: ["CAP OK"],
+    ref: "P5 卡片21：坐标超过 200 支合理规模上限即拦截，避免 O(n²) 逐对比较与大数组 apply 长时间占用主线程；200 支以内正常计算。"
+  },
+  {
+    slug: "sports/shejiansanbubanjing",
+    clicks: ["calc();document.getElementById('data').value='1,2';calc();document.getElementById('res').innerHTML+='<div>STALE '+(lastResult===''?'OK':'BAD')+'</div>';"],
+    expect: ["STALE OK"],
+    ref: "P5 卡片22：先成功计算后改录无效坐标（不足 3 支），旧结果与复制缓存须一并清除；复制不得回退到上一次有效指标。合法输入恢复后 lastResult 重新生成。"
   },
   {
     slug: "sports/yumaoqiushaqiuxiaolv",

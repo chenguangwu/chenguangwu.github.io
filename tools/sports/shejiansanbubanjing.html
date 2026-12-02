@@ -229,6 +229,7 @@ function parseData(){
     pts.push({x:Number(p[0]),y:Number(p[1])});
   }
   if(pts.length<3){setInvalidEl(true);return null;}
+  if(pts.length>200){lastParseError='坐标数量超过单次计算上限 200 支（当前 '+pts.length+' 支），请分批录入对比。';setInvalidEl(true);return null;}
   setInvalidEl(false);
   return pts;
 }
@@ -249,6 +250,7 @@ function percentile(arr,p){
 function calc(){
   var pts=parseData();
   if(!pts){
+    lastResult='';
     document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">'+ToolBox.escHtml(lastParseError||'请输入至少 3 支箭的有效坐标（格式 x,y）')+'</div>';
     return;
   }
@@ -262,7 +264,7 @@ function calc(){
   var meanDist=dists.reduce(function(a,b){return a+b;},0)/n;
   var cep=median(dists);          // R50
   var r95=percentile(dists,0.95); // R95
-  var maxDist=Math.max.apply(null,dists);
+  var maxDist=dists.reduce(function(m,v){return v>m?v:m;},-Infinity);
   // SF-N54：原用 √(Σd²/n)（各箭到质心的均方根半径 RMS）却命名为「径向标准差 σ」——
   // 6 支箭均匀落在半径 6 cm 的圆周上会显示 σ=6.00，与「σ 越小一致性越高」直接矛盾（真实 σ=0）。
   // 真正的径向标准差 = √(Σ(d−平均半径)²/n)。
@@ -278,8 +280,8 @@ function calc(){
   }
   // 弹着点相对靶心的偏移距离（偏靶程度）与横/竖向散布范围
   var offBull=Math.sqrt(cx*cx+cy*cy);
-  var xRange=Math.max.apply(null,pts.map(function(p){return p.x;}))-Math.min.apply(null,pts.map(function(p){return p.x;}));
-  var yRange=Math.max.apply(null,pts.map(function(p){return p.y;}))-Math.min.apply(null,pts.map(function(p){return p.y;}));
+  var xRange=pts.map(function(p){return p.x;}).reduce(function(m,v){return v>m?v:m;},-Infinity)-pts.map(function(p){return p.x;}).reduce(function(m,v){return v<m?v:m;},Infinity);
+  var yRange=pts.map(function(p){return p.y;}).reduce(function(m,v){return v>m?v:m;},-Infinity)-pts.map(function(p){return p.y;}).reduce(function(m,v){return v<m?v:m;},Infinity);
   // 评级(按CEP)
   var grade,gradeCls,advise;
   if(cep<1){grade='精度极高';gradeCls='grade-excellent';advise='各箭落点高度集中，组内一致性好；该结论仅限当前靶距与靶面条件，样本量较小时仅供参考，建议同条件下多组对比。';}
