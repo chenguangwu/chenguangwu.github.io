@@ -101,3 +101,16 @@
 - 未改 `json/*.json`、`sitemap.xml`、`zh-tw/`、`index.html` 等构建产物。
 
 <!-- 格式待核：纯问题/复核卡，无修复记录，处置状态待核定，未拆四节 -->
+
+### 二次修复（2026-12-03）（遗留卡深挖 · 待裁断变体）
+
+**复核范围**：本汇总卡「待裁断」条目对照当前源码二次核验（遗留卡深挖 · 待裁断变体）；原裁断文本与结论保留。
+
+**被修页面**：tools/ecommerce/discount.html、tools/ecommerce/groupon-filler.html（含 i18n/tools/en/ecommerce/groupon-filler.json）。
+
+**被修条目**：① 促销设计满减阶梯非法片段（用户原始输入）直接拼入 `innerHTML`，未转义——现经 `ToolBox.escHtml` 转义后再写入错误提示；② 满减凑单公式说明与注意事项仍描述「单件最优 + 两件双指针」，与现行 DFS 子集和搜索（后缀和剪枝、候选上限 22）实现不符，已对齐为子集和口径并同步英文第三层字典。
+**改动位置**：`tools/ecommerce/discount.html` 阶梯错误消息片段转义；`tools/ecommerce/groupon-filler.html` formula-eq 与注意事项条目、`i18n/tools/en/ecommerce/groupon-filler.json` 键与译文。
+**验证方式**：`node scripts/verify_ecommerce_calc.js` 57/57 全绿；既有凑单组合（22+110=132、实付 462.00、86.84%）与减免封顶 0.00%/100.00% 锚点不变；改动页内联脚本语法通过，字典 JSON 解析通过。
+**仍保留裁断**：折扣/满减/券组合的浮点求和口径、回滚与隔离文档架构、各指标统计口径、分群阈值与功能增量维持原裁断。
+
+**基线**：`node scripts/verify_ecommerce_calc.js` 57/57 全绿，无新增红用例。
