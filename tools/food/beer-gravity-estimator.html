@@ -605,6 +605,8 @@ function __beer_gravity_estimatorSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    // 麦芽配方是独立数组（非表单控件），必须随快照序列化，否则回放历史时只恢复现有控件、不重建增删过的行
+    out.__tbMalts=JSON.stringify(malts.map(function(m){return {t:m.type,w:m.weight,ppg:m.ppg,ppgRaw:m.ppgRaw,wtRaw:m.wtRaw};}));
     return out;
 }
 function __beer_gravity_estimatorResText(){
@@ -642,8 +644,18 @@ function __beer_gravity_estimatorRender(keys,rk,en){
         TBKit.history.mount('#beer_gravity_estimatorHist',function(rec){
             __beer_gravity_estimator_skip=true;
             try{
+                // 先按快照重建麦芽配方数组并重绘行，再恢复其余表单字段，最后统一重算
+                if(rec.__tbMalts){
+                    try{
+                        var __ma=JSON.parse(rec.__tbMalts);
+                        if(Array.isArray(__ma)&&__ma.length){
+                            malts=__ma.map(function(x){return {type:Number(x.t),weight:Number(x.w),ppg:x.ppg,ppgRaw:x.ppgRaw,wtRaw:x.wtRaw};});
+                            renderMalts();
+                        }
+                    }catch(e3){}
+                }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbMalts') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();

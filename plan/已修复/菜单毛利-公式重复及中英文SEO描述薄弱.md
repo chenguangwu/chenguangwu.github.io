@@ -26,3 +26,9 @@
 analysis-menu 连续显示两份相同计算公式，英文简介仅 Analysis Menu，中文 SEO/社交/结构化描述末尾重复高低毛利识别内容；去重公式与补全双语简介需连同构建期正文数据源与 i18n 一并梳理，避免被构建覆盖，未在本批改源码。
 
 verify_food 175/175 通过；毛利计算在位。
+
+### 二次修复（2026-12-03）
+
+- 被修条目：计算公式区块重复一份；英文简介仅占位 `Analysis Menu`。
+- 改动位置：`tools/food/analysis-menu.html` 删除重复的第二个 `formula-eq`；英文简介槽位改为「Online gross margin analyzer for restaurant menu items.」。
+- 验证方式：food 178/178 绿；SEO/结构化描述去重与经营口径未在本批梳理，保留待后续。

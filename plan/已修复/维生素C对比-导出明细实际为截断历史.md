@@ -26,3 +26,9 @@
 vitamin-c-compare 导出 CSV 取历史表，结果文字截前 80 字，未结构化保存所选食材；需由当前有效对比结果直接导出食材/含量/目标/用量，历史导出单独命名，属导出重构，未改源码。
 
 verify_food 175/175 通过；现有对比结果在位。
+
+### 二次修复（2026-12-03）
+
+- 被修条目：导出明细取被截断的历史矩阵，而非本次对比结果。
+- 改动位置：`tools/food/vitamin-c-compare.html` `compare()` 成功分支存 `__vcLast`（食材/维C含量/每日目标）；`__vitamin_c_compareExport()` 改走 `TBKit.util.exportCsv` 导出本次结构化明细，无结果先提示，不再读历史表。
+- 验证方式：锚 `VCRESTORE OK`（`__vcLast`/`exportCsv` 在位、无 `exportTable`）；food 178/178 绿。
