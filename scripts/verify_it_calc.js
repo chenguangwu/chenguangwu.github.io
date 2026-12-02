@@ -1273,6 +1273,30 @@ const CASES = [
     ref: "Base64('hello') = aGVsbG8=（RFC 4648 标准测试向量） ⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。",
   },
   {
+    slug: "it/base64-file",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base64-file.html','utf8');var ok=h.indexOf('function __b64RefreshPrefix()')>=0&&h.indexOf('__b64RefreshPrefix')>=0&&h.indexOf('if(!v && !lastB64File)')>=0&&h.indexOf('lastFull=full')>=0;document.getElementById('__tbProbe').textContent='B64F '+(ok?'OK':'BAD');"],
+    expect: ["B64F OK"],
+    ref: "卡11/12：前缀选项变化即时从缓存 Data URL 重算输出；零字节文件空结果仍可从成功态还原（下载走空 Blob 分支），复制/还原不再把空串当未选择。",
+  },
+  {
+    slug: "it/base64-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base64-converter.html','utf8');var i=h.indexOf('function __b64OptionChange()');var seg=h.slice(i,h.indexOf('function setAlgo',i));var ok=seg.indexOf('handleFile(currentFile)')>=0;document.getElementById('__tbProbe').textContent='B64COPT '+(ok?'OK':'BAD');"],
+    expect: ["B64COPT OK"],
+    ref: "卡13：URL 安全/剥离前缀选项变化后，文件结果须按新选项重算（handleFile(currentFile)）或清除旧 fileState；旧实现只清文本输出，复制/下载仍是旧选项结果。",
+  },
+  {
+    slug: "it/base64-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base64-converter.html','utf8');var ok=h.indexOf('id=\"fileOutLabel\"')>=0&&h.indexOf(\"Encoding result (Base32)\")>=0&&h.indexOf(\"Encoding result (Base85)\")>=0;document.getElementById('__tbProbe').textContent='B64CLABEL '+(ok?'OK':'BAD');"],
+    expect: ["B64CLABEL OK"],
+    ref: "卡14：文件模式输出标签按实际算法标注（Base64=Data URI，Base32/85=裸编码），不再固定为「编码结果（Data URI）」；文件标签与输出格式一致。",
+  },
+  {
+    slug: "it/base64-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base64-converter.html','utf8');var i=h.indexOf('function loadBase64Sample');var seg=h.slice(i,h.indexOf('window.setAlgo',i));var ok=seg.indexOf('base32Encode(bytes)')>=0&&seg.indexOf('base85Encode(bytes)')>=0&&seg.indexOf('dispatchEvent(new Event')>=0;document.getElementById('__tbProbe').textContent='B64CSAMPLE '+(ok?'OK':'BAD');"],
+    expect: ["B64CSAMPLE OK"],
+    ref: "卡15：解码示例按当前算法生成可往返编码串（Base32/85 不再套用固定 Base64 串）；程序性赋值后派发 input 事件刷新对比卡片与统计。",
+  },
+  {
     slug: "it/base64-converter",
     inputs: { input: "hello world" },
     clicks: ["document.getElementById('urlSafe').parentElement.style={};setAlgo('base32');encodeText();"],

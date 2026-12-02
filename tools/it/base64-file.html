@@ -121,7 +121,7 @@
     <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
       <button class="btn primary" onclick="document.getElementById('file').click()">📁 选择文件 → Base64</button>
       <input type="file" id="file" style="display:none" onchange="fileToBase64(this.files[0])" aria-label="选择文件">
-      <label style="flex:0 0 auto;align-self:center;font-size:13px;"><input type="checkbox" id="opt_datauri" checked> 带 data URI 前缀</label>
+      <label style="flex:0 0 auto;align-self:center;font-size:13px;"><input type="checkbox" id="opt_datauri" checked onchange="__b64RefreshPrefix()"> 带 data URI 前缀</label>
     </div>
     <div class="result-box" id="result"></div> <div class="formula-desc" style="color:var(--text-muted);font-size:.86rem;">历史仅保留类型 / 大小 / 状态摘要，不保存文件名、文件内容、Base64 或解码文本；点击历史项不会自动下载。</div> <div id="base64_fileTable"></div> <div id="base64_fileDiff"></div> <div id="base64_fileChart"></div> <div id="base64_fileHist"></div>
     <textarea id="b64Out" readonly style="min-height:120px" placeholder="文件的 Base64 字符串将显示在这里..." aria-label="文件的 Base64 字符串将显示在这里..."></textarea>
@@ -268,7 +268,7 @@
 </div>
 <script>
 function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-var lastFile=null,lastB64='',lastB64File=null,fileReadSeq=0;
+var lastFile=null,lastB64='',lastB64File=null,fileReadSeq=0,lastFull=null;
 // MIME → 文件扩展名：子类型并不等于扩展名（text/plain→txt、image/svg+xml→svg、
 // application/vnd.openxmlformats-*.document→docx），直接 split('/')[1] 会得到
 // .plain / .svg+xml / .wordprocessingml.document 这类打不开的文件名。
@@ -301,6 +301,12 @@ function extFromMime(mime){
   var seg=sub.split('.').pop().replace(/[^a-z0-9]/g,'');
   return seg||'bin';
 }
+function __b64RefreshPrefix(){
+  if(!lastFull) return;
+  lastB64=document.getElementById('opt_datauri').checked?lastFull:lastFull.split(',')[1]||'';
+  var outEl=document.getElementById('b64Out');
+  if(outEl) outEl.value=lastB64;
+}
 function fileToBase64(f){
   var out=document.getElementById('result');
   var seq=++fileReadSeq;
@@ -318,7 +324,8 @@ function fileToBase64(f){
     // 只接收最近一次选择的结果；A 慢、B 快时 A 的迟到回调直接丢弃。
     if(seq!==fileReadSeq) return;
     var full=e.target.result;
-    lastB64=document.getElementById('opt_datauri').checked?full:full.split(',')[1]||'';
+    lastFull=full;
+    __b64RefreshPrefix();
     lastB64File=f;
     document.getElementById('b64Out').value=lastB64;
     out.innerHTML='<p>✅ 已转换：<strong>'+escH(f.name)+'</strong>（'+fmtSize(f.size)+'）→ Base64 <strong>'+fmtSize(lastB64.length)+'</strong></p>';
@@ -332,10 +339,23 @@ function fileToBase64(f){
   reader.readAsDataURL(f);
 }
 function fmtSize(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
-function copyB64(){var v=document.getElementById('b64Out').value;if(!v){if(ToolBox.showToast)ToolBox.showToast(i18nText('toast.msg683'));return;}ToolBox.copyText(v);if(ToolBox.showToast)ToolBox.showToast(i18nText('toast.msg189'));}
+function copyB64(){var v=document.getElementById('b64Out').value;if(!v&&!lastB64File){if(ToolBox.showToast)ToolBox.showToast(i18nText('toast.msg683'));return;}ToolBox.copyText(v);if(ToolBox.showToast)ToolBox.showToast(i18nText('toast.msg189'));}
 function downloadB64(){
   var v=document.getElementById('b64Out').value.trim();
-  if(!v){if(ToolBox.showToast)ToolBox.showToast(i18nText('toast.msg683'));return;}
+  if(!v && !lastB64File){if(ToolBox.showToast)ToolBox.showToast(i18nText('toast.msg683'));return;}
+  if(!v){
+    // 零字节文件往返：空 Base64 解出空 Blob，仍可下载还原原文件。
+    try{
+      var blob0=new Blob([],{type:'application/octet-stream'});
+      var a0=document.createElement('a');
+      a0.href=URL.createObjectURL(blob0);
+      a0.download=lastB64File?('b64-'+lastB64File.name):'file.bin';
+      document.body.appendChild(a0);a0.click();document.body.removeChild(a0);
+      URL.revokeObjectURL(a0.href);
+      if(ToolBox.showToast)ToolBox.showToast(i18nText('toast.msg149'));
+    }catch(e){if(ToolBox.showToast)ToolBox.showToast('Base64 无效：'+(e.message||e));}
+    return;
+  }
   var parsed=__b64ParseInput(v);
   if(parsed.error){if(ToolBox.showToast)ToolBox.showToast(parsed.error,'error');return;}
   var mime=parsed.mime;
