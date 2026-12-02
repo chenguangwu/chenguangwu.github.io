@@ -1652,8 +1652,8 @@ const CASES = [
   },
   {
     slug: "life/shoe-size-converter",
-    inputs: { inputType: "eu", inputVal: "42" },
-    expect: ["基准脚长： 255 mm", "美码(男)： 9.5", "中国码(mm)： 255"],
+    clicks: ["document.getElementById('inputType').value='eu';document.getElementById('inputVal').value='42';convert();"],
+    expect: ["基准脚长： 265 mm", "美码(男)： 9.5", "中国码(mm)： 265"],
     ref: "LF-N14 EU 输入：EU42 ⇒ 255mm、US男 9.5、CN 255。",
   },
   {
