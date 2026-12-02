@@ -44,6 +44,18 @@ const CASES = [
     ref: "ctr=500/10000×100=5.00；cvr=50/500×100=10.00；cpc=2000/500=4.00；cpm=2000/10000×1000=200.00",
   },
   {
+    slug: "marketing/marketing-ctr-calculator",
+    inputs: { impressions: "10000", clicks: "0", cost: "500", conversions: "0" },
+    expect: ["点击为 0，单次点击成本无法计算（分母为零）"],
+    ref: "本批卡：有花费但点击为 0 时 CPC 是除零未定义，须显示「—」+原因，禁止 0.00；0 点击是合法输入，不能按空串守卫拦截。",
+  },
+  {
+    slug: "marketing/marketing-ctr-calculator",
+    inputs: { impressions: "10000", clicks: "200", cost: "500", conversions: "0" },
+    expect: ["转化为 0，单次转化成本无法计算（分母为零）"],
+    ref: "本批卡：有花费但转化为 0 时 CPA 是除零未定义，须显示「—」+原因，禁止 0.00；转化 0 合法，CVR 记 0.00% 而非未定义。",
+  },
+  {
     slug: "marketing/marketing-conversion-rate-calculator",
     inputs: { visitors: "1000", conversions: "50", totalCost: "5000", avgOrder: "200" },
     expect: ["5.00", "100.00"],
@@ -378,36 +390,36 @@ const CASES = [
     slug: "marketing/marketing-free-shipping-threshold",
     name: "包邮门槛计算器",
     inputs: { currentCart: "50", freeShipThreshold: "99", shippingFee: "12", avgMargin: "40" },
-    expect: ["还差 ¥49.00 包邮", "建议直接支付运费¥12更划算"],
-    ref: '未包邮差额 = 99−50 = ¥49.00；凑单成本 = 49×(1−40%) = ¥29.40 ≥ 运费¥12 ⇒ 直接付运费更划算。',
+    expect: ["还差 ¥49.00 包邮", "消费者口径", "增量毛利 ¥19.60", "免邮凑单对商家更划算"],
+    ref: "差额=99−50=49；商家增量毛利=49×40%=19.60 ≥ 承担运费12 ⇒ 商家口径免邮凑单更划算；消费者额外支付49元买商品，是否值取决于商品价值。两方口径分列，不再用货成本与运费混比。",
   },
   {
     slug: "marketing/marketing-free-shipping-threshold",
     name: "包邮门槛计算器",
     inputs: { currentCart: "80", freeShipThreshold: "99", shippingFee: "8", avgMargin: "50" },
-    expect: ["还差 ¥19.00 包邮", "建议直接支付运费¥8更划算"],
-    ref: '差额 = 99−80 = ¥19.00；凑单成本 = 19×50% = ¥9.50 ≥ 运费¥8 ⇒ 付运费更划算。',
+    expect: ["还差 ¥19.00 包邮", "增量毛利 ¥9.50", "免邮凑单对商家更划算"],
+    ref: "差额=19；增量毛利=19×50%=9.50 ≥ 运费8 ⇒ 商家口径免邮凑单更划算；货成本=19×(1−50%)=9.50 仅作商家侧列示。",
   },
   {
     slug: "marketing/marketing-free-shipping-threshold",
     name: "包邮门槛计算器",
     inputs: { currentCart: "85", freeShipThreshold: "99", shippingFee: "15", avgMargin: "30" },
-    expect: ["还差 ¥14.00 包邮", "建议凑单¥14的商品（商家成本约¥9.80，低于运费¥15）"],
-    ref: '差额 = 99−85 = ¥14.00；凑单成本 = 14×70% = ¥9.80 < 运费¥15 ⇒ 建议凑单。',
+    expect: ["还差 ¥14.00 包邮", "增量毛利 ¥4.20", "直接支付运费"],
+    ref: "差额=14；增量毛利=14×30%=4.20 < 承担运费15 ⇒ 商家更适合让消费者直接付运费；消费者是否凑单按商品价值自行判断。",
   },
   {
     slug: "marketing/marketing-free-shipping-threshold",
     name: "包邮门槛计算器",
     inputs: { currentCart: "90", freeShipThreshold: "99", shippingFee: "25", avgMargin: "10" },
-    expect: ["还差 ¥9.00 包邮", "建议凑单¥9的商品（商家成本约¥8.10，低于运费¥25）"],
-    ref: '差额 = 99−90 = ¥9.00；凑单成本 = 9×90% = ¥8.10 < 运费¥25 ⇒ 建议凑单。',
+    expect: ["还差 ¥9.00 包邮", "增量毛利 ¥0.90", "直接支付运费"],
+    ref: "差额=9；增量毛利=9×10%=0.90 < 承担运费25 ⇒ 直接付运费；旧口径用货成本 8.10 与 25 混比，现改为毛利对运费。",
   },
   {
     slug: "marketing/marketing-free-shipping-threshold",
     name: "包邮门槛计算器",
     inputs: { currentCart: "30", freeShipThreshold: "50", shippingFee: "5", avgMargin: "60" },
-    expect: ["还差 ¥20.00 包邮", "建议直接支付运费¥5更划算"],
-    ref: '阈值改 ¥50：差额 = 50−30 = ¥20.00；凑单成本 = 20×40% = ¥8.00 ≥ 运费¥5 ⇒ 付运费更划算。',
+    expect: ["还差 ¥20.00 包邮", "增量毛利 ¥12.00", "免邮凑单对商家更划算"],
+    ref: "阈值50：差额=20；增量毛利=20×60%=12.00 ≥ 运费5 ⇒ 商家口径免邮凑单更划算。",
   },
   {
     slug: "marketing/marketing-free-shipping-threshold",
@@ -1575,9 +1587,35 @@ const CASES = [
 },
 {
   slug: "marketing/marketing-keyword-density",
-  inputs: { keyword: "\u{20000}", content: "\u{20000}文章\u{20000}" },
-  expect: ["4 中文字数", "4 总字符数（中英文数字）", "2 关键词出现次数"],
-  ref: "本批：扩展区汉字按 Unicode Script=Han 计数、字符按码点统计。𠀀(U+20000) 旧 BMP 正则计 0 个中文、UTF-16 长度把它算成 2 个单元；现中文字数 4（𠀀 文 章 𠀀）、总码点 4、命中 2 次。"
+  inputs: { keyword: "中文", content: "这是一段纯中文测试内容，没有任何英文单词。" },
+  expect: ["0 英文单词/数字"],
+  ref: "本批卡1：纯中文正文不计入英文词数；旧正则把中文也并进英文片段导致非 0。中英混合时拉丁词与数字分组单列，中文不计入。"
+},
+{
+  slug: "marketing/marketing-keyword-density",
+  inputs: { keyword: "café", content: "café café" },
+  expect: ["2 英文单词/数字"],
+  ref: "本批卡1：先 NFC 归一，拉丁字母起头、组合标记附着其后；é(U+00E9) 计 1 个拉丁词。两个 café 共 2 个拉丁词。"
+},
+{
+  slug: "marketing/marketing-keyword-density",
+  inputs: { keyword: "hello", content: "hello 世界 world 123" },
+  expect: ["3 英文单词/数字"],
+  ref: "本批卡1：中英混排分列统计；拉丁词 hello、world 各 1，数字组 123 计 1，共 3；中文「世界」不计入英文词数。"
+},
+{
+  slug: "marketing/hashtag-generator",
+  inputs: { text: "减肥" },
+  clicks: ["generate();var t=__hgLastTags.join(' ');var ok=__hgLastTags.length>0&&t.indexOf('共')<0&&t.indexOf(' ')>=0;document.getElementById('__tbProbe').textContent='HGCP '+(ok?'OK':'BAD');"],
+  expect: ["HGCP OK"],
+  ref: "本批卡5：复制结果来自留存标签数组、空格连接；不再读结果容器 textContent，避免相邻标签粘连与「共 N 个标签」数量说明混入剪贴板。"
+},
+{
+  slug: "marketing/tagline-generator",
+  inputs: { brand: "稻香村" },
+  clicks: ["generate();var t=__tgLastLines.join('\\n');var ok=__tgLastLines.length>0&&t.indexOf('候选池')<0&&t.indexOf('\\n')>=0;document.getElementById('__tbProbe').textContent='TGCP '+(ok?'OK':'BAD');"],
+  expect: ["TGCP OK"],
+  ref: "本批卡5：标语按换行连接复制，独立留存结果数组；不再读容器 textContent，避免标语粘连与「候选池：N 条」数量说明混入。"
 }
 ];
 
