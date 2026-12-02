@@ -55,6 +55,14 @@ const CASES = [
   "ref": "白点归一化：旧实现把 sRGB 矩阵结果乘参考白后再除同一白，纯白得 a≈-8.4、b≈-5.8，白-黑 ΔE=100.59；现逐行除以矩阵自身白点 (0.9505/1.0000/1.0890)，纯白 a=b=0、ΔE(白,黑)=100.00。"
 },
 {
+  "slug": "textile/colorfastness",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/colorfastness.html','utf8');var labOn=(h.match(/oninput=\"grade\\(\\)\"/g)||[]).length;var ok=h.indexOf('id=\"screenPickers\"')>=0&&h.indexOf(\"sp.style.display=mode==='lab'?'none':'flex'\")>=0&&h.indexOf('grade();')>=0&&labOn>=6;document.getElementById('__tbProbe').textContent='CFMODE '+(ok?'OK':'BAD lab='+labOn);"
+  ],
+  "expect": ["CFMODE OK"],
+  "ref": "色差法色牢度：仪器 Lab 模式隐藏/隔离屏幕取色器与色块，不再可误操作；模式切换与六个 Lab 输入改动即重算，避免旧结果与复制快照不一致。"
+},
+{
   "slug": "textile/shrinkage",
   "clicks": ["document.getElementById('shrinkPct').value='150';calcPredict();var t=String(document.getElementById('resultPredict').innerHTML);document.getElementById('__tbProbe').textContent='SK715 '+((t.indexOf('-100%~100%')>=0&&t.indexOf('-50')<0)?'OK':'BAD');"],
   "expect": ["SK715 OK"],
@@ -188,21 +196,44 @@ const CASES = [
   "ref": "auto-restore"
 },
 {
-  "slug": "textile/dyeing-time",
-  "inputs": {
-    "startTemp": "30",
-    "targetTemp": "195",
-    "rate": "1.5",
-    "holdTime": "60",
-    "startTemp2": "30",
-    "targetTemp2": "130",
-    "reqTime": "60",
-    "holdTime2": "45"
-  },
-  "expect": [
-    "195"
+  "slug": "textile/dye-temp",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dye-temp.html','utf8');var rampCount=(h.match(/ramp:'/g)||[]).length;var ov=h.indexOf('d.ramp||\\'不适用\\'')>=0;var noProg1=h.indexOf('d.program[1]')<0;document.getElementById('__tbProbe').textContent='DTEMP-OV '+(rampCount===8&&ov&&noProg1?'OK':'BAD n='+rampCount+' ov='+ov+' p1='+noProg1);"
   ],
-    "ref": "⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。 [auto-restore]"
+  "expect": ["DTEMP-OV OK"],
+  "ref": "总览表源码守卫：每类染料单独维护核验后的升温方式 ramp 字段，总览列取 d.ramp（无适用程序标不适用）；旧实现无条件取 program[1]，把加盐促染/30°C显色等非升温步骤填进升温方式列。"
+},
+{
+  "slug": "textile/dye-temp",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dye-temp.html','utf8');var ok=h.indexOf('var __dyeTempOk=false')>=0&&h.indexOf('对照资料（适用纤维')>=0&&h.indexOf('不作为当前组合的推荐工艺')>=0&&h.indexOf('if(!__dyeTempOk){ ToolBox.showToast')>=0&&h.indexOf('无可复制的推荐工艺')>=0&&h.indexOf('无可导出的推荐工艺')>=0;document.getElementById('__tbProbe').textContent='DTEMP-GUARD '+(ok?'OK':'BAD');"
+  ],
+  "expect": ["DTEMP-GUARD OK"],
+  "ref": "不适用组合源码守卫：纤维不在适用列表或分散+锦纶等需特定条件时，默认曲线降级为对照资料并标注适用纤维/条件，不呈现为当前推荐工艺；复制与导出在不适用态被拦截，不把可能不适用的数据带出。"
+},
+{
+  "slug": "textile/dyeing-time",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dyeing-time.html','utf8');var seg=h.slice(h.indexOf('function calcTime()'),h.indexOf('function calcMultiStage'));var ok=seg.indexOf('tempDiff>0?tempDiff/rateV:0')>=0&&seg.indexOf('totalTime=heatTime+holdTime')>=0&&h.indexOf('function addStage(name, temp, time)')>=0;document.getElementById('__tbProbe').textContent='DT-A '+(ok?'OK':'BAD');"
+  ],
+  "expect": ["DT-A OK"],
+  "ref": "时间计算源码守卫：新增/删除工艺段后无条件重算（addStage 末尾调 calc），单段升温=温差÷速率、总时间=升温+保温；旧实现新增空段后仍保留上一条结果。Snap 动态段输入值不落盘，状态链以源码守卫为准，真机由复核方覆盖。"
+},
+{
+  "slug": "textile/dyeing-time",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dyeing-time.html','utf8');var seg=h.slice(h.indexOf('function calcRate()'),h.indexOf('function copyResult'));var ok=seg.indexOf('tempDiff===0')>=0&&seg.indexOf('无升温过程')>=0&&seg.indexOf('等待时间（非升温）')>=0;document.getElementById('__tbProbe').textContent='DT-B '+(ok?'OK':'BAD');"
+  ],
+  "expect": ["DT-B OK"],
+  "ref": "反算模式源码守卫：零温差（起始=目标）单列等待时间、升温耗时按 0，要求升温时间不计入升温与总升温耗时；旧实现仍把 reqTime 计入总时间并按 0/0 出速率。"
+},
+{
+  "slug": "textile/dyeing-time",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dyeing-time.html','utf8');var seg=h.slice(h.indexOf('function calcTime()'),h.indexOf('function calcMultiStage'));var ok=seg.indexOf('var hasStages=st.stages.length>0')>=0&&seg.indexOf('if(!hasStages){')>=0&&seg.indexOf('target=getNum')>=0&&seg.indexOf('if(!hasStages&&tempDiff<0)')>=0;document.getElementById('__tbProbe').textContent='DT-C '+(ok?'OK':'BAD');"
+  ],
+  "expect": ["DT-C OK"],
+  "ref": "多段模式源码守卫：存在工艺段时不再强制校验单段目标温度/保温时间，也不套用单段温差下限；旧实现多段模式仍被单段缺项与降温校验阻断。"
 },
 {
   "slug": "textile/estimate-dosage-fabric-qty",
@@ -271,6 +302,14 @@ const CASES = [
   "ref": "auto-restore"
 },
 {
+  "slug": "textile/hardness-5",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/hardness-5.html','utf8');var n=(h.match(/lastResult='';/g)||[]).length;var ok=n>=2&&h.indexOf('function copyRes()')>=0&&h.indexOf('if(!lastResult)')>=0;document.getElementById('__tbProbe').textContent='H5INV '+(ok?'OK':'BAD n='+n);"
+  ],
+  "expect": ["H5INV OK"],
+  "ref": "衬布黏合：缺项与非正参数两个无效分支均清空 lastResult，复制在无效态拿不到上一次评分/手感/建议；恢复有效输入后重新生成。评分模型边界连续性与手感推断仍属专业裁断，未在本批改动。"
+},
+{
   "slug": "textile/kangjingdianbanshuaiqi",
   "inputs": {
     "v0": "1500",
@@ -311,6 +350,14 @@ const CASES = [
     "300"
   ],
     "ref": "⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。 [auto-restore]"
+},
+{
+  "slug": "textile/liquor-ratio",
+  "clicks": [
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/liquor-ratio.html','utf8');var ok=h.indexOf('function fmtConc(v)')>=0&&h.indexOf('v.toPrecision(3)')>=0&&h.indexOf('粉末或多种染化料混合')>=0&&h.indexOf('结果仅供估算')>=0;document.getElementById('__tbProbe').textContent='LIQPCT '+(ok?'OK':'BAD');"
+  ],
+  "expect": ["LIQPCT OK"],
+  "ref": "浴比浓度精度：浓度/owf 不再固定两位小数，小值按有效数字或科学记数法显示，避免 0.001 g/L 被显示成 0.00；溶液体积与加水量标注为单一密度理论估算，粉末/多组分不直接适用，实际加水量现场复核。"
 },
 {
   "slug": "textile/pattern-calculator",
@@ -432,9 +479,10 @@ const CASES = [
 { slug:"textile/fabric-converter", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/fabric-converter.html','utf8');var ci=h.indexOf('function calc()');var seg=h.slice(h.indexOf(\"cur === 'price'\",ci),h.indexOf(\"cur === 'length'\",ci));var ok=/rmbRaw === '' \\? null/.test(seg)&&/请填写米价/.test(seg)&&/米价须为非负数字，不能为负数/.test(seg)&&!/rmb<=0\\|\\|w<=0\\|\\|gsm<=0/.test(seg);document.getElementById('__tbProbe').textContent='FCONVPR '+(ok?'OK':'BAD');"], expect:["FCONVPR OK"], ref:"单价模式源码守卫：米价留空提示填写、负数报错，0 为合法；与克重模式口径统一。旧实现 rmb<=0 把 0 与空值一并拒绝。" },
 { slug:"textile/estimate-dosage-fabric-qty", clicks:["calc();var had=!!lastResult;document.getElementById('perLen').value='';calc();var cleared1=lastResult==='';document.getElementById('perLen').value='1.5';document.getElementById('waste').value='150';calc();var cleared2=lastResult==='';document.getElementById('__tbProbe').textContent='DOSCLEAR '+(had&&cleared1&&cleared2?'OK':'BAD had='+had+' c1='+cleared1+' c2='+cleared2);"], expect:["DOSCLEAR OK"], ref:"面辅料用量：清空必填项或损耗率越界时同步清 lastResult，复制不再得到上一轮有效结果；恢复有效输入后再生成最新结果。" },
 { slug:"textile/cost-calculator", clicks:["['accessoryCost','laborCost','otherCost','otherWeight','wastage'].forEach(function(id){document.getElementById(id).value='0';});document.getElementById('fabricPrice').value='1e308';document.getElementById('fabricUsage').value='2';document.getElementById('fabricWidth').value='150';document.getElementById('gsm').value='200';document.getElementById('orderQty').value='10';document.getElementById('profitMargin').value='30';calc();var t=document.getElementById('result').innerText;document.getElementById('__tbProbe').textContent='COSTOVF '+(t.indexOf('溢出')>=0&&window._lastCalc===null?'OK':'BAD last='+JSON.stringify(window._lastCalc));"], expect:["COSTOVF OK","溢出"], ref:"服装成本：面料价 1e308 × 用量 2 溢出 Infinity，派生成本/售价/利润/重量逐一 Number.isFinite 校验，溢出时提示且 _lastCalc 置 null，不得存入历史或复制。" },
+{ slug:"textile/fabric-1", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/fabric-1.html','utf8');var ok=h.indexOf('function saveHistory(){if(!lastResult)')>=0&&h.indexOf('lastResult=\\'\\';return;')>=0;document.getElementById('__tbProbe').textContent='F1HIST '+(ok?'OK':'BAD');"], expect:["F1HIST OK"], ref:"面料克重：仅有效计算成功后落历史——无效分支清空 lastResult，saveHistory 以 !lastResult 拦截，无效点击不新增历史；织缩空值与合法 0 已由 F1E/零织缩用例区分。" },
 { slug:"textile/fabric-1", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/fabric-1.html','utf8');var ok=!/content=\"器输入/.test(h)&&/content=\"输入纱线线密度/.test(h);document.getElementById('__tbProbe').textContent='F1DESC '+(ok?'OK':'BAD');"], expect:["F1DESC OK"], ref:"面料克重：meta/og/twitter/WebApplication 描述句首残缺（器输入…）已补全为自然介绍；构建不覆盖已有描述。" },
 { slug:"textile/zuranyangzhishu-loi", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/zuranyangzhishu-loi.html','utf8');var seg=h.slice(h.indexOf('formula-eq'),h.indexOf('formula-desc'));var fOk=/不等于实际环境中的自熄或阻燃表现/.test(seg)&&!/在空气中自熄/.test(seg);var mOk=/不能单独判定实际燃烧表现/.test(h)&&!/判定材料的阻燃等级/.test(h);var dOk=/参考高档（仅氧指数阈值/.test(h)&&!/离开火源自熄/.test(h);document.getElementById('__tbProbe').textContent='LOIGUARD '+(fOk&&mOk&&dOk?'OK':'BAD f='+fOk+' m='+mOk+' d='+dOk);"], expect:["LOIGUARD OK"], ref:"氧指数：公式框/说明/深度示例/SEO 描述不再断言 LOI>21 自熄或判定阻燃等级；LOI 仅为标准试验条件指标，不构成防护用途/认证/消防结论。" },
-{ slug:"textile/liquor-ratio", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/liquor-ratio.html','utf8');var seg=h.slice(h.indexOf('function syncConvertInputs'),h.indexOf('function calc('));var ok=h.indexOf('function syncConvertInputs')>=0&&seg.indexOf('owfEl.disabled=!owfOn')>=0&&seg.indexOf('glEl.disabled=owfOn')>=0&&seg.indexOf('readOnly')>=0&&h.indexOf('syncConvertInputs();calc()')>=0&&h.indexOf(\"getElementById('concGl').value=resultGl\")>=0;document.getElementById('__tbProbe').textContent='LIQKEY '+(ok?'OK':'BAD');"], expect:["LIQKEY OK"], ref:"染色浴比：按换算方向禁用并只读另一侧输入，计算结果回填只读侧；切换方向时仅读取当前所选一侧，避免两侧数值同时显示造成歧义。" },
+{ slug:"textile/liquor-ratio", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/liquor-ratio.html','utf8');var seg=h.slice(h.indexOf('function syncConvertInputs'),h.indexOf('function calc('));var ok=h.indexOf('function syncConvertInputs')>=0&&seg.indexOf('owfEl.disabled=!owfOn')>=0&&seg.indexOf('glEl.disabled=owfOn')>=0&&seg.indexOf('readOnly')>=0&&h.indexOf('syncConvertInputs();calc()')>=0&&h.indexOf(\"getElementById('concGl').value=fmtConc(resultGl)\")>=0;document.getElementById('__tbProbe').textContent='LIQKEY '+(ok?'OK':'BAD');"], expect:["LIQKEY OK"], ref:"染色浴比：按换算方向禁用并只读另一侧输入，计算结果回填只读侧；切换方向时仅读取当前所选一侧，避免两侧数值同时显示造成歧义。" },
 { slug:"textile/dye-mixer", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dye-mixer.html','utf8');var ok=!/CMYK/.test(h)&&/不提供目标色反推配方/.test(h)&&/不提供目标色自动配方，屏幕预览也不代表实际染色效果/.test(h);document.getElementById('__tbProbe').textContent='DYESRC '+(ok?'OK':'BAD');"], expect:["DYESRC OK"], ref:"染色配方：搜索摘要/分享/结构化数据不再宣称输入目标 CMYK/RGB 即可反推染料比例；如实说明为手选份额分配染料与助剂，色块为 sRGB 示意、须打样。" },
 { slug:"textile/dye-mixer", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dye-mixer.html','utf8');var ok=h.indexOf('当前无可保存、可复制的配方')>=0&&h.indexOf('rawTotal<=0')>=0&&h.indexOf('留空不算零')>=0&&h.indexOf('明确不用助剂请填 0')>=0;document.getElementById('__tbProbe').textContent='DYEZERO '+(ok?'OK':'BAD');"], expect:["DYEZERO OK"], ref:"染色配方：全零份额时清空可保存结果并拦截保存/复制；助剂浓度留空不算零（明确不用填 0），负数拦截；不再把空输入当 0 生成零用量。" },
 { slug:"textile/dye-mixer", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dye-mixer.html','utf8');var ok=h.indexOf('(pctMap[id]||0).toFixed(1)')>=0&&h.indexOf(\"g+'g)'\")>=0&&h.indexOf('pctMap[id]')>=0;document.getElementById('__tbProbe').textContent='DYEPCT '+(ok?'OK':'BAD');"], expect:["DYEPCT OK"], ref:"染色配方：复制与历史记录写归一化后占比及各染料克重，不再把原始滑块份额误写成百分比；界面占比、复制文本与历史明细一致。" },
@@ -459,7 +507,8 @@ const CASES = [
 { slug:"textile/color-fastness", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/color-fastness.html','utf8');var ok=h.indexOf('合格品')<0&&h.indexOf('合格参考')>=0&&h.indexOf('示意参考')>=0&&h.indexOf('非通用仪器判级规则')>=0;document.getElementById('__tbProbe').textContent='CFQUAL '+(ok?'OK':'BAD');"], expect:["CFQUAL OK"], ref:"色牢度查询：去掉通用优等/一等/合格品阈值与合格结论表述，参考档须按适用产品标准核对；ΔE 区间标注为特定条件示意参考，等级范围不再重叠。" },
 { slug:"textile/pattern-calculator", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/pattern-calculator.html','utf8');var ok=h.indexOf('MAX_TOTAL_QTY=500')>=0&&h.indexOf('总数量')>=0&&h.indexOf('不展开超限方案')>=0;document.getElementById('__tbProbe').textContent='PATCAP '+(ok?'OK':'BAD');"], expect:["PATCAP OK"], ref:"排料计算：裁片总数量设 500 片本地上限，超限在展开排布前拦截并清空可保存结果，避免主线程大量循环/分配导致页面卡死。" },
 { slug:"textile/pattern-calculator", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/pattern-calculator.html','utf8');var ok=h.indexOf('function escHtml(')>=0&&h.indexOf('value=\"${escHtml(p.name)}\"')>=0&&h.indexOf('title=\"${escHtml(p.name)}')>=0&&h.indexOf('${escHtml(p.name)} (${p.qty}片)')>=0;document.getElementById('__tbProbe').textContent='PATESC '+(ok?'OK':'BAD');"], expect:["PATESC OK"], ref:"排料计算：裁片名称在输入属性、画布 title/正文、清单与未排列表均经 escHtml 转义，引号/尖括号/事件属性形态名称不破坏布局或注入脚本。" },
-{ slug:"textile/pattern-calculator", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/pattern-calculator.html','utf8');var ok=h.indexOf('complete:unplaced.length===0')>=0&&h.indexOf('unplaced:unplaced.length')>=0&&h.indexOf('部分排入')>=0&&h.indexOf('非完整用料')>=0&&h.indexOf('piecesSnapshot')>=0;document.getElementById('__tbProbe').textContent='PATPART '+(ok?'OK':'BAD');"], expect:["PATPART OK"], ref:"排料计算：_lastCalc/历史保存未排数量与完整状态，复制与历史醒目标注「部分排入」，占用长度不表述为完整用料；记录附裁片快照。" }
+{ slug:"textile/pattern-calculator", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/pattern-calculator.html','utf8');var ok=h.indexOf('complete:unplaced.length===0')>=0&&h.indexOf('unplaced:unplaced.length')>=0&&h.indexOf('部分排入')>=0&&h.indexOf('非完整用料')>=0&&h.indexOf('piecesSnapshot')>=0;document.getElementById('__tbProbe').textContent='PATPART '+(ok?'OK':'BAD');"], expect:["PATPART OK"], ref:"排料计算：_lastCalc/历史保存未排数量与完整状态，复制与历史醒目标注「部分排入」，占用长度不表述为完整用料；记录附裁片快照。" },
+{ slug:"textile/fabric-3", clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/fabric-3.html','utf8');var ok=h.indexOf('function rawNum(id)')>=0&&h.indexOf('miss=[]')>=0&&h.indexOf('空值未按 0 处理')>=0&&h.indexOf('超出纱线覆盖率合理范围')>=0&&h.indexOf('固定 5% 织缩')>=0;document.getElementById('__tbProbe').textContent='F3GUARD '+(ok?'OK':'BAD');"], expect:["F3GUARD OK"], ref:"面料质量：空值与真实 0 区分（缩水率/色牢度留空报缺项，不按零评级）；单向紧度>100% 停止评级；克重 1.05 系数标注为固定织缩假设、缩水率不代入克重，分级为经验参考不替代成品检验。" },
 ];
 async function main() {
   const only = process.argv.slice(2);

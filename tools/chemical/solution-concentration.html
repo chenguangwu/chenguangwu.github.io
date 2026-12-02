@@ -66,7 +66,7 @@
 <!-- TOOLBOX-I18N-SCRIPT -->
 
 <meta name="title-en" content="Solution Concentration">
-<meta name="desc-en" content="Convert between molarity, mass fraction, volume fraction and ppm concentration units">
+<meta name="desc-en" content="Calculate molarity, mass fraction, ppm/ppb (mg/kg) and dilution C1V1=C2V2 separately; volume fraction is not supported">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/chemical/solution-concentration.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/chemical/solution-concentration.html">
@@ -269,6 +269,7 @@ function switchMode(k){
   const box=document.getElementById('solution_concentrationPresets');
   if(box) box.style.display=(cur==='molar')?'':'none';
   document.getElementById('result').innerHTML='<p style="color:var(--text-muted);text-align:center;">已切换计算模式，请重新填写并计算。</p>';
+  document.getElementById('result').dataset.calculated='';
 }
 function renderParams() {
   const p = document.getElementById('params');
@@ -295,11 +296,21 @@ function renderParams() {
       <div class="input-row"><label for="c2">目标浓度 (mol/L)</label><input type="number" id="c2" value="0.5" step="0.01" placeholder="如 0.5"></div>
     `;
   }
+  // 参数修改后标记上一次结果待更新，避免旧定容/配比方案留在结果区被误认为对应新输入。
+  p.querySelectorAll('input').forEach(function(el){ el.addEventListener('input', __markStale); });
+}
+function __markStale(){
+  const R=document.getElementById('result');
+  if(!R) return;
+  if(R.dataset.calculated==='1'){
+    R.innerHTML='<p style="color:var(--text-muted);text-align:center;">参数已修改，请重新计算。</p>';
+    R.dataset.calculated='';
+  }
 }
 function calc() {
   const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   const R=document.getElementById('result');
-  function fail(msg){R.innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';ToolBox.showToast(i18nText('toast.invalid_input'),'error');}
+  function fail(msg){R.innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';R.dataset.calculated='';ToolBox.showToast(i18nText('toast.invalid_input'),'error');}
   function read(id){const el=document.getElementById(id);const v=el?String(el.value||'').trim():'';return {blank:v==='',v:parseFloat(v)};}
   if (cur === 'molar') {
     const m=read('mass'), M=read('molar'), v=read('vol');
@@ -311,7 +322,7 @@ function calc() {
       <div class="result-block"><div class="result-label">物质的量</div><div class="result-value">${mol.toFixed(4)} mol</div></div>
       <div class="result-block"><div class="result-label">摩尔浓度 (C)</div><div class="result-value" style="color:var(--primary);">${molarity.toFixed(4)} mol/L</div></div>
       <div class="result-block"><div class="result-label">质量浓度</div><div class="result-value">${mgml.toFixed(2)} g/L</div></div>`;
-    R.innerHTML=html;
+    R.dataset.calculated='1'; R.innerHTML=html;
   } else if (cur === 'mass') {
     const s=read('solute'), t=read('total');
     if(s.blank||t.blank){fail(en?'Enter solute mass and solution mass.':"请填写溶质质量与溶液质量。");return;}
@@ -323,7 +334,7 @@ function calc() {
       <div class="result-block"><div class="result-label">质量分数</div><div class="result-value" style="color:var(--primary);">${pct.toFixed(3)}%</div></div>
       <div class="result-block"><div class="result-label">质量比</div><div class="result-value">1 : ${ratio}</div><p style="font-size:11px;color:var(--text-muted);margin-top:4px;">溶质:溶剂${s.v===0?'（溶质为 0，比例无定义）':''}</p></div>
       <div class="result-block"><div class="result-label">ppm</div><div class="result-value">${Math.round(ppm).toLocaleString()} ppm</div></div>`;
-    R.innerHTML=html;
+    R.dataset.calculated='1'; R.innerHTML=html;
   } else if (cur === 'ppm') {
     const mg=read('mg'), kg=read('kg');
     if(mg.blank||kg.blank){fail(en?'Enter solute mass in mg and solution mass in kg.':"请填写溶质质量（mg）与溶液质量（kg）。");return;}
@@ -335,20 +346,20 @@ function calc() {
       <div class="result-block"><div class="result-label">ppb</div><div class="result-value">${Math.round(ppb).toLocaleString()} ppb</div></div>
       <div class="result-block"><div class="result-label">百分比</div><div class="result-value">${pct.toFixed(4)}%</div></div>
       <p style="font-size:12px;color:var(--text-muted);margin-top:8px;text-align:center;">按溶液质量 mg/kg 计算；以体积 L 计时须用密度换算成质量，稀水溶液 1 ppm≈1 mg/L 仅为近似。</p>`;
-    R.innerHTML=html;
+    R.dataset.calculated='1'; R.innerHTML=html;
   } else if (cur === 'dilute') {
     const c1=read('c1'), v1=read('v1'), c2=read('c2');
     if(c1.blank||v1.blank||c2.blank){fail(en?'Enter stock concentration, stock volume and target concentration.':"请填写原浓度、原体积与目标浓度。");return;}
     if(!isFinite(c1.v)||!isFinite(v1.v)||!isFinite(c2.v)||c1.v<=0||v1.v<=0||c2.v<=0){fail(en?'Concentrations and stock volume must be >0.':"原浓度、原体积与目标浓度均须 >0。");return;}
-    if(c2.v>c1.v){R.innerHTML='<p style="color:var(--danger)">⚠ 目标浓度高于原浓度，不能用加溶剂的方式稀释；请核对原浓度与目标浓度。</p>';ToolBox.showToast(i18nText('toast.msg521'),'error');return;}
-    if(c2.v===c1.v){R.innerHTML='<p style="color:var(--text-muted);text-align:center;">目标浓度等于原浓度：无需稀释，直接取用原液。</p>';return;}
+    if(c2.v>c1.v){R.dataset.calculated='';R.innerHTML='<p style="color:var(--danger)">⚠ 目标浓度高于原浓度，不能用加溶剂的方式稀释；请核对原浓度与目标浓度。</p>';ToolBox.showToast(i18nText('toast.msg521'),'error');return;}
+    if(c2.v===c1.v){R.dataset.calculated='';R.innerHTML='<p style="color:var(--text-muted);text-align:center;">目标浓度等于原浓度：无需稀释，直接取用原液。</p>';return;}
     const v2=c1.v*v1.v/c2.v, addWater=v2-v1.v;
     const html=`
       <h3 style="text-align:center;margin-bottom:12px;">🧮 稀释计算</h3>
       <div class="result-block"><div class="result-label">稀释后体积</div><div class="result-value">${v2.toFixed(1)} mL</div></div>
       <div class="result-block"><div class="result-label">需加水（估算）</div><div class="result-value" style="color:var(--primary);">${addWater.toFixed(1)} mL</div></div>
       <p style="font-size:12px;color:var(--text-muted);margin-top:8px;text-align:center;">取 ${v1.v} mL 浓度 ${c1.v} mol/L 原液，加水后定容至 ${v2.toFixed(1)} mL；上表“需加水”为理想体积差，操作时以定容为准。</p>`;
-    R.innerHTML=html;
+    R.dataset.calculated='1'; R.innerHTML=html;
   }
 }
 renderModes();

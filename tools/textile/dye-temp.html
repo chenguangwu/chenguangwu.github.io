@@ -261,41 +261,49 @@
 var DYE_DATA = {
   reactive: {
     name:'活性染料', fiber:'棉、麻、粘胶', temp:'60-80°C', start:40, peak:80,
+    ramp:'40°C 入染，1.5°C/min 缓升至 60°C 固色',
     program:['40°C入染','以1.5°C/分钟升温至60°C','加碱固色（60°C）','保温30-45分钟','水洗皂煮'],
     note:'最常用棉染色染料，需加碱剂（纯碱/烧碱）固色'
   },
   vat: {
     name:'还原染料', fiber:'棉、麻、粘胶', temp:'50-60°C', start:30, peak:60,
+    ramp:'30°C 入染，还原后缓升至 50–60°C',
     program:['30°C入染','加保险粉碱液还原','升温至50-60°C','保温30分钟','氧化水洗皂煮'],
     note:'色牢度优异，需还原-氧化过程'
   },
   disperse: {
     name:'分散染料', fiber:'涤纶、锦纶', temp:'130°C（高温高压）', start:60, peak:130,
+    ramp:'60°C 入染，2°C/min 升至 130°C',
     program:['60°C入染','以2°C/分钟升温至130°C','保温30-45分钟','降温至80°C','还原清洗'],
     note:'涤纶需高温高压（130°C），低温型可常压100°C载体法'
   },
   acid: {
     name:'酸性染料', fiber:'羊毛、蚕丝、锦纶', temp:'95-100°C', start:40, peak:100,
+    ramp:'40°C 入染，1°C/min 升至沸',
     program:['40°C入染','以1°C/分钟升温至沸','保温45-60分钟','逐步降温水洗'],
     note:'需加酸（醋酸/硫酸）促染，匀染性好'
   },
   direct: {
     name:'直接染料', fiber:'棉、麻、粘胶、蚕丝', temp:'95-100°C', start:40, peak:100,
+    ramp:'40°C 入染，加盐促染后缓升至沸',
     program:['40°C入染','加元明粉促染','升温至沸','保温30-45分钟','水洗固色'],
     note:'工艺简单，但湿处理牢度较低，常需固色剂后处理'
   },
   cationic: {
     name:'阳离子染料', fiber:'腈纶', temp:'100°C', start:70, peak:100,
+    ramp:'70°C 入染，1°C/min 缓升温控速',
     program:['70°C入染','缓慢升温至沸（1°C/分钟）','保温45-60分钟','缓降温水洗'],
     note:'腈纶玻璃化温度约80°C，需严格控制升温速率防色花'
   },
   sulfur: {
     name:'硫化染料', fiber:'棉、麻', temp:'90-95°C', start:40, peak:95,
+    ramp:'40°C 入染，还原后升至 90–95°C',
     program:['40°C入染','加硫化钠还原','升温至90-95°C','保温30分钟','氧化水洗'],
     note:'主要用于深色（黑、藏青），需防脆处理'
   },
   azoic: {
     name:'不溶性偶氮染料', fiber:'棉、麻', temp:'常温-30°C', start:5, peak:30,
+    ramp:'不适用（偶合显色，非升温过程）',
     program:['常温打底（色酚）','30°C显色（色基重氮化）','偶合显色','水洗皂煮'],
     note:'分打底和显色两步，温度需严格控制'
   }
@@ -305,41 +313,56 @@ var FIBER_MAP = {
   cotton:'棉', polyester:'涤纶', wool:'羊毛', silk:'蚕丝', nylon:'锦纶', acrylic:'腈纶'
 };
 
+var __dyeTempOk=false;
+
 function calc(){
   var dyeKey = document.getElementById('dyeType').value;
   var fiberKey = document.getElementById('fiber').value;
   var dye = DYE_DATA[dyeKey];
 
-  var html = '<h3 style="margin-bottom:10px;font-size:15px;">📋 工艺参数</h3>';
-  html += '<p>染料类型：<strong>' + dye.name + '</strong></p>';
-  html += '<p>适用纤维：<strong>' + dye.fiber + '</strong></p>';
   var fiberName=FIBER_MAP[fiberKey]||'';
   var applicable=dye.fiber.split('、').map(function(x){return x.trim();}).indexOf(fiberName)>=0;
-  if(dyeKey==='disperse'&&fiberKey==='nylon'){
+  var needsCondition=(dyeKey==='disperse'&&fiberKey==='nylon');
+  var ok=applicable&&!needsCondition;
+  __dyeTempOk=ok;
+
+  var html = '<h3 style="margin-bottom:10px;font-size:15px;">📋 工艺参数</h3>';
+  html += '<p>染料类型：<strong>' + dye.name + '</strong></p>';
+  html += '<p>所选纤维：<strong>' + fiberName + '</strong></p>';
+  if(needsCondition){
     html += '<div class="tip-box tip-info"><strong>需特定条件</strong>：分散染料染锦纶通常需低温型染料/载体或调整工艺，不能照搬涤纶 130°C 高温高压曲线。</div>';
   }else if(!applicable){
     html += '<div class="tip-box tip-warn"><strong>不推荐直接套用</strong>：本表记录的适用纤维为「'+dye.fiber+'」，当前选择「'+fiberName+'」不在其中。请按纤维、染料与设备工艺另行确认，必要时先打小样。</div>';
   }else{
     html += '<div class="tip-box tip-success">适用性核对：当前纤维在染料适用列表中；仍需按设备、浓度与助剂确认具体曲线。</div>';
   }
-  html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p style="font-weight:600;">温度参数：</p>';
-  html += '<p>染色温度：<strong style="color:var(--primary);font-size:16px;">' + dye.temp + '</strong></p>';
-  html += '<p>入染温度：' + dye.start + '°C | 保温温度：' + dye.peak + '°C</p>';
-  // 温度条
-  var range = dye.peak - dye.start;
-  html += '<div class="temp-bar" style="background:var(--border);">';
-  html += '<div class="temp-seg" style="width:30%;background:#60A5FA;">入染 ' + dye.start + '°C</div>';
-  html += '<div class="temp-seg" style="width:50%;background:#92400E;">升温</div>';
-  html += '<div class="temp-seg" style="width:20%;background:#B91C1C;">保温 ' + dye.peak + '°C</div>';
-  html += '</div>';
-  html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p style="font-weight:600;">升温程序：</p>';
-  dye.program.forEach(function(step, i){
-    html += '<div class="step-line">' + (i + 1) + '. ' + step + '</div>';
-  });
-  html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<div class="info-box">' + dye.note + '</div>';
+
+  if(ok){
+    html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
+    html += '<p style="font-weight:600;">温度参数：</p>';
+    html += '<p>染色温度：<strong style="color:var(--primary);font-size:16px;">' + dye.temp + '</strong></p>';
+    html += '<p>入染温度：' + dye.start + '°C | 保温温度：' + dye.peak + '°C</p>';
+    // 温度条
+    html += '<div class="temp-bar" style="background:var(--border);">';
+    html += '<div class="temp-seg" style="width:30%;background:#60A5FA;">入染 ' + dye.start + '°C</div>';
+    html += '<div class="temp-seg" style="width:50%;background:#92400E;">升温</div>';
+    html += '<div class="temp-seg" style="width:20%;background:#B91C1C;">保温 ' + dye.peak + '°C</div>';
+    html += '</div>';
+    html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
+    html += '<p style="font-weight:600;">升温程序：</p>';
+    dye.program.forEach(function(step, i){
+      html += '<div class="step-line">' + (i + 1) + '. ' + step + '</div>';
+    });
+    html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
+    html += '<div class="info-box">' + dye.note + '</div>';
+  }else{
+    html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
+    html += '<div class="tip-box tip-warn">当前「' + dye.name + ' + ' + fiberName + '」组合不适用或需特定条件，下列默认曲线<strong>不作为当前组合的推荐工艺</strong>，仅作对照资料；具体工艺须按染料厂商、纤维与设备资料核验，必要时先打小样。</div>';
+    html += '<p style="font-weight:600;">对照资料（适用纤维：' + dye.fiber + '；参考温度：' + dye.temp + '）</p>';
+    html += '<ul>';
+    dye.program.forEach(function(step){ html += '<li>' + step + '</li>'; });
+    html += '</ul>';
+  }
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -347,12 +370,13 @@ function renderOverview(){
   var html = '';
   for(var key in DYE_DATA){
     var d = DYE_DATA[key];
-    html += '<tr><td>' + d.name + '</td><td>' + d.fiber + '</td><td>' + d.temp + '</td><td>' + d.program[1] + '</td></tr>';
+    html += '<tr><td>' + d.name + '</td><td>' + d.fiber + '</td><td>' + d.temp + '</td><td>' + (d.ramp||'不适用') + '</td></tr>';
   }
   const __g2=html;document.getElementById('overviewBody').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult(){
+  if(!__dyeTempOk){ ToolBox.showToast('当前染料与纤维组合不适用，无可复制的推荐工艺'); return; }
   var text = document.getElementById('result').innerText;
   ToolBox.copyText(text, i18nText('msg450'));
 }
@@ -531,6 +555,7 @@ function __dye_tempExtras(){
 }
 function __dye_tempExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!__dyeTempOk){ ToolBox.showToast('当前染料与纤维组合不适用，无可导出的推荐工艺'); return; }
     try{
         var box=document.querySelector('#dye_tempTable');
         if(!box||!box.querySelector('tr')){

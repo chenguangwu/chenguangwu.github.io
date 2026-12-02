@@ -352,7 +352,7 @@ function addStage(name, temp, time){
     + '<div class="s-time"><label>保温时间(min)</label><input type="number" value="' + (time != null ? time : '') + '" step="1" min="0" oninput="calc()" placeholder="如 ' + (time != null ? time : '') + '" aria-label="保温时间(min)"></div>'
     + '<button type="button" class="del-btn" onclick="delStage(this)" title="删除" aria-label="删除">×</button>';div.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   document.getElementById('stages').appendChild(div);
-  if(temp != null) calc();
+  calc();
 }
 
 function delStage(btn){
@@ -408,19 +408,26 @@ function calc(){
 function calcTime(){
   var errs=[];
   var start=getNum('startTemp','起始温度',0,150,true);
-  var target=getNum('targetTemp','目标温度',0,150,true);
   var rate=getNum('rate','升温速率',0.01,20,true);
-  var hold=getNum('holdTime','保温时间',0,1440,true);
-  if(!start.ok)errs.push(start.msg);
-  if(!target.ok)errs.push(target.msg);
-  if(!rate.ok)errs.push(rate.msg.replace('须在 0.01–20 之间','须大于 0 且不超过 20'));
-  if(!hold.ok)errs.push(hold.msg.replace('须在 0–1440 之间','须为非负数值（0 合法）'));
   var st=getStages();
+  var hasStages=st.stages.length>0;
+  var target,hold;
+  if(!hasStages){
+    target=getNum('targetTemp','目标温度',0,150,true);
+    hold=getNum('holdTime','保温时间',0,1440,true);
+  }
+  if(!start.ok)errs.push(start.msg);
+  if(!rate.ok)errs.push(rate.msg.replace('须在 0.01–20 之间','须大于 0 且不超过 20'));
+  if(!hasStages){
+    if(!target.ok)errs.push(target.msg);
+    if(!hold.ok)errs.push(hold.msg.replace('须在 0–1440 之间','须为非负数值（0 合法）'));
+  }
   st.errors.forEach(function(e){if(errs.indexOf(e)<0)errs.push(e);});
   if(errs.length){showTimeError(errs);return;}
-  var startTemp=start.v,targetTemp=target.v,rateV=rate.v,holdTime=hold.v,stages=st.stages;
+  var startTemp=start.v,rateV=rate.v,stages=st.stages;
+  var targetTemp=hasStages?startTemp:target.v,holdTime=hasStages?0:hold.v;
   var tempDiff=targetTemp-startTemp;
-  if(tempDiff<0){showTimeError(['目标温度 '+targetTemp+'°C 低于起始温度 '+startTemp+'°C：本工具只计算升温，不支持降温；降温耗时不在模型内，请另行按降温速率计算']);return;}
+  if(!hasStages&&tempDiff<0){showTimeError(['目标温度 '+targetTemp+'°C 低于起始温度 '+startTemp+'°C：本工具只计算升温，不支持降温；降温耗时不在模型内，请另行按降温速率计算']);return;}
   if(stages.length>0){
     var prev=startTemp;
     for(var i=0;i<stages.length;i++){
@@ -531,6 +538,20 @@ function calcRate(){
   var startTemp=start.v,targetTemp=target.v,reqTime=req.v,holdTime=hold.v;
   var tempDiff=targetTemp-startTemp;
   if(tempDiff<0){showTimeError(['目标温度低于起始温度：本工具只反算升温速率，不支持降温；负速率无工艺意义']);return;}
+  if(tempDiff===0){
+    var totalHold=holdTime;
+    var statHtml0='<div class="stat-card"><div class="val">0 min</div><div class="lbl">升温时间</div></div>'
+      +'<div class="stat-card"><div class="val">'+reqTime+' min</div><div class="lbl">等待时间（非升温）</div></div>'
+      +'<div class="stat-card"><div class="val">'+holdTime+' min</div><div class="lbl">保温时间</div></div>'
+      +'<div class="stat-card"><div class="val">'+ToolBox.formatNumber(totalHold,0)+' min</div><div class="lbl">总染色时间</div></div>';
+    document.getElementById('statGrid').innerHTML=(typeof statHtml0==='number'?(isFinite(statHtml0)?statHtml0:'—'):String(statHtml0).replace(/Infinity|NaN/g,'—'));
+    var html0='<h3 style="margin-bottom:10px;font-size:15px;">📋 升温速率计算</h3>';
+    html0+='<p>起始温度：<strong>'+startTemp+' °C</strong>　目标温度：<strong>'+targetTemp+' °C</strong></p>';
+    html0+='<div class="tip-box tip-info">起始与目标温度相同，无升温过程；要求升温时间仅作为等待时间单列，不计入升温耗时，升温速率不适用（0÷0）。总染色时间按保温时间计算。</div>';
+    html0+='<p style="font-size:18px;font-weight:700;">总染色时间 = 保温 <strong>'+holdTime+' min</strong>（'+(holdTime/60).toFixed(2)+' 小时）</p>';
+    document.getElementById('result').innerHTML=(typeof html0==='number'?(isFinite(html0)?html0:'—'):String(html0).replace(/Infinity|NaN/g,'—'));
+    return;
+  }
   var calcRate=tempDiff/reqTime;
   var totalTime = reqTime + holdTime;
   var totalHours = totalTime / 60;

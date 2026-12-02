@@ -971,6 +971,12 @@ const CASES = [
   },
   {
     slug: "it/vector-magnitude",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/vector-magnitude.html','utf8');var ok=src.indexOf('1e-3 的微小非零量')>=0&&src.indexOf('1e-12')<0;document.getElementById('__tbProbe').textContent='VMDOC '+(ok?'OK':'BAD');"],
+    expect: ["VMDOC OK"],
+    ref: "说明文案与 fmt 实际口径一致：仅真实 0 记 0，<1e-3 微小非零量科学计数法保留；不再声称 <1e-12 残差按零显示或统称数值噪声。"
+  },
+  {
+    slug: "it/vector-magnitude",
     inputs: {},
     clicks: ["document.getElementById('dim').value='3';document.getElementById('v0').value='1e-200';document.getElementById('v1').value='0';document.getElementById('v2').value='0';calculate();"],
     expect: ["|v| = 1.000e-200", "方向余弦：cos α = 1, cos β = 0, cos γ = 0"],
@@ -1200,6 +1206,12 @@ const CASES = [
     clicks: ["document.getElementById('optCase').checked=true;document.getElementById('optRegex').checked=false;document.getElementById('optGlobal').checked=true;doReplace();document.getElementById('resultText').value+=' | count='+document.getElementById('replaceCount').textContent;"],
     expect: ["İ HELLO X | count=1"],
     ref: "IT-N3：区分大小写只匹配小写 hello，İ 前缀与大写词不受影响。",
+  },
+  {
+    slug: "it/text-replace",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/text-replace.html','utf8');var ok=src.indexOf('var snap = { text')>=0&&src.indexOf('gen !== __trGen')>=0&&src.indexOf('__trBumpGen')>=0&&src.indexOf('sync(snap)')>=0;document.getElementById('__tbProbe').textContent='TRSNAP '+(ok?'OK':'BAD');"],
+    expect: ["TRSNAP OK"],
+    ref: "Worker 试跑成功后执行绑定的输入快照（不再回读已改动 DOM）；输入变更递增代次，过期 Worker 结果直接丢弃；快照贯穿替换与预览两条路径。",
   },
   {
     slug: "it/text-replace",
@@ -2193,6 +2205,13 @@ const CASES = [
     ref: "独立复算：p=18、s=9、area=√(9×4×3×2)=14.697；最大角 arccos((25+36−49)/60)=78.46° ⇒ 锐角三角形。踩坑：注入 3/4/5 与页面默认值相同 ⇒ 逃生项，改用 5/6/7。",
   },
   {
+    slug: "it/triangle-calculator",
+    inputs: { a: "0.001", b: "0.001", c: "0.001" },
+    clicks: ["calcTool();var h=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='TRSMALL '+((h.indexOf('4.33e-7')>=0&&h.indexOf('0.000')<0)?'OK':'BAD');"],
+    expect: ["TRSMALL OK"],
+    ref: "等边小三角 side=0.001：面积=√3/4·1e-6≈4.33e-7，非零小量不得被固定三位小数抹成 0.000；改用 4 位有效数字显示。",
+  },
+  {
     slug: "it/time-format-converter",
     inputs: { inTime: "1600000000" },
     expect: ["2020-09-13T12:26:40.000Z"],
@@ -2660,6 +2679,12 @@ const CASES = [
   },
   {
     slug: "it/case-converter",
+    clicks: ["var r=toTitleCase('\"hello\" world (test) café');document.getElementById('__tbProbe').textContent='CCPUNCT '+((r==='\"Hello\" World (Test) Café')?'OK':'BAD:'+r);"],
+    expect: ["CCPUNCT OK"],
+    ref: "标题式大写跳过引号/括号等前置标点，定位首个 Unicode 字母大写；覆盖引号、括号与非 ASCII（café），前置标点与词内其余字符保留。",
+  },
+  {
+    slug: "it/case-converter",
     clicks: ["document.getElementById('inputText').value='Hello';convert();var ok1=__case_converterOk;document.getElementById('inputText').value='';convert();var ok2=__case_converterOk;document.getElementById('__tbProbe').textContent='CCSCORE '+((ok1&&!ok2)?'OK':'BAD');"],
     expect: ["CCSCORE OK"],
     ref: "历史结论按明确转换状态判定：非空 ok=true、空 ok=false；旧实现按结果文本关键词打分，结果含“错误/失败”字样或等待文案会误判通过/未通过。",
@@ -2810,8 +2835,8 @@ const CASES = [
   {
     slug: "it/video-bitrate",
     inputs: { w: "1920", h: "1080", fps: "30", dur: "60", br: "5" },
-    expect: ["3433.2 MB"],
-    ref: "独立复算：页面口径 `大小 = 码率(Mbps) × 时长(s) ÷ 8 ÷ 1.048576` ⇒ 5 Mbps、60 s ⇒ 2145.8 MB；同公式下 1080p 推荐码率 8 Mbps ⇒ **3433.2 MB**（锚取推荐码率档的那一支，避开默认示例的当前码率值）。数字走 dataGrid，非 innerHTML。",
+    expect: ["3433.2 MiB"],
+    ref: "独立复算：页面口径 `大小 = 码率(Mbps) × 时长(s) ÷ 8 ÷ 1.048576`（二进制 MiB）⇒ 5 Mbps、60 min ⇒ 2145.8 MiB；同公式下 1080p 推荐码率 8 Mbps ⇒ **3433.2 MiB**（锚取推荐码率档的那一支，避开默认示例的当前码率值）。数字走 dataGrid，非 innerHTML。",
   },
   {
     slug: "it/uniform-distribution",
@@ -8642,8 +8667,8 @@ const CASES = [
   {
     slug: "it/video-bitrate",
     inputs: { w: "1280", h: "720", fps: "24", dur: "30", br: "5" },
-    expect: ["1072.9 MB"],
-    ref: "独立复算 文件大小=码率×时长÷8=5×30÷8=18.75 Mbps·s；按页推荐码率表 720p=5Mbps→1072.9 MB（harness 实测）。默认态 8Mbps/10s 输出 572.2 MB/8 Mbps，本例不命中。"
+    expect: ["1072.9 MiB"],
+    ref: "独立复算 文件大小=码率×时长÷8=5×30min×60÷8 字节，按 1024² 折 MiB；720p 推荐码率 5Mbps→1072.9 MiB（harness 实测）。默认态 8Mbps/10s 输出 572.2 MiB/8 Mbps，本例不命中。"
   },
   {
     slug: "it/triangle-calculator",
@@ -14020,6 +14045,12 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"count\":\"42\",\"groups\":\"42\",\"glen\":\"42\"}，输出区含「42\n42\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "it/recovery-code-generator",
+    "clicks": ["var rt=String(__recovery_code_generatorResText),ex=String(__recovery_code_generatorExtras);var ok=rt.indexOf(\"return ''\")>=0&&ex.indexOf('if(res){ rec[rk]=res')>=0;document.getElementById('__tbProbe').textContent='RCPRIV '+(ok?'SAFE':'LEAK');"],
+    "expect": ["RCPRIV SAFE"],
+    "ref": "恢复码明文属敏感凭据：ResText 恒返回空，历史只记录长度/数量/字符集等非敏感参数，结果码不进历史、对比或导出。"
+  },
+  {
     "slug": "it/redis-cheatsheet",
     "inputs": {
       "searchInput": "abc123测试"
@@ -14956,9 +14987,9 @@ const CASES = [
       "br": "42"
     },
     "expect": [
-      "bps 当前码率 12617.1 MB (12.32"
+      "bps 当前码率 12617.1 MiB (12.32"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"w\":\"42\",\"h\":\"42\",\"fps\":\"42\",\"dur\":\"42\",\"br\":\"42\"}，输出区含「bps 当前码率 12617.1 MB (12.32」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"w\":\"42\",\"h\":\"42\",\"fps\":\"42\",\"dur\":\"42\",\"br\":\"42\"}，输出区含「bps 当前码率 12617.1 MiB (12.32」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "it/vim-cheatsheet",
@@ -17441,6 +17472,12 @@ const CASES = [
     "clicks": ["var q=String.fromCharCode(39),src=String(__otp_generatorSnap);var ok=src.indexOf('__tbPrivate')>=0&&src.indexOf(q+'secret'+q)>=0;document.getElementById('__tbProbe').textContent='OTPPRIV '+(ok?'SAFE':'LEAK');"],
     "expect": ["OTPPRIV SAFE"],
     "ref": "历史隐私回归：otp-generator 的敏感字段原会整体进入历史快照；修复后只保留长度或直接跳过。源码守卫断言 __tbPrivate 与敏感 id 均存在。"
+  },
+  {
+    "slug": "it/otp-generator",
+    "clicks": ["var rt=String(__otp_generatorResText),ex=String(__otp_generatorExtras);var ok=rt.indexOf(\"return ''\")>=0&&ex.indexOf('if(res){ rec[rk]=res')>=0;document.getElementById('__tbProbe').textContent='OTPPRIV2 '+(ok?'SAFE':'LEAK');"],
+    "expect": ["OTPPRIV2 SAFE"],
+    "ref": "一次性口令结果码与倒计时不写入历史/对比/导出；历史仅保留模式、步长、计数器与密钥长度等非敏感参数。"
   },
   {
     "slug": "it/otp-generator",
