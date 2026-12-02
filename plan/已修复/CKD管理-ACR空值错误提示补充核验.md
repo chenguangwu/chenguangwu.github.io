@@ -11,3 +11,10 @@
 ## 受影响的工具路径
 
 - `tools/nephrology/manager-1.html`
+
+
+## 修复记录（2026-12-02）
+
+- CKD 管理：按本条口径实施——先判空再换算，两单位均可算 eGFR 并把 ACR 标未检测；界面/导出/保存分支一致。
+
+verify：`scripts/verify_nephrology_calc.js` 新增对应守卫/边界/文案用例，定向 60/60 通过，未引入新红灯。

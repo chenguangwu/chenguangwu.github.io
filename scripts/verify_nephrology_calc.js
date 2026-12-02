@@ -182,12 +182,12 @@ const CASES = [
   "slug": "nephrology/microalbuminuria",
   "inputs": {
     "uacrVal": "68", "disease": "dm",
-    "uacrMmol": "5.1",
+    "uacrMmol": "7.7",
     "concVal": "30",
     "h24Val": "40"
   },
   "expect": [ "参考区间定位 68.0" ],
-  "ref": "UACR 68 mg/g 落在微量白蛋白尿带（30–300 mg/g）；参考区间定位文本随 uacrVal 联动"
+  "ref": "UACR 68 mg/g 落在微量白蛋白尿带（30–300 mg/g）；7.7 mg/mmol×8.84≈68.1 mg/g，与 mg/g 框一致；参考区间定位文本随 uacrVal 联动"
 },
 {
   "slug": "nephrology/nephrotic-syndrome",
@@ -341,7 +341,7 @@ const CASES = [
 {
   "slug": "nephrology/microalbuminuria",
   "inputs": { "uacrVal": "68", "disease": "dm" },
-  "clicks": ["document.getElementById('uacrVal').value='';calc();document.getElementById('result').textContent='PARTIAL:'+document.getElementById('result').innerHTML.replace(/<[^>]+>/g,' ').trim();"],
+  "clicks": ["document.getElementById('uacrVal').value='';document.getElementById('uacrMmol').value='';calc();document.getElementById('result').textContent='PARTIAL:'+document.getElementById('result').innerHTML.replace(/<[^>]+>/g,' ').trim();"],
   "expect": ["PARTIAL:请选择基础疾病，并按所选单位填写有效的白蛋白尿数值"],
   "ref": "已选择基础疾病但清空 UACR 时应显示必填提示，不得按 0 判为正常。"
 },
@@ -389,7 +389,7 @@ const CASES = [
 {
   "slug": "nephrology/ca-p-product",
   "inputs": { "calcium": "2.3", "phosphorus": "1.2", "albumin": "", "ckdStage": "g3" },
-  "expect": ["白蛋白未填写：校正钙按测得钙"],
+  "expect": ["白蛋白未填写：校正钙按测得钙", "测得血钙（未校正）"],
   "ref": "白蛋白留空=未测定：按测得钙 2.30 计校正钙，Ca×P=2.76 达标；结果须明确标注未做白蛋白校正。默认态血钙留空先命中必填守卫，不产生该「未填写」句，零交集。"
 },
 {
@@ -409,6 +409,78 @@ const CASES = [
   "inputs": { "dialysateCr": "450", "plasmaCr": "800", "dialysateGlu": "25", "initialGlu": "75", "dpAlb": "" },
   "expect": ["D/P 白蛋白未填写：该指标未评估"],
   "ref": "留空=未评估：明确标注该指标未评估且不影响 Cr/Glu 分型；0 作为合法零值单独走数值分支，不在本用例。默认 0.03 提供值 ⇒ 不命中。"
+},
+{
+  "slug": "nephrology/diuretic-conversion",
+  "inputs": { "fromDose": "1", "fromDrug": "furosemide", "toDrug": "bumetanide" },
+  "expect": [ "0.0250 mg" ],
+  "ref": "呋塞米 1 mg → 布美他尼 1/40=0.025 mg；旧 toFixed(1) 显示 0.0 mg 掩盖非零小剂量，动态精度保留 4 位有效数字。默认 40 mg 兑托拉塞米 ⇒ 不含 0.0250。"
+},
+{
+  "slug": "nephrology/ckd-staging",
+  "inputs": { "egfr": "28", "uacr": "400", "baseDate": "2025-10-31" },
+  "expect": [ "第1次复查：2026-02-28" ],
+  "ref": "月底跨月钳制：2025-10-31 +4 个月，2 月无 31 日，钳到 2026-02-28（非 3 月 3 日溢出）；很高风险间隔 4 个月×3 次。默认 baseDate 为空 ⇒ 日程块不渲染，锚点零交集。"
+},
+{
+  "slug": "nephrology/manager-1",
+  "inputs": { "patientAge": "55", "scr": "120", "acr": "", "acrUnit": "mgmmol" },
+  "expect": [ "需ACR评估" ],
+  "ref": "mg/mmol 下 ACR 留空：先判空再换算，两单位一致标未检测并暂停 ACR 风险分级，不落 A3；结果显示「需ACR评估」。默认 ACR 30 mg/g ⇒ 风险分层有结论，不命中。"
+},
+{
+  "slug": "nephrology/manager-1",
+  "clicks": ["localStorage.removeItem('tb_ckd_patients');document.getElementById('patientAge').value='17';document.getElementById('scr').value='120';savePatient();var n=JSON.parse(localStorage.getItem('tb_ckd_patients')||'[]').length;document.getElementById('__tbProbe').textContent='CKDSAVE '+(n===0?'OK':'BAD '+n);"],
+  "expect": [ "CKDSAVE OK" ],
+  "ref": "保存与计算校验统一：年龄 17（<18）虽能填输入框，保存必须拒绝、不写本地记录；旧逻辑只查年龄零值/肌酐 NaN 会把无效 eGFR 持久化。默认 localStorage 为空 ⇒ 探针串仅注入态出现。"
+},
+{
+  "slug": "nephrology/microalbuminuria",
+  "inputs": { "uacrVal": "", "uacrMmol": "5.1", "disease": "dm" },
+  "expect": [ "45.1" ],
+  "ref": "只填 mg/mmol：5.1×8.84=45.08 mg/g，换算到统一口径参与分级（微量 30–300）；旧逻辑只读 mg/g 框、要求必填。默认两框均空 ⇒ 守卫提示，不命中 45.1。"
+},
+{
+  "slug": "nephrology/microalbuminuria",
+  "inputs": { "uacrVal": "68", "uacrMmol": "5.1", "disease": "dm" },
+  "expect": [ "两个 UACR 输入不一致" ],
+  "ref": "两框冲突：5.1 mg/mmol×8.84=45.2 mg/g，与 68 mg/g 相差 >10%，须提示核对单位与数值，不得静默采用某一框。默认两框空 ⇒ 守卫提示，不命中冲突句。"
+},
+{
+  "slug": "nephrology/urine-osmolality",
+  "inputs": { "uOsm": "400", "sOsm": "300", "uVol": "40", "scenario": "morning" },
+  "expect": [ "低于晨尿正常下限" ],
+  "ref": "场景代号须映射为中文场景名：晨尿正常下限 600 mOsm/kg，400 低于该下限但 ≥200 不属严重低渗；旧版直接拼接内部值 morning 形成中英混杂。默认随机尿场景 ⇒ 不含「晨尿」。"
+},
+{
+  "slug": "nephrology/calc-1",
+  "inputs": { "scrValue": "150", "age": "150", "sex": "male" },
+  "expect": [ "18–120 岁" ],
+  "ref": "年龄上限校验：控件 max=120，计算须拒绝 >120；旧版只拒 <18，150 岁仍进公式出分级。默认年龄留空 ⇒ 走必填守卫，不命中该句。"
+},
+{
+  "slug": "nephrology/jixingshensunshang-kdigo-fenqi",
+  "inputs": { "baseline": "", "current": "", "weight": "", "hours": "", "rrt": "yes" },
+  "expect": [ "AKI 3 期", "已开始肾脏替代治疗", "未评估" ],
+  "ref": "RRT 独立判 3 期，但缺失肌酐的倍数/差值不得写成 0.00/0：肌酐行标「未评估」、数值卡为 —。旧版显示肌酐倍数 0.00、升高 0。"
+},
+{
+  "slug": "nephrology/renal-anemia-epo",
+  "inputs": { "hgb": "128", "weight": "65", "ferritin": "200", "tsat": "25" },
+  "expect": [ "EPO单次剂量（暂不需要）", "EPO周总量（暂不需要）" ],
+  "ref": "HGB 达标、暂不需要 EPO 时不展示可执行剂量：单次/周总量卡为「暂不需要」，不给出非零给药量。默认 hgb 85 ⇒ needsEPO=true，不命中该标签。"
+},
+{
+  "slug": "nephrology/hematuria-source",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/hematuria-source.html','utf8');var ids=['cylinder','proteinuria','hypertension','dysuria','clot','pain'];var ok=ids.every(function(id){var m=h.match(new RegExp('id=\\\"'+id+'\\\"[^>]*'));return m&&m[0].indexOf('onchange=\\\"calc()\\\"')>=0;});document.getElementById('__tbProbe').textContent='HEMACB '+(ok?'OK':'BAD');"],
+  "expect": [ "HEMACB OK" ],
+  "ref": "六个伴随表现复选框须绑定 onchange=calc()，勾选/取消后立即重算，不能留旧结果待手动点击。"
+},
+{
+  "slug": "nephrology/edema-grading",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/edema-grading.html','utf8');var ok=h.indexOf('Grade pitting edema by indentation depth only')>=0&&h.indexOf('rebound time, and anatomical extent')<0;document.getElementById('__tbProbe').textContent='EDEMAEN '+(ok?'OK':'BAD');"],
+  "expect": [ "EDEMAEN OK" ],
+  "ref": "英文 SEO 摘要须与实际口径一致：仅按凹陷深度分级，恢复时间/部位/对称性单独记录；旧版 desc-en 称三者共同分级。"
 }
 ];
 async function main() {

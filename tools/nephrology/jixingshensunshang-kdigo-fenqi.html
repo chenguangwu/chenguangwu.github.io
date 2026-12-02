@@ -297,14 +297,15 @@ function calc(){
     if(isNaN(w)||w<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">体重须为大于 0 的有效数值，否则无法按 mL/kg/h 判尿量分期。</p>';return;}
     if((uo6!==null&&(!isFinite(uo6)||uo6<0))||(uo12!==null&&(!isFinite(uo12)||uo12<0))||(uo24!==null&&(!isFinite(uo24)||uo24<0))){document.getElementById('res').innerHTML='<p style="color:var(--danger);">各时段尿量不能为负，请检查尿量输入。</p>';return;}
   }
-  var ratio=(isFinite(base)&&isFinite(cur)&&base>0)?cur/base:0;
-  var delta=(isFinite(base)&&isFinite(cur))?cur-base:0;
-  var crStage=0, crReason='肌酐未达时间窗内标准', crUnknown=false, crWindow='';
+  var ratio=(isFinite(base)&&isFinite(cur)&&base>0)?cur/base:null;
+  var delta=(isFinite(base)&&isFinite(cur))?cur-base:null;
+  var crStage=0, crReason='肌酐未达时间窗内标准', crUnknown=false, crWindow='', crAssessed=false;
   if(rrt){crStage=3;crReason='已开始肾脏替代治疗（RRT），直接判为 3 期';}
   else if(!isFinite(base)||!isFinite(cur)){crUnknown=true;crWindow='缺失';crReason='未提供有效基线/当前肌酐，无法按肌酐确认 AKI';}
   else if(hours===null){crUnknown=true;crWindow='缺失';crReason='未提供基线采血距当前时间：无法判断 48 小时 / 7 天时间窗，不能仅凭肌酐确认 AKI';}
   else if(hours>168){crUnknown=true;crWindow='超出7天';crReason='距基线 '+hours+' 小时已超过 7 天，肌酐变化不满足 KDIGO 时间窗，不能据此确认 AKI';}
   else {
+    crAssessed=true;
     // 先确认 AKI：7 天内升至基线 1.5 倍，或 48 小时内升高 ≥26.5 μmol/L。
     // 只有确认 AKI 后，才应用 3 期绝对阈值 ≥353.6；稳定的高基线不是 AKI。
     var akiConfirmed = (ratio>=1.5) || (hours<=48 && delta>=26.5);
@@ -320,11 +321,14 @@ function calc(){
       crStage=1; crReason='已确认 AKI；肌酐升高 '+delta.toFixed(1)+' μmol/L（48 小时内 ≥26.5）';
     }
   }
-  var uoStage=0, uoReason='尿量未提供或未达标准';
-  if(w>0){
+  var uoStage=0, uoReason='尿量未提供或未达标准', uoAssessed=false;
+  if(w>0 && (uo6!==null||uo12!==null||uo24!==null)){
+    uoAssessed=true;
     if(uo6!==null){var r6=uo6/(w*6); if(r6<0.5&&uoStage<1){uoStage=1;uoReason='近6h尿量 '+uo6+'mL（'+r6.toFixed(2)+' mL/kg/h，&lt;0.5 持续6-12h）→ 1 期';}}
     if(uo12!==null){var r12=uo12/(w*12); if(r12<0.5&&uoStage<2){uoStage=2;uoReason='近12h尿量 '+uo12+'mL（'+r12.toFixed(2)+' mL/kg/h，&lt;0.5 持续≥12h）→ 2 期';}}
     if(uo24!==null){var r24=uo24/(w*24); if(r24<0.3&&uoStage<3){uoStage=3;uoReason='近24h尿量 '+uo24+'mL（'+r24.toFixed(3)+' mL/kg/h，&lt;0.3 持续≥24h）→ 3 期';} if(uo24<50&&uo24>=0&&uo12!==null&&uo12<50){uoStage=3;uoReason='无尿 ≥12h（尿量 '+uo24+'mL/24h）→ 3 期';}}
+  }else{
+    uoReason='尿量或体重未提供：无法判断尿量分期';
   }
   var finalStage=Math.max(crStage,uoStage);
   var stageName,stageColor;
@@ -335,12 +339,12 @@ function calc(){
   else{stageName='AKI 3 期';stageColor='var(--danger)';}
   var html='<div class="data-grid">';
   html+='<div class="data-card" style="border-color:'+stageColor+';"><div class="num" style="color:'+stageColor+';">'+stageName+'</div><div class="label">最终分期（取较重者）</div></div>';
-  html+='<div class="data-card"><div class="num">'+ratio.toFixed(2)+'</div><div class="label">肌酐倍数</div></div>';
-  html+='<div class="data-card"><div class="num">'+delta.toFixed(0)+'</div><div class="label">肌酐升高 (μmol/L)</div></div>';
+  html+='<div class="data-card"><div class="num">'+(ratio==null?'—':ratio.toFixed(2))+'</div><div class="label">肌酐倍数</div></div>';
+  html+='<div class="data-card"><div class="num">'+(delta==null?'—':delta.toFixed(0))+'</div><div class="label">肌酐升高 (μmol/L)</div></div>';
   html+='</div>';
   html+='<table style="margin-top:8px;"><thead><tr><th>指标</th><th>分级</th><th>依据</th></tr></thead><tbody>';
-  html+='<tr><td>血肌酐</td><td style="color:'+['var(--success)','var(--info)','var(--warning)','var(--danger)'][crStage]+';">'+(crStage===0?'无':crStage+' 期')+'</td><td>'+crReason+'</td></tr>';
-  html+='<tr><td>尿量</td><td style="color:'+['var(--success)','var(--info)','var(--warning)','var(--danger)'][uoStage]+';">'+(uoStage===0?'无':uoStage+' 期')+'</td><td>'+uoReason+'</td></tr>';
+  html+='<tr><td>血肌酐</td><td style="color:'+(crAssessed?['var(--success)','var(--info)','var(--warning)','var(--danger)'][crStage]:'var(--text-muted)')+';">'+(crAssessed?(crStage===0?'无':crStage+' 期'):'未评估')+'</td><td>'+crReason+'</td></tr>';
+  html+='<tr><td>尿量</td><td style="color:'+(uoAssessed?['var(--success)','var(--info)','var(--warning)','var(--danger)'][uoStage]:'var(--text-muted)')+';">'+(uoAssessed?(uoStage===0?'无':uoStage+' 期'):'未评估')+'</td><td>'+uoReason+'</td></tr>';
   html+='<tr style="font-weight:600;background:var(--bg-active);"><td>综合</td><td style="color:'+stageColor+';">'+stageName+'</td><td>取两者中较严重者</td></tr>';
   html+='</tbody></table>';
   if(finalStage>0){
@@ -349,7 +353,8 @@ function calc(){
   }else if(crUnknown){
     html+='<div class="tip-box tip-warn">⚠️ 肌酐时间窗缺失或已超出 7 天，不能仅凭肌酐确认或排除 AKI；请补充基线采血距当前时间，或结合尿量与 RRT 判定。</div>';
   }else{
-    html+='<div class="tip-box tip-success">✓ 当前肌酐与尿量未达 AKI 标准（肌酐已按时间窗校验），建议继续监测。</div>';
+    var uoNote=uoAssessed?'当前肌酐与尿量未达 AKI 标准（肌酐已按时间窗校验）':'肌酐已按时间窗校验未达 AKI 标准；尿量未评估，不能据此排除';
+    html+='<div class="tip-box tip-success">✓ '+uoNote+'，建议继续监测。</div>';
   }
   const __g3=html;document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }

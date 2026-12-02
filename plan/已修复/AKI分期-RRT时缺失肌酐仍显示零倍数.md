@@ -11,3 +11,10 @@
 ## 受影响的工具路径
 
 - `tools/nephrology/jixingshensunshang-kdigo-fenqi.html`
+
+
+## 修复记录（2026-12-02）
+
+- AKI 分期：RRT 或肌酐缺失时倍数/差值无法计算，数值卡显示 —，表格标未评估，不再写成 0.00 倍/升高 0。
+
+verify：`scripts/verify_nephrology_calc.js` 新增对应守卫/边界/文案用例，定向 60/60 通过，未引入新红灯。

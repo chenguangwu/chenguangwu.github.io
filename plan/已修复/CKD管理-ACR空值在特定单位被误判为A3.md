@@ -11,3 +11,10 @@
 ## 受影响的工具路径
 
 - `tools/nephrology/manager-1.html`
+
+
+## 修复记录（2026-12-02）
+
+- CKD 管理：ACR 先判空/有限非负再换算单位，mg/mmol 与 mg/g 两单位一致：缺失标未检测、暂停 ACR 风险分级，不再以 NaN 落入 A3。
+
+verify：`scripts/verify_nephrology_calc.js` 新增对应守卫/边界/文案用例，定向 60/60 通过，未引入新红灯。
