@@ -320,13 +320,22 @@ var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number
 if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
   const ipType = document.getElementById('ipType').value;
   const method = document.getElementById('calcMethod').value;
-  const base = parseFloat(document.getElementById('baseAmount').value) || 0;
-  const royalty = parseFloat(document.getElementById('royaltyAmount').value) || 0;
+  const __baseRaw=String(document.getElementById('baseAmount').value).trim();
+  const base=__baseRaw===''?NaN:Number(__baseRaw);
+  const __royRaw=String(document.getElementById('royaltyAmount').value).trim();
+  const royalty=__royRaw===''?NaN:Number(__royRaw);
   const multiplier = parseInt(document.getElementById('punitiveMultiplier').value);
-  const expenses = parseFloat(document.getElementById('reasonableExpenses').value) || 0;
-  
+  const __expRaw=String(document.getElementById('reasonableExpenses').value).trim();
+  const expenses=__expRaw===''?0:Number(__expRaw);
+
+  if(!Number.isFinite(expenses)||expenses<0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 合理维权开支须为不小于 0 的有效数值。</p>';return;}
+  if((method==='actualLoss'||method==='infringerProfit'||method==='punitive')&&(__baseRaw===''||!Number.isFinite(base)||base<0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写不小于 0 的赔偿基数。</p>';return;}
+  if(method==='royalty'&&(__royRaw===''||!Number.isFinite(royalty)||royalty<0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写不小于 0 的许可使用费。</p>';return;}
+  if(method==='statutory'&&__baseRaw!==''&&(!Number.isFinite(base)||base<0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 赔偿基数须为不小于 0 的有效数值。</p>';return;}
+
   let compensatory = 0;
   let methodNote = '';
+  let __statUnknown = false;
   
   const statutoryLimits = {
     trademark: {min: 0, max: 5000000},
@@ -353,8 +362,9 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
       methodNote = ipL('参照许可使用费合理确定（通常1-3倍）','Reasonably by license fee (usually 1-3x)');
       break;
     case 'statutory':
-      compensatory = Math.min(Math.max(base, statutoryLimits[ipType].min), statutoryLimits[ipType].max);
-      methodNote = ipL('法定赔偿（','Statutory damages (') + ipL(typeNames[ipType][0], typeNames[ipType][1]) + ipL('限额：','limit: ') + ToolBox.formatNumber(statutoryLimits[ipType].min) + '-' + ToolBox.formatNumber(statutoryLimits[ipType].max) + ipL('元）',' yuan)');
+      if(__baseRaw===''){ compensatory = 0; __statUnknown = true; }
+      else compensatory = Math.min(Math.max(base, statutoryLimits[ipType].min), statutoryLimits[ipType].max);
+      methodNote = ipL('法定赔偿（','Statutory damages (') + ipL(typeNames[ipType][0], typeNames[ipType][1]) + ipL('限额：','limit: ') + ToolBox.formatNumber(statutoryLimits[ipType].min) + '-' + ToolBox.formatNumber(statutoryLimits[ipType].max) + ipL('元，由法院裁量）',' yuan, at court discretion)');
       break;
     case 'punitive':
       compensatory = base * multiplier;
@@ -366,10 +376,10 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   
   let html = `<p>${ipL('权利类型：','IP type:')}<strong>${ipL(typeNames[ipType][0], typeNames[ipType][1])}</strong></p>`;
   html += `<p>${ipL('计算方式：','Method:')}<strong>${methodNote}</strong></p>`;
-  html += `<p>${ipL('补偿性赔偿：','Compensatory:')}<strong>${ToolBox.formatNumber(compensatory)}</strong> ${ipL('元','yuan')}</p>`;
+  html += `<p>${ipL('补偿性赔偿：','Compensatory:')}<strong>${__statUnknown?ipL('由法院在法定限额内酌定','Determined by the court within the statutory range'):ToolBox.formatNumber(compensatory)+' '+ipL('元','yuan')}</strong></p>`;
   html += `<p>${ipL('合理维权开支：','Reasonable enforcement costs:')}<strong>${ToolBox.formatNumber(expenses)}</strong> ${ipL('元','yuan')}</p>`;
   html += `<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">`;
-  html += `<p>${ipL('赔偿总额：','Total damages:')}<strong style="color:var(--primary);font-size:18px;">${ToolBox.formatNumber(total)}</strong> ${ipL('元','yuan')}</p>`;
+  html += `<p>${ipL('赔偿总额：','Total damages:')}<strong style="color:var(--primary);font-size:18px;">${__statUnknown?ipL('补偿性部分待法院酌定','Compensatory amount to be set by the court'):ToolBox.formatNumber(total)+' '+ipL('元','yuan')}</strong></p>`;
   html += `<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">${ipL('注：赔偿计算顺序有法定优先级，惩罚性赔偿需满足"恶意+情节严重"；法定赔偿由法院自由裁量，此处仅供参考','Note: damages follow a statutory priority order; punitive damages require willfulness and aggravating circumstances; statutory damages are at court discretion, for reference only')}</p>`;
 
   __iprD = {ipType: ipType, method: method, base: base, royalty: royalty, multiplier: multiplier, expenses: expenses, compensatory: compensatory, total: total};

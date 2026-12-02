@@ -356,15 +356,22 @@ function calculate(){
   
   let interruptDate = null;
   let interruptReason = '';
+  let __earlyInterruptNote = '';
   const interruptDates = [];
   if(lastDemandDate) interruptDates.push({date: __lsParseLocal(lastDemandDate), reason: lsL('催款（提出履行请求）','Demand for performance')});
   if(lastPaymentDate) interruptDates.push({date: __lsParseLocal(lastPaymentDate), reason: lsL('部分还款（义务人同意履行）','Partial repayment, the debtor acknowledges the debt')});
   if(promiseDate) interruptDates.push({date: __lsParseLocal(promiseDate), reason: lsL('承诺还款（义务人同意履行）','Promise to repay, the debtor acknowledges the debt')});
-  
-  if(interruptDates.length > 0){
-    interruptDates.sort((a,b) => b.date - a.date);
-    interruptDate = interruptDates[0].date;
-    interruptReason = lsL(`最后一次时效中断事由：${interruptDates[0].reason}（${__lsFmtLocal(interruptDates[0].date)}），时效重新计算3年`, `Latest interruption event: ${interruptDates[0].reason} (${__lsFmtLocal(interruptDates[0].date)}), the 3-year period restarts`);
+
+  // 仅有效且不早于起算日的事件可作为中断重算日；日期无效或早于起算日的不予采用
+  const validInterrupt = interruptDates.filter(x => x.date && !isNaN(x.date) && (!startDate || x.date >= startDate));
+  if(interruptDates.length > validInterrupt.length){
+    __earlyInterruptNote = lsL('部分事件日期无效或早于起算日，未作为中断重算日，请核对证据日期。','Some event dates are invalid or earlier than the start date and are not used to restart the period; verify the evidence dates.');
+  }
+
+  if(validInterrupt.length > 0){
+    validInterrupt.sort((a,b) => b.date - a.date);
+    interruptDate = validInterrupt[0].date;
+    interruptReason = lsL(`最后一次时效中断事由：${validInterrupt[0].reason}（${__lsFmtLocal(validInterrupt[0].date)}），时效重新计算3年`, `Latest interruption event: ${validInterrupt[0].reason} (${__lsFmtLocal(validInterrupt[0].date)}), the 3-year period restarts`);
   }
   
   const actualStartDate = interruptDate || startDate;
@@ -392,6 +399,9 @@ function calculate(){
   html += `<p>${lsL('起算依据：','Basis for the start date: ')}${startReason}</p>`;
   if(interruptDate){
     html += `<p style="color:var(--success);">⏱️ ${interruptReason}</p>`;
+  }
+  if(__earlyInterruptNote){
+    html += `<p style="color:var(--warning);">⚠ ${__earlyInterruptNote}</p>`;
   }
   html += `<p style="margin-top:8px;">${lsL('时效起算日：','Period starts on: ')}<strong>${__lsFmtLocal(actualStartDate)}</strong></p>`;
   html += `<p>${lsL('诉讼时效届满日：','Limitation period expires on: ')}<strong style="font-size:16px;">${__lsFmtLocal(expirationDate)}</strong></p>`;

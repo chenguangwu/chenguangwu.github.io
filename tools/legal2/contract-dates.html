@@ -268,13 +268,13 @@ document.getElementById('noticeRequired').addEventListener('change', function(){
   document.getElementById('noticeBox').style.display = this.checked ? 'flex' : 'none';
 });
 
+var __cdValid = true;
 function calc(){
   var signDate = parseDate(document.getElementById('signDate').value);
   var effDate = parseDate(document.getElementById('effectiveDate').value);
   var endDate = parseDate(document.getElementById('endDate').value);
   var autoRenew = document.getElementById('autoRenew').checked;
   var noticeReq = document.getElementById('noticeRequired').checked;
-  var noticeDays = parseInt(document.getElementById('noticeDays').value) || 30;
 
   if(!signDate || !effDate || !endDate){
     ToolBox.showToast(i18nText('toast.msg718'),'error');
@@ -292,59 +292,65 @@ function calc(){
   if(effDate < signDate){
     issues.push('生效日期早于签订日期，除非约定附条件生效，否则存在逻辑矛盾');
   }
-  if(endDate <= effDate){
+  var orderValid = endDate > effDate;
+  if(!orderValid){
     issues.push('终止日期不晚于生效日期，合同期限为零或负，请核实');
   }
-  if(signDate > today && diffDays(signDate, today) < 0){
-    // 未来签订，正常
+
+  // 提前通知天数：须为大于 0 的整数；留空 / 0 / 负数 / 小数 / 非有限值均拒绝
+  var __noticeRaw = String(document.getElementById('noticeDays').value).trim();
+  var noticeDays = Number(__noticeRaw);
+  var noticeDaysOk = __noticeRaw !== '' && Number.isInteger(noticeDays) && noticeDays > 0;
+  if(noticeReq && !noticeDaysOk){
+    issues.push('提前通知天数须为大于 0 的整数；如无通知义务，可不勾选“需提前通知终止”。');
   }
 
-  var duration = diffDays(effDate, endDate);
-  if(duration > 0){
-    var years = Math.floor(duration / 365);
-    var months = Math.floor((duration % 365) / 30);
-    var days = duration % 30;
-  }
+  var duration = orderValid ? diffDays(effDate, endDate) : 0;
 
   // 状态判断
   var status, statusTag;
-  if(today < effDate){
+  if(!orderValid){
+    status = '日期无效';
+    statusTag = 'grade-fail';
+  } else if(today < effDate){
     status = '未生效';
     statusTag = 'grade-pass';
   } else if(today >= effDate && today <= endDate){
     status = '履行中';
     statusTag = 'grade-excellent';
   } else {
-    status = autoRenew ? '已自动续期' : '已终止';
+    // 勾选自动续期仅代表合同有续期约定，不能据此断言已完成续期或仍有效
+    status = autoRenew ? '已到期（自动续期待核实）' : '已终止';
     statusTag = autoRenew ? 'grade-good' : 'grade-fail';
   }
 
   var daysLeft = diffDays(today, endDate);
   var daysSinceEff = diffDays(effDate, today);
 
-  // 通知提示
+  // 通知提示：按日历日推算截止日（避免跨夏令时按毫秒折算偏差），未生效情形同样计算
   var noticeDeadline = null;
-  if(noticeReq && status === '履行中'){
+  if(noticeReq && noticeDaysOk && orderValid){
     noticeDeadline = new Date(endDate);
-    noticeDeadline.setTime(noticeDeadline.getTime() - noticeDays * 24*60*60*1000);
+    noticeDeadline.setDate(noticeDeadline.getDate() - noticeDays);
   }
 
   var html = '';
   html += '<div class="stat-grid">';
   html += '<div class="stat-card"><div class="val">'+fmtDate(effDate)+'</div><div class="lbl">生效日期</div></div>';
   html += '<div class="stat-card"><div class="val">'+fmtDate(endDate)+'</div><div class="lbl">终止日期</div></div>';
-  html += '<div class="stat-card"><div class="val">'+(duration>0?duration:0)+' 天</div><div class="lbl">合同期限</div></div>';
+  html += '<div class="stat-card"><div class="val">'+(orderValid?duration+' 天':'—')+'</div><div class="lbl">合同期限</div></div>';
   html += '<div class="stat-card"><div class="val"><span class="grade-tag '+statusTag+'">'+status+'</span></div><div class="lbl">当前状态</div></div>';
   if(status === '履行中'){
     html += '<div class="stat-card"><div class="val">'+daysLeft+' 天</div><div class="lbl">距终止剩余</div></div>';
   }
   html += '</div>';
 
-  // 期限换算
-  if(duration > 0){
-    var yy = Math.floor(duration / 365);
-    var mm = Math.floor((duration % 365) / 30);
-    var dd = duration % 30;
+  // 期限换算：按自然年月分解（年-月-日不重复计数），剩余天数为借月后的余数
+  if(orderValid && duration > 0){
+    var __mm=(endDate.getFullYear()-effDate.getFullYear())*12+(endDate.getMonth()-effDate.getMonth());
+    var __dd=endDate.getDate()-effDate.getDate();
+    if(__dd<0){ __mm--; __dd+=new Date(endDate.getFullYear(),endDate.getMonth(),0).getDate(); }
+    var yy=Math.floor(__mm/12), mm=__mm%12, dd=__dd;
     html += '<div class="info-box">合同期限约 '+yy+' 年 '+mm+' 月 '+dd+' 天（共 '+duration+' 天）</div>';
   }
 
@@ -354,14 +360,14 @@ function calc(){
   html += '<tr><td>生效日期</td><td>'+fmtDate(effDate)+'</td><td>'+(diffDays(signDate,effDate)===0?'签订即生效':(diffDays(signDate,effDate)>0?'签订后 '+diffDays(signDate,effDate)+' 天生效':'早于签订日，注意核实'))+'</td></tr>';
   html += '<tr><td>终止日期</td><td>'+fmtDate(endDate)+'</td><td>合同到期日</td></tr>';
   html += '<tr><td>合同期限</td><td>'+duration+' 天</td><td>'+effDate.getFullYear()+'-'+(effDate.getMonth()+1)+' 至 '+endDate.getFullYear()+'-'+(endDate.getMonth()+1)+'</td></tr>';
-  html += '<tr><td>已履行</td><td>'+Math.max(0,daysSinceEff)+' 天</td><td>'+(daysSinceEff>0?('占 '+((daysSinceEff/duration)*100).toFixed(1)+'%'):'未开始')+'</td></tr>';
-  if(status === '履行中'){
-    html += '<tr><td>剩余期限</td><td>'+daysLeft+' 天</td><td>'+(duration>0?('占 '+((daysLeft/duration)*100).toFixed(1)+'%'):'-')+'</td></tr>';
+  html += '<tr><td>已履行</td><td>'+Math.max(0,daysSinceEff)+' 天</td><td>'+(orderValid&&duration>0&&daysSinceEff>0?('占 '+((daysSinceEff/duration)*100).toFixed(1)+'%'):'未开始')+'</td></tr>';
+  if(orderValid && status === '履行中'){
+    html += '<tr><td>剩余期限</td><td>'+daysLeft+' 天</td><td>占 '+((daysLeft/duration)*100).toFixed(1)+'%</td></tr>';
   }
   html += '</tbody></table>';
 
   // 进度条
-  if(duration > 0 && status === '履行中'){
+  if(orderValid && duration > 0 && status === '履行中'){
     var progress = Math.min(100, (daysSinceEff / duration * 100));
     html += '<h3 style="margin-top:16px;">履行进度</h3>';
     html += '<div class="progress-bar" style="height:14px;"><div class="progress-fill" style="width:'+progress.toFixed(1)+'%">'+progress.toFixed(1)+'%</div></div>';
@@ -402,6 +408,7 @@ function calc(){
     }
   }
 
+  __cdValid = issues.length === 0;
   var el = document.getElementById('result');
   const __g1=html;el.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   el.style.display='block';
@@ -547,6 +554,8 @@ function __contract_datesRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                var __nb=document.getElementById('noticeBox');
+                if(__nb){ __nb.style.display=document.getElementById('noticeRequired').checked?'flex':'none'; }
                 calc();
             }catch(e2){}
             __contract_dates_skip=false;
@@ -573,7 +582,6 @@ function __contract_datesExtras(){
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__contract_dates_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -587,7 +595,7 @@ function __contract_datesExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__contract_datesScore(res);
+    rec.__tbScore=__cdValid?1:0;
     TBKit.history.record(rec);
     __contract_datesRender(keys,rk,en);
 }
