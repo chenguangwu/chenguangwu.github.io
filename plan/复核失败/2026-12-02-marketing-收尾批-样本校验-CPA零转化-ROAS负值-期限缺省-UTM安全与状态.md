@@ -49,3 +49,8 @@
 - UTM 重复键、fragment、编码往返的极端组合以真机样例 + 桩用例覆盖主要路径；批量粘贴表格（TSV/CSV 一次贴入）未在本批实现，保留逐行编辑。
 - 文案以页面内联中英双语分支为准（与既有页面模式一致）；未改动 i18n 数据源字典。
 - 未提交构建产物（`sitemap.xml`、`sitemap_lastmod.json`、`json/*.json`、`sw.js`、`zh-tw/` 等）。
+
+## 复核失败证据（静态）
+
+- `tools/marketing/utm-builder.html:575-583,618-629` 批量显示校验基础 URL，导出却只校验行字段：基础 URL 为空时仍能把 `?utm_source=...` 标为有效并导出，违反批量目标 URL 的 HTTP(S) 校验承诺。
+- `tools/marketing/utm-builder.html:501-509,575-615` 单条识别签名参数并提示，批量生成和复制未检查；带 `sig` 的批量基础链接会直接生成并提供复制，未显示签名可能失效的提示。
