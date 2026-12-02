@@ -124,7 +124,7 @@
 <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
 <div class="tbk-tabbar" role="tablist">
   <button type="button" class="tbk-tab" data-pane="res">结果</button>
-  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">历史统计</button>
   <button type="button" class="tbk-tab" data-pane="pre">预设</button>
   <button type="button" class="tbk-tab" data-pane="his">历史</button>
 </div>
@@ -285,6 +285,34 @@
 <script>
 var __jsonToCsvExportSafe='';
 function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+// 扫描字符串外的数字字面量，识别会被 JavaScript 数值静默改写的风险值：
+// 超安全整数、上溢成 Infinity、下溢成 0（含普通极小小数与指数写法）。
+function __csvRiskyNumbers(raw){
+  var risky=[], seg='', i=0, n=raw.length, inStr=false, esc=false;
+  function flushSeg(){
+    if(seg){
+      var re=/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g, m;
+      while((m=re.exec(seg))!==null){
+        var lit=m[0], num=Number(lit);
+        var sig=lit.replace(/^-/,'').replace(/[eE].*$/,'').replace('.','').replace(/^0+/,'').replace(/0+$/,'');
+        var plainInt=!/[eE.]/.test(lit);
+        if(!isFinite(num)||(num===0&&sig)||(plainInt&&!Number.isSafeInteger(num))) risky.push(lit);
+      }
+      seg='';
+    }
+  }
+  for(;i<n;i++){
+    var c=raw[i];
+    if(inStr){
+      if(esc){esc=false;}else if(c==='\\'){esc=true;}else if(c==='"'){inStr=false;}
+      continue;
+    }
+    if(c==='"'){flushSeg();inStr=true;continue;}
+    seg+=c;
+  }
+  flushSeg();
+  return risky;
+}
 function copyOut(){
   var v=__jsonToCsvExportSafe||document.getElementById('output').value;
   if(!v){if(ToolBox.showToast)ToolBox.showToast(i18nText());return;}
@@ -316,6 +344,12 @@ function toCSV(){
         return;
       }
     }
+    var risky=__csvRiskyNumbers(raw);
+    if(risky.length){
+      document.getElementById('output').value='';__jsonToCsvExportSafe='';
+      out.innerHTML='<p style="color:var(--danger)">输入含 '+risky.length+' 个精度风险数值（'+escH(risky.slice(0,5).join('、'))+'）：为避免大整数舍入、上溢成 Infinity 或下溢成 0，未生成 CSV。请在下游按字符串保留原始数字。</p>';
+      return;
+    }
     var keys=[];
     data.forEach(function(o){
       Object.keys(o).forEach(function(k){if(keys.indexOf(k)===-1)keys.push(k);});
@@ -341,9 +375,10 @@ function toCSV(){
     }
     var lines=[keys.map(cell).join(',')];
     var linesSafe=[keys.map(cellExport).join(',')];
+    function own(o,k){return (o!=null&&Object.prototype.hasOwnProperty.call(o,k))?o[k]:'';}
     data.forEach(function(o){
-      lines.push(keys.map(function(k){return cell(o?o[k]:'');}).join(','));
-      linesSafe.push(keys.map(function(k){return cellExport(o?o[k]:'');}).join(','));
+      lines.push(keys.map(function(k){return cell(own(o,k));}).join(','));
+      linesSafe.push(keys.map(function(k){return cellExport(own(o,k));}).join(','));
     });
     var csv=lines.join('\n');
     __jsonToCsvExportSafe=linesSafe.join('\n');
@@ -353,13 +388,14 @@ function toCSV(){
 }
 function downloadCSV(){
   var csv=__jsonToCsvExportSafe||document.getElementById('output').value;
-  if(!csv){if(ToolBox.showToast)ToolBox.showToast(i18nText('toast.msg680'));return;}
+  if(!csv){if(ToolBox.showToast)ToolBox.showToast(i18nText('toast.msg680'));return false;}
   var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
   var a=document.createElement('a');
   a.href=URL.createObjectURL(blob);a.download='data.csv';
   document.body.appendChild(a);a.click();document.body.removeChild(a);
   URL.revokeObjectURL(a.href);
   if(ToolBox.showToast)ToolBox.showToast(i18nText('toast.msg144'));
+  return true;
 }
 
 var __json_to_csv_last=0,__json_to_csv_skip=false;
@@ -413,19 +449,9 @@ function __json_to_csvRender(keys,rk,en){
         TBKit.matrix.table('#json_to_csvTable',{head:head,rows:rows});
         TBKit.util.diffBox('#json_to_csvDiff');
         TBKit.history.mount('#json_to_csvHist',function(rec){
-            __json_to_csv_skip=true;
-            try{
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
-                    var e=document.getElementById(k);
-                    if(!e) continue;
-                    var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
-                }
-                toCSV();
-            }catch(e2){}
-            __json_to_csv_skip=false;
+            // 历史仅保存脱敏统计，不存 JSON/CSV 原文；点击历史不得用当前输入冒充历史结果。
+            var histMsg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'History stores sanitized stats only; the original JSON was not saved. Re-enter it to reconvert.':'历史为脱敏统计，未保存原文；如需重新转换请重新输入 JSON。';
+            if(ToolBox.showToast)ToolBox.showToast(histMsg);
         });
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){
@@ -483,10 +509,18 @@ function __json_to_csvExport(){
 }
 function __json_to_csvPresets(){
     if (typeof TBKit === 'undefined') return;
+    var box=document.getElementById('json_to_csvPresets');
+    if(!box||box.firstChild) return;
+    var sample='[{"name":"Apple","category":"Fruit","price":3.5,"tags":["red","sweet"]},{"name":"Banana","category":"Fruit","price":1.2,"tags":["yellow"]}]';
+    var btn=document.createElement('button');
+    btn.type='button';btn.className='btn';
+    btn.textContent=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Load sample':'载入示例数据';
+    btn.onclick=function(){document.getElementById('input').value=sample;toCSV();};
+    box.appendChild(btn);
 }
 var __json_to_csv_f0=(typeof downloadCSV==='function')?downloadCSV:null;
 if(__json_to_csv_f0){
-    downloadCSV=function(){ var __r=__json_to_csv_f0.apply(null,arguments); try{ __json_to_csvExtras(); }catch(e){} return __r; };
+    downloadCSV=function(){ var __r=__json_to_csv_f0.apply(null,arguments); if(__r!==false){ try{ __json_to_csvExtras(); }catch(e){} } return __r; };
 }
 function __json_to_csvBoot(){ try{ __json_to_csvPresets(); }catch(e){} try{ toCSV(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __json_to_csvBoot();
@@ -498,7 +532,7 @@ else document.addEventListener('DOMContentLoaded', __json_to_csvBoot);
 <script>/*TBKIT-INJECT-START*/
 (function(){
   var P={"res": ["result", "json_to_csvChart"], "tbl": ["json_to_csvTable"], "pre": ["json_to_csvPresets"], "his": ["json_to_csvHist"]};
-  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['历史统计','History stats'],pre:['示例','Sample'],his:['历史','History']};
   function tabify(){
     var bar=document.querySelector('.tbk-tabbar');
     if(!bar||!bar.querySelectorAll) return;

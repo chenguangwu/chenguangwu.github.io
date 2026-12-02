@@ -4721,6 +4721,32 @@ const CASES = [
     ref: "独立复算：① 有效 JSON ⇒ output.value 写入 CSV、__jsonToCsvExportSafe 同步；② 注入非法 `[NaN]` ⇒ JSON.parse 抛 SyntaxError，其 message 含 `[NaN]` 子串命中 NaN 防御分支，修复前该分支提前 return 且不清空 output.value/__jsonToCsvExportSafe ⇒ 旧 CSV 残留（复制/下载会误读旧数据）；修复后该分支在 return 前清空两处并改写结果区为「解析失败：…」。expect 取「解析失败」——仅在修复态出现（旧实现该分支显示通用告警、不含「解析失败」），属强判别。",
   },
   {
+    slug: "it/json-to-csv",
+    inputs: { input: '[{"a":9007199254740993,"b":1e400,"c":1e-400}]' },
+    clicks: ["toCSV()"],
+    expect: ["精度风险数值"],
+    ref: "卡104/105：超安全整数、上溢成 Infinity（1e400）、下溢成 0（1e-400）的数字必须在转换前被识别并拒绝输出；旧实现走 JSON.parse 数值，大整数静默舍入、极值变 Infinity/0 且 CSV 不保留原文。",
+  },
+  {
+    slug: "it/json-to-csv",
+    inputs: { input: '[{"toString":"a"},{}]' },
+    clicks: ["toCSV()"],
+    expect: ['""'],
+    ref: "卡106：缺失字段只取对象自身属性，空对象不得经原型链读到 toString 内置函数并写入 CSV；第二行 toString 单元格必须为空（空引号 `\"\"`），而非函数字符串。",
+  },
+  {
+    slug: "it/json-to-csv",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/json-to-csv.html','utf8');var noRefill=src.indexOf('getElementById(k)')<0;var succOnly=src.indexOf('if(__r!==false)')>=0;document.getElementById('__tbProbe').textContent='CSV107 '+(noRefill&&succOnly?'OK':'BAD');"],
+    expect: ["CSV107 OK"],
+    ref: "卡107：历史回调不得按记录键回填控件再用当前输入冒充历史结果；下载包装器仅在下载成功后记录统计，空输出/过期状态不写入「通过」历史。",
+  },
+  {
+    slug: "it/json-to-csv",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/json-to-csv.html','utf8');var preset=src.indexOf('json_to_csvPresets')>=0&&src.indexOf('Load sample')>=0;var renamed=src.indexOf('历史统计')>=0&&src.indexOf('数据表')<0;document.getElementById('__tbProbe').textContent='CSV108 '+(preset&&renamed?'OK':'BAD');"],
+    expect: ["CSV108 OK"],
+    ref: "卡108：空预设容器改为提供可载入的示例数据；原「数据表」标签实为历史统计渲染，已更名为「历史统计」，避免与当前转换预览混淆。",
+  },
+  {
     slug: "it/json-to-yaml",
     inputs: { input: '{"a":1}' },
     clicks: ["doYaml()"],
@@ -6499,6 +6525,26 @@ const CASES = [
   },
   {
     slug: "it/json-to-toml",
+    inputs: { input: '{"a":9007199254740993,"b":1e400,"c":1e-400}' },
+    clicks: ["doToml();var e=document.getElementById('err').textContent;document.getElementById('__tbProbe').textContent='TOMLRISK '+(e.indexOf('精度风险数值')>=0?'OK':'BAD:'+e);"],
+    expect: ["TOMLRISK OK"],
+    ref: "卡109/111：超安全整数、上溢 Infinity（1e400）、下溢成 0（1e-400）必须在转换前识别并拒绝输出；旧实现走 JSON.parse 数值，大整数静默舍入、极值变 Infinity/0 且 TOML 不保留原文。",
+  },
+  {
+    slug: "it/json-to-toml",
+    clicks: ["document.getElementById('input').value='{\"x\":\"'+String.fromCharCode(55296)+'\"}';doToml();var e=document.getElementById('err').textContent;document.getElementById('__tbProbe').textContent='TOMLSUR '+(e.indexOf('代理字符')>=0?'OK':'BAD:'+e);"],
+    expect: ["TOMLSUR OK"],
+    ref: "卡110：未配对 UTF-16 代理（孤立高代理 U+D800）不是有效 Unicode 标量，键名与字符串值都必须在输出前报错；旧实现用 JSON.stringify 输出 \\ud800 转义，生成非法 TOML。",
+  },
+  {
+    slug: "it/json-to-toml",
+    inputs: { input: '{"__proto__":1,"ok":2}' },
+    clicks: ["doToml();var t=String(document.getElementById('output').textContent);document.getElementById('__tbProbe').textContent='TOMLPROTO '+(t.indexOf('__proto__')>=0&&t.indexOf('ok = 2')>=0?'OK':'BAD:'+t);"],
+    expect: ["TOMLPROTO OK"],
+    ref: "卡113：特殊键 __proto__ 不得触发对象原型语义而丢失；收集容器用无原型映射、遍历只取自身属性，顶层与嵌套特殊键都须保留并写入 TOML。",
+  },
+  {
+    slug: "it/json-to-toml",
     inputs: { input: '{"a":1,"b":{"c":2}}' },
     clicks: ["doToml()"],
     expect: ["c = 2"],
@@ -6701,8 +6747,14 @@ const CASES = [
     slug: "it/json-to-code",
     inputs: { input: '{"user_name":1,"api-key":"x"}' },
     clicks: ["convert()"],
-    expect: ["userName: number", "apiKey: string", "原键: user_name"],
-    ref: "IT-N384：承诺「键名按目标语言惯例转换」，TS 字段转 camelCase 并注明原始键名（重命名后反序列化需映射）。修复前原样输出 user_name、api-key（后者根本不是合法 TS 字段名）。默认样例全是 camelCase 键 ⇒ 不产生「原键」注释。",
+    expect: ["user_name: number", "\"api-key\": string"],
+    ref: "卡115 回归：TS interface 必须保留原始 JSON 键；合法标识符裸写，含连字符等非标识符键用引号属性名（\"api-key\": string）。旧实现强转 camelCase（userName/apiKey），类型与运行时字段不一致；不再生成「原键」注释。",
+  },
+  {
+    slug: "it/json-to-code",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/json-to-code.html','utf8');var ok=h.indexOf('tsFieldType(obj[0], root)')>=0&&h.indexOf('tsFieldType(obj, root)')<0;document.getElementById('__tbProbe').textContent='JCDIM '+(ok?'OK':'BAD');"],
+    expect: ["JCDIM OK"],
+    ref: "卡116：根级二维数组只追加一层 []——toTS 非对象元素分支用 tsFieldType(obj[0], root)+'[]'；旧代码传整个 obj（内部已加 []）导致 number[][][] 三维错型。源码形态探针核验单维度修复在位。",
   },
   {
     slug: "it/json-to-code",
@@ -8247,6 +8299,14 @@ const CASES = [
     dumpIds: ["tsvOutput", "j2tStats"],
     expect: ["a l1l2", "行数： 1 列数： 1 字符数： 6"],
     ref: "同数据切 j2tNewline=remove ⇒ 换行被直接删除，输出 a l1l2（6 字符，行数/列数均 1）。与 br 例共同覆盖换行处理的两条分支。",
+  },
+  {
+    slug: "it/json-to-tsv",
+    inputs: { jsonInput: '[{"a":"x\\ry"}]', j2tNewline: "space" },
+    clicks: ["jsonToTsv()"],
+    dumpIds: ["tsvOutput"],
+    expect: ["a x y"],
+    ref: "卡114：单独 CR（\\r，既非 CRLF 也非 LF）必须与 LF/CRLF 统一替换；旧正则 /\\r?\\n/ 只吃 LF 与 CRLF，孤立回车残留在字段值里造成行结构歧义。",
   },
   {
     slug: "it/json-to-tsv",
@@ -10091,6 +10151,27 @@ const CASES = [
     "ref": "派生映射：根元素名 zzroot999 被写进生成的 XML（默认 root）。⚠ 原 expect zzroot999 为根名输入回显（零判别力）；此处与「✅ 转换成功」拼成同一条串，要求该名字确实出现在转换产物区而不只是输入框。默认态为 转换成功+root，不命中 ⇒ 无逃生（已双态实测）。"
   },
   {
+    slug: "it/json-to-xml",
+    inputs: { input: '{"x":"\\u0001"}' },
+    clicks: ["convert()"],
+    expect: ["XML 1.0 不允许"],
+    ref: "卡117：字符串含 XML 1.0 非法控制字符 U+0001 必须明确报错并拒绝生成非法 XML；旧实现把控制字符原样写进结果，标准解析器会拒绝。有效换行（LF/CR）与常规 Unicode 不受影响。",
+  },
+  {
+    slug: "it/json-to-xml",
+    inputs: { input: '{"items":[],"name":"A"}' },
+    clicks: ["convert();var o=document.getElementById('output').textContent;document.getElementById('__tbProbe').textContent='XMLEMPTY '+((o.indexOf('items')>=0&&o.indexOf('empty')>=0&&o.indexOf('true')>=0)?'OK':'BAD');"],
+    expect: ["XMLEMPTY OK"],
+    ref: "卡118：空数组必须保留为自闭合元素，与「字段缺失」区分；旧实现空数组映射空串、items 元素静默消失，页面仍提示转换成功。探针核验输出含 items 占位与 empty=true 标记。",
+  },
+  {
+    slug: "it/json-to-xml",
+    inputs: { input: '{"1ab":1,"_1ab":2}' },
+    clicks: ["convert();var e=document.getElementById('err').textContent;document.getElementById('__tbProbe').textContent='XMLCOLL '+(e.indexOf('冲突')>=0?'OK':'BAD');"],
+    expect: ["XMLCOLL OK"],
+    ref: "卡119：归一化后撞名的两个键（数字开头 1ab 与下划线开头 _1ab 都归一化为 _1ab）必须报错指出冲突；旧实现静默覆盖。原始键另记在 data-key 属性以支持还原。",
+  },
+  {
     "slug": "it/url-params",
     "clicks": ["var p=splitUrlParts('https://example.com/?a=1#top');document.getElementById('__tbProbe').textContent='HASHSPLIT '+((p.base==='https://example.com/'&&p.query==='a=1'&&p.hash==='#top')?'OK':'BAD '+p.base+'|'+p.query+'|'+p.hash);"],
     "expect": ["HASHSPLIT OK"],
@@ -10143,6 +10224,12 @@ const CASES = [
     "clicks": ["var u=document.getElementById('url'),o=document.getElementById('output');document.getElementById('len').value='6';document.getElementById('count').value='2';u.value='https://stable.example.org/p?q=1';generate();var a=String(o.innerHTML);generate();var b=String(o.innerHTML);u.value='https://other.example.org/p?q=1';generate();var c=String(o.innerHTML);document.getElementById('__tbProbe').textContent='STABLE '+(a===b&&a!==c&&a.indexOf('stable.example.org')<0?'HASH':'RAND');"],
     "expect": ["STABLE HASH"],
     "ref": "IT-N468：旧实现每次用 crypto.getRandomValues 抽字符，同一 URL 连点两次得到两组不同短码，短码与 URL 无任何函数关系。修复后 URL 内容参与 FNV-1a 哈希，同链同设置必得同一短码。探针显式设 len/count 避免 harness 里 range 默认值为空，连续生成两次比较 innerHTML，再换一条 URL 必须不同；a 不含原始 URL 排除回显。默认态不执行探针 ⇒ 零逃生。"
+  },
+  {
+    slug: "it/json-to-yaml",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/json-to-yaml.html','utf8');var dq=String.fromCharCode(34);var noTab=h.indexOf('value='+dq+'tab'+dq)<0;var fb=h.indexOf('tab')>=0&&h.indexOf('return')>=0;document.getElementById('__tbProbe').textContent='YAMLTAB '+((noTab&&fb)?'OK':'BAD');"],
+    expect: ["YAMLTAB OK"],
+    ref: "卡120：YAML 块结构缩进禁止 Tab，缩进下拉不得提供 Tab 选项；getIndent 即便收到旧 tab 值也回退为 2 空格。旧实现对嵌套对象生成 a:\n\tb: 1，标准 YAML 解析器拒绝。",
   },
   {
     "slug": "it/a1z26-cipher",
@@ -12687,14 +12774,12 @@ const CASES = [
   {
     "slug": "it/json-to-toml",
     "inputs": {
-      "input": "1\n2\n3",
+      "input": "[1,2]",
       "indent": "4"
     },
-    "expect": [
-      "com\" } }\n4\n✅ 转换成功",
-      "} }\n4\ntitle = "
-    ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"1\\n2\\n3\",\"indent\":\"4\"}，输出区含「com\" } }\n4\n✅ 转换成功」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。G06-S1 首屏自跑改变了元素创建序 ⇒ blob 字段序随之改变，expect 容忍新旧两种字段序；判别力不变。"
+    "clicks": ["doToml()"],
+    "expect": ["需要 JSON 对象"],
+    "ref": "卡112 回归：非法/非对象输入转换失败时必须清空上次 TOML 输出（不得残留旧结果供复制），错误区提示原因。旧实现失败不清输出，B 类弱用例曾依赖残留的默认样例片段命中。"
   },
   {
     "slug": "it/json-to-yaml",
