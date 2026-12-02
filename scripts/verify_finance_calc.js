@@ -3175,6 +3175,12 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，输出区含「abc123测试\nInput: abc123测试 ❌ 未找到匹配的货币 支持：I…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    slug: "finance/currency-lookup",
+    inputs: { input: '"><img src=x onerror=alert(1)>' },
+    expect: ["&lt;img src=x onerror=alert(1)&gt;"],
+    ref: "用户输入的引号/标签/事件属性必须转义为纯文本，不得拼入 data-zh 属性或 innerHTML 形成可执行 DOM；注入串以转义形态出现在输出区。",
+  },
+  {
     "slug": "finance/currency-symbol",
     "inputs": {
       "searchInput": "abc123测试"
