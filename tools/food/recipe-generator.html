@@ -579,6 +579,15 @@ function getAllRecipes(category, cuisine, difficulty, method) {
 }
 
 var __recipeLast = null;
+var __recipeFR={'½':0.5,'¼':0.25,'¾':0.75,'⅓':1/3,'⅔':2/3,'⅛':0.125,'⅜':0.375,'⅝':0.625,'⅞':0.875};
+var __recipeFoodUnits='g|克|kg|千克|ml|毫升|个|朵|根|块|只|片|勺|把|瓣|颗|粒|鸡蛋|eggs|tomatoes|tomato|mushrooms|peppers|chilies|cloves|scallions|anise|head|box|bowl|stick|onion|potato|potatoes|broccoli|cucumbers|carp|fish|salmon|tofu|rice|beans';
+function __recipeScaleQty(text, factor){
+  function qp(t){ if(__recipeFR[t]!=null) return __recipeFR[t]; if(t.indexOf('/')>=0){var p=t.split('/');return +p[0]/+p[1];} return +t; }
+  return String(text).replace(new RegExp('(\\d+(?:\\.\\d+)?|\\d+/\\d+|[½¼¾⅓⅔⅛⅜⅝⅞])\\s*('+__recipeFoodUnits+')','g'), function(m,n,u){
+    var q=qp(n); if(!isFinite(q)||q<=0) return m;
+    return (+(q*factor).toFixed(2)) + u;
+  });
+}
 function generate() {
   __recipeLast = null;
   const main = document.getElementById('mainIng').value.trim();
@@ -649,13 +658,7 @@ function generate() {
   const factor = servings / 2;
   const FR = {'½':0.5,'¼':0.25,'¾':0.75,'⅓':1/3,'⅔':2/3,'⅛':0.125,'⅜':0.375,'⅝':0.625,'⅞':0.875};
   function parseQ(t){ if(FR[t]!=null) return FR[t]; if(t.indexOf('/')>=0){const p=t.split('/');return +p[0]/+p[1];} return +t; }
-  const FOOD_UNITS = 'g|克|kg|千克|ml|毫升|个|朵|根|块|只|片|勺|把|瓣|颗|粒|鸡蛋|eggs|tomatoes|tomato|mushrooms|peppers|chilies|cloves|scallions|anise|head|box|bowl|stick|onion|potato|potatoes|broccoli|cucumbers|carp|fish|salmon|tofu|rice|beans';
-  function scaleQty(text){
-    return text.replace(new RegExp('(\\d+(?:\\.\\d+)?|\\d+/\\d+|[½¼¾⅓⅔⅛⅜⅝⅞])\\s*(' + FOOD_UNITS + ')','g'), function(m,n,u){
-      const q=parseQ(n); if(!isFinite(q)||q<=0) return m;
-      return (+(q*factor).toFixed(2)) + u;
-    });
-  }
+  function scaleQty(text){ return __recipeScaleQty(text, factor); }
   const out = document.getElementById('recipeOutput');
 
   const __h0=`
@@ -838,8 +841,9 @@ function __recipe_generatorExport(){
     rows.push([en?'Servings':'份数', __recipeLast.servings + (en?' servings':' 人份')]);
     rows.push([en?'Time':'耗时', __recipeLast.time + (en?' min':' 分钟')]);
     if(__recipeLast.tags&&__recipeLast.tags.length) rows.push([en?'Tags':'标签', __recipeLast.tags.join(' / ')]);
-    __recipeLast.ing.forEach(function(i){ rows.push([en?'Ingredient':'食材', i]); });
-    __recipeLast.steps.forEach(function(s,idx){ rows.push([(en?'Step ':'步骤 ')+(idx+1), s]); });
+    var __recipeFactor=(__recipeLast.servings||2)/2;
+    __recipeLast.ing.forEach(function(i){ rows.push([en?'Ingredient':'食材', __recipeScaleQty(i, __recipeFactor)]); });
+    __recipeLast.steps.forEach(function(s,idx){ rows.push([(en?'Step ':'步骤 ')+(idx+1), __recipeScaleQty(s, __recipeFactor)]); });
     try { TBKit.util.exportCsv('recipe-generator.csv', rows); } catch(e){}
 }
 function __recipe_generatorPresets(){
