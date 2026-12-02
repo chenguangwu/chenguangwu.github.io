@@ -1569,8 +1569,12 @@ const CASES = [
   { slug:"hydraulic/continuity-pipe", inputs:{"A1":"0.1","v1":"-2","A2":"0.2"}, expect:["-1.00 m/s","负值表示反向流"], ref:"入口流速 -2 m/s 为反向流，A1/A2=0.5 ⇒ v2=-1.00 m/s；旧实现 v1≥0 直接拒绝，符号规则不明确。" },
   { slug:"hydraulic/velocity-from-flow", inputs:{"Q":"0","A":"0.05"}, expect:["无定义（v=0）","0.00 m/s"], ref:"Q=0 是合法零流速，倒数 1/0 无定义；旧实现 1/max(0,1e-9)=1e9 显示巨大有限值。" },
   { slug:"hydraulic/velocity-from-flow", inputs:{"Q":"-0.1","A":"0.05"}, expect:["-2.00 m/s","-0.500000"], ref:"Q=-0.1 表示反向流，v=-2.00 m/s，1/v=-0.500000；旧实现拒绝负流量。" },
-  { slug:"hydraulic/lifespan", inputs:{"p":"21","t":"-40","v":"0.5","medium":"phosphate","pos":"rod"}, expect:["超出所选材料","无确定推荐"], ref:"磷酸酯介质选 FKM，但 -40℃ 低于其 -20℃ 下限；旧实现只查上限，仍给出确定材料。修复后标越界且不输出确定选型。" }
-];;;;;;;;;;
+  { slug:"hydraulic/lifespan", inputs:{"p":"21","t":"-40","v":"0.5","medium":"phosphate","pos":"rod"}, expect:["超出所选材料","无确定推荐"], ref:"磷酸酯介质选 FKM，但 -40℃ 低于其 -20℃ 下限；旧实现只查上限，仍给出确定材料。修复后标越界且不输出确定选型。" },
+  { slug:"hydraulic/spillway-calc", inputs:{"L":"20","H":"3","m":"0.49","eps":"0.95","sig":"1"}, expect:["按堰上水头估算的参考流速","不是断面平均流速"], ref:"Q/(L·H) 中 H 是堰上水头而非堰顶实际水深，不能称断面平均流速；修复后明确为参考比值，并提示实际平均流速需另测水深与面积。" },
+  { slug:"hydraulic/gear-1", inputs:{"q":"60","p":"30","n":"1500","etv":"0.95","etm":"0.9"}, expect:["柱塞泵（初选倾向）","不作排他结论"], ref:"p=30 MPa 只能给出初选倾向，不能断言必须用柱塞泵；默认 p=16 同样命中初选倾向，故用 30 与提示语组合判别。" },
+  { slug:"hydraulic/analysis-frequency", inputs:{"data":"100,200,300,400,500","T":"100"}, expect:["不计算洪量或洪水过程线","样本不足 30 年"], ref:"简介须说明仅估洪峰、不估洪量/过程线；旧中文简介只有「设计洪水」，英文却承诺 volume。" },
+  { slug:"hydraulic/calc-speed-itinerary", inputs:{"d":"100","r":"50","p":"10","q":"30","eff":"0.9","s":"200"}, expect:["÷1000","70.7"], ref:"F1=10×10⁶×π×0.1²/4×0.9÷1000≈70.69 kN；公式说明必须写出 ÷1000，否则 p×10⁶·A·η 的 N 会被误读为 kN。" }
+];;;;;;;;;;;
 
 // ---------------------------------------------------------------- main
 async function main() {
