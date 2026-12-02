@@ -170,7 +170,7 @@
         </select>
       </label>
 <label style="font-size:13px;">地区
-        <select id="regionSel">
+        <select id="regionSel" onchange="start()">
           <option value="all">全部地区</option><option value="亚洲">亚洲</option><option value="欧洲">欧洲</option>
           <option value="美洲">美洲</option><option value="非洲">非洲</option><option value="大洋洲">大洋洲</option>
         </select>
@@ -327,6 +327,7 @@ function reset(){
   gameToken++;
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
   locked=false;
+  cur=null;queue=[];qNo=0;wrongList=[];
   document.getElementById('qNo').textContent='0';
   document.getElementById('score').textContent='0';
   totalQ=getCount();
@@ -362,6 +363,7 @@ function next(){
   curOpts.forEach(o=>{
     const b=document.createElement('button');
     b.className='opt';
+    b._opt=o;
     b.textContent=CP(o);
     b.onclick=()=>choose(o,b);
     opEl.appendChild(b);
@@ -402,13 +404,14 @@ function timeout(){
   locked=true;
   const opts=document.querySelectorAll('.opt');
   opts.forEach(b=>b.onclick=null);
-  opts.forEach(b=>{if(b.textContent===cur.cap)b.classList.add('correct');});
+  opts.forEach(b=>{if(b._opt===cur)b.classList.add('correct');});
   wrongList.push({c:cur,chosen:null});
   document.getElementById('output').textContent=L('⏱ 超时，正确答案是 '+CP(cur),'⏱ Time up. The correct answer is '+CP(cur));
   scheduleNext();
 }
 function choose(o,el){
   if(locked) return;
+  if(timerDeadline && Date.now()>timerDeadline){ timeout(); return; }
   locked=true;
   clearInterval(timerId); timerDeadline=0;
   const opts=document.querySelectorAll('.opt');
@@ -418,7 +421,7 @@ function choose(o,el){
     score++;
   }else{
     el.classList.add('wrong');
-    opts.forEach(b=>{if(b.textContent===cur.cap)b.classList.add('correct');});
+    opts.forEach(b=>{if(b._opt===cur)b.classList.add('correct');});
     wrongList.push({c:cur,chosen:CP(o)});
   }
   document.getElementById('score').textContent=score;
@@ -437,6 +440,7 @@ function finish(){
     wrongHtml+='</div>';
   }
   document.getElementById('output').innerHTML=`<p>${L('得分','Score')}：${score}/${queue.length}（${Math.round(score/queue.length*100)}%）</p>`+wrongHtml;
+  cur=null;queue=[];
 }
 function relabelCurrent(){
   if(!cur || !queue || qNo>queue.length) return;

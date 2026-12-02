@@ -351,6 +351,9 @@ function start(m){
   if(mode==='wrong'){
     const wb=[...new Set(getWrongBank())].map(n=>data.find(d=>d.name===n)).filter(Boolean);
     if(wb.length===0){
+      clearTimerDisplay();
+      queue=[];cur=null;qNo=0;
+      var qte=document.getElementById('qTotal');if(qte)qte.textContent='—';
       document.getElementById('flag').textContent='📭';
       say('错题本还是空的，先去普通模式练几题吧','Your review bank is empty. Practice some questions in normal mode first.');
       return;
@@ -397,7 +400,7 @@ function next(){
     if(!opts.includes(r))opts.push(r);
   }
   opts=__fisherYates(opts);
-  const opEl=document.getElementById('options');
+  var opEl=document.getElementById('options');
   opEl.innerHTML='';
   opts.forEach(o=>{
     const b=document.createElement('button');
@@ -406,6 +409,8 @@ function next(){
     b.onclick=()=>choose(o,b);
     opEl.appendChild(b);
   });
+  var rb2=document.getElementById('removeWrongBtn');if(rb2)rb2.style.display=(mode==='wrong')?'inline-block':'none';
+  refreshWrongCount();
   say('选择一个答案','Choose one answer.');
   startTimer();
 }
@@ -481,12 +486,13 @@ function scheduleNext(){
 }
 function onTimeout(){
   const opts=document.querySelectorAll('.opt');
-  opts.forEach(b=>{b.onclick=null;b.disabled=true;if(b.textContent===cur.name)b.classList.add('correct');});
+  opts.forEach(b=>{b.onclick=null;b.disabled=true;if(b.dataset.name===cur.name)b.classList.add('correct');});
   addWrong(cur.name);
   say('⏰ 时间到！正确答案：'+cur.name,'⏰ Time is up! Correct answer: '+DN(cur));
   scheduleNext();
 }
 function choose(o,el){
+  if(timerDeadline && Date.now()>timerDeadline){ onTimeout(); return; }
   stopTimer();
   const opts=document.querySelectorAll('.opt');
   opts.forEach(b=>{b.onclick=null;b.disabled=true;});
@@ -501,7 +507,7 @@ function choose(o,el){
     }
   }else{
     el.classList.add('wrong');
-    opts.forEach(b=>{if(b.textContent===cur.name)b.classList.add('correct');});
+    opts.forEach(b=>{if(b.dataset.name===cur.name)b.classList.add('correct');});
     addWrong(cur.name);
   }
   document.getElementById('score').textContent=score;
