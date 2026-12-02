@@ -261,7 +261,7 @@ function calc(save){
       '<div class="data-card"><div class="num">'+perTon.toFixed(2)+'</div><div class="label">每吨鱼日投喂（kg）</div></div>'+
       '<div class="data-card"><div class="num" style="font-size:1.05em;">'+pellet+'</div><div class="label">建议饲料粒径</div></div>'+
       '</div>'+
-      '<p style="margin-top:10px;font-size:13px;color:var(--text-muted);">存塘总量未填写，因此未折算每日总投喂量与每餐量；补填存塘总量后可得到 kg 结果。投喂率为品种通用经验估算，需结合实测采食、水质与天气调整，不适用于冷水鱼或特殊品种。</p>';
+      '<p style="margin-top:10px;font-size:13px;color:var(--text-muted);">存塘总量未填写，因此未折算每日总投喂量与每餐量；补填存塘总量后可得到 kg 结果。投喂率为品种通用经验估算，需结合实测采食、水质与天气调整，不适用于冷水鱼或特殊品种。'+(iv.temp<10?'<br><strong style="color:var(--danger,#B91C1C);">水温低于 10℃：多数温水性鱼类已停食，不建议按公式投喂。</strong>':(iv.temp<15?'<br><strong style="color:var(--danger,#B91C1C);">10–15℃ 摄食显著减弱，仅按现场摄食少量试投，不建议按公式足量投喂。</strong>':''))+'</p>';
     if(save===true) saveHistory();
     return;
   }
@@ -320,7 +320,7 @@ function saveHistory(){
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
     var sel=document.getElementById('species');
-    var item={weight:getNum('weight'),temp:getNum('temp'),species:sel.value,speciesText:sel.options[sel.selectedIndex].text,biomass:getNum('biomass'),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={weight:getNum('weight'),temp:getNum('temp'),species:sel.value,speciesText:sel.options[sel.selectedIndex].text,biomass:getNum('biomass'),biomassRaw:document.getElementById('biomass').value.trim(),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -336,7 +336,7 @@ function renderHistory(){
     var html='<div class="history-list">';
     list.forEach(function(h,idx){
       html+='<div class="history-item" data-idx="'+idx+'">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">'+h.weight+'g / '+h.temp+'°C / '+ToolBox.escHtml(h.speciesText||'四大家鱼')+' / '+h.biomass+'kg</div></div>'+
+        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">'+h.weight+'g / '+h.temp+'°C / '+ToolBox.escHtml(h.speciesText||'四大家鱼')+' / '+((h.biomassRaw===''||h.biomassRaw==null)?'未填写':h.biomass+'kg')+'</div></div>'+
         '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
     });
     html+='</div>';
@@ -355,7 +355,8 @@ function restoreHistory(idx){
       var legacy={'1.0':'grass','1.1':'tilapia','0.9':'bass','1.2':'shrimp'};
       document.getElementById('species').value=legacy[h.species]||'grass';
     }
-    document.getElementById('biomass').value=h.biomass;
+    if('biomassRaw' in h)document.getElementById('biomass').value=h.biomassRaw;
+    else document.getElementById('biomass').value=h.biomass;
     calc();
     ToolBox.showToast(i18nText('toast.history_restored'),'info');
   }catch(e){}
