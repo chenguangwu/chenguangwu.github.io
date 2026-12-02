@@ -1744,6 +1744,36 @@ const CASES = [
     expect: ["BIEEMR OK"],
     ref: "英文病历必须列出每项实际选项与分值，使用英文选项文本；旧实现只给英文项目名或混入中文。"
   },
+  {
+    slug: "clinical-nursing/barthel-index",
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},exportTable:function(){}},chart:{}};scores={eating:10,bathing:5,grooming:5,dressing:10,bowels:10,bladder:10,toilet:10,transfer:15,walking:15,stairs:10};calc();var l=document.getElementById('totalLabel').textContent,d=document.getElementById('totalDesc').textContent;document.getElementById('result').innerHTML+='<div>BIENG '+((l.indexOf('Independent')>=0&&d.indexOf('Fully independent')>=0&&!/完全自理|患者日常生活/.test(l+d))?'OK':'BAD '+l+'/'+d)+'</div>';"],
+    expect: ["BIENG OK"],
+    ref: "英文动态结果：总分与等级说明按当前语言输出英文，不得在英文界面显示“完全自理”及中文说明。"
+  },
+  {
+    slug: "clinical-nursing/barthel-index",
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},exportTable:function(){}},chart:{}};scores={eating:10,bathing:5,grooming:5,dressing:10,bowels:10,bladder:10,toilet:10,transfer:15,walking:15,stairs:10};calc();var note=window.__EMR_NOTE||'';document.getElementById('result').innerHTML+='<div>BIEMREN '+((note.indexOf('Feeding')>=0&&note.indexOf('Independent (10 pts)')>=0)?'OK':'BAD '+note.slice(0,120))+'</div>';"],
+    expect: ["BIEMREN OK"],
+    ref: "英文病历必须同时列出英文项目名、实际英文选项与分值，例如“Feeding: Independent (10 pts)”；旧实现缺项目名。"
+  },
+  {
+    slug: "clinical-nursing/barthel-index",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/barthel-index.html','utf8');var ok=(h.indexOf('所有ADL完全依赖他人')<0&&h.indexOf('不等于每项完全依赖')>=0);document.getElementById('result').innerHTML+='<div>BIINFO '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["BIINFO OK"],
+    ref: "分级说明不得把 0–20 分写成所有 ADL 完全依赖；应与动态结果一致，说明非零分不代表每项为零。"
+  },
+  {
+    slug: "clinical-nursing/barthel-index",
+    clicks: ["try{localStorage.removeItem('__tbn_barthel');}catch(e){};var vals={eating:10,bathing:5,grooming:5,dressing:10,bowels:10,bladder:10,toilet:10,transfer:15,walking:15,stairs:10};for(var k in vals)selectScore(k,vals[k]);var tag=document.getElementById('biPatientTag');tag.value='P-A';saveAssessment();tag.value='P-B';saveAssessment();var all=__tbnHist();var ok=all.length===2&&all[0].p==='P-A'&&all[1].p==='P-B';document.getElementById('result').innerHTML+='<div>BITAG '+((ok)?'OK':'BAD '+JSON.stringify(all))+'</div>';"],
+    expect: ["BITAG OK"],
+    ref: "不同评估对象代号必须分开保存并隔离趋势；旧实现所有患者共用同一趋势键。"
+  },
+  {
+    slug: "clinical-nursing/barthel-index",
+    clicks: ["try{localStorage.removeItem('__tbn_barthel');}catch(e){};var vals={eating:10,bathing:5,grooming:5,dressing:10,bowels:10,bladder:10,toilet:10,transfer:15,walking:15,stairs:10};for(var k in vals)selectScore(k,vals[k]);saveAssessment();var cap='';var old=ToolBox.showToast;ToolBox.showToast=function(t){cap=t;};var oldR=localStorage.removeItem;localStorage.removeItem=function(){throw new Error('blocked');};clearTrend();localStorage.removeItem=oldR;ToolBox.showToast=old;var left=__tbnHist().length;document.getElementById('result').innerHTML+='<div>BICLEARFAIL '+((left>=1&&/清除失败/.test(cap))?'OK':'BAD '+left+'/'+cap)+'</div>';"],
+    expect: ["BICLEARFAIL OK"],
+    ref: "清除失败必须如实提示，不能仍报告已清除；旧实现吞掉异常后固定成功。"
+  },
 
   {
     slug: "clinical-nursing/calc-rater-risk",
