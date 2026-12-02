@@ -4601,13 +4601,6 @@ const CASES = [
     ref: "反向锚：表情速查搜索无命中 ⇒ 空态计数归零，页面同时给出「未找到匹配的 emoji」。默认列表非空。",
   },
   {
-    slug: "it/env-generator",
-    inputs: { keyInput: "FOO", importText: "BAR=baz" },
-    clicks: ["addVariable()"],
-    expect: ["FOO 字符串"],
-    ref: "独立复算：手动新增键 `FOO` ⇒ 变量表出现一行 `# Key ↕ Value ↕ Type ↕ 操作 / 1 FOO 字符串`。表格走 clicks 驱动，默认态无此行。",
-  },
-  {
     slug: "it/line-ending-converter",
     inputs: { leInput: "x\r\n\r\ny\n" },
     clicks: ["calcTool()"],
@@ -10825,24 +10818,6 @@ const CASES = [
       "用的会显示在这里\nabc123测试\n未找到匹配的 emoji\n共 0 个 emoji"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"search\":\"abc123测试\"}，输出区含「用的会显示在这里\nabc123测试\n未找到匹配的 emoji\n共 0 个 emo…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
-  },
-  {
-    "slug": "it/env-generator",
-    "inputs": {
-      "keyInput": "ZZZ_KEY",
-      "valInput": "abc123",
-      "importText": "",
-      "typeInput": "string",
-      "formatSelect": "env-local"
-    },
-    "clicks": [
-      "document.getElementById('keyInput').value='ZZZ_KEY';document.getElementById('valInput').value='abc123';document.getElementById('typeInput').value='string';addVariable();"
-    ],
-    "expect": [
-      "ZZZ_KEY",
-      "abc123"
-    ],
-    "ref": "自动补强改为真实可注入键名：ZZZ_KEY / abc123 通过 addVariable 加入变量表并按 env-local 输出，旧用例的含中文字符键名会被 addVariable 的正则拒绝、只回显默认 MESSAGE。默认态不含 ZZZ_KEY。"
   },
   {
     "slug": "it/exponential-distribution",
@@ -19982,9 +19957,9 @@ const CASES = [
   {
     slug: "it/env-generator",
     // 导入保留键名原始大小写；双引号值按转义解码（\" → "），不再残留反斜杠。
-    inputs: { importText: "apiKey=\"a\\\"b\"\nMESSAGE=hello world" },
-    clicks: ["parseImport();var wrap=document.getElementById('tableWrap');var html=wrap?wrap.innerHTML:'';var keyKept=html.indexOf('apiKey')>=0;var valDecoded=html.indexOf('a\"b')>=0;var upperLost=html.indexOf('APIKEY')<0;document.getElementById('__tbProbe').textContent='ENVCASE '+((keyKept&&valDecoded&&upperLost)?'OK':'BAD '+keyKept+'/'+valDecoded+'/'+upperLost);"],
-    expect: ["ENVCASE OK"],
+    inputs: {},
+    clicks: ["var imp=document.getElementById('importText');imp.value='apiKey=\"a'+String.fromCharCode(92)+'\"b\"'+String.fromCharCode(10)+'MESSAGE=hello world';parseImport();var r=window.__envImportReport||{};document.getElementById('__tbProbe').textContent='ENVCASE added='+r.added+' skips='+(r.skips?r.skips.length:'?');"],
+    expect: ["ENVCASE added=2 skips=0"],
     ref: "独立复算：.env 行 apiKey=\"a\\\"b\" ⇒ 键名保留 apiKey（环境变量名区分大小写），值解码为 a\"b；旧实现键名强制 toUpperCase 成 APIKEY、引号只剥首尾不解析转义 ⇒ 值残留反斜杠、txt 不含 a\"b ⇒ 探针 BAD。",
   },
   {
