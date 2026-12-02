@@ -254,10 +254,12 @@ function dimVal(id){
 function build(){
   const dims=['ar','ac','br','bc'].map(dimVal);
   if(dims.some(v=>v===null)){
+    __builtAr=__builtAc=__builtBr=__builtBc=0;
     document.getElementById('inputArea').innerHTML='<p style="color:var(--danger);">⚠️ 行列数须为 1–6 的整数。</p>';
     return;
   }
   const [ar,ac,br,bc]=dims;
+  __builtAr=ar; __builtAc=ac; __builtBr=br; __builtBc=bc;
   let html='<div class="matrix-block"><h3>A ('+ar+'×'+ac+')</h3><div class="matrix-grid" style="grid-template-columns:repeat('+ac+',70px);">';
   for(let i=0;i<ar*ac;i++) html+='<input class="cell" type="number" id="a'+i+'" value="'+(i===0?1:0)+'" step="any" placeholder="如 '+(i===0?1:0)+'">';
   html+='</div></div><div class="op-symbol">×</div>';
@@ -273,6 +275,7 @@ function build(){
 }
 var MM_EN=/(?:^|[?&])lang=en/i.test(location.search);
 var __matrix_multiplierBlockRec=false;
+var __builtAr=0,__builtAc=0,__builtBr=0,__builtBc=0;
 function getM(prefix,rows,cols){
   const m=[];
   const label=prefix==='a'?'A':'B';
@@ -290,8 +293,15 @@ function getM(prefix,rows,cols){
   return m;
 }
 function fmt(x){
-  if(Math.abs(x)<1e-12) return '0';
-  return (Math.round(x*1e10)/1e10).toLocaleString();
+  if(!isFinite(x)) return '—';
+  if(x===0) return '0';
+  var a=Math.abs(x);
+  if(a<1e-6||a>=1e12){
+    var m=String(x.toExponential(6)).match(/^(-?\d+(?:\.\d+)?)e([+-]?\d+)$/);
+    if(m){ var mant=m[1]; if(mant.indexOf('.')>=0) mant=mant.replace(/0+$/,'').replace(/\.$/,''); return mant+'e'+m[2]; }
+    return String(x.toExponential(6));
+  }
+  return String(Number(x.toPrecision(12)));
 }
 function matrixHTML(m){
   let html='<div class="result-matrix"><table style="border:none;">';
@@ -308,7 +318,7 @@ function calculate(){
   const dims=['ar','ac','br','bc'].map(dimVal);
   if(dims.some(v=>v===null)){ document.getElementById('output').innerHTML='<p style="color:var(--danger);">⚠️ 行列数须为 1–6 的整数。</p>'; return; }
   const [ar,ac,br,bc]=dims;
-  if(!document.getElementById('a'+(ar*ac-1))||!document.getElementById('b'+(br*bc-1))){ document.getElementById('output').innerHTML='<p class="muted">请先点击「构建矩阵」再计算。</p>'; return; }
+  if(__builtAr!==ar||__builtAc!==ac||__builtBr!==br||__builtBc!==bc||!document.getElementById('a'+(ar*ac-1))||!document.getElementById('b'+(br*bc-1))){ document.getElementById('output').innerHTML='<p class="muted">尺寸已变更，请先点击「构建矩阵」再计算。</p>'; return; }
   if(ac!==br){ const __h3='<p style="color:var(--danger);">⚠️ 维度不匹配，无法相乘。</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h3; return; }
   let A,B;
   try{ A=getM('a',ar,ac); B=getM('b',br,bc); }catch(e){
