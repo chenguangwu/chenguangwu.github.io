@@ -4515,6 +4515,18 @@ const CASES = [
     ref: "搜索结果变化后，已不在当前网格中的旧详情应被清空，避免查询 65 仍挂着 66 的详情；历史快照同时记录 selectedCode，恢复时重新选中对应码位。",
   },
   {
+    slug: "it/ascii-table",
+    clicks: ["var g=document.getElementById('grid');function has(c){return g.innerHTML.indexOf('>'+c+'<')>=0;}document.getElementById('search').value='A';render();var up65=has(65),up97=has(97);document.getElementById('search').value='a';render();var lo97=has(97),lo65=has(65);document.getElementById('search').value=' ';render();var sp32=has(32);document.getElementById('__tbProbe').textContent='CASE '+(up65&&!up97&&lo97&&!lo65&&sp32?'OK':'BAD up65='+up65+' up97='+up97+' lo97='+lo97+' lo65='+lo65+' sp32='+sp32);"],
+    expect: ["CASE OK"],
+    ref: "字符搜索保留大小写：A 只命中 65 不命中 97，a 只命中 97 不命中 65；空格作为有效字符命中码位 32，不被 trim 当作空条件显示全部。",
+  },
+  {
+    slug: "it/ascii-table",
+    clicks: ["showDetail(128);var d=document.getElementById('detail').innerHTML;document.getElementById('__tbProbe').textContent='C1NOTE '+((d.indexOf('C1')>=0&&d.indexOf('兼容规则')>=0&&d.indexOf('U+0080')>=0)?'OK':'BAD');"],
+    expect: ["C1NOTE OK"],
+    ref: "C1 控制字符（128–159）详情须提示 HTML 数字字符引用按兼容规则可能映射到其他字符，并非无损对应 U+0080 等控制码位；可打印字符不挂该提示。",
+  },
+  {
     slug: "it/ascii-tree-generator",
     inputs: { paths: "src/\na.js\nb.js\nlib/util.js" },
     clicks: ["build()"],

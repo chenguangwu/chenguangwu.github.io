@@ -210,6 +210,12 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
 },
 {
   "slug": "clinical-lab/convert-glucose-1",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/convert-glucose-1.html','utf8');var ok=h.indexOf('return t.slice(0,80)')<0&&h.indexOf('计算有效')>=0&&h.indexOf(\"raw+' %'\")>=0&&h.indexOf('不能用于诊断')>=0;document.getElementById('__tbProbe').textContent='GLUHIST '+(ok?'OK':'BAD');"],
+  "expect": ["GLUHIST OK"],
+  "ref": "历史结果不再截断前 80 字；结论列区分「计算有效/输入无效」而非通过/未通过；CSV 保留原始 HbA1c 精度并附估算限制与适用条件免责说明。"
+},
+{
+  "slug": "clinical-lab/convert-glucose-1",
   "inputs": {
     "a1c": "5.5"
   },
@@ -370,6 +376,19 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/hba1c-converter.html','utf8');var ok=h.indexOf('setMonth')<0&&h.indexOf('id=\"testDate\"')<0&&h.indexOf('建议复查间隔')>=0;document.getElementById('__tbProbe').textContent='A1CDATE '+(ok?'OK':'BAD');"],
   "expect": ["A1CDATE OK"],
   "ref": "复查日期移除：不再按 12/6/3 个月用 setMonth 推算确定日期，也不再保留检查日期输入框；只给参考间隔，并注明是否复查及间隔由医生结合诊断、治疗变化与个体目标确定。"
+},
+{
+  "slug": "clinical-lab/hba1c-converter",
+  "inputs": { "val1": "8.0" },
+  "clicks": ["setMode('glu');convert();"],
+  "expect": ["估算 HbA1c", "（估算）", "不能替代化验结果"],
+  "ref": "血糖反算 HbA1c 为估算值：eAG 8.0 mmol/L → HbA1c≈6.6%；结果须标注「估算」并附不能替代化验结果的免责说明，stat 切点判定加「（估算）」，不得直接给诊断/达标结论。"
+},
+{
+  "slug": "clinical-lab/hba1c-converter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/hba1c-converter.html','utf8');var ok=h.indexOf('if(m!==undefined) mode=m')>=0&&h.indexOf('糖尿病·达标')<0&&h.indexOf(\"document.getElementById('val1').value='';\")>=0;document.getElementById('__tbProbe').textContent='A1CFIX '+(ok?'OK':'BAD');"],
+  "expect": ["A1CFIX OK"],
+  "ref": "回放历史无参 setMode 不改写已恢复模式；清空右侧输入时同步清空左侧反算值；标尺档位去除「糖尿病·达标」诊断达标措辞。"
 },
 {
   "slug": "clinical-lab/pcr-ct-interpretation",
