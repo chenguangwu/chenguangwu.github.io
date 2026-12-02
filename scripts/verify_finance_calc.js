@@ -595,20 +595,20 @@ const CASES = [
   {
     slug: "finance/npi-validator",
     inputs: { input: "1234567893" },
-    expect: ["输入： 1234567893 校验算法： Luhn（前缀 80840） 校验和： ✅ 通过 ✅ NPI 号码有效"],
-    ref: "F-N210 号段修正后首位 1 为合法段，不再有「通常不以 0 或 1 开头」误导提示；80840+1234567893 过 Luhn ⇒ ✅ 有效。expect 取带输入号的完整串（默认预填 4234567897 首位 4 修复后判未分配号段，不命中）⇒ 强判别。",
+    expect: ["校验和： ✅ 通过 ✅ 格式及校验和检查通过（离线检查，不能核实号码是否已分配"],
+    ref: "F-N210 号段修正后首位 1 为合法段；80840+1234567893 过 Luhn ⇒ 仅称格式及校验和通过，不称号码有效。expect 取带输入号的完整串（默认预填 4234567897 首位 4 修复后判未分配号段，不命中）⇒ 强判别。",
   },
   {
     slug: "finance/npi-validator",
     inputs: { input: "2234567891" },
-    expect: ["校验和： ✅ 通过 ✅ NPI 号码有效"],
-    ref: "CMS 已发行号段 2，80840 + 2234567891 通过 Luhn。",
+    expect: ["校验和： ✅ 通过 ✅ 格式及校验和检查通过（离线检查"],
+    ref: "CMS 已发行号段 2，80840 + 2234567891 通过 Luhn；结论限定为离线格式及校验和检查通过。",
   },
   {
     slug: "finance/npi-validator",
     inputs: { input: "5234567893" },
-    expect: ["首位 5 为未分配号段（CMS 已发行号段首位为 1 或 2），号码无效"],
-    ref: "F-N210 号段写反：首位 5 属未分配段，旧实现仅 Luhn 通过后判「✅ 有效」，修复后直接 ❌。expect 带首位 5（默认预填首位 4 不命中）⇒ 强判别。",
+    expect: ["首位 5 落在离线规则的未分配号段（CMS 已发行号段首位为 1 或 2）"],
+    ref: "F-N210 号段写反：首位 5 属未分配段；离线号段提示不确认分配、身份或注册状态。expect 带首位 5（默认预填首位 4 不命中）⇒ 强判别。",
   },
   {
     slug: "finance/aadhaar-validator",
@@ -702,6 +702,12 @@ const CASES = [
     inputs: { cost: "100000", value: "-50000", years: "5" },
     expect: ["亏损超过本金，无法按复利年化"],
     ref: "F-N75 倒亏：ROI = −150% ⇒ 1+roi<0，旧实现年化同样显示 0.00%；修复后拒绝伪零回报。默认 ROI 50% ⇒ 两条均不命中。",
+  },
+  {
+    slug: "finance/calc-5",
+    inputs: { cost: "100", value: "300", extra: "100", years: "" },
+    expect: ["50.00%", "100.00", "总投入 200.00 元"],
+    ref: "口径复核：其他成本按追加投入计入总投入，总投入 = 100+100 = 200，净收益 = 300−200 = 100，ROI = 100/200 = 50%（旧口径分母仅 100 会误算为 100%）。未填年限 ⇒ 年化不输出。",
   },
   {
     slug: "finance/break-even-calculator",
@@ -1207,8 +1213,8 @@ const CASES = [
   {
     slug: "finance/npi-validator",
     inputs: { input: "1234567890" },
-    expect: ["❌ 校验和失败，NPI 无效"],
-    ref: "美国 NPI 反例：80840 + 1234567890 的 Luhn 加权和 mod 10 ≠ 0 ⇒ 页面如实报「❌ 校验和失败，NPI 无效」。默认预填 4234567897 为有效号（Luhn 通过）⇒ 默认态显示「✅ 通过」，绝不出现失败串（与上一例正例互为镜像）。替代原「✅ 通过」通用串（预填后恒命中 ⇒ 逃生）。",
+    expect: ["❌ 校验和未通过（离线格式检查，不代表提供者真实状态）"],
+    ref: "美国 NPI 反例：80840 + 1234567890 的 Luhn 加权和 mod 10 ≠ 0 ⇒ 页面如实报校验和未通过。默认预填 4234567897 为有效号（Luhn 通过）⇒ 默认态显示「✅ 通过」，绝不出现失败串（与上一例正例互为镜像）。",
   },
   {
     slug: "finance/loan-amortization",
@@ -1536,16 +1542,16 @@ const CASES = [
   {
     slug: "finance/meid-validator",
     inputs: { input: "A0000012345679" },
-    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='MEIDFIX '+document.getElementById('input').value+' '+((h.indexOf('⚠ 仅格式通过，未提供校验位，无法完成校验')>=0&&h.indexOf('十进制表示： 045035996579124857（同一 MEID）')>=0&&h.indexOf('校验算法： 参考 Luhn Base16（非标准，仅供格式自检）')>=0)?'OK':'BAD');"],
+    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='MEIDFIX '+document.getElementById('input').value+' '+((h.indexOf('⚠ 仅格式通过，未提供校验位，无法完成校验')>=0&&h.indexOf('十进制表示： 268435457803430009（同一 MEID）')>=0&&h.indexOf('校验算法： 参考 Luhn Base16（非标准，仅供格式自检）')>=0)?'OK':'BAD');"],
     expect: ["MEIDFIX A0000012345679 OK"],
-    ref: "F-N207 三合一锁：14 位 hex 缺校验位时旧实现一律 ✅，且无 hex↔dec 换算、算法自称 Luhn-like；修复后必须同时给出「无法完成校验」、十进制等价 045035996579124857 与非标准算法标注。输入号绑定避免静态逃生。",
+    ref: "F-N207 三合一锁：14 位 hex 缺校验位时旧实现一律 ✅，且无 hex↔dec 换算、算法自称 Luhn-like；修复后必须同时给出「无法完成校验」、分段十进制等价 268435457803430009（制造商码 A0000012→2684354578、序列号 345679→03430009）与非标准算法标注。输入号绑定避免静态逃生。",
   },
   {
     slug: "finance/meid-validator",
-    inputs: { input: "045035996579124856" },
-    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='MEIDDEC '+document.getElementById('input').value+' '+(h.indexOf('十六进制表示： A0000012345678（同一 MEID）')>=0?'OK':'BAD');"],
-    expect: ["MEIDDEC 045035996579124856 OK"],
-    ref: "F-N207 十进制→十六进制互证：BigInt('045035996579124856').toString(16) 补零为 A0000012345678，页面必须展示同一 MEID 的十六进制表示；旧实现无任何换算行 ⇒ 探针 BAD。输入号绑定避免静态逃生。",
+    inputs: { input: "268435456000000001" },
+    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='MEIDDEC '+document.getElementById('input').value+' '+(h.indexOf('十六进制表示： A0000000000001（同一 MEID）')>=0?'OK':'BAD');"],
+    expect: ["MEIDDEC 268435456000000001 OK"],
+    ref: "F-N207 十进制→十六进制分段互证：制造商码 2684354560→A0000000、序列号 00000001→000001，拼接 A0000000000001；页面必须展示同一 MEID 的十六进制表示。输入号绑定避免静态逃生。",
   },
   {
     slug: "finance/mortgage-prepayment",
@@ -1723,9 +1729,9 @@ const CASES = [
   },
   {
     slug: "finance/msisdn-validator",
-    inputs: { input: "49155402372518" },
+    inputs: { input: "+49155402372518" },
     expect: ["国家代码： +49 - 德国", "E.164 格式： +49155402372518"],
-    ref: "E.164：去掉前缀 0 后 14 位 ≤ 15 上限，+49 为德国。默认态不同 ⇒ 不命中。",
+    ref: "E.164：显式 +49 德国前缀，14 位 ≤ 15 上限；无 + 时不按前缀猜测国际区号。默认态不同 ⇒ 不命中。",
   },
   {
     slug: "finance/msisdn-validator",
@@ -1766,14 +1772,20 @@ const CASES = [
   {
     slug: "finance/msisdn-validator",
     inputs: { input: "13800138000" },
-    expect: ["缺国家码，无法判定（疑似 +86 中国大陆手机号）"],
-    ref: "F-N215 本地号误判：无 + 的中国 11 位号旧实现命中前缀 '1' 硬判美加 +1、国内 3800138000 + NANP 通过；修复后提示疑似 +86 缺国家码。默认预填 +86 13800138000 ⇒ 不命中。",
+    expect: ["未显式提供 + 国家码；本地号码需先确定默认国家后再解析"],
+    ref: "F-N215 本地号误判：无 + 的中国 11 位号旧实现命中前缀 '1' 硬判美加 +1；修复后不按前缀猜测国际区号，提示需先确定默认国家。默认预填 +86 13800138000 ⇒ 不命中。",
   },
   {
     slug: "finance/msisdn-validator",
     inputs: { input: "999999999999" },
-    expect: ["❌ 国家码未识别，无法验证号码格式"],
-    ref: "F-N215 未识别国家码：CC_DB 无 999/99/9 前缀，旧实现落入本地号分支仍输出「✅ MSISDN 格式有效」零区分度；修复后 ❌。默认预填 +86 ⇒ 不命中。",
+    expect: ["未显式提供 + 国家码；本地号码需先确定默认国家后再解析"],
+    ref: "F-N215 未识别前缀：CC_DB 无 999/99/9 前缀；无 + 时不猜测国际区号，落入本地号提示分支。默认预填 +86 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/msisdn-validator",
+    inputs: { input: "+99912345678" },
+    expect: ["国家码未收录于离线表（不等于号码错误）"],
+    ref: "显式 + 但离线表未收录前缀：区分「未收录」与「格式不符」，未收录不等于号码错误，也不校验国内号码格式或真实性。",
   },
   {
     slug: "finance/pan-validator",
@@ -2988,9 +3000,9 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "extra": "42"
     },
     "expect": [
-      "0 元，最终价值 42.00 元，其他成本 42.00 元）"
+      "总投入 84.00 元 = 投资成本 42.00 元 + 其他成本 42.00 元"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"cost\":\"42\",\"value\":\"42\",\"years\":\"42\",\"extra\":\"42\"}，输出区含「0 元，最终价值 42.00 元，其他成本 42.00 元）」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"cost\":\"42\",\"value\":\"42\",\"years\":\"42\",\"extra\":\"42\"}，其他成本按追加投入计入总投入（42+42=84）；输出区含总投入拆分。默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "finance/bond-yield-calculator",
