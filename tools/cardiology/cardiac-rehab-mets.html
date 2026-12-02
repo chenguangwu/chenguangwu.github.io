@@ -165,7 +165,7 @@
       </div>
       <div>
         <label for="duration">活动持续时间（分钟）</label>
-        <input type="number" id="duration" value="30" min="1" step="1" oninput="calc()" placeholder="如 30">
+        <input type="number" id="duration" value="30" min="0" step="0.5" oninput="calc()" placeholder="如 30">
       </div>
     </div>
 
@@ -203,9 +203,10 @@
         <tr><td>维持期(IV期)</td><td>7–10</td><td>慢跑、球类、有氧操</td></tr>
       </tbody>
     </table>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">表中各期 METs 区间为一般人群活动示例，不是针对某一患者的固定处方；分期归属与个人目标强度须由心脏康复团队结合运动能力、心率储备、主观用力程度与临床情况确定。</p>
   </div>
 
-  <div class="info-box">提示：1 MET = 3.5 mL/kg/min VO₂ = 安静坐位耗氧量。运动处方应基于心肺运动试验(CPET)或6MWT确定的安全METs范围。运动强度通常取峰值VO₂的40–80%或AT水平。运动靶心率=静息心率+(最大心率-静息心率)×40–80%。仅供临床参考。</div>
+  <div class="info-box">提示：1 MET = 3.5 mL/kg/min VO₂ = 安静坐位耗氧量。运动处方应基于心肺运动试验(CPET)或6MWT确定的安全 METs 范围；峰值 VO₂ 的 40–80% 仅为参考区间，本页未采集静息/最大心率、缺血阈、用药与症状，不据此计算靶心率。仅供临床参考。</div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
 <style>
@@ -231,9 +232,9 @@
 <ul class="dd-list">
 <li>运动处方 METs 换算：将跑步、骑行、快走等活动的代谢当量（1 MET≈静息耗氧 3.5 ml/kg/min）换算为训练强度，制定 I 期（住院）、II 期（门诊）、III 期（社区）康复目标。</li>
 <li>日常活动等价：把拖地、爬楼、买菜等家务折算为 METs·分钟，估算能量消耗与心脏负荷，指导回归工作与生活。</li>
-<li>康复分期与禁忌：依据 LVEF、运动试验结果设定靶心率与上限，识别胸闷/气促等警戒信号，保障安全递增。</li>
+<li>康复分期与禁忌：本页仅做 METs 与 VO₂ 的换算及活动示例；是否进入某一期康复、靶心率与运动上限须由康复团队结合运动试验、症状与禁忌证评估，识别胸闷/气促等警戒信号。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">默认数据演练（日常活动 METs 换算）</div><div class="dd-ex-body">输入：日常活动约 6 METs、体重 70 kg、时长 30 分钟。工具输出：运动强度 中等、VO₂ 21.0 mL/kg/min、总耗氧 1470 mL/min、METs·分钟 180、30 分钟热量约 220 kcal、心脏负荷 中等、对应康复阶段 中期(III期)、靶强度 2.4–4.8 METs。提示：具体强度由运动试验确定。</div></div>
+<div class="dd-example"><div class="dd-ex-title">默认数据演练（日常活动 METs 换算）</div><div class="dd-ex-body">输入：日常活动约 6 METs、体重 70 kg、时长 30 分钟。工具输出：运动强度 重、VO₂ 21.0 mL/kg/min、总耗氧 1470 mL/min、METs·分钟 180、30 分钟热量约 221 kcal、心脏负荷 重、活动阶段示例 中期(III期)；日常活动模式不生成 40–80% 峰值靶强度。提示：具体强度与安全边界由运动试验及康复团队确定。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>什么是 METs？</dt><dd>代谢当量（MET）是运动强度单位，1 MET 约等于安静坐位耗氧 3.5 ml/(kg·min)。数值越高活动越费力，如散步约 2–3 METs、慢跑约 7–8 METs、激烈竞技 &gt;10 METs。</dd>
@@ -321,10 +322,13 @@ function calc(){
   // VO2计算: 1 MET = 3.5 mL/kg/min
   var vo2=mets*3.5;
   var vo2Total=hasWeight?vo2*weight:NaN; // mL/min total
-  // 热量消耗估算: 1 L O2 ≈ 5 kcal（仅在填写体重后计算）
+  // 热量消耗估算: 1 L O2 ≈ 5 kcal（仅活动模式且填写体重后计算；峰值模式不据此估算活动消耗）
   var kcalMin=hasWeight?(vo2Total/1000)*5:NaN;
   var kcal30Min=hasWeight?kcalMin*30:NaN;
   var kcal60Min=hasWeight?kcalMin*60:NaN;
+
+  var __EN=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;})();
+  function __T(en,zh){return __EN?en:zh;}
 
   // 匹配活动
   var matched=activityData.filter(function(a){return mets>=a.min&&mets<a.max;});
@@ -340,55 +344,72 @@ function calc(){
 
   var html='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="val" style="color:'+level.color+';">'+mets+'</div><div class="lbl">METs</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+level.color+';font-size:16px;">'+level.intensity+'</div><div class="lbl">运动强度</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+vo2.toFixed(1)+'</div><div class="lbl">VO₂(mL/kg/min)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+(hasWeight?Math.round(kcal30Min):'—')+'</div><div class="lbl">30分钟消耗(kcal)</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+level.color+';font-size:16px;">'+level.intensity+'</div><div class="lbl">'+__T('Intensity','运动强度')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+vo2.toFixed(1)+'</div><div class="lbl">'+__T('VO₂ (mL/kg/min)','VO₂(mL/kg/min)')+'</div></div>';
+  if(isPeak){
+    html+='<div class="stat-card"><div class="val">—</div><div class="lbl">'+__T('Peak capacity (no activity energy)','峰值能力（不估算活动消耗）')+'</div></div>';
+  }else{
+    html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+(hasWeight?Math.round(kcal30Min):'—')+'</div><div class="lbl">'+__T('30-min kcal','30分钟消耗(kcal)')+'</div></div>';
+  }
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>换算结果</h4><ul>';
-  html+='<li>输入METs：<strong>'+mets+'</strong></li>';
-  html+='<li>运动强度：<strong style="color:'+level.color+';">'+level.intensity+'</strong></li>';
-  html+='<li>等效活动：'+level.activities+'</li>';
-  html+='<li>VO₂ = '+mets+' × 3.5 = <strong>'+vo2.toFixed(1)+' mL/kg/min</strong></li>';
-  if(hasWeight){
-    html+='<li>总耗氧量 = '+vo2.toFixed(1)+' × '+weight+' = <strong>'+Math.round(vo2Total)+' mL/min</strong></li>';
-  }
-  // 运动量只依赖 METs 与时长，不因未填体重而隐藏
-  html+='<li>METs·分钟 = '+mets+' × '+duration+' = <strong>'+(mets*duration).toFixed(0)+' METs·min</strong></li>';
-  html+='<li>心脏负荷：<strong>'+level.intensity+'</strong></li>';
-  if(hasWeight){
-    html+='<li>热量消耗('+duration+'min) ≈ '+Math.round(kcalMin*duration)+' kcal</li>';
-    html+='<li>热量消耗(60min) ≈ '+Math.round(kcal60Min)+' kcal</li>';
-  }else{
-    html+='<li>热量消耗：填写有效体重后计算</li>';
-  }
-  html+='</ul></div>';
-
-  html+='<div class="ref-card"><h4>心脏康复建议</h4><ul>';
-  html+='<li>常见活动阶段示例：<strong>'+rehabStage+'</strong>（不代表患者实际康复分期）</li>';
-  html+='<li>说明：'+rehabAdvice+'</li>';
+  html+='<div class="ref-card"><h4>'+__T('Conversion result','换算结果')+'</h4><ul>';
   if(isPeak){
-    html+='<li>峰值百分比目标（需康复团队确认）：峰值VO₂的40–80%，约 '+(vo2*0.4/3.5).toFixed(1)+'–'+(vo2*0.8/3.5).toFixed(1)+' METs</li>';
+    html+='<li>'+__T('Peak METs: ','峰值 METs：')+'<strong>'+mets+'</strong></li>';
   }else{
-    html+='<li>未提供经评估的峰值 METs：不生成 40–80% 峰值目标，以上仅为日常活动强度换算示例。</li>';
+    html+='<li>'+__T('Input METs: ','输入METs：')+'<strong>'+mets+'</strong></li>';
+  }
+  html+='<li>'+__T('Intensity: ','运动强度：')+'<strong style="color:'+level.color+';">'+level.intensity+'</strong></li>';
+  if(!isPeak) html+='<li>'+__T('Equivalent activity: ','等效活动：')+level.activities+'</li>';
+  html+='<li>'+__T('VO₂ = ','VO₂ = ')+mets+' × 3.5 = <strong>'+vo2.toFixed(1)+' mL/kg/min</strong></li>';
+  if(!isPeak){
+    if(hasWeight){
+      html+='<li>'+__T('Total oxygen: ','总耗氧量 = ')+vo2.toFixed(1)+' × '+weight+' = <strong>'+Math.round(vo2Total)+' mL/min</strong></li>';
+    }
+    // 运动量只依赖活动 METs 与时长，不因未填体重而隐藏
+    html+='<li>'+__T('METs-min = ','METs·分钟 = ')+mets+' × '+duration+' = <strong>'+(mets*duration).toFixed(0)+' METs·min</strong></li>';
+    html+='<li>'+__T('Cardiac load: ','心脏负荷：')+'<strong>'+level.intensity+'</strong></li>';
+    if(hasWeight){
+      html+='<li>'+__T('Energy expenditure (','热量消耗(')+duration+__T(' min) ≈ ','min) ≈ ')+Math.round(kcalMin*duration)+' kcal</li>';
+      html+='<li>'+__T('Energy expenditure (60 min) ≈ ','热量消耗(60min) ≈ ')+Math.round(kcal60Min)+' kcal</li>';
+    }else{
+      html+='<li>'+__T('Energy expenditure: enter a valid weight to calculate','热量消耗：填写有效体重后计算')+'</li>';
+    }
+  }else{
+    html+='<li>'+__T('The CPET peak value is the maximum tested capacity; it is not multiplied by duration as completed exercise, and activity energy expenditure is not estimated from it.','峰值为 CPET 测得的最大能力，不乘时长作为已完成运动量，也不据此估算活动热量。')+'</li>';
   }
   html+='</ul></div>';
 
-  html+='<div class="tip-box" style="border-color:'+level.color+';color:'+level.color+';background:'+level.color+'1a;"><strong>'+mets+' METs — '+level.intensity+'强度（活动示例）</strong><br>'+rehabAdvice+'</div>';
+  html+='<div class="ref-card"><h4>'+__T('Rehab notes','心脏康复建议')+'</h4><ul>';
+  if(!isPeak){
+    html+='<li>'+__T('Activity stage example: ','常见活动阶段示例：')+'<strong>'+rehabStage+'</strong>'+__T(' (does not represent the patient\'s actual rehab stage)','（不代表患者实际康复分期）')+'</li>';
+    html+='<li>'+__T('Note: ','说明：')+rehabAdvice+'</li>';
+    html+='<li>'+__T('No assessed peak METs provided: no 40–80% peak target generated; the above is an activity-intensity conversion example only.','未提供经评估的峰值 METs：不生成 40–80% 峰值目标，以上仅为日常活动强度换算示例。')+'</li>';
+  }else{
+    var __lo=(vo2*0.4/3.5).toFixed(1), __hi=(vo2*0.8/3.5).toFixed(1);
+    html+='<li>'+__T('Peak percentage target (to be confirmed by rehab team): 40–80% of peak VO₂, about ','峰值百分比目标（需康复团队确认）：峰值VO₂的40–80%，约 ')+__lo+'–'+__hi+' METs</li>';
+    html+='<li>'+__T('The 40–80% range is a reference based on peak capacity; contraindications, symptoms, ischemia threshold, medications and measured heart rate are not collected here, so the actual prescription must be set by the rehab team.','40–80% 区间仅为基于峰值能力的参考；本页未采集禁忌、症状、缺血阈、用药与实测心率，实际处方须由康复团队制定。')+'</li>';
+  }
+  html+='</ul></div>';
 
-  // 显示相近活动
-  html+='<h3 style="margin-top:16px;">METs活动对照表</h3>';
-  html+='<table><thead><tr><th>METs</th><th>强度</th><th>等效活动</th><th>'+mets+'METs所在</th></tr></thead><tbody>';
-  activityData.forEach(function(a){
-    var isCurrent=mets>=a.min&&mets<a.max;
-    html+='<tr'+(isCurrent?' style="background:var(--bg-active);font-weight:600;"':'')+'>';
-    html+='<td>'+(a.max<=10?a.min+'–'+a.max:'≥'+a.min)+'</td>';
-    html+='<td style="color:'+a.color+';">'+a.intensity+'</td>';
-    html+='<td>'+a.activities+'</td>';
-    html+='<td>'+(isCurrent?'← 当前':'')+'</td>';
-    html+='</tr>';
-  });
-  html+='</tbody></table>';
+  if(!isPeak){
+    html+='<div class="tip-box" style="border-color:'+level.color+';color:'+level.color+';background:'+level.color+'1a;"><strong>'+mets+' METs — '+level.intensity+__T(' intensity (activity example)','强度（活动示例）')+'</strong><br>'+rehabAdvice+'</div>';
+    // 显示相近活动
+    html+='<h3 style="margin-top:16px;">'+__T('METs activity reference table','METs活动对照表')+'</h3>';
+    html+='<table><thead><tr><th>'+__T('METs','METs')+'</th><th>'+__T('Intensity','强度')+'</th><th>'+__T('Equivalent activity','等效活动')+'</th><th>'+mets+__T(' METs in','METs所在')+'</th></tr></thead><tbody>';
+    activityData.forEach(function(a){
+      var isCurrent=mets>=a.min&&mets<a.max;
+      html+='<tr'+(isCurrent?' style="background:var(--bg-active);font-weight:600;"':'')+'>';
+      html+='<td>'+(a.max<=10?a.min+'–'+a.max:'≥'+a.min)+'</td>';
+      html+='<td style="color:'+a.color+';">'+a.intensity+'</td>';
+      html+='<td>'+a.activities+'</td>';
+      html+='<td>'+(isCurrent?__T('← Current','← 当前'):'')+'</td>';
+      html+='</tr>';
+    });
+    html+='</tbody></table>';
+  }else{
+    html+='<p style="font-size:12px;color:var(--text-muted);">'+__T('Peak capacity is not an executable activity; the activity reference table and energy estimate are shown only for daily-activity mode.','峰值能力不等同可执行活动；活动对照表与热量估算仅在日常活动模式下展示。')+'</p>';
+  }
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
