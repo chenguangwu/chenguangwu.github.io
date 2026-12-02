@@ -360,19 +360,26 @@ function fmt(n){
 }
 
 function greedyPlates(target, plates, limit){
-  var sorted = plates.slice().sort(function(a,b){ return b - a; });
-  var used = [];
-  var remaining = target;
-  for(var i = 0; i < sorted.length; i++){
-    var p = sorted[i];
-    var count = 0;
-    while(count < limit && remaining >= p - 1e-9){
-      remaining -= p;
-      count++;
-      used.push(p);
+  // 组合搜索：每种规格 0..limit 片枚举，优先精确命中；无精确解时取不超过目标的最大组合
+  var vals = plates.slice().sort(function(a,b){ return b - a; });
+  var best = { used: [], sum: 0 };
+  var combo = [];
+  function dfs(idx, remain){
+    if(idx === vals.length){
+      var s = target - remain;
+      if(s > best.sum + 1e-9){ best = { used: combo.slice(), sum: s }; }
+      return;
+    }
+    var v = vals[idx];
+    var maxC = Math.max(0, Math.min(limit, Math.floor((remain + 1e-9) / v)));
+    for(var c = maxC; c >= 0; c--){
+      for(var k = 0; k < c; k++) combo.push(v);
+      dfs(idx + 1, remain - c * v);
+      combo.splice(combo.length - c, c);
     }
   }
-  return { used: used, remaining: Math.round(remaining * 1000) / 1000 };
+  dfs(0, target);
+  return { used: best.used, remaining: Math.round((target - best.sum) * 1000) / 1000 };
 }
 
 function calc(){
