@@ -297,17 +297,20 @@ function __dripDropFactor(){
   return (isFinite(v)&&v>=1&&v<=100)?v:null;
 }
 
-function __ivFmtRate(v){
+function __ivFmtSig(v){
   if(!isFinite(v)) return '—';
-  if(v>0 && v<1) return v.toFixed(2);
-  if(v<10) return v.toFixed(1);
+  if(v===0) return '0';
+  if(v>0 && v<1){
+    var d=Math.max(0,Math.min(8,2-Math.floor(Math.log10(v))));
+    var s=v.toFixed(d).replace(/0+$/,'').replace(/\.$/,'');
+    if(parseFloat(s)===0) return '<'+(Math.pow(10,-d)).toFixed(d).replace(/0+$/,'').replace(/\.$/,'');
+    return s;
+  }
+  if(v<10) return v.toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
   return String(Math.round(v));
 }
-function __ivFmtPerSec(v){
-  if(!isFinite(v)) return '—';
-  if(v>0 && v<0.1) return v.toFixed(3);
-  return v.toFixed(2);
-}
+function __ivFmtRate(v){ return __ivFmtSig(v); }
+function __ivFmtPerSec(v){ return v>0 && v<1 ? __ivFmtSig(v) : v.toFixed(2); }
 
 function calc(){
   var en=__emrEn();
@@ -347,8 +350,8 @@ function copyResult(){
   if(document.getElementById('dripRate').textContent==='—'||document.getElementById('pumpRate').textContent==='—'){ToolBox.showToast(en?'Result is invalid; correct the inputs before copying.':'结果无效，请先修正输入再复制。','warning');return;}
   var dripRate = document.getElementById('dripRate').textContent;
   var pumpRate = document.getElementById('pumpRate').textContent;
-  var dropFactor = document.getElementById('dropFactor').value;
-  var volume = document.getElementById('volume').value;
+  var dropFactor = s.df;
+  var volume = s.vol;
   var mins=Math.round(s.tm), hh=Math.floor(mins/60), mm=mins%60;
   var text = en
     ? ('IV drip rate calculation\nVolume: ' + volume + ' mL\nInfusion time: ' + hh + ' h ' + mm + ' min (' + mins + ' min)\nDrop factor: ' + dropFactor + ' drops/mL\nDrip rate: ' + dripRate + ' drops/min\nPump rate: ' + pumpRate + ' mL/h\nGenerated: ' + new Date().toLocaleString('en-US'))
@@ -520,11 +523,12 @@ function __iv_drip_rateTime(t){
 function __iv_drip_rateRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([rk]);
+        var cols=keys.filter(function(k){return k!=='__tbScore'&&k!=='结果'&&k!=='Result';});
+        var head=[en?'Time':'时间'].concat(cols).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__iv_drip_rateTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var r=it.d[rk];row.push(r==null?'':r);
+            for(var i=0;i<cols.length;i++){var v=it.d[cols[i]];row.push(v==null?'':v);}
+            var r=it.d[rk]||it.d['结果']||it.d['Result'];row.push(r==null?'':r);
             return row;
         });
         TBKit.matrix.table('#iv_drip_rateTable',{head:head,rows:rows});
@@ -566,7 +570,7 @@ function __iv_drip_rateCommit(snap,keys,res,en,rk){
     }
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
+    rec['结果']=res; rec['Result']=res;
 
     TBKit.history.record(rec);
     __iv_drip_rateRender(keys,rk,en);
@@ -593,15 +597,26 @@ function __iv_drip_rateExtras(){
 function __iv_drip_rateExport(){
     if (typeof TBKit === 'undefined') return;
     if (!window.__EMR_SUM){ alert(__emrEn()?'No valid result to export.':'当前没有可导出的有效结果，请先补全参数。'); return; }
+    // 先提交仍在防抖窗口内的最新记录，避免导出旧表
+    if(__iv_drip_rate_timer){ clearTimeout(__iv_drip_rate_timer); __iv_drip_rate_timer=null; var p=__iv_drip_rate_pending; __iv_drip_rate_pending=null; if(p){try{__iv_drip_rateCommit(p.snap,p.keys,p.res,p.en,p.rk);}catch(e){}}
+    }
+    var tmp=null;
     try{
-        var box=document.querySelector('#iv_drip_rateTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__iv_drip_rateSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __iv_drip_rateRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#iv_drip_rateTable','iv-drip-rate.csv'); } catch(e){}
+        var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+        var snap=__iv_drip_rateSnap(); var keys=Object.keys(snap);
+        var cols=keys.filter(function(k){return k!=='__tbScore'&&k!=='结果'&&k!=='Result';});
+        var rk=en?'Result':'结果';
+        var arr=TBKit.history.list();
+        var head=[en?'Time':'时间'].concat(cols).concat([rk]);
+        var rows=arr.map(function(it){var row=[__iv_drip_rateTime(it.t)];for(var i=0;i<cols.length;i++){var v=it.d[cols[i]];row.push(v==null?'':v);}var r=it.d[rk]||it.d['结果']||it.d['Result'];row.push(r==null?'':r);return row;});
+        tmp=document.createElement('table'); tmp.id='iv_drip_rateExportTable';
+        var tr=document.createElement('tr'); head.forEach(function(h){var th=document.createElement('th');th.textContent=h;tr.appendChild(th);});tmp.appendChild(tr);
+        rows.forEach(function(r){var row=document.createElement('tr');r.forEach(function(v){var td=document.createElement('td');td.textContent=String(v);row.appendChild(td);});tmp.appendChild(row);});
+        tmp.style.display='none'; document.body.appendChild(tmp);
+        TBKit.util.exportTable('#iv_drip_rateExportTable','iv-drip-rate.csv');
+    }catch(e){
+        try{ TBKit.util.exportTable('#iv_drip_rateTable','iv-drip-rate.csv'); }catch(e2){}
+    }finally{ if(tmp&&tmp.parentNode) tmp.parentNode.removeChild(tmp); }
 }
 function __iv_drip_ratePresets(){
     if (typeof TBKit === 'undefined') return;

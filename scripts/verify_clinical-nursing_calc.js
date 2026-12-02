@@ -1467,8 +1467,15 @@ const CASES = [
     slug: "clinical-nursing/iv-drip-rate",
     inputs: { volume: "1", hours: "1", minutes: "", dropFactor: "10" },
     clicks: ["calc();var dr=__ivFmtRate(__EMR_SUM.dr);var ps=__ivFmtPerSec(__EMR_SUM.ps);var low=document.getElementById('lowRateNote').textContent;var src=String(copyResult);document.getElementById('dripRate').textContent='IVLOW '+dr+'/'+ps+'/'+(low.indexOf('输液泵')>=0?'NOTE':'BAD')+'/'+(src.indexOf('dripRate')>=0?'COPY':'BAD');"],
-    expect: ["IVLOW 0.17/0.003/NOTE/COPY"],
-    ref: "低滴速 1mL/1h/10滴每mL=0.1667滴每分，显示 0.17 而非 0；每秒 0.003；提示重力滴注不可精确实现；复制带 0.17。旧实现 Math.round 显示 0、每秒 0.0、复制 0。"
+    expect: ["IVLOW 0.167/0.00278/NOTE/COPY"],
+    ref: "低滴速 1mL/1h/10滴每mL=0.1667滴每分，显示 0.167 而非 0；每秒 0.00278；提示重力滴注不可精确实现；复制带 0.167。旧实现固定两位/三位小数会显示 0.00 和 0.000。"
+  },
+  {
+    slug: "clinical-nursing/iv-drip-rate",
+    inputs: { volume: "100", hours: "2", minutes: "0", dropFactor: "custom", dropFactorCustom: "25" },
+    clicks: ["calc();var cap='';var old=ToolBox.copyText;ToolBox.copyText=function(t){cap=t;};copyResult();ToolBox.copyText=old;document.getElementById('dripRate').textContent='IVCUS '+((cap.indexOf('滴系数：25滴/mL')>=0&&cap.indexOf('共 120 分钟')>=0)?'OK':'BAD');"],
+    expect: ["IVCUS OK"],
+    ref: "自定义滴系数复制：下拉值为 custom 时，复制必须写出实际计算使用的 25 滴/mL 和 120 分钟，不能写“滴系数：custom”。"
   },
   {
     slug: "clinical-nursing/pressure-injury-description",
