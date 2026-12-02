@@ -264,20 +264,37 @@ function buildRailMatrix(chars, depth){
   return matrix;
 }
 
+// 资源上限：深度硬上限 20（与输入框 max 一致）；文本超长拒绝；预览矩阵格数超阈值时省略，避免深度×长度的二维矩阵耗尽内存。
+const RAIL_MAX_DEPTH = 20;
+const RAIL_MAX_CHARS = 5000;
+const RAIL_PREVIEW_CELLS = 1200;
+function __railValidate(chars, depth){
+  const __en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  if(chars.length > RAIL_MAX_CHARS){ alert(__en?'Text is too long: up to '+RAIL_MAX_CHARS+' code points.':'文本过长：最多 '+RAIL_MAX_CHARS+' 个码点。'); return false; }
+  if(!Number.isInteger(depth) || depth < 2 || depth > RAIL_MAX_DEPTH || depth > chars.length){
+    alert(__en?('Depth must be an integer from 2 to '+Math.min(RAIL_MAX_DEPTH, chars.length)+' (in code points).'):('深度需在 2 到文本长度之间（最大 20，按码点计）。'));
+    return false;
+  }
+  return true;
+}
+
 function enc(){
   let text = document.getElementById('input').value;
   if(!text) return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter plaintext to encrypt":"请输入要加密的明文"));
   text = cleanText(text);
   const chars = Array.from(text);
   const depth = parseInt(document.getElementById('depth').value,10);
-  if(!Number.isInteger(depth) || depth < 2 || depth > chars.length) return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Depth must be between 2 and the text length (in code points)":"深度必须在 2 到文本长度之间（按码点计）"));
-  const matrix = buildRailMatrix(chars, depth);
-  let out = '';
-  for(let r = 0; r < depth; r++){
-    for(let c = 0; c < chars.length; c++){
-      if(matrix[r][c]) out += matrix[r][c];
-    }
-  }
+  if(!__railValidate(chars, depth)) return;
+  // 线性空间：按栅栏行分桶，不再分配 depth × length 的二维矩阵。
+  const rails = Array.from({length: depth}, () => []);
+  let r = 0, dir = 1;
+  chars.forEach(function(ch, c){
+    rails[r].push(ch);
+    if(r === 0) dir = 1;
+    else if(r === depth - 1) dir = -1;
+    r += dir;
+  });
+  let out = rails.map(x => x.join('')).join('');
   document.getElementById('output').value = out;
   renderGrid();
 }
@@ -288,32 +305,34 @@ function dec(){
   text = cleanText(text);
   const chars = Array.from(text);
   const depth = parseInt(document.getElementById('depth').value,10);
-  if(!Number.isInteger(depth) || depth < 2 || depth > chars.length) return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Depth must be between 2 and the text length (in code points)":"深度必须在 2 到文本长度之间（按码点计）"));
-  const matrix = Array.from({length: depth}, () => new Array(chars.length).fill(''));
-  let r = 0, dir = 1;
+  if(!__railValidate(chars, depth)) return;
+  // 线性空间：先记录每行占据的列位置，再按行回填密文，最后沿锯齿路径读出，不建二维矩阵。
   const markers = Array.from({length: depth}, () => []);
+  let r = 0, dir = 1;
   for(let c = 0; c < chars.length; c++){
     markers[r].push(c);
     if(r === 0) dir = 1;
     else if(r === depth - 1) dir = -1;
     r += dir;
   }
+  const rails = Array.from({length: depth}, () => []);
   let idx = 0;
   for(let i = 0; i < depth; i++){
     for(const c of markers[i]){
-      matrix[i][c] = chars[idx++];
+      rails[i].push(chars[idx++]);
     }
   }
+  const ptr = Array.from({length: depth}, () => 0);
   let out = '';
   r = 0; dir = 1;
   for(let c = 0; c < chars.length; c++){
-    out += matrix[r][c];
+    out += rails[r][ptr[r]++];
     if(r === 0) dir = 1;
     else if(r === depth - 1) dir = -1;
     r += dir;
   }
   document.getElementById('output').value = out;
-  renderGrid(matrix);
+  renderGrid();
 }
 
 function renderGrid(matrix){
@@ -328,14 +347,18 @@ function renderGrid(matrix){
     document.getElementById('gridBox').innerHTML = '<p style="color:var(--danger)">⚠ ' + (__en ? 'Enter text to preview the rail grid.' : '请输入文本以预览栅栏矩阵。') + '</p>';
     return;
   }
-  if(!Number.isInteger(depth) || depth < 2 || depth > cleanChars.length){
+  if(!__railValidate(cleanChars, depth)){
     const __msg = __en
-      ? ('Depth must be between 2 and the text length in code points (2-' + cleanChars.length + ').')
-      : ('深度需在 2 到文本长度之间（当前文本 ' + cleanChars.length + ' 个码点），请检查输入。');
+      ? ('Depth must be an integer from 2 to ' + Math.min(RAIL_MAX_DEPTH, cleanChars.length) + ', and text up to ' + RAIL_MAX_CHARS + ' code points.')
+      : ('深度需在 2 到文本长度之间（最大 20，按码点计）；文本最多 ' + RAIL_MAX_CHARS + ' 个码点。');
     document.getElementById('gridBox').innerHTML = '<p style="color:var(--danger)">⚠ ' + __msg + '</p>';
     return;
   }
   if(!matrix){
+    if(depth * cleanChars.length > RAIL_PREVIEW_CELLS){
+      document.getElementById('gridBox').innerHTML = '<p style="color:var(--text-muted);">' + (__en ? 'Text is long; the rail matrix preview is omitted to save memory. Encryption/decryption still runs in linear space.' : '文本较长，为节省内存已省略栅栏矩阵预览；加解密仍在线性空间内执行。') + '</p>';
+      return;
+    }
     matrix = buildRailMatrix(cleanChars, depth);
   }
   let html = '';

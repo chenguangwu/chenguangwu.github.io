@@ -2179,6 +2179,12 @@ const CASES = [
     ref: "IT-N162 回归：depth=4 合法时仍须渲染到第 3 行（行3:）且不带非法提示，防止守卫误杀正常预览。默认 depth=3 只到行2: ⇒ 注入失败时判 BAD 变红，零逃生。",
   },
   {
+    slug: "it/rail-fence-cipher",
+    clicks: ["var es=String(enc)+String(dec); var ds=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/rail-fence-cipher.html','utf8'); document.getElementById('__tbProbe').textContent='RFMEM '+((RAIL_MAX_DEPTH===20&&RAIL_MAX_CHARS===5000&&es.indexOf('rails')>=0&&ds.indexOf('RAIL_PREVIEW_CELLS')>=0)?'OK':'BAD');"],
+    expect: ["RFMEM OK"],
+    ref: "深度硬上限 20、文本上限 5000 码点；加解密改行桶线性空间，预览矩阵格数超阈值省略，避免 depth×length 二维矩阵在超大输入下耗尽内存。",
+  },
+  {
     slug: "it/triangle-calculator",
     // 三边 5/6/7 的最大角为 arccos(12/60)=78.46° < 90° ⇒ 锐角三角形；
     // 海伦面积 √(9·4·3·2)=√216≈14.697。默认态默认边 3/4/5 是直角三角形，不命中。
@@ -2813,6 +2819,13 @@ const CASES = [
     clicks: ["calculate()"],
     expect: ["F(5) = 0.5"],
     ref: "独立复算：U(a=2,b=8) 的 CDF F(5) = (5−2)/(8−2) = 0.5，PDF 1/6 = 0.167、均值 5、方差 3 均与之自洽（分步区写 (5−2)/6）。默认态是 a=0,b=1 那套，不命中。",
+  },
+  {
+    slug: "it/uniform-distribution",
+    inputs: { a: "0", b: "10", x: "3", c: "20", d: "30" },
+    clicks: ["calculate(); var h=document.getElementById('output').innerHTML; document.getElementById('__tbProbe').textContent='UNINT '+((h.indexOf('无交集')>=0&&/概率 = 0/.test(h)&&h.indexOf('20−10')<0&&h.indexOf('−10/')<0)?'OK':'BAD');"],
+    expect: ["UNINT OK"],
+    ref: "查询区间与分布区间无交集时，步骤须说明交集为空、概率为 0，不得代入负的区间差；有交集时分子带括号。",
   },
   {
     slug: "it/color-converter",
@@ -3557,6 +3570,17 @@ const CASES = [
     clicks: ["document.getElementById('a0').value='1e-7';document.getElementById('a1').value='0';document.getElementById('a2').value='0';document.getElementById('b0').value='1e-7';document.getElementById('b1').value='0';document.getElementById('b2').value='0';calculate();var h=String(document.getElementById('output').innerHTML||'');document.getElementById('__tbProbe').textContent='VDP '+(h.indexOf('1e-14')>=0&&h.indexOf('0°')>=0?'OK':'BAD');"],
     expect: ["VDP OK"],
     ref: "A=B=(1e-7,0,0) 点积=1e-14 为真实小量、夹角 0°；旧 fmt 阈值 1e-12 抹零且模长乘积阈值把非零小向量误判为零向量、省略夹角。",
+  },
+  {
+    slug: "it/vector-dot-product",
+    clicks: [
+      "document.getElementById('dim').value='2';build();",
+      "document.getElementById('a0').value=1;document.getElementById('a1').value=2;document.getElementById('b0').value=3;document.getElementById('b1').value=4;calculate();",
+      "document.getElementById('dim').value='3';build();",
+      "var h=String(document.getElementById('output').innerHTML||'');document.getElementById('__tbProbe').textContent='VDPDIM '+((document.getElementById('a2')!==null&&document.getElementById('b2')!==null&&h.length>0&&!/A = \(1, 2\)/.test(h))?'OK':'BAD');"
+    ],
+    expect: ["VDPDIM OK"],
+    ref: "维度从 2D 切到 3D 时：保留共有分量、新增 z 分量默认 0，清空旧结果并按当前完整 3 分量重新计算；输出向量必须含第三分量，不得残留旧 2D 表达式。",
   },
   {
     slug: "it/vector-cross-product",
@@ -17417,6 +17441,12 @@ const CASES = [
     "clicks": ["var q=String.fromCharCode(39),src=String(__otp_generatorSnap);var ok=src.indexOf('__tbPrivate')>=0&&src.indexOf(q+'secret'+q)>=0;document.getElementById('__tbProbe').textContent='OTPPRIV '+(ok?'SAFE':'LEAK');"],
     "expect": ["OTPPRIV SAFE"],
     "ref": "历史隐私回归：otp-generator 的敏感字段原会整体进入历史快照；修复后只保留长度或直接跳过。源码守卫断言 __tbPrivate 与敏感 id 均存在。"
+  },
+  {
+    "slug": "it/otp-generator",
+    "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/otp-generator.html','utf8');var ok=src.indexOf('Number.isInteger(step)')>=0&&src.indexOf('step<10')>=0&&src.indexOf('step>120')>=0&&src.indexOf('Number.isInteger(cVal)')>=0&&src.indexOf('cVal<0')>=0&&src.indexOf('badStep')>=0&&src.indexOf('badCounter')>=0&&src.indexOf('if(!text)')>=0;document.getElementById('__tbProbe').textContent='OTPVAL '+(ok?'OK':'BAD');"],
+    "expect": ["OTPVAL OK"],
+    "ref": "TOTP 步长必须为 10–120 整数（拦截 0/负数/小数），HOTP 计数器必须为非负整数；非法输入返回错误、停止刷新并清空旧口令，复制按钮在无有效口令时不复制提示文案。"
   },
   {
     "slug": "it/jwt-parser",
