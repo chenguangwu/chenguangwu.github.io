@@ -1428,6 +1428,41 @@ const CASES = [
     ref: "云台重心：配重重量留空判缺失，不输出重心与平衡建议；各重量须非负、力臂为有限值、配重位置非 0。"
   },
   {
+    slug: "general/detector-aging-2",
+    inputs: { v1: "0.4", v2: "150", v3: "0" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='AG2_RANGE '+(t.indexOf('回弹率')>=0&&t.indexOf('超出本页有效范围')>=0&&t.indexOf('综合判定')<0?'OK':'BAD');"],
+    expect: ["AG2_RANGE OK"],
+    ref: "压缩回弹老化：回弹率上界 100%，150% 超出有效范围即拦截，不进入阈值比较、不出综合合格结论；质量变化率可取正负。"
+  },
+  {
+    slug: "general/detector-corrosion-1",
+    inputs: { v1: "180", v2: "250", v3: "-1" },
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/general/detector-corrosion-1.html','utf8');var ok=src.indexOf('[1,2,3,4].indexOf(p.raw)<0')>=0&&src.indexOf('腐蚀等级须为 1~4 级')>=0;document.getElementById('__tbProbe').textContent='DC1_RANGE '+(ok?'OK':'BAD');"],
+    expect: ["DC1_RANGE OK"],
+    ref: "润滑脂检测：腐蚀等级须为 1~4 级非负整数，负等级无判定含义；源码守卫确认等级范围校验先于阈值比较，无效不出综合结论。"
+  },
+  {
+    slug: "general/calc-speed-capacity",
+    inputs: { v0: "5000", v1: "", v2: "15", v3: "40" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='SPC_EMPTY '+(t.indexOf('留空视为未填写')>=0&&t.indexOf('电池能量')<0?'OK':'BAD');"],
+    expect: ["SPC_EMPTY OK"],
+    ref: "电池续航：电压留空判缺失，不按 0 出能量/航程；电压/速度须非负有限，速度为 0 时单位里程能耗标记为不适用。"
+  },
+  {
+    slug: "general/speed-7",
+    inputs: { speed: "42", height: "42", route: "42", overlap: "120", fov: "70" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='SP7_RANGE '+(t.indexOf('重叠率 0–95%')>=0&&t.indexOf('覆盖面积')<0?'OK':'BAD');"],
+    expect: ["SP7_RANGE OK"],
+    ref: "无人机巡查：重叠率限 0–95%、视场角 1–170°，超范围不生成负覆盖面积；必填字段留空同样拦截。"
+  },
+  {
+    slug: "general/wurenjixuantingwuchajisuan",
+    inputs: { gps: "1", baro: "1", wind: "3", dur: "-5" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='WX_DUR '+(t.indexOf('负时长不予接受')>=0&&t.indexOf('飘移')<0?'OK':'BAD');"],
+    expect: ["WX_DUR OK"],
+    ref: "悬停误差：悬停时长纳入非负有限校验，负时长不参与漂移量与精度评定；0 秒为合法输入。"
+  },
+  {
     slug: "construction/calc-206",
     inputs: { qVal: "4", wVal: "0.5", aVal: "1.5", hStep: "1.6", muVal: "1.5", hVal: "30" },
     expect: ["26.85 立杆轴力 N (kN)", "175 长细比 λ", "0.314 风弯矩 Mw (kN·m)", "0.71 安全系数 K"],

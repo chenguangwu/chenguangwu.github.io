@@ -225,16 +225,23 @@
 </div>
 <script>
 
-const stdItems=[{name:"压缩强度",unit:"MPa",id:"v1",op:">=",threshold:0.3,stdDesc:"≥0.3MPa"},{name:"回弹率",unit:"%",id:"v2",op:">=",threshold:35,stdDesc:"≥35%"},{name:"老化后质量变化率",unit:"%",id:"v3",op:"<=",threshold:5,stdDesc:"≤5%（取绝对值）",abs:true}];
+const stdItems=[{name:"压缩强度",unit:"MPa",id:"v1",op:">=",threshold:0.3,stdDesc:"≥0.3MPa",lo:0,hi:null},{name:"回弹率",unit:"%",id:"v2",op:">=",threshold:35,stdDesc:"≥35%",lo:0,hi:100},{name:"老化后质量变化率",unit:"%",id:"v3",op:"<=",threshold:5,stdDesc:"≤5%（取绝对值）",abs:true,lo:null,hi:null}];
 function calc(){
  var empty=stdItems.some(function(item){var el=document.getElementById(item.id);return !el||String(el.value).trim()==="";});
  if(empty){document.getElementById("res").innerHTML='<p style="color:var(--text-muted);">请先输入三项实测值，再点“检测判定”。</p>';return;}
+ var parsed=stdItems.map(function(item){return {item:item,raw:parseFloat(document.getElementById(item.id).value)};});
+ var bad=[];
+ parsed.forEach(function(p){
+  if(!isFinite(p.raw)){bad.push(p.item.name);return;}
+  if(p.item.lo!==null&&p.raw<p.item.lo){bad.push(p.item.name);}
+  if(p.item.hi!==null&&p.raw>p.item.hi){bad.push(p.item.name);}
+ });
+ if(bad.length){document.getElementById("res").innerHTML='<p style="color:var(--danger);">下列指标超出本页有效范围：'+bad.join('、')+'；请按试验方法复核单位与上下限后再判定，不据此出合格结论</p>';return;}
  var allPass=true;
  var html='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px;">';
  html+='<tr style="background:var(--th-bg);"><th style="padding:8px;text-align:left;border:1px solid var(--border);">检测项目</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">实测值</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">标准要求</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">判定</th></tr>';
  stdItems.forEach(function(item){
-  var raw=parseFloat(document.getElementById(item.id).value);
-  if(!isFinite(raw))raw=0;
+  var raw=parsed.find(function(p){return p.item===item;}).raw;
   var val=item.abs?Math.abs(raw):raw;
   var pass=false;
   if(item.op==="<="){pass=val<=item.threshold;}
