@@ -143,7 +143,7 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="📻 跌倒风险（Morse评分）评估">Morse Fall Risk Assessment</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="Morse评分">Assessor Rater Risk</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按 Morse 量表六项（跌倒史、医学诊断、行走辅助、静脉输液、步态、精神状态）计分并分为低/中/高风险，总分 125。">Score six Morse Fall Scale items (fall history, diagnosis, gait aid, IV therapy, gait, mental status) into low, moderate or high risk; total 125.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">Morse总分 = m₁(跌倒史)+m₂(诊断)+m₃(行走辅助)+m₄(静脉治疗)+m₅+m₆，满分 125（跌倒史单项 25 分）　分级：≤24 低风险（旧版常称“无风险”）/ 25–44 中风险 / ≥45 高风险；数值边界不变</div>
   <p class="formula-desc">本工具按 Morse 跌倒评估量表逐项计算风险分值，结果仅供参考，以护士床旁评估与签字为准。</p>
@@ -153,7 +153,7 @@
 <div class="input-row"><div><label for="m1">1. 跌倒史（近3个月，0/25分）</label><select id="m1" onchange="__morseMark(this)" style="font-size:16px;"><option value="0">无 (0分)</option><option value="25">有 (25分)</option></select></div><div><label for="m2">2. 医学诊断（≥2个，0/15分）</label><select id="m2" onchange="__morseMark(this)" style="font-size:16px;"><option value="0">无 (0分)</option><option value="15">有 (15分)</option></select></div></div>
 <div class="input-row"><div><label for="m3">3. 行走辅助（0/15/30分）</label><select id="m3" onchange="__morseMark(this)" style="font-size:16px;"><option value="0">无/轮椅/护士协助 (0分)</option><option value="15">拐杖/助行器/假肢 (15分)</option><option value="30">扶家具行走 (30分)</option></select></div><div><label for="m4">4. 静脉输液/肝素锁（0/20分）</label><select id="m4" onchange="__morseMark(this)" style="font-size:16px;"><option value="0">无 (0分)</option><option value="20">有 (20分)</option></select></div></div>
 <div class="input-row"><div><label for="m5">5. 步态/移动能力（0/10/20分）</label><select id="m5" onchange="__morseMark(this)" style="font-size:16px;"><option value="0">正常/卧床/不能移动 (0分)</option><option value="10">虚弱 (10分)</option><option value="20">损伤 (20分)</option></select></div><div><label for="m6">6. 精神状态（0/15分）</label><select id="m6" onchange="__morseMark(this)" style="font-size:16px;"><option value="0">了解自身能力 (0分)</option><option value="15">高估自己/忘记限制 (15分)</option></select></div></div>
-<div class="toolbar"><div id="assessor_rater_riskPresets"></div><button type="button" class="btn primary" onclick="calc()">计算评分</button><button class="btn" type="button" onclick="__assessor_rater_riskExport()">导出明细 CSV</button><button type="button" class="btn" onclick="ToolBox.copyFromElement('res','tool.copy_ok')">复制结果</button></div>
+<div class="toolbar"><div id="assessor_rater_riskPresets"></div><button type="button" class="btn primary" onclick="calc()">计算评分</button><button type="button" class="btn" onclick="startNewAssessment()">开始新评估</button><button type="button" class="btn" onclick="__morseConfirmAll()">确认当前六项</button><button class="btn" type="button" onclick="__assessor_rater_riskExport()">导出明细 CSV</button><button type="button" class="btn" onclick="ToolBox.copyFromElement('res','tool.copy_ok')">复制结果</button></div>
 <div class="result-box" id="res"></div>
 <div id="resRefBar" style="margin-top:12px"></div> <div id="assessor_rater_riskTable"></div> <div id="assessor_rater_riskDiff"></div> <div id="assessor_rater_riskChart"></div> <div id="assessor_rater_riskHist"></div>
   </div>
@@ -240,18 +240,20 @@ var __morseIds=['m1','m2','m3','m4','m5','m6'];
 var __morseDef={};__morseIds.forEach(function(id){var el=document.getElementById(id);__morseDef[id]=el?el.value:'';});
 var __morseDirty=false;
 var __morseTouched={};
+var __morseAssessedAt=null;
 var __morseItemsZh=['跌倒史','医学诊断','行走辅助','静脉输液','步态/移动','精神状态'];
 var __morseItemsEn=['Fall history','Secondary diagnosis','Ambulatory aid','IV therapy','Gait','Mental status'];
 var __morseOptEn={'无 (0分)':'None (0)','有 (25分)':'Yes (25)','有 (15分)':'Yes (15)','无/轮椅/护士协助 (0分)':'None/wheelchair/nurse assist (0)','拐杖/助行器/假肢 (15分)':'Cane/walker/limb (15)','扶家具行走 (30分)':'Furniture walking (30)','有 (20分)':'Yes (20)','正常/卧床/不能移动 (0分)':'Normal/bedbound/immobile (0)','虚弱 (10分)':'Weak (10)','损伤 (20分)':'Impaired (20)','了解自身能力 (0分)':'Knows own limits (0)','高估自己/忘记限制 (15分)':'Overestimates/forgets limits (15)'};
 function __morseAllDefault(){for(var i=0;i<__morseIds.length;i++){var el=document.getElementById(__morseIds[i]);if(!el||el.value!==__morseDef[__morseIds[i]])return false;}return true;}
 function __morseClearOutput(){var bar=document.getElementById('resRefBar');if(bar)bar.innerHTML='';var eb=document.getElementById('emrBox');if(eb&&eb.parentNode)eb.parentNode.removeChild(eb);}
-function startNewAssessment(){__morseIds.forEach(function(id){var el=document.getElementById(id);if(el)el.value=__morseDef[id];});__morseTouched={};__morseDirty=false;window.__EMR_SUM=null;window.__EMR_NOTE='';__morseClearOutput();calc();}
+function startNewAssessment(){__morseIds.forEach(function(id){var el=document.getElementById(id);if(el)el.value=__morseDef[id];});__morseTouched={};__morseDirty=false;__morseAssessedAt=null;window.__EMR_SUM=null;window.__EMR_NOTE='';__morseClearOutput();calc();}
 function __morseMark(el){if(el&&el.id)__morseTouched[el.id]=true;__morseDirty=true;calc();}
 function __morseConfirmAll(){__morseIds.forEach(function(id){__morseTouched[id]=true;});__morseDirty=true;calc();}
 function calc(){
-  if(!__morseDirty){ if(__morseAllDefault()){ document.getElementById('res').innerHTML='<p>Morse：当前为默认评分，请按实际评估逐项确认六项后查看解读。</p><div class="info-box"><strong>未逐项确认前不生成风险分级或护理记录；连续评估不同患者请点“开始新评估”。</strong></div>'; __morseClearOutput(); return; } __morseIds.forEach(function(id){__morseTouched[id]=true;}); __morseDirty=true; }
+  if(!__morseDirty){ if(__morseAllDefault()){ document.getElementById('res').innerHTML='<p>Morse：当前为默认评分，请按实际评估逐项确认六项后查看解读。</p><div class="info-box"><strong>未逐项确认前不生成风险分级或护理记录；连续评估不同患者请点“开始新评估”。</strong></div>'; window.__EMR_SUM=null; __morseAssessedAt=null; __morseClearOutput(); return; } __morseIds.forEach(function(id){__morseTouched[id]=true;}); __morseDirty=true; }
   var missing=__morseIds.filter(function(id){return !__morseTouched[id];}).length;
-  if(missing>0){ var __t0=0; for(var i0=1;i0<=6;i0++){__t0+=+document.getElementById('m'+i0).value;} document.getElementById('res').innerHTML='<p>Morse总分：<strong style="font-size:24px;">'+__t0+'</strong> / 125（草稿）</p><div class="info-box"><strong>已确认 '+(6-missing)+' / 6 项，请完成其余项目后再生成风险结论与护理记录。</strong></div>'; __morseClearOutput(); return; }
+  if(missing>0){ var __t0=0; for(var i0=1;i0<=6;i0++){__t0+=+document.getElementById('m'+i0).value;} document.getElementById('res').innerHTML='<p>Morse总分：<strong style="font-size:24px;">'+__t0+'</strong> / 125（草稿）</p><div class="info-box"><strong>已确认 '+(6-missing)+' / 6 项，请完成其余项目后再生成风险结论与护理记录。</strong></div>'; window.__EMR_SUM=null; __morseAssessedAt=null; __morseClearOutput(); return; }
+  __morseAssessedAt=Date.now();
   var total=0;
   for(var i=1;i<=6;i++){total+=+document.getElementById('m'+i).value;}
   var en=__emrEn();
@@ -289,7 +291,7 @@ function __emrNote(cfg){
   }
   if(cfg.extra) L.push(en?cfg.extraEn:cfg.extra);
   L.push((en?'Clinical note: ':'临床提示：')+(en?cfg.hintEn:cfg.hintZh));
-  L.push(en?'Assessment date: __________  Assessor: __________':'评估日期：__________　评估者：__________');
+  L.push(en?(cfg.assessedAt?('Assessment time: '+cfg.assessedAt):'Assessment date: __________  Assessor: __________'):(cfg.assessedAt?('评估时间：'+cfg.assessedAt):'评估日期：__________　评估者：__________'));
   L.push(en?'(For clinical communication only, not a diagnostic determination.)':'（结果仅供临床沟通参考，不作为诊断依据）');
   window.__EMR_NOTE=L.join('\n');
   var pre=document.getElementById('emrPre');
@@ -320,6 +322,7 @@ function __emrData(){
     result:'Morse 总分 '+s.total+'/125 → 分级：'+s.st,
     resultEn:'Morse total '+s.total+'/125; level: '+(lv[s.st]||s.st),
     pos:(window.__MORSE_ROWS||[]).map(function(r,i){return {i:i+1,t:r[0],o:r[1],oEn:r[1]};}), hintZh:hz, hintEn:he,
+    assessedAt:(function(){if(!__morseAssessedAt) return '';var d=new Date(__morseAssessedAt),q=function(x){return (x<10?'0':'')+x;};return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());})(),
     extra:'界值：≥45 高风险、25–44 中风险、≤24 低风险；单项分值：跌倒史 25、医学诊断 15、行走辅助 0/15/30、静脉输液 20、步态 0/10/20、精神状态 0/15',
     extraEn:'cut-offs: 45 or above high risk, 25-44 moderate, 24 or below low; item weights: fall history 25, diagnosis 15, gait aid 0/15/30, IV 20, gait 0/10/20, mental status 0/15'});
 }

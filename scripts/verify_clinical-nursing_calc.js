@@ -2089,6 +2089,19 @@ const CASES = [
     expect: ["M33EXP OK"],
     ref: "导出明细必须直接使用当前六项输入与当前等级，不依赖可能滞后一秒的历史表；文件名为 current。"
   },
+  {
+    slug: "clinical-nursing/assessor-rater-risk",
+    clicks: ["document.getElementById('m1').value='25';document.getElementById('m2').value='15';document.getElementById('m3').value='30';document.getElementById('m4').value='20';document.getElementById('m5').value='20';document.getElementById('m6').value='15';__morseConfirmAll();var n=String(globalThis.__EMR_NOTE||'');var ok=(n.indexOf('评估时间：20')>=0&&n.indexOf('跌倒史')>=0&&n.indexOf('精神状态')>=0);document.getElementById('res').innerHTML='<div>MORSETIME '+((ok)?'OK':'BAD note='+n.slice(0,240))+'</div>';"],
+    expect: ["MORSETIME OK"],
+    ref: "护理记录必须包含实际评估时间与六项选择/分值；旧实现固定空白评估日期。"
+  },
+  {
+    slug: "clinical-nursing/assessor-rater-risk",
+    clicks: ["document.getElementById('m1').value='25';__morseConfirmAll();var had=__EMR_SUM?__EMR_SUM.total:null;startNewAssessment();var ok=(!__EMR_SUM&&document.getElementById('m1').value==='0'&&__morseDirty===false);document.getElementById('res').innerHTML+='<div>MORSENEW '+((ok)?'OK':'BAD '+had)+'</div>';"],
+    expect: ["MORSENEW OK"],
+    ref: "开始新评估必须清空六项确认、结果与护理记录，不能沿用上一患者选项。"
+  },
+
 
   {
     slug: "clinical-nursing/pain-nrs",
