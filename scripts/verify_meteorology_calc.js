@@ -113,6 +113,12 @@ const CASES = [
     ref: "独立复算：wheat/T26/P15/GDD900。progress=900/2200·100=40.9→41%；sowSuit: T=26>optT[1]=18→不适宜(高温)；lack=gddMax-GDD=2200-900=1300。默认 corn/GDD1500→缺1500、适宜。已剔除默认也出现的「拔节-抽穗/开花期」（corn 50% 进度同档）。"
   },
   {
+    slug: "meteorology/nongyeqixiangjianyi",
+    inputs: { t: "20", p: "-5", gdd: "1500", crop: "corn" },
+    expect: ["降水与积温不得为负"],
+    ref: "P=-5 为负：旧 max(0,·) 截零仍出农事建议；新守卫应拒绝、不写历史。"
+  },
+  {
     slug: "meteorology/protection-3",
     inputs: { v0: "11", v1: "3" },
     expect: ["UV 11.0 · 极高风险", "IV 偏深 未防护晒伤时间", "18 分钟"],
