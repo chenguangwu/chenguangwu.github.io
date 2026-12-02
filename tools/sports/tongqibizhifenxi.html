@@ -282,15 +282,16 @@ function calc(){
     '<div class="data-card"><div class="num">'+(vtFound?(vtIdx+1):'—')+'</div><div class="label">通气阈对应级</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+vtVE.toFixed(1)+'</div><div class="label">VT 时 VE</div></div>'+
-    '<div class="data-card"><div class="num">'+vtVO2.toFixed(2)+'</div><div class="label">VT 时 VO2</div></div>'+
-    '<div class="data-card"><div class="num">'+vtR.toFixed(1)+'</div><div class="label">VT 时 VE/VO2</div></div>'+
+    '<div class="data-card"><div class="num">'+(vtFound?vtVE.toFixed(1):'—')+'</div><div class="label">VT 时 VE</div></div>'+
+    '<div class="data-card"><div class="num">'+(vtFound?vtVO2.toFixed(2):'—')+'</div><div class="label">VT 时 VO2</div></div>'+
+    '<div class="data-card"><div class="num">'+(vtFound?vtR.toFixed(1):'—')+'</div><div class="label">VT 时 VE/VO2</div></div>'+
     '</div>'+
     '<div style="margin-top:10px;"><span class="grade-tag '+gradeCls+'">通气阈判定：'+grade+'</span></div>'+
     '<div class="info-box" style="margin-top:10px;">📌 '+advise+'</div>'+
     '<div style="margin-top:12px;overflow-x:auto;">'+tbl+'</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  lastResult='通气比值分析\n最低VE/VO2: '+minRatio.toFixed(1)+'\n最高VE/VO2: '+maxR.toFixed(1)+'\n回升幅度: '+risePct.toFixed(1)+'%\n通气阈对应级: '+(vtIdx+1)+' (VE='+vtVE.toFixed(1)+' VO2='+vtVO2.toFixed(2)+' VE/VO2='+vtR.toFixed(1)+')\n判定: '+grade;
-  saveHistory(ratios,minRatio,maxR,risePct,vtIdx,vtVE,vtVO2,vtR,grade);
+  var vtLine=vtFound?('通气阈对应级: '+(vtIdx+1)+' (VE='+vtVE.toFixed(1)+' VO2='+vtVO2.toFixed(2)+' VE/VO2='+vtR.toFixed(1)+')'):'通气阈: 无法判定（最低点数值仅作参考，不代表阈值）';
+  lastResult='通气比值分析\n最低VE/VO2: '+minRatio.toFixed(1)+'\n最高VE/VO2: '+maxR.toFixed(1)+'\n回升幅度: '+risePct.toFixed(1)+'%\n'+vtLine+'\n判定: '+grade;
+  saveHistory(ratios,minRatio,maxR,risePct,vtFound,vtIdx,vtVE,vtVO2,vtR,grade);
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(), 'warning');return;}
@@ -304,12 +305,14 @@ function resetAll(){
 }
 function setInvalidEl(b){var el=document.getElementById('data');if(b){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_calc';}}
-function saveHistory(ratios,minRatio,maxR,risePct,vtIdx,vtVE,vtVO2,vtR,grade){
+function saveHistory(ratios,minRatio,maxR,risePct,vtFound,vtIdx,vtVE,vtVO2,vtR,grade){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={n:ratios.length,min:minRatio.toFixed(1),max:maxR.toFixed(1),rise:risePct.toFixed(1),vi:vtIdx+1,vve:vtVE.toFixed(1),vvo2:vtVO2.toFixed(2),vr:vtR.toFixed(1),g:grade,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item=vtFound
+      ?{n:ratios.length,min:minRatio.toFixed(1),max:maxR.toFixed(1),rise:risePct.toFixed(1),vi:vtIdx+1,vve:vtVE.toFixed(1),vvo2:vtVO2.toFixed(2),vr:vtR.toFixed(1),g:grade,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+      :{n:ratios.length,min:minRatio.toFixed(1),max:maxR.toFixed(1),rise:risePct.toFixed(1),vi:0,vve:'—',vvo2:'—',vr:'—',g:grade,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -327,7 +330,7 @@ function renderHistory(){
       html+='<div class="history-item" data-idx="'+idx+'">'+
         '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div>'+
         '<div class="summary">'+h.n+'组数据 · VE/VO2 '+h.min+'→'+h.max+' (回升'+h.rise+'%)</div>'+
-        '<div class="summary" style="color:var(--primary);">通气阈第'+h.vi+'级 · VT时 VE='+h.vve+' VO2='+h.vvo2+' VE/VO2='+h.vr+' · '+h.g+'</div></div>'+
+        '<div class="summary" style="color:var(--primary);">'+(h.vi===0?'通气阈无法判定 · '+h.g:'通气阈第'+h.vi+'级 · VT时 VE='+h.vve+' VO2='+h.vvo2+' VE/VO2='+h.vr+' · '+h.g)+'</div></div>'+
         '<span style="font-size:12px;color:var(--primary);">查看</span></div>';
     });
     const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));

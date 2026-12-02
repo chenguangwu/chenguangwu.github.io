@@ -100,6 +100,9 @@ const CASES = [
     expect: ["93.3", "1.33"],
     ref: "Epley = 70×(1+10/30)=93.3 kg；相对力量 = 93.3/70 = 1.33（页面 toFixed(1)/toFixed(2)）",
   },
+  { slug: "sports/tester-1", inputs: { bw: "70", reps: "1", move: "pullup", added: "0" },
+    expect: ["实测 1RM（kg）", "70.0", "单次力竭：实测负荷即 1RM"],
+    ref: "力竭 1 次时本次负荷就是实测 1RM：Epley/Brzycki 不再上调（旧口径两式均值 ≈71.2 kg 高估）；卡片标注「实测 1RM」，相对力量 = 70/70 = 1.00。" },
 
   // ── 最大摄氧量 ──────────────────────────────────────────────
   {
@@ -1100,6 +1103,12 @@ const CASES = [
     inputs: { data: "10,1.0\n30,2.0\n50,2.8\n70,3.5\n90,4.0\n120,4.5" },
     expect: ["26.7 最高 VE/VO2"],
     ref: "注入非默认 VE,VO2 序列：最高 VE/VO2 = 120/4.5 = 26.7。默认示例 105/3.9 = 26.9，不命中 26.7（邻近但不同）。"
+  },
+  {
+    slug: "sports/tongqibizhifenxi",
+    inputs: { data: "30,1.0\n29,1.0\n28,1.0\n27,1.0" },
+    expect: ["无法判定 VT"],
+    ref: "全程 VE/VO2 单调下降无回升：无通气阈拐点，VT 对应级/VT VE/VO2/比值卡片须显示「—」，最低点仅作独立指标，不冒充阈值；复制与历史记录同为无法判定。"
   },
   {
     slug: "sports/training-planner",
