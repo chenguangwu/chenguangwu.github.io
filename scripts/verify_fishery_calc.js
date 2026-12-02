@@ -340,18 +340,11 @@ const CASES = [
   },
   {
     "slug": "fishery/breeding-cycle",
-    "inputs": {
-      "stockDate": "abc123测试",
-      "initSize": "42",
-      "targetSize": "42",
-      "projName": "abc123测试",
-      "species": "carp",
-      "tempRange": "opt"
-    },
+    "clicks": ["var had=!!lastResult;document.getElementById('initSize').value='42';document.getElementById('targetSize').value='42';calc();var g='';ToolBox.copyText=function(t){g+=String(t)};copyResult();var r=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='BCGUARD '+((had&&lastResult===''&&g===''&&r.indexOf('目标规格须大于 0')>=0)?'OK':'BAD g='+g.slice(0,40));"],
     "expect": [
-      "abc123测试\n50\n1000\nabc123测试\ncarp\nopt\n暂无保存的方案\n138 总周期(天) —-—-— 预计上市日期 2.20% 日增长率 鲤"
+      "BCGUARD OK"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"stockDate\":\"abc123测试\",\"initSize\":\"42\",\"targetSize\":\"42\",\"projName\":\"abc123测试\",\"species\":\"carp\",\"tempRange\":\"opt\"}，输出区含「abc123测试\n50\n1000\nabc123测试\ncarp\nopt\n暂无保存的…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "无效输入（目标规格=初始规格）后 calc 清空 lastResult、结果区为错误提示，copyResult 不再复制上一次方案；桩环境品种默认值复位流受限，故 clicks 内直接置值复跑。旧实现保留旧 138 天方案 ⇒ BAD。"
   },
   {
     "slug": "fishery/cycle-6",

@@ -153,11 +153,11 @@
     </div>
 
     <p style="font-size:13px;margin:8px 0;">养殖模式</p>
-    <div class="mode-grid" id="modeGrid">
-      <div class="mode-btn" data-mode="rough" onclick="selectMode('rough')"><strong>粗养</strong><br>0.3 kg/m³</div>
-      <div class="mode-btn" data-mode="semi" onclick="selectMode('semi')"><strong>半精养</strong><br>0.8 kg/m³</div>
-      <div class="mode-btn active" data-mode="intensive" onclick="selectMode('intensive')"><strong>精养</strong><br>1.5 kg/m³</div>
-      <div class="mode-btn" data-mode="high" onclick="selectMode('high')"><strong>高密度</strong><br>3.0 kg/m³</div>
+    <div class="mode-grid" id="modeGrid" role="radiogroup" aria-label="养殖模式">
+      <div class="mode-btn" role="radio" tabindex="0" aria-checked="false" data-mode="rough" onclick="selectMode('rough')" onkeydown="modeKeydown(event,'rough')"><strong>粗养</strong><br>0.3 kg/m³</div>
+      <div class="mode-btn" role="radio" tabindex="0" aria-checked="false" data-mode="semi" onclick="selectMode('semi')" onkeydown="modeKeydown(event,'semi')"><strong>半精养</strong><br>0.8 kg/m³</div>
+      <div class="mode-btn active" role="radio" tabindex="0" aria-checked="true" data-mode="intensive" onclick="selectMode('intensive')" onkeydown="modeKeydown(event,'intensive')"><strong>精养</strong><br>1.5 kg/m³</div>
+      <div class="mode-btn" role="radio" tabindex="0" aria-checked="false" data-mode="high" onclick="selectMode('high')" onkeydown="modeKeydown(event,'high')"><strong>高密度</strong><br>3.0 kg/m³</div>
     </div>
 
     <div class="input-row">
@@ -273,7 +273,8 @@
 <script>
 let currentMode = 'intensive';
 let lastResult = '';
-function num(id){ return +document.getElementById(id).value || 0; }
+function readRaw(id){ return document.getElementById(id).value.trim(); }
+function readVal(id){ const r = readRaw(id); if (r === '') return null; const v = Number(r); return isFinite(v) ? v : NaN; }
 
 const MODE_YIELD = {
   rough: 0.3,
@@ -291,24 +292,63 @@ const MODE_NAMES = {
 
 function selectMode(m){
   currentMode = m;
-  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-  document.querySelector(`[data-mode="${m}"]`).classList.add('active');
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    const on = b.dataset.mode === m;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
   calc();
 }
 
-function calc(){
-  const area = num('area');
-  const depth = num('depth');
-  const targetW = num('targetW');
-  const survival = num('survival');
-  const customYield = document.getElementById('customYield').value;
-  const yieldRate = customYield === '' ? MODE_YIELD[currentMode] : (+customYield);
+const MODE_ORDER = ['rough', 'semi', 'intensive', 'high'];
+function modeKeydown(e, m){
+  let idx = MODE_ORDER.indexOf(m);
+  if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+    e.preventDefault();
+    selectMode(m);
+  } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    const next = MODE_ORDER[(idx + 1) % MODE_ORDER.length];
+    selectMode(next);
+    document.querySelector(`[data-mode="${next}"]`).focus();
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const prev = MODE_ORDER[(idx - 1 + MODE_ORDER.length) % MODE_ORDER.length];
+    selectMode(prev);
+    document.querySelector(`[data-mode="${prev}"]`).focus();
+  }
+}
 
-  if (area <= 0) { ToolBox.showToast(i18nText('toast.msg872'), 'error'); return; }
-  if (depth <= 0) { ToolBox.showToast(i18nText('toast.msg834'), 'error'); return; }
-  if (targetW <= 0) { ToolBox.showToast(i18nText('toast.msg862'), 'error'); return; }
-  if (survival <= 0 || survival > 100) { ToolBox.showToast(i18nText('toast.msg364'), 'error'); return; }
-  if (yieldRate <= 0) { ToolBox.showToast(i18nText('toast.msg091'), 'error'); return; }
+function calc(){
+  const areaRaw = readRaw('area');
+  const depthRaw = readRaw('depth');
+  const targetWRaw = readRaw('targetW');
+  const survivalRaw = readRaw('survival');
+  const customYield = readRaw('customYield');
+  const area = Number(areaRaw);
+  const depth = Number(depthRaw);
+  const targetW = Number(targetWRaw);
+  const survival = Number(survivalRaw);
+  const resultBox = document.getElementById('result');
+
+  function invalidate(msg){
+    lastResult = '';
+    if (resultBox) resultBox.innerHTML = '';
+    ToolBox.showToast(msg, 'error');
+  }
+
+  if (areaRaw === '' || !isFinite(area) || area <= 0) { invalidate(i18nText('toast.msg872')); return; }
+  if (depthRaw === '' || !isFinite(depth) || depth <= 0) { invalidate(i18nText('toast.msg834')); return; }
+  if (targetWRaw === '' || !isFinite(targetW) || targetW <= 0) { invalidate(i18nText('toast.msg862')); return; }
+  if (survivalRaw === '' || !isFinite(survival) || survival <= 0 || survival > 100) { invalidate(i18nText('toast.msg364')); return; }
+
+  let yieldRate;
+  if (customYield === '') {
+    yieldRate = MODE_YIELD[currentMode];
+  } else {
+    yieldRate = Number(customYield);
+    if (!isFinite(yieldRate) || yieldRate <= 0) { invalidate(i18nText('toast.msg091')); return; }
+  }
 
   const volume = area * 666.67 * depth; // m³
   const maxBiomass = volume * yieldRate; // kg

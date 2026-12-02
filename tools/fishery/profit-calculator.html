@@ -270,18 +270,24 @@
 <script>
 const STORAGE_KEY = 'fishery_profit_history';
 let lastResult = '';
+let lastSnapshot = null;
 
+function raw(id){ return document.getElementById(id).value.trim(); }
 function num(id){ return +document.getElementById(id).value || 0; }
 
 function calc(){
-  const yieldKg = num('yield');
-  const price = num('price');
-  const byproduct = num('byproduct');
-  if (yieldKg <= 0) { ToolBox.showToast(i18nText('toast.msg809'), 'error'); var __pfR=document.getElementById('result'); if(__pfR)__pfR.innerHTML=''; return; }
-  if (price <= 0) { ToolBox.showToast(i18nText('toast.msg815'), 'error'); var __pfR=document.getElementById('result'); if(__pfR)__pfR.innerHTML=''; return; }
+  const yieldRaw=raw('yield'), priceRaw=raw('price'), byRaw=raw('byproduct');
+  const yieldKg=Number(yieldRaw), price=Number(priceRaw), byproduct=Number(byRaw);
+  function invalid(msg){ lastResult=''; lastSnapshot=null; document.getElementById('result').innerHTML='<div class="tip-box tip-error">'+msg+'</div>'; }
+  if(yieldRaw===''||!isFinite(yieldKg)||yieldKg<=0){ invalid('产量须为大于 0 的有效数值。'); ToolBox.showToast(i18nText('toast.msg809'),'error'); return; }
+  if(priceRaw===''||!isFinite(price)||price<=0){ invalid('售价须为大于 0 的有效数值。'); ToolBox.showToast(i18nText('toast.msg815'),'error'); return; }
+  if(byRaw===''||!isFinite(byproduct)||byproduct<0){ invalid('副产品收入须为不小于 0 的有效数值。'); return; }
 
-  const seed = num('seed'), feed = num('feed'), electric = num('electric'), medicine = num('medicine');
-  const labor = num('labor'), rent = num('rent'), other = num('other');
+  const costIds=['seed','feed','electric','medicine','labor','rent','other'];
+  const costs={};
+  for(const cid of costIds){ const r=raw(cid); const v=Number(r); if(r!==''&&(!isFinite(v)||v<0)){ invalid('各项成本须为不小于 0 的有效数值；留空按 0 计。'); return; } costs[cid]=r===''?0:v; }
+  const seed=costs.seed, feed=costs.feed, electric=costs.electric, medicine=costs.medicine;
+  const labor=costs.labor, rent=costs.rent, other=costs.other;
 
   const directCost = seed + feed + electric + medicine;
   const indirectCost = labor + rent + other;
@@ -290,11 +296,14 @@ function calc(){
   const grossProfit = revenue - directCost;
   const netProfit = revenue - totalCost;
   const profitRate = revenue > 0 ? (netProfit / revenue * 100) : 0;
-  const roi = totalCost > 0 ? (netProfit / totalCost * 100) : 0;
+  const roi = totalCost > 0 ? (netProfit / totalCost * 100) : null;
+  const roiText = roi === null ? '不可计算（总成本为 0）' : roi.toFixed(1)+'%';
   const costPerKg = yieldKg > 0 ? (totalCost / yieldKg) : 0;
   // 保本价：主产品需覆盖「总成本 − 副产品收入」，副产品收入为负时按 0 计（不让其推高保本价）
   const breakEvenCost = totalCost - Math.max(0, byproduct);
   const breakEven = yieldKg > 0 ? (breakEvenCost / yieldKg) : 0;
+
+  lastSnapshot = { yieldKg, price, byproduct, seed, feed, electric, medicine, labor, rent, other, revenue, totalCost, netProfit };
 
   const costItems = [
     ['鱼苗', seed], ['饲料', feed], ['电费', electric], ['药品', medicine],
@@ -308,7 +317,7 @@ function calc(){
 毛利润：${grossProfit.toFixed(0)} 元
 净利润：${netProfit.toFixed(0)} 元
 利润率：${profitRate.toFixed(1)}%
-投资回报率：${roi.toFixed(1)}%
+投资回报率：${roiText}
 单位成本：${costPerKg.toFixed(2)} 元/公斤
 盈亏平衡售价：${breakEven.toFixed(2)} 元/公斤（(总成本 ${totalCost.toFixed(0)} − 副产品收入 ${byproduct.toFixed(0)}) / 产量 ${yieldKg}）`;
 
@@ -319,7 +328,7 @@ function calc(){
       <div class="stat-card"><div class="val ${grossProfit>=0?'profit-pos':'profit-neg'}">¥${grossProfit.toFixed(0)}</div><div class="lbl">毛利润(元)</div></div>
       <div class="stat-card"><div class="val ${netProfit>=0?'profit-pos':'profit-neg'}">¥${netProfit.toFixed(0)}</div><div class="lbl">净利润(元)</div></div>
       <div class="stat-card"><div class="val ${profitRate>=0?'profit-pos':'profit-neg'}">${profitRate.toFixed(1)}%</div><div class="lbl">利润率</div></div>
-      <div class="stat-card"><div class="val ${roi>=0?'profit-pos':'profit-neg'}">${roi.toFixed(1)}%</div><div class="lbl">投资回报率</div></div>
+      <div class="stat-card"><div class="val ${roi===null?'':'profit-pos'}">${roiText}</div><div class="lbl">投资回报率</div></div>
     </div>
 
     <h3 style="margin-top:12px;">📊 成本结构</h3>
@@ -356,18 +365,15 @@ function loadHistory(){
 }
 
 function saveHistory(){
-  if (!lastResult) { ToolBox.showToast(i18nText(), 'warning'); return; }
+  if (!lastResult || !lastSnapshot) { ToolBox.showToast(i18nText(), 'warning'); return; }
   const list = loadHistory();
-  const yieldKg = num('yield');
-  const revenue = yieldKg * num('price') + num('byproduct');
-  const totalCost = num('seed')+num('feed')+num('electric')+num('medicine')+num('labor')+num('rent')+num('other');
-  const netProfit = revenue - totalCost;
+  const s = lastSnapshot;
   list.unshift({
     time: new Date().toLocaleString('zh-CN'),
-    yield: yieldKg,
-    revenue: revenue.toFixed(0),
-    cost: totalCost.toFixed(0),
-    profit: netProfit.toFixed(0)
+    yield: s.yieldKg,
+    revenue: s.revenue.toFixed(0),
+    cost: s.totalCost.toFixed(0),
+    profit: s.netProfit.toFixed(0)
   });
   if (list.length > 20) list.length = 20;
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch(e){}
@@ -410,6 +416,7 @@ renderHistory();
 ToolBox.initToolTheme();
 </script><script>
 // tool-intro折叠交互
+function invalidateProfit(){ lastResult=''; lastSnapshot=null; }
 document.addEventListener('DOMContentLoaded',function(){
   var headers=document.querySelectorAll('.tool-intro-header');
   headers.forEach(function(h){
@@ -417,6 +424,7 @@ document.addEventListener('DOMContentLoaded',function(){
       this.parentElement.classList.toggle('open');
     });
   });
+  document.querySelectorAll('input[type=number]').forEach(function(el){ el.addEventListener('input',invalidateProfit); });
 });
 
 var __profit_calculator_last=0,__profit_calculator_skip=false;

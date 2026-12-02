@@ -227,24 +227,28 @@
 <script>
 let lastResult='';
 function calc(){
-  const vol=+document.getElementById('volume').value;
-  const exch=+document.getElementById('exchange').value;
-  const prod=+document.getElementById('prod').value;
-  const cin=+document.getElementById('cin').value;
-  const ctarget=+document.getElementById('ctarget').value;
-  if([vol,exch,prod,cin,ctarget].some(isNaN)||vol<=0||exch<0||prod<0||cin<0||ctarget<=0){
+  const volR=document.getElementById('volume').value.trim();
+  const exchR=document.getElementById('exchange').value.trim();
+  const prodR=document.getElementById('prod').value.trim();
+  const cinR=document.getElementById('cin').value.trim();
+  const ctR=document.getElementById('ctarget').value.trim();
+  const vol=Number(volR), exch=Number(exchR), prod=Number(prodR), cin=Number(cinR), ctarget=Number(ctR);
+  if([volR,exchR,prodR,cinR,ctR].some(r=>r==='')||[vol,exch,prod,cin,ctarget].some(v=>!isFinite(v))||vol<=0||exch<0||prod<0||cin<0||ctarget<=0){
     lastResult='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">请检查输入：池体积需 &gt;0，日换水量/产生率/进水浓度需 ≥0，目标浓度需 &gt;0。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">请检查输入：池体积需 &gt;0，日换水量/产生率/进水浓度需 ≥0，目标浓度需 &gt;0；留空视为未填写，不按 0 处理。</p>';
     ToolBox.showToast(i18nText('toast.msg721'),'error');
     return;
   }
   const rate=exch/vol; // /天
   const tau=exch>0?vol/exch:Infinity; // 天
-  const css=cin+prod*tau; // mg/L 稳态
+  const css=exch>0?(cin+prod*tau):(prod>0?Infinity:cin); // mg/L 稳态；无换水且无产生时浓度保持进水/初始水平
   let reachTime='—',reachNote='',cls;
   const exchMin=(ctarget>cin&&prod>0)?(prod/(ctarget-cin))*vol:0;
-  if(exch<=0){
-    reachNote='无换水，污染物持续累积，无法稳定。';
+  if(exch<=0&&prod<=0){
+    reachNote='无换水且无污染物产生：本模型不改变当前浓度，稳态无法由本模型确定；需提供当前实测浓度后再判断是否达标。';
+    cls='warn';
+  } else if(exch<=0){
+    reachNote='无换水，在有持续污染物产生的简化模型下浓度持续累积，无法稳定。';
     cls='error';
   } else if(ctarget<=cin){
     reachNote=`进水浓度 ${cin} mg/L 已达到或高于目标 ${ctarget} mg/L，换水无法把浓度降到目标以下；需先处理水源或改用低浓度水源，单纯加大换水量无解。`;
@@ -271,7 +275,7 @@ ${reachNote}`;
   const __g1=`
     <div class="tip-box tip-${cls}" style="text-align:center;">
       <div style="font-size:24px;font-weight:700;">${isFinite(css)?css.toFixed(2):'∞'} mg/L</div>
-      <div>稳态浓度 · ${exch<=0?'🔴 无换水，无法稳定':ctarget<=cin?'🔴 水源已超目标':css<=ctarget?'🟢 可稳定达标':'🟠 稳态超标'}</div>
+      <div>稳态浓度 · ${exch<=0?(prod<=0?'🟠 无换水无产生':'🔴 无换水，无法稳定'):ctarget<=cin?'🔴 水源已超目标':css<=ctarget?'🟢 可稳定达标':'🟠 稳态超标'}</div>
     </div>
     <div class="stat-grid">
       <div class="stat-card"><div class="val">${(rate*100).toFixed(1)}%</div><div class="lbl">日换水率</div></div>

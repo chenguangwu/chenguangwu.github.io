@@ -134,11 +134,11 @@
   <button type="button" class="tbk-tab" data-pane="his">历史</button>
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;--tool-accent-dark:#FF6B35;">
-    <h2 data-zh="🔮 增长估算计算">🔮 Plankton Biomass Estimator (Microscopy)</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入两个参数，自动计算常用结果">Estimate plankton biomass from microscope counts and cell volume.</p>
+    <h2 data-zh="🔮 增长估算计算">🔮 Percentage Growth Estimator</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入两个参数，自动计算常用结果">Enter a base value and a single-period percentage growth rate to estimate the resulting value and growth amount.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">基准值增长估算：估算结果 = 基准值 × (1 + 增长率÷100)；增长量 = 基准值 × 增长率 ÷ 100。校验：无强校验，非数输入按 0 继续参与计算（标红但不阻断）。判据：无固定分级，增长率为负即衰减，结果与基准值、增长率双线性联动。</div>
+      <div class="formula-eq">基准值增长估算：估算结果 = 基准值 × (1 + 增长率÷100)；增长量 = 基准值 × 增长率 ÷ 100。校验：基准值与增长率均须填写有效数值，留空或非数时不输出结果；0 输入仍可正常计算。判据：无固定分级，增长率为负即衰减，结果与基准值、增长率双线性联动。</div>
       <p class="formula-desc">按百分比增长率对基准值进行线性增长估算。</p>
     </div>
     <div class="input-row">
@@ -198,14 +198,21 @@ function setInvalid(el,invalid){
   else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}
 }
 function readInputs(){
-  var a=getV0(),b=getV1();
+  var rawA=document.getElementById('v0').value.trim();
+  var rawB=document.getElementById('v1').value.trim();
+  var a=Number(rawA),b=Number(rawB);
   var elA=document.getElementById('v0'),elB=document.getElementById('v1');
-  setInvalid(elA,isNaN(a));
-  setInvalid(elB,isNaN(b));
-  return {a:isNaN(a)?0:a,b:isNaN(b)?0:b,valid:!isNaN(a)&&!isNaN(b)};
+  var valid=rawA!==''&&rawB!==''&&isFinite(a)&&isFinite(b);
+  setInvalid(elA,!valid||!isFinite(a));
+  setInvalid(elB,!valid||!isFinite(b));
+  return {a:a,b:b,valid:valid};
 }
 function calc(){
   var iv=readInputs();
+  if(!iv.valid){
+    document.getElementById('res').innerHTML='<p style="color:var(--danger)">请填写有效的基准值与增长率。</p>';
+    return;
+  }
   var base=iv.a, rate=iv.b;
   var result=base*(1+rate/100);
   var growth=base*rate/100;

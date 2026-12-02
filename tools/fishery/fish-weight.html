@@ -312,15 +312,22 @@ function calc(){
   const a = num('paramA');
   const b = num('paramB');
   const actualW = document.getElementById('actualW').value;
-  const actual = actualW === '' ? null : +actualW;
+  const actualRaw = actualW.trim();
+  const actual = actualRaw === '' ? null : Number(actualRaw);
+  if (actual !== null && (!isFinite(actual) || actual <= 0)) {
+    lastResult = '';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 实测体重须为大于 0 的数值，或留空只看估算</p>';
+    return;
+  }
 
   if (L <= 0) { ToolBox.showToast(i18nText('toast.msg811'), 'error'); document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写大于 0 的体长</p>'; return; } // FISHWCLR
   if (a <= 0) { ToolBox.showToast(i18nText('toast.msg097'), 'error'); document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写大于 0 的参数 a</p>'; return; } // FISHWCLR
   if (b <= 0) { ToolBox.showToast(i18nText('toast.msg098'), 'error'); document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写大于 0 的参数 b</p>'; return; } // FISHWCLR
 
   const W = a * Math.pow(L, b); // g
-  const K = (W / Math.pow(L, 3)) * 100; // 肥满度
-  const grade = getKGrade(K);
+  const useActual = actual !== null && actual > 0;
+  const K = ((useActual ? actual : W) / Math.pow(L, 3)) * 100; // 肥满度（有实测按实测体重，否则为曲线隐含值）
+  const grade = useActual ? getKGrade(K) : null;
   const spName = sp === 'custom' ? '自定义' : SPECIES_DATA[sp].name;
 
   let compareHtml = '';
@@ -345,23 +352,23 @@ function calc(){
 估算偏差：${diff>0?'+':''}${diff.toFixed(1)}% (${diffLevel})`;
   }
 
+  const gradeText = grade ? `等级评价：${grade.grade}
+建议：${grade.advice}` : '等级评价：未填有效实测体重，K 为体长—体重曲线隐含值，不作个体营养等级评价。';
   lastResult = `鱼体重估算 - ${spName}
 ====================
 体长：${L} cm
 参数：a=${a}, b=${b}
 --------------------
 估算体重：${W.toFixed(2)} g (${(W/500).toFixed(2)} 斤)
-肥满度 K：${K.toFixed(3)
-}
-等级评价：${grade.grade}
-建议：${grade.advice}${compareText}`;
+肥满度 K：${K.toFixed(3)}
+${gradeText}${compareText}`;
 
   const __g1=`
     <div class="stat-grid">
       <div class="stat-card"><div class="val">${W.toFixed(1)} g</div><div class="lbl">估算体重</div></div>
       <div class="stat-card"><div class="val">${(W/500).toFixed(2)} 斤</div><div class="lbl">折合斤</div></div>
-      <div class="stat-card"><div class="val ${grade.cls}">${K.toFixed(3)}</div><div class="lbl">肥满度 K</div></div>
-      <div class="stat-card"><div class="val ${grade.cls}">${grade.grade}</div><div class="lbl">等级评价</div></div>
+      <div class="stat-card"><div class="val ${grade?grade.cls:''}">${K.toFixed(3)}</div><div class="lbl">肥满度 K</div></div>
+      <div class="stat-card"><div class="val ${grade?grade.cls:''}">${grade?grade.grade:'—'}</div><div class="lbl">等级评价</div></div>
     </div>
     <div class="result-block">
       <div class="result-label">计算过程</div>
@@ -373,16 +380,19 @@ function calc(){
       </div>
     </div>
     ${compareHtml}
-    <div class="result-block">
+    ${grade ? `<div class="result-block">
       <div class="result-label">肥满度评价</div>
       <div style="font-size:13px;margin-top:6px;">
         <strong class="${grade.cls}">${grade.grade}</strong> (K = ${K.toFixed(3)})
         <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, K/2*100)}%;"></div></div>
       </div>
       <div style="font-size:12px;color:var(--text-light);margin-top:6px;">💡 ${grade.advice}</div>
-    </div>
+    </div>` : `<div class="result-block">
+      <div class="result-label">肥满度评价</div>
+      <div style="font-size:13px;margin-top:6px;">未填写有效实测体重，K=${K.toFixed(3)} 为体长—体重经验曲线的隐含值，不能作为个体营养等级或投喂/上市判断依据；如有实测体重可填入后再评价。</div>
+    </div>`}
     <div class="step-line">${spName}体长 ${L}cm，估算体重 ${W.toFixed(1)}g</div>
-    <div class="step-line">肥满度 K=${K.toFixed(3)}，等级：${grade.grade}</div>
+    <div class="step-line">肥满度 K=${K.toFixed(3)}${grade ? `，等级：${grade.grade}` : '（未按实测体重评价）'}</div>
   `;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
