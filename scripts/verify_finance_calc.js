@@ -2480,6 +2480,13 @@ const CASES = [
     ref: "C片 无 B 方案时明细表只列 A 原始参数（积分 20000、价值 25.00、加钱 5.00、净得 20.00、每万分 10.00），不输出 B 比较行。独立复算：净得 = 25−5 = 20.00；每万分 = 20÷20000×10000 = **10.00**。旧表缺 A 积分/价值/加钱/净得行 ⇒ 不命中；默认 10000/20/0 数值不同。",
   },
   {
+    slug: "finance/points-redemption-value",
+    inputs: { pts: "10000", val: "20", fee: "0", pts2: "8000", val2: "15", fee2: "0" },
+    clicks: ["resetForm();var c=document.getElementById('pts2').value===''&&document.getElementById('val2').value===''&&document.getElementById('fee2').value==='';document.getElementById('__tbProbe').textContent='PTSR '+(c?'OK':'BAD');"],
+    expect: ["PTSR OK"],
+    ref: "重置必须一并清空方案 B 的积分/价值/加钱，不能只重置 A；历史记录现保存 B 全部输入及空值，恢复时按记录回填，避免残留 B 与当前 A 混合比较。",
+  },
+  {
     slug: "finance/salary-calculator",
     inputs: { baseSalary: "40000", pensionRate: "8", medicalRate: "2", unemploymentRate: "0.5", housingRate: "12", housingBase: "40000" },
     clicks: ["calculate()"],

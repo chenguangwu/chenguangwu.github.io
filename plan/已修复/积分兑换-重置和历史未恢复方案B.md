@@ -11,3 +11,14 @@
 ## 受影响工具路径
 
 - `tools/finance/points-redemption-value.html`
+
+## 修复记录（2026-12-02）
+
+### 修复位点
+- `tools/finance/points-redemption-value.html` `resetForm()` 重置方案 A 后一并清空方案 B 的 `pts2/val2/fee2`；历史记录 `history.record()` 补存 B 全部输入及空值，恢复时按记录回填 B，避免残留 B 与当前 A 混合比较。
+
+### 验证证据
+- `node scripts/verify_finance_calc.js points-redemption-value` → **8/8 全绿**；新增重置探针：填入完整 B 后重置，`pts2/val2/fee2` 均为空（PTSR OK）；A/B 对比明细与无 B 仅 A 用例保持原口径。
+
+### 剩余限制
+- 历史恢复仅回填已记录字段；部分 B（缺项）按空值处理，不参与 B 对比。
