@@ -2818,6 +2818,20 @@ const CASES = [
     ref: "IT-N282 反转义空白：未加引号的纯文本首尾空格须原样保留。旧实现无条件 trim() ⇒ `TRIM \"abc\"`（无空格）；修复后 ⇒ `TRIM \" abc \"`（前后各留 1 空格，collectStrings 折叠连续空白为单空格）。仅配对引号字面量才按边界剥引号。默认 O'Brien 样例不含首尾空格。",
   },
   {
+    slug: "it/sql-escape",
+    inputs: { input: "a\\tb" },
+    clicks: ["unesc();document.getElementById('__tbProbe').textContent='TAB '+JSON.stringify(document.getElementById('output').value);"],
+    expect: ["TAB \"a\\tb\""],
+    ref: "p4b 卡2：MySQL 反转义必须映射 \\t 为制表符；旧 switch 只认 n/r/0/Z，\\t 被原样留成字母 t。探针 JSON.stringify 把真制表符渲染为 \\t。",
+  },
+  {
+    slug: "it/sql-escape",
+    inputs: { input: "a\\bb" },
+    clicks: ["unesc();document.getElementById('__tbProbe').textContent='BSP '+JSON.stringify(document.getElementById('output').value);"],
+    expect: ["BSP \"a\\bb\""],
+    ref: "p4b 卡2：MySQL 反转义必须映射 \\b 为退格符（0x08）；旧实现遗漏，\\b 被留成字母 b。",
+  },
+  {
     slug: "it/text-to-binary",
     inputs: { input: "AB", encoding: "ascii" },
     expect: ["01000001 01000010"],
@@ -3614,6 +3628,12 @@ const CASES = [
     inputs: { md: "![cat](https://x/y.png)", showcode: "1" },
     expect: ['&lt;img src=&quot;https://x/y.png&quot; alt=&quot;cat&quot; loading=&quot;lazy&quot;&gt;'],
     ref: "独立复算：图片规则先于链接规则 ⇒ `<img src=\"https://x/y.png\" alt=\"cat\" loading=\"lazy\">`；代码面板再转义一次 ⇒ 期望串里的 &lt;/&quot; 形态。修复前输出 `!<a href=…>cat</a>`，不含 `<img`。默认示例无图片语法，不命中。",
+  },
+  {
+    slug: "it/markdown-to-html",
+    inputs: { md: "**hello** **world**", showcode: "1", compact: "compact" },
+    expect: ["&lt;/strong&gt; &lt;strong&gt;"],
+    ref: "p4b 卡1：压缩模式不得删除相邻行内元素间的语义空格；两个 strong 之间的空格须保留（修复前全局 >\\s+< 去掉空白，渲染成 helloworld）。代码面板转义后断言 `&lt;/strong&gt; &lt;strong&gt;` 含单个空格。",
   },
   {
     slug: "it/markdown-to-html",
@@ -14039,9 +14059,15 @@ const CASES = [
       "searchInput": "abc123测试"
     },
     "expect": [
-      "UPSERT\n共 0 项"
+      "UPSERT", "共 0 项"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"searchInput\":\"abc123测试\"}，输出区含「UPSERT\n共 0 项」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"searchInput\":\"abc123测试\"}，分类标签含 UPSERT 且计数归零「共 0 项」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。分类增减不要求两者相邻。"
+  },
+  {
+    slug: "it/mysql-cheatsheet",
+    clicks: ["var q=['JOIN','START TRANSACTION','COMMIT','ROLLBACK','CREATE INDEX','SHOW INDEX'];var miss=q.filter(function(x){return !COMMANDS.some(function(c){return c.cmd===x;});});document.getElementById('__tbProbe').textContent='MYSQLTX '+(miss.length===0?'OK':'BAD '+miss.join(','));"],
+    expect: ["MYSQLTX OK"],
+    ref: "p4b 卡3：COMMANDS 须收录 JOIN 关联、事务开始/提交/回滚、索引创建/查看条目；搜索可检索中英文关键词。修复前仅有正文 JOIN 算例，命令筛选无对应条目。"
   },
   {
     "slug": "it/matrix-transpose",
