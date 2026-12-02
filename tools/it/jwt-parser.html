@@ -439,6 +439,9 @@ function verifySignature(){
     box.innerHTML = en?'<p>❌ Header must be a JSON object</p>':'<p>❌ 头部必须是 JSON 对象（不能是数组、null 或字符串）</p>'; return;
   }
   if(!secret){ box.innerHTML = en?'<p>⚠️ Enter the key (HS series needs a key to verify)</p>':'<p>⚠️ 请输入密钥（HS 系列需要密钥才能验签）</p>'; return; }
+  var payloadObj = null;
+  try { payloadObj = JSON.parse(base64UrlDecode(parts[1])); } catch(e){}
+  var payloadOk = payloadObj && typeof payloadObj === 'object' && !Array.isArray(payloadObj);
   var declaredAlg = headerObj.alg || '';
   if(!/^HS\d{3}$/.test(declaredAlg)){
     box.innerHTML = (en
@@ -456,10 +459,15 @@ function verifySignature(){
   return hmacSign(alg, secret, parts[0] + '.' + parts[1]).then(function(expect){
     if(req !== __verifyRequest) return;
     var ok = (expect === parts[2]);
-    box.innerHTML = ok
+    var msgOk = payloadOk
       ? (en
         ? '<p>✅ <strong>Signature valid</strong>: the HMAC computed with ' + alg + ' and the entered key matches the token exactly, so the content has not been tampered with. This only verifies the signature; expiry, not-before, issuer and audience are shown separately below.</p>'
         : '<p>✅ <strong>签名有效</strong>：使用 ' + alg + ' 与所填密钥计算出的签名与 Token 完全一致，内容未被篡改。这里只验证签名，过期、生效时间、签发者与受众请见下方声明检查。</p>')
+      : (en
+        ? '<p>⚠️ <strong>Signature bytes match</strong>: the HMAC computed with ' + alg + ' and the entered key matches, but the Payload is not a parseable JSON object, so claims cannot be checked. A matching signature alone does not make this a valid JWT.</p>'
+        : '<p>⚠️ <strong>签名字节匹配</strong>：使用 ' + alg + ' 与所填密钥算出的签名一致，但 Payload 不是可解析的 JSON 对象，无法进行声明检查；仅凭签名匹配不能认定这是有效 JWT。</p>');
+    box.innerHTML = ok
+      ? msgOk
       : (en
         ? '<p>❌ <strong>Signature invalid</strong>: the key does not match, or the content has been modified.<br><span style="font-size:12px;color:var(--text-muted);">Expected signature: <code>' + escH(expect.slice(0,40)) + '…</code></span></p>'
         : '<p>❌ <strong>签名无效</strong>：密钥不匹配，或内容已被修改。<br><span style="font-size:12px;color:var(--text-muted);">期望签名：<code>' + escH(expect.slice(0,40)) + '…</code></span></p>');
