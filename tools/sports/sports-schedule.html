@@ -133,8 +133,8 @@ input,select { width:100%;padding:8px 10px;border:1px solid var(--border-color);
 
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">周训练量 = 训练日 × 单次时长；单次热量 = 模板 kcal × 输入时长 ÷ 45</div>
-      <div class="formula-desc">以下为按目标与可训练天数排布的通用示例模板；本页只输出时长与模板热量，不采集 RPE/心率、训练经验或恢复状态，也不评估连日负荷，训练与休息日请按个人状态调整。</div>
+      <div class="formula-eq">周训练量 = 训练日 × 单次时长；单次热量 = MET × 体重(kg) × 时长(h)（MET 取该类活动典型强度值），周热量为各训练日之和</div>
+      <div class="formula-desc">以下为按目标与可训练天数排布的通用示例模板；热量按 MET × 体重 × 时长 估算，MET 为典型强度取值、非个体代谢实测，个体差异约 ±20%；本页不采集 RPE/心率、训练经验或恢复状态，也不评估连日负荷，训练与休息日请按个人状态调整。</div>
     </div>
 <div class="input-row">
       <div>
@@ -172,6 +172,10 @@ input,select { width:100%;padding:8px 10px;border:1px solid var(--border-color);
           <option value="90">90 分钟</option>
         </select>
       </div>
+      <div>
+        <label style="font-size:13px;" for="weight">体重 (kg)</label>
+        <input type="number" id="weight" value="70" min="30" max="200" step="0.1">
+      </div>
     </div>
 
     <div id="sports_schedulePresets"></div><button type="button" class="btn primary" style="width:100%;margin:12px 0;" onclick="generate()">生成一周计划</button><button class="btn" type="button" onclick="__sports_scheduleExport()">导出明细 CSV</button>
@@ -180,7 +184,8 @@ input,select { width:100%;padding:8px 10px;border:1px solid var(--border-color);
       <div class="summary-item"><div class="v" id="sWorkouts">0</div><div class="l">训练日</div></div>
       <div class="summary-item"><div class="v" id="sMinutes">0</div><div class="l">总分钟</div></div>
       <div class="summary-item"><div class="v" id="sCals">0</div><div class="l">预估消耗 kcal</div></div>
-    </div> <div id="sports_scheduleTable"></div> <div id="sports_scheduleDiff"></div> <div id="sports_scheduleChart"></div> <div id="sports_scheduleHist"></div>
+    </div>
+    <div class="tip" id="calNote" style="margin:6px 0 0;font-size:12px;color:var(--text-muted);"></div> <div id="sports_scheduleTable"></div> <div id="sports_scheduleDiff"></div> <div id="sports_scheduleChart"></div> <div id="sports_scheduleHist"></div>
 
     <div class="week-grid" id="weekGrid"></div>
 
@@ -269,62 +274,62 @@ const templates = {
   weight_loss: {
     name: '减脂塑形',
     plan: [
-      { type: 'HIIT 有氧', detail: '高强度间歇 20min + 拉伸', cal: 280 },
-      { type: '力量训练', detail: '全身循环训练,大肌群', cal: 250 },
-      { type: '中等有氧', detail: '跑步/骑行 40min 中等强度', cal: 300 },
-      { type: '核心训练', detail: '腹部+腰部+背部核心', cal: 200 },
-      { type: '长距离有氧', detail: '慢跑/游泳 50min', cal: 380 },
-      { type: '瑜伽/拉伸', detail: '恢复拉伸,30min', cal: 100 },
+      { type: 'HIIT 有氧', detail: '高强度间歇 20min + 拉伸', met: 10 },
+      { type: '力量训练', detail: '全身循环训练,大肌群', met: 6 },
+      { type: '中等有氧', detail: '跑步/骑行 40min 中等强度', met: 8 },
+      { type: '核心训练', detail: '腹部+腰部+背部核心', met: 5 },
+      { type: '长距离有氧', detail: '慢跑/游泳 50min', met: 9 },
+      { type: '瑜伽/拉伸', detail: '恢复拉伸,30min', met: 3 },
     ],
     tip: '减脂心率保持在最大心率的 60%-75% 之间,搭配力量训练能提升基础代谢。'
   },
   muscle: {
     name: '增肌力量',
     plan: [
-      { type: '胸+三头', detail: '卧推/飞鸟/臂屈伸', cal: 320 },
-      { type: '背+二头', detail: '划船/引体/弯举', cal: 320 },
-      { type: '休息', detail: '主动恢复,轻拉伸', cal: 80 },
-      { type: '腿部', detail: '深蹲/硬拉/腿举', cal: 380 },
-      { type: '肩+核心', detail: '推举/侧平举/卷腹', cal: 280 },
-      { type: '手臂+小肌群', detail: '二头/三头/前臂', cal: 260 },
-      { type: '全身循环', detail: '中等强度训练', cal: 300 },
+      { type: '胸+三头', detail: '卧推/飞鸟/臂屈伸', met: 6 },
+      { type: '背+二头', detail: '划船/引体/弯举', met: 6 },
+      { type: '休息', detail: '主动恢复,轻拉伸', met: 2 },
+      { type: '腿部', detail: '深蹲/硬拉/腿举', met: 7 },
+      { type: '肩+核心', detail: '推举/侧平举/卷腹', met: 5 },
+      { type: '手臂+小肌群', detail: '二头/三头/前臂', met: 5 },
+      { type: '全身循环', detail: '中等强度训练', met: 7 },
     ],
     tip: '增肌期保证蛋白质摄入 (体重kg × 1.6-2.2g),每组 8-12 次,动作质量优先。'
   },
   endurance: {
     name: '耐力提升',
     plan: [
-      { type: '轻松跑', detail: '30min 慢跑,心率 65%', cal: 250 },
-      { type: '间歇跑', detail: '400m × 6 间歇训练', cal: 400 },
-      { type: '长距离', detail: '60-90min LSD 训练', cal: 600 },
-      { type: '交叉训练', detail: '骑行/游泳低强度', cal: 280 },
-      { type: '节奏跑', detail: '中等强度 40min', cal: 350 },
-      { type: '力量+核心', detail: '辅助力量训练', cal: 240 },
-      { type: '完全休息', detail: '身体恢复日', cal: 0 },
+      { type: '轻松跑', detail: '30min 慢跑,心率 65%', met: 8 },
+      { type: '间歇跑', detail: '400m × 6 间歇训练', met: 10 },
+      { type: '长距离', detail: '60-90min LSD 训练', met: 9 },
+      { type: '交叉训练', detail: '骑行/游泳低强度', met: 6 },
+      { type: '节奏跑', detail: '中等强度 40min', met: 9 },
+      { type: '力量+核心', detail: '辅助力量训练', met: 5 },
+      { type: '完全休息', detail: '身体恢复日', met: 1.5 },
     ],
     tip: '耐力训练遵循 10% 原则,每周训练量增加不超过 10%,重视恢复日。'
   },
   health: {
     name: '日常健康',
     plan: [
-      { type: '快走/慢跑', detail: '30min 中等强度', cal: 180 },
-      { type: '力量训练', detail: '基础力量 30min', cal: 200 },
-      { type: '瑜伽/拉伸', detail: '柔韧放松 30min', cal: 100 },
-      { type: '快走/慢跑', detail: '30min 中等强度', cal: 180 },
-      { type: '力量训练', detail: '基础力量 30min', cal: 200 },
-      { type: '户外活动', detail: '散步/骑行 30min', cal: 150 },
+      { type: '快走/慢跑', detail: '30min 中等强度', met: 5 },
+      { type: '力量训练', detail: '基础力量 30min', met: 5 },
+      { type: '瑜伽/拉伸', detail: '柔韧放松 30min', met: 3 },
+      { type: '快走/慢跑', detail: '30min 中等强度', met: 5 },
+      { type: '力量训练', detail: '基础力量 30min', met: 5 },
+      { type: '户外活动', detail: '散步/骑行 30min', met: 3.5 },
     ],
     tip: 'WHO 建议成年人每周 150 分钟中等强度有氧 + 2 次力量训练。'
   },
   flexibility: {
     name: '柔韧平衡',
     plan: [
-      { type: '哈他瑜伽', detail: '基础体式 45min', cal: 150 },
-      { type: '拉伸训练', detail: '全身重点拉伸', cal: 120 },
-      { type: '普拉提', detail: '核心柔韧 40min', cal: 180 },
-      { type: '阴瑜伽', detail: '深度拉伸 60min', cal: 130 },
-      { type: '动态拉伸', detail: '关节活动度训练', cal: 100 },
-      { type: '平衡训练', detail: '单腿/燕式平衡', cal: 110 },
+      { type: '哈他瑜伽', detail: '基础体式 45min', met: 3 },
+      { type: '拉伸训练', detail: '全身重点拉伸', met: 2.5 },
+      { type: '普拉提', detail: '核心柔韧 40min', met: 4 },
+      { type: '阴瑜伽', detail: '深度拉伸 60min', met: 2.5 },
+      { type: '动态拉伸', detail: '关节活动度训练', met: 3 },
+      { type: '平衡训练', detail: '单腿/燕式平衡', met: 3 },
     ],
     tip: '柔韧训练前充分热身,每个拉伸动作保持 30 秒以上,呼吸均匀。'
   }
@@ -334,62 +339,62 @@ const templatesEn = {
   weight_loss: {
     name: 'Fat loss & toning',
     plan: [
-      { type: 'HIIT cardio', detail: '20-min HIIT + stretching', cal: 280 },
-      { type: 'Strength', detail: 'Full-body circuit, major muscle groups', cal: 250 },
-      { type: 'Moderate cardio', detail: '40-min run/cycle at moderate intensity', cal: 300 },
-      { type: 'Core', detail: 'Abdominals, lower back and posterior core', cal: 200 },
-      { type: 'Long cardio', detail: '50-min jog or swim', cal: 380 },
-      { type: 'Yoga/stretch', detail: 'Recovery stretch, 30 min', cal: 100 }
+      { type: 'HIIT cardio', detail: '20-min HIIT + stretching', met: 10 },
+      { type: 'Strength', detail: 'Full-body circuit, major muscle groups', met: 6 },
+      { type: 'Moderate cardio', detail: '40-min run/cycle at moderate intensity', met: 8 },
+      { type: 'Core', detail: 'Abdominals, lower back and posterior core', met: 5 },
+      { type: 'Long cardio', detail: '50-min jog or swim', met: 9 },
+      { type: 'Yoga/stretch', detail: 'Recovery stretch, 30 min', met: 3 }
     ],
     tip: 'Keep fat-loss heart rate at 60%-75% of max heart rate; pairing strength training helps raise resting metabolism.'
   },
   muscle: {
     name: 'Muscle & strength',
     plan: [
-      { type: 'Chest & triceps', detail: 'Bench press, flyes, dips', cal: 320 },
-      { type: 'Back & biceps', detail: 'Rows, pull-ups, curls', cal: 320 },
-      { type: 'Rest', detail: 'Active recovery, light stretching', cal: 80 },
-      { type: 'Legs', detail: 'Squat, deadlift, leg press', cal: 380 },
-      { type: 'Shoulders & core', detail: 'Press, lateral raises, crunches', cal: 280 },
-      { type: 'Arms & small groups', detail: 'Biceps, triceps, forearms', cal: 260 },
-      { type: 'Full-body circuit', detail: 'Moderate-intensity training', cal: 300 }
+      { type: 'Chest & triceps', detail: 'Bench press, flyes, dips', met: 6 },
+      { type: 'Back & biceps', detail: 'Rows, pull-ups, curls', met: 6 },
+      { type: 'Rest', detail: 'Active recovery, light stretching', met: 2 },
+      { type: 'Legs', detail: 'Squat, deadlift, leg press', met: 7 },
+      { type: 'Shoulders & core', detail: 'Press, lateral raises, crunches', met: 5 },
+      { type: 'Arms & small groups', detail: 'Biceps, triceps, forearms', met: 5 },
+      { type: 'Full-body circuit', detail: 'Moderate-intensity training', met: 7 }
     ],
     tip: 'During a muscle-gain phase, ensure protein intake (1.6-2.2 g per kg body weight), 8-12 reps per set, and prioritize exercise quality.'
   },
   endurance: {
     name: 'Endurance improvement',
     plan: [
-      { type: 'Easy run', detail: '30-min jog, 65% heart rate', cal: 250 },
-      { type: 'Interval run', detail: '400 m × 6 intervals', cal: 400 },
-      { type: 'Long run', detail: '60-90 min LSD session', cal: 600 },
-      { type: 'Cross-training', detail: 'Low-intensity cycling or swimming', cal: 280 },
-      { type: 'Tempo run', detail: 'Moderate-intensity 40 min', cal: 350 },
-      { type: 'Strength & core', detail: 'Auxiliary strength work', cal: 240 },
-      { type: 'Full rest', detail: 'Recovery day', cal: 0 }
+      { type: 'Easy run', detail: '30-min jog, 65% heart rate', met: 8 },
+      { type: 'Interval run', detail: '400 m × 6 intervals', met: 10 },
+      { type: 'Long run', detail: '60-90 min LSD session', met: 9 },
+      { type: 'Cross-training', detail: 'Low-intensity cycling or swimming', met: 6 },
+      { type: 'Tempo run', detail: 'Moderate-intensity 40 min', met: 9 },
+      { type: 'Strength & core', detail: 'Auxiliary strength work', met: 5 },
+      { type: 'Full rest', detail: 'Recovery day', met: 1.5 }
     ],
     tip: 'Follow the 10% rule: weekly training volume increases by no more than 10%, and recovery days matter.'
   },
   health: {
     name: 'Everyday health',
     plan: [
-      { type: 'Walk/jog', detail: '30 min moderate intensity', cal: 180 },
-      { type: 'Strength', detail: 'Basic strength, 30 min', cal: 200 },
-      { type: 'Yoga/stretch', detail: 'Flexibility relaxation, 30 min', cal: 100 },
-      { type: 'Walk/jog', detail: '30 min moderate intensity', cal: 180 },
-      { type: 'Strength', detail: 'Basic strength, 30 min', cal: 200 },
-      { type: 'Outdoor activity', detail: 'Walk or cycle, 30 min', cal: 150 }
+      { type: 'Walk/jog', detail: '30 min moderate intensity', met: 5 },
+      { type: 'Strength', detail: 'Basic strength, 30 min', met: 5 },
+      { type: 'Yoga/stretch', detail: 'Flexibility relaxation, 30 min', met: 3 },
+      { type: 'Walk/jog', detail: '30 min moderate intensity', met: 5 },
+      { type: 'Strength', detail: 'Basic strength, 30 min', met: 5 },
+      { type: 'Outdoor activity', detail: 'Walk or cycle, 30 min', met: 3.5 }
     ],
     tip: 'WHO recommends 150 minutes of moderate aerobic activity plus 2 strength sessions per week for adults.'
   },
   flexibility: {
     name: 'Flexibility & balance',
     plan: [
-      { type: 'Hatha yoga', detail: 'Basic poses, 45 min', cal: 150 },
-      { type: 'Stretching', detail: 'Full-body focused stretching', cal: 120 },
-      { type: 'Pilates', detail: 'Core flexibility, 40 min', cal: 180 },
-      { type: 'Yin yoga', detail: 'Deep stretching, 60 min', cal: 130 },
-      { type: 'Dynamic stretch', detail: 'Range-of-mobility training', cal: 100 },
-      { type: 'Balance', detail: 'Single-leg or stag balance', cal: 110 }
+      { type: 'Hatha yoga', detail: 'Basic poses, 45 min', met: 3 },
+      { type: 'Stretching', detail: 'Full-body focused stretching', met: 2.5 },
+      { type: 'Pilates', detail: 'Core flexibility, 40 min', met: 4 },
+      { type: 'Yin yoga', detail: 'Deep stretching, 60 min', met: 2.5 },
+      { type: 'Dynamic stretch', detail: 'Range-of-mobility training', met: 3 },
+      { type: 'Balance', detail: 'Single-leg or stag balance', met: 3 }
     ],
     tip: 'Warm up fully before flexibility work, hold each stretch for 30+ seconds, and breathe steadily.'
   }
@@ -402,6 +407,8 @@ function generate() {
   const goal = document.getElementById('goal').value;
   const freq = +document.getElementById('frequency').value;
   const duration = +document.getElementById('duration').value;
+  const weightRaw = +document.getElementById('weight').value;
+  const weight = (isFinite(weightRaw) && weightRaw > 0) ? weightRaw : 70;
   // valueAsDate 以 UTC 午夜表示，负时区会退到前一天；改为按本地年月日构造
   const rawDate = String(document.getElementById('startDate').value || '').trim();
   const dm = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -439,8 +446,7 @@ function generate() {
     if (daysActive.includes(i)) {
       const plan = trainPlans[trainingIdx % trainPlans.length];
       trainingIdx++;
-      const calMultiplier = duration / 45;
-      const adjustedCal = Math.round(plan.cal * calMultiplier);
+      const adjustedCal = Math.round(plan.met * weight * duration / 60);
       item = `<div class="workout-item">
         <div class="type">${plan.type}</div>
         <div class="time">${duration}min · ${adjustedCal} kcal</div>
@@ -465,6 +471,9 @@ function generate() {
   document.getElementById('sWorkouts').textContent = workoutDays;
   document.getElementById('sMinutes').textContent = workoutDays * duration;
   document.getElementById('sCals').textContent = totalCals;
+  document.getElementById('calNote').textContent = en
+    ? `Calories = MET × ${weight} kg × ${duration} min ÷ 60; MET values are typical intensity estimates, individual metabolic variation is about ±20%, and this is not a measured metabolic rate.`
+    : `热量 = MET × ${weight} kg × ${duration} 分钟 ÷ 60；MET 为典型强度取值，个体代谢差异约 ±20%，非实测代谢值，仅供参考。`;
   const __h2=`<strong>${template.name}${en?' advice:':' 建议:'}</strong><br>${template.tip}`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('tips').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('tips').innerHTML=__h2;
 }
 
