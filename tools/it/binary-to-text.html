@@ -137,9 +137,9 @@
   <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">清洗：去掉空白与 : , ; _ - . 换行回车制表符；校验仅含 0 与 1 且长度为 8 的倍数；每 8 位按 parseInt(s, 2) 转 1 字节填入 Uint8Array，再以严格 UTF-8（fatal:true, ignoreBOM:true）解码；含非法字节时报错并给出 Latin-1 对照与十六进制字节列表，开头 BOM 不再被吞</div>
   <div class="formula-desc">把二进制位串按固定位宽还原为文本，常用于协议调试与教学。</div>
   <ul class="formula-list">
-    <li><b>切分</b>：按 8 位（字节）或 7 位（ASCII）切分位串，逐段映射为字符。</li>
-    <li><b>清洗</b>：先剔除空格、换行等分隔符，并校验只含 0/1 且长度为位宽整数倍。</li>
-    <li><b>字符集</b>：可指定 UTF-8 / ASCII / Latin-1，选错会产生乱码（mojibake）。</li>
+    <li><b>切分</b>：按固定 8 位（字节）切分位串，每段转 1 字节；不支持 7 位 ASCII 位宽。</li>
+    <li><b>清洗</b>：先剔除空格、换行等分隔符，并校验只含 0/1 且长度为 8 的倍数。</li>
+    <li><b>字符集</b>：严格按 UTF-8 解码；失败时给 Latin-1（ISO-8859-1）对照与原始字节，界面不支持切换字符集。</li>
     <li><b>关联</b>：与十六进制互为中间表示，二者可无损互转。</li>
   </ul>
 </div>
@@ -160,7 +160,7 @@
   <div class="card">
     <h2>📖 使用说明</h2>
     <div class="result-box">
-      <p>每 8 位二进制解析为一个字节，支持空格、短横线、点等任意分隔符。</p>
+      <p>每 8 位二进制解析为一个字节；解析前剔除空格、换行、制表符及 : , ; _ - . 等排版分隔符。</p>
       <p>支持 UTF-8 多字节字符。</p>
     </div></div>
 
@@ -218,7 +218,7 @@
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="分隔符">Separators</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="允许空格或换行分隔，解析前统一剥离">spaces and newlines allowed; strip before parsing</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="RFC 4648">RFC 4648</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="实现约定">Implementation note</td>
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="非法输入">Invalid input</td>
@@ -246,11 +246,14 @@
 // 'ok'=解码成功 / 'fail'=严格 UTF-8 解码失败（有告警产物，须记为未通过）
 // 'invalid'=非法输入（无产物，禁止写历史） / 'empty'=空输入 / 'idle'=尚未计算
 var __binary_to_text_state='idle';
+var __binary_to_text_lastInput='';
 function convert(){
   var outEl=document.getElementById('output');
   // 上次调用写出过结果时先清掉，避免非法输入沿用旧结果（旧结果复活、旧结果被归给新输入）。
   if(__binary_to_text_state==='ok'||__binary_to_text_state==='fail') outEl.value='';
   __binary_to_text_state='invalid';
+  // 记录本次转换对应的原始输入；之后复制/导出据此判断结果是否已随输入变更而过期。
+  __binary_to_text_lastInput=document.getElementById('input').value;
   let text = document.getElementById('input').value.trim();
   const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn());
   if(!text){ outEl.value=''; __binary_to_text_state='empty'; return alert(en?"Enter binary data to decode":"请输入要解码的二进制数据"); }
@@ -272,7 +275,8 @@ function convert(){
     out = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
     __binary_to_text_state='ok';
   } catch(e) {
-    // 逐字节流式喂入统计非法字节数（stream 模式保持多字节序列状态）
+    // 逐字节流式喂入统计异常序列次数（stream 模式保持多字节序列状态）；
+    // 一次异常可能对应一个多字节序列，故此处只报「异常序列数」，不称作精确非法字节数。
     let bad=0; const probe=new TextDecoder('utf-8',{fatal:true});
     for(let i=0;i<bytes.length;i++){
       try{ probe.decode(bytes.subarray(i,i+1),{stream:true}); }catch(err){ bad++; }
@@ -282,15 +286,20 @@ function convert(){
     const latin=Array.prototype.map.call(bytes,function(b){return String.fromCharCode(b);}).join('');
     const hex=Array.prototype.map.call(bytes,function(b){return '0x'+(b<16?'0':'')+b.toString(16).toUpperCase();}).join(' ');
     out=(en
-      ? '⚠ Contains '+bad+' invalid UTF-8 byte(s); strict decoding failed. Latin-1 fallback and raw bytes shown below.\n'
-      : '⚠ 含 '+bad+' 个非法 UTF-8 字节，严格解码失败。下面给出 Latin-1 对照与原始字节。\n')
+      ? '⚠ '+bad+' invalid UTF-8 sequence(s) detected per byte (reference only); strict decoding failed. Latin-1 fallback and raw bytes shown below.\n'
+      : '⚠ 检测到 '+bad+' 处非法 UTF-8 序列（逐字节流统计，仅供参考），严格解码失败。下面给出 Latin-1 对照与原始字节。\n')
       +latin+'\n\n'+(en?'Bytes (hex):':'字节（十六进制）:')+'\n'+hex;
     __binary_to_text_state='fail';
   }
   outEl.value = out;
 }
 
+function __binary_to_textStale(){
+  if(__binary_to_text_state!=='ok'&&__binary_to_text_state!=='fail') return true;
+  return document.getElementById('input').value!==__binary_to_text_lastInput;
+}
 function copyResult(ev){
+  if(__binary_to_textStale()){ ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Input changed, please convert again':'输入已变更，请重新转换'); return; }
   const v = document.getElementById('output').value;
   if(!v) return;
   const btn = (ev && ev.target) ? ev.target.closest('.btn') : null;
@@ -303,6 +312,10 @@ function clearAll(){
   document.getElementById('input').value = '';
   document.getElementById('output').value = '';
   __binary_to_text_state='empty';
+  __binary_to_text_lastInput='';
+  // 挂起的历史补写一并撤销，避免清空后把旧快照补记入历史。
+  if(__binary_to_text_pendingTimer){ clearTimeout(__binary_to_text_pendingTimer); __binary_to_text_pendingTimer=null; }
+  __binary_to_text_pending=null;
 }
 </script><script>
 // tool-intro折叠交互
@@ -318,7 +331,7 @@ document.addEventListener('DOMContentLoaded',function(){
 var __binary_to_text_last=0,__binary_to_text_skip=false;
 // 第198批复核重做：节流窗口内的末次结果挂起，窗口结束后补写，避免快速切换丢历史。
 var __binary_to_text_pending=null,__binary_to_text_pendingTimer=null;
-function __binary_to_textRecord(snap,keys,res,en){
+function __binary_to_textRecord(snap,keys,res,en,score){
     var rk=en?'Result':'结果';
     var now=Date.now();
     var last=null;
@@ -334,7 +347,8 @@ function __binary_to_textRecord(snap,keys,res,en){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__binary_to_textScore(res);
+    // 评分在产生本次结果时随快照一起捕获；补写/回填后全局状态可能已变，不能再读当前 state。
+    rec.__tbScore=(typeof score==='number')?score:__binary_to_textScore(res);
     TBKit.history.record(rec);
     __binary_to_textRender(keys,rk,en);
 }
@@ -342,7 +356,7 @@ function __binary_to_textFlushPending(){
     if(__binary_to_text_pendingTimer){ clearTimeout(__binary_to_text_pendingTimer); __binary_to_text_pendingTimer=null; }
     if(__binary_to_text_pending){
         var p=__binary_to_text_pending; __binary_to_text_pending=null;
-        __binary_to_textRecord(p.snap,p.keys,p.res,p.en);
+        __binary_to_textRecord(p.snap,p.keys,p.res,p.en,p.score);
     }
 }
 function __binary_to_textSnap(){
@@ -394,6 +408,9 @@ function __binary_to_textRender(keys,rk,en){
         TBKit.history.mount('#binary_to_textHist',function(rec){
             __binary_to_text_skip=true;
             try{
+                // 回填会改变当前状态，先撤销尚未落地的旧快照补写。
+                if(__binary_to_text_pendingTimer){ clearTimeout(__binary_to_text_pendingTimer); __binary_to_text_pendingTimer=null; }
+                __binary_to_text_pending=null;
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
@@ -432,10 +449,11 @@ function __binary_to_textExtras(){
     var res=__binary_to_textResText();
     if(!res) return;
     var en=TBKit.util.isEn();
+    var score=__binary_to_textScore(res);
     var now=Date.now();
     if(now-__binary_to_text_last<1000){
-        // 节流窗口内：捕获本次快照挂起，窗口结束后补写，避免快速切换时末次结果（尤其失败态）被丢弃。
-        __binary_to_text_pending={snap:snap,keys:keys,res:res,en:en};
+        // 节流窗口内：捕获本次快照与评分挂起，窗口结束后按快照状态补写，避免快速切换时末次结果（尤其失败态）被丢弃。
+        __binary_to_text_pending={snap:snap,keys:keys,res:res,en:en,score:score};
         if(__binary_to_text_pendingTimer) clearTimeout(__binary_to_text_pendingTimer);
         var wait=1000-(now-__binary_to_text_last)+10;
         __binary_to_text_pendingTimer=setTimeout(function(){
@@ -446,14 +464,16 @@ function __binary_to_textExtras(){
     }
     // 有更早的挂起补写先落地，保证连续输入的中间态不丢失（按时间顺序）。
     if(__binary_to_text_pendingTimer){ clearTimeout(__binary_to_text_pendingTimer); __binary_to_text_pendingTimer=null; }
-    if(__binary_to_text_pending){ var p=__binary_to_text_pending; __binary_to_text_pending=null; __binary_to_textRecord(p.snap,p.keys,p.res,p.en); }
-    __binary_to_textRecord(snap,keys,res,en);
+    if(__binary_to_text_pending){ var p=__binary_to_text_pending; __binary_to_text_pending=null; __binary_to_textRecord(p.snap,p.keys,p.res,p.en,p.score); }
+    __binary_to_textRecord(snap,keys,res,en,score);
 }
 function __binary_to_textExport(){
     // IT-N246：导出当前解码文本，而不是从未填充的历史表。
     if (typeof TBKit === 'undefined') return;
-    var out=String(document.getElementById('output').value||'').trim();
-    if(!out){ ToolBox.showToast('请先解码出文本'); return; }
+    if(__binary_to_textStale()){ ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Input changed, please convert again':'输入已变更，请重新转换'); return; }
+    // 解码结果的首尾空白属于数据，导出原样保留，不做 trim。
+    var out=String(document.getElementById('output').value||'');
+    if(out===''){ ToolBox.showToast('请先解码出文本'); return; }
     TBKit.util.exportCsv('binary-to-text.csv',[['字段','值'],['文本',out]]);
 }
 

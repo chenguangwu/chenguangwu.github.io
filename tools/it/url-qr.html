@@ -96,7 +96,7 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
       "name": "长链接用短链更好吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "是，过长会降低密度与识别率。"
+        "text": "是。链接越长字节数越大，版本与模块数随之上升，小尺寸打印时更难扫。可在保持最终落地页不变的前提下使用短链。"
       }
     },
     {
@@ -140,7 +140,7 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
     <h2 data-zh="🔗 URL 二维码">🔗 URL QR Code</h2>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-  <div class="formula-eq">容量（字节模式，纠错 M）：V1 ≈ 14 字符 … V40 ≈ 2331 字符<br>选版规则：取「字节数 ≤ 该级容量」的最小版本；模块数 = 17 + 4×版本</div>
+  <div class="formula-eq">容量（字节模式，纠错 M）：V1 ≈ 14 字节 … V40 ≈ 2331 字节<br>选版规则：取「字节数 ≤ 该级容量」的最小版本；模块数 = 17 + 4×版本</div>
   <div class="formula-desc">本页用本地打包的 ISO/IEC 18004 编码器（含 Reed-Solomon 纠错）生成真实矩阵，不是示意图：矩阵含定位图形、定时图形、格式信息与掩码，手机相机可直接解析。结果区同时给出 UTF-8 字节数、所选纠错等级与最小版本（含模块尺寸），便于判断打印大小。实用要点：优先用短链缩短 URL——URL 越长，版本越高、模块越密，就要求更大的打印尺寸与更高的扫描精度；纠错等级 M 兼顾容量与容错，物料易磨损时用 Q/H；缺少 http/https 协议会被扫码器当纯文本而无法跳转；打印时四周留白（Quiet Zone）不小于 4 个模块宽。</div>
 </div>
 
@@ -197,7 +197,7 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
 <div class="dd-example"><div class="dd-ex-title">生成</div><div class="dd-ex-body">`https://ex.com` → QR。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>长链接用短链更好吗？</dt><dd>是，过长会降低密度与识别率。</dd>
+<dt>长链接用短链更好吗？</dt><dd>是。链接越长字节数越大，版本与模块数随之上升，小尺寸打印时更难扫。可在保持最终落地页不变的前提下使用短链。</dd>
 <dt>为什么扫出来提示不安全？</dt><dd>多半是链接用了 http 而非 https：浏览器会拦截或标记，用户也可能因警告而放弃访问。此外短链若指向的跳转链中任一环节是 http，同样会触发警告。发布前应确认整条跳转链全程 HTTPS，并实扫验证最终落地页。</dd>
 </dl>
 </div>
@@ -356,8 +356,19 @@ function generate(){
   out.innerHTML='<div class="qr-wrap"></div>'+info+'<div class="qr-text">'+escapeHtml(url)+'</div>';
   var real=renderQR(url,level);
   if(real&&real.qr){
-    var canvas=drawQR(real.qr, px);
+    var n=real.qr.getModuleCount(), total=n+8;
+    // 所选边长小于「模块+静区」两倍时，每模块不足 2 像素，会出现模块合并/抗锯齿而无法识别；
+    // 按最小可读尺寸放大并提示实扫验证，不再用浮点单元硬塞进过小画布。
+    var drawPx=px, small=px<total*2;
+    if(small) drawPx=total*2;
+    var canvas=drawQR(real.qr, drawPx);
     out.querySelector('.qr-wrap').appendChild(canvas);
+    if(small){
+      var warn=document.createElement('p');
+      warn.style.color='var(--danger)';
+      warn.textContent=__qrT('所选 '+px+' 像素小于该矩阵最小可读尺寸（约 '+total*2+' 像素），已放大到 '+drawPx+' 像素；建议实扫验证。','The selected '+px+' px is below the minimum readable size (~'+total*2+' px) for this matrix; it was enlarged to '+drawPx+' px. Verify by scanning.');
+      out.appendChild(warn);
+    }
     lastQR={url:url, level:level, px:px, canvas:canvas};
     setQrActions(true);
     return;
@@ -570,9 +581,9 @@ else document.addEventListener('DOMContentLoaded', __url_qrBoot);
   <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:10px;">
     <thead><tr style="background:var(--bg);"><th style="padding:8px 10px;text-align:left;" scope="col">版本</th><th style="padding:8px 10px;text-align:left;" scope="col">尺寸</th><th style="padding:8px 10px;text-align:left;" scope="col">字节模式容量(纠错L)</th></tr></thead>
     <tbody>
-      <tr><td style="padding:8px 10px;border-top:1px solid var(--border);">1</td><td style="padding:8px 10px;border-top:1px solid var(--border);">21×21</td><td style="padding:8px 10px;border-top:1px solid var(--border);">17 字符</td></tr>
-      <tr><td style="padding:8px 10px;border-top:1px solid var(--border);">10</td><td style="padding:8px 10px;border-top:1px solid var(--border);">57×57</td><td style="padding:8px 10px;border-top:1px solid var(--border);">271 字符</td></tr>
-      <tr><td style="padding:8px 10px;border-top:1px solid var(--border);">40</td><td style="padding:8px 10px;border-top:1px solid var(--border);">177×177</td><td style="padding:8px 10px;border-top:1px solid var(--border);">2953 字符</td></tr>
+      <tr><td style="padding:8px 10px;border-top:1px solid var(--border);">1</td><td style="padding:8px 10px;border-top:1px solid var(--border);">21×21</td><td style="padding:8px 10px;border-top:1px solid var(--border);">17 字节</td></tr>
+      <tr><td style="padding:8px 10px;border-top:1px solid var(--border);">10</td><td style="padding:8px 10px;border-top:1px solid var(--border);">57×57</td><td style="padding:8px 10px;border-top:1px solid var(--border);">271 字节</td></tr>
+      <tr><td style="padding:8px 10px;border-top:1px solid var(--border);">40</td><td style="padding:8px 10px;border-top:1px solid var(--border);">177×177</td><td style="padding:8px 10px;border-top:1px solid var(--border);">2953 字节</td></tr>
     </tbody>
   </table>
   <p data-zh="纠错级别 L/M/Q/H 可恢复约 7%/15%/25%/30% 破损；URL 属字节模式，长度越短越易扫。">Turn any URL into a QR code for print, posters or offline sharing.</p>
