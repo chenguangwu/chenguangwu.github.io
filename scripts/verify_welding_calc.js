@@ -278,6 +278,8 @@ async function main() {
 { slug:"welding/calc-1", inputs:{diameter:"5", thickness:"8", voltage:"", speed:"3"}, expect:["电压或焊接速度未填写"], ref:"电压留空旧实现与 0/负数一样仅显示横线、不说明原因；新实现区分未填写并给出原因。" },
 { slug:"welding/hancaixuanyongtuijian", inputs:{thickness:"0"}, expect:["板厚须为有限正值"], ref:"板厚 0 旧实现仍推荐焊条/直径/电流；新实现要求有限正值。" },
 { slug:"welding/hancaixuanyongtuijian", inputs:{thickness:"-12"}, expect:["板厚须为有限正值"], ref:"负板厚旧实现按 <4 mm 给 2.5 mm 焊条；新实现拒绝 ≤0 板厚。" },
+{ slug:"welding/weld-strength", inputs:{F:"-10",hf:"6",lw:"200",fvw:"160"}, clicks:["document.getElementById('weld_strengthTable').innerHTML='<div>OLD</div>';document.getElementById('wstChart').innerHTML='<div>OLD</div>';calcTool();var t=document.getElementById('weld_strengthTable'),c=document.getElementById('wstChart'),r=document.getElementById('result');document.getElementById('__tbProbe').textContent='WSERR '+((t.innerHTML===''&&c.innerHTML===''&&String(r.innerHTML).indexOf('请输入有效参数')>=0)?'OK':'BAD');"], expect:["WSERR OK"], ref:"错误态清空旧明细/图表：F 为负时旧实现只改 result、保留上次表格与图表，导出仍取旧表。现 calcTool 开头统一清空，错误态不再与旧结果并存。" },
+{ slug:"welding/weld-strength", inputs:{}, clicks:["var d=String(document.querySelector('meta[name=description]').content),ld=String(document.querySelector('script[type=\"application/ld+json\"]').textContent);document.getElementById('__tbProbe').textContent='WSSEO '+((d.indexOf('按受力求所需焊脚尺寸')<0&&ld.indexOf('按受力求所需焊脚尺寸')<0)?'OK':'BAD');"], expect:["WSSEO OK"], ref:"SEO 描述不再承诺反算：页面只按给定焊脚校核平均剪应力，旧 description/JSON-LD 宣称按受力求所需焊脚 a，会造成搜索预期落差。" },
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });
