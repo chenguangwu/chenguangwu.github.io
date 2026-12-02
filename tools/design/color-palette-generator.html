@@ -599,7 +599,7 @@ document.addEventListener('toolbox:langchange', function(){
   setTimeout(function(){
     if(colors && colors.length) renderPalette();
     var list = document.getElementById('extractedColors');
-    if(list && window.__paletteExtracted && window.__paletteExtracted.length){
+    if(list && window.__paletteExtracted && window.__paletteExtracted.length && !list.querySelector('p')){
       list.innerHTML = window.__paletteExtracted.map(function(c){
         return '<div class="extracted-color" style="background:'+c+';" role="button" tabindex="0" onclick="applyExtractedPalette()" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();applyExtractedPalette();}" title="'+__paletteText('点击应用此调色板','Apply this palette')+'" aria-label="'+__paletteText('应用提取配色','Apply extracted palette')+'"></div>';
       }).join('');
@@ -785,6 +785,7 @@ function processImage(file){
   const reader = new FileReader();
   reader.onerror = function(){
     if(myGen!==__paletteGen) return;
+    window.__paletteExtracted = [];
     document.getElementById('imagePreview').style.display = 'none';
     document.getElementById('extractedColors').innerHTML = '<p style="color:var(--danger);font-size:13px;">' + __paletteMsg('图片读取失败，请重新选择文件。','Could not read this image. Choose another file.') + '</p>';
   };
@@ -793,6 +794,7 @@ function processImage(file){
     const img = new Image();
     img.onerror = function(){
       if(myGen!==__paletteGen) return;
+      window.__paletteExtracted = [];
       document.getElementById('imagePreview').style.display = 'none';
       document.getElementById('extractedColors').innerHTML = '<p style="color:var(--danger);font-size:13px;">' + __paletteMsg('图片解码失败，请换一张有效图片。','Image decoding failed. Choose a valid image.') + '</p>';
     };
@@ -814,9 +816,14 @@ function extractColors(img, myGen){
   const size = 50;
   canvas.width = size;
   canvas.height = size;
-  if(!ctx) return;
+  if(!ctx){
+    window.__paletteExtracted = [];
+    document.getElementById('extractedColors').innerHTML = '<p style="color:var(--danger);font-size:13px;">' + __paletteMsg('当前浏览器无法创建画布上下文，请更换浏览器后重试。','The browser could not create a canvas context; please try another browser.') + '</p>';
+    return;
+  }
   try { ctx.drawImage(img, 0, 0, size, size); }
   catch(e){
+    window.__paletteExtracted = [];
     document.getElementById('extractedColors').innerHTML = '<p style="color:var(--danger);font-size:13px;">' + __paletteMsg('图片绘制失败，请换一张图片。','Could not draw this image. Choose another file.') + '</p>';
     return;
   }
@@ -824,6 +831,7 @@ function extractColors(img, myGen){
   let imageData;
   try { imageData = ctx.getImageData(0, 0, size, size).data; }
   catch(e){
+    window.__paletteExtracted = [];
     document.getElementById('extractedColors').innerHTML = '<p style="color:var(--danger);font-size:13px;">' + __paletteMsg('无法读取像素数据，请换一张图片。','Could not read pixel data. Choose another image.') + '</p>';
     return;
   }
@@ -842,6 +850,7 @@ function extractColors(img, myGen){
     colorMap[key] = (colorMap[key] || 0) + 1;
   }
   if(!sampled){
+    window.__paletteExtracted = [];
     document.getElementById('extractedColors').innerHTML = '<p style="color:var(--danger);font-size:13px;">' + __paletteMsg('图片几乎全透明，未找到可用于提色的像素。','The image is almost fully transparent; no pixels are available for extraction.') + '</p>';
     return;
   }
