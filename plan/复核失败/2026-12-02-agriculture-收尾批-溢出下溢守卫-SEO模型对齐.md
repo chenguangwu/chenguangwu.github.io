@@ -48,3 +48,7 @@
 - 等级边界 60 归严重与参考标尺对齐；既有 verify 用例（index=60 探针、69.1 严重、49.8 预警）回归通过。
 - 未跑全量 `scripts/run_gates.py`，未 `git push`，未合并 master。
 - 构建产物（sitemap.xml、sitemap_lastmod.json、sw.js、json/*.json、zh-tw/）留未暂存，未纳入本批提交。
+
+## 本次静态复核（2026-12-02）
+
+病原菌估算 `tools/agriculture/estimate-soil.html:160-165,180-195,222-229` 未检查指数除法下溢。年限 0、初始密度 1e-300、增长率 0、阈值 1e100 时密度非零而指数为 0，仍判“安全”并允许复制、保存。极端输入行为及农业结论需专业核验。
