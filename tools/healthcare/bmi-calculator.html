@@ -385,7 +385,19 @@ function setGender(g){
 
 function onUnitChange(){
   var uEl=document.querySelector('input[name=unit]:checked');
-  unit=uEl?uEl.value:'metric';
+  var next=uEl?uEl.value:'metric';
+  if(next!==unit){
+    var hEl=document.getElementById('height'), wEl=document.getElementById('weight');
+    var h=parseFloat(hEl.value), w=parseFloat(wEl.value);
+    if(next==='imperial'){
+      if(isFinite(h)&&h>0) hEl.value=Math.round(h/2.54*10)/10;
+      if(isFinite(w)&&w>0) wEl.value=Math.round(w/0.453592*10)/10;
+    }else{
+      if(isFinite(h)&&h>0) hEl.value=Math.round(h*2.54*10)/10;
+      if(isFinite(w)&&w>0) wEl.value=Math.round(w*0.453592*10)/10;
+    }
+  }
+  unit=next;
   const __g1=unit==='metric'?'cm':'in';document.getElementById('hUnit').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=unit==='metric'?'kg':'lb';document.getElementById('wUnit').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   calc();
@@ -445,11 +457,13 @@ function calc(){
   const waist=parseFloat(document.getElementById('waist').value);
   const targetW=parseFloat(document.getElementById('targetWeight').value);
 
-  if(!hCm||!wKg){
+  if(!hCm||!wKg||!isFinite(hCm)||!isFinite(wKg)){
     document.getElementById('bmiValue').textContent='--';
     document.getElementById('bmiLabel').textContent='请输入身高和体重';
     document.getElementById('bmiLabel').style.color='';
     document.getElementById('scaleContainer').style.display='none';
+    document.getElementById('idealWeightContent').innerHTML='<p style="color:var(--text-muted);font-size:13px;">请先输入有效的身高和体重</p>';
+    document.getElementById('adviceContent').innerHTML='';
     return;
   }
 
@@ -536,14 +550,17 @@ function updateIdealWeight(hCm,wKg,bmi){
     const weeks=Math.ceil(absDiff/weeklyChange);
     html+='<div class="section-title">🎯 目标体重分析</div>';
     html+='<div class="advice-box">';
-    if(diff>0){
+    if(absDiff<=0.05){
+      html+='您已达到目标体重，建议维持当前体重与饮食习惯。<br>';
+    }else if(diff>0){
       html+='目标增重 <strong>'+absDiff+' kg</strong><br>';
       html+='• 每日额外摄入约 <strong>'+dailyKcal+' kcal</strong><br>';
+      html+='• 预计需要 <strong>'+weeks+' 周</strong>（约 '+Math.round(weeks/4.3)+' 个月）';
     }else{
       html+='目标减重 <strong>'+absDiff+' kg</strong><br>';
       html+='• 每日减少约 <strong>'+dailyKcal+' kcal</strong> 摄入<br>';
+      html+='• 预计需要 <strong>'+weeks+' 周</strong>（约 '+Math.round(weeks/4.3)+' 个月）';
     }
-    html+='• 预计需要 <strong>'+weeks+' 周</strong>（约 '+Math.round(weeks/4.3)+' 个月）';
     html+='</div>';
   }
 
@@ -647,6 +664,14 @@ function switchTab(tab,btn){
   });
 }
 
+function localDateStr(d){
+  function q(x){return x<10?'0'+x:x;}
+  return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate());
+}
+function localTimeStr(d){
+  function q(x){return x<10?'0'+x:x;}
+  return q(d.getHours())+':'+q(d.getMinutes());
+}
 function saveRecord(){
   const hCm=getHeightCm();
   const wKg=getWeightKg();
@@ -654,21 +679,24 @@ function saveRecord(){
     ToolBox.showToast(i18nText('toast.msg695'),'warning');
     return;
   }
-  const bmi=Math.round(calcBMI(hCm,wKg)*10)/10;
+  const bmi=calcBMI(hCm,wKg);
+  const now=new Date();
   const record={
-    date:new Date().toISOString().split('T')[0],
-    time:new Date().toTimeString().slice(0,5),
+    date:localDateStr(now),
+    time:localTimeStr(now),
     height:hCm,
     weight:wKg,
-    bmi:bmi,
-    gender:gender
+    bmi:Math.round(bmi*10)/10,
+    bmiRaw:Math.round(bmi*10000)/10000,
+    gender:gender,
+    unit:unit
   };
   let history=[];
   try{history=JSON.parse(localStorage.getItem('bmi_history')||'[]');}catch(e){}
   history.unshift(record);
   if(history.length>50) history=history.slice(0,50);
   localStorage.setItem('bmi_history',JSON.stringify(history));
-  ToolBox.showToast(i18nText());
+  ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Record saved':'记录已保存','success');
   renderHistory();
 }
 
@@ -689,15 +717,20 @@ function renderHistory(){
     return;
   }
 
+  const shown=history.slice(0,20);
   let html='';
-  history.slice(0,20).forEach((r,i)=>{
-    const cat=getBMICategory(r.bmi,'china');
+  shown.forEach((r,i)=>{
+    const bmiVal=typeof r.bmiRaw==='number'?r.bmiRaw:r.bmi;
+    const cat=getBMICategory(bmiVal,'china');
     html+='<div class="history-item">';
     html+='<span class="date">'+r.date+' '+r.time+'</span>';
     html+='<span>身高 '+r.height+'cm · 体重 '+r.weight+'kg</span>';
     html+='<span class="val" style="color:'+cat.color+';">BMI '+r.bmi+'</span>';
     html+='</div>';
   });
+  if(history.length>20){
+    html+='<div class="empty-history" style="margin-top:8px;">仅显示最新 20 条，共 '+history.length+' 条记录</div>';
+  }
   const __g11=html;list.innerHTML=(typeof __g11==='number'?(isFinite(__g11)?__g11:'—'):String(__g11).replace(/Infinity|NaN/g,'—'));
 
   if(history.length>=2){
@@ -800,19 +833,21 @@ function clearHistory(){
   if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all history?":"确定要清空所有历史记录吗？"))) return;
   localStorage.removeItem('bmi_history');
   renderHistory();
-  ToolBox.showToast(i18nText());
+  ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'History cleared':'历史记录已清空','success');
 }
 
 function exportHistory(){
   let history=[];
   try{history=JSON.parse(localStorage.getItem('bmi_history')||'[]');}catch(e){}
   if(history.length===0){
-    ToolBox.showToast(i18nText(),'warning');
+    ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'No history to export':'暂无历史记录可导出','warning');
     return;
   }
-  let csv='日期,时间,性别,身高(cm),体重(kg),BMI\n';
+  const en=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn();
+  let csv=en?'Date,Time,Sex,Height(cm),Weight(kg),BMI\n':'日期,时间,性别,身高(cm),体重(kg),BMI\n';
   history.forEach(r=>{
-    csv+=r.date+','+r.time+','+(r.gender==='male'?'男':'女')+','+r.height+','+r.weight+','+r.bmi+'\n';
+    const sex=r.gender==='female'?(en?'Female':'女'):(en?'Male':'男');
+    csv+=r.date+','+r.time+','+sex+','+r.height+','+r.weight+','+r.bmi+'\n';
   });
   ToolBox.downloadText('bmi_history.csv',csv,'text/csv');
 }
@@ -840,6 +875,8 @@ function __bmi_calculatorSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out.gender=gender;
+    out.unit=unit;
     return out;
 }
 function __bmi_calculatorResText(){
@@ -882,6 +919,16 @@ function __bmi_calculatorRender(keys,rk,en){
                 var __cbs=document.querySelectorAll('input[type=checkbox],input[type=radio]');
                 for(var __ci=0;__ci<__cbs.length;__ci++){
                     if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id)) __cbs[__ci].checked=false;
+                }
+                if(rec.gender){
+                    gender=rec.gender;
+                    document.querySelectorAll('.gender-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.gender===gender));
+                }
+                if(rec.unit){
+                    unit=rec.unit;
+                    document.querySelectorAll('input[name=unit]').forEach(r=>{r.checked=r.value===unit;});
+                    document.getElementById('hUnit').textContent=unit==='metric'?'cm':'in';
+                    document.getElementById('wUnit').textContent=unit==='metric'?'kg':'lb';
                 }
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
@@ -953,7 +1000,13 @@ function __bmi_calculatorPresets(){
     TBKit.preset.bar('#bmi_calculatorPresets',[{label:'默认参数',labelEn:'Default',values:{height:'170', weight:'65'}},
   {'label':'标准成人','labelEn':'Standard Adult','values':{'height':'175','weight':'70','waist':'85','targetWeight':'65'}},
   {'label':'偏矮偏重','labelEn':'Short Heavy','values':{'height':'160','weight':'82','waist':'96','targetWeight':'60'}},
-  {'label':'高大偏瘦','labelEn':'Tall Lean','values':{'height':'185','weight':'66','waist':'78','targetWeight':'70'}}],function(){ calc(); });
+  {'label':'高大偏瘦','labelEn':'Tall Lean','values':{'height':'185','weight':'66','waist':'78','targetWeight':'70'}}],function(){
+    unit='metric';
+    document.querySelectorAll('input[name=unit]').forEach(r=>{r.checked=r.value==='metric';});
+    document.getElementById('hUnit').textContent='cm';
+    document.getElementById('wUnit').textContent='kg';
+    calc();
+  });
 }
 var __bmi_calculator_f0=(typeof calc==='function')?calc:null;
 if(__bmi_calculator_f0){

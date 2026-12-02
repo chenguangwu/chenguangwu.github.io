@@ -352,20 +352,30 @@ var dims=[
   {name:'计算机信息管理',desc:'系统功能完整性、数据安全、追溯功能'}
 ];
 function calc(){
-  var scores=[];
-  for(var i=0;i<8;i++)scores.push(+document.getElementById('s'+i).value||0);
-  var temp=+document.getElementById('temp').value||0;
-  var humid=+document.getElementById('humid').value||0;
+  var scores=[],_bad=[];
+  for(var i=0;i<8;i++){
+    var raw=String(document.getElementById('s'+i).value).trim();
+    var v=parseFloat(raw);
+    if(raw===''||!isFinite(v)||v<1||v>10){_bad.push(dims[i].name); break;}
+    scores.push(v);
+  }
+  var tRaw=String(document.getElementById('temp').value).trim();
+  var hRaw=String(document.getElementById('humid').value).trim();
+  var temp=parseFloat(tRaw), humid=parseFloat(hRaw);
+  if(_bad.length||tRaw===''||!isFinite(temp)||hRaw===''||!isFinite(humid)){
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ 请逐项填写 8 个维度评分（1–10 分）与实测温湿度后再出具自评报告。</p>';
+    return;
+  }
   var tempPass=temp>=0&&temp<=20;
   var humidPass=humid>=35&&humid<=75;
   var total=scores.reduce(function(a,b){return a+b;},0);
   var maxScore=80;
   var pct=total/maxScore*100;
   var grade,gradeColor;
-  if(pct>=90&&tempPass&&humidPass){grade='GSP认证通过（A级）';gradeColor='var(--success)';}
-  else if(pct>=80){grade='基本合规（B级）';gradeColor='var(--success)';}
-  else if(pct>=70){grade='需整改（C级）';gradeColor='var(--warning)';}
-  else{grade='不合规（D级）';gradeColor='var(--danger)';}
+  if(pct>=90&&tempPass&&humidPass){grade='自评达标（A级，非 GSP 认证）';gradeColor='var(--success)';}
+  else if(pct>=80&&tempPass&&humidPass){grade='基本合规（B级，自评）';gradeColor='var(--success)';}
+  else if(pct>=70||!tempPass||!humidPass){grade='需整改（C级，自评）';gradeColor='var(--warning)';}
+  else{grade='不合规（D级，自评）';gradeColor='var(--danger)';}
   var h='<h3 style="margin-bottom:12px;">📋 GSP质量管理检查报告</h3>';
   h+='<table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:13px;">';
   h+='<tr style="background:var(--result-bg);"><th style="border:1px solid var(--border);padding:8px;text-align:left;">检查维度</th><th style="border:1px solid var(--border);padding:8px;">评分</th><th style="border:1px solid var(--border);padding:8px;">判定</th><th style="border:1px solid var(--border);padding:8px;">说明</th></tr>';
@@ -387,9 +397,9 @@ function calc(){
     issues.forEach(function(iss,idx){h+=(idx+1)+'. '+iss+'<br>';});
     h+='建议30日内完成整改并申请复查。</div>';
   }else{
-    h+='<div class="tip-box tip-success" style="margin-top:8px;"><strong>✓ 全部项目合规</strong> — 质量管理体系符合GSP要求，建议持续保持。</div>';
+    h+='<div class="tip-box tip-success" style="margin-top:8px;"><strong>✓ 自评项目暂未发现明显不符合</strong> — 本结果仅为内部自评初筛，不构成 GSP 认证结论，正式认证以监管部门现场检查为准。</div>';
   }
-  h+='<div class="tip-box tip-info" style="margin-top:8px;">标准依据：《药品经营质量管理规范》（GSP）| 国家药品监督管理局相关规定</div>';
+  h+='<div class="tip-box tip-info" style="margin-top:8px;">本报告为自评初筛，不替代 GSP 认证；标准依据：《药品经营质量管理规范》（GSP）| 国家药品监督管理局相关规定。</div>';
   const __g1=h;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyReport(){ToolBox.copyText(document.getElementById('res').innerText, i18nText('msg047'));}

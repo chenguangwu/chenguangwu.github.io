@@ -11,3 +11,8 @@
 ## 受影响工具路径
 
 - `tools/healthcare/bmi-calculator.html`
+
+
+## 待裁断（2026-12-02）
+
+- 身高/体重合理区间阈值（cm/kg）与理想体重负值边界需专业核定；本批已补 isFinite/NaN 守卫，合理范围上限留待核定。

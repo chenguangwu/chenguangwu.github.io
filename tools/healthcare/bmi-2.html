@@ -130,7 +130,7 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">Z 分数 = (BMI − 参考均值) ÷ 2.2，参考均值 = (男 16.5 / 女 16.2) + 年龄×0.35（标准差按 2.2）；百分位 = 0.5×(1 + erf(Z ÷ √2)) × 100%。校验：各值缺省按 0，无强校验。判据：Z &lt;−2 偏瘦、Z &gt;2 超重、其余正常。</div>
+    <div class="formula-eq">Z 分数 = (BMI − 参考均值) ÷ 2.2，参考均值 = (男 16.5 / 女 16.2) + 年龄×0.35（标准差按 2.2）；百分位 = 0.5×(1 + erf(Z ÷ √2)) × 100%。校验：年龄、BMI 须为有效正数，性别须为 1（男）或 0（女）；缺项或非法输入不输出百分位与评估。判据：Z &lt;−2 偏瘦、Z &gt;2 超重、其余正常。</div>
     <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">本工具为教学简化版，请使用 CDC/WHO 生长曲线。</p>
   </div>
 </div>
@@ -198,12 +198,16 @@
 <script>
 if (typeof Math.erf !== 'function') { Math.erf = function(x){ const t = 1/(1+0.3275911*Math.abs(x)); const y = 1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x); return x>=0?y:-y; }; }
 function calc(){
-// NUMCLR：全部输入留空时不得输出 0/0.00 的假评估结果
-var __numReq=['age','bmi','sex'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
-  const age = +document.getElementById('age').value || 0;
-  const bmi = +document.getElementById('bmi').value || 0;
-  const sex = +document.getElementById('sex').value || 0;
+  var __numReq=['age','bmi','sex'];
+  var __missing=__numReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';});
+  if(__missing){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写年龄、BMI 和性别后再计算</p>';return;}
+  const age = +document.getElementById('age').value;
+  const bmi = +document.getElementById('bmi').value;
+  const sex = +document.getElementById('sex').value;
+  if(!isFinite(age)||!isFinite(bmi)||!isFinite(sex)||age<=0||bmi<=0||(sex!==0&&sex!==1)){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 年龄、BMI 须为有效正数，性别须为 1（男）或 0（女）；请核对输入后再评估。</p>';
+    return;
+  }
   let html = '';
   const __v0 = ((bmi-(sex?16.5:16.2)-age*0.35)/2.2);
   html += `<p>Z 分数近似：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(2)}</strong> </p>`;
@@ -377,7 +381,7 @@ else document.addEventListener('DOMContentLoaded', __bmi_2Boot);
 <li>初步筛查：z&lt;−2 提示偏瘦、&gt;2 提示超重，供家长与校医参考</li>
 <li>教学简化：快速理解百分位概念，正式用 CDC/WHO 曲线</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法（教学简化）：z = (BMI − 基线 − 年龄×0.35)/2.2，男基线 16.5、女基线 16.2；百分位 ≈ 标准正态 CDF(z)×100；z&lt;−2 偏瘦、&gt;2 超重。注：本工具页面所用 Math.erf 非标准 JS 函数（浏览器会得 NaN），此处用误差函数近似给出正确百分位。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法（教学简化）：z = (BMI − 基线 − 年龄×0.35)/2.2，男基线 16.5、女基线 16.2；百分位 ≈ 标准正态 CDF(z)×100；z&lt;−2 偏瘦、&gt;2 超重。注：页面内置误差函数近似实现（Math.erf 不存在时回退近似），百分位为教学估算，不替代儿童生长曲线专业评估。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例1（10 岁男、BMI 18）：z = (18−16.5−3.5)/2.2 = −0.91，百分位 ≈ 34%，正常。例2（8 岁女、BMI 20）：z = (20−16.2−2.8)/2.2 = 0.45，百分位 ≈ 58%，正常。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
