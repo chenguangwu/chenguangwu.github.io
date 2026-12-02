@@ -342,7 +342,7 @@ input[type="color"]::-webkit-color-swatch {
 <script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "移动端卡吗？", "acceptedAnswer": {"@type": "Answer", "text": "粒子越多越耗性能，移动端建议降低数量与频率。"}}, {"@type": "Question", "name": "能导出图片吗？", "acceptedAnswer": {"@type": "Answer", "text": "可导出当前帧 PNG 或动画代码，用于网页背景与活动页。"}}, {"@type": "Question", "name": "会保存或上传我的内容吗？", "acceptedAnswer": {"@type": "Answer", "text": "结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"}}]}
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "移动端卡吗？", "acceptedAnswer": {"@type": "Answer", "text": "粒子越多越耗性能，移动端建议降低数量与频率。"}}, {"@type": "Question", "name": "能导出图片吗？", "acceptedAnswer": {"@type": "Answer", "text": "本工具只复制/下载参数 JSON，不导出当前帧 PNG、动画或可运行成品代码；成品效果需自行实现。"}}, {"@type": "Question", "name": "会保存或上传我的内容吗？", "acceptedAnswer": {"@type": "Answer", "text": "结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"}}]}
 </script>
 
 <script src="/js/tool-kit.js" defer></script>
@@ -510,7 +510,7 @@ input[type="color"]::-webkit-color-swatch {
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>移动端卡吗？</dt><dd>粒子越多越耗性能，移动端建议降低数量与频率。</dd>
-<dt>能导出图片吗？</dt><dd>可导出当前帧 PNG 或动画代码，用于网页背景与活动页。</dd>
+<dt>能导出图片吗？</dt><dd>本工具只复制/下载参数 JSON，不导出当前帧 PNG、动画或可运行成品代码；成品效果需自行实现。</dd>
 <dt>会保存或上传我的内容吗？</dt><dd>结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
 </dl>
 </div>
@@ -859,28 +859,33 @@ input[type="color"]::-webkit-color-swatch {
 
   // 参数变化回调
   window.onParamChange = function() {
-    var old = { size: opts.size, speed: opts.speed };
+    var old = { size: opts.size, speed: opts.speed, lifetime: opts.lifetime };
     readParams();
     // 参数调整即时应用到画布中的现有粒子；连续模式下不再依赖「等旧粒子消失」。
     var speedScale = old.speed > 0 ? opts.speed / old.speed : 1;
+    // 只有寿命档位/秒数变化才重算粒子寿命；颜色/尺寸/速度改动不得重置剩余生命。
+    var lifeChanged = old.lifetime !== opts.lifetime;
     for (var i = 0; i < particles.length; i++) {
       var p = particles[i];
       p.color = opts.color;
       p.size = opts.size * (p.sizeRatio || 0.75);
       p.vx *= speedScale;
       p.vy *= speedScale;
-      if (opts.lifetime > 0) {
-        if (p.maxLife > 0) {
-          var ratio = p.life > 0 ? p.life / p.maxLife : 1;
-          p.maxLife = opts.lifetime;
-          p.life = Math.max(1, opts.lifetime * Math.min(1, Math.max(0.2, ratio)));
+      if (lifeChanged) {
+        if (opts.lifetime > 0) {
+          if (p.maxLife > 0) {
+            var ratio = p.life > 0 ? p.life / p.maxLife : 1;
+            p.maxLife = opts.lifetime;
+            // 有限改秒数保持原剩余比例，不再把濒死粒子抬到 20%；仅保底 1 帧避免零长度。
+            p.life = Math.max(1, opts.lifetime * ratio);
+          } else {
+            p.maxLife = opts.lifetime;
+            p.life = opts.lifetime * (0.7 + Math.random() * 0.3);
+          }
         } else {
-          p.maxLife = opts.lifetime;
-          p.life = opts.lifetime * (0.7 + Math.random() * 0.3);
+          p.maxLife = -1;
+          p.life = -1;
         }
-      } else {
-        p.maxLife = -1;
-        p.life = -1;
       }
     }
     // 数量下调立即裁剪多余粒子：暂停期间无后续帧，不能只依赖 spawnParticles 收敛
@@ -1105,7 +1110,15 @@ var PG_PRESETS=[
 function __pgFind(key){for(var i=0;i<PG_PRESETS.length;i++){if(PG_PRESETS[i].key===key)return PG_PRESETS[i];}return null;}
 function __pgApplyPreset(p){
   for(var k in p.values){if(!Object.prototype.hasOwnProperty.call(p.values,k))continue;var el=document.getElementById(k);if(el){el.value=p.values[k];}}
+  // 寿命预设口径与主预设一致：正秒数必须取消「无限寿命」勾选；
+  // 否则 readParams 仍按无限处理，控件显示 ∞、导出 infinite，与速查表的秒数矛盾。
+  var infiniteEl=document.getElementById('infiniteLife');
+  if(infiniteEl){infiniteEl.checked=!!p.values.infinite;}
   try{if(typeof readParams==='function')readParams();}catch(e){}
+  // 清掉旧粒子：连续模式下不能让已有粒子沿用旧颜色/寿命，下一轮按新配置重生。
+  particles.length=0;
+  if(typeof burstTimer!=='undefined')burstTimer=0;
+  if(typeof spiralAngle!=='undefined')spiralAngle=0;
   try{localStorage.setItem(PG_SKEY,p.key);}catch(e){}
   if(typeof ToolBox!=='undefined'&&ToolBox.showToast){ToolBox.showToast(__pgT('已应用粒子预设「'+p.zh+'」','Particle preset "'+p.en+'" applied'),'info');}
 }

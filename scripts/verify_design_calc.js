@@ -4356,6 +4356,12 @@ const CASES = [
   "ref": "第1337批·历史恢复无参切换抛错修复源码形态强锚：旧版 function switchTab(tab, btn) { 无参调用解引用参数/全局event抛错被 catch 吞、结果不重算；修复后无参分支安全返回或重算主结果。旧版无 ⇒ BAD。"
 },
 {
+  "slug": 'design/iso-noise-reference',
+  "clicks": ['(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+\'/\'+\'tools/design/iso-noise-reference.html\',\'utf8\');var i=h.indexOf(\'TBKit.history.mount\');var seg=i>=0?h.slice(i,i+1200):\'\';var ok=seg.indexOf(\'currentISOIndex=__ii\')>=0&&seg.indexOf(\'renderISO();\')>=0&&seg.indexOf(\'isoValues.length\')>=0;document.getElementById(\'__tbProbe\').textContent=\'ISOHIST \'+(ok?\'OK\':\'BAD\');})();'],
+  "expect": ['ISOHIST OK'],
+  "ref": "共享历史回放只回填滑块值，currentISOIndex 是 JS 状态不随 input 同步；修复后在 mount 回调按 isoRange 值 parse 并做 isoValues 边界校验、回写 currentISOIndex 后 renderISO() 重绘。旧版无索引同步 ⇒ 回放后计算沿用旧 ISO 档位。探针读源码位点，默认态无该串 ⇒ 零逃生。"
+},
+{
   "slug": "design/generator-6",
   "inputs": {
     "cnt": "0"
@@ -4374,6 +4380,30 @@ const CASES = [
     "合法的 HEX 颜色"
   ],
   "ref": "颜色非法时不得输出「0 分 / 不合规」结论（D29CLR）"
+},
+{
+  "slug": "design/detector-29",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/detector-29.html','utf8');var bad=['自动判定合规等级','本工具综合分 ≥75 即无障碍良好','用于版本合规复核与改版验收','无障碍审计报告生成','A/AA/AAA三级合规等级自动判定'];var hit=bad.filter(function(s){return h.indexOf(s)>=0;});var ok=hit.length===0&&h.indexOf('局部自评，不替代完整页面审核')>=0&&h.indexOf('不代表整页/整站满足 AA')>=0;document.getElementById('__tbProbe').textContent='D29SELF '+(ok?'OK':'BAD '+(hit.join(',')));})();"],
+  "expect": ["D29SELF OK"],
+  "ref": "本卡：介绍/FAQ/标尺不得再宣称自动判定合规等级或综合分≥75 即无障碍良好；口径改为局部自评清单，不替代整页审核/认证，综合分不代表整页满足 AA。旧码残留五条宣称指纹 ⇒ BAD；探针读源码静态文本与 FAQ LD，运行时默认态不含新口径串 ⇒ 零逃生。"
+},
+{
+  "slug": "design/particle-effect-generator",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/particle-effect-generator.html','utf8');var pi=h.indexOf('function __pgApplyPreset(p){');var pg=pi>=0?h.slice(pi,pi+700):'';var pgOk=pg.indexOf('infiniteEl.checked=!!p.values.infinite')>=0&&pg.indexOf('particles.length=0')>=0;var oi=h.indexOf('window.onParamChange = function()');var oc=oi>=0?h.slice(oi,oi+900):'';var ocOk=oc.indexOf('lifeChanged = old.lifetime !== opts.lifetime')>=0&&oc.indexOf('Math.max(1, opts.lifetime * ratio)')>=0&&oc.indexOf('0.2, ratio')<0;var faqOk=h.indexOf('可导出当前帧 PNG 或动画代码')<0&&h.indexOf('不导出当前帧 PNG、动画或可运行成品代码')>=0;document.getElementById('__tbProbe').textContent='PGFIX '+(pgOk&&ocOk&&faqOk?'OK':'BAD');})();"],
+  "expect": ["PGFIX OK"],
+  "ref": "本卡四点：① 参数区 PG 预设须按寿命取消/勾选无限寿命，避免控件 ∞ 与速查秒数、导出 infinite 矛盾；② 预设应用后清旧粒子（连续模式不留旧颜色/寿命）；③ 颜色/尺寸/速度改动不重算有限粒子寿命，有限改秒数保持原剩余比例（去掉 20% 钳制，仅保底 1 帧）；④ FAQ 不得再称可导出 PNG/动画代码，口径仅参数 JSON。探针读源码位点，默认态无新口径串 ⇒ 零逃生。"
+},
+{
+  "slug": "design/avatar-generator",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/avatar-generator.html','utf8');var bad=/download PNG or SVG|PNG 或 SVG/.test(h);var ok=!bad&&h.indexOf('copy a Base64 data URL')>=0;document.getElementById('__tbProbe').textContent='AVTDESC '+(ok?'OK':'BAD');})();"],
+  "expect": ["AVTDESC OK"],
+  "ref": "本卡：头像页英文 desc-en 不得再称可下载 PNG 或 SVG；能力口径仅 PNG 下载 + Base64 Data URL 复制。旧描述指纹命中 ⇒ BAD；探针读 meta 源码，默认态不含新英文串 ⇒ 零逃生。"
+},
+{
+  "slug": "design/material-color",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+'tools/design/material-color.html','utf8');var css=/\\.detail-box\\{[^}]*visibility:hidden/.test(h)&&/\\.detail-overlay\\{[^}]*visibility:hidden/.test(h);var js=h.indexOf('mcCopyFallback')>=0&&h.indexOf('oldFb) oldFb.remove()')>=0&&h.indexOf('items.push(fb)')>=0;document.getElementById('__tbProbe').textContent='MATKB '+(css&&js?'OK':'BAD');})();"],
+  "expect": ["MATKB OK"],
+  "ref": "本卡：关闭态详情框/遮罩 visibility:hidden（内部按钮移出 Tab 序）；关闭时清除复制回退 textarea；模态打开时回退文本框纳入 Tab 圈闭，避免焦点落在不可见面板或脱出模态。探针读源码 CSS/JS 位点，默认态无新逻辑串 ⇒ 零逃生。"
 },
 { slug:"design/generator-34", inputs:{"slides":"","minutes":"","points":"","fontSize":""}, expect:["Enter Slide count; previous results cleared."], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）：改为逐项校验，首个空项给出明确提示并清空旧结果" },
 { slug:"design/photo-storage-calculator", inputs:{"count":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
