@@ -280,8 +280,10 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+const SIALO_F = ['f_normal','f_dilated','f_sausage','f_pruned','f_punctate','f_globular','f_cavitary','f_destructive','f_filling','f_displacement','f_obstruction','f_delay','f_stone','f_stricture'];
+const SIALO_LABEL = { f_normal:'导管系统正常', f_dilated:'主导管扩张/不规则', f_sausage:'导管腊肠样改变', f_pruned:'分支导管稀疏/枯枝状', f_punctate:'末梢导管点状扩张', f_globular:'末梢导管球状扩张', f_cavitary:'末梢导管囊状扩张', f_destructive:'腺体破坏性改变', f_filling:'充盈缺损(占位挤压)', f_displacement:'导管移位/抱球状', f_obstruction:'导管突然中断/梗阻', f_delay:'排空延迟', f_stone:'造影剂充盈缺损(结石可能)', f_stricture:'导管狭窄/纤细' };
 function calc() {
-  const F = ['f_normal','f_dilated','f_sausage','f_pruned','f_punctate','f_globular','f_cavitary','f_destructive','f_filling','f_displacement','f_obstruction','f_delay','f_stone','f_stricture'];
+  const F = SIALO_F;
   const checked = {};
   F.forEach(f => checked[f] = document.getElementById(f).checked);
   const anyChecked = Object.values(checked).some(v => v);
@@ -325,6 +327,11 @@ function calc() {
     dx.find(d => d.name === '正常腺体').score = 0;
   }
 
+  // 未纳入任何疾病特征集的已选征象（不静默忽略）
+  const mapped = new Set();
+  dx.forEach(d => d.features.forEach(f => mapped.add(f)));
+  const unmapped = F.filter(f => checked[f] && !mapped.has(f));
+
   dx.sort((a, b) => b.score - a.score);
   const top = dx[0];
   const maxPossible = top.features.length;
@@ -357,6 +364,9 @@ function calc() {
   if (checked['f_stone']) {
     html += '<div class="tip-box tip-warn" style="margin-top:6px;">提示导管结石可能，结合X线/CT定位结石，必要时取石治疗。</div>';
   }
+  if (unmapped.length) {
+    html += `<div class="tip-box tip-warn" style="margin-top:6px;">⚠️ 已勾选「${unmapped.map(f => SIALO_LABEL[f]).join('、')}」尚未纳入现有疾病特征匹配，结果未反映该征象，需结合影像与临床进一步判读。</div>`;
+  }
 
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -368,9 +378,8 @@ function clearAll() {
 }
 
 function copyResult() {
-  const F = ['f_dilated','f_sausage','f_punctate','f_globular','f_cavitary','f_destructive','f_filling','f_displacement','f_obstruction','f_stone'];
-  const sel = F.filter(f => document.getElementById(f).checked);
-  ToolBox.copyText(`造影阳性征象: ${sel.length ? sel.join(',') : '无'}`, '结果已复制');
+  const sel = SIALO_F.filter(f => document.getElementById(f).checked).map(f => SIALO_LABEL[f] || f);
+  ToolBox.copyText(`造影阳性征象: ${sel.length ? sel.join('、') : '无'}`, '结果已复制');
 }
 
 calc();

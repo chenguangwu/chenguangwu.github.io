@@ -310,16 +310,23 @@ function calc() {
   const stoppoint = parseFloat(document.getElementById('stoppoint').value);
   const safe = parseFloat(document.getElementById('safe').value);
 
-  if (isNaN(xray) || isNaN(mag) || xray <= 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的X线测得牙长。</p>';
+  const factor = 1 + mag / 100;
+  if (isNaN(xray) || isNaN(mag) || xray <= 0 || factor <= 0) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效参数：X线牙长须大于 0，放大率须大于 -100%（换算系数不能为零或负）。</p>';
     return;
   }
-  const factor = 1 + mag / 100;
+  if (!isNaN(safe) && safe < 0) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">安全余量不能为负数，请核对。</p>';
+    return;
+  }
   // 方法一
   const realLen1 = xray / factor;
-  // 方法二（若提供了插锉数据）
+  // 方法二（若完整提供了插锉数据）
+  const fileValid = !isNaN(file) && file > 0;
+  const remainValid = !isNaN(remain) && remain >= 0;
+  const partialFile = (!isNaN(file) || !isNaN(remain)) && !(fileValid && remainValid);
   let realLen2 = null;
-  let useFile = !isNaN(file) && !isNaN(remain) && file > 0;
+  let useFile = fileValid && remainValid;
   if (useFile) realLen2 = file + remain / factor;
 
   const realLen = useFile ? (realLen1 + realLen2) / 2 : realLen1;
@@ -340,7 +347,7 @@ function calc() {
       <tr><th>项目</th><th>数值</th></tr>
       <tr><td>X线测得牙长</td><td>${xray.toFixed(1)} mm（放大率 ${mag}%）</td></tr>
       <tr><td>放大率换算实际牙长</td><td>${realLen1.toFixed(2)} mm</td></tr>
-      ${useFile ? `<tr><td>插锉法换算牙长</td><td>${realLen2.toFixed(2)} mm</td></tr><tr><td>两法平均实际牙长</td><td>${realLen.toFixed(2)} mm</td></tr>` : `<tr><td>插锉法</td><td>未提供数据</td></tr>`}
+      ${useFile ? `<tr><td>插锉法换算牙长</td><td>${realLen2.toFixed(2)} mm</td></tr><tr><td>两法平均实际牙长</td><td>${realLen.toFixed(2)} mm</td></tr>` : `<tr><td>插锉法</td><td>${partialFile ? '数据不完整，仅按影像法换算（须同时提供插入深度与根尖余留）' : '未提供数据'}</td></tr>`}
       <tr><td>根尖止点距根尖</td><td>${stoppoint.toFixed(1)} mm</td></tr>
       <tr><td>安全余量</td><td>${(isNaN(safe) ? 0 : safe).toFixed(1)} mm</td></tr>
     </table>
@@ -356,10 +363,12 @@ function copyResult() {
   const remain = parseFloat(document.getElementById('remain').value);
   const stoppoint = parseFloat(document.getElementById('stoppoint').value);
   const safe = parseFloat(document.getElementById('safe').value);
-  if (isNaN(xray) || isNaN(mag) || xray <= 0) { ToolBox.showToast(i18nText(), 'error'); return; }
   const factor = 1 + mag / 100;
+  if (isNaN(xray) || isNaN(mag) || xray <= 0 || factor <= 0) { ToolBox.showToast(i18nText(), 'error'); return; }
   const realLen1 = xray / factor;
-  const useFile = !isNaN(file) && !isNaN(remain) && file > 0;
+  const fileValid = !isNaN(file) && file > 0;
+  const remainValid = !isNaN(remain) && remain >= 0;
+  const useFile = fileValid && remainValid;
   const realLen2 = useFile ? file + remain / factor : null;
   const realLen = useFile ? (realLen1 + realLen2) / 2 : realLen1;
   const wl = realLen - stoppoint - (isNaN(safe) ? 0 : safe);
