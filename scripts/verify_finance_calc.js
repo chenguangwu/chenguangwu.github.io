@@ -1919,6 +1919,13 @@ const CASES = [
     ref: "全额首付（首付 100%）贷款本金与利息均为 0：不绘制有比例含义的圆环（中性 #eee），利息占比置 --，明细区给「无需贷款」中性空态；不再按利息颜色填满圆环。",
   },
   {
+    slug: "finance/car-loan-calculator",
+    inputs: { price: "150000", downPct: "30", rate: "5.5", years: "3" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true}}};calculate();var p=document.getElementById('pieTotal').textContent;document.getElementById('__tbProbe').textContent='CARPIE '+(p.indexOf('CNY')>=0&&p.indexOf('万')<0?'OK':'BAD '+p);"],
+    expect: ["CARPIE OK"],
+    ref: "英文态饼图中心总额直接显示元金额 + CNY，不再把固定中文「万」漏进英文；中文态仍按万展示。",
+  },
+  {
     slug: "finance/analysis-risk",
     inputs: { s: "1000000", v: "600000", f: "100000", i: "50000", t: "25", n: "100000", dec: "2" },
     clicks: ["calc()"],
@@ -6177,6 +6184,27 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     ref: "C片 导出复用主计算整月与零利率口径：贷款 120 万（price 120 万 × 100%）、0% 利率、10 年等额本息，months=Math.round(10×12)=120，零利率月供 = 1,200,000/120 = **10,000 元**、总利息 0；旧导出用 parseInt 年限且等额本息无零利率分支，0/0 出 NaN。探针直接断言复用模型 __ryLoanMath 与导出源码引用；默认 4.2% 30 年 ⇒ 不命中。",
   },
   {
+    slug: "finance/rental-yield-calculator",
+    inputs: { price: "300", area: "0", rent: "0", fee: "0", heat: "0", decor: "0", repair: "0", agency: "0", tax: "0", vacancyMonths: "0" },
+    clicks: ["var __st={};globalThis.localStorage={getItem:function(k){return __st[k]||null},setItem:function(k,v){__st[k]=String(v)},removeItem:function(k){delete __st[k]}};if(!globalThis.ToolBox)globalThis.ToolBox={};ToolBox.showToast=function(){};ToolBox.formatNumber=ToolBox.formatNumber||function(v,d){return Number(v).toFixed(d||0)};calc();saveHistory();var h=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');document.getElementById('__tbProbe').textContent='RYHIST '+(h.length===1&&h[0].rent===0?'OK':'BAD n='+h.length+' r='+(h[0]&&h[0].rent));"],
+    expect: ["RYHIST OK"],
+    ref: "零租金是合法输入：历史保存守卫与主计算一致，不再用 `!rent` 把 0 租金误拒；显式 0 落快照。负房价/负租金/非法空置等无效表单仍被拒（见 RYNEG）。",
+  },
+  {
+    slug: "finance/rental-yield-calculator",
+    inputs: { price: "300", rent: "-5000", fee: "0", heat: "0", decor: "0", repair: "0", agency: "0", tax: "0", vacancyMonths: "0" },
+    clicks: ["var __st={};globalThis.localStorage={getItem:function(k){return __st[k]||null},setItem:function(k,v){__st[k]=String(v)},removeItem:function(k){delete __st[k]}};if(!globalThis.ToolBox)globalThis.ToolBox={};ToolBox.showToast=function(){};ToolBox.formatNumber=ToolBox.formatNumber||function(v,d){return Number(v).toFixed(d||0)};saveHistory();var h=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');document.getElementById('__tbProbe').textContent='RYNEG '+(h.length===0?'OK':'BAD n='+h.length);"],
+    expect: ["RYNEG OK"],
+    ref: "负租金不通过主计算校验，历史不得保存；旧实现只判真值，负数仍入历史。",
+  },
+  {
+    slug: "finance/rental-yield-calculator",
+    inputs: { price: "300", rent: "60000", fee: "0", heat: "0", decor: "0", repair: "0", agency: "0", tax: "0" },
+    clicks: ["document.getElementById('rentMode').value='year';document.getElementById('vacancyMonths').value='2';if(!globalThis.ToolBox)globalThis.ToolBox={};ToolBox.showToast=function(){};ToolBox.formatNumber=ToolBox.formatNumber||function(v,d){return Number(v).toFixed(d||0)};compareData=[];addCompare();renderCompare();var card=document.getElementById('compareCards').innerHTML;document.getElementById('__tbProbe').textContent='RYCMP '+(card.indexOf('50,000')>=0&&card.indexOf('5,000')>=0?'OK':'BAD '+card);"],
+    expect: ["RYCMP OK"],
+    ref: "年租金入对比按周期折算：年租 60,000、空置 2 个月 ⇒ 年租金 = 60,000×(12−2)/12 = **50,000**、月租 **5,000**；旧对比卡对年租再乘 12 得 720,000 且忽略空置。",
+  },
+  {
     slug: "finance/insurance-calculator",
     inputs: { lv_age: "60", lv_retire: "60", lv_income: "20", lv_growth: "3", lv_consume: "30", lv_discount: "5" },
     clicks: ["switchMethod('life-value');calc();"],
@@ -6226,6 +6254,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["calculate();var sumI=0,sumPay=0;__mcSchedule.forEach(function(r){sumI+=r.interest;sumPay+=r.payment;});var totalI=parseFloat(document.getElementById('totalInterest').textContent.replace(/[^0-9.-]/g,''));var totalPay=parseFloat(document.getElementById('totalPayment').textContent.replace(/[^0-9.-]/g,''));var last=__mcSchedule.length?__mcSchedule[__mcSchedule.length-1].balance:999;document.getElementById('__tbProbe').textContent='MCROUND '+((Math.abs(sumI-totalI)<0.005&&Math.abs(sumPay-totalPay)<0.005&&last===0)?'OK':'BAD')+' rows='+__mcSchedule.length;"],
     expect: ["MCROUND OK rows=360"],
     ref: "逐期舍入对账：明细按分显示，逐期利息/月供之和必须与上方总利息/总还款额在 0.01 内一致，末期余额归零。旧实现合计按未舍入浮点、明细各自 toFixed ⇒ 逐项求和与合计可差数分；末期余额也可能残留极小值。默认 100 万/4.2%/30 年即触发，探针同时锁 360 行与三项等式 ⇒ 旧版 BAD、零逃生。",
+  },
+  {
+    slug: "finance/mortgage-calculator",
+    inputs: { loanAmount: "100", rate: "101", years: "30", downPayment: "30" },
+    clicks: ["var dl=0;globalThis.Blob=function(){dl++;};globalThis.URL=globalThis.URL||{};URL.createObjectURL=function(){dl++;return 'x'};exportCSV();document.getElementById('__tbProbe').textContent='MCEXP '+(dl===0?'OK':'BAD '+dl);"],
+    expect: ["MCEXP OK"],
+    ref: "导出复用主计算 0–100% 利率上限：利率 101% 超出范围，导出必须被拦截、不得生成 CSV；旧导出只判非负与有限，101% 仍能落明细。",
   },
   {
     slug: "finance/tax-calculator",

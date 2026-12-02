@@ -235,7 +235,7 @@
     </div>
 
     <div class="toolbar">
-      <div id="car_loan_calculatorPresets"></div><button type="button" class="btn primary" onclick="calculate()">重新计算</button><button class="btn" type="button" onclick="__car_loan_calculatorExport()">导出明细 CSV</button>
+      <div id="car_loan_calculatorPresets"></div><button type="button" class="btn primary" onclick="calculate()">重新计算</button><button class="btn" type="button" onclick="__car_loan_calculatorExport()">导出历史摘要 CSV</button>
       <button type="button" class="btn" onclick="resetAll()">重置</button>
     </div>
   </div>
@@ -263,7 +263,7 @@
       </table>
     </div>
     <div class="toolbar" style="margin-top:12px;">
-      <button type="button" class="btn" onclick="exportCSV()">📥 导出 CSV</button>
+      <button type="button" class="btn" onclick="exportCSV()">📥 导出还款明细 CSV</button>
     </div>
   </div>
 
@@ -434,6 +434,13 @@ function fmtYuan(n){
   return '¥' + n.toLocaleString('zh-CN', {maximumFractionDigits:2, minimumFractionDigits:2});
 }
 
+// 饼图中心总额：中文按「万」展示，英文直接给元金额与 CNY 单位，不再把固定中文单位漏进英文态。
+function __clPieTotal(n){
+  if(!isFinite(n)) return '--';
+  var en = typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn();
+  return en ? fmt(n) + ' CNY' : (n/10000).toFixed(1) + '万';
+}
+
 function getSchedule(principal, monthlyRate, months){
   let schedule = [];
   let balance = principal;
@@ -556,7 +563,7 @@ function calculate(){
     document.getElementById('effectiveRate').textContent=effectiveRate.toFixed(2)+'%';
     var pieZ=document.getElementById('pieChart');
     pieZ.style.background='conic-gradient(#eee 0% 100%)';
-    document.getElementById('pieTotal').textContent='0.0万';
+    document.getElementById('pieTotal').textContent=__clPieTotal(0);
     document.getElementById('scheduleBody').innerHTML='<p style="color:var(--text-muted);">全额首付，无需贷款：贷款本金与利息均为 0，不绘制还款构成比例。</p>';
     if(!calculateCosts(price, downPayment, 0)) return;
     __car_loan_calculator_valid=true;
@@ -573,7 +580,7 @@ function calculate(){
   const principalPct = totalPayment > 0 ? (principal / totalPayment * 100) : 0;
   const pie = document.getElementById('pieChart');
   pie.style.background = `conic-gradient(var(--primary) 0% ${principalPct}%, var(--danger) ${principalPct}% 100%)`;
-  document.getElementById('pieTotal').textContent = (totalPayment / 10000).toFixed(1) + '万';
+  document.getElementById('pieTotal').textContent = __clPieTotal(totalPayment);
 
   const tbody = document.getElementById('scheduleBody');
   const __h0=schedule.slice(0, 24).map(s => `
