@@ -1510,7 +1510,13 @@ const CASES = [
     expect: ["实测流量/单次用水量」须为大于 0"],
     ref: "负流量旧实现直接参与分级，可能落入一级并输出负用水量；修复后拒绝负值。默认正流量 ⇒ 不命中。",
   },
-  { slug:"hydraulic/assessor-22", inputs:{"flow":"","oldFlow":"","uses":"","duration":"","people":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
+  { slug:"hydraulic/darcy-head-loss", inputs:{"f":"0.02","L":"-10","D":"0.1","rho":"1000","v":"1"}, expect:["摩擦系数、管长和流速须不小于 0","零管长/零流速为合法输入"], ref:"负管长旧实现照算并得到负水头；修复后按物理意义拦截，同时保留 L=0、v=0 的合法零结果。默认 L=100 ⇒ 不命中。" },
+  { slug:"hydraulic/darcy-head-loss", inputs:{"f":"0","L":"0","D":"0.1","rho":"1000","v":"0"}, expect:["0 Pa","0.000 m"], ref:"f=L=v=0 为合法物理输入，压降与水头应均为 0；旧校验要求 L>0 会把零管长误判为非法。" },
+  { slug:"hydraulic/hazen-williams-headloss", inputs:{"Q":"0.01","L":"-100","C":"120","D":"0.1"}, expect:["流量和管长须不小于 0","零流量/零管长返回 0"], ref:"负管长旧实现直接代入经验式得负水头；修复后拦截并说明适用范围。默认 L=100 ⇒ 不命中。" },
+  { slug:"hydraulic/hazen-williams-headloss", inputs:{"Q":"0","L":"0","C":"120","D":"0.1"}, expect:["0.000 m"], ref:"零流量或零管长的水头损失应为 0，旧校验 L>0 会把零管长判非法。" },
+  { slug:"hydraulic/pressure-flow-1", inputs:{"q":"10000","p":"16","v":"5","ctrl":"solenoid","func":"direction"}, expect:["超出内置标准通径表上限 DN150","不能推荐满足要求的单一标准通径"], ref:"Q=10000 L/min、v=5 m/s ⇒ d≈206 mm > DN150；旧实现回退 DN150 并称标准通径，实际流速远超允许值。修复后停止推荐。默认 Q=100 ⇒ 不命中。" },
+  { slug:"hydraulic/water-level", inputs:{"inZ":"5","inP":"","inV":"2","inRho":"1000"}, expect:["均须填写","0 是合法输入"], ref:"压力清空后旧实现 p=NaN 仍算出 NaN/破折号并保存复制缓存；修复后清空结果卡并提示缺项，且明确 p=0 合法。" },
+  { slug:"hydraulic/water-level", inputs:{"inZ":"5","inP":"0","inV":"0","inRho":"1000"}, expect:["5.000 m","0.000 m"], ref:"p=0、v=0 是合法静止/表压零工况，总水头应等于位置水头 5 m；不能被空态守卫误拦。" }
 ];
 
 // ---------------------------------------------------------------- main
