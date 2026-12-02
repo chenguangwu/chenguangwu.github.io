@@ -13,3 +13,8 @@
 
 - `tools/signal/fourier-base.html`
 - `tools/signal/rc-cutoff.html`
+
+## 静态复核失败补充（2026-12-02）
+
+- `tools/signal/fourier-base.html:298-301,316-333,338-351` 主结果拒绝 T=-1，但补充表仍计算负频率并保存历史、可导出；`tools/signal/rc-cutoff.html:302-305,320-336,341-354` 主结果拒绝 R=C=-1，但补充表仍计算正截止频率并保存、可导出。
+- 静态源码推导，未运行页面；工程应用须由专业人员核验。
