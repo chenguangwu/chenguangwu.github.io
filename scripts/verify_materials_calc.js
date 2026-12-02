@@ -288,7 +288,7 @@ const CASES = [
       "stoneType": "marble"
     },
     "expect": [
-      "a ✓ 体积密度 42g/cm³ ≥2.4 ✓ 吸水率 42% ≤0.5% ✗ 质量等级： 不合格品 多项指标不达标，该石材不合格。主要问题：压缩强度不足 吸水率超标 色差过大"
+      "本页示例阈值","评级（示例规则）","示例：不合格品","不能表述为“各项指标符合”"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"colorDiff\":\"42\",\"compress\":\"42\",\"flexural\":\"42\",\"density\":\"42\",\"absorption\":\"42\",\"stoneType\":\"marble\"}，输出区含「a ✓ 体积密度 42g/cm³ ≥2.4 ✓ 吸水率 42% ≤0.5% ✗ …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -620,8 +620,17 @@ const CASES = [
   { slug:"materials/vickers-hardness", inputs:{"F":"49.03","d":"-0.25"}, expect:["须均大于 0"], ref:"负对角线平方后看似正常，旧实现不拦截；修复后拒绝。" },
   { slug:"materials/fracture-toughness", inputs:{"Y":"1.12","sig":"100e6","a":"-0.01"}, expect:["均须大于 0"], ref:"负裂纹半长令 √a 无实数解，旧实现出 NaN 占位仍写明细；修复后拒绝。" },
   { slug:"materials/fracture-toughness", inputs:{"Y":"1.12","sig":"-100e6","a":"0.01"}, expect:["压应力使裂纹闭合"], ref:"压应力下 I 型裂纹闭合，K 不适用；修复后明确拒绝而非输出负 K。" },
-  { slug:"materials/fracture-toughness", inputs:{"Y":"1.12","sig":"100e6","a":"0.01","KIC":"20"}, expect:["19.86","0.993","低于输入 K_IC"], ref:"K=1.12×100e6×√(π×0.01)=19.86 MPa√m，K/K_IC=0.993，低于输入 20。" }
+  { slug:"materials/fracture-toughness", inputs:{"Y":"1.12","sig":"100e6","a":"0.01","KIC":"20"}, expect:["19.86","0.993","低于输入 K_IC"], ref:"K=1.12×100e6×√(π×0.01)=19.86 MPa√m，K/K_IC=0.993，低于输入 20。" },
+  { slug:"materials/lifespan-6", inputs:{"vThk":"200","vRate":"15","vMargin":"30","vUsed":"0","vEnv":"C2"}, expect:["11.3","0（新涂层）","11.3"], ref:"默认参数：有效厚度170/15=11.3年，已用0合法；线性示例外推。" },
+  { slug:"materials/lifespan-6", inputs:{"vThk":"200","vRate":"15","vMargin":"30","vUsed":"","vEnv":"C2"}, expect:["请填写涂层厚度"], ref:"已用年限留空旧实现按0计算并给结论；修复后明确缺失字段。" },
+  { slug:"materials/lifespan-6", inputs:{"vThk":"200","vRate":"15","vMargin":"30","vUsed":"0","vEnv":"C5"}, expect:["11.3"], ref:"环境等级不参与寿命数值；C5 与 C2 均得 11.3 年，只影响推荐体系。" },
+  { slug:"materials/detector-strength-color-diff", inputs:{"colorDiff":"1.5","compress":"120","flexural":"8.5","density":"2.65","absorption":"","stoneType":"granite"}, expect:["缺少：吸水率","暂不综合评级","不输出综合等级"], ref:"吸水率留空旧实现按0判达标；修复后只做已填项比较、不输出综合等级。" },
+  { slug:"materials/detector-strength-color-diff", inputs:{"colorDiff":"3.5","compress":"120","flexural":"8.5","density":"2.65","absorption":"0.35","stoneType":"granite"}, expect:["示例：合格品（非各项达标）","不能表述为“各项指标符合”"], ref:"四项物理合格但色差 3.5 仅到合格边界，页面不得再说各项符合或适用工程。" },
+  { slug:"materials/detector-35", inputs:{"matType":"cement","batchNo":"<b onmouseover=alert(1)>BM-1</b>","strength":"42.5","flexural":"7.5","density":"2400","absorption":"6.5"}, expect:["&lt;b onmouseover=alert(1)&gt;BM-1&lt;/b&gt;"], ref:"批次号原样 HTML 注入会被 innerHTML 解析；修复后尖括号按文本转义。" }
 ];
+;
+;
+;
 ;
 ;
 ;
