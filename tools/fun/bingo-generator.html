@@ -30,6 +30,7 @@
 .bingo-header{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:420px;margin:0 auto 4px;}
 .bingo-header div{text-align:center;font-weight:bold;font-size:24px;color:var(--primary);}
 .bingo-cell{aspect-ratio:1/1;border:2px solid var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;cursor:pointer;user-select:none;background:var(--card-bg);transition:all 0.15s;}
+button.bingo-cell{font:inherit;padding:0;}
 .bingo-cell.free{background:var(--primary);color:#fff;cursor:default;}
 .bingo-cell.marked{background:var(--success);color:#fff;border-color:var(--success);}
 .bingo-cell:hover:not(.marked):not(.free){background:var(--result-bg);}
@@ -148,7 +149,7 @@
       <div>B</div><div>I</div><div>N</div><div>G</div><div>O</div>
     </div>
     <div class="bingo-card" id="card"></div>
-    <div class="result-box" id="output">点击格子标记，连成一行/列/对角线即可获胜</div>
+    <div class="result-box" id="output" role="status" aria-live="polite">点击格子标记，连成一行/列/对角线即可获胜</div>
 <div id="__tbnExtras" style="margin-top:12px"></div>
 
     <div class="toolbar">
@@ -276,20 +277,37 @@ function reset(){
 }
 function render(){
   const c=document.getElementById('card');
+  // 重绘会销毁旧格子：记录当前焦点坐标，重建后把焦点还原到同一格，键盘用户不丢位置。
+  let focusCol=-1, focusRow=-1;
+  const active=(typeof document!=='undefined'&&document.activeElement)?document.activeElement:null;
+  if(active&&active.dataset&&active.dataset.col!==undefined){
+    focusCol=parseInt(active.dataset.col,10); focusRow=parseInt(active.dataset.row,10);
+  }
   const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){c.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}c.innerHTML=__h0;
   for(let r=0;r<5;r++){
     for(let col=0;col<5;col++){
-      const cell=document.createElement('div');
+      const isFree=curCard[col][r]==='FREE';
+      const cell=document.createElement(isFree?'div':'button');
       let cls='bingo-cell';
-      if(curCard[col][r]==='FREE')cls+=' free';
-      if(marked[col][r]&&curCard[col][r]!=='FREE')cls+=' marked';
+      if(isFree)cls+=' free';
+      if(marked[col][r]&&!isFree)cls+=' marked';
       cell.className=cls;
       cell.textContent=curCard[col][r];
-      if(curCard[col][r]!=='FREE'){
+      cell.dataset.col=col; cell.dataset.row=r;
+      if(isFree){
+        cell.setAttribute('aria-label','FREE');
+      }else{
+        cell.type='button';
+        cell.setAttribute('aria-pressed', marked[col][r]?'true':'false');
+        cell.setAttribute('aria-label', bT('数字 '+curCard[col][r]+(marked[col][r]?'，已标记':'，未标记'), 'Number '+curCard[col][r]+(marked[col][r]?' (marked)':' (unmarked)')));
         cell.onclick=()=>toggle(col,r);
       }
       c.appendChild(cell);
     }
+  }
+  if(focusCol>=0&&focusRow>=0){
+    const prev=c.querySelector('[data-col="'+focusCol+'"][data-row="'+focusRow+'"]');
+    if(prev&&typeof prev.focus==='function')prev.focus();
   }
 }
 function toggle(col,r){
