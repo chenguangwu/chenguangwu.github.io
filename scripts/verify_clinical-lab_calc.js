@@ -1734,6 +1734,12 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     "ref": "小上限精度：upper=0.014 ng/mL 时测点 0.0139 / 0.0141 须按自适应四位小数分别显示，不能都四舍五入成 0.014 而掩盖低于/高于上限的差异；纵轴顶端同一自适应位数，全零情形不再被 toFixed(1) 显示成 0.0。"
   },
   {
+    "slug": "clinical-lab/cardiac-marker-curve",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/cardiac-marker-curve.html','utf8');var ok=h.indexOf('var __unit=')>=0&&h.indexOf(\"检测值('+__unit+')\")>=0&&h.indexOf('旧记录缺少测点时序')>=0;document.getElementById('__tbProbe').textContent='CMCUNIT '+(ok?'OK':'BAD');"],
+    "expect": ["CMCUNIT OK"],
+    "ref": "导出 CSV 表头/检测值/上限须带当前标志物单位（ng/mL 等，取自 upperUnit）；历史旧记录缺少测点时序时须给出提示，仅恢复标量参数、不静默沿用当前数组冒充完整回放。"
+  },
+  {
     "slug": "clinical-lab/autoantibody-interpretation",
     "inputs": { anaTiter: "1:320", anaPattern: "none", dsdna: "pos", ccp: "neg" },
     "clicks": [

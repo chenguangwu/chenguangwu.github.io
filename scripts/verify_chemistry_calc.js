@@ -481,6 +481,10 @@ const CASES = [
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"C\":\"42\",\"Ka\":\"42\"}，输出区含「 (mol/L) -1.623 pH 15.623」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
+  { slug: "chemistry/ph-from-ka",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/ph-from-ka.html','utf8');var ok=h.indexOf('2*Ka*C/(Ka+')>=0&&h.indexOf('isFinite(h)&&h>0')>=0&&h.indexOf('明细与历史记录已停止写入')>=0&&h.indexOf('水的自解离')>=0;document.getElementById('__tbProbe').textContent='PHKA '+(ok?'OK':'BAD');"],
+    expect: ["PHKA OK"],
+    ref: "弱酸 pH：① 用有理化式 2KaC/(Ka+√(Ka²+4KaC)) 避免两项相近相减消减；② 结果非有限正值时 __pfkOk=false、不写明细与历史；③ 浓度过低（h<1e-7 或 C<1e-6）注明模型忽略水自解离、极稀酸接近中性 pH≈7。" },
   {
     "slug": "chemistry/ph-to-h",
     "inputs": {

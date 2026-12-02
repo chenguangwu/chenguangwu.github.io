@@ -462,6 +462,12 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemical/solution-concentration.html','utf8');var ok=h.indexOf('volume fraction is not supported')>=0&&h.indexOf('volume fraction and ppm')<0;document.getElementById('__tbProbe').textContent='DESC '+(ok?'OK':'BAD');"],
   "expect": ["DESC OK"],
   "ref": "英文搜索描述不得宣称支持体积分数换算：实际仅有摩尔浓度、质量分数、ppm/ppb、稀释四模式；desc-en 明确体积分数不支持，且无旧的「volume fraction and ppm」并列说法。"
+},
+{
+  "slug": "chemical/detector-composition",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemical/detector-composition.html','utf8');var ok=h.indexOf('三项全合格方可用于验收')<0&&h.indexOf('标准值依据相关国家')<0&&h.indexOf('自设演示参考线')>=0&&h.indexOf('示例参考线')>=0;document.getElementById('__tbProbe').textContent='DEMOTHRESH2 '+(ok?'OK':'BAD');"],
+  "expect": ["DEMOTHRESH2 OK"],
+  "ref": "固定 95/99/90 阈值不得表述为国家/行业标准验收依据：深度解析与注意事项须标明为自设演示参考线、未对应具体材料/项目/条款；旧「三项全合格方可用于验收」「标准值依据相关国家/行业标准」表述移除。"
 }
 ];
 async function main() {
