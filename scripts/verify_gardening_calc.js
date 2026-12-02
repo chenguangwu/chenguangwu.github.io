@@ -116,6 +116,12 @@ const CASES = [
   "ref": "12-N183 季节筛选同源于区间未展开：旧 getFiltered 用 v.seed.includes('3月')，春季 3/4/5 月实际 25 种，漏 生菜(3-9月)/大蒜·洋葱(收获5-6月)/毛豆(4-6月)/苋菜(4-6月)/空心菜(4-7月)，应为 31 种。修复后与 N182 共用 __monthsOf 做月份集合交集。探针只在 toggleSeason 注入后出现（默认无筛选不渲染「（筛选 N 种）」）⇒ 零逃生；旧版得 25 红、修复版 31 绿。"
 },
 {
+  "slug": "gardening/plant-calendar",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/plant-calendar.html','utf8');var chip=h.indexOf('button type=\"button\" class=\"chip')>=0&&h.indexOf('aria-pressed=')>=0;var item=h.indexOf('button type=\"button\" class=\"veg-detail')>=0&&h.indexOf('aria-expanded=')>=0;var focus=h.indexOf('focus-visible')>=0;document.getElementById('__tbProbe').textContent='PCCALKEYBD '+(chip&&item&&focus?'OK':'BAD')"],
+  "expect": ["PCCALKEYBD OK"],
+  "ref": "筛选 chips（类别/季节）与详情条目由裸 span/div 改为 button + aria-pressed/aria-expanded，补 focus-visible 焦点样式；源码探针核验三类标记齐全。"
+},
+{
   "slug": "gardening/plant-care",
   "inputs": {
     "searchInput": "zzz"
@@ -249,6 +255,12 @@ const CASES = [
     "clicks": ["plants.length=0;var rows=buildQueueRows();document.getElementById('__tbProbe').textContent='QUEUEEMPTY '+(rows.length===1?'OK':'BAD '+rows.length)"],
     "expect": ["QUEUEEMPTY OK"],
     "ref": "空列表：buildQueueRows 仅返回表头一行，exportQueueCsv 弹空态提示而非下载空表；默认加载后 plants 为空即此态。"
+  },
+  {
+    "slug": "gardening/reminder-cycle-succulent",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/reminder-cycle-succulent.html','utf8');var m=h.indexOf(\"TBKit.history.mount('#reminder_cycle_succulentHist'\");var seg=m>=0?h.slice(m,m+800):'';var ok=seg.indexOf('addPlant()')<0&&seg.indexOf('e.value=rec[k]')>=0;document.getElementById('__tbProbe').textContent='SUCRESTORE '+(ok?'OK':'BAD')"],
+    "expect": ["SUCRESTORE OK"],
+    "ref": "历史恢复回调只回填表单草稿，不得在回调内调用 addPlant() 向持久化列表追加植物（否则重复记录）；探针截取 mount 回调段，断言无 addPlant() 且存在表单回填。"
   },
   {
     "slug": "gardening/garden-calendar",
