@@ -501,9 +501,40 @@ const CASES = [
 },
 {
   slug: "hydraulic/area-capacity",
+  inputs: { target: "12", data: "0,0\n10,5\n20,8\n30,6\n40,0\n10,7" },
+  expect: ["数据未通过校验", "水位 10 m 与第 2 行重复"],
+  ref: "水位重复会让梯形积分重复计面积，旧实现静默接受；修复后逐行报重复行号并整体停止。默认数据水位唯一 ⇒ 不命中。",
+},
+{
+  slug: "hydraulic/area-capacity",
+  inputs: { target: "12", data: "0,0\n10,5\n20,8\n30,6\n40,0\n25,-2" },
+  expect: ["数据未通过校验", "面积为负"],
+  ref: "负面积旧实现照常积分；修复后报行号并停止。默认面积非负 ⇒ 不命中。",
+},
+{
+  slug: "hydraulic/power-torque",
+  inputs: { t: "100", n: "100", dp: "20", em: "0.9", ev: "0.95" },
+  expect: ["按推荐排量所需流量 (L/min)", "推荐规格可输出扭矩 (N·m)", "待厂家规格核验"],
+  ref: "理论排量 V=2π×100/(20×0.9)=34.91 mL/r，推荐取 40 mL/r；旧实现流量仍按 34.91 算，选 40 规格后实际流量偏高。修复后按 40 重算流量/扭矩/功率并注明待厂家核验。默认 t=50 ⇒ 排量不同但均显示新口径。",
+},
+{
+  slug: "hydraulic/calc-flow-1",
+  inputs: { v0: "50", v1: "4", v2: "90", v3: "0.5", v4: "2", v5: "0.5", v6: "10", v7: "0.2" },
+  expect: ["目标真空度下", "等温抽气当量系数", "模型前提"],
+  ref: "真空度从 70% 提到 90%、并加 0.2 L 死容积，抽气量应按 V·ln(1/(1−vac)) 增大；旧实现只按容积/时间、真空度不影响流量。修复后展示目标真空度、当量系数与模型前提。",
+},
+{
+  slug: "hydraulic/shenliu-jinrunxian-weizhi",
+  inputs: { H: "8", L: "40", K: "1" },
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/shenliu-jinrunxian-weizhi.html','utf8');document.getElementById('res').innerHTML=(h.indexOf('输入：坝前水深')>=0&&h.indexOf('输入：渗透系数')>=0&&h.indexOf('exportTable')>=0)?'SLEXPORT OK':'SLEXPORT BAD';"],
+  expect: ["SLEXPORT OK"],
+  ref: "旧导出只含结果表，缺 H/L/K 输入与模型前提，无法复算；修复后表格首三行写入输入及单位。默认参数下断言表格可复算。",
+},
+{
+  slug: "hydraulic/area-capacity",
   inputs: { target: "200", data: "0,0\n10,5\n20,8\n30,6\n40,0" },
   clicks: ["calc()"],
-  expect: ["总库容 (万m³) 200.00"],
+  expect: ["自最低测点起算库容 (万m³) 200.00"],
   ref: "注入 target=200、截面点表（梯形累积库容 190 m³）。查询水位 4 m、总库容 200.00 万m³（页面按 target 缩放）。默认态 target=112 ⇒ 112.00，不出现 200.00。",
 },
 {
@@ -637,9 +668,9 @@ const CASES = [
       "data": "1\n2\n3"
     },
     "expect": [
-      "1 2 3\n42\n请输入至少 2 组有效的水位-面积数据（每行：水位 面积）\n暂无计算记录"
+      "数据未通过校验：", "第 1 行「1」缺少水位或面积"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"target\":\"42\",\"data\":\"1\\n2\\n3\"}，输出区含「1 2 3\n42\n请输入至少 2 组有效的水位-面积数据（每行：水位 面积）\n暂…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"target\":\"42\",\"data\":\"1\\n2\\n3\"}，输出区含「数据未通过校验」「第 1 行「1」缺少水位或面积」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "hydraulic/bernoulli-velocity",
@@ -669,14 +700,14 @@ const CASES = [
       "rc_t": "42",
       "rc_eta": "42",
       "sv_p": "42",
-      "sv_t": "42",
+      "sv_t": "8",
       "sv_load": "42",
       "sv_save": "42"
     },
     "expect": [
-      "元改造费估算）。\n42\n42\n42\n42\n42\n42\n42\n42"
+      "336.0 定频日耗电 (kWh) 194.9 变频日耗电 (kWh) 141.1 日节电量"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"qt\":\"42\",\"qa\":\"42\",\"tt\":\"42\",\"ta\":\"42\",\"rc_m\":\"42\",\"rc_h\":\"42\",\"rc_t\":\"42\",\"rc_eta\":\"42\",\"sv_p\":\"42\",\"sv_t\":\"42\",\"sv_load\":\"42\",\"sv_save\":\"42\"}，输出区含「元改造费估算）。\n42\n42\n42\n42\n42\n42\n42\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"qt\":\"42\",\"qa\":\"42\",\"tt\":\"42\",\"ta\":\"42\",\"rc_m\":\"42\",\"rc_h\":\"42\",\"rc_t\":\"42\",\"rc_eta\":\"42\",\"sv_p\":\"42\",\"sv_t\":\"42\",\"sv_load\":\"42\",\"sv_save\":\"42\"}，输出区含「336.0 定频日耗电 (kWh) 194.9 变频日耗电 (kWh) 141.1 日节电量」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "hydraulic/calc-2",
@@ -1302,6 +1333,32 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"q\":\"42\",\"p\":\"42\",\"eta\":\"42\",\"dt\":\"42\",\"k\":\"42\",\"vm\":\"42\"}，输出区含「42\n42\n42\n42\n42\n42\n系统效率应在 0~1 之间\n暂无设计记录」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
 {
+    slug: "hydraulic/assessor-33",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/assessor-33.html','utf8');var a=h.indexOf('preset.bar');var b=h.indexOf('function(){ calcAll(); }',a);var ok=a>=0&&b>a&&h.indexOf('function(){ calcEff(); }',a)<0;document.getElementById('res').innerHTML=ok?'ASPRESET OK':'ASPRESET BAD';"],
+    expect: ["ASPRESET OK"],
+    ref: "三个标签共用结果区，旧预设回调固定 calcEff()，在回收/变频标签点预设会显示效率结果；修复后回调 calcAll() 按当前激活标签分派。源码守卫锁回调替换。",
+  },
+  {
+    slug: "hydraulic/assessor-33",
+    inputs: { sv_p: "22", sv_t: "25", sv_load: "60", sv_save: "35" },
+    clicks: ["calcSave();document.getElementById('qt').value=document.getElementById('res').innerHTML;"],
+    expect: ["日运行时间须为 0–24 h"],
+    ref: "单台设备日运行 25 h 超出一天上限，旧实现仍按 25×功率算日耗电与 300 工作日年节电；修复后拦截并说明单台口径。默认 8 h 正常 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/calc-5",
+    inputs: { atm: "85", temp: "100", safety: "0.5", loss: "1" },
+    expect: ["不能把负高度作为建议值"],
+    ref: "大气压 85 kPa、水温 100℃ 时饱和蒸汽压约 101.3 kPa，扣除余量与损失后虹吸高度为负；旧实现把负值直接标为建议最大虹吸高度。修复后明确当前条件无可用高度。默认 101.3/20/0.5/1 为正 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/detector-22",
+    inputs: { iso4: "100", iso6: "200", iso14: "50" },
+    expect: ["累计计数随粒径增大不可能增加"],
+    ref: "ISO 4406 三档是累计计数（≥4μm 应 ≥ ≥6μm ≥ ≥14μm）；iso4=100、iso6=200 矛盾。旧实现只校验 c4≥0，仍给代码；修复后拒绝并说明累计顺序。默认 4/6/14 满足顺序 ⇒ 不命中。",
+  },
+  {
     slug: "hydraulic/assessor-33",
     inputs: { qt: "100", qa: "120", tt: "80", ta: "90" },
     clicks: ["calcEff();document.getElementById('qt').value=document.getElementById('res').innerHTML;"],
