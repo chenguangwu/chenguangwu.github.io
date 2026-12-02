@@ -233,26 +233,29 @@ var lastResult = '';
 var PAY_NAME = { 'monthly': '月付(期末)', 'monthly_advance': '月付(期初)', 'quarterly': '季付(期末)', 'annual': '年付(期末)' };
 function calc() {
   var V = parseFloat(document.getElementById('value').value);
-  var n = parseInt(document.getElementById('months').value);
+  var nRaw = String(document.getElementById('months').value).trim();
+  var n = parseInt(nRaw, 10);
   var res = parseFloat(document.getElementById('residual').value);
   var annualRate = parseFloat(document.getElementById('rate').value);
   var payType = document.getElementById('payType').value;
   var mgmt = parseFloat(document.getElementById('mgmtFee').value);
-  if (isNaN(V) || V <= 0) { document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效设备原值</p>'; return; }
-  if (isNaN(n) || n <= 0) { document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效租期</p>'; return; }
-  if (isNaN(res) || res < 0 || res > 100) { document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效残值率(0-100)</p>'; return; }
-  if (isNaN(annualRate) || annualRate < 0 || annualRate > 100) { document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效年利率(0-100)</p>'; return; }
-  if (isNaN(mgmt) || mgmt < 0 || mgmt > 100) { document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效管理费率</p>'; return; }
+  function __err(msg){ lastResult=''; document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+msg+'</p>'; }
+  if (isNaN(V) || V <= 0) { __err('请输入有效设备原值'); return; }
+  if (nRaw === '' || !Number.isInteger(n) || n <= 0) { __err('租期须为不小于 1 的整数月'); return; }
+  if (isNaN(res) || res < 0 || res > 100) { __err('请输入有效残值率(0-100)'); return; }
+  if (isNaN(annualRate) || annualRate < 0 || annualRate > 100) { __err('请输入有效年利率(0-100)'); return; }
+  if (isNaN(mgmt) || mgmt < 0 || mgmt > 100) { __err('请输入有效管理费率'); return; }
   var residualValue = V * (res / 100);
   var principal = V - residualValue; // 需回收本金
   var mgmtTotal = V * (mgmt / 100) * (n / 12); // 总管理费
   var periodsPerYear = payType === 'monthly' || payType === 'monthly_advance' ? 12 : payType === 'quarterly' ? 4 : 1;
   var totalPeriods = Math.floor(n * periodsPerYear / 12);
+  if (totalPeriods < 1) { __err('该付款频率下租期不足一个付款期，请调整租期或付款方式'); return; }
   var periodRate = annualRate / 100 / periodsPerYear;
   // 等额本息公式: PMT = P × r × (1+r)^n / ((1+r)^n - 1)
   var pmt;
   if (periodRate === 0) {
-    pmt = (principal + mgmtTotal) / totalPeriods;
+    pmt = principal / totalPeriods; // 零利率只均摊本金，管理费在下方统一加一次
   } else {
     var factor = Math.pow(1 + periodRate, totalPeriods);
     pmt = principal * periodRate * factor / (factor - 1);
