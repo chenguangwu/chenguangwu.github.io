@@ -12,3 +12,7 @@
 
 - `tools/ecommerce/analysis-25.html`
 - `tools/ecommerce/report.html`
+
+## 复核失败（静态证据）
+
+`tools/ecommerce/analysis-25.html` 已转义商品名称（241、252 行），但最终对整段结果 HTML 替换 `Infinity` 和 `NaN`（254–256 行），复制又读取该结果文本（258 行）。例如合法商品名 `Infinity` 会显示和复制为 `—`，不符合保留原始用户名称的要求。以上为静态推导，未实测。
