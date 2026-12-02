@@ -724,6 +724,7 @@ async function renderChart() {
   try {
     const { svg } = await mermaid.render('graphDiv', code);
     if (token !== renderVersion) return;
+    if (editor.value.trim() !== code) { previewStale = true; renderInFlight = false; return; }
     preview.innerHTML = svg;
     errorBox.style.display = 'none';
     errorBox.textContent = '';
@@ -731,6 +732,7 @@ async function renderChart() {
     renderInFlight = false;
   } catch (err) {
     if (token !== renderVersion) return;
+    if (editor.value.trim() !== code) { previewStale = true; renderInFlight = false; return; }
     preview.innerHTML = '<div class="empty-tip"><span class="big">⚠️</span>' + fcMsg('图表渲染失败，请检查代码语法', 'Diagram rendering failed; please check the code syntax') + '</div>';
     errorBox.style.display = 'block';
     errorBox.textContent = err && (err.message || err.str) ? (err.message || err.str) : String(err);
@@ -741,6 +743,8 @@ async function renderChart() {
 
 const renderDebounced = ToolBox.debounce(renderChart, 500);
 function scheduleRender() {
+  // 编辑发生即作废在途旧渲染令牌；旧渲染完成前若源码已变，不得再清除导出保护。
+  renderVersion++;
   previewStale = true;
   renderDebounced();
 }
@@ -764,12 +768,12 @@ function readDrafts() {
   }
 }
 function writeDrafts(drafts) {
-  try { localStorage.setItem(STORAGE_DRAFTS_KEY, JSON.stringify(drafts)); } catch (e) {}
+  try { localStorage.setItem(STORAGE_DRAFTS_KEY, JSON.stringify(drafts)); return true; } catch (e) { return false; }
 }
 function saveDraft(type, code) {
   const drafts = readDrafts();
   drafts[type] = code;
-  writeDrafts(drafts);
+  return writeDrafts(drafts);
 }
 function saveCode() {
   let ok = false;
@@ -817,9 +821,19 @@ function restoreSnapshot() {
     ToolBox.showToast(fcMsg('没有可恢复的版本', 'No previous version to restore.'), 'info');
     return;
   }
-  currentType = lastSnapshot.type;
-  editor.value = lastSnapshot.code;
-  lastSnapshot = null;
+  const prev = lastSnapshot.code;
+  const prevType = lastSnapshot.type;
+  const current = editor.value;
+  const curType = currentType;
+  const changed = current !== prev;
+  if (changed) {
+    const confirmed = window.confirm(fcMsg('恢复上一版将覆盖当前未保存的修改，是否继续？', 'Restoring the previous version will overwrite your current unsaved changes. Continue?'));
+    if (!confirmed) return;
+  }
+  currentType = prevType;
+  editor.value = prev;
+  // 保留恢复前内容为新快照，可再撤回，避免一次操作丢光后续编辑。
+  lastSnapshot = changed ? { type: curType, code: current } : null;
   document.querySelectorAll('#typeTabs .tab-btn').forEach(function (btn) {
     btn.classList.toggle('active', btn.dataset.type === currentType);
   });
@@ -832,7 +846,7 @@ function restoreSnapshot() {
 /* ===== 图表类型切换 ===== */
 function selectType(type) {
   if (type === currentType) return;
-  saveDraft(currentType, editor.value);
+  const draftOk = saveDraft(currentType, editor.value);
   currentType = type;
   document.querySelectorAll('#typeTabs .tab-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.type === type);
@@ -842,7 +856,9 @@ function selectType(type) {
   saveCode();
   renderChart();
   const name = fcMsg(TYPE_NAMES[type] || type, TYPE_NAMES_EN[type] || type);
-  ToolBox.showToast(fcMsg('已切换到' + name + '，该类型草稿已保留', 'Switched to ' + name + '; drafts are kept per type.'), 'info');
+  ToolBox.showToast(draftOk
+    ? fcMsg('已切换到' + name + '，该类型草稿已保留', 'Switched to ' + name + '; drafts are kept per type.')
+    : fcMsg('已切换到' + name + '，上一类型草稿未能写入本地（仅本次会话保留）', 'Switched to ' + name + '; the previous draft could not be saved locally and lasts only this session.'), draftOk ? 'info' : 'warning');
 }
 
 /* ===== 工具栏操作 ===== */
@@ -992,10 +1008,18 @@ function exportSource() {
   ToolBox.showToast(fcMsg('已导出源码 ' + name, 'Source exported: ' + name), 'success');
 }
 
+let importSeq = 0;
 async function importSource(file) {
   if (!file) return;
+  const seq = ++importSeq;
+  const importType = currentType;
   try {
     const text = await file.text();
+    // 读取期间已切换类型或又选了别的文件：丢弃这次过期读取，避免覆盖其他草稿。
+    if (seq !== importSeq || currentType !== importType) {
+      ToolBox.showToast(fcMsg('导入已过期（期间切换了类型或选择了其他文件）', 'Import expired (type changed or another file was selected).'), 'info');
+      return;
+    }
     if (editor.value.trim() && !window.confirm(fcMsg('导入源码会覆盖当前内容，是否继续？', 'Importing source will overwrite the current content. Continue?'))) {
       sourceInput.value = '';
       return;

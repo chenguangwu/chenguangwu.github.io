@@ -197,6 +197,11 @@ button.thumb-item {
   outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
+.thumb-item.thumb-failed {
+  opacity: 0.6;
+  color: var(--text-muted);
+  justify-content: center;
+}
 
 /* 缩略图加载中 */
 .thumb-loading {
@@ -363,7 +368,7 @@ button.thumb-item {
     <h2 data-zh="🔀 PDF 拆分工具">PDF Splitter</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="上传 PDF 文件，按页码范围或可视化勾选提取指定页面，生成新的 PDF。所有处理在浏览器本地完成，文件不会上传服务器。">PDF Split - online utility on ToolBox.</p>
 
-    <div class="upload-zone" id="uploadZone">
+    <div class="upload-zone" id="uploadZone" tabindex="0" role="button" aria-label="选择 PDF 文件">
       <input type="file" id="fileInput" accept="application/pdf,.pdf" style="display:none;" aria-label="选择 PDF 文件">
       <div class="upload-icon">📄</div>
       <div class="upload-text">点击或拖拽 PDF 文件到此处</div>
@@ -381,7 +386,7 @@ button.thumb-item {
         <div class="file-name" id="fileName"></div>
         <div class="file-meta" id="fileMeta"></div>
       </div>
-      <div class="file-change" onclick="resetTool()">更换文件</div>
+      <div class="file-change" id="fileChange" tabindex="0" role="button" aria-label="更换 PDF 文件" onclick="resetTool()">更换文件</div>
     </div>
     <div class="info-box" id="pdfStructNotice" role="note" style="display:none;font-size:12px;line-height:1.7;"></div>
 
@@ -647,6 +652,17 @@ let pdfFeatures = null;      // 表单/书签/链接检测结果
     e.target.value = '';
   });
 
+  // 键盘入口：Tab 聚焦后 Enter / 空格打开文件选择。
+  uploadZone.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+  });
+  var fileChange = document.getElementById('fileChange');
+  if (fileChange) {
+    fileChange.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); resetTool(); }
+    });
+  }
+
   // 拖拽
   uploadZone.addEventListener('dragover', function(e) {
     e.preventDefault();
@@ -662,6 +678,9 @@ let pdfFeatures = null;      // 表单/书签/链接检测结果
       handleFile(e.dataTransfer.files[0]);
     }
   });
+
+  var flattenForms = document.getElementById('flattenForms');
+  if (flattenForms) flattenForms.addEventListener('change', invalidateExtraction);
 
   // 标签切换
   document.querySelectorAll('.tab-btn').forEach(function(btn) {
@@ -921,50 +940,65 @@ async function renderThumbnails() {
   try {
     for (let i = 1; i <= total; i++) {
       if (stale()) return;
-      const page = await doc.getPage(i);
-      if (stale()) return;
-      const baseViewport = page.getViewport({ scale: 1 });
-      const scale = targetWidth / baseViewport.width;
-      const viewport = page.getViewport({ scale: scale });
+      let item = null;
+      try {
+        const page = await doc.getPage(i);
+        if (stale()) return;
+        const baseViewport = page.getViewport({ scale: 1 });
+        const scale = targetWidth / baseViewport.width;
+        const viewport = page.getViewport({ scale: scale });
 
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.floor(viewport.width);
-      canvas.height = Math.floor(viewport.height);
-      const ctx = canvas.getContext('2d');
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+        const ctx = canvas.getContext('2d');
 
-      await page.render({
-        canvasContext: ctx,
-        viewport: viewport
-      }).promise;
-      if (stale()) return;
+        await page.render({
+          canvasContext: ctx,
+          viewport: viewport
+        }).promise;
+        if (stale()) return;
 
-      // 用原生 button 表达每页及选中状态，支持 Tab / Enter / Space
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'thumb-item';
-      item.dataset.page = i;
-      item.appendChild(canvas);
+        // 用原生 button 表达每页及选中状态，支持 Tab / Enter / Space
+        item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'thumb-item';
+        item.dataset.page = i;
+        item.appendChild(canvas);
 
-      const check = document.createElement('span');
-      check.className = 'thumb-check';
-      check.textContent = '✓';
-      check.setAttribute('aria-hidden', 'true');
-      item.appendChild(check);
+        const check = document.createElement('span');
+        check.className = 'thumb-check';
+        check.textContent = '✓';
+        check.setAttribute('aria-hidden', 'true');
+        item.appendChild(check);
 
-      const num = document.createElement('div');
-      num.className = 'thumb-num';
-      num.textContent = en ? 'Page ' + i : '第 ' + i + ' 页';
-      item.appendChild(num);
+        const num = document.createElement('div');
+        num.className = 'thumb-num';
+        num.textContent = en ? 'Page ' + i : '第 ' + i + ' 页';
+        item.appendChild(num);
 
-      item.addEventListener('click', function() {
-        if (isExtracting) return;   // 提取期间锁定选页，避免结果与当前选择错配
-        const pageNum = parseInt(this.dataset.page, 10);
-        const next = !selectedPages.has(pageNum);
-        if (next) selectedPages.add(pageNum);
-        else selectedPages.delete(pageNum);
-        applyThumbSelection(this, next);
-        updateThumbStatus();
-      });
+        item.addEventListener('click', function() {
+          if (isExtracting) return;   // 提取期间锁定选页，避免结果与当前选择错配
+          const pageNum = parseInt(this.dataset.page, 10);
+          const next = !selectedPages.has(pageNum);
+          if (next) selectedPages.add(pageNum);
+          else selectedPages.delete(pageNum);
+          applyThumbSelection(this, next);
+          updateThumbStatus();
+        });
+      } catch (pageErr) {
+        if (stale()) return;
+        // 单页渲染失败不中断后续页面：保留该页占位与页码，标记失败状态。
+        item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'thumb-item thumb-failed';
+        item.dataset.page = i;
+        item.disabled = true;
+        const fnum = document.createElement('div');
+        fnum.className = 'thumb-num';
+        fnum.textContent = en ? 'Page ' + i + ' (failed)' : '第 ' + i + ' 页（生成失败）';
+        item.appendChild(fnum);
+      }
 
       applyThumbSelection(item, selectedPages.has(i));
       grid.appendChild(item);
@@ -1464,6 +1498,8 @@ function __pdf_splitRender(keys,rk,en){
                 }
                 // IT-D36：历史回填只恢复输入，绝不在此触发文件下载。
                 // 旧实现在此处直接下载：有缓存则莫名产出 PDF，无缓存则弹错误提示。
+                updateRangePreview();
+                invalidateExtraction();
             }catch(e2){}
             __pdf_split_skip=false;
         });
