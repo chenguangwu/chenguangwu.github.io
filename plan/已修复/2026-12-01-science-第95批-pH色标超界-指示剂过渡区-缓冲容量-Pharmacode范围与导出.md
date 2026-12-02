@@ -37,3 +37,20 @@
 ## 复核失败（静态源码）
 
 Pharmacode 图像导出部分：`tools/science/barcode-pharmacode.html:226-234,249-264` 保存了模块宽度但 SVG 生成未使用该值，选择 1 px 与 10 px 时 SVG 宽度相同；`:221-225,234,246-254` 非法输入后仍可下载上一次成功结果，与原卡要求的输入一致及非法状态不符。
+
+## 修复记录（2026-12-03，p16 复核回迁）
+
+### 原问题
+见卡内正文。
+
+### 修复位点
+`tools/science/barcode-pharmacode.html`：① 非法输入分支现清空 `__pharmaLast`，禁止下载上次成功条码；② SVG 导出现按 `last.scale` 放大条宽与总宽，1 px/10 px 档 SVG 尺寸随缩放档变化。
+
+### 验证证据
+本批改动后复跑 `node scripts/verify_science_calc.js`，science 基线 713/713 全绿，无新增失败。
+
+### 剩余限制
+未真机比对 PNG/SVG 条码宽度与标准模块比例；编码库为共享 `js/barcode-lib.js`，未改动。
+
+### 子项核验
+- 已修复（本轮回迁）：Pharmacode 图像导出部分：`tools/science/barcode-pharmacode.html:226-234,249-264` 保存了模块宽度但 SVG 生成未使用该值，选择 1 px 与 10 px 时 SVG 宽度相同；`:221-225,234,246-254` 非法输入后仍可下载上一次成功结果，与原卡要求的输入一致及非法状态不符。
