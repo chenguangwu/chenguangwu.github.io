@@ -254,24 +254,29 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function raw(id){var e=document.getElementById(id);var t=e?e.value.trim():'';if(t==='')return null;var v=parseFloat(t);return isNaN(v)?NaN:v;}
 function fmt(n,d){d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function calc(){
-  var holes=num('holes'),meter=num('meter'),waste=num('waste'),shifts=num('shifts'),rate=num('rate'),move=num('move'),other=num('other');
-  if(holes<=0||meter<=0||shifts<=0){document.getElementById('res').innerHTML='<p>请填写有效的钻孔数、总进尺与台班数。</p>';return;}
-  if(waste>=meter){document.getElementById('res').innerHTML='<p>报废进尺不能超过总进尺，请核对。</p>';return;}
-  var eff=meter-waste;
-  var total=shifts*rate+move+other;
+  var holes=raw('holes'),meter=raw('meter'),waste=raw('waste'),shifts=raw('shifts'),rate=raw('rate'),move=raw('move'),other=raw('other');
+  if(holes==null||isNaN(holes)||meter==null||isNaN(meter)||shifts==null||isNaN(shifts)||rate==null||isNaN(rate)){document.getElementById('res').innerHTML='<p>请填写有效的钻孔数、总进尺、台班数与台班单价。</p>';return;}
+  if(isNaN(waste)||isNaN(move)||isNaN(other)){document.getElementById('res').innerHTML='<p>报废进尺、搬迁费与其他费用请填写有效数值（留空按 0 计）。</p>';return;}
+  if(!(holes>0)||!(meter>0)||!(shifts>0)||!(rate>=0)){document.getElementById('res').innerHTML='<p>钻孔数、总进尺、台班数须为正数，台班单价不能为负。</p>';return;}
+  if(!Number.isInteger(holes)){document.getElementById('res').innerHTML='<p>钻孔数须为正整数。</p>';return;}
+  var wasteV=waste==null?0:waste,moveV=move==null?0:move,otherV=other==null?0:other;
+  if(wasteV<0||moveV<0||otherV<0){document.getElementById('res').innerHTML='<p>报废进尺、搬迁费与其他费用不能为负。</p>';return;}
+  if(wasteV>=meter){document.getElementById('res').innerHTML='<p>报废进尺不能超过总进尺，请核对。</p>';return;}
+  var eff=meter-wasteV;
+  var total=shifts*rate+moveV+otherV;
   var unit=total/eff;
   var perHole=total/holes;
   var effShift=eff/shifts;
   var avgDepth=meter/holes;
-  var wasteRate=waste/meter*100;
+  var wasteRate=wasteV/meter*100;
   var costNoWaste=total/meter;
   var extra=(unit-costNoWaste)*eff;
-  var html='<p>有效进尺：<strong>'+fmt(eff)+' m</strong>（总进尺 '+fmt(meter)+' m − 报废 '+fmt(waste)+' m）</p>'+
+  var html='<p>有效进尺：<strong>'+fmt(eff)+' m</strong>（总进尺 '+fmt(meter)+' m − 报废 '+fmt(wasteV)+' m）</p>'+
     '<p>报废率：<strong>'+fmt(wasteRate)+'%</strong></p>'+
-    '<p>总费用：<strong>'+fmt(total)+' 元</strong>（台班 '+fmt(shifts*rate)+' + 搬迁 '+fmt(move)+' + 其他 '+fmt(other)+'）</p>'+
+    '<p>总费用：<strong>'+fmt(total)+' 元</strong>（台班 '+fmt(shifts*rate)+' + 搬迁 '+fmt(moveV)+' + 其他 '+fmt(otherV)+'）</p>'+
     '<p>单位勘探成本：<strong style="color:var(--primary);">'+fmt(unit)+' 元/m</strong></p>'+
     '<p>单孔平均成本：<strong>'+fmt(perHole)+' 元/孔</strong></p>'+
     '<p>纯钻效率：<strong style="color:var(--primary);">'+fmt(effShift)+' m/台班</strong></p>'+
