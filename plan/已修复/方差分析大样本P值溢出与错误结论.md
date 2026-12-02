@@ -8,3 +8,5 @@ F 分布上尾的不完全 Beta 函数依赖自定义 `Math.lgamma`，该实现�
 
 ## 受影响工具路径
 - `tools/science/anova-calculator.html`
+
+<!-- 格式待核：纯问题/复核卡，无修复记录，处置状态待核定，未拆四节 -->
