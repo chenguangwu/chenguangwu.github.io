@@ -1548,6 +1548,90 @@ const CASES = [
     expect: ["BGHIST OK"],
     ref: "第17批·宾果历史对局对应回归锁：每生成新卡 roundSeq++、复位 roundLogged；一局只保留一条最终快照，本局后续增线只更新该条；重置标记不换局；不同局即使线数相同也各立一条，条目带局次号与卡片快照，CSV 同行带卡片字段；旧的按相邻 v/l 去重 last.v!==acc 已移除。源码锚定局次自增、入账标志、卡片快照、round/card 落库与旧去重语句清除。真机同分多局与单局多次改线序列由复核覆盖。"
   },
+
+  // ── 第18批·抽奖：滚动闩锁，重复点击不并发启动 ────────────────
+  {
+    slug: "fun/raffle-picker",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/raffle-picker.html','utf8'));"
+      +"document.getElementById('entries').value='张三\\n李四\\n王五';"
+      +"document.getElementById('count').value='1';document.getElementById('seed').value='';"
+      +"start();var t1=rollingTimer,dis1=document.getElementById('btnStart').disabled;"
+      +"start();var t2=rollingTimer;"
+      +"var srcOk=src.indexOf('if(spinning||rollingTimer) return;')>=0&&src.indexOf('rollingTimer=setInterval')>=0&&src.indexOf('function clearRollingTimer()')>=0&&src.indexOf('function unlockRaffle()')>=0&&src.indexOf('id=\"btnStart\"')>=0;"
+      +"var ok=spinning===true&&t1!==null&&t1===t2&&dis1===true&&srcOk;"
+      +"document.getElementById('__tbProbe').textContent='RFLATCH '+(ok?'OK':'BAD spin='+spinning+' t='+t1+'/'+t2+' dis='+dis1+' src='+srcOk);"
+    ],
+    expect: ["RFLATCH OK"],
+    ref: "第18批·抽奖并发闩锁回归锁：start() 入口 spinning/rollingTimer 双闩锁 early-return，滚动中禁用开始按钮；滚动定时器句柄由 rollingTimer 单组管理，结束/异常/重置统一 clearRollingTimer 解锁。探针注入 3 人名单连发两次 start()，断言仍只有一组定时器句柄、按钮禁用、闩锁为真；源码锚定闩锁判断、句柄赋值、清理/解锁函数与按钮 id。旧实现无闩锁 ⇒ 第二次 start 再建一组 interval，t1!==t2。"
+  },
+
+  // ── 第18批·太空射击：失焦/隐藏/中断清空按键并暂停 ────────────
+  {
+    slug: "fun/space-shooter",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/space-shooter.html','utf8'));"
+      +"var ok=src.indexOf('function clearInputState()')>=0&&src.indexOf('function pauseOnInterrupt()')>=0"
+      +"&&src.indexOf(\"window.addEventListener('blur', pauseOnInterrupt)\")>=0"
+      +"&&src.indexOf(\"document.addEventListener('visibilitychange'\")>=0"
+      +"&&src.indexOf(\"window.addEventListener('pagehide', pauseOnInterrupt)\")>=0"
+      +"&&src.indexOf(\"canvas.addEventListener('touchcancel'\")>=0"
+      +"&&src.indexOf('ontouchcancel=')>=0;"
+      +"document.getElementById('__tbProbe').textContent='SSINTERRUPT '+(ok?'OK':'BAD');"
+    ],
+    expect: ["SSINTERRUPT OK"],
+    ref: "第18批·太空射击失焦清键回归锁：blur/visibilitychange(hidden)/pagehide 三出口统一 clearInputState 清空键盘与触控集合并暂停；画布 touchcancel 与移动端按钮 ontouchcancel 同路径清态。源码锚定清态/暂停函数、三出口监听、touchcancel 与按钮 ontouchcancel。IIFE 闭包私有按键集桩内不可达，真机切后台/外部松键序列由复核覆盖。"
+  },
+
+  // ── 第18批·猜单词：0 错误保留空图形，不再回退最终形态 ────────
+  {
+    slug: "fun/hangman",
+    clicks: [
+      "newRound();wrong=0;render();var f0=document.getElementById('figure').textContent;"
+      +"wrong=1;render();var f1=document.getElementById('figure').textContent;"
+      +"wrong=6;render();var f6=document.getElementById('figure').textContent;"
+      +"var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/hangman.html','utf8'));"
+      +"var srcOk=src.indexOf('const stageIdx=Math.max(0,Math.min(wrong,stages.length-1))')>=0;"
+      +"var ok=f0===''&&f1===stages[1]&&f6===stages[6]&&srcOk;"
+      +"document.getElementById('__tbProbe').textContent='HMFIGURE '+(ok?'OK':'BAD f0=['+f0+'] f1='+f1+' f6='+f6+' src='+srcOk);"
+    ],
+    expect: ["HMFIGURE OK"],
+    ref: "第18批·猜单词绞刑架阶段回归锁：0 次错误对应 stages[0] 空字符串，必须保留；旧实现 `stages[wrong]||末阶段` 把空串当假值回退到完整小人，开局即显示最终形态。修复后按 clamped 有效下标取值。探针新局后分别置 wrong=0/1/6 渲染，断言图形为空串/阶段1/阶段6；源码锚定 stageIdx 钳位。"
+  },
+
+  // ── 第18批·记忆翻牌：重开立即刷新计时/步数/结算弹窗残留 ──────
+  {
+    slug: "fun/memory-game",
+    clicks: [
+      "seconds=42;moves=7;matched=difficulties[currentDiff].pairs;gameStarted=true;startTimer();"
+      +"startGame();"
+      +"var ok=seconds===0&&moves===0&&matched===0&&gameStarted===false&&timerInterval===null"
+      +"&&document.getElementById('timer').textContent==='00:00'"
+      +"&&String(document.getElementById('moves').textContent)==='0'"
+      +"&&document.getElementById('finalTime').textContent==='00:00'"
+      +"&&String(document.getElementById('finalMoves').textContent)==='0';"
+      +"document.getElementById('__tbProbe').textContent='MGRESET '+(ok?'OK':'BAD s='+seconds+' m='+moves+' mt='+matched+' gs='+gameStarted+' ti='+timerInterval+' t='+document.getElementById('timer').textContent+' mv='+document.getElementById('moves').textContent+' ft='+document.getElementById('finalTime').textContent+' fm='+document.getElementById('finalMoves').textContent);"
+    ],
+    expect: ["MGRESET OK"],
+    ref: "第18批·记忆翻牌重开计时残留回归锁：模拟一局进行中（42 秒、7 步、计时中）点开始/重玩，必须停表、秒数/步数/配对归零并立即刷新计时显示 00:00，结算弹窗残留的上一局用时/步数一并清空；下一次翻牌才重新计时。旧实现重开后显示沿用末值，直到新局翻牌定时器再更新。"
+  },
+
+  // ── 第18批·乒乓：触控中断/失焦清空挡板方向 ───────────────────
+  {
+    slug: "fun/pong",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/pong.html','utf8'));"
+      +"var ok=src.indexOf('function clearDirectionKeys()')>=0"
+      +"&&src.indexOf(\"canvas.addEventListener('touchcancel', releaseTouch\")>=0"
+      +"&&src.indexOf(\"canvas.addEventListener('pointerup', releaseTouch)\")>=0"
+      +"&&src.indexOf(\"canvas.addEventListener('pointercancel', releaseTouch)\")>=0"
+      +"&&src.indexOf(\"window.addEventListener('blur', clearDirectionKeys)\")>=0"
+      +"&&src.indexOf(\"window.addEventListener('pagehide', clearDirectionKeys)\")>=0;"
+      +"document.getElementById('__tbProbe').textContent='PONGCANCEL '+(ok?'OK':'BAD');"
+    ],
+    expect: ["PONGCANCEL OK"],
+    ref: "第18批·乒乓触控中断清态回归锁：touchcancel/pointerup/pointercancel 与 touchend 同路径清空左右挡板方向状态并复位 dy；窗口 blur、pagehide 与 visibilitychange hidden 同样清方向。源码锚定 clearDirectionKeys、releaseTouch 与各监听挂载。IIFE 闭包私有 keys/挡板桩内不可达，真机手势中断序列由复核覆盖。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);
