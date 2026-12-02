@@ -90,3 +90,4 @@
 ## 复核发现（固定快照 e8a036e0）
 
 - 活动度工具只在零分时阻止未确认的全无状态：`tools/rheumatology/sledai.html:301-318`、`tools/rheumatology/bvas.html:366-368`、`tools/rheumatology/essdai.html:411-413` 仍可在部分项目未评估时给出非零分级，未满足原卡逐项完整性要求。详见同目录原卡；临床结论需专业核验。
+- 痛风尿酸空值分支 `tools/rheumatology/gout-uric-acid.html:261-264` 未清理已有派生容器，详见同目录原卡；临床结论仍需专业核验。
