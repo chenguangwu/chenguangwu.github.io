@@ -1716,6 +1716,12 @@ const CASES = [
     ref: "PNG 编码抛错或返回无效数据时，__exportFail 须先清空旧预览再追加错误提示；旧版只 appendChild 错误段，先成功生成的旧头像预览仍残留。"
   },
   {
+    slug: "design/avatar-generator",
+    clicks: ["var fam=Array.from(firstGrapheme('👨‍👩‍👧')).length;var acc=firstGrapheme(String.fromCharCode(101,768)).length;document.getElementById('__tbProbe').textContent='AVTGR fam='+fam+' acc='+acc;"],
+    expect: ["AVTGR fam=5 acc=2"],
+    ref: "第37批复核：无 Segmenter 回退也须把 ZWJ 表情簇与组合重音挂回首码点；家庭 👨‍👩‍👧 整簇 5 码点不拆散，e+组合重音符保留为 2 字符首字素。旧回退 Array.from 只取首码点（fam=1、acc=1）会拆散截断 ⇒ 强判别。"
+  },
+  {
     slug: "design/color-picker",
     clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/design/color-picker.html','utf8');var ok=src.indexOf('pickComp')>=0&&src.indexOf('crBlackB >= crWhiteW')>=0&&src.indexOf('recHex')>=0;document.getElementById('__tbProbe').textContent='CPREC '+(ok?'OK':'BAD');"],
     expect: ["CPREC OK"],
@@ -3242,8 +3248,8 @@ const CASES = [
 {
   slug: "design/color-palette-generator",
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/color-palette-generator.html','utf8');var clears=h.split('window.__paletteExtracted = []').length-1;var guard=h.indexOf(\"!list.querySelector('p')\")>=0;var kbd=h.indexOf(\"event.key==='Enter'\")>=0&&h.indexOf('applyExtractedPalette')>=0;document.getElementById('__tbProbe').textContent='PALSTALE clears='+clears+' guard='+(guard?'Y':'N')+' kbd='+(kbd?'Y':'N');"],
-  expect: ["PALSTALE clears=5 guard=Y kbd=Y"],
-  ref: "第28批复核回归：读取/解码/绘制/像素/全透明五条失败分支必须清空旧提色数组，语言切换重绘时不得用旧色块覆盖错误提示；langchange 重绘的提取色块保留 Enter/Space 键盘复制。旧实现失败分支不清数组、重绘无键盘处理 ⇒ 强判别。"
+  expect: ["PALSTALE clears=6 guard=Y kbd=Y"],
+  ref: "第28批复核回归：读取/解码/绘制/像素/全透明/画布上下文为空六条失败分支必须清空旧提色数组，语言切换重绘时不得用旧色块覆盖错误提示；langchange 重绘的提取色块保留 Enter/Space 键盘复制。旧实现失败分支不清数组、重绘无键盘处理 ⇒ 强判别。"
 },
 {
   "slug": "design/image-flipper",
@@ -3256,6 +3262,12 @@ const CASES = [
   "clicks": ["var _ce=document.createElement.bind(document);document.createElement=function(t){var e=_ce(t);if(t==='canvas'){e.toDataURL=function(){return 'data:image/png;base64,AAA';};}return e;};origImg={width:20,height:20};flip('h');flip('h');document.getElementById('__svg_probe').textContent='FLIP2:'+(currentImg?'OK':'NULL');"],
   "expect": ["FLIP2:OK"],
   "ref": "D-N23 回归锁：原 currentImg 仅在 newImg.onload 异步回调里更新，快速连点两次 flip('h') 时第二次仍读旧图、无法还原（FLIP2:NULL）；修复后 currentImg 在每次 flip 内同步设为本次 canvas（canvas 可作 drawImage 源），两次水平翻转即还原（FLIP2:OK）。toDataURL 覆盖为返回测试串以保证翻转流程走完，不依赖真实像素。"
+},
+{
+  "slug": "design/image-flipper",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/image-flipper.html','utf8');var i=h.indexOf('if(!ctx)');var seg=h.slice(i,i+300);var ok=seg.indexOf('resize')>=0||seg.indexOf('缩小图片')>=0;document.getElementById('__tbProbe').textContent='FLCTX '+(ok?'OK':'BAD');"],
+  "expect": ["FLCTX OK"],
+  "ref": "第37批复核：画布上下文创建失败除清结果/提示外，须建议缩小图片后重试（与超限/绘制失败分支同一口径）；旧提示只说无法创建画布、无重试建议。"
 },
 {
   "slug": "design/image-format-converter",
