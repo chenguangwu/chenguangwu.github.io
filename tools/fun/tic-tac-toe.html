@@ -333,6 +333,7 @@ let currentPlayer = 'X';
 let gameOver = false;
 let aiTimer = null;
 let aiToken = 0;
+let aiPending = false;
 let gameMode = 'pvp';
 let aiDifficulty = 'easy';
 let scores = { x:0, o:0, d:0 };
@@ -370,6 +371,7 @@ function __tttEn(){return /^en/i.test(document.documentElement.lang||'')||/[?&]l
 function newGame(){
   if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}
   aiToken++;
+  aiPending=false;
   board = Array(9).fill('');
   currentPlayer = 'X';
   gameOver = false;
@@ -382,6 +384,7 @@ function newGame(){
   document.getElementById('output').textContent = (__tttEn()?"Click a cell to start the game":"点击格子开始游戏");
 
   if(gameMode === 'ai' && !document.getElementById('playerFirstChk').checked){
+    aiPending=true;
     const token=aiToken;
     aiTimer = setTimeout(()=>{if(aiToken===token)aiMove();}, 500);
   }
@@ -410,7 +413,7 @@ function render(){
 }
 
 function makeMove(i){
-  if(gameOver || board[i]) return;
+  if(gameOver || board[i] || aiPending) return;
   if(gameMode === 'ai' && currentPlayer === 'O') return;
   
   focusCell = i;
@@ -448,12 +451,14 @@ function makeMove(i){
   if(gameMode === 'ai' && currentPlayer === 'O'){
     if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}
     const token=++aiToken;
+    aiPending=true;
     aiTimer = setTimeout(()=>{if(aiToken===token)aiMove();}, 400);
   }
 }
 
 function aiMove(){
   aiTimer = null;
+  aiPending = false;
   if(gameOver) return;
 
   let move;

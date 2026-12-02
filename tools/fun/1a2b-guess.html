@@ -268,7 +268,7 @@
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="最优策略">Optimal play</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="每次选取期望排除最多候选的猜测，可在五步内解出">choosing the guess that eliminates most candidates solves within five moves</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="每次选取期望排除最多候选的猜测，按候选集交集逐步逼近（步数取决于反馈，无统一步数上界）">choosing the guess that eliminates most candidates narrows the set by intersection (no fixed upper bound on moves)</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Search algorithms">Search algorithms</td>
         </tr>
       </tbody>
@@ -333,7 +333,7 @@
     try{ var s=JSON.parse(localStorage.getItem('tb_g2_best')||'null'); if(s&&typeof s==='object') return s; }catch(e){}
     return {};
   }
-  function setBest(o){ try{ localStorage.setItem('tb_g2_best',JSON.stringify(o)); }catch(e){} }
+  function setBest(o){ try{ localStorage.setItem('tb_g2_best',JSON.stringify(o)); return true; }catch(e){ return false; } }
   var _toastTimer=null;
   function toast(msg){
     var el=$('g2Toast');
@@ -531,7 +531,7 @@
     var rec=best[modeKey];
     var isNewBest=false;
     if(win){
-      if(!rec || steps<rec.steps){ rec={steps:steps,won:true}; best[modeKey]=rec; setBest(best); isNewBest=true; }
+      if(!rec || steps<rec.steps){ rec={steps:steps,won:true}; best[modeKey]=rec; isNewBest=setBest(best); }
     }
     var modeLabel=(cfg.len+(cfg.unique?'N':'D')).toUpperCase();
     if(win){
@@ -718,7 +718,10 @@
     TBKit.util.exportTable('#__g2Hidden', fname);
   };
 
-  window.__g2ClearGames=function(){ g2GamesSave([]); __g2RenderStats(); };
+  window.__g2ClearGames=function(){
+    if(!confirm(g2T('确定清空最近 100 局对局历史吗？最佳成绩会单独保留。','Clear the last 100 game records? Your best score is kept separately.'))) return;
+    g2GamesSave([]); __g2RenderStats();
+  };
 
   var __g2finish0=finish;
   finish=function(win){ var wasFinished=finished; __g2finish0(win); if(!wasFinished){ try{ __g2RecordGame(win,false); }catch(e){} } };

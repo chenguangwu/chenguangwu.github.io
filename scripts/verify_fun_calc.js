@@ -1736,6 +1736,65 @@ const CASES = [
     expect: ["DRDATE OK"],
     ref: "第19批·每日谜语跨日回归锁：记录题目所属日期 curDate；提交/三级提示/揭晓前先 checkDateRoll() 检测本地日期变化，跨日先按新日重选题再继续；pickToday 清理旧日 solved/voided 残留键，避免旧题答案按新日期计分；另设每分钟巡检。页面为 IIFE 闭包，桩内不可直达私有状态，源码锚定 curDate 记录、检测函数、旧日键清理、定时巡检与 ≥5 处调用点；真机跨日/刷新序列由复核覆盖。旧实现只在初始化/切难度选题，挂过午夜后旧题仍可提交并按新日期计分。"
   },
+
+  // ── 第20批·24点：数量校验 + 均匀洗牌 + 练习模式 ──────────────
+  {
+    slug: "fun/generator-24",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/generator-24.html','utf8'));"
+      +"var ok=src.indexOf('Number.isInteger')>=0&&src.indexOf('togglePractice')>=0&&src.indexOf('revealAns')>=0"
+      +"&&src.indexOf('Math.random() - 0.5')<0&&src.indexOf('Math.floor(Math.random()*(di+1))')>=0;"
+      +"document.getElementById('__tbProbe').textContent='GEN24 '+(ok?'OK':'BAD');"],
+    expect: ["GEN24 OK"],
+    ref: "第20批·24点回归锁：生成数量必须校验 1–50 整数（Number.isInteger），不再静默取整限幅；发牌用 Fisher–Yates 均匀洗牌，旧排序比较器 sort(()=>Math.random()-0.5) 不得残留；练习模式 togglePractice/revealAns 隐藏答案并逐题揭示。"
+  },
+
+  // ── 第20批·血型性格：英文镜像数据 ──────────────
+  {
+    slug: "fun/blood-type-personality",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/blood-type-personality.html','utf8'));"
+      +"var ok=src.indexOf('bloodsEn')>=0&&src.indexOf('function getBlood')>=0&&src.indexOf('Diligent')>=0&&src.indexOf('Type A')>=0;"
+      +"document.getElementById('__tbProbe').textContent='BLOODEN '+(ok?'OK':'BAD');"],
+    expect: ["BLOODEN OK"],
+    ref: "第20批·血型性格英文态回归锁：四类血型 summary/优缺点/恋爱/职业/相性提供 bloodsEn 英文镜像，getBlood() 按当前语言取文本；颜色/图标仍取自中文源记录。"
+  },
+
+  // ── 第20批·井字棋：AI 等待期锁步 ──────────────
+  {
+    slug: "fun/tic-tac-toe",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/tic-tac-toe.html','utf8'));"
+      +"var ok=src.indexOf('aiPending')>=0&&src.indexOf('aiToken===token')>=0;"
+      +"document.getElementById('__tbProbe').textContent='TTTPEND '+(ok?'OK':'BAD');"],
+    expect: ["TTTPEND OK"],
+    ref: "第20批·井字棋回归锁：AI 先手/回合等待期设 aiPending 锁步，玩家抢先落子被拒绝；旧定时任务以 aiToken 令牌作废，重开不残留旧回调。"
+  },
+
+  // ── 第20批·黑白棋：AI 回调局次令牌 ──────────────
+  {
+    slug: "fun/othello",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/othello.html','utf8'));"
+      +"var ok=src.indexOf('gameSeq')>=0&&src.indexOf('gameSeq !== seq')>=0;"
+      +"document.getElementById('__tbProbe').textContent='OTHSEQ '+(ok?'OK':'BAD');"],
+    expect: ["OTHSEQ OK"],
+    ref: "第20批·黑白棋回归锁：AI 延时回调捕获 gameSeq 令牌，重开/切模式后旧回调读取新局前即作废。"
+  },
+  {
+    slug: "fun/gomoku",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/gomoku.html','utf8'));"
+      +"var ok=src.indexOf('gameSeq')>=0&&src.indexOf('aiTimer')>=0&&src.indexOf('clearTimeout(aiTimer)')>=0;"
+      +"document.getElementById('__tbProbe').textContent='GOMSEQ '+(ok?'OK':'BAD');"],
+    expect: ["GOMSEQ OK"],
+    ref: "第20批·五子棋回归锁：AI 回调以 gameSeq 令牌作废旧局；aiTimer 句柄在悔棋/重开时 clearTimeout，避免旧回调在新棋局落子。"
+  },
+
+  // ── 第20批·FEN 查看器：动态结果双语 ──────────────
+  {
+    slug: "fun/chess-fen-viewer",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/chess-fen-viewer.html','utf8'));"
+      +"var ok=src.indexOf('__fenT')>=0&&src.indexOf('function __fenEn')>=0&&src.indexOf('[a-h][36]')>=0&&src.indexOf('parts.length!==6')>=0;"
+      +"document.getElementById('__tbProbe').textContent='FENEN '+(ok?'OK':'BAD');"],
+    expect: ["FENEN OK"],
+    ref: "第20批·FEN 回归锁：行棋方/易位/吃过路兵/非法提示由 __fenT 按语言生成；校验收紧为恰好 6 段、吃过路兵仅第 3/6 横排、回合数 ≥1、空格数字仅 1–8、棋盘段按空白正则取首段。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);

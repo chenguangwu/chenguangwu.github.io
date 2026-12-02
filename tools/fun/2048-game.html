@@ -409,7 +409,8 @@ function render(newTile=null, merged=[]){
 
 function move(direction){
   if(gameOver) return;
-  
+  if(won && !keepPlaying) return;
+
   const prevBoard = board.map(row=>[...row]);
   const prevScore = score;
   let moved = false;
@@ -493,10 +494,12 @@ function canMove(){
 }
 
 function undoMove(){
-  if(history.length === 0 || gameOver) return;
+  if(history.length === 0) return;
   const prev = history.pop();
   board = prev.board;
   score = prev.score;
+  gameOver = false;
+  closeGameOver();
   render();
   updateScore();
 }
@@ -542,9 +545,9 @@ function loadBest(){
 function clearBest(){
   localStorage.removeItem('game2048_best');
   bestScore = 0;
-  maxTile = 0;
+  maxTile = computeMaxTile();
   document.getElementById('bestScore').textContent = 0;
-  document.getElementById('maxTile').textContent = 0;
+  document.getElementById('maxTile').textContent = maxTile;
   ToolBox.showToast(i18nText('toast.history_cleared'));
 }
 
@@ -573,6 +576,8 @@ function continueGame(){
 }
 
 document.addEventListener('keydown', (e) => {
+  const __t = e.target;
+  if(__t && (__t.tagName==='INPUT' || __t.tagName==='SELECT' || __t.tagName==='TEXTAREA' || __t.isContentEditable)) return;
   switch(e.key){
     case 'ArrowUp':
     case 'w':
