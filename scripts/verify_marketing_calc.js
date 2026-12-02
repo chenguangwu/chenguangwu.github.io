@@ -1736,9 +1736,9 @@ const CASES = [
   },
 {
   slug: "marketing/utm-builder",
-  clicks: ["var cap='';ToolBox.downloadText=function(n,t){cap=String(t);};document.getElementById('batchBaseUrl').value='abc';exportBatch();var ok=(cap.indexOf('no')>=0&&cap.indexOf('yes')<0);document.getElementById('resultUrl').textContent='UTMBATCHBASE '+((ok)?'OK':'BAD '+cap.slice(-60));"],
+  clicks: ["var cap='';ToolBox.downloadText=function(n,t){cap=String(t);};document.getElementById('batchBaseUrl').value='abc';exportBatch();var ok=(cap==='');document.getElementById('resultUrl').textContent='UTMBATCHBASE '+((ok)?'OK':'BAD '+cap.slice(-60));"],
   expect: ["UTMBATCHBASE OK"],
-  ref: "批量导出必须校验基础 URL；非法基础链接不得把行标为有效。"
+  ref: "批量导出必须校验基础 URL；非法基础链接整批禁止导出，不生成 CSV（下载入口与生成走同一校验）。"
 },
 {
   slug: "marketing/utm-builder",

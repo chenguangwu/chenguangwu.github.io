@@ -60,3 +60,10 @@
 - **处置分类：待源码核（机械候选）**
 - **判定依据：** ## 复核失败证据（静态）；`tools/marketing/utm-builder.html:575-583,618-629` 批量显示校验基础 URL，导出却只校验行字段：基础 URL 为空时仍能把 `?utm_source=...` 标为有效并导出，违反批量目标 URL 的 HTTP(S) 校验承诺。；`tools/marketing/utm-builder.html:501-509,575-615` 单条识别签名参数并提示，批量
 - **去向：** 留 `plan/复核失败/` 原位，未移动、未改工具源码；本批注为静态诊断，未逐条真机复现。
+
+#### 本轮实修（2026-12-03 续）
+
+- **改动点（`tools/marketing/utm-builder.html`）**：`exportBatch()` 开头统一走 `__utmValidHttpUrl(baseUrl)` 校验——基础 URL 为空或非法时整批拦截、提示并 `return`，不生成/下载 CSV；移除原先按 `baseOk` 放行行级导出的分支，导出入口与生成入口共用同一校验。
+- **探针同步**：`UTMBATCHBASE` 用例由「非法基础链接仍导出且行标 no」改为断言「非法基础链接不生成 CSV（下载不被调用）」；`scripts/verify_marketing_calc.js` 仅此用例断言更新，未改其它用例口径。
+- **验证**：`node scripts/verify_marketing_calc.js` 231/231 全绿；内联 JS `node --check` 通过。
+- **去向**：卡仍留 `plan/复核失败/` 原位；本项机械缺陷已修，CPA 零转化/ROAS 负值/样本校验等口径子项仍留专业核定。
