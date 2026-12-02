@@ -413,6 +413,12 @@ const CASES = [
     "ref": "第13批：落在正东轴线（ΔN=0、ΔE>0）标注正东 E；方位角 90.00°，旧实现归 NE 象限。"
   },
   {
+    "slug": "surveying/bearing-azimuth",
+    "inputs": { "dn": "-100", "de": "100" },
+    "expect": [["135.00"], ["南东 SE"]],
+    "ref": "本卡：东南象限应为 ΔN<0（南）、ΔE>0（东），atan2(100,-100)=135.00°；旧预设 (dn=100,de=-100) 实得 315° 西北。默认 NE 45° 样例不命中。"
+  },
+  {
     "slug": "surveying/reduced-level-bsfs",
     "inputs": { "BM": "50", "BS": "2.35", "FS": "1.15" },
     "expect": [["51.200"]],
@@ -751,6 +757,13 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/convert-46.html','utf8');var ok=h.indexOf('十进制度（DD）与度分秒（DMS）之间双向换算')>=0&&h.indexOf('east/north positive and west/south negative')>=0&&h.indexOf('data-zh=\"经纬度\"')<0&&h.indexOf('Coordinate - convert values in-browser instantly')<0;document.getElementById('__tbProbe').textContent='C46INTRO '+(ok?'OK':'BAD');"],
   "expect": ["C46INTRO OK"],
   "ref": "第7批：简介中文 data-zh 须说明 DD↔DMS 双向换算、纬度/经度方向与正负号约定；英文不得再用通用 Coordinate 套话。旧 data-zh=\"经纬度\" 与英文 boilerplate 已删除。"
+},
+{
+  "slug": "surveying/convert-46",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/convert-46.html','utf8');var fixed=h.indexOf('var dd2=sign*(Math.abs(D)+Math.abs(M)/60+Math.abs(S)/3600)')>=0;var old=h.indexOf('var dd2=D+M/60+S/3600')<0;document.getElementById('__tbProbe').textContent='C46NEG '+(fixed&&old?'OK':'BAD');"],
+  "expect": ["C46NEG OK"],
+  "ref": "本卡：辅助表 DMS→DD 负号须作用于度分秒整体（sign×(|D|+|M|/60+|S|/3600)），不得只对度数取负而分秒按正累加；−39°30′0″ 应为 −39.5°。探针读源码位点，默认态无新逻辑串 ⇒ 零逃生。"
 },
   {
     "slug": "surveying/coordinate-convert",
@@ -1266,7 +1279,8 @@ const CASES = [
   // ── 第9批：变形监测负向变化/阈值校验、断面体积千m³单位、水准限差等级依据、比例尺表单保留与零负数 ──
   { slug: "surveying/analysis-cycle", inputs: { data: "W1,0\nW2,-3.5", thr: "5", vr: "2" }, expect: ["最大单期变化（按绝对值）： -3.50", "减小/下沉", "存在单期速率达到/超标段"], ref: "第9批：持续下沉（负向）变形 −3.5 mm/期，旧版 maxS 从 0 起只取正向、速率判定 d≥vr 会漏报；现按 |Δ|≥vr 判超速率，最大变化按绝对值取并标注方向。累计 −3.50 mm，|3.5|<5 不报累计超限。默认态 2.1/4.5/7.2/8.0 不命中。" },
   { slug: "surveying/analysis-cycle", inputs: { data: "W1,-12", thr: "10", vr: "2" }, expect: ["累计变形： -12.00", "累计变形已达到/超过控制阈值"], ref: "第9批：累计下沉 −12 mm，|−12|≥10 须按绝对值判累计超限；旧版 total≥thr 只比正向，负向累计会漏报。首期变化=−12−0=−12 mm。" },
-  { slug: "surveying/analysis-cycle", inputs: { data: "W1,2.1\nbadline\nW2,4.5", thr: "10", vr: "2" }, expect: ["已跳过无法解析的行：badline"], ref: "第9批：无法解析的行旧版被静默跳过；现结果区点名列出跳过行，合法零值仍参与计算。可解析行 W1=2.1、W2=4.5 正常入列。" },
+  { slug: "surveying/analysis-cycle", inputs: { data: "W1,2.1\nbadline\nW2,4.5", thr: "10", vr: "2" }, expect: ["存在无效数据行，已暂停预警计算", "badline"], ref: "本卡：缺数值行（badline 无第二列）不得被静默跳过继续出预警；须暂停计算、点名出错行，辅助图表/表清空。旧版「已跳过无法解析的行」文案与继续计算行为已废弃。" },
+  { slug: "surveying/analysis-cycle", inputs: { data: "W1,2.1x", thr: "10", vr: "2" }, expect: ["存在无效数据行，已暂停预警计算", "非有效数值"], ref: "本卡：parseFloat 会接受数字开头带杂字符（2.1x）；现全串严格数值校验拦截，不接受数字后带杂字符。合法负值/零值已有第9批用例覆盖。" },
   { slug: "surveying/cut-fill-volume", inputs: { a1: "100", a2: "200", l: "20" }, expect: ["3000.00", "3.000"], ref: "第9批：平均断面积=(100+200)/2=150.000 m²，V=150×20=3000.00 m³=3.000 千 m³（1 千 m³=1000 m³）；主结果与辅助表千 m³ 口径一致。默认 120/180/20 得 3000.00/3.000 同值，本用例仅锚千 m³ 换算数值。" },
   { slug: "surveying/cut-fill-volume", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/cut-fill-volume.html','utf8');var ok=h.indexOf('volume (10³ m³)')>=0&&h.indexOf('km³×10⁻³')<0;document.getElementById('__tbProbe').textContent='CVUNIT '+(ok?'OK':'BAD');"], expect: ["CVUNIT OK"], ref: "第9批：英文辅助表体积第二档单位须为 10³ m³（千立方米）；旧标 km³×10⁻³（=10⁶ m³）相差 1000 倍，已删除。" },
   { slug: "surveying/calc-1", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/calc-1.html','utf8');var ok=h.indexOf('g4:{k:20,n:6}')>=0&&h.indexOf('traf:{k:40,n:12}')>=0&&h.indexOf('仅参考计算')>=0&&h.indexOf('tolCustom')>=0&&h.indexOf('GB 50026-2020')>=0;document.getElementById('__tbProbe').textContent='C1GRADE '+(ok?'OK':'BAD');"], expect: ["C1GRADE OK"], ref: "第9批：限差按等级套用 GB 50026-2020（三等 12√K/4√n、四等 20√K/6√n、图根 40√K/12√n），支持项目自定义限差与「仅参考不判定」；旧版固定 4√n/12√K 无等级与出处。" },
