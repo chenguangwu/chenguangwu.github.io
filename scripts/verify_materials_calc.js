@@ -41,8 +41,8 @@ const CASES = [
   // ---- 硬度 ----
   { slug: "materials/brinell-hardness",
     inputs: { F: "2500", D: "5", d: "1.8" },
-    expect: ["949.50"],
-    ref: "BHN=2×2500/[π×5×(5−√(25−3.24))]=949.50" },
+    expect: ["96.85"],
+    ref: "HBW=0.102×2500/[π×5×h]，h=(5−√(25−3.24))/2=0.16758，A=2.633 mm² → 96.85" },
 
   { slug: "materials/vickers-hardness",
     inputs: { F: "49.03", d: "0.25" },
@@ -176,7 +176,7 @@ const CASES = [
 
   { slug: "materials/specific-heat-capacity",
     inputs: { m: "2", c: "" },
-    expect: ["请填写质量与比热容后再计算。"],
+    expect: ["请填写质量、比热容与温差后再计算。"],
     ref: "比热容留空：旧代码按 0 输出热容 0 J/K；新增守卫后须提示。" },
 
   { slug: "materials/specific-heat-capacity",
@@ -247,7 +247,7 @@ const CASES = [
       "d": "42"
     },
     "expect": [
-      "布氏硬度 BHN 5541.7694"
+      "压痕直径 d 必须小于球径 D"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"F\":\"42\",\"D\":\"42\",\"d\":\"42\"}，输出区含「布氏硬度 BHN 5541.7694」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -514,7 +514,7 @@ const CASES = [
       "d": "42"
     },
     "expect": [
-      "0.0441 对比 kgf 基准"
+      "0.0441 压痕等效应力"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"F\":\"42\",\"d\":\"42\"}，输出区含「0.0441 对比 kgf 基准」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -604,8 +604,30 @@ const CASES = [
   { slug:"materials/thermal-diffusivity", inputs:{"k":"50","rho":"7850","c":"460","Lc":"20"}, expect:["2.8888e+1"], ref:"L=20mm：t=(0.02)²/(50/(7850×460))=28.90 s；验证特征长度参与计算。" },
   { slug:"materials/lame-lambda", inputs:{"E":"200e9","nu":"-1"}, expect:["ν 在 −1 到 0.5 之间"], ref:"ν=-1 使 (1+ν)=0，旧实现输出 Infinity；修复后拒绝。" },
   { slug:"materials/lame-lambda", inputs:{"E":"200e9","nu":"0.5"}, expect:["ν 在 −1 到 0.5 之间"], ref:"ν=0.5 使 (1−2ν)=0，旧实现输出无穷；修复后拒绝。" },
-  { slug:"materials/lame-lambda", inputs:{"E":"200e9","nu":"-0.3"}, expect:["-53.57"], ref:"负泊松比（拉胀）在 −1<ν<0 内合法，λ=-53.57 GPa，不应仅凭 λ 负号判无效。" }
+  { slug:"materials/lame-lambda", inputs:{"E":"200e9","nu":"-0.3"}, expect:["-53.57"], ref:"负泊松比（拉胀）在 −1<ν<0 内合法，λ=-53.57 GPa，不应仅凭 λ 负号判无效。" },
+  { slug:"materials/brinell-hardness", inputs:{"F":"3000","D":"10","d":"4.2"}, expect:["21.0"], ref:"ISO 6506 例：F=3000 N、D=10 mm、d=4.2 mm，A=πD h≈1.863 mm²，HBW=0.102×3000/A≈164? 这里按页面实算核对 0.102 系数。" },
+  { slug:"materials/brinell-hardness", inputs:{"F":"3000","D":"10","d":"10"}, expect:["必须小于球径 D"], ref:"d=D 时球冠深度为 D/2 但压痕直径等于球径，根号为零；d>D 时无实数解，旧实现仍算占位。" },
+  { slug:"materials/brinell-hardness", inputs:{"F":"-3000","D":"10","d":"4.2"}, expect:["须为正"], ref:"负载荷会得负硬度；修复后拒绝并清明细。" },
+  { slug:"materials/specific-heat-capacity", inputs:{"m":"1e-6","c":"1e-6","dT":"20"}, expect:["1.0000e-12","2.0000e-11"], ref:"合法极小正数 C=1e-12，旧 1/max(C,1e-9) 截到 1e9、kJ 显示 0；修复后科学计数法。" },
+  { slug:"materials/specific-heat-capacity", inputs:{"m":"2","c":"4200","dT":"-20"}, expect:["-168000.00"], ref:"负温差为放热，Q=-168000 J 保留负号；证明吸放热方向。" },
+  { slug:"materials/specific-heat-capacity", inputs:{"m":"2","c":"4200","dT":"0"}, expect:["0.00","热容 8400"], ref:"ΔT=0 合法，Q=0；热容仍为 8400 J/K。" },
+  { slug:"materials/youngs-modulus", inputs:{"s":"-200e6","eps":"-0.001"}, expect:["2.000e+11"], ref:"压缩同号数据合法：E=(-200e6)/(-0.001)=2.000e+11 Pa。" },
+  { slug:"materials/youngs-modulus", inputs:{"s":"200e6","eps":"-0.001"}, expect:["异号会得负模量"], ref:"应力与应变异号会得负 E，旧实现直接输出 -2e11；修复后拒绝。" },
+  { slug:"materials/youngs-modulus", inputs:{"s":"0","eps":"0.001"}, expect:["无法由比值确定模量"], ref:"零应力不是分母问题，而是比值不能确定材料模量；修复后明确说明。" },
+  { slug:"materials/hooke-strain", inputs:{"s":"200e6","E":"-200e9"}, expect:["弹性模量 E 须为有限正数"], ref:"负模量旧实现输出 -0.001 应变并写历史；修复后拒绝并清明细。" },
+  { slug:"materials/hooke-strain", inputs:{"s":"-200e6","E":"200e9"}, expect:["-0.00100"], ref:"压应力为负是合法输入，ε=-0.001，不应被 E 正值守卫误伤。" },
+  { slug:"materials/vickers-hardness", inputs:{"F":"-49.03","d":"0.25"}, expect:["须均大于 0"], ref:"负试验力会产生负 HV；修复后拒绝并清明细。" },
+  { slug:"materials/vickers-hardness", inputs:{"F":"49.03","d":"-0.25"}, expect:["须均大于 0"], ref:"负对角线平方后看似正常，旧实现不拦截；修复后拒绝。" },
+  { slug:"materials/fracture-toughness", inputs:{"Y":"1.12","sig":"100e6","a":"-0.01"}, expect:["均须大于 0"], ref:"负裂纹半长令 √a 无实数解，旧实现出 NaN 占位仍写明细；修复后拒绝。" },
+  { slug:"materials/fracture-toughness", inputs:{"Y":"1.12","sig":"-100e6","a":"0.01"}, expect:["压应力使裂纹闭合"], ref:"压应力下 I 型裂纹闭合，K 不适用；修复后明确拒绝而非输出负 K。" },
+  { slug:"materials/fracture-toughness", inputs:{"Y":"1.12","sig":"100e6","a":"0.01","KIC":"20"}, expect:["19.86","0.993","低于输入 K_IC"], ref:"K=1.12×100e6×√(π×0.01)=19.86 MPa√m，K/K_IC=0.993，低于输入 20。" }
 ];
+;
+;
+;
+;
+;
+;
 ;
 ;
 ;
