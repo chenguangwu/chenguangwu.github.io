@@ -1196,6 +1196,20 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     ref: 'ALT25/AST100 德Ritis=4.00 明显升高'
   },
   {
+    slug: "clinical-lab/biochemistry-ratio",
+    inputs: { alt: "40", ast: "" },
+    clicks: ["calc()"],
+    expect: ["需同时填写 ALT 与 AST"],
+    ref: "清空 AST 后 De Ritis 不再把空值当 0 算出 0 比值；提示该项待补充，不清空也不保留旧判读。默认两项有值不命中。"
+  },
+  {
+    slug: "clinical-lab/biochemistry-ratio",
+    inputs: { bun: "-5", cr: "80" },
+    clicks: ["calc()"],
+    expect: ["需同时填写 BUN 与肌酐"],
+    ref: "BUN 为负不参与 BUN/Cr 计算；缺项/负值走待补充提示，不输出低比值结论。默认 BUN/Cr 有值不命中。"
+  },
+  {
     slug: "clinical-lab/flow-cytometry-ratio",
     inputs: { cd4: "20", cd8: "40" },
     clicks: ["calc()"],
