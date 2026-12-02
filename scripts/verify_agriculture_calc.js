@@ -829,9 +829,9 @@ const CASES = [
   {
     "slug": "agriculture/agri-calculator",
     "inputs": {
-      "fert_n": "42",
-      "fert_p": "42",
-      "fert_k": "42",
+      "fert_n": "20",
+      "fert_p": "10",
+      "fert_k": "15",
       "fert_area": "42",
       "fert_per_mu": "42",
       "plant_spacing": "42",
@@ -852,7 +852,7 @@ const CASES = [
     "expect": [
       "/亩 肥料总量： 1764.0 kg\n42\n42\n42\nsqm\n238 总株数（株） 3,779 每亩株数 42.0"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"fert_n\":\"42\",\"fert_p\":\"42\",\"fert_k\":\"42\",\"fert_area\":\"42\",\"fert_per_mu\":\"42\",\"plant_spacing\":\"42\",\"plant_row\":\"42\",\"plant_area\":\"42\",\"pest_content\":\"42\",\"pest_target\":\"42\",\"pest_volume\":\"42\",\"irr_area\":\"42\",\"irr_depth\":\"42\",\"hatch_date\":\"abc123测试\",\"fuel_area\":\"42\",\"fuel_per_mu\":\"42\",\"fuel_price\":\"42\",\"plant_unit\":\"sqm\",\"pest_unit\":\"pct\"}，输出区含「/亩 肥料总量： 1764.0 kg\n42\n42\n42\nsqm\n238 总株数（…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"fert_n\":\"20\",\"fert_p\":\"10\",\"fert_k\":\"15\",\"fert_area\":\"42\",\"fert_per_mu\":\"42\",...}，N+P+K=45≤100 合法；肥料总量=42×42=1764.0 kg；输出区含「/亩 肥料总量： 1764.0 kg\n42\n42\n42\nsqm\n238 总株数（…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "agriculture/calc-13",
