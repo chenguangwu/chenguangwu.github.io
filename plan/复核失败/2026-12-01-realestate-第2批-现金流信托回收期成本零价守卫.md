@@ -69,3 +69,8 @@
 - 本批 5 页均未单独补 guide 指南页（页面内联公式说明/info-box 已更新）。
 - 未跑全量 `scripts/run_gates.py`，未 `git push`，未合并 master。
 - 构建产物（sitemap.xml、sitemap_lastmod.json、sw.js、json/*.json、zh-tw/）留未暂存，未纳入本批提交。
+
+## 复核失败（静态检查）
+
+- 项目回收期：`tools/realestate/estimate-analysis-2.html:245-249` 的残值空值默认分支与折现率、期限检查互斥。残值留空时，即使折现率为 −1% 或期限为 1.5 年，也会跳过后两项守卫并继续计算（`:251-256`），与本卡第 3 项承诺不符。
+- 未运行页面；投资估值结论需专业核验。
